@@ -591,3 +591,109 @@ theorem tabLimbs_spec (ρ₀ : Env Γ₀) {ws : List (BitVec 64)} {base : ℕ} {
         rw [List.getD_eq_getElem _ _ (by omega)]; exact hws _ (List.getElem_mem _)
       refine ⟨Limbs.cons.2 ⟨⟨hw.1, by rw [hw.2]; exact hwv⟩, hr1⟩, by simp [hr2], ?_⟩
       rw [lval, hr3, hw.2, wsVal, Nat.add_assoc]
+
+/-! ## Step-by-step proofs of long programs
+
+Every intermediate state is "the words extend `vsₖ`" (`Ext vsₖ`); facts proved about one state carry
+over to later ones (`Has.mono`, `Limbs.mono`, `lval_mono`). -/
+
+/-- `vs` extends `vs0`. -/
+def Ext (vs0 vs : List (BitVec 64)) : Prop := ∃ us, vs = vs0 ++ us
+
+@[refl] theorem Ext.refl (vs : List (BitVec 64)) : Ext vs vs := ⟨[], by simp⟩
+
+theorem Ext.trans {a b c : List (BitVec 64)} (h1 : Ext a b) (h2 : Ext b c) : Ext a c := by
+  obtain ⟨u1, rfl⟩ := h1; obtain ⟨u2, rfl⟩ := h2; exact ⟨u1 ++ u2, by simp⟩
+
+theorem Ext.stable (vs0 : List (BitVec 64)) : ∀ vs ws, Ext vs0 vs → Ext vs0 (vs ++ ws) :=
+  ext_stable vs0
+
+theorem Has.mono {a b : List (BitVec 64)} {i : ℕ} {w : BitVec 64} (h : Has a i w) (e : Ext a b) :
+    Has b i w := by
+  obtain ⟨us, rfl⟩ := e; exact h.ext us
+
+theorem Limbs.mono {a b : List (BitVec 64)} {l : List ℕ} (h : Limbs a l) (e : Ext a b) : Limbs b l := by
+  obtain ⟨us, rfl⟩ := e; exact h.ext us
+
+theorem lval_mono {a b : List (BitVec 64)} {l : List ℕ} (h : Limbs a l) (e : Ext a b) :
+    lval b l = lval a l := by
+  obtain ⟨us, rfl⟩ := e; exact lval_ext (fun ix hix => (h ix hix).1) us
+
+/-- Prove `Ext a b` along a chain of `Ext` hypotheses. -/
+syntax "ext_tac" : tactic
+macro_rules
+  | `(tactic| ext_tac) => `(tactic| first
+      | exact Ext.refl _
+      | assumption
+      | (refine Ext.trans (by assumption) ?_; ext_tac))
+
+namespace Spec
+
+variable {ρ₀ : Env Γ₀}
+
+/-- Run a generator from the words `vsₖ`, then continue from where it stopped. -/
+theorem gen_step {α β : Type} {g : Gen α} {f : α → Gen β} {vsk : List (BitVec 64)}
+    {P : List (BitVec 64) → Prop} {Q : α → List (BitVec 64) → Prop} {R : β → List (BitVec 64) → Prop}
+    (hg : Spec ρ₀ g P Q) (hP : ∀ vs, Ext vsk vs → P vs)
+    (h : ∀ a vs1, Ext vsk vs1 → Q a vs1 → Spec ρ₀ (f a) (Ext vs1) R) :
+    Spec ρ₀ (g >>= f) (Ext vsk) R := by
+  refine bind (Q := fun a vs => Ext vsk vs ∧ Q a vs) ?_ fun a => ?_
+  · intro vs hv
+    obtain ⟨ws, h1, h2⟩ := hg vs (hP vs hv)
+    exact ⟨ws, h1, hv.trans ⟨ws, rfl⟩, h2⟩
+  · intro vs ⟨he, hq⟩
+    exact h a vs he hq vs (Ext.refl vs)
+
+/-- One instruction computing `w` from the words `vsₖ` on. -/
+theorem emit_step {β : Type} {i : Ins} {w : BitVec 64} {f : ℕ → Gen β} {vsk : List (BitVec 64)}
+    {R : β → List (BitVec 64) → Prop} (hw : ∀ vs, Ext vsk vs → i.sem ρ₀ vs = w)
+    (h : ∀ n vs1, Ext vsk vs1 → Has vs1 n w → Spec ρ₀ (f n) (Ext vs1) R) :
+    Spec ρ₀ (Gen.emit i >>= f) (Ext vsk) R :=
+  gen_step (P := fun vs => i.sem ρ₀ vs = w ∧ True) (Q := fun n vs => Has vs n w ∧ True)
+    (emit (fun _ _ _ => trivial)) (fun vs hv => ⟨hw vs hv, trivial⟩) (fun n vs1 he hq => h n vs1 he hq.1)
+
+/-- The end of a program. -/
+theorem ret {α : Type} {a : α} {vsk : List (BitVec 64)} {R : α → List (BitVec 64) → Prop}
+    (h : ∀ vs, Ext vsk vs → R a vs) : Spec ρ₀ (Pure.pure a : Gen α) (Ext vsk) R :=
+  pure h
+
+/-- Start a program proof at the words it is run on. -/
+theorem start {α : Type} {g : Gen α} {P : List (BitVec 64) → Prop} {Q : α → List (BitVec 64) → Prop}
+    (h : ∀ vs0, P vs0 → Spec ρ₀ g (Ext vs0) Q) : Spec ρ₀ g P Q :=
+  fun vs hp => h vs hp vs (Ext.refl vs)
+
+end Spec
+
+/-- A table holding the base-`2^32` digits of `N` from `s` on has `wsVal = N mod 2^(32k)`. -/
+theorem wsVal_digits {ws : List (BitVec 64)} : ∀ {s k N : ℕ},
+    (∀ l < k, ws.getD (s + l) 0 = BitVec.ofNat 64 (N / 2 ^ (32 * l) % 2 ^ 32)) →
+      wsVal ws s k = N % 2 ^ (32 * k)
+  | _, 0, N, _ => by simp [wsVal, Nat.mod_one]
+  | s, k + 1, N, h => by
+      have h0 := h 0 (by omega)
+      have ih := wsVal_digits (ws := ws) (s := s + 1) (k := k) (N := N / 2 ^ 32) (fun l hl => by
+        have := h (l + 1) (by omega)
+        rw [show s + 1 + l = s + (l + 1) by omega, this, Nat.div_div_eq_div_mul, ← Nat.pow_add]
+        congr 4; ring)
+      simp only [Nat.add_zero, Nat.mul_zero, Nat.pow_zero, Nat.div_one] at h0
+      rw [wsVal, ih, h0, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (a := N % 2 ^ 32) (by omega),
+        Nat.mul_succ, Nat.pow_add, Nat.mul_comm (2 ^ (32 * k)), Nat.mod_mul]
+
+/-- The digit table of `N`, `n` entries. -/
+def digitTab (N n : ℕ) : List (BitVec 64) :=
+  (List.range n).map fun i => BitVec.ofNat 64 (N / 2 ^ (32 * i) % 2 ^ 32)
+
+theorem digitTab_getD {N n i : ℕ} (h : i < n) :
+    (digitTab N n).getD i 0 = BitVec.ofNat 64 (N / 2 ^ (32 * i) % 2 ^ 32) := by
+  simp [digitTab, h]
+
+theorem digitTab_lt {N n : ℕ} : ∀ w ∈ digitTab N n, w.toNat < 2 ^ 32 := by
+  intro w hw
+  simp only [digitTab, List.mem_map, List.mem_range] at hw
+  obtain ⟨i, -, rfl⟩ := hw
+  rw [BitVec.toNat_ofNat]; omega
+
+theorem wsVal_digitTab {N n s k : ℕ} (h : s + k ≤ n) :
+    wsVal (digitTab N n) s k = N / 2 ^ (32 * s) % 2 ^ (32 * k) :=
+  wsVal_digits fun l hl => by
+    rw [digitTab_getD (by omega), Nat.div_div_eq_div_mul, ← Nat.pow_add]; congr 4; ring
