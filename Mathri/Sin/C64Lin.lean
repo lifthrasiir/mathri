@@ -4,7 +4,7 @@ The accurate path of the correctly rounded binary64 `sin` as a straight-line wor
 
 This file: the reduction (`gRed`), from the word of `|x|`.
 -/
-import Mathri.IR.LinLimb
+import Mathri.IR.LinMul
 import Mathri.Sin.C64Ker
 
 namespace Mathri.Sin
@@ -131,7 +131,6 @@ theorem ite_f {α : Sort _} {c : Prop} [Decidable c] {a b : α} (h : ¬c) : ite 
 argument is negative and `1` otherwise, and the 7 limbs of `f`. -/
 def gRed (xb : ℕ) : Gen (ℕ × ℕ × List ℕ) := do
   let mask ← Gen.emit (.const 0xffffffff)
-  let zr ← Gen.emit (.const 0)
   let one ← Gen.emit (.const 1)
   let e ← Gen.emit (.shr xb 52)
   let lo ← Gen.emit (.and xb mask)
@@ -148,7 +147,7 @@ def gRed (xb : ℕ) : Gen (ℕ × ℕ × List ℕ) := do
   let p ← Gen.emit (.tab c64Pow r)
   let src ← tabLimbs c64BnL q 0 10
   let W ← shrWin mask p src
-  let prod ← mulLimbs mask zr [lo, hi] W
+  let prod ← mulLimbs mask [lo, hi] W
   let c23 ← Gen.emit (.const 0x800000)
   let g8a ← Gen.emit (.add (prod.getD 8 0) c23)
   let g8 ← Gen.emit (.and g8a mask)
@@ -176,7 +175,6 @@ theorem gRed_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {xb e mant : ℕ} {X : B
   unfold gRed
   refine Spec.start fun vs0 hx => ?_
   refine Spec.emit_step (w := 0xffffffff) (fun _ _ => rfl) fun mask vs1 e1 hmask => ?_
-  refine Spec.emit_step (w := 0) (fun _ _ => rfl) fun zr vs2 e2 hzr => ?_
   refine Spec.emit_step (w := 1) (fun _ _ => rfl) fun one vs3 e3 hone => ?_
   refine Spec.emit_step (w := X >>> 52) (fun vs hv => sem_shr (hx.mono (by ext_tac)) 52)
     fun ie vs4 e4 hie => ?_
@@ -233,10 +231,10 @@ theorem gRed_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {xb e mant : ℕ} {X : B
     rcases hix with rfl | rfl
     · exact ⟨(hlo.mono (by ext_tac)).1, by rw [(hlo.mono (by ext_tac)).2, vL]; omega⟩
     · exact ⟨(hhi.mono (by ext_tac)).1, by rw [(hhi.mono (by ext_tac)).2, vH]; omega⟩
-  refine Spec.gen_step (mulLimbs_spec ρ₀ (mask := mask) (zr := zr) [lo, hi] W)
-    (fun vs hv => ⟨hmask.mono (by ext_tac), hzr.mono (by ext_tac), hlohi.mono hv, Limbs.mono hW1 hv⟩)
-    fun prod vs19 e19 ⟨hp1, hp2, hp3⟩ => ?_
   have hWl : W.length = 9 := by rw [hW2, hsrc2]
+  refine Spec.gen_step (mulLimbs_spec ρ₀ (mask := mask) [lo, hi] W (by simp [hWl]))
+    (fun vs hv => ⟨hmask.mono (by ext_tac), hlohi.mono hv, Limbs.mono hW1 hv⟩)
+    fun prod vs19 e19 ⟨hp1, hp2, hp3⟩ => ?_
   simp only [List.length_cons, List.length_nil, hWl] at hp2
   have hP8 := Limbs.has_getD hp1 (k := 8) (by omega)
   set P8 := vs19.getD (prod.getD 8 0) 0 with hP8def

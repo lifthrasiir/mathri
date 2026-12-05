@@ -22,8 +22,7 @@ variable {Γ₀ : List Ty}
 cut to 8 limbs. -/
 def gMulBody : Gen (List ℕ) := do
   let mask ← Gen.emit (.const 0xffffffff)
-  let zr ← Gen.emit (.const 0)
-  let p ← mulLimbs mask zr (List.range 8) (List.range' 8 8)
+  let p ← mulLimbs mask (List.range 8) (List.range' 8 8)
   return (p.drop 7).take 8
 
 theorem gMulBody_spec :
@@ -35,13 +34,11 @@ theorem gMulBody_spec :
   unfold gMulBody
   refine Spec.start fun vs0 ⟨_, ha, hb, hal⟩ => ?_
   refine Spec.emit_step (w := 0xffffffff) (fun _ _ => rfl) fun mask vs1 e1 hm => ?_
-  refine Spec.emit_step (w := 0) (fun _ _ => rfl) fun zr vs2 e2 hz => ?_
-  refine Spec.gen_step (mulLimbs_spec .nil (mask := mask) (zr := zr) (List.range 8) (List.range' 8 8))
-    (fun vs hv => ⟨hm.mono (e2.trans hv), hz.mono hv, Limbs.mono ha (e1.trans (e2.trans hv)),
-      Limbs.mono hb (e1.trans (e2.trans hv))⟩)
+  refine Spec.gen_step (mulLimbs_spec .nil (mask := mask) (List.range 8) (List.range' 8 8) (by simp))
+    (fun vs hv => ⟨hm.mono hv, Limbs.mono ha (e1.trans hv), Limbs.mono hb (e1.trans hv)⟩)
     fun p vs3 e3 ⟨hp1, hp2, hp3⟩ => ?_
   refine Spec.ret fun vs hv => ?_
-  have e03 : Ext vs0 vs3 := e1.trans (e2.trans e3)
+  have e03 : Ext vs0 vs3 := e1.trans e3
   have hbl : lval vs0 (List.range' 8 8) < 2 ^ 256 := by have := lval_lt hb; simpa using this
   refine ⟨Limbs.mono (Limbs.take (Limbs.drop hp1 7) 8) hv, by simp [hp2], ?_⟩
   rw [lval_mono (Limbs.take (Limbs.drop hp1 7) 8) hv, lval_take (Limbs.drop hp1 7), lval_drop hp1, hp3,
@@ -54,14 +51,12 @@ theorem gMulBody_spec :
     _ = 2 ^ (32 * 8) * 2 ^ (32 * 7) := by norm_num
 
 /-- `c64Mul` on 8-limb operands, as a call of the C function `c64_mul` (`gMulBody`). It is always
-inlined: out of line it loses its constant operands and makes the accurate path 60% slower.
-`mask` and `zr`, holding `2^32 - 1` and `0`, are the caller's; the callee makes its own. -/
-def gMul (_mask _zr : ℕ) (a b : List ℕ) : Gen (List ℕ) :=
+inlined: out of line it loses its constant operands and makes the accurate path 60% slower. -/
+def gMul (a b : List ℕ) : Gen (List ℕ) :=
   Gen.call "c64_mul" .hot 16 gMulBody (a ++ b)
 
-theorem gMul_spec (ρ₀ : Env Γ₀) {mask zr : ℕ} (a b : List ℕ) (ha8 : a.length = 8) (hb8 : b.length = 8) :
-    Spec ρ₀ (gMul mask zr a b)
-      (fun vs => Has vs mask 0xffffffff ∧ Has vs zr 0 ∧ Limbs vs a ∧ Limbs vs b ∧ lval vs a ≤ 2 ^ 224)
+theorem gMul_spec (ρ₀ : Env Γ₀) (a b : List ℕ) (ha8 : a.length = 8) (hb8 : b.length = 8) :
+    Spec ρ₀ (gMul a b) (fun vs => Limbs vs a ∧ Limbs vs b ∧ lval vs a ≤ 2 ^ 224)
       (fun r vs => Limbs vs r ∧ r.length = 8 ∧ lval vs r = c64Mul (lval vs a) (lval vs b)) := by
   unfold gMul
   -- the arguments' words, as the callee sees them
@@ -91,7 +86,7 @@ theorem gMul_spec (ρ₀ : Env Γ₀) {mask zr : ℕ} (a b : List ℕ) (ha8 : a.
         rw [List.getD_eq_getElem _ _ (by simpa using hk), List.getElem_range', ha8]; ring
       rw [e]
       exact ⟨by simp; omega, args_getD_right (by omega)⟩
-  refine Spec.intro fun vs0 ⟨_, _, ha, hb, hal⟩ => ?_
+  refine Spec.intro fun vs0 ⟨ha, hb, hal⟩ => ?_
   refine Spec.conseq ((Spec.call (name := "c64_mul") gMulBody_spec (by simp [ha8, hb8])).frame
       (ext_stable vs0)) (fun vs h => ?_) (fun r vs h => ?_)
   · subst h
@@ -150,19 +145,19 @@ theorem c64CC_desc : c64Desc c64CC = true := by decide +kernel
 theorem c64CS_desc : c64Desc c64CS = true := by decide +kernel
 
 /-- `c64Hor z cs`: `z` in 8 limbs, the coefficients as constants. -/
-def gHor (mask zr one : ℕ) (z : List ℕ) : List ℕ → Gen (List ℕ)
+def gHor (mask one : ℕ) (z : List ℕ) : List ℕ → Gen (List ℕ)
   | [] => constLimbs 0 8
   | [c] => constLimbs c 8
   | c :: c' :: cs => do
-      let h ← gHor mask zr one z (c' :: cs)
-      let m ← gMul mask zr z h
+      let h ← gHor mask one z (c' :: cs)
+      let m ← gMul z h
       let k ← constLimbs c 8
       gSub mask one k m
 
-theorem gHor_spec (ρ₀ : Env Γ₀) {mask zr one : ℕ} (z : List ℕ) (hz8 : z.length = 8) :
+theorem gHor_spec (ρ₀ : Env Γ₀) {mask one : ℕ} (z : List ℕ) (hz8 : z.length = 8) :
     ∀ (cs : List ℕ), c64Desc cs = true →
-      Spec ρ₀ (gHor mask zr one z cs)
-        (fun vs => Has vs mask 0xffffffff ∧ Has vs zr 0 ∧ Has vs one 1 ∧ Limbs vs z ∧ lval vs z ≤ 2 ^ 224)
+      Spec ρ₀ (gHor mask one z cs)
+        (fun vs => Has vs mask 0xffffffff ∧ Has vs one 1 ∧ Limbs vs z ∧ lval vs z ≤ 2 ^ 224)
         (fun r vs => Limbs vs r ∧ r.length = 8 ∧ lval vs r = c64Hor (lval vs z) cs)
   | [], _ => by
       unfold gHor
@@ -177,12 +172,12 @@ theorem gHor_spec (ρ₀ : Env Γ₀) {mask zr one : ℕ} (z : List ℕ) (hz8 : 
       unfold gHor
       simp only [c64Desc, Bool.and_eq_true, decide_eq_true_eq] at hd
       obtain ⟨⟨hc, hc'⟩, hd'⟩ := hd
-      refine Spec.start fun vs0 ⟨hm, hz, h1, hzl, hzv⟩ => ?_
+      refine Spec.start fun vs0 ⟨hm, h1, hzl, hzv⟩ => ?_
       refine Spec.gen_step (gHor_spec ρ₀ z hz8 (c' :: cs) hd')
-        (fun vs hv => ⟨hm.mono hv, hz.mono hv, h1.mono hv, Limbs.mono hzl hv, by rwa [lval_mono hzl hv]⟩)
+        (fun vs hv => ⟨hm.mono hv, h1.mono hv, Limbs.mono hzl hv, by rwa [lval_mono hzl hv]⟩)
         fun h vs1 e1 ⟨hh1, hh2, hh3⟩ => ?_
-      refine Spec.gen_step (gMul_spec ρ₀ (mask := mask) (zr := zr) z h hz8 hh2)
-        (fun vs hv => ⟨hm.mono (by ext_tac), hz.mono (by ext_tac), Limbs.mono hzl (by ext_tac),
+      refine Spec.gen_step (gMul_spec ρ₀ z h hz8 hh2)
+        (fun vs hv => ⟨Limbs.mono hzl (by ext_tac),
           Limbs.mono hh1 hv, by rwa [lval_mono hzl (by ext_tac)]⟩)
         fun m vs2 e2 ⟨hm1, hm2, hm3⟩ => ?_
       refine Spec.gen_step (constLimbs_spec ρ₀ c 8) (fun _ _ => trivial)
@@ -248,13 +243,13 @@ def gKer (j bit : ℕ) (f : List ℕ) : Gen (List ℕ × ℕ) := do
   let zr ← Gen.emit (.const 0)
   let one ← Gen.emit (.const 1)
   let pi ← constLimbs c64PI 8
-  let r ← gMul mask zr (f ++ [zr]) pi
-  let z ← gMul mask zr r r
-  let hc ← gHor mask zr one z c64CC
-  let u ← gMul mask zr z hc
-  let hs ← gHor mask zr one z c64CS
-  let v ← gMul mask zr z hs
-  let rv ← gMul mask zr r v
+  let r ← gMul (f ++ [zr]) pi
+  let z ← gMul r r
+  let hc ← gHor mask one z c64CC
+  let u ← gMul z hc
+  let hs ← gHor mask one z c64CS
+  let v ← gMul z hs
+  let rv ← gMul r v
   let sr ← gSub mask one r rv
   let c127 ← Gen.emit (.const 127)
   let jj ← Gen.emit (.and j c127)
@@ -270,10 +265,10 @@ def gKer (j bit : ℕ) (f : List ℕ) : Gen (List ℕ × ℕ) := do
   let bC ← Gen.emit (.shl iC 3)
   let S ← tabLimbs c64TL bS 0 8
   let C ← tabLimbs c64TL bC 0 8
-  let su ← gMul mask zr S u
+  let su ← gMul S u
   let a ← gSub mask one S su
-  let b ← gMul mask zr C sr
-  let sum ← macRow mask one zr a b
+  let b ← gMul C sr
+  let sum ← addRow mask none a b
   let dab ← subLimbs mask one a b
   let dba ← subLimbs mask one b a
   let same ← Gen.emit (.xor bit gt)
@@ -308,48 +303,48 @@ theorem gKer_spec (ρ₀ : Env Γ₀) {j bit : ℕ} {f : List ℕ} {J : BitVec 6
     have hz4 := (hzr.mono (by ext_tac : Ext vs2 vs4)).2
     simp only [lval_append, lval_mono hf (by ext_tac : Ext vs0 vs4), lval, hz4]
     simp [hF]
-  refine Spec.gen_step (gMul_spec ρ₀ (mask := mask) (zr := zr) (f ++ [zr]) pi (by simp [hf7]) hpi2)
-    (fun vs hv => ⟨hmask.mono (by ext_tac), hzr.mono (by ext_tac), Limbs.mono hf8 hv, Limbs.mono hpi1 hv,
+  refine Spec.gen_step (gMul_spec ρ₀ (f ++ [zr]) pi (by simp [hf7]) hpi2)
+    (fun vs hv => ⟨Limbs.mono hf8 hv, Limbs.mono hpi1 hv,
       by rw [lval_mono hf8 hv, vf8]; omega⟩)
     fun r vs5 e5 ⟨hr1, hr2, hr3⟩ => ?_
   rw [lval_mono hf8 e5, vf8, lval_mono hpi1 e5, vpi] at hr3
   have hrb : lval vs5 r ≤ 2 ^ 224 := by rw [hr3]; exact le_trans (c64Mul_le_left c64PI_le) (by omega)
   set Rv := c64Mul F c64PI with hRv
-  refine Spec.gen_step (gMul_spec ρ₀ (mask := mask) (zr := zr) r r hr2 hr2)
-    (fun vs hv => ⟨hmask.mono (by ext_tac), hzr.mono (by ext_tac), Limbs.mono hr1 hv, Limbs.mono hr1 hv,
+  refine Spec.gen_step (gMul_spec ρ₀ r r hr2 hr2)
+    (fun vs hv => ⟨Limbs.mono hr1 hv, Limbs.mono hr1 hv,
       by rw [lval_mono hr1 hv]; exact hrb⟩)
     fun z vs6 e6 ⟨hz1, hz2, hz3⟩ => ?_
   rw [lval_mono hr1 e6, hr3] at hz3
   set Zv := c64Mul Rv Rv with hZv
   have hzb : lval vs6 z ≤ 2 ^ 224 := by rw [hz3]; exact le_trans (c64Mul_le_left (by omega)) (by omega)
-  refine Spec.gen_step (gHor_spec ρ₀ (mask := mask) (zr := zr) (one := one) z hz2 c64CC c64CC_desc)
-    (fun vs hv => ⟨hmask.mono (by ext_tac), hzr.mono (by ext_tac), hone.mono (by ext_tac), Limbs.mono hz1 hv,
+  refine Spec.gen_step (gHor_spec ρ₀ (mask := mask) (one := one) z hz2 c64CC c64CC_desc)
+    (fun vs hv => ⟨hmask.mono (by ext_tac), hone.mono (by ext_tac), Limbs.mono hz1 hv,
       by rw [lval_mono hz1 hv]; exact hzb⟩)
     fun hc vs7 e7 ⟨hc1, hc2, hc3⟩ => ?_
   rw [lval_mono hz1 e7, hz3] at hc3
-  refine Spec.gen_step (gMul_spec ρ₀ (mask := mask) (zr := zr) z hc hz2 hc2)
-    (fun vs hv => ⟨hmask.mono (by ext_tac), hzr.mono (by ext_tac), Limbs.mono hz1 (by ext_tac),
+  refine Spec.gen_step (gMul_spec ρ₀ z hc hz2 hc2)
+    (fun vs hv => ⟨Limbs.mono hz1 (by ext_tac),
       Limbs.mono hc1 hv, by rw [lval_mono hz1 (by ext_tac)]; exact hzb⟩)
     fun u vs8 e8 ⟨hu1, hu2, hu3⟩ => ?_
   rw [lval_mono hz1 (by ext_tac), hz3, lval_mono hc1 e8, hc3] at hu3
   set Uv := c64Mul Zv (c64Hor Zv c64CC) with hUv
   have hub : lval vs8 u ≤ 2 ^ 224 := by
     rw [hu3]; exact le_trans (c64Mul_le_right (by omega)) (c64Hor_le224 _ _ c64CC_desc)
-  refine Spec.gen_step (gHor_spec ρ₀ (mask := mask) (zr := zr) (one := one) z hz2 c64CS c64CS_desc)
-    (fun vs hv => ⟨hmask.mono (by ext_tac), hzr.mono (by ext_tac), hone.mono (by ext_tac),
+  refine Spec.gen_step (gHor_spec ρ₀ (mask := mask) (one := one) z hz2 c64CS c64CS_desc)
+    (fun vs hv => ⟨hmask.mono (by ext_tac), hone.mono (by ext_tac),
       Limbs.mono hz1 (by ext_tac), by rw [lval_mono hz1 (by ext_tac)]; exact hzb⟩)
     fun hs vs9 e9 ⟨hs1, hs2, hs3⟩ => ?_
   rw [lval_mono hz1 (by ext_tac), hz3] at hs3
-  refine Spec.gen_step (gMul_spec ρ₀ (mask := mask) (zr := zr) z hs hz2 hs2)
-    (fun vs hv => ⟨hmask.mono (by ext_tac), hzr.mono (by ext_tac), Limbs.mono hz1 (by ext_tac),
+  refine Spec.gen_step (gMul_spec ρ₀ z hs hz2 hs2)
+    (fun vs hv => ⟨Limbs.mono hz1 (by ext_tac),
       Limbs.mono hs1 hv, by rw [lval_mono hz1 (by ext_tac)]; exact hzb⟩)
     fun v vs10 e10 ⟨hv1, hv2, hv3⟩ => ?_
   rw [lval_mono hz1 (by ext_tac), hz3, lval_mono hs1 e10, hs3] at hv3
   set Vv := c64Mul Zv (c64Hor Zv c64CS) with hVv
   have hvb : lval vs10 v ≤ 2 ^ 224 := by
     rw [hv3]; exact le_trans (c64Mul_le_right (by omega)) (c64Hor_le224 _ _ c64CS_desc)
-  refine Spec.gen_step (gMul_spec ρ₀ (mask := mask) (zr := zr) r v hr2 hv2)
-    (fun vs hv => ⟨hmask.mono (by ext_tac), hzr.mono (by ext_tac), Limbs.mono hr1 (by ext_tac),
+  refine Spec.gen_step (gMul_spec ρ₀ r v hr2 hv2)
+    (fun vs hv => ⟨Limbs.mono hr1 (by ext_tac),
       Limbs.mono hv1 hv, by rw [lval_mono hr1 (by ext_tac)]; exact hrb⟩)
     fun rv vs11 e11 ⟨hrv1, hrv2, hrv3⟩ => ?_
   rw [lval_mono hr1 (by ext_tac), hr3, lval_mono hv1 e11, hv3] at hrv3
@@ -435,8 +430,8 @@ theorem gKer_spec (ρ₀ : Env Γ₀) {j bit : ℕ} {f : List ℕ} {J : BitVec 6
   have hSb : Sv ≤ 2 ^ 224 := (c64TL_entry hISb).2
   have hCb : Cv ≤ 2 ^ 224 := (c64TL_entry hICb).2
   -- `a = S - S·u`, `b = C·sr`
-  refine Spec.gen_step (gMul_spec ρ₀ (mask := mask) (zr := zr) S u hS2 hu2)
-    (fun vs hv => ⟨hmask.mono (by ext_tac), hzr.mono (by ext_tac), Limbs.mono hS1 (by ext_tac),
+  refine Spec.gen_step (gMul_spec ρ₀ S u hS2 hu2)
+    (fun vs hv => ⟨Limbs.mono hS1 (by ext_tac),
       Limbs.mono hu1 (by ext_tac), by rw [lval_mono hS1 (by ext_tac), hS3]; exact hSb⟩)
     fun su vs27 e27 ⟨hsu1, hsu2, hsu3⟩ => ?_
   rw [lval_mono hS1 (by ext_tac), hS3, lval_mono hu1 (by ext_tac), hu3] at hsu3
@@ -448,8 +443,8 @@ theorem gKer_spec (ρ₀ : Env Γ₀) {j bit : ℕ} {f : List ℕ} {J : BitVec 6
     fun a vs28 e28 ⟨ha1, ha2, ha3⟩ => ?_
   rw [lval_mono hS1 (by ext_tac), hS3, lval_mono hsu1 e28, hsu3] at ha3
   set Av := Sv - c64Mul Sv Uv with hAv
-  refine Spec.gen_step (gMul_spec ρ₀ (mask := mask) (zr := zr) C sr hC2 (by rw [hsr2, hr2]))
-    (fun vs hv => ⟨hmask.mono (by ext_tac), hzr.mono (by ext_tac), Limbs.mono hC1 (by ext_tac),
+  refine Spec.gen_step (gMul_spec ρ₀ C sr hC2 (by rw [hsr2, hr2]))
+    (fun vs hv => ⟨Limbs.mono hC1 (by ext_tac),
       Limbs.mono hsr1 (by ext_tac), by rw [lval_mono hC1 (by ext_tac), hC3]; exact hCb⟩)
     fun b vs29 e29 ⟨hb1, hb2, hb3⟩ => ?_
   rw [lval_mono hC1 (by ext_tac), hC3, lval_mono hsr1 (by ext_tac), hsr3] at hb3
@@ -459,15 +454,10 @@ theorem gKer_spec (ρ₀ : Env Γ₀) {j bit : ℕ} {f : List ℕ} {J : BitVec 6
   have va : ∀ vs, Ext vs28 vs → lval vs a = Av := fun vs hv => by rw [lval_mono ha1 hv, ha3]
   have vb : ∀ vs, Ext vs29 vs → lval vs b = Bv := fun vs hv => by rw [lval_mono hb1 hv, hb3]
   -- the sum and both differences
-  refine Spec.gen_step (macRow_spec ρ₀ (mask := mask) (w := one) zr a b (by rw [ha2, hb2, hS2]))
-    (fun vs hv => by
-      have h1 := hone.mono (by ext_tac : Ext vs3 vs)
-      exact ⟨hmask.mono (by ext_tac), h1.1, by simp only [wv]; rw [h1.2]; decide,
-        Limbs.of_has (hzr.mono (by ext_tac)) (by simp), Limbs.mono ha1 (by ext_tac), Limbs.mono hb1 hv⟩)
+  refine Spec.gen_step (addRow_spec ρ₀ (mask := mask) none (C := 0) (by decide) a b (by rw [ha2, hb2, hS2]))
+    (fun vs hv => ⟨hmask.mono (by ext_tac), rfl, Limbs.mono ha1 (by ext_tac), Limbs.mono hb1 hv⟩)
     fun sum vs30 e30 ⟨hsm1, hsm2, hsm3⟩ => ?_
-  have hw1 : wv vs30 one = 1 := by simp only [wv]; rw [(hone.mono (by ext_tac)).2]; rfl
-  have hw0 : wv vs30 zr = 0 := by simp only [wv]; rw [(hzr.mono (by ext_tac)).2]; rfl
-  rw [hw1, hw0, va _ (by ext_tac), vb _ (by ext_tac), one_mul, Nat.add_zero] at hsm3
+  rw [va _ (by ext_tac), vb _ (by ext_tac), show BitVec.toNat (0 : BitVec 64) = 0 from rfl, Nat.add_zero] at hsm3
   refine Spec.gen_step (subLimbs_spec ρ₀ (mask := mask) (one := one) a b (by rw [ha2, hb2, hS2]))
     (fun vs hv => ⟨hmask.mono (by ext_tac), hone.mono (by ext_tac), Limbs.mono ha1 (by ext_tac),
       Limbs.mono hb1 (by ext_tac)⟩)
@@ -482,7 +472,7 @@ theorem gKer_spec (ρ₀ : Env Γ₀) {j bit : ℕ} {f : List ℕ} {J : BitVec 6
   have hbl8 : b.length = 8 := hb2
   rw [hl8] at hdab2
   rw [hbl8] at hdba2
-  rw [hbl8] at hsm2
+  rw [hl8] at hsm2
   norm_num only at hdab3 hdba3
   -- the comparison word: the top limb of `a - b + 2^256`
   have hge := Limbs.has_getD hdab1 (k := 8) (by omega)

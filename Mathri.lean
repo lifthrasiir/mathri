@@ -2,6 +2,7 @@ import Mathri.IR
 import Mathri.IR.Lin
 import Mathri.IR.LinGen
 import Mathri.IR.LinLimb
+import Mathri.IR.LinMul
 import Mathri.F32.Grid
 import Mathri.F32.Bits
 import Mathri.F32.Ops

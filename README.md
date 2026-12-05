@@ -42,7 +42,7 @@ float mathri_sinf_p3_m65536(float x);
 | Function | Domain | Error bound | ns/call on [-π, π] | Notes |
 |---|---|---|---|---|
 | `mathri_sin_cr` | all inputs | correctly rounded | 5.7 | fast path on the `p0` table with Ziv's test, else `cr_acc`; rests on one explicit axiom (see below) |
-| `mathri_sin_cr_acc` | all inputs | correctly rounded | 213 | the accurate path alone (224-bit fixed point) |
+| `mathri_sin_cr_acc` | all inputs | correctly rounded | 196 | the accurate path alone (224-bit fixed point) |
 | `mathri_sin_p0` | all inputs | 1 ulp (faithful) | 2.6 | 256-entry double-double table, degree 7 |
 | `mathri_sin_p2` | all inputs | 2<sup>2</sup> ulps | 2.5 | as `p0` without the exact product |
 | `mathri_sin_p10` | all inputs | 2<sup>10</sup> ulps | 2.0 | leading table words only, degree 5 |
