@@ -9,6 +9,7 @@ relative by `sin_lower`: no finite double `x ≥ 2^-26` has `|sin x| < 2^-61`, s
 within `2^-60` of a nonzero multiple of π (`F64.PiDist`).
 -/
 import Mathri.Sin.D1Kernel
+import Mathri.Gen.PiDist64
 
 namespace Mathri.Sin
 
@@ -49,6 +50,12 @@ theorem sin_lower {x : ℝ} (hx : 1 / 2 ^ 26 ≤ |x|)
   have : 1 / 2 * (1 / 2 ^ 60) ≤ 2 / Real.pi * |y| :=
     mul_le_mul h2pi hy60 (by norm_num) (by positivity)
   linarith
+
+set_option maxRecDepth 20000 in
+/-- `|sin x| ≥ 2^-61` for every grid point `2^-26 ≤ |x| < 2^1024`. -/
+theorem d1_sin_lower {x : ℝ} (hx : OnGrid x) (hlo : 1 / 2 ^ 26 ≤ |x|) (hM : |x| < 2 ^ (1024 : ℤ)) :
+    1 / 2 ^ 61 ≤ |Real.sin x| :=
+  sin_lower hlo (fun k hk => Mathri.Gen.PiDist64.pi_dist hx hM k hk)
 
 /-- Jordan's inequality around the multiple `kπ` nearest to `w`. -/
 theorem sin_ge_dist (w : ℝ) :
