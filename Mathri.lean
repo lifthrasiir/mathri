@@ -45,6 +45,8 @@ import Mathri.Sin.D1CW
 import Mathri.Sin.D1PH
 import Mathri.Sin.D1PHF
 import Mathri.Sin.D1PHR
+import Mathri.Sin.D1Word
+import Mathri.Sin.D1Inst
 import Mathri.TMD.Sinf
 import Mathri.Emit.C
 import Mathri.Gen.All
