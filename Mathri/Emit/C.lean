@@ -48,6 +48,8 @@ def tyC : Ty → Except String String
   | .bv 64 => .ok "uint64_t"
   | .bv n => .error s!"no C type for {n}-bit words"
   | .bool => .ok "int"
+  | .tup _ => .error "a tuple has no C type: the printer keeps its components apart"
+
 
 /-- The width of a word type the printer accepts. -/
 def wordC (n : Nat) : Except String Unit :=
@@ -87,6 +89,8 @@ structure St where
   tabs : Array (String × String × String) := #[]
   /-- The variables read by the code printed so far. -/
   used : Std.HashSet String := {}
+  /-- The functions printed so far, for the whole file: `(name, definition)`. -/
+  funs : Array (String × String) := #[]
 
 abbrev M := StateT St (Except String)
 
@@ -129,175 +133,323 @@ def uses {Γ : List Ty} {t : Ty} : Exp Γ t → Nat → Bool
   | .trunc a, n | .table _ a, n | .cvt a, n | .ext a, n | .rnd a, n | .bits64 a, n
   | .ofBits64 a, n | .cvt64 a, n | .neg64 a, n => uses a n
   | .let_ e body, n => uses e n || uses body (n + 1)
+  | .tnil, _ => false
+  | .tcons a b, n => uses a n || uses b n
+  | @Exp.unpack _ ts _ e body, n => uses e n || uses body (n + ts.length)
+  | .call _ _ args, n => uses args n
 
-/-- An expression: the statements to run first, and the C expression. -/
-def expr {Γ : List Ty} {t : Ty} : Exp Γ t → List String → M (Array String × String)
+/-- The one C expression of a scalar. -/
+def one (v : List String) : M String :=
+  match v with
+  | [x] => return x
+  | _ => throw "a tuple where a scalar is expected"
+
+def tyM (t : Ty) : M String := liftM (m := Except String) (tyC t)
+
+/-- A C expression that is a name or a member of one: copying it costs nothing. -/
+def isAtom (x : String) : Bool := !x.isEmpty && x.all fun c => c.isAlphanum || c == '_' || c == '.'
+
+/-- Split the components `xs` of a tuple of types `ts` into one list per component. -/
+def split : List Ty → List String → List (List String)
+  | [], _ => []
+  | t :: ts, xs => (xs.take t.leaves.length) :: split ts (xs.drop t.leaves.length)
+
+/-- How an expression is printed: as a value (`none`), or in tail position, ending in `return`
+(`some ""` for a scalar result, `some S` for a tuple returned as `struct S`). -/
+abbrev Mode := Option String
+
+/-- The statements returning the components `r`. -/
+def ret (m : Mode) (r : List String) : M String := do
+  match m with
+  | some "" => return s!"return {← one r};"
+  | some st => return s!"return (struct {st})\{ {", ".intercalate r} };"
+  | none => throw "ret outside tail position"
+
+/-- Finish an expression printed in tail position: a value left over is returned. The cases that
+handle tail position themselves leave none (a tuple of no components is never returned). -/
+def fin (m : Mode) : Array String × List String → M (Array String × List String)
+  | (s, r) => do
+    if m.isSome && !r.isEmpty then return (s.push (← ret m r), []) else return (s, r)
+
+/-- An expression: the statements to run first, and the C expressions of its scalar components
+(one for a scalar). In tail position (`mode ≠ none`) the statements end in `return` and no
+expression is left. -/
+def expr (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List String) → M (Array String × List String)
   | .var i, ns => do
-    let v := ns.getD (Var.idx i) "?"
-    modify fun st => { st with used := st.used.insert v }
-    return (#[], v)
-  | .f32 w, _ => return (#[], ← liftM (m := Except String) (f32Lit w))
-  | @Exp.word _ n w, _ => return (#[], ← liftM (m := Except String) (wordLit n w))
+    let vs := ns.getD (Var.idx i) []
+    modify fun st => { st with used := vs.foldl (·.insert ·) st.used }
+    return (#[], vs)
+  | .f32 w, _ => return (#[], [← liftM (m := Except String) (f32Lit w)])
+  | @Exp.word _ n w, _ => return (#[], [← liftM (m := Except String) (wordLit n w)])
   | .add a b, ns => do
-    let (s1, a) ← expr a ns
-    let (s2, b) ← expr b ns
-    return (s1 ++ s2, s!"({a} + {b})")
+    let (s1, a) ← expr none a ns
+    let a ← one a
+    let (s2, b) ← expr none b ns
+    let b ← one b
+    return (s1 ++ s2, [s!"({a} + {b})"])
   | .sub a b, ns => do
-    let (s1, a) ← expr a ns
-    let (s2, b) ← expr b ns
-    return (s1 ++ s2, s!"({a} - {b})")
+    let (s1, a) ← expr none a ns
+    let a ← one a
+    let (s2, b) ← expr none b ns
+    let b ← one b
+    return (s1 ++ s2, [s!"({a} - {b})"])
   | .mul a b, ns => do
-    let (s1, a) ← expr a ns
-    let (s2, b) ← expr b ns
-    return (s1 ++ s2, s!"({a} * {b})")
+    let (s1, a) ← expr none a ns
+    let a ← one a
+    let (s2, b) ← expr none b ns
+    let b ← one b
+    return (s1 ++ s2, [s!"({a} * {b})"])
   | .fma a b c, ns => do
-    let (s1, a) ← expr a ns
-    let (s2, b) ← expr b ns
-    let (s3, c) ← expr c ns
-    return (s1 ++ s2 ++ s3, s!"__builtin_fmaf({a}, {b}, {c})")
+    let (s1, a) ← expr none a ns
+    let a ← one a
+    let (s2, b) ← expr none b ns
+    let b ← one b
+    let (s3, c) ← expr none c ns
+    let c ← one c
+    return (s1 ++ s2 ++ s3, [s!"__builtin_fmaf({a}, {b}, {c})"])
   | .neg a, ns => do
-    let (s1, a) ← expr a ns
-    return (s1, s!"(-{a})")
+    let (s1, a) ← expr none a ns
+    let a ← one a
+    return (s1, [s!"(-{a})"])
   | .abs a, ns => do
-    let (s1, a) ← expr a ns
-    return (s1, s!"mathri_float(mathri_bits({a}) & 0x7fffffffu)")
+    let (s1, a) ← expr none a ns
+    let a ← one a
+    return (s1, [s!"mathri_float(mathri_bits({a}) & 0x7fffffffu)"])
   | .bits a, ns => do
-    let (s1, a) ← expr a ns
-    return (s1, s!"mathri_bits({a})")
+    let (s1, a) ← expr none a ns
+    let a ← one a
+    return (s1, [s!"mathri_bits({a})"])
   | .ofBits a, ns => do
-    let (s1, a) ← expr a ns
-    return (s1, s!"mathri_float({a})")
+    let (s1, a) ← expr none a ns
+    let a ← one a
+    return (s1, [s!"mathri_float({a})"])
   | @Exp.xor _ n a b, ns => do
-    let (s1, a) ← expr a ns
-    let (s2, b) ← expr b ns
-    return (s1 ++ s2, ← binop n "^" a b)
+    let (s1, a) ← expr none a ns
+    let a ← one a
+    let (s2, b) ← expr none b ns
+    let b ← one b
+    return (s1 ++ s2, [← binop n "^" a b])
   | @Exp.and _ n a b, ns => do
-    let (s1, a) ← expr a ns
-    let (s2, b) ← expr b ns
-    return (s1 ++ s2, ← binop n "&" a b)
+    let (s1, a) ← expr none a ns
+    let a ← one a
+    let (s2, b) ← expr none b ns
+    let b ← one b
+    return (s1 ++ s2, [← binop n "&" a b])
   | @Exp.or _ n a b, ns => do
-    let (s1, a) ← expr a ns
-    let (s2, b) ← expr b ns
-    return (s1 ++ s2, ← binop n "|" a b)
+    let (s1, a) ← expr none a ns
+    let a ← one a
+    let (s2, b) ← expr none b ns
+    let b ← one b
+    return (s1 ++ s2, [← binop n "|" a b])
   | @Exp.iadd _ n a b, ns => do
-    let (s1, a) ← expr a ns
-    let (s2, b) ← expr b ns
-    return (s1 ++ s2, ← binop n "+" a b)
+    let (s1, a) ← expr none a ns
+    let a ← one a
+    let (s2, b) ← expr none b ns
+    let b ← one b
+    return (s1 ++ s2, [← binop n "+" a b])
   | @Exp.isub _ n a b, ns => do
-    let (s1, a) ← expr a ns
-    let (s2, b) ← expr b ns
-    return (s1 ++ s2, ← binop n "-" a b)
+    let (s1, a) ← expr none a ns
+    let a ← one a
+    let (s2, b) ← expr none b ns
+    let b ← one b
+    return (s1 ++ s2, [← binop n "-" a b])
   | @Exp.imul _ n a b, ns => do
-    let (s1, a) ← expr a ns
-    let (s2, b) ← expr b ns
-    return (s1 ++ s2, ← binop n "*" a b)
+    let (s1, a) ← expr none a ns
+    let a ← one a
+    let (s2, b) ← expr none b ns
+    let b ← one b
+    return (s1 ++ s2, [← binop n "*" a b])
   | @Exp.ult _ n a b, ns => do
-    let (s1, a) ← expr a ns
-    let (s2, b) ← expr b ns
-    return (s1 ++ s2, ← binop n "<" a b)
+    let (s1, a) ← expr none a ns
+    let a ← one a
+    let (s2, b) ← expr none b ns
+    let b ← one b
+    return (s1 ++ s2, [← binop n "<" a b])
   | @Exp.shl _ n a k, ns => do
-    let (s1, a) ← expr a ns
-    return (s1, ← shift n "<<" a k)
+    let (s1, a) ← expr none a ns
+    let a ← one a
+    return (s1, [← shift n "<<" a k])
   | @Exp.shr _ n a k, ns => do
-    let (s1, a) ← expr a ns
-    return (s1, ← shift n ">>" a k)
+    let (s1, a) ← expr none a ns
+    let a ← one a
+    return (s1, [← shift n ">>" a k])
   | .zext a, ns => do
-    let (s1, a) ← expr a ns
-    return (s1, s!"((uint64_t){a})")
+    let (s1, a) ← expr none a ns
+    let a ← one a
+    return (s1, [s!"((uint64_t){a})"])
   | .trunc a, ns => do
-    let (s1, a) ← expr a ns
-    return (s1, s!"((uint32_t){a})")
+    let (s1, a) ← expr none a ns
+    let a ← one a
+    return (s1, [s!"((uint32_t){a})"])
   | @Exp.table _ n ws i, ns => do
     let len := ws.length
     if len = 0 ∨ len &&& (len - 1) ≠ 0 then
       throw s!"table of {len} entries: the length must be a power of two"
     let t ← liftM (m := Except String) (tyC (.bv n))
     let lits ← liftM (m := Except String) (ws.mapM (wordLit n))
-    let (s1, i) ← expr i ns
+    let (s1, i) ← expr none i ns
+    let i ← one i
     let v ← table t len lits
-    return (s1, s!"{v}[{i} & {len - 1}u]")
+    return (s1, [s!"{v}[{i} & {len - 1}u]"])
   | .cvt a, ns => do
-    let (s1, a) ← expr a ns
+    let (s1, a) ← expr none a ns
+    let a ← one a
     -- a C99 compound literal reads the same bits as `int64_t` (exact-width: two's complement)
-    return (s1, s!"((float)((union \{ uint64_t u; int64_t i; }) \{ .u = {a} }).i)")
+    return (s1, [s!"((float)((union \{ uint64_t u; int64_t i; }) \{ .u = {a} }).i)"])
   | .lt a b, ns => do
-    let (s1, a) ← expr a ns
-    let (s2, b) ← expr b ns
-    return (s1 ++ s2, s!"({a} < {b})")
+    let (s1, a) ← expr none a ns
+    let a ← one a
+    let (s2, b) ← expr none b ns
+    let b ← one b
+    return (s1 ++ s2, [s!"({a} < {b})"])
   | @Exp.ite _ t c a b, ns => do
-    let (s1, c) ← expr c ns
-    let (s2, a) ← expr a ns
-    let (s3, b) ← expr b ns
-    if s2.isEmpty && s3.isEmpty then return (s1, s!"({c} ? {a} : {b})")
-    -- arms with statements: run only the arm taken
-    let v ← fresh
-    let ty ← liftM (m := Except String) (tyC t)
-    return (s1 ++ #[s!"{ty} {v};", s!"if ({c}) \{"] ++ indent (s2.push s!"{v} = {a};") ++
-      #["} else {"] ++ indent (s3.push s!"{v} = {b};") ++ #["}"], v)
+    let (s1, c) ← expr none c ns
+    let c ← one c
+    if mode.isSome then
+      let (ta, _) ← fin mode (← expr mode a ns)
+      let (tb, _) ← fin mode (← expr mode b ns)
+      return (s1 ++ #[s!"if ({c}) \{"] ++ indent ta ++ #["} else {"] ++ indent tb ++ #["}"], [])
+    let (s2, a) ← expr none a ns
+    let (s3, b) ← expr none b ns
+    if let ([a1], [b1]) := (a, b) then
+      if s2.isEmpty && s3.isEmpty then return (s1, [s!"({c} ? {a1} : {b1})"])
+    -- arms with statements, or a tuple: run only the arm taken, assigning a local per component
+    let vs ← t.leaves.mapM fun _ => fresh
+    let mut decls := #[]
+    for (ty, v) in t.leaves.zip vs do decls := decls.push s!"{← tyM ty} {v};"
+    let asg (xs : List String) : Array String := ((vs.zip xs).map fun (v, x) => s!"{v} = {x};").toArray
+    return (s1 ++ decls ++ #[s!"if ({c}) \{"] ++ indent (s2 ++ asg a) ++ #["} else {"] ++
+      indent (s3 ++ asg b) ++ #["}"], vs)
   | @Exp.let_ _ s _ e body, ns => do
-    if !uses body 0 then return ← expr body ("?" :: ns)
+    if !uses body 0 then return ← fin mode (← expr mode body ((s.leaves.map fun _ => "?") :: ns))
+    let vs ← s.leaves.mapM fun _ => fresh
+    let (s2, r) ← fin mode (← expr mode body (vs :: ns))
+    let used := (← get).used
+    if !vs.any used.contains then return (s2, r)
+    let (s1, es) ← expr none e ns
+    let mut decls := #[]
+    for (ty, v, x) in s.leaves.zip (vs.zip es) do
+      if used.contains v then decls := decls.push s!"const {← tyM ty} {v} = {x};"
+    return (s1 ++ decls ++ s2, r)
+  | @Exp.unpack _ ts _ e body, ns => do
+    if !(List.range ts.length).any (uses body) then
+      return ← fin mode (← expr mode body ((split ts ((Ty.leavesL ts).map fun _ => "?")).reverse ++ ns))
+    let (s1, es) ← expr none e ns
+    -- a component that is not a name gets one, so that it is computed once
+    let mut xs := #[]
+    let mut fresh_ := #[]
+    for (ty, x) in (Ty.leavesL ts).zip es do
+      if isAtom x then xs := xs.push x
+      else
+        let v ← fresh
+        xs := xs.push v
+        fresh_ := fresh_.push (ty, v, x)
+    let (s2, r) ← fin mode (← expr mode body ((split ts xs.toList).reverse ++ ns))
+    let used := (← get).used
+    let mut decls := #[]
+    for (ty, v, x) in fresh_ do
+      if used.contains v then decls := decls.push s!"const {← tyM ty} {v} = {x};"
+    return (s1 ++ decls ++ s2, r)
+  | .tnil, _ => if mode.isSome then throw "a function returning no value" else return (#[], [])
+  | .tcons a b, ns => do
+    let (s1, a) ← expr none a ns
+    let (s2, b) ← expr none b ns
+    return (s1 ++ s2, a ++ b)
+  | @Exp.call _ ps t name body args, ns => do
+    if name.isEmpty || !name.all (fun c => c.isAlphanum || c == '_') then
+      throw s!"function name '{name}' is not a C identifier"
+    let (s1, xs0) ← expr none args ns
+    let cname := s!"mathri_{name}"
+    let isTup := match t with | .tup _ => true | _ => false
+    -- the definition, printed with a fresh state but the file's functions
+    let st ← get
+    set ({ funs := st.funs } : St)
+    let pts := Ty.leavesL ps
+    let pnames := (List.range pts.length).map (s!"p{·}")
+    let m' : Mode := some (if isTup then s!"{cname}_r" else "")
+    let (lines, _) ← fin m' (← expr m' body (split ps pnames).reverse)
+    let st' ← get
+    set { st with funs := st'.funs }
+    let rty ← if isTup then pure s!"struct {cname}_r" else tyM t
+    let mut params := #[]
+    let mut voids := #[]
+    for (ty, p) in pts.zip pnames do
+      params := params.push s!"{← tyM ty} {p}"
+      if !st'.used.contains p then voids := voids.push s!"(void){p};"
+    let mut text := ""
+    if isTup then
+      let mut fields := #[]
+      for (ty, j) in t.leaves.zip (List.range t.leaves.length) do fields := fields.push s!"{← tyM ty} r{j};"
+      text := s!"struct {cname}_r \{ {" ".intercalate fields.toList} };\n"
+    let ps' := if params.isEmpty then "void" else ", ".intercalate params.toList
+    let body' := st'.tabs.map (·.2.2) ++ voids ++ lines
+    text := text ++ s!"static {rty} {cname}({ps'}) \{\n" ++ "\n".intercalate (indent body').toList ++ "\n}\n"
+    match (← get).funs.find? (·.1 == name) with
+    | some (_, t') => if t' != text then throw s!"two functions named '{name}'"
+    | none => modify fun st => { st with funs := st.funs.push (name, text) }
+    -- the call
     let v ← fresh
-    let (s2, r) ← expr body (v :: ns)
-    if !(← get).used.contains v then return (s2, r)
-    let (s1, e) ← expr e ns
-    let ty ← liftM (m := Except String) (tyC s)
-    return ((s1.push s!"const {ty} {v} = {e};") ++ s2, r)
-
-  | .f64 w, _ => return (#[], ← liftM (m := Except String) (f64Lit w))
+    let c := s!"{cname}({", ".intercalate xs0})"
+    let (stmts, r) := if isTup then
+        (s1.push s!"const {rty} {v} = {c};", (List.range t.leaves.length).map (s!"{v}.r{·}"))
+      else (s1.push s!"const {rty} {v} = {c};", [v])
+    if mode.isSome then return (stmts.push (← ret mode r), [])
+    return (stmts, r)
+  | .f64 w, _ => return (#[], [← liftM (m := Except String) (f64Lit w)])
   | .add64 a b, ns => do
-    let (s1, a) ← expr a ns
-    let (s2, b) ← expr b ns
-    return (s1 ++ s2, s!"({a} + {b})")
+    let (s1, a) ← expr none a ns
+    let a ← one a
+    let (s2, b) ← expr none b ns
+    let b ← one b
+    return (s1 ++ s2, [s!"({a} + {b})"])
   | .sub64 a b, ns => do
-    let (s1, a) ← expr a ns
-    let (s2, b) ← expr b ns
-    return (s1 ++ s2, s!"({a} - {b})")
+    let (s1, a) ← expr none a ns
+    let a ← one a
+    let (s2, b) ← expr none b ns
+    let b ← one b
+    return (s1 ++ s2, [s!"({a} - {b})"])
   | .mul64 a b, ns => do
-    let (s1, a) ← expr a ns
-    let (s2, b) ← expr b ns
-    return (s1 ++ s2, s!"({a} * {b})")
+    let (s1, a) ← expr none a ns
+    let a ← one a
+    let (s2, b) ← expr none b ns
+    let b ← one b
+    return (s1 ++ s2, [s!"({a} * {b})"])
   | .ext a, ns => do
-    let (s1, a) ← expr a ns
-    return (s1, s!"((double){a})")
+    let (s1, a) ← expr none a ns
+    let a ← one a
+    return (s1, [s!"((double){a})"])
   | .rnd a, ns => do
-    let (s1, a) ← expr a ns
-    return (s1, s!"((float){a})")
+    let (s1, a) ← expr none a ns
+    let a ← one a
+    return (s1, [s!"((float){a})"])
   | .bits64 a, ns => do
-    let (s1, a) ← expr a ns
-    return (s1, s!"mathri_bits64({a})")
+    let (s1, a) ← expr none a ns
+    let a ← one a
+    return (s1, [s!"mathri_bits64({a})"])
   | .ofBits64 a, ns => do
-    let (s1, a) ← expr a ns
-    return (s1, s!"mathri_double({a})")
+    let (s1, a) ← expr none a ns
+    let a ← one a
+    return (s1, [s!"mathri_double({a})"])
   | .cvt64 a, ns => do
-    let (s1, a) ← expr a ns
-    return (s1, s!"((double)((union \{ uint64_t u; int64_t i; }) \{ .u = {a} }).i)")
+    let (s1, a) ← expr none a ns
+    let a ← one a
+    return (s1, [s!"((double)((union \{ uint64_t u; int64_t i; }) \{ .u = {a} }).i)"])
   | .fma64 a b c, ns => do
-    let (s1, a) ← expr a ns
-    let (s2, b) ← expr b ns
-    let (s3, c) ← expr c ns
-    return (s1 ++ s2 ++ s3, s!"__builtin_fma({a}, {b}, {c})")
+    let (s1, a) ← expr none a ns
+    let a ← one a
+    let (s2, b) ← expr none b ns
+    let b ← one b
+    let (s3, c) ← expr none c ns
+    let c ← one c
+    return (s1 ++ s2 ++ s3, [s!"__builtin_fma({a}, {b}, {c})"])
   | .neg64 a, ns => do
-    let (s1, a) ← expr a ns
-    return (s1, s!"(-{a})")
+    let (s1, a) ← expr none a ns
+    let a ← one a
+    return (s1, [s!"(-{a})"])
 
 /-- An expression in tail position: statements ending in `return`. -/
-def tail {Γ : List Ty} {t : Ty} : Exp Γ t → List String → M (Array String)
-  | .ite c a b, ns => do
-    let (s1, c) ← expr c ns
-    let ta ← tail a ns
-    let tb ← tail b ns
-    return s1 ++ #[s!"if ({c}) \{"] ++ indent ta ++ #["} else {"] ++ indent tb ++ #["}"]
-  | @Exp.let_ _ s _ e body, ns => do
-    if !uses body 0 then return ← tail body ("?" :: ns)
-    let v ← fresh
-    let tb ← tail body (v :: ns)
-    if !(← get).used.contains v then return tb
-    let (s1, e) ← expr e ns
-    let ty ← liftM (m := Except String) (tyC s)
-    return (s1.push s!"const {ty} {v} = {e};") ++ tb
-  | e, ns => do
-    let (s1, r) ← expr e ns
-    return s1.push s!"return {r};"
+def tail {Γ : List Ty} {t : Ty} (e : Exp Γ t) (ns : List (List String)) : M (Array String) := do
+  return (← fin (some "") (← expr (some "") e ns)).1
 
 def prelude : String := "#include <stdint.h>
 #include <float.h>
@@ -342,16 +494,25 @@ static inline double mathri_double(uint64_t u) {
 }
 "
 
+/-- The functions of a file printed so far: `(name, definition)`. -/
+abbrev Funs := Array (String × String)
+
+/-- The definition of a public function `head`, preceded by the functions it calls that `funs`
+does not hold yet. -/
+def defn {Γ : List Ty} {t : Ty} (head : String) (body : Exp Γ t) (ns : List (List String))
+    (funs : Funs) : Except String (String × Funs) := do
+  let (lines, st) ← (tail body ns).run { funs }
+  let lines := st.tabs.map (·.2.2) ++ lines
+  let new := (st.funs.extract funs.size st.funs.size).toList.map (·.2 ++ "\n")
+  return ("".intercalate new ++ head ++ " {\n" ++ "\n".intercalate (indent lines).toList ++ "\n}\n",
+    st.funs)
+
 /-- One `float name(float x)` definition. -/
-def fn1 (f : Fn1) : Except String String := do
-  let (body, st) ← (tail f.body ["x"]).run {}
-  let body := st.tabs.map (·.2.2) ++ body
-  return s!"float {f.name}(float x) \{\n" ++ "\n".intercalate (indent body).toList ++ "\n}\n"
+def fn1 (f : Fn1) (funs : Funs := #[]) : Except String (String × Funs) :=
+  defn s!"float {f.name}(float x)" f.body [["x"]] funs
 
 /-- One `double name(double x)` definition. -/
-def fn1d (f : Fn1D) : Except String String := do
-  let (body, st) ← (tail f.body ["x"]).run {}
-  let body := st.tabs.map (·.2.2) ++ body
-  return s!"double {f.name}(double x) \{\n" ++ "\n".intercalate (indent body).toList ++ "\n}\n"
+def fn1d (f : Fn1D) (funs : Funs := #[]) : Except String (String × Funs) :=
+  defn s!"double {f.name}(double x)" f.body [["x"]] funs
 
 end Mathri.Emit

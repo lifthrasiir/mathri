@@ -37,6 +37,12 @@ What the printer must keep in step with `eval` (the C side of each node):
 | `cvt64`   | convertFromInt to binary64, nearest-even, of the word read as a signed 64-bit integer | `(double)` of the `int64_t` with the same bits |
 | `fma64`   | IEEE 754 binary64 fusedMultiplyAdd   | hardware FMA builtin (gated, see `Emit.C`)        |
 | `neg64`   | IEEE 754 binary64 negate (sign flip) | unary `-` on `double`                             |
+| `tnil`, `tcons` | a tuple                        | its components, kept as separate values           |
+| `unpack`  | binding a tuple's components         | a `const` local per component                     |
+| `call`    | the body on the arguments            | a `static` function (a `struct` for a tuple result), printed once |
+
+Tuples and functions organize the printed C: `call` means its body inlined, so a proof sees through
+it, and the printer keeps every tuple as separate scalars, outside a function's result.
 -/
 import FloatLib
 
@@ -50,17 +56,62 @@ inductive Ty where
   | f64
   | bv (n : Nat)
   | bool
-  deriving DecidableEq, Repr
+  /-- A tuple: only for passing several values to and from a function (`call`, `unpack`). -/
+  | tup (ts : List Ty)
+  deriving Repr
+
+mutual
+/-- Decidable equality, by hand: `deriving` does not handle the nested `tup`. -/
+def Ty.decEq : (a b : Ty) → Decidable (a = b)
+  | .f32, .f32 | .f64, .f64 | .bool, .bool => isTrue rfl
+  | .bv n, .bv m => if h : n = m then isTrue (h ▸ rfl) else isFalse (by intro e; cases e; exact h rfl)
+  | .tup ts, .tup us =>
+      match Ty.decEqL ts us with
+      | isTrue h => isTrue (h ▸ rfl)
+      | isFalse h => isFalse (by intro e; cases e; exact h rfl)
+  | .f32, .f64 | .f32, .bv _ | .f32, .bool | .f32, .tup _
+  | .f64, .f32 | .f64, .bv _ | .f64, .bool | .f64, .tup _
+  | .bv _, .f32 | .bv _, .f64 | .bv _, .bool | .bv _, .tup _
+  | .bool, .f32 | .bool, .f64 | .bool, .bv _ | .bool, .tup _
+  | .tup _, .f32 | .tup _, .f64 | .tup _, .bv _ | .tup _, .bool => isFalse (by intro e; cases e)
+def Ty.decEqL : (a b : List Ty) → Decidable (a = b)
+  | [], [] => isTrue rfl
+  | [], _ :: _ | _ :: _, [] => isFalse (by intro e; cases e)
+  | t :: ts, u :: us =>
+      match Ty.decEq t u, Ty.decEqL ts us with
+      | isTrue h1, isTrue h2 => isTrue (h1 ▸ h2 ▸ rfl)
+      | isFalse h, _ => isFalse (by intro e; cases e; exact h rfl)
+      | _, isFalse h => isFalse (by intro e; cases e; exact h rfl)
+end
+
+instance : DecidableEq Ty := Ty.decEq
 
 @[match_pattern] abbrev Ty.u32 : Ty := .bv 32
 @[match_pattern] abbrev Ty.u64 : Ty := .bv 64
 
+mutual
 /-- The Lean meaning of a value type. -/
-abbrev Ty.denote : Ty → Type
+@[reducible] def Ty.denote : Ty → Type
   | .f32 => Binary32
   | .f64 => Binary64
   | .bv n => BitVec n
   | .bool => Bool
+  | .tup ts => Ty.denoteL ts
+/-- The Lean meaning of the components of a tuple: nested pairs ending in `Unit`. -/
+@[reducible] def Ty.denoteL : List Ty → Type
+  | [] => Unit
+  | t :: ts => Ty.denote t × Ty.denoteL ts
+end
+
+mutual
+/-- The scalar types of a value, tuples flattened. -/
+def Ty.leaves : Ty → List Ty
+  | .tup ts => Ty.leavesL ts
+  | t => [t]
+def Ty.leavesL : List Ty → List Ty
+  | [] => []
+  | t :: ts => Ty.leaves t ++ Ty.leavesL ts
+end
 
 /-- A typed de Bruijn index into a context. -/
 inductive Var : List Ty → Ty → Type where
@@ -118,6 +169,18 @@ inductive Exp : List Ty → Ty → Type where
   /-- `fma64 a b c = a * b + c` in binary64, rounded once. -/
   | fma64 {Γ : List Ty} (a b c : Exp Γ .f64) : Exp Γ .f64
   | neg64 {Γ : List Ty} (a : Exp Γ .f64) : Exp Γ .f64
+  /-- The empty tuple. -/
+  | tnil {Γ : List Ty} : Exp Γ (.tup [])
+  /-- A tuple from its first component and the rest. -/
+  | tcons {Γ : List Ty} {t : Ty} {ts : List Ty} (a : Exp Γ t) (b : Exp Γ (.tup ts)) :
+      Exp Γ (.tup (t :: ts))
+  /-- Bind every component of a tuple, as consecutive `let_`s would: the last is `var .zero`. -/
+  | unpack {Γ : List Ty} {ts : List Ty} {t : Ty} (e : Exp Γ (.tup ts))
+      (body : Exp (ts.reverseAux Γ) t) : Exp Γ t
+  /-- A function `name` with parameters `ps` (bound as by `unpack`), applied to the tuple `args`.
+  It means its body on the arguments: the printer prints the body once, as a C function. -/
+  | call {Γ : List Ty} {ps : List Ty} {t : Ty} (name : String) (body : Exp (ps.reverseAux []) t)
+      (args : Exp Γ (.tup ps)) : Exp Γ t
 
 /-- An environment: one value for each type of the context. -/
 inductive Env : List Ty → Type where
@@ -127,6 +190,11 @@ inductive Env : List Ty → Type where
 def Env.get : {Γ : List Ty} → {t : Ty} → Env Γ → Var Γ t → t.denote
   | _, _, .cons v _, .zero => v
   | _, _, .cons _ e, .succ i => e.get i
+
+/-- Push the components of a tuple, first to last (as `unpack` binds them). -/
+def Env.pushT {Γ : List Ty} : {ts : List Ty} → Ty.denoteL ts → Env Γ → Env (ts.reverseAux Γ)
+  | [], _, ρ => ρ
+  | _ :: ts, (v, vs), ρ => Env.pushT (ts := ts) vs (.cons v ρ)
 
 /-- The meaning of an expression. Each case is one FloatLib or `BitVec` operation. -/
 def Exp.evalP (pool : Nat → Binary32) {Γ : List Ty} {t : Ty} : Exp Γ t → Env Γ → t.denote
@@ -179,6 +247,10 @@ def Exp.evalP (pool : Nat → Binary32) {Γ : List Ty} {t : Ty} : Exp Γ t → E
   | .fma64 a b c, ρ =>
       ExecFloat.Binary.fma (a.evalP pool ρ : Binary64) (b.evalP pool ρ) (c.evalP pool ρ)
   | .neg64 a, ρ => -(a.evalP pool ρ : Binary64)
+  | .tnil, _ => ()
+  | .tcons a b, ρ => (a.evalP pool ρ, b.evalP pool ρ)
+  | .unpack e body, ρ => body.evalP pool (Env.pushT (e.evalP pool ρ) ρ)
+  | .call _ body args, ρ => body.evalP pool (Env.pushT (args.evalP pool ρ) .nil)
 
 /-- The meaning of an expression, with each constant word read as its binary32 value. Proofs work
 with `evalP` at an abstract `pool`, since FloatLib's `roundoff` reads abstract constants but not
