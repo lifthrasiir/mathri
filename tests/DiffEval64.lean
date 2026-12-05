@@ -1,0 +1,46 @@
+/-
+Differential test of the C printer, binary64: `Fn1D.run` (FloatLib's executable binary64 semantics)
+of every certified binary64 function on a deterministic sample of words, one `name input output`
+line each. `tests/diff_sin64.c` prints the same lines from the generated C; the two outputs must be
+identical.
+
+Usage: lake env lean --run tests/DiffEval64.lean COUNT
+-/
+import Mathri.Gen.All
+
+open FloatLib.Floats
+
+/-- The special words: zeros, infinities, a NaN, the smallest subnormal, the largest double, the
+branch borders, π/2 and π. -/
+def fixed : Array Nat := #[0x0000000000000000, 0x8000000000000000, 0x7ff0000000000000,
+  0xfff0000000000000, 0x7ff8000000000000, 0x0000000000000001, 0x7fefffffffffffff,
+  0x3e4fffffffffffff, 0x3e50000000000000, 0x41cfffffffffffff, 0x41d0000000000000,
+  0x3ff921fb54442d18, 0x400921fb54442d18, 0x7506ac5b262ca1ff]
+
+/-- The sample: the special words, then a 64-bit LCG; a third of the words as they are, a third
+with `|x|` in `[2^-30, 2^30)`, a third in `[2^-3, 4)`. -/
+def sample (n : Nat) : Array Nat := Id.run do
+  let mut out := fixed
+  let mut s : Nat := 12345
+  for _ in [0:n] do
+    s := (s * 6364136223846793005 + 1442695040888963407) % 2 ^ 64
+    let w := s
+    s := (s * 6364136223846793005 + 1442695040888963407) % 2 ^ 64
+    let m := w &&& 0x800fffffffffffff
+    let e := w >>> 52 &&& 0x7ff
+    out := out.push <| match s >>> 32 % 3 with
+      | 0 => w
+      | 1 => m ||| (993 + e % 60) <<< 52
+      | _ => m ||| (1020 + e % 5) <<< 52
+  return out
+
+def hex16 (n : Nat) : String :=
+  let s := String.ofList (Nat.toDigits 16 n)
+  "".pushn '0' (16 - s.length) ++ s
+
+def main (args : List String) : IO Unit := do
+  let n := (args.head? >>= String.toNat?).getD 1000
+  for f in Mathri.Gen.fns64 do
+    for w in sample n do
+      let y := f.run (ExecFloat.Binary.ofNatBits w)
+      IO.println s!"{f.name} {hex16 w} {hex16 (ExecFloat.Binary.toNatBits y)}"

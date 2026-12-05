@@ -20,7 +20,8 @@ Build contract, enforced by the prelude where C can see it:
 The output calls no library function (`nm -u` of the object is empty): bits move through a union,
 `fma` is the builtin.
 
-Lets become `const` locals. A conditional in tail position becomes `if`/`else` with a `return` in
+Lets become `const` locals; tables become `static const` arrays at the top of the function, one per
+distinct table. A conditional in tail position becomes `if`/`else` with a `return` in
 each arm; elsewhere it is `?:`, and lets inside its arms are hoisted before it (every node is pure,
 so this changes the work done, not the result).
 -/
@@ -77,12 +78,27 @@ def f64Lit (w : Nat) : Except String String :=
   else if e = 0 then .ok s!"({sign}0x0.{hexDigits f 13}p-1022)"
   else .ok s!"({sign}0x1.{hexDigits f 13}p{(e : Int) - 1023})"
 
-abbrev M := StateT Nat (Except String)
+/-- The printer's state: the next fresh name, and the tables printed so far as
+`(contents, name, declaration)`. -/
+structure St where
+  n : Nat := 0
+  tabs : Array (String × String × String) := #[]
+
+abbrev M := StateT St (Except String)
 
 def fresh : M String := do
-  let n ← get
-  set (n + 1)
-  return s!"v{n}"
+  let st ← get
+  set { st with n := st.n + 1 }
+  return s!"v{st.n}"
+
+/-- The name of the `static const` table with these entries: a table is printed once per
+function, however often the program reads it. -/
+def table (t : String) (len : Nat) (lits : List String) : M String := do
+  let key := s!"{t}[{len}] = \{{", ".intercalate lits}}"
+  if let some (_, v, _) := (← get).tabs.find? (·.1 == key) then return v
+  let v ← fresh
+  modify fun st => { st with tabs := st.tabs.push (key, v, s!"static const {t} {v}[{len}] = \{{", ".intercalate lits}};") }
+  return v
 
 /-- A binary operator on words of `n` bits. -/
 def binop (n : Nat) (op a b : String) : M String := do
@@ -176,9 +192,8 @@ def expr {Γ : List Ty} {t : Ty} : Exp Γ t → List String → M (Array String 
     let t ← liftM (m := Except String) (tyC (.bv n))
     let lits ← liftM (m := Except String) (ws.mapM (wordLit n))
     let (s1, i) ← expr i ns
-    let v ← fresh
-    return ((s1.push s!"static const {t} {v}[{len}] = \{{", ".intercalate lits}};"),
-      s!"{v}[{i} & {len - 1}u]")
+    let v ← table t len lits
+    return (s1, s!"{v}[{i} & {len - 1}u]")
   | .cvt a, ns => do
     let (s1, a) ← expr a ns
     -- a C99 compound literal reads the same bits as `int64_t` (exact-width: two's complement)
@@ -300,12 +315,14 @@ static inline double mathri_double(uint64_t u) {
 
 /-- One `float name(float x)` definition. -/
 def fn1 (f : Fn1) : Except String String := do
-  let (body, _) ← (tail f.body ["x"]).run 0
+  let (body, st) ← (tail f.body ["x"]).run {}
+  let body := st.tabs.map (·.2.2) ++ body
   return s!"float {f.name}(float x) \{\n" ++ "\n".intercalate (indent body).toList ++ "\n}\n"
 
 /-- One `double name(double x)` definition. -/
 def fn1d (f : Fn1D) : Except String String := do
-  let (body, _) ← (tail f.body ["x"]).run 0
+  let (body, st) ← (tail f.body ["x"]).run {}
+  let body := st.tabs.map (·.2.2) ++ body
   return s!"double {f.name}(double x) \{\n" ++ "\n".intercalate (indent body).toList ++ "\n}\n"
 
 end Mathri.Emit

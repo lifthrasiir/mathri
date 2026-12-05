@@ -1,0 +1,154 @@
+/* Random and targeted check of a binary64 sin against its promise `SinSpec64 f p`: for every finite x
+ * the result is finite and |f(x) - sin(x)| <= 2^p ulp(sin(x)), with ulp(v) = 2^(max(e, -1022) - 52)
+ * for 2^e <= |v| < 2^(e+1); NaN and infinities give NaN; +-0 come back as they are.  sin(x) is MPFR's
+ * at 256 bits, and the comparison is done in MPFR, so the reported errors are exact to ~2^-200 ulp.
+ *
+ * Usage: random_sin64 P N THREADS   (N inputs per class and thread)
+ * Build: see tools/check_c64.sh.
+ */
+#include <math.h>
+#include <mpfr.h>
+#include <pthread.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "mathri.h"
+
+#ifndef FN
+#error "build with -DFN=<function name>"
+#endif
+
+static double d_of(uint64_t u) { double d; memcpy(&d, &u, 8); return d; }
+static uint64_t u_of(double d) { uint64_t u; memcpy(&u, &d, 8); return u; }
+
+static uint64_t next(uint64_t *s) { /* splitmix64 */
+  uint64_t z = (*s += 0x9e3779b97f4a7c15u);
+  z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9u;
+  z = (z ^ (z >> 27)) * 0x94d049bb133111ebu;
+  return z ^ (z >> 31);
+}
+
+/* A double with a random sign and mantissa and an unbiased exponent in [lo, hi]. */
+static double rand_exp(uint64_t *s, int lo, int hi) {
+  uint64_t r = next(s);
+  uint64_t e = (uint64_t)(lo + (int)(next(s) % (uint64_t)(hi - lo + 1)) + 1023);
+  return d_of((r & 0x800fffffffffffffu) | (e << 52));
+}
+
+enum { C_BITS, C_SMALL, C_PI, C_NEARPI, C_BORDER, C_HUGE, C_FIXED, NCLASS };
+static const char *names[NCLASS] = {"any word", "|x| in [2^-30, 2^40)", "[-pi, pi]",
+                                    "near k pi/2", "2^-27..2^-25, 2^29..2^31", "|x| >= 2^500",
+                                    "fixed hard cases"};
+
+/* The hardest input for the reduction, words near pi/2, pi, 2pi, 3pi/2, and the branch borders. */
+static const uint64_t fixed[] = {
+    0x7506ac5b262ca1ff, /* 6381956970095103 * 2^797, the double closest to a multiple of pi/2 */
+    0x3ff921fb54442d18, 0x400921fb54442d18, 0x401921fb54442d18, 0x4012d97c7f3321d2,
+    0x7fefffffffffffff, 0x0000000000000001, 0x000fffffffffffff, 0x0010000000000000,
+    0x3e4fffffffffffff, 0x3e50000000000000, 0x3e50000000000001,
+    0x41cfffffffffffff, 0x41d0000000000000, 0x41d0000000000001,
+    0x7fe0000000000000, 0x4330000000000000, 0x4330000000000001, 0x3fe0000000000000,
+};
+
+typedef struct {
+  int cls, p;
+  uint64_t seed, n;
+  uint64_t count, bad, special;
+  double max_ulp;
+  uint64_t argmax, first_bad;
+} job;
+
+static void *run(void *arg) {
+  job *j = arg;
+  mpfr_t x, s, y, e, b;
+  mpfr_inits2(256, x, s, y, e, b, (mpfr_ptr)0);
+  uint64_t st = j->seed;
+  mpfr_t pih;
+  mpfr_init2(pih, 2200);
+  mpfr_const_pi(pih, MPFR_RNDN);
+  mpfr_div_2ui(pih, pih, 1, MPFR_RNDN);
+  mpfr_t k;
+  mpfr_init2(k, 2200);
+  uint64_t n = j->cls == C_FIXED ? sizeof fixed / sizeof fixed[0] : j->n;
+  for (uint64_t it = 0; it < n; it++) {
+    double xd;
+    switch (j->cls) {
+    case C_BITS: xd = d_of(next(&st)); break;
+    case C_SMALL: xd = rand_exp(&st, -30, 39); break;
+    case C_PI: xd = (double)(int64_t)(next(&st) >> 11) * 0x1p-53 * 2 * 3.14159265358979311600 - 3.14159265358979311600; break;
+    case C_NEARPI: {
+      /* the double nearest k pi/2, moved by up to 8 ulps; k up to 2^(10..1023) */
+      int bits = 1 + (int)(next(&st) % 1020);
+      uint64_t r = next(&st) >> (bits < 63 ? 64 - bits : 1);
+      mpfr_set_ui(k, r ? r : 1, MPFR_RNDN);
+      if (bits >= 63) mpfr_mul_2ui(k, k, (unsigned long)(bits - 63), MPFR_RNDN);
+      mpfr_mul(k, k, pih, MPFR_RNDN);
+      xd = mpfr_get_d(k, MPFR_RNDN);
+      if (isinf(xd)) xd = 0x1.fffffffffffffp1023;
+      int64_t d = (int64_t)(next(&st) % 17) - 8;
+      xd = d_of(u_of(xd) + (uint64_t)d);
+      if (next(&st) & 1) xd = -xd;
+      break;
+    }
+    case C_BORDER: xd = (next(&st) & 1) ? rand_exp(&st, -27, -26) : rand_exp(&st, 29, 30); break;
+    case C_HUGE: xd = rand_exp(&st, 500, 1023); break;
+    default: xd = d_of(fixed[it]); if (it & 1) xd = -xd; break;
+    }
+    double yd = FN(xd);
+    j->count++;
+    if (!isfinite(xd)) { if (!isnan(yd)) j->special++; continue; }
+    if (xd == 0) { if (u_of(yd) != u_of(xd)) j->special++; continue; }
+    if (!isfinite(yd)) { if (!j->bad++) j->first_bad = u_of(xd); continue; }
+    mpfr_set_d(x, xd, MPFR_RNDN); /* exact */
+    mpfr_sin(s, x, MPFR_RNDN);
+    mpfr_set_d(y, yd, MPFR_RNDN);
+    mpfr_sub(e, y, s, MPFR_RNDN);
+    mpfr_abs(e, e, MPFR_RNDN);
+    long ex = mpfr_get_exp(s) - 1; /* 2^ex <= |s| < 2^(ex+1) */
+    if (ex < -1022) ex = -1022;
+    mpfr_div_2si(e, e, ex - 52, MPFR_RNDN); /* the error in ulps */
+    double u = mpfr_get_d(e, MPFR_RNDU);
+    if (u > j->max_ulp) { j->max_ulp = u; j->argmax = u_of(xd); }
+    mpfr_set_ui_2exp(b, 1, j->p, MPFR_RNDN);
+    if (mpfr_cmp(e, b) > 0) { if (!j->bad++) j->first_bad = u_of(xd); }
+  }
+  mpfr_clears(x, s, y, e, b, pih, k, (mpfr_ptr)0);
+  mpfr_free_cache();
+  return NULL;
+}
+
+int main(int argc, char **argv) {
+  if (argc < 4) { fprintf(stderr, "usage: %s P N THREADS\n", argv[0]); return 2; }
+  int p = atoi(argv[1]);
+  uint64_t n = strtoull(argv[2], NULL, 10);
+  int T = atoi(argv[3]);
+  int fail = 0;
+  for (int c = 0; c < NCLASS; c++) {
+    int TT = c == C_FIXED ? 1 : T;
+    job *jobs = calloc((size_t)TT, sizeof *jobs);
+    pthread_t *th = calloc((size_t)TT, sizeof *th);
+    for (int i = 0; i < TT; i++) {
+      jobs[i] = (job){.cls = c, .p = p, .seed = 0x6d617468726900u + (uint64_t)(c * 1000 + i), .n = n};
+      pthread_create(&th[i], NULL, run, &jobs[i]);
+    }
+    uint64_t cnt = 0, bad = 0, sp = 0, am = 0, fb = 0;
+    double mx = 0;
+    for (int i = 0; i < TT; i++) {
+      pthread_join(th[i], NULL);
+      cnt += jobs[i].count; sp += jobs[i].special;
+      if (jobs[i].bad && !bad) fb = jobs[i].first_bad;
+      bad += jobs[i].bad;
+      if (jobs[i].max_ulp > mx) { mx = jobs[i].max_ulp; am = jobs[i].argmax; }
+    }
+    printf("%-26s %10llu inputs, max %.4f ulp (at %a)", names[c], (unsigned long long)cnt, mx,
+           d_of(am));
+    if (sp) printf(", %llu wrong specials", (unsigned long long)sp);
+    if (bad) printf(", %llu over 2^%d ulp (first at %a)", (unsigned long long)bad, p, d_of(fb));
+    printf("\n");
+    fail |= sp || bad;
+    free(jobs); free(th);
+  }
+  return fail;
+}
