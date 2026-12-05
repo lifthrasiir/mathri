@@ -28,6 +28,13 @@ What the printer must keep in step with `eval` (the C side of each node):
 | `lt`      | IEEE 754 compareQuietLess            | `<` on `float`                                    |
 | `ite`     | selection                            | `?:` (both arms are pure)                         |
 | `let_`    | sharing                              | a `const` local                                   |
+| `f64 w`   | the binary64 word `w`                | hexadecimal double literal of the same value      |
+| `add64` … | IEEE 754 binary64 operation, nearest-even | `+ - *` on `double`                          |
+| `ext`     | binary32 to binary64 (exact)         | `(double)` of the `float`                         |
+| `rnd`     | binary64 to binary32, nearest-even   | `(float)` of the `double`                         |
+| `bits64`  | the binary64 word                    | union read as `uint64_t`                          |
+| `ofBits64`| the word read as binary64            | union read as `double`                            |
+| `cvt64`   | convertFromInt to binary64, nearest-even, of the word read as a signed 64-bit integer | `(double)` of the `int64_t` with the same bits |
 -/
 import FloatLib
 
@@ -38,6 +45,7 @@ open FloatLib.Floats
 /-- Value types. The printer accepts words of 32 and 64 bits. -/
 inductive Ty where
   | f32
+  | f64
   | bv (n : Nat)
   | bool
   deriving DecidableEq, Repr
@@ -48,6 +56,7 @@ inductive Ty where
 /-- The Lean meaning of a value type. -/
 abbrev Ty.denote : Ty → Type
   | .f32 => Binary32
+  | .f64 => Binary64
   | .bv n => BitVec n
   | .bool => Bool
 
@@ -91,6 +100,19 @@ inductive Exp : List Ty → Ty → Type where
   | lt {Γ : List Ty} (a b : Exp Γ .f32) : Exp Γ .bool
   | ite {Γ : List Ty} {t : Ty} (c : Exp Γ .bool) (a b : Exp Γ t) : Exp Γ t
   | let_ {Γ : List Ty} {s t : Ty} (e : Exp Γ s) (body : Exp (s :: Γ) t) : Exp Γ t
+  /-- A binary64 constant, given by its interchange word. -/
+  | f64 {Γ : List Ty} (word : Nat) : Exp Γ .f64
+  | add64 {Γ : List Ty} (a b : Exp Γ .f64) : Exp Γ .f64
+  | sub64 {Γ : List Ty} (a b : Exp Γ .f64) : Exp Γ .f64
+  | mul64 {Γ : List Ty} (a b : Exp Γ .f64) : Exp Γ .f64
+  /-- binary32 to binary64. -/
+  | ext {Γ : List Ty} (a : Exp Γ .f32) : Exp Γ .f64
+  /-- binary64 to binary32, nearest-even. -/
+  | rnd {Γ : List Ty} (a : Exp Γ .f64) : Exp Γ .f32
+  | bits64 {Γ : List Ty} (a : Exp Γ .f64) : Exp Γ .u64
+  | ofBits64 {Γ : List Ty} (a : Exp Γ .u64) : Exp Γ .f64
+  /-- The word as a signed 64-bit integer, rounded to binary64. -/
+  | cvt64 {Γ : List Ty} (a : Exp Γ .u64) : Exp Γ .f64
 
 /-- An environment: one value for each type of the context. -/
 inductive Env : List Ty → Type where
@@ -132,6 +154,23 @@ def Exp.evalP (pool : Nat → Binary32) {Γ : List Ty} {t : Ty} : Exp Γ t → E
   | .lt a b, ρ => decide ((a.evalP pool ρ : Binary32) < b.evalP pool ρ)
   | .ite c a b, ρ => if c.evalP pool ρ then a.evalP pool ρ else b.evalP pool ρ
   | .let_ e body, ρ => body.evalP pool (.cons (e.evalP pool ρ) ρ)
+  | .f64 w, _ => (ExecFloat.Binary.ofNatBits w : Binary64)
+  | .add64 a b, ρ => (a.evalP pool ρ : Binary64) + b.evalP pool ρ
+  | .sub64 a b, ρ => (a.evalP pool ρ : Binary64) - b.evalP pool ρ
+  | .mul64 a b, ρ => (a.evalP pool ρ : Binary64) * b.evalP pool ρ
+  | .ext a, ρ => ExecFloat.Binary.ofModel
+      (Formats.BinaryInterchange.Model.cast Formats.BinaryInterchange.FloatFormat.binary32
+        Formats.BinaryInterchange.FloatFormat.binary64
+        (ExecFloat.Binary.toModel (a.evalP pool ρ : Binary32)))
+  | .rnd a, ρ => ExecFloat.Binary.ofModel
+      (Formats.BinaryInterchange.Model.cast Formats.BinaryInterchange.FloatFormat.binary64
+        Formats.BinaryInterchange.FloatFormat.binary32
+        (ExecFloat.Binary.toModel (a.evalP pool ρ : Binary64)))
+  | .bits64 a, ρ => BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (a.evalP pool ρ : Binary64))
+  | .ofBits64 a, ρ => (ExecFloat.Binary.ofNatBits (a.evalP pool ρ : BitVec 64).toNat : Binary64)
+  | .cvt64 a, ρ => ExecFloat.Binary.ofModel
+      (Formats.BinaryInterchange.ExecDType.convertFromInt Formats.BinaryInterchange.FloatFormat.binary64
+        (⟨a.evalP pool ρ⟩ : FloatLib.Numerics.Representations.FixedInt 64) .nearest)
 
 /-- The meaning of an expression, with each constant word read as its binary32 value. Proofs work
 with `evalP` at an abstract `pool`, since FloatLib's `roundoff` reads abstract constants but not

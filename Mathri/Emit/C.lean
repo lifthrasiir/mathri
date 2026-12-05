@@ -40,6 +40,7 @@ def hexDigits (n width : Nat) : String :=
 
 def tyC : Ty → Except String String
   | .f32 => .ok "float"
+  | .f64 => .ok "double"
   | .bv 32 => .ok "uint32_t"
   | .bv 64 => .ok "uint64_t"
   | .bv n => .error s!"no C type for {n}-bit words"
@@ -64,6 +65,17 @@ def f32Lit (w : Nat) : Except String String :=
   else if e = 255 then .error s!"word 0x{hexDigits w 8} is not finite"
   else if e = 0 then .ok s!"({sign}0x0.{hexDigits (f * 2) 6}p-126f)"
   else .ok s!"({sign}0x1.{hexDigits (f * 2) 6}p{(e : Int) - 127}f)"
+
+/-- The C literal of a finite binary64 word: a hexadecimal double with the same value. -/
+def f64Lit (w : Nat) : Except String String :=
+  let s := (w >>> 63) % 2
+  let e := (w >>> 52) % 2048
+  let f := w % 2 ^ 52
+  let sign := if s = 1 then "-" else ""
+  if w ≥ 2 ^ 64 then .error s!"word {w} is not 64 bits"
+  else if e = 2047 then .error s!"word 0x{hexDigits w 16} is not finite"
+  else if e = 0 then .ok s!"({sign}0x0.{hexDigits f 13}p-1022)"
+  else .ok s!"({sign}0x1.{hexDigits f 13}p{(e : Int) - 1023})"
 
 abbrev M := StateT Nat (Except String)
 
@@ -187,6 +199,35 @@ def expr {Γ : List Ty} {t : Ty} : Exp Γ t → List String → M (Array String 
     let ty ← liftM (m := Except String) (tyC s)
     return ((s1.push s!"const {ty} {v} = {e};") ++ s2, r)
 
+  | .f64 w, _ => return (#[], ← liftM (m := Except String) (f64Lit w))
+  | .add64 a b, ns => do
+    let (s1, a) ← expr a ns
+    let (s2, b) ← expr b ns
+    return (s1 ++ s2, s!"({a} + {b})")
+  | .sub64 a b, ns => do
+    let (s1, a) ← expr a ns
+    let (s2, b) ← expr b ns
+    return (s1 ++ s2, s!"({a} - {b})")
+  | .mul64 a b, ns => do
+    let (s1, a) ← expr a ns
+    let (s2, b) ← expr b ns
+    return (s1 ++ s2, s!"({a} * {b})")
+  | .ext a, ns => do
+    let (s1, a) ← expr a ns
+    return (s1, s!"((double){a})")
+  | .rnd a, ns => do
+    let (s1, a) ← expr a ns
+    return (s1, s!"((float){a})")
+  | .bits64 a, ns => do
+    let (s1, a) ← expr a ns
+    return (s1, s!"mathri_bits64({a})")
+  | .ofBits64 a, ns => do
+    let (s1, a) ← expr a ns
+    return (s1, s!"mathri_double({a})")
+  | .cvt64 a, ns => do
+    let (s1, a) ← expr a ns
+    return (s1, s!"((double)((union \{ uint64_t u; int64_t i; }) \{ .u = {a} }).i)")
+
 def indent (xs : Array String) : Array String := xs.map ("  " ++ ·)
 
 /-- An expression in tail position: statements ending in `return`. -/
@@ -232,6 +273,18 @@ static inline uint32_t mathri_bits(float f) {
 
 static inline float mathri_float(uint32_t u) {
   union { float f; uint32_t u; } v;
+  v.u = u;
+  return v.f;
+}
+
+static inline uint64_t mathri_bits64(double f) {
+  union { double f; uint64_t u; } v;
+  v.f = f;
+  return v.u;
+}
+
+static inline double mathri_double(uint64_t u) {
+  union { double f; uint64_t u; } v;
   v.u = u;
   return v.f;
 }
