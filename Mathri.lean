@@ -43,6 +43,8 @@ import Mathri.Sin.D1Poly
 import Mathri.Sin.D1Core
 import Mathri.Sin.D1CW
 import Mathri.Sin.D1PH
+import Mathri.Sin.D1PHF
+import Mathri.Sin.D1PHR
 import Mathri.TMD.Sinf
 import Mathri.Emit.C
 import Mathri.Gen.All
