@@ -1,0 +1,369 @@
+#!/usr/bin/env python3
+"""Synthesize a binary32 `sin` instance for `Mathri.Sin.F32CWInst`: constants, kernel coefficients,
+the residual polynomial, the π-distance table and the error budget, written out as one Lean module.
+
+Usage: synth_sinf.py --p 3 --M 256 --deg 9 --name mathri_sinf_p3_m256 [--N 7]
+
+Nothing here is trusted. Every number ends up in a Lean hypothesis that the kernel checks
+(`decide +kernel`, `interval`), and a wrong choice only makes the build fail. The script checks
+the budget numerically first and refuses to write a module whose proof cannot pass.
+"""
+import argparse
+import math
+import os
+import struct
+import sys
+from fractions import Fraction as F
+
+import mpmath as mp
+
+mp.mp.prec = 256
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# Mathlib's `Real.pi_gt_d20` / `Real.pi_lt_d20`.
+PI_LO = F("3.14159265358979323846")
+PI_HI = F("3.14159265358979323847")
+U = F(1, 2**24)
+ETA = F(1, 2**150)
+
+
+def f32_word(x):
+    return struct.unpack("<I", struct.pack("<f", float(x)))[0]
+
+
+def f32_val(w):
+    return F(struct.unpack("<f", struct.pack("<I", w))[0])
+
+
+def f32_round(x):
+    """Nearest binary32 to an mpf (via double, exact enough away from ties)."""
+    w = f32_word(float(x))
+    return w, f32_val(w)
+
+
+def up(x, bits):
+    """Round a Fraction up to a multiple of 2^-bits."""
+    s = 2**bits
+    return F(math.ceil(x * s), s)
+
+
+def down(x, bits):
+    s = 2**bits
+    return F(math.floor(x * s), s)
+
+
+def absdist(lo, hi, c):
+    return max(hi - c, c - lo)
+
+
+def pow2(e):
+    return F(2) ** e
+
+
+def floor_log2(x):
+    """floor(log2(x)) for a positive Fraction."""
+    e = x.numerator.bit_length() - x.denominator.bit_length()
+    while pow2(e) > x:
+        e -= 1
+    while pow2(e + 1) <= x:
+        e += 1
+    return e
+
+
+def lean_q(x):
+    x = F(x)
+    return f"{x.numerator}" if x.denominator == 1 else f"{x.numerator}/{x.denominator}"
+
+
+# --- the kernel ----------------------------------------------------------------------------------
+
+def remez(B, m):
+    """Relative minimax for sin on (0, B] with x + x^3 Q(x^2), deg Q = m - 1."""
+    rel = lambda c, x: (x + x**3 * sum(ci * x**(2 * i) for i, ci in enumerate(c))) / mp.sin(x) - 1
+    pts = [B * mp.sin(mp.pi / 2 * (k + 1) / (m + 1)) for k in range(m + 1)]
+    c = None
+    for _ in range(30):
+        A = [[x**3 * x**(2 * i) / mp.sin(x) for i in range(m)] + [(-1)**k] for k, x in enumerate(pts)]
+        b = [1 - x / mp.sin(x) for x in pts]
+        sol = mp.lu_solve(mp.matrix(A), mp.matrix(b))
+        c = [sol[i] for i in range(m)]
+        grid = [B * mp.mpf(i) / 3000 for i in range(1, 3001)]
+        v = [rel(c, x) for x in grid]
+        ext = [i for i in range(len(v))
+               if (i == 0 or abs(v[i]) >= abs(v[i - 1])) and (i == len(v) - 1 or abs(v[i]) >= abs(v[i + 1]))]
+        ext = sorted(ext, key=lambda i: -abs(v[i]))[:m + 1]
+        new = sorted(grid[i] for i in ext)
+        if len(new) == m + 1:
+            pts = new
+    return c
+
+
+def horner_r(S, c, cs):
+    if not cs:
+        return c
+    return S * horner_r(S, cs[0], cs[1:]) + c
+
+
+def horner_e(S, es, c, cs):
+    """`hornerE` of `Mathri.Kernel.OddPoly`, in mpf."""
+    if not cs:
+        return mp.mpf(0)
+    d, ds = cs[0], cs[1:]
+    E = horner_e(S, es, d, ds)
+    R = horner_r(S, d, ds)
+    u, eta = mp.mpf(2)**-24, mp.mpf(2)**-150
+    inner = (abs(S) + es) * E + es * abs(R)
+    return inner + u * (abs(S * R + c) + inner) + eta
+
+
+def kA(c, cs, S):
+    u, eta = mp.mpf(2)**-24, mp.mpf(2)**-150
+    es = u * S + eta
+    E, Q = horner_e(S, es, c, cs), horner_r(S, c, cs)
+    return (1 + u) * (S * E + (u * (S + es) + es) * (E + abs(Q))) + u * abs(1 + S * Q)
+
+
+def kB(c, cs, S):
+    u, eta = mp.mpf(2)**-24, mp.mpf(2)**-150
+    es = u * S + eta
+    E, Q = horner_e(S, es, c, cs), horner_r(S, c, cs)
+    return (1 + u) * eta * (E + abs(Q)) + eta
+
+
+def sinL(t):
+    return 1 - t / 6 + t**2 / 120 - t**3 / 5040
+
+
+# --- main ----------------------------------------------------------------------------------------
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--p", type=int, required=True)
+    ap.add_argument("--M", type=int, required=True, help="domain |x| <= M")
+    ap.add_argument("--deg", type=int, required=True, help="odd kernel degree (7, 9, ...)")
+    ap.add_argument("--N", type=int, default=None, help="Taylor order: sin through x^(2N+1)")
+    ap.add_argument("--name", required=True)
+    ap.add_argument("--module", default=None, help="Lean module name under Mathri.Gen")
+    ap.add_argument("--tiny-exp", type=int, default=-12)
+    args = ap.parse_args()
+
+    p, M = args.p, F(args.M)
+    m = (args.deg - 1) // 2  # coefficients after the leading 1
+    N = args.N if args.N is not None else max(m, 7)
+    mod = args.module or "".join(w.capitalize() for w in args.name.split("_"))
+    eps = pow2(p - 24)
+    lo, hi = PI_LO, PI_HI
+    log = lambda *a: print(*a, file=sys.stderr)
+
+    # constants
+    tT = pow2(args.tiny_exp)
+    wT = f32_word(float(tT))
+    assert f32_val(wT) == tT
+    wIP, ip = f32_round(1 / mp.pi)
+    wSH = 0x4B400000
+    assert f32_val(wSH) == 12582912
+    m1 = int(mp.nint(mp.pi * 2**22))
+    p1 = F(m1, 2**22)
+    assert f32_val(f32_word(float(p1))) == p1
+    pi_mp = mp.pi
+    w2, p2 = f32_round(pi_mp - mp.mpf(p1.numerator) / p1.denominator)
+    w3, p3 = f32_round(pi_mp - mp.mpf(p1.numerator) / p1.denominator - mp.mpf(p2.numerator) / p2.denominator)
+    wP1, wP2, wP3 = f32_word(float(-p1)), w2 ^ 0x80000000, w3 ^ 0x80000000
+    assert (f32_val(wP1), f32_val(wP2), f32_val(wP3)) == (-p1, -p2, -p3)
+
+    Kmax = math.ceil(M * abs(ip) + F(1, 2))
+    assert M * abs(ip) <= 2097152 and abs(ip) <= F(1, 2)
+    B0 = up(hi * (F(1, 2) + M * absdist(1 / hi, 1 / lo, ip)), 40)
+    assert B0 + Kmax * absdist(lo, hi, p1) < 2
+    tau2 = absdist(lo, hi, p1 + p2)
+    tau = absdist(lo, hi, p1 + p2 + p3)
+    assert Kmax * tau2 <= 1 and Kmax * tau <= 1
+
+    # distance table: Lean recomputes the rows (`rowOf`) and checks them; here only δ is chosen
+    def row(k, delta):
+        a = k * lo - delta
+        E = floor_log2(a)
+        q = pow2(E - 23)
+        n = math.floor(a / q)
+        return (k, E, n), a - n * q, (n + 1) * q - (k * hi + delta)
+
+    dmin = min(min(row(k, 0)[1], row(k, 0)[2]) for k in range(1, Kmax + 1))
+    delta = pow2(floor_log2(dmin))
+    while True:
+        rows = [row(k, delta) for k in range(1, Kmax + 1)]
+        if all(r[1] >= 0 and r[2] > 0 and pow2(r[0][1]) <= k * lo - delta
+               for k, r in zip(range(1, Kmax + 1), rows)):
+            break
+        delta /= 2
+    assert delta <= tT
+    log(f"Kmax = {Kmax}, min distance to kπ ~ 2^{math.log2(dmin):.2f}, δ = 2^{math.log2(delta):.0f}")
+
+    ered_exact = U * (2 + U) + ((1 + U) * (U * Kmax * tau2 + Kmax * tau + ETA) + ETA) / delta
+    ered = up(ered_exact, 64)
+    rlo = down(delta * (1 - ered), 64)
+    B = up(B0 * (1 + ered), 40)
+    assert B <= 4 and B**2 <= 16 and B0**2 <= 42
+    lmin = 1 - B0**2 / 6
+    log(f"B0 = {float(B0):.10f}, B = {float(B):.10f}, εred ~ 2^{math.log2(ered):.3f}, Lmin = {float(lmin):.5f}")
+
+    # kernel coefficients
+    Bm = mp.mpf(B.numerator) / B.denominator
+    creal = remez(Bm, m)
+    cw = [f32_round(ci) for ci in creal]
+    cwords = [w for w, _ in cw]
+    cvals = [v for _, v in cw]
+    assert all(abs(v) <= 1 for v in cvals) and m - 1 <= 18
+
+    # residual q(t) = t*Q(t) - sum_{j<N} (-1)^(j+1) t^(j+1)/(2j+3)!
+    nq = max(m, N) + 1
+    q = [F(0)] * nq
+    for j, v in enumerate(cvals):
+        q[j + 1] += v
+    for j in range(N):
+        q[j + 1] -= F((-1)**(j + 1), math.factorial(2 * j + 3))
+    BB = up(B**2, 32)
+    BBs = f"{float(BB):.12g}"
+    while F(BBs) < B**2:
+        BBs = f"{float(F(BBs)) * (1 + 1e-11):.12g}"
+    BBf = mp.mpf(F(BBs).numerator) / F(BBs).denominator
+    qm = [mp.mpf(c.numerator) / c.denominator for c in q]
+    qpoly = lambda t: sum(c * t**k for k, c in enumerate(qm))
+    tay = up(B**(2 * N + 2) / math.factorial(2 * N + 3), 80)
+    taym = mp.mpf(tay.numerator) / tay.denominator
+    qmax = max(abs(qpoly(t)) for t in mp.linspace(0, BBf, 4000))
+    log(f"kernel degree {args.deg}: |residual| ≤ ~2^{float(mp.log(qmax, 2)):.2f}, Taylor ~2^{math.log2(tay):.1f}")
+
+    # kernel relative budget εk: sup of (kA + kB/rlo + |q| + Taylor) / sinL over [0, BB]
+    cm = [mp.mpf(v.numerator) / v.denominator for v in cvals]
+    rlom = mp.mpf(rlo.numerator) / rlo.denominator
+    ratio = max((kA(cm[0], cm[1:], S) + kB(cm[0], cm[1:], S) / rlom + abs(qpoly(S)) + taym) / sinL(S)
+                for S in mp.linspace(0, BBf, 4000))
+    eks = f"{float(ratio * (1 + 2e-3)):.6e}"
+    ek = F(eks)
+    total = ek + (1 + ek) * ered / lmin
+    log(f"εk ≈ 2^{math.log2(ek):.3f}; total relative ≈ 2^{math.log2(total):.3f} vs ε = 2^{p - 24}")
+    if total > eps:
+        log("budget fails: no module written")
+        sys.exit(1)
+    assert tT**2 / 6 <= eps * (1 - tT**2 / 6)
+    gen = os.path.join(ROOT, "Mathri", "Gen")
+    os.makedirs(gen, exist_ok=True)
+
+    # Lean module
+    def qlist(xs):
+        return "[" + ", ".join(lean_q(x) for x in xs) + "]"
+
+    def hexs(ws):
+        return "[" + ", ".join(f"0x{w:08X}" for w in ws) + "]"
+
+    deg_list = ", ".join(f"({lean_q(v)} : ℝ)" for v in cvals[1:])
+    qhorner = f"({lean_q(q[-1])} : ℝ)"
+    for c in reversed(q[:-1]):
+        qhorner = f"({lean_q(c)} : ℝ) + S * ({qhorner})" if c != 0 else f"S * ({qhorner})"
+    lean = f'''/-
+Generated by `tools/synth_sinf.py --p {p} --M {args.M} --deg {args.deg} --name {args.name}`.
+Do not edit: rerun the script.
+
+`{args.name}`: binary32 `sin` on `|x| ≤ {args.M}` within 2^{p} ulp (FMA, odd degree-{args.deg}
+kernel, three-constant Cody–Waite).
+-/
+import Mathri.Sin.F32CWInst
+import FloatLib.Tactic.Interval
+
+namespace Mathri.Gen.{mod}
+
+open Mathri.Sin Mathri.Kernel Mathri.F32 Finset
+
+def P : CWParams where
+  wT := 0x{wT:08X}
+  wIP := 0x{wIP:08X}
+  wSH := 0x{wSH:08X}
+  wP1 := 0x{wP1:08X}
+  wP2 := 0x{wP2:08X}
+  wP3 := 0x{wP3:08X}
+  tT := {lean_q(tT)}
+  ip := {lean_q(ip)}
+  p1 := {lean_q(p1)}
+  p2 := {lean_q(p2)}
+  p3 := {lean_q(p3)}
+  m1 := {m1}
+  M := {lean_q(M)}
+  Kmax := {Kmax}
+  lo := {lean_q(lo)}
+  hi := {lean_q(hi)}
+  δ := {lean_q(delta)}
+  τ2 := {lean_q(tau2)}
+  τ := {lean_q(tau)}
+  εred := {lean_q(ered)}
+  B0 := {lean_q(B0)}
+  B := {lean_q(B)}
+  rlo := {lean_q(rlo)}
+  εk := {lean_q(ek)}
+  p := {p}
+
+def K : KParams where
+  c := 0x{cwords[0]:08X}
+  cs := {hexs(cwords[1:])}
+  qc := {lean_q(cvals[0])}
+  qcs := {qlist(cvals[1:])}
+  N := {N}
+  q := {qlist(q)}
+  tay := {lean_q(tay)}
+
+theorem P_ok : P.ok = true := by decide +kernel
+
+theorem K_ok : K.ok P = true := by decide +kernel
+
+theorem pi_lo : ((P.lo : ℚ) : ℝ) < Real.pi := by
+  have := Real.pi_gt_d20; simp only [P]; push_cast; linarith
+
+theorem pi_hi : Real.pi < ((P.hi : ℚ) : ℝ) := by
+  have := Real.pi_lt_d20; simp only [P]; push_cast; linarith
+
+theorem hB2 : ((P.B : ℚ) : ℝ) ^ 2 ≤ {BBs} := by simp only [P]; norm_num
+
+theorem hq : ∀ t : ℝ, oddResid K.qc (K.qcs.map (↑)) K.N t = K.resid t := by
+  intro t
+  simp [oddResid, KParams.resid, K, hornerR, Finset.sum_range_succ, Nat.factorial]
+  ring
+
+set_option maxRecDepth 10000 in
+theorem num_bound : ∀ S ∈ Set.Icc (0 : ℝ) {BBs},
+    kA ({lean_q(cvals[0])} : ℝ) [{deg_list}] S +
+      kB ({lean_q(cvals[0])} : ℝ) [{deg_list}] S / ({lean_q(rlo)} : ℝ) +
+      (|{qhorner}| + ({lean_q(tay)} : ℝ)) ≤
+      ({eks} : ℝ) * Mathri.Real.sinL S := by
+  simp only [kA, kB, kEs, hornerE, hornerR, u, η, Mathri.Real.sinL]
+  interval
+
+theorem hnum : ∀ S ∈ Set.Icc (0 : ℝ) (((P.B : ℚ) : ℝ) ^ 2),
+    kA K.qc (K.qcs.map (↑)) S + kB K.qc (K.qcs.map (↑)) S / P.rlo + (|K.resid S| + K.tay) ≤
+      P.εk * Mathri.Real.sinL S := by
+  intro S hS
+  have := num_bound S ⟨hS.1, hS.2.trans hB2⟩
+  have e : K.resid S = {qhorner} := by
+    simp [KParams.resid, K, Finset.sum_range_succ]
+    ring
+  rw [e]
+  simp only [K, P, List.map_cons, List.map_nil]
+  push_cast
+  convert this using 2; norm_num
+
+/-- The certified function. -/
+def fn : Mathri.IR.Fn1 := sinCWFn P K "{args.name}"
+
+theorem sin_spec : SinSpec fn.run ((P.M : ℚ) : ℝ) P.p :=
+  sinCWIR_spec P K "{args.name}" P_ok K_ok pi_lo pi_hi hq hnum
+
+def certified : CertifiedSin := ⟨fn, P.M, P.p, "Mathri.Gen.{mod}.sin_spec", sin_spec⟩
+
+end Mathri.Gen.{mod}
+'''
+    out = os.path.join(gen, f"{mod}.lean")
+    with open(out, "w") as f:
+        f.write(lean)
+    log(f"wrote {os.path.relpath(out, ROOT)}")
+
+
+if __name__ == "__main__":
+    main()

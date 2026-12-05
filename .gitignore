@@ -1,0 +1,5 @@
+/.venv/
+/build/
+/.lake/
+/spike/.lake/
+__pycache__/

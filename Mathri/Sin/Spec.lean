@@ -1,0 +1,39 @@
+/-
+What a `sin` implementation promises: within `2^p` units in the last place of the true value.
+-/
+import Mathri.F32.Ops
+import Mathri.IR
+
+namespace Mathri.Sin
+
+open Mathri.F32 FloatLib.Floats
+
+/-- `f` is finite and within `2^p` ulp of `sin` on every finite input with `|x| ≤ M`. -/
+def SinSpec (f : Binary32 → Binary32) (M : ℝ) (p : ℤ) : Prop :=
+  ∀ x : Binary32, Fin32 x → |val x| ≤ M →
+    Fin32 (f x) ∧ |val (f x) - Real.sin (val x)| ≤ 2 ^ p * ulp (Real.sin (val x))
+
+/-- A relative error of `2^(p-24)` is within `2^p` ulp. -/
+theorem sinSpec_of_rel {f : Binary32 → Binary32} {M : ℝ} {p : ℤ}
+    (h : ∀ x : Binary32, Fin32 x → |val x| ≤ M →
+      Fin32 (f x) ∧ |val (f x) - Real.sin (val x)| ≤ 2 ^ (p - 24) * |Real.sin (val x)|) :
+    SinSpec f M p := by
+  intro x hx hM
+  obtain ⟨h1, h2⟩ := h x hx hM
+  refine ⟨h1, h2.trans ?_⟩
+  rw [show (2 : ℝ) ^ (p - 24) = 2 ^ p * 2 ^ (-24 : ℤ) by
+    rw [← zpow_add₀ two_ne_zero]; ring_nf, mul_assoc]
+  exact mul_le_mul_of_nonneg_left (ulp_ge _) (by positivity)
+
+/-- A MathriIR function together with its `SinSpec`: the only thing the C printer accepts. -/
+structure CertifiedSin where
+  fn : Mathri.IR.Fn1
+  /-- The domain bound `M`. -/
+  M : ℚ
+  /-- The accuracy: within `2^p` ulp. -/
+  p : ℤ
+  /-- The name of the Lean theorem, for the header of the C file. -/
+  theorem_ : String
+  sound : SinSpec fn.run M p
+
+end Mathri.Sin

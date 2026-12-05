@@ -1,0 +1,4 @@
+import MathriSpike.SinTaylor
+import MathriSpike.Sin13Approx
+import MathriSpike.SinT2Approx
+import MathriSpike.SinT2Roundoff
