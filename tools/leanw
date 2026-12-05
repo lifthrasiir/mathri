@@ -1,6 +1,7 @@
 #!/bin/zsh
 # Run a command (typically `lake env lean ...` or `lake build ...`) under a watchdog: every
-# LEANW_INTERVAL seconds (default 1) the resident memory of the whole process tree is summed;
+# LEANW_INTERVAL seconds (default 1) the physical memory of the whole process tree is measured
+# (tools/memtree.py: each process's own memory, plus the shared, memory-mapped .olean pages once);
 # above LEANW_MAX_GB (default 8) or past LEANW_TIMEOUT seconds (default 1500) the tree is killed.
 # Prints a status line to stderr every LEANW_REPORT seconds (default 60) and the peak at the end.
 #   tools/leanw lake env lean -M 8000 Foo.lean
@@ -15,12 +16,14 @@ tree() {  # pids of root and its descendants
   done
   print -r -- $pids
 }
-peak=0; start=$SECONDS; last=$SECONDS; why=
+memtree=${0:A:h}/memtree.py
+peak=0; ppeak=0; start=$SECONDS; last=$SECONDS; why=
 while kill -0 $root 2>/dev/null; do
   for (( i = 0; i < interval * 2 && $(kill -0 $root 2>/dev/null; echo $?) == 0; i++ )); do sleep 0.5; done
   kill -0 $root 2>/dev/null || break
-  kb=$(ps -o rss= -p ${(j:,:)${=$(tree $root)}} 2>/dev/null | awk '{s+=$1} END {print s+0}')
-  gb=$(( kb / 1048576.0 )); (( gb > peak )) && peak=$gb
+  m=(${=$(python3 $memtree ${=$(tree $root)})})
+  gb=$(( ${m[1]:-0} / 1048576.0 )); pgb=$(( ${m[2]:-0} / 1048576.0 ))
+  (( gb > peak )) && peak=$gb; (( pgb > ppeak )) && ppeak=$pgb
   if (( SECONDS - last >= report )); then
     printf 'leanw: %ds %.1f GB\n' $(( SECONDS - start )) $gb >&2; last=$SECONDS
   fi
@@ -32,5 +35,6 @@ while kill -0 $root 2>/dev/null; do
   fi
 done
 wait $root; rc=$?
-printf 'leanw: done in %ds, peak %.1f GB (sampled), exit %d\n' $(( SECONDS - start )) $peak $rc >&2
+printf 'leanw: done in %ds, peak %.1f GB (%.1f GB private, sampled), exit %d\n' \
+  $(( SECONDS - start )) $peak $ppeak $rc >&2
 exit $rc

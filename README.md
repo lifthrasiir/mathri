@@ -65,7 +65,9 @@ tools/check_c.sh                             # the above, plus exhaustive and di
 tools/check_c64.sh                           # the same for binary64: random and differential tests
 ```
 
-Some proofs take several GB of memory. `tools/leanw` runs any of the commands above under a watchdog, e.g. `tools/leanw lake build`: it kills the process tree above 8 GB (`LEANW_MAX_GB`) or after 25 minutes (`LEANW_TIMEOUT`, in seconds).
+Some proofs take several GB of memory. `tools/leanw` runs any of the commands above under a watchdog, e.g. `tools/leanw lake build`: it kills the process tree above 8 GB (`LEANW_MAX_GB`) or after 25 minutes (`LEANW_TIMEOUT`, in seconds). It counts each process's own memory plus, once, the memory-mapped `.olean` files that all `lean` processes share (`tools/memtree.py`).
+
+A plain `lake build` starts every ready module at once and can go past that limit. `tools/buildpar.py` builds the modules in parallel within it instead (a clean build takes about 7½ minutes on a 10-core machine): each module is its own `lake build`, started when its imports are built and the memory it is expected to need fits, and stopped and retried later if the total still goes over. It learns each module's memory and time in `.lake/buildcost.json`.
 
 The emitter only prints functions whose proofs have been checked. The generated C is plain C99 with no dependencies (not even libm), but the proofs rely on IEEE 754 binary32 and binary64 semantics and fused multiply-add, so the C has to be compiled with:
 
