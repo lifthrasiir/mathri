@@ -20,6 +20,7 @@ import Mathri.Gen.MathriSinP10
 import Mathri.Gen.MathriSinP29
 import Mathri.Gen.MathriSinP29F32
 import Mathri.Gen.MathriSinCRAcc
+import Mathri.Gen.MathriSinCR
 
 namespace Mathri.Gen
 
@@ -50,6 +51,7 @@ def all64 : List Mathri.Sin.CertifiedSin64 := [
 ]
 
 def allCR64 : List Mathri.Sin.CertifiedSin64CR := [
+  MathriSinCR.certified,
   MathriSinCRAcc.certified
 ]
 
