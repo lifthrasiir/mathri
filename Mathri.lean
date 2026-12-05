@@ -5,6 +5,7 @@ import Mathri.F32.Ops
 import Mathri.F32.EFT
 import Mathri.F32.PiDist
 import Mathri.F32.Cvt
+import Mathri.F64.Ops
 import Mathri.Real.PiBounds
 import Mathri.Real.SinTaylor
 import Mathri.Real.CosTaylor
@@ -23,5 +24,6 @@ import Mathri.Sin.F32Q
 import Mathri.Sin.F32QInst
 import Mathri.Sin.F32QPH
 import Mathri.Sin.F32QFullInst
+import Mathri.Sin.CRKernel
 import Mathri.Emit.C
 import Mathri.Gen.All
