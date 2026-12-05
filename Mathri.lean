@@ -41,6 +41,7 @@ import Mathri.Sin.D1Kernel
 import Mathri.Sin.D1Table
 import Mathri.Sin.D1Poly
 import Mathri.Sin.D1Core
+import Mathri.Sin.D1CW
 import Mathri.TMD.Sinf
 import Mathri.Emit.C
 import Mathri.Gen.All
