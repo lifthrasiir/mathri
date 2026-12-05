@@ -21,5 +21,7 @@ import Mathri.Sin.F32QRed
 import Mathri.Sin.F32Faithful
 import Mathri.Sin.F32Q
 import Mathri.Sin.F32QInst
+import Mathri.Sin.F32QPH
+import Mathri.Sin.F32QFullInst
 import Mathri.Emit.C
 import Mathri.Gen.All

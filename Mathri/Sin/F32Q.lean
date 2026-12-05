@@ -43,25 +43,133 @@ theorem sin_quadrant (ρ : ℝ) (k : ℤ) :
     rw [show ρ + 3 * (Real.pi / 2) = (ρ + Real.pi / 2) + Real.pi by ring, Real.sin_add_pi,
       Real.sin_add_pi_div_two]
 
+/-- The kernel on the reduced argument `hi + lo` of quadrant word `q`: sine or cosine by the low
+bit of `q`, negated by the next one. -/
+def sinQK (MH ONE sc : Binary32) (scs : List Binary32) (cc : Binary32) (ccs : List Binary32)
+    (hi lo : Binary32) (q : BitVec 32) : Binary32 :=
+  flipBy
+    (if decide ((q &&& 1#32).toNat < (1#32).toNat) = true then hi + sinLoF MH sc scs hi lo
+      else cosLoH MH ONE hi + cosLoT MH ONE cc ccs hi lo)
+    (q >>> 1)
+
 /-- The program, as a function of its constants and kernel coefficients. -/
 def sinQF (T IP SH NP1 P2 P3 MH ONE sc : Binary32) (scs : List Binary32) (cc : Binary32)
     (ccs : List Binary32) (x : Binary32) : Binary32 :=
   if decide (ExecFloat.Binary.abs x < T) = true then x else
-    flipBy
-      (if decide ((BitVec.ofNat 32 (ExecFloat.Binary.toNatBits (redQ IP SH NP1 P2 P3 x).1) &&&
-          1#32).toNat < (1#32).toNat) = true
-        then (redQ IP SH NP1 P2 P3 x).2.1 +
-          sinLoF MH sc scs (redQ IP SH NP1 P2 P3 x).2.1 (redQ IP SH NP1 P2 P3 x).2.2
-        else cosLoH MH ONE (redQ IP SH NP1 P2 P3 x).2.1 +
-          cosLoT MH ONE cc ccs (redQ IP SH NP1 P2 P3 x).2.1 (redQ IP SH NP1 P2 P3 x).2.2)
-      (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits (redQ IP SH NP1 P2 P3 x).1) >>> 1)
+    sinQK MH ONE sc scs cc ccs (redQ IP SH NP1 P2 P3 x).2.1 (redQ IP SH NP1 P2 P3 x).2.2
+      (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits (redQ IP SH NP1 P2 P3 x).1))
 
-theorem and_one_toNat (w : ℕ) (hw : w < 2 ^ 32) : (BitVec.ofNat 32 w &&& 1#32).toNat = w % 2 := by
-  rw [BitVec.toNat_and, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hw]
-  simp [Nat.and_one_is_mod]
+theorem and_one_toNat (q : BitVec 32) : (q &&& 1#32).toNat = q.toNat % 2 := by
+  rw [BitVec.toNat_and]; simp [Nat.and_one_is_mod]
 
-theorem shr_one_toNat (w : ℕ) (hw : w < 2 ^ 32) : (BitVec.ofNat 32 w >>> 1).toNat = w / 2 := by
-  rw [BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hw, Nat.shiftRight_one]
+theorem shr_one_toNat (q : BitVec 32) : (q >>> 1).toNat = q.toNat / 2 := by
+  rw [BitVec.toNat_ushiftRight, Nat.shiftRight_one]
+
+set_option maxRecDepth 8000 in
+/-- The kernel step, for any reduction: `hi + lo` within `A0 + cA·|hi|` of `ρ`, `|lo|` within
+`L0 + cL·|hi|`, `|ρ| ≤ B0`, the quadrant word `≡ k (mod 4)`, and `|hi| ≥ h0` for even `k`. -/
+theorem quadKernel {MH ONE sc cc : Binary32} {scs ccs : List Binary32}
+    {h0 lam lm mu Bh h1 tays tayc A0 L0 cA cL B0 : ℝ} {Ns Nc : ℕ}
+    (hMHf : Fin32 MH) (hONEf : Fin32 ONE) (hMH : val MH = -1 / 2) (hONE : val ONE = 1)
+    (hsc : Fin32 sc) (hscs : ∀ d ∈ scs, Fin32 d) (hsc1 : |val sc| ≤ 1)
+    (hscs1 : ∀ d ∈ scs, |val d| ≤ 1) (hslen : scs.length ≤ 18)
+    (hcc : Fin32 cc) (hccs : ∀ d ∈ ccs, Fin32 d) (hcc1 : |val cc| ≤ 1)
+    (hccs1 : ∀ d ∈ ccs, |val d| ≤ 1) (hclen : ccs.length ≤ 18)
+    (hh0 : 0 < h0) (hη0 : η ≤ h0) (hcA0 : 0 ≤ cA) (hcL0 : 0 ≤ cL) (hcAL : cA + cL ≤ 1 / 2)
+    (hlam : L0 + cL * h0 ≤ lam * h0) (hlamc : cL ≤ lam) (hlam1 : lam ≤ 1)
+    (hmu : A0 + cA * h0 ≤ mu * h0) (hmuc : cA ≤ mu)
+    (hBh : B0 + A0 + L0 ≤ Bh * (1 - cA - cL)) (hBh1 : Bh ≤ 7 / 8) (hB01 : B0 ≤ 1)
+    (hlm : L0 + cL * Bh ≤ lm) (hlm1 : lm ≤ 1)
+    (htays : Bh ^ (2 * Ns + 2) / ((2 * Ns + 3).factorial : ℝ) ≤ tays)
+    (htayc : Bh ^ (2 * Nc + 4) / ((2 * Nc + 4).factorial : ℝ) ≤ tayc)
+    (hrel : ∀ S ∈ Set.Icc (0 : ℝ) (h1 ^ 2),
+      sTot (val sc) (scs.map val) Ns S lam (η / h0) tays lm Bh mu ≤
+        2 ^ (-25 : ℤ) * (sinL S - lam - mu))
+    (habs : ∀ h ∈ Set.Icc h1 Bh,
+      h * sTot (val sc) (scs.map val) Ns (h ^ 2) lam (η / h0) tays lm Bh mu ≤ 2 ^ (-25 : ℤ))
+    (habs2 : ∀ h ∈ Set.Icc h1 Bh, 1 / 2 ≤ h * sinL (h ^ 2) - lm - mu * h)
+    (hnum : ∀ h ∈ Set.Icc 0 Bh, cTot (val cc) (ccs.map val) Nc h L0 cL A0 cA tayc ≤ 2 ^ (-25 : ℤ))
+    {hi lo : Binary32} (hhif : Fin32 hi) (hlof : Fin32 lo) {ρ : ℝ} {k : ℤ} {q : BitVec 32}
+    (hw4 : (q.toNat : ℤ) % 4 = k % 4) (hρB0 : |ρ| ≤ B0)
+    (hA : |val hi + val lo - ρ| ≤ A0 + cA * |val hi|) (hL : |val lo| ≤ L0 + cL * |val hi|)
+    (hlow : k % 2 = 0 → h0 ≤ |val hi|) :
+    Fin32 (sinQK MH ONE sc scs cc ccs hi lo q) ∧
+      |val (sinQK MH ONE sc scs cc ccs hi lo q) - Real.sin (ρ + k * (Real.pi / 2))| ≤
+        ulp (Real.sin (ρ + k * (Real.pi / 2))) := by
+  unfold sinQK
+  rw [and_one_toNat, flipBy_eq, shr_one_toNat]
+  simp only [show (1#32).toNat = 1 from rfl]
+  generalize q.toNat = w at hw4 ⊢
+  rw [sin_quadrant]
+  have hhn : 0 ≤ |val hi| := abs_nonneg _
+  have hcAh := mul_nonneg hcA0 hhn
+  have hcLh := mul_nonneg hcL0 hhn
+  -- `|hi| ≤ Bh`
+  have hhiB : |val hi| ≤ Bh := by
+    have t1 := abs_sub_abs_le_abs_sub (val hi + val lo) ρ
+    have t2 := abs_add_le (val hi) (val lo)
+    have t3 := abs_sub_abs_le_abs_sub (val hi) (-val lo)
+    rw [abs_neg, sub_neg_eq_add] at t3
+    have : |val hi| * (1 - cA - cL) ≤ Bh * (1 - cA - cL) := by
+      have e : |val hi| * (1 - cA - cL) = |val hi| - cA * |val hi| - cL * |val hi| := by ring
+      rw [e]
+      have := abs_add_le (val hi + val lo - ρ) ρ
+      rw [sub_add_cancel] at this
+      linarith
+    exact le_of_mul_le_mul_right this (by linarith)
+  have hρ1 : |ρ| ≤ 1 := hρB0.trans hB01
+  have hpar : (w % 2 = 0 ↔ k % 2 = 0) := by omega
+  rcases Nat.mod_two_eq_zero_or_one w with hw0 | hw1
+  · -- `k` even: the sine branch
+    have hk2 : k % 2 = 0 := hpar.1 hw0
+    have hlow := hlow hk2
+    have hlam0 : 0 ≤ lam := hcL0.trans hlamc
+    have hlo1 : |val lo| ≤ lam * |val hi| := by
+      have := mul_le_mul_of_nonneg_left hlow (by linarith : 0 ≤ lam - cL)
+      have e : (lam - cL) * |val hi| = lam * |val hi| - cL * |val hi| := by ring
+      have e2 : (lam - cL) * h0 = lam * h0 - cL * h0 := by ring
+      linarith
+    have hlo2 : |val lo| ≤ lm := by
+      have := mul_le_mul_of_nonneg_left hhiB hcL0; linarith
+    have hρmu : |val hi + val lo - ρ| ≤ mu * |val hi| := by
+      have := mul_le_mul_of_nonneg_left hlow (by linarith : 0 ≤ mu - cA)
+      have e : (mu - cA) * |val hi| = mu * |val hi| - cA * |val hi| := by ring
+      have e2 : (mu - cA) * h0 = mu * h0 - cA * h0 := by ring
+      linarith
+    obtain ⟨hyf, hy⟩ := sinBranch hMHf hMH hsc hscs hsc1 hscs1 hslen hhif hlof hh0 hη0 hlow hhiB
+      (hBh1.trans (by norm_num)) hlam0 hlam1 hlo1 hlo2 hρmu htays hrel habs habs2
+    have hc : w % 2 < 1 := by omega
+    simp only [hc, decide_true, ite_true]
+    rcases (by omega : k % 4 = 0 ∨ k % 4 = 2) with hq | hq
+    · have hf : ¬ (w / 2 % 2 = 1) := by omega
+      simp only [hf, ite_false, hq, ite_true]
+      exact ⟨hyf, hy⟩
+    · have hf : w / 2 % 2 = 1 := by omega
+      simp only [hf, ite_true, hq, show (2 : ℤ) ≠ 0 by norm_num, show (2 : ℤ) ≠ 1 by norm_num,
+        ite_false]
+      refine ⟨neg_fin hyf, ?_⟩
+      rw [val_neg hyf, ulp_neg, show -val (hi + sinLoF MH sc scs hi lo) - -Real.sin ρ =
+        -(val (hi + sinLoF MH sc scs hi lo) - Real.sin ρ) by ring, abs_neg]
+      exact hy
+  · -- `k` odd: the cosine branch
+    have hk2 : k % 2 = 1 := by omega
+    obtain ⟨hyf, hy⟩ := cosBranch hMHf hMH hONEf hONE hcc hccs hcc1 hccs1 hclen hhif hlof hhiB hBh1
+      hcL0 (by have := mul_le_mul_of_nonneg_left hhiB hcL0; linarith) hL hA hρ1 htayc hnum
+    have hc : ¬ (w % 2 < 1) := by omega
+    simp only [hc, decide_false, Bool.false_eq_true, ite_false]
+    rcases (by omega : k % 4 = 1 ∨ k % 4 = 3) with hq | hq
+    · have hf : ¬ (w / 2 % 2 = 1) := by omega
+      simp only [hf, ite_false, hq, show (1 : ℤ) ≠ 0 by norm_num, ite_true]
+      exact ⟨hyf, hy⟩
+    · have hf : w / 2 % 2 = 1 := by omega
+      simp only [hf, ite_true, hq, show (3 : ℤ) ≠ 0 by norm_num, show (3 : ℤ) ≠ 1 by norm_num,
+        show (3 : ℤ) ≠ 2 by norm_num, ite_false]
+      refine ⟨neg_fin hyf, ?_⟩
+      rw [val_neg hyf, ulp_neg, show -val (cosLoH MH ONE hi + cosLoT MH ONE cc ccs hi lo) -
+        -Real.cos ρ = -(val (cosLoH MH ONE hi + cosLoT MH ONE cc ccs hi lo) - Real.cos ρ) by ring,
+        abs_neg]
+      exact hy
+
 
 set_option maxRecDepth 8000 in
 set_option maxHeartbeats 2000000 in
@@ -148,108 +256,44 @@ theorem sinQ_spec {T IP SH NP1 P2 P3 MH ONE sc cc : Binary32} {scs ccs : List Bi
   simp only at hw4 hhif hlof hA hL hk0 ⊢
   have hw32 : ExecFloat.Binary.toNatBits t < 2 ^ 32 :=
     (ExecFloat.Binary.toModel t).toNatBits_lt_two_pow
-  rw [and_one_toNat _ hw32, flipBy_eq, shr_one_toNat _ hw32]
-  simp only [show (1#32).toNat = 1 from rfl]
-  generalize ExecFloat.Binary.toNatBits t = w at hw4 hw32 ⊢
+  have hq4 : ((BitVec.ofNat 32 (ExecFloat.Binary.toNatBits t)).toNat : ℤ) % 4 = k % 4 := by
+    rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hw32]; exact hw4
   -- the exact reduced argument
   have hxρ : val x = (val x - k * (Real.pi / 2)) + k * (Real.pi / 2) := by ring
-  rw [hxρ, sin_quadrant]
+  rw [hxρ]
   generalize hρ : val x - k * (Real.pi / 2) = ρ at hρB0 hA
-  generalize hA0 : redA0 Kmax p2 p3 τ = A0 at hA hh0δ hmu hBh hnum
-  generalize hL0 : redL0 Kmax p2 p3 = L0 at hL hh0δ hlam hBh hlm hnum
-  generalize hcA : u ^ 2 * (1 + 2 * u) = cA at hA hh0δ hmu hmuc hBh hnum
-  generalize hcL : u * (1 + 2 * u) * (1 + u) = cL at hL hh0δ hlam hlamc hBh hlm hnum
-  have hcA0 : 0 ≤ cA := by rw [← hcA]; positivity
-  have hcL0 : 0 ≤ cL := by rw [← hcL]; positivity
-  have hcAL : cA + cL ≤ 1 / 2 := by
-    rw [← hcA, ← hcL]
+  have hcA0 : 0 ≤ u ^ 2 * (1 + 2 * u) := by positivity
+  have hcL0 : 0 ≤ u * (1 + 2 * u) * (1 + u) := by positivity
+  have hcAL : u ^ 2 * (1 + 2 * u) + u * (1 + 2 * u) * (1 + u) ≤ 1 / 2 := by
     have a1 : u ^ 2 * (1 + 2 * u) ≤ (1 / 16) ^ 2 * 2 :=
       mul_le_mul (pow_le_pow_left₀ hu0 hu1 2) (by lin) (by positivity) (by norm_num)
     have a2 : u * (1 + 2 * u) * (1 + u) ≤ 1 / 16 * 2 * 2 :=
       mul_le_mul (mul_le_mul hu1 (by lin) (by positivity) (by norm_num)) (by lin)
         (by positivity) (by norm_num)
     lin
-  clear hA0 hL0 hcA hcL
+  refine quadKernel hMHf hONEf hMH hONE hsc hscs hsc1 hscs1 hslen hcc hccs hcc1 hccs1 hclen hh0
+    hη0 hcA0 hcL0 hcAL hlam hlamc hlam1 hmu hmuc hBh hBh1 hB01 hlm hlm1 htays htayc hrel habs
+    habs2 hnum hhif hlof hq4 hρB0 hA hL ?_
+  -- `|hi| ≥ h0` for even `k`: `ρ` is `x` itself or at least `δ` from a nonzero multiple of π
+  intro hk2
+  by_cases hkz : k = 0
+  · rw [(hk0 hkz).1]; linarith
+  obtain ⟨m, rfl⟩ : ∃ m, k = 2 * m := ⟨k / 2, by omega⟩
+  have hm0 : m ≠ 0 := by omega
+  have hd := hdist x hx hM m hm0
+  rw [show val x - m * Real.pi = ρ by rw [← hρ]; push_cast; ring] at hd
+  have t1 := abs_sub_abs_le_abs_sub ρ (val hi + val lo)
+  rw [abs_sub_comm] at t1
+  have t2 := abs_add_le (val hi) (val lo)
   have hhn : 0 ≤ |val hi| := abs_nonneg _
   have hcAh := mul_nonneg hcA0 hhn
   have hcLh := mul_nonneg hcL0 hhn
-  -- `|hi| ≤ Bh`
-  have hhiB : |val hi| ≤ Bh := by
-    have t1 := abs_sub_abs_le_abs_sub (val hi + val lo) ρ
-    have t2 := abs_add_le (val hi) (val lo)
-    have t3 := abs_sub_abs_le_abs_sub (val hi) (-val lo)
-    rw [abs_neg, sub_neg_eq_add] at t3
-    have : |val hi| * (1 - cA - cL) ≤ Bh * (1 - cA - cL) := by
-      have e : |val hi| * (1 - cA - cL) = |val hi| - cA * |val hi| - cL * |val hi| := by ring
-      rw [e]
-      have := abs_add_le (val hi + val lo - ρ) ρ
-      rw [sub_add_cancel] at this
-      linarith
-    exact le_of_mul_le_mul_right this (by linarith)
-  have hρ1 : |ρ| ≤ 1 := hρB0.trans hB01
-  have hpar : (w % 2 = 0 ↔ k % 2 = 0) := by omega
-  rcases Nat.mod_two_eq_zero_or_one w with hw0 | hw1
-  · -- `k` even: the sine branch
-    have hk2 : k % 2 = 0 := hpar.1 hw0
-    have hlow : h0 ≤ |val hi| := by
-      by_cases hkz : k = 0
-      · rw [(hk0 hkz).1]; linarith
-      obtain ⟨m, rfl⟩ : ∃ m, k = 2 * m := ⟨k / 2, by omega⟩
-      have hm0 : m ≠ 0 := by omega
-      have hd := hdist x hx hM m hm0
-      rw [show val x - m * Real.pi = ρ by rw [← hρ]; push_cast; ring] at hd
-      have t1 := abs_sub_abs_le_abs_sub ρ (val hi + val lo)
-      rw [abs_sub_comm] at t1
-      have t2 := abs_add_le (val hi) (val lo)
-      have : h0 * (1 + cA + cL) ≤ |val hi| * (1 + cA + cL) := by
-        have e : |val hi| * (1 + cA + cL) = |val hi| + cA * |val hi| + cL * |val hi| := by ring
-        rw [e]; linarith
-      exact le_of_mul_le_mul_right this (by linarith)
-    have hlam0 : 0 ≤ lam := hcL0.trans hlamc
-    have hlo1 : |val lo| ≤ lam * |val hi| := by
-      have := mul_le_mul_of_nonneg_left hlow (by linarith : 0 ≤ lam - cL)
-      have e : (lam - cL) * |val hi| = lam * |val hi| - cL * |val hi| := by ring
-      have e2 : (lam - cL) * h0 = lam * h0 - cL * h0 := by ring
-      linarith
-    have hlo2 : |val lo| ≤ lm := by
-      have := mul_le_mul_of_nonneg_left hhiB hcL0; linarith
-    have hρmu : |val hi + val lo - ρ| ≤ mu * |val hi| := by
-      have := mul_le_mul_of_nonneg_left hlow (by linarith : 0 ≤ mu - cA)
-      have e : (mu - cA) * |val hi| = mu * |val hi| - cA * |val hi| := by ring
-      have e2 : (mu - cA) * h0 = mu * h0 - cA * h0 := by ring
-      linarith
-    obtain ⟨hyf, hy⟩ := sinBranch hMHf hMH hsc hscs hsc1 hscs1 hslen hhif hlof hh0 hη0 hlow hhiB
-      (hBh1.trans (by norm_num)) hlam0 hlam1 hlo1 hlo2 hρmu htays hrel habs habs2
-    have hc : w % 2 < 1 := by omega
-    simp only [hc, decide_true, ite_true]
-    rcases (by omega : k % 4 = 0 ∨ k % 4 = 2) with hq | hq
-    · have hf : ¬ (w / 2 % 2 = 1) := by omega
-      simp only [hf, ite_false, hq, ite_true]
-      exact ⟨hyf, hy⟩
-    · have hf : w / 2 % 2 = 1 := by omega
-      simp only [hf, ite_true, hq, show (2 : ℤ) ≠ 0 by norm_num, show (2 : ℤ) ≠ 1 by norm_num,
-        ite_false]
-      refine ⟨neg_fin hyf, ?_⟩
-      rw [val_neg hyf, ulp_neg, show -val (hi + sinLoF MH sc scs hi lo) - -Real.sin ρ =
-        -(val (hi + sinLoF MH sc scs hi lo) - Real.sin ρ) by ring, abs_neg]
-      exact hy
-  · -- `k` odd: the cosine branch
-    have hk2 : k % 2 = 1 := by omega
-    obtain ⟨hyf, hy⟩ := cosBranch hMHf hMH hONEf hONE hcc hccs hcc1 hccs1 hclen hhif hlof hhiB hBh1
-      hcL0 (by have := mul_le_mul_of_nonneg_left hhiB hcL0; linarith) hL hA hρ1 htayc hnum
-    have hc : ¬ (w % 2 < 1) := by omega
-    simp only [hc, decide_false, Bool.false_eq_true, ite_false]
-    rcases (by omega : k % 4 = 1 ∨ k % 4 = 3) with hq | hq
-    · have hf : ¬ (w / 2 % 2 = 1) := by omega
-      simp only [hf, ite_false, hq, show (1 : ℤ) ≠ 0 by norm_num, ite_true]
-      exact ⟨hyf, hy⟩
-    · have hf : w / 2 % 2 = 1 := by omega
-      simp only [hf, ite_true, hq, show (3 : ℤ) ≠ 0 by norm_num, show (3 : ℤ) ≠ 1 by norm_num,
-        show (3 : ℤ) ≠ 2 by norm_num, ite_false]
-      refine ⟨neg_fin hyf, ?_⟩
-      rw [val_neg hyf, ulp_neg, show -val (cosLoH MH ONE hi + cosLoT MH ONE cc ccs hi lo) -
-        -Real.cos ρ = -(val (cosLoH MH ONE hi + cosLoT MH ONE cc ccs hi lo) - Real.cos ρ) by ring,
-        abs_neg]
-      exact hy
+  have : h0 * (1 + u ^ 2 * (1 + 2 * u) + u * (1 + 2 * u) * (1 + u)) ≤
+      |val hi| * (1 + u ^ 2 * (1 + 2 * u) + u * (1 + 2 * u) * (1 + u)) := by
+    have e : |val hi| * (1 + u ^ 2 * (1 + 2 * u) + u * (1 + 2 * u) * (1 + u)) =
+        |val hi| + u ^ 2 * (1 + 2 * u) * |val hi| + u * (1 + 2 * u) * (1 + u) * |val hi| := by
+      ring
+    rw [e]; lin
+  exact le_of_mul_le_mul_right this (by lin)
 
 end Mathri.Sin

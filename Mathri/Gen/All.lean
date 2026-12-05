@@ -10,6 +10,7 @@ import Mathri.Gen.MathriSinfP5M256
 import Mathri.Gen.MathriSinfP3M32768
 import Mathri.Gen.MathriSinfP0M32768
 import Mathri.Gen.MathriSinfP3
+import Mathri.Gen.MathriSinfP0
 import Mathri.Gen.MathriSinfP3Cut256
 import Mathri.Gen.MathriSinfP3Cut4
 
@@ -24,6 +25,7 @@ def all : List Mathri.Sin.CertifiedSin := [
 
 def allFull : List Mathri.Sin.CertifiedSinFull := [
   MathriSinfP3.certified,
+  MathriSinfP0.certified,
   MathriSinfP3Cut256.certified,
   MathriSinfP3Cut4.certified
 ]

@@ -31,12 +31,13 @@ open FloatLib.Floats.Formats.BinaryInterchange
 
 /-! ## The integer part -/
 
-/-- The integer steps, on naturals: from `m` and the table words to `(k, F)`. -/
-theorem ph_int (m HI MID : ℕ) (hm : m < 2 ^ 24) (hMID : MID < 2 ^ 32) :
+/-- The integer steps, on naturals: from `m` and the table words to the quotient bits above
+`2^(j+1)` and the remainder `F`, for a rounding offset `2^j`. -/
+theorem ph_int_gen (m HI MID j : ℕ) (hm : m < 2 ^ 24) (hMID : MID < 2 ^ 32) :
     let H := (m * HI % 2 ^ 64 + m * MID % 2 ^ 64 / 2 ^ 32) % 2 ^ 64
-    let G := (H + 2 ^ 62) % 2 ^ 64
+    let G := (H + 2 ^ j) % 2 ^ 64
     ∃ J : ℤ, ((m * (HI * 2 ^ 32 + MID) : ℕ) : ℤ) =
-      ((G / 2 ^ 63 : ℕ) * 2 ^ 63 + ((G % 2 ^ 63 : ℕ) - 2 ^ 62 : ℤ)) * 2 ^ 32 +
+      ((G / 2 ^ (j + 1) : ℕ) * 2 ^ (j + 1) + ((G % 2 ^ (j + 1) : ℕ) - 2 ^ j : ℤ)) * 2 ^ 32 +
         ((m * MID % 2 ^ 32 : ℕ) : ℤ) + J * 2 ^ 96 := by
   intro H G
   have hB : m * MID < 2 ^ 56 := by
@@ -52,11 +53,11 @@ theorem ph_int (m HI MID : ℕ) (hm : m < 2 ^ 24) (hMID : MID < 2 ^ 32) :
   have f1 := Nat.div_add_mod B (2 ^ 32)
   have f2 := Nat.div_add_mod A (2 ^ 64)
   have f3 := Nat.div_add_mod (A % 2 ^ 64 + B / 2 ^ 32) (2 ^ 64)
-  have f4 := Nat.div_add_mod ((A % 2 ^ 64 + B / 2 ^ 32) % 2 ^ 64 + 2 ^ 62) (2 ^ 64)
-  have f5 := Nat.div_add_mod (((A % 2 ^ 64 + B / 2 ^ 32) % 2 ^ 64 + 2 ^ 62) % 2 ^ 64) (2 ^ 63)
-  generalize ((A % 2 ^ 64 + B / 2 ^ 32) % 2 ^ 64 + 2 ^ 62) % 2 ^ 64 = G at f4 f5 ⊢
+  have f4 := Nat.div_add_mod ((A % 2 ^ 64 + B / 2 ^ 32) % 2 ^ 64 + 2 ^ j) (2 ^ 64)
+  have f5 := Nat.div_add_mod (((A % 2 ^ 64 + B / 2 ^ 32) % 2 ^ 64 + 2 ^ j) % 2 ^ 64) (2 ^ (j + 1))
+  generalize ((A % 2 ^ 64 + B / 2 ^ 32) % 2 ^ 64 + 2 ^ j) % 2 ^ 64 = G at f4 f5 ⊢
   generalize (A % 2 ^ 64 + B / 2 ^ 32) % 2 ^ 64 = H at f3 f4
-  refine ⟨(A / 2 ^ 64 + (A % 2 ^ 64 + B / 2 ^ 32) / 2 ^ 64 : ℕ) + ((H + 2 ^ 62) / 2 ^ 64 : ℕ), ?_⟩
+  refine ⟨(A / 2 ^ 64 + (A % 2 ^ 64 + B / 2 ^ 32) / 2 ^ 64 : ℕ) + ((H + 2 ^ j) / 2 ^ 64 : ℕ), ?_⟩
   have f1' : ((B : ℕ) : ℤ) = 2 ^ 32 * ((B / 2 ^ 32 : ℕ) : ℤ) + ((B % 2 ^ 32 : ℕ) : ℤ) := by
     exact_mod_cast f1.symm
   have f2' : ((A : ℕ) : ℤ) = 2 ^ 64 * ((A / 2 ^ 64 : ℕ) : ℤ) + ((A % 2 ^ 64 : ℕ) : ℤ) := by
@@ -64,12 +65,21 @@ theorem ph_int (m HI MID : ℕ) (hm : m < 2 ^ 24) (hMID : MID < 2 ^ 32) :
   have f3' : ((A % 2 ^ 64 : ℕ) : ℤ) + ((B / 2 ^ 32 : ℕ) : ℤ) =
       2 ^ 64 * (((A % 2 ^ 64 + B / 2 ^ 32) / 2 ^ 64 : ℕ) : ℤ) + (H : ℤ) := by
     exact_mod_cast f3.symm
-  have f4' : (H : ℤ) + 2 ^ 62 = 2 ^ 64 * (((H + 2 ^ 62) / 2 ^ 64 : ℕ) : ℤ) + (G : ℤ) := by
+  have f4' : (H : ℤ) + 2 ^ j = 2 ^ 64 * (((H + 2 ^ j) / 2 ^ 64 : ℕ) : ℤ) + (G : ℤ) := by
     exact_mod_cast f4.symm
-  have f5' : (G : ℤ) = 2 ^ 63 * ((G / 2 ^ 63 : ℕ) : ℤ) + ((G % 2 ^ 63 : ℕ) : ℤ) := by
+  have f5' : (G : ℤ) = 2 ^ (j + 1) * ((G / 2 ^ (j + 1) : ℕ) : ℤ) + ((G % 2 ^ (j + 1) : ℕ) : ℤ) := by
     exact_mod_cast f5.symm
   simp only [Nat.cast_add, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat]
   linear_combination f1' + 2 ^ 32 * f2' + 2 ^ 32 * f3' + 2 ^ 32 * f4' + 2 ^ 32 * f5'
+
+/-- `ph_int_gen` for the reduction modulo π (offset `2^62`). -/
+theorem ph_int (m HI MID : ℕ) (hm : m < 2 ^ 24) (hMID : MID < 2 ^ 32) :
+    let H := (m * HI % 2 ^ 64 + m * MID % 2 ^ 64 / 2 ^ 32) % 2 ^ 64
+    let G := (H + 2 ^ 62) % 2 ^ 64
+    ∃ J : ℤ, ((m * (HI * 2 ^ 32 + MID) : ℕ) : ℤ) =
+      ((G / 2 ^ 63 : ℕ) * 2 ^ 63 + ((G % 2 ^ 63 : ℕ) - 2 ^ 62 : ℤ)) * 2 ^ 32 +
+        ((m * MID % 2 ^ 32 : ℕ) : ℤ) + J * 2 ^ 96 :=
+  ph_int_gen m HI MID 62 hm hMID
 
 /-! ## The program -/
 
@@ -457,36 +467,11 @@ theorem xor_low_bit (a b : BitVec 32) (ha : a.toNat < 2) (hb : b.toNat < 2) :
   interval_cases h1 : a.toNat <;> interval_cases h2 : b.toNat <;> rfl
 
 set_option maxRecDepth 8000 in
-set_option maxHeartbeats 1000000 in
-theorem sinPH_spec {Ch Cl : Binary32} {K : Binary32 → Binary32} {lo hi : ℚ} {bmin : ℕ}
-    {ch cl γ c0 CL κ B0 B rlo δ εk εred Lmin ε : ℝ}
-    (hlo : (lo : ℝ) < Real.pi) (hhi : Real.pi < hi) (hb1 : 1 ≤ bmin)
-    (hrows : ∀ b, bmin ≤ b → b ≤ 254 → phRowOK lo hi b = true)
-    (hChf : Fin32 Ch) (hClf : Fin32 Cl) (hCh : val Ch = ch) (hCl : val Cl = cl)
-    (hch : |ch| ≤ 1) (hclb : |cl| ≤ CL) (hCL1 : CL ≤ 1)
-    (hγ : |ch + cl - Real.pi / 2 ^ 63| ≤ γ) (hc0 : 0 < c0) (hc0π : c0 ≤ Real.pi / 2 ^ 63)
-    (hκ : Real.pi * (2 ^ 32 + 2 ^ 24) / 2 ^ 95 ≤ κ)
-    (hK : ∀ r, Fin32 r → rlo ≤ |val r| → |val r| ≤ B →
-      Fin32 (K r) ∧ |val (K r) - Real.sin (val r)| ≤ εk * |Real.sin (val r)|)
-    (hdist : ∀ y : Binary32, Fin32 y → (2 : ℝ) ^ ((bmin : ℤ) - 127) ≤ |val y| →
-      ∀ k : ℤ, k ≠ 0 → δ ≤ |val y - k * Real.pi|)
-    (hδ : 0 < δ) (hδE : δ ≤ 2 ^ ((bmin : ℤ) - 127))
-    (hεred : ((1 + u) ^ 2 * (γ + u * CL) / c0 + u * (2 + u)) +
-      (κ * ((1 + u) ^ 2 * (γ + u * CL) / c0 + u * (2 + u)) +
-        ((1 + u) * (η * (γ + u * CL) + 2 * η) + η + κ)) / δ ≤ εred)
-    (hB0 : Real.pi / 2 + κ ≤ B0)
-    (hrlo : rlo ≤ δ * (1 - εred)) (hB : B0 * (1 + εred) ≤ B)
-    (hL : ∀ t ∈ Set.Icc 0 (B0 ^ 2), Lmin ≤ sinL t) (hLmin : 0 < Lmin) (hεk : 0 ≤ εk)
-    (hmain : εk + (1 + εk) * εred / Lmin ≤ ε)
-    (x : Binary32) (hx : Fin32 x) (hE : (2 : ℝ) ^ ((bmin : ℤ) - 127) ≤ |val x|) :
-    Fin32 (sinPHF (phHI lo bmin) (phMID lo bmin) Ch Cl K x) ∧
-      |val (sinPHF (phHI lo bmin) (phMID lo bmin) Ch Cl K x) - Real.sin (val x)| ≤
-        ε * |Real.sin (val x)| := by
-  have hπ := Real.pi_pos
-  have hκ0 : 0 ≤ κ := le_trans (by positivity) hκ
-  have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 :=
-    (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
-  -- the exponent field is at least `bmin`
+/-- Above `2^(bmin-127)` the exponent field is nonzero and at least `bmin`. -/
+theorem ph_word {bmin : ℕ} (hb1 : 1 ≤ bmin) (x : Binary32) (hx : Fin32 x)
+    (hE : (2 : ℝ) ^ ((bmin : ℤ) - 127) ≤ |val x|) :
+    ExecFloat.Binary.toNatBits x / 2 ^ 23 % 256 ≠ 0 ∧
+      bmin ≤ ExecFloat.Binary.toNatBits x / 2 ^ 23 % 256 := by
   have hb0 : ExecFloat.Binary.toNatBits x / 2 ^ 23 % 256 ≠ 0 := by
     intro h0
     obtain ⟨m, hm⟩ : ∃ m : Model fmt, ExecFloat.Binary.toModel x = m := ⟨_, rfl⟩
@@ -517,6 +502,41 @@ theorem sinPH_spec {Ch Cl : Binary32} {K : Binary32 → Binary32} {lo hi : ℚ} 
     have : (2 : ℝ) ^ (((ExecFloat.Binary.toNatBits x / 2 ^ 23 % 256 : ℕ) : ℤ) - 126) ≤
         2 ^ ((bmin : ℤ) - 127) := zpow_le_zpow_right₀ (by norm_num) (by omega)
     linarith
+  exact ⟨hb0, hbx⟩
+
+set_option maxRecDepth 8000 in
+set_option maxHeartbeats 1000000 in
+theorem sinPH_spec {Ch Cl : Binary32} {K : Binary32 → Binary32} {lo hi : ℚ} {bmin : ℕ}
+    {ch cl γ c0 CL κ B0 B rlo δ εk εred Lmin ε : ℝ}
+    (hlo : (lo : ℝ) < Real.pi) (hhi : Real.pi < hi) (hb1 : 1 ≤ bmin)
+    (hrows : ∀ b, bmin ≤ b → b ≤ 254 → phRowOK lo hi b = true)
+    (hChf : Fin32 Ch) (hClf : Fin32 Cl) (hCh : val Ch = ch) (hCl : val Cl = cl)
+    (hch : |ch| ≤ 1) (hclb : |cl| ≤ CL) (hCL1 : CL ≤ 1)
+    (hγ : |ch + cl - Real.pi / 2 ^ 63| ≤ γ) (hc0 : 0 < c0) (hc0π : c0 ≤ Real.pi / 2 ^ 63)
+    (hκ : Real.pi * (2 ^ 32 + 2 ^ 24) / 2 ^ 95 ≤ κ)
+    (hK : ∀ r, Fin32 r → rlo ≤ |val r| → |val r| ≤ B →
+      Fin32 (K r) ∧ |val (K r) - Real.sin (val r)| ≤ εk * |Real.sin (val r)|)
+    (hdist : ∀ y : Binary32, Fin32 y → (2 : ℝ) ^ ((bmin : ℤ) - 127) ≤ |val y| →
+      ∀ k : ℤ, k ≠ 0 → δ ≤ |val y - k * Real.pi|)
+    (hδ : 0 < δ) (hδE : δ ≤ 2 ^ ((bmin : ℤ) - 127))
+    (hεred : ((1 + u) ^ 2 * (γ + u * CL) / c0 + u * (2 + u)) +
+      (κ * ((1 + u) ^ 2 * (γ + u * CL) / c0 + u * (2 + u)) +
+        ((1 + u) * (η * (γ + u * CL) + 2 * η) + η + κ)) / δ ≤ εred)
+    (hB0 : Real.pi / 2 + κ ≤ B0)
+    (hrlo : rlo ≤ δ * (1 - εred)) (hB : B0 * (1 + εred) ≤ B)
+    (hL : ∀ t ∈ Set.Icc 0 (B0 ^ 2), Lmin ≤ sinL t) (hLmin : 0 < Lmin) (hεk : 0 ≤ εk)
+    (hmain : εk + (1 + εk) * εred / Lmin ≤ ε)
+    (x : Binary32) (hx : Fin32 x) (hE : (2 : ℝ) ^ ((bmin : ℤ) - 127) ≤ |val x|) :
+    Fin32 (sinPHF (phHI lo bmin) (phMID lo bmin) Ch Cl K x) ∧
+      |val (sinPHF (phHI lo bmin) (phMID lo bmin) Ch Cl K x) - Real.sin (val x)| ≤
+        ε * |Real.sin (val x)| := by
+  have hπ := Real.pi_pos
+  have hκ0 : 0 ≤ κ := le_trans (by positivity) hκ
+  have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 :=
+    (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
+  -- the exponent field is at least `bmin`
+  obtain ⟨hb0, hbx⟩ := ph_word hb1 x hx hE
+  have hval := val_of_word x hx hb0
   -- the reduction
   obtain ⟨k, hkpar, hρ⟩ := ph_reduce hlo hhi hb1 hrows x hx hbx
   unfold sinPHF

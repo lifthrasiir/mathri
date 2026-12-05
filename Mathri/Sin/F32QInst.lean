@@ -10,43 +10,57 @@ namespace Mathri.Sin
 
 open Mathri.F32 Mathri.IR Mathri.Kernel Mathri.Real FloatLib.Floats
 
+/-- The kernel on `hi`, `lo` and the quadrant word `q` (variables 2, 1, 0):
+
+    z = hi·hi
+    y = (q & 1) < 1 ? hi + fma(hi·z, P(z), fma(MH·lo, z, lo))
+                    : (H = fma(z, MH, 1); H + fma(z·z, Q(z), fma(-hi, lo, fma(z, MH, 1 - H))))
+    ofBits(bits(y) ^ ((q >> 1) << 31))
+-/
+def sinQKIR {Γ : List Ty} (wMH wONE sc : Nat) (scs : List Nat) (cc : Nat) (ccs : List Nat) :
+    Exp (.u32 :: .f32 :: .f32 :: Γ) .f32 :=
+  .let_ (.mul (.var (.succ (.succ .zero))) (.var (.succ (.succ .zero))))
+  (.let_
+    (.ite (.ult (.and (.var (.succ .zero)) (.word 1#32)) (.word 1#32))
+      (.add (.var (.succ (.succ (.succ .zero)))) (.fma (.mul (.var (.succ (.succ (.succ .zero)))) (.var .zero)) (hornerIR sc scs)
+        (.fma (.mul (.f32 wMH) (.var (.succ (.succ .zero)))) (.var .zero) (.var (.succ (.succ .zero))))))
+      (.let_ (.fma (.var .zero) (.f32 wMH) (.f32 wONE))
+        (.add (.var .zero) (.fma (.mul (.var (.succ .zero)) (.var (.succ .zero))) (.let_ (.var (.succ .zero)) (hornerIR cc ccs))
+          (.fma (.neg (.var (.succ (.succ (.succ (.succ .zero)))))) (.var (.succ (.succ (.succ .zero)))) (.fma (.var (.succ .zero)) (.f32 wMH) (.sub (.f32 wONE) (.var .zero))))))))
+    (.ofBits (.xor (.bits (.var .zero)) (.shl (.shr (.var (.succ (.succ .zero))) 1) 31))))
+
+theorem sinQKIR_eval {Γ : List Ty} (pool : Nat → Binary32) (wMH wONE sc : Nat) (scs : List Nat)
+    (cc : Nat) (ccs : List Nat) (q : BitVec 32) (lo hi : Binary32) (ρ : Env Γ) :
+    (sinQKIR wMH wONE sc scs cc ccs).evalP pool (.cons q (.cons lo (.cons hi ρ))) =
+      sinQK (pool wMH) (pool wONE) (pool sc) (scs.map pool) (pool cc) (ccs.map pool) hi lo q := by
+  simp only [sinQKIR, Exp.evalP, Env.get, hornerIR_eval, sinQK, flipBy, sinLoF, cosLoH, cosLoT]
+
 /-- The program, on the input `x` (variable 0):
 
     if |x| < T then x else
       t = fma(x, IP, SH); j = t - SH; r1 = fma(j, NP1, x); ph = j·P2
-      m = fma(j, P3, fma(j, P2, -ph)); hi = r1 - ph; lo = ((r1 - hi) - ph) - m; z = hi·hi
-      y = (bits(t) & 1) < 1 ? hi + fma(hi·z, P(z), fma(MH·lo, z, lo))
-                            : (H = fma(z, MH, 1); H + fma(z·z, Q(z), fma(-hi, lo, fma(z, MH, 1 - H))))
-      ofBits(bits(y) ^ ((bits(t) >> 1) << 31))
+      m = fma(j, P3, fma(j, P2, -ph)); hi = r1 - ph; lo = ((r1 - hi) - ph) - m
+      the kernel (`sinQKIR`) on hi, lo and bits(t)
 -/
 def sinQIR (wT wIP wSH wP1 wP2 wP3 wMH wONE sc : Nat) (scs : List Nat) (cc : Nat)
     (ccs : List Nat) : Exp [.f32] .f32 :=
-  .ite (.lt (.abs (.var (.zero))) (.f32 wT)) (.var (.zero))
-    (.let_ (.fma (.var (.zero)) (.f32 wIP) (.f32 wSH))
-    (.let_ (.sub (.var (.zero)) (.f32 wSH))
-    (.let_ (.fma (.var (.zero)) (.f32 wP1) (.var (.succ (.succ .zero))))
+  .ite (.lt (.abs (.var .zero)) (.f32 wT)) (.var .zero)
+    (.let_ (.fma (.var .zero) (.f32 wIP) (.f32 wSH))
+    (.let_ (.sub (.var .zero) (.f32 wSH))
+    (.let_ (.fma (.var .zero) (.f32 wP1) (.var (.succ (.succ .zero))))
     (.let_ (.mul (.var (.succ .zero)) (.f32 wP2))
-    (.let_ (.fma (.var (.succ (.succ .zero))) (.f32 wP3) (.fma (.var (.succ (.succ .zero))) (.f32 wP2) (.neg (.var (.zero)))))
+    (.let_ (.fma (.var (.succ (.succ .zero))) (.f32 wP3) (.fma (.var (.succ (.succ .zero))) (.f32 wP2) (.neg (.var .zero))))
     (.let_ (.sub (.var (.succ (.succ .zero))) (.var (.succ .zero)))
-    (.let_ (.sub (.sub (.sub (.var (.succ (.succ (.succ .zero)))) (.var (.zero))) (.var (.succ (.succ .zero)))) (.var (.succ .zero)))
-    (.let_ (.mul (.var (.succ .zero)) (.var (.succ .zero)))
-    (.let_
-      (.ite (.ult (.and (.bits (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))) (.word 1#32)) (.word 1#32))
-        (.add (.var (.succ (.succ .zero))) (.fma (.mul (.var (.succ (.succ .zero))) (.var (.zero))) (hornerIR sc scs)
-          (.fma (.mul (.f32 wMH) (.var (.succ .zero))) (.var (.zero)) (.var (.succ .zero)))))
-        (.let_ (.fma (.var (.zero)) (.f32 wMH) (.f32 wONE))
-          (.add (.var (.zero)) (.fma (.mul (.var (.succ .zero)) (.var (.succ .zero))) (.let_ (.var (.succ .zero)) (hornerIR cc ccs))
-            (.fma (.neg (.var (.succ (.succ (.succ .zero))))) (.var (.succ (.succ .zero))) (.fma (.var (.succ .zero)) (.f32 wMH) (.sub (.f32 wONE) (.var (.zero)))))))))
-      (.ofBits (.xor (.bits (.var (.zero))) (.shl (.shr (.bits (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))) 1) 31))))))))))))
+    (.let_ (.sub (.sub (.sub (.var (.succ (.succ (.succ .zero)))) (.var .zero)) (.var (.succ (.succ .zero)))) (.var (.succ .zero)))
+    (.let_ (.bits (.var (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))
+      (sinQKIR wMH wONE sc scs cc ccs)))))))))
 
 theorem sinQIR_eval (pool : Nat → Binary32) (wT wIP wSH wP1 wP2 wP3 wMH wONE sc : Nat)
     (scs : List Nat) (cc : Nat) (ccs : List Nat) (x : Binary32) :
     (sinQIR wT wIP wSH wP1 wP2 wP3 wMH wONE sc scs cc ccs).evalP pool (.cons x .nil) =
       sinQF (pool wT) (pool wIP) (pool wSH) (pool wP1) (pool wP2) (pool wP3) (pool wMH)
         (pool wONE) (pool sc) (scs.map pool) (pool cc) (ccs.map pool) x := by
-  simp only [sinQIR, Exp.evalP, Env.get, hornerIR_eval, sinQF, flipBy, redQ, sinLoF, cosLoH,
-    cosLoT]
-  rfl
+  simp only [sinQIR, Exp.evalP, Env.get, sinQKIR_eval, sinQF, redQ]
 
 /-! ## Parameters and rational checks -/
 

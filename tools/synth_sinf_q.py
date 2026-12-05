@@ -3,6 +3,7 @@
 modulo π/2 to `hi + lo`, a sine-tail and a cosine kernel, written out as one Lean module.
 
 Usage: synth_sinf_q.py --M 32768 --name mathri_sinf_p0_m32768
+       synth_sinf_q.py --M 32768 --name mathri_sinf_p0 --full    (Payne–Hanek above M: every input)
 
 Nothing here is trusted: every number ends up in a Lean hypothesis that the kernel checks
 (`decide +kernel`, `interval`). The script checks the four budget inequalities numerically first
@@ -106,6 +107,8 @@ def main():
     ap.add_argument("--cdeg", type=int, default=8, help="even cosine kernel degree")
     ap.add_argument("--N", type=int, default=6, help="Taylor order of both residuals")
     ap.add_argument("--tiny-exp", type=int, default=-12)
+    ap.add_argument("--full", action="store_true",
+                    help="every input: Payne–Hanek above M (a power of two), NaN for NaN/inf")
     args = ap.parse_args()
 
     M = F(args.M)
@@ -165,6 +168,34 @@ def main():
         f"L0 ~ 2^{math.log2(L0):.1f}, h0 ~ 2^{math.log2(h0):.2f}, λ ~ 2^{math.log2(lam):.2f}, Bh = {float(Bh):.8f}")
     Bm = mpf(Bh)
 
+    if args.full:
+        # Payne–Hanek above M: its own distance bound, reduction errors (`phHiLo_spec`) and budget
+        e = floor_log2(M)
+        assert M == pow2(e), "--full needs M a power of two"
+        bmin = e + 127
+        wM = f32_word(float(M))
+        wCh, ch = f32_round(mp.pi / 2**63)
+        wCl, cl = f32_round(mp.pi / 2**63 - mpf(ch))
+        assert ch == F(13176795, 2**85) and cl == F(-6151831, 2**109)
+        assert absdist(lo / 2**63, hi / 2**63, ch + cl) <= F(1, 2**110)
+        kappa = hi * (2**32 + 2**24) / 2**95
+        rowsd_ph = [binade_row(E) for E in range(1, 128)]
+        rows_ph = [r for r, _ in rowsd_ph]
+        delta_ph = pow2(floor_log2(min(d for _, d in rowsd_ph)))
+        while not all(binade_ok(r, delta_ph) for r in rows_ph) or 2 + delta_ph > lo:
+            delta_ph /= 2
+        A0p, L0p, cAp, cLp = F(1, 2**68) + kappa, F(1, 2**68), F(1, 2**43), F(1, 2**24) + F(1, 2**43)
+        h0p = down((delta_ph - A0p - L0p) / (1 + cAp + cLp), 64)
+        assert h0p > 0 and eta <= h0p and delta_ph <= M
+        lamp = up(L0p / h0p + cLp, 64)
+        mup = up(A0p / h0p + cAp, 80)
+        B0p = up(hi / 4 + kappa, 40)
+        assert B0p + A0p + L0p <= Bh * (1 - cAp - cLp), "Payne–Hanek B0 beyond Bh"
+        lmp = up(L0p + cLp * Bh, 80)
+        assert lamp <= 1 and lmp <= 1 and B0p <= 1
+        log(f"Payne–Hanek above 2^{e}: δ = 2^{math.log2(delta_ph):.0f}, h0 ~ 2^{math.log2(h0p):.2f}, "
+            f"λ ~ 2^{math.log2(lamp):.2f}, μ ~ 2^{math.log2(mup):.2f}")
+
     # kernels: absolute minimax on (0, Bh], coefficients rounded to binary32
     ms, mc = (args.sdeg - 1) // 2, (args.cdeg - 2) // 2
     cs_real = remez_abs([lambda x, i=i: x**(3 + 2 * i) for i in range(ms)], lambda x: mp.sin(x) - x, Bm, ms)
@@ -198,27 +229,34 @@ def main():
         h1 += F(1, 10000)
     assert h1 < Bh
 
-    # the four budget checks, sampled (the proof uses `interval`)
-    er = mpf(ETA / h0)
-    laml = mpf(lam)
+    # the four budget checks of each path, sampled (the proof uses `interval`)
     svm, cvm = [mpf(v) for v in sv], [mpf(v) for v in cv]
-    s_tot = lambda S: (s_lo_err(svm[0], svm[1:], S, laml, er) + abs(poly(oq, S)) + mpf(tays) +
-                       laml * lmm / 2 + laml * lmm**2 / 6 + lmm * S * Bm * mp.mpf(5) / 96 + mum)
     budget = mp.mpf(2)**-25
-    rel = max(s_tot(S) / (sinL(S) - laml - mum) for S in mp.linspace(0, mpf(h1)**2, 2000)) / budget
-    ab = max(h * s_tot(h**2) for h in mp.linspace(mpf(h1), Bm, 2000)) / budget
-    L0m, cLm, A0m, cAm = mpf(L0), mpf(cL), mpf(A0), mpf(cA)
 
-    def c_tot(h):
-        l = L0m + cLm * h
-        return (c_lo_err(cvm[0], cvm[1:], h**2, h, l) + abs(poly(eq, h**2)) + mpf(tayc) + l**2 / 2 +
-                h * (l**3 / 6) + l * (h**3 / 6) + (A0m + cAm * h))
-    co = max(c_tot(h) for h in mp.linspace(0, Bm, 2000)) / budget
-    log(f"h1 = {float(h1)}; budget use (≤ 1): sine relative {float(rel):.4f}, sine absolute {float(ab):.4f}, "
-        f"cosine {float(co):.4f}  (in ulp: x0.5)")
-    if max(rel, ab, co) > 0.995:
-        log("budget fails: no module written")
-        sys.exit(1)
+    def check(what, h0_, lam_, mu_, lm_, L0_, cL_, A0_, cA_):
+        er, laml, mum_, lmm_ = mpf(ETA / h0_), mpf(lam_), mpf(mu_), mpf(lm_)
+        s_tot = lambda S: (s_lo_err(svm[0], svm[1:], S, laml, er) + abs(poly(oq, S)) + mpf(tays) +
+                           laml * lmm_ / 2 + laml * lmm_**2 / 6 + lmm_ * S * Bm * mp.mpf(5) / 96 + mum_)
+        rel = max(s_tot(S) / (sinL(S) - laml - mum_) for S in mp.linspace(0, mpf(h1)**2, 2000)) / budget
+        ab = max(h * s_tot(h**2) for h in mp.linspace(mpf(h1), Bm, 2000)) / budget
+        ab2 = min(h * sinL(h**2) - lmm_ - mum_ * h for h in mp.linspace(mpf(h1), Bm, 2000))
+        L0m, cLm, A0m, cAm = mpf(L0_), mpf(cL_), mpf(A0_), mpf(cA_)
+
+        def c_tot(h):
+            l = L0m + cLm * h
+            return (c_lo_err(cvm[0], cvm[1:], h**2, h, l) + abs(poly(eq, h**2)) + mpf(tayc) +
+                    l**2 / 2 + h * (l**3 / 6) + l * (h**3 / 6) + (A0m + cAm * h))
+        co = max(c_tot(h) for h in mp.linspace(0, Bm, 2000)) / budget
+        log(f"{what}: budget use (≤ 1): sine relative {float(rel):.4f}, sine absolute {float(ab):.4f}, "
+            f"cosine {float(co):.4f}  (in ulp: x0.5)")
+        if max(rel, ab, co) > 0.995 or ab2 < mp.mpf(1) / 2:
+            log("budget fails: no module written")
+            sys.exit(1)
+
+    log(f"h1 = {float(h1)}")
+    check("Cody–Waite", h0, lam, mu, lm, L0, cL, A0, cA)
+    if args.full:
+        check("Payne–Hanek", h0p, lamp, mup, lmp, L0p, cLp, A0p, cAp)
 
     # Lean module
     def qlist(xs):
@@ -237,15 +275,109 @@ def main():
         return out
 
     rows_txt = ", ".join("(" + ", ".join(str(v) for v in r) + ")" for r in rows)
+
+    def obligations(sfx, S):
+        """The four `interval` obligations of a path whose budget lives in structure `S`."""
+        cnum = ("(redL0Q P.Kmax P.p2 P.p3) cLQ\n      (redA0Q P.Kmax P.p2 P.p3 P.τ) cAQ" if S == "P"
+                else "phL0 phcL (phA0 R.κ) phcA")
+        crw = ("  rw [hA0, hL0, hcA, hcL]\n" if S == "P"
+               else "  simp only [phL0, phcL, phA0, phcA, R]\n")
+        return f'''set_option maxRecDepth 100000 in
+theorem hrel{sfx} : ∀ S ∈ Set.Icc (0 : ℝ) (((P.h1 : ℚ) : ℝ) ^ 2),
+    sTot ((P.qsc : ℚ) : ℝ) (P.qscs.map (↑)) P.Ns S {S}.lam (η / {S}.h0) P.tays {S}.lm P.Bh {S}.mu ≤
+      2 ^ (-25 : ℤ) * (Mathri.Real.sinL S - {S}.lam - {S}.mu) := by
+  simp only [P, {"" if S == "P" else "R, "}List.map_cons, List.map_nil]
+  push_cast
+  intro S hS
+  unfold sTot
+  rw [hoq, show (2 : ℝ) ^ (-25 : ℤ) = 1 / 33554432 by norm_num]
+  simp only [sLoErr, kEs, hornerE, hornerR, u, η, Mathri.Real.sinL]
+  interval
+
+set_option maxRecDepth 100000 in
+theorem habs{sfx} : ∀ h ∈ Set.Icc ((P.h1 : ℚ) : ℝ) P.Bh,
+    h * sTot ((P.qsc : ℚ) : ℝ) (P.qscs.map (↑)) P.Ns (h ^ 2) {S}.lam (η / {S}.h0) P.tays {S}.lm P.Bh
+      {S}.mu ≤ 2 ^ (-25 : ℤ) := by
+  simp only [P, {"" if S == "P" else "R, "}List.map_cons, List.map_nil]
+  push_cast
+  intro h hh
+  unfold sTot
+  rw [hoq, show (2 : ℝ) ^ (-25 : ℤ) = 1 / 33554432 by norm_num]
+  simp only [sLoErr, kEs, hornerE, hornerR, u, η]
+  interval
+
+set_option maxRecDepth 100000 in
+theorem habs2{sfx} : ∀ h ∈ Set.Icc ((P.h1 : ℚ) : ℝ) P.Bh,
+    1 / 2 ≤ h * Mathri.Real.sinL (h ^ 2) - {S}.lm - {S}.mu * h := by
+  simp only [P{"" if S == "P" else ", R"}]
+  push_cast
+  intro h hh
+  simp only [Mathri.Real.sinL]
+  interval
+
+set_option maxRecDepth 100000 in
+theorem hnum{sfx} : ∀ h ∈ Set.Icc (0 : ℝ) P.Bh,
+    cTot ((P.qcc : ℚ) : ℝ) (P.qccs.map (↑)) P.Nc h {cnum} P.tayc ≤ 2 ^ (-25 : ℤ) := by
+{crw}  simp only [P, List.map_cons, List.map_nil]
+  push_cast
+  intro h hh
+  unfold cTot
+  rw [heq, show (2 : ℝ) ^ (-25 : ℤ) = 1 / 33554432 by norm_num]
+  simp only [cLoErr, kEs, hornerE, hornerR, u, η]
+  interval
+
+'''
+
+    if args.full:
+        rows_ph_txt = ", ".join("(" + ", ".join(str(v) for v in r) + ")" for r in rows_ph)
+        tail = f'''def R : QPHParams where
+  wM := 0x{wM:08X}
+  bmin := {bmin}
+  wCh := 0x{wCh:08X}
+  wCl := 0x{wCl:08X}
+  κ := {lean_q(kappa)}
+  Emin := 1
+  rows := [{rows_ph_txt}]
+  δ := {lean_q(delta_ph)}
+  B0 := {lean_q(B0p)}
+  h0 := {lean_q(h0p)}
+  lam := {lean_q(lamp)}
+  mu := {lean_q(mup)}
+  lm := {lean_q(lmp)}
+
+theorem R_ok : R.ok P = true := by decide +kernel
+
+{obligations("'", "R")}/-- The certified function. -/
+def fn : Mathri.IR.Fn1 := sinQFullFn P R "{args.name}"
+
+theorem sin_spec : SinSpecFull fn.run 0 :=
+  sinQFullIR_spec P R "{args.name}" P_ok R_ok pi_lo pi_hi hrel habs habs2 hnum hrel' habs' habs2'
+    hnum'
+
+def certified : CertifiedSinFull := ⟨fn, 0, "Mathri.Gen.{mod}.sin_spec", sin_spec⟩
+'''
+    else:
+        tail = f'''/-- The certified function. -/
+def fn : Mathri.IR.Fn1 := sinQFn P "{args.name}"
+
+theorem sin_spec : SinSpec fn.run ((P.M : ℚ) : ℝ) 0 :=
+  sinQIR_spec P "{args.name}" P_ok pi_lo pi_hi hrel habs habs2 hnum
+
+def certified : CertifiedSin := ⟨fn, P.M, 0, "Mathri.Gen.{mod}.sin_spec", sin_spec⟩
+'''
+    flag = " --full" if args.full else ""
+    what = (f"every binary32 input (Cody–Waite below {args.M}, Payne–Hanek above)" if args.full
+            else f"`|x| ≤ {args.M}`")
     ohorn, ehorn = horner_txt(oq, "S"), horner_txt(eq, "S")
     lean = f'''/-
-Generated by `tools/synth_sinf_q.py --M {args.M} --name {args.name}`.
+Generated by `tools/synth_sinf_q.py --M {args.M} --name {args.name}{flag}`.
 Do not edit: rerun the script.
 
-`{args.name}`: binary32 `sin` on `|x| ≤ {args.M}` within 1 ulp (faithful; FMA, reduction modulo
-π/2 to `hi + lo`, odd degree-{args.sdeg} sine and even degree-{args.cdeg} cosine kernels).
+`{args.name}`: binary32 `sin` on {what}
+within 1 ulp (faithful; FMA, reduction modulo π/2 to `hi + lo`, odd degree-{args.sdeg} sine and
+even degree-{args.cdeg} cosine kernels).
 -/
-import Mathri.Sin.F32QInst
+import Mathri.Sin.{"F32QFullInst" if args.full else "F32QInst"}
 import Mathri.Real.PiBounds
 import FloatLib.Tactic.Interval
 
@@ -317,60 +449,7 @@ theorem hL0 : redL0Q P.Kmax P.p2 P.p3 = {lean_q(L0)} := by decide +kernel
 theorem hcA : cAQ = {lean_q(cA)} := by decide +kernel
 theorem hcL : cLQ = {lean_q(cL)} := by decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem hrel : ∀ S ∈ Set.Icc (0 : ℝ) (((P.h1 : ℚ) : ℝ) ^ 2),
-    sTot ((P.qsc : ℚ) : ℝ) (P.qscs.map (↑)) P.Ns S P.lam (η / P.h0) P.tays P.lm P.Bh P.mu ≤
-      2 ^ (-25 : ℤ) * (Mathri.Real.sinL S - P.lam - P.mu) := by
-  simp only [P, List.map_cons, List.map_nil]
-  push_cast
-  intro S hS
-  unfold sTot
-  rw [hoq, show (2 : ℝ) ^ (-25 : ℤ) = 1 / 33554432 by norm_num]
-  simp only [sLoErr, kEs, hornerE, hornerR, u, η, Mathri.Real.sinL]
-  interval
-
-set_option maxRecDepth 100000 in
-theorem habs : ∀ h ∈ Set.Icc ((P.h1 : ℚ) : ℝ) P.Bh,
-    h * sTot ((P.qsc : ℚ) : ℝ) (P.qscs.map (↑)) P.Ns (h ^ 2) P.lam (η / P.h0) P.tays P.lm P.Bh
-      P.mu ≤ 2 ^ (-25 : ℤ) := by
-  simp only [P, List.map_cons, List.map_nil]
-  push_cast
-  intro h hh
-  unfold sTot
-  rw [hoq, show (2 : ℝ) ^ (-25 : ℤ) = 1 / 33554432 by norm_num]
-  simp only [sLoErr, kEs, hornerE, hornerR, u, η]
-  interval
-
-set_option maxRecDepth 100000 in
-theorem habs2 : ∀ h ∈ Set.Icc ((P.h1 : ℚ) : ℝ) P.Bh,
-    1 / 2 ≤ h * Mathri.Real.sinL (h ^ 2) - P.lm - P.mu * h := by
-  simp only [P]
-  push_cast
-  intro h hh
-  simp only [Mathri.Real.sinL]
-  interval
-
-set_option maxRecDepth 100000 in
-theorem hnum : ∀ h ∈ Set.Icc (0 : ℝ) P.Bh,
-    cTot ((P.qcc : ℚ) : ℝ) (P.qccs.map (↑)) P.Nc h (redL0Q P.Kmax P.p2 P.p3) cLQ
-      (redA0Q P.Kmax P.p2 P.p3 P.τ) cAQ P.tayc ≤ 2 ^ (-25 : ℤ) := by
-  rw [hA0, hL0, hcA, hcL]
-  simp only [P, List.map_cons, List.map_nil]
-  push_cast
-  intro h hh
-  unfold cTot
-  rw [heq, show (2 : ℝ) ^ (-25 : ℤ) = 1 / 33554432 by norm_num]
-  simp only [cLoErr, kEs, hornerE, hornerR, u, η]
-  interval
-
-/-- The certified function. -/
-def fn : Mathri.IR.Fn1 := sinQFn P "{args.name}"
-
-theorem sin_spec : SinSpec fn.run ((P.M : ℚ) : ℝ) 0 :=
-  sinQIR_spec P "{args.name}" P_ok pi_lo pi_hi hrel habs habs2 hnum
-
-def certified : CertifiedSin := ⟨fn, P.M, 0, "Mathri.Gen.{mod}.sin_spec", sin_spec⟩
-
+{obligations('', 'P')}{tail}
 end Mathri.Gen.{mod}
 '''
     out = os.path.join(ROOT, "Mathri", "Gen", f"{mod}.lean")
