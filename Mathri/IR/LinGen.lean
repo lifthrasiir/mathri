@@ -210,6 +210,14 @@ theorem sem_shr (hx : Has vs i x) (s : ℕ) : (Ins.shr i s).sem ρ₀ vs = x >>>
   simp only [Ins.sem]; rw [hx.2]
 theorem sem_shl (hx : Has vs i x) (s : ℕ) : (Ins.shl i s).sem ρ₀ vs = x <<< s := by
   simp only [Ins.sem]; rw [hx.2]
+theorem sem_xor (hx : Has vs i x) (hy : Has vs j y) : (Ins.xor i j).sem ρ₀ vs = x ^^^ y := by
+  simp only [Ins.sem]; rw [hx.2, hy.2]
+theorem sem_ltu (hx : Has vs i x) (hy : Has vs j y) :
+    (Ins.ltu i j).sem ρ₀ vs = if x.toNat < y.toNat then 1 else 0 := by
+  simp only [Ins.sem]; rw [hx.2, hy.2]
+theorem sem_sel {c : ℕ} {w : BitVec 64} (hc : Has vs c w) (hx : Has vs i x) (hy : Has vs j y) :
+    (Ins.sel c i j).sem ρ₀ vs = if 0 < w.toNat then x else y := by
+  simp only [Ins.sem]; rw [hc.2, hx.2, hy.2]
 theorem sem_const (w : BitVec 64) : (Ins.const w).sem ρ₀ vs = w := rfl
 
 end Sem

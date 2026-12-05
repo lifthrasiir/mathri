@@ -652,6 +652,14 @@ theorem emit_step {β : Type} {i : Ins} {w : BitVec 64} {f : ℕ → Gen β} {vs
   gen_step (P := fun vs => i.sem ρ₀ vs = w ∧ True) (Q := fun n vs => Has vs n w ∧ True)
     (emit (fun _ _ _ => trivial)) (fun vs hv => ⟨hw vs hv, trivial⟩) (fun n vs1 he hq => h n vs1 he hq.1)
 
+/-- A generator ending a program. -/
+theorem last {α : Type} {g : Gen α} {vsk : List (BitVec 64)} {P : List (BitVec 64) → Prop}
+    {Q R : α → List (BitVec 64) → Prop} (hg : Spec ρ₀ g P Q) (hP : ∀ vs, Ext vsk vs → P vs)
+    (h : ∀ a vs, Ext vsk vs → Q a vs → R a vs) : Spec ρ₀ g (Ext vsk) R := by
+  intro vs hv
+  obtain ⟨ws, h1, h2⟩ := hg vs (hP vs hv)
+  exact ⟨ws, h1, h _ _ (hv.trans ⟨ws, rfl⟩) h2⟩
+
 /-- The end of a program. -/
 theorem ret {α : Type} {a : α} {vsk : List (BitVec 64)} {R : α → List (BitVec 64) → Prop}
     (h : ∀ vs, Ext vsk vs → R a vs) : Spec ρ₀ (Pure.pure a : Gen α) (Ext vsk) R :=

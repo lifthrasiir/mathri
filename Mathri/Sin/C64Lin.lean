@@ -119,10 +119,10 @@ theorem Limbs.has_getD {vs : List (BitVec 64)} {l : List ℕ} {k : ℕ} (h : Lim
     Has vs (l.getD k 0) (vs.getD (l.getD k 0) 0) :=
   ⟨(h _ (by rw [List.getD_eq_getElem _ _ hk]; exact List.getElem_mem _)).1, rfl⟩
 
-private theorem ite_t {α : Sort _} {c : Prop} [Decidable c] {a b : α} (h : c) : ite c a b = a :=
+theorem ite_t {α : Sort _} {c : Prop} [Decidable c] {a b : α} (h : c) : ite c a b = a :=
   by simp [h]
 
-private theorem ite_f {α : Sort _} {c : Prop} [Decidable c] {a b : α} (h : ¬c) : ite c a b = b :=
+theorem ite_f {α : Sort _} {c : Prop} [Decidable c] {a b : α} (h : ¬c) : ite c a b = b :=
   by simp [h]
 
 /-! ## The reduction program -/
