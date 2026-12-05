@@ -377,3 +377,82 @@ theorem faithful {z s : ℝ} (h : |z - s| ≤ ulp s / 2) : |Model.roundAt fmt z 
     constructor <;> linarith
 
 end Mathri.F64
+
+namespace Mathri.F64
+
+open FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+
+/-- `sub_round_onGrid` one binade further: `a - b` may reach `2^(K+54)`, as in Fast2Sum when the
+sum carries into the next binade. There the rounding error is at most `2^K`, so `a - RN(a - b)`
+is a multiple of `2^K` of magnitude at most `2^(K+53)`. -/
+theorem sub_round_onGrid2 {a b : ℝ} (K E : ℤ) (ha : ∃ n : ℤ, a = n * 2 ^ K) (hb : OnGrid b)
+    (hbE : (2 : ℝ) ^ E ≤ |b|) (hbE' : |b| < 2 ^ (E + 1)) (hKE : E - 52 ≤ K)
+    (hab : |a - b| < 2 ^ (K + 54)) (hE : -1022 ≤ E) :
+    OnGrid (a - Model.roundAt fmt (a - b)) := by
+  by_cases hs : |a - b| < 2 ^ (K + 53)
+  · exact sub_round_onGrid K E ha hb hbE hbE' hKE hs hE
+  replace hs := le_of_not_gt hs
+  obtain ⟨n, rfl⟩ := ha
+  obtain ⟨hd, ns, hns⟩ := round_near _ (K + 53) (by omega) hs (by rwa [show K + 53 + 1 = K + 54 by ring])
+  rw [show K + 53 - 53 = K by ring] at hd
+  rw [show K + 53 - 52 = K + 1 by ring] at hns
+  have hk : (n : ℝ) * 2 ^ K - Model.roundAt fmt ((n : ℝ) * 2 ^ K - b) = ((n - 2 * ns : ℤ) : ℝ) * 2 ^ K := by
+    rw [hns, zpow_add₀ (by norm_num : (2 : ℝ) ≠ 0), zpow_one]; push_cast; ring
+  rw [hk]
+  apply onGrid_of_int_le _ _ _ (by omega)
+  have hlt : |(n : ℝ) * 2 ^ K - Model.roundAt fmt ((n : ℝ) * 2 ^ K - b)| ≤ |b| + 2 ^ K := by
+    have e : (n : ℝ) * 2 ^ K - Model.roundAt fmt ((n : ℝ) * 2 ^ K - b) =
+        b - (Model.roundAt fmt ((n : ℝ) * 2 ^ K - b) - ((n : ℝ) * 2 ^ K - b)) := by ring
+    rw [e]; exact (abs_sub _ _).trans (by linarith)
+  have hbK : |b| < 2 ^ 53 * 2 ^ K := by
+    refine hbE'.trans_le ?_
+    rw [← zpow_natCast, ← zpow_add₀ (by norm_num : (2 : ℝ) ≠ 0)]
+    exact zpow_le_zpow_right₀ (by norm_num) (by push_cast; omega)
+  rw [hk, abs_mul, abs_of_pos (two_zpow_pos K)] at hlt
+  have : |((n - 2 * ns : ℤ) : ℝ)| * 2 ^ K < (2 ^ 53 + 1) * 2 ^ K := by linarith
+  have := lt_of_mul_lt_mul_right this (two_zpow_pos K).le
+  rw [← Int.cast_abs] at this
+  have : |n - 2 * ns| < 2 ^ 53 + 1 := by exact_mod_cast this
+  omega
+
+set_option maxRecDepth 20000 in
+/-- The error of a rounded product of two grid points is a grid point (the TwoProd step of an
+FMA) when the factors are not too small: `2^Ea ≤ |a|`, `2^Eb ≤ |b|`, `Ea + Eb ≥ -968`. -/
+theorem mul_err_onGrid {a b : ℝ} (ha : OnGrid a) (hb : OnGrid b) {Ea Eb : ℤ}
+    (hEa : (2 : ℝ) ^ Ea ≤ |a|) (hEb : (2 : ℝ) ^ Eb ≤ |b|) (hE : -968 ≤ Ea + Eb) :
+    OnGrid (Model.roundAt fmt (a * b) - a * b) := by
+  have ha0 : a ≠ 0 := by intro h; rw [h, abs_zero] at hEa; linarith [two_zpow_pos Ea]
+  have hb0 : b ≠ 0 := by intro h; rw [h, abs_zero] at hEb; linarith [two_zpow_pos Eb]
+  obtain ⟨A, hA1, hA2⟩ := exists_binade ha0
+  obtain ⟨B, hB1, hB2⟩ := exists_binade hb0
+  have hAa : Ea ≤ A := by
+    by_contra h
+    have : (2 : ℝ) ^ (A + 1) ≤ 2 ^ Ea := zpow_le_zpow_right₀ (by norm_num) (by omega)
+    linarith
+  have hBb : Eb ≤ B := by
+    by_contra h
+    have : (2 : ℝ) ^ (B + 1) ≤ 2 ^ Eb := zpow_le_zpow_right₀ (by norm_num) (by omega)
+    linarith
+  obtain ⟨na, hna⟩ := exists_int_of_le ha A hA1
+  obtain ⟨nb, hnb⟩ := exists_int_of_le hb B hB1
+  have hbound : ∀ {v : ℝ} {n : ℤ} {E : ℤ}, v = n * 2 ^ (E - 52) → |v| < 2 ^ (E + 1) → |n| < 2 ^ 53 := by
+    intro v n E hv h2
+    rw [hv, abs_mul, abs_of_pos (two_zpow_pos _)] at h2
+    have : (2 : ℝ) ^ (E + 1) = 2 ^ 53 * 2 ^ (E - 52) := by
+      rw [← zpow_natCast, ← zpow_add₀ (by norm_num : (2 : ℝ) ≠ 0)]; congr 1; push_cast; ring
+    rw [this] at h2
+    have := lt_of_mul_lt_mul_right h2 (two_zpow_pos _).le
+    rw [← Int.cast_abs] at this; exact_mod_cast this
+  have hna' := hbound hna hA2
+  have hnb' := hbound hnb hB2
+  have hN : |na * nb| < 2 ^ 106 := by
+    rw [abs_mul]
+    calc |na| * |nb| < 2 ^ 53 * 2 ^ 53 := by
+          apply mul_lt_mul'' hna' hnb' (abs_nonneg _) (abs_nonneg _)
+      _ = 2 ^ 106 := by norm_num
+  have hprod : a * b = ((na * nb : ℤ) : ℝ) * 2 ^ (A - 52 + (B - 52)) := by
+    rw [hna, hnb, zpow_add₀ (by norm_num : (2 : ℝ) ≠ 0)]; push_cast; ring
+  rw [hprod]
+  exact round_err_onGrid _ _ hN (by omega)
+
+end Mathri.F64

@@ -9,6 +9,7 @@ import Mathri.F64.Ops
 import Mathri.F64.Bits
 import Mathri.F64.Cvt
 import Mathri.F64.EFT
+import Mathri.F64.PiDist
 import Mathri.Real.PiBounds
 import Mathri.Real.SinTaylor
 import Mathri.Real.CosTaylor
@@ -36,6 +37,7 @@ import Mathri.Sin.CRCore
 import Mathri.Sin.CRTiny
 import Mathri.Sin.CRInst
 import Mathri.Sin.CRSpec
+import Mathri.Sin.D1Kernel
 import Mathri.TMD.Sinf
 import Mathri.Emit.C
 import Mathri.Gen.All

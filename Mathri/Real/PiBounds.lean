@@ -1,5 +1,5 @@
 /-
-π to 2^-228 (and to 2^-268), from FloatLib's Machin enclosure of π/4 (`piQuarter_bounds`). Mathlib's decimal
+π to 2^-228 (and to 2^-268 and 2^-1298), from FloatLib's Machin enclosure of π/4 (`piQuarter_bounds`). Mathlib's decimal
 bounds stop at 10^-20, too coarse for Payne–Hanek tables and for distances to multiples of π
 beyond 2^15.
 -/
@@ -55,6 +55,31 @@ theorem lt_piHi270 : Real.pi < piHi270 := by
   obtain ⟨-, h, -⟩ := FloatLib.Numerics.Enclosure.piQuarter_bounds 60
   have : 4 * ((FloatLib.Numerics.Enclosure.piQuarter 60).hi : ℝ) < piHi270 := by
     exact_mod_cast machin60_hi
+  linarith
+
+/-- π to `2^-1298`, for binary64 Payne–Hanek tables and distances to multiples of π over the
+whole binary64 range: `⌊π·2^1300⌋ - 1` over `2^1300`. -/
+def piLo1300 : ℚ := 68571592543318038263841692485508011044147585021659222228248792181362182149584821454288069728997331757672800624885908394952005679429803088663293244331118708659616555348156440557823478267179616979767655666843804841837559264467488309441780329048405653136928239778050814149088529833741929470849872023573575198488291782348884787110030037905421845848181132987487065869192557375941241636456314290956 / 2 ^ 1300
+
+/-- `⌊π·2^1300⌋ + 2` over `2^1300`. -/
+def piHi1300 : ℚ := 68571592543318038263841692485508011044147585021659222228248792181362182149584821454288069728997331757672800624885908394952005679429803088663293244331118708659616555348156440557823478267179616979767655666843804841837559264467488309441780329048405653136928239778050814149088529833741929470849872023573575198488291782348884787110030037905421845848181132987487065869192557375941241636456314290959 / 2 ^ 1300
+
+private theorem machin290_lo : piLo1300 < 4 * (FloatLib.Numerics.Enclosure.piQuarter 290).lo := by
+  decide +kernel
+
+private theorem machin290_hi : 4 * (FloatLib.Numerics.Enclosure.piQuarter 290).hi < piHi1300 := by
+  decide +kernel
+
+theorem piLo1300_lt : (piLo1300 : ℝ) < Real.pi := by
+  obtain ⟨h, -, -⟩ := FloatLib.Numerics.Enclosure.piQuarter_bounds 290
+  have : (piLo1300 : ℝ) < 4 * ((FloatLib.Numerics.Enclosure.piQuarter 290).lo : ℝ) := by
+    exact_mod_cast machin290_lo
+  linarith
+
+theorem lt_piHi1300 : Real.pi < piHi1300 := by
+  obtain ⟨-, h, -⟩ := FloatLib.Numerics.Enclosure.piQuarter_bounds 290
+  have : 4 * ((FloatLib.Numerics.Enclosure.piQuarter 290).hi : ℝ) < piHi1300 := by
+    exact_mod_cast machin290_hi
   linarith
 
 /-- π to `2^-94` with a literal denominator (`2^96`), the form `interval` reads. -/
