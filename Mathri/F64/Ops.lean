@@ -150,6 +150,18 @@ theorem val_neg (ha : Fin64 a) : val (-a) = -val a := by
 
 end
 
+/-- Rounding to nearest is no farther than any grid point. -/
+theorem round_nearest {g : ℝ} (hg : OnGrid g) (z : ℝ) :
+    |Model.roundAt fmt z - z| ≤ |g - z| :=
+  Model.abs_roundAt_sub_le_abs_sub fmt ((onGrid_iff _).2 hg) z
+
+theorem onGrid_roundAt (z : ℝ) : OnGrid (Model.roundAt fmt z) :=
+  (onGrid_iff _).1 (Model.genericFormat_roundAt fmt z)
+
+/-- An integer below `2^53` in magnitude is a grid point. -/
+theorem onGrid_int (n : ℤ) (hn : |n| < 2 ^ 53) : OnGrid (n : ℝ) :=
+  ⟨n, 0, by simp, hn, by norm_num⟩
+
 /-! ## Decoding constant words -/
 
 /-- The word `w` is a finite binary64 of value `q`. -/
