@@ -17,8 +17,8 @@ open Mathri.IR
 
 variable {Γ₀ : List Ty}
 
-/-- A generator: from the current number of words, instructions and a result. -/
-def Gen (α : Type) : Type := ℕ → List Ins × α
+/-- A generator: from the current number of words, steps and a result. -/
+def Gen (α : Type) : Type := ℕ → List Step × α
 
 namespace Gen
 
@@ -26,7 +26,7 @@ def pure {α : Type} (a : α) : Gen α := fun _ => ([], a)
 
 def bind {α β : Type} (g : Gen α) (f : α → Gen β) : Gen β := fun n =>
   let r := g n
-  let s := f r.2 (n + r.1.length)
+  let s := f r.2 (n + width r.1)
   (r.1 ++ s.1, s.2)
 
 instance : Monad Gen where
@@ -34,7 +34,13 @@ instance : Monad Gen where
   bind := Gen.bind
 
 /-- Emit one instruction; its word's index. -/
-def emit (i : Ins) : Gen ℕ := fun n => ([i], n)
+def emit (i : Ins) : Gen ℕ := fun n => ([.ins i], n)
+
+/-- Call the program of `g`, run from its `n` arguments `args`: the indices of the words it
+returns (its result `outs`), appended in order. The C function is `name`. -/
+def call (name : String) (hint : Inline) (n : ℕ) (g : Gen (List ℕ)) (args : List ℕ) :
+    Gen (List ℕ) := fun m =>
+  ([.call name hint (g n).1 (g n).2 args], List.range' m (g n).2.length)
 
 end Gen
 
@@ -106,7 +112,7 @@ theorem bind {α β : Type} {g : Gen α} {f : α → Gen β} {P : List (BitVec 6
     (hg : Spec ρ₀ g P Q) (hf : ∀ a, Spec ρ₀ (f a) (Q a) R) : Spec ρ₀ (g >>= f) P R := by
   intro vs hp
   obtain ⟨ws, hrun, hq⟩ := hg vs hp
-  have hlen : (vs ++ ws).length = vs.length + (g vs.length).1.length := by
+  have hlen : (vs ++ ws).length = vs.length + width (g vs.length).1 := by
     rw [← hrun, run_length]
   obtain ⟨ws', hrun', hr⟩ := hf _ (vs ++ ws) hq
   rw [hlen] at hrun' hr
@@ -147,6 +153,33 @@ theorem emit_bind {i : Ins} {β : Type} {f : ℕ → Gen β} {P : List (BitVec 6
   · intro a vs' ⟨vs0, hp, ha, hv⟩
     subst ha
     exact h vs0 hp vs' hv
+
+/-- **A call**: if the callee meets `P ⇒ Q` from its arguments' words, the caller gets the words
+`outs` of a run of the callee from them, at the indices returned. -/
+theorem call {name : String} {hint : Inline} {n : ℕ} {g : Gen (List ℕ)} {args : List ℕ}
+    {P : List (BitVec 64) → Prop} {Q : List ℕ → List (BitVec 64) → Prop}
+    (hg : Spec (Γ₀ := []) .nil g P Q) (hn : args.length = n) :
+    Spec ρ₀ (Gen.call name hint n g args)
+      (fun vs => (∀ a ∈ args, a < vs.length) ∧ P (args.map (vs.getD · 0)))
+      (fun r vs => ∃ cw, (∃ us, cw = args.map (vs.getD · 0) ++ us) ∧ Q (g n).2 cw ∧
+        r.length = (g n).2.length ∧
+        ∀ k < r.length, Has vs (r.getD k 0) (cw.getD ((g n).2.getD k 0) 0)) := by
+  intro vs ⟨ha, hp⟩
+  have hl : (args.map (vs.getD · 0)).length = n := by simp [hn]
+  obtain ⟨us, hrun, hq⟩ := hg _ hp
+  rw [hl] at hrun hq
+  refine ⟨((g n).2.map ((args.map (vs.getD · 0) ++ us).getD · 0)), ?_, ?_⟩
+  · simp only [Gen.call, run, Step.out]
+    rw [hrun]
+  · have hargs : ∀ ws : List (BitVec 64), args.map ((vs ++ ws).getD · 0) = args.map (vs.getD · 0) :=
+      fun ws => List.map_congr_left fun a h => List.getD_append _ _ _ _ (ha a h)
+    refine ⟨_, ⟨us, by rw [hargs]⟩, hq, by simp [Gen.call], fun k hk => ?_⟩
+    simp only [Gen.call, List.length_range'] at hk ⊢
+    rw [List.getD_eq_getElem _ _ (by simpa using hk), List.getElem_range']
+    refine ⟨by simp; omega, ?_⟩
+    rw [List.getD_append_right _ _ _ _ (by omega), List.getD_eq_getElem _ _ (by simp; omega)]
+    simp only [List.getElem_map, Nat.add_sub_cancel_left, Nat.one_mul]
+    rw [List.getD_eq_getElem _ _ hk]
 
 /-- Fix the starting words. -/
 theorem intro {α : Type} {g : Gen α} {P : List (BitVec 64) → Prop} {Q : α → List (BitVec 64) → Prop}

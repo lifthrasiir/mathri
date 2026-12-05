@@ -20,7 +20,7 @@ def D1KerIR (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) (
 /-- A kernel program as a call of the C function `name` on `i, rh, rl`: the same kernel, printed
 once however many reductions run it. -/
 def kerCall (name : String) (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 := fun {_} =>
-  .call (ps := [.u32, .f64, .f64]) name (kerIR (Γ := []))
+  .call (ps := [.u32, .f64, .f64]) name .hot (kerIR (Γ := []))
     (.tcons (.var (.succ (.succ .zero))) (.tcons (.var (.succ .zero)) (.tcons (.var .zero) .tnil)))
 
 theorem kerCall_eval {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64} {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (name : String) (h : D1KerIR kerIR ker) :

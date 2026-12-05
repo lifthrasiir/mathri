@@ -235,7 +235,7 @@ def D1KerIR (kerIR : KTY) (ker : KER_T) : Prop :=
 /-- A kernel program as a call of the C function `name` on `i, rh, rl`: the same kernel, printed
 once however many reductions run it. -/
 def kerCall (name : String) (kerIR : KTY) : KTY := fun {_} =>
-  .call (ps := [.u32, .f64, .f64]) name (kerIR (Γ := []))
+  .call (ps := [.u32, .f64, .f64]) name .hot (kerIR (Γ := []))
     (.tcons (.var (.succ (.succ .zero))) (.tcons (.var (.succ .zero)) (.tcons (.var .zero) .tnil)))
 
 theorem kerCall_eval {kerIR : KTY} {ker : KER_T} (name : String) (h : D1KerIR kerIR ker) :

@@ -18,30 +18,98 @@ variable {Γ₀ : List Ty}
 
 /-! ## Fixed-point product and difference -/
 
-/-- `c64Mul` on 8-limb operands: the full product, without its low 7 limbs, cut to 8 limbs. -/
-def gMul (mask zr : ℕ) (a b : List ℕ) : Gen (List ℕ) := do
-  let p ← mulLimbs mask zr a b
+/-- The body of `gMul`: the product of its arguments `0..7` and `8..15`, without its low 7 limbs,
+cut to 8 limbs. -/
+def gMulBody : Gen (List ℕ) := do
+  let mask ← Gen.emit (.const 0xffffffff)
+  let zr ← Gen.emit (.const 0)
+  let p ← mulLimbs mask zr (List.range 8) (List.range' 8 8)
   return (p.drop 7).take 8
+
+theorem gMulBody_spec :
+    Spec (Γ₀ := []) .nil gMulBody
+      (fun vs => vs.length = 16 ∧ Limbs vs (List.range 8) ∧ Limbs vs (List.range' 8 8) ∧
+        lval vs (List.range 8) ≤ 2 ^ 224)
+      (fun r vs => Limbs vs r ∧ r.length = 8 ∧
+        lval vs r = c64Mul (lval vs (List.range 8)) (lval vs (List.range' 8 8))) := by
+  unfold gMulBody
+  refine Spec.start fun vs0 ⟨_, ha, hb, hal⟩ => ?_
+  refine Spec.emit_step (w := 0xffffffff) (fun _ _ => rfl) fun mask vs1 e1 hm => ?_
+  refine Spec.emit_step (w := 0) (fun _ _ => rfl) fun zr vs2 e2 hz => ?_
+  refine Spec.gen_step (mulLimbs_spec .nil (mask := mask) (zr := zr) (List.range 8) (List.range' 8 8))
+    (fun vs hv => ⟨hm.mono (e2.trans hv), hz.mono hv, Limbs.mono ha (e1.trans (e2.trans hv)),
+      Limbs.mono hb (e1.trans (e2.trans hv))⟩)
+    fun p vs3 e3 ⟨hp1, hp2, hp3⟩ => ?_
+  refine Spec.ret fun vs hv => ?_
+  have e03 : Ext vs0 vs3 := e1.trans (e2.trans e3)
+  have hbl : lval vs0 (List.range' 8 8) < 2 ^ 256 := by have := lval_lt hb; simpa using this
+  refine ⟨Limbs.mono (Limbs.take (Limbs.drop hp1 7) 8) hv, by simp [hp2], ?_⟩
+  rw [lval_mono (Limbs.take (Limbs.drop hp1 7) 8) hv, lval_take (Limbs.drop hp1 7), lval_drop hp1, hp3,
+    lval_mono ha e03, lval_mono hb e03, lval_mono ha (e03.trans hv), lval_mono hb (e03.trans hv), c64Mul]
+  refine Nat.mod_eq_of_lt ?_
+  rw [Nat.div_lt_iff_lt_mul (by positivity)]
+  calc lval vs0 (List.range 8) * lval vs0 (List.range' 8 8)
+      ≤ 2 ^ 224 * lval vs0 (List.range' 8 8) := Nat.mul_le_mul_right _ hal
+    _ < 2 ^ 224 * 2 ^ 256 := Nat.mul_lt_mul_of_pos_left hbl (by positivity)
+    _ = 2 ^ (32 * 8) * 2 ^ (32 * 7) := by norm_num
+
+/-- `c64Mul` on 8-limb operands, as a call of the C function `c64_mul` (`gMulBody`). It is always
+inlined: out of line it loses its constant operands and makes the accurate path 60% slower.
+`mask` and `zr`, holding `2^32 - 1` and `0`, are the caller's; the callee makes its own. -/
+def gMul (_mask _zr : ℕ) (a b : List ℕ) : Gen (List ℕ) :=
+  Gen.call "c64_mul" .hot 16 gMulBody (a ++ b)
 
 theorem gMul_spec (ρ₀ : Env Γ₀) {mask zr : ℕ} (a b : List ℕ) (ha8 : a.length = 8) (hb8 : b.length = 8) :
     Spec ρ₀ (gMul mask zr a b)
       (fun vs => Has vs mask 0xffffffff ∧ Has vs zr 0 ∧ Limbs vs a ∧ Limbs vs b ∧ lval vs a ≤ 2 ^ 224)
       (fun r vs => Limbs vs r ∧ r.length = 8 ∧ lval vs r = c64Mul (lval vs a) (lval vs b)) := by
   unfold gMul
-  refine Spec.start fun vs0 ⟨hm, hz, ha, hb, hal⟩ => ?_
-  refine Spec.gen_step (mulLimbs_spec ρ₀ (mask := mask) (zr := zr) a b)
-    (fun vs hv => ⟨hm.mono hv, hz.mono hv, Limbs.mono ha hv, Limbs.mono hb hv⟩)
-    fun p vs1 e1 ⟨hp1, hp2, hp3⟩ => ?_
-  refine Spec.ret fun vs hv => ?_
-  have hbl : lval vs0 b < 2 ^ 256 := by have := lval_lt hb; rwa [hb8] at this
-  refine ⟨Limbs.mono (Limbs.take (Limbs.drop hp1 7) 8) hv, by simp [hp2, ha8, hb8], ?_⟩
-  rw [lval_mono (Limbs.take (Limbs.drop hp1 7) 8) hv, lval_take (Limbs.drop hp1 7), lval_drop hp1, hp3,
-    lval_mono ha e1, lval_mono hb e1, lval_mono ha (e1.trans hv), lval_mono hb (e1.trans hv), c64Mul]
-  refine Nat.mod_eq_of_lt ?_
-  rw [Nat.div_lt_iff_lt_mul (by positivity)]
-  calc lval vs0 a * lval vs0 b ≤ 2 ^ 224 * lval vs0 b := Nat.mul_le_mul_right _ hal
-    _ < 2 ^ 224 * 2 ^ 256 := Nat.mul_lt_mul_of_pos_left hbl (by positivity)
-    _ = 2 ^ (32 * 8) * 2 ^ (32 * 7) := by norm_num
+  -- the arguments' words, as the callee sees them
+  have hA : ∀ vs : List (BitVec 64), lval ((a ++ b).map (vs.getD · 0)) (List.range 8) = lval vs a :=
+    fun vs => lval_reidx (by simp [ha8]) fun k hk => by
+      simp only [List.length_range] at hk
+      have e : (List.range 8).getD k 0 = k := by
+        rw [List.getD_eq_getElem _ _ (by simpa using hk), List.getElem_range]
+      rw [e, args_getD_left (by omega)]
+  have hB : ∀ vs : List (BitVec 64), lval ((a ++ b).map (vs.getD · 0)) (List.range' 8 8) = lval vs b :=
+    fun vs => lval_reidx (by simp [hb8]) fun k hk => by
+      simp only [List.length_range'] at hk
+      have e : (List.range' 8 8).getD k 0 = a.length + k := by
+        rw [List.getD_eq_getElem _ _ (by simpa using hk), List.getElem_range', ha8]; ring
+      rw [e, args_getD_right (by omega)]
+  have hLA : ∀ vs : List (BitVec 64), Limbs vs a → Limbs ((a ++ b).map (vs.getD · 0)) (List.range 8) :=
+    fun vs h => Limbs.reidx (by simp [ha8]) h fun k hk => by
+      simp only [List.length_range] at hk
+      have e : (List.range 8).getD k 0 = k := by
+        rw [List.getD_eq_getElem _ _ (by simpa using hk), List.getElem_range]
+      rw [e]
+      exact ⟨by simp; omega, args_getD_left (by omega)⟩
+  have hLB : ∀ vs : List (BitVec 64), Limbs vs b → Limbs ((a ++ b).map (vs.getD · 0)) (List.range' 8 8) :=
+    fun vs h => Limbs.reidx (by simp [hb8]) h fun k hk => by
+      simp only [List.length_range'] at hk
+      have e : (List.range' 8 8).getD k 0 = a.length + k := by
+        rw [List.getD_eq_getElem _ _ (by simpa using hk), List.getElem_range', ha8]; ring
+      rw [e]
+      exact ⟨by simp; omega, args_getD_right (by omega)⟩
+  refine Spec.intro fun vs0 ⟨_, _, ha, hb, hal⟩ => ?_
+  refine Spec.conseq ((Spec.call (name := "c64_mul") gMulBody_spec (by simp [ha8, hb8])).frame
+      (ext_stable vs0)) (fun vs h => ?_) (fun r vs h => ?_)
+  · subst h
+    refine ⟨⟨fun ix hix => ?_, by simp [ha8, hb8], hLA _ ha, hLB _ hb, by rw [hA]; exact hal⟩, [], by simp⟩
+    rcases List.mem_append.1 hix with h | h
+    · exact (ha ix h).1
+    · exact (hb ix h).1
+  · obtain ⟨⟨cw, ⟨us, rfl⟩, ⟨hq1, hq2, hq3⟩, hrl, hrk⟩, ⟨ws, rfl⟩⟩ := h
+    have hw : ∀ ix ∈ List.range 8 ++ List.range' 8 8,
+        ix < ((a ++ b).map ((vs0 ++ ws).getD · 0)).length := by
+      intro ix hix; simp at hix ⊢; omega
+    have hA' : lval ((a ++ b).map ((vs0 ++ ws).getD · 0) ++ us) (List.range 8) = lval (vs0 ++ ws) a := by
+      rw [lval_ext (fun ix h => hw ix (List.mem_append_left _ h)), hA]
+    have hB' : lval ((a ++ b).map ((vs0 ++ ws).getD · 0) ++ us) (List.range' 8 8) =
+        lval (vs0 ++ ws) b := by
+      rw [lval_ext (fun ix h => hw ix (List.mem_append_right _ h)), hB]
+    refine ⟨Limbs.reidx (by rw [hrl]) hq1 hrk, by rw [hrl, hq2], ?_⟩
+    rw [lval_reidx (by rw [hrl]) (fun k hk => (hrk k hk).2), hq3, hA', hB']
 
 /-- `x - y` for `y ≤ x`, in as many limbs as `x`. -/
 def gSub (mask one : ℕ) (x y : List ℕ) : Gen (List ℕ) := do

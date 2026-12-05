@@ -412,6 +412,45 @@ theorem mulLimbs_spec (ρ₀ : Env Γ₀) {mask zr : ℕ} (a b : List ℕ) :
   obtain ⟨⟨h1, h2, h3⟩, ⟨us, rfl⟩⟩ := h
   exact ⟨h1, h2, by rw [h3, lval_replicate_zero (hz.ext us), Nat.zero_add]⟩
 
+/-! ## Words at other indices: arguments and results of a call -/
+
+/-- Limbs at indices `a` of `ws` holding the words at `b` of `vs` have the same value. -/
+theorem lval_reidx {ws vs : List (BitVec 64)} : ∀ {a b : List ℕ}, a.length = b.length →
+    (∀ k < a.length, ws.getD (a.getD k 0) 0 = vs.getD (b.getD k 0) 0) → lval ws a = lval vs b
+  | [], [], _, _ => rfl
+  | i :: a, j :: b, hl, hk => by
+      have h0 : ws.getD i 0 = vs.getD j 0 := by simpa using hk 0 (by simp)
+      have h1 : lval ws a = lval vs b := lval_reidx (by simpa using hl)
+        (fun k hk' => by simpa using hk (k + 1) (by simp; omega))
+      simp only [lval, h0, h1]
+  | [], _ :: _, hl, _ | _ :: _, [], hl, _ => by simp at hl
+
+/-- Words at indices `a` of `ws` holding the limbs at `b` of `vs` are limbs. -/
+theorem Limbs.reidx {ws vs : List (BitVec 64)} {a b : List ℕ} (hl : a.length = b.length)
+    (hb : Limbs vs b) (hk : ∀ k < a.length, Has ws (a.getD k 0) (vs.getD (b.getD k 0) 0)) :
+    Limbs ws a := by
+  intro ix hix
+  obtain ⟨k, hk', rfl⟩ := List.getElem_of_mem hix
+  have h := hk k hk'
+  rw [List.getD_eq_getElem _ _ hk'] at h
+  refine ⟨h.1, ?_⟩
+  rw [h.2]
+  have hkb : k < b.length := hl ▸ hk'
+  exact (hb (b.getD k 0) (by rw [List.getD_eq_getElem _ _ hkb]; exact List.getElem_mem hkb)).2
+
+/-- The words of the arguments `a ++ b` of a call, at `k < a.length`. -/
+theorem args_getD_left {vs : List (BitVec 64)} {a b : List ℕ} {k : ℕ} (hk : k < a.length) :
+    ((a ++ b).map (vs.getD · 0)).getD k 0 = vs.getD (a.getD k 0) 0 := by
+  rw [List.getD_eq_getElem _ _ (by simp; omega), List.getElem_map, List.getElem_append_left hk,
+    List.getD_eq_getElem _ _ hk]
+
+/-- The words of the arguments `a ++ b` of a call, at `a.length + k`. -/
+theorem args_getD_right {vs : List (BitVec 64)} {a b : List ℕ} {k : ℕ} (hk : k < b.length) :
+    ((a ++ b).map (vs.getD · 0)).getD (a.length + k) 0 = vs.getD (b.getD k 0) 0 := by
+  rw [List.getD_eq_getElem _ _ (by simp; omega), List.getElem_map,
+    List.getElem_append_right (by omega), List.getD_eq_getElem _ _ hk]
+  simp
+
 /-! ## Shifting right by `r ≤ 32` bits, through a multiplier `P = 2^(32-r)` -/
 
 /-- The arithmetic of one output limb, with `P·2^r = 2^32`: `⌊(s₀ + 2^32·X)/2^r⌋ = P·X + ⌊s₀·P/2^32⌋`. -/

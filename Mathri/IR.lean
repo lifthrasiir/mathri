@@ -39,7 +39,7 @@ What the printer must keep in step with `eval` (the C side of each node):
 | `neg64`   | IEEE 754 binary64 negate (sign flip) | unary `-` on `double`                             |
 | `tnil`, `tcons` | a tuple                        | its components, kept as separate values           |
 | `unpack`  | binding a tuple's components         | a `const` local per component                     |
-| `call`    | the body on the arguments            | a `static` function (a `struct` for a tuple result), printed once |
+| `call`    | the body on the arguments            | a `static` function (a `struct` for a tuple result), printed once, with its inlining hint |
 
 Tuples and functions organize the printed C: `call` means its body inlined, so a proof sees through
 it, and the printer keeps every tuple as separate scalars, outside a function's result.
@@ -118,6 +118,14 @@ inductive Var : List Ty → Ty → Type where
   | zero {Γ : List Ty} {t : Ty} : Var (t :: Γ) t
   | succ {Γ : List Ty} {s t : Ty} : Var Γ t → Var (s :: Γ) t
 
+/-- How the printer should treat a function: inline it always (`hot`), never and as rarely run
+(`cold`), or leave it to the C compiler (`dontCare`). Only the C differs. -/
+inductive Inline where
+  | hot
+  | cold
+  | dontCare
+  deriving Repr, DecidableEq
+
 /-- Expressions of type `t` in context `Γ`. -/
 inductive Exp : List Ty → Ty → Type where
   | var {Γ : List Ty} {t : Ty} : Var Γ t → Exp Γ t
@@ -179,7 +187,8 @@ inductive Exp : List Ty → Ty → Type where
       (body : Exp (ts.reverseAux Γ) t) : Exp Γ t
   /-- A function `name` with parameters `ps` (bound as by `unpack`), applied to the tuple `args`.
   It means its body on the arguments: the printer prints the body once, as a C function. -/
-  | call {Γ : List Ty} {ps : List Ty} {t : Ty} (name : String) (body : Exp (ps.reverseAux []) t)
+  | call {Γ : List Ty} {ps : List Ty} {t : Ty} (name : String) (hint : Inline)
+      (body : Exp (ps.reverseAux []) t)
       (args : Exp Γ (.tup ps)) : Exp Γ t
 
 /-- An environment: one value for each type of the context. -/
@@ -250,7 +259,7 @@ def Exp.evalP (pool : Nat → Binary32) {Γ : List Ty} {t : Ty} : Exp Γ t → E
   | .tnil, _ => ()
   | .tcons a b, ρ => (a.evalP pool ρ, b.evalP pool ρ)
   | .unpack e body, ρ => body.evalP pool (Env.pushT (e.evalP pool ρ) ρ)
-  | .call _ body args, ρ => body.evalP pool (Env.pushT (args.evalP pool ρ) .nil)
+  | .call _ _ body args, ρ => body.evalP pool (Env.pushT (args.evalP pool ρ) .nil)
 
 /-- The meaning of an expression, with each constant word read as its binary32 value. Proofs work
 with `evalP` at an abstract `pool`, since FloatLib's `roundoff` reads abstract constants but not

@@ -136,7 +136,7 @@ def uses {Γ : List Ty} {t : Ty} : Exp Γ t → Nat → Bool
   | .tnil, _ => false
   | .tcons a b, n => uses a n || uses b n
   | @Exp.unpack _ ts _ e body, n => uses e n || uses body (n + ts.length)
-  | .call _ _ args, n => uses args n
+  | .call _ _ _ args, n => uses args n
 
 /-- The one C expression of a scalar. -/
 def one (v : List String) : M String :=
@@ -355,7 +355,7 @@ def expr (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List String)
     let (s1, a) ← expr none a ns
     let (s2, b) ← expr none b ns
     return (s1 ++ s2, a ++ b)
-  | @Exp.call _ ps t name body args, ns => do
+  | @Exp.call _ ps t name hint body args, ns => do
     if name.isEmpty || !name.all (fun c => c.isAlphanum || c == '_') then
       throw s!"function name '{name}' is not a C identifier"
     let (s1, xs0) ← expr none args ns
@@ -383,7 +383,11 @@ def expr (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List String)
       text := s!"struct {cname}_r \{ {" ".intercalate fields.toList} };\n"
     let ps' := if params.isEmpty then "void" else ", ".intercalate params.toList
     let body' := st'.tabs.map (·.2.2) ++ voids ++ lines
-    text := text ++ s!"static {rty} {cname}({ps'}) \{\n" ++ "\n".intercalate (indent body').toList ++ "\n}\n"
+    let attr := match hint with
+      | .hot => "inline __attribute__((always_inline)) "
+      | .cold => "__attribute__((noinline, cold)) "
+      | .dontCare => ""
+    text := text ++ s!"static {attr}{rty} {cname}({ps'}) \{\n" ++ "\n".intercalate (indent body').toList ++ "\n}\n"
     match (← get).funs.find? (·.1 == name) with
     | some (_, t') => if t' != text then throw s!"two functions named '{name}'"
     | none => modify fun st => { st with funs := st.funs.push (name, text) }
