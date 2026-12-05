@@ -619,6 +619,12 @@ theorem lval_mono {a b : List (BitVec 64)} {l : List ℕ} (h : Limbs a l) (e : E
     lval b l = lval a l := by
   obtain ⟨us, rfl⟩ := e; exact lval_ext (fun ix hix => (h ix hix).1) us
 
+theorem Ext.app (a ws : List (BitVec 64)) : Ext a (a ++ ws) := ⟨ws, rfl⟩
+
+/- `Ext` is used only through its lemmas from here on: kept folded, it makes `ext_tac`'s searches
+among many hypotheses cheap. -/
+attribute [irreducible] Ext
+
 /-- Prove `Ext a b` along a chain of `Ext` hypotheses. -/
 syntax "ext_tac" : tactic
 macro_rules
@@ -640,7 +646,7 @@ theorem gen_step {α β : Type} {g : Gen α} {f : α → Gen β} {vsk : List (Bi
   refine bind (Q := fun a vs => Ext vsk vs ∧ Q a vs) ?_ fun a => ?_
   · intro vs hv
     obtain ⟨ws, h1, h2⟩ := hg vs (hP vs hv)
-    exact ⟨ws, h1, hv.trans ⟨ws, rfl⟩, h2⟩
+    exact ⟨ws, h1, hv.trans (Ext.app _ ws), h2⟩
   · intro vs ⟨he, hq⟩
     exact h a vs he hq vs (Ext.refl vs)
 
@@ -658,7 +664,7 @@ theorem last {α : Type} {g : Gen α} {vsk : List (BitVec 64)} {P : List (BitVec
     (h : ∀ a vs, Ext vsk vs → Q a vs → R a vs) : Spec ρ₀ g (Ext vsk) R := by
   intro vs hv
   obtain ⟨ws, h1, h2⟩ := hg vs (hP vs hv)
-  exact ⟨ws, h1, h _ _ (hv.trans ⟨ws, rfl⟩) h2⟩
+  exact ⟨ws, h1, h _ _ (hv.trans (Ext.app _ ws)) h2⟩
 
 /-- The end of a program. -/
 theorem ret {α : Type} {a : α} {vsk : List (BitVec 64)} {R : α → List (BitVec 64) → Prop}
