@@ -5,8 +5,8 @@ contract below is the node's meaning in `Exp.evalP` (the table in `Mathri.IR`).
 Build contract, enforced by the prelude where C can see it:
 
 * `FLT_EVAL_METHOD == 0`: `float` operations round to binary32 (`#error` otherwise);
-* hardware FMA: `__FMA__` or `__ARM_FEATURE_FMA` (`#error` otherwise), so `__builtin_fmaf` is one
-  fused instruction and never a library call;
+* hardware FMA: `__FMA__` or `__ARM_FEATURE_FMA` (`#error` otherwise), so `__builtin_fmaf` and
+  `__builtin_fma` are one fused instruction and never a library call;
 * no contraction: `#pragma STDC FP_CONTRACT OFF`, and the documented flag `-ffp-contract=off`
   for compilers that ignore the pragma (GCC);
 * not `-ffast-math` (`#error` on `__FAST_MATH__`);
@@ -227,6 +227,14 @@ def expr {Γ : List Ty} {t : Ty} : Exp Γ t → List String → M (Array String 
   | .cvt64 a, ns => do
     let (s1, a) ← expr a ns
     return (s1, s!"((double)((union \{ uint64_t u; int64_t i; }) \{ .u = {a} }).i)")
+  | .fma64 a b c, ns => do
+    let (s1, a) ← expr a ns
+    let (s2, b) ← expr b ns
+    let (s3, c) ← expr c ns
+    return (s1 ++ s2 ++ s3, s!"__builtin_fma({a}, {b}, {c})")
+  | .neg64 a, ns => do
+    let (s1, a) ← expr a ns
+    return (s1, s!"(-{a})")
 
 def indent (xs : Array String) : Array String := xs.map ("  " ++ ·)
 
@@ -294,5 +302,10 @@ static inline double mathri_double(uint64_t u) {
 def fn1 (f : Fn1) : Except String String := do
   let (body, _) ← (tail f.body ["x"]).run 0
   return s!"float {f.name}(float x) \{\n" ++ "\n".intercalate (indent body).toList ++ "\n}\n"
+
+/-- One `double name(double x)` definition. -/
+def fn1d (f : Fn1D) : Except String String := do
+  let (body, _) ← (tail f.body ["x"]).run 0
+  return s!"double {f.name}(double x) \{\n" ++ "\n".intercalate (indent body).toList ++ "\n}\n"
 
 end Mathri.Emit

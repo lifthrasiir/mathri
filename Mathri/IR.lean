@@ -35,6 +35,8 @@ What the printer must keep in step with `eval` (the C side of each node):
 | `bits64`  | the binary64 word                    | union read as `uint64_t`                          |
 | `ofBits64`| the word read as binary64            | union read as `double`                            |
 | `cvt64`   | convertFromInt to binary64, nearest-even, of the word read as a signed 64-bit integer | `(double)` of the `int64_t` with the same bits |
+| `fma64`   | IEEE 754 binary64 fusedMultiplyAdd   | hardware FMA builtin (gated, see `Emit.C`)        |
+| `neg64`   | IEEE 754 binary64 negate (sign flip) | unary `-` on `double`                             |
 -/
 import FloatLib
 
@@ -113,6 +115,9 @@ inductive Exp : List Ty → Ty → Type where
   | ofBits64 {Γ : List Ty} (a : Exp Γ .u64) : Exp Γ .f64
   /-- The word as a signed 64-bit integer, rounded to binary64. -/
   | cvt64 {Γ : List Ty} (a : Exp Γ .u64) : Exp Γ .f64
+  /-- `fma64 a b c = a * b + c` in binary64, rounded once. -/
+  | fma64 {Γ : List Ty} (a b c : Exp Γ .f64) : Exp Γ .f64
+  | neg64 {Γ : List Ty} (a : Exp Γ .f64) : Exp Γ .f64
 
 /-- An environment: one value for each type of the context. -/
 inductive Env : List Ty → Type where
@@ -171,6 +176,9 @@ def Exp.evalP (pool : Nat → Binary32) {Γ : List Ty} {t : Ty} : Exp Γ t → E
   | .cvt64 a, ρ => ExecFloat.Binary.ofModel
       (Formats.BinaryInterchange.ExecDType.convertFromInt Formats.BinaryInterchange.FloatFormat.binary64
         (⟨a.evalP pool ρ⟩ : FloatLib.Numerics.Representations.FixedInt 64) .nearest)
+  | .fma64 a b c, ρ =>
+      ExecFloat.Binary.fma (a.evalP pool ρ : Binary64) (b.evalP pool ρ) (c.evalP pool ρ)
+  | .neg64 a, ρ => -(a.evalP pool ρ : Binary64)
 
 /-- The meaning of an expression, with each constant word read as its binary32 value. Proofs work
 with `evalP` at an abstract `pool`, since FloatLib's `roundoff` reads abstract constants but not
@@ -186,5 +194,14 @@ structure Fn1 where
 
 /-- Run a one-argument function. -/
 def Fn1.run (f : Fn1) (x : Binary32) : Binary32 := f.body.eval (.cons x .nil)
+
+/-- A function of one binary64 argument returning binary64: the shape of a `sin`. -/
+structure Fn1D where
+  /-- C identifier of the function. -/
+  name : String
+  body : Exp [.f64] .f64
+
+/-- Run a one-argument binary64 function. -/
+def Fn1D.run (f : Fn1D) (x : Binary64) : Binary64 := f.body.eval (.cons x .nil)
 
 end Mathri.IR

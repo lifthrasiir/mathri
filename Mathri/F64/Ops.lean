@@ -143,6 +143,31 @@ theorem mul_val (h : Fin64 (a * b)) : val (a * b) = Model.roundAt fmt (val a * v
 theorem neg_fin (ha : Fin64 a) : Fin64 (-a) := by
   unfold Fin64; rw [ExecFloat.Binary.isFinite_neg]; exact ha
 
+theorem fma_fin {c : Binary64} (ha : Fin64 a) (hb : Fin64 b) (hc : Fin64 c)
+    (hr : |val a * val b + val c| ≤ 2 ^ (1023 : ℤ)) : Fin64 (ExecFloat.Binary.fma a b c) := by
+  unfold Fin64 ExecFloat.Binary.isFinite
+  rw [ExecFloat.Binary.toModel_fma]
+  exact Model.isFinite_fma_of_abs_toReal_fma_le_posMaxFinite _ _ _ fmt_ieee ha hb hc
+    (hr.trans big_le_posMax)
+
+theorem fma_val {c : Binary64} (h : Fin64 (ExecFloat.Binary.fma a b c)) :
+    val (ExecFloat.Binary.fma a b c) = Model.roundAt fmt (val a * val b + val c) := by
+  rw [val, ExecFloat.Binary.toReal_fma_eq_roundAt h]; rfl
+
+theorem fma_exact {c : Binary64} (h : Fin64 (ExecFloat.Binary.fma a b c))
+    (hg : OnGrid (val a * val b + val c)) :
+    val (ExecFloat.Binary.fma a b c) = val a * val b + val c := by
+  rw [fma_val h]; exact roundAt_of_onGrid hg
+
+theorem add_exact (h : Fin64 (a + b)) (hg : OnGrid (val a + val b)) : val (a + b) = val a + val b := by
+  rw [add_val h]; exact roundAt_of_onGrid hg
+
+theorem sub_exact (h : Fin64 (a - b)) (hg : OnGrid (val a - val b)) : val (a - b) = val a - val b := by
+  rw [sub_val h]; exact roundAt_of_onGrid hg
+
+theorem mul_exact (h : Fin64 (a * b)) (hg : OnGrid (val a * val b)) : val (a * b) = val a * val b := by
+  rw [mul_val h]; exact roundAt_of_onGrid hg
+
 theorem val_neg (ha : Fin64 a) : val (-a) = -val a := by
   unfold val ExecFloat.Binary.toReal
   rw [ExecFloat.Binary.toModel_neg]

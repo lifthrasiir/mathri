@@ -2,6 +2,7 @@
 What a `sin` implementation promises: within `2^p` units in the last place of the true value.
 -/
 import Mathri.F32.Ops
+import Mathri.F64.EFT
 import Mathri.IR
 
 namespace Mathri.Sin
@@ -64,5 +65,23 @@ structure CertifiedSinCR where
   fn : Mathri.IR.Fn1
   theorem_ : String
   sound : SinSpecCR fn.run
+
+/-! ## binary64 -/
+
+/-- The binary64 `Full` promise: within `2^p` binary64 ulp of `sin` on every finite input, NaN on
+NaN and infinities, and signed zeros returned as they are. -/
+def SinSpec64 (f : Binary64 → Binary64) (p : ℤ) : Prop :=
+  (∀ x : Binary64, F64.Fin64 x →
+    F64.Fin64 (f x) ∧
+      |F64.val (f x) - Real.sin (F64.val x)| ≤ 2 ^ p * F64.ulp (Real.sin (F64.val x))) ∧
+  (∀ x : Binary64, ¬ F64.Fin64 x → ExecFloat.Binary.isNaN (f x) = true) ∧
+  (∀ x : Binary64, F64.Fin64 x → F64.val x = 0 → f x = x)
+
+/-- A binary64 MathriIR function together with its `SinSpec64`. -/
+structure CertifiedSin64 where
+  fn : Mathri.IR.Fn1D
+  p : ℤ
+  theorem_ : String
+  sound : SinSpec64 fn.run p
 
 end Mathri.Sin

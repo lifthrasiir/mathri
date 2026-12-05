@@ -8,6 +8,7 @@ import Mathri.F32.Cvt
 import Mathri.F64.Ops
 import Mathri.F64.Bits
 import Mathri.F64.Cvt
+import Mathri.F64.EFT
 import Mathri.Real.PiBounds
 import Mathri.Real.SinTaylor
 import Mathri.Real.CosTaylor
