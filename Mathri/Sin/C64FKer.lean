@@ -180,7 +180,7 @@ theorem fk_cos {SH SL H L X z ze hs w we z2 c1 c2 pcs a0 a1 b a2 a3 tc C2 C3 C4 
     (ea2 : |a2 - (-SH * b + a1)| ≤ 1 / 9007199254740992 * |-SH * b + a1| + 1 / 2 ^ 200)
     (ea3 : |a3 - (hs * ze + a2)| ≤ 1 / 9007199254740992 * |hs * ze + a2| + 1 / 2 ^ 200)
     (etc : |tc - (SH * pcs + a3)| ≤ 1 / 9007199254740992 * |SH * pcs + a3| + 1 / 2 ^ 200)
-    (hC2 : |C2| ≤ 1 / 24) (hC3 : |C3| ≤ 1 / 720) (hC4 : |C4| ≤ 1 / 40000)
+    (hC2 : |C2| ≤ 1 / 24) (hC3 : |C3| ≤ 1 / 719) (hC4 : |C4| ≤ 1 / 40000)
     (hpc : |Real.cos H - (1 - X / 2 + X * X * (C2 + X * (C3 + X * C4)))| ≤ 1 / 2 ^ 57 * (X * X)) :
     |w + tc - (SH + SL) * (Real.cos (H + L) - 1)| ≤ 1 / 2 ^ 75 * |SH| + 1 / 2 ^ 180 ∧
       |w| ≤ 1 / 12000 * |SH| + 1 / 2 ^ 199 ∧ |tc| ≤ 1 / 2 ^ 28 * |SH| + 1 / 2 ^ 180 := by
@@ -200,7 +200,7 @@ theorem fk_cos {SH SL H L X z ze hs w we z2 c1 c2 pcs a0 a1 b a2 a3 tc C2 C3 C4 
   -- the polynomial `pcs ≈ X²·P`, `P = C2 + X(C3 + X·C4)`
   set P1 := C3 + X * C4 with hP1
   set P := C2 + X * P1 with hP
-  have hP1b : |P1| ≤ 1 / 719 := by
+  have hP1b : |P1| ≤ 1 / 718 := by
     have := pm (show |X| ≤ 1 / 6400 by rw [abs_of_nonneg hX0]; exact hX2) hC4
     have := abs_add_le C3 (X * C4); linarith
   have hPb : |P| ≤ 1 / 23 := by
@@ -969,7 +969,7 @@ theorem c64FK_spec {NH S1h S1l S2 S3 S4 C2 C3 C4 sh sl ch cl rh rl : Binary64}
     (frl : Fin64 rl)
     (hNH : val NH = -1 / 2) (hS1h : |val S1h| ≤ 1 / 5) (hS1l : |val S1l| ≤ 1 / 2 ^ 55)
     (hS2 : |val S2| ≤ 1 / 119) (hS3 : |val S3| ≤ 1 / 5039) (hS4 : |val S4| ≤ 1 / 360000)
-    (hC2 : |val C2| ≤ 1 / 24) (hC3 : |val C3| ≤ 1 / 720) (hC4 : |val C4| ≤ 1 / 40000)
+    (hC2 : |val C2| ≤ 1 / 24) (hC3 : |val C3| ≤ 1 / 719) (hC4 : |val C4| ≤ 1 / 40000)
     (hpc : |Real.cos (val rh) - (1 - val rh * val rh / 2 + val rh * val rh * (val rh * val rh) *
       (val C2 + val rh * val rh * (val C3 + val rh * val rh * val C4)))| ≤
         1 / 2 ^ 57 * (val rh * val rh * (val rh * val rh)))
