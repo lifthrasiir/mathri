@@ -234,7 +234,7 @@ theorem ulp_of_rel64 {v s E : ℝ} {p : ℤ} (h : |v - s| ≤ E * |s|) (hE : E *
     _ ≤ 2 ^ p * ulp s := mul_le_mul_of_nonneg_left hu h2p
 
 /-- **The `p = 10` kernel is within `2^10` ulps.** -/
-theorem d3Ker_ok {T : D1Tab} (hok : T.ok = true) : D1KerOK (d3Ker T.ws) 10 := by
+theorem d3Ker_ok {T : D1Tab} (hok : T.ok = true) : D1KerOK (d3Ker T.ws) 10 (1 / 2 ^ 62) := by
   intro i K rh rl X r hi frh frl hh hl hrh0 hX hr hred hlow
   have hlen : T.ws.length = 1024 := by
     simp only [D1Tab.ok, Bool.and_eq_true, decide_eq_true_eq, and_assoc] at hok
@@ -263,7 +263,8 @@ theorem d3Ker_ok {T : D1Tab} (hok : T.ok = true) : D1KerOK (d3Ker T.ws) 10 := by
     (by rw [vC2]; exact d3_polyc hh) (by rw [vS1, vS2]; exact d3_polys hh)
     (Real.abs_sin_le_one _) (Real.abs_cos_le_one _) hSH hCH hSL hCL le_rfl htS htC hh hl
   rw [← Real.sin_add] at hk
-  have hrel := d1_rel (by norm_num) (by norm_num) hk le_rfl hl hX hr hred le_rfl hlow
+  have hrel := d1_rel (ε := 1 / 2 ^ 62) (by norm_num) (by norm_num) hk le_rfl hl hX hr hred
+    (by norm_num) (by norm_num) (by linarith) hlow
   exact ⟨fy, ulp_of_rel64 hrel (by norm_num)⟩
 
 end Mathri.Sin

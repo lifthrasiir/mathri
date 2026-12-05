@@ -18,6 +18,7 @@ import Mathri.Gen.MathriSinP0
 import Mathri.Gen.MathriSinP2
 import Mathri.Gen.MathriSinP10
 import Mathri.Gen.MathriSinP29
+import Mathri.Gen.MathriSinP29F32
 
 namespace Mathri.Gen
 
@@ -43,7 +44,8 @@ def all64 : List Mathri.Sin.CertifiedSin64 := [
   MathriSinP0.certified,
   MathriSinP2.certified,
   MathriSinP10.certified,
-  MathriSinP29.certified
+  MathriSinP29.certified,
+  MathriSinP29F32.certified
 ]
 
 /-- Every certified function, for the printer and the tests. -/

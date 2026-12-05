@@ -41,6 +41,22 @@ def d1CWF (x : Binary64) : Binary64 × Binary64 × Binary64 :=
   let rh := r1 - w
   (kf0, rh, ((r1 - rh) - w) - ExecFloat.Binary.fma kf P3 we)
 
+/-- The short reduction: `(kf0, rh, -RN(k·P3 + we))`, `rh` as in `d1CWF`. Without the rounding error
+of `rh`, `rh + rl` is within `2^-52·|r|` of `r` rather than `2^-62·|r|`: enough below `p = 10`. -/
+def d1CWF5 (x : Binary64) : Binary64 × Binary64 × Binary64 :=
+  let INV : Binary64 := ExecFloat.Binary.ofNatBits wMK
+  let SHIFT : Binary64 := ExecFloat.Binary.ofNatBits wC
+  let NP1 : Binary64 := ExecFloat.Binary.ofNatBits wNP1
+  let P2 : Binary64 := ExecFloat.Binary.ofNatBits wP2
+  let P3 : Binary64 := ExecFloat.Binary.ofNatBits wP3
+  let kf0 := ExecFloat.Binary.fma x INV SHIFT
+  let kf := kf0 - SHIFT
+  let r1 := ExecFloat.Binary.fma kf NP1 x
+  let w := kf * P2
+  let we := ExecFloat.Binary.fma kf P2 (-w)
+  let rh := r1 - w
+  (kf0, rh, -ExecFloat.Binary.fma kf P3 we)
+
 set_option maxRecDepth 10000 in
 theorem d1CW_consts :
     (Fin64 (ExecFloat.Binary.ofNatBits wNP1 : Binary64) ∧
@@ -129,7 +145,8 @@ theorem d1CW_index {x : Binary64} (hx : Fin64 x) (hhi : |val x| < 2 ^ 30) :
 set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 20000 in
 /-- **The Cody–Waite reduction.** For `2^-26 ≤ |x| < 2^30`: the index word, and `(rh, rl)` with
-the facts `d1_core` asks of them, `r = x - kπ/128`. -/
+the facts `d1_core` asks of them, `r = x - kπ/128`; then the same for the short reduction's `rl`
+(`d1CWF5`), within `2^-52·|r|`. -/
 theorem d1CW_spec {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 26 ≤ |val x|)
     (hhi : |val x| < 2 ^ 30) :
     ∃ K : ℤ, (ExecFloat.Binary.toNatBits (d1CWF x).1 : ℤ) % 256 = K % 256 ∧
@@ -139,7 +156,11 @@ theorem d1CW_spec {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 26 ≤ |val x|)
       |val (d1CWF x).2.2| ≤ 1 / 2 ^ 50 * |val (d1CWF x).2.1| + 1 / 2 ^ 70 ∧
       (val (d1CWF x).2.1 = 0 ∨ 1 / 2 ^ 200 ≤ |val (d1CWF x).2.1|) ∧
       |val (d1CWF x).2.1 + val (d1CWF x).2.2 - (val x - K * Real.pi / 128)| ≤
-        1 / 2 ^ 62 * |val x - K * Real.pi / 128| + 1 / 2 ^ 125 := by
+        1 / 2 ^ 62 * |val x - K * Real.pi / 128| + 1 / 2 ^ 125 ∧
+      Fin64 (d1CWF5 x).2.2 ∧
+      |val (d1CWF5 x).2.2| ≤ 1 / 2 ^ 50 * |val (d1CWF x).2.1| + 1 / 2 ^ 70 ∧
+      |val (d1CWF x).2.1 + val (d1CWF5 x).2.2 - (val x - K * Real.pi / 128)| ≤
+        1 / 2 ^ 52 * |val x - K * Real.pi / 128| + 1 / 2 ^ 125 := by
   obtain ⟨K, hidx, -, hkff, hkv, hKp, hKb⟩ := d1CW_index hx hhi
   obtain ⟨⟨hNP1f, hNP1v⟩, ⟨hP2f, hP2v⟩, ⟨hP3f, hP3v⟩⟩ := d1CW_consts
   refine ⟨K, hidx, ?_⟩
@@ -150,7 +171,9 @@ theorem d1CW_spec {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 26 ≤ |val x|)
   have hd : (d1CWF x).2 = ((ExecFloat.Binary.fma kf NP1 x) - kf * P2,
       (((ExecFloat.Binary.fma kf NP1 x) - ((ExecFloat.Binary.fma kf NP1 x) - kf * P2)) - kf * P2) -
         ExecFloat.Binary.fma kf P3 (ExecFloat.Binary.fma kf P2 (-(kf * P2)))) := rfl
-  rw [hd]
+  have hd5 : (d1CWF5 x).2.2 = -ExecFloat.Binary.fma kf P3 (ExecFloat.Binary.fma kf P2 (-(kf * P2))) :=
+    rfl
+  rw [hd5, hd]
   set r1 := ExecFloat.Binary.fma kf NP1 x with hr1
   set w := kf * P2 with hw
   set we := ExecFloat.Binary.fma kf P2 (-w) with hwe
@@ -398,7 +421,8 @@ theorem d1CW_spec {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 26 ≤ |val x|)
   have hef' : |val (r1 - rh - w) - val f| ≤ 1 / 2 ^ 52 * |val rh| + 1 / 2 ^ 73 + 1 / 2 ^ 199 :=
     (abs_sub _ _).trans (by linarith)
   have hrhb : |val rh| ≤ 12275 / 1000000 := by have := abs_le_of_sub hrhe; linarith
-  refine ⟨hrhf, hrlf, hrb.trans (by gcongr <;> norm_num), by linarith, ?_, ?_, ?_⟩
+  refine ⟨hrhf, hrlf, hrb.trans (by gcongr <;> norm_num), by linarith, ?_, ?_, ?_, neg_fin hff,
+    ?_, ?_⟩
   all_goals dsimp only
   · -- |rl|
     have := abs_le_of_sub hrle
@@ -467,5 +491,24 @@ theorem d1CW_spec {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 26 ≤ |val x|)
     rw [abs_sub_comm (val f)] at hfe
     refine (abs_add_three _ _ _).trans ?_
     linarith [abs_nonneg r, abs_nonneg (val rh)]
+  · -- |rl| of the short reduction
+    rw [val_neg hff, abs_neg]
+    linarith [abs_nonneg (val rh)]
+  · -- the short reduction's error
+    have e : val rh + val (-f) - r =
+        (val rh - z) + (K * qP3 + val we - val f) + K * (Real.pi / 128 - (qP1 + qP2 + qP3)) := by
+      rw [val_neg hff]; have := hzr; linear_combination this
+    rw [e]
+    have hKP : |(K : ℝ) * (Real.pi / 128 - (qP1 + qP2 + qP3))| ≤ 1 / 2 ^ 133 := by
+      rw [abs_mul]
+      calc |(K : ℝ)| * |Real.pi / 128 - (qP1 + qP2 + qP3)| ≤ 2 ^ 36 * (1 / 2 ^ 169) :=
+            mul_le_mul hKb' d1_P123 (abs_nonneg _) (by norm_num)
+        _ = 1 / 2 ^ 133 := by norm_num
+    have h2 := mul_le_mul_of_nonneg_left hKP3 (by norm_num : (0 : ℝ) ≤ 1 / 9007199254740992)
+    have h3 : |z| ≤ |r| + 1 / 2 ^ 74 := by have := abs_le_of_sub hzr'; linarith
+    have h4 := mul_le_mul_of_nonneg_left h3 (by norm_num : (0 : ℝ) ≤ 1 / 9007199254740992)
+    rw [abs_sub_comm (val f)] at hfe
+    refine (abs_add_three _ _ _).trans ?_
+    linarith [abs_nonneg r]
 
 end Mathri.Sin

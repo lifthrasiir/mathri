@@ -134,15 +134,17 @@ theorem d1_budget (k : ℤ) {r : ℝ} (hr : |r| ≤ Real.pi / 256 * (1 + 1 / 2 ^
   nlinarith [abs_nonneg r, abs_nonneg (Real.sin (k * Real.pi / 128 + r))]
 
 /-- **A kernel's error, relative.** A value within `A·|sin a| + B·|h| + c` of `sin(a + h + l)`, where
-`h + l` is the reduced argument, is within `(3A + 2B + 2^-56)·|sin X|` of `sin X`: the per-entry
-budget (`d1_sin_ge`) bounds `|sin a|` by `3·|sin X|` and `|h|` by `2·|sin X|`. -/
-theorem d1_rel {k : ℤ} {X r δ h l v A B c : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B)
+`h + l` is the reduced argument up to `ε·|r| + 2^-120`, is within `(3A + 2B + 2ε + 2^-56)·|sin X|`
+of `sin X`: the per-entry budget (`d1_sin_ge`) bounds `|sin a|` by `3·|sin X|` and `|h|` by
+`2·|sin X|`. -/
+theorem d1_rel {k : ℤ} {X r δ h l v A B c ε : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B)
     (hv : |v - Real.sin (k * Real.pi / 128 + (h + l))| ≤ A * |Real.sin (k * Real.pi / 128)| + B * |h| + c)
     (hc : c ≤ 1 / 2 ^ 118) (hl : |l| ≤ 1 / 2 ^ 50 * |h| + 1 / 2 ^ 70)
     (hX : Real.sin X = Real.sin (k * Real.pi / 128 + r))
     (hr : |r| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10)) (hred : |h + l - r| ≤ δ)
-    (hδ : δ ≤ 1 / 2 ^ 62 * |r| + 1 / 2 ^ 125) (hlow : 1 / 2 ^ 61 ≤ |Real.sin X|) :
-    |v - Real.sin X| ≤ (3 * A + 2 * B + 1 / 2 ^ 56) * |Real.sin X| := by
+    (hε0 : 0 ≤ ε) (hε : ε ≤ 1 / 2 ^ 50) (hδ : δ ≤ ε * |r| + 1 / 2 ^ 120)
+    (hlow : 1 / 2 ^ 61 ≤ |Real.sin X|) :
+    |v - Real.sin X| ≤ (3 * A + 2 * B + 2 * ε + 1 / 2 ^ 56) * |Real.sin X| := by
   set a := k * Real.pi / 128 with ha
   have hge : 3 / 5 * |r| ≤ |Real.sin (a + r)| := d1_sin_ge k hr
   rw [hX] at hlow ⊢
@@ -155,7 +157,10 @@ theorem d1_rel {k : ℤ} {X r δ h l v A B c : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B
     have h2 := abs_sub_abs_le_abs_sub (Real.sin a) s
     linarith
   -- `|h| ≤ 2·|s|`
-  have hδs : δ ≤ 1 / 2 ^ 60 * |s| := by linarith
+  have hεr : ε * |r| ≤ ε * (5 / 3 * |s|) := mul_le_mul_of_nonneg_left (by linarith) hε0
+  have hεs : ε * |s| ≤ 1 / 2 ^ 50 * |s| := mul_le_mul_of_nonneg_right hε hs0
+  have hεs0 : 0 ≤ ε * |s| := mul_nonneg hε0 hs0
+  have hδs : δ ≤ 2 * ε * |s| + 1 / 2 ^ 59 * |s| := by linarith
   have hH : |h| ≤ 2 * |s| := by
     have e : h = (h + l - r) + r - l := by ring
     have h1 : |h| ≤ δ + |r| + |l| := by
@@ -171,8 +176,8 @@ theorem d1_rel {k : ℤ} {X r δ h l v A B c : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B
   have e : v - s = (v - Real.sin (a + (h + l))) + (Real.sin (a + (h + l)) - s) := by ring
   rw [e]
   refine (abs_add_le _ _).trans ?_
-  have : (3 * A + 2 * B + 1 / 2 ^ 56) * |s| = A * (3 * |s|) + B * (2 * |s|) + 1 / 2 ^ 56 * |s| := by
-    ring
+  have : (3 * A + 2 * B + 2 * ε + 1 / 2 ^ 56) * |s| =
+      A * (3 * |s|) + B * (2 * |s|) + 2 * ε * |s| + 1 / 2 ^ 56 * |s| := by ring
   rw [this]
   linarith
 

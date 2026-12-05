@@ -102,18 +102,39 @@ theorem d1Ker_spec {T : D1Tab} (hok : T.ok = true) {i : BitVec 32} {K : ℤ}
   · rw [vC2, vC3]; exact d1_polyc hh
   · rw [vS1, vS2, vS3]; exact d1_polys hh
 
-/-- **A kernel's promise**: at the index `i ≡ K (mod 256)`, from a reduction `rh + rl ≈ r` with
-`X ≡ Kπ/128 + r` as `d1CW_spec` and `d1PH_spec` give it, a finite result within `2^p` ulps of
-`sin X`. Every kernel of this family (`p = 0, 2, 10, 29`) plugs into `d1SinG` through it. -/
-def D1KerOK (ker : BitVec 32 → Binary64 → Binary64 → Binary64) (p : ℤ) : Prop :=
+/-- **A kernel's promise**: at the index `i ≡ K (mod 256)`, from a reduction `rh + rl ≈ r` within
+`ε·|r| + 2^-125`, with `X ≡ Kπ/128 + r` as `D1CWOK` and `d1PH_spec` give it, a finite result within
+`2^p` ulps of `sin X`. Every kernel of this family plugs into `d1SinG` through it. -/
+def D1KerOK (ker : BitVec 32 → Binary64 → Binary64 → Binary64) (p : ℤ) (ε : ℝ) : Prop :=
   ∀ {i : BitVec 32} {K : ℤ} {rh rl : Binary64} {X r : ℝ}, (i.toNat : ℤ) % 256 = K % 256 →
     Fin64 rh → Fin64 rl → |val rh| ≤ 1 / 80 → |val rl| ≤ 1 / 2 ^ 50 * |val rh| + 1 / 2 ^ 70 →
     (val rh = 0 ∨ 1 / 2 ^ 200 ≤ |val rh|) →
     Real.sin X = Real.sin (K * Real.pi / 128 + r) → |r| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10) →
-    |val rh + val rl - r| ≤ 1 / 2 ^ 62 * |r| + 1 / 2 ^ 125 → 1 / 2 ^ 61 ≤ |Real.sin X| →
+    |val rh + val rl - r| ≤ ε * |r| + 1 / 2 ^ 125 → 1 / 2 ^ 61 ≤ |Real.sin X| →
     Fin64 (ker i rh rl) ∧ |val (ker i rh rl) - Real.sin X| ≤ 2 ^ p * ulp (Real.sin X)
 
-theorem d1Ker_ok {T : D1Tab} (hok : T.ok = true) : D1KerOK (d1Ker T.ws) 0 := by
+/-- **A Cody–Waite reduction's promise** on `2^-26 ≤ |x| < 2^30`: the index word, and `(rh, rl)`
+within `ε·|r| + 2^-125` of `r = x - Kπ/128`, with the facts `D1KerOK` asks of them. -/
+def D1CWOK (cw : Binary64 → Binary64 × Binary64 × Binary64) (ε : ℝ) : Prop :=
+  ∀ {x : Binary64}, Fin64 x → 1 / 2 ^ 26 ≤ |val x| → |val x| < 2 ^ 30 →
+    ∃ K : ℤ, (ExecFloat.Binary.toNatBits (cw x).1 : ℤ) % 256 = K % 256 ∧
+      Fin64 (cw x).2.1 ∧ Fin64 (cw x).2.2 ∧
+      |val x - K * Real.pi / 128| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10) ∧
+      |val (cw x).2.1| ≤ 1 / 80 ∧
+      |val (cw x).2.2| ≤ 1 / 2 ^ 50 * |val (cw x).2.1| + 1 / 2 ^ 70 ∧
+      (val (cw x).2.1 = 0 ∨ 1 / 2 ^ 200 ≤ |val (cw x).2.1|) ∧
+      |val (cw x).2.1 + val (cw x).2.2 - (val x - K * Real.pi / 128)| ≤
+        ε * |val x - K * Real.pi / 128| + 1 / 2 ^ 125
+
+theorem d1CW_ok : D1CWOK d1CWF (1 / 2 ^ 62) := fun hx hlo hhi => by
+  obtain ⟨K, h1, h2, h3, h4, h5, h6, h7, h8, -⟩ := d1CW_spec hx hlo hhi
+  exact ⟨K, h1, h2, h3, h4, h5, h6, h7, h8⟩
+
+theorem d1CW5_ok : D1CWOK d1CWF5 (1 / 2 ^ 52) := fun hx hlo hhi => by
+  obtain ⟨K, h1, h2, -, h4, h5, -, h7, -, h9, h10, h11⟩ := d1CW_spec hx hlo hhi
+  exact ⟨K, h1, h2, h9, h4, h5, h10, h7, h11⟩
+
+theorem d1Ker_ok {T : D1Tab} (hok : T.ok = true) : D1KerOK (d1Ker T.ws) 0 (1 / 2 ^ 62) := by
   intro i K rh rl X r hi frh frl hh hl hrh0 hX hr hred hlow
   rw [zpow_zero, one_mul]
   exact d1Ker_spec hok hi frh frl hh hl hrh0 hX hr hred hlow
@@ -157,28 +178,31 @@ theorem d1_tiny {x : ℝ} (hx : |x| < 1 / 2 ^ 26) : |x - Real.sin x| ≤ ulp (Re
   rw [abs_sub_comm]
   nlinarith
 
-/-- The whole function, for a kernel `ker` (`D1KerOK`). -/
-def d1SinG (ker : BitVec 32 → Binary64 → Binary64 → Binary64) (x : Binary64) : Binary64 :=
+/-- The whole function, for a Cody–Waite reduction `cw` (`D1CWOK`) and a kernel `ker` (`D1KerOK`). -/
+def d1SinG (cw : Binary64 → Binary64 × Binary64 × Binary64)
+    (ker : BitVec 32 → Binary64 → Binary64 → Binary64) (x : Binary64) : Binary64 :=
   if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat <
       (0x7ff0000000000000#64).toNat then
     if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat <
         (0x3e50000000000000#64).toNat then x
     else if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat <
         (0x41d0000000000000#64).toNat then
-      ker ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (d1CWF x).1)).setWidth 32)
-        (d1CWF x).2.1 (d1CWF x).2.2
+      ker ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (cw x).1)).setWidth 32)
+        (cw x).2.1 (cw x).2.2
     else if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)).toNat < (0x8000000000000000#64).toNat then
       ker (d1PHR x).1 (d1PHR x).2.1 (d1PHR x).2.2
     else -ker (d1PHR x).1 (d1PHR x).2.1 (d1PHR x).2.2
   else ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat
 
 /-- The faithful function of a table. -/
-def d1SinF (ws : List (BitVec 64)) : Binary64 → Binary64 := d1SinG (d1Ker ws)
+def d1SinF (ws : List (BitVec 64)) : Binary64 → Binary64 := d1SinG d1CWF (d1Ker ws)
 
 set_option maxRecDepth 10000 in
-/-- **The model is a `sin` within `2^p` ulps** for every kernel within `2^p` ulps. -/
-theorem d1SinG_spec {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {p : ℤ} (hk : D1KerOK ker p)
-    (hp : 0 ≤ p) : SinSpec64 (d1SinG ker) p := by
+/-- **The model is a `sin` within `2^p` ulps** for every kernel within `2^p` ulps, from a
+reduction at least as precise as the kernel asks (Payne–Hanek gives `2^-62`). -/
+theorem d1SinG_spec {cw : Binary64 → Binary64 × Binary64 × Binary64}
+    {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {p : ℤ} {ε : ℝ} (hcw : D1CWOK cw ε)
+    (hk : D1KerOK ker p ε) (hε : 1 / 2 ^ 62 ≤ ε) (hp : 0 ≤ p) : SinSpec64 (d1SinG cw ker) p := by
   have hp1 : (1 : ℝ) ≤ 2 ^ p := one_le_zpow₀ (by norm_num) hp
   have hax : ∀ x : Binary64, (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&&
       0x7fffffffffffffff#64).toNat = ExecFloat.Binary.toNatBits x % 2 ^ 63 := by
@@ -218,11 +242,11 @@ theorem d1SinG_spec {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {p 
       simp only [hc, ↓reduceIte]
       have hhi := abs_lt_of_word hx (T := 1053) (by norm_num) (by omega)
       rw [e30] at hhi
-      obtain ⟨K, hidx, frh, frl, hr, hh, hl, hrh0, hred⟩ := d1CW_spec hx hlo hhi
+      obtain ⟨K, hidx, frh, frl, hr, hh, hl, hrh0, hred⟩ := hcw hx hlo hhi
       refine hk (K := K) ?_ frh frl hh hl hrh0 (r := val x - K * Real.pi / 128)
         (by congr 1; ring) hr hred hlow
       rw [BitVec.toNat_setWidth, BitVec.toNat_ofNat]
-      have := toNatBits_lt64 (d1CWF x).1
+      have := toNatBits_lt64 (cw x).1
       omega
     -- Payne–Hanek
     simp only [hc, ↓reduceIte]
@@ -233,8 +257,11 @@ theorem d1SinG_spec {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {p 
       rcases abs_choice (val x) with h | h <;> rw [h]
       · exact hlow
       · rw [Real.sin_neg, abs_neg]; exact hlow
+    have hred' : |val (d1PHR x).2.1 + val (d1PHR x).2.2 - (|val x| - K * Real.pi / 128)| ≤
+        ε * |(|val x|) - K * Real.pi / 128| + 1 / 2 ^ 125 :=
+      hred.trans (by gcongr)
     obtain ⟨hf, he⟩ := hk hidx frh frl hh hl hrh0 (X := (|val x|))
-      (r := |val x| - K * Real.pi / 128) (by congr 1; ring) hr hred hlow'
+      (r := |val x| - K * Real.pi / 128) (by congr 1; ring) hr hred' hlow'
     by_cases hs : ExecFloat.Binary.toNatBits x < 2 ^ 63
     · simp only [hs, ↓reduceIte]
       rw [abs_of_nonneg (hpos hs)] at he
@@ -272,6 +299,6 @@ theorem d1SinG_spec {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {p 
 
 /-- **The model is a faithful `sin`.** -/
 theorem d1SinF_spec {T : D1Tab} (hok : T.ok = true) : SinSpec64 (d1SinF T.ws) 0 :=
-  d1SinG_spec (d1Ker_ok hok) le_rfl
+  d1SinG_spec d1CW_ok (d1Ker_ok hok) le_rfl le_rfl
 
 end Mathri.Sin

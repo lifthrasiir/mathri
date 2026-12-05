@@ -199,7 +199,7 @@ theorem d2_final {z s : ℝ} (hz : |z - s| ≤ 6 / 5 * (1 / 2 ^ 52) * |s|) (hs :
   linarith
 
 /-- **The `p = 2` kernel is within 4 ulps.** -/
-theorem d2Ker_ok {T : D1Tab} (hok : T.ok = true) : D1KerOK (d2Ker T.ws) 2 := by
+theorem d2Ker_ok {T : D1Tab} (hok : T.ok = true) : D1KerOK (d2Ker T.ws) 2 (1 / 2 ^ 62) := by
   intro i K rh rl X r hi frh frl hh hl hrh0 hX hr hred hlow
   have hlen : T.ws.length = 1024 := by
     simp only [D1Tab.ok, Bool.and_eq_true, decide_eq_true_eq, and_assoc] at hok
@@ -234,13 +234,14 @@ theorem d2Ker_ok {T : D1Tab} (hok : T.ok = true) : D1KerOK (d2Ker T.ws) 2 := by
     hSH hCH hSL hCL le_rfl htS htC hh hl
   generalize d2KS _ _ _ _ _ _ _ _ _ _ rh rl = a5 at fa5 hk ⊢
   rw [← Real.sin_add] at hk
-  have hrel := d1_rel (by norm_num) (by norm_num) hk le_rfl hl hX hr hred le_rfl hlow
+  have hrel := d1_rel (ε := 1 / 2 ^ 62) (by norm_num) (by norm_num) hk le_rfl hl hX hr hred
+    (by norm_num) (by norm_num) (by linarith) hlow
   have hsX : |Real.sin X| ≤ 1 := Real.abs_sin_le_one X
   have hsum : |val (ExecFloat.Binary.ofNatBits (T.ws.getD (4 * (i.toNat % 256)) 0).toNat : Binary64) +
       val a5| ≤ 2 := by
     have := abs_le_of_sub hrel
-    have : (3 * (1 / 2 ^ 58) + 2 * (1 / 2 ^ 53 + 1 / 2 ^ 58) + 1 / 2 ^ 56 : ℝ) * |Real.sin X| ≤ 1 :=
-      by nlinarith [abs_nonneg (Real.sin X)]
+    have : (3 * (1 / 2 ^ 58) + 2 * (1 / 2 ^ 53 + 1 / 2 ^ 58) + 2 * (1 / 2 ^ 62) + 1 / 2 ^ 56 : ℝ) *
+        |Real.sin X| ≤ 1 := by nlinarith [abs_nonneg (Real.sin X)]
     linarith
   have fsum := add_fin f0 fa5 (hsum.trans (le_trans (by norm_num) two64_le))
   refine ⟨fsum, ?_⟩

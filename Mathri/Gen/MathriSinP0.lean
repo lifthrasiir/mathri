@@ -13,9 +13,10 @@ open Mathri.Sin Mathri.Gen.SinTab64
 
 /-- The certified function. -/
 def certified : CertifiedSin64 where
-  fn := d1Fn "mathri_sin_p0" (d1KerIR T.ws)
+  fn := d1Fn "mathri_sin_p0" (d1CWIR (d1KerIR T.ws)) (d1KerIR T.ws)
   p := 0
   theorem_ := "Mathri.Gen.MathriSinP0.certified"
-  sound := d1Fn_spec (d1KerIR_eval T.ws) (d1Ker_ok T_ok) (by norm_num) "mathri_sin_p0"
+  sound := d1Fn_spec (d1CWIR_eval (d1KerIR_eval T.ws)) (d1KerIR_eval T.ws) d1CW_ok (d1Ker_ok T_ok)
+    (by norm_num) (by norm_num) "mathri_sin_p0"
 
 end Mathri.Gen.MathriSinP0
