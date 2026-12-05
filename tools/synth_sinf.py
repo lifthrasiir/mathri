@@ -20,9 +20,17 @@ import mpmath as mp
 mp.mp.prec = 256
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-# Mathlib's `Real.pi_gt_d20` / `Real.pi_lt_d20`.
-PI_LO = F("3.14159265358979323846")
-PI_HI = F("3.14159265358979323847")
+
+
+def _pi_bounds():
+    """`Mathri.Real.piLo` / `piHi`, read from the Lean source so the two cannot drift apart."""
+    import re
+    src = open(os.path.join(ROOT, "Mathri", "Real", "PiBounds.lean")).read()
+    get = lambda n: F(int(re.search(rf"def {n} : ℚ := (\d+) / 2 \^ 230", src).group(1)), 2**230)
+    return get("piLo"), get("piHi")
+
+
+PI_LO, PI_HI = _pi_bounds()
 U = F(1, 2**24)
 ETA = F(1, 2**150)
 
@@ -136,6 +144,37 @@ def sinL(t):
 
 # --- main ----------------------------------------------------------------------------------------
 
+def synth_ph(M, lo, hi, binade_row, binade_ok, log):
+    """Payne–Hanek constants (`PHParams`) for |x| ≥ M = 2^(bmin-127)."""
+    e = floor_log2(M)
+    assert M == pow2(e), "--full needs M a power of two"
+    bmin = e + 127
+    wM = f32_word(float(M))
+    c = mp.pi / 2**63
+    wCh, ch = f32_round(c)
+    wCl, cl = f32_round(c - mp.mpf(ch.numerator) / ch.denominator)
+    CL = abs(cl)
+    # exact rationals: these are far below the 2^-64 grid of `up`/`down`
+    gamma = absdist(lo / 2**63, hi / 2**63, ch + cl)
+    c0 = lo / 2**63
+    kappa = hi * (2**32 + 2**24) / 2**95
+    rowsd = [binade_row(E) for E in range(1, 128)]
+    rows = [r for r, _ in rowsd]
+    dmin = min(d for _, d in rowsd)
+    delta = pow2(floor_log2(dmin))
+    while not all(binade_ok(r, delta) for r in rows) or 2 + delta > lo:
+        delta /= 2
+    A = (1 + U)**2 * (gamma + U * CL) / c0 + U * (2 + U)
+    C = (1 + U) * (ETA * (gamma + U * CL) + 2 * ETA) + ETA + kappa
+    ered = up(A + (kappa * A + C) / delta, 64)
+    B0 = up(hi / 2 + kappa, 40)
+    rlo = down(delta * (1 - ered), 64)
+    B = up(B0 * (1 + ered), 40)
+    log(f"Payne–Hanek above 2^{e}: δ = 2^{math.log2(delta):.0f}, εred ~ 2^{math.log2(ered):.3f}")
+    return dict(wM=wM, bmin=bmin, wCh=wCh, wCl=wCl, ch=ch, cl=cl, γ=gamma, CL=CL, c0=c0,
+                κ=kappa, rows=rows, δ=delta, εred=ered, B0=B0, rlo=rlo, B=B)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--p", type=int, required=True)
@@ -145,6 +184,8 @@ def main():
     ap.add_argument("--name", required=True)
     ap.add_argument("--module", default=None, help="Lean module name under Mathri.Gen")
     ap.add_argument("--tiny-exp", type=int, default=-12)
+    ap.add_argument("--full", action="store_true",
+                    help="every input: Cody–Waite below M (a power of two), Payne–Hanek above")
     args = ap.parse_args()
 
     p, M = args.p, F(args.M)
@@ -179,31 +220,57 @@ def main():
     tau = absdist(lo, hi, p1 + p2 + p3)
     assert Kmax * tau2 <= 1 and Kmax * tau <= 1
 
-    # distance table: Lean recomputes the rows (`rowOf`) and checks them; here only δ is chosen
-    def row(k, delta):
-        a = k * lo - delta
-        E = floor_log2(a)
-        q = pow2(E - 23)
-        n = math.floor(a / q)
-        return (k, E, n), a - n * q, (n + 1) * q - (k * hi + delta)
+    # distance to nonzero multiples of π, one row per binade (`binadeOK`): consecutive convergents
+    # (p₁/q₁, p₂/q₂) of β = π·2^(23-E) with q₂π beyond the binade bound |m - kβ| ≥ |p₁ - q₁β|
+    def binade_row(E):
+        beta = (lo + hi) / 2 * pow2(23 - E)
+        blo, bhi = lo * pow2(23 - E), hi * pow2(23 - E)
+        h0, h1, k0, k1 = 1, math.floor(beta), 0, 1  # convergents p_{n-1}, p_n / q_{n-1}, q_n
+        x = beta - math.floor(beta)
+        conv = [(h1, k1)]
+        while len(conv) < 64 and x != 0:
+            x = 1 / x
+            a = math.floor(x)
+            x -= a
+            h0, h1, k0, k1 = h1, a * h1 + h0, k1, a * k1 + k0
+            conv.append((h1, k1))
+        for (a1, b1), (a2, b2) in zip(conv, conv[1:]):
+            if b1 < b2 and b2 * lo > pow2(E + 1):
+                e1lo, e1hi = a1 - b1 * bhi, a1 - b1 * blo
+                assert e1lo > 0 or e1hi < 0, "π bounds too coarse"
+                return (E, a1, b1, a2, b2), min(abs(e1lo), abs(e1hi)) * pow2(E - 23)
+        raise AssertionError(f"no convergent pair for binade {E}")
 
-    dmin = min(min(row(k, 0)[1], row(k, 0)[2]) for k in range(1, Kmax + 1))
+    def binade_ok(r, d):
+        E, a1, b1, a2, b2 = r
+        blo, bhi, dd = lo * pow2(23 - E), hi * pow2(23 - E), d * pow2(23 - E)
+        return (0 < b1 < b2 and a1 * b2 - a2 * b1 in (1, -1) and pow2(E + 1) + d <= b2 * lo and
+                ((dd <= a1 - b1 * bhi and a2 - b2 * blo <= 0) or
+                 (dd <= b1 * blo - a1 and 0 <= a2 - b2 * bhi)))
+
+    Emin = 1
+    Etop = floor_log2(M)
+    rowsd = [binade_row(E) for E in range(Emin, Etop + 1)]
+    rows = [r for r, _ in rowsd]
+    assert M < pow2(Emin + len(rows))
+    dmin = min(d for _, d in rowsd)
     delta = pow2(floor_log2(dmin))
-    while True:
-        rows = [row(k, delta) for k in range(1, Kmax + 1)]
-        if all(r[1] >= 0 and r[2] > 0 and pow2(r[0][1]) <= k * lo - delta
-               for k, r in zip(range(1, Kmax + 1), rows)):
-            break
+    while not all(binade_ok(r, delta) for r in rows) or pow2(Emin) + delta > lo:
         delta /= 2
     assert delta <= tT
-    log(f"Kmax = {Kmax}, min distance to kπ ~ 2^{math.log2(dmin):.2f}, δ = 2^{math.log2(delta):.0f}")
+    log(f"Kmax = {Kmax}, min distance to kπ ≥ 2^{math.log2(dmin):.2f}, δ = 2^{math.log2(delta):.0f}")
 
     ered_exact = U * (2 + U) + ((1 + U) * (U * Kmax * tau2 + Kmax * tau + ETA) + ETA) / delta
     ered = up(ered_exact, 64)
     rlo = down(delta * (1 - ered), 64)
     B = up(B0 * (1 + ered), 40)
+    if args.full:
+        ph = synth_ph(M, lo, hi, binade_row, binade_ok, log)
+        rlo = min(rlo, ph["rlo"])
+        B = max(B, ph["B"])
     assert B <= 4 and B**2 <= 16 and B0**2 <= 42
-    lmin = 1 - B0**2 / 6
+    t0 = B0**2
+    lmin = 1 - t0 / 6 + t0**2 / 120 - t0**3 / 5040  # `lminQ`: sinL(B0²), sinL decreases
     log(f"B0 = {float(B0):.10f}, B = {float(B):.10f}, εred ~ 2^{math.log2(ered):.3f}, Lmin = {float(lmin):.5f}")
 
     # kernel coefficients
@@ -242,6 +309,12 @@ def main():
     ek = F(eks)
     total = ek + (1 + ek) * ered / lmin
     log(f"εk ≈ 2^{math.log2(ek):.3f}; total relative ≈ 2^{math.log2(total):.3f} vs ε = 2^{p - 24}")
+    if args.full:
+        b0 = ph["B0"] ** 2
+        ph_lmin = 1 - b0 / 6 + b0**2 / 120 - b0**3 / 5040
+        ph_total = ek + (1 + ek) * ph["εred"] / ph_lmin
+        log(f"Payne–Hanek: total relative ≈ 2^{math.log2(ph_total):.3f}")
+        total = max(total, ph_total)
     if total > eps:
         log("budget fails: no module written")
         sys.exit(1)
@@ -260,14 +333,56 @@ def main():
     qhorner = f"({lean_q(q[-1])} : ℝ)"
     for c in reversed(q[:-1]):
         qhorner = f"({lean_q(c)} : ℝ) + S * ({qhorner})" if c != 0 else f"S * ({qhorner})"
+    if args.full:
+        rows_txt = ", ".join("(" + ", ".join(str(v) for v in r) + ")" for r in ph["rows"])
+        tail = f'''def Q : PHParams where
+  wM := 0x{ph["wM"]:08X}
+  bmin := {ph["bmin"]}
+  wCh := 0x{ph["wCh"]:08X}
+  wCl := 0x{ph["wCl"]:08X}
+  ch := {lean_q(ph["ch"])}
+  cl := {lean_q(ph["cl"])}
+  γ := {lean_q(ph["γ"])}
+  CL := {lean_q(ph["CL"])}
+  c0 := {lean_q(ph["c0"])}
+  κ := {lean_q(ph["κ"])}
+  Emin := 1
+  rows := [{rows_txt}]
+  δ := {lean_q(ph["δ"])}
+  εred := {lean_q(ph["εred"])}
+  B0 := {lean_q(ph["B0"])}
+
+theorem Q_ok : Q.ok P = true := by decide +kernel
+
+/-- The certified function. -/
+def fn : Mathri.IR.Fn1 := sinFullFn P K Q "{args.name}"
+
+theorem sin_spec : SinSpecFull fn.run P.p :=
+  sinFullIR_spec P K Q "{args.name}" P_ok K_ok Q_ok pi_lo pi_hi hq hnum
+
+def certified : CertifiedSinFull := ⟨fn, P.p, "Mathri.Gen.{mod}.sin_spec", sin_spec⟩
+'''
+    else:
+        tail = f'''/-- The certified function. -/
+def fn : Mathri.IR.Fn1 := sinCWFn P K "{args.name}"
+
+theorem sin_spec : SinSpec fn.run ((P.M : ℚ) : ℝ) P.p :=
+  sinCWIR_spec P K "{args.name}" P_ok K_ok pi_lo pi_hi hq hnum
+
+def certified : CertifiedSin := ⟨fn, P.M, P.p, "Mathri.Gen.{mod}.sin_spec", sin_spec⟩
+'''
+    flag = " --full" if args.full else ""
+    what = (f"every binary32 input (Cody–Waite below {args.M}, Payne–Hanek above)" if args.full
+            else f"`|x| ≤ {args.M}`")
     lean = f'''/-
-Generated by `tools/synth_sinf.py --p {p} --M {args.M} --deg {args.deg} --name {args.name}`.
+Generated by `tools/synth_sinf.py --p {p} --M {args.M} --deg {args.deg} --name {args.name}{flag}`.
 Do not edit: rerun the script.
 
-`{args.name}`: binary32 `sin` on `|x| ≤ {args.M}` within 2^{p} ulp (FMA, odd degree-{args.deg}
+`{args.name}`: binary32 `sin` on {what} within 2^{p} ulp (FMA, odd degree-{args.deg}
 kernel, three-constant Cody–Waite).
 -/
-import Mathri.Sin.F32CWInst
+import Mathri.Sin.F32FullInst
+import Mathri.Real.PiBounds
 import FloatLib.Tactic.Interval
 
 namespace Mathri.Gen.{mod}
@@ -289,8 +404,10 @@ def P : CWParams where
   m1 := {m1}
   M := {lean_q(M)}
   Kmax := {Kmax}
-  lo := {lean_q(lo)}
-  hi := {lean_q(hi)}
+  Emin := {Emin}
+  rows := [{", ".join("(" + ", ".join(str(v) for v in r) + ")" for r in rows)}]
+  lo := Mathri.Real.piLo
+  hi := Mathri.Real.piHi
   δ := {lean_q(delta)}
   τ2 := {lean_q(tau2)}
   τ := {lean_q(tau)}
@@ -314,11 +431,9 @@ theorem P_ok : P.ok = true := by decide +kernel
 
 theorem K_ok : K.ok P = true := by decide +kernel
 
-theorem pi_lo : ((P.lo : ℚ) : ℝ) < Real.pi := by
-  have := Real.pi_gt_d20; simp only [P]; push_cast; linarith
+theorem pi_lo : ((P.lo : ℚ) : ℝ) < Real.pi := Mathri.Real.piLo_lt
 
-theorem pi_hi : Real.pi < ((P.hi : ℚ) : ℝ) := by
-  have := Real.pi_lt_d20; simp only [P]; push_cast; linarith
+theorem pi_hi : Real.pi < ((P.hi : ℚ) : ℝ) := Mathri.Real.lt_piHi
 
 theorem hB2 : ((P.B : ℚ) : ℝ) ^ 2 ≤ {BBs} := by simp only [P]; norm_num
 
@@ -349,14 +464,7 @@ theorem hnum : ∀ S ∈ Set.Icc (0 : ℝ) (((P.B : ℚ) : ℝ) ^ 2),
   push_cast
   convert this using 2; norm_num
 
-/-- The certified function. -/
-def fn : Mathri.IR.Fn1 := sinCWFn P K "{args.name}"
-
-theorem sin_spec : SinSpec fn.run ((P.M : ℚ) : ℝ) P.p :=
-  sinCWIR_spec P K "{args.name}" P_ok K_ok pi_lo pi_hi hq hnum
-
-def certified : CertifiedSin := ⟨fn, P.M, P.p, "Mathri.Gen.{mod}.sin_spec", sin_spec⟩
-
+{tail}
 end Mathri.Gen.{mod}
 '''
     out = os.path.join(gen, f"{mod}.lean")

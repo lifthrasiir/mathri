@@ -97,6 +97,59 @@ def sinCWF (T IP SH NP1 NP2 NP3 : Binary32) (K : Binary32 → Binary32) (x : Bin
         (ExecFloat.Binary.fma (ExecFloat.Binary.fma x IP SH - SH) NP1 x))))
       (ExecFloat.Binary.fma x IP SH)
 
+/-- The kernel step shared by every reduction: a reduced argument `r` with relative error `εred`
+against the exact `ρ = x - kπ`, `δ ≤ |ρ| ≤ B0`, gives `K r` within `ε` of `sin ρ`. -/
+theorem kernel_finish {K : Binary32 → Binary32} {B0 B rlo δ εk εred Lmin ε : ℝ}
+    (hK : ∀ r, Fin32 r → rlo ≤ |val r| → |val r| ≤ B →
+      Fin32 (K r) ∧ |val (K r) - Real.sin (val r)| ≤ εk * |Real.sin (val r)|)
+    (hδ : 0 < δ) (hεred0 : 0 ≤ εred)
+    (hrlo : rlo ≤ δ * (1 - εred)) (hB : B0 * (1 + εred) ≤ B)
+    (hL : ∀ t ∈ Set.Icc 0 (B0 ^ 2), Lmin ≤ sinL t) (hLmin : 0 < Lmin) (hεk : 0 ≤ εk)
+    (hmain : εk + (1 + εk) * εred / Lmin ≤ ε)
+    {r : Binary32} (hrfin : Fin32 r) {ρ : ℝ} (hδρ : δ ≤ |ρ|) (hρB0 : |ρ| ≤ B0)
+    (hred : |val r - ρ| ≤ εred * |ρ|) :
+    Fin32 (K r) ∧ |val (K r) - Real.sin ρ| ≤ ε * |Real.sin ρ| := by
+  -- the kernel's input range
+  have hrlo' : rlo ≤ |val r| := by
+    have := abs_sub_abs_le_abs_sub ρ (val r); rw [abs_sub_comm] at this
+    have h6 : δ * (1 - εred) ≤ |ρ| * (1 - εred) ∨ 1 - εred < 0 := by
+      rcases le_or_gt 0 (1 - εred) with h | h
+      · exact Or.inl (mul_le_mul_of_nonneg_right hδρ h)
+      · exact Or.inr h
+    have h8 : |ρ| * (1 - εred) = |ρ| - εred * |ρ| := by ring
+    rcases h6 with h6 | h6
+    · linarith only [this, h6, h8, hred, hrlo]
+    · have : δ * (1 - εred) < 0 := mul_neg_of_pos_of_neg hδ h6
+      linarith only [this, hrlo, abs_nonneg (val r)]
+  have hrhi : |val r| ≤ B := by
+    have h9 := abs_sub_abs_le_abs_sub (val r) ρ
+    have h10 : |ρ| * (1 + εred) ≤ B0 * (1 + εred) :=
+      mul_le_mul_of_nonneg_right hρB0 (by linarith only [hεred0])
+    linarith only [h9, h10, hred, hB]
+  obtain ⟨hyf, hy⟩ := hK r hrfin hrlo' hrhi
+  -- from `sin r` to `sin ρ`
+  have hsinρ : Lmin * |ρ| ≤ |Real.sin ρ| := by
+    have := abs_sin_ge' ρ
+    have hLρ := hL (ρ ^ 2) ⟨sq_nonneg _, by
+      rw [← sq_abs ρ]; exact pow_le_pow_left₀ (abs_nonneg _) hρB0 2⟩
+    have h11 := mul_le_mul_of_nonneg_left hLρ (abs_nonneg ρ)
+    linarith only [this, h11]
+  have hd : |Real.sin (val r) - Real.sin ρ| ≤ εred / Lmin * |Real.sin ρ| := by
+    refine (Real.abs_sin_sub_sin_le _ _).trans (hred.trans ?_)
+    rw [div_mul_eq_mul_div, le_div_iff₀ hLmin]
+    have h12 := mul_le_mul_of_nonneg_left hsinρ hεred0
+    linarith only [h12]
+  have hyρ : |val (K r) - Real.sin ρ| ≤ ε * |Real.sin ρ| := by
+    have h7 : |Real.sin (val r)| ≤ |Real.sin ρ| + εred / Lmin * |Real.sin ρ| := by
+      have := abs_sub_abs_le_abs_sub (Real.sin (val r)) (Real.sin ρ); linarith only [this, hd]
+    calc |val (K r) - Real.sin ρ| ≤ |val (K r) - Real.sin (val r)| +
+          |Real.sin (val r) - Real.sin ρ| := abs_sub_le _ _ _
+      _ ≤ εk * (|Real.sin ρ| + εred / Lmin * |Real.sin ρ|) + εred / Lmin * |Real.sin ρ| :=
+          add_le_add (hy.trans (mul_le_mul_of_nonneg_left h7 hεk)) hd
+      _ = (εk + (1 + εk) * εred / Lmin) * |Real.sin ρ| := by ring
+      _ ≤ ε * |Real.sin ρ| := mul_le_mul_of_nonneg_right hmain (abs_nonneg _)
+  exact ⟨hyf, hyρ⟩
+
 set_option maxRecDepth 4000 in
 set_option maxHeartbeats 1000000 in
 theorem sinCW_spec
@@ -310,45 +363,7 @@ theorem sinCW_spec
     calc |val r - ρ| ≤ u * (2 + u) * |ρ| + c / δ * |ρ| := h1.trans (add_le_add (le_refl _) h2)
       _ = (u * (2 + u) + c / δ) * |ρ| := by ring
       _ ≤ εred * |ρ| := mul_le_mul_of_nonneg_right (by rw [hc] at *; exact hεred) (abs_nonneg _)
-  -- the kernel's input range
-  have hrlo' : rlo ≤ |val r| := by
-    have := abs_sub_abs_le_abs_sub ρ (val r); rw [abs_sub_comm] at this
-    have h6 : δ * (1 - εred) ≤ |ρ| * (1 - εred) ∨ 1 - εred < 0 := by
-      rcases le_or_gt 0 (1 - εred) with h | h
-      · exact Or.inl (mul_le_mul_of_nonneg_right hδρ h)
-      · exact Or.inr h
-    have h8 : |ρ| * (1 - εred) = |ρ| - εred * |ρ| := by ring
-    rcases h6 with h6 | h6
-    · linarith only [this, h6, h8, hred, hrlo]
-    · have : δ * (1 - εred) < 0 := mul_neg_of_pos_of_neg hδ h6
-      linarith only [this, hrlo, abs_nonneg (val r)]
-  have hrhi : |val r| ≤ B := by
-    have h9 := abs_sub_abs_le_abs_sub (val r) ρ
-    have h10 : |ρ| * (1 + εred) ≤ B0 * (1 + εred) :=
-      mul_le_mul_of_nonneg_right hρB0 (by linarith only [hεred0])
-    linarith only [h9, h10, hred, hB]
-  obtain ⟨hyf, hy⟩ := hK r hrfin hrlo' hrhi
-  -- from `sin r` to `sin ρ`
-  have hsinρ : Lmin * |ρ| ≤ |Real.sin ρ| := by
-    have := abs_sin_ge' ρ
-    have hLρ := hL (ρ ^ 2) ⟨sq_nonneg _, by
-      rw [← sq_abs ρ]; exact pow_le_pow_left₀ (abs_nonneg _) hρB0 2⟩
-    have h11 := mul_le_mul_of_nonneg_left hLρ (abs_nonneg ρ)
-    linarith only [this, h11]
-  have hd : |Real.sin (val r) - Real.sin ρ| ≤ εred / Lmin * |Real.sin ρ| := by
-    refine (Real.abs_sin_sub_sin_le _ _).trans (hred.trans ?_)
-    rw [div_mul_eq_mul_div, le_div_iff₀ hLmin]
-    have h12 := mul_le_mul_of_nonneg_left hsinρ hεred0
-    linarith only [h12]
-  have hyρ : |val (K r) - Real.sin ρ| ≤ ε * |Real.sin ρ| := by
-    have h7 : |Real.sin (val r)| ≤ |Real.sin ρ| + εred / Lmin * |Real.sin ρ| := by
-      have := abs_sub_abs_le_abs_sub (Real.sin (val r)) (Real.sin ρ); linarith only [this, hd]
-    calc |val (K r) - Real.sin ρ| ≤ |val (K r) - Real.sin (val r)| +
-          |Real.sin (val r) - Real.sin ρ| := abs_sub_le _ _ _
-      _ ≤ εk * (|Real.sin ρ| + εred / Lmin * |Real.sin ρ|) + εred / Lmin * |Real.sin ρ| :=
-          add_le_add (hy.trans (mul_le_mul_of_nonneg_left h7 hεk)) hd
-      _ = (εk + (1 + εk) * εred / Lmin) * |Real.sin ρ| := by ring
-      _ ≤ ε * |Real.sin ρ| := mul_le_mul_of_nonneg_right hmain (abs_nonneg _)
+  obtain ⟨hyf, hyρ⟩ := kernel_finish hK hδ hεred0 hrlo hB hL hLmin hεk hmain hrfin hδρ hρB0 hred
   -- the sign: `sin x = (-1)^k sin ρ`, and the low bit of `t` is the parity of `k`
   have hpar := toNatBits_mod_two t htf (k + 12582912) (by rw [hn]; push_cast; ring)
     (by omega) (by omega)

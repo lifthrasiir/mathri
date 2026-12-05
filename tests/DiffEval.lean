@@ -28,7 +28,7 @@ def hex8 (n : Nat) : String :=
 
 def main (args : List String) : IO Unit := do
   let n := (args.head? >>= String.toNat?).getD 1000
-  for c in Mathri.Gen.all do
+  for f in Mathri.Gen.fns do
     for w in sample n do
-      let y := c.fn.run (ExecFloat.Binary.ofNatBits w)
-      IO.println s!"{c.fn.name} {hex8 w} {hex8 (ExecFloat.Binary.toNatBits y)}"
+      let y := f.run (ExecFloat.Binary.ofNatBits w)
+      IO.println s!"{f.name} {hex8 w} {hex8 (ExecFloat.Binary.toNatBits y)}"

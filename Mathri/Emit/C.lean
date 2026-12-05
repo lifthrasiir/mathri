@@ -12,6 +12,11 @@ Build contract, enforced by the prelude where C can see it:
 * not `-ffast-math` (`#error` on `__FAST_MATH__`);
 * round-to-nearest-even, the C default; the functions do not change the environment.
 
+* `int` no wider than 32 bits (`#error` otherwise), so `uint32_t` arithmetic is not promoted to a
+  signed type and wraps modulo `2^32`;
+* integer-to-float conversion rounds like IEEE 754 convertFromInt (C99 Annex F; one instruction on
+  x86-64 and AArch64).
+
 The output calls no library function (`nm -u` of the object is empty): bits move through a union,
 `fma` is the builtin.
 
@@ -29,14 +34,25 @@ def Var.idx {Γ : List Ty} {t : Ty} : Var Γ t → Nat
   | .zero => 0
   | .succ i => Var.idx i + 1
 
-def tyC : Ty → String
-  | .f32 => "float"
-  | .u32 => "uint32_t"
-  | .bool => "int"
-
 def hexDigits (n width : Nat) : String :=
   let s := String.ofList (Nat.toDigits 16 n)
   "".pushn '0' (width - s.length) ++ s
+
+def tyC : Ty → Except String String
+  | .f32 => .ok "float"
+  | .bv 32 => .ok "uint32_t"
+  | .bv 64 => .ok "uint64_t"
+  | .bv n => .error s!"no C type for {n}-bit words"
+  | .bool => .ok "int"
+
+/-- The width of a word type the printer accepts. -/
+def wordC (n : Nat) : Except String Unit :=
+  if n = 32 ∨ n = 64 then .ok () else .error s!"no C type for {n}-bit words"
+
+/-- An unsigned literal of a word type. -/
+def wordLit (n : Nat) (w : BitVec n) : Except String String := do
+  wordC n
+  return if n = 32 then s!"0x{hexDigits w.toNat 8}u" else s!"UINT64_C(0x{hexDigits w.toNat 16})"
 
 /-- The C literal of a finite binary32 word: a hexadecimal float with the same value. -/
 def f32Lit (w : Nat) : Except String String :=
@@ -56,11 +72,22 @@ def fresh : M String := do
   set (n + 1)
   return s!"v{n}"
 
+/-- A binary operator on words of `n` bits. -/
+def binop (n : Nat) (op a b : String) : M String := do
+  liftM (m := Except String) (wordC n)
+  return s!"({a} {op} {b})"
+
+/-- A shift of a word of `n` bits by a constant. -/
+def shift (n : Nat) (op a : String) (k : Nat) : M String := do
+  liftM (m := Except String) (wordC n)
+  if k ≥ n then throw s!"shift by {k} of a {n}-bit word"
+  return s!"({a} {op} {k})"
+
 /-- An expression: the statements to run first, and the C expression. -/
 def expr {Γ : List Ty} {t : Ty} : Exp Γ t → List String → M (Array String × String)
   | .var i, ns => return (#[], ns.getD (Var.idx i) "?")
   | .f32 w, _ => return (#[], ← liftM (m := Except String) (f32Lit w))
-  | .u32 w, _ => return (#[], s!"0x{hexDigits w.toNat 8}u")
+  | @Exp.word _ n w, _ => return (#[], ← liftM (m := Except String) (wordLit n w))
   | .add a b, ns => do
     let (s1, a) ← expr a ns
     let (s2, b) ← expr b ns
@@ -90,17 +117,60 @@ def expr {Γ : List Ty} {t : Ty} : Exp Γ t → List String → M (Array String 
   | .ofBits a, ns => do
     let (s1, a) ← expr a ns
     return (s1, s!"mathri_float({a})")
-  | .xor a b, ns => do
+  | @Exp.xor _ n a b, ns => do
     let (s1, a) ← expr a ns
     let (s2, b) ← expr b ns
-    return (s1 ++ s2, s!"({a} ^ {b})")
-  | .and a b, ns => do
+    return (s1 ++ s2, ← binop n "^" a b)
+  | @Exp.and _ n a b, ns => do
     let (s1, a) ← expr a ns
     let (s2, b) ← expr b ns
-    return (s1 ++ s2, s!"({a} & {b})")
-  | .shl a n, ns => do
+    return (s1 ++ s2, ← binop n "&" a b)
+  | @Exp.or _ n a b, ns => do
     let (s1, a) ← expr a ns
-    return (s1, s!"({a} << {n.val})")
+    let (s2, b) ← expr b ns
+    return (s1 ++ s2, ← binop n "|" a b)
+  | @Exp.iadd _ n a b, ns => do
+    let (s1, a) ← expr a ns
+    let (s2, b) ← expr b ns
+    return (s1 ++ s2, ← binop n "+" a b)
+  | @Exp.isub _ n a b, ns => do
+    let (s1, a) ← expr a ns
+    let (s2, b) ← expr b ns
+    return (s1 ++ s2, ← binop n "-" a b)
+  | @Exp.imul _ n a b, ns => do
+    let (s1, a) ← expr a ns
+    let (s2, b) ← expr b ns
+    return (s1 ++ s2, ← binop n "*" a b)
+  | @Exp.ult _ n a b, ns => do
+    let (s1, a) ← expr a ns
+    let (s2, b) ← expr b ns
+    return (s1 ++ s2, ← binop n "<" a b)
+  | @Exp.shl _ n a k, ns => do
+    let (s1, a) ← expr a ns
+    return (s1, ← shift n "<<" a k)
+  | @Exp.shr _ n a k, ns => do
+    let (s1, a) ← expr a ns
+    return (s1, ← shift n ">>" a k)
+  | .zext a, ns => do
+    let (s1, a) ← expr a ns
+    return (s1, s!"((uint64_t){a})")
+  | .trunc a, ns => do
+    let (s1, a) ← expr a ns
+    return (s1, s!"((uint32_t){a})")
+  | @Exp.table _ n ws i, ns => do
+    let len := ws.length
+    if len = 0 ∨ len &&& (len - 1) ≠ 0 then
+      throw s!"table of {len} entries: the length must be a power of two"
+    let t ← liftM (m := Except String) (tyC (.bv n))
+    let lits ← liftM (m := Except String) (ws.mapM (wordLit n))
+    let (s1, i) ← expr i ns
+    let v ← fresh
+    return ((s1.push s!"static const {t} {v}[{len}] = \{{", ".intercalate lits}};"),
+      s!"{v}[{i} & {len - 1}u]")
+  | .cvt a, ns => do
+    let (s1, a) ← expr a ns
+    -- a C99 compound literal reads the same bits as `int64_t` (exact-width: two's complement)
+    return (s1, s!"((float)((union \{ uint64_t u; int64_t i; }) \{ .u = {a} }).i)")
   | .lt a b, ns => do
     let (s1, a) ← expr a ns
     let (s2, b) ← expr b ns
@@ -114,7 +184,8 @@ def expr {Γ : List Ty} {t : Ty} : Exp Γ t → List String → M (Array String 
     let (s1, e) ← expr e ns
     let v ← fresh
     let (s2, r) ← expr body (v :: ns)
-    return ((s1.push s!"const {tyC s} {v} = {e};") ++ s2, r)
+    let ty ← liftM (m := Except String) (tyC s)
+    return ((s1.push s!"const {ty} {v} = {e};") ++ s2, r)
 
 def indent (xs : Array String) : Array String := xs.map ("  " ++ ·)
 
@@ -129,13 +200,15 @@ def tail {Γ : List Ty} {t : Ty} : Exp Γ t → List String → M (Array String)
     let (s1, e) ← expr e ns
     let v ← fresh
     let tb ← tail body (v :: ns)
-    return (s1.push s!"const {tyC s} {v} = {e};") ++ tb
+    let ty ← liftM (m := Except String) (tyC s)
+    return (s1.push s!"const {ty} {v} = {e};") ++ tb
   | e, ns => do
     let (s1, r) ← expr e ns
     return s1.push s!"return {r};"
 
 def prelude : String := "#include <stdint.h>
 #include <float.h>
+#include <limits.h>
 
 #if !defined(FLT_EVAL_METHOD) || FLT_EVAL_METHOD != 0
 #error \"mathri: the proofs assume FLT_EVAL_METHOD == 0\"
@@ -145,6 +218,9 @@ def prelude : String := "#include <stdint.h>
 #endif
 #if defined(__FAST_MATH__)
 #error \"mathri: -ffast-math invalidates the proofs\"
+#endif
+#if INT_MAX > 0x7fffffff
+#error \"mathri: uint32_t arithmetic must not promote to int\"
 #endif
 #pragma STDC FP_CONTRACT OFF
 

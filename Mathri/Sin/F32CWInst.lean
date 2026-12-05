@@ -39,7 +39,6 @@ theorem sinCWIR_eval (pool : Nat → Binary32) (wT wIP wSH wP1 wP2 wP3 c : Nat) 
       sinCWF (pool wT) (pool wIP) (pool wSH) (pool wP1) (pool wP2) (pool wP3)
         (oddPolyF (pool c) (cs.map pool)) x := by
   simp only [sinCWIR, Exp.evalP, Env.get, oddPolyIR_eval, sinCWF, flipSign]
-  rfl
 
 /-! ## Rational checks -/
 
@@ -114,6 +113,9 @@ structure CWParams where
   m1 : ℤ
   M : ℚ
   Kmax : ℕ
+  /-- Binade rows for `dist_of_binades`: the first binade, then `(E, p₁, q₁, p₂, q₂)` per binade. -/
+  Emin : ℤ
+  rows : List (ℤ × ℤ × ℤ × ℤ × ℤ)
   lo : ℚ
   hi : ℚ
   δ : ℚ
@@ -141,14 +143,16 @@ structure KParams where
 noncomputable def KParams.resid (K : KParams) (t : ℝ) : ℝ :=
   ∑ k ∈ Finset.range K.q.length, (K.q.getD k 0 : ℝ) * t ^ k
 
-/-- `1 - t/6`, a lower bound of `sinL t` for `0 ≤ t ≤ 42`. -/
-def lminQ (B0 : ℚ) : ℚ := 1 - B0 ^ 2 / 6
+/-- `sinL (B0²)`, the least value of `sinL` on `[0, B0²]` (`sinL` decreases). -/
+def lminQ (B0 : ℚ) : ℚ := 1 - B0 ^ 2 / 6 + (B0 ^ 2) ^ 2 / 120 - (B0 ^ 2) ^ 3 / 5040
 
 def CWParams.ok (P : CWParams) : Bool :=
   decodes P.wT P.tT && decodes P.wIP P.ip && decodes P.wSH 12582912 &&
   decodes P.wP1 (-P.p1) && decodes P.wP2 (-P.p2) && decodes P.wP3 (-P.p3) &&
   decide (P.p1 = P.m1 * pow2Q (-22)) &&
-  (List.range P.Kmax).all (fun i => rowOK P.lo P.hi P.δ (rowOf P.lo P.δ (i + 1))) &&
+  decide (P.rows.map (·.1) = (List.range P.rows.length).map (fun i : ℕ => P.Emin + (i : ℤ))) &&
+  P.rows.all (binadeOK P.lo P.hi P.δ) && decide (pow2Q P.Emin + P.δ ≤ P.lo) &&
+  decide (P.M < pow2Q (P.Emin + P.rows.length)) &&
   decide (P.M * |P.ip| ≤ 2097152) && decide (|P.ip| ≤ 1 / 2) &&
   decide (P.M * |P.ip| + 1 / 2 ≤ P.Kmax) && decide (0 < P.lo) &&
   decide (P.hi * (1 / 2 + P.M * absDist (1 / P.hi) (1 / P.lo) P.ip) ≤ P.B0) &&
@@ -175,44 +179,38 @@ theorem sinL_ge {t : ℝ} (h1 : t ≤ 42) : 1 - t / 6 ≤ sinL t := by
   unfold sinL
   nlinarith [mul_nonneg (sq_nonneg t) (by linarith : (0 : ℝ) ≤ 42 - t)]
 
+/-- `sinL` decreases on all of `ℝ` (its derivative has no real root). -/
+theorem sinL_anti {s t : ℝ} (h : s ≤ t) : sinL t ≤ sinL s := by
+  unfold sinL
+  have e : (1 - s / 6 + s ^ 2 / 120 - s ^ 3 / 5040) - (1 - t / 6 + t ^ 2 / 120 - t ^ 3 / 5040) =
+      (t - s) * (1 / 6 - (s + t) / 120 + (s ^ 2 + s * t + t ^ 2) / 5040) := by ring
+  have hg : 0 < 1 / 6 - (s + t) / 120 + (s ^ 2 + s * t + t ^ 2) / 5040 := by
+    nlinarith [sq_nonneg (s + t - 28), sq_nonneg (s - t)]
+  nlinarith [mul_nonneg (sub_nonneg.2 h) hg.le]
+
 /-- The function an instance names. -/
 def sinCWFn (P : CWParams) (K : KParams) (name : String) : Fn1 :=
   ⟨name, sinCWIR P.wT P.wIP P.wSH P.wP1 P.wP2 P.wP3 K.c K.cs⟩
 
-set_option maxHeartbeats 1000000 in
-theorem sinCWIR_spec (P : CWParams) (K : KParams) (name : String)
-    (hP : P.ok = true) (hK : K.ok P = true)
-    (hlo : (P.lo : ℝ) < Real.pi) (hhi : Real.pi < P.hi)
+/-- The kernel's relative error on `[rlo, B]`, from the instance checks. -/
+theorem kernel_of_ok (P : CWParams) (K : KParams) (hP : P.ok = true) (hK : K.ok P = true)
     (hq : ∀ t : ℝ, oddResid K.qc (K.qcs.map (↑)) K.N t = K.resid t)
     (hnum : ∀ S ∈ Set.Icc (0 : ℝ) ((P.B : ℝ) ^ 2),
       kA K.qc (K.qcs.map (↑)) S + kB K.qc (K.qcs.map (↑)) S / P.rlo + (|K.resid S| + K.tay) ≤
         P.εk * sinL S) :
-    SinSpec (sinCWFn P K name).run P.M P.p := by
+    ∀ r : Binary32, Fin32 r → (P.rlo : ℝ) ≤ |val r| → |val r| ≤ P.B →
+      Fin32 (oddPolyF (ExecFloat.Binary.ofNatBits K.c)
+          (K.cs.map (fun w => (ExecFloat.Binary.ofNatBits w : Binary32))) r) ∧
+        |val (oddPolyF (ExecFloat.Binary.ofNatBits K.c)
+          (K.cs.map (fun w => (ExecFloat.Binary.ofNatBits w : Binary32))) r) - Real.sin (val r)| ≤
+          P.εk * |Real.sin (val r)| := by
   simp only [CWParams.ok, Bool.and_eq_true, decide_eq_true_eq, and_assoc] at hP
-  obtain ⟨hdT, hdIP, hdSH, hdP1, hdP2, hdP3, hm1, hrows, hMip, hip2, hKmax, hlo0, hB0,
-    h2, hτ2, hKτ2, hτ, hKτ, hδ, hδT, hεred, hrlo, hrlo0, hB, hB4, hB16, hB042, hL0, hεk, hmain,
-    htT42, htiny⟩ := hP
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hrlo0, -, hB4,
+    hB16, -, -, hεk, -⟩ := hP
   simp only [KParams.ok, Bool.and_eq_true, decide_eq_true_eq, and_assoc] at hK
   obtain ⟨hdc, hlen, hdcs, hεa, hqc1, hqcs1, hqlen⟩ := hK
-  obtain ⟨hTf, hTv⟩ := of_decodes hdT
-  obtain ⟨hIPf, hIPv⟩ := of_decodes hdIP
-  obtain ⟨hSHf, hSHv⟩ := of_decodes hdSH
-  obtain ⟨hP1f, hP1v⟩ := of_decodes hdP1
-  obtain ⟨hP2f, hP2v⟩ := of_decodes hdP2
-  obtain ⟨hP3f, hP3v⟩ := of_decodes hdP3
   obtain ⟨hcf, hcv⟩ := of_decodes hdc
   obtain ⟨hcsf, hcsv⟩ := of_decodes_list hlen hdcs
-  -- real forms of the rational checks
-  have hπ0 : (0 : ℝ) < P.lo := by exact_mod_cast hlo0
-  have hipπ : |1 / Real.pi - (P.ip : ℝ)| ≤ (absDist (1 / P.hi) (1 / P.lo) P.ip : ℝ) := by
-    apply abs_sub_le_absDist
-    · push_cast; exact one_div_lt_one_div_of_lt (by linarith) hhi
-    · push_cast; exact one_div_lt_one_div_of_lt hπ0 hlo
-  have hp1π := abs_sub_le_absDist P.p1 hlo hhi
-  have hp2π := abs_sub_le_absDist (P.p1 + P.p2) hlo hhi
-  have hp3π := abs_sub_le_absDist (P.p1 + P.p2 + P.p3) hlo hhi
-  push_cast at hp2π hp3π
-  -- the kernel
   have hBr4 : (P.B : ℝ) ≤ 4 := by exact_mod_cast hB4
   have hrlo0r : (0 : ℝ) < P.rlo := by exact_mod_cast hrlo0
   have hεkr : (0 : ℝ) ≤ P.εk := by exact_mod_cast hεk
@@ -237,6 +235,39 @@ theorem sinCWIR_spec (P : CWParams) (K : KParams) (name : String)
       rw [hq]
       exact add_le_add (le_refl _) htay)
     (by rw [hcv, hcsv]; exact hsafe) (by rw [hcv, hcsv]; exact hnum)
+  exact hKr
+
+set_option maxHeartbeats 1000000 in
+theorem sinCWIR_spec (P : CWParams) (K : KParams) (name : String)
+    (hP : P.ok = true) (hK : K.ok P = true)
+    (hlo : (P.lo : ℝ) < Real.pi) (hhi : Real.pi < P.hi)
+    (hq : ∀ t : ℝ, oddResid K.qc (K.qcs.map (↑)) K.N t = K.resid t)
+    (hnum : ∀ S ∈ Set.Icc (0 : ℝ) ((P.B : ℝ) ^ 2),
+      kA K.qc (K.qcs.map (↑)) S + kB K.qc (K.qcs.map (↑)) S / P.rlo + (|K.resid S| + K.tay) ≤
+        P.εk * sinL S) :
+    SinSpec (sinCWFn P K name).run P.M P.p := by
+  have hKr := kernel_of_ok P K hP hK hq hnum
+  simp only [CWParams.ok, Bool.and_eq_true, decide_eq_true_eq, and_assoc] at hP
+  obtain ⟨hdT, hdIP, hdSH, hdP1, hdP2, hdP3, hm1, hcover, hrows, hsmall, hMbin, hMip, hip2, hKmax, hlo0, hB0,
+    h2, hτ2, hKτ2, hτ, hKτ, hδ, hδT, hεred, hrlo, hrlo0, hB, hB4, hB16, hB042, hL0, hεk, hmain,
+    htT42, htiny⟩ := hP
+  obtain ⟨hTf, hTv⟩ := of_decodes hdT
+  obtain ⟨hIPf, hIPv⟩ := of_decodes hdIP
+  obtain ⟨hSHf, hSHv⟩ := of_decodes hdSH
+  obtain ⟨hP1f, hP1v⟩ := of_decodes hdP1
+  obtain ⟨hP2f, hP2v⟩ := of_decodes hdP2
+  obtain ⟨hP3f, hP3v⟩ := of_decodes hdP3
+  -- real forms of the rational checks
+  have hπ0 : (0 : ℝ) < P.lo := by exact_mod_cast hlo0
+  have hipπ : |1 / Real.pi - (P.ip : ℝ)| ≤ (absDist (1 / P.hi) (1 / P.lo) P.ip : ℝ) := by
+    apply abs_sub_le_absDist
+    · push_cast; exact one_div_lt_one_div_of_lt (by linarith) hhi
+    · push_cast; exact one_div_lt_one_div_of_lt hπ0 hlo
+  have hp1π := abs_sub_le_absDist P.p1 hlo hhi
+  have hp2π := abs_sub_le_absDist (P.p1 + P.p2) hlo hhi
+  have hp3π := abs_sub_le_absDist (P.p1 + P.p2 + P.p3) hlo hhi
+  push_cast at hp2π hp3π
+  have hεkr : (0 : ℝ) ≤ P.εk := by exact_mod_cast hεk
   -- the program
   have hε : ((pow2Q (P.p - 24) : ℚ) : ℝ) = 2 ^ (P.p - 24) := pow2Q_cast _
   apply sinSpec_of_rel
@@ -264,8 +295,11 @@ theorem sinCWIR_spec (P : CWParams) (K : KParams) (name : String)
     (by rw [hP3v]; push_cast; ring)
     (by rw [← pow2Q_cast]; exact_mod_cast hm1)
     hKr
-    (fun y hy _ k hk0 hkK => dist_of_rowOf hlo hhi P.Kmax hrows (onGrid_val hy) k hk0
-      (by exact_mod_cast hkK))
+    (fun y hy hyM k hk0 _ => dist_of_binades hlo hhi P.Emin P.rows hcover hrows hsmall
+      (onGrid_val hy) (lt_of_le_of_lt hyM (by
+        have : ((P.M : ℚ) : ℝ) < ((pow2Q (P.Emin + P.rows.length) : ℚ) : ℝ) := by
+          exact_mod_cast hMbin
+        rwa [pow2Q_cast] at this)) k hk0)
     (by exact_mod_cast hMip) (by have h := cq hip2; push_cast at h ⊢; linarith)
     (by have h := cq hKmax; push_cast at h ⊢; linarith)
     ?_ ?_ ?_ (by push_cast; exact_mod_cast hKτ2) ?_ (by push_cast; exact_mod_cast hKτ)
@@ -297,10 +331,9 @@ theorem sinCWIR_spec (P : CWParams) (K : KParams) (name : String)
     exact h'
   · -- `hL`
     intro t ht
-    have h42 : (P.B0 : ℝ) ^ 2 ≤ 42 := by exact_mod_cast hB042
-    have := sinL_ge (t := t) (by linarith [ht.2])
-    unfold lminQ; push_cast
-    linarith [ht.2]
+    have := sinL_anti ht.2
+    have e : ((lminQ P.B0 : ℚ) : ℝ) = sinL ((P.B0 : ℝ) ^ 2) := by unfold lminQ sinL; push_cast; ring
+    rw [e]; exact this
   · -- `htiny`
     intro t ht
     have h42 : (P.tT : ℝ) ^ 2 ≤ 42 := by exact_mod_cast htT42

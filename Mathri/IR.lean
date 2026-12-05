@@ -17,7 +17,14 @@ What the printer must keep in step with `eval` (the C side of each node):
 | `abs`     | IEEE 754 abs (sign clear)            | sign bit cleared through a union                  |
 | `bits`    | the binary32 word                    | union read as `uint32_t`                          |
 | `ofBits`  | the word read as binary32            | union read as `float`                             |
-| `xor` …   | `BitVec 32` operations               | the same operators on `uint32_t`                  |
+| `word w`  | the constant `w : BitVec n`          | an unsigned literal                               |
+| `xor` …   | `BitVec n` operations, modulo `2^n`  | the same operators on `uint{n}_t`                 |
+| `shl` …   | shift by a constant below `n`        | `<<`, `>>` on `uint{n}_t`                         |
+| `ult`     | unsigned `<` on `BitVec n`           | `<` on `uint{n}_t`                                |
+| `zext`    | `BitVec 32` to `BitVec 64`, zero-extended | a cast to `uint64_t`                         |
+| `trunc`   | the low 32 bits of a `BitVec 64`     | a cast to `uint32_t`                              |
+| `table`   | `ws[i mod #ws]`, `#ws` a power of two | a `static const` array indexed by `i & (#ws-1)` |
+| `cvt`     | IEEE 754 convertFromInt, nearest-even, of the word read as a signed 64-bit integer | `(float)` of the `int64_t` with the same bits |
 | `lt`      | IEEE 754 compareQuietLess            | `<` on `float`                                    |
 | `ite`     | selection                            | `?:` (both arms are pure)                         |
 | `let_`    | sharing                              | a `const` local                                   |
@@ -28,17 +35,20 @@ namespace Mathri.IR
 
 open FloatLib.Floats
 
-/-- Value types. -/
+/-- Value types. The printer accepts words of 32 and 64 bits. -/
 inductive Ty where
   | f32
-  | u32
+  | bv (n : Nat)
   | bool
   deriving DecidableEq, Repr
+
+@[match_pattern] abbrev Ty.u32 : Ty := .bv 32
+@[match_pattern] abbrev Ty.u64 : Ty := .bv 64
 
 /-- The Lean meaning of a value type. -/
 abbrev Ty.denote : Ty → Type
   | .f32 => Binary32
-  | .u32 => BitVec 32
+  | .bv n => BitVec n
   | .bool => Bool
 
 /-- A typed de Bruijn index into a context. -/
@@ -51,7 +61,7 @@ inductive Exp : List Ty → Ty → Type where
   | var {Γ : List Ty} {t : Ty} : Var Γ t → Exp Γ t
   /-- A binary32 constant, given by its interchange word. -/
   | f32 {Γ : List Ty} (word : Nat) : Exp Γ .f32
-  | u32 {Γ : List Ty} (word : BitVec 32) : Exp Γ .u32
+  | word {Γ : List Ty} {n : Nat} (w : BitVec n) : Exp Γ (.bv n)
   | add {Γ : List Ty} (a b : Exp Γ .f32) : Exp Γ .f32
   | sub {Γ : List Ty} (a b : Exp Γ .f32) : Exp Γ .f32
   | mul {Γ : List Ty} (a b : Exp Γ .f32) : Exp Γ .f32
@@ -61,10 +71,23 @@ inductive Exp : List Ty → Ty → Type where
   | abs {Γ : List Ty} (a : Exp Γ .f32) : Exp Γ .f32
   | bits {Γ : List Ty} (a : Exp Γ .f32) : Exp Γ .u32
   | ofBits {Γ : List Ty} (a : Exp Γ .u32) : Exp Γ .f32
-  | xor {Γ : List Ty} (a b : Exp Γ .u32) : Exp Γ .u32
-  | and {Γ : List Ty} (a b : Exp Γ .u32) : Exp Γ .u32
-  /-- Shift left by a constant amount below 32. -/
-  | shl {Γ : List Ty} (a : Exp Γ .u32) (n : Fin 32) : Exp Γ .u32
+  | xor {Γ : List Ty} {n : Nat} (a b : Exp Γ (.bv n)) : Exp Γ (.bv n)
+  | and {Γ : List Ty} {n : Nat} (a b : Exp Γ (.bv n)) : Exp Γ (.bv n)
+  | or {Γ : List Ty} {n : Nat} (a b : Exp Γ (.bv n)) : Exp Γ (.bv n)
+  | iadd {Γ : List Ty} {n : Nat} (a b : Exp Γ (.bv n)) : Exp Γ (.bv n)
+  | isub {Γ : List Ty} {n : Nat} (a b : Exp Γ (.bv n)) : Exp Γ (.bv n)
+  | imul {Γ : List Ty} {n : Nat} (a b : Exp Γ (.bv n)) : Exp Γ (.bv n)
+  /-- Shift left by a constant amount (the printer requires it below `n`). -/
+  | shl {Γ : List Ty} {n : Nat} (a : Exp Γ (.bv n)) (s : Nat) : Exp Γ (.bv n)
+  /-- Logical shift right by a constant amount (the printer requires it below `n`). -/
+  | shr {Γ : List Ty} {n : Nat} (a : Exp Γ (.bv n)) (s : Nat) : Exp Γ (.bv n)
+  | ult {Γ : List Ty} {n : Nat} (a b : Exp Γ (.bv n)) : Exp Γ .bool
+  | zext {Γ : List Ty} (a : Exp Γ .u32) : Exp Γ .u64
+  | trunc {Γ : List Ty} (a : Exp Γ .u64) : Exp Γ .u32
+  /-- A constant table, indexed modulo its length (the printer requires a power of two). -/
+  | table {Γ : List Ty} {n : Nat} (ws : List (BitVec n)) (i : Exp Γ .u32) : Exp Γ (.bv n)
+  /-- The word as a signed 64-bit integer, rounded to binary32. -/
+  | cvt {Γ : List Ty} (a : Exp Γ .u64) : Exp Γ .f32
   | lt {Γ : List Ty} (a b : Exp Γ .f32) : Exp Γ .bool
   | ite {Γ : List Ty} {t : Ty} (c : Exp Γ .bool) (a b : Exp Γ t) : Exp Γ t
   | let_ {Γ : List Ty} {s t : Ty} (e : Exp Γ s) (body : Exp (s :: Γ) t) : Exp Γ t
@@ -82,7 +105,7 @@ def Env.get : {Γ : List Ty} → {t : Ty} → Env Γ → Var Γ t → t.denote
 def Exp.evalP (pool : Nat → Binary32) {Γ : List Ty} {t : Ty} : Exp Γ t → Env Γ → t.denote
   | .var i, ρ => ρ.get i
   | .f32 w, _ => pool w
-  | .u32 w, _ => w
+  | .word w, _ => w
   | .add a b, ρ => (a.evalP pool ρ : Binary32) + b.evalP pool ρ
   | .sub a b, ρ => (a.evalP pool ρ : Binary32) - b.evalP pool ρ
   | .mul a b, ρ => (a.evalP pool ρ : Binary32) * b.evalP pool ρ
@@ -91,9 +114,21 @@ def Exp.evalP (pool : Nat → Binary32) {Γ : List Ty} {t : Ty} : Exp Γ t → E
   | .abs a, ρ => ExecFloat.Binary.abs (a.evalP pool ρ : Binary32)
   | .bits a, ρ => BitVec.ofNat 32 (ExecFloat.Binary.toNatBits (a.evalP pool ρ : Binary32))
   | .ofBits a, ρ => (ExecFloat.Binary.ofNatBits (a.evalP pool ρ : BitVec 32).toNat : Binary32)
-  | .xor a b, ρ => (a.evalP pool ρ : BitVec 32) ^^^ b.evalP pool ρ
-  | .and a b, ρ => (a.evalP pool ρ : BitVec 32) &&& b.evalP pool ρ
-  | .shl a n, ρ => (a.evalP pool ρ : BitVec 32) <<< n.val
+  | .xor a b, ρ => a.evalP pool ρ ^^^ b.evalP pool ρ
+  | .and a b, ρ => a.evalP pool ρ &&& b.evalP pool ρ
+  | .or a b, ρ => a.evalP pool ρ ||| b.evalP pool ρ
+  | .iadd a b, ρ => a.evalP pool ρ + b.evalP pool ρ
+  | .isub a b, ρ => a.evalP pool ρ - b.evalP pool ρ
+  | .imul a b, ρ => a.evalP pool ρ * b.evalP pool ρ
+  | .shl a s, ρ => a.evalP pool ρ <<< s
+  | .shr a s, ρ => a.evalP pool ρ >>> s
+  | .ult a b, ρ => decide ((a.evalP pool ρ).toNat < (b.evalP pool ρ).toNat)
+  | .zext a, ρ => (a.evalP pool ρ : BitVec 32).setWidth 64
+  | .trunc a, ρ => (a.evalP pool ρ : BitVec 64).setWidth 32
+  | .table ws i, ρ => ws.getD ((i.evalP pool ρ : BitVec 32).toNat % ws.length) 0
+  | .cvt a, ρ => ExecFloat.Binary.ofModel
+      (Formats.BinaryInterchange.ExecDType.convertFromInt Formats.BinaryInterchange.FloatFormat.binary32
+        (⟨a.evalP pool ρ⟩ : FloatLib.Numerics.Representations.FixedInt 64) .nearest)
   | .lt a b, ρ => decide ((a.evalP pool ρ : Binary32) < b.evalP pool ρ)
   | .ite c a b, ρ => if c.evalP pool ρ then a.evalP pool ρ else b.evalP pool ρ
   | .let_ e body, ρ => body.evalP pool (.cons (e.evalP pool ρ) ρ)

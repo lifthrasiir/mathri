@@ -157,4 +157,91 @@ theorem toNatBits_mod_two (t : Binary32) (hfin : ExecFloat.Binary.isFinite t = t
   rw [hnf, hfr]
   omega
 
+/-- The fields of a binary32 word, read off its number: sign `w / 2^31`, biased exponent
+`w / 2^23 % 256`, fraction `w % 2^23`. -/
+theorem fields_of_word (x : Model fmt) :
+    x.signBit = decide (x.bits.toNat / 2 ^ 31 = 1) ∧ x.expField = x.bits.toNat / 2 ^ 23 % 256 ∧
+      x.fracField = x.bits.toNat % 2 ^ 23 := by
+  have hlt : x.bits.toNat < 2 ^ 32 := x.bits.isLt
+  refine ⟨?_, ?_, ?_⟩
+  · rw [Model.signBit_eq_msb, BitVec.msb_eq_decide]
+    simp only [show fmt.bitWidth = 32 by decide]
+    by_cases h : 2 ^ 31 ≤ x.bits.toNat
+    · simp only [h, decide_true]; symm; simp only [decide_eq_true_eq]; omega
+    · simp only [h, decide_false]; symm; simp only [decide_eq_false_iff_not]; omega
+  · unfold Model.expField FloatFormat.expAllOnes FloatFormat.ofWordNat
+    rw [BitVec.toNat_and, BitVec.toNat_ushiftRight]
+    have hm : (BitVec.ofNat fmt.bitWidth (FloatFormat.expAllOnesNat fmt)).toNat = 2 ^ 8 - 1 := by
+      decide
+    rw [hm, Nat.and_two_pow_sub_one_eq_mod, show fmt.fracWidth = 23 by decide, Nat.shiftRight_eq_div_pow]
+  · unfold Model.fracField FloatFormat.fracMask FloatFormat.ofWordNat
+    rw [BitVec.toNat_and]
+    have hm : (BitVec.ofNat fmt.bitWidth (FloatFormat.fracMaskNat fmt)).toNat = 2 ^ 23 - 1 := by
+      decide
+    rw [hm, Nat.and_two_pow_sub_one_eq_mod]
+
+/-- A finite word with a nonzero exponent field, decoded from its number. -/
+theorem val_of_word (x : Binary32) (hfin : ExecFloat.Binary.isFinite x = true)
+    (he : ExecFloat.Binary.toNatBits x / 2 ^ 23 % 256 ≠ 0) :
+    val x = (if ExecFloat.Binary.toNatBits x / 2 ^ 31 = 1 then -1 else 1) *
+      ((2 ^ 23 + ExecFloat.Binary.toNatBits x % 2 ^ 23 : ℕ) : ℝ) *
+      (2 : ℝ) ^ (((ExecFloat.Binary.toNatBits x / 2 ^ 23 % 256 : ℕ) : ℤ) - 150) := by
+  obtain ⟨m, hm⟩ : ∃ m : Model fmt, ExecFloat.Binary.toModel x = m := ⟨_, rfl⟩
+  have hb : ExecFloat.Binary.toNatBits x = m.bits.toNat := by rw [← hm]; rfl
+  have hv : val x = m.toReal := by rw [← hm]; rfl
+  have hfin' : m.isFinite = true := by rw [← hm]; exact hfin
+  obtain ⟨hs, hE, hF⟩ := fields_of_word m
+  rw [hb] at he ⊢
+  rw [hv, model_toReal_normal m hfin' (by rw [hE]; exact he), hs, hE, hF]
+  by_cases h : m.bits.toNat / 2 ^ 31 = 1 <;> simp only [h, decide_true, decide_false, ite_true, ite_false, Bool.false_eq_true]
+
+/-- A finite word does not have the all-ones exponent field. -/
+theorem expField_ne_255 (x : Binary32) (hfin : ExecFloat.Binary.isFinite x = true) :
+    ExecFloat.Binary.toNatBits x / 2 ^ 23 % 256 ≠ 255 := by
+  obtain ⟨m, hm⟩ : ∃ m : Model fmt, ExecFloat.Binary.toModel x = m := ⟨_, rfl⟩
+  have hb : ExecFloat.Binary.toNatBits x = m.bits.toNat := by rw [← hm]; rfl
+  have hfin' : m.isFinite = true := by rw [← hm]; exact hfin
+  have henc : fmt.encoding = .ieee := by decide
+  have : m.expField ≠ 255 := by
+    have : (2 : ℕ) ^ fmt.expWidth - 1 = 255 := by decide
+    simpa [Model.isFinite, henc, Model.IEEE.isFinite, FloatFormat.expAllOnesNat, this] using hfin'
+  rw [hb, ← (fields_of_word m).2.1]; exact this
+
+/-- A word is finite exactly when its exponent field is not all ones. -/
+theorem fin_iff_word (x : Binary32) :
+    ExecFloat.Binary.isFinite x = true ↔ ExecFloat.Binary.toNatBits x / 2 ^ 23 % 256 ≠ 255 := by
+  obtain ⟨m, hm⟩ : ∃ m : Model fmt, ExecFloat.Binary.toModel x = m := ⟨_, rfl⟩
+  have hb : ExecFloat.Binary.toNatBits x = m.bits.toNat := by rw [← hm]; rfl
+  have hf : ExecFloat.Binary.isFinite x = m.isFinite := by rw [← hm]; rfl
+  have henc : fmt.encoding = .ieee := by decide
+  have h255 : (2 : ℕ) ^ fmt.expWidth - 1 = 255 := by decide
+  rw [hf, hb, ← (fields_of_word m).2.1]
+  simp [Model.isFinite, henc, Model.IEEE.isFinite, FloatFormat.expAllOnesNat, h255]
+
+set_option maxRecDepth 4000 in
+/-- Every finite binary32 value is below `2^128` in magnitude. -/
+theorem abs_val_lt (x : Binary32) (hfin : ExecFloat.Binary.isFinite x = true) :
+    |val x| < 2 ^ (128 : ℤ) := by
+  by_cases h0 : ExecFloat.Binary.toNatBits x / 2 ^ 23 % 256 = 0
+  · obtain ⟨m, hm⟩ : ∃ m : Model fmt, ExecFloat.Binary.toModel x = m := ⟨_, rfl⟩
+    have hb : ExecFloat.Binary.toNatBits x = m.bits.toNat := by rw [← hm]; rfl
+    have he0 : m.expField = 0 := (fields_of_word m).2.1.trans (hb ▸ h0)
+    have h1 := model_abs_toReal_lt_of_expField_eq_zero m he0
+    have hv : val x = m.toReal := by rw [← hm]; rfl
+    rw [hv]; exact h1.trans (zpow_lt_zpow_right₀ (by norm_num) (by norm_num))
+  have h255 := expField_ne_255 x hfin
+  rw [val_of_word x hfin h0, abs_mul, abs_mul]
+  have hs : |(if ExecFloat.Binary.toNatBits x / 2 ^ 31 = 1 then (-1 : ℝ) else 1)| = 1 := by
+    split_ifs <;> simp
+  have hm : ((2 ^ 23 + ExecFloat.Binary.toNatBits x % 2 ^ 23 : ℕ) : ℝ) < 2 ^ 24 := by
+    have : ExecFloat.Binary.toNatBits x % 2 ^ 23 < 2 ^ 23 := Nat.mod_lt _ (by norm_num)
+    exact_mod_cast (by omega : 2 ^ 23 + ExecFloat.Binary.toNatBits x % 2 ^ 23 < 2 ^ 24)
+  rw [hs, one_mul, Nat.abs_cast, abs_of_pos (by positivity)]
+  have he : (((ExecFloat.Binary.toNatBits x / 2 ^ 23 % 256 : ℕ) : ℤ) - 150) ≤ 104 := by omega
+  calc ((2 ^ 23 + ExecFloat.Binary.toNatBits x % 2 ^ 23 : ℕ) : ℝ) *
+        2 ^ (((ExecFloat.Binary.toNatBits x / 2 ^ 23 % 256 : ℕ) : ℤ) - 150)
+      < 2 ^ 24 * 2 ^ (104 : ℤ) :=
+        mul_lt_mul hm (zpow_le_zpow_right₀ (by norm_num) he) (by positivity) (by positivity)
+    _ = 2 ^ (128 : ℤ) := by norm_num
+
 end Mathri.F32

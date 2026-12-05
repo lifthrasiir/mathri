@@ -36,4 +36,19 @@ structure CertifiedSin where
   theorem_ : String
   sound : SinSpec fn.run M p
 
+/-- The `Full` domain: within `2^p` ulp on every finite input, NaN on NaN and infinities, and
+signed zeros returned as they are. -/
+def SinSpecFull (f : Binary32 → Binary32) (p : ℤ) : Prop :=
+  (∀ x : Binary32, Fin32 x →
+    Fin32 (f x) ∧ |val (f x) - Real.sin (val x)| ≤ 2 ^ p * ulp (Real.sin (val x))) ∧
+  (∀ x : Binary32, ¬ Fin32 x → ExecFloat.Binary.isNaN (f x) = true) ∧
+  (∀ x : Binary32, Fin32 x → val x = 0 → f x = x)
+
+/-- A MathriIR function together with its `SinSpecFull`. -/
+structure CertifiedSinFull where
+  fn : Mathri.IR.Fn1
+  p : ℤ
+  theorem_ : String
+  sound : SinSpecFull fn.run p
+
 end Mathri.Sin

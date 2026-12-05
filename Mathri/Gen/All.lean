@@ -1,16 +1,32 @@
 /-
 Every certified function, in the order `mathri-emit` prints them. Add a generated module here.
+
+Naming: `mathri_<func>_p<prec>` is the version correct on every input (`_cr` instead of `_p-1` for
+correct rounding); any other suffix marks a work version, restricted to a domain (`_m256`: on
+`|x| ≤ 256`) or kept for measurements (`_cut256`: Payne–Hanek from `2^8` up).
 -/
-import Mathri.Gen.MathriSinfP3
-import Mathri.Gen.MathriSinfP5
+import Mathri.Gen.MathriSinfP3M256
+import Mathri.Gen.MathriSinfP5M256
 import Mathri.Gen.MathriSinfP3M32768
+import Mathri.Gen.MathriSinfP3
+import Mathri.Gen.MathriSinfP3Cut256
+import Mathri.Gen.MathriSinfP3Cut4
 
 namespace Mathri.Gen
 
 def all : List Mathri.Sin.CertifiedSin := [
-  MathriSinfP3.certified,
-  MathriSinfP5.certified,
+  MathriSinfP3M256.certified,
+  MathriSinfP5M256.certified,
   MathriSinfP3M32768.certified
 ]
+
+def allFull : List Mathri.Sin.CertifiedSinFull := [
+  MathriSinfP3.certified,
+  MathriSinfP3Cut256.certified,
+  MathriSinfP3Cut4.certified
+]
+
+/-- Every certified function, for the printer and the tests. -/
+def fns : List Mathri.IR.Fn1 := all.map (·.fn) ++ allFull.map (·.fn)
 
 end Mathri.Gen

@@ -1,6 +1,8 @@
 /* Exhaustive check of a generated binary32 sin against the libm double sin, over every finite
- * float with |x| <= M.  Reports the largest error in ulp of the true value (Flocq's ulp: the grid
- * spacing at sin(x), 2^-149 below the normal range) and fails if it exceeds 2^p.
+ * float with |x| <= M, or over all 2^32 words when M is "full": then NaN and infinities must give
+ * NaN, and ±0 must come back bit for bit.  Reports the largest error in ulp of the true value
+ * (Flocq's ulp: the grid spacing at sin(x), 2^-149 below the normal range) and fails if it exceeds
+ * 2^p.
  *
  * The double reference is within ~2^-52 relative of sin, i.e. ~2^-28 ulp of binary32: far below
  * what is measured here.  Build: see tools/check_c.sh.
@@ -28,7 +30,9 @@ static double ulp32(double v) {
   return ldexp(1.0, e - 1 - 23);
 }
 
-typedef struct { uint32_t lo, hi; double worst; uint32_t worst_x; uint64_t n, nonfinite; } job;
+static uint32_t u_of(float f) { uint32_t u; memcpy(&u, &f, 4); return u; }
+
+typedef struct { uint32_t lo, hi; double worst; uint32_t worst_x; uint64_t n, nonfinite, special; } job;
 
 static void *run(void *arg) {
   job *j = arg;
@@ -38,6 +42,8 @@ static void *run(void *arg) {
       float x = f_of(w);
       float y = FN(x);
       j->n++;
+      if (!isfinite(x)) { if (!isnan(y)) j->special++; continue; }
+      if (x == 0 && u_of(y) != w) { j->special++; continue; }
       if (!isfinite(y)) { j->nonfinite++; continue; }
       double r = sin((double)x);
       double e = fabs((double)y - r) / ulp32(r);
@@ -49,25 +55,27 @@ static void *run(void *arg) {
 
 int main(int argc, char **argv) {
   if (argc < 3) { fprintf(stderr, "usage: %s M p [threads]\n", argv[0]); return 2; }
-  float M = strtof(argv[1], NULL);
+  int full = strcmp(argv[1], "full") == 0;
+  float M = full ? 0 : strtof(argv[1], NULL);
   int p = atoi(argv[2]);
   int T = argc > 3 ? atoi(argv[3]) : 8;
-  uint32_t top; memcpy(&top, &M, 4); top += 1; /* words 0 .. bits(M) inclusive */
+  uint64_t top = full ? 0x80000000u : (uint64_t)u_of(M) + 1; /* words 0 .. bits(M) inclusive */
   job *jobs = calloc(T, sizeof *jobs);
   pthread_t *th = calloc(T, sizeof *th);
   for (int i = 0; i < T; i++) {
-    jobs[i].lo = (uint32_t)((uint64_t)top * i / T);
-    jobs[i].hi = (uint32_t)((uint64_t)top * (i + 1) / T);
+    jobs[i].lo = (uint32_t)(top * i / T);
+    jobs[i].hi = (uint32_t)(top * (i + 1) / T);
     pthread_create(&th[i], NULL, run, &jobs[i]);
   }
-  double worst = 0; uint32_t wx = 0; uint64_t n = 0, nf = 0;
+  double worst = 0; uint32_t wx = 0; uint64_t n = 0, nf = 0, sp = 0;
   for (int i = 0; i < T; i++) {
     pthread_join(th[i], NULL);
-    n += jobs[i].n; nf += jobs[i].nonfinite;
+    n += jobs[i].n; nf += jobs[i].nonfinite; sp += jobs[i].special;
     if (jobs[i].worst > worst) { worst = jobs[i].worst; wx = jobs[i].worst_x; }
   }
   float xw = f_of(wx);
-  printf("%llu inputs, %llu non-finite results, max error %.4f ulp at x = %a (0x%08x); bound 2^%d = %g\n",
-         (unsigned long long)n, (unsigned long long)nf, worst, xw, wx, p, ldexp(1.0, p));
-  return (nf == 0 && worst <= ldexp(1.0, p)) ? 0 : 1;
+  printf("%llu inputs, %llu non-finite results, %llu wrong specials, max error %.4f ulp at x = %a "
+         "(0x%08x); bound 2^%d = %g\n", (unsigned long long)n, (unsigned long long)nf,
+         (unsigned long long)sp, worst, xw, wx, p, ldexp(1.0, p));
+  return (nf == 0 && sp == 0 && worst <= ldexp(1.0, p)) ? 0 : 1;
 }
