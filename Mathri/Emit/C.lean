@@ -23,8 +23,9 @@ The output calls no library function (`nm -u` of the object is empty): bits move
 Lets become `const` locals, and a let whose variable no printed code reads is dropped (the body is
 printed first, so a chain of dead lets goes as a whole); tables become `static const` arrays at the top of the function, one per
 distinct table. A conditional in tail position becomes `if`/`else` with a `return` in
-each arm; elsewhere it is `?:`, and lets inside its arms are hoisted before it (every node is pure,
-so this changes the work done, not the result).
+each arm; elsewhere it is `?:` when its arms are plain expressions, and otherwise `if`/`else`
+assigning a local, so that only the arm taken does its work (every node is pure, so the choice
+changes the work done, not the result).
 -/
 import Mathri.IR
 
@@ -113,6 +114,8 @@ def shift (n : Nat) (op a : String) (k : Nat) : M String := do
   liftM (m := Except String) (wordC n)
   if k ≥ n then throw s!"shift by {k} of a {n}-bit word"
   return s!"({a} {op} {k})"
+
+def indent (xs : Array String) : Array String := xs.map ("  " ++ ·)
 
 /-- Whether the variable `n` (de Bruijn) occurs in the expression. -/
 def uses {Γ : List Ty} {t : Ty} : Exp Γ t → Nat → Bool
@@ -221,11 +224,16 @@ def expr {Γ : List Ty} {t : Ty} : Exp Γ t → List String → M (Array String 
     let (s1, a) ← expr a ns
     let (s2, b) ← expr b ns
     return (s1 ++ s2, s!"({a} < {b})")
-  | .ite c a b, ns => do
+  | @Exp.ite _ t c a b, ns => do
     let (s1, c) ← expr c ns
     let (s2, a) ← expr a ns
     let (s3, b) ← expr b ns
-    return (s1 ++ s2 ++ s3, s!"({c} ? {a} : {b})")
+    if s2.isEmpty && s3.isEmpty then return (s1, s!"({c} ? {a} : {b})")
+    -- arms with statements: run only the arm taken
+    let v ← fresh
+    let ty ← liftM (m := Except String) (tyC t)
+    return (s1 ++ #[s!"{ty} {v};", s!"if ({c}) \{"] ++ indent (s2.push s!"{v} = {a};") ++
+      #["} else {"] ++ indent (s3.push s!"{v} = {b};") ++ #["}"], v)
   | @Exp.let_ _ s _ e body, ns => do
     if !uses body 0 then return ← expr body ("?" :: ns)
     let v ← fresh
@@ -271,8 +279,6 @@ def expr {Γ : List Ty} {t : Ty} : Exp Γ t → List String → M (Array String 
   | .neg64 a, ns => do
     let (s1, a) ← expr a ns
     return (s1, s!"(-{a})")
-
-def indent (xs : Array String) : Array String := xs.map ("  " ++ ·)
 
 /-- An expression in tail position: statements ending in `return`. -/
 def tail {Γ : List Ty} {t : Ty} : Exp Γ t → List String → M (Array String)
