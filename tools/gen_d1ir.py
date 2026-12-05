@@ -231,6 +231,18 @@ open Mathri.IR Mathri.F64 FloatLib.Floats
 def D1KerIR (kerIR : KTY) (ker : KER_T) : Prop :=
   ∀ {Γ : List Ty} (i : BitVec 32) (rh rl : Binary64) (ρ : Env Γ),
     (kerIR (Γ := Γ)).evalP POOL (.cons rl (.cons rh (.cons i ρ))) = ker i rh rl
+
+/-- A kernel program as a call of the C function `name` on `i, rh, rl`: the same kernel, printed
+once however many reductions run it. -/
+def kerCall (name : String) (kerIR : KTY) : KTY := fun {_} =>
+  .call (ps := [.u32, .f64, .f64]) name (kerIR (Γ := []))
+    (.tcons (.var (.succ (.succ .zero))) (.tcons (.var (.succ .zero)) (.tcons (.var .zero) .tnil)))
+
+theorem kerCall_eval {kerIR : KTY} {ker : KER_T} (name : String) (h : D1KerIR kerIR ker) :
+    D1KerIR (kerCall name kerIR) ker := by
+  intro Γ i rh rl ρ
+  simp only [kerCall, Exp.evalP, Env.get, Env.pushT]
+  exact h i rh rl .nil
 """
 
 KERNEL = """
