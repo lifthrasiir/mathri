@@ -188,6 +188,7 @@ Do not edit: rerun the script.
 explicit axiom `Mathri.TMD.sinf_tmd`.
 -/
 import Mathri.Sin.CRSpec
+import Mathri.Gen.SinPi128
 import FloatLib.Tactic.Interval
 import FloatLib.Tactic.FloatDecide
 
@@ -199,8 +200,8 @@ set_option maxHeartbeats 4000000 in
 def P : CRTab where
   snQ := {lean_qs(T['snQ'])}
   csQ := {lean_qs(T['csQ'])}
-  sLo := {lean_qs(T['sLo'])}
-  sHi := {lean_qs(T['sHi'])}
+  sLo := Mathri.Gen.SinPi128.sLo
+  sHi := Mathri.Gen.SinPi128.sHi
   c0 := {q(T['c0'])}
   s0 := {q(T['s0'])}
   εt := {q(T['et'])}
@@ -232,25 +233,7 @@ theorem P_ok : P.ok = true := by decide +kernel
 set_option maxRecDepth 100000 in
 theorem W_ok : W.ok P Mathri.TMD.sinfHard = true := by decide +kernel
 """)
-    for j in range(65):
-        lo, hi = T['sLo'][j], T['sHi'][j]
-        o.append(f"""
-set_option maxRecDepth 100000 in
-theorem encl{j} : ((P.sLo.getD {j} 0 : ℚ) : ℝ) ≤ Real.sin (((({j} : ℕ)) : ℝ) * Real.pi / 128) ∧
-    Real.sin (((({j} : ℕ)) : ℝ) * Real.pi / 128) ≤ ((P.sHi.getD {j} 0 : ℚ) : ℝ) := by
-  show (({q(lo)} : ℚ) : ℝ) ≤ _ ∧ _ ≤ (({q(hi)} : ℚ) : ℝ)
-  obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
-  push_cast
-  generalize Real.pi = p at h1 h2 ⊢
-  constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
-""")
     o.append(f"""
-theorem hencl : ∀ j < 65, ((P.sLo.getD j 0 : ℚ) : ℝ) ≤ Real.sin (j * Real.pi / 128) ∧
-    Real.sin (j * Real.pi / 128) ≤ ((P.sHi.getD j 0 : ℚ) : ℝ) := by
-  intro j hj
-  interval_cases j
-  exacts [{', '.join(f'encl{j}' for j in range(65))}]
-
 set_option maxRecDepth 100000 in
 theorem hoc : ∀ S ∈ Set.Icc (0 : ℝ) ((1 / 2 + 1 / 2 ^ 19) ^ 2),
     |((P.c0 : ℚ) : ℝ) - 1 + S * (P.c0 * W.qD0 + (Real.pi / 128) ^ 2 / 2) +
@@ -288,7 +271,7 @@ theorem hard_ok : crHardOK W Mathri.TMD.sinfHard = true := by
 def certified : CertifiedSinCR where
   fn := crFn W "mathri_sinf_cr"
   theorem_ := "Mathri.Gen.{mod}.certified"
-  sound := crFn_spec P W "mathri_sinf_cr" P_ok W_ok hencl hoc hos Mathri.TMD.sinf_tmd hard_ok
+  sound := crFn_spec P W "mathri_sinf_cr" P_ok W_ok Mathri.Gen.SinPi128.encl hoc hos Mathri.TMD.sinf_tmd hard_ok
 
 end Mathri.Gen.{mod}
 """)

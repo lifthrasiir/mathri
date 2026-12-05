@@ -1,0 +1,208 @@
+/-
+The faithful binary64 `sin` from its kernel: if the reduced argument `rh + rl` is within `δ` of
+`r` with `sin x = sin(a + r)`, the table entry passes its checks, and the per-entry budget
+`2^-58·|sin a| + 2^-57·|r| ≤ G·|sin(a + r)|` holds, then `s0 + t` is within half an ulp of
+`sin x` and its rounding within one ulp (`F64.faithful`).
+
+The absolute parts of the error (`2^-180` from the kernel and `δ` from the reduction) are made
+relative by `sin_lower`: no finite double `x ≥ 2^-26` has `|sin x| < 2^-61`, since no double is
+within `2^-60` of a nonzero multiple of π (`F64.PiDist`).
+-/
+import Mathri.Sin.D1Kernel
+
+namespace Mathri.Sin
+
+open Mathri.F64 FloatLib.Floats
+
+/-- Away from the zeros of `sin`, `sin` is away from zero: Jordan's inequality on the nearest
+`x - kπ`. -/
+theorem sin_lower {x : ℝ} (hx : 1 / 2 ^ 26 ≤ |x|)
+    (hd : ∀ k : ℤ, k ≠ 0 → 1 / 2 ^ 60 ≤ |x - k * Real.pi|) : 1 / 2 ^ 61 ≤ |Real.sin x| := by
+  set k := round (x / Real.pi) with hk
+  have hpi := Real.pi_pos
+  have hy : |x - k * Real.pi| ≤ Real.pi / 2 := by
+    have h := abs_sub_round (x / Real.pi)
+    rw [← hk] at h
+    have e : x - k * Real.pi = (x / Real.pi - k) * Real.pi := by field_simp
+    rw [e, abs_mul, abs_of_pos hpi]
+    nlinarith [abs_nonneg (x / Real.pi - k)]
+  have hs : |Real.sin x| = |Real.sin (x - k * Real.pi)| := by
+    rw [Real.sin_sub_int_mul_pi, abs_mul, abs_zpow, abs_neg, abs_one, one_zpow, one_mul]
+  set y := x - k * Real.pi with hydef
+  -- Jordan: `|sin y| ≥ (2/π)·|y|`
+  have hj : 2 / Real.pi * |y| ≤ |Real.sin y| := by
+    rcases le_total 0 y with h0 | h0
+    · rw [abs_of_nonneg h0] at hy ⊢
+      exact (Real.mul_le_sin h0 hy).trans (le_abs_self _)
+    · rw [abs_of_nonpos h0] at hy ⊢
+      have := Real.mul_le_sin (neg_nonneg.2 h0) hy
+      rw [Real.sin_neg] at this
+      exact this.trans (neg_le_abs _)
+  have hy60 : 1 / 2 ^ 60 ≤ |y| := by
+    by_cases hk0 : k = 0
+    · rw [hydef, hk0]; simp only [Int.cast_zero, zero_mul, sub_zero]
+      exact le_trans (by norm_num) hx
+    · exact hd k hk0
+  have h2pi : (1 : ℝ) / 2 ≤ 2 / Real.pi := by
+    rw [div_le_div_iff₀ (by norm_num) hpi]; linarith [Real.pi_le_four]
+  rw [hs]
+  have : 1 / 2 * (1 / 2 ^ 60) ≤ 2 / Real.pi * |y| :=
+    mul_le_mul h2pi hy60 (by norm_num) (by positivity)
+  linarith
+
+/-- Jordan's inequality around the multiple `kπ` nearest to `w`. -/
+theorem sin_ge_dist (w : ℝ) :
+    ∃ k : ℤ, 2 / Real.pi * |w - k * Real.pi| ≤ |Real.sin w| ∧ |w - k * Real.pi| ≤ Real.pi / 2 := by
+  refine ⟨round (w / Real.pi), ?_⟩
+  have hpi := Real.pi_pos
+  set k := round (w / Real.pi) with hk
+  have hy : |w - k * Real.pi| ≤ Real.pi / 2 := by
+    have h := abs_sub_round (w / Real.pi)
+    rw [← hk] at h
+    have e : w - k * Real.pi = (w / Real.pi - k) * Real.pi := by field_simp
+    rw [e, abs_mul, abs_of_pos hpi]
+    nlinarith [abs_nonneg (w / Real.pi - k)]
+  refine ⟨?_, hy⟩
+  have hs : |Real.sin w| = |Real.sin (w - k * Real.pi)| := by
+    rw [Real.sin_sub_int_mul_pi, abs_mul, abs_zpow, abs_neg, abs_one, one_zpow, one_mul]
+  rw [hs]
+  set y := w - k * Real.pi
+  rcases le_total 0 y with h0 | h0
+  · rw [abs_of_nonneg h0] at hy ⊢
+    exact (Real.mul_le_sin h0 hy).trans (le_abs_self _)
+  · rw [abs_of_nonpos h0] at hy ⊢
+    have := Real.mul_le_sin (neg_nonneg.2 h0) hy
+    rw [Real.sin_neg] at this
+    exact this.trans (neg_le_abs _)
+
+/-- **The per-entry budget, for every entry.** Within `π/256·(1 + 2^-10)` of `kπ/128`, `|sin|`
+is at least `0.6·|r|` (no multiple of π is nearer than `|r|·0.99`), and `|sin(kπ/128)|` at most
+`|sin(kπ/128 + r)| + |r|`. -/
+theorem d1_budget (k : ℤ) {r : ℝ} (hr : |r| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10)) :
+    1 / 2 ^ 58 * |Real.sin (k * Real.pi / 128)| + 1 / 2 ^ 57 * |r| ≤
+      1 / 2 ^ 55 * |Real.sin (k * Real.pi / 128 + r)| := by
+  have hpi := Real.pi_pos
+  have hpi3 := Real.pi_gt_three
+  have hpi4 := Real.pi_le_four
+  obtain ⟨m, hj, -⟩ := sin_ge_dist (k * Real.pi / 128 + r)
+  -- the distance to `mπ` is at least `0.99·|r|`
+  have hz : 99 / 100 * |r| ≤ |k * Real.pi / 128 + r - m * Real.pi| := by
+    have e : k * Real.pi / 128 + r - m * Real.pi = ((k - 128 * m : ℤ) : ℝ) * (Real.pi / 128) + r := by
+      push_cast; ring
+    rw [e]
+    by_cases hn : k - 128 * m = 0
+    · rw [hn]; simp only [Int.cast_zero, zero_mul, zero_add]
+      nlinarith [abs_nonneg r]
+    · have h1 : (1 : ℝ) ≤ |((k - 128 * m : ℤ) : ℝ)| := by
+        rw [← Int.cast_abs]; exact_mod_cast Int.one_le_abs hn
+      have h2 : Real.pi / 128 ≤ |((k - 128 * m : ℤ) : ℝ) * (Real.pi / 128)| := by
+        rw [abs_mul, abs_of_pos (by positivity : (0 : ℝ) < Real.pi / 128)]
+        nlinarith
+      have h3 := abs_sub_abs_le_abs_sub (((k - 128 * m : ℤ) : ℝ) * (Real.pi / 128)) (-r)
+      rw [sub_neg_eq_add, abs_neg] at h3
+      nlinarith [abs_nonneg r]
+  have hS : 3 / 5 * |r| ≤ |Real.sin (k * Real.pi / 128 + r)| := by
+    have h2pi : (1 / 2 : ℝ) * (99 / 100 * |r|) ≤ 2 / Real.pi * |k * Real.pi / 128 + r - m * Real.pi| := by
+      have : (1 : ℝ) / 2 ≤ 2 / Real.pi := by rw [div_le_div_iff₀ (by norm_num) hpi]; linarith
+      exact mul_le_mul this hz (by positivity) (by positivity)
+    -- `0.6 ≤ (2/π)·0.99` would need `π < 3.3`; use it directly
+    have : 3 / 5 * |r| ≤ 2 / Real.pi * (99 / 100 * |r|) := by
+      rw [← mul_assoc]
+      apply mul_le_mul_of_nonneg_right _ (abs_nonneg r)
+      rw [div_mul_eq_mul_div, le_div_iff₀ hpi]
+      nlinarith [Real.pi_lt_d2]
+    have := mul_le_mul_of_nonneg_left hz (by positivity : (0 : ℝ) ≤ 2 / Real.pi)
+    linarith
+  have hsa : |Real.sin (k * Real.pi / 128)| ≤ |Real.sin (k * Real.pi / 128 + r)| + |r| := by
+    have := Real.abs_sin_sub_sin_le (k * Real.pi / 128) (k * Real.pi / 128 + r)
+    rw [show k * Real.pi / 128 - (k * Real.pi / 128 + r) = -r by ring, abs_neg] at this
+    have h := abs_sub_abs_le_abs_sub (Real.sin (k * Real.pi / 128)) (Real.sin (k * Real.pi / 128 + r))
+    linarith
+  nlinarith [abs_nonneg r, abs_nonneg (Real.sin (k * Real.pi / 128 + r))]
+
+/-- Half an ulp of `v` is at least `2^-54·|v|`. -/
+theorem half_ulp64 (v : ℝ) : 1 / 2 ^ 54 * |v| ≤ ulp v / 2 := by
+  have := ulp_ge v
+  rw [show (2 : ℝ) ^ (-53 : ℤ) = 1 / 2 ^ 53 by norm_num] at this
+  linarith
+
+set_option maxHeartbeats 1000000 in
+set_option maxRecDepth 20000 in
+/-- **The faithful core.** The kernel's hypotheses (`d1K_round`), the reduction within `δ`, the
+per-entry budget and the lower bound of `|sin x|` give a finite result within one ulp. -/
+theorem d1_core {S1 S2 S3 C2 C3 MH sh sl ch cl rh rl : Binary64} {X a r εt εc εs G δ : ℝ}
+    (fS1 : Fin64 S1) (fS2 : Fin64 S2) (fS3 : Fin64 S3) (fC2 : Fin64 C2) (fC3 : Fin64 C3)
+    (fMH : Fin64 MH) (fsh : Fin64 sh) (fsl : Fin64 sl) (fch : Fin64 ch) (fcl : Fin64 cl)
+    (frh : Fin64 rh) (frl : Fin64 rl)
+    (hS1 : |val S1| ≤ 1 / 5) (hS2 : |val S2| ≤ 1 / 64) (hS3 : |val S3| ≤ 1 / 1024)
+    (hC2 : |val C2| ≤ 1 / 16) (hC3 : |val C3| ≤ 1 / 256) (hMH : val MH = -1 / 2)
+    (hεc : 0 ≤ εc) (hεc1 : εc ≤ 1 / 2 ^ 55) (hεs : 0 ≤ εs) (hεs1 : εs ≤ 1 / 2 ^ 55)
+    (hpolyc : |Real.cos (val rh) - 1 - val rh * val rh *
+      (-1 / 2 + val rh * val rh * (val C2 + val rh * val rh * val C3))| ≤ εc * (val rh * val rh))
+    (hpolys : |Real.sin (val rh) - val rh - val rh * (val rh * val rh) *
+      (val S1 + val rh * val rh * (val S2 + val rh * val rh * val S3))| ≤
+        εs * (|val rh| * (val rh * val rh)))
+    (hSH : |val sh| ≤ 1) (hCH : |val ch| ≤ 1)
+    (hSL : |val sl| ≤ 1 / 2 ^ 52 * |val sh|) (hCL : |val cl| ≤ 1 / 2 ^ 52)
+    (hεt1 : εt ≤ 1 / 2 ^ 60)
+    (htS : |val sh + val sl - Real.sin a| ≤ εt * |Real.sin a|)
+    (htC : |val ch + val cl - Real.cos a| ≤ εt)
+    (hch0 : val ch = 0 ∨ 1 / 256 ≤ |val ch|) (hsh0 : val sh = 0 ∨ 1 / 64 ≤ |val sh|)
+    (hh : |val rh| ≤ 1 / 80) (hl : |val rl| ≤ 1 / 2 ^ 50 * |val rh|)
+    (hrh0 : val rh = 0 ∨ 1 / 2 ^ 200 ≤ |val rh|)
+    (hX : Real.sin X = Real.sin (a + r)) (hred : |val rh + val rl - r| ≤ δ)
+    (hδ : δ ≤ 1 / 2 ^ 120) (hlow : 1 / 2 ^ 61 ≤ |Real.sin X|)
+    (hrel : 1 / 2 ^ 58 * |Real.sin a| + 1 / 2 ^ 57 * |r| ≤ G * |Real.sin (a + r)|)
+    (hG : G ≤ 1 / 2 ^ 55) :
+    Fin64 ((d1KS S1 S2 S3 C2 C3 MH sh sl ch cl rh rl).1 + (d1KS S1 S2 S3 C2 C3 MH sh sl ch cl rh rl).2) ∧
+      |val ((d1KS S1 S2 S3 C2 C3 MH sh sl ch cl rh rl).1 + (d1KS S1 S2 S3 C2 C3 MH sh sl ch cl rh rl).2) -
+        Real.sin X| ≤ ulp (Real.sin X) := by
+  obtain ⟨f0, f1, hk⟩ := d1K_round fS1 fS2 fS3 fC2 fC3 fMH fsh fsl fch fcl frh frl hS1 hS2 hS3
+    hC2 hC3 hMH hεc hεc1 hεs hεs1 hpolyc hpolys (Real.abs_sin_le_one a) (Real.abs_cos_le_one a)
+    hSH hCH hSL hCL hεt1 htS htC hch0 hsh0 hh hl hrh0
+  generalize (d1KS S1 S2 S3 C2 C3 MH sh sl ch cl rh rl).1 = s0 at *
+  generalize (d1KS S1 S2 S3 C2 C3 MH sh sl ch cl rh rl).2 = t at *
+  rw [← Real.sin_add, ← add_assoc] at hk
+  -- the reduction
+  have hsr : |Real.sin (a + (val rh + val rl)) - Real.sin (a + r)| ≤ δ := by
+    refine (Real.abs_sin_sub_sin_le _ _).trans ?_
+    rw [show a + (val rh + val rl) - (a + r) = val rh + val rl - r by ring]; exact hred
+  rw [← add_assoc] at hsr
+  have hhr : |val rh| ≤ |r| + δ + 1 / 2 ^ 50 * |val rh| := by
+    have : |val rh| ≤ |val rh + val rl - r| + |r| + |val rl| := by
+      have e : val rh = (val rh + val rl - r) + r - val rl := by ring
+      calc |val rh| = |(val rh + val rl - r) + r - val rl| := by rw [← e]
+        _ ≤ |(val rh + val rl - r) + r| + |val rl| := abs_sub _ _
+        _ ≤ _ := by linarith [abs_add_le (val rh + val rl - r) r]
+    linarith
+  have hhr' : 1 / 2 ^ 58 * |val rh| ≤ 1 / 2 ^ 57 * |r| + 1 / 2 ^ 57 * δ := by
+    have : |val rh| * (1 - 1 / 2 ^ 50) ≤ |r| + δ := by linarith
+    nlinarith [abs_nonneg (val rh), abs_nonneg r]
+  have hδ0 : 0 ≤ δ := (abs_nonneg _).trans hred
+  -- the sum before its rounding is within `2^-54·|sin x|`
+  have hpre : |val s0 + val t - Real.sin X| ≤ 1 / 2 ^ 54 * |Real.sin X| := by
+    rw [hX]
+    have e : val s0 + val t - Real.sin (a + r) =
+        (val s0 + val t - Real.sin (a + val rh + val rl)) +
+          (Real.sin (a + val rh + val rl) - Real.sin (a + r)) := by ring
+    rw [e]
+    refine (abs_add_le _ _).trans ?_
+    rw [hX] at hlow
+    have hG' : G * |Real.sin (a + r)| ≤ 1 / 2 ^ 55 * |Real.sin (a + r)| :=
+      mul_le_mul_of_nonneg_right hG (abs_nonneg _)
+    have habs : 1 / 2 ^ 180 + δ + 1 / 2 ^ 57 * δ ≤ 1 / 2 ^ 56 * |Real.sin (a + r)| := by
+      have : 1 / 2 ^ 56 * (1 / 2 ^ 61) ≤ 1 / 2 ^ 56 * |Real.sin (a + r)| :=
+        mul_le_mul_of_nonneg_left hlow (by norm_num)
+      linarith
+    linarith
+  have fsum : Fin64 (s0 + t) := by
+    apply add_fin f0 f1
+    have : |Real.sin X| ≤ 1 := Real.abs_sin_le_one X
+    have h2 : |val s0 + val t| ≤ 2 := by
+      have := abs_le_of_sub hpre; linarith
+    exact h2.trans (le_trans (by norm_num) two64_le)
+  refine ⟨fsum, ?_⟩
+  rw [add_val fsum]
+  exact faithful (hpre.trans (half_ulp64 _))
+
+end Mathri.Sin
