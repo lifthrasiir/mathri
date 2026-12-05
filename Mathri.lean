@@ -39,6 +39,7 @@ import Mathri.Sin.CRInst
 import Mathri.Sin.CRSpec
 import Mathri.Sin.D1Kernel
 import Mathri.Sin.D1Table
+import Mathri.Sin.D1Poly
 import Mathri.Sin.D1Core
 import Mathri.TMD.Sinf
 import Mathri.Emit.C

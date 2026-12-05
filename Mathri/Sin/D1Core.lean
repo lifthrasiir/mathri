@@ -75,12 +75,10 @@ theorem sin_ge_dist (w : ℝ) :
     rw [Real.sin_neg] at this
     exact this.trans (neg_le_abs _)
 
-/-- **The per-entry budget, for every entry.** Within `π/256·(1 + 2^-10)` of `kπ/128`, `|sin|`
-is at least `0.6·|r|` (no multiple of π is nearer than `|r|·0.99`), and `|sin(kπ/128)|` at most
-`|sin(kπ/128 + r)| + |r|`. -/
-theorem d1_budget (k : ℤ) {r : ℝ} (hr : |r| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10)) :
-    1 / 2 ^ 58 * |Real.sin (k * Real.pi / 128)| + 1 / 2 ^ 57 * |r| ≤
-      1 / 2 ^ 55 * |Real.sin (k * Real.pi / 128 + r)| := by
+/-- Within `π/256·(1 + 2^-10)` of `kπ/128`, `|sin|` is at least `0.6·|r|`: no multiple of π is
+nearer than `0.99·|r|`. -/
+theorem d1_sin_ge (k : ℤ) {r : ℝ} (hr : |r| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10)) :
+    3 / 5 * |r| ≤ |Real.sin (k * Real.pi / 128 + r)| := by
   have hpi := Real.pi_pos
   have hpi3 := Real.pi_gt_three
   have hpi4 := Real.pi_le_four
@@ -113,6 +111,14 @@ theorem d1_budget (k : ℤ) {r : ℝ} (hr : |r| ≤ Real.pi / 256 * (1 + 1 / 2 ^
       nlinarith [Real.pi_lt_d2]
     have := mul_le_mul_of_nonneg_left hz (by positivity : (0 : ℝ) ≤ 2 / Real.pi)
     linarith
+  exact hS
+
+/-- **The per-entry budget, for every entry**: `|sin(kπ/128)|` is at most
+`|sin(kπ/128 + r)| + |r|`, and `|r|` at most `|sin(kπ/128 + r)|/0.6`. -/
+theorem d1_budget (k : ℤ) {r : ℝ} (hr : |r| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10)) :
+    1 / 2 ^ 58 * |Real.sin (k * Real.pi / 128)| + 1 / 2 ^ 57 * |r| ≤
+      1 / 2 ^ 55 * |Real.sin (k * Real.pi / 128 + r)| := by
+  have hS := d1_sin_ge k hr
   have hsa : |Real.sin (k * Real.pi / 128)| ≤ |Real.sin (k * Real.pi / 128 + r)| + |r| := by
     have := Real.abs_sin_sub_sin_le (k * Real.pi / 128) (k * Real.pi / 128 + r)
     rw [show k * Real.pi / 128 - (k * Real.pi / 128 + r) = -r by ring, abs_neg] at this
@@ -130,13 +136,13 @@ set_option maxHeartbeats 1000000 in
 set_option maxRecDepth 20000 in
 /-- **The faithful core.** The kernel's hypotheses (`d1K_round`), the reduction within `δ`, the
 per-entry budget and the lower bound of `|sin x|` give a finite result within one ulp. -/
-theorem d1_core {S1 S2 S3 C2 C3 MH sh sl ch cl rh rl : Binary64} {X a r εt εc εs G δ : ℝ}
+theorem d1_core {S1 S2 S3 C2 C3 MH sh sl ch cl rh rl : Binary64} {k : ℤ} {X r εt εc εs δ : ℝ}
     (fS1 : Fin64 S1) (fS2 : Fin64 S2) (fS3 : Fin64 S3) (fC2 : Fin64 C2) (fC3 : Fin64 C3)
     (fMH : Fin64 MH) (fsh : Fin64 sh) (fsl : Fin64 sl) (fch : Fin64 ch) (fcl : Fin64 cl)
     (frh : Fin64 rh) (frl : Fin64 rl)
     (hS1 : |val S1| ≤ 1 / 5) (hS2 : |val S2| ≤ 1 / 64) (hS3 : |val S3| ≤ 1 / 1024)
     (hC2 : |val C2| ≤ 1 / 16) (hC3 : |val C3| ≤ 1 / 256) (hMH : val MH = -1 / 2)
-    (hεc : 0 ≤ εc) (hεc1 : εc ≤ 1 / 2 ^ 55) (hεs : 0 ≤ εs) (hεs1 : εs ≤ 1 / 2 ^ 55)
+    (hεc : 0 ≤ εc) (hεc1 : εc ≤ 1 / 2 ^ 52) (hεs : 0 ≤ εs) (hεs1 : εs ≤ 1 / 2 ^ 52)
     (hpolyc : |Real.cos (val rh) - 1 - val rh * val rh *
       (-1 / 2 + val rh * val rh * (val C2 + val rh * val rh * val C3))| ≤ εc * (val rh * val rh))
     (hpolys : |Real.sin (val rh) - val rh - val rh * (val rh * val rh) *
@@ -145,18 +151,21 @@ theorem d1_core {S1 S2 S3 C2 C3 MH sh sl ch cl rh rl : Binary64} {X a r εt εc 
     (hSH : |val sh| ≤ 1) (hCH : |val ch| ≤ 1)
     (hSL : |val sl| ≤ 1 / 2 ^ 52 * |val sh|) (hCL : |val cl| ≤ 1 / 2 ^ 52)
     (hεt1 : εt ≤ 1 / 2 ^ 60)
-    (htS : |val sh + val sl - Real.sin a| ≤ εt * |Real.sin a|)
-    (htC : |val ch + val cl - Real.cos a| ≤ εt)
+    (htS : |val sh + val sl - Real.sin (k * Real.pi / 128)| ≤ εt * |Real.sin (k * Real.pi / 128)|)
+    (htC : |val ch + val cl - Real.cos (k * Real.pi / 128)| ≤ εt)
     (hch0 : val ch = 0 ∨ 1 / 256 ≤ |val ch|) (hsh0 : val sh = 0 ∨ 1 / 64 ≤ |val sh|)
-    (hh : |val rh| ≤ 1 / 80) (hl : |val rl| ≤ 1 / 2 ^ 50 * |val rh|)
+    (hh : |val rh| ≤ 1 / 80) (hl : |val rl| ≤ 1 / 2 ^ 50 * |val rh| + 1 / 2 ^ 70)
     (hrh0 : val rh = 0 ∨ 1 / 2 ^ 200 ≤ |val rh|)
-    (hX : Real.sin X = Real.sin (a + r)) (hred : |val rh + val rl - r| ≤ δ)
-    (hδ : δ ≤ 1 / 2 ^ 120) (hlow : 1 / 2 ^ 61 ≤ |Real.sin X|)
-    (hrel : 1 / 2 ^ 58 * |Real.sin a| + 1 / 2 ^ 57 * |r| ≤ G * |Real.sin (a + r)|)
-    (hG : G ≤ 1 / 2 ^ 55) :
+    (hX : Real.sin X = Real.sin (k * Real.pi / 128 + r))
+    (hr : |r| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10)) (hred : |val rh + val rl - r| ≤ δ)
+    (hδ : δ ≤ 1 / 2 ^ 62 * |r| + 1 / 2 ^ 125) (hlow : 1 / 2 ^ 61 ≤ |Real.sin X|) :
     Fin64 ((d1KS S1 S2 S3 C2 C3 MH sh sl ch cl rh rl).1 + (d1KS S1 S2 S3 C2 C3 MH sh sl ch cl rh rl).2) ∧
       |val ((d1KS S1 S2 S3 C2 C3 MH sh sl ch cl rh rl).1 + (d1KS S1 S2 S3 C2 C3 MH sh sl ch cl rh rl).2) -
         Real.sin X| ≤ ulp (Real.sin X) := by
+  set a := k * Real.pi / 128 with ha
+  have hrel := d1_budget k hr
+  have hge := d1_sin_ge k hr
+  rw [← ha] at hrel hge
   obtain ⟨f0, f1, hk⟩ := d1K_round fS1 fS2 fS3 fC2 fC3 fMH fsh fsl fch fcl frh frl hS1 hS2 hS3
     hC2 hC3 hMH hεc hεc1 hεs hεs1 hpolyc hpolys (Real.abs_sin_le_one a) (Real.abs_cos_le_one a)
     hSH hCH hSL hCL hεt1 htS htC hch0 hsh0 hh hl hrh0
@@ -168,15 +177,15 @@ theorem d1_core {S1 S2 S3 C2 C3 MH sh sl ch cl rh rl : Binary64} {X a r εt εc 
     refine (Real.abs_sin_sub_sin_le _ _).trans ?_
     rw [show a + (val rh + val rl) - (a + r) = val rh + val rl - r by ring]; exact hred
   rw [← add_assoc] at hsr
-  have hhr : |val rh| ≤ |r| + δ + 1 / 2 ^ 50 * |val rh| := by
+  have hhr : |val rh| ≤ |r| + δ + 1 / 2 ^ 50 * |val rh| + 1 / 2 ^ 70 := by
     have : |val rh| ≤ |val rh + val rl - r| + |r| + |val rl| := by
       have e : val rh = (val rh + val rl - r) + r - val rl := by ring
       calc |val rh| = |(val rh + val rl - r) + r - val rl| := by rw [← e]
         _ ≤ |(val rh + val rl - r) + r| + |val rl| := abs_sub _ _
         _ ≤ _ := by linarith [abs_add_le (val rh + val rl - r) r]
     linarith
-  have hhr' : 1 / 2 ^ 58 * |val rh| ≤ 1 / 2 ^ 57 * |r| + 1 / 2 ^ 57 * δ := by
-    have : |val rh| * (1 - 1 / 2 ^ 50) ≤ |r| + δ := by linarith
+  have hhr' : 1 / 2 ^ 58 * |val rh| ≤ 1 / 2 ^ 57 * |r| + 1 / 2 ^ 57 * δ + 1 / 2 ^ 127 := by
+    have : |val rh| * (1 - 1 / 2 ^ 50) ≤ |r| + δ + 1 / 2 ^ 70 := by linarith
     nlinarith [abs_nonneg (val rh), abs_nonneg r]
   have hδ0 : 0 ≤ δ := (abs_nonneg _).trans hred
   -- the sum before its rounding is within `2^-54·|sin x|`
@@ -188,11 +197,11 @@ theorem d1_core {S1 S2 S3 C2 C3 MH sh sl ch cl rh rl : Binary64} {X a r εt εc 
     rw [e]
     refine (abs_add_le _ _).trans ?_
     rw [hX] at hlow
-    have hG' : G * |Real.sin (a + r)| ≤ 1 / 2 ^ 55 * |Real.sin (a + r)| :=
-      mul_le_mul_of_nonneg_right hG (abs_nonneg _)
-    have habs : 1 / 2 ^ 180 + δ + 1 / 2 ^ 57 * δ ≤ 1 / 2 ^ 56 * |Real.sin (a + r)| := by
-      have : 1 / 2 ^ 56 * (1 / 2 ^ 61) ≤ 1 / 2 ^ 56 * |Real.sin (a + r)| :=
-        mul_le_mul_of_nonneg_left hlow (by norm_num)
+    have habs : 1 / 2 ^ 118 + 1 / 2 ^ 127 + δ + 1 / 2 ^ 57 * δ ≤
+        1 / 2 ^ 56 * |Real.sin (a + r)| := by
+      have hδ1 : δ ≤ 1 / 2 ^ 60 := by
+        have : |r| ≤ 1 := hr.trans (by nlinarith [Real.pi_le_four])
+        linarith
       linarith
     linarith
   have fsum : Fin64 (s0 + t) := by
