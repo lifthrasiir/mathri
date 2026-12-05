@@ -1,0 +1,217 @@
+/-
+Generators of straight-line word programs (`Mathri.IR.Lin`), with Hoare triples over `run`.
+
+A generator (`Gen α`) takes the number of words computed so far and returns instructions and a
+result (typically indices of words). `Spec ρ₀ g P Q` says: from any words satisfying `P`, running
+the instructions only appends words, and the extended list satisfies `Q` of the result. Facts
+about words already computed survive (`Has`, `Limbs` and `lval` are stable under appending).
+
+Long integers are lists of word indices, little-endian, each word a 32-bit limb (`Limbs`), worth
+`lval` (Horner form, base `2^32`).
+-/
+import Mathri.IR.Lin
+
+namespace Mathri.IR.Lin
+
+open Mathri.IR
+
+variable {Γ₀ : List Ty}
+
+/-- A generator: from the current number of words, instructions and a result. -/
+def Gen (α : Type) : Type := ℕ → List Ins × α
+
+namespace Gen
+
+def pure {α : Type} (a : α) : Gen α := fun _ => ([], a)
+
+def bind {α β : Type} (g : Gen α) (f : α → Gen β) : Gen β := fun n =>
+  let r := g n
+  let s := f r.2 (n + r.1.length)
+  (r.1 ++ s.1, s.2)
+
+instance : Monad Gen where
+  pure := Gen.pure
+  bind := Gen.bind
+
+/-- Emit one instruction; its word's index. -/
+def emit (i : Ins) : Gen ℕ := fun n => ([i], n)
+
+end Gen
+
+/-! ## Facts about words -/
+
+/-- Word `i` exists and is `w`. -/
+def Has (vs : List (BitVec 64)) (i : ℕ) (w : BitVec 64) : Prop := i < vs.length ∧ vs.getD i 0 = w
+
+/-- The words of `a` exist and are 32-bit limbs. -/
+def Limbs (vs : List (BitVec 64)) (a : List ℕ) : Prop :=
+  ∀ ix ∈ a, ix < vs.length ∧ (vs.getD ix 0).toNat < 2 ^ 32
+
+/-- The value of the limbs `a`, little-endian in base `2^32`. -/
+def lval (vs : List (BitVec 64)) : List ℕ → ℕ
+  | [] => 0
+  | ix :: a => (vs.getD ix 0).toNat + 2 ^ 32 * lval vs a
+
+theorem Has.ext {vs : List (BitVec 64)} {i : ℕ} {w : BitVec 64} (h : Has vs i w) (ws : List (BitVec 64)) :
+    Has (vs ++ ws) i w :=
+  ⟨by rw [List.length_append]; exact Nat.lt_add_right _ h.1, by rw [List.getD_append _ _ _ _ h.1, h.2]⟩
+
+theorem Limbs.ext {vs : List (BitVec 64)} {a : List ℕ} (h : Limbs vs a) (ws : List (BitVec 64)) :
+    Limbs (vs ++ ws) a := fun ix hix => by
+  obtain ⟨h1, h2⟩ := h ix hix
+  exact ⟨by rw [List.length_append]; exact Nat.lt_add_right _ h1, by rwa [List.getD_append _ _ _ _ h1]⟩
+
+theorem lval_ext {vs : List (BitVec 64)} : ∀ {a : List ℕ}, (∀ ix ∈ a, ix < vs.length) →
+    ∀ ws, lval (vs ++ ws) a = lval vs a
+  | [], _, _ => rfl
+  | ix :: a, h, ws => by
+      simp only [lval]
+      rw [List.getD_append _ _ _ _ (h ix (by simp)), lval_ext (fun j hj => h j (by simp [hj])) ws]
+
+theorem Limbs.cons {vs : List (BitVec 64)} {ix : ℕ} {a : List ℕ} :
+    Limbs vs (ix :: a) ↔ (ix < vs.length ∧ (vs.getD ix 0).toNat < 2 ^ 32) ∧ Limbs vs a := by
+  simp [Limbs]
+
+theorem lval_lt {vs : List (BitVec 64)} : ∀ {a : List ℕ}, Limbs vs a → lval vs a < 2 ^ (32 * a.length)
+  | [], _ => by simp [lval]
+  | ix :: a, h => by
+      obtain ⟨⟨-, h1⟩, h2⟩ := Limbs.cons.1 h
+      have h3 := lval_lt h2
+      rw [lval, List.length_cons, Nat.mul_succ, Nat.pow_add]
+      calc (vs.getD ix 0).toNat + 2 ^ 32 * lval vs a < 2 ^ 32 + 2 ^ 32 * lval vs a := by omega
+        _ = 2 ^ 32 * (lval vs a + 1) := by ring
+        _ ≤ 2 ^ 32 * 2 ^ (32 * a.length) := Nat.mul_le_mul_left _ h3
+        _ = _ := Nat.mul_comm _ _
+
+/-! ## Triples -/
+
+/-- From words satisfying `P`, the instructions only append, and the result satisfies `Q`. -/
+def Spec (ρ₀ : Env Γ₀) {α : Type} (g : Gen α) (P : List (BitVec 64) → Prop)
+    (Q : α → List (BitVec 64) → Prop) : Prop :=
+  ∀ vs, P vs → ∃ ws, run ρ₀ (g vs.length).1 vs = vs ++ ws ∧ Q (g vs.length).2 (vs ++ ws)
+
+namespace Spec
+
+variable {ρ₀ : Env Γ₀}
+
+theorem pure' {α : Type} {P : List (BitVec 64) → Prop} {Q : α → List (BitVec 64) → Prop} {a : α}
+    (h : ∀ vs, P vs → Q a vs) : Spec ρ₀ (Gen.pure a) P Q :=
+  fun vs hp => ⟨[], by simp [Gen.pure, run], by rw [List.append_nil]; exact h vs hp⟩
+
+theorem pure {α : Type} {P : List (BitVec 64) → Prop} {Q : α → List (BitVec 64) → Prop} {a : α}
+    (h : ∀ vs, P vs → Q a vs) : Spec ρ₀ (Pure.pure a : Gen α) P Q := pure' h
+
+theorem bind {α β : Type} {g : Gen α} {f : α → Gen β} {P : List (BitVec 64) → Prop}
+    {Q : α → List (BitVec 64) → Prop} {R : β → List (BitVec 64) → Prop}
+    (hg : Spec ρ₀ g P Q) (hf : ∀ a, Spec ρ₀ (f a) (Q a) R) : Spec ρ₀ (g >>= f) P R := by
+  intro vs hp
+  obtain ⟨ws, hrun, hq⟩ := hg vs hp
+  have hlen : (vs ++ ws).length = vs.length + (g vs.length).1.length := by
+    rw [← hrun, run_length]
+  obtain ⟨ws', hrun', hr⟩ := hf _ (vs ++ ws) hq
+  rw [hlen] at hrun' hr
+  refine ⟨ws ++ ws', ?_, ?_⟩
+  · change run ρ₀ ((g vs.length).1 ++ _) vs = _
+    rw [run_append, hrun, hrun', List.append_assoc]
+  · rw [← List.append_assoc]; exact hr
+
+theorem conseq {α : Type} {g : Gen α} {P P' : List (BitVec 64) → Prop}
+    {Q Q' : α → List (BitVec 64) → Prop} (h : Spec ρ₀ g P Q) (hP : ∀ vs, P' vs → P vs)
+    (hQ : ∀ a vs, Q a vs → Q' a vs) : Spec ρ₀ g P' Q' := fun vs hp => by
+  obtain ⟨ws, h1, h2⟩ := h vs (hP vs hp)
+  exact ⟨ws, h1, hQ _ _ h2⟩
+
+/-- Facts that survive appending survive a generator. -/
+theorem frame {α : Type} {g : Gen α} {P : List (BitVec 64) → Prop} {Q : α → List (BitVec 64) → Prop}
+    {F : List (BitVec 64) → Prop} (hF : ∀ vs ws, F vs → F (vs ++ ws)) (h : Spec ρ₀ g P Q) :
+    Spec ρ₀ g (fun vs => P vs ∧ F vs) (fun a vs => Q a vs ∧ F vs) := fun vs hp => by
+  obtain ⟨ws, h1, h2⟩ := h vs hp.1
+  exact ⟨ws, h1, h2, hF _ _ hp.2⟩
+
+/-- One instruction: its word is what it computes from the words before. -/
+theorem emit {i : Ins} {w : BitVec 64} {F : List (BitVec 64) → Prop}
+    (hF : ∀ vs ws, F vs → F (vs ++ ws)) :
+    Spec ρ₀ (Gen.emit i) (fun vs => i.sem ρ₀ vs = w ∧ F vs) (fun n vs => Has vs n w ∧ F vs) := by
+  intro vs ⟨hw, hf⟩
+  refine ⟨[i.sem ρ₀ vs], rfl, ⟨by simp [Gen.emit], ?_⟩, hF _ _ hf⟩
+  simp [Gen.emit, hw]
+
+/-- One instruction, then the rest from exactly the words with its word appended. -/
+theorem emit_bind {i : Ins} {β : Type} {f : ℕ → Gen β} {P : List (BitVec 64) → Prop}
+    {R : β → List (BitVec 64) → Prop}
+    (h : ∀ vs, P vs → Spec ρ₀ (f vs.length) (fun vs' => vs' = vs ++ [i.sem ρ₀ vs]) R) :
+    Spec ρ₀ (Gen.emit i >>= f) P R := by
+  refine bind (Q := fun n vs' => ∃ vs0, P vs0 ∧ n = vs0.length ∧ vs' = vs0 ++ [i.sem ρ₀ vs0]) ?_ ?_
+  · intro vs hp
+    exact ⟨[i.sem ρ₀ vs], rfl, vs, hp, rfl, rfl⟩
+  · intro a vs' ⟨vs0, hp, ha, hv⟩
+    subst ha
+    exact h vs0 hp vs' hv
+
+/-- Fix the starting words. -/
+theorem intro {α : Type} {g : Gen α} {P : List (BitVec 64) → Prop} {Q : α → List (BitVec 64) → Prop}
+    (h : ∀ vs0, P vs0 → Spec ρ₀ g (fun vs => vs = vs0) Q) : Spec ρ₀ g P Q :=
+  fun vs hp => h vs hp vs rfl
+
+/-- One instruction computing `w` under a stable `P`, then the rest, knowing where `w` is. -/
+theorem emit_bind_has {i : Ins} {w : BitVec 64} {β : Type} {f : ℕ → Gen β}
+    {P : List (BitVec 64) → Prop} {R : β → List (BitVec 64) → Prop}
+    (hP : ∀ vs ws, P vs → P (vs ++ ws)) (hw : ∀ vs, P vs → i.sem ρ₀ vs = w)
+    (h : ∀ n, Spec ρ₀ (f n) (fun vs => P vs ∧ Has vs n w) R) :
+    Spec ρ₀ (Gen.emit i >>= f) P R :=
+  bind ((emit (F := P) hP).conseq (fun vs hp => ⟨hw vs hp, hp⟩) (fun _ _ h => ⟨h.2, h.1⟩)) h
+
+end Spec
+
+/-- Extensions of `vs0` are stable. -/
+theorem ext_stable (vs0 : List (BitVec 64)) :
+    ∀ vs ws, (∃ us, vs = vs0 ++ us) → ∃ us, vs ++ ws = vs0 ++ us := fun _ ws ⟨us, h⟩ =>
+  ⟨us ++ ws, by rw [h, List.append_assoc]⟩
+
+theorem has_stable {P : List (BitVec 64) → Prop} (hP : ∀ vs ws, P vs → P (vs ++ ws)) (n : ℕ) (w : BitVec 64) :
+    ∀ vs ws, (P vs ∧ Has vs n w) → (P (vs ++ ws) ∧ Has (vs ++ ws) n w) := fun vs ws h =>
+  ⟨hP vs ws h.1, h.2.ext ws⟩
+
+/-- A word of `vs0` keeps its value in every extension. -/
+theorem Has.of_ext {vs0 vs : List (BitVec 64)} {i : ℕ} (h : i < vs0.length) (he : ∃ us, vs = vs0 ++ us) :
+    Has vs i (vs0.getD i 0) := by
+  obtain ⟨us, rfl⟩ := he
+  exact (show Has vs0 i (vs0.getD i 0) from ⟨h, rfl⟩).ext us
+
+/-! ## Words as numbers -/
+
+/-- The word as a number, by index. -/
+abbrev wv (vs : List (BitVec 64)) (i : ℕ) : ℕ := (vs.getD i 0).toNat
+
+theorem wv_append_left {vs : List (BitVec 64)} {i : ℕ} (h : i < vs.length) (ws : List (BitVec 64)) :
+    wv (vs ++ ws) i = wv vs i := by
+  simp only [wv]; rw [List.getD_append _ _ _ _ h]
+
+theorem wv_append_last (vs : List (BitVec 64)) (w : BitVec 64) : wv (vs ++ [w]) vs.length = w.toNat := by
+  simp [wv]
+
+/-! ## What instructions compute, from facts -/
+
+section Sem
+
+variable {ρ₀ : Env Γ₀} {vs : List (BitVec 64)} {i j : ℕ} {x y : BitVec 64}
+
+theorem sem_add (hx : Has vs i x) (hy : Has vs j y) : (Ins.add i j).sem ρ₀ vs = x + y := by
+  simp only [Ins.sem]; rw [hx.2, hy.2]
+theorem sem_sub (hx : Has vs i x) (hy : Has vs j y) : (Ins.sub i j).sem ρ₀ vs = x - y := by
+  simp only [Ins.sem]; rw [hx.2, hy.2]
+theorem sem_mul (hx : Has vs i x) (hy : Has vs j y) : (Ins.mul i j).sem ρ₀ vs = x * y := by
+  simp only [Ins.sem]; rw [hx.2, hy.2]
+theorem sem_and (hx : Has vs i x) (hy : Has vs j y) : (Ins.and i j).sem ρ₀ vs = x &&& y := by
+  simp only [Ins.sem]; rw [hx.2, hy.2]
+theorem sem_or (hx : Has vs i x) (hy : Has vs j y) : (Ins.or i j).sem ρ₀ vs = x ||| y := by
+  simp only [Ins.sem]; rw [hx.2, hy.2]
+theorem sem_shr (hx : Has vs i x) (s : ℕ) : (Ins.shr i s).sem ρ₀ vs = x >>> s := by
+  simp only [Ins.sem]; rw [hx.2]
+theorem sem_shl (hx : Has vs i x) (s : ℕ) : (Ins.shl i s).sem ρ₀ vs = x <<< s := by
+  simp only [Ins.sem]; rw [hx.2]
+theorem sem_const (w : BitVec 64) : (Ins.const w).sem ρ₀ vs = w := rfl
+
+end Sem
+
+end Mathri.IR.Lin
