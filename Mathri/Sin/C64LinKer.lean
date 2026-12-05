@@ -145,8 +145,9 @@ theorem c64Hor_le224 (z : ℕ) : ∀ cs : List ℕ, c64Desc cs = true → c64Hor
 /-- The table `c64T` as one number, 8 limbs an entry. -/
 def c64TN : ℕ := ((List.range 65).map fun i => c64T.getD i 0 * 2 ^ (256 * i)).sum
 
-/-- The limbs of `c64TN`: the table the program reads. -/
-def c64TL : List (BitVec 64) := digitTab c64TN 520
+/-- The limbs of `c64TN`, padded to 1024 words (the emitter wants tables of a power-of-two length):
+the table the program reads. -/
+def c64TL : List (BitVec 64) := digitTab c64TN 1024
 
 theorem c64TN_ok : (List.range 65).all (fun i => c64TN / 2 ^ (256 * i) % 2 ^ 256 == c64T.getD i 0 &&
     decide (c64T.getD i 0 ≤ 2 ^ 224)) = true := by decide +kernel
@@ -350,7 +351,7 @@ theorem gKer_spec (ρ₀ : Env Γ₀) {j bit : ℕ} {f : List ℕ} {J : BitVec 6
     (fun vs hv => by rw [sem_shl (hiS.mono (by ext_tac)), vsh _ hISb]) fun bS vs23 e23 hbS => ?_
   refine Spec.emit_step (w := BitVec.ofNat 64 (8 * IC))
     (fun vs hv => by rw [sem_shl (hiC.mono (by ext_tac)), vsh _ hICb]) fun bC vs24 e24 hbC => ?_
-  have hTL : c64TL.length = 520 := by simp [c64TL, digitTab]
+  have hTL : c64TL.length = 1024 := by simp [c64TL, digitTab]
   have vS8 : (BitVec.ofNat 64 (8 * IS)).toNat = 8 * IS := by rw [BitVec.toNat_ofNat]; omega
   have vC8 : (BitVec.ofNat 64 (8 * IC)).toNat = 8 * IC := by rw [BitVec.toNat_ofNat]; omega
   refine Spec.gen_step (tabLimbs_spec ρ₀ (ws := c64TL) (base := bS) (b := BitVec.ofNat 64 (8 * IS))
