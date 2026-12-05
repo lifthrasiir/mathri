@@ -99,6 +99,23 @@ theorem c64Bits_spec {N : ℕ} (hlo : 2 ^ 162 ≤ N) (hhi : N < 2 ^ 225) (s : Bo
     rw [show ((2 ^ 52 + 0 : ℕ) : ℝ) = 2 ^ 52 by norm_num, show ((2 ^ 53 : ℕ) : ℝ) = 2 ^ 53 by norm_num]
     ring
 
+/-- The word fits in 64 bits. -/
+theorem c64Bits_lt {N : ℕ} (hlo : 2 ^ 162 ≤ N) (hhi : N < 2 ^ 225) (s : Bool) : c64Bits N s < 2 ^ 64 := by
+  have hN0 : N ≠ 0 := by positivity
+  set L := N.log2 with hL
+  have hL2 : L < 225 := (Nat.log2_lt hN0).2 hhi
+  have hL1 : 162 ≤ L := (Nat.le_log2 hN0).2 hlo
+  have hH : roundShiftRightEven (shiftRightJam N (L - 63)) 11 = Model.roundMantissaToLeadingBitEven N 52 := by
+    rw [show 11 = (L - 52) - (L - 63) by omega, roundShiftRightEven_shiftRightJam _ _ _ (by omega),
+      Model.roundMantissaToLeadingBitEven]
+    simp only [show (52 ≤ N.log2) = True from eq_true (by omega), ite_true]
+    rfl
+  have hH2 : Model.roundMantissaToLeadingBitEven N 52 ≤ 2 ^ 53 := by
+    have := Model.roundMantissaToLeadingBitEven_le_pow2_succ N 52; simpa [Model.pow2] using this
+  unfold c64Bits
+  rw [← hL, hH]
+  split <;> omega
+
 /-- `±RN` of a fixed-point magnitude with a sign. -/
 theorem roundAt_c64Val (R : ℕ × Bool) :
     Model.roundAt fmt (c64Val R) = (if R.2 then -1 else 1) * Model.roundAt fmt ((R.1 : ℝ) / 2 ^ 224) := by
