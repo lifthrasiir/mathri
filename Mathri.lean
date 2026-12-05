@@ -54,5 +54,6 @@ import Mathri.Sin.D1P29
 import Mathri.Sin.D1P29F
 import Mathri.Sin.D1IR
 import Mathri.TMD.Sinf
+import Mathri.TMD.Sin
 import Mathri.Emit.C
 import Mathri.Gen.All
