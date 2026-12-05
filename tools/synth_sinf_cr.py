@@ -125,7 +125,10 @@ def tab_ok(T):
 
 def lean_q(q):
     q = F(q)
-    return f'({q.numerator} / {q.denominator})' if q.denominator != 1 else f'({q.numerator})'
+    # typed operands: an untyped `(n / d)` in a long list takes Lean ~0.1 s each to elaborate
+    if q.denominator == 1:
+        return f'({q.numerator} : ℚ)'
+    return f'(({q.numerator} : ℚ) / ({q.denominator} : ℚ))'
 
 
 def lean_qs(qs, per=1):
