@@ -22,18 +22,24 @@ structure D1Tab where
 /-- The relative accuracy of the table. -/
 def d1εt : ℚ := 1 / 2 ^ 60
 
+/-- The symmetry, walking the table four values at a time from entry `i`: each entry is `±` the
+entry `crRefl i ≤ 64` of `base` (the first quadrant). The kernel never indexes deep into the
+table, which keeps its check cheap. -/
+def d1Sym (base : List ℚ) : ℕ → List ℚ → Bool
+  | i, a :: b :: c :: d :: rest =>
+    decide (a = (crRefl i).2.1 * base.getD (4 * (crRefl i).1) 0) &&
+    decide (b = (crRefl i).2.1 * base.getD (4 * (crRefl i).1 + 1) 0) &&
+    decide (c = (crRefl i).2.2 * base.getD (4 * (crRefl i).1 + 2) 0) &&
+    decide (d = (crRefl i).2.2 * base.getD (4 * (crRefl i).1 + 3) 0) && d1Sym base (i + 1) rest
+  | _, _ => true
+
 def D1Tab.ok (T : D1Tab) : Bool :=
   let q := fun n => T.qs.getD n 0
   let sLo := fun n => Mathri.Gen.SinPi128.sLo.getD n 0
   let sHi := fun n => Mathri.Gen.SinPi128.sHi.getD n 0
   decide (T.ws.length = 1024) && decide (T.qs.length = 1024) &&
-  (List.range 1024).all (fun n => F64.decodes (T.ws.getD n 0).toNat (q n)) &&
-  -- symmetry
-  (List.range 256).all (fun i =>
-    decide (q (4 * i) = (crRefl i).2.1 * q (4 * (crRefl i).1)) &&
-    decide (q (4 * i + 1) = (crRefl i).2.1 * q (4 * (crRefl i).1 + 1)) &&
-    decide (q (4 * i + 2) = (crRefl i).2.2 * q (4 * (crRefl i).1 + 2)) &&
-    decide (q (4 * i + 3) = (crRefl i).2.2 * q (4 * (crRefl i).1 + 3))) &&
+  (T.ws.zip T.qs).all (fun p => F64.decodes p.1.toNat p.2) &&
+  d1Sym (T.qs.take 260) 0 T.qs &&
   decide (q 0 = 0) && decide (q 1 = 0) && decide (q 258 = 0) && decide (q 259 = 0) &&
   -- the sines `j + 1 = 1..64`, the cosines `j = 0..63`
   (List.range 64).all (fun j =>
@@ -43,6 +49,27 @@ def D1Tab.ok (T : D1Tab) : Bool :=
     decide (1 / 256 ≤ q (4 * j + 2)) && decide (q (4 * j + 2) ≤ 1) &&
     decide (|q (4 * j + 3)| ≤ 1 / 2 ^ 52) &&
     encOK (q (4 * j + 2) + q (4 * j + 3)) (sLo (64 - j)) (sHi (64 - j)) d1εt)
+
+theorem d1Sym_spec {base : List ℚ} : ∀ {i0 : ℕ} {l : List ℚ}, d1Sym base i0 l = true →
+    ∀ i, 4 * i + 3 < l.length →
+      l.getD (4 * i) 0 = (crRefl (i0 + i)).2.1 * base.getD (4 * (crRefl (i0 + i)).1) 0 ∧
+      l.getD (4 * i + 1) 0 = (crRefl (i0 + i)).2.1 * base.getD (4 * (crRefl (i0 + i)).1 + 1) 0 ∧
+      l.getD (4 * i + 2) 0 = (crRefl (i0 + i)).2.2 * base.getD (4 * (crRefl (i0 + i)).1 + 2) 0 ∧
+      l.getD (4 * i + 3) 0 = (crRefl (i0 + i)).2.2 * base.getD (4 * (crRefl (i0 + i)).1 + 3) 0
+  | i0, a :: b :: c :: d :: rest, h, i, hi => by
+    simp only [d1Sym, Bool.and_eq_true, decide_eq_true_eq] at h
+    obtain ⟨⟨⟨⟨ha, hb⟩, hc⟩, hd⟩, hr⟩ := h
+    rcases i with _ | i
+    · simpa using ⟨ha, hb, hc, hd⟩
+    · have := d1Sym_spec hr i (by simp at hi; omega)
+      rw [show i0 + (i + 1) = i0 + 1 + i by ring]
+      simpa [show 4 * (i + 1) = 4 * i + 4 by ring, show 4 * (i + 1) + 1 = 4 * i + 1 + 4 by ring,
+        show 4 * (i + 1) + 2 = 4 * i + 2 + 4 by ring, show 4 * (i + 1) + 3 = 4 * i + 3 + 4 by ring]
+        using this
+  | _, [], _, i, hi => by simp at hi
+  | _, [_], _, i, hi => by simp at hi
+  | _, [_, _], _, i, hi => by simp at hi
+  | _, [_, _, _], _, i, hi => by simp at hi
 
 /-- The facts of a sine pair against the value `s`. -/
 def SinOK (sh sl s : ℝ) : Prop :=
@@ -81,18 +108,30 @@ noncomputable def D1Tab.v (T : D1Tab) (n : ℕ) : ℝ := ((T.qs.getD n 0 : ℚ) 
 theorem D1Tab.decodes_all {T : D1Tab} (hok : T.ok = true) {n : ℕ} (hn : n < 1024) :
     Fin64 (ExecFloat.Binary.ofNatBits (T.ws.getD n 0).toNat : Binary64) ∧
       val (ExecFloat.Binary.ofNatBits (T.ws.getD n 0).toNat : Binary64) = T.v n := by
-  simp only [D1Tab.ok, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range,
-    and_assoc] at hok
-  exact of_decodes (hok.2.2.1 n hn)
+  simp only [D1Tab.ok, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, and_assoc] at hok
+  obtain ⟨hl1, hl2, hdec, -⟩ := hok
+  have hm : (T.ws.getD n 0, T.qs.getD n 0) ∈ T.ws.zip T.qs := by
+    rw [List.getD_eq_getElem _ _ (by omega), List.getD_eq_getElem _ _ (by omega)]
+    have h := List.getElem_mem (l := T.ws.zip T.qs) (n := n) (by simp; omega)
+    rwa [List.getElem_zip] at h
+  have h2 := hdec _ hm
+  dsimp only at h2
+  exact of_decodes h2
 
 theorem D1Tab.entries {T : D1Tab} (hok : T.ok = true) {i : ℕ} (hi : i < 256) :
     SinOK (T.v (4 * i)) (T.v (4 * i + 1)) (Real.sin (i * Real.pi / 128)) ∧
       CosOK (T.v (4 * i + 2)) (T.v (4 * i + 3)) (Real.cos (i * Real.pi / 128)) := by
   simp only [D1Tab.ok, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range,
     and_assoc] at hok
-  obtain ⟨-, -, -, hsym, hq0, hq1, hq258, hq259, hjs⟩ := hok
+  obtain ⟨-, hl2, -, hsym, hq0, hq1, hq258, hq259, hjs⟩ := hok
   obtain ⟨hj64, hsinr, hcosr⟩ := crRefl_spec hi
-  obtain ⟨e0, e1, e2, e3⟩ := hsym i hi
+  have htake : ∀ n, n < 260 → (T.qs.take 260).getD n 0 = T.qs.getD n 0 := by
+    intro n hn
+    rw [List.getD_eq_getElem _ _ (by simp; omega), List.getD_eq_getElem _ _ (by omega),
+      List.getElem_take]
+  obtain ⟨e0, e1, e2, e3⟩ := d1Sym_spec hsym i (by omega)
+  simp only [zero_add] at e0 e1 e2 e3
+  rw [htake _ (by omega)] at e0 e1 e2 e3
   have hσ : (crRefl i).2.1 = 1 ∨ (crRefl i).2.1 = -1 := by unfold crRefl; split_ifs <;> simp
   have hτ : (crRefl i).2.2 = 1 ∨ (crRefl i).2.2 = -1 := by unfold crRefl; split_ifs <;> simp
   generalize (crRefl i).1 = j at hj64 hsinr hcosr e0 e1 e2 e3
