@@ -15,6 +15,9 @@ import Mathri.Gen.MathriSinfP3Cut256
 import Mathri.Gen.MathriSinfP3Cut4
 import Mathri.Gen.MathriSinfCR
 import Mathri.Gen.MathriSinP0
+import Mathri.Gen.MathriSinP2
+import Mathri.Gen.MathriSinP10
+import Mathri.Gen.MathriSinP29
 
 namespace Mathri.Gen
 
@@ -37,7 +40,10 @@ def allCR : List Mathri.Sin.CertifiedSinCR := [
 ]
 
 def all64 : List Mathri.Sin.CertifiedSin64 := [
-  MathriSinP0.certified
+  MathriSinP0.certified,
+  MathriSinP2.certified,
+  MathriSinP10.certified,
+  MathriSinP29.certified
 ]
 
 /-- Every certified function, for the printer and the tests. -/

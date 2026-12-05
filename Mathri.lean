@@ -47,6 +47,10 @@ import Mathri.Sin.D1PHF
 import Mathri.Sin.D1PHR
 import Mathri.Sin.D1Word
 import Mathri.Sin.D1Inst
+import Mathri.Sin.D1Approx
+import Mathri.Sin.D1P2
+import Mathri.Sin.D1P10
+import Mathri.Sin.D1P29
 import Mathri.Sin.D1IR
 import Mathri.TMD.Sinf
 import Mathri.Emit.C

@@ -133,6 +133,49 @@ theorem d1_budget (k : ℤ) {r : ℝ} (hr : |r| ≤ Real.pi / 256 * (1 + 1 / 2 ^
     linarith
   nlinarith [abs_nonneg r, abs_nonneg (Real.sin (k * Real.pi / 128 + r))]
 
+/-- **A kernel's error, relative.** A value within `A·|sin a| + B·|h| + c` of `sin(a + h + l)`, where
+`h + l` is the reduced argument, is within `(3A + 2B + 2^-56)·|sin X|` of `sin X`: the per-entry
+budget (`d1_sin_ge`) bounds `|sin a|` by `3·|sin X|` and `|h|` by `2·|sin X|`. -/
+theorem d1_rel {k : ℤ} {X r δ h l v A B c : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B)
+    (hv : |v - Real.sin (k * Real.pi / 128 + (h + l))| ≤ A * |Real.sin (k * Real.pi / 128)| + B * |h| + c)
+    (hc : c ≤ 1 / 2 ^ 118) (hl : |l| ≤ 1 / 2 ^ 50 * |h| + 1 / 2 ^ 70)
+    (hX : Real.sin X = Real.sin (k * Real.pi / 128 + r))
+    (hr : |r| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10)) (hred : |h + l - r| ≤ δ)
+    (hδ : δ ≤ 1 / 2 ^ 62 * |r| + 1 / 2 ^ 125) (hlow : 1 / 2 ^ 61 ≤ |Real.sin X|) :
+    |v - Real.sin X| ≤ (3 * A + 2 * B + 1 / 2 ^ 56) * |Real.sin X| := by
+  set a := k * Real.pi / 128 with ha
+  have hge : 3 / 5 * |r| ≤ |Real.sin (a + r)| := d1_sin_ge k hr
+  rw [hX] at hlow ⊢
+  set s := Real.sin (a + r) with hs
+  have hs0 : 0 ≤ |s| := abs_nonneg s
+  -- `|sin a| ≤ 3·|s|`
+  have hS : |Real.sin a| ≤ 3 * |s| := by
+    have h1 := Real.abs_sin_sub_sin_le a (a + r)
+    rw [show a - (a + r) = -r by ring, abs_neg] at h1
+    have h2 := abs_sub_abs_le_abs_sub (Real.sin a) s
+    linarith
+  -- `|h| ≤ 2·|s|`
+  have hδs : δ ≤ 1 / 2 ^ 60 * |s| := by linarith
+  have hH : |h| ≤ 2 * |s| := by
+    have e : h = (h + l - r) + r - l := by ring
+    have h1 : |h| ≤ δ + |r| + |l| := by
+      calc |h| = |(h + l - r) + r - l| := by rw [← e]
+        _ ≤ |(h + l - r) + r| + |l| := abs_sub _ _
+        _ ≤ _ := by linarith [abs_add_le (h + l - r) r]
+    linarith
+  have hsin : |Real.sin (a + (h + l)) - s| ≤ δ := by
+    refine (Real.abs_sin_sub_sin_le _ _).trans ?_
+    rw [show a + (h + l) - (a + r) = h + l - r by ring]; exact hred
+  have e1 : A * |Real.sin a| ≤ A * (3 * |s|) := mul_le_mul_of_nonneg_left hS hA
+  have e2 : B * |h| ≤ B * (2 * |s|) := mul_le_mul_of_nonneg_left hH hB
+  have e : v - s = (v - Real.sin (a + (h + l))) + (Real.sin (a + (h + l)) - s) := by ring
+  rw [e]
+  refine (abs_add_le _ _).trans ?_
+  have : (3 * A + 2 * B + 1 / 2 ^ 56) * |s| = A * (3 * |s|) + B * (2 * |s|) + 1 / 2 ^ 56 * |s| := by
+    ring
+  rw [this]
+  linarith
+
 /-- Half an ulp of `v` is at least `2^-54·|v|`. -/
 theorem half_ulp64 (v : ℝ) : 1 / 2 ^ 54 * |v| ≤ ulp v / 2 := by
   have := ulp_ge v

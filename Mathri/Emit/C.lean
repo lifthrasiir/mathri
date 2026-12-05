@@ -20,7 +20,7 @@ Build contract, enforced by the prelude where C can see it:
 The output calls no library function (`nm -u` of the object is empty): bits move through a union,
 `fma` is the builtin.
 
-Lets become `const` locals; tables become `static const` arrays at the top of the function, one per
+Lets become `const` locals, and a let whose variable is unused is dropped; tables become `static const` arrays at the top of the function, one per
 distinct table. A conditional in tail position becomes `if`/`else` with a `return` in
 each arm; elsewhere it is `?:`, and lets inside its arms are hoisted before it (every node is pure,
 so this changes the work done, not the result).
@@ -110,6 +110,19 @@ def shift (n : Nat) (op a : String) (k : Nat) : M String := do
   liftM (m := Except String) (wordC n)
   if k ≥ n then throw s!"shift by {k} of a {n}-bit word"
   return s!"({a} {op} {k})"
+
+/-- Whether the variable `n` (de Bruijn) occurs in the expression. -/
+def uses {Γ : List Ty} {t : Ty} : Exp Γ t → Nat → Bool
+  | .var i, n => Var.idx i == n
+  | .f32 _, _ | .word _, _ | .f64 _, _ => false
+  | .add a b, n | .sub a b, n | .mul a b, n | .xor a b, n | .and a b, n | .or a b, n
+  | .iadd a b, n | .isub a b, n | .imul a b, n | .ult a b, n | .lt a b, n
+  | .add64 a b, n | .sub64 a b, n | .mul64 a b, n => uses a n || uses b n
+  | .fma a b c, n | .fma64 a b c, n | .ite a b c, n => uses a n || uses b n || uses c n
+  | .neg a, n | .abs a, n | .bits a, n | .ofBits a, n | .shl a _, n | .shr a _, n | .zext a, n
+  | .trunc a, n | .table _ a, n | .cvt a, n | .ext a, n | .rnd a, n | .bits64 a, n
+  | .ofBits64 a, n | .cvt64 a, n | .neg64 a, n => uses a n
+  | .let_ e body, n => uses e n || uses body (n + 1)
 
 /-- An expression: the statements to run first, and the C expression. -/
 def expr {Γ : List Ty} {t : Ty} : Exp Γ t → List String → M (Array String × String)
@@ -208,6 +221,7 @@ def expr {Γ : List Ty} {t : Ty} : Exp Γ t → List String → M (Array String 
     let (s3, b) ← expr b ns
     return (s1 ++ s2 ++ s3, s!"({c} ? {a} : {b})")
   | @Exp.let_ _ s _ e body, ns => do
+    if !uses body 0 then return ← expr body ("?" :: ns)
     let (s1, e) ← expr e ns
     let v ← fresh
     let (s2, r) ← expr body (v :: ns)
@@ -261,6 +275,7 @@ def tail {Γ : List Ty} {t : Ty} : Exp Γ t → List String → M (Array String)
     let tb ← tail b ns
     return s1 ++ #[s!"if ({c}) \{"] ++ indent ta ++ #["} else {"] ++ indent tb ++ #["}"]
   | @Exp.let_ _ s _ e body, ns => do
+    if !uses body 0 then return ← tail body ("?" :: ns)
     let (s1, e) ← expr e ns
     let v ← fresh
     let tb ← tail body (v :: ns)
