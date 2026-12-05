@@ -253,4 +253,38 @@ theorem abs_val_lt (x : Binary32) (hfin : ExecFloat.Binary.isFinite x = true) :
         mul_lt_mul hm (zpow_le_zpow_right₀ (by norm_num) he) (by positivity) (by positivity)
     _ = 2 ^ (128 : ℤ) := by norm_num
 
+/-- Clearing bit 31 by `xor` with itself. -/
+theorem xor_sign_shift (a : ℕ) : a ^^^ ((a >>> 31) <<< 31) = a % 2 ^ 31 := by
+  apply Nat.eq_of_testBit_eq
+  intro i
+  simp only [Nat.testBit_xor, Nat.testBit_shiftLeft, Nat.testBit_shiftRight, Nat.testBit_mod_two_pow]
+  by_cases h : 31 ≤ i
+  · simp [h, show ¬ i < 31 by omega, show 31 + (i - 31) = i by omega]
+  · simp [h, show i < 31 by omega]
+
+/-- The word of `|x|` is the word of `x` with the sign bit cleared. -/
+theorem toNatBits_abs32 (x : Binary32) :
+    ExecFloat.Binary.toNatBits (ExecFloat.Binary.abs x) = ExecFloat.Binary.toNatBits x % 2 ^ 31 := by
+  have e1 : ExecFloat.Binary.toNatBits (ExecFloat.Binary.abs x) =
+      (Model.abs (ExecFloat.Binary.toModel x)).toNatBits := by
+    rw [← ExecFloat.Binary.toModel_abs]; rfl
+  have e2 : ExecFloat.Binary.toNatBits x = (ExecFloat.Binary.toModel x).toNatBits := rfl
+  rw [e1, e2, ← KernelPath.abs_eq_spec]
+  generalize (ExecFloat.Binary.toModel x).toNatBits = a
+  unfold KernelPath.abs KernelPath.copySign
+  have hs : KernelPath.signedZero FloatFormat.binary32 = 1 := by decide
+  have hp : KernelPath.signPos FloatFormat.binary32 = 31 := by decide
+  change Nat.xor a (Nat.shiftLeft (Nat.mul (Nat.sub 1 (Nat.sub 1 (Nat.add
+    (Nat.land a (KernelPath.magnitudeMask FloatFormat.binary32))
+    (KernelPath.signedZero FloatFormat.binary32))))
+    (Nat.xor (Nat.shiftRight a (KernelPath.signPos FloatFormat.binary32))
+      (Nat.shiftRight 0 (KernelPath.signPos FloatFormat.binary32))))
+    (KernelPath.signPos FloatFormat.binary32)) = _
+  rw [hs, hp]
+  simp only [Nat.sub_eq, Nat.add_eq, Nat.mul_eq, Nat.xor_eq, Nat.shiftLeft_eq', Nat.shiftRight_eq',
+    Nat.zero_shiftRight, Nat.xor_zero]
+  rw [show 1 - (1 - (a.land (KernelPath.magnitudeMask FloatFormat.binary32) + 1)) = 1 by omega,
+    one_mul]
+  exact xor_sign_shift a
+
 end Mathri.F32

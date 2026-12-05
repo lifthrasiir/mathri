@@ -51,4 +51,18 @@ structure CertifiedSinFull where
   theorem_ : String
   sound : SinSpecFull fn.run p
 
+/-- Correct rounding (`p = -1`): every finite input gives `RN(sin x)`, NaN and infinities give a NaN,
+and signed zeros are returned as they are. -/
+def SinSpecCR (f : Binary32 → Binary32) : Prop :=
+  (∀ x : Binary32, Fin32 x →
+    Fin32 (f x) ∧ val (f x) = Formats.BinaryInterchange.Model.roundAt fmt (Real.sin (val x))) ∧
+  (∀ x : Binary32, ¬ Fin32 x → ExecFloat.Binary.isNaN (f x) = true) ∧
+  (∀ x : Binary32, Fin32 x → val x = 0 → f x = x)
+
+/-- A MathriIR function together with its `SinSpecCR`. -/
+structure CertifiedSinCR where
+  fn : Mathri.IR.Fn1
+  theorem_ : String
+  sound : SinSpecCR fn.run
+
 end Mathri.Sin

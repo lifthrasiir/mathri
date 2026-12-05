@@ -116,7 +116,7 @@ def CRTab.ok (P : CRTab) : Bool :=
       P.Kc * θmQ ≤ P.G * cmQ * P.sLo.getD (j + 1) 0)) &&
   decide (P.Ka ≤ P.G * cmQ) && decide (P.Kb + P.Kc ≤ P.G * smQ) &&
   decide (P.sHi.getD 64 0 ≤ 1 + 1 / 2 ^ 80) && decide (0 ≤ cmQ) && decide (0 ≤ smQ) &&
-  decide (θmQ ≤ 1)
+  decide (θmQ ≤ 1) && decide (P.c0 * (1 + P.εt) ≤ 1) && decide (P.s0 * kHi * (1 + P.εt) ≤ 1 / 32)
 
 theorem enc_between {v y lo hi E : ℝ} (h1 : lo ≤ y) (h2 : y ≤ hi) (hlo : |v - lo| ≤ E)
     (hhi : |v - hi| ≤ E) : |v - y| ≤ E := by
@@ -147,7 +147,7 @@ theorem crTab_spec {P : CRTab} (hok : P.ok = true)
   simp only [CRTab.ok, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range,
     and_assoc] at hok
   obtain ⟨-, -, -, -, hc0, hs0, hεt, hεc, hεs, hG, hKb1, hsym, hsn0, hcs64, hjs, hKa, hKbc, -, hcm,
-    hsm, hθm1⟩ := hok
+    hsm, hθm1, -, -⟩ := hok
   obtain ⟨hj64, hsinr, hcosr⟩ := crRefl_spec hi
   obtain ⟨hsnσ, hcsτ⟩ := hsym i hi
   have hσ : (crRefl i).2.1 = 1 ∨ (crRefl i).2.1 = -1 := by
@@ -293,5 +293,14 @@ theorem crTab_spec {P : CRTab} (hok : P.ok = true)
       · rw [hSa, abs_of_pos hApos]; exact e1
       · rw [hSa, abs_of_pos hApos]; exact e2
       · rw [hCa, abs_of_nonneg hCnn, hC]; exact f2
+
+/-- The scalar facts of a checked table. -/
+theorem crTab_scalars {P : CRTab} (hok : P.ok = true) :
+    0 < P.c0 ∧ 0 < P.s0 ∧ 0 ≤ P.εt ∧ 0 ≤ P.εc ∧ 0 ≤ P.εs ∧ 0 ≤ P.G ∧ P.Kb ≤ 1 ∧
+      P.c0 * (1 + P.εt) ≤ 1 ∧ P.s0 * kHi * (1 + P.εt) ≤ 1 / 32 := by
+  simp only [CRTab.ok, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range,
+    and_assoc] at hok
+  obtain ⟨-, -, -, -, hc0, hs0, hεt, hεc, hεs, hG, hKb1, -, -, -, -, -, -, -, -, -, -, h1, h2⟩ := hok
+  exact ⟨hc0, hs0, hεt, hεc, hεs, hG, hKb1, h1, h2⟩
 
 end Mathri.Sin

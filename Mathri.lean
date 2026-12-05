@@ -31,5 +31,10 @@ import Mathri.Sin.CRFast
 import Mathri.Sin.CRSlow
 import Mathri.Sin.CRPoly
 import Mathri.Sin.CRTable
+import Mathri.Sin.CRCore
+import Mathri.Sin.CRTiny
+import Mathri.Sin.CRInst
+import Mathri.Sin.CRSpec
+import Mathri.TMD.Sinf
 import Mathri.Emit.C
 import Mathri.Gen.All
