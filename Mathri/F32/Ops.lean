@@ -35,6 +35,11 @@ theorem two_127 : (2 : ℝ) ^ (127 : ℤ) = 170141183460469231731687303715884105
 theorem u_eq : u = 1 / 16777216 := by norm_num
 theorem η_eq : η = 1 / 1427247692705959881058285969449495136382746624 := by norm_num
 
+/-- `linarith` and `nlinarith` after turning `u` and `η` into atoms: on the `zpow` constants
+themselves their preprocessing loses facts. -/
+macro "lin" : tactic => `(tactic| (generalize u = U at *; generalize η = E at *; linarith))
+macro "nlin" : tactic => `(tactic| (generalize u = U at *; generalize η = E at *; nlinarith))
+
 theorem halfUlp_le (z : ℝ) : Model.halfUlpAt fmt z ≤ u * |z| + η := by
   have h := Model.halfUlpAt_le fmt z
   rwa [Model.unitRoundoffAt_eq, Model.underflowErrorAt_eq, fmt_frac, fmt_minSub] at h
@@ -77,10 +82,34 @@ theorem sub_fin (ha : Fin32 a) (hb : Fin32 b) (hr : |val a - val b| ≤ 2 ^ (127
   exact Model.isFinite_sub_of_abs_toReal_sub_le_posMaxFinite _ _ fmt_ieee ha hb
     (hr.trans big_le_posMax)
 
+theorem add_fin (ha : Fin32 a) (hb : Fin32 b) (hr : |val a + val b| ≤ 2 ^ (127 : ℤ)) :
+    Fin32 (a + b) := by
+  unfold Fin32 ExecFloat.Binary.isFinite
+  rw [ExecFloat.Binary.toModel_hAdd]
+  exact Model.isFinite_add_of_abs_toReal_add_le_posMaxFinite _ _ fmt_ieee ha hb
+    (hr.trans big_le_posMax)
+
+theorem add_val (h : Fin32 (a + b)) : val (a + b) = Model.roundAt fmt (val a + val b) := by
+  rw [val, ExecFloat.Binary.toReal_add_eq_roundAt h]; rfl
+
 theorem sub_exact (h : Fin32 (a - b)) (hg : OnGrid (val a - val b)) :
     val (a - b) = val a - val b := by
   rw [val, ExecFloat.Binary.toReal_sub_eq_roundAt h]
   exact roundAt_of_onGrid hg
+
+theorem sub_val (h : Fin32 (a - b)) : val (a - b) = Model.roundAt fmt (val a - val b) := by
+  rw [val, ExecFloat.Binary.toReal_sub_eq_roundAt h]; rfl
+
+theorem fma_val (h : Fin32 (ExecFloat.Binary.fma a b c)) :
+    val (ExecFloat.Binary.fma a b c) = Model.roundAt fmt (val a * val b + val c) := by
+  rw [val, ExecFloat.Binary.toReal_fma_eq_roundAt h]; rfl
+
+theorem mul_val (h : Fin32 (a * b)) : val (a * b) = Model.roundAt fmt (val a * val b) := by
+  have h' : (Model.mul (ExecFloat.Binary.toModel a) (ExecFloat.Binary.toModel b)).isFinite = true := by
+    unfold Fin32 ExecFloat.Binary.isFinite at h; rwa [ExecFloat.Binary.toModel_hMul] at h
+  unfold val ExecFloat.Binary.toReal
+  rw [ExecFloat.Binary.toModel_hMul]
+  exact Model.toReal_mul_eq_roundAt _ _ fmt_ieee h'
 
 theorem neg_fin (ha : Fin32 a) : Fin32 (-a) := by
   unfold Fin32; rw [ExecFloat.Binary.isFinite_neg]; exact ha

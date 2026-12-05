@@ -144,6 +144,37 @@ def sinL(t):
 
 # --- main ----------------------------------------------------------------------------------------
 
+def make_binade(lo, hi):
+    # distance to nonzero multiples of π, one row per binade (`binadeOK`): consecutive convergents
+    # (p₁/q₁, p₂/q₂) of β = π·2^(23-E) with q₂π beyond the binade bound |m - kβ| ≥ |p₁ - q₁β|
+    def binade_row(E):
+        beta = (lo + hi) / 2 * pow2(23 - E)
+        blo, bhi = lo * pow2(23 - E), hi * pow2(23 - E)
+        h0, h1, k0, k1 = 1, math.floor(beta), 0, 1  # convergents p_{n-1}, p_n / q_{n-1}, q_n
+        x = beta - math.floor(beta)
+        conv = [(h1, k1)]
+        while len(conv) < 64 and x != 0:
+            x = 1 / x
+            a = math.floor(x)
+            x -= a
+            h0, h1, k0, k1 = h1, a * h1 + h0, k1, a * k1 + k0
+            conv.append((h1, k1))
+        for (a1, b1), (a2, b2) in zip(conv, conv[1:]):
+            if b1 < b2 and b2 * lo > pow2(E + 1):
+                e1lo, e1hi = a1 - b1 * bhi, a1 - b1 * blo
+                assert e1lo > 0 or e1hi < 0, "π bounds too coarse"
+                return (E, a1, b1, a2, b2), min(abs(e1lo), abs(e1hi)) * pow2(E - 23)
+        raise AssertionError(f"no convergent pair for binade {E}")
+
+    def binade_ok(r, d):
+        E, a1, b1, a2, b2 = r
+        blo, bhi, dd = lo * pow2(23 - E), hi * pow2(23 - E), d * pow2(23 - E)
+        return (0 < b1 < b2 and a1 * b2 - a2 * b1 in (1, -1) and pow2(E + 1) + d <= b2 * lo and
+                ((dd <= a1 - b1 * bhi and a2 - b2 * blo <= 0) or
+                 (dd <= b1 * blo - a1 and 0 <= a2 - b2 * bhi)))
+    return binade_row, binade_ok
+
+
 def synth_ph(M, lo, hi, binade_row, binade_ok, log):
     """Payne–Hanek constants (`PHParams`) for |x| ≥ M = 2^(bmin-127)."""
     e = floor_log2(M)
@@ -220,33 +251,7 @@ def main():
     tau = absdist(lo, hi, p1 + p2 + p3)
     assert Kmax * tau2 <= 1 and Kmax * tau <= 1
 
-    # distance to nonzero multiples of π, one row per binade (`binadeOK`): consecutive convergents
-    # (p₁/q₁, p₂/q₂) of β = π·2^(23-E) with q₂π beyond the binade bound |m - kβ| ≥ |p₁ - q₁β|
-    def binade_row(E):
-        beta = (lo + hi) / 2 * pow2(23 - E)
-        blo, bhi = lo * pow2(23 - E), hi * pow2(23 - E)
-        h0, h1, k0, k1 = 1, math.floor(beta), 0, 1  # convergents p_{n-1}, p_n / q_{n-1}, q_n
-        x = beta - math.floor(beta)
-        conv = [(h1, k1)]
-        while len(conv) < 64 and x != 0:
-            x = 1 / x
-            a = math.floor(x)
-            x -= a
-            h0, h1, k0, k1 = h1, a * h1 + h0, k1, a * k1 + k0
-            conv.append((h1, k1))
-        for (a1, b1), (a2, b2) in zip(conv, conv[1:]):
-            if b1 < b2 and b2 * lo > pow2(E + 1):
-                e1lo, e1hi = a1 - b1 * bhi, a1 - b1 * blo
-                assert e1lo > 0 or e1hi < 0, "π bounds too coarse"
-                return (E, a1, b1, a2, b2), min(abs(e1lo), abs(e1hi)) * pow2(E - 23)
-        raise AssertionError(f"no convergent pair for binade {E}")
-
-    def binade_ok(r, d):
-        E, a1, b1, a2, b2 = r
-        blo, bhi, dd = lo * pow2(23 - E), hi * pow2(23 - E), d * pow2(23 - E)
-        return (0 < b1 < b2 and a1 * b2 - a2 * b1 in (1, -1) and pow2(E + 1) + d <= b2 * lo and
-                ((dd <= a1 - b1 * bhi and a2 - b2 * blo <= 0) or
-                 (dd <= b1 * blo - a1 and 0 <= a2 - b2 * bhi)))
+    binade_row, binade_ok = make_binade(lo, hi)
 
     Emin = 1
     Etop = floor_log2(M)

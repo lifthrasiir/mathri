@@ -91,7 +91,7 @@ theorem kEs_le {S : ℝ} (hS0 : 0 ≤ S) (hS : S ≤ 16) : 0 ≤ kEs S ∧ kEs S
 
 theorem u_le_one : u ≤ 1 := by rw [u_eq]; norm_num
 
-private theorem horner_small {S : ℝ} (hS0 : 0 ≤ S) (hS : S ≤ 16) :
+theorem horner_small {S : ℝ} (hS0 : 0 ≤ S) (hS : S ≤ 16) :
     ∀ (c : ℝ) (cs : List ℝ), |c| ≤ 1 → (∀ d ∈ cs, |d| ≤ 1) →
       |hornerR S c cs| ≤ 64 ^ cs.length ∧ hornerE S (kEs S) c cs ≤ 64 ^ cs.length ∧
         hornerSafe S (kEs S) c cs ∧ cs.length ≤ 19

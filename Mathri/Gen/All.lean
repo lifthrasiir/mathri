@@ -8,6 +8,7 @@ correct rounding); any other suffix marks a work version, restricted to a domain
 import Mathri.Gen.MathriSinfP3M256
 import Mathri.Gen.MathriSinfP5M256
 import Mathri.Gen.MathriSinfP3M32768
+import Mathri.Gen.MathriSinfP0M32768
 import Mathri.Gen.MathriSinfP3
 import Mathri.Gen.MathriSinfP3Cut256
 import Mathri.Gen.MathriSinfP3Cut4
@@ -17,7 +18,8 @@ namespace Mathri.Gen
 def all : List Mathri.Sin.CertifiedSin := [
   MathriSinfP3M256.certified,
   MathriSinfP5M256.certified,
-  MathriSinfP3M32768.certified
+  MathriSinfP3M32768.certified,
+  MathriSinfP0M32768.certified
 ]
 
 def allFull : List Mathri.Sin.CertifiedSinFull := [

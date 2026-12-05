@@ -93,10 +93,11 @@ theorem ofNatBits_xor_sign (y : Binary32) :
   exact key b
 
 set_option maxRecDepth 8000 in
-/-- The low bit of a binary32 word that holds an integer of `[2^23, 2^24)` is its parity. -/
-theorem toNatBits_mod_two (t : Binary32) (hfin : ExecFloat.Binary.isFinite t = true) (n : ℤ)
+/-- The two low bits of a binary32 word that holds an integer of `[2^23, 2^24)` are those of the
+integer. -/
+theorem toNatBits_mod_four (t : Binary32) (hfin : ExecFloat.Binary.isFinite t = true) (n : ℤ)
     (ht : val t = n) (hlo : 8388608 ≤ n) (hhi : n < 16777216) :
-    (ExecFloat.Binary.toNatBits t : ℤ) % 2 = n % 2 := by
+    (ExecFloat.Binary.toNatBits t : ℤ) % 4 = n % 4 := by
   obtain ⟨m, hm⟩ : ∃ m : Model fmt, ExecFloat.Binary.toModel t = m := ⟨_, rfl⟩
   have hv : m.toReal = n := by rw [← hm]; exact ht
   have hfin' : m.isFinite = true := by rw [← hm]; exact hfin
@@ -155,6 +156,14 @@ theorem toNatBits_mod_two (t : Binary32) (hfin : ExecFloat.Binary.isFinite t = t
       decide
     rw [hm, Nat.and_two_pow_sub_one_eq_mod]
   rw [hnf, hfr]
+  omega
+
+set_option maxRecDepth 8000 in
+/-- The low bit of a binary32 word that holds an integer of `[2^23, 2^24)` is its parity. -/
+theorem toNatBits_mod_two (t : Binary32) (hfin : ExecFloat.Binary.isFinite t = true) (n : ℤ)
+    (ht : val t = n) (hlo : 8388608 ≤ n) (hhi : n < 16777216) :
+    (ExecFloat.Binary.toNatBits t : ℤ) % 2 = n % 2 := by
+  have := toNatBits_mod_four t hfin n ht hlo hhi
   omega
 
 /-- The fields of a binary32 word, read off its number: sign `w / 2^31`, biased exponent
