@@ -186,3 +186,228 @@ theorem mulAcc_spec (ρ₀ : Env Γ₀) {mask zr : ℕ} :
             simp only [wv] at hrv hz1
             rw [hz1] at hrv
             nlinarith [hrv]
+
+/-! ## Values of parts of limb lists -/
+
+theorem lval_append (vs : List (BitVec 64)) : ∀ (a b : List ℕ),
+    lval vs (a ++ b) = lval vs a + 2 ^ (32 * a.length) * lval vs b
+  | [], b => by simp [lval]
+  | ix :: a, b => by
+      rw [List.cons_append, lval, lval_append vs a b, lval, List.length_cons, Nat.mul_succ, Nat.pow_add]
+      ring
+
+theorem lval_drop {vs : List (BitVec 64)} {a : List ℕ} (h : Limbs vs a) (k : ℕ) :
+    lval vs (a.drop k) = lval vs a / 2 ^ (32 * k) := by
+  rcases le_or_gt a.length k with hk | hk
+  · rw [List.drop_eq_nil_of_le hk]
+    have := lval_lt h
+    rw [Nat.div_eq_of_lt (lt_of_lt_of_le this (Nat.pow_le_pow_right (by norm_num) (by omega)))]
+    rfl
+  · conv_rhs => rw [← List.take_append_drop k a, lval_append]
+    have ht : Limbs vs (a.take k) := fun ix hix => h ix (List.mem_of_mem_take hix)
+    have := lval_lt ht
+    rw [List.length_take, min_eq_left hk.le] at this ⊢
+    rw [Nat.add_mul_div_left _ _ (by positivity), Nat.div_eq_of_lt this, Nat.zero_add]
+
+theorem lval_take {vs : List (BitVec 64)} {a : List ℕ} (h : Limbs vs a) (k : ℕ) :
+    lval vs (a.take k) = lval vs a % 2 ^ (32 * k) := by
+  rcases le_or_gt a.length k with hk | hk
+  · rw [List.take_of_length_le hk]
+    exact (Nat.mod_eq_of_lt (lt_of_lt_of_le (lval_lt h) (Nat.pow_le_pow_right (by norm_num) (by omega)))).symm
+  · conv_rhs => rw [← List.take_append_drop k a, lval_append]
+    have ht : Limbs vs (a.take k) := fun ix hix => h ix (List.mem_of_mem_take hix)
+    have := lval_lt ht
+    rw [List.length_take, min_eq_left hk.le] at this ⊢
+    rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt this]
+
+theorem Limbs.drop {vs : List (BitVec 64)} {a : List ℕ} (h : Limbs vs a) (k : ℕ) : Limbs vs (a.drop k) :=
+  fun ix hix => h ix (List.mem_of_mem_drop hix)
+
+theorem Limbs.take {vs : List (BitVec 64)} {a : List ℕ} (h : Limbs vs a) (k : ℕ) : Limbs vs (a.take k) :=
+  fun ix hix => h ix (List.mem_of_mem_take hix)
+
+theorem Limbs.append {vs : List (BitVec 64)} {a b : List ℕ} (ha : Limbs vs a) (hb : Limbs vs b) :
+    Limbs vs (a ++ b) := fun ix hix => by
+  rcases List.mem_append.1 hix with h | h
+  · exact ha ix h
+  · exact hb ix h
+
+/-! ## Constants, complement, selection -/
+
+/-- The `k` limbs of `x mod 2^(32k)`, as constants. -/
+def constLimbs (x : ℕ) : ℕ → Gen (List ℕ)
+  | 0 => return []
+  | k + 1 => do
+      let l ← Gen.emit (.const (BitVec.ofNat 64 (x % 2 ^ 32)))
+      let r ← constLimbs (x / 2 ^ 32) k
+      return l :: r
+
+theorem constLimbs_spec (ρ₀ : Env Γ₀) : ∀ (x k : ℕ),
+    Spec ρ₀ (constLimbs x k) (fun _ => True)
+      (fun r vs => Limbs vs r ∧ r.length = k ∧ lval vs r = x % 2 ^ (32 * k))
+  | x, 0 => by
+      unfold constLimbs; exact Spec.pure fun vs _ => ⟨by simp [Limbs], rfl, by simp [lval, Nat.mod_one]⟩
+  | x, k + 1 => by
+      unfold constLimbs
+      refine Spec.emit_bind_has (w := BitVec.ofNat 64 (x % 2 ^ 32)) (fun _ _ _ => trivial)
+        (fun _ _ => rfl) fun l => ?_
+      refine Spec.bind ((constLimbs_spec ρ₀ (x / 2 ^ 32) k).frame (has_stable (fun _ _ _ => trivial) l _)
+        |>.conseq (fun vs h => ⟨trivial, h⟩) (fun _ _ h => h)) fun r => ?_
+      refine Spec.pure fun vs ⟨⟨hr1, hr2, hr3⟩, _, hl⟩ => ?_
+      have hv : (vs.getD l 0).toNat = x % 2 ^ 32 := by
+        rw [hl.2, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
+      refine ⟨Limbs.cons.2 ⟨⟨hl.1, by rw [hv]; omega⟩, hr1⟩, by simp [hr2], ?_⟩
+      rw [lval, hv, hr3, Nat.mul_succ, Nat.pow_add, Nat.mul_comm (2 ^ (32 * k)), Nat.mod_mul]
+
+/-- `2^32 - 1 - yᵢ` limb by limb. -/
+def notLimbs (mask : ℕ) : List ℕ → Gen (List ℕ)
+  | [] => return []
+  | y0 :: y => do
+      let l ← Gen.emit (.sub mask y0)
+      let r ← notLimbs mask y
+      return l :: r
+
+theorem notLimbs_spec (ρ₀ : Env Γ₀) {mask : ℕ} : ∀ (y : List ℕ),
+    Spec ρ₀ (notLimbs mask y) (fun vs => Has vs mask 0xffffffff ∧ Limbs vs y)
+      (fun r vs => Limbs vs r ∧ r.length = y.length ∧ lval vs r + lval vs y + 1 = 2 ^ (32 * y.length))
+  | [] => by
+      unfold notLimbs; exact Spec.pure fun vs _ => ⟨by simp [Limbs], rfl, by simp [lval]⟩
+  | y0 :: y => by
+      unfold notLimbs
+      refine Spec.intro fun vs0 ⟨hm, hy⟩ => ?_
+      obtain ⟨⟨hy0, hy1⟩, hy'⟩ := Limbs.cons.1 hy
+      have st0 := ext_stable vs0
+      refine Spec.conseq (P := fun vs => ∃ us, vs = vs0 ++ us) ?_ (fun vs h => ⟨[], by simp [h]⟩)
+        (fun _ _ h => h)
+      refine Spec.emit_bind_has (w := 0xffffffff - vs0.getD y0 0) st0
+        (fun vs hv => sem_sub (by obtain ⟨us, rfl⟩ := hv; exact hm.ext us) (Has.of_ext hy0 hv)) fun l => ?_
+      refine Spec.bind ((notLimbs_spec ρ₀ y).frame (has_stable st0 l (0xffffffff - vs0.getD y0 0)) |>.conseq ?_ (fun _ _ h => h))
+        fun r => ?_
+      · intro vs h
+        refine ⟨⟨?_, ?_⟩, h⟩ <;> obtain ⟨⟨us, rfl⟩, -⟩ := h
+        · exact hm.ext us
+        · exact hy'.ext us
+      · refine Spec.pure fun vs hq => ?_
+        obtain ⟨⟨hr1, hr2, hr3⟩, ⟨us, rfl⟩, hl⟩ := hq
+        have hv : ((vs0 ++ us).getD l 0).toNat = 2 ^ 32 - 1 - (vs0.getD y0 0).toNat := by
+          rw [hl.2, BitVec.toNat_sub_of_le (by
+            rw [BitVec.le_def, show (0xffffffff : BitVec 64).toNat = 2 ^ 32 - 1 from rfl]; omega)]
+          rfl
+        refine ⟨Limbs.cons.2 ⟨⟨hl.1, by rw [hv]; omega⟩, hr1⟩, by simp [hr2], ?_⟩
+        simp only [lval, List.length_cons]
+        rw [hv, lval_ext (fun ix h => (hy' ix h).1), List.getD_append _ _ _ _ hy0]
+        rw [lval_ext (fun ix h => (hy' ix h).1)] at hr3
+        rw [Nat.mul_succ, Nat.pow_add, ← hr3]
+        have : (vs0.getD y0 0).toNat < 2 ^ 32 := hy1
+        zify [show (vs0.getD y0 0).toNat ≤ 2 ^ 32 - 1 by omega]
+        push_cast
+        ring
+
+/-- `x` where the word `c` is nonzero, else `y`, limb by limb. -/
+def selLimbs (c : ℕ) : List ℕ → List ℕ → Gen (List ℕ)
+  | x0 :: x, y0 :: y => do
+      let l ← Gen.emit (.sel c x0 y0)
+      let r ← selLimbs c x y
+      return l :: r
+  | _, _ => return []
+
+theorem selLimbs_spec (ρ₀ : Env Γ₀) {c : ℕ} {w : BitVec 64} : ∀ (x y : List ℕ), x.length = y.length →
+    Spec ρ₀ (selLimbs c x y) (fun vs => Has vs c w ∧ Limbs vs x ∧ Limbs vs y)
+      (fun r vs => Limbs vs r ∧ r.length = x.length ∧
+        lval vs r = if 0 < w.toNat then lval vs x else lval vs y)
+  | x0 :: x, y0 :: y, hl => by
+      simp only [List.length_cons, Nat.add_right_cancel_iff] at hl
+      unfold selLimbs
+      refine Spec.intro fun vs0 ⟨hc, hx, hy⟩ => ?_
+      obtain ⟨⟨hx0, hx1⟩, hx'⟩ := Limbs.cons.1 hx
+      obtain ⟨⟨hy0, hy1⟩, hy'⟩ := Limbs.cons.1 hy
+      have st0 := ext_stable vs0
+      set v := if 0 < w.toNat then vs0.getD x0 0 else vs0.getD y0 0 with hvdef
+      refine Spec.conseq (P := fun vs => ∃ us, vs = vs0 ++ us) ?_ (fun vs h => ⟨[], by simp [h]⟩)
+        (fun _ _ h => h)
+      refine Spec.emit_bind_has (w := v) st0 (fun vs hv => ?_) fun l => ?_
+      · obtain ⟨us, rfl⟩ := hv
+        simp only [Ins.sem, hvdef]
+        rw [(hc.ext us).2, List.getD_append _ _ _ _ hx0, List.getD_append _ _ _ _ hy0]
+      refine Spec.bind ((selLimbs_spec ρ₀ (w := w) x y hl).frame (has_stable st0 l v) |>.conseq ?_ (fun _ _ h => h))
+        fun r => ?_
+      · intro vs h
+        refine ⟨⟨?_, ?_, ?_⟩, h⟩ <;> obtain ⟨⟨us, rfl⟩, -⟩ := h
+        · exact hc.ext us
+        · exact hx'.ext us
+        · exact hy'.ext us
+      · refine Spec.pure fun vs hq => ?_
+        obtain ⟨⟨hr1, hr2, hr3⟩, ⟨us, rfl⟩, hl'⟩ := hq
+        refine ⟨Limbs.cons.2 ⟨⟨hl'.1, ?_⟩, hr1⟩, by simp [hr2], ?_⟩
+        · rw [hl'.2, hvdef]; split_ifs <;> assumption
+        · simp only [lval]
+          rw [hl'.2, hr3, lval_ext (fun ix h => (hx' ix h).1), lval_ext (fun ix h => (hy' ix h).1),
+            List.getD_append _ _ _ _ hx0, List.getD_append _ _ _ _ hy0, hvdef]
+          split_ifs <;> rfl
+  | [], y, hl => by
+      have : y = [] := List.eq_nil_of_length_eq_zero hl.symm
+      subst this
+      unfold selLimbs; exact Spec.pure fun vs ⟨_, hx, _⟩ => ⟨hx, rfl, by split_ifs <;> rfl⟩
+  | _ :: _, [], hl => by simp at hl
+
+/-! ## Sums, differences, products -/
+
+theorem lval_replicate_zero {vs : List (BitVec 64)} {zr : ℕ} (hz : Has vs zr 0) :
+    ∀ k, lval vs (List.replicate k zr) = 0
+  | 0 => rfl
+  | k + 1 => by
+      simp only [List.replicate_succ, lval, lval_replicate_zero hz k, hz.2]; rfl
+
+theorem Limbs.replicate {vs : List (BitVec 64)} {zr : ℕ} (hz : Has vs zr 0) (k : ℕ) :
+    Limbs vs (List.replicate k zr) := fun ix hix => by
+  rw [List.eq_of_mem_replicate hix]; exact ⟨hz.1, by rw [hz.2]; simp⟩
+
+theorem Limbs.of_has {vs : List (BitVec 64)} {i : ℕ} {w : BitVec 64} (h : Has vs i w)
+    (hw : w.toNat < 2 ^ 32) : Limbs vs [i] := fun ix hix => by
+  simp only [List.mem_singleton] at hix; subst hix; exact ⟨h.1, by rw [h.2]; exact hw⟩
+
+/-- `x - y + 2^(32k)` for `k`-limb `x, y`, in `k + 1` limbs: the low `k` are `x - y` mod `2^(32k)`,
+the top one is `1` exactly when `y ≤ x`. `one` holds `1`. -/
+def subLimbs (mask one : ℕ) (x y : List ℕ) : Gen (List ℕ) := do
+  let ny ← notLimbs mask y
+  macRow mask one one x ny
+
+theorem subLimbs_spec (ρ₀ : Env Γ₀) {mask one : ℕ} (x y : List ℕ) (hl : x.length = y.length) :
+    Spec ρ₀ (subLimbs mask one x y)
+      (fun vs => Has vs mask 0xffffffff ∧ Has vs one 1 ∧ Limbs vs x ∧ Limbs vs y)
+      (fun r vs => Limbs vs r ∧ r.length = x.length + 1 ∧
+        lval vs r + lval vs y = lval vs x + 2 ^ (32 * x.length)) := by
+  unfold subLimbs
+  refine Spec.intro fun vs0 ⟨hm, h1, hx, hy⟩ => ?_
+  refine Spec.bind ((notLimbs_spec ρ₀ (mask := mask) y).frame (ext_stable vs0)
+    |>.conseq (fun vs h => by subst h; exact ⟨⟨hm, hy⟩, [], by simp⟩) (fun _ _ h => h)) fun ny => ?_
+  refine Spec.intro fun vs1 ⟨⟨hn1, hn2, hn3⟩, he1⟩ => ?_
+  have h1' : Limbs vs0 [one] := Limbs.of_has h1 (by simp)
+  refine Spec.conseq (macRow_spec ρ₀ (mask := mask) (w := one) one x ny (by rw [hn2, hl]) |>.frame
+    (ext_stable vs1)) (fun vs h => ?_) (fun r vs h => ?_)
+  · subst h; obtain ⟨us, rfl⟩ := he1
+    exact ⟨⟨hm.ext us, by rw [List.length_append]; exact Nat.lt_add_right _ h1.1,
+      by rw [wv_append_left h1.1]; simp only [wv]; rw [h1.2]; decide, h1'.ext us, hx.ext us, hn1⟩, [], by simp⟩
+  · obtain ⟨⟨hr1, hr2, hr3⟩, he2⟩ := h
+    refine ⟨hr1, by rw [hr2, hn2, hl], ?_⟩
+    have he02 : ∃ us, vs = vs0 ++ us := by
+      obtain ⟨u1, rfl⟩ := he1; obtain ⟨u2, rfl⟩ := he2; exact ⟨u1 ++ u2, by simp⟩
+    have hw1 : wv vs one = 1 := by rw [wv_of_ext h1.1 he02]; simp only [wv]; rw [h1.2]; rfl
+    obtain ⟨u1, rfl⟩ := he1
+    rw [hr3, hw1, lval_of_ext hn1 he2, lval_of_ext (hy.ext u1) he2]
+    rw [hl]
+    omega
+
+/-- The full product of `a` and `b`, in `a.length + b.length` limbs. `zr` holds `0`. -/
+def mulLimbs (mask zr : ℕ) (a b : List ℕ) : Gen (List ℕ) :=
+  mulAcc mask zr (List.replicate b.length zr) a b
+
+theorem mulLimbs_spec (ρ₀ : Env Γ₀) {mask zr : ℕ} (a b : List ℕ) :
+    Spec ρ₀ (mulLimbs mask zr a b)
+      (fun vs => Has vs mask 0xffffffff ∧ Has vs zr 0 ∧ Limbs vs a ∧ Limbs vs b)
+      (fun r vs => Limbs vs r ∧ r.length = a.length + b.length ∧ lval vs r = lval vs a * lval vs b) := by
+  refine Spec.intro fun vs0 ⟨hm, hz, ha, hb⟩ => ?_
+  refine Spec.conseq ((mulAcc_spec ρ₀ (mask := mask) (zr := zr) _ a b (by simp)).frame (ext_stable vs0))
+    (fun vs h => by subst h; exact ⟨⟨hm, hz, Limbs.replicate hz _, ha, hb⟩, [], by simp⟩) (fun r vs h => ?_)
+  obtain ⟨⟨h1, h2, h3⟩, ⟨us, rfl⟩⟩ := h
+  exact ⟨h1, h2, by rw [h3, lval_replicate_zero (hz.ext us), Nat.zero_add]⟩
