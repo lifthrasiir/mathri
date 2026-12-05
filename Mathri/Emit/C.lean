@@ -20,7 +20,8 @@ Build contract, enforced by the prelude where C can see it:
 The output calls no library function (`nm -u` of the object is empty): bits move through a union,
 `fma` is the builtin.
 
-Lets become `const` locals, and a let whose variable is unused is dropped; tables become `static const` arrays at the top of the function, one per
+Lets become `const` locals, and a let whose variable no printed code reads is dropped (the body is
+printed first, so a chain of dead lets goes as a whole); tables become `static const` arrays at the top of the function, one per
 distinct table. A conditional in tail position becomes `if`/`else` with a `return` in
 each arm; elsewhere it is `?:`, and lets inside its arms are hoisted before it (every node is pure,
 so this changes the work done, not the result).
@@ -83,6 +84,8 @@ def f64Lit (w : Nat) : Except String String :=
 structure St where
   n : Nat := 0
   tabs : Array (String × String × String) := #[]
+  /-- The variables read by the code printed so far. -/
+  used : Std.HashSet String := {}
 
 abbrev M := StateT St (Except String)
 
@@ -126,7 +129,10 @@ def uses {Γ : List Ty} {t : Ty} : Exp Γ t → Nat → Bool
 
 /-- An expression: the statements to run first, and the C expression. -/
 def expr {Γ : List Ty} {t : Ty} : Exp Γ t → List String → M (Array String × String)
-  | .var i, ns => return (#[], ns.getD (Var.idx i) "?")
+  | .var i, ns => do
+    let v := ns.getD (Var.idx i) "?"
+    modify fun st => { st with used := st.used.insert v }
+    return (#[], v)
   | .f32 w, _ => return (#[], ← liftM (m := Except String) (f32Lit w))
   | @Exp.word _ n w, _ => return (#[], ← liftM (m := Except String) (wordLit n w))
   | .add a b, ns => do
@@ -222,9 +228,10 @@ def expr {Γ : List Ty} {t : Ty} : Exp Γ t → List String → M (Array String 
     return (s1 ++ s2 ++ s3, s!"({c} ? {a} : {b})")
   | @Exp.let_ _ s _ e body, ns => do
     if !uses body 0 then return ← expr body ("?" :: ns)
-    let (s1, e) ← expr e ns
     let v ← fresh
     let (s2, r) ← expr body (v :: ns)
+    if !(← get).used.contains v then return (s2, r)
+    let (s1, e) ← expr e ns
     let ty ← liftM (m := Except String) (tyC s)
     return ((s1.push s!"const {ty} {v} = {e};") ++ s2, r)
 
@@ -276,9 +283,10 @@ def tail {Γ : List Ty} {t : Ty} : Exp Γ t → List String → M (Array String)
     return s1 ++ #[s!"if ({c}) \{"] ++ indent ta ++ #["} else {"] ++ indent tb ++ #["}"]
   | @Exp.let_ _ s _ e body, ns => do
     if !uses body 0 then return ← tail body ("?" :: ns)
-    let (s1, e) ← expr e ns
     let v ← fresh
     let tb ← tail body (v :: ns)
+    if !(← get).used.contains v then return tb
+    let (s1, e) ← expr e ns
     let ty ← liftM (m := Except String) (tyC s)
     return (s1.push s!"const {ty} {v} = {e};") ++ tb
   | e, ns => do
