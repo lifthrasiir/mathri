@@ -1,4 +1,5 @@
 import Mathri.IR
+import Mathri.IR.Lin
 import Mathri.F32.Grid
 import Mathri.F32.Bits
 import Mathri.F32.Ops
