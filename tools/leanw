@@ -1,10 +1,10 @@
 #!/bin/zsh
 # Run a command (typically `lake env lean ...` or `lake build ...`) under a watchdog: every
-# LEANW_INTERVAL seconds (default 60) the resident memory of the whole process tree is summed;
+# LEANW_INTERVAL seconds (default 1) the resident memory of the whole process tree is summed;
 # above LEANW_MAX_GB (default 8) or past LEANW_TIMEOUT seconds (default 1500) the tree is killed.
-# Prints one status line per check to stderr and the peak at the end.
+# Prints a status line to stderr every LEANW_REPORT seconds (default 60) and the peak at the end.
 #   tools/leanw lake env lean -M 8000 Foo.lean
-interval=${LEANW_INTERVAL:-60}; maxgb=${LEANW_MAX_GB:-8}; timeout=${LEANW_TIMEOUT:-1500}
+interval=${LEANW_INTERVAL:-1}; report=${LEANW_REPORT:-60}; maxgb=${LEANW_MAX_GB:-8}; timeout=${LEANW_TIMEOUT:-1500}
 "$@" &
 root=$!
 tree() {  # pids of root and its descendants
@@ -15,13 +15,15 @@ tree() {  # pids of root and its descendants
   done
   print -r -- $pids
 }
-peak=0; start=$SECONDS; why=
+peak=0; start=$SECONDS; last=$SECONDS; why=
 while kill -0 $root 2>/dev/null; do
   for (( i = 0; i < interval * 2 && $(kill -0 $root 2>/dev/null; echo $?) == 0; i++ )); do sleep 0.5; done
   kill -0 $root 2>/dev/null || break
   kb=$(ps -o rss= -p ${(j:,:)${=$(tree $root)}} 2>/dev/null | awk '{s+=$1} END {print s+0}')
   gb=$(( kb / 1048576.0 )); (( gb > peak )) && peak=$gb
-  printf 'leanw: %ds %.1f GB\n' $(( SECONDS - start )) $gb >&2
+  if (( SECONDS - last >= report )); then
+    printf 'leanw: %ds %.1f GB\n' $(( SECONDS - start )) $gb >&2; last=$SECONDS
+  fi
   if (( gb > maxgb )); then why="memory ${gb} GB > ${maxgb} GB"
   elif (( SECONDS - start > timeout )); then why="time > ${timeout} s"; fi
   if [[ -n $why ]]; then

@@ -142,4 +142,28 @@ theorem accIR_eval (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} (ρ 
     Nat.mod_eq_of_lt (c64Bits_lt hN1 hN2 _)]
   exact ⟨hfin, hval⟩
 
+/-- A call on the word on top of the context runs its body on that word alone. Stated for any body:
+on `accIR` itself the kernel would unfold the whole program to check it. -/
+theorem call_top (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} {t : Ty} (name : String) (h : Inline)
+    (body : Exp [.u64] t) (w : BitVec 64) (ρ : Env Γ) :
+    (Exp.call (ps := [.u64]) name h body (.tcons (.var .zero) .tnil)).evalP pool (.cons w ρ) =
+      body.evalP pool (.cons w .nil) := rfl
+
+set_option compiler.extract_closed false in
+/-- The accurate path as the C function `c64_accurate`, on the word on top of the context. It is
+cold: it runs for one input in thousands, and inlined it would only weigh on the fast path. -/
+def accCall (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
+  .call (ps := [.u64]) "c64_accurate" .cold (accIR [.u64]) (.tcons (.var .zero) .tnil)
+
+theorem accCall_eval (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} (ρ : Env (.u64 :: Γ))
+    {x : Binary64} (hw : ρ.word 0 = BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) (hx : Fin64 x)
+    (hlo : 1 / 2 ^ 26 ≤ |val x|) :
+    Fin64 ((accCall Γ).evalP pool ρ) ∧
+      val ((accCall Γ).evalP pool ρ) = Model.roundAt fmt (Real.sin (val x)) := by
+  cases ρ with
+  | cons w ρ =>
+      rw [word_cons_zero] at hw
+      rw [accCall, call_top]
+      exact accIR_eval pool _ ((word_cons_zero .nil w).trans hw) hx hlo
+
 end Mathri.Sin

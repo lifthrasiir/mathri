@@ -28,7 +28,7 @@ def c64FnG (name : String) (acc : Exp [.u64, .u64, .f64] .f64) : Fn1D := ⟨name
 
 set_option compiler.extract_closed false in
 /-- The function. -/
-def c64Fn (name : String) : Fn1D := c64FnG name (accIR _)
+def c64Fn (name : String) : Fn1D := c64FnG name (accCall _)
 
 theorem c64FnG_run (name : String) (acc : Exp [.u64, .u64, .f64] .f64) (x : Binary64) :
     (c64FnG name acc).run x =
@@ -72,7 +72,7 @@ theorem c64Fn_spec (name : String) : SinSpec64CR (c64Fn name).run := by
     · simp only [ht, ↓reduceIte]
       have hlo := (le_abs_of_word hx (T := 997) (by norm_num) (by omega)).1
       rw [e26] at hlo
-      exact accIR_eval _ _ (word_cons_zero _ _) hx hlo
+      exact accCall_eval _ _ (word_cons_zero _ _) hx hlo
   · -- NaN and infinities
     have hfw : ExecFloat.Binary.toNatBits x / 2 ^ 52 % 2048 = 2047 := by
       by_contra h; exact hx ((fin_iff_word64 x).2 h)

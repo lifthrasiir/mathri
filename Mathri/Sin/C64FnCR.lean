@@ -134,11 +134,11 @@ theorem c64CRFnG_spec {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: �
 set_option compiler.extract_closed false in
 /-- The function, on the faithful family's table. -/
 def c64CRFn (name : String) : Fn1D :=
-  c64CRFnG name (kerCall "sin_cr_kernel" (c64FKerIR Mathri.Gen.SinTab64.T.ws)) (accIR _)
+  c64CRFnG name (kerCall "sin_cr_kernel" (c64FKerIR Mathri.Gen.SinTab64.T.ws)) (accCall _)
 
 /-- **The correctly rounded binary64 `sin` with its fast path.** -/
 theorem c64CRFn_spec (name : String) : SinSpec64CR (c64CRFn name).run :=
   c64CRFnG_spec (kerCall_eval _ (c64FKerIR_eval _)) (c64FKer_ok Mathri.Gen.SinTab64.T_ok d1TabCR_ok)
-    (fun ρ _ hw hx hlo => accIR_eval _ ρ hw hx hlo) name
+    (fun ρ _ hw hx hlo => accCall_eval _ ρ hw hx hlo) name
 
 end Mathri.Sin
