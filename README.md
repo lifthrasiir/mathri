@@ -24,6 +24,7 @@ float mathri_sinf_p3_m65536(float x);
 
 | Function | Domain | Error bound | Notes |
 |---|---|---|---|
+| `mathri_sinf_cr` | all inputs | correctly rounded | binary64 table kernel; rests on one explicit axiom (see below) |
 | `mathri_sinf_p0` | all inputs | 1 ulp (faithful) | Cody–Waite below 2<sup>15</sup>, Payne–Hanek above |
 | `mathri_sinf_p3` | all inputs | 2<sup>3</sup> ulps | |
 | `mathri_sinf_p0_m32768` | [-32768, 32768] | 1 ulp (faithful) | |
@@ -31,7 +32,9 @@ float mathri_sinf_p3_m65536(float x);
 | `mathri_sinf_p3_m256` | [-256, 256] | 2<sup>3</sup> ulps | |
 | `mathri_sinf_p5_m256` | [-256, 256] | 2<sup>5</sup> ulps | |
 
-Each function comes with a Lean theorem (named in `mathri.h`) stating its error bound in ulps of the exact result, for every finite input in its domain. The full-domain functions additionally return NaN for NaN and infinities, and preserve signed zeros. No axioms are used beyond Lean's standard three (`propext`, `Classical.choice`, `Quot.sound`). On top of the proofs, every function is tested exhaustively over its domain.
+Each function comes with a Lean theorem (named in `mathri.h`) stating its error bound in ulps of the exact result, for every finite input in its domain. The full-domain functions additionally return NaN for NaN and infinities, and preserve signed zeros. No axioms are used beyond Lean's standard three (`propext`, `Classical.choice`, `Quot.sound`), except for the correctly rounded function. On top of the proofs, every function is tested exhaustively over its domain.
+
+Correct rounding needs to know how close `sin x` can come to a rounding boundary (the table-maker's dilemma), which no proof here derives. `mathri_sinf_cr` therefore rests on one stated axiom, `Mathri.TMD.sinf_tmd` in [`Mathri/TMD/Sinf.lean`](Mathri/TMD/Sinf.lean): its 49 hard inputs and the margin around every other input were decided for all binary32 inputs with MPFR by [`tools/tmd_sinf.c`](tools/tmd_sinf.c), and the file explains how to re-run that check.
 
 ## Building
 
@@ -40,7 +43,7 @@ You need Lean (the version in `lean-toolchain`) with Lake.
 ```sh
 lake build                                   # checks every proof
 lake env lean --run MathriEmit.lean build/c  # writes mathri.c, mathri.h
-tools/check_c.sh                             # the above, plus exhaustive and differential tests
+tools/check_c.sh                             # the above, plus exhaustive and differential tests (needs MPFR)
 ```
 
 The emitter only prints functions whose proofs have been checked. The generated C is plain C99 with no dependencies (not even libm), but the proofs rely on IEEE 754 binary32 semantics and fused multiply-add, so the C has to be compiled with:

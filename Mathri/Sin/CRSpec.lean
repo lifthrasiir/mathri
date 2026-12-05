@@ -92,14 +92,16 @@ theorem crExF_skip (l : List (BitVec 32 × BitVec 32)) (ux ax : BitVec 32) (d : 
 
 theorem toNat_xor_sign {w : ℕ} (hw : w < 2 ^ 31) :
     (BitVec.ofNat 32 w ^^^ 0x80000000#32).toNat = w + 2 ^ 31 := by
-  have hb : BitVec.ofNat 32 w < 0x80000000#32 := by
-    rw [BitVec.lt_def]; simp only [BitVec.toNat_ofNat]; omega
-  have e : BitVec.ofNat 32 w ^^^ 0x80000000#32 = BitVec.ofNat 32 w + 0x80000000#32 := by
-    generalize BitVec.ofNat 32 w = b at hb ⊢
-    bv_decide
-  rw [e, BitVec.toNat_add]
-  simp only [BitVec.toNat_ofNat]
-  omega
+  rw [BitVec.toNat_xor, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
+  change w ^^^ 2 ^ 31 = w + 2 ^ 31
+  have hor : 2 ^ 31 * 1 + w = 2 ^ 31 * 1 ||| w := Nat.two_pow_add_eq_or_of_lt hw 1
+  rw [show w + 2 ^ 31 = 2 ^ 31 * 1 + w by ring, hor]
+  apply Nat.eq_of_testBit_eq
+  intro i
+  simp only [Nat.testBit_xor, Nat.testBit_or, mul_one, Nat.testBit_two_pow]
+  by_cases h : i = 31
+  · subst h; simp [Nat.testBit_lt_two_pow hw]
+  · simp [Ne.symm h]
 
 /-! ## The main path -/
 

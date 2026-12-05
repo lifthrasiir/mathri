@@ -190,8 +190,9 @@ import FloatLib.Tactic.FloatDecide
 
 namespace Mathri.Gen.{mod}
 
-open Mathri.Sin
+open Mathri.Sin Mathri.F64
 
+set_option maxHeartbeats 4000000 in
 def P : CRTab where
   snQ := {lean_qs(T['snQ'])}
   csQ := {lean_qs(T['csQ'])}
@@ -204,6 +205,7 @@ def P : CRTab where
   εs := {q(T['es'])}
   G := {q(T['G'])}
 
+set_option maxHeartbeats 4000000 in
 def W : CRWords where
   wD0 := 0x{w64(D0):016x}
   wD1 := 0x{w64(D1):016x}
@@ -353,6 +355,9 @@ def main():
             print(f'{i:3d} {SN[i].hex()} {CS[i].hex()}')
     if args.lean:
         hard = dict(hard_list())
+        # The hard inputs that the main path rounds the wrong way, found by running the program
+        # on all of `sinfHard` (both signs); the program returns these from a lookup. A wrong or
+        # missing entry fails `hard_ok`, which evaluates the program on every hard input.
         ex = [(0x55cafb2a, hard[0x55cafb2a]), (0x67a9242b, hard[0x67a9242b])]
         emit(args.lean, T, SN, CS, ex, 'tools/synth_sinf_cr.py --lean ' + args.lean)
 

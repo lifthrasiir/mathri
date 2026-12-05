@@ -17,12 +17,21 @@ if [[ -n $undef ]]; then
 fi
 print "nm -u: empty"
 
-# Exhaustive: every finite float with |x| <= M, against libm's double sin.
+# Exhaustive: every finite float with |x| <= M, against libm's double sin; for a correctly rounded
+# function (p = cr), every word against MPFR, bit for bit.
+mpfr=${MPFR_PREFIX:-$(brew --prefix 2>/dev/null || print /usr/local)}
 while read -r name M p; do
-  $CC $CFLAGS -D_POSIX_C_SOURCE=200809L -DFN=$name -I"$out" tests/exhaustive_sinf.c "$out/mathri.o" \
-    -lm -lpthread -o "$out/exhaustive_$name"
   print -n "$name: "
-  "$out/exhaustive_$name" $M $p $ncpu
+  if [[ $p == cr ]]; then
+    $CC $CFLAGS -D_POSIX_C_SOURCE=200809L -DFN=$name -I"$out" -I"$mpfr/include" \
+      tests/exhaustive_sinf_cr.c "$out/mathri.o" -L"$mpfr/lib" -lmpfr -lgmp -lpthread \
+      -o "$out/exhaustive_$name"
+    "$out/exhaustive_$name" $ncpu
+  else
+    $CC $CFLAGS -D_POSIX_C_SOURCE=200809L -DFN=$name -I"$out" tests/exhaustive_sinf.c "$out/mathri.o" \
+      -lm -lpthread -o "$out/exhaustive_$name"
+    "$out/exhaustive_$name" $M $p $ncpu
+  fi
 done < "$out/manifest.txt"
 
 # Differential: the C against FloatLib's semantics, bit for bit (NaN payloads included, which match

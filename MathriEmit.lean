@@ -1,10 +1,11 @@
 /-
 Print every certified function as C into `DIR/mathri.c` and `DIR/mathri.h`, and list them in
-`DIR/manifest.txt` (`name M p` per line, `M` = `full` for every input) for the tests.
+`DIR/manifest.txt` (`name M p` per line, `M` = `full` for every input, `p` = `cr` for correct
+rounding) for the tests.
 
 Usage: lake env lean --run MathriEmit.lean DIR
 
-Only `CertifiedSin` and `CertifiedSinFull` values are printed, and building one needs its proof, so this program
+Only `CertifiedSin`, `CertifiedSinFull` and `CertifiedSinCR` values are printed, and building one needs its proof, so this program
 does not build unless every proof below it does.
 -/
 import Mathri.Emit.C
@@ -36,7 +37,15 @@ def entryFull (c : CertifiedSinFull) : Entry where
    Lean: {c.theorem_} */\n"
   manifest := s!"{c.fn.name} full {c.p}"
 
-def certified : List Entry := Mathri.Gen.all.map entry ++ Mathri.Gen.allFull.map entryFull
+def entryCR (c : CertifiedSinCR) : Entry where
+  fn := c.fn
+  doc := s!"/* {c.fn.name}: for every finite binary32 x the result is sin(x) correctly rounded to
+   nearest-even; NaN and infinities give NaN; +-0 give +-0.
+   Lean: {c.theorem_} (axiom: Mathri.TMD.sinf_tmd) */\n"
+  manifest := s!"{c.fn.name} full cr"
+
+def certified : List Entry :=
+  Mathri.Gen.all.map entry ++ Mathri.Gen.allFull.map entryFull ++ Mathri.Gen.allCR.map entryCR
 
 def main (args : List String) : IO UInt32 := do
   let some dir := args.head? | IO.eprintln "usage: MathriEmit.lean DIR"; return 2

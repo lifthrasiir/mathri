@@ -13,6 +13,7 @@ import Mathri.Gen.MathriSinfP3
 import Mathri.Gen.MathriSinfP0
 import Mathri.Gen.MathriSinfP3Cut256
 import Mathri.Gen.MathriSinfP3Cut4
+import Mathri.Gen.MathriSinfCR
 
 namespace Mathri.Gen
 
@@ -30,7 +31,11 @@ def allFull : List Mathri.Sin.CertifiedSinFull := [
   MathriSinfP3Cut4.certified
 ]
 
+def allCR : List Mathri.Sin.CertifiedSinCR := [
+  MathriSinfCR.certified
+]
+
 /-- Every certified function, for the printer and the tests. -/
-def fns : List Mathri.IR.Fn1 := all.map (·.fn) ++ allFull.map (·.fn)
+def fns : List Mathri.IR.Fn1 := all.map (·.fn) ++ allFull.map (·.fn) ++ allCR.map (·.fn)
 
 end Mathri.Gen
