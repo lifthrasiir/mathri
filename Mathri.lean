@@ -66,6 +66,8 @@ import Mathri.Sin.C64LinKer
 import Mathri.Sin.C64Out
 import Mathri.Sin.C64LinOut
 import Mathri.Sin.C64LinAcc
+import Mathri.Sin.C64Tiny
+import Mathri.Sin.C64Fn
 import Mathri.TMD.Sinf
 import Mathri.TMD.Sin
 import Mathri.Emit.C

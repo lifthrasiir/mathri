@@ -2,8 +2,9 @@
  * the result is finite and |f(x) - sin(x)| <= 2^p ulp(sin(x)), with ulp(v) = 2^(max(e, -1022) - 52)
  * for 2^e <= |v| < 2^(e+1); NaN and infinities give NaN; +-0 come back as they are.  sin(x) is MPFR's
  * at 256 bits, and the comparison is done in MPFR, so the reported errors are exact to ~2^-200 ulp.
+ * With P = cr the promise is `SinSpec64CR f`: every finite x gives sin(x) rounded to nearest-even.
  *
- * Usage: random_sin64 P N THREADS   (N inputs per class and thread)
+ * Usage: random_sin64 P N THREADS   (P an integer or cr; N inputs per class and thread)
  * Build: see tools/check_c64.sh.
  */
 #include <math.h>
@@ -53,7 +54,7 @@ static const uint64_t fixed[] = {
 };
 
 typedef struct {
-  int cls, p;
+  int cls, p, cr;
   uint64_t seed, n;
   uint64_t count, bad, special;
   double max_ulp;
@@ -111,8 +112,13 @@ static void *run(void *arg) {
     mpfr_div_2si(e, e, ex - 52, MPFR_RNDN); /* the error in ulps */
     double u = mpfr_get_d(e, MPFR_RNDU);
     if (u > j->max_ulp) { j->max_ulp = u; j->argmax = u_of(xd); }
-    mpfr_set_ui_2exp(b, 1, j->p, MPFR_RNDN);
-    if (mpfr_cmp(e, b) > 0) { if (!j->bad++) j->first_bad = u_of(xd); }
+    if (j->cr) {
+      double rd = mpfr_get_d(s, MPFR_RNDN); /* RN of a 256-bit RN: no hard case is that close */
+      if (u_of(yd) != u_of(rd)) { if (!j->bad++) j->first_bad = u_of(xd); }
+    } else {
+      mpfr_set_ui_2exp(b, 1, j->p, MPFR_RNDN);
+      if (mpfr_cmp(e, b) > 0) { if (!j->bad++) j->first_bad = u_of(xd); }
+    }
   }
   mpfr_clears(x, s, y, e, b, pih, k, (mpfr_ptr)0);
   mpfr_free_cache();
@@ -121,7 +127,8 @@ static void *run(void *arg) {
 
 int main(int argc, char **argv) {
   if (argc < 4) { fprintf(stderr, "usage: %s P N THREADS\n", argv[0]); return 2; }
-  int p = atoi(argv[1]);
+  int cr = strcmp(argv[1], "cr") == 0;
+  int p = cr ? -1 : atoi(argv[1]);
   uint64_t n = strtoull(argv[2], NULL, 10);
   int T = atoi(argv[3]);
   int fail = 0;
@@ -130,7 +137,7 @@ int main(int argc, char **argv) {
     job *jobs = calloc((size_t)TT, sizeof *jobs);
     pthread_t *th = calloc((size_t)TT, sizeof *th);
     for (int i = 0; i < TT; i++) {
-      jobs[i] = (job){.cls = c, .p = p, .seed = 0x6d617468726900u + (uint64_t)(c * 1000 + i), .n = n};
+      jobs[i] = (job){.cls = c, .p = p, .cr = cr, .seed = 0x6d617468726900u + (uint64_t)(c * 1000 + i), .n = n};
       pthread_create(&th[i], NULL, run, &jobs[i]);
     }
     uint64_t cnt = 0, bad = 0, sp = 0, am = 0, fb = 0;
@@ -145,7 +152,8 @@ int main(int argc, char **argv) {
     printf("%-26s %10llu inputs, max %.4f ulp (at %a)", names[c], (unsigned long long)cnt, mx,
            d_of(am));
     if (sp) printf(", %llu wrong specials", (unsigned long long)sp);
-    if (bad) printf(", %llu over 2^%d ulp (first at %a)", (unsigned long long)bad, p, d_of(fb));
+    if (bad && cr) printf(", %llu not correctly rounded (first at %a)", (unsigned long long)bad, d_of(fb));
+    else if (bad) printf(", %llu over 2^%d ulp (first at %a)", (unsigned long long)bad, p, d_of(fb));
     printf("\n");
     fail |= sp || bad;
     free(jobs); free(th);

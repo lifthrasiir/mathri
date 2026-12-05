@@ -1,0 +1,39 @@
+/* The hard-to-round inputs of binary64 sin (CORE-MATH's src/binary64/sin/sin.wc, one input per line,
+ * `#` starts a comment), both signs, against MPFR: the result must be sin(x) rounded to nearest-even.
+ *
+ * Usage: hard_sin64 < sin.wc
+ * Build: see tools/check_c64.sh (FN names the function).
+ */
+#include <math.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <mpfr.h>
+#include "mathri.h"
+
+static uint64_t u_of(double x) { uint64_t u; memcpy(&u, &x, 8); return u; }
+
+int main(void) {
+  mpfr_t x, s;
+  mpfr_inits2(256, x, s, (mpfr_ptr)0);
+  char line[256];
+  unsigned long n = 0, bad = 0;
+  while (fgets(line, sizeof line, stdin)) {
+    char *h = strchr(line, '#');
+    if (h) *h = 0;
+    char *end;
+    double xd = strtod(line, &end);
+    if (end == line || !isfinite(xd)) continue;
+    for (int sg = 0; sg < 2; sg++, xd = -xd) {
+      mpfr_set_d(x, xd, MPFR_RNDN);
+      mpfr_sin(s, x, MPFR_RNDN);
+      double r = mpfr_get_d(s, MPFR_RNDN), y = FN(xd);
+      n++;
+      if (u_of(y) != u_of(r) && bad++ < 10) printf("  %a: %a, not %a\n", xd, y, r);
+    }
+  }
+  printf("hard cases                 %10lu inputs, %lu not correctly rounded\n", n, bad);
+  mpfr_clears(x, s, (mpfr_ptr)0);
+  return bad != 0;
+}

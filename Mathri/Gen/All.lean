@@ -19,6 +19,7 @@ import Mathri.Gen.MathriSinP2
 import Mathri.Gen.MathriSinP10
 import Mathri.Gen.MathriSinP29
 import Mathri.Gen.MathriSinP29F32
+import Mathri.Gen.MathriSinCRAcc
 
 namespace Mathri.Gen
 
@@ -48,10 +49,14 @@ def all64 : List Mathri.Sin.CertifiedSin64 := [
   MathriSinP29F32.certified
 ]
 
+def allCR64 : List Mathri.Sin.CertifiedSin64CR := [
+  MathriSinCRAcc.certified
+]
+
 /-- Every certified function, for the printer and the tests. -/
 def fns : List Mathri.IR.Fn1 := all.map (·.fn) ++ allFull.map (·.fn) ++ allCR.map (·.fn)
 
 /-- Every certified binary64 function. -/
-def fns64 : List Mathri.IR.Fn1D := all64.map (·.fn)
+def fns64 : List Mathri.IR.Fn1D := all64.map (·.fn) ++ allCR64.map (·.fn)
 
 end Mathri.Gen

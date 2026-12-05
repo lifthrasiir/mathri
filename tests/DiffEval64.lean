@@ -4,7 +4,10 @@ of every certified binary64 function on a deterministic sample of words, one `na
 line each. `tests/diff_sin64.c` prints the same lines from the generated C; the two outputs must be
 identical.
 
-Usage: lake env lean --run tests/DiffEval64.lean COUNT
+Usage: lake env lean --run tests/DiffEval64.lean COUNT [COUNT_CR]
+
+The correctly rounded functions take `COUNT_CR` words (default `COUNT`): their accurate path is
+thousands of word operations, slow in the interpreter.
 -/
 import Mathri.Gen.All
 
@@ -40,7 +43,9 @@ def hex16 (n : Nat) : String :=
 
 def main (args : List String) : IO Unit := do
   let n := (args.head? >>= String.toNat?).getD 1000
-  for f in Mathri.Gen.fns64 do
-    for w in sample n do
+  let ncr := (args[1]? >>= String.toNat?).getD n
+  let fs := Mathri.Gen.all64.map (fun c => (c.fn, n)) ++ Mathri.Gen.allCR64.map (fun c => (c.fn, ncr))
+  for (f, k) in fs do
+    for w in sample k do
       let y := f.run (ExecFloat.Binary.ofNatBits w)
       IO.println s!"{f.name} {hex16 w} {hex16 (ExecFloat.Binary.toNatBits y)}"

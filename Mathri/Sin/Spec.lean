@@ -77,6 +77,20 @@ def SinSpec64 (f : Binary64 → Binary64) (p : ℤ) : Prop :=
   (∀ x : Binary64, ¬ F64.Fin64 x → ExecFloat.Binary.isNaN (f x) = true) ∧
   (∀ x : Binary64, F64.Fin64 x → F64.val x = 0 → f x = x)
 
+/-- Correct rounding in binary64: every finite input gives `RN(sin x)`, NaN and infinities give a
+NaN, and signed zeros are returned as they are. -/
+def SinSpec64CR (f : Binary64 → Binary64) : Prop :=
+  (∀ x : Binary64, F64.Fin64 x →
+    F64.Fin64 (f x) ∧ F64.val (f x) = Formats.BinaryInterchange.Model.roundAt F64.fmt (Real.sin (F64.val x))) ∧
+  (∀ x : Binary64, ¬ F64.Fin64 x → ExecFloat.Binary.isNaN (f x) = true) ∧
+  (∀ x : Binary64, F64.Fin64 x → F64.val x = 0 → f x = x)
+
+/-- A binary64 MathriIR function together with its `SinSpec64CR`. -/
+structure CertifiedSin64CR where
+  fn : Mathri.IR.Fn1D
+  theorem_ : String
+  sound : SinSpec64CR fn.run
+
 /-- A binary64 MathriIR function together with its `SinSpec64`. -/
 structure CertifiedSin64 where
   fn : Mathri.IR.Fn1D

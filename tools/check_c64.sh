@@ -2,6 +2,8 @@
 # Emit the certified C and check every binary64 function (manifest64.txt) against its promise on
 # random and targeted inputs, with MPFR as the reference.
 # Usage: tools/check_c64.sh [OUTDIR [N]]   (default build/c, 200000 inputs per class and thread)
+# With SIN_WC naming CORE-MATH's src/binary64/sin/sin.wc, the correctly rounded functions are also
+# run on its hard-to-round inputs.
 # Run under tools/leanw: it builds and runs Lean.
 set -eu
 cd "${0:A:h}/.."
@@ -24,15 +26,21 @@ while read -r name p; do
   $CC $CFLAGS -D_POSIX_C_SOURCE=200809L -DFN=$name -I"$out" -I"$mpfr/include" \
     tests/random_sin64.c "$out/mathri.o" -L"$mpfr/lib" -lmpfr -lgmp -lpthread -o "$out/random_$name"
   "$out/random_$name" $p $n $ncpu
+  if [[ $p == cr && -n ${SIN_WC:-} ]]; then
+    $CC $CFLAGS -DFN=$name -I"$out" -I"$mpfr/include" tests/hard_sin64.c "$out/mathri.o" \
+      -L"$mpfr/lib" -lmpfr -lgmp -o "$out/hard_$name"
+    "$out/hard_$name" < "$SIN_WC"
+  fi
 done < "$out/manifest64.txt"
 
 # Differential: the C against FloatLib's semantics, bit for bit.
-nd=20000
+# The correctly rounded functions get fewer words: the interpreter is slow on their accurate path.
+nd=20000 ndcr=1000
 : > "$out/diff64_c.txt"
 while read -r name p; do
   $CC $CFLAGS -DFN=$name -I"$out" tests/diff_sin64.c "$out/mathri.o" -o "$out/diff64_$name"
-  "$out/diff64_$name" $nd >> "$out/diff64_c.txt"
+  "$out/diff64_$name" $([[ $p == cr ]] && print $ndcr || print $nd) >> "$out/diff64_c.txt"
 done < "$out/manifest64.txt"
-lake env lean --run tests/DiffEval64.lean $nd > "$out/diff64_lean.txt"
+lake env lean --run tests/DiffEval64.lean $nd $ndcr > "$out/diff64_lean.txt"
 cmp "$out/diff64_c.txt" "$out/diff64_lean.txt"
 print "differential test: $(wc -l < "$out/diff64_c.txt" | tr -d ' ') results identical"
