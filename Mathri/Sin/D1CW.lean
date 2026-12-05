@@ -153,10 +153,10 @@ theorem d1CW_spec {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 26 ≤ |val x|)
       Fin64 (d1CWF x).2.1 ∧ Fin64 (d1CWF x).2.2 ∧
       |val x - K * Real.pi / 128| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10) ∧
       |val (d1CWF x).2.1| ≤ 1 / 80 ∧
-      |val (d1CWF x).2.2| ≤ 1 / 2 ^ 50 * |val (d1CWF x).2.1| + 1 / 2 ^ 70 ∧
+      |val (d1CWF x).2.2| ≤ 1 / 2 ^ 51 * |val (d1CWF x).2.1| + 1 / 2 ^ 76 ∧
       (val (d1CWF x).2.1 = 0 ∨ 1 / 2 ^ 200 ≤ |val (d1CWF x).2.1|) ∧
       |val (d1CWF x).2.1 + val (d1CWF x).2.2 - (val x - K * Real.pi / 128)| ≤
-        1 / 2 ^ 62 * |val x - K * Real.pi / 128| + 1 / 2 ^ 125 ∧
+        1 / 2 ^ 103 * |val x - K * Real.pi / 128| + 1 / 2 ^ 128 ∧
       Fin64 (d1CWF5 x).2.2 ∧
       |val (d1CWF5 x).2.2| ≤ 1 / 2 ^ 50 * |val (d1CWF x).2.1| + 1 / 2 ^ 70 ∧
       |val (d1CWF x).2.1 + val (d1CWF5 x).2.2 - (val x - K * Real.pi / 128)| ≤
@@ -211,6 +211,14 @@ theorem d1CW_spec {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 26 ≤ |val x|)
     have e : X * (128 / Real.pi) - K = (X * (128 / Real.pi) - X * (5734161139222659 / 140737488355328)) -
         ((K : ℝ) - X * (5734161139222659 / 140737488355328)) := by ring
     rw [e]; refine (abs_sub _ _).trans ?_; linarith
+  have hKt : |(K : ℝ)| ≤ 45900000000 := by
+    have h1 : |X * (128 / Real.pi)| ≤ 2 ^ 30 * (128 / 3) := by
+      rw [abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 128 / Real.pi)]
+      exact mul_le_mul hhi.le (div_le_div_of_nonneg_left (by norm_num) (by norm_num) hpi3.le)
+        (by positivity) (by norm_num)
+    have := abs_sub_abs_le_abs_sub (K : ℝ) (X * (128 / Real.pi))
+    rw [abs_sub_comm] at this
+    linarith
   have hre : r = (X * (128 / Real.pi) - K) * (Real.pi / 128) := by
     rw [hrdef]; field_simp
   have hrb : |r| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 17) := by
@@ -299,6 +307,14 @@ theorem d1CW_spec {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 26 ≤ |val x|)
   have hweb : |val we| ≤ 1 / 2 ^ 75 := by
     rw [hwev, abs_sub_comm]
     have := mul_le_mul_of_nonneg_left hKP2 (by norm_num : (0 : ℝ) ≤ 1 / 9007199254740992)
+    linarith
+  have hweb' : |val we| ≤ 1 / 9007199254740992 * (45900000000 * (957 / 10 ^ 21)) + 1 / 2 ^ 200 := by
+    rw [hwev, abs_sub_comm]
+    have hq : (qP2 : ℝ) ≤ 957 / 10 ^ 21 := by unfold qP2; push_cast; norm_num
+    have : |(K : ℝ) * qP2| ≤ 45900000000 * (957 / 10 ^ 21) := by
+      rw [abs_mul, abs_of_pos (by linarith [hqP2.1] : (0 : ℝ) < qP2)]
+      exact mul_le_mul hKt hq (by linarith [hqP2.1]) (by norm_num)
+    have := mul_le_mul_of_nonneg_left this (by norm_num : (0 : ℝ) ≤ 1 / 9007199254740992)
     linarith
   -- z = r1 - w, near r
   set z := val r1 - val w with hz
@@ -396,17 +412,16 @@ theorem d1CW_spec {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 26 ≤ |val x|)
     rw [abs_sub_comm z] at this
     linarith [abs_nonneg (val rh)]
   -- f = RN(k·P3 + we)
-  have hKP3 : |(K : ℝ) * qP3 + val we| ≤ 1 / 2 ^ 74 := by
-    have : |(K : ℝ) * qP3| ≤ 1 / 2 ^ 78 := by
-      rw [abs_mul]
-      calc |(K : ℝ)| * |(qP3 : ℝ)| ≤ 2 ^ 36 * (1 / 2 ^ 114) := mul_le_mul hKb' hqP3 (abs_nonneg _) (by norm_num)
-        _ = 1 / 2 ^ 78 := by norm_num
+  have hKP3 : |(K : ℝ) * qP3 + val we| ≤ 1 / 2 ^ 77 := by
+    have hq3 : |(qP3 : ℝ)| ≤ 234 / 10 ^ 37 := by unfold qP3; push_cast; norm_num [abs_le]
+    have : |(K : ℝ) * qP3| ≤ 45900000000 * (234 / 10 ^ 37) := by
+      rw [abs_mul]; exact mul_le_mul hKt hq3 (abs_nonneg _) (by norm_num)
     refine (abs_add_le _ _).trans ?_; linarith
   have hff : Fin64 f := fma_fin hkff hP3f hwef (by rw [hkv, hP3v]; exact fin_le (by linarith))
   have hfe : |val f - (K * qP3 + val we)| ≤ 1 / 9007199254740992 * |(K : ℝ) * qP3 + val we| +
       1 / 2 ^ 200 := by
     rw [hf, fma_val hff, hkv, hP3v]; exact weaken_η (roundAt_err _)
-  have hfb : |val f| ≤ 1 / 2 ^ 73 := by
+  have hfb : |val f| ≤ 1 / 2 ^ 77 + 1 / 2 ^ 120 := by
     have := abs_le_of_sub hfe
     have := mul_le_mul_of_nonneg_left hKP3 (by norm_num : (0 : ℝ) ≤ 1 / 9007199254740992)
     linarith
@@ -418,7 +433,7 @@ theorem d1CW_spec {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 26 ≤ |val x|)
   have hrle : |val (r1 - rh - w - f) - (val (r1 - rh - w) - val f)| ≤
       1 / 9007199254740992 * |val (r1 - rh - w) - val f| + 1 / 2 ^ 200 := by
     rw [sub_val hrlf]; exact weaken_η (roundAt_err _)
-  have hef' : |val (r1 - rh - w) - val f| ≤ 1 / 2 ^ 52 * |val rh| + 1 / 2 ^ 73 + 1 / 2 ^ 199 :=
+  have hef' : |val (r1 - rh - w) - val f| ≤ 1 / 2 ^ 52 * |val rh| + (1 / 2 ^ 77 + 1 / 2 ^ 120) + 1 / 2 ^ 199 :=
     (abs_sub _ _).trans (by linarith)
   have hrhb : |val rh| ≤ 12275 / 1000000 := by have := abs_le_of_sub hrhe; linarith
   refine ⟨hrhf, hrlf, hrb.trans (by gcongr <;> norm_num), by linarith, ?_, ?_, ?_, neg_fin hff,

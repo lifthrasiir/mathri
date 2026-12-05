@@ -32,8 +32,8 @@ theorem d1PHF_real {S v0 sv lo rh p2 f rl PL P : ℝ}
     (hf : |f - (sv * PL + p2)| ≤ 1 / 9007199254740992 * |sv * PL + p2| + 1 / 2 ^ 200)
     (hrl : |rl - (sv * (884279719003555 / 2 ^ 55 : ℝ) - rh + f)| ≤ 1 / 9007199254740992 * |sv * (884279719003555 / 2 ^ 55 : ℝ) - rh + f| + 1 / 2 ^ 200)
     (hPL : |PL| ≤ 1 / 2 ^ 59) (hP : |(884279719003555 / 2 ^ 55 : ℝ) + PL - P| ≤ 1 / 2 ^ 113) :
-    |rh + rl - (S + v0) * P| ≤ 1 / 2 ^ 100 * |S| + 1 / 2 ^ 150 ∧ |rh| ≤ 1 / 80 ∧
-      |rl| ≤ 1 / 2 ^ 50 * |rh| + 1 / 2 ^ 70 := by
+    |rh + rl - (S + v0) * P| ≤ 1 / 2 ^ 108 * |S| + 1 / 2 ^ 150 ∧ |rh| ≤ 1 / 80 ∧
+      |rl| ≤ 1 / 2 ^ 51 * |rh| + 1 / 2 ^ 76 := by
   have hc0 : (0 : ℝ) < (884279719003555 / 2 ^ 55 : ℝ) := by norm_num
   have hsvC : |sv * (884279719003555 / 2 ^ 55 : ℝ)| = |sv| * (884279719003555 / 2 ^ 55 : ℝ) := by rw [abs_mul, abs_of_pos hc0]
   have hloC : |lo * (884279719003555 / 2 ^ 55 : ℝ)| = |lo| * (884279719003555 / 2 ^ 55 : ℝ) := by rw [abs_mul, abs_of_pos hc0]
@@ -189,11 +189,11 @@ theorem d1PHF_spec {f2 f1 f0 : Binary64} {n2 n1 n0 : ℕ} (hf2 : Fin64 f2) (hf1 
     (hf0 : Fin64 f0) (hv2 : val f2 = n2) (hv1 : val f1 = n1) (hv0 : val f0 = n0)
     (hn2 : n2 < 2 ^ 53) (hn1 : n1 < 2 ^ 52) (hn0 : n0 < 2 ^ 52) :
     Fin64 (d1PHF f2 f1 f0).1 ∧ Fin64 (d1PHF f2 f1 f0).2 ∧ |val (d1PHF f2 f1 f0).1| ≤ 1 / 80 ∧
-      |val (d1PHF f2 f1 f0).2| ≤ 1 / 2 ^ 50 * |val (d1PHF f2 f1 f0).1| + 1 / 2 ^ 70 ∧
+      |val (d1PHF f2 f1 f0).2| ≤ 1 / 2 ^ 51 * |val (d1PHF f2 f1 f0).1| + 1 / 2 ^ 76 ∧
       (val (d1PHF f2 f1 f0).1 = 0 ∨ 1 / 2 ^ 200 ≤ |val (d1PHF f2 f1 f0).1|) ∧
       |val (d1PHF f2 f1 f0).1 + val (d1PHF f2 f1 f0).2 -
         ((n2 : ℝ) / 2 ^ 53 - 1 / 2 + n1 / 2 ^ 105 + n0 / 2 ^ 157) * (Real.pi / 128)| ≤
-        1 / 2 ^ 100 * |(n2 : ℝ) / 2 ^ 53 - 1 / 2 + n1 / 2 ^ 105 + n0 / 2 ^ 157| + 1 / 2 ^ 149 := by
+        1 / 2 ^ 108 * |(n2 : ℝ) / 2 ^ 53 - 1 / 2 + n1 / 2 ^ 105 + n0 / 2 ^ 157| + 1 / 2 ^ 149 := by
   obtain ⟨⟨hPHf, hPHv⟩, ⟨hT53f, hT53v⟩, ⟨hT105f, hT105v⟩, ⟨hT157f, hT157v⟩, ⟨hNHf, hNHv⟩⟩ :=
     d1PHF_consts
   obtain ⟨-, ⟨hPLf, hPLv⟩, -⟩ := d1CW_consts

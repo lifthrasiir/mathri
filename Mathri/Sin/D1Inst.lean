@@ -126,9 +126,12 @@ def D1CWOK (cw : Binary64 → Binary64 × Binary64 × Binary64) (ε : ℝ) : Pro
       |val (cw x).2.1 + val (cw x).2.2 - (val x - K * Real.pi / 128)| ≤
         ε * |val x - K * Real.pi / 128| + 1 / 2 ^ 125
 
-theorem d1CW_ok : D1CWOK d1CWF (1 / 2 ^ 62) := fun hx hlo hhi => by
+set_option maxRecDepth 10000 in
+theorem d1CW_ok : D1CWOK d1CWF (1 / 2 ^ 62) := fun {x} hx hlo hhi => by
   obtain ⟨K, h1, h2, h3, h4, h5, h6, h7, h8, -⟩ := d1CW_spec hx hlo hhi
-  exact ⟨K, h1, h2, h3, h4, h5, h6, h7, h8⟩
+  have := abs_nonneg (val (d1CWF x).2.1)
+  have := abs_nonneg (val x - K * Real.pi / 128)
+  exact ⟨K, h1, h2, h3, h4, h5, by linarith, h7, by linarith⟩
 
 theorem d1CW5_ok : D1CWOK d1CWF5 (1 / 2 ^ 52) := fun hx hlo hhi => by
   obtain ⟨K, h1, h2, -, h4, h5, -, h7, -, h9, h10, h11⟩ := d1CW_spec hx hlo hhi
@@ -253,6 +256,11 @@ theorem d1SinG_spec {cw : Binary64 → Binary64 × Binary64 × Binary64}
     obtain ⟨hlo30, hpos, hneg⟩ := le_abs_of_word hx (T := 1053) (by norm_num) (by omega)
     rw [e30] at hlo30
     obtain ⟨K, hidx, frh, frl, hr, hh, hl, hrh0, hred⟩ := d1PH_spec hx hlo30
+    replace hl : |val (d1PHR x).2.2| ≤ 1 / 2 ^ 50 * |val (d1PHR x).2.1| + 1 / 2 ^ 70 := by
+      have := abs_nonneg (val (d1PHR x).2.1); linarith
+    replace hred : |val (d1PHR x).2.1 + val (d1PHR x).2.2 - (|val x| - K * Real.pi / 128)| ≤
+        1 / 2 ^ 62 * |(|val x|) - K * Real.pi / 128| + 1 / 2 ^ 125 := by
+      have := abs_nonneg (|val x| - K * Real.pi / 128); linarith
     have hlow' : 1 / 2 ^ 61 ≤ |Real.sin (|val x|)| := by
       rcases abs_choice (val x) with h | h <;> rw [h]
       · exact hlow

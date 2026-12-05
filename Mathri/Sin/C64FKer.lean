@@ -982,7 +982,8 @@ theorem c64FK_spec {NH S1h S1l S2 S3 S4 C2 C3 C4 sh sl ch cl rh rl : Binary64}
     (hCL : |val cl| ≤ 1 / 2 ^ 52)
     (hch0 : val ch = 0 ∨ 1 / 256 ≤ |val ch|) (hsh0 : val sh = 0 ∨ 1 / 64 ≤ |val sh|)
     (hh : |val rh| ≤ 1 / 80) (hl : |val rl| ≤ 1 / 2 ^ 51 * |val rh| + 1 / 2 ^ 76)
-    (hrh0 : val rh = 0 ∨ 1 / 2 ^ 170 ≤ |val rh|) :
+    (hrh0 : val rh = 0 ∨ 1 / 2 ^ 200 ≤ |val rh|)
+    (hrh1 : val sh = 0 → val rh = 0 ∨ 1 / 2 ^ 170 ≤ |val rh|) :
     Fin64 (c64FKS NH S1h S1l S2 S3 S4 C2 C3 C4 sh sl ch cl rh rl).1 ∧
       Fin64 (c64FKS NH S1h S1l S2 S3 S4 C2 C3 C4 sh sl ch cl rh rl).2 ∧
       |val (c64FKS NH S1h S1l S2 S3 S4 C2 C3 C4 sh sl ch cl rh rl).1 +
@@ -1024,10 +1025,6 @@ theorem c64FK_spec {NH S1h S1l S2 S3 S4 C2 C3 C4 sh sl ch cl rh rl : Binary64}
   obtain ⟨fs0, es0, bs0⟩ := rn_add fsh fp hSH bp (by norm_num)
   obtain ⟨fd, -, bd⟩ := rn_sub fsh fs0 hSH bs0 (by norm_num)
   obtain ⟨fse, -, bse⟩ := rn_add fd fp bd bp (by norm_num)
-  have hrh0' : val rh = 0 ∨ 1 / 2 ^ 200 ≤ |val rh| := by
-    rcases hrh0 with h | h
-    · exact Or.inl h
-    · right; linarith [show (1 : ℝ) / 2 ^ 200 ≤ 1 / 2 ^ 170 by norm_num]
   have hsmall : |val (ch * rh)| < 1 / 64 := by
     have hchrh : |val ch * val rh| ≤ 1 / 80 := by
       rw [abs_mul]; exact (mul_le_of_le_one_left (abs_nonneg _) hCH).trans hh
@@ -1036,7 +1033,7 @@ theorem c64FK_spec {NH S1h S1l S2 S3 S4 C2 C3 C4 sh sl ch cl rh rl : Binary64}
     rw [u_eq] at this
     generalize η = E at this hη
     linarith
-  obtain ⟨hpe, hse⟩ := d1_eft fsh fch frh fp fpe fs0 fd fse hch0 hrh0' hsh0 hsmall
+  obtain ⟨hpe, hse⟩ := d1_eft fsh fch frh fp fpe fs0 fd fse hch0 hrh0 hsh0 hsmall
   -- `hs = -sh/2`, `w`, `we`
   have hsh0' : val sh = 0 ∨ 1 / 2 ^ 1000 ≤ |val sh| := by
     rcases hsh0 with h | h
@@ -1127,10 +1124,10 @@ theorem c64FK_spec {NH S1h S1l S2 S3 S4 C2 C3 C4 sh sl ch cl rh rl : Binary64}
   -- the subtractions of the Fast2Sums are exact
   have hη := η_le
   have hu := u_eq
-  have hp0 : val (ch * rh) = 0 ∨ 1 / 2 ^ 180 ≤ |val (ch * rh)| := by
+  have hp0 : val sh = 0 → val (ch * rh) = 0 ∨ 1 / 2 ^ 180 ≤ |val (ch * rh)| := fun hs0 => by
     rcases hch0 with h0 | hc
     · exact Or.inl (fk_mul_zero fp (Or.inl h0))
-    rcases hrh0 with h0 | hr
+    rcases hrh1 hs0 with h0 | hr
     · exact Or.inl (fk_mul_zero fp (Or.inr h0))
     right
     have h1 : 1 / 2 ^ 178 ≤ |val ch * val rh| := by
@@ -1164,7 +1161,7 @@ theorem c64FK_spec {NH S1h S1l S2 S3 S4 C2 C3 C4 sh sl ch cl rh rl : Binary64}
     (by
       rcases hsh0 with h0 | hs
       · rw [hs0p h0]
-        rcases hp0 with h | h
+        rcases hp0 h0 with h | h
         · exact Or.inl h
         · right; linarith [show (1 : ℝ) / 2 ^ 1000 ≤ 1 / 2 ^ 180 by norm_num]
       · right; have := hs0big hs; linarith [show (1 : ℝ) / 2 ^ 1000 ≤ 3 / 1000 by norm_num])
@@ -1188,7 +1185,7 @@ theorem c64FK_spec {NH S1h S1l S2 S3 S4 C2 C3 C4 sh sl ch cl rh rl : Binary64}
       · rw [hv0 hz0, hp0' hz0]; simp
       push Not at hz0
       have hc := hch0.resolve_left hz0.1
-      have hr := hrh0.resolve_left hz0.2
+      have hr := (hrh1 h0).resolve_left hz0.2
       have hpl : 1 / 256 * |val rh| ≤ |val ch * val rh| := by
         rw [abs_mul]; exact mul_le_mul_of_nonneg_right hc hρ
       have hpu : |val ch * val rh| ≤ |val rh| := by

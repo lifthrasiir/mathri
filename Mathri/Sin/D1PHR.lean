@@ -143,9 +143,9 @@ theorem d1_word {x : Binary64} (hx : Fin64 x) (hlo : 2 ^ 30 ≤ |val x|) :
 /-- The final bounds, on real numbers: `X·128/π - K = V + ε`. -/
 theorem d1PH_fin {X K V ε y : ℝ} (hred : X * (128 / Real.pi) - K = V + ε) (hε0 : 0 ≤ ε)
     (hε1 : ε ≤ 1 / 2 ^ 130) (hV : |V + ε| ≤ 1 / 2 + 1 / 2 ^ 130)
-    (hy : |y - V * (Real.pi / 128)| ≤ 1 / 2 ^ 100 * |V| + 1 / 2 ^ 149) :
+    (hy : |y - V * (Real.pi / 128)| ≤ 1 / 2 ^ 108 * |V| + 1 / 2 ^ 149) :
     |X - K * Real.pi / 128| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10) ∧
-      |y - (X - K * Real.pi / 128)| ≤ 1 / 2 ^ 62 * |X - K * Real.pi / 128| + 1 / 2 ^ 125 := by
+      |y - (X - K * Real.pi / 128)| ≤ 1 / 2 ^ 102 * |X - K * Real.pi / 128| + 1 / 2 ^ 128 := by
   have hpi := Real.pi_pos
   have hpi3 := Real.pi_gt_three
   have hpi4 := Real.pi_lt_d4
@@ -180,10 +180,10 @@ theorem d1PH_spec {x : Binary64} (hx : Fin64 x) (hlo : 2 ^ 30 ≤ |val x|) :
       Fin64 (d1PHR x).2.1 ∧ Fin64 (d1PHR x).2.2 ∧
       |(|val x|) - K * Real.pi / 128| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10) ∧
       |val (d1PHR x).2.1| ≤ 1 / 80 ∧
-      |val (d1PHR x).2.2| ≤ 1 / 2 ^ 50 * |val (d1PHR x).2.1| + 1 / 2 ^ 70 ∧
+      |val (d1PHR x).2.2| ≤ 1 / 2 ^ 51 * |val (d1PHR x).2.1| + 1 / 2 ^ 76 ∧
       (val (d1PHR x).2.1 = 0 ∨ 1 / 2 ^ 200 ≤ |val (d1PHR x).2.1|) ∧
       |val (d1PHR x).2.1 + val (d1PHR x).2.2 - (|val x| - K * Real.pi / 128)| ≤
-        1 / 2 ^ 62 * |(|val x|) - K * Real.pi / 128| + 1 / 2 ^ 125 := by
+        1 / 2 ^ 102 * |(|val x|) - K * Real.pi / 128| + 1 / 2 ^ 128 := by
   obtain ⟨hE1, hE2, habs⟩ := d1_word hx hlo
   have hR : d1PHR x = ((d1PHI (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&&
       0x7fffffffffffffff#64)).1, (d1PHF (cvt64F (d1PHI (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&&
