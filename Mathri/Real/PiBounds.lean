@@ -57,4 +57,24 @@ theorem lt_piHi270 : Real.pi < piHi270 := by
     exact_mod_cast machin60_hi
   linarith
 
+/-- π to `2^-94` with a literal denominator (`2^96`), the form `interval` reads. -/
+def piLo96 : ℚ := 248902613312231085230521944621 / 79228162514264337593543950336
+def piHi96 : ℚ := 248902613312231085230521944624 / 79228162514264337593543950336
+
+theorem piLo96_le : ((piLo96 : ℚ) : ℝ) ≤ Real.pi := by
+  have : piLo96 < piLo270 := by decide +kernel
+  exact le_of_lt (lt_trans (by exact_mod_cast this) piLo270_lt)
+
+theorem le_piHi96 : Real.pi ≤ ((piHi96 : ℚ) : ℝ) := by
+  have : piHi270 < piHi96 := by decide +kernel
+  exact le_of_lt (lt_trans lt_piHi270 (by exact_mod_cast this))
+
+/-- The bounds as `interval` reads them. -/
+theorem pi_mem96 : (248902613312231085230521944621 / 79228162514264337593543950336 : ℝ) ≤ Real.pi ∧ Real.pi ≤ 248902613312231085230521944624 / 79228162514264337593543950336 := by
+  have h1 := piLo96_le
+  have h2 := le_piHi96
+  unfold piLo96 at h1; unfold piHi96 at h2
+  push_cast at h1 h2
+  exact ⟨h1, h2⟩
+
 end Mathri.Real

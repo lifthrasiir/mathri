@@ -75,13 +75,67 @@ def sin_encl(j):
     return qdown(v, 90), qup(v, 90)
 
 
+PI_LO96 = F(248902613312231085230521944621, 2**96)
+PI_HI96 = F(248902613312231085230521944624, 2**96)
+K_LO, K_HI = PI_LO96 / 128, PI_HI96 / 128
+TH_M = K_HI * TAU_T
+CM = 1 - TH_M**2 / 2
+SM = 1 - TH_M**2 / 6
+
+
+def refl(i):
+    """`crRefl`: sin(iπ/128) = σ·sin(jπ/128), cos(iπ/128) = τ·cos(jπ/128), j = 0..64."""
+    if i <= 64:
+        return i, 1, 1
+    if i <= 128:
+        return 128 - i, 1, -1
+    if i <= 192:
+        return i - 128, -1, -1
+    return 256 - i, -1, 1
+
+
+def tab_ok(T):
+    """`CRTab.ok`, step by step (the kernel decides the same)."""
+    snQ, csQ, sLo, sHi = T['snQ'], T['csQ'], T['sLo'], T['sHi']
+    c0, s0, et, ec, es, G = T['c0'], T['s0'], T['et'], T['ec'], T['es'], T['G']
+    Ka = U * (1 + F(1, 64)) * c0 * (1 + et) + (1 + U) * (et * (1 + ec) + ec)
+    Kb = U * (2 + F(1, 64)) * s0 * (1 + et) + (1 + U) * (et * (1 + es) + es)
+    Kc = U * (Kb + 2)
+    ok = [len(snQ) == 256, len(csQ) == 256, len(sLo) == 65, len(sHi) == 65, c0 > 0, s0 > 0,
+          et >= 0, ec >= 0, es >= 0, G >= 0, Kb <= 1]
+    for i in range(256):
+        j, a, b = refl(i)
+        ok.append(snQ[i] == a * snQ[j] and csQ[i] == b * csQ[j])
+    ok += [snQ[0] == 0, csQ[64] == 0]
+
+    def enc(v, lo, hi, E):
+        return abs(v - lo) <= E and abs(v - hi) <= E
+    for j in range(64):
+        ok += [sLo[j + 1] > 0, sLo[j + 1] <= sHi[j + 1],
+               enc(snQ[j + 1], c0 * sLo[j + 1], c0 * sHi[j + 1], et * c0 * sLo[j + 1]),
+               enc(csQ[j], s0 * K_LO * sLo[64 - j], s0 * K_HI * sHi[64 - j],
+                   et * s0 * K_LO * sLo[64 - j]),
+               Ka * sHi[j + 1] + (Kb + G) * sHi[63 - j] * TH_M + Kc * TH_M <= G * CM * sLo[j + 1]]
+    ok += [Ka <= G * CM, Kb + Kc <= G * SM, sHi[64] <= 1 + F(1, 2**80), CM >= 0, SM >= 0, TH_M <= 1]
+    return all(ok)
+
+
+def lean_q(q):
+    q = F(q)
+    return f'({q.numerator} / {q.denominator})' if q.denominator != 1 else f'({q.numerator})'
+
+
+def lean_qs(qs, per=1):
+    return '[' + ',\n    '.join(lean_q(q) for q in qs) + ']'
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--print', action='store_true')
+    ap.add_argument('--lean', help='write the table instance to this file')
     args = ap.parse_args()
 
     k = mp.pi / 128
-    kLo, kHi = F(PI_LO) / 128, F(PI_HI) / 128
     # polynomial scale factors: equioscillating relative errors on |t| ≤ TAU
     ts = [mpf(TAU) * i / 4000 for i in range(1, 4001)]
     rc = [(1 + D0 * t * t + D1 * t**4) / mp.cos(k * t) for t in ts]
@@ -90,88 +144,65 @@ def main():
     rs = [k * t * (1 + S0 * t * t + S1 * t**4) / mp.sin(k * t) for t in ts]
     s0 = qdown(2 / (max(rs) + min(rs)), 64)
     es = max(abs(mpf(s0) * r - 1) for r in rs)
-    epsc = qup(ec * F(1001, 1000), 70)
+    epsc = qup(ec * F(1001, 1000) + mpf(U) / 1000, 70)
     epss = qup(es * F(1001, 1000) + mpf(U) / 100, 70)
-    # the table: SN = RN(c0·sin a), CS = RN(s0·k·cos a)
-    # (exact zeros where sin or cos vanishes: build from j = 0..64 by symmetry)
+    # the table: SN = RN(c0·sin a), CS = RN(s0·k·cos a), built from j = 0..64 by symmetry
     sn64 = [0.0] + [rn64(mpf(c0) * mp.sin(j * k)) for j in range(1, 65)]
     cs64 = [rn64(mpf(s0) * k * mp.cos(j * k)) for j in range(64)] + [0.0]
-
-    def refl(i):
-        # sin(iπ/128) = σ·sin(jπ/128), cos(iπ/128) = τ·cos(jπ/128), j = 0..64
-        i %= 256
-        sg = 1
-        if i >= 128:
-            i -= 128
-            sg = -1
-        if i <= 64:
-            return i, sg, sg
-        return 128 - i, sg, -sg
     SN, CS = [], []
     for i in range(256):
         j, a, b = refl(i)
         SN.append(a * sn64[j] + 0.0)
         CS.append(b * cs64[j] + 0.0)
-    # the symmetric words the proof uses
-    for i in range(256):
-        assert SN[(256 - i) % 256] == -SN[i] or (i == 0 and SN[0] == 0)
-        assert SN[(128 - i) % 256] == SN[i]
-        assert CS[(256 - i) % 256] == CS[i]
-        assert CS[(128 - i) % 256] == -CS[i] or (i == 64 and CS[64] == 0)
-    # εt: relative error of the entries j = 0..64, from rational enclosures
-    et = F(0)
+    sLo, sHi = [], []
     for j in range(65):
-        L, Uj = sin_encl(j)
-        Lc, Uc = sin_encl(64 - j)
-        if j > 0:
-            sn = d64(SN[j])
-            et = max(et, max(abs(sn - c0 * L), abs(sn - c0 * Uj)) / (c0 * L))
-        else:
-            assert SN[0] == 0.0
-        if j < 64:
-            cs = d64(CS[j])
-            et = max(et, max(abs(cs - s0 * kLo * Lc), abs(cs - s0 * kHi * Uc)) / (s0 * kLo * Lc))
-        else:
-            assert CS[64] == 0.0
-    epst = qup(mpf(et), 70) + F(1, 2**70)
-    one = 1 + U
-    Ka = U * (1 + F(1, 64)) * c0 * (1 + epst) + one * (epst * (1 + epsc) + epsc)
-    Kb = U * (2 + F(1, 64)) * s0 * (1 + epst) + one * (epst * (1 + epss) + epss)
-    rho = U
-    Kc = rho * (Kb + 2)
-    thm = kHi * TAU_T
-    cm = 1 - thm**2 / 2
-    sm = 1 - thm**2 / 6
-    # the smallest G (in units of u, to 1/64) that every entry admits
-    def ok(G):
-        if not Kb + Kc <= G * sm:
-            return False
-        if not Ka <= G * cm:
-            return False
-        for j in range(1, 65):
-            Alo, Aup = sin_encl(j)
-            Cup = sin_encl(64 - j)[1]
-            if not Ka * Aup + (Kb + G) * Cup * thm + Kc * thm <= G * cm * Alo:
-                return False
-        return True
-    G = F(1)
+        L, H = sin_encl(j)
+        sLo.append(L)
+        sHi.append(H)
+    T = dict(snQ=[d64(v) for v in SN], csQ=[d64(v) for v in CS], sLo=sLo, sHi=sHi, c0=c0, s0=s0,
+             ec=epsc, es=epss)
+    # εt: the smallest (to 2^-70) that the enclosures admit
+    et = F(0)
+    for j in range(1, 65):
+        sn = T['snQ'][j]
+        et = max(et, max(abs(sn - c0 * sLo[j]), abs(sn - c0 * sHi[j])) / (c0 * sLo[j]))
+    for j in range(64):
+        cs = T['csQ'][j]
+        lo, hi = s0 * K_LO * sLo[64 - j], s0 * K_HI * sHi[64 - j]
+        et = max(et, max(abs(cs - lo), abs(cs - hi)) / (s0 * K_LO * sLo[64 - j]))
+    T['et'] = qup(mpf(et), 70)
+    # G: the smallest multiple of u/64 that passes
     lo, hi = 0, 64 * 64
     while lo < hi:
         mid = (lo + hi) // 2
-        if ok(U * F(mid, 64)):
+        T['G'] = U * F(mid, 64)
+        if tab_ok(T):
             hi = mid
         else:
             lo = mid + 1
-    G = U * F(lo, 64)
-    assert ok(G)
-    g = U + G
+    T['G'] = U * F(lo, 64)
+    assert tab_ok(T)
+    g = U + T['G']
     print(f'c0 = 1 - {float((1 - c0) / U):.6f}u, s0 = 1 - {float((1 - s0) / U):.6f}u')
-    print(f'εc = {float(epsc / U):.6f}u, εs = {float(epss / U):.6f}u, εt = {float(epst / U):.6f}u')
-    print(f'Ka = {float(Ka / U):.4f}u, Kb = {float(Kb / U):.4f}u, Kc = {float(Kc / U):.4f}u')
-    print(f'G = {float(G / U):.4f}u, g = {float(g / U):.4f}u')
+    print(f'εc = {float(epsc / U):.6f}u, εs = {float(epss / U):.6f}u, εt = {float(T["et"] / U):.6f}u')
+    print(f'G = {float(T["G"] / U):.4f}u, g = {float(g / U):.4f}u')
     if args.print:
         for i in range(256):
             print(f'{i:3d} {SN[i].hex()} {CS[i].hex()}')
+    if args.lean:
+        with open(args.lean, 'w') as f:
+            f.write(f"""def tab : Mathri.Sin.CRTab where
+  snQ := {lean_qs(T['snQ'])}
+  csQ := {lean_qs(T['csQ'])}
+  sLo := {lean_qs(sLo)}
+  sHi := {lean_qs(sHi)}
+  c0 := {lean_q(c0)}
+  s0 := {lean_q(s0)}
+  εt := {lean_q(T['et'])}
+  εc := {lean_q(epsc)}
+  εs := {lean_q(epss)}
+  G := {lean_q(T['G'])}
+""")
 
 
 if __name__ == '__main__':

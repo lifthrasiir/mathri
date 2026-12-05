@@ -29,5 +29,7 @@ import Mathri.Sin.F32QFullInst
 import Mathri.Sin.CRKernel
 import Mathri.Sin.CRFast
 import Mathri.Sin.CRSlow
+import Mathri.Sin.CRPoly
+import Mathri.Sin.CRTable
 import Mathri.Emit.C
 import Mathri.Gen.All

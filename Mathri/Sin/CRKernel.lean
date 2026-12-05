@@ -403,7 +403,7 @@ at most `ρ·|T| + δ`. Then the kernel bound at `θ_T = k·T` reads
 `u·|s| + Ka·|sin a| + Kb·|cos a|·|θ_T| + Kc·|θ_T| + 3kδ` with `Kc = ρ·(Kb + 2)`, `s = sin(a + θ_T)`.
 A per-entry rational inequality turns this into `G·|s|` (`crK_rel`). -/
 
-theorem crK_shift {r a k t T Ka Kb ρ δ z : ℝ} (hk : 0 < k) (hKa : 0 ≤ Ka) (hKb : 0 ≤ Kb)
+theorem crK_shift {r a k t T Ka Kb ρ δ z : ℝ} (hk : 0 < k) (hKb : 0 ≤ Kb)
     (hKb1 : Kb ≤ 1) (hρ : 0 ≤ ρ) (hδ : 0 ≤ δ) (hC : |Real.cos a| ≤ 1)
     (hr : |r - Real.sin (a + k * t)| ≤ u * |Real.sin (a + k * t)| + Ka * |Real.sin a| +
       Kb * (|Real.cos a| * |k * t|) + z)
