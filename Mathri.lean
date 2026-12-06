@@ -81,5 +81,11 @@ import Mathri.Emit.C
 import Mathri.Emit.CVec
 import Mathri.Gen.All
 import Mathri.NoFma.Sinf
+import Mathri.NoFma.Split
+import Mathri.NoFma.PHF
+import Mathri.NoFma.PHR
+import Mathri.NoFma.Kernel
+import Mathri.NoFma.Fast
+import Mathri.NoFma.FastIR
 import Mathri.NoFma.Sin
 import Mathri.NoFma.All

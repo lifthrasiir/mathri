@@ -188,44 +188,23 @@ theorem half_ulp64 (v : ℝ) : 1 / 2 ^ 54 * |v| ≤ ulp v / 2 := by
   linarith
 
 set_option maxHeartbeats 1000000 in
-set_option maxRecDepth 20000 in
-/-- **The faithful core.** The kernel's hypotheses (`d1K_round`), the reduction within `δ`, the
-per-entry budget and the lower bound of `|sin x|` give a finite result within one ulp. -/
-theorem d1_core {S1 S2 S3 C2 C3 MH sh sl ch cl rh rl : Binary64} {k : ℤ} {X r εt εc εs δ : ℝ}
-    (fS1 : Fin64 S1) (fS2 : Fin64 S2) (fS3 : Fin64 S3) (fC2 : Fin64 C2) (fC3 : Fin64 C3)
-    (fMH : Fin64 MH) (fsh : Fin64 sh) (fsl : Fin64 sl) (fch : Fin64 ch) (fcl : Fin64 cl)
-    (frh : Fin64 rh) (frl : Fin64 rl)
-    (hS1 : |val S1| ≤ 1 / 5) (hS2 : |val S2| ≤ 1 / 64) (hS3 : |val S3| ≤ 1 / 1024)
-    (hC2 : |val C2| ≤ 1 / 16) (hC3 : |val C3| ≤ 1 / 256) (hMH : val MH = -1 / 2)
-    (hεc : 0 ≤ εc) (hεc1 : εc ≤ 1 / 2 ^ 52) (hεs : 0 ≤ εs) (hεs1 : εs ≤ 1 / 2 ^ 52)
-    (hpolyc : |Real.cos (val rh) - 1 - val rh * val rh *
-      (-1 / 2 + val rh * val rh * (val C2 + val rh * val rh * val C3))| ≤ εc * (val rh * val rh))
-    (hpolys : |Real.sin (val rh) - val rh - val rh * (val rh * val rh) *
-      (val S1 + val rh * val rh * (val S2 + val rh * val rh * val S3))| ≤
-        εs * (|val rh| * (val rh * val rh)))
-    (hSH : |val sh| ≤ 1) (hCH : |val ch| ≤ 1)
-    (hSL : |val sl| ≤ 1 / 2 ^ 52 * |val sh|) (hCL : |val cl| ≤ 1 / 2 ^ 52)
-    (hεt1 : εt ≤ 1 / 2 ^ 60)
-    (htS : |val sh + val sl - Real.sin (k * Real.pi / 128)| ≤ εt * |Real.sin (k * Real.pi / 128)|)
-    (htC : |val ch + val cl - Real.cos (k * Real.pi / 128)| ≤ εt)
-    (hch0 : val ch = 0 ∨ 1 / 256 ≤ |val ch|) (hsh0 : val sh = 0 ∨ 1 / 64 ≤ |val sh|)
-    (hh : |val rh| ≤ 1 / 80) (hl : |val rl| ≤ 1 / 2 ^ 50 * |val rh| + 1 / 2 ^ 70)
-    (hrh0 : val rh = 0 ∨ 1 / 2 ^ 200 ≤ |val rh|)
+/-- **The faithful core, for any kernel**: a finite `(s0, t)` within `2^-58·(|sin a| + |rh|) +
+2^-118` of `sin(a + rh + rl)` (`d1K_round` with FMA, `Mathri.NoFma.nfK_round` without), the
+reduction within `δ`, the per-entry budget and the lower bound of `|sin x|` give a finite `s0 + t`
+within one ulp. -/
+theorem d1_core_of {s0 t rh rl : Binary64} {k : ℤ} {X r δ : ℝ} (f0 : Fin64 s0) (f1 : Fin64 t)
+    (hk : |val s0 + val t - (Real.sin (k * Real.pi / 128) * Real.cos (val rh + val rl) +
+      Real.cos (k * Real.pi / 128) * Real.sin (val rh + val rl))| ≤
+        1 / 2 ^ 58 * |Real.sin (k * Real.pi / 128)| + 1 / 2 ^ 58 * |val rh| + 1 / 2 ^ 118)
+    (hl : |val rl| ≤ 1 / 2 ^ 50 * |val rh| + 1 / 2 ^ 70)
     (hX : Real.sin X = Real.sin (k * Real.pi / 128 + r))
     (hr : |r| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10)) (hred : |val rh + val rl - r| ≤ δ)
     (hδ : δ ≤ 1 / 2 ^ 62 * |r| + 1 / 2 ^ 125) (hlow : 1 / 2 ^ 61 ≤ |Real.sin X|) :
-    Fin64 ((d1KS S1 S2 S3 C2 C3 MH sh sl ch cl rh rl).1 + (d1KS S1 S2 S3 C2 C3 MH sh sl ch cl rh rl).2) ∧
-      |val ((d1KS S1 S2 S3 C2 C3 MH sh sl ch cl rh rl).1 + (d1KS S1 S2 S3 C2 C3 MH sh sl ch cl rh rl).2) -
-        Real.sin X| ≤ ulp (Real.sin X) := by
+    Fin64 (s0 + t) ∧ |val (s0 + t) - Real.sin X| ≤ ulp (Real.sin X) := by
   set a := k * Real.pi / 128 with ha
   have hrel := d1_budget k hr
   have hge := d1_sin_ge k hr
   rw [← ha] at hrel hge
-  obtain ⟨f0, f1, hk⟩ := d1K_round fS1 fS2 fS3 fC2 fC3 fMH fsh fsl fch fcl frh frl hS1 hS2 hS3
-    hC2 hC3 hMH hεc hεc1 hεs hεs1 hpolyc hpolys (Real.abs_sin_le_one a) (Real.abs_cos_le_one a)
-    hSH hCH hSL hCL hεt1 htS htC hch0 hsh0 hh hl hrh0
-  generalize (d1KS S1 S2 S3 C2 C3 MH sh sl ch cl rh rl).1 = s0 at *
-  generalize (d1KS S1 S2 S3 C2 C3 MH sh sl ch cl rh rl).2 = t at *
   rw [← Real.sin_add, ← add_assoc] at hk
   -- the reduction
   have hsr : |Real.sin (a + (val rh + val rl)) - Real.sin (a + r)| ≤ δ := by
@@ -268,5 +247,40 @@ theorem d1_core {S1 S2 S3 C2 C3 MH sh sl ch cl rh rl : Binary64} {k : ℤ} {X r 
   refine ⟨fsum, ?_⟩
   rw [add_val fsum]
   exact faithful (hpre.trans (half_ulp64 _))
+
+set_option maxHeartbeats 1000000 in
+set_option maxRecDepth 20000 in
+/-- **The faithful core.** The kernel's hypotheses (`d1K_round`), the reduction within `δ`, the
+per-entry budget and the lower bound of `|sin x|` give a finite result within one ulp. -/
+theorem d1_core {S1 S2 S3 C2 C3 MH sh sl ch cl rh rl : Binary64} {k : ℤ} {X r εt εc εs δ : ℝ}
+    (fS1 : Fin64 S1) (fS2 : Fin64 S2) (fS3 : Fin64 S3) (fC2 : Fin64 C2) (fC3 : Fin64 C3)
+    (fMH : Fin64 MH) (fsh : Fin64 sh) (fsl : Fin64 sl) (fch : Fin64 ch) (fcl : Fin64 cl)
+    (frh : Fin64 rh) (frl : Fin64 rl)
+    (hS1 : |val S1| ≤ 1 / 5) (hS2 : |val S2| ≤ 1 / 64) (hS3 : |val S3| ≤ 1 / 1024)
+    (hC2 : |val C2| ≤ 1 / 16) (hC3 : |val C3| ≤ 1 / 256) (hMH : val MH = -1 / 2)
+    (hεc : 0 ≤ εc) (hεc1 : εc ≤ 1 / 2 ^ 52) (hεs : 0 ≤ εs) (hεs1 : εs ≤ 1 / 2 ^ 52)
+    (hpolyc : |Real.cos (val rh) - 1 - val rh * val rh *
+      (-1 / 2 + val rh * val rh * (val C2 + val rh * val rh * val C3))| ≤ εc * (val rh * val rh))
+    (hpolys : |Real.sin (val rh) - val rh - val rh * (val rh * val rh) *
+      (val S1 + val rh * val rh * (val S2 + val rh * val rh * val S3))| ≤
+        εs * (|val rh| * (val rh * val rh)))
+    (hSH : |val sh| ≤ 1) (hCH : |val ch| ≤ 1)
+    (hSL : |val sl| ≤ 1 / 2 ^ 52 * |val sh|) (hCL : |val cl| ≤ 1 / 2 ^ 52)
+    (hεt1 : εt ≤ 1 / 2 ^ 60)
+    (htS : |val sh + val sl - Real.sin (k * Real.pi / 128)| ≤ εt * |Real.sin (k * Real.pi / 128)|)
+    (htC : |val ch + val cl - Real.cos (k * Real.pi / 128)| ≤ εt)
+    (hch0 : val ch = 0 ∨ 1 / 256 ≤ |val ch|) (hsh0 : val sh = 0 ∨ 1 / 64 ≤ |val sh|)
+    (hh : |val rh| ≤ 1 / 80) (hl : |val rl| ≤ 1 / 2 ^ 50 * |val rh| + 1 / 2 ^ 70)
+    (hrh0 : val rh = 0 ∨ 1 / 2 ^ 200 ≤ |val rh|)
+    (hX : Real.sin X = Real.sin (k * Real.pi / 128 + r))
+    (hr : |r| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10)) (hred : |val rh + val rl - r| ≤ δ)
+    (hδ : δ ≤ 1 / 2 ^ 62 * |r| + 1 / 2 ^ 125) (hlow : 1 / 2 ^ 61 ≤ |Real.sin X|) :
+    Fin64 ((d1KS S1 S2 S3 C2 C3 MH sh sl ch cl rh rl).1 + (d1KS S1 S2 S3 C2 C3 MH sh sl ch cl rh rl).2) ∧
+      |val ((d1KS S1 S2 S3 C2 C3 MH sh sl ch cl rh rl).1 + (d1KS S1 S2 S3 C2 C3 MH sh sl ch cl rh rl).2) -
+        Real.sin X| ≤ ulp (Real.sin X) := by
+  obtain ⟨f0, f1, hk⟩ := d1K_round fS1 fS2 fS3 fC2 fC3 fMH fsh fsl fch fcl frh frl hS1 hS2 hS3
+    hC2 hC3 hMH hεc hεc1 hεs hεs1 hpolyc hpolys (Real.abs_sin_le_one _) (Real.abs_cos_le_one _)
+    hSH hCH hSL hCL hεt1 htS htC hch0 hsh0 hh hl hrh0
+  exact d1_core_of f0 f1 hk hl hX hr hred hδ hlow
 
 end Mathri.Sin

@@ -2,7 +2,8 @@
 The 192-bit Payne–Hanek reduction of the faithful binary64 `sin`, for `|x| ≥ 2^30`: the integer
 part.
 
-`|x| = m·2^(e-1075)` (`m` the 53-bit significand, `e` the biased exponent, `1053 ≤ e ≤ 2046`).
+`|x| = m·2^(e-1075)` (`m` the 53-bit significand, `e` the biased exponent, `1053 ≤ e ≤ 2046`;
+the integer part holds down to `e = 997`, `|x| ≥ 2^-26`, for `Mathri.NoFma`).
 The window `W_e = ⌊B / 2^(2046-e)⌋ mod 2^192`, `B = ⌊2^1162/π⌋`, is cut at run time from the
 32-bit limbs of `B` (`d1PB`, least significant first): with `sft = 2046 - e`, `q = sft >> 5`,
 `pw = 2^(32 - (sft & 31))` (`d1PW`), `D_j = PB[q+j]·pw` and `w_i = (D_i >> 32) + (D_(i+1) & M)`.
@@ -72,6 +73,16 @@ def d1WinOK (s : ℕ) : Bool :=
 
 set_option maxRecDepth 100000 in
 theorem d1Win_all : (List.range 994).all d1WinOK = true := by decide +kernel
+
+set_option maxRecDepth 100000 in
+/-- The cut for `994 ≤ sft < 1050` too, down to `e = 997` (`|x| ≥ 2^-26`), for the reduction
+without Cody–Waite (`Mathri.NoFma`). -/
+theorem d1Win_ext : ((List.range 56).map (· + 994)).all d1WinOK = true := by decide +kernel
+
+theorem d1WinOK_of {s : ℕ} (hs : s < 1050) : d1WinOK s = true := by
+  by_cases h : s < 994
+  · exact List.all_eq_true.1 d1Win_all _ (List.mem_range.2 h)
+  · exact List.all_eq_true.1 d1Win_ext _ (List.mem_map.2 ⟨s - 994, List.mem_range.2 (by omega), by omega⟩)
 
 set_option maxRecDepth 100000 in
 /-- `B` is `⌊2^1162/π⌋`. -/
@@ -336,9 +347,9 @@ private theorem d1_addmod {X Y : ℕ} (h : X % 2 ^ 192 = Y % 2 ^ 192) :
     (X + 2 ^ 183) % 2 ^ 192 = (Y + 2 ^ 183) % 2 ^ 192 := by
   omega
 
-/-- **The integer part.** For `1053 ≤ e ≤ 2046`, with `m` the significand and `G = m·W_e + 2^183
+/-- **The integer part.** For `997 ≤ e ≤ 2046`, with `m` the significand and `G = m·W_e + 2^183
 mod 2^192`: the index and the chunks. -/
-theorem d1PH_int (ax : BitVec 64) (he1 : 1053 ≤ ax.toNat / 2 ^ 52) (he2 : ax.toNat / 2 ^ 52 ≤ 2046) :
+theorem d1PH_int (ax : BitVec 64) (he1 : 997 ≤ ax.toNat / 2 ^ 52) (he2 : ax.toNat / 2 ^ 52 ≤ 2046) :
     let G := ((ax.toNat % 2 ^ 52 + 2 ^ 52) * (d1Bn / 2 ^ (2046 - ax.toNat / 2 ^ 52) % 2 ^ 192) +
       2 ^ 183) % 2 ^ 192
     (d1PHI ax).1.toNat = G / 2 ^ 184 ∧ (d1PHI ax).2.1.toNat = G % 2 ^ 184 / 2 ^ 131 ∧
@@ -353,8 +364,7 @@ theorem d1PH_int (ax : BitVec 64) (he1 : 1053 ≤ ax.toNat / 2 ^ 52) (he2 : ax.t
       BitVec.toNat_ofNat]
     omega
   -- the window
-  have hs : 2046 - ax.toNat / 2 ^ 52 ∈ List.range 994 := List.mem_range.2 (by omega)
-  have hw := List.all_eq_true.1 d1Win_all _ hs
+  have hw := d1WinOK_of (s := 2046 - ax.toNat / 2 ^ 52) (by omega)
   simp only [d1WinOK, Bool.and_eq_true, decide_eq_true_eq] at hw
   obtain ⟨⟨⟨⟨⟨⟨b0, b1⟩, b2⟩, b3⟩, b4⟩, b5⟩, hsum⟩ := hw
   -- the significand

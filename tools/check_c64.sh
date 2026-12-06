@@ -63,8 +63,7 @@ done < "$out/manifest64.txt"
 
 # Differential: the C against FloatLib's semantics, bit for bit.
 # The correctly rounded functions get fewer words: the interpreter is slow on their accurate path.
-# Without FMA every function runs the accurate path for now (`Mathri.NoFma.Sin`), so all do.
-nd=$([[ $nofma == 1 ]] && print 1000 || print 20000) ndcr=1000
+nd=20000 ndcr=1000
 : > "$out/diff64_c.txt"
 while read -r name p req; do
   [[ $nofma == 1 && $req == fma ]] && continue

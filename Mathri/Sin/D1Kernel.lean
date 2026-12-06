@@ -367,10 +367,11 @@ theorem d1_tail_round {SH SL CH CL h l pc ps p pe s0 se a1 a2 a3 a4 a5 t : ℝ}
   linarith only [hm1, hm2, hm3, hm4, hm5, hm6, ea5, hB0, hH0]
 
 set_option maxHeartbeats 2000000 in
-/-- The rounding and approximation error of the kernel, on real numbers. `S = sin a`, `C = cos a`;
+/-- The rounding and approximation error of a kernel, on real numbers. `S = sin a`, `C = cos a`;
 `(SH, SL)`, `(CH, CL)` the table entry; `pc`, `ps` the two polynomials (`d1_cos_poly`,
-`d1_sin_poly`); the remaining hypotheses are one operation each. -/
-theorem d1K_real {S C SH SL CH CL h l pc ps p pe s0 se a1 a2 a3 a4 a5 t εt εc εs : ℝ}
+`d1_sin_poly`); `p + pe = CH·h` and `s0 + se = SH + p` exactly; `hround` the rounding of the tail
+(`d1_tail_round` with FMA, `Mathri.NoFma.nf_tail_round` without). -/
+theorem d1K_real_of {S C SH SL CH CL h l pc ps p pe s0 se t εt εc εs : ℝ}
     (hS : |S| ≤ 1) (hC : |C| ≤ 1) (hCH : |CH| ≤ 1)
     (hSL : |SL| ≤ 1 / 2 ^ 52 * |SH|) (hCL : |CL| ≤ 1 / 2 ^ 52)
     (hεt1 : εt ≤ 1 / 2 ^ 60) (hεc1 : εc ≤ 1 / 2 ^ 52) (hεs1 : εs ≤ 1 / 2 ^ 52)
@@ -381,11 +382,10 @@ theorem d1K_real {S C SH SL CH CL h l pc ps p pe s0 se a1 a2 a3 a4 a5 t εt εc 
     (hps : |ps - (Real.sin h - h)| ≤
       εs * (|h| * (h * h)) + 1 / 2 ^ 52 * (|h| * (h * h)) + 1 / 2 ^ 190)
     (hpsb : |ps| ≤ εs * (|h| * (h * h)) + 21 / 100 * (|h| * (h * h)) + 1 / 2 ^ 190)
-    (ep : |p - CH * h| ≤ u * |CH * h| + η) (hpe : pe = CH * h - p)
-    (es0 : |s0 - (SH + p)| ≤ u * |SH + p| + η) (hse : se = SH + p - s0)
-    (ea1 : |a1 - (SL + se)| ≤ u * |SL + se| + η) (ea2 : |a2 - (CL * h + pe)| ≤ u * |CL * h + pe| + η)
-    (ea3 : |a3 - (a1 + a2)| ≤ u * |a1 + a2| + η) (ea4 : |a4 - (SH * pc + a3)| ≤ u * |SH * pc + a3| + η)
-    (ea5 : |a5 - (l + ps)| ≤ u * |l + ps| + η) (et : |t - (CH * a5 + a4)| ≤ u * |CH * a5 + a4| + η) :
+    (hpe : pe = CH * h - p) (hse : se = SH + p - s0)
+    (hround : |pc| ≤ 1 / 12000 → |ps| ≤ 1 / 30000 * |h| + 1 / 2 ^ 190 →
+      |t - (SL + se + (CL * h + pe) + SH * pc + CH * (l + ps))| ≤
+        1 / 2 ^ 64 * |SH| + 1 / 2 ^ 64 * |h| + 1 / 2 ^ 160 + 1 / 2 ^ 119) :
     |s0 + t - (S * Real.cos (h + l) + C * Real.sin (h + l))| ≤
       1 / 2 ^ 58 * |S| + 1 / 2 ^ 58 * |h| + 1 / 2 ^ 118 := by
   -- the trigonometric corrections of `l`
@@ -431,7 +431,7 @@ theorem d1K_real {S C SH SL CH CL h l pc ps p pe s0 se a1 a2 a3 a4 a5 t εt εc 
       mul_le_mul_of_nonneg_left hPX (by norm_num)
     linarith only [hps, h1, h2, hH0]
   -- the exact steps
-  have hround := d1_tail_round hCH hSL hCL hl hpc1 hps1 ep hpe es0 hse ea1 ea2 ea3 ea4 ea5 et
+  have hround := hround hpc1 hps1
   have hCHh : |CH * h| ≤ |h| := by rw [abs_mul]; exact mul_le_of_le_one_left hH0 hCH
   -- the approximation error of the exact tail
   have hS1 : |SH - S| ≤ 1 / 2 ^ 60 * |S| + 1 / 2 ^ 52 * |SH| := by
@@ -471,6 +471,32 @@ theorem d1K_real {S C SH SL CH CL h l pc ps p pe s0 se a1 a2 a3 a4 a5 t εt εc 
     hT2)) ((abs_add_le _ _).trans (add_le_add hT3 hT3')))) ((abs_add_le _ _).trans
     (add_le_add hT4 hT5)))) hT6)) hT7)) hT8) |>.trans ?_
   linarith only [hround, htS, hεA, hT2, hT3, hT3', hT4, hT5, hT6, hT7, hT8, hBA, hA0, hB0, hH0]
+
+/-- The rounding and approximation error of the kernel, on real numbers. `S = sin a`, `C = cos a`;
+`(SH, SL)`, `(CH, CL)` the table entry; `pc`, `ps` the two polynomials (`d1_cos_poly`,
+`d1_sin_poly`); the remaining hypotheses are one operation each. -/
+theorem d1K_real {S C SH SL CH CL h l pc ps p pe s0 se a1 a2 a3 a4 a5 t εt εc εs : ℝ}
+    (hS : |S| ≤ 1) (hC : |C| ≤ 1) (hCH : |CH| ≤ 1)
+    (hSL : |SL| ≤ 1 / 2 ^ 52 * |SH|) (hCL : |CL| ≤ 1 / 2 ^ 52)
+    (hεt1 : εt ≤ 1 / 2 ^ 60) (hεc1 : εc ≤ 1 / 2 ^ 52) (hεs1 : εs ≤ 1 / 2 ^ 52)
+    (htS : |SH + SL - S| ≤ εt * |S|) (htC : |CH + CL - C| ≤ εt)
+    (hh : |h| ≤ 1 / 80) (hl : |l| ≤ 1 / 2 ^ 50 * |h| + 1 / 2 ^ 70)
+    (hpc : |pc - (Real.cos h - 1)| ≤ εc * (h * h) + 1 / 2 ^ 51 * (h * h) + 1 / 2 ^ 190)
+    (hpcb : |pc| ≤ εc * (h * h) + 51 / 100 * (h * h) + 1 / 2 ^ 190)
+    (hps : |ps - (Real.sin h - h)| ≤
+      εs * (|h| * (h * h)) + 1 / 2 ^ 52 * (|h| * (h * h)) + 1 / 2 ^ 190)
+    (hpsb : |ps| ≤ εs * (|h| * (h * h)) + 21 / 100 * (|h| * (h * h)) + 1 / 2 ^ 190)
+    (ep : |p - CH * h| ≤ u * |CH * h| + η) (hpe : pe = CH * h - p)
+    (es0 : |s0 - (SH + p)| ≤ u * |SH + p| + η) (hse : se = SH + p - s0)
+    (ea1 : |a1 - (SL + se)| ≤ u * |SL + se| + η) (ea2 : |a2 - (CL * h + pe)| ≤ u * |CL * h + pe| + η)
+    (ea3 : |a3 - (a1 + a2)| ≤ u * |a1 + a2| + η) (ea4 : |a4 - (SH * pc + a3)| ≤ u * |SH * pc + a3| + η)
+    (ea5 : |a5 - (l + ps)| ≤ u * |l + ps| + η) (et : |t - (CH * a5 + a4)| ≤ u * |CH * a5 + a4| + η) :
+    |s0 + t - (S * Real.cos (h + l) + C * Real.sin (h + l))| ≤
+      1 / 2 ^ 58 * |S| + 1 / 2 ^ 58 * |h| + 1 / 2 ^ 118 := by
+  refine d1K_real_of hS hC hCH hSL hCL hεt1 hεc1 hεs1 htS htC hh hl hpc hpcb hps hpsb hpe hse
+    fun hpc1 hps1 => ?_
+  have := d1_tail_round hCH hSL hCL hl hpc1 hps1 ep hpe es0 hse ea1 ea2 ea3 ea4 ea5 et
+  linarith only [this]
 
 /-! ## The binary64 program -/
 

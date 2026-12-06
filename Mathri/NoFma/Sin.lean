@@ -1,10 +1,16 @@
 /-
-The binary64 `sin` for targets without FMA: the program of `mathri_sin_cr_acc`, whose accurate path
-is integer arithmetic. It uses no FMA. It is correctly rounded under the axiom `Mathri.TMD.sin_tmd`,
-so it stands for `mathri_sin_cr` (`c64Fn_spec`). With no axiom it is within one ulp of `sin`
-(`sin_spec`), so it stands for every binary64 function of accuracy `p ≥ 0`.
+The binary64 `sin` for targets without FMA.
+
+* Every function of accuracy `p ≥ 0` runs the fast faithful program `nfFn` (`Mathri.NoFma.Fast`):
+  Payne–Hanek on every `|x| ≥ 2^-26` and a kernel whose products are split by clearing bits.
+  `fast_spec`, with no axiom.
+* `mathri_sin_cr` runs the program of `mathri_sin_cr_acc`, whose accurate path is integer
+  arithmetic: correctly rounded under the axiom `Mathri.TMD.sin_tmd` (`c64Fn_spec`). With no axiom
+  it is within one ulp too (`sin_spec`).
 -/
 import Mathri.Sin.C64Fn
+import Mathri.NoFma.FastIR
+import Mathri.Gen.SinTab64
 
 namespace Mathri.NoFma
 
@@ -28,10 +34,29 @@ theorem sin_spec (name : String) (p : ℤ) (hp : 0 ≤ p) : SinSpec64 (c64Fn nam
     exact h.trans hup
   · exact ⟨hf, by rw [he]; exact (faithful_of_near hv).trans hup⟩
 
+/-- A kernel within `2^p` ulps is within `2^q` ulps for `q ≥ p`. -/
+theorem kerOK_mono {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {p q : ℤ} {ε : ℝ}
+    (h : D1KerOK ker p ε) (hpq : p ≤ q) : D1KerOK ker q ε := by
+  intro i K rh rl X r hi frh frl hh hl hrh0 hX hr hred hlow
+  obtain ⟨hf, he⟩ := h hi frh frl hh hl hrh0 hX hr hred hlow
+  have hu : 0 ≤ ulp (Real.sin X) := le_trans (by positivity) (ulp_ge (Real.sin X))
+  exact ⟨hf, he.trans (mul_le_mul_of_nonneg_right (zpow_le_zpow_right₀ (by norm_num) hpq) hu)⟩
+
+/-- The fast program without FMA under the name `name`, its kernel printed once as
+`sin_nf_kernel`. -/
+def fastFn (name : String) : Mathri.IR.Fn1D :=
+  nfFn name (kerCall "sin_nf_kernel" (nfKerIR Mathri.Gen.SinTab64.T.ws))
+
+/-- **The fast program is within `2^p` ulps** of `sin` on every input, for every `p ≥ 0`, with no
+axiom. -/
+theorem fast_spec (name : String) (p : ℤ) (hp : 0 ≤ p) : SinSpec64 (fastFn name).run p :=
+  nfFn_spec (kerCall_eval _ (nfKerIR_eval _)) (kerOK_mono (nfKer_ok Mathri.Gen.SinTab64.T_ok) hp)
+    le_rfl hp name
+
 /-- The variant of a faithful binary64 function, when its accuracy allows. -/
 def sinOf (c : CertifiedSin64) : Option CertifiedSin64 :=
   if h : 0 ≤ c.p then
-    some ⟨c64Fn c.fn.name, c.p, "Mathri.NoFma.sin_spec", sin_spec c.fn.name c.p h⟩
+    some ⟨fastFn c.fn.name, c.p, "Mathri.NoFma.fast_spec", fast_spec c.fn.name c.p h⟩
   else none
 
 /-- The variant of a correctly rounded binary64 function. -/
