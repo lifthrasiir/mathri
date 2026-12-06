@@ -95,6 +95,9 @@ structure St where
   vk : Array (String × Array String) := #[]
   /-- The vector printer's bounds on its named words: the value is below `2 ^ b`. -/
   bnd : Std.HashMap String Nat := {}
+  /-- The vector printer's masks of 64-bit lanes (`mv_mdxL`), by name or expression; every other
+  mask is of 32-bit lanes (`mv_mxL`). -/
+  md : Std.HashSet String := {}
 
 abbrev M := StateT St (Except String)
 

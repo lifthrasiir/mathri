@@ -417,6 +417,7 @@ def typeLevel (isa : Isa) (L : Nat) : String := Id.run do
 }
 "
   -- masks, comparisons, blends, lane tests
+  let md := s!"mv_mdx{L}"
   if isa.kmask then
     -- the bits of register j start at lane j * n
     let bits (e : E) (f : Nat → String) : String :=
@@ -426,7 +427,8 @@ def typeLevel (isa : Isa) (L : Nat) : String := Id.run do
       s!"return ({" | ".intercalate parts}) & {full};"
     let _ := R64
     o := o ++ s!"{fn} {m} mv_ult_u32x{L}({vt .u32 L} a, {vt .u32 L} b) \{ {bits .u32 fun j => s!"mr_ult_u32_{R32}({reg P32 j "a"}, {reg P32 j "b"})"} }\n"
-    o := o ++ s!"{fn} {m} mv_ult_u64x{L}({vt .u64 L} a, {vt .u64 L} b) \{ {bits .u64 fun j => s!"mr_ult_u64_{R64}({reg P64 j "a"}, {reg P64 j "b"})"} }\n"
+    o := o ++ s!"typedef uint32_t {md};\n"
+    o := o ++ s!"{fn} {md} mv_ult_u64x{L}({vt .u64 L} a, {vt .u64 L} b) \{ {bits .u64 fun j => s!"mr_ult_u64_{R64}({reg P64 j "a"}, {reg P64 j "b"})"} }\n"
     o := o ++ s!"{fn} {m} mv_lt_f32x{L}({vt .f32 L} a, {vt .f32 L} b) \{ {bits .f32 fun j => s!"mr_lt_f32_{R32}({reg P32 j "a"}, {reg P32 j "b"})"} }\n"
     for e in es do
       let (R, P) := rep isa e L
@@ -442,10 +444,42 @@ def typeLevel (isa : Isa) (L : Nat) : String := Id.run do
     o := o ++ s!"{fn} int mv_any_mx{L}({m} a) \{ return a != 0; }\n"
     o := o ++ s!"{fn} void mv_store_mx{L}(int32_t *p, {m} a) \{ for (int i = 0; i < {L}; i++) p[i] = -(int32_t)((a >> i) & 1); }\n"
     o := o ++ s!"{fn} {m} mv_load_mx{L}(const int32_t *p) \{ {m} a = 0; for (int i = 0; i < {L}; i++) a |= (uint32_t)(p[i] != 0) << i; return a; }\n"
+    -- masks of 64-bit lanes are the same bits
+    for (n, args, body) in [("and", s!"{md} a, {md} b", "a & b"), ("andn", s!"{md} a, {md} b", "a & ~b"),
+        ("not", s!"{md} a", s!"~a & {full}"), ("sel", s!"{md} k, {md} a, {md} b", "(a & k) | (b & ~k)")] do
+      o := o ++ s!"{fn} {md} mv_{n}_mdx{L}({args}) \{ return {body}; }\n"
+    o := o ++ s!"{fn} int mv_any_mdx{L}({md} a) \{ return a != 0; }\n"
+    o := o ++ s!"{fn} {md} mv_true_mdx{L}(void) \{ return {full}; }\n"
+    o := o ++ s!"{fn} {md} mv_zero_mdx{L}(void) \{ return 0; }\n"
+    o := o ++ s!"{fn} {m} mv_narrow_mdx{L}({md} a) \{ return a; }\n"
+    o := o ++ s!"{fn} {md} mv_widen_mx{L}({m} a) \{ return a; }\n"
+    o := o ++ s!"{fn} void mv_store_mdx{L}(int32_t *p, {md} a) \{ mv_store_mx{L}(p, a); }\n"
+    for e in [E.f64, E.u64] do
+      o := o ++ s!"{fn} {vt e L} mv_seld_{e.n}x{L}({md} k, {vt e L} a, {vt e L} b) \{ return mv_sel_{e.n}x{L}(k, a, b); }\n"
   else
     o := o ++ s!"{fn} {m} mv_ult_u32x{L}({vt .u32 L} a, {vt .u32 L} b) \{ {perReg m P32 fun j => s!"mr_ult_u32_{R32}({reg P32 j "a"}, {reg P32 j "b"})"} }\n"
     o := o ++ s!"{fn} {m} mv_lt_f32x{L}({vt .f32 L} a, {vt .f32 L} b) \{ {perReg m P32 fun j => s!"mr_lt_f32_{R32}({reg P32 j "a"}, {reg P32 j "b"})"} }\n"
-    o := o ++ s!"{fn} {m} mv_ult_u64x{L}({vt .u64 L} a, {vt .u64 L} b) \{ {gather32 m "" fun j => s!"mr_trunc_{R64}(mr_ult_u64_{R64}({reg P64 j "a"}, {reg P64 j "b"}))"} }\n"
+    -- a comparison of 64-bit lanes gives a mask of 64-bit lanes (`mv_mdxL`, the layout of
+    -- `mv_u64xL`), which blends of 64-bit lanes use as it is
+    let u64t := vt .u64 L
+    o := o ++ s!"typedef {u64t} {md};\n"
+    o := o ++ s!"{fn} {md} mv_ult_u64x{L}({u64t} a, {u64t} b) \{ {perReg md P64 fun j => s!"mr_ult_u64_{R64}({reg P64 j "a"}, {reg P64 j "b"})"} }\n"
+    o := o ++ s!"{fn} {m} mv_narrow_mdx{L}({md} a) \{ {gather32 m "" fun j => s!"mr_trunc_{R64}({reg P64 j "a"})"} }\n"
+    o := o ++ s!"{fn} {md} mv_widen_mx{L}({m} a) \{ {perReg md P64 fun j => s!"mr_sext_{R64}({lanes32 j "a"})"} }\n"
+    o := o ++ s!"{fn} {md} mv_and_mdx{L}({md} a, {md} b) \{ return mv_and_u64x{L}(a, b); }\n"
+    o := o ++ s!"{fn} {md} mv_andn_mdx{L}({md} a, {md} b) \{ {perReg md P64 fun j => s!"mr_andn_u64_{R64}({reg P64 j "a"}, {reg P64 j "b"})"} }\n"
+    o := o ++ s!"{fn} {md} mv_not_mdx{L}({md} a) \{ return mv_xor_u64x{L}(a, ({md})MV_K_u64x{L}(~(uint64_t)0)); }\n"
+    o := o ++ s!"{fn} {md} mv_true_mdx{L}(void) \{ return ({md})MV_K_u64x{L}(~(uint64_t)0); }\n"
+    o := o ++ s!"{fn} {md} mv_zero_mdx{L}(void) \{ return ({md})MV_K_u64x{L}(0); }\n"
+    for e in [E.f64, E.u64] do
+      let (R, P) := rep isa e L
+      o := o ++ s!"{fn} {vt e L} mv_seld_{e.n}x{L}({md} k, {vt e L} a, {vt e L} b) \{ {perReg (vt e L) P fun j => s!"mr_sel_{e.n}_{R}({reg P j "k"}, {reg P j "a"}, {reg P j "b"})"} }\n"
+    o := o ++ s!"{fn} {md} mv_sel_mdx{L}({md} k, {md} a, {md} b) \{ return mv_seld_u64x{L}(k, a, b); }\n"
+    let anyd := if P64 = 1 then s!"return mr_any_{R64}(({rt .u32 R64})a);"
+      else
+        let ors := (List.range (P64 - 1)).foldl (fun acc j => s!"mr_or_u64_{R64}({acc}, a.p[{j + 1}])") "a.p[0]"
+        s!"return mr_any_{R64}(({rt .u32 R64}){ors});"
+    o := o ++ s!"{fn} int mv_any_mdx{L}({md} a) \{ {anyd} }\n"
     for e in es do
       let (R, P) := rep isa e L
       let t := vt e L
@@ -472,6 +506,7 @@ def typeLevel (isa : Isa) (L : Nat) : String := Id.run do
     o := o ++ s!"{fn} int mv_any_mx{L}({m} a) \{ {any} }\n"
     o := o ++ s!"{fn} void mv_store_mx{L}(int32_t *p, {m} a) \{ mv_store_u32x{L}(p, a); }\n"
     o := o ++ s!"{fn} {m} mv_load_mx{L}(const int32_t *p) \{ return mv_load_u32x{L}(p); }\n"
+    o := o ++ s!"{fn} void mv_store_mdx{L}(int32_t *p, {md} a) \{ mv_store_mx{L}(p, mv_narrow_mdx{L}(a)); }\n"
   -- the public types (a public function on vectors wider than the registers exists only where the
   -- calling convention does not depend on the registers, and takes them through memory anyway)
   for e in [E.f32, E.f64] do
