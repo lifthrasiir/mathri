@@ -18,7 +18,7 @@ the scalar ones lane by lane:
 | `shl`, `shr`      | the shift of every lane by the constant                                |
 | `ult`, `lt`       | the comparison (`-1`/`0` lanes), narrowed to 32-bit lanes when 64-bit  |
 | `zext`, `trunc`, `ext`, `rnd`, `cvt`, `cvt64` | `__builtin_convertvector`, the C conversion per lane |
-| `table`           | a gather: the lanes read the `static const` array one by one           |
+| `table`           | a gather: the lanes read the `static const` array one by one (a 64-bit table whose entries fit in 32 bits is stored as 32-bit words and zero-extended) |
 | `ite`             | both arms where needed, blended by the mask (`mathri_sel_*`)           |
 | `call`            | a vector function `mathri_NAME_xL`; a `cold` one runs the scalar function per lane |
 
@@ -53,6 +53,31 @@ def vty (L : Nat) (t : Ty) : M String := do
 def splat (L : Nat) (ty x : String) : String :=
   s!"(({ty})\{{", ".intercalate (List.replicate L x)}})"
 
+/-- A constant vector with the scalar literal `x` in every lane: an entry of the function's pool
+of constants of that type (see `pool`). -/
+def konst (ty x : String) : M String := do
+  let st ← get
+  let lits := ((st.vk.find? (·.1 == ty)).map (·.2)).getD #[]
+  let i := (lits.findIdx? (· == x)).getD lits.size
+  if i == lits.size then
+    let vk := if st.vk.any (·.1 == ty) then st.vk.map fun (t, ls) => if t == ty then (t, ls.push x) else (t, ls)
+      else st.vk.push (ty, #[x])
+    set { st with vk }
+  return s!"k_{ty.replace "mathri_" ""}[{i}]"
+
+/-- The declarations of a function's pools of constants: a `static const` array per vector type,
+read through a pointer the compiler cannot see through (an empty `asm` produces it), so that a
+constant costs one load rather than a sequence of moves into a general register and a `dup`. -/
+def pool (L : Nat) (vk : Array (String × Array String)) : Array String := Id.run do
+  let mut out := #[]
+  for (ty, lits) in vk do
+    let es := lits.toList.map fun x => s!"\{{", ".intercalate (List.replicate L x)}}"
+    let k := s!"k_{ty.replace "mathri_" ""}"
+    out := out.push s!"static const {ty} {ty}_k[{lits.size}] = \{{", ".intercalate es}};"
+    out := out.push s!"const {ty} *{k} = {ty}_k;"
+    out := out.push s!"__asm__(\"\" : \"+r\"({k}));"
+  return out
+
 /-- Name an expression, so that it is computed once and its lanes can be read. -/
 def named (L : Nat) (t : Ty) (x : String) : M (Array String × String) := do
   if isAtom x then return (#[], x)
@@ -70,10 +95,10 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
     let vs := ns.getD (Var.idx i) []
     modify fun st => { st with used := vs.foldl (·.insert ·) st.used }
     return (#[], vs)
-  | .f32 w, _ => return (#[], [splat L s!"mathri_f32x{L}" (← liftM (m := Except String) (f32Lit w))])
-  | .f64 w, _ => return (#[], [splat L s!"mathri_f64x{L}" (← liftM (m := Except String) (f64Lit w))])
+  | .f32 w, _ => return (#[], [← konst s!"mathri_f32x{L}" (← liftM (m := Except String) (f32Lit w))])
+  | .f64 w, _ => return (#[], [← konst s!"mathri_f64x{L}" (← liftM (m := Except String) (f64Lit w))])
   | @Exp.word _ n w, _ => do
-    return (#[], [splat L (← vty L (.bv n)) (← liftM (m := Except String) (wordLit n w))])
+    return (#[], [← konst (← vty L (.bv n)) (← liftM (m := Except String) (wordLit n w))])
   | .add a b, ns => bin "+" a b ns
   | .add64 a b, ns => bin "+" a b ns
   | .sub a b, ns => bin "-" a b ns
@@ -99,7 +124,9 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
   | .neg a, ns => un (fun a => s!"(-{a})") a ns
   | .neg64 a, ns => un (fun a => s!"(-{a})") a ns
   | .abs a, ns =>
-    un (fun a => s!"((mathri_f32x{L})((mathri_u32x{L})({a}) & {splat L s!"mathri_u32x{L}" "0x7fffffffu"}))") a ns
+    do
+      let k ← konst s!"mathri_u32x{L}" "0x7fffffffu"
+      un (fun a => s!"((mathri_f32x{L})((mathri_u32x{L})({a}) & {k}))") a ns
   | .bits a, ns => un (fun a => s!"((mathri_u32x{L})({a}))") a ns
   | .ofBits a, ns => un (fun a => s!"((mathri_f32x{L})({a}))") a ns
   | .bits64 a, ns => un (fun a => s!"((mathri_u64x{L})({a}))") a ns
@@ -129,12 +156,18 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
     let len := ws.length
     if len = 0 ∨ len &&& (len - 1) ≠ 0 then
       throw s!"table of {len} entries: the length must be a power of two"
-    let t ← liftM (m := Except String) (tyC (.bv n))
-    let lits ← liftM (m := Except String) (ws.mapM (wordLit n))
+    -- a 64-bit table whose entries fit in 32 bits is stored as 32-bit words, zero-extended when
+    -- read (the same values): a product of two such words is then a widening vector multiply
+    let narrow32 := n = 64 ∧ ws.all (·.toNat < 2 ^ 32)
+    let t ← liftM (m := Except String) (tyC (.bv (if narrow32 then 32 else n)))
+    let lits ← if narrow32 then liftM (m := Except String) (ws.mapM fun w => wordLit 32 (BitVec.ofNat 32 w.toNat))
+      else liftM (m := Except String) (ws.mapM (wordLit n))
     let (s1, i) ← one' i ns
     let (s2, i) ← named L .u32 i
     let v ← table t len lits
     let lanes := (List.range L).map fun j => s!"{v}[{i}[{j}] & {len - 1}u]"
+    if narrow32 then
+      return (s1 ++ s2, [s!"__builtin_convertvector(((mathri_u32x{L})\{{", ".intercalate lanes}}), mathri_u64x{L})"])
     return (s1 ++ s2, [s!"(({← vty L (.bv n)})\{{", ".intercalate lanes}})"])
   | @Exp.ite _ t c a b, ns => do
     let (s1, c) ← one' c ns
@@ -260,7 +293,7 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
       text := s!"struct {cname}_r \{ {" ".intercalate fields.toList} };\n"
     let ret ← if isTup then pure s!"return (struct {cname}_r)\{ {", ".intercalate r} };"
       else pure s!"return {← one r};"
-    let body' := st'.tabs.map (·.2.2) ++ voids ++ lines.push ret
+    let body' := st'.tabs.map (·.2.2) ++ pool L st'.vk ++ voids ++ lines.push ret
     let attr := match hint with
       | .hot => "inline __attribute__((always_inline)) "
       | .cold => "__attribute__((noinline, cold)) "
@@ -350,7 +383,7 @@ def defn {Γ : List Ty} {t : Ty} (L : Nat) (head : String) (body : Exp Γ t) (ns
     (funs : Funs) : Except String (String × Funs) := do
   let ((lines, r), st) ← (expr L none body ns).run { funs }
   let x ← (one r).run' st
-  let lines := st.tabs.map (·.2.2) ++ lines.push s!"return {x};"
+  let lines := st.tabs.map (·.2.2) ++ pool L st.vk ++ lines.push s!"return {x};"
   let new := (st.funs.extract funs.size st.funs.size).toList.map (·.2 ++ "\n")
   return ("".intercalate new ++ head ++ " {\n" ++ "\n".intercalate (indent lines).toList ++ "\n}\n",
     st.funs)

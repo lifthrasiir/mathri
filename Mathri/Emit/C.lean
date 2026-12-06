@@ -91,6 +91,8 @@ structure St where
   used : Std.HashSet String := {}
   /-- The functions printed so far, for the whole file: `(name, definition)`. -/
   funs : Array (String × String) := #[]
+  /-- The vector printer's constants of the function, by vector type: the scalar literals. -/
+  vk : Array (String × Array String) := #[]
 
 abbrev M := StateT St (Except String)
 
