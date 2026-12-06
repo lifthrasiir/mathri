@@ -191,6 +191,18 @@ inductive Exp : List Ty → Ty → Type where
       (body : Exp (ps.reverseAux []) t)
       (args : Exp Γ (.tup ps)) : Exp Γ t
 
+/-- Whether an expression has an FMA node, in a called function's body included: a program without
+one is printed for targets without hardware FMA. -/
+def Exp.hasFma {Γ : List Ty} {t : Ty} : Exp Γ t → Bool
+  | .fma _ _ _ | .fma64 _ _ _ => true
+  | .var _ | .f32 _ | .word _ | .f64 _ | .tnil => false
+  | .add a b | .sub a b | .mul a b | .xor a b | .and a b | .or a b | .iadd a b | .isub a b
+  | .imul a b | .ult a b | .lt a b | .add64 a b | .sub64 a b | .mul64 a b | .tcons a b
+  | .let_ a b | .unpack a b | .call _ _ a b => a.hasFma || b.hasFma
+  | .ite c a b => c.hasFma || a.hasFma || b.hasFma
+  | .neg a | .abs a | .bits a | .ofBits a | .shl a _ | .shr a _ | .zext a | .trunc a | .table _ a
+  | .cvt a | .ext a | .rnd a | .bits64 a | .ofBits64 a | .cvt64 a | .neg64 a => a.hasFma
+
 /-- An environment: one value for each type of the context. -/
 inductive Env : List Ty → Type where
   | nil : Env []

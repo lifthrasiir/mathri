@@ -1,0 +1,43 @@
+/-
+The FMA-free variants of the certified functions: the C prints the original under `#if MATHRI_FMA`
+and the variant under `#else` (`MathriEmit`). A function with an FMA and no variant here exists only
+on targets with hardware FMA; one without an FMA needs none.
+
+Each variant has the original's name and promise (domain and accuracy), with its own proof.
+-/
+import Mathri.NoFma.Sinf
+import Mathri.Gen.All
+
+namespace Mathri.NoFma
+
+open Mathri.Sin
+
+def forSin (c : CertifiedSin) : Option CertifiedSin := sinfOf c
+
+def forSinFull (c : CertifiedSinFull) : Option CertifiedSinFull := sinfFullOf c
+
+def forSinCR (_ : CertifiedSinCR) : Option CertifiedSinCR := none
+
+def forSin64 (_ : CertifiedSin64) : Option CertifiedSin64 := none
+
+def forSin64CR (_ : CertifiedSin64CR) : Option CertifiedSin64CR := none
+
+/-- What a target without FMA runs for one function: its variant, the function itself when it has
+no FMA, or nothing. -/
+def pick {F : Type} (f : F) (v : Option F) (hasFma : F → Bool) : Option F :=
+  match v with
+  | some g => some g
+  | none => if hasFma f then none else some f
+
+/-- Every binary32 function a target without FMA has, as it runs there (`Mathri.Gen.fns`). -/
+def fns : List Mathri.IR.Fn1 :=
+  (Mathri.Gen.all.filterMap fun c => (pick c (forSin c) (·.fn.body.hasFma)).map (·.fn)) ++
+  (Mathri.Gen.allFull.filterMap fun c => (pick c (forSinFull c) (·.fn.body.hasFma)).map (·.fn)) ++
+  (Mathri.Gen.allCR.filterMap fun c => (pick c (forSinCR c) (·.fn.body.hasFma)).map (·.fn))
+
+/-- Every binary64 function a target without FMA has, as it runs there (`Mathri.Gen.fns64`). -/
+def fns64 : List Mathri.IR.Fn1D :=
+  (Mathri.Gen.all64.filterMap fun c => (pick c (forSin64 c) (·.fn.body.hasFma)).map (·.fn)) ++
+  (Mathri.Gen.allCR64.filterMap fun c => (pick c (forSin64CR c) (·.fn.body.hasFma)).map (·.fn))
+
+end Mathri.NoFma

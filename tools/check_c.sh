@@ -2,11 +2,16 @@
 # Emit the certified C, check the build contract, run the exhaustive test of every function on its
 # whole domain, the test of its SPMD version against it, and the differential test of the printer.
 # Usage: tools/check_c.sh [OUTDIR]   (default build/c)
+# With NOFMA=1 (default OUTDIR build/c-nofma) the C is compiled with -DMATHRI_NO_FMA, as for a target
+# without FMA: the functions that exist only with FMA (manifest field `fma`) are skipped, the object
+# is checked to have no FMA instruction, and the differential test runs the FMA-free variants.
 set -eu
 cd "${0:A:h}/.."
-out=${1:-build/c}
+nofma=${NOFMA:-0}
+out=${1:-$([[ $nofma == 1 ]] && print build/c-nofma || print build/c)}
 CC=${CC:-cc}
 CFLAGS=(-std=c99 -O2 -ffp-contract=off -Wall -Wextra -Werror)
+[[ $nofma == 1 ]] && CFLAGS+=(-DMATHRI_NO_FMA)
 ncpu=$(sysctl -n hw.ncpu 2>/dev/null || nproc)
 lake build
 lake env lean --run MathriEmit.lean "$out"
@@ -16,11 +21,18 @@ if [[ -n $undef ]]; then
   print -u2 "nm -u is not empty:"; print -u2 -- "$undef"; exit 1
 fi
 print "nm -u: empty"
+if [[ $nofma == 1 ]]; then
+  if objdump -d "$out/mathri.o" | grep -Eiq '[[:space:]](v?fn?m(add|sub)|fml[as])'; then
+    print -u2 "an FMA instruction in the object built without FMA"; exit 1
+  fi
+  print "no FMA instruction"
+fi
 
 # Exhaustive: every finite float with |x| <= M, against libm's double sin; for a correctly rounded
 # function (p = cr), every word against MPFR, bit for bit.
 mpfr=${MPFR_PREFIX:-$(brew --prefix 2>/dev/null || print /usr/local)}
-while read -r name M p; do
+while read -r name M p req; do
+  [[ $nofma == 1 && $req == fma ]] && continue
   print -n "$name: "
   if [[ $p == cr ]]; then
     $CC $CFLAGS -D_POSIX_C_SOURCE=200809L -DFN=$name -I"$out" -I"$mpfr/include" \
@@ -41,7 +53,8 @@ done < "$out/manifest.txt"
 $CC $CFLAGS -DMATHRI_VEC_REFERENCE -c "$out/mathri.c" -o "$out/mathri_ref.o"
 $CC $CFLAGS -DMATHRI_VEC_NO_BUILTINS -c "$out/mathri.c" -o "$out/mathri_nb.o"
 $CC $CFLAGS -DMATHRI_VEC_FALLBACK -c "$out/mathri.c" -o "$out/mathri_fb.o"
-while read -r name M p; do
+while read -r name M p req; do
+  [[ $nofma == 1 && $req == fma ]] && continue
   for o in mathri mathri_ref mathri_nb mathri_fb; do
     for L in 4 8 16; do
       $CC $CFLAGS -D_POSIX_C_SOURCE=200809L -DFN=$name -DLANES=$L -I"$out" tests/vec_sinf.c "$out/$o.o" \
@@ -55,10 +68,11 @@ done < "$out/manifest.txt"
 # on AArch64; x86 produces a different default NaN for out-of-domain inputs).
 n=20000
 : > "$out/diff_c.txt"
-while read -r name M p; do
+while read -r name M p req; do
+  [[ $nofma == 1 && $req == fma ]] && continue
   $CC $CFLAGS -DFN=$name -I"$out" tests/diff_sinf.c "$out/mathri.o" -o "$out/diff_$name"
   "$out/diff_$name" $n >> "$out/diff_c.txt"
 done < "$out/manifest.txt"
-lake env lean --run tests/DiffEval.lean $n > "$out/diff_lean.txt"
+lake env lean --run tests/DiffEval.lean $n $([[ $nofma == 1 ]] && print nofma) > "$out/diff_lean.txt"
 cmp "$out/diff_c.txt" "$out/diff_lean.txt"
 print "differential test: $(wc -l < "$out/diff_c.txt" | tr -d ' ') results identical"

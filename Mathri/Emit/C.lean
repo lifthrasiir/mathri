@@ -5,8 +5,10 @@ contract below is the node's meaning in `Exp.evalP` (the table in `Mathri.IR`).
 Build contract, enforced by the prelude where C can see it:
 
 * `FLT_EVAL_METHOD == 0`: `float` operations round to binary32 (`#error` otherwise);
-* hardware FMA: `__FMA__` or `__ARM_FEATURE_FMA` (`#error` otherwise), so `__builtin_fmaf` and
-  `__builtin_fma` are one fused instruction and never a library call;
+* FMA only where the target has it in hardware: `__builtin_fmaf` and `__builtin_fma` are printed
+  only under `#if MATHRI_FMA`, which holds with `__FMA__` or `__ARM_FEATURE_FMA` (and without
+  `MATHRI_NO_FMA`), so that they are one fused instruction and never a library call. Elsewhere a
+  function is its proved FMA-free variant, or is left out (see `MathriEmit`);
 * no contraction: `#pragma STDC FP_CONTRACT OFF` (not printed for GCC, which ignores it and warns),
   and the documented flag `-ffp-contract=off` for compilers that ignore the pragma (GCC);
 * not `-ffast-math` (`#error` on `__FAST_MATH__`);
@@ -18,7 +20,10 @@ Build contract, enforced by the prelude where C can see it:
   x86-64 and AArch64).
 
 The output calls no library function (`nm -u` of the object is empty): bits move through a union,
-`fma` is the builtin.
+`fma` is the builtin, and only where the target has the instruction.
+
+A function the printer defines for the calls of a program (`call`) is guarded by `#if MATHRI_FMA`
+when its text has an FMA (`fmaGuard`), and printed for every target otherwise.
 
 Lets become `const` locals, and a let whose variable no printed code reads is dropped (the body is
 printed first, so a chain of dead lets goes as a whole); tables become `static const` arrays at the top of the function, one per
@@ -209,9 +214,9 @@ def funDef (ps : List Ty) (t : Ty) (name : String) (hint : Inline)
   let ps' := if params.isEmpty then "void" else ", ".intercalate params.toList
   let body' := st'.tabs.map (·.2.2) ++ voids ++ lines
   let attr := match hint with
-    | .hot => "inline __attribute__((always_inline)) "
-    | .cold => "__attribute__((noinline, cold)) "
-    | .dontCare => ""
+    | .hot => "inline __attribute__((always_inline, unused)) "
+    | .cold => "__attribute__((noinline, cold, unused)) "
+    | .dontCare => "__attribute__((unused)) "
   text := text ++ s!"static {attr}{rty} {cname}({ps'}) \{\n" ++ "\n".intercalate (indent body').toList ++ "\n}\n"
   match (← get).funs.find? (·.1 == name) with
   | some (_, t') => if t' != text then throw s!"two functions named '{name}'"
@@ -470,6 +475,14 @@ def expr (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List String)
 def tail {Γ : List Ty} {t : Ty} (e : Exp Γ t) (ns : List (List String)) : M (Array String) := do
   return (← fin (some "") (← expr (some "") e ns)).1
 
+/-- `MATHRI_FMA`: whether the target has FMA in hardware, for `mathri.c` and `mathri.h`. -/
+def fmaMacro : String := "#if (defined(__FMA__) || defined(__ARM_FEATURE_FMA)) && !defined(MATHRI_NO_FMA)
+#define MATHRI_FMA 1
+#else
+#define MATHRI_FMA 0
+#endif
+"
+
 def prelude : String := "#include <stdint.h>
 #include <float.h>
 #include <limits.h>
@@ -477,10 +490,7 @@ def prelude : String := "#include <stdint.h>
 #if !defined(FLT_EVAL_METHOD) || FLT_EVAL_METHOD != 0
 #error \"mathri: the proofs assume FLT_EVAL_METHOD == 0\"
 #endif
-#if !defined(__FMA__) && !defined(__ARM_FEATURE_FMA)
-#error \"mathri: hardware FMA required (x86: -mfma or -march=x86-64-v3)\"
-#endif
-#if defined(__FAST_MATH__)
+" ++ fmaMacro ++ "#if defined(__FAST_MATH__)
 #error \"mathri: -ffast-math invalidates the proofs\"
 #endif
 #if INT_MAX > 0x7fffffff
@@ -516,25 +526,39 @@ static inline double mathri_double(uint64_t u) {
 }
 "
 
+/-- Whether printed C uses an FMA: the scalar builtins or the vector layer's operation. -/
+def usesFma (text : String) : Bool :=
+  (text.splitOn "__builtin_fma").length > 1 || (text.splitOn "mv_fma_").length > 1
+
+/-- A definition, guarded by `#if MATHRI_FMA` when it uses an FMA. -/
+def fmaGuard (text : String) : String :=
+  if usesFma text then "#if MATHRI_FMA\n" ++ text ++ "#endif\n" else text
+
 /-- The functions of a file printed so far: `(name, definition)`. -/
 abbrev Funs := Array (String × String)
 
-/-- The definition of a public function `head`, preceded by the functions it calls that `funs`
-does not hold yet. -/
+/-- A public function as printed: the functions it calls that were not in the file yet (each guarded
+by `fmaGuard`), and its own definition. -/
+structure Printed where
+  helpers : String
+  defn : String
+
+/-- The definition of a public function `head`, and the functions it calls that `funs` does not
+hold yet. -/
 def defn {Γ : List Ty} {t : Ty} (head : String) (body : Exp Γ t) (ns : List (List String))
-    (funs : Funs) : Except String (String × Funs) := do
+    (funs : Funs) : Except String (Printed × Funs) := do
   let (lines, st) ← (tail body ns).run { funs }
   let lines := st.tabs.map (·.2.2) ++ lines
-  let new := (st.funs.extract funs.size st.funs.size).toList.map (·.2 ++ "\n")
-  return ("".intercalate new ++ head ++ " {\n" ++ "\n".intercalate (indent lines).toList ++ "\n}\n",
+  let new := (st.funs.extract funs.size st.funs.size).toList.map (fmaGuard <| ·.2 ++ "\n")
+  return (⟨"".intercalate new, head ++ " {\n" ++ "\n".intercalate (indent lines).toList ++ "\n}\n"⟩,
     st.funs)
 
 /-- One `float name(float x)` definition. -/
-def fn1 (f : Fn1) (funs : Funs := #[]) : Except String (String × Funs) :=
+def fn1 (f : Fn1) (funs : Funs := #[]) : Except String (Printed × Funs) :=
   defn s!"float {f.name}(float x)" f.body [["x"]] funs
 
 /-- One `double name(double x)` definition. -/
-def fn1d (f : Fn1D) (funs : Funs := #[]) : Except String (String × Funs) :=
+def fn1d (f : Fn1D) (funs : Funs := #[]) : Except String (Printed × Funs) :=
   defn s!"double {f.name}(double x)" f.body [["x"]] funs
 
 end Mathri.Emit

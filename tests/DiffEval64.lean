@@ -4,12 +4,14 @@ of every certified binary64 function on a deterministic sample of words, one `na
 line each. `tests/diff_sin64.c` prints the same lines from the generated C; the two outputs must be
 identical.
 
-Usage: lake env lean --run tests/DiffEval64.lean COUNT [COUNT_CR]
+Usage: lake env lean --run tests/DiffEval64.lean COUNT [COUNT_CR [nofma]]
 
 The correctly rounded functions take `COUNT_CR` words (default `COUNT`): their accurate path is
-thousands of word operations, slow in the interpreter.
+thousands of word operations, slow in the interpreter. With `nofma`, the functions as a target
+without FMA has them (`Mathri.NoFma`).
 -/
 import Mathri.Gen.All
+import Mathri.NoFma.All
 
 open FloatLib.Floats
 
@@ -44,7 +46,12 @@ def hex16 (n : Nat) : String :=
 def main (args : List String) : IO Unit := do
   let n := (args.head? >>= String.toNat?).getD 1000
   let ncr := (args[1]? >>= String.toNat?).getD n
-  let fs := Mathri.Gen.all64.map (fun c => (c.fn, n)) ++ Mathri.Gen.allCR64.map (fun c => (c.fn, ncr))
+  let fs := if args[2]? == some "nofma" then
+      Mathri.Gen.all64.filterMap (fun c => (Mathri.NoFma.pick c (Mathri.NoFma.forSin64 c)
+          (·.fn.body.hasFma)).map (·.fn, n)) ++
+        Mathri.Gen.allCR64.filterMap (fun c => (Mathri.NoFma.pick c (Mathri.NoFma.forSin64CR c)
+          (·.fn.body.hasFma)).map (·.fn, ncr))
+    else Mathri.Gen.all64.map (fun c => (c.fn, n)) ++ Mathri.Gen.allCR64.map (fun c => (c.fn, ncr))
   for (f, k) in fs do
     for w in sample k do
       let y := f.run (ExecFloat.Binary.ofNatBits w)

@@ -450,9 +450,9 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
       else pure s!"return {← one r'.toList};"
     let body' := st'.tabs.map (·.2.2) ++ pool st'.vk ++ voids ++ lines.push ret
     let attr := match hint with
-      | .hot => "inline __attribute__((always_inline)) "
-      | .cold => "__attribute__((noinline, cold)) "
-      | .dontCare => ""
+      | .hot => "inline __attribute__((always_inline, unused)) "
+      | .cold => "__attribute__((noinline, cold, unused)) "
+      | .dontCare => "__attribute__((unused)) "
     text := text ++ s!"static {attr}{rty} {cname}({", ".intercalate params.toList}) \{\n" ++
       "\n".intercalate (indent body').toList ++ "\n}\n"
     match (← get).funs.find? (·.1 == vname) with
@@ -529,8 +529,8 @@ def prelude : String := Id.run do
 #endif
 
 /* The ISA shim: FMA by x86 or NEON intrinsics, for compilers without clang's vector builtins (GCC)
-   or with MATHRI_VEC_NO_BUILTINS; AVX2 gathers (below; AVX2 comes with FMA, which mathri.c
-   requires). MATHRI_VEC_FALLBACK leaves only per-lane code. */
+   or with MATHRI_VEC_NO_BUILTINS; AVX2 gathers (below). Only the functions of MATHRI_FMA targets
+   call the FMA. MATHRI_VEC_FALLBACK leaves only per-lane code. */
 #if !defined(MATHRI_VEC_FALLBACK) && defined(__FMA__) && (defined(__x86_64__) || defined(__i386__))
 #include <immintrin.h>
 #define MATHRI_X86_FMA 1
@@ -788,14 +788,14 @@ def headerTypes : String := Id.run do
 /-- The definition of a public vector function `head` on `L` lanes, whose argument `x` and result
 are of type `t` (`f32` or `f64`), preceded by the functions it calls that `funs` does not hold yet. -/
 def defn {Γ : List Ty} {t : Ty} (L : Nat) (head : String) (body : Exp Γ t) (ns : List (List String))
-    (funs : Funs) : Except String (String × Funs) := do
+    (funs : Funs) : Except String (Printed × Funs) := do
   let e ← elem t
   let ((lines, r), st) ← (expr L none body ns).run { funs }
   let x ← (one r).run' st
   let lines := #[s!"const mv_{e}x{L} xv = mv_in_{e}x{L}(x);"] ++ st.tabs.map (·.2.2) ++ pool st.vk ++
     lines.push s!"return mv_out_{e}x{L}({x});"
-  let new := (st.funs.extract funs.size st.funs.size).toList.map (·.2 ++ "\n")
-  return ("".intercalate new ++ head ++ " {\n" ++ "\n".intercalate (indent lines).toList ++ "\n}\n",
+  let new := (st.funs.extract funs.size st.funs.size).toList.map (fmaGuard <| ·.2 ++ "\n")
+  return (⟨"".intercalate new, head ++ " {\n" ++ "\n".intercalate (indent lines).toList ++ "\n}\n"⟩,
     st.funs)
 
 /-- The declaration of `NAME_xL` on binary32 lanes. -/
@@ -805,11 +805,11 @@ def proto1 (name : String) (L : Nat) : String := s!"mathri_f32x{L} {name}_x{L}(m
 def proto1d (name : String) (L : Nat) : String := s!"mathri_f64x{L} {name}_x{L}(mathri_f64x{L} x)"
 
 /-- `mathri_f32xL NAME_xL(mathri_f32xL x)`. -/
-def fn1 (L : Nat) (f : Fn1) (funs : Funs := #[]) : Except String (String × Funs) :=
+def fn1 (L : Nat) (f : Fn1) (funs : Funs := #[]) : Except String (Printed × Funs) :=
   defn L (proto1 f.name L) f.body [["xv"]] funs
 
 /-- `mathri_f64xL NAME_xL(mathri_f64xL x)`. -/
-def fn1d (L : Nat) (f : Fn1D) (funs : Funs := #[]) : Except String (String × Funs) :=
+def fn1d (L : Nat) (f : Fn1D) (funs : Funs := #[]) : Except String (Printed × Funs) :=
   defn L (proto1d f.name L) f.body [["xv"]] funs
 
 end Mathri.Emit.Vec

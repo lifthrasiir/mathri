@@ -41,6 +41,7 @@ import Mathri.Sin.CRCore
 import Mathri.Sin.CRTiny
 import Mathri.Sin.CRInst
 import Mathri.Sin.CRSpec
+import Mathri.Sin.CRFaithful
 import Mathri.Sin.D1Kernel
 import Mathri.Sin.D1Table
 import Mathri.Sin.D1Poly
@@ -79,3 +80,5 @@ import Mathri.TMD.Sin
 import Mathri.Emit.C
 import Mathri.Emit.CVec
 import Mathri.Gen.All
+import Mathri.NoFma.Sinf
+import Mathri.NoFma.All
