@@ -291,7 +291,7 @@ theorem c64FKer_ok {T : D1Tab} (hok : T.ok = true)
     rw [h0, hsl0, zero_add, zero_sub, abs_neg] at tS
     have hS0 : Real.sin a = 0 := by
       have := abs_nonneg (Real.sin a)
-      exact abs_eq_zero.1 (by nlinarith)
+      exact abs_eq_zero.1 (by linarith only [tS, this])
     have hsr : |Real.sin X| ≤ |r| := by
       rw [hX, Real.sin_add, hS0, zero_mul, zero_add, abs_mul]
       exact (mul_le_of_le_one_left (abs_nonneg _) (Real.abs_cos_le_one _)).trans
@@ -299,8 +299,8 @@ theorem c64FKer_ok {T : D1Tab} (hok : T.ok = true)
     have h1 := abs_sub_abs_le_abs_sub r (val rh + val rl)
     rw [abs_sub_comm] at h1
     have h2 := abs_add_le (val rh) (val rl)
-    have h3 : |r| ≤ 1 := hr.trans (by nlinarith [Real.pi_le_four])
-    linarith
+    have h3 : |r| ≤ 1 := hr.trans (by linarith only [Real.pi_le_four])
+    linarith only [hlow, hsr, h1, hred, h2, hl, h3]
   -- the kernel
   obtain ⟨fh, fl, hk, hlk⟩ := c64FK_spec fNH fS1 fS1l fS2 fS3 fS4 fC2 fC3 fC4 f0 f1 f2 f3 frh frl
     (by rw [vNH]; norm_num)

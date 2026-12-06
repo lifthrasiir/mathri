@@ -39,6 +39,11 @@ noncomputable def redA0 (Kmax p2 p3 τ : ℝ) : ℝ :=
 /-- The absolute part of the bound on `|lo|`. -/
 noncomputable def redL0 (Kmax p2 p3 : ℝ) : ℝ := (1 + u) * (2 * η + redM Kmax p2 p3) + η
 
+/-- `lin`, restricted to the listed facts (a much smaller problem than `linarith` on the whole
+context). -/
+local macro "linG" "[" ts:term,* "]" : tactic =>
+  `(tactic| (generalize u = U at *; generalize η = E at *; linarith only [$ts,*]))
+
 theorem u_le_half : u ≤ 1 / 2 := by rw [u_eq]; norm_num
 theorem u_nonneg : 0 ≤ u := by rw [u_eq]; norm_num
 theorem η_nonneg : 0 ≤ η := by rw [η_eq]; norm_num
@@ -73,7 +78,7 @@ theorem twoProd_fma {kf P2 : Binary32} {k m2 e2 : ℤ} {p2 : ℝ}
     fma_fin hkfin hP2f (neg_fin hphfin) (by
       rw [hkf, hP2, val_neg hphfin, two_127, ← sub_eq_add_neg, abs_sub_comm]
       have := mul_le_mul hu1 hsmall (abs_nonneg _) (by norm_num)
-      lin)
+      linG [herr, this, hη])
   refine ⟨hphfin, hph, hfin, ?_⟩
   rw [fma_exact hfin, hkf, hP2, val_neg hphfin, ← sub_eq_add_neg]
   rw [hkf, hP2, val_neg hphfin, ← sub_eq_add_neg]; exact hg
@@ -97,7 +102,7 @@ theorem fast2sum_sub {r1 ph : Binary32} (hr1fin : Fin32 r1) (hphfin : Fin32 ph)
   rw [← hhi] at herr
   have hherr : |val (r1 - ph) - (val r1 - val ph)| ≤ 1 := by
     have := mul_le_mul hu1 hlt.le (abs_nonneg _) (by norm_num)
-    lin
+    linG [herr, this, hη]
   have hdg : OnGrid (val r1 - val (r1 - ph)) := by
     rcases hcase with h0 | ⟨⟨n1, hn1⟩, hl⟩
     · rw [hhi, h0, sub_zero, roundAt_of_onGrid (onGrid_val hr1fin), sub_self]
@@ -170,7 +175,7 @@ theorem redQ_spec {IP SH NP1 P2 P3 : Binary32}
   have hπ0 : 0 < Real.pi := Real.pi_pos
   have hπ3 : 3 < Real.pi := Real.pi_gt_three
   have hM0 : 0 ≤ M := (abs_nonneg _).trans hM
-  have hK0 : (0 : ℝ) ≤ Kmax := by linarith [mul_nonneg hM0 (abs_nonneg ip)]
+  have hK0 : (0 : ℝ) ≤ Kmax := by linarith only [hKmax, mul_nonneg hM0 (abs_nonneg ip)]
   unfold redQ
   simp only
   -- the quotient `k`
@@ -184,13 +189,13 @@ theorem redQ_spec {IP SH NP1 P2 P3 : Binary32}
   obtain ⟨k, rfl⟩ : ∃ k : ℤ, n = k + 12582912 := ⟨n - 12582912, by ring⟩
   push_cast at hnz hn
   have hk : |val x * ip - k| ≤ 1 / 2 := by
-    rw [abs_le] at hnz ⊢; constructor <;> linarith [hnz.1, hnz.2]
+    rw [abs_le] at hnz ⊢; constructor <;> linarith only [hnz.1, hnz.2]
   have hkK : |(k : ℝ)| ≤ Kmax := by
-    have := abs_sub_abs_le_abs_sub (k : ℝ) (val x * ip)
-    rw [abs_sub_comm] at this
-    have : |val x * ip| ≤ M * |ip| := by
+    have h1 := abs_sub_abs_le_abs_sub (k : ℝ) (val x * ip)
+    rw [abs_sub_comm] at h1
+    have h2 : |val x * ip| ≤ M * |ip| := by
       rw [abs_mul]; exact mul_le_mul_of_nonneg_right hM (abs_nonneg _)
-    linarith
+    linarith only [h1, h2, hk, hKmax]
   have hk24 : |k| < 2 ^ 24 := by
     have : |(k : ℝ)| < 2 ^ 24 := hkK.trans_lt hK24
     rw [← Int.cast_abs] at this; exact_mod_cast this
@@ -219,7 +224,9 @@ theorem redQ_spec {IP SH NP1 P2 P3 : Binary32}
   have hB00 : 0 ≤ B0 := (abs_nonneg _).trans hρB0
   have hB34 : 3 / 4 ≤ B0 := by
     have : 0 ≤ M * |2 / Real.pi - ip| := by positivity
-    nlinarith
+    have h34 : 3 / 2 * (1 / 2) ≤ Real.pi / 2 * (1 / 2 + M * |2 / Real.pi - ip|) :=
+      mul_le_mul (by linarith only [hπ3]) (by linarith only [this]) (by norm_num) (by positivity)
+    linarith only [h34, hB0]
   have hkp1 : |(k : ℝ) * (Real.pi / 2 - p1)| ≤ Kmax * |Real.pi / 2 - p1| := by
     rw [abs_mul]; exact mul_le_mul_of_nonneg_right hkK (abs_nonneg _)
   have hkp2 : |(k : ℝ) * p2| ≤ Kmax * |p2| := by
@@ -242,10 +249,11 @@ theorem redQ_spec {IP SH NP1 P2 P3 : Binary32}
       have hk1 : (1 : ℝ) ≤ |(k : ℝ)| := by
         rw [← Int.cast_abs]; exact_mod_cast Int.one_le_abs hk0
       have h1' : |(k : ℝ)| ≤ |val x * ip| + 1 / 2 := by
-        have := abs_sub_abs_le_abs_sub (k : ℝ) (val x * ip); rw [abs_sub_comm] at this; linarith
+        have := abs_sub_abs_le_abs_sub (k : ℝ) (val x * ip); rw [abs_sub_comm] at this
+        linarith only [this, hk]
       rw [abs_mul] at h1'
       have : |val x| * |ip| ≤ |val x| * 1 := mul_le_mul_of_nonneg_left hip1 (abs_nonneg _)
-      norm_num; nlinarith
+      norm_num; linarith only [h1', this, hk1]
     obtain ⟨mx, hmx⟩ := exists_int_of_le (onGrid_val hx) (-1) hx1
     refine ⟨mx - 2 * k * m1, ?_⟩
     rw [hmx, hm1]; push_cast
@@ -268,7 +276,7 @@ theorem redQ_spec {IP SH NP1 P2 P3 : Binary32}
       linarith only [hxkp1, h1, hp2n]
     have h24 : (2 : ℝ) ^ (-24 : ℤ) = 1 / 16777216 := by norm_num
     rw [h24] at this
-    have : |(n1 : ℝ)| < 16777216 := by linarith
+    have : |(n1 : ℝ)| < 16777216 := by linarith only [this]
     rw [← Int.cast_abs] at this
     exact_mod_cast this
   generalize ExecFloat.Binary.fma kf NP1 x = r1 at hr1fin hr1 ⊢
@@ -280,28 +288,29 @@ theorem redQ_spec {IP SH NP1 P2 P3 : Binary32}
   have hukp2 : u * |(k : ℝ) * p2| ≤ Kmax * |p2| / 2 :=
     (mul_le_mul hu1 hkp2 (abs_nonneg _) (by norm_num)).trans_eq (by ring)
   have hphb : |val (kf * P2)| ≤ 2 * (Kmax * |p2|) := by
-    have := abs_sub_abs_le_abs_sub (val (kf * P2)) (k * p2)
+    have hd := abs_sub_abs_le_abs_sub (val (kf * P2)) (k * p2)
     by_cases hk0 : k = 0
     · rw [hph, hk0]; simp; positivity
     have hk1 : (1 : ℝ) ≤ |(k : ℝ)| := by
       rw [← Int.cast_abs]; exact_mod_cast Int.one_le_abs hk0
-    have : (1 : ℝ) / 2 ^ 100 ≤ Kmax * |p2| := by nlinarith [abs_nonneg p2]
-    lin
+    have h100 : (1 : ℝ) / 2 ^ 100 ≤ Kmax * |p2| :=
+      hp2.trans (le_mul_of_one_le_left (abs_nonneg _) (hk1.trans hkK))
+    linG [hd, hpherr, hkp2, hukp2, h100, hη100]
   have hplb : |val (ExecFloat.Binary.fma kf P2 (-(kf * P2)))| ≤ u * Kmax * |p2| + η := by
     rw [hpl, abs_sub_comm]
     have := mul_le_mul_of_nonneg_left hkp2 hu0
     rw [← mul_assoc] at this
-    lin
+    linG [hpherr, this]
   generalize ExecFloat.Binary.fma kf P2 (-(kf * P2)) = pl at hplfin hpl hplb ⊢
   -- `m = RN(k·p3 + pl)`
   have hmz : |(k : ℝ) * p3 + val pl| ≤ Kmax * |p3| + u * Kmax * |p2| + η := by
-    have := abs_add_le ((k : ℝ) * p3) (val pl); lin
+    have := abs_add_le ((k : ℝ) * p3) (val pl); linG [this, hkp3, hplb]
   have hukp : u * Kmax * |p2| ≤ 1 := by
     have : u * (Kmax * |p2|) ≤ (1 / 2) * 1 :=
       mul_le_mul hu1 (by linarith only [h1, hB00, hp1n, hp2n]) (by positivity) (by norm_num)
-    rw [← mul_assoc] at this; lin
+    rw [← mul_assoc] at this; linG [this]
   have hmfin : Fin32 (ExecFloat.Binary.fma kf P3 pl) := fma_fin hkfin hP3f hplfin (by
-    rw [hkf, hP3, two_127]; lin)
+    rw [hkf, hP3, two_127]; linG [hmz, hukp, hp3, hη1])
   have hmv : val (ExecFloat.Binary.fma kf P3 pl) = Model.roundAt fmt (k * p3 + val pl) := by
     rw [fma_val hmfin, hkf, hP3]
   have hmerr : |val (ExecFloat.Binary.fma kf P3 pl) - (k * p3 + val pl)| ≤
@@ -310,7 +319,7 @@ theorem redQ_spec {IP SH NP1 P2 P3 : Binary32}
   have hmb : |val (ExecFloat.Binary.fma kf P3 pl)| ≤ redM Kmax p2 p3 := by
     unfold redM
     have := abs_sub_abs_le_abs_sub (val (ExecFloat.Binary.fma kf P3 pl)) (k * p3 + val pl)
-    lin
+    linG [this, hmerr, hmz]
   generalize ExecFloat.Binary.fma kf P3 pl = m at hmfin hmerr hmb hmv ⊢
   -- Fast2Sum: `hi = RN(r1 - ph)`, `e = r1 - ph - hi` exactly
   have hr1ph : |val r1 - val (kf * P2)| < 1 := by
@@ -327,13 +336,13 @@ theorem redQ_spec {IP SH NP1 P2 P3 : Binary32}
       have hk1 : (1 : ℝ) ≤ |(k : ℝ)| := by
         rw [← Int.cast_abs]; exact_mod_cast Int.one_le_abs hk0
       have h100 : (1 : ℝ) / 2 ^ 100 ≤ |(k : ℝ) * p2| := by
-        rw [abs_mul]; nlinarith [abs_nonneg p2]
+        rw [abs_mul]; exact hp2.trans (le_mul_of_one_le_left (abs_nonneg _) hk1)
       have := abs_sub_abs_le_abs_sub ((k : ℝ) * p2) (val (kf * P2))
       rw [abs_sub_comm] at this
       have hu2 : u * |(k : ℝ) * p2| ≤ |(k : ℝ) * p2| / 2 :=
         (mul_le_mul_of_nonneg_right hu1 (abs_nonneg _)).trans_eq (by ring)
       have h110 : (1 : ℝ) / 2 ^ 110 ≤ 1 / 2 ^ 100 / 4 := by norm_num
-      lin)
+      linG [this, hpherr, h100, hu2, h110, hη100])
   have hhierr := round_err (val r1 - val (kf * P2))
   rw [← hhi] at hhierr
   generalize r1 - (r1 - kf * P2) - kf * P2 = ee at hefin he ⊢
@@ -346,36 +355,36 @@ theorem redQ_spec {IP SH NP1 P2 P3 : Binary32}
     have e3 : |val ee| = |val hi - (val r1 - val (kf * P2))| := by rw [e1, abs_neg]
     rw [← e3] at hhierr
     have := mul_le_mul_of_nonneg_left e2 hu0
-    have h4 : |val ee| - u * |val ee| ≤ u * |val hi| + η := by lin
+    have h4 : |val ee| - u * |val ee| ≤ u * |val hi| + η := by linG [hhierr, this]
     have h6 : 0 ≤ u * (1 - 2 * u) * |val ee| :=
-      mul_nonneg (mul_nonneg hu0 (by lin)) (abs_nonneg _)
-    have h7 := mul_le_mul_of_nonneg_left h4 (by lin : (0 : ℝ) ≤ 1 + 2 * u)
-    have h8 := mul_le_mul_of_nonneg_right (by lin : 1 + 2 * u ≤ 2) hη0
+      mul_nonneg (mul_nonneg hu0 (by linG [hu1])) (abs_nonneg _)
+    have h7 := mul_le_mul_of_nonneg_left h4 (by linG [hu0] : (0 : ℝ) ≤ 1 + 2 * u)
+    have h8 := mul_le_mul_of_nonneg_right (by linG [hu1] : 1 + 2 * u ≤ 2) hη0
     have e4 : (1 + 2 * u) * (|val ee| - u * |val ee|) = |val ee| + u * (1 - 2 * u) * |val ee| := by
       ring
     have e5 : (1 + 2 * u) * (u * |val hi| + η) = u * (1 + 2 * u) * |val hi| + (1 + 2 * u) * η := by
       ring
-    lin
+    linG [h7, h8, e4, e5, h6]
   -- `lo = RN(e - m)`
   have hem : |val ee - val m| ≤ u * (1 + 2 * u) * |val hi| + 2 * η + redM Kmax p2 p3 :=
     (abs_sub _ _).trans (add_le_add heb hmb)
   have hhib : |val hi| ≤ 2 := by
-    have := abs_sub_abs_le_abs_sub (val hi) (val r1 - val (kf * P2))
-    have : u * |val r1 - val (kf * P2)| ≤ 1 / 2 :=
+    have h1 := abs_sub_abs_le_abs_sub (val hi) (val r1 - val (kf * P2))
+    have h2 : u * |val r1 - val (kf * P2)| ≤ 1 / 2 :=
       (mul_le_mul hu1 hr1ph.le (abs_nonneg _) (by norm_num)).trans_eq (by ring)
-    lin
+    linG [h1, h2, hhierr, hr1ph, hη1]
   have hmb8 : redM Kmax p2 p3 ≤ 8 := by
     unfold redM
     have : (1 + u) * (Kmax * |p3| + u * Kmax * |p2| + η) ≤ 2 * 3 :=
-      mul_le_mul (by lin) (by lin) (by positivity) (by norm_num)
-    lin
+      mul_le_mul (by linG [hu1]) (by linG [hp3, hukp, hη1]) (by positivity) (by norm_num)
+    linG [this, hη1]
   have hlofin : Fin32 (ee - m) := sub_fin hefin hmfin (by
     rw [two_127]
     have : u * (1 + 2 * u) * |val hi| ≤ 4 := by
-      have h2 : u * (1 + 2 * u) ≤ 1 / 2 * 2 := mul_le_mul hu1 (by lin) (by lin) (by norm_num)
+      have h2 : u * (1 + 2 * u) ≤ 1 / 2 * 2 := mul_le_mul hu1 (by linG [hu1]) (by linG [hu0]) (by norm_num)
       have := mul_le_mul hhib h2 (by positivity) (by norm_num)
-      lin
-    lin)
+      linG [this]
+    linG [hem, this, hmb8, hη1])
   have hloerr : |val (ee - m) - (val ee - val m)| ≤ u * |val ee - val m| + η := by
     rw [sub_val hlofin]; exact round_err _
   have huem : u * |val ee - val m| ≤ u * (u * (1 + 2 * u) * |val hi| + 2 * η + redM Kmax p2 p3) :=
@@ -393,12 +402,12 @@ theorem redQ_spec {IP SH NP1 P2 P3 : Binary32}
     have e2 : u * (u * (1 + 2 * u) * |val hi| + 2 * η + redM Kmax p2 p3) =
         u ^ 2 * (1 + 2 * u) * |val hi| + u * (2 * η + redM Kmax p2 p3) := by ring
     unfold redA0
-    lin
+    linG [h1', h2', hkτ, hmerr, hloerr, huem, e2]
   · have := abs_sub_abs_le_abs_sub (val (ee - m)) (val ee - val m)
     have e2 : (1 + u) * (u * (1 + 2 * u) * |val hi| + 2 * η + redM Kmax p2 p3) =
         u * (1 + 2 * u) * (1 + u) * |val hi| + (1 + u) * (2 * η + redM Kmax p2 p3) := by ring
     unfold redL0
-    lin
+    linG [this, hloerr, huem, hem, e2]
   · intro hk0
     subst hk0
     have hph0 : val (kf * P2) = 0 := by rw [hph]; simp

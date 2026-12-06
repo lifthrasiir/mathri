@@ -142,6 +142,201 @@ theorem d1CW_index {x : Binary64} (hx : Fin64 x) (hhi : |val x| < 2 ^ 30) :
     omega
   · rw [sub_val hkf', hCv, hN, hKN]; exact roundAt_of_onGrid (onGrid_int K hKz)
 
+/-- `P1` alone is `π/128` to `2^-59`. -/
+theorem d1_P1 : |Real.pi / 128 - qP1| ≤ 1 / 2 ^ 59 := by
+  have := d1_P123
+  have h2 : |(qP2 : ℝ)| ≤ 1 / 2 ^ 59 - 1 / 2 ^ 62 := by unfold qP2; push_cast; norm_num [abs_le]
+  have h3 : |(qP3 : ℝ)| ≤ 1 / 2 ^ 100 := by unfold qP3; push_cast; norm_num [abs_le]
+  rw [abs_le] at this h2 h3 ⊢; constructor <;> linarith
+
+/-- The reduced argument `r = x - kπ/128`, from `k` being within `1/2` of `x·INV` (`INV ≈ 128/π`):
+`|k| ≤ 4.59·10^10`, `|r| ≤ π/256·(1 + 2^-17)`, and `|r| ≤ 0.012273`. -/
+theorem d1CW_r_bounds {X : ℝ} {K : ℤ} (hhi : |X| < 2 ^ 30)
+    (hKp : |(K : ℝ) - X * (5734161139222659 / 140737488355328)| ≤ 1 / 2) :
+    |(K : ℝ)| ≤ 45900000000 ∧ |X - K * Real.pi / 128| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 17) ∧
+      |X - K * Real.pi / 128| ≤ 12273 / 1000000 := by
+  have hpi3 := Real.pi_gt_three
+  have hpi4 := Real.pi_lt_d4
+  have hT : |X * (128 / Real.pi) - K| ≤ 1 / 2 + 1 / 2 ^ 18 := by
+    obtain ⟨hip1, hip2⟩ := ip_bounds
+    have hd : |128 / Real.pi - 5734161139222659 / 140737488355328| ≤ 1 / 2 ^ 48 := by
+      rw [abs_le]; unfold ipLo ipHi at *; push_cast at *; constructor <;> linarith
+    have : |X * (128 / Real.pi) - X * (5734161139222659 / 140737488355328)| ≤ 1 / 2 ^ 18 := by
+      rw [← mul_sub, abs_mul]
+      calc |X| * |128 / Real.pi - 5734161139222659 / 140737488355328| ≤ 2 ^ 30 * (1 / 2 ^ 48) :=
+            mul_le_mul hhi.le hd (abs_nonneg _) (by norm_num)
+        _ = 1 / 2 ^ 18 := by norm_num
+    have e : X * (128 / Real.pi) - K = (X * (128 / Real.pi) - X * (5734161139222659 / 140737488355328)) -
+        ((K : ℝ) - X * (5734161139222659 / 140737488355328)) := by ring
+    rw [e]; refine (abs_sub _ _).trans ?_; linarith only [this, hKp]
+  have hKt : |(K : ℝ)| ≤ 45900000000 := by
+    have h1 : |X * (128 / Real.pi)| ≤ 2 ^ 30 * (128 / 3) := by
+      rw [abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 128 / Real.pi)]
+      exact mul_le_mul hhi.le (div_le_div_of_nonneg_left (by norm_num) (by norm_num) hpi3.le)
+        (by positivity) (by norm_num)
+    have := abs_sub_abs_le_abs_sub (K : ℝ) (X * (128 / Real.pi))
+    rw [abs_sub_comm] at this
+    linarith only [this, hT, h1]
+  have hre : X - K * Real.pi / 128 = (X * (128 / Real.pi) - K) * (Real.pi / 128) := by
+    field_simp
+  have hrb : |X - K * Real.pi / 128| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 17) := by
+    rw [hre, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < Real.pi / 128)]
+    calc |X * (128 / Real.pi) - K| * (Real.pi / 128) ≤ (1 / 2 + 1 / 2 ^ 18) * (Real.pi / 128) :=
+          mul_le_mul_of_nonneg_right hT (by positivity)
+      _ = _ := by ring
+  exact ⟨hKt, hrb, by linarith only [hrb, hpi4]⟩
+
+/-- `r1 = x - k·P1` is a grid point of size `≤ 0.012274`, and a multiple of `2^-59` unless `k = 0`
+(for `k ≠ 0`, `|x| ≥ 2^-7`). -/
+theorem d1CW_r1_grid {X : ℝ} {K : ℤ} (hX : OnGrid X) (hKb : |(K : ℝ)| ≤ 2 ^ 36)
+    (hKp : |(K : ℝ) - X * (5734161139222659 / 140737488355328)| ≤ 1 / 2)
+    (hr0 : |X - K * Real.pi / 128| ≤ 12273 / 1000000) :
+    |X - K * qP1| ≤ 12274 / 1000000 ∧
+      ∃ j : ℤ, (X - K * qP1 = j * 2 ^ (-59 : ℤ) ∨ K = 0) ∧ OnGrid (X - K * qP1) := by
+  have hqP1 : (qP1 : ℝ) = 884279719003555 / 2 ^ 55 := by unfold qP1; push_cast; ring
+  have hKP1 : |(K : ℝ) * (Real.pi / 128 - qP1)| ≤ 1 / 2 ^ 23 := by
+    rw [abs_mul]
+    calc |(K : ℝ)| * |Real.pi / 128 - qP1| ≤ 2 ^ 36 * (1 / 2 ^ 59) :=
+          mul_le_mul hKb d1_P1 (abs_nonneg _) (by norm_num)
+      _ = 1 / 2 ^ 23 := by norm_num
+  have e1 : X - K * qP1 = (X - K * Real.pi / 128) + K * (Real.pi / 128 - qP1) := by ring
+  have hz1 : |X - K * qP1| ≤ 12274 / 1000000 := by
+    rw [e1]; refine (abs_add_le _ _).trans ?_; linarith only [hr0, hKP1]
+  -- for `k ≠ 0`, `|x| ≥ 2^-7`: `x - k·P1` is a multiple of `2^-59`
+  have hX7 : K ≠ 0 → (2 : ℝ) ^ (-7 : ℤ) ≤ |X| := by
+    intro hK0
+    have hK1 : (1 : ℝ) ≤ |(K : ℝ)| := by
+      have : (1 : ℤ) ≤ |K| := Int.one_le_abs hK0
+      exact_mod_cast this
+    have h1 : (1 : ℝ) / 2 ≤ |X * (5734161139222659 / 140737488355328)| := by
+      have := abs_sub_abs_le_abs_sub (K : ℝ) (X * (5734161139222659 / 140737488355328))
+      linarith only [this, hKp, hK1]
+    rw [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 5734161139222659 / 140737488355328)] at h1
+    rw [show (2 : ℝ) ^ (-7 : ℤ) = 1 / 128 by norm_num]
+    linarith only [h1]
+  obtain ⟨j1, hj1⟩ : ∃ j : ℤ, X - K * qP1 = j * 2 ^ (-59 : ℤ) ∨ K = 0 := by
+    by_cases hK0 : K = 0
+    · exact ⟨0, Or.inr hK0⟩
+    obtain ⟨n, hn⟩ := exists_int_of_le hX (-7) (hX7 hK0)
+    refine ⟨n - K * 884279719003555 * 16, Or.inl ?_⟩
+    rw [hn, hqP1]; push_cast
+    rw [show (2 : ℝ) ^ (-59 : ℤ) = 1 / 2 ^ 59 by norm_num]
+    ring
+  refine ⟨hz1, j1, hj1, ?_⟩
+  rcases hj1 with h | h
+  · rw [h]
+    refine onGrid_of_int j1 (-59) ?_ (by norm_num)
+    have : |(j1 : ℝ)| < 2 ^ 53 := by
+      have e : (j1 : ℝ) = (X - K * qP1) * 2 ^ 59 := by
+        rw [h, show (2 : ℝ) ^ (-59 : ℤ) = 1 / 2 ^ 59 by norm_num]; field_simp
+      rw [e, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2 ^ 59)]
+      linarith only [hz1]
+    exact_mod_cast this
+  · rw [h]; simp only [Int.cast_zero, zero_mul, sub_zero]; exact hX
+
+/-- The products of `k` with the errors of the constants: `|k·P2| ≤ 2^-23`,
+`|k·(π/128 - P1 - P2)| ≤ 2^-77` and `|k·(π/128 - P1 - P2 - P3)| ≤ 2^-133`. -/
+theorem d1CW_KP {K : ℤ} (hKb : |(K : ℝ)| ≤ 2 ^ 36) :
+    |(K : ℝ) * qP2| ≤ 1 / 2 ^ 23 ∧ |(K : ℝ) * (Real.pi / 128 - qP1 - qP2)| ≤ 1 / 2 ^ 77 ∧
+      |(K : ℝ) * (Real.pi / 128 - (qP1 + qP2 + qP3))| ≤ 1 / 2 ^ 133 := by
+  have hqP2 : (1 : ℝ) / 2 ^ 60 ≤ qP2 ∧ (qP2 : ℝ) ≤ 1 / 2 ^ 59 := by
+    unfold qP2; push_cast; constructor <;> norm_num
+  have hqP2pos : (0 : ℝ) < qP2 := lt_of_lt_of_le (by norm_num) hqP2.1
+  have hqP3 : |(qP3 : ℝ)| ≤ 1 / 2 ^ 114 := by unfold qP3; push_cast; norm_num [abs_le]
+  refine ⟨?_, ?_, ?_⟩
+  · rw [abs_mul, abs_of_pos hqP2pos]
+    calc |(K : ℝ)| * qP2 ≤ 2 ^ 36 * (1 / 2 ^ 59) := mul_le_mul hKb hqP2.2 hqP2pos.le (by norm_num)
+      _ = 1 / 2 ^ 23 := by norm_num
+  · have : |Real.pi / 128 - qP1 - qP2| ≤ 1 / 2 ^ 113 := by
+      have := d1_P123
+      have e : Real.pi / 128 - qP1 - qP2 = (Real.pi / 128 - (qP1 + qP2 + qP3)) + qP3 := by ring
+      rw [e]; refine (abs_add_le _ _).trans ?_; linarith only [this, hqP3]
+    rw [abs_mul]
+    calc |(K : ℝ)| * |Real.pi / 128 - qP1 - qP2| ≤ 2 ^ 36 * (1 / 2 ^ 113) :=
+          mul_le_mul hKb this (abs_nonneg _) (by norm_num)
+      _ = 1 / 2 ^ 77 := by norm_num
+  · rw [abs_mul]
+    calc |(K : ℝ)| * |Real.pi / 128 - (qP1 + qP2 + qP3)| ≤ 2 ^ 36 * (1 / 2 ^ 169) :=
+          mul_le_mul hKb d1_P123 (abs_nonneg _) (by norm_num)
+      _ = 1 / 2 ^ 133 := by norm_num
+
+/-- For `k ≠ 0` the product `k·P2` is at least `P2` in absolute value. -/
+theorem d1_KP2_lo {K : ℤ} {q : ℝ} (hK : K ≠ 0) (hq : 1 / 2 ^ 60 ≤ q) :
+    1 / 2 ^ 60 ≤ |(K : ℝ) * q| := by
+  have h1 : (1 : ℝ) ≤ |(K : ℝ)| := by exact_mod_cast Int.one_le_abs hK
+  rw [abs_mul, abs_of_pos (lt_of_lt_of_le (by norm_num) hq)]
+  calc (1 : ℝ) / 2 ^ 60 = 1 * (1 / 2 ^ 60) := (one_mul _).symm
+    _ ≤ |(K : ℝ)| * q := mul_le_mul h1 hq (by norm_num) (abs_nonneg _)
+
+/-- For `k ≠ 0`, `w = RN(k·P2)` is at least `2^-61` in absolute value. -/
+theorem d1CW_w_lo {K : ℤ} {q w : ℝ} (hK0 : K ≠ 0) (hq : 1 / 2 ^ 60 ≤ q)
+    (hwe : |w - K * q| ≤ 1 / 9007199254740992 * |(K : ℝ) * q| + 1 / 2 ^ 200) :
+    1 / 2 ^ 61 ≤ |w| := by
+  have hlo := d1_KP2_lo hK0 hq
+  have := abs_sub_abs_le_abs_sub ((K : ℝ) * q) w
+  rw [abs_sub_comm] at this
+  linarith only [this, hlo, hwe]
+
+set_option maxRecDepth 20000 in
+/-- Fast2Sum, the grid step: `r1 - RN(r1 - w)` is again on the grid, where `r1` is a multiple of
+`2^-59` and `w ≈ k·P2` is a nonzero grid point of size between `2^-61` and `2^-22`. -/
+theorem d1CW_sub_grid {K j1 : ℤ} {q a w : ℝ} (hK0 : K ≠ 0) (hq : 1 / 2 ^ 60 ≤ q)
+    (hj : a = j1 * 2 ^ (-59 : ℤ)) (hwg : OnGrid w)
+    (hwe : |w - K * q| ≤ 1 / 9007199254740992 * |(K : ℝ) * q| + 1 / 2 ^ 200)
+    (hKq : |(K : ℝ) * q| ≤ 1 / 2 ^ 23) (hz : |a - w| ≤ 12274 / 1000000) :
+    OnGrid (a - Model.roundAt fmt (a - w)) := by
+  have hw1 := d1CW_w_lo hK0 hq hwe
+  have hw0 : w ≠ 0 := by
+    intro h0; rw [h0, abs_zero] at hw1; norm_num at hw1
+  obtain ⟨E, hE1, hE2⟩ := exists_binade hw0
+  have hwb : |w| ≤ 1 / 2 ^ 22 := by
+    have := abs_le_of_sub hwe
+    linarith only [this, hKq]
+  have hEle : E ≤ -7 := by
+    have : (2 : ℝ) ^ E ≤ 2 ^ (-22 : ℤ) := by
+      rw [show (2 : ℝ) ^ (-22 : ℤ) = 1 / 2 ^ 22 by norm_num]; linarith only [hE1, hwb]
+    have := (zpow_le_zpow_iff_right₀ (by norm_num : (1 : ℝ) < 2)).1 this
+    omega
+  have hEge : -1022 ≤ E := by
+    have : (2 : ℝ) ^ (-61 : ℤ) < 2 ^ (E + 1) := by
+      rw [show (2 : ℝ) ^ (-61 : ℤ) = 1 / 2 ^ 61 by norm_num]; exact lt_of_le_of_lt hw1 hE2
+    have := (zpow_lt_zpow_iff_right₀ (by norm_num : (1 : ℝ) < 2)).1 this
+    omega
+  exact sub_round_onGrid (a := a) (b := w) (-59) E ⟨j1, hj⟩ hwg hE1 hE2 (by omega) (by
+    rw [show (-59 : ℤ) + 53 = -6 by norm_num, show (2 : ℝ) ^ (-6 : ℤ) = 1 / 64 by norm_num]
+    linarith only [hz]) (by omega)
+
+/-- Fast2Sum, the rounded difference `rh = RN(r1 - w)` is zero or at least `2^-200`: `r1 - w` is a
+multiple of `2^-113` (`r1` a multiple of `2^-59`, `w` of `2^-113`). -/
+theorem d1CW_rh_tiny {K j1 : ℤ} {q a w rh : ℝ} (hK0 : K ≠ 0) (hq : 1 / 2 ^ 60 ≤ q)
+    (hj : a = j1 * 2 ^ (-59 : ℤ)) (hwg : OnGrid w)
+    (hwe : |w - K * q| ≤ 1 / 9007199254740992 * |(K : ℝ) * q| + 1 / 2 ^ 200)
+    (hrh : rh = Model.roundAt fmt (a - w)) : rh = 0 ∨ 1 / 2 ^ 200 ≤ |rh| := by
+  have hrhe : |rh - (a - w)| ≤ 1 / 9007199254740992 * |a - w| + 1 / 2 ^ 200 := by
+    rw [hrh]; exact weaken_η (roundAt_err _)
+  have hwl : (2 : ℝ) ^ (-61 : ℤ) ≤ |w| := by
+    rw [show (2 : ℝ) ^ (-61 : ℤ) = 1 / 2 ^ 61 by norm_num]; exact d1CW_w_lo hK0 hq hwe
+  obtain ⟨n, hn⟩ := exists_int_of_le hwg (-61) hwl
+  have hzn : a - w = ((j1 * 2 ^ 54 - n : ℤ) : ℝ) * (1 / 2 ^ 113) := by
+    rw [hj, hn]; push_cast
+    rw [show (2 : ℝ) ^ (-59 : ℤ) = 1 / 2 ^ 59 by norm_num,
+      show (2 : ℝ) ^ (-113 : ℤ) = 1 / 2 ^ 113 by norm_num]
+    ring
+  by_cases hz0 : j1 * 2 ^ 54 - n = 0
+  · left
+    rw [hrh, hzn, hz0]; simp only [Int.cast_zero, zero_mul]
+    exact roundAt_of_onGrid onGrid_zero
+  · right
+    have h1 : (1 : ℝ) ≤ |((j1 * 2 ^ 54 - n : ℤ) : ℝ)| := by
+      rw [← Int.cast_abs]; exact_mod_cast Int.one_le_abs hz0
+    have h2 : (1 : ℝ) / 2 ^ 113 ≤ |a - w| := by
+      rw [hzn, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2 ^ 113)]
+      have := mul_le_mul_of_nonneg_right h1 (by norm_num : (0 : ℝ) ≤ 1 / 2 ^ 113)
+      linarith only [this]
+    have := abs_sub_abs_le_abs_sub (a - w) rh
+    rw [abs_sub_comm (a - w)] at this
+    linarith only [this, hrhe, h2]
+
 set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 20000 in
 /-- **The Cody–Waite reduction.** For `2^-26 ≤ |x| < 2^30`: the index word, and `(rh, rl)` with
@@ -181,104 +376,27 @@ theorem d1CW_spec {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 26 ≤ |val x|)
   set f := ExecFloat.Binary.fma kf P3 we with hf
   set X := val x with hXdef
   have hpi := Real.pi_pos
-  have hpi3 := Real.pi_gt_three
-  have hpi4 := Real.pi_lt_d4
   have hu := u_eq
   have hη := η_le
   have hη0 : 0 ≤ η := by positivity
-  -- the constants
-  have hP1 : |Real.pi / 128 - qP1| ≤ 1 / 2 ^ 59 := by
-    have := d1_P123
-    have h2 : |(qP2 : ℝ)| ≤ 1 / 2 ^ 59 - 1 / 2 ^ 62 := by unfold qP2; push_cast; norm_num [abs_le]
-    have h3 : |(qP3 : ℝ)| ≤ 1 / 2 ^ 100 := by unfold qP3; push_cast; norm_num [abs_le]
-    rw [abs_le] at this h2 h3 ⊢; constructor <;> linarith
-  have hqP1 : (qP1 : ℝ) = 884279719003555 / 2 ^ 55 := by unfold qP1; push_cast; ring
   have hqP2 : (1 : ℝ) / 2 ^ 60 ≤ qP2 ∧ (qP2 : ℝ) ≤ 1 / 2 ^ 59 := by
     unfold qP2; push_cast; constructor <;> norm_num
-  have hqP3 : |(qP3 : ℝ)| ≤ 1 / 2 ^ 114 := by unfold qP3; push_cast; norm_num [abs_le]
   have hKb' : |(K : ℝ)| ≤ 2 ^ 36 := by exact_mod_cast hKb
   -- the exact reduced argument
   set r := X - K * Real.pi / 128 with hrdef
-  have hT : |X * (128 / Real.pi) - K| ≤ 1 / 2 + 1 / 2 ^ 18 := by
-    obtain ⟨hip1, hip2⟩ := ip_bounds
-    have hd : |128 / Real.pi - 5734161139222659 / 140737488355328| ≤ 1 / 2 ^ 48 := by
-      rw [abs_le]; unfold ipLo ipHi at *; push_cast at *; constructor <;> linarith
-    have : |X * (128 / Real.pi) - X * (5734161139222659 / 140737488355328)| ≤ 1 / 2 ^ 18 := by
-      rw [← mul_sub, abs_mul]
-      calc |X| * |128 / Real.pi - 5734161139222659 / 140737488355328| ≤ 2 ^ 30 * (1 / 2 ^ 48) :=
-            mul_le_mul hhi.le hd (abs_nonneg _) (by norm_num)
-        _ = 1 / 2 ^ 18 := by norm_num
-    have e : X * (128 / Real.pi) - K = (X * (128 / Real.pi) - X * (5734161139222659 / 140737488355328)) -
-        ((K : ℝ) - X * (5734161139222659 / 140737488355328)) := by ring
-    rw [e]; refine (abs_sub _ _).trans ?_; linarith
-  have hKt : |(K : ℝ)| ≤ 45900000000 := by
-    have h1 : |X * (128 / Real.pi)| ≤ 2 ^ 30 * (128 / 3) := by
-      rw [abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 128 / Real.pi)]
-      exact mul_le_mul hhi.le (div_le_div_of_nonneg_left (by norm_num) (by norm_num) hpi3.le)
-        (by positivity) (by norm_num)
-    have := abs_sub_abs_le_abs_sub (K : ℝ) (X * (128 / Real.pi))
-    rw [abs_sub_comm] at this
-    linarith
-  have hre : r = (X * (128 / Real.pi) - K) * (Real.pi / 128) := by
-    rw [hrdef]; field_simp
-  have hrb : |r| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 17) := by
-    rw [hre, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < Real.pi / 128)]
-    calc |X * (128 / Real.pi) - K| * (Real.pi / 128) ≤ (1 / 2 + 1 / 2 ^ 18) * (Real.pi / 128) :=
-          mul_le_mul_of_nonneg_right hT (by positivity)
-      _ = _ := by ring
-  have hr0 : |r| ≤ 12273 / 1000000 := by nlinarith
-
+  obtain ⟨hKt, hrb, hr0⟩ := d1CW_r_bounds hhi hKp
   -- r1 = x - k·P1, exactly
-  have hKP1 : |(K : ℝ) * (Real.pi / 128 - qP1)| ≤ 1 / 2 ^ 23 := by
-    rw [abs_mul]
-    calc |(K : ℝ)| * |Real.pi / 128 - qP1| ≤ 2 ^ 36 * (1 / 2 ^ 59) :=
-          mul_le_mul hKb' hP1 (abs_nonneg _) (by norm_num)
-      _ = 1 / 2 ^ 23 := by norm_num
-  have e1 : X - K * qP1 = r + K * (Real.pi / 128 - qP1) := by rw [hrdef]; ring
-  have hz1 : |X - K * qP1| ≤ 12274 / 1000000 := by
-    rw [e1]; refine (abs_add_le _ _).trans ?_; linarith
-  -- for k ≠ 0, `|x| ≥ 2^-7`: `x - k·P1` is a multiple of `2^-59`
-  have hX7 : K ≠ 0 → (2 : ℝ) ^ (-7 : ℤ) ≤ |X| := by
-    intro hK0
-    have hK1 : (1 : ℝ) ≤ |(K : ℝ)| := by
-      have : (1 : ℤ) ≤ |K| := Int.one_le_abs hK0
-      exact_mod_cast this
-    have h1 : (1 : ℝ) / 2 ≤ |X * (5734161139222659 / 140737488355328)| := by
-      have := abs_sub_abs_le_abs_sub (K : ℝ) (X * (5734161139222659 / 140737488355328))
-      linarith
-    rw [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 5734161139222659 / 140737488355328)] at h1
-    rw [show (2 : ℝ) ^ (-7 : ℤ) = 1 / 128 by norm_num]
-    nlinarith
-  obtain ⟨j1, hj1⟩ : ∃ j : ℤ, X - K * qP1 = j * 2 ^ (-59 : ℤ) ∨ K = 0 := by
-    by_cases hK0 : K = 0
-    · exact ⟨0, Or.inr hK0⟩
-    obtain ⟨n, hn⟩ := exists_int_of_le (onGrid_val hx) (-7) (hX7 hK0)
-    refine ⟨n - K * 884279719003555 * 16, Or.inl ?_⟩
-    rw [show X = val x from rfl, hn, hqP1]; push_cast
-    rw [show (2 : ℝ) ^ (-59 : ℤ) = 1 / 2 ^ 59 by norm_num]
-    ring
-  have hr1g : OnGrid (X - K * qP1) := by
-    rcases hj1 with h | h
-    · rw [h]
-      refine onGrid_of_int j1 (-59) ?_ (by norm_num)
-      have : |(j1 : ℝ)| < 2 ^ 53 := by
-        have e : (j1 : ℝ) = (X - K * qP1) * 2 ^ 59 := by
-          rw [h, show (2 : ℝ) ^ (-59 : ℤ) = 1 / 2 ^ 59 by norm_num]; field_simp
-        rw [e, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2 ^ 59)]
-        nlinarith
-      exact_mod_cast this
-    · rw [h]; simp only [Int.cast_zero, zero_mul, sub_zero]; exact onGrid_val hx
+  obtain ⟨hz1, j1, hj1, hr1g⟩ := d1CW_r1_grid (onGrid_val hx) hKb' hKp hr0
+  obtain ⟨hKP2, hKP12, hKP⟩ := d1CW_KP hKb'
   have hr1f : Fin64 r1 := fma_fin hkff hNP1f hx (by
     rw [hkv, hNP1v]; refine fin_le ?_
-    rw [show (K : ℝ) * -(qP1 : ℝ) + X = X - K * qP1 by ring]; linarith)
+    rw [show (K : ℝ) * -(qP1 : ℝ) + X = X - K * qP1 by ring]; linarith only [hz1])
   have hr1v : val r1 = X - K * qP1 := by
     rw [hr1, fma_exact hr1f (by rw [hkv, hNP1v]; convert hr1g using 1; ring), hkv, hNP1v]; ring
   -- w = RN(k·P2), we = k·P2 - w exactly
-  have hKP2 : |(K : ℝ) * qP2| ≤ 1 / 2 ^ 23 := by
-    rw [abs_mul, abs_of_pos (by linarith [hqP2.1] : (0 : ℝ) < qP2)]
-    calc |(K : ℝ)| * qP2 ≤ 2 ^ 36 * (1 / 2 ^ 59) := mul_le_mul hKb' hqP2.2 (by linarith [hqP2.1]) (by norm_num)
-      _ = 1 / 2 ^ 23 := by norm_num
-  have hwf : Fin64 w := mul_fin hkff hP2f (by rw [hkv, hP2v]; exact fin_le (by linarith))
+  have hqP2pos : (0 : ℝ) < qP2 := lt_of_lt_of_le (by norm_num) hqP2.1
+  have hqP2pos : (0 : ℝ) < qP2 := lt_of_lt_of_le (by norm_num) hqP2.1
+  have hwf : Fin64 w := mul_fin hkff hP2f (by rw [hkv, hP2v]; exact fin_le (by linarith only [hKP2]))
   have hwv : val w = Model.roundAt fmt (K * qP2) := by rw [hw, mul_val hwf, hkv, hP2v]
   have hwe' : |val w - K * qP2| ≤ 1 / 9007199254740992 * |(K : ℝ) * qP2| + 1 / 2 ^ 200 := by
     rw [hwv]; exact weaken_η (roundAt_err _)
@@ -291,7 +409,7 @@ theorem d1CW_spec {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 26 ≤ |val x|)
       have : (1 : ℤ) ≤ |K| := Int.one_le_abs hK0
       exact_mod_cast this
     have hP2e : (2 : ℝ) ^ (-60 : ℤ) ≤ |val P2| := by
-      rw [hP2v, abs_of_pos (by linarith [hqP2.1])]
+      rw [hP2v, abs_of_pos hqP2pos]
       rw [show (2 : ℝ) ^ (-60 : ℤ) = 1 / 2 ^ 60 by norm_num]; exact hqP2.1
     have := onGrid_neg (mul_err_onGrid (onGrid_val hkff) (onGrid_val hP2f) hK1 hP2e (by norm_num))
     rw [hkv, hP2v, ← hwv] at this
@@ -299,45 +417,35 @@ theorem d1CW_spec {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 26 ≤ |val x|)
   have hwef : Fin64 we := fma_fin hkff hP2f (neg_fin hwf) (by
     rw [hkv, hP2v, val_neg hwf, ← sub_eq_add_neg]; refine fin_le ?_
     rw [abs_sub_comm]; refine hwe'.trans ?_
-    have := mul_le_mul_of_nonneg_left hKP2 (by norm_num : (0 : ℝ) ≤ 1 / 9007199254740992)
-    linarith)
+    linarith only [hKP2])
   have hwev : val we = K * qP2 - val w := by
     rw [hwe, fma_exact hwef (by rw [hkv, hP2v, val_neg hwf]; convert hweg using 1), hkv, hP2v,
       val_neg hwf]; ring
   have hweb : |val we| ≤ 1 / 2 ^ 75 := by
     rw [hwev, abs_sub_comm]
-    have := mul_le_mul_of_nonneg_left hKP2 (by norm_num : (0 : ℝ) ≤ 1 / 9007199254740992)
-    linarith
+    linarith only [hwe', hKP2]
   have hweb' : |val we| ≤ 1 / 9007199254740992 * (45900000000 * (957 / 10 ^ 21)) + 1 / 2 ^ 200 := by
     rw [hwev, abs_sub_comm]
     have hq : (qP2 : ℝ) ≤ 957 / 10 ^ 21 := by unfold qP2; push_cast; norm_num
-    have : |(K : ℝ) * qP2| ≤ 45900000000 * (957 / 10 ^ 21) := by
-      rw [abs_mul, abs_of_pos (by linarith [hqP2.1] : (0 : ℝ) < qP2)]
-      exact mul_le_mul hKt hq (by linarith [hqP2.1]) (by norm_num)
-    have := mul_le_mul_of_nonneg_left this (by norm_num : (0 : ℝ) ≤ 1 / 9007199254740992)
-    linarith
+    have hKq : |(K : ℝ) * qP2| ≤ 45900000000 * (957 / 10 ^ 21) := by
+      rw [abs_mul, abs_of_pos hqP2pos]
+      exact mul_le_mul hKt hq hqP2pos.le (by norm_num)
+    linarith only [hwe', hKq]
   -- z = r1 - w, near r
   set z := val r1 - val w with hz
   have hzr : z - r = K * (Real.pi / 128 - qP1 - qP2) + val we := by
     rw [hz, hr1v, hwev, hrdef]; ring
-  have hKP12 : |(K : ℝ) * (Real.pi / 128 - qP1 - qP2)| ≤ 1 / 2 ^ 77 := by
-    have : |Real.pi / 128 - qP1 - qP2| ≤ 1 / 2 ^ 113 := by
-      have := d1_P123
-      have e : Real.pi / 128 - qP1 - qP2 = (Real.pi / 128 - (qP1 + qP2 + qP3)) + qP3 := by ring
-      rw [e]; refine (abs_add_le _ _).trans ?_; linarith
-    rw [abs_mul]
-    calc |(K : ℝ)| * |Real.pi / 128 - qP1 - qP2| ≤ 2 ^ 36 * (1 / 2 ^ 113) :=
-          mul_le_mul hKb' this (abs_nonneg _) (by norm_num)
-      _ = 1 / 2 ^ 77 := by norm_num
   have hzr' : |z - r| ≤ 1 / 2 ^ 74 := by
-    rw [hzr]; refine (abs_add_le _ _).trans ?_; linarith
+    rw [hzr]; refine (abs_add_le _ _).trans ?_; linarith only [hKP12, hweb]
   have hzb : |z| ≤ 12274 / 1000000 := by
-    have := abs_le_of_sub hzr'; linarith
+    have := abs_le_of_sub hzr'; linarith only [this, hr0]
   -- rh = RN(z), Fast2Sum
-  have hrhf : Fin64 rh := sub_fin hr1f hwf (fin_le (by linarith))
+  have hrhf : Fin64 rh := sub_fin hr1f hwf (fin_le (by linarith only [hzb]))
   have hrhv : val rh = Model.roundAt fmt z := by rw [hrh, sub_val hrhf]
   have hrhe : |val rh - z| ≤ 1 / 9007199254740992 * |z| + 1 / 2 ^ 200 := by
     rw [hrhv]; exact weaken_η (roundAt_err _)
+  have hrhb : |val rh| ≤ 12275 / 1000000 := by
+    have := abs_le_of_sub hrhe; linarith only [this, hzb]
   have hdg : OnGrid (val r1 - val rh) := by
     by_cases hK0 : K = 0
     · have hw0 : val w = 0 := by
@@ -348,53 +456,12 @@ theorem d1CW_spec {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 26 ≤ |val x|)
       rcases hj1 with h | h
       · exact h
       · exact absurd h hK0
-    have hw0 : val w ≠ 0 := by
-      intro h0
-      have : (1 : ℝ) / 2 ^ 60 ≤ |(K : ℝ) * qP2| := by
-        rw [abs_mul, abs_of_pos (by linarith [hqP2.1] : (0 : ℝ) < qP2)]
-        have : (1 : ℝ) ≤ |(K : ℝ)| := by
-          have : (1 : ℤ) ≤ |K| := Int.one_le_abs hK0
-          exact_mod_cast this
-        nlinarith [hqP2.1]
-      rw [h0, zero_sub, abs_neg] at hwe'
-      have := mul_le_mul_of_nonneg_left hKP2 (by norm_num : (0 : ℝ) ≤ 1 / 9007199254740992)
-      linarith
-    obtain ⟨E, hE1, hE2⟩ := exists_binade hw0
-    have hwb : |val w| ≤ 1 / 2 ^ 22 := by
-      have := abs_le_of_sub hwe'
-      have := mul_le_mul_of_nonneg_left hKP2 (by norm_num : (0 : ℝ) ≤ 1 / 9007199254740992)
-      linarith
-    have hEle : E ≤ -7 := by
-      have : (2 : ℝ) ^ E ≤ 2 ^ (-22 : ℤ) := by
-        rw [show (2 : ℝ) ^ (-22 : ℤ) = 1 / 2 ^ 22 by norm_num]; linarith
-      have := (zpow_le_zpow_iff_right₀ (by norm_num : (1 : ℝ) < 2)).1 this
-      omega
-    have hEge : -1022 ≤ E := by
-      have h1 : (1 : ℝ) / 2 ^ 61 ≤ |val w| := by
-        have : (1 : ℝ) / 2 ^ 60 ≤ |(K : ℝ) * qP2| := by
-          rw [abs_mul, abs_of_pos (by linarith [hqP2.1] : (0 : ℝ) < qP2)]
-          have : (1 : ℝ) ≤ |(K : ℝ)| := by
-            have : (1 : ℤ) ≤ |K| := Int.one_le_abs hK0
-            exact_mod_cast this
-          nlinarith [hqP2.1]
-        have := abs_sub_abs_le_abs_sub ((K : ℝ) * qP2) (val w)
-        rw [abs_sub_comm] at this
-        have := mul_le_mul_of_nonneg_left hKP2 (by norm_num : (0 : ℝ) ≤ 1 / 9007199254740992)
-        linarith
-      have : (2 : ℝ) ^ (-61 : ℤ) < 2 ^ (E + 1) := by
-        rw [show (2 : ℝ) ^ (-61 : ℤ) = 1 / 2 ^ 61 by norm_num]; linarith
-      have := (zpow_lt_zpow_iff_right₀ (by norm_num : (1 : ℝ) < 2)).1 this
-      omega
-    have := sub_round_onGrid (a := val r1) (b := val w) (-59) E ⟨j1, by rw [hr1v, hj]⟩
-      (onGrid_val hwf) hE1 hE2 (by omega) (by
-        rw [show (-59 : ℤ) + 53 = -6 by norm_num, show (2 : ℝ) ^ (-6 : ℤ) = 1 / 64 by norm_num]
-        show |z| < 1 / 64; linarith) (by omega)
-    rw [hrhv]; exact this
+    rw [hrhv]
+    exact d1CW_sub_grid hK0 hqP2.1 (hr1v.trans hj) (onGrid_val hwf) hwe' hKP2 hzb
   have hdf : Fin64 (r1 - rh) := sub_fin hr1f hrhf (fin_le (by
-    have := abs_sub (val r1) (val rh)
-    have := abs_le_of_sub hrhe
-    have : |val r1| ≤ 1 := by rw [hr1v]; linarith
-    linarith))
+    have h1 := abs_sub (val r1) (val rh)
+    have h2 : |val r1| ≤ 1 := by rw [hr1v]; linarith only [hz1]
+    linarith only [h1, h2, hrhb]))
   have hdv : val (r1 - rh) = val r1 - val rh := sub_exact hdf hdg
   have heg : OnGrid (val (r1 - rh) - val w) := by
     have := add_err_onGrid (onGrid_val hr1f) (onGrid_neg (onGrid_val hwf))
@@ -404,45 +471,42 @@ theorem d1CW_spec {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 26 ≤ |val x|)
     rw [hdv]
     have := abs_le_of_sub hrhe
     have : |val r1 - val rh - val w| = |val rh - z| := by rw [hz, abs_sub_comm]; ring_nf
-    linarith))
+    linarith only [this, hrhe, hzb]))
   have hev : val (r1 - rh - w) = z - val rh := by rw [sub_exact hef heg, hdv, hz]; ring
   have hea : |val (r1 - rh - w)| ≤ 1 / 2 ^ 52 * |val rh| + 1 / 2 ^ 199 := by
     rw [hev, abs_sub_comm]
     have := abs_sub_abs_le_abs_sub z (val rh)
     rw [abs_sub_comm z] at this
-    linarith [abs_nonneg (val rh)]
+    linarith only [hrhe, this, abs_nonneg (val rh), abs_nonneg z]
   -- f = RN(k·P3 + we)
   have hKP3 : |(K : ℝ) * qP3 + val we| ≤ 1 / 2 ^ 77 := by
     have hq3 : |(qP3 : ℝ)| ≤ 234 / 10 ^ 37 := by unfold qP3; push_cast; norm_num [abs_le]
     have : |(K : ℝ) * qP3| ≤ 45900000000 * (234 / 10 ^ 37) := by
       rw [abs_mul]; exact mul_le_mul hKt hq3 (abs_nonneg _) (by norm_num)
-    refine (abs_add_le _ _).trans ?_; linarith
-  have hff : Fin64 f := fma_fin hkff hP3f hwef (by rw [hkv, hP3v]; exact fin_le (by linarith))
+    refine (abs_add_le _ _).trans ?_; linarith only [this, hweb']
+  have hff : Fin64 f := fma_fin hkff hP3f hwef (by rw [hkv, hP3v]; exact fin_le (by linarith only [hKP3]))
   have hfe : |val f - (K * qP3 + val we)| ≤ 1 / 9007199254740992 * |(K : ℝ) * qP3 + val we| +
       1 / 2 ^ 200 := by
     rw [hf, fma_val hff, hkv, hP3v]; exact weaken_η (roundAt_err _)
   have hfb : |val f| ≤ 1 / 2 ^ 77 + 1 / 2 ^ 120 := by
     have := abs_le_of_sub hfe
-    have := mul_le_mul_of_nonneg_left hKP3 (by norm_num : (0 : ℝ) ≤ 1 / 9007199254740992)
-    linarith
+    linarith only [this, hKP3]
   -- rl = RN(e - f)
   have hrlf : Fin64 (r1 - rh - w - f) := sub_fin hef hff (fin_le (by
     have := abs_sub (val (r1 - rh - w)) (val f)
-    have := abs_le_of_sub hrhe
-    linarith))
+    linarith only [this, hea, hfb, hrhb]))
   have hrle : |val (r1 - rh - w - f) - (val (r1 - rh - w) - val f)| ≤
       1 / 9007199254740992 * |val (r1 - rh - w) - val f| + 1 / 2 ^ 200 := by
     rw [sub_val hrlf]; exact weaken_η (roundAt_err _)
   have hef' : |val (r1 - rh - w) - val f| ≤ 1 / 2 ^ 52 * |val rh| + (1 / 2 ^ 77 + 1 / 2 ^ 120) + 1 / 2 ^ 199 :=
-    (abs_sub _ _).trans (by linarith)
-  have hrhb : |val rh| ≤ 12275 / 1000000 := by have := abs_le_of_sub hrhe; linarith
-  refine ⟨hrhf, hrlf, hrb.trans (by gcongr <;> norm_num), by linarith, ?_, ?_, ?_, neg_fin hff,
+    (abs_sub _ _).trans (by linarith only [hea, hfb])
+  refine ⟨hrhf, hrlf, hrb.trans (mul_le_mul_of_nonneg_left (by norm_num) (by positivity)), by linarith only [hrhb], ?_, ?_, ?_, neg_fin hff,
     ?_, ?_⟩
   all_goals dsimp only
   · -- |rl|
-    have := abs_le_of_sub hrle
+    have hrle' := abs_le_of_sub hrle
     have := mul_le_mul_of_nonneg_left hef' (by norm_num : (0 : ℝ) ≤ 1 / 9007199254740992)
-    linarith [abs_nonneg (val rh)]
+    linarith only [this, hrle', hef', abs_nonneg (val rh)]
   · -- rh is zero or not tiny
     by_cases hK0 : K = 0
     · right
@@ -455,75 +519,35 @@ theorem d1CW_spec {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 26 ≤ |val x|)
       rcases hj1 with h | h
       · exact h
       · exact absurd h hK0
-    have hwl : (2 : ℝ) ^ (-61 : ℤ) ≤ |val w| := by
-      have : (1 : ℝ) / 2 ^ 60 ≤ |(K : ℝ) * qP2| := by
-        rw [abs_mul, abs_of_pos (by linarith [hqP2.1] : (0 : ℝ) < qP2)]
-        have : (1 : ℝ) ≤ |(K : ℝ)| := by
-          have : (1 : ℤ) ≤ |K| := Int.one_le_abs hK0
-          exact_mod_cast this
-        nlinarith [hqP2.1]
-      have := abs_sub_abs_le_abs_sub ((K : ℝ) * qP2) (val w)
-      rw [abs_sub_comm] at this
-      have := mul_le_mul_of_nonneg_left hKP2 (by norm_num : (0 : ℝ) ≤ 1 / 9007199254740992)
-      rw [show (2 : ℝ) ^ (-61 : ℤ) = 1 / 2 ^ 61 by norm_num]
-      linarith
-    obtain ⟨n, hn⟩ := exists_int_of_le (onGrid_val hwf) (-61) hwl
-    have hzn : z = ((j1 * 2 ^ 54 - n : ℤ) : ℝ) * (1 / 2 ^ 113) := by
-      rw [hz, hr1v, hj, hn]; push_cast
-      rw [show (2 : ℝ) ^ (-59 : ℤ) = 1 / 2 ^ 59 by norm_num,
-        show (2 : ℝ) ^ (-113 : ℤ) = 1 / 2 ^ 113 by norm_num]
-      ring
-    by_cases hz0 : j1 * 2 ^ 54 - n = 0
-    · left
-      rw [hrhv, hzn, hz0]; simp only [Int.cast_zero, zero_mul]
-      exact roundAt_of_onGrid onGrid_zero
-    · right
-      have h1 : (1 : ℝ) ≤ |((j1 * 2 ^ 54 - n : ℤ) : ℝ)| := by
-        rw [← Int.cast_abs]; exact_mod_cast Int.one_le_abs hz0
-      have h2 : (1 : ℝ) / 2 ^ 113 ≤ |z| := by
-        rw [hzn, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2 ^ 113)]
-        have := mul_le_mul_of_nonneg_right h1 (by norm_num : (0 : ℝ) ≤ 1 / 2 ^ 113)
-        linarith
-      have := abs_sub_abs_le_abs_sub z (val rh)
-      rw [abs_sub_comm z] at this
-      linarith
+    exact d1CW_rh_tiny hK0 hqP2.1 (hr1v.trans hj) (onGrid_val hwf) hwe' hrhv
   · -- the error
     have e : val rh + val (r1 - rh - w - f) - r =
         (val (r1 - rh - w - f) - (val (r1 - rh - w) - val f)) +
           (K * qP3 + val we - val f) + K * (Real.pi / 128 - (qP1 + qP2 + qP3)) := by
       rw [hev]; have := hzr; linear_combination this
     rw [e]
-    have hKP : |(K : ℝ) * (Real.pi / 128 - (qP1 + qP2 + qP3))| ≤ 1 / 2 ^ 133 := by
-      rw [abs_mul]
-      calc |(K : ℝ)| * |Real.pi / 128 - (qP1 + qP2 + qP3)| ≤ 2 ^ 36 * (1 / 2 ^ 169) :=
-            mul_le_mul hKb' d1_P123 (abs_nonneg _) (by norm_num)
-        _ = 1 / 2 ^ 133 := by norm_num
     have h1 := mul_le_mul_of_nonneg_left hef' (by norm_num : (0 : ℝ) ≤ 1 / 9007199254740992)
     have h2 := mul_le_mul_of_nonneg_left hKP3 (by norm_num : (0 : ℝ) ≤ 1 / 9007199254740992)
     have h3 : |val rh| ≤ (1 + 1 / 2 ^ 52) * |r| + 1 / 2 ^ 73 := by
-      have := abs_le_of_sub hrhe; have := abs_le_of_sub hzr'; linarith [abs_nonneg r]
+      have h5 := abs_le_of_sub hrhe; have h6 := abs_le_of_sub hzr'
+      linarith only [h5, h6, abs_nonneg r]
     have h4 := mul_le_mul_of_nonneg_left h3 (by norm_num : (0 : ℝ) ≤ 1 / 2 ^ 52)
     rw [abs_sub_comm (val f)] at hfe
     refine (abs_add_three _ _ _).trans ?_
-    linarith [abs_nonneg r, abs_nonneg (val rh)]
+    linarith only [hrle, h1, hfe, h2, hKP, h3, h4, abs_nonneg r, abs_nonneg (val rh)]
   · -- |rl| of the short reduction
     rw [val_neg hff, abs_neg]
-    linarith [abs_nonneg (val rh)]
+    linarith only [hfb, abs_nonneg (val rh)]
   · -- the short reduction's error
     have e : val rh + val (-f) - r =
         (val rh - z) + (K * qP3 + val we - val f) + K * (Real.pi / 128 - (qP1 + qP2 + qP3)) := by
       rw [val_neg hff]; have := hzr; linear_combination this
     rw [e]
-    have hKP : |(K : ℝ) * (Real.pi / 128 - (qP1 + qP2 + qP3))| ≤ 1 / 2 ^ 133 := by
-      rw [abs_mul]
-      calc |(K : ℝ)| * |Real.pi / 128 - (qP1 + qP2 + qP3)| ≤ 2 ^ 36 * (1 / 2 ^ 169) :=
-            mul_le_mul hKb' d1_P123 (abs_nonneg _) (by norm_num)
-        _ = 1 / 2 ^ 133 := by norm_num
     have h2 := mul_le_mul_of_nonneg_left hKP3 (by norm_num : (0 : ℝ) ≤ 1 / 9007199254740992)
-    have h3 : |z| ≤ |r| + 1 / 2 ^ 74 := by have := abs_le_of_sub hzr'; linarith
+    have h3 : |z| ≤ |r| + 1 / 2 ^ 74 := abs_le_of_sub hzr'
     have h4 := mul_le_mul_of_nonneg_left h3 (by norm_num : (0 : ℝ) ≤ 1 / 9007199254740992)
     rw [abs_sub_comm (val f)] at hfe
     refine (abs_add_three _ _ _).trans ?_
-    linarith [abs_nonneg r]
+    linarith only [hrhe, h4, hfe, h2, hKP, abs_nonneg r]
 
 end Mathri.Sin

@@ -200,7 +200,9 @@ theorem sinCW_spec
     rw [abs_sub_comm]
     have hx3 : |val x| ^ 3 / 6 ≤ |val x| * (tT ^ 2 / 6) := by
       have : |val x| ^ 2 ≤ tT ^ 2 := pow_le_pow_left₀ (abs_nonneg _) hlt.le 2
-      nlinarith [abs_nonneg (val x)]
+      calc |val x| ^ 3 / 6 = |val x| * (|val x| ^ 2 / 6) := by ring
+        _ ≤ |val x| * (tT ^ 2 / 6) :=
+            mul_le_mul_of_nonneg_left (by linarith only [this]) (abs_nonneg _)
     calc _ ≤ |val x| * (tT ^ 2 / 6) := h1.trans hx3
       _ ≤ |val x| * (ε * sinL (val x ^ 2)) := mul_le_mul_of_nonneg_left h3 (abs_nonneg _)
       _ = ε * (|val x| * sinL (val x ^ 2)) := by ring
@@ -273,7 +275,7 @@ theorem sinCW_spec
       rw [abs_mul] at h1
       have : |val x| * |ip| ≤ |val x| * (1 / 2) :=
         mul_le_mul_of_nonneg_left hip2 (abs_nonneg _)
-      norm_num; nlinarith
+      rw [zpow_zero]; linarith only [hk1, h1, this]
     obtain ⟨mx, hmx⟩ := exists_int_of_le (onGrid_val hx) 0 hx1
     have e : val x - k * p1 = ((mx - 2 * k * m1 : ℤ) : ℝ) * 2 ^ (-23 : ℤ) := by
       rw [hmx, hm1]; push_cast

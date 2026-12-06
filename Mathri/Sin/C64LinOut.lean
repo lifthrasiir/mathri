@@ -493,7 +493,7 @@ theorem gOut_spec (ρ₀ : Env Γ₀) {Nl : List ℕ} {sg N : ℕ} {sb : Bool} (
     have := dg_lt N (t - 2); have := dg_lt N (t - 1)
     rw [Nat.pow_add, hX]
     calc dg N (t - 2) + 2 ^ 32 * (dg N (t - 1) + 2 ^ 32 * G)
-        < 2 ^ 64 * (G + 1) := by nlinarith
+        < 2 ^ 64 * (G + 1) := by omega
       _ ≤ 2 ^ 64 * 2 ^ (g + 1) := Nat.mul_le_mul_left _ hGg
   have vW : lval vs23 W = X / 2 ^ (g + 1) := by
     rw [hW3, show 0 + 1 + 1 + 1 - 1 = 2 from rfl, show 32 * 2 = 64 from rfl]

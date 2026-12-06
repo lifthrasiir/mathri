@@ -95,16 +95,16 @@ theorem crK_real {T SN CS d0 d1 s0 s1 t2 cst m1 c m2 s a1 a2 tc b1 b2 ts r : ℝ
   set Q := |CS * T| with hQ
   have hX0 : 0 ≤ X2 := mul_self_nonneg T
   have hX : X2 ≤ 27 / 100 := by
-    rw [hX2, ← abs_mul_abs_self]; nlinarith [abs_nonneg T]
+    rw [hX2, ← abs_mul_abs_self]; nlinarith only [abs_nonneg T, hT]
   have hXa : |X2| = X2 := abs_of_nonneg hX0
   have hS0 : 0 ≤ S := abs_nonneg _
   have hQ0 : 0 ≤ Q := abs_nonneg _
   have hQ1 : Q ≤ 1 / 60 := by
-    have := pm hCS hT; rw [hQ]; linarith
+    have := pm hCS hT; rw [hQ]; linarith only [this]
   rw [hXa] at et2
   have hu : (0 : ℝ) ≤ 1 / 9007199254740992 := by norm_num
   -- t2
-  have ht2 : |t2| ≤ 28 / 100 := by have := abs_le_of_sub et2; rw [hXa] at this; linarith
+  have ht2 : |t2| ≤ 28 / 100 := by have := abs_le_of_sub et2; rw [hXa] at this; linarith only [this, hX, hηs]
   -- the even polynomials
   have hm1 : |m1 - d1 * X2| ≤ 1 / 2 ^ 77 + 2 * η' := by
     have h1 : |d1 * t2| ≤ 1 / 2 ^ 25 * (28 / 100) := pm hd1 ht2
@@ -112,32 +112,32 @@ theorem crK_real {T SN CS d0 d1 s0 s1 t2 cst m1 c m2 s a1 a2 tc b1 b2 ts r : ℝ
       rw [← mul_sub]; exact pm hd1 et2
     have e : m1 - d1 * X2 = (m1 - d1 * t2) + (d1 * t2 - d1 * X2) := by ring
     rw [e]; refine (abs_add_le _ _).trans ?_
-    linarith
+    linarith only [em1, h1, h2, hX, hη0]
   have hCp : |d0 + d1 * X2| ≤ 1 / 2048 + 1 / 2 ^ 26 := by
     have : |d1 * X2| ≤ 1 / 2 ^ 25 * (27 / 100) := pm hd1 (by rw [hXa]; exact hX)
-    exact (abs_add_le _ _).trans (by linarith)
+    exact (abs_add_le _ _).trans (by linarith only [this, hd0])
   have hc : |c - (d0 + d1 * X2)| ≤ 1 / 2 ^ 63 + 4 * η' := by
     have := err_rnd hu ec
       (show |(d0 + m1) - (d0 + d1 * X2)| ≤ 1 / 2 ^ 77 + 2 * η' by
         rw [show d0 + m1 - (d0 + d1 * X2) = m1 - d1 * X2 by ring]; exact hm1)
-    linarith
-  have hc1 : |c| ≤ 1 / 1024 := by have := abs_le_of_sub hc; linarith
+    linarith only [this, hCp, hη0]
+  have hc1 : |c| ≤ 1 / 1024 := by have := abs_le_of_sub hc; linarith only [this, hCp, hηs]
   have hm2 : |m2 - s1 * X2| ≤ 1 / 2 ^ 80 + 2 * η' := by
     have h1 : |s1 * t2| ≤ 1 / 2 ^ 28 * (28 / 100) := pm hs1 ht2
     have h2 : |s1 * t2 - s1 * X2| ≤ 1 / 2 ^ 28 * (1 / 9007199254740992 * X2 + η') := by
       rw [← mul_sub]; exact pm hs1 et2
     have e : m2 - s1 * X2 = (m2 - s1 * t2) + (s1 * t2 - s1 * X2) := by ring
     rw [e]; refine (abs_add_le _ _).trans ?_
-    linarith
+    linarith only [em2, h1, h2, hX, hη0]
   have hSp : |s0 + s1 * X2| ≤ 1 / 8192 + 1 / 2 ^ 29 := by
     have : |s1 * X2| ≤ 1 / 2 ^ 28 * (27 / 100) := pm hs1 (by rw [hXa]; exact hX)
-    exact (abs_add_le _ _).trans (by linarith)
+    exact (abs_add_le _ _).trans (by linarith only [this, hs0])
   have hs : |s - (s0 + s1 * X2)| ≤ 1 / 2 ^ 65 + 4 * η' := by
     have := err_rnd hu es
       (show |(s0 + m2) - (s0 + s1 * X2)| ≤ 1 / 2 ^ 80 + 2 * η' by
         rw [show s0 + m2 - (s0 + s1 * X2) = m2 - s1 * X2 by ring]; exact hm2)
-    linarith
-  have hs1' : |s| ≤ 1 / 4096 := by have := abs_le_of_sub hs; linarith
+    linarith only [this, hSp, hη0]
+  have hs1' : |s| ≤ 1 / 4096 := by have := abs_le_of_sub hs; linarith only [this, hSp, hηs]
   -- products with the scales `S` and `Q`
   have hSX : S * X2 ≤ 27 / 100 * S := by nlinarith only [hS0, hX]
   have hSη : S * η' ≤ η' := by nlinarith only [hSN, hη0]
@@ -151,15 +151,15 @@ theorem crK_real {T SN CS d0 d1 s0 s1 t2 cst m1 c m2 s a1 a2 tc b1 b2 ts r : ℝ
     have e : a1 - SN * X2 = (a1 - SN * t2) + (SN * t2 - SN * X2) := by ring
     rw [e]; refine (abs_add_le _ _).trans ?_
     nlinarith only [h1, h2, ea1, hSX, hSη, hS0]
-  have hSNX : |SN * X2| ≤ 27 / 100 * S := by rw [abs_mul, hXa]; linarith
+  have hSNX : |SN * X2| ≤ 27 / 100 * S := by rw [abs_mul, hXa]; linarith only [hSX]
   have h4 : |SN * X2 * (d0 + d1 * X2)| ≤ S / 2048 := by
-    have := pm hSNX hCp; linarith
+    have := pm hSNX hCp; linarith only [this, hS0]
   have ha2 : |a2 - SN * X2 * (d0 + d1 * X2)| ≤ 1 / 9007199254740992 / 256 * S + 6 * η' := by
     have hm := err_mul ha1 hc hSNX hc1
     have := err_rnd hu ea2 hm
-    linarith
+    linarith only [this, h4, hSη, hS0, hη0]
   have hTc : |SN + SN * X2 * (d0 + d1 * X2)| ≤ S * (1 + 1 / 2048) :=
-    (abs_add_le _ _).trans (by linarith)
+    (abs_add_le _ _).trans (by linarith only [h4])
   have htc : |tc - (SN + SN * X2 * (d0 + d1 * X2))| ≤
       1 / 9007199254740992 * (1 + 1 / 128) * S + 8 * η' := by
     have := err_rnd hu etc
@@ -167,20 +167,20 @@ theorem crK_real {T SN CS d0 d1 s0 s1 t2 cst m1 c m2 s a1 a2 tc b1 b2 ts r : ℝ
           1 / 9007199254740992 / 256 * S + 6 * η' by
         rw [show SN + a2 - (SN + SN * X2 * (d0 + d1 * X2)) = a2 - SN * X2 * (d0 + d1 * X2) by ring]
         exact ha2)
-    linarith
+    linarith only [this, hTc, hS0, hη0]
   -- the cosine-of-a part
   have hb1 : |b1 - CS * T * X2| ≤ 9 / 10 * (1 / 9007199254740992) * Q + 2 * η' := by
     have hm := err_mul ecst et2 (le_refl Q) ht2
     have := err_rnd hu eb1 hm
-    have h2 : |CS * T * X2| ≤ 27 / 100 * Q := by rw [abs_mul, hXa]; linarith
-    linarith
-  have hCTX : |CS * T * X2| ≤ 27 / 100 * Q := by rw [abs_mul, hXa]; linarith
+    have h2 : |CS * T * X2| ≤ 27 / 100 * Q := by rw [abs_mul, hXa]; linarith only [hQX]
+    linarith only [this, h2, hQX, hQη, hQ0, hη0]
+  have hCTX : |CS * T * X2| ≤ 27 / 100 * Q := by rw [abs_mul, hXa]; linarith only [hQX]
   have h5 : |CS * T * X2 * (s0 + s1 * X2)| ≤ Q / 8192 := by
-    have := pm hCTX hSp; linarith
+    have := pm hCTX hSp; linarith only [this, hQ0]
   have hb2 : |b2 - CS * T * X2 * (s0 + s1 * X2)| ≤ 1 / 9007199254740992 / 256 * Q + 6 * η' := by
     have hm := err_mul hb1 hs hCTX hs1'
     have := err_rnd hu eb2 hm
-    linarith
+    linarith only [this, h5, hQ0, hη0, hQη]
   have hts : |ts - (CS * T + CS * T * X2 * (s0 + s1 * X2))| ≤
       1 / 9007199254740992 * (2 + 1 / 128) * Q + 10 * η' := by
     have := err_rnd hu ets
@@ -189,9 +189,9 @@ theorem crK_real {T SN CS d0 d1 s0 s1 t2 cst m1 c m2 s a1 a2 tc b1 b2 ts r : ℝ
         rw [show cst + b2 - (CS * T + CS * T * X2 * (s0 + s1 * X2)) =
           (cst - CS * T) + (b2 - CS * T * X2 * (s0 + s1 * X2)) by ring]
         refine (abs_add_le _ _).trans ?_
-        linarith)
+        linarith only [ecst, hb2, hQ0, hη0])
     have hTs : |CS * T + CS * T * X2 * (s0 + s1 * X2)| ≤ Q * (1 + 1 / 8192) :=
-      (abs_add_le _ _).trans (by linarith)
+      (abs_add_le _ _).trans (by linarith only [h5, hQ0])
     linarith only [this, hTs, hQ0, hη0]
   -- the sum
   have := err_rnd hu er
@@ -322,9 +322,13 @@ theorem crK_sin {d0 d1 e0 e1 sn cs t r c0 s0 εt εc εs a k : ℝ}
   have hu : (0 : ℝ) ≤ u := by positivity
   -- the two polynomials, scaled
   have hP1 : |c0 * Pc| ≤ 1 + εc := by
-    have := abs_le_of_sub hpc; rw [abs_of_nonneg hcθ] at this; nlinarith
+    have := abs_le_of_sub hpc; rw [abs_of_nonneg hcθ] at this
+    have := mul_le_mul_of_nonneg_left hcos hεc
+    linarith only [this, ‹|c0 * Pc| ≤ _›, hcos]
   have hP2 : |s0 * k * t * Ps| ≤ (1 + εs) * |θ| := by
-    have := abs_le_of_sub hps; nlinarith [abs_nonneg (Real.sin θ)]
+    have h := abs_le_of_sub hps
+    have := mul_le_mul_of_nonneg_left hsin hεs
+    linarith only [this, h, hsin]
   have eF : crKR d0 d1 e0 e1 sn cs t = sn * Pc + cs * t * Ps := by unfold crKR; ring
   have e : crKR d0 d1 e0 e1 sn cs t - Real.sin (a + θ) =
       (sn - c0 * A) * Pc + A * (c0 * Pc - Real.cos θ) + (cs - s0 * k * C) * t * Ps +
@@ -336,7 +340,8 @@ theorem crK_sin {d0 d1 e0 e1 sn cs t r c0 s0 εt εc εs a k : ℝ}
       rw [abs_mul, abs_mul, abs_of_pos hc0]; ring
     have h2 : |sn - c0 * A| * |c0 * Pc| ≤ (εt * c0 * |A|) * (1 + εc) :=
       mul_le_mul htS hP1 (abs_nonneg _) (by positivity)
-    have h3 : |(sn - c0 * A) * Pc| * c0 ≤ (εt * (1 + εc) * |A|) * c0 := by nlinarith
+    have h3 : |(sn - c0 * A) * Pc| * c0 ≤ (εt * (1 + εc) * |A|) * c0 := by
+      linarith only [this, h2]
     exact le_of_mul_le_mul_right h3 hc0
   have h2 : |A * (c0 * Pc - Real.cos θ)| ≤ εc * |A| := by
     rw [abs_mul]
@@ -349,7 +354,7 @@ theorem crK_sin {d0 d1 e0 e1 sn cs t r c0 s0 εt εc εs a k : ℝ}
     have h4 : |cs - s0 * k * C| * |s0 * k * t * Ps| ≤ (εt * s0 * k * |C|) * ((1 + εs) * |θ|) :=
       mul_le_mul htC hP2 (abs_nonneg _) (by positivity)
     have h5 : |(cs - s0 * k * C) * t * Ps| * (s0 * k) ≤ (εt * (1 + εs) * (|C| * |θ|)) * (s0 * k) := by
-      nlinarith
+      linarith only [this, h4]
     exact le_of_mul_le_mul_right h5 (mul_pos hs0 hk)
   have h4 : |C * (s0 * k * t * Ps - Real.sin θ)| ≤ εs * (|C| * |θ|) := by
     rw [abs_mul]
@@ -370,7 +375,7 @@ theorem crK_sin {d0 d1 e0 e1 sn cs t r c0 s0 εt εc εs a k : ℝ}
     have hθ : |θ| = k * |t| := by rw [abs_mul, abs_of_pos hk]
     rw [abs_mul, hθ]
     have := mul_le_mul_of_nonneg_right this (abs_nonneg t)
-    nlinarith [abs_nonneg t, abs_nonneg C]
+    linarith only [this]
   have hF := abs_le_of_sub hFs
   have hr' := hr
   rw [show (2 + 1 / 64 : ℝ) = 129 / 64 by norm_num] at hr'
@@ -420,27 +425,33 @@ theorem crK_shift {r a k t T Ka Kb ρ δ z : ℝ} (hk : 0 < k) (hKb : 0 ≤ Kb)
   have hkT : |k * T| = k * |T| := by rw [abs_mul, abs_of_pos hk]
   have hθ : |k * t| ≤ k * |T| + k * (ρ * |T| + δ) := by
     rw [abs_mul, abs_of_pos hk]
-    have : |t| ≤ |T| + (ρ * |T| + δ) := abs_le_of_sub htT
-    nlinarith
+    have := mul_le_mul_of_nonneg_left (abs_le_of_sub htT) hk.le
+    linarith only [this]
   have hs := abs_le_of_sub hd
   have h1 : u * |Real.sin (a + k * t)| ≤ u * (|Real.sin (a + k * T)| + k * (ρ * |T| + δ)) :=
     mul_le_mul_of_nonneg_left hs hu0
   have h2 : Kb * (|Real.cos a| * |k * t|) ≤ Kb * (|Real.cos a| * (k * |T|)) +
       Kb * (k * (ρ * |T| + δ)) := by
-    have := mul_le_mul hC hθ (abs_nonneg _) (by norm_num)
     have h3 : |Real.cos a| * |k * t| ≤ |Real.cos a| * (k * |T|) + (k * (ρ * |T| + δ)) := by
       have := mul_le_mul_of_nonneg_left hθ (abs_nonneg (Real.cos a))
-      nlinarith [abs_nonneg (Real.cos a), mul_nonneg hk.le (add_nonneg (mul_nonneg hρ (abs_nonneg T)) hδ)]
-    nlinarith
+      have := mul_le_mul_of_nonneg_right hC
+        (mul_nonneg hk.le (add_nonneg (mul_nonneg hρ (abs_nonneg T)) hδ))
+      linarith only [this, ‹|Real.cos a| * |k * t| ≤ _›]
+    have := mul_le_mul_of_nonneg_left h3 hKb
+    linarith only [this]
   have e : r - Real.sin (a + k * T) = (r - Real.sin (a + k * t)) +
       (Real.sin (a + k * t) - Real.sin (a + k * T)) := by ring
   rw [e, hkT]
   refine (abs_add_le _ _).trans ?_
   have hkρ : 0 ≤ k * (ρ * |T|) := by positivity
   have hkδ : 0 ≤ k * δ := by positivity
-  have h4 : u * (k * (ρ * |T| + δ)) ≤ k * (ρ * |T|) + k * δ := by nlinarith
-  have h5 : Kb * (k * (ρ * |T| + δ)) ≤ Kb * (k * (ρ * |T|)) + k * δ := by nlinarith
-  nlinarith
+  have h4 : u * (k * (ρ * |T| + δ)) ≤ k * (ρ * |T|) + k * δ := by
+    have := mul_le_mul_of_nonneg_right hu (add_nonneg hkρ hkδ)
+    linarith only [this]
+  have h5 : Kb * (k * (ρ * |T| + δ)) ≤ Kb * (k * (ρ * |T|)) + k * δ := by
+    have := mul_le_mul_of_nonneg_right hKb1 hkδ
+    linarith only [this]
+  linarith only [hr, hd, h1, h2, h4, h5]
 
 /-- Rational facts about one table entry `a`: `Alo ≤ |sin a| ≤ Aup`, `|cos a| ≤ Cup`, and the
 budget inequality; or `sin a = 0`. With the small-angle facts on `θ`, the kernel bound becomes
@@ -455,7 +466,8 @@ theorem crK_rel {a θ θm cm sm Ka Kb Kc G Alo Aup Cup : ℝ} (hθ : |θ| ≤ θ
   rcases hcases with ⟨hA, hC, hK⟩ | ⟨hAlo, hAup, hCup, hKcm, hK⟩
   · rw [hA, zero_mul, zero_add, abs_zero, mul_zero, zero_add, abs_mul, hC, one_mul, one_mul]
     have : (Kb + Kc) * |θ| ≤ G * sm * |θ| := mul_le_mul_of_nonneg_right hK (abs_nonneg _)
-    nlinarith
+    have := mul_le_mul_of_nonneg_left hsm hG
+    linarith only [this, ‹(Kb + Kc) * |θ| ≤ _›]
   · have hsθ : |Real.sin θ| ≤ |θ| := Real.abs_sin_le_abs
     have hlow : |Real.sin a| * cm - |Real.cos a| * |θ| ≤
         |Real.sin a * Real.cos θ + Real.cos a * Real.sin θ| := by
@@ -481,6 +493,6 @@ theorem crK_rel {a θ θm cm sm Ka Kb Kc G Alo Aup Cup : ℝ} (hθ : |θ| ≤ θ
         G * |Real.sin a * Real.cos θ + Real.cos a * Real.sin θ| := mul_le_mul_of_nonneg_left hlow hG
     have h5 : G * (|Real.cos a| * |θ|) ≤ G * (Cup * θm) := mul_le_mul_of_nonneg_left hCθ hG
     have h6 : Ka * Alo ≤ Ka * Aup := mul_le_mul_of_nonneg_left (hAlo.trans hAup) hKa
-    nlinarith
+    linarith only [h1, h2, h3, h4, h5, h6, hK]
 
 end Mathri.Sin

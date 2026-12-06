@@ -37,7 +37,7 @@ theorem d1_cos_poly {h z c2 c1 pc C2 C3 εc : ℝ} (hh : |h| ≤ 1 / 80) (hC2 : 
   replace ez := weaken_η ez; replace ec2 := weaken_η ec2; replace ec1 := weaken_η ec1
   replace epc := weaken_η epc
   have hX1 : h * h ≤ 1 / 6400 := by
-    rw [← abs_mul_abs_self]; nlinarith [abs_nonneg h]
+    rw [← abs_mul_abs_self]; exact (mul_le_mul hh hh (abs_nonneg h) (by norm_num)).trans (by norm_num)
   have hX0 : 0 ≤ h * h := mul_self_nonneg h
   have hpoly' : |Real.cos h - 1 - h * h * (h * h * (h * h * C3 + C2) + -1 / 2)| ≤ εc * (h * h) := by
     convert hpoly using 3; ring
@@ -55,8 +55,9 @@ theorem d1_cos_poly {h z c2 c1 pc C2 C3 εc : ℝ} (hh : |h| ≤ 1 / 80) (hC2 : 
   have h190 : (1 : ℝ) / 2 ^ 190 = 1024 * η' := by rw [← hηd]; norm_num
   rw [h190]
   -- z
-  have hz : |z| ≤ X + 1 / 9007199254740992 * X + η' := by have := abs_le_of_sub ez; linarith
-  have hz1 : |z| ≤ 1 / 6000 := by linarith
+  have hz : |z| ≤ X + 1 / 9007199254740992 * X + η' := by
+    have := abs_le_of_sub ez; linarith only [this, hXa]
+  have hz1 : |z| ≤ 1 / 6000 := by linarith only [hz, hX1, hX0, hη0, hηs]
   -- c2 ≈ X·C3 + C2
   have hc2 : |c2 - (X * C3 + C2)| ≤ 1 / 2 ^ 56 := by
     have h1 : |z * C3 + C2| ≤ 1 / 6000 * (1 / 256) + 1 / 16 :=
@@ -65,11 +66,11 @@ theorem d1_cos_poly {h z c2 c1 pc C2 C3 εc : ℝ} (hh : |h| ≤ 1 / 80) (hC2 : 
       rw [← sub_mul]; exact pm ez hC3
     have e : c2 - (X * C3 + C2) = (c2 - (z * C3 + C2)) + (z * C3 - X * C3) := by ring
     rw [e]; refine (abs_add_le _ _).trans ?_
-    linarith
+    linarith only [ec2, h1, h2, hX1, hX0, hη0, hηs]
   have hQ2 : |X * C3 + C2| ≤ 1 / 15 := by
     have := pm (show |X| ≤ 1 / 6400 by rw [hXa]; exact hX1) hC3
-    exact (abs_add_le _ _).trans (by linarith)
-  have hc2b : |c2| ≤ 1 / 14 := by have := abs_le_of_sub hc2; linarith
+    exact (abs_add_le _ _).trans (by linarith only [this, hC2])
+  have hc2b : |c2| ≤ 1 / 14 := by have := abs_le_of_sub hc2; linarith only [this, hQ2]
   -- c1 ≈ X·(X·C3 + C2) - 1/2
   have hc1 : |c1 - (X * (X * C3 + C2) + -1 / 2)| ≤ 1 / 2 ^ 53 * (51 / 100) := by
     have h1 : |z * c2 + -1 / 2| ≤ 1 / 6000 * (1 / 14) + 1 / 2 :=
@@ -80,11 +81,11 @@ theorem d1_cos_poly {h z c2 c1 pc C2 C3 εc : ℝ} (hh : |h| ≤ 1 / 80) (hC2 : 
     have e : c1 - (X * (X * C3 + C2) + -1 / 2) =
         (c1 - (z * c2 + -1 / 2)) + (z * c2 - X * (X * C3 + C2)) := by ring
     rw [e]; refine (abs_add_le _ _).trans ?_
-    linarith
+    linarith only [ec1, h1, h2, hX1, hX0, hη0, hηs]
   have hQ1 : |X * (X * C3 + C2) + -1 / 2| ≤ 1 / 2 + 1 / 90000 := by
     have := pm (show |X| ≤ 1 / 6400 by rw [hXa]; exact hX1) hQ2
-    exact (abs_add_le _ _).trans (by norm_num at this ⊢; linarith)
-  have hc1b : |c1| ≤ 51 / 100 := by have := abs_le_of_sub hc1; linarith
+    exact (abs_add_le _ _).trans (by norm_num at this ⊢; linarith only [this])
+  have hc1b : |c1| ≤ 51 / 100 := by have := abs_le_of_sub hc1; linarith only [this, hc1, hQ1]
   -- pc ≈ X·Q1
   have hpq : |pc - X * (X * (X * C3 + C2) + -1 / 2)| ≤ 1 / 2 ^ 51 * X + 4 * η' := by
     have h1 : |z * c1| ≤ (X + 1 / 9007199254740992 * X + η') * (51 / 100) := pm hz hc1b
@@ -94,15 +95,15 @@ theorem d1_cos_poly {h z c2 c1 pc C2 C3 εc : ℝ} (hh : |h| ≤ 1 / 80) (hC2 : 
     have e : pc - X * (X * (X * C3 + C2) + -1 / 2) =
         (pc - z * c1) + (z * c1 - X * (X * (X * C3 + C2) + -1 / 2)) := by ring
     rw [e]; refine (abs_add_le _ _).trans ?_
-    linarith
+    linarith only [epc, h1, h2, hX1, hX0, hη0, hηs]
   constructor
   · have e : pc - (Real.cos h - 1) = (pc - X * (X * (X * C3 + C2) + -1 / 2)) -
         (Real.cos h - 1 - X * (X * (X * C3 + C2) + -1 / 2)) := by ring
     rw [e]; refine (abs_sub _ _).trans ?_
-    linarith
+    linarith only [hpq, hpoly', hη0]
   · have := pm (le_of_eq hXa) hQ1
     have h1 := abs_le_of_sub hpq
-    linarith
+    linarith only [h1, this, hX0, hη0, hεX]
 
 /-- `sin h - h` from `z ≈ h²`, `rz ≈ h·z` and an FMA Horner scheme in `z`. -/
 theorem d1_sin_poly {h z rz q2 q1 ps S1 S2 S3 εs : ℝ} (hh : |h| ≤ 1 / 80) (hS1 : |S1| ≤ 1 / 5)
@@ -118,7 +119,7 @@ theorem d1_sin_poly {h z rz q2 q1 ps S1 S2 S3 εs : ℝ} (hh : |h| ≤ 1 / 80) (
   replace ez := weaken_η ez; replace erz := weaken_η erz; replace eq2 := weaken_η eq2
   replace eq1 := weaken_η eq1; replace eps := weaken_η eps
   have hX1 : h * h ≤ 1 / 6400 := by
-    rw [← abs_mul_abs_self]; nlinarith [abs_nonneg h]
+    rw [← abs_mul_abs_self]; exact (mul_le_mul hh hh (abs_nonneg h) (by norm_num)).trans (by norm_num)
   have hX0 : 0 ≤ h * h := mul_self_nonneg h
   have hH0 : 0 ≤ |h| := abs_nonneg h
   have hpoly' : |Real.sin h - h - h * (h * h) * (h * h * (h * h * S3 + S2) + S1)| ≤
@@ -129,16 +130,21 @@ theorem d1_sin_poly {h z rz q2 q1 ps S1 S2 S3 εs : ℝ} (hh : |h| ≤ 1 / 80) (
   -- `|h·z| ≤ (1 + u)·|h|·X + η`
   have hhz0 : |h * z| ≤ |h| * (h * h) + 1 / 9007199254740992 * (|h| * (h * h)) + 1 / 2 ^ 200 := by
     have hz : |z| ≤ h * h + 1 / 9007199254740992 * (h * h) + 1 / 2 ^ 200 := by
-      have := abs_le_of_sub ez; rw [abs_of_nonneg hX0] at this; linarith
+      have := abs_le_of_sub ez; rw [abs_of_nonneg hX0] at this; linarith only [this]
     rw [abs_mul]
     calc |h| * |z| ≤ |h| * (h * h + 1 / 9007199254740992 * (h * h) + 1 / 2 ^ 200) :=
           mul_le_mul_of_nonneg_left hz hH0
-      _ ≤ _ := by nlinarith
+      _ ≤ _ := by
+          have h1 : |h| ≤ 1 := hh.trans (by norm_num)
+          have := mul_le_of_le_one_left (by norm_num : (0 : ℝ) ≤ 1 / 2 ^ 200) h1
+          linarith only [this]
   have hhzX : |h * z - h * (h * h)| ≤ 1 / 9007199254740992 * (|h| * (h * h)) + 1 / 2 ^ 200 := by
     rw [← mul_sub, abs_mul]
     have := mul_le_mul_of_nonneg_left ez hH0
     rw [abs_of_nonneg hX0] at this
-    nlinarith
+    have h1 : |h| ≤ 1 := hh.trans (by norm_num)
+    have h2 := mul_le_of_le_one_left (by norm_num : (0 : ℝ) ≤ 1 / 2 ^ 200) h1
+    linarith only [this, h2]
   have hhX : |h * (h * h)| = |h| * (h * h) := by rw [abs_mul, abs_of_nonneg hX0]
   obtain ⟨X, hX⟩ : ∃ X, X = h * h := ⟨_, rfl⟩
   obtain ⟨P, hP⟩ : ∃ P, P = |h| * X := ⟨_, rfl⟩
@@ -154,18 +160,19 @@ theorem d1_sin_poly {h z rz q2 q1 ps S1 S2 S3 εs : ℝ} (hh : |h| ≤ 1 / 80) (
   have hηs : η' ≤ 1 / 2 ^ 200 := hηd ▸ le_refl _
   have h190 : (1 : ℝ) / 2 ^ 190 = 1024 * η' := by rw [← hηd]; norm_num
   rw [h190]
-  have hz : |z| ≤ X + 1 / 9007199254740992 * X + η' := by have := abs_le_of_sub ez; linarith
-  have hz1 : |z| ≤ 1 / 6000 := by linarith
+  have hz : |z| ≤ X + 1 / 9007199254740992 * X + η' := by
+    have := abs_le_of_sub ez; linarith only [this, hXa]
+  have hz1 : |z| ≤ 1 / 6000 := by linarith only [hz, hX1, hX0, hη0, hηs]
   -- rz ≈ h·X
   have hrz : |rz - h * X| ≤ 1 / 2 ^ 51 * P + 3 * η' := by
     have hP1 : P ≤ 1 := by
       rw [hP]; have : |h| ≤ 1 := hh.trans (by norm_num)
-      nlinarith
+      exact (mul_le_mul this hX1 hX0 zero_le_one).trans (by norm_num)
     have e : rz - h * X = (rz - h * z) + (h * z - h * X) := by ring
     rw [e]; refine (abs_add_le _ _).trans ?_
-    linarith
+    linarith only [erz, hhz0, hhzX, hPX, hη0]
   have hrzb : |rz| ≤ P + 1 / 2 ^ 51 * P + 3 * η' := by
-    have := abs_le_of_sub hrz; rw [hhX] at this; linarith
+    have := abs_le_of_sub hrz; rw [hhX] at this; linarith only [this, hrz]
   -- q2 ≈ X·S3 + S2
   have hq2 : |q2 - (X * S3 + S2)| ≤ 1 / 2 ^ 58 := by
     have h1 : |z * S3 + S2| ≤ 1 / 6000 * (1 / 1024) + 1 / 64 :=
@@ -174,11 +181,11 @@ theorem d1_sin_poly {h z rz q2 q1 ps S1 S2 S3 εs : ℝ} (hh : |h| ≤ 1 / 80) (
       rw [← sub_mul]; exact pm ez hS3
     have e : q2 - (X * S3 + S2) = (q2 - (z * S3 + S2)) + (z * S3 - X * S3) := by ring
     rw [e]; refine (abs_add_le _ _).trans ?_
-    linarith
+    linarith only [eq2, h1, h2, hX1, hX0, hη0, hηs]
   have hQ2 : |X * S3 + S2| ≤ 1 / 60 := by
     have := pm (show |X| ≤ 1 / 6400 by rw [hXa]; exact hX1) hS3
-    exact (abs_add_le _ _).trans (by linarith)
-  have hq2b : |q2| ≤ 1 / 50 := by have := abs_le_of_sub hq2; linarith
+    exact (abs_add_le _ _).trans (by linarith only [this, hS2])
+  have hq2b : |q2| ≤ 1 / 50 := by have := abs_le_of_sub hq2; linarith only [this, hQ2]
   -- q1 ≈ X·(X·S3 + S2) + S1
   have hq1 : |q1 - (X * (X * S3 + S2) + S1)| ≤ 1 / 2 ^ 53 * (21 / 100) := by
     have h1 : |z * q2 + S1| ≤ 1 / 6000 * (1 / 50) + 1 / 5 :=
@@ -189,11 +196,11 @@ theorem d1_sin_poly {h z rz q2 q1 ps S1 S2 S3 εs : ℝ} (hh : |h| ≤ 1 / 80) (
     have e : q1 - (X * (X * S3 + S2) + S1) = (q1 - (z * q2 + S1)) + (z * q2 - X * (X * S3 + S2)) := by
       ring
     rw [e]; refine (abs_add_le _ _).trans ?_
-    linarith
+    linarith only [eq1, h1, h2, hX1, hX0, hη0, hηs]
   have hQ1 : |X * (X * S3 + S2) + S1| ≤ 1 / 5 + 1 / 300000 := by
     have := pm (show |X| ≤ 1 / 6400 by rw [hXa]; exact hX1) hQ2
-    exact (abs_add_le _ _).trans (by norm_num at this ⊢; linarith)
-  have hq1b : |q1| ≤ 21 / 100 := by have := abs_le_of_sub hq1; linarith
+    exact (abs_add_le _ _).trans (by norm_num at this ⊢; linarith only [this, hS1])
+  have hq1b : |q1| ≤ 21 / 100 := by have := abs_le_of_sub hq1; linarith only [this, hQ1]
   -- ps ≈ h·X·Q1
   have hpq : |ps - h * X * (X * (X * S3 + S2) + S1)| ≤ 1 / 2 ^ 52 * P + 8 * η' := by
     have h1 : |rz * q1| ≤ (P + 1 / 2 ^ 51 * P + 3 * η') * (21 / 100) := pm hrzb hq1b
@@ -203,16 +210,16 @@ theorem d1_sin_poly {h z rz q2 q1 ps S1 S2 S3 εs : ℝ} (hh : |h| ≤ 1 / 80) (
     have e : ps - h * X * (X * (X * S3 + S2) + S1) =
         (ps - rz * q1) + (rz * q1 - h * X * (X * (X * S3 + S2) + S1)) := by ring
     rw [e]; refine (abs_add_le _ _).trans ?_
-    linarith
+    linarith only [eps, h1, h2, hPX, hη0]
   constructor
   · have e : ps - (Real.sin h - h) = (ps - h * X * (X * (X * S3 + S2) + S1)) -
         (Real.sin h - h - h * X * (X * (X * S3 + S2) + S1)) := by ring
     rw [e]; refine (abs_sub _ _).trans ?_
-    linarith
+    linarith only [hpq, hpoly', hPX, hη0]
   · have h1 := abs_le_of_sub hpq
     have h2 : |h * X * (X * (X * S3 + S2) + S1)| ≤ P * (1 / 5 + 1 / 300000) := by
       rw [abs_mul, hhX]; exact mul_le_mul_of_nonneg_left hQ1 hPX
-    linarith
+    linarith only [h1, h2, hPX, hη0, hεP]
 
 /-! ## The whole kernel, on real numbers -/
 
@@ -247,6 +254,118 @@ theorem d1_add_small (h l : ℝ) :
         _ = _ := by ring
     · rw [abs_mul]; exact mul_le_mul hch1 hsl (abs_nonneg _) (by positivity)
 
+/-- The correction of a small `l` to `sin(h + l)` and `cos(h + l)`, in the sizes the kernel needs. -/
+theorem d1_small_l {h l : ℝ} (hh : |h| ≤ 1 / 80) (hl : |l| ≤ 1 / 2 ^ 50 * |h| + 1 / 2 ^ 70) :
+    |l| ≤ 1 / 2 ^ 56 ∧ |Real.cos (h + l) - Real.cos h| ≤ 1 / 79 * |l| ∧
+      |Real.sin (h + l) - Real.sin h - l| ≤ 1 / 2 ^ 62 * |h| + 1 / 2 ^ 168 := by
+  obtain ⟨hΔc, hΔs⟩ := d1_add_small h l
+
+  obtain ⟨hΔc, hΔs⟩ := d1_add_small h l
+  have hH0 : 0 ≤ |h| := abs_nonneg h
+  have hX0 : 0 ≤ h * h := mul_self_nonneg h
+  have hXH : h * h = |h| * |h| := (abs_mul_abs_self h).symm
+  have hX1 : h * h ≤ 1 / 6400 := by
+    rw [hXH]; exact (mul_le_mul hh hh hH0 (by norm_num)).trans (by norm_num)
+  have hl0 : 0 ≤ |l| := abs_nonneg l
+  have hl1 : |l| ≤ 1 / 2 ^ 56 := by linarith only [hl, hh]
+  have hl2 : l ^ 2 ≤ 1 / 2 ^ 56 * |l| := by
+    rw [sq, ← abs_mul_abs_self]; exact mul_le_mul_of_nonneg_right hl1 hl0
+  have hl3 : |l| ^ 3 ≤ 1 / 2 ^ 112 * |l| := by
+    have : |l| ^ 3 = |l| * |l| * |l| := by ring
+    rw [this]; have := mul_le_mul hl1 hl1 hl0 (by norm_num)
+    exact mul_le_mul_of_nonneg_right (this.trans (by norm_num)) hl0
+  have hhl : |h| * |l| ≤ 1 / 80 * |l| := mul_le_mul_of_nonneg_right hh hl0
+  have hhl2 : |h| * l ^ 2 / 2 ≤ 1 / 2 ^ 60 * |l| := by
+    have : |h| * l ^ 2 ≤ 1 / 80 * (1 / 2 ^ 56 * |l|) := mul_le_mul hh hl2 (sq_nonneg _) (by norm_num)
+    linarith only [this, hl0]
+  have hXl : h ^ 2 / 2 * |l| ≤ 1 / 2 ^ 63 * |h| := by
+    have : |h| * |l| ≤ 1 / 80 * (1 / 2 ^ 56) := mul_le_mul hh hl1 hl0 (by norm_num)
+    have e : h ^ 2 / 2 * |l| = |h| * (|h| * |l|) / 2 := by rw [← sq_abs]; ring
+    rw [e]
+    have := mul_le_mul_of_nonneg_left this hH0
+    linarith only [this, hH0]
+  have hhl2' : |h| * l ^ 2 / 2 ≤ 1 / 2 ^ 63 * |h| := by
+    have : l ^ 2 ≤ 1 / 2 ^ 62 := by
+      have := mul_le_mul hl1 hl1 hl0 (by norm_num); rw [sq, ← abs_mul_abs_self]; linarith only [this]
+    have := mul_le_mul_of_nonneg_left this hH0
+    linarith only [this]
+  have hl3' : |l| ^ 3 / 6 ≤ 1 / 2 ^ 168 := by
+    have : |l| ^ 3 ≤ (1 / 2 ^ 56) ^ 3 := pow_le_pow_left₀ hl0 hl1 3
+    have e : (1 / 2 ^ 56 : ℝ) ^ 3 = 1 / 2 ^ 168 := by norm_num
+    linarith only [this, e]
+  have hΔc' : |Real.cos (h + l) - Real.cos h| ≤ 1 / 79 * |l| := by
+    linarith only [hΔc, hhl, hl2, hl0]
+  have hΔs' : |Real.sin (h + l) - Real.sin h - l| ≤ 1 / 2 ^ 62 * |h| + 1 / 2 ^ 168 := by
+    linarith only [hΔs, hhl2', hXl, hl3']
+  exact ⟨hl1, hΔc', hΔs'⟩
+
+/-- The rounding of the tail `t` of the kernel: within `2^-64·(|SH| + |h|) + 2^-189` of the exact
+tail `SL + se + (CL·h + pe) + SH·pc + CH·(l + ps)`; the hypotheses are one operation each. -/
+theorem d1_tail_round {SH SL CH CL h l pc ps p pe s0 se a1 a2 a3 a4 a5 t : ℝ}
+    (hCH : |CH| ≤ 1) (hSL : |SL| ≤ 1 / 2 ^ 52 * |SH|) (hCL : |CL| ≤ 1 / 2 ^ 52)
+    (hl : |l| ≤ 1 / 2 ^ 50 * |h| + 1 / 2 ^ 70) (hpc1 : |pc| ≤ 1 / 12000)
+    (hps1 : |ps| ≤ 1 / 30000 * |h| + 1 / 2 ^ 190)
+    (ep : |p - CH * h| ≤ u * |CH * h| + η) (hpe : pe = CH * h - p)
+    (es0 : |s0 - (SH + p)| ≤ u * |SH + p| + η) (hse : se = SH + p - s0)
+    (ea1 : |a1 - (SL + se)| ≤ u * |SL + se| + η) (ea2 : |a2 - (CL * h + pe)| ≤ u * |CL * h + pe| + η)
+    (ea3 : |a3 - (a1 + a2)| ≤ u * |a1 + a2| + η) (ea4 : |a4 - (SH * pc + a3)| ≤ u * |SH * pc + a3| + η)
+    (ea5 : |a5 - (l + ps)| ≤ u * |l + ps| + η) (et : |t - (CH * a5 + a4)| ≤ u * |CH * a5 + a4| + η) :
+    |t - (SL + se + (CL * h + pe) + SH * pc + CH * (l + ps))| ≤
+      1 / 2 ^ 64 * |SH| + 1 / 2 ^ 64 * |h| + 16 / 2 ^ 190 + 1 / 2 ^ 119 := by
+  replace ep := weaken_η ep; replace es0 := weaken_η es0; replace ea1 := weaken_η ea1
+  replace ea2 := weaken_η ea2; replace ea3 := weaken_η ea3; replace ea4 := weaken_η ea4
+  replace ea5 := weaken_η ea5; replace et := weaken_η et
+  have hH0 : 0 ≤ |h| := abs_nonneg h
+  have hB0 : 0 ≤ |SH| := abs_nonneg SH
+
+  have hCHh : |CH * h| ≤ |h| := by rw [abs_mul]; exact mul_le_of_le_one_left hH0 hCH
+  have hp : |p| ≤ |h| + 1 / 2 ^ 53 * |h| + 1 / 2 ^ 200 := by
+    have := abs_le_of_sub ep; linarith only [this, hCHh]
+  have hpe' : |pe| ≤ 1 / 9007199254740992 * |h| + 1 / 2 ^ 200 := by rw [hpe, abs_sub_comm]; linarith only [ep, hCHh]
+  have hse' : |se| ≤ 1 / 9007199254740992 * (|SH| + |h| + 1 / 2 ^ 53 * |h|) + 2 / 2 ^ 200 := by
+    rw [hse]
+    have : |SH + p| ≤ |SH| + |p| := abs_add_le _ _
+    have h1 : |SH + p - s0| = |s0 - (SH + p)| := abs_sub_comm _ _
+    rw [h1]; linarith only [es0, this, hp]
+  -- the tail before rounding: magnitudes
+  have hm1 : |SL + se| ≤ 1 / 2 ^ 51 * |SH| + 1 / 2 ^ 52 * |h| + 2 / 2 ^ 200 :=
+    (abs_add_le _ _).trans (by linarith only [hSL, hse', hB0, hH0])
+  have ha1 : |a1| ≤ 1 / 2 ^ 50 * |SH| + 1 / 2 ^ 51 * |h| + 4 / 2 ^ 200 := by
+    have := abs_le_of_sub ea1; linarith only [this, hm1, hB0, hH0]
+  have hm2 : |CL * h + pe| ≤ 1 / 2 ^ 51 * |h| + 1 / 2 ^ 200 := by
+    have : |CL * h| ≤ 1 / 2 ^ 52 * |h| := by rw [abs_mul]; exact mul_le_mul_of_nonneg_right hCL hH0
+    exact (abs_add_le _ _).trans (by linarith only [this, hpe', hH0])
+  have ha2 : |a2| ≤ 1 / 2 ^ 50 * |h| + 3 / 2 ^ 200 := by have := abs_le_of_sub ea2; linarith only [this, hm2, hB0, hH0]
+  have hm3 : |a1 + a2| ≤ 1 / 2 ^ 50 * |SH| + 1 / 2 ^ 49 * |h| + 7 / 2 ^ 200 :=
+    (abs_add_le _ _).trans (by linarith only [ha1, ha2, hB0, hH0])
+  have ha3 : |a3| ≤ 1 / 2 ^ 49 * |SH| + 1 / 2 ^ 48 * |h| + 9 / 2 ^ 200 := by
+    have := abs_le_of_sub ea3; linarith only [this, hm3, hB0, hH0]
+  have hSHpc : |SH * pc| ≤ 1 / 12000 * |SH| := by
+    rw [abs_mul, mul_comm]; exact mul_le_mul_of_nonneg_right hpc1 hB0
+  have hm4 : |SH * pc + a3| ≤ 1 / 11000 * |SH| + 1 / 2 ^ 48 * |h| + 9 / 2 ^ 200 :=
+    (abs_add_le _ _).trans (by linarith only [hSHpc, ha3, hB0, hH0])
+  have ha4 : |a4| ≤ 1 / 10000 * |SH| + 1 / 2 ^ 47 * |h| + 11 / 2 ^ 200 := by
+    have := abs_le_of_sub ea4; linarith only [this, hm4, hB0, hH0]
+  have hm5 : |l + ps| ≤ 1 / 20000 * |h| + 1 / 2 ^ 190 + 1 / 2 ^ 70 :=
+    (abs_add_le _ _).trans (by linarith only [hl, hps1, hH0])
+  have ha5 : |a5| ≤ 1 / 19000 * |h| + 2 / 2 ^ 190 + 2 / 2 ^ 70 := by
+    have := abs_le_of_sub ea5; linarith only [this, hm5, hH0]
+  have hCa5 : |CH * a5| ≤ 1 / 19000 * |h| + 2 / 2 ^ 190 + 2 / 2 ^ 70 := by
+    rw [abs_mul]; exact (mul_le_of_le_one_left (abs_nonneg _) hCH).trans ha5
+  have hm6 : |CH * a5 + a4| ≤ 1 / 10000 * |SH| + 1 / 9000 * |h| + 3 / 2 ^ 190 + 2 / 2 ^ 70 :=
+    (abs_add_le _ _).trans (by linarith only [hCa5, ha4, hH0, hB0])
+  -- the rounding of the tail
+  have e : t - (SL + se + (CL * h + pe) + SH * pc + CH * (l + ps)) =
+      (t - (CH * a5 + a4)) + CH * (a5 - (l + ps)) + (a4 - (SH * pc + a3)) +
+        (a3 - (a1 + a2)) + (a1 - (SL + se)) + (a2 - (CL * h + pe)) := by ring
+  rw [e]
+  have hCa : |CH * (a5 - (l + ps))| ≤ |a5 - (l + ps)| := by
+    rw [abs_mul]; exact mul_le_of_le_one_left (abs_nonneg _) hCH
+  refine (abs_add_le _ _).trans (add_le_add ((abs_add_le _ _).trans (add_le_add
+    ((abs_add_le _ _).trans (add_le_add ((abs_add_le _ _).trans (add_le_add
+    ((abs_add_le _ _).trans (add_le_add et hCa)) ea4)) ea3)) ea1)) ea2) |>.trans ?_
+  linarith only [hm1, hm2, hm3, hm4, hm5, hm6, ea5, hB0, hH0]
+
 set_option maxHeartbeats 2000000 in
 /-- The rounding and approximation error of the kernel, on real numbers. `S = sin a`, `C = cos a`;
 `(SH, SL)`, `(CH, CL)` the table entry; `pc`, `ps` the two polynomials (`d1_cos_poly`,
@@ -269,45 +388,13 @@ theorem d1K_real {S C SH SL CH CL h l pc ps p pe s0 se a1 a2 a3 a4 a5 t εt εc 
     (ea5 : |a5 - (l + ps)| ≤ u * |l + ps| + η) (et : |t - (CH * a5 + a4)| ≤ u * |CH * a5 + a4| + η) :
     |s0 + t - (S * Real.cos (h + l) + C * Real.sin (h + l))| ≤
       1 / 2 ^ 58 * |S| + 1 / 2 ^ 58 * |h| + 1 / 2 ^ 118 := by
-  replace ep := weaken_η ep; replace es0 := weaken_η es0; replace ea1 := weaken_η ea1
-  replace ea2 := weaken_η ea2; replace ea3 := weaken_η ea3; replace ea4 := weaken_η ea4
-  replace ea5 := weaken_η ea5; replace et := weaken_η et
   -- the trigonometric corrections of `l`
-  obtain ⟨hΔc, hΔs⟩ := d1_add_small h l
+  obtain ⟨hl1, hΔc', hΔs'⟩ := d1_small_l hh hl
   have hH0 : 0 ≤ |h| := abs_nonneg h
   have hX0 : 0 ≤ h * h := mul_self_nonneg h
-  have hXH : h * h = |h| * |h| := (abs_mul_abs_self h).symm
-  have hX1 : h * h ≤ 1 / 6400 := by rw [hXH]; nlinarith
+  have hX1 : h * h ≤ 1 / 6400 := by
+    rw [← abs_mul_abs_self]; exact (mul_le_mul hh hh hH0 (by norm_num)).trans (by norm_num)
   have hPX : |h| * (h * h) ≤ 1 / 6400 * |h| := by rw [mul_comm]; exact mul_le_mul_of_nonneg_right hX1 hH0
-  have hl0 : 0 ≤ |l| := abs_nonneg l
-  have hl1 : |l| ≤ 1 / 2 ^ 56 := by linarith
-  have hl2 : l ^ 2 ≤ 1 / 2 ^ 56 * |l| := by
-    rw [sq, ← abs_mul_abs_self]; exact mul_le_mul_of_nonneg_right hl1 hl0
-  have hl3 : |l| ^ 3 ≤ 1 / 2 ^ 112 * |l| := by
-    have : |l| ^ 3 = |l| * |l| * |l| := by ring
-    rw [this]; have := mul_le_mul hl1 hl1 hl0 (by norm_num)
-    exact mul_le_mul_of_nonneg_right (this.trans (by norm_num)) hl0
-  have hhl : |h| * |l| ≤ 1 / 80 * |l| := mul_le_mul_of_nonneg_right hh hl0
-  have hhl2 : |h| * l ^ 2 / 2 ≤ 1 / 2 ^ 60 * |l| := by
-    have : |h| * l ^ 2 ≤ 1 / 80 * (1 / 2 ^ 56 * |l|) := mul_le_mul hh hl2 (sq_nonneg _) (by norm_num)
-    linarith
-  have hXl : h ^ 2 / 2 * |l| ≤ 1 / 2 ^ 63 * |h| := by
-    have : |h| * |l| ≤ 1 / 80 * (1 / 2 ^ 56) := mul_le_mul hh hl1 hl0 (by norm_num)
-    have e : h ^ 2 / 2 * |l| = |h| * (|h| * |l|) / 2 := by rw [← sq_abs]; ring
-    rw [e]
-    have := mul_le_mul_of_nonneg_left this hH0
-    linarith
-  have hhl2' : |h| * l ^ 2 / 2 ≤ 1 / 2 ^ 63 * |h| := by
-    have : l ^ 2 ≤ 1 / 2 ^ 62 := by
-      have := mul_le_mul hl1 hl1 hl0 (by norm_num); rw [sq, ← abs_mul_abs_self]; linarith
-    have := mul_le_mul_of_nonneg_left this hH0
-    linarith
-  have hl3' : |l| ^ 3 / 6 ≤ 1 / 2 ^ 168 := by
-    have : |l| ^ 3 ≤ (1 / 2 ^ 56) ^ 3 := pow_le_pow_left₀ hl0 hl1 3
-    have e : (1 / 2 ^ 56 : ℝ) ^ 3 = 1 / 2 ^ 168 := by norm_num
-    linarith
-  have hΔc' : |Real.cos (h + l) - Real.cos h| ≤ 1 / 79 * |l| := by linarith
-  have hΔs' : |Real.sin (h + l) - Real.sin h - l| ≤ 1 / 2 ^ 62 * |h| + 1 / 2 ^ 168 := by linarith
   have hlh : |l| ≤ 1 / 2 ^ 50 * |h| + 1 / 2 ^ 70 := hl
   -- products with `|S|`
   have hA0 : 0 ≤ |S| := abs_nonneg S
@@ -318,88 +405,41 @@ theorem d1K_real {S C SH SL CH CL h l pc ps p pe s0 se a1 a2 a3 a4 a5 t εt εc 
     have h1 := abs_le_of_sub htS
     have h2 : |SH| ≤ |SH + SL| + |SL| := by
       have := abs_sub (SH + SL) SL; rwa [add_sub_cancel_right] at this
-    linarith
+    linarith only [h1, h2, hSL, hεA, hεt1, hA0, hB0]
   -- the polynomial terms
   have hpc1 : |pc| ≤ 1 / 12000 := by
-    have : εc * (h * h) ≤ 1 / 2 ^ 52 * (1 / 6400) := mul_le_mul hεc1 hX1 hX0 (by norm_num)
-    linarith
+    have : εc * (h * h) ≤ (1 / 2 ^ 52 * (1 / 6400)) := mul_le_mul hεc1 hX1 hX0 (by norm_num)
+    linarith only [hpcb, this, hX1, hX0]
   have hps1 : |ps| ≤ 1 / 30000 * |h| + 1 / 2 ^ 190 := by
     have : εs * (|h| * (h * h)) ≤ 1 / 2 ^ 52 * (1 / 6400 * |h|) :=
       mul_le_mul hεs1 hPX (mul_nonneg hH0 hX0) (by norm_num)
-    linarith
+    linarith only [hpsb, this, hPX, hH0]
   have hpcS : |S| * |pc - (Real.cos h - 1)| ≤ 1 / 2 ^ 62 * |S| + 1 / 2 ^ 190 := by
     have h1 : εc * (h * h) + 1 / 2 ^ 51 * (h * h) + 1 / 2 ^ 190 ≤ 1 / 2 ^ 62 + 1 / 2 ^ 190 := by
       have : εc * (h * h) ≤ 1 / 2 ^ 52 * (1 / 6400) := mul_le_mul hεc1 hX1 hX0 (by norm_num)
-      linarith
+      linarith only [this, hX1, hX0]
     calc |S| * |pc - (Real.cos h - 1)| ≤ |S| * (1 / 2 ^ 62 + 1 / 2 ^ 190) :=
           mul_le_mul_of_nonneg_left (hpc.trans h1) hA0
       _ = 1 / 2 ^ 62 * |S| + |S| * (1 / 2 ^ 190) := by ring
       _ ≤ _ := by
           have : |S| * (1 / 2 ^ 190) ≤ 1 / 2 ^ 190 := mul_le_of_le_one_left (by norm_num) hS
-          linarith
+          linarith only [this]
   have hps2 : |ps - (Real.sin h - h)| ≤ 1 / 2 ^ 62 * |h| + 1 / 2 ^ 190 := by
-    have : εs * (|h| * (h * h)) ≤ 1 / 2 ^ 52 * (1 / 6400 * |h|) :=
+    have h1 : εs * (|h| * (h * h)) ≤ 1 / 2 ^ 52 * (1 / 6400 * |h|) :=
       mul_le_mul hεs1 hPX (mul_nonneg hH0 hX0) (by norm_num)
-    have : 1 / 2 ^ 52 * (|h| * (h * h)) ≤ 1 / 2 ^ 52 * (1 / 6400 * |h|) :=
+    have h2 : 1 / 2 ^ 52 * (|h| * (h * h)) ≤ 1 / 2 ^ 52 * (1 / 6400 * |h|) :=
       mul_le_mul_of_nonneg_left hPX (by norm_num)
-    linarith
+    linarith only [hps, h1, h2, hH0]
   -- the exact steps
+  have hround := d1_tail_round hCH hSL hCL hl hpc1 hps1 ep hpe es0 hse ea1 ea2 ea3 ea4 ea5 et
   have hCHh : |CH * h| ≤ |h| := by rw [abs_mul]; exact mul_le_of_le_one_left hH0 hCH
-  have hp : |p| ≤ |h| + 1 / 2 ^ 53 * |h| + 1 / 2 ^ 200 := by
-    have := abs_le_of_sub ep; linarith
-  have hpe' : |pe| ≤ 1 / 9007199254740992 * |h| + 1 / 2 ^ 200 := by rw [hpe, abs_sub_comm]; linarith
-  have hse' : |se| ≤ 1 / 9007199254740992 * (|SH| + |h| + 1 / 2 ^ 53 * |h|) + 2 / 2 ^ 200 := by
-    rw [hse]
-    have : |SH + p| ≤ |SH| + |p| := abs_add_le _ _
-    have h1 : |SH + p - s0| = |s0 - (SH + p)| := abs_sub_comm _ _
-    rw [h1]; nlinarith
-  -- the tail before rounding: magnitudes
-  have hm1 : |SL + se| ≤ 1 / 2 ^ 51 * |SH| + 1 / 2 ^ 52 * |h| + 2 / 2 ^ 200 :=
-    (abs_add_le _ _).trans (by linarith)
-  have ha1 : |a1| ≤ 1 / 2 ^ 50 * |SH| + 1 / 2 ^ 51 * |h| + 4 / 2 ^ 200 := by
-    have := abs_le_of_sub ea1; linarith
-  have hm2 : |CL * h + pe| ≤ 1 / 2 ^ 51 * |h| + 1 / 2 ^ 200 := by
-    have : |CL * h| ≤ 1 / 2 ^ 52 * |h| := by rw [abs_mul]; exact mul_le_mul_of_nonneg_right hCL hH0
-    exact (abs_add_le _ _).trans (by linarith)
-  have ha2 : |a2| ≤ 1 / 2 ^ 50 * |h| + 3 / 2 ^ 200 := by have := abs_le_of_sub ea2; linarith
-  have hm3 : |a1 + a2| ≤ 1 / 2 ^ 50 * |SH| + 1 / 2 ^ 49 * |h| + 7 / 2 ^ 200 :=
-    (abs_add_le _ _).trans (by linarith)
-  have ha3 : |a3| ≤ 1 / 2 ^ 49 * |SH| + 1 / 2 ^ 48 * |h| + 9 / 2 ^ 200 := by
-    have := abs_le_of_sub ea3; linarith
-  have hSHpc : |SH * pc| ≤ 1 / 12000 * |SH| := by
-    rw [abs_mul, mul_comm]; exact mul_le_mul_of_nonneg_right hpc1 hB0
-  have hm4 : |SH * pc + a3| ≤ 1 / 11000 * |SH| + 1 / 2 ^ 48 * |h| + 9 / 2 ^ 200 :=
-    (abs_add_le _ _).trans (by linarith)
-  have ha4 : |a4| ≤ 1 / 10000 * |SH| + 1 / 2 ^ 47 * |h| + 11 / 2 ^ 200 := by
-    have := abs_le_of_sub ea4; linarith
-  have hm5 : |l + ps| ≤ 1 / 20000 * |h| + 1 / 2 ^ 190 + 1 / 2 ^ 70 :=
-    (abs_add_le _ _).trans (by linarith)
-  have ha5 : |a5| ≤ 1 / 19000 * |h| + 2 / 2 ^ 190 + 2 / 2 ^ 70 := by
-    have := abs_le_of_sub ea5; linarith
-  have hCa5 : |CH * a5| ≤ 1 / 19000 * |h| + 2 / 2 ^ 190 + 2 / 2 ^ 70 := by
-    rw [abs_mul]; exact (mul_le_of_le_one_left (abs_nonneg _) hCH).trans ha5
-  have hm6 : |CH * a5 + a4| ≤ 1 / 10000 * |SH| + 1 / 9000 * |h| + 3 / 2 ^ 190 + 2 / 2 ^ 70 :=
-    (abs_add_le _ _).trans (by linarith)
-  -- the rounding of the tail
-  have hround : |t - (SL + se + (CL * h + pe) + SH * pc + CH * (l + ps))| ≤
-      1 / 2 ^ 64 * |SH| + 1 / 2 ^ 64 * |h| + 16 / 2 ^ 190 + 1 / 2 ^ 119 := by
-    have e : t - (SL + se + (CL * h + pe) + SH * pc + CH * (l + ps)) =
-        (t - (CH * a5 + a4)) + CH * (a5 - (l + ps)) + (a4 - (SH * pc + a3)) +
-          (a3 - (a1 + a2)) + (a1 - (SL + se)) + (a2 - (CL * h + pe)) := by ring
-    rw [e]
-    have hCa : |CH * (a5 - (l + ps))| ≤ |a5 - (l + ps)| := by
-      rw [abs_mul]; exact mul_le_of_le_one_left (abs_nonneg _) hCH
-    refine (abs_add_le _ _).trans (add_le_add ((abs_add_le _ _).trans (add_le_add
-      ((abs_add_le _ _).trans (add_le_add ((abs_add_le _ _).trans (add_le_add
-      ((abs_add_le _ _).trans (add_le_add et hCa)) ea4)) ea3)) ea1)) ea2) |>.trans ?_
-    linarith
   -- the approximation error of the exact tail
   have hS1 : |SH - S| ≤ 1 / 2 ^ 60 * |S| + 1 / 2 ^ 52 * |SH| := by
     have e : SH - S = (SH + SL - S) - SL := by ring
-    rw [e]; exact (abs_sub _ _).trans (by linarith)
+    rw [e]; exact (abs_sub _ _).trans (by linarith only [htS, hεA, hSL])
   have hC1 : |CH - C| ≤ 1 / 2 ^ 51 := by
     have e : CH - C = (CH + CL - C) - CL := by ring
-    rw [e]; exact (abs_sub _ _).trans (by linarith)
+    rw [e]; exact (abs_sub _ _).trans (by linarith only [htC, hεt1, hCL])
   have hT3 : |(SH - S) * pc| ≤ 1 / 12000 * (1 / 2 ^ 60 * |S| + 1 / 2 ^ 52 * |SH|) := by
     rw [abs_mul, mul_comm]; exact mul_le_mul hpc1 hS1 (abs_nonneg _) (by norm_num)
   have hT4 : |(CH - C) * ps| ≤ 1 / 2 ^ 51 * (1 / 30000 * |h| + 1 / 2 ^ 190) := by
@@ -410,7 +450,7 @@ theorem d1K_real {S C SH SL CH CL h l pc ps p pe s0 se a1 a2 a3 a4 a5 t εt εc 
     rw [abs_mul]; exact mul_le_mul hC1 hlh (abs_nonneg _) (by norm_num)
   have hT7 : |S * (Real.cos (h + l) - Real.cos h)| ≤ 1 / 2 ^ 62 * |S| := by
     rw [abs_mul, mul_comm]
-    exact mul_le_mul_of_nonneg_right (hΔc'.trans (by linarith)) hA0
+    exact mul_le_mul_of_nonneg_right (hΔc'.trans (by linarith only [hl1])) hA0
   have hT8 : |C * (Real.sin (h + l) - Real.sin h - l)| ≤ 1 / 2 ^ 62 * |h| + 1 / 2 ^ 168 := by
     rw [abs_mul]
     exact (mul_le_of_le_one_left (abs_nonneg _) hC).trans hΔs'
@@ -430,7 +470,7 @@ theorem d1K_real {S C SH SL CH CL h l pc ps p pe s0 se a1 a2 a3 a4 a5 t εt εc 
     ((abs_add_le _ _).trans (add_le_add ((abs_add_le _ _).trans (add_le_add hround htS))
     hT2)) ((abs_add_le _ _).trans (add_le_add hT3 hT3')))) ((abs_add_le _ _).trans
     (add_le_add hT4 hT5)))) hT6)) hT7)) hT8) |>.trans ?_
-  linarith
+  linarith only [hround, htS, hεA, hT2, hT3, hT3', hT4, hT5, hT6, hT7, hT8, hBA, hA0, hB0, hH0]
 
 /-! ## The binary64 program -/
 

@@ -66,94 +66,95 @@ theorem d5K_real {S C SH SL CH CL h z m t c1 p y s1 εt : ℝ}
     have h2 : |SH| ≤ |SH + SL| + |SL| := by
       have := abs_sub (SH + SL) SL; rwa [add_sub_cancel_right] at this
     have : εt * |S| ≤ 1 / 2 ^ 60 * |S| := mul_le_mul_of_nonneg_right hεt1 hA0
-    linarith
+    linarith only [h1, h2, this, hSL, hA0, abs_nonneg SH]
   have hSS : |SH - S| ≤ 1 / 2 ^ 50 * |S| := by
     have e : SH - S = (SH + SL - S) - SL := by ring
     have : εt * |S| ≤ 1 / 2 ^ 60 * |S| := mul_le_mul_of_nonneg_right hεt1 hA0
-    rw [e]; exact (abs_sub _ _).trans (by linarith)
+    rw [e]; exact (abs_sub _ _).trans (by linarith only [htS, this, hSL, hBA, hA0])
   have hCC : |CH - C| ≤ 1 / 2 ^ 51 := by
     have e : CH - C = (CH + CL - C) - CL := by ring
-    rw [e]; exact (abs_sub _ _).trans (by linarith)
+    rw [e]; exact (abs_sub _ _).trans (by linarith only [htC, hεt1, hCL])
   -- powers of `h`
   have hhh : |h * h| = h * h := abs_mul_self h
   have hh20 : 0 ≤ h * h := mul_self_nonneg h
   have hh2 : h * h ≤ 1 / 6241 := by
-    rw [← abs_mul_abs_self]; have := mul_le_mul hh hh hH0 (by norm_num); linarith
+    rw [← abs_mul_abs_self]; have := mul_le_mul hh hh hH0 (by norm_num); linarith only [this]
   have hh4 : h * h * (h * h) ≤ 1 / 38950081 := by
-    have := mul_le_mul hh2 hh2 hh20 (by norm_num); linarith
+    have := mul_le_mul hh2 hh2 hh20 (by norm_num); linarith only [this]
   have hh3 : |h * h * h| ≤ 1 / 6241 * |h| := by
     rw [abs_mul, hhh]; exact mul_le_mul_of_nonneg_right hh2 hH0
   rw [hhh] at ez
   -- the magnitudes
-  have hzb : |z| ≤ 1 / 6000 := by have := abs_le_of_sub ez; rw [hhh] at this; linarith
-  have hzhh : |z - h * h| ≤ 1 / 2 ^ 60 := by linarith
+  have hzb : |z| ≤ 1 / 6000 := by have := abs_le_of_sub ez; rw [hhh] at this; linarith only [this, hh2]
+  have hzhh : |z - h * h| ≤ 1 / 2 ^ 60 := by linarith only [ez, hh2]
   have hhz : |h * z| ≤ 1 / 6000 * |h| := by
     rw [abs_mul, mul_comm]; exact mul_le_mul_of_nonneg_right hzb hH0
-  have hmz : |m - h * z| ≤ 1 / 2 ^ 53 * (1 / 6000 * |h|) + 1 / 2 ^ 200 := by linarith
-  have hmb : |m| ≤ 1 / 5000 * |h| + 1 / 2 ^ 200 := by have := abs_le_of_sub em; linarith
+  have hmz : |m - h * z| ≤ 1 / 2 ^ 53 * (1 / 6000 * |h|) + 1 / 2 ^ 200 := by linarith only [em, hhz]
+  have hmb : |m| ≤ 1 / 5000 * |h| + 1 / 2 ^ 200 := by have := abs_le_of_sub em; linarith only [this, hhz, hH0]
   have hs1b : |s1| ≤ 1 / 5 := by
     rw [abs_le] at hs1 ⊢; constructor <;> linarith [hs1.1, hs1.2]
   have hms : |m * s1| ≤ 1 / 25000 * |h| + 1 / 2 ^ 200 := by
-    rw [abs_mul]; have := mul_le_mul hmb hs1b (abs_nonneg _) (by positivity); linarith
+    rw [abs_mul]; have := mul_le_mul hmb hs1b (abs_nonneg _) (by positivity); linarith only [this]
   have hmsh : |m * s1 + h| ≤ 25001 / 25000 * |h| + 1 / 2 ^ 200 :=
-    (abs_add_le _ _).trans (by linarith)
-  have htb : |t| ≤ 2 * |h| + 1 / 2 ^ 198 := by have := abs_le_of_sub et; linarith
+    (abs_add_le _ _).trans (by linarith only [hms])
+  have htb : |t| ≤ 2 * |h| + 1 / 2 ^ 198 := by have := abs_le_of_sub et; linarith only [this, hmsh, hH0]
   have hct : |CH * t| ≤ |t| := by rw [abs_mul]; exact mul_le_of_le_one_left (abs_nonneg _) hCH
-  have hzm : |z * (-1 / 2)| ≤ 1 / 12000 := by rw [abs_mul]; norm_num; linarith
+  have hzm : |z * (-1 / 2)| ≤ 1 / 12000 := by rw [abs_mul]; norm_num; linarith only [hzb]
   have hc1in : |z * (-1 / 2) + 1| ≤ 1 + 1 / 12000 := by
-    have := abs_add_le (z * (-1 / 2)) 1; rw [abs_one] at this; linarith
-  have hc1b : |c1| ≤ 10002 / 10000 := by have := abs_le_of_sub ec; linarith
+    have := abs_add_le (z * (-1 / 2)) 1; rw [abs_one] at this; linarith only [this, hzm]
+  have hc1b : |c1| ≤ 10002 / 10000 := by have := abs_le_of_sub ec; linarith only [this, hc1in]
   have hSc : |SH * c1| ≤ 2 * |S| * (10002 / 10000) := by
     rw [abs_mul]; exact mul_le_mul hBA hc1b (abs_nonneg _) (by positivity)
-  have hpb : |p| ≤ 3 * |h| + 1 / 2 ^ 197 := by have := abs_le_of_sub ep; linarith
+  have hpb : |p| ≤ 3 * |h| + 1 / 2 ^ 197 := by have := abs_le_of_sub ep; linarith only [this, hct, htb, hH0]
   have hyin : |SH * c1 + p| ≤ 21 / 10 * |S| + 3 * |h| + 1 / 2 ^ 197 :=
-    (abs_add_le _ _).trans (by linarith)
+    (abs_add_le _ _).trans (by linarith only [hSc, hpb, hA0])
   -- the terms
-  have T1 : |y - (SH * c1 + p)| ≤ 1 / 2 ^ 51 * |S| + 1 / 2 ^ 51 * |h| + 1 / 2 ^ 190 := by linarith
+  have T1 : |y - (SH * c1 + p)| ≤ 1 / 2 ^ 51 * |S| + 1 / 2 ^ 51 * |h| + 1 / 2 ^ 190 := by
+    linarith only [ey, hyin, hA0, hH0]
   have T2 : |SH * (c1 - (1 - h * h / 2))| ≤ 1 / 2 ^ 51 * |S| + 1 / 2 ^ 197 := by
     have e : c1 - (1 - h * h / 2) = (c1 - (z * (-1 / 2) + 1)) - (z - h * h) / 2 := by ring
     have hin : |c1 - (1 - h * h / 2)| ≤ 1 / 2 ^ 52 + 1 / 2 ^ 198 := by
-      rw [e]; refine (abs_sub _ _).trans ?_; rw [abs_div, abs_two]; linarith
+      rw [e]; refine (abs_sub _ _).trans ?_; rw [abs_div, abs_two]; linarith only [ec, hzhh, hc1in]
     rw [abs_mul]
     have := mul_le_mul hBA hin (abs_nonneg _) (by positivity)
-    linarith
+    linarith only [this, hA0, hS]
   have T3 : |(SH - S) * (1 - h * h / 2)| ≤ 1 / 2 ^ 50 * |S| := by
     rw [abs_mul]
-    have h1 : |1 - h * h / 2| ≤ 1 := by rw [abs_le]; constructor <;> linarith
-    have := mul_le_mul hSS h1 (abs_nonneg _) (by positivity); linarith
+    have h1 : |1 - h * h / 2| ≤ 1 := by rw [abs_le]; constructor <;> linarith only [hh2, hh20]
+    have := mul_le_mul hSS h1 (abs_nonneg _) (by positivity); linarith only [this]
   have T4 : |S * ((1 - h * h / 2) - Real.cos h)| ≤ 1 / 900000000 * |S| := by
     rw [abs_mul, mul_comm]; refine mul_le_mul_of_nonneg_right ?_ hA0
     have := cos_taylor2 h
     rw [abs_sub_comm, show h ^ 2 = h * h by ring,
       show |h| ^ 4 = |h| * |h| * (|h| * |h|) by ring, abs_mul_abs_self] at this
-    linarith
-  have T5 : |p - CH * t| ≤ 1 / 2 ^ 52 * |h| + 1 / 2 ^ 197 := by linarith
+    linarith only [this, hh4]
+  have T5 : |p - CH * t| ≤ 1 / 2 ^ 52 * |h| + 1 / 2 ^ 197 := by linarith only [ep, hct, htb]
   have T6 : |CH * (t - (h - h * h * h / 6))| ≤ 1 / 2 ^ 51 * |h| + 1 / 2 ^ 196 := by
     have e : t - (h - h * h * h / 6) = (t - (m * s1 + h)) + (m - h * z) * s1 +
         h * (z - h * h) * s1 + h * h * h * (s1 + 1 / 6) := by ring
     have i2 : |(m - h * z) * s1| ≤ 1 / 2 ^ 60 * |h| + 1 / 2 ^ 200 := by
-      rw [abs_mul]; have := mul_le_mul hmz hs1b (abs_nonneg _) (by positivity); linarith
+      rw [abs_mul]; have := mul_le_mul hmz hs1b (abs_nonneg _) (by positivity); linarith only [this, hH0]
     have i3 : |h * (z - h * h) * s1| ≤ 1 / 2 ^ 60 * |h| := by
       rw [abs_mul, abs_mul]
       have := mul_le_mul (mul_le_mul_of_nonneg_left hzhh hH0) hs1b (abs_nonneg _) (by positivity)
-      linarith
+      linarith only [this, hH0]
     have i4 : |h * h * h * (s1 + 1 / 6)| ≤ 1 / 2 ^ 60 * |h| := by
-      rw [abs_mul]; have := mul_le_mul hh3 hs1 (abs_nonneg _) (by positivity); linarith
+      rw [abs_mul]; have := mul_le_mul hh3 hs1 (abs_nonneg _) (by positivity); linarith only [this, hH0]
     have hin : |t - (h - h * h * h / 6)| ≤ 1 / 2 ^ 51 * |h| + 1 / 2 ^ 196 := by
-      rw [e]; exact (abs_add4 _ _ _ _).trans (by linarith)
+      rw [e]; exact (abs_add4 _ _ _ _).trans (by linarith only [et, hmsh, i2, i3, i4, hH0])
     rw [abs_mul]; exact (mul_le_of_le_one_left (abs_nonneg _) hCH).trans hin
   have T7 : |(CH - C) * (h - h * h * h / 6)| ≤ 1 / 2 ^ 50 * |h| := by
     have h1 : |h - h * h * h / 6| ≤ 2 * |h| := by
       refine (abs_sub _ _).trans ?_; rw [abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 6)]
-      linarith
-    rw [abs_mul]; have := mul_le_mul hCC h1 (abs_nonneg _) (by norm_num); linarith
+      linarith only [hh3, hH0]
+    rw [abs_mul]; have := mul_le_mul hCC h1 (abs_nonneg _) (by norm_num); linarith only [this, hH0]
   have T8 : |C * ((h - h * h * h / 6) - Real.sin h)| ≤ 1 / 4000000000 * |h| := by
     have := sin_taylor3 h
     rw [abs_sub_comm, show h ^ 3 = h * h * h by ring,
       show |h| ^ 5 = |h| * (|h| * |h| * (|h| * |h|)) by ring, abs_mul_abs_self] at this
     have h5 : |h| * (h * h * (h * h)) ≤ |h| * (1 / 38950081) := mul_le_mul_of_nonneg_left hh4 hH0
     rw [abs_mul]; refine (mul_le_of_le_one_left (abs_nonneg _) hC).trans ?_
-    linarith
+    linarith only [this, h5, hA0, hH0]
   have e : y - (S * Real.cos h + C * Real.sin h) =
       (y - (SH * c1 + p)) + SH * (c1 - (1 - h * h / 2)) + (SH - S) * (1 - h * h / 2) +
         S * ((1 - h * h / 2) - Real.cos h) + (p - CH * t) + CH * (t - (h - h * h * h / 6)) +
@@ -163,7 +164,7 @@ theorem d5K_real {S C SH SL CH CL h z m t c1 p y s1 εt : ℝ}
     ((abs_add_le _ _).trans (add_le_add ((abs_add_le _ _).trans (add_le_add
     ((abs_add_le _ _).trans (add_le_add ((abs_add_le _ _).trans (add_le_add
     ((abs_add_le _ _).trans (add_le_add T1 T2)) T3)) T4)) T5)) T6)) T7)) T8) |>.trans ?_
-  linarith
+  linarith only [hA0, hH0]
 
 /-- The kernel from `q = RN(rh + rl)`. -/
 def d5KQ (S1 MH ONE sh ch q : Binary64) : Binary64 :=
