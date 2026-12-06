@@ -6,6 +6,7 @@ on targets with hardware FMA; one without an FMA needs none.
 Each variant has the original's name and promise (domain and accuracy), with its own proof.
 -/
 import Mathri.NoFma.Sinf
+import Mathri.NoFma.Sin
 import Mathri.Gen.All
 
 namespace Mathri.NoFma
@@ -18,9 +19,11 @@ def forSinFull (c : CertifiedSinFull) : Option CertifiedSinFull := sinfFullOf c
 
 def forSinCR (_ : CertifiedSinCR) : Option CertifiedSinCR := none
 
-def forSin64 (_ : CertifiedSin64) : Option CertifiedSin64 := none
+def forSin64 (c : CertifiedSin64) : Option CertifiedSin64 :=
+  if c.fn.body.hasFma then sinOf c else none
 
-def forSin64CR (_ : CertifiedSin64CR) : Option CertifiedSin64CR := none
+def forSin64CR (c : CertifiedSin64CR) : Option CertifiedSin64CR :=
+  if c.fn.body.hasFma then some (sinCROf c) else none
 
 /-- What a target without FMA runs for one function: its variant, the function itself when it has
 no FMA, or nothing. -/

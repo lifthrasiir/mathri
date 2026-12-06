@@ -126,15 +126,17 @@ theorem roundAt_c64Val (R : ℕ × Bool) :
 
 /-- **The accurate path, from the word of `x`**: on a finite `x` with `|x| ≥ 2^-26`, with the
 biased exponent `E` and the fraction `F` of its word and `(N, s) = c64Acc E (F + 2^52)`, the word
-`c64Bits N (s xor sign x)` is finite and is `RN(sin x)`; `N` lies in `[2^162, 2^225)`. -/
-theorem c64_acc_word {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 26 ≤ |val x|) :
+`c64Bits N (s xor sign x)` is finite and is `RN(v)` for a `v` within `2^-126·|sin x|` of `sin x`;
+`N` lies in `[2^162, 2^225)`. No axiom: `c64_acc_word` adds the rounding. -/
+theorem c64_acc_word_near {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 26 ≤ |val x|) :
     let w := ExecFloat.Binary.toNatBits x
     let E := w / 2 ^ 52 % 2048
     let A := c64Acc E (w % 2 ^ 52 + 2 ^ 52)
     997 ≤ E ∧ E ≤ 2046 ∧ 2 ^ 162 ≤ A.1 ∧ A.1 < 2 ^ 225 ∧
       Fin64 (ExecFloat.Binary.ofNatBits (c64Bits A.1 (A.2 ^^ decide (w / 2 ^ 63 = 1))) : Binary64) ∧
-      val (ExecFloat.Binary.ofNatBits (c64Bits A.1 (A.2 ^^ decide (w / 2 ^ 63 = 1))) : Binary64) =
-        Model.roundAt fmt (Real.sin (val x)) := by
+      ∃ v : ℝ, |v - Real.sin (val x)| ≤ |Real.sin (val x)| / 2 ^ 126 ∧
+        val (ExecFloat.Binary.ofNatBits (c64Bits A.1 (A.2 ^^ decide (w / 2 ^ 63 = 1))) : Binary64) =
+          Model.roundAt fmt v := by
   intro w E A
   have hF : w % 2 ^ 52 < 2 ^ 52 := Nat.mod_lt _ (by positivity)
   -- the exponent field is neither 0 nor all ones
@@ -211,8 +213,6 @@ theorem c64_acc_word {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 26 ≤ |val x|
       ← zpow_add₀ (by norm_num)]
     congr 2; ring
   have hmlt : w % 2 ^ 52 + 2 ^ 52 < 2 ^ 53 := by omega
-  have hround : Model.roundAt fmt (c64Val A) = Model.roundAt fmt (Real.sin (val y)) :=
-    c64Acc_round hy.1 hylo hmlt hX
   -- the bounds on `N`
   have hsl := d1_sin_lower (onGrid_val hy.1) (by rwa [abs_of_nonneg (le_trans (by positivity) hylo)])
     (abs_val_lt_1024 hy.1)
@@ -246,16 +246,31 @@ theorem c64_acc_word {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 26 ≤ |val x|
       linarith
     exact_mod_cast (div_lt_div_iff_of_pos_right (by positivity : (0 : ℝ) < 2 ^ 224)).1 this
   obtain ⟨hfin, hval⟩ := c64Bits_spec hN1 hN2 (A.2 ^^ sx)
-  refine ⟨hE997, hE2046, hN1, hN2, hfin, ?_⟩
-  rw [hval]
+  refine ⟨hE997, hE2046, hN1, hN2, hfin, (if sx then -1 else 1) * c64Val A, ?_, ?_⟩
   -- the signs
-  have hsin : Real.sin (val x) = (if sx then -1 else 1) * Real.sin (val y) := by
-    by_cases hs : sx = true <;> simp [y, hs, val_neg hx, Real.sin_neg]
-  rw [hsin]
-  have hr : Model.roundAt fmt ((if sx then -1 else 1) * Real.sin (val y)) =
-      (if sx then -1 else 1) * Model.roundAt fmt (Real.sin (val y)) := by
-    by_cases hs : sx = true <;> simp [hs]
-  rw [hr, ← hround, roundAt_c64Val]
-  cases A.2 <;> cases sx <;> simp
+  · have hsin : Real.sin (val x) = (if sx then -1 else 1) * Real.sin (val y) := by
+      by_cases hs : sx = true <;> simp [y, hs, val_neg hx, Real.sin_neg]
+    have h1 : |(if sx then (-1 : ℝ) else 1)| = 1 := by split_ifs <;> simp
+    rw [hsin, ← mul_sub, abs_mul, abs_mul, h1, one_mul, one_mul]
+    exact hacc
+  · rw [hval]
+    have hr : Model.roundAt fmt ((if sx then -1 else 1) * c64Val A) =
+        (if sx then -1 else 1) * Model.roundAt fmt (c64Val A) := by
+      by_cases hs : sx = true <;> simp [hs]
+    rw [hr, roundAt_c64Val]
+    cases A.2 <;> cases sx <;> simp
+
+/-- **The accurate path, from the word of `x`, rounds right** (axiom `Mathri.TMD.sin_tmd`): as
+`c64_acc_word_near`, and the word is `RN(sin x)`. -/
+theorem c64_acc_word {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 26 ≤ |val x|) :
+    let w := ExecFloat.Binary.toNatBits x
+    let E := w / 2 ^ 52 % 2048
+    let A := c64Acc E (w % 2 ^ 52 + 2 ^ 52)
+    997 ≤ E ∧ E ≤ 2046 ∧ 2 ^ 162 ≤ A.1 ∧ A.1 < 2 ^ 225 ∧
+      Fin64 (ExecFloat.Binary.ofNatBits (c64Bits A.1 (A.2 ^^ decide (w / 2 ^ 63 = 1))) : Binary64) ∧
+      val (ExecFloat.Binary.ofNatBits (c64Bits A.1 (A.2 ^^ decide (w / 2 ^ 63 = 1))) : Binary64) =
+        Model.roundAt fmt (Real.sin (val x)) := by
+  obtain ⟨h1, h2, h3, h4, h5, v, hv, he⟩ := c64_acc_word_near hx hlo
+  exact ⟨h1, h2, h3, h4, h5, he.trans (rn_of_near hx hlo hv)⟩
 
 end Mathri.Sin

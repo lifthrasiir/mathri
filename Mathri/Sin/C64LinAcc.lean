@@ -107,17 +107,21 @@ def gAccX : Gen ℕ := do
 def accIR (Γ : List Ty) : Exp Γ .f64 :=
   compile (fun Γ' m => .ofBits64 (ref Γ' m (gAccX 0).2)) Γ 0 (gAccX 0).1
 
-/-- **The accurate path in MathriIR is `RN(sin x)`**: with the word of a finite `x`, `|x| ≥ 2^-26`,
-on top of the context, the chain evaluates to a finite binary64 of value `RN(sin x)`. -/
-theorem accIR_eval (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} (ρ : Env Γ) {x : Binary64}
+/-- What the accurate path computes: a finite binary64, `RN(v)` for a `v` within `2^-126·|sin x|`
+of `sin x`. -/
+def AccNear (x r : Binary64) : Prop :=
+  Fin64 r ∧ ∃ v : ℝ, |v - Real.sin (val x)| ≤ |Real.sin (val x)| / 2 ^ 126 ∧ val r = Model.roundAt fmt v
+
+/-- **The accurate path in MathriIR**: with the word of a finite `x`, `|x| ≥ 2^-26`, on top of
+the context, the chain evaluates to `RN(v)` for a `v` near `sin x` (`AccNear`), with no axiom. -/
+theorem accIR_near (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} (ρ : Env Γ) {x : Binary64}
     (hw : ρ.word 0 = BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) (hx : Fin64 x)
     (hlo : 1 / 2 ^ 26 ≤ |val x|) :
-    Fin64 ((accIR Γ).evalP pool ρ) ∧
-      val ((accIR Γ).evalP pool ρ) = Model.roundAt fmt (Real.sin (val x)) := by
+    AccNear x ((accIR Γ).evalP pool ρ) := by
   set X := BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)
   have hX : X.toNat = ExecFloat.Binary.toNatBits x := by
     rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
-  obtain ⟨he, he', hN1, hN2, hfin, hval⟩ := c64_acc_word hx hlo
+  obtain ⟨he, he', hN1, hN2, hfin, hval⟩ := c64_acc_word_near hx hlo
   rw [← hX] at he he' hN1 hN2 hfin hval
   have hS : Spec ρ (gAccX) (fun vs => vs = [])
       (fun o vs => Has vs o (BitVec.ofNat 64
@@ -134,13 +138,24 @@ theorem accIR_eval (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} (ρ 
   rw [List.length_nil, hG] at hS0
   obtain ⟨ws, hrun, hhas⟩ := hS0
   refine compile_spec pool ρ (fun Γ' m => .ofBits64 (ref Γ' m G.2))
-    (fun r => Fin64 r ∧ val r = Model.roundAt fmt (Real.sin (val x))) G.1 Γ 0 ρ [] (rel_nil ρ)
+    (AccNear x) G.1 Γ 0 ρ [] (rel_nil ρ)
     fun Γ' m' ρ' hrel => ?_
   simp only [Exp.evalP]
   rw [List.nil_append] at hrun hhas
   rw [ref_eval pool hrel, hrun, hhas.2, BitVec.toNat_ofNat,
     Nat.mod_eq_of_lt (c64Bits_lt hN1 hN2 _)]
   exact ⟨hfin, hval⟩
+
+/-- **The accurate path in MathriIR is `RN(sin x)`** (axiom `Mathri.TMD.sin_tmd`): with the word of
+a finite `x`, `|x| ≥ 2^-26`, on top of the context, the chain evaluates to a finite binary64 of
+value `RN(sin x)`. -/
+theorem accIR_eval (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} (ρ : Env Γ) {x : Binary64}
+    (hw : ρ.word 0 = BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) (hx : Fin64 x)
+    (hlo : 1 / 2 ^ 26 ≤ |val x|) :
+    Fin64 ((accIR Γ).evalP pool ρ) ∧
+      val ((accIR Γ).evalP pool ρ) = Model.roundAt fmt (Real.sin (val x)) := by
+  obtain ⟨hf, v, hv, he⟩ := accIR_near pool ρ hw hx hlo
+  exact ⟨hf, he.trans (rn_of_near hx hlo hv)⟩
 
 /-- A call on the word on top of the context runs its body on that word alone. Stated for any body:
 on `accIR` itself the kernel would unfold the whole program to check it. -/
@@ -154,6 +169,16 @@ set_option compiler.extract_closed false in
 cold: it runs for one input in thousands, and inlined it would only weigh on the fast path. -/
 def accCall (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
   .call (ps := [.u64]) "c64_accurate" .cold (accIR [.u64]) (.tcons (.var .zero) .tnil)
+
+theorem accCall_near (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} (ρ : Env (.u64 :: Γ))
+    {x : Binary64} (hw : ρ.word 0 = BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) (hx : Fin64 x)
+    (hlo : 1 / 2 ^ 26 ≤ |val x|) :
+    AccNear x ((accCall Γ).evalP pool ρ) := by
+  cases ρ with
+  | cons w ρ =>
+      rw [word_cons_zero] at hw
+      rw [accCall, call_top]
+      exact accIR_near pool _ ((word_cons_zero .nil w).trans hw) hx hlo
 
 theorem accCall_eval (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} (ρ : Env (.u64 :: Γ))
     {x : Binary64} (hw : ρ.word 0 = BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) (hx : Fin64 x)

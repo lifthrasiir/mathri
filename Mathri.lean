@@ -81,4 +81,5 @@ import Mathri.Emit.C
 import Mathri.Emit.CVec
 import Mathri.Gen.All
 import Mathri.NoFma.Sinf
+import Mathri.NoFma.Sin
 import Mathri.NoFma.All

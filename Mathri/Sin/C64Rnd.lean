@@ -43,6 +43,43 @@ theorem c64Acc_round {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 26 ≤ val x) 
   have := abs_nonneg (Real.sin (val x))
   gcongr <;> norm_num
 
+/-- The axiom for either sign of `x`: `sin` is odd and rounding to nearest is symmetric. -/
+theorem sin_tmd_abs {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 26 ≤ |val x|) :
+    Model.roundAt fmt (Real.sin (val x) - Mathri.TMD.sinB (val x)) =
+      Model.roundAt fmt (Real.sin (val x) + Mathri.TMD.sinB (val x)) := by
+  rcases le_or_gt 0 (val x) with h0 | h0
+  · rw [abs_of_nonneg h0] at hlo; exact Mathri.TMD.sin_tmd x hx hlo
+  · have hn := Mathri.TMD.sin_tmd (-x) (neg_fin hx) (by rw [val_neg hx]; rwa [abs_of_neg h0] at hlo)
+    unfold Mathri.TMD.sinB at hn ⊢
+    rw [val_neg hx, Real.sin_neg, abs_neg] at hn
+    rw [show -Real.sin (val x) - |Real.sin (val x)| / 2 ^ 120 =
+        -(Real.sin (val x) + |Real.sin (val x)| / 2 ^ 120) by ring,
+      show -Real.sin (val x) + |Real.sin (val x)| / 2 ^ 120 =
+        -(Real.sin (val x) - |Real.sin (val x)| / 2 ^ 120) by ring,
+      Model.roundAt_neg_nearest, Model.roundAt_neg_nearest, neg_inj] at hn
+    exact hn.symm
+
+/-- **A value near `sin x` rounds right** (axiom `Mathri.TMD.sin_tmd`): on a finite `x` with
+`|x| ≥ 2^-26`, every `v` within `2^-126·|sin x|` of `sin x` rounds to `RN(sin x)`. -/
+theorem rn_of_near {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 26 ≤ |val x|) {v : ℝ}
+    (hv : |v - Real.sin (val x)| ≤ |Real.sin (val x)| / 2 ^ 126) :
+    Model.roundAt fmt v = Model.roundAt fmt (Real.sin (val x)) := by
+  refine round_eq_of_tmd64 (by unfold Mathri.TMD.sinB; positivity) (sin_tmd_abs hx hlo) (hv.trans ?_)
+  unfold Mathri.TMD.sinB
+  have := abs_nonneg (Real.sin (val x))
+  gcongr <;> norm_num
+
+/-- **A value near `sin x` rounds faithfully**, with no axiom: every `v` within `2^-126·|sin x|`
+of `sin x` rounds to within one ulp of `sin x`. -/
+theorem faithful_of_near {s v : ℝ} (hv : |v - s| ≤ |s| / 2 ^ 126) :
+    |Model.roundAt fmt v - s| ≤ ulp s := by
+  refine faithful (hv.trans ?_)
+  have h0 := abs_nonneg s
+  have : |s| / 2 ^ 126 ≤ 2 ^ (-53 : ℤ) * |s| / 2 := by
+    rw [show (2 : ℝ) ^ (-53 : ℤ) = 1 / 2 ^ 53 by norm_num]
+    rw [div_le_iff₀ (by norm_num)]; nlinarith [show (0 : ℝ) < 2 ^ 126 by positivity]
+  exact this.trans (div_le_div_of_nonneg_right (ulp_ge s) (by norm_num))
+
 /-- Rounding a fixed-point magnitude: `RN(N/2^224) = `roundMantissaToLeadingBitEven N 52 · 2^(log₂N - 276)`. -/
 theorem c64_round_fixed (N : ℕ) :
     Model.roundAt fmt ((N : ℝ) / 2 ^ 224) =
