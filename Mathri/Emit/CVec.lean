@@ -166,10 +166,15 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
     let (s1, i) ← one' i ns
     let (s2, i) ← named L .u32 i
     let v ← table t len lits
-    let lanes := (List.range L).map fun j => s!"{v}[{i}[{j}] & {len - 1}u]"
+    -- `mathri_gather_uWxL(t, i, m)` is lane k of the vector `t[i[k] & m]` (the prelude)
+    let w := if narrow32 then 32 else n
+    if w ≠ 32 ∧ w ≠ 64 then
+      let lanes := (List.range L).map fun j => s!"{v}[{i}[{j}] & {len - 1}u]"
+      return (s1 ++ s2, [s!"(({← vty L (.bv n)})\{{", ".intercalate lanes}})"])
+    let g := s!"mathri_gather_u{w}x{L}({v}, {i}, {len - 1}u)"
     if narrow32 then
-      return (s1 ++ s2, [s!"__builtin_convertvector(((mathri_u32x{L})\{{", ".intercalate lanes}}), mathri_u64x{L})"])
-    return (s1 ++ s2, [s!"(({← vty L (.bv n)})\{{", ".intercalate lanes}})"])
+      return (s1 ++ s2, [s!"__builtin_convertvector({g}, mathri_u64x{L})"])
+    return (s1 ++ s2, [g])
   | @Exp.ite _ t c a b, ns => do
     let (s1, c) ← one' c ns
     let (s2, c) ← named L .bool c
@@ -359,8 +364,9 @@ def prelude : String := Id.run do
 #pragma GCC diagnostic ignored \"-Wpsabi\"
 #endif
 
-/* The ISA shim, for compilers without clang's vector builtins (GCC) or with MATHRI_VEC_NO_BUILTINS:
-   FMA by x86 or NEON intrinsics. MATHRI_VEC_FALLBACK leaves only per-lane code. */
+/* The ISA shim: FMA by x86 or NEON intrinsics, for compilers without clang's vector builtins (GCC)
+   or with MATHRI_VEC_NO_BUILTINS; AVX2 gathers (below; AVX2 comes with FMA, which mathri.c
+   requires). MATHRI_VEC_FALLBACK leaves only per-lane code. */
 #if !defined(MATHRI_VEC_FALLBACK) && defined(__FMA__) && (defined(__x86_64__) || defined(__i386__))
 #include <immintrin.h>
 #define MATHRI_X86_FMA 1
@@ -441,6 +447,78 @@ static inline __attribute__((unused)) {t} mathri_fma_{e}x{L}({t} a, {t} b, {t} c
   for (int i = 0; i < {L}; i++) r[i] = {f}(a[i], b[i], c[i]);
   return r;
 #endif
+}
+"
+  -- Table reads: lane by lane, a vector literal. A gather instruction is used where it measured
+  -- faster (Zen 5): GCC with AVX2 and without AVX-512F, which builds a 512-bit literal through the
+  -- stack, from 8 lanes on. `-DMATHRI_GATHER_MIN=n` sets the lane count from which gathers are
+  -- used where AVX2 is (0 for never). A vector wider than one instruction is two halves joined in
+  -- registers, never through memory (a load over two stores would wait for both).
+  out := out ++ "
+#if !defined(MATHRI_VEC_FALLBACK) && defined(__AVX2__) && __has_builtin(__builtin_shufflevector)
+#define MATHRI_X86_GATHER 1
+#endif
+#ifndef MATHRI_GATHER_MIN
+#if defined(__GNUC__) && !defined(__clang__) && !defined(__AVX512F__)
+#define MATHRI_GATHER_MIN 8
+#else
+#define MATHRI_GATHER_MIN 0
+#endif
+#endif
+"
+  let idx (a b : Nat) := ", ".intercalate ((List.range (b - a)).map fun k => toString (a + k))
+  let iTy (b : Nat) : String := if b ≤ 16 then "__m128i" else if b ≤ 32 then "__m256i" else "__m512i"
+  -- the instructions: `mathri_hwgather_uWxL`, under MATHRI_X86_GATHER
+  out := out ++ "#ifdef MATHRI_X86_GATHER\n"
+  for L in Ls do
+    for (w, ct) in [(32, "uint32_t"), (64, "uint64_t")] do
+      let t := s!"mathri_u{w}x{L}"
+      let ii := s!"({iTy (4 * L)})(i & m)"
+      let direct : Option (String × String) :=
+        if w = 32 then
+          if L = 4 then some ("1", s!"({t})_mm_i32gather_epi32((const int *)tb, {ii}, 4)")
+          else if L = 8 then some ("1", s!"({t})_mm256_i32gather_epi32((const int *)tb, {ii}, 4)")
+          else if L = 16 then some ("defined(__AVX512F__)", s!"({t})_mm512_i32gather_epi32({ii}, (const void *)tb, 4)")
+          else none
+        else
+          if L = 2 then some ("1", s!"({t})_mm_i32gather_epi64((const long long *)tb, (__m128i)__builtin_shufflevector(i & m, i & m, 0, 1, 0, 1), 8)")
+          else if L = 4 then some ("1", s!"({t})_mm256_i32gather_epi64((const long long *)tb, {ii}, 8)")
+          else if L = 8 then some ("defined(__AVX512F__)", s!"({t})_mm512_i32gather_epi64({ii}, (const void *)tb, 8)")
+          else none
+      let h := L / 2
+      -- in registers where the whole vector fits one (AVX-512F); else the vector lives in memory
+      -- anyway, and a union stores the halves as wholes, read back as wholes
+      let halves := s!"#if defined(__AVX512F__) && {w * L} <= 512
+  return __builtin_shufflevector(
+      mathri_hwgather_u{w}x{h}(tb, __builtin_shufflevector(i, i, {idx 0 h}), m),
+      mathri_hwgather_u{w}x{h}(tb, __builtin_shufflevector(i, i, {idx h L}), m), {idx 0 L});
+#else
+  union \{ {t} v; mathri_u{w}x{h} h[2]; } r;
+  r.h[0] = mathri_hwgather_u{w}x{h}(tb, __builtin_shufflevector(i, i, {idx 0 h}), m);
+  r.h[1] = mathri_hwgather_u{w}x{h}(tb, __builtin_shufflevector(i, i, {idx h L}), m);
+  return r.v;
+#endif
+"
+      let body := match direct with
+        | some ("1", e) => s!"  return {e};\n"
+        | some (c, e) => s!"#if {c}\n  return {e};\n#else\n{halves}#endif\n"
+        | none => if L ≥ 4 then halves else ""
+      if body ≠ "" then
+        out := out ++ s!"static inline __attribute__((unused, always_inline)) {t} mathri_hwgather_u{w}x{L}(const {ct} *tb, mathri_u32x{L} i, uint32_t m) \{\n{body}}\n"
+  out := out ++ "#endif\n"
+  -- the table reads of the generated code: `mathri_gather_uWxL(t, i, m)` is lane k of `t[i[k] & m]`
+  for L in Ls do
+    for (w, ct) in [(32, "uint32_t"), (64, "uint64_t")] do
+      let t := s!"mathri_u{w}x{L}"
+      let lit := ", ".intercalate ((List.range L).map fun k => s!"tb[i[{k}] & m]")
+      let hw := if w = 32 ∧ L = 2 then "" else
+        s!"#if defined(MATHRI_X86_GATHER)
+  if (MATHRI_GATHER_MIN > 0 && {L} >= MATHRI_GATHER_MIN) return mathri_hwgather_u{w}x{L}(tb, i, m);
+#endif
+"
+      out := out ++ s!"
+static inline __attribute__((unused, always_inline)) {t} mathri_gather_u{w}x{L}(const {ct} *tb, mathri_u32x{L} i, uint32_t m) \{
+{hw}  return ({t})\{{lit}};
 }
 "
   return out
