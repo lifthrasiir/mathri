@@ -22,6 +22,7 @@ float mathri_sinf_p3_m65536(float x);
 * Anything after that is optional:
     * `_mN` denotes the supported domain [-N, N].
     * Any other suffix (`_cut256`, `_f32`, ...) marks a work version, certified like the others but kept only for measurements.
+* A final `_xN` is the SPMD version on vectors of N lanes (see below).
 
 ## Functions
 
@@ -52,6 +53,12 @@ The faithful four and the fast path of `mathri_sin_cr` share the table, a three-
 
 Each function comes with a Lean theorem (named in `mathri.h`) stating its error bound in ulps of the exact result, for every finite input in its domain. The full-domain functions additionally return NaN for NaN and infinities, and preserve signed zeros. No axioms are used beyond Lean's standard three (`propext`, `Classical.choice`, `Quot.sound`), except for the correctly rounded functions. On top of the proofs, every binary32 function is tested exhaustively over its domain, and every binary64 function on random and targeted inputs against MPFR.
 
+### Vector (SPMD) versions
+
+Every function also comes as `mathri_..._x4` (binary32) or `mathri_..._x2` (binary64), on 128-bit vectors (`mathri_f32x4`, `mathri_f64x2` in `mathri.h`): each lane computes exactly what the scalar function computes on it, so the scalar theorem holds for every lane. They are printed from the same verified programs by a second printer, `Mathri/Emit/CVec.lean`, in the SPMD style: each lane runs the program, an arm of a branch runs only when some lane takes it and the lanes are blended by mask, and a rare slow path (`cold`, such as the accurate path of `mathri_sin_cr`) is called as the scalar function on the lanes that need it. The C uses GCC/Clang vector extensions; with clang, FMA and the lane tests are the `__builtin_elementwise_fma` and `__builtin_reduce_or` builtins, and elsewhere (`-DMATHRI_VEC_FALLBACK` forces this) per-lane code. Every binary32 vector function is tested against its scalar function on every word, bit for bit, and every binary64 one on random and hard-to-round inputs.
+
+Throughput per element on an Apple M4, scalar against vector (`|x| ≤ π/2`): `sinf_p3` 2.2 → 0.73 ns, `sinf_p3_m256` 2.6 → 0.72, `sinf_p0` 2.5 → 1.3, `sinf_cr` 2.0 → 1.8; for binary64 the two lanes do not pay yet (`sin_p29` 1.7 → 1.8, `sin_cr` 5.6 → 5.2), as table gathers and lane tests cost about as much as the second lane saves.
+
 Correct rounding needs to know how close `sin x` can come to a rounding boundary (the table-maker's dilemma), which no proof here derives. `mathri_sinf_cr` therefore rests on one stated axiom, `Mathri.TMD.sinf_tmd` in [`Mathri/TMD/Sinf.lean`](Mathri/TMD/Sinf.lean): its 49 hard inputs and the margin around every other input were decided for all binary32 inputs with MPFR by [`tools/tmd_sinf.c`](tools/tmd_sinf.c), and the file explains how to re-run that check. The binary64 functions `mathri_sin_cr` and `mathri_sin_cr_acc` likewise rest on `Mathri.TMD.sin_tmd` in [`Mathri/TMD/Sin.lean`](Mathri/TMD/Sin.lean): no `sin x`, for finite `|x| ≥ 2^-26`, is within `2^-120·|sin x|` of a rounding boundary, taken from CORE-MATH's list of hard-to-round inputs with about 5 bits of margin.
 
 ## Building
@@ -61,8 +68,8 @@ You need Lean (the version in `lean-toolchain`) with Lake.
 ```sh
 lake build                                   # checks every proof
 lake env lean --run MathriEmit.lean build/c  # writes mathri.c, mathri.h
-tools/check_c.sh                             # the above, plus exhaustive and differential tests (needs MPFR)
-tools/check_c64.sh                           # the same for binary64: random and differential tests
+tools/check_c.sh                             # the above, plus exhaustive, SPMD and differential tests (needs MPFR)
+tools/check_c64.sh                           # the same for binary64: random, SPMD and differential tests
 ```
 
 Some proofs take several GB of memory. `tools/leanw` runs any of the commands above under a watchdog, e.g. `tools/leanw lake build`: it kills the process tree above 8 GB (`LEANW_MAX_GB`) or after 25 minutes (`LEANW_TIMEOUT`, in seconds). It counts each process's own memory plus, once, the memory-mapped `.olean` files that all `lean` processes share (`tools/memtree.py`).

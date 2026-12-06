@@ -1,0 +1,366 @@
+/-
+The SPMD printer: a MathriIR program printed as C on vectors of `L` lanes, each lane running the
+program on its own input. Trusted, like `Mathri.Emit.C`: lane `i` of every printed value must be
+the value `Exp.evalP` gives on lane `i` of the inputs, so that every lane inherits the scalar
+function's theorem.
+
+Every value of type `t` becomes a GCC/Clang vector of `L` lanes (`mathri_f32xL`, `mathri_f64xL`,
+`mathri_u32xL`, `mathri_u64xL`); a `bool` becomes a mask `mathri_m32xL` of 32-bit lanes, `-1` for
+true and `0` for false. Under the build contract of `Mathri.Emit.C`, the vector operations are
+the scalar ones lane by lane:
+
+| node              | C, lane by lane                                                        |
+|-------------------|------------------------------------------------------------------------|
+| constants         | the scalar literal in every lane                                       |
+| `+ - *`, words    | the same operator on the vectors (no promotion: lanes keep their type) |
+| `fma`, `fma64`    | `mathri_fma_*`: `__builtin_elementwise_fma`, else NEON/x86 intrinsics, else `__builtin_fma` per lane |
+| `bits`, `ofBits`… | a vector cast between types of the same size (the bits are kept)       |
+| `shl`, `shr`      | the shift of every lane by the constant                                |
+| `ult`, `lt`       | the comparison (`-1`/`0` lanes), narrowed to 32-bit lanes when 64-bit  |
+| `zext`, `trunc`, `ext`, `rnd`, `cvt`, `cvt64` | `__builtin_convertvector`, the C conversion per lane |
+| `table`           | a gather: the lanes read the `static const` array one by one           |
+| `ite`             | both arms where needed, blended by the mask (`mathri_sel_*`)           |
+| `call`            | a vector function `mathri_NAME_xL`; a `cold` one runs the scalar function per lane |
+
+The SPMD part is control: each arm of an `ite` runs only when a lane still running takes it, so
+a branch the lanes agree on costs what the scalar branch costs, and the result is blended by the
+mask. A function receives the mask of its running lanes (`act`), and a `cold` function (a rare
+slow path) is called as the scalar function on those lanes only. Every node is pure and total
+(a table index is masked into range), so a lane that does not take an arm computes a value that
+is never used, and nothing else.
+-/
+import Mathri.Emit.C
+
+namespace Mathri.Emit.Vec
+
+open Mathri.IR Mathri.Emit
+
+/-- The lane type of a scalar type: its name without `mathri_` and `xL`. -/
+def elem : Ty → Except String String
+  | .f32 => .ok "f32"
+  | .f64 => .ok "f64"
+  | .bv 32 => .ok "u32"
+  | .bv 64 => .ok "u64"
+  | .bv n => .error s!"no C type for {n}-bit words"
+  | .bool => .ok "m32"
+  | .tup _ => .error "a tuple has no C type: the printer keeps its components apart"
+
+/-- The vector type of `L` lanes of a scalar type. -/
+def vty (L : Nat) (t : Ty) : M String := do
+  return s!"mathri_{← liftM (m := Except String) (elem t)}x{L}"
+
+/-- The scalar `x` in every lane of a vector of type `ty`. -/
+def splat (L : Nat) (ty x : String) : String :=
+  s!"(({ty})\{{", ".intercalate (List.replicate L x)}})"
+
+/-- Name an expression, so that it is computed once and its lanes can be read. -/
+def named (L : Nat) (t : Ty) (x : String) : M (Array String × String) := do
+  if isAtom x then return (#[], x)
+  let v ← fresh
+  return (#[s!"const {← vty L t} {v} = {x};"], v)
+
+/-- A mask of 64-bit lanes narrowed to the 32-bit mask type. -/
+def narrow (L : Nat) (x : String) : String := s!"__builtin_convertvector({x}, mathri_m32x{L})"
+
+/-- An expression on vectors of `L` lanes, while the lanes of the mask `act` run (`none`: all of
+them): the statements to run first and the C expressions of its scalar components. -/
+partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
+    Exp Γ t → List (List String) → M (Array String × List String)
+  | .var i, ns => do
+    let vs := ns.getD (Var.idx i) []
+    modify fun st => { st with used := vs.foldl (·.insert ·) st.used }
+    return (#[], vs)
+  | .f32 w, _ => return (#[], [splat L s!"mathri_f32x{L}" (← liftM (m := Except String) (f32Lit w))])
+  | .f64 w, _ => return (#[], [splat L s!"mathri_f64x{L}" (← liftM (m := Except String) (f64Lit w))])
+  | @Exp.word _ n w, _ => do
+    return (#[], [splat L (← vty L (.bv n)) (← liftM (m := Except String) (wordLit n w))])
+  | .add a b, ns => bin "+" a b ns
+  | .add64 a b, ns => bin "+" a b ns
+  | .sub a b, ns => bin "-" a b ns
+  | .sub64 a b, ns => bin "-" a b ns
+  | .mul a b, ns => bin "*" a b ns
+  | .mul64 a b, ns => bin "*" a b ns
+  | @Exp.xor _ n a b, ns => do liftM (m := Except String) (wordC n); bin "^" a b ns
+  | @Exp.and _ n a b, ns => do liftM (m := Except String) (wordC n); bin "&" a b ns
+  | @Exp.or _ n a b, ns => do liftM (m := Except String) (wordC n); bin "|" a b ns
+  | @Exp.iadd _ n a b, ns => do liftM (m := Except String) (wordC n); bin "+" a b ns
+  | @Exp.isub _ n a b, ns => do liftM (m := Except String) (wordC n); bin "-" a b ns
+  | @Exp.imul _ n a b, ns => do liftM (m := Except String) (wordC n); bin "*" a b ns
+  | .fma a b c, ns => do
+    let (s1, a) ← one' a ns
+    let (s2, b) ← one' b ns
+    let (s3, c) ← one' c ns
+    return (s1 ++ s2 ++ s3, [s!"mathri_fma_f32x{L}({a}, {b}, {c})"])
+  | .fma64 a b c, ns => do
+    let (s1, a) ← one' a ns
+    let (s2, b) ← one' b ns
+    let (s3, c) ← one' c ns
+    return (s1 ++ s2 ++ s3, [s!"mathri_fma_f64x{L}({a}, {b}, {c})"])
+  | .neg a, ns => un (fun a => s!"(-{a})") a ns
+  | .neg64 a, ns => un (fun a => s!"(-{a})") a ns
+  | .abs a, ns =>
+    un (fun a => s!"((mathri_f32x{L})((mathri_u32x{L})({a}) & {splat L s!"mathri_u32x{L}" "0x7fffffffu"}))") a ns
+  | .bits a, ns => un (fun a => s!"((mathri_u32x{L})({a}))") a ns
+  | .ofBits a, ns => un (fun a => s!"((mathri_f32x{L})({a}))") a ns
+  | .bits64 a, ns => un (fun a => s!"((mathri_u64x{L})({a}))") a ns
+  | .ofBits64 a, ns => un (fun a => s!"((mathri_f64x{L})({a}))") a ns
+  | @Exp.shl _ n a k, ns => do
+    let (s1, a) ← one' a ns
+    return (s1, [← shift n "<<" a k])
+  | @Exp.shr _ n a k, ns => do
+    let (s1, a) ← one' a ns
+    return (s1, [← shift n ">>" a k])
+  | @Exp.ult _ n a b, ns => do
+    liftM (m := Except String) (wordC n)
+    let (s1, a) ← one' a ns
+    let (s2, b) ← one' b ns
+    return (s1 ++ s2, [if n = 32 then s!"({a} < {b})" else narrow L s!"({a} < {b})"])
+  | .lt a b, ns => do
+    let (s1, a) ← one' a ns
+    let (s2, b) ← one' b ns
+    return (s1 ++ s2, [s!"({a} < {b})"])
+  | .zext a, ns => un (fun a => s!"__builtin_convertvector({a}, mathri_u64x{L})") a ns
+  | .trunc a, ns => un (fun a => s!"__builtin_convertvector({a}, mathri_u32x{L})") a ns
+  | .ext a, ns => un (fun a => s!"__builtin_convertvector({a}, mathri_f64x{L})") a ns
+  | .rnd a, ns => un (fun a => s!"__builtin_convertvector({a}, mathri_f32x{L})") a ns
+  | .cvt a, ns => un (fun a => s!"__builtin_convertvector((mathri_i64x{L})({a}), mathri_f32x{L})") a ns
+  | .cvt64 a, ns => un (fun a => s!"__builtin_convertvector((mathri_i64x{L})({a}), mathri_f64x{L})") a ns
+  | @Exp.table _ n ws i, ns => do
+    let len := ws.length
+    if len = 0 ∨ len &&& (len - 1) ≠ 0 then
+      throw s!"table of {len} entries: the length must be a power of two"
+    let t ← liftM (m := Except String) (tyC (.bv n))
+    let lits ← liftM (m := Except String) (ws.mapM (wordLit n))
+    let (s1, i) ← one' i ns
+    let (s2, i) ← named L .u32 i
+    let v ← table t len lits
+    let lanes := (List.range L).map fun j => s!"{v}[{i}[{j}] & {len - 1}u]"
+    return (s1 ++ s2, [s!"(({← vty L (.bv n)})\{{", ".intercalate lanes}})"])
+  | @Exp.ite _ t c a b, ns => do
+    let (s1, c) ← one' c ns
+    let (s2, c) ← named L .bool c
+    -- the lanes running each arm
+    let mT ← fresh
+    let mE ← fresh
+    let (sa, xa) ← expr L (some mT) a ns
+    let (sb, xb) ← expr L (some mE) b ns
+    let used := (← get).used
+    let mut pre := s1 ++ s2
+    if sa.isEmpty && sb.isEmpty && !used.contains mT && !used.contains mE then
+      -- plain arms: compute both and blend
+      let mut r := #[]
+      for (ty, x, y) in t.leaves.zip (xa.zip xb) do
+        r := r.push s!"mathri_sel_{← liftM (m := Except String) (elem ty)}x{L}({c}, {x}, {y})"
+      return (pre, r.toList)
+    let xT := match act with | some m => s!"({m} & {c})" | none => c
+    let xE := match act with | some m => s!"({m} & ~{c})" | none => s!"(~{c})"
+    if !sa.isEmpty || used.contains mT then pre := pre.push s!"const mathri_m32x{L} {mT} = {xT};"
+    if !sb.isEmpty || used.contains mE then pre := pre.push s!"const mathri_m32x{L} {mE} = {xE};"
+    let vs ← t.leaves.mapM fun _ => fresh
+    for (ty, v) in t.leaves.zip vs do
+      let vt ← vty L ty
+      pre := pre.push s!"{vt} {v} = {splat L vt "0"};"
+    let asgA := ((vs.zip xa).map fun (v, x) => s!"{v} = {x};").toArray
+    let mut asgB := #[]
+    for (ty, v, y) in t.leaves.zip (vs.zip xb) do
+      asgB := asgB.push s!"{v} = mathri_sel_{← liftM (m := Except String) (elem ty)}x{L}({c}, {v}, {y});"
+    let armA := if sa.isEmpty then asgA
+      else #[s!"if (mathri_any_m32x{L}({mT})) \{"] ++ indent (sa ++ asgA) ++ #["}"]
+    let armB := if sb.isEmpty then asgB
+      else #[s!"if (mathri_any_m32x{L}({mE})) \{"] ++ indent (sb ++ asgB) ++ #["}"]
+    modify fun st => { st with used := (vs.foldl (·.insert ·) st.used).insert mT |>.insert mE }
+    return (pre ++ armA ++ armB, vs)
+  | @Exp.let_ _ s _ e body, ns => do
+    if !uses body 0 then return ← expr L act body ((s.leaves.map fun _ => "?") :: ns)
+    let vs ← s.leaves.mapM fun _ => fresh
+    let (s2, r) ← expr L act body (vs :: ns)
+    let used := (← get).used
+    if !vs.any used.contains then return (s2, r)
+    let (s1, es) ← expr L act e ns
+    let mut decls := #[]
+    for (ty, v, x) in s.leaves.zip (vs.zip es) do
+      if used.contains v then decls := decls.push s!"const {← vty L ty} {v} = {x};"
+    return (s1 ++ decls ++ s2, r)
+  | @Exp.unpack _ ts _ e body, ns => do
+    if !(List.range ts.length).any (uses body) then
+      return ← expr L act body ((split ts ((Ty.leavesL ts).map fun _ => "?")).reverse ++ ns)
+    let (s1, es) ← expr L act e ns
+    let mut xs := #[]
+    let mut fresh_ := #[]
+    for (ty, x) in (Ty.leavesL ts).zip es do
+      if isAtom x then xs := xs.push x
+      else
+        let v ← fresh
+        xs := xs.push v
+        fresh_ := fresh_.push (ty, v, x)
+    let (s2, r) ← expr L act body ((split ts xs.toList).reverse ++ ns)
+    let used := (← get).used
+    let mut decls := #[]
+    for (ty, v, x) in fresh_ do
+      if used.contains v then decls := decls.push s!"const {← vty L ty} {v} = {x};"
+    return (s1 ++ decls ++ s2, r)
+  | .tnil, _ => return (#[], [])
+  | .tcons a b, ns => do
+    let (s1, a) ← expr L act a ns
+    let (s2, b) ← expr L act b ns
+    return (s1 ++ s2, a ++ b)
+  | @Exp.call _ ps t name hint body args, ns => do
+    let (s1, xs0) ← expr L act args ns
+    let pts := Ty.leavesL ps
+    if hint == .cold then
+      -- the scalar function, on the running lanes one by one
+      let (cname, isTup) ← funDef ps t name hint (fun m ns' => Mathri.Emit.expr m body ns')
+      let mut pre := s1
+      let mut xs := #[]
+      for (ty, x) in pts.zip xs0 do
+        let (s, x) ← named L ty x
+        pre := pre ++ s
+        xs := xs.push x
+      let k ← fresh
+      let lane (ty : Ty) (x : String) : String :=
+        if ty matches .bool then s!"({x}[{k}] != 0)" else s!"{x}[{k}]"
+      let call := s!"{cname}({", ".intercalate ((pts.zip xs.toList).map fun (ty, x) => lane ty x)})"
+      let vs ← t.leaves.mapM fun _ => fresh
+      for (ty, v) in t.leaves.zip vs do
+        let vt ← vty L ty
+        pre := pre.push s!"{vt} {v} = {splat L vt "0"};"
+      let r ← fresh
+      let rty ← if isTup then pure s!"struct {cname}_r" else tyM t
+      let mut put := #[s!"const {rty} {r} = {call};"]
+      for (ty, v, j) in t.leaves.zip (vs.zip (List.range vs.length)) do
+        let x := if isTup then s!"{r}.r{j}" else r
+        put := put.push (if ty matches .bool then s!"{v}[{k}] = -{x};" else s!"{v}[{k}] = {x};")
+      let body' := match act with
+        | some m => #[s!"if ({m}[{k}]) \{"] ++ indent put ++ #["}"]
+        | none => put
+      return (pre ++ #[s!"for (int {k} = 0; {k} < {L}; {k}++) \{"] ++ indent body' ++ #["}"], vs)
+    -- a vector function, given the mask of the running lanes
+    let vname := s!"{name}_x{L}"
+    let cname := s!"mathri_{vname}"
+    let isTup := match t with | .tup _ => true | _ => false
+    let st ← get
+    set ({ funs := st.funs } : St)
+    let pnames := (List.range pts.length).map (s!"p{·}")
+    let (lines, r) ← expr L (some "act") body (split ps pnames).reverse
+    let st' ← get
+    set { st with funs := st'.funs }
+    let rty ← if isTup then pure s!"struct {cname}_r" else vty L t
+    let mut params := #[]
+    let mut voids := #[]
+    for (ty, p) in pts.zip pnames do
+      params := params.push s!"{← vty L ty} {p}"
+      if !st'.used.contains p then voids := voids.push s!"(void){p};"
+    params := params.push s!"mathri_m32x{L} act"
+    if !st'.used.contains "act" then voids := voids.push "(void)act;"
+    let mut text := ""
+    if isTup then
+      let mut fields := #[]
+      for (ty, j) in t.leaves.zip (List.range t.leaves.length) do
+        fields := fields.push s!"{← vty L ty} r{j};"
+      text := s!"struct {cname}_r \{ {" ".intercalate fields.toList} };\n"
+    let ret ← if isTup then pure s!"return (struct {cname}_r)\{ {", ".intercalate r} };"
+      else pure s!"return {← one r};"
+    let body' := st'.tabs.map (·.2.2) ++ voids ++ lines.push ret
+    let attr := match hint with
+      | .hot => "inline __attribute__((always_inline)) "
+      | .cold => "__attribute__((noinline, cold)) "
+      | .dontCare => ""
+    text := text ++ s!"static {attr}{rty} {cname}({", ".intercalate params.toList}) \{\n" ++
+      "\n".intercalate (indent body').toList ++ "\n}\n"
+    match (← get).funs.find? (·.1 == vname) with
+    | some (_, t') => if t' != text then throw s!"two functions named '{vname}'"
+    | none => modify fun st => { st with funs := st.funs.push (vname, text) }
+    let v ← fresh
+    let m := act.getD (splat L s!"mathri_m32x{L}" "-1")
+    let c := s!"{cname}({", ".intercalate (xs0 ++ [m])})"
+    let stmts := s1.push s!"const {rty} {v} = {c};"
+    return (stmts, if isTup then (List.range t.leaves.length).map (s!"{v}.r{·}") else [v])
+where
+  one' {Γ : List Ty} {t : Ty} (e : Exp Γ t) (ns : List (List String)) : M (Array String × String) := do
+    let (s, x) ← expr L act e ns
+    return (s, ← one x)
+  bin {Γ : List Ty} {t : Ty} (op : String) (a b : Exp Γ t) (ns : List (List String)) :
+      M (Array String × List String) := do
+    let (s1, a) ← one' a ns
+    let (s2, b) ← one' b ns
+    return (s1 ++ s2, [s!"({a} {op} {b})"])
+  un {Γ : List Ty} {t : Ty} (f : String → String) (a : Exp Γ t) (ns : List (List String)) :
+      M (Array String × List String) := do
+    let (s1, a) ← one' a ns
+    return (s1, [f a])
+
+/-- The vector types, and the operations C does not spell as operators, for 2 and 4 lanes. -/
+def prelude : String := Id.run do
+  let mut out := "
+#ifndef __has_builtin
+#define __has_builtin(x) 0
+#endif
+"
+  for L in [2, 4] do
+    for (e, c, w) in [("f32", "float", 4), ("f64", "double", 8), ("u32", "uint32_t", 4),
+        ("u64", "uint64_t", 8), ("m32", "int32_t", 4), ("i64", "int64_t", 8)] do
+      out := out ++ s!"typedef {c} mathri_{e}x{L} __attribute__((vector_size({w * L})));\n"
+    let m := s!"mathri_m32x{L}"
+    -- the blend: lanes of `a` where `m` is set, of `b` elsewhere
+    for (e, w) in [("f32", 32), ("f64", 64), ("u32", 32), ("u64", 64), ("m32", 32)] do
+      let t := s!"mathri_{e}x{L}"
+      let u := s!"mathri_u{w}x{L}"
+      let mw := if w = 32 then s!"({u})m" else s!"({u})__builtin_convertvector(m, mathri_i64x{L})"
+      out := out ++ s!"
+static inline __attribute__((unused)) {t} mathri_sel_{e}x{L}({m} m, {t} a, {t} b) \{
+  const {u} w = {mw};
+  return ({t})((({u})a & w) | (({u})b & ~w));
+}
+"
+    out := out ++ s!"
+static inline __attribute__((unused)) int mathri_any_m32x{L}({m} m) \{
+#if __has_builtin(__builtin_reduce_or) && !defined(MATHRI_VEC_FALLBACK)
+  return __builtin_reduce_or(m) != 0;
+#else
+  int32_t r = 0;
+  for (int i = 0; i < {L}; i++) r |= m[i];
+  return r != 0;
+#endif
+}
+"
+    for (e, f) in [("f32", "__builtin_fmaf"), ("f64", "__builtin_fma")] do
+      let t := s!"mathri_{e}x{L}"
+      out := out ++ s!"
+static inline __attribute__((unused)) {t} mathri_fma_{e}x{L}({t} a, {t} b, {t} c) \{
+#if __has_builtin(__builtin_elementwise_fma) && !defined(MATHRI_VEC_FALLBACK)
+  return __builtin_elementwise_fma(a, b, c);
+#else
+  {t} r = a;
+  for (int i = 0; i < {L}; i++) r[i] = {f}(a[i], b[i], c[i]);
+  return r;
+#endif
+}
+"
+  return out
+
+/-- The public typedefs, for the header. -/
+def headerTypes : String :=
+  "#include <stdint.h>\n" ++
+  "typedef float mathri_f32x4 __attribute__((vector_size(16)));\n" ++
+  "typedef double mathri_f64x2 __attribute__((vector_size(16)));\n"
+
+/-- The definition of a public vector function `head` on `L` lanes, preceded by the functions it
+calls that `funs` does not hold yet. -/
+def defn {Γ : List Ty} {t : Ty} (L : Nat) (head : String) (body : Exp Γ t) (ns : List (List String))
+    (funs : Funs) : Except String (String × Funs) := do
+  let ((lines, r), st) ← (expr L none body ns).run { funs }
+  let x ← (one r).run' st
+  let lines := st.tabs.map (·.2.2) ++ lines.push s!"return {x};"
+  let new := (st.funs.extract funs.size st.funs.size).toList.map (·.2 ++ "\n")
+  return ("".intercalate new ++ head ++ " {\n" ++ "\n".intercalate (indent lines).toList ++ "\n}\n",
+    st.funs)
+
+/-- `mathri_f32x4 NAME_x4(mathri_f32x4 x)`. -/
+def fn1 (f : Fn1) (funs : Funs := #[]) : Except String (String × Funs) :=
+  defn 4 s!"mathri_f32x4 {f.name}_x4(mathri_f32x4 x)" f.body [["x"]] funs
+
+/-- `mathri_f64x2 NAME_x2(mathri_f64x2 x)`. -/
+def fn1d (f : Fn1D) (funs : Funs := #[]) : Except String (String × Funs) :=
+  defn 2 s!"mathri_f64x2 {f.name}_x2(mathri_f64x2 x)" f.body [["x"]] funs
+
+end Mathri.Emit.Vec

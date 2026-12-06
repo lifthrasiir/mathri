@@ -77,4 +77,5 @@ import Mathri.Sin.C64FnCR
 import Mathri.TMD.Sinf
 import Mathri.TMD.Sin
 import Mathri.Emit.C
+import Mathri.Emit.CVec
 import Mathri.Gen.All

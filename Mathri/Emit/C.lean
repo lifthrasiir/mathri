@@ -171,6 +171,46 @@ def fin (m : Mode) : Array String × List String → M (Array String × List Str
   | (s, r) => do
     if m.isSome && !r.isEmpty then return (s.push (← ret m r), []) else return (s, r)
 
+/-- Print the function `name`, whose body `print` prints, once for the file (a `static` C function, a `struct`
+for a tuple result), and give its C name and whether it returns a tuple. -/
+def funDef (ps : List Ty) (t : Ty) (name : String) (hint : Inline)
+    (print : Mode → List (List String) → M (Array String × List String)) : M (String × Bool) := do
+  if name.isEmpty || !name.all (fun c => c.isAlphanum || c == '_') then
+    throw s!"function name '{name}' is not a C identifier"
+  let cname := s!"mathri_{name}"
+  let isTup := match t with | .tup _ => true | _ => false
+  -- the definition, printed with a fresh state but the file's functions
+  let st ← get
+  set ({ funs := st.funs } : St)
+  let pts := Ty.leavesL ps
+  let pnames := (List.range pts.length).map (s!"p{·}")
+  let m' : Mode := some (if isTup then s!"{cname}_r" else "")
+  let (lines, _) ← fin m' (← print m' (split ps pnames).reverse)
+  let st' ← get
+  set { st with funs := st'.funs }
+  let rty ← if isTup then pure s!"struct {cname}_r" else tyM t
+  let mut params := #[]
+  let mut voids := #[]
+  for (ty, p) in pts.zip pnames do
+    params := params.push s!"{← tyM ty} {p}"
+    if !st'.used.contains p then voids := voids.push s!"(void){p};"
+  let mut text := ""
+  if isTup then
+    let mut fields := #[]
+    for (ty, j) in t.leaves.zip (List.range t.leaves.length) do fields := fields.push s!"{← tyM ty} r{j};"
+    text := s!"struct {cname}_r \{ {" ".intercalate fields.toList} };\n"
+  let ps' := if params.isEmpty then "void" else ", ".intercalate params.toList
+  let body' := st'.tabs.map (·.2.2) ++ voids ++ lines
+  let attr := match hint with
+    | .hot => "inline __attribute__((always_inline)) "
+    | .cold => "__attribute__((noinline, cold)) "
+    | .dontCare => ""
+  text := text ++ s!"static {attr}{rty} {cname}({ps'}) \{\n" ++ "\n".intercalate (indent body').toList ++ "\n}\n"
+  match (← get).funs.find? (·.1 == name) with
+  | some (_, t') => if t' != text then throw s!"two functions named '{name}'"
+  | none => modify fun st => { st with funs := st.funs.push (name, text) }
+  return (cname, isTup)
+
 /-- An expression: the statements to run first, and the C expressions of its scalar components
 (one for a scalar). In tail position (`mode ≠ none`) the statements end in `return` and no
 expression is left. -/
@@ -356,41 +396,9 @@ def expr (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List String)
     let (s2, b) ← expr none b ns
     return (s1 ++ s2, a ++ b)
   | @Exp.call _ ps t name hint body args, ns => do
-    if name.isEmpty || !name.all (fun c => c.isAlphanum || c == '_') then
-      throw s!"function name '{name}' is not a C identifier"
     let (s1, xs0) ← expr none args ns
-    let cname := s!"mathri_{name}"
-    let isTup := match t with | .tup _ => true | _ => false
-    -- the definition, printed with a fresh state but the file's functions
-    let st ← get
-    set ({ funs := st.funs } : St)
-    let pts := Ty.leavesL ps
-    let pnames := (List.range pts.length).map (s!"p{·}")
-    let m' : Mode := some (if isTup then s!"{cname}_r" else "")
-    let (lines, _) ← fin m' (← expr m' body (split ps pnames).reverse)
-    let st' ← get
-    set { st with funs := st'.funs }
+    let (cname, isTup) ← funDef ps t name hint (fun m ns' => expr m body ns')
     let rty ← if isTup then pure s!"struct {cname}_r" else tyM t
-    let mut params := #[]
-    let mut voids := #[]
-    for (ty, p) in pts.zip pnames do
-      params := params.push s!"{← tyM ty} {p}"
-      if !st'.used.contains p then voids := voids.push s!"(void){p};"
-    let mut text := ""
-    if isTup then
-      let mut fields := #[]
-      for (ty, j) in t.leaves.zip (List.range t.leaves.length) do fields := fields.push s!"{← tyM ty} r{j};"
-      text := s!"struct {cname}_r \{ {" ".intercalate fields.toList} };\n"
-    let ps' := if params.isEmpty then "void" else ", ".intercalate params.toList
-    let body' := st'.tabs.map (·.2.2) ++ voids ++ lines
-    let attr := match hint with
-      | .hot => "inline __attribute__((always_inline)) "
-      | .cold => "__attribute__((noinline, cold)) "
-      | .dontCare => ""
-    text := text ++ s!"static {attr}{rty} {cname}({ps'}) \{\n" ++ "\n".intercalate (indent body').toList ++ "\n}\n"
-    match (← get).funs.find? (·.1 == name) with
-    | some (_, t') => if t' != text then throw s!"two functions named '{name}'"
-    | none => modify fun st => { st with funs := st.funs.push (name, text) }
     -- the call
     let v ← fresh
     let c := s!"{cname}({", ".intercalate xs0})"

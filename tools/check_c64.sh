@@ -33,6 +33,18 @@ while read -r name p; do
   fi
 done < "$out/manifest64.txt"
 
+# SPMD: every NAME_x2 against NAME, bit for bit, on random words and (with SIN_WC) the hard cases;
+# also with the portable fallbacks (MATHRI_VEC_FALLBACK).
+$CC $CFLAGS -DMATHRI_VEC_FALLBACK -c "$out/mathri.c" -o "$out/mathri_fb.o"
+while read -r name p; do
+  for o in mathri mathri_fb; do
+    $CC $CFLAGS -D_POSIX_C_SOURCE=200809L -DFN=$name -I"$out" tests/vec_sin64.c "$out/$o.o" -lpthread \
+      -o "$out/vec64_$name"
+    if [[ $p == cr && -n ${SIN_WC:-} ]]; then "$out/vec64_$name" $n $ncpu < "$SIN_WC"
+    else "$out/vec64_$name" $n $ncpu < /dev/null; fi
+  done
+done < "$out/manifest64.txt"
+
 # Differential: the C against FloatLib's semantics, bit for bit.
 # The correctly rounded functions get fewer words: the interpreter is slow on their accurate path.
 nd=20000 ndcr=1000

@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Emit the certified C, check the build contract, run the exhaustive test of every function on its
-# whole domain and the differential test of the printer.
+# whole domain, the test of its SPMD version against it, and the differential test of the printer.
 # Usage: tools/check_c.sh [OUTDIR]   (default build/c)
 set -eu
 cd "${0:A:h}/.."
@@ -32,6 +32,17 @@ while read -r name M p; do
       -lm -lpthread -o "$out/exhaustive_$name"
     "$out/exhaustive_$name" $M $p $ncpu
   fi
+done < "$out/manifest.txt"
+
+# SPMD: every NAME_x4 against NAME on every word, bit for bit; also with the portable fallbacks
+# (MATHRI_VEC_FALLBACK: no clang vector builtins, as with GCC).
+$CC $CFLAGS -DMATHRI_VEC_FALLBACK -c "$out/mathri.c" -o "$out/mathri_fb.o"
+while read -r name M p; do
+  for o in mathri mathri_fb; do
+    $CC $CFLAGS -D_POSIX_C_SOURCE=200809L -DFN=$name -I"$out" tests/vec_sinf.c "$out/$o.o" -lpthread \
+      -o "$out/vec_$name"
+    "$out/vec_$name" $ncpu
+  done
 done < "$out/manifest.txt"
 
 # Differential: the C against FloatLib's semantics, bit for bit (NaN payloads included, which match
