@@ -93,6 +93,8 @@ structure St where
   funs : Array (String × String) := #[]
   /-- The vector printer's constants of the function, by vector type: the scalar literals. -/
   vk : Array (String × Array String) := #[]
+  /-- The vector printer's bounds on its named words: the value is below `2 ^ b`. -/
+  bnd : Std.HashMap String Nat := {}
 
 abbrev M := StateT St (Except String)
 

@@ -34,13 +34,15 @@ while read -r name M p; do
   fi
 done < "$out/manifest.txt"
 
-# SPMD: every NAME_xL (L = 4, 8, 16) against NAME on every word, bit for bit; also with the ISA shim
-# (MATHRI_VEC_NO_BUILTINS: intrinsics in place of clang's vector builtins, as with GCC) and with
-# per-lane code only (MATHRI_VEC_FALLBACK).
+# SPMD: every NAME_xL (L = 4, 8, 16) against NAME on every word, bit for bit: with the target's
+# layer (NEON on AArch64), the reference layer (MATHRI_VEC_REFERENCE), the reference layer without
+# clang's vector builtins (MATHRI_VEC_NO_BUILTINS, as with GCC) and per-lane code only
+# (MATHRI_VEC_FALLBACK).
+$CC $CFLAGS -DMATHRI_VEC_REFERENCE -c "$out/mathri.c" -o "$out/mathri_ref.o"
 $CC $CFLAGS -DMATHRI_VEC_NO_BUILTINS -c "$out/mathri.c" -o "$out/mathri_nb.o"
 $CC $CFLAGS -DMATHRI_VEC_FALLBACK -c "$out/mathri.c" -o "$out/mathri_fb.o"
 while read -r name M p; do
-  for o in mathri mathri_nb mathri_fb; do
+  for o in mathri mathri_ref mathri_nb mathri_fb; do
     for L in 4 8 16; do
       $CC $CFLAGS -D_POSIX_C_SOURCE=200809L -DFN=$name -DLANES=$L -I"$out" tests/vec_sinf.c "$out/$o.o" \
         -lpthread -o "$out/vec_$name"
