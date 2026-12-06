@@ -27,9 +27,11 @@ structure Entry where
   manifest : String
   /-- Whether the function is binary64 (`manifest64.txt`). -/
   is64 : Bool := false
-  /-- The SPMD version, `NAME_x4` (binary32) or `NAME_x2` (binary64): definition and declaration. -/
-  vcode : Funs → Except String (String × Funs)
-  vproto : String
+  /-- The SPMD versions, `NAME_xL` for each lane count: definition and declaration. -/
+  vcode : Nat → Funs → Except String (String × Funs)
+  vproto : Nat → String
+  /-- The lane counts of the SPMD versions. -/
+  lanes : List Nat
 
 
 def ratStr (q : ℚ) : String :=
@@ -39,8 +41,9 @@ def entry (c : CertifiedSin) : Entry where
   name := c.fn.name
   code := fun fs => fn1 c.fn fs
   proto := s!"float {c.fn.name}(float x)"
-  vcode := fun fs => Vec.fn1 c.fn fs
-  vproto := s!"mathri_f32x4 {c.fn.name}_x4(mathri_f32x4 x)"
+  vcode := fun L fs => Vec.fn1 L c.fn fs
+  vproto := Vec.proto1 c.fn.name
+  lanes := Vec.lanes32
   doc := s!"/* {c.fn.name}: for every finite binary32 x with |x| <= {ratStr c.M}, the result is finite and
    |{c.fn.name}(x) - sin(x)| <= 2^{c.p} ulp(sin(x)).  Lean: {c.theorem_} */\n"
   manifest := s!"{c.fn.name} {ratStr c.M} {c.p}"
@@ -49,8 +52,9 @@ def entryFull (c : CertifiedSinFull) : Entry where
   name := c.fn.name
   code := fun fs => fn1 c.fn fs
   proto := s!"float {c.fn.name}(float x)"
-  vcode := fun fs => Vec.fn1 c.fn fs
-  vproto := s!"mathri_f32x4 {c.fn.name}_x4(mathri_f32x4 x)"
+  vcode := fun L fs => Vec.fn1 L c.fn fs
+  vproto := Vec.proto1 c.fn.name
+  lanes := Vec.lanes32
   doc := s!"/* {c.fn.name}: for every finite binary32 x the result is finite and
    |{c.fn.name}(x) - sin(x)| <= 2^{c.p} ulp(sin(x)); NaN and infinities give NaN; +-0 give +-0.
    Lean: {c.theorem_} */\n"
@@ -60,8 +64,9 @@ def entryCR (c : CertifiedSinCR) : Entry where
   name := c.fn.name
   code := fun fs => fn1 c.fn fs
   proto := s!"float {c.fn.name}(float x)"
-  vcode := fun fs => Vec.fn1 c.fn fs
-  vproto := s!"mathri_f32x4 {c.fn.name}_x4(mathri_f32x4 x)"
+  vcode := fun L fs => Vec.fn1 L c.fn fs
+  vproto := Vec.proto1 c.fn.name
+  lanes := Vec.lanes32
   doc := s!"/* {c.fn.name}: for every finite binary32 x the result is sin(x) correctly rounded to
    nearest-even; NaN and infinities give NaN; +-0 give +-0.
    Lean: {c.theorem_} (axiom: Mathri.TMD.sinf_tmd) */\n"
@@ -71,8 +76,9 @@ def entry64 (c : CertifiedSin64) : Entry where
   name := c.fn.name
   code := fun fs => fn1d c.fn fs
   proto := s!"double {c.fn.name}(double x)"
-  vcode := fun fs => Vec.fn1d c.fn fs
-  vproto := s!"mathri_f64x2 {c.fn.name}_x2(mathri_f64x2 x)"
+  vcode := fun L fs => Vec.fn1d L c.fn fs
+  vproto := Vec.proto1d c.fn.name
+  lanes := Vec.lanes64
   doc := s!"/* {c.fn.name}: for every finite binary64 x the result is finite and
    |{c.fn.name}(x) - sin(x)| <= 2^{c.p} ulp(sin(x)); NaN and infinities give NaN; +-0 give +-0.
    Lean: {c.theorem_} */\n"
@@ -83,8 +89,9 @@ def entry64CR (c : CertifiedSin64CR) : Entry where
   name := c.fn.name
   code := fun fs => fn1d c.fn fs
   proto := s!"double {c.fn.name}(double x)"
-  vcode := fun fs => Vec.fn1d c.fn fs
-  vproto := s!"mathri_f64x2 {c.fn.name}_x2(mathri_f64x2 x)"
+  vcode := fun L fs => Vec.fn1d L c.fn fs
+  vproto := Vec.proto1d c.fn.name
+  lanes := Vec.lanes64
   doc := s!"/* {c.fn.name}: for every finite binary64 x the result is sin(x) correctly rounded to
    nearest-even; NaN and infinities give NaN; +-0 give +-0.
    Lean: {c.theorem_} (axiom: Mathri.TMD.sin_tmd) */\n"
@@ -107,10 +114,13 @@ def main (args : List String) : IO UInt32 := do
     match c.code funs with
     | .ok (s, fs) => src := src ++ "\n" ++ c.doc ++ s; funs := fs
     | .error e => IO.eprintln s!"{c.name}: {e}"; return 1
-    match c.vcode funs with
-    | .ok (s, fs) => src := src ++ "\n/* " ++ c.name ++ ", lane by lane. */\n" ++ s; funs := fs
-    | .error e => IO.eprintln s!"{c.name} (vector): {e}"; return 1
-    hdr := hdr ++ c.doc ++ c.proto ++ ";\n" ++ c.vproto ++ ";  /* the same, lane by lane */\n\n"
+    hdr := hdr ++ c.doc ++ c.proto ++ ";\n/* the same, lane by lane: */\n"
+    for L in c.lanes do
+      match c.vcode L funs with
+      | .ok (s, fs) => src := src ++ s!"\n/* {c.name}, lane by lane on {L} lanes. */\n" ++ s; funs := fs
+      | .error e => IO.eprintln s!"{c.name} (x{L}): {e}"; return 1
+      hdr := hdr ++ c.vproto L ++ ";\n"
+    hdr := hdr ++ "\n"
     if c.is64 then manifest64 := manifest64 ++ c.manifest ++ "\n"
     else manifest := manifest ++ c.manifest ++ "\n"
   hdr := hdr ++ "#endif\n"

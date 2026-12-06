@@ -1,10 +1,11 @@
-/* The SPMD function FN_x2 against the scalar FN, bit for bit.  Random pairs of lanes drawn from
- * different classes (any word; |x| in [2^-30, 2^40); |x| >= 2^500; tiny), so the lanes of a call
- * mostly take different branches; then, with a file of hard-to-round inputs (CORE-MATH's sin.wc
- * format: one double per line, `#` comments) on stdin, each of them in either lane next to a random
- * word, and in both lanes with its negation, so the rare accurate path runs in one lane or both.
+/* The SPMD function FN_xL (L = LANES, default 2) against the scalar FN, bit for bit.  Random
+ * lanes drawn from different classes (any word; |x| in [2^-30, 2^40); |x| >= 2^500; tiny), so the
+ * lanes of a call mostly take different branches; then, with a file of hard-to-round inputs
+ * (CORE-MATH's sin.wc format: one double per line, `#` comments) on stdin, each of them in one lane
+ * among random words (each lane in turn), and in every lane (with alternating signs), so the rare
+ * accurate path runs in one lane or all.
  *
- * Usage: vec_sin64 N THREADS [< sin.wc]   Build: see tools/check_c64.sh (-DFN=name).
+ * Usage: vec_sin64 N THREADS [< sin.wc]   Build: see tools/check_c64.sh (-DFN=name [-DLANES=L]).
  */
 #include <math.h>
 #include <pthread.h>
@@ -19,9 +20,13 @@
 #ifndef FN
 #error "build with -DFN=<function name>"
 #endif
+#ifndef LANES
+#define LANES 2
+#endif
 #define CAT2(a, b) a##b
 #define CAT(a, b) CAT2(a, b)
-#define FNV CAT(FN, _x2)
+#define FNV CAT(FN, CAT(_x, LANES))
+#define VT CAT(mathri_f64x, LANES)
 #define STR2(x) #x
 #define STR(x) STR2(x)
 
@@ -59,21 +64,30 @@ typedef struct {
   double first_bad;
 } job;
 
-static void check(job *j, double a, double b) {
-  mathri_f64x2 y = FNV((mathri_f64x2){a, b});
-  j->count += 2;
-  if (u_of(y[0]) != u_of(FN(a)) && j->bad++ == 0) j->first_bad = a;
-  if (u_of(y[1]) != u_of(FN(b)) && j->bad++ == 0) j->first_bad = b;
+static void check(job *j, const double *in) {
+  VT x;
+  for (int l = 0; l < LANES; l++) x[l] = in[l];
+  VT y = FNV(x);
+  j->count += LANES;
+  for (int l = 0; l < LANES; l++)
+    if (u_of(y[l]) != u_of(FN(in[l])) && j->bad++ == 0) j->first_bad = in[l];
 }
 
 static void *run(void *arg) {
   job *j = arg;
   uint64_t s = j->seed;
-  for (uint64_t i = 0; i < j->n; i++) check(j, rand_class(&s), rand_class(&s));
+  double in[LANES];
+  for (uint64_t i = 0; i < j->n; i++) {
+    for (int l = 0; l < LANES; l++) in[l] = rand_class(&s);
+    check(j, in);
+  }
   for (size_t i = j->hlo; i < j->hhi; i++) {
-    check(j, hard[i], rand_class(&s));
-    check(j, rand_class(&s), hard[i]);
-    check(j, hard[i], -hard[i]);
+    for (int k = 0; k < LANES; k++) {
+      for (int l = 0; l < LANES; l++) in[l] = l == k ? hard[i] : rand_class(&s);
+      check(j, in);
+    }
+    for (int l = 0; l < LANES; l++) in[l] = l % 2 ? -hard[i] : hard[i];
+    check(j, in);
   }
   return NULL;
 }
@@ -112,7 +126,7 @@ int main(int argc, char **argv) {
     count += js[i].count;
     bad += js[i].bad;
   }
-  printf("%s_x2: %llu of %llu lanes differ from %s (%zu hard inputs)\n", STR(FN),
+  printf("%s_x%d: %llu of %llu lanes differ from %s (%zu hard inputs)\n", STR(FN), LANES,
          (unsigned long long)bad, (unsigned long long)count, STR(FN), nhard);
   return bad != 0;
 }

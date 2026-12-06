@@ -34,14 +34,16 @@ while read -r name M p; do
   fi
 done < "$out/manifest.txt"
 
-# SPMD: every NAME_x4 against NAME on every word, bit for bit; also with the portable fallbacks
+# SPMD: every NAME_xL (L = 4, 8, 16) against NAME on every word, bit for bit; also with the portable fallbacks
 # (MATHRI_VEC_FALLBACK: no clang vector builtins, as with GCC).
 $CC $CFLAGS -DMATHRI_VEC_FALLBACK -c "$out/mathri.c" -o "$out/mathri_fb.o"
 while read -r name M p; do
   for o in mathri mathri_fb; do
-    $CC $CFLAGS -D_POSIX_C_SOURCE=200809L -DFN=$name -I"$out" tests/vec_sinf.c "$out/$o.o" -lpthread \
-      -o "$out/vec_$name"
-    "$out/vec_$name" $ncpu
+    for L in 4 8 16; do
+      $CC $CFLAGS -D_POSIX_C_SOURCE=200809L -DFN=$name -DLANES=$L -I"$out" tests/vec_sinf.c "$out/$o.o" \
+        -lpthread -o "$out/vec_$name"
+      "$out/vec_$name" $ncpu
+    done
   done
 done < "$out/manifest.txt"
 

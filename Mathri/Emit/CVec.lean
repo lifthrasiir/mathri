@@ -1,5 +1,6 @@
 /-
-The SPMD printer: a MathriIR program printed as C on vectors of `L` lanes, each lane running the
+The SPMD printer: a MathriIR program printed as C on vectors of `L` lanes (128-, 256- and 512-bit
+vectors: `lanes32`, `lanes64`), each lane running the
 program on its own input. Trusted, like `Mathri.Emit.C`: lane `i` of every printed value must be
 the value `Exp.evalP` gives on lane `i` of the inputs, so that every lane inherits the scalar
 function's theorem.
@@ -322,14 +323,19 @@ where
     let (s1, a) ← one' a ns
     return (s1, [f a])
 
-/-- The vector types, and the operations C does not spell as operators, for 2 and 4 lanes. -/
+/-- The lane counts printed: 128-, 256- and 512-bit vectors of binary32 (4, 8, 16 lanes) and of
+binary64 (2, 4, 8 lanes). -/
+def lanes32 : List Nat := [4, 8, 16]
+def lanes64 : List Nat := [2, 4, 8]
+
+/-- The vector types, and the operations C does not spell as operators, for 2 to 16 lanes. -/
 def prelude : String := Id.run do
   let mut out := "
 #ifndef __has_builtin
 #define __has_builtin(x) 0
 #endif
 "
-  for L in [2, 4] do
+  for L in [2, 4, 8, 16] do
     for (e, c, w) in [("f32", "float", 4), ("f64", "double", 8), ("u32", "uint32_t", 4),
         ("u64", "uint64_t", 8), ("m32", "int32_t", 4), ("i64", "int64_t", 8)] do
       out := out ++ s!"typedef {c} mathri_{e}x{L} __attribute__((vector_size({w * L})));\n"
@@ -372,10 +378,13 @@ static inline __attribute__((unused)) {t} mathri_fma_{e}x{L}({t} a, {t} b, {t} c
   return out
 
 /-- The public typedefs, for the header. -/
-def headerTypes : String :=
-  "#include <stdint.h>\n" ++
-  "typedef float mathri_f32x4 __attribute__((vector_size(16)));\n" ++
-  "typedef double mathri_f64x2 __attribute__((vector_size(16)));\n"
+def headerTypes : String := Id.run do
+  let mut out := "#include <stdint.h>\n"
+  for L in lanes32 do
+    out := out ++ s!"typedef float mathri_f32x{L} __attribute__((vector_size({4 * L})));\n"
+  for L in lanes64 do
+    out := out ++ s!"typedef double mathri_f64x{L} __attribute__((vector_size({8 * L})));\n"
+  return out
 
 /-- The definition of a public vector function `head` on `L` lanes, preceded by the functions it
 calls that `funs` does not hold yet. -/
@@ -388,12 +397,18 @@ def defn {Γ : List Ty} {t : Ty} (L : Nat) (head : String) (body : Exp Γ t) (ns
   return ("".intercalate new ++ head ++ " {\n" ++ "\n".intercalate (indent lines).toList ++ "\n}\n",
     st.funs)
 
-/-- `mathri_f32x4 NAME_x4(mathri_f32x4 x)`. -/
-def fn1 (f : Fn1) (funs : Funs := #[]) : Except String (String × Funs) :=
-  defn 4 s!"mathri_f32x4 {f.name}_x4(mathri_f32x4 x)" f.body [["x"]] funs
+/-- The declaration of `NAME_xL` on binary32 lanes. -/
+def proto1 (name : String) (L : Nat) : String := s!"mathri_f32x{L} {name}_x{L}(mathri_f32x{L} x)"
 
-/-- `mathri_f64x2 NAME_x2(mathri_f64x2 x)`. -/
-def fn1d (f : Fn1D) (funs : Funs := #[]) : Except String (String × Funs) :=
-  defn 2 s!"mathri_f64x2 {f.name}_x2(mathri_f64x2 x)" f.body [["x"]] funs
+/-- The declaration of `NAME_xL` on binary64 lanes. -/
+def proto1d (name : String) (L : Nat) : String := s!"mathri_f64x{L} {name}_x{L}(mathri_f64x{L} x)"
+
+/-- `mathri_f32xL NAME_xL(mathri_f32xL x)`. -/
+def fn1 (L : Nat) (f : Fn1) (funs : Funs := #[]) : Except String (String × Funs) :=
+  defn L (proto1 f.name L) f.body [["x"]] funs
+
+/-- `mathri_f64xL NAME_xL(mathri_f64xL x)`. -/
+def fn1d (L : Nat) (f : Fn1D) (funs : Funs := #[]) : Except String (String × Funs) :=
+  defn L (proto1d f.name L) f.body [["x"]] funs
 
 end Mathri.Emit.Vec
