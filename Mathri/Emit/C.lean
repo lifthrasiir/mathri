@@ -7,8 +7,8 @@ Build contract, enforced by the prelude where C can see it:
 * `FLT_EVAL_METHOD == 0`: `float` operations round to binary32 (`#error` otherwise);
 * hardware FMA: `__FMA__` or `__ARM_FEATURE_FMA` (`#error` otherwise), so `__builtin_fmaf` and
   `__builtin_fma` are one fused instruction and never a library call;
-* no contraction: `#pragma STDC FP_CONTRACT OFF`, and the documented flag `-ffp-contract=off`
-  for compilers that ignore the pragma (GCC);
+* no contraction: `#pragma STDC FP_CONTRACT OFF` (not printed for GCC, which ignores it and warns),
+  and the documented flag `-ffp-contract=off` for compilers that ignore the pragma (GCC);
 * not `-ffast-math` (`#error` on `__FAST_MATH__`);
 * round-to-nearest-even, the C default; the functions do not change the environment.
 
@@ -481,7 +481,10 @@ def prelude : String := "#include <stdint.h>
 #if INT_MAX > 0x7fffffff
 #error \"mathri: uint32_t arithmetic must not promote to int\"
 #endif
+/* GCC ignores the pragma (and warns): there the documented flag -ffp-contract=off does it. */
+#if !defined(__GNUC__) || defined(__clang__)
 #pragma STDC FP_CONTRACT OFF
+#endif
 
 static inline uint32_t mathri_bits(float f) {
   union { float f; uint32_t u; } v;

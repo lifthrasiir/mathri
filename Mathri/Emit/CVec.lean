@@ -328,17 +328,60 @@ binary64 (2, 4, 8 lanes). -/
 def lanes32 : List Nat := [4, 8, 16]
 def lanes64 : List Nat := [2, 4, 8]
 
+/-- `MATHRI_VEC256` and `MATHRI_VEC512`: the public functions on 256- and 512-bit vectors exist where
+the target has registers that wide (on x86, AVX and AVX-512F), so that the calling convention of a
+public function does not depend on the compiler's flags; elsewhere (AArch64, whose convention does
+not) they all exist. -/
+def widthGuards : String := "
+#if !(defined(__x86_64__) || defined(__i386__)) || defined(__AVX__)
+#define MATHRI_VEC256 1
+#endif
+#if !(defined(__x86_64__) || defined(__i386__)) || defined(__AVX512F__)
+#define MATHRI_VEC512 1
+#endif
+"
+
+/-- The guard of the public functions on vectors of this many bytes, if any. -/
+def guard (bytes : Nat) : Option String :=
+  if bytes ≤ 16 then none else if bytes ≤ 32 then some "MATHRI_VEC256" else some "MATHRI_VEC512"
+
 /-- The vector types, and the operations C does not spell as operators, for 2 to 16 lanes. -/
 def prelude : String := Id.run do
   let mut out := "
 #ifndef __has_builtin
 #define __has_builtin(x) 0
 #endif
+" ++ widthGuards ++ "
+/* GCC warns (-Wpsabi) when a vector wider than the target's registers is passed by value. Only
+   static functions here take such vectors (the public ones of a width exist only where the target
+   has its registers), so the calling convention is the compiler's own business. */
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic ignored \"-Wpsabi\"
+#endif
+
+/* The ISA shim, for compilers without clang's vector builtins (GCC) or with MATHRI_VEC_NO_BUILTINS:
+   FMA by x86 or NEON intrinsics. MATHRI_VEC_FALLBACK leaves only per-lane code. */
+#if !defined(MATHRI_VEC_FALLBACK) && defined(__FMA__) && (defined(__x86_64__) || defined(__i386__))
+#include <immintrin.h>
+#define MATHRI_X86_FMA 1
+#endif
+#if !defined(MATHRI_VEC_FALLBACK) && defined(__aarch64__) && defined(__ARM_NEON)
+#include <arm_neon.h>
+#define MATHRI_NEON_FMA 1
+#endif
+#if __has_builtin(__builtin_elementwise_fma) && !defined(MATHRI_VEC_NO_BUILTINS) && !defined(MATHRI_VEC_FALLBACK)
+#define MATHRI_BUILTIN_FMA 1
+#endif
+#if __has_builtin(__builtin_reduce_or) && !defined(MATHRI_VEC_NO_BUILTINS) && !defined(MATHRI_VEC_FALLBACK)
+#define MATHRI_BUILTIN_REDUCE 1
+#endif
 "
-  for L in [2, 4, 8, 16] do
+  let Ls := [2, 4, 8, 16]
+  for L in Ls do
     for (e, c, w) in [("f32", "float", 4), ("f64", "double", 8), ("u32", "uint32_t", 4),
         ("u64", "uint64_t", 8), ("m32", "int32_t", 4), ("i64", "int64_t", 8)] do
       out := out ++ s!"typedef {c} mathri_{e}x{L} __attribute__((vector_size({w * L})));\n"
+  for L in Ls do
     let m := s!"mathri_m32x{L}"
     -- the blend: lanes of `a` where `m` is set, of `b` elsewhere
     for (e, w) in [("f32", 32), ("f64", 64), ("u32", 32), ("u64", 64), ("m32", 32)] do
@@ -353,7 +396,7 @@ static inline __attribute__((unused)) {t} mathri_sel_{e}x{L}({m} m, {t} a, {t} b
 "
     out := out ++ s!"
 static inline __attribute__((unused)) int mathri_any_m32x{L}({m} m) \{
-#if __has_builtin(__builtin_reduce_or) && !defined(MATHRI_VEC_FALLBACK)
+#ifdef MATHRI_BUILTIN_REDUCE
   return __builtin_reduce_or(m) != 0;
 #else
   int32_t r = 0;
@@ -362,13 +405,38 @@ static inline __attribute__((unused)) int mathri_any_m32x{L}({m} m) \{
 #endif
 }
 "
-    for (e, f) in [("f32", "__builtin_fmaf"), ("f64", "__builtin_fma")] do
+  -- FMA, by increasing width: a vector wider than the intrinsics is done as its two halves
+  for L in Ls do
+    for (e, f, eb, sfx, neon) in [("f32", "__builtin_fmaf", 4, "ps", "f32"), ("f64", "__builtin_fma", 8, "pd", "f64")] do
       let t := s!"mathri_{e}x{L}"
+      let bytes := eb * L
+      let x86 : String := match bytes with
+        | 16 => s!"#elif defined(MATHRI_X86_FMA)\n  return ({t})_mm_fmadd_{sfx}((__m128{if e == "f64" then "d" else ""})a, (__m128{if e == "f64" then "d" else ""})b, (__m128{if e == "f64" then "d" else ""})c);\n"
+        | 32 => s!"#elif defined(MATHRI_X86_FMA) && defined(__AVX__)\n  return ({t})_mm256_fmadd_{sfx}((__m256{if e == "f64" then "d" else ""})a, (__m256{if e == "f64" then "d" else ""})b, (__m256{if e == "f64" then "d" else ""})c);\n"
+        | 64 => s!"#elif defined(MATHRI_X86_FMA) && defined(__AVX512F__)\n  return ({t})_mm512_fmadd_{sfx}((__m512{if e == "f64" then "d" else ""})a, (__m512{if e == "f64" then "d" else ""})b, (__m512{if e == "f64" then "d" else ""})c);\n"
+        | _ => ""
+      let nt := if e == "f32" then "float32x4_t" else "float64x2_t"
+      let arm : String := match bytes with
+        | 16 => s!"#elif defined(MATHRI_NEON_FMA)\n  return ({t})vfmaq_{neon}(({nt})c, ({nt})a, ({nt})b);\n"
+        | 8 => if e == "f32" then s!"#elif defined(MATHRI_NEON_FMA)\n  return ({t})vfma_f32((float32x2_t)c, (float32x2_t)a, (float32x2_t)b);\n" else ""
+        | _ => ""
+      let split : String := if bytes > 16 then
+          let h := s!"mathri_{e}x{L / 2}"
+          s!"#elif defined(MATHRI_X86_FMA) || defined(MATHRI_NEON_FMA)
+  union \{ {t} v; {h} h[2]; } ua, ub, uc, r;
+  ua.v = a;
+  ub.v = b;
+  uc.v = c;
+  r.h[0] = mathri_fma_{e}x{L / 2}(ua.h[0], ub.h[0], uc.h[0]);
+  r.h[1] = mathri_fma_{e}x{L / 2}(ua.h[1], ub.h[1], uc.h[1]);
+  return r.v;
+"
+        else ""
       out := out ++ s!"
 static inline __attribute__((unused)) {t} mathri_fma_{e}x{L}({t} a, {t} b, {t} c) \{
-#if __has_builtin(__builtin_elementwise_fma) && !defined(MATHRI_VEC_FALLBACK)
+#if defined(MATHRI_BUILTIN_FMA)
   return __builtin_elementwise_fma(a, b, c);
-#else
+{x86}{arm}{split}#else
   {t} r = a;
   for (int i = 0; i < {L}; i++) r[i] = {f}(a[i], b[i], c[i]);
   return r;
@@ -379,7 +447,7 @@ static inline __attribute__((unused)) {t} mathri_fma_{e}x{L}({t} a, {t} b, {t} c
 
 /-- The public typedefs, for the header. -/
 def headerTypes : String := Id.run do
-  let mut out := "#include <stdint.h>\n"
+  let mut out := "#include <stdint.h>\n" ++ widthGuards
   for L in lanes32 do
     out := out ++ s!"typedef float mathri_f32x{L} __attribute__((vector_size({4 * L})));\n"
   for L in lanes64 do

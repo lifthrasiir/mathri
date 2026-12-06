@@ -116,10 +116,15 @@ def main (args : List String) : IO UInt32 := do
     | .error e => IO.eprintln s!"{c.name}: {e}"; return 1
     hdr := hdr ++ c.doc ++ c.proto ++ ";\n/* the same, lane by lane: */\n"
     for L in c.lanes do
+      let (open_, close) := match Vec.guard ((if c.is64 then 8 else 4) * L) with
+        | some g => (s!"#ifdef {g}\n", "#endif\n")
+        | none => ("", "")
       match c.vcode L funs with
-      | .ok (s, fs) => src := src ++ s!"\n/* {c.name}, lane by lane on {L} lanes. */\n" ++ s; funs := fs
+      | .ok (s, fs) =>
+        src := src ++ s!"\n/* {c.name}, lane by lane on {L} lanes. */\n" ++ open_ ++ s ++ close
+        funs := fs
       | .error e => IO.eprintln s!"{c.name} (x{L}): {e}"; return 1
-      hdr := hdr ++ c.vproto L ++ ";\n"
+      hdr := hdr ++ open_ ++ c.vproto L ++ ";\n" ++ close
     hdr := hdr ++ "\n"
     if c.is64 then manifest64 := manifest64 ++ c.manifest ++ "\n"
     else manifest := manifest ++ c.manifest ++ "\n"

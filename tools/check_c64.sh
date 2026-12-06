@@ -34,10 +34,11 @@ while read -r name p; do
 done < "$out/manifest64.txt"
 
 # SPMD: every NAME_xL (L = 2, 4, 8) against NAME, bit for bit, on random words and (with SIN_WC) the hard cases;
-# also with the portable fallbacks (MATHRI_VEC_FALLBACK).
+# also with the ISA shim (MATHRI_VEC_NO_BUILTINS) and per-lane code only (MATHRI_VEC_FALLBACK).
+$CC $CFLAGS -DMATHRI_VEC_NO_BUILTINS -c "$out/mathri.c" -o "$out/mathri_nb.o"
 $CC $CFLAGS -DMATHRI_VEC_FALLBACK -c "$out/mathri.c" -o "$out/mathri_fb.o"
 while read -r name p; do
-  for o in mathri mathri_fb; do
+  for o in mathri mathri_nb mathri_fb; do
     for L in 2 4 8; do
       $CC $CFLAGS -D_POSIX_C_SOURCE=200809L -DFN=$name -DLANES=$L -I"$out" tests/vec_sin64.c "$out/$o.o" \
         -lpthread -o "$out/vec64_$name"
