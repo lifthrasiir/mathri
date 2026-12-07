@@ -33,7 +33,7 @@ def tanQ (sh sl ch cl : Binary64) : Binary64 × Binary64 :=
 theorem tq_abs {x a A : ℝ} (hx : |x - a| ≤ 1 / 9007199254740992 * |a| + 1 / 2 ^ 200)
     (ha : |a| ≤ A) : |x| ≤ (1 + 1 / 9007199254740992) * A + 1 / 2 ^ 200 := by
   have := abs_sub_abs_le_abs_sub x a
-  linarith
+  linarith only [hx, ha, this]
 
 set_option maxHeartbeats 1000000 in
 /-- **The quotient's error**, on real numbers: each rounding is within `u·|·| + 2^-200`. -/
@@ -57,34 +57,34 @@ theorem tq_real {S C sh sl ch cl q t w t2 d ql : ℝ}
   have hRc : R * c = a := by rw [hRe]; field_simp
   have hR0 : 0 < R := by rw [hRe]; positivity
   have hRlo : 1 / 2 ^ 61 ≤ R := by
-    rw [hRe, le_div_iff₀ hc0]; linarith
-  have hη : (1 : ℝ) / 2 ^ 200 ≤ 1 / 2 ^ 130 * R := by linarith
-  have hηa : (1 : ℝ) / 2 ^ 200 ≤ 1 / 2 ^ 130 * a := by linarith
+    rw [hRe, le_div_iff₀ hc0]; linarith only [hSlo, hC1]
+  have hη : (1 : ℝ) / 2 ^ 200 ≤ 1 / 2 ^ 130 * R := by linarith only [hRlo]
+  have hηa : (1 : ℝ) / 2 ^ 200 ≤ 1 / 2 ^ 130 * a := by linarith only [hSlo]
   -- the leading parts
   have hshS : |sh - S| ≤ (37 / 2 ^ 69 + 1 / 2 ^ 12) * a := by
     have := abs_sub (sh + sl - S) sl
     rw [show sh + sl - S - sl = sh - S by ring] at this
-    linarith
+    linarith only [hs, hsl, this]
   have hchC : |ch - C| ≤ (37 / 2 ^ 69 + 1 / 2 ^ 12) * c := by
     have := abs_sub (ch + cl - C) cl
     rw [show ch + cl - C - cl = ch - C by ring] at this
-    linarith
+    linarith only [hc, hcl, this]
   have hsh1 : |sh| ≤ (1 + 1 / 2 ^ 11) * a := by
-    have := abs_sub_abs_le_abs_sub sh S; linarith
+    have := abs_sub_abs_le_abs_sub sh S; linarith only [hηa, hshS, this]
   have hch1 : (1 - 1 / 2 ^ 11) * c ≤ |ch| := by
-    have := abs_sub_abs_le_abs_sub C ch; rw [abs_sub_comm] at this; linarith
+    have := abs_sub_abs_le_abs_sub C ch; rw [abs_sub_comm] at this; linarith only [hc0, hchC, this]
   have hch2 : |ch| ≤ (1 + 1 / 2 ^ 11) * c := by
-    have := abs_sub_abs_le_abs_sub ch C; linarith
+    have := abs_sub_abs_le_abs_sub ch C; linarith only [hchC, hch1, this]
   have hch0 : 0 < |ch| := lt_of_lt_of_le (by positivity) hch1
   -- `Q = sh/ch`
   have hQ : |sh / ch| ≤ (1 + 1 / 2 ^ 9) * R := by
     rw [abs_div, div_le_iff₀ hch0]
     calc |sh| ≤ (1 + 1 / 2 ^ 11) * a := hsh1
       _ = (1 + 1 / 2 ^ 11) * (R * c) := by rw [hRc]
-      _ ≤ (1 + 1 / 2 ^ 9) * R * ((1 - 1 / 2 ^ 11) * c) := by nlinarith
+      _ ≤ (1 + 1 / 2 ^ 9) * R * ((1 - 1 / 2 ^ 11) * c) := by have := mul_pos hR0 hc0; linarith only [this]
       _ ≤ (1 + 1 / 2 ^ 9) * R * |ch| := by gcongr
   have hq1 : |q| ≤ (1 + 1 / 2 ^ 8) * R := by
-    have := abs_sub_abs_le_abs_sub q (sh / ch); linarith
+    have := abs_sub_abs_le_abs_sub q (sh / ch); linarith only [hq, hη, hQ, this]
   -- `t' = sh - q·ch = ch·(Q - q)`
   have ht' : |-q * ch + sh| ≤ (1 / 9007199254740992 + 1 / 2 ^ 63) * a := by
     have e : -q * ch + sh = -(ch * (q - sh / ch)) := by
@@ -94,16 +94,16 @@ theorem tq_real {S C sh sl ch cl q t w t2 d ql : ℝ}
           gcongr
       _ = 1 / 9007199254740992 * |sh| + |ch| * (1 / 2 ^ 200) := by
           rw [abs_div, mul_add]; field_simp
-      _ ≤ (1 / 9007199254740992 + 1 / 2 ^ 63) * a := by linarith
-  have htt : |t - (-q * ch + sh)| ≤ 1 / 2 ^ 104 * a := by linarith
+      _ ≤ (1 / 9007199254740992 + 1 / 2 ^ 63) * a := by linarith only [hC1, hηa, hsh1, hch2]
+  have htt : |t - (-q * ch + sh)| ≤ 1 / 2 ^ 104 * a := by linarith only [ht, hηa, ht']
   have ht1 : |t| ≤ 1 / 2 ^ 52 * a := by
-    have := abs_sub_abs_le_abs_sub t (-q * ch + sh); linarith
+    have := abs_sub_abs_le_abs_sub t (-q * ch + sh); linarith only [hηa, ht', htt, this]
   -- `w = t + sl`
   have hw1 : |t + sl| ≤ (1 / 2 ^ 12 + 1 / 2 ^ 52) * a := by
-    have := abs_add_le t sl; linarith
-  have hww : |w - (t + sl)| ≤ (1 / 2 ^ 65 + 1 / 2 ^ 100) * a := by linarith
+    have := abs_add_le t sl; linarith only [hsl, ht1, this]
+  have hww : |w - (t + sl)| ≤ (1 / 2 ^ 65 + 1 / 2 ^ 100) * a := by linarith only [hw, hηa, hw1]
   have hw2 : |w| ≤ (1 / 2 ^ 12 + 1 / 2 ^ 50) * a := by
-    have := abs_sub_abs_le_abs_sub w (t + sl); linarith
+    have := abs_sub_abs_le_abs_sub w (t + sl); linarith only [hηa, hw1, hww, this]
   -- `t2 ≈ w - q·cl`
   have hqcl : |q * cl| ≤ (1 + 1 / 2 ^ 8) / 2 ^ 12 * a := by
     rw [abs_mul]
@@ -112,8 +112,8 @@ theorem tq_real {S C sh sl ch cl q t w t2 d ql : ℝ}
   have hw3 : |-q * cl + w| ≤ (1 / 2 ^ 11 + 1 / 2 ^ 19) * a := by
     have := abs_add_le (-q * cl) w
     have e : |-q * cl| = |q * cl| := by rw [neg_mul, abs_neg]
-    linarith
-  have ht2w : |t2 - (-q * cl + w)| ≤ (1 / 2 ^ 64 + 1 / 2 ^ 71) * a := by linarith
+    linarith only [hηa, hw2, hqcl, this, e]
+  have ht2w : |t2 - (-q * cl + w)| ≤ (1 / 2 ^ 64 + 1 / 2 ^ 71) * a := by linarith only [ht2, hηa, hw3]
   -- `T = (sh + sl) - q·(ch + cl)` and the error of `t2`
   set T := sh + sl - q * (ch + cl) with hT
   have hT1 : |T| ≤ (1 / 2 ^ 11 + 1 / 2 ^ 18) * a := by
@@ -127,17 +127,17 @@ theorem tq_real {S C sh sl ch cl q t w t2 d ql : ℝ}
       rw [hT]; ring
     rw [e]
     have := abs_add_three (t2 - (-q * cl + w)) (w - (t + sl)) (t - (-q * ch + sh))
-    linarith
+    linarith only [hηa, htt, hww, ht2w, this]
   -- the divisor
   set Cv := ch + cl with hCv
   have hCv1 : (1 - 1 / 2 ^ 62) * c ≤ |Cv| := by
-    have := abs_sub_abs_le_abs_sub C Cv; rw [abs_sub_comm] at this; linarith
+    have := abs_sub_abs_le_abs_sub C Cv; rw [abs_sub_comm] at this; linarith only [hch2, hch0, hc, this]
   have hCv0 : 0 < |Cv| := lt_of_lt_of_le (by positivity) hCv1
   have hdd : |d - Cv| ≤ (1 / 9007199254740992 + 1 / 2 ^ 130) * |Cv| := by
-    have : (1 : ℝ) / 2 ^ 200 ≤ 1 / 2 ^ 130 * |Cv| := by linarith
-    linarith
+    have : (1 : ℝ) / 2 ^ 200 ≤ 1 / 2 ^ 130 * |Cv| := by linarith only [hClo, hCv1]
+    linarith only [hd, this]
   have hd1 : (1 - 1 / 2 ^ 52) * |Cv| ≤ |d| := by
-    have := abs_sub_abs_le_abs_sub Cv d; rw [abs_sub_comm] at this; linarith
+    have := abs_sub_abs_le_abs_sub Cv d; rw [abs_sub_comm] at this; linarith only [hCv0, hdd, this]
   have hd0 : 0 < |d| := lt_of_lt_of_le (by positivity) hd1
   have hdne : d ≠ 0 := abs_pos.1 hd0
   have hCvne : Cv ≠ 0 := abs_pos.1 hCv0
@@ -145,12 +145,13 @@ theorem tq_real {S C sh sl ch cl q t w t2 d ql : ℝ}
   have key : a ≤ (1 + 1 / 2 ^ 60) * (R * |Cv|) := by
     have h1 : R * ((1 - 1 / 2 ^ 62) * c) ≤ R * |Cv| := mul_le_mul_of_nonneg_left hCv1 hR0.le
     rw [show R * ((1 - 1 / 2 ^ 62) * c) = (1 - 1 / 2 ^ 62) * a by rw [← hRc]; ring] at h1
-    linarith
+    linarith only [hηa, h1]
   -- `t2/d` against `T/Cv`
   have hTC : |T / Cv| ≤ (1 / 2 ^ 11 + 1 / 2 ^ 17) * R := by
     rw [abs_div, div_le_iff₀ hCv0]
     have := mul_le_mul_of_nonneg_left key (by norm_num : (0 : ℝ) ≤ 1 / 2 ^ 11 + 1 / 2 ^ 18)
-    nlinarith
+    have := mul_nonneg hR0.le (abs_nonneg Cv)
+    linarith
   have hdiv : |t2 / d - T / Cv| ≤ 13 / 2 ^ 66 * R := by
     have e : t2 / d - T / Cv = ((t2 - T) * Cv - T * (d - Cv)) / (d * Cv) := by
       field_simp; ring
@@ -158,23 +159,23 @@ theorem tq_real {S C sh sl ch cl q t w t2 d ql : ℝ}
     have h1 := abs_sub ((t2 - T) * Cv) (T * (d - Cv))
     rw [abs_mul, abs_mul] at h1
     have h2 : |t2 - T| * |Cv| ≤ 1 / 2 ^ 63 * (a * |Cv|) := by
-      have := mul_le_mul_of_nonneg_right ht2T (abs_nonneg Cv); linarith
+      have := mul_le_mul_of_nonneg_right ht2T (abs_nonneg Cv); linarith only [this]
     have h3 : |T| * |d - Cv| ≤
         (1 / 2 ^ 11 + 1 / 2 ^ 18) * (1 / 9007199254740992 + 1 / 2 ^ 130) * (a * |Cv|) := by
-      have := mul_le_mul hT1 hdd (abs_nonneg _) (by positivity); linarith
+      have := mul_le_mul hT1 hdd (abs_nonneg _) (by positivity); linarith only [this]
     have f1 : a * |Cv| ≤ (1 + 1 / 2 ^ 60) * (R * |Cv| * |Cv|) := by
-      have := mul_le_mul_of_nonneg_right key (abs_nonneg Cv); linarith
+      have := mul_le_mul_of_nonneg_right key (abs_nonneg Cv); linarith only [this]
     have f2 : (1 - 1 / 2 ^ 52) * (R * |Cv| * |Cv|) ≤ R * (|d| * |Cv|) := by
-      have := mul_le_mul_of_nonneg_right hd1 (mul_nonneg hR0.le (abs_nonneg Cv)); nlinarith
+      have := mul_le_mul_of_nonneg_right hd1 (mul_nonneg hR0.le (abs_nonneg Cv)); linarith only [this]
     have f0 : 0 ≤ R * |Cv| * |Cv| := by positivity
-    nlinarith
+    linarith only [h1, h2, h3, f1, f2, f0]
   -- the last division
   have htd : |t2 / d| ≤ (1 / 2 ^ 11 + 1 / 2 ^ 16) * R := by
-    have := abs_sub_abs_le_abs_sub (t2 / d) (T / Cv); linarith
+    have := abs_sub_abs_le_abs_sub (t2 / d) (T / Cv); linarith only [hη, hTC, hdiv, this]
   have hqlT : |ql - T / Cv| ≤ 9 / 2 ^ 65 * R := by
     have := abs_sub (ql - t2 / d) (T / Cv - t2 / d)
     rw [show ql - t2 / d - (T / Cv - t2 / d) = ql - T / Cv by ring, abs_sub_comm (T / Cv)] at this
-    linarith
+    linarith only [hql, hη, hdiv, htd, this]
   -- the double-double against `S/C`
   have hSC : |(sh + sl) / Cv - S / C| ≤ 75 / 2 ^ 69 * R := by
     have hC0 : C ≠ 0 := abs_pos.1 hc0
@@ -184,20 +185,20 @@ theorem tq_real {S C sh sl ch cl q t w t2 d ql : ℝ}
     have h1 := abs_sub ((sh + sl - S) * C) (S * (Cv - C))
     rw [abs_mul, abs_mul] at h1
     have h2 : |sh + sl - S| * c ≤ 37 / 2 ^ 69 * (a * c) := by
-      have := mul_le_mul_of_nonneg_right hs hc0.le; linarith
+      have := mul_le_mul_of_nonneg_right hs hc0.le; linarith only [this]
     have h3 : a * |Cv - C| ≤ 37 / 2 ^ 69 * (a * c) := by
-      have := mul_le_mul_of_nonneg_left hc ha0.le; linarith
+      have := mul_le_mul_of_nonneg_left hc ha0.le; linarith only [this]
     have f1 : a * c ≤ (1 + 1 / 2 ^ 60) * (R * |Cv| * c) := by
-      have := mul_le_mul_of_nonneg_right key hc0.le; linarith
+      have := mul_le_mul_of_nonneg_right key hc0.le; linarith only [this]
     have f0 : 0 ≤ R * |Cv| * c := by positivity
-    nlinarith
+    linarith only [h1, h2, h3, f1, f0]
   have eT : q + ql - S / C = (ql - T / Cv) + ((sh + sl) / Cv - S / C) := by
     rw [hT]; field_simp; ring
   constructor
   · rw [eT]
     have := abs_add_le (ql - T / Cv) ((sh + sl) / Cv - S / C)
-    linarith
-  · have := abs_sub_abs_le_abs_sub ql (T / Cv); linarith
+    linarith only [hη, hqlT, hSC, this]
+  · have := abs_sub_abs_le_abs_sub ql (T / Cv); linarith only [hη, hTC, hqlT, this]
 
 /-- A rounding to binary64, with the constants `tq_real` reads. -/
 theorem tq_rnd (z : ℝ) :
@@ -223,8 +224,8 @@ theorem tq_spec {sh sl ch cl : Binary64} {S C : ℝ} (fsh : Fin64 sh) (fsl : Fin
       |val (tanQ sh sl ch cl).2| ≤ 1 / 2 ^ 10 * |S / C| := by
   have big : ∀ {v : ℝ}, |v| ≤ 2 ^ 200 → |v| ≤ 2 ^ (1023 : ℤ) := fun h => h.trans (by norm_num)
   -- crude bounds, for finiteness
-  have bsl : |val sl| ≤ 1 := by linarith
-  have bcl : |val cl| ≤ 1 := by linarith
+  have bsl : |val sl| ≤ 1 := by linarith only [hS1, hsl]
+  have bcl : |val cl| ≤ 1 := by linarith only [hC1, hcl]
   have bsh : |val sh| ≤ 2 := by
     have := abs_sub_abs_le_abs_sub (val sh + val sl) S
     have := abs_sub_abs_le_abs_sub (val sh) (-val sl)
@@ -238,12 +239,12 @@ theorem tq_spec {sh sl ch cl : Binary64} {S C : ℝ} (fsh : Fin64 sh) (fsl : Fin
   have bCv : 1 / 2 ^ 62 ≤ |val ch + val cl| := by
     have := abs_sub_abs_le_abs_sub C (val ch + val cl)
     rw [abs_sub_comm] at this
-    linarith
+    linarith only [hClo, hc, this]
   have bch0 : 1 / 2 ^ 63 ≤ |val ch| := by
     have := abs_add_le (val ch) (val cl)
     have hc' := abs_sub_abs_le_abs_sub C (val ch + val cl)
     rw [abs_sub_comm] at hc'
-    linarith
+    linarith only [hc, hcl, bCv, this, hc']
   have hch0 : val ch ≠ 0 := abs_pos.1 (lt_of_lt_of_le (by norm_num) bch0)
   have bQ : |val sh / val ch| ≤ 2 ^ 64 := by
     rw [abs_div, div_le_iff₀ (lt_of_lt_of_le (by norm_num) bch0)]
@@ -272,7 +273,7 @@ theorem tq_spec {sh sl ch cl : Binary64} {S C : ℝ} (fsh : Fin64 sh) (fsl : Fin
   have bt := rb et bt0
   -- `w`
   have bw0 : |val (ExecFloat.Binary.fma (-(sh / ch)) ch sh) + val sl| ≤ 2 ^ 69 := by
-    have := abs_add_le (val (ExecFloat.Binary.fma (-(sh / ch)) ch sh)) (val sl); linarith
+    have := abs_add_le (val (ExecFloat.Binary.fma (-(sh / ch)) ch sh)) (val sl); linarith only [bsl, bt, this]
   have fw : Fin64 (ExecFloat.Binary.fma (-(sh / ch)) ch sh + sl) :=
     add_fin ft fsl (big (bw0.trans (by norm_num)))
   have ew := tq_rnd (val (ExecFloat.Binary.fma (-(sh / ch)) ch sh) + val sl)
@@ -292,14 +293,14 @@ theorem tq_spec {sh sl ch cl : Binary64} {S C : ℝ} (fsh : Fin64 sh) (fsl : Fin
   have bt2 := rb et2 bt20
   -- `d`
   have bd0 : |val ch + val cl| ≤ 3 := by
-    have := abs_add_le (val ch) (val cl); linarith
+    have := abs_add_le (val ch) (val cl); linarith only [bcl, bch, this]
   have fd : Fin64 (ch + cl) := add_fin fch fcl (big (bd0.trans (by norm_num)))
   have ed := tq_rnd (val ch + val cl)
   rw [← add_val fd] at ed
   have bd1 : 1 / 2 ^ 63 ≤ |val (ch + cl)| := by
     have := abs_sub_abs_le_abs_sub (val ch + val cl) (val (ch + cl))
     rw [abs_sub_comm] at this
-    linarith
+    linarith only [bCv, ed, this]
   have hd0 : val (ch + cl) ≠ 0 := abs_pos.1 (lt_of_lt_of_le (by norm_num) bd1)
   -- `ql`
   set t2 := ExecFloat.Binary.fma (-(sh / ch)) cl w with ht2d

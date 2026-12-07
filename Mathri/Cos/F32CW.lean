@@ -32,29 +32,29 @@ theorem round_int23 {z : ℝ} (hzlo : 10485760 ≤ z) (hzhi : z ≤ 14680065) {y
   obtain ⟨n0, hn0a, hn0b⟩ : ∃ n0 : ℤ, (n0 : ℝ) ≤ z + 1 / 2 ∧ z + 1 / 2 < n0 + 1 :=
     ⟨⌊z + 1 / 2⌋, Int.floor_le _, Int.lt_floor_add_one _⟩
   have hn0g : OnGrid (n0 : ℝ) := by
-    have h1 : (n0 : ℝ) < 16777216 := by linarith
-    have h2 : (0 : ℝ) < n0 := by linarith
+    have h1 : (n0 : ℝ) < 16777216 := by linarith only [hzhi, hn0a]
+    have h2 : (0 : ℝ) < n0 := by linarith only [hzlo, hn0b]
     have h3 : |n0| < 2 ^ 24 := by
       rw [abs_lt]; constructor
       · have : (0 : ℤ) < n0 := by exact_mod_cast h2
-        linarith
+        linarith only [this]
       · have : n0 < (16777216 : ℤ) := by exact_mod_cast h1
         norm_num; exact this
     simpa using onGrid_of_int n0 0 h3 (by norm_num)
   have hnear : |val y - z| ≤ 1 / 2 := by
     rw [hval]
     refine (Model.abs_roundAt_sub_le_abs_sub fmt ((onGrid_iff _).2 hn0g) z).trans ?_
-    rw [abs_le]; constructor <;> linarith
+    rw [abs_le]; constructor <;> linarith only [hn0b, hn0a]
   have hnear' := abs_le.mp hnear
   have hge : (2 : ℝ) ^ (23 : ℤ) ≤ |val y| := by
-    rw [abs_of_pos (by linarith)]; norm_num; linarith
+    rw [abs_of_pos (by linarith only [hzlo, hnear'])]; norm_num; linarith only [hzlo, hnear']
   obtain ⟨n, hn⟩ := exists_int_of_le (onGrid_val hy) 23 hge
   norm_num at hn
   rw [hn] at hnear'
   refine ⟨n, hn, by rw [← hn]; exact hnear, ?_, ?_⟩
-  · have : (8388608 : ℝ) ≤ n := by linarith
+  · have : (8388608 : ℝ) ≤ n := by linarith only [hzlo, hnear']
     exact_mod_cast this
-  · have : (n : ℝ) < 16777216 := by linarith
+  · have : (n : ℝ) < 16777216 := by linarith only [hzhi, hnear']
     exact_mod_cast this
 
 /-- The program, as a function of its constants and its kernel. -/
@@ -110,7 +110,7 @@ theorem cosCW_spec
   have hM0 : 0 ≤ M := (abs_nonneg _).trans hM
   have hMip0 : 0 ≤ M * |ip| := mul_nonneg hM0 (abs_nonneg _)
   have hev0 : 0 ≤ ev := le_trans (by positivity) hev
-  have hK0 : (0 : ℝ) ≤ Kmax := by linarith
+  have hK0 : (0 : ℝ) ≤ Kmax := by linarith only [hKmax, hMip0, hev0]
   have hπ0 : 0 < Real.pi := Real.pi_pos
   have hεred0 : 0 ≤ εred := le_trans (by positivity) hεred
   unfold cosCWF
@@ -121,7 +121,7 @@ theorem cosCW_spec
     rw [hIP, hH, two_127]
     have := abs_add_le (val x * ip) (1 / 2)
     rw [abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2)] at this
-    linarith)
+    linarith only [hev, hev4, hxip, this])
   have hv : |val (ExecFloat.Binary.fma x IP H) - (val x * ip + 1 / 2)| ≤ ev := by
     have h := fma_err hvf
     rw [hIP, hH] at h
@@ -129,25 +129,25 @@ theorem cosCW_spec
     gcongr
     have := abs_add_le (val x * ip) (1 / 2)
     rw [abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2)] at this
-    linarith
+    linarith only [hxip, this]
   generalize ExecFloat.Binary.fma x IP H = v at hvf hv ⊢
   have hv' := abs_le.mp hv
   have hxip' := abs_le.mp hxip
   -- `t = v + 1.5·2^23`, rounded to the nearest integer `j + 1.5·2^23`
   have htf : Fin32 (v + SH) := add_fin hvf hSHf (by
-    rw [hSH, two_127, abs_le]; constructor <;> linarith)
+    rw [hSH, two_127, abs_le]; constructor <;> linarith only [hev, hev4, hv', hxip'])
   obtain ⟨n, hn, hnz, hnlo, hnhi⟩ :=
-    round_int23 (z := val v + 12582912) (by linarith) (by linarith) htf (by rw [add_val htf, hSH])
+    round_int23 (z := val v + 12582912) (by linarith only [hMip, hev4, hv', hxip']) (by linarith only [hMip, hev4, hv', hxip']) htf (by rw [add_val htf, hSH])
   generalize v + SH = t at htf hn ⊢
   obtain ⟨j, rfl⟩ : ∃ j : ℤ, n = j + 12582912 := ⟨n - 12582912, by ring⟩
   push_cast at hnz hn
   have hj : |(j : ℝ) - (val x * ip + 1 / 2)| ≤ 1 / 2 + ev := by
     have := abs_le.mp hnz
-    rw [abs_le]; constructor <;> linarith
+    rw [abs_le]; constructor <;> linarith only [hv', this]
   have hj' := abs_le.mp hj
   -- `kf = t - 1.5·2^23 = j` exactly
   have hkfin : Fin32 (t - SH) := sub_fin htf hSHf (by
-    rw [hn, hSH, two_127, abs_le]; constructor <;> linarith)
+    rw [hn, hSH, two_127, abs_le]; constructor <;> linarith only [hev, hev4, hxip', hj'])
   have hkf : val (t - SH) = j := by
     have hj24 : |j| < 2 ^ 24 := by rw [abs_lt]; constructor <;> omega
     rw [sub_exact hkfin (by rw [hn, hSH]; simpa using onGrid_of_int j 0 hj24 (by norm_num)),
@@ -159,7 +159,7 @@ theorem cosCW_spec
   have hmodd : m % 2 = 1 := by omega
   have hmr : (m : ℝ) = 2 * j - 1 := by rw [hm]; push_cast; ring
   have hmK : |(m : ℝ)| ≤ Kmax := by
-    rw [hmr, abs_le]; constructor <;> linarith
+    rw [hmr, abs_le]; constructor <;> linarith only [hKmax, hxip', hj']
   have hmKi : |m| ≤ Kmax := by exact_mod_cast hmK
   have hm24 : |m| < 2 ^ 24 := by
     omega
@@ -167,7 +167,7 @@ theorem cosCW_spec
     rw [hkf, hTWO, hNONE, show (j : ℝ) * 2 + -1 = m by rw [hmr]; ring, two_127]
     have : (m : ℝ) ≤ |(m : ℝ)| := le_abs_self _
     have : -(m : ℝ) ≤ |(m : ℝ)| := neg_le_abs _
-    rw [abs_le]; constructor <;> linarith)
+    rw [abs_le]; constructor <;> linarith only [hev, hev4, hxip', hj', hmr])
   have hmf : val (ExecFloat.Binary.fma kf TWO NONE) = m := by
     rw [fma_exact hmfin, hkf, hTWO, hNONE, hmr]
     · ring
@@ -183,7 +183,7 @@ theorem cosCW_spec
     refine le_trans ?_ hB0
     apply mul_le_mul_of_nonneg_left _ hπ0.le
     refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
-    · rw [abs_sub_comm]; linarith
+    · rw [abs_sub_comm]; linarith only [hj]
     · rw [abs_mul]; exact mul_le_mul_of_nonneg_right hM (abs_nonneg _)
   generalize hρ : val x - m * (Real.pi / 2) = ρ at hρB0
   have hδρ : δ ≤ |ρ| := by rw [← hρ]; exact hdist x hx hM m hmodd hmKi
@@ -213,7 +213,7 @@ theorem cosCW_spec
           exact hxmq1
         have h23 : (2 : ℝ) ^ (-23 : ℤ) = 1 / 8388608 := by norm_num
         rw [h23] at this
-        have : |((mx - m * m1 : ℤ) : ℝ)| < 16777216 := by linarith
+        have : |((mx - m * m1 : ℤ) : ℝ)| < 16777216 := by linarith only [this]
         rw [← Int.cast_abs] at this
         exact_mod_cast this
       rw [fma_exact hr1fin (by rw [hz]; exact hg), hz, sub_self, abs_zero]
@@ -228,11 +228,11 @@ theorem cosCW_spec
           _ = 1 / 2 := by ring
       have hipx' := abs_le.mp hipx
       have hj0 : 0 ≤ j := by
-        have : (-1 : ℝ) < j := by linarith
+        have : (-1 : ℝ) < j := by linarith only [hev4, hj', hipx']
         have : (-1 : ℤ) < j := by exact_mod_cast this
         omega
       have hj1 : j ≤ 1 := by
-        have : (j : ℝ) < 2 := by linarith
+        have : (j : ℝ) < 2 := by linarith only [hev4, hj', hipx']
         have : j < (2 : ℤ) := by exact_mod_cast this
         omega
       have hm1' : |(m : ℝ)| = 1 := by
@@ -256,8 +256,8 @@ theorem cosCW_spec
         _ = u * |ρ| + (u * τ1 + η) := by ring
         _ ≤ u * |ρ| + (u * τ1 + η) * (2 * |ρ|) := by
             have hp : 0 ≤ u * τ1 + η := by positivity
-            have := mul_le_mul_of_nonneg_left (show (1 : ℝ) ≤ 2 * |ρ| by linarith) hp
-            linarith
+            have := mul_le_mul_of_nonneg_left (show (1 : ℝ) ≤ 2 * |ρ| by linarith only [hρ12]) hp
+            linarith only [this]
         _ = ε1 * |ρ| := by rw [hε1]; ring
   generalize ExecFloat.Binary.fma mf NQ1 x = r1 at hr1fin hr1 ⊢
   -- second Cody–Waite step: one rounding
@@ -268,7 +268,7 @@ theorem cosCW_spec
     refine (abs_add_le _ _).trans ?_
     have : |(m : ℝ) * (Real.pi / 2 - q1 - q2)| ≤ Kmax * τ2 := by
       rw [abs_mul]; exact mul_le_mul hmK hτ2 (abs_nonneg _) hK0
-    linarith
+    linarith only [hr1, this]
   have hε1s : ε1 ≤ 1 := by
     have := mul_le_mul_of_nonneg_left hτ11 hu0
     rw [hε1]; lin
@@ -290,7 +290,7 @@ theorem cosCW_spec
       rw [abs_mul]; exact mul_le_mul hmK hτ (abs_nonneg _) hK0
     have h8 : |val r2 - ((m : ℝ) * -q2 + val r1)| ≤ u * ((1 + ε1) * |ρ| + Kmax * τ2) + η := by
       have := abs_sub_abs_le_abs_sub ((m : ℝ) * -q2 + val r1) ρ
-      have h5 : |(m : ℝ) * -q2 + val r1| ≤ (1 + ε1) * |ρ| + Kmax * τ2 := by linarith
+      have h5 : |(m : ℝ) * -q2 + val r1| ≤ (1 + ε1) * |ρ| + Kmax * τ2 := by linarith only [hz2, this]
       exact hr2err.trans (by gcongr)
     rw [e]
     refine (abs_add_le _ _).trans ?_
@@ -301,7 +301,7 @@ theorem cosCW_spec
     have h1 := abs_sub_abs_le_abs_sub ((m : ℝ) * -q3 + val r2) ρ
     have hρ2 : |ρ| ≤ 2 := by have := mul_nonneg hK0 hτ10; lin
     have hc2 : u * (1 + ε1) + ε1 ≤ 2 := by
-      have := mul_le_mul_of_nonneg_left (show 1 + ε1 ≤ 2 by linarith) hu0
+      have := mul_le_mul_of_nonneg_left (show 1 + ε1 ≤ 2 by linarith only [hε1s]) hu0
       lin
     have h9 : (u * (1 + ε1) + ε1) * |ρ| ≤ 2 * 2 :=
       mul_le_mul hc2 hρ2 (abs_nonneg _) (by norm_num)
@@ -324,7 +324,7 @@ theorem cosCW_spec
         _ ≤ (u * |(m : ℝ) * -q3 + val r2| + η) + |(m : ℝ) * -q3 + val r2 - ρ| :=
             add_le_add hrerr (le_refl _)
         _ ≤ (u * (|ρ| + |(m : ℝ) * -q3 + val r2 - ρ|) + η) + |(m : ℝ) * -q3 + val r2 - ρ| := by
-            gcongr; linarith
+            gcongr; linarith only [this]
         _ = u * |ρ| + η + (1 + u) * |(m : ℝ) * -q3 + val r2 - ρ| := by ring
         _ ≤ u * |ρ| + η + (1 + u) * ((u * (1 + ε1) + ε1) * |ρ| + (u * Kmax * τ2 + η) + Kmax * τ) := by
             gcongr

@@ -41,7 +41,7 @@ theorem nf_Q12 : |(qQ1 : ℝ) + qQ2 - Real.pi / 128| ≤ 1 / 2 ^ 84 := by
   have hq : |((qQ1 + qQ2 - (884279719003555 / 2 ^ 55 + qP2) : ℚ) : ℝ)| ≤ 1 / 2 ^ 84 - 1 / 2 ^ 113 := by
     unfold qQ1 qQ2 qP2; push_cast; norm_num [abs_le]
   push_cast at hq
-  rw [abs_le] at h hq ⊢; constructor <;> linarith
+  rw [abs_le] at h hq ⊢; constructor <;> linarith only [h, hq]
 
 /-- **Fast2Sum without its ordering condition**, on real numbers: `s = RN(a + b)`,
 `d = RN(a - s)`, `t = RN(d + b)` give `s + t = a + b` up to `u·(|b| + |e1|) + u·(|e1| + |e2|)`
@@ -193,7 +193,7 @@ theorem nfPHF_real {S v0 sv lo svh b1 b2 b rh d t p2 rl Q2 P : ℝ}
       have h7 := abs_add_le (x1 + x2 + x3 + x4 + x5 + x6) x7
       have h8 := abs_add_le (x1 + x2 + x3 + x4 + x5 + x6 + x7) x8
       have h9 := abs_add_le (x1 + x2 + x3 + x4 + x5 + x6 + x7 + x8) x9
-      linarith
+      linarith only [this, h7, h8, h9]
     refine (a9 _ _ _ _ _ _ _ _ _).trans ?_
     linarith only [hF, hFt, hrl, hp2, t1, t2, t3, hb, hb1, hb2, bE, blo, bsv, bb1, bb2, hb12,
       bbsv, tab, tsvl, tb2, tloc, bp2, btp, tsvc, ta, hsv0, hS0, hE0, hlo0, hb0, hsvl0, abs_nonneg (b1 + b2),
@@ -284,7 +284,7 @@ theorem nfPHF_spec {f2 f1 f0 : Binary64} {n2 n1 n0 : ℕ} (hf2 : Fin64 f2) (hf1 
     rw [hv2av, hNHv]; refine fin_le ?_
     have h0 : (0 : ℝ) ≤ n2 / 2 ^ 53 := by positivity
     have h1 : (n2 : ℝ) / 2 ^ 53 ≤ 1 := by rw [div_le_one (by norm_num)]; exact hn2'.le
-    rw [abs_le]; constructor <;> norm_num <;> linarith)
+    rw [abs_le]; constructor <;> norm_num <;> linarith only [h0, h1])
   have hv2v : val (f2 * T53 + NH) = n2 / 2 ^ 53 - 1 / 2 := by
     rw [add_exact hv2f (by rw [hv2av, hNHv]; convert gv2 using 1; ring), hv2av, hNHv]; ring
   generalize f2 * T53 + NH = v2 at hv2f hv2v ⊢
@@ -309,21 +309,21 @@ theorem nfPHF_spec {f2 f1 f0 : Binary64} {n2 n1 n0 : ℕ} (hf2 : Fin64 f2) (hf1 
   set S := (n2 : ℝ) / 2 ^ 53 - 1 / 2 + n1 / 2 ^ 105 with hS
   have hSb : |S| ≤ 1 / 2 := by
     rw [abs_le]; constructor
-    · have : (0 : ℝ) ≤ n2 / 2 ^ 53 := by positivity
-      have : (0 : ℝ) ≤ n1 / 2 ^ 105 := by positivity
-      linarith
-    · have : (n2 : ℝ) + 1 ≤ 2 ^ 53 := by exact_mod_cast (show n2 + 1 ≤ 2 ^ 53 by omega)
-      have : (n1 : ℝ) / 2 ^ 105 ≤ 1 / 2 ^ 53 := by
-        rw [div_le_div_iff₀ (by norm_num) (by norm_num)]; nlinarith
-      have : (n2 : ℝ) / 2 ^ 53 ≤ (2 ^ 53 - 1) / 2 ^ 53 := by gcongr; linarith
+    · have a2 : (0 : ℝ) ≤ n2 / 2 ^ 53 := by positivity
+      have a1 : (0 : ℝ) ≤ n1 / 2 ^ 105 := by positivity
+      linarith only [a1, a2, hS]
+    · have b0 : (n2 : ℝ) + 1 ≤ 2 ^ 53 := by exact_mod_cast (show n2 + 1 ≤ 2 ^ 53 by omega)
+      have b1 : (n1 : ℝ) / 2 ^ 105 ≤ 1 / 2 ^ 53 := by
+        rw [div_le_div_iff₀ (by norm_num) (by norm_num)]; linarith only [hn1']
+      have b2 : (n2 : ℝ) / 2 ^ 53 ≤ (2 ^ 53 - 1) / 2 ^ 53 := by gcongr; linarith only [b0]
       have e : ((2 : ℝ) ^ 53 - 1) / 2 ^ 53 = 1 - 1 / 2 ^ 53 := by norm_num
-      linarith
+      linarith only [b1, b2, e, hS]
   have hSv : val v2 + val v1 = S := by rw [hv2v, hv1v]
   -- `S` is a multiple of `2^-105`
   have hSi : S = (((n2 : ℤ) - 2 ^ 52) * 2 ^ 52 + n1 : ℤ) * (1 / 2 ^ 105) := by
     rw [hS]; push_cast; ring
   -- sv = RN(S)
-  have hsvf : Fin64 (v2 + v1) := add_fin hv2f hv1f (by rw [hSv]; exact fin_le (by linarith))
+  have hsvf : Fin64 (v2 + v1) := add_fin hv2f hv1f (by rw [hSv]; exact fin_le (by linarith only [hSb]))
   have hsvv : val (v2 + v1) = Model.roundAt fmt S := by rw [add_val hsvf, hSv]
   have hsve : |val (v2 + v1) - S| ≤ 1 / 9007199254740992 * |S| + 1 / 2 ^ 200 := by
     rw [hsvv]; exact weaken_η (roundAt_err _)

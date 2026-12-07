@@ -519,6 +519,13 @@ def gAccT (xb : ℕ) : Gen ℕ := do
   let hw ← Gen.emit (.or s63 hy)
   Gen.emit (.sel d b2 hw)
 
+/-- The exponent field of `c64Bits N s` is at least `log2 N`. -/
+theorem c64Bits_ge (N : ℕ) (s : Bool) : N.log2 * 2 ^ 52 ≤ c64Bits N s := by
+  unfold c64Bits
+  calc N.log2 * 2 ^ 52 ≤ (N.log2 + 798) * 2 ^ 52 := Nat.mul_le_mul_right _ (Nat.le_add_right _ _)
+    _ ≤ (if s then 2 ^ 63 else 0) + (N.log2 + 798) * 2 ^ 52 := Nat.le_add_left _ _
+    _ ≤ _ := Nat.le_add_right _ _
+
 theorem sgn_word_xor (a b : Bool) :
     (if a then (1 : BitVec 64) else 0) ^^^ (if b then 1 else 0) = if (a ^^ b) then 1 else 0 := by
   cases a <;> cases b <;> decide
@@ -685,7 +692,7 @@ theorem gAccT_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {xb : ℕ} {X : BitVec 
     have : tSh C.1 * 2 ^ 52 ≤ (Q * 2 ^ 64).log2 * 2 ^ 52 := by
       apply Nat.mul_le_mul_right
       have := (Nat.le_log2 (by positivity)).2 hN1; omega
-    unfold c64Bits; split_ifs <;> nlinarith
+    exact le_trans this (le_trans (c64Bits_ge _ _) (Nat.le_add_right _ _))
   refine Spec.emit_step (w := BitVec.ofNat 64 (tanBits Q sb (tSh S.1) (tSh C.1)))
     (fun vs hv => by
       rw [sem_sub (hb1.mono (by ext_tac)) (he3.mono hv), ofNat_sub64 hc64b]; rfl)
