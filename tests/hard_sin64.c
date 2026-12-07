@@ -1,8 +1,9 @@
 /* The hard-to-round inputs of binary64 sin (CORE-MATH's src/binary64/sin/sin.wc, one input per line,
  * `#` starts a comment), both signs, against MPFR: the result must be sin(x) rounded to nearest-even.
  * With -DMATHRI_TEST_COS, those of cos (src/binary64/cos/cos.wc) and cos(x); with -DMATHRI_TEST_TAN,
- * those of tan (src/binary64/tan/tan.wc) and tan(x); with -DMATHRI_TEST_SINPI (-DMATHRI_TEST_COSPI),
- * those of sinpi (cospi) in src/binary64/sinpi/sinpi.wc (cospi/cospi.wc) and sin(πx) (cos(πx)).
+ * those of tan (src/binary64/tan/tan.wc) and tan(x); with -DMATHRI_TEST_SINPI (-DMATHRI_TEST_COSPI,
+ * -DMATHRI_TEST_TANPI), those of sinpi (cospi, tanpi) in src/binary64/sinpi/sinpi.wc
+ * (cospi/cospi.wc, tanpi/tanpi.wc) and sin(πx) (cos(πx), tan(πx)).
  *
  * Usage: hard_sin64 < sin.wc
  * Build: see tools/check_c64.sh (FN names the function).
@@ -19,6 +20,8 @@
 #define MPFR_F mpfr_sinpi
 #elif defined MATHRI_TEST_COSPI
 #define MPFR_F mpfr_cospi
+#elif defined MATHRI_TEST_TANPI
+#define MPFR_F mpfr_tanpi
 #elif defined MATHRI_TEST_COS
 #define MPFR_F mpfr_cos
 #elif defined(MATHRI_TEST_TAN)

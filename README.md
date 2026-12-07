@@ -66,16 +66,16 @@ float mathri_sinf_p3_m65536(float x);
 |    | `cr_x2`<br><small>24.2 / 5.5</small> | `p0_x2`<br><small>19.7 / 3.1</small> | | |
 |    | `cr_x4`<br><small>34.2 / 5.2</small> | `p0_x4`<br><small>29.2 / 3.1</small> | | |
 |    | `cr_x8`<br><small>47.0 / 4.9</small> | `p0_x8`<br><small>32.8 / 3.0</small> | | |
-| **[`mathri_tanpi_*`](docs/pi.md)**<br><small>libm 13.7 / 3.9</small> | | `p0`<br><small>24.3 / 8.2</small> | | |
-|    | | `p0_x2`<br><small>28.1 / 6.6</small> | | |
-|    | | `p0_x4`<br><small>42.8 / 6.7</small> | | |
-|    | | `p0_x8`<br><small>59.7 / 6.4</small> | | |
+| **[`mathri_tanpi_*`](docs/pi.md)**<br><small>libm 13.7 / 3.9</small> | `cr`<br><small>35.5 / 19.8</small> | `p0`<br><small>24.3 / 8.2</small> | | |
+|    | `cr_x2`<br><small>52.2 / 18.9</small> | `p0_x2`<br><small>28.1 / 6.6</small> | | |
+|    | `cr_x4`<br><small>89.7 / 18.6</small> | `p0_x4`<br><small>42.8 / 6.7</small> | | |
+|    | `cr_x8`<br><small>153.7 / 18.7</small> | `p0_x8`<br><small>59.7 / 6.4</small> | | |
 
 Each entry reads <small>latency / throughput</small> on an Apple M4, `|x| ≤ π/2`, measured with `tests/bench_table.c`: latency is ns per call with each input depending on the previous result, throughput ns per element. Under each family's name are the timings of the system libm's function; a family without timings is yet to be measured there. How each family is built and proved is in its notes, linked from its name.
 
 Each function comes with a Lean theorem (named in `mathri.h`) stating its error bound in ulps of the exact result, for every finite input in its domain. The full-domain functions additionally return NaN for NaN and infinities, and the odd ones preserve signed zeros. No axioms are used beyond Lean's standard three (`propext`, `Classical.choice`, `Quot.sound`), except for the correctly rounded functions. On top of the proofs, every binary32 function is tested exhaustively over its domain, and every binary64 function on random and targeted inputs against MPFR.
 
-Correct rounding needs to know how close the exact result can come to a rounding boundary (the table-maker's dilemma), which no proof here derives. Each correctly rounded function therefore rests on stated axioms, each in the `TMD` module of its function and format (e.g. [`Mathri/Sin/F64/CR/TMD.lean`](Mathri/Sin/F64/CR/TMD.lean)), named in `mathri.h`: one for most, three for binary64 `sinpi` and `cospi`, which share an accurate path and need a separate axiom for `πx` near 0. For binary32 it is decided for every input with MPFR by a tool in `tools/tmd_*.c`, and the axiom's file explains how to re-run it. For binary64 it is taken from CORE-MATH's lists of hard-to-round inputs, with a few bits of margin.
+Correct rounding needs to know how close the exact result can come to a rounding boundary (the table-maker's dilemma), which no proof here derives. Each correctly rounded function therefore rests on stated axioms, each in the `TMD` module of its function and format (e.g. [`Mathri/Sin/F64/CR/TMD.lean`](Mathri/Sin/F64/CR/TMD.lean)), named in `mathri.h`: one for most, three for binary64 `sinpi` and `cospi`, which share an accurate path and need a separate axiom for `πx` near 0, and two for binary64 `tanpi`. For binary32 it is decided for every input with MPFR by a tool in `tools/tmd_*.c`, and the axiom's file explains how to re-run it. For binary64 it is taken from CORE-MATH's lists of hard-to-round inputs, with a few bits of margin.
 
 ## Building
 

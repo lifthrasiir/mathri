@@ -1,7 +1,7 @@
 /-
 The faithful binary64 `sinpi`, `cospi` and `tanpi` (`mathri_{sin,cos,tan}pi_p0`), on the table of
-the binary64 `sin` (`Mathri.Sin.F64.TableData`), with no axiom; and the correctly rounded `sinpi` and
-`cospi` (`mathri_{sin,cos}pi_cr`) on the same table, under the axioms of `Mathri.Pi.F64.CR.TMD`.
+the binary64 `sin` (`Mathri.Sin.F64.TableData`), with no axiom; and the correctly rounded ones
+(`mathri_{sin,cos,tan}pi_cr`) on the same table, under the axioms of `Mathri.Pi.F64.CR.TMD`.
 -/
 import Mathri.Pi.F64.Spec
 import Mathri.Pi.F64.CR.Spec
@@ -38,8 +38,8 @@ def tanpi_p0 : CertifiedPi64 where
 
 theorem cr_ok : C64KerOK (c64FKer T.ws) := c64FKer_ok T_ok d1TabCR_ok
 
-/-- The axioms the correctly rounded functions rest on, in either function: the accurate path is
-shared. -/
+/-- The axioms the correctly rounded `sinpi` and `cospi` rest on, in either function: the accurate
+path is shared. -/
 def crAxioms : String := "Mathri.TMD.sinpi_tmd, Mathri.TMD.cospi_tmd, Mathri.TMD.pix_tmd"
 
 def sinpi_cr : CertifiedPi64 where
@@ -57,5 +57,13 @@ def cospi_cr : CertifiedPi64 where
   theorem_ := "Mathri.Pi.F64.Inst.cospi_cr"
   sound := ppCRFn_spec cr_ok true _
   axiom_ := some crAxioms
+
+def tanpi_cr : CertifiedPi64 where
+  which := .tan
+  fn := ppTanCRFn T.ws "mathri_tanpi_cr"
+  p := none
+  theorem_ := "Mathri.Pi.F64.Inst.tanpi_cr"
+  sound := ppTanCRFn_spec ker_ok _
+  axiom_ := some "Mathri.TMD.tanpi_tmd, Mathri.TMD.pix_tmd"
 
 end Mathri.Pi.F64.Inst

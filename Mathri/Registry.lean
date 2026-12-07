@@ -139,7 +139,8 @@ def allPi64 : List Mathri.Pi.CertifiedPi64 := [
   Mathri.Pi.F64.Inst.sinpi_cr,
   Mathri.Pi.F64.Inst.cospi_p0,
   Mathri.Pi.F64.Inst.cospi_cr,
-  Mathri.Pi.F64.Inst.tanpi_p0
+  Mathri.Pi.F64.Inst.tanpi_p0,
+  Mathri.Pi.F64.Inst.tanpi_cr
 ]
 
 /-- Every certified function, for the printer and the tests. -/

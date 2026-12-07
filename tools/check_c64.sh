@@ -6,8 +6,8 @@
 # test of the printer.
 # Usage: tools/check_c64.sh [OUTDIR [N]]   (default build/c, 200000 inputs per class and thread)
 # With SIN_WC naming CORE-MATH's src/binary64/sin/sin.wc (COS_WC its cos/cos.wc, TAN_WC tan/tan.wc), the correctly
-# rounded functions are also run on its hard-to-round inputs (SINPI_WC and COSPI_WC: sinpi/sinpi.wc
-# and cospi/cospi.wc, for mathri_{sin,cos}pi_cr).
+# rounded functions are also run on its hard-to-round inputs (SINPI_WC, COSPI_WC and TANPI_WC:
+# sinpi/sinpi.wc, cospi/cospi.wc and tanpi/tanpi.wc, for mathri_{sin,cos,tan}pi_cr).
 # With NOFMA=1 (default OUTDIR build/c-nofma), as for a target without FMA: see tools/check_c.sh.
 # Run under tools/leanw: it builds and runs Lean.
 set -eu
@@ -46,7 +46,8 @@ while read -r name p req; do
     "$out/random_$name" $p $n $ncpu
     wc=${SINPI_WC:-} fdef=(-DMATHRI_TEST_SINPI)
     [[ $kind == 1 ]] && wc=${COSPI_WC:-} fdef=(-DMATHRI_TEST_COSPI)
-    if [[ $p == cr && $kind != 2 && -n $wc ]]; then
+    [[ $kind == 2 ]] && wc=${TANPI_WC:-} fdef=(-DMATHRI_TEST_TANPI)
+    if [[ $p == cr && -n $wc ]]; then
       $CC $CFLAGS -DFN=$name $fdef -I"$out" -I"$mpfr/include" tests/hard_sin64.c "$out/mathri.o" \
         -L"$mpfr/lib" -lmpfr -lgmp -o "$out/hard_$name"
       "$out/hard_$name" < "$wc"
@@ -68,7 +69,7 @@ while read -r name p req; do
 done < "$out/manifest64.txt"
 
 # SPMD: every NAME_xL (L = 2, 4, 8) against NAME, bit for bit, on random words and (with SIN_WC,
-# COS_WC, TAN_WC, SINPI_WC or COSPI_WC) the hard cases;
+# COS_WC, TAN_WC, SINPI_WC, COSPI_WC or TANPI_WC) the hard cases;
 # with the target's layer, the reference layer (MATHRI_VEC_REFERENCE), the reference layer without
 # clang's vector builtins (MATHRI_VEC_NO_BUILTINS) and per-lane code only (MATHRI_VEC_FALLBACK).
 $CC $CFLAGS -DMATHRI_VEC_REFERENCE -c "$out/mathri.c" -o "$out/mathri_ref.o"
@@ -86,6 +87,7 @@ while read -r name p req; do
       [[ $name == mathri_(sin|cos|tan)pi_* ]] && wc=
       [[ $name == mathri_sinpi_* ]] && wc=${SINPI_WC:-}
       [[ $name == mathri_cospi_* ]] && wc=${COSPI_WC:-}
+      [[ $name == mathri_tanpi_* ]] && wc=${TANPI_WC:-}
       if [[ $p == cr && -n $wc ]]; then "$out/vec64_$name" $n $ncpu < "$wc"
       else "$out/vec64_$name" $n $ncpu < /dev/null; fi
     done

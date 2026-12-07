@@ -42,6 +42,7 @@ import Mathri.Pi.F32.Inst
 import Mathri.Pi.F32.Red
 import Mathri.Pi.F32.Spec
 import Mathri.Pi.F64.CR.Acc
+import Mathri.Pi.F64.CR.AccTan
 import Mathri.Pi.F64.CR.Fn
 import Mathri.Pi.F64.CR.LinTiny
 import Mathri.Pi.F64.CR.Spec

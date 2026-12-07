@@ -1,7 +1,9 @@
 /-
 The promise of the correctly rounded binary64 `sinpi` and `cospi` (`Mathri.Pi.ppCRFn`): it meets
 `PiSpec64 _ _ none` on any table whose kernel `c64FKer` keeps its promise (`C64KerOK`), under the
-axioms `Mathri.TMD.sinpi_tmd`, `cospi_tmd` and `pix_tmd`.
+axioms `Mathri.TMD.sinpi_tmd`, `cospi_tmd` and `pix_tmd`. Likewise `tanpi` (`Mathri.Pi.ppTanCRFn`)
+on any table whose fast kernel keeps its promise (`C64KerPOK`), under `Mathri.TMD.tanpi_tmd` and
+`pix_tmd`.
 -/
 import Mathri.Pi.F64.CR.Fn
 
@@ -123,7 +125,7 @@ theorem ppCRF_acc {ws : List (BitVec 64)} (hok : C64KerOK (c64FKer ws)) (cos : B
         pp_ker_in haf hlo hhi (fun n h => hn2 ⟨n, h⟩)
       unfold ppMainG
       simp only [hne, ite_false]
-      unfold ppRestCR ppRestCRG
+      unfold ppRestCR ppRestCRK
       simp only
       set t := (ppRed a).1
       set i := ppIdx (ppRed a).2
@@ -182,5 +184,108 @@ theorem ppCRFn_spec {ws : List (BitVec 64)} (hok : C64KerOK (c64FKer ws)) (cos :
   · exact ⟨fun x hx hn => ppCRF_acc hok true hx (fun ⟨n, h⟩ => hn n h),
       fun x hx _ hN => ppFG_cos_half _ _ hx hN,
       fun x hx => ppFG_nan _ _ _ hx⟩
+
+/-! ## `tanpi` -/
+
+/-- **`RN(tan(πx)) = RN(πx)`** below `2^-60` (axiom `Mathri.TMD.pix_tmd`). -/
+theorem tiny_tanpi_rn {x : Binary64} (hx : Fin64 x) (hs : |val x| < 1 / 2 ^ 60) (h0 : val x ≠ 0) :
+    Model.roundAt fmt (Real.tan (Real.pi * val x)) = Model.roundAt fmt (Real.pi * val x) := by
+  have key : ∀ y : Binary64, Fin64 y → 0 < val y → val y < 1 / 2 ^ 60 →
+      Model.roundAt fmt (Real.tan (Real.pi * val y)) = Model.roundAt fmt (Real.pi * val y) := by
+    intro y hy h1 h2
+    have hb := tiny_tan (X := val y) (by rwa [abs_of_pos h1])
+    have hp : 0 < Real.pi * val y := mul_pos Real.pi_pos h1
+    rw [abs_of_pos hp] at hb
+    refine round_eq_of_tmd64 (by positivity) (pix_tmd y hy h1 h2) (hb.trans (le_of_eq ?_))
+    ring
+  rcases lt_or_gt_of_ne h0 with h | h
+  · have := key (-x) (neg_fin hx) (by rw [val_neg hx]; linarith)
+      (by rw [val_neg hx]; rw [abs_of_neg h] at hs; exact hs)
+    rw [val_neg hx, mul_neg, Real.tan_neg, Model.roundAt_neg_nearest, Model.roundAt_neg_nearest,
+      neg_inj] at this
+    exact this
+  · exact key x hx h (by rwa [abs_of_pos h] at hs)
+
+/-- **The kernel of `tanpi`** on the reduction of `a`, off the multiples of `1/2`: not finite, or
+`RN(tan(πa))`. -/
+theorem ppTanKer_cr {ws : List (BitVec 64)} (hk : C64KerPOK (c64FKP ws)) {a : Binary64}
+    (ha : Fin64 a) (hlo : (2 : ℝ) ^ (-60 : ℤ) ≤ val a) (hhi : val a < 2 ^ 52)
+    (hn : ∀ n : ℤ, 2 * val a ≠ n) :
+    ¬ ppExact (ppRed a).1 (ppIdx (ppRed a).2) ∧
+      (¬ Fin64 (Mathri.Tan.tanKerZ (c64FKP ws) (ppIdx (ppRed a).2) (ppRH (ppRed a).1) (ppRL (ppRed a).1)) ∨
+      (Fin64 (Mathri.Tan.tanKerZ (c64FKP ws) (ppIdx (ppRed a).2) (ppRH (ppRed a).1) (ppRL (ppRed a).1)) ∧
+        val (Mathri.Tan.tanKerZ (c64FKP ws) (ppIdx (ppRed a).2) (ppRH (ppRed a).1) (ppRL (ppRed a).1)) =
+          Model.roundAt fmt (pifR .tan (val a)))) := by
+  obtain ⟨hne, K, m, r, hidx, frh, frl, hh, hl, hrh0, hrb, hred, hX⟩ := pp_ker_in ha hlo hhi hn
+  refine ⟨hne, ?_⟩
+  set A := val a
+  have hgA := onGrid_val ha
+  have hA0 : 0 ≤ A := le_trans (two_zpow_pos _).le hlo
+  have hS : 1 / 2 ^ 61 ≤ |Real.sin (Real.pi * A)| :=
+    sin_pi_lower64 hgA hlo (fun n h => hn (2 * n) (by rw [h]; push_cast; ring))
+  have hC : 1 / 2 ^ 61 ≤ |Real.cos (Real.pi * A)| :=
+    cos_pi_lower64 hgA hA0 (fun n h => hn (2 * n + 1) (by rw [h]; push_cast; ring))
+  set y := Real.pi * A - m * (2 * Real.pi) with hy
+  have hyr : y - K * Real.pi / 128 = r := by rw [hy, hX]; ring
+  have hsy : Real.sin y = Real.sin (Real.pi * A) := by rw [hy, Real.sin_sub_int_mul_two_pi]
+  have hcy : Real.cos y = Real.cos (Real.pi * A) := by rw [hy, Real.cos_sub_int_mul_two_pi]
+  have hty : Real.tan y = pifR .tan A := by
+    show _ = Real.tan (Real.pi * A)
+    rw [Real.tan_eq_sin_div_cos, Real.tan_eq_sin_div_cos, hsy, hcy]
+  have h := Mathri.Tan.tanKerZ_ok hk (i := ppIdx (ppRed a).2) (K := K) (x := y) hidx frh frl hh hl
+    hrh0 (by rw [hyr]; exact hrb) (by rw [hyr]; exact hred) (by rw [hsy]; exact hS)
+    (by rw [hcy]; exact hC)
+  rwa [hty] at h
+
+set_option maxHeartbeats 1000000 in
+/-- **The correctly rounded `tanpi` off the zeros and poles.** -/
+theorem ppTanCRF_acc {ws : List (BitVec 64)} (hk : C64KerPOK (c64FKP ws)) {x : Binary64}
+    (hx : Fin64 x) (hns : ¬ pifSpecial .tan (val x)) :
+    Acc64 none (ppTanCRF ws x) (pifR .tan (val x)) := by
+  have hfw := (fin_iff_word64 x).1 hx
+  unfold ppTanCRF
+  by_cases ht : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 963 * 2 ^ 52
+  · obtain ⟨e, hs⟩ := ppFG_tiny _ _ _ hx ht
+    rw [e]
+    have h0 : val x ≠ 0 := fun h => hns ⟨0, by rw [h]; simp⟩
+    rw [ppTinyCR_sin ht]
+    obtain ⟨hf, hv⟩ := tinyWord_pix hx ht hs h0
+    refine ⟨hf, ?_⟩
+    rw [hv]
+    exact (tiny_tanpi_rn hx hs h0).symm
+  by_cases hm : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 1075 * 2 ^ 52
+  · obtain ⟨e, haf, hav, hlo, hhi⟩ := ppFG_main _ _ _ hx (by omega) hm
+    rw [e]
+    have hnsA := pifSpecial_abs hns
+    set a := absW x
+    rw [← hav] at hlo hhi hnsA
+    obtain ⟨hne, hk'⟩ := ppTanKer_cr hk haf hlo hhi (fun n h => hnsA ⟨n, h⟩)
+    unfold ppMainG
+    simp only [hne, ite_false]
+    unfold ppTanRestCR ppRestCRK
+    simp only
+    split_ifs with hf
+    · have hkf := fin_of_test hf
+      rcases hk' with h | ⟨-, hv⟩
+      · exact absurd hkf h
+      refine sgn_val _ (R := Model.roundAt fmt) (Model.roundAt_neg_nearest fmt) hx (by omega) hkf ?_
+      rw [hv, hav]
+    · unfold accFT
+      rw [hav] at hlo hhi hnsA
+      exact accCallTP_eval _ (.cons _ .nil) rfl hx
+        (by rw [show (1 : ℝ) / 2 ^ 60 = 2 ^ (-60 : ℤ) by norm_num]; exact hlo) hhi hnsA
+  · obtain ⟨-, hb⟩ := ppFG_big .tan (ppMainG .tan (ppTanRestCR ws)) (ppTinyCR false) hx (by omega)
+    obtain ⟨N, hN, -⟩ := big_int hx hb
+    exact absurd ⟨2 * N, by rw [hN]; push_cast; ring⟩ hns
+
+/-- **The correctly rounded binary64 `tanpi`** (axioms `Mathri.TMD.tanpi_tmd`, `pix_tmd`), on any
+table whose fast kernel keeps its promise. -/
+theorem ppTanCRFn_spec {ws : List (BitVec 64)} (hk : C64KerPOK (c64FKP ws)) (name : String) :
+    PiSpec64 .tan (ppTanCRFn ws name).run none := by
+  rw [funext (ppTanCRFn_run ws name)]
+  exact ⟨fun x hx hn => ppTanCRF_acc hk hx (fun ⟨n, h⟩ => hn n h),
+    fun x hx _ hN => ppFG_tan_int _ _ ppTinyCR_zero hx hN,
+    fun x hx _ hN => ppFG_tan_half _ _ hx hN,
+    fun x hx => ppFG_nan _ _ _ hx⟩
 
 end Mathri.Pi
