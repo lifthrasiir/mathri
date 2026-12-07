@@ -38,6 +38,7 @@ import Mathri.F64.Cvt
 import Mathri.F64.EFT
 import Mathri.F64.Ops
 import Mathri.F64.PiDist
+import Mathri.F64.Scale
 import Mathri.F64.Split
 import Mathri.IR
 import Mathri.IR.Lin
