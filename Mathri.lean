@@ -87,5 +87,8 @@ import Mathri.NoFma.PHR
 import Mathri.NoFma.Kernel
 import Mathri.NoFma.Fast
 import Mathri.NoFma.FastIR
+import Mathri.NoFma.CR
+import Mathri.NoFma.CRIR
+import Mathri.NoFma.CRFn
 import Mathri.NoFma.Sin
 import Mathri.NoFma.All

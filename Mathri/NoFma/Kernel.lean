@@ -247,9 +247,9 @@ theorem nf_sin_poly {h z rz q2 q1 ps S1 S2 S3 εs : ℝ} (hh : |h| ≤ 1 / 80) (
 /-- The rounding of the tail `t` without FMA: within `2^-64·(|SH| + |h|) + 2^-160 + 2^-119` of the
 exact tail `SL + se + (CL·h + pt) + SH·pc + CH·(l + ps)`, `pt = CH·h - p` the error of the
 leading product, of which `pe` is an approximation. -/
-theorem nf_tail_round {SH SL CH CL h l pc ps p pt pe s0 se a1 m2 a2 a3 m4 a4 a5 m6 t : ℝ}
-    (hCH : |CH| ≤ 1) (hSL : |SL| ≤ 1 / 2 ^ 52 * |SH|) (hCL : |CL| ≤ 1 / 2 ^ 52)
-    (hl : |l| ≤ 1 / 2 ^ 50 * |h| + 1 / 2 ^ 70) (hpc1 : |pc| ≤ 1 / 12000)
+theorem nf_tail_round {SH SL CH CL h l pc ps p pt pe s0 se a1 m2 a2 a3 m4 a4 a5 m6 t lam : ℝ}
+    (hCH : |CH| ≤ 1) (hSL : |SL| ≤ 1 / 2 ^ 52 * |SH|) (hCL : |CL| ≤ 1 / 2 ^ 52) (hlam : 0 ≤ lam)
+    (hl : |l| ≤ 1 / 2 ^ 50 * |h| + lam) (hpc1 : |pc| ≤ 1 / 12000)
     (hps1 : |ps| ≤ 1 / 30000 * |h| + 1 / 2 ^ 190)
     (hp : |p| ≤ |h|) (hpt1 : |pt| ≤ 1 / 2 ^ 23 * |h|) (hpe : |pe - pt| ≤ 1 / 2 ^ 74 * |h| + 1 / 2 ^ 190)
     (es0 : |s0 - (SH + p)| ≤ u * |SH + p| + η) (hse : se = SH + p - s0)
@@ -260,7 +260,8 @@ theorem nf_tail_round {SH SL CH CL h l pc ps p pt pe s0 se a1 m2 a2 a3 m4 a4 a5 
     (ea5 : |a5 - (l + ps)| ≤ u * |l + ps| + η) (em6 : |m6 - CH * a5| ≤ u * |CH * a5| + η)
     (et : |t - (m6 + a4)| ≤ u * |m6 + a4| + η) :
     |t - (SL + se + (CL * h + pt) + SH * pc + CH * (l + ps))| ≤
-      1 / 2 ^ 64 * |SH| + 1 / 2 ^ 64 * |h| + 1 / 2 ^ 160 + 1 / 2 ^ 119 := by
+      1 / 2 ^ 64 * |SH| + 1 / 2 ^ 64 * |h| + 1 / 2 ^ 160 + lam / 2 ^ 49 ∧
+      |t| ≤ 1 / 9000 * |SH| + 1 / 8000 * |h| + 4 * lam + 1 / 2 ^ 180 := by
   replace es0 := weaken_η es0; replace ea1 := weaken_η ea1; replace em2 := weaken_η em2
   replace ea2 := weaken_η ea2; replace ea3 := weaken_η ea3; replace em4 := weaken_η em4
   replace ea4 := weaken_η ea4; replace ea5 := weaken_η ea5; replace em6 := weaken_η em6
@@ -299,16 +300,19 @@ theorem nf_tail_round {SH SL CH CL h l pc ps p pt pe s0 se a1 m2 a2 a3 m4 a4 a5 
     (abs_add_le _ _).trans (by linarith only [hm4, ha3, hB0, hH0])
   have ha4 : |a4| ≤ 1 / 10000 * |SH| + 1 / 2 ^ 17 * |h| + 7 / 2 ^ 190 := by
     have := abs_le_of_sub ea4; linarith only [this, hm4a, hB0, hH0]
-  have hm5 : |l + ps| ≤ 1 / 20000 * |h| + 1 / 2 ^ 190 + 1 / 2 ^ 70 :=
+  have hm5 : |l + ps| ≤ 1 / 20000 * |h| + 1 / 2 ^ 190 + lam :=
     (abs_add_le _ _).trans (by linarith only [hl, hps1, hH0])
-  have ha5 : |a5| ≤ 1 / 19000 * |h| + 2 / 2 ^ 190 + 2 / 2 ^ 70 := by
-    have := abs_le_of_sub ea5; linarith only [this, hm5, hH0]
-  have hCa5 : |CH * a5| ≤ 1 / 19000 * |h| + 2 / 2 ^ 190 + 2 / 2 ^ 70 := by
+  have ha5 : |a5| ≤ 1 / 19000 * |h| + 2 / 2 ^ 190 + 2 * lam := by
+    have := abs_le_of_sub ea5; linarith only [this, hm5, hH0, hlam]
+  have hCa5 : |CH * a5| ≤ 1 / 19000 * |h| + 2 / 2 ^ 190 + 2 * lam := by
     rw [abs_mul]; exact (mul_le_of_le_one_left (abs_nonneg _) hCH).trans ha5
-  have hm6 : |m6| ≤ 1 / 18000 * |h| + 3 / 2 ^ 190 + 3 / 2 ^ 70 := by
-    have := abs_le_of_sub em6; linarith only [this, hCa5, hH0]
-  have hm6a : |m6 + a4| ≤ 1 / 10000 * |SH| + 1 / 9000 * |h| + 10 / 2 ^ 190 + 3 / 2 ^ 70 :=
+  have hm6 : |m6| ≤ 1 / 18000 * |h| + 3 / 2 ^ 190 + 3 * lam := by
+    have := abs_le_of_sub em6; linarith only [this, hCa5, hH0, hlam]
+  have hm6a : |m6 + a4| ≤ 1 / 10000 * |SH| + 1 / 9000 * |h| + 10 / 2 ^ 190 + 3 * lam :=
     (abs_add_le _ _).trans (by linarith only [hm6, ha4, hH0, hB0])
+  have htb : |t| ≤ 1 / 9000 * |SH| + 1 / 8000 * |h| + 4 * lam + 1 / 2 ^ 180 := by
+    have := abs_le_of_sub et; linarith only [this, hm6a, hH0, hB0, hlam]
+  refine ⟨?_, htb⟩
   -- the rounding of the tail
   have e : t - (SL + se + (CL * h + pt) + SH * pc + CH * (l + ps)) =
       (t - (m6 + a4)) + (m6 - CH * a5) + CH * (a5 - (l + ps)) + (a4 - (m4 + a3)) +
@@ -329,7 +333,7 @@ theorem nf_tail_round {SH SL CH CL h l pc ps p pt pe s0 se a1 m2 a2 a3 m4 a4 a5 
     linarith
   refine (a10 _ _ _ _ _ _ _ _ _ _).trans ?_
   linarith only [et, em6, hCa, ea5, ea4, em4, ea3, ea1, ea2, em2, hpe, hm1, hm2pe, hm3, hm4a, hm5,
-    hm6a, hCa5, hSHpc, hCLh, hB0, hH0, abs_nonneg (m6 + a4), abs_nonneg (CH * a5),
+    hm6a, hCa5, hSHpc, hCLh, hB0, hH0, hlam, abs_nonneg (m6 + a4), abs_nonneg (CH * a5),
     abs_nonneg (l + ps), abs_nonneg (m4 + a3), abs_nonneg (SH * pc), abs_nonneg (a1 + a2),
     abs_nonneg (SL + se), abs_nonneg (m2 + pe), abs_nonneg (CL * h)]
 
@@ -553,9 +557,10 @@ theorem rn_ma {a b c : Binary64} {A B C : ℝ} (ha : Fin64 a) (hb : Fin64 b) (hc
 
 set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 20000 in
-/-- **The kernel program without FMA** against `sin(a + rh + rl)`, as `d1K_round`: both parts are
-finite and their sum is within `2^-58·(|S| + |rh|) + 2^-118`. -/
-theorem nfK_round {S1 S2 S3 C2 C3 MH sh sl ch cl rh rl : Binary64} {S C εt εc εs : ℝ}
+/-- **The roundings of the kernel program without FMA**: both parts are finite, the polynomials are
+within the bounds `d1K_real_of` asks, and the tail `t` within `2^-64·(|sh| + |rh|)` of its exact
+value. `lam` bounds `rl` absolutely. -/
+theorem nfK_parts {S1 S2 S3 C2 C3 MH sh sl ch cl rh rl : Binary64} {εc εs lam : ℝ}
     (fS1 : Fin64 S1) (fS2 : Fin64 S2) (fS3 : Fin64 S3) (fC2 : Fin64 C2) (fC3 : Fin64 C3)
     (fMH : Fin64 MH) (fsh : Fin64 sh) (fsl : Fin64 sl) (fch : Fin64 ch) (fcl : Fin64 cl)
     (frh : Fin64 rh) (frl : Fin64 rl)
@@ -567,19 +572,28 @@ theorem nfK_round {S1 S2 S3 C2 C3 MH sh sl ch cl rh rl : Binary64} {S C εt εc 
     (hpolys : |Real.sin (val rh) - val rh - val rh * (val rh * val rh) *
       (val S1 + val rh * val rh * (val S2 + val rh * val rh * val S3))| ≤
         εs * (|val rh| * (val rh * val rh)))
-    (hS : |S| ≤ 1) (hC : |C| ≤ 1) (hSH : |val sh| ≤ 1) (hCH : |val ch| ≤ 1)
+    (hSH : |val sh| ≤ 1) (hCH : |val ch| ≤ 1)
     (hSL : |val sl| ≤ 1 / 2 ^ 52 * |val sh|) (hCL : |val cl| ≤ 1 / 2 ^ 52)
-    (hεt1 : εt ≤ 1 / 2 ^ 60)
-    (htS : |val sh + val sl - S| ≤ εt * |S|) (htC : |val ch + val cl - C| ≤ εt)
     (hch0 : val ch = 0 ∨ 1 / 256 ≤ |val ch|) (hsh0 : val sh = 0 ∨ 1 / 64 ≤ |val sh|)
-    (hh : |val rh| ≤ 1 / 80) (hl : |val rl| ≤ 1 / 2 ^ 50 * |val rh| + 1 / 2 ^ 70)
+    (hlam : 0 ≤ lam) (hlam1 : lam ≤ 1 / 2 ^ 70)
+    (hh : |val rh| ≤ 1 / 80) (hl : |val rl| ≤ 1 / 2 ^ 50 * |val rh| + lam)
     (hrh0 : val rh = 0 ∨ 1 / 2 ^ 200 ≤ |val rh|) :
     Fin64 (nfKS S1 S2 S3 C2 C3 MH sh sl ch cl rh rl).1 ∧
-      Fin64 (nfKS S1 S2 S3 C2 C3 MH sh sl ch cl rh rl).2 ∧
-      |val (nfKS S1 S2 S3 C2 C3 MH sh sl ch cl rh rl).1 +
-          val (nfKS S1 S2 S3 C2 C3 MH sh sl ch cl rh rl).2 -
-        (S * Real.cos (val rh + val rl) + C * Real.sin (val rh + val rl))| ≤
-        1 / 2 ^ 58 * |S| + 1 / 2 ^ 58 * |val rh| + 1 / 2 ^ 118 := by
+      Fin64 (nfKS S1 S2 S3 C2 C3 MH sh sl ch cl rh rl).2 ∧ ∃ pc ps p : ℝ,
+      |pc - (Real.cos (val rh) - 1)| ≤
+        εc * (val rh * val rh) + 1 / 2 ^ 51 * (val rh * val rh) + 1 / 2 ^ 190 ∧
+      |pc| ≤ εc * (val rh * val rh) + 51 / 100 * (val rh * val rh) + 1 / 2 ^ 190 ∧
+      |ps - (Real.sin (val rh) - val rh)| ≤ εs * (|val rh| * (val rh * val rh)) +
+        1 / 2 ^ 52 * (|val rh| * (val rh * val rh)) + 1 / 2 ^ 190 ∧
+      |ps| ≤ εs * (|val rh| * (val rh * val rh)) + 21 / 100 * (|val rh| * (val rh * val rh)) +
+        1 / 2 ^ 190 ∧
+      (|pc| ≤ 1 / 12000 → |ps| ≤ 1 / 30000 * |val rh| + 1 / 2 ^ 190 →
+        |val (nfKS S1 S2 S3 C2 C3 MH sh sl ch cl rh rl).2 -
+          (val sl + (val sh + p - val (nfKS S1 S2 S3 C2 C3 MH sh sl ch cl rh rl).1) +
+            (val cl * val rh + (val ch * val rh - p)) + val sh * pc + val ch * (val rl + ps))| ≤
+          1 / 2 ^ 64 * |val sh| + 1 / 2 ^ 64 * |val rh| + 1 / 2 ^ 160 + lam / 2 ^ 49) ∧
+      |val (nfKS S1 S2 S3 C2 C3 MH sh sl ch cl rh rl).2| ≤
+        1 / 9000 * |val sh| + 1 / 8000 * |val rh| + 4 * lam + 1 / 2 ^ 180 := by
   dsimp only [nfKS]
   have h1 : |val rh| ≤ 1 := hh.trans (by norm_num)
   have hl1 : |val rl| ≤ 1 := by
@@ -628,10 +642,66 @@ theorem nfK_round {S1 S2 S3 C2 C3 MH sh sl ch cl rh rl : Binary64} {S C εt εc 
   obtain ⟨fa5, ea5, ba5⟩ := rn_add frl fps hl1 bps (by norm_num)
   obtain ⟨fm6, em6, bm6⟩ := rn_mul fch fa5 hCH ba5 (by norm_num)
   obtain ⟨ft, et, -⟩ := rn_add fm6 fa4 bm6 ba4 (by norm_num)
-  refine ⟨fs0, ft, ?_⟩
-  exact d1K_real_of hS hC hCH hSL hCL hεt1 hεc1 hεs1 htS htC hh hl hpc hpcb hps hpsb
-    (pe := val ch * val rh - val p) rfl (by rw [hse]) fun hpc1 hps1 =>
-      nf_tail_round hCH hSL hCL hl hpc1 hps1 hpb hpt hpe es0 (by rw [hse]) ea1 em2 ea2 ea3 em4 ea4
-        ea5 em6 et
+  have hl' : |val rl| ≤ 1 / 2 ^ 50 * |val rh| + lam := hl
+  have hpc1 : |val (rh * rh * (rh * rh * (rh * rh * C3 + C2) + MH))| ≤ 1 / 12000 := by
+    have hX : val rh * val rh ≤ 1 / 6400 := by
+      rw [← abs_mul_abs_self]; exact (mul_le_mul hh hh (abs_nonneg _) (by norm_num)).trans (by norm_num)
+    have : εc * (val rh * val rh) ≤ 1 / 2 ^ 52 * (1 / 6400) :=
+      mul_le_mul hεc1 hX (mul_self_nonneg _) (by norm_num)
+    linarith only [hpcb, this, hX, mul_self_nonneg (val rh)]
+  have hps1 : |val (rh * (rh * rh) * (rh * rh * (rh * rh * S3 + S2) + S1))| ≤
+      1 / 30000 * |val rh| + 1 / 2 ^ 190 := by
+    have hH0 := abs_nonneg (val rh)
+    have hX : val rh * val rh ≤ 1 / 6400 := by
+      rw [← abs_mul_abs_self]; exact (mul_le_mul hh hh hH0 (by norm_num)).trans (by norm_num)
+    have hPX : |val rh| * (val rh * val rh) ≤ 1 / 6400 * |val rh| := by
+      rw [mul_comm]; exact mul_le_mul_of_nonneg_right hX hH0
+    have : εs * (|val rh| * (val rh * val rh)) ≤ 1 / 2 ^ 52 * (1 / 6400 * |val rh|) :=
+      mul_le_mul hεs1 hPX (mul_nonneg hH0 (mul_self_nonneg _)) (by norm_num)
+    linarith only [hpsb, this, hPX, hH0]
+  obtain ⟨-, htb⟩ := nf_tail_round hCH hSL hCL hlam hl' hpc1 hps1 hpb hpt hpe es0 (by rw [hse]) ea1
+    em2 ea2 ea3 em4 ea4 ea5 em6 et
+  refine ⟨fs0, ft, _, _, val p, hpc, hpcb, hps, hpsb, ?_, htb⟩
+  intro hpc1 hps1
+  have := (nf_tail_round hCH hSL hCL hlam hl' hpc1 hps1 hpb hpt hpe es0 (by rw [hse]) ea1 em2 ea2 ea3
+    em4 ea4 ea5 em6 et).1
+  rw [← hse]; exact this
+
+set_option maxHeartbeats 1000000 in
+/-- **The kernel program without FMA** against `sin(a + rh + rl)`, as `d1K_round`: both parts are
+finite and their sum is within `2^-58·(|S| + |rh|) + 2^-118`. -/
+theorem nfK_round {S1 S2 S3 C2 C3 MH sh sl ch cl rh rl : Binary64} {S C εt εc εs : ℝ}
+    (fS1 : Fin64 S1) (fS2 : Fin64 S2) (fS3 : Fin64 S3) (fC2 : Fin64 C2) (fC3 : Fin64 C3)
+    (fMH : Fin64 MH) (fsh : Fin64 sh) (fsl : Fin64 sl) (fch : Fin64 ch) (fcl : Fin64 cl)
+    (frh : Fin64 rh) (frl : Fin64 rl)
+    (hS1 : |val S1| ≤ 1 / 5) (hS2 : |val S2| ≤ 1 / 64) (hS3 : |val S3| ≤ 1 / 1024)
+    (hC2 : |val C2| ≤ 1 / 16) (hC3 : |val C3| ≤ 1 / 256) (hMH : val MH = -1 / 2)
+    (hεc : 0 ≤ εc) (hεc1 : εc ≤ 1 / 2 ^ 52) (hεs : 0 ≤ εs) (hεs1 : εs ≤ 1 / 2 ^ 52)
+    (hpolyc : |Real.cos (val rh) - 1 - val rh * val rh *
+      (-1 / 2 + val rh * val rh * (val C2 + val rh * val rh * val C3))| ≤ εc * (val rh * val rh))
+    (hpolys : |Real.sin (val rh) - val rh - val rh * (val rh * val rh) *
+      (val S1 + val rh * val rh * (val S2 + val rh * val rh * val S3))| ≤
+        εs * (|val rh| * (val rh * val rh)))
+    (hS : |S| ≤ 1) (hC : |C| ≤ 1) (hSH : |val sh| ≤ 1) (hCH : |val ch| ≤ 1)
+    (hSL : |val sl| ≤ 1 / 2 ^ 52 * |val sh|) (hCL : |val cl| ≤ 1 / 2 ^ 52)
+    (hεt1 : εt ≤ 1 / 2 ^ 60)
+    (htS : |val sh + val sl - S| ≤ εt * |S|) (htC : |val ch + val cl - C| ≤ εt)
+    (hch0 : val ch = 0 ∨ 1 / 256 ≤ |val ch|) (hsh0 : val sh = 0 ∨ 1 / 64 ≤ |val sh|)
+    (hh : |val rh| ≤ 1 / 80) (hl : |val rl| ≤ 1 / 2 ^ 50 * |val rh| + 1 / 2 ^ 70)
+    (hrh0 : val rh = 0 ∨ 1 / 2 ^ 200 ≤ |val rh|) :
+    Fin64 (nfKS S1 S2 S3 C2 C3 MH sh sl ch cl rh rl).1 ∧
+      Fin64 (nfKS S1 S2 S3 C2 C3 MH sh sl ch cl rh rl).2 ∧
+      |val (nfKS S1 S2 S3 C2 C3 MH sh sl ch cl rh rl).1 +
+          val (nfKS S1 S2 S3 C2 C3 MH sh sl ch cl rh rl).2 -
+        (S * Real.cos (val rh + val rl) + C * Real.sin (val rh + val rl))| ≤
+        1 / 2 ^ 58 * |S| + 1 / 2 ^ 58 * |val rh| + 1 / 2 ^ 118 := by
+  obtain ⟨f0, f1, pc, ps, p, hpc, hpcb, hps, hpsb, hround, -⟩ := nfK_parts fS1 fS2 fS3 fC2 fC3 fMH
+    fsh fsl fch fcl frh frl hS1 hS2 hS3 hC2 hC3 hMH hεc hεc1 hεs hεs1 hpolyc hpolys hSH hCH hSL hCL hch0 hsh0
+    (by norm_num) le_rfl hh hl hrh0
+  refine ⟨f0, f1, d1K_real_of hS hC hCH hSL hCL hεt1 hεc1 hεs1 htS htC hh hl hpc hpcb hps hpsb
+    (p := p) (pe := val ch * val rh - p) rfl rfl fun hpc1 hps1 => ?_⟩
+  have := (hround hpc1 hps1)
+  rw [show (1 : ℝ) / 2 ^ 70 / 2 ^ 49 = 1 / 2 ^ 119 by norm_num] at this
+  exact this
 
 end Mathri.NoFma
