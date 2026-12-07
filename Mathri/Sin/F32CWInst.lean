@@ -169,11 +169,14 @@ def CWParams.ok (P : CWParams) : Bool :=
   decide (P.tT ^ 2 ≤ 42) &&
   decide (P.tT ^ 2 / 6 ≤ pow2Q (P.p - 24) * (1 - P.tT ^ 2 / 6))
 
-def KParams.ok (K : KParams) (P : CWParams) : Bool :=
+/-- The kernel's checks for the input bound `B`. -/
+def KParams.okB (K : KParams) (B : ℚ) : Bool :=
   decodes K.c K.qc && decide (K.cs.length = K.qcs.length) &&
   (K.cs.zip K.qcs).all (fun wq => decodes wq.1 wq.2) &&
-  decide (P.B ^ (2 * K.N + 2) / ((2 * K.N + 3).factorial : ℚ) ≤ K.tay) &&
+  decide (B ^ (2 * K.N + 2) / ((2 * K.N + 3).factorial : ℚ) ≤ K.tay) &&
   decide (|K.qc| ≤ 1) && K.qcs.all (fun q => decide (|q| ≤ 1)) && decide (K.qcs.length ≤ 18)
+
+def KParams.ok (K : KParams) (P : CWParams) : Bool := K.okB P.B
 
 theorem sinL_ge {t : ℝ} (h1 : t ≤ 42) : 1 - t / 6 ≤ sinL t := by
   unfold sinL
@@ -192,31 +195,29 @@ theorem sinL_anti {s t : ℝ} (h : s ≤ t) : sinL t ≤ sinL s := by
 def sinCWFn (P : CWParams) (K : KParams) (name : String) : Fn1 :=
   ⟨name, sinCWIR P.wT P.wIP P.wSH P.wP1 P.wP2 P.wP3 K.c K.cs⟩
 
-/-- The kernel's relative error on `[rlo, B]`, from the instance checks. -/
-theorem kernel_of_ok (P : CWParams) (K : KParams) (hP : P.ok = true) (hK : K.ok P = true)
+/-- The kernel's relative error on `[rlo, B]`, from its checks. -/
+theorem kernel_of_okB (K : KParams) (rlo B εk : ℚ) (hK : K.okB B = true) (hrlo0 : 0 < rlo)
+    (hB4 : B ≤ 4) (hB16 : B ^ 2 ≤ 16) (hεk : 0 ≤ εk)
     (hq : ∀ t : ℝ, oddResid K.qc (K.qcs.map (↑)) K.N t = K.resid t)
-    (hnum : ∀ S ∈ Set.Icc (0 : ℝ) ((P.B : ℝ) ^ 2),
-      kA K.qc (K.qcs.map (↑)) S + kB K.qc (K.qcs.map (↑)) S / P.rlo + (|K.resid S| + K.tay) ≤
-        P.εk * sinL S) :
-    ∀ r : Binary32, Fin32 r → (P.rlo : ℝ) ≤ |val r| → |val r| ≤ P.B →
+    (hnum : ∀ S ∈ Set.Icc (0 : ℝ) ((B : ℝ) ^ 2),
+      kA K.qc (K.qcs.map (↑)) S + kB K.qc (K.qcs.map (↑)) S / rlo + (|K.resid S| + K.tay) ≤
+        εk * sinL S) :
+    ∀ r : Binary32, Fin32 r → (rlo : ℝ) ≤ |val r| → |val r| ≤ B →
       Fin32 (oddPolyF (ExecFloat.Binary.ofNatBits K.c)
           (K.cs.map (fun w => (ExecFloat.Binary.ofNatBits w : Binary32))) r) ∧
         |val (oddPolyF (ExecFloat.Binary.ofNatBits K.c)
           (K.cs.map (fun w => (ExecFloat.Binary.ofNatBits w : Binary32))) r) - Real.sin (val r)| ≤
-          P.εk * |Real.sin (val r)| := by
-  simp only [CWParams.ok, Bool.and_eq_true, decide_eq_true_eq, and_assoc] at hP
-  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hrlo0, -, hB4,
-    hB16, -, -, hεk, -⟩ := hP
-  simp only [KParams.ok, Bool.and_eq_true, decide_eq_true_eq, and_assoc] at hK
+          εk * |Real.sin (val r)| := by
+  simp only [KParams.okB, Bool.and_eq_true, decide_eq_true_eq, and_assoc] at hK
   obtain ⟨hdc, hlen, hdcs, hεa, hqc1, hqcs1, hqlen⟩ := hK
   obtain ⟨hcf, hcv⟩ := of_decodes hdc
   obtain ⟨hcsf, hcsv⟩ := of_decodes_list hlen hdcs
-  have hBr4 : (P.B : ℝ) ≤ 4 := by exact_mod_cast hB4
-  have hrlo0r : (0 : ℝ) < P.rlo := by exact_mod_cast hrlo0
-  have hεkr : (0 : ℝ) ≤ P.εk := by exact_mod_cast hεk
-  have htay : (P.B : ℝ) ^ (2 * K.N + 2) / ((2 * K.N + 3).factorial : ℝ) ≤ K.tay := by
+  have hBr4 : (B : ℝ) ≤ 4 := by exact_mod_cast hB4
+  have hrlo0r : (0 : ℝ) < rlo := by exact_mod_cast hrlo0
+  have hεkr : (0 : ℝ) ≤ εk := by exact_mod_cast hεk
+  have htay : (B : ℝ) ^ (2 * K.N + 2) / ((2 * K.N + 3).factorial : ℝ) ≤ K.tay := by
     exact_mod_cast hεa
-  have hsafe : ∀ S ∈ Set.Icc (0 : ℝ) ((P.B : ℝ) ^ 2), kSafe K.qc (K.qcs.map (↑)) S := by
+  have hsafe : ∀ S ∈ Set.Icc (0 : ℝ) ((B : ℝ) ^ 2), kSafe K.qc (K.qcs.map (↑)) S := by
     intro S hS
     refine kSafe_of_small (by exact_mod_cast hqc1) ?_ (by simpa using hqlen) hS.1
       (hS.2.trans (by exact_mod_cast hB16))
@@ -236,6 +237,23 @@ theorem kernel_of_ok (P : CWParams) (K : KParams) (hP : P.ok = true) (hK : K.ok 
       exact add_le_add (le_refl _) htay)
     (by rw [hcv, hcsv]; exact hsafe) (by rw [hcv, hcsv]; exact hnum)
   exact hKr
+
+/-- The kernel's relative error on `[rlo, B]`, from the instance checks. -/
+theorem kernel_of_ok (P : CWParams) (K : KParams) (hP : P.ok = true) (hK : K.ok P = true)
+    (hq : ∀ t : ℝ, oddResid K.qc (K.qcs.map (↑)) K.N t = K.resid t)
+    (hnum : ∀ S ∈ Set.Icc (0 : ℝ) ((P.B : ℝ) ^ 2),
+      kA K.qc (K.qcs.map (↑)) S + kB K.qc (K.qcs.map (↑)) S / P.rlo + (|K.resid S| + K.tay) ≤
+        P.εk * sinL S) :
+    ∀ r : Binary32, Fin32 r → (P.rlo : ℝ) ≤ |val r| → |val r| ≤ P.B →
+      Fin32 (oddPolyF (ExecFloat.Binary.ofNatBits K.c)
+          (K.cs.map (fun w => (ExecFloat.Binary.ofNatBits w : Binary32))) r) ∧
+        |val (oddPolyF (ExecFloat.Binary.ofNatBits K.c)
+          (K.cs.map (fun w => (ExecFloat.Binary.ofNatBits w : Binary32))) r) - Real.sin (val r)| ≤
+          P.εk * |Real.sin (val r)| := by
+  simp only [CWParams.ok, Bool.and_eq_true, decide_eq_true_eq, and_assoc] at hP
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hrlo0, -, hB4,
+    hB16, -, -, hεk, -⟩ := hP
+  exact kernel_of_okB K P.rlo P.B P.εk hK hrlo0 hB4 hB16 hεk hq hnum
 
 set_option maxHeartbeats 1000000 in
 theorem sinCWIR_spec (P : CWParams) (K : KParams) (name : String)

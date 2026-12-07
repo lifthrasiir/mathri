@@ -15,6 +15,19 @@ def CosSpec (f : Binary32 → Binary32) (M : ℝ) (p : ℤ) : Prop :=
     F32.Fin32 (f x) ∧
       |F32.val (f x) - Real.cos (F32.val x)| ≤ 2 ^ p * F32.ulp (Real.cos (F32.val x))
 
+/-- A relative error of `2^(p-24)` is within `2^p` ulp. -/
+theorem cosSpec_of_rel {f : Binary32 → Binary32} {M : ℝ} {p : ℤ}
+    (h : ∀ x : Binary32, F32.Fin32 x → |F32.val x| ≤ M →
+      F32.Fin32 (f x) ∧
+        |F32.val (f x) - Real.cos (F32.val x)| ≤ 2 ^ (p - 24) * |Real.cos (F32.val x)|) :
+    CosSpec f M p := by
+  intro x hx hM
+  obtain ⟨h1, h2⟩ := h x hx hM
+  refine ⟨h1, h2.trans ?_⟩
+  rw [show (2 : ℝ) ^ (p - 24) = 2 ^ p * 2 ^ (-24 : ℤ) by
+    rw [← zpow_add₀ two_ne_zero]; ring_nf, mul_assoc]
+  exact mul_le_mul_of_nonneg_left (F32.ulp_ge _) (by positivity)
+
 /-- A binary32 MathriIR function together with its `CosSpec`. -/
 structure CertifiedCos where
   fn : Mathri.IR.Fn1

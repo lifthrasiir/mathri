@@ -3,6 +3,7 @@
 the residual polynomial, the π-distance table and the error budget, written out as one Lean module.
 
 Usage: synth_sinf.py --p 3 --M 256 --deg 9 --name mathri_sinf_p3_m256 [--N 7]
+       synth_sinf.py --cos ...                       (`cos`: `Mathri.Cos.F32CWInst`, |x| <= M only)
 
 Nothing here is trusted. Every number ends up in a Lean hypothesis that the kernel checks
 (`decide +kernel`, `interval`), and a wrong choice only makes the build fail. The script checks
@@ -175,8 +176,9 @@ def make_binade(lo, hi):
     return binade_row, binade_ok
 
 
-def synth_ph(M, lo, hi, binade_row, binade_ok, log):
-    """Payne–Hanek constants (`PHParams`) for |x| ≥ M = 2^(bmin-127)."""
+def synth_ph(M, lo, hi, binade_row, binade_ok, log, cos=False):
+    """Payne–Hanek constants (`PHParams`) for |x| ≥ M = 2^(bmin-127). For `cos` the binade rows
+    cover 2x through 2^128 and the distance to the odd multiples of π/2 is half theirs."""
     e = floor_log2(M)
     assert M == pow2(e), "--full needs M a power of two"
     bmin = e + 127
@@ -189,17 +191,20 @@ def synth_ph(M, lo, hi, binade_row, binade_ok, log):
     gamma = absdist(lo / 2**63, hi / 2**63, ch + cl)
     c0 = lo / 2**63
     kappa = hi * (2**32 + 2**24) / 2**95
-    rowsd = [binade_row(E) for E in range(1, 128)]
+    rowsd = [binade_row(E) for E in range(1, 129 if cos else 128)]
     rows = [r for r, _ in rowsd]
     dmin = min(d for _, d in rowsd)
-    delta = pow2(floor_log2(dmin))
+    # cos needs the distance nearly whole (the kernel bound is tight at `rlo = δ/2`); six bits of it
+    # keep the binade checks cheap
+    delta = down(dmin, 6 - floor_log2(dmin)) if cos else pow2(floor_log2(dmin))
     while not all(binade_ok(r, delta) for r in rows) or 2 + delta > lo:
         delta /= 2
+    dc = delta / 2 if cos else delta
     A = (1 + U)**2 * (gamma + U * CL) / c0 + U * (2 + U)
     C = (1 + U) * (ETA * (gamma + U * CL) + 2 * ETA) + ETA + kappa
-    ered = up(A + (kappa * A + C) / delta, 64)
+    ered = up(A + (kappa * A + C) / dc, 64)
     B0 = up(hi / 2 + kappa, 40)
-    rlo = down(delta * (1 - ered), 64)
+    rlo = down(dc * (1 - ered), 64)
     B = up(B0 * (1 + ered), 40)
     log(f"Payne–Hanek above 2^{e}: δ = 2^{math.log2(delta):.0f}, εred ~ 2^{math.log2(ered):.3f}")
     return dict(wM=wM, bmin=bmin, wCh=wCh, wCl=wCl, ch=ch, cl=cl, γ=gamma, CL=CL, c0=c0,
@@ -217,7 +222,11 @@ def main():
     ap.add_argument("--tiny-exp", type=int, default=-12)
     ap.add_argument("--full", action="store_true",
                     help="every input: Cody–Waite below M (a power of two), Payne–Hanek above")
+    ap.add_argument("--cos", action="store_true",
+                    help="cos: reduction around the odd multiples of π/2 with halved constants")
     args = ap.parse_args()
+    if args.cos and args.full:
+        ap.error("--cos has no Payne–Hanek path yet")
 
     p, M = args.p, F(args.M)
     m = (args.deg - 1) // 2  # coefficients after the leading 1
@@ -243,34 +252,70 @@ def main():
     wP1, wP2, wP3 = f32_word(float(-p1)), w2 ^ 0x80000000, w3 ^ 0x80000000
     assert (f32_val(wP1), f32_val(wP2), f32_val(wP3)) == (-p1, -p2, -p3)
 
-    Kmax = math.ceil(M * abs(ip) + F(1, 2))
-    assert M * abs(ip) <= 2097152 and abs(ip) <= F(1, 2)
-    B0 = up(hi * (F(1, 2) + M * absdist(1 / hi, 1 / lo, ip)), 40)
-    assert B0 + Kmax * absdist(lo, hi, p1) < 2
-    tau2 = absdist(lo, hi, p1 + p2)
-    tau = absdist(lo, hi, p1 + p2 + p3)
-    assert Kmax * tau2 <= 1 and Kmax * tau <= 1
+    if args.cos:
+        # `Mathri.Cos.cosCW_spec`: m = 2j - 1 odd, constants q = p/2, δ against 2x (halved below)
+        q1, q2, q3 = p1 / 2, p2 / 2, p3 / 2
+        wQ1, wQ2, wQ3 = (f32_word(float(-q)) for q in (q1, q2, q3))
+        assert (f32_val(wQ1), f32_val(wQ2), f32_val(wQ3)) == (-q1, -q2, -q3)
+        assert M * abs(ip) <= 1048576 and abs(ip) <= F(1, 2)
+        ev = up(U * (M * abs(ip) + F(1, 2)) + ETA, 64)
+        assert ev <= F(1, 4)
+        Kmax = math.ceil(2 * M * abs(ip) + 1 + 2 * ev)
+        assert Kmax < 2**23
+        B0 = up(hi * (F(1, 2) + ev + M * absdist(1 / hi, 1 / lo, ip)), 40)
+        tau1 = absdist(lo / 2, hi / 2, q1)
+        assert B0 + Kmax * tau1 < 2 and tau1 <= F(1, 4)
+        tau2 = absdist(lo / 2, hi / 2, q1 + q2)
+        tau = absdist(lo / 2, hi / 2, q1 + q2 + q3)
+        assert Kmax * tau2 <= 1 and Kmax * tau <= 1
 
-    binade_row, binade_ok = make_binade(lo, hi)
+        binade_row, binade_ok = make_binade(lo, hi)
+        Emin = 1
+        Etop = floor_log2(2 * M)
+        rowsd = [binade_row(E) for E in range(Emin, Etop + 1)]
+        rows = [r for r, _ in rowsd]
+        assert 2 * M < pow2(Emin + len(rows))
+        dmin = min(d for _, d in rowsd)
+        # keep 20 bits of the distance rather than a power of two: halving it doubles c/δ
+        delta = down(dmin, 20 - floor_log2(dmin))
+        while not all(binade_ok(r, delta) for r in rows) or pow2(Emin) + delta > lo:
+            delta /= 2
+        dc = delta / 2
+        log(f"Kmax = {Kmax}, min distance to odd·π/2 ≥ 2^{math.log2(dmin / 2):.2f}")
+        ered_exact = (U * (2 + U) + (U + 2 * (U * tau1 + ETA)) * (1 + U)**2 +
+                      ((1 + U) * (U * Kmax * tau2 + Kmax * tau + ETA) + ETA) / dc)
+        ered = up(ered_exact, 64)
+        rlo = down(dc * (1 - ered), 64)
+        B = up(B0 * (1 + ered), 40)
+    else:
+        Kmax = math.ceil(M * abs(ip) + F(1, 2))
+        assert M * abs(ip) <= 2097152 and abs(ip) <= F(1, 2)
+        B0 = up(hi * (F(1, 2) + M * absdist(1 / hi, 1 / lo, ip)), 40)
+        assert B0 + Kmax * absdist(lo, hi, p1) < 2
+        tau2 = absdist(lo, hi, p1 + p2)
+        tau = absdist(lo, hi, p1 + p2 + p3)
+        assert Kmax * tau2 <= 1 and Kmax * tau <= 1
 
-    Emin = 1
-    Etop = floor_log2(M)
-    rowsd = [binade_row(E) for E in range(Emin, Etop + 1)]
-    rows = [r for r, _ in rowsd]
-    assert M < pow2(Emin + len(rows))
-    dmin = min(d for _, d in rowsd)
-    delta = pow2(floor_log2(dmin))
-    while not all(binade_ok(r, delta) for r in rows) or pow2(Emin) + delta > lo:
-        delta /= 2
-    assert delta <= tT
-    log(f"Kmax = {Kmax}, min distance to kπ ≥ 2^{math.log2(dmin):.2f}, δ = 2^{math.log2(delta):.0f}")
+        binade_row, binade_ok = make_binade(lo, hi)
 
-    ered_exact = U * (2 + U) + ((1 + U) * (U * Kmax * tau2 + Kmax * tau + ETA) + ETA) / delta
-    ered = up(ered_exact, 64)
-    rlo = down(delta * (1 - ered), 64)
-    B = up(B0 * (1 + ered), 40)
+        Emin = 1
+        Etop = floor_log2(M)
+        rowsd = [binade_row(E) for E in range(Emin, Etop + 1)]
+        rows = [r for r, _ in rowsd]
+        assert M < pow2(Emin + len(rows))
+        dmin = min(d for _, d in rowsd)
+        delta = pow2(floor_log2(dmin))
+        while not all(binade_ok(r, delta) for r in rows) or pow2(Emin) + delta > lo:
+            delta /= 2
+        assert delta <= tT
+        log(f"Kmax = {Kmax}, min distance to kπ ≥ 2^{math.log2(dmin):.2f}, δ = 2^{math.log2(delta):.0f}")
+
+        ered_exact = U * (2 + U) + ((1 + U) * (U * Kmax * tau2 + Kmax * tau + ETA) + ETA) / delta
+        ered = up(ered_exact, 64)
+        rlo = down(delta * (1 - ered), 64)
+        B = up(B0 * (1 + ered), 40)
     if args.full:
-        ph = synth_ph(M, lo, hi, binade_row, binade_ok, log)
+        ph = synth_ph(M, lo, hi, binade_row, binade_ok, log, cos=args.cos)
         rlo = min(rlo, ph["rlo"])
         B = max(B, ph["B"])
     assert B <= 4 and B**2 <= 16 and B0**2 <= 42
@@ -323,7 +368,7 @@ def main():
     if total > eps:
         log("budget fails: no module written")
         sys.exit(1)
-    assert tT**2 / 6 <= eps * (1 - tT**2 / 6)
+    assert args.cos or tT**2 / 6 <= eps * (1 - tT**2 / 6)
     gen = os.path.join(ROOT, "Mathri", "Gen")
     os.makedirs(gen, exist_ok=True)
 
@@ -338,6 +383,20 @@ def main():
     qhorner = f"({lean_q(q[-1])} : ℝ)"
     for c in reversed(q[:-1]):
         qhorner = f"({lean_q(c)} : ℝ) + S * ({qhorner})" if c != 0 else f"S * ({qhorner})"
+    if args.cos:
+        qok = "Q.okCos P"
+        fnfull = f'def fn : Mathri.IR.Fn1 := cosFullFn P K Q "{args.name}"'
+        specfull = f'''theorem cos_spec : CosSpecFull fn.run P.p :=
+  cosFullIR_spec P K Q "{args.name}" P_ok K_ok Q_ok pi_lo pi_hi hq hnum
+
+def certified : CertifiedCosFull := ⟨fn, P.p, "Mathri.Gen.{mod}.cos_spec", cos_spec⟩'''
+    else:
+        qok = "Q.ok P"
+        fnfull = f'def fn : Mathri.IR.Fn1 := sinFullFn P K Q "{args.name}"'
+        specfull = f'''theorem sin_spec : SinSpecFull fn.run P.p :=
+  sinFullIR_spec P K Q "{args.name}" P_ok K_ok Q_ok pi_lo pi_hi hq hnum
+
+def certified : CertifiedSinFull := ⟨fn, P.p, "Mathri.Gen.{mod}.sin_spec", sin_spec⟩'''
     if args.full:
         rows_txt = ", ".join("(" + ", ".join(str(v) for v in r) + ")" for r in ph["rows"])
         tail = f'''def Q : PHParams where
@@ -357,15 +416,21 @@ def main():
   εred := {lean_q(ph["εred"])}
   B0 := {lean_q(ph["B0"])}
 
-theorem Q_ok : Q.ok P = true := by decide +kernel
+theorem Q_ok : {qok} = true := by decide +kernel
 
 /-- The certified function. -/
-def fn : Mathri.IR.Fn1 := sinFullFn P K Q "{args.name}"
+{fnfull}
 
-theorem sin_spec : SinSpecFull fn.run P.p :=
-  sinFullIR_spec P K Q "{args.name}" P_ok K_ok Q_ok pi_lo pi_hi hq hnum
+{specfull}
+'''
+    elif args.cos:
+        tail = f'''/-- The certified function. -/
+def fn : Mathri.IR.Fn1 := cosCWFn P K "{args.name}"
 
-def certified : CertifiedSinFull := ⟨fn, P.p, "Mathri.Gen.{mod}.sin_spec", sin_spec⟩
+theorem cos_spec : CosSpec fn.run ((P.M : ℚ) : ℝ) P.p :=
+  cosCWIR_spec P K "{args.name}" P_ok K_ok pi_lo pi_hi hq hnum
+
+def certified : CertifiedCos := ⟨fn, P.M, P.p, "Mathri.Gen.{mod}.cos_spec", cos_spec⟩
 '''
     else:
         tail = f'''/-- The certified function. -/
@@ -376,25 +441,48 @@ theorem sin_spec : SinSpec fn.run ((P.M : ℚ) : ℝ) P.p :=
 
 def certified : CertifiedSin := ⟨fn, P.M, P.p, "Mathri.Gen.{mod}.sin_spec", sin_spec⟩
 '''
-    flag = " --full" if args.full else ""
-    what = (f"every binary32 input (Cody–Waite below {args.M}, Payne–Hanek above)" if args.full
-            else f"`|x| ≤ {args.M}`")
-    lean = f'''/-
-Generated by `tools/synth_sinf.py --p {p} --M {args.M} --deg {args.deg} --name {args.name}{flag}`.
-Do not edit: rerun the script.
-
-`{args.name}`: binary32 `sin` on {what} within 2^{p} ulp (FMA, odd degree-{args.deg}
-kernel, three-constant Cody–Waite).
--/
-import Mathri.Sin.F32FullInst
-import Mathri.Real.PiBounds
-import FloatLib.Tactic.Interval
-
-namespace Mathri.Gen.{mod}
-
-open Mathri.Sin Mathri.Kernel Mathri.F32 Finset
-
-def P : CWParams where
+    flag = (" --cos" if args.cos else "") + (" --full" if args.full else "")
+    rows_lean = ", ".join("(" + ", ".join(str(v) for v in r) + ")" for r in rows)
+    if args.cos:
+        fname, red = "cos", " around the odd multiples of π/2"
+        inst = "Cos.F32FullInst" if args.full else "Cos.F32CWInst"
+        opens, kok = "Mathri.Sin Mathri.Cos", "K.okB P.B"
+        pdef = f'''def P : CosCWParams where
+  wIP := 0x{wIP:08X}
+  wH := 0x{f32_word(0.5):08X}
+  wSH := 0x{wSH:08X}
+  wTWO := 0x{f32_word(2.0):08X}
+  wNONE := 0x{f32_word(-1.0):08X}
+  wQ1 := 0x{wQ1:08X}
+  wQ2 := 0x{wQ2:08X}
+  wQ3 := 0x{wQ3:08X}
+  ip := {lean_q(ip)}
+  q1 := {lean_q(q1)}
+  q2 := {lean_q(q2)}
+  q3 := {lean_q(q3)}
+  m1 := {m1}
+  M := {lean_q(M)}
+  Kmax := {Kmax}
+  Emin := {Emin}
+  rows := [{rows_lean}]
+  lo := Mathri.Real.piLo
+  hi := Mathri.Real.piHi
+  δ := {lean_q(delta)}
+  ev := {lean_q(ev)}
+  τ1 := {lean_q(tau1)}
+  τ2 := {lean_q(tau2)}
+  τ := {lean_q(tau)}
+  εred := {lean_q(ered)}
+  B0 := {lean_q(B0)}
+  B := {lean_q(B)}
+  rlo := {lean_q(rlo)}
+  εk := {lean_q(ek)}
+  p := {p}
+'''
+    else:
+        fname, red, inst = "sin", "", "Sin.F32FullInst"
+        opens, kok = "Mathri.Sin", "K.ok P"
+        pdef = f'''def P : CWParams where
   wT := 0x{wT:08X}
   wIP := 0x{wIP:08X}
   wSH := 0x{wSH:08X}
@@ -410,7 +498,7 @@ def P : CWParams where
   M := {lean_q(M)}
   Kmax := {Kmax}
   Emin := {Emin}
-  rows := [{", ".join("(" + ", ".join(str(v) for v in r) + ")" for r in rows)}]
+  rows := [{rows_lean}]
   lo := Mathri.Real.piLo
   hi := Mathri.Real.piHi
   δ := {lean_q(delta)}
@@ -422,7 +510,25 @@ def P : CWParams where
   rlo := {lean_q(rlo)}
   εk := {lean_q(ek)}
   p := {p}
+'''
+    what = (f"every binary32 input (Cody–Waite below {args.M}, Payne–Hanek above)" if args.full
+            else f"`|x| ≤ {args.M}`")
+    lean = f'''/-
+Generated by `tools/synth_sinf.py --p {p} --M {args.M} --deg {args.deg} --name {args.name}{flag}`.
+Do not edit: rerun the script.
 
+`{args.name}`: binary32 `{fname}` on {what} within 2^{p} ulp (FMA, odd degree-{args.deg}
+kernel, three-constant Cody–Waite{red}).
+-/
+import Mathri.{inst}
+import Mathri.Real.PiBounds
+import FloatLib.Tactic.Interval
+
+namespace Mathri.Gen.{mod}
+
+open {opens} Mathri.Kernel Mathri.F32 Finset
+
+{pdef}
 def K : KParams where
   c := 0x{cwords[0]:08X}
   cs := {hexs(cwords[1:])}
@@ -434,7 +540,7 @@ def K : KParams where
 
 theorem P_ok : P.ok = true := by decide +kernel
 
-theorem K_ok : K.ok P = true := by decide +kernel
+theorem K_ok : {kok} = true := by decide +kernel
 
 theorem pi_lo : ((P.lo : ℚ) : ℝ) < Real.pi := Mathri.Real.piLo_lt
 

@@ -16,6 +16,9 @@ import Mathri.Gen.MathriSinfP3Cut4
 import Mathri.Gen.MathriSinfCR
 import Mathri.Gen.MathriCosfP0M32768
 import Mathri.Gen.MathriCosfP0
+import Mathri.Gen.MathriCosfP3M256
+import Mathri.Gen.MathriCosfP3M32768
+import Mathri.Gen.MathriCosfP5M256
 import Mathri.Gen.MathriCosfCR
 import Mathri.Gen.MathriSinP0
 import Mathri.Gen.MathriSinP2
@@ -52,6 +55,9 @@ def allCR : List Mathri.Sin.CertifiedSinCR := [
 ]
 
 def allCos : List Mathri.Cos.CertifiedCos := [
+  MathriCosfP3M256.certified,
+  MathriCosfP5M256.certified,
+  MathriCosfP3M32768.certified,
   MathriCosfP0M32768.certified
 ]
 
