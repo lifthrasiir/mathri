@@ -167,32 +167,55 @@ theorem word32_toNat (x : Binary32) :
   have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
   rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hw]
 
-/-- The ends and the non-finite inputs, for any exceptions. -/
-theorem e2F_ends (W : E2Words) (ex : List (BitVec 32 × BitVec 32)) : Exp2SpecEnds32 (e2F W ex) := by
+/-- A finite `x` passes the program's finiteness test. -/
+theorem e2_finlt {x : Binary32} (hx : F32.Fin32 x) :
+    (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat <
+      (0x7f800000#32).toNat := by
+  have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
+  have hfw := (F32.fin_iff_word x).1 hx
+  rw [word_abs_toNat _ hw, show (0x7f800000#32).toNat = 255 * 2 ^ 23 from rfl]; omega
+
+/-- The shell from `hi` up. -/
+theorem e2FG_hi {hi lo : ℕ} (ker : Binary32 → Binary64) (ex : List (BitVec 32 × BitVec 32))
+    (hHf : F32.Fin32 (ExecFloat.Binary.ofNatBits hi : Binary32)) {x : Binary32} (hx : F32.Fin32 x)
+    (h : F32.val (ExecFloat.Binary.ofNatBits hi : Binary32) ≤ F32.val x) :
+    e2FG hi lo ker ex x = inf32 := by
+  have : ¬ x < (ExecFloat.Binary.ofNatBits hi : Binary32) := by
+    rw [F32.lt_iff hx hHf]; linarith
+  unfold e2FG; simp only [e2_finlt hx, this, ite_true, ite_false]; rfl
+
+/-- The shell below `lo`. -/
+theorem e2FG_lo {hi lo : ℕ} (ker : Binary32 → Binary64) (ex : List (BitVec 32 × BitVec 32))
+    (hHf : F32.Fin32 (ExecFloat.Binary.ofNatBits hi : Binary32))
+    (hLf : F32.Fin32 (ExecFloat.Binary.ofNatBits lo : Binary32)) {x : Binary32} (hx : F32.Fin32 x)
+    (h1 : F32.val x < F32.val (ExecFloat.Binary.ofNatBits hi : Binary32))
+    (h2 : F32.val x < F32.val (ExecFloat.Binary.ofNatBits lo : Binary32)) :
+    e2FG hi lo ker ex x = zero32 := by
+  unfold e2FG
+  simp only [e2_finlt hx, (F32.lt_iff hx hHf).2 h1, (F32.lt_iff hx hLf).2 h2, ite_true]; rfl
+
+/-- The shell between `lo` and `hi`: the kernel, rounded, after the exceptions. -/
+theorem e2FG_main {hi lo : ℕ} (ker : Binary32 → Binary64) (ex : List (BitVec 32 × BitVec 32))
+    (hHf : F32.Fin32 (ExecFloat.Binary.ofNatBits hi : Binary32))
+    (hLf : F32.Fin32 (ExecFloat.Binary.ofNatBits lo : Binary32)) {x : Binary32} (hx : F32.Fin32 x)
+    (h1 : F32.val x < F32.val (ExecFloat.Binary.ofNatBits hi : Binary32))
+    (h2 : F32.val (ExecFloat.Binary.ofNatBits lo : Binary32) ≤ F32.val x) :
+    e2FG hi lo ker ex x = e2ExF ex (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (rndF (ker x)) := by
+  have : ¬ x < (ExecFloat.Binary.ofNatBits lo : Binary32) := by
+    rw [F32.lt_iff hx hLf]; linarith
+  unfold e2FG
+  simp only [e2_finlt hx, (F32.lt_iff hx hHf).2 h1, this, ite_true, ite_false]
+
+/-- The shell on the non-finite inputs. -/
+theorem e2FG_special (hi lo : ℕ) (ker : Binary32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) :
+    (∀ x : Binary32, ExecFloat.Binary.isNaN x = true →
+      ExecFloat.Binary.isNaN (e2FG hi lo ker ex x) = true) ∧
+    e2FG hi lo ker ex inf32 = inf32 ∧ e2FG hi lo ker ex ninf32 = zero32 := by
   have hw : ∀ x : Binary32, ExecFloat.Binary.toNatBits x < 2 ^ 32 := fun x =>
     (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
   have hinf : (0x7f800000#32).toNat = 255 * 2 ^ 23 := rfl
-  obtain ⟨hHf, hHv⟩ := wHi_spec
-  obtain ⟨hLf, hLv⟩ := wLo_spec
-  have hfinlt : ∀ x : Binary32, F32.Fin32 x →
-      (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat <
-        (0x7f800000#32).toNat := by
-    intro x hx
-    have hfw := (F32.fin_iff_word x).1 hx
-    rw [word_abs_toNat _ (hw x), hinf]; have := hw x; omega
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · intro x hx h
-    have : ¬ x < (ExecFloat.Binary.ofNatBits wHi32 : Binary32) := by
-      rw [F32.lt_iff hx hHf, hHv]; linarith
-    unfold e2F; simp only [hfinlt x hx, this, ite_true, ite_false]; rfl
-  · intro x hx h
-    have h1 : x < (ExecFloat.Binary.ofNatBits wHi32 : Binary32) := by
-      rw [F32.lt_iff hx hHf, hHv]; linarith
-    have h2 : x < (ExecFloat.Binary.ofNatBits wLo32 : Binary32) := by
-      rw [F32.lt_iff hx hLf, hLv]; linarith
-    unfold e2F; simp only [hfinlt x hx, h1, h2, ite_true]; rfl
-  · intro x hx
-    have hnf : ¬ F32.Fin32 x := by
+  refine ⟨fun x hx => ?_, ?_, ?_⟩
+  · have hnf : ¬ F32.Fin32 x := by
       intro hf
       have := Model.isFinite_eq_false_of_isNaN (x := ExecFloat.Binary.toModel x) hx
       exact Bool.false_ne_true (this.symm.trans hf)
@@ -212,18 +235,23 @@ theorem e2F_ends (W : E2Words) (ex : List (BitVec 32 × BitVec 32)) : Exp2SpecEn
       have : x = ExecFloat.Binary.ofNatBits c.toNat := by
         rw [← hxc, word32_toNat, ExecFloat.Binary.ofNatBits_toNatBits]
       rw [this, hc] at hx; exact Bool.false_ne_true hx
-    unfold e2F
+    unfold e2FG
     simp only [hlt, hne 0x7f800000#32 (by decide), hne 0xff800000#32 (by decide), ite_false]
     decide
-  · unfold e2F inf32; simp +decide only [ite_true, ite_false]
-  · unfold e2F ninf32 zero32; simp +decide only [ite_true, ite_false]
+  · unfold e2FG inf32; simp +decide only [ite_true, ite_false]
+  · unfold e2FG ninf32 zero32; simp +decide only [ite_true, ite_false]
+
+/-- The ends and the non-finite inputs, for any exceptions. -/
+theorem e2F_ends (W : E2Words) (ex : List (BitVec 32 × BitVec 32)) : Exp2SpecEnds32 (e2F W ex) := by
+  obtain ⟨hHf, hHv⟩ := wHi_spec
+  obtain ⟨hLf, hLv⟩ := wLo_spec
+  obtain ⟨hn, hi, hni⟩ := e2FG_special wHi32 wLo32 (e2KerF W) ex
+  refine ⟨fun x hx h => e2FG_hi _ ex hHf hx (by rw [hHv]; exact h),
+    fun x hx h => e2FG_lo _ ex hHf hLf hx (by rw [hHv]; linarith) (by rw [hLv]; linarith), hn, hi, hni⟩
 
 /-- **Faithful** without exceptions, with no axiom. -/
 theorem e2Fn_faithful {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hI : E2Inst W c1 c2 c3 c4 c5)
     (name : String) : Exp2Spec32 (e2Fn W [] name).run 0 := by
-  have hw : ∀ x : Binary32, ExecFloat.Binary.toNatBits x < 2 ^ 32 := fun x =>
-    (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
-  have hinf : (0x7f800000#32).toNat = 255 * 2 ^ 23 := rfl
   obtain ⟨hHf, hHv⟩ := wHi_spec
   obtain ⟨hLf, hLv⟩ := wLo_spec
   have hrun : (e2Fn W [] name).run = e2F W [] := funext (e2Fn_run W [] name)
@@ -231,28 +259,20 @@ theorem e2Fn_faithful {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hI : E2Inst W c1 c2 
   refine ⟨?_, e2F_ends W []⟩
   intro x hx hhi
   rw [zpow_zero, one_mul]
-  have hfw := (F32.fin_iff_word x).1 hx
-  have hfinlt : (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat <
-      (0x7f800000#32).toNat := by
-    rw [word_abs_toNat _ (hw x), hinf]; have := hw x; omega
-  have h1 : x < (ExecFloat.Binary.ofNatBits wHi32 : Binary32) := by
-    rw [F32.lt_iff hx hHf, hHv]; exact hhi
-  unfold e2F
-  simp only [hfinlt, h1, ite_true]
-  by_cases h2 : x < (ExecFloat.Binary.ofNatBits wLo32 : Binary32)
-  · simp only [h2, ite_true]
-    have hl : F32.val x ≤ -150 := f32_le_m150 hx (by
-      have := (F32.lt_iff hx hLf).1 h2; rw [hLv] at this; exact this)
+  have h1 : F32.val x < F32.val (ExecFloat.Binary.ofNatBits wHi32 : Binary32) := by rw [hHv]; exact hhi
+  by_cases h2 : F32.val x < F32.val (ExecFloat.Binary.ofNatBits wLo32 : Binary32)
+  · rw [e2F, e2FG_lo _ [] hHf hLf hx h1 h2]
+    have hl : F32.val x ≤ -150 := f32_le_m150 hx (by rw [hLv] at h2; exact h2)
     obtain ⟨hzf, hzv⟩ := Mathri.Sin.of_decodes (w := 0) (q := 0) (by decide +kernel)
     refine ⟨hzf, ?_⟩
     have := F32.faithful (z := (2 : ℝ) ^ F32.val x) (s := (2 : ℝ) ^ F32.val x)
       (by rw [sub_self, abs_zero]; linarith [le_trans (by positivity) (F32.ulp_ge ((2 : ℝ) ^ F32.val x))])
     rw [roundAt_two_rpow_tiny hl] at this
-    rw [hzv]; push_cast; exact this
-  · simp only [h2, ite_false, e2ExF]
+    rw [zero32, hzv]; push_cast; exact this
+  · push Not at h2
+    rw [e2F, e2FG_main _ [] hHf hLf hx h1 h2, e2ExF]
     have hlo : -150 < F32.val x := by
-      have := (F32.lt_iff hx hLf).not.1 h2; rw [hLv] at this; push Not at this
-      linarith
+      rw [hLv] at h2; linarith
     obtain ⟨f', v', hb⟩ := e2Main hI hx hlo hhi
     exact ⟨f', v' ▸ e2_faithful_of hb⟩
 
@@ -268,39 +288,26 @@ theorem e2Fn_cr {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hI : E2Inst W c1 c2 c3 c4 
     (hex : ex.all (fun p => (hard.lookup p.1.toNat).isSome) = true)
     (htmd : Mathri.TMD.Exp2fTMD hard) (hhard : e2HardOK W ex hard = true) :
     Exp2Spec32CR (e2Fn W ex name).run := by
-  have hw : ∀ x : Binary32, ExecFloat.Binary.toNatBits x < 2 ^ 32 := fun x =>
-    (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
-  have hinf : (0x7f800000#32).toNat = 255 * 2 ^ 23 := rfl
   obtain ⟨hHf, hHv⟩ := wHi_spec
   obtain ⟨hLf, hLv⟩ := wLo_spec
   have hrun : (e2Fn W ex name).run = e2F W ex := funext (e2Fn_run W ex name)
   rw [hrun]
   refine ⟨?_, e2F_ends W ex⟩
   intro x hx hhi
-  have hfw := (F32.fin_iff_word x).1 hx
-  have hfinlt : (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat <
-      (0x7f800000#32).toNat := by
-    rw [word_abs_toNat _ (hw x), hinf]; have := hw x; omega
-  have h1 : x < (ExecFloat.Binary.ofNatBits wHi32 : Binary32) := by
-    rw [F32.lt_iff hx hHf, hHv]; exact hhi
-  by_cases h2 : x < (ExecFloat.Binary.ofNatBits wLo32 : Binary32)
-  · unfold e2F
-    simp only [hfinlt, h1, h2, ite_true]
-    have hl : F32.val x ≤ -150 := f32_le_m150 hx (by
-      have := (F32.lt_iff hx hLf).1 h2; rw [hLv] at this; exact this)
+  have h1 : F32.val x < F32.val (ExecFloat.Binary.ofNatBits wHi32 : Binary32) := by rw [hHv]; exact hhi
+  by_cases h2 : F32.val x < F32.val (ExecFloat.Binary.ofNatBits wLo32 : Binary32)
+  · rw [e2F, e2FG_lo _ ex hHf hLf hx h1 h2]
+    have hl : F32.val x ≤ -150 := f32_le_m150 hx (by rw [hLv] at h2; exact h2)
     obtain ⟨hzf, hzv⟩ := Mathri.Sin.of_decodes (w := 0) (q := 0) (by decide +kernel)
     refine ⟨hzf, ?_⟩
-    rw [hzv, roundAt_two_rpow_tiny hl]; push_cast; rfl
-  have hlo : -150 < F32.val x := by
-    have := (F32.lt_iff hx hLf).not.1 h2; rw [hLv] at this; push Not at this
-    linarith
+    rw [zero32, hzv, roundAt_two_rpow_tiny hl]; push_cast; rfl
+  push Not at h2
+  have hlo : -150 < F32.val x := by rw [hLv] at h2; linarith
   have h := htmd x hx hlo hhi
   cases hl : hard.lookup (ExecFloat.Binary.toNatBits x) with
   | none =>
     rw [hl] at h
-    unfold e2F
-    simp only [hfinlt, h1, h2, ite_true, ite_false]
-    rw [e2ExF_skip]
+    rw [e2F, e2FG_main _ ex hHf hLf hx h1 h2, e2ExF_skip]
     · obtain ⟨f', v', hb⟩ := e2Main hI hx hlo hhi
       have hB0 : 0 ≤ Mathri.TMD.exp2fB (F32.val x) := by
         unfold Mathri.TMD.exp2fB; have := Mathri.Real.two_rpow_pos (F32.val x); positivity

@@ -68,10 +68,10 @@ values at the two ends of `[ln2Lo, ln2Hi]`: a rational check. -/
 def e2D (c : ℚ) (i k : ℕ) : ℚ :=
   max |c - Mathri.Real.ln2Lo ^ i / k| |c - Mathri.Real.ln2Hi ^ i / k|
 
-/-- The polynomial's coefficients against Taylor's, to `2^-59` over `|r| ≤ 1/128`. -/
+/-- The polynomial's coefficients against Taylor's, to `2^-59` over `|r| ≤ 1/127`. -/
 def e2PolyOK (c1 c2 c3 c4 c5 : ℚ) : Bool :=
-  decide (1 / 128 * e2D c1 1 1 + (1 / 128) ^ 2 * e2D c2 2 2 + (1 / 128) ^ 3 * e2D c3 3 6 +
-    (1 / 128) ^ 4 * e2D c4 4 24 + (1 / 128) ^ 5 * e2D c5 5 120 ≤ 1 / 2 ^ 59)
+  decide (1 / 127 * e2D c1 1 1 + (1 / 127) ^ 2 * e2D c2 2 2 + (1 / 127) ^ 3 * e2D c3 3 6 +
+    (1 / 127) ^ 4 * e2D c4 4 24 + (1 / 127) ^ 5 * e2D c5 5 120 ≤ 1 / 2 ^ 59)
 
 theorem e2D_spec (c : ℚ) (i k : ℕ) (hk : 0 < k) {L : ℝ}
     (hL : L ∈ Set.Icc (Mathri.Real.ln2Lo : ℝ) Mathri.Real.ln2Hi) :
@@ -95,20 +95,20 @@ theorem e2D_spec (c : ℚ) (i k : ℕ) (hk : 0 < k) {L : ℝ}
     have := le_abs_self ((c : ℝ) - (Mathri.Real.ln2Lo : ℝ) ^ i / k)
     linarith
 
-theorem e2Term {r : ℝ} (hr : |r| ≤ 1 / 128) (c : ℚ) (i k : ℕ) (hk : 0 < k) {L : ℝ}
+theorem e2Term {r : ℝ} (hr : |r| ≤ 1 / 127) (c : ℚ) (i k : ℕ) (hk : 0 < k) {L : ℝ}
     (hL : L ∈ Set.Icc (Mathri.Real.ln2Lo : ℝ) Mathri.Real.ln2Hi) :
-    |r ^ i * ((c : ℝ) - L ^ i / k)| ≤ (1 / 128) ^ i * (e2D c i k : ℝ) := by
+    |r ^ i * ((c : ℝ) - L ^ i / k)| ≤ (1 / 127) ^ i * (e2D c i k : ℝ) := by
   rw [abs_mul, abs_pow]
   exact mul_le_mul (pow_le_pow_left₀ (abs_nonneg r) hr i) (e2D_spec c i k hk hL) (abs_nonneg _)
     (by positivity)
 
 theorem e2PolyOK_spec {c1 c2 c3 c4 c5 : ℚ} (h : e2PolyOK c1 c2 c3 c4 c5 = true) :
-    ∀ r ∈ Set.Icc (-1 / 128 : ℝ) (1 / 128),
+    ∀ r ∈ Set.Icc (-1 / 127 : ℝ) (1 / 127),
       ∀ L ∈ Set.Icc (Mathri.Real.ln2Lo : ℝ) Mathri.Real.ln2Hi,
         |r * ((c1 : ℝ) - L) + r ^ 2 * ((c2 : ℝ) - L ^ 2 / 2) + r ^ 3 * ((c3 : ℝ) - L ^ 3 / 6) +
           r ^ 4 * ((c4 : ℝ) - L ^ 4 / 24) + r ^ 5 * ((c5 : ℝ) - L ^ 5 / 120)| ≤ 1 / 2 ^ 59 := by
   intro r hr L hL
-  have hra : |r| ≤ 1 / 128 := abs_le.2 ⟨by linarith [hr.1], hr.2⟩
+  have hra : |r| ≤ 1 / 127 := abs_le.2 ⟨by linarith [hr.1], hr.2⟩
   unfold e2PolyOK at h
   have h' := (Rat.cast_le (K := ℝ)).2 (of_decide_eq_true h)
   push_cast at h'
@@ -202,17 +202,15 @@ theorem e2Total_real {A G Q y : ℝ} (hA : 0 < A) (hAG : |A - G| ≤ A / 2 ^ 53)
 /-! ## The kernel -/
 
 set_option maxHeartbeats 4000000 in
-/-- **The kernel** is within `3·2^-53·2^x` of `2^x`. -/
-theorem e2Ker_spec {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hI : E2Inst W c1 c2 c3 c4 c5)
-    {x : Binary32} (hx : F32.Fin32 x) (hlo : -150 < F32.val x) (hhi : F32.val x < 128) :
-    Fin64 (e2KerF W x) ∧
-      |val (e2KerF W x) - (2 : ℝ) ^ F32.val x| ≤ 3 / 2 ^ 53 * (2 : ℝ) ^ F32.val x := by
-  set X := F32.val x with hXd
-  obtain ⟨k, hk1, hk2, hrf, hrv, hkX, hbits⟩ := e2_red hx hlo hhi
-  set s := extF x + f64w wSH with hs
-  set r := extF x - (s - f64w wSH) with hr
-  set w := ExecFloat.Binary.toNatBits s with hwd
-  have hw : w < 2 ^ 64 := toNatBits_lt64 s
+/-- **The core** of the kernel: from a word `w` holding `k` (as the word of `SH + k/64`) and a
+finite `r` with `|r| ≤ 1/127`, the result is within `3·2^-53·2^(k/64 + r)` of `2^(k/64 + r)`. -/
+theorem e2Core_spec {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hI : E2Inst W c1 c2 c3 c4 c5)
+    {w : ℕ} (hw : w < 2 ^ 64) {k : ℤ} (hk1 : -9600 ≤ k) (hk2 : k ≤ 8192)
+    (hbits : (w : ℤ) % 4503599627370496 = 2251799813685248 + k)
+    {r : Binary64} (hrf : Fin64 r) (hra : |val r| ≤ 1 / 127) :
+    Fin64 (e2CoreF W (BitVec.ofNat 64 w) r) ∧
+      |val (e2CoreF W (BitVec.ofNat 64 w) r) - (2 : ℝ) ^ ((k : ℝ) / 64 + val r)| ≤
+        3 / 2 ^ 53 * (2 : ℝ) ^ ((k : ℝ) / 64 + val r) := by
   obtain ⟨e, hke, he1, he2, hsc, hj⟩ := e2_bits w hw k hk1 hk2 hbits
   set j := w % 64 with hjd
   have hj64 : j < 64 := Nat.mod_lt _ (by norm_num)
@@ -275,7 +273,6 @@ theorem e2Ker_spec {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hI : E2Inst W c1 c2 c3 
   have b3 : |val (f64w W.wC3)| ≤ 1 / 16 := by rw [v3]; exact r3
   have b4 : |val (f64w W.wC4)| ≤ 1 / 64 := by rw [v4]; exact r4
   have b5 : |val (f64w W.wC5)| ≤ 1 / 512 := by rw [v5]; exact r5
-  have hra : |val r| ≤ 1 / 128 := by rw [hrv]; exact hkX
   obtain ⟨g1, e1, a1⟩ := rn_mul hrf f5 hra b5 (by norm_num)
   obtain ⟨g2, e2, a2⟩ := rn_add f4 g1 b4 a1 (by norm_num)
   obtain ⟨g3, e3, a3⟩ := rn_mul hrf g2 hra a2 (by norm_num)
@@ -334,14 +331,14 @@ theorem e2Ker_spec {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hI : E2Inst W c1 c2 c3 
     exact this.trans h2
   have hfin := e2Final_real hA0 hη hQ hq (by norm_num) etq ey
   -- against 2^x
-  have hK : e2KerF W x = t * sc + t * sc * q := by
-    unfold e2KerF; dsimp only; rw [hTab, hScale]
+  have hK : e2CoreF W (BitVec.ofNat 64 w) r = t * sc + t * sc * q := by
+    unfold e2CoreF; dsimp only; rw [hTab, hScale]
   rw [hK]
   refine ⟨hyf, ?_⟩
+  set X := (k : ℝ) / 64 + val r with hXd
   have hX : X = (e : ℝ) + (j : ℝ) / 64 + val r := by
-    rw [hrv]
     have : (k : ℝ) = 64 * e + j := by rw [hke]; push_cast; ring
-    rw [this]; ring
+    rw [hXd, this]; ring
   set G := (2 : ℝ) ^ e * (2 : ℝ) ^ ((j : ℝ) / 64) with hGd
   have h2X : (2 : ℝ) ^ X = G * (1 + ((2 : ℝ) ^ val r - 1)) := by
     rw [hX, Mathri.Real.two_rpow_add, Mathri.Real.two_rpow_add, Mathri.Real.two_rpow_int, hGd]; ring
@@ -353,5 +350,17 @@ theorem e2Ker_spec {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hI : E2Inst W c1 c2 c3 
       _ = v * 2 ^ e / 2 ^ 53 := by ring
   rw [h2X]
   exact e2Total_real hA0 hAG hQ hfin
+
+/-- **The kernel** is within `3·2^-53·2^x` of `2^x`. -/
+theorem e2Ker_spec {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hI : E2Inst W c1 c2 c3 c4 c5)
+    {x : Binary32} (hx : F32.Fin32 x) (hlo : -150 < F32.val x) (hhi : F32.val x < 128) :
+    Fin64 (e2KerF W x) ∧
+      |val (e2KerF W x) - (2 : ℝ) ^ F32.val x| ≤ 3 / 2 ^ 53 * (2 : ℝ) ^ F32.val x := by
+  obtain ⟨k, hk1, hk2, hrf, hrv, hkX, hbits⟩ := e2_red hx hlo hhi
+  have hX : F32.val x = (k : ℝ) / 64 + val (extF x - (extF x + f64w wSH - f64w wSH)) := by
+    rw [hrv]; ring
+  rw [hX]
+  exact e2Core_spec hI (toNatBits_lt64 _) hk1 hk2 hbits hrf
+    (by rw [hrv]; exact hkX.trans (by norm_num))
 
 end Mathri.Exp2

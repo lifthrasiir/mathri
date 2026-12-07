@@ -52,7 +52,7 @@ theorem ex_ok : ex.all (fun p => (Mathri.TMD.exp2fHard.lookup p.1.toNat).isSome)
 
 set_option maxRecDepth 100000 in
 theorem hard_ok : e2HardOK W ex Mathri.TMD.exp2fHard = true := by
-  float_decide [e2HardOK, e2F, e2ExF, e2KerF, e2PolyF, e2TabF, e2ScaleF, extF, rndF, f64w, wSH,
+  float_decide [e2HardOK, e2F, e2ExF, e2KerF, e2CoreF, e2PolyF, e2TabF, e2ScaleF, extF, rndF, f64w, wSH,
     wBias, wHi32, wLo32, W, ex, Mathri.TMD.exp2fHard]
 
 /-- The faithful function. -/
