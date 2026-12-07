@@ -92,3 +92,7 @@ import Mathri.NoFma.CRIR
 import Mathri.NoFma.CRFn
 import Mathri.NoFma.Sin
 import Mathri.NoFma.All
+import Mathri.Cos.Spec
+import Mathri.Cos.D1Lower
+import Mathri.Cos.D1
+import Mathri.Cos.NoFma

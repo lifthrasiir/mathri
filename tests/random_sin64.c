@@ -3,6 +3,8 @@
  * for 2^e <= |v| < 2^(e+1); NaN and infinities give NaN; +-0 come back as they are.  sin(x) is MPFR's
  * at 256 bits, and the comparison is done in MPFR, so the reported errors are exact to ~2^-200 ulp.
  * With P = cr the promise is `SinSpec64CR f`: every finite x gives sin(x) rounded to nearest-even.
+ * With -DMATHRI_TEST_COS the function is a cos, and the promise `CosSpec64 f p` the same with cos,
+ * without the clause on zeros (cos(+-0) = 1 is checked as any other input).
  *
  * Usage: random_sin64 P N THREADS   (P an integer or cr; N inputs per class and thread)
  * Build: see tools/check_c64.sh.
@@ -19,6 +21,14 @@
 
 #ifndef FN
 #error "build with -DFN=<function name>"
+#endif
+
+#ifdef MATHRI_TEST_COS
+#define MPFR_F mpfr_cos
+#define ZERO_AS_IS 0
+#else
+#define MPFR_F mpfr_sin
+#define ZERO_AS_IS 1
 #endif
 
 static double d_of(uint64_t u) { double d; memcpy(&d, &u, 8); return d; }
@@ -100,10 +110,10 @@ static void *run(void *arg) {
     double yd = FN(xd);
     j->count++;
     if (!isfinite(xd)) { if (!isnan(yd)) j->special++; continue; }
-    if (xd == 0) { if (u_of(yd) != u_of(xd)) j->special++; continue; }
+    if (ZERO_AS_IS && xd == 0) { if (u_of(yd) != u_of(xd)) j->special++; continue; }
     if (!isfinite(yd)) { if (!j->bad++) j->first_bad = u_of(xd); continue; }
     mpfr_set_d(x, xd, MPFR_RNDN); /* exact */
-    mpfr_sin(s, x, MPFR_RNDN);
+    MPFR_F(s, x, MPFR_RNDN);
     mpfr_set_d(y, yd, MPFR_RNDN);
     mpfr_sub(e, y, s, MPFR_RNDN);
     mpfr_abs(e, e, MPFR_RNDN);

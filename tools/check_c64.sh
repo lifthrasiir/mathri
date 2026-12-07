@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Emit the certified C and check every binary64 function (manifest64.txt) against its promise on
-# random and targeted inputs, with MPFR as the reference.
+# random and targeted inputs, with MPFR as the reference (its cos for the functions mathri_cos*).
 # Usage: tools/check_c64.sh [OUTDIR [N]]   (default build/c, 200000 inputs per class and thread)
 # With SIN_WC naming CORE-MATH's src/binary64/sin/sin.wc, the correctly rounded functions are also
 # run on its hard-to-round inputs.
@@ -33,7 +33,9 @@ fi
 while read -r name p req; do
   [[ $nofma == 1 && $req == fma ]] && continue
   print "$name (p = $p):"
-  $CC $CFLAGS -D_POSIX_C_SOURCE=200809L -DFN=$name -I"$out" -I"$mpfr/include" \
+  fdef=()
+  [[ $name == mathri_cos* ]] && fdef=(-DMATHRI_TEST_COS)
+  $CC $CFLAGS -D_POSIX_C_SOURCE=200809L -DFN=$name $fdef -I"$out" -I"$mpfr/include" \
     tests/random_sin64.c "$out/mathri.o" -L"$mpfr/lib" -lmpfr -lgmp -lpthread -o "$out/random_$name"
   "$out/random_$name" $p $n $ncpu
   if [[ $p == cr && -n ${SIN_WC:-} ]]; then
