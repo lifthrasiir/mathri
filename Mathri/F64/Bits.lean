@@ -178,4 +178,93 @@ theorem toNatBits_int (t : Binary64) (hfin : ExecFloat.Binary.isFinite t = true)
   omega
 
 
+theorem toNatBits_lt64 (x : Binary64) : ExecFloat.Binary.toNatBits x < 2 ^ 64 :=
+  (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
+
+/-- A word is finite exactly when its exponent field is not all ones. -/
+theorem fin_iff_word64 (x : Binary64) :
+    ExecFloat.Binary.isFinite x = true ↔ ExecFloat.Binary.toNatBits x / 2 ^ 52 % 2048 ≠ 2047 := by
+  obtain ⟨m, hm⟩ : ∃ m : Model fmt, ExecFloat.Binary.toModel x = m := ⟨_, rfl⟩
+  have hb : ExecFloat.Binary.toNatBits x = m.bits.toNat := by rw [← hm]; rfl
+  have hf : ExecFloat.Binary.isFinite x = m.isFinite := by rw [← hm]; rfl
+  have henc : fmt.encoding = .ieee := by decide
+  have h2047 : (2 : ℕ) ^ fmt.expWidth - 1 = 2047 := by decide
+  rw [hf, hb, ← (fields_of_word m).2.1]
+  simp [Model.isFinite, henc, Model.IEEE.isFinite, FloatFormat.expAllOnesNat, h2047]
+
+/-- Two normalized significands times powers of two are equal only with equal exponents. -/
+theorem exp_eq_of_normalized {a b : ℝ} {D E : ℤ} (ha : 4503599627370496 ≤ a) (ha' : a < 9007199254740992)
+    (hb : 4503599627370496 ≤ b) (hb' : b < 9007199254740992) (h : a * 2 ^ D = b * 2 ^ E) : D = E := by
+  have key : ∀ {a b : ℝ} {D E : ℤ}, 4503599627370496 ≤ a → a < 9007199254740992 →
+      4503599627370496 ≤ b → b < 9007199254740992 → a * 2 ^ D = b * 2 ^ E → ¬ D < E := by
+    intro a b D E ha ha' hb hb' h hlt
+    have e : a = b * 2 ^ (E - D) := by
+      rw [zpow_sub₀ (by norm_num), ← mul_div_assoc, ← h, mul_div_assoc, div_self (by positivity),
+        mul_one]
+    have h2 : (2 : ℝ) ≤ 2 ^ (E - D) := by
+      have := zpow_le_zpow_right₀ (by norm_num : (1 : ℝ) ≤ 2) (show (1 : ℤ) ≤ E - D by omega)
+      simpa using this
+    nlinarith
+  rcases lt_trichotomy D E with hlt | heq | hgt
+  · exact absurd hlt (key ha ha' hb hb' h)
+  · exact heq
+  · exact absurd hgt (key hb hb' ha ha' h.symm)
+
+set_option maxRecDepth 8000 in
+/-- The fraction bits of a positive normal binary64 number `n·2^E`, `2^52 ≤ n < 2^53`: `n - 2^52`. -/
+theorem toNatBits_mod_normal (t : Binary64) (hfin : ExecFloat.Binary.isFinite t = true) (n E : ℤ)
+    (ht : val t = n * 2 ^ E) (hlo : 4503599627370496 ≤ n) (hhi : n < 9007199254740992)
+    (hE : -1074 ≤ E) :
+    (ExecFloat.Binary.toNatBits t : ℤ) % 4503599627370496 = n - 4503599627370496 := by
+  obtain ⟨m, hm⟩ : ∃ m : Model fmt, ExecFloat.Binary.toModel t = m := ⟨_, rfl⟩
+  have hv : m.toReal = n * 2 ^ E := by rw [← hm]; exact ht
+  have hfin' : m.isFinite = true := by rw [← hm]; exact hfin
+  have hb : ExecFloat.Binary.toNatBits t = m.bits.toNat := by rw [← hm]; rfl
+  rw [hb]
+  have hn : (4503599627370496 : ℝ) ≤ n := by exact_mod_cast hlo
+  have hn' : (n : ℝ) < 9007199254740992 := by exact_mod_cast hhi
+  have hpE : (0 : ℝ) < 2 ^ E := by positivity
+  by_cases he : m.expField = 0
+  · have := model_abs_toReal_lt_of_expField_eq_zero m he
+    rw [hv] at this
+    have h1 : (2 : ℝ) ^ (-1022 : ℤ) ≤ (n : ℝ) * 2 ^ E := by
+      have : (2 : ℝ) ^ (-1022 : ℤ) = 4503599627370496 * 2 ^ (-1074 : ℤ) := by
+        rw [show (-1022 : ℤ) = 52 + (-1074) by norm_num, zpow_add₀ (by norm_num)]; norm_num
+      rw [this]
+      exact mul_le_mul hn (zpow_le_zpow_right₀ (by norm_num) hE) (by positivity) (by linarith)
+    rw [abs_of_pos (by positivity)] at this
+    linarith
+  have hd := model_toReal_normal m hfin' he
+  rw [hv] at hd
+  have hf := fracField_lt m
+  have hs : m.signBit = false := by
+    cases hsb : m.signBit
+    · rfl
+    · rw [hsb] at hd; simp only [ite_true] at hd
+      have : (0 : ℝ) ≤ ((2 ^ 52 + m.fracField : ℕ) : ℝ) * 2 ^ ((m.expField : ℤ) - 1075) := by
+        positivity
+      have : (0 : ℝ) < (n : ℝ) * 2 ^ E := by positivity
+      linarith
+  rw [hs] at hd
+  simp only [Bool.false_eq_true, ite_false, one_mul] at hd
+  have hF : (4503599627370496 : ℝ) ≤ ((2 ^ 52 + m.fracField : ℕ) : ℝ) := by
+    exact_mod_cast (by omega : 4503599627370496 ≤ 2 ^ 52 + m.fracField)
+  have hF' : ((2 ^ 52 + m.fracField : ℕ) : ℝ) < 9007199254740992 := by
+    exact_mod_cast (by omega : 2 ^ 52 + m.fracField < 9007199254740992)
+  have hE' := exp_eq_of_normalized hn hn' hF hF' hd
+  rw [← hE'] at hd
+  have hnf : n = 2 ^ 52 + m.fracField := by
+    have := mul_right_cancel₀ hpE.ne' hd
+    exact_mod_cast this
+  have hfr : m.fracField = m.bits.toNat % 2 ^ 52 := by
+    unfold Model.fracField FloatFormat.fracMask FloatFormat.ofWordNat
+    rw [BitVec.toNat_and]
+    have hm : (BitVec.ofNat fmt.bitWidth (FloatFormat.fracMaskNat fmt)).toNat = 2 ^ 52 - 1 := by
+      decide
+    rw [hm, Nat.and_two_pow_sub_one_eq_mod]
+  rw [hnf, hfr]
+  push_cast
+  omega
+
+
 end Mathri.F64

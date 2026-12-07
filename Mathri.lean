@@ -54,6 +54,7 @@ import Mathri.Pi.F64.Red
 import Mathri.Pi.F64.Spec
 import Mathri.Pi.Spec
 import Mathri.Real.CosTaylor
+import Mathri.Real.Exp2
 import Mathri.Real.PiBounds
 import Mathri.Real.SinTaylor
 import Mathri.Registry

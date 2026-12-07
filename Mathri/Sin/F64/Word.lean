@@ -9,20 +9,6 @@ namespace Mathri.F64
 
 open FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
-theorem toNatBits_lt64 (x : Binary64) : ExecFloat.Binary.toNatBits x < 2 ^ 64 :=
-  (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
-
-/-- A word is finite exactly when its exponent field is not all ones. -/
-theorem fin_iff_word64 (x : Binary64) :
-    ExecFloat.Binary.isFinite x = true ↔ ExecFloat.Binary.toNatBits x / 2 ^ 52 % 2048 ≠ 2047 := by
-  obtain ⟨m, hm⟩ : ∃ m : Model fmt, ExecFloat.Binary.toModel x = m := ⟨_, rfl⟩
-  have hb : ExecFloat.Binary.toNatBits x = m.bits.toNat := by rw [← hm]; rfl
-  have hf : ExecFloat.Binary.isFinite x = m.isFinite := by rw [← hm]; rfl
-  have henc : fmt.encoding = .ieee := by decide
-  have h2047 : (2 : ℕ) ^ fmt.expWidth - 1 = 2047 := by decide
-  rw [hf, hb, ← (fields_of_word m).2.1]
-  simp [Model.isFinite, henc, Model.IEEE.isFinite, FloatFormat.expAllOnesNat, h2047]
-
 set_option maxRecDepth 10000 in
 /-- Below the binade `T` of the exponent field: `|x| < 2^(T-1023)`. -/
 theorem abs_lt_of_word {x : Binary64} (hx : Fin64 x) {T : ℕ} (hT : 1 ≤ T)

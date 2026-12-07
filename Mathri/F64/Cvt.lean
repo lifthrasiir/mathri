@@ -84,6 +84,28 @@ theorem ext_spec {a : Binary32} (ha : F32.Fin32 a) : Fin64 (extF a) ∧ val (ext
   unfold extF val
   exact (ExecFloat.Binary.toReal_ofModel _).trans h2
 
+private theorem rnd_model_max (x : Model FloatFormat.binary64) (hx : x.isFinite = true)
+    (hr : |x.toReal| ≤ (Model.posMaxFinite F32.fmt).toReal) :
+    (Model.cast FloatFormat.binary64 FloatFormat.binary32 x).isFinite = true ∧
+      (Model.cast FloatFormat.binary64 FloatFormat.binary32 x).toReal =
+        Model.roundAt FloatFormat.binary32 x.toReal := by
+  obtain ⟨d, hd, hc⟩ := rnd_eq x hx
+  have hfin : (Model.cast FloatFormat.binary64 FloatFormat.binary32 x).isFinite = true := by
+    rw [hc]
+    apply Model.isFinite_roundDyadic_of_isIEEE_of_abs_toReal_le_posMaxFinite _ F32.fmt_ieee
+    rw [hd]
+    exact hr
+  exact ⟨hfin, Model.cast_eq_roundAt F32.fmt_ieee _ hfin⟩
+
+/-- `rnd` is the nearest-even binary32 rounding up to the largest finite binary32 value. -/
+theorem rnd_spec_max {a : Binary64} (ha : Fin64 a)
+    (hr : |val a| ≤ (Model.posMaxFinite F32.fmt).toReal) :
+    F32.Fin32 (rndF a) ∧ F32.val (rndF a) = Model.roundAt F32.fmt (val a) := by
+  obtain ⟨h1, h2⟩ := rnd_model_max (ExecFloat.Binary.toModel a) ha hr
+  refine ⟨(congrArg Model.isFinite (ExecFloat.Binary.toModel_ofModel _)).trans h1, ?_⟩
+  unfold rndF F32.val
+  exact (ExecFloat.Binary.toReal_ofModel _).trans h2
+
 /-- `rnd` is the nearest-even binary32 rounding, when the value is within binary32 range. -/
 theorem rnd_spec {a : Binary64} (ha : Fin64 a) (hr : |val a| ≤ 2 ^ (127 : ℤ)) :
     F32.Fin32 (rndF a) ∧ F32.val (rndF a) = Model.roundAt F32.fmt (val a) := by
