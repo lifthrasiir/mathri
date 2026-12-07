@@ -6,9 +6,11 @@ exponent plus one (`128` for binary32) overflows, and the functions return `+∞
 does under IEEE 754. Below, `RN(2^x)` is finite and the functions return it (or a value within the
 stated ulps of `2^x`); it is `+0` from the format's tie point down (`2^-150 = (0 + 2^-149)/2` for
 binary32, which rounds to the even `+0`), and the functions return `+0` there. NaN gives NaN,
-`+∞` gives `+∞` and `-∞` gives `+0`, as in ISO C.
+`+∞` gives `+∞` and `-∞` gives `+0`, as in ISO C. For binary64 the ends are `1024` and
+`-1075` (`2^-1075 = (0 + 2^-1074)/2`).
 -/
 import Mathri.F32.Ops
+import Mathri.F64.EFT
 import Mathri.IR
 
 namespace Mathri.Exp2
@@ -55,5 +57,49 @@ structure CertifiedExp2fCR where
   fn : Mathri.IR.Fn1
   theorem_ : String
   sound : Exp2Spec32CR fn.run
+
+/-! ## binary64 -/
+
+/-- `+∞` in binary64. -/
+def inf64 : Binary64 := ExecFloat.Binary.ofNatBits 0x7ff0000000000000
+
+/-- `-∞` in binary64. -/
+def ninf64 : Binary64 := ExecFloat.Binary.ofNatBits 0xfff0000000000000
+
+/-- `+0` in binary64. -/
+def zero64 : Binary64 := ExecFloat.Binary.ofNatBits 0
+
+/-- The special inputs and the ends of the range, common to every binary64 promise. -/
+def Exp2SpecEnds64 (f : Binary64 → Binary64) : Prop :=
+  (∀ x : Binary64, F64.Fin64 x → 1024 ≤ F64.val x → f x = inf64) ∧
+  (∀ x : Binary64, F64.Fin64 x → F64.val x ≤ -1075 → f x = zero64) ∧
+  (∀ x : Binary64, ExecFloat.Binary.isNaN x = true → ExecFloat.Binary.isNaN (f x) = true) ∧
+  f inf64 = inf64 ∧ f ninf64 = zero64
+
+/-- Within `2^p` binary64 ulp of `2^x` on every finite input below `1024`, and the ends. -/
+def Exp2Spec64 (f : Binary64 → Binary64) (p : ℤ) : Prop :=
+  (∀ x : Binary64, F64.Fin64 x → F64.val x < 1024 →
+    F64.Fin64 (f x) ∧ |F64.val (f x) - (2 : ℝ) ^ F64.val x| ≤ 2 ^ p * F64.ulp ((2 : ℝ) ^ F64.val x)) ∧
+  Exp2SpecEnds64 f
+
+/-- A binary64 MathriIR function together with its `Exp2Spec64`. -/
+structure CertifiedExp2 where
+  fn : Mathri.IR.Fn1D
+  p : ℤ
+  theorem_ : String
+  sound : Exp2Spec64 fn.run p
+
+/-- Correct rounding: `RN(2^x)` on every finite input below `1024`, and the ends. -/
+def Exp2Spec64CR (f : Binary64 → Binary64) : Prop :=
+  (∀ x : Binary64, F64.Fin64 x → F64.val x < 1024 →
+    F64.Fin64 (f x) ∧
+      F64.val (f x) = Formats.BinaryInterchange.Model.roundAt F64.fmt ((2 : ℝ) ^ F64.val x)) ∧
+  Exp2SpecEnds64 f
+
+/-- A binary64 MathriIR function together with its `Exp2Spec64CR`. -/
+structure CertifiedExp2CR where
+  fn : Mathri.IR.Fn1D
+  theorem_ : String
+  sound : Exp2Spec64CR fn.run
 
 end Mathri.Exp2
