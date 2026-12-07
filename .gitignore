@@ -2,4 +2,3 @@
 /build/
 /.lake/
 __pycache__/
-REPORT_*.md
