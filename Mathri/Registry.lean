@@ -1,0 +1,156 @@
+/-
+Every certified function, in the order `mathri-emit` prints them. Add a new instance module here.
+
+Naming: `mathri_<func>_p<prec>` is the version correct on every input (`_cr` instead of `_p-1` for
+correct rounding); any other suffix marks a work version, restricted to a domain (`_m256`: on
+`|x| ≤ 256`) or kept for measurements (`_cut256`: Payne–Hanek from `2^8` up).
+-/
+import Mathri.Sin.F32.P3.GenM256
+import Mathri.Sin.F32.P5.GenM256
+import Mathri.Sin.F32.P3.GenM32768
+import Mathri.Sin.F32.P0.GenM32768
+import Mathri.Sin.F32.P3.Gen
+import Mathri.Sin.F32.P0.Gen
+import Mathri.Sin.F32.P3.GenCut256
+import Mathri.Sin.F32.P3.GenCut4
+import Mathri.Sin.F32.CR.Gen
+import Mathri.Cos.F32.P0.GenM32768
+import Mathri.Cos.F32.P0.Gen
+import Mathri.Cos.F32.P3.Gen
+import Mathri.Cos.F32.P3.GenM256
+import Mathri.Cos.F32.P3.GenM32768
+import Mathri.Cos.F32.P5.GenM256
+import Mathri.Cos.F32.CR.Gen
+import Mathri.Sin.F64.P0.Gen
+import Mathri.Sin.F64.P2.Gen
+import Mathri.Sin.F64.P10.Gen
+import Mathri.Sin.F64.P29.Gen
+import Mathri.Sin.F64.P29.GenF32
+import Mathri.Sin.F64.CR.GenAcc
+import Mathri.Sin.F64.CR.Gen
+import Mathri.Cos.F64.P0.Gen
+import Mathri.Cos.F64.P2.Gen
+import Mathri.Cos.F64.P10.Gen
+import Mathri.Cos.F64.P29.Gen
+import Mathri.Cos.F64.CR.Gen
+import Mathri.Cos.F64.CR.GenAcc
+import Mathri.Tan.F64.P0.Gen
+import Mathri.Tan.F64.P2.Gen
+import Mathri.Tan.F64.P10.Gen
+import Mathri.Tan.F64.P29.Gen
+import Mathri.Tan.F64.CR.Gen
+import Mathri.Tan.F64.CR.GenAcc
+import Mathri.Tan.F32.Inst
+import Mathri.Pi.F32.Inst
+import Mathri.Pi.F64.Inst
+
+namespace Mathri.Registry
+
+def all : List Mathri.Sin.CertifiedSin := [
+  Mathri.Sin.F32.P3.GenM256.certified,
+  Mathri.Sin.F32.P5.GenM256.certified,
+  Mathri.Sin.F32.P3.GenM32768.certified,
+  Mathri.Sin.F32.P0.GenM32768.certified
+]
+
+def allFull : List Mathri.Sin.CertifiedSinFull := [
+  Mathri.Sin.F32.P3.Gen.certified,
+  Mathri.Sin.F32.P0.Gen.certified,
+  Mathri.Sin.F32.P3.GenCut256.certified,
+  Mathri.Sin.F32.P3.GenCut4.certified
+]
+
+def allCR : List Mathri.Sin.CertifiedSinCR := [
+  Mathri.Sin.F32.CR.Gen.certified
+]
+
+def allCos : List Mathri.Cos.CertifiedCos := [
+  Mathri.Cos.F32.P3.GenM256.certified,
+  Mathri.Cos.F32.P5.GenM256.certified,
+  Mathri.Cos.F32.P3.GenM32768.certified,
+  Mathri.Cos.F32.P0.GenM32768.certified
+]
+
+def allCosFull : List Mathri.Cos.CertifiedCosFull := [
+  Mathri.Cos.F32.P3.Gen.certified,
+  Mathri.Cos.F32.P0.Gen.certified
+]
+
+def allCosCR : List Mathri.Cos.CertifiedCosCR := [
+  Mathri.Cos.F32.CR.Gen.certified
+]
+
+def all64 : List Mathri.Sin.CertifiedSin64 := [
+  Mathri.Sin.F64.P0.Gen.certified,
+  Mathri.Sin.F64.P2.Gen.certified,
+  Mathri.Sin.F64.P10.Gen.certified,
+  Mathri.Sin.F64.P29.Gen.certified,
+  Mathri.Sin.F64.P29.GenF32.certified
+]
+
+def allCR64 : List Mathri.Sin.CertifiedSin64CR := [
+  Mathri.Sin.F64.CR.Gen.certified,
+  Mathri.Sin.F64.CR.GenAcc.certified
+]
+
+def allCos64 : List Mathri.Cos.CertifiedCos64 := [
+  Mathri.Cos.F64.P0.Gen.certified,
+  Mathri.Cos.F64.P2.Gen.certified,
+  Mathri.Cos.F64.P10.Gen.certified,
+  Mathri.Cos.F64.P29.Gen.certified
+]
+
+def allCosCR64 : List Mathri.Cos.CertifiedCos64CR := [
+  Mathri.Cos.F64.CR.Gen.certified,
+  Mathri.Cos.F64.CR.GenAcc.certified
+]
+
+def allTan64 : List Mathri.Tan.CertifiedTan64 := [
+  Mathri.Tan.F64.P0.Gen.certified,
+  Mathri.Tan.F64.P2.Gen.certified,
+  Mathri.Tan.F64.P10.Gen.certified,
+  Mathri.Tan.F64.P29.Gen.certified
+]
+
+def allTanCR64 : List Mathri.Tan.CertifiedTan64CR := [
+  Mathri.Tan.F64.CR.Gen.certified,
+  Mathri.Tan.F64.CR.GenAcc.certified
+]
+
+def allTanFull : List Mathri.Tan.CertifiedTanFull := [
+  Mathri.Tan.F32.Inst.p0
+]
+
+def allTanCR : List Mathri.Tan.CertifiedTanCR := [
+  Mathri.Tan.F32.Inst.cr
+]
+
+def allPi32 : List Mathri.Pi.CertifiedPi32 := [
+  Mathri.Pi.F32.Inst.sinpif_p0,
+  Mathri.Pi.F32.Inst.sinpif_cr,
+  Mathri.Pi.F32.Inst.cospif_p0,
+  Mathri.Pi.F32.Inst.cospif_cr,
+  Mathri.Pi.F32.Inst.tanpif_p0,
+  Mathri.Pi.F32.Inst.tanpif_cr
+]
+
+def allPi64 : List Mathri.Pi.CertifiedPi64 := [
+  Mathri.Pi.F64.Inst.sinpi_p0,
+  Mathri.Pi.F64.Inst.sinpi_cr,
+  Mathri.Pi.F64.Inst.cospi_p0,
+  Mathri.Pi.F64.Inst.cospi_cr,
+  Mathri.Pi.F64.Inst.tanpi_p0
+]
+
+/-- Every certified function, for the printer and the tests. -/
+def fns : List Mathri.IR.Fn1 :=
+  all.map (·.fn) ++ allFull.map (·.fn) ++ allCR.map (·.fn) ++ allCos.map (·.fn) ++
+    allCosFull.map (·.fn) ++ allCosCR.map (·.fn) ++ allTanFull.map (·.fn) ++ allTanCR.map (·.fn) ++
+    allPi32.map (·.fn)
+
+/-- Every certified binary64 function. -/
+def fns64 : List Mathri.IR.Fn1D :=
+  all64.map (·.fn) ++ allCR64.map (·.fn) ++ allCos64.map (·.fn) ++ allCosCR64.map (·.fn) ++
+    allTan64.map (·.fn) ++ allTanCR64.map (·.fn) ++ allPi64.map (·.fn)
+
+end Mathri.Registry

@@ -14,7 +14,7 @@ gives `q + ql` within `2^-61·|S/C|` of `S/C`, and `|ql| ≤ 2^-10·|S/C|` (`tq_
 `(sh + sl)/(ch + cl) = q + T/(ch + cl)` exactly; every rounding but the division's touches a
 quantity of the order `2^-11·|S|`, so `t` need not be exact.
 -/
-import Mathri.Sin.C64Fast
+import Mathri.Sin.F64.CR.Fast
 
 namespace Mathri.Tan
 

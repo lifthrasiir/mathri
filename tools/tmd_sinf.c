@@ -1,5 +1,5 @@
 /*
- * The table-maker's-dilemma fact behind the correctly rounded binary32 sin (`Mathri.TMD.Sinf`).
+ * The table-maker's-dilemma fact behind the correctly rounded binary32 sin (`Mathri.Sin.F32.CR.TMD`).
  *
  * For every positive finite binary32 x >= 2^-12 the axiom `sinf_tmd` states one of:
  *   - x is listed in `sinfHard` with w, and RN(sin x) is the binary32 word w;
@@ -10,11 +10,11 @@
  * This program decides both for each such x with MPFR: sin x is enclosed in [lo, hi] (128 bits,
  * directed roundings), b is rounded up, and x is listed exactly when RN(lo - b) != RN(hi + b),
  * which by monotonicity of RN covers the unlisted case. The listed value is MPFR's correctly
- * rounded sin at 24 bits. It prints the list in the syntax of `Mathri/TMD/Sinf.lean`, so the
+ * rounded sin at 24 bits. It prints the list in the syntax of `Mathri/Sin/F32/CR/TMD.lean`, so the
  * audit is
  *
  *   cc -O2 -o tmd_sinf tools/tmd_sinf.c -lmpfr -lgmp -lpthread
- *   ./tmd_sinf | diff - <(sed -n '/^-- BEGIN sinfHard/,/^-- END sinfHard/p' Mathri/TMD/Sinf.lean)
+ *   ./tmd_sinf | diff - <(sed -n '/^-- BEGIN sinfHard/,/^-- END sinfHard/p' Mathri/Sin/F32/CR/TMD.lean)
  */
 #include <mpfr.h>
 #include <pthread.h>

@@ -1,5 +1,5 @@
 /* Audit of the TMD axioms of the correctly rounded binary64 sinpi, cospi and tanpi
-   (Mathri/TMD/Pi64.lean) against the hard-to-round cases published by CORE-MATH
+   (Mathri/Pi/F64/CR/TMD.lean) against the hard-to-round cases published by CORE-MATH
    (src/binary64/<fn>/<fn>.wc, https://gitlab.inria.fr/core-math/core-math).
 
    For every input x it computes f(x) with MPFR at 400 bits and the distance d(x) from f(x) to the

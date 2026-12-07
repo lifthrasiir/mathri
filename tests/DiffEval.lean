@@ -6,8 +6,8 @@ the same lines from the generated C; the two outputs must be identical.
 Usage: lake env lean --run tests/DiffEval.lean COUNT [nofma]
 With `nofma`, the functions as a target without FMA has them (`Mathri.NoFma.fns`).
 -/
-import Mathri.Gen.All
-import Mathri.NoFma.All
+import Mathri.Registry
+import Mathri.Registry.NoFma
 
 open FloatLib.Floats
 
@@ -30,7 +30,7 @@ def hex8 (n : Nat) : String :=
 
 def main (args : List String) : IO Unit := do
   let n := (args.head? >>= String.toNat?).getD 1000
-  for f in (if args[1]? == some "nofma" then Mathri.NoFma.fns else Mathri.Gen.fns) do
+  for f in (if args[1]? == some "nofma" then Mathri.NoFma.fns else Mathri.Registry.fns) do
     for w in sample n do
       let y := f.run (ExecFloat.Binary.ofNatBits w)
       IO.println s!"{f.name} {hex8 w} {hex8 (ExecFloat.Binary.toNatBits y)}"

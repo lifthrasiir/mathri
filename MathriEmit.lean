@@ -19,8 +19,8 @@ target.
 -/
 import Mathri.Emit.C
 import Mathri.Emit.CVec
-import Mathri.Gen.All
-import Mathri.NoFma.All
+import Mathri.Registry
+import Mathri.Registry.NoFma
 
 open Mathri.Sin Mathri.Emit
 
@@ -346,15 +346,15 @@ def entryPi64 (c : Mathri.Pi.CertifiedPi64) : Entry where
   nf := .ok none
 
 def certified : List Entry :=
-  Mathri.Gen.all.map entry ++ Mathri.Gen.allFull.map entryFull ++ Mathri.Gen.allCR.map entryCR ++
-    Mathri.Gen.allCos.map entryCos ++ Mathri.Gen.allCosFull.map entryCosFull ++
-    Mathri.Gen.allCosCR.map entryCosCR ++
-    Mathri.Gen.all64.map entry64 ++ Mathri.Gen.allCR64.map entry64CR ++
-    Mathri.Gen.allCos64.map entryCos64 ++ Mathri.Gen.allCosCR64.map entryCos64CR ++
-    Mathri.Gen.allTan64.map entryTan64 ++ Mathri.Gen.allTanCR64.map entryTan64CR ++
-    Mathri.Gen.allTanFull.map entryTanFull ++
-    Mathri.Gen.allTanCR.map entryTanCR ++ Mathri.Gen.allPi32.map entryPi32 ++
-    Mathri.Gen.allPi64.map entryPi64
+  Mathri.Registry.all.map entry ++ Mathri.Registry.allFull.map entryFull ++ Mathri.Registry.allCR.map entryCR ++
+    Mathri.Registry.allCos.map entryCos ++ Mathri.Registry.allCosFull.map entryCosFull ++
+    Mathri.Registry.allCosCR.map entryCosCR ++
+    Mathri.Registry.all64.map entry64 ++ Mathri.Registry.allCR64.map entry64CR ++
+    Mathri.Registry.allCos64.map entryCos64 ++ Mathri.Registry.allCosCR64.map entryCos64CR ++
+    Mathri.Registry.allTan64.map entryTan64 ++ Mathri.Registry.allTanCR64.map entryTan64CR ++
+    Mathri.Registry.allTanFull.map entryTanFull ++
+    Mathri.Registry.allTanCR.map entryTanCR ++ Mathri.Registry.allPi32.map entryPi32 ++
+    Mathri.Registry.allPi64.map entryPi64
 
 /-- The definitions of one function or of one of its SPMD versions: the original, under
 `#if MATHRI_FMA` when it has an FMA, and the FMA-free variant under `#else`. -/

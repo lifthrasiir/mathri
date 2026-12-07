@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Write `Mathri/Gen/SinPi128.lean`: rational enclosures of `sin(jπ/128)`, `j = 0..64`, with
+"""Write `Mathri/Sin/TableEncl.lean`: rational enclosures of `sin(jπ/128)`, `j = 0..64`, with
 their proofs by `interval`. The binary32 and binary64 tables of `sin` both rest on them.
 
-Usage: tools/gen_sinpi128.py --lean Mathri/Gen/SinPi128.lean
+Usage: tools/gen_sinpi128.py --lean Mathri/Sin/TableEncl.lean
 """
 import argparse
 import os
@@ -24,7 +24,7 @@ value; exact at `j = 0`.
 import Mathri.Real.PiBounds
 import FloatLib.Tactic.Interval
 
-namespace Mathri.Gen.SinPi128
+namespace Mathri.Sin.TableEncl
 
 def sLo : List ℚ := {lean_qs([lo for lo, _ in E])}
 
@@ -48,7 +48,7 @@ theorem encl : ∀ j < 65, ((sLo.getD j 0 : ℚ) : ℝ) ≤ Real.sin (j * Real.p
   interval_cases j
   exacts [{', '.join(f'encl{j}' for j in range(65))}]
 
-end Mathri.Gen.SinPi128
+end Mathri.Sin.TableEncl
 """)
     with open(path, 'w', encoding='utf-8', newline='\n') as f:
         f.write(''.join(o))

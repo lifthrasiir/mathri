@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write `Mathri/Gen/PiDist32H.lean`: every binary32 grid point `y` with `|y| < 2^21` is at least
+"""Write `Mathri/F32/PiDistHCert.lean`: every binary32 grid point `y` with `|y| < 2^21` is at least
 `2^-30` away from every nonzero multiple of π. One row per binade `[2^E, 2^(E+1))`, `E = 1..20`
 (`F32.binadeOK`): consecutive convergents `(p₁/q₁, p₂/q₂)` of `β = π·2^(23-E)` with `q₂π` beyond the
 binade; the kernel checks every row against `piLo270 < π < piHi270`. Below `2^1` every nonzero
@@ -7,7 +7,7 @@ multiple of π is far anyway.
 
 For `tanf` it is read at `y = 2x`: no binary32 `x` below `2^20` is within `2^-31` of a nonzero
 multiple of π/2, so `|sin 2x| ≥ 2^-31` and both `|sin x|` and `|cos x|` are at least `2^-32` from
-`2^-12` on (`Mathri.Tan.F32Lower`). The closest such `2x` is at about `2^-27`.
+`2^-12` on (`Mathri.Tan.F32.Lower`). The closest such `2x` is at about `2^-27`.
 
 Usage: tools/gen_pidist32.py
 """
@@ -16,7 +16,7 @@ import os
 from fractions import Fraction as F
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, 'Mathri', 'Gen', 'PiDist32H.lean')
+OUT = os.path.join(ROOT, 'Mathri', 'F32', 'PiDistHCert.lean')
 
 # `Mathri.Real.piLo270`, `piHi270`
 LO = F(5960033515794699457007369302470326069713197094148381572444522923916310846933979465, 2**270)
@@ -62,12 +62,12 @@ Do not edit: rerun the script.
 
 Every binary32 grid point below `2^21` is at least `2^-30` away from every nonzero multiple of π:
 one row per binade `[2^E, 2^(E+1))`, `E = 1..20`, checked by the kernel against
-`piLo270 < π < piHi270`. Read at `2x`, for `tanf` (`Mathri.Tan.F32Lower`).
+`piLo270 < π < piHi270`. Read at `2x`, for `tanf` (`Mathri.Tan.F32.Lower`).
 -/
 import Mathri.F32.PiDist
 import Mathri.Real.PiBounds
 
-namespace Mathri.Gen.PiDist32H
+namespace Mathri.F32.PiDistHCert
 
 open Mathri.F32
 
@@ -91,7 +91,7 @@ theorem pi_dist {{x : ℝ}} (hx : OnGrid x) (hxM : |x| < 2 ^ (21 : ℤ)) (k : �
   push_cast at this
   exact this
 
-end Mathri.Gen.PiDist32H
+end Mathri.F32.PiDistHCert
 '''
 
 

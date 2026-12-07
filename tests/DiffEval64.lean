@@ -10,8 +10,8 @@ The correctly rounded functions take `COUNT_CR` words (default `COUNT`): their a
 thousands of word operations, slow in the interpreter. With `nofma`, the functions as a target
 without FMA has them (`Mathri.NoFma`).
 -/
-import Mathri.Gen.All
-import Mathri.NoFma.All
+import Mathri.Registry
+import Mathri.Registry.NoFma
 
 open FloatLib.Floats
 
@@ -47,22 +47,22 @@ def main (args : List String) : IO Unit := do
   let n := (args.head? >>= String.toNat?).getD 1000
   let ncr := (args[1]? >>= String.toNat?).getD n
   let fs := if args[2]? == some "nofma" then
-      Mathri.Gen.all64.filterMap (fun c => (Mathri.NoFma.pick c (Mathri.NoFma.forSin64 c)
+      Mathri.Registry.all64.filterMap (fun c => (Mathri.NoFma.pick c (Mathri.NoFma.forSin64 c)
           (·.fn.body.hasFma)).map (·.fn, n)) ++
-        Mathri.Gen.allCR64.filterMap (fun c => (Mathri.NoFma.pick c (Mathri.NoFma.forSin64CR c)
+        Mathri.Registry.allCR64.filterMap (fun c => (Mathri.NoFma.pick c (Mathri.NoFma.forSin64CR c)
           (·.fn.body.hasFma)).map (·.fn, ncr)) ++
-        Mathri.Gen.allCos64.filterMap (fun c => (Mathri.NoFma.pick c (Mathri.NoFma.forCos64 c)
+        Mathri.Registry.allCos64.filterMap (fun c => (Mathri.NoFma.pick c (Mathri.NoFma.forCos64 c)
           (·.fn.body.hasFma)).map (·.fn, n)) ++
-        Mathri.Gen.allCosCR64.filterMap (fun c => (Mathri.NoFma.pick c (Mathri.NoFma.forCos64CR c)
+        Mathri.Registry.allCosCR64.filterMap (fun c => (Mathri.NoFma.pick c (Mathri.NoFma.forCos64CR c)
           (·.fn.body.hasFma)).map (·.fn, ncr)) ++
-        Mathri.Gen.allTan64.filterMap (fun c => (Mathri.NoFma.pick c (Mathri.NoFma.forTan64 c)
+        Mathri.Registry.allTan64.filterMap (fun c => (Mathri.NoFma.pick c (Mathri.NoFma.forTan64 c)
           (·.fn.body.hasFma)).map (·.fn, n)) ++
-        Mathri.Gen.allTanCR64.filterMap (fun c => (Mathri.NoFma.pick c (Mathri.NoFma.forTan64CR c)
+        Mathri.Registry.allTanCR64.filterMap (fun c => (Mathri.NoFma.pick c (Mathri.NoFma.forTan64CR c)
           (·.fn.body.hasFma)).map (·.fn, ncr))
-    else Mathri.Gen.all64.map (fun c => (c.fn, n)) ++ Mathri.Gen.allCR64.map (fun c => (c.fn, ncr)) ++
-      Mathri.Gen.allCos64.map (fun c => (c.fn, n)) ++ Mathri.Gen.allCosCR64.map (fun c => (c.fn, ncr)) ++
-      Mathri.Gen.allTan64.map (fun c => (c.fn, n)) ++ Mathri.Gen.allTanCR64.map (fun c => (c.fn, ncr)) ++
-      Mathri.Gen.allPi64.map (fun c => (c.fn, if c.p.isNone then ncr else n))
+    else Mathri.Registry.all64.map (fun c => (c.fn, n)) ++ Mathri.Registry.allCR64.map (fun c => (c.fn, ncr)) ++
+      Mathri.Registry.allCos64.map (fun c => (c.fn, n)) ++ Mathri.Registry.allCosCR64.map (fun c => (c.fn, ncr)) ++
+      Mathri.Registry.allTan64.map (fun c => (c.fn, n)) ++ Mathri.Registry.allTanCR64.map (fun c => (c.fn, ncr)) ++
+      Mathri.Registry.allPi64.map (fun c => (c.fn, if c.p.isNone then ncr else n))
   for (f, k) in fs do
     for w in sample k do
       let y := f.run (ExecFloat.Binary.ofNatBits w)

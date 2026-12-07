@@ -1,4 +1,4 @@
-/* Audit of the TMD axiom of the correctly rounded binary64 sin (Mathri/TMD/Sin.lean) against the
+/* Audit of the TMD axiom of the correctly rounded binary64 sin (Mathri/Sin/F64/CR/TMD.lean) against the
    hard-to-round cases published by CORE-MATH (src/binary64/sin/sin.wc).
 
    For every input x of the file (one binary64 per line, '#' starts a comment) with |x| >= 2^-26,

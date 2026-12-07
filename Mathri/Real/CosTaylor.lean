@@ -1,8 +1,8 @@
 /-
-The cosine counterpart of `SinTaylor` and `OddPolyApprox`: the Lagrange remainder of the Taylor
+The cosine counterpart of `SinTaylor` and `Mathri.Sin.OddPolyApprox`: the Lagrange remainder of the Taylor
 polynomial and the pointwise error of an even kernel `1 - x²/2 + x⁴·Q(x²)`.
 -/
-import Mathri.Kernel.OddPoly
+import Mathri.Sin.F32.OddPoly
 import Mathri.Real.SinTaylor
 
 namespace Mathri.Real

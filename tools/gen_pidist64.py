@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Write `Mathri/Gen/PiDist64.lean`: every finite binary64 is at least `2^-60` away from every
+"""Write `Mathri/F64/PiDistCert.lean`: every finite binary64 is at least `2^-60` away from every
 nonzero multiple of π. One row per binade `[2^E, 2^(E+1))`, `E = 1..1023` (`F64.binadeOK`):
 consecutive convergents `(p₁/q₁, p₂/q₂)` of `β = π·2^(52-E)` with `q₂π` beyond the binade; the
 kernel checks every row against `piLo1300 < π < piHi1300`.
 
-With `--half`, write `Mathri/Gen/PiDist64H.lean` instead, for `cos`: the same for the grid points
+With `--half`, write `Mathri/F64/PiDistHCert.lean` instead, for `cos`: the same for the grid points
 below `2^1025` (the doubles `2x`) at `17·2^-64`, so that no finite binary64 is within `17·2^-65`
 (`≈ 2^-60.91`) of an odd multiple of π/2. The closest is `0x1.6ac5b262ca1ffp+849`, at `2^-60.89`.
 
-Usage: tools/gen_pidist64.py --lean Mathri/Gen/PiDist64.lean
-       tools/gen_pidist64.py --half --lean Mathri/Gen/PiDist64H.lean
+Usage: tools/gen_pidist64.py --lean Mathri/F64/PiDistCert.lean
+       tools/gen_pidist64.py --half --lean Mathri/F64/PiDistHCert.lean
 """
 import argparse
 import math
@@ -75,7 +75,7 @@ Every finite binary64 is at least `2^-60` away from every nonzero multiple of π
 import Mathri.F64.PiDist
 import Mathri.Real.PiBounds
 
-namespace Mathri.Gen.PiDist64
+namespace Mathri.F64.PiDistCert
 
 open Mathri.F64
 
@@ -104,7 +104,7 @@ theorem pi_dist {{x : ℝ}} (hx : OnGrid x) (hxM : |x| < 2 ^ (1024 : ℤ)) (k : 
   push_cast at this
   exact this
 
-end Mathri.Gen.PiDist64
+end Mathri.F64.PiDistCert
 '''
 
 HALF = '''/-
@@ -114,12 +114,12 @@ Do not edit: rerun the script.
 Every grid point below `2^1025` (every `2x`, `x` a finite binary64) is at least `17·2^-64` away
 from every nonzero multiple of π: one row per binade `[2^E, 2^(E+1))`, `E = 1..1024`, checked by
 the kernel against `piLo1300 < π < piHi1300`. Halved, no finite binary64 is within `17·2^-65` of
-an odd multiple of π/2 (`Mathri.Cos.D1Lower`).
+an odd multiple of π/2 (`Mathri.Cos.F64.Lower`).
 -/
 import Mathri.F64.PiDist
 import Mathri.Real.PiBounds
 
-namespace Mathri.Gen.PiDist64H
+namespace Mathri.F64.PiDistHCert
 
 open Mathri.F64
 
@@ -148,7 +148,7 @@ theorem pi_dist {{x : ℝ}} (hx : OnGrid x) (hxM : |x| < 2 ^ (1025 : ℤ)) (k : 
   push_cast at this
   exact this
 
-end Mathri.Gen.PiDist64H
+end Mathri.F64.PiDistHCert
 '''
 
 def main():

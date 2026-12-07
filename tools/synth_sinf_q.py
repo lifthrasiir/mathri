@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Synthesize a faithful (`p = 0`) binary32 `sin` instance for `Mathri.Sin.F32QInst`: reduction
+"""Synthesize a faithful (`p = 0`) binary32 `sin` instance for `Mathri.Sin.F32.P0.CWFn`: reduction
 modulo π/2 to `hi + lo`, a sine-tail and a cosine kernel, written out as one Lean module.
 
 Usage: synth_sinf_q.py --M 32768 --name mathri_sinf_p0_m32768
        synth_sinf_q.py --M 32768 --name mathri_sinf_p0 --full    (Payne–Hanek above M: every input)
-       synth_sinf_q.py --cos ...                                  (`cos`: `Mathri.Cos.F32QInst`)
+       synth_sinf_q.py --cos ...                                  (`cos`: `Mathri.Cos.F32.P0.Fn`)
 
 With `--cos` the program is the same with the quadrant word plus one (`cos x = sin(x + π/2)`): its
 kernel needs the distance to odd multiples of π/2, half that of `2x` to odd multiples of π, so the
@@ -21,6 +21,7 @@ import sys
 from fractions import Fraction as F
 
 import mpmath as mp
+from modname import instance_module, module_path  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from synth_sinf import (ROOT, PI_LO, PI_HI, U, ETA, f32_word, f32_val, f32_round, up, down,  # noqa: E402
@@ -107,7 +108,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--M", type=int, required=True, help="domain |x| <= M")
     ap.add_argument("--name", required=True)
-    ap.add_argument("--module", default=None, help="Lean module name under Mathri.Gen")
+    ap.add_argument("--module", default=None, help="Lean module name (default: from --name, by tools/modname.py)")
     ap.add_argument("--sdeg", type=int, default=7, help="odd sine kernel degree")
     ap.add_argument("--cdeg", type=int, default=8, help="even cosine kernel degree")
     ap.add_argument("--N", type=int, default=6, help="Taylor order of both residuals")
@@ -118,7 +119,7 @@ def main():
     args = ap.parse_args()
 
     M = F(args.M)
-    mod = args.module or "".join(w.capitalize() for w in args.name.split("_"))
+    mod = args.module or instance_module(args.name)
     lo, hi = PI_LO, PI_HI
     log = lambda *a: print(*a, file=sys.stderr)
     u, eta = U, ETA
@@ -365,7 +366,7 @@ theorem sin_spec : SinSpecFull fn.run 0 :=
   sinQFullIR_spec P R "{args.name}" P_ok R_ok pi_lo pi_hi hrel habs habs2 hnum hrel' habs' habs2'
     hnum'
 
-def certified : CertifiedSinFull := ⟨fn, 0, "Mathri.Gen.{mod}.sin_spec", sin_spec⟩
+def certified : CertifiedSinFull := ⟨fn, 0, "{mod}.sin_spec", sin_spec⟩
 ''' if not args.cos else f'''
 theorem R_cos : R.cosOK = true := by decide +kernel
 
@@ -376,7 +377,7 @@ theorem cos_spec : CosSpecFull fn.run 0 :=
   cosQFullIR_spec P R "{args.name}" P_ok P_cos R_ok R_cos pi_lo pi_hi hrel habs habs2 hnum hrel'
     habs' habs2' hnum'
 
-def certified : CertifiedCosFull := ⟨fn, 0, "Mathri.Gen.{mod}.cos_spec", cos_spec⟩
+def certified : CertifiedCosFull := ⟨fn, 0, "{mod}.cos_spec", cos_spec⟩
 ''')
     else:
         tail = f'''/-- The certified function. -/
@@ -385,14 +386,14 @@ def fn : Mathri.IR.Fn1 := sinQFn P "{args.name}"
 theorem sin_spec : SinSpec fn.run ((P.M : ℚ) : ℝ) 0 :=
   sinQIR_spec P "{args.name}" P_ok pi_lo pi_hi hrel habs habs2 hnum
 
-def certified : CertifiedSin := ⟨fn, P.M, 0, "Mathri.Gen.{mod}.sin_spec", sin_spec⟩
+def certified : CertifiedSin := ⟨fn, P.M, 0, "{mod}.sin_spec", sin_spec⟩
 ''' if not args.cos else f'''/-- The certified function. -/
 def fn : Mathri.IR.Fn1 := cosQFn P "{args.name}"
 
 theorem cos_spec : CosSpec fn.run ((P.M : ℚ) : ℝ) 0 :=
   cosQIR_spec P "{args.name}" P_ok P_cos pi_lo pi_hi hrel habs habs2 hnum
 
-def certified : CertifiedCos := ⟨fn, P.M, 0, "Mathri.Gen.{mod}.cos_spec", cos_spec⟩
+def certified : CertifiedCos := ⟨fn, P.M, 0, "{mod}.cos_spec", cos_spec⟩
 '''
     flag = (" --full" if args.full else "") + (" --cos" if args.cos else "")
     fname = "cos" if args.cos else "sin"
@@ -407,11 +408,11 @@ Do not edit: rerun the script.
 within 1 ulp (faithful; FMA, reduction modulo π/2 to `hi + lo`, odd degree-{args.sdeg} sine and
 even degree-{args.cdeg} cosine kernels).
 -/
-import Mathri.{"Cos.F32QInst" if args.cos else "Sin.F32QFullInst" if args.full else "Sin.F32QInst"}
+import Mathri.{"Cos.F32.P0.Fn" if args.cos else "Sin.F32.P0.Fn" if args.full else "Sin.F32.P0.CWFn"}
 import Mathri.Real.PiBounds
 import FloatLib.Tactic.Interval
 
-namespace Mathri.Gen.{mod}
+namespace {mod}
 
 open Mathri.Sin {"Mathri.Cos " if args.cos else ""}Mathri.Kernel Mathri.F32
 
@@ -480,9 +481,10 @@ theorem hcA : cAQ = {lean_q(cA)} := by decide +kernel
 theorem hcL : cLQ = {lean_q(cL)} := by decide +kernel
 
 {obligations('', 'P')}{tail}
-end Mathri.Gen.{mod}
+end {mod}
 '''
-    out = os.path.join(ROOT, "Mathri", "Gen", f"{mod}.lean")
+    out = module_path(mod)
+    os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "w") as f:
         f.write(lean)
     log(f"wrote {os.path.relpath(out, ROOT)}")

@@ -1,5 +1,5 @@
 /*
- * The table-maker's-dilemma fact behind the correctly rounded binary32 tan (`Mathri.TMD.Tanf`).
+ * The table-maker's-dilemma fact behind the correctly rounded binary32 tan (`Mathri.Tan.F32.CR.TMD`).
  *
  * For every positive finite binary32 x >= 2^-12 the axiom `tanf_tmd` states one of:
  *   - x is listed in `tanfHard` with w, and RN(tan x) is the binary32 word w;
@@ -13,10 +13,10 @@
  * [clo, chi] (128 bits, directed roundings), b is rounded up, and x is listed exactly when
  * RN(lo - b) != RN(hi + b), which by monotonicity of RN covers the unlisted case. The listed value
  * is MPFR's correctly rounded tan at 24 bits. It prints the list in the syntax of
- * `Mathri/TMD/Tanf.lean`, so the audit is
+ * `Mathri/Tan/F32/CR/TMD.lean`, so the audit is
  *
  *   cc -O2 -o tmd_tanf tools/tmd_tanf.c -lmpfr -lgmp -lpthread
- *   ./tmd_tanf | diff - <(sed -n '/^-- BEGIN tanfHard/,/^-- END tanfHard/p' Mathri/TMD/Tanf.lean)
+ *   ./tmd_tanf | diff - <(sed -n '/^-- BEGIN tanfHard/,/^-- END tanfHard/p' Mathri/Tan/F32/CR/TMD.lean)
  */
 #include <mpfr.h>
 #include <pthread.h>

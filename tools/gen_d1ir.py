@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""Write `Mathri/Sin/D1IR.lean`: the binary64 `sin` family as MathriIR programs.
+"""Write `Mathri/Sin/F64/FnIR.lean`: the binary64 `sin` family as MathriIR programs.
 
 Each program is written here with named `let`s in Python expression syntax and printed as a typed
-de Bruijn term. The `let` structure follows the Lean model (`Mathri.Sin.D1Inst`, `D1CW`, `D1PH`,
-`D1PHF`, and the kernels `D1Kernel`, `D1P2`, `D1P10`, `D1P29`, `D1P29F`) step by step, so that each eval
+de Bruijn term. The `let` structure follows the Lean model (`Mathri.Sin.F64.Fn`, `Mathri.Sin.F64.CW`, `PH`,
+`PHF`, and the kernels `Kernel`, `P2.Kernel`, `P10.Kernel`, `P29.Kernel`, `P29.KernelF32`) step by step, so that each eval
 lemma is `simp only [Exp.evalP, Env.get]` and `rfl`. Nothing here is trusted: the eval lemmas are
 checked by Lean.
 
-    tools/gen_d1ir.py            # writes Mathri/Sin/D1IR.lean
+    tools/gen_d1ir.py            # writes Mathri/Sin/F64/FnIR.lean
 """
 import ast
 import os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, 'Mathri', 'Sin', 'D1IR.lean')
+OUT = os.path.join(ROOT, 'Mathri', 'Sin', 'F64', 'FnIR.lean')
 
 
 class Prog:
@@ -222,8 +222,8 @@ The binary64 `sin` family as MathriIR programs: the reductions and the dispatch 
 a Cody–Waite program and a kernel program, the two Cody–Waite programs (`d1CWF`, `d1CWF5`) and the
 kernels. Each part follows its Lean model `let` by `let`, and the eval lemmas say so.
 -/
-import Mathri.Sin.D1P29F
-import Mathri.Sin.D1P2
+import Mathri.Sin.F64.P29.KernelF32
+import Mathri.Sin.F64.P2.Kernel
 
 namespace Mathri.Sin
 

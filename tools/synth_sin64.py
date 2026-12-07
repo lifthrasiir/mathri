@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""Write the certified binary64 `sin` family: the table `Mathri/Gen/SinTab64.lean` and the instances
-`Mathri/Gen/MathriSinP*.lean`, the `cos` instances `Mathri/Gen/MathriCosP*.lean` that run the
+"""Write the certified binary64 `sin` family: the table `Mathri/Sin/F64/TableData.lean` and the instances
+`Mathri/Sin/F64/P*/Gen*.lean`, the `cos` instances `Mathri/Cos/F64/P*/Gen.lean` that run the
 same kernels at the table entry `k + 64` (`Mathri.Cos.d1CosFn`), and the `tan` instances
-`Mathri/Gen/MathriTanP*.lean`: `p = 0` divides two double-double kernels (`Mathri.Tan.tanFn`), the
+`Mathri/Tan/F64/P*/Gen.lean`: `p = 0` divides two double-double kernels (`Mathri.Tan.tanFn`), the
 others two `sin` kernels at `k` and `k + 64` (`Mathri.Tan.tanDFn`).
 
 The only instance data is the table: entry `i < 256` is the double-double `sh + sl ≈ sin(iπ/128)`,
 `ch + cl ≈ cos(iπ/128)` (each part rounded to nearest from a 400-bit value; exact zeros and ±1 at
 the multiples of π/2), stored as words `4i .. 4i+3` with their rational values. `D1Tab.ok`, decided
-by the kernel, checks every entry against the enclosures of `Gen.SinPi128`; the program and its
+by the kernel, checks every entry against the enclosures of `Sin.TableEncl`; the program and its
 proof are `Mathri.Sin.d1Fn` and `d1Fn_spec`, with the kernel program of each `p`. Nothing here is
 trusted.
 
-    tools/synth_sin64.py            # writes Mathri/Gen/SinTab64.lean, MathriSin*, MathriCos*, MathriTan*
+    tools/synth_sin64.py            # writes Mathri/Sin/F64/TableData.lean and the Gen modules of sin, cos, tan
 """
 import os
 import struct
@@ -20,42 +20,43 @@ from fractions import Fraction as F
 
 import mpmath as mp
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-GEN = os.path.join(ROOT, 'Mathri', 'Gen')
+from modname import instance_module, module_path
 
-# (module, name, p, Cody–Waite program, kernel program, kernel proof, reduction proof, what it is)
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# (name, p, Cody–Waite program, kernel program, kernel proof, reduction proof, what it is)
 VARIANTS = [
-    ('MathriSinP0', 'mathri_sin_p0', 0, 'd1CWIR', 'd1KerIR', 'd1Ker_ok', 'd1CW_ok',
+    ('mathri_sin_p0', 0, 'd1CWIR', 'd1KerIR', 'd1Ker_ok', 'd1CW_ok',
      'the faithful binary64 `sin` (within one ulp)'),
-    ('MathriSinP2', 'mathri_sin_p2', 2, 'd1CWIR', 'd2KerIR', 'd2Ker_ok', 'd1CW_ok',
+    ('mathri_sin_p2', 2, 'd1CWIR', 'd2KerIR', 'd2Ker_ok', 'd1CW_ok',
      'the binary64 `sin` within 4 ulps: the kernel without the exact product'),
-    ('MathriSinP10', 'mathri_sin_p10', 10, 'd1CWIR', 'd3KerIR', 'd3Ker_ok', 'd1CW_ok',
+    ('mathri_sin_p10', 10, 'd1CWIR', 'd3KerIR', 'd3Ker_ok', 'd1CW_ok',
      'the binary64 `sin` within `2^10` ulps: no table tails, degree-5 polynomials'),
-    ('MathriSinP29', 'mathri_sin_p29', 29, 'd1CW5IR', 'd5KerIR', 'd5Ker_ok', 'd1CW5_ok',
+    ('mathri_sin_p29', 29, 'd1CW5IR', 'd5KerIR', 'd5Ker_ok', 'd1CW5_ok',
      'the binary64 `sin` within `2^29` ulps: the short reduction, degree 2/3 from `rh + rl`'),
-    ('MathriSinP29F32', 'mathri_sin_p29_f32', 29, 'd1CWIR', 'd4KerIR', 'd4Ker_ok', 'd1CW_ok',
+    ('mathri_sin_p29_f32', 29, 'd1CWIR', 'd4KerIR', 'd4Ker_ok', 'd1CW_ok',
      'a binary64 `sin` within `2^29` ulps with the corrections in binary32, a work version kept '
      'to measure the demotion'),
 ]
 
-# The `cos` instances: (module, name, p, the `sin` variant whose reduction and kernel it runs).
+# The `cos` instances: (name, p, the `sin` variant whose reduction and kernel it runs).
 # The work version `mathri_sin_p29_f32` has no `cos`.
 COS_VARIANTS = [
-    ('MathriCosP0', 'mathri_cos_p0', 0, 'mathri_sin_p0', 'the faithful binary64 `cos` (within one ulp)'),
-    ('MathriCosP2', 'mathri_cos_p2', 2, 'mathri_sin_p2', 'the binary64 `cos` within 4 ulps'),
-    ('MathriCosP10', 'mathri_cos_p10', 10, 'mathri_sin_p10', 'the binary64 `cos` within `2^10` ulps'),
-    ('MathriCosP29', 'mathri_cos_p29', 29, 'mathri_sin_p29', 'the binary64 `cos` within `2^29` ulps'),
+    ('mathri_cos_p0', 0, 'mathri_sin_p0', 'the faithful binary64 `cos` (within one ulp)'),
+    ('mathri_cos_p2', 2, 'mathri_sin_p2', 'the binary64 `cos` within 4 ulps'),
+    ('mathri_cos_p10', 10, 'mathri_sin_p10', 'the binary64 `cos` within `2^10` ulps'),
+    ('mathri_cos_p29', 29, 'mathri_sin_p29', 'the binary64 `cos` within `2^29` ulps'),
 ]
 
-# The `tan` instances `RN(s/c)`: (module, name, p, the `sin` variant whose kernel gives `s` and `c`,
+# The `tan` instances `RN(s/c)`: (name, p, the `sin` variant whose kernel gives `s` and `c`,
 # its kernel program, its relative promise `D1KerRel`, what it is). `p = 2` takes the faithful
 # kernel: two of the `p = 2` kernels give only `2^3` ulps.
 TAN_VARIANTS = [
-    ('MathriTanP2', 'mathri_tan_p2', 2, 'sin_p0', 'd1KerIR', 'd1Ker_rel',
+    ('mathri_tan_p2', 2, 'sin_p0', 'd1KerIR', 'd1Ker_rel',
      'the binary64 `tan` within 4 ulps: the faithful `sin` kernel at `k` and `k + 64`'),
-    ('MathriTanP10', 'mathri_tan_p10', 10, 'sin_p10', 'd3KerIR', 'd3Ker_rel',
+    ('mathri_tan_p10', 10, 'sin_p10', 'd3KerIR', 'd3Ker_rel',
      'the binary64 `tan` within `2^10` ulps: the `p = 10` `sin` kernel at `k` and `k + 64`'),
-    ('MathriTanP29', 'mathri_tan_p29', 29, 'sin_p29', 'd5KerIR', 'd5Ker_rel',
+    ('mathri_tan_p29', 29, 'sin_p29', 'd5KerIR', 'd5Ker_rel',
      'the binary64 `tan` within `2^29` ulps: the `p = 29` `sin` kernel at `k` and `k + 64`'),
 ]
 
@@ -109,9 +110,9 @@ Do not edit: rerun the script.
 
 The table of the binary64 `sin` family: `sh, sl, ch, cl` of `iπ/128` at words `4i .. 4i+3`.
 -/
-import Mathri.Sin.D1Table
+import Mathri.Sin.F64.Table
 
-namespace Mathri.Gen.SinTab64
+namespace Mathri.Sin.F64.TableData
 
 open Mathri.Sin
 
@@ -124,11 +125,12 @@ def T : D1Tab where
 set_option maxRecDepth 100000 in
 theorem T_ok : T.ok = true := by decide +kernel
 
-end Mathri.Gen.SinTab64
+end Mathri.Sin.F64.TableData
 '''
-    with open(os.path.join(GEN, 'SinTab64.lean'), 'w', encoding='utf-8', newline='\n') as f:
+    with open(module_path('Mathri.Sin.F64.TableData'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(tab)
-    for mod, name, p, cw, ker, ok, cwok, what in VARIANTS:
+    for name, p, cw, ker, ok, cwok, what in VARIANTS:
+        mod = instance_module(name)
         kname = name.removeprefix('mathri_') + '_kernel'
         src = f'''/-
 Generated by `tools/synth_sin64.py`.
@@ -136,28 +138,29 @@ Do not edit: rerun the script.
 
 `{name}`: {what}, on every input, with no axiom.
 -/
-import Mathri.Sin.D1IR
-import Mathri.Gen.SinTab64
+import Mathri.Sin.F64.FnIR
+import Mathri.Sin.F64.TableData
 
-namespace Mathri.Gen.{mod}
+namespace {mod}
 
-open Mathri.Sin Mathri.Gen.SinTab64
+open Mathri.Sin Mathri.Sin.F64.TableData
 
 /-- The certified function. -/
 def certified : CertifiedSin64 where
   fn := d1Fn "{name}" ({cw} (kerCall "{kname}" ({ker} T.ws))) (kerCall "{kname}" ({ker} T.ws))
   p := {p}
-  theorem_ := "Mathri.Gen.{mod}.certified"
+  theorem_ := "{mod}.certified"
   sound := d1Fn_spec ({cw}_eval (kerCall_eval _ ({ker}_eval T.ws))) (kerCall_eval _ ({ker}_eval T.ws))
     {cwok} ({ok} T_ok) (by norm_num) (by norm_num) "{name}"
 
-end Mathri.Gen.{mod}
+end {mod}
 '''
-        with open(os.path.join(GEN, mod + '.lean'), 'w', encoding='utf-8', newline='\n') as f:
+        with open(module_path(mod), 'w', encoding='utf-8', newline='\n') as f:
             f.write(src)
-    sins = {v[1]: v for v in VARIANTS}
-    for mod, name, p, sname, what in COS_VARIANTS:
-        _, _, sp, cw, ker, ok, cwok, _ = sins[sname]
+    sins = {v[0]: v for v in VARIANTS}
+    for name, p, sname, what in COS_VARIANTS:
+        mod = instance_module(name)
+        _, sp, cw, ker, ok, cwok, _ = sins[sname]
         assert sp == p
         kname = sname.removeprefix('mathri_') + '_kernel'
         kc = f'(kerCallAt "{kname}" ({ker} T.ws) 64#32)'
@@ -169,24 +172,24 @@ Do not edit: rerun the script.
 `{name}`: {what}, on every input, with no axiom. It runs the reduction and the
 kernel of `{sname}`, the kernel at the table entry `k + 64`.
 -/
-import Mathri.Cos.D1
-import Mathri.Gen.SinTab64
+import Mathri.Cos.F64.Fn
+import Mathri.Sin.F64.TableData
 
-namespace Mathri.Gen.{mod}
+namespace {mod}
 
-open Mathri.Sin Mathri.Cos Mathri.Gen.SinTab64
+open Mathri.Sin Mathri.Cos Mathri.Sin.F64.TableData
 
 /-- The certified function. -/
 def certified : CertifiedCos64 where
   fn := d1CosFn "{name}" ({cw} {kc}) {kc}
   p := {p}
-  theorem_ := "Mathri.Gen.{mod}.certified"
+  theorem_ := "{mod}.certified"
   sound := d1CosFn_spec ({cw}_eval {ke}) {ke}
     {cwok} ({ok} T_ok) (by norm_num) (by norm_num) "{name}"
 
-end Mathri.Gen.{mod}
+end {mod}
 '''
-        with open(os.path.join(GEN, mod + '.lean'), 'w', encoding='utf-8', newline='\n') as f:
+        with open(module_path(mod), 'w', encoding='utf-8', newline='\n') as f:
             f.write(src)
 
     src = """/-
@@ -197,26 +200,27 @@ Do not edit: rerun the script.
 runs the reductions of the `sin` family and the fast kernel of `mathri_sin_cr` before its test at
 the table entries `k` and `k + 64`, and divides as double-doubles (`Mathri.Tan.tanFn`).
 -/
-import Mathri.Tan.C64
-import Mathri.Gen.SinTab64
+import Mathri.Tan.F64.Fn
+import Mathri.Sin.F64.TableData
 
-namespace Mathri.Gen.MathriTanP0
+namespace Mathri.Tan.F64.P0.Gen
 
-open Mathri.Sin Mathri.Tan Mathri.Gen.SinTab64
+open Mathri.Sin Mathri.Tan Mathri.Sin.F64.TableData
 
 /-- The certified function. -/
 def certified : CertifiedTan64 where
   fn := tanFn "mathri_tan_p0" T.ws
   p := 0
-  theorem_ := "Mathri.Gen.MathriTanP0.certified"
+  theorem_ := "Mathri.Tan.F64.P0.Gen.certified"
   sound := tanFn_spec T_ok d1TabCR_ok "mathri_tan_p0"
 
-end Mathri.Gen.MathriTanP0
+end Mathri.Tan.F64.P0.Gen
 """
-    with open(os.path.join(GEN, 'MathriTanP0.lean'), 'w', encoding='utf-8', newline='\n') as f:
+    with open(module_path('Mathri.Tan.F64.P0.Gen'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(src)
 
-    for mod, name, p, sin, kir, krel, what in TAN_VARIANTS:
+    for name, p, sin, kir, krel, what in TAN_VARIANTS:
+        mod = instance_module(name)
         tname = name.replace('mathri_', '') + '_kernel'
         kname = sin + '_kernel'
         src = f'''/-
@@ -225,24 +229,24 @@ Do not edit: rerun the script.
 
 `{name}`: {what}, divided and rounded once (`Mathri.Tan.tanDFn`), on every input, with no axiom.
 -/
-import Mathri.Tan.C64P
-import Mathri.Gen.SinTab64
+import Mathri.Tan.F64.Div
+import Mathri.Sin.F64.TableData
 
-namespace Mathri.Gen.{mod}
+namespace {mod}
 
-open Mathri.Sin Mathri.Tan Mathri.Gen.SinTab64
+open Mathri.Sin Mathri.Tan Mathri.Sin.F64.TableData
 
 /-- The certified function. -/
 def certified : CertifiedTan64 where
   fn := tanDFn "{name}" "{tname}" "{kname}" ({kir} T.ws)
   p := {p}
-  theorem_ := "Mathri.Gen.{mod}.certified"
+  theorem_ := "{mod}.certified"
   sound := tanDFn_spec ({kir}_eval T.ws) ({krel} T_ok) (by norm_num) (by norm_num) (by norm_num)
     (by norm_num) (by norm_num) "{name}" "{tname}" "{kname}"
 
-end Mathri.Gen.{mod}
+end {mod}
 '''
-        with open(os.path.join(GEN, mod + '.lean'), 'w', encoding='utf-8', newline='\n') as f:
+        with open(module_path(mod), 'w', encoding='utf-8', newline='\n') as f:
             f.write(src)
 
 

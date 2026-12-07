@@ -1,6 +1,6 @@
 /*
  * The table-maker's-dilemma facts behind the correctly rounded binary32 sinpi, cospi and tanpi
- * (`Mathri.TMD.sinpif_tmd`, `cospif_tmd` and `tanpif_tmd` in Mathri/TMD/Pif.lean).
+ * (`Mathri.TMD.sinpif_tmd`, `cospif_tmd` and `tanpif_tmd` in Mathri/Pi/F32/CR/TMD.lean).
  *
  * For every finite binary32 a with 0 < a < 2^24 where f(a) is finite and nonzero (a not an
  * integer for sinpi, not a half-integer for cospi, neither for tanpi), the axiom states one of:
@@ -20,7 +20,7 @@
  * syntax of the axiom's file, so the audit is (FN = sinpif, cospif or tanpif)
  *
  *   cc -O2 -o tmd_pif tools/tmd_pif.c -lmpfr -lgmp -lpthread
- *   ./tmd_pif FN | diff - <(sed -n '/^-- BEGIN FNHard/,/^-- END FNHard/p' Mathri/TMD/Pif.lean)
+ *   ./tmd_pif FN | diff - <(sed -n '/^-- BEGIN FNHard/,/^-- END FNHard/p' Mathri/Pi/F32/CR/TMD.lean)
  */
 #include <mpfr.h>
 #include <pthread.h>

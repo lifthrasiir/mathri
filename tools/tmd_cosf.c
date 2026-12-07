@@ -1,5 +1,5 @@
 /*
- * The table-maker's-dilemma fact behind the correctly rounded binary32 cos (`Mathri.TMD.Cosf`).
+ * The table-maker's-dilemma fact behind the correctly rounded binary32 cos (`Mathri.Cos.F32.CR.TMD`).
  *
  * For every positive finite binary32 x >= 2^-12 the axiom `cosf_tmd` states one of:
  *   - x is listed in `cosfHard` with w, and RN(cos x) is the binary32 word w;
@@ -10,11 +10,11 @@
  * This program decides both for each such x with MPFR: cos x is enclosed in [lo, hi] (128 bits,
  * directed roundings), b is rounded up, and x is listed exactly when RN(lo - b) != RN(hi + b),
  * which by monotonicity of RN covers the unlisted case. The listed value is MPFR's correctly
- * rounded cos at 24 bits. It prints the list in the syntax of `Mathri/TMD/Cosf.lean`, so the
+ * rounded cos at 24 bits. It prints the list in the syntax of `Mathri/Cos/F32/CR/TMD.lean`, so the
  * audit is
  *
  *   cc -O2 -o tmd_cosf tools/tmd_cosf.c -lmpfr -lgmp -lpthread
- *   ./tmd_cosf | diff - <(sed -n '/^-- BEGIN cosfHard/,/^-- END cosfHard/p' Mathri/TMD/Cosf.lean)
+ *   ./tmd_cosf | diff - <(sed -n '/^-- BEGIN cosfHard/,/^-- END cosfHard/p' Mathri/Cos/F32/CR/TMD.lean)
  */
 #include <mpfr.h>
 #include <pthread.h>

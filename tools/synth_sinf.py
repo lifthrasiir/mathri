@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Synthesize a binary32 `sin` instance for `Mathri.Sin.F32CWInst`: constants, kernel coefficients,
+"""Synthesize a binary32 `sin` instance for `Mathri.Sin.F32.CWFn`: constants, kernel coefficients,
 the residual polynomial, the π-distance table and the error budget, written out as one Lean module.
 
 Usage: synth_sinf.py --p 3 --M 256 --deg 9 --name mathri_sinf_p3_m256 [--N 7]
-       synth_sinf.py --cos ...                       (`cos`: `Mathri.Cos.F32CWInst`, |x| <= M only)
+       synth_sinf.py --cos ...                       (`cos`: `Mathri.Cos.F32.CWFn`, |x| <= M only)
 
 Nothing here is trusted. Every number ends up in a Lean hypothesis that the kernel checks
 (`decide +kernel`, `interval`), and a wrong choice only makes the build fail. The script checks
@@ -17,6 +17,7 @@ import sys
 from fractions import Fraction as F
 
 import mpmath as mp
+from modname import instance_module, module_path  # noqa: E402
 
 mp.mp.prec = 256
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -114,7 +115,7 @@ def horner_r(S, c, cs):
 
 
 def horner_e(S, es, c, cs):
-    """`hornerE` of `Mathri.Kernel.OddPoly`, in mpf."""
+    """`hornerE` of `Mathri.Sin.F32.OddPoly`, in mpf."""
     if not cs:
         return mp.mpf(0)
     d, ds = cs[0], cs[1:]
@@ -218,7 +219,7 @@ def main():
     ap.add_argument("--deg", type=int, required=True, help="odd kernel degree (7, 9, ...)")
     ap.add_argument("--N", type=int, default=None, help="Taylor order: sin through x^(2N+1)")
     ap.add_argument("--name", required=True)
-    ap.add_argument("--module", default=None, help="Lean module name under Mathri.Gen")
+    ap.add_argument("--module", default=None, help="Lean module name (default: from --name, by tools/modname.py)")
     ap.add_argument("--tiny-exp", type=int, default=-12)
     ap.add_argument("--full", action="store_true",
                     help="every input: Cody–Waite below M (a power of two), Payne–Hanek above")
@@ -229,7 +230,7 @@ def main():
     p, M = args.p, F(args.M)
     m = (args.deg - 1) // 2  # coefficients after the leading 1
     N = args.N if args.N is not None else max(m, 7)
-    mod = args.module or "".join(w.capitalize() for w in args.name.split("_"))
+    mod = args.module or instance_module(args.name)
     eps = pow2(p - 24)
     lo, hi = PI_LO, PI_HI
     log = lambda *a: print(*a, file=sys.stderr)
@@ -367,8 +368,6 @@ def main():
         log("budget fails: no module written")
         sys.exit(1)
     assert args.cos or tT**2 / 6 <= eps * (1 - tT**2 / 6)
-    gen = os.path.join(ROOT, "Mathri", "Gen")
-    os.makedirs(gen, exist_ok=True)
 
     # Lean module
     def qlist(xs):
@@ -387,14 +386,14 @@ def main():
         specfull = f'''theorem cos_spec : CosSpecFull fn.run P.p :=
   cosFullIR_spec P K Q "{args.name}" P_ok K_ok Q_ok pi_lo pi_hi hq hnum
 
-def certified : CertifiedCosFull := ⟨fn, P.p, "Mathri.Gen.{mod}.cos_spec", cos_spec⟩'''
+def certified : CertifiedCosFull := ⟨fn, P.p, "{mod}.cos_spec", cos_spec⟩'''
     else:
         qok = "Q.ok P"
         fnfull = f'def fn : Mathri.IR.Fn1 := sinFullFn P K Q "{args.name}"'
         specfull = f'''theorem sin_spec : SinSpecFull fn.run P.p :=
   sinFullIR_spec P K Q "{args.name}" P_ok K_ok Q_ok pi_lo pi_hi hq hnum
 
-def certified : CertifiedSinFull := ⟨fn, P.p, "Mathri.Gen.{mod}.sin_spec", sin_spec⟩'''
+def certified : CertifiedSinFull := ⟨fn, P.p, "{mod}.sin_spec", sin_spec⟩'''
     if args.full:
         rows_txt = ", ".join("(" + ", ".join(str(v) for v in r) + ")" for r in ph["rows"])
         tail = f'''def Q : PHParams where
@@ -428,7 +427,7 @@ def fn : Mathri.IR.Fn1 := cosCWFn P K "{args.name}"
 theorem cos_spec : CosSpec fn.run ((P.M : ℚ) : ℝ) P.p :=
   cosCWIR_spec P K "{args.name}" P_ok K_ok pi_lo pi_hi hq hnum
 
-def certified : CertifiedCos := ⟨fn, P.M, P.p, "Mathri.Gen.{mod}.cos_spec", cos_spec⟩
+def certified : CertifiedCos := ⟨fn, P.M, P.p, "{mod}.cos_spec", cos_spec⟩
 '''
     else:
         tail = f'''/-- The certified function. -/
@@ -437,13 +436,13 @@ def fn : Mathri.IR.Fn1 := sinCWFn P K "{args.name}"
 theorem sin_spec : SinSpec fn.run ((P.M : ℚ) : ℝ) P.p :=
   sinCWIR_spec P K "{args.name}" P_ok K_ok pi_lo pi_hi hq hnum
 
-def certified : CertifiedSin := ⟨fn, P.M, P.p, "Mathri.Gen.{mod}.sin_spec", sin_spec⟩
+def certified : CertifiedSin := ⟨fn, P.M, P.p, "{mod}.sin_spec", sin_spec⟩
 '''
     flag = (" --cos" if args.cos else "") + (" --full" if args.full else "")
     rows_lean = ", ".join("(" + ", ".join(str(v) for v in r) + ")" for r in rows)
     if args.cos:
         fname, red = "cos", " around the odd multiples of π/2"
-        inst = "Cos.F32FullInst" if args.full else "Cos.F32CWInst"
+        inst = "Cos.F32.Fn" if args.full else "Cos.F32.CWFn"
         opens, kok = "Mathri.Sin Mathri.Cos", "K.okB P.B"
         pdef = f'''def P : CosCWParams where
   wIP := 0x{wIP:08X}
@@ -478,7 +477,7 @@ def certified : CertifiedSin := ⟨fn, P.M, P.p, "Mathri.Gen.{mod}.sin_spec", si
   p := {p}
 '''
     else:
-        fname, red, inst = "sin", "", "Sin.F32FullInst"
+        fname, red, inst = "sin", "", "Sin.F32.Fn"
         opens, kok = "Mathri.Sin", "K.ok P"
         pdef = f'''def P : CWParams where
   wT := 0x{wT:08X}
@@ -522,7 +521,7 @@ import Mathri.{inst}
 import Mathri.Real.PiBounds
 import FloatLib.Tactic.Interval
 
-namespace Mathri.Gen.{mod}
+namespace {mod}
 
 open {opens} Mathri.Kernel Mathri.F32 Finset
 
@@ -574,9 +573,10 @@ theorem hnum : ∀ S ∈ Set.Icc (0 : ℝ) (((P.B : ℚ) : ℝ) ^ 2),
   convert this using 2; norm_num
 
 {tail}
-end Mathri.Gen.{mod}
+end {mod}
 '''
-    out = os.path.join(gen, f"{mod}.lean")
+    out = module_path(mod)
+    os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "w") as f:
         f.write(lean)
     log(f"wrote {os.path.relpath(out, ROOT)}")

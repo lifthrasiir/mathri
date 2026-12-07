@@ -1,0 +1,186 @@
+/-
+The promise of the correctly rounded binary64 `sinpi` and `cospi` (`Mathri.Pi.ppCRFn`): it meets
+`PiSpec64 _ _ none` on any table whose kernel `c64FKer` keeps its promise (`C64KerOK`), under the
+axioms `Mathri.TMD.sinpi_tmd`, `cospi_tmd` and `pix_tmd`.
+-/
+import Mathri.Pi.F64.CR.Fn
+
+namespace Mathri.Pi
+
+open Mathri.Sin Mathri.F64 Mathri.IR Mathri.TMD FloatLib.Floats Formats.BinaryInterchange
+
+set_option maxRecDepth 10000
+
+/-! ## Below `2^-60` -/
+
+/-- The word of `x` as the program reads it. -/
+theorem ux_toNat (x : Binary64) :
+    (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)).toNat = ExecFloat.Binary.toNatBits x := by
+  rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (toNatBits_lt64 x)
+
+/-- The integer path of `sinpi` below `2^-60` is `tinyWord`. -/
+theorem ppTinyCR_sin {x : Binary64} (ht : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 963 * 2 ^ 52) :
+    ppTinyCR false x = ExecFloat.Binary.ofNatBits (tinyWord (ExecFloat.Binary.toNatBits x)) := by
+  show (tinyCallP []).evalP _ _ = _
+  rw [tinyCallP_eval _ _ (by rw [ux_toNat]; exact ht), ux_toNat]
+
+/-- At `±0` the word is `±0`. -/
+theorem tinyWord_zero {X : ℕ} (h : X % 2 ^ 63 = 0) : tinyWord X = X / 2 ^ 63 * 2 ^ 63 := by
+  have hE : tE X = 0 := by unfold tE; omega
+  have hM : tM X = 0 := by unfold tM; simp only [hE, ↓reduceIte]; omega
+  have hR : tR X = 0 := by unfold tR; rw [hM]; simp
+  have hK : tK X = 0 := by unfold tK; rw [hR]; norm_num
+  have hEE : tEE X = 1 := by unfold tEE; simp only [hE, ↓reduceIte]
+  unfold tinyWord
+  rw [hK, hR, hEE]
+  norm_num
+
+theorem ppTinyCR_zero (x : Binary64) (hx : Fin64 x) (h0 : val x = 0) :
+    ExecFloat.Binary.toNatBits (ppTinyCR false x) = ExecFloat.Binary.toNatBits x / 2 ^ 63 * 2 ^ 63 := by
+  have hw : ExecFloat.Binary.toNatBits x % 2 ^ 63 = 0 := by
+    rcases eq_zero_word hx h0 with e | e <;> rw [e,
+      ExecFloat.Binary.toNatBits_ofNatBits_of_lt _ (by change _ < 2 ^ 64; norm_num)] <;> norm_num
+  rw [ppTinyCR_sin (by omega), tinyWord_zero hw,
+    ExecFloat.Binary.toNatBits_ofNatBits_of_lt _ (by change _ < 2 ^ 64; have := toNatBits_lt64 x; omega)]
+
+/-- **`RN(sin(πx)) = RN(πx)`** below `2^-60` (axiom `Mathri.TMD.pix_tmd`). -/
+theorem tiny_sinpi_rn {x : Binary64} (hx : Fin64 x) (hs : |val x| < 1 / 2 ^ 60) (h0 : val x ≠ 0) :
+    Model.roundAt fmt (Real.sin (Real.pi * val x)) = Model.roundAt fmt (Real.pi * val x) := by
+  have key : ∀ y : Binary64, Fin64 y → 0 < val y → val y < 1 / 2 ^ 60 →
+      Model.roundAt fmt (Real.sin (Real.pi * val y)) = Model.roundAt fmt (Real.pi * val y) := by
+    intro y hy h1 h2
+    have hb := tiny_sin (X := val y) (by rwa [abs_of_pos h1])
+    have hp : 0 < Real.pi * val y := mul_pos Real.pi_pos h1
+    rw [abs_of_pos hp] at hb
+    refine round_eq_of_tmd64 (by positivity) (pix_tmd y hy h1 h2) (hb.trans (le_of_eq ?_))
+    ring
+  rcases lt_or_gt_of_ne h0 with h | h
+  · have := key (-x) (neg_fin hx) (by rw [val_neg hx]; linarith)
+      (by rw [val_neg hx]; rw [abs_of_neg h] at hs; exact hs)
+    rw [val_neg hx, mul_neg, Real.sin_neg, Model.roundAt_neg_nearest, Model.roundAt_neg_nearest,
+      neg_inj] at this
+    exact this
+  · exact key x hx h (by rwa [abs_of_pos h] at hs)
+
+/-! ## The accuracy -/
+
+theorem acc_none_grid {d : Binary64} {v : ℝ} (hf : Fin64 d) (hv : val d = v) : Acc64 none d v :=
+  ⟨hf, by rw [← hv, roundAt_of_onGrid (onGrid_val hf)]⟩
+
+theorem fin_of_test {k : Binary64}
+    (h : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits k) &&& 0x7fffffffffffffff#64).toNat <
+      (0x7ff0000000000000#64).toNat) : Fin64 k := by
+  rw [hax64, show (0x7ff0000000000000#64).toNat = 2047 * 2 ^ 52 from rfl] at h
+  exact (fin_iff_word64 k).2 (by omega)
+
+set_option maxHeartbeats 4000000 in
+/-- **The correctly rounded result off the zeros and poles.** -/
+theorem ppCRF_acc {ws : List (BitVec 64)} (hok : C64KerOK (c64FKer ws)) (cos : Bool) {x : Binary64}
+    (hx : Fin64 x) (hns : ¬ pifSpecial (ppFnOf cos) (val x)) :
+    Acc64 none (ppCRF ws cos x) (pifR (ppFnOf cos) (val x)) := by
+  have hfw := (fin_iff_word64 x).1 hx
+  unfold ppCRF
+  by_cases ht : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 963 * 2 ^ 52
+  · obtain ⟨e, hs⟩ := ppFG_tiny _ _ _ hx ht
+    rw [e]
+    cases cos
+    · have h0 : val x ≠ 0 := fun h => hns ⟨0, by rw [h]; simp⟩
+      rw [ppTinyCR_sin ht]
+      obtain ⟨hf, hv⟩ := tinyWord_pix hx ht hs h0
+      refine ⟨hf, ?_⟩
+      rw [hv]
+      exact (tiny_sinpi_rn hx hs h0).symm
+    · obtain ⟨hf, hv⟩ := one_decodes64
+      refine ⟨hf, ?_⟩
+      show val (ExecFloat.Binary.ofNatBits 0x3ff0000000000000 : Binary64) = _
+      rw [hv]
+      have : |Real.pi * val x| < 1 / 2 ^ 27 := by
+        rw [abs_mul, abs_of_pos Real.pi_pos]
+        have := Real.pi_lt_four
+        nlinarith [abs_nonneg (val x)]
+      exact (Mathri.Cos.roundAt_cos_tiny64 this).symm
+  by_cases hm : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 1075 * 2 ^ 52
+  · obtain ⟨e, haf, hav, hlo, hhi⟩ := ppFG_main _ _ _ hx (by omega) hm
+    rw [e]
+    have hnsA := pifSpecial_abs hns
+    set a := absW x
+    rw [← hav] at hlo hhi hnsA
+    by_cases hn2 : ∃ n : ℤ, 2 * val a = n
+    · -- an exact point
+      obtain ⟨n, hn⟩ := hn2
+      rw [ppMainG_exact _ _ _ haf hlo hhi hn]
+      have hd := ppPos_exact_acc ws (ppFnOf cos) haf hlo hhi hn hnsA
+      rw [ppPos_exact ws _ haf hlo hhi hn] at hd
+      set tab := (ppTab (ppFnOf cos)).getD (n % 4).toNat 0
+      have htab : tab = BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (ExecFloat.Binary.ofNatBits tab.toNat : Binary64)) := by
+        rw [ExecFloat.Binary.toNatBits_ofNatBits_of_lt _ (by change _ < 2 ^ 64; exact BitVec.isLt _),
+          BitVec.ofNat_toNat, BitVec.setWidth_eq]
+      rw [htab]
+      refine sgn_val _ (R := Model.roundAt fmt) (Model.roundAt_neg_nearest fmt) hx (by omega) hd.1 ?_
+      rw [hd.2, hav, roundAt_of_onGrid (by rw [← hav, ← hd.2]; exact onGrid_val hd.1)]
+    · -- the kernel, then the accurate path
+      obtain ⟨hne, K, m, r, hidx, frh, frl, hh, hl, hrh0, hrb, hred, hX⟩ :=
+        pp_ker_in haf hlo hhi (fun n h => hn2 ⟨n, h⟩)
+      unfold ppMainG
+      simp only [hne, ite_false]
+      unfold ppRestCR ppRestCRG
+      simp only
+      set t := (ppRed a).1
+      set i := ppIdx (ppRed a).2
+      have hgA := onGrid_val haf
+      have hA0 : 0 ≤ val a := le_trans (two_zpow_pos _).le hlo
+      -- the kernel's promise
+      have hk : ¬ Fin64 (crKer ws cos i (ppRH t) (ppRL t)) ∨
+          (Fin64 (crKer ws cos i (ppRH t) (ppRL t)) ∧
+            val (crKer ws cos i (ppRH t) (ppRL t)) = Model.roundAt fmt (pifR (ppFnOf cos) (val a))) := by
+        cases cos
+        · have hS : 1 / 2 ^ 61 ≤ |Real.sin (Real.pi * val a)| :=
+            sin_pi_lower64 hgA hlo (fun n h => hn2 ⟨2 * n, by rw [h]; push_cast; ring⟩)
+          have hsX : Real.sin (Real.pi * val a) = Real.sin (K * Real.pi / 128 + r) := by
+            rw [hX, Real.sin_add_int_mul_two_pi]
+          exact hok hidx frh frl hh hl hrh0 hsX hrb hred hS
+        · have hC : 1 / 2 ^ 61 ≤ |Real.cos (Real.pi * val a)| :=
+            cos_pi_lower64 hgA hA0 (fun n h => hn2 ⟨2 * n + 1, by rw [h]; push_cast; ring⟩)
+          have hS' : 1 / 2 ^ 61 ≤ |Real.sin (Real.pi * val a + Real.pi / 2)| := by
+            rw [Real.sin_add_pi_div_two]; exact hC
+          have hsX : Real.sin (Real.pi * val a + Real.pi / 2) =
+              Real.sin (((K + 64 : ℤ) : ℝ) * Real.pi / 128 + r) := by
+            rw [hX]; push_cast
+            rw [show K * Real.pi / 128 + r + m * (2 * Real.pi) + Real.pi / 2 =
+              (K + 64) * Real.pi / 128 + r + m * (2 * Real.pi) by ring, Real.sin_add_int_mul_two_pi]
+          have := hok (Mathri.Cos.idx_add64 hidx) frh frl hh hl hrh0 hsX hrb hred hS'
+          rwa [Real.sin_add_pi_div_two] at this
+      split_ifs with hf
+      · have hkf := fin_of_test hf
+        rcases hk with h | ⟨-, hv⟩
+        · exact absurd hkf h
+        refine sgn_val _ (R := Model.roundAt fmt) (Model.roundAt_neg_nearest fmt) hx (by omega) hkf ?_
+        rw [hv, hav]
+      · unfold accF
+        rw [hav] at hlo hhi hnsA
+        exact accCallP_eval cos _ (.cons _ .nil) rfl hx
+          (by rw [show (1 : ℝ) / 2 ^ 60 = 2 ^ (-60 : ℤ) by norm_num]; exact hlo) hhi hnsA
+  · obtain ⟨e, hb⟩ := ppFG_big _ _ _ hx (by omega)
+    rw [e]
+    cases cos
+    · obtain ⟨N, hN, -⟩ := big_int hx hb
+      exact absurd ⟨N, hN⟩ hns
+    · obtain ⟨hf, hv⟩ := ppBig_cos hx hb
+      exact acc_none_grid hf hv
+
+/-! ## The promise -/
+
+/-- **The correctly rounded binary64 `sinpi` and `cospi`** (axioms `Mathri.TMD.sinpi_tmd`,
+`cospi_tmd`, `pix_tmd`), on any table whose kernel keeps its promise. -/
+theorem ppCRFn_spec {ws : List (BitVec 64)} (hok : C64KerOK (c64FKer ws)) (cos : Bool) (name : String) :
+    PiSpec64 (ppFnOf cos) (ppCRFn ws cos name).run none := by
+  rw [funext (ppCRFn_run ws cos name)]
+  cases cos
+  · exact ⟨fun x hx hn => ppCRF_acc hok false hx (fun ⟨n, h⟩ => hn n h),
+      fun x hx _ hN => ppFG_sin_int _ _ ppTinyCR_zero hx hN,
+      fun x hx => ppFG_nan _ _ _ hx⟩
+  · exact ⟨fun x hx hn => ppCRF_acc hok true hx (fun ⟨n, h⟩ => hn n h),
+      fun x hx _ hN => ppFG_cos_half _ _ hx hN,
+      fun x hx => ppFG_nan _ _ _ hx⟩
+
+end Mathri.Pi
