@@ -4,7 +4,7 @@
 # tan for mathri_tan*), its SPMD versions against it, the rounding-mode guard, and the differential
 # test of the printer.
 # Usage: tools/check_c64.sh [OUTDIR [N]]   (default build/c, 200000 inputs per class and thread)
-# With SIN_WC naming CORE-MATH's src/binary64/sin/sin.wc (and COS_WC its cos/cos.wc), the correctly
+# With SIN_WC naming CORE-MATH's src/binary64/sin/sin.wc (COS_WC its cos/cos.wc, TAN_WC tan/tan.wc), the correctly
 # rounded functions are also run on its hard-to-round inputs.
 # With NOFMA=1 (default OUTDIR build/c-nofma), as for a target without FMA: see tools/check_c.sh.
 # Run under tools/leanw: it builds and runs Lean.

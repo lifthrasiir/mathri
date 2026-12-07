@@ -238,6 +238,23 @@ def entryTan64 (c : Mathri.Tan.CertifiedTan64) : Entry where
   nf := variant c.fn.name (Mathri.NoFma.forTan64 c) (·.fn.name) (fun v => v.p == c.p)
     (·.fn.body.hasFma) fun v => ⟨fun fs => fn1d v.fn fs, fun L fs => Vec.fn1d L v.fn fs, v.theorem_⟩
 
+def entryTan64CR (c : Mathri.Tan.CertifiedTan64CR) : Entry where
+  name := c.fn.name
+  code := fun fs => fn1d c.fn fs
+  proto := s!"double {c.fn.name}(double x)"
+  vcode := fun L fs => Vec.fn1d L c.fn fs
+  vproto := Vec.proto1d c.fn.name
+  lanes := Vec.lanes64
+  doc := s!"/* {c.fn.name}: for every finite binary64 x the result is tan(x) correctly rounded to
+   nearest-even; NaN and infinities give NaN; +-0 give +-0.
+   Lean: {c.theorem_} (axiom: Mathri.TMD.tan_tmd) */
+"
+  manifest := s!"{c.fn.name} cr"
+  is64 := true
+  fma := c.fn.body.hasFma
+  nf := variant c.fn.name (Mathri.NoFma.forTan64CR c) (·.fn.name) (fun _ => true)
+    (·.fn.body.hasFma) fun v => ⟨fun fs => fn1d v.fn fs, fun L fs => Vec.fn1d L v.fn fs, v.theorem_⟩
+
 def entryTanFull (c : Mathri.Tan.CertifiedTanFull) : Entry where
   name := c.fn.name
   code := fun fs => fn1 c.fn fs
@@ -274,7 +291,8 @@ def certified : List Entry :=
     Mathri.Gen.allCosCR.map entryCosCR ++
     Mathri.Gen.all64.map entry64 ++ Mathri.Gen.allCR64.map entry64CR ++
     Mathri.Gen.allCos64.map entryCos64 ++ Mathri.Gen.allCosCR64.map entryCos64CR ++
-    Mathri.Gen.allTan64.map entryTan64 ++ Mathri.Gen.allTanFull.map entryTanFull ++
+    Mathri.Gen.allTan64.map entryTan64 ++ Mathri.Gen.allTanCR64.map entryTan64CR ++
+    Mathri.Gen.allTanFull.map entryTanFull ++
     Mathri.Gen.allTanCR.map entryTanCR
 
 /-- The definitions of one function or of one of its SPMD versions: the original, under

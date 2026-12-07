@@ -56,10 +56,12 @@ def main (args : List String) : IO Unit := do
         Mathri.Gen.allCosCR64.filterMap (fun c => (Mathri.NoFma.pick c (Mathri.NoFma.forCos64CR c)
           (·.fn.body.hasFma)).map (·.fn, ncr)) ++
         Mathri.Gen.allTan64.filterMap (fun c => (Mathri.NoFma.pick c (Mathri.NoFma.forTan64 c)
-          (·.fn.body.hasFma)).map (·.fn, n))
+          (·.fn.body.hasFma)).map (·.fn, n)) ++
+        Mathri.Gen.allTanCR64.filterMap (fun c => (Mathri.NoFma.pick c (Mathri.NoFma.forTan64CR c)
+          (·.fn.body.hasFma)).map (·.fn, ncr))
     else Mathri.Gen.all64.map (fun c => (c.fn, n)) ++ Mathri.Gen.allCR64.map (fun c => (c.fn, ncr)) ++
       Mathri.Gen.allCos64.map (fun c => (c.fn, n)) ++ Mathri.Gen.allCosCR64.map (fun c => (c.fn, ncr)) ++
-      Mathri.Gen.allTan64.map (fun c => (c.fn, n))
+      Mathri.Gen.allTan64.map (fun c => (c.fn, n)) ++ Mathri.Gen.allTanCR64.map (fun c => (c.fn, ncr))
   for (f, k) in fs do
     for w in sample k do
       let y := f.run (ExecFloat.Binary.ofNatBits w)

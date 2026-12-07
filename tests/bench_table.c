@@ -33,5 +33,5 @@ int main(void){
   F64(cr); F64(cr_acc); F64(p0); F64(p2); F64(p10); F64(p29);
   C64(cr); C64(cr_acc); C64(p0); C64(p2); C64(p10); C64(p29);
   TF32(cr); TF32(p0);
-  T64(p0);
+  T64(cr); T64(cr_acc); T64(p0);
 }

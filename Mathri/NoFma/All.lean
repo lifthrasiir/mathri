@@ -45,6 +45,13 @@ def forCos64CR (c : Mathri.Cos.CertifiedCos64CR) : Option Mathri.Cos.CertifiedCo
 def forTan64 (c : Mathri.Tan.CertifiedTan64) : Option Mathri.Tan.CertifiedTan64 :=
   if c.fn.body.hasFma then Mathri.Tan.tanOf c else none
 
+/-- Without FMA the fast path's quotient is too loose for a useful test (`nfTanPair_spec`, `2^-56`):
+the correctly rounded `tan` runs its accurate path alone, which has no FMA. -/
+def forTan64CR (c : Mathri.Tan.CertifiedTan64CR) : Option Mathri.Tan.CertifiedTan64CR :=
+  if c.fn.body.hasFma then
+    some ⟨Mathri.Tan.tanAccFn c.fn.name, "Mathri.Tan.tanAccFn_spec", Mathri.Tan.tanAccFn_spec c.fn.name⟩
+  else none
+
 /-- What a target without FMA runs for one function: its variant, the function itself when it has
 no FMA, or nothing. -/
 def pick {F : Type} (f : F) (v : Option F) (hasFma : F → Bool) : Option F :=
@@ -69,6 +76,7 @@ def fns64 : List Mathri.IR.Fn1D :=
   (Mathri.Gen.allCR64.filterMap fun c => (pick c (forSin64CR c) (·.fn.body.hasFma)).map (·.fn)) ++
   (Mathri.Gen.allCos64.filterMap fun c => (pick c (forCos64 c) (·.fn.body.hasFma)).map (·.fn)) ++
   (Mathri.Gen.allCosCR64.filterMap fun c => (pick c (forCos64CR c) (·.fn.body.hasFma)).map (·.fn)) ++
-  (Mathri.Gen.allTan64.filterMap fun c => (pick c (forTan64 c) (·.fn.body.hasFma)).map (·.fn))
+  (Mathri.Gen.allTan64.filterMap fun c => (pick c (forTan64 c) (·.fn.body.hasFma)).map (·.fn)) ++
+  (Mathri.Gen.allTanCR64.filterMap fun c => (pick c (forTan64CR c) (·.fn.body.hasFma)).map (·.fn))
 
 end Mathri.NoFma
