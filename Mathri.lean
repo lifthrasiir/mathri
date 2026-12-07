@@ -130,3 +130,8 @@ import Mathri.Tan.F32
 import Mathri.Tan.F32Fn
 import Mathri.Tan.F32Inst
 import Mathri.Pi.Spec
+import Mathri.Pi.F32Red
+import Mathri.Pi.F32Err
+import Mathri.Pi.F32Fn
+import Mathri.Pi.F32Spec
+import Mathri.Pi.F32Inst

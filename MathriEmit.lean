@@ -8,8 +8,8 @@ Usage: lake env lean --run MathriEmit.lean DIR
 
 Only `CertifiedSin`, `CertifiedSinFull`, `CertifiedSinCR`, `CertifiedCos`, `CertifiedCosFull`,
 `CertifiedCosCR`, `CertifiedTanFull`, `CertifiedTanCR`, `CertifiedSin64`, `CertifiedSin64CR`,
-`CertifiedCos64`, `CertifiedCos64CR` and `CertifiedTan64` values are printed, and building one needs
-its proof, so this program does not build unless every proof below it does.
+`CertifiedCos64`, `CertifiedCos64CR`, `CertifiedTan64` and `CertifiedPi32` values are printed, and
+building one needs its proof, so this program does not build unless every proof below it does.
 
 FMA: a function whose program has an FMA is printed under `#if MATHRI_FMA` (hardware FMA), followed
 by `#else` and its FMA-free variant (`Mathri.NoFma`, a program with no FMA proved to keep the same
@@ -285,6 +285,41 @@ def entryTanCR (c : Mathri.Tan.CertifiedTanCR) : Entry where
   fma := c.fn.body.hasFma
   nf := .ok none
 
+/-- The IEEE values of the zeros and poles, for the documentation. -/
+def piSpecial : Mathri.Pi.PiFn → String
+  | .sin => "sinpi(n) = +-0 with the sign of x for every integer n"
+  | .cos => "cospi(n + 1/2) = +0 for every integer n"
+  | .tan => "tanpi(n) = +-0 (+0 for x = +n even or -n odd) and tanpi(n + 1/2) = +inf for even n,\n   -inf for odd n"
+
+def piName : Mathri.Pi.PiFn → String
+  | .sin => "sin"
+  | .cos => "cos"
+  | .tan => "tan"
+
+def entryPi32 (c : Mathri.Pi.CertifiedPi32) : Entry where
+  name := c.fn.name
+  code := fun fs => fn1 c.fn fs
+  proto := s!"float {c.fn.name}(float x)"
+  vcode := fun L fs => Vec.fn1 L c.fn fs
+  vproto := Vec.proto1 c.fn.name
+  lanes := Vec.lanes32
+  doc :=
+    let f := piName c.which
+    let acc := match c.p with
+      | none => s!"{f}(pi x) correctly rounded to nearest-even"
+      | some p => s!"finite and within 2^{p} ulp of {f}(pi x)"
+    let ax := match c.axiom_ with
+      | some a => s!" (axiom: {a})"
+      | none => ""
+    s!"/* {c.fn.name}: for every finite binary32 x off the zeros and poles, the result is
+   {acc};
+   {piSpecial c.which}; NaN and infinities give NaN.
+   Lean: {c.theorem_}{ax} */
+"
+  manifest := s!"{c.fn.name} full {match c.p with | none => "cr" | some p => toString p}"
+  fma := c.fn.body.hasFma
+  nf := .ok none
+
 def certified : List Entry :=
   Mathri.Gen.all.map entry ++ Mathri.Gen.allFull.map entryFull ++ Mathri.Gen.allCR.map entryCR ++
     Mathri.Gen.allCos.map entryCos ++ Mathri.Gen.allCosFull.map entryCosFull ++
@@ -293,7 +328,7 @@ def certified : List Entry :=
     Mathri.Gen.allCos64.map entryCos64 ++ Mathri.Gen.allCosCR64.map entryCos64CR ++
     Mathri.Gen.allTan64.map entryTan64 ++ Mathri.Gen.allTanCR64.map entryTan64CR ++
     Mathri.Gen.allTanFull.map entryTanFull ++
-    Mathri.Gen.allTanCR.map entryTanCR
+    Mathri.Gen.allTanCR.map entryTanCR ++ Mathri.Gen.allPi32.map entryPi32
 
 /-- The definitions of one function or of one of its SPMD versions: the original, under
 `#if MATHRI_FMA` when it has an FMA, and the FMA-free variant under `#else`. -/

@@ -30,11 +30,21 @@ if [[ $nofma == 1 ]]; then
 fi
 
 # Exhaustive: every finite float with |x| <= M, against libm's double sin (cos for mathri_cosf*, tan
-# for mathri_tanf*); for a correctly rounded function (p = cr), every word against MPFR, bit for bit.
+# for mathri_tanf*); for a correctly rounded function (p = cr), every word against MPFR, bit for bit;
+# sinpif, cospif and tanpif on every word against MPFR (tests/exhaustive_pif.c).
 mpfr=${MPFR_PREFIX:-$(brew --prefix 2>/dev/null || print /usr/local)}
 while read -r name M p req; do
   [[ $nofma == 1 && $req == fma ]] && continue
   print -n "$name: "
+  if [[ $name == mathri_(sin|cos|tan)pif_* ]]; then
+    # sinpi, cospi, tanpi: every word against MPFR, the zeros and poles against IEEE 754
+    kind=0; [[ $name == mathri_cospif* ]] && kind=1; [[ $name == mathri_tanpif* ]] && kind=2
+    $CC $CFLAGS -D_POSIX_C_SOURCE=200809L -DFN=$name -DKIND=$kind -I"$out" -I"$mpfr/include" \
+      tests/exhaustive_pif.c "$out/mathri.o" -L"$mpfr/lib" -lmpfr -lgmp -lm -lpthread \
+      -o "$out/exhaustive_$name"
+    "$out/exhaustive_$name" $p $ncpu
+    continue
+  fi
   fdef=()
   [[ $name == mathri_cosf* ]] && fdef=(-DMATHRI_TEST_COS)
   [[ $name == mathri_tanf* ]] && fdef=(-DMATHRI_TEST_TAN)
