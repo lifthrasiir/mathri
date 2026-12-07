@@ -69,6 +69,7 @@ def fns : List Mathri.IR.Fn1 :=
   (Mathri.Registry.allCosCR.filterMap fun c => (pick c (forCosCR c) (·.fn.body.hasFma)).map (·.fn)) ++
   (Mathri.Registry.allTanFull.filterMap fun c => (pick c none (·.fn.body.hasFma)).map (·.fn)) ++
   (Mathri.Registry.allTanCR.filterMap fun c => (pick c none (·.fn.body.hasFma)).map (·.fn)) ++
+  (Mathri.Registry.allPi32.filterMap fun c => (pick c none (·.fn.body.hasFma)).map (·.fn)) ++
   (Mathri.Registry.allExp2f.filterMap fun c => (pick c none (·.fn.body.hasFma)).map (·.fn)) ++
   (Mathri.Registry.allExp2fCR.filterMap fun c => (pick c none (·.fn.body.hasFma)).map (·.fn))
 
@@ -79,6 +80,7 @@ def fns64 : List Mathri.IR.Fn1D :=
   (Mathri.Registry.allCos64.filterMap fun c => (pick c (forCos64 c) (·.fn.body.hasFma)).map (·.fn)) ++
   (Mathri.Registry.allCosCR64.filterMap fun c => (pick c (forCos64CR c) (·.fn.body.hasFma)).map (·.fn)) ++
   (Mathri.Registry.allTan64.filterMap fun c => (pick c (forTan64 c) (·.fn.body.hasFma)).map (·.fn)) ++
-  (Mathri.Registry.allTanCR64.filterMap fun c => (pick c (forTan64CR c) (·.fn.body.hasFma)).map (·.fn))
+  (Mathri.Registry.allTanCR64.filterMap fun c => (pick c (forTan64CR c) (·.fn.body.hasFma)).map (·.fn)) ++
+  (Mathri.Registry.allPi64.filterMap fun c => (pick c none (·.fn.body.hasFma)).map (·.fn))
 
 end Mathri.NoFma
