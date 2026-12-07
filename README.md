@@ -28,21 +28,21 @@ float mathri_sinf_p3_m65536(float x);
 
 | Function | System libm | Correctly Rounded | Faithfully Rounded |
 |----------|-------------|-------------------|--------------------|
-| **[`sinf`](docs/sinf.md)** | 9.7 / 3.7 | 10.9 / 1.8 | 11.6 / 2.3 |
-| **[`cosf`](docs/cosf.md)** | 11.1 / 3.9 | 12.3 / 2.0 | 11.7 / 2.2 |
-| **[`tanf`](docs/tanf.md)** | ? | ? | ? |
-| **[`sinpif`](docs/pif.md)** | 10.0 / 4.0 | 14.0 / 2.7 | 13.5 / 1.5 |
-| **[`cospif`](docs/pif.md)** | 10.2 / 4.1 | 12.7 / 3.1 | 11.3 / 1.5 |
-| **[`tanpif`](docs/pif.md)** | 11.5 / 3.8 | 16.8 / 2.7 | 16.4 / 2.0 |
-| **[`exp2f`](docs/exp2f.md)** | ? | ? | ? |
-| **[`sin`](docs/sin.md)** | 15.4 / 4.2 | 16.2 / 5.1 | 10.0 / 2.6 |
-| **[`cos`](docs/cos.md)** | 16.9 / 4.5 | 16.6 / 5.4 | 10.8 / 3.0 |
-| **[`tan`](docs/tan.md)** | ? | ? | ? |
-| **[`sinpi`](docs/pi.md)** | 11.0 / 4.1 | 20.0 / 6.0 | 16.2 / 2.9 |
-| **[`cospi`](docs/pi.md)** | 11.5 / 3.8 | 20.0 / 6.3 | 14.2 / 3.0 |
-| **[`tanpi`](docs/pi.md)** | 13.7 / 3.9 | 35.5 / 19.8 | 24.3 / 8.2 |
+| **[`sinf`](docs/sinf.md)** | 10.1 / 3.4 | 11.2 / 2.0 | 11.7 / 2.5 |
+| **[`cosf`](docs/cosf.md)** | 11.0 / 3.7 | 11.4 / 2.0 | 11.5 / 2.4 |
+| **[`tanf`](docs/tanf.md)** | 13.6 / 3.7 | 16.0 / 5.0 | 14.4 / 2.2 |
+| **[`sinpif`](docs/pif.md)** | 10.4 / 3.9 | 14.4 / 2.7 | 13.7 / 1.5 |
+| **[`cospif`](docs/pif.md)** | 10.5 / 3.9 | 13.3 / 3.1 | 11.8 / 1.5 |
+| **[`tanpif`](docs/pif.md)** | 11.6 / 3.8 | 17.1 / 2.7 | 16.9 / 2.0 |
+| **[`exp2f`](docs/exp2f.md)** | 7.9 / 1.1 | 11.5 / 2.3 | 11.3 / 2.0 |
+| **[`sin`](docs/sin.md)** | 16.1 / 4.2 | 16.7 / 5.4 | 10.2 / 2.7 |
+| **[`cos`](docs/cos.md)** | 16.5 / 4.4 | 16.9 / 5.5 | 10.9 / 3.5 |
+| **[`tan`](docs/tan.md)** | 18.4 / 4.4 | 31.7 / 17.9 | 17.7 / 7.0 |
+| **[`sinpi`](docs/pi.md)** | 11.5 / 3.8 | 20.7 / 6.2 | 16.6 / 2.9 |
+| **[`cospi`](docs/pi.md)** | 11.7 / 3.9 | 20.3 / 6.4 | 14.5 / 2.8 |
+| **[`tanpi`](docs/pi.md)** | 13.1 / 3.8 | 35.4 / 19.9 | 23.6 / 8.1 |
 
-Each entry reads <small>latency / throughput</small> on an Apple M4, `|x| ≤ π/2`, measured with `tests/bench_table.c`: latency is ns per call with each input depending on the previous result, throughput ns per element. Under each family's name are the timings of the system libm's function; a family without timings is yet to be measured there. How each family is built and proved is in its notes, linked from its name.
+Each entry reads <small>latency / throughput</small> on an Apple M4, `|x| ≤ π/2`, measured with `tests/bench_table.c`: latency is ns per call with each input depending on the previous result, throughput ns per element. The system libm's column is the system's function (`__sinpif` and the like for the π functions); the faithfully rounded column is `_p0`. How each family is built and proved, and the timings of every function, SPMD versions and FMA-free programs included, are in its notes, linked from its name.
 
 Each function comes with a Lean theorem (named in `mathri.h`) stating its error bound in ulps of the exact result, for every finite input in its domain. The full-domain functions additionally return NaN for NaN and infinities, and the odd ones preserve signed zeros. No axioms are used beyond Lean's standard three (`propext`, `Classical.choice`, `Quot.sound`), except for the correctly rounded functions. On top of the proofs, every binary32 function is tested exhaustively over its domain, and every binary64 function on random and targeted inputs against MPFR.
 

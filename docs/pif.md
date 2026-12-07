@@ -1,6 +1,38 @@
 # `mathri_sinpif_*`, `mathri_cospif_*`, `mathri_tanpif_*`: binary32 sin(πx), cos(πx), tan(πx)
 
-The timings on the M4 are in the [README](../README.md#functions). The system libm's `__sinpif`, `__cospif` and `__tanpif` take 10.0 / 4.0, 10.2 / 4.1 and 11.5 / 3.8 ns (latency / throughput).
+## Timings
+
+On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is ns per call with each input depending on the previous result, throughput ns per element.
+
+| Function | Latency / throughput (ns) |
+|---|---|
+| libm `__sinpif` | 10.4 / 3.9 |
+| libm `__cospif` | 10.5 / 3.9 |
+| libm `__tanpif` | 11.6 / 3.8 |
+| `mathri_sinpif_cr` | 14.4 / 2.7 |
+| `mathri_sinpif_cr_x4` | 19.7 / 1.9 |
+| `mathri_sinpif_cr_x8` | 27.5 / 1.9 |
+| `mathri_sinpif_cr_x16` | 37.9 / 2.0 |
+| `mathri_sinpif_p0` | 13.7 / 1.5 |
+| `mathri_sinpif_p0_x4` | 14.2 / 1.0 |
+| `mathri_sinpif_p0_x8` | 21.3 / 1.1 |
+| `mathri_sinpif_p0_x16` | 24.6 / 0.99 |
+| `mathri_cospif_cr` | 13.3 / 3.1 |
+| `mathri_cospif_cr_x4` | 19.9 / 2.1 |
+| `mathri_cospif_cr_x8` | 28.4 / 2.0 |
+| `mathri_cospif_cr_x16` | 39.8 / 2.0 |
+| `mathri_cospif_p0` | 11.8 / 1.5 |
+| `mathri_cospif_p0_x4` | 15.5 / 1.0 |
+| `mathri_cospif_p0_x8` | 20.2 / 1.1 |
+| `mathri_cospif_p0_x16` | 24.3 / 0.98 |
+| `mathri_tanpif_cr` | 17.1 / 2.7 |
+| `mathri_tanpif_cr_x4` | 40.7 / 5.0 |
+| `mathri_tanpif_cr_x8` | 50.8 / 4.9 |
+| `mathri_tanpif_cr_x16` | 68.3 / 3.9 |
+| `mathri_tanpif_p0` | 16.9 / 2.0 |
+| `mathri_tanpif_p0_x4` | 18.6 / 1.6 |
+| `mathri_tanpif_p0_x8` | 26.7 / 1.6 |
+| `mathri_tanpif_p0_x16` | 35.7 / 1.7 |
 
 ## What is promised
 

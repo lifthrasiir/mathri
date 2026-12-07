@@ -1,13 +1,22 @@
 # `mathri_tanf_*`: binary32 tangent
 
-Timings on the M4 are yet to be measured. On a Zen 5 (latency / throughput):
+## Timings
 
-| | scalar | `_x8` |
-|-|-|-|
-| `mathri_tanf_p0` | 10.9 / 2.6 ns | 22.6 / 1.5 ns |
-| `mathri_tanf_cr` | 14.2 / 5.5 ns | 70.2 / 7.7 ns |
-| `mathri_sinf_cr` | 8.1 / 1.8 ns | |
-| mingw-w64 libm `tanf` | 23.6 / 10.4 ns | |
+On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is ns per call with each input depending on the previous result, throughput ns per element.
+
+| Function | Latency / throughput (ns) |
+|---|---|
+| libm `tanf` | 13.6 / 3.7 |
+| `mathri_tanf_cr` | 16.0 / 5.0 |
+| `mathri_tanf_cr_x4` | 269 / 62.9 |
+| `mathri_tanf_cr_x8` | 324 / 38.8 |
+| `mathri_tanf_cr_x16` | 393 / 24.1 |
+| `mathri_tanf_p0` | 14.4 / 2.2 |
+| `mathri_tanf_p0_x4` | 17.8 / 1.7 |
+| `mathri_tanf_p0_x8` | 26.2 / 1.7 |
+| `mathri_tanf_p0_x16` | 36.6 / 1.9 |
+
+The 79 exceptions of `mathri_tanf_cr` are printed as nested selects, which cost its vector versions much more than the scalar one.
 
 ## Programs
 
@@ -19,8 +28,6 @@ The quotient is within 2<sup>-48</sup>·|tan x| plus a term of the reduction's e
 * at least 2<sup>-62</sup> beyond.
 
 So `mathri_tanf_p0` is faithful with no axiom (0.5000 ulp at most, exhaustively). `mathri_tanf_cr` is the same program with the hard cases of its TMD axiom as exceptions. Neither uses an FMA, so each is its own FMA-free program.
-
-The 79 exceptions are printed as nested selects, which cost the vector versions of `mathri_tanf_cr` much more than the scalar one.
 
 ## Correct rounding
 

@@ -1,17 +1,36 @@
 # `mathri_tan_*`: binary64 tangent
 
-Timings on the M4 are yet to be measured. On a Zen 5 (latency / throughput, `|x| ≤ π/2`):
+## Timings
 
-| | scalar | `_x2` | `_x4` | `_x8` |
-|---|---|---|---|---|
-| `mathri_tan_cr` | 27.7 / 18.8 | 48.1 / 17.9 | 74.3 / 15.6 | 128 / 14.6 |
-| `mathri_tan_cr_acc` | 1396 / 1389 | 2785 / 1400 | 5545 / 1390 | 11108 / 1387 |
-| `mathri_tan_p0` | 17.7 / 8.5 | 24.1 / 6.3 | 30.9 / 4.1 | 38.3 / 3.3 |
-| `mathri_tan_p2` | 12.4 / 3.8 | 17.7 / 3.7 | 24.8 / 3.3 | 32.5 / 2.7 |
-| `mathri_tan_p10` | 11.9 / 3.0 | 15.0 / 2.5 | 19.3 / 2.1 | 26.0 / 1.7 |
-| `mathri_tan_p29` | 11.5 / 2.6 | 14.8 / 2.2 | 18.9 / 1.8 | 25.8 / 1.7 |
+On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is ns per call with each input depending on the previous result, throughput ns per element.
 
-For comparison, `mathri_sin_cr` takes 13.7 / 7.0 ns there, `mathri_sin_cr_acc` 442 / 443 ns, `mathri_sin_p0` 9.2 / 2.6 ns, and the mingw-w64 libm's `tan` 22.7 / 9.8 ns.
+| Function | Latency / throughput (ns) |
+|---|---|
+| libm `tan` | 18.4 / 4.4 |
+| `mathri_tan_cr` | 31.7 / 17.9 |
+| `mathri_tan_cr_x2` | 44.5 / 16.7 |
+| `mathri_tan_cr_x4` | 78.6 / 16.6 |
+| `mathri_tan_cr_x8` | 139 / 16.8 |
+| `mathri_tan_cr_acc` | 927 / 916 |
+| `mathri_tan_cr_acc_x2` | 1839 / 910 |
+| `mathri_tan_cr_acc_x4` | 3644 / 911 |
+| `mathri_tan_cr_acc_x8` | 7271 / 910 |
+| `mathri_tan_p0` | 17.7 / 7.0 |
+| `mathri_tan_p0_x2` | 22.1 / 5.6 |
+| `mathri_tan_p0_x4` | 36.1 / 5.3 |
+| `mathri_tan_p0_x8` | 54.2 / 5.7 |
+| `mathri_tan_p2` | 15.3 / 2.9 |
+| `mathri_tan_p2_x2` | 18.3 / 3.2 |
+| `mathri_tan_p2_x4` | 27.5 / 3.2 |
+| `mathri_tan_p2_x8` | 34.8 / 3.1 |
+| `mathri_tan_p10` | 12.7 / 2.3 |
+| `mathri_tan_p10_x2` | 14.1 / 2.0 |
+| `mathri_tan_p10_x4` | 22.4 / 2.1 |
+| `mathri_tan_p10_x8` | 27.7 / 2.1 |
+| `mathri_tan_p29` | 12.6 / 2.1 |
+| `mathri_tan_p29_x2` | 14.2 / 1.8 |
+| `mathri_tan_p29_x4` | 22.3 / 1.8 |
+| `mathri_tan_p29_x8` | 25.9 / 1.9 |
 
 ## Programs
 
@@ -54,8 +73,19 @@ The proofs are in `Mathri/Tan/F64/CR/AccDiv.lean` (the division and its error), 
 
 ## Without FMA
 
-The FMA-free program divides the two parts of the FMA-free correctly rounded kernel of `mathri_sin_cr`, at `k` and `k + 64`. The product `q·ch` is split by clearing bits, as in the FMA-free kernels. It takes 27.2 / 14.5 ns on a Zen 5.
+The FMA-free program divides the two parts of the FMA-free correctly rounded kernel of `mathri_sin_cr`, at `k` and `k + 64`. The product `q·ch` is split by clearing bits, as in the FMA-free kernels.
 
 `mathri_tan_p2`, `p10` and `p29` run that same faithful program without FMA.
 
-Its quotient is within only 2<sup>-56</sup>, too loose for a useful Ziv test, so `mathri_tan_cr` without FMA is the accurate path alone, as `mathri_tan_cr_acc`.
+Its quotient is within only 2<sup>-56</sup>, too loose for a useful Ziv test, so `mathri_tan_cr` without FMA is the accurate path alone, as `mathri_tan_cr_acc`. Their timings, with `mathri_tan_p0` for every faithful accuracy:
+
+| Function | Latency / throughput (ns) |
+|---|---|
+| `mathri_tan_cr` | 928 / 916 |
+| `mathri_tan_cr_x2` | 1838 / 913 |
+| `mathri_tan_cr_x4` | 3651 / 912 |
+| `mathri_tan_cr_x8` | 7270 / 913 |
+| `mathri_tan_p0` | 33.9 / 9.4 |
+| `mathri_tan_p0_x2` | 42.4 / 12.0 |
+| `mathri_tan_p0_x4` | 61.3 / 11.1 |
+| `mathri_tan_p0_x8` | 92.7 / 10.1 |

@@ -1,6 +1,48 @@
 # `mathri_sinf_*`: binary32 sine
 
-The system libm on the M4 takes 9.7 / 3.7 ns (latency / throughput).
+## Timings
+
+On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is ns per call with each input depending on the previous result, throughput ns per element.
+
+| Function | Latency / throughput (ns) |
+|---|---|
+| libm `sinf` | 10.1 / 3.4 |
+| `mathri_sinf_cr` | 11.2 / 2.0 |
+| `mathri_sinf_cr_x4` | 15.0 / 1.4 |
+| `mathri_sinf_cr_x8` | 22.2 / 1.5 |
+| `mathri_sinf_cr_x16` | 30.0 / 1.5 |
+| `mathri_sinf_p0` | 11.7 / 2.5 |
+| `mathri_sinf_p0_x4` | 11.3 / 0.99 |
+| `mathri_sinf_p0_x8` | 18.6 / 0.92 |
+| `mathri_sinf_p0_x16` | 22.1 / 0.89 |
+| `mathri_sinf_p0_m32768` | 11.7 / 2.2 |
+| `mathri_sinf_p0_m32768_x4` | 10.5 / 0.79 |
+| `mathri_sinf_p0_m32768_x8` | 17.8 / 0.72 |
+| `mathri_sinf_p0_m32768_x16` | 20.0 / 0.72 |
+| `mathri_sinf_p3` | 10.8 / 1.7 |
+| `mathri_sinf_p3_x4` | 10.0 / 0.49 |
+| `mathri_sinf_p3_x8` | 16.7 / 0.56 |
+| `mathri_sinf_p3_x16` | 17.6 / 0.56 |
+| `mathri_sinf_p3_m32768` | 10.9 / 1.5 |
+| `mathri_sinf_p3_m32768_x4` | 9.3 / 0.31 |
+| `mathri_sinf_p3_m32768_x8` | 15.4 / 0.38 |
+| `mathri_sinf_p3_m32768_x16` | 16.7 / 0.38 |
+| `mathri_sinf_p3_m256` | 10.9 / 1.5 |
+| `mathri_sinf_p3_m256_x4` | 9.3 / 0.31 |
+| `mathri_sinf_p3_m256_x8` | 15.4 / 0.38 |
+| `mathri_sinf_p3_m256_x16` | 16.7 / 0.38 |
+| `mathri_sinf_p5_m256` | 10.2 / 1.3 |
+| `mathri_sinf_p5_m256_x4` | 8.6 / 0.28 |
+| `mathri_sinf_p5_m256_x8` | 14.0 / 0.34 |
+| `mathri_sinf_p5_m256_x16` | 15.7 / 0.36 |
+| `mathri_sinf_p3_cut256` | 10.7 / 1.7 |
+| `mathri_sinf_p3_cut256_x4` | 9.9 / 0.49 |
+| `mathri_sinf_p3_cut256_x8` | 15.3 / 0.55 |
+| `mathri_sinf_p3_cut256_x16` | 17.6 / 0.56 |
+| `mathri_sinf_p3_cut4` | 10.8 / 2.0 |
+| `mathri_sinf_p3_cut4_x4` | 9.8 / 0.48 |
+| `mathri_sinf_p3_cut4_x8` | 16.7 / 0.56 |
+| `mathri_sinf_p3_cut4_x16` | 17.9 / 0.56 |
 
 ## Programs
 
@@ -14,4 +56,11 @@ The system libm on the M4 takes 9.7 / 3.7 ns (latency / throughput).
 
 ## Without FMA
 
-The program of `mathri_sinf_cr` uses no FMA. Without its hard cases it is faithful with no axiom, because every binary32 value is at least 2<sup>-29</sup> from the nonzero multiples of π (`Mathri/Sin/F32/NoFma.lean`). It is the FMA-free program of every binary32 `sin`: one shared C function, `mathri_sinf_nofma`.
+The program of `mathri_sinf_cr` uses no FMA. Without its hard cases it is faithful with no axiom, because every binary32 value is at least 2<sup>-29</sup> from the nonzero multiples of π (`Mathri/Sin/F32/NoFma.lean`). It is the FMA-free program of every binary32 `sin`: one shared C function, `mathri_sinf_nofma`. Without FMA every accuracy but `cr` times as `mathri_sinf_p0` here, and `mathri_sinf_cr` as with FMA:
+
+| Function | Latency / throughput (ns) |
+|---|---|
+| `mathri_sinf_p0` | 11.0 / 1.7 |
+| `mathri_sinf_p0_x4` | 14.7 / 1.2 |
+| `mathri_sinf_p0_x8` | 20.2 / 1.2 |
+| `mathri_sinf_p0_x16` | 25.8 / 1.2 |

@@ -1,6 +1,40 @@
 # `mathri_cosf_*`: binary32 cosine
 
-The system libm on the M4 takes 11.1 / 3.9 ns (latency / throughput).
+## Timings
+
+On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is ns per call with each input depending on the previous result, throughput ns per element.
+
+| Function | Latency / throughput (ns) |
+|---|---|
+| libm `cosf` | 11.0 / 3.7 |
+| `mathri_cosf_cr` | 11.4 / 2.0 |
+| `mathri_cosf_cr_x4` | 14.9 / 1.3 |
+| `mathri_cosf_cr_x8` | 21.4 / 1.4 |
+| `mathri_cosf_cr_x16` | 27.2 / 1.3 |
+| `mathri_cosf_p0` | 11.5 / 2.4 |
+| `mathri_cosf_p0_x4` | 10.8 / 0.92 |
+| `mathri_cosf_p0_x8` | 17.0 / 0.81 |
+| `mathri_cosf_p0_x16` | 21.3 / 0.82 |
+| `mathri_cosf_p0_m32768` | 11.7 / 2.1 |
+| `mathri_cosf_p0_m32768_x4` | 10.5 / 0.67 |
+| `mathri_cosf_p0_m32768_x8` | 16.9 / 0.64 |
+| `mathri_cosf_p0_m32768_x16` | 19.0 / 0.62 |
+| `mathri_cosf_p3` | 12.0 / 1.7 |
+| `mathri_cosf_p3_x4` | 10.6 / 0.46 |
+| `mathri_cosf_p3_x8` | 17.4 / 0.58 |
+| `mathri_cosf_p3_x16` | 18.7 / 0.56 |
+| `mathri_cosf_p3_m32768` | 12.0 / 1.5 |
+| `mathri_cosf_p3_m32768_x4` | 10.2 / 0.30 |
+| `mathri_cosf_p3_m32768_x8` | 15.3 / 0.38 |
+| `mathri_cosf_p3_m32768_x16` | 17.0 / 0.37 |
+| `mathri_cosf_p3_m256` | 12.0 / 1.5 |
+| `mathri_cosf_p3_m256_x4` | 10.3 / 0.29 |
+| `mathri_cosf_p3_m256_x8` | 15.7 / 0.39 |
+| `mathri_cosf_p3_m256_x16` | 15.7 / 0.36 |
+| `mathri_cosf_p5_m256` | 11.3 / 1.5 |
+| `mathri_cosf_p5_m256_x4` | 9.2 / 0.27 |
+| `mathri_cosf_p5_m256_x8` | 14.6 / 0.34 |
+| `mathri_cosf_p5_m256_x16` | 16.4 / 0.35 |
 
 ## Programs
 
@@ -19,4 +53,11 @@ The system libm on the M4 takes 11.1 / 3.9 ns (latency / throughput).
 
 ## Without FMA
 
-The program of `mathri_cosf_cr` uses no FMA. Without its exception it is faithful with no axiom, because every binary32 value is at least 2<sup>-30</sup> from the odd multiples of π/2 (the binade rows of `mathri_cosf_p0`; `Mathri/Cos/F32/CR/Faithful.lean`). It is the FMA-free program of every binary32 `cos`: one shared C function, `mathri_cosf_nofma` (`Mathri/Cos/F32/NoFma.lean`).
+The program of `mathri_cosf_cr` uses no FMA. Without its exception it is faithful with no axiom, because every binary32 value is at least 2<sup>-30</sup> from the odd multiples of π/2 (the binade rows of `mathri_cosf_p0`; `Mathri/Cos/F32/CR/Faithful.lean`). It is the FMA-free program of every binary32 `cos`: one shared C function, `mathri_cosf_nofma` (`Mathri/Cos/F32/NoFma.lean`). Without FMA every accuracy but `cr` times as `mathri_cosf_p0` here, and `mathri_cosf_cr` as with FMA:
+
+| Function | Latency / throughput (ns) |
+|---|---|
+| `mathri_cosf_p0` | 11.3 / 2.0 |
+| `mathri_cosf_p0_x4` | 15.4 / 1.2 |
+| `mathri_cosf_p0_x8` | 21.7 / 1.3 |
+| `mathri_cosf_p0_x16` | 26.0 / 1.2 |

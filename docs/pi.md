@@ -1,6 +1,38 @@
 # `mathri_sinpi_*`, `mathri_cospi_*`, `mathri_tanpi_*`: binary64 sin(πx), cos(πx), tan(πx)
 
-The timings on the M4 are in the [README](../README.md#functions). The system libm's `__sinpi`, `__cospi` and `__tanpi` take about 11.0 / 4.1, 11.5 / 3.8 and 13.7 / 3.9 ns (latency / throughput).
+## Timings
+
+On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is ns per call with each input depending on the previous result, throughput ns per element.
+
+| Function | Latency / throughput (ns) |
+|---|---|
+| libm `__sinpi` | 11.5 / 3.8 |
+| libm `__cospi` | 11.7 / 3.9 |
+| libm `__tanpi` | 13.1 / 3.8 |
+| `mathri_sinpi_cr` | 20.7 / 6.2 |
+| `mathri_sinpi_cr_x2` | 24.7 / 5.6 |
+| `mathri_sinpi_cr_x4` | 35.1 / 5.3 |
+| `mathri_sinpi_cr_x8` | 48.4 / 5.1 |
+| `mathri_sinpi_p0` | 16.6 / 2.9 |
+| `mathri_sinpi_p0_x2` | 18.9 / 3.0 |
+| `mathri_sinpi_p0_x4` | 28.2 / 3.2 |
+| `mathri_sinpi_p0_x8` | 33.9 / 2.9 |
+| `mathri_cospi_cr` | 20.3 / 6.4 |
+| `mathri_cospi_cr_x2` | 24.6 / 5.5 |
+| `mathri_cospi_cr_x4` | 35.0 / 5.2 |
+| `mathri_cospi_cr_x8` | 46.9 / 4.9 |
+| `mathri_cospi_p0` | 14.5 / 2.8 |
+| `mathri_cospi_p0_x2` | 19.3 / 3.0 |
+| `mathri_cospi_p0_x4` | 28.1 / 3.1 |
+| `mathri_cospi_p0_x8` | 32.7 / 2.9 |
+| `mathri_tanpi_cr` | 35.4 / 19.9 |
+| `mathri_tanpi_cr_x2` | 51.9 / 18.9 |
+| `mathri_tanpi_cr_x4` | 88.5 / 18.6 |
+| `mathri_tanpi_cr_x8` | 153 / 18.5 |
+| `mathri_tanpi_p0` | 23.6 / 8.1 |
+| `mathri_tanpi_p0_x2` | 27.9 / 6.6 |
+| `mathri_tanpi_p0_x4` | 42.2 / 6.6 |
+| `mathri_tanpi_p0_x8` | 59.5 / 6.4 |
 
 ## What is promised
 
@@ -34,7 +66,7 @@ The kernels ask for `|sin(πa)|` and `|cos(πa)|` of at least 2<sup>-61</sup> wh
 
 * Elsewhere on `[2^-60, 2^52)` the kernel is that of [`mathri_sin_cr`](sin.md), with its Ziv test, at `K` or `K + 64`. If the test fails, the result is infinite and the accurate path (`c64_sinpi_accurate` or `c64_cospi_accurate`) runs on the word of `x`. That path is the integer reduction and the kernel of `mathri_sin_cr_acc`, with `2^1258` in place of `⌊2^1258/π⌋`. The reduction is then exact: `128a = K + φ` with `φ` a multiple of `2^-224`. The kernel is within `2^-126` relative, under the `2^-120` of the axiom ([`Mathri/Pi/F64/CR/Acc.lean`](../Mathri/Pi/F64/CR/Acc.lean)).
 
-  `tanpi` runs the kernel of [`mathri_tan_cr`](tan.md) instead: the quotient of the double-doubles at `K` and `K + 64`, with its Ziv test (`tan_cr_kernel`). Its accurate path (`c64_tanpi_accurate`) is that of `mathri_tan_cr` on the exact reduction above: both integer kernels, each within `2^-126` of `sin(πa)` and `cos(πa)`, and their quotient by restoring division, rounded once. The result is within `2^-122` relative of `tan(πa)`, under the `2^-120` of `tanpi_tmd`, so unlike `tan` it needs no exception ([`Mathri/Pi/F64/CR/AccTan.lean`](../Mathri/Pi/F64/CR/AccTan.lean)). It costs what `mathri_tan_cr` does on the same inputs (about 31 / 17 ns): the test of the quotient kernel fails on about 1.1% of the inputs of the timing (`sinpi`: 0.16%), and the accurate path then dominates, in the SPMD versions too.
+  `tanpi` runs the kernel of [`mathri_tan_cr`](tan.md) instead: the quotient of the double-doubles at `K` and `K + 64`, with its Ziv test (`tan_cr_kernel`). Its accurate path (`c64_tanpi_accurate`) is that of `mathri_tan_cr` on the exact reduction above: both integer kernels, each within `2^-126` of `sin(πa)` and `cos(πa)`, and their quotient by restoring division, rounded once. The result is within `2^-122` relative of `tan(πa)`, under the `2^-120` of `tanpi_tmd`, so unlike `tan` it needs no exception ([`Mathri/Pi/F64/CR/AccTan.lean`](../Mathri/Pi/F64/CR/AccTan.lean)). It costs what `mathri_tan_cr` does on the same inputs: the test of the quotient kernel fails on about 1.1% of the inputs of the timing (`sinpi`: 0.16%), and the accurate path then dominates, in the SPMD versions too.
 * Below `2^-60`, `cospi` returns 1, since `cos(πa)` is within `2^-116` of 1 and never reaches the midpoint `1 - 2^-54`. `sinpi` and `tanpi` compute `RN(πx)` in integers (`c64_pix_tiny`): `P = m·⌊π·2^126⌋` for the significand `m`, and the odd `2P + 1` scaled to the exponent of `x` is within `2^-126` relative of `πm` and never a tie. Shifting it with its round bit and sticky bit gives `RN(πx)`, subnormals included ([`Mathri/Pi/F64/CR/LinTiny*.lean`](../Mathri/Pi/F64/CR/LinTiny.lean)). `sin(πa)` and `tan(πa)` are within `2^-118` relative of `πa`, so `pix_tmd` makes `RN(sin(πa)) = RN(tan(πa)) = RN(πa)`.
 
 The proofs are `Mathri.Pi.ppCRFn_spec` and `ppTanCRFn_spec` in [`Mathri/Pi/F64/CR/Spec.lean`](../Mathri/Pi/F64/CR/Spec.lean).

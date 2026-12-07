@@ -1,12 +1,20 @@
 # `mathri_exp2f_*`: binary32 base-2 exponential
 
-Timings on the M4 are yet to be measured. On a Zen 5 (latency / throughput, `|x| ≤ π/2`):
+## Timings
 
-| | scalar | `_x4` | `_x8` | `_x16` |
-|-|-|-|-|-|
-| `mathri_exp2f_p0` | 9.8 / 1.6 ns | 13.6 / 0.91 ns | 16.6 / 0.63 ns | 20.7 / 0.55 ns |
-| `mathri_exp2f_cr` | 9.7 / 1.7 ns | 16.4 / 1.9 ns | 20.0 / 1.0 ns | 24.5 / 0.86 ns |
-| mingw-w64 libm `exp2f` | 25.2 / 6.9 ns | | | |
+On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is ns per call with each input depending on the previous result, throughput ns per element.
+
+| Function | Latency / throughput (ns) |
+|---|---|
+| libm `exp2f` | 7.9 / 1.1 |
+| `mathri_exp2f_cr` | 11.5 / 2.3 |
+| `mathri_exp2f_cr_x4` | 17.9 / 1.8 |
+| `mathri_exp2f_cr_x8` | 28.2 / 1.8 |
+| `mathri_exp2f_cr_x16` | 37.4 / 1.9 |
+| `mathri_exp2f_p0` | 11.3 / 2.0 |
+| `mathri_exp2f_p0_x4` | 13.3 / 1.1 |
+| `mathri_exp2f_p0_x8` | 21.2 / 1.1 |
+| `mathri_exp2f_p0_x16` | 25.4 / 1.1 |
 
 The six exceptions of `mathri_exp2f_cr` are printed as nested selects, which is what its vector versions pay over `mathri_exp2f_p0`.
 
