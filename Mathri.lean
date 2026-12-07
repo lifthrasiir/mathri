@@ -82,6 +82,7 @@ import Mathri.TMD.Cosf
 import Mathri.TMD.Tanf
 import Mathri.TMD.Tan
 import Mathri.TMD.Pif
+import Mathri.TMD.Pi64
 import Mathri.Emit.C
 import Mathri.Emit.CVec
 import Mathri.Gen.All
