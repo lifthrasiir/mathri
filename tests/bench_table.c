@@ -1,6 +1,7 @@
-/* The table of README.md: latency (ns per call, each input depending on the previous result)
- * and throughput (ns per element) of every scalar and SPMD function, on |x| <= pi/2.
- * Needs every vector width: AArch64, or x86 with AVX-512F. */
+/* The tables of README.md and docs/: latency (ns per call, each input depending on the previous
+ * result) and throughput (ns per element) of every scalar and SPMD function and of the system libm,
+ * on |x| <= pi/2. Needs every vector width: AArch64, or x86 with AVX-512F.
+ * With -DMATHRI_NO_FMA it times the FMA-free programs, leaving out the functions that need FMA. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -11,10 +12,11 @@ static double now(void){struct timespec t;clock_gettime(CLOCK_MONOTONIC,&t);retu
 #define N (1<<16)
 static float fi[N], fo[N]; static double di[N], dO[N];
 volatile double sink;
-#define LOOP(T, in, out, body, lbody, L) do{ double best=1e9, lat=1e9; for(int rep=0;rep<20;rep++){ double t0=now(); \
+/* The best of up to 20 repetitions, fewer for slow functions (at least 3, or 2 s). */
+#define LOOP(T, in, out, body, lbody, L) do{ double best=1e9, lat=1e9, t00=now(); for(int rep=0;rep<20 && (rep<3 || now()-t00<2.0);rep++){ double t0=now(); \
   for(int r=0;r<20;r++) for(int i=0;i<N;i+=L){ body; } double t=(now()-t0)/(20.0*N); if(t<best)best=t; \
   t0=now(); for(int r=0;r<20;r++) for(int i=0;i<N;i+=L){ lbody; } t=(now()-t0)/(20.0*N)*L; if(t<lat)lat=t;} \
-  double a=0; for(int i=0;i<N;i++) a+=out[i]; sink=a; printf("%-24s %7.3f %7.3f\n", name, lat*1e9, best*1e9);}while(0)
+  double a=0; for(int i=0;i<N;i++) a+=out[i]; sink=a; printf("%-28s %8.3f %8.3f\n", name, lat*1e9, best*1e9); fflush(stdout);}while(0)
 #define S32(f) do{const char*name=#f; float y=0; LOOP(float,fi,fo, fo[i]=f(fi[i]), y=f(fi[i]+y*0x1p-100f), 1); sink+=y;}while(0)
 #define V32(f,VT,L) do{const char*name=#f; VT y={0}; LOOP(float,fi,fo, {VT v; memcpy(&v,fi+i,sizeof v); v=f(v); memcpy(fo+i,&v,sizeof v);}, {VT v; memcpy(&v,fi+i,sizeof v); y=f(v+y*0x1p-100f);}, L); sink+=y[0];}while(0)
 #define S64(f) do{const char*name=#f; double y=0; LOOP(double,di,dO, dO[i]=f(di[i]), y=f(di[i]+y*0x1p-200), 1); sink+=y;}while(0)
@@ -31,16 +33,18 @@ volatile double sink;
 int main(void){
   srand(1); for(int i=0;i<N;i++){ fi[i]=0x1.921fb6p0f*(2.0f*rand()/(float)RAND_MAX-1.0f); di[i]=0x1.921fb54442d18p0*(2.0*rand()/(double)RAND_MAX-1.0);}
   S32(sinf); S32(cosf); S32(tanf); S32(exp2f); S64(sin); S64(cos); S64(tan);
-  F32(cr); F32(p0); F32(p0_m32768); F32(p3); F32(p3_m32768); F32(p3_m256); F32(p5_m256);
-  CF32(cr); CF32(p0); CF32(p0_m32768); CF32(p3); CF32(p3_m32768); CF32(p3_m256); CF32(p5_m256);
-  F64(cr); F64(cr_acc); F64(p0); F64(p2); F64(p10); F64(p29);
-  C64(cr); C64(cr_acc); C64(p0); C64(p2); C64(p10); C64(p29);
-  TF32(cr); TF32(p0);
-  EF32(cr); EF32(p0);
-  T64(cr); T64(cr_acc); T64(p0); T64(p2); T64(p10); T64(p29);
 #ifdef __APPLE__
   S32(__sinpif); S32(__cospif); S32(__tanpif); S64(__sinpi); S64(__cospi); S64(__tanpi);
 #endif
+  F32(cr); F32(p0); F32(p0_m32768); F32(p3); F32(p3_m32768); F32(p3_m256); F32(p5_m256); F32(p3_cut256); F32(p3_cut4);
+  CF32(cr); CF32(p0); CF32(p0_m32768); CF32(p3); CF32(p3_m32768); CF32(p3_m256); CF32(p5_m256);
+  TF32(cr); TF32(p0);
   PF32(sinpif,cr); PF32(sinpif,p0); PF32(cospif,cr); PF32(cospif,p0); PF32(tanpif,cr); PF32(tanpif,p0);
+  EF32(cr); EF32(p0);
+  F64(cr); F64(cr_acc); F64(p0); F64(p2); F64(p10); F64(p29); F64(p29_f32);
+  C64(cr); C64(cr_acc); C64(p0); C64(p2); C64(p10); C64(p29);
+  T64(cr); T64(cr_acc); T64(p0); T64(p2); T64(p10); T64(p29);
+#if MATHRI_FMA
   PF64(sinpi,cr); PF64(sinpi,p0); PF64(cospi,cr); PF64(cospi,p0); PF64(tanpi,cr); PF64(tanpi,p0);
+#endif
 }
