@@ -166,7 +166,7 @@ def gRed (xb : ℕ) : Gen (ℕ × ℕ × List ℕ) := do
   return (j, bit, f)
 
 theorem gRed_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {xb e mant : ℕ} {X : BitVec 64}
-    (hX : X.toNat = e * 2 ^ 52 + mant) (hmant : mant < 2 ^ 52) (he : 997 ≤ e) (he' : e ≤ 2046) :
+    (hX : X.toNat = e * 2 ^ 52 + mant) (hmant : mant < 2 ^ 52) (he : 996 ≤ e) (he' : e ≤ 2046) :
     let R := c64Red e (mant + 2 ^ 52)
     Spec ρ₀ (gRed xb) (fun vs => Has vs xb X)
       (fun o vs => Has vs o.1 (BitVec.ofNat 64 R.1) ∧ Has vs o.2.1 (if R.2.1 then 0 else 1) ∧

@@ -53,16 +53,17 @@ theorem c64_sin_far {X φ : ℝ} {K : ℤ} (hKφ : X * (128 / Real.pi) = K + φ)
     have : (1 : ℝ) / 129 ≤ (1 / 2 - 1 / 2 ^ 227) / 64 := by norm_num
     linarith
 
-/-- **The accurate path**: for `X = m·2^(e-1075)` with `|sin X| ≥ 2^-61`, the result is within
+/-- **The kernel on a reduction**: for `X·128/π = K + φ` with `K ≡ j (mod 256)`, `f` within
+`2^-223` of `|φ|` with the sign `neg`, and `|sin X| ≥ 2^-61`, the kernel is within
 `2^-126·|sin X|` of `sin X`. -/
-theorem c64Acc_spec {X : ℝ} {e m : ℕ} (hm : m < 2 ^ 53)
-    (hX : X * 128 * 2 ^ (2046 - e) * 2 ^ 280 = m * 2 ^ 1258) (hlo : 1 / 2 ^ 61 ≤ |Real.sin X|) :
-    |c64Val (c64Acc e m) - Real.sin X| ≤ |Real.sin X| / 2 ^ 126 := by
-  obtain ⟨hj, -, K, hK, φ, hKφ, hφ, hfφ⟩ := c64Red_spec hm hX
+theorem c64Ker_near {X : ℝ} {j : ℕ} {neg : Bool} {f : ℕ} {K : ℤ} {φ : ℝ} (hj : j < 256)
+    (hK : K % 256 = j) (hKφ : X * (128 / Real.pi) = K + φ) (hφ : |φ| ≤ 1 / 2 + 1 / 2 ^ 227)
+    (hfφ : |(if neg then -(f : ℝ) else f) / 2 ^ 224 - φ| ≤ 1 / 2 ^ 223)
+    (hlo : 1 / 2 ^ 61 ≤ |Real.sin X|) :
+    |c64Val (c64Ker j neg f) - Real.sin X| ≤ |Real.sin X| / 2 ^ 126 := by
   have hker := c64Ker_spec hj hφ hfφ
   have hp := Real.pi_pos
   have hp2 := Real.pi_lt_d2
-  set j := (c64Red e m).1
   set θ := φ * (Real.pi / 128) with hθ
   -- `sin X = sin(jπ/128 + θ)`
   have hsX : Real.sin X = Real.sin (j * Real.pi / 128 + θ) := by
@@ -77,7 +78,7 @@ theorem c64Acc_spec {X : ℝ} {e m : ℕ} (hm : m < 2 ^ 53)
       rw [this, hKφ, hKj, hθ]; ring
     rw [hX', Real.sin_add_int_mul_two_pi]
   rw [← hsX] at hker
-  refine (show |c64Val (c64Acc e m) - Real.sin X| ≤ _ from hker).trans ?_
+  refine (show |c64Val (c64Ker j neg f) - Real.sin X| ≤ _ from hker).trans ?_
   set s := |Real.sin X|
   have hθ1 : |θ| ≤ 1 / 81 := by
     rw [hθ, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < Real.pi / 128)]
@@ -114,5 +115,13 @@ theorem c64Acc_spec {X : ℝ} {e m : ℕ} (hm : m < 2 ^ 53)
     have h126 : 1 / 129 / 2 ^ 126 ≤ s / 2 ^ 126 := by gcongr
     have : (1 : ℝ) / 2 ^ 217 + 1 / 2 ^ 145 + 1 / 81 / 2 ^ 128 ≤ 1 / 129 / 2 ^ 126 := by norm_num
     linarith
+
+/-- **The accurate path**: for `X = m·2^(e-1075)` with `|sin X| ≥ 2^-61`, the result is within
+`2^-126·|sin X|` of `sin X`. -/
+theorem c64Acc_spec {X : ℝ} {e m : ℕ} (hm : m < 2 ^ 53)
+    (hX : X * 128 * 2 ^ (2046 - e) * 2 ^ 280 = m * 2 ^ 1258) (hlo : 1 / 2 ^ 61 ≤ |Real.sin X|) :
+    |c64Val (c64Acc e m) - Real.sin X| ≤ |Real.sin X| / 2 ^ 126 := by
+  obtain ⟨hj, -, K, hK, φ, hKφ, hφ, hfφ⟩ := c64Red_spec hm hX
+  exact c64Ker_near hj hK hKφ hφ hfφ hlo
 
 end Mathri.Sin

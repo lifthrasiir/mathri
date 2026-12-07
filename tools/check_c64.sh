@@ -2,8 +2,8 @@
 # Emit the certified C and check every binary64 function (manifest64.txt) against its promise on
 # random and targeted inputs, with MPFR as the reference (its cos for the functions mathri_cos*).
 # Usage: tools/check_c64.sh [OUTDIR [N]]   (default build/c, 200000 inputs per class and thread)
-# With SIN_WC naming CORE-MATH's src/binary64/sin/sin.wc, the correctly rounded functions are also
-# run on its hard-to-round inputs.
+# With SIN_WC naming CORE-MATH's src/binary64/sin/sin.wc (and COS_WC its cos/cos.wc), the correctly
+# rounded functions are also run on its hard-to-round inputs.
 # With NOFMA=1 (default OUTDIR build/c-nofma), as for a target without FMA: see tools/check_c.sh.
 # Run under tools/leanw: it builds and runs Lean.
 set -eu
@@ -34,18 +34,20 @@ while read -r name p req; do
   [[ $nofma == 1 && $req == fma ]] && continue
   print "$name (p = $p):"
   fdef=()
-  [[ $name == mathri_cos* ]] && fdef=(-DMATHRI_TEST_COS)
+  wc=${SIN_WC:-}
+  [[ $name == mathri_cos* ]] && fdef=(-DMATHRI_TEST_COS) wc=${COS_WC:-}
   $CC $CFLAGS -D_POSIX_C_SOURCE=200809L -DFN=$name $fdef -I"$out" -I"$mpfr/include" \
     tests/random_sin64.c "$out/mathri.o" -L"$mpfr/lib" -lmpfr -lgmp -lpthread -o "$out/random_$name"
   "$out/random_$name" $p $n $ncpu
-  if [[ $p == cr && -n ${SIN_WC:-} ]]; then
-    $CC $CFLAGS -DFN=$name -I"$out" -I"$mpfr/include" tests/hard_sin64.c "$out/mathri.o" \
+  if [[ $p == cr && -n $wc ]]; then
+    $CC $CFLAGS -DFN=$name $fdef -I"$out" -I"$mpfr/include" tests/hard_sin64.c "$out/mathri.o" \
       -L"$mpfr/lib" -lmpfr -lgmp -o "$out/hard_$name"
-    "$out/hard_$name" < "$SIN_WC"
+    "$out/hard_$name" < "$wc"
   fi
 done < "$out/manifest64.txt"
 
-# SPMD: every NAME_xL (L = 2, 4, 8) against NAME, bit for bit, on random words and (with SIN_WC) the hard cases;
+# SPMD: every NAME_xL (L = 2, 4, 8) against NAME, bit for bit, on random words and (with SIN_WC or
+# COS_WC) the hard cases;
 # with the target's layer, the reference layer (MATHRI_VEC_REFERENCE), the reference layer without
 # clang's vector builtins (MATHRI_VEC_NO_BUILTINS) and per-lane code only (MATHRI_VEC_FALLBACK).
 $CC $CFLAGS -DMATHRI_VEC_REFERENCE -c "$out/mathri.c" -o "$out/mathri_ref.o"
@@ -57,7 +59,9 @@ while read -r name p req; do
     for L in 2 4 8; do
       $CC $CFLAGS -D_POSIX_C_SOURCE=200809L -DFN=$name -DLANES=$L -I"$out" tests/vec_sin64.c "$out/$o.o" \
         -lpthread -o "$out/vec64_$name"
-      if [[ $p == cr && -n ${SIN_WC:-} ]]; then "$out/vec64_$name" $n $ncpu < "$SIN_WC"
+      wc=${SIN_WC:-}
+      [[ $name == mathri_cos* ]] && wc=${COS_WC:-}
+      if [[ $p == cr && -n $wc ]]; then "$out/vec64_$name" $n $ncpu < "$wc"
       else "$out/vec64_$name" $n $ncpu < /dev/null; fi
     done
   done

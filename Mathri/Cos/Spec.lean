@@ -24,4 +24,18 @@ structure CertifiedCos64 where
   theorem_ : String
   sound : CosSpec64 fn.run p
 
+/-- The binary64 correctly rounded promise: `RN(cos x)` on every finite input, NaN on NaN and
+infinities. -/
+def CosSpec64CR (f : Binary64 → Binary64) : Prop :=
+  (∀ x : Binary64, F64.Fin64 x →
+    F64.Fin64 (f x) ∧
+      F64.val (f x) = Formats.BinaryInterchange.Model.roundAt F64.fmt (Real.cos (F64.val x))) ∧
+  (∀ x : Binary64, ¬ F64.Fin64 x → ExecFloat.Binary.isNaN (f x) = true)
+
+/-- A binary64 MathriIR function together with its `CosSpec64CR`. -/
+structure CertifiedCos64CR where
+  fn : Mathri.IR.Fn1D
+  theorem_ : String
+  sound : CosSpec64CR fn.run
+
 end Mathri.Cos

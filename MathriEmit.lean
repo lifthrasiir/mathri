@@ -6,8 +6,8 @@ for correct rounding); `T` is `fma` for a function that exists only with hardwar
 
 Usage: lake env lean --run MathriEmit.lean DIR
 
-Only `CertifiedSin`, `CertifiedSinFull`, `CertifiedSinCR`, `CertifiedSin64`, `CertifiedSin64CR` and
-`CertifiedCos64` values are printed, and building one needs its proof, so this program
+Only `CertifiedSin`, `CertifiedSinFull`, `CertifiedSinCR`, `CertifiedSin64`, `CertifiedSin64CR`,
+`CertifiedCos64` and `CertifiedCos64CR` values are printed, and building one needs its proof, so this program
 does not build unless every proof below it does.
 
 FMA: a function whose program has an FMA is printed under `#if MATHRI_FMA` (hardware FMA), followed
@@ -159,10 +159,27 @@ def entryCos64 (c : Mathri.Cos.CertifiedCos64) : Entry where
   nf := variant c.fn.name (Mathri.NoFma.forCos64 c) (·.fn.name) (fun v => v.p == c.p)
     (·.fn.body.hasFma) fun v => ⟨fun fs => fn1d v.fn fs, fun L fs => Vec.fn1d L v.fn fs, v.theorem_⟩
 
+def entryCos64CR (c : Mathri.Cos.CertifiedCos64CR) : Entry where
+  name := c.fn.name
+  code := fun fs => fn1d c.fn fs
+  proto := s!"double {c.fn.name}(double x)"
+  vcode := fun L fs => Vec.fn1d L c.fn fs
+  vproto := Vec.proto1d c.fn.name
+  lanes := Vec.lanes64
+  doc := s!"/* {c.fn.name}: for every finite binary64 x the result is cos(x) correctly rounded to
+   nearest-even; NaN and infinities give NaN.
+   Lean: {c.theorem_} (axiom: Mathri.TMD.cos_tmd) */
+"
+  manifest := s!"{c.fn.name} cr"
+  is64 := true
+  fma := c.fn.body.hasFma
+  nf := variant c.fn.name (Mathri.NoFma.forCos64CR c) (·.fn.name) (fun _ => true)
+    (·.fn.body.hasFma) fun v => ⟨fun fs => fn1d v.fn fs, fun L fs => Vec.fn1d L v.fn fs, v.theorem_⟩
+
 def certified : List Entry :=
   Mathri.Gen.all.map entry ++ Mathri.Gen.allFull.map entryFull ++ Mathri.Gen.allCR.map entryCR ++
     Mathri.Gen.all64.map entry64 ++ Mathri.Gen.allCR64.map entry64CR ++
-    Mathri.Gen.allCos64.map entryCos64
+    Mathri.Gen.allCos64.map entryCos64 ++ Mathri.Gen.allCosCR64.map entryCos64CR
 
 /-- The definitions of one function or of one of its SPMD versions: the original, under
 `#if MATHRI_FMA` when it has an FMA, and the FMA-free variant under `#else`. -/

@@ -349,7 +349,7 @@ theorem c64FKer_ok {T : D1Tab} (hok : T.ok = true)
 /-- **A Cody–Waite reduction's promise to the correctly rounded fast path**: as `D1CWOK`, with
 the accuracy `c64FKer_ok` asks. -/
 def C64CWOK (cw : Binary64 → Binary64 × Binary64 × Binary64) : Prop :=
-  ∀ {x : Binary64}, Fin64 x → 1 / 2 ^ 26 ≤ |val x| → |val x| < 2 ^ 30 →
+  ∀ {x : Binary64}, Fin64 x → 1 / 2 ^ 27 ≤ |val x| → |val x| < 2 ^ 30 →
     ∃ K : ℤ, (ExecFloat.Binary.toNatBits (cw x).1 : ℤ) % 256 = K % 256 ∧
       Fin64 (cw x).2.1 ∧ Fin64 (cw x).2.2 ∧
       |val x - K * Real.pi / 128| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10) ∧
@@ -401,7 +401,7 @@ theorem c64FastG_spec {cw : Binary64 → Binary64 × Binary64 × Binary64}
     simp only [hc, ↓reduceIte]
     have hhi := abs_lt_of_word hx (T := 1053) (by norm_num) (by omega)
     rw [e30] at hhi
-    obtain ⟨K, hidx, frh, frl, hr, hh, hl, hrh0, hred⟩ := hcw hx hlo hhi
+    obtain ⟨K, hidx, frh, frl, hr, hh, hl, hrh0, hred⟩ := hcw hx (le_trans (by norm_num) hlo) hhi
     refine hk (K := K) ?_ frh frl hh hl hrh0 (r := val x - K * Real.pi / 128)
       (by congr 1; ring) hr hred hlow
     rw [BitVec.toNat_setWidth, BitVec.toNat_ofNat]

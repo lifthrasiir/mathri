@@ -124,21 +124,16 @@ theorem roundAt_c64Val (R : ℕ × Bool) :
   · rw [ite_eq_left h, ite_eq_left h, neg_div, Model.roundAt_neg_nearest]; ring
   · rw [ite_eq_right h, ite_eq_right h]; ring
 
-/-- **The accurate path, from the word of `x`**: on a finite `x` with `|x| ≥ 2^-26`, with the
-biased exponent `E` and the fraction `F` of its word and `(N, s) = c64Acc E (F + 2^52)`, the word
-`c64Bits N (s xor sign x)` is finite and is `RN(v)` for a `v` within `2^-126·|sin x|` of `sin x`;
-`N` lies in `[2^162, 2^225)`. No axiom: `c64_acc_word` adds the rounding. -/
-theorem c64_acc_word_near {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 26 ≤ |val x|) :
+/-- **The input of the accurate path**: on a finite `x` with `|x| ≥ 2^-27`, the biased exponent
+`E` of its word lies in `[996, 2046]`, `|x| = (F + 2^52)·2^(E-1075)` for the fraction `F`, and the
+sign bit gives the sign of `x`. -/
+theorem acc_word_input {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|) :
     let w := ExecFloat.Binary.toNatBits x
     let E := w / 2 ^ 52 % 2048
-    let A := c64Acc E (w % 2 ^ 52 + 2 ^ 52)
-    997 ≤ E ∧ E ≤ 2046 ∧ 2 ^ 162 ≤ A.1 ∧ A.1 < 2 ^ 225 ∧
-      Fin64 (ExecFloat.Binary.ofNatBits (c64Bits A.1 (A.2 ^^ decide (w / 2 ^ 63 = 1))) : Binary64) ∧
-      ∃ v : ℝ, |v - Real.sin (val x)| ≤ |Real.sin (val x)| / 2 ^ 126 ∧
-        val (ExecFloat.Binary.ofNatBits (c64Bits A.1 (A.2 ^^ decide (w / 2 ^ 63 = 1))) : Binary64) =
-          Model.roundAt fmt v := by
-  intro w E A
-  have hF : w % 2 ^ 52 < 2 ^ 52 := Nat.mod_lt _ (by positivity)
+    996 ≤ E ∧ E ≤ 2046 ∧
+      |val x| * 128 * 2 ^ (2046 - E) * 2 ^ 280 = ((w % 2 ^ 52 + 2 ^ 52 : ℕ) : ℝ) * 2 ^ 1258 ∧
+      val x = (if w / 2 ^ 63 = 1 then -1 else 1) * |val x| := by
+  intro w E
   -- the exponent field is neither 0 nor all ones
   obtain ⟨m, hm⟩ : ∃ m : Model fmt, ExecFloat.Binary.toModel x = m := ⟨_, rfl⟩
   have hb : w = m.bits.toNat := by rw [← hm]; rfl
@@ -150,8 +145,8 @@ theorem c64_acc_word_near {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 26 ≤ |v
     have := model_abs_toReal_lt_of_expField_eq_zero m (by rw [hEf]; exact h0)
     have hv : val x = m.toReal := by rw [← hm]; rfl
     rw [← hv] at this
-    have : (1 : ℝ) / 2 ^ 26 < 2 ^ (-1022 : ℤ) := lt_of_le_of_lt hlo this
-    have h2 : (2 : ℝ) ^ (-1022 : ℤ) < 1 / 2 ^ 26 := by
+    have : (1 : ℝ) / 2 ^ 27 < 2 ^ (-1022 : ℤ) := lt_of_le_of_lt hlo this
+    have h2 : (2 : ℝ) ^ (-1022 : ℤ) < 1 / 2 ^ 27 := by
       rw [zpow_neg, one_div, show (2 : ℝ) ^ (1022 : ℤ) = 2 ^ (1022 : ℕ) from zpow_natCast 2 1022]
       exact inv_strictAnti₀ (by positivity) (pow_lt_pow_right₀ (by norm_num) (by norm_num))
     linarith
@@ -172,38 +167,20 @@ theorem c64_acc_word_near {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 26 ≤ |v
     by_cases hs : w / 2 ^ 63 = 1
     · rw [ite_eq_left hs, neg_one_mul, abs_neg, abs_of_pos hM0]
     · rw [ite_eq_right hs, one_mul, abs_of_pos hM0]
-  -- `E ≥ 997`
-  have hE997 : 997 ≤ E := by
+  -- `E ≥ 996`
+  have hE996 : 996 ≤ E := by
     by_contra hlt
     have hM53 : M < 2 ^ ((E : ℤ) - 1022) := by
       rw [hMdef, show ((E : ℤ) - 1022) = 53 + ((E : ℤ) - 1075) by ring, zpow_add₀ (by norm_num)]
       gcongr
       exact_mod_cast (show 2 ^ 52 + w % 2 ^ 52 < 2 ^ 53 by omega)
-    have h26 : (2 : ℝ) ^ ((E : ℤ) - 1022) ≤ 1 / 2 ^ 26 :=
-      le_trans (zpow_le_zpow_right₀ (by norm_num) (by omega : (E : ℤ) - 1022 ≤ -26))
+    have h27 : (2 : ℝ) ^ ((E : ℤ) - 1022) ≤ 1 / 2 ^ 27 :=
+      le_trans (zpow_le_zpow_right₀ (by norm_num) (by omega : (E : ℤ) - 1022 ≤ -27))
         (le_of_eq (by rw [zpow_neg, one_div]; norm_cast))
     rw [← habs] at hM53
     linarith
-  -- the positive input `y = |x|`
-  set sx := decide (w / 2 ^ 63 = 1) with hsx
-  let y : Binary64 := if sx then -x else x
-  have hy : Fin64 y ∧ val y = |val x| := by
-    by_cases hs : sx = true
-    · have hs' : w / 2 ^ 63 = 1 := by simpa [hsx] using hs
-      refine ⟨by simp only [y, ite_eq_left hs]; exact neg_fin hx, ?_⟩
-      simp only [y, ite_eq_left hs]
-      rw [val_neg hx, habs]
-      change val x = _ at hv
-      rw [hv, ite_eq_left hs', mul_assoc, neg_one_mul, neg_neg]
-    · have hs' : ¬ w / 2 ^ 63 = 1 := by simpa [hsx] using hs
-      refine ⟨by simp only [y, ite_eq_right hs]; exact hx, ?_⟩
-      simp only [y, ite_eq_right hs]
-      rw [habs]
-      change val x = _ at hv
-      rw [hv, ite_eq_right hs', mul_assoc, one_mul]
-  have hylo : 1 / 2 ^ 26 ≤ val y := by rw [hy.2]; exact hlo
-  have hX : val y * 128 * 2 ^ (2046 - E) * 2 ^ 280 = ((w % 2 ^ 52 + 2 ^ 52 : ℕ) : ℝ) * 2 ^ 1258 := by
-    rw [hy.2, habs, hMdef]
+  refine ⟨hE996, hE2046, ?_, ?_⟩
+  · rw [habs, hMdef]
     have e1 : ((2 : ℝ) ^ (2046 - E) : ℝ) = (2 : ℝ) ^ ((2046 : ℤ) - E) := by
       rw [← zpow_natCast]; congr 1; push_cast [show E ≤ 2046 from hE2046]; ring
     rw [e1, show (128 : ℝ) = 2 ^ (7 : ℤ) by norm_num, show (2 : ℝ) ^ 280 = 2 ^ (280 : ℤ) by norm_num,
@@ -212,46 +189,76 @@ theorem c64_acc_word_near {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 26 ≤ |v
     rw [mul_assoc, mul_assoc, mul_assoc, ← zpow_add₀ (by norm_num), ← zpow_add₀ (by norm_num),
       ← zpow_add₀ (by norm_num)]
     congr 2; ring
-  have hmlt : w % 2 ^ 52 + 2 ^ 52 < 2 ^ 53 := by omega
-  -- the bounds on `N`
-  have hsl := d1_sin_lower (onGrid_val hy.1) (by rwa [abs_of_nonneg (le_trans (by positivity) hylo)])
-    (abs_val_lt_1024 hy.1)
-  have hacc : |c64Val A - Real.sin (val y)| ≤ |Real.sin (val y)| / 2 ^ 126 := c64Acc_spec hmlt hX hsl
+  · rw [habs]
+    change val x = _ at hv
+    rw [hv, mul_assoc]
+
+/-- **The range of the accurate magnitude**: a kernel result within `2^-126·|s|` of an `s` with
+`2^-61 ≤ |s| ≤ 1` has its magnitude `N` in `[2^162, 2^225)`. -/
+theorem acc_N_bounds {s : ℝ} {A : ℕ × Bool} (hsl : 1 / 2 ^ 61 ≤ |s|) (hs1 : |s| ≤ 1)
+    (hacc : |c64Val A - s| ≤ |s| / 2 ^ 126) : 2 ^ 162 ≤ A.1 ∧ A.1 < 2 ^ 225 := by
   have hNv : |c64Val A| = (A.1 : ℝ) / 2 ^ 224 := by
     unfold c64Val; split_ifs <;> simp [abs_div, abs_neg]
-  have hs1 : |Real.sin (val y)| ≤ 1 := Real.abs_sin_le_one _
-  have hNlo : (A.1 : ℝ) / 2 ^ 224 ≥ |Real.sin (val y)| - |Real.sin (val y)| / 2 ^ 126 := by
-    rw [← hNv]; have := abs_sub_abs_le_abs_sub (Real.sin (val y)) (c64Val A)
+  have hNlo : (A.1 : ℝ) / 2 ^ 224 ≥ |s| - |s| / 2 ^ 126 := by
+    rw [← hNv]; have := abs_sub_abs_le_abs_sub s (c64Val A)
     rw [abs_sub_comm] at hacc; linarith
-  have hNhi : (A.1 : ℝ) / 2 ^ 224 ≤ |Real.sin (val y)| + |Real.sin (val y)| / 2 ^ 126 := by
-    rw [← hNv]; have := abs_sub_abs_le_abs_sub (c64Val A) (Real.sin (val y)); linarith
-  have hN1 : 2 ^ 162 ≤ A.1 := by
-    have : ((2 : ℝ) ^ 162) / 2 ^ 224 < (A.1 : ℝ) / 2 ^ 224 := by
+  have hNhi : (A.1 : ℝ) / 2 ^ 224 ≤ |s| + |s| / 2 ^ 126 := by
+    rw [← hNv]; have := abs_sub_abs_le_abs_sub (c64Val A) s; linarith
+  constructor
+  · have : ((2 : ℝ) ^ 162) / 2 ^ 224 < (A.1 : ℝ) / 2 ^ 224 := by
       have : (2 : ℝ) ^ 162 / 2 ^ 224 = 1 / 2 ^ 62 := by norm_num
       rw [this]
-      have : (1 : ℝ) / 2 ^ 62 < |Real.sin (val y)| - |Real.sin (val y)| / 2 ^ 126 := by
-        have h61 : (1 : ℝ) / 2 ^ 61 ≤ |Real.sin (val y)| := hsl
-        have hd : |Real.sin (val y)| / 2 ^ 126 ≤ 1 / 2 ^ 126 := by gcongr
+      have : (1 : ℝ) / 2 ^ 62 < |s| - |s| / 2 ^ 126 := by
+        have hd : |s| / 2 ^ 126 ≤ 1 / 2 ^ 126 := by gcongr
         have hn : (1 : ℝ) / 2 ^ 62 + 1 / 2 ^ 126 < 1 / 2 ^ 61 := by norm_num
         linarith
       linarith
     have := (div_lt_div_iff_of_pos_right (by positivity : (0 : ℝ) < 2 ^ 224)).1 this
     exact_mod_cast this.le
-  have hN2 : A.1 < 2 ^ 225 := by
-    have : (A.1 : ℝ) / 2 ^ 224 < 2 ^ 225 / 2 ^ 224 := by
+  · have : (A.1 : ℝ) / 2 ^ 224 < 2 ^ 225 / 2 ^ 224 := by
       have : (2 : ℝ) ^ 225 / 2 ^ 224 = 2 := by norm_num
       rw [this]
-      have : |Real.sin (val y)| / 2 ^ 126 ≤ 1 / 2 ^ 126 := by gcongr
+      have : |s| / 2 ^ 126 ≤ 1 / 2 ^ 126 := by gcongr
       have : (1 : ℝ) / 2 ^ 126 < 1 := by norm_num
       linarith
     exact_mod_cast (div_lt_div_iff_of_pos_right (by positivity : (0 : ℝ) < 2 ^ 224)).1 this
+
+/-- **The accurate path, from the word of `x`**: on a finite `x` with `|x| ≥ 2^-26`, with the
+biased exponent `E` and the fraction `F` of its word and `(N, s) = c64Acc E (F + 2^52)`, the word
+`c64Bits N (s xor sign x)` is finite and is `RN(v)` for a `v` within `2^-126·|sin x|` of `sin x`;
+`N` lies in `[2^162, 2^225)`. No axiom: `c64_acc_word` adds the rounding. -/
+theorem c64_acc_word_near {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 26 ≤ |val x|) :
+    let w := ExecFloat.Binary.toNatBits x
+    let E := w / 2 ^ 52 % 2048
+    let A := c64Acc E (w % 2 ^ 52 + 2 ^ 52)
+    996 ≤ E ∧ E ≤ 2046 ∧ 2 ^ 162 ≤ A.1 ∧ A.1 < 2 ^ 225 ∧
+      Fin64 (ExecFloat.Binary.ofNatBits (c64Bits A.1 (A.2 ^^ decide (w / 2 ^ 63 = 1))) : Binary64) ∧
+      ∃ v : ℝ, |v - Real.sin (val x)| ≤ |Real.sin (val x)| / 2 ^ 126 ∧
+        val (ExecFloat.Binary.ofNatBits (c64Bits A.1 (A.2 ^^ decide (w / 2 ^ 63 = 1))) : Binary64) =
+          Model.roundAt fmt v := by
+  intro w E A
+  obtain ⟨hE996, hE2046, hX, hsgn⟩ := acc_word_input hx (le_trans (by norm_num) hlo)
+  have hmlt : w % 2 ^ 52 + 2 ^ 52 < 2 ^ 53 := by have := Nat.mod_lt w (show 0 < 2 ^ 52 by positivity); omega
+  set sx := decide (w / 2 ^ 63 = 1) with hsx
+  have hsin : Real.sin (val x) = (if sx then -1 else 1) * Real.sin (|val x|) := by
+    split_ifs at hsgn with hs
+    · have : sx = true := by rw [hsx]; exact decide_eq_true hs
+      rw [ite_eq_left this]
+      conv_lhs => rw [hsgn]
+      rw [neg_one_mul, Real.sin_neg, neg_one_mul]
+    · have : sx = false := by rw [hsx]; exact decide_eq_false hs
+      rw [ite_eq_right (by simp [this])]
+      conv_lhs => rw [hsgn]
+      rw [one_mul, one_mul]
+  have h1 : |(if sx then (-1 : ℝ) else 1)| = 1 := by split_ifs <;> simp
+  have hsa : |Real.sin (|val x|)| = |Real.sin (val x)| := by rw [hsin, abs_mul, h1, one_mul]
+  have hsl := d1_sin_lower (onGrid_val hx) hlo (abs_val_lt_1024 hx)
+  rw [← hsa] at hsl
+  have hacc : |c64Val A - Real.sin (|val x|)| ≤ |Real.sin (|val x|)| / 2 ^ 126 := c64Acc_spec hmlt hX hsl
+  obtain ⟨hN1, hN2⟩ := acc_N_bounds hsl (Real.abs_sin_le_one _) hacc
   obtain ⟨hfin, hval⟩ := c64Bits_spec hN1 hN2 (A.2 ^^ sx)
-  refine ⟨hE997, hE2046, hN1, hN2, hfin, (if sx then -1 else 1) * c64Val A, ?_, ?_⟩
-  -- the signs
-  · have hsin : Real.sin (val x) = (if sx then -1 else 1) * Real.sin (val y) := by
-      by_cases hs : sx = true <;> simp [y, hs, val_neg hx, Real.sin_neg]
-    have h1 : |(if sx then (-1 : ℝ) else 1)| = 1 := by split_ifs <;> simp
-    rw [hsin, ← mul_sub, abs_mul, abs_mul, h1, one_mul, one_mul]
+  refine ⟨hE996, hE2046, hN1, hN2, hfin, (if sx then -1 else 1) * c64Val A, ?_, ?_⟩
+  · rw [hsin, ← mul_sub, abs_mul, abs_mul, h1, one_mul, one_mul]
     exact hacc
   · rw [hval]
     have hr : Model.roundAt fmt ((if sx then -1 else 1) * c64Val A) =
@@ -266,7 +273,7 @@ theorem c64_acc_word {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 26 ≤ |val x|
     let w := ExecFloat.Binary.toNatBits x
     let E := w / 2 ^ 52 % 2048
     let A := c64Acc E (w % 2 ^ 52 + 2 ^ 52)
-    997 ≤ E ∧ E ≤ 2046 ∧ 2 ^ 162 ≤ A.1 ∧ A.1 < 2 ^ 225 ∧
+    996 ≤ E ∧ E ≤ 2046 ∧ 2 ^ 162 ≤ A.1 ∧ A.1 < 2 ^ 225 ∧
       Fin64 (ExecFloat.Binary.ofNatBits (c64Bits A.1 (A.2 ^^ decide (w / 2 ^ 63 = 1))) : Binary64) ∧
       val (ExecFloat.Binary.ofNatBits (c64Bits A.1 (A.2 ^^ decide (w / 2 ^ 63 = 1))) : Binary64) =
         Model.roundAt fmt (Real.sin (val x)) := by

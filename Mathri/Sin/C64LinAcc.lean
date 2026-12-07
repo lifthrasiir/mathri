@@ -55,10 +55,10 @@ theorem c64Red_bounds (e m : ℕ) : (c64Red e m).1 < 256 ∧ (c64Red e m).2.2 < 
   red_bounds_aux _ (Nat.mod_lt _ (by positivity))
 
 /-- **The accurate path as a word program**: from the word `X` with exponent field `E` in
-`[997, 2046]`, with `(N, s) = c64Acc E (F + 2^52)` and `N ∈ [2^162, 2^225)`, `gAcc` computes the word
+`[996, 2046]`, with `(N, s) = c64Acc E (F + 2^52)` and `N ∈ [2^162, 2^225)`, `gAcc` computes the word
 `c64Bits N (s xor sign X)`. -/
 theorem gAcc_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {xb : ℕ} {X : BitVec 64}
-    (he : 997 ≤ X.toNat / 2 ^ 52 % 2048) (he' : X.toNat / 2 ^ 52 % 2048 ≤ 2046)
+    (he : 996 ≤ X.toNat / 2 ^ 52 % 2048) (he' : X.toNat / 2 ^ 52 % 2048 ≤ 2046)
     (hlo : 2 ^ 162 ≤ (c64Acc (X.toNat / 2 ^ 52 % 2048) (X.toNat % 2 ^ 52 + 2 ^ 52)).1)
     (hhi : (c64Acc (X.toNat / 2 ^ 52 % 2048) (X.toNat % 2 ^ 52 + 2 ^ 52)).1 < 2 ^ 225) :
     Spec ρ₀ (gAcc xb) (fun vs => Has vs xb X)

@@ -27,5 +27,5 @@ int main(void){
   S32(sinf); S64(sin); S64(cos);
   F32(cr); F32(p0); F32(p0_m32768); F32(p3); F32(p3_m32768); F32(p3_m256); F32(p5_m256);
   F64(cr); F64(cr_acc); F64(p0); F64(p2); F64(p10); F64(p29);
-  C64(p0); C64(p2); C64(p10); C64(p29);
+  C64(cr); C64(cr_acc); C64(p0); C64(p2); C64(p10); C64(p29);
 }

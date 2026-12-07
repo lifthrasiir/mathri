@@ -1,14 +1,14 @@
 /-
 The reduction of the accurate path of the correctly rounded binary64 `sin`, on natural numbers.
 
-For `|x| = m·2^(e-1075)` (`m < 2^53`, `997 ≤ e ≤ 2046`), the window `W = ⌊B/2^s⌋ mod 2^288` of
+For `|x| = m·2^(e-1075)` (`m < 2^53`, `996 ≤ e ≤ 2046`), the window `W = ⌊B/2^s⌋ mod 2^288` of
 `B = ⌊2^1258/π⌋`, `s = 2046 - e`, and `G = (m·W + 2^279) mod 2^288` give
 
     |x|·128/π = K + φ,   K ≡ G/2^280 (mod 256),   φ = (G mod 2^280 - 2^279)/2^280 + ε,
     0 ≤ ε ≤ 2^-227,
 
 and `f = |G mod 2^280 - 2^279| / 2^56` (truncated) is `|φ|` in 224-bit fixed point, within `2^-223`.
-The same window serves every exponent, from `2^-26` to the largest binade.
+The same window serves every exponent, from `2^-27` to the largest binade.
 -/
 import Mathri.Sin.D1PHR
 import Mathri.Gen.SinCR64Data

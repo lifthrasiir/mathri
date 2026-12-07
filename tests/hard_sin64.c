@@ -1,5 +1,6 @@
 /* The hard-to-round inputs of binary64 sin (CORE-MATH's src/binary64/sin/sin.wc, one input per line,
  * `#` starts a comment), both signs, against MPFR: the result must be sin(x) rounded to nearest-even.
+ * With -DMATHRI_TEST_COS, those of cos (src/binary64/cos/cos.wc) and cos(x).
  *
  * Usage: hard_sin64 < sin.wc
  * Build: see tools/check_c64.sh (FN names the function).
@@ -11,6 +12,12 @@
 #include <string.h>
 #include <mpfr.h>
 #include "mathri.h"
+
+#ifdef MATHRI_TEST_COS
+#define MPFR_F mpfr_cos
+#else
+#define MPFR_F mpfr_sin
+#endif
 
 static uint64_t u_of(double x) { uint64_t u; memcpy(&u, &x, 8); return u; }
 
@@ -27,7 +34,7 @@ int main(void) {
     if (end == line || !isfinite(xd)) continue;
     for (int sg = 0; sg < 2; sg++, xd = -xd) {
       mpfr_set_d(x, xd, MPFR_RNDN);
-      mpfr_sin(s, x, MPFR_RNDN);
+      MPFR_F(s, x, MPFR_RNDN);
       double r = mpfr_get_d(s, MPFR_RNDN), y = FN(xd);
       n++;
       if (u_of(y) != u_of(r) && bad++ < 10) printf("  %a: %a, not %a\n", xd, y, r);

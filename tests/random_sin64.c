@@ -58,6 +58,7 @@ static const uint64_t fixed[] = {
     0x7506ac5b262ca1ff, /* 6381956970095103 * 2^797, the double closest to a multiple of pi/2 */
     0x3ff921fb54442d18, 0x400921fb54442d18, 0x401921fb54442d18, 0x4012d97c7f3321d2,
     0x7fefffffffffffff, 0x0000000000000001, 0x000fffffffffffff, 0x0010000000000000,
+    0x3e3fffffffffffff, 0x3e40000000000000, 0x3e40000000000001,
     0x3e4fffffffffffff, 0x3e50000000000000, 0x3e50000000000001,
     0x41cfffffffffffff, 0x41d0000000000000, 0x41d0000000000001,
     0x7fe0000000000000, 0x4330000000000000, 0x4330000000000001, 0x3fe0000000000000,
@@ -103,7 +104,7 @@ static void *run(void *arg) {
       if (next(&st) & 1) xd = -xd;
       break;
     }
-    case C_BORDER: xd = (next(&st) & 1) ? rand_exp(&st, -27, -26) : rand_exp(&st, 29, 30); break;
+    case C_BORDER: xd = (next(&st) & 1) ? rand_exp(&st, -28, -26) : rand_exp(&st, 29, 30); break;
     case C_HUGE: xd = rand_exp(&st, 500, 1023); break;
     default: xd = d_of(fixed[it]); if (it & 1) xd = -xd; break;
     }

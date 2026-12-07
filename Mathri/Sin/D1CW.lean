@@ -1,5 +1,6 @@
 /-
-The Cody–Waite reduction of the faithful binary64 `sin`, for `2^-26 ≤ |x| < 2^30`:
+The Cody–Waite reduction of the faithful binary64 `sin`, for `2^-27 ≤ |x| < 2^30` (`cos` takes it
+from `2^-27`, `sin` from `2^-26`):
 
     kf0 = fma(x, INV, SHIFT)          k = kf0 - SHIFT, the integer nearest x·INV; its word holds k
     r1  = fma(k, -P1, x)              exact
@@ -339,10 +340,10 @@ theorem d1CW_rh_tiny {K j1 : ℤ} {q a w rh : ℝ} (hK0 : K ≠ 0) (hq : 1 / 2 ^
 
 set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 20000 in
-/-- **The Cody–Waite reduction.** For `2^-26 ≤ |x| < 2^30`: the index word, and `(rh, rl)` with
+/-- **The Cody–Waite reduction.** For `2^-27 ≤ |x| < 2^30`: the index word, and `(rh, rl)` with
 the facts `d1_core` asks of them, `r = x - kπ/128`; then the same for the short reduction's `rl`
 (`d1CWF5`), within `2^-52·|r|`. -/
-theorem d1CW_spec {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 26 ≤ |val x|)
+theorem d1CW_spec {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|)
     (hhi : |val x| < 2 ^ 30) :
     ∃ K : ℤ, (ExecFloat.Binary.toNatBits (d1CWF x).1 : ℤ) % 256 = K % 256 ∧
       Fin64 (d1CWF x).2.1 ∧ Fin64 (d1CWF x).2.2 ∧

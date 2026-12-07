@@ -6,7 +6,7 @@ each `sin` kernel run at the table entry `K + 64` is a `cos` kernel with the sam
 
     ux = bits(x); ax = ux & 0x7fff…
     ax not finite        → NaN
-    |x| < 2^-26          → 1                                       (`d1_cos_tiny`)
+    |x| < 2^-27          → 1                                       (`d1_cos_tiny`)
     |x| < 2^30           → kernel(k + 64, rh, rl) of Cody–Waite
     otherwise            → kernel(k + 64, rh, rl) of Payne–Hanek on |x|   (`cos` is even)
 
@@ -22,6 +22,13 @@ namespace Mathri.Cos
 
 open Mathri.Sin Mathri.IR Mathri.F64 FloatLib.Floats
 
+/-- The table index `i + 64` of a reduction to `K` is that of `K + 64`. -/
+theorem idx_add64 {i : BitVec 32} {K : ℤ} (hi : (i.toNat : ℤ) % 256 = K % 256) :
+    ((i + 64#32).toNat : ℤ) % 256 = (K + 64) % 256 := by
+  rw [BitVec.toNat_add, show (64#32).toNat = 64 from rfl]
+  have := i.isLt
+  omega
+
 /-- **A `sin` kernel at `K + 64` is a `cos` kernel**: the reduction `x = Kπ/128 + r` and
 `|cos x| ≥ 2^-61` give `cos x` within the kernel's `2^p` ulps. -/
 theorem cosKer {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {p : ℤ} {ε : ℝ}
@@ -33,11 +40,7 @@ theorem cosKer {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {p : ℤ
     (hlow : 1 / 2 ^ 61 ≤ |Real.cos x|) :
     Fin64 (ker (i + 64#32) rh rl) ∧
       |val (ker (i + 64#32) rh rl) - Real.cos x| ≤ 2 ^ p * ulp (Real.cos x) := by
-  have hi' : ((i + 64#32).toNat : ℤ) % 256 = (K + 64) % 256 := by
-    rw [BitVec.toNat_add, show (64#32).toNat = 64 from rfl]
-    have := i.isLt
-    omega
-  have h := hk (X := x + Real.pi / 2) (r := x - K * Real.pi / 128) hi' frh frl hh hl hrh0
+  have h := hk (X := x + Real.pi / 2) (r := x - K * Real.pi / 128) (idx_add64 hi) frh frl hh hl hrh0
     (by congr 1; push_cast; ring) hr hred (by rwa [Real.sin_add_pi_div_two])
   rwa [Real.sin_add_pi_div_two] at h
 
@@ -63,7 +66,7 @@ def d1CosG (cw : Binary64 → Binary64 × Binary64 × Binary64)
   if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat <
       (0x7ff0000000000000#64).toNat then
     if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat <
-        (0x3e50000000000000#64).toNat then ExecFloat.Binary.ofNatBits wONE
+        (0x3e40000000000000#64).toNat then ExecFloat.Binary.ofNatBits wONE
     else if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat <
         (0x41d0000000000000#64).toNat then
       ker ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (cw x).1)).setWidth 32 + 64#32)
@@ -84,9 +87,9 @@ theorem d1CosG_spec {cw : Binary64 → Binary64 × Binary64 × Binary64}
     rw [BitVec.toNat_and, BitVec.toNat_ofNat, show (0x7fffffffffffffff#64).toNat = 2 ^ 63 - 1 from rfl,
       Nat.and_two_pow_sub_one_eq_mod, Nat.mod_mod_of_dvd _ (by norm_num)]
   have c1 : (0x7ff0000000000000#64).toNat = 2047 * 2 ^ 52 := rfl
-  have c2 : (0x3e50000000000000#64).toNat = 997 * 2 ^ 52 := rfl
+  have c2 : (0x3e40000000000000#64).toNat = 996 * 2 ^ 52 := rfl
   have c3 : (0x41d0000000000000#64).toNat = 1053 * 2 ^ 52 := rfl
-  have e26 : (2 : ℝ) ^ ((997 : ℕ) - 1023 : ℤ) = 1 / 2 ^ 26 := by norm_num
+  have e27 : (2 : ℝ) ^ ((996 : ℕ) - 1023 : ℤ) = 1 / 2 ^ 27 := by norm_num
   have e30 : (2 : ℝ) ^ ((1053 : ℕ) - 1023 : ℤ) = 2 ^ 30 := by norm_num
   refine ⟨fun x hx => ?_, fun x hx => ?_⟩
   · have hfw := (fin_iff_word64 x).1 hx
@@ -95,19 +98,19 @@ theorem d1CosG_spec {cw : Binary64 → Binary64 × Binary64 × Binary64}
     have hf1 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 2047 * 2 ^ 52 := by omega
     rw [hax, c1, c2, c3]
     simp only [hf1, ↓reduceIte]
-    by_cases ht : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 997 * 2 ^ 52
+    by_cases ht : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 996 * 2 ^ 52
     · -- tiny
       simp only [ht, ↓reduceIte]
-      have := abs_lt_of_word hx (T := 997) (by norm_num) (by omega)
-      rw [e26] at this
-      have ht := d1_cos_tiny this
+      have := abs_lt_of_word hx (T := 996) (by norm_num) (by omega)
+      rw [e27] at this
+      have ht := d1_cos_tiny (this.trans (by norm_num))
       have hu : 0 ≤ ulp (Real.cos (val x)) := (abs_nonneg _).trans ht
       obtain ⟨f1, v1⟩ := d5_one
       rw [v1]; push_cast
       exact ⟨f1, ht.trans (le_mul_of_one_le_left hu hp1)⟩
     simp only [ht, ↓reduceIte]
-    have hlo := (le_abs_of_word hx (T := 997) (by norm_num) (by omega)).1
-    rw [e26] at hlo
+    have hlo := (le_abs_of_word hx (T := 996) (by norm_num) (by omega)).1
+    rw [e27] at hlo
     have hlow := d1_cos_lower (onGrid_val hx) (abs_val_lt_1024 hx)
     by_cases hc : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 1053 * 2 ^ 52
     · -- Cody–Waite
@@ -176,13 +179,13 @@ theorem d1PHIR_eval_ux {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: 
   rfl
 
 /-- The whole program, for a Cody–Waite program (with its kernel) and a kernel program: the `sin`
-family's dispatch with `ax` in both word slots, and `1` below `2^-26`. -/
+family's dispatch with `ax` in both word slots, and `1` below `2^-27`. -/
 def d1CosIR (cwIR : Exp [.u64, .u64, .f64] .f64)
     (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) : Exp [.f64] .f64 :=
   .let_ (.and (.bits64 (.var .zero)) (.word (0x7fffffffffffffff#64)))
   (.let_ (.var .zero)
     (.ite (.ult (.var .zero) (.word (0x7ff0000000000000#64)))
-      (.ite (.ult (.var .zero) (.word (0x3e50000000000000#64))) (.f64 wONE)
+      (.ite (.ult (.var .zero) (.word (0x3e40000000000000#64))) (.f64 wONE)
         (.ite (.ult (.var .zero) (.word (0x41d0000000000000#64))) cwIR (d1PHIR kerIR)))
       (.ofBits64 (.word (0x7ff8000000000000#64)))))
 

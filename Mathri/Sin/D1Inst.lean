@@ -113,10 +113,10 @@ def D1KerOK (ker : BitVec 32 → Binary64 → Binary64 → Binary64) (p : ℤ) (
     |val rh + val rl - r| ≤ ε * |r| + 1 / 2 ^ 125 → 1 / 2 ^ 61 ≤ |Real.sin X| →
     Fin64 (ker i rh rl) ∧ |val (ker i rh rl) - Real.sin X| ≤ 2 ^ p * ulp (Real.sin X)
 
-/-- **A Cody–Waite reduction's promise** on `2^-26 ≤ |x| < 2^30`: the index word, and `(rh, rl)`
+/-- **A Cody–Waite reduction's promise** on `2^-27 ≤ |x| < 2^30`: the index word, and `(rh, rl)`
 within `ε·|r| + 2^-125` of `r = x - Kπ/128`, with the facts `D1KerOK` asks of them. -/
 def D1CWOK (cw : Binary64 → Binary64 × Binary64 × Binary64) (ε : ℝ) : Prop :=
-  ∀ {x : Binary64}, Fin64 x → 1 / 2 ^ 26 ≤ |val x| → |val x| < 2 ^ 30 →
+  ∀ {x : Binary64}, Fin64 x → 1 / 2 ^ 27 ≤ |val x| → |val x| < 2 ^ 30 →
     ∃ K : ℤ, (ExecFloat.Binary.toNatBits (cw x).1 : ℤ) % 256 = K % 256 ∧
       Fin64 (cw x).2.1 ∧ Fin64 (cw x).2.2 ∧
       |val x - K * Real.pi / 128| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10) ∧
@@ -245,7 +245,7 @@ theorem d1SinG_spec {cw : Binary64 → Binary64 × Binary64 × Binary64}
       simp only [hc, ↓reduceIte]
       have hhi := abs_lt_of_word hx (T := 1053) (by norm_num) (by omega)
       rw [e30] at hhi
-      obtain ⟨K, hidx, frh, frl, hr, hh, hl, hrh0, hred⟩ := hcw hx hlo hhi
+      obtain ⟨K, hidx, frh, frl, hr, hh, hl, hrh0, hred⟩ := hcw hx (le_trans (by norm_num) hlo) hhi
       refine hk (K := K) ?_ frh frl hh hl hrh0 (r := val x - K * Real.pi / 128)
         (by congr 1; ring) hr hred hlow
       rw [BitVec.toNat_setWidth, BitVec.toNat_ofNat]

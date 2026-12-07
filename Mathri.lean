@@ -77,6 +77,7 @@ import Mathri.Sin.C64FKerIR
 import Mathri.Sin.C64FnCR
 import Mathri.TMD.Sinf
 import Mathri.TMD.Sin
+import Mathri.TMD.Cos
 import Mathri.Emit.C
 import Mathri.Emit.CVec
 import Mathri.Gen.All
@@ -96,3 +97,6 @@ import Mathri.Cos.Spec
 import Mathri.Cos.D1Lower
 import Mathri.Cos.D1
 import Mathri.Cos.NoFma
+import Mathri.Cos.C64Acc
+import Mathri.Cos.C64CR
+import Mathri.Cos.NoFmaCR
