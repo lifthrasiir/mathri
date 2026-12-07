@@ -18,6 +18,7 @@ import Mathri.Cos.F64.NoFma
 import Mathri.Cos.Spec
 import Mathri.Emit.C
 import Mathri.Emit.CVec
+import Mathri.Exp2.F32.CR.TMD
 import Mathri.F32.Bits
 import Mathri.F32.Cvt
 import Mathri.F32.EFT
