@@ -43,6 +43,7 @@ import Mathri.Tan.F64.CR.GenAcc
 import Mathri.Tan.F32.Inst
 import Mathri.Pi.F32.Inst
 import Mathri.Pi.F64.Inst
+import Mathri.Exp2.F32.Inst
 
 namespace Mathri.Registry
 
@@ -125,6 +126,14 @@ def allTanCR : List Mathri.Tan.CertifiedTanCR := [
   Mathri.Tan.F32.Inst.cr
 ]
 
+def allExp2f : List Mathri.Exp2.CertifiedExp2f := [
+  Mathri.Exp2.F32.Inst.p0
+]
+
+def allExp2fCR : List Mathri.Exp2.CertifiedExp2fCR := [
+  Mathri.Exp2.F32.Inst.cr
+]
+
 def allPi32 : List Mathri.Pi.CertifiedPi32 := [
   Mathri.Pi.F32.Inst.sinpif_p0,
   Mathri.Pi.F32.Inst.sinpif_cr,
@@ -147,7 +156,7 @@ def allPi64 : List Mathri.Pi.CertifiedPi64 := [
 def fns : List Mathri.IR.Fn1 :=
   all.map (·.fn) ++ allFull.map (·.fn) ++ allCR.map (·.fn) ++ allCos.map (·.fn) ++
     allCosFull.map (·.fn) ++ allCosCR.map (·.fn) ++ allTanFull.map (·.fn) ++ allTanCR.map (·.fn) ++
-    allPi32.map (·.fn)
+    allPi32.map (·.fn) ++ allExp2f.map (·.fn) ++ allExp2fCR.map (·.fn)
 
 /-- Every certified binary64 function. -/
 def fns64 : List Mathri.IR.Fn1D :=

@@ -49,6 +49,7 @@ float mathri_sinf_p3_m65536(float x);
 |   | `cr_x4`<br><small>40.2 / 5.0</small> | `p0_x4`<br><small>17.8 / 1.6</small> | | |
 |   | `cr_x8`<br><small>50.2 / 5.0</small> | `p0_x8`<br><small>26.1 / 1.6</small> | | |
 |   | `cr_x16`<br><small>67.8 / 3.9</small> | `p0_x16`<br><small>34.8 / 1.7</small> | | |
+| **[`mathri_exp2f_*`](docs/exp2f.md)** | `cr`, `cr_x4`, `cr_x8`, `cr_x16` | `p0`, `p0_x4`, `p0_x8`, `p0_x16` | | |
 | **[`mathri_sin_*`](docs/sin.md)**<br><small>libm 15.4 / 4.2</small> | `cr`<br><small>16.2 / 5.1</small><br>`cr_acc`<br><small>200 / 193</small> | `p0`<br><small>10.0 / 2.6</small><br><br>&nbsp; | `p2`<br><small>10.4 / 2.4</small><br><br>&nbsp; | `p10`<br><small>9.3 / 1.9</small><br><br>&nbsp; | `p29`<br><small>8.8 / 1.7</small><br><br>&nbsp; |
 |  | `cr_x2`<br><small>18.7 / 4.3</small><br>`cr_acc_x2`<br><small>401 / 193</small> | `p0_x2`<br><small>13.5 / 2.1</small><br><br>&nbsp; | `p2_x2`<br><small>12.0 / 1.8</small><br><br>&nbsp; | `p10_x2`<br><small>11.1 / 1.5</small><br><br>&nbsp; | `p29_x2`<br><small>10.5 / 1.3</small><br><br>&nbsp; |
 |  | `cr_x4`<br><small>28.1 / 4.1</small><br>`cr_acc_x4`<br><small>785 / 195</small> | `p0_x4`<br><small>21.2 / 2.2</small><br><br>&nbsp; | `p2_x4`<br><small>19.6 / 1.9</small><br><br>&nbsp; | `p10_x4`<br><small>17.2 / 1.5</small><br><br>&nbsp; | `p29_x4`<br><small>17.3 / 1.3</small><br><br>&nbsp; |

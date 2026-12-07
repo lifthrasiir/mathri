@@ -19,6 +19,13 @@ import Mathri.Cos.Spec
 import Mathri.Emit.C
 import Mathri.Emit.CVec
 import Mathri.Exp2.F32.CR.TMD
+import Mathri.Exp2.F32.Err
+import Mathri.Exp2.F32.Fn
+import Mathri.Exp2.F32.Inst
+import Mathri.Exp2.F32.Kernel
+import Mathri.Exp2.F32.Red
+import Mathri.Exp2.F32.Spec
+import Mathri.Exp2.Spec
 import Mathri.F32.Bits
 import Mathri.F32.Cvt
 import Mathri.F32.EFT
