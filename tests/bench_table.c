@@ -40,5 +40,5 @@ int main(void){
   S32(__sinpif); S32(__cospif); S32(__tanpif); S64(__sinpi); S64(__cospi); S64(__tanpi);
 #endif
   PF32(sinpif,cr); PF32(sinpif,p0); PF32(cospif,cr); PF32(cospif,p0); PF32(tanpif,cr); PF32(tanpif,p0);
-  PF64(sinpi,p0); PF64(cospi,p0); PF64(tanpi,p0);
+  PF64(sinpi,cr); PF64(sinpi,p0); PF64(cospi,cr); PF64(cospi,p0); PF64(tanpi,p0);
 }

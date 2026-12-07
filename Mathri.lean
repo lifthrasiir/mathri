@@ -139,4 +139,9 @@ import Mathri.Pi.F32Inst
 import Mathri.Pi.F64Fn
 import Mathri.Pi.F64Red
 import Mathri.Pi.F64Spec
+import Mathri.Pi.F64Acc
+import Mathri.Pi.F64TinyM
+import Mathri.Pi.F64Tiny
+import Mathri.Pi.F64CR
+import Mathri.Pi.F64CRSpec
 import Mathri.Pi.F64Inst

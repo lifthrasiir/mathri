@@ -136,7 +136,9 @@ def allPi32 : List Mathri.Pi.CertifiedPi32 := [
 
 def allPi64 : List Mathri.Pi.CertifiedPi64 := [
   Mathri.Pi.F64Inst.sinpi_p0,
+  Mathri.Pi.F64Inst.sinpi_cr,
   Mathri.Pi.F64Inst.cospi_p0,
+  Mathri.Pi.F64Inst.cospi_cr,
   Mathri.Pi.F64Inst.tanpi_p0
 ]
 
