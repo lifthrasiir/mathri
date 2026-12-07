@@ -17,4 +17,4 @@ The system libm on the M4 takes 11.1 / 3.9 ns (latency / throughput).
 
 ## Without FMA
 
-`p0` and `p0_m32768` exist only with hardware FMA for now. `cr` uses no FMA.
+The program of `mathri_cosf_cr` uses no FMA. Without its exception it is faithful with no axiom, because every binary32 value is at least 2<sup>-30</sup> from the odd multiples of π/2 (the binade rows of `mathri_cosf_p0`; `Mathri/Cos/F32CRFaithful.lean`). It is the FMA-free program of every binary32 `cos`: one shared C function, `mathri_cosf_nofma` (`Mathri/NoFma/Cosf.lean`).

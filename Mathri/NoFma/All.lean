@@ -6,6 +6,7 @@ on targets with hardware FMA; one without an FMA needs none.
 Each variant has the original's name and promise (domain and accuracy), with its own proof.
 -/
 import Mathri.NoFma.Sinf
+import Mathri.NoFma.Cosf
 import Mathri.NoFma.Sin
 import Mathri.Cos.NoFma
 import Mathri.Cos.NoFmaCR
@@ -21,8 +22,10 @@ def forSinFull (c : CertifiedSinFull) : Option CertifiedSinFull := sinfFullOf c
 
 def forSinCR (_ : CertifiedSinCR) : Option CertifiedSinCR := none
 
-def forCos (_ : Mathri.Cos.CertifiedCos) : Option Mathri.Cos.CertifiedCos := none
-def forCosFull (_ : Mathri.Cos.CertifiedCosFull) : Option Mathri.Cos.CertifiedCosFull := none
+def forCos (c : Mathri.Cos.CertifiedCos) : Option Mathri.Cos.CertifiedCos := cosfOf c
+
+def forCosFull (c : Mathri.Cos.CertifiedCosFull) : Option Mathri.Cos.CertifiedCosFull :=
+  cosfFullOf c
 
 def forCosCR (_ : Mathri.Cos.CertifiedCosCR) : Option Mathri.Cos.CertifiedCosCR := none
 

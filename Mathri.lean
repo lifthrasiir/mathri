@@ -83,6 +83,7 @@ import Mathri.Emit.C
 import Mathri.Emit.CVec
 import Mathri.Gen.All
 import Mathri.NoFma.Sinf
+import Mathri.NoFma.Cosf
 import Mathri.NoFma.Split
 import Mathri.NoFma.PHF
 import Mathri.NoFma.PHR
@@ -104,3 +105,4 @@ import Mathri.Cos.NoFmaCR
 import Mathri.Cos.F32Q
 import Mathri.Cos.F32QInst
 import Mathri.Cos.F32CR
+import Mathri.Cos.F32CRFaithful
