@@ -275,7 +275,7 @@ def certified : CertifiedSinCR where
 
 end Mathri.Gen.{mod}
 """)
-    with open(path, 'w') as f:
+    with open(path, 'w', encoding='utf-8', newline='\n') as f:
         f.write(''.join(o))
 
 

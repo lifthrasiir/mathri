@@ -50,7 +50,7 @@ theorem encl : ∀ j < 65, ((sLo.getD j 0 : ℚ) : ℝ) ≤ Real.sin (j * Real.p
 
 end Mathri.Gen.SinPi128
 """)
-    with open(path, 'w') as f:
+    with open(path, 'w', encoding='utf-8', newline='\n') as f:
         f.write(''.join(o))
 
 

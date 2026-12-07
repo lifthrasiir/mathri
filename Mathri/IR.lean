@@ -12,6 +12,7 @@ What the printer must keep in step with `eval` (the C side of each node):
 |-----------|--------------------------------------|---------------------------------------------------|
 | `f32 w`   | the binary32 word `w`                | hexadecimal float literal of the same value       |
 | `add` …   | IEEE 754 operation, nearest-even     | `+ - *` on `float`                                |
+| `div`     | IEEE 754 division, nearest-even      | `/` on `float`                                    |
 | `fma`     | IEEE 754 fusedMultiplyAdd            | hardware FMA builtin (gated, see `Emit.C`)        |
 | `neg`     | IEEE 754 negate (sign flip)          | unary `-`                                         |
 | `abs`     | IEEE 754 abs (sign clear)            | sign bit cleared through a union                  |
@@ -30,6 +31,7 @@ What the printer must keep in step with `eval` (the C side of each node):
 | `let_`    | sharing                              | a `const` local                                   |
 | `f64 w`   | the binary64 word `w`                | hexadecimal double literal of the same value      |
 | `add64` … | IEEE 754 binary64 operation, nearest-even | `+ - *` on `double`                          |
+| `div64`   | IEEE 754 binary64 division, nearest-even | `/` on `double`                               |
 | `ext`     | binary32 to binary64 (exact)         | `(double)` of the `float`                         |
 | `rnd`     | binary64 to binary32, nearest-even   | `(float)` of the `double`                         |
 | `bits64`  | the binary64 word                    | union read as `uint64_t`                          |
@@ -135,6 +137,7 @@ inductive Exp : List Ty → Ty → Type where
   | add {Γ : List Ty} (a b : Exp Γ .f32) : Exp Γ .f32
   | sub {Γ : List Ty} (a b : Exp Γ .f32) : Exp Γ .f32
   | mul {Γ : List Ty} (a b : Exp Γ .f32) : Exp Γ .f32
+  | div {Γ : List Ty} (a b : Exp Γ .f32) : Exp Γ .f32
   /-- `fma a b c = a * b + c`, rounded once. -/
   | fma {Γ : List Ty} (a b c : Exp Γ .f32) : Exp Γ .f32
   | neg {Γ : List Ty} (a : Exp Γ .f32) : Exp Γ .f32
@@ -166,6 +169,7 @@ inductive Exp : List Ty → Ty → Type where
   | add64 {Γ : List Ty} (a b : Exp Γ .f64) : Exp Γ .f64
   | sub64 {Γ : List Ty} (a b : Exp Γ .f64) : Exp Γ .f64
   | mul64 {Γ : List Ty} (a b : Exp Γ .f64) : Exp Γ .f64
+  | div64 {Γ : List Ty} (a b : Exp Γ .f64) : Exp Γ .f64
   /-- binary32 to binary64. -/
   | ext {Γ : List Ty} (a : Exp Γ .f32) : Exp Γ .f64
   /-- binary64 to binary32, nearest-even. -/
@@ -196,8 +200,8 @@ one is printed for targets without hardware FMA. -/
 def Exp.hasFma {Γ : List Ty} {t : Ty} : Exp Γ t → Bool
   | .fma _ _ _ | .fma64 _ _ _ => true
   | .var _ | .f32 _ | .word _ | .f64 _ | .tnil => false
-  | .add a b | .sub a b | .mul a b | .xor a b | .and a b | .or a b | .iadd a b | .isub a b
-  | .imul a b | .ult a b | .lt a b | .add64 a b | .sub64 a b | .mul64 a b | .tcons a b
+  | .add a b | .sub a b | .mul a b | .div a b | .xor a b | .and a b | .or a b | .iadd a b | .isub a b
+  | .imul a b | .ult a b | .lt a b | .add64 a b | .sub64 a b | .mul64 a b | .div64 a b | .tcons a b
   | .let_ a b | .unpack a b | .call _ _ a b => a.hasFma || b.hasFma
   | .ite c a b => c.hasFma || a.hasFma || b.hasFma
   | .neg a | .abs a | .bits a | .ofBits a | .shl a _ | .shr a _ | .zext a | .trunc a | .table _ a
@@ -225,6 +229,7 @@ def Exp.evalP (pool : Nat → Binary32) {Γ : List Ty} {t : Ty} : Exp Γ t → E
   | .add a b, ρ => (a.evalP pool ρ : Binary32) + b.evalP pool ρ
   | .sub a b, ρ => (a.evalP pool ρ : Binary32) - b.evalP pool ρ
   | .mul a b, ρ => (a.evalP pool ρ : Binary32) * b.evalP pool ρ
+  | .div a b, ρ => (a.evalP pool ρ : Binary32) / b.evalP pool ρ
   | .fma a b c, ρ => ExecFloat.Binary.fma (a.evalP pool ρ : Binary32) (b.evalP pool ρ) (c.evalP pool ρ)
   | .neg a, ρ => -(a.evalP pool ρ : Binary32)
   | .abs a, ρ => ExecFloat.Binary.abs (a.evalP pool ρ : Binary32)
@@ -252,6 +257,7 @@ def Exp.evalP (pool : Nat → Binary32) {Γ : List Ty} {t : Ty} : Exp Γ t → E
   | .add64 a b, ρ => (a.evalP pool ρ : Binary64) + b.evalP pool ρ
   | .sub64 a b, ρ => (a.evalP pool ρ : Binary64) - b.evalP pool ρ
   | .mul64 a b, ρ => (a.evalP pool ρ : Binary64) * b.evalP pool ρ
+  | .div64 a b, ρ => (a.evalP pool ρ : Binary64) / b.evalP pool ρ
   | .ext a, ρ => ExecFloat.Binary.ofModel
       (Formats.BinaryInterchange.Model.cast Formats.BinaryInterchange.FloatFormat.binary32
         Formats.BinaryInterchange.FloatFormat.binary64

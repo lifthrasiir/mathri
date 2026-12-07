@@ -7,9 +7,9 @@ for correct rounding); `T` is `fma` for a function that exists only with hardwar
 Usage: lake env lean --run MathriEmit.lean DIR
 
 Only `CertifiedSin`, `CertifiedSinFull`, `CertifiedSinCR`, `CertifiedCos`, `CertifiedCosFull`,
-`CertifiedCosCR`, `CertifiedSin64`, `CertifiedSin64CR`, `CertifiedCos64` and `CertifiedCos64CR`
-values are printed, and building one needs its proof, so this program does not build unless every
-proof below it does.
+`CertifiedCosCR`, `CertifiedSin64`, `CertifiedSin64CR`, `CertifiedCos64`, `CertifiedCos64CR` and
+`CertifiedTan64` values are printed, and building one needs its proof, so this program does not
+build unless every proof below it does.
 
 FMA: a function whose program has an FMA is printed under `#if MATHRI_FMA` (hardware FMA), followed
 by `#else` and its FMA-free variant (`Mathri.NoFma`, a program with no FMA proved to keep the same
@@ -221,12 +221,30 @@ def entryCos64CR (c : Mathri.Cos.CertifiedCos64CR) : Entry where
   nf := variant c.fn.name (Mathri.NoFma.forCos64CR c) (·.fn.name) (fun _ => true)
     (·.fn.body.hasFma) fun v => ⟨fun fs => fn1d v.fn fs, fun L fs => Vec.fn1d L v.fn fs, v.theorem_⟩
 
+def entryTan64 (c : Mathri.Tan.CertifiedTan64) : Entry where
+  name := c.fn.name
+  code := fun fs => fn1d c.fn fs
+  proto := s!"double {c.fn.name}(double x)"
+  vcode := fun L fs => Vec.fn1d L c.fn fs
+  vproto := Vec.proto1d c.fn.name
+  lanes := Vec.lanes64
+  doc := s!"/* {c.fn.name}: for every finite binary64 x the result is finite and
+   |{c.fn.name}(x) - tan(x)| <= 2^{c.p} ulp(tan(x)); NaN and infinities give NaN; +-0 give +-0.
+   Lean: {c.theorem_} */
+"
+  manifest := s!"{c.fn.name} {c.p}"
+  is64 := true
+  fma := c.fn.body.hasFma
+  nf := variant c.fn.name (Mathri.NoFma.forTan64 c) (·.fn.name) (fun v => v.p == c.p)
+    (·.fn.body.hasFma) fun v => ⟨fun fs => fn1d v.fn fs, fun L fs => Vec.fn1d L v.fn fs, v.theorem_⟩
+
 def certified : List Entry :=
   Mathri.Gen.all.map entry ++ Mathri.Gen.allFull.map entryFull ++ Mathri.Gen.allCR.map entryCR ++
     Mathri.Gen.allCos.map entryCos ++ Mathri.Gen.allCosFull.map entryCosFull ++
     Mathri.Gen.allCosCR.map entryCosCR ++
     Mathri.Gen.all64.map entry64 ++ Mathri.Gen.allCR64.map entry64CR ++
-    Mathri.Gen.allCos64.map entryCos64 ++ Mathri.Gen.allCosCR64.map entryCos64CR
+    Mathri.Gen.allCos64.map entryCos64 ++ Mathri.Gen.allCosCR64.map entryCos64CR ++
+    Mathri.Gen.allTan64.map entryTan64
 
 /-- The definitions of one function or of one of its SPMD versions: the original, under
 `#if MATHRI_FMA` when it has an FMA, and the FMA-free variant under `#else`. -/

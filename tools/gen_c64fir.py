@@ -48,6 +48,7 @@ K.let('l', 'add64(add64(l1, l2), add64(t0, add64(tc, ts)))')
 K.let('e', 'mul64(h2, f64(wE63))')
 K.let('lb', 'add64(h2, sub64(l, e))')
 K.let('ub', 'add64(h2, add64(l, e))')
+PAIR = 'pair(h2, l)'
 FINAL = ('ite(ult(w64(0), xor(bits64(lb), bits64(ub))), ofBits64(w64(0x7ff8000000000000)), lb)')
 
 SRC = """/-
@@ -63,6 +64,17 @@ namespace Mathri.Sin
 
 open Mathri.IR Mathri.F64 FloatLib.Floats
 
+/-- The kernel before its test, `(h, l)` (`c64FKP`). In the context `[rl, rh, i, …]`. -/
+def c64FKPIR (ws : List (BitVec 64)) {Γ : List Ty} :
+    Exp (.f64 :: .f64 :: .u32 :: Γ) (.tup [.f64, .f64]) :=
+PBODY
+
+set_option maxRecDepth 100000 in
+theorem c64FKPIR_eval (ws : List (BitVec 64)) {Γ : List Ty} (i : BitVec 32) (rh rl : Binary64)
+    (ρ : Env Γ) : (c64FKPIR ws (Γ := Γ)).evalP (fun w => ExecFloat.Binary.ofNatBits w)
+      (.cons rl (.cons rh (.cons i ρ))) = ((c64FKP ws i rh rl).1, (c64FKP ws i rh rl).2, ()) := by
+  simp only [c64FKPIR, Exp.evalP, Env.get, c64FKP, c64FKS]
+
 /-- The kernel with Ziv's test, NaN when the test fails. In the context `[rl, rh, i, …]`. -/
 def c64FKerIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
 BODY
@@ -70,7 +82,7 @@ BODY
 set_option maxRecDepth 100000 in
 theorem c64FKerIR_eval (ws : List (BitVec 64)) : D1KerIR (c64FKerIR ws) (c64FKer ws) := by
   intro Γ i rh rl ρ
-  simp only [c64FKerIR, Exp.evalP, Env.get, c64FKer, c64FKS, decide_eq_true_eq]
+  simp only [c64FKerIR, Exp.evalP, Env.get, c64FKer, c64FKP, c64FKS, decide_eq_true_eq]
   rfl
 
 end Mathri.Sin
@@ -78,8 +90,11 @@ end Mathri.Sin
 
 
 def main():
-    with open(OUT, 'w') as f:
-        f.write(SRC.replace('BODY', K.emit(FINAL)))
+    # the pair: the lets up to `l`, which come before Ziv's test
+    P = Prog(K.ctx)
+    P.lets = [x for x in K.lets if x[0] not in ('e', 'lb', 'ub')]
+    with open(OUT, 'w', encoding='utf-8', newline='\n') as f:
+        f.write(SRC.replace('PBODY', P.emit(PAIR)).replace('BODY', K.emit(FINAL)))
 
 
 if __name__ == '__main__':

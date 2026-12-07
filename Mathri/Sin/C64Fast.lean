@@ -197,10 +197,9 @@ theorem c64F_coeffs :
   ⟨of_decodes (by decide +kernel), of_decodes (by decide +kernel), of_decodes (by decide +kernel),
     of_decodes (by decide +kernel)⟩
 
-/-- The kernel at the table entry `i mod 256` with Ziv's test: `RN(h + RN(l - e))` if it agrees
-with `RN(h + RN(l + e))`, else NaN. -/
-def c64FKer (ws : List (BitVec 64)) (i : BitVec 32) (rh rl : Binary64) : Binary64 :=
-  let r := c64FKS (ExecFloat.Binary.ofNatBits wNH) (ExecFloat.Binary.ofNatBits wS1)
+/-- The kernel at the table entry `i mod 256`, before any test: `(h, l)`. -/
+def c64FKP (ws : List (BitVec 64)) (i : BitVec 32) (rh rl : Binary64) : Binary64 × Binary64 :=
+  c64FKS (ExecFloat.Binary.ofNatBits wNH) (ExecFloat.Binary.ofNatBits wS1)
     (ExecFloat.Binary.ofNatBits wS1l) (ExecFloat.Binary.ofNatBits wS2) (ExecFloat.Binary.ofNatBits wS3)
     (ExecFloat.Binary.ofNatBits wS4) (ExecFloat.Binary.ofNatBits wC2) (ExecFloat.Binary.ofNatBits wC3)
     (ExecFloat.Binary.ofNatBits wC4)
@@ -208,6 +207,11 @@ def c64FKer (ws : List (BitVec 64)) (i : BitVec 32) (rh rl : Binary64) : Binary6
     (ExecFloat.Binary.ofNatBits (ws.getD (((i <<< 2) + 1#32).toNat % ws.length) 0).toNat)
     (ExecFloat.Binary.ofNatBits (ws.getD (((i <<< 2) + 2#32).toNat % ws.length) 0).toNat)
     (ExecFloat.Binary.ofNatBits (ws.getD (((i <<< 2) + 3#32).toNat % ws.length) 0).toNat) rh rl
+
+/-- The kernel at the table entry `i mod 256` with Ziv's test: `RN(h + RN(l - e))` if it agrees
+with `RN(h + RN(l + e))`, else NaN. -/
+def c64FKer (ws : List (BitVec 64)) (i : BitVec 32) (rh rl : Binary64) : Binary64 :=
+  let r := c64FKP ws i rh rl
   let E : Binary64 := ExecFloat.Binary.ofNatBits wE63
   let lb := r.1 + (r.2 - r.1 * E)
   let ub := r.1 + (r.2 + r.1 * E)
@@ -215,6 +219,18 @@ def c64FKer (ws : List (BitVec 64)) (i : BitVec 32) (rh rl : Binary64) : Binary6
       BitVec.ofNat 64 (ExecFloat.Binary.toNatBits ub)).toNat then
     ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat
   else lb
+
+/-- **The kernel's promise before its test**: on a reduction as precise as the correctly rounded
+fast path asks, `h + l` within `37·2^-69·|sin X|` of `sin X`, and `|l| ≤ 2^-12·|sin X|`. -/
+def C64KerPOK (ker : BitVec 32 → Binary64 → Binary64 → Binary64 × Binary64) : Prop :=
+  ∀ {i : BitVec 32} {K : ℤ} {rh rl : Binary64} {X r : ℝ}, (i.toNat : ℤ) % 256 = K % 256 →
+    Fin64 rh → Fin64 rl → |val rh| ≤ 1 / 80 → |val rl| ≤ 1 / 2 ^ 51 * |val rh| + 1 / 2 ^ 76 →
+    (val rh = 0 ∨ 1 / 2 ^ 200 ≤ |val rh|) →
+    Real.sin X = Real.sin (K * Real.pi / 128 + r) → |r| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10) →
+    |val rh + val rl - r| ≤ 1 / 2 ^ 102 * |r| + 1 / 2 ^ 128 → 1 / 2 ^ 61 ≤ |Real.sin X| →
+    Fin64 (ker i rh rl).1 ∧ Fin64 (ker i rh rl).2 ∧
+      |val (ker i rh rl).1 + val (ker i rh rl).2 - Real.sin X| ≤ 37 / 2 ^ 69 * |Real.sin X| ∧
+      |val (ker i rh rl).2| ≤ 1 / 2 ^ 12 * |Real.sin X|
 
 /-- **A correctly rounded kernel's promise**: on a reduction as precise as the correctly rounded
 fast path asks, a non-finite value (the test failed) or `RN(sin X)`. -/
@@ -229,9 +245,9 @@ def C64KerOK (ker : BitVec 32 → Binary64 → Binary64 → Binary64) : Prop :=
 
 set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 20000 in
-/-- **The kernel is correctly rounded or NaN.** -/
-theorem c64FKer_ok {T : D1Tab} (hok : T.ok = true)
-    (hcr : d1TabCR T.qs Mathri.Gen.SinCR64Data.c64T = true) : C64KerOK (c64FKer T.ws) := by
+/-- **The kernel is within `37·2^-69` relative before its test.** -/
+theorem c64FKP_ok {T : D1Tab} (hok : T.ok = true)
+    (hcr : d1TabCR T.qs Mathri.Gen.SinCR64Data.c64T = true) : C64KerPOK (c64FKP T.ws) := by
   intro i K rh rl X r hi frh frl hh hl hrh0 hX hr hred hlow
   have hlen : T.ws.length = 1024 := by
     simp only [D1Tab.ok, Bool.and_eq_true, decide_eq_true_eq, and_assoc] at hok
@@ -314,9 +330,19 @@ theorem c64FKer_ok {T : D1Tab} (hok : T.ok = true)
     (by rw [vC4]; push_cast; norm_num [abs_le])
     hpc hps hSH hSL hCH hCL hch0 hsh0 hh hl hrh0 hrh1
   obtain ⟨hrel, hlr⟩ := c64_fast_rel (k := K) hk hlk tS tC hSL hl hX hr hred hlow
-  unfold c64FKer
+  unfold c64FKP
   simp only [hlen, e0, e1, e2, e3]
-  generalize c64FKS _ _ _ _ _ _ _ _ _ sh sl ch cl rh rl = hl2 at fh fl hrel hlr
+  exact ⟨fh, fl, hrel, hlr⟩
+
+set_option maxRecDepth 20000 in
+/-- **The kernel is correctly rounded or NaN.** -/
+theorem c64FKer_ok {T : D1Tab} (hok : T.ok = true)
+    (hcr : d1TabCR T.qs Mathri.Gen.SinCR64Data.c64T = true) : C64KerOK (c64FKer T.ws) := by
+  intro i K rh rl X r hi frh frl hh hl hrh0 hX hr hred hlow
+  obtain ⟨-, -, -, ⟨fE, vE⟩⟩ := c64F_coeffs
+  obtain ⟨fh, fl, hrel, hlr⟩ := c64FKP_ok hok hcr hi frh frl hh hl hrh0 hX hr hred hlow
+  unfold c64FKer
+  generalize c64FKP T.ws i rh rl = hl2 at fh fl hrel hlr
   obtain ⟨h, l⟩ := hl2
   dsimp only at fh fl hrel hlr ⊢
   split_ifs with hb

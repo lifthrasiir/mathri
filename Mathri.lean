@@ -110,3 +110,8 @@ import Mathri.Cos.F32PH
 import Mathri.Cos.F32FullInst
 import Mathri.Cos.F32CR
 import Mathri.Cos.F32CRFaithful
+import Mathri.Tan.Spec
+import Mathri.Tan.Quot
+import Mathri.Tan.C64
+import Mathri.Tan.NoFmaQuot
+import Mathri.Tan.NoFma

@@ -34,6 +34,7 @@ import Mathri.Gen.MathriCosP10
 import Mathri.Gen.MathriCosP29
 import Mathri.Gen.MathriCosCR
 import Mathri.Gen.MathriCosCRAcc
+import Mathri.Gen.MathriTanP0
 
 namespace Mathri.Gen
 
@@ -96,6 +97,10 @@ def allCosCR64 : List Mathri.Cos.CertifiedCos64CR := [
   MathriCosCRAcc.certified
 ]
 
+def allTan64 : List Mathri.Tan.CertifiedTan64 := [
+  MathriTanP0.certified
+]
+
 /-- Every certified function, for the printer and the tests. -/
 def fns : List Mathri.IR.Fn1 :=
   all.map (·.fn) ++ allFull.map (·.fn) ++ allCR.map (·.fn) ++ allCos.map (·.fn) ++
@@ -103,6 +108,7 @@ def fns : List Mathri.IR.Fn1 :=
 
 /-- Every certified binary64 function. -/
 def fns64 : List Mathri.IR.Fn1D :=
-  all64.map (·.fn) ++ allCR64.map (·.fn) ++ allCos64.map (·.fn) ++ allCosCR64.map (·.fn)
+  all64.map (·.fn) ++ allCR64.map (·.fn) ++ allCos64.map (·.fn) ++ allCosCR64.map (·.fn) ++
+    allTan64.map (·.fn)
 
 end Mathri.Gen

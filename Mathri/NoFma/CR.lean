@@ -269,16 +269,20 @@ theorem nf_E60 : Fin64 (ExecFloat.Binary.ofNatBits wE60 : Binary64) ∧
     val (ExecFloat.Binary.ofNatBits wE60 : Binary64) = ((3 / 2 ^ 60 : ℚ) : ℝ) :=
   of_decodes (by decide +kernel)
 
-/-- The kernel without FMA at the table entry `i mod 256` with Ziv's test: `RN(s0 + RN(t - e))` if
-it agrees with `RN(s0 + RN(t + e))`, `e = RN(s0·3·2^-60)`, else NaN. -/
-def nfCRKer (ws : List (BitVec 64)) (i : BitVec 32) (rh rl : Binary64) : Binary64 :=
-  let r := nfKS (ExecFloat.Binary.ofNatBits wS1) (ExecFloat.Binary.ofNatBits wS2)
+/-- The kernel without FMA at the table entry `i mod 256`, its two parts `(s0, t)`. -/
+def nfCRKP (ws : List (BitVec 64)) (i : BitVec 32) (rh rl : Binary64) : Binary64 × Binary64 :=
+  nfKS (ExecFloat.Binary.ofNatBits wS1) (ExecFloat.Binary.ofNatBits wS2)
     (ExecFloat.Binary.ofNatBits wS3) (ExecFloat.Binary.ofNatBits wC2) (ExecFloat.Binary.ofNatBits wC3)
     (ExecFloat.Binary.ofNatBits wNH)
     (ExecFloat.Binary.ofNatBits (ws.getD ((i <<< 2).toNat % ws.length) 0).toNat)
     (ExecFloat.Binary.ofNatBits (ws.getD (((i <<< 2) + 1#32).toNat % ws.length) 0).toNat)
     (ExecFloat.Binary.ofNatBits (ws.getD (((i <<< 2) + 2#32).toNat % ws.length) 0).toNat)
     (ExecFloat.Binary.ofNatBits (ws.getD (((i <<< 2) + 3#32).toNat % ws.length) 0).toNat) rh rl
+
+/-- The kernel without FMA at the table entry `i mod 256` with Ziv's test: `RN(s0 + RN(t - e))` if
+it agrees with `RN(s0 + RN(t + e))`, `e = RN(s0·3·2^-60)`, else NaN. -/
+def nfCRKer (ws : List (BitVec 64)) (i : BitVec 32) (rh rl : Binary64) : Binary64 :=
+  let r := nfCRKP ws i rh rl
   let E : Binary64 := ExecFloat.Binary.ofNatBits wE60
   let lb := r.1 + (r.2 - r.1 * E)
   let ub := r.1 + (r.2 + r.1 * E)
@@ -286,6 +290,18 @@ def nfCRKer (ws : List (BitVec 64)) (i : BitVec 32) (rh rl : Binary64) : Binary6
       BitVec.ofNat 64 (ExecFloat.Binary.toNatBits ub)).toNat then
     ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat
   else lb
+
+/-- **The two parts' promise without FMA**: on the reduction `nfPH_spec` gives, `h + l` within
+`41·2^-64` relative of `sin X` and `|l| ≤ 2^-10·|sin X|` (`nf_cr_rel`). -/
+def NfKerPOK (ker : BitVec 32 → Binary64 → Binary64 → Binary64 × Binary64) : Prop :=
+  ∀ {i : BitVec 32} {K : ℤ} {rh rl : Binary64} {X r : ℝ}, (i.toNat : ℤ) % 256 = K % 256 →
+    Fin64 rh → Fin64 rl → |val rh| ≤ 1 / 80 → |val rl| ≤ 1 / 2 ^ 51 * |val rh| + 1 / 2 ^ 76 →
+    (val rh = 0 ∨ 1 / 2 ^ 200 ≤ |val rh|) →
+    Real.sin X = Real.sin (K * Real.pi / 128 + r) → |r| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10) →
+    |val rh + val rl - r| ≤ 1 / 2 ^ 69 * |r| + 1 / 2 ^ 126 → 1 / 2 ^ 61 ≤ |Real.sin X| →
+    Fin64 (ker i rh rl).1 ∧ Fin64 (ker i rh rl).2 ∧
+      |val (ker i rh rl).1 + val (ker i rh rl).2 - Real.sin X| ≤ 41 / 2 ^ 64 * |Real.sin X| ∧
+      |val (ker i rh rl).2| ≤ 1 / 2 ^ 10 * |Real.sin X|
 
 /-- **A correctly rounded kernel's promise without FMA**: as `C64KerOK`, on the reduction
 `nfPH_spec` gives. -/
@@ -300,9 +316,9 @@ def NfCRKerOK (ker : BitVec 32 → Binary64 → Binary64 → Binary64) : Prop :=
 
 set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 20000 in
-/-- **The kernel is correctly rounded or NaN.** -/
-theorem nfCRKer_ok {T : D1Tab} (hok : T.ok = true)
-    (hcr : d1TabCR T.qs Mathri.Gen.SinCR64Data.c64T = true) : NfCRKerOK (nfCRKer T.ws) := by
+/-- **The two parts are within `41·2^-64` relative.** -/
+theorem nfCRKP_ok {T : D1Tab} (hok : T.ok = true)
+    (hcr : d1TabCR T.qs Mathri.Gen.SinCR64Data.c64T = true) : NfKerPOK (nfCRKP T.ws) := by
   intro i K rh rl X r hi frh frl hh hl hrh0 hX hr hred hlow
   have hlen : T.ws.length = 1024 := by
     simp only [D1Tab.ok, Bool.and_eq_true, decide_eq_true_eq, and_assoc] at hok
@@ -325,7 +341,6 @@ theorem nfCRKer_ok {T : D1Tab} (hok : T.ok = true)
   obtain ⟨hCH, hCL, hch0, -⟩ := hC
   obtain ⟨⟨fS1, vS1⟩, ⟨fS2, vS2⟩, ⟨fS3, vS3⟩, ⟨fC2, vC2⟩, ⟨fC3, vC3⟩⟩ := d1_coeffs
   obtain ⟨-, -, -, -, ⟨fMH, vMH⟩⟩ := d1PHF_consts
-  obtain ⟨fE, vE⟩ := nf_E60
   have e0 := d1_idx4 i 0 (by norm_num)
   have e1 := d1_idx4 i 1 (by norm_num)
   have e2 := d1_idx4 i 2 (by norm_num)
@@ -378,9 +393,19 @@ theorem nfCRKer_ok {T : D1Tab} (hok : T.ok = true)
       1 / 8900 * |Real.sin a| + 1 / 8000 * |val rh| + 1 / 2 ^ 73 := by
     have := abs_nonneg (Real.sin a); linarith
   obtain ⟨hrel, hlr⟩ := nf_cr_rel (k := K) hk hlt hl hX hr hred hlow
-  unfold nfCRKer
+  unfold nfCRKP
   simp only [hlen, e0, e1, e2, e3]
-  generalize nfKS _ _ _ _ _ _ sh sl ch cl rh rl = hl2 at fh fl hrel hlr
+  exact ⟨fh, fl, hrel, hlr⟩
+
+set_option maxRecDepth 20000 in
+/-- **The kernel is correctly rounded or NaN.** -/
+theorem nfCRKer_ok {T : D1Tab} (hok : T.ok = true)
+    (hcr : d1TabCR T.qs Mathri.Gen.SinCR64Data.c64T = true) : NfCRKerOK (nfCRKer T.ws) := by
+  intro i K rh rl X r hi frh frl hh hl hrh0 hX hr hred hlow
+  obtain ⟨fE, vE⟩ := nf_E60
+  obtain ⟨fh, fl, hrel, hlr⟩ := nfCRKP_ok hok hcr hi frh frl hh hl hrh0 hX hr hred hlow
+  unfold nfCRKer
+  generalize nfCRKP T.ws i rh rl = hl2 at fh fl hrel hlr
   obtain ⟨h, l⟩ := hl2
   dsimp only at fh fl hrel hlr ⊢
   split_ifs with hb

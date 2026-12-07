@@ -1,0 +1,75 @@
+/-
+What a `tan` implementation promises: within `2^p` units in the last place of the true value, as
+`Mathri.Sin.Spec` for `sin`. `tan` is odd, so signed zeros are returned as they are. No binary32 or
+binary64 input is an odd multiple of `π/2`, so `tan` is finite on every finite input.
+-/
+import Mathri.Sin.Spec
+
+namespace Mathri.Tan
+
+open FloatLib.Floats
+
+/-- The binary64 `Full` promise: within `2^p` binary64 ulp of `tan` on every finite input, NaN on
+NaN and infinities, and signed zeros returned as they are. -/
+def TanSpec64 (f : Binary64 → Binary64) (p : ℤ) : Prop :=
+  (∀ x : Binary64, F64.Fin64 x →
+    F64.Fin64 (f x) ∧
+      |F64.val (f x) - Real.tan (F64.val x)| ≤ 2 ^ p * F64.ulp (Real.tan (F64.val x))) ∧
+  (∀ x : Binary64, ¬ F64.Fin64 x → ExecFloat.Binary.isNaN (f x) = true) ∧
+  (∀ x : Binary64, F64.Fin64 x → F64.val x = 0 → f x = x)
+
+/-- A binary64 MathriIR function together with its `TanSpec64`. -/
+structure CertifiedTan64 where
+  fn : Mathri.IR.Fn1D
+  p : ℤ
+  theorem_ : String
+  sound : TanSpec64 fn.run p
+
+/-- The binary64 correctly rounded promise: `RN(tan x)` on every finite input, NaN on NaN and
+infinities, and signed zeros returned as they are. -/
+def TanSpec64CR (f : Binary64 → Binary64) : Prop :=
+  (∀ x : Binary64, F64.Fin64 x →
+    F64.Fin64 (f x) ∧
+      F64.val (f x) = Formats.BinaryInterchange.Model.roundAt F64.fmt (Real.tan (F64.val x))) ∧
+  (∀ x : Binary64, ¬ F64.Fin64 x → ExecFloat.Binary.isNaN (f x) = true) ∧
+  (∀ x : Binary64, F64.Fin64 x → F64.val x = 0 → f x = x)
+
+/-- A binary64 MathriIR function together with its `TanSpec64CR`. -/
+structure CertifiedTan64CR where
+  fn : Mathri.IR.Fn1D
+  theorem_ : String
+  sound : TanSpec64CR fn.run
+
+/-! ## binary32 -/
+
+/-- The binary32 `Full` promise: within `2^p` binary32 ulp of `tan` on every finite input, NaN on
+NaN and infinities, and signed zeros returned as they are. -/
+def TanSpecFull (f : Binary32 → Binary32) (p : ℤ) : Prop :=
+  (∀ x : Binary32, F32.Fin32 x →
+    F32.Fin32 (f x) ∧
+      |F32.val (f x) - Real.tan (F32.val x)| ≤ 2 ^ p * F32.ulp (Real.tan (F32.val x))) ∧
+  (∀ x : Binary32, ¬ F32.Fin32 x → ExecFloat.Binary.isNaN (f x) = true) ∧
+  (∀ x : Binary32, F32.Fin32 x → F32.val x = 0 → f x = x)
+
+/-- A binary32 MathriIR function together with its `TanSpecFull`. -/
+structure CertifiedTanFull where
+  fn : Mathri.IR.Fn1
+  p : ℤ
+  theorem_ : String
+  sound : TanSpecFull fn.run p
+
+/-- The binary32 correctly rounded promise. -/
+def TanSpecCR (f : Binary32 → Binary32) : Prop :=
+  (∀ x : Binary32, F32.Fin32 x →
+    F32.Fin32 (f x) ∧
+      F32.val (f x) = Formats.BinaryInterchange.Model.roundAt F32.fmt (Real.tan (F32.val x))) ∧
+  (∀ x : Binary32, ¬ F32.Fin32 x → ExecFloat.Binary.isNaN (f x) = true) ∧
+  (∀ x : Binary32, F32.Fin32 x → F32.val x = 0 → f x = x)
+
+/-- A binary32 MathriIR function together with its `TanSpecCR`. -/
+structure CertifiedTanCR where
+  fn : Mathri.IR.Fn1
+  theorem_ : String
+  sound : TanSpecCR fn.run
+
+end Mathri.Tan

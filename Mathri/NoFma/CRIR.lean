@@ -11,6 +11,32 @@ namespace Mathri.NoFma
 
 open Mathri.IR Mathri.Sin Mathri.F64 FloatLib.Floats
 
+/-- The kernel without FMA before its test, `(s0, t)` (`nfCRKP`). In the context `[rl, rh, i, …]`. -/
+def nfCRKPIR (ws : List (BitVec 64)) {Γ : List Ty} :
+    Exp (.f64 :: .f64 :: .u32 :: Γ) (.tup [.f64, .f64]) :=
+  .let_ (.shl (.var (.succ (.succ .zero))) 2)
+  (.let_ (.ofBits64 (.table ws (.var .zero)))
+  (.let_ (.ofBits64 (.table ws (.iadd (.var (.succ .zero)) (.word (1#32)))))
+  (.let_ (.ofBits64 (.table ws (.iadd (.var (.succ (.succ .zero))) (.word (2#32)))))
+  (.let_ (.ofBits64 (.table ws (.iadd (.var (.succ (.succ (.succ .zero)))) (.word (3#32)))))
+  (.let_ (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))) (.var (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))
+  (.let_ (.mul64 (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))) (.var .zero)) (.add64 (.mul64 (.var .zero) (.add64 (.mul64 (.var .zero) (.f64 wS3)) (.f64 wS2))) (.f64 wS1)))
+  (.let_ (.mul64 (.var (.succ .zero)) (.add64 (.mul64 (.var (.succ .zero)) (.add64 (.mul64 (.var (.succ .zero)) (.f64 wC3)) (.f64 wC2))) (.f64 wNH)))
+  (.let_ (.ofBits64 (.shl (.shr (.bits64 (.var (.succ (.succ (.succ (.succ .zero)))))) 27) 27))
+  (.let_ (.ofBits64 (.shl (.shr (.bits64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))) 26) 26))
+  (.let_ (.mul64 (.var (.succ .zero)) (.var .zero))
+  (.let_ (.add64 (.mul64 (.var (.succ (.succ .zero))) (.sub64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))))) (.var (.succ .zero)))) (.mul64 (.sub64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))) (.var (.succ (.succ .zero)))) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))))))
+  (.let_ (.add64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))) (.var (.succ .zero)))
+  (.let_ (.add64 (.sub64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))) (.var .zero)) (.var (.succ (.succ .zero))))
+  (.let_ (.add64 (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))) (.add64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))))))) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))) (.add64 (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))))) (.var (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))) (.add64 (.add64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))) (.var .zero)) (.add64 (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))))))))) (.var (.succ (.succ .zero)))))))
+    (.tcons (.var (.succ (.succ .zero))) (.tcons (.var .zero) .tnil))))))))))))))))
+
+set_option maxRecDepth 100000 in
+theorem nfCRKPIR_eval (ws : List (BitVec 64)) {Γ : List Ty} (i : BitVec 32) (rh rl : Binary64)
+    (ρ : Env Γ) : (nfCRKPIR ws (Γ := Γ)).evalP (fun w => ExecFloat.Binary.ofNatBits w)
+      (.cons rl (.cons rh (.cons i ρ))) = ((nfCRKP ws i rh rl).1, (nfCRKP ws i rh rl).2, ()) := by
+  simp only [nfCRKPIR, Exp.evalP, Env.get, nfCRKP, nfKS, hi, hiWord]
+
 /-- The correctly rounded kernel without FMA. In the context `[rl, rh, i, …]`. -/
 def nfCRKerIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
   .let_ (.shl (.var (.succ (.succ .zero))) 2)
@@ -35,7 +61,7 @@ def nfCRKerIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32
 
 theorem nfCRKerIR_eval (ws : List (BitVec 64)) : D1KerIR (nfCRKerIR ws) (nfCRKer ws) := by
   intro Γ i rh rl ρ
-  simp only [nfCRKerIR, Exp.evalP, Env.get, nfCRKer, nfKS, hi, hiWord, decide_eq_true_eq]
+  simp only [nfCRKerIR, Exp.evalP, Env.get, nfCRKer, nfCRKP, nfKS, hi, hiWord, decide_eq_true_eq]
   rfl
 
 end Mathri.NoFma

@@ -140,9 +140,9 @@ def indent (xs : Array String) : Array String := xs.map ("  " ++ ·)
 def uses {Γ : List Ty} {t : Ty} : Exp Γ t → Nat → Bool
   | .var i, n => Var.idx i == n
   | .f32 _, _ | .word _, _ | .f64 _, _ => false
-  | .add a b, n | .sub a b, n | .mul a b, n | .xor a b, n | .and a b, n | .or a b, n
+  | .add a b, n | .sub a b, n | .mul a b, n | .div a b, n | .xor a b, n | .and a b, n | .or a b, n
   | .iadd a b, n | .isub a b, n | .imul a b, n | .ult a b, n | .lt a b, n
-  | .add64 a b, n | .sub64 a b, n | .mul64 a b, n => uses a n || uses b n
+  | .add64 a b, n | .sub64 a b, n | .mul64 a b, n | .div64 a b, n => uses a n || uses b n
   | .fma a b c, n | .fma64 a b c, n | .ite a b c, n => uses a n || uses b n || uses c n
   | .neg a, n | .abs a, n | .bits a, n | .ofBits a, n | .shl a _, n | .shr a _, n | .zext a, n
   | .trunc a, n | .table _ a, n | .cvt a, n | .ext a, n | .rnd a, n | .bits64 a, n
@@ -254,6 +254,12 @@ def expr (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List String)
     let (s2, b) ← expr none b ns
     let b ← one b
     return (s1 ++ s2, [s!"({a} * {b})"])
+  | .div a b, ns => do
+    let (s1, a) ← expr none a ns
+    let a ← one a
+    let (s2, b) ← expr none b ns
+    let b ← one b
+    return (s1 ++ s2, [s!"({a} / {b})"])
   | .fma a b c, ns => do
     let (s1, a) ← expr none a ns
     let a ← one a
@@ -441,6 +447,12 @@ def expr (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List String)
     let (s2, b) ← expr none b ns
     let b ← one b
     return (s1 ++ s2, [s!"({a} * {b})"])
+  | .div64 a b, ns => do
+    let (s1, a) ← expr none a ns
+    let a ← one a
+    let (s2, b) ← expr none b ns
+    let b ← one b
+    return (s1 ++ s2, [s!"({a} / {b})"])
   | .ext a, ns => do
     let (s1, a) ← expr none a ns
     let a ← one a

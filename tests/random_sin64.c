@@ -5,6 +5,7 @@
  * With P = cr the promise is `SinSpec64CR f`: every finite x gives sin(x) rounded to nearest-even.
  * With -DMATHRI_TEST_COS the function is a cos, and the promise `CosSpec64 f p` the same with cos,
  * without the clause on zeros (cos(+-0) = 1 is checked as any other input).
+ * With -DMATHRI_TEST_TAN the function is a tan, and the promise `TanSpec64 f p` the same with tan.
  *
  * Usage: random_sin64 P N THREADS   (P an integer or cr; N inputs per class and thread)
  * Build: see tools/check_c64.sh.
@@ -26,6 +27,9 @@
 #ifdef MATHRI_TEST_COS
 #define MPFR_F mpfr_cos
 #define ZERO_AS_IS 0
+#elif defined(MATHRI_TEST_TAN)
+#define MPFR_F mpfr_tan
+#define ZERO_AS_IS 1
 #else
 #define MPFR_F mpfr_sin
 #define ZERO_AS_IS 1

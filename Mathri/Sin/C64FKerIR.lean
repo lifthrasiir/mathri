@@ -11,6 +11,47 @@ namespace Mathri.Sin
 
 open Mathri.IR Mathri.F64 FloatLib.Floats
 
+/-- The kernel before its test, `(h, l)` (`c64FKP`). In the context `[rl, rh, i, …]`. -/
+def c64FKPIR (ws : List (BitVec 64)) {Γ : List Ty} :
+    Exp (.f64 :: .f64 :: .u32 :: Γ) (.tup [.f64, .f64]) :=
+  .let_ (.shl (.var (.succ (.succ .zero))) 2)
+  (.let_ (.ofBits64 (.table ws (.var .zero)))
+  (.let_ (.ofBits64 (.table ws (.iadd (.var (.succ .zero)) (.word (1#32)))))
+  (.let_ (.ofBits64 (.table ws (.iadd (.var (.succ (.succ .zero))) (.word (2#32)))))
+  (.let_ (.ofBits64 (.table ws (.iadd (.var (.succ (.succ (.succ .zero)))) (.word (3#32)))))
+  (.let_ (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))) (.var (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))
+  (.let_ (.fma64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))) (.neg64 (.var .zero)))
+  (.let_ (.mul64 (.var (.succ (.succ (.succ .zero)))) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))
+  (.let_ (.fma64 (.var (.succ (.succ (.succ (.succ .zero))))) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))) (.neg64 (.var .zero)))
+  (.let_ (.add64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))) (.var (.succ .zero)))
+  (.let_ (.add64 (.sub64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))) (.var .zero)) (.var (.succ (.succ .zero))))
+  (.let_ (.mul64 (.f64 wNH) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))
+  (.let_ (.mul64 (.var .zero) (.var (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))
+  (.let_ (.fma64 (.var (.succ .zero)) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))) (.neg64 (.var .zero)))
+  (.let_ (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))))))) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))
+  (.let_ (.fma64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))))))))) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))) (.neg64 (.var .zero)))
+  (.let_ (.mul64 (.var (.succ .zero)) (.f64 wS1))
+  (.let_ (.fma64 (.var (.succ (.succ .zero))) (.f64 wS1) (.neg64 (.var .zero)))
+  (.let_ (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))))))) (.var (.succ .zero)))
+  (.let_ (.fma64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))))))) (.var (.succ (.succ .zero))) (.neg64 (.var .zero)))
+  (.let_ (.add64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))
+  (.let_ (.add64 (.sub64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))) (.var .zero)) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))
+  (.let_ (.add64 (.var (.succ .zero)) (.var (.succ (.succ (.succ .zero)))))
+  (.let_ (.add64 (.sub64 (.var (.succ (.succ .zero))) (.var .zero)) (.var (.succ (.succ (.succ (.succ .zero))))))
+  (.let_ (.mul64 (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))))))))))) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))))))))))) (.fma64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))))))))))) (.fma64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))))))))))) (.f64 wC4) (.f64 wC3)) (.f64 wC2)))
+  (.let_ (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))) (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))))))))))) (.fma64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))))))))))) (.fma64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))))))))))) (.f64 wS4) (.f64 wS3)) (.f64 wS2))))
+  (.let_ (.fma64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))))))))))))))))) (.var (.succ .zero)) (.fma64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))))))) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))))))))))) (.fma64 (.neg64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))))))))))))))))) (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))))))))))))))))))) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))))))))))))))))))) (.fma64 (.mul64 (.f64 wNH) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))))))))))))))))) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))))))))))))) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))))))))
+  (.let_ (.fma64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))))))))))))))) (.add64 (.add64 (.var (.succ .zero)) (.fma64 (.add64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))) (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))))))))))))))))))))) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))))))))))))))) (.f64 wS1) (.fma64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))))) (.f64 wS1l) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))))) (.mul64 (.mul64 (.f64 wNH) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))))))))))))))) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))))))))))))))))))))) (.fma64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))))))))))))))) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))
+  (.let_ (.add64 (.add64 (.add64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))))))))))))))))) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))))))))))) (.fma64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))))))))))))))) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))))))))))))))))))))) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))))))))))))) (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))))))))))))))))) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))))))))))))))))))))))
+  (.let_ (.add64 (.add64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))) (.var (.succ (.succ (.succ (.succ (.succ .zero))))))) (.add64 (.var .zero) (.add64 (.var (.succ (.succ .zero))) (.var (.succ .zero)))))
+    (.tcons (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))) (.tcons (.var .zero) .tnil)))))))))))))))))))))))))))))))
+
+set_option maxRecDepth 100000 in
+theorem c64FKPIR_eval (ws : List (BitVec 64)) {Γ : List Ty} (i : BitVec 32) (rh rl : Binary64)
+    (ρ : Env Γ) : (c64FKPIR ws (Γ := Γ)).evalP (fun w => ExecFloat.Binary.ofNatBits w)
+      (.cons rl (.cons rh (.cons i ρ))) = ((c64FKP ws i rh rl).1, (c64FKP ws i rh rl).2, ()) := by
+  simp only [c64FKPIR, Exp.evalP, Env.get, c64FKP, c64FKS]
+
 /-- The kernel with Ziv's test, NaN when the test fails. In the context `[rl, rh, i, …]`. -/
 def c64FKerIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
   .let_ (.shl (.var (.succ (.succ .zero))) 2)
@@ -51,7 +92,7 @@ def c64FKerIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32
 set_option maxRecDepth 100000 in
 theorem c64FKerIR_eval (ws : List (BitVec 64)) : D1KerIR (c64FKerIR ws) (c64FKer ws) := by
   intro Γ i rh rl ρ
-  simp only [c64FKerIR, Exp.evalP, Env.get, c64FKer, c64FKS, decide_eq_true_eq]
+  simp only [c64FKerIR, Exp.evalP, Env.get, c64FKer, c64FKP, c64FKS, decide_eq_true_eq]
   rfl
 
 end Mathri.Sin

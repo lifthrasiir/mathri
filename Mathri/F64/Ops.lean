@@ -140,6 +140,23 @@ theorem mul_val (h : Fin64 (a * b)) : val (a * b) = Model.roundAt fmt (val a * v
   rw [ExecFloat.Binary.toModel_hMul]
   exact Model.toReal_mul_eq_roundAt _ _ fmt_ieee h'
 
+theorem div_fin (ha : Fin64 a) (hb : Fin64 b) (hb0 : val b ≠ 0)
+    (hr : |val a / val b| ≤ 2 ^ (1023 : ℤ)) : Fin64 (a / b) := by
+  unfold Fin64 ExecFloat.Binary.isFinite
+  rw [ExecFloat.Binary.toModel_hDiv]
+  refine Model.isFinite_div_of_abs_div_le_posMaxFinite _ _ fmt_ieee ha hb ?_ (hr.trans big_le_posMax)
+  cases hz : (ExecFloat.Binary.toModel b).isZero
+  · rfl
+  · exact absurd (Model.toReal_eq_zero_of_isZero _ hz) hb0
+
+theorem div_val (hb : Fin64 b) (h : Fin64 (a / b)) :
+    val (a / b) = Model.roundAt fmt (val a / val b) := by
+  have h' : (Model.div (ExecFloat.Binary.toModel a) (ExecFloat.Binary.toModel b)).isFinite = true := by
+    unfold Fin64 ExecFloat.Binary.isFinite at h; rwa [ExecFloat.Binary.toModel_hDiv] at h
+  unfold val ExecFloat.Binary.toReal
+  rw [ExecFloat.Binary.toModel_hDiv]
+  exact Model.toReal_div_eq_roundAt _ _ fmt_ieee hb h'
+
 theorem neg_fin (ha : Fin64 a) : Fin64 (-a) := by
   unfold Fin64; rw [ExecFloat.Binary.isFinite_neg]; exact ha
 

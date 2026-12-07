@@ -10,6 +10,7 @@ import Mathri.NoFma.Cosf
 import Mathri.NoFma.Sin
 import Mathri.Cos.NoFma
 import Mathri.Cos.NoFmaCR
+import Mathri.Tan.NoFma
 import Mathri.Gen.All
 
 namespace Mathri.NoFma
@@ -41,6 +42,9 @@ def forCos64 (c : Mathri.Cos.CertifiedCos64) : Option Mathri.Cos.CertifiedCos64 
 def forCos64CR (c : Mathri.Cos.CertifiedCos64CR) : Option Mathri.Cos.CertifiedCos64CR :=
   if c.fn.body.hasFma then some (Mathri.Cos.cosCROf c) else none
 
+def forTan64 (c : Mathri.Tan.CertifiedTan64) : Option Mathri.Tan.CertifiedTan64 :=
+  if c.fn.body.hasFma then Mathri.Tan.tanOf c else none
+
 /-- What a target without FMA runs for one function: its variant, the function itself when it has
 no FMA, or nothing. -/
 def pick {F : Type} (f : F) (v : Option F) (hasFma : F → Bool) : Option F :=
@@ -62,6 +66,7 @@ def fns64 : List Mathri.IR.Fn1D :=
   (Mathri.Gen.all64.filterMap fun c => (pick c (forSin64 c) (·.fn.body.hasFma)).map (·.fn)) ++
   (Mathri.Gen.allCR64.filterMap fun c => (pick c (forSin64CR c) (·.fn.body.hasFma)).map (·.fn)) ++
   (Mathri.Gen.allCos64.filterMap fun c => (pick c (forCos64 c) (·.fn.body.hasFma)).map (·.fn)) ++
-  (Mathri.Gen.allCosCR64.filterMap fun c => (pick c (forCos64CR c) (·.fn.body.hasFma)).map (·.fn))
+  (Mathri.Gen.allCosCR64.filterMap fun c => (pick c (forCos64CR c) (·.fn.body.hasFma)).map (·.fn)) ++
+  (Mathri.Gen.allTan64.filterMap fun c => (pick c (forTan64 c) (·.fn.body.hasFma)).map (·.fn))
 
 end Mathri.NoFma

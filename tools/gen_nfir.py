@@ -7,7 +7,7 @@ FMA-free floating-point steps (`nfPHR`) and the dispatch (`nfSinG`), `let` by `l
 Lean models, so that each eval lemma is `simp only [Exp.evalP, Env.get]` and `rfl`.
 
 `CRIR.lean` holds the kernel of the correctly rounded fast path (`nfCRKer`): the same steps, the
-two parts kept apart for Ziv's test.
+two parts kept apart for Ziv's test, and those two parts alone (`nfCRKP`, for `tan`).
 
     tools/gen_nfir.py            # writes Mathri/NoFma/FastIR.lean and Mathri/NoFma/CRIR.lean
 """
@@ -50,6 +50,7 @@ KCR.let('t', KER_T_SRC)
 KCR.let('e', 'mul64(s0, f64(wE60))')
 KCR.let('lb', 'add64(s0, sub64(t, e))')
 KCR.let('ub', 'add64(s0, add64(t, e))')
+KCR_PAIR = 'pair(s0, t)'
 KCR_FINAL = 'ite(ult(w64(0), xor(bits64(lb), bits64(ub))), ofBits64(w64(0x7ff8000000000000)), lb)'
 
 # Payne–Hanek: the integer part of `gen_d1ir.PH`, then `nfPHF`.
@@ -145,13 +146,24 @@ namespace Mathri.NoFma
 
 open Mathri.IR Mathri.Sin Mathri.F64 FloatLib.Floats
 
+/-- The kernel without FMA before its test, `(s0, t)` (`nfCRKP`). In the context `[rl, rh, i, …]`. -/
+def nfCRKPIR (ws : List (BitVec 64)) {Γ : List Ty} :
+    Exp (.f64 :: .f64 :: .u32 :: Γ) (.tup [.f64, .f64]) :=
+PBODY
+
+set_option maxRecDepth 100000 in
+theorem nfCRKPIR_eval (ws : List (BitVec 64)) {Γ : List Ty} (i : BitVec 32) (rh rl : Binary64)
+    (ρ : Env Γ) : (nfCRKPIR ws (Γ := Γ)).evalP (fun w => ExecFloat.Binary.ofNatBits w)
+      (.cons rl (.cons rh (.cons i ρ))) = ((nfCRKP ws i rh rl).1, (nfCRKP ws i rh rl).2, ()) := by
+  simp only [nfCRKPIR, Exp.evalP, Env.get, nfCRKP, nfKS, hi, hiWord]
+
 /-- The correctly rounded kernel without FMA. In the context `[rl, rh, i, …]`. -/
 def nfCRKerIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
 KERBODY
 
 theorem nfCRKerIR_eval (ws : List (BitVec 64)) : D1KerIR (nfCRKerIR ws) (nfCRKer ws) := by
   intro Γ i rh rl ρ
-  simp only [nfCRKerIR, Exp.evalP, Env.get, nfCRKer, nfKS, hi, hiWord, decide_eq_true_eq]
+  simp only [nfCRKerIR, Exp.evalP, Env.get, nfCRKer, nfCRKP, nfKS, hi, hiWord, decide_eq_true_eq]
   rfl
 
 end Mathri.NoFma
@@ -168,10 +180,12 @@ def main():
            .replace('PHBODY', NPH.emit('ite(ult(ux, w64(0x8000000000000000)), y, neg64(y))'))
            .replace('TOPBODY', whole))
     src = src.replace('KTY', KTY).replace('KER_T', KER_T).replace('POOL', POOL)
-    with open(OUT, 'w') as f:
+    with open(OUT, 'w', encoding='utf-8', newline='\n') as f:
         f.write(src)
-    with open(OUT_CR, 'w') as f:
-        f.write(SRC_CR.replace('KERBODY', KCR.emit(KCR_FINAL)))
+    with open(OUT_CR, 'w', encoding='utf-8', newline='\n') as f:
+        P = Prog(KCR.ctx)
+        P.lets = [x for x in KCR.lets if x[0] not in ('e', 'lb', 'ub')]
+        f.write(SRC_CR.replace('PBODY', P.emit(KCR_PAIR)).replace('KERBODY', KCR.emit(KCR_FINAL)))
 
 
 if __name__ == '__main__':

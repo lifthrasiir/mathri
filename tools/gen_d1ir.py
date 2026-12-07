@@ -45,7 +45,7 @@ def var(i):
 
 UNARY = {'neg64': '.neg64', 'bits64': '.bits64', 'ofBits64': '.ofBits64', 'cvt64': '.cvt64',
          'trunc': '.trunc', 'zext': '.zext', 'rnd': '.rnd', 'ext': '.ext'}
-BINARY = {'add64': '.add64', 'sub64': '.sub64', 'mul64': '.mul64', 'iadd': '.iadd', 'isub': '.isub',
+BINARY = {'add64': '.add64', 'sub64': '.sub64', 'mul64': '.mul64', 'div64': '.div64', 'iadd': '.iadd', 'isub': '.isub',
           'imul': '.imul', 'and_': '.and', 'or_': '.or', 'xor': '.xor', 'ult': '.ult', 'mul32': '.mul'}
 
 
@@ -82,6 +82,8 @@ def emit_node(n, ctx):
         return f'.word ({hex(a[0].value) if a[0].value > 9 else a[0].value}#32)'
     if f == 'table':
         return f'.table {a[0].id} ({emit_node(a[1], ctx)})'
+    if f == 'pair':  # a tuple of two components
+        return f'.tcons ({emit_node(a[0], ctx)}) (.tcons ({emit_node(a[1], ctx)}) .tnil)'
     if f == 'lean':  # a Lean expression in the current context
         return a[0].value
     raise ValueError(f)
@@ -347,7 +349,7 @@ def main():
             .replace('PHBODY', PH.emit('ite(ult(ux, w64(0x8000000000000000)), y, neg64(y))'))
             .replace('TOPBODY', whole))
     src = src.replace('KTY', KTY).replace('KER_T', KER_T).replace('POOL', POOL)
-    with open(OUT, 'w') as f:
+    with open(OUT, 'w', encoding='utf-8', newline='\n') as f:
         f.write(src)
 
 

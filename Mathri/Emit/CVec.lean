@@ -199,6 +199,8 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
   | .sub64 a b, ns => bin "sub" .f64 a b ns
   | .mul a b, ns => bin "mul" .f32 a b ns
   | .mul64 a b, ns => bin "mul" .f64 a b ns
+  | .div a b, ns => bin "div" .f32 a b ns
+  | .div64 a b, ns => bin "div" .f64 a b ns
   | @Exp.xor _ n a b, ns => bin "xor" (.bv n) a b ns
   | @Exp.and _ n a b, ns => bin "and" (.bv n) a b ns
   | @Exp.or _ n a b, ns => bin "or" (.bv n) a b ns
@@ -712,6 +714,7 @@ static inline __attribute__((unused, always_inline)) {t} mv_gather_u{w}x{L}(cons
     for e in ["f32", "f64"] do
       let t := s!"mv_{e}x{L}"
       o := o ++ s!"{f} {t} mv_neg_{e}x{L}({t} a) \{ return -a; }\n"
+      o := o ++ s!"{f} {t} mv_div_{e}x{L}({t} a, {t} b) \{ return a / b; }\n"
     o := o ++ s!"{f} mv_f32x{L} mv_abs_f32x{L}(mv_f32x{L} a) \{ return (mv_f32x{L})((mathri_u32x{L})a & 0x7fffffffu); }\n"
     for e in ["u32", "u64"] do
       let t := s!"mv_{e}x{L}"

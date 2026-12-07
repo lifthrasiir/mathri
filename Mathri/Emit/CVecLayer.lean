@@ -101,6 +101,7 @@ def x86Regs (isa : Isa) (R : Nat) : String := Id.run do
     match e with
     | .f32 | .f64 =>
       o := o ++ s!"{fn} {t} mr_mul_{e.n}_{R}({t} a, {t} b) \{ return ({t}){p}mul_{s}({A "a"}, {A "b"}); }\n"
+      o := o ++ s!"{fn} {t} mr_div_{e.n}_{R}({t} a, {t} b) \{ return ({t}){p}div_{s}({A "a"}, {A "b"}); }\n"
       o := o ++ s!"{fn} {t} mr_fma_{e.n}_{R}({t} a, {t} b, {t} c) \{ return ({t}){p}fmadd_{s}({A "a"}, {A "b"}, {A "c"}); }\n"
       let z := if e == .f32 then "-0.0f" else "-0.0"
       o := o ++ s!"{fn} {t} mr_neg_{e.n}_{R}({t} a) \{ return ({t}){p}xor_{s}({A "a"}, {p}set1_{s}({z})); }\n"
@@ -260,6 +261,7 @@ def neonRegs (isa : Isa) (R : Nat) : String := Id.run do
     match e with
     | .f32 | .f64 =>
       o := o ++ s!"{fn} {t} mr_mul_{e.n}_{R}({t} a, {t} b) \{ return ({t})vmul{q}_{e.n}({A "a"}, {A "b"}); }\n"
+      o := o ++ s!"{fn} {t} mr_div_{e.n}_{R}({t} a, {t} b) \{ return ({t})vdiv{q}_{e.n}({A "a"}, {A "b"}); }\n"
       o := o ++ s!"{fn} {t} mr_fma_{e.n}_{R}({t} a, {t} b, {t} c) \{ return ({t})vfma{q}_{e.n}({A "c"}, {A "a"}, {A "b"}); }\n"
       o := o ++ s!"{fn} {t} mr_neg_{e.n}_{R}({t} a) \{ return ({t})vneg{q}_{e.n}({A "a"}); }\n"
       o := o ++ s!"{fn} {t} mr_abs_{e.n}_{R}({t} a) \{ return ({t})vabs{q}_{e.n}({A "a"}); }\n"
@@ -349,7 +351,7 @@ def typeLevel (isa : Isa) (L : Nat) : String := Id.run do
   for e in es do
     let (R, P) := rep isa e L
     let t := vt e L
-    let ops2 : List String := if e.isF then ["add", "sub", "mul"]
+    let ops2 : List String := if e.isF then ["add", "sub", "mul", "div"]
       else ["add", "sub", "mul", "and", "or", "xor"] ++ (if e == .u64 then ["mulw", "mulh"] else [])
     for n in ops2 do
       o := o ++ s!"{fn} {t} mv_{n}_{e.n}x{L}({t} a, {t} b) \{ {perReg t P fun i => s!"mr_{n}_{e.n}_{R}({reg P i "a"}, {reg P i "b"})"} }\n"
