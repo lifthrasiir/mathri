@@ -81,6 +81,7 @@ import Mathri.TMD.Cos
 import Mathri.TMD.Cosf
 import Mathri.TMD.Tanf
 import Mathri.TMD.Tan
+import Mathri.TMD.Pif
 import Mathri.Emit.C
 import Mathri.Emit.CVec
 import Mathri.Gen.All
@@ -128,3 +129,4 @@ import Mathri.Tan.F32Tiny
 import Mathri.Tan.F32
 import Mathri.Tan.F32Fn
 import Mathri.Tan.F32Inst
+import Mathri.Pi.Spec
