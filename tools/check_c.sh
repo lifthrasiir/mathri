@@ -1,6 +1,7 @@
 #!/bin/zsh
 # Emit the certified C, check the build contract, run the exhaustive test of every function on its
-# whole domain, the test of its SPMD version against it, and the differential test of the printer.
+# whole domain, the test of its SPMD version against it, the test of the rounding-mode guard, and the
+# differential test of the printer.
 # Usage: tools/check_c.sh [OUTDIR]   (default build/c)
 # With NOFMA=1 (default OUTDIR build/c-nofma) the C is compiled with -DMATHRI_NO_FMA, as for a target
 # without FMA: the functions that exist only with FMA (manifest field `fma`) are skipped, the object
@@ -64,6 +65,15 @@ while read -r name M p req; do
       "$out/vec_$name" $ncpu
     done
   done
+done < "$out/manifest.txt"
+
+# Rounding modes: in RU, RD and RZ every function and its SPMD versions give the RN bits (the guard),
+# and the guard compiles away with -DMATHRI_RM_GUARD=0.
+$CC $CFLAGS -DMATHRI_RM_GUARD=0 -c "$out/mathri.c" -o "$out/mathri_norm.o"
+while read -r name M p req; do
+  [[ $nofma == 1 && $req == fma ]] && continue
+  $CC $CFLAGS -frounding-math -DFN=$name -I"$out" tests/rmode.c "$out/mathri.o" -o "$out/rmode_$name"
+  "$out/rmode_$name" 1048576
 done < "$out/manifest.txt"
 
 # Differential: the C against FloatLib's semantics, bit for bit (NaN payloads included, which match

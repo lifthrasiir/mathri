@@ -12,7 +12,10 @@ Build contract, enforced by the prelude where C can see it:
 * no contraction: `#pragma STDC FP_CONTRACT OFF` (not printed for GCC, which ignores it and warns),
   and the documented flag `-ffp-contract=off` for compilers that ignore the pragma (GCC);
 * not `-ffast-math` (`#error` on `__FAST_MATH__`);
-* round-to-nearest-even, the C default; the functions do not change the environment.
+* round-to-nearest-even while the program runs: with `MATHRI_RM_GUARD` (the default) each public
+  function checks the mode on entry (FPCR on AArch64, one probe addition on x86) and in any other
+  mode runs itself again in round-to-nearest and restores the mode (`guarded`); without it the
+  caller must stay in round-to-nearest. The exception flags are left unspecified.
 
 * `int` no wider than 32 bits (`#error` otherwise), so `uint32_t` arithmetic is not promoted to a
   signed type and wraps modulo `2^32`;
@@ -501,6 +504,63 @@ def prelude : String := "#include <stdint.h>
 #pragma STDC FP_CONTRACT OFF
 #endif
 
+/* The rounding-mode guard: the proofs hold in round-to-nearest, so with MATHRI_RM_GUARD (the
+   default) every function checks the mode on entry and, in any other, sets round-to-nearest, calls
+   itself again and restores the mode (on x86 the rounding bits only, keeping the flags raised
+   meanwhile). -DMATHRI_RM_GUARD=0 drops it for callers that never leave round-to-nearest. */
+#ifndef MATHRI_RM_GUARD
+#define MATHRI_RM_GUARD 1
+#endif
+#if MATHRI_RM_GUARD
+#if defined(__aarch64__)
+typedef uint64_t mathri_rm_t;
+static inline __attribute__((always_inline)) mathri_rm_t mathri_rm_get(void) {
+  uint64_t c;
+  __asm__ volatile(\"mrs %0, fpcr\" : \"=r\"(c));
+  return c;
+}
+#define MATHRI_RM_NOT_RN() ((mathri_rm_get() & (UINT64_C(3) << 22)) != 0)
+static inline mathri_rm_t mathri_rm_set_rn(void) {
+  uint64_t c = mathri_rm_get();
+  __asm__ volatile(\"msr fpcr, %0\" : : \"r\"(c & ~(UINT64_C(3) << 22)) : \"memory\");
+  return c;
+}
+static inline void mathri_rm_restore(mathri_rm_t c) {
+  __asm__ volatile(\"msr fpcr, %0\" : : \"r\"(c) : \"memory\");
+}
+#elif defined(__x86_64__) || defined(__i386__)
+/* Reading MXCSR costs about 4.7 ns per call in throughput on Zen 5; one addition tells the mode
+   instead: {1, -1} + {1.5*2^-24, -1.5*2^-24} is {1+u, -(1+u)} (u = 2^-23) in round-to-nearest
+   only (RU {1+u, -1}, RD {1, -(1+u)}, RZ {1, -1}). It raises the inexact flag. */
+typedef float mathri_rm_v4f __attribute__((vector_size(16)));
+static inline __attribute__((always_inline)) int mathri_rm_not_rn(void) {
+  mathri_rm_v4f a = {1.0f, -1.0f, 0.0f, 0.0f}, b = {0x1.8p-24f, -0x1.8p-24f, 0.0f, 0.0f};
+  uint64_t u;
+  __asm__ volatile(\"addps %1, %0\" : \"+x\"(a) : \"x\"(b));
+  __builtin_memcpy(&u, &a, 8);
+  return u != UINT64_C(0xbf8000013f800001);
+}
+#define MATHRI_RM_NOT_RN() mathri_rm_not_rn()
+typedef uint32_t mathri_rm_t;
+static inline __attribute__((always_inline)) mathri_rm_t mathri_rm_get(void) {
+  uint32_t c;
+  __asm__ volatile(\"stmxcsr %0\" : \"=m\"(c));
+  return c;
+}
+static inline mathri_rm_t mathri_rm_set_rn(void) {
+  uint32_t c = mathri_rm_get(), n = c & ~0x6000u;
+  __asm__ volatile(\"ldmxcsr %0\" : : \"m\"(n) : \"memory\");
+  return c;
+}
+static inline void mathri_rm_restore(mathri_rm_t c) {
+  uint32_t n = (mathri_rm_get() & ~0x6000u) | (c & 0x6000u);
+  __asm__ volatile(\"ldmxcsr %0\" : : \"m\"(n) : \"memory\");
+}
+#else
+#error \"mathri: no rounding-mode guard for this target; define MATHRI_RM_GUARD=0 and call in round-to-nearest only\"
+#endif
+#endif
+
 static inline uint32_t mathri_bits(float f) {
   union { float f; uint32_t u; } v;
   v.f = f;
@@ -534,6 +594,19 @@ def usesFma (text : String) : Bool :=
 def fmaGuard (text : String) : String :=
   if usesFma text then "#if MATHRI_FMA\n" ++ text ++ "#endif\n" else text
 
+/-- A public function `rty name(aty x)` with body `lines`, behind the rounding-mode guard: a cold
+`name__rn` sets round-to-nearest around a second call, and the empty `asm` statements keep the
+computation between the mode's change and its restoration. -/
+def guarded (rty name aty : String) (lines : Array String) : String :=
+  s!"#if MATHRI_RM_GUARD\n{rty} {name}({aty} x);\n" ++
+  s!"static __attribute__((noinline, cold)) {rty} {name}__rn({aty} x) \{\n" ++
+  "  mathri_rm_t c = mathri_rm_set_rn();\n  __asm__ volatile(\"\" : \"+m\"(x));\n" ++
+  s!"  {rty} r = {name}(x);\n" ++
+  "  __asm__ volatile(\"\" : \"+m\"(r));\n  mathri_rm_restore(c);\n  return r;\n}\n#endif\n" ++
+  s!"{rty} {name}({aty} x) \{\n" ++
+  s!"#if MATHRI_RM_GUARD\n  if (__builtin_expect(MATHRI_RM_NOT_RN(), 0)) return {name}__rn(x);\n#endif\n" ++
+  "\n".intercalate (indent lines).toList ++ "\n}\n"
+
 /-- The functions of a file printed so far: `(name, definition)`. -/
 abbrev Funs := Array (String × String)
 
@@ -543,22 +616,21 @@ structure Printed where
   helpers : String
   defn : String
 
-/-- The definition of a public function `head`, and the functions it calls that `funs` does not
-hold yet. -/
-def defn {Γ : List Ty} {t : Ty} (head : String) (body : Exp Γ t) (ns : List (List String))
+/-- The definition of a public function `rty name(rty x)`, behind the rounding-mode guard
+(`guarded`), and the functions it calls that `funs` does not hold yet. -/
+def defn {Γ : List Ty} {t : Ty} (rty name : String) (body : Exp Γ t) (ns : List (List String))
     (funs : Funs) : Except String (Printed × Funs) := do
   let (lines, st) ← (tail body ns).run { funs }
   let lines := st.tabs.map (·.2.2) ++ lines
   let new := (st.funs.extract funs.size st.funs.size).toList.map (fmaGuard <| ·.2 ++ "\n")
-  return (⟨"".intercalate new, head ++ " {\n" ++ "\n".intercalate (indent lines).toList ++ "\n}\n"⟩,
-    st.funs)
+  return (⟨"".intercalate new, guarded rty name rty lines⟩, st.funs)
 
 /-- One `float name(float x)` definition. -/
 def fn1 (f : Fn1) (funs : Funs := #[]) : Except String (Printed × Funs) :=
-  defn s!"float {f.name}(float x)" f.body [["x"]] funs
+  defn "float" f.name f.body [["x"]] funs
 
 /-- One `double name(double x)` definition. -/
 def fn1d (f : Fn1D) (funs : Funs := #[]) : Except String (Printed × Funs) :=
-  defn s!"double {f.name}(double x)" f.body [["x"]] funs
+  defn "double" f.name f.body [["x"]] funs
 
 end Mathri.Emit

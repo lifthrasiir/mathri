@@ -1,6 +1,7 @@
 #!/bin/zsh
 # Emit the certified C and check every binary64 function (manifest64.txt) against its promise on
-# random and targeted inputs, with MPFR as the reference (its cos for the functions mathri_cos*).
+# random and targeted inputs, with MPFR as the reference (its cos for the functions mathri_cos*), its
+# SPMD versions against it, the rounding-mode guard, and the differential test of the printer.
 # Usage: tools/check_c64.sh [OUTDIR [N]]   (default build/c, 200000 inputs per class and thread)
 # With SIN_WC naming CORE-MATH's src/binary64/sin/sin.wc (and COS_WC its cos/cos.wc), the correctly
 # rounded functions are also run on its hard-to-round inputs.
@@ -65,6 +66,16 @@ while read -r name p req; do
       else "$out/vec64_$name" $n $ncpu < /dev/null; fi
     done
   done
+done < "$out/manifest64.txt"
+
+# Rounding modes: in RU, RD and RZ every function and its SPMD versions give the RN bits (the guard),
+# and the guard compiles away with -DMATHRI_RM_GUARD=0.
+$CC $CFLAGS -DMATHRI_RM_GUARD=0 -c "$out/mathri.c" -o "$out/mathri_norm.o"
+while read -r name p req; do
+  [[ $nofma == 1 && $req == fma ]] && continue
+  $CC $CFLAGS -frounding-math -DMATHRI_TEST_F64 -DFN=$name -I"$out" tests/rmode.c "$out/mathri.o" \
+    -o "$out/rmode_$name"
+  "$out/rmode_$name" $([[ $name == *cr_acc ]] && print 16384 || print 262144)
 done < "$out/manifest64.txt"
 
 # Differential: the C against FloatLib's semantics, bit for bit.
