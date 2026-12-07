@@ -225,8 +225,6 @@ def main():
     ap.add_argument("--cos", action="store_true",
                     help="cos: reduction around the odd multiples of π/2 with halved constants")
     args = ap.parse_args()
-    if args.cos and args.full:
-        ap.error("--cos has no Payne–Hanek path yet")
 
     p, M = args.p, F(args.M)
     m = (args.deg - 1) // 2  # coefficients after the leading 1

@@ -16,6 +16,7 @@ import Mathri.Gen.MathriSinfP3Cut4
 import Mathri.Gen.MathriSinfCR
 import Mathri.Gen.MathriCosfP0M32768
 import Mathri.Gen.MathriCosfP0
+import Mathri.Gen.MathriCosfP3
 import Mathri.Gen.MathriCosfP3M256
 import Mathri.Gen.MathriCosfP3M32768
 import Mathri.Gen.MathriCosfP5M256
@@ -62,6 +63,7 @@ def allCos : List Mathri.Cos.CertifiedCos := [
 ]
 
 def allCosFull : List Mathri.Cos.CertifiedCosFull := [
+  MathriCosfP3.certified,
   MathriCosfP0.certified
 ]
 

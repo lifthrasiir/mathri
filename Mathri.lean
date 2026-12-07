@@ -106,5 +106,7 @@ import Mathri.Cos.F32Q
 import Mathri.Cos.F32QInst
 import Mathri.Cos.F32CW
 import Mathri.Cos.F32CWInst
+import Mathri.Cos.F32PH
+import Mathri.Cos.F32FullInst
 import Mathri.Cos.F32CR
 import Mathri.Cos.F32CRFaithful
