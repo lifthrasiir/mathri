@@ -39,6 +39,19 @@ structure CertifiedCosFull where
   theorem_ : String
   sound : CosSpecFull fn.run p
 
+/-- The binary32 correctly rounded promise: `RN(cos x)` on every finite input, NaN on NaN and
+infinities. -/
+def CosSpecCR (f : Binary32 → Binary32) : Prop :=
+  (∀ x : Binary32, F32.Fin32 x →
+    F32.Fin32 (f x) ∧ F32.val (f x) = Formats.BinaryInterchange.Model.roundAt F32.fmt (Real.cos (F32.val x))) ∧
+  (∀ x : Binary32, ¬ F32.Fin32 x → ExecFloat.Binary.isNaN (f x) = true)
+
+/-- A binary32 MathriIR function together with its `CosSpecCR`. -/
+structure CertifiedCosCR where
+  fn : Mathri.IR.Fn1
+  theorem_ : String
+  sound : CosSpecCR fn.run
+
 /-- The binary64 `Full` promise: within `2^p` binary64 ulp of `cos` on every finite input, NaN on
 NaN and infinities. -/
 def CosSpec64 (f : Binary64 → Binary64) (p : ℤ) : Prop :=

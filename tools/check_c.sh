@@ -34,14 +34,14 @@ mpfr=${MPFR_PREFIX:-$(brew --prefix 2>/dev/null || print /usr/local)}
 while read -r name M p req; do
   [[ $nofma == 1 && $req == fma ]] && continue
   print -n "$name: "
+  fdef=()
+  [[ $name == mathri_cosf* ]] && fdef=(-DMATHRI_TEST_COS)
   if [[ $p == cr ]]; then
-    $CC $CFLAGS -D_POSIX_C_SOURCE=200809L -DFN=$name -I"$out" -I"$mpfr/include" \
+    $CC $CFLAGS -D_POSIX_C_SOURCE=200809L -DFN=$name $fdef -I"$out" -I"$mpfr/include" \
       tests/exhaustive_sinf_cr.c "$out/mathri.o" -L"$mpfr/lib" -lmpfr -lgmp -lpthread \
       -o "$out/exhaustive_$name"
     "$out/exhaustive_$name" $ncpu
   else
-    fdef=()
-    [[ $name == mathri_cosf* ]] && fdef=(-DMATHRI_TEST_COS)
     $CC $CFLAGS -D_POSIX_C_SOURCE=200809L -DFN=$name $fdef -I"$out" tests/exhaustive_sinf.c "$out/mathri.o" \
       -lm -lpthread -o "$out/exhaustive_$name"
     "$out/exhaustive_$name" $M $p $ncpu

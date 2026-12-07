@@ -1,6 +1,7 @@
 /* Exhaustive check of a correctly rounded binary32 sin: every one of the 2^32 words against MPFR's
  * sin rounded to binary32 (nearest-even, with binary32's subnormals), bit for bit.  NaN and
  * infinities must give NaN, and ±0 must come back as they are.  Build: see tools/check_c.sh.
+ * With -DMATHRI_TEST_COS the same for cos, where ±0 give 1 as any finite word.
  */
 #include <math.h>
 #include <mpfr.h>
@@ -14,6 +15,14 @@
 
 #ifndef FN
 #error "build with -DFN=<function name>"
+#endif
+
+#ifdef MATHRI_TEST_COS
+#define MPFR_REF mpfr_cos
+#define ZERO_KEPT 0
+#else
+#define MPFR_REF mpfr_sin
+#define ZERO_KEPT 1
 #endif
 
 static float f_of(uint32_t u) { float f; memcpy(&f, &u, 4); return f; }
@@ -35,9 +44,9 @@ static void *run(void *arg) {
     float yf = FN(xf);
     j->n++;
     if (!isfinite(xf)) { if (!isnan(yf)) j->special++; continue; }
-    if (xf == 0) { if (u_of(yf) != w) j->special++; continue; }
+    if (ZERO_KEPT && xf == 0) { if (u_of(yf) != w) j->special++; continue; }
     mpfr_set_flt(x, xf, MPFR_RNDN); /* exact */
-    int inex = mpfr_sin(y, x, MPFR_RNDN);
+    int inex = MPFR_REF(y, x, MPFR_RNDN);
     mpfr_subnormalize(y, inex, MPFR_RNDN);
     float want = mpfr_get_flt(y, MPFR_RNDN); /* exact */
     if (u_of(yf) != u_of(want)) {

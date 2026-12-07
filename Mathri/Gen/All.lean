@@ -16,6 +16,7 @@ import Mathri.Gen.MathriSinfP3Cut4
 import Mathri.Gen.MathriSinfCR
 import Mathri.Gen.MathriCosfP0M32768
 import Mathri.Gen.MathriCosfP0
+import Mathri.Gen.MathriCosfCR
 import Mathri.Gen.MathriSinP0
 import Mathri.Gen.MathriSinP2
 import Mathri.Gen.MathriSinP10
@@ -58,6 +59,10 @@ def allCosFull : List Mathri.Cos.CertifiedCosFull := [
   MathriCosfP0.certified
 ]
 
+def allCosCR : List Mathri.Cos.CertifiedCosCR := [
+  MathriCosfCR.certified
+]
+
 def all64 : List Mathri.Sin.CertifiedSin64 := [
   MathriSinP0.certified,
   MathriSinP2.certified,
@@ -86,7 +91,7 @@ def allCosCR64 : List Mathri.Cos.CertifiedCos64CR := [
 /-- Every certified function, for the printer and the tests. -/
 def fns : List Mathri.IR.Fn1 :=
   all.map (·.fn) ++ allFull.map (·.fn) ++ allCR.map (·.fn) ++ allCos.map (·.fn) ++
-    allCosFull.map (·.fn)
+    allCosFull.map (·.fn) ++ allCosCR.map (·.fn)
 
 /-- Every certified binary64 function. -/
 def fns64 : List Mathri.IR.Fn1D :=

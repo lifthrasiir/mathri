@@ -7,8 +7,9 @@ for correct rounding); `T` is `fma` for a function that exists only with hardwar
 Usage: lake env lean --run MathriEmit.lean DIR
 
 Only `CertifiedSin`, `CertifiedSinFull`, `CertifiedSinCR`, `CertifiedCos`, `CertifiedCosFull`,
-`CertifiedSin64`, `CertifiedSin64CR`, `CertifiedCos64` and `CertifiedCos64CR` values are printed, and building one needs its proof, so this program
-does not build unless every proof below it does.
+`CertifiedCosCR`, `CertifiedSin64`, `CertifiedSin64CR`, `CertifiedCos64` and `CertifiedCos64CR`
+values are printed, and building one needs its proof, so this program does not build unless every
+proof below it does.
 
 FMA: a function whose program has an FMA is printed under `#if MATHRI_FMA` (hardware FMA), followed
 by `#else` and its FMA-free variant (`Mathri.NoFma`, a program with no FMA proved to keep the same
@@ -139,6 +140,21 @@ def entryCosFull (c : Mathri.Cos.CertifiedCosFull) : Entry where
   nf := variant c.fn.name (Mathri.NoFma.forCosFull c) (·.fn.name) (fun v => v.p == c.p)
     (·.fn.body.hasFma) fun v => ⟨fun fs => fn1 v.fn fs, fun L fs => Vec.fn1 L v.fn fs, v.theorem_⟩
 
+def entryCosCR (c : Mathri.Cos.CertifiedCosCR) : Entry where
+  name := c.fn.name
+  code := fun fs => fn1 c.fn fs
+  proto := s!"float {c.fn.name}(float x)"
+  vcode := fun L fs => Vec.fn1 L c.fn fs
+  vproto := Vec.proto1 c.fn.name
+  lanes := Vec.lanes32
+  doc := s!"/* {c.fn.name}: for every finite binary32 x the result is cos(x) correctly rounded to
+   nearest-even; NaN and infinities give NaN.
+   Lean: {c.theorem_} (axiom: Mathri.TMD.cosf_tmd) */\n"
+  manifest := s!"{c.fn.name} full cr"
+  fma := c.fn.body.hasFma
+  nf := variant c.fn.name (Mathri.NoFma.forCosCR c) (·.fn.name) (fun _ => true)
+    (·.fn.body.hasFma) fun v => ⟨fun fs => fn1 v.fn fs, fun L fs => Vec.fn1 L v.fn fs, v.theorem_⟩
+
 def entry64 (c : CertifiedSin64) : Entry where
   name := c.fn.name
   code := fun fs => fn1d c.fn fs
@@ -208,6 +224,7 @@ def entryCos64CR (c : Mathri.Cos.CertifiedCos64CR) : Entry where
 def certified : List Entry :=
   Mathri.Gen.all.map entry ++ Mathri.Gen.allFull.map entryFull ++ Mathri.Gen.allCR.map entryCR ++
     Mathri.Gen.allCos.map entryCos ++ Mathri.Gen.allCosFull.map entryCosFull ++
+    Mathri.Gen.allCosCR.map entryCosCR ++
     Mathri.Gen.all64.map entry64 ++ Mathri.Gen.allCR64.map entry64CR ++
     Mathri.Gen.allCos64.map entryCos64 ++ Mathri.Gen.allCosCR64.map entryCos64CR
 
