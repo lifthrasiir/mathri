@@ -124,13 +124,13 @@ theorem roundAt_c64Val (R : ℕ × Bool) :
   · rw [ite_eq_left h, ite_eq_left h, neg_div, Model.roundAt_neg_nearest]; ring
   · rw [ite_eq_right h, ite_eq_right h]; ring
 
-/-- **The input of the accurate path**: on a finite `x` with `|x| ≥ 2^-27`, the biased exponent
-`E` of its word lies in `[996, 2046]`, `|x| = (F + 2^52)·2^(E-1075)` for the fraction `F`, and the
-sign bit gives the sign of `x`. -/
-theorem acc_word_input {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|) :
+/-- **The input of an accurate path**: on a finite `x` with `|x| ≥ 2^-k`, the biased exponent
+`E` of its word lies in `[1023 - k, 2046]`, `|x| = (F + 2^52)·2^(E-1075)` for the fraction `F`, and
+the sign bit gives the sign of `x`. -/
+theorem acc_word_input_k {k : ℕ} (hk : k ≤ 1022) {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ k ≤ |val x|) :
     let w := ExecFloat.Binary.toNatBits x
     let E := w / 2 ^ 52 % 2048
-    996 ≤ E ∧ E ≤ 2046 ∧
+    1023 - k ≤ E ∧ E ≤ 2046 ∧
       |val x| * 128 * 2 ^ (2046 - E) * 2 ^ 280 = ((w % 2 ^ 52 + 2 ^ 52 : ℕ) : ℝ) * 2 ^ 1258 ∧
       val x = (if w / 2 ^ 63 = 1 then -1 else 1) * |val x| := by
   intro w E
@@ -145,10 +145,10 @@ theorem acc_word_input {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val 
     have := model_abs_toReal_lt_of_expField_eq_zero m (by rw [hEf]; exact h0)
     have hv : val x = m.toReal := by rw [← hm]; rfl
     rw [← hv] at this
-    have : (1 : ℝ) / 2 ^ 27 < 2 ^ (-1022 : ℤ) := lt_of_le_of_lt hlo this
-    have h2 : (2 : ℝ) ^ (-1022 : ℤ) < 1 / 2 ^ 27 := by
+    have : (1 : ℝ) / 2 ^ k < 2 ^ (-1022 : ℤ) := lt_of_le_of_lt hlo this
+    have h2 : (2 : ℝ) ^ (-1022 : ℤ) ≤ 1 / 2 ^ k := by
       rw [zpow_neg, one_div, show (2 : ℝ) ^ (1022 : ℤ) = 2 ^ (1022 : ℕ) from zpow_natCast 2 1022]
-      exact inv_strictAnti₀ (by positivity) (pow_lt_pow_right₀ (by norm_num) (by norm_num))
+      exact inv_anti₀ (by positivity) (pow_le_pow_right₀ (by norm_num) hk)
     linarith
   have hE2047 : E ≠ 2047 := by
     have henc : fmt.encoding = .ieee := by decide
@@ -167,15 +167,15 @@ theorem acc_word_input {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val 
     by_cases hs : w / 2 ^ 63 = 1
     · rw [ite_eq_left hs, neg_one_mul, abs_neg, abs_of_pos hM0]
     · rw [ite_eq_right hs, one_mul, abs_of_pos hM0]
-  -- `E ≥ 996`
-  have hE996 : 996 ≤ E := by
+  -- `E ≥ 1023 - k`
+  have hE996 : 1023 - k ≤ E := by
     by_contra hlt
     have hM53 : M < 2 ^ ((E : ℤ) - 1022) := by
       rw [hMdef, show ((E : ℤ) - 1022) = 53 + ((E : ℤ) - 1075) by ring, zpow_add₀ (by norm_num)]
       gcongr
       exact_mod_cast (show 2 ^ 52 + w % 2 ^ 52 < 2 ^ 53 by omega)
-    have h27 : (2 : ℝ) ^ ((E : ℤ) - 1022) ≤ 1 / 2 ^ 27 :=
-      le_trans (zpow_le_zpow_right₀ (by norm_num) (by omega : (E : ℤ) - 1022 ≤ -27))
+    have h27 : (2 : ℝ) ^ ((E : ℤ) - 1022) ≤ 1 / 2 ^ k :=
+      le_trans (zpow_le_zpow_right₀ (by norm_num) (by omega : (E : ℤ) - 1022 ≤ -(k : ℤ)))
         (le_of_eq (by rw [zpow_neg, one_div]; norm_cast))
     rw [← habs] at hM53
     linarith
@@ -192,6 +192,17 @@ theorem acc_word_input {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val 
   · rw [habs]
     change val x = _ at hv
     rw [hv, mul_assoc]
+
+/-- **The input of the accurate path**: on a finite `x` with `|x| ≥ 2^-27`, the biased exponent
+`E` of its word lies in `[996, 2046]`, `|x| = (F + 2^52)·2^(E-1075)` for the fraction `F`, and the
+sign bit gives the sign of `x`. -/
+theorem acc_word_input {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|) :
+    let w := ExecFloat.Binary.toNatBits x
+    let E := w / 2 ^ 52 % 2048
+    996 ≤ E ∧ E ≤ 2046 ∧
+      |val x| * 128 * 2 ^ (2046 - E) * 2 ^ 280 = ((w % 2 ^ 52 + 2 ^ 52 : ℕ) : ℝ) * 2 ^ 1258 ∧
+      val x = (if w / 2 ^ 63 = 1 then -1 else 1) * |val x| :=
+  acc_word_input_k (k := 27) (by norm_num) hx hlo
 
 /-- **The range of the accurate magnitude**: a kernel result within `2^-126·|s|` of an `s` with
 `2^-61 ≤ |s| ≤ 1` has its magnitude `N` in `[2^162, 2^225)`. -/

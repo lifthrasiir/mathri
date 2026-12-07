@@ -19,11 +19,15 @@ set_option exponentiation.threshold 2000
 
 open Mathri.Gen.SinCR64Data
 
-/-- The reduction: the index `j = G/2^280 < 256`, whether `φ < 0` (up to `ε`), and `|φ|·2^224`. -/
-def c64Red (e m : ℕ) : ℕ × Bool × ℕ :=
-  let G := (m * (c64Bn / 2 ^ (2046 - e) % 2 ^ 288) + 2 ^ 279) % 2 ^ 288
+/-- The reduction by the constant `Bn` (`⌊2^1258/π⌋` for `sin`): the index `j = G/2^280 < 256`,
+whether `φ < 0` (up to `ε`), and `|φ|·2^224`. -/
+def c64RedB (Bn e m : ℕ) : ℕ × Bool × ℕ :=
+  let G := (m * (Bn / 2 ^ (2046 - e) % 2 ^ 288) + 2 ^ 279) % 2 ^ 288
   let Gm := G % 2 ^ 280
   (G / 2 ^ 280, decide (Gm < 2 ^ 279), (if Gm < 2 ^ 279 then 2 ^ 279 - Gm else Gm - 2 ^ 279) / 2 ^ 56)
+
+/-- The reduction of `sin`. -/
+def c64Red (e m : ℕ) : ℕ × Bool × ℕ := c64RedB c64Bn e m
 
 /-- The integer identity behind the reduction (`d1_ident` with a 288-bit window). -/
 theorem c64_ident (m Bn s : ℕ) :

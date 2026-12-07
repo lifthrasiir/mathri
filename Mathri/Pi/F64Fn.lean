@@ -83,16 +83,25 @@ def ppExact (t : Binary64) (i : BitVec 32) : Prop :=
 instance (t : Binary64) (i : BitVec 32) : Decidable (ppExact t i) :=
   inferInstanceAs (Decidable (_ < _))
 
-/-- The main path on `a = |x|`, with the word `ux` of `x`. -/
-def ppMain (ws : List (BitVec 64)) (fn : PiFn) (ux : BitVec 64) (a : Binary64) : Binary64 :=
+/-- The main path on `a = |x|`, with the word `ux` of `x`: the exact value from the table where
+`2a` is an integer, else `rest ux i t`. -/
+def ppMainG (fn : PiFn) (rest : BitVec 64 → BitVec 32 → Binary64 → Binary64) (ux : BitVec 64)
+    (a : Binary64) : Binary64 :=
   let t := (ppRed a).1
   let i := ppIdx (ppRed a).2
   if ppExact t i then
     ExecFloat.Binary.ofNatBits ((ppTab fn).getD (((i >>> 6) &&& 3#32).toNat % 4) 0 ^^^ ppSgn fn ux).toNat
-  else
-    ExecFloat.Binary.ofNatBits
-      (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (ppKer ws fn i (ppRH t) (ppRL t))) ^^^
-        ppSgn fn ux).toNat
+  else rest ux i t
+
+/-- The rest of the faithful main path: the kernel, with the sign. -/
+def ppRest (ws : List (BitVec 64)) (fn : PiFn) (ux : BitVec 64) (i : BitVec 32) (t : Binary64) :
+    Binary64 :=
+  ExecFloat.Binary.ofNatBits
+    (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (ppKer ws fn i (ppRH t) (ppRL t))) ^^^ ppSgn fn ux).toNat
+
+/-- The faithful main path. -/
+def ppMain (ws : List (BitVec 64)) (fn : PiFn) : BitVec 64 → Binary64 → Binary64 :=
+  ppMainG fn (ppRest ws fn)
 
 /-- The parity of an integer `|x| ≥ 2^52`, as the bit `0` or `1`. -/
 def ppPar (ax ux : BitVec 64) : BitVec 64 :=
@@ -111,16 +120,21 @@ def ppTiny : PiFn → Binary64 → Binary64
   | .sin, x => x * ExecFloat.Binary.ofNatBits wPI
   | .tan, x => x * ExecFloat.Binary.ofNatBits wPI
 
-/-- The whole function. -/
-def ppF (ws : List (BitVec 64)) (fn : PiFn) (x : Binary64) : Binary64 :=
+/-- The whole function, on a main path (from the word of `x` and `|x|`) and a path below
+`2^-60`. -/
+def ppFG (fn : PiFn) (main : BitVec 64 → Binary64 → Binary64) (tiny : Binary64 → Binary64)
+    (x : Binary64) : Binary64 :=
   let ux := BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)
   let ax := ux &&& 0x7fffffffffffffff#64
   if ax.toNat < (0x7ff0000000000000#64).toNat then
     if ax.toNat < (0x4330000000000000#64).toNat then
-      if ax.toNat < (0x3c30000000000000#64).toNat then ppTiny fn x
-      else ppMain ws fn ux (ExecFloat.Binary.ofNatBits ax.toNat)
+      if ax.toNat < (0x3c30000000000000#64).toNat then tiny x
+      else main ux (ExecFloat.Binary.ofNatBits ax.toNat)
     else ppBig fn ax ux
   else ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat
+
+/-- The faithful function. -/
+def ppF (ws : List (BitVec 64)) (fn : PiFn) : Binary64 → Binary64 := ppFG fn (ppMain ws fn) (ppTiny fn)
 
 /-! ## The program -/
 
@@ -148,8 +162,42 @@ def ppSgnIR {Γ : List Ty} : PiFn → Exp Γ .u64 → Exp Γ .u64
   | .sin, ux => .and ux (.word 0x8000000000000000#64)
   | .tan, ux => .and ux (.word 0x8000000000000000#64)
 
-/-- The main path, in the context `[ax, ux, x]`. -/
-def ppMainIR (ws : List (BitVec 64)) (fn : PiFn) : Exp [.u64, .u64, .f64] .f64 :=
+/-- The context of the rest of the main path: `[i, t, kf, y, a2, n2, h, a, ax, ux, x]`. -/
+abbrev RestCtx : List Ty := [.u32, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .u64, .u64, .f64]
+
+/-- What the rest of the main path means: `rest ux i t`. -/
+def RestIROK (restIR : Exp RestCtx .f64) (rest : BitVec 64 → BitVec 32 → Binary64 → Binary64) :
+    Prop :=
+  ∀ (i : BitVec 32) (t kf y a2 n2 h a : Binary64) (ax ux : BitVec 64) (x : Binary64),
+    restIR.evalP (fun w => ExecFloat.Binary.ofNatBits w)
+      (.cons i (.cons t (.cons kf (.cons y (.cons a2 (.cons n2 (.cons h (.cons a (.cons ax
+        (.cons ux (.cons x .nil))))))))))) = rest ux i t
+
+/-- What the path below `2^-60` means, in the context `[ax, ux, x]` of `x`. -/
+def TinyIROK (tinyIR : Exp [.u64, .u64, .f64] .f64) (tiny : Binary64 → Binary64) : Prop :=
+  ∀ x : Binary64, tinyIR.evalP (fun w => ExecFloat.Binary.ofNatBits w)
+    (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64)
+      (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) (.cons x .nil))) = tiny x
+
+/-- The rest of the faithful main path, in the context `RestCtx`. -/
+def ppRestIR (ws : List (BitVec 64)) (fn : PiFn) : Exp RestCtx .f64 :=
+  -- [rh, i, t, …]
+  .let_ (.mul64 (.var (.succ .zero)) (.f64 wP1)) <|
+  -- [rl, rh, i, t, kf, y, a2, n2, h, a, ax, ux, x]
+  .let_ (.fma64 (.var (.succ (.succ .zero))) (.f64 wP2) (.fma64 (.var (.succ (.succ .zero))) (.f64 wP1) (.neg64 (.var .zero)))) <|
+  .ofBits64 (.xor (.bits64 (ppKerIR ws fn)) (ppSgnIR fn (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))))))
+
+set_option maxRecDepth 10000 in
+theorem ppRestIR_ok (ws : List (BitVec 64)) (fn : PiFn) : RestIROK (ppRestIR ws fn) (ppRest ws fn) := by
+  intro i t kf y a2 n2 h a ax ux x
+  cases fn <;>
+  · simp only [ppRestIR, ppSgnIR, Exp.evalP, Env.get]
+    rw [ppKerIR_eval]
+    unfold ppRest ppRH ppRL ppSgn
+    rfl
+
+/-- The main path, in the context `[ax, ux, x]`, on the rest `restIR`. -/
+def ppMainIRG (fn : PiFn) (restIR : Exp RestCtx .f64) : Exp [.u64, .u64, .f64] .f64 :=
   -- [a, ax, ux, x]
   .let_ (.ofBits64 (.var .zero)) <|
   -- [h, a, ax, ux, x]
@@ -170,11 +218,7 @@ def ppMainIR (ws : List (BitVec 64)) (fn : PiFn) : Exp [.u64, .u64, .f64] .f64 :
       (.zext (.and (.var .zero) (.word 63#32)))) (.word 1#64))
     (.ofBits64 (.xor (.table (ppTab fn) (.and (.shr (.var .zero) 6) (.word 3#32)))
       (ppSgnIR fn (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))))
-    -- [rh, i, t, …]
-    (.let_ (.mul64 (.var (.succ .zero)) (.f64 wP1)) <|
-    -- [rl, rh, i, t, kf, y, a2, n2, h, a, ax, ux, x]
-    .let_ (.fma64 (.var (.succ (.succ .zero))) (.f64 wP2) (.fma64 (.var (.succ (.succ .zero))) (.f64 wP1) (.neg64 (.var .zero)))) <|
-    .ofBits64 (.xor (.bits64 (ppKerIR ws fn)) (ppSgnIR fn (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))))))
+    restIR
 
 /-- The result on an integer `|x| ≥ 2^52`, in the context `[ax, ux, x]`. -/
 def ppBigIR : PiFn → Exp [.u64, .u64, .f64] .f64
@@ -194,29 +238,43 @@ def ppTinyIR : PiFn → Exp [.u64, .u64, .f64] .f64
   | .sin => .mul64 (.var (.succ (.succ .zero))) (.f64 wPI)
   | .tan => .mul64 (.var (.succ (.succ .zero))) (.f64 wPI)
 
-/-- The whole program. -/
-def ppIR (ws : List (BitVec 64)) (fn : PiFn) : Exp [.f64] .f64 :=
+theorem ppTinyIR_ok (fn : PiFn) : TinyIROK (ppTinyIR fn) (ppTiny fn) := by
+  intro x; cases fn <;> rfl
+
+/-- The whole program, on a main path and a path below `2^-60`. -/
+def ppIRG (fn : PiFn) (mainIR tinyIR : Exp [.u64, .u64, .f64] .f64) : Exp [.f64] .f64 :=
   .let_ (.bits64 (.var .zero))
   (.let_ (.and (.var .zero) (.word 0x7fffffffffffffff#64))
     (.ite (.ult (.var .zero) (.word 0x7ff0000000000000#64))
       (.ite (.ult (.var .zero) (.word 0x4330000000000000#64))
         (.ite (.ult (.var .zero) (.word 0x3c30000000000000#64))
-          (ppTinyIR fn)
-          (ppMainIR ws fn))
+          tinyIR
+          mainIR)
         (ppBigIR fn))
       (.ofBits64 (.word 0x7ff8000000000000#64))))
+
+set_option maxRecDepth 10000 in
+/-- **The program computes `ppFG`**, for a rest and a tiny path that mean `rest` and `tiny`. -/
+theorem ppIRG_run (fn : PiFn) {restIR : Exp RestCtx .f64} {rest : BitVec 64 → BitVec 32 → Binary64 → Binary64}
+    {tinyIR : Exp [.u64, .u64, .f64] .f64} {tiny : Binary64 → Binary64} (hr : RestIROK restIR rest)
+    (ht : TinyIROK tinyIR tiny) (name : String) (x : Binary64) :
+    Fn1D.run ⟨name, ppIRG fn (ppMainIRG fn restIR) tinyIR⟩ x = ppFG fn (ppMainG fn rest) tiny x := by
+  cases fn <;>
+  · unfold Fn1D.run Exp.eval ppIRG
+    simp only [ppMainIRG, ppBigIR, ppSgnIR, Exp.evalP, Env.get, decide_eq_true_eq]
+    rw [ht, hr]
+    unfold ppFG ppMainG ppRed ppIdx ppExact ppBig ppPar ppSgn
+    rfl
+
+/-- The faithful program. -/
+def ppIR (ws : List (BitVec 64)) (fn : PiFn) : Exp [.f64] .f64 :=
+  ppIRG fn (ppMainIRG fn (ppRestIR ws fn)) (ppTinyIR fn)
 
 /-- The function an instance names. -/
 def ppFn (ws : List (BitVec 64)) (fn : PiFn) (name : String) : Fn1D := ⟨name, ppIR ws fn⟩
 
-set_option maxRecDepth 10000 in
 theorem ppFn_run (ws : List (BitVec 64)) (fn : PiFn) (name : String) (x : Binary64) :
-    (ppFn ws fn name).run x = ppF ws fn x := by
-  cases fn <;>
-  · unfold ppFn Fn1D.run Exp.eval ppIR
-    simp only [ppTinyIR, ppMainIR, ppBigIR, ppSgnIR, Exp.evalP, Env.get, decide_eq_true_eq]
-    rw [ppKerIR_eval]
-    unfold ppF ppMain ppRed ppIdx ppRH ppRL ppExact ppTiny ppBig ppPar ppSgn
-    rfl
+    (ppFn ws fn name).run x = ppF ws fn x :=
+  ppIRG_run fn (ppRestIR_ok ws fn) (ppTinyIR_ok fn) name x
 
 end Mathri.Pi

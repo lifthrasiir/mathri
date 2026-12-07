@@ -26,7 +26,7 @@ def ppPos (ws : List (BitVec 64)) (fn : PiFn) (a : Binary64) : Binary64 :=
 theorem ppMain_eq (ws : List (BitVec 64)) (fn : PiFn) (ux : BitVec 64) (a : Binary64) :
     ppMain ws fn ux a = ExecFloat.Binary.ofNatBits
       ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (ppPos ws fn a)) ^^^ ppSgn fn ux).toNat) := by
-  unfold ppMain ppPos
+  unfold ppMain ppMainG ppRest ppPos
   dsimp only
   split_ifs
   · congr 2
@@ -55,12 +55,18 @@ theorem ppExact_iff (t : Binary64) (i : BitVec 32) :
   rw [h1, h2, Nat.lt_one_iff, Nat.or_eq_zero_iff]
 
 set_option maxHeartbeats 1000000 in
-/-- **The positive path off the multiples of `1/2`** is within one ulp. -/
-theorem ppPos_acc {ws : List (BitVec 64)} (hk : C64KerPOK (c64FKP ws)) (hd : D1KerOK (d1Ker ws) 0 (1 / 2 ^ 62)) (fn : PiFn) {a : Binary64}
-    (ha : Fin64 a) (hlo : (2 : ℝ) ^ (-60 : ℤ) ≤ val a) (hhi : val a < 2 ^ 52)
+/-- **The kernel's inputs** off the multiples of `1/2`: the reduction is not exact, and the
+double-double `ppRH t + ppRL t` is `r = πa - Kπ/128 - 2πm` up to `2^-102`, as the kernels ask. -/
+theorem pp_ker_in {a : Binary64} (ha : Fin64 a) (hlo : (2 : ℝ) ^ (-60 : ℤ) ≤ val a) (hhi : val a < 2 ^ 52)
     (hn : ∀ n : ℤ, 2 * val a ≠ n) :
-    Fin64 (ppPos ws fn a) ∧ |val (ppPos ws fn a) - pifR fn (val a)| ≤ ulp (pifR fn (val a)) := by
-  set A := val a with hA
+    ¬ ppExact (ppRed a).1 (ppIdx (ppRed a).2) ∧ ∃ (K m : ℤ) (r : ℝ),
+      ((ppIdx (ppRed a).2).toNat : ℤ) % 256 = K % 256 ∧
+      Fin64 (ppRH (ppRed a).1) ∧ Fin64 (ppRL (ppRed a).1) ∧ |val (ppRH (ppRed a).1)| ≤ 1 / 80 ∧
+      |val (ppRL (ppRed a).1)| ≤ 1 / 2 ^ 51 * |val (ppRH (ppRed a).1)| + 1 / 2 ^ 76 ∧
+      (val (ppRH (ppRed a).1) = 0 ∨ 1 / 2 ^ 200 ≤ |val (ppRH (ppRed a).1)|) ∧
+      |r| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10) ∧
+      |val (ppRH (ppRed a).1) + val (ppRL (ppRed a).1) - r| ≤ 1 / 2 ^ 102 * |r| + 1 / 2 ^ 128 ∧
+      Real.pi * val a = K * Real.pi / 128 + r + m * (2 * Real.pi) := by
   obtain ⟨K, m, hidx, hft, htv, hT, -, hz⟩ := ppRed_spec ha hlo hhi
   set t := (ppRed a).1
   set i := ppIdx (ppRed a).2
@@ -74,14 +80,23 @@ theorem ppPos_acc {ws : List (BitVec 64)} (hk : C64KerPOK (c64FKP ws)) (hd : D1K
     rw [hj] at htv; push_cast at htv ⊢; linarith
   have htb : |val t| ≤ 1 / 2 := by rw [htv]; exact hT
   obtain ⟨frh, frl, hh, hl, hrh0, hred⟩ := ppDD_spec hft htb hz
+  refine ⟨hne, K, m, val t * Real.pi / 128, hidx, frh, frl, hh, hl, hrh0, ?_, hred, by rw [htv]; ring⟩
+  rw [mul_div_assoc, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < Real.pi / 128)]
+  have := Real.pi_pos
+  nlinarith
+
+/-- **The positive path off the multiples of `1/2`** is within one ulp. -/
+theorem ppPos_acc {ws : List (BitVec 64)} (hk : C64KerPOK (c64FKP ws)) (hd : D1KerOK (d1Ker ws) 0 (1 / 2 ^ 62)) (fn : PiFn) {a : Binary64}
+    (ha : Fin64 a) (hlo : (2 : ℝ) ^ (-60 : ℤ) ≤ val a) (hhi : val a < 2 ^ 52)
+    (hn : ∀ n : ℤ, 2 * val a ≠ n) :
+    Fin64 (ppPos ws fn a) ∧ |val (ppPos ws fn a) - pifR fn (val a)| ≤ ulp (pifR fn (val a)) := by
+  set A := val a with hA
+  obtain ⟨hne, K, m, r, hidx, frh, frl, hh, hl, hrh0, hrb, hred, hX⟩ := pp_ker_in ha hlo hhi hn
+  set t := (ppRed a).1
+  set i := ppIdx (ppRed a).2
   have ep : ppPos ws fn a = ppKer ws fn i (ppRH t) (ppRL t) := by
     unfold ppPos; exact ite_eq_right_of_eq_false _ _ (eq_false hne)
   rw [ep]
-  set r := val t * Real.pi / 128 with hr
-  have hrb : |r| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10) := by
-    rw [hr, mul_div_assoc, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < Real.pi / 128)]
-    have := Real.pi_pos
-    nlinarith
   have hred' : |val (ppRH t) + val (ppRL t) - r| ≤ 1 / 2 ^ 102 * |r| + 1 / 2 ^ 128 := hred
   have hl' : |val (ppRL t)| ≤ 1 / 2 ^ 50 * |val (ppRH t)| + 1 / 2 ^ 70 := by
     have := mul_le_mul_of_nonneg_right (show (1 : ℝ) / 2 ^ 51 ≤ 1 / 2 ^ 50 by norm_num)
@@ -92,8 +107,6 @@ theorem ppPos_acc {ws : List (BitVec 64)} (hk : C64KerPOK (c64FKP ws)) (hd : D1K
     have := mul_le_mul_of_nonneg_right (show (1 : ℝ) / 2 ^ 102 ≤ 1 / 2 ^ 62 by norm_num) (abs_nonneg r)
     have : (1 : ℝ) / 2 ^ 128 ≤ 1 / 2 ^ 125 := by norm_num
     linarith
-  have hX : Real.pi * A = K * Real.pi / 128 + r + m * (2 * Real.pi) := by
-    rw [hr, htv]; ring
   have hgA := onGrid_val ha
   have hA0 : 0 ≤ A := le_trans (two_zpow_pos _).le hlo
   have hS : 1 / 2 ^ 61 ≤ |Real.sin (Real.pi * A)| :=
@@ -132,10 +145,11 @@ theorem ppPos_acc {ws : List (BitVec 64)} (hk : C64KerPOK (c64FKP ws)) (hd : D1K
 /-! ## The exact points -/
 
 set_option maxHeartbeats 1000000 in
-/-- **At `2a = n`** the positive path reads the table at `n mod 4`. -/
-theorem ppPos_exact (ws : List (BitVec 64)) (fn : PiFn) {a : Binary64} (ha : Fin64 a)
+/-- **At `2a = n`** the reduction is exact and reads the table at `n mod 4`. -/
+theorem pp_exact_point {a : Binary64} (ha : Fin64 a)
     (hlo : (2 : ℝ) ^ (-60 : ℤ) ≤ val a) (hhi : val a < 2 ^ 52) {n : ℤ} (hn : 2 * val a = n) :
-    ppPos ws fn a = ExecFloat.Binary.ofNatBits ((ppTab fn).getD (n % 4).toNat 0).toNat := by
+    ppExact (ppRed a).1 (ppIdx (ppRed a).2) ∧
+      ((ppIdx (ppRed a).2 >>> 6) &&& 3#32).toNat % 4 = (n % 4).toNat := by
   obtain ⟨K, m, hidx, hft, htv, hT, -, -⟩ := ppRed_spec ha hlo hhi
   set t := (ppRed a).1
   set i := ppIdx (ppRed a).2
@@ -154,14 +168,30 @@ theorem ppPos_exact (ws : List (BitVec 64)) (fn : PiFn) {a : Binary64} (ha : Fin
       ExecFloat.Binary.toNatBits_ofNatBits_of_lt _ (by change _ < 2 ^ 64; norm_num)] <;> norm_num
   have hex : ppExact t i := by
     rw [ppExact_iff]; refine ⟨hw0, ?_⟩; omega
-  have ep : ppPos ws fn a =
-      ExecFloat.Binary.ofNatBits ((ppTab fn).getD (((i >>> 6) &&& 3#32).toNat % 4) 0).toNat := by
-    unfold ppPos; exact ite_eq_left_of_eq_true _ _ (eq_true hex)
-  rw [ep]
-  congr 3
+  refine ⟨hex, ?_⟩
   rw [BitVec.toNat_and, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow,
     show (3#32).toNat = 2 ^ 2 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]
   omega
+
+/-- **At `2a = n`** the positive path reads the table at `n mod 4`. -/
+theorem ppPos_exact (ws : List (BitVec 64)) (fn : PiFn) {a : Binary64} (ha : Fin64 a)
+    (hlo : (2 : ℝ) ^ (-60 : ℤ) ≤ val a) (hhi : val a < 2 ^ 52) {n : ℤ} (hn : 2 * val a = n) :
+    ppPos ws fn a = ExecFloat.Binary.ofNatBits ((ppTab fn).getD (n % 4).toNat 0).toNat := by
+  obtain ⟨hex, hix⟩ := pp_exact_point ha hlo hhi hn
+  unfold ppPos
+  dsimp only
+  rw [ite_eq_left_of_eq_true _ _ (eq_true hex), hix]
+
+/-- **At `2a = n`** the main path reads the table at `n mod 4`, whatever its rest. -/
+theorem ppMainG_exact (fn : PiFn) (rest : BitVec 64 → BitVec 32 → Binary64 → Binary64)
+    (ux : BitVec 64) {a : Binary64} (ha : Fin64 a)
+    (hlo : (2 : ℝ) ^ (-60 : ℤ) ≤ val a) (hhi : val a < 2 ^ 52) {n : ℤ} (hn : 2 * val a = n) :
+    ppMainG fn rest ux a =
+      ExecFloat.Binary.ofNatBits ((ppTab fn).getD (n % 4).toNat 0 ^^^ ppSgn fn ux).toNat := by
+  obtain ⟨hex, hix⟩ := pp_exact_point ha hlo hhi hn
+  unfold ppMainG
+  dsimp only
+  rw [ite_eq_left_of_eq_true _ _ (eq_true hex), hix]
 
 /-- `sin` and `cos` at a multiple of `π/2`. -/
 theorem trig_half (n : ℤ) :
@@ -265,8 +295,12 @@ theorem tiny_mulpi {x : Binary64} (hx : Fin64 x) (hs : |val x| < 1 / 2 ^ 60) {R 
   change |X * _ - R| ≤ _
   nlinarith
 
+/-- A bound of `2^-110` is one of `2^-100`. -/
+theorem rel110_100 {a b : ℝ} (h : |a - b| ≤ 1 / 2 ^ 110 * |b|) : |a - b| ≤ 1 / 2 ^ 100 * |b| :=
+  h.trans (mul_le_mul_of_nonneg_right (by norm_num) (abs_nonneg _))
+
 theorem tiny_sin {X : ℝ} (hs : |X| < 1 / 2 ^ 60) :
-    |Real.sin (Real.pi * X) - Real.pi * X| ≤ 1 / 2 ^ 100 * |Real.pi * X| := by
+    |Real.sin (Real.pi * X) - Real.pi * X| ≤ 1 / 2 ^ 110 * |Real.pi * X| := by
   set y := Real.pi * X
   have hy : |y| ≤ 1 / 2 ^ 58 := by
     rw [abs_mul, abs_of_pos Real.pi_pos]; nlinarith [Real.pi_lt_four, abs_nonneg X]
@@ -278,23 +312,23 @@ theorem tiny_sin {X : ℝ} (hs : |X| < 1 / 2 ^ 60) :
   have e3 : |y ^ 3 / 6| = |y| ^ 2 * |y| / 6 := by
     rw [abs_div, abs_pow, abs_of_pos (by norm_num : (0 : ℝ) < 6)]; ring
   have e5 : |y| ^ 5 = (|y| ^ 2) ^ 2 * |y| := by ring
-  have h3 : |y ^ 3 / 6| ≤ 1 / 2 ^ 101 * |y| := by rw [e3]; nlinarith
-  have h5 : |y| ^ 5 / 100 ≤ 1 / 2 ^ 101 * |y| := by rw [e5]; nlinarith
+  have h3 : |y ^ 3 / 6| ≤ 1 / 2 ^ 111 * |y| := by rw [e3]; nlinarith
+  have h5 : |y| ^ 5 / 100 ≤ 1 / 2 ^ 111 * |y| := by rw [e5]; nlinarith
   have := abs_sub_le (Real.sin y) (y - y ^ 3 / 6) y
   rw [show y - y ^ 3 / 6 - y = -(y ^ 3 / 6) by ring, abs_neg] at this
   linarith
 
 theorem tiny_tan {X : ℝ} (hs : |X| < 1 / 2 ^ 60) :
-    |Real.tan (Real.pi * X) - Real.pi * X| ≤ 1 / 2 ^ 100 * |Real.pi * X| := by
+    |Real.tan (Real.pi * X) - Real.pi * X| ≤ 1 / 2 ^ 110 * |Real.pi * X| := by
   set y := Real.pi * X
   have hy : |y| ≤ 1 / 2 ^ 58 := by
     rw [abs_mul, abs_of_pos Real.pi_pos]; nlinarith [Real.pi_lt_four, abs_nonneg X]
   obtain ⟨hb, -⟩ := tan_sub_le (hy.trans (by norm_num))
   have ha := abs_nonneg y
-  have h2 : |y| ^ 2 ≤ 1 / 2 ^ 101 := by
+  have h2 : |y| ^ 2 ≤ 1 / 2 ^ 116 := by
     calc |y| ^ 2 ≤ (1 / 2 ^ 58) ^ 2 := pow_le_pow_left₀ ha hy 2
-      _ ≤ 1 / 2 ^ 101 := by norm_num
-  have : 7 / 20 * |y| ^ 3 ≤ 1 / 2 ^ 100 * |y| := by
+      _ ≤ 1 / 2 ^ 116 := by norm_num
+  have : 7 / 20 * |y| ^ 3 ≤ 1 / 2 ^ 110 * |y| := by
     have e : |y| ^ 3 = |y| ^ 2 * |y| := by ring
     rw [e]; nlinarith
   linarith
@@ -328,26 +362,29 @@ theorem hax64 (x : Binary64) : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &
     Nat.and_two_pow_sub_one_eq_mod, Nat.mod_mod_of_dvd _ (by norm_num)]
 
 set_option maxRecDepth 10000 in
-theorem ppF_nan (ws : List (BitVec 64)) (fn : PiFn) {x : Binary64} (hx : ¬ Fin64 x) :
-    ExecFloat.Binary.isNaN (ppF ws fn x) = true := by
+theorem ppFG_nan (fn : PiFn) (main : BitVec 64 → Binary64 → Binary64) (tiny : Binary64 → Binary64)
+    {x : Binary64} (hx : ¬ Fin64 x) : ExecFloat.Binary.isNaN (ppFG fn main tiny x) = true := by
   have hfw : ExecFloat.Binary.toNatBits x / 2 ^ 52 % 2048 = 2047 := by
     by_contra h; exact hx ((fin_iff_word64 x).2 h)
   have hf1 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 2047 * 2 ^ 52 := by
     have := toNatBits_lt64 x; omega
-  unfold ppF; dsimp only
+  unfold ppFG; dsimp only
   rw [hax64, show (0x7ff0000000000000#64).toNat = 2047 * 2 ^ 52 from rfl]
   simp only [hf1, ↓reduceIte]
   decide
 
+theorem ppF_nan (ws : List (BitVec 64)) (fn : PiFn) {x : Binary64} (hx : ¬ Fin64 x) :
+    ExecFloat.Binary.isNaN (ppF ws fn x) = true := ppFG_nan fn _ _ hx
+
 set_option maxRecDepth 10000 in
-theorem ppF_tiny (ws : List (BitVec 64)) (fn : PiFn) {x : Binary64} (hx : Fin64 x)
-    (h : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 963 * 2 ^ 52) :
-    ppF ws fn x = ppTiny fn x ∧ |val x| < 1 / 2 ^ 60 := by
+theorem ppFG_tiny (fn : PiFn) (main : BitVec 64 → Binary64 → Binary64) (tiny : Binary64 → Binary64)
+    {x : Binary64} (hx : Fin64 x) (h : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 963 * 2 ^ 52) :
+    ppFG fn main tiny x = tiny x ∧ |val x| < 1 / 2 ^ 60 := by
   have hfw := (fin_iff_word64 x).1 hx
   have hf1 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 2047 * 2 ^ 52 := by omega
   have hf2 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 1075 * 2 ^ 52 := by omega
   refine ⟨?_, ?_⟩
-  · unfold ppF; dsimp only
+  · unfold ppFG; dsimp only
     rw [hax64, show (0x7ff0000000000000#64).toNat = 2047 * 2 ^ 52 from rfl,
       show (0x4330000000000000#64).toNat = 1075 * 2 ^ 52 from rfl,
       show (0x3c30000000000000#64).toNat = 963 * 2 ^ 52 from rfl]
@@ -356,11 +393,37 @@ theorem ppF_tiny (ws : List (BitVec 64)) (fn : PiFn) {x : Binary64} (hx : Fin64 
     rw [show (2 : ℝ) ^ ((963 : ℕ) - 1023 : ℤ) = 1 / 2 ^ 60 by norm_num] at this
     exact this
 
+theorem ppF_tiny (ws : List (BitVec 64)) (fn : PiFn) {x : Binary64} (hx : Fin64 x)
+    (h : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 963 * 2 ^ 52) :
+    ppF ws fn x = ppTiny fn x ∧ |val x| < 1 / 2 ^ 60 := ppFG_tiny fn _ _ hx h
+
 /-- `|x|` as the main path reads it. -/
 noncomputable def absW (x : Binary64) : Binary64 :=
   ExecFloat.Binary.ofNatBits (ExecFloat.Binary.toNatBits x % 2 ^ 63)
 
 set_option maxRecDepth 10000 in
+theorem ppFG_main (fn : PiFn) (main : BitVec 64 → Binary64 → Binary64) (tiny : Binary64 → Binary64)
+    {x : Binary64} (hx : Fin64 x)
+    (h1 : 963 * 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63)
+    (h2 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 1075 * 2 ^ 52) :
+    ppFG fn main tiny x = main (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) (absW x) ∧
+      Fin64 (absW x) ∧ val (absW x) = |val x| ∧ (2 : ℝ) ^ (-60 : ℤ) ≤ |val x| ∧ |val x| < 2 ^ 52 := by
+  have hfw := (fin_iff_word64 x).1 hx
+  have hf1 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 2047 * 2 ^ 52 := by omega
+  have hh : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 963 * 2 ^ 52 := by omega
+  obtain ⟨haf, hav⟩ := absw_spec hx (by omega)
+  refine ⟨?_, haf, hav, ?_, ?_⟩
+  · unfold ppFG; dsimp only
+    rw [hax64, show (0x7ff0000000000000#64).toNat = 2047 * 2 ^ 52 from rfl,
+      show (0x4330000000000000#64).toNat = 1075 * 2 ^ 52 from rfl,
+      show (0x3c30000000000000#64).toNat = 963 * 2 ^ 52 from rfl]
+    simp only [hf1, h2, hh, ↓reduceIte]
+    rfl
+  · have := (le_abs_of_word hx (T := 963) (by norm_num) (by omega)).1
+    rwa [show ((963 : ℕ) - 1023 : ℤ) = -60 by norm_num] at this
+  · have := abs_lt_of_word hx (T := 1075) (by norm_num) (by omega)
+    rwa [show (2 : ℝ) ^ ((1075 : ℕ) - 1023 : ℤ) = 2 ^ 52 by norm_num] at this
+
 theorem ppF_main (ws : List (BitVec 64)) (fn : PiFn) {x : Binary64} (hx : Fin64 x)
     (h1 : 963 * 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63)
     (h2 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 1075 * 2 ^ 52) :
@@ -368,38 +431,29 @@ theorem ppF_main (ws : List (BitVec 64)) (fn : PiFn) {x : Binary64} (hx : Fin64 
       ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (ppPos ws fn (absW x))) ^^^
         ppSgn fn (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x))).toNat) ∧
       Fin64 (absW x) ∧ val (absW x) = |val x| ∧ (2 : ℝ) ^ (-60 : ℤ) ≤ |val x| ∧ |val x| < 2 ^ 52 := by
-  have hfw := (fin_iff_word64 x).1 hx
-  have hf1 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 2047 * 2 ^ 52 := by omega
-  have hh : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 963 * 2 ^ 52 := by omega
-  obtain ⟨haf, hav⟩ := absw_spec hx (by omega)
-  refine ⟨?_, haf, hav, ?_, ?_⟩
-  · unfold ppF; dsimp only
-    rw [hax64, show (0x7ff0000000000000#64).toNat = 2047 * 2 ^ 52 from rfl,
-      show (0x4330000000000000#64).toNat = 1075 * 2 ^ 52 from rfl,
-      show (0x3c30000000000000#64).toNat = 963 * 2 ^ 52 from rfl]
-    simp only [hf1, h2, hh, ↓reduceIte]
-    rw [ppMain_eq]
-    rfl
-  · have := (le_abs_of_word hx (T := 963) (by norm_num) (by omega)).1
-    rwa [show ((963 : ℕ) - 1023 : ℤ) = -60 by norm_num] at this
-  · have := abs_lt_of_word hx (T := 1075) (by norm_num) (by omega)
-    rwa [show (2 : ℝ) ^ ((1075 : ℕ) - 1023 : ℤ) = 2 ^ 52 by norm_num] at this
+  obtain ⟨e, h⟩ := ppFG_main fn (ppMain ws fn) (ppTiny fn) hx h1 h2
+  exact ⟨e.trans (ppMain_eq ws fn _ _), h⟩
 
 set_option maxRecDepth 10000 in
-theorem ppF_big (ws : List (BitVec 64)) (fn : PiFn) {x : Binary64} (hx : Fin64 x)
-    (h : 1075 * 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63) :
-    ppF ws fn x = ppBig fn (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64)
+theorem ppFG_big (fn : PiFn) (main : BitVec 64 → Binary64 → Binary64) (tiny : Binary64 → Binary64)
+    {x : Binary64} (hx : Fin64 x) (h : 1075 * 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63) :
+    ppFG fn main tiny x = ppBig fn (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64)
       (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) ∧ 2 ^ 52 ≤ |val x| := by
   have hfw := (fin_iff_word64 x).1 hx
   have hf1 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 2047 * 2 ^ 52 := by omega
   have hh : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 1075 * 2 ^ 52 := by omega
   refine ⟨?_, ?_⟩
-  · unfold ppF; dsimp only
+  · unfold ppFG; dsimp only
     rw [hax64, show (0x7ff0000000000000#64).toNat = 2047 * 2 ^ 52 from rfl,
       show (0x4330000000000000#64).toNat = 1075 * 2 ^ 52 from rfl]
     simp only [hf1, hh, ↓reduceIte]
   · have := (le_abs_of_word hx (T := 1075) (by norm_num) (by omega)).1
     rwa [show (2 : ℝ) ^ ((1075 : ℕ) - 1023 : ℤ) = 2 ^ 52 by norm_num] at this
+
+theorem ppF_big (ws : List (BitVec 64)) (fn : PiFn) {x : Binary64} (hx : Fin64 x)
+    (h : 1075 * 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63) :
+    ppF ws fn x = ppBig fn (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64)
+      (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) ∧ 2 ^ 52 ≤ |val x| := ppFG_big fn _ _ hx h
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1000000 in
@@ -491,6 +545,60 @@ theorem ppPos_acc' {ws : List (BitVec 64)} (hk : C64KerPOK (c64FKP ws)) (hd : D1
     exact acc_of hf he
 
 set_option maxRecDepth 10000 in
+/-- `cospi` at an integer `|x| ≥ 2^52`: `±1`, exactly. -/
+theorem ppBig_cos {x : Binary64} (hx : Fin64 x) (hb : (2 : ℝ) ^ 52 ≤ |val x|) :
+    Fin64 (ppBig .cos (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64)
+        (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x))) ∧
+      val (ppBig .cos (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64)
+        (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x))) = pifR .cos (val x) := by
+  obtain ⟨N, hN, hpar⟩ := big_int hx hb
+  simp only [ppBig, pifR, hN]
+  obtain ⟨h0, -, h2, -⟩ := trig_half (2 * N)
+  have ec : Real.pi * (N : ℝ) = Real.pi * (((2 * N : ℤ) : ℝ) / 2) := by push_cast; ring
+  have hp2 := Int.emod_two_eq_zero_or_one N
+  set P := ppPar (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64)
+    (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x))
+  rcases (by omega : N.natAbs % 2 = 0 ∨ N.natAbs % 2 = 1) with hq | hq
+  · have : P = 0#64 := BitVec.eq_of_toNat_eq (by rw [hpar, hq]; rfl)
+    rw [this, ec, (h0 (by omega)).2]
+    exact one_decodes64
+  · have : P = 1#64 := BitVec.eq_of_toNat_eq (by rw [hpar, hq]; rfl)
+    rw [this, ec, (h2 (by omega)).2]
+    exact mone_decodes64
+
+set_option maxRecDepth 10000 in
+/-- **The sign of the main path**: from `d` worth `R(f(|x|))`, for an odd `R`, the word with the
+sign `ppSgn` is worth `R(f(x))`. -/
+theorem sgn_val (fn : PiFn) {R : ℝ → ℝ} (hR : ∀ v, R (-v) = -R v) {x d : Binary64} (hx : Fin64 x)
+    (h1 : 963 * 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63) (hd : Fin64 d)
+    (hv : val d = R (pifR fn |val x|)) :
+    Fin64 (ExecFloat.Binary.ofNatBits ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits d) ^^^
+        ppSgn fn (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x))).toNat) : Binary64) ∧
+      val (ExecFloat.Binary.ofNatBits ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits d) ^^^
+        ppSgn fn (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x))).toNat) : Binary64) =
+        R (pifR fn (val x)) := by
+  obtain ⟨-, hpos, hneg⟩ := le_abs_of_word hx (T := 963) (by norm_num) (by omega)
+  cases fn with
+  | cos =>
+    rw [show ppSgn .cos (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) = 0#64 from rfl, xor_zero_eq,
+      ← pifR_cos_abs]
+    exact ⟨hd, hv⟩
+  | sin =>
+    rw [show ppSgn .sin (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) =
+      BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x8000000000000000#64 from rfl, xor_sign_eq]
+    split_ifs with hs
+    · rw [abs_of_nonneg (hpos hs)] at hv; exact ⟨hd, hv⟩
+    · refine ⟨neg_fin hd, ?_⟩
+      rw [val_neg hd, hv, abs_of_nonpos (hneg (by omega)), pifR_neg (by decide), hR, neg_neg]
+  | tan =>
+    rw [show ppSgn .tan (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) =
+      BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x8000000000000000#64 from rfl, xor_sign_eq]
+    split_ifs with hs
+    · rw [abs_of_nonneg (hpos hs)] at hv; exact ⟨hd, hv⟩
+    · refine ⟨neg_fin hd, ?_⟩
+      rw [val_neg hd, hv, abs_of_nonpos (hneg (by omega)), pifR_neg (by decide), hR, neg_neg]
+
+set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 /-- **The accuracy off the zeros and poles.** -/
 theorem ppF_acc {ws : List (BitVec 64)} (hk : C64KerPOK (c64FKP ws)) (hd : D1KerOK (d1Ker ws) 0 (1 / 2 ^ 62)) (fn : PiFn) {x : Binary64}
@@ -502,10 +610,10 @@ theorem ppF_acc {ws : List (BitVec 64)} (hk : C64KerPOK (c64FKP ws)) (hd : D1Ker
     cases fn with
     | sin =>
       have h0 : val x ≠ 0 := fun h => hns ⟨0, by rw [h]; simp⟩
-      obtain ⟨hf, he⟩ := tiny_mulpi hx hs (tiny_sin hs)
+      obtain ⟨hf, he⟩ := tiny_mulpi hx hs (rel110_100 (tiny_sin hs))
       exact acc_of hf he
     | tan =>
-      obtain ⟨hf, he⟩ := tiny_mulpi hx hs (tiny_tan hs)
+      obtain ⟨hf, he⟩ := tiny_mulpi hx hs (rel110_100 (tiny_tan hs))
       exact acc_of hf he
     | cos =>
       obtain ⟨hf, hv⟩ := one_decodes64
@@ -550,19 +658,8 @@ theorem ppF_acc {ws : List (BitVec 64)} (hk : C64KerPOK (c64FKP ws)) (hd : D1Ker
     | sin => exact absurd ⟨N, hN⟩ hns
     | tan => exact absurd ⟨2 * N, by rw [hN]; push_cast; ring⟩ hns
     | cos =>
-      simp only [ppBig, pifR, hN]
-      obtain ⟨h0, -, h2, -⟩ := trig_half (2 * N)
-      have ec : Real.pi * (N : ℝ) = Real.pi * (((2 * N : ℤ) : ℝ) / 2) := by push_cast; ring
-      have hp2 := Int.emod_two_eq_zero_or_one N
-      set P := ppPar (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64)
-        (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x))
-      rcases (by omega : N.natAbs % 2 = 0 ∨ N.natAbs % 2 = 1) with hq | hq
-      · have : P = 0#64 := BitVec.eq_of_toNat_eq (by rw [hpar, hq]; rfl)
-        rw [this, ec, (h0 (by omega)).2]
-        exact acc_exact one_decodes64.1 one_decodes64.2
-      · have : P = 1#64 := BitVec.eq_of_toNat_eq (by rw [hpar, hq]; rfl)
-        rw [this, ec, (h2 (by omega)).2]
-        exact acc_exact mone_decodes64.1 mone_decodes64.2
+      obtain ⟨hf, hv⟩ := ppBig_cos hx hb
+      exact acc_exact hf hv
 
 /-! ## The zeros and poles -/
 
@@ -593,24 +690,34 @@ theorem cos_word (x d : Binary64) :
     ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits d) ^^^ 0#64).toNat) : Binary64) = _
   rw [xor_zero_eq]
 
-/-- The word of the main path at `2|x| = n`. -/
-theorem main_word (ws : List (BitVec 64)) (fn : PiFn) {x : Binary64} (hx : Fin64 x)
+/-- The word of the main path at `2|x| = n`, whatever the rest and the tiny path. -/
+theorem main_wordG (fn : PiFn) (rest : BitVec 64 → BitVec 32 → Binary64 → Binary64)
+    (tiny : Binary64 → Binary64) {x : Binary64} (hx : Fin64 x)
     (h1 : 963 * 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63)
     (h2 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 1075 * 2 ^ 52) {n : ℤ} (hn : 2 * |val x| = n) :
-    ExecFloat.Binary.toNatBits (ppF ws fn x) =
+    ExecFloat.Binary.toNatBits (ppFG fn (ppMainG fn rest) tiny x) =
       ((ppTab fn).getD (n % 4).toNat 0).toNat ^^^
         (if fn = .cos then 0 else ExecFloat.Binary.toNatBits x / 2 ^ 63 * 2 ^ 63) := by
-  obtain ⟨e, haf, hav, hlo, hhi⟩ := ppF_main ws fn hx h1 h2
+  obtain ⟨e, haf, hav, hlo, hhi⟩ := ppFG_main fn (ppMainG fn rest) tiny hx h1 h2
   rw [← hav] at hlo hhi hn
-  rw [e, ppPos_exact ws fn haf hlo hhi hn]
-  have hlt : ((ppTab fn).getD (n % 4).toNat 0).toNat < 2 ^ 64 := BitVec.isLt _
-  have hb : ExecFloat.Binary.toNatBits (ExecFloat.Binary.ofNatBits
-      ((ppTab fn).getD (n % 4).toNat 0).toNat : Binary64) = ((ppTab fn).getD (n % 4).toNat 0).toNat :=
-    ExecFloat.Binary.toNatBits_ofNatBits_of_lt _ hlt
+  rw [e, ppMainG_exact fn rest _ haf hlo hhi hn,
+    ExecFloat.Binary.toNatBits_ofNatBits_of_lt _ (by change _ < 2 ^ 64; exact BitVec.isLt _),
+    BitVec.toNat_xor]
+  have hw := toNatBits_lt64 x
   cases fn with
-  | cos => rw [cos_word, hb]; simp
-  | sin => rw [sgn_word (by decide), hb]; simp
-  | tan => rw [sgn_word (by decide), hb]; simp
+  | cos => simp [ppSgn]
+  | sin =>
+    simp only [ppSgn, show (PiFn.sin = PiFn.cos) = False from by simp, ite_false]
+    rw [sign_mask64 _ hw]
+    split_ifs with h
+    · rw [show ExecFloat.Binary.toNatBits x / 2 ^ 63 = 0 by omega]; simp
+    · rw [show ExecFloat.Binary.toNatBits x / 2 ^ 63 = 1 by omega]; rfl
+  | tan =>
+    simp only [ppSgn, show (PiFn.tan = PiFn.cos) = False from by simp, ite_false]
+    rw [sign_mask64 _ hw]
+    split_ifs with h
+    · rw [show ExecFloat.Binary.toNatBits x / 2 ^ 63 = 0 by omega]; simp
+    · rw [show ExecFloat.Binary.toNatBits x / 2 ^ 63 = 1 by omega]; rfl
 
 theorem tiny_zero_word {x : Binary64} (hx : Fin64 x) (h0 : val x = 0) :
     ExecFloat.Binary.toNatBits (x * ExecFloat.Binary.ofNatBits wPI) =
@@ -631,25 +738,27 @@ theorem sign_of_word {x : Binary64} (hx : Fin64 x) (h1 : 963 * 2 ^ 52 ≤ ExecFl
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1000000 in
-theorem ppF_sin_int (ws : List (BitVec 64)) {x : Binary64} (hx : Fin64 x) {N : ℤ} (hN : val x = N) :
-    ExecFloat.Binary.toNatBits (ppF ws .sin x) = zeroOf64 x := by
+theorem ppFG_sin_int (rest : BitVec 64 → BitVec 32 → Binary64 → Binary64)
+    (tiny : Binary64 → Binary64)
+    (htz : ∀ x : Binary64, Fin64 x → val x = 0 → ExecFloat.Binary.toNatBits (tiny x) = ExecFloat.Binary.toNatBits x / 2 ^ 63 * 2 ^ 63) {x : Binary64} (hx : Fin64 x) {N : ℤ} (hN : val x = N) :
+    ExecFloat.Binary.toNatBits (ppFG .sin (ppMainG .sin rest) tiny x) = zeroOf64 x := by
   unfold zeroOf64
   have hfw := (fin_iff_word64 x).1 hx
   have hw := toNatBits_lt64 x
   by_cases ht : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 963 * 2 ^ 52
-  · obtain ⟨e, hs⟩ := ppF_tiny ws .sin hx ht
+  · obtain ⟨e, hs⟩ := ppFG_tiny .sin (ppMainG .sin rest) tiny hx ht
     rw [e]
     have : N = 0 := by
       rw [hN] at hs
       have : |(N : ℝ)| < 1 := lt_of_lt_of_le hs (by norm_num)
       have : |N| < 1 := by exact_mod_cast this
       rw [abs_lt] at this; omega
-    exact tiny_zero_word hx (by rw [hN, this]; simp)
+    exact htz x hx (by rw [hN, this]; simp)
   by_cases hm : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 1075 * 2 ^ 52
-  · rw [main_word ws .sin hx (by omega) hm (n := 2 * |N|) (by rw [hN]; push_cast; ring)]
+  · rw [main_wordG .sin rest tiny hx (by omega) hm (n := 2 * |N|) (by rw [hN]; push_cast; ring)]
     have : (2 * |N|) % 4 = 0 ∨ (2 * |N|) % 4 = 2 := by omega
     rcases this with h | h <;> rw [h] <;> simp [ppTab]
-  · obtain ⟨e, -⟩ := ppF_big ws .sin hx (by omega)
+  · obtain ⟨e, -⟩ := ppFG_big .sin (ppMainG .sin rest) tiny hx (by omega)
     rw [e]
     show ExecFloat.Binary.toNatBits (ExecFloat.Binary.ofNatBits
       (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x8000000000000000#64).toNat : Binary64) = _
@@ -659,10 +768,15 @@ theorem ppF_sin_int (ws : List (BitVec 64)) {x : Binary64} (hx : Fin64 x) {N : �
     · rw [show ExecFloat.Binary.toNatBits x / 2 ^ 63 = 0 by omega]; rfl
     · rw [show ExecFloat.Binary.toNatBits x / 2 ^ 63 = 1 by omega]; rfl
 
+theorem ppF_sin_int (ws : List (BitVec 64)) {x : Binary64} (hx : Fin64 x) {N : ℤ} (hN : val x = N) :
+    ExecFloat.Binary.toNatBits (ppF ws .sin x) = zeroOf64 x :=
+  ppFG_sin_int (ppRest ws .sin) (ppTiny .sin) (fun _ hx h0 => tiny_zero_word hx h0) hx hN
+
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1000000 in
-theorem ppF_cos_half (ws : List (BitVec 64)) {x : Binary64} (hx : Fin64 x) {N : ℤ}
-    (hN : val x = N + 1 / 2) : ExecFloat.Binary.toNatBits (ppF ws .cos x) = 0 := by
+theorem ppFG_cos_half (rest : BitVec 64 → BitVec 32 → Binary64 → Binary64)
+    (tiny : Binary64 → Binary64) {x : Binary64} (hx : Fin64 x) {N : ℤ}
+    (hN : val x = N + 1 / 2) : ExecFloat.Binary.toNatBits (ppFG .cos (ppMainG .cos rest) tiny x) = 0 := by
   have hfw := (fin_iff_word64 x).1 hx
   have hA : (1 : ℝ) / 2 ≤ |val x| := by
     rw [hN]
@@ -672,20 +786,24 @@ theorem ppF_cos_half (ws : List (BitVec 64)) {x : Binary64} (hx : Fin64 x) {N : 
     · have : (N : ℝ) ≤ -1 := by exact_mod_cast (by omega : N ≤ -1)
       rw [abs_of_neg (by linarith)]; linarith
   by_cases ht : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 963 * 2 ^ 52
-  · obtain ⟨-, hs⟩ := ppF_tiny ws .cos hx ht
+  · obtain ⟨-, hs⟩ := ppFG_tiny .cos (ppMainG .cos rest) tiny hx ht
     linarith [show (1 : ℝ) / 2 ^ 60 < 1 / 2 by norm_num]
   by_cases hm : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 1075 * 2 ^ 52
-  · rw [main_word ws .cos hx (by omega) hm (n := |2 * N + 1|) (by
+  · rw [main_wordG .cos rest tiny hx (by omega) hm (n := |2 * N + 1|) (by
       rw [hN]; push_cast; rw [← abs_two, ← abs_mul, abs_two]; congr 1; ring)]
     have : |2 * N + 1| % 4 = 1 ∨ |2 * N + 1| % 4 = 3 := by
       rcases abs_choice (2 * N + 1) with h | h <;> rw [h] <;> omega
     rcases this with h | h <;> rw [h] <;> simp [ppTab]
-  · obtain ⟨-, hb⟩ := ppF_big ws .cos hx (by omega)
+  · obtain ⟨-, hb⟩ := ppFG_big .cos (ppMainG .cos rest) tiny hx (by omega)
     obtain ⟨M, hM, -⟩ := big_int hx hb
     have : (M : ℝ) = N + 1 / 2 := by rw [← hM, hN]
     have h2 : ((2 * M : ℤ) : ℝ) = ((2 * N + 1 : ℤ) : ℝ) := by push_cast; linarith
     have := Int.cast_injective h2
     omega
+
+theorem ppF_cos_half (ws : List (BitVec 64)) {x : Binary64} (hx : Fin64 x) {N : ℤ}
+    (hN : val x = N + 1 / 2) : ExecFloat.Binary.toNatBits (ppF ws .cos x) = 0 :=
+  ppFG_cos_half (ppRest ws .cos) (ppTiny .cos) hx hN
 
 theorem xor64 (a b : ℕ) (ha : a < 2) (hb : b < 2) :
     a * 2 ^ 63 ^^^ b * 2 ^ 63 = (a + b) % 2 * 2 ^ 63 := by
@@ -697,25 +815,26 @@ theorem xor_inf64 (a b : ℕ) (ha : a < 2) (hb : b < 2) :
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1000000 in
-theorem ppF_tan_int (ws : List (BitVec 64)) {x : Binary64} (hx : Fin64 x) {N : ℤ} (hN : val x = N) :
-    ExecFloat.Binary.toNatBits (ppF ws .tan x) =
+theorem ppFG_tan_int (rest : BitVec 64 → BitVec 32 → Binary64 → Binary64)
+    (tiny : Binary64 → Binary64)
+    (htz : ∀ x : Binary64, Fin64 x → val x = 0 → ExecFloat.Binary.toNatBits (tiny x) = ExecFloat.Binary.toNatBits x / 2 ^ 63 * 2 ^ 63) {x : Binary64} (hx : Fin64 x) {N : ℤ} (hN : val x = N) :
+    ExecFloat.Binary.toNatBits (ppFG .tan (ppMainG .tan rest) tiny x) =
       (ExecFloat.Binary.toNatBits x / 2 ^ 63 + N.natAbs) % 2 * 2 ^ 63 := by
   have hfw := (fin_iff_word64 x).1 hx
   have hw := toNatBits_lt64 x
   have hs2 : ExecFloat.Binary.toNatBits x / 2 ^ 63 < 2 := by omega
   by_cases ht : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 963 * 2 ^ 52
-  · obtain ⟨e, hs⟩ := ppF_tiny ws .tan hx ht
+  · obtain ⟨e, hs⟩ := ppFG_tiny .tan (ppMainG .tan rest) tiny hx ht
     rw [e]
     have : N = 0 := by
       rw [hN] at hs
       have : |(N : ℝ)| < 1 := lt_of_lt_of_le hs (by norm_num)
       have : |N| < 1 := by exact_mod_cast this
       rw [abs_lt] at this; omega
-    rw [show ppTiny .tan x = x * ExecFloat.Binary.ofNatBits wPI from rfl,
-      tiny_zero_word hx (by rw [hN, this]; simp), this]
+    rw [htz x hx (by rw [hN, this]; simp), this]
     simp; omega
   by_cases hm : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 1075 * 2 ^ 52
-  · rw [main_word ws .tan hx (by omega) hm (n := 2 * |N|) (by rw [hN]; push_cast; ring)]
+  · rw [main_wordG .tan rest tiny hx (by omega) hm (n := 2 * |N|) (by rw [hN]; push_cast; ring)]
     simp only [show (PiFn.tan = PiFn.cos) = False from by simp, ite_false]
     have hab : |N| = (N.natAbs : ℤ) := Int.abs_eq_natAbs N
     rcases Nat.even_or_odd N.natAbs with ⟨k, hk⟩ | ⟨k, hk⟩
@@ -730,7 +849,7 @@ theorem ppF_tan_int (ws : List (BitVec 64)) {x : Binary64} (hx : Fin64 x) {N : �
       simp only [ppTab]
       rw [show ([0#64, 0x7ff0000000000000#64, 0x8000000000000000#64, 0xfff0000000000000#64].getD
         (2 : ℤ).toNat 0).toNat = 1 * 2 ^ 63 from rfl, this]; omega
-  · obtain ⟨e, hb⟩ := ppF_big ws .tan hx (by omega)
+  · obtain ⟨e, hb⟩ := ppFG_big .tan (ppMainG .tan rest) tiny hx (by omega)
     obtain ⟨M, hM, hpar⟩ := big_int hx hb
     have hMN : M = N := by
       have : (M : ℝ) = N := by rw [← hM, hN]
@@ -753,11 +872,17 @@ theorem ppF_tan_int (ws : List (BitVec 64)) {x : Binary64} (hx : Fin64 x) {N : �
     rw [Nat.mod_eq_of_lt (by omega : N.natAbs % 2 * 2 ^ 63 < 2 ^ 64), xor64 _ _ hs2 hq]
     omega
 
+theorem ppF_tan_int (ws : List (BitVec 64)) {x : Binary64} (hx : Fin64 x) {N : ℤ} (hN : val x = N) :
+    ExecFloat.Binary.toNatBits (ppF ws .tan x) =
+      (ExecFloat.Binary.toNatBits x / 2 ^ 63 + N.natAbs) % 2 * 2 ^ 63 :=
+  ppFG_tan_int (ppRest ws .tan) (ppTiny .tan) (fun _ hx h0 => tiny_zero_word hx h0) hx hN
+
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1000000 in
-theorem ppF_tan_half (ws : List (BitVec 64)) {x : Binary64} (hx : Fin64 x) {N : ℤ}
+theorem ppFG_tan_half (rest : BitVec 64 → BitVec 32 → Binary64 → Binary64)
+    (tiny : Binary64 → Binary64) {x : Binary64} (hx : Fin64 x) {N : ℤ}
     (hN : val x = N + 1 / 2) :
-    ExecFloat.Binary.toNatBits (ppF ws .tan x) = 0x7ff0000000000000 + N.natAbs % 2 * 2 ^ 63 := by
+    ExecFloat.Binary.toNatBits (ppFG .tan (ppMainG .tan rest) tiny x) = 0x7ff0000000000000 + N.natAbs % 2 * 2 ^ 63 := by
   have hfw := (fin_iff_word64 x).1 hx
   have hw := toNatBits_lt64 x
   have hA : (1 : ℝ) / 2 ≤ |val x| := by
@@ -768,10 +893,10 @@ theorem ppF_tan_half (ws : List (BitVec 64)) {x : Binary64} (hx : Fin64 x) {N : 
     · have : (N : ℝ) ≤ -1 := by exact_mod_cast (by omega : N ≤ -1)
       rw [abs_of_neg (by linarith)]; linarith
   by_cases ht : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 963 * 2 ^ 52
-  · obtain ⟨-, hs⟩ := ppF_tiny ws .tan hx ht
+  · obtain ⟨-, hs⟩ := ppFG_tiny .tan (ppMainG .tan rest) tiny hx ht
     linarith [show (1 : ℝ) / 2 ^ 60 < 1 / 2 by norm_num]
   by_cases hm : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 1075 * 2 ^ 52
-  · rw [main_word ws .tan hx (by omega) hm (n := |2 * N + 1|) (by
+  · rw [main_wordG .tan rest tiny hx (by omega) hm (n := |2 * N + 1|) (by
       rw [hN]; push_cast; rw [← abs_two, ← abs_mul, abs_two]; congr 1; ring)]
     simp only [show (PiFn.tan = PiFn.cos) = False from by simp, ite_false]
     obtain ⟨hpos, hneg⟩ := sign_of_word hx (by omega)
@@ -800,12 +925,17 @@ theorem ppF_tan_half (ws : List (BitVec 64)) {x : Binary64} (hx : Fin64 x) {N : 
       rcases Nat.even_or_odd N.natAbs with ⟨k, hk⟩ | ⟨k, hk⟩
       · rw [show -(2 * N + 1) % 4 = 3 by omega, e3, xor_inf64 1 1 (by norm_num) (by norm_num)]; omega
       · rw [show -(2 * N + 1) % 4 = 1 by omega, e1, xor_inf64 0 1 (by norm_num) (by norm_num)]; omega
-  · obtain ⟨-, hb⟩ := ppF_big ws .tan hx (by omega)
+  · obtain ⟨-, hb⟩ := ppFG_big .tan (ppMainG .tan rest) tiny hx (by omega)
     obtain ⟨M, hM, -⟩ := big_int hx hb
     have : (M : ℝ) = N + 1 / 2 := by rw [← hM, hN]
     have h2 : ((2 * M : ℤ) : ℝ) = ((2 * N + 1 : ℤ) : ℝ) := by push_cast; linarith
     have := Int.cast_injective h2
     omega
+
+theorem ppF_tan_half (ws : List (BitVec 64)) {x : Binary64} (hx : Fin64 x) {N : ℤ}
+    (hN : val x = N + 1 / 2) :
+    ExecFloat.Binary.toNatBits (ppF ws .tan x) = 0x7ff0000000000000 + N.natAbs % 2 * 2 ^ 63 :=
+  ppFG_tan_half (ppRest ws .tan) (ppTiny .tan) hx hN
 
 /-! ## The promises -/
 
