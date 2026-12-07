@@ -9,6 +9,36 @@ namespace Mathri.Cos
 
 open FloatLib.Floats
 
+/-- `f` is finite and within `2^p` ulp of `cos` on every finite binary32 input with `|x| ≤ M`. -/
+def CosSpec (f : Binary32 → Binary32) (M : ℝ) (p : ℤ) : Prop :=
+  ∀ x : Binary32, F32.Fin32 x → |F32.val x| ≤ M →
+    F32.Fin32 (f x) ∧
+      |F32.val (f x) - Real.cos (F32.val x)| ≤ 2 ^ p * F32.ulp (Real.cos (F32.val x))
+
+/-- A binary32 MathriIR function together with its `CosSpec`. -/
+structure CertifiedCos where
+  fn : Mathri.IR.Fn1
+  /-- The domain bound `M`. -/
+  M : ℚ
+  p : ℤ
+  theorem_ : String
+  sound : CosSpec fn.run M p
+
+/-- The binary32 `Full` promise: within `2^p` ulp of `cos` on every finite input, NaN on NaN and
+infinities. -/
+def CosSpecFull (f : Binary32 → Binary32) (p : ℤ) : Prop :=
+  (∀ x : Binary32, F32.Fin32 x →
+    F32.Fin32 (f x) ∧
+      |F32.val (f x) - Real.cos (F32.val x)| ≤ 2 ^ p * F32.ulp (Real.cos (F32.val x))) ∧
+  (∀ x : Binary32, ¬ F32.Fin32 x → ExecFloat.Binary.isNaN (f x) = true)
+
+/-- A binary32 MathriIR function together with its `CosSpecFull`. -/
+structure CertifiedCosFull where
+  fn : Mathri.IR.Fn1
+  p : ℤ
+  theorem_ : String
+  sound : CosSpecFull fn.run p
+
 /-- The binary64 `Full` promise: within `2^p` binary64 ulp of `cos` on every finite input, NaN on
 NaN and infinities. -/
 def CosSpec64 (f : Binary64 → Binary64) (p : ℤ) : Prop :=

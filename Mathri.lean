@@ -100,3 +100,5 @@ import Mathri.Cos.NoFma
 import Mathri.Cos.C64Acc
 import Mathri.Cos.C64CR
 import Mathri.Cos.NoFmaCR
+import Mathri.Cos.F32Q
+import Mathri.Cos.F32QInst

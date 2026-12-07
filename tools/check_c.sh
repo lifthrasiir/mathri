@@ -28,7 +28,7 @@ if [[ $nofma == 1 ]]; then
   print "no FMA instruction"
 fi
 
-# Exhaustive: every finite float with |x| <= M, against libm's double sin; for a correctly rounded
+# Exhaustive: every finite float with |x| <= M, against libm's double sin (cos for mathri_cosf*); for a correctly rounded
 # function (p = cr), every word against MPFR, bit for bit.
 mpfr=${MPFR_PREFIX:-$(brew --prefix 2>/dev/null || print /usr/local)}
 while read -r name M p req; do
@@ -40,7 +40,9 @@ while read -r name M p req; do
       -o "$out/exhaustive_$name"
     "$out/exhaustive_$name" $ncpu
   else
-    $CC $CFLAGS -D_POSIX_C_SOURCE=200809L -DFN=$name -I"$out" tests/exhaustive_sinf.c "$out/mathri.o" \
+    fdef=()
+    [[ $name == mathri_cosf* ]] && fdef=(-DMATHRI_TEST_COS)
+    $CC $CFLAGS -D_POSIX_C_SOURCE=200809L -DFN=$name $fdef -I"$out" tests/exhaustive_sinf.c "$out/mathri.o" \
       -lm -lpthread -o "$out/exhaustive_$name"
     "$out/exhaustive_$name" $M $p $ncpu
   fi

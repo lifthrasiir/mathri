@@ -142,10 +142,11 @@ theorem fast2sum_sub {r1 ph : Binary32} (hr1fin : Fin32 r1) (hphfin : Fin32 ph)
 
 set_option maxRecDepth 8000 in
 set_option maxHeartbeats 1000000 in
-theorem redQ_spec {IP SH NP1 P2 P3 : Binary32}
+/-- `redQ_spec` for a shift `1.5·2^23 + c`, `c ≤ 1`: the quotient word is `k + c` modulo 4. -/
+theorem redQ_spec_c {IP SH NP1 P2 P3 : Binary32} {c : ℕ} (hc : c ≤ 1)
     {ip p1 p2 p3 M B0 τ : ℝ} {m1 m2 e2 : ℤ} {Kmax : ℝ}
     (hIPf : Fin32 IP) (hSHf : Fin32 SH) (hP1f : Fin32 NP1) (hP2f : Fin32 P2) (hP3f : Fin32 P3)
-    (hIP : val IP = ip) (hSH : val SH = 12582912)
+    (hIP : val IP = ip) (hSH : val SH = 12582912 + c)
     (hP1 : val NP1 = -p1) (hP2 : val P2 = p2) (hP3 : val P3 = p3)
     (hm1 : p1 = m1 * 2 ^ (-23 : ℤ)) (hm2 : p2 = m2 * 2 ^ e2) (hm2' : |m2| < 2 ^ 24)
     (he2 : -149 ≤ e2)
@@ -157,7 +158,7 @@ theorem redQ_spec {IP SH NP1 P2 P3 : Binary32}
     (hτ : |Real.pi / 2 - p1 - p2 - p3| ≤ τ)
     (x : Binary32) (hx : Fin32 x) (hM : |val x| ≤ M) :
     ∃ k : ℤ, |(k : ℝ)| ≤ Kmax ∧
-      (ExecFloat.Binary.toNatBits (redQ IP SH NP1 P2 P3 x).1 : ℤ) % 4 = k % 4 ∧
+      (ExecFloat.Binary.toNatBits (redQ IP SH NP1 P2 P3 x).1 : ℤ) % 4 = (k + c) % 4 ∧
       Fin32 (redQ IP SH NP1 P2 P3 x).2.1 ∧ Fin32 (redQ IP SH NP1 P2 P3 x).2.2 ∧
       |val x - k * (Real.pi / 2)| ≤ B0 ∧
       |val (redQ IP SH NP1 P2 P3 x).2.1 + val (redQ IP SH NP1 P2 P3 x).2.2 -
@@ -182,11 +183,11 @@ theorem redQ_spec {IP SH NP1 P2 P3 : Binary32}
   have hsmall : |val x * val IP| ≤ 2097152 := by
     rw [abs_mul, hIP]
     exact (mul_le_mul_of_nonneg_right hM (abs_nonneg ip)).trans hMip
-  obtain ⟨htf, n, hn, hnz, hnlo, hnhi⟩ := shift_round hx hIPf hSHf hSH hsmall
+  obtain ⟨htf, n, hn, hnz, hnlo, hnhi⟩ := shift_round_c hc hx hIPf hSHf hSH hsmall
   rw [hIP] at hnz
   have hw4 := toNatBits_mod_four _ htf n hn hnlo hnhi
   generalize ExecFloat.Binary.fma x IP SH = t at htf hn hw4 ⊢
-  obtain ⟨k, rfl⟩ : ∃ k : ℤ, n = k + 12582912 := ⟨n - 12582912, by ring⟩
+  obtain ⟨k, rfl⟩ : ∃ k : ℤ, n = k + 12582912 + c := ⟨n - 12582912 - c, by ring⟩
   push_cast at hnz hn
   have hk : |val x * ip - k| ≤ 1 / 2 := by
     rw [abs_le] at hnz ⊢; constructor <;> linarith only [hnz.1, hnz.2]
@@ -207,8 +208,9 @@ theorem redQ_spec {IP SH NP1 P2 P3 : Binary32}
       rw [← Int.cast_abs]; exact_mod_cast hk24)
     constructor <;> linarith)
   have hkf : val (t - SH) = k := by
-    rw [sub_exact hkfin (by rw [hn, hSH]; simpa using onGrid_of_int k 0 hk24 (by norm_num)),
-      hn, hSH]
+    rw [sub_exact hkfin (by
+        rw [hn, hSH, show (k : ℝ) + 12582912 + c - (12582912 + c) = k by ring]
+        simpa using onGrid_of_int k 0 hk24 (by norm_num)), hn, hSH]
     ring
   generalize t - SH = kf at hkfin hkf ⊢
   -- `ρ = x - kπ/2`
@@ -418,5 +420,37 @@ theorem redQ_spec {IP SH NP1 P2 P3 : Binary32}
     have hpl0 : val pl = 0 := by rw [hpl, hph0]; simp
     have hm0 : val m = 0 := by rw [hmv, hpl0]; simp
     rw [sub_val hlofin, he, hph0, hm0, hhix, hr1]; simp
+
+
+set_option maxRecDepth 8000 in
+theorem redQ_spec {IP SH NP1 P2 P3 : Binary32}
+    {ip p1 p2 p3 M B0 τ : ℝ} {m1 m2 e2 : ℤ} {Kmax : ℝ}
+    (hIPf : Fin32 IP) (hSHf : Fin32 SH) (hP1f : Fin32 NP1) (hP2f : Fin32 P2) (hP3f : Fin32 P3)
+    (hIP : val IP = ip) (hSH : val SH = 12582912)
+    (hP1 : val NP1 = -p1) (hP2 : val P2 = p2) (hP3 : val P3 = p3)
+    (hm1 : p1 = m1 * 2 ^ (-23 : ℤ)) (hm2 : p2 = m2 * 2 ^ e2) (hm2' : |m2| < 2 ^ 24)
+    (he2 : -149 ≤ e2)
+    (hMip : M * |ip| ≤ 2097152) (hip1 : |ip| ≤ 1) (hKmax : M * |ip| + 1 / 2 ≤ Kmax)
+    (hK24 : Kmax < 2 ^ 24)
+    (hB0 : Real.pi / 2 * (1 / 2 + M * |2 / Real.pi - ip|) ≤ B0)
+    (h1 : B0 + Kmax * |Real.pi / 2 - p1| + 2 * Kmax * |p2| + 1 / 16 < 1)
+    (hp2 : (1 : ℝ) / 2 ^ 100 ≤ |p2|) (hp3 : Kmax * |p3| ≤ 1)
+    (hτ : |Real.pi / 2 - p1 - p2 - p3| ≤ τ)
+    (x : Binary32) (hx : Fin32 x) (hM : |val x| ≤ M) :
+    ∃ k : ℤ, |(k : ℝ)| ≤ Kmax ∧
+      (ExecFloat.Binary.toNatBits (redQ IP SH NP1 P2 P3 x).1 : ℤ) % 4 = k % 4 ∧
+      Fin32 (redQ IP SH NP1 P2 P3 x).2.1 ∧ Fin32 (redQ IP SH NP1 P2 P3 x).2.2 ∧
+      |val x - k * (Real.pi / 2)| ≤ B0 ∧
+      |val (redQ IP SH NP1 P2 P3 x).2.1 + val (redQ IP SH NP1 P2 P3 x).2.2 -
+          (val x - k * (Real.pi / 2))| ≤
+        redA0 Kmax p2 p3 τ + u ^ 2 * (1 + 2 * u) * |val (redQ IP SH NP1 P2 P3 x).2.1| ∧
+      |val (redQ IP SH NP1 P2 P3 x).2.2| ≤
+        redL0 Kmax p2 p3 + u * (1 + 2 * u) * (1 + u) * |val (redQ IP SH NP1 P2 P3 x).2.1| ∧
+      (k = 0 → val (redQ IP SH NP1 P2 P3 x).2.1 = val x ∧
+        val (redQ IP SH NP1 P2 P3 x).2.2 = 0) := by
+  obtain ⟨k, h1, h2, h3⟩ := redQ_spec_c (c := 0) (by norm_num) hIPf hSHf hP1f hP2f hP3f hIP
+    (by rw [hSH]; norm_num) hP1 hP2 hP3 hm1 hm2 hm2' he2 hMip hip1 hKmax hK24 hB0 h1 hp2 hp3 hτ
+    x hx hM
+  exact ⟨k, h1, by simpa using h2, h3⟩
 
 end Mathri.Sin

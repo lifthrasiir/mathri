@@ -21,6 +21,8 @@ def forSinFull (c : CertifiedSinFull) : Option CertifiedSinFull := sinfFullOf c
 
 def forSinCR (_ : CertifiedSinCR) : Option CertifiedSinCR := none
 
+def forCos (_ : Mathri.Cos.CertifiedCos) : Option Mathri.Cos.CertifiedCos := none
+def forCosFull (_ : Mathri.Cos.CertifiedCosFull) : Option Mathri.Cos.CertifiedCosFull := none
 def forSin64 (c : CertifiedSin64) : Option CertifiedSin64 :=
   if c.fn.body.hasFma then sinOf c else none
 
@@ -44,7 +46,9 @@ def pick {F : Type} (f : F) (v : Option F) (hasFma : F → Bool) : Option F :=
 def fns : List Mathri.IR.Fn1 :=
   (Mathri.Gen.all.filterMap fun c => (pick c (forSin c) (·.fn.body.hasFma)).map (·.fn)) ++
   (Mathri.Gen.allFull.filterMap fun c => (pick c (forSinFull c) (·.fn.body.hasFma)).map (·.fn)) ++
-  (Mathri.Gen.allCR.filterMap fun c => (pick c (forSinCR c) (·.fn.body.hasFma)).map (·.fn))
+  (Mathri.Gen.allCR.filterMap fun c => (pick c (forSinCR c) (·.fn.body.hasFma)).map (·.fn)) ++
+  (Mathri.Gen.allCos.filterMap fun c => (pick c (forCos c) (·.fn.body.hasFma)).map (·.fn)) ++
+  (Mathri.Gen.allCosFull.filterMap fun c => (pick c (forCosFull c) (·.fn.body.hasFma)).map (·.fn))
 
 /-- Every binary64 function a target without FMA has, as it runs there (`Mathri.Gen.fns64`). -/
 def fns64 : List Mathri.IR.Fn1D :=

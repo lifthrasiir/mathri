@@ -43,19 +43,21 @@ theorem flipSign_eq (y t : Binary32) :
     · exact ExecFloat.Binary.ofNatBits_toNatBits y
     · exact (ExecFloat.Binary.toModel y).toNatBits_lt_two_pow
 
-/-- `t = fma(x, ip, 1.5·2^23)` is the nearest integer to `x·ip + 1.5·2^23`, of the binade
-`[2^23, 2^24)`. -/
-theorem shift_round {x IP SH : Binary32} (hx : Fin32 x) (hip : Fin32 IP) (hsh : Fin32 SH)
-    (hSH : val SH = 12582912) (hsmall : |val x * val IP| ≤ 2097152) :
+/-- `t = fma(x, ip, 1.5·2^23 + c)`, `c ≤ 1`, is the nearest integer to `x·ip + 1.5·2^23 + c`, of the
+binade `[2^23, 2^24)`. -/
+theorem shift_round_c {x IP SH : Binary32} {c : ℕ} (hc : c ≤ 1) (hx : Fin32 x) (hip : Fin32 IP)
+    (hsh : Fin32 SH) (hSH : val SH = 12582912 + c) (hsmall : |val x * val IP| ≤ 2097152) :
     Fin32 (ExecFloat.Binary.fma x IP SH) ∧ ∃ n : ℤ, val (ExecFloat.Binary.fma x IP SH) = n ∧
-      |(n : ℝ) - (val x * val IP + 12582912)| ≤ 1 / 2 ∧ 8388608 ≤ n ∧ n < 16777216 := by
+      |(n : ℝ) - (val x * val IP + (12582912 + c))| ≤ 1 / 2 ∧ 8388608 ≤ n ∧ n < 16777216 := by
   have hz := abs_le.mp hsmall
+  have hc0 : (0 : ℝ) ≤ c := Nat.cast_nonneg c
+  have hc1 : (c : ℝ) ≤ 1 := by exact_mod_cast hc
   have hfin : Fin32 (ExecFloat.Binary.fma x IP SH) := fma_fin hx hip hsh (by
     rw [hSH, two_127, abs_le]; constructor <;> linarith)
   refine ⟨hfin, ?_⟩
-  generalize hz' : val x * val IP + 12582912 = z
+  generalize hz' : val x * val IP + (12582912 + c) = z
   have hzlo : 10485760 ≤ z := by rw [← hz']; linarith
-  have hzhi : z ≤ 14680064 := by rw [← hz']; linarith
+  have hzhi : z ≤ 14680065 := by rw [← hz']; linarith
   -- the nearest integer is a grid point, so the rounded value is at least as close
   obtain ⟨n0, hn0a, hn0b⟩ : ∃ n0 : ℤ, (n0 : ℝ) ≤ z + 1 / 2 ∧ z + 1 / 2 < n0 + 1 :=
     ⟨⌊z + 1 / 2⌋, Int.floor_le _, Int.lt_floor_add_one _⟩
@@ -87,6 +89,16 @@ theorem shift_round {x IP SH : Binary32} (hx : Fin32 x) (hip : Fin32 IP) (hsh : 
     exact_mod_cast this
   · have : (n : ℝ) < 16777216 := by linarith
     exact_mod_cast this
+
+/-- `t = fma(x, ip, 1.5·2^23)` is the nearest integer to `x·ip + 1.5·2^23`, of the binade
+`[2^23, 2^24)`. -/
+theorem shift_round {x IP SH : Binary32} (hx : Fin32 x) (hip : Fin32 IP) (hsh : Fin32 SH)
+    (hSH : val SH = 12582912) (hsmall : |val x * val IP| ≤ 2097152) :
+    Fin32 (ExecFloat.Binary.fma x IP SH) ∧ ∃ n : ℤ, val (ExecFloat.Binary.fma x IP SH) = n ∧
+      |(n : ℝ) - (val x * val IP + 12582912)| ≤ 1 / 2 ∧ 8388608 ≤ n ∧ n < 16777216 := by
+  obtain ⟨h1, n, h2, h3, h4, h5⟩ :=
+    shift_round_c (c := 0) (by norm_num) hx hip hsh (by rw [hSH]; norm_num) hsmall
+  exact ⟨h1, n, h2, by simpa using h3, h4, h5⟩
 
 /-- The program, as a function of its constants and its kernel. -/
 def sinCWF (T IP SH NP1 NP2 NP3 : Binary32) (K : Binary32 → Binary32) (x : Binary32) :

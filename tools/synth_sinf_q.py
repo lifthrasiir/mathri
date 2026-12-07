@@ -4,6 +4,11 @@ modulo π/2 to `hi + lo`, a sine-tail and a cosine kernel, written out as one Le
 
 Usage: synth_sinf_q.py --M 32768 --name mathri_sinf_p0_m32768
        synth_sinf_q.py --M 32768 --name mathri_sinf_p0 --full    (Payne–Hanek above M: every input)
+       synth_sinf_q.py --cos ...                                  (`cos`: `Mathri.Cos.F32QInst`)
+
+With `--cos` the program is the same with the quadrant word plus one (`cos x = sin(x + π/2)`): its
+kernel needs the distance to odd multiples of π/2, half that of `2x` to odd multiples of π, so the
+binade rows reach `2M` (and `2^128`) and the budget `h0` fits in half their distance.
 
 Nothing here is trusted: every number ends up in a Lean hypothesis that the kernel checks
 (`decide +kernel`, `interval`). The script checks the four budget inequalities numerically first
@@ -109,6 +114,7 @@ def main():
     ap.add_argument("--tiny-exp", type=int, default=-12)
     ap.add_argument("--full", action="store_true",
                     help="every input: Payne–Hanek above M (a power of two), NaN for NaN/inf")
+    ap.add_argument("--cos", action="store_true", help="cos in place of sin")
     args = ap.parse_args()
 
     M = F(args.M)
@@ -144,11 +150,14 @@ def main():
     # distance from binary32 values to nonzero multiples of π (the even quotients)
     binade_row, binade_ok = make_binade(lo, hi)
     Emin = 1
-    rowsd = [binade_row(E) for E in range(Emin, floor_log2(M) + 1)]
+    # (`--cos`: of `2x`, to odd multiples)
+    Mr = 2 * M if args.cos else M
+    rowsd = [binade_row(E) for E in range(Emin, floor_log2(Mr) + 1)]
     rows = [r for r, _ in rowsd]
-    assert M < pow2(Emin + len(rows))
+    assert Mr < pow2(Emin + len(rows))
     dmin = min(d for _, d in rowsd)
-    delta = pow2(floor_log2(dmin))
+    # `cos` halves the distance, which its budget feels: keep 20 bits of it, not a power of two
+    delta = down(dmin, 20 - floor_log2(dmin)) if args.cos else pow2(floor_log2(dmin))
     while not all(binade_ok(r, delta) for r in rows) or pow2(Emin) + delta > lo:
         delta /= 2
 
@@ -157,7 +166,8 @@ def main():
     A0 = Kmax * tau + u * (Kmax * abs(p3) + u * Kmax * abs(p2) + eta) + eta + u * (2 * eta + redM) + eta
     L0 = (1 + u) * (2 * eta + redM) + eta
     cA, cL = u**2 * (1 + 2 * u), u * (1 + 2 * u) * (1 + u)
-    h0 = min(tT, down((delta - A0 - L0) / (1 + cA + cL), 64))
+    dk = delta / 2 if args.cos else delta  # the distance the kernel sees
+    h0 = min(tT, down((dk - A0 - L0) / (1 + cA + cL), 64))
     assert h0 > 0 and eta <= h0
     lam = up(L0 / h0 + cL, 64)
     mu = up(A0 / h0 + cA, 80)
@@ -179,13 +189,14 @@ def main():
         assert ch == F(13176795, 2**85) and cl == F(-6151831, 2**109)
         assert absdist(lo / 2**63, hi / 2**63, ch + cl) <= F(1, 2**110)
         kappa = hi * (2**32 + 2**24) / 2**95
-        rowsd_ph = [binade_row(E) for E in range(1, 128)]
+        rowsd_ph = [binade_row(E) for E in range(1, 129 if args.cos else 128)]
         rows_ph = [r for r, _ in rowsd_ph]
-        delta_ph = pow2(floor_log2(min(d for _, d in rowsd_ph)))
+        dmin_ph = min(d for _, d in rowsd_ph)
+        delta_ph = down(dmin_ph, 20 - floor_log2(dmin_ph)) if args.cos else pow2(floor_log2(dmin_ph))
         while not all(binade_ok(r, delta_ph) for r in rows_ph) or 2 + delta_ph > lo:
             delta_ph /= 2
         A0p, L0p, cAp, cLp = F(1, 2**68) + kappa, F(1, 2**68), F(1, 2**43), F(1, 2**24) + F(1, 2**43)
-        h0p = down((delta_ph - A0p - L0p) / (1 + cAp + cLp), 64)
+        h0p = down(((delta_ph / 2 if args.cos else delta_ph) - A0p - L0p) / (1 + cAp + cLp), 64)
         assert h0p > 0 and eta <= h0p and delta_ph <= M
         lamp = up(L0p / h0p + cLp, 64)
         mup = up(A0p / h0p + cAp, 80)
@@ -346,7 +357,7 @@ theorem hnum{sfx} : ∀ h ∈ Set.Icc (0 : ℝ) P.Bh,
   lm := {lean_q(lmp)}
 
 theorem R_ok : R.ok P = true := by decide +kernel
-
+''' + (f'''
 {obligations("'", "R")}/-- The certified function. -/
 def fn : Mathri.IR.Fn1 := sinQFullFn P R "{args.name}"
 
@@ -355,7 +366,18 @@ theorem sin_spec : SinSpecFull fn.run 0 :=
     hnum'
 
 def certified : CertifiedSinFull := ⟨fn, 0, "Mathri.Gen.{mod}.sin_spec", sin_spec⟩
-'''
+''' if not args.cos else f'''
+theorem R_cos : R.cosOK = true := by decide +kernel
+
+{obligations("'", "R")}/-- The certified function. -/
+def fn : Mathri.IR.Fn1 := cosQFullFn P R "{args.name}"
+
+theorem cos_spec : CosSpecFull fn.run 0 :=
+  cosQFullIR_spec P R "{args.name}" P_ok P_cos R_ok R_cos pi_lo pi_hi hrel habs habs2 hnum hrel'
+    habs' habs2' hnum'
+
+def certified : CertifiedCosFull := ⟨fn, 0, "Mathri.Gen.{mod}.cos_spec", cos_spec⟩
+''')
     else:
         tail = f'''/-- The certified function. -/
 def fn : Mathri.IR.Fn1 := sinQFn P "{args.name}"
@@ -364,8 +386,16 @@ theorem sin_spec : SinSpec fn.run ((P.M : ℚ) : ℝ) 0 :=
   sinQIR_spec P "{args.name}" P_ok pi_lo pi_hi hrel habs habs2 hnum
 
 def certified : CertifiedSin := ⟨fn, P.M, 0, "Mathri.Gen.{mod}.sin_spec", sin_spec⟩
+''' if not args.cos else f'''/-- The certified function. -/
+def fn : Mathri.IR.Fn1 := cosQFn P "{args.name}"
+
+theorem cos_spec : CosSpec fn.run ((P.M : ℚ) : ℝ) 0 :=
+  cosQIR_spec P "{args.name}" P_ok P_cos pi_lo pi_hi hrel habs habs2 hnum
+
+def certified : CertifiedCos := ⟨fn, P.M, 0, "Mathri.Gen.{mod}.cos_spec", cos_spec⟩
 '''
-    flag = " --full" if args.full else ""
+    flag = (" --full" if args.full else "") + (" --cos" if args.cos else "")
+    fname = "cos" if args.cos else "sin"
     what = (f"every binary32 input (Cody–Waite below {args.M}, Payne–Hanek above)" if args.full
             else f"`|x| ≤ {args.M}`")
     ohorn, ehorn = horner_txt(oq, "S"), horner_txt(eq, "S")
@@ -373,17 +403,17 @@ def certified : CertifiedSin := ⟨fn, P.M, 0, "Mathri.Gen.{mod}.sin_spec", sin_
 Generated by `tools/synth_sinf_q.py --M {args.M} --name {args.name}{flag}`.
 Do not edit: rerun the script.
 
-`{args.name}`: binary32 `sin` on {what}
+`{args.name}`: binary32 `{fname}` on {what}
 within 1 ulp (faithful; FMA, reduction modulo π/2 to `hi + lo`, odd degree-{args.sdeg} sine and
 even degree-{args.cdeg} cosine kernels).
 -/
-import Mathri.Sin.{"F32QFullInst" if args.full else "F32QInst"}
+import Mathri.{"Cos.F32QInst" if args.cos else "Sin.F32QFullInst" if args.full else "Sin.F32QInst"}
 import Mathri.Real.PiBounds
 import FloatLib.Tactic.Interval
 
 namespace Mathri.Gen.{mod}
 
-open Mathri.Sin Mathri.Kernel Mathri.F32
+open Mathri.Sin {"Mathri.Cos " if args.cos else ""}Mathri.Kernel Mathri.F32
 
 def P : QParams where
   wT := 0x{wT:08X}
@@ -431,7 +461,7 @@ def P : QParams where
   Nc := {N}
 
 theorem P_ok : P.ok = true := by decide +kernel
-
+{"" if not args.cos else chr(10) + "theorem P_cos : P.cosOK = true := by decide +kernel" + chr(10)}
 theorem pi_lo : ((P.lo : ℚ) : ℝ) < Real.pi := Mathri.Real.piLo_lt
 
 theorem pi_hi : Real.pi < ((P.hi : ℚ) : ℝ) := Mathri.Real.lt_piHi

@@ -1,6 +1,7 @@
 /* Exhaustive check of a generated binary32 sin against the libm double sin, over every finite
  * float with |x| <= M, or over all 2^32 words when M is "full": then NaN and infinities must give
- * NaN, and ±0 must come back bit for bit.  Reports the largest error in ulp of the true value
+ * NaN, and ±0 must come back bit for bit.  With -DMATHRI_TEST_COS, of a cos against the double cos
+ * (no clause on ±0: cos(±0) = 1 is checked like any other value).  Reports the largest error in ulp of the true value
  * (Flocq's ulp: the grid spacing at sin(x), 2^-149 below the normal range) and fails if it exceeds
  * 2^p.
  *
@@ -18,6 +19,14 @@
 
 #ifndef FN
 #error "build with -DFN=<function name>"
+#endif
+
+#ifdef MATHRI_TEST_COS
+#define REF cos
+#define ZERO_KEPT 0
+#else
+#define REF sin
+#define ZERO_KEPT 1
 #endif
 
 static float f_of(uint32_t u) { float f; memcpy(&f, &u, 4); return f; }
@@ -43,9 +52,9 @@ static void *run(void *arg) {
       float y = FN(x);
       j->n++;
       if (!isfinite(x)) { if (!isnan(y)) j->special++; continue; }
-      if (x == 0 && u_of(y) != w) { j->special++; continue; }
+      if (ZERO_KEPT && x == 0 && u_of(y) != w) { j->special++; continue; }
       if (!isfinite(y)) { j->nonfinite++; continue; }
-      double r = sin((double)x);
+      double r = REF((double)x);
       double e = fabs((double)y - r) / ulp32(r);
       if (e > j->worst) { j->worst = e; j->worst_x = w; }
     }
