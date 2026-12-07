@@ -135,3 +135,7 @@ import Mathri.Pi.F32Err
 import Mathri.Pi.F32Fn
 import Mathri.Pi.F32Spec
 import Mathri.Pi.F32Inst
+import Mathri.Pi.F64Fn
+import Mathri.Pi.F64Red
+import Mathri.Pi.F64Spec
+import Mathri.Pi.F64Inst

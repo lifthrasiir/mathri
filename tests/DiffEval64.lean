@@ -61,7 +61,8 @@ def main (args : List String) : IO Unit := do
           (·.fn.body.hasFma)).map (·.fn, ncr))
     else Mathri.Gen.all64.map (fun c => (c.fn, n)) ++ Mathri.Gen.allCR64.map (fun c => (c.fn, ncr)) ++
       Mathri.Gen.allCos64.map (fun c => (c.fn, n)) ++ Mathri.Gen.allCosCR64.map (fun c => (c.fn, ncr)) ++
-      Mathri.Gen.allTan64.map (fun c => (c.fn, n)) ++ Mathri.Gen.allTanCR64.map (fun c => (c.fn, ncr))
+      Mathri.Gen.allTan64.map (fun c => (c.fn, n)) ++ Mathri.Gen.allTanCR64.map (fun c => (c.fn, ncr)) ++
+      Mathri.Gen.allPi64.map (fun c => (c.fn, n))
   for (f, k) in fs do
     for w in sample k do
       let y := f.run (ExecFloat.Binary.ofNatBits w)

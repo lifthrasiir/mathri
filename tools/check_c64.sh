@@ -1,7 +1,8 @@
 #!/bin/zsh
 # Emit the certified C and check every binary64 function (manifest64.txt) against its promise on
 # random and targeted inputs, with MPFR as the reference (its cos for the functions mathri_cos*, its
-# tan for mathri_tan*), its SPMD versions against it, the rounding-mode guard, and the differential
+# tan for mathri_tan*; its sinpi, cospi and tanpi for mathri_{sin,cos,tan}pi_*, by
+# tests/random_pi64.c), its SPMD versions against it, the rounding-mode guard, and the differential
 # test of the printer.
 # Usage: tools/check_c64.sh [OUTDIR [N]]   (default build/c, 200000 inputs per class and thread)
 # With SIN_WC naming CORE-MATH's src/binary64/sin/sin.wc (COS_WC its cos/cos.wc, TAN_WC tan/tan.wc), the correctly
@@ -35,6 +36,15 @@ fi
 while read -r name p req; do
   [[ $nofma == 1 && $req == fma ]] && continue
   print "$name (p = $p):"
+  if [[ $name == mathri_(sin|cos|tan)pi_* ]]; then
+    kind=0
+    [[ $name == mathri_cospi_* ]] && kind=1
+    [[ $name == mathri_tanpi_* ]] && kind=2
+    $CC $CFLAGS -D_POSIX_C_SOURCE=200809L -DFN=$name -DKIND=$kind -I"$out" -I"$mpfr/include" \
+      tests/random_pi64.c "$out/mathri.o" -L"$mpfr/lib" -lmpfr -lgmp -lpthread -o "$out/random_$name"
+    "$out/random_$name" $p $n $ncpu
+    continue
+  fi
   fdef=()
   wc=${SIN_WC:-}
   [[ $name == mathri_cos* ]] && fdef=(-DMATHRI_TEST_COS) wc=${COS_WC:-}
@@ -65,6 +75,7 @@ while read -r name p req; do
       wc=${SIN_WC:-}
       [[ $name == mathri_cos* ]] && wc=${COS_WC:-}
       [[ $name == mathri_tan* ]] && wc=${TAN_WC:-}
+      [[ $name == mathri_(sin|cos|tan)pi_* ]] && wc=
       if [[ $p == cr && -n $wc ]]; then "$out/vec64_$name" $n $ncpu < "$wc"
       else "$out/vec64_$name" $n $ncpu < /dev/null; fi
     done

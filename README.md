@@ -58,6 +58,18 @@ float mathri_sinf_p3_m65536(float x);
 |  | `cr_x4`<br><small>30.4 / 4.3</small><br>`cr_acc_x4`<br><small>801 / 199</small> | `p0_x4`<br><small>23.9 / 2.3</small><br><br>&nbsp; | `p2_x4`<br><small>20.9 / 2.0</small><br><br>&nbsp; | `p10_x4`<br><small>17.5 / 1.6</small><br><br>&nbsp; | `p29_x4`<br><small>17.0 / 1.4</small><br><br>&nbsp; |
 |  | `cr_x8`<br><small>42.0 / 4.3</small><br>`cr_acc_x8`<br><small>1596 / 199</small> | `p0_x8`<br><small>27.1 / 2.2</small><br><br>&nbsp; | `p2_x8`<br><small>24.9 / 2.1</small><br><br>&nbsp; | `p10_x8`<br><small>22.7 / 1.7</small><br><br>&nbsp; | `p29_x8`<br><small>20.3 / 1.5</small><br><br>&nbsp; |
 | **[`mathri_tan_*`](docs/tan.md)** | `cr`, `cr_x2`, `cr_x4`, `cr_x8`<br>`cr_acc`, `cr_acc_x2`, `cr_acc_x4`, `cr_acc_x8` | `p0`, `p0_x2`, `p0_x4`, `p0_x8` | `p2`, `p2_x2`, `p2_x4`, `p2_x8` | `p10`, `p10_x2`, `p10_x4`, `p10_x8` | `p29`, `p29_x2`, `p29_x4`, `p29_x8` |
+| **[`mathri_sinpi_*`](docs/pi.md)**<br><small>libm 11.8 / 4.0</small> | | `p0`<br><small>16.8 / 2.9</small> | | |
+|    | | `p0_x2`<br><small>19.6 / 3.0</small> | | |
+|    | | `p0_x4`<br><small>28.5 / 3.2</small> | | |
+|    | | `p0_x8`<br><small>34.1 / 3.0</small> | | |
+| **[`mathri_cospi_*`](docs/pi.md)**<br><small>libm 11.9 / 3.9</small> | | `p0`<br><small>14.7 / 2.8</small> | | |
+|    | | `p0_x2`<br><small>20.5 / 3.1</small> | | |
+|    | | `p0_x4`<br><small>29.1 / 3.1</small> | | |
+|    | | `p0_x8`<br><small>32.7 / 3.0</small> | | |
+| **[`mathri_tanpi_*`](docs/pi.md)**<br><small>libm 13.7 / 3.9</small> | | `p0`<br><small>24.3 / 8.2</small> | | |
+|    | | `p0_x2`<br><small>28.1 / 6.6</small> | | |
+|    | | `p0_x4`<br><small>42.8 / 6.7</small> | | |
+|    | | `p0_x8`<br><small>59.7 / 6.4</small> | | |
 
 Each entry reads <small>latency / throughput</small> on an Apple M4, `|x| ≤ π/2`, measured with `tests/bench_table.c`: latency is ns per call with each input depending on the previous result, throughput ns per element. Under each family's name are the timings of the system libm's function; a family without timings is yet to be measured there. How each family is built and proved is in its notes, linked from its name.
 

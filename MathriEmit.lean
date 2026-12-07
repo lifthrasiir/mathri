@@ -320,6 +320,31 @@ def entryPi32 (c : Mathri.Pi.CertifiedPi32) : Entry where
   fma := c.fn.body.hasFma
   nf := .ok none
 
+def entryPi64 (c : Mathri.Pi.CertifiedPi64) : Entry where
+  name := c.fn.name
+  code := fun fs => fn1d c.fn fs
+  proto := s!"double {c.fn.name}(double x)"
+  vcode := fun L fs => Vec.fn1d L c.fn fs
+  vproto := Vec.proto1d c.fn.name
+  lanes := Vec.lanes64
+  doc :=
+    let f := piName c.which
+    let acc := match c.p with
+      | none => s!"{f}(pi x) correctly rounded to nearest-even"
+      | some p => s!"finite and within 2^{p} ulp of {f}(pi x)"
+    let ax := match c.axiom_ with
+      | some a => s!" (axiom: {a})"
+      | none => ""
+    s!"/* {c.fn.name}: for every finite binary64 x off the zeros and poles, the result is
+   {acc};
+   {piSpecial c.which}; NaN and infinities give NaN.
+   Lean: {c.theorem_}{ax} */
+"
+  manifest := s!"{c.fn.name} {match c.p with | none => "cr" | some p => toString p}"
+  is64 := true
+  fma := c.fn.body.hasFma
+  nf := .ok none
+
 def certified : List Entry :=
   Mathri.Gen.all.map entry ++ Mathri.Gen.allFull.map entryFull ++ Mathri.Gen.allCR.map entryCR ++
     Mathri.Gen.allCos.map entryCos ++ Mathri.Gen.allCosFull.map entryCosFull ++
@@ -328,7 +353,8 @@ def certified : List Entry :=
     Mathri.Gen.allCos64.map entryCos64 ++ Mathri.Gen.allCosCR64.map entryCos64CR ++
     Mathri.Gen.allTan64.map entryTan64 ++ Mathri.Gen.allTanCR64.map entryTan64CR ++
     Mathri.Gen.allTanFull.map entryTanFull ++
-    Mathri.Gen.allTanCR.map entryTanCR ++ Mathri.Gen.allPi32.map entryPi32
+    Mathri.Gen.allTanCR.map entryTanCR ++ Mathri.Gen.allPi32.map entryPi32 ++
+    Mathri.Gen.allPi64.map entryPi64
 
 /-- The definitions of one function or of one of its SPMD versions: the original, under
 `#if MATHRI_FMA` when it has an FMA, and the FMA-free variant under `#else`. -/
