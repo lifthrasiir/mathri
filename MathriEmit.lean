@@ -8,8 +8,8 @@ Usage: lake env lean --run MathriEmit.lean DIR
 
 Only `CertifiedSin`, `CertifiedSinFull`, `CertifiedSinCR`, `CertifiedCos`, `CertifiedCosFull`,
 `CertifiedCosCR`, `CertifiedTanFull`, `CertifiedTanCR`, `CertifiedSin64`, `CertifiedSin64CR`,
-`CertifiedCos64`, `CertifiedCos64CR`, `CertifiedTan64`, `CertifiedPi32`, `CertifiedExp2f` and
-`CertifiedExp2fCR` values are printed, and
+`CertifiedCos64`, `CertifiedCos64CR`, `CertifiedTan64`, `CertifiedPi32`, `CertifiedExp2f`,
+`CertifiedExp2fCR`, `CertifiedExp2` and `CertifiedExp2CR` values are printed, and
 building one needs its proof, so this program does not build unless every proof below it does.
 
 FMA: a function whose program has an FMA is printed under `#if MATHRI_FMA` (hardware FMA), followed
@@ -377,6 +377,39 @@ def entryExp2fCR (c : Mathri.Exp2.CertifiedExp2fCR) : Entry where
   fma := c.fn.body.hasFma
   nf := .ok none
 
+def entryExp2 (c : Mathri.Exp2.CertifiedExp2) : Entry where
+  name := c.fn.name
+  code := fun fs => fn1d c.fn fs
+  proto := s!"double {c.fn.name}(double x)"
+  vcode := fun L fs => Vec.fn1d L c.fn fs
+  vproto := Vec.proto1d c.fn.name
+  lanes := Vec.lanes64
+  doc := s!"/* {c.fn.name}: for every finite binary64 x < 1024 the result is finite and
+   |{c.fn.name}(x) - 2^x| <= 2^{c.p} ulp(2^x); x >= 1024 and +inf give +inf, x <= -1075 and -inf
+   give +0, NaN gives NaN.
+   Lean: {c.theorem_} */
+"
+  manifest := s!"{c.fn.name} full {c.p}"
+  is64 := true
+  fma := c.fn.body.hasFma
+  nf := .ok none
+
+def entryExp2CR (c : Mathri.Exp2.CertifiedExp2CR) : Entry where
+  name := c.fn.name
+  code := fun fs => fn1d c.fn fs
+  proto := s!"double {c.fn.name}(double x)"
+  vcode := fun L fs => Vec.fn1d L c.fn fs
+  vproto := Vec.proto1d c.fn.name
+  lanes := Vec.lanes64
+  doc := s!"/* {c.fn.name}: for every finite binary64 x < 1024 the result is 2^x correctly rounded to
+   nearest-even; x >= 1024 and +inf give +inf, x <= -1075 and -inf give +0, NaN gives NaN.
+   Lean: {c.theorem_} (axiom: Mathri.TMD.exp2_tmd) */
+"
+  manifest := s!"{c.fn.name} full cr"
+  is64 := true
+  fma := c.fn.body.hasFma
+  nf := .ok none
+
 def certified : List Entry :=
   Mathri.Registry.all.map entry ++ Mathri.Registry.allFull.map entryFull ++ Mathri.Registry.allCR.map entryCR ++
     Mathri.Registry.allCos.map entryCos ++ Mathri.Registry.allCosFull.map entryCosFull ++
@@ -387,7 +420,8 @@ def certified : List Entry :=
     Mathri.Registry.allTanFull.map entryTanFull ++
     Mathri.Registry.allTanCR.map entryTanCR ++ Mathri.Registry.allPi32.map entryPi32 ++
     Mathri.Registry.allPi64.map entryPi64 ++
-    Mathri.Registry.allExp2f.map entryExp2f ++ Mathri.Registry.allExp2fCR.map entryExp2fCR
+    Mathri.Registry.allExp2f.map entryExp2f ++ Mathri.Registry.allExp2fCR.map entryExp2fCR ++
+    Mathri.Registry.allExp2.map entryExp2 ++ Mathri.Registry.allExp2CR.map entryExp2CR
 
 /-- The definitions of one function or of one of its SPMD versions: the original, under
 `#if MATHRI_FMA` when it has an FMA, and the FMA-free variant under `#else`. -/

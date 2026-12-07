@@ -40,6 +40,7 @@ import Mathri.Exp2.F64.CR.TMD
 import Mathri.Exp2.F64.Data
 import Mathri.Exp2.F64.Err
 import Mathri.Exp2.F64.Fn
+import Mathri.Exp2.F64.Inst
 import Mathri.Exp2.F64.Kernel
 import Mathri.Exp2.F64.Red
 import Mathri.Exp2.F64.Spec

@@ -29,10 +29,11 @@ volatile double sink;
 #define PF32(g,f) S32(mathri_##g##_##f); V32(mathri_##g##_##f##_x4,mathri_f32x4,4); V32(mathri_##g##_##f##_x8,mathri_f32x8,8); V32(mathri_##g##_##f##_x16,mathri_f32x16,16)
 #define PF64(g,f) S64(mathri_##g##_##f); V64(mathri_##g##_##f##_x2,mathri_f64x2,2); V64(mathri_##g##_##f##_x4,mathri_f64x4,4); V64(mathri_##g##_##f##_x8,mathri_f64x8,8)
 #define EF32(f) S32(mathri_exp2f_##f); V32(mathri_exp2f_##f##_x4,mathri_f32x4,4); V32(mathri_exp2f_##f##_x8,mathri_f32x8,8); V32(mathri_exp2f_##f##_x16,mathri_f32x16,16)
+#define E64(f) S64(mathri_exp2_##f); V64(mathri_exp2_##f##_x2,mathri_f64x2,2); V64(mathri_exp2_##f##_x4,mathri_f64x4,4); V64(mathri_exp2_##f##_x8,mathri_f64x8,8)
 #define T64(f) S64(mathri_tan_##f); V64(mathri_tan_##f##_x2,mathri_f64x2,2); V64(mathri_tan_##f##_x4,mathri_f64x4,4); V64(mathri_tan_##f##_x8,mathri_f64x8,8)
 int main(void){
   srand(1); for(int i=0;i<N;i++){ fi[i]=0x1.921fb6p0f*(2.0f*rand()/(float)RAND_MAX-1.0f); di[i]=0x1.921fb54442d18p0*(2.0*rand()/(double)RAND_MAX-1.0);}
-  S32(sinf); S32(cosf); S32(tanf); S32(exp2f); S64(sin); S64(cos); S64(tan);
+  S32(sinf); S32(cosf); S32(tanf); S32(exp2f); S64(sin); S64(cos); S64(tan); S64(exp2);
 #ifdef __APPLE__
   S32(__sinpif); S32(__cospif); S32(__tanpif); S64(__sinpi); S64(__cospi); S64(__tanpi);
 #endif
@@ -46,5 +47,6 @@ int main(void){
   T64(cr); T64(cr_acc); T64(p0); T64(p2); T64(p10); T64(p29);
 #if MATHRI_FMA
   PF64(sinpi,cr); PF64(sinpi,p0); PF64(cospi,cr); PF64(cospi,p0); PF64(tanpi,cr); PF64(tanpi,p0);
+  E64(cr); E64(p0);
 #endif
 }
