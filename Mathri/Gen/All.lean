@@ -35,6 +35,9 @@ import Mathri.Gen.MathriCosP29
 import Mathri.Gen.MathriCosCR
 import Mathri.Gen.MathriCosCRAcc
 import Mathri.Gen.MathriTanP0
+import Mathri.Gen.MathriTanP2
+import Mathri.Gen.MathriTanP10
+import Mathri.Gen.MathriTanP29
 import Mathri.Gen.MathriTanCR
 import Mathri.Gen.MathriTanCRAcc
 import Mathri.Tan.F32Inst
@@ -101,7 +104,10 @@ def allCosCR64 : List Mathri.Cos.CertifiedCos64CR := [
 ]
 
 def allTan64 : List Mathri.Tan.CertifiedTan64 := [
-  MathriTanP0.certified
+  MathriTanP0.certified,
+  MathriTanP2.certified,
+  MathriTanP10.certified,
+  MathriTanP29.certified
 ]
 
 def allTanCR64 : List Mathri.Tan.CertifiedTan64CR := [

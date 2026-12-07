@@ -207,8 +207,10 @@ def d5Ker (ws : List (BitVec 64)) (i : BitVec 32) (rh rl : Binary64) : Binary64 
     (ExecFloat.Binary.ofNatBits (ws.getD ((i <<< 2).toNat % ws.length) 0).toNat)
     (ExecFloat.Binary.ofNatBits (ws.getD (((i <<< 2) + 2#32).toNat % ws.length) 0).toNat) rh rl
 
-/-- **The `p = 29` kernel is within `2^29` ulps**, from a reduction within `2^-52·|r|`. -/
-theorem d5Ker_ok {T : D1Tab} (hok : T.ok = true) : D1KerOK (d5Ker T.ws) 29 (1 / 2 ^ 52) := by
+/-- **The `p = 29` kernel is within `15·2^-31·|sin X|`** (`2^-27.09`), from a reduction within
+`2^-52·|r|`. -/
+theorem d5Ker_rel {T : D1Tab} (hok : T.ok = true) :
+    D1KerRel (d5Ker T.ws) (1 / 2 ^ 52) (15 / 2 ^ 31) := by
   intro i K rh rl X r hi frh frl hh hl _ hX hr hred hlow
   have hlen : T.ws.length = 1024 := by
     simp only [D1Tab.ok, Bool.and_eq_true, decide_eq_true_eq, and_assoc] at hok
@@ -263,6 +265,10 @@ theorem d5Ker_ok {T : D1Tab} (hok : T.ok = true) : D1KerOK (d5Ker T.ws) 29 (1 / 
     linarith [abs_nonneg r]
   have hrel := d1_rel (ε := 1 / 2 ^ 51) (by norm_num) (by norm_num) hk' le_rfl
     (by rw [abs_zero]; positivity) hX hr hred' (by norm_num) (by norm_num) le_rfl hlow
-  exact ⟨fy, ulp_of_rel64 hrel (by norm_num)⟩
+  exact ⟨fy, hrel.trans (mul_le_mul_of_nonneg_right (by norm_num) (abs_nonneg _))⟩
+
+/-- **The `p = 29` kernel is within `2^29` ulps**, from a reduction within `2^-52·|r|`. -/
+theorem d5Ker_ok {T : D1Tab} (hok : T.ok = true) : D1KerOK (d5Ker T.ws) 29 (1 / 2 ^ 52) :=
+  d1KerRel_ok (d5Ker_rel hok) (by norm_num)
 
 end Mathri.Sin

@@ -78,7 +78,7 @@ theorem nfKer_spec {T : D1Tab} (hok : T.ok = true) {i : BitVec 32} {K : ℤ}
     fS1 fS2 fS3 fC2 fC3 fMH f0 f1 f2 f3 frh frl hS1 hS2 hS3 hC2 hC3 hMH (by norm_num) le_rfl
     (by norm_num) le_rfl hpc hps (Real.abs_sin_le_one _) (Real.abs_cos_le_one _) hSH hCH hSL hCL
     le_rfl htS htC hch0 hsh0 hh hl hrh0
-  exact d1_core_of f0' f1' hk hl hX hr hred le_rfl hlow
+  exact (d1_core_of f0' f1' hk hl hX hr hred le_rfl hlow).imp_right And.left
 
 theorem nfKer_ok {T : D1Tab} (hok : T.ok = true) : D1KerOK (nfKer T.ws) 0 (1 / 2 ^ 62) := by
   intro i K rh rl X r hi frh frl hh hl hrh0 hX hr hred hlow

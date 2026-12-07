@@ -233,8 +233,16 @@ theorem ulp_of_rel64 {v s E : ℝ} {p : ℤ} (h : |v - s| ≤ E * |s|) (hE : E *
     _ = 2 ^ p * (1 / 2 ^ 53 * |s|) := by ring
     _ ≤ 2 ^ p * ulp s := mul_le_mul_of_nonneg_left hu h2p
 
-/-- **The `p = 10` kernel is within `2^10` ulps.** -/
-theorem d3Ker_ok {T : D1Tab} (hok : T.ok = true) : D1KerOK (d3Ker T.ws) 10 (1 / 2 ^ 62) := by
+/-- A kernel within `E·|sin X|` with `E·2^53 ≤ 2^p` is within `2^p` ulps. -/
+theorem d1KerRel_ok {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {ε E : ℝ} {p : ℤ}
+    (h : D1KerRel ker ε E) (hE : E * 2 ^ 53 ≤ 2 ^ p) : D1KerOK ker p ε :=
+  fun hi frh frl hh hl hrh0 hX hr hred hlow =>
+    let ⟨f, e⟩ := h hi frh frl hh hl hrh0 hX hr hred hlow
+    ⟨f, ulp_of_rel64 e hE⟩
+
+/-- **The `p = 10` kernel is within `225·2^-52·|sin X|`** (`2^-44.19`). -/
+theorem d3Ker_rel {T : D1Tab} (hok : T.ok = true) :
+    D1KerRel (d3Ker T.ws) (1 / 2 ^ 62) (225 / 2 ^ 52) := by
   intro i K rh rl X r hi frh frl hh hl hrh0 hX hr hred hlow
   have hlen : T.ws.length = 1024 := by
     simp only [D1Tab.ok, Bool.and_eq_true, decide_eq_true_eq, and_assoc] at hok
@@ -265,6 +273,10 @@ theorem d3Ker_ok {T : D1Tab} (hok : T.ok = true) : D1KerOK (d3Ker T.ws) 10 (1 / 
   rw [← Real.sin_add] at hk
   have hrel := d1_rel (ε := 1 / 2 ^ 62) (by norm_num) (by norm_num) hk le_rfl hl hX hr hred
     (by norm_num) (by norm_num) (by linarith) hlow
-  exact ⟨fy, ulp_of_rel64 hrel (by norm_num)⟩
+  exact ⟨fy, hrel.trans (mul_le_mul_of_nonneg_right (by norm_num) (abs_nonneg _))⟩
+
+/-- **The `p = 10` kernel is within `2^10` ulps.** -/
+theorem d3Ker_ok {T : D1Tab} (hok : T.ok = true) : D1KerOK (d3Ker T.ws) 10 (1 / 2 ^ 62) :=
+  d1KerRel_ok (d3Ker_rel hok) (by norm_num)
 
 end Mathri.Sin

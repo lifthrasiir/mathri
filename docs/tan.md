@@ -7,8 +7,11 @@ Timings on the M4 are yet to be measured. On a Zen 5 (latency / throughput, `|x|
 | `mathri_tan_cr` | 27.7 / 18.8 | 48.1 / 17.9 | 74.3 / 15.6 | 128 / 14.6 |
 | `mathri_tan_cr_acc` | 1396 / 1389 | 2785 / 1400 | 5545 / 1390 | 11108 / 1387 |
 | `mathri_tan_p0` | 17.7 / 8.5 | 24.1 / 6.3 | 30.9 / 4.1 | 38.3 / 3.3 |
+| `mathri_tan_p2` | 12.4 / 3.8 | 17.7 / 3.7 | 24.8 / 3.3 | 32.5 / 2.7 |
+| `mathri_tan_p10` | 11.9 / 3.0 | 15.0 / 2.5 | 19.3 / 2.1 | 26.0 / 1.7 |
+| `mathri_tan_p29` | 11.5 / 2.6 | 14.8 / 2.2 | 18.9 / 1.8 | 25.8 / 1.7 |
 
-For comparison, `mathri_sin_cr` takes 13.7 / 7.0 ns there, `mathri_sin_cr_acc` 442 / 443 ns, and the mingw-w64 libm's `tan` 22.7 / 9.8 ns.
+For comparison, `mathri_sin_cr` takes 13.7 / 7.0 ns there, `mathri_sin_cr_acc` 442 / 443 ns, `mathri_sin_p0` 9.2 / 2.6 ns, and the mingw-w64 libm's `tan` 22.7 / 9.8 ns.
 
 ## Programs
 
@@ -21,6 +24,16 @@ For comparison, `mathri_sin_cr` takes 13.7 / 7.0 ns there, `mathri_sin_cr_acc` 4
 The quotient is within 2<sup>-61</sup> of `tan x` before the final rounding. Below 2<sup>-26</sup> it returns `x`.
 
 The proofs are in `Mathri/Tan/`, with the lower bounds on `|sin x|` and `|cos x|` of the `sin` and `cos` functions. The IR has a division (`div`, `div64`) for it.
+
+`mathri_tan_p2`, `p10` and `p29` take the same reductions and compute `RN(s/c)`, where `s` and `c` are a `sin` kernel's results at `k` and `k + 64` (`Mathri/Tan/C64P.lean`). If each is within `E·|sin|`, the quotient is within `2E(1 + 2E) + 2^-53` relative:
+
+| | `sin` kernel | `E` | `tan` |
+|---|---|---|---|
+| `mathri_tan_p2` | `mathri_sin_p0`'s | 23·2<sup>-57</sup> | 3.9·2<sup>-53</sup>, within 4 ulps |
+| `mathri_tan_p10` | `mathri_sin_p10`'s | 225·2<sup>-52</sup> | 2<sup>-43.2</sup> |
+| `mathri_tan_p29` | `mathri_sin_p29`'s | 15·2<sup>-31</sup> | 2<sup>-26.1</sup> |
+
+The `p = 2` kernel of `sin` (3.4·2<sup>-53</sup>) would give only 2<sup>3</sup> ulps. The relative bounds (`Mathri.Sin.D1KerRel`) come from the proofs of the `sin` kernels, whose ulp bounds now follow from them. On random inputs the largest errors are 1.9, 30 and 2<sup>22.4</sup> ulps. `mathri_tan_p29` uses the long Cody–Waite reduction, not the short one of `mathri_sin_p29`.
 
 ## Correct rounding
 
@@ -42,5 +55,7 @@ The proofs are in `Mathri/Tan/AccDiv.lean` (the division and its error), `C64Acc
 ## Without FMA
 
 The FMA-free program divides the two parts of the FMA-free correctly rounded kernel of `mathri_sin_cr`, at `k` and `k + 64`. The product `q·ch` is split by clearing bits, as in the FMA-free kernels. It takes 27.2 / 14.5 ns on a Zen 5.
+
+`mathri_tan_p2`, `p10` and `p29` run that same faithful program without FMA.
 
 Its quotient is within only 2<sup>-56</sup>, too loose for a useful Ziv test, so `mathri_tan_cr` without FMA is the accurate path alone, as `mathri_tan_cr_acc`.

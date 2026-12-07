@@ -60,14 +60,15 @@ private theorem idx4 (i : BitVec 32) (c : ℕ) (hc : c < 4) :
   omega
 
 /-- **The kernel at an index**: a reduction `rh + rl ≈ r`, `X ≡ Kπ/128 + r`, and `i ≡ K (mod 256)`
-give a faithful `sin X`. -/
+give a faithful `sin X`, within `23·2^-57·|sin X|`. -/
 theorem d1Ker_spec {T : D1Tab} (hok : T.ok = true) {i : BitVec 32} {K : ℤ}
     (hi : (i.toNat : ℤ) % 256 = K % 256) {rh rl : Binary64} {X r : ℝ} (frh : Fin64 rh)
     (frl : Fin64 rl) (hh : |val rh| ≤ 1 / 80) (hl : |val rl| ≤ 1 / 2 ^ 50 * |val rh| + 1 / 2 ^ 70)
     (hrh0 : val rh = 0 ∨ 1 / 2 ^ 200 ≤ |val rh|)
     (hX : Real.sin X = Real.sin (K * Real.pi / 128 + r)) (hr : |r| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10))
     (hred : |val rh + val rl - r| ≤ 1 / 2 ^ 62 * |r| + 1 / 2 ^ 125) (hlow : 1 / 2 ^ 61 ≤ |Real.sin X|) :
-    Fin64 (d1Ker T.ws i rh rl) ∧ |val (d1Ker T.ws i rh rl) - Real.sin X| ≤ ulp (Real.sin X) := by
+    Fin64 (d1Ker T.ws i rh rl) ∧ |val (d1Ker T.ws i rh rl) - Real.sin X| ≤ ulp (Real.sin X) ∧
+      |val (d1Ker T.ws i rh rl) - Real.sin X| ≤ 23 / 2 ^ 57 * |Real.sin X| := by
   have hlen : T.ws.length = 1024 := by
     simp only [D1Tab.ok, Bool.and_eq_true, decide_eq_true_eq, and_assoc] at hok
     exact hok.1
@@ -113,6 +114,16 @@ def D1KerOK (ker : BitVec 32 → Binary64 → Binary64 → Binary64) (p : ℤ) (
     |val rh + val rl - r| ≤ ε * |r| + 1 / 2 ^ 125 → 1 / 2 ^ 61 ≤ |Real.sin X| →
     Fin64 (ker i rh rl) ∧ |val (ker i rh rl) - Real.sin X| ≤ 2 ^ p * ulp (Real.sin X)
 
+/-- **A kernel's relative promise**: as `D1KerOK`, within `E·|sin X|`. It is what `tan`, which
+divides two kernels, needs. -/
+def D1KerRel (ker : BitVec 32 → Binary64 → Binary64 → Binary64) (ε E : ℝ) : Prop :=
+  ∀ {i : BitVec 32} {K : ℤ} {rh rl : Binary64} {X r : ℝ}, (i.toNat : ℤ) % 256 = K % 256 →
+    Fin64 rh → Fin64 rl → |val rh| ≤ 1 / 80 → |val rl| ≤ 1 / 2 ^ 50 * |val rh| + 1 / 2 ^ 70 →
+    (val rh = 0 ∨ 1 / 2 ^ 200 ≤ |val rh|) →
+    Real.sin X = Real.sin (K * Real.pi / 128 + r) → |r| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10) →
+    |val rh + val rl - r| ≤ ε * |r| + 1 / 2 ^ 125 → 1 / 2 ^ 61 ≤ |Real.sin X| →
+    Fin64 (ker i rh rl) ∧ |val (ker i rh rl) - Real.sin X| ≤ E * |Real.sin X|
+
 /-- **A Cody–Waite reduction's promise** on `2^-27 ≤ |x| < 2^30`: the index word, and `(rh, rl)`
 within `ε·|r| + 2^-125` of `r = x - Kπ/128`, with the facts `D1KerOK` asks of them. -/
 def D1CWOK (cw : Binary64 → Binary64 × Binary64 × Binary64) (ε : ℝ) : Prop :=
@@ -140,7 +151,13 @@ theorem d1CW5_ok : D1CWOK d1CWF5 (1 / 2 ^ 52) := fun hx hlo hhi => by
 theorem d1Ker_ok {T : D1Tab} (hok : T.ok = true) : D1KerOK (d1Ker T.ws) 0 (1 / 2 ^ 62) := by
   intro i K rh rl X r hi frh frl hh hl hrh0 hX hr hred hlow
   rw [zpow_zero, one_mul]
-  exact d1Ker_spec hok hi frh frl hh hl hrh0 hX hr hred hlow
+  obtain ⟨f, h, -⟩ := d1Ker_spec hok hi frh frl hh hl hrh0 hX hr hred hlow
+  exact ⟨f, h⟩
+
+theorem d1Ker_rel {T : D1Tab} (hok : T.ok = true) : D1KerRel (d1Ker T.ws) (1 / 2 ^ 62) (23 / 2 ^ 57) := by
+  intro i K rh rl X r hi frh frl hh hl hrh0 hX hr hred hlow
+  obtain ⟨f, -, h⟩ := d1Ker_spec hok hi frh frl hh hl hrh0 hX hr hred hlow
+  exact ⟨f, h⟩
 
 /-- The word index of entry `i mod 256`'s component `c` in a table of 1024 words. -/
 theorem d1_idx4 (i : BitVec 32) (c : ℕ) (hc : c < 4) :

@@ -187,11 +187,31 @@ theorem half_ulp64 (v : ℝ) : 1 / 2 ^ 54 * |v| ≤ ulp v / 2 := by
   rw [show (2 : ℝ) ^ (-53 : ℤ) = 1 / 2 ^ 53 by norm_num] at this
   linarith
 
+/-- A value within `a·|s|` of `s`, rounded: within `(a + 2^-53·(1 + a) + 2^-139)·|s|`, for
+`|s| ≥ 2^-61`. -/
+theorem rel_round64 {y s a : ℝ} (h : |y - s| ≤ a * |s|) (hs : 1 / 2 ^ 61 ≤ |s|) :
+    |Formats.BinaryInterchange.Model.roundAt fmt y - s| ≤ (a + 1 / 2 ^ 53 * (1 + a) + 1 / 2 ^ 139) * |s| := by
+  have hr := roundAt_err y
+  rw [u_eq] at hr
+  have hη := η_le
+  have hy : |y| ≤ (1 + a) * |s| := by have := abs_le_of_sub h; linarith
+  have e : Formats.BinaryInterchange.Model.roundAt fmt y - s =
+      (Formats.BinaryInterchange.Model.roundAt fmt y - y) + (y - s) := by ring
+  rw [e]
+  refine (abs_add_le _ _).trans ?_
+  have hη' : η ≤ 1 / 2 ^ 139 * |s| := by
+    have : (1 : ℝ) / 2 ^ 139 * (1 / 2 ^ 61) ≤ 1 / 2 ^ 139 * |s| :=
+      mul_le_mul_of_nonneg_left hs (by norm_num)
+    linarith
+  have : 1 / 2 ^ 53 * |y| ≤ 1 / 2 ^ 53 * ((1 + a) * |s|) :=
+    mul_le_mul_of_nonneg_left hy (by norm_num)
+  nlinarith
+
 set_option maxHeartbeats 1000000 in
 /-- **The faithful core, for any kernel**: a finite `(s0, t)` within `2^-58·(|sin a| + |rh|) +
 2^-118` of `sin(a + rh + rl)` (`d1K_round` with FMA, `Mathri.NoFma.nfK_round` without), the
 reduction within `δ`, the per-entry budget and the lower bound of `|sin x|` give a finite `s0 + t`
-within one ulp. -/
+within one ulp, and within `23·2^-57·|sin x|` (for `tan`, which divides two of them). -/
 theorem d1_core_of {s0 t rh rl : Binary64} {k : ℤ} {X r δ : ℝ} (f0 : Fin64 s0) (f1 : Fin64 t)
     (hk : |val s0 + val t - (Real.sin (k * Real.pi / 128) * Real.cos (val rh + val rl) +
       Real.cos (k * Real.pi / 128) * Real.sin (val rh + val rl))| ≤
@@ -200,7 +220,8 @@ theorem d1_core_of {s0 t rh rl : Binary64} {k : ℤ} {X r δ : ℝ} (f0 : Fin64 
     (hX : Real.sin X = Real.sin (k * Real.pi / 128 + r))
     (hr : |r| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10)) (hred : |val rh + val rl - r| ≤ δ)
     (hδ : δ ≤ 1 / 2 ^ 62 * |r| + 1 / 2 ^ 125) (hlow : 1 / 2 ^ 61 ≤ |Real.sin X|) :
-    Fin64 (s0 + t) ∧ |val (s0 + t) - Real.sin X| ≤ ulp (Real.sin X) := by
+    Fin64 (s0 + t) ∧ |val (s0 + t) - Real.sin X| ≤ ulp (Real.sin X) ∧
+      |val (s0 + t) - Real.sin X| ≤ 23 / 2 ^ 57 * |Real.sin X| := by
   set a := k * Real.pi / 128 with ha
   have hrel := d1_budget k hr
   have hge := d1_sin_ge k hr
@@ -222,8 +243,8 @@ theorem d1_core_of {s0 t rh rl : Binary64} {k : ℤ} {X r δ : ℝ} (f0 : Fin64 
     have : |val rh| * (1 - 1 / 2 ^ 50) ≤ |r| + δ + 1 / 2 ^ 70 := by linarith
     nlinarith [abs_nonneg (val rh), abs_nonneg r]
   have hδ0 : 0 ≤ δ := (abs_nonneg _).trans hred
-  -- the sum before its rounding is within `2^-54·|sin x|`
-  have hpre : |val s0 + val t - Real.sin X| ≤ 1 / 2 ^ 54 * |Real.sin X| := by
+  -- the sum before its rounding is within `3·2^-56·|sin x|`
+  have hpre : |val s0 + val t - Real.sin X| ≤ 3 / 2 ^ 56 * |Real.sin X| := by
     rw [hX]
     have e : val s0 + val t - Real.sin (a + r) =
         (val s0 + val t - Real.sin (a + val rh + val rl)) +
@@ -246,12 +267,17 @@ theorem d1_core_of {s0 t rh rl : Binary64} {k : ℤ} {X r δ : ℝ} (f0 : Fin64 
     exact h2.trans (le_trans (by norm_num) two64_le)
   refine ⟨fsum, ?_⟩
   rw [add_val fsum]
-  exact faithful (hpre.trans (half_ulp64 _))
+  have hs0 := abs_nonneg (Real.sin X)
+  refine ⟨faithful ((hpre.trans (mul_le_mul_of_nonneg_right (by norm_num) hs0)).trans
+    (half_ulp64 _)), ?_⟩
+  exact (rel_round64 hpre hlow).trans
+    (mul_le_mul_of_nonneg_right (by norm_num) hs0)
 
 set_option maxHeartbeats 1000000 in
 set_option maxRecDepth 20000 in
 /-- **The faithful core.** The kernel's hypotheses (`d1K_round`), the reduction within `δ`, the
-per-entry budget and the lower bound of `|sin x|` give a finite result within one ulp. -/
+per-entry budget and the lower bound of `|sin x|` give a finite result within one ulp, and within
+`23·2^-57·|sin x|`. -/
 theorem d1_core {S1 S2 S3 C2 C3 MH sh sl ch cl rh rl : Binary64} {k : ℤ} {X r εt εc εs δ : ℝ}
     (fS1 : Fin64 S1) (fS2 : Fin64 S2) (fS3 : Fin64 S3) (fC2 : Fin64 C2) (fC3 : Fin64 C3)
     (fMH : Fin64 MH) (fsh : Fin64 sh) (fsl : Fin64 sl) (fch : Fin64 ch) (fcl : Fin64 cl)
@@ -277,7 +303,9 @@ theorem d1_core {S1 S2 S3 C2 C3 MH sh sl ch cl rh rl : Binary64} {k : ℤ} {X r 
     (hδ : δ ≤ 1 / 2 ^ 62 * |r| + 1 / 2 ^ 125) (hlow : 1 / 2 ^ 61 ≤ |Real.sin X|) :
     Fin64 ((d1KS S1 S2 S3 C2 C3 MH sh sl ch cl rh rl).1 + (d1KS S1 S2 S3 C2 C3 MH sh sl ch cl rh rl).2) ∧
       |val ((d1KS S1 S2 S3 C2 C3 MH sh sl ch cl rh rl).1 + (d1KS S1 S2 S3 C2 C3 MH sh sl ch cl rh rl).2) -
-        Real.sin X| ≤ ulp (Real.sin X) := by
+        Real.sin X| ≤ ulp (Real.sin X) ∧
+      |val ((d1KS S1 S2 S3 C2 C3 MH sh sl ch cl rh rl).1 + (d1KS S1 S2 S3 C2 C3 MH sh sl ch cl rh rl).2) -
+        Real.sin X| ≤ 23 / 2 ^ 57 * |Real.sin X| := by
   obtain ⟨f0, f1, hk⟩ := d1K_round fS1 fS2 fS3 fC2 fC3 fMH fsh fsl fch fcl frh frl hS1 hS2 hS3
     hC2 hC3 hMH hεc hεc1 hεs hεs1 hpolyc hpolys (Real.abs_sin_le_one _) (Real.abs_cos_le_one _)
     hSH hCH hSL hCL hεt1 htS htC hch0 hsh0 hh hl hrh0

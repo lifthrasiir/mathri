@@ -798,8 +798,7 @@ def defn {Γ : List Ty} {t : Ty} (L : Nat) (rty name : String) (body : Exp Γ t)
   let x ← (one r).run' st
   let lines := #[s!"const mv_{e}x{L} xv = mv_in_{e}x{L}(x);"] ++ st.tabs.map (·.2.2) ++ pool st.vk ++
     lines.push s!"return mv_out_{e}x{L}({x});"
-  let new := (st.funs.extract funs.size st.funs.size).toList.map (fmaGuard <| ·.2 ++ "\n")
-  return (⟨"".intercalate new, guarded rty name rty lines⟩, st.funs)
+  return (⟨newFuns st.funs funs.size, guarded rty name rty lines⟩, st.funs)
 
 /-- The declaration of `NAME_xL` on binary32 lanes. -/
 def proto1 (name : String) (L : Nat) : String := s!"mathri_f32x{L} {name}_x{L}(mathri_f32x{L} x)"

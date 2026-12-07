@@ -26,7 +26,8 @@ The output calls no library function (`nm -u` of the object is empty): bits move
 `fma` is the builtin, and only where the target has the instruction.
 
 A function the printer defines for the calls of a program (`call`) is guarded by `#if MATHRI_FMA`
-when its text has an FMA (`fmaGuard`), and printed for every target otherwise.
+when its text has an FMA or it calls such a function (`newFuns`), and printed for every target
+otherwise.
 
 Lets become `const` locals, and a let whose variable no printed code reads is dropped (the body is
 printed first, so a chain of dead lets goes as a whole); tables become `static const` arrays at the top of the function, one per
@@ -602,10 +603,6 @@ static inline double mathri_double(uint64_t u) {
 def usesFma (text : String) : Bool :=
   (text.splitOn "__builtin_fma").length > 1 || (text.splitOn "mv_fma_").length > 1
 
-/-- A definition, guarded by `#if MATHRI_FMA` when it uses an FMA. -/
-def fmaGuard (text : String) : String :=
-  if usesFma text then "#if MATHRI_FMA\n" ++ text ++ "#endif\n" else text
-
 /-- A public function `rty name(aty x)` with body `lines`, behind the rounding-mode guard: a cold
 `name__rn` sets round-to-nearest around a second call, and the empty `asm` statements keep the
 computation between the mode's change and its restoration. -/
@@ -622,8 +619,21 @@ def guarded (rty name aty : String) (lines : Array String) : String :=
 /-- The functions of a file printed so far: `(name, definition)`. -/
 abbrev Funs := Array (String × String)
 
+/-- The functions of `funs` that use an FMA, directly or through a function they call (each is
+recorded after the functions it calls). -/
+def fmaNames (funs : Funs) : List String :=
+  funs.foldl (fun acc (n, t) =>
+    if usesFma t || acc.any (fun m => (t.splitOn (m ++ "(")).length > 1) then n :: acc else acc) []
+
+/-- The functions `funs[start:]`, each guarded by `#if MATHRI_FMA` when it uses an FMA, directly or
+through a function it calls. -/
+def newFuns (funs : Funs) (start : Nat) : String :=
+  let names := fmaNames funs
+  "".intercalate <| (funs.extract start funs.size).toList.map fun (n, t) =>
+    if names.contains n then "#if MATHRI_FMA\n" ++ t ++ "\n#endif\n" else t ++ "\n"
+
 /-- A public function as printed: the functions it calls that were not in the file yet (each guarded
-by `fmaGuard`), and its own definition. -/
+as `newFuns` does), and its own definition. -/
 structure Printed where
   helpers : String
   defn : String
@@ -634,8 +644,7 @@ def defn {Γ : List Ty} {t : Ty} (rty name : String) (body : Exp Γ t) (ns : Lis
     (funs : Funs) : Except String (Printed × Funs) := do
   let (lines, st) ← (tail body ns).run { funs }
   let lines := st.tabs.map (·.2.2) ++ lines
-  let new := (st.funs.extract funs.size st.funs.size).toList.map (fmaGuard <| ·.2 ++ "\n")
-  return (⟨"".intercalate new, guarded rty name rty lines⟩, st.funs)
+  return (⟨newFuns st.funs funs.size, guarded rty name rty lines⟩, st.funs)
 
 /-- One `float name(float x)` definition. -/
 def fn1 (f : Fn1) (funs : Funs := #[]) : Except String (Printed × Funs) :=

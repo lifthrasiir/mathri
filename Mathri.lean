@@ -121,6 +121,7 @@ import Mathri.Tan.AccDiv
 import Mathri.Tan.C64Acc
 import Mathri.Tan.LinAcc
 import Mathri.Tan.C64CR
+import Mathri.Tan.C64P
 import Mathri.Tan.F32Err
 import Mathri.Tan.F32Lower
 import Mathri.Tan.F32Tiny
