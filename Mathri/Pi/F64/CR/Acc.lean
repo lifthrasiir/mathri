@@ -271,22 +271,14 @@ theorem ppFn_sign (cos : Bool) {X : ℝ} (b : Bool) (hX : X = (if b then -1 else
   conv_lhs => rw [hX]
   cases cos <;> cases b <;> simp [ppFnOf, pifR, mul_neg, Real.sin_neg, Real.cos_neg]
 
-/-- **The accurate path, from the word of `x`**: on a finite `x` with `2^-60 ≤ |x| < 2^52` and
-`|f(x)| ≥ 2^-61`, with the biased exponent `E` and the fraction `F` of its word and
-`(N, s) = ppAcc cos E (F + 2^52)`, the word `c64Bits N s'` is finite and is `RN(v)` for a `v` within
-`2^-126·|f(x)|` of `f(x)`; `N` lies in `[2^162, 2^225)`. No axiom. -/
-theorem pp_acc_word_near (cos : Bool) {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 60 ≤ |val x|)
-    (hhi : |val x| < 2 ^ 52) (hl : 1 / 2 ^ 61 ≤ |pifR (ppFnOf cos) (val x)|) :
-    let w := ExecFloat.Binary.toNatBits x
-    let E := w / 2 ^ 52 % 2048
-    let A := ppAcc cos E (w % 2 ^ 52 + 2 ^ 52)
-    844 ≤ E ∧ E ≤ 1075 ∧ 2 ^ 162 ≤ A.1 ∧ A.1 < 2 ^ 225 ∧
-      Fin64 (ExecFloat.Binary.ofNatBits (c64Bits A.1 (A.2 ^^ (!cos && decide (w / 2 ^ 63 = 1)))) :
-        Binary64) ∧
-      ∃ v : ℝ, |v - pifR (ppFnOf cos) (val x)| ≤ |pifR (ppFnOf cos) (val x)| / 2 ^ 126 ∧
-        val (ExecFloat.Binary.ofNatBits (c64Bits A.1 (A.2 ^^ (!cos && decide (w / 2 ^ 63 = 1)))) :
-          Binary64) = Model.roundAt fmt v := by
-  intro w E A
+/-- **The word of `x`** with `2^-60 ≤ |x| < 2^52`: its exponent field `E` lies in `[844, 1075]`
+and `|x| = m·2^(E-1075)` for its significand `m`. -/
+theorem pp_word_abs {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 60 ≤ |val x|) (hhi : |val x| < 2 ^ 52) :
+    let w : ℕ := ExecFloat.Binary.toNatBits x
+    let E : ℕ := w / 2 ^ 52 % 2048
+    844 ≤ E ∧ E ≤ 1075 ∧ |val x| = ((w % 2 ^ 52 + 2 ^ 52 : ℕ) : ℝ) * 2 ^ ((E : ℤ) - 1075) ∧
+      val x = (if w / 2 ^ 63 = 1 then -1 else 1) * |val x| := by
+  intro w E
   obtain ⟨hE1, hE2, hX, hsgn⟩ := acc_word_input_k (k := 60) (by norm_num) hx hlo
   set m := w % 2 ^ 52 + 2 ^ 52 with hm
   have hm0 : (2 : ℝ) ^ 52 ≤ m := by rw [hm]; push_cast; linarith [(Nat.cast_nonneg (w % 2 ^ 52) : (0 : ℝ) ≤ _)]
@@ -311,6 +303,26 @@ theorem pp_acc_word_near (cos : Bool) {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2
           · norm_num
           · omega
     linarith
+  exact ⟨by omega, hE3, hA, hsgn⟩
+
+/-- **The accurate path, from the word of `x`**: on a finite `x` with `2^-60 ≤ |x| < 2^52` and
+`|f(x)| ≥ 2^-61`, with the biased exponent `E` and the fraction `F` of its word and
+`(N, s) = ppAcc cos E (F + 2^52)`, the word `c64Bits N s'` is finite and is `RN(v)` for a `v` within
+`2^-126·|f(x)|` of `f(x)`; `N` lies in `[2^162, 2^225)`. No axiom. -/
+theorem pp_acc_word_near (cos : Bool) {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 60 ≤ |val x|)
+    (hhi : |val x| < 2 ^ 52) (hl : 1 / 2 ^ 61 ≤ |pifR (ppFnOf cos) (val x)|) :
+    let w := ExecFloat.Binary.toNatBits x
+    let E := w / 2 ^ 52 % 2048
+    let A := ppAcc cos E (w % 2 ^ 52 + 2 ^ 52)
+    844 ≤ E ∧ E ≤ 1075 ∧ 2 ^ 162 ≤ A.1 ∧ A.1 < 2 ^ 225 ∧
+      Fin64 (ExecFloat.Binary.ofNatBits (c64Bits A.1 (A.2 ^^ (!cos && decide (w / 2 ^ 63 = 1)))) :
+        Binary64) ∧
+      ∃ v : ℝ, |v - pifR (ppFnOf cos) (val x)| ≤ |pifR (ppFnOf cos) (val x)| / 2 ^ 126 ∧
+        val (ExecFloat.Binary.ofNatBits (c64Bits A.1 (A.2 ^^ (!cos && decide (w / 2 ^ 63 = 1)))) :
+          Binary64) = Model.roundAt fmt v := by
+  intro w E A
+  obtain ⟨hE1, hE3, hA, hsgn⟩ := pp_word_abs hx hlo hhi
+  set m := w % 2 ^ 52 + 2 ^ 52 with hm
   set sx := decide (w / 2 ^ 63 = 1) with hsx
   have hsgn' : val x = (if sx then -1 else 1) * |val x| := by
     split_ifs at hsgn with hs

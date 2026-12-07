@@ -11,7 +11,7 @@ import Mathri.Tan.F64.CR.Acc
 
 namespace Mathri.Tan
 
-open Mathri.Sin Mathri.Cos Mathri.IR Mathri.IR.Lin Mathri.F64 FloatLib.Floats Formats.BinaryInterchange
+open Mathri.Sin Mathri.Sin.F64.CR.AccTableData Mathri.Cos Mathri.IR Mathri.IR.Lin Mathri.F64 FloatLib.Floats Formats.BinaryInterchange
   Formats.Flocq
 
 set_option maxRecDepth 20000
@@ -486,12 +486,16 @@ theorem gNorm_spec (ρ₀ : Env Γ₀) {mask zr : ℕ} {Nl : List ℕ} {N : ℕ}
 
 /-! ## The accurate path -/
 
-/-- The accurate path, from the word `xb` of `x`. -/
-def gAccT (xb : ℕ) : Gen ℕ := do
-  let c ← Gen.emit (.const 0x7fffffffffffffff)
-  let ax ← Gen.emit (.and xb c)
-  let sx ← Gen.emit (.shr xb 63)
-  let o ← gRed ax
+/-- The kernels of `sin` and `cos` after the reduction by `Bn`: at the table entries `j` and
+`j + 64 mod 256`. -/
+def tanKers (Bn e m : ℕ) : (ℕ × Bool) × (ℕ × Bool) :=
+  let R := c64RedB Bn e m
+  (c64Ker R.1 R.2.1 R.2.2, c64Ker ((R.1 + 64) % 256) R.2.1 R.2.2)
+
+/-- The core of the accurate path, from the word `ax` of `|x|` and the sign `sx` of `x`: the
+reduction by `Bn`, both kernels, the quotient and its rounding (`tanCore`). -/
+def gTanQ (Bn ax sx : ℕ) : Gen ℕ := do
+  let o ← gRedB Bn ax
   let ks ← gKer o.1 o.2.1 o.2.2
   let c64 ← Gen.emit (.const 64)
   let j1 ← Gen.emit (.add o.1 c64)
@@ -511,7 +515,14 @@ def gAccT (xb : ℕ) : Gen ℕ := do
   let e2 ← Gen.emit (.shl e1 52)
   let b1 ← Gen.emit (.add bits e2)
   let e3 ← Gen.emit (.shl nc.2 52)
-  let b2 ← Gen.emit (.sub b1 e3)
+  Gen.emit (.sub b1 e3)
+
+/-- The accurate path, from the word `xb` of `x`. -/
+def gAccT (xb : ℕ) : Gen ℕ := do
+  let c ← Gen.emit (.const 0x7fffffffffffffff)
+  let ax ← Gen.emit (.and xb c)
+  let sx ← Gen.emit (.shr xb 63)
+  let b2 ← gTanQ c64Bn ax sx
   let hx ← Gen.emit (.const (BitVec.ofNat 64 Mathri.TMD.tanHardX))
   let d ← Gen.emit (.xor ax hx)
   let s63 ← Gen.emit (.shl sx 63)
@@ -564,40 +575,27 @@ theorem zeros_limbs {vs : List (BitVec 64)} {zr : ℕ} (h : Has vs zr 0) :
   subst hix; exact ⟨h.1, by rw [h.2]; decide⟩
 
 set_option maxHeartbeats 2000000 in
-/-- **The accurate path as a word program**: from the word `X` with exponent field `E` in
-`[996, 2046]` and both kernel magnitudes in `[2^162, 2^225)`, `gAccT` computes `tanAccBits X`. -/
-theorem gAccT_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {xb : ℕ} {X : BitVec 64}
-    (he : 996 ≤ X.toNat / 2 ^ 52 % 2048) (he' : X.toNat / 2 ^ 52 % 2048 ≤ 2046)
-    (hS1 : 2 ^ 162 ≤ (c64Acc (X.toNat / 2 ^ 52 % 2048) (X.toNat % 2 ^ 52 + 2 ^ 52)).1)
-    (hS2 : (c64Acc (X.toNat / 2 ^ 52 % 2048) (X.toNat % 2 ^ 52 + 2 ^ 52)).1 < 2 ^ 225)
-    (hC1 : 2 ^ 162 ≤ (c64AccC (X.toNat / 2 ^ 52 % 2048) (X.toNat % 2 ^ 52 + 2 ^ 52)).1)
-    (hC2 : (c64AccC (X.toNat / 2 ^ 52 % 2048) (X.toNat % 2 ^ 52 + 2 ^ 52)).1 < 2 ^ 225) :
-    Spec ρ₀ (gAccT xb) (fun vs => Has vs xb X)
-      (fun o vs => Has vs o (BitVec.ofNat 64 (tanAccBits X.toNat))) := by
-  unfold tanAccBits
-  set E := X.toNat / 2 ^ 52 % 2048
-  set F := X.toNat % 2 ^ 52
-  have hA : c64Acc E (F + 2 ^ 52) = c64Ker (c64Red E (F + 2 ^ 52)).1 (c64Red E (F + 2 ^ 52)).2.1
-    (c64Red E (F + 2 ^ 52)).2.2 := rfl
-  have hAC : c64AccC E (F + 2 ^ 52) = c64Ker (((c64Red E (F + 2 ^ 52)).1 + 64) % 256)
-    (c64Red E (F + 2 ^ 52)).2.1 (c64Red E (F + 2 ^ 52)).2.2 := rfl
-  obtain ⟨hR1, hR2⟩ := c64Red_bounds E (F + 2 ^ 52)
-  rw [hA] at hS1 hS2 ⊢
-  rw [hAC] at hC1 hC2 ⊢
-  obtain ⟨R, hR⟩ : ∃ R, c64Red E (F + 2 ^ 52) = R := ⟨_, rfl⟩
-  rw [hR] at hS1 hS2 hC1 hC2 hR1 hR2 ⊢
+/-- **The core of the accurate path as a word program**: from the word `A` of `|x|`, with exponent
+field `E` in `[844, 2046]` and fraction `F`, the sign word `X >>> 63` and both kernel magnitudes in
+`[2^162, 2^225)`, `gTanQ Bn` computes `tanCore` of the kernels with the sign of `X`. -/
+theorem gTanQ_spec (ρ₀ : Env Γ₀) (Bn : ℕ) {ax sx E F : ℕ} {A X : BitVec 64}
+    (hAw : A.toNat = E * 2 ^ 52 + F) (hF : F < 2 ^ 52) (he : 844 ≤ E) (he' : E ≤ 2046)
+    (hS1 : 2 ^ 162 ≤ (tanKers Bn E (F + 2 ^ 52)).1.1) (hS2 : (tanKers Bn E (F + 2 ^ 52)).1.1 < 2 ^ 225)
+    (hC1 : 2 ^ 162 ≤ (tanKers Bn E (F + 2 ^ 52)).2.1) (hC2 : (tanKers Bn E (F + 2 ^ 52)).2.1 < 2 ^ 225) :
+    Spec ρ₀ (gTanQ Bn ax sx) (fun vs => Has vs ax A ∧ Has vs sx (X >>> 63))
+      (fun o vs => Has vs o (BitVec.ofNat 64 (tanCore (tanKers Bn E (F + 2 ^ 52)).1
+        (tanKers Bn E (F + 2 ^ 52)).2 (decide (X.toNat / 2 ^ 63 = 1))))) := by
+  unfold tanKers at hS1 hS2 hC1 hC2 ⊢
+  obtain ⟨hR1, hR2⟩ : (c64RedB Bn E (F + 2 ^ 52)).1 < 256 ∧ (c64RedB Bn E (F + 2 ^ 52)).2.2 < 2 ^ 224 :=
+    red_bounds_aux _ (Nat.mod_lt _ (by positivity))
+  obtain ⟨R, hR⟩ : ∃ R, c64RedB Bn E (F + 2 ^ 52) = R := ⟨_, rfl⟩
+  simp only [hR] at hS1 hS2 hC1 hC2 hR1 hR2 ⊢
   generalize hSd : c64Ker R.1 R.2.1 R.2.2 = S at hS1 hS2 ⊢
   generalize hCd : c64Ker ((R.1 + 64) % 256) R.2.1 R.2.2 = C at hC1 hC2 ⊢
-  unfold gAccT
-  refine Spec.start fun vs0 hx => ?_
-  refine Spec.emit_step (w := 0x7fffffffffffffff) (fun _ _ => rfl) fun c vs1 e1 hc => ?_
-  refine Spec.emit_step (w := X &&& 0x7fffffffffffffff)
-    (fun vs hv => sem_and (hx.mono (by ext_tac)) (hc.mono hv)) fun ax vs2 e2 hax => ?_
-  refine Spec.emit_step (w := X >>> 63) (fun vs hv => sem_shr (hx.mono (by ext_tac)) 63)
-    fun sx vs3 e3 hsx => ?_
-  refine Spec.gen_step (gRed_spec ρ₀ (xb := ax) (e := E) (mant := F) (abs_word X)
-      (Nat.mod_lt _ (by positivity)) he he') (fun vs hv => hax.mono (by ext_tac))
-    fun o vs4 e4 ⟨hj, hbit, hf, hf7, hfv⟩ => ?_
+  unfold gTanQ
+  refine Spec.start fun vs0 ⟨hax, hsx⟩ => ?_
+  refine Spec.gen_step (gRedB_spec ρ₀ Bn (xb := ax) (e := E) (mant := F) hAw hF he he')
+    (fun vs hv => hax.mono hv) fun o vs4 e4 ⟨hj, hbit, hf, hf7, hfv⟩ => ?_
   simp only [hR] at hj hbit hfv
   have hJ : (BitVec.ofNat 64 R.1).toNat = R.1 :=
     by rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (by omega)
@@ -693,10 +691,38 @@ theorem gAccT_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {xb : ℕ} {X : BitVec 
       apply Nat.mul_le_mul_right
       have := (Nat.le_log2 (by positivity)).2 hN1; omega
     exact le_trans this (le_trans (c64Bits_ge _ _) (Nat.le_add_right _ _))
-  refine Spec.emit_step (w := BitVec.ofNat 64 (tanBits Q sb (tSh S.1) (tSh C.1)))
-    (fun vs hv => by
-      rw [sem_sub (hb1.mono (by ext_tac)) (he3.mono hv), ofNat_sub64 hc64b]; rfl)
-    fun b2 vs24 e24 hb2 => ?_
+  refine Spec.last (Spec.emit (F := fun _ => True) (w := BitVec.ofNat 64 (tanBits Q sb (tSh S.1) (tSh C.1)))
+    (fun _ _ _ => trivial)) (fun vs hv => ⟨?_, trivial⟩) fun o vs hv h => h.1
+  rw [sem_sub (hb1.mono (by ext_tac)) (he3.mono hv), ofNat_sub64 hc64b]; rfl
+
+/-- **The accurate path as a word program**: from the word `X` with exponent field `E` in
+`[996, 2046]` and both kernel magnitudes in `[2^162, 2^225)`, `gAccT` computes `tanAccBits X`. -/
+theorem gAccT_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {xb : ℕ} {X : BitVec 64}
+    (he : 996 ≤ X.toNat / 2 ^ 52 % 2048) (he' : X.toNat / 2 ^ 52 % 2048 ≤ 2046)
+    (hS1 : 2 ^ 162 ≤ (c64Acc (X.toNat / 2 ^ 52 % 2048) (X.toNat % 2 ^ 52 + 2 ^ 52)).1)
+    (hS2 : (c64Acc (X.toNat / 2 ^ 52 % 2048) (X.toNat % 2 ^ 52 + 2 ^ 52)).1 < 2 ^ 225)
+    (hC1 : 2 ^ 162 ≤ (c64AccC (X.toNat / 2 ^ 52 % 2048) (X.toNat % 2 ^ 52 + 2 ^ 52)).1)
+    (hC2 : (c64AccC (X.toNat / 2 ^ 52 % 2048) (X.toNat % 2 ^ 52 + 2 ^ 52)).1 < 2 ^ 225) :
+    Spec ρ₀ (gAccT xb) (fun vs => Has vs xb X)
+      (fun o vs => Has vs o (BitVec.ofNat 64 (tanAccBits X.toNat))) := by
+  unfold tanAccBits
+  set E := X.toNat / 2 ^ 52 % 2048
+  set F := X.toNat % 2 ^ 52
+  generalize hSd : c64Acc E (F + 2 ^ 52) = S at hS1 hS2 ⊢
+  generalize hCd : c64AccC E (F + 2 ^ 52) = C at hC1 hC2 ⊢
+  have hK : tanKers c64Bn E (F + 2 ^ 52) = (S, C) := by rw [← hSd, ← hCd]; rfl
+  unfold gAccT
+  refine Spec.start fun vs0 hx => ?_
+  refine Spec.emit_step (w := 0x7fffffffffffffff) (fun _ _ => rfl) fun c vs1 e1 hc => ?_
+  refine Spec.emit_step (w := X &&& 0x7fffffffffffffff)
+    (fun vs hv => sem_and (hx.mono (by ext_tac)) (hc.mono hv)) fun ax vs2 e2 hax => ?_
+  refine Spec.emit_step (w := X >>> 63) (fun vs hv => sem_shr (hx.mono (by ext_tac)) 63)
+    fun sx vs3 e3 hsx => ?_
+  refine Spec.gen_step (gTanQ_spec ρ₀ c64Bn (ax := ax) (sx := sx) (E := E) (F := F) (X := X)
+      (abs_word X) (Nat.mod_lt _ (by positivity)) (by omega) he'
+      (by rw [hK]; exact hS1) (by rw [hK]; exact hS2) (by rw [hK]; exact hC1) (by rw [hK]; exact hC2))
+    (fun vs hv => ⟨hax.mono (by ext_tac), hsx.mono hv⟩) fun b2 vs24 e24 hb2 => ?_
+  rw [hK] at hb2
   -- the exception
   refine Spec.emit_step (w := BitVec.ofNat 64 Mathri.TMD.tanHardX) (fun _ _ => rfl)
     fun hxw vs25 e25 hhx => ?_
@@ -729,8 +755,6 @@ theorem gAccT_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {xb : ℕ} {X : BitVec 
       rw [xor_eq_zero64] at h0'
       apply hh; rw [← hax', h0', BitVec.toNat_ofNat]; unfold Mathri.TMD.tanHardX; norm_num
     rw [ite_eq_left this, ite_eq_right hh]
-    unfold tanCore
-    rfl
 
 /-- The kernels' magnitudes on a finite `x` with `|x| ≥ 2^-27`. -/
 theorem tanAcc_bounds {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|) :
