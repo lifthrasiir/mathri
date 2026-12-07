@@ -7,9 +7,9 @@ for correct rounding); `T` is `fma` for a function that exists only with hardwar
 Usage: lake env lean --run MathriEmit.lean DIR
 
 Only `CertifiedSin`, `CertifiedSinFull`, `CertifiedSinCR`, `CertifiedCos`, `CertifiedCosFull`,
-`CertifiedCosCR`, `CertifiedSin64`, `CertifiedSin64CR`, `CertifiedCos64`, `CertifiedCos64CR` and
-`CertifiedTan64` values are printed, and building one needs its proof, so this program does not
-build unless every proof below it does.
+`CertifiedCosCR`, `CertifiedTanFull`, `CertifiedTanCR`, `CertifiedSin64`, `CertifiedSin64CR`,
+`CertifiedCos64`, `CertifiedCos64CR` and `CertifiedTan64` values are printed, and building one needs
+its proof, so this program does not build unless every proof below it does.
 
 FMA: a function whose program has an FMA is printed under `#if MATHRI_FMA` (hardware FMA), followed
 by `#else` and its FMA-free variant (`Mathri.NoFma`, a program with no FMA proved to keep the same
@@ -238,13 +238,44 @@ def entryTan64 (c : Mathri.Tan.CertifiedTan64) : Entry where
   nf := variant c.fn.name (Mathri.NoFma.forTan64 c) (·.fn.name) (fun v => v.p == c.p)
     (·.fn.body.hasFma) fun v => ⟨fun fs => fn1d v.fn fs, fun L fs => Vec.fn1d L v.fn fs, v.theorem_⟩
 
+def entryTanFull (c : Mathri.Tan.CertifiedTanFull) : Entry where
+  name := c.fn.name
+  code := fun fs => fn1 c.fn fs
+  proto := s!"float {c.fn.name}(float x)"
+  vcode := fun L fs => Vec.fn1 L c.fn fs
+  vproto := Vec.proto1 c.fn.name
+  lanes := Vec.lanes32
+  doc := s!"/* {c.fn.name}: for every finite binary32 x the result is finite and
+   |{c.fn.name}(x) - tan(x)| <= 2^{c.p} ulp(tan(x)); NaN and infinities give NaN; +-0 give +-0.
+   Lean: {c.theorem_} */
+"
+  manifest := s!"{c.fn.name} full {c.p}"
+  fma := c.fn.body.hasFma
+  nf := .ok none
+
+def entryTanCR (c : Mathri.Tan.CertifiedTanCR) : Entry where
+  name := c.fn.name
+  code := fun fs => fn1 c.fn fs
+  proto := s!"float {c.fn.name}(float x)"
+  vcode := fun L fs => Vec.fn1 L c.fn fs
+  vproto := Vec.proto1 c.fn.name
+  lanes := Vec.lanes32
+  doc := s!"/* {c.fn.name}: for every finite binary32 x the result is tan(x) correctly rounded to
+   nearest-even; NaN and infinities give NaN; +-0 give +-0.
+   Lean: {c.theorem_} (axiom: Mathri.TMD.tanf_tmd) */
+"
+  manifest := s!"{c.fn.name} full cr"
+  fma := c.fn.body.hasFma
+  nf := .ok none
+
 def certified : List Entry :=
   Mathri.Gen.all.map entry ++ Mathri.Gen.allFull.map entryFull ++ Mathri.Gen.allCR.map entryCR ++
     Mathri.Gen.allCos.map entryCos ++ Mathri.Gen.allCosFull.map entryCosFull ++
     Mathri.Gen.allCosCR.map entryCosCR ++
     Mathri.Gen.all64.map entry64 ++ Mathri.Gen.allCR64.map entry64CR ++
     Mathri.Gen.allCos64.map entryCos64 ++ Mathri.Gen.allCosCR64.map entryCos64CR ++
-    Mathri.Gen.allTan64.map entryTan64
+    Mathri.Gen.allTan64.map entryTan64 ++ Mathri.Gen.allTanFull.map entryTanFull ++
+    Mathri.Gen.allTanCR.map entryTanCR
 
 /-- The definitions of one function or of one of its SPMD versions: the original, under
 `#if MATHRI_FMA` when it has an FMA, and the FMA-free variant under `#else`. -/

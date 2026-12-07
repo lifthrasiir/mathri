@@ -1,7 +1,8 @@
 /* Exhaustive check of a correctly rounded binary32 sin: every one of the 2^32 words against MPFR's
  * sin rounded to binary32 (nearest-even, with binary32's subnormals), bit for bit.  NaN and
  * infinities must give NaN, and ±0 must come back as they are.  Build: see tools/check_c.sh.
- * With -DMATHRI_TEST_COS the same for cos, where ±0 give 1 as any finite word.
+ * With -DMATHRI_TEST_COS the same for cos, where ±0 give 1 as any finite word; with
+ * -DMATHRI_TEST_TAN, for tan.
  */
 #include <math.h>
 #include <mpfr.h>
@@ -17,9 +18,12 @@
 #error "build with -DFN=<function name>"
 #endif
 
-#ifdef MATHRI_TEST_COS
+#if defined MATHRI_TEST_COS
 #define MPFR_REF mpfr_cos
 #define ZERO_KEPT 0
+#elif defined MATHRI_TEST_TAN
+#define MPFR_REF mpfr_tan
+#define ZERO_KEPT 1
 #else
 #define MPFR_REF mpfr_sin
 #define ZERO_KEPT 1

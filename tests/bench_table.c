@@ -23,13 +23,15 @@ volatile double sink;
 #define CF32(f) S32(mathri_cosf_##f); V32(mathri_cosf_##f##_x4,mathri_f32x4,4); V32(mathri_cosf_##f##_x8,mathri_f32x8,8); V32(mathri_cosf_##f##_x16,mathri_f32x16,16)
 #define F64(f) S64(mathri_sin_##f); V64(mathri_sin_##f##_x2,mathri_f64x2,2); V64(mathri_sin_##f##_x4,mathri_f64x4,4); V64(mathri_sin_##f##_x8,mathri_f64x8,8)
 #define C64(f) S64(mathri_cos_##f); V64(mathri_cos_##f##_x2,mathri_f64x2,2); V64(mathri_cos_##f##_x4,mathri_f64x4,4); V64(mathri_cos_##f##_x8,mathri_f64x8,8)
+#define TF32(f) S32(mathri_tanf_##f); V32(mathri_tanf_##f##_x4,mathri_f32x4,4); V32(mathri_tanf_##f##_x8,mathri_f32x8,8); V32(mathri_tanf_##f##_x16,mathri_f32x16,16)
 #define T64(f) S64(mathri_tan_##f); V64(mathri_tan_##f##_x2,mathri_f64x2,2); V64(mathri_tan_##f##_x4,mathri_f64x4,4); V64(mathri_tan_##f##_x8,mathri_f64x8,8)
 int main(void){
   srand(1); for(int i=0;i<N;i++){ fi[i]=0x1.921fb6p0f*(2.0f*rand()/(float)RAND_MAX-1.0f); di[i]=0x1.921fb54442d18p0*(2.0*rand()/(double)RAND_MAX-1.0);}
-  S32(sinf); S32(cosf); S64(sin); S64(cos); S64(tan);
+  S32(sinf); S32(cosf); S32(tanf); S64(sin); S64(cos); S64(tan);
   F32(cr); F32(p0); F32(p0_m32768); F32(p3); F32(p3_m32768); F32(p3_m256); F32(p5_m256);
   CF32(cr); CF32(p0); CF32(p0_m32768); CF32(p3); CF32(p3_m32768); CF32(p3_m256); CF32(p5_m256);
   F64(cr); F64(cr_acc); F64(p0); F64(p2); F64(p10); F64(p29);
   C64(cr); C64(cr_acc); C64(p0); C64(p2); C64(p10); C64(p29);
+  TF32(cr); TF32(p0);
   T64(p0);
 }

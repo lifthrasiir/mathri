@@ -79,6 +79,7 @@ import Mathri.TMD.Sinf
 import Mathri.TMD.Sin
 import Mathri.TMD.Cos
 import Mathri.TMD.Cosf
+import Mathri.TMD.Tanf
 import Mathri.Emit.C
 import Mathri.Emit.CVec
 import Mathri.Gen.All
@@ -115,3 +116,9 @@ import Mathri.Tan.Quot
 import Mathri.Tan.C64
 import Mathri.Tan.NoFmaQuot
 import Mathri.Tan.NoFma
+import Mathri.Tan.F32Err
+import Mathri.Tan.F32Lower
+import Mathri.Tan.F32Tiny
+import Mathri.Tan.F32
+import Mathri.Tan.F32Fn
+import Mathri.Tan.F32Inst

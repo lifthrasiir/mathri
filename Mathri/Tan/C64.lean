@@ -28,20 +28,20 @@ set_option exponentiation.threshold 2000
 
 /-! ## Tiny inputs -/
 
-/-- `tan x` is within `|x|³/3 + 2^-26·|x|³` of `x`, for `|x| ≤ 2^-26`. -/
-theorem tan_sub_le {x : ℝ} (hx : |x| ≤ 1 / 2 ^ 26) :
+/-- `tan x` is within `(7/20)·|x|³` of `x`, and `cos x ≥ 1/2`, for `|x| ≤ 2^-12`. -/
+theorem tan_sub_le {x : ℝ} (hx : |x| ≤ 1 / 2 ^ 12) :
     |Real.tan x - x| ≤ 7 / 20 * |x| ^ 3 ∧ 1 / 2 ≤ Real.cos x := by
   have ha := abs_nonneg x
   have h1 : |x| ≤ 1 := hx.trans (by norm_num)
   have hs := Real.sin_bound h1
   have hc := Real.cos_bound h1
   have hx2 : x ^ 2 = |x| ^ 2 := (sq_abs x).symm
-  have h2 : |x| ^ 2 ≤ 1 / 2 ^ 52 := by
+  have h2 : |x| ^ 2 ≤ 1 / 2 ^ 24 := by
     have := mul_le_mul hx hx ha (by positivity); nlinarith
-  have h4 : |x| ^ 4 ≤ 1 / 2 ^ 26 * |x| ^ 3 := by
+  have h4 : |x| ^ 4 ≤ 1 / 2 ^ 12 * |x| ^ 3 := by
     have : |x| ^ 4 = |x| * |x| ^ 3 := by ring
     rw [this]; exact mul_le_mul_of_nonneg_right hx (by positivity)
-  have h5 : |x| ^ 5 ≤ 1 / 2 ^ 52 * |x| ^ 3 := by
+  have h5 : |x| ^ 5 ≤ 1 / 2 ^ 24 * |x| ^ 3 := by
     have : |x| ^ 5 = |x| ^ 2 * |x| ^ 3 := by ring
     rw [this]; exact mul_le_mul_of_nonneg_right h2 (by positivity)
   have hc2 : 1 / 2 ≤ Real.cos x := by
@@ -53,7 +53,7 @@ theorem tan_sub_le {x : ℝ} (hx : |x| ≤ 1 / 2 ^ 26) :
   -- `sin x - x·cos x = x³/3 + (sin error) - x·(cos error)`
   have e : Real.sin x - x * Real.cos x = x ^ 3 / 3 + (Real.sin x - (x - x ^ 3 / 6)) -
       x * (Real.cos x - (1 - x ^ 2 / 2)) := by ring
-  have hn : |Real.sin x - x * Real.cos x| ≤ (1 / 3 + 1 / 2 ^ 25) * |x| ^ 3 := by
+  have hn : |Real.sin x - x * Real.cos x| ≤ (1 / 3 + 1 / 2 ^ 15) * |x| ^ 3 := by
     rw [e]
     have a1 := abs_sub (x ^ 3 / 3 + (Real.sin x - (x - x ^ 3 / 6))) (x * (Real.cos x - (1 - x ^ 2 / 2)))
     have a2 := abs_add_le (x ^ 3 / 3) (Real.sin x - (x - x ^ 3 / 6))
@@ -67,14 +67,14 @@ theorem tan_sub_le {x : ℝ} (hx : |x| ≤ 1 / 2 ^ 26) :
     rw [Real.tan_eq_sin_div_cos]; field_simp
   rw [et, abs_div, abs_of_pos hc0, div_le_iff₀ hc0]
   have : 0 ≤ |x| ^ 3 := by positivity
-  have hcx : 1 - 1 / 2 ^ 52 ≤ Real.cos x := by
+  have hcx : 1 - 1 / 2 ^ 24 ≤ Real.cos x := by
     have := abs_le.1 hc
     nlinarith
   nlinarith
 
 /-- `x` is within one ulp of `tan x`, for `|x| < 2^-26`. -/
 theorem tan_tiny {x : ℝ} (hx : |x| < 1 / 2 ^ 26) : |x - Real.tan x| ≤ ulp (Real.tan x) := by
-  obtain ⟨ht, -⟩ := tan_sub_le hx.le
+  obtain ⟨ht, -⟩ := tan_sub_le (hx.le.trans (by norm_num))
   have ha := abs_nonneg x
   have h2 : |x| ^ 2 ≤ 1 / 2 ^ 52 := by
     have := mul_le_mul hx.le hx.le ha (by positivity); nlinarith

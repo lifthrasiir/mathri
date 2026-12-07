@@ -1,7 +1,8 @@
 /* Exhaustive check of a generated binary32 sin against the libm double sin, over every finite
  * float with |x| <= M, or over all 2^32 words when M is "full": then NaN and infinities must give
  * NaN, and ±0 must come back bit for bit.  With -DMATHRI_TEST_COS, of a cos against the double cos
- * (no clause on ±0: cos(±0) = 1 is checked like any other value).  Reports the largest error in ulp of the true value
+ * (no clause on ±0: cos(±0) = 1 is checked like any other value); with -DMATHRI_TEST_TAN, of a tan
+ * against the double tan.  Reports the largest error in ulp of the true value
  * (Flocq's ulp: the grid spacing at sin(x), 2^-149 below the normal range) and fails if it exceeds
  * 2^p.
  *
@@ -21,9 +22,12 @@
 #error "build with -DFN=<function name>"
 #endif
 
-#ifdef MATHRI_TEST_COS
+#if defined MATHRI_TEST_COS
 #define REF cos
 #define ZERO_KEPT 0
+#elif defined MATHRI_TEST_TAN
+#define REF tan
+#define ZERO_KEPT 1
 #else
 #define REF sin
 #define ZERO_KEPT 1

@@ -59,7 +59,9 @@ def fns : List Mathri.IR.Fn1 :=
   (Mathri.Gen.allCR.filterMap fun c => (pick c (forSinCR c) (·.fn.body.hasFma)).map (·.fn)) ++
   (Mathri.Gen.allCos.filterMap fun c => (pick c (forCos c) (·.fn.body.hasFma)).map (·.fn)) ++
   (Mathri.Gen.allCosFull.filterMap fun c => (pick c (forCosFull c) (·.fn.body.hasFma)).map (·.fn)) ++
-  (Mathri.Gen.allCosCR.filterMap fun c => (pick c (forCosCR c) (·.fn.body.hasFma)).map (·.fn))
+  (Mathri.Gen.allCosCR.filterMap fun c => (pick c (forCosCR c) (·.fn.body.hasFma)).map (·.fn)) ++
+  (Mathri.Gen.allTanFull.filterMap fun c => (pick c none (·.fn.body.hasFma)).map (·.fn)) ++
+  (Mathri.Gen.allTanCR.filterMap fun c => (pick c none (·.fn.body.hasFma)).map (·.fn))
 
 /-- Every binary64 function a target without FMA has, as it runs there (`Mathri.Gen.fns64`). -/
 def fns64 : List Mathri.IR.Fn1D :=

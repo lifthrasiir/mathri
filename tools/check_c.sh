@@ -29,14 +29,15 @@ if [[ $nofma == 1 ]]; then
   print "no FMA instruction"
 fi
 
-# Exhaustive: every finite float with |x| <= M, against libm's double sin (cos for mathri_cosf*); for a correctly rounded
-# function (p = cr), every word against MPFR, bit for bit.
+# Exhaustive: every finite float with |x| <= M, against libm's double sin (cos for mathri_cosf*, tan
+# for mathri_tanf*); for a correctly rounded function (p = cr), every word against MPFR, bit for bit.
 mpfr=${MPFR_PREFIX:-$(brew --prefix 2>/dev/null || print /usr/local)}
 while read -r name M p req; do
   [[ $nofma == 1 && $req == fma ]] && continue
   print -n "$name: "
   fdef=()
   [[ $name == mathri_cosf* ]] && fdef=(-DMATHRI_TEST_COS)
+  [[ $name == mathri_tanf* ]] && fdef=(-DMATHRI_TEST_TAN)
   if [[ $p == cr ]]; then
     $CC $CFLAGS -D_POSIX_C_SOURCE=200809L -DFN=$name $fdef -I"$out" -I"$mpfr/include" \
       tests/exhaustive_sinf_cr.c "$out/mathri.o" -L"$mpfr/lib" -lmpfr -lgmp -lpthread \
