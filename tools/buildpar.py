@@ -15,8 +15,11 @@ is a module's peak private memory plus its Lake's. A module's private memory is 
 process below its `lake build`. Every second the total is measured; above the budget
 the newest module is killed, its estimate raised, and it is queued again. Each module's peak private
 memory and time are kept in .lake/buildcost.json for the next run; unknown modules are assumed
-heavy. A final plain `lake build` catches whatever the mtime test below missed. The whole run is
+heavy. A final plain `lake build` catches whatever the test of `outdated` below missed. The whole run is
 under tools/leanw.py, with the budget as its cap.
+
+The budget is --budget GB, else BUILDPAR_BUDGET (GB), else the larger of 80% of the memory available
+at the start and 8 GB.
 
 Usage: tools/buildpar.py [--budget GB] [--dry-run]
 """
@@ -27,6 +30,7 @@ import re
 import subprocess
 import sys
 import signal
+import struct
 import threading
 import time
 from pathlib import Path
@@ -42,6 +46,7 @@ GB = 1 << 30
 DEFAULT = {'mem': 2.0, 'time': 10.0}  # an unmeasured module: heavy, so it does not overcommit
 MARGIN = 0.5  # GB kept free below the budget
 LAKE = 0.3  # GB: a Lake process of its own, and a lean process's start
+MIN_BUDGET = 8.0  # GB: the default budget is at least this
 
 
 def src(mod):
@@ -78,16 +83,75 @@ def topo(deps):
     return order
 
 
+_M, _MASK = 0xc6a4a7935bd1e995, (1 << 64) - 1
+
+
+def _murmur(b, seed=11):
+    """Lean's hash of a string (MurmurHash64A, seed 11, as `lean_string_hash`)."""
+    n = len(b)
+    h = (seed ^ (n * _M)) & _MASK
+    for (k,) in struct.iter_unpack('<Q', b[:n & ~7]):
+        k = (k * _M) & _MASK
+        k ^= k >> 47
+        h = ((h ^ ((k * _M) & _MASK)) * _M) & _MASK
+    if n & 7:
+        h = ((h ^ int.from_bytes(b[n & ~7:], 'little')) * _M) & _MASK
+    h = ((h ^ (h >> 47)) * _M) & _MASK
+    return h ^ (h >> 47)
+
+
+def _mix(h, k):
+    """Lean's `mixHash`."""
+    k = (k * _M) & _MASK
+    k = (k ^ (k >> 47)) ^ _M
+    return ((h ^ k) * _M) & _MASK
+
+
+_NIL = 1723  # Lake's `Hash.nil`; `Hash.ofHashable a` is `mix nil (hash a)`
+
+
+def _hex(h):
+    return f'{h:016x}'
+
+
+def _inputs(node, out):
+    """The (caption, hash) leaves of a trace's tree of inputs."""
+    if isinstance(node, list):
+        if len(node) == 2 and isinstance(node[0], str) and isinstance(node[1], str):
+            out[node[0]] = node[1]
+        else:
+            for n in node:
+                _inputs(n, out)
+    return out
+
+
+def up_to_date(m, deps):
+    """Whether Lake would replay the module: its .trace records the hash of its current source and
+    of each Mathri import's current .olean. The test is Lake's (as of Lean 4.36, for non-`module`
+    files), so a checkout that only touches sources costs nothing; if Lake's hashing changes, every
+    module looks outdated and the build is merely slower."""
+    base = OLEAN / m.replace('.', '/')
+    try:
+        trace = json.loads(base.with_suffix('.trace').read_text())
+        rec = _inputs(trace['inputs'], {})
+        text = src(m).read_bytes().replace(b'\r\n', b'\n')
+        if not any(k.endswith('.lean') and v == _hex(_mix(_NIL, _murmur(text))) for k, v in rec.items()):
+            return False
+        for d in deps[m]:
+            olean = int((OLEAN / (d.replace('.', '/') + '.olean.hash')).read_text().strip(), 16)
+            if rec.get(f'{d}:importAllArts') != _hex(_mix(_NIL, olean)):
+                return False
+        return base.with_suffix('.olean').exists()
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+
+
 def outdated(deps, order):
-    """Modules whose .olean is missing or older than their source or an import's .olean."""
-    stamp, out = {}, set()
+    """Modules that Lake would build: not up to date, or importing one that will be built."""
+    out = set()
     for m in order:
-        o = OLEAN / (m.replace('.', '/') + '.olean')
-        t = o.stat().st_mtime if o.exists() else None
-        if t is None or t < src(m).stat().st_mtime or any(d in out or stamp[d] > t for d in deps[m]):
+        if any(d in out for d in deps[m]) or not up_to_date(m, deps):
             out.add(m)
-            t = float('inf')
-        stamp[m] = t
     return out
 
 
@@ -209,9 +273,13 @@ def schedule(deps, order, todo, costs, budget, dry):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--budget', type=float, metavar='GB',
-                    default=float(os.environ.get('LEANW_MAX_GB', 8)))
+                    default=float(os.environ.get('BUILDPAR_BUDGET') or 0) or None)
     ap.add_argument('--dry-run', action='store_true')
     args = ap.parse_args()
+    if args.budget is None:
+        avail = memtree.available() / GB
+        args.budget = round(max(0.8 * avail, MIN_BUDGET), 1)
+        print(f'buildpar: {avail:.1f} GB available, budget {args.budget:g} GB', flush=True)
     if not args.dry_run and not os.environ.get('BUILDPAR_UNDER_LEANW'):  # the backstop
         env = {**os.environ, 'BUILDPAR_UNDER_LEANW': '1', 'LEANW_MAX_GB': str(args.budget),
                'LEANW_TIMEOUT': os.environ.get('LEANW_TIMEOUT', '3600')}
