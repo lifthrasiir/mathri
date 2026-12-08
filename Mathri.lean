@@ -96,8 +96,12 @@ import Mathri.Log2.F32.Table
 import Mathri.Log2.F64.CR.Acc
 import Mathri.Log2.F64.CR.TMD
 import Mathri.Log2.F64.Data
+import Mathri.Log2.F64.Err
 import Mathri.Log2.F64.Fn
+import Mathri.Log2.F64.Kernel
 import Mathri.Log2.F64.Red
+import Mathri.Log2.F64.Spec
+import Mathri.Log2.F64.Table
 import Mathri.Log2.Red
 import Mathri.Log2.Spec
 import Mathri.Log2.Table
