@@ -18,7 +18,7 @@ float mathri_sinf_p3_m65536(float x);
 
 * Every function starts with `mathri_` to avoid conflicts.
 * The following function name is currently always an ISO C name.
-* Precision suffixes `_pN` (maximum error ±2<sup>N</sup> ulps) or `_cr` (correctly rounded) follow.
+* Precision suffixes `_pN` (maximum error ±2<sup>N</sup> ulps) or `_cr` (correctly rounded) follow. `N` is ⌈log<sub>2</sub> B⌉ for the bound B, in ulps, that the proof gives.
 * Anything after that is optional:
     * `_mN` denotes the supported domain [-N, N].
     * Any other suffix (`_cut256`, `_f32`, ...) marks a work version, certified like the others but kept only for measurements.

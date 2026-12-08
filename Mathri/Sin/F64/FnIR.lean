@@ -65,7 +65,7 @@ theorem d2KerIR_eval (ws : List (BitVec 64)) : D1KerIR (d2KerIR ws) (d2Ker ws) :
   intro Γ i rh rl ρ
   simp only [d2KerIR, Exp.evalP, Env.get, d2Ker, d2KS]
 
-/-- The kernel within `2^10` ulps (`p = 10`). In the context `[rl, rh, i, …]`. -/
+/-- The kernel within `2^9` ulps (`p = 9`). In the context `[rl, rh, i, …]`. -/
 def d3KerIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
   .let_ (.shl (.var (.succ (.succ .zero))) 2)
   (.let_ (.ofBits64 (.table ws (.var .zero)))
@@ -79,7 +79,7 @@ theorem d3KerIR_eval (ws : List (BitVec 64)) : D1KerIR (d3KerIR ws) (d3Ker ws) :
   intro Γ i rh rl ρ
   simp only [d3KerIR, Exp.evalP, Env.get, d3Ker, d3KS]
 
-/-- The kernel within `2^29` ulps (`p = 29`), for the short reduction. In the context `[rl, rh, i, …]`. -/
+/-- The kernel within `2^26` ulps (`p = 26`), for the short reduction. In the context `[rl, rh, i, …]`. -/
 def d5KerIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
   .let_ (.shl (.var (.succ (.succ .zero))) 2)
   (.let_ (.ofBits64 (.table ws (.var .zero)))

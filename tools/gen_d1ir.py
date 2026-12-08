@@ -3,7 +3,7 @@
 
 Each program is written here with named `let`s in Python expression syntax and printed as a typed
 de Bruijn term. The `let` structure follows the Lean model (`Mathri.Sin.F64.Fn`, `Mathri.Sin.F64.CW`, `PH`,
-`PHF`, and the kernels `Kernel`, `P2.Kernel`, `P10.Kernel`, `P29.Kernel`, `P29.KernelF32`) step by step, so that each eval
+`PHF`, and the kernels `Kernel`, `P2.Kernel`, `P9.Kernel`, `P26.Kernel`, `P29.KernelF32`) step by step, so that each eval
 lemma is `simp only [Exp.evalP, Env.get]` and `rfl`. Nothing here is trusted: the eval lemmas are
 checked by Lean.
 
@@ -124,13 +124,13 @@ table_loads(KER2, 'sh sl ch cl')
 polys(KER2)
 KER2_FINAL = 'add64(sh, fma64(ch, rh, fma64(ch, add64(rl, ps), fma64(cl, rh, fma64(sh, pc, sl)))))'
 
-# p = 10: `d3Ker`
+# p = 9: `d3Ker`
 KER3 = Prog(['rl', 'rh', 'i'])
 table_loads(KER3, 'sh ch')
 polys(KER3, deg7=False)
 KER3_FINAL = 'add64(sh, fma64(ch, rh, fma64(sh, pc, mul64(ch, add64(rl, ps)))))'
 
-# p = 29: `d5Ker`, degree 2/3 from q = rh + rl
+# p = 26: `d5Ker`, degree 2/3 from q = rh + rl
 KER5 = Prog(['rl', 'rh', 'i'])
 table_loads(KER5, 'sh ch')
 KER5.let('q', 'add64(rh, rl)')
@@ -150,9 +150,9 @@ KER4_FINAL = 'add64(sh, fma64(ch, rh, fma64(ch, rl, ext(c))))'
 KERNELS = [  # (IR name, model kernel, unfold list, program, final expression, doc)
     ('d1KerIR', 'd1Ker', 'd1Ker, d1KS', KER0, KER0_FINAL, 'The faithful kernel (`p = 0`).'),
     ('d2KerIR', 'd2Ker', 'd2Ker, d2KS', KER2, KER2_FINAL, 'The kernel within 4 ulps (`p = 2`).'),
-    ('d3KerIR', 'd3Ker', 'd3Ker, d3KS', KER3, KER3_FINAL, 'The kernel within `2^10` ulps (`p = 10`).'),
+    ('d3KerIR', 'd3Ker', 'd3Ker, d3KS', KER3, KER3_FINAL, 'The kernel within `2^9` ulps (`p = 9`).'),
     ('d5KerIR', 'd5Ker', 'd5Ker, d5KS, d5KQ', KER5, KER5_FINAL,
-     'The kernel within `2^29` ulps (`p = 29`), for the short reduction.'),
+     'The kernel within `2^26` ulps (`p = 26`), for the short reduction.'),
     ('d4KerIR', 'd4Ker', 'd4Ker, d4KS, rndF, extF', KER4, KER4_FINAL,
      'The kernel within `2^29` ulps (`p = 29`), the corrections in binary32.'),
 ]

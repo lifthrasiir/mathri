@@ -1,6 +1,6 @@
 /-
 A binary64 kernel within `2^29` ulps (`p = 29`), the corrections in binary32: the work version
-`mathri_sin_p29_f32`, kept to measure the demotion (`Mathri.Sin.F64.P29.Kernel` is faster in scalar code). With the
+`mathri_sin_p29_f32`, kept to measure the demotion (`Mathri.Sin.F64.P26.Kernel` is faster in scalar code). With the
 same table and reduction, and `f = rnd` to binary32,
 
     rf = f(rh);  z = rf·rf;  ps = (rf·z)·S1;  pc = z·(-1/2)                   (binary32)
@@ -10,9 +10,9 @@ same table and reduction, and `f = rnd` to binary32,
 with `S1 = -1/6` in binary32: degree 3 for `sin`, 2 for `cos`. Only the corrections
 `c ≈ S·(cos h - 1) + C·(sin h - h)`, at most `2^-12.5` of the result, are in binary32 (`d4_corr`:
 within `2^-28·|S| + 2^-29·|h|`); the leading `sh + ch·rh` and the reduction's `rl` stay in binary64
-(`d4K_real`). `d1_rel` then gives `3.5·2^-27·|sin x|`: within `2^29` ulps.
+(`d4K_real`). `d1_rel` then gives just over `2^-25·|sin x|`: within `2^29` ulps.
 -/
-import Mathri.Sin.F64.P29.Kernel
+import Mathri.Sin.F64.P26.Kernel
 import Mathri.F64.Cvt
 
 namespace Mathri.Sin

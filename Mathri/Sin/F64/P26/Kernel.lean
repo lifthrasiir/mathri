@@ -1,14 +1,14 @@
 /-
-The binary64 kernel within `2^29` ulps (`p = 29`). With `q = RN(rh + rl)` from the short
+The binary64 kernel within `2^26` ulps (`p = 26`). With `q = RN(rh + rl)` from the short
 Cody–Waite reduction (`d1CWF5`, within `2^-52·|r|`) and the table's leading words only,
 
     z = q·q;  y = fma(sh, fma(z, -1/2, 1), ch·fma(q·z, -1/6, q))
 
 that is `S·(1 - q²/2) + C·(q - q³/6)`: degree 2 for `cos`, 3 for `sin`. The truncation,
 `q⁴/24·|S| + |q|⁵/120`, dominates (`d5K_real`: within `2^-29·|S| + 2^-31·|q|`); `d1_rel` then gives
-about `2^-27.2·|sin x|`: within `2^29` ulps.
+about `2^-27.2·|sin x|`: within `2^26` ulps.
 -/
-import Mathri.Sin.F64.P10.Kernel
+import Mathri.Sin.F64.P9.Kernel
 import Mathri.Sin.F32.CR.Poly
 
 namespace Mathri.Sin
@@ -171,7 +171,7 @@ def d5KQ (S1 MH ONE sh ch q : Binary64) : Binary64 :=
   let z := q * q
   ExecFloat.Binary.fma sh (ExecFloat.Binary.fma z MH ONE) (ch * ExecFloat.Binary.fma (q * z) S1 q)
 
-/-- The `p = 29` kernel. -/
+/-- The `p = 26` kernel. -/
 def d5KS (S1 MH ONE sh ch rh rl : Binary64) : Binary64 := d5KQ S1 MH ONE sh ch (rh + rl)
 
 set_option maxHeartbeats 2000000 in
@@ -200,14 +200,14 @@ theorem d5K_round {S1 MH ONE sh ch q : Binary64} {SL CL S C εt : ℝ}
   rw [hMH, hONE] at ec1
   exact ⟨fy, d5K_real hS hC hCH hSL hCL hεt1 htS htC hq hS1 ez em et ec1 ep ey⟩
 
-/-- The `p = 29` kernel at the table entry `i mod 256`: words `4i` and `4i + 2` only. -/
+/-- The `p = 26` kernel at the table entry `i mod 256`: words `4i` and `4i + 2` only. -/
 def d5Ker (ws : List (BitVec 64)) (i : BitVec 32) (rh rl : Binary64) : Binary64 :=
   d5KS (ExecFloat.Binary.ofNatBits wS1) (ExecFloat.Binary.ofNatBits wNH)
     (ExecFloat.Binary.ofNatBits wONE)
     (ExecFloat.Binary.ofNatBits (ws.getD ((i <<< 2).toNat % ws.length) 0).toNat)
     (ExecFloat.Binary.ofNatBits (ws.getD (((i <<< 2) + 2#32).toNat % ws.length) 0).toNat) rh rl
 
-/-- **The `p = 29` kernel is within `15·2^-31·|sin X|`** (`2^-27.09`), from a reduction within
+/-- **The `p = 26` kernel is within `15·2^-31·|sin X|`** (`2^-27.09`), from a reduction within
 `2^-52·|r|`. -/
 theorem d5Ker_rel {T : D1Tab} (hok : T.ok = true) :
     D1KerRel (d5Ker T.ws) (1 / 2 ^ 52) (15 / 2 ^ 31) := by
@@ -267,8 +267,8 @@ theorem d5Ker_rel {T : D1Tab} (hok : T.ok = true) :
     (by rw [abs_zero]; positivity) hX hr hred' (by norm_num) (by norm_num) le_rfl hlow
   exact ⟨fy, hrel.trans (mul_le_mul_of_nonneg_right (by norm_num) (abs_nonneg _))⟩
 
-/-- **The `p = 29` kernel is within `2^29` ulps**, from a reduction within `2^-52·|r|`. -/
-theorem d5Ker_ok {T : D1Tab} (hok : T.ok = true) : D1KerOK (d5Ker T.ws) 29 (1 / 2 ^ 52) :=
+/-- **The `p = 26` kernel is within `2^26` ulps**, from a reduction within `2^-52·|r|`. -/
+theorem d5Ker_ok {T : D1Tab} (hok : T.ok = true) : D1KerOK (d5Ker T.ws) 26 (1 / 2 ^ 52) :=
   d1KerRel_ok (d5Ker_rel hok) (by norm_num)
 
 end Mathri.Sin

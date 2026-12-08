@@ -27,10 +27,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_tan_p10_x2` | 14.1 / 2.0 |
 | `mathri_tan_p10_x4` | 22.4 / 2.1 |
 | `mathri_tan_p10_x8` | 27.7 / 2.1 |
-| `mathri_tan_p29` | 12.6 / 2.1 |
-| `mathri_tan_p29_x2` | 14.2 / 1.8 |
-| `mathri_tan_p29_x4` | 22.3 / 1.8 |
-| `mathri_tan_p29_x8` | 25.9 / 1.9 |
+| `mathri_tan_p27` | 12.6 / 2.1 |
+| `mathri_tan_p27_x2` | 14.2 / 1.8 |
+| `mathri_tan_p27_x4` | 22.3 / 1.8 |
+| `mathri_tan_p27_x8` | 25.9 / 1.9 |
 
 ## Programs
 
@@ -44,15 +44,15 @@ The quotient is within 2<sup>-61</sup> of `tan x` before the final rounding. Bel
 
 The proofs are in `Mathri/Tan/`, with the lower bounds on `|sin x|` and `|cos x|` of the `sin` and `cos` functions. The IR has a division (`div`, `div64`) for it.
 
-`mathri_tan_p2`, `p10` and `p29` take the same reductions and compute `RN(s/c)`, where `s` and `c` are a `sin` kernel's results at `k` and `k + 64` (`Mathri/Tan/F64/Div.lean`). If each is within `E·|sin|`, the quotient is within `2E(1 + 2E) + 2^-53` relative:
+`mathri_tan_p2`, `p10` and `p27` take the same reductions and compute `RN(s/c)`, where `s` and `c` are a `sin` kernel's results at `k` and `k + 64` (`Mathri/Tan/F64/Div.lean`). If each is within `E·|sin|`, the quotient is within `2E(1 + 2E) + 2^-53` relative:
 
 | | `sin` kernel | `E` | `tan` |
 |---|---|---|---|
 | `mathri_tan_p2` | `mathri_sin_p0`'s | 23·2<sup>-57</sup> | 3.9·2<sup>-53</sup>, within 4 ulps |
-| `mathri_tan_p10` | `mathri_sin_p10`'s | 225·2<sup>-52</sup> | 2<sup>-43.2</sup> |
-| `mathri_tan_p29` | `mathri_sin_p29`'s | 15·2<sup>-31</sup> | 2<sup>-26.1</sup> |
+| `mathri_tan_p10` | `mathri_sin_p9`'s | 225·2<sup>-52</sup> | 2<sup>-43.2</sup> |
+| `mathri_tan_p27` | `mathri_sin_p26`'s | 15·2<sup>-31</sup> | 2<sup>-26.1</sup> |
 
-The `p = 2` kernel of `sin` (3.4·2<sup>-53</sup>) would give only 2<sup>3</sup> ulps. The relative bounds (`Mathri.Sin.D1KerRel`) come from the proofs of the `sin` kernels, whose ulp bounds now follow from them. On random inputs the largest errors are 1.9, 30 and 2<sup>22.4</sup> ulps. `mathri_tan_p29` uses the long Cody–Waite reduction, not the short one of `mathri_sin_p29`.
+The `p = 2` kernel of `sin` (3.4·2<sup>-53</sup>) would give only 2<sup>3</sup> ulps. The relative bounds (`Mathri.Sin.D1KerRel`) come from the proofs of the `sin` kernels, whose ulp bounds now follow from them. On random inputs the largest errors are 1.9, 30 and 2<sup>22.4</sup> ulps. `mathri_tan_p27` uses the long Cody–Waite reduction, not the short one of `mathri_sin_p26`.
 
 ## Correct rounding
 
@@ -75,7 +75,7 @@ The proofs are in `Mathri/Tan/F64/CR/AccDiv.lean` (the division and its error), 
 
 The FMA-free program divides the two parts of the FMA-free correctly rounded kernel of `mathri_sin_cr`, at `k` and `k + 64`. The product `q·ch` is split by clearing bits, as in the FMA-free kernels.
 
-`mathri_tan_p2`, `p10` and `p29` run that same faithful program without FMA.
+`mathri_tan_p2`, `p10` and `p27` run that same faithful program without FMA.
 
 Its quotient is within only 2<sup>-56</sup>, too loose for a useful Ziv test, so `mathri_tan_cr` without FMA is the accurate path alone, as `mathri_tan_cr_acc`. Their timings, with `mathri_tan_p0` for every faithful accuracy:
 

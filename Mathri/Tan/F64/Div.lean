@@ -1,5 +1,5 @@
 /-
-The binary64 `tan` within `2^p` ulps for `p = 2, 10, 29`: `RN(s/c)`, with `s` and `c` the `sin`
+The binary64 `tan` within `2^p` ulps for `p = 2, 10, 27`: `RN(s/c)`, with `s` and `c` the `sin`
 kernel of the same family at the table entries `k` and `k + 64` (`tanKerD`), after the reductions of
 `mathri_tan_p0` (`tanG_spec`).
 
@@ -7,14 +7,14 @@ Each kernel is within `E·|sin X|` (`D1KerRel`), so the quotient `s/c` is within
 (`quot_rel`) and its rounding adds `2^-53` (`rel_round64`):
 
     p = 2    `mathri_sin_p0`'s kernel, E = 23·2^-57     3.9·2^-53·|tan x|
-    p = 10   `mathri_sin_p10`'s kernel, E = 225·2^-52   2^-43.18·|tan x|
-    p = 29   `mathri_sin_p29`'s kernel, E = 15·2^-31    2^-26.09·|tan x|
+    p = 10   `mathri_sin_p9`'s kernel, E = 225·2^-52   2^-43.18·|tan x|
+    p = 27   `mathri_sin_p26`'s kernel, E = 15·2^-31    2^-26.09·|tan x|
 
 `p = 2` comes from the faithful kernel, not from `mathri_sin_p2`'s: two of those (`3.4·2^-53` each)
 only give `2^3` ulps.
 -/
 import Mathri.Tan.F64.Fn
-import Mathri.Sin.F64.P29.Kernel
+import Mathri.Sin.F64.P26.Kernel
 
 namespace Mathri.Tan
 

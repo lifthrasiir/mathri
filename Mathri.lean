@@ -197,10 +197,10 @@ import Mathri.Sin.F64.NoFma.FnIR
 import Mathri.Sin.F64.NoFma.Kernel
 import Mathri.Sin.F64.NoFma.PHF
 import Mathri.Sin.F64.NoFma.PHR
-import Mathri.Sin.F64.P10.Kernel
 import Mathri.Sin.F64.P2.Kernel
-import Mathri.Sin.F64.P29.Kernel
+import Mathri.Sin.F64.P26.Kernel
 import Mathri.Sin.F64.P29.KernelF32
+import Mathri.Sin.F64.P9.Kernel
 import Mathri.Sin.F64.PH
 import Mathri.Sin.F64.PHF
 import Mathri.Sin.F64.PHR

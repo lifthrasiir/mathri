@@ -1,5 +1,5 @@
 /-
-The binary64 kernel within `2^10` ulps (`p = 10`): degree 5 for `sin`, degree 4 for `cos`, and no
+The binary64 kernel within `2^9` ulps (`p = 9`): degree 5 for `sin`, degree 4 for `cos`, and no
 low parts of the table. With the same table and reduction,
 
     z = rh·rh;  ps = (rh·z)·fma(z, S2, S1);  pc = z·fma(z, C2, -1/2)
@@ -9,7 +9,7 @@ The low part `rl` of the reduction stays: without it the reduced argument is onl
 `2^-81` of `r`, and near a multiple of π, where `|sin x|` can be as small as `2^-61`, that is a
 relative error of `2^-20`. The polynomials are the faithful kernel's without their last
 coefficients (`d3_polys`, `d3_polyc`); the error is `2^-46·|sin a| + 2^-48·|rh| + 2^-118`
-(`d3K_real`), so `d1_rel` gives `2^-44.2·|sin x|`: within `2^10` ulps.
+(`d3K_real`), so `d1_rel` gives `2^-44.2·|sin x|`: within `2^9` ulps.
 -/
 import Mathri.Sin.F64.Approx
 import Mathri.Sin.F64.Fn
@@ -68,7 +68,7 @@ theorem d3_polyc {h : ℝ} (hh : |h| ≤ 1 / 80) :
   linarith
 
 set_option maxHeartbeats 2000000 in
-/-- The rounding and approximation error of the `p = 10` kernel, on real numbers. -/
+/-- The rounding and approximation error of the `p = 9` kernel, on real numbers. -/
 theorem d3K_real {S C SH SL CH CL h l pc ps a1 a2 a3 a4 y εt εc εs : ℝ}
     (hS : |S| ≤ 1) (hC : |C| ≤ 1) (hCH : |CH| ≤ 1)
     (hSL : |SL| ≤ 1 / 2 ^ 52 * |SH|) (hCL : |CL| ≤ 1 / 2 ^ 52)
@@ -147,7 +147,7 @@ theorem d3K_real {S C SH SL CH CL h l pc ps a1 a2 a3 a4 y εt εc εs : ℝ}
   rw [e1]
   linarith
 
-/-- The `p = 10` kernel. -/
+/-- The `p = 9` kernel. -/
 def d3KS (S1 S2 C2 MH sh ch rh rl : Binary64) : Binary64 :=
   let z := rh * rh
   let ps := (rh * z) * ExecFloat.Binary.fma z S2 S1
@@ -161,7 +161,7 @@ theorem triv_err (z c : ℝ) : |c - (z * 0 + c)| ≤ u * |z * 0 + c| + η := by
 
 set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 20000 in
-/-- The `p = 10` kernel program against `sin(a + rh + rl)`. -/
+/-- The `p = 9` kernel program against `sin(a + rh + rl)`. -/
 theorem d3K_round {S1 S2 C2 MH sh ch rh rl : Binary64} {SL CL S C εt : ℝ}
     (fS1 : Fin64 S1) (fS2 : Fin64 S2) (fC2 : Fin64 C2) (fMH : Fin64 MH) (fsh : Fin64 sh)
     (fch : Fin64 ch) (frh : Fin64 rh) (frl : Fin64 rl)
@@ -212,7 +212,7 @@ theorem d3K_round {S1 S2 C2 MH sh ch rh rl : Binary64} {SL CL S C εt : ℝ}
   exact ⟨fy, d3K_real hS hC hCH hSL hCL hεt1 (by norm_num) le_rfl (by norm_num) le_rfl htS htC hh hl
     hpc hpcb hps hpsb ea1 ea2 ea3 ea4 ey⟩
 
-/-- The `p = 10` kernel at the table entry `i mod 256`: words `4i` and `4i + 2` only. -/
+/-- The `p = 9` kernel at the table entry `i mod 256`: words `4i` and `4i + 2` only. -/
 def d3Ker (ws : List (BitVec 64)) (i : BitVec 32) (rh rl : Binary64) : Binary64 :=
   d3KS (ExecFloat.Binary.ofNatBits wS1) (ExecFloat.Binary.ofNatBits wS2)
     (ExecFloat.Binary.ofNatBits wC2) (ExecFloat.Binary.ofNatBits wNH)
@@ -240,7 +240,7 @@ theorem d1KerRel_ok {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {ε
     let ⟨f, e⟩ := h hi frh frl hh hl hrh0 hX hr hred hlow
     ⟨f, ulp_of_rel64 e hE⟩
 
-/-- **The `p = 10` kernel is within `225·2^-52·|sin X|`** (`2^-44.19`). -/
+/-- **The `p = 9` kernel is within `225·2^-52·|sin X|`** (`2^-44.19`). -/
 theorem d3Ker_rel {T : D1Tab} (hok : T.ok = true) :
     D1KerRel (d3Ker T.ws) (1 / 2 ^ 62) (225 / 2 ^ 52) := by
   intro i K rh rl X r hi frh frl hh hl hrh0 hX hr hred hlow
@@ -275,8 +275,8 @@ theorem d3Ker_rel {T : D1Tab} (hok : T.ok = true) :
     (by norm_num) (by norm_num) (by linarith) hlow
   exact ⟨fy, hrel.trans (mul_le_mul_of_nonneg_right (by norm_num) (abs_nonneg _))⟩
 
-/-- **The `p = 10` kernel is within `2^10` ulps.** -/
-theorem d3Ker_ok {T : D1Tab} (hok : T.ok = true) : D1KerOK (d3Ker T.ws) 10 (1 / 2 ^ 62) :=
+/-- **The `p = 9` kernel is within `2^9` ulps.** -/
+theorem d3Ker_ok {T : D1Tab} (hok : T.ok = true) : D1KerOK (d3Ker T.ws) 9 (1 / 2 ^ 62) :=
   d1KerRel_ok (d3Ker_rel hok) (by norm_num)
 
 end Mathri.Sin

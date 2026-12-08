@@ -23,14 +23,14 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_sin_p2_x2` | 12.9 / 1.9 |
 | `mathri_sin_p2_x4` | 20.4 / 1.9 |
 | `mathri_sin_p2_x8` | 24.3 / 2.0 |
-| `mathri_sin_p10` | 9.8 / 2.1 |
-| `mathri_sin_p10_x2` | 11.0 / 1.5 |
-| `mathri_sin_p10_x4` | 18.3 / 1.6 |
-| `mathri_sin_p10_x8` | 21.7 / 1.6 |
-| `mathri_sin_p29` | 9.0 / 2.0 |
-| `mathri_sin_p29_x2` | 11.0 / 1.3 |
-| `mathri_sin_p29_x4` | 17.3 / 1.3 |
-| `mathri_sin_p29_x8` | 20.1 / 1.4 |
+| `mathri_sin_p9` | 9.8 / 2.1 |
+| `mathri_sin_p9_x2` | 11.0 / 1.5 |
+| `mathri_sin_p9_x4` | 18.3 / 1.6 |
+| `mathri_sin_p9_x8` | 21.7 / 1.6 |
+| `mathri_sin_p26` | 9.0 / 2.0 |
+| `mathri_sin_p26_x2` | 11.0 / 1.3 |
+| `mathri_sin_p26_x4` | 17.3 / 1.3 |
+| `mathri_sin_p26_x8` | 20.1 / 1.4 |
 | `mathri_sin_p29_f32` | 11.1 / 1.9 |
 | `mathri_sin_p29_f32_x2` | 13.1 / 1.6 |
 | `mathri_sin_p29_f32_x4` | 20.3 / 1.6 |
@@ -38,7 +38,7 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 
 ## Programs
 
-The faithful `p0`, `p2`, `p10` and `p29`, and the fast path of `cr`, share:
+The faithful `p0`, `p2`, `p9` and `p26`, and the fast path of `cr`, share:
 
 * the table;
 * a three-part Cody–Waite reduction below 2<sup>30</sup>;

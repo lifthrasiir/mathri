@@ -34,7 +34,7 @@ A module's path says which function, format and accuracy need it:
 
 - `<Func>` is the function family: `Sin`, `Cos`, `Tan`, and `Pi` for `sinpi`, `cospi` and `tanpi`, which share one program per format. A module stays in its own family when another family imports it: the binary64 `cos` and `tan` run kernels from `Sin`.
 - `F32` or `F64`: only that format needs it within the family (`sinf` or `sin`). Omit the segment when both do.
-- `<Prec>`: only that accuracy needs it within the family and format. Write the segment as the C suffix, upper-cased: `_cr` → `CR` (never `Cr`), `_p0` → `P0`, `_p29` → `P29`. Omit it when several accuracies do.
+- `<Prec>`: only that accuracy needs it within the family and format. Write the segment as the C suffix, upper-cased: `_cr` → `CR` (never `Cr`), `_p0` → `P0`, `_p26` → `P26`. Omit it when several accuracies do.
 - `NoFma`: the FMA-free variants. The module `….NoFma` holds the variants themselves; `….NoFma.<Leaf>` holds their parts.
 - What every family uses goes outside the families:
   - `Mathri.F32`, `Mathri.F64`: a format's grid, operations, words and distances to multiples of π;

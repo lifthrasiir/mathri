@@ -23,14 +23,14 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_cos_p2_x2` | 12.8 / 1.9 |
 | `mathri_cos_p2_x4` | 20.8 / 2.0 |
 | `mathri_cos_p2_x8` | 24.7 / 2.1 |
-| `mathri_cos_p10` | 9.8 / 2.2 |
-| `mathri_cos_p10_x2` | 11.3 / 1.6 |
-| `mathri_cos_p10_x4` | 18.4 / 1.6 |
-| `mathri_cos_p10_x8` | 22.4 / 1.7 |
-| `mathri_cos_p29` | 9.3 / 2.0 |
-| `mathri_cos_p29_x2` | 11.6 / 1.4 |
-| `mathri_cos_p29_x4` | 16.9 / 1.4 |
-| `mathri_cos_p29_x8` | 20.2 / 1.5 |
+| `mathri_cos_p9` | 9.8 / 2.2 |
+| `mathri_cos_p9_x2` | 11.3 / 1.6 |
+| `mathri_cos_p9_x4` | 18.4 / 1.6 |
+| `mathri_cos_p9_x8` | 22.4 / 1.7 |
+| `mathri_cos_p26` | 9.3 / 2.0 |
+| `mathri_cos_p26_x2` | 11.6 / 1.4 |
+| `mathri_cos_p26_x4` | 16.9 / 1.4 |
+| `mathri_cos_p26_x8` | 20.2 / 1.5 |
 
 ## Programs
 

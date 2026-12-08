@@ -23,21 +23,21 @@ import Mathri.Cos.F32.P5.GenM256
 import Mathri.Cos.F32.CR.Gen
 import Mathri.Sin.F64.P0.Gen
 import Mathri.Sin.F64.P2.Gen
-import Mathri.Sin.F64.P10.Gen
-import Mathri.Sin.F64.P29.Gen
+import Mathri.Sin.F64.P9.Gen
+import Mathri.Sin.F64.P26.Gen
 import Mathri.Sin.F64.P29.GenF32
 import Mathri.Sin.F64.CR.GenAcc
 import Mathri.Sin.F64.CR.Gen
 import Mathri.Cos.F64.P0.Gen
 import Mathri.Cos.F64.P2.Gen
-import Mathri.Cos.F64.P10.Gen
-import Mathri.Cos.F64.P29.Gen
+import Mathri.Cos.F64.P9.Gen
+import Mathri.Cos.F64.P26.Gen
 import Mathri.Cos.F64.CR.Gen
 import Mathri.Cos.F64.CR.GenAcc
 import Mathri.Tan.F64.P0.Gen
 import Mathri.Tan.F64.P2.Gen
 import Mathri.Tan.F64.P10.Gen
-import Mathri.Tan.F64.P29.Gen
+import Mathri.Tan.F64.P27.Gen
 import Mathri.Tan.F64.CR.Gen
 import Mathri.Tan.F64.CR.GenAcc
 import Mathri.Tan.F32.Inst
@@ -89,8 +89,8 @@ def allCosCR : List Mathri.Cos.CertifiedCosCR := [
 def all64 : List Mathri.Sin.CertifiedSin64 := [
   Mathri.Sin.F64.P0.Gen.certified,
   Mathri.Sin.F64.P2.Gen.certified,
-  Mathri.Sin.F64.P10.Gen.certified,
-  Mathri.Sin.F64.P29.Gen.certified,
+  Mathri.Sin.F64.P9.Gen.certified,
+  Mathri.Sin.F64.P26.Gen.certified,
   Mathri.Sin.F64.P29.GenF32.certified
 ]
 
@@ -102,8 +102,8 @@ def allCR64 : List Mathri.Sin.CertifiedSin64CR := [
 def allCos64 : List Mathri.Cos.CertifiedCos64 := [
   Mathri.Cos.F64.P0.Gen.certified,
   Mathri.Cos.F64.P2.Gen.certified,
-  Mathri.Cos.F64.P10.Gen.certified,
-  Mathri.Cos.F64.P29.Gen.certified
+  Mathri.Cos.F64.P9.Gen.certified,
+  Mathri.Cos.F64.P26.Gen.certified
 ]
 
 def allCosCR64 : List Mathri.Cos.CertifiedCos64CR := [
@@ -115,7 +115,7 @@ def allTan64 : List Mathri.Tan.CertifiedTan64 := [
   Mathri.Tan.F64.P0.Gen.certified,
   Mathri.Tan.F64.P2.Gen.certified,
   Mathri.Tan.F64.P10.Gen.certified,
-  Mathri.Tan.F64.P29.Gen.certified
+  Mathri.Tan.F64.P27.Gen.certified
 ]
 
 def allTanCR64 : List Mathri.Tan.CertifiedTan64CR := [

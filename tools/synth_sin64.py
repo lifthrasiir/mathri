@@ -30,10 +30,10 @@ VARIANTS = [
      'the faithful binary64 `sin` (within one ulp)'),
     ('mathri_sin_p2', 2, 'd1CWIR', 'd2KerIR', 'd2Ker_ok', 'd1CW_ok',
      'the binary64 `sin` within 4 ulps: the kernel without the exact product'),
-    ('mathri_sin_p10', 10, 'd1CWIR', 'd3KerIR', 'd3Ker_ok', 'd1CW_ok',
-     'the binary64 `sin` within `2^10` ulps: no table tails, degree-5 polynomials'),
-    ('mathri_sin_p29', 29, 'd1CW5IR', 'd5KerIR', 'd5Ker_ok', 'd1CW5_ok',
-     'the binary64 `sin` within `2^29` ulps: the short reduction, degree 2/3 from `rh + rl`'),
+    ('mathri_sin_p9', 9, 'd1CWIR', 'd3KerIR', 'd3Ker_ok', 'd1CW_ok',
+     'the binary64 `sin` within `2^9` ulps: no table tails, degree-5 polynomials'),
+    ('mathri_sin_p26', 26, 'd1CW5IR', 'd5KerIR', 'd5Ker_ok', 'd1CW5_ok',
+     'the binary64 `sin` within `2^26` ulps: the short reduction, degree 2/3 from `rh + rl`'),
     ('mathri_sin_p29_f32', 29, 'd1CWIR', 'd4KerIR', 'd4Ker_ok', 'd1CW_ok',
      'a binary64 `sin` within `2^29` ulps with the corrections in binary32, a work version kept '
      'to measure the demotion'),
@@ -44,8 +44,8 @@ VARIANTS = [
 COS_VARIANTS = [
     ('mathri_cos_p0', 0, 'mathri_sin_p0', 'the faithful binary64 `cos` (within one ulp)'),
     ('mathri_cos_p2', 2, 'mathri_sin_p2', 'the binary64 `cos` within 4 ulps'),
-    ('mathri_cos_p10', 10, 'mathri_sin_p10', 'the binary64 `cos` within `2^10` ulps'),
-    ('mathri_cos_p29', 29, 'mathri_sin_p29', 'the binary64 `cos` within `2^29` ulps'),
+    ('mathri_cos_p9', 9, 'mathri_sin_p9', 'the binary64 `cos` within `2^9` ulps'),
+    ('mathri_cos_p26', 26, 'mathri_sin_p26', 'the binary64 `cos` within `2^26` ulps'),
 ]
 
 # The `tan` instances `RN(s/c)`: (name, p, the `sin` variant whose kernel gives `s` and `c`,
@@ -54,10 +54,10 @@ COS_VARIANTS = [
 TAN_VARIANTS = [
     ('mathri_tan_p2', 2, 'sin_p0', 'd1KerIR', 'd1Ker_rel',
      'the binary64 `tan` within 4 ulps: the faithful `sin` kernel at `k` and `k + 64`'),
-    ('mathri_tan_p10', 10, 'sin_p10', 'd3KerIR', 'd3Ker_rel',
-     'the binary64 `tan` within `2^10` ulps: the `p = 10` `sin` kernel at `k` and `k + 64`'),
-    ('mathri_tan_p29', 29, 'sin_p29', 'd5KerIR', 'd5Ker_rel',
-     'the binary64 `tan` within `2^29` ulps: the `p = 29` `sin` kernel at `k` and `k + 64`'),
+    ('mathri_tan_p10', 10, 'sin_p9', 'd3KerIR', 'd3Ker_rel',
+     'the binary64 `tan` within `2^10` ulps: the `p = 9` `sin` kernel at `k` and `k + 64`'),
+    ('mathri_tan_p27', 27, 'sin_p26', 'd5KerIR', 'd5Ker_rel',
+     'the binary64 `tan` within `2^27` ulps: the `p = 26` `sin` kernel at `k` and `k + 64`'),
 ]
 
 mp.mp.prec = 400
