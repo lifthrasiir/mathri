@@ -1,7 +1,8 @@
 /-
-The faithful binary64 `sinpi`, `cospi` and `tanpi` as MathriIR programs, on the table of the binary64
-`sin`, its faithful kernel (`Mathri.Sin.d1Ker`) and, for `tanpi`, the fast kernel of the correctly
-rounded `sin` (`Mathri.Sin.c64FKP`):
+The binary64 `sinpi`, `cospi` and `tanpi` as MathriIR programs, on the table of the binary64 `sin` and
+any of its kernels (`ppFnK`). The faithful ones (`ppFn`) take its faithful kernel
+(`Mathri.Sin.d1Ker`) and, for `tanpi`, the fast kernel of the correctly rounded `sin`
+(`Mathri.Sin.c64FKP`):
 
     ux = bits(x); ax = ux & 0x7fff…
     x not finite        → NaN
@@ -12,9 +13,9 @@ rounded `sin` (`Mathri.Sin.c64FKP`):
       a' = a - 2·round(a/2) ∈ [-1, 1] (exact), y = 128·a', K = round(y), t = y - K (exact),
       i = K mod 2^32 (from the word of y + 1.5·2^52);
       t = 0 and K ≡ 0 (mod 64) → the exact value from a table of four words, by K mod 256 / 64;
-      otherwise rh + rl = t·(π/128) as a double-double, and the faithful kernel at the entry K
-      (sinpi) or K + 64 (cospi), or the double-double quotient of the fast kernel's (tanpi,
-      `Mathri.Tan.tanKer`), rounded once;
+      otherwise rh + rl = t·(π/128) as a double-double, and the kernel: for the faithful ones,
+      the faithful kernel at the entry K (sinpi) or K + 64 (cospi), or the double-double quotient
+      of the fast kernel's (tanpi, `Mathri.Tan.tanKer`), rounded once;
       for sinpi and tanpi, the sign bit of x on the result.
 -/
 import Mathri.Tan.F64.Fn
@@ -93,15 +94,17 @@ def ppMainG (fn : PiFn) (rest : BitVec 64 → BitVec 32 → Binary64 → Binary6
     ExecFloat.Binary.ofNatBits ((ppTab fn).getD (((i >>> 6) &&& 3#32).toNat % 4) 0 ^^^ ppSgn fn ux).toNat
   else rest ux i t
 
-/-- The rest of the faithful main path: the kernel, with the sign. -/
-def ppRest (ws : List (BitVec 64)) (fn : PiFn) (ux : BitVec 64) (i : BitVec 32) (t : Binary64) :
-    Binary64 :=
+/-- The rest of the main path: the kernel `ker` of `fn` (at the entry `K` for `sinpi` and `tanpi`,
+`K + 64` for `cospi`), with the sign. -/
+def ppRest (ker : BitVec 32 → Binary64 → Binary64 → Binary64) (fn : PiFn) (ux : BitVec 64)
+    (i : BitVec 32) (t : Binary64) : Binary64 :=
   ExecFloat.Binary.ofNatBits
-    (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (ppKer ws fn i (ppRH t) (ppRL t))) ^^^ ppSgn fn ux).toNat
+    (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (ker i (ppRH t) (ppRL t))) ^^^ ppSgn fn ux).toNat
 
-/-- The faithful main path. -/
-def ppMain (ws : List (BitVec 64)) (fn : PiFn) : BitVec 64 → Binary64 → Binary64 :=
-  ppMainG fn (ppRest ws fn)
+/-- The main path on the kernel `ker`. -/
+def ppMain (ker : BitVec 32 → Binary64 → Binary64 → Binary64) (fn : PiFn) :
+    BitVec 64 → Binary64 → Binary64 :=
+  ppMainG fn (ppRest ker fn)
 
 /-- The parity of an integer `|x| ≥ 2^52`, as the bit `0` or `1`. -/
 def ppPar (ax ux : BitVec 64) : BitVec 64 :=
@@ -133,8 +136,9 @@ def ppFG (fn : PiFn) (main : BitVec 64 → Binary64 → Binary64) (tiny : Binary
     else ppBig fn ax ux
   else ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat
 
-/-- The faithful function. -/
-def ppF (ws : List (BitVec 64)) (fn : PiFn) : Binary64 → Binary64 := ppFG fn (ppMain ws fn) (ppTiny fn)
+/-- The function on the kernel `ker`. -/
+def ppF (ker : BitVec 32 → Binary64 → Binary64 → Binary64) (fn : PiFn) : Binary64 → Binary64 :=
+  ppFG fn (ppMain ker fn) (ppTiny fn)
 
 /-! ## The program -/
 
@@ -179,20 +183,23 @@ def TinyIROK (tinyIR : Exp [.u64, .u64, .f64] .f64) (tiny : Binary64 → Binary6
     (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64)
       (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) (.cons x .nil))) = tiny x
 
-/-- The rest of the faithful main path, in the context `RestCtx`. -/
-def ppRestIR (ws : List (BitVec 64)) (fn : PiFn) : Exp RestCtx .f64 :=
+/-- The rest of the main path on the kernel program `kerIR`, in the context `RestCtx`. -/
+def ppRestIR (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) (fn : PiFn) :
+    Exp RestCtx .f64 :=
   -- [rh, i, t, …]
   .let_ (.mul64 (.var (.succ .zero)) (.f64 wP1)) <|
   -- [rl, rh, i, t, kf, y, a2, n2, h, a, ax, ux, x]
   .let_ (.fma64 (.var (.succ (.succ .zero))) (.f64 wP2) (.fma64 (.var (.succ (.succ .zero))) (.f64 wP1) (.neg64 (.var .zero)))) <|
-  .ofBits64 (.xor (.bits64 (ppKerIR ws fn)) (ppSgnIR fn (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))))))
+  .ofBits64 (.xor (.bits64 kerIR) (ppSgnIR fn (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))))))
 
 set_option maxRecDepth 10000 in
-theorem ppRestIR_ok (ws : List (BitVec 64)) (fn : PiFn) : RestIROK (ppRestIR ws fn) (ppRest ws fn) := by
+theorem ppRestIR_ok {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
+    {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hk : D1KerIR kerIR ker) (fn : PiFn) :
+    RestIROK (ppRestIR kerIR fn) (ppRest ker fn) := by
   intro i t kf y a2 n2 h a ax ux x
   cases fn <;>
   · simp only [ppRestIR, ppSgnIR, Exp.evalP, Env.get]
-    rw [ppKerIR_eval]
+    rw [hk]
     unfold ppRest ppRH ppRL ppSgn
     rfl
 
@@ -266,15 +273,27 @@ theorem ppIRG_run (fn : PiFn) {restIR : Exp RestCtx .f64} {rest : BitVec 64 → 
     unfold ppFG ppMainG ppRed ppIdx ppExact ppBig ppPar ppSgn
     rfl
 
-/-- The faithful program. -/
-def ppIR (ws : List (BitVec 64)) (fn : PiFn) : Exp [.f64] .f64 :=
-  ppIRG fn (ppMainIRG fn (ppRestIR ws fn)) (ppTinyIR fn)
+/-- The program on the kernel program `kerIR`. -/
+def ppIRK (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) (fn : PiFn) :
+    Exp [.f64] .f64 :=
+  ppIRG fn (ppMainIRG fn (ppRestIR kerIR fn)) (ppTinyIR fn)
 
-/-- The function an instance names. -/
-def ppFn (ws : List (BitVec 64)) (fn : PiFn) (name : String) : Fn1D := ⟨name, ppIR ws fn⟩
+/-- The function an instance names, on the kernel program `kerIR`. -/
+def ppFnK (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) (fn : PiFn)
+    (name : String) : Fn1D :=
+  ⟨name, ppIRK kerIR fn⟩
+
+theorem ppFnK_run {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
+    {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hk : D1KerIR kerIR ker) (fn : PiFn)
+    (name : String) (x : Binary64) : (ppFnK kerIR fn name).run x = ppF ker fn x :=
+  ppIRG_run fn (ppRestIR_ok hk fn) (ppTinyIR_ok fn) name x
+
+/-- The faithful function an instance names. -/
+def ppFn (ws : List (BitVec 64)) (fn : PiFn) (name : String) : Fn1D :=
+  ppFnK (fun {_} => ppKerIR ws fn) fn name
 
 theorem ppFn_run (ws : List (BitVec 64)) (fn : PiFn) (name : String) (x : Binary64) :
-    (ppFn ws fn name).run x = ppF ws fn x :=
-  ppIRG_run fn (ppRestIR_ok ws fn) (ppTinyIR_ok fn) name x
+    (ppFn ws fn name).run x = ppF (ppKer ws fn) fn x :=
+  ppFnK_run (fun i rh rl ρ => ppKerIR_eval ws fn i rh rl ρ) fn name x
 
 end Mathri.Pi

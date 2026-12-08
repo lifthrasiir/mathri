@@ -111,8 +111,8 @@ theorem ppCRF_acc {ws : List (BitVec 64)} (hok : C64KerOK (c64FKer ws)) (cos : B
     · -- an exact point
       obtain ⟨n, hn⟩ := hn2
       rw [ppMainG_exact _ _ _ haf hlo hhi hn]
-      have hd := ppPos_exact_acc ws (ppFnOf cos) haf hlo hhi hn hnsA
-      rw [ppPos_exact ws _ haf hlo hhi hn] at hd
+      have hd := ppPos_exact_acc (ppKer ws (ppFnOf cos)) (ppFnOf cos) haf hlo hhi hn hnsA
+      rw [ppPos_exact (ppKer ws (ppFnOf cos)) _ haf hlo hhi hn] at hd
       set tab := (ppTab (ppFnOf cos)).getD (n % 4).toNat 0
       have htab : tab = BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (ExecFloat.Binary.ofNatBits tab.toNat : Binary64)) := by
         rw [ExecFloat.Binary.toNatBits_ofNatBits_of_lt _ (by change _ < 2 ^ 64; exact BitVec.isLt _),
