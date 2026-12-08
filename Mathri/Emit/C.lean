@@ -383,7 +383,8 @@ def expr (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List String)
     return (s1 ++ decls ++ #[s!"if ({c}) \{"] ++ indent (s2 ++ asg a) ++ #["} else {"] ++
       indent (s3 ++ asg b) ++ #["}"], vs)
   | @Exp.let_ _ s _ e body, ns => do
-    if !uses body 0 then return ← fin mode (← expr mode body ((s.leaves.map fun _ => "?") :: ns))
+    -- A binding the body does not read is dropped below, once the body is printed: testing first
+    -- with `uses` costs a walk of the body at every `let`, quadratic in a long program.
     let vs ← s.leaves.mapM fun _ => fresh
     let (s2, r) ← fin mode (← expr mode body (vs :: ns))
     let used := (← get).used

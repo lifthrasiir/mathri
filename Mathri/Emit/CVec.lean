@@ -398,7 +398,7 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
     modify fun st => { st with used := (vs.foldl (·.insert ·) st.used).insert mT |>.insert mE }
     return (pre ++ armA ++ armB, vs)
   | @Exp.let_ _ s _ e body, ns => do
-    if !uses body 0 then return ← expr L act body ((s.leaves.map fun _ => "?") :: ns)
+    -- as in the scalar printer: an unread binding is dropped once the body is printed
     let vs ← s.leaves.mapM fun _ => fresh
     if let [v] := vs then
       noteBound v (← bound e ns)
