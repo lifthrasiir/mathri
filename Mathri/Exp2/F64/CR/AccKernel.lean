@@ -254,14 +254,12 @@ theorem a64R_comb {t p : ℕ} {τ π : ℝ} (ht1 : τ - 1 ≤ t) (ht2 : (t : ℝ
   push_cast
   constructor <;> linarith only [hm1, hm2, d1, d2, ht1, ht2, hp1, hp2]
 
-/-- **The kernel**: `2^128 + R` is within 11 units below `2^128·2^f`, `f = (Y mod 2^128)/2^128`,
-for `Y = a64Red w`. -/
-theorem a64Ker_spec {D : A64Data} (hD : A64DataOK D = true) (w : ℕ) :
-    (2 : ℝ) ^ 128 * (2 : ℝ) ^ (((a64Red w % 2 ^ 128 : ℕ) : ℝ) / 2 ^ 128) - 11 ≤ 2 ^ 128 + ((a64Ker D w).1 : ℝ) ∧
-      2 ^ 128 + ((a64Ker D w).1 : ℝ) ≤ (2 : ℝ) ^ 128 * (2 : ℝ) ^ (((a64Red w % 2 ^ 128 : ℕ) : ℝ) / 2 ^ 128) := by
-  unfold a64Ker
+/-- **The kernel**: `2^128 + R` is within 11 units below `2^128·2^f`, `f = (Y mod 2^128)/2^128`. -/
+theorem a64KerY_spec {D : A64Data} (hD : A64DataOK D = true) (Y : ℕ) :
+    (2 : ℝ) ^ 128 * (2 : ℝ) ^ (((Y % 2 ^ 128 : ℕ) : ℝ) / 2 ^ 128) - 11 ≤ 2 ^ 128 + ((a64KerY D Y).1 : ℝ) ∧
+      2 ^ 128 + ((a64KerY D Y).1 : ℝ) ≤ (2 : ℝ) ^ 128 * (2 : ℝ) ^ (((Y % 2 ^ 128 : ℕ) : ℝ) / 2 ^ 128) := by
+  unfold a64KerY
   simp only
-  generalize a64Red w = Y
   set U := Y % 2 ^ 122 with hUdef
   set i := Y / 2 ^ 122 % 64 with hidef
   have hU : U < 2 ^ 122 := Nat.mod_lt _ (by positivity)
@@ -307,5 +305,11 @@ theorem a64Ker_spec {D : A64Data} (hD : A64DataOK D = true) (w : ℕ) :
     field_simp; ring
   rw [e]
   constructor <;> linarith only [hR1, hR2]
+
+/-- **The kernel** on `Y = a64Red w`. -/
+theorem a64Ker_spec {D : A64Data} (hD : A64DataOK D = true) (w : ℕ) :
+    (2 : ℝ) ^ 128 * (2 : ℝ) ^ (((a64Red w % 2 ^ 128 : ℕ) : ℝ) / 2 ^ 128) - 11 ≤ 2 ^ 128 + ((a64Ker D w).1 : ℝ) ∧
+      2 ^ 128 + ((a64Ker D w).1 : ℝ) ≤ (2 : ℝ) ^ 128 * (2 : ℝ) ^ (((a64Red w % 2 ^ 128 : ℕ) : ℝ) / 2 ^ 128) :=
+  a64KerY_spec hD (a64Red w)
 
 end Mathri.Exp2

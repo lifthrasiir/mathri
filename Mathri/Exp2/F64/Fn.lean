@@ -90,19 +90,26 @@ def scaleF (y : Binary64) (sb : BitVec 64) : Binary64 :=
   ExecFloat.Binary.ofNatBits
     (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits y) + ((sb >>> 12) <<< 52)).toNat
 
-/-- `p0`'s main path. -/
-def e64MainF (W : E64Words) (x : Binary64) : Binary64 :=
-  let r := e64Ker W x
+/-- The kernels of the main paths: `x ↦ (th, fl, sb)`. -/
+abbrev Ker64 := Binary64 → Binary64 × Binary64 × BitVec 64
+
+/-- `p0`'s main path around a kernel `ker`, with normal results when `ux < sub`. -/
+def e64MainG (sub : BitVec 64) (ker : Ker64) (x : Binary64) : Binary64 :=
+  let r := ker x
   let y := r.1 + r.2.1
-  if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)).toNat < wSub64.toNat then scaleF y r.2.2
+  if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)).toNat < sub.toNat then scaleF y r.2.2
   else
     ExecFloat.Binary.ofNatBits
       (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits y) + ((r.2.2 >>> 12) <<< 52) +
         0x0400000000000000#64).toNat * d64 wM64
 
-/-- The fast path of `cr` with Ziv's test: the result, or NaN when the test fails. -/
-def e64FastF (W : E64Words) (x : Binary64) : Binary64 :=
-  let r := e64Ker W x
+/-- `p0`'s main path. -/
+abbrev e64MainF (W : E64Words) : Binary64 → Binary64 := e64MainG wSub64 (e64Ker W)
+
+/-- The fast path of `cr` around a kernel, with Ziv's test: the result, or NaN when the test
+fails. -/
+def e64FastG (ker : Ker64) (x : Binary64) : Binary64 :=
+  let r := ker x
   let e := r.1 * d64 wE63
   let lb := r.1 + (r.2.1 - e)
   let ub := r.1 + (r.2.1 + e)
@@ -111,21 +118,25 @@ def e64FastF (W : E64Words) (x : Binary64) : Binary64 :=
     ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat
   else scaleF lb r.2.2
 
+/-- The fast path of `cr`. -/
+abbrev e64FastF (W : E64Words) : Binary64 → Binary64 := e64FastG (e64Ker W)
+
 /-- Whether a word is that of a finite binary64. -/
 def finW (w : BitVec 64) : Bool :=
   decide ((w &&& 0x7fffffffffffffff#64).toNat < (0x7ff0000000000000#64).toNat)
 
-/-- The whole function around a main path `main` (on finite `x` with `-1075 < x < 1024` and
-`|x| ≥ 2^-56`). -/
-def e64Shell (main : Binary64 → Binary64) (x : Binary64) : Binary64 :=
+/-- The whole function around a main path `main`, with the thresholds `hi` (a nonnegative `x`
+from it up gives `+∞`) and `lo` (a negative one from it up gives `+0`): `main` runs on finite `x`
+between them with `|x| ≥ 2^-56`. -/
+def e64ShellG (hi lo : BitVec 64) (main : Binary64 → Binary64) (x : Binary64) : Binary64 :=
   let ux := BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)
   let ax := ux &&& 0x7fffffffffffffff#64
   let tm := if ax.toNat < wTiny64.toNat then d64 wOne64 else main x
   if ax.toNat < (0x7ff0000000000000#64).toNat then
-    if ux.toNat < wHi64.toNat then tm
+    if ux.toNat < hi.toNat then tm
     else if ux.toNat < (0x8000000000000000#64).toNat then
       ExecFloat.Binary.ofNatBits (0x7ff0000000000000#64).toNat
-    else if ux.toNat < wLo64.toNat then tm
+    else if ux.toNat < lo.toNat then tm
     else d64 0
   else
     if (ux ^^^ 0x7ff0000000000000#64).toNat < (1#64).toNat then
@@ -133,16 +144,25 @@ def e64Shell (main : Binary64 → Binary64) (x : Binary64) : Binary64 :=
     else if (ux ^^^ 0xfff0000000000000#64).toNat < (1#64).toNat then d64 0
     else ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat
 
+/-- The whole function around a main path, on `-1075 < x < 1024` and `|x| ≥ 2^-56`. -/
+abbrev e64Shell : (Binary64 → Binary64) → Binary64 → Binary64 := e64ShellG wHi64 wLo64
+
 /-- `p0`. -/
 def e64F (W : E64Words) : Binary64 → Binary64 := e64Shell (e64MainF W)
 
-/-- `cr`'s main path, for an accurate path `acc` on the word of `x`. -/
-def e64CRMainF (W : E64Words) (acc : BitVec 64 → Binary64) (x : Binary64) : Binary64 :=
-  if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)).toNat < wSub64.toNat then
-    let y := e64FastF W x
+/-- `cr`'s main path around a kernel, for an accurate path `acc` on the word of `x`, with the
+fast path when `ux < sub`. -/
+def e64CRMainG (sub : BitVec 64) (ker : Ker64) (acc : BitVec 64 → Binary64) (x : Binary64) :
+    Binary64 :=
+  if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)).toNat < sub.toNat then
+    let y := e64FastG ker x
     if finW (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits y)) then y
     else acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x))
   else acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x))
+
+/-- `cr`'s main path. -/
+abbrev e64CRMainF (W : E64Words) : (BitVec 64 → Binary64) → Binary64 → Binary64 :=
+  e64CRMainG wSub64 (e64Ker W)
 
 /-- `cr`. -/
 def e64CRF (W : E64Words) (acc : BitVec 64 → Binary64) : Binary64 → Binary64 :=
@@ -205,33 +225,49 @@ def scaleIR {Γ : List Ty} (y : Exp Γ .f64) (sb : Exp Γ .u64) : Exp Γ .f64 :=
 /-- The context of a main path: `x`, then `ax`, `ux` and `x`. -/
 abbrev MainCtx : List Ty := [.f64, .u64, .u64, .f64]
 
-/-- `p0`'s main path. -/
-def e64MainIR (W : E64Words) : Exp MainCtx .f64 :=
-  .unpack (e64KerIR W)
+/-- The kernel programs: `x` on top of the context, the tuple `(th, fl, sb)`. -/
+abbrev Ker64IR := {Γ : List Ty} → Exp (.f64 :: Γ) (.tup [.f64, .f64, .u64])
+
+/-- A kernel program computes the kernel `ker`. -/
+def Ker64IR.Eval (kerIR : Ker64IR) (ker : Ker64) : Prop :=
+  ∀ (pool : Nat → Binary32) {Γ : List Ty} (x : Binary64) (ρ : Env Γ),
+    kerIR.evalP pool (.cons x ρ) = ((ker x).1, (ker x).2.1, (ker x).2.2, ())
+
+/-- `p0`'s main path around a kernel program. -/
+def e64MainIRG (sub : BitVec 64) (kerIR : Ker64IR) : Exp MainCtx .f64 :=
+  .unpack kerIR
   -- [sb, fl, th, x, ax, ux, x]
   (.let_ (.add64 (.var (.succ (.succ .zero))) (.var (.succ .zero)))
   -- [y, sb, fl, th, x, ax, ux, x]
-    (.ite (.ult (.var (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))) (.word wSub64))
+    (.ite (.ult (.var (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))) (.word sub))
       (scaleIR (.var .zero) (.var (.succ .zero)))
       (.mul64 (.ofBits64 (.iadd (.iadd (.bits64 (.var .zero))
           (.shl (.shr (.var (.succ .zero)) 12) 52)) (.word 0x0400000000000000#64)))
         (.f64 wM64))))
+
+/-- `p0`'s main path. -/
+abbrev e64MainIR (W : E64Words) : Exp MainCtx .f64 := e64MainIRG wSub64 (e64KerIR W)
 
 /-- The words of a main path's context. -/
 def MainEnv (ρ : Env MainCtx) (x : Binary64) : Prop :=
   ∃ ax : BitVec 64, ρ = .cons x (.cons ax (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x))
     (.cons x .nil)))
 
-theorem e64MainIR_eval (W : E64Words) (pool : Nat → Binary32) (x : Binary64) (ax : BitVec 64) :
-    (e64MainIR W).evalP pool (.cons x (.cons ax (.cons (BitVec.ofNat 64
-      (ExecFloat.Binary.toNatBits x)) (.cons x .nil)))) = e64MainF W x := by
-  simp only [e64MainIR, scaleIR, Exp.evalP, e64KerIR_eval, Env.pushT, List.reverseAux, Env.get,
+theorem e64MainIRG_eval (sub : BitVec 64) {kerIR : Ker64IR} {ker : Ker64}
+    (hk : kerIR.Eval ker) (pool : Nat → Binary32) (x : Binary64) (ax : BitVec 64) :
+    (e64MainIRG sub kerIR).evalP pool (.cons x (.cons ax (.cons (BitVec.ofNat 64
+      (ExecFloat.Binary.toNatBits x)) (.cons x .nil)))) = e64MainG sub ker x := by
+  unfold Ker64IR.Eval at hk
+  simp only [e64MainIRG, scaleIR, Exp.evalP, hk, Env.pushT, List.reverseAux, Env.get,
     decide_eq_true_eq]
   rfl
 
-/-- `cr`'s fast path, `x` on top of the context. -/
-def e64FastIR (W : E64Words) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
-  .unpack (e64KerIR W)
+theorem e64KerIR_Eval (W : E64Words) : Ker64IR.Eval (e64KerIR W) (e64Ker W) :=
+  fun pool _ x ρ => e64KerIR_eval W pool x ρ
+
+/-- `cr`'s fast path around a kernel program, `x` on top of the context. -/
+def e64FastIRG (kerIR : Ker64IR) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
+  .unpack kerIR
   -- [sb, fl, th, x]
   (.let_ (.mul64 (.var (.succ (.succ .zero))) (.f64 wE63))
   -- [e, sb, fl, th, x]
@@ -245,14 +281,16 @@ def e64FastIR (W : E64Words) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
       (.ofBits64 (.word 0x7ff8000000000000#64))
       (scaleIR (.var (.succ .zero)) (.var (.succ (.succ (.succ .zero)))))))))
 
-theorem e64FastIR_eval (W : E64Words) (pool : Nat → Binary32) {Γ : List Ty} (x : Binary64)
-    (ρ : Env Γ) : (e64FastIR W).evalP pool (.cons x ρ) = e64FastF W x := by
-  simp only [e64FastIR, scaleIR, Exp.evalP, e64KerIR_eval, Env.pushT, List.reverseAux, Env.get,
+theorem e64FastIRG_eval {kerIR : Ker64IR} {ker : Ker64} (hk : kerIR.Eval ker)
+    (pool : Nat → Binary32) {Γ : List Ty} (x : Binary64)
+    (ρ : Env Γ) : (e64FastIRG kerIR).evalP pool (.cons x ρ) = e64FastG ker x := by
+  unfold Ker64IR.Eval at hk
+  simp only [e64FastIRG, scaleIR, Exp.evalP, hk, Env.pushT, List.reverseAux, Env.get,
     decide_eq_true_eq]
   rfl
 
-/-- The whole program around a main path (on `x` on top of `[ax, ux, x]`). -/
-def e64ShellIR (main : Exp MainCtx .f64) : Exp [.f64] .f64 :=
+/-- The whole program around a main path (on `x` on top of `[ax, ux, x]`), as `e64ShellG`. -/
+def e64ShellIRG (hi lo : BitVec 64) (main : Exp MainCtx .f64) : Exp [.f64] .f64 :=
   .let_ (.bits64 (.var .zero))
   (.let_ (.and (.var .zero) (.word 0x7fffffffffffffff#64))
   -- [ax, ux, x]
@@ -260,37 +298,40 @@ def e64ShellIR (main : Exp MainCtx .f64) : Exp [.f64] .f64 :=
     (.let_ (.ite (.ult (.var .zero) (.word wTiny64)) (.f64 wOne64)
         (.let_ (.var (.succ (.succ .zero))) main))
     -- [tm, ax, ux, x]
-      (.ite (.ult (.var (.succ (.succ .zero))) (.word wHi64)) (.var .zero)
+      (.ite (.ult (.var (.succ (.succ .zero))) (.word hi)) (.var .zero)
         (.ite (.ult (.var (.succ (.succ .zero))) (.word 0x8000000000000000#64))
           (.ofBits64 (.word 0x7ff0000000000000#64))
-          (.ite (.ult (.var (.succ (.succ .zero))) (.word wLo64)) (.var .zero) (.f64 0)))))
+          (.ite (.ult (.var (.succ (.succ .zero))) (.word lo)) (.var .zero) (.f64 0)))))
     (.ite (.ult (.xor (.var (.succ .zero)) (.word 0x7ff0000000000000#64)) (.word 1#64))
       (.ofBits64 (.word 0x7ff0000000000000#64))
       (.ite (.ult (.xor (.var (.succ .zero)) (.word 0xfff0000000000000#64)) (.word 1#64))
         (.f64 0)
         (.ofBits64 (.word 0x7ff8000000000000#64))))))
 
-theorem e64ShellIR_eval {main : Exp MainCtx .f64} {mainF : Binary64 → Binary64}
+theorem e64ShellIRG_eval (hi lo : BitVec 64) {main : Exp MainCtx .f64}
+    {mainF : Binary64 → Binary64}
     (hm : ∀ (x : Binary64) (ax : BitVec 64),
       main.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x (.cons ax (.cons (BitVec.ofNat 64
         (ExecFloat.Binary.toNatBits x)) (.cons x .nil)))) = mainF x)
     (x : Binary64) :
-    (e64ShellIR main).eval (.cons x .nil) = e64Shell mainF x := by
-  unfold e64ShellIR e64Shell Exp.eval
+    (e64ShellIRG hi lo main).eval (.cons x .nil) = e64ShellG hi lo mainF x := by
+  unfold e64ShellIRG e64ShellG Exp.eval
   simp only [Exp.evalP, Env.get, decide_eq_true_eq, hm]
 
 /-- `p0` as a function. -/
-def e64Fn (W : E64Words) (name : String) : Fn1D := ⟨name, e64ShellIR (e64MainIR W)⟩
+def e64Fn (W : E64Words) (name : String) : Fn1D :=
+  ⟨name, e64ShellIRG wHi64 wLo64 (e64MainIR W)⟩
 
 theorem e64Fn_run (W : E64Words) (name : String) (x : Binary64) :
     (e64Fn W name).run x = e64F W x :=
-  e64ShellIR_eval (fun x ax => e64MainIR_eval W _ x ax) x
+  e64ShellIRG_eval wHi64 wLo64 (fun x ax => e64MainIRG_eval wSub64 (e64KerIR_Eval W) _ x ax) x
 
-/-- `cr`'s main path, for an accurate path program on the word on top of the context. -/
-def e64CRMainIR (W : E64Words) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) :
+/-- `cr`'s main path around a kernel program, for an accurate path program on the word on top of
+the context. -/
+def e64CRMainIRG (sub : BitVec 64) (kerIR : Ker64IR) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) :
     Exp MainCtx .f64 :=
-  .ite (.ult (.var (.succ (.succ .zero))) (.word wSub64))
-    (.let_ (e64FastIR W)
+  .ite (.ult (.var (.succ (.succ .zero))) (.word sub))
+    (.let_ (e64FastIRG kerIR)
       -- [y, x, ax, ux, x]
       (.ite (.ult (.and (.bits64 (.var .zero)) (.word 0x7fffffffffffffff#64))
           (.word 0x7ff0000000000000#64))
@@ -303,16 +344,23 @@ def AccIR (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) (accF : BitVec 64 →
   ∀ (Γ : List Ty) (ρ : Env Γ) (w : BitVec 64),
     (acc Γ).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons w ρ) = accF w
 
+theorem e64CRMainIRG_eval (sub : BitVec 64) {kerIR : Ker64IR} {ker : Ker64}
+    (hk : kerIR.Eval ker) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
+    {accF : BitVec 64 → Binary64} (hacc : AccIR acc accF) (x : Binary64) (ax : BitVec 64) :
+    (e64CRMainIRG sub kerIR acc).evalP (fun w => ExecFloat.Binary.ofNatBits w)
+      (.cons x (.cons ax (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) (.cons x .nil)))) =
+      e64CRMainG sub ker accF x := by
+  unfold AccIR at hacc
+  simp only [e64CRMainIRG, e64CRMainG, Exp.evalP, Env.get, decide_eq_true_eq, hacc,
+    e64FastIRG_eval hk, finW]
+
 /-- `cr` as a function. -/
 def e64CRFn (W : E64Words) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) (name : String) : Fn1D :=
-  ⟨name, e64ShellIR (e64CRMainIR W acc)⟩
+  ⟨name, e64ShellIRG wHi64 wLo64 (e64CRMainIRG wSub64 (e64KerIR W) acc)⟩
 
 theorem e64CRFn_run (W : E64Words) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
     {accF : BitVec 64 → Binary64} (hacc : AccIR acc accF) (name : String) (x : Binary64) :
-    (e64CRFn W acc name).run x = e64CRF W accF x := by
-  refine e64ShellIR_eval (fun x ax => ?_) x
-  unfold AccIR at hacc
-  simp only [e64CRMainIR, e64CRMainF, Exp.evalP, Env.get, decide_eq_true_eq, hacc,
-    e64FastIR_eval, finW]
+    (e64CRFn W acc name).run x = e64CRF W accF x :=
+  e64ShellIRG_eval wHi64 wLo64 (fun x ax => e64CRMainIRG_eval wSub64 (e64KerIR_Eval W) hacc x ax) x
 
 end Mathri.Exp2

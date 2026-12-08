@@ -106,18 +106,18 @@ theorem eq_of_xor {a b : Binary64}
 
 set_option maxRecDepth 100000 in
 /-- `RN(T)·2^ie` by the word, for `x ≥ -1022`: it is `RN(2^x)`. -/
-theorem cr_scale {x lb : Binary64} {ie : ℤ} (hhi : val x ≤ 1024 - 1 / 2 ^ 43) (hlo : -1022 ≤ val x)
-    (h1 : val x - 1 + 1 / 8192 ≤ ie) (h2 : ie ≤ val x + 1 / 8192) (flb : Fin64 lb)
-    (vlb : val lb = Model.roundAt fmt ((2 : ℝ) ^ (val x - ie))) :
+theorem cr_scale {X : ℝ} {lb : Binary64} {ie : ℤ} (hhi : X ≤ 1024 - 1 / 2 ^ 45) (hlo : -1022 ≤ X)
+    (h1 : X - 1 + 1 / 16384 ≤ ie) (h2 : ie ≤ X + 1 / 4096) (flb : Fin64 lb)
+    (vlb : val lb = Model.roundAt fmt ((2 : ℝ) ^ (X - ie))) :
     Fin64 (ExecFloat.Binary.ofNatBits (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits lb) +
         BitVec.ofInt 64 (ie * 2 ^ 52)).toNat : Binary64) ∧
       val (ExecFloat.Binary.ofNatBits (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits lb) +
-        BitVec.ofInt 64 (ie * 2 ^ 52)).toNat : Binary64) = Model.roundAt fmt ((2 : ℝ) ^ val x) := by
+        BitVec.ofInt 64 (ie * 2 ^ 52)).toNat : Binary64) = Model.roundAt fmt ((2 : ℝ) ^ X) := by
   obtain ⟨hT1, -, hX⟩ := e64T h1 h2
-  set T := (2 : ℝ) ^ (val x - ie)
+  set T := (2 : ℝ) ^ (X - ie)
   have hT0 : (2 : ℝ) ^ (-1022 : ℤ) ≤ |T| := by
     rw [abs_of_pos (by linarith only [hT1])]; exact le_trans m1022_le (by linarith only [hT1])
-  have h2x0 : (2 : ℝ) ^ (-1022 : ℤ) ≤ (2 : ℝ) ^ val x := zpow_two_rpow (by push_cast; exact hlo)
+  have h2x0 : (2 : ℝ) ^ (-1022 : ℤ) ≤ (2 : ℝ) ^ X := zpow_two_rpow (by push_cast; exact hlo)
   have h2x : (2 : ℝ) ^ (-1022 : ℤ) ≤ |T * 2 ^ ie| := by
     rw [← hX, abs_of_pos (Mathri.Real.two_rpow_pos _)]; exact h2x0
   have hs := roundAt_mul_two_zpow ie hT0 h2x
@@ -127,17 +127,17 @@ theorem cr_scale {x lb : Binary64} {ie : ℤ} (hhi : val x ≤ 1024 - 1 / 2 ^ 43
     have e : (2 : ℝ) ^ (-1 : ℤ) = 1 / 2 := by norm_num
     have := roundAt_ge_pow (j := -1) (w := T) (by norm_num) (by rw [e]; linarith only [hT1])
     exact le_trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num)) this
-  have hR1 : (2 : ℝ) ^ (-1022 : ℤ) ≤ Model.roundAt fmt ((2 : ℝ) ^ val x) :=
+  have hR1 : (2 : ℝ) ^ (-1022 : ℤ) ≤ Model.roundAt fmt ((2 : ℝ) ^ X) :=
     roundAt_ge_pow (j := -1022) (by norm_num)
       ((mul_le_of_le_one_right (two_zpow_pos _).le (by norm_num)).trans h2x0)
-  have hR2 : Model.roundAt fmt ((2 : ℝ) ^ val x) < 2 ^ (1024 : ℤ) := by
+  have hR2 : Model.roundAt fmt ((2 : ℝ) ^ X) < 2 ^ (1024 : ℤ) := by
     have h2 := two_rpow_hi hhi
     have hpm := posMax_eq
     have e : (2 : ℝ) ^ (1024 : ℤ) = 2 ^ 53 * 2 ^ (971 : ℤ) := by
       rw [← zpow_natCast, ← zpow_add₀ (by norm_num)]; norm_num
     rw [e] at h2 ⊢
     have h971 := two_zpow_pos 971
-    have hle : (2 : ℝ) ^ val x ≤ (Model.posMaxFinite fmt).toReal := by
+    have hle : (2 : ℝ) ^ X ≤ (Model.posMaxFinite fmt).toReal := by
       rw [hpm]
       generalize (2 : ℝ) ^ (971 : ℤ) = c at h2 h971 ⊢
       linarith only [h2, h971]
@@ -150,22 +150,29 @@ theorem cr_scale {x lb : Binary64} {ie : ℤ} (hhi : val x ≤ 1024 - 1 / 2 ^ 43
   exact ⟨fr, by rw [vr, vlb, ← hs]⟩
 
 set_option maxRecDepth 100000 in
-/-- **The fast path is correctly rounded when its test passes** (from `-1022` up). -/
-theorem e64FastF_spec {W : E64Words} (hK : E64KerSpec W) {x : Binary64} (hx : Fin64 x)
-    (hlo : -1022 ≤ val x) (hhi : val x < 1024) (htiny : 1 / 2 ^ 56 ≤ |val x|)
-    (hfin : finW (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (e64FastF W x))) = true) :
-    Fin64 (e64FastF W x) ∧ val (e64FastF W x) = Model.roundAt fmt ((2 : ℝ) ^ val x) := by
-  obtain ⟨ie, h1, h2, hsb, fth, ffl, herr, hfl⟩ :=
-    e64Ker_weak hK hx (by linarith only [hlo]) hhi htiny
+/-- **The fast path is correctly rounded on `2^X` when its test passes** (from `X = -1022` up),
+for a kernel that keeps `E64KerOK`. -/
+theorem e64FastG_spec {ker : Ker64} {x : Binary64} {X : ℝ} (hK : E64KerOK X (ker x))
+    (hlo : -1022 ≤ X) (hhi : X ≤ 1024 - 1 / 2 ^ 45)
+    (hfin : finW (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (e64FastG ker x))) = true) :
+    Fin64 (e64FastG ker x) ∧ val (e64FastG ker x) = Model.roundAt fmt ((2 : ℝ) ^ X) := by
+  obtain ⟨ie, h1, h2, hsb, fth, ffl, herr, hfl⟩ := hK
   obtain ⟨hT1, hT2, -⟩ := e64T h1 h2
   obtain ⟨fE, vE⟩ := wE63_spec
-  unfold e64FastF scaleF at hfin ⊢
+  unfold e64FastG scaleF at hfin ⊢
   simp only [hsb] at hfin ⊢
   split_ifs at hfin ⊢ with hb
   · exfalso; revert hfin; decide
   · have heq := eq_of_xor hb
     obtain ⟨flb, vlb⟩ := e64_ziv fth ffl fE vE herr le_rfl hfl
       (by linarith only [hT1]) (by linarith only [hT2]) (by rw [heq])
-    exact cr_scale (f64_lt_1024 hx hhi) hlo h1 h2 flb vlb
+    exact cr_scale hhi hlo h1 h2 flb vlb
+
+/-- **The fast path is correctly rounded when its test passes** (from `-1022` up). -/
+theorem e64FastF_spec {W : E64Words} (hK : E64KerSpec W) {x : Binary64} (hx : Fin64 x)
+    (hlo : -1022 ≤ val x) (hhi : val x < 1024) (htiny : 1 / 2 ^ 56 ≤ |val x|)
+    (hfin : finW (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (e64FastF W x))) = true) :
+    Fin64 (e64FastF W x) ∧ val (e64FastF W x) = Model.roundAt fmt ((2 : ℝ) ^ val x) :=
+  e64FastG_spec (e64Ker_weak hK hx (by linarith only [hlo]) hhi htiny) hlo (f64_lt_1024 hx hhi) hfin
 
 end Mathri.Exp2

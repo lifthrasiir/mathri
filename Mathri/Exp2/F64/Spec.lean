@@ -30,18 +30,23 @@ def E64KerSpec (W : E64Words) : Prop :=
         37 / 2 ^ 69 * (2 : ℝ) ^ (val x - ie) ∧
       |val (e64Ker W x).2.1| ≤ (2 : ℝ) ^ (val x - ie) / 2 ^ 12
 
-/-- The kernel's promise with the error weakened to `44·2^-69`: the proofs below need no more. -/
+/-- What the proofs below need of a kernel's result `(th, fl, sb)` on `2^X`: `th + fl` within
+`44·2^-69` of `2^(X - ie)`, `X - ie` in `[-1/4096, 1 - 1/16384]`, and `ie` in the word `sb`. The
+kernel of `exp2` has `X = x` (`e64Ker_weak`); that of `exp`, `X = x/log 2`. -/
+def E64KerOK (X : ℝ) (r : Binary64 × Binary64 × BitVec 64) : Prop :=
+  ∃ ie : ℤ, X - 1 + 1 / 16384 ≤ ie ∧ ie ≤ X + 1 / 4096 ∧
+    (r.2.2 >>> 12) <<< 52 = BitVec.ofInt 64 (ie * 2 ^ 52) ∧ Fin64 r.1 ∧ Fin64 r.2.1 ∧
+    |val r.1 + val r.2.1 - (2 : ℝ) ^ (X - ie)| ≤ 44 / 2 ^ 69 * (2 : ℝ) ^ (X - ie) ∧
+    |val r.2.1| ≤ (2 : ℝ) ^ (X - ie) / 2 ^ 12
+
+/-- The kernel's promise, weakened to `E64KerOK`. -/
 theorem e64Ker_weak {W : E64Words} (hK : E64KerSpec W) {x : Binary64} (hx : Fin64 x)
     (hlo : -1075 < val x) (hhi : val x < 1024) (htiny : 1 / 2 ^ 56 ≤ |val x|) :
-    ∃ ie : ℤ, val x - 1 + 1 / 8192 ≤ ie ∧ ie ≤ val x + 1 / 8192 ∧
-      ((e64Ker W x).2.2 >>> 12) <<< 52 = BitVec.ofInt 64 (ie * 2 ^ 52) ∧
-      Fin64 (e64Ker W x).1 ∧ Fin64 (e64Ker W x).2.1 ∧
-      |val (e64Ker W x).1 + val (e64Ker W x).2.1 - (2 : ℝ) ^ (val x - ie)| ≤
-        44 / 2 ^ 69 * (2 : ℝ) ^ (val x - ie) ∧
-      |val (e64Ker W x).2.1| ≤ (2 : ℝ) ^ (val x - ie) / 2 ^ 12 := by
+    E64KerOK (val x) (e64Ker W x) := by
   obtain ⟨ie, h1, h2, h3, h4, h5, h6, h7⟩ := hK x hx hlo hhi htiny
   have := Mathri.Real.two_rpow_pos (val x - ie)
-  exact ⟨ie, h1, h2, h3, h4, h5, h6.trans (by linarith only [this]), h7⟩
+  exact ⟨ie, by linarith only [h1], by linarith only [h2], h3, h4, h5,
+    h6.trans (by linarith only [this]), h7⟩
 
 /-! ## Real facts -/
 
@@ -76,7 +81,7 @@ theorem f64_int43 {x : Binary64} (hx : Fin64 x) (h : (2 : ℝ) ^ (9 : ℤ) ≤ |
   rw [hn]; norm_num; ring
 
 /-- A finite binary64 below `1024` is at most `1024 - 2^-43`. -/
-theorem f64_lt_1024 {x : Binary64} (hx : Fin64 x) (h : val x < 1024) :
+theorem f64_lt_1024' {x : Binary64} (hx : Fin64 x) (h : val x < 1024) :
     val x ≤ 1024 - 1 / 2 ^ 43 := by
   by_cases h9 : (2 : ℝ) ^ (9 : ℤ) ≤ |val x|
   · obtain ⟨n, hn⟩ := f64_int43 hx h9
@@ -91,14 +96,21 @@ theorem f64_lt_1024 {x : Binary64} (hx : Fin64 x) (h : val x < 1024) :
     have := (abs_lt.1 h9).2
     norm_num at this ⊢; linarith
 
-/-- `2^x` for a finite `x` below `1024`, against the top of the format. -/
-theorem two_rpow_hi {X : ℝ} (h : X ≤ 1024 - 1 / 2 ^ 43) :
-    (2 : ℝ) ^ X ≤ 2 ^ (1024 : ℤ) * (1 - 1 / 2 ^ 46) := by
-  have h1 : (2 : ℝ) ^ (-(1 / 2 ^ 43 : ℝ)) ≤ 1 - 1 / 2 ^ 46 := two_rpow_neg_le 43
-  calc (2 : ℝ) ^ X ≤ 2 ^ ((1024 : ℝ) + -(1 / 2 ^ 43)) := Mathri.Real.two_rpow_le (by linarith only [h])
-    _ = 2 ^ (1024 : ℝ) * 2 ^ (-(1 / 2 ^ 43 : ℝ)) := Mathri.Real.two_rpow_add _ _
-    _ ≤ 2 ^ (1024 : ℝ) * (1 - 1 / 2 ^ 46) := mul_le_mul_of_nonneg_left h1 (by positivity)
-    _ = 2 ^ (1024 : ℤ) * (1 - 1 / 2 ^ 46) := by
+/-- A finite binary64 below `1024` is at most `1024 - 2^-45`. -/
+theorem f64_lt_1024 {x : Binary64} (hx : Fin64 x) (h : val x < 1024) :
+    val x ≤ 1024 - 1 / 2 ^ 45 := by
+  have := f64_lt_1024' hx h
+  linarith only [this, show (1 : ℝ) / 2 ^ 45 ≤ 1 / 2 ^ 43 by norm_num]
+
+/-- `2^X` for `X ≤ 1024 - 2^-45` (a finite `x` below `1024` for `exp2`, `x/log 2` for `exp`),
+against the top of the format. -/
+theorem two_rpow_hi {X : ℝ} (h : X ≤ 1024 - 1 / 2 ^ 45) :
+    (2 : ℝ) ^ X ≤ 2 ^ (1024 : ℤ) * (1 - 1 / 2 ^ 48) := by
+  have h1 : (2 : ℝ) ^ (-(1 / 2 ^ 45 : ℝ)) ≤ 1 - 1 / 2 ^ 48 := two_rpow_neg_le 45
+  calc (2 : ℝ) ^ X ≤ 2 ^ ((1024 : ℝ) + -(1 / 2 ^ 45)) := Mathri.Real.two_rpow_le (by linarith only [h])
+    _ = 2 ^ (1024 : ℝ) * 2 ^ (-(1 / 2 ^ 45 : ℝ)) := Mathri.Real.two_rpow_add _ _
+    _ ≤ 2 ^ (1024 : ℝ) * (1 - 1 / 2 ^ 48) := mul_le_mul_of_nonneg_left h1 (by positivity)
+    _ = 2 ^ (1024 : ℤ) * (1 - 1 / 2 ^ 48) := by
         rw [show (1024 : ℝ) = ((1024 : ℤ) : ℝ) by norm_num, Mathri.Real.two_rpow_int]
 
 /-- `2^x` near `0`. -/
@@ -114,18 +126,18 @@ theorem two_rpow_tiny {X : ℝ} (h : |X| < 1 / 2 ^ 56) : |(2 : ℝ) ^ X - 1| ≤
     refine ha.trans (h.le.trans ?_); norm_num)
   linarith
 
-/-- The range of `T = 2^(x - ie)`. -/
-theorem e64T {X : ℝ} {ie : ℤ} (h1 : X - 1 + 1 / 8192 ≤ ie) (h2 : ie ≤ X + 1 / 8192) :
-    1 / 2 ≤ (2 : ℝ) ^ (X - ie) ∧ (2 : ℝ) ^ (X - ie) ≤ 2 * (1 - 1 / 2 ^ 16) ∧
+/-- The range of `T = 2^(X - ie)`. -/
+theorem e64T {X : ℝ} {ie : ℤ} (h1 : X - 1 + 1 / 16384 ≤ ie) (h2 : ie ≤ X + 1 / 4096) :
+    1 / 2 ≤ (2 : ℝ) ^ (X - ie) ∧ (2 : ℝ) ^ (X - ie) ≤ 2 * (1 - 1 / 2 ^ 17) ∧
       (2 : ℝ) ^ X = 2 ^ (X - ie) * 2 ^ ie := by
   refine ⟨?_, ?_, ?_⟩
   · have := Mathri.Real.two_rpow_le (show (-1 : ℝ) ≤ X - ie by linarith)
     rw [Real.rpow_neg_one] at this; norm_num at this ⊢; exact this
-  · have h3 : (2 : ℝ) ^ (-(1 / 2 ^ 13 : ℝ)) ≤ 1 - 1 / 2 ^ 16 := two_rpow_neg_le 13
-    calc (2 : ℝ) ^ (X - ie) ≤ 2 ^ ((1 : ℝ) + -(1 / 2 ^ 13)) :=
+  · have h3 : (2 : ℝ) ^ (-(1 / 2 ^ 14 : ℝ)) ≤ 1 - 1 / 2 ^ 17 := two_rpow_neg_le 14
+    calc (2 : ℝ) ^ (X - ie) ≤ 2 ^ ((1 : ℝ) + -(1 / 2 ^ 14)) :=
           Mathri.Real.two_rpow_le (by linarith only [h1])
-      _ = 2 * 2 ^ (-(1 / 2 ^ 13 : ℝ)) := by rw [Mathri.Real.two_rpow_add, Real.rpow_one]
-      _ ≤ 2 * (1 - 1 / 2 ^ 16) := mul_le_mul_of_nonneg_left h3 (by norm_num)
+      _ = 2 * 2 ^ (-(1 / 2 ^ 14 : ℝ)) := by rw [Mathri.Real.two_rpow_add, Real.rpow_one]
+      _ ≤ 2 * (1 - 1 / 2 ^ 17) := mul_le_mul_of_nonneg_left h3 (by norm_num)
   · rw [← Mathri.Real.two_rpow_int, ← Mathri.Real.two_rpow_add]; congr 1; ring
 
 /-- `|v| ≤ 4` is far from overflow. -/
@@ -221,90 +233,73 @@ theorem fin_word {x : Binary64} (hx : Fin64 x) : ExecFloat.Binary.toNatBits x % 
   omega
 
 set_option maxRecDepth 100000 in
-/-- **The shell on finite inputs below `1024`.** -/
-theorem e64Shell_fin (main : Binary64 → Binary64) {x : Binary64} (hx : Fin64 x)
-    (hhi : val x < 1024) :
-    (val x ≤ -1075 ∧ e64Shell main x = zero64) ∨
-      (|val x| < 1 / 2 ^ 56 ∧ e64Shell main x = d64 wOne64) ∨
-      (-1075 < val x ∧ 1 / 2 ^ 56 ≤ |val x| ∧ e64Shell main x = main x) := by
-  have hf := fin_word hx
-  have hw := toNatBits_lt64 x
-  have hcmp := fun {c : ℕ} (hc : 2 ^ 52 ≤ c) => word_cmp hx hc
-  have hge := fun {c : ℕ} (hc : 2 ^ 52 ≤ c) => word_ge hx hc
-  unfold e64Shell
-  simp only [word64_toNat, word64_abs_toNat, c_inf, c_sign, c_hi, c_lo, c_tiny, hf, ite_true]
-  -- the middle: `|x| < 1075` and `x < 1024`
-  have hmid : -1075 < val x →
-      (|val x| < 1 / 2 ^ 56 ∧ (if ExecFloat.Binary.toNatBits x % 2 ^ 63 < 967 * 2 ^ 52 then
-        d64 wOne64 else main x) = d64 wOne64) ∨
-      (-1075 < val x ∧ 1 / 2 ^ 56 ≤ |val x| ∧ (if ExecFloat.Binary.toNatBits x % 2 ^ 63 <
-        967 * 2 ^ 52 then d64 wOne64 else main x) = main x) := fun hl => by
-    by_cases ht : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 967 * 2 ^ 52
-    · left
-      have := (hcmp (by norm_num)).1 ht
-      rw [wordAbs_tiny] at this
-      simp only [ht, ite_true, and_true]; exact this
-    · right
-      have := hge (by norm_num) ht
-      rw [wordAbs_tiny] at this
-      simp only [ht, ite_false, and_true]; exact ⟨hl, this⟩
-  by_cases h1 : ExecFloat.Binary.toNatBits x < 1033 * 2 ^ 52
-  · simp only [h1, ite_true]
-    right
-    have := (hcmp (by norm_num)).1 (by omega : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 1033 * 2 ^ 52)
-    rw [wordAbs_hi] at this
-    exact hmid (by linarith [(abs_lt.1 this).1])
-  simp only [h1, ite_false]
-  by_cases h2 : ExecFloat.Binary.toNatBits x < 2 ^ 63
-  · exfalso
-    have hb := hge (by norm_num) (by omega : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 1033 * 2 ^ 52)
-    rw [wordAbs_hi] at hb
-    have := (sign_word hx (by omega)).1 h2
-    rw [abs_of_pos this] at hb; linarith
-  simp only [h2, ite_false]
-  by_cases h3 : ExecFloat.Binary.toNatBits x < 2 ^ 63 + 0x4090cc0000000000
-  · simp only [h3, ite_true]
-    right
-    have := (hcmp (by norm_num)).1 (by omega : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x4090cc0000000000)
-    rw [wordAbs_lo] at this
-    exact hmid (by linarith [(abs_lt.1 this).1])
-  · simp only [h3, ite_false]
-    left
-    have hb := hge (by norm_num) (by omega : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x4090cc0000000000)
-    rw [wordAbs_lo] at hb
-    have := (sign_word hx (by omega)).2 (by omega)
-    rw [abs_of_neg this] at hb
-    exact ⟨by linarith, rfl⟩
+/-- From `2^-56` up, the word of `x` has a nonzero exponent field. -/
+theorem word_normal {x : Binary64} (htiny : 1 / 2 ^ 56 ≤ |val x|) :
+    2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 := by
+  by_contra h
+  have := abs_val_lt_of_word (x := x) (by omega)
+  exact lt_irrefl _ (htiny.trans_lt (this.trans_le m1022_le))
+
+/-- `ux < c` bounds `|x|` by the binary64 just below `c`. -/
+theorem abs_le_of_word_lt {x : Binary64} (hx : Fin64 x) {c : ℕ} (hc : 2 ^ 52 < c)
+    (h : ExecFloat.Binary.toNatBits x % 2 ^ 63 < c) : |val x| ≤ wordAbs (c - 1) := by
+  obtain ⟨h1, h2, -⟩ := word_cmp hx (c := c - 1) (by omega)
+  rcases lt_or_eq_of_le (show ExecFloat.Binary.toNatBits x % 2 ^ 63 ≤ c - 1 by omega) with h' | h'
+  · exact (h1 h').le
+  · exact (h2 h').le
 
 set_option maxRecDepth 100000 in
-/-- **The ends and the non-finite inputs**, for any main path. -/
-theorem e64Shell_ends (main : Binary64 → Binary64) : Exp2SpecEnds64 (e64Shell main) := by
-  refine ⟨fun x hx h => ?_, fun x hx h => ?_, fun x hx => ?_, ?_, ?_⟩
-  · have hf := fin_word hx
-    have hw := toNatBits_lt64 x
-    have hb : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 1033 * 2 ^ 52 := fun hlt => by
-      have := (word_cmp hx (by norm_num)).1 hlt
-      rw [wordAbs_hi, abs_of_pos (by linarith)] at this; linarith
-    have h2 : ExecFloat.Binary.toNatBits x < 2 ^ 63 := by
-      by_contra hc
-      have := (sign_word hx (by omega)).2 (by omega); linarith
-    unfold e64Shell
-    simp only [word64_toNat, word64_abs_toNat, c_inf, c_sign, c_hi, hf, h2, ite_true,
-      show ¬ ExecFloat.Binary.toNatBits x < 1033 * 2 ^ 52 by omega, ite_false]
-    rfl
-  · have hf := fin_word hx
-    have hw := toNatBits_lt64 x
-    have hb : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x4090cc0000000000 := fun hlt => by
-      have := (word_cmp hx (by norm_num)).1 hlt
-      rw [wordAbs_lo, abs_of_neg (by linarith)] at this; linarith
-    have h2 : ¬ ExecFloat.Binary.toNatBits x < 2 ^ 63 := by
-      intro hc
-      have := (sign_word hx (by omega)).1 hc; linarith
-    unfold e64Shell
-    simp only [word64_toNat, word64_abs_toNat, c_inf, c_sign, c_hi, c_lo, hf, h2, ite_true,
-      show ¬ ExecFloat.Binary.toNatBits x < 1033 * 2 ^ 52 by omega,
-      show ¬ ExecFloat.Binary.toNatBits x < 2 ^ 63 + 0x4090cc0000000000 by omega, ite_false]
-    rfl
+/-- **The shell on finite inputs**, in terms of the word `ux` of `x`: `+0` for a negative `x` from
+`lo` up, `+∞` for a nonnegative one from `hi` up, `1` for `|x| < 2^-56`, and `main x` between. -/
+theorem e64ShellG_fin (hi lo : BitVec 64) (main : Binary64 → Binary64) {x : Binary64}
+    (hx : Fin64 x) (hhi : 967 * 2 ^ 52 ≤ hi.toNat) (hhi' : hi.toNat ≤ 2 ^ 63)
+    (hlo : 2 ^ 63 + 967 * 2 ^ 52 ≤ lo.toNat) :
+    (2 ^ 63 ≤ ExecFloat.Binary.toNatBits x ∧ lo.toNat ≤ ExecFloat.Binary.toNatBits x ∧
+        e64ShellG hi lo main x = zero64) ∨
+      (ExecFloat.Binary.toNatBits x < 2 ^ 63 ∧ hi.toNat ≤ ExecFloat.Binary.toNatBits x ∧
+        e64ShellG hi lo main x = inf64) ∨
+      (|val x| < 1 / 2 ^ 56 ∧ e64ShellG hi lo main x = d64 wOne64) ∨
+      (1 / 2 ^ 56 ≤ |val x| ∧
+        (ExecFloat.Binary.toNatBits x < 2 ^ 63 → ExecFloat.Binary.toNatBits x < hi.toNat) ∧
+        (2 ^ 63 ≤ ExecFloat.Binary.toNatBits x → ExecFloat.Binary.toNatBits x < lo.toNat) ∧
+        e64ShellG hi lo main x = main x) := by
+  have hf := fin_word hx
+  have hw := toNatBits_lt64 x
+  unfold e64ShellG
+  simp only [word64_toNat, word64_abs_toNat, c_inf, c_sign, c_tiny, hf, ite_true]
+  by_cases ht : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 967 * 2 ^ 52
+  · have hlt := (word_cmp hx (c := 967 * 2 ^ 52) (by norm_num)).1 ht
+    rw [wordAbs_tiny] at hlt
+    right; right; left
+    refine ⟨hlt, ?_⟩
+    simp only [ht, ite_true]
+    by_cases h1 : ExecFloat.Binary.toNatBits x < hi.toNat
+    · simp only [h1, ite_true]
+    · have h2 : ¬ ExecFloat.Binary.toNatBits x < 2 ^ 63 := by omega
+      have h3 : ExecFloat.Binary.toNatBits x < lo.toNat := by omega
+      simp only [h1, h2, h3, ite_true, ite_false]
+  · have hge := word_ge hx (c := 967 * 2 ^ 52) (by norm_num) ht
+    rw [wordAbs_tiny] at hge
+    simp only [ht, ite_false]
+    by_cases h1 : ExecFloat.Binary.toNatBits x < hi.toNat
+    · right; right; right
+      exact ⟨hge, fun _ => h1, fun h => by omega, by simp only [h1, ite_true]⟩
+    · by_cases h2 : ExecFloat.Binary.toNatBits x < 2 ^ 63
+      · right; left
+        exact ⟨h2, by omega, by simp only [h1, h2, ite_true, ite_false]; rfl⟩
+      · by_cases h3 : ExecFloat.Binary.toNatBits x < lo.toNat
+        · right; right; right
+          exact ⟨hge, fun h => absurd h h2, fun _ => h3, by simp only [h1, h2, h3, ite_true, ite_false]⟩
+        · left
+          exact ⟨by omega, by omega, by simp only [h1, h2, h3, ite_false]; rfl⟩
+
+set_option maxRecDepth 100000 in
+/-- **The shell on the non-finite inputs**, for any thresholds and main path. -/
+theorem e64ShellG_special (hi lo : BitVec 64) (main : Binary64 → Binary64) :
+    (∀ x : Binary64, ExecFloat.Binary.isNaN x = true →
+      ExecFloat.Binary.isNaN (e64ShellG hi lo main x) = true) ∧
+    e64ShellG hi lo main inf64 = inf64 ∧ e64ShellG hi lo main ninf64 = zero64 := by
+  refine ⟨fun x hx => ?_, ?_, ?_⟩
   · have hnf : ¬ Fin64 x := by
       intro hf
       have := Model.isFinite_eq_false_of_isNaN (x := ExecFloat.Binary.toModel x) hx
@@ -324,18 +319,98 @@ theorem e64Shell_ends (main : Binary64 → Binary64) : Exp2SpecEnds64 (e64Shell 
       have : x = ExecFloat.Binary.ofNatBits c.toNat := by
         rw [← hxc, word64_toNat, ExecFloat.Binary.ofNatBits_toNatBits]
       rw [this, hc] at hx; exact Bool.false_ne_true hx
-    unfold e64Shell
+    unfold e64ShellG
     simp only [word64_abs_toNat, c_inf, hlt, hne 0x7ff0000000000000#64 (by decide),
       hne 0xfff0000000000000#64 (by decide), ite_false]
     decide
-  · unfold e64Shell inf64; simp +decide only [ite_true, ite_false]
-  · unfold e64Shell ninf64 zero64; simp +decide only [ite_true, ite_false]
+  · unfold e64ShellG inf64; simp +decide only [ite_true, ite_false]
+  · unfold e64ShellG ninf64 zero64; simp +decide only [ite_true, ite_false]
+
+theorem hi64_ok : 967 * 2 ^ 52 ≤ wHi64.toNat ∧ wHi64.toNat ≤ 2 ^ 63 := by rw [c_hi]; omega
+theorem lo64_ok : 2 ^ 63 + 967 * 2 ^ 52 ≤ wLo64.toNat := by rw [c_lo]; omega
+
+set_option maxRecDepth 100000 in
+/-- **The shell on finite inputs below `1024`.** -/
+theorem e64Shell_fin (main : Binary64 → Binary64) {x : Binary64} (hx : Fin64 x)
+    (hhi : val x < 1024) :
+    (val x ≤ -1075 ∧ e64Shell main x = zero64) ∨
+      (|val x| < 1 / 2 ^ 56 ∧ e64Shell main x = d64 wOne64) ∨
+      (-1075 < val x ∧ 1 / 2 ^ 56 ≤ |val x| ∧ e64Shell main x = main x) := by
+  have hf := fin_word hx
+  have hw := toNatBits_lt64 x
+  rcases e64ShellG_fin wHi64 wLo64 main hx hi64_ok.1 hi64_ok.2 lo64_ok with
+    ⟨hn, hl, he⟩ | ⟨hp, hh, -⟩ | h | ⟨ht, hp, hn, he⟩
+  · left
+    rw [c_lo] at hl
+    have hb := word_ge hx (c := 0x4090cc0000000000) (by norm_num) (by omega)
+    rw [wordAbs_lo] at hb
+    have := (sign_word hx (by omega)).2 hn
+    rw [abs_of_neg this] at hb
+    exact ⟨by linarith, he⟩
+  · exfalso
+    rw [c_hi] at hh
+    have hb := word_ge hx (c := 1033 * 2 ^ 52) (by norm_num) (by omega)
+    rw [wordAbs_hi] at hb
+    have := (sign_word hx (by omega)).1 hp
+    rw [abs_of_pos this] at hb; linarith
+  · right; left; exact h
+  · right; right
+    refine ⟨?_, ht, he⟩
+    by_cases hs : ExecFloat.Binary.toNatBits x < 2 ^ 63
+    · have := hp hs
+      rw [c_hi] at this
+      have := (word_cmp hx (c := 1033 * 2 ^ 52) (by norm_num)).1 (by omega)
+      rw [wordAbs_hi] at this
+      linarith [(abs_lt.1 this).1]
+    · have := hn (by omega)
+      rw [c_lo] at this
+      have := (word_cmp hx (c := 0x4090cc0000000000) (by norm_num)).1 (by omega)
+      rw [wordAbs_lo] at this
+      linarith [(abs_lt.1 this).1]
+
+set_option maxRecDepth 100000 in
+/-- **The ends and the non-finite inputs**, for any main path. -/
+theorem e64Shell_ends (main : Binary64 → Binary64) : Exp2SpecEnds64 (e64Shell main) := by
+  obtain ⟨hn, hi, hni⟩ := e64ShellG_special wHi64 wLo64 main
+  refine ⟨fun x hx h => ?_, fun x hx h => ?_, hn, hi, hni⟩
+  · have hw := toNatBits_lt64 x
+    rcases e64ShellG_fin wHi64 wLo64 main hx hi64_ok.1 hi64_ok.2 lo64_ok with
+      ⟨hn, -, -⟩ | ⟨-, -, he⟩ | ⟨ht, -⟩ | ⟨-, hp, -, -⟩
+    · have := (sign_word hx (by have := word_normal (x := x) (by
+        rw [abs_of_pos (by linarith)]; linarith); omega)).2 hn
+      linarith
+    · exact he
+    · rw [abs_of_pos (by linarith)] at ht; linarith
+    · have h0 : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 :=
+        word_normal (by rw [abs_of_pos (by linarith)]; linarith)
+      have hs : ExecFloat.Binary.toNatBits x < 2 ^ 63 := by
+        by_contra hc
+        have := (sign_word hx h0).2 (by omega); linarith
+      have := hp hs
+      rw [c_hi] at this
+      have := (word_cmp hx (c := 1033 * 2 ^ 52) (by norm_num)).1 (by omega)
+      rw [wordAbs_hi, abs_of_pos (by linarith)] at this; linarith
+  · have hw := toNatBits_lt64 x
+    have h0 : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 :=
+      word_normal (by rw [abs_of_neg (by linarith)]; linarith)
+    have hs : 2 ^ 63 ≤ ExecFloat.Binary.toNatBits x := by
+      by_contra hc
+      have := (sign_word hx h0).1 (by omega); linarith
+    rcases e64ShellG_fin wHi64 wLo64 main hx hi64_ok.1 hi64_ok.2 lo64_ok with
+      ⟨-, -, he⟩ | ⟨hp, -, -⟩ | ⟨ht, -⟩ | ⟨-, -, hn, -⟩
+    · exact he
+    · omega
+    · rw [abs_of_neg (by linarith)] at ht; linarith
+    · have := hn hs
+      rw [c_lo] at this
+      have := (word_cmp hx (c := 0x4090cc0000000000) (by norm_num)).1 (by omega)
+      rw [wordAbs_lo, abs_of_neg (by linarith)] at this; linarith
 
 /-! ## `p0`'s main path -/
 
 set_option maxRecDepth 100000 in
 /-- The first steps of the main path: `y = RN(th + fl)` near `T = 2^(x - ie)`. -/
-theorem e64Y {th fl : Binary64} {T : ℝ} (hT1 : 1 / 2 ≤ T) (hT2 : T ≤ 2 * (1 - 1 / 2 ^ 16))
+theorem e64Y {th fl : Binary64} {T : ℝ} (hT1 : 1 / 2 ≤ T) (hT2 : T ≤ 2 * (1 - 1 / 2 ^ 17))
     (fth : Fin64 th) (ffl : Fin64 fl) (herr : |val th + val fl - T| ≤ 44 / 2 ^ 69 * T) :
     Fin64 (th + fl) ∧ val (th + fl) = Model.roundAt fmt (val th + val fl) ∧
       T * (1 - 44 / 2 ^ 69) ≤ val th + val fl ∧ val th + val fl ≤ T * (1 + 44 / 2 ^ 69) ∧
@@ -359,8 +434,8 @@ theorem e64Y {th fl : Binary64} {T : ℝ} (hT1 : 1 / 2 ≤ T) (hT2 : T ≤ 2 * (
 
 set_option maxRecDepth 100000 in
 /-- `RN(v)·2^ie` is normal and finite when `x ≥ -1022`. -/
-theorem p0_range {X v T : ℝ} {ie : ℤ} (hX : (2 : ℝ) ^ X = T * 2 ^ ie) (hhi : X ≤ 1024 - 1 / 2 ^ 43)
-    (hlo : -1022 ≤ X) (h1 : X - 1 + 1 / 8192 ≤ ie) (hT1 : 1 / 2 ≤ T)
+theorem p0_range {X v T : ℝ} {ie : ℤ} (hX : (2 : ℝ) ^ X = T * 2 ^ ie) (hhi : X ≤ 1024 - 1 / 2 ^ 45)
+    (hlo : -1022 ≤ X) (h1 : X - 1 + 1 / 16384 ≤ ie) (hT1 : 1 / 2 ≤ T)
     (hv1 : T * (1 - 44 / 2 ^ 69) ≤ v) (hv2 : v ≤ T * (1 + 44 / 2 ^ 69))
     (hy1 : 1 / 4 ≤ Model.roundAt fmt v) (hy2 : Model.roundAt fmt v ≤ 3) :
     2 ^ (-1022 : ℤ) ≤ Model.roundAt fmt v * 2 ^ ie ∧ Model.roundAt fmt v * 2 ^ ie < 2 ^ (1024 : ℤ) := by
@@ -415,7 +490,7 @@ theorem p0_range {X v T : ℝ} {ie : ℤ} (hX : (2 : ℝ) ^ X = T * 2 ^ ie) (hhi
         rw [← zpow_natCast, ← zpow_add₀ (by norm_num)]; norm_num
       rw [e] at h2x ⊢
       have h971 := two_zpow_pos 971
-      have h3 : (T * 2 ^ ie) * (1 + 44 / 2 ^ 69) ≤ (2 ^ 53 * 2 ^ (971 : ℤ) * (1 - 1 / 2 ^ 46)) *
+      have h3 : (T * 2 ^ ie) * (1 + 44 / 2 ^ 69) ≤ (2 ^ 53 * 2 ^ (971 : ℤ) * (1 - 1 / 2 ^ 48)) *
           (1 + 44 / 2 ^ 69) := mul_le_mul_of_nonneg_right h2x (by norm_num)
       have hle : v * 2 ^ ie ≤ (Model.posMaxFinite fmt).toReal := by
         rw [hpm]
@@ -428,19 +503,19 @@ theorem p0_range {X v T : ℝ} {ie : ℤ} (hX : (2 : ℝ) ^ X = T * 2 ^ ie) (hhi
 
 set_option maxRecDepth 100000 in
 /-- **`p0` from `-1022` up**: `RN(th + fl)` scaled by the word. -/
-theorem p0_normal {x th fl : Binary64} {ie : ℤ} (hhi : val x ≤ 1024 - 1 / 2 ^ 43)
-    (hlo : -1022 ≤ val x) (h1 : val x - 1 + 1 / 8192 ≤ ie) (h2 : ie ≤ val x + 1 / 8192)
+theorem p0_normal {X : ℝ} {th fl : Binary64} {ie : ℤ} (hhi : X ≤ 1024 - 1 / 2 ^ 45)
+    (hlo : -1022 ≤ X) (h1 : X - 1 + 1 / 16384 ≤ ie) (h2 : ie ≤ X + 1 / 4096)
     (fth : Fin64 th) (ffl : Fin64 fl)
-    (herr : |val th + val fl - (2 : ℝ) ^ (val x - ie)| ≤ 44 / 2 ^ 69 * (2 : ℝ) ^ (val x - ie)) :
+    (herr : |val th + val fl - (2 : ℝ) ^ (X - ie)| ≤ 44 / 2 ^ 69 * (2 : ℝ) ^ (X - ie)) :
     Fin64 (ExecFloat.Binary.ofNatBits (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (th + fl)) +
         BitVec.ofInt 64 (ie * 2 ^ 52)).toNat : Binary64) ∧
       |val (ExecFloat.Binary.ofNatBits (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (th + fl)) +
-        BitVec.ofInt 64 (ie * 2 ^ 52)).toNat : Binary64) - (2 : ℝ) ^ val x| ≤
-        ulp ((2 : ℝ) ^ val x) := by
+        BitVec.ofInt 64 (ie * 2 ^ 52)).toNat : Binary64) - (2 : ℝ) ^ X| ≤
+        ulp ((2 : ℝ) ^ X) := by
   obtain ⟨hT1, hT2, hX⟩ := e64T h1 h2
   obtain ⟨fy, vy, hv1, hv2, hy1, hy2, hf⟩ := e64Y hT1 hT2 fth ffl herr
   obtain ⟨hlow, hhigh⟩ := p0_range hX hhi hlo h1 hT1 hv1 hv2 hy1 hy2
-  set T := (2 : ℝ) ^ (val x - ie)
+  set T := (2 : ℝ) ^ (X - ie)
   have hP := two_zpow_pos ie
   have hT0 : (2 : ℝ) ^ (-1022 : ℤ) ≤ |T| := by
     rw [abs_of_pos (by linarith only [hT1])]; exact le_trans m1022_le (by linarith only [hT1])
@@ -461,18 +536,18 @@ theorem wM64_spec : Fin64 (d64 wM64) ∧ val (d64 wM64) = 1 / 2 ^ 64 := by
 
 set_option maxRecDepth 100000 in
 /-- **`p0` below `-1022`**: `RN(th + fl)·2^(ie+64)` by the word, then rounded once by `·2^-64`. -/
-theorem p0_sub {x th fl : Binary64} {ie : ℤ} (hlo : -1075 < val x) (hhi : val x < -1022)
-    (h1 : val x - 1 + 1 / 8192 ≤ ie) (h2 : ie ≤ val x + 1 / 8192)
+theorem p0_sub {X : ℝ} {th fl : Binary64} {ie : ℤ} (hlo : -1075 < X) (hhi : X < -1022)
+    (h1 : X - 1 + 1 / 16384 ≤ ie) (h2 : ie ≤ X + 1 / 4096)
     (fth : Fin64 th) (ffl : Fin64 fl)
-    (herr : |val th + val fl - (2 : ℝ) ^ (val x - ie)| ≤ 44 / 2 ^ 69 * (2 : ℝ) ^ (val x - ie)) :
+    (herr : |val th + val fl - (2 : ℝ) ^ (X - ie)| ≤ 44 / 2 ^ 69 * (2 : ℝ) ^ (X - ie)) :
     Fin64 ((ExecFloat.Binary.ofNatBits (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (th + fl)) +
         BitVec.ofInt 64 (ie * 2 ^ 52) + 0x0400000000000000#64).toNat : Binary64) * d64 wM64) ∧
       |val ((ExecFloat.Binary.ofNatBits (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (th + fl)) +
         BitVec.ofInt 64 (ie * 2 ^ 52) + 0x0400000000000000#64).toNat : Binary64) * d64 wM64) -
-          (2 : ℝ) ^ val x| ≤ ulp ((2 : ℝ) ^ val x) := by
+          (2 : ℝ) ^ X| ≤ ulp ((2 : ℝ) ^ X) := by
   obtain ⟨hT1, hT2, hX⟩ := e64T h1 h2
   obtain ⟨fy, vy, hv1, hv2, hy1, hy2, -⟩ := e64Y hT1 hT2 fth ffl herr
-  set T := (2 : ℝ) ^ (val x - ie) with hTd
+  set T := (2 : ℝ) ^ (X - ie) with hTd
   set v := val th + val fl
   have hie1 : ie ≤ -1022 := by
     have : (ie : ℝ) < -1021 := by linarith only [h2, hhi]
@@ -532,7 +607,7 @@ theorem p0_sub {x th fl : Binary64} {ie : ℤ} (hlo : -1075 < val x) (hhi : val 
     rcases eq_or_lt_of_le hie1 with he | he
     · have hT : T < 1 := by
         rw [hTd, he]
-        have := Mathri.Real.two_rpow_lt (show val x - ((-1022 : ℤ) : ℝ) < 0 by push_cast; linarith only [hhi])
+        have := Mathri.Real.two_rpow_lt (show X - ((-1022 : ℤ) : ℝ) < 0 by push_cast; linarith only [hhi])
         rwa [Real.rpow_zero] at this
       have hv : v ≤ 1 + 1 / 2 ^ 60 := by linarith only [hv2, hT]
       have hd := (rn_err_small (v := v) (by linarith only [hv1, hT1]) (by linarith only [hv2, hT2])).2 hv
@@ -556,14 +631,6 @@ theorem p0_sub {x th fl : Binary64} {ie : ℤ} (hlo : -1075 < val x) (hhi : val 
     rw [show (-1075 : ℤ) = -1074 + -1 by norm_num, zpow_add₀ (by norm_num), zpow_neg_one]; ring
   rw [e] at key
   exact key.trans (div_le_div_of_nonneg_right hu (by norm_num))
-
-set_option maxRecDepth 100000 in
-/-- From `2^-56` up, the word of `x` has a nonzero exponent field. -/
-theorem word_normal {x : Binary64} (htiny : 1 / 2 ^ 56 ≤ |val x|) :
-    2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 := by
-  by_contra h
-  have := abs_val_lt_of_word (x := x) (by omega)
-  exact lt_irrefl _ (htiny.trans_lt (this.trans_le m1022_le))
 
 set_option maxRecDepth 100000 in
 /-- The test `ux < wSub64` is `x ≥ -1022`. -/
@@ -591,19 +658,27 @@ theorem word_sub_iff {x : Binary64} (hx : Fin64 x) (htiny : 1 / 2 ^ 56 ≤ |val 
     rw [abs_of_neg hn] at hc'; linarith
 
 set_option maxRecDepth 100000 in
+/-- **`p0`'s main path is faithful** on `2^X`, for a kernel that keeps `E64KerOK` and a word
+`sub` that tests `X ≥ -1022`. -/
+theorem e64MainG_spec {sub : BitVec 64} {ker : Ker64} {x : Binary64} {X : ℝ}
+    (hK : E64KerOK X (ker x)) (hlo : -1075 < X) (hhi : X ≤ 1024 - 1 / 2 ^ 45)
+    (hsub : ExecFloat.Binary.toNatBits x < sub.toNat ↔ -1022 ≤ X) :
+    Fin64 (e64MainG sub ker x) ∧ |val (e64MainG sub ker x) - (2 : ℝ) ^ X| ≤ ulp ((2 : ℝ) ^ X) := by
+  obtain ⟨ie, h1, h2, hsb, fth, ffl, herr, -⟩ := hK
+  unfold e64MainG scaleF
+  simp only [word64_toNat, hsb]
+  by_cases hs : ExecFloat.Binary.toNatBits x < sub.toNat
+  · simp only [hs, ite_true]
+    exact p0_normal hhi (hsub.1 hs) h1 h2 fth ffl herr
+  · simp only [hs, ite_false]
+    exact p0_sub hlo (lt_of_not_ge (mt hsub.2 hs)) h1 h2 fth ffl herr
+
 /-- **`p0`'s main path is faithful.** -/
 theorem e64MainF_spec {W : E64Words} (hK : E64KerSpec W) {x : Binary64} (hx : Fin64 x)
     (hlo : -1075 < val x) (hhi : val x < 1024) (htiny : 1 / 2 ^ 56 ≤ |val x|) :
-    Fin64 (e64MainF W x) ∧ |val (e64MainF W x) - (2 : ℝ) ^ val x| ≤ ulp ((2 : ℝ) ^ val x) := by
-  obtain ⟨ie, h1, h2, hsb, fth, ffl, herr, -⟩ := e64Ker_weak hK hx hlo hhi htiny
-  have hsub := word_sub_iff hx htiny
-  unfold e64MainF scaleF
-  simp only [word64_toNat, c_sub, hsb]
-  by_cases hs : ExecFloat.Binary.toNatBits x < 2 ^ 63 + 0x408ff00000000000 + 1
-  · simp only [hs, ite_true]
-    exact p0_normal (f64_lt_1024 hx hhi) (hsub.1 hs) h1 h2 fth ffl herr
-  · simp only [hs, ite_false]
-    exact p0_sub hlo (lt_of_not_ge (mt hsub.2 hs)) h1 h2 fth ffl herr
+    Fin64 (e64MainF W x) ∧ |val (e64MainF W x) - (2 : ℝ) ^ val x| ≤ ulp ((2 : ℝ) ^ val x) :=
+  e64MainG_spec (e64Ker_weak hK hx hlo hhi htiny) hlo (f64_lt_1024 hx hhi)
+    (by rw [c_sub]; exact word_sub_iff hx htiny)
 
 set_option maxRecDepth 100000 in
 theorem zero64_spec : Fin64 zero64 ∧ val zero64 = 0 := by

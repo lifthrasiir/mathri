@@ -43,13 +43,15 @@ def a64Red (w : ℕ) : ℕ :=
   let X := (2 ^ 52 + w % 2 ^ 52) * 2 ^ (w / 2 ^ 52 % 2048 - 947)
   if w / 2 ^ 63 % 2 = 1 then 2 ^ 139 - X else 2 ^ 139 + X
 
-/-- `2^128 + R ≈ 2^(x - ie)·2^128`, and `ie + 2048`. -/
-def a64Ker (D : A64Data) (w : ℕ) : ℕ × ℕ :=
-  let Y := a64Red w
+/-- `2^128 + R ≈ 2^f·2^128`, `f = (Y mod 2^128)/2^128`, and `⌊Y/2^128⌋`, for any `Y`. -/
+def a64KerY (D : A64Data) (Y : ℕ) : ℕ × ℕ :=
   let U := Y % 2 ^ 122
   let t := D.A.getD (Y / 2 ^ 122 % 64) 0
   let p := a64Mul U (a64Hor U D.K)
   (t + p + a64Mul t p, Y / 2 ^ 128)
+
+/-- `2^128 + R ≈ 2^(x - ie)·2^128`, and `ie + 2048`. -/
+def a64Ker (D : A64Data) (w : ℕ) : ℕ × ℕ := a64KerY D (a64Red w)
 
 /-- The output word from `R` and `ie' = ie + 2048`. -/
 def a64Out (R ie' : ℕ) : ℕ :=

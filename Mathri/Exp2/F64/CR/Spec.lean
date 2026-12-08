@@ -40,18 +40,30 @@ theorem roundAt_two_rpow_tiny64 {X : ℝ} (h : |X| < 1 / 2 ^ 56) : Model.roundAt
     (by rw [zpow_zero]; linarith only [d1.2, ht.2])
   rwa [zpow_zero] at this
 
+/-- **`cr`'s main path is correctly rounded** on `2^X`, for a kernel that keeps `E64KerOK`, a word
+`sub` that tests `X ≥ -1022` and an accurate path right on `x`. -/
+theorem e64CRMainG_spec {sub : BitVec 64} {ker : Ker64} {acc : BitVec 64 → Binary64} {x : Binary64}
+    {X : ℝ} (hK : E64KerOK X (ker x)) (hhi : X ≤ 1024 - 1 / 2 ^ 45)
+    (hsub : ExecFloat.Binary.toNatBits x < sub.toNat ↔ -1022 ≤ X)
+    (hA : Fin64 (acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x))) ∧
+      val (acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x))) = Model.roundAt fmt ((2 : ℝ) ^ X)) :
+    Fin64 (e64CRMainG sub ker acc x) ∧
+      val (e64CRMainG sub ker acc x) = Model.roundAt fmt ((2 : ℝ) ^ X) := by
+  unfold e64CRMainG
+  simp only [word64_toNat]
+  split_ifs with h1 h2
+  · exact e64FastG_spec hK (hsub.1 h1) hhi h2
+  · exact hA
+  · exact hA
+
 /-- **`cr`'s main path is correctly rounded.** -/
 theorem e64CRMainF_spec {W : E64Words} {acc : BitVec 64 → Binary64} (hK : E64KerSpec W)
     (hA : E64AccSpec acc) {x : Binary64} (hx : Fin64 x) (hlo : -1075 < val x) (hhi : val x < 1024)
     (htiny : 1 / 2 ^ 56 ≤ |val x|) :
     Fin64 (e64CRMainF W acc x) ∧
-      val (e64CRMainF W acc x) = Model.roundAt fmt ((2 : ℝ) ^ val x) := by
-  unfold e64CRMainF
-  simp only [word64_toNat, c_sub]
-  split_ifs with h1 h2
-  · exact e64FastF_spec hK hx ((word_sub_iff hx htiny).1 h1) hhi htiny h2
-  · exact hA x hx hlo hhi htiny
-  · exact hA x hx hlo hhi htiny
+      val (e64CRMainF W acc x) = Model.roundAt fmt ((2 : ℝ) ^ val x) :=
+  e64CRMainG_spec (e64Ker_weak hK hx hlo hhi htiny) (f64_lt_1024 hx hhi)
+    (by rw [c_sub]; exact word_sub_iff hx htiny) (hA x hx hlo hhi htiny)
 
 /-- **`cr` is correctly rounded.** -/
 theorem e64CRF_spec {W : E64Words} {acc : BitVec 64 → Binary64} (hK : E64KerSpec W)
