@@ -5,7 +5,8 @@ coefficient words, the table (`p1TabOK`) and the polynomial (`p1PolyOK`).
 
 * `p1Q_round`: `p = RN(r·q)` with `q` the FMA Horner scheme is within `2^-60` of the exact
   polynomial, so within `3·2^-56` of `2^r - 1` with `p1Approx`.
-* `p1Fin`, the last step: `fma(t, p, t)` for `t = 2^k·h` with `h` within `h·2^-53` of `2^(j/256)`
+* `p1T_spec`: `t = 2^k·T[j]` read off the word of `s` (shared with `exp_p1`).
+* `p1Fin`, the last step (shared with `exp_p1`): `fma(t, p, t)` for `t = 2^k·h` with `h` within `h·2^-53` of `2^(j/256)`
   and `p` within `3·2^-56` of `2^R - 1` (`|R| ≤ 1/400`), against `2^(k + j/256 + R)`. The final
   rounding is at most `2^(k-53)` (`t·(1 + p) ≤ 2^(k+1)`), the table `2^(k-52)`, the polynomial
   `3·2^(k-55)`; for `j ≥ 1`, `2^x ≥ 2^k` and its ulp is at least `2^(k-52)`: `15/8` ulp. For
@@ -265,29 +266,29 @@ theorem p1Fin {t p : Binary64} {k : ℤ} {j : ℕ} {h R : ℝ} (hk1 : -1020 ≤ 
 /-! ## The fast path -/
 
 set_option maxRecDepth 100000 in
-set_option maxHeartbeats 1000000 in
-/-- **The fast path** is within 2 ulp of `2^x` on finite `|x| < 1012`. -/
-theorem p1Fast_spec {W : E64Words} {T : List (BitVec 64)} {c1 c2 c3 c4 : ℚ}
-    (hI : P1Inst W T c1 c2 c3 c4) {x : Binary64} (hx : Fin64 x) (hxa : |val x| < 1012) :
-    Fin64 (p1Fast W T x) ∧
-      |val (p1Fast W T x) - (2 : ℝ) ^ val x| ≤ 2 * ulp ((2 : ℝ) ^ val x) := by
-  obtain ⟨n, hn1, hn2, hrf, hrv, hnX, hmod⟩ := p1_red hx hxa
-  obtain ⟨k, j, hj, hn, hidx, hsc⟩ := p1_bits _ (toNatBits_lt64 (x + d64 wSH44)) n hmod
-  obtain ⟨hlen, hT⟩ := p1Tab_spec hI.tab
+/-- **The table entry scaled by the word**: for `n = 256·k + j` in the low bits of the word `w` of
+`s`, `p1TF T w` is `2^k·T[j]`, with `T[j]` near `2^(j/256)`. -/
+theorem p1T_spec {T : List (BitVec 64)} (htab : p1TabOK T = true) (w : ℕ) (hw : w < 2 ^ 64)
+    (n : ℤ) (hn1 : -259072 ≤ n) (hn2 : n ≤ 259072)
+    (hmod : (w : ℤ) % 4503599627370496 = 2251799813685248 + n) :
+    ∃ k : ℤ, ∃ j : ℕ, j < 256 ∧ n = 256 * k + j ∧ -1012 ≤ k ∧ k ≤ 1012 ∧
+      Fin64 (p1TF T (BitVec.ofNat 64 w)) ∧
+      val (p1TF T (BitVec.ofNat 64 w)) = val (tabW T j) * 2 ^ k ∧
+      1 ≤ val (tabW T j) ∧ val (tabW T j) ≤ 1995 / 1000 ∧ (j = 0 → val (tabW T j) = 1) ∧
+      |val (tabW T j) - (2 : ℝ) ^ ((j : ℝ) / 256)| ≤ val (tabW T j) / 2 ^ 53 := by
+  obtain ⟨k, j, hj, hn, hidx, hsc⟩ := p1_bits w hw n hmod
+  obtain ⟨hlen, hT⟩ := p1Tab_spec htab
   obtain ⟨fh, h1, h2, h0, hTj⟩ := hT j hj
   have hk1 : -1012 ≤ k := by omega
   have hk2 : k ≤ 1012 := by omega
-  set r := x - (x + d64 wSH44 - d64 wSH44) with hrd
-  set sb := BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (x + d64 wSH44)) with hsbd
   have htw : BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (tabW T j)) = T.getD j 0 := by
     unfold tabW
     rw [toNatBits_ofNatBits_lt _ (BitVec.isLt _)]
     apply BitVec.eq_of_toNat_eq
     simp
-  have ht : p1TF T sb = ExecFloat.Binary.ofNatBits (BitVec.ofNat 64
+  have ht : p1TF T (BitVec.ofNat 64 w) = ExecFloat.Binary.ofNatBits (BitVec.ofNat 64
       (ExecFloat.Binary.toNatBits (tabW T j)) + BitVec.ofInt 64 (k * 2 ^ 52)).toNat := by
     unfold p1TF; rw [hlen, hidx, hsc, htw]
-  -- t = 2^k·h
   have hk0 : (2 : ℝ) ^ (-1022 : ℤ) ≤ 2 ^ k := zpow_le_zpow_right₀ (by norm_num) (by omega)
   have hkp := two_zpow_pos k
   have hk3 : (2 : ℝ) * 2 ^ k < 2 ^ (1024 : ℤ) := by
@@ -297,6 +298,18 @@ theorem p1Fast_spec {W : E64Words} {T : List (BitVec 64)} {c1 c2 c3 c4 : ℚ}
     (le_trans hk0 (le_mul_of_one_le_left hkp.le h1))
     (lt_of_le_of_lt (mul_le_mul_of_nonneg_right (by linarith only [h2]) hkp.le) hk3)
   rw [← ht] at ft vt
+  exact ⟨k, j, hj, hn, hk1, hk2, ft, vt, h1, h2, h0, hTj⟩
+
+set_option maxHeartbeats 1000000 in
+/-- **The fast path** is within 2 ulp of `2^x` on finite `|x| < 1012`. -/
+theorem p1Fast_spec {W : E64Words} {T : List (BitVec 64)} {c1 c2 c3 c4 : ℚ}
+    (hI : P1Inst W T c1 c2 c3 c4) {x : Binary64} (hx : Fin64 x) (hxa : |val x| < 1012) :
+    Fin64 (p1Fast W T x) ∧
+      |val (p1Fast W T x) - (2 : ℝ) ^ val x| ≤ 2 * ulp ((2 : ℝ) ^ val x) := by
+  obtain ⟨n, hn1, hn2, hrf, hrv, hnX, hmod⟩ := p1_red hx hxa
+  obtain ⟨k, j, hj, hn, hk1, hk2, ft, vt, h1, h2, h0, hTj⟩ :=
+    p1T_spec hI.tab _ (toNatBits_lt64 (x + d64 wSH44)) n hn1 hn2 hmod
+  set r := x - (x + d64 wSH44 - d64 wSH44) with hrd
   -- p ≈ 2^r - 1
   have hr : |val r| ≤ 1 / 512 := by rw [hrv]; exact hnX
   obtain ⟨fp, hp⟩ := p1Q_round hI hrf hr
@@ -306,8 +319,6 @@ theorem p1Fast_spec {W : E64Words} {T : List (BitVec 64)} {c1 c2 c3 c4 : ℚ}
     have : (n : ℝ) = 256 * k + j := by rw [hn]; push_cast; ring
     rw [hrv, this]; ring
   rw [hxe] at hy
-  have hF : p1Fast W T x = ExecFloat.Binary.fma (p1TF T sb) (r * p1Q W r) (p1TF T sb) := rfl
-  rw [hF]
   exact ⟨fy, hy⟩
 
 end Mathri.Exp2

@@ -167,7 +167,8 @@ def allExp2CR : List Mathri.Exp2.CertifiedExp2CR := [
 ]
 
 def allExp : List Mathri.Exp.CertifiedExp := [
-  Mathri.Exp.F64.Inst.p0
+  Mathri.Exp.F64.Inst.p0,
+  Mathri.Exp.F64.Inst.p1
 ]
 
 def allExpCR : List Mathri.Exp.CertifiedExpCR := [

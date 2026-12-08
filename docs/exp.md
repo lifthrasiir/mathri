@@ -15,6 +15,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_exp_p0_x2` | 14.5 / 1.8 |
 | `mathri_exp_p0_x4` | 20.8 / 1.8 |
 | `mathri_exp_p0_x8` | 23.1 / 1.8 |
+| `mathri_exp_p1` | 8.0 / 1.5 |
+| `mathri_exp_p1_x2` | 8.4 / 0.86 |
+| `mathri_exp_p1_x4` | 13.6 / 0.97 |
+| `mathri_exp_p1_x8` | 16.3 / 0.97 |
 
 Against `mathri_exp2_*` the reduction takes five operations (a multiplication, an addition, a subtraction and two FMAs) where `exp2`'s takes three.
 
@@ -34,6 +38,20 @@ The word of `s` ends in `k` as that of `exp2`'s `s` does, so the indices and `ie
 The ends of the range are irrational, and the program tests `x` against the binary64 values around them: `x ≥ 0x1.62e42fefa39fp9` (the least binary64 above 1024·log 2) and `+∞` give `+∞`; `x ≤ -0x1.74910d52d3052p9` (the greatest binary64 below −1075·log 2) and `-∞` give `+0`; `|x| < 2^-56` gives `1`; NaN gives NaN. The results below 2<sup>-1022</sup> (`x < -0x1.6232bdd7abcd2p9`, about −1022·log 2) are rounded once onto the subnormal grid, as in `exp2`.
 
 So `mathri_exp_p0` is faithful with no axiom. Both functions need an FMA (`zh`, `z`, `tl` and `fl`); there is no FMA-free variant yet.
+
+## `p1`
+
+`mathri_exp_p1` runs the reduction above with multiples of `log 2/256` where `|x| < 700`, then `exp2`'s `p1` table and last step ([exp2.md](exp2.md#p1)), and is `mathri_exp_p0` elsewhere (`Mathri/Exp/F64/P1/Fn.lean`):
+
+    s  = fma(x, INV, 1.5·2^52);  n = s - 1.5·2^52       n = round(256x/log 2), INV ≈ 256/log 2
+    zh = fma(-n, L2H, x);  z = fma(-n, L2L, zh)         z ≈ x - n·log 2/256, |z| ≤ 1.355·2^-10
+    t  = 2^⌊n/256⌋·T[n mod 256]                         read from the word of s
+    q  = fma(z, fma(z, fma(z, C4, C3), C2), 1)          (e^z - 1)/z, Horner
+    y  = fma(t, z·q, t)
+
+`INV`, `L2H` and `L2L` are `mathri_exp_p0`'s divided by 16, and `C2 … C4` its coefficients. `p = z·q` is within 46·2<sup>-60</sup> of `e^zt - 1`, `zt` the exact `x - n·log 2/256`: 44 for the polynomial (its missing degree-5 term), 1 for the roundings, 1 for `z - zt`. The last step of `exp2_p1` then gives 15/8 ulp (`efP1Fn_spec`): `p1`. The random tests find at most 1.33 ulp.
+
+It uses FMA, and has no FMA-free variant yet: without `MATHRI_FMA` it is not compiled.
 
 ## Correct rounding
 
