@@ -523,7 +523,7 @@ def entryLog2 (c : Mathri.Log2.CertifiedLog2) : Entry where
    +inf gives +inf, NaN gives NaN.
    Lean: {c.theorem_} */
 "
-  manifest := s!"{c.fn.name} full {c.p}"
+  manifest := s!"{c.fn.name} {c.p}"
   is64 := true
   fma := c.fn.body.hasFma
   nf := .ok none
@@ -539,7 +539,7 @@ def entryLog2CR (c : Mathri.Log2.CertifiedLog2CR) : Entry where
    nearest-even; +-0 give -inf, x < 0 and -inf give NaN, +inf gives +inf, NaN gives NaN.
    Lean: {c.theorem_} (axiom: Mathri.TMD.log2_tmd) */
 "
-  manifest := s!"{c.fn.name} full cr"
+  manifest := s!"{c.fn.name} cr"
   is64 := true
   fma := c.fn.body.hasFma
   nf := .ok none
