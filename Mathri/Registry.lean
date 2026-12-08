@@ -158,7 +158,8 @@ def allLog2fCR : List Mathri.Log2.CertifiedLog2fCR := [
 ]
 
 def allExp2 : List Mathri.Exp2.CertifiedExp2 := [
-  Mathri.Exp2.F64.Inst.p0
+  Mathri.Exp2.F64.Inst.p0,
+  Mathri.Exp2.F64.Inst.p1
 ]
 
 def allExp2CR : List Mathri.Exp2.CertifiedExp2CR := [

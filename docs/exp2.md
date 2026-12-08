@@ -15,6 +15,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_exp2_p0_x2` | 13.7 / 1.8 |
 | `mathri_exp2_p0_x4` | 18.8 / 1.8 |
 | `mathri_exp2_p0_x8` | 22.6 / 1.8 |
+| `mathri_exp2_p1` | 6.7 / 1.5 |
+| `mathri_exp2_p1_x2` | 7.3 / 0.74 |
+| `mathri_exp2_p1_x4` | 13.0 / 0.90 |
+| `mathri_exp2_p1_x8` | 14.9 / 0.80 |
 
 ## Programs
 
@@ -33,6 +37,19 @@ The result is `y` scaled by 2<sup>ie</sup>, by adding `ie·2^52` to its word. Wh
 Outside the kernel's range the results are fixed: `x ≥ 1024` and `+∞` give `+∞`, `x ≤ -1075` and `-∞` give `+0` (2<sup>-1075</sup> is the tie between `+0` and the least subnormal, and rounds to the even `+0`), `|x| < 2^-56` gives `1`, NaN gives NaN. All the range tests compare words.
 
 So `mathri_exp2_p0` is faithful with no axiom. Both functions need an FMA (`tl`); there is no FMA-free variant yet.
+
+## `p1`
+
+`mathri_exp2_p1` replaces the double-double tables with one table where `|x| < 1012`, and is `mathri_exp2_p0` elsewhere (`Mathri/Exp2/F64/P1/Fn.lean`):
+
+    s = x + 1.5·2^44;  r = x - (s - 1.5·2^44)       n = round(256x), r = x - n/256 exactly, |r| ≤ 2^-9
+    t = ofBits(bits(T[n mod 256]) + ⌊n/256⌋·2^52)    = 2^⌊n/256⌋·T[n mod 256], read from the word of s
+    q = fma(r, fma(r, fma(r, C4, C3), C2), C1)        (2^r - 1)/r, Horner
+    y = fma(t, r·q, t)
+
+`T[j]` is the binary64 nearest to 2<sup>j/256</sup>, written by [`tools/synth_exp2_p1.py`](../tools/synth_exp2_p1.py) to `Mathri/Exp2/F64/P1/Data.lean` and checked by the kernel against 256th powers; `Cᵢ` are `mathri_exp2_p0`'s coefficients, the binary64 values nearest to (ln 2)<sup>i</sup>/i!. The bound below 1012 keeps `t` and `t·r·q` normal. The table's rounding costs up to 1 ulp (none at `j = 0`, where `T[0] = 1`), the final rounding 1/2 and the polynomial, dominated by its missing degree-5 term, 3/8: within 15/8 ulp of 2<sup>x</sup> (`e64p1Fn_spec`), so `p1`. The random tests find at most 1.33 ulp.
+
+It uses FMA, and has no FMA-free variant yet: without `MATHRI_FMA` it is not compiled.
 
 ## Correct rounding
 

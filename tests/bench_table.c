@@ -56,7 +56,7 @@ int main(void){
   PF64(sinpi,cr); PF64(sinpi,p0); PF64(sinpi,p2); PF64(sinpi,p9); PF64(sinpi,p26);
   PF64(cospi,cr); PF64(cospi,p0); PF64(cospi,p2); PF64(cospi,p9); PF64(cospi,p26);
   PF64(tanpi,cr); PF64(tanpi,p0); PF64(tanpi,p2); PF64(tanpi,p10); PF64(tanpi,p27);
-  E64(cr); E64(p0);
+  E64(cr); E64(p0); E64(p1);
   X64(cr); X64(p0);
 #endif
   for(int i=0;i<N;i++){ fi[i]=fabsf(fi[i]); di[i]=fabs(di[i]); }

@@ -1,8 +1,9 @@
 /-
-The binary64 `exp2` (`Mathri.Exp2.F64.Fn`): `mathri_exp2_p0`, faithful with no axiom, and
-`mathri_exp2_cr`, correctly rounded under `Mathri.TMD.exp2_tmd`. The kernel checks the data of
-`Mathri.Exp2.F64.Data` here: the fast path's (`E64Inst`) and the accurate path's (`A64DataOK`,
-`A64LinOK`).
+The binary64 `exp2` (`Mathri.Exp2.F64.Fn`): `mathri_exp2_p0`, faithful with no axiom,
+`mathri_exp2_p1`, within 2 ulp with no axiom (`Mathri.Exp2.F64.P1.Fn`), and `mathri_exp2_cr`,
+correctly rounded under `Mathri.TMD.exp2_tmd`. The kernel checks the data of
+`Mathri.Exp2.F64.Data` here: the fast path's (`E64Inst`), the accurate path's (`A64DataOK`,
+`A64LinOK`) and `p1`'s polynomial (`P1Inst`; its table is checked in `Mathri.Exp2.F64.P1.Data`).
 -/
 import Mathri.Exp2.F64.Data
 import Mathri.Exp2.F64.Kernel
@@ -10,6 +11,8 @@ import Mathri.Exp2.F64.Spec
 import Mathri.Exp2.F64.CR.Spec
 import Mathri.Exp2.F64.CR.AccSpec
 import Mathri.Exp2.F64.CR.LinAcc
+import Mathri.Exp2.F64.P1.Data
+import Mathri.Exp2.F64.P1.Spec
 
 namespace Mathri.Exp2.F64.Inst
 
@@ -52,6 +55,21 @@ def p0 : CertifiedExp2 where
   p := 0
   theorem_ := "Mathri.Exp2.F64.Inst.p0"
   sound := e64Fn_spec ker _
+
+theorem instP1 : P1Inst W P1.Data.T (6243314768165359 / 9007199254740992)
+    (8655072057804175 / 36028797018963968) (124984141550211 / 2251799813685248)
+    (5544473941134967 / 576460752303423488) where
+  dec := inst.dec
+  bnd := inst.bnd
+  tab := P1.Data.tabOK
+  poly := by decide +kernel
+
+/-- Within 2 ulp, with the table of `Mathri.Exp2.F64.P1.Data`. -/
+def p1 : CertifiedExp2 where
+  fn := e64p1Fn W P1.Data.T "mathri_exp2_p1"
+  p := 1
+  theorem_ := "Mathri.Exp2.F64.Inst.p1"
+  sound := e64p1Fn_spec ker instP1 _
 
 /-- The correctly rounded function. -/
 def cr : CertifiedExp2CR where

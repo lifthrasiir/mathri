@@ -69,6 +69,12 @@ import Mathri.Exp2.F64.Err
 import Mathri.Exp2.F64.Fn
 import Mathri.Exp2.F64.Inst
 import Mathri.Exp2.F64.Kernel
+import Mathri.Exp2.F64.P1.Data
+import Mathri.Exp2.F64.P1.Fn
+import Mathri.Exp2.F64.P1.Kernel
+import Mathri.Exp2.F64.P1.Red
+import Mathri.Exp2.F64.P1.Spec
+import Mathri.Exp2.F64.P1.Table
 import Mathri.Exp2.F64.Red
 import Mathri.Exp2.F64.Spec
 import Mathri.Exp2.F64.Table
