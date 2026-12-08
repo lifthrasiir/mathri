@@ -71,6 +71,7 @@ import Mathri.F32.EFT
 import Mathri.F32.Grid
 import Mathri.F32.Ops
 import Mathri.F32.PiDist
+import Mathri.F32.Sign
 import Mathri.F64.Bits
 import Mathri.F64.Cvt
 import Mathri.F64.EFT
