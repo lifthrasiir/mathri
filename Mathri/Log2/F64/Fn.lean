@@ -58,8 +58,6 @@ abbrev d64 (w : Nat) : Binary64 := ExecFloat.Binary.ofNatBits w
 
 /-- `1`. -/
 def wOne64 : Nat := 0x3ff0000000000000
-/-- `1024`. -/
-def w1024 : Nat := 0x4090000000000000
 /-- `1076 = 1024 + 52`. -/
 def w1076 : Nat := 0x4090d00000000000
 /-- `2^52`. -/

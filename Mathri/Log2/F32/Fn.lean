@@ -41,9 +41,6 @@ structure L2Words where
   Lh : List (BitVec 64)
   Ll : List (BitVec 64)
 
-/-- The word of `1024`. -/
-def w1024 : Nat := 0x4090000000000000
-
 /-- The word of `1`. -/
 def wOne : Nat := 0x3ff0000000000000
 

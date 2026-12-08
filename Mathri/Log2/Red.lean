@@ -20,6 +20,9 @@ namespace Mathri.Log2
 
 open Mathri.F64 FloatLib.Floats
 
+/-- The binary64 word of `1024`, the exponent bias of the reduction. -/
+def w1024 : Nat := 0x4090000000000000
+
 set_option exponentiation.threshold 2000
 
 /-- The word of `0.70052…`, the bottom of the range of `z`: the interval of index `76` is centred
