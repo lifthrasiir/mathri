@@ -45,6 +45,7 @@ float mathri_sinf_p3_m65536(float x);
 | **[`tanpi`](docs/pi.md)** | 13.1 / 3.8 | 35.4 / 19.9 | 23.6 / 8.1 |
 | **[`exp2`](docs/exp2.md)** | 11.2 / 1.5 | 13.3 / 4.6 | 12.2 / 4.8 |
 | **[`exp`](docs/exp.md)** | 15.4 / 3.6 | 15.0 / 4.9 | 13.6 / 4.6 |
+| **[`log2`](docs/log2.md)** | to be measured | to be measured | to be measured |
 
 Each entry reads <small>latency / throughput</small> on an Apple M4, `|x| ≤ π/2`, measured with `tests/bench_table.c`: latency is ns per call with each input depending on the previous result, throughput ns per element. The system libm's column is the system's function (`__sinpif` and the like for the π functions); the faithfully rounded column is `_p0`. How each family is built and proved, and the timings of every function, SPMD versions and FMA-free programs included, are in its notes, linked from its name.
 
