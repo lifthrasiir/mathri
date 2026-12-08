@@ -4,11 +4,11 @@ of every certified binary64 function on a deterministic sample of words, one `na
 line each. `tests/diff_sin64.c` prints the same lines from the generated C; the two outputs must be
 identical.
 
-Usage: lake env lean --run tests/DiffEval64.lean COUNT [COUNT_CR [nofma]]
+Usage: lake env lean --run tests/DiffEval64.lean COUNT [COUNT_CR [nofma | all] [NAME...]]
 
 The correctly rounded functions take `COUNT_CR` words (default `COUNT`): their accurate path is
 thousands of word operations, slow in the interpreter. With `nofma`, the functions as a target
-without FMA has them (`Mathri.NoFma`).
+without FMA has them (`Mathri.NoFma`). With names, only those functions.
 -/
 import Mathri.Registry
 import Mathri.Registry.NoFma
@@ -65,7 +65,9 @@ def main (args : List String) : IO Unit := do
       Mathri.Registry.allPi64.map (fun c => (c.fn, if c.p.isNone then ncr else n)) ++
       Mathri.Registry.allExp2.map (fun c => (c.fn, n)) ++ Mathri.Registry.allExp2CR.map (fun c => (c.fn, ncr)) ++
       Mathri.Registry.allExp.map (fun c => (c.fn, n)) ++ Mathri.Registry.allExpCR.map (fun c => (c.fn, ncr))
+  let names := args.drop 3
   for (f, k) in fs do
+    if !names.isEmpty && !names.contains f.name then continue
     for w in sample k do
       let y := f.run (ExecFloat.Binary.ofNatBits w)
       IO.println s!"{f.name} {hex16 w} {hex16 (ExecFloat.Binary.toNatBits y)}"

@@ -4,7 +4,12 @@
  * With -DMATHRI_TEST_COS the same for cos, where ±0 give 1 as any finite word; with
  * -DMATHRI_TEST_TAN, for tan; with -DMATHRI_TEST_EXP2, for exp2, where +inf gives +inf and -inf
  * gives +0 (the finite words, overflow included, are checked like any other); with -DMATHRI_TEST_EXP,
- * likewise for exp.
+ * likewise for exp.  With -DLANES=L, the same of the SPMD FN_xL (tests/lanes32.h).
+ *
+ * MPFR is slow: it is called only when libm's double function does not settle the rounding.  libm is
+ * within 2^-48 relative of the true value (a few ulp of binary64), far inside the margin of 2^-20
+ * ulp of binary32 taken around it: when the whole margin rounds to one binary32 word, that word is
+ * the correctly rounded value.
  */
 #include <math.h>
 #include <mpfr.h>
@@ -22,27 +27,54 @@
 
 #if defined MATHRI_TEST_COS
 #define MPFR_REF mpfr_cos
+#define REF_D cos
 #define ZERO_KEPT 0
 #elif defined MATHRI_TEST_TAN
 #define MPFR_REF mpfr_tan
+#define REF_D tan
 #define ZERO_KEPT 1
 #elif defined MATHRI_TEST_EXP2
 #define MPFR_REF mpfr_exp2
+#define REF_D exp2
 #define ZERO_KEPT 0
 #define EXP_SPECIALS 1
 #elif defined MATHRI_TEST_EXP
 #define MPFR_REF mpfr_exp
+#define REF_D exp
 #define ZERO_KEPT 0
 #define EXP_SPECIALS 1
 #else
 #define MPFR_REF mpfr_sin
+#define REF_D sin
 #define ZERO_KEPT 1
 #endif
 
 static float f_of(uint32_t u) { float f; memcpy(&f, &u, 4); return f; }
 static uint32_t u_of(float f) { uint32_t u; memcpy(&u, &f, 4); return u; }
 
-typedef struct { uint64_t lo, hi, n, wrong, special; uint32_t first_wrong; } job;
+static double ulp32(double v) {
+  double a = fabs(v);
+  if (a < 0x1p-126) return 0x1p-149;
+  int e;
+  frexp(a, &e);
+  return ldexp(1.0, e - 1 - 23);
+}
+
+/* The binary32 value every value within 2^-20 ulp of r rounds to, if there is one: then r rounds
+ * to it too, with the sign of r for a zero.  An infinite r (libm's overflow) is far past binary32's. */
+static int settled(double r, float *out) {
+  if (isinf(r)) { *out = (float)r; return 1; }
+  double m = 0x1p-20 * ulp32(r);
+  if ((float)(r - m) != (float)(r + m)) return 0;
+  *out = (float)r;
+  return 1;
+}
+
+#define NV ((uint64_t)1 << 32)
+static uint32_t word_of(uint64_t v) { return (uint32_t)v; }
+#include "lanes32.h"
+
+typedef struct { uint64_t lo, hi, n, wrong, special, mpfr; uint32_t first_wrong; } job;
 
 static void *run(void *arg) {
   job *j = arg;
@@ -52,10 +84,11 @@ static void *run(void *arg) {
   mpfr_t x, y;
   mpfr_init2(x, 24);
   mpfr_init2(y, 24);
-  for (uint64_t u = j->lo; u < j->hi; u++) {
-    uint32_t w = (uint32_t)u;
+  evalbuf b = {0};
+  for (uint64_t k = j->lo; k < j->hi; k++) {
+    uint32_t w = word_of(v_at(k));
     float xf = f_of(w);
-    float yf = FN(xf);
+    float yf = eval_at(&b, k);
     j->n++;
 #ifdef EXP_SPECIALS
     if (!isfinite(xf)) {
@@ -67,10 +100,14 @@ static void *run(void *arg) {
     if (!isfinite(xf)) { if (!isnan(yf)) j->special++; continue; }
 #endif
     if (ZERO_KEPT && xf == 0) { if (u_of(yf) != w) j->special++; continue; }
-    mpfr_set_flt(x, xf, MPFR_RNDN); /* exact */
-    int inex = MPFR_REF(y, x, MPFR_RNDN);
-    mpfr_subnormalize(y, inex, MPFR_RNDN);
-    float want = mpfr_get_flt(y, MPFR_RNDN); /* exact */
+    float want;
+    if (!settled(REF_D((double)xf), &want)) {
+      j->mpfr++;
+      mpfr_set_flt(x, xf, MPFR_RNDN); /* exact */
+      int inex = MPFR_REF(y, x, MPFR_RNDN);
+      mpfr_subnormalize(y, inex, MPFR_RNDN);
+      want = mpfr_get_flt(y, MPFR_RNDN); /* exact */
+    }
     if (u_of(yf) != u_of(want)) {
       if (j->wrong == 0) j->first_wrong = w;
       j->wrong++;
@@ -95,16 +132,16 @@ int main(int argc, char **argv) {
     for (int i = 0; i < T; i++) pthread_create(&th[i], NULL, run, &jobs[base + i]);
     for (int i = 0; i < T; i++) pthread_join(th[i], NULL);
   }
-  uint64_t n = 0, wrong = 0, sp = 0;
+  uint64_t n = 0, wrong = 0, sp = 0, mp = 0;
   uint32_t fw = 0;
   for (int c = 0; c < C; c++) {
-    n += jobs[c].n; sp += jobs[c].special;
+    n += jobs[c].n; sp += jobs[c].special; mp += jobs[c].mpfr;
     if (jobs[c].wrong && !wrong) fw = jobs[c].first_wrong;
     wrong += jobs[c].wrong;
   }
   printf("%llu inputs, %llu wrong specials, %llu not correctly rounded", (unsigned long long)n,
          (unsigned long long)sp, (unsigned long long)wrong);
   if (wrong) printf(" (first at 0x%08x)", fw);
-  printf("\n");
+  printf("; %llu through MPFR\n", (unsigned long long)mp);
   return (sp == 0 && wrong == 0) ? 0 : 1;
 }

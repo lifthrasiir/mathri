@@ -6,7 +6,13 @@
  *   -inf (n odd).
  * Elsewhere, with p = "cr": MPFR's sinpi/cospi/tanpi rounded to binary32 (nearest-even, with
  * binary32's subnormals), bit for bit; with an integer p: within 2^p ulp (Flocq's ulp: the grid
- * spacing at the exact value, 2^-149 below the normal range) of MPFR's value to 53 bits.
+ * spacing at the exact value, 2^-149 below the normal range) of the double computation below, within
+ * 2^-24 ulp of the exact value.
+ * With -DLANES=L, the same of the SPMD FN_xL (tests/lanes32.h).
+ * With p = "cr", MPFR is called only when a double computation does not settle the rounding (see
+ * tests/exhaustive_sinf_cr.c): with r = x mod 2 in [-1, 1] (exact), sinpi(x) = sin(pi r) and
+ * cospi(x) = sin(pi (r + 1/2)), each folded into [-1/2, 1/2] exactly, and tanpi = sinpi / cospi, each
+ * within 2^-48 relative.
  * Usage: exhaustive_pif p [threads].  Build: see tools/check_c.sh.
  */
 #include <math.h>
@@ -37,12 +43,47 @@
 static float f_of(uint32_t u) { float f; memcpy(&f, &u, 4); return f; }
 static uint32_t u_of(float f) { uint32_t u; memcpy(&u, &f, 4); return u; }
 
+#define NV ((uint64_t)1 << 32)
+static uint32_t word_of(uint64_t v) { return (uint32_t)v; }
+#include "lanes32.h"
+
 static double ulp32(double v) {
   double a = fabs(v);
   if (a < 0x1p-126) return 0x1p-149;
   int e;
   frexp(a, &e);
   return ldexp(1.0, e - 1 - 23);
+}
+
+/* x - 2 round(x/2), in [-1, 1]: exact for a binary32 x. */
+static double mod2(double x) { return x - 2 * nearbyint(x / 2); }
+
+/* sin(pi r) for r in [-3/2, 3/2], within 2^-50 relative: the folds into [-1/2, 1/2] are exact. */
+static double sinpi_d(double r) {
+  if (r > 0.5) r = 1 - r;
+  if (r < -0.5) r = -1 - r;
+  return sin(0x1.921fb54442d18p+1 * r); /* pi to binary64 */
+}
+
+static double ref_d(float x) {
+  double r = mod2(x);
+#if KIND == 0
+  return sinpi_d(r);
+#elif KIND == 1
+  return sinpi_d(r + 0.5);
+#else
+  return sinpi_d(r) / sinpi_d(r + 0.5);
+#endif
+}
+
+/* The binary32 value every value within 2^-20 ulp of r rounds to, if there is one: then r rounds
+ * to it too, with the sign of r for a zero.  An infinite r (libm's overflow) is far past binary32's. */
+static int settled(double r, float *out) {
+  if (isinf(r)) { *out = (float)r; return 1; }
+  double m = 0x1p-20 * ulp32(r);
+  if ((float)(r - m) != (float)(r + m)) return 0;
+  *out = (float)r;
+  return 1;
 }
 
 /* The IEEE word at a zero or pole of x (finite), or -1 if x is neither. */
@@ -66,21 +107,21 @@ static int64_t special(float x) {
   return -1;
 }
 
-typedef struct { uint64_t lo, hi, n, wrong, special; double worst; uint32_t first_wrong, worst_x; } job;
+typedef struct { uint64_t lo, hi, n, wrong, special, mpfr; double worst; uint32_t first_wrong, worst_x; } job;
 static int cr, P;
 
 static void *run(void *arg) {
   job *j = arg;
   mpfr_set_emin(-148);
   mpfr_set_emax(128);
-  mpfr_t x, y, z;
+  mpfr_t x, y;
   mpfr_init2(x, 24);
   mpfr_init2(y, 24);
-  mpfr_init2(z, 53);
-  for (uint64_t u = j->lo; u < j->hi; u++) {
-    uint32_t w = (uint32_t)u;
+  evalbuf b = {0};
+  for (uint64_t k = j->lo; k < j->hi; k++) {
+    uint32_t w = word_of(v_at(k));
     float xf = f_of(w);
-    float yf = FN(xf);
+    float yf = eval_at(&b, k);
     j->n++;
     if (!isfinite(xf)) { if (!isnan(yf)) j->special++; continue; }
     int64_t s = special(xf);
@@ -88,24 +129,28 @@ static void *run(void *arg) {
       if (u_of(yf) != (uint32_t)s) { if (!j->special) j->first_wrong = w; j->special++; }
       continue;
     }
-    mpfr_set_flt(x, xf, MPFR_RNDN); /* exact */
     if (cr) {
-      int inex = MPFR_REF(y, x, MPFR_RNDN);
-      mpfr_subnormalize(y, inex, MPFR_RNDN);
-      if (u_of(yf) != u_of(mpfr_get_flt(y, MPFR_RNDN))) {
+      float want;
+      if (!settled(ref_d(xf), &want)) {
+        j->mpfr++;
+        mpfr_set_flt(x, xf, MPFR_RNDN); /* exact */
+        int inex = MPFR_REF(y, x, MPFR_RNDN);
+        mpfr_subnormalize(y, inex, MPFR_RNDN);
+        want = mpfr_get_flt(y, MPFR_RNDN);
+      }
+      if (u_of(yf) != u_of(want)) {
         if (!j->wrong) j->first_wrong = w;
         j->wrong++;
       }
     } else {
-      MPFR_REF(z, x, MPFR_RNDN);
-      double r = mpfr_get_d(z, MPFR_RNDN);
+      double r = ref_d(xf);
       if (!isfinite(yf)) { j->wrong++; j->first_wrong = w; continue; }
       double e = fabs((double)yf - r) / ulp32(r);
       if (e > j->worst) { j->worst = e; j->worst_x = w; }
       if (e > ldexp(1.0, P)) { if (!j->wrong) j->first_wrong = w; j->wrong++; }
     }
   }
-  mpfr_clears(x, y, z, (mpfr_ptr)0);
+  mpfr_clears(x, y, (mpfr_ptr)0);
   mpfr_free_cache();
   return NULL;
 }
@@ -127,11 +172,12 @@ int main(int argc, char **argv) {
     for (int i = 0; i < T; i++) pthread_create(&th[i], NULL, run, &jobs[base + i]);
     for (int i = 0; i < T; i++) pthread_join(th[i], NULL);
   }
-  uint64_t n = 0, wrong = 0, sp = 0;
+  uint64_t n = 0, wrong = 0, sp = 0, mp = 0;
   uint32_t fw = 0, wx = 0;
   double worst = 0;
   for (int c = 0; c < C; c++) {
     n += jobs[c].n;
+    mp += jobs[c].mpfr;
     if ((jobs[c].wrong || jobs[c].special) && !wrong && !sp) fw = jobs[c].first_wrong;
     sp += jobs[c].special;
     wrong += jobs[c].wrong;
@@ -142,6 +188,7 @@ int main(int argc, char **argv) {
          cr ? "not correctly rounded" : "over the bound");
   if (!cr) printf(" (max error %.4f ulp at 0x%08x; bound 2^%d)", worst, wx, P);
   if (wrong || sp) printf(" (first at 0x%08x)", fw);
+  if (cr) printf("; %llu through MPFR", (unsigned long long)mp);
   printf("\n");
   return (sp == 0 && wrong == 0) ? 0 : 1;
 }

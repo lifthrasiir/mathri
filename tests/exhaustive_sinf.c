@@ -9,7 +9,8 @@
  * 2^p.
  *
  * The double reference is within ~2^-52 relative of sin, i.e. ~2^-28 ulp of binary32: far below
- * what is measured here.  Build: see tools/check_c.sh.
+ * what is measured here.  With -DLANES=L, the same of the SPMD FN_xL (tests/lanes32.h).
+ * Build: see tools/check_c.sh.
  */
 #include <math.h>
 #include <pthread.h>
@@ -55,32 +56,42 @@ static double ulp32(double v) {
 
 static uint32_t u_of(float f) { uint32_t u; memcpy(&u, &f, 4); return u; }
 
-typedef struct { uint32_t lo, hi; double worst; uint32_t worst_x; uint64_t n, nonfinite, special; } job;
+/* The indexes: v < top is the word v, top <= v < 2 top the word v - top negated, and the indexes
+ * up to nv (a multiple of LANES) pad. */
+static uint64_t top, nv;
+#define NV nv
+static uint32_t word_of(uint64_t v) {
+  return v < top ? (uint32_t)v : v < 2 * top ? (uint32_t)(v - top) | 0x80000000u : 0;
+}
+#include "lanes32.h"
+
+typedef struct { uint64_t lo, hi; double worst; uint32_t worst_x; uint64_t n, nonfinite, special; } job;
 
 static void *run(void *arg) {
   job *j = arg;
-  for (uint64_t u = j->lo; u < j->hi; u++) {
-    for (int s = 0; s < 2; s++) {
-      uint32_t w = (uint32_t)u | (s ? 0x80000000u : 0);
-      float x = f_of(w);
-      float y = FN(x);
-      j->n++;
+  evalbuf b = {0};
+  for (uint64_t k = j->lo; k < j->hi; k++) {
+    uint64_t v = v_at(k);
+    if (v >= 2 * top) continue;
+    uint32_t w = word_of(v);
+    float x = f_of(w);
+    float y = eval_at(&b, k);
+    j->n++;
 #ifdef OVF
-      if (!isfinite(x)) {
-        uint32_t want = isnan(x) ? 0 : (x > 0 ? 0x7f800000u : 0);
-        if (isnan(x) ? !isnan(y) : u_of(y) != want) j->special++;
-        continue;
-      }
-      if (x >= OVF) { if (u_of(y) != 0x7f800000u) j->special++; continue; }
-#else
-      if (!isfinite(x)) { if (!isnan(y)) j->special++; continue; }
-#endif
-      if (ZERO_KEPT && x == 0 && u_of(y) != w) { j->special++; continue; }
-      if (!isfinite(y)) { j->nonfinite++; continue; }
-      double r = REF((double)x);
-      double e = fabs((double)y - r) / ulp32(r);
-      if (e > j->worst) { j->worst = e; j->worst_x = w; }
+    if (!isfinite(x)) {
+      uint32_t want = isnan(x) ? 0 : (x > 0 ? 0x7f800000u : 0);
+      if (isnan(x) ? !isnan(y) : u_of(y) != want) j->special++;
+      continue;
     }
+    if (x >= OVF) { if (u_of(y) != 0x7f800000u) j->special++; continue; }
+#else
+    if (!isfinite(x)) { if (!isnan(y)) j->special++; continue; }
+#endif
+    if (ZERO_KEPT && x == 0 && u_of(y) != w) { j->special++; continue; }
+    if (!isfinite(y)) { j->nonfinite++; continue; }
+    double r = REF((double)x);
+    double e = fabs((double)y - r) / ulp32(r);
+    if (e > j->worst) { j->worst = e; j->worst_x = w; }
   }
   return NULL;
 }
@@ -91,12 +102,13 @@ int main(int argc, char **argv) {
   float M = full ? 0 : strtof(argv[1], NULL);
   int p = atoi(argv[2]);
   int T = argc > 3 ? atoi(argv[3]) : 8;
-  uint64_t top = full ? 0x80000000u : (uint64_t)u_of(M) + 1; /* words 0 .. bits(M) inclusive */
+  top = full ? 0x80000000u : (uint64_t)u_of(M) + 1; /* words 0 .. bits(M) inclusive */
+  nv = (2 * top + LANES - 1) / LANES * LANES;
   job *jobs = calloc(T, sizeof *jobs);
   pthread_t *th = calloc(T, sizeof *th);
   for (int i = 0; i < T; i++) {
-    jobs[i].lo = (uint32_t)(top * i / T);
-    jobs[i].hi = (uint32_t)(top * (i + 1) / T);
+    jobs[i].lo = nv * (uint64_t)i / (uint64_t)T;
+    jobs[i].hi = nv * (uint64_t)(i + 1) / (uint64_t)T;
     pthread_create(&th[i], NULL, run, &jobs[i]);
   }
   double worst = 0; uint32_t wx = 0; uint64_t n = 0, nf = 0, sp = 0;

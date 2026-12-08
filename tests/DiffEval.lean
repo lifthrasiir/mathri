@@ -3,8 +3,9 @@ Differential test of the C printer: `Fn1.run` (FloatLib's executable binary32 se
 certified function on a deterministic sample of words, one `name input output` line each. `tests/diff_sinf.c` prints
 the same lines from the generated C; the two outputs must be identical.
 
-Usage: lake env lean --run tests/DiffEval.lean COUNT [nofma]
-With `nofma`, the functions as a target without FMA has them (`Mathri.NoFma.fns`).
+Usage: lake env lean --run tests/DiffEval.lean COUNT [nofma | all] [NAME...]
+With `nofma`, the functions as a target without FMA has them (`Mathri.NoFma.fns`); with names, only
+those functions.
 -/
 import Mathri.Registry
 import Mathri.Registry.NoFma
@@ -30,7 +31,9 @@ def hex8 (n : Nat) : String :=
 
 def main (args : List String) : IO Unit := do
   let n := (args.head? >>= String.toNat?).getD 1000
+  let names := args.drop 2
   for f in (if args[1]? == some "nofma" then Mathri.NoFma.fns else Mathri.Registry.fns) do
+    if !names.isEmpty && !names.contains f.name then continue
     for w in sample n do
       let y := f.run (ExecFloat.Binary.ofNatBits w)
       IO.println s!"{f.name} {hex8 w} {hex8 (ExecFloat.Binary.toNatBits y)}"
