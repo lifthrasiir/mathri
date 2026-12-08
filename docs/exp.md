@@ -2,7 +2,21 @@
 
 ## Timings
 
-To be measured.
+On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is ns per call with each input depending on the previous result, throughput ns per element.
+
+| Function | Latency / throughput (ns) |
+|---|---|
+| libm `exp` | 15.4 / 3.6 |
+| `mathri_exp_cr` | 15.0 / 4.9 |
+| `mathri_exp_cr_x2` | 16.5 / 3.2 |
+| `mathri_exp_cr_x4` | 23.2 / 2.8 |
+| `mathri_exp_cr_x8` | 29.0 / 2.8 |
+| `mathri_exp_p0` | 13.6 / 4.6 |
+| `mathri_exp_p0_x2` | 16.3 / 2.4 |
+| `mathri_exp_p0_x4` | 22.7 / 2.3 |
+| `mathri_exp_p0_x8` | 25.3 / 2.0 |
+
+Against `mathri_exp2_*` the reduction takes five operations (a multiplication, an addition, a subtraction and two FMAs) where `exp2`'s takes three.
 
 ## Programs
 
