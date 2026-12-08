@@ -253,7 +253,7 @@ set_option maxRecDepth 100000 in
 `lo` up, `+∞` for a nonnegative one from `hi` up, `1` for `|x| < 2^-56`, and `main x` between. -/
 theorem e64ShellG_fin (hi lo : BitVec 64) (main : Binary64 → Binary64) {x : Binary64}
     (hx : Fin64 x) (hhi : 967 * 2 ^ 52 ≤ hi.toNat) (hhi' : hi.toNat ≤ 2 ^ 63)
-    (hlo : 2 ^ 63 + 967 * 2 ^ 52 ≤ lo.toNat) :
+    (hlo : 2 ^ 63 + hi.toNat ≤ lo.toNat) :
     (2 ^ 63 ≤ ExecFloat.Binary.toNatBits x ∧ lo.toNat ≤ ExecFloat.Binary.toNatBits x ∧
         e64ShellG hi lo main x = zero64) ∨
       (ExecFloat.Binary.toNatBits x < 2 ^ 63 ∧ hi.toNat ≤ ExecFloat.Binary.toNatBits x ∧
@@ -272,18 +272,14 @@ theorem e64ShellG_fin (hi lo : BitVec 64) (main : Binary64 → Binary64) {x : Bi
     rw [wordAbs_tiny] at hlt
     right; right; left
     refine ⟨hlt, ?_⟩
-    simp only [ht, ite_true]
-    by_cases h1 : ExecFloat.Binary.toNatBits x < hi.toNat
-    · simp only [h1, ite_true]
-    · have h2 : ¬ ExecFloat.Binary.toNatBits x < 2 ^ 63 := by omega
-      have h3 : ExecFloat.Binary.toNatBits x < lo.toNat := by omega
-      simp only [h1, h2, h3, ite_true, ite_false]
+    have h1 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < hi.toNat := by omega
+    simp only [ht, h1, ite_true]
   · have hge := word_ge hx (c := 967 * 2 ^ 52) (by norm_num) ht
     rw [wordAbs_tiny] at hge
     simp only [ht, ite_false]
-    by_cases h1 : ExecFloat.Binary.toNatBits x < hi.toNat
+    by_cases h1 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < hi.toNat
     · right; right; right
-      exact ⟨hge, fun _ => h1, fun h => by omega, by simp only [h1, ite_true]⟩
+      exact ⟨hge, fun h => by omega, fun h => by omega, by simp only [h1, ite_true]⟩
     · by_cases h2 : ExecFloat.Binary.toNatBits x < 2 ^ 63
       · right; left
         exact ⟨h2, by omega, by simp only [h1, h2, ite_true, ite_false]; rfl⟩
@@ -327,7 +323,7 @@ theorem e64ShellG_special (hi lo : BitVec 64) (main : Binary64 → Binary64) :
   · unfold e64ShellG ninf64 zero64; simp +decide only [ite_true, ite_false]
 
 theorem hi64_ok : 967 * 2 ^ 52 ≤ wHi64.toNat ∧ wHi64.toNat ≤ 2 ^ 63 := by rw [c_hi]; omega
-theorem lo64_ok : 2 ^ 63 + 967 * 2 ^ 52 ≤ wLo64.toNat := by rw [c_lo]; omega
+theorem lo64_ok : 2 ^ 63 + wHi64.toNat ≤ wLo64.toNat := by rw [c_lo, c_hi]; omega
 
 set_option maxRecDepth 100000 in
 /-- **The shell on finite inputs below `1024`.** -/

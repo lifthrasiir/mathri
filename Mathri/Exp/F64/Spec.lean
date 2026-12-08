@@ -64,7 +64,7 @@ theorem c_loE : wLoE64.toNat = 2 ^ 63 + 0x40874910d52d3052 := rfl
 theorem c_subE : wSubE64.toNat = 2 ^ 63 + 0x4086232bdd7abcd2 + 1 := rfl
 
 theorem hiE_ok : 967 * 2 ^ 52 ≤ wHiE64.toNat ∧ wHiE64.toNat ≤ 2 ^ 63 := by rw [c_hiE]; omega
-theorem loE_ok : 2 ^ 63 + 967 * 2 ^ 52 ≤ wLoE64.toNat := by rw [c_loE]; omega
+theorem loE_ok : 2 ^ 63 + wHiE64.toNat ≤ wLoE64.toNat := by rw [c_loE, c_hiE]; omega
 
 /-- At most the word `c`, at most its magnitude. -/
 theorem word_le {x : Binary64} (hx : Fin64 x) {c : ℕ} (hc : 2 ^ 52 ≤ c)

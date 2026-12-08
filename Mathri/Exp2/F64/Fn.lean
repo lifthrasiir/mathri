@@ -127,13 +127,14 @@ def finW (w : BitVec 64) : Bool :=
 
 /-- The whole function around a main path `main`, with the thresholds `hi` (a nonnegative `x`
 from it up gives `+∞`) and `lo` (a negative one from it up gives `+0`): `main` runs on finite `x`
-between them with `|x| ≥ 2^-56`. -/
+between them with `|x| ≥ 2^-56`. The first test is on `|x|` against `hi` (`lo` is the larger in
+magnitude), so that the common case does not branch on the sign of `x`. -/
 def e64ShellG (hi lo : BitVec 64) (main : Binary64 → Binary64) (x : Binary64) : Binary64 :=
   let ux := BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)
   let ax := ux &&& 0x7fffffffffffffff#64
   let tm := if ax.toNat < wTiny64.toNat then d64 wOne64 else main x
   if ax.toNat < (0x7ff0000000000000#64).toNat then
-    if ux.toNat < hi.toNat then tm
+    if ax.toNat < hi.toNat then tm
     else if ux.toNat < (0x8000000000000000#64).toNat then
       ExecFloat.Binary.ofNatBits (0x7ff0000000000000#64).toNat
     else if ux.toNat < lo.toNat then tm
@@ -298,7 +299,7 @@ def e64ShellIRG (hi lo : BitVec 64) (main : Exp MainCtx .f64) : Exp [.f64] .f64 
     (.let_ (.ite (.ult (.var .zero) (.word wTiny64)) (.f64 wOne64)
         (.let_ (.var (.succ (.succ .zero))) main))
     -- [tm, ax, ux, x]
-      (.ite (.ult (.var (.succ (.succ .zero))) (.word hi)) (.var .zero)
+      (.ite (.ult (.var (.succ .zero)) (.word hi)) (.var .zero)
         (.ite (.ult (.var (.succ (.succ .zero))) (.word 0x8000000000000000#64))
           (.ofBits64 (.word 0x7ff0000000000000#64))
           (.ite (.ult (.var (.succ (.succ .zero))) (.word lo)) (.var .zero) (.f64 0)))))
