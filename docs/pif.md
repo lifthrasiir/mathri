@@ -79,9 +79,13 @@ The kernel has no FMA, so each program is its own FMA-free program.
 * Below `2^-16`, `sinpi` and `tanpi` return `a·PI` (`PI = RN(π)`), within 2 ulp of `sin(πa)` and 4 of `tan(πa)`.
 * Otherwise the reduction is exact in binary32 (`Mathri/Pi/F32/PolyRed.lean`):
 
-      t = a + 2^23;  a1 = a - (t - 2^23)                       -- a1 = a - T, T = round(a)
-      w = (a1 + a1) + 1.5·2^23;  r = a1 - (w - 1.5·2^23)·0.5   -- r = a - T - k/2, |r| ≤ 1/4
-      q = (bits(t) << 1) + bits(w)                             -- 2T + k in the two low bits
+      a1 = a                          -- below 2^21
+      a1 = a - ((a + 2^25) - 2^25)    -- from 2^21: a - 4M, M = round(a/4), |a1| ≤ 2
+      t = fma(a1, 2, 1.5·2^23)        -- 1.5·2^23 + N, N = round(2·a1)
+      r = fma(t - 1.5·2^23, -0.5, a1) -- r = a1 - N/2, |r| ≤ 1/4
+      q = bits(t)                     -- 2(a - r) = 8M + N ≡ N (mod 4): the two low bits
+
+  The two cases of `a1` are two arms of the program's branches, each followed by the same code, so that the common case is a chain of three operations.
 
   Two kernels give `s ≈ sin(πr)` and `c ≈ cos(πr)` (`Mathri/Pi/F32/Poly.lean`), with `s² = r·r`:
 
@@ -101,7 +105,7 @@ The kernel bounds come from the proof's own error terms: the rounding of each op
 
 Every nonzero `r` from `a ≥ 2^-16` is a multiple of `2^-39`. The ulp of `cos(πr) ≥ 1/2` is at least `2^-24`, so `sinpi` and `cospi` are within 1.84 ulp: `p1`. For `tanpi` the two relative errors add, and the division adds one rounding: 5.98 ulp, `p3`. The exhaustive test finds at most 0.996, 1.009 and 2.48 ulp.
 
-Scalar, these are slower than `p0`: the reduction is a chain of eight dependent operations and both polynomials always run, while `p0` evaluates one binary64 kernel on a table. They pay off in the SPMD versions, which have twice the lanes of the binary64 `p0`.
+Scalar, they have a lower latency than `p0` and a slightly higher throughput time, as both polynomials always run where `p0` evaluates one binary64 kernel on a table. They pay off most in the SPMD versions, which have twice the lanes of the binary64 `p0`.
 
 The kernels use FMA, and there is no FMA-free variant yet: without `MATHRI_FMA` these three functions are not compiled.
 
