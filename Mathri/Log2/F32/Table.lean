@@ -14,6 +14,7 @@ For each index `i`, with `[zlo, zhi]` the values of the words `OFF + i·2^45` an
 
 The polynomial obligation bounds the coefficients against `(-1)^(j+1)/(j·log 2)` (`l2PolyOK`).
 -/
+import Mathri.Log2.Table
 import Mathri.Log2.F32.Red
 import Mathri.Log2.F32.Err
 
@@ -23,38 +24,13 @@ open Mathri.F64 Mathri.Sin FloatLib.Floats FloatLib.Floats.Formats.BinaryInterch
 
 set_option exponentiation.threshold 2000
 
-/-- `wordAbs` in `ℚ`. -/
-def wordAbsQ (a : ℕ) : ℚ := ((2 ^ 52 + a % 2 ^ 52 : ℕ) : ℚ) * 2 ^ (((a / 2 ^ 52 : ℕ) : ℤ) - 1075)
-
-theorem wordAbs_eq (a : ℕ) : wordAbs a = (wordAbsQ a : ℝ) := by
-  unfold wordAbs wordAbsQ; push_cast; rfl
-
-/-- The bottom of the `i`-th interval of `z`. -/
-def zLo (i : ℕ) : ℚ := wordAbsQ (wOff + i * 2 ^ 45)
-
-/-- The top of the `i`-th interval of `z`. -/
-def zHi (i : ℕ) : ℚ := wordAbsQ (wOff + (i + 1) * 2 ^ 45)
-
-/-- The enclosure of `log r` the obligations use. -/
-def logE (r : ℚ) : FloatLib.Numerics.RationalInterval :=
-  FloatLib.Numerics.Enclosure.logSeries r 41
-
-/-- A lower bound of `-log r / log 2`. -/
-def lamLo (r : ℚ) : ℚ := -max ((logE r).hi / Mathri.Real.ln2Lo) ((logE r).hi / Mathri.Real.ln2Hi)
-
-/-- An upper bound of `-log r / log 2`. -/
-def lamHi (r : ℚ) : ℚ := -min ((logE r).lo / Mathri.Real.ln2Lo) ((logE r).lo / Mathri.Real.ln2Hi)
-
-/-- The index of the interval around `1`. -/
-def iOne : ℕ := 76
-
 /-- The obligations of the `i`-th entry. -/
 def l2EntryOK (i : ℕ) (r lh ll : ℚ) : Bool :=
   decide (7 / 10 ≤ zLo i) && decide (zHi i ≤ 141 / 100) && decide (0 < r) && decide (r ≤ 3 / 2) &&
   (r * 2 ^ 28).den == 1 && (lh * 2 ^ 44).den == 1 && decide (|lh| ≤ 52 / 100) &&
   decide (|ll| ≤ 1 / 2 ^ 44) &&
   decide (|zLo i * r - 1| ≤ 1 / 256) && decide (|zHi i * r - 1| ≤ 1 / 256) &&
-  decide (|lh + ll - lamLo r| ≤ 1 / 2 ^ 90) && decide (|lh + ll - lamHi r| ≤ 1 / 2 ^ 90) &&
+  decide (|lh + ll - lamLo 41 r| ≤ 1 / 2 ^ 90) && decide (|lh + ll - lamHi 41 r| ≤ 1 / 2 ^ 90) &&
   (if i = iOne then
     decide (r = 1) && decide (lh = 0) && decide (ll = 0) && decide (zLo i ≤ 1) && decide (1 ≤ zHi i)
   else
@@ -71,11 +47,6 @@ def l2TabOK (R Lh Ll : List (BitVec 64)) : Bool :=
       ExecFloat.Binary.toRat? (ExecFloat.Binary.ofNatBits (Ll.getD i 0).toNat : Binary64) with
     | some r, some lh, some ll => l2EntryOK i r lh ll
     | _, _, _ => false
-
-theorem of_toRat? {v : Binary64} {q : ℚ} (h : ExecFloat.Binary.toRat? v = some q) :
-    Fin64 v ∧ val v = q :=
-  ⟨Model.Algebraic.isFinite_of_toRat?_eq_some (value := ExecFloat.Binary.toModel v) h,
-    ExecFloat.Binary.toReal_of_toRat?_eq_some h⟩
 
 /-- The table words at `i < 128`: finite, with values satisfying the entry's obligations. -/
 theorem l2Tab_spec {R Lh Ll : List (BitVec 64)} (h : l2TabOK R Lh Ll = true) :
@@ -106,28 +77,6 @@ theorem l2Tab_spec {R Lh Ll : List (BitVec 64)} (h : l2TabOK R Lh Ll = true) :
         obtain ⟨f2, v2⟩ := of_toRat? hb
         obtain ⟨f3, v3⟩ := of_toRat? hc
         exact ⟨r, lh, ll, f1, v1, f2, v2, f3, v3, h'⟩
-
-/-- `v` between the bounds `a` and `b` of an interval is within the larger of their distances. -/
-theorem abs_sub_le_of_between {T v a b ε : ℝ} (ha : a ≤ v) (hb : v ≤ b) (h1 : |T - a| ≤ ε)
-    (h2 : |T - b| ≤ ε) : |T - v| ≤ ε := by
-  rw [abs_le] at *; constructor <;> linarith
-
-/-- `q / L` for `L` in the enclosure of `log 2`, against the quotients at its ends. -/
-theorem div_ln2_bounds (q : ℝ) {L : ℝ} (hL : L ∈ Set.Icc (Mathri.Real.ln2Lo : ℝ) Mathri.Real.ln2Hi) :
-    min (q / Mathri.Real.ln2Lo) (q / Mathri.Real.ln2Hi) ≤ q / L ∧
-      q / L ≤ max (q / Mathri.Real.ln2Lo) (q / Mathri.Real.ln2Hi) := by
-  have h0 : (0 : ℝ) < Mathri.Real.ln2Lo := by unfold Mathri.Real.ln2Lo; norm_num
-  have hL0 : 0 < L := h0.trans_le hL.1
-  rcases le_or_gt 0 q with hq | hq
-  · constructor
-    · exact (min_le_right _ _).trans (div_le_div_of_nonneg_left hq hL0 hL.2)
-    · exact (div_le_div_of_nonneg_left hq h0 hL.1).trans (le_max_left _ _)
-  · constructor
-    · refine (min_le_left _ _).trans ?_
-      rw [div_le_div_iff₀ h0 hL0]; nlinarith [hL.1]
-    · refine le_trans ?_ (le_max_right _ _)
-      have h1 : (0 : ℝ) < Mathri.Real.ln2Hi := h0.trans_le (hL.1.trans hL.2)
-      rw [div_le_div_iff₀ hL0 h1]; nlinarith [hL.2]
 
 /-- What an entry's obligations give on real numbers. -/
 theorem l2Entry_spec {i : ℕ} {r lh ll : ℚ} (h : l2EntryOK i r lh ll = true) :
@@ -175,28 +124,8 @@ theorem l2Entry_spec {i : ℕ} {r lh ll : ℚ} (h : l2EntryOK i r lh ll = true) 
       congrArg _ ((Rat.den_eq_one_iff _).1 hld)
     push_cast at hq; rw [hq]; field_simp
   · -- the table against `-log r / log 2`
-    obtain ⟨e1, e2⟩ := Mathri.Real.log_mem_logSeries r hr0 41
-    obtain ⟨L1, L2⟩ := Mathri.Real.ln2_mem
-    have hL : Real.log 2 ∈ Set.Icc (Mathri.Real.ln2Lo : ℝ) Mathri.Real.ln2Hi := ⟨L1, L2⟩
-    have hL0 : 0 < Real.log 2 := Real.log_pos (by norm_num)
-    obtain ⟨-, hu⟩ := div_ln2_bounds ((logE r).hi : ℝ) hL
-    obtain ⟨hd, -⟩ := div_ln2_bounds ((logE r).lo : ℝ) hL
-    have l1 : Real.log r / Real.log 2 ≤ (logE r).hi / Real.log 2 :=
-      div_le_div_of_nonneg_right e2 hL0.le
-    have l2 : (logE r).lo / Real.log 2 ≤ Real.log r / Real.log 2 :=
-      div_le_div_of_nonneg_right e1 hL0.le
-    have h1 := cast (abs_le.1 hm1).1
-    have h2 := cast (abs_le.1 hm1).2
-    have h3 := cast (abs_le.1 hm2).1
-    have h4 := cast (abs_le.1 hm2).2
-    simp only [lamLo, lamHi] at h1 h2 h3 h4
-    push_cast at h1 h2 h3 h4
-    rw [neg_div]
-    refine abs_sub_le_of_between (a := (lamLo r : ℝ)) (b := (lamHi r : ℝ)) ?_ ?_ ?_ ?_
-    · unfold lamLo; push_cast; linarith
-    · unfold lamHi; push_cast; linarith
-    · unfold lamLo; push_cast; rw [abs_le]; constructor <;> linarith
-    · unfold lamHi; push_cast; rw [abs_le]; constructor <;> linarith
+    have := lam_close (d := 41) hr0 hm1 hm2
+    push_cast at this; exact this
   · intro hi
     simp only [hi, ↓reduceIte] at hc
     simp only [Bool.and_eq_true] at hc

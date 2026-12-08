@@ -21,6 +21,7 @@ so `z` lies in `[OFF, 2·OFF)`, which the index `i` cuts into 128 intervals of `
 program on every target.
 -/
 import Mathri.Log2.Spec
+import Mathri.Log2.Red
 import Mathri.Exp2.F32.Fn
 
 namespace Mathri.Log2
@@ -39,13 +40,6 @@ structure L2Words where
   R : List (BitVec 64)
   Lh : List (BitVec 64)
   Ll : List (BitVec 64)
-
-/-- The word of `0.70052…`, the bottom of the range of `z`: the interval of index `76` is centred
-on `1`. -/
-def wOff : Nat := 0x3fe66aaaaaaaaaab
-
-/-- `2^62 - OFF`: adding it to the word of `x` puts `k + 1024` in the top bits. -/
-def wAdd : BitVec 64 := BitVec.ofNat 64 (2 ^ 62 - wOff)
 
 /-- The word of `1024`. -/
 def w1024 : Nat := 0x4090000000000000
