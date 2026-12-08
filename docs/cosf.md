@@ -11,14 +11,14 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_cosf_cr_x4` | 14.9 / 1.3 |
 | `mathri_cosf_cr_x8` | 21.4 / 1.4 |
 | `mathri_cosf_cr_x16` | 27.2 / 1.3 |
-| `mathri_cosf_p0` | 11.7 / 2.2 |
-| `mathri_cosf_p0_x4` | 10.8 / 0.92 |
-| `mathri_cosf_p0_x8` | 17.0 / 0.81 |
-| `mathri_cosf_p0_x16` | 21.3 / 0.82 |
-| `mathri_cosf_p0_m32768` | 12.8 / 4.1 |
-| `mathri_cosf_p0_m32768_x4` | 10.5 / 0.67 |
-| `mathri_cosf_p0_m32768_x8` | 16.9 / 0.64 |
-| `mathri_cosf_p0_m32768_x16` | 19.0 / 0.62 |
+| `mathri_cosf_p0` | 11.6 / 2.2 |
+| `mathri_cosf_p0_x4` | 11.3 / 0.76 |
+| `mathri_cosf_p0_x8` | 17.6 / 0.76 |
+| `mathri_cosf_p0_x16` | 19.7 / 0.76 |
+| `mathri_cosf_p0_m32768` | 11.5 / 2.0 |
+| `mathri_cosf_p0_m32768_x4` | 10.6 / 0.56 |
+| `mathri_cosf_p0_m32768_x8` | 16.8 / 0.59 |
+| `mathri_cosf_p0_m32768_x16` | 18.2 / 0.58 |
 | `mathri_cosf_p3` | 11.8 / 1.4 |
 | `mathri_cosf_p3_x4` | 10.6 / 0.46 |
 | `mathri_cosf_p3_x8` | 17.4 / 0.58 |
@@ -59,5 +59,5 @@ The program of `mathri_cosf_cr` uses no FMA. Without its exception it is faithfu
 |---|---|
 | `mathri_cosf_p0` | 11.3 / 2.0 |
 | `mathri_cosf_p0_x4` | 15.4 / 1.2 |
-| `mathri_cosf_p0_x8` | 21.7 / 1.3 |
-| `mathri_cosf_p0_x16` | 26.0 / 1.2 |
+| `mathri_cosf_p0_x8` | 21.7 / 1.2 |
+| `mathri_cosf_p0_x16` | 26.1 / 1.2 |

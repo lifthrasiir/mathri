@@ -29,7 +29,7 @@ float mathri_sinf_p3_m65536(float x);
 | Function | System libm | Correctly Rounded | Faithfully Rounded |
 |----------|-------------|-------------------|--------------------|
 | **[`sinf`](docs/sinf.md)** | 10.1 / 3.4 | 11.5 / 2.0 | 11.6 / 2.3 |
-| **[`cosf`](docs/cosf.md)** | 11.0 / 3.7 | 11.5 / 2.2 | 11.7 / 2.2 |
+| **[`cosf`](docs/cosf.md)** | 11.0 / 3.7 | 11.5 / 2.2 | 11.6 / 2.2 |
 | **[`tanf`](docs/tanf.md)** | 13.6 / 3.7 | 16.6 / 5.0 | 15.0 / 2.5 |
 | **[`sinpif`](docs/pif.md)** | 10.4 / 3.9 | 14.9 / 2.7 | 14.3 / 1.5 |
 | **[`cospif`](docs/pif.md)** | 10.5 / 3.9 | 13.5 / 2.8 | 12.1 / 1.5 |

@@ -13,21 +13,24 @@ open Mathri.F32 Mathri.IR Mathri.Kernel Mathri.Real FloatLib.Floats
 /-- The kernel on `hi`, `lo` and the quadrant word `q` (variables 2, 1, 0):
 
     z = hi·hi
-    y = (q & 1) < 1 ? hi + fma(hi·z, P(z), fma(MH·lo, z, lo))
-                    : (H = fma(z, MH, 1); H + fma(z·z, Q(z), fma(-hi, lo, fma(z, MH, 1 - H))))
+    s = hi + fma(hi·z, P(z), fma(MH·lo, z, lo))
+    c = (H = fma(z, MH, 1); H + fma(z·z, Q(z), fma(-hi, lo, fma(z, MH, 1 - H))))
+    y = (q & 1) < 1 ? s : c
     ofBits(bits(y) ^ ((q >> 1) << 31))
+
+Both arms are computed and `y` chooses between two names, which the C printer writes as `?:`: the
+compiler then selects rather than branches on a quadrant bit, which is random.
 -/
 def sinQKIR {Γ : List Ty} (wMH wONE sc : Nat) (scs : List Nat) (cc : Nat) (ccs : List Nat) :
     Exp (.u32 :: .f32 :: .f32 :: Γ) .f32 :=
   .let_ (.mul (.var (.succ (.succ .zero))) (.var (.succ (.succ .zero))))
-  (.let_
-    (.ite (.ult (.and (.var (.succ .zero)) (.word 1#32)) (.word 1#32))
-      (.add (.var (.succ (.succ (.succ .zero)))) (.fma (.mul (.var (.succ (.succ (.succ .zero)))) (.var .zero)) (hornerIR sc scs)
-        (.fma (.mul (.f32 wMH) (.var (.succ (.succ .zero)))) (.var .zero) (.var (.succ (.succ .zero))))))
-      (.let_ (.fma (.var .zero) (.f32 wMH) (.f32 wONE))
-        (.add (.var .zero) (.fma (.mul (.var (.succ .zero)) (.var (.succ .zero))) (.let_ (.var (.succ .zero)) (hornerIR cc ccs))
-          (.fma (.neg (.var (.succ (.succ (.succ (.succ .zero)))))) (.var (.succ (.succ (.succ .zero)))) (.fma (.var (.succ .zero)) (.f32 wMH) (.sub (.f32 wONE) (.var .zero))))))))
-    (.ofBits (.xor (.bits (.var .zero)) (.shl (.shr (.var (.succ (.succ .zero))) 1) 31))))
+  (.let_ (.add (.var (.succ (.succ (.succ .zero)))) (.fma (.mul (.var (.succ (.succ (.succ .zero)))) (.var .zero)) (hornerIR sc scs)
+      (.fma (.mul (.f32 wMH) (.var (.succ (.succ .zero)))) (.var .zero) (.var (.succ (.succ .zero))))))
+  (.let_ (.let_ (.fma (.var (.succ .zero)) (.f32 wMH) (.f32 wONE))
+      (.add (.var .zero) (.fma (.mul (.var (.succ (.succ .zero))) (.var (.succ (.succ .zero)))) (.let_ (.var (.succ (.succ .zero))) (hornerIR cc ccs))
+        (.fma (.neg (.var (.succ (.succ (.succ (.succ (.succ .zero))))))) (.var (.succ (.succ (.succ (.succ .zero))))) (.fma (.var (.succ (.succ .zero))) (.f32 wMH) (.sub (.f32 wONE) (.var .zero)))))))
+  (.let_ (.ite (.ult (.and (.var (.succ (.succ (.succ .zero)))) (.word 1#32)) (.word 1#32)) (.var (.succ .zero)) (.var .zero))
+    (.ofBits (.xor (.bits (.var .zero)) (.shl (.shr (.var (.succ (.succ (.succ (.succ .zero))))) 1) 31))))))
 
 theorem sinQKIR_eval {Γ : List Ty} (pool : Nat → Binary32) (wMH wONE sc : Nat) (scs : List Nat)
     (cc : Nat) (ccs : List Nat) (q : BitVec 32) (lo hi : Binary32) (ρ : Env Γ) :

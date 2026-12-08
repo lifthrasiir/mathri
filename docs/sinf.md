@@ -12,13 +12,13 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_sinf_cr_x8` | 22.2 / 1.5 |
 | `mathri_sinf_cr_x16` | 30.0 / 1.5 |
 | `mathri_sinf_p0` | 11.6 / 2.3 |
-| `mathri_sinf_p0_x4` | 11.3 / 0.99 |
-| `mathri_sinf_p0_x8` | 18.6 / 0.92 |
-| `mathri_sinf_p0_x16` | 22.1 / 0.89 |
-| `mathri_sinf_p0_m32768` | 12.2 / 2.1 |
-| `mathri_sinf_p0_m32768_x4` | 10.5 / 0.79 |
-| `mathri_sinf_p0_m32768_x8` | 17.8 / 0.72 |
-| `mathri_sinf_p0_m32768_x16` | 20.0 / 0.72 |
+| `mathri_sinf_p0_x4` | 12.0 / 0.83 |
+| `mathri_sinf_p0_x8` | 18.2 / 0.84 |
+| `mathri_sinf_p0_x16` | 20.8 / 0.83 |
+| `mathri_sinf_p0_m32768` | 12.0 / 2.1 |
+| `mathri_sinf_p0_m32768_x4` | 11.0 / 0.66 |
+| `mathri_sinf_p0_m32768_x8` | 17.4 / 0.67 |
+| `mathri_sinf_p0_m32768_x16` | 19.2 / 0.69 |
 | `mathri_sinf_p3` | 10.6 / 1.5 |
 | `mathri_sinf_p3_x4` | 10.0 / 0.49 |
 | `mathri_sinf_p3_x8` | 16.7 / 0.56 |
@@ -62,5 +62,5 @@ The program of `mathri_sinf_cr` uses no FMA. Without its hard cases it is faithf
 |---|---|
 | `mathri_sinf_p0` | 11.0 / 1.7 |
 | `mathri_sinf_p0_x4` | 14.7 / 1.2 |
-| `mathri_sinf_p0_x8` | 20.2 / 1.2 |
+| `mathri_sinf_p0_x8` | 20.3 / 1.2 |
 | `mathri_sinf_p0_x16` | 25.8 / 1.2 |
