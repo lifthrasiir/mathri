@@ -24,6 +24,7 @@ import Mathri.Exp.F32.Inst
 import Mathri.Exp.F32.Kernel
 import Mathri.Exp.F32.Red
 import Mathri.Exp.F32.Spec
+import Mathri.Exp.F64.CR.TMD
 import Mathri.Exp.Spec
 import Mathri.Exp2.F32.CR.TMD
 import Mathri.Exp2.F32.Err
