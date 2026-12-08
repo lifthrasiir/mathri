@@ -46,6 +46,7 @@ import Mathri.Pi.F64.Inst
 import Mathri.Exp.F32.Inst
 import Mathri.Exp2.F32.Inst
 import Mathri.Exp2.F64.Inst
+import Mathri.Exp.F64.Inst
 
 namespace Mathri.Registry
 
@@ -152,6 +153,10 @@ def allExp2CR : List Mathri.Exp2.CertifiedExp2CR := [
   Mathri.Exp2.F64.Inst.cr
 ]
 
+def allExp : List Mathri.Exp.CertifiedExp := [
+  Mathri.Exp.F64.Inst.p0
+]
+
 def allPi32 : List Mathri.Pi.CertifiedPi32 := [
   Mathri.Pi.F32.Inst.sinpif_p0,
   Mathri.Pi.F32.Inst.sinpif_cr,
@@ -181,6 +186,6 @@ def fns : List Mathri.IR.Fn1 :=
 def fns64 : List Mathri.IR.Fn1D :=
   all64.map (·.fn) ++ allCR64.map (·.fn) ++ allCos64.map (·.fn) ++ allCosCR64.map (·.fn) ++
     allTan64.map (·.fn) ++ allTanCR64.map (·.fn) ++ allPi64.map (·.fn) ++
-    allExp2.map (·.fn) ++ allExp2CR.map (·.fn)
+    allExp2.map (·.fn) ++ allExp2CR.map (·.fn) ++ allExp.map (·.fn)
 
 end Mathri.Registry

@@ -3,6 +3,9 @@
  * for 2^e <= v < 2^(e+1); x >= 1024 and +inf give +inf, x <= -1075 and -inf give +0, NaN gives NaN.
  * 2^x is MPFR's at 256 bits, and the comparison is done in MPFR.
  * With P = cr the promise is `Exp2Spec64CR f`: every finite x < 1024 gives 2^x rounded to nearest-even.
+ * With -DMATHRI_TEST_EXP, the same for an exp against e^x (`ExpSpec64`, `ExpSpec64CR`): the ends are
+ * 1024·log 2 and -1075·log 2, tested as x >= 0x1.62e42fefa39fp9 and x <= -0x1.74910d52d3052p9 (the
+ * binary64 numbers nearest to them, on the far side).
  *
  * Usage: random_exp2_64 P N THREADS   (P an integer or cr; N inputs per class and thread)
  * Build: see tools/check_c64.sh.
@@ -36,6 +39,29 @@ static double unif(uint64_t *s, double lo, double hi) {
 }
 
 enum { C_BITS, C_RANGE, C_ONE, C_SUB, C_TINY, C_GRID, C_FIXED, NCLASS };
+
+#ifdef MATHRI_TEST_EXP
+#define MPFR_F mpfr_exp
+#define X_HI 0x1.62e42fefa39fp9    /* the least binary64 above 1024·log 2 */
+#define X_LO -0x1.74910d52d3052p9  /* the greatest binary64 below -1075·log 2 */
+#define X_SUB -0x1.6232bdd7abcd2p9 /* the least binary64 above -1022·log 2 */
+#define UNIT 0x1.62e42fefa39efp-13 /* log 2/4096 */
+static const char *names[NCLASS] = {"any word", "(-1075, 1024)·log 2", "[-1, 1]",
+                                    "(-1075, -1020)·log 2", "|x| in [2^-60, 2^-10)",
+                                    "near k·log 2/4096", "fixed cases"};
+
+/* The ends of the domain and of its branches, both sides. */
+static const uint64_t fixed[] = {
+    0x40862e42fefa39ef, 0x40862e42fefa39f0, 0x40862e42fefa39f1, /* 1024·log 2 */
+    0xc0874910d52d3051, 0xc0874910d52d3052, 0xc0874910d52d3053, /* -1075·log 2 */
+    0xc0874385446d71c3, 0xc0874385446d71c4,                     /* -1074·log 2 */
+    0xc086232bdd7abcd2, 0xc086232bdd7abcd3, 0xc086232bdd7abcd1, /* -1022·log 2 */
+#else
+#define MPFR_F mpfr_exp2
+#define X_HI 1024.0
+#define X_LO -1075.0
+#define X_SUB -1022.0
+#define UNIT 0x1p-12
 static const char *names[NCLASS] = {"any word", "(-1075, 1024)", "[-1, 1]", "(-1075, -1020)",
                                     "|x| in [2^-60, 2^-10)", "near k/4096", "fixed cases"};
 
@@ -46,6 +72,7 @@ static const uint64_t fixed[] = {
     0xc090c80000000000, 0xc090c7ffffffffff, 0xc090c80000000001, /* -1074 */
     0xc08ff00000000000, 0xc08ff00000000001, 0xc08fefffffffffff, /* -1022 */
     0xc08ff80000000000, 0xc08ff40000000000,                     /* -1023, -1022.5 */
+#endif
     0x3c70000000000000, 0x3c6fffffffffffff, 0xbc70000000000000, 0xbc6fffffffffffff, /* 2^-56 */
     0x0000000000000000, 0x8000000000000000, 0x0000000000000001, 0x7fefffffffffffff,
     0xffefffffffffffff, 0x7ff0000000000000, 0xfff0000000000000, 0x7ff8000000000000,
@@ -70,9 +97,9 @@ static void *run(void *arg) {
     double xd;
     switch (j->cls) {
     case C_BITS: xd = d_of(next(&st)); break;
-    case C_RANGE: xd = unif(&st, -1075, 1024); break;
+    case C_RANGE: xd = unif(&st, X_LO, X_HI); break;
     case C_ONE: xd = unif(&st, -1, 1); break;
-    case C_SUB: xd = unif(&st, -1075, -1020); break;
+    case C_SUB: xd = unif(&st, X_LO, X_SUB + 2 * (X_HI / 1024)); break;
     case C_TINY: {
       uint64_t e = (uint64_t)(1023 - 60 + (int)(next(&st) % 50));
       xd = d_of((next(&st) & 0x800fffffffffffffu) | (e << 52));
@@ -80,7 +107,7 @@ static void *run(void *arg) {
     }
     case C_GRID: {
       /* k/4096 moved by up to 8 ulps: the branch points of the reduction */
-      double k = (double)((int64_t)(next(&st) % (2099u * 4096u)) - 1075 * 4096) / 4096;
+      double k = (double)((int64_t)(next(&st) % (2099u * 4096u)) - 1075 * 4096) * UNIT;
       int64_t d = (int64_t)(next(&st) % 17) - 8;
       xd = k == 0 ? d_of((uint64_t)(d < 0 ? -d : d)) : d_of(u_of(k) + (uint64_t)d);
       break;
@@ -90,11 +117,11 @@ static void *run(void *arg) {
     double yd = FN(xd);
     j->count++;
     if (isnan(xd)) { if (!isnan(yd)) j->special++; continue; }
-    if (xd >= 1024) { if (u_of(yd) != 0x7ff0000000000000u) j->special++; continue; }
-    if (xd <= -1075) { if (u_of(yd) != 0) j->special++; continue; }
+    if (xd >= X_HI) { if (u_of(yd) != 0x7ff0000000000000u) j->special++; continue; }
+    if (xd <= X_LO) { if (u_of(yd) != 0) j->special++; continue; }
     if (!isfinite(yd)) { if (!j->bad++) j->first_bad = u_of(xd); continue; }
     mpfr_set_d(x, xd, MPFR_RNDN); /* exact */
-    mpfr_exp2(s, x, MPFR_RNDN);
+    MPFR_F(s, x, MPFR_RNDN);
     mpfr_set_d(y, yd, MPFR_RNDN);
     mpfr_sub(e, y, s, MPFR_RNDN);
     mpfr_abs(e, e, MPFR_RNDN);

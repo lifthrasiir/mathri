@@ -1,0 +1,26 @@
+# `mathri_exp_*`: binary64 exponential
+
+## Timings
+
+To be measured.
+
+## Programs
+
+`mathri_exp_p0` evaluates `e^x` as `2^(x/log 2)` (`Mathri/Exp/F64/Fn.lean`). Its kernel reduces `x` by multiples of `log 2/4096` (Cody–Waite), then runs the binary64 `exp2`'s table product and the rest of its main path ([exp2.md](exp2.md)) on `x/log 2`:
+
+    s  = x·INV + 1.5·2^52;  k = s - 1.5·2^52           k = round(4096x/log 2), INV ≈ 4096/log 2
+    zh = fma(-k, L2H, x)                               exact
+    z  = fma(-k, L2L, zh)                              z ≈ x - k·log 2/4096, |z| ≤ 0.7·2^-13
+    th + tl ≈ T0[i0]·T1[i1]                            exp2's tables, k = 4096·ie + 64·i0 + i1
+    q  = z·(C2 + z·(C3 + z·C4))                        (e^z - 1 - z)/z
+    fl = fma(th·z, q, th·z) + tl,  y = th + fl         ≈ e^z·2^(i0/64 + i1/4096) = 2^(x/log 2 - ie)
+
+The word of `s` ends in `k` as that of `exp2`'s `s` does, so the indices and `ie` are read off it the same way. `zh` is exact: `L2H` is a multiple of 2<sup>-65</sup>, and `x` one of 2<sup>-66</sup> unless `k = 0`. `INV`, `L2H`, `L2L` and the coefficients (`1/2` and the binary64 values nearest to `1/6` and `1/24`) come from [`tools/synth_exp.py`](../tools/synth_exp.py), and the kernel checks them against both ends of the 128-bit enclosure of log 2 (`Ef64Inst` in `Mathri/Exp/F64/Kernel.lean`). `th + fl` is within 44·2<sup>-69</sup> of 2<sup>x/log 2 - ie</sup>, relatively (`efKer64_spec`): the reduction adds about 2<sup>-67</sup> to the error of `exp2`'s kernel, and the main paths of `exp2` were proved for any kernel within that bound.
+
+The ends of the range are irrational, and the program tests `x` against the binary64 values around them: `x ≥ 0x1.62e42fefa39fp9` (the least binary64 above 1024·log 2) and `+∞` give `+∞`; `x ≤ -0x1.74910d52d3052p9` (the greatest binary64 below −1075·log 2) and `-∞` give `+0`; `|x| < 2^-56` gives `1`; NaN gives NaN. The results below 2<sup>-1022</sup> (`x < -0x1.6232bdd7abcd2p9`, about −1022·log 2) are rounded once onto the subnormal grid, as in `exp2`.
+
+So `mathri_exp_p0` is faithful with no axiom. It needs an FMA (`zh`, `z`, `tl` and `fl`); there is no FMA-free variant yet.
+
+## Correct rounding
+
+The TMD axiom of a correctly rounded `exp` is `Mathri.TMD.exp_tmd` in [`Mathri/Exp/F64/CR/TMD.lean`](../Mathri/Exp/F64/CR/TMD.lean): no binary64 `x` in `(-1075·log 2, 1024·log 2)` with `|x| ≥ 2^-56` has `e^x` within 2<sup>-118</sup>·e<sup>x</sup> of a rounding boundary. CORE-MATH's hard cases of `exp` (`src/binary64/exp/exp.wc`) come no closer than 2<sup>-111.69</sup>·e<sup>x</sup>, and [`tools/tmd_exp.c`](../tools/tmd_exp.c) re-checks the list with MPFR, along with the inputs around the two crossings of tiny inputs with a midpoint and around both ends of the range.

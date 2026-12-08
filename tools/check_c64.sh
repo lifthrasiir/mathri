@@ -2,13 +2,14 @@
 # Emit the certified C and check every binary64 function (manifest64.txt) against its promise on
 # random and targeted inputs, with MPFR as the reference (its cos for the functions mathri_cos*, its
 # tan for mathri_tan*; its sinpi, cospi and tanpi for mathri_{sin,cos,tan}pi_*, by
-# tests/random_pi64.c; its exp2 for mathri_exp2_*, by tests/random_exp2_64.c), its SPMD versions against it, the rounding-mode guard, and the differential
-# test of the printer.
+# tests/random_pi64.c; its exp2 and exp for mathri_exp2_* and mathri_exp_*, by
+# tests/random_exp2_64.c), its SPMD versions against it, the rounding-mode guard, and the
+# differential test of the printer.
 # Usage: tools/check_c64.sh [OUTDIR [N]]   (default build/c, 200000 inputs per class and thread)
 # With SIN_WC naming CORE-MATH's src/binary64/sin/sin.wc (COS_WC its cos/cos.wc, TAN_WC tan/tan.wc), the correctly
 # rounded functions are also run on its hard-to-round inputs (SINPI_WC, COSPI_WC and TANPI_WC:
 # sinpi/sinpi.wc, cospi/cospi.wc and tanpi/tanpi.wc, for mathri_{sin,cos,tan}pi_cr; EXP2_WC:
-# exp2/exp2.wc, for mathri_exp2_cr).
+# exp2/exp2.wc, for mathri_exp2_cr; EXP_WC: exp/exp.wc, for mathri_exp_cr).
 # With NOFMA=1 (default OUTDIR build/c-nofma), as for a target without FMA: see tools/check_c.sh.
 # Run under tools/leanw: it builds and runs Lean.
 set -eu
@@ -55,12 +56,16 @@ while read -r name p req; do
     fi
     continue
   fi
-  if [[ $name == mathri_exp2_* ]]; then
-    $CC $CFLAGS -D_POSIX_C_SOURCE=200809L -DFN=$name -I"$out" -I"$mpfr/include"       tests/random_exp2_64.c "$out/mathri.o" -L"$mpfr/lib" -lmpfr -lgmp -lpthread -o "$out/random_$name"
+  if [[ $name == mathri_exp2_* || $name == mathri_exp_* ]]; then
+    edef=() hdef=(-DMATHRI_TEST_EXP2) wc=${EXP2_WC:-}
+    [[ $name == mathri_exp_* ]] && edef=(-DMATHRI_TEST_EXP) hdef=(-DMATHRI_TEST_EXP) wc=${EXP_WC:-}
+    $CC $CFLAGS -D_POSIX_C_SOURCE=200809L -DFN=$name $edef -I"$out" -I"$mpfr/include" \
+      tests/random_exp2_64.c "$out/mathri.o" -L"$mpfr/lib" -lmpfr -lgmp -lpthread -o "$out/random_$name"
     "$out/random_$name" $p $n $ncpu
-    if [[ $p == cr && -n ${EXP2_WC:-} ]]; then
-      $CC $CFLAGS -DFN=$name -DMATHRI_TEST_EXP2 -I"$out" -I"$mpfr/include" tests/hard_sin64.c         "$out/mathri.o" -L"$mpfr/lib" -lmpfr -lgmp -o "$out/hard_$name"
-      "$out/hard_$name" < "$EXP2_WC"
+    if [[ $p == cr && -n $wc ]]; then
+      $CC $CFLAGS -DFN=$name $hdef -I"$out" -I"$mpfr/include" tests/hard_sin64.c \
+        "$out/mathri.o" -L"$mpfr/lib" -lmpfr -lgmp -o "$out/hard_$name"
+      "$out/hard_$name" < "$wc"
     fi
     continue
   fi
@@ -79,7 +84,7 @@ while read -r name p req; do
 done < "$out/manifest64.txt"
 
 # SPMD: every NAME_xL (L = 2, 4, 8) against NAME, bit for bit, on random words and (with SIN_WC,
-# COS_WC, TAN_WC, SINPI_WC, COSPI_WC, TANPI_WC or EXP2_WC) the hard cases;
+# COS_WC, TAN_WC, SINPI_WC, COSPI_WC, TANPI_WC, EXP2_WC or EXP_WC) the hard cases;
 # with the target's layer, the reference layer (MATHRI_VEC_REFERENCE), the reference layer without
 # clang's vector builtins (MATHRI_VEC_NO_BUILTINS) and per-lane code only (MATHRI_VEC_FALLBACK).
 $CC $CFLAGS -DMATHRI_VEC_REFERENCE -c "$out/mathri.c" -o "$out/mathri_ref.o"
@@ -99,6 +104,7 @@ while read -r name p req; do
       [[ $name == mathri_cospi_* ]] && wc=${COSPI_WC:-}
       [[ $name == mathri_tanpi_* ]] && wc=${TANPI_WC:-}
       [[ $name == mathri_exp2_* ]] && wc=${EXP2_WC:-}
+      [[ $name == mathri_exp_* ]] && wc=${EXP_WC:-}
       if [[ $p == cr && -n $wc ]]; then "$out/vec64_$name" $n $ncpu < "$wc"
       else "$out/vec64_$name" $n $ncpu < /dev/null; fi
     done

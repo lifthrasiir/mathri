@@ -4,7 +4,8 @@
  * those of tan (src/binary64/tan/tan.wc) and tan(x); with -DMATHRI_TEST_SINPI (-DMATHRI_TEST_COSPI,
  * -DMATHRI_TEST_TANPI), those of sinpi (cospi, tanpi) in src/binary64/sinpi/sinpi.wc
  * (cospi/cospi.wc, tanpi/tanpi.wc) and sin(πx) (cos(πx), tan(πx)); with -DMATHRI_TEST_EXP2, those of
- * exp2 (src/binary64/exp2/exp2.wc) and 2^x.
+ * exp2 (src/binary64/exp2/exp2.wc) and 2^x; with -DMATHRI_TEST_EXP, those of exp (src/binary64/exp/exp.wc)
+ * and e^x.
  *
  * Usage: hard_sin64 < sin.wc
  * Build: see tools/check_c64.sh (FN names the function).
@@ -17,7 +18,9 @@
 #include <mpfr.h>
 #include "mathri.h"
 
-#if defined MATHRI_TEST_EXP2
+#if defined MATHRI_TEST_EXP
+#define MPFR_F mpfr_exp
+#elif defined MATHRI_TEST_EXP2
 #define MPFR_F mpfr_exp2
 #elif defined MATHRI_TEST_SINPI
 #define MPFR_F mpfr_sinpi

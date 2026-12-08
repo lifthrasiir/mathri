@@ -63,7 +63,8 @@ def main (args : List String) : IO Unit := do
       Mathri.Registry.allCos64.map (fun c => (c.fn, n)) ++ Mathri.Registry.allCosCR64.map (fun c => (c.fn, ncr)) ++
       Mathri.Registry.allTan64.map (fun c => (c.fn, n)) ++ Mathri.Registry.allTanCR64.map (fun c => (c.fn, ncr)) ++
       Mathri.Registry.allPi64.map (fun c => (c.fn, if c.p.isNone then ncr else n)) ++
-      Mathri.Registry.allExp2.map (fun c => (c.fn, n)) ++ Mathri.Registry.allExp2CR.map (fun c => (c.fn, ncr))
+      Mathri.Registry.allExp2.map (fun c => (c.fn, n)) ++ Mathri.Registry.allExp2CR.map (fun c => (c.fn, ncr)) ++
+      Mathri.Registry.allExp.map (fun c => (c.fn, n))
   for (f, k) in fs do
     for w in sample k do
       let y := f.run (ExecFloat.Binary.ofNatBits w)
