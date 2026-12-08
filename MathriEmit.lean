@@ -421,7 +421,7 @@ def entryExp2 (c : Mathri.Exp2.CertifiedExp2) : Entry where
    give +0, NaN gives NaN.
    Lean: {c.theorem_} */
 "
-  manifest := s!"{c.fn.name} full {c.p}"
+  manifest := s!"{c.fn.name} {c.p}"
   is64 := true
   fma := c.fn.body.hasFma
   nf := .ok none
@@ -437,7 +437,7 @@ def entryExp2CR (c : Mathri.Exp2.CertifiedExp2CR) : Entry where
    nearest-even; x >= 1024 and +inf give +inf, x <= -1075 and -inf give +0, NaN gives NaN.
    Lean: {c.theorem_} (axiom: Mathri.TMD.exp2_tmd) */
 "
-  manifest := s!"{c.fn.name} full cr"
+  manifest := s!"{c.fn.name} cr"
   is64 := true
   fma := c.fn.body.hasFma
   nf := .ok none
