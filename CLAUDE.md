@@ -2,11 +2,11 @@
 
 ## Running Lean
 
-- Run every Lean process under `tools/leanw`, never bare:
-  - one file: `tools/leanw lake env lean -M 8000 File.lean`;
-  - one module: `tools/leanw lake build Mathri.X`.
+- Run every Lean process under `tools/leanw.py`, never bare:
+  - one file: `tools/leanw.py lake env lean -M 8000 File.lean`;
+  - one module: `tools/leanw.py lake build Mathri.X`.
 
-  `tools/leanw` samples the memory of the whole process tree every second (via `tools/memtree.py`) and kills it above 8 GB (`LEANW_MAX_GB`) or after 1500 s (`LEANW_TIMEOUT`). `-M` alone does not cap memory: runaway proofs have reached 11 GB.
+  `tools/leanw.py` samples the memory of the whole process tree every second (via `tools/memtree.py`) and kills it above 8 GB (`LEANW_MAX_GB`) or after 1500 s (`LEANW_TIMEOUT`). `-M` alone does not cap memory: runaway proofs have reached 11 GB.
 - For a full build, use `tools/buildpar.py`. A plain `lake build` starts every ready module at once, and their memory adds up past the cap, especially after an edit low in the import graph.
   - Mathlib and FloatLib account for about 3.3 GB of each process's resident memory, but those are shared, memory-mapped `.olean` pages. What adds up across processes is each process's private memory.
 - Keep the hypothesis context small before `omega` or `nlinarith`: move the step into a standalone lemma, or `clear` first. With large contexts, `omega` on goals with big powers of two has exhausted memory.

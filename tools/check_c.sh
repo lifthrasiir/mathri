@@ -15,7 +15,7 @@
 # With NOFMA=1 (default OUTDIR build/c-nofma) the C is compiled with -DMATHRI_NO_FMA, as for a target
 # without FMA: the functions that exist only with FMA (manifest field `fma`) are skipped, the object
 # is checked to have no FMA instruction, and the differential test runs the FMA-free variants.
-# Run under tools/leanw: it builds and runs Lean.
+# Run under tools/leanw.py: it builds and runs Lean.
 set -eu
 cd "${0:A:h}/.."
 nofma=${NOFMA:-0}

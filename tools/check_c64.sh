@@ -14,7 +14,7 @@
 # With NOFMA=1 (default OUTDIR build/c-nofma), as for a target without FMA: see tools/check_c.sh.
 # A function whose C, test sources, inputs and compiler have not changed since it passed is not
 # checked again (tools/check_lib.sh; CHECK_ALL=1 checks every function).
-# Run under tools/leanw: it builds and runs Lean.
+# Run under tools/leanw.py: it builds and runs Lean.
 set -eu
 cd "${0:A:h}/.."
 nofma=${NOFMA:-0}
