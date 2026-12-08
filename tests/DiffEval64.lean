@@ -64,7 +64,8 @@ def main (args : List String) : IO Unit := do
       Mathri.Registry.allTan64.map (fun c => (c.fn, n)) ++ Mathri.Registry.allTanCR64.map (fun c => (c.fn, ncr)) ++
       Mathri.Registry.allPi64.map (fun c => (c.fn, if c.p.isNone then ncr else n)) ++
       Mathri.Registry.allExp2.map (fun c => (c.fn, n)) ++ Mathri.Registry.allExp2CR.map (fun c => (c.fn, ncr)) ++
-      Mathri.Registry.allExp.map (fun c => (c.fn, n)) ++ Mathri.Registry.allExpCR.map (fun c => (c.fn, ncr))
+      Mathri.Registry.allExp.map (fun c => (c.fn, n)) ++ Mathri.Registry.allExpCR.map (fun c => (c.fn, ncr)) ++
+      Mathri.Registry.allLog2.map (fun c => (c.fn, n)) ++ Mathri.Registry.allLog2CR.map (fun c => (c.fn, ncr))
   let names := args.drop 3
   for (f, k) in fs do
     if !names.isEmpty && !names.contains f.name then continue

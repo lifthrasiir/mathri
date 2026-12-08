@@ -5,7 +5,8 @@
  * -DMATHRI_TEST_TANPI), those of sinpi (cospi, tanpi) in src/binary64/sinpi/sinpi.wc
  * (cospi/cospi.wc, tanpi/tanpi.wc) and sin(πx) (cos(πx), tan(πx)); with -DMATHRI_TEST_EXP2, those of
  * exp2 (src/binary64/exp2/exp2.wc) and 2^x; with -DMATHRI_TEST_EXP, those of exp (src/binary64/exp/exp.wc)
- * and e^x.
+ * and e^x; with -DMATHRI_TEST_LOG2, those of log2 (src/binary64/log2/log2.wc) and log2(x), positive
+ * inputs only.
  *
  * Usage: hard_sin64 < sin.wc
  * Build: see tools/check_c64.sh (FN names the function).
@@ -18,7 +19,10 @@
 #include <mpfr.h>
 #include "mathri.h"
 
-#if defined MATHRI_TEST_EXP
+#if defined MATHRI_TEST_LOG2
+#define MPFR_F mpfr_log2
+#define SIGNS 1
+#elif defined MATHRI_TEST_EXP
 #define MPFR_F mpfr_exp
 #elif defined MATHRI_TEST_EXP2
 #define MPFR_F mpfr_exp2
@@ -35,6 +39,9 @@
 #else
 #define MPFR_F mpfr_sin
 #endif
+#ifndef SIGNS
+#define SIGNS 2
+#endif
 
 static uint64_t u_of(double x) { uint64_t u; memcpy(&u, &x, 8); return u; }
 
@@ -49,12 +56,12 @@ int main(void) {
     char *end;
     double xd = strtod(line, &end);
     if (end == line || !isfinite(xd)) continue;
-    for (int sg = 0; sg < 2; sg++, xd = -xd) {
+    for (int sg = 0; sg < SIGNS; sg++, xd = -xd) {
       mpfr_set_d(x, xd, MPFR_RNDN);
       MPFR_F(s, x, MPFR_RNDN);
       double r = mpfr_get_d(s, MPFR_RNDN), y = FN(xd);
       n++;
-      if (u_of(y) != u_of(r) && bad++ < 10) printf("  %a: %a, not %a\n", xd, y, r);
+      if (u_of(y) != u_of(r) && !(isnan(y) && isnan(r)) && bad++ < 10) printf("  %a: %a, not %a\n", xd, y, r);
     }
   }
   printf("hard cases                 %10lu inputs, %lu not correctly rounded\n", n, bad);

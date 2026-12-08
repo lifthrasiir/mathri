@@ -33,6 +33,7 @@ volatile double sink;
 #define LF32(f) S32(mathri_log2f_##f); V32(mathri_log2f_##f##_x4,mathri_f32x4,4); V32(mathri_log2f_##f##_x8,mathri_f32x8,8); V32(mathri_log2f_##f##_x16,mathri_f32x16,16)
 #define E64(f) S64(mathri_exp2_##f); V64(mathri_exp2_##f##_x2,mathri_f64x2,2); V64(mathri_exp2_##f##_x4,mathri_f64x4,4); V64(mathri_exp2_##f##_x8,mathri_f64x8,8)
 #define X64(f) S64(mathri_exp_##f); V64(mathri_exp_##f##_x2,mathri_f64x2,2); V64(mathri_exp_##f##_x4,mathri_f64x4,4); V64(mathri_exp_##f##_x8,mathri_f64x8,8)
+#define L64(f) S64(mathri_log2_##f); V64(mathri_log2_##f##_x2,mathri_f64x2,2); V64(mathri_log2_##f##_x4,mathri_f64x4,4); V64(mathri_log2_##f##_x8,mathri_f64x8,8)
 #define T64(f) S64(mathri_tan_##f); V64(mathri_tan_##f##_x2,mathri_f64x2,2); V64(mathri_tan_##f##_x4,mathri_f64x4,4); V64(mathri_tan_##f##_x8,mathri_f64x8,8)
 int main(void){
   srand(1); for(int i=0;i<N;i++){ fi[i]=0x1.921fb6p0f*(2.0f*rand()/(float)RAND_MAX-1.0f); di[i]=0x1.921fb54442d18p0*(2.0*rand()/(double)RAND_MAX-1.0);}
@@ -55,6 +56,9 @@ int main(void){
   X64(cr); X64(p0);
 #endif
   for(int i=0;i<N;i++){ fi[i]=fabsf(fi[i]); di[i]=fabs(di[i]); }
-  S32(log2f);
+  S32(log2f); S64(log2);
   LF32(cr); LF32(p0);
+#if MATHRI_FMA
+  L64(cr); L64(p0);
+#endif
 }

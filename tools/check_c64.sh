@@ -3,13 +3,14 @@
 # random and targeted inputs, with MPFR as the reference (its cos for the functions mathri_cos*, its
 # tan for mathri_tan*; its sinpi, cospi and tanpi for mathri_{sin,cos,tan}pi_*, by
 # tests/random_pi64.c; its exp2 and exp for mathri_exp2_* and mathri_exp_*, by
-# tests/random_exp2_64.c), its SPMD versions against it, the rounding-mode guard, and the
-# differential test of the printer.
+# tests/random_exp2_64.c; its log2 for mathri_log2_*, by tests/random_log2_64.c), its SPMD versions
+# against it, the rounding-mode guard, and the differential test of the printer.
 # Usage: tools/check_c64.sh [OUTDIR [N]]   (default build/c, 200000 inputs per class and thread)
 # With SIN_WC naming CORE-MATH's src/binary64/sin/sin.wc (COS_WC its cos/cos.wc, TAN_WC tan/tan.wc), the correctly
 # rounded functions are also run on its hard-to-round inputs (SINPI_WC, COSPI_WC and TANPI_WC:
 # sinpi/sinpi.wc, cospi/cospi.wc and tanpi/tanpi.wc, for mathri_{sin,cos,tan}pi_cr; EXP2_WC:
-# exp2/exp2.wc, for mathri_exp2_cr; EXP_WC: exp/exp.wc, for mathri_exp_cr).
+# exp2/exp2.wc, for mathri_exp2_cr; EXP_WC: exp/exp.wc, for mathri_exp_cr; LOG2_WC: log2/log2.wc,
+# for mathri_log2_cr).
 # With NOFMA=1 (default OUTDIR build/c-nofma), as for a target without FMA: see tools/check_c.sh.
 # A function whose C, test sources, inputs and compiler have not changed since it passed is not
 # checked again (tools/check_lib.sh; CHECK_ALL=1 checks every function).
@@ -47,6 +48,7 @@ wc_of() {
     mathri_tanpi_*) print -r -- ${TANPI_WC:-} ;;
     mathri_exp2_*) print -r -- ${EXP2_WC:-} ;;
     mathri_exp_*) print -r -- ${EXP_WC:-} ;;
+    mathri_log2_*) print -r -- ${LOG2_WC:-} ;;
     mathri_cos*) print -r -- ${COS_WC:-} ;;
     mathri_tan*) print -r -- ${TAN_WC:-} ;;
     *) print -r -- ${SIN_WC:-} ;;
@@ -59,6 +61,7 @@ key64() {
   local wc=$(wc_of $1) r=random_sin64.c
   [[ $1 == mathri_(sin|cos|tan)pi_* ]] && r=random_pi64.c
   [[ $1 == mathri_exp2_* || $1 == mathri_exp_* ]] && r=random_exp2_64.c
+  [[ $1 == mathri_log2_* ]] && r=random_log2_64.c
   key $common_c $1 "$1 $2 $3 $n $(hash < tests/$r) $([[ $2 == cr && -n $wc ]] && hash < $wc)"
 }
 todo=() diffs=()
@@ -101,6 +104,15 @@ while read -r name p req; do
     fi
     continue
   fi
+  if [[ $name == mathri_log2_* ]]; then
+    $CC $CFLAGS -D_POSIX_C_SOURCE=200809L -DFN=$name -I"$out" -I"$mpfr/include"       tests/random_log2_64.c "$out/mathri.o" -L"$mpfr/lib" -lmpfr -lgmp -lpthread -o "$out/random_$name"
+    "$out/random_$name" $p $n $ncpu
+    if [[ $p == cr && -n ${LOG2_WC:-} ]]; then
+      $CC $CFLAGS -DFN=$name -DMATHRI_TEST_LOG2 -I"$out" -I"$mpfr/include" tests/hard_sin64.c         "$out/mathri.o" -L"$mpfr/lib" -lmpfr -lgmp -o "$out/hard_$name"
+      "$out/hard_$name" < "$LOG2_WC"
+    fi
+    continue
+  fi
   fdef=()
   wc=${SIN_WC:-}
   [[ $name == mathri_cos* ]] && fdef=(-DMATHRI_TEST_COS) wc=${COS_WC:-}
@@ -116,7 +128,7 @@ while read -r name p req; do
 done < "$out/manifest64.txt"
 
 # SPMD: every NAME_xL (L = 2, 4, 8) against NAME, bit for bit, on random words and (with SIN_WC,
-# COS_WC, TAN_WC, SINPI_WC, COSPI_WC, TANPI_WC, EXP2_WC or EXP_WC) the hard cases;
+# COS_WC, TAN_WC, SINPI_WC, COSPI_WC, TANPI_WC, EXP2_WC, EXP_WC or LOG2_WC) the hard cases;
 # with the target's layer, the reference layer (MATHRI_VEC_REFERENCE), the reference layer without
 # clang's vector builtins (MATHRI_VEC_NO_BUILTINS) and per-lane code only (MATHRI_VEC_FALLBACK).
 while read -r name p req; do
