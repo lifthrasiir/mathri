@@ -9,8 +9,8 @@ Usage: lake env lean --run MathriEmit.lean DIR
 Only `CertifiedSin`, `CertifiedSinFull`, `CertifiedSinCR`, `CertifiedCos`, `CertifiedCosFull`,
 `CertifiedCosCR`, `CertifiedTanFull`, `CertifiedTanCR`, `CertifiedSin64`, `CertifiedSin64CR`,
 `CertifiedCos64`, `CertifiedCos64CR`, `CertifiedTan64`, `CertifiedPi32`, `CertifiedExp2f`,
-`CertifiedExp2fCR`, `CertifiedExpf`, `CertifiedExpfCR`, `CertifiedExp2`, `CertifiedExp2CR` and
-`CertifiedExp` values are printed, and
+`CertifiedExp2fCR`, `CertifiedExpf`, `CertifiedExpfCR`, `CertifiedExp2`, `CertifiedExp2CR`,
+`CertifiedExp` and `CertifiedExpCR` values are printed, and
 building one needs its proof, so this program does not build unless every proof below it does.
 
 FMA: a function whose program has an FMA is printed under `#if MATHRI_FMA` (hardware FMA), followed
@@ -460,6 +460,23 @@ def entryExp (c : Mathri.Exp.CertifiedExp) : Entry where
   fma := c.fn.body.hasFma
   nf := .ok none
 
+def entryExpCR (c : Mathri.Exp.CertifiedExpCR) : Entry where
+  name := c.fn.name
+  code := fun fs => fn1d c.fn fs
+  proto := s!"double {c.fn.name}(double x)"
+  vcode := fun L fs => Vec.fn1d L c.fn fs
+  vproto := Vec.proto1d c.fn.name
+  lanes := Vec.lanes64
+  doc := s!"/* {c.fn.name}: for every finite binary64 x < 1024 log 2 the result is e^x correctly
+   rounded to nearest-even; x > 1024 log 2 and +inf give +inf, x < -1075 log 2 and -inf give +0,
+   NaN gives NaN.
+   Lean: {c.theorem_} (axiom: Mathri.TMD.exp_tmd) */
+"
+  manifest := s!"{c.fn.name} cr"
+  is64 := true
+  fma := c.fn.body.hasFma
+  nf := .ok none
+
 def certified : List Entry :=
   Mathri.Registry.all.map entry ++ Mathri.Registry.allFull.map entryFull ++ Mathri.Registry.allCR.map entryCR ++
     Mathri.Registry.allCos.map entryCos ++ Mathri.Registry.allCosFull.map entryCosFull ++
@@ -473,7 +490,7 @@ def certified : List Entry :=
     Mathri.Registry.allExp2f.map entryExp2f ++ Mathri.Registry.allExp2fCR.map entryExp2fCR ++
     Mathri.Registry.allExpf.map entryExpf ++ Mathri.Registry.allExpfCR.map entryExpfCR ++
     Mathri.Registry.allExp2.map entryExp2 ++ Mathri.Registry.allExp2CR.map entryExp2CR ++
-    Mathri.Registry.allExp.map entryExp
+    Mathri.Registry.allExp.map entryExp ++ Mathri.Registry.allExpCR.map entryExpCR
 
 /-- The definitions of one function or of one of its SPMD versions: the original, under
 `#if MATHRI_FMA` when it has an FMA, and the FMA-free variant under `#else`. -/

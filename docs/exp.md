@@ -6,7 +6,7 @@ To be measured.
 
 ## Programs
 
-`mathri_exp_p0` evaluates `e^x` as `2^(x/log 2)` (`Mathri/Exp/F64/Fn.lean`). Its kernel reduces `x` by multiples of `log 2/4096` (Cody–Waite), then runs the binary64 `exp2`'s table product and the rest of its main path ([exp2.md](exp2.md)) on `x/log 2`:
+Both functions evaluate `e^x` as `2^(x/log 2)` on one fast path (`Mathri/Exp/F64/Fn.lean`). Its kernel reduces `x` by multiples of `log 2/4096` (Cody–Waite), then runs the binary64 `exp2`'s table product and the rest of its main path ([exp2.md](exp2.md)) on `x/log 2`:
 
     s  = x·INV + 1.5·2^52;  k = s - 1.5·2^52           k = round(4096x/log 2), INV ≈ 4096/log 2
     zh = fma(-k, L2H, x)                               exact
@@ -19,8 +19,16 @@ The word of `s` ends in `k` as that of `exp2`'s `s` does, so the indices and `ie
 
 The ends of the range are irrational, and the program tests `x` against the binary64 values around them: `x ≥ 0x1.62e42fefa39fp9` (the least binary64 above 1024·log 2) and `+∞` give `+∞`; `x ≤ -0x1.74910d52d3052p9` (the greatest binary64 below −1075·log 2) and `-∞` give `+0`; `|x| < 2^-56` gives `1`; NaN gives NaN. The results below 2<sup>-1022</sup> (`x < -0x1.6232bdd7abcd2p9`, about −1022·log 2) are rounded once onto the subnormal grid, as in `exp2`.
 
-So `mathri_exp_p0` is faithful with no axiom. It needs an FMA (`zh`, `z`, `tl` and `fl`); there is no FMA-free variant yet.
+So `mathri_exp_p0` is faithful with no axiom. Both functions need an FMA (`zh`, `z`, `tl` and `fl`); there is no FMA-free variant yet.
 
 ## Correct rounding
 
-The TMD axiom of a correctly rounded `exp` is `Mathri.TMD.exp_tmd` in [`Mathri/Exp/F64/CR/TMD.lean`](../Mathri/Exp/F64/CR/TMD.lean): no binary64 `x` in `(-1075·log 2, 1024·log 2)` with `|x| ≥ 2^-56` has `e^x` within 2<sup>-118</sup>·e<sup>x</sup> of a rounding boundary. CORE-MATH's hard cases of `exp` (`src/binary64/exp/exp.wc`) come no closer than 2<sup>-111.69</sup>·e<sup>x</sup>, and [`tools/tmd_exp.c`](../tools/tmd_exp.c) re-checks the list with MPFR, along with the inputs around the two crossings of tiny inputs with a midpoint and around both ends of the range.
+`mathri_exp_cr` runs the fast path with `exp2`'s Ziv test, and otherwise, and for every subnormal result, an accurate path: a straight-line integer program, `exp2`'s accurate path after a reduction of its own (`Mathri/Exp/F64/CR/AccRed.lean`, `LinRed.lean`):
+
+    A  = m·2^(E-967)                                    the significand and exponent of |x|, A < 2^118
+    P  = ⌊A·I/2^128⌋,  I = ⌊2^148/log 2⌋                 ≈ |x|/log 2·2^128, I from the 192-bit enclosure
+    Y  = 2^139 + P  or  2^139 - 2 - P                   ≈ (x/log 2 + 2048)·2^128, from below
+
+`Y` lies at most 2 units below `(x/log 2 + 2048)·2^128` (`ae64Red_spec`), and `exp2`'s accurate path was proved for any such `Y` (`a64AccY_spec`): it splits `Y` into `ie + i0/64 + u` and computes `2^(x/log 2)` from below, within about 2<sup>-124</sup> relatively, then rounds half up straight into the word of the result. The input sits 2<sup>-127</sup> at most below `x/log 2`, which moves `2^(x/log 2)` by less than 2<sup>-126</sup> relatively, inside the same budget. `ie` stays in range: the binary64 values above −1075·log 2 are at least 2<sup>-100</sup>·log 2 above it (`exp_lo_margin`).
+
+It rests on `Mathri.TMD.exp_tmd` in [`Mathri/Exp/F64/CR/TMD.lean`](../Mathri/Exp/F64/CR/TMD.lean): no binary64 `x` in `(-1075·log 2, 1024·log 2)` with `|x| ≥ 2^-56` has `e^x` within 2<sup>-118</sup>·e<sup>x</sup> of a rounding boundary. CORE-MATH's hard cases of `exp` (`src/binary64/exp/exp.wc`) come no closer than 2<sup>-111.69</sup>·e<sup>x</sup>, and [`tools/tmd_exp.c`](../tools/tmd_exp.c) re-checks the list with MPFR, along with the inputs around the two crossings of tiny inputs with a midpoint and around both ends of the range.
