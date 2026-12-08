@@ -3,7 +3,8 @@
  * NaN, and ±0 must come back bit for bit.  With -DMATHRI_TEST_COS, of a cos against the double cos
  * (no clause on ±0: cos(±0) = 1 is checked like any other value); with -DMATHRI_TEST_TAN, of a tan
  * against the double tan; with -DMATHRI_TEST_EXP2, of an exp2 against the double exp2, where +inf
- * gives +inf, -inf gives +0 and every x >= 128 must give +inf.  Reports the largest error in ulp of the true value
+ * gives +inf, -inf gives +0 and every x >= 128 must give +inf; with -DMATHRI_TEST_EXP, likewise of an exp
+ * against the double exp, with every x >= 0x1.62e43p6 (the least float above 128 log 2) giving +inf.  Reports the largest error in ulp of the true value
  * (Flocq's ulp: the grid spacing at sin(x), 2^-149 below the normal range) and fails if it exceeds
  * 2^p.
  *
@@ -32,6 +33,11 @@
 #elif defined MATHRI_TEST_EXP2
 #define REF exp2
 #define ZERO_KEPT 0
+#define OVF 128.0f
+#elif defined MATHRI_TEST_EXP
+#define REF exp
+#define ZERO_KEPT 0
+#define OVF 0x1.62e43p6f
 #else
 #define REF sin
 #define ZERO_KEPT 1
@@ -59,13 +65,13 @@ static void *run(void *arg) {
       float x = f_of(w);
       float y = FN(x);
       j->n++;
-#ifdef MATHRI_TEST_EXP2
+#ifdef OVF
       if (!isfinite(x)) {
         uint32_t want = isnan(x) ? 0 : (x > 0 ? 0x7f800000u : 0);
         if (isnan(x) ? !isnan(y) : u_of(y) != want) j->special++;
         continue;
       }
-      if (x >= 128) { if (u_of(y) != 0x7f800000u) j->special++; continue; }
+      if (x >= OVF) { if (u_of(y) != 0x7f800000u) j->special++; continue; }
 #else
       if (!isfinite(x)) { if (!isnan(y)) j->special++; continue; }
 #endif

@@ -3,7 +3,8 @@
  * infinities must give NaN, and ±0 must come back as they are.  Build: see tools/check_c.sh.
  * With -DMATHRI_TEST_COS the same for cos, where ±0 give 1 as any finite word; with
  * -DMATHRI_TEST_TAN, for tan; with -DMATHRI_TEST_EXP2, for exp2, where +inf gives +inf and -inf
- * gives +0 (the finite words, overflow included, are checked like any other).
+ * gives +0 (the finite words, overflow included, are checked like any other); with -DMATHRI_TEST_EXP,
+ * likewise for exp.
  */
 #include <math.h>
 #include <mpfr.h>
@@ -28,6 +29,11 @@
 #elif defined MATHRI_TEST_EXP2
 #define MPFR_REF mpfr_exp2
 #define ZERO_KEPT 0
+#define EXP_SPECIALS 1
+#elif defined MATHRI_TEST_EXP
+#define MPFR_REF mpfr_exp
+#define ZERO_KEPT 0
+#define EXP_SPECIALS 1
 #else
 #define MPFR_REF mpfr_sin
 #define ZERO_KEPT 1
@@ -51,7 +57,7 @@ static void *run(void *arg) {
     float xf = f_of(w);
     float yf = FN(xf);
     j->n++;
-#ifdef MATHRI_TEST_EXP2
+#ifdef EXP_SPECIALS
     if (!isfinite(xf)) {
       uint32_t want = isnan(xf) ? 0 : (xf > 0 ? 0x7f800000u : 0);
       if (isnan(xf) ? !isnan(yf) : u_of(yf) != want) j->special++;

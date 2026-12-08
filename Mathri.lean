@@ -19,6 +19,12 @@ import Mathri.Cos.Spec
 import Mathri.Emit.C
 import Mathri.Emit.CVec
 import Mathri.Exp.F32.CR.TMD
+import Mathri.Exp.F32.Fn
+import Mathri.Exp.F32.Inst
+import Mathri.Exp.F32.Kernel
+import Mathri.Exp.F32.Red
+import Mathri.Exp.F32.Spec
+import Mathri.Exp.Spec
 import Mathri.Exp2.F32.CR.TMD
 import Mathri.Exp2.F32.Err
 import Mathri.Exp2.F32.Fn
@@ -84,6 +90,7 @@ import Mathri.Pi.F64.Red
 import Mathri.Pi.F64.Spec
 import Mathri.Pi.Spec
 import Mathri.Real.CosTaylor
+import Mathri.Real.Exp
 import Mathri.Real.Exp2
 import Mathri.Real.PiBounds
 import Mathri.Real.SinTaylor

@@ -377,6 +377,38 @@ def entryExp2fCR (c : Mathri.Exp2.CertifiedExp2fCR) : Entry where
   fma := c.fn.body.hasFma
   nf := .ok none
 
+def entryExpf (c : Mathri.Exp.CertifiedExpf) : Entry where
+  name := c.fn.name
+  code := fun fs => fn1 c.fn fs
+  proto := s!"float {c.fn.name}(float x)"
+  vcode := fun L fs => Vec.fn1 L c.fn fs
+  vproto := Vec.proto1 c.fn.name
+  lanes := Vec.lanes32
+  doc := s!"/* {c.fn.name}: for every finite binary32 x < 128 log 2 the result is finite and
+   |{c.fn.name}(x) - e^x| <= 2^{c.p} ulp(e^x); x > 128 log 2 and +inf give +inf, x < -150 log 2
+   and -inf give +0, NaN gives NaN.
+   Lean: {c.theorem_} */
+"
+  manifest := s!"{c.fn.name} full {c.p}"
+  fma := c.fn.body.hasFma
+  nf := .ok none
+
+def entryExpfCR (c : Mathri.Exp.CertifiedExpfCR) : Entry where
+  name := c.fn.name
+  code := fun fs => fn1 c.fn fs
+  proto := s!"float {c.fn.name}(float x)"
+  vcode := fun L fs => Vec.fn1 L c.fn fs
+  vproto := Vec.proto1 c.fn.name
+  lanes := Vec.lanes32
+  doc := s!"/* {c.fn.name}: for every finite binary32 x < 128 log 2 the result is e^x correctly
+   rounded to nearest-even; x > 128 log 2 and +inf give +inf, x < -150 log 2 and -inf give +0,
+   NaN gives NaN.
+   Lean: {c.theorem_} (axiom: Mathri.TMD.expf_tmd) */
+"
+  manifest := s!"{c.fn.name} full cr"
+  fma := c.fn.body.hasFma
+  nf := .ok none
+
 def entryExp2 (c : Mathri.Exp2.CertifiedExp2) : Entry where
   name := c.fn.name
   code := fun fs => fn1d c.fn fs
@@ -421,6 +453,7 @@ def certified : List Entry :=
     Mathri.Registry.allTanCR.map entryTanCR ++ Mathri.Registry.allPi32.map entryPi32 ++
     Mathri.Registry.allPi64.map entryPi64 ++
     Mathri.Registry.allExp2f.map entryExp2f ++ Mathri.Registry.allExp2fCR.map entryExp2fCR ++
+    Mathri.Registry.allExpf.map entryExpf ++ Mathri.Registry.allExpfCR.map entryExpfCR ++
     Mathri.Registry.allExp2.map entryExp2 ++ Mathri.Registry.allExp2CR.map entryExp2CR
 
 /-- The definitions of one function or of one of its SPMD versions: the original, under

@@ -30,7 +30,7 @@ if [[ $nofma == 1 ]]; then
 fi
 
 # Exhaustive: every finite float with |x| <= M, against libm's double sin (cos for mathri_cosf*, tan
-# for mathri_tanf*, exp2 for mathri_exp2f*); for a correctly rounded function (p = cr), every word against MPFR, bit for bit;
+# for mathri_tanf*, exp2 for mathri_exp2f*, exp for mathri_expf*); for a correctly rounded function (p = cr), every word against MPFR, bit for bit;
 # sinpif, cospif and tanpif on every word against MPFR (tests/exhaustive_pif.c).
 mpfr=${MPFR_PREFIX:-$(brew --prefix 2>/dev/null || print /usr/local)}
 while read -r name M p req; do
@@ -49,6 +49,7 @@ while read -r name M p req; do
   [[ $name == mathri_cosf* ]] && fdef=(-DMATHRI_TEST_COS)
   [[ $name == mathri_tanf* ]] && fdef=(-DMATHRI_TEST_TAN)
   [[ $name == mathri_exp2f* ]] && fdef=(-DMATHRI_TEST_EXP2)
+  [[ $name == mathri_expf* ]] && fdef=(-DMATHRI_TEST_EXP)
   if [[ $p == cr ]]; then
     $CC $CFLAGS -D_POSIX_C_SOURCE=200809L -DFN=$name $fdef -I"$out" -I"$mpfr/include" \
       tests/exhaustive_sinf_cr.c "$out/mathri.o" -L"$mpfr/lib" -lmpfr -lgmp -lpthread \

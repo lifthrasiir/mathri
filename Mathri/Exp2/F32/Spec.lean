@@ -97,9 +97,9 @@ theorem two_rpow_m17 : (2 : ℝ) ^ (-(1 / 2 ^ 17 : ℝ)) ≤ 1 - 1 / 2 ^ 20 := b
   norm_num at h2
   linarith
 
-/-- The kernel's value is in binary32's finite range. -/
+/-- A value within `2^-50` of `2^X` is in binary32's finite range. -/
 theorem e2_range {X y : ℝ} (hX : X ≤ 128 - 1 / 2 ^ 17)
-    (hy : |y - (2 : ℝ) ^ X| ≤ 3 / 2 ^ 53 * (2 : ℝ) ^ X) :
+    (hy : |y - (2 : ℝ) ^ X| ≤ 1 / 2 ^ 50 * (2 : ℝ) ^ X) :
     |y| ≤ (Model.posMaxFinite F32.fmt).toReal := by
   rw [F32.posMax_eq]
   have h1 : (2 : ℝ) ^ X ≤ 2 ^ (128 : ℝ) * (1 - 1 / 2 ^ 20) := by
@@ -114,8 +114,8 @@ theorem e2_range {X y : ℝ} (hX : X ≤ 128 - 1 / 2 ^ 17)
   have hy1 := (abs_le.1 hy).1
   have hy2 := (abs_le.1 hy).2
   have hy0 : 0 ≤ y := by
-    have : 3 / 2 ^ 53 * (2 : ℝ) ^ X ≤ 2 ^ X := by
-      have : (3 : ℝ) / 2 ^ 53 ≤ 1 := by norm_num
+    have : 1 / 2 ^ 50 * (2 : ℝ) ^ X ≤ 2 ^ X := by
+      have : (1 : ℝ) / 2 ^ 50 ≤ 1 := by norm_num
       nlinarith
     linarith
   rw [abs_of_nonneg hy0]
@@ -131,7 +131,8 @@ theorem e2Main {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hI : E2Inst W c1 c2 c3 c4 c
       F32.val (rndF (e2KerF W x)) = Model.roundAt F32.fmt (val (e2KerF W x)) ∧
       |val (e2KerF W x) - (2 : ℝ) ^ F32.val x| ≤ Mathri.TMD.exp2fB (F32.val x) := by
   obtain ⟨hf, hb⟩ := e2Ker_spec hI hx hlo hhi
-  obtain ⟨f', v'⟩ := rnd_spec_max hf (e2_range (f32_lt_128 hx hhi) hb)
+  obtain ⟨f', v'⟩ := rnd_spec_max hf (e2_range (f32_lt_128 hx hhi) (hb.trans
+    (mul_le_mul_of_nonneg_right (by norm_num) (Mathri.Real.two_rpow_pos _).le)))
   exact ⟨f', v', hb⟩
 
 theorem e2_faithful_of {X y : ℝ} (hy : |y - (2 : ℝ) ^ X| ≤ Mathri.TMD.exp2fB X) :
