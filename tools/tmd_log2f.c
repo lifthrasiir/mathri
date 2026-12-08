@@ -1,0 +1,102 @@
+/*
+ * The table-maker's-dilemma fact behind the correctly rounded binary32 log2 (`Mathri.TMD.Log2fTMD`).
+ *
+ * For every finite binary32 x > 0 the axiom `log2f_tmd` states one of:
+ *   - x is listed in `log2fHard` with w, and RN(log2 x) is the binary32 word w;
+ *   - x is not listed, and RN(log2 x - b) = RN(log2 x + b) for b = c·2^-53·|log2 x|, where c = 8
+ *     when |x - 1| < 1/32 and c = 2 otherwise (the error bound of the binary64 evaluation of
+ *     `mathri_log2f_cr`).
+ * RN is binary32 rounding to nearest, ties to even.
+ *
+ * This program decides both for each such x with MPFR: log2 x is enclosed in [lo, hi] (128 bits,
+ * directed roundings), b is rounded up from the larger of |lo| and |hi|, and x is listed exactly when
+ * RN(lo - b) != RN(hi + b), which by monotonicity of RN covers the unlisted case. The listed value is
+ * MPFR's log2 x correctly rounded to binary32. It prints the list in the syntax of
+ * `Mathri/Log2/F32/CR/TMD.lean`, so the audit is
+ *
+ *   cc -O2 -o tmd_log2f tools/tmd_log2f.c -lmpfr -lgmp -lpthread
+ *   ./tmd_log2f | diff - <(sed -n '/^-- BEGIN log2fHard/,/^-- END log2fHard/p' Mathri/Log2/F32/CR/TMD.lean)
+ */
+#include <mpfr.h>
+#include <pthread.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define NT 16
+#define MAXE 4096
+#define PHI 0x7f800000u /* the positive finite words are 1 .. PHI - 1 */
+#define CHUNK (1u << 16)
+#define NCHUNK (PHI / CHUNK)
+
+typedef struct { uint32_t x, y; } entry;
+
+static uint32_t next_chunk = 0;
+static pthread_mutex_t mu = PTHREAD_MUTEX_INITIALIZER;
+static entry found[MAXE];
+static int nfound = 0;
+
+static uint32_t f2u(float f) { uint32_t u; memcpy(&u, &f, 4); return u; }
+
+static void *run(void *arg) {
+  (void)arg;
+  mpfr_t x, lo, hi, b, t;
+  mpfr_inits2(128, x, lo, hi, b, t, (mpfr_ptr)0);
+  for (;;) {
+    pthread_mutex_lock(&mu);
+    uint32_t ci = next_chunk++;
+    pthread_mutex_unlock(&mu);
+    if (ci >= NCHUNK) break;
+    for (uint32_t u = ci * CHUNK; u < (ci + 1) * CHUNK; u++) {
+      if (u == 0) continue;
+      float xf; memcpy(&xf, &u, 4);
+      mpfr_set_flt(x, xf, MPFR_RNDN); /* exact */
+      mpfr_log2(lo, x, MPFR_RNDD);
+      mpfr_log2(hi, x, MPFR_RNDU);
+      /* b = c·2^-53·max(|lo|, |hi|), rounded up; c = 8 when |x - 1| < 1/32 (exact in 128 bits) */
+      mpfr_abs(b, lo, MPFR_RNDU);
+      mpfr_abs(t, hi, MPFR_RNDU);
+      if (mpfr_cmp(t, b) > 0) mpfr_set(b, t, MPFR_RNDU);
+      mpfr_sub_ui(t, x, 1, MPFR_RNDN);
+      mpfr_abs(t, t, MPFR_RNDN);
+      int near = mpfr_cmp_d(t, 0x1p-5) < 0;
+      mpfr_mul_2si(b, b, near ? -50 : -52, MPFR_RNDU);
+      mpfr_sub(t, lo, b, MPFR_RNDD);
+      mpfr_add(b, hi, b, MPFR_RNDU);
+      /* mpfr_get_flt rounds correctly to binary32; compare values, not words: at x = 1 the ends
+         are -0 and +0 (the axiom is about reals) */
+      float rl = mpfr_get_flt(t, MPFR_RNDN), rh = mpfr_get_flt(b, MPFR_RNDN);
+      if (rl != rh) {
+        float yf = mpfr_get_flt(lo, MPFR_RNDN);
+        if (f2u(yf) != f2u(mpfr_get_flt(hi, MPFR_RNDN))) {
+          fprintf(stderr, "RN(log2 x) not decided at 0x%08x\n", u); exit(1);
+        }
+        pthread_mutex_lock(&mu);
+        if (nfound >= MAXE) { fprintf(stderr, "too many\n"); exit(1); }
+        found[nfound].x = u; found[nfound].y = f2u(yf); nfound++;
+        pthread_mutex_unlock(&mu);
+      }
+    }
+  }
+  mpfr_clears(x, lo, hi, b, t, (mpfr_ptr)0);
+  mpfr_free_cache();
+  return NULL;
+}
+
+static int cmp(const void *a, const void *b) {
+  uint32_t p = ((const entry *)a)->x, q = ((const entry *)b)->x;
+  return (p > q) - (p < q);
+}
+
+int main(void) {
+  pthread_t th[NT];
+  for (int i = 0; i < NT; i++) pthread_create(&th[i], 0, run, 0);
+  for (int i = 0; i < NT; i++) pthread_join(th[i], 0);
+  qsort(found, nfound, sizeof found[0], cmp);
+  printf("-- BEGIN log2fHard\n");
+  for (int i = 0; i < nfound; i++)
+    printf("  (0x%08x, 0x%08x)%s\n", found[i].x, found[i].y, i + 1 < nfound ? "," : "");
+  printf("-- END log2fHard\n");
+  return 0;
+}

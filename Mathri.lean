@@ -83,6 +83,7 @@ import Mathri.IR.Lin
 import Mathri.IR.LinGen
 import Mathri.IR.LinLimb
 import Mathri.IR.LinMul
+import Mathri.Log2.F32.CR.TMD
 import Mathri.Pi.F32.CR.TMD
 import Mathri.Pi.F32.Err
 import Mathri.Pi.F32.Fn
