@@ -15,6 +15,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_expf_p0_x4` | 15.7 / 1.2 |
 | `mathri_expf_p0_x8` | 22.2 / 1.2 |
 | `mathri_expf_p0_x16` | 26.7 / 1.2 |
+| `mathri_expf_p1` | 9.6 / 1.0 |
+| `mathri_expf_p1_x4` | 9.7 / 0.40 |
+| `mathri_expf_p1_x8` | 15.3 / 0.50 |
+| `mathri_expf_p1_x16` | 16.2 / 0.43 |
 
 Against `mathri_exp2f_*` the reduction costs two multiplications and an addition more; the two exceptions of `mathri_expf_cr` are nested selects in its vector versions.
 
@@ -32,6 +36,19 @@ Against `mathri_exp2f_*` the reduction costs two multiplications and an addition
 The ends of the range are irrational, and the program tests `x` against the binary32 values around them: `x ≥ 0x1.62e43p6` (the least binary32 above 128·log 2) and `+∞` give `+∞`; `x < -0x1.9fe368p6` (the binary32 values at or below −150·log 2) and `-∞` give `+0`; NaN gives NaN.
 
 So `mathri_expf_p0` is faithful with no axiom (0.5000 ulp at most, exhaustively). `mathri_expf_cr` is the same program with the hard cases of its TMD axiom as exceptions. Neither uses an FMA, so each is its own FMA-free program and gives the same bits on every target.
+
+## `p1` in binary32
+
+`mathri_expf_p1` computes in binary32 with FMA where `|x| < 87`, and is `mathri_expf_p0` elsewhere (`Mathri/Exp/F32/P1/Fn.lean`):
+
+    t = fma(x, IL2E, 1.5·2^23);  n = t - 1.5·2^23     n an integer near x/log 2, in the word of t
+    r = fma(n, -LN2L, fma(n, -LN2H, x))              the inner fma exact; |r| ≤ 0.3466
+    p = fma(r, fma(r, … fma(r, c6, c5) …, 1), 1)     ≈ e^r, Horner
+    y = p·2^n                                        2^n from the word of t; exact: a normal result
+
+`IL2E` is RN(1/log 2), `LN2H` RN(log 2) and `LN2L` the binary32 value nearest to the rest, so `LN2H + LN2L` is within 2<sup>-53</sup> of log 2. The coefficients are a relative least-squares fit by [`tools/synth_expf32.py`](../tools/synth_expf32.py), which also writes their certificate (`Mathri/Exp/F32/P1/Cert.lean`): `p` is within 1.56·2<sup>-24</sup>·e<sup>r</sup> of e<sup>r</sup>, rounding included. The rounding of the outer fma and the error of `LN2H + LN2L` change e<sup>r</sup> by a factor within 0.347·2<sup>-24</sup> of 1, so the fast path is within 1.91 ulp of e<sup>x</sup>: `p1`. The exhaustive test finds at most 0.889 ulp.
+
+It uses FMA, and has no FMA-free variant yet: without `MATHRI_FMA` it is not compiled.
 
 ## Correct rounding
 
