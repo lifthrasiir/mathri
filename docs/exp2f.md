@@ -15,6 +15,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_exp2f_p0_x4` | 13.3 / 1.1 |
 | `mathri_exp2f_p0_x8` | 21.2 / 1.1 |
 | `mathri_exp2f_p0_x16` | 25.4 / 1.1 |
+| `mathri_exp2f_p1` | 8.2 / 0.98 |
+| `mathri_exp2f_p1_x4` | 8.5 / 0.37 |
+| `mathri_exp2f_p1_x8` | 14.2 / 0.43 |
+| `mathri_exp2f_p1_x16` | 14.9 / 0.39 |
 
 The six exceptions of `mathri_exp2f_cr` are printed as nested selects, which is what its vector versions pay over `mathri_exp2f_p0`.
 
@@ -32,6 +36,19 @@ The six exceptions of `mathri_exp2f_cr` are printed as nested selects, which is 
 Outside the kernel's range the results are fixed: `x ≥ 128` and `+∞` give `+∞`, `x ≤ -150` and `-∞` give `+0` (2<sup>-150</sup> is the tie between `+0` and the least subnormal, and rounds to the even `+0`), NaN gives NaN.
 
 So `mathri_exp2f_p0` is faithful with no axiom (0.5000 ulp at most, exhaustively). `mathri_exp2f_cr` is the same program with the hard cases of its TMD axiom as exceptions. Neither uses an FMA, so each is its own FMA-free program and gives the same bits on every target.
+
+## `p1` in binary32
+
+`mathri_exp2f_p1` computes in binary32 with FMA where `|x| < 126`, and is `mathri_exp2f_p0` elsewhere (`Mathri/Exp2/F32/P1/Fn.lean`):
+
+    t = x + 1.5·2^23;  r = x - (t - 1.5·2^23)       k = round(x) in the word of t, r = x - k exactly, |r| ≤ 1/2
+    p = fma(r, fma(r, … fma(r, c6, c5) …, c1), 1)    ≈ 2^r, Horner
+    s = ofBits((bits(t) + 127 - bits(1.5·2^23)) << 23)   = 2^k, -126 ≤ k ≤ 126
+    y = p·s                                          exact: a normal result
+
+The coefficients are a relative least-squares fit by [`tools/synth_exp2f32.py`](../tools/synth_exp2f32.py), which also writes their certificate (`Mathri/Exp2/F32/P1/Cert.lean`): with the rounding of each Horner step, `p` is within 1.79·2<sup>-24</sup>·2<sup>r</sup> of 2<sup>r</sup> for `|r| ≤ 1/2`, checked by `interval` against the Taylor series of `exp(r·log 2)` to degree 9 and Mathlib's bound on its tail. The product is exact, as `p ≥ 1` at `k = -126` (`x > -126` is a multiple of 2<sup>-17</sup>). So the fast path is within 1.79 ulp of 2<sup>x</sup>: `p1`. The exhaustive test finds at most 0.948 ulp.
+
+It uses FMA, and has no FMA-free variant yet: without `MATHRI_FMA` it is not compiled.
 
 ## Correct rounding
 

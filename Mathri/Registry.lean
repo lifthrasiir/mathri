@@ -132,7 +132,8 @@ def allTanCR : List Mathri.Tan.CertifiedTanCR := [
 ]
 
 def allExp2f : List Mathri.Exp2.CertifiedExp2f := [
-  Mathri.Exp2.F32.Inst.p0
+  Mathri.Exp2.F32.Inst.p0,
+  Mathri.Exp2.F32.Inst.p1
 ]
 
 def allExp2fCR : List Mathri.Exp2.CertifiedExp2fCR := [

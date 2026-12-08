@@ -42,6 +42,10 @@ import Mathri.Exp2.F32.Err
 import Mathri.Exp2.F32.Fn
 import Mathri.Exp2.F32.Inst
 import Mathri.Exp2.F32.Kernel
+import Mathri.Exp2.F32.P1.Cert
+import Mathri.Exp2.F32.P1.Fn
+import Mathri.Exp2.F32.P1.Poly
+import Mathri.Exp2.F32.P1.Red
 import Mathri.Exp2.F32.Red
 import Mathri.Exp2.F32.Spec
 import Mathri.Exp2.F64.CR.Acc
