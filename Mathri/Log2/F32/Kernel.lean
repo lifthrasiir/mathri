@@ -91,31 +91,6 @@ theorem l2Poly_spec {W : L2Words} {c1 c2 c3 c4 c5 c6 c7 : ℚ} (hI : L2Inst W c1
 
 /-! ## The exact steps -/
 
-set_option maxRecDepth 8000 in
-/-- A positive normal word below `2^62` is finite, of value `wordAbs`. -/
-theorem f64_word {a : ℕ} (h1 : 2 ^ 52 ≤ a) (h2 : a < 2 ^ 62) :
-    Fin64 (ExecFloat.Binary.ofNatBits a : Binary64) ∧
-      val (ExecFloat.Binary.ofNatBits a : Binary64) = wordAbs a := by
-  have hw : ExecFloat.Binary.toNatBits (ExecFloat.Binary.ofNatBits a : Binary64) = a :=
-    ExecFloat.Binary.toNatBits_ofNatBits_of_lt _ (by change _ < 2 ^ 64; omega)
-  have hf : Fin64 (ExecFloat.Binary.ofNatBits a : Binary64) := (fin_iff_word64 _).2 (by rw [hw]; omega)
-  refine ⟨hf, ?_⟩
-  rw [val_word hf (by rw [hw]; omega), hw]
-  simp only [show a < 2 ^ 63 by omega, ↓reduceIte, one_mul]
-  rw [Nat.mod_eq_of_lt (by omega)]
-
-set_option maxRecDepth 8000 in
-/-- A word below `2^53` converts exactly. -/
-theorem cvt_small {a : BitVec 64} (h : a.toNat < 2 ^ 53) :
-    Fin64 (cvt64F a) ∧ val (cvt64F a) = a.toNat := by
-  obtain ⟨hf, hv⟩ := cvt64_spec a
-  refine ⟨hf, ?_⟩
-  rw [hv, BitVec.toInt_eq_toNat_of_lt (by omega)]
-  have := onGrid_of_int (a.toNat : ℤ) 0 (by rw [abs_lt]; constructor <;> omega) (by norm_num)
-  rw [zpow_zero, mul_one] at this
-  push_cast
-  exact roundAt_of_onGrid (by exact_mod_cast this)
-
 /-- `z = x·2^-k` in `[0.7, 1.41]` has 24 significant bits: `z·2^24` is an integer. -/
 theorem z_int {X z : ℝ} (hX : F32.OnGrid X) {k : ℤ} (hzk : z * 2 ^ k = X) (hz : 7 / 10 ≤ z) :
     ∃ N : ℤ, z = N / 2 ^ 24 := by
@@ -142,65 +117,6 @@ theorem z_int {X z : ℝ} (hX : F32.OnGrid X) {k : ℤ} (hzk : z * 2 ^ k = X) (h
   field_simp
 
 /-! ## The kernel -/
-
-/-- `log2 x = k + λ + log2 (1 + w)` for `x = 2^k·z` and `1 + w = z·r`. -/
-theorem l2_decomp {X z r w : ℝ} {k : ℤ} (hz : 0 < z) (hr : 0 < r) (hX : z * 2 ^ k = X)
-    (hw : w = z * r - 1) :
-    Real.logb 2 X = k + -Real.log r / Real.log 2 + Real.logb 2 (1 + w) := by
-  rw [← hX, mul_comm, Mathri.Real.logb2_mul_zpow hz, show 1 + w = z * r by rw [hw]; ring,
-    Real.logb_mul hz.ne' hr.ne', Mathri.Real.logb2_eq r]
-  ring
-
-/-- Near `1`, `x = 2^k·z` with `z ∈ [0.7, 1.41]` has `k = 0`. -/
-theorem l2_k0 {X z : ℝ} {k : ℤ} (hX : z * 2 ^ k = X) (h1 : 7 / 10 ≤ z) (h2 : z ≤ 141 / 100)
-    (hn : |X - 1| < 1 / 32) : k = 0 := by
-  obtain ⟨n1, n2⟩ := abs_lt.1 hn
-  by_contra hk
-  rcases lt_or_gt_of_ne hk with hk | hk
-  · have : (2 : ℝ) ^ k ≤ 2 ^ (-1 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by omega)
-    have : z * 2 ^ k ≤ z * 2 ^ (-1 : ℤ) := mul_le_mul_of_nonneg_left this (by linarith)
-    norm_num at this; linarith
-  · have : (2 : ℝ) ^ (1 : ℤ) ≤ 2 ^ k := zpow_le_zpow_right₀ (by norm_num) (by omega)
-    have : z * 2 ^ (1 : ℤ) ≤ z * 2 ^ k := mul_le_mul_of_nonneg_left this (by linarith)
-    norm_num at this; linarith
-
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8000 in
-/-- `k + Lh`, exact. -/
-theorem l2_s0 {A LH : Binary64} {k : ℤ} {lh : ℚ} {nl : ℤ} (hkf : Fin64 A) (hkv : val A = k)
-    (hk1 : -150 ≤ k) (hk2 : k ≤ 128) (fLh : Fin64 LH) (vLh : val LH = lh)
-    (hlh : |(lh : ℝ)| ≤ 52 / 100) (hnl : (lh : ℝ) = nl / 2 ^ 44) :
-    Fin64 (A + LH) ∧ val (A + LH) = k + lh := by
-  have hlh' := hlh
-  have hs0f : Fin64 (A + LH) := add_fin hkf fLh (by
-    rw [hkv, vLh]
-    have : |(k : ℝ)| ≤ 150 := by rw [abs_le]; constructor <;> exact_mod_cast (by omega)
-    exact (abs_add_le _ _).trans (by linarith [show (150 : ℝ) + 52 / 100 ≤ 2 ^ (1023 : ℤ) by norm_num]))
-  have hs0v : val (A + LH) = k + lh := by
-    rw [add_exact hs0f ?_, hkv, vLh]
-    rw [hkv, vLh]
-    have e : (k : ℝ) + lh = ((k * 2 ^ 44 + nl : ℤ) : ℝ) * 2 ^ (-44 : ℤ) := by
-      rw [hnl]; simp only [Int.cast_add, Int.cast_mul, Int.cast_pow, Int.cast_ofNat]
-      rw [zpow_neg]; norm_num; field_simp
-    rw [e]
-    refine onGrid_of_int _ _ ?_ (by norm_num)
-    have hk' : |(k : ℝ)| ≤ 150 := by rw [abs_le]; constructor <;> exact_mod_cast (by omega)
-    have hn' : |(nl : ℝ)| ≤ 52 / 100 * 2 ^ 44 := by
-      have : (nl : ℝ) = lh * 2 ^ 44 := by rw [hnl]; field_simp
-      rw [this, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2 ^ 44)]
-      exact mul_le_mul_of_nonneg_right hlh' (by norm_num)
-    have : |((k * 2 ^ 44 + nl : ℤ) : ℝ)| < 2 ^ 53 := by
-      have e2 : ((k * 2 ^ 44 + nl : ℤ) : ℝ) = (k : ℝ) * 2 ^ 44 + nl := by
-        simp only [Int.cast_add, Int.cast_mul, Int.cast_pow, Int.cast_ofNat]
-      rw [e2]
-      have h1 : |(k : ℝ) * 2 ^ 44| ≤ 150 * 2 ^ 44 := by
-        rw [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2 ^ 44)]
-        exact mul_le_mul_of_nonneg_right hk' (by norm_num)
-      have h2 := abs_add_le ((k : ℝ) * 2 ^ 44) (nl : ℝ)
-      have h3 : (150 : ℝ) * 2 ^ 44 + 52 / 100 * 2 ^ 44 < 2 ^ 53 := by norm_num
-      linarith
-    exact_mod_cast this
-  exact ⟨hs0f, hs0v⟩
 
 /-- `w = z·R - 1`, exact. -/
 theorem l2_w {Z RR : Binary64} {X z : ℝ} {k : ℤ} {r : ℚ} {nr : ℤ} (hx : F32.OnGrid X)
@@ -307,7 +223,8 @@ theorem l2Ker_spec {W : L2Words} {c1 c2 c3 c4 c5 c6 c7 : ℚ} (hI : L2Inst W c1 
       rw [show (k : ℝ) + 1024 - 1024 = k by ring]
       exact onGrid_int k (by rw [abs_lt]; constructor <;> omega)), vkd', v1024]
     push_cast; ring
-  obtain ⟨hs0f, hs0v⟩ := l2_s0 hkf hkv (by omega) (by omega) fLh vLh hlh hnl
+  obtain ⟨hs0f, hs0v⟩ := l2_s0 hkf hkv (K := 150) (G := 44)
+    (by rw [abs_le]; constructor <;> exact_mod_cast (by omega)) (by norm_num) fLh vLh hlh hnl
   have hr0' : (0 : ℝ) < r := hr0
   have hwb' : |z * r - 1| ≤ 1 / 256 := hwb z hzlo hzhi
   obtain ⟨hWf, hWv⟩ := l2_w (F32.onGrid_val hx) fZ vZ hzx hz7 fR vR hr0' hnr hwb'
