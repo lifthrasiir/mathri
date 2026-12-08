@@ -31,9 +31,10 @@ otherwise.
 
 Lets become `const` locals, and a let whose variable no printed code reads is dropped (the body is
 printed first, so a chain of dead lets goes as a whole); tables become `static const` arrays at the top of the function, one per
-distinct table. A conditional in tail position becomes `if`/`else` with a `return` in
-each arm; elsewhere it is `?:` when its arms are plain expressions, and otherwise `if`/`else`
-assigning a local, so that only the arm taken does its work (every node is pure, so the choice
+distinct table, and so is the pool of binary32 constants that are not cheap to write in place
+(`f32K`). A conditional in tail position becomes `if`/`else` with a `return` in
+each arm; elsewhere it is `?:` when its arms are names, literals or calls of one argument, and
+otherwise `if`/`else` assigning a local, so that only the arm taken does its work (every node is pure, so the choice
 changes the work done, not the result).
 -/
 import Mathri.IR
@@ -107,6 +108,8 @@ structure St where
   /-- The vector printer's masks of 64-bit lanes (`mv_mdxL`), by name or expression; every other
   mask is of 32-bit lanes (`mv_mxL`). -/
   md : Std.HashSet String := {}
+  /-- The scalar printer's pool of binary32 constants of the function: their literals (`f32K`). -/
+  sk : Array String := #[]
 
 abbrev M := StateT St (Except String)
 
@@ -123,6 +126,35 @@ def table (t : String) (len : Nat) (lits : List String) : M String := do
   let v ← fresh
   modify fun st => { st with tabs := st.tabs.push (key, v, s!"static const {t} {v}[{len}] = \{{", ".intercalate lits}};") }
   return v
+
+/-- Whether a binary32 constant costs one instruction where it is written: `0`, a word with one
+nonzero byte (AArch64 `movi`), or a value of AArch64 `fmov`'s immediates `±(16 + m)/16 · 2^e`,
+`0 ≤ m < 16`, `-3 ≤ e ≤ 4`. Any other is built in a general register and moved over (three
+instructions on AArch64), so the printer reads it from the function's pool instead (`f32K`). -/
+def f32Cheap (w : Nat) : Bool :=
+  let e := (w >>> 23) % 256
+  w % 2 ^ 24 == 0 || (w % 2 ^ 19 == 0 && 124 ≤ e && e ≤ 131)
+
+/-- A binary32 constant: its literal where that is cheap (`f32Cheap`), and otherwise an entry of
+the function's pool, `kf<i>`, which holds the same literal (see `skPool`). -/
+def f32K (w : Nat) : M String := do
+  let x ← liftM (m := Except String) (f32Lit w)
+  if f32Cheap w then return x
+  let st ← get
+  let i := (st.sk.findIdx? (· == x)).getD st.sk.size
+  if i == st.sk.size then set { st with sk := st.sk.push x }
+  return s!"kf{i}"
+
+/-- The declarations of a function's pool of binary32 constants: a `static const` array read
+through a pointer the compiler cannot see through (an empty `asm` produces it), so that a constant
+costs one load rather than a sequence of moves through a general register. Every entry is read
+into its local `kf<i>` on entry: loads that run on every path leave the compiler free to compute
+both arms of a conditional and select, which a load through the pointer in one arm would not. -/
+def skPool (sk : Array String) : Array String :=
+  if sk.isEmpty then #[] else
+    #[s!"static const float k_f32_tab[{sk.size}] = \{{", ".intercalate sk.toList}};",
+      "const float *k_f32 = k_f32_tab;", "__asm__(\"\" : \"+r\"(k_f32));"] ++
+      (List.range sk.size).toArray.map fun i => s!"const float kf{i} = k_f32[{i}];"
 
 /-- A binary operator on words of `n` bits. -/
 def binop (n : Nat) (op a b : String) : M String := do
@@ -216,7 +248,7 @@ def funDef (ps : List Ty) (t : Ty) (name : String) (hint : Inline)
     for (ty, j) in t.leaves.zip (List.range t.leaves.length) do fields := fields.push s!"{← tyM ty} r{j};"
     text := s!"struct {cname}_r \{ {" ".intercalate fields.toList} };\n"
   let ps' := if params.isEmpty then "void" else ", ".intercalate params.toList
-  let body' := st'.tabs.map (·.2.2) ++ voids ++ lines
+  let body' := st'.tabs.map (·.2.2) ++ skPool st'.sk ++ voids ++ lines
   let attr := match hint with
     | .hot => "inline __attribute__((always_inline, unused)) "
     | .cold => "__attribute__((noinline, cold, unused)) "
@@ -235,7 +267,7 @@ def expr (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List String)
     let vs := ns.getD (Var.idx i) []
     modify fun st => { st with used := vs.foldl (·.insert ·) st.used }
     return (#[], vs)
-  | .f32 w, _ => return (#[], [← liftM (m := Except String) (f32Lit w)])
+  | .f32 w, _ => return (#[], [← f32K w])
   | @Exp.word _ n w, _ => return (#[], [← liftM (m := Except String) (wordLit n w)])
   | .add a b, ns => do
     let (s1, a) ← expr none a ns
@@ -374,7 +406,8 @@ def expr (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List String)
     let (s2, a) ← expr none a ns
     let (s3, b) ← expr none b ns
     if let ([a1], [b1]) := (a, b) then
-      if s2.isEmpty && s3.isEmpty then return (s1, [s!"({c} ? {a1} : {b1})"])
+      if s2.isEmpty && s3.isEmpty && !a1.contains ' ' && !b1.contains ' ' then
+        return (s1, [s!"({c} ? {a1} : {b1})"])
     -- arms with statements, or a tuple: run only the arm taken, assigning a local per component
     let vs ← t.leaves.mapM fun _ => fresh
     let mut decls := #[]
@@ -644,7 +677,7 @@ structure Printed where
 def defn {Γ : List Ty} {t : Ty} (rty name : String) (body : Exp Γ t) (ns : List (List String))
     (funs : Funs) : Except String (Printed × Funs) := do
   let (lines, st) ← (tail body ns).run { funs }
-  let lines := st.tabs.map (·.2.2) ++ lines
+  let lines := st.tabs.map (·.2.2) ++ skPool st.sk ++ lines
   return (⟨newFuns st.funs funs.size, guarded rty name rty lines⟩, st.funs)
 
 /-- One `float name(float x)` definition. -/

@@ -7,11 +7,11 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | Function | Latency / throughput (ns) |
 |---|---|
 | libm `tanf` | 13.6 / 3.7 |
-| `mathri_tanf_cr` | 16.0 / 5.0 |
+| `mathri_tanf_cr` | 16.6 / 5.0 |
 | `mathri_tanf_cr_x4` | 269 / 62.9 |
 | `mathri_tanf_cr_x8` | 324 / 38.8 |
 | `mathri_tanf_cr_x16` | 393 / 24.1 |
-| `mathri_tanf_p0` | 14.4 / 2.2 |
+| `mathri_tanf_p0` | 15.0 / 2.5 |
 | `mathri_tanf_p0_x4` | 17.8 / 1.7 |
 | `mathri_tanf_p0_x8` | 26.2 / 1.7 |
 | `mathri_tanf_p0_x16` | 36.6 / 1.9 |

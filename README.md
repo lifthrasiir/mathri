@@ -28,14 +28,14 @@ float mathri_sinf_p3_m65536(float x);
 
 | Function | System libm | Correctly Rounded | Faithfully Rounded |
 |----------|-------------|-------------------|--------------------|
-| **[`sinf`](docs/sinf.md)** | 10.1 / 3.4 | 11.2 / 2.0 | 11.7 / 2.5 |
-| **[`cosf`](docs/cosf.md)** | 11.0 / 3.7 | 11.4 / 2.0 | 11.5 / 2.4 |
-| **[`tanf`](docs/tanf.md)** | 13.6 / 3.7 | 16.0 / 5.0 | 14.4 / 2.2 |
-| **[`sinpif`](docs/pif.md)** | 10.4 / 3.9 | 14.4 / 2.7 | 13.7 / 1.5 |
-| **[`cospif`](docs/pif.md)** | 10.5 / 3.9 | 13.3 / 3.1 | 11.8 / 1.5 |
-| **[`tanpif`](docs/pif.md)** | 11.6 / 3.8 | 17.1 / 2.7 | 16.9 / 2.0 |
-| **[`exp2f`](docs/exp2f.md)** | 7.9 / 1.1 | 11.5 / 2.3 | 11.3 / 2.0 |
-| **[`expf`](docs/expf.md)** | 8.1 / 1.1 | 12.7 / 2.7 | 13.0 / 2.2 |
+| **[`sinf`](docs/sinf.md)** | 10.1 / 3.4 | 11.5 / 2.0 | 11.6 / 2.3 |
+| **[`cosf`](docs/cosf.md)** | 11.0 / 3.7 | 11.5 / 2.2 | 11.7 / 2.2 |
+| **[`tanf`](docs/tanf.md)** | 13.6 / 3.7 | 16.6 / 5.0 | 15.0 / 2.5 |
+| **[`sinpif`](docs/pif.md)** | 10.4 / 3.9 | 14.9 / 2.7 | 14.3 / 1.5 |
+| **[`cospif`](docs/pif.md)** | 10.5 / 3.9 | 13.5 / 2.8 | 12.1 / 1.5 |
+| **[`tanpif`](docs/pif.md)** | 11.6 / 3.8 | 17.9 / 2.7 | 17.6 / 2.0 |
+| **[`exp2f`](docs/exp2f.md)** | 7.9 / 1.1 | 12.5 / 2.3 | 11.9 / 2.0 |
+| **[`expf`](docs/expf.md)** | 8.1 / 1.1 | 13.5 / 2.5 | 13.2 / 2.2 |
 | **[`log2f`](docs/log2f.md)** | to be measured | to be measured | to be measured |
 | **[`sin`](docs/sin.md)** | 16.1 / 4.2 | 16.7 / 5.4 | 10.2 / 2.7 |
 | **[`cos`](docs/cos.md)** | 16.5 / 4.4 | 16.9 / 5.5 | 10.9 / 3.5 |

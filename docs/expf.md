@@ -7,11 +7,11 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | Function | Latency / throughput (ns) |
 |---|---|
 | libm `expf` | 8.1 / 1.1 |
-| `mathri_expf_cr` | 12.7 / 2.7 |
+| `mathri_expf_cr` | 13.5 / 2.5 |
 | `mathri_expf_cr_x4` | 16.7 / 1.5 |
 | `mathri_expf_cr_x8` | 25.8 / 1.5 |
 | `mathri_expf_cr_x16` | 32.2 / 1.6 |
-| `mathri_expf_p0` | 13.0 / 2.2 |
+| `mathri_expf_p0` | 13.2 / 2.2 |
 | `mathri_expf_p0_x4` | 15.7 / 1.2 |
 | `mathri_expf_p0_x8` | 22.2 / 1.2 |
 | `mathri_expf_p0_x16` | 26.7 / 1.2 |
