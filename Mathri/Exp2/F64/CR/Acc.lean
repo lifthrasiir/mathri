@@ -60,8 +60,13 @@ def a64Out (R ie' : ℕ) : ℕ :=
   let E := if 1026 ≤ ie' then ie' - 1026 else 0
   (J / 2 ^ a + 1) / 2 + E * 2 ^ 52
 
+/-- The output word from any `Y ≈ (X + 2048)·2^128`: the word of `RN(2^X)` when `Y` is close enough
+from below (`a64AccY_spec`). -/
+def a64AccY (D : A64Data) (Y : ℕ) : ℕ :=
+  a64Out (a64KerY D Y).1 (Y / 2 ^ 128)
+
 /-- **The accurate path**: the word of `RN(2^x)` from the word `w` of `x`. -/
 def a64Acc (D : A64Data) (w : ℕ) : ℕ :=
-  a64Out (a64Ker D w).1 (a64Ker D w).2
+  a64AccY D (a64Red w)
 
 end Mathri.Exp2

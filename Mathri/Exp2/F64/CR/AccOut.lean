@@ -144,12 +144,12 @@ theorem roundAt_mul_of_step {y : ℝ} {e : ℤ} (he : -1074 ≤ e) (h : e = -107
 
 /-- **Rounding half up gives `RN`**: let `z = N·2^(e-k)` lie within `2^-124·s` below `s`, and
 `Q = ⌊(N + 2^(k-1))/2^k⌋`, so that `Q·2^e` is `z` rounded half up at `2^e`. If the binary64 grid
-has spacing `2^e` from `z` up (`e = -1074`, or `z ≥ 2^(e+52)`), `s < 2^(e+53)`, and `s ± 2^-118·s`
-round the same way, then `RN(s) = Q·2^e`. -/
+has spacing `2^e` from `z` up (`e = -1074`, or `z ≥ 2^(e+52)`), `s < 2^(e+54)`, and `s ± 2^-118·s`
+round the same way, then `RN(s) = Q·2^e`. (`s` may pass `2^(e+53)` when `z` is just below it.) -/
 theorem rn_of_halfUp {s : ℝ} {N k Q : ℕ} {e : ℤ} (hs0 : 0 < s) (hk : 1 ≤ k)
     (hz1 : s - s / 2 ^ 124 ≤ (N : ℝ) * 2 ^ (e - k)) (hz2 : (N : ℝ) * 2 ^ (e - k) ≤ s)
     (hQ : Q = (N + 2 ^ (k - 1)) / 2 ^ k) (hQ53 : Q ≤ 2 ^ 53) (he : -1074 ≤ e)
-    (hstep : e = -1074 ∨ (2 : ℝ) ^ (e + 52) ≤ (N : ℝ) * 2 ^ (e - k)) (hsg : s < 2 ^ (e + 53))
+    (hstep : e = -1074 ∨ (2 : ℝ) ^ (e + 52) ≤ (N : ℝ) * 2 ^ (e - k)) (hsg : s < 2 ^ (e + 54))
     (htmd : Model.roundAt fmt (s - s / 2 ^ 118) = Model.roundAt fmt (s + s / 2 ^ 118)) :
     Model.roundAt fmt s = (Q : ℝ) * 2 ^ e := by
   set z := (N : ℝ) * 2 ^ (e - k) with hz
@@ -177,7 +177,7 @@ theorem rn_of_halfUp {s : ℝ} {N k Q : ℕ} {e : ℤ} (hs0 : 0 < s) (hk : 1 ≤
     linarith only [this, e1, e2]
   -- the shift of a tie
   have hsg' : s / 2 ^ 120 < g := by
-    have : (2 : ℝ) ^ (e + 53) = g * 2 ^ 53 := by rw [hg, zpow_add₀ (by norm_num)]; norm_num
+    have : (2 : ℝ) ^ (e + 54) = g * 2 ^ 54 := by rw [hg, zpow_add₀ (by norm_num)]; norm_num
     rw [div_lt_iff₀ (by positivity)]
     linarith only [hsg, this, hg0]
   have hb0 : 0 < s / 2 ^ 120 := by positivity

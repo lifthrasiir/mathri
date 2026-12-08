@@ -2,10 +2,11 @@
 The accurate path of the correctly rounded binary64 `exp2` as a straight-line word program
 (`Mathri.IR.Lin`), proved to compute the Nat model `Mathri.Exp2.a64Acc`.
 
-This file: facts about words, and the reduction (`gRed`). From the word of `x`, it computes
+This file: facts about words, and the reduction. From the word of `x`, `gRedY` computes
 `X = m·2^(E-947)` as the product of the two limbs of `m` and the three limbs of `2^(E-947)`, read from
-a table of powers of two (`powTab`), then `Y = 2^139 ± X` in 5 limbs, and returns the 4 limbs of
-`U = Y mod 2^122`, the word of `i0 = ⌊Y/2^122⌋ mod 64` and the word of `ie' = ⌊Y/2^128⌋`.
+a table of powers of two (`powTab`), then `Y = 2^139 ± X` in 5 limbs. From any such `Y`, `gSplit`
+returns the 4 limbs of `U = Y mod 2^122`, the word of `i0 = ⌊Y/2^122⌋ mod 64` and the word of
+`ie' = ⌊Y/2^128⌋`; the binary64 `exp` shares it, with its own `Y` (`Mathri.Exp.gRedEY`).
 -/
 import Mathri.IR.LinMul
 import Mathri.Exp2.F64.CR.Acc
@@ -110,8 +111,8 @@ theorem red_i0 (Y : ℕ) : Y / 2 ^ 96 % 2 ^ 32 / 2 ^ 26 % 2 ^ 6 = Y / 2 ^ 122 % 
 
 /-! ## The reduction program -/
 
-/-- The reduction, from the word `xb` of `x`: the 4 limbs of `U`, the words of `i0` and `ie'`. -/
-def gRed (xb : ℕ) : Gen (List ℕ × ℕ × ℕ) := do
+/-- `Y = (x + 2048)·2^128`, from the word `xb` of `x`: 5 limbs. -/
+def gRedY (xb : ℕ) : Gen (List ℕ) := do
   let mask ← Gen.emit (.const 0xffffffff)
   let one ← Gen.emit (.const 1)
   let lo ← Gen.emit (.and xb mask)
@@ -132,7 +133,11 @@ def gRed (xb : ℕ) : Gen (List ℕ × ℕ × ℕ) := do
   let pl ← addRow mask none h139 X
   let mi ← subLimbs mask one h139 X
   let sg ← Gen.emit (.shr xb 63)
-  let Y ← selLimbs sg (mi.take 5) (pl.take 5)
+  selLimbs sg (mi.take 5) (pl.take 5)
+
+/-- The fields of `Y` (5 limbs): the 4 limbs of `U = Y mod 2^122`, the words of
+`i0 = ⌊Y/2^122⌋ mod 64` and `ie' = ⌊Y/2^128⌋`. -/
+def gSplit (Y : List ℕ) : Gen (List ℕ × ℕ × ℕ) := do
   let c26 ← Gen.emit (.const 0x3ffffff)
   let u3 ← Gen.emit (.and (Y.getD 3 0) c26)
   let i1 ← Gen.emit (.shr (Y.getD 3 0) 26)
@@ -140,13 +145,12 @@ def gRed (xb : ℕ) : Gen (List ℕ × ℕ × ℕ) := do
   let i0 ← Gen.emit (.and i1 c63)
   return (Y.take 3 ++ [u3], i0, Y.getD 4 0)
 
-theorem gRed_spec (ρ₀ : Env Γ₀) {xb : ℕ} {W : BitVec 64}
+
+theorem gRedY_spec (ρ₀ : Env Γ₀) {xb : ℕ} {W : BitVec 64}
     (hE : 967 ≤ W.toNat / 2 ^ 52 % 2048) (hE' : W.toNat / 2 ^ 52 % 2048 ≤ 1033) :
-    Spec ρ₀ (gRed xb) (fun vs => Has vs xb W)
-      (fun o vs => Limbs vs o.1 ∧ o.1.length = 4 ∧ lval vs o.1 = a64Red W.toNat % 2 ^ 122 ∧
-        Has vs o.2.1 (BitVec.ofNat 64 (a64Red W.toNat / 2 ^ 122 % 64)) ∧
-        Has vs o.2.2 (BitVec.ofNat 64 (a64Red W.toNat / 2 ^ 128))) := by
-  unfold gRed
+    Spec ρ₀ (gRedY xb) (fun vs => Has vs xb W)
+      (fun Y vs => Limbs vs Y ∧ Y.length = 5 ∧ lval vs Y = a64Red W.toNat) := by
+  unfold gRedY
   refine Spec.start fun vs0 hx => ?_
   set E := W.toNat / 2 ^ 52 % 2048 with hEdef
   refine Spec.emit_step (w := 0xffffffff) (fun _ _ => rfl) fun mask vs1 e1 hmask => ?_
@@ -222,28 +226,34 @@ theorem gRed_spec (ρ₀ : Env Γ₀) {xb : ℕ} {W : BitVec 64}
   rw [lval_mono hc1 (by ext_tac), hc3, lval_mono hX1 (by ext_tac), hX3, hc2] at hmi3
   refine Spec.emit_step (w := W >>> 63) (fun vs hv => sem_shr (hx.mono (by ext_tac)) 63)
     fun sg vs20 e20 hsg => ?_
-  refine Spec.gen_step (selLimbs_spec ρ₀ (c := sg) (w := W >>> 63) (mi.take 5) (pl.take 5)
+  refine Spec.last (selLimbs_spec ρ₀ (c := sg) (w := W >>> 63) (mi.take 5) (pl.take 5)
     (by simp [hmi2, hpl2, hc2]))
     (fun vs hv => ⟨hsg.mono hv, Limbs.mono (Limbs.take hmi1 5) (by ext_tac),
       Limbs.mono (Limbs.take hpl1 5) (by ext_tac)⟩)
-    fun Y vs21 e21 ⟨hY1, hY2, hY3⟩ => ?_
+    fun Y vs21 _ ⟨hY1, hY2, hY3⟩ => ?_
   simp only [List.length_take, hmi2, hc2] at hY2
   norm_num only at hY2
+  refine ⟨hY1, hY2, ?_⟩
   -- the value of `Y`
   have hW63 : W.toNat / 2 ^ 63 < 2 := by have := W.isLt; omega
-  have vY : lval vs21 Y = a64Red W.toNat := by
-    rw [hY3, bv_shr, lval_mono (Limbs.take hmi1 5) (by ext_tac), lval_take hmi1,
-      lval_mono (Limbs.take hpl1 5) (by ext_tac), lval_take hpl1, hpl3]
-    unfold a64Red
-    simp only [← hEdef, ← hXV, Nat.mod_eq_of_lt hW63]
-    by_cases hsg' : W.toNat / 2 ^ 63 = 1
-    · rw [ite_t (by omega), ite_t hsg',
-        show lval vs19 mi = (2 ^ 139 - XV) + 2 ^ 160 by norm_num at hmi3 ⊢; omega, Nat.add_mod_right]
-      exact Nat.mod_eq_of_lt (by norm_num; omega)
-    · rw [ite_f (by omega), ite_f hsg']
-      exact Nat.mod_eq_of_lt (by norm_num; omega)
-  have hYle := red_lt (w := W.toNat) hE'
-  set YV := a64Red W.toNat with hYV
+  rw [hY3, bv_shr, lval_mono (Limbs.take hmi1 5) (by ext_tac), lval_take hmi1,
+    lval_mono (Limbs.take hpl1 5) (by ext_tac), lval_take hpl1, hpl3]
+  unfold a64Red
+  simp only [← hEdef, ← hXV, Nat.mod_eq_of_lt hW63]
+  by_cases hsg' : W.toNat / 2 ^ 63 = 1
+  · rw [ite_t (by omega), ite_t hsg',
+      show lval vs19 mi = (2 ^ 139 - XV) + 2 ^ 160 by norm_num at hmi3 ⊢; omega, Nat.add_mod_right]
+    exact Nat.mod_eq_of_lt (by norm_num; omega)
+  · rw [ite_f (by omega), ite_f hsg']
+    exact Nat.mod_eq_of_lt (by norm_num; omega)
+
+theorem gSplit_spec (ρ₀ : Env Γ₀) (Y : List ℕ) {YV : ℕ} (hYle : YV ≤ 2 ^ 140) :
+    Spec ρ₀ (gSplit Y) (fun vs => Limbs vs Y ∧ Y.length = 5 ∧ lval vs Y = YV)
+      (fun o vs => Limbs vs o.1 ∧ o.1.length = 4 ∧ lval vs o.1 = YV % 2 ^ 122 ∧
+        Has vs o.2.1 (BitVec.ofNat 64 (YV / 2 ^ 122 % 64)) ∧
+        Has vs o.2.2 (BitVec.ofNat 64 (YV / 2 ^ 128))) := by
+  unfold gSplit
+  refine Spec.start fun vs21 ⟨hY1, hY2, vY⟩ => ?_
   have hY3h := limbs_has hY1 (k := 3) (by omega)
   have vY3 : (vs21.getD (Y.getD 3 0) 0).toNat = YV / 2 ^ 96 % 2 ^ 32 := by
     rw [lval_limb hY1 (by omega), vY]
