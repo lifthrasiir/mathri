@@ -1,15 +1,18 @@
 /-
-The faithful binary64 `sinpi`, `cospi` and `tanpi` (`mathri_{sin,cos,tan}pi_p0`), on the table of
-the binary64 `sin` (`Mathri.Sin.F64.TableData`), with no axiom; and the correctly rounded ones
-(`mathri_{sin,cos,tan}pi_cr`) on the same table, under the axioms of `Mathri.Pi.F64.CR.TMD`.
+The binary64 `sinpi`, `cospi` and `tanpi` on the table of the binary64 `sin`
+(`Mathri.Sin.F64.TableData`): the faithful ones (`mathri_{sin,cos,tan}pi_p0`) and those within
+`2^p` ulps on the other kernels of `sin` and `tan` (`p = 2, 9, 26` for `sinpi` and `cospi`,
+`p = 2, 10, 27` for `tanpi`), with no axiom; and the correctly rounded ones
+(`mathri_{sin,cos,tan}pi_cr`), under the axioms of `Mathri.Pi.F64.CR.TMD`.
 -/
 import Mathri.Pi.F64.Spec
 import Mathri.Pi.F64.CR.Spec
 import Mathri.Sin.F64.TableData
+import Mathri.Tan.F64.Div
 
 namespace Mathri.Pi.F64.Inst
 
-open Mathri.Sin Mathri.Sin.F64.TableData
+open Mathri.Sin Mathri.Sin.F64.TableData Mathri.Cos Mathri.Tan Mathri.IR Mathri.F64 FloatLib.Floats
 
 theorem ker_ok : C64KerPOK (c64FKP T.ws) := c64FKP_ok T_ok d1TabCR_ok
 
@@ -65,5 +68,113 @@ def tanpi_cr : CertifiedPi64 where
   theorem_ := "Mathri.Pi.F64.Inst.tanpi_cr"
   sound := ppTanCRFn_spec ker_ok _
   axiom_ := some "Mathri.TMD.tanpi_tmd, Mathri.TMD.pix_tmd"
+
+/-! ## Within `2^p` ulps
+
+`sinpi` and `cospi` run a kernel of `mathri_sin_p<p>` at the entry `K` or `K + 64`, and `tanpi` the
+quotient kernel of `mathri_tan_p<p>`, each printed as the same C function. -/
+
+/-- `sinpi` on the `sin` kernel `kname`. -/
+def sinK (kname : String) (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) (name : String) :
+    Mathri.IR.Fn1D :=
+  ppFnK (kerCall kname kerIR) .sin name
+
+/-- `cospi` on the `sin` kernel `kname`, at the entry `K + 64`. -/
+def cosK (kname : String) (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) (name : String) :
+    Mathri.IR.Fn1D :=
+  ppFnK (kerCallAt kname kerIR 64#32) .cos name
+
+/-- `tanpi` on the quotient of the `sin` kernel `kname`, as the C function `tname`. -/
+def tanK (tname kname : String) (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64)
+    (name : String) : Mathri.IR.Fn1D :=
+  ppFnK (kerCall tname (tanKerDIR kname kerIR)) .tan name
+
+theorem sinK_spec {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
+    {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {p : ℤ} {ε : ℝ} (hir : D1KerIR kerIR ker)
+    (hk : D1KerOK ker p ε) (hε : 1 / 2 ^ 102 ≤ ε) (hp : 0 ≤ p) (kname name : String) :
+    PiSpec64 .sin (sinK kname kerIR name).run (some p) :=
+  ppFnK_spec .sin (kerCall_eval _ hir) (ppKerOK_sin hk hε) hp name
+
+theorem cosK_spec {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
+    {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {p : ℤ} {ε : ℝ} (hir : D1KerIR kerIR ker)
+    (hk : D1KerOK ker p ε) (hε : 1 / 2 ^ 102 ≤ ε) (hp : 0 ≤ p) (kname name : String) :
+    PiSpec64 .cos (cosK kname kerIR name).run (some p) :=
+  ppFnK_spec .cos (kerCallAt_eval _ _ hir) (ppKerOK_cos hk hε) hp name
+
+theorem tanK_spec {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
+    {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {ε E : ℝ} {p : ℤ}
+    (hir : D1KerIR kerIR ker) (hk : D1KerRel ker ε E) (hε : 1 / 2 ^ 102 ≤ ε) (hE0 : 0 ≤ E)
+    (hE : E ≤ 1 / 4)
+    (hb : (2 * E * (1 + 2 * E) + 1 / 2 ^ 53 * (1 + 2 * E * (1 + 2 * E)) + 1 / 2 ^ 139) * 2 ^ 53 ≤
+      2 ^ p) (hp : 0 ≤ p) (tname kname name : String) :
+    PiSpec64 .tan (tanK tname kname kerIR name).run (some p) :=
+  ppFnK_spec .tan (kerCall_eval _ (tanKerDIR_eval kname hir))
+    (ppKerOK_tan (tanKerD_ok hk hε hE0 hE hb)) hp name
+
+def sinpi_p2 : CertifiedPi64 where
+  which := .sin
+  fn := sinK "sin_p2_kernel" (d2KerIR T.ws) "mathri_sinpi_p2"
+  p := some 2
+  theorem_ := "Mathri.Pi.F64.Inst.sinpi_p2"
+  sound := sinK_spec (d2KerIR_eval T.ws) (d2Ker_ok T_ok) (by norm_num) (by norm_num) _ _
+
+def sinpi_p9 : CertifiedPi64 where
+  which := .sin
+  fn := sinK "sin_p9_kernel" (d3KerIR T.ws) "mathri_sinpi_p9"
+  p := some 9
+  theorem_ := "Mathri.Pi.F64.Inst.sinpi_p9"
+  sound := sinK_spec (d3KerIR_eval T.ws) (d3Ker_ok T_ok) (by norm_num) (by norm_num) _ _
+
+def sinpi_p26 : CertifiedPi64 where
+  which := .sin
+  fn := sinK "sin_p26_kernel" (d5KerIR T.ws) "mathri_sinpi_p26"
+  p := some 26
+  theorem_ := "Mathri.Pi.F64.Inst.sinpi_p26"
+  sound := sinK_spec (d5KerIR_eval T.ws) (d5Ker_ok T_ok) (by norm_num) (by norm_num) _ _
+
+def cospi_p2 : CertifiedPi64 where
+  which := .cos
+  fn := cosK "sin_p2_kernel" (d2KerIR T.ws) "mathri_cospi_p2"
+  p := some 2
+  theorem_ := "Mathri.Pi.F64.Inst.cospi_p2"
+  sound := cosK_spec (d2KerIR_eval T.ws) (d2Ker_ok T_ok) (by norm_num) (by norm_num) _ _
+
+def cospi_p9 : CertifiedPi64 where
+  which := .cos
+  fn := cosK "sin_p9_kernel" (d3KerIR T.ws) "mathri_cospi_p9"
+  p := some 9
+  theorem_ := "Mathri.Pi.F64.Inst.cospi_p9"
+  sound := cosK_spec (d3KerIR_eval T.ws) (d3Ker_ok T_ok) (by norm_num) (by norm_num) _ _
+
+def cospi_p26 : CertifiedPi64 where
+  which := .cos
+  fn := cosK "sin_p26_kernel" (d5KerIR T.ws) "mathri_cospi_p26"
+  p := some 26
+  theorem_ := "Mathri.Pi.F64.Inst.cospi_p26"
+  sound := cosK_spec (d5KerIR_eval T.ws) (d5Ker_ok T_ok) (by norm_num) (by norm_num) _ _
+
+def tanpi_p2 : CertifiedPi64 where
+  which := .tan
+  fn := tanK "tan_p2_kernel" "sin_p0_kernel" (d1KerIR T.ws) "mathri_tanpi_p2"
+  p := some 2
+  theorem_ := "Mathri.Pi.F64.Inst.tanpi_p2"
+  sound := tanK_spec (d1KerIR_eval T.ws) (d1Ker_rel T_ok) (by norm_num) (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num) _ _ _
+
+def tanpi_p10 : CertifiedPi64 where
+  which := .tan
+  fn := tanK "tan_p10_kernel" "sin_p9_kernel" (d3KerIR T.ws) "mathri_tanpi_p10"
+  p := some 10
+  theorem_ := "Mathri.Pi.F64.Inst.tanpi_p10"
+  sound := tanK_spec (d3KerIR_eval T.ws) (d3Ker_rel T_ok) (by norm_num) (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num) _ _ _
+
+def tanpi_p27 : CertifiedPi64 where
+  which := .tan
+  fn := tanK "tan_p27_kernel" "sin_p26_kernel" (d5KerIR T.ws) "mathri_tanpi_p27"
+  p := some 27
+  theorem_ := "Mathri.Pi.F64.Inst.tanpi_p27"
+  sound := tanK_spec (d5KerIR_eval T.ws) (d5Ker_rel T_ok) (by norm_num) (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num) _ _ _
 
 end Mathri.Pi.F64.Inst

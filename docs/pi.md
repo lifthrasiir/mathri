@@ -17,6 +17,18 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_sinpi_p0_x2` | 18.9 / 3.0 |
 | `mathri_sinpi_p0_x4` | 28.2 / 3.2 |
 | `mathri_sinpi_p0_x8` | 33.9 / 2.9 |
+| `mathri_sinpi_p2` | 17.4 / 2.7 |
+| `mathri_sinpi_p2_x2` | 18.8 / 2.7 |
+| `mathri_sinpi_p2_x4` | 26.7 / 2.8 |
+| `mathri_sinpi_p2_x8` | 32.5 / 2.8 |
+| `mathri_sinpi_p9` | 16.6 / 2.2 |
+| `mathri_sinpi_p9_x2` | 17.3 / 2.3 |
+| `mathri_sinpi_p9_x4` | 25.1 / 2.5 |
+| `mathri_sinpi_p9_x8` | 29.3 / 2.4 |
+| `mathri_sinpi_p26` | 16.3 / 2.0 |
+| `mathri_sinpi_p26_x2` | 17.5 / 2.2 |
+| `mathri_sinpi_p26_x4` | 24.2 / 2.3 |
+| `mathri_sinpi_p26_x8` | 27.8 / 2.2 |
 | `mathri_cospi_cr` | 20.3 / 6.4 |
 | `mathri_cospi_cr_x2` | 24.6 / 5.5 |
 | `mathri_cospi_cr_x4` | 35.0 / 5.2 |
@@ -25,6 +37,18 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_cospi_p0_x2` | 19.3 / 3.0 |
 | `mathri_cospi_p0_x4` | 28.1 / 3.1 |
 | `mathri_cospi_p0_x8` | 32.7 / 2.9 |
+| `mathri_cospi_p2` | 15.1 / 2.5 |
+| `mathri_cospi_p2_x2` | 18.5 / 2.7 |
+| `mathri_cospi_p2_x4` | 26.6 / 2.8 |
+| `mathri_cospi_p2_x8` | 32.7 / 2.8 |
+| `mathri_cospi_p9` | 13.9 / 2.1 |
+| `mathri_cospi_p9_x2` | 17.3 / 2.3 |
+| `mathri_cospi_p9_x4` | 24.6 / 2.5 |
+| `mathri_cospi_p9_x8` | 29.5 / 2.4 |
+| `mathri_cospi_p26` | 14.1 / 2.2 |
+| `mathri_cospi_p26_x2` | 17.1 / 2.2 |
+| `mathri_cospi_p26_x4` | 24.5 / 2.3 |
+| `mathri_cospi_p26_x8` | 28.2 / 2.2 |
 | `mathri_tanpi_cr` | 35.4 / 19.9 |
 | `mathri_tanpi_cr_x2` | 51.9 / 18.9 |
 | `mathri_tanpi_cr_x4` | 88.5 / 18.6 |
@@ -33,17 +57,29 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_tanpi_p0_x2` | 27.9 / 6.6 |
 | `mathri_tanpi_p0_x4` | 42.2 / 6.6 |
 | `mathri_tanpi_p0_x8` | 59.5 / 6.4 |
+| `mathri_tanpi_p2` | 22.5 / 3.7 |
+| `mathri_tanpi_p2_x2` | 23.8 / 4.2 |
+| `mathri_tanpi_p2_x4` | 33.5 / 4.3 |
+| `mathri_tanpi_p2_x8` | 40.9 / 3.9 |
+| `mathri_tanpi_p10` | 19.0 / 2.7 |
+| `mathri_tanpi_p10_x2` | 20.4 / 2.9 |
+| `mathri_tanpi_p10_x4` | 29.3 / 3.0 |
+| `mathri_tanpi_p10_x8` | 33.7 / 2.9 |
+| `mathri_tanpi_p27` | 19.0 / 2.3 |
+| `mathri_tanpi_p27_x2` | 20.2 / 2.7 |
+| `mathri_tanpi_p27_x4` | 27.9 / 2.7 |
+| `mathri_tanpi_p27_x8` | 34.0 / 2.8 |
 
 ## What is promised
 
-Off the zeros and poles, `p0` is faithful, and `cr` is correctly rounded to nearest-even. At the zeros and poles the result is the word IEEE 754-2019 (9.2.1) gives, as for the [binary32 functions](pif.md):
+Off the zeros and poles, `p0` is faithful, `pN` is within 2<sup>N</sup> ulps, and `cr` is correctly rounded to nearest-even. At the zeros and poles the result is the word IEEE 754-2019 (9.2.1) gives, as for the [binary32 functions](pif.md):
 
 * `sinpi(n)` is a zero with the sign of `x`;
 * `cospi(n + ½)` is `+0`;
 * `tanpi(+n)` is `+0` for even `n` and `-0` for odd `n`, and `tanpi(-n) = -tanpi(n)`;
 * `tanpi(n + ½)` is `+∞` for even `n` and `-∞` for odd `n`.
 
-NaN and infinities give NaN. The statements are `Mathri.Pi.SinPiSpec64`, `CosPiSpec64` and `TanPiSpec64` in [`Mathri/Pi/Spec.lean`](../Mathri/Pi/Spec.lean). `p0` uses no axiom.
+NaN and infinities give NaN. The statements are `Mathri.Pi.SinPiSpec64`, `CosPiSpec64` and `TanPiSpec64` in [`Mathri/Pi/Spec.lean`](../Mathri/Pi/Spec.lean). `p0` and the `pN` use no axiom.
 
 `cr` rests on the axioms in [`Mathri/Pi/F64/CR/TMD.lean`](../Mathri/Pi/F64/CR/TMD.lean): `sinpi_tmd`, `cospi_tmd` and `tanpi_tmd` say that `sin(πa)`, `cos(πa)` and `tan(πa)`, for `2^-60 ≤ a < 2^52`, are never within `2^-120` relative of a rounding boundary, and `pix_tmd` says the same of `πa` below `2^-60` with `2^-110`. `sinpi` and `cospi` use `sinpi_tmd`, `cospi_tmd` and `pix_tmd`, since they share the accurate path; `tanpi` uses `tanpi_tmd` and `pix_tmd`. They are taken from CORE-MATH's lists of hard-to-round inputs (`sinpi.wc`, `cospi.wc`, `tanpi.wc`) with about ten and four bits of margin; [`tools/tmd_pi64.c`](../tools/tmd_pi64.c) checks the lists against the bounds with MPFR.
 
@@ -57,6 +93,23 @@ The functions run on `a = |x|` and, for `sinpi` and `tanpi`, put the sign bit of
 * `rh + rl = t·(π/128)` as a double-double, with `π/128` as two doubles and one FMA for the error of `t·P1`. It is within 2<sup>-102</sup> relative (`Mathri.Pi.ppDD_spec`).
 * At `t = 0` and `K ≡ 0 (mod 64)`, i.e. `2a` an integer, the result is a word of a four-entry table, indexed by `K mod 256 / 64`.
 * Elsewhere the faithful kernel of [`mathri_sin_p0`](sin.md) runs at the table entry `K` (`sinpi`) or `K + 64` (`cospi`). `tanpi` divides the double-doubles of the fast kernel of `mathri_sin_cr` at the two entries, as [`mathri_tan_p0`](tan.md) does.
+
+### `pN`
+
+The `pN` functions are `p0` with another kernel of the binary64 [`sin`](sin.md) and [`tan`](tan.md) families, printed as the same C function: `sinpi` and `cospi` run the kernel of `mathri_sin_p2`, `p9` or `p26` at `K` or `K + 64`, and `tanpi` the quotient kernel of `mathri_tan_p2`, `p10` or `p27`. The reduction is exact and `rh + rl` is within 2<sup>-102</sup> relative, inside what each kernel asks, so each keeps the bound it has in `sin` or `tan`:
+
+| | Kernel | Bound |
+|---|---|---|
+| `mathri_sinpi_p2`, `mathri_cospi_p2` | `mathri_sin_p2`'s | 3.3 ulps |
+| `mathri_sinpi_p9`, `mathri_cospi_p9` | `mathri_sin_p9`'s | 450 ulps |
+| `mathri_sinpi_p26`, `mathri_cospi_p26` | `mathri_sin_p26`'s | 15·2<sup>22</sup> ulps |
+| `mathri_tanpi_p2` | `RN(s/c)`, `mathri_sin_p0`'s kernel | 3.9 ulps |
+| `mathri_tanpi_p10` | `RN(s/c)`, `mathri_sin_p9`'s kernel | 901 ulps |
+| `mathri_tanpi_p27` | `RN(s/c)`, `mathri_sin_p26`'s kernel | 1.9·2<sup>26</sup> ulps |
+
+The program and its proof take the kernel as a parameter with its promise, `PPKerOK` (`Mathri.Pi.ppFnK_spec`). On random inputs the largest errors are 0.85, 63 and 1.4·2<sup>23</sup> ulps for `sinpi` and `cospi`, and 1.9, 30 and 1.3·2<sup>22</sup> ulps for `tanpi`. The double-double reduction now costs about as much as the kernel, so `sinpi` and `cospi` gain less than `sin` does.
+
+### Kernel lower bounds
 
 The kernels ask for `|sin(πa)|` and `|cos(πa)|` of at least 2<sup>-61</sup> when `2a` is not an integer. Near 0, `|sin(πa)| ≥ 2a ≥ 2^-59`. At `a ≥ ¼` a binary64 is a multiple of 2<sup>-54</sup>, so `a` is at least that far from the nearest multiple of ½, and both are at least 2<sup>-53</sup> (`Mathri.Pi.sin_pi_lower64`, `cos_pi_lower64`). The proofs are in `Mathri/Pi/F64*.lean`.
 

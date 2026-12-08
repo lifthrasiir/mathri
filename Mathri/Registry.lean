@@ -190,10 +190,19 @@ def allPi32 : List Mathri.Pi.CertifiedPi32 := [
 
 def allPi64 : List Mathri.Pi.CertifiedPi64 := [
   Mathri.Pi.F64.Inst.sinpi_p0,
+  Mathri.Pi.F64.Inst.sinpi_p2,
+  Mathri.Pi.F64.Inst.sinpi_p9,
+  Mathri.Pi.F64.Inst.sinpi_p26,
   Mathri.Pi.F64.Inst.sinpi_cr,
   Mathri.Pi.F64.Inst.cospi_p0,
+  Mathri.Pi.F64.Inst.cospi_p2,
+  Mathri.Pi.F64.Inst.cospi_p9,
+  Mathri.Pi.F64.Inst.cospi_p26,
   Mathri.Pi.F64.Inst.cospi_cr,
   Mathri.Pi.F64.Inst.tanpi_p0,
+  Mathri.Pi.F64.Inst.tanpi_p2,
+  Mathri.Pi.F64.Inst.tanpi_p10,
+  Mathri.Pi.F64.Inst.tanpi_p27,
   Mathri.Pi.F64.Inst.tanpi_cr
 ]
 

@@ -51,7 +51,9 @@ int main(void){
   C64(cr); C64(cr_acc); C64(p0); C64(p2); C64(p9); C64(p26);
   T64(cr); T64(cr_acc); T64(p0); T64(p2); T64(p10); T64(p27);
 #if MATHRI_FMA
-  PF64(sinpi,cr); PF64(sinpi,p0); PF64(cospi,cr); PF64(cospi,p0); PF64(tanpi,cr); PF64(tanpi,p0);
+  PF64(sinpi,cr); PF64(sinpi,p0); PF64(sinpi,p2); PF64(sinpi,p9); PF64(sinpi,p26);
+  PF64(cospi,cr); PF64(cospi,p0); PF64(cospi,p2); PF64(cospi,p9); PF64(cospi,p26);
+  PF64(tanpi,cr); PF64(tanpi,p0); PF64(tanpi,p2); PF64(tanpi,p10); PF64(tanpi,p27);
   E64(cr); E64(p0);
   X64(cr); X64(p0);
 #endif
