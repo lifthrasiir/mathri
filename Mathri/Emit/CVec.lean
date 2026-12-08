@@ -32,6 +32,13 @@ mask. A function receives the mask of its running lanes (`act`), and a `cold` fu
 slow path) is called as the scalar function on those lanes only. Every node is pure and total
 (a table index is masked into range), so a lane that does not take an arm computes a value that
 is never used, and nothing else.
+
+A long chain `ite c₁ a₁ (ite c₂ a₂ (… d))` of cheap arms (the exceptions of a correctly rounded
+function) is flattened (`chain`): nested, every level would keep its mask and its value live
+across the levels below it, and the spills of 80 exceptions take a stack frame past a page, which
+Darwin probes with a call to `___chkstk_darwin`. Flat, the values are blended into one vector and
+the lanes that are no exception into one mask, from the last exception up (the first takes
+precedence), before `d` runs on the lanes left.
 -/
 import Mathri.Emit.C
 import Mathri.Emit.CVecLayer
@@ -180,6 +187,21 @@ partial def mwidth {Γ : List Ty} {t : Ty} : Exp Γ t → List (List String) →
   | @Exp.ite _ _ _ a _, ns => mwidth a ns
   | _, _ => return 32
 
+/-- An arm cheap enough to compute on every lane: bit operations on variables and constants. -/
+def cheap {Γ : List Ty} {t : Ty} : Exp Γ t → Bool
+  | .var _ | .f32 _ | .word _ | .f64 _ => true
+  | .xor a b | .and a b | .or a b => cheap a && cheap b
+  | .ofBits a | .bits a | .ofBits64 a | .bits64 a | .neg a | .abs a | .neg64 a => cheap a
+  | _ => false
+
+/-- The levels `(cᵢ, aᵢ)` of a chain `ite c₁ a₁ (ite c₂ a₂ (… d))` with cheap arms `aᵢ`, and `d`. -/
+def chain {Γ : List Ty} {t : Ty} : Exp Γ t → List (Exp Γ .bool × Exp Γ t) × Exp Γ t
+  | .ite c a b => if cheap a then let (l, d) := chain b; ((c, a) :: l, d) else ([], .ite c a b)
+  | e => ([], e)
+
+/-- The least number of levels of a chain that is flattened. -/
+def chainMin : Nat := 8
+
 /-- An expression on vectors of `L` lanes, while the lanes of the mask `act` run (`none`: all of
 them): the statements to run first and the C expressions of its scalar components. Every node is
 an operation of the layer (`layer`), lane by lane the scalar one. -/
@@ -263,6 +285,43 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
     if narrow32 then return (s1, [s!"{← op "zext" L (.bv 32)}({g})"])
     return (s1, [g])
   | @Exp.ite _ t c a b, ns => do
+    let (ex, d) := chain (.ite c a b)
+    if ex.length ≥ chainMin && (match t with | .f32 => true | .bv 32 => true | _ => false) then
+      -- flat: `e` the blend of the exceptions' values, `n` the running lanes that are none
+      let ety ← vty L t
+      let sel := s!"mv_sel_{← liftM (m := Except String) (elem t)}x{L}"
+      let e ← fresh
+      let n ← fresh
+      let v ← fresh
+      markW n 32
+      let n0 ← match act with
+        | some m => mconv L m 32
+        | none => pure s!"mv_true_mx{L}()"
+      let mut pre : Array String := #[s!"{mty L 32} {n} = {n0};"]
+      let mut first := true
+      for (ci, ai) in ex.reverse do
+        let (s1, cs) ← one' ci ns
+        let (s2, cv) ← named L .bool cs
+        let cw ← mconv L cv 32
+        let (sa, xa) ← expr L act ai ns
+        let x ← match xa with
+          | [x] => pure x
+          | _ => throw "a chain of more than one component"
+        pre := pre ++ s1 ++ s2 ++ sa
+        pre := pre.push (if first then s!"{ety} {e} = {x};" else s!"{e} = {sel}({cw}, {x}, {e});")
+        first := false
+        pre := pre.push s!"{n} = mv_andn_mx{L}({n}, {cw});"
+      let (sd, xd) ← expr L (some n) d ns
+      let y ← match xd with
+        | [y] => pure y
+        | _ => throw "a chain of more than one component"
+      if sd.isEmpty then pre := pre.push s!"const {ety} {v} = {sel}({n}, {y}, {e});"
+      else
+        pre := pre.push s!"{ety} {v} = {e};"
+        pre := pre ++ #[s!"if (mv_any_mx{L}({n})) \{"] ++ indent (sd.push s!"{v} = {sel}({n}, {y}, {v});") ++
+          #["}"]
+      modify fun st => { st with used := ((st.used.insert n).insert e).insert v }
+      return (pre, [v])
     let (s1, c) ← one' c ns
     let (s2, c) ← named L .bool c
     let wc ← wOf c
