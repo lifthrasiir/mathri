@@ -99,8 +99,9 @@ theorem c64Bits_spec {N : ℕ} (hlo : 2 ^ 162 ≤ N) (hhi : N < 2 ^ 225) (s : Bo
     rw [show ((2 ^ 52 + 0 : ℕ) : ℝ) = 2 ^ 52 by norm_num, show ((2 ^ 53 : ℕ) : ℝ) = 2 ^ 53 by norm_num]
     ring
 
-/-- The word fits in 64 bits. -/
-theorem c64Bits_lt {N : ℕ} (hlo : 2 ^ 162 ≤ N) (hhi : N < 2 ^ 225) (s : Bool) : c64Bits N s < 2 ^ 64 := by
+/-- The word is at most that of `-2`. -/
+theorem c64Bits_le {N : ℕ} (hlo : 2 ^ 162 ≤ N) (hhi : N < 2 ^ 225) (s : Bool) :
+    c64Bits N s ≤ 2 ^ 63 + 1024 * 2 ^ 52 := by
   have hN0 : N ≠ 0 := by positivity
   set L := N.log2 with hL
   have hL2 : L < 225 := (Nat.log2_lt hN0).2 hhi
@@ -115,6 +116,10 @@ theorem c64Bits_lt {N : ℕ} (hlo : 2 ^ 162 ≤ N) (hhi : N < 2 ^ 225) (s : Bool
   unfold c64Bits
   rw [← hL, hH]
   split <;> omega
+
+/-- The word fits in 64 bits. -/
+theorem c64Bits_lt {N : ℕ} (hlo : 2 ^ 162 ≤ N) (hhi : N < 2 ^ 225) (s : Bool) : c64Bits N s < 2 ^ 64 :=
+  lt_of_le_of_lt (c64Bits_le hlo hhi s) (by norm_num)
 
 /-- `±RN` of a fixed-point magnitude with a sign. -/
 theorem roundAt_c64Val (R : ℕ × Bool) :

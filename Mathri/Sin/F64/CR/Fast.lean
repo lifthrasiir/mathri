@@ -84,11 +84,11 @@ theorem c64_fast_rel {k : ℤ} {X r sh sl ch cl rh rl h l : ℝ}
 set_option maxHeartbeats 1000000 in
 set_option maxRecDepth 20000 in
 /-- **Ziv's rounding test.** If `h + l` is within `37·2^-69·|y|` of `y`, `|l| ≤ 2^-12·|y|` and
-`|y| ≥ 2^-61`, then `RN(h + RN(l - e))` and `RN(h + RN(l + e))`, `e = RN(h·2^-63)`, bracket
+`2^-61 ≤ |y| ≤ 2048`, then `RN(h + RN(l - e))` and `RN(h + RN(l + e))`, `e = RN(h·2^-63)`, bracket
 `RN(y)`: when they agree, they are `RN(y)`. -/
 theorem c64_ziv {h l E : Binary64} {y : ℝ} (fh : Fin64 h) (fl : Fin64 l) (fE : Fin64 E)
     (hE : val E = 1 / 2 ^ 63) (hy : |val h + val l - y| ≤ 37 / 2 ^ 69 * |y|)
-    (hl : |val l| ≤ 1 / 2 ^ 12 * |y|) (hlow : 1 / 2 ^ 61 ≤ |y|) (hy1 : |y| ≤ 1)
+    (hl : |val l| ≤ 1 / 2 ^ 12 * |y|) (hlow : 1 / 2 ^ 61 ≤ |y|) (hy1 : |y| ≤ 2048)
     (heq : val (h + (l - h * E)) = val (h + (l + h * E))) :
     Fin64 (h + (l - h * E)) ∧ val (h + (l - h * E)) = Model.roundAt fmt y := by
   have hu := u_eq
@@ -101,7 +101,7 @@ theorem c64_ziv {h l E : Binary64} {y : ℝ} (fh : Fin64 h) (fl : Fin64 l) (fE :
     have := abs_add_le (val h) (val l)
     linarith
   have hHl : 1 / 2 ^ 62 ≤ |val h| := by linarith
-  have hH : |val h| ≤ 2 := by
+  have hH : |val h| ≤ 4100 := by
     have := abs_le_of_sub hy; have := abs_add_le (val h) (val l)
     have := abs_sub_abs_le_abs_sub (val h) (-val l)
     rw [sub_neg_eq_add, abs_neg] at this
@@ -367,7 +367,8 @@ theorem c64FKer_ok {T : D1Tab} (hok : T.ok = true)
           (h + (l + h * ExecFloat.Binary.ofNatBits wE63))) : Binary64) =
           h + (l + h * ExecFloat.Binary.ofNatBits wE63) := ExecFloat.Binary.ofNatBits_toNatBits _
       rw [← h1, ← h2, hbits]
-    exact c64_ziv fh fl fE (by rw [vE]; push_cast; ring) hrel hlr hlow (Real.abs_sin_le_one X)
+    exact c64_ziv fh fl fE (by rw [vE]; push_cast; ring) hrel hlr hlow
+      ((Real.abs_sin_le_one X).trans (by norm_num))
       (by rw [heq])
 
 /-! ## The dispatch -/
