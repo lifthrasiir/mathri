@@ -3,9 +3,13 @@ The binary32 `sinpi`, `cospi` and `tanpi`, on the tables and the kernel of the c
 `sinf` (`Mathri.Sin.F32.CR.Gen`): `mathri_{sin,cos,tan}pif_p0`, faithful with no axiom, and
 `mathri_{sin,cos,tan}pif_cr`, correctly rounded under `Mathri.TMD.{sin,cos,tan}pif_tmd`, with their
 hard cases as exceptions.
+
+And in binary32 arithmetic on the polynomial kernels of `Mathri.Pi.F32.PolyCert`
+(`Mathri.Pi.F32.PolyFn`): `mathri_{sin,cos}pif_p1` and `mathri_tanpif_p3`.
 -/
 import Mathri.Pi.F32.Spec
 import Mathri.Sin.F32.CR.Gen
+import Mathri.Pi.F32.PolyCert
 
 namespace Mathri.Pi.F32.Inst
 
@@ -80,5 +84,43 @@ def tanpif_cr : CertifiedPi32 where
   theorem_ := "Mathri.Pi.F32.Inst.tanpif_cr"
   axiom_ := some "Mathri.TMD.tanpif_tmd"
   sound := pfFn_spec (fn := .tan) (p := none) ⟨inst, sn, cs, zero_ok, tan_hard_ok, tanpif_tmd⟩ _
+
+/-! ## In binary32 arithmetic -/
+
+open Mathri.Pi.F32.PolyCert in
+theorem bound (fn : PiFn) (p : ℤ) (h : match fn with
+    | .tan => (46 / 25 + 107 / 50 : ℝ) + 2 ≤ 2 ^ p ∧ (4 : ℝ) ≤ 2 ^ p
+    | _ => (46 / 25 : ℝ) ≤ 2 ^ p ∧ (37 / 25 : ℝ) ≤ 2 ^ p ∧ (2 : ℝ) ≤ 2 ^ p) :
+    PQBound εs εc εa fn p := by
+  have e : ∀ x : ℝ, x / 2 ^ 24 * 2 ^ 24 = x := fun x => by ring
+  cases fn <;> simp only [PQBound, εs, εc, εa, e] at h ⊢
+  · exact h
+  · exact ⟨h.1, h.2.1⟩
+  · rw [show (46 / 25 / 2 ^ 24 + 107 / 50 / 2 ^ 24 : ℝ) * 2 ^ 24 = 46 / 25 + 107 / 50 by ring]
+    exact h
+
+def sinpif_p1 : CertifiedPi32 where
+  which := .sin
+  fn := pqFn PolyCert.ksIR PolyCert.kcIR wPI32 .sin "mathri_sinpif_p1"
+  p := some 1
+  theorem_ := "Mathri.Pi.F32.Inst.sinpif_p1"
+  sound := pqFn_spec PolyCert.ksIR_ok PolyCert.kcIR_ok PolyCert.ker_ok
+    (bound .sin 1 (by norm_num)) _
+
+def cospif_p1 : CertifiedPi32 where
+  which := .cos
+  fn := pqFn PolyCert.ksIR PolyCert.kcIR wPI32 .cos "mathri_cospif_p1"
+  p := some 1
+  theorem_ := "Mathri.Pi.F32.Inst.cospif_p1"
+  sound := pqFn_spec PolyCert.ksIR_ok PolyCert.kcIR_ok PolyCert.ker_ok
+    (bound .cos 1 (by norm_num)) _
+
+def tanpif_p3 : CertifiedPi32 where
+  which := .tan
+  fn := pqFn PolyCert.ksIR PolyCert.kcIR wPI32 .tan "mathri_tanpif_p3"
+  p := some 3
+  theorem_ := "Mathri.Pi.F32.Inst.tanpif_p3"
+  sound := pqFn_spec PolyCert.ksIR_ok PolyCert.kcIR_ok PolyCert.ker_ok
+    (bound .tan 3 (by norm_num)) _
 
 end Mathri.Pi.F32.Inst

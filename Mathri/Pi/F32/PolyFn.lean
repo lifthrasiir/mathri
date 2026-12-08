@@ -1,0 +1,187 @@
+/-
+The binary32 `pN` `sinpi`, `cospi` and `tanpi`, all in binary32, as MathriIR programs on any pair
+of kernels `ks ≈ sin(πr)`, `kc ≈ cos(πr)` for `|r| ≤ 1/4` (`Mathri.Pi.F32.Poly`):
+
+    ux = bits(x); ax = ux & 0x7fffffff
+    x not finite         → NaN
+    |x| ≥ 2^24           → as `Mathri.Pi.F32.Fn` (`pfBig`)
+    otherwise, on a = |x|, then the sign of x for sinpi and tanpi (`pfSign`):
+      a ≥ 2^23           → an integer of parity ax & 1: sinpi +0, cospi ±1, tanpi ±0
+      a < 2^-16          → sinpi, tanpi: a·PI
+      otherwise          → the reduction `a = T + k/2 + r` of `Mathri.Pi.F32.PolyRed`,
+                           s = ks(r), c = kc(r), then by the quadrant q = 2T + k:
+                             sp = ±(q even ? s : c) + 0,  cp = ±(q even ? c : s) + 0
+                           sinpi sp, cospi cp, tanpi sp/cp.
+
+The `+ 0` turns a zero into `+0`, so the IEEE zeros and poles come out of the same code.
+-/
+import Mathri.Pi.F32.PolyRed
+
+namespace Mathri.Pi
+
+open Mathri.IR FloatLib.Floats
+
+/-! ## The Lean model -/
+
+/-- `±(q even ? u : v) + 0`, negated when bit 1 of `q + j` is set. -/
+def pqSel (q : BitVec 32) (u v : Binary32) (j : BitVec 32) : Binary32 :=
+  ExecFloat.Binary.ofNatBits
+    ((BitVec.ofNat 32 (ExecFloat.Binary.toNatBits
+        (if (q &&& 1#32).toNat < (1#32).toNat then u else v)) ^^^
+      (((q + j) <<< 30) &&& 0x80000000#32)).toNat) + ExecFloat.Binary.ofNatBits 0
+
+/-- The reduced path at `a`. -/
+def pqMain (ks kc : Binary32 → Binary32) (fn : PiFn) (a : Binary32) : Binary32 :=
+  match fn with
+  | .sin => pqSel (pqQ a) (ks (pqR a)) (kc (pqR a)) 0#32
+  | .cos => pqSel (pqQ a) (kc (pqR a)) (ks (pqR a)) 1#32
+  | .tan => pqSel (pqQ a) (ks (pqR a)) (kc (pqR a)) 0#32 /
+      pqSel (pqQ a) (kc (pqR a)) (ks (pqR a)) 1#32
+
+/-- The result at an integer `a ∈ [2^23, 2^24)` of word `ax`, before the sign of `x`. -/
+def pqInt : PiFn → BitVec 32 → Binary32
+  | .sin, _ => ExecFloat.Binary.ofNatBits 0
+  | .cos, ax => ExecFloat.Binary.ofNatBits ((0x3f800000#32 ^^^ ((ax &&& 1#32) <<< 31)).toNat)
+  | .tan, ax => ExecFloat.Binary.ofNatBits (((ax &&& 1#32) <<< 31).toNat)
+
+/-- `2^-16`, below which `sinpi` and `tanpi` give `a·PI`. -/
+def wTiny : Nat := 0x37800000
+
+/-- The path below `2^23`: `a·PI` below `2^-16` for `sinpi` and `tanpi`. -/
+def pqLow (ks kc : Binary32 → Binary32) (wPI : Nat) : PiFn → Binary32 → Binary32
+  | .cos, a => pqMain ks kc .cos a
+  | .sin, a => if a < ExecFloat.Binary.ofNatBits wTiny then a * ExecFloat.Binary.ofNatBits wPI
+      else pqMain ks kc .sin a
+  | .tan, a => if a < ExecFloat.Binary.ofNatBits wTiny then a * ExecFloat.Binary.ofNatBits wPI
+      else pqMain ks kc .tan a
+
+/-- The positive path on `a = |x| < 2^24` of word `ax`. -/
+def pqPos (ks kc : Binary32 → Binary32) (wPI : Nat) (fn : PiFn) (ax : BitVec 32) (a : Binary32) :
+    Binary32 :=
+  if a < c23 then pqLow ks kc wPI fn a else pqInt fn ax
+
+/-- The whole function. -/
+def pqF (ks kc : Binary32 → Binary32) (wPI : Nat) (fn : PiFn) (x : Binary32) : Binary32 :=
+  if (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat <
+      (0x7f800000#32).toNat then
+    if ExecFloat.Binary.abs x < (ExecFloat.Binary.ofNatBits 0x4b800000 : Binary32) then
+      pfSign fn (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))
+        (pqPos ks kc wPI fn (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32)
+          (ExecFloat.Binary.abs x))
+    else pfBig fn (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))
+  else ExecFloat.Binary.ofNatBits (0x7fc00000#32).toNat
+
+/-! ## The program -/
+
+/-- A kernel program on `r` (variable 0) computes `k`. -/
+def PKerIR (kIR : {Γ : List Ty} → Exp (.f32 :: Γ) .f32) (k : Binary32 → Binary32) : Prop :=
+  ∀ {Γ : List Ty} (r : Binary32) (ρ : Env Γ),
+    (kIR (Γ := Γ)).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons r ρ) = k r
+
+/-- `pqSel` on `u`, `v` with `q` at variable 0. -/
+def pqSelIR {Γ : List Ty} (u v : Exp (.u32 :: Γ) .f32) (j : BitVec 32) : Exp (.u32 :: Γ) .f32 :=
+  .add (.ofBits (.xor (.bits (.ite (.ult (.and (.var .zero) (.word 1#32)) (.word 1#32)) u v))
+    (.and (.shl (.iadd (.var .zero) (.word j)) 30) (.word 0x80000000#32)))) (.f32 0)
+
+/-- The reduced path, with `a` at variable 0. -/
+def pqMainIR {Γ : List Ty} (ksIR kcIR : {Γ : List Ty} → Exp (.f32 :: Γ) .f32) (fn : PiFn) :
+    Exp (.f32 :: Γ) .f32 :=
+  .let_ (.add (.var .zero) (.f32 0x4b000000))
+  (.let_ (.sub (.var (.succ .zero)) (.sub (.var .zero) (.f32 0x4b000000)))
+  (.let_ (.add (.add (.var .zero) (.var .zero)) (.f32 0x4b400000))
+  (.let_ (.sub (.var (.succ .zero)) (.mul (.sub (.var .zero) (.f32 0x4b400000)) (.f32 0x3f000000)))
+  (.let_ ksIR
+  (.let_ (.let_ (.var (.succ .zero)) kcIR)
+  (.let_ (.iadd (.shl (.bits (.var (.succ (.succ (.succ (.succ (.succ .zero))))))) 1)
+      (.bits (.var (.succ (.succ (.succ .zero))))))
+    (match fn with
+    | .sin => pqSelIR (.var (.succ (.succ .zero))) (.var (.succ .zero)) 0#32
+    | .cos => pqSelIR (.var (.succ .zero)) (.var (.succ (.succ .zero))) 1#32
+    | .tan => .div (pqSelIR (.var (.succ (.succ .zero))) (.var (.succ .zero)) 0#32)
+        (pqSelIR (.var (.succ .zero)) (.var (.succ (.succ .zero))) 1#32))))))))
+
+theorem pqSelIR_eval {Γ : List Ty} (u v : Exp (.u32 :: Γ) .f32) (j q : BitVec 32) (ρ : Env Γ) :
+    (pqSelIR u v j).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons q ρ) =
+      pqSel q (u.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons q ρ))
+        (v.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons q ρ)) j := by
+  simp only [pqSelIR, Exp.evalP, Env.get, pqSel, decide_eq_true_eq]
+
+theorem pqMainIR_eval {Γ : List Ty} {ksIR kcIR : {Γ : List Ty} → Exp (.f32 :: Γ) .f32}
+    {ks kc : Binary32 → Binary32} (hs : PKerIR ksIR ks) (hc : PKerIR kcIR kc) (fn : PiFn)
+    (a : Binary32) (ρ : Env Γ) :
+    (pqMainIR ksIR kcIR fn).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons a ρ) =
+      pqMain ks kc fn a := by
+  unfold PKerIR at hs hc
+  cases fn <;>
+  · simp only [pqMainIR, Exp.evalP, Env.get, pqSelIR_eval, hs, hc]
+    rfl
+
+/-- The path below `2^23`, with `a` at variable 0. -/
+def pqLowIR {Γ : List Ty} (ksIR kcIR : {Γ : List Ty} → Exp (.f32 :: Γ) .f32) (wPI : Nat) :
+    PiFn → Exp (.f32 :: Γ) .f32
+  | .cos => pqMainIR ksIR kcIR .cos
+  | .sin => .ite (.lt (.var .zero) (.f32 wTiny)) (.mul (.var .zero) (.f32 wPI))
+      (pqMainIR ksIR kcIR .sin)
+  | .tan => .ite (.lt (.var .zero) (.f32 wTiny)) (.mul (.var .zero) (.f32 wPI))
+      (pqMainIR ksIR kcIR .tan)
+
+/-- The integer path, with `a` at variable 0 and `ax` at variable 1. -/
+def pqIntIR {Γ : List Ty} : PiFn → Exp (.f32 :: .u32 :: Γ) .f32
+  | .sin => .f32 0
+  | .cos => .ofBits (.xor (.word 0x3f800000#32) (.shl (.and (.var (.succ .zero)) (.word 1#32)) 31))
+  | .tan => .ofBits (.shl (.and (.var (.succ .zero)) (.word 1#32)) 31)
+
+theorem pqLowIR_eval {Γ : List Ty} {ksIR kcIR : {Γ : List Ty} → Exp (.f32 :: Γ) .f32}
+    {ks kc : Binary32 → Binary32} (hs : PKerIR ksIR ks) (hc : PKerIR kcIR kc) (wPI : Nat)
+    (fn : PiFn) (a : Binary32) (ρ : Env Γ) :
+    (pqLowIR ksIR kcIR wPI fn).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons a ρ) =
+      pqLow ks kc wPI fn a := by
+  cases fn <;> simp only [pqLowIR, pqLow, Exp.evalP, Env.get, pqMainIR_eval hs hc, decide_eq_true_eq]
+
+theorem pqIntIR_eval {Γ : List Ty} (fn : PiFn) (a : Binary32) (ax : BitVec 32) (ρ : Env Γ) :
+    (pqIntIR fn).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons a (.cons ax ρ)) =
+      pqInt fn ax := by
+  cases fn <;> rfl
+
+/-- The positive path, in the context `[ax, ux, x]`. -/
+def pqPosIR (ksIR kcIR : {Γ : List Ty} → Exp (.f32 :: Γ) .f32) (wPI : Nat) (fn : PiFn) :
+    Exp [.u32, .u32, .f32] .f32 :=
+  .let_ (.abs (.var (.succ (.succ .zero))))
+    (.ite (.lt (.var .zero) (.f32 0x4b000000)) (pqLowIR ksIR kcIR wPI fn) (pqIntIR fn))
+
+theorem pqPosIR_eval {ksIR kcIR : {Γ : List Ty} → Exp (.f32 :: Γ) .f32}
+    {ks kc : Binary32 → Binary32} (hs : PKerIR ksIR ks) (hc : PKerIR kcIR kc) (wPI : Nat)
+    (fn : PiFn) (ax ux : BitVec 32) (x : Binary32) :
+    (pqPosIR ksIR kcIR wPI fn).evalP (fun w => ExecFloat.Binary.ofNatBits w)
+        (.cons ax (.cons ux (.cons x .nil))) =
+      pqPos ks kc wPI fn ax (ExecFloat.Binary.abs x) := by
+  simp only [pqPosIR, Exp.evalP, Env.get, pqLowIR_eval hs hc, pqIntIR_eval, decide_eq_true_eq]
+  rfl
+
+/-- The whole program. -/
+def pqIR (ksIR kcIR : {Γ : List Ty} → Exp (.f32 :: Γ) .f32) (wPI : Nat) (fn : PiFn) :
+    Exp [.f32] .f32 :=
+  .let_ (.bits (.var .zero))
+  (.let_ (.and (.var .zero) (.word 0x7fffffff#32))
+    (.ite (.ult (.var .zero) (.word 0x7f800000#32))
+      (.ite (.lt (.abs (.var (.succ (.succ .zero)))) (.f32 0x4b800000))
+        (pfSignIR fn (pqPosIR ksIR kcIR wPI fn))
+        (pfBigIR fn))
+      (.ofBits (.word 0x7fc00000#32))))
+
+/-- The function an instance names. -/
+def pqFn (ksIR kcIR : {Γ : List Ty} → Exp (.f32 :: Γ) .f32) (wPI : Nat) (fn : PiFn)
+    (name : String) : Fn1 :=
+  ⟨name, pqIR ksIR kcIR wPI fn⟩
+
+theorem pqFn_run {ksIR kcIR : {Γ : List Ty} → Exp (.f32 :: Γ) .f32}
+    {ks kc : Binary32 → Binary32} (hs : PKerIR ksIR ks) (hc : PKerIR kcIR kc) (wPI : Nat)
+    (fn : PiFn) (name : String) (x : Binary32) :
+    (pqFn ksIR kcIR wPI fn name).run x = pqF ks kc wPI fn x := by
+  cases fn <;>
+  · unfold pqFn Fn1.run Exp.eval pqIR
+    simp only [pfSignIR, pfBigIR, Exp.evalP, Env.get, decide_eq_true_eq, pqPosIR_eval hs hc]
+    unfold pqF pfSign pfBig
+    rfl
+
+end Mathri.Pi

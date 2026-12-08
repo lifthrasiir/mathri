@@ -44,7 +44,8 @@ int main(void){
   F32(cr); F32(p0); F32(p0_m32768); F32(p3); F32(p3_m32768); F32(p3_m256); F32(p5_m256); F32(p3_cut256); F32(p3_cut4);
   CF32(cr); CF32(p0); CF32(p0_m32768); CF32(p3); CF32(p3_m32768); CF32(p3_m256); CF32(p5_m256);
   TF32(cr); TF32(p0);
-  PF32(sinpif,cr); PF32(sinpif,p0); PF32(cospif,cr); PF32(cospif,p0); PF32(tanpif,cr); PF32(tanpif,p0);
+  PF32(sinpif,cr); PF32(sinpif,p0); PF32(sinpif,p1); PF32(cospif,cr); PF32(cospif,p0);
+  PF32(cospif,p1); PF32(tanpif,cr); PF32(tanpif,p0); PF32(tanpif,p3);
   EF32(cr); EF32(p0);
   XF32(cr); XF32(p0);
   F64(cr); F64(cr_acc); F64(p0); F64(p2); F64(p9); F64(p26); F64(p29_f32);

@@ -17,6 +17,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_sinpif_p0_x4` | 14.2 / 1.0 |
 | `mathri_sinpif_p0_x8` | 21.3 / 1.1 |
 | `mathri_sinpif_p0_x16` | 24.6 / 0.99 |
+| `mathri_sinpif_p1` | 17.6 / 2.5 |
+| `mathri_sinpif_p1_x4` | 15.7 / 0.97 |
+| `mathri_sinpif_p1_x8` | 21.6 / 0.98 |
+| `mathri_sinpif_p1_x16` | 23.8 / 0.91 |
 | `mathri_cospif_cr` | 13.3 / 3.1 |
 | `mathri_cospif_cr_x4` | 19.9 / 2.1 |
 | `mathri_cospif_cr_x8` | 28.4 / 2.0 |
@@ -25,6 +29,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_cospif_p0_x4` | 15.5 / 1.0 |
 | `mathri_cospif_p0_x8` | 20.2 / 1.1 |
 | `mathri_cospif_p0_x16` | 24.3 / 0.98 |
+| `mathri_cospif_p1` | 15.1 / 2.2 |
+| `mathri_cospif_p1_x4` | 14.0 / 0.85 |
+| `mathri_cospif_p1_x8` | 20.6 / 0.87 |
+| `mathri_cospif_p1_x16` | 22.2 / 0.81 |
 | `mathri_tanpif_cr` | 17.1 / 2.7 |
 | `mathri_tanpif_cr_x4` | 40.7 / 5.0 |
 | `mathri_tanpif_cr_x8` | 50.8 / 4.9 |
@@ -33,6 +41,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_tanpif_p0_x4` | 18.6 / 1.6 |
 | `mathri_tanpif_p0_x8` | 26.7 / 1.6 |
 | `mathri_tanpif_p0_x16` | 35.7 / 1.7 |
+| `mathri_tanpif_p3` | 19.1 / 2.8 |
+| `mathri_tanpif_p3_x4` | 17.8 / 1.1 |
+| `mathri_tanpif_p3_x8` | 23.5 / 1.1 |
+| `mathri_tanpif_p3_x16` | 28.1 / 1.1 |
 
 ## What is promised
 
@@ -58,6 +70,40 @@ As the reduction makes no error, the value before the last rounding is within `2
 At the zeros and poles `t` is `±0` and the entry is one of 0, 64, 128 or 192. The kernel then gives `+0` or `±1`, and the quotient `±0` or `±∞`, with the signs above. `pfZeroOK` checks the nine cases by evaluation.
 
 The kernel has no FMA, so each program is its own FMA-free program.
+
+## `pN` in binary32
+
+`mathri_sinpif_p1`, `mathri_cospif_p1` and `mathri_tanpif_p3` compute in binary32 with FMA (`Mathri/Pi/F32/PolyFn.lean`), on the same `a = |x|` and with the same branches at `a ≥ 2^24`, NaN and the sign of `x`.
+
+* At `2^23 ≤ a < 2^24`, `a` is an integer of parity `bits(a) & 1`: `sinpi` gives `+0`, `cospi` `±1` and `tanpi` `±0`.
+* Below `2^-16`, `sinpi` and `tanpi` return `a·PI` (`PI = RN(π)`), within 2 ulp of `sin(πa)` and 4 of `tan(πa)`.
+* Otherwise the reduction is exact in binary32 (`Mathri/Pi/F32/PolyRed.lean`):
+
+      t = a + 2^23;  a1 = a - (t - 2^23)                       -- a1 = a - T, T = round(a)
+      w = (a1 + a1) + 1.5·2^23;  r = a1 - (w - 1.5·2^23)·0.5   -- r = a - T - k/2, |r| ≤ 1/4
+      q = (bits(t) << 1) + bits(w)                             -- 2T + k in the two low bits
+
+  Two kernels give `s ≈ sin(πr)` and `c ≈ cos(πr)` (`Mathri/Pi/F32/Poly.lean`), with `s² = r·r`:
+
+      s = fma(r, PH, fma(r, PL, (r·s²)·Qs(s²)))    -- Qs of degree 2, PH + PL ≈ π
+      c = fma(s², Qc(s²), 1)                       -- Qc of degree 3
+
+  Then `sp = ±(q even ? s : c) + 0` and `cp = ±(q even ? c : s) + 0`, with the signs of the quadrant. `sinpi` returns `sp`, `cospi` `cp` and `tanpi` `sp/cp`.
+
+At the zeros and poles `r = +0`, so `s = 0` and `c = 1` exactly, and the `+ 0` turns `-0` into `+0`. `sp` and `cp` are then `+0` and `±1` with the signs above, and `sp/cp` is the right zero or infinity.
+
+The kernel bounds come from the proof's own error terms: the rounding of each operation, and the distance of `Qs` and `Qc` to the Taylor series of `sin(π√S)/√S` and `cos(π√S)` through `S^5`. `interval` checks them for `S = r² ∈ [0, 1/16]` (`Mathri/Pi/F32/PolyCert.lean`, written by [`tools/synth_pif32.py`](../tools/synth_pif32.py)):
+
+| Kernel | Bound |
+|---|---|
+| `sin(πr)`, `|r| ≥ 2^-39` | 1.84·2^-24 relative |
+| `cos(πr)` | 2.14·2^-24 relative, 1.48·2^-24 absolute |
+
+Every nonzero `r` from `a ≥ 2^-16` is a multiple of `2^-39`. The ulp of `cos(πr) ≥ 1/2` is at least `2^-24`, so `sinpi` and `cospi` are within 1.84 ulp: `p1`. For `tanpi` the two relative errors add, and the division adds one rounding: 5.98 ulp, `p3`. The exhaustive test finds at most 0.996, 1.009 and 2.48 ulp.
+
+Scalar, these are slower than `p0`: the reduction is a chain of eight dependent operations and both polynomials always run, while `p0` evaluates one binary64 kernel on a table. They pay off in the SPMD versions, which have twice the lanes of the binary64 `p0`.
+
+The kernels use FMA, and there is no FMA-free variant yet: without `MATHRI_FMA` these three functions are not compiled.
 
 ## Correct rounding
 

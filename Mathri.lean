@@ -117,6 +117,12 @@ import Mathri.Pi.F32.CR.TMD
 import Mathri.Pi.F32.Err
 import Mathri.Pi.F32.Fn
 import Mathri.Pi.F32.Inst
+import Mathri.Pi.F32.Poly
+import Mathri.Pi.F32.PolyCert
+import Mathri.Pi.F32.PolyFn
+import Mathri.Pi.F32.PolyPos
+import Mathri.Pi.F32.PolyRed
+import Mathri.Pi.F32.PolySpec
 import Mathri.Pi.F32.Red
 import Mathri.Pi.F32.Spec
 import Mathri.Pi.F64.CR.Acc

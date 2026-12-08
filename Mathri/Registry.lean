@@ -181,10 +181,13 @@ def allLog2CR : List Mathri.Log2.CertifiedLog2CR := [
 
 def allPi32 : List Mathri.Pi.CertifiedPi32 := [
   Mathri.Pi.F32.Inst.sinpif_p0,
+  Mathri.Pi.F32.Inst.sinpif_p1,
   Mathri.Pi.F32.Inst.sinpif_cr,
   Mathri.Pi.F32.Inst.cospif_p0,
+  Mathri.Pi.F32.Inst.cospif_p1,
   Mathri.Pi.F32.Inst.cospif_cr,
   Mathri.Pi.F32.Inst.tanpif_p0,
+  Mathri.Pi.F32.Inst.tanpif_p3,
   Mathri.Pi.F32.Inst.tanpif_cr
 ]
 
