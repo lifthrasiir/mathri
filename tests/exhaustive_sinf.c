@@ -12,7 +12,7 @@
  *
  * The double reference is within ~2^-52 relative of sin, i.e. ~2^-28 ulp of binary32: far below
  * what is measured here.  With -DLANES=L, the same of the SPMD FN_xL (tests/lanes32.h).
- * Build: see tools/check_c.sh.
+ * Build: see tools/check_c.py.
  */
 #include <math.h>
 #include <pthread.h>

@@ -13,7 +13,7 @@
  * tests/exhaustive_sinf_cr.c): with r = x mod 2 in [-1, 1] (exact), sinpi(x) = sin(pi r) and
  * cospi(x) = sin(pi (r + 1/2)), each folded into [-1/2, 1/2] exactly, and tanpi = sinpi / cospi, each
  * within 2^-48 relative.
- * Usage: exhaustive_pif p [threads].  Build: see tools/check_c.sh.
+ * Usage: exhaustive_pif p [threads].  Build: see tools/check_c.py.
  */
 #include <math.h>
 #include <mpfr.h>

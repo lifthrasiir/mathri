@@ -1,6 +1,6 @@
 /* Exhaustive check of a correctly rounded binary32 sin: every one of the 2^32 words against MPFR's
  * sin rounded to binary32 (nearest-even, with binary32's subnormals), bit for bit.  NaN and
- * infinities must give NaN, and ±0 must come back as they are.  Build: see tools/check_c.sh.
+ * infinities must give NaN, and ±0 must come back as they are.  Build: see tools/check_c.py.
  * With -DMATHRI_TEST_COS the same for cos, where ±0 give 1 as any finite word; with
  * -DMATHRI_TEST_TAN, for tan; with -DMATHRI_TEST_EXP2, for exp2, where +inf gives +inf and -inf
  * gives +0 (the finite words, overflow included, are checked like any other); with -DMATHRI_TEST_EXP,

@@ -4,12 +4,12 @@
  * differ).  A second pass gives the L lanes neighbouring words (the branches agree).
  *
  * Sampled (WORDS given): instead of every word, the words of the file WORDS (one token each: a 32-bit
- * word, or a C float literal for its bits; check_c.sh lists the function's constants), each also
+ * word, or a C float literal for its bits; check_c.py lists the function's constants), each also
  * plus and minus 1 and negated, the special words, and NRANDOM random words.  Each is checked as a
  * lane among neighbouring words (the aligned block of L words around it) and as a lane among random
  * words.
  *
- * Usage: vec_sinf THREADS [WORDS NRANDOM]   Build: see tools/check_c.sh (-DFN=name [-DLANES=L]).
+ * Usage: vec_sinf THREADS [WORDS NRANDOM]   Build: see tools/check_c.py (-DFN=name [-DLANES=L]).
  */
 #include <pthread.h>
 #include <stdint.h>

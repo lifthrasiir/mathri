@@ -9,7 +9,7 @@
  * subnormals), bit for bit.
  *
  * Usage: random_pi64 P N THREADS   (P an integer or cr; N inputs per class and thread)
- * Build: see tools/check_c64.sh.
+ * Build: see tools/check_c64.py.
  */
 #include <math.h>
 #include <mpfr.h>

@@ -8,7 +8,7 @@
  * With -DMATHRI_TEST_TAN the function is a tan, and the promise `TanSpec64 f p` the same with tan.
  *
  * Usage: random_sin64 P N THREADS   (P an integer or cr; N inputs per class and thread)
- * Build: see tools/check_c64.sh.
+ * Build: see tools/check_c64.py.
  */
 #include <math.h>
 #include <mpfr.h>

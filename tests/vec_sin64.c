@@ -5,7 +5,7 @@
  * among random words (each lane in turn), and in every lane (with alternating signs), so the rare
  * accurate path runs in one lane or all.
  *
- * Usage: vec_sin64 N THREADS [< sin.wc]   Build: see tools/check_c64.sh (-DFN=name [-DLANES=L]).
+ * Usage: vec_sin64 N THREADS [< sin.wc]   Build: see tools/check_c64.py (-DFN=name [-DLANES=L]).
  */
 #include <math.h>
 #include <pthread.h>

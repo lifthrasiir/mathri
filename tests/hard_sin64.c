@@ -9,7 +9,7 @@
  * inputs only.
  *
  * Usage: hard_sin64 < sin.wc
- * Build: see tools/check_c64.sh (FN names the function).
+ * Build: see tools/check_c64.py (FN names the function).
  */
 #include <math.h>
 #include <stdint.h>

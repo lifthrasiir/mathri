@@ -5,7 +5,7 @@
  * With P = cr the promise is `Log2Spec64CR f`: every finite x > 0 gives log2(x) rounded to nearest-even.
  *
  * Usage: random_log2_64 P N THREADS   (P an integer or cr; N inputs per class and thread)
- * Build: see tools/check_c64.sh.
+ * Build: see tools/check_c64.py.
  */
 #include <math.h>
 #include <mpfr.h>
