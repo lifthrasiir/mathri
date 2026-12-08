@@ -73,7 +73,9 @@ def fns : List Mathri.IR.Fn1 :=
   (Mathri.Registry.allExp2f.filterMap fun c => (pick c none (·.fn.body.hasFma)).map (·.fn)) ++
   (Mathri.Registry.allExp2fCR.filterMap fun c => (pick c none (·.fn.body.hasFma)).map (·.fn)) ++
   (Mathri.Registry.allExpf.filterMap fun c => (pick c none (·.fn.body.hasFma)).map (·.fn)) ++
-  (Mathri.Registry.allExpfCR.filterMap fun c => (pick c none (·.fn.body.hasFma)).map (·.fn))
+  (Mathri.Registry.allExpfCR.filterMap fun c => (pick c none (·.fn.body.hasFma)).map (·.fn)) ++
+  (Mathri.Registry.allLog2f.filterMap fun c => (pick c none (·.fn.body.hasFma)).map (·.fn)) ++
+  (Mathri.Registry.allLog2fCR.filterMap fun c => (pick c none (·.fn.body.hasFma)).map (·.fn))
 
 /-- Every binary64 function a target without FMA has, as it runs there (`Mathri.Registry.fns64`). -/
 def fns64 : List Mathri.IR.Fn1D :=

@@ -47,6 +47,7 @@ import Mathri.Exp.F32.Inst
 import Mathri.Exp2.F32.Inst
 import Mathri.Exp2.F64.Inst
 import Mathri.Exp.F64.Inst
+import Mathri.Log2.F32.Inst
 
 namespace Mathri.Registry
 
@@ -145,6 +146,14 @@ def allExpfCR : List Mathri.Exp.CertifiedExpfCR := [
   Mathri.Exp.F32.Inst.cr
 ]
 
+def allLog2f : List Mathri.Log2.CertifiedLog2f := [
+  Mathri.Log2.F32.Inst.p0
+]
+
+def allLog2fCR : List Mathri.Log2.CertifiedLog2fCR := [
+  Mathri.Log2.F32.Inst.cr
+]
+
 def allExp2 : List Mathri.Exp2.CertifiedExp2 := [
   Mathri.Exp2.F64.Inst.p0
 ]
@@ -184,7 +193,7 @@ def fns : List Mathri.IR.Fn1 :=
   all.map (·.fn) ++ allFull.map (·.fn) ++ allCR.map (·.fn) ++ allCos.map (·.fn) ++
     allCosFull.map (·.fn) ++ allCosCR.map (·.fn) ++ allTanFull.map (·.fn) ++ allTanCR.map (·.fn) ++
     allPi32.map (·.fn) ++ allExp2f.map (·.fn) ++ allExp2fCR.map (·.fn) ++ allExpf.map (·.fn) ++
-    allExpfCR.map (·.fn)
+    allExpfCR.map (·.fn) ++ allLog2f.map (·.fn) ++ allLog2fCR.map (·.fn)
 
 /-- Every certified binary64 function. -/
 def fns64 : List Mathri.IR.Fn1D :=

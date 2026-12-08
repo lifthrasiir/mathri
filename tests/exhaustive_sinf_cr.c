@@ -4,7 +4,8 @@
  * With -DMATHRI_TEST_COS the same for cos, where ±0 give 1 as any finite word; with
  * -DMATHRI_TEST_TAN, for tan; with -DMATHRI_TEST_EXP2, for exp2, where +inf gives +inf and -inf
  * gives +0 (the finite words, overflow included, are checked like any other); with -DMATHRI_TEST_EXP,
- * likewise for exp.  With -DLANES=L, the same of the SPMD FN_xL (tests/lanes32.h).
+ * likewise for exp; with -DMATHRI_TEST_LOG2, for log2, where ±0 give -inf, x < 0 and -inf give NaN
+ * and +inf gives +inf.  With -DLANES=L, the same of the SPMD FN_xL (tests/lanes32.h).
  *
  * MPFR is slow: it is called only when libm's double function does not settle the rounding.  libm is
  * within 2^-48 relative of the true value (a few ulp of binary64), far inside the margin of 2^-20
@@ -43,6 +44,10 @@
 #define REF_D exp
 #define ZERO_KEPT 0
 #define EXP_SPECIALS 1
+#elif defined MATHRI_TEST_LOG2
+#define MPFR_REF mpfr_log2
+#define REF_D log2
+#define ZERO_KEPT 0
 #else
 #define MPFR_REF mpfr_sin
 #define REF_D sin
@@ -96,6 +101,10 @@ static void *run(void *arg) {
       if (isnan(xf) ? !isnan(yf) : u_of(yf) != want) j->special++;
       continue;
     }
+#elif defined MATHRI_TEST_LOG2
+    if (isnan(xf) || xf < 0) { if (!isnan(yf)) j->special++; continue; }
+    if (xf == 0) { if (u_of(yf) != 0xff800000u) j->special++; continue; }
+    if (isinf(xf)) { if (u_of(yf) != 0x7f800000u) j->special++; continue; }
 #else
     if (!isfinite(xf)) { if (!isnan(yf)) j->special++; continue; }
 #endif

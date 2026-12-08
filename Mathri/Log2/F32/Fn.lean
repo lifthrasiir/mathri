@@ -1,0 +1,151 @@
+/-
+The binary32 base-2 logarithm as a MathriIR program, and its Lean model.
+
+    ux = bits(x)
+    0 < x < +∞          → rnd(y), y the binary64 kernel below, or the listed word of an exception
+    x = ±0              → -∞
+    x = +∞              → +∞
+    otherwise           → NaN (x < 0, -∞ and NaN)
+
+The kernel works in binary64, where every positive binary32 is normal. With `OFF` the word of
+`0.7005…` and `u = bits(x) + (2^62 - OFF)`:
+
+    k = ⌊u/2^52⌋ - 1024,  i = ⌊u/2^45⌋ mod 128      x = 2^k·z, z = the word bits(x) - k·2^52
+    w = z·R[i] - 1                                  exact: z has 24 bits, R[i] at most 29
+    p = w·(C1 + w·(C2 + … + w·C7))                  ≈ log2(1 + w)
+    y = (k + Lh[i]) + (p + Ll[i])                   k + Lh[i] exact: Lh[i] is a multiple of 2^-44
+
+so `z` lies in `[OFF, 2·OFF)`, which the index `i` cuts into 128 intervals of `2^45` words, and
+`Lh[i] + Ll[i] ≈ -log2 R[i]` gives `y ≈ k + log2 z = log2 x`. The interval around `1` has
+`R = 1` and `Lh = Ll = 0`, so near `1` the result is `p` alone. It uses no FMA, and it is the same
+program on every target.
+-/
+import Mathri.Log2.Spec
+import Mathri.Exp2.F32.Fn
+
+namespace Mathri.Log2
+
+open Mathri.IR Mathri.F64 FloatLib.Floats
+
+/-- The words of an instance: the binary64 coefficients of `p`, and the three tables. -/
+structure L2Words where
+  wC1 : Nat
+  wC2 : Nat
+  wC3 : Nat
+  wC4 : Nat
+  wC5 : Nat
+  wC6 : Nat
+  wC7 : Nat
+  R : List (BitVec 64)
+  Lh : List (BitVec 64)
+  Ll : List (BitVec 64)
+
+/-- The word of `0.70052…`, the bottom of the range of `z`: the interval of index `76` is centred
+on `1`. -/
+def wOff : Nat := 0x3fe66aaaaaaaaaab
+
+/-- `2^62 - OFF`: adding it to the word of `x` puts `k + 1024` in the top bits. -/
+def wAdd : BitVec 64 := BitVec.ofNat 64 (2 ^ 62 - wOff)
+
+/-- The word of `1024`. -/
+def w1024 : Nat := 0x4090000000000000
+
+/-- The word of `1`. -/
+def wOne : Nat := 0x3ff0000000000000
+
+/-- The binary64 value of a word. -/
+abbrev f64w (w : Nat) : Binary64 := ExecFloat.Binary.ofNatBits w
+
+/-! ## The Lean model -/
+
+/-- The table entry at `i mod #T`. -/
+def l2Tab (T : List (BitVec 64)) (i : BitVec 64) : Binary64 :=
+  ExecFloat.Binary.ofNatBits (T.getD ((i.setWidth 32).toNat % T.length) 0).toNat
+
+/-- `p ≈ log2 (1 + w)`. -/
+def l2PolyF (W : L2Words) (w : Binary64) : Binary64 :=
+  w * (f64w W.wC1 + w * (f64w W.wC2 + w * (f64w W.wC3 + w * (f64w W.wC4 + w * (f64w W.wC5 +
+    w * (f64w W.wC6 + w * f64w W.wC7))))))
+
+/-- The binary64 kernel. -/
+def l2KerF (W : L2Words) (x : Binary32) : Binary64 :=
+  let ix := BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (extF x))
+  let u := ix + wAdd
+  let kk := u >>> 52
+  let iw := u >>> 45
+  let z : Binary64 := ExecFloat.Binary.ofNatBits (ix - (kk <<< 52) + 0x4000000000000000#64).toNat
+  let w := z * l2Tab W.R iw - f64w wOne
+  (cvt64F kk - f64w w1024 + l2Tab W.Lh iw) + (l2PolyF W w + l2Tab W.Ll iw)
+
+/-- The whole function, with the exceptions `ex` (`Mathri.Exp2.e2ExF`). -/
+def l2F (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) (x : Binary32) : Binary32 :=
+  if (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) - 1#32).toNat < (0x7f7fffff#32).toNat then
+    Mathri.Exp2.e2ExF ex (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (rndF (l2KerF W x))
+  else if (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat < (1#32).toNat then
+    ExecFloat.Binary.ofNatBits (0xff800000#32).toNat
+  else if (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) ^^^ 0x7f800000#32).toNat < (1#32).toNat then
+    ExecFloat.Binary.ofNatBits (0x7f800000#32).toNat
+  else ExecFloat.Binary.ofNatBits (0x7fc00000#32).toNat
+
+/-! ## The program -/
+
+/-- A table read at the word `i`. -/
+def l2TabIR {Γ : List Ty} (T : List (BitVec 64)) (i : Exp Γ .u64) : Exp Γ .f64 :=
+  .ofBits64 (.table T (.trunc i))
+
+/-- `p`, with `w` on top of the context. -/
+def l2PolyIR (W : L2Words) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
+  .mul64 (.var .zero) (.add64 (.f64 W.wC1) (.mul64 (.var .zero) (.add64 (.f64 W.wC2)
+    (.mul64 (.var .zero) (.add64 (.f64 W.wC3) (.mul64 (.var .zero) (.add64 (.f64 W.wC4)
+      (.mul64 (.var .zero) (.add64 (.f64 W.wC5) (.mul64 (.var .zero) (.add64 (.f64 W.wC6)
+        (.mul64 (.var .zero) (.f64 W.wC7)))))))))))))
+
+/-- The kernel, in the context `[ux, x]`. -/
+def l2KerIR (W : L2Words) : Exp [.u32, .f32] .f64 :=
+  -- ix: [ux, x]
+  .let_ (.bits64 (.ext (.var (.succ .zero))))
+  -- u: [ix, ux, x]
+  (.let_ (.iadd (.var .zero) (.word wAdd))
+  -- kk: [u, ix, ux, x]
+  (.let_ (.shr (.var .zero) 52)
+  -- iw: [kk, u, ix, ux, x]
+  (.let_ (.shr (.var (.succ .zero)) 45)
+  -- w: [iw, kk, u, ix, ux, x]
+  (.let_ (.sub64 (.mul64
+      (.ofBits64 (.iadd (.isub (.var (.succ (.succ (.succ .zero)))) (.shl (.var (.succ .zero)) 52))
+        (.word 0x4000000000000000#64)))
+      (l2TabIR W.R (.var .zero))) (.f64 wOne))
+  -- [w, iw, kk, u, ix, ux, x]
+    (.add64
+      (.add64 (.sub64 (.cvt64 (.var (.succ (.succ .zero)))) (.f64 w1024))
+        (l2TabIR W.Lh (.var (.succ .zero))))
+      (.add64 (l2PolyIR W) (l2TabIR W.Ll (.var (.succ .zero)))))))))
+
+/-- The whole program. -/
+def l2IR (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) : Exp [.f32] .f32 :=
+  .let_ (.bits (.var .zero))
+  (.ite (.ult (.isub (.var .zero) (.word 1#32)) (.word 0x7f7fffff#32))
+    (Mathri.Exp2.e2ExIR ex (.rnd (l2KerIR W)))
+    (.ite (.ult (.and (.var .zero) (.word 0x7fffffff#32)) (.word 1#32))
+      (.ofBits (.word 0xff800000#32))
+      (.ite (.ult (.xor (.var .zero) (.word 0x7f800000#32)) (.word 1#32))
+        (.ofBits (.word 0x7f800000#32))
+        (.ofBits (.word 0x7fc00000#32)))))
+
+theorem l2KerIR_eval (W : L2Words) (ux : BitVec 32) (x : Binary32) :
+    (l2KerIR W).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) =
+      l2KerF W x := by
+  simp only [l2KerIR, l2PolyIR, l2TabIR, Exp.evalP, Env.get]
+  rfl
+
+/-- The function an instance names. -/
+def l2Fn (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) (name : String) : Fn1 :=
+  ⟨name, l2IR W ex⟩
+
+theorem l2Fn_run (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) (name : String)
+    (x : Binary32) : (l2Fn W ex name).run x = l2F W ex x := by
+  unfold l2Fn Fn1.run Exp.eval l2IR
+  simp only [Exp.evalP, Env.get, Mathri.Exp2.e2ExIR_eval, decide_eq_true_eq, l2KerIR_eval]
+  rfl
+
+end Mathri.Log2

@@ -12,7 +12,7 @@ Only `CertifiedSin`, `CertifiedSinFull`, `CertifiedSinCR`, `CertifiedCos`, `Cert
 `CertifiedCosCR`, `CertifiedTanFull`, `CertifiedTanCR`, `CertifiedSin64`, `CertifiedSin64CR`,
 `CertifiedCos64`, `CertifiedCos64CR`, `CertifiedTan64`, `CertifiedPi32`, `CertifiedExp2f`,
 `CertifiedExp2fCR`, `CertifiedExpf`, `CertifiedExpfCR`, `CertifiedExp2`, `CertifiedExp2CR`,
-`CertifiedExp` and `CertifiedExpCR` values are printed, and
+`CertifiedExp`, `CertifiedExpCR`, `CertifiedLog2f` and `CertifiedLog2fCR` values are printed, and
 building one needs its proof, so this program does not build unless every proof below it does.
 
 FMA: a function whose program has an FMA is printed under `#if MATHRI_FMA` (hardware FMA), followed
@@ -479,6 +479,37 @@ def entryExpCR (c : Mathri.Exp.CertifiedExpCR) : Entry where
   fma := c.fn.body.hasFma
   nf := .ok none
 
+def entryLog2f (c : Mathri.Log2.CertifiedLog2f) : Entry where
+  name := c.fn.name
+  code := fun fs => fn1 c.fn fs
+  proto := s!"float {c.fn.name}(float x)"
+  vcode := fun L fs => Vec.fn1 L c.fn fs
+  vproto := Vec.proto1 c.fn.name
+  lanes := Vec.lanes32
+  doc := s!"/* {c.fn.name}: for every finite binary32 x > 0 the result is finite and
+   |{c.fn.name}(x) - log2(x)| <= 2^{c.p} ulp(log2(x)); +-0 give -inf, x < 0 and -inf give NaN,
+   +inf gives +inf, NaN gives NaN.
+   Lean: {c.theorem_} */
+"
+  manifest := s!"{c.fn.name} full {c.p}"
+  fma := c.fn.body.hasFma
+  nf := .ok none
+
+def entryLog2fCR (c : Mathri.Log2.CertifiedLog2fCR) : Entry where
+  name := c.fn.name
+  code := fun fs => fn1 c.fn fs
+  proto := s!"float {c.fn.name}(float x)"
+  vcode := fun L fs => Vec.fn1 L c.fn fs
+  vproto := Vec.proto1 c.fn.name
+  lanes := Vec.lanes32
+  doc := s!"/* {c.fn.name}: for every finite binary32 x > 0 the result is log2(x) correctly rounded to
+   nearest-even; +-0 give -inf, x < 0 and -inf give NaN, +inf gives +inf, NaN gives NaN.
+   Lean: {c.theorem_} (axiom: Mathri.TMD.log2f_tmd) */
+"
+  manifest := s!"{c.fn.name} full cr"
+  fma := c.fn.body.hasFma
+  nf := .ok none
+
 def certified : List Entry :=
   Mathri.Registry.all.map entry ++ Mathri.Registry.allFull.map entryFull ++ Mathri.Registry.allCR.map entryCR ++
     Mathri.Registry.allCos.map entryCos ++ Mathri.Registry.allCosFull.map entryCosFull ++
@@ -492,7 +523,8 @@ def certified : List Entry :=
     Mathri.Registry.allExp2f.map entryExp2f ++ Mathri.Registry.allExp2fCR.map entryExp2fCR ++
     Mathri.Registry.allExpf.map entryExpf ++ Mathri.Registry.allExpfCR.map entryExpfCR ++
     Mathri.Registry.allExp2.map entryExp2 ++ Mathri.Registry.allExp2CR.map entryExp2CR ++
-    Mathri.Registry.allExp.map entryExp ++ Mathri.Registry.allExpCR.map entryExpCR
+    Mathri.Registry.allExp.map entryExp ++ Mathri.Registry.allExpCR.map entryExpCR ++
+    Mathri.Registry.allLog2f.map entryLog2f ++ Mathri.Registry.allLog2fCR.map entryLog2fCR
 
 /-- The definitions of one function or of one of its SPMD versions: the original, under
 `#if MATHRI_FMA` when it has an FMA, and the FMA-free variant under `#else`. -/

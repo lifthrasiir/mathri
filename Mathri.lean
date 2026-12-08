@@ -85,6 +85,14 @@ import Mathri.IR.LinGen
 import Mathri.IR.LinLimb
 import Mathri.IR.LinMul
 import Mathri.Log2.F32.CR.TMD
+import Mathri.Log2.F32.Err
+import Mathri.Log2.F32.Fn
+import Mathri.Log2.F32.Inst
+import Mathri.Log2.F32.Kernel
+import Mathri.Log2.F32.Red
+import Mathri.Log2.F32.Spec
+import Mathri.Log2.F32.Table
+import Mathri.Log2.Spec
 import Mathri.Pi.F32.CR.TMD
 import Mathri.Pi.F32.Err
 import Mathri.Pi.F32.Fn
@@ -106,6 +114,7 @@ import Mathri.Pi.Spec
 import Mathri.Real.CosTaylor
 import Mathri.Real.Exp
 import Mathri.Real.Exp2
+import Mathri.Real.Log2
 import Mathri.Real.PiBounds
 import Mathri.Real.SinTaylor
 import Mathri.Registry

@@ -63,7 +63,8 @@ while read -r name M p req; do
   if cached $name c $k; then print "$name: passed before"; continue; fi
 
   # Exhaustive: NAME_x$wide on every finite float with |x| <= M, against libm's double sin (cos for
-  # mathri_cosf*, tan for mathri_tanf*, exp2 for mathri_exp2f*, exp for mathri_expf*); for a
+  # mathri_cosf*, tan for mathri_tanf*, exp2 for mathri_exp2f*, exp for mathri_expf*, log2 for
+  # mathri_log2f*); for a
   # correctly rounded function (p = cr), every word against MPFR, bit for bit; sinpif, cospif and
   # tanpif on every word against MPFR (tests/exhaustive_pif.c).
   print -n "$name (x$wide): "
@@ -80,6 +81,7 @@ while read -r name M p req; do
     [[ $name == mathri_tanf* ]] && fdef=(-DMATHRI_TEST_TAN)
     [[ $name == mathri_exp2f* ]] && fdef=(-DMATHRI_TEST_EXP2)
     [[ $name == mathri_expf* ]] && fdef=(-DMATHRI_TEST_EXP)
+    [[ $name == mathri_log2f* ]] && fdef=(-DMATHRI_TEST_LOG2)
     if [[ $p == cr ]]; then
       $CC $CFLAGS -D_POSIX_C_SOURCE=200809L -DFN=$name $fdef -DLANES=$wide -I"$out" -Itests \
         -I"$mpfr/include" tests/exhaustive_sinf_cr.c "$out/mathri.o" -L"$mpfr/lib" -lmpfr -lgmp -lm \

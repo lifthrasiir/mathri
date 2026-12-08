@@ -36,6 +36,7 @@ float mathri_sinf_p3_m65536(float x);
 | **[`tanpif`](docs/pif.md)** | 11.6 / 3.8 | 17.1 / 2.7 | 16.9 / 2.0 |
 | **[`exp2f`](docs/exp2f.md)** | 7.9 / 1.1 | 11.5 / 2.3 | 11.3 / 2.0 |
 | **[`expf`](docs/expf.md)** | 8.1 / 1.1 | 12.7 / 2.7 | 13.0 / 2.2 |
+| **[`log2f`](docs/log2f.md)** | to be measured | to be measured | to be measured |
 | **[`sin`](docs/sin.md)** | 16.1 / 4.2 | 16.7 / 5.4 | 10.2 / 2.7 |
 | **[`cos`](docs/cos.md)** | 16.5 / 4.4 | 16.9 / 5.5 | 10.9 / 3.5 |
 | **[`tan`](docs/tan.md)** | 18.4 / 4.4 | 31.7 / 17.9 | 17.7 / 7.0 |

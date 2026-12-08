@@ -1,6 +1,6 @@
 /* The tables of README.md and docs/: latency (ns per call, each input depending on the previous
  * result) and throughput (ns per element) of every scalar and SPMD function and of the system libm,
- * on |x| <= pi/2. Needs every vector width: AArch64, or x86 with AVX-512F.
+ * on |x| <= pi/2 (log2: on |x|). Needs every vector width: AArch64, or x86 with AVX-512F.
  * With -DMATHRI_NO_FMA it times the FMA-free programs, leaving out the functions that need FMA. */
 #include <stdio.h>
 #include <stdlib.h>
@@ -30,6 +30,7 @@ volatile double sink;
 #define PF64(g,f) S64(mathri_##g##_##f); V64(mathri_##g##_##f##_x2,mathri_f64x2,2); V64(mathri_##g##_##f##_x4,mathri_f64x4,4); V64(mathri_##g##_##f##_x8,mathri_f64x8,8)
 #define EF32(f) S32(mathri_exp2f_##f); V32(mathri_exp2f_##f##_x4,mathri_f32x4,4); V32(mathri_exp2f_##f##_x8,mathri_f32x8,8); V32(mathri_exp2f_##f##_x16,mathri_f32x16,16)
 #define XF32(f) S32(mathri_expf_##f); V32(mathri_expf_##f##_x4,mathri_f32x4,4); V32(mathri_expf_##f##_x8,mathri_f32x8,8); V32(mathri_expf_##f##_x16,mathri_f32x16,16)
+#define LF32(f) S32(mathri_log2f_##f); V32(mathri_log2f_##f##_x4,mathri_f32x4,4); V32(mathri_log2f_##f##_x8,mathri_f32x8,8); V32(mathri_log2f_##f##_x16,mathri_f32x16,16)
 #define E64(f) S64(mathri_exp2_##f); V64(mathri_exp2_##f##_x2,mathri_f64x2,2); V64(mathri_exp2_##f##_x4,mathri_f64x4,4); V64(mathri_exp2_##f##_x8,mathri_f64x8,8)
 #define X64(f) S64(mathri_exp_##f); V64(mathri_exp_##f##_x2,mathri_f64x2,2); V64(mathri_exp_##f##_x4,mathri_f64x4,4); V64(mathri_exp_##f##_x8,mathri_f64x8,8)
 #define T64(f) S64(mathri_tan_##f); V64(mathri_tan_##f##_x2,mathri_f64x2,2); V64(mathri_tan_##f##_x4,mathri_f64x4,4); V64(mathri_tan_##f##_x8,mathri_f64x8,8)
@@ -53,4 +54,7 @@ int main(void){
   E64(cr); E64(p0);
   X64(cr); X64(p0);
 #endif
+  for(int i=0;i<N;i++){ fi[i]=fabsf(fi[i]); di[i]=fabs(di[i]); }
+  S32(log2f);
+  LF32(cr); LF32(p0);
 }

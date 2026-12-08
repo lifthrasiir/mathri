@@ -1,0 +1,32 @@
+# `mathri_log2f_*`: binary32 base-2 logarithm
+
+## Timings
+
+To be measured: `tests/bench_table.c` times `log2f` on `|x|` for the `|x| ≤ π/2` inputs of the other functions.
+
+## Programs
+
+`mathri_log2f_*` evaluate `log2 x` in binary64 and round once to binary32 (`Mathri/Log2/F32/Fn.lean`). On a positive finite `x`, with `ix` the word of `x` converted to binary64:
+
+    u  = ix + (2^62 - OFF)                    OFF = 0x3fe66aaaaaaaaaab, the word of ≈ 0.7
+    k  = (u >> 52) - 1024,  j = (u >> 45) mod 128
+    z  = value of the word ix - (k + 1024)·2^52 + 2^62     x = 2^k·z exactly, z ∈ [0.7, 1.4)
+    w  = z·R[j] - 1                                        exact, |w| ≤ 1/256
+    y  = (k + Lh[j]) + (w·(C1 + w·(C2 + … + w·C7)) + Ll[j])
+
+The 128 intervals of `z` are the binary64 words `OFF + j·2^45`, so `j` and `z` are read off the word with integer operations only (`l2_red` in `Mathri/Log2/F32/Red.lean`). `R[j]` is a multiple of 2<sup>-28</sup> near the reciprocal of the interval's midpoint, which makes `z·R[j]` exact; `Lh[j]` is a multiple of 2<sup>-44</sup> and `Lh[j] + Ll[j]` is within 2<sup>-90</sup> of `-log2 R[j]`, so `k + Lh[j]` is exact. The interval containing 1 has `R = 1` and `Lh = Ll = 0`, and there `y` is the polynomial alone: near `x = 1` the error stays relative to `log2 x`. `Cᵢ` is the binary64 value nearest to (-1)<sup>i+1</sup>/(i·ln 2).
+
+All of it is produced by [`tools/synth_log2f.py`](../tools/synth_log2f.py) and checked by the kernel (`L2Inst` in `Mathri/Log2/F32/Kernel.lean`, with the obligations in `Mathri/Log2/F32/Table.lean`): every table entry against a series enclosure of `log`, the coefficients by a rational bound over the 128-bit enclosure of ln 2. The kernel's error (`l2Ker_spec`) is
+
+* `|y - log2 x| ≤ 7·2^-53·|log2 x| + 8η` when `|x - 1| < 1/32`, where the rounding of `w·P(w)` dominates `log2 x`;
+* `|y - log2 x| ≤ 1.75·2^-53·|log2 x| + 8η` otherwise, where `|log2 x| ≥ 1/32`.
+
+`η = 2^-1075` covers the subnormal binary64 results of the polynomial. A binary32 `x ≠ 1` is at least 2<sup>-24</sup> from 1, so `|log2 x| ≥ 2^-25` and the `8η` fits in the relative bound; at `x = 1` the kernel gives a value within `8η` of 0, which rounds to `+0`.
+
+The other inputs are fixed: `±0` give `-∞`, `x < 0` and `-∞` give NaN, `+∞` gives `+∞`, NaN gives NaN.
+
+So `mathri_log2f_p0` is faithful with no axiom. `mathri_log2f_cr` is the same program with the hard cases of its TMD axiom, of which there are none, as exceptions. Neither uses an FMA, so each is its own FMA-free program and gives the same bits on every target.
+
+## Correct rounding
+
+`mathri_log2f_cr` rests on `Mathri.TMD.log2f_tmd` in [`Mathri/Log2/F32/CR/TMD.lean`](../Mathri/Log2/F32/CR/TMD.lean): the margin `8·2^-53·|log2 x|` when `|x - 1| < 1/32` and `2·2^-53·|log2 x|` otherwise around every positive finite binary32 `x` was decided with MPFR by [`tools/tmd_log2f.c`](../tools/tmd_log2f.c), which finds no hard case (`log2 x` is exact only at powers of two, and those are far from every rounding boundary). The whole function was checked against MPFR on all 2<sup>32</sup> words, bit for bit.
