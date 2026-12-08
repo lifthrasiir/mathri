@@ -92,6 +92,7 @@ import Mathri.Log2.F32.Kernel
 import Mathri.Log2.F32.Red
 import Mathri.Log2.F32.Spec
 import Mathri.Log2.F32.Table
+import Mathri.Log2.F64.CR.TMD
 import Mathri.Log2.Spec
 import Mathri.Pi.F32.CR.TMD
 import Mathri.Pi.F32.Err
