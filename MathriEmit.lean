@@ -463,11 +463,13 @@ def main (args : List String) : IO UInt32 := do
   -- the public names kept
   let abi : System.FilePath := "abi/exports.txt"
   if ← abi.pathExists then
-    let breaks := abiBreaks (← IO.FS.readFile abi) exports
+    -- a checkout may have CRLF line ends
+    let old := (← IO.FS.readFile abi).replace "\r\n" "\n"
+    let breaks := abiBreaks old exports
     if !breaks.isEmpty then
       IO.eprintln s!"{abi}: public names broken:\n{"\n".intercalate breaks}"
       return 1
-    if (← IO.FS.readFile abi) != exports then
+    if old != exports then
       IO.println s!"{abi}: new public names; record them with: cp {dir / "exports.txt"} {abi}"
   else IO.println s!"{abi}: missing; record the public names with: cp {dir / "exports.txt"} {abi}"
   for (name, part) in parts do
