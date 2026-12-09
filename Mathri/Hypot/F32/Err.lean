@@ -10,6 +10,7 @@ and the words of `P`, `Q` and `r`: `+0` at zero, otherwise positive and normal.
 -/
 import Mathri.Hypot.F32.Fn
 import Mathri.F64.Cvt
+import Mathri.F64.Ovf
 import Mathri.F64.Scale
 
 namespace Mathri.Hypot.F32
@@ -83,10 +84,6 @@ theorem sF_spec {x y : Binary32} (hx : F32.Fin32 x) (hy : F32.Fin32 y) :
     generalize (2 : ℝ) ^ (1023 : ℤ) = C at h3 ⊢
     linarith only [h1, h2, h3])
   exact ⟨hf, by rw [sF, add_val hf, vx, vy]⟩
-
-theorem roundAt_nonneg {v : ℝ} (h : 0 ≤ v) : 0 ≤ Model.roundAt fmt v := by
-  have := Model.roundAt_mono fmt h
-  rwa [show Model.roundAt fmt 0 = 0 from roundAt_of_onGrid onGrid_zero] at this
 
 theorem rF_spec {x y : Binary32} (hx : F32.Fin32 x) (hy : F32.Fin32 y) :
     Fin64 (rF x y) ∧ val (rF x y) = Model.roundAt fmt (Real.sqrt (val (sF x y))) ∧

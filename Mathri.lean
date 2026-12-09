@@ -209,10 +209,12 @@ import Mathri.F32.Grid
 import Mathri.F32.Ops
 import Mathri.F32.PiDist
 import Mathri.F32.Sign
+import Mathri.F64.Abs
 import Mathri.F64.Bits
 import Mathri.F64.Cvt
 import Mathri.F64.EFT
 import Mathri.F64.Ops
+import Mathri.F64.Ovf
 import Mathri.F64.PiDist
 import Mathri.F64.Scale
 import Mathri.F64.Sign
