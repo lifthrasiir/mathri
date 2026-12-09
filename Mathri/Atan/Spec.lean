@@ -99,4 +99,97 @@ structure CertifiedAcosfCR where
   theorem_ : String
   sound : AcosSpec32CR fn.run
 
+/-! ## binary64 -/
+
+/-- `atan` on NaN, `±∞` and `±0`. -/
+def AtanEnds64 (f : Binary64 → Binary64) : Prop :=
+  (∀ x : Binary64, ExecFloat.Binary.isNaN x = true → ExecFloat.Binary.isNaN (f x) = true) ∧
+  f (ExecFloat.Binary.ofNatBits 0x7ff0000000000000) = ExecFloat.Binary.ofNatBits 0x3ff921fb54442d18 ∧
+  f (ExecFloat.Binary.ofNatBits 0xfff0000000000000) = ExecFloat.Binary.ofNatBits 0xbff921fb54442d18 ∧
+  (∀ x : Binary64, F64.Fin64 x → F64.val x = 0 → f x = x)
+
+/-- Within `2^p` binary64 ulp of `arctan x` on every finite input. -/
+def AtanSpec64 (f : Binary64 → Binary64) (p : ℤ) : Prop :=
+  (∀ x : Binary64, F64.Fin64 x →
+    F64.Fin64 (f x) ∧
+      |F64.val (f x) - Real.arctan (F64.val x)| ≤ 2 ^ p * F64.ulp (Real.arctan (F64.val x))) ∧
+  AtanEnds64 f
+
+/-- Correct rounding: `RN(arctan x)` on every finite input. -/
+def AtanSpec64CR (f : Binary64 → Binary64) : Prop :=
+  (∀ x : Binary64, F64.Fin64 x →
+    F64.Fin64 (f x) ∧
+      F64.val (f x) = Formats.BinaryInterchange.Model.roundAt F64.fmt (Real.arctan (F64.val x))) ∧
+  AtanEnds64 f
+
+/-- `asin` and `acos` outside `[-1, 1]`: a NaN on every input that is not a finite one of
+`[-1, 1]`. -/
+def ArcNaN64 (f : Binary64 → Binary64) : Prop :=
+  ∀ x : Binary64, ¬ (F64.Fin64 x ∧ |F64.val x| ≤ 1) → ExecFloat.Binary.isNaN (f x) = true
+
+/-- `asin` off its domain and on `±0`. -/
+def AsinEnds64 (f : Binary64 → Binary64) : Prop :=
+  ArcNaN64 f ∧ ∀ x : Binary64, F64.Fin64 x → F64.val x = 0 → f x = x
+
+/-- Within `2^p` binary64 ulp of `arcsin x` on every finite input of `[-1, 1]`. -/
+def AsinSpec64 (f : Binary64 → Binary64) (p : ℤ) : Prop :=
+  (∀ x : Binary64, F64.Fin64 x → |F64.val x| ≤ 1 →
+    F64.Fin64 (f x) ∧
+      |F64.val (f x) - Real.arcsin (F64.val x)| ≤ 2 ^ p * F64.ulp (Real.arcsin (F64.val x))) ∧
+  AsinEnds64 f
+
+/-- Correct rounding: `RN(arcsin x)` on every finite input of `[-1, 1]`. -/
+def AsinSpec64CR (f : Binary64 → Binary64) : Prop :=
+  (∀ x : Binary64, F64.Fin64 x → |F64.val x| ≤ 1 →
+    F64.Fin64 (f x) ∧
+      F64.val (f x) = Formats.BinaryInterchange.Model.roundAt F64.fmt (Real.arcsin (F64.val x))) ∧
+  AsinEnds64 f
+
+/-- Within `2^p` binary64 ulp of `arccos x` on every finite input of `[-1, 1]`. -/
+def AcosSpec64 (f : Binary64 → Binary64) (p : ℤ) : Prop :=
+  (∀ x : Binary64, F64.Fin64 x → |F64.val x| ≤ 1 →
+    F64.Fin64 (f x) ∧
+      |F64.val (f x) - Real.arccos (F64.val x)| ≤ 2 ^ p * F64.ulp (Real.arccos (F64.val x))) ∧
+  ArcNaN64 f
+
+/-- Correct rounding: `RN(arccos x)` on every finite input of `[-1, 1]`. -/
+def AcosSpec64CR (f : Binary64 → Binary64) : Prop :=
+  (∀ x : Binary64, F64.Fin64 x → |F64.val x| ≤ 1 →
+    F64.Fin64 (f x) ∧
+      F64.val (f x) = Formats.BinaryInterchange.Model.roundAt F64.fmt (Real.arccos (F64.val x))) ∧
+  ArcNaN64 f
+
+structure CertifiedAtan where
+  fn : Mathri.IR.Fn1D
+  p : ℤ
+  theorem_ : String
+  sound : AtanSpec64 fn.run p
+
+structure CertifiedAtanCR where
+  fn : Mathri.IR.Fn1D
+  theorem_ : String
+  sound : AtanSpec64CR fn.run
+
+structure CertifiedAsin where
+  fn : Mathri.IR.Fn1D
+  p : ℤ
+  theorem_ : String
+  sound : AsinSpec64 fn.run p
+
+structure CertifiedAsinCR where
+  fn : Mathri.IR.Fn1D
+  theorem_ : String
+  sound : AsinSpec64CR fn.run
+
+structure CertifiedAcos where
+  fn : Mathri.IR.Fn1D
+  p : ℤ
+  theorem_ : String
+  sound : AcosSpec64 fn.run p
+
+structure CertifiedAcosCR where
+  fn : Mathri.IR.Fn1D
+  theorem_ : String
+  sound : AcosSpec64CR fn.run
+
 end Mathri.Atan

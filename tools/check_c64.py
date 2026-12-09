@@ -4,7 +4,8 @@ random and targeted inputs, with MPFR as the reference (its cos for the function
 tan for mathri_tan*; its sinpi, cospi and tanpi for mathri_{sin,cos,tan}pi_*, by
 tests/random_pi64.c; its exp2 and exp for mathri_exp2_* and mathri_exp_*, by
 tests/random_exp2_64.c; its log2 and log for mathri_log2_* and mathri_log_*, by
-tests/random_log2_64.c), its SPMD versions
+tests/random_log2_64.c; its atan, asin and acos for mathri_atan_*, mathri_asin_* and
+mathri_acos_*, by tests/random_atan64.c), its SPMD versions
 against it, the rounding-mode guard, and the differential test of the printer; every public name
 against the program it runs (tests/exports.c, both formats).
 
@@ -31,11 +32,14 @@ from checklib import Check, file_hash, say  # noqa: E402
 LAYERS = [('mathri', None), ('mathri_ref', '-DMATHRI_VEC_REFERENCE'),
           ('mathri_nb', '-DMATHRI_VEC_NO_BUILTINS'), ('mathri_fb', '-DMATHRI_VEC_FALLBACK')]
 PI = re.compile(r'mathri_(sin|cos|tan)pi_')
+# atan, asin and acos (not mathri_atanf_ and the like: the underscore ends the name)
+ATAN = ('mathri_atan_', 'mathri_asin_', 'mathri_acos_')
 POSIX = '-D_POSIX_C_SOURCE=200809L'
 # The file of hard-to-round inputs of a function: the first matching prefix.
 WC = [('mathri_sinpi_', 'SINPI_WC'), ('mathri_cospi_', 'COSPI_WC'), ('mathri_tanpi_', 'TANPI_WC'),
       ('mathri_exp2_', 'EXP2_WC'), ('mathri_exp_', 'EXP_WC'), ('mathri_log2_', 'LOG2_WC'),
-      ('mathri_log_', 'LOG_WC'), ('mathri_cos', 'COS_WC'), ('mathri_tan', 'TAN_WC'), ('', 'SIN_WC')]
+      ('mathri_log_', 'LOG_WC'), ('mathri_atan_', 'ATAN_WC'),
+      ('mathri_asin_', 'ASIN_WC'), ('mathri_acos_', 'ACOS_WC'), ('mathri_cos', 'COS_WC'), ('mathri_tan', 'TAN_WC'), ('', 'SIN_WC')]
 
 
 def wc_of(name):
@@ -51,6 +55,8 @@ def random_test(name):
         return 'random_exp2_64.c'
     if name.startswith(('mathri_log2_', 'mathri_log_')):
         return 'random_log2_64.c'
+    if name.startswith(ATAN):
+        return 'random_atan64.c'
     return 'random_sin64.c'
 
 
@@ -67,6 +73,9 @@ def test_defs(name):
         return [], ['-DMATHRI_TEST_LOG2']
     if name.startswith('mathri_log_'):
         return ['-DMATHRI_TEST_LOG'], ['-DMATHRI_TEST_LOG']
+    for pre, d in ((ATAN[0], ''), (ATAN[1], '-DMATHRI_TEST_ASIN'), (ATAN[2], '-DMATHRI_TEST_ACOS')):
+        if name.startswith(pre):
+            return [d] if d else [], [d] if d else []
     for pre, d in (('mathri_cos', '-DMATHRI_TEST_COS'), ('mathri_tan', '-DMATHRI_TEST_TAN')):
         if name.startswith(pre):
             return [d], [d]
