@@ -39,6 +39,12 @@
 #define MPFR_F mpfr_cos
 #elif defined(MATHRI_TEST_TAN)
 #define MPFR_F mpfr_tan
+#elif defined MATHRI_TEST_ATAN
+#define MPFR_F mpfr_atan
+#elif defined MATHRI_TEST_ASIN
+#define MPFR_F mpfr_asin
+#elif defined MATHRI_TEST_ACOS
+#define MPFR_F mpfr_acos
 #else
 #define MPFR_F mpfr_sin
 #endif

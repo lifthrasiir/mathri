@@ -59,6 +59,8 @@ import Mathri.Log2.F32.P1.Gen
 import Mathri.Log.F32.Inst
 import Mathri.Log.F64.Inst
 import Mathri.Atan.F32.Inst
+import Mathri.Atan.F64.CR.Inst
+import Mathri.Atan.F64.P0.Inst
 import Mathri.Atan.Promise
 import Mathri.Log.F64.P1.Gen
 import Mathri.Log.F32.P1.Gen
@@ -254,10 +256,25 @@ def hypotf : Fam where
     sole Hypot.ofHypotf Hypot.F32.P16.Gen.certified,
     sole Hypot.ofHypotfCR Hypot.F32.CR.Gen.certified]
 
+def atan : Fam where
+  F := Atan.atan
+  ladder := [sole Atan.ofAtan Atan.F64.P0.Inst.atan_p0,
+    sole Atan.ofAtanCR Atan.F64.CR.Inst.atan_cr]
+
+def asin : Fam where
+  F := Atan.asin
+  ladder := [sole Atan.ofAsin Atan.F64.P0.Inst.asin_p0,
+    sole Atan.ofAsinCR Atan.F64.CR.Inst.asin_cr]
+
+def acos : Fam where
+  F := Atan.acos
+  ladder := [sole Atan.ofAcos Atan.F64.P0.Inst.acos_p0,
+    sole Atan.ofAcosCR Atan.F64.CR.Inst.acos_cr]
+
 /-- Every family, in the order of the C. -/
 def fams : List Fam :=
   [sinf, cosf, tanf, sinpif, cospif, tanpif, exp2f, expf, log2f, logf, hypotf, atanf, asinf, acosf,
-   sin, cos, tan, sinpi, cospi, tanpi, exp2, exp, log2, log]
+   sin, cos, tan, sinpi, cospi, tanpi, exp2, exp, log2, log, atan, asin, acos]
 
 /-- The binary32 `sin` programs on a domain `|x| ≤ M`: work versions. -/
 def sinfDomain : List Sin.CertifiedSin := [

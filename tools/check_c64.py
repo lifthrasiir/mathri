@@ -73,9 +73,10 @@ def test_defs(name):
         return [], ['-DMATHRI_TEST_LOG2']
     if name.startswith('mathri_log_'):
         return ['-DMATHRI_TEST_LOG'], ['-DMATHRI_TEST_LOG']
-    for pre, d in ((ATAN[0], ''), (ATAN[1], '-DMATHRI_TEST_ASIN'), (ATAN[2], '-DMATHRI_TEST_ACOS')):
+    for pre, d, hd in ((ATAN[0], '', '-DMATHRI_TEST_ATAN'), (ATAN[1], '-DMATHRI_TEST_ASIN', '-DMATHRI_TEST_ASIN'),
+                       (ATAN[2], '-DMATHRI_TEST_ACOS', '-DMATHRI_TEST_ACOS')):
         if name.startswith(pre):
-            return [d] if d else [], [d] if d else []
+            return [d] if d else [], [hd]
     for pre, d in (('mathri_cos', '-DMATHRI_TEST_COS'), ('mathri_tan', '-DMATHRI_TEST_TAN')):
         if name.startswith(pre):
             return [d], [d]

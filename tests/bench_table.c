@@ -51,7 +51,7 @@ static void impls(int c){
 }
 int main(void){
   srand(1); for(int i=0;i<N;i++){ fi[i]=0x1.921fb6p0f*(2.0f*rand()/(float)RAND_MAX-1.0f); di[i]=0x1.921fb54442d18p0*(2.0*rand()/(double)RAND_MAX-1.0);}
-  S32(sinf); S32(cosf); S32(tanf); S32(exp2f); S32(expf); S32(atanf); S64(sin); S64(cos); S64(tan); S64(exp2); S64(exp);
+  S32(sinf); S32(cosf); S32(tanf); S32(exp2f); S32(expf); S32(atanf); S64(atan); S64(sin); S64(cos); S64(tan); S64(exp2); S64(exp);
 #ifdef __APPLE__
   S32(__sinpif); S32(__cospif); S32(__tanpif); S64(__sinpi); S64(__cospi); S64(__tanpi);
 #endif
@@ -60,6 +60,6 @@ int main(void){
   S32(log2f); S32(logf); S64(log2); S64(log);
   impls(1);
   srand(1); for(int i=0;i<N;i++){ fi[i]=2.0f*rand()/(float)RAND_MAX-1.0f; di[i]=2.0*rand()/(double)RAND_MAX-1.0;}
-  S32(asinf); S32(acosf);
+  S32(asinf); S32(acosf); S64(asin); S64(acos);
   impls(2);
 }
