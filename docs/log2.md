@@ -70,7 +70,7 @@ With `x = 2^k·z`, `1 + w* = z·R` and `w = RN(w*)`, `log_b x = k·log_b 2 + λ 
 
 Either way the result is within `2u·|log_b x|`, hence 2 ulp, with no axiom (`lq64F_spec` in `Mathri/Log2/F64/P1/Spec.lean`). The largest error measured is 0.70 ulp.
 
-All three functions need an FMA (`zl`, `w` and the exact products); there is no FMA-free variant yet.
+All three functions need an FMA (`zl`, `w` and the exact products). Without FMA, `mathri_log2_cr` runs the accurate path alone (`l64AccOnlyFn` in `Mathri/Log2/F64/CR/NoFma.lean`), which works on integers: correctly rounded under the same axiom, but slow (113 / 97 ns on an Apple M4), and it serves every name.
 
 ## Correct rounding
 

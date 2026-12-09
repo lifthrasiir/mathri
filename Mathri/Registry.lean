@@ -216,12 +216,12 @@ def exp : Fam where
 def log2 : Fam where
   F := Log2.log2
   ladder := [sole Log2.ofLog2 Log2.F64.P1.Gen.p1, sole Log2.ofLog2 Log2.F64.Inst.p0,
-    sole Log2.ofLog2CR Log2.F64.Inst.cr]
+    mem Log2.ofLog2CR NoFma.forLog2CR Log2.F64.Inst.cr]
 
 def log : Fam where
   F := Log.log
   ladder := [sole Log.ofLog Log.F64.P1.Gen.p1, sole Log.ofLog Log.F64.Inst.p0,
-    sole Log.ofLogCR Log.F64.Inst.cr]
+    mem Log.ofLogCR NoFma.forLogCR Log.F64.Inst.cr]
 
 /-- Every family, in the order of the C. -/
 def fams : List Fam :=

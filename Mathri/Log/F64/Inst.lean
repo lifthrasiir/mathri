@@ -9,6 +9,7 @@ The kernels of both paths are the binary64 `log2`'s, with its checked data
 import Mathri.Log.F64.CR.LinAcc
 import Mathri.Log.F64.P0.Fn
 import Mathri.Log2.F64.Inst
+import Mathri.Log.F64.CR.NoFma
 
 namespace Mathri.Log.F64.Inst
 
@@ -26,6 +27,13 @@ def cr : CertifiedLogCR where
   fn := lnCRFn W (lnAccCall D) "mathri_log_cr"
   theorem_ := "Mathri.Log.F64.Inst.cr"
   sound := lnCRFn_spec Mathri.Log2.F64.Inst.inst (lnAccCall_ir D)
+    (lnAccCall_spec Mathri.Log2.F64.Inst.inst Mathri.Log2.F64.Inst.accOK Mathri.Log2.F64.Inst.linOK) _
+
+/-- The FMA-free variant of the correctly rounded function: the accurate path alone. -/
+def crNoFma : CertifiedLogCR where
+  fn := l64AccOnlyFn (lnAccCall D) "mathri_log_cr"
+  theorem_ := "Mathri.Log.F64.Inst.crNoFma"
+  sound := lnAccOnlyFn_spec (lnAccCall_ir D)
     (lnAccCall_spec Mathri.Log2.F64.Inst.inst Mathri.Log2.F64.Inst.accOK Mathri.Log2.F64.Inst.linOK) _
 
 end Mathri.Log.F64.Inst
