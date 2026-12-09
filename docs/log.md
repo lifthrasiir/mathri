@@ -41,7 +41,7 @@ Both functions run a kernel of the binary64 `log2` ([log2.md](log2.md)) up to it
     h1 = hi(h, 27),  c = hi(LH, 30) = 5814539·2^-23,  cr = RN((LH - c) + LL)
     p0:  h1·c + (l·LH + (h·cr + (h - h1)·c))
 
-`h1·c` and `(h - h1)·c` are exact (`l64n_th`), and `c + cr` is within 2<sup>-70</sup> of `LH + LL`. The sum is within `(K + Lr·2^-51 + 2^-65)·|log x|` of `log x` (`ln_sumN` in `Mathri/Log/F64/P0/NoFma/Err.lean`), and faithful when that is at most 2<sup>-54</sup> (`lnP0N`), which the kernel meets with room: faithful with no axiom (`lnnFn_faithful`). The largest error measured is 0.511 ulp; measured side by side, it takes 10% longer than the FMA-free `mathri_log_p1` per call and 50% longer per element. `mathri_log_p1` runs `mathri_log2_p1`'s FMA-free program in base `e` ([log2.md](log2.md#without-fma)), within 2 ulp with no axiom (`Mathri.Log.lq64nFn_log`); the largest error measured is 0.62 ulp, and it takes 17.6 / 3.5 ns.
+`h1·c` and `(h - h1)·c` are exact (`l64n_th`), and `c + cr` is within 2<sup>-70</sup> of `LH + LL`. The sum is within `(K + Lr·2^-51 + 2^-65)·|log x|` of `log x` (`ln_sumN` in `Mathri/Log/F64/P0/NoFma/Err.lean`), and faithful when that is at most 2<sup>-54</sup> (`lnP0N`), which the kernel meets with room: faithful with no axiom (`lnnFn_faithful`). The largest error measured is 0.511 ulp, and it takes 18.9 / 4.7 ns. `mathri_log_p1` runs `mathri_log2_p1`'s FMA-free program in base `e` ([log2.md](log2.md#without-fma)), within 2 ulp with no axiom (`Mathri.Log.lq64nFn_log`); the largest error measured is 0.62 ulp, and it takes 17.6 / 3.5 ns.
 
 ## Correct rounding
 

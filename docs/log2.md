@@ -88,7 +88,7 @@ Either way the result is within `2u·|log_b x|`, hence 2 ulp, with no axiom (`lq
     lo = (wh·cl + zl·C1h) + (wh·(wh + 2zl))·q
     h  = s0 + th,  l = (((s0 - h) + th + t1) + lo) + Ll[j]
 
-Each rounding added is multiplied by `wh` or `ζ`: the body stays within 2<sup>-55</sup>·|w| (`l64n_err` in `Err.lean`, `l64nBody_ok`), the bound of `p0`'s, so the same proof of the reduction gives a faithful `mathri_log2_p0` with no axiom (`l64nFn_faithful` in `Mathri/Log2/F64/P0/NoFma.lean`). The largest error measured is 0.503 ulp; measured side by side, it has the latency of the FMA-free `mathri_log2_p1` and takes 13% longer per element.
+Each rounding added is multiplied by `wh` or `ζ`: the body stays within 2<sup>-55</sup>·|w| (`l64n_err` in `Err.lean`, `l64nBody_ok`), the bound of `p0`'s, so the same proof of the reduction gives a faithful `mathri_log2_p0` with no axiom (`l64nFn_faithful` in `Mathri/Log2/F64/P0/NoFma.lean`). The largest error measured is 0.503 ulp, and it takes 16.8 / 3.9 ns on an Apple M4.
 
 `mathri_log2_p1` has its own FMA-free program (`Mathri/Log2/F64/P1/NoFma`), with the same tables and coefficients. Its two products that must be exact split their factors (`Mathri.NoFma.nf_prod2`, `hi(a, k)` clears the low `k` bits of the word of `a`), and every other FMA becomes a product and a sum:
 
