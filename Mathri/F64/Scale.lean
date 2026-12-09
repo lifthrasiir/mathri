@@ -2,6 +2,7 @@
 Scaling binary64 values by powers of two: through the word, through rounding and through `ulp`.
 
 * `word_cmp`: the magnitude of a finite `x` against a positive normal constant, read off the word.
+* `pos_word`: a positive normal value is `wordAbs` of its word, which is below `2^63`.
 * `scale_word`: adding `k·2^52` to the word of a positive normal `y` multiplies it by `2^k`, when
   the product stays normal and finite.
 * `roundAt_mul_two_zpow`, `ulp_mul_two_zpow`: rounding and `ulp` commute with `2^k` when the real
@@ -114,6 +115,26 @@ theorem sign_word {x : Binary64} (hx : Fin64 x) (h0 : 2 ^ 52 ≤ ExecFloat.Binar
   refine ⟨fun h => ?_, fun h => ?_⟩
   · simp only [h, ite_true, one_mul]; exact hp
   · simp only [show ¬ ExecFloat.Binary.toNatBits x < 2 ^ 63 by omega, ite_false]; linarith
+
+set_option maxRecDepth 8000 in
+/-- The word of a positive normal binary64. -/
+theorem pos_word {a : Binary64} (fa : Fin64 a) (ha : (2 : ℝ) ^ (-1022 : ℤ) ≤ val a) :
+    ExecFloat.Binary.toNatBits a < 2 ^ 63 ∧ 2 ^ 52 ≤ ExecFloat.Binary.toNatBits a ∧
+      val a = wordAbs (ExecFloat.Binary.toNatBits a) := by
+  have hpos : 0 < val a := lt_of_lt_of_le (two_zpow_pos _) ha
+  have h52 : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits a % 2 ^ 63 := by
+    by_contra h
+    have := abs_val_lt_of_word (x := a) (by omega)
+    rw [abs_of_pos hpos] at this
+    exact absurd ha (not_le.2 this)
+  have hs : ExecFloat.Binary.toNatBits a < 2 ^ 63 := by
+    by_contra h
+    have := (sign_word fa h52).2 (by omega)
+    linarith only [this, hpos]
+  rw [Nat.mod_eq_of_lt hs] at h52
+  refine ⟨hs, h52, ?_⟩
+  have := (word_cmp fa h52).2.1 (Nat.mod_eq_of_lt hs)
+  rwa [abs_of_pos hpos] at this
 
 /-- A finite word other than the two zeros has a nonzero value. -/
 theorem val_ne_zero_of_word {x : Binary64} (hx : Fin64 x)

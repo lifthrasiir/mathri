@@ -1,8 +1,6 @@
 /-
 The slow path of the `hypotf` kernel (`Mathri.Hypot.F32.CR.Kernel`): the exact steps.
 
-- `f2s`: the error term of Fast2Sum, `small - (s - big) = big + small - s`, exactly, when `small` is
-  nonnegative and at most `big` (or `big` is zero);
 - `mm_exact`: `m·m - s = m² - s`, exactly, for a 25-bit `m` within an eighth of `√s`;
 - `sign_test`: the two word tests on `RN(v)` read off the sign of `v`, when `v` is zero or at least
   `2^-300` in magnitude;
@@ -11,72 +9,12 @@ The slow path of the `hypotf` kernel (`Mathri.Hypot.F32.CR.Kernel`): the exact s
 -/
 import Mathri.F64.Cvt
 import Mathri.F64.EFT
+import Mathri.F64.FastSum
 import Mathri.F64.Scale
 
 namespace Mathri.Hypot.F32
 
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-
-theorem onGrid_two_mul {v : ℝ} (h : OnGrid v) : OnGrid (2 * v) := by
-  obtain ⟨m, e, rfl, hm, he⟩ := h
-  exact ⟨m, e + 1, by rw [zpow_add_one₀ (by norm_num)]; ring, hm, by omega⟩
-
-theorem sterbenz {u v : ℝ} (hu : OnGrid u) (hv : OnGrid v) (h1 : u ≤ 2 * v) (h2 : v ≤ 2 * u) :
-    Model.roundAt fmt (u - v) = u - v :=
-  Model.roundAt_sub_eq_of_sterbenz fmt ((onGrid_iff _).2 hu) ((onGrid_iff _).2 hv) h1 h2
-
-set_option maxRecDepth 8000 in
-theorem pow1000 : (2 : ℝ) ^ (1001 : ℤ) = 2 * 2 ^ (1000 : ℤ) ∧
-    4 * (2 : ℝ) ^ (1000 : ℤ) ≤ 2 ^ (1023 : ℤ) ∧ OnGrid ((2 : ℝ) ^ (1001 : ℤ)) := by
-  refine ⟨by rw [show (1001 : ℤ) = 1000 + 1 by norm_num, zpow_add_one₀ (by norm_num)]; ring, ?_, ?_⟩
-  · rw [show (1023 : ℤ) = 1000 + 23 by norm_num, zpow_add₀ (by norm_num), mul_comm]
-    exact mul_le_mul_of_nonneg_left (by norm_num) (two_zpow_pos _).le
-  · simpa using onGrid_of_int 1 1001 (by norm_num) (by norm_num)
-
-set_option maxRecDepth 8000 in
-/-- **Fast2Sum**, the error term: `small - (s - big)` with `s = RN(big + small)`. -/
-theorem f2s {big small s : Binary64} (fb : Fin64 big) (fsm : Fin64 small) (fs : Fin64 s)
-    (hs : val s = Model.roundAt fmt (val big + val small)) (h0 : 0 ≤ val small)
-    (hle : val small ≤ val big ∨ val big = 0)
-    (hB : val big ≤ 2 ^ (1000 : ℤ)) (hS : val small ≤ 2 ^ (1000 : ℤ)) :
-    Fin64 (small - (s - big)) ∧ val (small - (s - big)) = val big + val small - val s := by
-  obtain ⟨e1, e2, g1⟩ := pow1000
-  have T0 := two_zpow_pos (1000 : ℤ)
-  generalize (2 : ℝ) ^ (1000 : ℤ) = T at hB hS e1 e2 T0
-  have gb := onGrid_val fb
-  have gs := onGrid_val fsm
-  have hb0 : 0 ≤ val big := by
-    rcases hle with h | h
-    · exact h0.trans h
-    · exact h.ge
-  have hsb : val big ≤ val s :=
-    calc val big = Model.roundAt fmt (val big) := (roundAt_of_onGrid gb).symm
-      _ ≤ Model.roundAt fmt (val big + val small) := Model.roundAt_mono fmt (by linarith only [h0])
-      _ = val s := hs.symm
-  have hsu : val s ≤ 2 ^ (1001 : ℤ) :=
-    calc val s = Model.roundAt fmt (val big + val small) := hs
-      _ ≤ Model.roundAt fmt (2 ^ (1001 : ℤ)) := Model.roundAt_mono fmt (by
-          rw [e1]; linarith only [hB, hS])
-      _ = 2 ^ (1001 : ℤ) := roundAt_of_onGrid g1
-  have hd1 : Model.roundAt fmt (val s - val big) = val s - val big := by
-    rcases hle with hle | hz
-    · refine sterbenz (onGrid_val fs) gb ?_ (by linarith only [hsb, hb0])
-      calc val s = Model.roundAt fmt (val big + val small) := hs
-        _ ≤ Model.roundAt fmt (2 * val big) := Model.roundAt_mono fmt (by linarith only [hle])
-        _ = 2 * val big := roundAt_of_onGrid (onGrid_two_mul gb)
-    · rw [hz, sub_zero]; exact roundAt_of_onGrid (onGrid_val fs)
-  have f1 : Fin64 (s - big) := sub_fin fs fb (by
-    rw [abs_of_nonneg (by linarith only [hsb])]
-    rw [e1] at hsu; generalize (2 : ℝ) ^ (1023 : ℤ) = C at e2 ⊢
-    linarith only [hsu, hb0, e2, T0])
-  have v1 : val (s - big) = val s - val big := by rw [sub_val f1, hd1]
-  have hg : OnGrid (val small - val (s - big)) := by
-    rw [v1, show val small - (val s - val big) = val big + val small - val s by ring, hs]
-    exact add_err_onGrid gb gs
-  have f2 : Fin64 (small - (s - big)) := sub_fin fsm f1 (by
-    rw [v1, abs_le]; rw [e1] at hsu; generalize (2 : ℝ) ^ (1023 : ℤ) = C at e2 ⊢
-    constructor <;> linarith only [hsu, hsb, hb0, h0, hS, e2, T0])
-  exact ⟨f2, by rw [sub_exact f2 hg, v1]; ring⟩
 
 set_option maxRecDepth 8000 in
 /-- `m·m - s`, exactly, for `m` a 25-bit value within an eighth of `√s`. -/
@@ -173,26 +111,6 @@ theorem sign_test {e : Binary64} (fe : Fin64 e) {v : ℝ} (hv : val e = Model.ro
       by_contra hc
       have := hs.2 (by omega)
       linarith only [this, hp]
-
-set_option maxRecDepth 8000 in
-/-- The word of a positive normal binary64. -/
-theorem pos_word {a : Binary64} (fa : Fin64 a) (ha : (2 : ℝ) ^ (-1022 : ℤ) ≤ val a) :
-    ExecFloat.Binary.toNatBits a < 2 ^ 63 ∧ 2 ^ 52 ≤ ExecFloat.Binary.toNatBits a ∧
-      val a = wordAbs (ExecFloat.Binary.toNatBits a) := by
-  have hpos : 0 < val a := lt_of_lt_of_le (two_zpow_pos _) ha
-  have h52 : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits a % 2 ^ 63 := by
-    by_contra h
-    have := abs_val_lt_of_word (x := a) (by omega)
-    rw [abs_of_pos hpos] at this
-    exact absurd ha (not_le.2 this)
-  have hs : ExecFloat.Binary.toNatBits a < 2 ^ 63 := by
-    by_contra h
-    have := (sign_word fa h52).2 (by omega)
-    linarith only [this, hpos]
-  rw [Nat.mod_eq_of_lt hs] at h52
-  refine ⟨hs, h52, ?_⟩
-  have := (word_cmp fa h52).2.1 (Nat.mod_eq_of_lt hs)
-  rwa [abs_of_pos hpos] at this
 
 set_option maxRecDepth 8000 in
 /-- Comparing the words of two nonnegative values, each zero or normal, picks the larger. -/
