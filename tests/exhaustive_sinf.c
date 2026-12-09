@@ -9,7 +9,10 @@
  * NaN and +inf gives +inf; with -DMATHRI_TEST_LOG, likewise of a log against the double log; with -DMATHRI_TEST_ATAN, of an atan
  * against the double atan, where ±inf give ±RN(π/2) and ±0 come back; with -DMATHRI_TEST_ASIN, of an
  * asin, where every input but the finite ones of [-1, 1] gives NaN and ±0 come back; with
- * -DMATHRI_TEST_ACOS, likewise of an acos, with no clause on ±0.  Reports the largest error in ulp of the true value
+ * -DMATHRI_TEST_ACOS, likewise of an acos, with no clause on ±0; with -DMATHRI_TEST_SINH,
+ * -DMATHRI_TEST_COSH and -DMATHRI_TEST_TANH, of a sinh, cosh and tanh, where NaN gives NaN, every
+ * |x| >= 0x1.65a9fap6 (sinh, cosh) gives ±inf and +inf, ±inf give ±1 (tanh), and ±0 come back
+ * (sinh, tanh).  Reports the largest error in ulp of the true value
  * (Flocq's ulp: the grid spacing at sin(x), 2^-149 below the normal range) and fails if it exceeds
  * 2^p.
  *
@@ -64,6 +67,26 @@
 #define REF acos
 #define ZERO_KEPT 0
 #define ARC_SPECIALS 1
+#elif defined MATHRI_TEST_SINH
+#define REF sinh
+#define ZERO_KEPT 1
+#define HYP_SPECIALS 1
+#define HYP_POS 0x7f800000u
+#define HYP_NEG 0xff800000u
+#define HYP_OVF 0x1.65a9fap6f
+#elif defined MATHRI_TEST_COSH
+#define REF cosh
+#define ZERO_KEPT 0
+#define HYP_SPECIALS 1
+#define HYP_POS 0x7f800000u
+#define HYP_NEG 0x7f800000u
+#define HYP_OVF 0x1.65a9fap6f
+#elif defined MATHRI_TEST_TANH
+#define REF tanh
+#define ZERO_KEPT 1
+#define HYP_SPECIALS 1
+#define HYP_POS 0x3f800000u
+#define HYP_NEG 0xbf800000u
 #else
 #define REF sin
 #define ZERO_KEPT 1
@@ -118,6 +141,13 @@ static void *run(void *arg) {
     if (isinf(x)) { if (u_of(y) != (x > 0 ? 0x3fc90fdbu : 0xbfc90fdbu)) j->special++; continue; }
 #elif defined ARC_SPECIALS
     if (!(fabsf(x) <= 1)) { if (!isnan(y)) j->special++; continue; }
+#elif defined HYP_SPECIALS
+    if (isnan(x)) { if (!isnan(y)) j->special++; continue; }
+#ifdef HYP_OVF
+    if (fabsf(x) >= HYP_OVF) { if (u_of(y) != (x > 0 ? HYP_POS : HYP_NEG)) j->special++; continue; }
+#else
+    if (isinf(x)) { if (u_of(y) != (x > 0 ? HYP_POS : HYP_NEG)) j->special++; continue; }
+#endif
 #else
     if (!isfinite(x)) { if (!isnan(y)) j->special++; continue; }
 #endif

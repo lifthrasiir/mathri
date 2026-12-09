@@ -218,6 +218,7 @@ import Mathri.Exp2.F64.Table
 import Mathri.Exp2.Promise
 import Mathri.Exp2.Spec
 import Mathri.F32.Bits
+import Mathri.F32.Cmp
 import Mathri.F32.Cvt
 import Mathri.F32.EFT
 import Mathri.F32.Grid
@@ -415,6 +416,7 @@ import Mathri.Real.Exp
 import Mathri.Real.Exp2
 import Mathri.Real.Log2
 import Mathri.Real.PiBounds
+import Mathri.Real.Sinh
 import Mathri.Real.SinTaylor
 import Mathri.Registry
 import Mathri.Registry.NoFma
@@ -490,6 +492,13 @@ import Mathri.Sin.OddPolyApprox
 import Mathri.Sin.Promise
 import Mathri.Sin.Spec
 import Mathri.Sinh.F32.CR.TMD
+import Mathri.Sinh.F32.Fn
+import Mathri.Sinh.F32.Inst
+import Mathri.Sinh.F32.Kernel
+import Mathri.Sinh.F32.Poly
+import Mathri.Sinh.F32.Spec
+import Mathri.Sinh.Promise
+import Mathri.Sinh.Spec
 import Mathri.Tan.F32.Core
 import Mathri.Tan.F32.CR.TMD
 import Mathri.Tan.F32.Err

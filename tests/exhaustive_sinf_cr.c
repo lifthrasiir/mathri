@@ -7,7 +7,10 @@
  * likewise for exp; with -DMATHRI_TEST_LOG2, for log2, where ±0 give -inf, x < 0 and -inf give NaN
  * and +inf gives +inf; with -DMATHRI_TEST_LOG, likewise for log; with -DMATHRI_TEST_ATAN, for atan,
  * where ±inf give ±RN(π/2); with -DMATHRI_TEST_ASIN, for asin, where every input but the finite ones of
- * [-1, 1] gives NaN; with -DMATHRI_TEST_ACOS, likewise for acos, with no clause on ±0.  With -DLANES=L, the same of the SPMD FN_xL (tests/lanes32.h).
+ * [-1, 1] gives NaN; with -DMATHRI_TEST_ACOS, likewise for acos, with no clause on ±0; with
+ * -DMATHRI_TEST_SINH, -DMATHRI_TEST_COSH and -DMATHRI_TEST_TANH, for sinh, cosh and tanh, where
+ * NaN gives NaN, every |x| >= 0x1.65a9fap6 (sinh, cosh) gives ±inf and +inf, and ±inf give ±1
+ * (tanh).  With -DLANES=L, the same of the SPMD FN_xL (tests/lanes32.h).
  *
  * MPFR is slow: it is called only when libm's double function does not settle the rounding.  libm is
  * within 2^-48 relative of the true value (a few ulp of binary64), far inside the margin of 2^-20
@@ -71,6 +74,29 @@
 #define REF_D acos
 #define ZERO_KEPT 0
 #define ARC_SPECIALS 1
+#elif defined MATHRI_TEST_SINH
+#define MPFR_REF mpfr_sinh
+#define REF_D sinh
+#define ZERO_KEPT 1
+#define HYP_SPECIALS 1
+#define HYP_POS 0x7f800000u
+#define HYP_NEG 0xff800000u
+#define HYP_OVF 0x1.65a9fap6f
+#elif defined MATHRI_TEST_COSH
+#define MPFR_REF mpfr_cosh
+#define REF_D cosh
+#define ZERO_KEPT 0
+#define HYP_SPECIALS 1
+#define HYP_POS 0x7f800000u
+#define HYP_NEG 0x7f800000u
+#define HYP_OVF 0x1.65a9fap6f
+#elif defined MATHRI_TEST_TANH
+#define MPFR_REF mpfr_tanh
+#define REF_D tanh
+#define ZERO_KEPT 1
+#define HYP_SPECIALS 1
+#define HYP_POS 0x3f800000u
+#define HYP_NEG 0xbf800000u
 #else
 #define MPFR_REF mpfr_sin
 #define REF_D sin
@@ -133,6 +159,13 @@ static void *run(void *arg) {
     if (isinf(xf)) { if (u_of(yf) != (xf > 0 ? 0x3fc90fdbu : 0xbfc90fdbu)) j->special++; continue; }
 #elif defined ARC_SPECIALS
     if (!(fabsf(xf) <= 1)) { if (!isnan(yf)) j->special++; continue; }
+#elif defined HYP_SPECIALS
+    if (isnan(xf)) { if (!isnan(yf)) j->special++; continue; }
+#ifdef HYP_OVF
+    if (fabsf(xf) >= HYP_OVF) { if (u_of(yf) != (xf > 0 ? HYP_POS : HYP_NEG)) j->special++; continue; }
+#else
+    if (isinf(xf)) { if (u_of(yf) != (xf > 0 ? HYP_POS : HYP_NEG)) j->special++; continue; }
+#endif
 #else
     if (!isfinite(xf)) { if (!isnan(yf)) j->special++; continue; }
 #endif

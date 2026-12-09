@@ -1,0 +1,89 @@
+/-
+The `sinhf`, `coshf` and `tanhf` families (`Mathri.Promise`).
+-/
+import Mathri.Sinh.Spec
+import Mathri.Promise
+
+namespace Mathri.Sinh
+
+set_option maxRecDepth 10000
+
+/-- The promise of `mathri_sinhf_<acc>`. -/
+def sinhfPromise (f : IR.Fn1) : Acc → Prop
+  | .cr => SinhSpec32CR f.run
+  | .p n => SinhSpec32 f.run n
+
+theorem sinhfPromise_weaken {f : IR.Fn1} :
+    ∀ {a b : Acc}, sinhfPromise f a → a.le b → sinhfPromise f b
+  | .cr, .cr, h, _ => h
+  | .cr, .p _, h, hn => ⟨fun x hx hl => F32.close_of_rn (h.1 x hx hl) hn, h.2⟩
+  | .p _, .p _, h, hmn => ⟨fun x hx hl => F32.close_mono (h.1 x hx hl) hmn, h.2⟩
+  | .p _, .cr, _, h => h.elim
+
+def sinhf : Family IR.Fn1 where
+  name := "sinhf"
+  progs := .f32
+  promise := sinhfPromise
+  weaken := sinhfPromise_weaken
+  doc := "for every finite binary32 x with |sinh(x)| < 2^128, mathri_sinhf_pN(x) is finite and
+   within 2^N ulp of sinh(x), and mathri_sinhf_cr(x) is sinh(x) correctly rounded to nearest-even;
+   past that it returns +-inf, as do +-inf; +-0 give +-0, NaN gives NaN."
+
+def ofSinhf (c : CertifiedSinhf) : Impl sinhf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
+
+def ofSinhfCR (c : CertifiedSinhfCR) : Impl sinhf :=
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.sinhf_tmd", c.sound, none⟩
+
+/-- The promise of `mathri_coshf_<acc>`. -/
+def coshfPromise (f : IR.Fn1) : Acc → Prop
+  | .cr => CoshSpec32CR f.run
+  | .p n => CoshSpec32 f.run n
+
+theorem coshfPromise_weaken {f : IR.Fn1} :
+    ∀ {a b : Acc}, coshfPromise f a → a.le b → coshfPromise f b
+  | .cr, .cr, h, _ => h
+  | .cr, .p _, h, hn => ⟨fun x hx hl => F32.close_of_rn (h.1 x hx hl) hn, h.2⟩
+  | .p _, .p _, h, hmn => ⟨fun x hx hl => F32.close_mono (h.1 x hx hl) hmn, h.2⟩
+  | .p _, .cr, _, h => h.elim
+
+def coshf : Family IR.Fn1 where
+  name := "coshf"
+  progs := .f32
+  promise := coshfPromise
+  weaken := coshfPromise_weaken
+  doc := "for every finite binary32 x with cosh(x) < 2^128, mathri_coshf_pN(x) is finite and
+   within 2^N ulp of cosh(x), and mathri_coshf_cr(x) is cosh(x) correctly rounded to nearest-even;
+   past that it returns +inf, as do +-inf; NaN gives NaN."
+
+def ofCoshf (c : CertifiedCoshf) : Impl coshf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
+
+def ofCoshfCR (c : CertifiedCoshfCR) : Impl coshf :=
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.coshf_tmd", c.sound, none⟩
+
+/-- The promise of `mathri_tanhf_<acc>`. -/
+def tanhfPromise (f : IR.Fn1) : Acc → Prop
+  | .cr => TanhSpec32CR f.run
+  | .p n => TanhSpec32 f.run n
+
+theorem tanhfPromise_weaken {f : IR.Fn1} :
+    ∀ {a b : Acc}, tanhfPromise f a → a.le b → tanhfPromise f b
+  | .cr, .cr, h, _ => h
+  | .cr, .p _, h, hn => ⟨fun x hx => F32.close_of_rn (h.1 x hx) hn, h.2⟩
+  | .p _, .p _, h, hmn => ⟨fun x hx => F32.close_mono (h.1 x hx) hmn, h.2⟩
+  | .p _, .cr, _, h => h.elim
+
+def tanhf : Family IR.Fn1 where
+  name := "tanhf"
+  progs := .f32
+  promise := tanhfPromise
+  weaken := tanhfPromise_weaken
+  doc := "for every finite binary32 x, mathri_tanhf_pN(x) is finite and within 2^N ulp of
+   tanh(x), and mathri_tanhf_cr(x) is tanh(x) correctly rounded to nearest-even; +-inf give +-1,
+   +-0 give +-0, NaN gives NaN."
+
+def ofTanhf (c : CertifiedTanhf) : Impl tanhf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
+
+def ofTanhfCR (c : CertifiedTanhfCR) : Impl tanhf :=
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.tanhf_tmd", c.sound, none⟩
+
+end Mathri.Sinh
