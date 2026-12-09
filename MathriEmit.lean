@@ -138,23 +138,6 @@ def lean (thm : String) (ax : Option String) : String :=
   | some a => s!"Lean: {thm} (axiom: {a})"
   | none => s!"Lean: {thm}"
 
-/-- The definitions of one program or of one of its SPMD versions: the helpers it calls (printed for
-every build, each `unused`), and its definition, under `#if MATHRI_FMA` when it has an FMA, with the
-FMA-free variant under `#else`. -/
-def emitOne (name : String) (fma : Bool) (orig : Code) (nf : Option Code) (funs : Funs) :
-    Except String (String × String × Funs) := do
-  let (p, funs) ← orig funs
-  if usesFma p.defn != fma then throw s!"{name}: the printed FMAs do not match the program"
-  match nf with
-  | none =>
-    return (p.helpers, (if fma then "#if MATHRI_FMA\n" ++ p.defn ++ "#endif\n" else p.defn), funs)
-  | some v =>
-    if !fma then throw s!"{name}: an FMA-free variant of a program without FMA"
-    let (q, funs) ← v funs
-    if usesFma (q.helpers ++ q.defn) then throw s!"{name}: the FMA-free variant prints an FMA"
-    return (p.helpers ++ q.helpers, "#if MATHRI_FMA\n" ++ p.defn ++ "#else\n" ++ q.defn ++ "#endif\n",
-      funs)
-
 /-- The text of the functions of `funs` that `text` calls, directly or through each other, in the
 order of `funs`. -/
 def calls (funs : Funs) (text : String) : String := Id.run do
@@ -169,6 +152,26 @@ def calls (funs : Funs) (text : String) : String := Id.run do
         todo := todo.push funs[i]!.2
   return "".intercalate <| (funs.toList.zip used.toList).filterMap fun ((_, t), u) =>
     if u then some (t ++ "\n") else none
+
+/-- The definitions of one program or of one of its SPMD versions: the helpers it calls (printed for
+every build, each `unused`), and its definition, under `#if MATHRI_FMA` when it has an FMA, with the
+FMA-free variant under `#else`. -/
+def emitOne (name : String) (fma : Bool) (orig : Code) (nf : Option Code) (funs : Funs) :
+    Except String (String × String × Funs) := do
+  let (p, funs) ← orig funs
+  -- the program's own text and the functions it calls
+  if usesFma (p.defn ++ calls funs p.defn) != fma then
+    throw s!"{name}: the printed FMAs do not match the program"
+  match nf with
+  | none =>
+    return (p.helpers, (if fma then "#if MATHRI_FMA\n" ++ p.defn ++ "#endif\n" else p.defn), funs)
+  | some v =>
+    if !fma then throw s!"{name}: an FMA-free variant of a program without FMA"
+    let (q, funs) ← v funs
+    if usesFma (q.defn ++ calls funs q.defn) then
+      throw s!"{name}: the FMA-free variant prints an FMA"
+    return (p.helpers ++ q.helpers, "#if MATHRI_FMA\n" ++ p.defn ++ "#else\n" ++ q.defn ++ "#endif\n",
+      funs)
 
 /-- `#ifdef` around the SPMD versions on `L` lanes, where the target needs one. -/
 def laneGuard (is64 : Bool) (L : Nat) : String × String :=
