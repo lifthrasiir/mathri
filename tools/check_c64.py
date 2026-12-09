@@ -7,7 +7,8 @@ tests/random_exp2_64.c; its log2 and log for mathri_log2_* and mathri_log_*, by
 tests/random_log2_64.c; its atan, asin and acos for mathri_atan_*, mathri_asin_* and
 mathri_acos_*, by tests/random_atan64.c), its SPMD versions
 against it, the rounding-mode guard, and the differential test of the printer; every public name
-against the program it runs (tests/exports.c, both formats).
+against the program it runs (tests/exports.c, both formats); the functions of two binary64 arguments
+(manifest2.txt) as tools/check_c.py checks those of binary32 (tests/random_hypot.c for hypot).
 
 Usage: tools/check_c64.py [OUTDIR [N]]   (default build/c, 200000 inputs per class and thread)
 
@@ -27,7 +28,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from checklib import Check, file_hash, say  # noqa: E402
+from checklib import Check, check2, file_hash, say  # noqa: E402
 
 LAYERS = [('mathri', None), ('mathri_ref', '-DMATHRI_VEC_REFERENCE'),
           ('mathri_nb', '-DMATHRI_VEC_NO_BUILTINS'), ('mathri_fb', '-DMATHRI_VEC_FALLBACK')]
@@ -90,6 +91,9 @@ def main():
     c.objects(*LAYERS)
     c.check_object()
     c.check_exports()
+    # The lane counts the target has.
+    macros = c.macros()
+    lanes = [2] + [4] * ('define MATHRI_VEC256 ' in macros) + [8] * ('define MATHRI_VEC512 ' in macros)
     scripts = ['tools/check_c64.py', 'tools/checklib.py']
     common_c = c.common(*scripts, 'tests/hard_sin64.c', 'tests/vec_sin64.c', 'tests/rmode.c')
     common_d = c.common(*scripts, 'tests/diff_sin64.c', 'tests/DiffEval64.lean')
@@ -125,14 +129,14 @@ def main():
                    'tests/hard_sin64.c', mathri_o, c.mpfr_lib)
             c.run_exe(f'hard_{name}', stdin=wc)
 
-    # SPMD: every NAME_xL (L = 2, 4, 8) against NAME, bit for bit, on random words and (with the
+    # SPMD: every NAME_xL (L = 2, 4, 8, as the target has them) against NAME, bit for bit, on random words and (with the
     # file of hard cases) the hard cases; with the target's layer, the reference layer
     # (MATHRI_VEC_REFERENCE), the reference layer without clang's vector builtins
     # (MATHRI_VEC_NO_BUILTINS) and per-lane code only (MATHRI_VEC_FALLBACK).
     for name, p, req in todo:
         wc = wc_of(name) if p == 'cr' else None
         for o, _ in LAYERS:
-            for L in (2, 4, 8):
+            for L in lanes:
                 c.link(f'vec64_{name}', POSIX, f'-DFN={c.impl(name)}', f'-DLANES={L}', f'-I{c.out}',
                        'tests/vec_sin64.c', c.o(f'{o}.o'), '-lpthread')
                 c.run_exe(f'vec64_{name}', n, c.ncpu, stdin=wc)
@@ -145,6 +149,8 @@ def main():
                'tests/rmode.c', mathri_o)
         c.run_exe(f'rmode_{name}', 16384 if name.endswith('cr_acc') else 262144)
         c.passed(name, 'c64', key64(name, p, req))
+
+    check2(c, 64, lanes, scripts)
 
     # Differential: the C against FloatLib's semantics, bit for bit. The correctly rounded
     # functions get fewer words: the interpreter is slow on their accurate path.

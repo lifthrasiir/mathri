@@ -1,5 +1,7 @@
 /* C side of tests/DiffEval2.lean: the same pairs through one generated function of two binary32
- * arguments (FN), the same lines. Build once per function with -DFN=name. */
+ * arguments (FN), or binary64 with -DMATHRI_TEST_F64, the same lines. Build once per function with
+ * -DFN=name. */
+#include <inttypes.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -10,32 +12,54 @@
 #define STR2(x) #x
 #define STR(x) STR2(x)
 
-static void line(uint32_t w, uint32_t v) {
-  float x, y, z;
-  uint32_t u;
-  memcpy(&x, &w, 4);
-  memcpy(&y, &v, 4);
+#ifdef MATHRI_TEST_F64
+typedef double T;
+typedef uint64_t W;
+#define FMT "%016" PRIx64
+#define EXP 0x7FF0000000000000u
+static const W fixed[] = {0x0000000000000000u, 0x8000000000000000u, 0x7FF0000000000000u,
+  0xFFF0000000000000u, 0x7FF8000000000000u, 0x0000000000000001u, 0x000FFFFFFFFFFFFFu,
+  0x3FF0000000000000u, 0x7FEFFFFFFFFFFFFFu};
+#else
+typedef float T;
+typedef uint32_t W;
+#define FMT "%08" PRIx32
+#define EXP 0x7F800000u
+static const W fixed[] = {0x00000000, 0x80000000, 0x7F800000, 0xFF800000, 0x7FC00000,
+  0x00000001, 0x007FFFFF, 0x3F800000, 0x7F7FFFFF};
+#endif
+enum { NF = sizeof fixed / sizeof fixed[0] };
+
+static void line(W w, W v) {
+  T x, y, z;
+  W u;
+  memcpy(&x, &w, sizeof x);
+  memcpy(&y, &v, sizeof y);
   z = FN(x, y);
-  memcpy(&u, &z, 4);
-  printf("%s %08x %08x %08x\n", STR(FN), w, v, u);
+  memcpy(&u, &z, sizeof u);
+  printf("%s " FMT " " FMT " " FMT "\n", STR(FN), w, v, u);
+}
+
+static uint64_t s = 12345;
+/* the next word: one step of the LCG for binary32, two (high, then low half) for binary64 */
+static W next(void) {
+  W w = 0;
+  for (unsigned k = 0; k < sizeof(W) / 4; k++) {
+    s = (s * 1103515245 + 12345) % 4294967296u;
+    w = (W)(((uint64_t)w << 16) << 16) | (W)s;
+  }
+  return w;
 }
 
 int main(int argc, char **argv) {
-  static const uint32_t fixed[] = {0x00000000, 0x80000000, 0x7F800000, 0xFF800000, 0x7FC00000,
-    0x00000001, 0x007FFFFF, 0x3F800000, 0x7F7FFFFF};
-  enum { NF = sizeof fixed / sizeof fixed[0] };
   unsigned long n = argc > 1 ? strtoul(argv[1], NULL, 10) : 1000;
-  uint64_t s = 12345;
   for (int i = 0; i < NF; i++)
     for (int j = 0; j < NF; j++) line(fixed[i], fixed[j]);
   for (unsigned long i = 0; i < n; i++) {
-    s = (s * 1103515245 + 12345) % 4294967296u;
-    uint32_t w = (uint32_t)s;
-    s = (s * 1103515245 + 12345) % 4294967296u;
-    uint32_t v = (uint32_t)s;
+    W w = next(), v = next();
     s = (s * 1103515245 + 12345) % 4294967296u;
     /* half of the pairs with the same exponent */
-    line(w, s % 2 == 0 ? v : ((w & 0x7F800000u) | (v & 0x807FFFFFu)));
+    line(w, s % 2 == 0 ? v : ((w & EXP) | (v & ~EXP)));
   }
   return 0;
 }

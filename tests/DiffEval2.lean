@@ -1,47 +1,63 @@
 /-
-Differential test of the C printer for the functions of two binary32 arguments: `Fn2.run`
-(FloatLib's executable semantics) of every such certified function on a deterministic sample of
-pairs, one `name x y output` line each. `tests/diff2.c` prints the same lines from the generated C;
-the two outputs must be identical.
+Differential test of the C printer for the functions of two arguments: `Fn2.run` and `Fn2D.run`
+(FloatLib's executable semantics) of every such certified function, binary32 then binary64, on a
+deterministic sample of pairs, one `name x y output` line each. `tests/diff2.c` prints the same lines
+from the generated C; the two outputs must be identical.
 
 Usage: lake env lean --run tests/DiffEval2.lean COUNT [nofma | all] [NAME...]
-With `nofma`, the programs as a target without FMA has them (`Mathri.Registry.progs32x2`); with
-names, only those programs. Each line names the program by its C name (`Mathri.Emit.implName`).
+With `nofma`, the programs as a target without FMA has them (`Mathri.Registry.progs32x2`,
+`progs64x2`); with names, only those programs. Each line names the program by its C name (`Mathri.Emit.implName`).
 -/
 import Mathri.Registry
 import Mathri.Emit.C
 
 open FloatLib.Floats
 
-/-- The sample: every pair of special words, then an LCG over pairs of 32-bit words. -/
-def sample (n : Nat) : Array (Nat × Nat) := Id.run do
-  let fixed : Array Nat := #[0x00000000, 0x80000000, 0x7F800000, 0xFF800000, 0x7FC00000,
-    0x00000001, 0x007FFFFF, 0x3F800000, 0x7F7FFFFF]
+/-- The sample of `k`-word pairs (`k = 1`: binary32, `k = 2`: binary64): every pair of special
+words, then an LCG over pairs of words, `k` 32-bit steps each (high half first). -/
+def sample (k n : Nat) (fixed : Array Nat) (exp : Nat) : Array (Nat × Nat) := Id.run do
   let mut out : Array (Nat × Nat) := #[]
   for a in fixed do
     for b in fixed do
       out := out.push (a, b)
   let mut s : Nat := 12345
+  let all := 2 ^ (32 * k) - 1
   for _ in [0:n] do
-    s := (s * 1103515245 + 12345) % 2 ^ 32
-    let w := s
-    s := (s * 1103515245 + 12345) % 2 ^ 32
-    let v := s
+    let mut w := 0
+    for _ in [0:k] do
+      s := (s * 1103515245 + 12345) % 2 ^ 32
+      w := w * 2 ^ 32 + s
+    let mut v := 0
+    for _ in [0:k] do
+      s := (s * 1103515245 + 12345) % 2 ^ 32
+      v := v * 2 ^ 32 + s
     s := (s * 1103515245 + 12345) % 2 ^ 32
     -- half of the pairs with the same exponent
-    out := out.push (w, if s % 2 = 0 then v else (w &&& 0x7F800000) ||| (v &&& 0x807FFFFF))
+    out := out.push (w, if s % 2 = 0 then v else (w &&& exp) ||| (v &&& (all ^^^ exp)))
   return out
 
-def hex8 (n : Nat) : String :=
+def hex (d n : Nat) : String :=
   let s := String.ofList (Nat.toDigits 16 n)
-  "".pushn '0' (8 - s.length) ++ s
+  "".pushn '0' (d - s.length) ++ s
 
 def main (args : List String) : IO Unit := do
   let n := (args.head? >>= String.toNat?).getD 1000
   let names := args.drop 2
-  for (f, _) in Mathri.Registry.progs32x2 (args[1]? != some "nofma") do
+  let fma := args[1]? != some "nofma"
+  let s32 := sample 1 n #[0x00000000, 0x80000000, 0x7F800000, 0xFF800000, 0x7FC00000,
+    0x00000001, 0x007FFFFF, 0x3F800000, 0x7F7FFFFF] 0x7F800000
+  for (f, _) in Mathri.Registry.progs32x2 fma do
     if !names.isEmpty && !names.contains f.name then continue
-    for (w, v) in sample n do
+    for (w, v) in s32 do
       let z := f.run (ExecFloat.Binary.ofNatBits w) (ExecFloat.Binary.ofNatBits v)
       IO.println
-        s!"{Mathri.Emit.implName f.name} {hex8 w} {hex8 v} {hex8 (ExecFloat.Binary.toNatBits z)}"
+        s!"{Mathri.Emit.implName f.name} {hex 8 w} {hex 8 v} {hex 8 (ExecFloat.Binary.toNatBits z)}"
+  let s64 := sample 2 n #[0x0000000000000000, 0x8000000000000000, 0x7FF0000000000000,
+    0xFFF0000000000000, 0x7FF8000000000000, 0x0000000000000001, 0x000FFFFFFFFFFFFF,
+    0x3FF0000000000000, 0x7FEFFFFFFFFFFFFF] 0x7FF0000000000000
+  for (f, _) in Mathri.Registry.progs64x2 fma do
+    if !names.isEmpty && !names.contains f.name then continue
+    for (w, v) in s64 do
+      let z := f.run (ExecFloat.Binary.ofNatBits w) (ExecFloat.Binary.ofNatBits v)
+      IO.println
+        s!"{Mathri.Emit.implName f.name} {hex 16 w} {hex 16 v} {hex 16 (ExecFloat.Binary.toNatBits z)}"

@@ -33,7 +33,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from checklib import Check, file_hash, say  # noqa: E402
+from checklib import Check, check2, file_hash, say  # noqa: E402
 
 LAYERS = [('mathri', None), ('mathri_ref', '-DMATHRI_VEC_REFERENCE'),
           ('mathri_nb', '-DMATHRI_VEC_NO_BUILTINS'), ('mathri_fb', '-DMATHRI_VEC_FALLBACK')]
@@ -118,7 +118,7 @@ def main():
     # The guard compiles away with -DMATHRI_RM_GUARD=0.
     c.compile('-DMATHRI_RM_GUARD=0', '-c', c.o('mathri.c'), '-o', c.o('mathri_norm.o'))
 
-    check2(c, lanes)
+    check2(c, 32, lanes, ['tools/check_c.py', 'tools/checklib.py'])
 
     # Differential: the C against FloatLib's semantics, bit for bit (NaN payloads included, which
     # match on AArch64; x86 produces a different default NaN for out-of-domain inputs).
@@ -135,64 +135,6 @@ def main():
     for name, M, p, req in rows:
         if name in diffs:
             c.passed(name, 'diff', c.key(common_d, name, f'{name} {M} {p} {req}'))
-
-
-# The MPFR test of each family of two binary32 arguments: the first matching prefix.
-RANDOM2 = [('mathri_hypotf_', 'random_hypotf.c')]
-
-
-def check2(c, lanes):
-    """The functions of two binary32 arguments (manifest2.txt, bits 32)."""
-    npairs = os.environ.get('NPAIRS') or '1000000'
-    scripts = ['tools/check_c.py', 'tools/checklib.py']
-    common_c = c.common(*scripts, 'tests/vec2.c', 'tests/rmode.c')
-    common_d = c.common(*scripts, 'tests/diff2.c', 'tests/DiffEval2.lean')
-    rows = [r for r in c.manifest('manifest2.txt', 4)
-            if r[1] == '32' and not (c.nofma and r[3] == 'fma')]
-    diffs = []
-    for name, bits, p, req in rows:
-        line = f'{name} {bits} {p} {req}'
-        if not c.cached(name, 'diff', c.key(common_d, name, line)):
-            diffs.append(name)
-        harness = next(h for pre, h in RANDOM2 if name.startswith(pre))
-        k = c.key(common_c, name, f'{line} {npairs} {file_hash("tests/" + harness)}')
-        if c.cached(name, 'c', k):
-            say(f'{name}: passed before')
-            continue
-
-        # Against MPFR: bit for bit (p = cr), else within 2^p ulp.
-        say(f'{name}: ', end='')
-        c.link(f'random_{name}', f'-DFN={c.impl(name)}', f'-DP={-1 if p == "cr" else p}', c.mpfr_inc,
-               f'tests/{harness}', c.o('mathri.o'), c.mpfr_lib, '-lm')
-        c.run_exe(f'random_{name}', npairs)
-
-        # SPMD: every version against the scalar function, with every layer.
-        for o, _ in LAYERS:
-            for L in lanes:
-                c.link(f'vec2_{name}', POSIX, f'-DFN={c.impl(name)}', f'-DLANES={L}', f'-I{c.out}',
-                       'tests/vec2.c', c.o(f'{o}.o'))
-                say(f'{o}: ', end='')
-                c.run_exe(f'vec2_{name}', npairs)
-
-        # Rounding modes, as for one argument.
-        c.link(f'rmode_{name}', '-frounding-math', '-DMATHRI_TEST_ARGS2', f'-DFN={c.impl(name)}',
-               f'-I{c.out}', 'tests/rmode.c', c.o('mathri.o'))
-        c.run_exe(f'rmode_{name}', 1048576)
-        c.passed(name, 'c', k)
-
-    if not diffs:
-        say('differential test (two arguments): passed before')
-        return
-    n = 20000
-    with open(c.o('diff2_c.txt'), 'wb') as f:
-        for name in diffs:
-            c.link(f'diff2_{name}', f'-DFN={c.impl(name)}', f'-I{c.out}', 'tests/diff2.c', c.o('mathri.o'))
-            c.run_exe(f'diff2_{name}', n, stdout=f)
-    c.differential('diff2_c.txt', 'diff2_lean.txt',
-                   ['tests/DiffEval2.lean', n, 'nofma' if c.nofma else 'all', diffs])
-    for name, bits, p, req in rows:
-        if name in diffs:
-            c.passed(name, 'diff', c.key(common_d, name, f'{name} {bits} {p} {req}'))
 
 
 if __name__ == '__main__':

@@ -215,3 +215,67 @@ class Check:
             fail(f'{self.o(txt_c)} {self.o(txt_lean)} differ: line {i + 1}')
         n = a.count(b'\n')
         say(f'differential test: {n} results identical')
+
+
+# The MPFR test of each family of two arguments: the first matching prefix.
+RANDOM2 = [('mathri_hypotf_', 'random_hypotf.c'), ('mathri_hypot_', 'random_hypot.c')]
+LAYERS = [('mathri', None), ('mathri_ref', '-DMATHRI_VEC_REFERENCE'),
+          ('mathri_nb', '-DMATHRI_VEC_NO_BUILTINS'), ('mathri_fb', '-DMATHRI_VEC_FALLBACK')]
+
+
+def check2(c, bits, lanes, scripts):
+    """The functions of two arguments of one format (manifest2.txt, bits 32 or 64): against MPFR on
+    random and hard pairs, the SPMD versions against the scalar function on pairs (tests/vec2.c),
+    the rounding-mode guard, and the differential test (tests/DiffEval2.lean)."""
+    npairs = os.environ.get('NPAIRS') or '1000000'
+    f64 = ['-DMATHRI_TEST_F64'] if bits == 64 else []
+    common_c = c.common(*scripts, 'tests/vec2.c', 'tests/rmode.c')
+    common_d = c.common(*scripts, 'tests/diff2.c', 'tests/DiffEval2.lean')
+    rows = [r for r in c.manifest('manifest2.txt', 4)
+            if r[1] == str(bits) and not (c.nofma and r[3] == 'fma')]
+    diffs = []
+    for name, b, p, req in rows:
+        line = f'{name} {b} {p} {req}'
+        if not c.cached(name, 'diff', c.key(common_d, name, line)):
+            diffs.append(name)
+        harness = next(h for pre, h in RANDOM2 if name.startswith(pre))
+        k = c.key(common_c, name, f'{line} {npairs} {file_hash("tests/" + harness)}')
+        if c.cached(name, 'c', k):
+            say(f'{name}: passed before')
+            continue
+
+        # Against MPFR: bit for bit (p = cr), else within 2^p ulp.
+        say(f'{name}: ', end='')
+        c.link(f'random_{name}', f'-DFN={c.impl(name)}', f'-DP={-1 if p == "cr" else p}', c.mpfr_inc,
+               f'tests/{harness}', c.o('mathri.o'), c.mpfr_lib, '-lm')
+        c.run_exe(f'random_{name}', npairs)
+
+        # SPMD: every version against the scalar function, with every layer.
+        for o, _ in LAYERS:
+            for L in lanes:
+                c.link(f'vec2_{name}', '-D_POSIX_C_SOURCE=200809L', f'-DFN={c.impl(name)}',
+                       f'-DLANES={L}', f64, f'-I{c.out}', 'tests/vec2.c', c.o(f'{o}.o'))
+                say(f'{o}: ', end='')
+                c.run_exe(f'vec2_{name}', npairs)
+
+        # Rounding modes, as for one argument.
+        c.link(f'rmode_{name}', '-frounding-math', '-DMATHRI_TEST_ARGS2', f64, f'-DFN={c.impl(name)}',
+               f'-I{c.out}', 'tests/rmode.c', c.o('mathri.o'))
+        c.run_exe(f'rmode_{name}', 1048576 if bits == 32 else 262144)
+        c.passed(name, 'c', k)
+
+    if not diffs:
+        say(f'differential test (two binary{bits} arguments): passed before')
+        return
+    n = 20000 if bits == 32 else 2000
+    txt = f'diff2_{bits}'
+    with open(c.o(f'{txt}_c.txt'), 'wb') as f:
+        for name in diffs:
+            c.link(f'diff2_{name}', f'-DFN={c.impl(name)}', f64, f'-I{c.out}', 'tests/diff2.c',
+                   c.o('mathri.o'))
+            c.run_exe(f'diff2_{name}', n, stdout=f)
+    c.differential(f'{txt}_c.txt', f'{txt}_lean.txt',
+                   ['tests/DiffEval2.lean', n, 'nofma' if c.nofma else 'all', diffs])
+    for name, b, p, req in rows:
+        if name in diffs:
+            c.passed(name, 'diff', c.key(common_d, name, f'{name} {b} {p} {req}'))
