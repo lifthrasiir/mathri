@@ -25,8 +25,9 @@ With NOFMA=1 (default OUTDIR build/c-nofma) the C is compiled with -DMATHRI_NO_F
 without FMA: the functions that exist only with FMA (manifest field `fma`) are skipped, the object
 is checked to have no FMA instruction, and the differential test runs the FMA-free variants.
 CC, MPFR_PREFIX, NRANDOM, NPAIRS, NM and OBJDUMP override the compiler, MPFR's prefix, the random
-SPMD sample, the pairs per class of the two-argument tests and the tools. Run under tools/leanw.py:
-it builds and runs Lean.
+SPMD sample, the pairs per class of the two-argument tests and the tools. ONLY=REGEX checks only the
+binary32 functions whose name matches REGEX from the start, and skips the two-argument tests. Run
+under tools/leanw.py: it builds and runs Lean.
 """
 import os
 import re
@@ -63,6 +64,9 @@ def main():
     common_c = c.common(*scripts, 'tests/lanes32.h', 'tests/vec_sinf.c', 'tests/rmode.c')
     common_d = c.common(*scripts, 'tests/diff_sinf.c', 'tests/DiffEval.lean')
     rows = [r for r in c.manifest('manifest.txt', 4) if not (c.nofma and r[3] == 'fma')]
+    only = os.environ.get('ONLY')
+    if only:
+        rows = [r for r in rows if re.match(only, r[0])]
     diffs = []
     for name, M, p, req in rows:
         line = f'{name} {M} {p} {req}'
@@ -119,7 +123,8 @@ def main():
     # The guard compiles away with -DMATHRI_RM_GUARD=0.
     c.compile('-DMATHRI_RM_GUARD=0', '-c', c.o('mathri.c'), '-o', c.o('mathri_norm.o'))
 
-    check2(c, 32, lanes, ['tools/check_c.py', 'tools/checklib.py'])
+    if not only:
+        check2(c, 32, lanes, ['tools/check_c.py', 'tools/checklib.py'])
 
     # Differential: the C against FloatLib's semantics, bit for bit (NaN payloads included, which
     # match on AArch64; x86 produces a different default NaN for out-of-domain inputs).
