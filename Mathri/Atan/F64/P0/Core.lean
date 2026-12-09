@@ -7,7 +7,7 @@ The Taylor branch is `Mathri.Atan.a64KerT_spec`; the table branch `Mathri.Atan.a
 the table point from `Mathri.Atan.a64TW_spec` and the entries from
 `Mathri.Atan.A64Inst.tab_spec`.
 -/
-import Mathri.Atan.F64.P0.CoreW
+import Mathri.Atan.F64.CoreW
 import Mathri.Atan.F64.P0.CoreBF
 
 namespace Mathri.Atan

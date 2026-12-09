@@ -7,7 +7,7 @@ and `acos_p0`, without FMA:
 `sh - p` is exact (Sterbenz) and `p + e` is `qh·a` within `2^-73`, so `qh + ql` is `(sh + sl)/a`
 within about `2^-70` relative (stated `2^-67`).
 -/
-import Mathri.Atan.F64.P0.RedEFT
+import Mathri.Atan.F64.RedEFT
 
 namespace Mathri.Atan
 

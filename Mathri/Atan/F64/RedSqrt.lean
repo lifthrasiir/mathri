@@ -8,7 +8,7 @@ without FMA:
 leaves `(sh - √w)²/(2sh)`: `sh + sl` is `√(wh + wl)` within about `2^-72` relative (stated
 `2^-67`).
 -/
-import Mathri.Atan.F64.P0.RedEFT
+import Mathri.Atan.F64.RedEFT
 
 namespace Mathri.Atan
 

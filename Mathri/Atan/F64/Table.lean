@@ -5,7 +5,7 @@ double-double `Th[k] + Tl[k]` within `2^-100·arctan t` of `arctan t`, `t = a64T
 `|Tl[k]| ≤ 2^-52·Th[k]`, against FloatLib's rational enclosure of the arctangent, which the kernel
 evaluates (`a64TabOK`, in eight ranges of slots).
 -/
-import Mathri.Atan.F64.P0.Kernel
+import Mathri.Atan.F64.Kernel
 import Mathri.Atan.F32.Table
 
 namespace Mathri.Atan

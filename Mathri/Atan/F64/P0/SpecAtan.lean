@@ -4,8 +4,8 @@
 `arctan x`; from `2^54` up `±RN(π/2)`, within `2^-53 + 2^-54` of `±arctan x`; between, `K(a)`
 rounded (`a ≤ 1`) or `π/2 - K(1/a)` (`a > 1`), within `2^-54` relative before the last rounding.
 -/
-import Mathri.Atan.F64.P0.SpecKer
-import Mathri.Atan.F64.P0.RedDivS
+import Mathri.Atan.F64.SpecKer
+import Mathri.Atan.F64.RedDivS
 import Mathri.Atan.Spec
 
 namespace Mathri.Atan

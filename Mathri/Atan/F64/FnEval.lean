@@ -1,8 +1,8 @@
 /-
-The binary64 `atan_p0`, `asin_p0` and `acos_p0` programs of `Mathri.Atan.F64.P0.Fn` compute the
-Lean models of `Mathri.Atan.F64.P0.Kernel`.
+The binary64 `atan_p0`, `asin_p0` and `acos_p0` programs of `Mathri.Atan.F64.Fn` compute the
+Lean models of `Mathri.Atan.F64.Kernel`.
 -/
-import Mathri.Atan.F64.P0.Fn
+import Mathri.Atan.F64.Fn
 
 namespace Mathri.Atan
 

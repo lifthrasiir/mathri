@@ -6,10 +6,10 @@
 The one step that is not a contract is `a ≤ sh = RN(√wh)`, which `a64DivA` asks: at `a ≤ A0`,
 `1 - a² - a²` is `2^-52.3` at least, more than the low part of `wh + wl`.
 -/
-import Mathri.Atan.F64.P0.SpecKer
-import Mathri.Atan.F64.P0.RedWLo
-import Mathri.Atan.F64.P0.RedSqrt
-import Mathri.Atan.F64.P0.RedDivA
+import Mathri.Atan.F64.SpecKer
+import Mathri.Atan.F64.RedWLo
+import Mathri.Atan.F64.RedSqrt
+import Mathri.Atan.F64.RedDivA
 
 namespace Mathri.Atan
 

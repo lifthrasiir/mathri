@@ -6,7 +6,7 @@ The three functions share one core, `K(qh, ql) ≈ arctan(qh + ql)` for a double
 
 ### The core
 
-`K` returns `(H, L)` (`Mathri/Atan/F64/P0/Kernel.lean`):
+`K` returns `(H, L)` (`Mathri/Atan/F64/Kernel.lean`):
 
     qh < 2^-4·(1 + 2^-7):  S = qh·qh,  H = qh,  L = ql + qh·(S·P(S))        P: the Taylor series to q^13
     otherwise:             t = qh rounded to 7 significant bits (word + 2^45, low 46 bits cleared)

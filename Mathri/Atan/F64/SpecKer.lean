@@ -9,9 +9,9 @@ rounded from it, each within an ulp:
 * `sp64_out_sub`: `RN((Ch + Cl) - (H + L)) ≈ C - arctan r`;
 * `sp64_out_add`: `RN((Ch + Cl) + (H + L)) ≈ C + arctan r`.
 -/
-import Mathri.Atan.F64.P0.Comb
-import Mathri.Atan.F64.P0.SpecReal
-import Mathri.Atan.F64.P0.SpecWord
+import Mathri.Atan.F64.Comb
+import Mathri.Atan.F64.SpecReal
+import Mathri.Atan.F64.SpecWord
 
 namespace Mathri.Atan
 

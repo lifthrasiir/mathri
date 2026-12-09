@@ -1,5 +1,5 @@
 /-
-The binary64 `atan`, `asin` and `acos` p0 (`Mathri.Atan.F64.P0.Fn`) on the core of
+The binary64 `atan`, `asin` and `acos` p0 (`Mathri.Atan.F64.Fn`) on the core of
 `Mathri.Atan.F64.P0.Data`: `mathri_<f>_p0`, faithful with no axiom. The programs have no FMA.
 -/
 import Mathri.Atan.F64.P0.Core

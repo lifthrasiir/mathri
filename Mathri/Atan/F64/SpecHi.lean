@@ -5,10 +5,10 @@
 The one step that is not a contract is `sh = RN(√wh) ≤ a`, which `a64DivS` asks: at `a ≥ A1`,
 `a² - (1 - a²)` is `2^-52.7` at least, more than the low part of `wh + wl`.
 -/
-import Mathri.Atan.F64.P0.SpecKer
-import Mathri.Atan.F64.P0.RedWHi
-import Mathri.Atan.F64.P0.RedSqrt
-import Mathri.Atan.F64.P0.RedDivS
+import Mathri.Atan.F64.SpecKer
+import Mathri.Atan.F64.RedWHi
+import Mathri.Atan.F64.RedSqrt
+import Mathri.Atan.F64.RedDivS
 
 namespace Mathri.Atan
 

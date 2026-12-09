@@ -3,7 +3,7 @@ Words of the binary64 `atan_p0`, `asin_p0` and `acos_p0` (`Mathri.Atan.atan64F`,
 `absW x` of `|x|` and its value, the sign step `a64Sgn`, the thresholds the branches compare
 `|x|`'s word with, NaNs and zeros, and the constants `π/2` and `π` as double-doubles.
 -/
-import Mathri.Atan.F64.P0.Kernel
+import Mathri.Atan.F64.Kernel
 import Mathri.F64.Scale
 import Mathri.F64.Sign
 import Mathri.Real.PiBounds

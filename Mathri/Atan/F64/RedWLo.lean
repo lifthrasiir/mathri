@@ -8,7 +8,7 @@
 `v ≥ 1/2`, `1 - v` is exact (Sterbenz) and `vt` is the rounding error of `1 - p`. Then
 `wh + wl = v + w0` is `1 - a²` within about `2^-72` (stated `2^-67` relative).
 -/
-import Mathri.Atan.F64.P0.RedEFT
+import Mathri.Atan.F64.RedEFT
 
 namespace Mathri.Atan
 

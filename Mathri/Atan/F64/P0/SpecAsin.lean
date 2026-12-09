@@ -4,8 +4,8 @@
 `arcsin x`; at `±1`, `±RN(π/2)`; between, `RN(K(a/√(1 - a²)))` below `RN(1/√2)` and
 `π/2 - K(√(1 - a²)/a)` from it up, within `2^-54` relative before the last rounding.
 -/
-import Mathri.Atan.F64.P0.SpecLo
-import Mathri.Atan.F64.P0.SpecHi
+import Mathri.Atan.F64.SpecLo
+import Mathri.Atan.F64.SpecHi
 import Mathri.Atan.F64.P0.SpecAtan
 
 namespace Mathri.Atan

@@ -4,7 +4,7 @@ reads `qh < 2^-4·(1 + 2^-7)`, and in the table branch the word `a64TW qh` (`qh`
 significant bits) is that of a point `t = a64T k` of slot `k < 256`, which the index
 `(tw - wT0) >>> 46` reads, with `|qh - t| ≤ 2^-7·qh` and `qh - t` a binary64 value.
 -/
-import Mathri.Atan.F64.P0.Table
+import Mathri.Atan.F64.Table
 import Mathri.F64.Scale
 
 namespace Mathri.Atan

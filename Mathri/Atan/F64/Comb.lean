@@ -8,7 +8,7 @@ The last steps of the binary64 `atan_p0`, `asin_p0` and `acos_p0`: `C ∓ (H + L
 rounding error of `s`, so `s + e = ch ∓ H`; the two roundings of `cl ∓ L` and `e + …` cost
 `2^-58` in all. `a64Sum_spec`: `H + L`, rounded once.
 -/
-import Mathri.Atan.F64.P0.RedEFT
+import Mathri.Atan.F64.RedEFT
 
 namespace Mathri.Atan
 

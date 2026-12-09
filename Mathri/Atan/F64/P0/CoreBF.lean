@@ -5,7 +5,7 @@ and the table entries (`Mathri.Atan.a64TW_spec`, `Mathri.Atan.A64Inst.tab_spec`)
 -/
 import Mathri.Atan.F64.P0.CoreBR
 import Mathri.Atan.F64.P0.CoreTF
-import Mathri.Atan.F64.P0.CoreW
+import Mathri.Atan.F64.CoreW
 
 namespace Mathri.Atan
 

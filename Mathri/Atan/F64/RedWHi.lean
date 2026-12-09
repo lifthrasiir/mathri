@@ -9,7 +9,7 @@ binary64 `asin_p0` and `acos_p0` from `1/√2` up):
 `d·(u + ut) = 1 - a²`; `p + e` is `d·u` within `2^-73`, and `wh + wl = p + w0` is `1 - a²` within
 about `2^-72` relative (stated `2^-67`).
 -/
-import Mathri.Atan.F64.P0.RedEFT
+import Mathri.Atan.F64.RedEFT
 
 namespace Mathri.Atan
 
