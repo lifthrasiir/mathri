@@ -1,6 +1,7 @@
 /* The rounding-mode guard: FN and every FN_xL, called in RU, RD and RZ, give the bits they give in
  * RN, on random words and on |x| <= 32, and leave the caller's rounding mode as it was.
- * Build with -DFN=name (-DMATHRI_TEST_F64 for binary64) and -frounding-math.
+ * Build with -DFN=name (-DMATHRI_TEST_F64 for binary64, -DMATHRI_TEST_ARGS2 for a function of two
+ * arguments, which gets a second such word) and -frounding-math.
  * Usage: rmode N */
 #include <fenv.h>
 #include <stdint.h>
@@ -30,6 +31,11 @@ typedef mathri_f32x4 VT1;
 typedef mathri_f32x8 VT2;
 typedef mathri_f32x16 VT3;
 #endif
+#ifdef MATHRI_TEST_ARGS2
+#define APPLY(f, a, b) f(a, b)
+#else
+#define APPLY(f, a, b) ((void)(b), f(a))
+#endif
 #define STR_(a) #a
 #define STR(a) STR_(a)
 
@@ -44,13 +50,14 @@ static uint64_t rng(void) {
   return z ^ (z >> 31);
 }
 
-/* run variant v (0 scalar, 1..3 vector) on x[0..n) into y */
-static void run(int v, const T *x, T *y, long n) {
+/* run variant v (0 scalar, 1..3 vector) on x[0..n) (and x2[0..n)) into y */
+static void run(int v, const T *x, const T *x2, T *y, long n) {
   switch (v) {
-  case 0: for (long i = 0; i < n; i++) y[i] = FN(x[i]); break;
+  case 0: for (long i = 0; i < n; i++) y[i] = APPLY(FN, x[i], x2[i]); break;
 #define VEC(k, VT, F) \
   case k: for (long i = 0; i < n; i += (long)(sizeof(VT) / sizeof(T))) { \
-      VT a; memcpy(&a, x + i, sizeof a); a = F(a); memcpy(y + i, &a, sizeof a); } break;
+      VT a, b; memcpy(&a, x + i, sizeof a); memcpy(&b, x2 + i, sizeof b); a = APPLY(F, a, b); \
+      memcpy(y + i, &a, sizeof a); } break;
   VEC(1, VT1, V1) VEC(2, VT2, V2) VEC(3, VT3, V3)
   }
 }
@@ -58,20 +65,23 @@ static void run(int v, const T *x, T *y, long n) {
 int main(int argc, char **argv) {
   long n = argc > 1 ? atol(argv[1]) : 1 << 20;
   n = (n + 15) / 16 * 16;
-  T *x = malloc(n * sizeof(T)), *r = malloc(n * sizeof(T)), *y = malloc(n * sizeof(T));
-  for (long i = 0; i < n; i++) {
-    uint64_t q = rng();
-    if (q & 1) { W w = (W)(q >> (64 - 8 * sizeof(W))); memcpy(&x[i], &w, sizeof w); }
-    else x[i] = (T)((double)(q >> 11) * 0x1p-53 * 64.0 - 32.0);
-  }
+  T *x = malloc(n * sizeof(T)), *x2 = malloc(n * sizeof(T)), *r = malloc(n * sizeof(T)),
+    *y = malloc(n * sizeof(T));
+  for (int j = 0; j < 2; j++)
+    for (long i = 0; i < n; i++) {
+      T *p = j ? &x2[i] : &x[i];
+      uint64_t q = rng();
+      if (q & 1) { W w = (W)(q >> (64 - 8 * sizeof(W))); memcpy(p, &w, sizeof w); }
+      else *p = (T)((double)(q >> 11) * 0x1p-53 * 64.0 - 32.0);
+    }
   static const int lanes[4] = {1, sizeof(VT1) / sizeof(T), sizeof(VT2) / sizeof(T),
                                sizeof(VT3) / sizeof(T)};
   int bad = 0;
-  run(0, x, r, n);
+  run(0, x, x2, r, n);
   for (int v = 0; v < 4; v++)
     for (int m = 0; m < 3; m++) {
       fesetround(modes[m]);
-      run(v, x, y, n);
+      run(v, x, x2, y, n);
       int kept = fegetround() == modes[m];
       fesetround(FE_TONEAREST);
       long d = 0, first = -1;

@@ -1,5 +1,6 @@
 /* The public names against the programs they run (mathri_exports, mathri_impls): every name and
- * SPMD version gives the bits of its program on special and random words. Also: every program a
+ * SPMD version gives the bits of its program on special and random words (pairs of them for the
+ * functions of two arguments). Also: every program a
  * name runs is enumerated, and every program that is not a work version is run by some name.
  * Build with -DMATHRI_IMPLS=1. Usage: exports [WORDS] */
 #include <stdio.h>
@@ -37,7 +38,60 @@ static uint64_t w64(long k) { return k < 10 ? special64[k] : rnd(); }
     }                                                                                        \
   } while (0)
 
+/* The same for two arguments: the second word of each lane follows the first. */
+#define RUN2(T, W, L, wf)                                                                    \
+  do {                                                                                       \
+    T (*f)(T, T) = (T (*)(T, T))e->fn, (*g)(T, T) = (T (*)(T, T))p->fn;                      \
+    for (long k = 0; k < n; k++) {                                                           \
+      W w[L], v[L];                                                                          \
+      T x, x2, y, z;                                                                         \
+      for (int i = 0; i < L; i++) {                                                          \
+        long j = k * L + i;                                                                  \
+        w[i] = wf(j < 100 ? j / 10 : 10);                                                    \
+        v[i] = wf(j < 100 ? j % 10 : 10);                                                    \
+      }                                                                                      \
+      memcpy(&x, w, sizeof x);                                                               \
+      memcpy(&x2, v, sizeof x2);                                                             \
+      y = f(x, x2);                                                                          \
+      z = g(x, x2);                                                                          \
+      if (memcmp(&y, &z, sizeof y) != 0) {                                                   \
+        fprintf(stderr, "%s (x%d) differs from %s\n", e->name, e->lanes, p->name);          \
+        return 1;                                                                            \
+      }                                                                                      \
+    }                                                                                        \
+  } while (0)
+
+static int check2(const mathri_export *e, const mathri_impl *p, long n) {
+  if (p->bits == 32) {
+    switch (e->lanes) {
+    case 1: RUN2(float, uint32_t, 1, w32); break;
+    case 4: RUN2(mathri_f32x4, uint32_t, 4, w32); break;
+#ifdef MATHRI_VEC256
+    case 8: RUN2(mathri_f32x8, uint32_t, 8, w32); break;
+#endif
+#ifdef MATHRI_VEC512
+    case 16: RUN2(mathri_f32x16, uint32_t, 16, w32); break;
+#endif
+    default: fprintf(stderr, "%s: %d lanes?\n", e->name, e->lanes); return 1;
+    }
+  } else {
+    switch (e->lanes) {
+    case 1: RUN2(double, uint64_t, 1, w64); break;
+    case 2: RUN2(mathri_f64x2, uint64_t, 2, w64); break;
+#ifdef MATHRI_VEC256
+    case 4: RUN2(mathri_f64x4, uint64_t, 4, w64); break;
+#endif
+#ifdef MATHRI_VEC512
+    case 8: RUN2(mathri_f64x8, uint64_t, 8, w64); break;
+#endif
+    default: fprintf(stderr, "%s: %d lanes?\n", e->name, e->lanes); return 1;
+    }
+  }
+  return 0;
+}
+
 static int check(const mathri_export *e, const mathri_impl *p, long n) {
+  if (p->args == 2) return check2(e, p, n);
   if (p->bits == 32) {
     switch (e->lanes) {
     case 1: RUN(float, uint32_t, 1, w32); break;
