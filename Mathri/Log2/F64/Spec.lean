@@ -10,7 +10,6 @@ The binary64 `log2` against `log2 x`.
 * `l64MainB_spec`: the same for `log2 x` on every finite `x > 0`, through the scaling;
   `l64Main_spec`: for `p0`'s and `cr`'s body (`c = 25·2^-69`, `L = 2^-14`), within `37·2^-69` and
   `|l| ≤ 2^-12·|y|`.
-* `l64Fn_faithful`: `p0` is faithful, with no axiom.
 -/
 import Mathri.Log2.F64.Kernel
 import Mathri.F64.Sign
@@ -416,34 +415,5 @@ theorem l64Shell_ends (main : Binary64 → Binary64) : Log2SpecEnds64 (l64Shell 
     decide
   · unfold l64Shell inf64; simp +decide only [ite_true, ite_false]
   · unfold l64Shell ninf64; simp +decide only [ite_false]
-
-/-! ## `p0` -/
-
-/-- **`p0` is faithful**, with no axiom. -/
-theorem l64Fn_faithful {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
-    (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) (name : String) :
-    Log2Spec64 (l64Fn W name).run 0 := by
-  have hrun : (l64Fn W name).run = l64F W := funext (l64Fn_run W name)
-  rw [hrun]
-  refine ⟨fun x hx hpos => ?_, l64Shell_ends _⟩
-  unfold l64F
-  rw [l64Shell_pos _ hx hpos, zpow_zero, one_mul]
-  unfold l64MainF
-  dsimp only
-  obtain ⟨g1, g2, e1, -, -⟩ := l64Main_spec hI hx hpos
-  have hyb := abs_logb2_le64 hx hpos
-  set y := Real.logb 2 (val x)
-  set h := (l64Ker W (l64Pre x).1 (l64Pre x).2.1).1
-  set l := (l64Ker W (l64Pre x).1 (l64Pre x).2.1).2
-  have hy0 := abs_nonneg y
-  have hs : |val h + val l| ≤ 2 * 1074 := by
-    have := abs_le_of_sub e1; linarith
-  have fs : Fin64 (h + l) := add_fin g1 g2 (hs.trans (by norm_num))
-  refine ⟨fs, ?_⟩
-  rw [add_val fs]
-  refine faithful (le_trans e1 ?_)
-  have := ulp_ge y
-  rw [show (2 : ℝ) ^ (-53 : ℤ) = 1 / 2 ^ 53 by norm_num] at this
-  linarith
 
 end Mathri.Log2

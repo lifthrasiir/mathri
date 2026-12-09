@@ -7,7 +7,7 @@ The binary64 `log` of `Mathri.Log.F64.Fn` against its promise, on the fast path.
   `Lr·|log2 x|` and `ln_sumG`, `rh + l·LH + t` is within `(K + 1.45·Lr·2^-55 + 2^-100)·|log x|` of
   `log x` (`lnTailG`); for `cr`'s kernel (`Mathri.Log2.l64Main_spec`), `43·2^-69` (`lnTail`).
 * `lnP0`: `p0` adds one rounding of `l·LH + t` and the last one: faithful when
-  `K + Lr·2^-52 + 2^-99 ≤ 2^-54`, so `p0` is faithful with no axiom (`lnFn_faithful`).
+  `K + Lr·2^-52 + 2^-99 ≤ 2^-54` (`Mathri.Log.F64.P0.Fn`).
 * `lnCRMainF_spec`: when Ziv's test passes, its result is `RN(log x)` (`ln_ziv_real`); otherwise the
   accurate path runs, which must keep `LnAccSpec`.
 -/
@@ -372,17 +372,5 @@ theorem lnZiv {h l : Binary64} {y : ℝ} (fh : Fin64 h) (fl : Fin64 l)
     have m2 := Model.roundAt_mono fmt c2
     rw [← v1] at m1; rw [← v2, ← heq] at m2
     exact le_antisymm m1 m2
-
-/-- **`p0` is faithful**, with no axiom. -/
-theorem lnFn_faithful {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
-    (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) (name : String) :
-    LogSpec64 (lnFn W name).run 0 := by
-  rw [show (lnFn W name).run = lnF W from funext (lnFn_run W name)]
-  refine ⟨fun x hx hpos => ?_, l64Shell_ends _⟩
-  unfold lnF
-  rw [l64Shell_pos _ hx hpos, zpow_zero, one_mul, Mathri.Real.log_eq_logb2]
-  obtain ⟨g1, g2, e1, e2, e3⟩ := l64Main_spec hI hx hpos
-  exact lnP0 (by norm_num) (by norm_num) (by norm_num) (by norm_num) g1 g2 e1 e2 e3
-    (abs_logb2_le64 hx hpos)
 
 end Mathri.Log

@@ -20,12 +20,12 @@ The main path scales a subnormal `x` by `2^52` (exactly), then runs the kernel o
     h  = s0 + th,  e = (s0 - h) + th                        Fast2Sum: |th| ≤ |s0| or s0 = 0
     l  = (e + tl) + Ll[j]
 
-* `p0` (`l64F`): `h + l`.
 * `cr` (`l64CRF`): Ziv's test, `e = h·2^-63`, `lb = h + (l - e)`, `ub = h + (l + e)`; if they are
   the same word, `lb`; else the accurate path on the word of `x'`, its sign bit set when `x` was
   scaled.
 
-The programs need FMA (`zl`, `ul`, `tl`).
+The programs need FMA (`zl`, `ul`, `tl`). `p0` (`Mathri.Log2.F64.P0.Fn`) runs the same reduction
+and tables (`l64KerB`) with a shorter body, and returns `h + l`.
 -/
 import Mathri.Log2.Spec
 import Mathri.Log2.Red
@@ -103,12 +103,6 @@ def l64Pre (x : Binary64) : Binary64 × Binary64 × BitVec 64 :=
     (x * d64 w2p52, d64 w1076, 0x8000000000000000#64)
   else (x, d64 w1024, 0#64)
 
-/-- `p0`'s main path. -/
-def l64MainF (W : L64Words) (x : Binary64) : Binary64 :=
-  let p := l64Pre x
-  let r := l64Ker W p.1 p.2.1
-  r.1 + r.2
-
 /-- `cr`'s main path, for an accurate path `acc` on a word. -/
 def l64CRMainF (W : L64Words) (acc : BitVec 64 → Binary64) (x : Binary64) : Binary64 :=
   let p := l64Pre x
@@ -130,9 +124,6 @@ def l64Shell (main : Binary64 → Binary64) (x : Binary64) : Binary64 :=
   else if (ux ^^^ 0x7ff0000000000000#64).toNat < (1#64).toNat then
     ExecFloat.Binary.ofNatBits (0x7ff0000000000000#64).toNat
   else ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat
-
-/-- `p0`. -/
-def l64F (W : L64Words) : Binary64 → Binary64 := l64Shell (l64MainF W)
 
 /-- `cr`. -/
 def l64CRF (W : L64Words) (acc : BitVec 64 → Binary64) : Binary64 → Binary64 :=
@@ -195,24 +186,6 @@ theorem l64KerIR_eval (W : L64Words) (pool : Nat → Binary32) {Γ : List Ty} (x
   simp only [l64KerIR, l64TabIR, Exp.evalP, Env.get]
   rfl
 
-/-- `p0`'s main path. -/
-def l64MainIR (W : L64Words) : Exp [.u64, .f64] .f64 :=
-  .let_ (.ite (.ult (.var .zero) (.word wMinN)) (.f64 w1076) (.f64 w1024))
-  (.let_ (.ite (.ult (.var (.succ .zero)) (.word wMinN)) (.mul64 (.var (.succ (.succ .zero)))
-      (.f64 w2p52)) (.var (.succ (.succ .zero))))
-  -- [x', a, ux, x]
-  (.unpack (l64KerIR W)
-  -- [l, h, x', a, ux, x]
-  (.add64 (.var (.succ .zero)) (.var .zero))))
-
-theorem l64MainIR_eval (W : L64Words) (pool : Nat → Binary32) (x : Binary64) :
-    (l64MainIR W).evalP pool (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) (.cons x .nil)) =
-      l64MainF W x := by
-  simp only [l64MainIR, l64MainF, l64Pre, Exp.evalP, l64KerIR_eval, Env.pushT, List.reverseAux,
-    Env.get, decide_eq_true_eq]
-  by_cases hs : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)).toNat < wMinN.toNat <;>
-    simp only [hs, ↓reduceIte]
-
 /-- `cr`'s main path, for an accurate path program on the word on top of the context. -/
 def l64CRMainIR (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) :
     Exp [.u64, .f64] .f64 :=
@@ -269,13 +242,6 @@ theorem l64ShellIR_eval {main : Exp [.u64, .f64] .f64} {mainF : Binary64 → Bin
     (x : Binary64) : (l64ShellIR main).eval (.cons x .nil) = l64Shell mainF x := by
   unfold l64ShellIR l64Shell Exp.eval
   simp only [Exp.evalP, Env.get, decide_eq_true_eq, hm]
-
-/-- `p0` as a function. -/
-def l64Fn (W : L64Words) (name : String) : Fn1D := ⟨name, l64ShellIR (l64MainIR W)⟩
-
-theorem l64Fn_run (W : L64Words) (name : String) (x : Binary64) :
-    (l64Fn W name).run x = l64F W x :=
-  l64ShellIR_eval (fun x => l64MainIR_eval W _ x) x
 
 /-- `cr` as a function. -/
 def l64CRFn (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) (name : String) : Fn1D :=

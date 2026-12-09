@@ -6,27 +6,29 @@ On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for
 
 | Function | Latency / throughput (ns) |
 |---|---|
-| libm `log` | 12.1 / 3.8 |
-| `mathri_log_cr` | 22.7 / 5.4 |
-| `mathri_log_cr_x2` | 23.6 / 3.9 |
-| `mathri_log_cr_x4` | 32.5 / 3.9 |
+| libm `log` | 12.2 / 3.4 |
+| `mathri_log_cr` | 22.0 / 5.4 |
+| `mathri_log_cr_x2` | 24.3 / 3.9 |
+| `mathri_log_cr_x4` | 30.8 / 3.9 |
 | `mathri_log_cr_x8` | 35.6 / 3.3 |
-| `mathri_log_p0` | 21.9 / 4.8 |
-| `mathri_log_p0_x2` | 21.4 / 3.1 |
-| `mathri_log_p0_x4` | 29.5 / 3.2 |
-| `mathri_log_p0_x8` | 32.1 / 2.7 |
+| `mathri_log_p0` | 15.3 / 3.3 |
+| `mathri_log_p0_x2` | 15.9 / 2.1 |
+| `mathri_log_p0_x4` | 22.5 / 2.2 |
+| `mathri_log_p0_x8` | 25.6 / 1.9 |
 
 Against `mathri_log2_*` the product by `log 2` costs about 1 ns of latency.
 
 ## Programs
 
-Both functions run the fast path of the binary64 `log2` ([log2.md](log2.md)) up to its result `h + l ≈ log2 x`, within 37·2<sup>-69</sup>·|log2 x| with `|l| ≤ 2^-12·|log2 x|` (`Mathri.Log2.l64Main_spec`), and multiply it by `log 2` as a double-double `LH + LL` (`Mathri/Log/F64/Fn.lean`):
+Both functions run a kernel of the binary64 `log2` ([log2.md](log2.md)) up to its result `h + l ≈ log2 x`, and multiply it by `log 2` as a double-double `LH + LL` (`Mathri/Log/F64/Fn.lean`):
 
     rh = h·LH                                    LH = RN(log 2) = 0x3fe62e42fefa39ef
     t  = fma(h, LL, fma(h, LH, -rh))             LL = 0x3c7abc9e3b39803f; the inner FMA is exact
     p0:  rh + fma(l, LH, t)
 
-`LH + LL` is within 2<sup>-108</sup> of `log 2`, the inner FMA gives `h·LH - rh` exactly (`mul_err_onGrid`), and `rh + l·LH + t` is within 43·2<sup>-69</sup>·|log x| of `log x` (`ln_sum` in `Mathri/Log/F64/Err.lean`): 37 from `log2`'s kernel, 6 from `l·(LH - log 2)` (`l` is only bounded by 2<sup>-12</sup>·|log2 x|), the rest below 2<sup>-100</sup>. The last FMA rounds `l·LH + t` once, which adds 16.2·2<sup>-69</sup>·|log x|, and the last addition half an ulp: `mathri_log_p0` is faithful with no axiom (`lnFn_faithful`). At `x = 1` every value is 0. The special inputs are `log2`'s, in its shell (`l64Shell`): `±0` give `-∞`, `x < 0` and `-∞` give NaN, `+∞` gives `+∞`, NaN gives NaN.
+`LH + LL` is within 2<sup>-108</sup> of `log 2` and the inner FMA gives `h·LH - rh` exactly (`mul_err_onGrid`). For a kernel within `K·|log2 x|` whose `|l|` is at most `Lr·|log2 x|`, `rh + l·LH + t` is within `(K + 1.45·Lr·2^-55 + 2^-100)·|log x|` of `log x` (`ln_sumG` in `Mathri/Log/F64/Err.lean`), the last FMA rounds `l·LH + t` once and the last addition half an ulp: the result is faithful when `K + Lr·2^-52 + 2^-99 ≤ 2^-54` (`lnP0` in `Mathri/Log/F64/Spec.lean`).
+
+`mathri_log_p0` runs the kernel of `mathri_log2_p0` (`Mathri/Log/F64/P0/Fn.lean`): `K = 1.1·2^-55 + 2^-80`, and `Lr = 0.006`, since its `l` carries `w²·q`. It is faithful with no axiom (`lnpFn_faithful`); the largest error measured is 0.511 ulp. `mathri_log_cr` runs `cr`'s kernel of `log2`, within 37·2<sup>-69</sup>·|log2 x| with `|l| ≤ 2^-12·|log2 x|` (`Mathri.Log2.l64Main_spec`), and `rh + l·LH + t` is within 43·2<sup>-69</sup>·|log x| of `log x` (`ln_sum`): 37 from the kernel, 6 from `l·(LH - log 2)`, the rest below 2<sup>-100</sup>. At `x = 1` every value is 0. The special inputs are `log2`'s, in its shell (`l64Shell`): `±0` give `-∞`, `x < 0` and `-∞` give NaN, `+∞` gives `+∞`, NaN gives NaN.
 
 Both functions need an FMA, as `log2`'s; there is no FMA-free variant yet.
 

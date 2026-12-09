@@ -119,6 +119,7 @@ import Mathri.Log.F64.CR.TMD
 import Mathri.Log.F64.Err
 import Mathri.Log.F64.Fn
 import Mathri.Log.F64.Inst
+import Mathri.Log.F64.P0.Fn
 import Mathri.Log.F64.Spec
 import Mathri.Log.Promise
 import Mathri.Log.Spec
@@ -146,6 +147,9 @@ import Mathri.Log2.F64.Err
 import Mathri.Log2.F64.Fn
 import Mathri.Log2.F64.Inst
 import Mathri.Log2.F64.Kernel
+import Mathri.Log2.F64.P0.Err
+import Mathri.Log2.F64.P0.Fn
+import Mathri.Log2.F64.P0.Kernel
 import Mathri.Log2.F64.Red
 import Mathri.Log2.F64.Spec
 import Mathri.Log2.F64.Table

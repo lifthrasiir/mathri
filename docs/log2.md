@@ -6,19 +6,19 @@ On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for
 
 | Function | Latency / throughput (ns) |
 |---|---|
-| libm `log2` | 12.1 / 3.9 |
-| `mathri_log2_cr` | 21.7 / 5.0 |
-| `mathri_log2_cr_x2` | 22.8 / 3.6 |
-| `mathri_log2_cr_x4` | 31.7 / 3.8 |
-| `mathri_log2_cr_x8` | 34.5 / 3.2 |
-| `mathri_log2_p0` | 20.9 / 4.3 |
-| `mathri_log2_p0_x2` | 20.6 / 2.9 |
-| `mathri_log2_p0_x4` | 28.6 / 2.9 |
-| `mathri_log2_p0_x8` | 31.2 / 2.4 |
+| libm `log2` | 12.0 / 4.0 |
+| `mathri_log2_cr` | 21.4 / 5.0 |
+| `mathri_log2_cr_x2` | 23.5 / 3.6 |
+| `mathri_log2_cr_x4` | 29.9 / 3.8 |
+| `mathri_log2_cr_x8` | 34.6 / 3.2 |
+| `mathri_log2_p0` | 14.3 / 3.2 |
+| `mathri_log2_p0_x2` | 15.1 / 1.9 |
+| `mathri_log2_p0_x4` | 21.8 / 2.0 |
+| `mathri_log2_p0_x8` | 24.3 / 1.8 |
 
 ## Programs
 
-Both functions share one fast path (`Mathri/Log2/F64/Fn.lean`). A subnormal `x` is first scaled by 2<sup>52</sup>, exactly; then, on the positive normal `x' = 2^k·z`:
+Both functions share one reduction and its tables (`Mathri/Log2/F64/Fn.lean`); `mathri_log2_cr`'s fast path then evaluates a long polynomial in double-double, `mathri_log2_p0` a short one. A subnormal `x` is first scaled by 2<sup>52</sup>, exactly; then, on the positive normal `x' = 2^k·z`:
 
     u  = bits(x') + (2^62 - OFF)                 OFF = 0x3fe66aaaaaaaaaab, the word of ≈ 0.7
     k  = (u >> 52) - 1024,  j = (u >> 45) mod 128
@@ -31,11 +31,23 @@ Both functions share one fast path (`Mathri/Log2/F64/Fn.lean`). A subnormal `x` 
 
 The reduction is the one of `log2f` (`Mathri/Log2/Red.lean`): the 128 intervals of `z` are the binary64 words `OFF + j·2^45`, so `k`, `j` and `z` come off the word with integer operations only. `R[j]` is a multiple of 2<sup>-28</sup> near the reciprocal of the interval's midpoint, which makes `w` exact with one FMA; `Lh[j]` is a multiple of 2<sup>-42</sup> and `Lh[j] + Ll[j]` is within 2<sup>-96</sup> of `-log2 R[j]`, so `k + Lh[j]` is exact. The interval containing 1 has `R = 1` and `Lh = Ll = 0`, and there `h + l` is the polynomial alone: near `x = 1` the error stays relative to `log2 x`. `C1h + C1l` and `C2h + C2l` are double-doubles of `1/ln 2` and `-1/(2 ln 2)`, the other `Cᵢ` the binary64 values nearest to (-1)<sup>i+1</sup>/(i·ln 2).
 
-[`tools/synth_log2.py`](../tools/synth_log2.py) writes the data to `Mathri/Log2/F64/Data.lean`, and the kernel checks them (`L64Inst`, with the table obligations shared with `log2f` in `Mathri/Log2/Table.lean`): every table entry against a series enclosure of `log`, the coefficients by a rational bound over the 128-bit enclosure of ln 2. `h + l` is within 37·2<sup>-69</sup>·|log2 x| of `log2 x`, with `|l| ≤ 2^-12·|log2 x|` (`l64Ker_spec`). A binary64 `x ≠ 1` has `|log2 x| ≥ 2^-54`, and at `x = 1` both `h` and `l` are 0.
+[`tools/synth_log2.py`](../tools/synth_log2.py) writes the data to `Mathri/Log2/F64/Data.lean`, and the kernel checks them (`L64Inst`, with the table obligations shared with `log2f` in `Mathri/Log2/Table.lean`): every table entry against a series enclosure of `log`, the coefficients by a rational bound over the 128-bit enclosure of ln 2. The proof of the reduction takes the body after the table reads as a parameter (`l64KerB_spec` in `Mathri/Log2/F64/Spec.lean`): a body within `c·|w| + …` of `s0 + Ll[j] + log2(z·R[j])` gives `h + l` within `(1.1·c + 2^-80)·|log2 x|` of `log2 x`. For the body above, `h + l` is within 37·2<sup>-69</sup>·|log2 x| of `log2 x`, with `|l| ≤ 2^-12·|log2 x|` (`l64Main_spec`). A binary64 `x ≠ 1` has `|log2 x| ≥ 2^-54`, and at `x = 1` both `h` and `l` are 0.
 
 The other inputs are fixed: `±0` give `-∞`, `x < 0` and `-∞` give NaN, `+∞` gives `+∞`, NaN gives NaN. All the range tests compare words.
 
-So `mathri_log2_p0`, which returns `h + l`, is faithful with no axiom. Both functions need an FMA (`zl` and the double-double products); there is no FMA-free variant yet.
+### The faithful program
+
+A faithful result only needs `h + l` within 2<sup>-54</sup>·|log2 x|. `mathri_log2_p0` (`Mathri/Log2/F64/P0`) keeps the reduction and the tables, and drops the double-double `P1`:
+
+    th + t1 = wh·C1h                                  t1 = fma(wh, C1h, -th), exact
+    q  = fma(w2, fma(w2, fma(wh, C7, C6), fma(wh, C5, C4)), fma(wh, C3, C2h))       w2 = wh·wh
+    lo = fma(wh, C1l, zl·C1h) + (wh·(wh + 2zl))·q
+    h  = s0 + th,  l = (((s0 - h) + th + t1) + lo) + Ll[j]
+    p0:  h + l
+
+The coefficients are the first seven of the fast path, without `C2l`; `q` (Estrin's scheme) runs beside the sum `h`. `l64PolyOK7` checks that `w·(C1 + w·(C2h + w·(C3 + …)))` is within 3·2<sup>-57</sup>·|w| of `log2(1 + w)` (`l64Approx7`), and the body's error, with every rounding, is within 2<sup>-55</sup>·|w| (`l64p_err`, `l64pBody_ok`): the terms not computed (`zl·C1l`, `zl²·…`) and the error of `q` are multiplied by `zl` or `w²`. So `h + l` is within 1.1·2<sup>-55</sup>·|log2 x|, and `mathri_log2_p0` is faithful with no axiom (`l64pFn_faithful`). The largest error measured is 0.503 ulp.
+
+Both functions need an FMA (`zl` and the exact products); there is no FMA-free variant yet.
 
 ## Correct rounding
 
