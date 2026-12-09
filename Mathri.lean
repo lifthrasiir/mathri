@@ -1,4 +1,5 @@
 import Mathri.Atan.F32.Core
+import Mathri.Atan.F32.CR.TMD
 import Mathri.Atan.F32.Data
 import Mathri.Atan.F32.Err
 import Mathri.Atan.F32.Kernel
