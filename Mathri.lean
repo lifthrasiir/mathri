@@ -13,6 +13,16 @@ import Mathri.Atan.F32.OutErr
 import Mathri.Atan.F32.Red
 import Mathri.Atan.F32.Spec
 import Mathri.Atan.F32.Table
+import Mathri.Atan.F64.P0.Core
+import Mathri.Atan.F64.P0.CoreB
+import Mathri.Atan.F64.P0.CoreBF
+import Mathri.Atan.F64.P0.CoreBR
+import Mathri.Atan.F64.P0.CoreT
+import Mathri.Atan.F64.P0.CoreTF
+import Mathri.Atan.F64.P0.CoreW
+import Mathri.Atan.F64.P0.Data
+import Mathri.Atan.F64.P0.Kernel
+import Mathri.Atan.F64.P0.Table
 import Mathri.Atan.Promise
 import Mathri.Atan.Spec
 import Mathri.Cos.F32.CR.Faithful
