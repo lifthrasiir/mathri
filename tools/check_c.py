@@ -44,7 +44,9 @@ TEST_DEF = [('mathri_cosf', '-DMATHRI_TEST_COS'), ('mathri_tanf', '-DMATHRI_TEST
             ('mathri_log2f', '-DMATHRI_TEST_LOG2'), ('mathri_logf', '-DMATHRI_TEST_LOG'),
             ('mathri_atanf', '-DMATHRI_TEST_ATAN'), ('mathri_asinf', '-DMATHRI_TEST_ASIN'),
             ('mathri_acosf', '-DMATHRI_TEST_ACOS'), ('mathri_sinhf', '-DMATHRI_TEST_SINH'),
-            ('mathri_coshf', '-DMATHRI_TEST_COSH'), ('mathri_tanhf', '-DMATHRI_TEST_TANH')]
+            ('mathri_coshf', '-DMATHRI_TEST_COSH'), ('mathri_tanhf', '-DMATHRI_TEST_TANH'),
+            ('mathri_asinhf', '-DMATHRI_TEST_ASINH'), ('mathri_acoshf', '-DMATHRI_TEST_ACOSH'),
+            ('mathri_atanhf', '-DMATHRI_TEST_ATANH')]
 PIF = re.compile(r'mathri_(sin|cos|tan)pif_')
 POSIX = '-D_POSIX_C_SOURCE=200809L'
 
@@ -84,9 +86,9 @@ def main():
         # Exhaustive: NAME_x<wide> on every finite float with |x| <= M, against libm's double sin
         # (cos for mathri_cosf*, tan for mathri_tanf*, exp2 for mathri_exp2f*, exp for mathri_expf*,
         # log2 for mathri_log2f*, log for mathri_logf*, atan, asin and acos for mathri_atanf*, …,
-        # sinh, cosh and tanh for mathri_sinhf*, …); for a correctly rounded function (p = cr),
-        # every word against MPFR, bit for bit; sinpif, cospif and tanpif on every word against MPFR
-        # (tests/exhaustive_pif.c), the zeros and poles against IEEE 754.
+        # sinh, cosh, tanh, asinh, acosh and atanh for mathri_sinhf*, …); for a correctly rounded
+        # function (p = cr), every word against MPFR, bit for bit; sinpif, cospif and tanpif on
+        # every word against MPFR (tests/exhaustive_pif.c), the zeros and poles against IEEE 754.
         say(f'{name} (x{wide}): ', end='')
         exe = f'exhaustive_{name}'
         common = [POSIX, f'-DFN={c.impl(name)}']

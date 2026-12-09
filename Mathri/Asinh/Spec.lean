@@ -1,0 +1,104 @@
+/-
+The promises of `asinh`, `acosh` and `atanh`.
+
+`asinh` is defined everywhere and finite on finite inputs; `±∞` give `±∞`. `acosh` is defined from
+`1` up: `+∞` gives `+∞`, and every input below `1`, `-∞` included, gives a NaN. `atanh` is defined
+on `(-1, 1)`: `±1` give `±∞`, the poles, and every input outside `[-1, 1]`, `±∞` included, gives a
+NaN. NaN gives NaN, and the odd functions (`asinh`, `atanh`) return `±0` on `±0`, as in ISO C.
+-/
+import Mathri.Sinh.Spec
+
+namespace Mathri.Asinh
+
+open Mathri.F32 FloatLib.Floats
+open Mathri.Exp2 (inf32 ninf32)
+open Mathri.Sinh (OddEnds32)
+
+/-- `asinhf` on NaN, `±∞` and `±0`. -/
+def AsinhEnds32 (f : Binary32 → Binary32) : Prop :=
+  f inf32 = inf32 ∧ f ninf32 = ninf32 ∧ OddEnds32 f
+
+/-- Within `2^p` binary32 ulp of `arsinh x` on every finite input. -/
+def AsinhSpec32 (f : Binary32 → Binary32) (p : ℤ) : Prop :=
+  (∀ x : Binary32, Fin32 x →
+    Fin32 (f x) ∧ |val (f x) - Real.arsinh (val x)| ≤ 2 ^ p * ulp (Real.arsinh (val x))) ∧
+  AsinhEnds32 f
+
+/-- Correct rounding: `RN(arsinh x)` on every finite input. -/
+def AsinhSpec32CR (f : Binary32 → Binary32) : Prop :=
+  (∀ x : Binary32, Fin32 x →
+    Fin32 (f x) ∧ val (f x) = Formats.BinaryInterchange.Model.roundAt fmt (Real.arsinh (val x))) ∧
+  AsinhEnds32 f
+
+/-- `acoshf` off its domain, on NaN and `+∞`: a NaN on every input that is neither `+∞` nor a
+finite one at least `1`. -/
+def AcoshEnds32 (f : Binary32 → Binary32) : Prop :=
+  f inf32 = inf32 ∧
+  ∀ x : Binary32, ¬ (Fin32 x ∧ 1 ≤ val x) → x ≠ inf32 → ExecFloat.Binary.isNaN (f x) = true
+
+/-- Within `2^p` binary32 ulp of `arcosh x` on every finite input of `[1, ∞)`. -/
+def AcoshSpec32 (f : Binary32 → Binary32) (p : ℤ) : Prop :=
+  (∀ x : Binary32, Fin32 x → 1 ≤ val x →
+    Fin32 (f x) ∧ |val (f x) - Real.arcosh (val x)| ≤ 2 ^ p * ulp (Real.arcosh (val x))) ∧
+  AcoshEnds32 f
+
+/-- Correct rounding: `RN(arcosh x)` on every finite input of `[1, ∞)`. -/
+def AcoshSpec32CR (f : Binary32 → Binary32) : Prop :=
+  (∀ x : Binary32, Fin32 x → 1 ≤ val x →
+    Fin32 (f x) ∧ val (f x) = Formats.BinaryInterchange.Model.roundAt fmt (Real.arcosh (val x))) ∧
+  AcoshEnds32 f
+
+/-- `atanhf` at the poles, off its domain, on NaN and `±0`. -/
+def AtanhEnds32 (f : Binary32 → Binary32) : Prop :=
+  f (ExecFloat.Binary.ofNatBits 0x3f800000) = inf32 ∧
+  f (ExecFloat.Binary.ofNatBits 0xbf800000) = ninf32 ∧
+  (∀ x : Binary32, ¬ (Fin32 x ∧ |val x| ≤ 1) → ExecFloat.Binary.isNaN (f x) = true) ∧
+  OddEnds32 f
+
+/-- Within `2^p` binary32 ulp of `artanh x` on every finite input of `(-1, 1)`. -/
+def AtanhSpec32 (f : Binary32 → Binary32) (p : ℤ) : Prop :=
+  (∀ x : Binary32, Fin32 x → |val x| < 1 →
+    Fin32 (f x) ∧ |val (f x) - Real.artanh (val x)| ≤ 2 ^ p * ulp (Real.artanh (val x))) ∧
+  AtanhEnds32 f
+
+/-- Correct rounding: `RN(artanh x)` on every finite input of `(-1, 1)`. -/
+def AtanhSpec32CR (f : Binary32 → Binary32) : Prop :=
+  (∀ x : Binary32, Fin32 x → |val x| < 1 →
+    Fin32 (f x) ∧ val (f x) = Formats.BinaryInterchange.Model.roundAt fmt (Real.artanh (val x))) ∧
+  AtanhEnds32 f
+
+/-- A binary32 MathriIR function together with its `AsinhSpec32`. -/
+structure CertifiedAsinhf where
+  fn : Mathri.IR.Fn1
+  p : ℤ
+  theorem_ : String
+  sound : AsinhSpec32 fn.run p
+
+structure CertifiedAsinhfCR where
+  fn : Mathri.IR.Fn1
+  theorem_ : String
+  sound : AsinhSpec32CR fn.run
+
+structure CertifiedAcoshf where
+  fn : Mathri.IR.Fn1
+  p : ℤ
+  theorem_ : String
+  sound : AcoshSpec32 fn.run p
+
+structure CertifiedAcoshfCR where
+  fn : Mathri.IR.Fn1
+  theorem_ : String
+  sound : AcoshSpec32CR fn.run
+
+structure CertifiedAtanhf where
+  fn : Mathri.IR.Fn1
+  p : ℤ
+  theorem_ : String
+  sound : AtanhSpec32 fn.run p
+
+structure CertifiedAtanhfCR where
+  fn : Mathri.IR.Fn1
+  theorem_ : String
+  sound : AtanhSpec32CR fn.run
+
+end Mathri.Asinh

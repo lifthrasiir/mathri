@@ -1,0 +1,89 @@
+/-
+The `asinhf`, `acoshf` and `atanhf` families (`Mathri.Promise`).
+-/
+import Mathri.Asinh.Spec
+import Mathri.Promise
+
+namespace Mathri.Asinh
+
+set_option maxRecDepth 10000
+
+/-- The promise of `mathri_asinhf_<acc>`. -/
+def asinhfPromise (f : IR.Fn1) : Acc → Prop
+  | .cr => AsinhSpec32CR f.run
+  | .p n => AsinhSpec32 f.run n
+
+theorem asinhfPromise_weaken {f : IR.Fn1} :
+    ∀ {a b : Acc}, asinhfPromise f a → a.le b → asinhfPromise f b
+  | .cr, .cr, h, _ => h
+  | .cr, .p _, h, hn => ⟨fun x hx => F32.close_of_rn (h.1 x hx) hn, h.2⟩
+  | .p _, .p _, h, hmn => ⟨fun x hx => F32.close_mono (h.1 x hx) hmn, h.2⟩
+  | .p _, .cr, _, h => h.elim
+
+def asinhf : Family IR.Fn1 where
+  name := "asinhf"
+  progs := .f32
+  promise := asinhfPromise
+  weaken := asinhfPromise_weaken
+  doc := "for every finite binary32 x, mathri_asinhf_pN(x) is finite and within 2^N ulp of
+   asinh(x), and mathri_asinhf_cr(x) is asinh(x) correctly rounded to nearest-even; +-inf give
+   +-inf, +-0 give +-0, NaN gives NaN."
+
+def ofAsinhf (c : CertifiedAsinhf) : Impl asinhf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
+
+def ofAsinhfCR (c : CertifiedAsinhfCR) : Impl asinhf :=
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.asinhf_tmd", c.sound, none⟩
+
+/-- The promise of `mathri_acoshf_<acc>`. -/
+def acoshfPromise (f : IR.Fn1) : Acc → Prop
+  | .cr => AcoshSpec32CR f.run
+  | .p n => AcoshSpec32 f.run n
+
+theorem acoshfPromise_weaken {f : IR.Fn1} :
+    ∀ {a b : Acc}, acoshfPromise f a → a.le b → acoshfPromise f b
+  | .cr, .cr, h, _ => h
+  | .cr, .p _, h, hn => ⟨fun x hx h1 => F32.close_of_rn (h.1 x hx h1) hn, h.2⟩
+  | .p _, .p _, h, hmn => ⟨fun x hx h1 => F32.close_mono (h.1 x hx h1) hmn, h.2⟩
+  | .p _, .cr, _, h => h.elim
+
+def acoshf : Family IR.Fn1 where
+  name := "acoshf"
+  progs := .f32
+  promise := acoshfPromise
+  weaken := acoshfPromise_weaken
+  doc := "for every finite binary32 x >= 1, mathri_acoshf_pN(x) is finite and within 2^N ulp of
+   acosh(x), and mathri_acoshf_cr(x) is acosh(x) correctly rounded to nearest-even; +inf gives
+   +inf, every other input (x < 1, -inf, NaN) a NaN."
+
+def ofAcoshf (c : CertifiedAcoshf) : Impl acoshf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
+
+def ofAcoshfCR (c : CertifiedAcoshfCR) : Impl acoshf :=
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.acoshf_tmd", c.sound, none⟩
+
+/-- The promise of `mathri_atanhf_<acc>`. -/
+def atanhfPromise (f : IR.Fn1) : Acc → Prop
+  | .cr => AtanhSpec32CR f.run
+  | .p n => AtanhSpec32 f.run n
+
+theorem atanhfPromise_weaken {f : IR.Fn1} :
+    ∀ {a b : Acc}, atanhfPromise f a → a.le b → atanhfPromise f b
+  | .cr, .cr, h, _ => h
+  | .cr, .p _, h, hn => ⟨fun x hx h1 => F32.close_of_rn (h.1 x hx h1) hn, h.2⟩
+  | .p _, .p _, h, hmn => ⟨fun x hx h1 => F32.close_mono (h.1 x hx h1) hmn, h.2⟩
+  | .p _, .cr, _, h => h.elim
+
+def atanhf : Family IR.Fn1 where
+  name := "atanhf"
+  progs := .f32
+  promise := atanhfPromise
+  weaken := atanhfPromise_weaken
+  doc := "for every finite binary32 x with |x| < 1, mathri_atanhf_pN(x) is finite and within 2^N
+   ulp of atanh(x), and mathri_atanhf_cr(x) is atanh(x) correctly rounded to nearest-even; +-1
+   give +-inf, every input outside [-1, 1] a NaN; +-0 give +-0, NaN gives NaN."
+
+def ofAtanhf (c : CertifiedAtanhf) : Impl atanhf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
+
+def ofAtanhfCR (c : CertifiedAtanhfCR) : Impl atanhf :=
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.atanhf_tmd", c.sound, none⟩
+
+end Mathri.Asinh

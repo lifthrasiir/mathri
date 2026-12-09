@@ -10,7 +10,10 @@
  * [-1, 1] gives NaN; with -DMATHRI_TEST_ACOS, likewise for acos, with no clause on ±0; with
  * -DMATHRI_TEST_SINH, -DMATHRI_TEST_COSH and -DMATHRI_TEST_TANH, for sinh, cosh and tanh, where
  * NaN gives NaN, every |x| >= 0x1.65a9fap6 (sinh, cosh) gives ±inf and +inf, and ±inf give ±1
- * (tanh).  With -DLANES=L, the same of the SPMD FN_xL (tests/lanes32.h).
+ * (tanh); with -DMATHRI_TEST_ASINH, for asinh, where ±inf give ±inf; with -DMATHRI_TEST_ACOSH, for
+ * acosh, where every input below 1 (-inf included) gives NaN and +inf gives +inf, with no clause on
+ * ±0; with -DMATHRI_TEST_ATANH, for atanh, where every input outside [-1, 1] gives NaN and ±1 give
+ * ±inf.  With -DLANES=L, the same of the SPMD FN_xL (tests/lanes32.h).
  *
  * MPFR is slow: it is called only when libm's double function does not settle the rounding.  libm is
  * within 2^-48 relative of the true value (a few ulp of binary64), far inside the margin of 2^-20
@@ -97,6 +100,23 @@
 #define HYP_SPECIALS 1
 #define HYP_POS 0x3f800000u
 #define HYP_NEG 0xbf800000u
+#elif defined MATHRI_TEST_ASINH
+#define MPFR_REF mpfr_asinh
+#define REF_D asinh
+#define ZERO_KEPT 1
+#define HYP_SPECIALS 1
+#define HYP_POS 0x7f800000u
+#define HYP_NEG 0xff800000u
+#elif defined MATHRI_TEST_ACOSH
+#define MPFR_REF mpfr_acosh
+#define REF_D acosh
+#define ZERO_KEPT 0
+#define ACOSH_SPECIALS 1
+#elif defined MATHRI_TEST_ATANH
+#define MPFR_REF mpfr_atanh
+#define REF_D atanh
+#define ZERO_KEPT 1
+#define ATANH_SPECIALS 1
 #else
 #define MPFR_REF mpfr_sin
 #define REF_D sin
@@ -166,6 +186,12 @@ static void *run(void *arg) {
 #else
     if (isinf(xf)) { if (u_of(yf) != (xf > 0 ? HYP_POS : HYP_NEG)) j->special++; continue; }
 #endif
+#elif defined ACOSH_SPECIALS
+    if (!(xf >= 1)) { if (!isnan(yf)) j->special++; continue; }
+    if (isinf(xf)) { if (u_of(yf) != 0x7f800000u) j->special++; continue; }
+#elif defined ATANH_SPECIALS
+    if (!(fabsf(xf) <= 1)) { if (!isnan(yf)) j->special++; continue; }
+    if (fabsf(xf) == 1) { if (u_of(yf) != (xf > 0 ? 0x7f800000u : 0xff800000u)) j->special++; continue; }
 #else
     if (!isfinite(xf)) { if (!isnan(yf)) j->special++; continue; }
 #endif

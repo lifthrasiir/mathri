@@ -12,7 +12,10 @@
  * -DMATHRI_TEST_ACOS, likewise of an acos, with no clause on ±0; with -DMATHRI_TEST_SINH,
  * -DMATHRI_TEST_COSH and -DMATHRI_TEST_TANH, of a sinh, cosh and tanh, where NaN gives NaN, every
  * |x| >= 0x1.65a9fap6 (sinh, cosh) gives ±inf and +inf, ±inf give ±1 (tanh), and ±0 come back
- * (sinh, tanh).  Reports the largest error in ulp of the true value
+ * (sinh, tanh); with -DMATHRI_TEST_ASINH, of an asinh, where NaN gives NaN, ±inf give ±inf and
+ * ±0 come back; with -DMATHRI_TEST_ACOSH, of an acosh, where every input below 1 (-inf included)
+ * gives NaN and +inf gives +inf; with -DMATHRI_TEST_ATANH, of an atanh, where every input outside
+ * [-1, 1] gives NaN, ±1 give ±inf and ±0 come back.  Reports the largest error in ulp of the true value
  * (Flocq's ulp: the grid spacing at sin(x), 2^-149 below the normal range) and fails if it exceeds
  * 2^p.
  *
@@ -87,6 +90,20 @@
 #define HYP_SPECIALS 1
 #define HYP_POS 0x3f800000u
 #define HYP_NEG 0xbf800000u
+#elif defined MATHRI_TEST_ASINH
+#define REF asinh
+#define ZERO_KEPT 1
+#define HYP_SPECIALS 1
+#define HYP_POS 0x7f800000u
+#define HYP_NEG 0xff800000u
+#elif defined MATHRI_TEST_ACOSH
+#define REF acosh
+#define ZERO_KEPT 0
+#define ACOSH_SPECIALS 1
+#elif defined MATHRI_TEST_ATANH
+#define REF atanh
+#define ZERO_KEPT 1
+#define ATANH_SPECIALS 1
 #else
 #define REF sin
 #define ZERO_KEPT 1
@@ -148,6 +165,12 @@ static void *run(void *arg) {
 #else
     if (isinf(x)) { if (u_of(y) != (x > 0 ? HYP_POS : HYP_NEG)) j->special++; continue; }
 #endif
+#elif defined ACOSH_SPECIALS
+    if (!(x >= 1)) { if (!isnan(y)) j->special++; continue; }
+    if (isinf(x)) { if (u_of(y) != 0x7f800000u) j->special++; continue; }
+#elif defined ATANH_SPECIALS
+    if (!(fabsf(x) <= 1)) { if (!isnan(y)) j->special++; continue; }
+    if (fabsf(x) == 1) { if (u_of(y) != (x > 0 ? 0x7f800000u : 0xff800000u)) j->special++; continue; }
 #else
     if (!isfinite(x)) { if (!isnan(y)) j->special++; continue; }
 #endif

@@ -62,6 +62,8 @@ import Mathri.Atan.F32.Inst
 import Mathri.Atan.F64.CR.Inst
 import Mathri.Atan.F64.P0.Inst
 import Mathri.Atan.Promise
+import Mathri.Asinh.F32.Inst
+import Mathri.Asinh.Promise
 import Mathri.Sinh.F32.Inst
 import Mathri.Sinh.Promise
 import Mathri.Log.F64.P1.Gen
@@ -210,6 +212,21 @@ def tanhf : Fam where
   F := Sinh.tanhf
   ladder := [sole Sinh.ofTanhf Sinh.F32.Inst.tanhf_p0, sole Sinh.ofTanhfCR Sinh.F32.Inst.tanhf_cr]
 
+def asinhf : Fam where
+  F := Asinh.asinhf
+  ladder := [sole Asinh.ofAsinhf Asinh.F32.Inst.asinhf_p0,
+    sole Asinh.ofAsinhfCR Asinh.F32.Inst.asinhf_cr]
+
+def acoshf : Fam where
+  F := Asinh.acoshf
+  ladder := [sole Asinh.ofAcoshf Asinh.F32.Inst.acoshf_p0,
+    sole Asinh.ofAcoshfCR Asinh.F32.Inst.acoshf_cr]
+
+def atanhf : Fam where
+  F := Asinh.atanhf
+  ladder := [sole Asinh.ofAtanhf Asinh.F32.Inst.atanhf_p0,
+    sole Asinh.ofAtanhfCR Asinh.F32.Inst.atanhf_cr]
+
 def sin : Fam where
   F := Sin.sin
   ladder := [
@@ -317,7 +334,7 @@ def acos : Fam where
 /-- Every family, in the order of the C. -/
 def fams : List Fam :=
   [sinf, cosf, tanf, sinpif, cospif, tanpif, exp2f, expf, log2f, logf, hypotf, atanf, asinf, acosf,
-   atan2f, sinhf, coshf, tanhf,
+   atan2f, sinhf, coshf, tanhf, asinhf, acoshf, atanhf,
    sin, cos, tan, sinpi, cospi, tanpi, exp2, exp, log2, log, hypot, atan, asin, acos]
 
 /-- The binary32 `sin` programs on a domain `|x| ≤ M`: work versions. -/
