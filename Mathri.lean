@@ -13,6 +13,7 @@ import Mathri.Atan.F32.OutErr
 import Mathri.Atan.F32.Red
 import Mathri.Atan.F32.Spec
 import Mathri.Atan.F32.Table
+import Mathri.Atan.F64.CR.TMD
 import Mathri.Atan.F64.P0.Comb
 import Mathri.Atan.F64.P0.Core
 import Mathri.Atan.F64.P0.CoreB
