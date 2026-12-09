@@ -483,7 +483,7 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
       let mut post := #[]
       for (ty, v, rb) in t.leaves.zip (vs.zip rbs) do
         post := post.push s!"const {← vty L ty} {v} = {← op "load" L ty}({rb});"
-      return (pre ++ #[s!"for (int {k} = 0; {k} < {L}; {k}++) \{"] ++ indent body' ++ #["}"] ++ post, vs)
+      return (pre ++ #["MV_UNROLL", s!"for (int {k} = 0; {k} < {L}; {k}++) \{"] ++ indent body' ++ #["}"] ++ post, vs)
     -- a vector function, given the mask of the running lanes
     let vname := s!"{name}_x{L}"
     let cname := s!"mathri_{vname}"
@@ -615,6 +615,17 @@ def prelude : String := Id.run do
 #define MATHRI_BUILTIN_REDUCE 1
 #endif
 #define MV_INLINE static inline __attribute__((unused, always_inline))
+
+/* Before each loop over the lanes around a scalar call: unrolled, the loop keeps its lanes in
+   registers, so the function has no local array and no stack protector (which would need
+   __stack_chk_guard from outside; clang left a 16-lane loop rolled). */
+#if defined(__clang__)
+#define MV_UNROLL _Pragma(\"clang loop unroll(full)\")
+#elif defined(__GNUC__) && __GNUC__ >= 8
+#define MV_UNROLL _Pragma(\"GCC unroll 16\")
+#else
+#define MV_UNROLL
+#endif
 "
   let Ls := [2, 4, 8, 16]
   for L in Ls do
