@@ -1,0 +1,195 @@
+/-
+The fast paths of the binary64 `atan_cr`, `asin_cr` and `acos_cr` as MathriIR programs, around
+an accurate path given as a program on the word of `x` (`ArcAccIR`). The reductions are the `p0`
+programs' C functions (`Mathri.Atan.F64.Fn`); the core `K2` is a C function of its own.
+-/
+import Mathri.Atan.F64.CR.Fast
+import Mathri.Atan.F64.Fn
+
+namespace Mathri.Atan
+
+open Mathri.IR Mathri.F64 FloatLib.Floats
+
+/-- `v# n`: the variable `n` of the context. -/
+local macro "v#" n:num : term => do
+  let mut t ← `(Var.zero)
+  for _ in [0:n.getNat] do t ← `(Var.succ $t)
+  `(Exp.var $t)
+
+/-- `1 + qh·t + ql·t` as `(dh, dl)`, on `[t, ql, qh]`. -/
+def a64K2DB : Exp [.f64, .f64, .f64] (.tup [.f64, .f64]) :=
+  -- [e, p, t, ql, qh]
+  .unpack (a64ProdIR (v# 2) (v# 0))
+  -- [d0, e, p, t, ql, qh]
+  (.let_ (.add64 (.f64 wOne64) (v# 1))
+  -- [m, d0, e, p, t, ql, qh]
+  (.let_ (.add64 (.add64 (.sub64 (.f64 wOne64) (v# 0)) (v# 2)) (v# 1))
+  -- [dh, m, d0, e, p, t, ql, qh]
+  (.let_ (.add64 (v# 1) (v# 0))
+  (.tcons (v# 0) (.tcons (.add64 (.sub64 (v# 1) (.sub64 (v# 0) (v# 2))) (.mul64 (v# 6) (v# 5)))
+    .tnil)))))
+
+/-- `(n + ql)/(dh + dl)` as `(hh, hl)`, on `[dl, dh, ql, n]`. -/
+def a64K2HB : Exp [.f64, .f64, .f64, .f64] (.tup [.f64, .f64]) :=
+  -- [hh, dl, dh, ql, n]
+  .let_ (.div64 (.add64 (v# 3) (v# 2)) (v# 1))
+  -- [pe, pp, hh, dl, dh, ql, n]
+  (.unpack (a64ProdIR (v# 0) (v# 2))
+  (.tcons (v# 2) (.tcons (.div64 (.sub64 (.add64 (.sub64 (.sub64 (v# 6) (v# 1)) (v# 0)) (v# 5))
+    (.mul64 (v# 2) (v# 3))) (v# 4)) .tnil)))
+
+def a64K2DIR {Γ : List Ty} (qh ql t : Exp Γ .f64) : Exp Γ (.tup [.f64, .f64]) :=
+  .call (ps := [.f64, .f64, .f64]) "mathri_a64_k2d" .hot a64K2DB (.tcons qh (.tcons ql (.tcons t .tnil)))
+
+def a64K2HIR {Γ : List Ty} (n ql dh dl : Exp Γ .f64) : Exp Γ (.tup [.f64, .f64]) :=
+  .call (ps := [.f64, .f64, .f64, .f64]) "mathri_a64_k2h" .hot a64K2HB
+    (.tcons n (.tcons ql (.tcons dh (.tcons dl .tnil))))
+
+/-- The core `K2`, on `[ql, qh]`. -/
+def a64K2Body (W : A64CRWords) : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
+  .ite (.ult (.bits64 (v# 1)) (.word 0x3f70200000000000#64))
+    -- the Taylor branch: [S, ql, qh]
+    (.let_ (.mul64 (v# 1) (v# 1))
+      (.tcons (v# 2) (.tcons (.add64 (v# 1) (.sub64 (.mul64 (v# 2) (.mul64 (v# 0)
+        (.add64 (.f64 W.wC3) (.mul64 (v# 0) (.add64 (.f64 W.wC5) (.mul64 (v# 0)
+          (.add64 (.f64 W.wC7) (.mul64 (v# 0) (.f64 W.wC9))))))))) (.mul64 (v# 0) (v# 1)))) .tnil)))
+    -- the table branch: [tw, ql, qh]
+    (.let_ (.and (.iadd (.bits64 (v# 1)) (.word 0x200000000000#64)) (.word 0xffffc00000000000#64))
+    -- [t, tw, ql, qh]
+    (.let_ (.ofBits64 (v# 0))
+    -- [j, t, tw, ql, qh]
+    (.let_ (.trunc (.shr (.isub (v# 1) (.word 0x3f70000000000000#64)) 46))
+    -- [dl, dh, j, t, tw, ql, qh]
+    (.unpack (a64K2DIR (v# 4) (v# 3) (v# 1))
+    -- [hl, hh, dl, dh, j, t, tw, ql, qh]
+    (.unpack (a64K2HIR (.sub64 (v# 6) (v# 3)) (v# 5) (v# 1) (v# 0))
+    -- [S, hl, hh, dl, dh, j, …]
+    (.let_ (.mul64 (v# 1) (v# 1))
+    -- [c, S, hl, hh, dl, dh, j, …]
+    (.let_ (.mul64 (v# 2) (.mul64 (v# 0) (.add64 (.f64 W.wC3) (.mul64 (v# 0)
+      (.add64 (.f64 W.wC5) (.mul64 (v# 0) (.add64 (.f64 W.wC7) (.mul64 (v# 0)
+        (.add64 (.f64 W.wC9) (.mul64 (v# 0) (.f64 W.wC11)))))))))))
+    -- [th, c, S, hl, hh, dl, dh, j, …]
+    (.let_ (.ofBits64 (.table W.Th (v# 6)))
+    -- [se, sH, th, c, S, hl, hh, dl, dh, j, …]
+    (.unpack (a64F2SIR (v# 0) (v# 4))
+    (.tcons (v# 1) (.tcons (.add64 (v# 0) (.add64 (.ofBits64 (.table W.Tl (v# 9)))
+      (.add64 (v# 5) (v# 3)))) .tnil)))))))))))
+
+section
+variable {Γ : List Ty}
+
+def a64K2IR (W : A64CRWords) (qh ql : Exp Γ .f64) : Exp Γ (.tup [.f64, .f64]) :=
+  .call (ps := [.f64, .f64]) "mathri_a64_k2" .hot (a64K2Body W) (.tcons qh (.tcons ql .tnil))
+
+/-- `(Ch + Cl) - (H + L)` as `(s, l)`. -/
+def a64Comb2SubIR (ch cl : Nat) (k : Exp Γ (.tup [.f64, .f64])) : Exp Γ (.tup [.f64, .f64]) :=
+  -- [L, H, …], then [s, L, H, …]
+  .unpack k (.let_ (.sub64 (.f64 ch) (v# 1))
+    (.tcons (v# 0) (.tcons (.add64 (.sub64 (.sub64 (.f64 ch) (v# 0)) (v# 2)) (.sub64 (.f64 cl) (v# 1)))
+      .tnil)))
+
+/-- `(Ch + Cl) + (H + L)` as `(s, l)`. -/
+def a64Comb2AddIR (ch cl : Nat) (k : Exp Γ (.tup [.f64, .f64])) : Exp Γ (.tup [.f64, .f64]) :=
+  .unpack k (.let_ (.add64 (.f64 ch) (v# 1))
+    (.tcons (v# 0) (.tcons (.add64 (.add64 (.sub64 (.f64 ch) (v# 0)) (v# 2)) (.add64 (.f64 cl) (v# 1)))
+      .tnil)))
+
+/-- `arctan a` as a double-double, on `[a, …]`. -/
+def a64AtanFIR (W : A64CRWords) : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
+  .ite (.ult (.bits64 (v# 0)) (.word 0x3ff0000000000001#64))
+    (a64K2IR W (v# 0) (.f64 wZero64))
+    -- [ql, qh, a, …]
+    (.unpack (a64DivSIR (.f64 wOne64) (.f64 wZero64) (v# 0))
+      (a64Comb2SubIR wPI2h wPI2l (a64K2IR W (v# 1) (v# 0))))
+
+/-- `K2(a/√(1 - a²))`, on `[a, …]`. -/
+def a64K2LoIR (W : A64CRWords) : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
+  -- [wl, wh, a, …]
+  .unpack (a64WLoIR (v# 0))
+  -- [sl, sh, wl, wh, a, …]
+  (.unpack (a64SqrtIR (v# 1) (v# 0))
+  -- [ql, qh, sl, sh, wl, wh, a, …]
+  (.unpack (a64DivAIR (v# 4) (v# 1) (v# 0))
+  (a64K2IR W (v# 1) (v# 0))))
+
+/-- `K2(√(1 - a²)/a)`, on `[a, …]`. -/
+def a64K2HiIR (W : A64CRWords) : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
+  .unpack (a64WHiIR (v# 0))
+  (.unpack (a64SqrtIR (v# 1) (v# 0))
+  (.unpack (a64DivSIR (v# 1) (v# 0) (v# 4))
+  (a64K2IR W (v# 1) (v# 0))))
+
+/-- `arcsin a` as a double-double, on `[a, …]`. -/
+def a64AsinFIR (W : A64CRWords) : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
+  .ite (.ult (.bits64 (v# 0)) (.word (BitVec.ofNat 64 wISq2)))
+    (a64K2LoIR W) (a64Comb2SubIR wPI2h wPI2l (a64K2HiIR W))
+
+/-- `arccos x` as a double-double, on `[a, ux, …]`. -/
+def a64AcosFIR (W : A64CRWords) : Exp (.f64 :: .u64 :: Γ) (.tup [.f64, .f64]) :=
+  .ite (.ult (.bits64 (v# 0)) (.word (BitVec.ofNat 64 wISq2)))
+    (.ite (.ult (v# 1) (.word 0x8000000000000000#64))
+      (a64Comb2SubIR wPI2h wPI2l (a64K2LoIR W)) (a64Comb2AddIR wPI2h wPI2l (a64K2LoIR W)))
+    (.ite (.ult (v# 1) (.word 0x8000000000000000#64))
+      (a64K2HiIR W) (a64Comb2SubIR wPIh wPIl (a64K2HiIR W)))
+
+/-- Ziv's test on `k`, on `[ux, …]`: the fast path's answer (with `ux`'s sign flipped in for
+`sgn`), or the accurate path `acc` on `ux`. -/
+def a64SelIR (sgn : Bool) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64)
+    (k : Exp (.u64 :: Γ) (.tup [.f64, .f64])) : Exp (.u64 :: Γ) .f64 :=
+  -- [l, h, ux, …]
+  .unpack k
+  -- [e, l, h, ux, …]
+  (.let_ (.mul64 (v# 1) (.f64 wE63A))
+  -- [lb, e, l, h, ux, …]
+  (.let_ (.add64 (v# 2) (.sub64 (v# 1) (v# 0)))
+  -- [ub, lb, e, l, h, ux, …]
+  (.let_ (.add64 (v# 3) (.add64 (v# 2) (v# 1)))
+  (.ite (.ult (.word 0#64) (.xor (.bits64 (v# 1)) (.bits64 (v# 0))))
+    (.let_ (v# 5) (acc _))
+    (if sgn then a64SgnIR (v# 1) (v# 5) else v# 1)))))
+
+end
+
+/-- An accurate path program that computes `accF` of the word on top of its context. -/
+def ArcAccIR (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) (accF : BitVec 64 → Binary64) : Prop :=
+  ∀ (Γ : List Ty) (ρ : Env Γ) (w : BitVec 64),
+    (acc Γ).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons w ρ) = accF w
+
+/-! ## The functions -/
+
+/-- `atan` `cr`. -/
+def atan64CRIR (W : A64CRWords) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) : Exp [.f64] .f64 :=
+  -- [ux, x], then [ax, ux, x]
+  .let_ (.bits64 (v# 0))
+  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  (.ite (.ult (v# 0) (.word 0x7ff0000000000001#64))
+    (.ite (.ult (v# 0) (.word 0x4350000000000000#64))
+      (.ite (.ult (v# 0) (.word 0x3e40000000000000#64)) (v# 2)
+        -- [ux, ax, ux, x], then [a, ux, ax, ux, x]
+        (.let_ (v# 1) (a64SelIR true acc (.let_ (.ofBits64 (v# 1)) (a64AtanFIR W)))))
+      (a64SgnIR (.f64 wPI2h) (v# 1)))
+    (.ofBits64 (.word 0x7ff8000000000000#64))))
+
+/-- `asin` `cr`. -/
+def asin64CRIR (W : A64CRWords) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) : Exp [.f64] .f64 :=
+  .let_ (.bits64 (v# 0))
+  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  (.ite (.ult (v# 0) (.word 0x3ff0000000000000#64))
+    (.ite (.ult (v# 0) (.word 0x3e50000000000000#64)) (v# 2)
+      (.let_ (v# 1) (a64SelIR true acc (.let_ (.ofBits64 (v# 1)) (a64AsinFIR W)))))
+    (.ite (.ult (v# 0) (.word 0x3ff0000000000001#64)) (a64SgnIR (.f64 wPI2h) (v# 1))
+      (.ofBits64 (.word 0x7ff8000000000000#64)))))
+
+/-- `acos` `cr`. -/
+def acos64CRIR (W : A64CRWords) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) : Exp [.f64] .f64 :=
+  .let_ (.bits64 (v# 0))
+  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  (.ite (.ult (v# 0) (.word 0x3ff0000000000000#64))
+    (.ite (.ult (v# 0) (.word 0x3c80000000000000#64)) (.f64 wPI2h)
+      (.let_ (v# 1) (a64SelIR false acc (.let_ (.ofBits64 (v# 1)) (a64AcosFIR W)))))
+    (.ite (.ult (v# 0) (.word 0x3ff0000000000001#64))
+      (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.f64 wZero64) (.f64 wPIh))
+      (.ofBits64 (.word 0x7ff8000000000000#64)))))
+
+end Mathri.Atan

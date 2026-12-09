@@ -1,5 +1,5 @@
 /-
-Words of the binary64 `atan_p0`, `asin_p0` and `acos_p0` (`Mathri.Atan.atan64F`, …): the word
+Words of the binary64 `atan`, `asin` and `acos` (`Mathri.Atan.atan64F`, …): the word
 `absW x` of `|x|` and its value, the sign step `a64Sgn`, the thresholds the branches compare
 `|x|`'s word with, NaNs and zeros, and the constants `π/2` and `π` as double-doubles.
 -/

@@ -1,5 +1,5 @@
 /-
-The core of the binary64 `atan_p0`, `asin_p0` and `acos_p0` as the function proofs use it:
+The core of the binary64 `atan`, `asin` and `acos` as the function proofs use it:
 `A64KerOK W`, the contract of `Mathri.Atan.a64Ker` (`a64Ker_spec` of `Mathri.Atan.F64.P0.Core`)
 taken as a hypothesis; the core on a double-double within `2^-62` relative of `r`
 (`sp64_ker`: `KNear`, within `2^-55` relative of `arctan r`); and the three ways a result is

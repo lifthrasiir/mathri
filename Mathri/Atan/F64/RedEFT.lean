@@ -1,6 +1,6 @@
 /-
 The exact and rounded steps shared by the reductions and combinations of the binary64 `atan_p0`,
-`asin_p0` and `acos_p0` (`Mathri.Atan.F64.Kernel`):
+`asin` and `acos` (`Mathri.Atan.F64.Kernel`):
 
 * `rn_err`, `rn_abs`: one rounding moves `z` by at most `|z|/2^53 + 2^-200`;
 * `add_ok`, `sub_ok`, `mul_ok`, `div_ok`: an operation on values below `2^64` is finite and

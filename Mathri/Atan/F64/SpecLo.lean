@@ -1,5 +1,5 @@
 /-
-`K(a/√(1 - a²))` of the binary64 `asin_p0` and `acos_p0` (`Mathri.Atan.a64KLo`), for
+`K(a/√(1 - a²))` of the binary64 `asin` and `acos` (`Mathri.Atan.a64KLo`), for
 `2^-56 ≤ a ≤ A0`, `A0` the binary64 below `RN(1/√2)`: within `2^-55` relative of
 `arctan (a/√(1 - a²))` (`sp64_klo`).
 

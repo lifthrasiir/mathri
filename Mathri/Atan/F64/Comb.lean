@@ -1,5 +1,5 @@
 /-
-The last steps of the binary64 `atan_p0`, `asin_p0` and `acos_p0`: `C ∓ (H + L)` for
+The last steps of the binary64 `atan`, `asin` and `acos`: `C ∓ (H + L)` for
 `C = ch + cl` (`π/2` or `π`) and the core's `(H, L)`, rounded once at the end:
 
     s = ch ∓ H,  e = (ch - s) ∓ H,  z = s + (e + (cl ∓ L))

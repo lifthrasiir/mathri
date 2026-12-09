@@ -1,5 +1,5 @@
 /-
-Real facts behind the binary64 `atan_p0`, `asin_p0` and `acos_p0` proofs:
+Real facts behind the binary64 `atan`, `asin` and `acos` proofs:
 
 * `sp64_atan_tiny`, `sp64_asin_tiny`: below `2^-27` (`2^-26`), `x` is within `2^-53` relative of
   `arctan x` (`arcsin x`);

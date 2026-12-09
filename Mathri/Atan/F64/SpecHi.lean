@@ -1,5 +1,5 @@
 /-
-`K(√(1 - a²)/a)` of the binary64 `asin_p0` and `acos_p0` (`Mathri.Atan.a64KHi`), for
+`K(√(1 - a²)/a)` of the binary64 `asin` and `acos` (`Mathri.Atan.a64KHi`), for
 `A1 ≤ a < 1`, `A1 = RN(1/√2)`: within `2^-55` relative of `arctan (√(1 - a²)/a)` (`sp64_khi`).
 
 The one step that is not a contract is `sh = RN(√wh) ≤ a`, which `a64DivS` asks: at `a ≥ A1`,

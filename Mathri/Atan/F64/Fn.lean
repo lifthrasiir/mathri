@@ -1,5 +1,6 @@
 /-
-The binary64 `atan_p0`, `asin_p0` and `acos_p0` as MathriIR programs, and the proof that they
+The binary64 `atan_p0`, `asin_p0` and `acos_p0` as MathriIR programs (the `cr`
+programs, `Mathri.Atan.F64.CR.Fn`, call their reductions), and the proof that they
 compute the Lean models of `Mathri.Atan.F64.Kernel`. Each step is a C function (`call`):
 the product is inlined, the double-double steps and the core are functions of their own.
 -/

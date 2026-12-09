@@ -1,5 +1,6 @@
 /-
-The binary64 `atan_p0`, `asin_p0` and `acos_p0` as Lean models, in binary64 arithmetic without
+The binary64 `atan_p0`, `asin_p0` and `acos_p0` as Lean models (the `cr` fast paths,
+`Mathri.Atan.F64.CR.Fast`, reuse their reductions), in binary64 arithmetic without
 FMA. Double-doubles are pairs `(hi, lo)` of value `hi + lo`; products go through
 `Mathri.NoFma.hi` (`a64Prod`, the steps of `Mathri.NoFma.nf_prod2`).
 
