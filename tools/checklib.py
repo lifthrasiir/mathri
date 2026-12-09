@@ -180,23 +180,23 @@ class Check:
 
     def cached(self, name, stage, key):
         f = self.o(f'cache/{name}.{stage}')
-        return not self.check_all and f.exists() and f.read_text().strip() == key
+        return not self.check_all and f.exists() and f.read_text(encoding='utf-8').strip() == key
 
     def passed(self, name, stage, key):
         self.o('cache').mkdir(parents=True, exist_ok=True)
-        self.o(f'cache/{name}.{stage}').write_text(key + '\n')
+        self.o(f'cache/{name}.{stage}').write_text(key + '\n', encoding='utf-8')
 
     def words(self, name):
         """The 32-bit constants of the function's C (words and float literals), one a line; the
         SPMD samples take each of them, plus and minus 1."""
-        text = self.o(f'parts/{name}.c').read_text()
+        text = self.o(f'parts/{name}.c').read_text(encoding='utf-8')
         pat = r'\b0x[0-9a-fA-F]{8}u\b|\b0x[0-9a-fA-F]\.[0-9a-fA-F]+p[-+]?[0-9]+f\b'
         return ''.join(w + '\n' for w in sorted(set(re.findall(pat, text))))
 
     def manifest(self, name, fields):
         """The manifest's lines, split into `fields` fields (the last one takes the rest, if any)."""
         rows = []
-        for line in self.o(name).read_text().splitlines():
+        for line in self.o(name).read_text(encoding='utf-8').splitlines():
             if line.strip():
                 parts = line.split(None, fields - 1)
                 rows.append(parts + [''] * (fields - len(parts)))

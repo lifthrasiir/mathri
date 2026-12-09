@@ -54,7 +54,7 @@ def src(mod):
 
 
 def imports(mod):
-    return re.findall(r'^import\s+(Mathri\S*)', src(mod).read_text(), re.M)
+    return re.findall(r'^import\s+(Mathri\S*)', src(mod).read_text(encoding='utf-8'), re.M)
 
 
 def graph():
@@ -132,13 +132,13 @@ def up_to_date(m, deps):
     module looks outdated and the build is merely slower."""
     base = OLEAN / m.replace('.', '/')
     try:
-        trace = json.loads(base.with_suffix('.trace').read_text())
+        trace = json.loads(base.with_suffix('.trace').read_text(encoding='utf-8'))
         rec = _inputs(trace['inputs'], {})
         text = src(m).read_bytes().replace(b'\r\n', b'\n')
         if not any(k.endswith('.lean') and v == _hex(_mix(_NIL, _murmur(text))) for k, v in rec.items()):
             return False
         for d in deps[m]:
-            olean = int((OLEAN / (d.replace('.', '/') + '.olean.hash')).read_text().strip(), 16)
+            olean = int((OLEAN / (d.replace('.', '/') + '.olean.hash')).read_text(encoding='utf-8').strip(), 16)
             if rec.get(f'{d}:importAllArts') != _hex(_mix(_NIL, olean)):
                 return False
         return base.with_suffix('.olean').exists()
@@ -157,13 +157,13 @@ def outdated(deps, order):
 
 def load_costs():
     try:
-        return json.loads(COSTS.read_text())
+        return json.loads(COSTS.read_text(encoding='utf-8'))
     except (OSError, ValueError):
         return {}
 
 
 def save_costs(costs):
-    COSTS.write_text(json.dumps(costs, indent=1, sort_keys=True))
+    COSTS.write_text(json.dumps(costs, indent=1, sort_keys=True), encoding='utf-8')
 
 
 def cost(costs, m):

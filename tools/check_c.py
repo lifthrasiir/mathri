@@ -95,7 +95,7 @@ def main():
 
         # SPMD: the scalar function and every version against each other on the sample.
         words = c.o(f'words_{name}.txt')
-        words.write_text(c.words(name))
+        words.write_text(c.words(name), encoding='utf-8')
         for o, _ in LAYERS:
             for L in lanes:
                 c.link(f'vec_{name}', POSIX, f'-DFN={c.impl(name)}', f'-DLANES={L}', f'-I{c.out}',

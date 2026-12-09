@@ -7,16 +7,16 @@
 # Usage: tools/lin_only.py FILE   (from the repo root; runs Lean under tools/leanw.py)
 import re, subprocess, sys, os
 p = sys.argv[1]
-src = open(p).read()
+src = open(p, encoding='utf-8').read()
 pat = re.compile(r'(?<![\w?.])linarith(?![\w?!])(?!\s+only)(?![ \t]*\[)')
 occ = [m.start() for m in pat.finditer(src)]
 k = iter(range(len(occ)))
 probe = re.sub(r'maxHeartbeats \d+', 'maxHeartbeats 0', pat.sub(lambda m: f'linarith_min {next(k)}', src))
 lines = probe.split('\n')
 idx = max(i for i, l in enumerate(lines) if l.startswith('import '))
-lines.insert(idx + 1, open(os.path.join(os.path.dirname(sys.argv[0]), 'LinMin.lean')).read())
+lines.insert(idx + 1, open(os.path.join(os.path.dirname(sys.argv[0]), 'LinMin.lean'), encoding='utf-8').read())
 tmp = os.path.join(os.path.dirname(p), 'LinOnlyProbe.lean')
-open(tmp, 'w').write('\n'.join(lines))
+open(tmp, 'w', encoding='utf-8').write('\n'.join(lines))
 out = subprocess.run([sys.executable, os.path.join(os.path.dirname(sys.argv[0]), 'leanw.py'), 'lake', 'env', 'lean', tmp], capture_output=True, text=True).stdout
 os.remove(tmp)
 # one occurrence can run on several goals (`<;>`): take the union, and give up on any FAIL
@@ -34,7 +34,7 @@ for i, start in enumerate(occ):
     res.append(f'linarith only {sugg[i]}' if i in sugg else 'linarith')
     last = start + len('linarith')
 res.append(src[last:])
-open(p, 'w').write(''.join(res))
+open(p, 'w', encoding='utf-8').write(''.join(res))
 print(f'{len(occ)} linarith, {len(sugg)} replaced', file=sys.stderr)
 for l in out.splitlines():
     if ': error' in l: print(l, file=sys.stderr)
