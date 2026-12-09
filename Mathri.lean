@@ -489,6 +489,7 @@ import Mathri.Sin.F64.Word
 import Mathri.Sin.OddPolyApprox
 import Mathri.Sin.Promise
 import Mathri.Sin.Spec
+import Mathri.Sinh.F32.CR.TMD
 import Mathri.Tan.F32.Core
 import Mathri.Tan.F32.CR.TMD
 import Mathri.Tan.F32.Err
