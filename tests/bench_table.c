@@ -24,8 +24,10 @@ volatile double sink;
 #define V64N(f,VT,L,nm) do{const char*name=nm; VT y={0}; LOOP(double,di,dO, {VT v; memcpy(&v,di+i,sizeof v); v=f(v); memcpy(dO+i,&v,sizeof v);}, {VT v; memcpy(&v,di+i,sizeof v); y=f(v+y*0x1p-200);}, L); sink+=y[0];}while(0)
 #define S32(f) S32N(f,#f)
 #define S64(f) S64N(f,#f)
-/* The inputs of a family: 0 |x| <= pi/2, 1 |x| (the logarithms), 2 |x| <= 1 (asin, acos). */
+/* The inputs of a family: 0 |x| <= pi/2, 1 |x| (the logarithms), 2 |x| <= 1 (asin, acos); -1 for the
+   functions of two arguments (hypotf), which this table does not time. */
 static int cls(const char *func){
+  if(strncmp(func,"hypot",5)==0) return -1;
   return strncmp(func,"log",3)==0 ? 1 : strncmp(func,"asin",4)==0 || strncmp(func,"acos",4)==0 ? 2 : 0;
 }
 /* Every program (mathri_impls) of the families of input class c. */
