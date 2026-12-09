@@ -54,6 +54,7 @@ import Mathri.Exp2.F64.Inst
 import Mathri.Exp.F64.Inst
 import Mathri.Log2.F32.Inst
 import Mathri.Log2.F64.Inst
+import Mathri.Log.F32.Inst
 import Mathri.Registry.NoFma
 import Mathri.Sin.Promise
 import Mathri.Cos.Promise
@@ -62,6 +63,7 @@ import Mathri.Pi.Promise
 import Mathri.Exp2.Promise
 import Mathri.Exp.Promise
 import Mathri.Log2.Promise
+import Mathri.Log.Promise
 
 namespace Mathri.Registry
 
@@ -140,6 +142,10 @@ def log2f : Fam where
   F := Log2.log2f
   ladder := [sole Log2.ofLog2f Log2.F32.Inst.p0, sole Log2.ofLog2fCR Log2.F32.Inst.cr]
 
+def logf : Fam where
+  F := Log.logf
+  ladder := [sole Log.ofLogf Log.F32.Inst.p0, sole Log.ofLogfCR Log.F32.Inst.cr]
+
 def sin : Fam where
   F := Sin.sin
   ladder := [
@@ -206,7 +212,7 @@ def log2 : Fam where
 
 /-- Every family, in the order of the C. -/
 def fams : List Fam :=
-  [sinf, cosf, tanf, sinpif, cospif, tanpif, exp2f, expf, log2f,
+  [sinf, cosf, tanf, sinpif, cospif, tanpif, exp2f, expf, log2f, logf,
    sin, cos, tan, sinpi, cospi, tanpi, exp2, exp, log2]
 
 /-- The binary32 `sin` programs on a domain `|x| ≤ M`: work versions. -/

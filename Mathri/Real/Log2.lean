@@ -53,6 +53,10 @@ theorem log_mem_logSeries (q : ℚ) (hq : 0 < q) (d : ℕ) :
       Real.log q ≤ (FloatLib.Numerics.Enclosure.logSeries q d).hi :=
   FloatLib.Numerics.Enclosure.contains_logSeries q d hq
 
+/-- `log x = log2 x · log 2`. -/
+theorem log_eq_logb2 (X : ℝ) : Real.log X = Real.logb 2 X * Real.log 2 := by
+  rw [logb2_eq, div_mul_cancel₀ _ log2_pos.ne']
+
 theorem log2_lt : Real.log 2 < 6932 / 10000 := by
   have := ln2_mem.2
   have h : (ln2Hi : ℝ) < 6932 / 10000 := by unfold ln2Hi; norm_num

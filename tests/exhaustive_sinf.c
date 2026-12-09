@@ -6,7 +6,7 @@
  * gives +inf, -inf gives +0 and every x >= 128 must give +inf; with -DMATHRI_TEST_EXP, likewise of an exp
  * against the double exp, with every x >= 0x1.62e43p6 (the least float above 128 log 2) giving +inf;
  * with -DMATHRI_TEST_LOG2, of a log2 against the double log2, where ±0 give -inf, x < 0 and -inf give
- * NaN and +inf gives +inf.  Reports the largest error in ulp of the true value
+ * NaN and +inf gives +inf; with -DMATHRI_TEST_LOG, likewise of a log against the double log.  Reports the largest error in ulp of the true value
  * (Flocq's ulp: the grid spacing at sin(x), 2^-149 below the normal range) and fails if it exceeds
  * 2^p.
  *
@@ -44,6 +44,11 @@
 #elif defined MATHRI_TEST_LOG2
 #define REF log2
 #define ZERO_KEPT 0
+#define LOG_SPECIALS 1
+#elif defined MATHRI_TEST_LOG
+#define REF log
+#define ZERO_KEPT 0
+#define LOG_SPECIALS 1
 #else
 #define REF sin
 #define ZERO_KEPT 1
@@ -89,7 +94,7 @@ static void *run(void *arg) {
       continue;
     }
     if (x >= OVF) { if (u_of(y) != 0x7f800000u) j->special++; continue; }
-#elif defined MATHRI_TEST_LOG2
+#elif defined LOG_SPECIALS
     if (isnan(x) || x < 0) { if (!isnan(y)) j->special++; continue; }
     if (x == 0) { if (u_of(y) != 0xff800000u) j->special++; continue; }
     if (isinf(x)) { if (u_of(y) != 0x7f800000u) j->special++; continue; }

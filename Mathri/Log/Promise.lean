@@ -1,0 +1,61 @@
+/-
+The `logf` and `log` families (`Mathri.Promise`).
+-/
+import Mathri.Log.Spec
+import Mathri.Promise
+
+namespace Mathri.Log
+
+/-- The promise of `mathri_logf_<acc>`. -/
+def logfPromise (f : IR.Fn1) : Acc → Prop
+  | .cr => LogSpec32CR f.run
+  | .p n => LogSpec32 f.run n
+
+theorem logfPromise_weaken {f : IR.Fn1} :
+    ∀ {a b : Acc}, logfPromise f a → a.le b → logfPromise f b
+  | .cr, .cr, h, _ => h
+  | .cr, .p _, h, hn => ⟨fun x hx hl => F32.close_of_rn (h.1 x hx hl) hn, h.2⟩
+  | .p _, .p _, h, hmn => ⟨fun x hx hl => F32.close_mono (h.1 x hx hl) hmn, h.2⟩
+  | .p _, .cr, _, h => h.elim
+
+def logf : Family IR.Fn1 where
+  name := "logf"
+  progs := .f32
+  promise := logfPromise
+  weaken := logfPromise_weaken
+  doc := "for every finite binary32 x > 0, mathri_logf_pN(x) is finite and within 2^N ulp of
+   log(x), and mathri_logf_cr(x) is log(x) correctly rounded to nearest-even; +-0 give -inf,
+   x < 0 and -inf give NaN, +inf gives +inf, NaN gives NaN."
+
+def ofLogf (c : CertifiedLogf) : Impl logf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound⟩
+
+def ofLogfCR (c : CertifiedLogfCR) : Impl logf :=
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.logf_tmd", c.sound⟩
+
+/-- The promise of `mathri_log_<acc>`. -/
+def logPromise (f : IR.Fn1D) : Acc → Prop
+  | .cr => LogSpec64CR f.run
+  | .p n => LogSpec64 f.run n
+
+theorem logPromise_weaken {f : IR.Fn1D} :
+    ∀ {a b : Acc}, logPromise f a → a.le b → logPromise f b
+  | .cr, .cr, h, _ => h
+  | .cr, .p _, h, hn => ⟨fun x hx hl => F64.close_of_rn (h.1 x hx hl) hn, h.2⟩
+  | .p _, .p _, h, hmn => ⟨fun x hx hl => F64.close_mono (h.1 x hx hl) hmn, h.2⟩
+  | .p _, .cr, _, h => h.elim
+
+def log : Family IR.Fn1D where
+  name := "log"
+  progs := .f64
+  promise := logPromise
+  weaken := logPromise_weaken
+  doc := "for every finite binary64 x > 0, mathri_log_pN(x) is finite and within 2^N ulp of
+   log(x), and mathri_log_cr(x) is log(x) correctly rounded to nearest-even; +-0 give -inf,
+   x < 0 and -inf give NaN, +inf gives +inf, NaN gives NaN."
+
+def ofLog (c : CertifiedLog) : Impl log := ⟨c.fn, .p c.p, c.theorem_, none, c.sound⟩
+
+def ofLogCR (c : CertifiedLogCR) : Impl log :=
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.log_tmd", c.sound⟩
+
+end Mathri.Log

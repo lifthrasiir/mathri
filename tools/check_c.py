@@ -35,7 +35,7 @@ LAYERS = [('mathri', None), ('mathri_ref', '-DMATHRI_VEC_REFERENCE'),
           ('mathri_nb', '-DMATHRI_VEC_NO_BUILTINS'), ('mathri_fb', '-DMATHRI_VEC_FALLBACK')]
 TEST_DEF = [('mathri_cosf', '-DMATHRI_TEST_COS'), ('mathri_tanf', '-DMATHRI_TEST_TAN'),
             ('mathri_exp2f', '-DMATHRI_TEST_EXP2'), ('mathri_expf', '-DMATHRI_TEST_EXP'),
-            ('mathri_log2f', '-DMATHRI_TEST_LOG2')]
+            ('mathri_log2f', '-DMATHRI_TEST_LOG2'), ('mathri_logf', '-DMATHRI_TEST_LOG')]
 PIF = re.compile(r'mathri_(sin|cos|tan)pif_')
 POSIX = '-D_POSIX_C_SOURCE=200809L'
 
@@ -71,9 +71,9 @@ def main():
 
         # Exhaustive: NAME_x<wide> on every finite float with |x| <= M, against libm's double sin
         # (cos for mathri_cosf*, tan for mathri_tanf*, exp2 for mathri_exp2f*, exp for mathri_expf*,
-        # log2 for mathri_log2f*); for a correctly rounded function (p = cr), every word against MPFR,
-        # bit for bit; sinpif, cospif and tanpif on every word against MPFR (tests/exhaustive_pif.c),
-        # the zeros and poles against IEEE 754.
+        # log2 for mathri_log2f*, log for mathri_logf*); for a correctly rounded function (p = cr),
+        # every word against MPFR, bit for bit; sinpif, cospif and tanpif on every word against MPFR
+        # (tests/exhaustive_pif.c), the zeros and poles against IEEE 754.
         say(f'{name} (x{wide}): ', end='')
         exe = f'exhaustive_{name}'
         common = [POSIX, f'-DFN={c.impl(name)}']

@@ -107,6 +107,11 @@ import Mathri.IR.LinGen
 import Mathri.IR.LinLimb
 import Mathri.IR.LinMul
 import Mathri.Log.F32.CR.TMD
+import Mathri.Log.F32.Fn
+import Mathri.Log.F32.Inst
+import Mathri.Log.F32.Spec
+import Mathri.Log.Promise
+import Mathri.Log.Spec
 import Mathri.Log2.F32.CR.TMD
 import Mathri.Log2.F32.Err
 import Mathri.Log2.F32.Fn

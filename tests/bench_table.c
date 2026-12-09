@@ -1,6 +1,6 @@
 /* The tables of README.md and docs/: latency (ns per call, each input depending on the previous
  * result) and throughput (ns per element) of every scalar and SPMD function and of the system libm,
- * on |x| <= pi/2 (log2: on |x|). Needs every vector width: AArch64, or x86 with AVX-512F.
+ * on |x| <= pi/2 (log2 and log: on |x|). Needs every vector width: AArch64, or x86 with AVX-512F.
  * With -DMATHRI_NO_FMA it times the FMA-free programs, leaving out the functions that need FMA. */
 #include <stdio.h>
 #include <stdlib.h>
@@ -51,6 +51,6 @@ int main(void){
 #endif
   impls(0);
   for(int i=0;i<N;i++){ fi[i]=fabsf(fi[i]); di[i]=fabs(di[i]); }
-  S32(log2f); S64(log2);
+  S32(log2f); S32(logf); S64(log2); S64(log);
   impls(1);
 }
