@@ -15,6 +15,8 @@ import Mathri.Tan.F64.NoFma
 import Mathri.Tan.F64.CR.Fn
 import Mathri.Log.F32.Inst
 import Mathri.Log.F64.Inst
+import Mathri.Log2.F64.P1.Gen
+import Mathri.Log.F64.P1.Gen
 
 namespace Mathri.NoFma
 
@@ -62,6 +64,15 @@ def forLog2fP0 (_ : Mathri.Log2.CertifiedLog2f) : Option Mathri.Log2.CertifiedLo
 /-- The faithful binary32 `log`'s variant: the same polynomial without FMA. -/
 def forLogfP0 (_ : Mathri.Log.CertifiedLogf) : Option Mathri.Log.CertifiedLogf :=
   some Mathri.Log.F32.Inst.p0NoFma
+
+/-- The binary64 `log2_p1`'s variant: the same tables, the exact products split, and the shell of
+`cr` in place of `p0`. -/
+def forLog2P1 (_ : Mathri.Log2.CertifiedLog2) : Option Mathri.Log2.CertifiedLog2 :=
+  some Mathri.Log2.F64.P1.Gen.p1NoFma
+
+/-- The binary64 `log_p1`'s variant, as `forLog2P1`. -/
+def forLogP1 (_ : Mathri.Log.CertifiedLog) : Option Mathri.Log.CertifiedLog :=
+  some Mathri.Log.F64.P1.Gen.p1NoFma
 
 /-- The correctly rounded binary64 `log2`'s variant: the accurate path alone. -/
 def forLog2CR (_ : Mathri.Log2.CertifiedLog2CR) : Option Mathri.Log2.CertifiedLog2CR :=

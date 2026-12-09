@@ -70,7 +70,20 @@ With `x = 2^k·z`, `1 + w* = z·R` and `w = RN(w*)`, `log_b x = k·log_b 2 + λ 
 
 Either way the result is within `2u·|log_b x|`, hence 2 ulp, with no axiom (`lq64F_spec` in `Mathri/Log2/F64/P1/Spec.lean`). The largest error measured is 0.70 ulp.
 
-All three functions need an FMA (`zl`, `w` and the exact products). Without FMA, `mathri_log2_cr` runs the accurate path alone (`l64AccOnlyFn` in `Mathri/Log2/F64/CR/NoFma.lean`), which works on integers: correctly rounded under the same axiom, but slow (113 / 97 ns on an Apple M4), and it serves every name.
+### Without FMA
+
+`p0` and `cr` need an FMA (`zl`, `w` and the exact products). Without FMA, `mathri_log2_cr` runs the accurate path alone (`l64AccOnlyFn` in `Mathri/Log2/F64/CR/NoFma.lean`), which works on integers: correctly rounded under the same axiom, but slow (113 / 97 ns on an Apple M4); it also serves `mathri_log2_p0`.
+
+`mathri_log2_p1` has its own FMA-free program (`Mathri/Log2/F64/P1/NoFma`), with the same tables and coefficients. Its two products that must be exact split their factors (`Mathri.NoFma.nf_prod2`, `hi(a, k)` clears the low `k` bits of the word of `a`), and every other FMA becomes a product and a sum:
+
+    zh = hi(z, 27),  p = zh·hi(R, 26)                        exact
+    w  = (p - 1) + (zh·(R - hi(R, 26)) + (z - zh)·R)         p - 1 exact
+    s  = k·CH + Lh[j],  lo = k·CL + Ll[j]                    s exact
+    q  as in p1, each fma(a, b, c) as a·b + c
+    ch = hi(C0, 27)
+    p1:  s + (ch·hi(w, 26) + ((ch·(w - hi(w, 26)) + (C0 - ch)·w) + (w2·q + lo)))
+
+`w` is within `u·|w*| + 2^-71` of `w*`, and `z - 1` exactly where `R = 1`. Every part of `w` is a multiple of 2<sup>-106</sup>, so `w` is zero or at least 2<sup>-106</sup> and its split is exact (`lq64n_w` in `Red.lean`). Estrin's scheme keeps its `3u` with each product rounded before its sum (`lq64_q_real`). The tail is within `u·|V| + 16u·w² + 4u·|lo| + 2^-71·|w| + 2^-185` of `V = w·P(w) + lo` (`lq64n_tail_real` in `Err.lean`); at `x = 1` every step is zero. This leaves both cases within their bounds, `0.99u` and `2u` (`lq64n_gen_real`, `lq64n_one_real`). `p0` needs an FMA, so the other inputs go to `cr`'s shell instead (`l64Shell`), which scales a subnormal `x` by 2<sup>52</sup> with the offset 1076 in place of 1024 (`l64Pre`); the fast path covers every finite `x > 0`. It is within 2 ulp with no axiom (`lq64nFn_log2` in `Mathri/Log2/F64/P1/NoFma.lean`); the largest error measured is 0.70 ulp, and it takes 17.2 / 3.5 ns (the accurate path alone 113 / 97 ns).
 
 ## Correct rounding
 
