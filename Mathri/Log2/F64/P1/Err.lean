@@ -15,9 +15,10 @@ set_option exponentiation.threshold 2000
 
 set_option maxHeartbeats 1000000 in
 /-- **Estrin's scheme**: `q = RN(w4·b1 + b2)`, `b1 = RN(w2·C7 + a3)`, `b2 = RN(w2·a2 + a1)`,
-`aᵢ = RN(w·C(2i) + C(2i-1))`, `w2 = RN(w·w)`, `w4 = RN(w2·w2)`. -/
+`aᵢ = RN(w·C(2i) + C(2i-1))`, `w2 = RN(w·w)`, `w4 = RN(w2·w2)`; the absolute part `η` of each step
+may be as large as `2^-58`, which covers a product rounded before its sum. -/
 theorem lq64_q_real {u η w w2 w4 c1 c2 c3 c4 c5 c6 c7 a1 a2 a3 b1 b2 q : ℝ} (hu : u = 1 / 2 ^ 53)
-    (hη0 : 0 ≤ η) (hη : η ≤ 1 / 2 ^ 1000) (hw : |w| ≤ 1 / 54)
+    (hη0 : 0 ≤ η) (hη : η ≤ 1 / 2 ^ 58) (hw : |w| ≤ 1 / 54)
     (hc1 : |c1| ≤ 3 / 4) (hc2 : |c2| ≤ 1 / 2) (hc3 : |c3| ≤ 3 / 8) (hc4 : |c4| ≤ 3 / 10)
     (hc5 : |c5| ≤ 1 / 4) (hc6 : |c6| ≤ 1 / 4) (hc7 : |c7| ≤ 1 / 4)
     (ha1 : |a1 - (w * c2 + c1)| ≤ u * |w * c2 + c1| + η)

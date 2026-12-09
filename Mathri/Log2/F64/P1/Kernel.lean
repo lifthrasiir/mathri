@@ -31,7 +31,7 @@ structure LQ64Inst (b2 : Bool) (P : LQ64Words) (ch cl c0 c1 c2 c3 c4 c5 c6 c7 : 
     decodes P.c2 c2 && decodes P.c3 c3 && decodes P.c4 c4 && decodes P.c5 c5 && decodes P.c6 c6 &&
     decodes P.c7 c7) = true
   base : lq64BaseOK b2 ch cl = true
-  bnd : |c0| ≤ 3 / 2 ∧ |c1| ≤ 3 / 4 ∧ |c2| ≤ 1 / 2 ∧ |c3| ≤ 3 / 8 ∧ |c4| ≤ 3 / 10 ∧ |c5| ≤ 1 / 4 ∧
+  bnd : 1 / 2 ≤ |c0| ∧ |c0| ≤ 3 / 2 ∧ |c1| ≤ 3 / 4 ∧ |c2| ≤ 1 / 2 ∧ |c3| ≤ 3 / 8 ∧ |c4| ≤ 3 / 10 ∧ |c5| ≤ 1 / 4 ∧
     |c6| ≤ 1 / 4 ∧ |c7| ≤ 1 / 4
   tab : lq64TabOK b2 P.R P.Lh P.Ll = true
   poly : ∀ w ∈ Set.Icc (-(1 / 69) : ℝ) (1 / 54),
@@ -115,8 +115,8 @@ theorem abs_log_one_add_le' {w : ℝ} (hw : |w| ≤ 1 / 54) :
   have := log_one_add_sub (a := w) (b := 0) hw (by simp) (by norm_num)
   simpa using this
 
-/-- A grid point within `1/54` of `1`, less `1`, is a grid point. -/
-theorem near1_sub_grid {z : ℝ} (hg : OnGrid z) (h : |z - 1| ≤ 1 / 54) : OnGrid (z - 1) := by
+/-- A grid point within `1/2` of `1`, less `1`, is a grid point. -/
+theorem near1_sub_grid {z : ℝ} (hg : OnGrid z) (h : |z - 1| ≤ 1 / 2) : OnGrid (z - 1) := by
   have h1 := abs_le.1 h
   obtain ⟨n, hn⟩ := exists_int_of_le hg (-1) (by
     rw [abs_of_pos (by linarith only [h1])]; norm_num; linarith only [h1])
@@ -170,7 +170,7 @@ theorem lq64Tail_spec {b2 : Bool} {P : LQ64Words} {ch cl c0 c1 c2 c3 c4 c5 c6 c7
           11 / 10 * (1 / 2 ^ 53) * |val lo| + 4 * (1 / 2 ^ 1075) := by
   obtain ⟨-, -, ⟨f0, v0⟩, ⟨f1, v1⟩, ⟨f2, v2⟩, ⟨f3, v3⟩, ⟨f4, v4⟩, ⟨f5, v5⟩, ⟨f6, v6⟩, ⟨f7, v7⟩⟩ :=
     hI.words
-  obtain ⟨b0, b1, b2', b3, b4, b5, b6, b7⟩ := hI.bnd
+  obtain ⟨-, b0, b1, b2', b3, b4, b5, b6, b7⟩ := hI.bnd
   have cast : ∀ {a b : ℚ}, |a| ≤ b → |(a : ℝ)| ≤ b := fun h => by exact_mod_cast h
   replace b0 := cast b0; replace b1 := cast b1; replace b2' := cast b2'; replace b3 := cast b3
   replace b4 := cast b4; replace b5 := cast b5; replace b6 := cast b6; replace b7 := cast b7

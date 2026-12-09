@@ -163,7 +163,7 @@ theorem lq64Fast_spec {b2 : Bool} {P : LQ64Words} {ch cl c0 c1 c2 c3 c4 c5 c6 c7
     rw [fma_val fw, vZ, vR, vm1, hR1, mul_one, show z + -1 = ws by rw [hwsd, hR1]; ring]
     refine roundAt_of_onGrid ?_
     rw [hwsd, hR1, mul_one]
-    exact near1_sub_grid (by rw [← vZ]; exact onGrid_val fZ) hz1'
+    exact near1_sub_grid (by rw [← vZ]; exact onGrid_val fZ) (hz1'.trans (by norm_num))
   have hwm : -(1 / 69) ≤ val w ∧ val w ≤ 1 / 54 := by
     by_cases hr1 : r = 1
     · rw [hone' hr1, hwsd, show (r : ℝ) = 1 by rw [hr1]; norm_num, mul_one]

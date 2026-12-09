@@ -149,20 +149,17 @@ theorem log_one_add_sub {a b W : ℝ} (ha : |a| ≤ W) (hb : |b| ≤ W) (hW : W 
     rw [← neg_div]; exact div_le_div_of_nonneg_right (neg_abs_le _) hpa.le
   rw [abs_le]; constructor <;> linarith only [l1, l2, v1, v2, w1, w2]
 
-/-- **The sum** `s + t` against `log_b x = k·Lb + λ + log(1 + w*)/L`: the errors of `CH + CL ≈ Lb`
-(`εC`), of the table (`εT`), of `lo`, of the tail (`p1_tail`, with `γ = 3u + 1.1·εq` and `|w| ≤ W`),
-of `P` (`φ`) and of `w`. -/
-theorem p1_sum {u η L Lb k CH CL Lh Ll lam ws w lo t P0 W φ εC εT γ : ℝ} (hL : 0 < L) (hW : W < 1)
-    (hw : |w - ws| ≤ u * |ws| + η) (hwW : |w| ≤ W) (hwsW : |ws| ≤ W)
-    (hP : |w * P0 - Real.log (1 + w) / L| ≤ φ * |w|)
-    (hlo : |lo - (k * CL + Ll)| ≤ u * |k * CL + Ll| + η)
-    (ht : |t - (w * P0 + lo)| ≤ u * |w * P0 + lo| + γ * (w * w) + 11 / 10 * u * |lo| + 4 * η)
-    (hC : |k * (CH + CL - Lb)| ≤ εC) (hT : |Lh + Ll - lam| ≤ εT) :
+/-- **The sum** `s + t` against `log_b x = k·Lb + λ + log(1 + w*)/L`, with the errors of `w` (`Ew`),
+`lo` (`Elo`) and the tail (`Et`) given: the errors of `CH + CL ≈ Lb` (`εC`), of the table (`εT`),
+of `lo`, of the tail, of `P` (`φ`) and of `w`. -/
+theorem p1_sumE {L Lb k CH CL Lh Ll lam ws w lo t P0 W φ εC εT Ew Elo Et : ℝ} (hL : 0 < L)
+    (hW : W < 1) (hw : |w - ws| ≤ Ew) (hwW : |w| ≤ W) (hwsW : |ws| ≤ W)
+    (hP : |w * P0 - Real.log (1 + w) / L| ≤ φ * |w|) (hlo : |lo - (k * CL + Ll)| ≤ Elo)
+    (ht : |t - (w * P0 + lo)| ≤ Et) (hC : |k * (CH + CL - Lb)| ≤ εC) (hT : |Lh + Ll - lam| ≤ εT) :
     |(k * CH + Lh) + t - (k * Lb + lam + Real.log (1 + ws) / L)| ≤
-      εC + εT + (u * |k * CL + Ll| + η) + (u * |w * P0 + lo| + γ * (w * w) + 11 / 10 * u * |lo| +
-        4 * η) + φ * |w| + (u * |ws| + η) / (1 - W) / L := by
+      εC + εT + Elo + Et + φ * |w| + Ew / (1 - W) / L := by
   have hl := log_one_add_sub hwW hwsW hW
-  have hl' : |Real.log (1 + w) / L - Real.log (1 + ws) / L| ≤ (u * |ws| + η) / (1 - W) / L := by
+  have hl' : |Real.log (1 + w) / L - Real.log (1 + ws) / L| ≤ Ew / (1 - W) / L := by
     rw [← sub_div, abs_div, abs_of_pos hL]
     refine div_le_div_of_nonneg_right (hl.trans ?_) hL.le
     exact div_le_div_of_nonneg_right hw (by linarith only [hW])
@@ -180,6 +177,19 @@ theorem p1_sum {u η L Lb k CH CL Lh Ll lam ws w lo t P0 W φ εC εT γ : ℝ} 
   have a4 := abs_add_le (k * (CH + CL - Lb) + (Lh + Ll - lam)) (lo - (k * CL + Ll))
   have a5 := abs_add_le (k * (CH + CL - Lb)) (Lh + Ll - lam)
   linarith only [a1, a2, a3, a4, a5, hC, hT, hlo, ht, hP, hl']
+
+/-- **The sum** `s + t` against `log_b x = k·Lb + λ + log(1 + w*)/L`: `p1_sumE` with one rounding
+for `w` and `lo`, and the tail of `p1_tail` (`γ = 3u + 1.1·εq`, `|w| ≤ W`). -/
+theorem p1_sum {u η L Lb k CH CL Lh Ll lam ws w lo t P0 W φ εC εT γ : ℝ} (hL : 0 < L) (hW : W < 1)
+    (hw : |w - ws| ≤ u * |ws| + η) (hwW : |w| ≤ W) (hwsW : |ws| ≤ W)
+    (hP : |w * P0 - Real.log (1 + w) / L| ≤ φ * |w|)
+    (hlo : |lo - (k * CL + Ll)| ≤ u * |k * CL + Ll| + η)
+    (ht : |t - (w * P0 + lo)| ≤ u * |w * P0 + lo| + γ * (w * w) + 11 / 10 * u * |lo| + 4 * η)
+    (hC : |k * (CH + CL - Lb)| ≤ εC) (hT : |Lh + Ll - lam| ≤ εT) :
+    |(k * CH + Lh) + t - (k * Lb + lam + Real.log (1 + ws) / L)| ≤
+      εC + εT + (u * |k * CL + Ll| + η) + (u * |w * P0 + lo| + γ * (w * w) + 11 / 10 * u * |lo| +
+        4 * η) + φ * |w| + (u * |ws| + η) / (1 - W) / L :=
+  p1_sumE hL hW hw hwW hwsW hP hlo ht hC hT
 
 /-- **The last rounding**: within `u·|v| + η` of a sum `v` within `E` of `y`, with
 `E + η ≤ 0.99·u·|y|`, the result is within `2u·|y|`. -/

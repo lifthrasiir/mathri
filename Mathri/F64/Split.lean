@@ -7,6 +7,7 @@ Products of two high parts of at most 53 bits in all are then exact: the steps a
 -/
 import Mathri.Sin.F64.CR.AccOut
 import Mathri.Sin.F64.Word
+import Mathri.F64.Scale
 
 namespace Mathri.NoFma
 
@@ -193,6 +194,109 @@ theorem onGrid_mul_split {x y : ℝ} {M1 e1 M2 e2 : ℤ} (hx : x = M1 * 2 ^ e1) 
   · rw [abs_mul]
     have := mul_lt_mul'' hM1 hM2 (abs_nonneg _) (abs_nonneg _)
     norm_num at this ⊢; omega
+
+set_option maxRecDepth 10000 in
+/-- The high part of `1` is `1`: its low 26 bits are zero. -/
+theorem hi_one {r : Binary64} (fr : Fin64 r) (hv : val r = 1) : hi r 26 = r := by
+  have hw := toNatBits_lt64 r
+  have hc := word_cmp fr (c := 0x3ff0000000000000) (by norm_num)
+  have h1 : wordAbs 0x3ff0000000000000 = 1 := by unfold wordAbs; norm_num
+  rw [h1, hv, abs_one] at hc
+  have hm : ExecFloat.Binary.toNatBits r % 2 ^ 63 = 0x3ff0000000000000 := by
+    rcases lt_trichotomy (ExecFloat.Binary.toNatBits r % 2 ^ 63) 0x3ff0000000000000 with h | h | h
+    · exact absurd (hc.1 h) (lt_irrefl _)
+    · exact h
+    · exact absurd (hc.2.2 h) (lt_irrefl _)
+  have hs : ExecFloat.Binary.toNatBits r < 2 ^ 63 := by
+    by_contra h
+    push Not at h
+    have := (sign_word fr (by omega)).2 h
+    rw [hv] at this; norm_num at this
+  have hb : ExecFloat.Binary.toNatBits r = 0x3ff0000000000000 := by omega
+  unfold hi
+  rw [hiWord_eq r 26 (by norm_num), hb]
+  norm_num
+  rw [← hb]; exact ExecFloat.Binary.ofNatBits_toNatBits r
+
+/-! ## Multiples of a power of two -/
+
+/-- `v` is an integer multiple of `2^K`. -/
+def IsMul (K : ℤ) (v : ℝ) : Prop := ∃ n : ℤ, v = n * 2 ^ K
+
+theorem IsMul.add {K : ℤ} {a b : ℝ} (ha : IsMul K a) (hb : IsMul K b) : IsMul K (a + b) := by
+  obtain ⟨m, rfl⟩ := ha; obtain ⟨n, rfl⟩ := hb; exact ⟨m + n, by push_cast; ring⟩
+
+theorem IsMul.sub {K : ℤ} {a b : ℝ} (ha : IsMul K a) (hb : IsMul K b) : IsMul K (a - b) := by
+  obtain ⟨m, rfl⟩ := ha; obtain ⟨n, rfl⟩ := hb; exact ⟨m - n, by push_cast; ring⟩
+
+theorem IsMul.mul {K L : ℤ} {a b : ℝ} (ha : IsMul K a) (hb : IsMul L b) : IsMul (K + L) (a * b) := by
+  obtain ⟨m, rfl⟩ := ha; obtain ⟨n, rfl⟩ := hb
+  exact ⟨m * n, by push_cast; rw [zpow_add₀ (by norm_num)]; ring⟩
+
+/-- A multiple of `2^K` is a multiple of `2^L` for `L ≤ K`. -/
+theorem IsMul.mono {K L : ℤ} {a : ℝ} (ha : IsMul K a) (h : L ≤ K) : IsMul L a := by
+  obtain ⟨m, rfl⟩ := ha
+  refine ⟨m * 2 ^ (K - L).toNat, ?_⟩
+  push_cast
+  rw [mul_assoc, ← zpow_natCast, ← zpow_add₀ (by norm_num)]
+  congr 2; omega
+
+theorem IsMul.one {K : ℤ} (h : K ≤ 0) : IsMul K 1 :=
+  IsMul.mono ⟨1, by norm_num⟩ h
+
+/-- A binary64 value of magnitude at least `1/2` is a multiple of `2^-53`. -/
+theorem isMul_half {v : ℝ} (hv : OnGrid v) (h : 1 / 2 ≤ |v|) : IsMul (-53) v := by
+  obtain ⟨n, hn⟩ := exists_int_of_le hv (-1) (by
+    rw [show (2 : ℝ) ^ (-1 : ℤ) = 1 / 2 by norm_num]; exact h)
+  exact ⟨n, by rw [hn]; norm_num⟩
+
+/-- A nonzero multiple of `2^K` is at least `2^K`. -/
+theorem IsMul.ge {K : ℤ} {a : ℝ} (ha : IsMul K a) : a = 0 ∨ 2 ^ K ≤ |a| := by
+  obtain ⟨m, rfl⟩ := ha
+  rcases eq_or_ne m 0 with h | h
+  · left; simp [h]
+  · right
+    rw [abs_mul, abs_of_pos (zpow_pos (by norm_num : (0 : ℝ) < 2) K)]
+    have : (1 : ℝ) ≤ |(m : ℝ)| := by rw [← Int.cast_abs]; exact_mod_cast Int.one_le_abs h
+    nlinarith [zpow_pos (by norm_num : (0 : ℝ) < 2) K]
+
+set_option maxRecDepth 10000 in
+/-- **Rounding keeps a multiple of `2^K`** (`K ≥ -1074`). -/
+theorem round_isMul {K : ℤ} (hK : -1074 ≤ K) {x : ℝ} (hx : IsMul K x) :
+    IsMul K (Model.roundAt fmt x) := by
+  obtain ⟨n, rfl⟩ := hx
+  by_cases hn : |n| < 2 ^ 53
+  · exact ⟨n, roundAt_int_mul n K hn hK⟩
+  push Not at hn
+  have hp := zpow_pos (by norm_num : (0 : ℝ) < 2) K
+  have hB : (2 : ℝ) ^ (K + 53) = 2 ^ 53 * 2 ^ K := by
+    rw [zpow_add₀ (by norm_num)]; norm_num; ring
+  have hBg : OnGrid ((2 : ℝ) ^ (K + 53)) := ⟨1, K + 53, by simp, by norm_num, by omega⟩
+  have hn' : (2 : ℝ) ^ 53 ≤ |(n : ℝ)| := by rw [← Int.cast_abs]; exact_mod_cast hn
+  have hx : (2 : ℝ) ^ (K + 53) ≤ |(n : ℝ) * 2 ^ K| := by
+    rw [hB, abs_mul, abs_of_pos hp]; exact mul_le_mul_of_nonneg_right hn' hp.le
+  have hr : (2 : ℝ) ^ (K + 53) ≤ |Model.roundAt fmt ((n : ℝ) * 2 ^ K)| := by
+    rcases le_abs'.1 hx with h | h
+    · have := Model.roundAt_mono fmt h
+      rw [roundAt_of_onGrid (onGrid_neg hBg)] at this
+      rw [abs_of_neg (by linarith [zpow_pos (by norm_num : (0 : ℝ) < 2) (K + 53)])]
+      linarith
+    · have := Model.roundAt_mono fmt h
+      rw [roundAt_of_onGrid hBg] at this
+      exact this.trans (le_abs_self _)
+  obtain ⟨M, e, hMe, hM, -⟩ := onGrid_roundAt ((n : ℝ) * 2 ^ K)
+  have he : K < e := by
+    by_contra hc
+    push Not at hc
+    have h1 : (2 : ℝ) ^ e ≤ 2 ^ K := zpow_le_zpow_right₀ (by norm_num) hc
+    have hM' : |(M : ℝ)| < 2 ^ 53 := by rw [← Int.cast_abs]; exact_mod_cast hM
+    have : |Model.roundAt fmt ((n : ℝ) * 2 ^ K)| < 2 ^ (K + 53) := by
+      rw [hMe, abs_mul, abs_of_pos (zpow_pos (by norm_num : (0 : ℝ) < 2) e), hB]
+      calc |(M : ℝ)| * 2 ^ e ≤ |(M : ℝ)| * 2 ^ K := mul_le_mul_of_nonneg_left h1 (abs_nonneg _)
+        _ < 2 ^ 53 * 2 ^ K := mul_lt_mul_of_pos_right hM' hp
+    linarith
+  rw [hMe]
+  exact IsMul.mono ⟨M, rfl⟩ he.le
 
 set_option exponentiation.threshold 2000
 
