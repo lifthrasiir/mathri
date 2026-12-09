@@ -18,7 +18,8 @@ Programs and names (`Mathri.Registry`, `Mathri.Promise`):
 * every family exports `mathri_<func>_cr` and `mathri_<func>_pN` for each `N` of `Mathri.grid`,
   whatever programs it has, with their SPMD versions `_xL`. Each is a call of the first program of
   the family's ladder whose promise implies the name's (`Mathri.pick`, which carries the proof), one
-  jump once compiled. Every program of a ladder must be chosen by some name;
+  jump once compiled. Every program of a ladder must be chosen by some name. A family whose ladder
+  is still empty has no public names, only its work versions;
 * the work versions (`Fam.work`, `sinfDomain`, `cosfDomain`) are printed only with `MATHRI_IMPLS`,
   for tests and measurements.
 
@@ -444,9 +445,11 @@ def main (args : List String) : IO UInt32 := do
   let mut progs : Array Prog := #[]
   let mut disps : Array Disp := #[]
   for φ in Registry.fams do
-    match disp φ with
-    | .ok d => disps := disps.push d
-    | .error e => IO.eprintln e; return 1
+    -- a family with no ladder yet has work versions only, and no public names
+    if !φ.ladder.isEmpty then
+      match disp φ with
+      | .ok d => disps := disps.push d
+      | .error e => IO.eprintln e; return 1
     for (work, m) in φ.ladder.map (false, ·) ++ φ.work.map (true, ·) do
       match progOf φ.F work m with
       | .ok p => progs := progs.push p
