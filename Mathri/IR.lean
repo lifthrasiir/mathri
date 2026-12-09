@@ -164,6 +164,8 @@ inductive Exp : List Ty → Ty → Type where
   /-- The word as a signed 64-bit integer, rounded to binary32. -/
   | cvt {Γ : List Ty} (a : Exp Γ .u64) : Exp Γ .f32
   | lt {Γ : List Ty} (a b : Exp Γ .f32) : Exp Γ .bool
+  /-- `a < b` in binary64: false if either is a NaN. -/
+  | lt64 {Γ : List Ty} (a b : Exp Γ .f64) : Exp Γ .bool
   | ite {Γ : List Ty} {t : Ty} (c : Exp Γ .bool) (a b : Exp Γ t) : Exp Γ t
   | let_ {Γ : List Ty} {s t : Ty} (e : Exp Γ s) (body : Exp (s :: Γ) t) : Exp Γ t
   /-- A binary64 constant, given by its interchange word. -/
@@ -207,7 +209,7 @@ def Exp.hasFma {Γ : List Ty} {t : Ty} : Exp Γ t → Bool
   | .fma _ _ _ | .fma64 _ _ _ => true
   | .var _ | .f32 _ | .word _ | .f64 _ | .tnil => false
   | .add a b | .sub a b | .mul a b | .div a b | .xor a b | .and a b | .or a b | .iadd a b | .isub a b
-  | .imul a b | .ult a b | .lt a b | .add64 a b | .sub64 a b | .mul64 a b | .div64 a b | .tcons a b
+  | .imul a b | .ult a b | .lt a b | .lt64 a b | .add64 a b | .sub64 a b | .mul64 a b | .div64 a b | .tcons a b
   | .let_ a b | .unpack a b | .call _ _ a b => a.hasFma || b.hasFma
   | .ite c a b => c.hasFma || a.hasFma || b.hasFma
   | .neg a | .abs a | .bits a | .ofBits a | .shl a _ | .shr a _ | .zext a | .trunc a | .table _ a
@@ -258,6 +260,7 @@ def Exp.evalP (pool : Nat → Binary32) {Γ : List Ty} {t : Ty} : Exp Γ t → E
       (Formats.BinaryInterchange.ExecDType.convertFromInt Formats.BinaryInterchange.FloatFormat.binary32
         (⟨a.evalP pool ρ⟩ : FloatLib.Numerics.Representations.FixedInt 64) .nearest)
   | .lt a b, ρ => decide ((a.evalP pool ρ : Binary32) < b.evalP pool ρ)
+  | .lt64 a b, ρ => decide ((a.evalP pool ρ : Binary64) < b.evalP pool ρ)
   | .ite c a b, ρ => if c.evalP pool ρ then a.evalP pool ρ else b.evalP pool ρ
   | .let_ e body, ρ => body.evalP pool (.cons (e.evalP pool ρ) ρ)
   | .f64 w, _ => (ExecFloat.Binary.ofNatBits w : Binary64)

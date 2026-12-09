@@ -205,6 +205,9 @@ theorem val_neg (ha : Fin64 a) : val (-a) = -val a := by
   rw [ExecFloat.Binary.toModel_neg]
   exact Model.toReal_neg _ ha
 
+theorem lt_iff (ha : Fin64 a) (hb : Fin64 b) : a < b ↔ val a < val b :=
+  ExecFloat.Binary.lt_iff_toReal_lt ha hb
+
 end
 
 /-- Rounding to nearest is no farther than any grid point. -/

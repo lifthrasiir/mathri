@@ -178,7 +178,7 @@ def uses {Γ : List Ty} {t : Ty} : Exp Γ t → Nat → Bool
   | .var i, n => Var.idx i == n
   | .f32 _, _ | .word _, _ | .f64 _, _ => false
   | .add a b, n | .sub a b, n | .mul a b, n | .div a b, n | .xor a b, n | .and a b, n | .or a b, n
-  | .iadd a b, n | .isub a b, n | .imul a b, n | .ult a b, n | .lt a b, n
+  | .iadd a b, n | .isub a b, n | .imul a b, n | .ult a b, n | .lt a b, n | .lt64 a b, n
   | .add64 a b, n | .sub64 a b, n | .mul64 a b, n | .div64 a b, n => uses a n || uses b n
   | .fma a b c, n | .fma64 a b c, n | .ite a b c, n => uses a n || uses b n || uses c n
   | .neg a, n | .abs a, n | .bits a, n | .ofBits a, n | .shl a _, n | .shr a _, n | .zext a, n
@@ -394,7 +394,7 @@ def expr (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List String)
     let a ← one a
     -- a C99 compound literal reads the same bits as `int64_t` (exact-width: two's complement)
     return (s1, [s!"((float)((union \{ uint64_t u; int64_t i; }) \{ .u = {a} }).i)"])
-  | .lt a b, ns => do
+  | .lt a b, ns | .lt64 a b, ns => do
     let (s1, a) ← expr none a ns
     let a ← one a
     let (s2, b) ← expr none b ns

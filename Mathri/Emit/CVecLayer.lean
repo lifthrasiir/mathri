@@ -143,6 +143,7 @@ def x86Regs (isa : Isa) (R : Nat) : String := Id.run do
     o := o ++ s!"{fn} uint32_t mr_ult_u32_{R}({u32} a, {u32} b) \{ return {p}cmplt_epu32_mask(({I})a, ({I})b); }\n"
     o := o ++ s!"{fn} uint32_t mr_ult_u64_{R}({u64} a, {u64} b) \{ return {p}cmplt_epu64_mask(({I})a, ({I})b); }\n"
     o := o ++ s!"{fn} uint32_t mr_lt_f32_{R}({rt .f32 R} a, {rt .f32 R} b) \{ return {p}cmp_ps_mask(({xf .f32 R})a, ({xf .f32 R})b, _CMP_LT_OQ); }\n"
+    o := o ++ s!"{fn} uint32_t mr_lt_f64_{R}({rt .f64 R} a, {rt .f64 R} b) \{ return {p}cmp_pd_mask(({xf .f64 R})a, ({xf .f64 R})b, _CMP_LT_OQ); }\n"
     for e in es do
       let t := rt e R
       let bw := if e.sz = 4 then "epi32" else "epi64"
@@ -161,6 +162,8 @@ def x86Regs (isa : Isa) (R : Nat) : String := Id.run do
 "
     let cs := if R = 16 then "_mm_castps_si128" else "_mm256_castps_si256"
     o := o ++ s!"{fn} {u32} mr_lt_f32_{R}({rt .f32 R} a, {rt .f32 R} b) \{ return ({u32}){cs}({p}cmp_ps(({xf .f32 R})a, ({xf .f32 R})b, _CMP_LT_OQ)); }\n"
+    let csd := if R = 16 then "_mm_castpd_si128" else "_mm256_castpd_si256"
+    o := o ++ s!"{fn} {u64} mr_lt_f64_{R}({rt .f64 R} a, {rt .f64 R} b) \{ return ({u64}){csd}({p}cmp_pd(({xf .f64 R})a, ({xf .f64 R})b, _CMP_LT_OQ)); }\n"
     -- a blend by a mask of the lanes' size: bytewise
     for e in es do
       let t := rt e R
@@ -304,6 +307,7 @@ def neonRegs (isa : Isa) (R : Nat) : String := Id.run do
     let u64 := rt .u64 16
     let uh := rt .u32 8
     o := o ++ s!"{fn} {u64} mr_ult_u64_16({u64} a, {u64} b) \{ return ({u64})vcltq_u64((uint64x2_t)a, (uint64x2_t)b); }\n"
+    o := o ++ s!"{fn} {u64} mr_lt_f64_16({rt .f64 16} a, {rt .f64 16} b) \{ return ({u64})vcltq_f64((float64x2_t)a, (float64x2_t)b); }\n"
     o := o ++ s!"{fn} {u64} mr_zext_16({uh} h) \{ return ({u64})vmovl_u32((uint32x2_t)h); }\n"
     o := o ++ s!"{fn} {u64} mr_sext_16({uh} h) \{ return ({u64})vmovl_s32((int32x2_t)h); }\n"
     o := o ++ s!"{fn} {uh} mr_trunc_16({u64} a) \{ return ({uh})vmovn_u64((uint64x2_t)a); }\n"
@@ -434,6 +438,7 @@ def typeLevel (isa : Isa) (L : Nat) : String := Id.run do
     o := o ++ s!"{fn} {m} mv_ult_u32x{L}({vt .u32 L} a, {vt .u32 L} b) \{ {bits .u32 fun j => s!"mr_ult_u32_{R32}({reg P32 j "a"}, {reg P32 j "b"})"} }\n"
     o := o ++ s!"typedef uint32_t {md};\n"
     o := o ++ s!"{fn} {md} mv_ult_u64x{L}({vt .u64 L} a, {vt .u64 L} b) \{ {bits .u64 fun j => s!"mr_ult_u64_{R64}({reg P64 j "a"}, {reg P64 j "b"})"} }\n"
+    o := o ++ s!"{fn} {md} mv_lt_f64x{L}({vt .f64 L} a, {vt .f64 L} b) \{ {bits .f64 fun j => s!"mr_lt_f64_{R64}({reg P64 j "a"}, {reg P64 j "b"})"} }\n"
     o := o ++ s!"{fn} {m} mv_lt_f32x{L}({vt .f32 L} a, {vt .f32 L} b) \{ {bits .f32 fun j => s!"mr_lt_f32_{R32}({reg P32 j "a"}, {reg P32 j "b"})"} }\n"
     for e in es do
       let (R, P) := rep isa e L
@@ -469,6 +474,7 @@ def typeLevel (isa : Isa) (L : Nat) : String := Id.run do
     let u64t := vt .u64 L
     o := o ++ s!"typedef {u64t} {md};\n"
     o := o ++ s!"{fn} {md} mv_ult_u64x{L}({u64t} a, {u64t} b) \{ {perReg md P64 fun j => s!"mr_ult_u64_{R64}({reg P64 j "a"}, {reg P64 j "b"})"} }\n"
+    o := o ++ s!"{fn} {md} mv_lt_f64x{L}({vt .f64 L} a, {vt .f64 L} b) \{ {perReg md P64 fun j => s!"mr_lt_f64_{R64}({reg P64 j "a"}, {reg P64 j "b"})"} }\n"
     o := o ++ s!"{fn} {m} mv_narrow_mdx{L}({md} a) \{ {gather32 m "" fun j => s!"mr_trunc_{R64}({reg P64 j "a"})"} }\n"
     o := o ++ s!"{fn} {md} mv_widen_mx{L}({m} a) \{ {perReg md P64 fun j => s!"mr_sext_{R64}({lanes32 j "a"})"} }\n"
     o := o ++ s!"{fn} {md} mv_and_mdx{L}({md} a, {md} b) \{ return mv_and_u64x{L}(a, b); }\n"
