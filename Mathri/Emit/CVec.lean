@@ -15,6 +15,7 @@ Every value of type `t` becomes a vector of the layer, `mv_f32xL`, `mv_f64xL`, `
 | constants         | an entry of the function's pool, the scalar literal in every lane     |
 | `+ - *`, `fma`, bits | `add`, `sub`, `mul`, `fma`, `and`, `or`, `xor`, `neg`, `abs`        |
 | `sqrt`, `sqrt64`  | `sqrt`                                                                 |
+| `opq64`           | its argument (no barrier: the vectors are explicit)                     |
 | `imul` of words   | `mulw` where both factors are below `2^32`, `mulh` where the first is (by `bound`), else `mul` |
 | `bits`, `ofBits`… | `bits`, `ofbits`: the same bits                                        |
 | `shl`, `shr`      | `shl`, `shr` by the constant                                           |
@@ -247,6 +248,7 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
   | .neg64 a, ns => un "neg" .f64 a ns
   | .sqrt a, ns => un "sqrt" .f32 a ns
   | .sqrt64 a, ns => un "sqrt" .f64 a ns
+  | .opq64 a, ns => expr L act a ns
   | .abs a, ns => un "abs" .f32 a ns
   | .bits a, ns => un "bits" .f32 a ns
   | .ofBits a, ns => un "ofbits" (.bv 32) a ns

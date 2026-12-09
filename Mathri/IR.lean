@@ -41,6 +41,7 @@ What the printer must keep in step with `eval` (the C side of each node):
 | `neg64`   | IEEE 754 binary64 negate (sign flip) | unary `-` on `double`                             |
 | `sqrt`    | IEEE 754 squareRoot, nearest-even    | the square root instruction (see `Emit.C`)        |
 | `sqrt64`  | IEEE 754 binary64 squareRoot, nearest-even | the same on `double`                        |
+| `opq64`   | its argument                         | the argument through an empty `asm` (scalar C), so that the compiler does not pack independent scalar lines into vectors |
 | `tnil`, `tcons` | a tuple                        | its components, kept as separate values           |
 | `unpack`  | binding a tuple's components         | a `const` local per component                     |
 | `call`    | the body on the arguments            | a `static` function (a `struct` for a tuple result), printed once, with its inlining hint |
@@ -189,6 +190,10 @@ inductive Exp : List Ty → Ty → Type where
   | sqrt {Γ : List Ty} (a : Exp Γ .f32) : Exp Γ .f32
   /-- The binary64 square root, rounded once (NaN below `-0`). -/
   | sqrt64 {Γ : List Ty} (a : Exp Γ .f64) : Exp Γ .f64
+  /-- `a` itself; in the scalar C an optimization barrier (`mathri_opq64`). Clang's SLP
+  vectorizer packs independent lines of a scalar program (e.g. `α·M + β·m` for four pairs) into
+  vectors, whose lane moves can double the latency. -/
+  | opq64 {Γ : List Ty} (a : Exp Γ .f64) : Exp Γ .f64
   /-- The empty tuple. -/
   | tnil {Γ : List Ty} : Exp Γ (.tup [])
   /-- A tuple from its first component and the rest. -/
@@ -214,7 +219,7 @@ def Exp.hasFma {Γ : List Ty} {t : Ty} : Exp Γ t → Bool
   | .ite c a b => c.hasFma || a.hasFma || b.hasFma
   | .neg a | .abs a | .bits a | .ofBits a | .shl a _ | .shr a _ | .zext a | .trunc a | .table _ a
   | .cvt a | .ext a | .rnd a | .bits64 a | .ofBits64 a | .cvt64 a | .neg64 a | .sqrt a
-  | .sqrt64 a => a.hasFma
+  | .sqrt64 a | .opq64 a => a.hasFma
 
 /-- An environment: one value for each type of the context. -/
 inductive Env : List Ty → Type where
@@ -286,6 +291,7 @@ def Exp.evalP (pool : Nat → Binary32) {Γ : List Ty} {t : Ty} : Exp Γ t → E
   | .neg64 a, ρ => -(a.evalP pool ρ : Binary64)
   | .sqrt a, ρ => ExecFloat.Binary.sqrt (a.evalP pool ρ : Binary32)
   | .sqrt64 a, ρ => ExecFloat.Binary.sqrt (a.evalP pool ρ : Binary64)
+  | .opq64 a, ρ => a.evalP pool ρ
   | .tnil, _ => ()
   | .tcons a b, ρ => (a.evalP pool ρ, b.evalP pool ρ)
   | .unpack e body, ρ => body.evalP pool (Env.pushT (e.evalP pool ρ) ρ)

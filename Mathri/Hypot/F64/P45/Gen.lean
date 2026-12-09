@@ -22,12 +22,13 @@ def kerIR : Exp KCtx .f64 :=
   -- m: [m, M, c, b, a, …]
   (.let_ (.ite (.var (.succ .zero)) (.var (.succ (.succ (.succ .zero))))
     (.var (.succ (.succ .zero))))
-  -- the lines: [L0, m, M, …] up to [L3, L2, L1, L0, m, M, …]
-  (.let_ (lineIR wHA0 wHB0 (.var (.succ .zero)) (.var .zero))
-  (.let_ (lineIR wHA1 wHB1 (.var (.succ (.succ .zero))) (.var (.succ .zero)))
-  (.let_ (lineIR wHA2 wHB2 (.var (.succ (.succ (.succ .zero))))
+  -- the lines: [L0, m, M, …] up to [L3, L2, L1, L0, m, M, …], each through `opq64`: Clang's SLP
+  -- vectorizer packs the four into vectors and doubles the latency
+  (.let_ (.opq64 <| lineIR wHA0 wHB0 (.var (.succ .zero)) (.var .zero))
+  (.let_ (.opq64 <| lineIR wHA1 wHB1 (.var (.succ (.succ .zero))) (.var (.succ .zero)))
+  (.let_ (.opq64 <| lineIR wHA2 wHB2 (.var (.succ (.succ (.succ .zero))))
     (.var (.succ (.succ .zero))))
-  (.let_ (lineIR wHA3 wHB3 (.var (.succ (.succ (.succ (.succ .zero)))))
+  (.let_ (.opq64 <| lineIR wHA3 wHB3 (.var (.succ (.succ (.succ (.succ .zero)))))
     (.var (.succ (.succ (.succ .zero)))))
   -- [q01, L3, L2, L1, L0, …], then [q23, q01, …], then [k, q23, q01, …]
   (.let_ (maxIR (.var (.succ (.succ (.succ .zero)))) (.var (.succ (.succ .zero))))

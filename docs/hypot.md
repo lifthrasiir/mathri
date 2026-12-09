@@ -13,7 +13,7 @@ On an Apple M4, `|x|, |y| ≤ 1`, measured as in the [README](../README.md#funct
 | `mathri_hypot_cr_x2` | 17.0 / 2.7 |
 | `mathri_hypot_cr_x4` | 26.8 / 2.7 |
 | `mathri_hypot_cr_x8` | 31.8 / 3.4 |
-| `mathri_hypot_p45` | 12.5 / 1.6 |
+| `mathri_hypot_p45` | 6.3 / 1.6 |
 | `mathri_hypot_p45_x2` | 7.7 / 1.0 |
 | `mathri_hypot_p45_x4` | 13.0 / 1.1 |
 | `mathri_hypot_p45_x8` | 15.8 / 1.1 |
@@ -96,7 +96,17 @@ The line is within `h/25` of `h` (`ab_real`), and binary64 adds `h/2^50 + 2^-107
 
 ### Within 2<sup>45</sup> ulp: four tangent lines
 
-`mathri_hypot_p45` (`Mathri/Hypot/F64/P45/`) takes the largest of the four tangent lines of `mathri_hypotf_p16`, within `h/400` of `h` (`k4_real`). They run at half their coefficients, so that none overflows, and the largest is doubled at the end, which alone may give `+∞` (`k4h_core`, `double_spec` in `P45/Spec.lean`): within `(1/400 + 2^-49)·h + 5·2^-1074`, and `2^53·(1/400 + 2^-49) + 5 < 2^45`.
+`mathri_hypot_p45` (`Mathri/Hypot/F64/P45/`) takes the largest of four lines, each a tangent of the unit circle scaled to balance the error:
+
+    Lk = αk·M + βk·m      k = 0, …, 3; (αk, βk) = s·(cos θk, sin θk), θk = (2k + 1)π/32,
+                          s = 2/(1 + cos(π/32)), rounded to multiples of 2^-20
+    z = max(max(L0, L1), max(L2, L3))      binary64 comparisons (`lt64`)
+
+No line exceeds `(1 + 1/400)·h`, since `αk² + βk² ≤ (401/400)²`, and on the sector of angles `θk ± π/32` line `k` is at least `(1 - 1/400)·h` (`k4_real` in `Mathri/Hypot/Lines.lean`; the worst case is 0.2414%). The sectors are split at the slopes `199/1000`, `29/70` and `167/250`, near `tan(π/16)`, `tan(π/8)` and `tan(3π/16)`; on each, the quadratic form `Lk² - (399/400)²·(M² + m²)` is nonnegative because it is at both edges and its cross term is nonnegative (`cone_nonneg`). The comparisons are exact, so `z` is the largest of the computed lines.
+
+The lines run at half their coefficients, so that none overflows, and the largest is doubled at the end, which alone may give `+∞` (`k4h_core`, `double_spec` in `P45/Spec.lean`): within `(1/400 + 2^-49)·h + 5·2^-1074`, and `2^53·(1/400 + 2^-49) + 5 < 2^45`.
+
+Each line passes through `opq64`, the identity, which the scalar C prints as an empty `asm`: otherwise Clang's SLP vectorizer packs the four lines into vectors, and the lane moves double the latency (12.0 against 5.8 ns).
 
 ## Tests
 

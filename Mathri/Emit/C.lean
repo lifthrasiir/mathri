@@ -183,7 +183,8 @@ def uses {Γ : List Ty} {t : Ty} : Exp Γ t → Nat → Bool
   | .fma a b c, n | .fma64 a b c, n | .ite a b c, n => uses a n || uses b n || uses c n
   | .neg a, n | .abs a, n | .bits a, n | .ofBits a, n | .shl a _, n | .shr a _, n | .zext a, n
   | .trunc a, n | .table _ a, n | .cvt a, n | .ext a, n | .rnd a, n | .bits64 a, n
-  | .ofBits64 a, n | .cvt64 a, n | .neg64 a, n | .sqrt a, n | .sqrt64 a, n => uses a n
+  | .ofBits64 a, n | .cvt64 a, n | .neg64 a, n | .sqrt a, n | .sqrt64 a, n
+  | .opq64 a, n => uses a n
   | .let_ e body, n => uses e n || uses body (n + 1)
   | .tnil, _ => false
   | .tcons a b, n => uses a n || uses b n
@@ -532,6 +533,10 @@ def expr (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List String)
     let (s1, a) ← expr none a ns
     let a ← one a
     return (s1, [s!"mathri_sqrt({a})"])
+  | .opq64 a, ns => do
+    let (s1, a) ← expr none a ns
+    let a ← one a
+    return (s1, [s!"mathri_opq64({a})"])
 
 /-- An expression in tail position: statements ending in `return`. -/
 def tail {Γ : List Ty} {t : Ty} (e : Exp Γ t) (ns : List (List String)) : M (Array String) := do
@@ -659,6 +664,17 @@ static inline double mathri_double(uint64_t u) {
   union { double f; uint64_t u; } v;
   v.u = u;
   return v.f;
+}
+
+/* The identity, opaque to the optimizer (IR `opq64`): keeps the compiler from packing independent
+   scalar lines into vectors (SLP), whose lane moves cost latency. */
+static inline __attribute__((always_inline)) double mathri_opq64(double a) {
+#if defined(__aarch64__)
+  __asm__(\"\" : \"+w\"(a));
+#elif defined(__x86_64__)
+  __asm__(\"\" : \"+x\"(a));
+#endif
+  return a;
 }
 
 /* The square root, IEEE 754 squareRoot: one instruction, never a call of the library's sqrt, which
