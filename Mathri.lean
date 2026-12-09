@@ -225,6 +225,8 @@ import Mathri.Pi.F64.CR.Tiny
 import Mathri.Pi.F64.CR.TMD
 import Mathri.Pi.F64.Fn
 import Mathri.Pi.F64.Inst
+import Mathri.Pi.F64.NoFma
+import Mathri.Pi.F64.NoFma.Red
 import Mathri.Pi.F64.Red
 import Mathri.Pi.F64.Spec
 import Mathri.Pi.Promise

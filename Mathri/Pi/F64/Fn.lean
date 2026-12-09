@@ -94,12 +94,27 @@ def ppMainG (fn : PiFn) (rest : BitVec 64 → BitVec 32 → Binary64 → Binary6
     ExecFloat.Binary.ofNatBits ((ppTab fn).getD (((i >>> 6) &&& 3#32).toNat % 4) 0 ^^^ ppSgn fn ux).toNat
   else rest ux i t
 
-/-- The rest of the main path: the kernel `ker` of `fn` (at the entry `K` for `sinpi` and `tanpi`,
-`K + 64` for `cospi`), with the sign. -/
-def ppRest (ker : BitVec 32 → Binary64 → Binary64 → Binary64) (fn : PiFn) (ux : BitVec 64)
+/-- The rest of the main path on a kernel of the reduced `t`, `kt i t`, with the sign. -/
+def ppRestT (kt : BitVec 32 → Binary64 → Binary64) (fn : PiFn) (ux : BitVec 64)
     (i : BitVec 32) (t : Binary64) : Binary64 :=
   ExecFloat.Binary.ofNatBits
-    (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (ker i (ppRH t) (ppRL t))) ^^^ ppSgn fn ux).toNat
+    (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (kt i t)) ^^^ ppSgn fn ux).toNat
+
+/-- A kernel `ker` of `fn` (at the entry `K` for `sinpi` and `tanpi`, `K + 64` for `cospi`) on the
+double-double `ppRH t + ppRL t`, as a kernel of `t`. -/
+def ppKt (ker : BitVec 32 → Binary64 → Binary64 → Binary64) (i : BitVec 32) (t : Binary64) :
+    Binary64 :=
+  ker i (ppRH t) (ppRL t)
+
+/-- A kernel `ker` on the double-double `dd t` of `t·π/128`, as a kernel of `t`. -/
+def ppKtD (dd : Binary64 → Binary64 × Binary64) (ker : BitVec 32 → Binary64 → Binary64 → Binary64)
+    (i : BitVec 32) (t : Binary64) : Binary64 :=
+  ker i (dd t).1 (dd t).2
+
+/-- The rest of the main path on the kernel `ker`. -/
+def ppRest (ker : BitVec 32 → Binary64 → Binary64 → Binary64) (fn : PiFn) :
+    BitVec 64 → BitVec 32 → Binary64 → Binary64 :=
+  ppRestT (ppKt ker) fn
 
 /-- The main path on the kernel `ker`. -/
 def ppMain (ker : BitVec 32 → Binary64 → Binary64 → Binary64) (fn : PiFn) :
@@ -200,7 +215,7 @@ theorem ppRestIR_ok {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ)
   cases fn <;>
   · simp only [ppRestIR, ppSgnIR, Exp.evalP, Env.get]
     rw [hk]
-    unfold ppRest ppRH ppRL ppSgn
+    unfold ppRest ppRestT ppKt ppRH ppRL ppSgn
     rfl
 
 /-- The main path, in the context `[ax, ux, x]`, on the rest `restIR`. -/

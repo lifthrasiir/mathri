@@ -29,8 +29,13 @@ open Mathri.Sin Mathri.F64 Mathri.IR Mathri.TMD FloatLib.Floats Formats.BinaryIn
 /-! ## The program -/
 
 /-- The correctly rounded kernel at `i` (`sinpi`) or `i + 64` (`cospi`). -/
-def crKer (ws : List (BitVec 64)) (cos : Bool) (i : BitVec 32) (rh rl : Binary64) : Binary64 :=
-  c64FKer ws (if cos then i + 64#32 else i) rh rl
+def crKerG (ker : BitVec 32 → Binary64 → Binary64 → Binary64) (cos : Bool) (i : BitVec 32)
+    (rh rl : Binary64) : Binary64 :=
+  ker (if cos then i + 64#32 else i) rh rl
+
+/-- The correctly rounded kernel of `sinpi` or `cospi` on a table. -/
+def crKer (ws : List (BitVec 64)) (cos : Bool) : BitVec 32 → Binary64 → Binary64 → Binary64 :=
+  crKerG (c64FKer ws) cos
 
 /-- The kernel as a call of `sin_cr_kernel`, in the context `[rl, rh, i, …]`. -/
 def crKerIR (ws : List (BitVec 64)) (cos : Bool) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
@@ -44,18 +49,18 @@ theorem crKerIR_eval (ws : List (BitVec 64)) (cos : Bool) : D1KerIR (crKerIR ws 
   intro Γ i rh rl ρ
   cases cos
   · exact kerCall_eval _ (c64FKerIR_eval ws) i rh rl ρ
-  · simp only [crKerIR, crKer, ite_true, Exp.evalP, Env.get, Env.pushT]
+  · simp only [crKerIR, crKer, crKerG, ite_true, Exp.evalP, Env.get, Env.pushT]
     exact c64FKerIR_eval ws _ rh rl .nil
 
 /-- The accurate path on the word `ux`. -/
 def accF (cos : Bool) (ux : BitVec 64) : Binary64 :=
   (accCallP cos []).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux .nil)
 
-/-- The rest of a correctly rounded main path of `fn`, on a kernel `ker` and an accurate path
-`acc`: the kernel's result if finite, with the sign, else the accurate path. -/
-def ppRestCRK (ker : BitVec 32 → Binary64 → Binary64 → Binary64) (fn : PiFn)
+/-- The rest of a correctly rounded main path of `fn`, on a kernel `kt` of the reduced `t` and an
+accurate path `acc`: the kernel's result if finite, with the sign, else the accurate path. -/
+def ppRestCRK (kt : BitVec 32 → Binary64 → Binary64) (fn : PiFn)
     (acc : BitVec 64 → Binary64) (ux : BitVec 64) (i : BitVec 32) (t : Binary64) : Binary64 :=
-  let k := ker i (ppRH t) (ppRL t)
+  let k := kt i t
   if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits k) &&& 0x7fffffffffffffff#64).toNat <
       (0x7ff0000000000000#64).toNat then
     ExecFloat.Binary.ofNatBits
@@ -63,7 +68,8 @@ def ppRestCRK (ker : BitVec 32 → Binary64 → Binary64 → Binary64) (fn : PiF
   else acc ux
 
 /-- The rest of the correctly rounded main path of `sinpi` or `cospi`. -/
-def ppRestCR (ws : List (BitVec 64)) (cos : Bool) := ppRestCRK (crKer ws cos) (ppFnOf cos) (accF cos)
+def ppRestCR (ws : List (BitVec 64)) (cos : Bool) :=
+  ppRestCRK (ppKt (crKer ws cos)) (ppFnOf cos) (accF cos)
 
 /-- The context of the accurate path in the rest. -/
 abbrev AccCtx : List Ty := .u64 :: .f64 :: .f64 :: .f64 :: RestCtx
@@ -96,12 +102,12 @@ theorem ppRestCRIRK_ok {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: 
     {accIR : Exp AccCtx .f64} {acc : BitVec 64 → Binary64}
     (hacc : ∀ (w : BitVec 64) (ρ : Env (.f64 :: .f64 :: .f64 :: RestCtx)),
       accIR.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons w ρ) = acc w) :
-    RestIROK (ppRestCRIRK kerIR fn accIR) (ppRestCRK ker fn acc) := by
+    RestIROK (ppRestCRIRK kerIR fn accIR) (ppRestCRK (ppKt ker) fn acc) := by
   intro i t kf y a2 n2 h a ax ux x
   cases fn <;>
   · simp only [ppRestCRIRK, ppSgnIR, Exp.evalP, Env.get, decide_eq_true_eq]
     rw [hk, hacc]
-    unfold ppRestCRK ppRL ppRH ppSgn
+    unfold ppRestCRK ppKt ppRL ppRH ppSgn
     rfl
 
 theorem ppRestCRIR_ok (ws : List (BitVec 64)) (cos : Bool) : RestIROK (ppRestCRIR ws cos) (ppRestCR ws cos) :=
@@ -146,7 +152,8 @@ def accFT (ux : BitVec 64) : Binary64 :=
   (accCallTP []).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux .nil)
 
 /-- The rest of the correctly rounded main path of `tanpi`. -/
-def ppTanRestCR (ws : List (BitVec 64)) := ppRestCRK (Mathri.Tan.tanKerZ (c64FKP ws)) .tan accFT
+def ppTanRestCR (ws : List (BitVec 64)) :=
+  ppRestCRK (ppKt (Mathri.Tan.tanKerZ (c64FKP ws))) .tan accFT
 
 /-- The rest of the correctly rounded main path of `tanpi`, in the context `RestCtx`; the kernel is
 the C function `tan_cr_kernel`. -/

@@ -124,7 +124,24 @@ The kernels ask for `|sin(πa)|` and `|cos(πa)|` of at least 2<sup>-61</sup> wh
 
 The proofs are `Mathri.Pi.ppCRFn_spec` and `ppTanCRFn_spec` in [`Mathri/Pi/F64/CR/Spec.lean`](../Mathri/Pi/F64/CR/Spec.lean).
 
-The programs need FMA (in the kernels and in `rl`). Without FMA, the `cr` functions run the same program with the accurate path in place of the kernel and its Ziv test, off the exact points (`Mathri/Pi/F64/CR/NoFma.lean`); the reduction, the table of exact points, the large inputs and the integer path below 2<sup>-60</sup> need no FMA. They are correctly rounded under the same axioms (`ppAccCRFn_spec`, `ppTanAccCRFn_spec`), but slow: 208 / 199 ns for `sinpi` and `cospi`, 935 / 920 ns for `tanpi`. They also serve the `p0` and `pN` names.
+### Without FMA
+
+The programs need FMA in `rl` and in the kernels. Without FMA they run the same shell, reduction, table of exact points, large inputs and path below 2<sup>-60</sup>, with two changes:
+
+* The double-double is computed without FMA (`Mathri.Pi.ppnDD`, [`Mathri/Pi/F64/NoFma/Red.lean`](../Mathri/Pi/F64/NoFma/Red.lean)). `p = hi(P1, 27)·hi(t, 26)` is exact, where `hi(a, k)` clears the low `k` bits of the word of `a`. `l = (hi(P1, 27)·(t - hi(t, 26)) + (P1 - hi(P1, 27))·t) + t·P2` carries the rest, and the Fast2Sum `rh = p + l`, `rl = (p - rh) + l` is exact. `rh + rl` is within 2<sup>-71</sup> relative of `t·π/128` (`ppnDD_spec`).
+* The kernels are those of `sin` and `tan` without FMA ([sin.md](sin.md), [tan.md](tan.md)), which ask the reduction for 2<sup>-62</sup> (`sin` `p0`) and 2<sup>-69</sup> (`tan` `p0`, `sin` `cr`):
+  * `p0` runs the faithful kernel of `sin` at `K` or `K + 64`, and for `tanpi` the quotient kernel of `tan` (`ppnSinFn_spec`, `ppnCosFn_spec`, `ppnTanFn_spec` in [`Mathri/Pi/F64/NoFma.lean`](../Mathri/Pi/F64/NoFma.lean)). It also serves the `pN` names.
+  * `cr` of `sinpi` and `cospi` runs the correctly rounded kernel of `sin` without FMA, with its Ziv test, and the same accurate path when the test fails (`ppnCRFn_spec` in [`Mathri/Pi/F64/CR/NoFma.lean`](../Mathri/Pi/F64/CR/NoFma.lean)), under the same axioms.
+  * `cr` of `tanpi` runs the accurate path alone off the exact points (`ppTanAccCRFn_spec`), as `mathri_tan_cr` does without FMA.
+
+The proofs take the double-double as a parameter with its promise (`PPDDOK dd ε δ`), and each kernel with its promise at that error (`PPKerOKe`, `SinCRKerOKe`), so the FMA programs and the FMA-free ones share them.
+
+| Without FMA (with FMA) | `sinpi` | `cospi` | `tanpi` |
+|---|---|---|---|
+| `p0` | 21.1 / 4.6 ns (15.8 / 2.9) | 18.6 / 4.6 ns (13.7 / 2.8) | 27.4 / 7.4 ns (22.8 / 8.2) |
+| `cr` | 30.1 / 13.4 ns (19.6 / 6.1) | 30.1 / 13.7 ns (19.4 / 6.4) | 905 / 892 ns (34.9 / 19.6) |
+
+The largest errors measured for `p0` are those with FMA: 0.85 ulp, at the product `x·RN(π)` below 2<sup>-60</sup>.
 
 ## Tests
 

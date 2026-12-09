@@ -15,18 +15,22 @@ open FloatLib.Floats.Formats.BinaryInterchange
 
 /-! ## The positive path -/
 
+/-- The whole function on a kernel of the reduced `t`, `kt i t`: `ppF ker` is `ppFT (ppKt ker)`. -/
+def ppFT (kt : BitVec 32 → Binary64 → Binary64) (fn : PiFn) : Binary64 → Binary64 :=
+  ppFG fn (ppMainG fn (ppRestT kt fn)) (ppTiny fn)
+
 /-- The main path on `a = |x|` before the sign. -/
-def ppPos (ker : BitVec 32 → Binary64 → Binary64 → Binary64) (fn : PiFn) (a : Binary64) : Binary64 :=
+def ppPos (kt : BitVec 32 → Binary64 → Binary64) (fn : PiFn) (a : Binary64) : Binary64 :=
   let t := (ppRed a).1
   let i := ppIdx (ppRed a).2
   if ppExact t i then
     ExecFloat.Binary.ofNatBits ((ppTab fn).getD (((i >>> 6) &&& 3#32).toNat % 4) 0).toNat
-  else ker i (ppRH t) (ppRL t)
+  else kt i t
 
-theorem ppMain_eq (ker : BitVec 32 → Binary64 → Binary64 → Binary64) (fn : PiFn) (ux : BitVec 64) (a : Binary64) :
-    ppMain ker fn ux a = ExecFloat.Binary.ofNatBits
-      ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (ppPos ker fn a)) ^^^ ppSgn fn ux).toNat) := by
-  unfold ppMain ppMainG ppRest ppPos
+theorem ppMain_eq (kt : BitVec 32 → Binary64 → Binary64) (fn : PiFn) (ux : BitVec 64) (a : Binary64) :
+    ppMainG fn (ppRestT kt fn) ux a = ExecFloat.Binary.ofNatBits
+      ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (ppPos kt fn a)) ^^^ ppSgn fn ux).toNat) := by
+  unfold ppMainG ppRestT ppPos
   dsimp only
   split_ifs
   · congr 2
@@ -54,19 +58,14 @@ theorem ppExact_iff (t : Binary64) (i : BitVec 32) :
     omega
   rw [h1, h2, Nat.lt_one_iff, Nat.or_eq_zero_iff]
 
-set_option maxHeartbeats 1000000 in
-/-- **The kernel's inputs** off the multiples of `1/2`: the reduction is not exact, and the
-double-double `ppRH t + ppRL t` is `r = πa - Kπ/128 - 2πm` up to `2^-102`, as the kernels ask. -/
-theorem pp_ker_in {a : Binary64} (ha : Fin64 a) (hlo : (2 : ℝ) ^ (-60 : ℤ) ≤ val a) (hhi : val a < 2 ^ 52)
+/-- **The reduced `t`** off the multiples of `1/2`: the reduction is not exact, `|t| ≤ 1/2` is a
+multiple of `2^-105`, and `πa = Kπ/128 + tπ/128 + 2πm`. -/
+theorem pp_t_in {a : Binary64} (ha : Fin64 a) (hlo : (2 : ℝ) ^ (-60 : ℤ) ≤ val a) (hhi : val a < 2 ^ 52)
     (hn : ∀ n : ℤ, 2 * val a ≠ n) :
-    ¬ ppExact (ppRed a).1 (ppIdx (ppRed a).2) ∧ ∃ (K m : ℤ) (r : ℝ),
-      ((ppIdx (ppRed a).2).toNat : ℤ) % 256 = K % 256 ∧
-      Fin64 (ppRH (ppRed a).1) ∧ Fin64 (ppRL (ppRed a).1) ∧ |val (ppRH (ppRed a).1)| ≤ 1 / 80 ∧
-      |val (ppRL (ppRed a).1)| ≤ 1 / 2 ^ 51 * |val (ppRH (ppRed a).1)| + 1 / 2 ^ 76 ∧
-      (val (ppRH (ppRed a).1) = 0 ∨ 1 / 2 ^ 200 ≤ |val (ppRH (ppRed a).1)|) ∧
-      |r| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10) ∧
-      |val (ppRH (ppRed a).1) + val (ppRL (ppRed a).1) - r| ≤ 1 / 2 ^ 102 * |r| + 1 / 2 ^ 128 ∧
-      Real.pi * val a = K * Real.pi / 128 + r + m * (2 * Real.pi) := by
+    ¬ ppExact (ppRed a).1 (ppIdx (ppRed a).2) ∧ ∃ (K m : ℤ),
+      ((ppIdx (ppRed a).2).toNat : ℤ) % 256 = K % 256 ∧ Fin64 (ppRed a).1 ∧
+      |val (ppRed a).1| ≤ 1 / 2 ∧ (∃ z : ℤ, val (ppRed a).1 = z * 2 ^ (-105 : ℤ)) ∧
+      Real.pi * val a = K * Real.pi / 128 + val (ppRed a).1 * Real.pi / 128 + m * (2 * Real.pi) := by
   obtain ⟨K, m, hidx, hft, htv, hT, -, hz⟩ := ppRed_spec ha hlo hhi
   set t := (ppRed a).1
   set i := ppIdx (ppRed a).2
@@ -78,28 +77,95 @@ theorem pp_ker_in {a : Binary64} (ha : Fin64 a) (hlo : (2 : ℝ) ^ (-60 : ℤ) �
     obtain ⟨j, hj⟩ : ∃ j, K = 64 * j := ⟨K / 64, by omega⟩
     apply hn (j + 4 * m)
     rw [hj] at htv; push_cast at htv ⊢; linarith
-  have htb : |val t| ≤ 1 / 2 := by rw [htv]; exact hT
-  obtain ⟨frh, frl, hh, hl, hrh0, hred⟩ := ppDD_spec hft htb hz
-  refine ⟨hne, K, m, val t * Real.pi / 128, hidx, frh, frl, hh, hl, hrh0, ?_, hred, by rw [htv]; ring⟩
+  exact ⟨hne, K, m, hidx, hft, by rw [htv]; exact hT, hz, by rw [htv]; ring⟩
+
+/-- `|tπ/128| ≤ π/256` for `|t| ≤ 1/2`. -/
+theorem pp_r_le {t : ℝ} (htb : |t| ≤ 1 / 2) :
+    |t * Real.pi / 128| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10) := by
   rw [mul_div_assoc, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < Real.pi / 128)]
   have := Real.pi_pos
   nlinarith
 
-/-- **A kernel's promise for `fn`**: from the reduction `pp_ker_in` gives off the multiples of
-`1/2`, a finite result within `2^p` ulps of `sin(πA)`, `cos(πA)` or `tan(πA)`. -/
-def PPKerOK (fn : PiFn) (ker : BitVec 32 → Binary64 → Binary64 → Binary64) (p : ℤ) : Prop :=
+/-- **The kernel's inputs** off the multiples of `1/2`: the double-double `ppRH t + ppRL t` is
+`r = πa - Kπ/128 - 2πm` up to `2^-102`, as the kernels ask. -/
+theorem pp_ker_in {a : Binary64} (ha : Fin64 a) (hlo : (2 : ℝ) ^ (-60 : ℤ) ≤ val a) (hhi : val a < 2 ^ 52)
+    (hn : ∀ n : ℤ, 2 * val a ≠ n) :
+    ¬ ppExact (ppRed a).1 (ppIdx (ppRed a).2) ∧ ∃ (K m : ℤ) (r : ℝ),
+      ((ppIdx (ppRed a).2).toNat : ℤ) % 256 = K % 256 ∧
+      Fin64 (ppRH (ppRed a).1) ∧ Fin64 (ppRL (ppRed a).1) ∧ |val (ppRH (ppRed a).1)| ≤ 1 / 80 ∧
+      |val (ppRL (ppRed a).1)| ≤ 1 / 2 ^ 51 * |val (ppRH (ppRed a).1)| + 1 / 2 ^ 76 ∧
+      (val (ppRH (ppRed a).1) = 0 ∨ 1 / 2 ^ 200 ≤ |val (ppRH (ppRed a).1)|) ∧
+      |r| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10) ∧
+      |val (ppRH (ppRed a).1) + val (ppRL (ppRed a).1) - r| ≤ 1 / 2 ^ 102 * |r| + 1 / 2 ^ 128 ∧
+      Real.pi * val a = K * Real.pi / 128 + r + m * (2 * Real.pi) := by
+  obtain ⟨hne, K, m, hidx, hft, htb, hz, hX⟩ := pp_t_in ha hlo hhi hn
+  obtain ⟨frh, frl, hh, hl, hrh0, hred⟩ := ppDD_spec hft htb hz
+  exact ⟨hne, K, m, _, hidx, frh, frl, hh, hl, hrh0, pp_r_le htb, hred, hX⟩
+
+/-- **A kernel's promise for `fn`** on a double-double within `ε·|r| + δ` of `r`: from the other
+facts `pp_ker_in` gives off the multiples of `1/2`, a finite result within `2^p` ulps of `sin(πA)`,
+`cos(πA)` or `tan(πA)`. -/
+def PPKerOKe (fn : PiFn) (ker : BitVec 32 → Binary64 → Binary64 → Binary64) (p : ℤ) (ε δ : ℝ) :
+    Prop :=
   ∀ {i : BitVec 32} {K m : ℤ} {rh rl : Binary64} {A r : ℝ}, (i.toNat : ℤ) % 256 = K % 256 →
     Fin64 rh → Fin64 rl → |val rh| ≤ 1 / 80 → |val rl| ≤ 1 / 2 ^ 51 * |val rh| + 1 / 2 ^ 76 →
     (val rh = 0 ∨ 1 / 2 ^ 200 ≤ |val rh|) → |r| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10) →
-    |val rh + val rl - r| ≤ 1 / 2 ^ 102 * |r| + 1 / 2 ^ 128 →
+    |val rh + val rl - r| ≤ ε * |r| + δ →
     Real.pi * A = K * Real.pi / 128 + r + m * (2 * Real.pi) →
     1 / 2 ^ 61 ≤ |Real.sin (Real.pi * A)| → 1 / 2 ^ 61 ≤ |Real.cos (Real.pi * A)| →
     Fin64 (ker i rh rl) ∧ |val (ker i rh rl) - pifR fn A| ≤ 2 ^ p * ulp (pifR fn A)
 
+/-- **A kernel's promise for `fn`** on the double-double `ppRH t + ppRL t` (`ppDD_spec`). -/
+def PPKerOK (fn : PiFn) (ker : BitVec 32 → Binary64 → Binary64 → Binary64) (p : ℤ) : Prop :=
+  PPKerOKe fn ker p (1 / 2 ^ 102) (1 / 2 ^ 128)
+
+/-- **A double-double's promise**: on the reduced `t` of `pp_t_in`, `dd t` is `t·π/128` within
+`ε` relative and `δ` absolute, with the other bounds the kernels ask. -/
+def PPDDOK (dd : Binary64 → Binary64 × Binary64) (ε δ : ℝ) : Prop :=
+  ∀ {t : Binary64}, Fin64 t → |val t| ≤ 1 / 2 → (∃ z : ℤ, val t = z * 2 ^ (-105 : ℤ)) →
+    Fin64 (dd t).1 ∧ Fin64 (dd t).2 ∧ |val (dd t).1| ≤ 1 / 80 ∧
+      |val (dd t).2| ≤ 1 / 2 ^ 51 * |val (dd t).1| + 1 / 2 ^ 76 ∧
+      (val (dd t).1 = 0 ∨ 1 / 2 ^ 200 ≤ |val (dd t).1|) ∧
+      |val (dd t).1 + val (dd t).2 - val t * Real.pi / 128| ≤ ε * |val t * Real.pi / 128| + δ
+
+theorem ppDD_ok : PPDDOK (fun t => (ppRH t, ppRL t)) (1 / 2 ^ 102) (1 / 2 ^ 128) :=
+  fun ht htb hz => ppDD_spec ht htb hz
+
+/-- A double-double's promise holds at any larger `ε` and `δ`. -/
+theorem PPDDOK.mono {dd : Binary64 → Binary64 × Binary64} {ε δ ε' δ' : ℝ} (h : PPDDOK dd ε δ)
+    (hε : ε ≤ ε') (hδ : δ ≤ δ') : PPDDOK dd ε' δ' := by
+  intro t ht htb hz
+  obtain ⟨f1, f2, h1, h2, h0, he⟩ := h ht htb hz
+  exact ⟨f1, f2, h1, h2, h0, he.trans (add_le_add
+    (mul_le_mul_of_nonneg_right hε (abs_nonneg _)) hδ)⟩
+
+/-- **A kernel's promise on the reduced `t`** for `fn`: from the facts `pp_t_in` gives off the
+multiples of `1/2`, a finite result within `2^p` ulps. A kernel on a double-double of `t` meets it
+when the double-double meets what the kernel asks (`ppKt_ok`). -/
+def PPKtOK (fn : PiFn) (kt : BitVec 32 → Binary64 → Binary64) (p : ℤ) : Prop :=
+  ∀ {i : BitVec 32} {K m : ℤ} {t : Binary64} {A : ℝ}, (i.toNat : ℤ) % 256 = K % 256 →
+    Fin64 t → |val t| ≤ 1 / 2 → (∃ z : ℤ, val t = z * 2 ^ (-105 : ℤ)) →
+    Real.pi * A = K * Real.pi / 128 + val t * Real.pi / 128 + m * (2 * Real.pi) →
+    1 / 2 ^ 61 ≤ |Real.sin (Real.pi * A)| → 1 / 2 ^ 61 ≤ |Real.cos (Real.pi * A)| →
+    Fin64 (kt i t) ∧ |val (kt i t) - pifR fn A| ≤ 2 ^ p * ulp (pifR fn A)
+
+/-- A kernel on a double-double keeps its promise on `t`. -/
+theorem ppKtD_ok {fn : PiFn} {dd : Binary64 → Binary64 × Binary64}
+    {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {p : ℤ} {ε δ : ℝ} (hd : PPDDOK dd ε δ)
+    (hk : PPKerOKe fn ker p ε δ) : PPKtOK fn (ppKtD dd ker) p := by
+  intro i K m t A hidx hft htb hz hX hS hC
+  obtain ⟨frh, frl, hh, hl, hrh0, hred⟩ := hd hft htb hz
+  exact hk hidx frh frl hh hl hrh0 (pp_r_le htb) hred hX hS hC
+
+/-- A kernel on `ppRH t + ppRL t` keeps its promise on `t`. -/
+theorem ppKt_ok {fn : PiFn} {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {p : ℤ}
+    (hk : PPKerOK fn ker p) : PPKtOK fn (ppKt ker) p :=
+  ppKtD_ok ppDD_ok hk
+
 /-- The facts a `sin` kernel asks of the reduction, from those `PPKerOK` gives. -/
-theorem pp_d1_in {rh rl : Binary64} {r ε : ℝ} (hε : 1 / 2 ^ 102 ≤ ε)
+theorem pp_d1_in {rh rl : Binary64} {r ε ε' δ : ℝ} (hε : ε' ≤ ε) (hδ : δ ≤ 1 / 2 ^ 125)
     (hl : |val rl| ≤ 1 / 2 ^ 51 * |val rh| + 1 / 2 ^ 76)
-    (hred : |val rh + val rl - r| ≤ 1 / 2 ^ 102 * |r| + 1 / 2 ^ 128) :
+    (hred : |val rh + val rl - r| ≤ ε' * |r| + δ) :
     |val rl| ≤ 1 / 2 ^ 50 * |val rh| + 1 / 2 ^ 70 ∧
       |val rh + val rl - r| ≤ ε * |r| + 1 / 2 ^ 125 := by
   have := abs_nonneg (val rh)
@@ -107,19 +173,20 @@ theorem pp_d1_in {rh rl : Binary64} {r ε : ℝ} (hε : 1 / 2 ^ 102 ≤ ε)
   constructor <;> linarith
 
 /-- **`sinpi` on a `sin` kernel** at the entry `K`. -/
-theorem ppKerOK_sin {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {p : ℤ} {ε : ℝ}
-    (hd : D1KerOK ker p ε) (hε : 1 / 2 ^ 102 ≤ ε) : PPKerOK .sin ker p := by
+theorem ppKerOKe_sin {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {p : ℤ} {ε ε' δ : ℝ}
+    (hd : D1KerOK ker p ε) (hε : ε' ≤ ε) (hδ : δ ≤ 1 / 2 ^ 125) : PPKerOKe .sin ker p ε' δ := by
   intro i K m rh rl A r hidx frh frl hh hl hrh0 hrb hred hX hS _
-  obtain ⟨hl', hred'⟩ := pp_d1_in hε hl hred
+  obtain ⟨hl', hred'⟩ := pp_d1_in hε hδ hl hred
   have hsX : Real.sin (Real.pi * A) = Real.sin (K * Real.pi / 128 + r) := by
     rw [hX, Real.sin_add_int_mul_two_pi]
   exact hd hidx frh frl hh hl' hrh0 hsX hrb hred' hS
 
 /-- **`cospi` on a `sin` kernel** at the entry `K + 64`. -/
-theorem ppKerOK_cos {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {p : ℤ} {ε : ℝ}
-    (hd : D1KerOK ker p ε) (hε : 1 / 2 ^ 102 ≤ ε) : PPKerOK .cos (fun i => ker (i + 64#32)) p := by
+theorem ppKerOKe_cos {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {p : ℤ} {ε ε' δ : ℝ}
+    (hd : D1KerOK ker p ε) (hε : ε' ≤ ε) (hδ : δ ≤ 1 / 2 ^ 125) :
+    PPKerOKe .cos (fun i => ker (i + 64#32)) p ε' δ := by
   intro i K m rh rl A r hidx frh frl hh hl hrh0 hrb hred hX _ hC
-  obtain ⟨hl', hred'⟩ := pp_d1_in hε hl hred
+  obtain ⟨hl', hred'⟩ := pp_d1_in hε hδ hl hred
   have hS' : 1 / 2 ^ 61 ≤ |Real.sin (Real.pi * A + Real.pi / 2)| := by
     rw [Real.sin_add_pi_div_two]; exact hC
   have hsX : Real.sin (Real.pi * A + Real.pi / 2) =
@@ -130,6 +197,14 @@ theorem ppKerOK_cos {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {p 
   have h := hd (idx_add64 hidx) frh frl hh hl' hrh0 hsX hrb hred' hS'
   rw [Real.sin_add_pi_div_two] at h
   exact h
+
+theorem ppKerOK_sin {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {p : ℤ} {ε : ℝ}
+    (hd : D1KerOK ker p ε) (hε : 1 / 2 ^ 102 ≤ ε) : PPKerOK .sin ker p :=
+  ppKerOKe_sin hd hε (by norm_num)
+
+theorem ppKerOK_cos {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {p : ℤ} {ε : ℝ}
+    (hd : D1KerOK ker p ε) (hε : 1 / 2 ^ 102 ≤ ε) : PPKerOK .cos (fun i => ker (i + 64#32)) p :=
+  ppKerOKe_cos hd hε (by norm_num)
 
 /-- **`tanpi` on a `tan` kernel.** -/
 theorem ppKerOK_tan {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {p : ℤ}
@@ -147,18 +222,18 @@ theorem ppKerOK_tan {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {p 
   exact h
 
 /-- **The positive path off the multiples of `1/2`** is within `2^p` ulps. -/
-theorem ppPos_acc (fn : PiFn) {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {p : ℤ}
-    (hk : PPKerOK fn ker p) {a : Binary64}
+theorem ppPos_acc (fn : PiFn) {kt : BitVec 32 → Binary64 → Binary64} {p : ℤ}
+    (hk : PPKtOK fn kt p) {a : Binary64}
     (ha : Fin64 a) (hlo : (2 : ℝ) ^ (-60 : ℤ) ≤ val a) (hhi : val a < 2 ^ 52)
     (hn : ∀ n : ℤ, 2 * val a ≠ n) :
-    Fin64 (ppPos ker fn a) ∧ |val (ppPos ker fn a) - pifR fn (val a)| ≤ 2 ^ p * ulp (pifR fn (val a)) := by
-  obtain ⟨hne, K, m, r, hidx, frh, frl, hh, hl, hrh0, hrb, hred, hX⟩ := pp_ker_in ha hlo hhi hn
-  have ep : ppPos ker fn a = ker (ppIdx (ppRed a).2) (ppRH (ppRed a).1) (ppRL (ppRed a).1) := by
+    Fin64 (ppPos kt fn a) ∧ |val (ppPos kt fn a) - pifR fn (val a)| ≤ 2 ^ p * ulp (pifR fn (val a)) := by
+  obtain ⟨hne, K, m, hidx, hft, htb, hz, hX⟩ := pp_t_in ha hlo hhi hn
+  have ep : ppPos kt fn a = kt (ppIdx (ppRed a).2) (ppRed a).1 := by
     unfold ppPos; exact ite_eq_right_of_eq_false _ _ (eq_false hne)
   rw [ep]
   have hgA := onGrid_val ha
   have hA0 : 0 ≤ val a := le_trans (two_zpow_pos _).le hlo
-  exact hk hidx frh frl hh hl hrh0 hrb hred hX
+  exact hk hidx hft htb hz hX
     (sin_pi_lower64 hgA hlo (fun n h => hn (2 * n) (by rw [h]; push_cast; ring)))
     (cos_pi_lower64 hgA hA0 (fun n h => hn (2 * n + 1) (by rw [h]; push_cast; ring)))
 
@@ -194,9 +269,9 @@ theorem pp_exact_point {a : Binary64} (ha : Fin64 a)
   omega
 
 /-- **At `2a = n`** the positive path reads the table at `n mod 4`. -/
-theorem ppPos_exact (ker : BitVec 32 → Binary64 → Binary64 → Binary64) (fn : PiFn) {a : Binary64} (ha : Fin64 a)
+theorem ppPos_exact (kt : BitVec 32 → Binary64 → Binary64) (fn : PiFn) {a : Binary64} (ha : Fin64 a)
     (hlo : (2 : ℝ) ^ (-60 : ℤ) ≤ val a) (hhi : val a < 2 ^ 52) {n : ℤ} (hn : 2 * val a = n) :
-    ppPos ker fn a = ExecFloat.Binary.ofNatBits ((ppTab fn).getD (n % 4).toNat 0).toNat := by
+    ppPos kt fn a = ExecFloat.Binary.ofNatBits ((ppTab fn).getD (n % 4).toNat 0).toNat := by
   obtain ⟨hex, hix⟩ := pp_exact_point ha hlo hhi hn
   unfold ppPos
   dsimp only
@@ -244,11 +319,11 @@ theorem mone_decodes64 : Fin64 (ExecFloat.Binary.ofNatBits 0xbff0000000000000 : 
   exact_mod_cast this
 
 /-- **At `2a = n` off the zeros and poles** the positive path is the exact value. -/
-theorem ppPos_exact_acc (ker : BitVec 32 → Binary64 → Binary64 → Binary64) (fn : PiFn) {a : Binary64} (ha : Fin64 a)
+theorem ppPos_exact_acc (kt : BitVec 32 → Binary64 → Binary64) (fn : PiFn) {a : Binary64} (ha : Fin64 a)
     (hlo : (2 : ℝ) ^ (-60 : ℤ) ≤ val a) (hhi : val a < 2 ^ 52) {n : ℤ} (hn : 2 * val a = n)
     (hns : ¬ pifSpecial fn (val a)) :
-    Fin64 (ppPos ker fn a) ∧ val (ppPos ker fn a) = pifR fn (val a) := by
-  rw [ppPos_exact ker fn ha hlo hhi hn]
+    Fin64 (ppPos kt fn a) ∧ val (ppPos kt fn a) = pifR fn (val a) := by
+  rw [ppPos_exact kt fn ha hlo hhi hn]
   have hA : val a = n / 2 := by linarith
   obtain ⟨h0, h1, h2, h3⟩ := trig_half n
   have hr : n % 4 = 0 ∨ n % 4 = 1 ∨ n % 4 = 2 ∨ n % 4 = 3 := by omega
@@ -393,8 +468,8 @@ theorem ppFG_nan (fn : PiFn) (main : BitVec 64 → Binary64 → Binary64) (tiny 
   simp only [hf1, ↓reduceIte]
   decide
 
-theorem ppF_nan (ker : BitVec 32 → Binary64 → Binary64 → Binary64) (fn : PiFn) {x : Binary64} (hx : ¬ Fin64 x) :
-    ExecFloat.Binary.isNaN (ppF ker fn x) = true := ppFG_nan fn _ _ hx
+theorem ppF_nan (kt : BitVec 32 → Binary64 → Binary64) (fn : PiFn) {x : Binary64} (hx : ¬ Fin64 x) :
+    ExecFloat.Binary.isNaN (ppFT kt fn x) = true := ppFG_nan fn _ _ hx
 
 set_option maxRecDepth 10000 in
 theorem ppFG_tiny (fn : PiFn) (main : BitVec 64 → Binary64 → Binary64) (tiny : Binary64 → Binary64)
@@ -413,9 +488,9 @@ theorem ppFG_tiny (fn : PiFn) (main : BitVec 64 → Binary64 → Binary64) (tiny
     rw [show (2 : ℝ) ^ ((963 : ℕ) - 1023 : ℤ) = 1 / 2 ^ 60 by norm_num] at this
     exact this
 
-theorem ppF_tiny (ker : BitVec 32 → Binary64 → Binary64 → Binary64) (fn : PiFn) {x : Binary64} (hx : Fin64 x)
+theorem ppF_tiny (kt : BitVec 32 → Binary64 → Binary64) (fn : PiFn) {x : Binary64} (hx : Fin64 x)
     (h : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 963 * 2 ^ 52) :
-    ppF ker fn x = ppTiny fn x ∧ |val x| < 1 / 2 ^ 60 := ppFG_tiny fn _ _ hx h
+    ppFT kt fn x = ppTiny fn x ∧ |val x| < 1 / 2 ^ 60 := ppFG_tiny fn _ _ hx h
 
 /-- `|x|` as the main path reads it. -/
 noncomputable def absW (x : Binary64) : Binary64 :=
@@ -444,15 +519,15 @@ theorem ppFG_main (fn : PiFn) (main : BitVec 64 → Binary64 → Binary64) (tiny
   · have := abs_lt_of_word hx (T := 1075) (by norm_num) (by omega)
     rwa [show (2 : ℝ) ^ ((1075 : ℕ) - 1023 : ℤ) = 2 ^ 52 by norm_num] at this
 
-theorem ppF_main (ker : BitVec 32 → Binary64 → Binary64 → Binary64) (fn : PiFn) {x : Binary64} (hx : Fin64 x)
+theorem ppF_main (kt : BitVec 32 → Binary64 → Binary64) (fn : PiFn) {x : Binary64} (hx : Fin64 x)
     (h1 : 963 * 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63)
     (h2 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 1075 * 2 ^ 52) :
-    ppF ker fn x = ExecFloat.Binary.ofNatBits
-      ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (ppPos ker fn (absW x))) ^^^
+    ppFT kt fn x = ExecFloat.Binary.ofNatBits
+      ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (ppPos kt fn (absW x))) ^^^
         ppSgn fn (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x))).toNat) ∧
       Fin64 (absW x) ∧ val (absW x) = |val x| ∧ (2 : ℝ) ^ (-60 : ℤ) ≤ |val x| ∧ |val x| < 2 ^ 52 := by
-  obtain ⟨e, h⟩ := ppFG_main fn (ppMain ker fn) (ppTiny fn) hx h1 h2
-  exact ⟨e.trans (ppMain_eq ker fn _ _), h⟩
+  obtain ⟨e, h⟩ := ppFG_main fn (ppMainG fn (ppRestT kt fn)) (ppTiny fn) hx h1 h2
+  exact ⟨e.trans (ppMain_eq kt fn _ _), h⟩
 
 set_option maxRecDepth 10000 in
 theorem ppFG_big (fn : PiFn) (main : BitVec 64 → Binary64 → Binary64) (tiny : Binary64 → Binary64)
@@ -470,9 +545,9 @@ theorem ppFG_big (fn : PiFn) (main : BitVec 64 → Binary64 → Binary64) (tiny 
   · have := (le_abs_of_word hx (T := 1075) (by norm_num) (by omega)).1
     rwa [show (2 : ℝ) ^ ((1075 : ℕ) - 1023 : ℤ) = 2 ^ 52 by norm_num] at this
 
-theorem ppF_big (ker : BitVec 32 → Binary64 → Binary64 → Binary64) (fn : PiFn) {x : Binary64} (hx : Fin64 x)
+theorem ppF_big (kt : BitVec 32 → Binary64 → Binary64) (fn : PiFn) {x : Binary64} (hx : Fin64 x)
     (h : 1075 * 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63) :
-    ppF ker fn x = ppBig fn (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64)
+    ppFT kt fn x = ppBig fn (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64)
       (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) ∧ 2 ^ 52 ≤ |val x| := ppFG_big fn _ _ hx h
 
 set_option maxRecDepth 10000 in
@@ -559,13 +634,13 @@ theorem pifR_cos_abs (X : ℝ) : pifR .cos |X| = pifR .cos X := by
 
 set_option maxHeartbeats 1000000 in
 /-- **The positive path is within `2^p` ulps** off the zeros and poles. -/
-theorem ppPos_acc' (fn : PiFn) {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {p : ℤ}
-    (hk : PPKerOK fn ker p) {a : Binary64}
+theorem ppPos_acc' (fn : PiFn) {kt : BitVec 32 → Binary64 → Binary64} {p : ℤ}
+    (hk : PPKtOK fn kt p) {a : Binary64}
     (ha : Fin64 a) (hlo : (2 : ℝ) ^ (-60 : ℤ) ≤ val a) (hhi : val a < 2 ^ 52)
-    (hns : ¬ pifSpecial fn (val a)) : Acc64 (some p) (ppPos ker fn a) (pifR fn (val a)) := by
+    (hns : ¬ pifSpecial fn (val a)) : Acc64 (some p) (ppPos kt fn a) (pifR fn (val a)) := by
   by_cases h2 : ∃ n : ℤ, 2 * val a = n
   · obtain ⟨n, hn⟩ := h2
-    obtain ⟨hf, hv⟩ := ppPos_exact_acc ker fn ha hlo hhi hn hns
+    obtain ⟨hf, hv⟩ := ppPos_exact_acc kt fn ha hlo hhi hn hns
     exact acc_exact hf hv
   · obtain ⟨hf, he⟩ := ppPos_acc fn hk ha hlo hhi (fun n h => h2 ⟨n, h⟩)
     exact acc_of hf he
@@ -627,12 +702,12 @@ theorem sgn_val (fn : PiFn) {R : ℝ → ℝ} (hR : ∀ v, R (-v) = -R v) {x d :
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 /-- **The accuracy off the zeros and poles.** -/
-theorem ppF_acc (fn : PiFn) {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {p : ℤ}
-    (hk : PPKerOK fn ker p) (hp : 0 ≤ p) {x : Binary64}
-    (hx : Fin64 x) (hns : ¬ pifSpecial fn (val x)) : Acc64 (some p) (ppF ker fn x) (pifR fn (val x)) := by
+theorem ppF_acc (fn : PiFn) {kt : BitVec 32 → Binary64 → Binary64} {p : ℤ}
+    (hk : PPKtOK fn kt p) (hp : 0 ≤ p) {x : Binary64}
+    (hx : Fin64 x) (hns : ¬ pifSpecial fn (val x)) : Acc64 (some p) (ppFT kt fn x) (pifR fn (val x)) := by
   have hfw := (fin_iff_word64 x).1 hx
   by_cases ht : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 963 * 2 ^ 52
-  · obtain ⟨e, hs⟩ := ppF_tiny ker fn hx ht
+  · obtain ⟨e, hs⟩ := ppF_tiny kt fn hx ht
     rw [e]
     cases fn with
     | sin =>
@@ -648,7 +723,7 @@ theorem ppF_acc (fn : PiFn) {ker : BitVec 32 → Binary64 → Binary64 → Binar
       show |val (ExecFloat.Binary.ofNatBits 0x3ff0000000000000 : Binary64) - _| ≤ _
       rw [hv]; exact tiny_cos hs
   by_cases hm : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 1075 * 2 ^ 52
-  · obtain ⟨e, haf, hav, hlo, hhi⟩ := ppF_main ker fn hx (by omega) hm
+  · obtain ⟨e, haf, hav, hlo, hhi⟩ := ppF_main kt fn hx (by omega) hm
     rw [e]
     have hnsA := pifSpecial_abs hns
     rw [← hav] at hnsA hlo hhi
@@ -658,11 +733,11 @@ theorem ppF_acc (fn : PiFn) {ker : BitVec 32 → Binary64 → Binary64 → Binar
     cases fn with
     | cos =>
       show Acc64 (some p) (ExecFloat.Binary.ofNatBits
-        ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (ppPos ker .cos (absW x))) ^^^ 0#64).toNat)) _
+        ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (ppPos kt .cos (absW x))) ^^^ 0#64).toNat)) _
       rw [xor_zero_eq, ← pifR_cos_abs]; exact hq
     | sin =>
       show Acc64 (some p) (ExecFloat.Binary.ofNatBits
-        ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (ppPos ker .sin (absW x))) ^^^
+        ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (ppPos kt .sin (absW x))) ^^^
           (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x8000000000000000#64)).toNat)) _
       rw [xor_sign_eq]
       split_ifs with hs
@@ -671,14 +746,14 @@ theorem ppF_acc (fn : PiFn) {ker : BitVec 32 → Binary64 → Binary64 → Binar
         rwa [← pifR_neg (by decide), abs_of_nonpos (hneg (by omega)), neg_neg] at this
     | tan =>
       show Acc64 (some p) (ExecFloat.Binary.ofNatBits
-        ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (ppPos ker .tan (absW x))) ^^^
+        ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (ppPos kt .tan (absW x))) ^^^
           (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x8000000000000000#64)).toNat)) _
       rw [xor_sign_eq]
       split_ifs with hs
       · rwa [abs_of_nonneg (hpos hs)] at hq
       · have := acc_neg64 hq
         rwa [← pifR_neg (by decide), abs_of_nonpos (hneg (by omega)), neg_neg] at this
-  · obtain ⟨e, hb⟩ := ppF_big ker fn hx (by omega)
+  · obtain ⟨e, hb⟩ := ppF_big kt fn hx (by omega)
     obtain ⟨N, hN, hpar⟩ := big_int hx hb
     rw [e]
     cases fn with
@@ -795,9 +870,9 @@ theorem ppFG_sin_int (rest : BitVec 64 → BitVec 32 → Binary64 → Binary64)
     · rw [show ExecFloat.Binary.toNatBits x / 2 ^ 63 = 0 by omega]; rfl
     · rw [show ExecFloat.Binary.toNatBits x / 2 ^ 63 = 1 by omega]; rfl
 
-theorem ppF_sin_int (ker : BitVec 32 → Binary64 → Binary64 → Binary64) {x : Binary64} (hx : Fin64 x) {N : ℤ} (hN : val x = N) :
-    ExecFloat.Binary.toNatBits (ppF ker .sin x) = zeroOf64 x :=
-  ppFG_sin_int (ppRest ker .sin) (ppTiny .sin) (fun _ hx h0 => tiny_zero_word hx h0) hx hN
+theorem ppF_sin_int (kt : BitVec 32 → Binary64 → Binary64) {x : Binary64} (hx : Fin64 x) {N : ℤ} (hN : val x = N) :
+    ExecFloat.Binary.toNatBits (ppFT kt .sin x) = zeroOf64 x :=
+  ppFG_sin_int (ppRestT kt .sin) (ppTiny .sin) (fun _ hx h0 => tiny_zero_word hx h0) hx hN
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1000000 in
@@ -828,9 +903,9 @@ theorem ppFG_cos_half (rest : BitVec 64 → BitVec 32 → Binary64 → Binary64)
     have := Int.cast_injective h2
     omega
 
-theorem ppF_cos_half (ker : BitVec 32 → Binary64 → Binary64 → Binary64) {x : Binary64} (hx : Fin64 x) {N : ℤ}
-    (hN : val x = N + 1 / 2) : ExecFloat.Binary.toNatBits (ppF ker .cos x) = 0 :=
-  ppFG_cos_half (ppRest ker .cos) (ppTiny .cos) hx hN
+theorem ppF_cos_half (kt : BitVec 32 → Binary64 → Binary64) {x : Binary64} (hx : Fin64 x) {N : ℤ}
+    (hN : val x = N + 1 / 2) : ExecFloat.Binary.toNatBits (ppFT kt .cos x) = 0 :=
+  ppFG_cos_half (ppRestT kt .cos) (ppTiny .cos) hx hN
 
 theorem xor64 (a b : ℕ) (ha : a < 2) (hb : b < 2) :
     a * 2 ^ 63 ^^^ b * 2 ^ 63 = (a + b) % 2 * 2 ^ 63 := by
@@ -899,10 +974,10 @@ theorem ppFG_tan_int (rest : BitVec 64 → BitVec 32 → Binary64 → Binary64)
     rw [Nat.mod_eq_of_lt (by omega : N.natAbs % 2 * 2 ^ 63 < 2 ^ 64), xor64 _ _ hs2 hq]
     omega
 
-theorem ppF_tan_int (ker : BitVec 32 → Binary64 → Binary64 → Binary64) {x : Binary64} (hx : Fin64 x) {N : ℤ} (hN : val x = N) :
-    ExecFloat.Binary.toNatBits (ppF ker .tan x) =
+theorem ppF_tan_int (kt : BitVec 32 → Binary64 → Binary64) {x : Binary64} (hx : Fin64 x) {N : ℤ} (hN : val x = N) :
+    ExecFloat.Binary.toNatBits (ppFT kt .tan x) =
       (ExecFloat.Binary.toNatBits x / 2 ^ 63 + N.natAbs) % 2 * 2 ^ 63 :=
-  ppFG_tan_int (ppRest ker .tan) (ppTiny .tan) (fun _ hx h0 => tiny_zero_word hx h0) hx hN
+  ppFG_tan_int (ppRestT kt .tan) (ppTiny .tan) (fun _ hx h0 => tiny_zero_word hx h0) hx hN
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1000000 in
@@ -959,12 +1034,28 @@ theorem ppFG_tan_half (rest : BitVec 64 → BitVec 32 → Binary64 → Binary64)
     have := Int.cast_injective h2
     omega
 
-theorem ppF_tan_half (ker : BitVec 32 → Binary64 → Binary64 → Binary64) {x : Binary64} (hx : Fin64 x) {N : ℤ}
+theorem ppF_tan_half (kt : BitVec 32 → Binary64 → Binary64) {x : Binary64} (hx : Fin64 x) {N : ℤ}
     (hN : val x = N + 1 / 2) :
-    ExecFloat.Binary.toNatBits (ppF ker .tan x) = 0x7ff0000000000000 + N.natAbs % 2 * 2 ^ 63 :=
-  ppFG_tan_half (ppRest ker .tan) (ppTiny .tan) hx hN
+    ExecFloat.Binary.toNatBits (ppFT kt .tan x) = 0x7ff0000000000000 + N.natAbs % 2 * 2 ^ 63 :=
+  ppFG_tan_half (ppRestT kt .tan) (ppTiny .tan) hx hN
 
 /-! ## The promises -/
+
+/-- **The binary64 `sinpi`, `cospi` and `tanpi` within `2^p` ulps**, on a kernel of the reduced
+`t` that keeps the promise `PPKtOK`. -/
+theorem ppFT_spec (fn : PiFn) {kt : BitVec 32 → Binary64 → Binary64} {p : ℤ}
+    (hk : PPKtOK fn kt p) (hp : 0 ≤ p) : PiSpec64 fn (ppFT kt fn) (some p) := by
+  cases fn with
+  | sin =>
+    exact ⟨fun x hx hn => ppF_acc .sin hk hp hx (fun ⟨n, h⟩ => hn n h),
+      fun x hx _ hN => ppF_sin_int kt hx hN, fun x hx => ppF_nan kt .sin hx⟩
+  | cos =>
+    exact ⟨fun x hx hn => ppF_acc .cos hk hp hx (fun ⟨n, h⟩ => hn n h),
+      fun x hx _ hN => ppF_cos_half kt hx hN, fun x hx => ppF_nan kt .cos hx⟩
+  | tan =>
+    exact ⟨fun x hx hn => ppF_acc .tan hk hp hx (fun ⟨n, h⟩ => hn n h),
+      fun x hx _ hN => ppF_tan_int kt hx hN, fun x hx _ hN => ppF_tan_half kt hx hN,
+      fun x hx => ppF_nan kt .tan hx⟩
 
 /-- **The binary64 `sinpi`, `cospi` and `tanpi` within `2^p` ulps**, on a kernel program `kerIR`
 that keeps the promise `PPKerOK`. -/
@@ -973,17 +1064,7 @@ theorem ppFnK_spec (fn : PiFn) {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: 
     (hk : PPKerOK fn ker p) (hp : 0 ≤ p) (name : String) :
     PiSpec64 fn (ppFnK kerIR fn name).run (some p) := by
   rw [funext (ppFnK_run hir fn name)]
-  cases fn with
-  | sin =>
-    exact ⟨fun x hx hn => ppF_acc .sin hk hp hx (fun ⟨n, h⟩ => hn n h),
-      fun x hx _ hN => ppF_sin_int ker hx hN, fun x hx => ppF_nan ker .sin hx⟩
-  | cos =>
-    exact ⟨fun x hx hn => ppF_acc .cos hk hp hx (fun ⟨n, h⟩ => hn n h),
-      fun x hx _ hN => ppF_cos_half ker hx hN, fun x hx => ppF_nan ker .cos hx⟩
-  | tan =>
-    exact ⟨fun x hx hn => ppF_acc .tan hk hp hx (fun ⟨n, h⟩ => hn n h),
-      fun x hx _ hN => ppF_tan_int ker hx hN, fun x hx _ hN => ppF_tan_half ker hx hN,
-      fun x hx => ppF_nan ker .tan hx⟩
+  exact ppFT_spec fn (ppKt_ok hk) hp
 
 /-- The faithful kernels keep their promise. -/
 theorem ppKer_ok {ws : List (BitVec 64)} (hk : C64KerPOK (c64FKP ws))

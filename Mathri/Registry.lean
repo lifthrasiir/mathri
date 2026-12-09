@@ -193,19 +193,19 @@ def tan : Fam where
 def sinpi : Fam where
   F := Pi.pi64 .sin
   ladder := [pi64 .sin Pi.F64.Inst.sinpi_p26, pi64 .sin Pi.F64.Inst.sinpi_p9,
-    pi64 .sin Pi.F64.Inst.sinpi_p2, pi64 .sin Pi.F64.Inst.sinpi_p0,
+    pi64 .sin Pi.F64.Inst.sinpi_p2, pi64v .sin Pi.F64.Inst.sinpi_p0 Pi.F64.Inst.sinpi_p0NoFma,
     pi64v .sin Pi.F64.Inst.sinpi_cr Pi.F64.Inst.sinpi_crNoFma]
 
 def cospi : Fam where
   F := Pi.pi64 .cos
   ladder := [pi64 .cos Pi.F64.Inst.cospi_p26, pi64 .cos Pi.F64.Inst.cospi_p9,
-    pi64 .cos Pi.F64.Inst.cospi_p2, pi64 .cos Pi.F64.Inst.cospi_p0,
+    pi64 .cos Pi.F64.Inst.cospi_p2, pi64v .cos Pi.F64.Inst.cospi_p0 Pi.F64.Inst.cospi_p0NoFma,
     pi64v .cos Pi.F64.Inst.cospi_cr Pi.F64.Inst.cospi_crNoFma]
 
 def tanpi : Fam where
   F := Pi.pi64 .tan
   ladder := [pi64 .tan Pi.F64.Inst.tanpi_p27, pi64 .tan Pi.F64.Inst.tanpi_p10,
-    pi64 .tan Pi.F64.Inst.tanpi_p2, pi64 .tan Pi.F64.Inst.tanpi_p0,
+    pi64 .tan Pi.F64.Inst.tanpi_p2, pi64v .tan Pi.F64.Inst.tanpi_p0 Pi.F64.Inst.tanpi_p0NoFma,
     pi64v .tan Pi.F64.Inst.tanpi_cr Pi.F64.Inst.tanpi_crNoFma]
 
 def exp2 : Fam where

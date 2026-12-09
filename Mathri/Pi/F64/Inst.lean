@@ -3,11 +3,14 @@ The binary64 `sinpi`, `cospi` and `tanpi` on the table of the binary64 `sin`
 (`Mathri.Sin.F64.TableData`): the faithful ones (`mathri_{sin,cos,tan}pi_p0`) and those within
 `2^p` ulps on the other kernels of `sin` and `tan` (`p = 2, 9, 26` for `sinpi` and `cospi`,
 `p = 2, 10, 27` for `tanpi`), with no axiom; and the correctly rounded ones
-(`mathri_{sin,cos,tan}pi_cr`), under the axioms of `Mathri.Pi.F64.CR.TMD`.
+(`mathri_{sin,cos,tan}pi_cr`), under the axioms of `Mathri.Pi.F64.CR.TMD`. Without FMA, `p0` and
+`cr` have variants (`…NoFma`), which also serve the `p<p>` names.
 -/
 import Mathri.Pi.F64.Spec
 import Mathri.Pi.F64.CR.Spec
 import Mathri.Pi.F64.CR.NoFma
+import Mathri.Pi.F64.NoFma
+import Mathri.Sin.F64.CR.FastTable
 import Mathri.Sin.F64.TableData
 import Mathri.Tan.F64.Div
 
@@ -72,23 +75,53 @@ def tanpi_cr : CertifiedPi64 where
 
 /-! ## Without FMA
 
-The FMA-free variants of the correctly rounded functions: the accurate path alone off the exact
-points (`Mathri.Pi.F64.CR.NoFma`). -/
+The FMA-free variants: the double-double `t·π/128` without FMA (`Mathri.Pi.ppnDD`) on the kernels of
+`sin` and `tan` without FMA (`Mathri.Pi.F64.NoFma`, `Mathri.Pi.F64.CR.NoFma`); the accurate path
+alone off the exact points for the correctly rounded `tanpi`, as for `tan`. -/
+
+theorem nf_ok : D1KerOK (Mathri.NoFma.nfKer T.ws) 0 (1 / 2 ^ 62) := Mathri.NoFma.nfKer_ok T_ok
+
+theorem nfp_ok : Mathri.NoFma.NfKerPOK (Mathri.NoFma.nfCRKP T.ws) :=
+  Mathri.NoFma.nfCRKP_ok T_ok d1TabCR_ok
+
+theorem nfcr_ok : Mathri.NoFma.NfCRKerOK (Mathri.NoFma.nfCRKer T.ws) :=
+  Mathri.NoFma.nfCRKer_ok T_ok d1TabCR_ok
+
+def sinpi_p0NoFma : CertifiedPi64 where
+  which := .sin
+  fn := ppnSinFn T.ws "mathri_sinpi_p0"
+  p := some 0
+  theorem_ := "Mathri.Pi.F64.Inst.sinpi_p0NoFma"
+  sound := ppnSinFn_spec nf_ok _
+
+def cospi_p0NoFma : CertifiedPi64 where
+  which := .cos
+  fn := ppnCosFn T.ws "mathri_cospi_p0"
+  p := some 0
+  theorem_ := "Mathri.Pi.F64.Inst.cospi_p0NoFma"
+  sound := ppnCosFn_spec nf_ok _
+
+def tanpi_p0NoFma : CertifiedPi64 where
+  which := .tan
+  fn := ppnTanFn T.ws "mathri_tanpi_p0"
+  p := some 0
+  theorem_ := "Mathri.Pi.F64.Inst.tanpi_p0NoFma"
+  sound := ppnTanFn_spec nfp_ok _
 
 def sinpi_crNoFma : CertifiedPi64 where
   which := .sin
-  fn := ppAccCRFn false "mathri_sinpi_cr"
+  fn := ppnCRFn T.ws false "mathri_sinpi_cr"
   p := none
   theorem_ := "Mathri.Pi.F64.Inst.sinpi_crNoFma"
-  sound := ppAccCRFn_spec false _
+  sound := ppnCRFn_spec nfcr_ok false _
   axiom_ := some crAxioms
 
 def cospi_crNoFma : CertifiedPi64 where
   which := .cos
-  fn := ppAccCRFn true "mathri_cospi_cr"
+  fn := ppnCRFn T.ws true "mathri_cospi_cr"
   p := none
   theorem_ := "Mathri.Pi.F64.Inst.cospi_crNoFma"
-  sound := ppAccCRFn_spec true _
+  sound := ppnCRFn_spec nfcr_ok true _
   axiom_ := some crAxioms
 
 def tanpi_crNoFma : CertifiedPi64 where

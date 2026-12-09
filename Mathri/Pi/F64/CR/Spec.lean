@@ -75,13 +75,32 @@ theorem fin_of_test {k : Binary64}
   rw [hax64, show (0x7ff0000000000000#64).toNat = 2047 * 2 ^ 52 from rfl] at h
   exact (fin_iff_word64 k).2 (by omega)
 
+/-- **A correctly rounded `sin` kernel's promise** on a double-double within `ε·|r| + δ` of `r`:
+`C64KerOK` at `2^-102` and `2^-128`, `Mathri.NoFma.NfCRKerOK` at `2^-69` and `2^-126`. -/
+def SinCRKerOKe (ker : BitVec 32 → Binary64 → Binary64 → Binary64) (ε δ : ℝ) : Prop :=
+  ∀ {i : BitVec 32} {K : ℤ} {rh rl : Binary64} {X r : ℝ}, (i.toNat : ℤ) % 256 = K % 256 →
+    Fin64 rh → Fin64 rl → |val rh| ≤ 1 / 80 → |val rl| ≤ 1 / 2 ^ 51 * |val rh| + 1 / 2 ^ 76 →
+    (val rh = 0 ∨ 1 / 2 ^ 200 ≤ |val rh|) →
+    Real.sin X = Real.sin (K * Real.pi / 128 + r) → |r| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10) →
+    |val rh + val rl - r| ≤ ε * |r| + δ → 1 / 2 ^ 61 ≤ |Real.sin X| →
+    ¬ Fin64 (ker i rh rl) ∨
+      (Fin64 (ker i rh rl) ∧ val (ker i rh rl) = Model.roundAt fmt (Real.sin X))
+
+/-- The correctly rounded `sinpi` or `cospi` on a double-double `dd` and a kernel `ker`. -/
+def ppCRFD (dd : Binary64 → Binary64 × Binary64) (ker : BitVec 32 → Binary64 → Binary64 → Binary64)
+    (cos : Bool) : Binary64 → Binary64 :=
+  ppFG (ppFnOf cos) (ppMainG (ppFnOf cos) (ppRestCRK (ppKtD dd (crKerG ker cos)) (ppFnOf cos) (accF cos)))
+    (ppTinyCR cos)
+
 set_option maxHeartbeats 4000000 in
-/-- **The correctly rounded result off the zeros and poles.** -/
-theorem ppCRF_acc {ws : List (BitVec 64)} (hok : C64KerOK (c64FKer ws)) (cos : Bool) {x : Binary64}
-    (hx : Fin64 x) (hns : ¬ pifSpecial (ppFnOf cos) (val x)) :
-    Acc64 none (ppCRF ws cos x) (pifR (ppFnOf cos) (val x)) := by
+/-- **The correctly rounded result off the zeros and poles**, on a double-double and a kernel that
+keep their promises at the same `ε` and `δ`. -/
+theorem ppCRFD_acc {dd : Binary64 → Binary64 × Binary64} {ε δ : ℝ} (hd : PPDDOK dd ε δ)
+    {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hok : SinCRKerOKe ker ε δ) (cos : Bool)
+    {x : Binary64} (hx : Fin64 x) (hns : ¬ pifSpecial (ppFnOf cos) (val x)) :
+    Acc64 none (ppCRFD dd ker cos x) (pifR (ppFnOf cos) (val x)) := by
   have hfw := (fin_iff_word64 x).1 hx
-  unfold ppCRF
+  unfold ppCRFD
   by_cases ht : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 963 * 2 ^ 52
   · obtain ⟨e, hs⟩ := ppFG_tiny _ _ _ hx ht
     rw [e]
@@ -111,8 +130,8 @@ theorem ppCRF_acc {ws : List (BitVec 64)} (hok : C64KerOK (c64FKer ws)) (cos : B
     · -- an exact point
       obtain ⟨n, hn⟩ := hn2
       rw [ppMainG_exact _ _ _ haf hlo hhi hn]
-      have hd := ppPos_exact_acc (ppKer ws (ppFnOf cos)) (ppFnOf cos) haf hlo hhi hn hnsA
-      rw [ppPos_exact (ppKer ws (ppFnOf cos)) _ haf hlo hhi hn] at hd
+      have hd := ppPos_exact_acc (ppKtD dd (crKerG ker cos)) (ppFnOf cos) haf hlo hhi hn hnsA
+      rw [ppPos_exact (ppKtD dd (crKerG ker cos)) _ haf hlo hhi hn] at hd
       set tab := (ppTab (ppFnOf cos)).getD (n % 4).toNat 0
       have htab : tab = BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (ExecFloat.Binary.ofNatBits tab.toNat : Binary64)) := by
         rw [ExecFloat.Binary.toNatBits_ofNatBits_of_lt _ (by change _ < 2 ^ 64; exact BitVec.isLt _),
@@ -121,20 +140,22 @@ theorem ppCRF_acc {ws : List (BitVec 64)} (hok : C64KerOK (c64FKer ws)) (cos : B
       refine sgn_val _ (R := Model.roundAt fmt) (Model.roundAt_neg_nearest fmt) hx (by omega) hd.1 ?_
       rw [hd.2, hav, roundAt_of_onGrid (by rw [← hav, ← hd.2]; exact onGrid_val hd.1)]
     · -- the kernel, then the accurate path
-      obtain ⟨hne, K, m, r, hidx, frh, frl, hh, hl, hrh0, hrb, hred, hX⟩ :=
-        pp_ker_in haf hlo hhi (fun n h => hn2 ⟨n, h⟩)
+      obtain ⟨hne, K, m, hidx, hft, htb, hz, hX⟩ := pp_t_in haf hlo hhi (fun n h => hn2 ⟨n, h⟩)
+      obtain ⟨frh, frl, hh, hl, hrh0, hred⟩ := hd hft htb hz
+      have hrb := pp_r_le htb
+      set r := val (ppRed a).1 * Real.pi / 128 with hr
       unfold ppMainG
       simp only [hne, ite_false]
-      unfold ppRestCR ppRestCRK
+      unfold ppRestCRK ppKtD
       simp only
       set t := (ppRed a).1
       set i := ppIdx (ppRed a).2
       have hgA := onGrid_val haf
       have hA0 : 0 ≤ val a := le_trans (two_zpow_pos _).le hlo
       -- the kernel's promise
-      have hk : ¬ Fin64 (crKer ws cos i (ppRH t) (ppRL t)) ∨
-          (Fin64 (crKer ws cos i (ppRH t) (ppRL t)) ∧
-            val (crKer ws cos i (ppRH t) (ppRL t)) = Model.roundAt fmt (pifR (ppFnOf cos) (val a))) := by
+      have hk : ¬ Fin64 (crKerG ker cos i (dd t).1 (dd t).2) ∨
+          (Fin64 (crKerG ker cos i (dd t).1 (dd t).2) ∧
+            val (crKerG ker cos i (dd t).1 (dd t).2) = Model.roundAt fmt (pifR (ppFnOf cos) (val a))) := by
         cases cos
         · have hS : 1 / 2 ^ 61 ≤ |Real.sin (Real.pi * val a)| :=
             sin_pi_lower64 hgA hlo (fun n h => hn2 ⟨2 * n, by rw [h]; push_cast; ring⟩)
@@ -169,6 +190,13 @@ theorem ppCRF_acc {ws : List (BitVec 64)} (hok : C64KerOK (c64FKer ws)) (cos : B
       exact absurd ⟨N, hN⟩ hns
     · obtain ⟨hf, hv⟩ := ppBig_cos hx hb
       exact acc_none_grid hf hv
+
+/-- **The correctly rounded result off the zeros and poles**, on a table whose kernel keeps its
+promise. -/
+theorem ppCRF_acc {ws : List (BitVec 64)} (hok : C64KerOK (c64FKer ws)) (cos : Bool) {x : Binary64}
+    (hx : Fin64 x) (hns : ¬ pifSpecial (ppFnOf cos) (val x)) :
+    Acc64 none (ppCRF ws cos x) (pifR (ppFnOf cos) (val x)) :=
+  ppCRFD_acc ppDD_ok hok cos hx hns
 
 /-! ## The promise -/
 
@@ -262,7 +290,7 @@ theorem ppTanCRF_acc {ws : List (BitVec 64)} (hk : C64KerPOK (c64FKP ws)) {x : B
     obtain ⟨hne, hk'⟩ := ppTanKer_cr hk haf hlo hhi (fun n h => hnsA ⟨n, h⟩)
     unfold ppMainG
     simp only [hne, ite_false]
-    unfold ppTanRestCR ppRestCRK
+    unfold ppTanRestCR ppRestCRK ppKt
     simp only
     split_ifs with hf
     · have hkf := fin_of_test hf
