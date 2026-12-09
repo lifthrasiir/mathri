@@ -36,7 +36,7 @@ The programs keep their own names, `mathri_<func>_<prec>` with `<prec>` the prov
 | **[`tanpif`](docs/pif.md)** | 11.6 / 3.8 | 17.9 / 2.7 | 17.6 / 2.0 |
 | **[`exp2f`](docs/exp2f.md)** | 7.9 / 1.1 | 12.5 / 2.3 | 11.9 / 2.0 |
 | **[`expf`](docs/expf.md)** | 8.1 / 1.1 | 13.5 / 2.5 | 13.2 / 2.2 |
-| **[`log2f`](docs/log2f.md)** | to be measured | to be measured | to be measured |
+| **[`log2f`](docs/log2f.md)** | 10.0 / 1.4 | 16.5 / 2.5 | 16.4 / 2.5 |
 | **[`logf`](docs/logf.md)** | 8.7 / 1.5 | 18.3 / 3.2 | 16.9 / 2.6 |
 | **[`sin`](docs/sin.md)** | 16.1 / 4.2 | 16.7 / 5.4 | 10.2 / 2.7 |
 | **[`cos`](docs/cos.md)** | 16.5 / 4.4 | 16.9 / 5.5 | 10.9 / 3.5 |
@@ -46,7 +46,7 @@ The programs keep their own names, `mathri_<func>_<prec>` with `<prec>` the prov
 | **[`tanpi`](docs/pi.md)** | 13.1 / 3.8 | 35.4 / 19.9 | 23.6 / 8.1 |
 | **[`exp2`](docs/exp2.md)** | 11.2 / 1.5 | 12.2 / 3.1 | 12.7 / 2.5 |
 | **[`exp`](docs/exp.md)** | 15.4 / 3.6 | 13.8 / 3.2 | 13.6 / 3.0 |
-| **[`log2`](docs/log2.md)** | to be measured | to be measured | to be measured |
+| **[`log2`](docs/log2.md)** | 12.1 / 3.9 | 21.7 / 5.0 | 20.9 / 4.3 |
 | **[`log`](docs/log.md)** | 12.1 / 3.8 | 22.7 / 5.4 | 21.9 / 4.8 |
 
 Each entry reads <small>latency / throughput</small> on an Apple M4, `|x| ≤ π/2`, measured with `tests/bench_table.c`: latency is ns per call with each input depending on the previous result, throughput ns per element. The system libm's column is the system's function (`__sinpif` and the like for the π functions); the faithfully rounded column is `_p0`. How each family is built and proved, and the timings of every function, SPMD versions and FMA-free programs included, are in its notes, linked from its name.

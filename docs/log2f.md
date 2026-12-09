@@ -2,7 +2,19 @@
 
 ## Timings
 
-To be measured: `tests/bench_table.c` times `log2f` on `|x|` for the `|x| ≤ π/2` inputs of the other functions.
+On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for the `|x| ≤ π/2` inputs of the other functions: latency is ns per call with each input depending on the previous result, throughput ns per element.
+
+| Function | Latency / throughput (ns) |
+|---|---|
+| libm `log2f` | 10.0 / 1.4 |
+| `mathri_log2f_cr` | 16.5 / 2.5 |
+| `mathri_log2f_cr_x4` | 20.2 / 1.5 |
+| `mathri_log2f_cr_x8` | 27.2 / 1.5 |
+| `mathri_log2f_cr_x16` | 30.3 / 1.4 |
+| `mathri_log2f_p0` | 16.4 / 2.5 |
+| `mathri_log2f_p0_x4` | 20.5 / 1.5 |
+| `mathri_log2f_p0_x8` | 27.2 / 1.5 |
+| `mathri_log2f_p0_x16` | 30.3 / 1.4 |
 
 ## Programs
 
