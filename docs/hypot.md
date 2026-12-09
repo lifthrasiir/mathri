@@ -4,7 +4,25 @@
 
 ## Timings
 
-Not measured yet: `tests/bench_table.c` times functions of one argument.
+On an Apple M4, `|x|, |y| ≤ 1`, measured as in the [README](../README.md#functions) with the latency chained through `x`: latency is ns per call with each input depending on the previous result, throughput ns per element.
+
+| Function | Latency / throughput (ns) |
+|---|---|
+| libm `hypot` | 9.9 / 1.2 |
+| `mathri_hypot_cr` | 13.6 / 1.8 |
+| `mathri_hypot_cr_x2` | 17.0 / 2.7 |
+| `mathri_hypot_cr_x4` | 26.8 / 2.7 |
+| `mathri_hypot_cr_x8` | 31.8 / 3.4 |
+| `mathri_hypot_p45` | 12.5 / 1.6 |
+| `mathri_hypot_p45_x2` | 7.7 / 1.0 |
+| `mathri_hypot_p45_x4` | 13.0 / 1.1 |
+| `mathri_hypot_p45_x8` | 15.8 / 1.1 |
+| `mathri_hypot_p49` | 4.5 / 1.0 |
+| `mathri_hypot_p49_x2` | 4.6 / 0.7 |
+| `mathri_hypot_p49_x4` | 9.4 / 0.6 |
+| `mathri_hypot_p49_x8` | 10.2 / 0.7 |
+
+Without FMA (`-DMATHRI_NO_FMA`), `mathri_hypot_cr` takes 18.9 / 3.1 ns, and its vector versions 19.4 / 3.7 (`_x2`), 29.0 / 3.7 (`_x4`) and 40.5 / 4.5 (`_x8`); the other two are unchanged.
 
 ## Programs
 

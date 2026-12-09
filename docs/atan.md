@@ -1,5 +1,39 @@
 # `mathri_atan_*`, `mathri_asin_*`, `mathri_acos_*`: binary64 inverse trigonometric functions
 
+## Timings
+
+On an Apple M4, measured as in the [README](../README.md#functions): `atan` on `|x| ≤ π/2`, `asin` and `acos` on `|x| ≤ 1`. Latency is ns per call with each input depending on the previous result, throughput ns per element. The programs use no FMA, so the FMA-free build runs the same code.
+
+| Function | Latency / throughput (ns) |
+|---|---|
+| libm `atan` | 18.3 / 8.2 |
+| `mathri_atan_cr` | 26.9 / 6.8 |
+| `mathri_atan_cr_x2` | 31.2 / 7.2 |
+| `mathri_atan_cr_x4` | 44.2 / 7.7 |
+| `mathri_atan_cr_x8` | 70.3 / 7.7 |
+| `mathri_atan_p0` | 22.8 / 3.9 |
+| `mathri_atan_p0_x2` | 22.8 / 4.1 |
+| `mathri_atan_p0_x4` | 32.7 / 4.3 |
+| `mathri_atan_p0_x8` | 44.9 / 4.6 |
+| libm `asin` | 17.7 / 3.9 |
+| `mathri_asin_cr` | 38.4 / 10.7 |
+| `mathri_asin_cr_x2` | 40.8 / 10.2 |
+| `mathri_asin_cr_x4` | 55.9 / 10.3 |
+| `mathri_asin_cr_x8` | 90.3 / 9.9 |
+| `mathri_asin_p0` | 34.3 / 6.5 |
+| `mathri_asin_p0_x2` | 33.6 / 6.3 |
+| `mathri_asin_p0_x4` | 44.4 / 7.0 |
+| `mathri_asin_p0_x8` | 66.8 / 6.6 |
+| libm `acos` | 18.7 / 5.7 |
+| `mathri_acos_cr` | 38.0 / 11.1 |
+| `mathri_acos_cr_x2` | 46.0 / 12.6 |
+| `mathri_acos_cr_x4` | 75.6 / 15.0 |
+| `mathri_acos_cr_x8` | 143.1 / 16.6 |
+| `mathri_acos_p0` | 33.2 / 7.1 |
+| `mathri_acos_p0_x2` | 36.2 / 7.8 |
+| `mathri_acos_p0_x4` | 57.3 / 10.5 |
+| `mathri_acos_p0_x8` | 104.2 / 11.3 |
+
 ## Programs
 
 The three functions share one core, `K(qh, ql) ≈ arctan(qh + ql)` for a double-double `q` in `[0, 1]`, and reduce to it as `atanf`, `asinf` and `acosf` do ([`atanf.md`](atanf.md)), here in double-double arithmetic. The programs use no FMA: every exact product is split by clearing low bits of the word (`Mathri.NoFma.nf_prod2`), so each program is its own FMA-free variant.

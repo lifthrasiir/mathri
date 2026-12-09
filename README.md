@@ -38,7 +38,7 @@ The programs keep their own names, `mathri_<func>_<prec>` with `<prec>` the prov
 | **[`expf`](docs/expf.md)** | 8.1 / 1.1 | 13.5 / 2.5 | 13.2 / 2.2 |
 | **[`log2f`](docs/log2f.md)** | 9.5 / 1.4 | 16.6 / 2.5 | 9.9 / 1.7 |
 | **[`logf`](docs/logf.md)** | 7.9 / 1.5 | 17.3 / 3.2 | 10.8 / 2.0 |
-| **[`hypotf`](docs/hypotf.md)** | – | – | – |
+| **[`hypotf`](docs/hypotf.md)** | 7.0 / 1.0 | 7.9 / 1.0 | 7.9 / 1.0 |
 | **[`atanf`](docs/atanf.md)** | 11.9 / 3.9 | 21.0 / 4.2 | 21.3 / 3.6 |
 | **[`asinf`](docs/atanf.md)** | 10.8 / 3.8 | 26.9 / 5.2 | 24.0 / 3.5 |
 | **[`acosf`](docs/atanf.md)** | 10.9 / 4.0 | 26.7 / 5.6 | 23.6 / 3.2 |
@@ -52,9 +52,12 @@ The programs keep their own names, `mathri_<func>_<prec>` with `<prec>` the prov
 | **[`exp`](docs/exp.md)** | 15.4 / 3.6 | 13.8 / 3.2 | 13.6 / 3.0 |
 | **[`log2`](docs/log2.md)** | 11.8 / 4.0 | 21.3 / 5.0 | 13.7 / 3.2 |
 | **[`log`](docs/log.md)** | 11.6 / 3.7 | 21.4 / 5.3 | 14.8 / 3.3 |
-| **[`hypot`](docs/hypot.md)** | – | – | – |
+| **[`hypot`](docs/hypot.md)** | 9.9 / 1.2 | 13.6 / 1.8 | 13.6 / 1.8 |
+| **[`atan`](docs/atan.md)** | 18.3 / 8.2 | 26.9 / 6.8 | 22.8 / 3.9 |
+| **[`asin`](docs/atan.md)** | 17.7 / 3.9 | 38.4 / 10.7 | 34.3 / 6.5 |
+| **[`acos`](docs/atan.md)** | 18.7 / 5.7 | 38.0 / 11.1 | 33.2 / 7.1 |
 
-Each entry reads <small>latency / throughput</small> on an Apple M4, `|x| ≤ π/2` (`|x| ≤ 1` for `asinf` and `acosf`, `|x|` for the logarithms), measured with `tests/bench_table.c`: latency is ns per call with each input depending on the previous result, throughput ns per element. The system libm's column is the system's function (`__sinpif` and the like for the π functions); the faithfully rounded column is `_p0`. How each family is built and proved, and the timings of every function, SPMD versions and FMA-free programs included, are in its notes, linked from its name.
+Each entry reads <small>latency / throughput</small> on an Apple M4, `|x| ≤ π/2` (`|x| ≤ 1` for `asinf`, `acosf`, `asin` and `acos`, `|x|` for the logarithms, `|x|, |y| ≤ 1` for `hypotf` and `hypot`, with the latency chained through `x`), measured with `tests/bench_table.c`: latency is ns per call with each input depending on the previous result, throughput ns per element. The system libm's column is the system's function (`__sinpif` and the like for the π functions); the faithfully rounded column is `_p0`. How each family is built and proved, and the timings of every function, SPMD versions and FMA-free programs included, are in its notes, linked from its name.
 
 Each program comes with a Lean theorem (named in `mathri.h`) stating its error bound in ulps of the exact result, for every finite input in its domain, and its results on the special inputs (NaN, infinities, signed zeros), as `mathri.h` states for each family. No axioms are used beyond Lean's standard three (`propext`, `Classical.choice`, `Quot.sound`), except for most correctly rounded functions. On top of the proofs, every binary32 function of one argument is tested exhaustively over its domain (its widest SPMD version; the scalar and narrower versions, printed from the same program, are checked against it on a sample that includes every constant of its C), and every binary64 function and every function of two arguments on random and targeted inputs against MPFR (their SPMD versions against the scalar function).
 

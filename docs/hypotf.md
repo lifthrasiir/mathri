@@ -4,7 +4,23 @@
 
 ## Timings
 
-Not measured yet: `tests/bench_table.c` times functions of one argument.
+On an Apple M4, `|x|, |y| ≤ 1`, measured as in the [README](../README.md#functions) with the latency chained through `x`: latency is ns per call with each input depending on the previous result, throughput ns per element.
+
+| Function | Latency / throughput (ns) |
+|---|---|
+| libm `hypotf` | 7.0 / 1.0 |
+| `mathri_hypotf_cr` | 7.9 / 1.0 |
+| `mathri_hypotf_cr_x4` | 11.5 / 0.8 |
+| `mathri_hypotf_cr_x8` | 17.1 / 0.9 |
+| `mathri_hypotf_cr_x16` | 21.3 / 1.2 |
+| `mathri_hypotf_p16` | 12.3 / 1.6 |
+| `mathri_hypotf_p16_x4` | 9.7 / 0.9 |
+| `mathri_hypotf_p16_x8` | 17.0 / 0.9 |
+| `mathri_hypotf_p16_x16` | 21.3 / 0.9 |
+| `mathri_hypotf_p20` | 5.7 / 1.0 |
+| `mathri_hypotf_p20_x4` | 6.5 / 0.4 |
+| `mathri_hypotf_p20_x8` | 11.7 / 0.4 |
+| `mathri_hypotf_p20_x16` | 14.5 / 0.6 |
 
 ## Programs
 
