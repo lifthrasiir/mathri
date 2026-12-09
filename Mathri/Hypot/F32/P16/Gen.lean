@@ -7,14 +7,7 @@ import Mathri.Hypot.F32.P16.Spec
 
 namespace Mathri.Hypot.F32.P16.Gen
 
-open Mathri.IR Mathri.Hypot.F32 Mathri.F64 FloatLib.Floats
-
-/-- A line of the coefficient words `wa`, `wb` at `(M, m)`. -/
-def lineIR {Γ : List Ty} (wa wb : Nat) (M m : Exp Γ .f64) : Exp Γ .f64 :=
-  .add64 (.mul64 (.f64 wa) M) (.mul64 (.f64 wb) m)
-
-/-- The larger of two values. -/
-def maxIR {Γ : List Ty} (a b : Exp Γ .f64) : Exp Γ .f64 := .ite (.lt64 a b) b a
+open Mathri.IR Mathri.Hypot Mathri.Hypot.F32 Mathri.F64 FloatLib.Floats
 
 /-- The kernel in the context `[wy, wx, y, x]`. -/
 def kerIR : Exp KCtx .f32 :=

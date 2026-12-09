@@ -4,15 +4,11 @@ nonnegative, and within `S/2^48 + M/2^90` of `S = A·M + B·m` (`dot_spec`). The
 kernels (`Mathri.Hypot.F32.P20`, `Mathri.Hypot.F32.P16`) are built of such lines.
 -/
 import Mathri.Hypot.F32.Err
+import Mathri.Hypot.Lines
 
 namespace Mathri.Hypot.F32
 
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-
-/-- `M ≤ h` for `h = √(M² + m²)`. -/
-theorem le_norm2 {M m : ℝ} (hM0 : 0 ≤ M) : M ≤ Real.sqrt (M ^ 2 + m ^ 2) :=
-  calc M = Real.sqrt (M ^ 2) := (Real.sqrt_sq hM0).symm
-    _ ≤ _ := Real.sqrt_le_sqrt (by nlinarith only [sq_nonneg m])
 
 set_option maxRecDepth 8000 in
 /-- `M ≤ 2^128` gives room for `16·M` in binary64. -/

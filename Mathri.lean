@@ -237,6 +237,7 @@ import Mathri.Hypot.F32.P16.Spec
 import Mathri.Hypot.F32.P20.Fn
 import Mathri.Hypot.F32.P20.Gen
 import Mathri.Hypot.F32.P20.Spec
+import Mathri.Hypot.Lines
 import Mathri.Hypot.Promise
 import Mathri.Hypot.Spec
 import Mathri.IR
