@@ -99,25 +99,16 @@ theorem l2Q_real {w a1 P q : ℝ} (ha : |a1 - P| ≤ 147 / 100 / 2 ^ 53) (hA : |
     mul_le_mul_of_nonneg_left h2 (by norm_num)
   linarith only [eq, h1, this]
 
-/-- **The approximation**: `w·P(w)` against `log2 (1 + w)`, from the obligation `hob` on the
-difference of the coefficients with the Taylor ones, `(-1)^(j+1)/(j·log 2)`. -/
-theorem l2Approx {c1 c2 c3 c4 c5 c6 c7 : ℝ}
-    (hob : ∀ w ∈ Set.Icc (-1 / 256 : ℝ) (1 / 256),
-      ∀ L ∈ Set.Icc (Mathri.Real.ln2Lo : ℝ) Mathri.Real.ln2Hi,
-        |w * (c1 - 1 / (1 * L)) + w ^ 2 * (c2 - -1 / (2 * L)) + w ^ 3 * (c3 - 1 / (3 * L)) +
-          w ^ 4 * (c4 - -1 / (4 * L)) + w ^ 5 * (c5 - 1 / (5 * L)) + w ^ 6 * (c6 - -1 / (6 * L)) +
-          w ^ 7 * (c7 - 1 / (7 * L))| ≤ |w| / 2 ^ 55)
-    {w : ℝ} (hw : |w| ≤ 1 / 256) :
-    |w * l2InnerR c1 c2 c3 c4 c5 c6 c7 w - Real.logb 2 (1 + w)| ≤ |w| / 2 ^ 54 := by
-  obtain ⟨h1, h2⟩ := Mathri.Real.ln2_mem
+/-- The Taylor polynomial of `log (1 + w)` of degree `7`, over `log 2`, is within `2^-55·|w|` of
+`log2 (1 + w)` on `|w| ≤ 1/256`. -/
+theorem l2Rem {w : ℝ} (hw : |w| ≤ 1 / 256) :
+    |(Real.log (1 + w) - (w - w ^ 2 / 2 + w ^ 3 / 3 - w ^ 4 / 4 + w ^ 5 / 5 - w ^ 6 / 6 + w ^ 7 / 7)) /
+      Real.log 2| ≤ |w| / 2 ^ 55 := by
   set L := Real.log 2 with hLd
   have hL0 : 0 < L := Real.log_pos (by norm_num)
   have hL1 : 69 / 100 ≤ L := by have := Mathri.Real.log2_gt; linarith
-  have hob' := hob w ⟨by linarith [(abs_le.1 hw).1], (abs_le.1 hw).2⟩ L ⟨h1, h2⟩
   have hT := Mathri.Real.log_one_add_taylor7 (w := w) (hw.trans_lt (by norm_num))
-  set S := w - w ^ 2 / 2 + w ^ 3 / 3 - w ^ 4 / 4 + w ^ 5 / 5 - w ^ 6 / 6 + w ^ 7 / 7 with hS
   have hw0 := abs_nonneg w
-  -- the Taylor remainder, relative to `|w|`
   have hR : |w| ^ 8 / (1 - |w|) / L ≤ |w| / 2 ^ 55 := by
     have h7 : |w| ^ 7 ≤ (1 / 256) ^ 7 := pow_le_pow_left₀ hw0 hw 7
     have hd : (255 / 256 : ℝ) ≤ 1 - |w| := by linarith
@@ -131,9 +122,25 @@ theorem l2Approx {c1 c2 c3 c4 c5 c6 c7 : ℝ}
       have : (255 / 256 : ℝ) * (69 / 100) ≤ (1 - |w|) * L := mul_le_mul hd hL1 (by norm_num) (by linarith)
       linarith only [this]
     linarith only [h3, h4]
-  have hT' : |(Real.log (1 + w) - S) / L| ≤ |w| / 2 ^ 55 := by
-    rw [abs_div, abs_of_pos hL0]
-    exact (div_le_div_of_nonneg_right hT hL0.le).trans hR
+  rw [abs_div, abs_of_pos hL0]
+  exact (div_le_div_of_nonneg_right hT hL0.le).trans hR
+
+/-- **The approximation**: `w·P(w)` against `log2 (1 + w)`, from the obligation `hob` on the
+difference of the coefficients with the Taylor ones, `(-1)^(j+1)/(j·log 2)`. -/
+theorem l2Approx {c1 c2 c3 c4 c5 c6 c7 : ℝ}
+    (hob : ∀ w ∈ Set.Icc (-1 / 256 : ℝ) (1 / 256),
+      ∀ L ∈ Set.Icc (Mathri.Real.ln2Lo : ℝ) Mathri.Real.ln2Hi,
+        |w * (c1 - 1 / (1 * L)) + w ^ 2 * (c2 - -1 / (2 * L)) + w ^ 3 * (c3 - 1 / (3 * L)) +
+          w ^ 4 * (c4 - -1 / (4 * L)) + w ^ 5 * (c5 - 1 / (5 * L)) + w ^ 6 * (c6 - -1 / (6 * L)) +
+          w ^ 7 * (c7 - 1 / (7 * L))| ≤ |w| / 2 ^ 55)
+    {w : ℝ} (hw : |w| ≤ 1 / 256) :
+    |w * l2InnerR c1 c2 c3 c4 c5 c6 c7 w - Real.logb 2 (1 + w)| ≤ |w| / 2 ^ 54 := by
+  obtain ⟨h1, h2⟩ := Mathri.Real.ln2_mem
+  set L := Real.log 2 with hLd
+  have hL0 : 0 < L := Real.log_pos (by norm_num)
+  have hob' := hob w ⟨by linarith [(abs_le.1 hw).1], (abs_le.1 hw).2⟩ L ⟨h1, h2⟩
+  have hT' := l2Rem hw
+  set S := w - w ^ 2 / 2 + w ^ 3 / 3 - w ^ 4 / 4 + w ^ 5 / 5 - w ^ 6 / 6 + w ^ 7 / 7 with hS
   have e : w * l2InnerR c1 c2 c3 c4 c5 c6 c7 w - Real.logb 2 (1 + w) =
       (w * (c1 - 1 / (1 * L)) + w ^ 2 * (c2 - -1 / (2 * L)) + w ^ 3 * (c3 - 1 / (3 * L)) +
         w ^ 4 * (c4 - -1 / (4 * L)) + w ^ 5 * (c5 - 1 / (5 * L)) + w ^ 6 * (c6 - -1 / (6 * L)) +
@@ -143,8 +150,55 @@ theorem l2Approx {c1 c2 c3 c4 c5 c6 c7 : ℝ}
   refine (abs_sub _ _).trans ?_
   linarith only [hob', hT']
 
-/-- **Near `1`**: the last two operations, with `|w| ≤ 1.1·|ℓ|` and the table's contributions
-small against `|ℓ|`. -/
+theorem le_add_η2 (a : ℝ) : a + η ≤ a + 2 * η := by
+  have h : (0 : ℝ) ≤ η := by positivity
+  generalize η = E at h ⊢
+  linarith only [h]
+
+/-- **Near `1`**: the last two operations, with `|w| ≤ 1.1·|ℓ|`, the table's contributions small
+against `|ℓ|`, and the tail's approximation `p` within `A·|w| + 2η` of `log2 (1 + w)`. -/
+theorem l2NearA {ℓ ℓ1 lam w p t s0 y ll lh k A : ℝ}
+    (hℓ : ℓ = k + lam + ℓ1) (hs0 : s0 = k + lh) (hA0 : 0 ≤ A) (hA : A ≤ 1 / 2 ^ 20)
+    (hw : |w| ≤ 11 / 10 * |ℓ|) (hℓ1 : |ℓ1| ≤ 1449 / 1000 * |w|)
+    (hp : |p - ℓ1| ≤ A * |w| + 2 * η)
+    (hll : |ll| ≤ |ℓ| / 2 ^ 30) (hlam : |lh + ll - lam| ≤ |ℓ| / 2 ^ 60)
+    (et : |t - (p + ll)| ≤ u * |p + ll| + η) (ey : |y - (s0 + t)| ≤ u * |s0 + t| + η) :
+    |y - ℓ| ≤ (27 / 10 * u + 11 / 10 * A) * |ℓ| + 8 * η := by
+  rw [u_eq] at et ey ⊢
+  have hη0 : 0 ≤ η := by positivity
+  have hη1 : η ≤ 1 / 2 ^ 200 := η_le
+  generalize η = E at hη0 hη1 hp et ey ⊢
+  have hℓ0 := abs_nonneg ℓ
+  have hAw : A * |w| ≤ A * (11 / 10 * |ℓ|) := mul_le_mul_of_nonneg_left hw hA0
+  have hAℓ : A * |ℓ| ≤ 1 / 2 ^ 20 * |ℓ| := mul_le_mul_of_nonneg_right hA hℓ0
+  have a3 : |p - ℓ1| ≤ 11 / 10 * (A * |ℓ|) + 2 * E := by linarith only [hp, hAw]
+  have hpl : |p + ll| ≤ 16 / 10 * |ℓ| + 2 * E := by
+    have e : p + ll = ℓ1 + (p - ℓ1) + ll := by ring
+    rw [e]; refine (abs_add_le _ _).trans ?_
+    have := abs_add_le ℓ1 (p - ℓ1)
+    linarith only [this, hll, a3, hAℓ, hw, hℓ1, hℓ0]
+  have hst : |s0 + t| ≤ |ℓ| + |t - (p + ll)| + |p - ℓ1| + |lh + ll - lam| := by
+    have e : s0 + t = ℓ + (t - (p + ll)) + (p - ℓ1) + (lh + ll - lam) := by rw [hℓ, hs0]; ring
+    rw [e]; exact abs_add4 _ _ _ _
+  have e : y - ℓ = (y - (s0 + t)) + (t - (p + ll)) + (p - ℓ1) + (lh + ll - lam) := by
+    rw [hℓ, hs0]; ring
+  rw [e]
+  refine (abs_add4 _ _ _ _).trans ?_
+  have a1 : 1 / 9007199254740992 * |p + ll| ≤ 1 / 9007199254740992 * (16 / 10 * |ℓ| + 2 * E) :=
+    mul_le_mul_of_nonneg_left hpl (by norm_num)
+  have a2 : |t - (p + ll)| ≤ 1 / 9007199254740992 * (16 / 10 * |ℓ| + 2 * E) + E := by
+    linarith only [et, a1]
+  have a6 : |s0 + t| ≤ |ℓ| * (1 + 1 / 2 ^ 19) + 5 * E := by
+    linarith only [hst, a2, a3, hAℓ, hlam, hℓ0, hη0]
+  have a7 : 1 / 9007199254740992 * |s0 + t| ≤
+      1 / 9007199254740992 * (|ℓ| * (1 + 1 / 2 ^ 19) + 5 * E) :=
+    mul_le_mul_of_nonneg_left a6 (by norm_num)
+  have e2 : (27 / 10 * (1 / 9007199254740992) + 11 / 10 * A) * |ℓ| =
+      27 / 10 * (1 / 9007199254740992) * |ℓ| + 11 / 10 * (A * |ℓ|) := by ring
+  rw [e2]
+  linarith only [ey, a7, a2, a3, hlam, hℓ0, hη0, hη1]
+
+/-- **Near `1`**, for the tail of `l2KerF`. -/
 theorem l2Near_real {ℓ ℓ1 lam w p t s0 y ll lh k : ℝ}
     (hℓ : ℓ = k + lam + ℓ1) (hs0 : s0 = k + lh)
     (hw : |w| ≤ 11 / 10 * |ℓ|) (hℓ1 : |ℓ1| ≤ 1449 / 1000 * |w|)
@@ -152,17 +206,34 @@ theorem l2Near_real {ℓ ℓ1 lam w p t s0 y ll lh k : ℝ}
     (hll : |ll| ≤ |ℓ| / 2 ^ 30) (hlam : |lh + ll - lam| ≤ |ℓ| / 2 ^ 60)
     (et : |t - (p + ll)| ≤ u * |p + ll| + η) (ey : |y - (s0 + t)| ≤ u * |s0 + t| + η) :
     |y - ℓ| ≤ 7 * u * |ℓ| + 8 * η := by
+  have h := l2NearA hℓ hs0 (by norm_num) (by norm_num) hw hℓ1 (hp.trans (le_add_η2 _)) hll hlam et ey
+  have hc : (27 / 10 * u + 11 / 10 * (35 / 10 / 2 ^ 53)) * |ℓ| ≤ 7 * u * |ℓ| := by
+    rw [u_eq]; exact mul_le_mul_of_nonneg_right (by norm_num) (abs_nonneg ℓ)
+  exact h.trans (add_le_add_left hc _)
+
+/-- **Away from `1`**: the last two operations, with `|ℓ| ≥ 1/32`, `|w| ≤ 1/256`, and the tail's
+approximation `p` within `A·|w| + 2η` of `log2 (1 + w)`. -/
+theorem l2FarA {ℓ ℓ1 lam w p t s0 y ll lh k A : ℝ}
+    (hℓ : ℓ = k + lam + ℓ1) (hs0 : s0 = k + lh) (hℓ0 : 1 / 32 ≤ |ℓ|) (hA0 : 0 ≤ A)
+    (hA : A ≤ 1 / 2 ^ 20)
+    (hw : |w| ≤ 1 / 256) (hℓ1 : |ℓ1| ≤ 1449 / 1000 * |w|)
+    (hp : |p - ℓ1| ≤ A * |w| + 2 * η)
+    (hll : |ll| ≤ 1 / 2 ^ 44) (hlam : |lh + ll - lam| ≤ 1 / 2 ^ 90)
+    (et : |t - (p + ll)| ≤ u * |p + ll| + η) (ey : |y - (s0 + t)| ≤ u * |s0 + t| + η) :
+    |y - ℓ| ≤ (6 / 5 * u + A / 8) * |ℓ| + 8 * η := by
   rw [u_eq] at et ey ⊢
   have hη0 : 0 ≤ η := by positivity
   have hη1 : η ≤ 1 / 2 ^ 200 := η_le
   generalize η = E at hη0 hη1 hp et ey ⊢
-  have hℓ0 := abs_nonneg ℓ
-  have hpl : |p + ll| ≤ 16 / 10 * |ℓ| + E := by
+  have hw0 := abs_nonneg w
+  have hAw : A * |w| ≤ A * (1 / 256) := mul_le_mul_of_nonneg_left hw hA0
+  have hAℓ : A * (1 / 32) ≤ A * |ℓ| := mul_le_mul_of_nonneg_left hℓ0 hA0
+  have a3 : |p - ℓ1| ≤ A / 256 + 2 * E := by linarith only [hp, hAw]
+  have hpl : |p + ll| ≤ 1 / 170 + 2 * E := by
     have e : p + ll = ℓ1 + (p - ℓ1) + ll := by ring
     rw [e]; refine (abs_add_le _ _).trans ?_
     have := abs_add_le ℓ1 (p - ℓ1)
-    linarith only [this, hll, hp, hw, hℓ1, hℓ0]
-  have ht := abs_le_of_sub et
+    linarith only [this, hll, a3, hA, hw, hℓ1, hw0]
   have hst : |s0 + t| ≤ |ℓ| + |t - (p + ll)| + |p - ℓ1| + |lh + ll - lam| := by
     have e : s0 + t = ℓ + (t - (p + ll)) + (p - ℓ1) + (lh + ll - lam) := by rw [hℓ, hs0]; ring
     rw [e]; exact abs_add4 _ _ _ _
@@ -170,27 +241,21 @@ theorem l2Near_real {ℓ ℓ1 lam w p t s0 y ll lh k : ℝ}
     rw [hℓ, hs0]; ring
   rw [e]
   refine (abs_add4 _ _ _ _).trans ?_
-  have a1 : 1 / 9007199254740992 * |p + ll| ≤ 1 / 9007199254740992 * (16 / 10 * |ℓ| + E) :=
+  have a1 : 1 / 9007199254740992 * |p + ll| ≤ 1 / 9007199254740992 * (1 / 170 + 2 * E) :=
     mul_le_mul_of_nonneg_left hpl (by norm_num)
-  have a2 : |t - (p + ll)| ≤ 1 / 9007199254740992 * (16 / 10 * |ℓ| + E) + E := by
+  have a2 : |t - (p + ll)| ≤ 1 / 9007199254740992 * (1 / 170 + 2 * E) + E := by
     linarith only [et, a1]
-  have a3 : |p - ℓ1| ≤ 35 / 10 / 2 ^ 53 * (11 / 10 * |ℓ|) + E := by
-    have : 35 / 10 / 2 ^ 53 * |w| ≤ 35 / 10 / 2 ^ 53 * (11 / 10 * |ℓ|) :=
-      mul_le_mul_of_nonneg_left hw (by norm_num)
-    linarith only [hp, this]
-  have a4 : |s0 + t| ≤ 2 * |ℓ| + 3 * E := by
-    linarith only [hst, a2, a3, hlam, hℓ0, hη0]
-  have a5 : 1 / 9007199254740992 * |s0 + t| ≤ 1 / 9007199254740992 * (2 * |ℓ| + 3 * E) :=
-    mul_le_mul_of_nonneg_left a4 (by norm_num)
-  -- a sharper `|s0 + t|` for the leading term
-  have a6 : |s0 + t| ≤ |ℓ| * (1 + 1 / 2 ^ 40) + 3 * E := by
-    linarith only [hst, a2, a3, hlam, hℓ0, hη0]
+  have a6 : |s0 + t| ≤ |ℓ| + 1 / 2 ^ 27 + 5 * E := by
+    linarith only [hst, a2, a3, hA, hlam, hη0, hη1]
   have a7 : 1 / 9007199254740992 * |s0 + t| ≤
-      1 / 9007199254740992 * (|ℓ| * (1 + 1 / 2 ^ 40) + 3 * E) :=
+      1 / 9007199254740992 * (|ℓ| + 1 / 2 ^ 27 + 5 * E) :=
     mul_le_mul_of_nonneg_left a6 (by norm_num)
-  linarith only [ey, a7, a2, a3, hlam, hℓ0, hη0, hη1]
+  have e2 : (6 / 5 * (1 / 9007199254740992) + A / 8) * |ℓ| =
+      6 / 5 * (1 / 9007199254740992) * |ℓ| + (A * |ℓ|) / 8 := by ring
+  rw [e2]
+  linarith only [ey, a7, a2, a3, hAℓ, hlam, hℓ0, hη0, hη1]
 
-/-- **Away from `1`**: the last two operations, with `|ℓ| ≥ 1/32` and `|w| ≤ 1/256`. -/
+/-- **Away from `1`**, for the tail of `l2KerF`. -/
 theorem l2Far_real {ℓ ℓ1 lam w p t s0 y ll lh k : ℝ}
     (hℓ : ℓ = k + lam + ℓ1) (hs0 : s0 = k + lh) (hℓ0 : 1 / 32 ≤ |ℓ|)
     (hw : |w| ≤ 1 / 256) (hℓ1 : |ℓ1| ≤ 1449 / 1000 * |w|)
@@ -198,36 +263,10 @@ theorem l2Far_real {ℓ ℓ1 lam w p t s0 y ll lh k : ℝ}
     (hll : |ll| ≤ 1 / 2 ^ 44) (hlam : |lh + ll - lam| ≤ 1 / 2 ^ 90)
     (et : |t - (p + ll)| ≤ u * |p + ll| + η) (ey : |y - (s0 + t)| ≤ u * |s0 + t| + η) :
     |y - ℓ| ≤ 7 / 4 * u * |ℓ| + 8 * η := by
-  rw [u_eq] at et ey ⊢
-  have hη0 : 0 ≤ η := by positivity
-  have hη1 : η ≤ 1 / 2 ^ 200 := η_le
-  generalize η = E at hη0 hη1 hp et ey ⊢
-  have hw0 := abs_nonneg w
-  have hpl : |p + ll| ≤ 1 / 170 + E := by
-    have e : p + ll = ℓ1 + (p - ℓ1) + ll := by ring
-    rw [e]; refine (abs_add_le _ _).trans ?_
-    have := abs_add_le ℓ1 (p - ℓ1)
-    linarith only [this, hll, hp, hw, hℓ1, hw0]
-  have hst : |s0 + t| ≤ |ℓ| + |t - (p + ll)| + |p - ℓ1| + |lh + ll - lam| := by
-    have e : s0 + t = ℓ + (t - (p + ll)) + (p - ℓ1) + (lh + ll - lam) := by rw [hℓ, hs0]; ring
-    rw [e]; exact abs_add4 _ _ _ _
-  have e : y - ℓ = (y - (s0 + t)) + (t - (p + ll)) + (p - ℓ1) + (lh + ll - lam) := by
-    rw [hℓ, hs0]; ring
-  rw [e]
-  refine (abs_add4 _ _ _ _).trans ?_
-  have a1 : 1 / 9007199254740992 * |p + ll| ≤ 1 / 9007199254740992 * (1 / 170 + E) :=
-    mul_le_mul_of_nonneg_left hpl (by norm_num)
-  have a2 : |t - (p + ll)| ≤ 1 / 9007199254740992 * (1 / 170 + E) + E := by
-    linarith only [et, a1]
-  have a3 : |p - ℓ1| ≤ 35 / 10 / 2 ^ 53 * (1 / 256) + E := by
-    have : 35 / 10 / 2 ^ 53 * |w| ≤ 35 / 10 / 2 ^ 53 * (1 / 256) :=
-      mul_le_mul_of_nonneg_left hw (by norm_num)
-    linarith only [hp, this]
-  have a6 : |s0 + t| ≤ |ℓ| + 1 / 2 ^ 50 + 3 * E := by
-    linarith only [hst, a2, a3, hlam, hη0, hη1]
-  have a7 : 1 / 9007199254740992 * |s0 + t| ≤
-      1 / 9007199254740992 * (|ℓ| + 1 / 2 ^ 50 + 3 * E) :=
-    mul_le_mul_of_nonneg_left a6 (by norm_num)
-  linarith only [ey, a7, a2, a3, hlam, hℓ0, hη0, hη1]
+  have h := l2FarA hℓ hs0 hℓ0 (by norm_num) (by norm_num) hw hℓ1 (hp.trans (le_add_η2 _)) hll hlam
+    et ey
+  have hc : (6 / 5 * u + 35 / 10 / 2 ^ 53 / 8) * |ℓ| ≤ 7 / 4 * u * |ℓ| := by
+    rw [u_eq]; exact mul_le_mul_of_nonneg_right (by norm_num) (abs_nonneg ℓ)
+  exact h.trans (add_le_add_left hc _)
 
 end Mathri.Log2

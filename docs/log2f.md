@@ -7,14 +7,14 @@ On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for
 | Function | Latency / throughput (ns) |
 |---|---|
 | libm `log2f` | 10.0 / 1.4 |
-| `mathri_log2f_cr` | 16.5 / 2.5 |
-| `mathri_log2f_cr_x4` | 20.2 / 1.5 |
+| `mathri_log2f_cr` | 16.4 / 2.5 |
+| `mathri_log2f_cr_x4` | 20.1 / 1.5 |
 | `mathri_log2f_cr_x8` | 27.2 / 1.5 |
-| `mathri_log2f_cr_x16` | 30.3 / 1.4 |
-| `mathri_log2f_p0` | 16.4 / 2.5 |
-| `mathri_log2f_p0_x4` | 20.5 / 1.5 |
-| `mathri_log2f_p0_x8` | 27.2 / 1.5 |
-| `mathri_log2f_p0_x16` | 30.3 / 1.4 |
+| `mathri_log2f_cr_x16` | 30.2 / 1.4 |
+| `mathri_log2f_p0` | 10.2 / 1.7 |
+| `mathri_log2f_p0_x4` | 13.4 / 0.9 |
+| `mathri_log2f_p0_x8` | 19.1 / 0.9 |
+| `mathri_log2f_p0_x16` | 21.0 / 0.9 |
 
 ## Programs
 
@@ -37,7 +37,19 @@ All of it is produced by [`tools/synth_log2f.py`](../tools/synth_log2f.py) and c
 
 The other inputs are fixed: `±0` give `-∞`, `x < 0` and `-∞` give NaN, `+∞` gives `+∞`, NaN gives NaN.
 
-So `mathri_log2f_p0` is faithful with no axiom. `mathri_log2f_cr` is the same program with the hard cases of its TMD axiom, of which there are none, as exceptions. Neither uses an FMA, so each is its own FMA-free program and gives the same bits on every target.
+That is `mathri_log2f_cr`'s program, with the hard cases of its TMD axiom, of which there are none, as exceptions. It uses no FMA, so it is its own FMA-free program and gives the same bits on every target.
+
+### The faithful program
+
+`mathri_log2f_p0` needs far less: a faithful result only needs the kernel within about 2<sup>-26</sup> of `log2 x`, relatively. It keeps the reduction, the tables and the shell, and replaces the tail by a polynomial of degree 3 (`Mathri/Log2/F32/P0/Fn.lean`):
+
+    y  = (k + Lh[j]) + fma(w, fma(w, fma(w, Q3, Q2), Q1), Ll[j])
+
+The tail is a parameter of the kernel (`l2KerG`), and its proof (`l2KerG_spec` in `Mathri/Log2/F32/Kernel.lean`) takes the tail's obligation `L2TailOK tl A`: a value `p` within `A·|w| + 2η` of `log2(1 + w)`, and the result within one rounding of `p + Ll`. The kernel is then within `(2.7·2^-53 + 1.1·A)·|log2 x| + 8η` near 1 and `(1.2·2^-53 + A/8)·|log2 x| + 8η` elsewhere.
+
+`Q1..Q3` are fitted by [`tools/synth_log2f.py`](../tools/synth_log2f.py) by least squares at 64 Chebyshev nodes of `|w| ≤ 1/256`. `L2QInst.approx` checks with `interval` that they are within `3/4·2^-27` of the Taylor polynomial of degree 7 of `log2(1 + w)/w` (whose own remainder is below 2<sup>-55</sup>); with the three roundings the tail meets `A = 2^-27` (`l2qTail_ok`), the kernel is within `0.6·2^-26·|log2 x| + 8η` (`l2qKer_spec`), and the function is faithful with no axiom (`l2qFn_faithful`). The largest error over all 2<sup>32</sup> words is 0.581 ulp.
+
+The program uses FMA, and has no FMA-free variant yet: without `MATHRI_FMA` the name runs `mathri_log2f_cr`.
 
 ## Correct rounding
 

@@ -269,6 +269,71 @@ theorem l2F_pos (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) {x : Binary32
       Mathri.Exp2.e2ExF ex (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (rndF (l2KerF W x)) :=
   l2Shell_pos _ ex hx hpos
 
+/-- **Faithful**, for any binary64 kernel within `e·|g x| + 8η` of a function `g` with `e ≤ 2^-26`,
+`g 1 = 0`, and `2^-26 ≤ |g x| ≤ 150` at the other positive finite inputs, with no exceptions. -/
+theorem l2Shell_faithful {ker : Binary32 → Binary64} {g : ℝ → ℝ} {e : ℝ} (he : e ≤ 1 / 2 ^ 26)
+    (hg : ∀ x : Binary32, F32.Fin32 x → 0 < F32.val x → |g (F32.val x)| ≤ 150 ∧
+      (F32.val x = 1 → g (F32.val x) = 0) ∧ (F32.val x ≠ 1 → 1 / 2 ^ 26 ≤ |g (F32.val x)|))
+    (hk : ∀ x : Binary32, F32.Fin32 x → 0 < F32.val x → Fin64 (ker x) ∧
+      |val (ker x) - g (F32.val x)| ≤ e * |g (F32.val x)| + 8 * η)
+    {x : Binary32} (hx : F32.Fin32 x) (hpos : 0 < F32.val x) :
+    F32.Fin32 (l2Shell ker [] x) ∧
+      |F32.val (l2Shell ker [] x) - g (F32.val x)| ≤ 2 ^ (0 : ℤ) * F32.ulp (g (F32.val x)) := by
+  rw [l2Shell_pos _ [] hx hpos, zpow_zero, one_mul]
+  simp only [Mathri.Exp2.e2ExF]
+  obtain ⟨hf, hb⟩ := hk x hx hpos
+  obtain ⟨hg150, hg1, hgne⟩ := hg x hx hpos
+  set G := g (F32.val x) with hGd
+  set y := val (ker x) with hyd
+  have hη : η ≤ 1 / 2 ^ 1000 := by
+    rw [show (1 : ℝ) / 2 ^ 1000 = 2 ^ (-1000 : ℤ) by norm_num]
+    exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
+  have hη0 : 0 ≤ η := by positivity
+  generalize η = E at hb hη hη0
+  have hG0 := abs_nonneg G
+  have heG : e * |G| ≤ 1 / 2 ^ 26 * 150 := mul_le_mul he hg150 hG0 (by norm_num)
+  have hy : |y| ≤ 2 ^ (127 : ℤ) := by
+    have := abs_le_of_sub hb
+    have : (150 : ℝ) + 1 / 2 ^ 26 * 150 + 8 ≤ 2 ^ (127 : ℤ) := by norm_num
+    linarith
+  obtain ⟨f', v'⟩ := rnd_spec hf hy
+  refine ⟨f', ?_⟩
+  rw [v']
+  by_cases hx1 : F32.val x = 1
+  · have hG : G = 0 := hg1 hx1
+    have h0 : Model.roundAt F32.fmt y = 0 := by
+      apply roundAt32_tiny
+      rw [hG, sub_zero, abs_zero, mul_zero, zero_add] at hb
+      linarith
+    rw [h0, hG, sub_zero, abs_zero]
+    obtain ⟨c, -, hu, -⟩ := F32.ulp_spec 0
+    rw [hu]; positivity
+  · refine F32.faithful (le_trans ?_ (half_ulp_rel G))
+    have hlo := hgne hx1
+    have h8 : 8 * E ≤ 1 / 2 ^ 26 * |G| := by
+      have : (8 : ℝ) / 2 ^ 1000 ≤ 1 / 2 ^ 26 * (1 / 2 ^ 26) := by norm_num
+      have := mul_le_mul_of_nonneg_left hlo (by norm_num : (0 : ℝ) ≤ 1 / 2 ^ 26)
+      linarith
+    have he' : e * |G| ≤ 1 / 2 ^ 26 * |G| := mul_le_mul_of_nonneg_right he hG0
+    have e25 : (2 : ℝ) ^ (-25 : ℤ) * |G| = 1 / 2 ^ 26 * |G| + 1 / 2 ^ 26 * |G| := by
+      rw [show (2 : ℝ) ^ (-25 : ℤ) = 1 / 2 ^ 26 + 1 / 2 ^ 26 by norm_num]; ring
+    rw [e25]
+    linarith
+
+/-- `log2` at the positive finite binary32 values, as `l2Shell_faithful` needs it. -/
+theorem logb2_ok (x : Binary32) (hx : F32.Fin32 x) (hpos : 0 < F32.val x) :
+    |Real.logb 2 (F32.val x)| ≤ 150 ∧ (F32.val x = 1 → Real.logb 2 (F32.val x) = 0) ∧
+      (F32.val x ≠ 1 → 1 / 2 ^ 26 ≤ |Real.logb 2 (F32.val x)|) := by
+  refine ⟨abs_logb2_le hx hpos, fun h => by rw [h, Real.logb_one], fun h1 => ?_⟩
+  have hd := f32_sub_one (F32.onGrid_val hx) h1
+  by_cases hn : |F32.val x - 1| < 1 / 32
+  · have hℓn := Mathri.Real.logb2_near hpos (by linarith [(abs_lt.1 hn).2])
+    have : (1 / 2 ^ 26 : ℝ) ≤ 139 / 100 * 2 ^ (-24 : ℤ) := by norm_num
+    have := mul_le_mul_of_nonneg_left hd (by norm_num : (0 : ℝ) ≤ 139 / 100)
+    linarith
+  · have := Mathri.Real.logb2_far hpos (not_lt.1 hn)
+    linarith [show (1 / 2 ^ 26 : ℝ) ≤ 1 / 32 by norm_num]
+
 /-- **Faithful** without exceptions, with no axiom. -/
 theorem l2Fn_faithful {W : L2Words} {c1 c2 c3 c4 c5 c6 c7 : ℚ} (hI : L2Inst W c1 c2 c3 c4 c5 c6 c7)
     (name : String) : Log2Spec32 (l2Fn W [] name).run 0 := by

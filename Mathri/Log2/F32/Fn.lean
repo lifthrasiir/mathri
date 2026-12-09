@@ -58,15 +58,21 @@ def l2PolyF (W : L2Words) (w : Binary64) : Binary64 :=
   w * (f64w W.wC1 + w * (f64w W.wC2 + w * (f64w W.wC3 + w * (f64w W.wC4 + w * (f64w W.wC5 +
     w * (f64w W.wC6 + w * f64w W.wC7))))))
 
-/-- The binary64 kernel. -/
-def l2KerF (W : L2Words) (x : Binary32) : Binary64 :=
+/-- A binary64 kernel on the tables of `W`, with the tail `tl w Ll[i] ≈ log2 (1 + w) + Ll[i]`. -/
+def l2KerG (W : L2Words) (tl : Binary64 → Binary64 → Binary64) (x : Binary32) : Binary64 :=
   let ix := BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (extF x))
   let u := ix + wAdd
   let kk := u >>> 52
   let iw := u >>> 45
   let z : Binary64 := ExecFloat.Binary.ofNatBits (ix - (kk <<< 52) + 0x4000000000000000#64).toNat
   let w := z * l2Tab W.R iw - f64w wOne
-  (cvt64F kk - f64w w1024 + l2Tab W.Lh iw) + (l2PolyF W w + l2Tab W.Ll iw)
+  (cvt64F kk - f64w w1024 + l2Tab W.Lh iw) + tl w (l2Tab W.Ll iw)
+
+/-- The tail of the binary64 kernel: `p + Ll`. -/
+def l2PolyTail (W : L2Words) (w ll : Binary64) : Binary64 := l2PolyF W w + ll
+
+/-- The binary64 kernel. -/
+abbrev l2KerF (W : L2Words) : Binary32 → Binary64 := l2KerG W (l2PolyTail W)
 
 /-- The whole function around a binary64 kernel `ker`, with the exceptions `ex`
 (`Mathri.Exp2.e2ExF`). -/
@@ -97,8 +103,12 @@ def l2PolyIR (W : L2Words) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
       (.mul64 (.var .zero) (.add64 (.f64 W.wC5) (.mul64 (.var .zero) (.add64 (.f64 W.wC6)
         (.mul64 (.var .zero) (.f64 W.wC7)))))))))))))
 
-/-- The kernel, in the context `[ux, x]`. -/
-def l2KerIR (W : L2Words) : Exp [.u32, .f32] .f64 :=
+/-- The context of the kernel's tail: `[w, iw, kk, u, ix, ux, x]`. -/
+abbrev L2Ctx : List Ty := [.f64, .u64, .u64, .u64, .u64, .u32, .f32]
+
+/-- A kernel on the tables of `W`, in the context `[ux, x]`, with the tail `tl ll` (`w` on top of
+the context, `ll` the expression of `Ll[i]`). -/
+def l2KerIRG (W : L2Words) (tl : Exp L2Ctx .f64 → Exp L2Ctx .f64) : Exp [.u32, .f32] .f64 :=
   -- ix: [ux, x]
   .let_ (.bits64 (.ext (.var (.succ .zero))))
   -- u: [ix, ux, x]
@@ -116,7 +126,13 @@ def l2KerIR (W : L2Words) : Exp [.u32, .f32] .f64 :=
     (.add64
       (.add64 (.sub64 (.cvt64 (.var (.succ (.succ .zero)))) (.f64 w1024))
         (l2TabIR W.Lh (.var (.succ .zero))))
-      (.add64 (l2PolyIR W) (l2TabIR W.Ll (.var (.succ .zero)))))))))
+      (tl (l2TabIR W.Ll (.var (.succ .zero)))))))))
+
+/-- The tail `p + Ll`. -/
+def l2PolyTailIR (W : L2Words) (ll : Exp L2Ctx .f64) : Exp L2Ctx .f64 := .add64 (l2PolyIR W) ll
+
+/-- The kernel, in the context `[ux, x]`. -/
+abbrev l2KerIR (W : L2Words) : Exp [.u32, .f32] .f64 := l2KerIRG W (l2PolyTailIR W)
 
 /-- The whole program around a kernel in the context `[ux, x]`. -/
 def l2ShellIR (ker : Exp [.u32, .f32] .f64) (ex : List (BitVec 32 × BitVec 32)) : Exp [.f32] .f32 :=
@@ -133,11 +149,25 @@ def l2ShellIR (ker : Exp [.u32, .f32] .f64) (ex : List (BitVec 32 × BitVec 32))
 abbrev l2IR (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) : Exp [.f32] .f32 :=
   l2ShellIR (l2KerIR W) ex
 
+/-- The program of a kernel computes its model, given that of the tail. -/
+theorem l2KerIRG_eval (W : L2Words) {tl : Exp L2Ctx .f64 → Exp L2Ctx .f64}
+    {tlF : Binary64 → Binary64 → Binary64}
+    (ht : ∀ (e : Exp L2Ctx .f64) (ρ : Env L2Ctx),
+      (tl e).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ =
+        tlF (ρ.get .zero) (e.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ))
+    (ux : BitVec 32) (x : Binary32) :
+    (l2KerIRG W tl).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) =
+      l2KerG W tlF x := by
+  simp only [l2KerIRG, l2TabIR, Exp.evalP, ht, Env.get]
+  rfl
+
 theorem l2KerIR_eval (W : L2Words) (ux : BitVec 32) (x : Binary32) :
     (l2KerIR W).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) =
-      l2KerF W x := by
-  simp only [l2KerIR, l2PolyIR, l2TabIR, Exp.evalP, Env.get]
-  rfl
+      l2KerF W x :=
+  l2KerIRG_eval W (fun e ρ => by
+    cases ρ
+    simp only [l2PolyTailIR, l2PolyIR, Exp.evalP, Env.get]
+    rfl) ux x
 
 /-- The function an instance names. -/
 def l2Fn (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) (name : String) : Fn1 :=

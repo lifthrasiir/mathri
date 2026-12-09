@@ -168,16 +168,26 @@ theorem l2_w {Z RR : Binary64} {X z : ℝ} {k : ℤ} {r : ℚ} {nr : ℤ} (hx : 
     exact_mod_cast this
   exact ⟨hWf, hWv⟩
 
-/-- **The kernel** against `log2 x`. -/
-theorem l2Ker_spec {W : L2Words} {c1 c2 c3 c4 c5 c6 c7 : ℚ} (hI : L2Inst W c1 c2 c3 c4 c5 c6 c7)
-    {x : Binary32} (hx : F32.Fin32 x) (hpos : 0 < F32.val x) :
-    Fin64 (l2KerF W x) ∧
-      |val (l2KerF W x) - Real.logb 2 (F32.val x)| ≤
-        (if |F32.val x - 1| < 1 / 32 then 7 else 7 / 4) * u * |Real.logb 2 (F32.val x)| + 8 * η := by
+/-- What a kernel's tail `tl w ll` must do: on `|w| ≤ 1/256` and `|ll| ≤ 2^-44`, be finite, at
+most `1`, and a rounding of `p + ll` for some `p` within `A·|w| + 2η` of `log2 (1 + w)`. -/
+def L2TailOK (tl : Binary64 → Binary64 → Binary64) (A : ℝ) : Prop :=
+  ∀ w ll : Binary64, Fin64 w → |val w| ≤ 1 / 256 → Fin64 ll → |val ll| ≤ 1 / 2 ^ 44 →
+    Fin64 (tl w ll) ∧ |val (tl w ll)| ≤ 1 ∧
+      ∃ p : ℝ, |p - Real.logb 2 (1 + val w)| ≤ A * |val w| + 2 * η ∧
+      |val (tl w ll) - (p + val ll)| ≤ u * |p + val ll| + η
+
+/-- **A kernel** on checked tables against `log2 x`, from its tail's promise. -/
+theorem l2KerG_spec {W : L2Words} (htab : l2TabOK W.R W.Lh W.Ll = true)
+    {tl : Binary64 → Binary64 → Binary64} {A : ℝ} (hA0 : 0 ≤ A) (hA : A ≤ 1 / 2 ^ 20)
+    (htl : L2TailOK tl A) {x : Binary32} (hx : F32.Fin32 x) (hpos : 0 < F32.val x) :
+    Fin64 (l2KerG W tl x) ∧
+      |val (l2KerG W tl x) - Real.logb 2 (F32.val x)| ≤
+        (if |F32.val x - 1| < 1 / 32 then 27 / 10 * u + 11 / 10 * A else 6 / 5 * u + A / 8) *
+          |Real.logb 2 (F32.val x)| + 8 * η := by
   set X := F32.val x with hXd
   obtain ⟨k, j, zw, hk1, hk2, hj, hz1, hz2, hkk, hjj, hzw, hzx⟩ := l2_red hx hpos
   rw [← hXd] at hzx
-  obtain ⟨hRl, hLhl, hLll, hT⟩ := l2Tab_spec hI.tab
+  obtain ⟨hRl, hLhl, hLll, hT⟩ := l2Tab_spec htab
   obtain ⟨r, lh, ll, fR, vR, fLh, vLh, fLl, vLl, hE⟩ := hT j hj
   obtain ⟨zl7, zh141, hr0, hr1, ⟨nr, hnr⟩, ⟨nl, hnl⟩, hlh, hll, hwb, hlam, hone, hother⟩ :=
     l2Entry_spec hE
@@ -191,8 +201,8 @@ theorem l2Ker_spec {W : L2Words} {c1 c2 c3 c4 c5 c6 c7 : ℚ} (hI : L2Inst W c1 
   set LH : Binary64 := ExecFloat.Binary.ofNatBits (W.Lh.getD j 0).toNat with hLHd
   set LL : Binary64 := ExecFloat.Binary.ofNatBits (W.Ll.getD j 0).toNat with hLLd
   set Z : Binary64 := ExecFloat.Binary.ofNatBits zw with hZd
-  have hK : l2KerF W x = (cvt64F kk - f64w w1024 + LH) + (l2PolyF W (Z * RR - f64w wOne) + LL) := by
-    unfold l2KerF; dsimp only; rw [hTab _ hRl, hTab _ hLhl, hTab _ hLll, hzw]
+  have hK : l2KerG W tl x = (cvt64F kk - f64w w1024 + LH) + tl (Z * RR - f64w wOne) LL := by
+    unfold l2KerG; dsimp only; rw [hTab _ hRl, hTab _ hLhl, hTab _ hLll, hzw]
   -- `z`
   have hzwlo : 2 ^ 52 ≤ zw := by unfold wOff at hz1; omega
   have hzwhi : zw < 2 ^ 62 := by unfold wOff at hz2; omega
@@ -229,16 +239,10 @@ theorem l2Ker_spec {W : L2Words} {c1 c2 c3 c4 c5 c6 c7 : ℚ} (hI : L2Inst W c1 
   have hwb' : |z * r - 1| ≤ 1 / 256 := hwb z hzlo hzhi
   obtain ⟨hWf, hWv⟩ := l2_w (F32.onGrid_val hx) fZ vZ hzx hz7 fR vR hr0' hnr hwb'
   have hw256 : |val (Z * RR - f64w wOne)| ≤ 1 / 256 := by rw [hWv]; exact hwb'
-  -- the polynomial, `t = p + Ll` and `y = s0 + t`
-  obtain ⟨fP, hP⟩ := l2Poly_spec hI hWf hw256
+  -- the tail `t ≈ p + Ll` and `y = s0 + t`
   have hℓ1 := Mathri.Real.abs_logb2_one_add_le hw256
-  have hPa : |val (l2PolyF W (Z * RR - f64w wOne))| ≤ 1 := by
-    have := abs_le_of_sub hP
-    have hη : η ≤ 1 / 2 ^ 200 := η_le
-    have hw0 := abs_nonneg (val (Z * RR - f64w wOne))
-    linarith
   have hll' : |val LL| ≤ 1 / 2 ^ 44 := by rw [vLl]; exact hll
-  obtain ⟨ft, et, at'⟩ := rn_add fP fLl hPa hll' (by norm_num)
+  obtain ⟨ft, at', p, hP, et⟩ := htl _ _ hWf hw256 fLl hll'
   have hs0a : |val (cvt64F kk - f64w w1024 + LH)| ≤ 151 := by
     rw [hs0v]
     have : |(k : ℝ)| ≤ 150 := by rw [abs_le]; constructor <;> exact_mod_cast (by omega)
@@ -259,13 +263,13 @@ theorem l2Ker_spec {W : L2Words} {c1 c2 c3 c4 c5 c6 c7 : ℚ} (hI : L2Inst W c1 
     by_cases hjo : j = iOne
     · obtain ⟨rfl, rfl, rfl⟩ := hone hjo
       push_cast at hWv hℓ et hs0v ⊢
-      refine l2Near_real hℓ hs0v ?_ hℓ1 hP (by simp; positivity) (by simp; positivity) et ey
+      refine l2NearA hℓ hs0v hA0 hA ?_ hℓ1 hP (by simp; positivity) (by simp; positivity) et ey
       have e1 : val (Z * RR - f64w wOne) = z - 1 := by rw [hWv]; ring
       rw [e1]; linarith
     · obtain ⟨h1, h2⟩ := hother hjo z hzlo hzhi
       have hℓ0 : 139 / 100 * (1 / 512) ≤ |Real.logb 2 z| := by
         have := mul_le_mul_of_nonneg_left h2 (by norm_num : (0 : ℝ) ≤ 139 / 100); linarith
-      refine l2Near_real hℓ hs0v ?_ hℓ1 hP ?_ ?_ et ey
+      refine l2NearA hℓ hs0v hA0 hA ?_ hℓ1 hP ?_ ?_ et ey
       · rw [hWv]; linarith
       · rw [le_div_iff₀ (by norm_num)]
         have := mul_le_mul_of_nonneg_right hll (by norm_num : (0 : ℝ) ≤ 2 ^ 30)
@@ -275,6 +279,41 @@ theorem l2Ker_spec {W : L2Words} {c1 c2 c3 c4 c5 c6 c7 : ℚ} (hI : L2Inst W c1 
         linarith [show (1 : ℝ) / 2 ^ 90 * 2 ^ 60 ≤ 139 / 100 * (1 / 512) by norm_num]
   · simp only [hn, ↓reduceIte]
     have hfar := Mathri.Real.logb2_far hpos (not_lt.1 hn)
-    exact l2Far_real hℓ hs0v hfar hw256 hℓ1 hP hll hlam et ey
+    exact l2FarA hℓ hs0v hfar hA0 hA hw256 hℓ1 hP hll hlam et ey
+
+set_option maxRecDepth 20000 in
+/-- **The kernel** against `log2 x`. -/
+theorem l2Ker_spec {W : L2Words} {c1 c2 c3 c4 c5 c6 c7 : ℚ} (hI : L2Inst W c1 c2 c3 c4 c5 c6 c7)
+    {x : Binary32} (hx : F32.Fin32 x) (hpos : 0 < F32.val x) :
+    Fin64 (l2KerF W x) ∧
+      |val (l2KerF W x) - Real.logb 2 (F32.val x)| ≤
+        (if |F32.val x - 1| < 1 / 32 then 7 else 7 / 4) * u * |Real.logb 2 (F32.val x)| + 8 * η := by
+  have htl : L2TailOK (l2PolyTail W) (35 / 10 / 2 ^ 53) := by
+    intro w ll hwf hw hlf hll
+    obtain ⟨fP, hP⟩ := l2Poly_spec hI hwf hw
+    have hPa : |val (l2PolyF W w)| ≤ 1 := by
+      have := abs_le_of_sub hP
+      have hη : η ≤ 1 / 2 ^ 200 := η_le
+      have hw0 := abs_nonneg (val w)
+      have hℓ1 := Mathri.Real.abs_logb2_one_add_le hw
+      linarith
+    obtain ⟨ft, et, -⟩ := rn_add fP hlf hPa hll (by norm_num)
+    refine ⟨ft, ?_, _, hP.trans (le_add_η2 _), et⟩
+    show |val (l2PolyF W w + ll)| ≤ 1
+    have hb1 := abs_le_of_sub et
+    have hη1 : η ≤ 1 / 2 := η_le.trans (by norm_num)
+    have hS : |val (l2PolyF W w) + val ll| ≤ 1 / 128 := by
+      have hℓ1 := Mathri.Real.abs_logb2_one_add_le hw
+      have := abs_le_of_sub hP
+      have hw0 := abs_nonneg (val w)
+      refine (abs_add_le _ _).trans ?_
+      linarith
+    have hu : u * |val (l2PolyF W w) + val ll| ≤ 1 * (1 / 128) :=
+      mul_le_mul (by rw [u_eq]; norm_num) hS (abs_nonneg _) (by norm_num)
+    exact hb1.trans ((add_le_add hS (add_le_add hu hη1)).trans (by norm_num))
+  obtain ⟨hf, hb⟩ := l2KerG_spec hI.tab (by norm_num) (by norm_num) htl hx hpos
+  refine ⟨hf, hb.trans (add_le_add_left (mul_le_mul_of_nonneg_right ?_ (abs_nonneg _)) _)⟩
+  rw [u_eq]
+  split_ifs <;> norm_num
 
 end Mathri.Log2

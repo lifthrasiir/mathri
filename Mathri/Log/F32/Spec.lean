@@ -98,6 +98,115 @@ theorem abs_log_le {x : Binary32} (hx : F32.Fin32 x) (hpos : 0 < F32.val x) :
   nlinarith only [this, abs_nonneg (Real.logb 2 (F32.val x)), Mathri.Real.log2_pos,
     abs_logb2_le hx hpos]
 
+/-- **The product by `RN(log 2)`**, for a kernel within `e·|ℓ2| + 8E` of `ℓ2`, `e ≤ 2^-20`: `y =
+RN(y2·L)` is within `(e + 7/4·u)·|ℓ2·Λ| + 7E` of `ℓ2·Λ`. -/
+theorem lf_errG {y2 ℓ2 L Λ y e E : ℝ} (hΛ1 : 6931 / 10000 < Λ) (hΛ2 : Λ < 6932 / 10000)
+    (hL : |L - Λ| ≤ 1 / 2 ^ 54) (he0 : 0 ≤ e) (he : e ≤ 1 / 2 ^ 20) (hE : 0 ≤ E)
+    (hb : |y2 - ℓ2| ≤ e * |ℓ2| + 8 * E)
+    (hy : |y - y2 * L| ≤ 1 / 2 ^ 53 * |y2 * L| + E) :
+    |y - ℓ2 * Λ| ≤ (e + 7 / 4 * (1 / 2 ^ 53)) * |ℓ2 * Λ| + 7 * E := by
+  set a := |ℓ2| with had
+  have ha : 0 ≤ a := abs_nonneg _
+  obtain ⟨l1, l2⟩ := abs_le.1 hL
+  have hL0 : 0 < L := by linarith only [l1, hΛ1]
+  have hL7 : L ≤ 7 / 10 := by linarith only [l2, hΛ2]
+  have hΛ0 : 0 < Λ := by linarith only [hΛ1]
+  have hy2 : |y2| ≤ a + (e * a + 8 * E) := by
+    have := abs_sub_abs_le_abs_sub y2 ℓ2; linarith only [this, hb]
+  have hℓΛ : |ℓ2 * Λ| = a * Λ := by rw [abs_mul, abs_of_pos hΛ0]
+  rw [hℓΛ]
+  have e1 : y - ℓ2 * Λ = (y - y2 * L) + (y2 - ℓ2) * L + ℓ2 * (L - Λ) := by ring
+  rw [e1]
+  refine (abs_add_three _ _ _).trans ?_
+  rw [abs_mul, abs_mul, abs_of_pos hL0, ← had]
+  rw [abs_mul, abs_of_pos hL0] at hy
+  -- the products with `L ≤ Λ + 2^-54`, `L ≤ 7/10`
+  have hea : e * a ≤ 1 / 2 ^ 20 * a := mul_le_mul_of_nonneg_right he ha
+  have hy2L : |y2| * L ≤ (a + (e * a + 8 * E)) * L := mul_le_mul_of_nonneg_right hy2 hL0.le
+  have hX : (a + (e * a + 8 * E)) * L ≤ (a + e * a) * Λ + (a + e * a) * (1 / 2 ^ 54) + 8 * E * (7 / 10) := by
+    have h1 : (a + e * a) * L ≤ (a + e * a) * (Λ + 1 / 2 ^ 54) :=
+      mul_le_mul_of_nonneg_left (by linarith only [l2]) (by positivity)
+    have h2 : 8 * E * L ≤ 8 * E * (7 / 10) := mul_le_mul_of_nonneg_left hL7 (by positivity)
+    nlinarith only [h1, h2]
+  have t2 : |y2 - ℓ2| * L ≤ (e * a + 8 * E) * L := mul_le_mul_of_nonneg_right hb hL0.le
+  have t2' : (e * a + 8 * E) * L ≤ e * a * Λ + e * a * (1 / 2 ^ 54) + 8 * E * (7 / 10) := by
+    have h1 : e * a * L ≤ e * a * (Λ + 1 / 2 ^ 54) :=
+      mul_le_mul_of_nonneg_left (by linarith only [l2]) (by positivity)
+    have h2 : 8 * E * L ≤ 8 * E * (7 / 10) := mul_le_mul_of_nonneg_left hL7 (by positivity)
+    nlinarith only [h1, h2]
+  have t3 : a * |L - Λ| ≤ a * (1 / 2 ^ 54) := mul_le_mul_of_nonneg_left hL ha
+  -- `a ≤ a·Λ/0.69` and `e·a·Λ ≤ 2^-20·a·Λ`
+  have haΛ : 6931 / 10000 * a ≤ a * Λ := by nlinarith only [hΛ1, ha]
+  have heaΛ : e * a * Λ ≤ 1 / 2 ^ 20 * (a * Λ) := by
+    have := mul_le_mul_of_nonneg_right hea hΛ0.le; linarith only [this]
+  have e2 : (e + 7 / 4 * (1 / 2 ^ 53)) * (a * Λ) = e * a * Λ + 7 / 4 * (1 / 2 ^ 53) * (a * Λ) := by
+    ring
+  rw [e2]
+  have hea0 : 0 ≤ e * a := mul_nonneg he0 ha
+  nlinarith only [hy, hy2L, hX, t2, t2', t3, haΛ, heaΛ, hea, hea0, ha, hE]
+
+/-- `log` at the positive finite binary32 values, as `Mathri.Log2.l2Shell_faithful` needs it. -/
+theorem log_ok (x : Binary32) (hx : F32.Fin32 x) (hpos : 0 < F32.val x) :
+    |Real.log (F32.val x)| ≤ 150 ∧ (F32.val x = 1 → Real.log (F32.val x) = 0) ∧
+      (F32.val x ≠ 1 → 1 / 2 ^ 26 ≤ |Real.log (F32.val x)|) := by
+  refine ⟨(abs_log_le hx hpos).trans (by norm_num), fun h => by rw [h, Real.log_one], fun h1 => ?_⟩
+  set X := F32.val x with hXd
+  have hd := f32_sub_one (F32.onGrid_val hx) h1
+  have hℓ2lo : 139 / 100 * 2 ^ (-24 : ℤ) ≤ |Real.logb 2 X| ∨ 1 / 32 ≤ |Real.logb 2 X| := by
+    by_cases hn : |X - 1| < 1 / 32
+    · left
+      have hℓn := Mathri.Real.logb2_near hpos (by linarith [(abs_lt.1 hn).2])
+      have := mul_le_mul_of_nonneg_left hd (by norm_num : (0 : ℝ) ≤ 139 / 100); linarith
+    · right; exact Mathri.Real.logb2_far hpos (not_lt.1 hn)
+  rw [Mathri.Real.log_eq_logb2, abs_mul, abs_of_pos Mathri.Real.log2_pos]
+  have h2 := Mathri.Real.log2_gt
+  have : (1 / 2 ^ 26 : ℝ) ≤ |Real.logb 2 X| * (6931 / 10000) := by
+    rcases hℓ2lo with h | h
+    · have : (1 / 2 ^ 26 : ℝ) ≤ 139 / 100 * 2 ^ (-24 : ℤ) * (6931 / 10000) := by norm_num
+      nlinarith only [this, h]
+    · nlinarith only [h]
+  nlinarith only [this, h2, abs_nonneg (Real.logb 2 X)]
+
+/-- **Faithful**, for any binary64 kernel of `log2` within `e·|log2 x| + 8η` with `e ≤ 0.6·2^-26`,
+times `RN(log 2)`, with no exceptions. -/
+theorem lfShell_faithful {ker : Binary32 → Binary64} {e : ℝ} (he0 : 0 ≤ e)
+    (he : e ≤ 6 / 10 / 2 ^ 26)
+    (hk : ∀ x : Binary32, F32.Fin32 x → 0 < F32.val x → Fin64 (ker x) ∧
+      |val (ker x) - Real.logb 2 (F32.val x)| ≤ e * |Real.logb 2 (F32.val x)| + 8 * η) :
+    LogSpec32 (l2Shell (fun x => ker x * f64w wLn2) []) 0 := by
+  obtain ⟨fL, hL⟩ := ln2w_spec
+  refine ⟨fun x hx hpos => l2Shell_faithful (e := e + 7 / 4 * (1 / 2 ^ 53))
+    (by linarith only [he]) log_ok (fun x hx hpos => ?_) hx hpos, l2Shell_ends _ []⟩
+  obtain ⟨hf, hb⟩ := hk x hx hpos
+  set ℓ2 := Real.logb 2 (F32.val x) with hℓd
+  set y2 := val (ker x) with hy2d
+  set L := val (f64w wLn2) with hLd
+  have hℓ150 : |ℓ2| ≤ 150 := abs_logb2_le hx hpos
+  have hη0 : 0 ≤ η := by positivity
+  have hη1 : η ≤ 1 / 8 := η_le.trans (by norm_num)
+  have hy2 : |y2| ≤ 152 := by
+    have := abs_sub_abs_le_abs_sub y2 ℓ2
+    have : e * |ℓ2| ≤ 1 / 2 ^ 26 * 150 := mul_le_mul (by linarith only [he]) hℓ150 (abs_nonneg _)
+      (by norm_num)
+    generalize η = E at hb hη1
+    linarith
+  have hL1 : |L| ≤ 1 := by
+    have := abs_sub_abs_le_abs_sub L (Real.log 2)
+    rw [abs_of_pos Mathri.Real.log2_pos] at this
+    linarith only [this, hL, Mathri.Real.log2_lt]
+  have hfm : Fin64 (ker x * f64w wLn2) := mul_fin hf fL (by
+    rw [abs_mul]
+    have : |y2| * |L| ≤ 152 * 1 := mul_le_mul hy2 hL1 (abs_nonneg _) (by norm_num)
+    exact this.trans (by norm_num))
+  have hym : |val (ker x * f64w wLn2) - y2 * L| ≤ 1 / 2 ^ 53 * |y2 * L| + η := by
+    rw [mul_val hfm, show (1 : ℝ) / 2 ^ 53 = u by norm_num]; exact roundAt_err _
+  have hE := lf_errG Mathri.Real.log2_gt Mathri.Real.log2_lt hL he0 (by linarith only [he]) hη0
+    hb hym
+  rw [← Mathri.Real.log_eq_logb2] at hE
+  refine ⟨hfm, hE.trans ?_⟩
+  generalize η = E at hη0 ⊢
+  linarith only [hη0]
+
 /-- The kernel, rounded to binary32: finite, the rounding of the kernel's value, and either within
 the axiom's margin of `log x` or, at `x = 1`, rounding to `0 = log 1`. -/
 theorem lfMain {W : L2Words} {c1 c2 c3 c4 c5 c6 c7 : ℚ} (hI : L2Inst W c1 c2 c3 c4 c5 c6 c7)
