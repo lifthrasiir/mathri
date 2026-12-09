@@ -34,14 +34,12 @@ theorem roundAt_exp_tiny64 {x : ℝ} (h : |x| < 1 / 2 ^ 56) : Model.roundAt fmt 
     (by rw [zpow_zero]; linarith only [d1.2, ht'.2])
   rwa [zpow_zero] at this
 
-/-- **`cr` is correctly rounded.** -/
-theorem efCRF64_spec {E : E64eWords} {inv : ℚ} {M : ℕ} {l2l c3 c4 : ℚ}
-    (hI : Ef64Inst E inv M l2l c3 c4) {acc : BitVec 64 → Binary64} (hA : ExpAccSpec64 acc) :
-    ExpSpec64CR (efCRF64 E acc) := by
+/-- **`cr` is correctly rounded**, around any kernel that meets `E64KerOK`. -/
+theorem efCRFG_spec {ker : Ker64} (hK : EfKerGood ker) {acc : BitVec 64 → Binary64}
+    (hA : ExpAccSpec64 acc) : ExpSpec64CR (e64ShellG wHiE64 wLoE64 (e64CRMainG wSubE64 ker acc)) := by
   refine ⟨fun x hx hhi => ?_, efShell_ends _⟩
   have hL := Mathri.Real.log2_pos
-  unfold efCRF64
-  rcases efShell_fin (e64CRMainG wSubE64 (efKer64 E) acc) hx hhi with
+  rcases efShell_fin (e64CRMainG wSubE64 ker acc) hx hhi with
     ⟨hl, he⟩ | ⟨ht, he⟩ | ⟨hl, hX, ht, he⟩
   · rw [he, Mathri.Real.exp_eq_two_rpow,
       roundAt_two_rpow_m1075 (by rw [div_le_iff₀ hL]; exact hl)]
@@ -51,7 +49,13 @@ theorem efCRF64_spec {E : E64eWords} {inv : ℚ} {M : ℕ} {l2l c3 c4 : ℚ}
     have hhi' : val x / Real.log 2 ≤ 1024 - 1 / 2 ^ 45 := by rw [div_le_iff₀ hL]; exact hX
     have hA' := hA x hx hl hX ht
     rw [Mathri.Real.exp_eq_two_rpow] at hA' ⊢
-    exact e64CRMainG_spec (efKer64_spec hI hx hl hhi) hhi' (wordE_sub_iff hx ht) hA'
+    exact e64CRMainG_spec (hK x hx hl hhi) hhi' (wordE_sub_iff hx ht) hA'
+
+/-- **`cr` is correctly rounded.** -/
+theorem efCRF64_spec {E : E64eWords} {inv : ℚ} {M : ℕ} {l2l c3 c4 : ℚ}
+    (hI : Ef64Inst E inv M l2l c3 c4) {acc : BitVec 64 → Binary64} (hA : ExpAccSpec64 acc) :
+    ExpSpec64CR (efCRF64 E acc) :=
+  efCRFG_spec (fun _ hx hl hhi => efKer64_spec hI hx hl hhi) hA
 
 /-- **`cr` as a program is correctly rounded**, for an accurate path program that computes
 `accF`. -/

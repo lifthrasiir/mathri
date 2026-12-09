@@ -100,7 +100,11 @@ def forExp2P0 (_ : Mathri.Exp2.CertifiedExp2) : Option Mathri.Exp2.CertifiedExp2
 def forExp2CR (_ : Mathri.Exp2.CertifiedExp2CR) : Option Mathri.Exp2.CertifiedExp2CR :=
   some Mathri.Exp2.F64.Inst.crNoFma
 
-/-- The binary64 `exp_cr`'s variant: the accurate path alone. -/
+/-- The binary64 `exp_p0`'s variant: the reduction and the table product without FMA. -/
+def forExpP0 (_ : Mathri.Exp.CertifiedExp) : Option Mathri.Exp.CertifiedExp :=
+  some Mathri.Exp.F64.Inst.p0NoFma
+
+/-- The binary64 `exp_cr`'s variant: the reduction and the table product without FMA. -/
 def forExpCR (_ : Mathri.Exp.CertifiedExpCR) : Option Mathri.Exp.CertifiedExpCR :=
   some Mathri.Exp.F64.Inst.crNoFma
 

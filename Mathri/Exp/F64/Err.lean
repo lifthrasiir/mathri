@@ -18,15 +18,15 @@ argument), `sex` the exact polynomial; each other hypothesis is one operation. -
 theorem ef64Main_real {th tl T z s sex Ez tz m fl : ℝ}
     (h1 : 1 ≤ th)
     (htl : |tl| ≤ (1 + 2 * th) / 2 ^ 53 + 1 / 2 ^ 100)
-    (hH : |th + tl - T| ≤ 1 / 2 ^ 96)
+    (hH : |th + tl - T| ≤ 1 / 2 ^ 70)
     (hz : |z| ≤ 7 / 81920)
     (hss : |s - sex| ≤ 1 / 2 ^ 66)
     (hsa : |sex| ≤ 1 / 20000)
     (hE : |z * (1 + sex) - Ez| ≤ 3 / 2 ^ 68)
     (eA : |tz - th * z| ≤ 1 / 9007199254740992 * |th * z| + 1 / 2 ^ 200)
     (eA' : |tz - th * z| ≤ 1 / 2 ^ 66 + 1 / 2 ^ 200)
-    (eC : |m - tz * (1 + s)| ≤ 1 / 9007199254740992 * |tz * (1 + s)| + 1 / 2 ^ 200)
-    (eC' : |tz * (1 + s)| ≤ 1 / 8192 → |m - tz * (1 + s)| ≤ 1 / 2 ^ 67 + 1 / 2 ^ 200)
+    (eC : |m - tz * (1 + s)| ≤ 1 / 9007199254740992 * |tz * (1 + s)| + 1 / 2 ^ 78)
+    (eC' : |tz * (1 + s)| ≤ 1 / 8192 - 1 / 2 ^ 70 → |m - tz * (1 + s)| ≤ 1 / 2 ^ 67 + 1 / 2 ^ 78)
     (eD : |fl - (m + tl)| ≤ 1 / 9007199254740992 * |m + tl| + 1 / 2 ^ 200)
     (eD' : |m + tl| ≤ 1 / 8192 → |fl - (m + tl)| ≤ 1 / 2 ^ 67 + 1 / 2 ^ 200) :
     |th + fl - T * (1 + Ez)| ≤ 44 / 2 ^ 69 * (T * (1 + Ez)) ∧
@@ -49,10 +49,10 @@ theorem ef64Main_real {th tl T z s sex Ez tz m fl : ℝ}
   have htzP : |tz * P| ≤ (th * (7 / 81920) * (1 + 1 / 2 ^ 53) + 1 / 2 ^ 200) * (20002 / 20000) :=
     pm htz hPa'
   have hma : |m| ≤ (th * (7 / 81920) * (1 + 1 / 2 ^ 53) + 1 / 2 ^ 200) * (20002 / 20000) *
-      (1 + 1 / 2 ^ 53) + 1 / 2 ^ 200 := by
+      (1 + 1 / 2 ^ 53) + 1 / 2 ^ 78 := by
     have := abs_le_of_sub eC; linarith only [this, htzP]
   have hmtl : |m + tl| ≤ (th * (7 / 81920) * (1 + 1 / 2 ^ 53) + 1 / 2 ^ 200) * (20002 / 20000) *
-      (1 + 1 / 2 ^ 53) + 1 / 2 ^ 200 + ((1 + 2 * th) / 2 ^ 53 + 1 / 2 ^ 100) :=
+      (1 + 1 / 2 ^ 53) + 1 / 2 ^ 78 + ((1 + 2 * th) / 2 ^ 53 + 1 / 2 ^ 100) :=
     (abs_add_le _ _).trans (by linarith only [hma, htl])
   have X1 : |(tz - th * z) * P| ≤ (1 / 2 ^ 53 * (th * (7 / 81920)) + 1 / 2 ^ 200) * (20002 / 20000) :=
     pm (by linarith only [eA, hzth]) hPa'
@@ -62,11 +62,11 @@ theorem ef64Main_real {th tl T z s sex Ez tz m fl : ℝ}
     rw [abs_mul, abs_of_pos (show (0 : ℝ) < th by linarith only [h1])]
     exact mul_le_mul_of_nonneg_left hE (by linarith only [h1])
   have hEz1 : |1 + Ez| ≤ 1 + 1 / 11600 := (abs_add_le _ _).trans (by norm_num; linarith only [hEz])
-  have X4 : |(th + tl - T) * (1 + Ez)| ≤ 1 / 2 ^ 96 * (1 + 1 / 11600) := pm hH hEz1
+  have X4 : |(th + tl - T) * (1 + Ez)| ≤ 1 / 2 ^ 70 * (1 + 1 / 11600) := pm hH hEz1
   have X5 : |tl * Ez| ≤ ((1 + 2 * th) / 2 ^ 53 + 1 / 2 ^ 100) * (1 / 11600) := pm htl hEz
   have e : th + fl - T * (1 + Ez) = (fl - (m + tl)) + (m - tz * P) + (tz - th * z) * P +
       th * z * (P - Pex) + th * (z * Pex - Ez) + (th + tl - T) * (1 + Ez) - tl * Ez := by ring
-  have hT : th - (1 + 2 * th) / 2 ^ 53 - 1 / 2 ^ 100 - 1 / 2 ^ 96 ≤ T := by
+  have hT : th - (1 + 2 * th) / 2 ^ 53 - 1 / 2 ^ 100 - 1 / 2 ^ 70 ≤ T := by
     have a1 := (abs_le.1 hH).2; have a2 := (abs_le.1 htl).1; linarith only [a1, a2]
   have hT0 : 0 ≤ T := by linarith only [hT, h1]
   have hTE : T * (1 - 1 / 11600) ≤ T * (1 + Ez) := by
@@ -178,7 +178,7 @@ theorem ef64Approx {z c3 c4 : ℝ} (hz : |z| ≤ 7 / 81920) (hc3 : |c3 - 1 / 6| 
   linarith only [t1, t2, hb', h5, b3, b4]
 
 /-- The computed `z` against the exact `zt`: `e^z - e^zt` is about `z - zt`. -/
-theorem ef64_hE {z zt Pex : ℝ} (hzz : |z - zt| ≤ 1 / 2 ^ 67 + 1 / 2 ^ 96) (hzt : |zt| ≤ 1 / 8192)
+theorem ef64_hE {z zt Pex : ℝ} (hzz : |z - zt| ≤ 1 / 2 ^ 67 + 1 / 2 ^ 72) (hzt : |zt| ≤ 1 / 8192)
     (hA : |z * Pex - (Real.exp z - 1)| ≤ 1 / 2 ^ 72) :
     |z * Pex - (Real.exp zt - 1)| ≤ 3 / 2 ^ 68 := by
   set d := z - zt with hdd
@@ -199,7 +199,7 @@ theorem ef64_hE {z zt Pex : ℝ} (hzz : |z - zt| ≤ 1 / 2 ^ 67 + 1 / 2 ^ 96) (h
     rw [abs_one] at this; linarith only [this, ‹|Real.exp zt - 1| ≤ _›, hzt]
   have e2 : Real.exp z - Real.exp zt = Real.exp zt * (Real.exp d - 1) := by
     rw [hdd, mul_sub, ← Real.exp_add]; ring_nf
-  have hdiff : |Real.exp z - Real.exp zt| ≤ (1 + 1 / 4096) * ((1 / 2 ^ 67 + 1 / 2 ^ 96) *
+  have hdiff : |Real.exp z - Real.exp zt| ≤ (1 + 1 / 4096) * ((1 / 2 ^ 67 + 1 / 2 ^ 72) *
       (1 + 1 / 2 ^ 66)) := by
     rw [e2]
     exact pm hezt (hed.trans (mul_le_mul_of_nonneg_right hzz (by norm_num)))

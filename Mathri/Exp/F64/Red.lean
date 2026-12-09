@@ -195,17 +195,15 @@ theorem ef64_zt {X L Y : ℝ} {k : ℤ} (hL1 : 6931 / 10000 < L) (hL2 : L < 6932
 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 1000000 in
-/-- **The reduction.** -/
-theorem ef64_red {E : E64eWords} {inv : ℚ} {M : ℕ} {l2l : ℚ} (hR : Ef64RedInst E inv M l2l)
+/-- The integer `k` of the reduction, with `kd = k`, and the real bounds on `x - k·log 2/4096`. -/
+theorem ef64_k {E : E64eWords} {inv : ℚ} {M : ℕ} {l2l : ℚ} (hR : Ef64RedInst E inv M l2l)
     {x : Binary64} (hx : Fin64 x) (hlo : -1075 * Real.log 2 < val x)
     (hhi : val x < 1024 * Real.log 2) :
-    ∃ k : ℤ, -4403200 ≤ k ∧ k ≤ 4194304 ∧
-      Fin64 (ExecFloat.Binary.fma (-(x * d64 E.wInv + d64 wSH52 - d64 wSH52)) (d64 E.wL2L)
-        (ExecFloat.Binary.fma (-(x * d64 E.wInv + d64 wSH52 - d64 wSH52)) (d64 E.wL2H) x)) ∧
-      |val (ExecFloat.Binary.fma (-(x * d64 E.wInv + d64 wSH52 - d64 wSH52)) (d64 E.wL2L)
-        (ExecFloat.Binary.fma (-(x * d64 E.wInv + d64 wSH52 - d64 wSH52)) (d64 E.wL2H) x)) -
-          (val x - k * Real.log 2 / 4096)| ≤ 1 / 2 ^ 67 + 1 / 2 ^ 96 ∧
+    ∃ k : ℤ, -4403200 ≤ k ∧ k ≤ 4194304 ∧ |(k : ℝ)| ≤ 4408863 ∧
+      Fin64 (x * d64 E.wInv + d64 wSH52 - d64 wSH52) ∧
+      val (x * d64 E.wInv + d64 wSH52 - d64 wSH52) = k ∧
       |val x - k * Real.log 2 / 4096| ≤ 6932 / 10000 / 4096 * (1 / 2 + 1 / 2 ^ 29) ∧
+      (k ≠ 0 → 1 / 16384 ≤ |val x|) ∧
       |(k : ℝ) - 4096 * (val x / Real.log 2)| ≤ 1 / 2 + 1 / 2 ^ 29 ∧
       (ExecFloat.Binary.toNatBits (x * d64 E.wInv + d64 wSH52) : ℤ) % 4503599627370496 =
         2251799813685248 + k := by
@@ -259,6 +257,38 @@ theorem ef64_red {E : E64eWords} {inv : ℚ} {M : ℕ} {l2l : ℚ} (hR : Ef64Red
     have : k < (4194305 : ℤ) := by exact_mod_cast this
     omega
   obtain ⟨hzt, hbig⟩ := ef64_zt hL1 hL2 hY hk
+  exact ⟨k, hk1, hk2, hka, hkdf, hkdv, hzt, hbig, hk, hmod⟩
+
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 1000000 in
+/-- **The reduction.** -/
+theorem ef64_red {E : E64eWords} {inv : ℚ} {M : ℕ} {l2l : ℚ} (hR : Ef64RedInst E inv M l2l)
+    {x : Binary64} (hx : Fin64 x) (hlo : -1075 * Real.log 2 < val x)
+    (hhi : val x < 1024 * Real.log 2) :
+    ∃ k : ℤ, -4403200 ≤ k ∧ k ≤ 4194304 ∧
+      Fin64 (ExecFloat.Binary.fma (-(x * d64 E.wInv + d64 wSH52 - d64 wSH52)) (d64 E.wL2L)
+        (ExecFloat.Binary.fma (-(x * d64 E.wInv + d64 wSH52 - d64 wSH52)) (d64 E.wL2H) x)) ∧
+      |val (ExecFloat.Binary.fma (-(x * d64 E.wInv + d64 wSH52 - d64 wSH52)) (d64 E.wL2L)
+        (ExecFloat.Binary.fma (-(x * d64 E.wInv + d64 wSH52 - d64 wSH52)) (d64 E.wL2H) x)) -
+          (val x - k * Real.log 2 / 4096)| ≤ 1 / 2 ^ 67 + 1 / 2 ^ 96 ∧
+      |val x - k * Real.log 2 / 4096| ≤ 6932 / 10000 / 4096 * (1 / 2 + 1 / 2 ^ 29) ∧
+      |(k : ℝ) - 4096 * (val x / Real.log 2)| ≤ 1 / 2 + 1 / 2 ^ 29 ∧
+      (ExecFloat.Binary.toNatBits (x * d64 E.wInv + d64 wSH52) : ℤ) % 4503599627370496 =
+        2251799813685248 + k := by
+  obtain ⟨k, hk1, hk2, hka, hkdf, hkdv, hzt, hbig, hk, hmod⟩ := ef64_k hR hx hlo hhi
+  set X := val x with hXd
+  set L := Real.log 2 with hLd
+  set kd := x * d64 E.wInv + d64 wSH52 - d64 wSH52 with hkdd
+  have hdec := hR.dec
+  simp only [Bool.and_eq_true] at hdec
+  obtain ⟨⟨-, d2⟩, d3⟩ := hdec
+  obtain ⟨fH, vH⟩ := of_decodes d2
+  obtain ⟨fL, vL⟩ := of_decodes d3
+  push_cast at vH
+  obtain ⟨-, hl2⟩ := ef64_consts hR.inv hR.l2
+  rw [← hLd] at hl2
+  have hl2l : |(l2l : ℝ)| ≤ 1 / 2 ^ 67 := by
+    have := (Rat.cast_le (K := ℝ)).2 hR.l2l_le; push_cast at this; exact this
   -- zh = x - k·L2H, exactly
   have hkdn : val (-kd) = -k := by rw [val_neg hkdf, hkdv]
   have hdl : |(k : ℝ) * (L / 4096 - ((M : ℝ) / 2 ^ 65 + l2l))| ≤ 4408863 * (1 / 2 ^ 120) := by

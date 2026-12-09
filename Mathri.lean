@@ -33,13 +33,15 @@ import Mathri.Exp.F64.CR.AccRed
 import Mathri.Exp.F64.CR.AccSpec
 import Mathri.Exp.F64.CR.LinAcc
 import Mathri.Exp.F64.CR.LinRed
-import Mathri.Exp.F64.CR.NoFma
 import Mathri.Exp.F64.CR.Spec
 import Mathri.Exp.F64.CR.TMD
 import Mathri.Exp.F64.Err
 import Mathri.Exp.F64.Fn
 import Mathri.Exp.F64.Inst
 import Mathri.Exp.F64.Kernel
+import Mathri.Exp.F64.NoFma
+import Mathri.Exp.F64.NoFma.Kernel
+import Mathri.Exp.F64.NoFma.Red
 import Mathri.Exp.F64.P1.Fn
 import Mathri.Exp.F64.P1.Kernel
 import Mathri.Exp.F64.P1.Red
@@ -69,7 +71,6 @@ import Mathri.Exp2.F64.CR.LinAcc
 import Mathri.Exp2.F64.CR.LinKernel
 import Mathri.Exp2.F64.CR.LinOut
 import Mathri.Exp2.F64.CR.LinRed
-import Mathri.Exp2.F64.CR.NoFma
 import Mathri.Exp2.F64.CR.Spec
 import Mathri.Exp2.F64.CR.TMD
 import Mathri.Exp2.F64.Data

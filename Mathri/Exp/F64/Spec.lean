@@ -188,17 +188,21 @@ theorem exp_le_m1075 {X : ℝ} (h : X ≤ -1075 * Real.log 2) : Real.exp X ≤ 2
     _ = 2 ^ (-1075 : ℤ) := by
       rw [← Real.rpow_intCast, Real.rpow_def_of_pos (by norm_num)]; push_cast; ring_nf
 
+/-- What `p0` and `cr` need of a kernel: `E64KerOK` on `x/log 2` for every input the shell leaves. -/
+def EfKerGood (ker : Ker64) : Prop :=
+  ∀ x : Binary64, Fin64 x → -1075 * Real.log 2 < val x → val x < 1024 * Real.log 2 →
+    E64KerOK (val x / Real.log 2) (ker x)
+
 set_option maxRecDepth 100000 in
-/-- **`p0` is faithful.** -/
-theorem efF64_spec {E : E64eWords} {inv : ℚ} {M : ℕ} {l2l c3 c4 : ℚ}
-    (hI : Ef64Inst E inv M l2l c3 c4) : ExpSpec64 (efF64 E) 0 := by
+/-- **`p0` is faithful**, around any kernel that meets `E64KerOK`. -/
+theorem efFG_spec {ker : Ker64} (hK : EfKerGood ker) :
+    ExpSpec64 (e64ShellG wHiE64 wLoE64 (e64MainG wSubE64 ker)) 0 := by
   refine ⟨fun x hx hhi => ?_, efShell_ends _⟩
   rw [zpow_zero, one_mul]
   have hu := ulp64_ge_min (Real.exp (val x))
   have h0 := Real.exp_pos (val x)
   have hL := Mathri.Real.log2_pos
-  unfold efF64
-  rcases efShell_fin (e64MainG wSubE64 (efKer64 E)) hx hhi with
+  rcases efShell_fin (e64MainG wSubE64 ker) hx hhi with
     ⟨hl, he⟩ | ⟨ht, he⟩ | ⟨hl, hX, ht, he⟩
   · rw [he]
     obtain ⟨fz, vz⟩ := zero64_spec
@@ -222,8 +226,13 @@ theorem efF64_spec {E : E64eWords} {inv : ℚ} {M : ℕ} {l2l c3 c4 : ℚ}
   · rw [he]
     have hlo : -1075 < val x / Real.log 2 := by rw [lt_div_iff₀ hL]; exact hl
     have hhi' : val x / Real.log 2 ≤ 1024 - 1 / 2 ^ 45 := by rw [div_le_iff₀ hL]; exact hX
-    have := e64MainG_spec (efKer64_spec hI hx hl hhi) hlo hhi' (wordE_sub_iff hx ht)
+    have := e64MainG_spec (hK x hx hl hhi) hlo hhi' (wordE_sub_iff hx ht)
     rwa [← Mathri.Real.exp_eq_two_rpow] at this
+
+/-- **`p0` is faithful.** -/
+theorem efF64_spec {E : E64eWords} {inv : ℚ} {M : ℕ} {l2l c3 c4 : ℚ}
+    (hI : Ef64Inst E inv M l2l c3 c4) : ExpSpec64 (efF64 E) 0 :=
+  efFG_spec fun _ hx hl hhi => efKer64_spec hI hx hl hhi
 
 /-- **`p0` as a program is faithful.** -/
 theorem efFn64_spec {E : E64eWords} {inv : ℚ} {M : ℕ} {l2l c3 c4 : ℚ}

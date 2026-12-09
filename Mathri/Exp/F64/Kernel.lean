@@ -26,12 +26,12 @@ structure Ef64Inst (E : E64eWords) (inv : ℚ) (M : ℕ) (l2l c3 c4 : ℚ) : Pro
 
 set_option maxHeartbeats 1000000 in
 /-- The polynomial `q = z·(C2 + z·(C3 + z·C4))`: finite, within `2^-66` of the exact one, and that
-within `3·2^-68` of `e^zt - 1` for `zt` within `2^-67 + 2^-96` of `z`. -/
+within `3·2^-68` of `e^zt - 1` for `zt` within `2^-67 + 2^-72` of `z`. -/
 theorem ef64Poly {E : E64eWords} {c3 c4 : ℚ}
     (hdec : (decodes E.wC2 (1 / 2) && decodes E.wC3 c3 && decodes E.wC4 c4) = true)
     (hc3 : |c3 - 1 / 6| ≤ 1 / 2 ^ 50) (hc4 : |c4 - 1 / 24| ≤ 1 / 2 ^ 50)
     {z : Binary64} (hzf : Fin64 z) (hz : |val z| ≤ 7 / 81920) {zt : ℝ}
-    (hzz : |val z - zt| ≤ 1 / 2 ^ 67 + 1 / 2 ^ 96) (hzt : |zt| ≤ 1 / 8192) :
+    (hzz : |val z - zt| ≤ 1 / 2 ^ 67 + 1 / 2 ^ 72) (hzt : |zt| ≤ 1 / 8192) :
     Fin64 (z * (d64 E.wC2 + z * (d64 E.wC3 + z * d64 E.wC4))) ∧
       |val (z * (d64 E.wC2 + z * (d64 E.wC3 + z * d64 E.wC4))) -
         (1 / 2 * val z + c3 * val z ^ 2 + c4 * val z ^ 3)| ≤ 1 / 2 ^ 66 ∧
@@ -71,7 +71,7 @@ set_option maxHeartbeats 1000000 in
 theorem ef64Fl {th tl z q : Binary64} {T sex Ez : ℝ} (fth : Fin64 th) (ftl : Fin64 tl)
     (fz : Fin64 z) (fq : Fin64 q) (h1 : 1 ≤ val th) (h2 : val th ≤ 2)
     (htl : |val tl| ≤ (1 + 2 * val th) / 2 ^ 53 + 1 / 2 ^ 100)
-    (hH : |val th + val tl - T| ≤ 1 / 2 ^ 96) (hz : |val z| ≤ 7 / 81920)
+    (hH : |val th + val tl - T| ≤ 1 / 2 ^ 70) (hz : |val z| ≤ 7 / 81920)
     (hss : |val q - sex| ≤ 1 / 2 ^ 66) (hsa : |sex| ≤ 1 / 20000)
     (hE : |val z * (1 + sex) - Ez| ≤ 3 / 2 ^ 68) :
     Fin64 (ExecFloat.Binary.fma (th * z) q (th * z) + tl) ∧
@@ -114,7 +114,8 @@ theorem ef64Fl {th tl z q : Binary64} {T sex Ez : ℝ} (fth : Fin64 th) (ftl : F
       |val (ExecFloat.Binary.fma (th * z) q (th * z) + tl) -
         (val (ExecFloat.Binary.fma (th * z) q (th * z)) + val tl)| ≤ 1 / 2 ^ 67 + 1 / 2 ^ 200 :=
     fun h => by rw [add_val g3]; exact rnd_m13 h
-  obtain ⟨r1, r2⟩ := ef64Main_real h1 htl hH hz hss hsa hE (weaken_η e1) e1' e2 e2'
+  obtain ⟨r1, r2⟩ := ef64Main_real h1 htl hH hz hss hsa hE (weaken_η e1) e1' (e2.trans (by norm_num))
+    (fun h => (e2' (by linarith only [h])).trans (by norm_num))
     (weaken_η e3) e3'
   exact ⟨g3, r1, r2⟩
 
@@ -152,8 +153,8 @@ theorem efKer64_spec {E : E64eWords} {inv : ℚ} {M : ℕ} {l2l c3 c4 : ℚ}
   have hz : |val z| ≤ 7 / 81920 := by
     have := abs_le_of_sub hzz; linarith only [this, hzt]
   have hzt' : |zt| ≤ 1 / 8192 := by linarith only [hzt]
-  obtain ⟨fq, hss, hsa, hE⟩ := ef64Poly hI.dec hI.c3 hI.c4 hzf hz hzz hzt'
-  obtain ⟨ffl, hfl, hfla⟩ := ef64Fl fth ftl hzf fq h1 h2 htl hH hz hss hsa hE
+  obtain ⟨fq, hss, hsa, hE⟩ := ef64Poly hI.dec hI.c3 hI.c4 hzf hz (hzz.trans (by norm_num)) hzt'
+  obtain ⟨ffl, hfl, hfla⟩ := ef64Fl fth ftl hzf fq h1 h2 htl (hH.trans (by norm_num)) hz hss hsa hE
   -- `x/log 2 - ie = i0/64 + i1/4096 + zt/log 2`
   have hL0 : 0 < Real.log 2 := Mathri.Real.log2_pos
   have hkr : (k : ℝ) = 4096 * ie + 64 * i0 + i1 := by rw [hk]; push_cast; ring

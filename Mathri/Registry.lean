@@ -215,7 +215,7 @@ def exp2 : Fam where
 
 def exp : Fam where
   F := Exp.exp
-  ladder := [sole Exp.ofExp Exp.F64.Inst.p1, sole Exp.ofExp Exp.F64.Inst.p0,
+  ladder := [sole Exp.ofExp Exp.F64.Inst.p1, mem Exp.ofExp NoFma.forExpP0 Exp.F64.Inst.p0,
     mem Exp.ofExpCR NoFma.forExpCR Exp.F64.Inst.cr]
 
 def log2 : Fam where
