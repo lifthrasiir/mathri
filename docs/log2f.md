@@ -6,19 +6,23 @@ On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for
 
 | Function | Latency / throughput (ns) |
 |---|---|
-| libm `log2f` | 10.0 / 1.4 |
-| `mathri_log2f_cr` | 16.4 / 2.5 |
-| `mathri_log2f_cr_x4` | 20.1 / 1.5 |
-| `mathri_log2f_cr_x8` | 27.2 / 1.5 |
-| `mathri_log2f_cr_x16` | 30.2 / 1.4 |
-| `mathri_log2f_p0` | 10.2 / 1.7 |
-| `mathri_log2f_p0_x4` | 13.4 / 0.9 |
-| `mathri_log2f_p0_x8` | 19.1 / 0.9 |
-| `mathri_log2f_p0_x16` | 21.0 / 0.9 |
+| libm `log2f` | 9.5 / 1.4 |
+| `mathri_log2f_cr` | 16.6 / 2.5 |
+| `mathri_log2f_cr_x4` | 19.8 / 1.5 |
+| `mathri_log2f_cr_x8` | 26.5 / 1.5 |
+| `mathri_log2f_cr_x16` | 29.5 / 1.4 |
+| `mathri_log2f_p0` | 9.9 / 1.7 |
+| `mathri_log2f_p0_x4` | 13.0 / 0.9 |
+| `mathri_log2f_p0_x8` | 18.8 / 1.0 |
+| `mathri_log2f_p0_x16` | 20.2 / 0.9 |
+| `mathri_log2f_p1` | 8.4 / 1.3 |
+| `mathri_log2f_p1_x4` | 12.0 / 0.8 |
+| `mathri_log2f_p1_x8` | 18.2 / 0.9 |
+| `mathri_log2f_p1_x16` | 22.8 / 1.1 |
 
 ## Programs
 
-`mathri_log2f_*` evaluate `log2 x` in binary64 and round once to binary32 (`Mathri/Log2/F32/Fn.lean`). On a positive finite `x`, with `ix` the word of `x` converted to binary64:
+`mathri_log2f_cr` and `_p0` evaluate `log2 x` in binary64 and round once to binary32 (`_p1` stays in binary32, [below](#within-2-ulp)) (`Mathri/Log2/F32/Fn.lean`). On a positive finite `x`, with `ix` the word of `x` converted to binary64:
 
     u  = ix + (2^62 - OFF)                    OFF = 0x3fe66aaaaaaaaaab, the word of ≈ 0.7
     k  = (u >> 52) - 1024,  j = (u >> 45) mod 128
@@ -59,6 +63,22 @@ Without FMA:
 | `mathri_log2f_p0_x4` | 15.1 / 1.0 |
 | `mathri_log2f_p0_x8` | 21.0 / 1.1 |
 | `mathri_log2f_p0_x16` | 23.6 / 1.0 |
+
+### Within 2 ulp
+
+`mathri_log2f_p1` (`Mathri/Log2/F32/P1`) computes in binary32, so its vector versions hold twice as many lanes as those of `p0`. It takes positive normal `x` only, read off the word (`bits(x) - 2^23 < 0x7f000000`); every other input goes to `mathri_log2f_p0`. The reduction is the binary64 one's on binary32 words: 128 intervals of 2<sup>16</sup> words from `OFF = 0x3f338000` (≈ 0.7), so that `k`, `j` and `z` are again integer operations on the word (`lq32_red_word` in `Mathri/Log2/F32/P1/Red.lean`):
+
+    u  = bits(x) + (2^30 - OFF),  kk = u >> 23,  j = (u >> 16) mod 128
+    z  = value of bits(x) - kk·2^23 + 2^30          x = 2^(kk-128)·z, z ∈ [0.70, 1.40)
+    w  = fma(z, R[j], -1)                           exact where R = 1
+    s  = fma(kk - 128, CH, Lh[j])                   exact; CH = 1
+    lo = fma(kk - 128, CL, Ll[j])                   CL = 0
+    q  = fma(w, fma(w, C3, C2), C1)
+    p1:  s + fma(w, C0, fma(w·w, q, lo))
+
+The tables (`P2` in `Mathri/Log2/F32/P1/Data.lean`) have `R = 1` and `Lh = Ll = 0` on the seven intervals around 1 (`z ∈ [0.9824, 1.0195)`); elsewhere `R` is a multiple of 2<sup>-20</sup>, `|z·R - 1| ≤ 1/256`, `Lh` a multiple of 2<sup>-16</sup> and `Lh + Ll` within 2<sup>-40</sup> of `-log2 R` (`lq32TabOK`). `C0 = RN(1/ln 2)` and `C1 … C3` fit `log2(1 + w)/w` on `[-9/512, 5/256]`; `interval` checks them within `3·2^-27` of the series to degree 7 (`LQ32Inst`). The same program in base `e` is `mathri_logf_p1` ([logf.md](logf.md)), and the proof is the binary64 `p1`'s ([log2.md](log2.md#within-2-ulp)) with `u = 2^-24`, generic over the base: away from 1, or with `k ≠ 0`, `|log x| ≥ 1/58` and `|w|/L ≤ 0.23·|log_b x|`, and `s + t` is within `0.99u·|log_b x|` (`lq32_gen_real`); around 1 with `k = 0` the result is the tail alone (`lq32_one_real`). The result is within 2 ulp with no axiom (`lq32Fast_spec`, `lq32F_spec`). The largest error over all 2<sup>32</sup> words is 0.739 ulp.
+
+It needs FMA, and has no FMA-free variant: without FMA, `mathri_log2f_p1` and the names it serves run `mathri_log2f_p0`'s FMA-free variant.
 
 ## Correct rounding
 

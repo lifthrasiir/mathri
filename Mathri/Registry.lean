@@ -55,9 +55,11 @@ import Mathri.Exp.F64.Inst
 import Mathri.Log2.F32.Inst
 import Mathri.Log2.F64.Inst
 import Mathri.Log2.F64.P1.Gen
+import Mathri.Log2.F32.P1.Gen
 import Mathri.Log.F32.Inst
 import Mathri.Log.F64.Inst
 import Mathri.Log.F64.P1.Gen
+import Mathri.Log.F32.P1.Gen
 import Mathri.Registry.NoFma
 import Mathri.Sin.Promise
 import Mathri.Cos.Promise
@@ -143,12 +145,13 @@ def expf : Fam where
 
 def log2f : Fam where
   F := Log2.log2f
-  ladder := [mem Log2.ofLog2f NoFma.forLog2fP0 Log2.F32.Inst.p0,
-    sole Log2.ofLog2fCR Log2.F32.Inst.cr]
+  ladder := [sole Log2.ofLog2f Log2.F32.P1.Gen.p1,
+    mem Log2.ofLog2f NoFma.forLog2fP0 Log2.F32.Inst.p0, sole Log2.ofLog2fCR Log2.F32.Inst.cr]
 
 def logf : Fam where
   F := Log.logf
-  ladder := [mem Log.ofLogf NoFma.forLogfP0 Log.F32.Inst.p0, sole Log.ofLogfCR Log.F32.Inst.cr]
+  ladder := [sole Log.ofLogf Log.F32.P1.Gen.p1, mem Log.ofLogf NoFma.forLogfP0 Log.F32.Inst.p0,
+    sole Log.ofLogfCR Log.F32.Inst.cr]
 
 def sin : Fam where
   F := Sin.sin

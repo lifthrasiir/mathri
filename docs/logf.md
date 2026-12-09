@@ -6,21 +6,25 @@ On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for
 
 | Function | Latency / throughput (ns) |
 |---|---|
-| libm `logf` | 8.4 / 1.5 |
-| `mathri_logf_cr` | 17.9 / 3.2 |
+| libm `logf` | 7.9 / 1.5 |
+| `mathri_logf_cr` | 17.3 / 3.2 |
 | `mathri_logf_cr_x4` | 25.5 / 3.6 |
-| `mathri_logf_cr_x8` | 40.2 / 3.4 |
-| `mathri_logf_cr_x16` | 57.8 / 3.3 |
-| `mathri_logf_p0` | 11.0 / 1.9 |
-| `mathri_logf_p0_x4` | 14.0 / 0.9 |
-| `mathri_logf_p0_x8` | 20.2 / 1.0 |
-| `mathri_logf_p0_x16` | 22.1 / 1.0 |
+| `mathri_logf_cr_x8` | 39.2 / 3.4 |
+| `mathri_logf_cr_x16` | 57.2 / 3.3 |
+| `mathri_logf_p0` | 10.8 / 2.0 |
+| `mathri_logf_p0_x4` | 14.4 / 0.9 |
+| `mathri_logf_p0_x8` | 18.5 / 1.0 |
+| `mathri_logf_p0_x16` | 21.2 / 1.0 |
+| `mathri_logf_p1` | 8.4 / 1.3 |
+| `mathri_logf_p1_x4` | 12.0 / 0.8 |
+| `mathri_logf_p1_x8` | 18.4 / 0.9 |
+| `mathri_logf_p1_x16` | 22.7 / 1.1 |
 
-Against `mathri_log2f_*` each program costs one multiplication more. The 27 exceptions of `mathri_logf_cr` are a chain of compares and selects, which its vector versions run in full on every lane.
+Against `mathri_log2f_cr` and `_p0` each costs one multiplication more; `mathri_logf_p1` runs the same program as `mathri_log2f_p1`, with other constants. The 27 exceptions of `mathri_logf_cr` are a chain of compares and selects, which its vector versions run in full on every lane.
 
 ## Programs
 
-`mathri_logf_*` evaluate `log x` as `log2 x · log 2` in binary64 and round once to binary32 (`Mathri/Log/F32/Fn.lean`). The kernel is the binary32 `log2`'s ([log2f.md](log2f.md), `l2KerF`), with the same tables and coefficients, and so are the special inputs: the shell `l2Shell` takes the kernel as a parameter.
+`mathri_logf_cr` and `_p0` evaluate `log x` as `log2 x · log 2` in binary64 and round once to binary32 (`Mathri/Log/F32/Fn.lean`). The kernel is the binary32 `log2`'s ([log2f.md](log2f.md), `l2KerF`), with the same tables and coefficients, and so are the special inputs: the shell `l2Shell` takes the kernel as a parameter.
 
     y2 = log2 x as in log2f                   within c·2^-53·|log2 x| + 8η
     y  = RN(y2 · LN2)                          LN2 = RN(log 2) = 0x3fe62e42fefa39ef
@@ -30,6 +34,8 @@ Against `mathri_log2f_*` each program costs one multiplication more. The 27 exce
 That is `mathri_logf_cr`'s program, with the hard cases of its TMD axiom as exceptions. It uses no FMA, so it is its own FMA-free program and gives the same bits on every target.
 
 `mathri_logf_p0` runs the kernel of `mathri_log2f_p0` instead (degree 3, with FMA; [log2f.md](log2f.md#the-faithful-program)), within `0.6·2^-26·|log2 x| + 8η`, times the same `LN2` (`Mathri/Log/F32/P0/Fn.lean`). The product adds `7/4·2^-53` relatively (`lf_errG`), and the result is faithful with no axiom (`lfShell_faithful`). The largest error over all 2<sup>32</sup> words is 0.562 ulp. Its FMA-free variant (`Mathri/Log/F32/P0/NoFma.lean`) runs the FMA-free kernel of `log2f_p0`, with the same bound.
+
+`mathri_logf_p1` is `mathri_log2f_p1`'s binary32 program in base `e` ([log2f.md](log2f.md#within-2-ulp)), with its own tables and coefficients (`PE` in `Mathri/Log2/F32/P1/Data.lean`): `CH` the multiple of 2<sup>-16</sup> nearest to `log 2`, so that `k·CH + Lh[j]` stays exact, `CL = RN(log 2 - CH)`, and `C0 = 1`. Off the positive normal numbers it runs `mathri_logf_p0`. It is within 2 ulp with no axiom (`Mathri.Log.lq32F_log`); the largest error over all 2<sup>32</sup> words is 0.624 ulp. It needs FMA; without FMA its names run `mathri_logf_p0`'s FMA-free variant.
 
 Without FMA:
 
