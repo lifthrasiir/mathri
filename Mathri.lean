@@ -165,6 +165,11 @@ import Mathri.Log2.F64.Inst
 import Mathri.Log2.F64.Kernel
 import Mathri.Log2.F64.P0.Err
 import Mathri.Log2.F64.P0.Fn
+import Mathri.Log2.F64.P0.NoFma
+import Mathri.Log2.F64.P0.NoFma.Err
+import Mathri.Log2.F64.P0.NoFma.Fn
+import Mathri.Log2.F64.P0.NoFma.Kernel
+import Mathri.Log2.F64.P0.NoFma.Red
 import Mathri.Log2.F64.P0.Kernel
 import Mathri.Log2.F64.P1.Core
 import Mathri.Log2.F64.P1.Data
