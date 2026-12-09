@@ -94,23 +94,27 @@ structure Fam where
 
 /-- A member from a certified program and its FMA-free variant, if any. -/
 def mem {C Fn : Type} {F : Family Fn} (mk : C → Impl F) (nf : C → Option C) (c : C) : Member F :=
-  ⟨mk c, (nf c).map mk⟩
+  { impl := mk c, nofma := (nf c).map mk }
 
 /-- A member without an FMA-free variant. -/
-def sole {C Fn : Type} {F : Family Fn} (mk : C → Impl F) (c : C) : Member F := ⟨mk c, none⟩
+def sole {C Fn : Type} {F : Family Fn} (mk : C → Impl F) (c : C) : Member F := { impl := mk c }
+
+/-- A member without an FMA-free variant whose SPMD versions run the program `v`. -/
+def soleV {C Fn : Type} {F : Family Fn} (mk : C → Impl F) (c v : C) : Member F :=
+  { impl := mk c, spmd := some (mk v) }
 
 /-- A binary32 π function of `w`, without an FMA-free variant. -/
 def pi32 (w : Pi.PiFn) (c : Pi.CertifiedPi32) (h : c.which = w := by rfl) : Member (Pi.pi32 w) :=
-  ⟨h ▸ Pi.ofPi32 c, none⟩
+  { impl := h ▸ Pi.ofPi32 c }
 
 /-- A binary64 π function of `w`, without an FMA-free variant. -/
 def pi64 (w : Pi.PiFn) (c : Pi.CertifiedPi64) (h : c.which = w := by rfl) : Member (Pi.pi64 w) :=
-  ⟨h ▸ Pi.ofPi64 c, none⟩
+  { impl := h ▸ Pi.ofPi64 c }
 
 /-- A binary64 π function of `w` with its FMA-free variant `v`. -/
 def pi64v (w : Pi.PiFn) (c v : Pi.CertifiedPi64) (h : c.which = w := by rfl)
     (hv : v.which = w := by rfl) : Member (Pi.pi64 w) :=
-  ⟨h ▸ Pi.ofPi64 c, some (hv ▸ Pi.ofPi64 v)⟩
+  { impl := h ▸ Pi.ofPi64 c, nofma := some (hv ▸ Pi.ofPi64 v) }
 
 def sinf : Fam where
   F := Sin.sinf
@@ -265,18 +269,18 @@ def hypot : Fam where
 
 def atan : Fam where
   F := Atan.atan
-  ladder := [sole Atan.ofAtan Atan.F64.P0.Inst.atan_p0,
-    sole Atan.ofAtanCR Atan.F64.CR.Inst.atan_cr]
+  ladder := [soleV Atan.ofAtan Atan.F64.P0.Inst.atan_p0 Atan.F64.P0.Inst.atan_p0_spmd,
+    soleV Atan.ofAtanCR Atan.F64.CR.Inst.atan_cr Atan.F64.CR.Inst.atan_cr_spmd]
 
 def asin : Fam where
   F := Atan.asin
-  ladder := [sole Atan.ofAsin Atan.F64.P0.Inst.asin_p0,
-    sole Atan.ofAsinCR Atan.F64.CR.Inst.asin_cr]
+  ladder := [soleV Atan.ofAsin Atan.F64.P0.Inst.asin_p0 Atan.F64.P0.Inst.asin_p0_spmd,
+    soleV Atan.ofAsinCR Atan.F64.CR.Inst.asin_cr Atan.F64.CR.Inst.asin_cr_spmd]
 
 def acos : Fam where
   F := Atan.acos
-  ladder := [sole Atan.ofAcos Atan.F64.P0.Inst.acos_p0,
-    sole Atan.ofAcosCR Atan.F64.CR.Inst.acos_cr]
+  ladder := [soleV Atan.ofAcos Atan.F64.P0.Inst.acos_p0 Atan.F64.P0.Inst.acos_p0_spmd,
+    soleV Atan.ofAcosCR Atan.F64.CR.Inst.acos_cr Atan.F64.CR.Inst.acos_cr_spmd]
 
 /-- Every family, in the order of the C. -/
 def fams : List Fam :=

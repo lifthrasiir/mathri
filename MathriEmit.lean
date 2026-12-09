@@ -61,6 +61,8 @@ structure Prog where
   fma : Bool
   code : Code
   vcode : Nat → Code
+  /-- The theorem of the SPMD versions' program, when it is not the scalar one (`Member.spmd`). -/
+  vtheorem : Option String := none
   /-- The FMA-free variant, under the same name: its definitions and its theorem. -/
   nf : Option (Code × (Nat → Code) × String)
 
@@ -95,10 +97,19 @@ def progOf {Fn : Type} (F : Family Fn) (work : Bool) (m : Member F) : Except Str
       if v.acc != m.impl.acc then throw s!"{name}: its FMA-free variant promises something else"
       if k.hasFma v.fn then throw s!"{name}: its FMA-free variant has an FMA"
       pure (some (printFn k v.fn, printVec k v.fn, v.theorem_))
+  -- the SPMD versions' program: the member's own, or one with the same name, promise and FMA
+  let (vfn, vtheorem) ← match m.spmd with
+    | none => pure (m.impl.fn, none)
+    | some v =>
+      if k.name v.fn != name then throw s!"{name}: its SPMD program is named {k.name v.fn}"
+      if v.acc != m.impl.acc then throw s!"{name}: its SPMD program promises something else"
+      if k.hasFma v.fn != k.hasFma m.impl.fn then throw s!"{name}: its SPMD program differs in FMA"
+      if m.nofma.isSome then throw s!"{name}: an SPMD program and an FMA-free variant"
+      pure (v.fn, some v.theorem_)
   return { name, func := F.name, is64 := k.is64, acc := m.impl.acc, work, arity := k.arity,
            theorem_ := m.impl.theorem_,
            axiom_ := m.impl.axiom_, fma := k.hasFma m.impl.fn, code := printFn k m.impl.fn,
-           vcode := printVec k m.impl.fn, nf }
+           vcode := printVec k vfn, vtheorem, nf }
 
 /-- A work version of `sinf` on a domain. -/
 def progSinM (c : Mathri.Sin.CertifiedSin) : Prog :=
@@ -364,9 +375,10 @@ def implRows (p : Prog) : String := Id.run do
   let row (L : Nat) (sym thm : String) (nofma : Bool) :=
     s!"  \{{cstr p.name}, {cstr p.func}, {if p.is64 then 64 else 32}, {p.acc.code}, {m}, {L}, {p.arity}, {flags nofma}, {cstr thm}, {ax}, (mathri_fnptr){sym}},\n"
   let one (L : Nat) (sym : String) : String :=
+    let thm := if L = 1 then p.theorem_ else p.vtheorem.getD p.theorem_
     match p.nf with
-    | some (_, _, nthm) => perFma (row L sym p.theorem_ false) (row L sym nthm true)
-    | none => fmaOnly p.fma (row L sym p.theorem_ false)
+    | some (_, _, nthm) => perFma (row L sym thm false) (row L sym nthm true)
+    | none => fmaOnly p.fma (row L sym thm false)
   let mut out := one 1 (implName p.name)
   for L in lanesOf p.is64 do
     let (o, c) := laneGuard p.is64 L
@@ -451,7 +463,10 @@ def main (args : List String) : IO UInt32 := do
       let (o, c) := laneGuard p.is64 L
       match emitOne p.name p.fma (p.vcode L) (p.nf.map (·.2.1 L)) funs with
       | .ok (h, s, fs) =>
-        src := src ++ s!"\n/* {implName p.name}, lane by lane on {L} lanes. */\n" ++ h ++ wo ++ o ++ s ++
+        let vt := match p.vtheorem with
+          | some t => s!"\n   Lean: {t} */\n"
+          | none => " */\n"
+        src := src ++ s!"\n/* {implName p.name}, lane by lane on {L} lanes.{vt}" ++ h ++ wo ++ o ++ s ++
           c ++ wc
         funs := fs
         part := part ++ h ++ o ++ s ++ c

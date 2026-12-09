@@ -183,6 +183,10 @@ variant, run under the same name on targets without FMA (`Mathri.Registry.NoFma`
 structure Member {Fn : Type} (F : Family Fn) where
   impl : Impl F
   nofma : Option (Impl F) := none
+  /-- The program the SPMD versions run, if not `impl`: one with the same name and promise, proved
+  on its own, whose shape suits lanes that disagree (e.g. one core instead of a branch with a core
+  in each arm, which SPMD code runs twice). -/
+  spmd : Option (Impl F) := none
 
 /-- The program a member runs with hardware FMA (`fma`) or without: without, the member itself when
 it has no FMA, else its variant, if any. -/

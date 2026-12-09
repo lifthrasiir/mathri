@@ -82,6 +82,10 @@ variable {Γ : List Ty}
 def a64K2IR (W : A64CRWords) (qh ql : Exp Γ .f64) : Exp Γ (.tup [.f64, .f64]) :=
   .call (ps := [.f64, .f64]) "mathri_a64_k2" .hot (a64K2Body W) (.tcons qh (.tcons ql .tnil))
 
+/-- `(h1, l1)` if `c`, else `(h2, l2)`, component by component (selects of variables). -/
+def a64Sel2IR (c : Exp Γ .bool) (h1 l1 h2 l2 : Exp Γ .f64) : Exp Γ (.tup [.f64, .f64]) :=
+  .tcons (.ite c h1 h2) (.tcons (.ite c l1 l2) .tnil)
+
 /-- `(Ch + Cl) - (H + L)` as `(s, l)`. -/
 def a64Comb2SubIR (ch cl : Nat) (k : Exp Γ (.tup [.f64, .f64])) : Exp Γ (.tup [.f64, .f64]) :=
   -- [L, H, …], then [s, L, H, …]
@@ -94,6 +98,8 @@ def a64Comb2AddIR (ch cl : Nat) (k : Exp Γ (.tup [.f64, .f64])) : Exp Γ (.tup 
   .unpack k (.let_ (.add64 (.f64 ch) (v# 1))
     (.tcons (v# 0) (.tcons (.add64 (.add64 (.sub64 (.f64 ch) (v# 0)) (v# 2)) (.add64 (.f64 cl) (v# 1)))
       .tnil)))
+
+/-! ### The scalar fast paths: one branch on the side, each arm with its own core -/
 
 /-- `arctan a` as a double-double, on `[a, …]`. -/
 def a64AtanFIR (W : A64CRWords) : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
@@ -133,6 +139,46 @@ def a64AcosFIR (W : A64CRWords) : Exp (.f64 :: .u64 :: Γ) (.tup [.f64, .f64]) :
     (.ite (.ult (v# 1) (.word 0x8000000000000000#64))
       (a64K2HiIR W) (a64Comb2SubIR wPIh wPIl (a64K2HiIR W)))
 
+/-! ### The SPMD fast paths: one core (as `Mathri.Atan.a64AtanKVIR`) -/
+
+/-- `arctan a` as a double-double, on `[a, …]`: `K2` once, on `(a, 0)` or `1/a`, then `(H, L)` or
+`(π/2) - (H + L)`, both computed and chosen component by component. -/
+def a64AtanFVIR (W : A64CRWords) : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
+  -- [L, H, a, …]
+  .unpack (.unpack (.ite (.ult (.bits64 (v# 0)) (.word 0x3ff0000000000001#64))
+      (a64PairIR (v# 0) (.f64 wZero64)) (a64DivSIR (.f64 wOne64) (.f64 wZero64) (v# 0)))
+    (a64K2IR W (v# 1) (v# 0)))
+  -- [l2, s2, L, H, a, …]
+  (.unpack (a64Comb2SubIR wPI2h wPI2l (a64PairIR (v# 1) (v# 0)))
+  (a64Sel2IR (.ult (.bits64 (v# 4)) (.word 0x3ff0000000000001#64)) (v# 3) (v# 2) (v# 1) (v# 0)))
+
+/-- `K2` on the reduction of `asin` and `acos` (`Mathri.Atan.a64RedIR`), on `[a, …]`. -/
+def a64K2RedIR (W : A64CRWords) : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
+  .unpack a64RedIR (a64K2IR W (v# 1) (v# 0))
+
+/-- `arcsin a` as a double-double, on `[a, …]`: `(H, L)` or `(π/2) - (H + L)`. -/
+def a64AsinFVIR (W : A64CRWords) : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
+  -- [L, H, a, …]
+  .unpack (a64K2RedIR W)
+  -- [l2, s2, L, H, a, …]
+  (.unpack (a64Comb2SubIR wPI2h wPI2l (a64PairIR (v# 1) (v# 0)))
+  (a64Sel2IR (.ult (.bits64 (v# 4)) (.word (BitVec.ofNat 64 wISq2))) (v# 3) (v# 2) (v# 1) (v# 0)))
+
+/-- `arccos x` as a double-double, on `[a, ux, …]`: the four combinations of `(H, L)`, computed
+and chosen by the side and the sign. -/
+def a64AcosFVIR (W : A64CRWords) : Exp (.f64 :: .u64 :: Γ) (.tup [.f64, .f64]) :=
+  -- [L, H, a, ux, …]
+  .unpack (a64K2RedIR W)
+  -- [l1, s1, L, H, a, ux, …]: below 1/√2, x > 0
+  (.unpack (a64Comb2SubIR wPI2h wPI2l (a64PairIR (v# 1) (v# 0)))
+  -- [l2, s2, l1, s1, L, H, a, ux, …]: below, x < 0
+  (.unpack (a64Comb2AddIR wPI2h wPI2l (a64PairIR (v# 3) (v# 2)))
+  -- [l3, s3, l2, s2, l1, s1, L, H, a, ux, …]: above, x < 0
+  (.unpack (a64Comb2SubIR wPIh wPIl (a64PairIR (v# 5) (v# 4)))
+  (.ite (.ult (.bits64 (v# 8)) (.word (BitVec.ofNat 64 wISq2)))
+    (a64Sel2IR (.ult (v# 9) (.word 0x8000000000000000#64)) (v# 5) (v# 4) (v# 3) (v# 2))
+    (a64Sel2IR (.ult (v# 9) (.word 0x8000000000000000#64)) (v# 7) (v# 6) (v# 1) (v# 0))))))
+
 /-- Ziv's test on `k`, on `[ux, …]`: the fast path's answer (with `ux`'s sign flipped in for
 `sgn`), or the accurate path `acc` on `ux`. -/
 def a64SelIR (sgn : Bool) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64)
@@ -158,8 +204,9 @@ def ArcAccIR (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) (accF : BitVec 64 
 
 /-! ## The functions -/
 
-/-- `atan` `cr`. -/
-def atan64CRIR (W : A64CRWords) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) : Exp [.f64] .f64 :=
+/-- `atan` `cr`: the scalar program, or with `spmd` the SPMD one. -/
+def atan64CRIR (W : A64CRWords) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) (spmd : Bool := false) :
+    Exp [.f64] .f64 :=
   -- [ux, x], then [ax, ux, x]
   .let_ (.bits64 (v# 0))
   (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
@@ -167,27 +214,29 @@ def atan64CRIR (W : A64CRWords) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64)
     (.ite (.ult (v# 0) (.word 0x4350000000000000#64))
       (.ite (.ult (v# 0) (.word 0x3e40000000000000#64)) (v# 2)
         -- [ux, ax, ux, x], then [a, ux, ax, ux, x]
-        (.let_ (v# 1) (a64SelIR true acc (.let_ (.ofBits64 (v# 1)) (a64AtanFIR W)))))
+        (.let_ (v# 1) (a64SelIR true acc (.let_ (.ofBits64 (v# 1)) (if spmd then a64AtanFVIR W else a64AtanFIR W)))))
       (a64SgnIR (.f64 wPI2h) (v# 1)))
     (.ofBits64 (.word 0x7ff8000000000000#64))))
 
-/-- `asin` `cr`. -/
-def asin64CRIR (W : A64CRWords) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) : Exp [.f64] .f64 :=
+/-- `asin` `cr`: the scalar program, or with `spmd` the SPMD one. -/
+def asin64CRIR (W : A64CRWords) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) (spmd : Bool := false) :
+    Exp [.f64] .f64 :=
   .let_ (.bits64 (v# 0))
   (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 0) (.word 0x3ff0000000000000#64))
     (.ite (.ult (v# 0) (.word 0x3e50000000000000#64)) (v# 2)
-      (.let_ (v# 1) (a64SelIR true acc (.let_ (.ofBits64 (v# 1)) (a64AsinFIR W)))))
+      (.let_ (v# 1) (a64SelIR true acc (.let_ (.ofBits64 (v# 1)) (if spmd then a64AsinFVIR W else a64AsinFIR W)))))
     (.ite (.ult (v# 0) (.word 0x3ff0000000000001#64)) (a64SgnIR (.f64 wPI2h) (v# 1))
       (.ofBits64 (.word 0x7ff8000000000000#64)))))
 
-/-- `acos` `cr`. -/
-def acos64CRIR (W : A64CRWords) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) : Exp [.f64] .f64 :=
+/-- `acos` `cr`: the scalar program, or with `spmd` the SPMD one. -/
+def acos64CRIR (W : A64CRWords) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) (spmd : Bool := false) :
+    Exp [.f64] .f64 :=
   .let_ (.bits64 (v# 0))
   (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 0) (.word 0x3ff0000000000000#64))
     (.ite (.ult (v# 0) (.word 0x3c80000000000000#64)) (.f64 wPI2h)
-      (.let_ (v# 1) (a64SelIR false acc (.let_ (.ofBits64 (v# 1)) (a64AcosFIR W)))))
+      (.let_ (v# 1) (a64SelIR false acc (.let_ (.ofBits64 (v# 1)) (if spmd then a64AcosFVIR W else a64AcosFIR W)))))
     (.ite (.ult (v# 0) (.word 0x3ff0000000000001#64))
       (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.f64 wZero64) (.f64 wPIh))
       (.ofBits64 (.word 0x7ff8000000000000#64)))))

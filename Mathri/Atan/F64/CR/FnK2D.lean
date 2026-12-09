@@ -32,9 +32,6 @@ theorem a64K2HIR_eval (n ql dh dl : Exp Γ .f64) (ρ : Env Γ) :
         (a64K2H (n.evalP pool ρ) (ql.evalP pool ρ) (dh.evalP pool ρ) (dl.evalP pool ρ)).2, ()) := by
   unfold a64K2HIR a64K2H; rfl
 
-theorem a64unpack_eval {ts : List Ty} {t : Ty} (c : Exp Γ (.tup ts)) (b : Exp (ts.reverseAux Γ) t)
-    (ρ : Env Γ) : (Exp.unpack c b).evalP pool ρ = b.evalP pool (Env.pushT (c.evalP pool ρ) ρ) := rfl
-
 end
 
 end Mathri.Atan

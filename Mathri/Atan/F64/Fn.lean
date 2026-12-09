@@ -149,6 +149,8 @@ def a64SumIR (k : Exp Γ (.tup [.f64, .f64])) : Exp Γ .f64 :=
 def a64SgnIR (r : Exp Γ .f64) (ux : Exp Γ .u64) : Exp Γ .f64 :=
   .ofBits64 (.xor (.bits64 r) (.and ux (.word 0x8000000000000000#64)))
 
+/-! ### The scalar programs: one branch on the side, each arm with its own core -/
+
 /-- `arctan a`, on `[a, …]`. -/
 def a64AtanKIR (W : A64Words) : Exp (.f64 :: Γ) .f64 :=
   .ite (.ult (.bits64 (v# 0)) (.word 0x3ff0000000000001#64))
@@ -187,41 +189,142 @@ def a64AcosKIR (W : A64Words) : Exp (.f64 :: .u64 :: Γ) .f64 :=
     (.ite (.ult (v# 1) (.word 0x8000000000000000#64))
       (a64SumIR (a64KHiIR W)) (a64CombSubIR wPIh wPIl (a64KHiIR W)))
 
+/-! ### The SPMD programs: one core (`Member.spmd`)
+
+The scalar arms each run the core; an SPMD version runs both arms where its lanes disagree, and
+`acos` four. These run the core once, on operands chosen by selects; as scalar C they are slower
+(more work on every path), so the scalar programs keep the branches. -/
+
+/-- The pair `(H, L)` of two variables. -/
+def a64PairIR (h l : Exp Γ .f64) : Exp Γ (.tup [.f64, .f64]) := .tcons h (.tcons l .tnil)
+
+/-- `arctan a`, on `[a, …]`. The core runs once, on `(a, 0)` or `1/a`, and the result is chosen
+between `H + L` and `(π/2) - (H + L)` (both computed): an SPMD version whose lanes disagree on
+`a ≤ 1` runs one core, not two. -/
+def a64AtanKVIR (W : A64Words) : Exp (.f64 :: Γ) .f64 :=
+  -- [L, H, a, …]
+  .unpack (.unpack (.ite (.ult (.bits64 (v# 0)) (.word 0x3ff0000000000001#64))
+      (a64PairIR (v# 0) (.f64 wZero64)) (a64DivSIR (.f64 wOne64) (.f64 wZero64) (v# 0)))
+    (a64KerIR W (v# 1) (v# 0)))
+  -- [r1, L, H, a, …]
+  (.let_ (a64SumIR (a64PairIR (v# 1) (v# 0)))
+  -- [r2, r1, L, H, a, …]
+  (.let_ (a64CombSubIR wPI2h wPI2l (a64PairIR (v# 2) (v# 1)))
+  (.ite (.ult (.bits64 (v# 4)) (.word 0x3ff0000000000001#64)) (v# 1) (v# 0))))
+
+/-- The reduction of `asin` and `acos`, on `[a, …]`: `a/√(1 - a²)` below `1/√2` (`a64DivA`),
+`√(1 - a²)/a` above (`a64DivS`), as one computation whose operands are chosen by the side
+(`lo`): `1 - a²` is `a64WLo` or `a64WHi` (both computed), then `qh = n/d`, `(p, e) = prod(qh, d)`,
+`ql = (((n - p) - e) - qh·sl)/d` or `(((n - p) - e) + sl)/d`, with `(n, d) = (a, sh)` or `(sh, a)`. -/
+def a64RedIR : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
+  -- [lo, a, …]
+  .let_ (.ult (.bits64 (v# 0)) (.word (BitVec.ofNat 64 wISq2)))
+  -- [wl1, wh1, lo, a, …]
+  (.unpack (a64WLoIR (v# 1))
+  -- [wl2, wh2, wl1, wh1, lo, a, …]
+  (.unpack (a64WHiIR (v# 3))
+  -- [sl, sh, wl2, wh2, wl1, wh1, lo, a, …]
+  (.unpack (a64SqrtIR (.ite (v# 4) (v# 3) (v# 1)) (.ite (v# 4) (v# 2) (v# 0)))
+  -- [n, sl, sh, wl2, wh2, wl1, wh1, lo, a, …]
+  (.let_ (.ite (v# 6) (v# 7) (v# 1))
+  -- [d, n, sl, sh, wl2, wh2, wl1, wh1, lo, a, …]
+  (.let_ (.ite (v# 7) (v# 2) (v# 8))
+  -- [qh, d, n, sl, sh, wl2, wh2, wl1, wh1, lo, a, …]
+  (.let_ (.div64 (v# 1) (v# 0))
+  -- [e, p, qh, d, n, sl, sh, wl2, wh2, wl1, wh1, lo, a, …]
+  (.unpack (a64ProdIR (v# 0) (v# 1))
+  -- [x, e, p, qh, d, n, sl, sh, wl2, wh2, wl1, wh1, lo, a, …]
+  (.let_ (.sub64 (.sub64 (v# 4) (v# 1)) (v# 0))
+  -- [y1, x, e, p, qh, d, n, sl, …, lo(13), a, …]
+  (.let_ (.sub64 (v# 0) (.mul64 (v# 3) (v# 6)))
+  -- [y2, y1, x, e, p, qh, d, n, sl, …, lo(14), a, …]
+  (.let_ (.add64 (v# 1) (v# 7))
+  (a64PairIR (v# 5) (.div64 (.ite (v# 14) (v# 1) (v# 0)) (v# 6)))))))))))))
+
+/-- The core on the reduction, `(H, L)`, on `[a, …]`. -/
+def a64KRedIR (W : A64Words) : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
+  .unpack a64RedIR (a64KerIR W (v# 1) (v# 0))
+
+/-- `arcsin a`, on `[a, …]`: `H + L` or `(π/2) - (H + L)`, both computed. -/
+def a64AsinKVIR (W : A64Words) : Exp (.f64 :: Γ) .f64 :=
+  -- [L, H, a, …]
+  .unpack (a64KRedIR W)
+  -- [r1, L, H, a, …]
+  (.let_ (a64SumIR (a64PairIR (v# 1) (v# 0)))
+  -- [r2, r1, L, H, a, …]
+  (.let_ (a64CombSubIR wPI2h wPI2l (a64PairIR (v# 2) (v# 1)))
+  (.ite (.ult (.bits64 (v# 4)) (.word (BitVec.ofNat 64 wISq2))) (v# 1) (v# 0))))
+
+/-- `arccos x`, on `[a, ux, …]`: the four combinations of `(H, L)`, computed and chosen by the
+side and the sign. -/
+def a64AcosKVIR (W : A64Words) : Exp (.f64 :: .u64 :: Γ) .f64 :=
+  -- [L, H, a, ux, …]
+  .unpack (a64KRedIR W)
+  -- [s1, L, H, a, ux, …]: below 1/√2, x > 0
+  (.let_ (a64CombSubIR wPI2h wPI2l (a64PairIR (v# 1) (v# 0)))
+  -- [a1, s1, L, H, a, ux, …]: below, x < 0
+  (.let_ (a64CombAddIR wPI2h wPI2l (a64PairIR (v# 2) (v# 1)))
+  -- [k1, a1, s1, L, H, a, ux, …]: above, x > 0
+  (.let_ (a64SumIR (a64PairIR (v# 3) (v# 2)))
+  -- [s2, k1, a1, s1, L, H, a, ux, …]: above, x < 0
+  (.let_ (a64CombSubIR wPIh wPIl (a64PairIR (v# 4) (v# 3)))
+  (.ite (.ult (.bits64 (v# 6)) (.word (BitVec.ofNat 64 wISq2)))
+    (.ite (.ult (v# 7) (.word 0x8000000000000000#64)) (v# 3) (v# 2))
+    (.ite (.ult (v# 7) (.word 0x8000000000000000#64)) (v# 1) (v# 0)))))))
+
 end
 
 /-! ## The functions -/
 
-/-- `atan`. -/
-def atan64IR (W : A64Words) : Exp [.f64] .f64 :=
+/-- `atan` around the function `K` on `a = |x|`. -/
+def atan64IRk (K : (Γ : List Ty) → Exp (.f64 :: Γ) .f64) : Exp [.f64] .f64 :=
   -- [ux, x], then [ax, ux, x]
   .let_ (.bits64 (v# 0))
   (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 0) (.word 0x7ff0000000000001#64))
     (.ite (.ult (v# 0) (.word 0x4350000000000000#64))
       (.ite (.ult (v# 0) (.word 0x3e40000000000000#64)) (v# 2)
-        (a64SgnIR (.let_ (.ofBits64 (v# 0)) (a64AtanKIR W)) (v# 1)))
+        (a64SgnIR (.let_ (.ofBits64 (v# 0)) (K _)) (v# 1)))
       (a64SgnIR (.f64 wPI2h) (v# 1)))
     (.ofBits64 (.word 0x7ff8000000000000#64))))
 
-/-- `asin`. -/
-def asin64IR (W : A64Words) : Exp [.f64] .f64 :=
+/-- `asin` around the function `K` on `a = |x|`. -/
+def asin64IRk (K : (Γ : List Ty) → Exp (.f64 :: Γ) .f64) : Exp [.f64] .f64 :=
   .let_ (.bits64 (v# 0))
   (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 0) (.word 0x3ff0000000000000#64))
     (.ite (.ult (v# 0) (.word 0x3e50000000000000#64)) (v# 2)
-      (a64SgnIR (.let_ (.ofBits64 (v# 0)) (a64AsinKIR W)) (v# 1)))
+      (a64SgnIR (.let_ (.ofBits64 (v# 0)) (K _)) (v# 1)))
     (.ite (.ult (v# 0) (.word 0x3ff0000000000001#64)) (a64SgnIR (.f64 wPI2h) (v# 1))
       (.ofBits64 (.word 0x7ff8000000000000#64)))))
 
-/-- `acos`. -/
-def acos64IR (W : A64Words) : Exp [.f64] .f64 :=
+/-- `acos` around the function `K` on `a = |x|` and `x`'s word. -/
+def acos64IRk (K : (Γ : List Ty) → Exp (.f64 :: .u64 :: Γ) .f64) : Exp [.f64] .f64 :=
   .let_ (.bits64 (v# 0))
   (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 0) (.word 0x3ff0000000000000#64))
     (.ite (.ult (v# 0) (.word 0x3c80000000000000#64)) (.f64 wPI2h)
-      (.let_ (.ofBits64 (v# 0)) (.let_ (v# 2) (.let_ (v# 1) (a64AcosKIR W)))))
+      (.let_ (.ofBits64 (v# 0)) (.let_ (v# 2) (.let_ (v# 1) (K _)))))
     (.ite (.ult (v# 0) (.word 0x3ff0000000000001#64))
       (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.f64 wZero64) (.f64 wPIh))
       (.ofBits64 (.word 0x7ff8000000000000#64)))))
+
+/-- `atan`, the scalar program. -/
+def atan64IR (W : A64Words) : Exp [.f64] .f64 := atan64IRk fun _ => a64AtanKIR W
+
+/-- `atan`, the SPMD program. -/
+def atan64VIR (W : A64Words) : Exp [.f64] .f64 := atan64IRk fun _ => a64AtanKVIR W
+
+/-- `asin`, the scalar program. -/
+def asin64IR (W : A64Words) : Exp [.f64] .f64 := asin64IRk fun _ => a64AsinKIR W
+
+/-- `asin`, the SPMD program. -/
+def asin64VIR (W : A64Words) : Exp [.f64] .f64 := asin64IRk fun _ => a64AsinKVIR W
+
+/-- `acos`, the scalar program. -/
+def acos64IR (W : A64Words) : Exp [.f64] .f64 := acos64IRk fun _ => a64AcosKIR W
+
+/-- `acos`, the SPMD program. -/
+def acos64VIR (W : A64Words) : Exp [.f64] .f64 := acos64IRk fun _ => a64AcosKVIR W
 
 end Mathri.Atan

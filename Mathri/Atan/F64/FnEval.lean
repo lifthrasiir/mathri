@@ -70,6 +70,9 @@ local macro "iteF " h:term : tactic =>
 theorem a64let_eval {s t : Ty} (e : Exp Γ s) (b : Exp (s :: Γ) t) (ρ : Env Γ) :
     (Exp.let_ e b).evalP pool ρ = b.evalP pool (.cons (e.evalP pool ρ) ρ) := rfl
 
+theorem a64unpack_eval {ts : List Ty} {t : Ty} (c : Exp Γ (.tup ts)) (b : Exp (ts.reverseAux Γ) t)
+    (ρ : Env Γ) : (Exp.unpack c b).evalP pool ρ = b.evalP pool (Env.pushT (c.evalP pool ρ) ρ) := rfl
+
 theorem a64KerIR_eval (W : A64Words) (qh ql : Exp Γ .f64) (ρ : Env Γ) :
     (a64KerIR W qh ql).evalP pool ρ =
       ((a64Ker W (qh.evalP pool ρ) (ql.evalP pool ρ)).1,
@@ -97,6 +100,32 @@ theorem a64SumIR_eval (k : Exp Γ (.tup [.f64, .f64])) (ρ : Env Γ)
     (a64SumIR k).evalP pool ρ = a64Sum (H, L) := by
   change (Exp.add64 _ _).evalP pool (Env.pushT (k.evalP pool ρ) ρ) = _
   rw [hk]; rfl
+
+/-- The reduction below `1/√2`: `a64DivA` on `√(1 - a²)` from `a64WLo`. -/
+theorem a64RedIR_lo (a : Binary64) (ρ : Env Γ) (h : (bits64 a).toNat < wISq2) :
+    (a64RedIR (Γ := Γ)).evalP pool (.cons a ρ) =
+      ((a64DivA a (a64Sqrt (a64WLo a).1 (a64WLo a).2).1 (a64Sqrt (a64WLo a).1 (a64WLo a).2).2).1,
+        (a64DivA a (a64Sqrt (a64WLo a).1 (a64WLo a).2).1 (a64Sqrt (a64WLo a).1 (a64WLo a).2).2).2,
+        ()) := by
+  unfold a64RedIR
+  have hc : (Exp.ult (Γ := .f64 :: Γ) (Exp.bits64 (Exp.var Var.zero))
+      (Exp.word (BitVec.ofNat 64 wISq2))).evalP pool (Env.cons a ρ) = true := decide_eq_true h
+  rw [a64let_eval, hc,
+    a64unpack_eval, a64WLoIR_eval, a64unpack_eval, a64WHiIR_eval, a64unpack_eval, a64SqrtIR_eval]
+  rfl
+
+/-- The reduction above `1/√2`: `a64DivS` on `√(1 - a²)` from `a64WHi`. -/
+theorem a64RedIR_hi (a : Binary64) (ρ : Env Γ) (h : ¬(bits64 a).toNat < wISq2) :
+    (a64RedIR (Γ := Γ)).evalP pool (.cons a ρ) =
+      ((a64DivS (a64Sqrt (a64WHi a).1 (a64WHi a).2).1 (a64Sqrt (a64WHi a).1 (a64WHi a).2).2 a).1,
+        (a64DivS (a64Sqrt (a64WHi a).1 (a64WHi a).2).1 (a64Sqrt (a64WHi a).1 (a64WHi a).2).2 a).2,
+        ()) := by
+  unfold a64RedIR
+  have hc : (Exp.ult (Γ := .f64 :: Γ) (Exp.bits64 (Exp.var Var.zero))
+      (Exp.word (BitVec.ofNat 64 wISq2))).evalP pool (Env.cons a ρ) = false := decide_eq_false h
+  rw [a64let_eval, hc,
+    a64unpack_eval, a64WLoIR_eval, a64unpack_eval, a64WHiIR_eval, a64unpack_eval, a64SqrtIR_eval]
+  rfl
 
 end
 

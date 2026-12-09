@@ -90,6 +90,98 @@ theorem a64AcosFIR_eval (W : A64CRWords) (a : Binary64) (ux : BitVec 64) (ρ : E
     · iteF h; rw [ite_eq_right h]; iteF hs
       exact a64Comb2SubIR_eval pool _ _ _ _ (a64K2HiIR_eval pool W a _)
 
+theorem a64Sel2IR_T {c : Exp Γ .bool} {h1 l1 h2 l2 : Exp Γ .f64} {ρ : Env Γ}
+    (hc : c.evalP pool ρ = true) :
+    (a64Sel2IR c h1 l1 h2 l2).evalP pool ρ = (h1.evalP pool ρ, l1.evalP pool ρ, ()) := by
+  show ((Exp.ite c h1 h2).evalP pool ρ, (Exp.ite c l1 l2).evalP pool ρ, ()) = _
+  rw [a64ite_T pool hc, a64ite_T pool hc]
+
+theorem a64Sel2IR_F {c : Exp Γ .bool} {h1 l1 h2 l2 : Exp Γ .f64} {ρ : Env Γ}
+    (hc : c.evalP pool ρ = false) :
+    (a64Sel2IR c h1 l1 h2 l2).evalP pool ρ = (h2.evalP pool ρ, l2.evalP pool ρ, ()) := by
+  show ((Exp.ite c h1 h2).evalP pool ρ, (Exp.ite c l1 l2).evalP pool ρ, ()) = _
+  rw [a64ite_F pool hc, a64ite_F pool hc]
+
+theorem a64AtanFVIR_eval (W : A64CRWords) (a : Binary64) (ρ : Env Γ) :
+    (a64AtanFVIR W).evalP pool (.cons a ρ) = ((a64AtanF W a).1, (a64AtanF W a).2, ()) := by
+  unfold a64AtanFVIR a64AtanF
+  rw [a64unpack_eval, a64unpack_eval, a64unpack_eval]
+  by_cases h : (bits64 a).toNat < wOne64 + 1
+  · have hc : (Exp.ult (Γ := .f64 :: Γ) (Exp.bits64 (Exp.var Var.zero))
+      (Exp.word 0x3ff0000000000001#64)).evalP pool (Env.cons a ρ) = true := decide_eq_true h
+    rw [ite_eq_left h, a64ite_T pool hc, a64K2IR_eval,
+      a64Comb2SubIR_eval pool _ _ _ _ rfl]
+    refine (a64Sel2IR_T pool ?_).trans rfl
+    exact decide_eq_true h
+  · have hc : (Exp.ult (Γ := .f64 :: Γ) (Exp.bits64 (Exp.var Var.zero))
+      (Exp.word 0x3ff0000000000001#64)).evalP pool (Env.cons a ρ) = false := decide_eq_false h
+    rw [ite_eq_right h, a64ite_F pool hc, a64DivSIR_eval, a64K2IR_eval,
+      a64Comb2SubIR_eval pool _ _ _ _ rfl]
+    refine (a64Sel2IR_F pool ?_).trans rfl
+    exact decide_eq_false h
+
+theorem a64K2RedIR_lo (W : A64CRWords) (a : Binary64) (ρ : Env Γ) (h : (bits64 a).toNat < wISq2) :
+    (a64K2RedIR W).evalP pool (.cons a ρ) = ((a64K2Lo W a).1, (a64K2Lo W a).2, ()) := by
+  unfold a64K2RedIR
+  rw [a64unpack_eval, a64RedIR_lo pool a ρ h, a64K2IR_eval]
+  rfl
+
+theorem a64K2RedIR_hi (W : A64CRWords) (a : Binary64) (ρ : Env Γ) (h : ¬(bits64 a).toNat < wISq2) :
+    (a64K2RedIR W).evalP pool (.cons a ρ) = ((a64K2Hi W a).1, (a64K2Hi W a).2, ()) := by
+  unfold a64K2RedIR
+  rw [a64unpack_eval, a64RedIR_hi pool a ρ h, a64K2IR_eval]
+  rfl
+
+theorem a64AsinFVIR_eval (W : A64CRWords) (a : Binary64) (ρ : Env Γ) :
+    (a64AsinFVIR W).evalP pool (.cons a ρ) = ((a64AsinF W a).1, (a64AsinF W a).2, ()) := by
+  unfold a64AsinFVIR a64AsinF
+  rw [a64unpack_eval]
+  by_cases h : (bits64 a).toNat < wISq2
+  · rw [ite_eq_left h, a64K2RedIR_lo pool W a ρ h, a64unpack_eval,
+      a64Comb2SubIR_eval pool _ _ _ _ rfl]
+    refine (a64Sel2IR_T pool ?_).trans rfl
+    exact decide_eq_true h
+  · rw [ite_eq_right h, a64K2RedIR_hi pool W a ρ h, a64unpack_eval,
+      a64Comb2SubIR_eval pool _ _ _ _ rfl]
+    refine (a64Sel2IR_F pool ?_).trans rfl
+    exact decide_eq_false h
+
+theorem a64AcosFVIR_eval (W : A64CRWords) (a : Binary64) (ux : BitVec 64) (ρ : Env Γ) :
+    (a64AcosFVIR W).evalP pool (.cons a (.cons ux ρ)) =
+      ((a64AcosF W a (!decide (ux.toNat < 2 ^ 63))).1,
+        (a64AcosF W a (!decide (ux.toNat < 2 ^ 63))).2, ()) := by
+  unfold a64AcosFVIR a64AcosF
+  rw [a64unpack_eval]
+  by_cases hs : ux.toNat < 2 ^ 63
+  · simp only [hs, decide_true, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
+    by_cases h : (bits64 a).toNat < wISq2
+    · rw [ite_eq_left h, a64K2RedIR_lo pool W a _ h, a64unpack_eval,
+        a64Comb2SubIR_eval pool _ _ _ _ rfl, a64unpack_eval, a64Comb2AddIR_eval pool _ _ _ _ rfl,
+        a64unpack_eval, a64Comb2SubIR_eval pool _ _ _ _ rfl]
+      iteT h
+      refine (a64Sel2IR_T pool ?_).trans rfl
+      exact decide_eq_true hs
+    · rw [ite_eq_right h, a64K2RedIR_hi pool W a _ h, a64unpack_eval,
+        a64Comb2SubIR_eval pool _ _ _ _ rfl, a64unpack_eval, a64Comb2AddIR_eval pool _ _ _ _ rfl,
+        a64unpack_eval, a64Comb2SubIR_eval pool _ _ _ _ rfl]
+      iteF h
+      refine (a64Sel2IR_T pool ?_).trans rfl
+      exact decide_eq_true hs
+  · simp only [hs, decide_false, Bool.not_false, ↓reduceIte]
+    by_cases h : (bits64 a).toNat < wISq2
+    · rw [ite_eq_left h, a64K2RedIR_lo pool W a _ h, a64unpack_eval,
+        a64Comb2SubIR_eval pool _ _ _ _ rfl, a64unpack_eval, a64Comb2AddIR_eval pool _ _ _ _ rfl,
+        a64unpack_eval, a64Comb2SubIR_eval pool _ _ _ _ rfl]
+      iteT h
+      refine (a64Sel2IR_F pool ?_).trans rfl
+      exact decide_eq_false hs
+    · rw [ite_eq_right h, a64K2RedIR_hi pool W a _ h, a64unpack_eval,
+        a64Comb2SubIR_eval pool _ _ _ _ rfl, a64unpack_eval, a64Comb2AddIR_eval pool _ _ _ _ rfl,
+        a64unpack_eval, a64Comb2SubIR_eval pool _ _ _ _ rfl]
+      iteF h
+      refine (a64Sel2IR_F pool ?_).trans rfl
+      exact decide_eq_false hs
+
 end
 
 end Mathri.Atan

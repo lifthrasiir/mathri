@@ -6,33 +6,33 @@ On an Apple M4, measured as in the [README](../README.md#functions): `atan` on `
 
 | Function | Latency / throughput (ns) |
 |---|---|
-| libm `atan` | 18.3 / 8.2 |
-| `mathri_atan_cr` | 26.9 / 6.8 |
-| `mathri_atan_cr_x2` | 31.2 / 7.2 |
-| `mathri_atan_cr_x4` | 44.2 / 7.7 |
-| `mathri_atan_cr_x8` | 70.3 / 7.7 |
-| `mathri_atan_p0` | 22.8 / 3.9 |
-| `mathri_atan_p0_x2` | 22.8 / 4.1 |
-| `mathri_atan_p0_x4` | 32.7 / 4.3 |
-| `mathri_atan_p0_x8` | 44.9 / 4.6 |
+| libm `atan` | 19.9 / 8.2 |
+| `mathri_atan_cr` | 27.3 / 6.6 |
+| `mathri_atan_cr_x2` | 32.6 / 6.2 |
+| `mathri_atan_cr_x4` | 41.0 / 5.7 |
+| `mathri_atan_cr_x8` | 53.1 / 5.3 |
+| `mathri_atan_p0` | 23.2 / 4.1 |
+| `mathri_atan_p0_x2` | 24.2 / 3.4 |
+| `mathri_atan_p0_x4` | 32.4 / 3.5 |
+| `mathri_atan_p0_x8` | 36.9 / 3.4 |
 | libm `asin` | 17.7 / 3.9 |
 | `mathri_asin_cr` | 38.4 / 10.7 |
-| `mathri_asin_cr_x2` | 40.8 / 10.2 |
-| `mathri_asin_cr_x4` | 55.9 / 10.3 |
-| `mathri_asin_cr_x8` | 90.3 / 9.9 |
-| `mathri_asin_p0` | 34.3 / 6.5 |
-| `mathri_asin_p0_x2` | 33.6 / 6.3 |
-| `mathri_asin_p0_x4` | 44.4 / 7.0 |
-| `mathri_asin_p0_x8` | 66.8 / 6.6 |
-| libm `acos` | 18.7 / 5.7 |
-| `mathri_acos_cr` | 38.0 / 11.1 |
-| `mathri_acos_cr_x2` | 46.0 / 12.6 |
-| `mathri_acos_cr_x4` | 75.6 / 15.0 |
-| `mathri_acos_cr_x8` | 143.1 / 16.6 |
-| `mathri_acos_p0` | 33.2 / 7.1 |
-| `mathri_acos_p0_x2` | 36.2 / 7.8 |
-| `mathri_acos_p0_x4` | 57.3 / 10.5 |
-| `mathri_acos_p0_x8` | 104.2 / 11.3 |
+| `mathri_asin_cr_x2` | 39.5 / 8.5 |
+| `mathri_asin_cr_x4` | 49.5 / 8.1 |
+| `mathri_asin_cr_x8` | 63.4 / 6.9 |
+| `mathri_asin_p0` | 34.5 / 5.9 |
+| `mathri_asin_p0_x2` | 33.5 / 6.0 |
+| `mathri_asin_p0_x4` | 43.5 / 5.6 |
+| `mathri_asin_p0_x8` | 52.2 / 4.9 |
+| libm `acos` | 18.8 / 5.6 |
+| `mathri_acos_cr` | 37.9 / 11.2 |
+| `mathri_acos_cr_x2` | 40.8 / 9.2 |
+| `mathri_acos_cr_x4` | 49.7 / 8.6 |
+| `mathri_acos_cr_x8` | 66.7 / 7.3 |
+| `mathri_acos_p0` | 34.1 / 7.6 |
+| `mathri_acos_p0_x2` | 33.8 / 7.0 |
+| `mathri_acos_p0_x4` | 41.4 / 5.9 |
+| `mathri_acos_p0_x8` | 51.1 / 5.3 |
 
 ## Programs
 
@@ -61,6 +61,16 @@ With `a = |x|`:
            1/√2 ≤ a < 1:     K(√(1 - a²)/a) for x > 0, π - K(…) for x < 0
 
 The quotients are double-doubles: `qh = RN(n/d)` and `ql = ((n - p - e) + nl - qh·dl)/d`, with `p + e ≈ qh·d` and `n - p` exact by Sterbenz's lemma. `1 - a²` is `1 - p - e` for `a < 1/√2`, and `(1 - a)·(1 + a)` above, where `1 - a` and the error of `1 + a` are exact; the square root is `sh = sqrt(wh)` and `sl = (wh - sh² + wl)/(2sh)`. Each step is within 2<sup>-65</sup> relatively (`a64DivS_spec`, `a64DivA_spec`, `a64Sqrt_spec`, `a64WLo_spec`, `a64WHi_spec`; about 2<sup>-70</sup> in the proofs). `C ± K` for `C = π/2, π` is a Fast2Sum of `Ch ± H`, exact, then `s + (e + (Cl ± L))` rounded once (`a64CombSub_spec`, `a64CombAdd_spec`). The branches on `a` compare words (`1/√2` against the word of `RN(1/√2)`).
+
+#### Scalar and SPMD programs
+
+The scalar programs branch on `a`, and each arm runs the core. An SPMD version runs both arms where its lanes disagree, four for `acos`, so it costs two to four cores. The SPMD versions therefore run their own programs (`atan64VIR`, `asin64VIR`, `acos64VIR`, and `atan64CRIR … true` in `cr`; `Member.spmd` in [`Mathri/Promise.lean`](../Mathri/Promise.lean)), proved separately to compute the same functions as the scalar ones:
+
+- `atan` selects the operand pair: `(a, 0)` or the quotient `1/a`. Only the division is in a branch.
+- `asin` and `acos` compute both `1 - a²` and the square root of the one chosen. They then select the numerator and denominator (`(a, √…)` or `(√…, a)`) and run one shared division, `ql = (lo ? x - qh·sl : x + sl)/d`, which is the step `a64DivA` or `a64DivS` of that case, word for word.
+- The core then runs once, and the final combinations (`K`, `π/2 - K`, `π/2 + K`, `π - K`) are all computed and selected.
+
+In scalar code these programs do more work on every path: up to 9% more latency and 15 to 50% more time per element (`asin_p0`: 37.4 / 8.7 against 34.5 / 5.9 ns), so the scalar programs keep the branches. With eight lanes, `acos_p0_x8` takes 51 / 5.3 ns where the branching program took 104 / 11.3.
 
 The other inputs: `atan` returns `x` for `|x| < 2^-27` and `±RN(π/2)` for `|x| ≥ 2^54` and `±∞`; `asin` returns `x` for `|x| < 2^-26` and `±RN(π/2)` at `±1`; `acos` returns `RN(π/2)` for `|x| < 2^-55`, `+0` at `1` and `RN(π)` at `-1`. Outside `[-1, 1]`, `asin` and `acos` return a NaN, as on a NaN.
 
