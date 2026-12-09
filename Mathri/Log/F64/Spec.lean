@@ -3,10 +3,11 @@ The binary64 `log` of `Mathri.Log.F64.Fn` against its promise, on the fast path.
 
 * `lnw64_spec`: `LH = RN(log 2)` and `LL` are within `2^-108` of `log 2` together.
 * `lnHead_spec`: `rh = RN(h·LH)`, its error `e1 = h·LH - rh` exact by the FMA, and
-  `t = RN(h·LL + e1)`; with the kernel of `log2` (`Mathri.Log2.l64Main_spec`) and `ln_sum`,
-  `rh + l·LH + t` is within `43·2^-69·|log x|` of `log x` (`lnMain_spec`).
-* `lnFn_faithful`: `p0` adds one rounding of `l·LH + t` (`16.2·2^-69·|log x|`) and the last one:
-  faithful, with no axiom.
+  `t = RN(h·LL + e1)`; with a kernel of `log2` within `K·|log2 x|` whose `|l|` is at most
+  `Lr·|log2 x|` and `ln_sumG`, `rh + l·LH + t` is within `(K + 1.45·Lr·2^-55 + 2^-100)·|log x|` of
+  `log x` (`lnTailG`); for `cr`'s kernel (`Mathri.Log2.l64Main_spec`), `43·2^-69` (`lnTail`).
+* `lnP0`: `p0` adds one rounding of `l·LH + t` and the last one: faithful when
+  `K + Lr·2^-52 + 2^-99 ≤ 2^-54`, so `p0` is faithful with no axiom (`lnFn_faithful`).
 * `lnCRMainF_spec`: when Ziv's test passes, its result is `RN(log x)` (`ln_ziv_real`); otherwise the
   accurate path runs, which must keep `LnAccSpec`.
 -/
@@ -147,7 +148,38 @@ theorem lnHead_zero {h : Binary64} (fh : Fin64 h) (h0 : val h = 0) :
 
 theorem η_tiny : η ≤ 1 / 2 ^ 1000 := by norm_num
 
-/-- **The head and the kernel together**: `rh + l·LH + t` against `ℓ = y·log 2`. -/
+/-- **The head and the kernel together**: `rh + l·LH + t` against `ℓ = y·log 2`, for a kernel
+within `K·|y|` whose `|l|` is at most `Lr·|y|`. -/
+theorem lnTailG {h l : Binary64} {y K Lr : ℝ} (hK0 : 0 ≤ K) (hK : K ≤ 1 / 2 ^ 50) (hLr0 : 0 ≤ Lr)
+    (hLr : Lr ≤ 1 / 64) (fh : Fin64 h) (hk : |val h + val l - y| ≤ K * |y|)
+    (hl : |val l| ≤ Lr * |y|) (hy : 1 / 2 ^ 54 ≤ |y|) (hy1 : |y| ≤ 1074) :
+    Fin64 (lnHead h).1 ∧ Fin64 (lnHead h).2 ∧
+      |val (lnHead h).1 + val l * val (d64 wLnH) + val (lnHead h).2 - y * Real.log 2| ≤
+        (K + 145 / 100 * Lr / 2 ^ 55 + 1 / 2 ^ 100) * |y * Real.log 2| ∧
+      |val l * val (d64 wLnH)| ≤ 101 / 100 * Lr * |y * Real.log 2| ∧
+      |val (lnHead h).2| ≤ 1 / 2 ^ 50 * |y * Real.log 2| := by
+  have hy0 := abs_nonneg y
+  have hKY : K * |y| ≤ 1 / 2 ^ 50 * |y| := mul_le_mul_of_nonneg_right hK hy0
+  have hLY : Lr * |y| ≤ 1 / 64 * |y| := mul_le_mul_of_nonneg_right hLr hy0
+  have hH1 : |val h| ≤ 1100 := by
+    have h1 := abs_sub (val h + val l - y) (val l - y)
+    rw [show val h + val l - y - (val l - y) = val h by ring] at h1
+    have h2 := abs_sub (val l) y
+    linarith only [h1, h2, hk, hl, hy1, hy0, hKY, hLY]
+  have hH0 : 1 / 2 ^ 56 ≤ |val h| := by
+    have h1 := abs_sub_abs_le_abs_sub y (val h)
+    have h2 : |y - val h| ≤ |val h + val l - y| + |val l| := by
+      have := abs_add_le (-(val h + val l - y)) (val l)
+      rw [abs_neg, show -(val h + val l - y) + val l = y - val h by ring] at this; exact this
+    linarith only [h1, h2, hk, hl, hy, hKY, hLY]
+  obtain ⟨-, -, hL, hLL, hLH1, hLH2⟩ := lnw64_spec
+  obtain ⟨f1, f2, e1, e, he, et⟩ := lnHead_spec fh hH1 (Or.inr hH0)
+  have hLH : |val (d64 wLnH)| ≤ 7 / 10 := by rw [abs_le]; constructor <;> linarith only [hLH1, hLH2]
+  obtain ⟨r1, r2, r3⟩ := ln_sumG Mathri.Real.log2_gt hK0 hK hLr0 hLr hk hl hL hLL hLH he e1 et hy
+    (by positivity) η_tiny
+  exact ⟨f1, f2, r1, r2, r3⟩
+
+/-- **The head and the kernel together**, for the kernel of `cr`. -/
 theorem lnTail {h l : Binary64} {y : ℝ} (fh : Fin64 h) (hk : |val h + val l - y| ≤ 37 / 2 ^ 69 * |y|)
     (hl : |val l| ≤ 1 / 2 ^ 12 * |y|) (hy : 1 / 2 ^ 54 ≤ |y|) (hy1 : |y| ≤ 1074) :
     Fin64 (lnHead h).1 ∧ Fin64 (lnHead h).2 ∧
@@ -155,29 +187,17 @@ theorem lnTail {h l : Binary64} {y : ℝ} (fh : Fin64 h) (hk : |val h + val l - 
         43 / 2 ^ 69 * |y * Real.log 2| ∧
       |val l * val (d64 wLnH)| ≤ 101 / 100 / 2 ^ 12 * |y * Real.log 2| ∧
       |val (lnHead h).2| ≤ 1 / 2 ^ 50 * |y * Real.log 2| := by
-  have hH1 : |val h| ≤ 1100 := by
-    have h1 := abs_sub (val h + val l - y) (val l - y)
-    rw [show val h + val l - y - (val l - y) = val h by ring] at h1
-    have h2 := abs_sub (val l) y
-    linarith only [h1, h2, hk, hl, hy1, abs_nonneg y]
-  have hH0 : 1 / 2 ^ 56 ≤ |val h| := by
-    have h1 := abs_sub_abs_le_abs_sub y (val h)
-    have h2 : |y - val h| ≤ |val h + val l - y| + |val l| := by
-      have := abs_add_le (-(val h + val l - y)) (val l)
-      rw [abs_neg, show -(val h + val l - y) + val l = y - val h by ring] at this; exact this
-    linarith only [h1, h2, hk, hl, hy]
-  obtain ⟨-, -, hL, hLL, hLH1, hLH2⟩ := lnw64_spec
-  obtain ⟨f1, f2, e1, e, he, et⟩ := lnHead_spec fh hH1 (Or.inr hH0)
-  have hLH : |val (d64 wLnH)| ≤ 7 / 10 := by rw [abs_le]; constructor <;> linarith only [hLH1, hLH2]
-  obtain ⟨r1, r2, r3⟩ := ln_sum Mathri.Real.log2_gt hk hl hL hLL hLH he e1 et hy (by positivity)
-    η_tiny
-  exact ⟨f1, f2, r1, r2, r3⟩
+  obtain ⟨f1, f2, r1, r2, r3⟩ := lnTailG (by norm_num) (by norm_num) (by norm_num) (by norm_num) fh
+    hk hl hy hy1
+  have h0 := abs_nonneg (y * Real.log 2)
+  exact ⟨f1, f2, r1.trans (mul_le_mul_of_nonneg_right (by norm_num) h0), r2.trans_eq (by ring), r3⟩
 
 /-! ## `p0` -/
 
-/-- `p0`'s main path, given the kernel's facts. -/
-theorem lnP0 {h l : Binary64} {y : ℝ} (fh : Fin64 h) (fl : Fin64 l)
-    (hk : |val h + val l - y| ≤ 37 / 2 ^ 69 * |y|) (hl : |val l| ≤ 1 / 2 ^ 12 * |y|)
+/-- `p0`'s main path, given the kernel's facts: faithful when `K + Lr/2^52 + 2^-99 ≤ 2^-54`. -/
+theorem lnP0 {h l : Binary64} {y K Lr : ℝ} (hK0 : 0 ≤ K) (hLr0 : 0 ≤ Lr) (hLr : Lr ≤ 1 / 64)
+    (hKL : K + Lr / 2 ^ 52 + 1 / 2 ^ 99 ≤ 1 / 2 ^ 54) (fh : Fin64 h) (fl : Fin64 l)
+    (hk : |val h + val l - y| ≤ K * |y|) (hl : |val l| ≤ Lr * |y|)
     (hy : y = 0 ∨ 1 / 2 ^ 54 ≤ |y|) (hy1 : |y| ≤ 1074) :
     Fin64 ((lnHead h).1 + ExecFloat.Binary.fma l (d64 wLnH) (lnHead h).2) ∧
       |val ((lnHead h).1 + ExecFloat.Binary.fma l (d64 wLnH) (lnHead h).2) - y * Real.log 2| ≤
@@ -192,7 +212,10 @@ theorem lnP0 {h l : Binary64} {y : ℝ} (fh : Fin64 h) (fl : Fin64 l)
     obtain ⟨f4, v4⟩ := z_add g1 f3 (by rw [v1, v3]; ring)
     refine ⟨f4, ?_⟩
     rw [v4, hy0, zero_mul, sub_zero, abs_zero]; exact (ulp_ge 0).trans' (by simp)
-  obtain ⟨g1, g2, s1, s2, s3⟩ := lnTail fh hk hl hy hy1
+  have hK : K ≤ 1 / 2 ^ 50 := by
+    have : 0 ≤ Lr / 2 ^ 52 := by positivity
+    linarith only [hKL, this]
+  obtain ⟨g1, g2, s1, s2, s3⟩ := lnTailG hK0 hK hLr0 hLr fh hk hl hy hy1
   set ℓ := y * Real.log 2
   set rh := val (lnHead h).1
   set A := val l * val (d64 wLnH)
@@ -200,10 +223,12 @@ theorem lnP0 {h l : Binary64} {y : ℝ} (fh : Fin64 h) (fl : Fin64 l)
   have hℓ1 : |ℓ| ≤ 750 := by
     rw [abs_mul, abs_of_pos Mathri.Real.log2_pos]
     nlinarith only [hy1, Mathri.Real.log2_lt, abs_nonneg y]
-  have hA : |A + t| ≤ 102 / 100 / 2 ^ 12 * |ℓ| := by
-    have := abs_add_le A t; linarith only [this, s2, s3, abs_nonneg ℓ]
+  have hℓ0' := abs_nonneg ℓ
+  have hLℓ : Lr * |ℓ| ≤ 1 / 64 * |ℓ| := mul_le_mul_of_nonneg_right hLr hℓ0'
+  have hA : |A + t| ≤ 101 / 100 * Lr * |ℓ| + 1 / 2 ^ 50 * |ℓ| := by
+    have := abs_add_le A t; linarith only [this, s2, s3]
   have f3 : Fin64 (ExecFloat.Binary.fma l (d64 wLnH) (lnHead h).2) :=
-    fma_fin fl fH g2 (big1023 (by linarith only [hA, hℓ1]))
+    fma_fin fl fH g2 (big1023 (by linarith only [hA, hℓ1, hLℓ, hℓ0']))
   have e3 := roundAt_err (A + t)
   rw [← fma_val f3] at e3
   set d := val (ExecFloat.Binary.fma l (d64 wLnH) (lnHead h).2)
@@ -216,21 +241,24 @@ theorem lnP0 {h l : Binary64} {y : ℝ} (fh : Fin64 h) (fl : Fin64 l)
   have hηℓ : η ≤ 1 / 2 ^ 900 * |ℓ| := by
     have : (1 : ℝ) / 2 ^ 1000 ≤ 1 / 2 ^ 900 * (1 / 2 ^ 55) := by norm_num
     nlinarith only [this, hη, hℓ0]
-  have ed : |rh + d - ℓ| ≤ 60 / 2 ^ 69 * |ℓ| := by
-    have : 1 / 2 ^ 53 * |A + t| ≤ 1 / 2 ^ 53 * (102 / 100 / 2 ^ 12 * |ℓ|) :=
+  have ed : |rh + d - ℓ| ≤ (K + Lr / 2 ^ 52 + 1 / 2 ^ 99) * |ℓ| := by
+    have : 1 / 2 ^ 53 * |A + t| ≤ 1 / 2 ^ 53 * (101 / 100 * Lr * |ℓ| + 1 / 2 ^ 50 * |ℓ|) :=
       mul_le_mul_of_nonneg_left hA (by norm_num)
     have := abs_add_le (rh + A + t - ℓ) (d - (A + t))
     rw [show rh + A + t - ℓ + (d - (A + t)) = rh + d - ℓ by ring] at this
-    linarith only [this, ‹1 / 2 ^ 53 * |A + t| ≤ _›, e3, s1, hηℓ]
+    have hLℓ0 : 0 ≤ Lr * |ℓ| := mul_nonneg hLr0 hℓ0'
+    linarith only [this, ‹1 / 2 ^ 53 * |A + t| ≤ _›, e3, s1, hηℓ, hLℓ0, hℓ0']
+  have ed' : |rh + d - ℓ| ≤ 1 / 2 ^ 54 * |ℓ| :=
+    ed.trans (mul_le_mul_of_nonneg_right hKL hℓ0')
   have f4 : Fin64 ((lnHead h).1 + ExecFloat.Binary.fma l (d64 wLnH) (lnHead h).2) :=
     add_fin g1 f3 (big1023 (by
-      have := abs_sub_abs_le_abs_sub (rh + d) ℓ; linarith only [this, ed, hℓ1, abs_nonneg ℓ]))
+      have := abs_sub_abs_le_abs_sub (rh + d) ℓ; linarith only [this, ed', hℓ1, hℓ0']))
   refine ⟨f4, ?_⟩
   rw [add_val f4]
-  refine faithful (le_trans ed ?_)
+  refine faithful (le_trans ed' ?_)
   have := ulp_ge ℓ
   rw [show (2 : ℝ) ^ (-53 : ℤ) = 1 / 2 ^ 53 by norm_num] at this
-  linarith only [this, abs_nonneg ℓ]
+  linarith only [this, hℓ0']
 
 /-! ## Ziv's test -/
 
@@ -354,6 +382,7 @@ theorem lnFn_faithful {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ
   unfold lnF
   rw [l64Shell_pos _ hx hpos, zpow_zero, one_mul, Mathri.Real.log_eq_logb2]
   obtain ⟨g1, g2, e1, e2, e3⟩ := l64Main_spec hI hx hpos
-  exact lnP0 g1 g2 e1 e2 e3 (abs_logb2_le64 hx hpos)
+  exact lnP0 (by norm_num) (by norm_num) (by norm_num) (by norm_num) g1 g2 e1 e2 e3
+    (abs_logb2_le64 hx hpos)
 
 end Mathri.Log

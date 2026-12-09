@@ -653,4 +653,49 @@ theorem l64Body_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
   exact l64Core hI fz fr fs0 fll hz7 hr0 hnr hwb hsg hsb hll rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl
     rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl
 
+/-! ## Any body -/
+
+/-- What the kernel's proof needs of a body `(z, R, s0, Ll) ↦ (h, l)`: `h + l` within
+`c·|w| + …` of `s0 + Ll + log2 (z·R)`, `|l|` within `L·|w| + …`, with `w = z·R - 1`. -/
+def L64BodyOK (body : Binary64 → Binary64 → Binary64 → Binary64 → Binary64 × Binary64)
+    (c L : ℝ) : Prop :=
+  ∀ {z r s0 ll : Binary64}, Fin64 z → Fin64 r → Fin64 s0 → Fin64 ll → 7 / 10 ≤ val z →
+    0 < val r → (∃ n : ℤ, val r = n / 2 ^ 28) → |val z * val r - 1| ≤ 1 / 256 →
+    (∃ n : ℤ, val s0 = n * 2 ^ (-42 : ℤ)) → |val s0| ≤ 1100 → |val ll| ≤ 1 / 2 ^ 43 →
+    Fin64 (body z r s0 ll).1 ∧ Fin64 (body z r s0 ll).2 ∧
+      ∃ zl th : ℝ, |zl| ≤ 1 / 2 ^ 52 ∧ (val r = 1 → zl = 0) ∧
+        |th| ≤ 29 / 20 * (|val z * val r - 1| + |zl|) + 1 / 2 ^ 200 ∧
+        |val (body z r s0 ll).1 + val (body z r s0 ll).2 -
+            (val s0 + val ll + Real.logb 2 (val z * val r))| ≤
+          c * |val z * val r - 1| + |zl| / 2 ^ 48 + |val s0 + th| / 2 ^ 104 +
+            |val ll| / 2 ^ 52 + 1 / 2 ^ 188 ∧
+        |val (body z r s0 ll).2| ≤ |val s0 + th| / 2 ^ 52 + L * |val z * val r - 1| +
+          7 * |zl| + 2 * |val ll| + 1 / 2 ^ 180 ∧
+        (val z * val r = 1 → val (body z r s0 ll).1 = val s0 ∧ val (body z r s0 ll).2 = val ll)
+
+theorem l64Body_ok {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+    (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) :
+    L64BodyOK (l64Body W) (25 / 2 ^ 69) (1 / 2 ^ 14) := by
+  intro z r s0 ll fz fr fs0 fll hz7 hr0 hnr hwb hsg hsb hll
+  obtain ⟨g1, g2, zl, th, a, b, c, E1, E2, d⟩ :=
+    l64Body_spec hI fz fr fs0 fll hz7 hr0 hnr hwb hsg hsb hll
+  refine ⟨g1, g2, zl, th, a, b, c, ?_, ?_, d⟩
+  · linarith only [E1]
+  · linarith only [E2]
+
+/-- The kernel around a body, with the reduction and the table reads of `l64Ker`. -/
+def l64KerB (body : Binary64 → Binary64 → Binary64 → Binary64 → Binary64 × Binary64)
+    (W : L64Words) (x a : Binary64) : Binary64 × Binary64 :=
+  body
+    (ExecFloat.Binary.ofNatBits (((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) -
+      (((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) + wAdd) >>> 52 <<< 52)) +
+        0x4000000000000000#64).toNat)
+    (l64Tab W.R ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) + wAdd) >>> 45))
+    ((cvt64F ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) + wAdd) >>> 52) - a) +
+      l64Tab W.Lh ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) + wAdd) >>> 45))
+    (l64Tab W.Ll ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) + wAdd) >>> 45))
+
+theorem l64Ker_eqB (W : L64Words) (x a : Binary64) : l64Ker W x a = l64KerB (l64Body W) W x a :=
+  rfl
+
 end Mathri.Log2
