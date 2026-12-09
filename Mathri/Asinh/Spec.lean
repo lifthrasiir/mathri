@@ -135,4 +135,37 @@ structure CertifiedAsinhCR where
   theorem_ : String
   sound : AsinhSpec64CR fn.run
 
+/-- `acosh` off its domain, on NaN and `+∞`: a NaN on every input that is neither `+∞` nor a
+finite one at least `1`. -/
+def AcoshEnds64 (f : Binary64 → Binary64) : Prop :=
+  f Mathri.Exp2.inf64 = Mathri.Exp2.inf64 ∧
+  ∀ x : Binary64, ¬ (F64.Fin64 x ∧ 1 ≤ F64.val x) → x ≠ Mathri.Exp2.inf64 →
+    ExecFloat.Binary.isNaN (f x) = true
+
+/-- Within `2^p` binary64 ulp of `arcosh x` on every finite input of `[1, ∞)`. -/
+def AcoshSpec64 (f : Binary64 → Binary64) (p : ℤ) : Prop :=
+  (∀ x : Binary64, F64.Fin64 x → 1 ≤ F64.val x →
+    F64.Fin64 (f x) ∧
+      |F64.val (f x) - Real.arcosh (F64.val x)| ≤ 2 ^ p * F64.ulp (Real.arcosh (F64.val x))) ∧
+  AcoshEnds64 f
+
+/-- Correct rounding: `RN(arcosh x)` on every finite input of `[1, ∞)`. -/
+def AcoshSpec64CR (f : Binary64 → Binary64) : Prop :=
+  (∀ x : Binary64, F64.Fin64 x → 1 ≤ F64.val x →
+    F64.Fin64 (f x) ∧
+      F64.val (f x) = Formats.BinaryInterchange.Model.roundAt F64.fmt (Real.arcosh (F64.val x))) ∧
+  AcoshEnds64 f
+
+/-- A binary64 MathriIR function together with its `AcoshSpec64`. -/
+structure CertifiedAcosh where
+  fn : Mathri.IR.Fn1D
+  p : ℤ
+  theorem_ : String
+  sound : AcoshSpec64 fn.run p
+
+structure CertifiedAcoshCR where
+  fn : Mathri.IR.Fn1D
+  theorem_ : String
+  sound : AcoshSpec64CR fn.run
+
 end Mathri.Asinh

@@ -1,10 +1,12 @@
 /-
-The binary64 `asinh` (`Mathri.Asinh.F64.Fn`): `mathri_asinh_p0`, faithful with no axiom
-(`Mathri.Asinh.asinh64F_faithful`), on the kernel data of the binary64 `log2`
-(`Mathri.Log2.F64.Inst`, `Mathri.Log2.F64.Data`). The program needs FMA.
+The binary64 `asinh` and `acosh` (`Mathri.Asinh.F64.Fn`, `AcoshFn`): `mathri_asinh_p0` and
+`mathri_acosh_p0`, faithful with no axiom (`asinh64F_faithful`, `acosh64F_faithful`), on the kernel
+data of the binary64 `log2` (`Mathri.Log2.F64.Inst`, `Mathri.Log2.F64.Data`). The programs need
+FMA.
 -/
 import Mathri.Asinh.F64.Spec
 import Mathri.Log2.F64.Inst
+import Mathri.Asinh.F64.AcoshSpec
 
 namespace Mathri.Asinh.F64.Inst
 
@@ -18,5 +20,14 @@ def asinh_p0 : CertifiedAsinh where
   sound := by
     rw [show (asinh64Fn W "mathri_asinh_p0").run = asinh64F W from funext (asinh64Fn_run W _)]
     exact asinh64F_faithful Mathri.Log2.F64.Inst.inst
+
+/-- The faithful binary64 `acosh` (`Mathri.Asinh.F64.AcoshFn`, `Mathri.Asinh.acosh64F_faithful`). -/
+def acosh_p0 : CertifiedAcosh where
+  fn := acosh64Fn W "mathri_acosh_p0"
+  p := 0
+  theorem_ := "Mathri.Asinh.F64.Inst.acosh_p0"
+  sound := by
+    rw [show (acosh64Fn W "mathri_acosh_p0").run = acosh64F W from funext (acosh64Fn_run W _)]
+    exact acosh64F_faithful Mathri.Log2.F64.Inst.inst
 
 end Mathri.Asinh.F64.Inst

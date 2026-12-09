@@ -112,4 +112,30 @@ def ofAsinh (c : CertifiedAsinh) : Impl asinh := ⟨c.fn, .p c.p, c.theorem_, no
 def ofAsinhCR (c : CertifiedAsinhCR) : Impl asinh :=
   ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.asinh_tmd", c.sound, none⟩
 
+/-- The promise of `mathri_acosh_<acc>`. -/
+def acoshPromise (f : IR.Fn1D) : Acc → Prop
+  | .cr => AcoshSpec64CR f.run
+  | .p n => AcoshSpec64 f.run n
+
+theorem acoshPromise_weaken {f : IR.Fn1D} :
+    ∀ {a b : Acc}, acoshPromise f a → a.le b → acoshPromise f b
+  | .cr, .cr, h, _ => h
+  | .cr, .p _, h, hn => ⟨fun x hx h1 => F64.close_of_rn (h.1 x hx h1) hn, h.2⟩
+  | .p _, .p _, h, hmn => ⟨fun x hx h1 => F64.close_mono (h.1 x hx h1) hmn, h.2⟩
+  | .p _, .cr, _, h => h.elim
+
+def acosh : Family IR.Fn1D where
+  name := "acosh"
+  progs := .f64
+  promise := acoshPromise
+  weaken := acoshPromise_weaken
+  doc := "for every finite binary64 x >= 1, mathri_acosh_pN(x) is finite and within 2^N ulp of
+   acosh(x), and mathri_acosh_cr(x) is acosh(x) correctly rounded to nearest-even; +inf gives
+   +inf, every other input (x < 1, -inf, NaN) a NaN."
+
+def ofAcosh (c : CertifiedAcosh) : Impl acosh := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
+
+def ofAcoshCR (c : CertifiedAcoshCR) : Impl acosh :=
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.acosh_tmd", c.sound, none⟩
+
 end Mathri.Asinh

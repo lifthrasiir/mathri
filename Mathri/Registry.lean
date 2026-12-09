@@ -357,12 +357,18 @@ def asinh : Fam where
   ladder := []
   work := [sole Asinh.ofAsinh Asinh.F64.Inst.asinh_p0]
 
+/-- No public names until `acosh_cr`: `acosh_p0` is a work version. -/
+def acosh : Fam where
+  F := Asinh.acosh
+  ladder := []
+  work := [sole Asinh.ofAcosh Asinh.F64.Inst.acosh_p0]
+
 /-- Every family, in the order of the C. -/
 def fams : List Fam :=
   [sinf, cosf, tanf, sinpif, cospif, tanpif, exp2f, expf, log2f, logf, hypotf, atanf, asinf, acosf,
    atan2f, sinhf, coshf, tanhf, asinhf, acoshf, atanhf,
    sin, cos, tan, sinpi, cospi, tanpi, exp2, exp, log2, log, hypot, atan, asin, acos,
-   sinh, cosh, tanh, asinh]
+   sinh, cosh, tanh, asinh, acosh]
 
 /-- The binary32 `sin` programs on a domain `|x| ≤ M`: work versions. -/
 def sinfDomain : List Sin.CertifiedSin := [
