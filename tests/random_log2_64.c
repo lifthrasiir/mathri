@@ -3,6 +3,8 @@
  * for 2^e <= |v| < 2^(e+1) (and 2^-1074 for v = 0); +-0 give -inf, x < 0 and -inf give NaN, +inf gives
  * +inf, NaN gives NaN. log2(x) is MPFR's at 256 bits, and the comparison is done in MPFR.
  * With P = cr the promise is `Log2Spec64CR f`: every finite x > 0 gives log2(x) rounded to nearest-even.
+ * With -DMATHRI_TEST_LOG, the same for log (`LogSpec64`, `LogSpec64CR`): the special inputs are
+ * those of log2.
  *
  * Usage: random_log2_64 P N THREADS   (P an integer or cr; N inputs per class and thread)
  * Build: see tools/check_c64.py.
@@ -19,6 +21,12 @@
 
 #ifndef FN
 #error "build with -DFN=<function name>"
+#endif
+
+#ifdef MATHRI_TEST_LOG
+#define MPFR_F mpfr_log
+#else
+#define MPFR_F mpfr_log2
 #endif
 
 static double d_of(uint64_t u) { double d; memcpy(&d, &u, 8); return d; }
@@ -89,7 +97,7 @@ static void *run(void *arg) {
     if (isinf(xd)) { if (u_of(yd) != 0x7ff0000000000000u) j->special++; continue; }
     if (!isfinite(yd)) { if (!j->bad++) j->first_bad = u_of(xd); continue; }
     mpfr_set_d(x, xd, MPFR_RNDN); /* exact */
-    mpfr_log2(s, x, MPFR_RNDN);
+    MPFR_F(s, x, MPFR_RNDN);
     mpfr_set_d(y, yd, MPFR_RNDN);
     mpfr_sub(e, y, s, MPFR_RNDN);
     mpfr_abs(e, e, MPFR_RNDN);

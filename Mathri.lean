@@ -110,7 +110,14 @@ import Mathri.Log.F32.CR.TMD
 import Mathri.Log.F32.Fn
 import Mathri.Log.F32.Inst
 import Mathri.Log.F32.Spec
+import Mathri.Log.F64.CR.Acc
+import Mathri.Log.F64.CR.LinAcc
+import Mathri.Log.F64.CR.Spec
 import Mathri.Log.F64.CR.TMD
+import Mathri.Log.F64.Err
+import Mathri.Log.F64.Fn
+import Mathri.Log.F64.Inst
+import Mathri.Log.F64.Spec
 import Mathri.Log.Promise
 import Mathri.Log.Spec
 import Mathri.Log2.F32.CR.TMD

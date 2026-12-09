@@ -29,6 +29,15 @@ theorem ln2_mem : (ln2Lo : ℝ) ≤ Real.log 2 ∧ Real.log 2 ≤ ln2Hi := by
   · unfold ln2Hi; push_cast
     rw [le_div_iff₀ (by positivity)]; linarith
 
+/-- `⌊log 2·2^256⌋` or one below. -/
+def ln2N256 : ℕ := 80260960185991308862233904206310070533990667611589946606122867505419956976171
+
+/-- `log 2` to 256 bits: `ln2N256 ≤ log 2·2^256 < ln2N256 + 2`. -/
+theorem ln2_256 : (ln2N256 : ℝ) ≤ Real.log 2 * 2 ^ 256 ∧ Real.log 2 * 2 ^ 256 < ln2N256 + 2 := by
+  have h : FloatLib.Numerics.Enclosure.Constants.ln2Fixed 256 = ln2N256 := by decide +kernel
+  have := FloatLib.Numerics.Enclosure.Constants.ln2Fixed_spec 256
+  rw [h] at this; exact this
+
 /-- `2^x = exp (x·log 2)`. -/
 theorem two_rpow_eq (x : ℝ) : (2 : ℝ) ^ x = Real.exp (x * Real.log 2) := by
   rw [Real.rpow_def_of_pos (by norm_num), mul_comm]

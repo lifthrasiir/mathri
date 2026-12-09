@@ -5,8 +5,8 @@
  * -DMATHRI_TEST_TANPI), those of sinpi (cospi, tanpi) in src/binary64/sinpi/sinpi.wc
  * (cospi/cospi.wc, tanpi/tanpi.wc) and sin(πx) (cos(πx), tan(πx)); with -DMATHRI_TEST_EXP2, those of
  * exp2 (src/binary64/exp2/exp2.wc) and 2^x; with -DMATHRI_TEST_EXP, those of exp (src/binary64/exp/exp.wc)
- * and e^x; with -DMATHRI_TEST_LOG2, those of log2 (src/binary64/log2/log2.wc) and log2(x), positive
- * inputs only.
+ * and e^x; with -DMATHRI_TEST_LOG2 (-DMATHRI_TEST_LOG), those of log2 (src/binary64/log2/log2.wc;
+ * log/log.wc) and log2(x) (log x), positive inputs only.
  *
  * Usage: hard_sin64 < sin.wc
  * Build: see tools/check_c64.py (FN names the function).
@@ -21,6 +21,9 @@
 
 #if defined MATHRI_TEST_LOG2
 #define MPFR_F mpfr_log2
+#define SIGNS 1
+#elif defined MATHRI_TEST_LOG
+#define MPFR_F mpfr_log
 #define SIGNS 1
 #elif defined MATHRI_TEST_EXP
 #define MPFR_F mpfr_exp

@@ -3,7 +3,8 @@
 random and targeted inputs, with MPFR as the reference (its cos for the functions mathri_cos*, its
 tan for mathri_tan*; its sinpi, cospi and tanpi for mathri_{sin,cos,tan}pi_*, by
 tests/random_pi64.c; its exp2 and exp for mathri_exp2_* and mathri_exp_*, by
-tests/random_exp2_64.c; its log2 for mathri_log2_*, by tests/random_log2_64.c), its SPMD versions
+tests/random_exp2_64.c; its log2 and log for mathri_log2_* and mathri_log_*, by
+tests/random_log2_64.c), its SPMD versions
 against it, the rounding-mode guard, and the differential test of the printer; every public name
 against the program it runs (tests/exports.c, both formats).
 
@@ -13,7 +14,7 @@ With SIN_WC naming CORE-MATH's src/binary64/sin/sin.wc (COS_WC its cos/cos.wc, T
 the correctly rounded functions are also run on its hard-to-round inputs (SINPI_WC, COSPI_WC and
 TANPI_WC: sinpi/sinpi.wc, cospi/cospi.wc and tanpi/tanpi.wc, for mathri_{sin,cos,tan}pi_cr; EXP2_WC:
 exp2/exp2.wc, for mathri_exp2_cr; EXP_WC: exp/exp.wc, for mathri_exp_cr; LOG2_WC: log2/log2.wc,
-for mathri_log2_cr).
+for mathri_log2_cr; LOG_WC: log/log.wc, for mathri_log_cr).
 With NOFMA=1 (default OUTDIR build/c-nofma), as for a target without FMA: see tools/check_c.py.
 A function whose C, test sources, inputs and compiler have not changed since it passed is not
 checked again (tools/checklib.py; CHECK_ALL=1 checks every function).
@@ -34,7 +35,7 @@ POSIX = '-D_POSIX_C_SOURCE=200809L'
 # The file of hard-to-round inputs of a function: the first matching prefix.
 WC = [('mathri_sinpi_', 'SINPI_WC'), ('mathri_cospi_', 'COSPI_WC'), ('mathri_tanpi_', 'TANPI_WC'),
       ('mathri_exp2_', 'EXP2_WC'), ('mathri_exp_', 'EXP_WC'), ('mathri_log2_', 'LOG2_WC'),
-      ('mathri_cos', 'COS_WC'), ('mathri_tan', 'TAN_WC'), ('', 'SIN_WC')]
+      ('mathri_log_', 'LOG_WC'), ('mathri_cos', 'COS_WC'), ('mathri_tan', 'TAN_WC'), ('', 'SIN_WC')]
 
 
 def wc_of(name):
@@ -48,7 +49,7 @@ def random_test(name):
         return 'random_pi64.c'
     if name.startswith(('mathri_exp2_', 'mathri_exp_')):
         return 'random_exp2_64.c'
-    if name.startswith('mathri_log2_'):
+    if name.startswith(('mathri_log2_', 'mathri_log_')):
         return 'random_log2_64.c'
     return 'random_sin64.c'
 
@@ -64,6 +65,8 @@ def test_defs(name):
         return ['-DMATHRI_TEST_EXP'], ['-DMATHRI_TEST_EXP']
     if name.startswith('mathri_log2_'):
         return [], ['-DMATHRI_TEST_LOG2']
+    if name.startswith('mathri_log_'):
+        return ['-DMATHRI_TEST_LOG'], ['-DMATHRI_TEST_LOG']
     for pre, d in (('mathri_cos', '-DMATHRI_TEST_COS'), ('mathri_tan', '-DMATHRI_TEST_TAN')):
         if name.startswith(pre):
             return [d], [d]
