@@ -97,6 +97,11 @@ def pi32 (w : Pi.PiFn) (c : Pi.CertifiedPi32) (h : c.which = w := by rfl) : Memb
 def pi64 (w : Pi.PiFn) (c : Pi.CertifiedPi64) (h : c.which = w := by rfl) : Member (Pi.pi64 w) :=
   ⟨h ▸ Pi.ofPi64 c, none⟩
 
+/-- A binary64 π function of `w` with its FMA-free variant `v`. -/
+def pi64v (w : Pi.PiFn) (c v : Pi.CertifiedPi64) (h : c.which = w := by rfl)
+    (hv : v.which = w := by rfl) : Member (Pi.pi64 w) :=
+  ⟨h ▸ Pi.ofPi64 c, some (hv ▸ Pi.ofPi64 v)⟩
+
 def sinf : Fam where
   F := Sin.sinf
   ladder := [
@@ -189,29 +194,29 @@ def sinpi : Fam where
   F := Pi.pi64 .sin
   ladder := [pi64 .sin Pi.F64.Inst.sinpi_p26, pi64 .sin Pi.F64.Inst.sinpi_p9,
     pi64 .sin Pi.F64.Inst.sinpi_p2, pi64 .sin Pi.F64.Inst.sinpi_p0,
-    pi64 .sin Pi.F64.Inst.sinpi_cr]
+    pi64v .sin Pi.F64.Inst.sinpi_cr Pi.F64.Inst.sinpi_crNoFma]
 
 def cospi : Fam where
   F := Pi.pi64 .cos
   ladder := [pi64 .cos Pi.F64.Inst.cospi_p26, pi64 .cos Pi.F64.Inst.cospi_p9,
     pi64 .cos Pi.F64.Inst.cospi_p2, pi64 .cos Pi.F64.Inst.cospi_p0,
-    pi64 .cos Pi.F64.Inst.cospi_cr]
+    pi64v .cos Pi.F64.Inst.cospi_cr Pi.F64.Inst.cospi_crNoFma]
 
 def tanpi : Fam where
   F := Pi.pi64 .tan
   ladder := [pi64 .tan Pi.F64.Inst.tanpi_p27, pi64 .tan Pi.F64.Inst.tanpi_p10,
     pi64 .tan Pi.F64.Inst.tanpi_p2, pi64 .tan Pi.F64.Inst.tanpi_p0,
-    pi64 .tan Pi.F64.Inst.tanpi_cr]
+    pi64v .tan Pi.F64.Inst.tanpi_cr Pi.F64.Inst.tanpi_crNoFma]
 
 def exp2 : Fam where
   F := Exp2.exp2
   ladder := [sole Exp2.ofExp2 Exp2.F64.Inst.p1, sole Exp2.ofExp2 Exp2.F64.Inst.p0,
-    sole Exp2.ofExp2CR Exp2.F64.Inst.cr]
+    mem Exp2.ofExp2CR NoFma.forExp2CR Exp2.F64.Inst.cr]
 
 def exp : Fam where
   F := Exp.exp
   ladder := [sole Exp.ofExp Exp.F64.Inst.p1, sole Exp.ofExp Exp.F64.Inst.p0,
-    sole Exp.ofExpCR Exp.F64.Inst.cr]
+    mem Exp.ofExpCR NoFma.forExpCR Exp.F64.Inst.cr]
 
 def log2 : Fam where
   F := Log2.log2

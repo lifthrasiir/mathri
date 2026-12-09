@@ -124,7 +124,7 @@ The kernels ask for `|sin(πa)|` and `|cos(πa)|` of at least 2<sup>-61</sup> wh
 
 The proofs are `Mathri.Pi.ppCRFn_spec` and `ppTanCRFn_spec` in [`Mathri/Pi/F64/CR/Spec.lean`](../Mathri/Pi/F64/CR/Spec.lean).
 
-The programs need FMA (in the kernels and in `rl`). They exist only with hardware FMA (`MATHRI_FMA`).
+The programs need FMA (in the kernels and in `rl`). Without FMA, the `cr` functions run the same program with the accurate path in place of the kernel and its Ziv test, off the exact points (`Mathri/Pi/F64/CR/NoFma.lean`); the reduction, the table of exact points, the large inputs and the integer path below 2<sup>-60</sup> need no FMA. They are correctly rounded under the same axioms (`ppAccCRFn_spec`, `ppTanAccCRFn_spec`), but slow: 208 / 199 ns for `sinpi` and `cospi`, 935 / 920 ns for `tanpi`. They also serve the `p0` and `pN` names.
 
 ## Tests
 

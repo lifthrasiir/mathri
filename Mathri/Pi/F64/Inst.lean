@@ -7,6 +7,7 @@ The binary64 `sinpi`, `cospi` and `tanpi` on the table of the binary64 `sin`
 -/
 import Mathri.Pi.F64.Spec
 import Mathri.Pi.F64.CR.Spec
+import Mathri.Pi.F64.CR.NoFma
 import Mathri.Sin.F64.TableData
 import Mathri.Tan.F64.Div
 
@@ -67,6 +68,35 @@ def tanpi_cr : CertifiedPi64 where
   p := none
   theorem_ := "Mathri.Pi.F64.Inst.tanpi_cr"
   sound := ppTanCRFn_spec ker_ok _
+  axiom_ := some "Mathri.TMD.tanpi_tmd, Mathri.TMD.pix_tmd"
+
+/-! ## Without FMA
+
+The FMA-free variants of the correctly rounded functions: the accurate path alone off the exact
+points (`Mathri.Pi.F64.CR.NoFma`). -/
+
+def sinpi_crNoFma : CertifiedPi64 where
+  which := .sin
+  fn := ppAccCRFn false "mathri_sinpi_cr"
+  p := none
+  theorem_ := "Mathri.Pi.F64.Inst.sinpi_crNoFma"
+  sound := ppAccCRFn_spec false _
+  axiom_ := some crAxioms
+
+def cospi_crNoFma : CertifiedPi64 where
+  which := .cos
+  fn := ppAccCRFn true "mathri_cospi_cr"
+  p := none
+  theorem_ := "Mathri.Pi.F64.Inst.cospi_crNoFma"
+  sound := ppAccCRFn_spec true _
+  axiom_ := some crAxioms
+
+def tanpi_crNoFma : CertifiedPi64 where
+  which := .tan
+  fn := ppTanAccCRFn "mathri_tanpi_cr"
+  p := none
+  theorem_ := "Mathri.Pi.F64.Inst.tanpi_crNoFma"
+  sound := ppTanAccCRFn_spec _
   axiom_ := some "Mathri.TMD.tanpi_tmd, Mathri.TMD.pix_tmd"
 
 /-! ## Within `2^p` ulps

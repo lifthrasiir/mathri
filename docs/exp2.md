@@ -36,7 +36,7 @@ The result is `y` scaled by 2<sup>ie</sup>, by adding `ie·2^52` to its word. Wh
 
 Outside the kernel's range the results are fixed: `x ≥ 1024` and `+∞` give `+∞`, `x ≤ -1075` and `-∞` give `+0` (2<sup>-1075</sup> is the tie between `+0` and the least subnormal, and rounds to the even `+0`), `|x| < 2^-56` gives `1`, NaN gives NaN. All the range tests compare words.
 
-So `mathri_exp2_p0` is faithful with no axiom. Both functions need an FMA (`tl`); there is no FMA-free variant yet.
+So `mathri_exp2_p0` is faithful with no axiom. Both functions need an FMA (`tl`); see [Without FMA](#without-fma).
 
 ## `p1`
 
@@ -49,7 +49,7 @@ So `mathri_exp2_p0` is faithful with no axiom. Both functions need an FMA (`tl`)
 
 `T[j]` is the binary64 nearest to 2<sup>j/256</sup>, written by [`tools/synth_exp2_p1.py`](../tools/synth_exp2_p1.py) to `Mathri/Exp2/F64/P1/Data.lean` and checked by the kernel against 256th powers; `Cᵢ` are `mathri_exp2_p0`'s coefficients, the binary64 values nearest to (ln 2)<sup>i</sup>/i!. The bound below 1012 keeps `t` and `t·r·q` normal. The table's rounding costs up to 1 ulp (none at `j = 0`, where `T[0] = 1`), the final rounding 1/2 and the polynomial, dominated by its missing degree-5 term, 3/8: within 15/8 ulp of 2<sup>x</sup> (`e64p1Fn_spec`), so `p1`. The random tests find at most 1.33 ulp.
 
-It uses FMA, and has no FMA-free variant yet: without `MATHRI_FMA` it is not compiled.
+It uses FMA; without it, `mathri_exp2_p1` is served as described in [Without FMA](#without-fma).
 
 ## Correct rounding
 
@@ -63,3 +63,7 @@ It uses FMA, and has no FMA-free variant yet: without `MATHRI_FMA` it is not com
 and rounds `2^128 + R` half up at bit 53 (or at the subnormal bit), straight into the word of the result. Every approximation is from below, within about 2<sup>-124</sup> relatively.
 
 It rests on `Mathri.TMD.exp2_tmd` in [`Mathri/Exp2/F64/CR/TMD.lean`](../Mathri/Exp2/F64/CR/TMD.lean): no binary64 `x` in `(-1075, 1024)` with `|x| ≥ 2^-56` has `2^x` within 2<sup>-118</sup>·2<sup>x</sup> of a rounding boundary. CORE-MATH's hard cases of `exp2` (`src/binary64/exp2/exp2.wc`) come no closer than 2<sup>-112.54</sup>·2<sup>x</sup>, the axiom keeps five bits of margin, and [`tools/tmd_exp2.c`](../tools/tmd_exp2.c) re-checks the list with MPFR along with 2<sup>20</sup> inputs on each side of 0.
+
+## Without FMA
+
+The accurate path works on integers only, and its promise (`E64AccSpec`) is the whole function's on the inputs the shell leaves it. Without FMA, `mathri_exp2_cr` runs it alone, in the same shell (`e64AccOnlyFn` in `Mathri/Exp2/F64/CR/NoFma.lean`): correctly rounded under the same axiom, but slow (80.6 / 68.2 ns on an Apple M4). It also serves `mathri_exp2_p0` and `mathri_exp2_p1`.

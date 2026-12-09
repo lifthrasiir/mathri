@@ -1,7 +1,8 @@
 /-
 The binary64 `exp2` (`Mathri.Exp2.F64.Fn`): `mathri_exp2_p0`, faithful with no axiom,
 `mathri_exp2_p1`, within 2 ulp with no axiom (`Mathri.Exp2.F64.P1.Fn`), and `mathri_exp2_cr`,
-correctly rounded under `Mathri.TMD.exp2_tmd`. The kernel checks the data of
+correctly rounded under `Mathri.TMD.exp2_tmd`, with its FMA-free variant
+(`Mathri.Exp2.F64.CR.NoFma`). The kernel checks the data of
 `Mathri.Exp2.F64.Data` here: the fast path's (`E64Inst`), the accurate path's (`A64DataOK`,
 `A64LinOK`) and `p1`'s polynomial (`P1Inst`; its table is checked in `Mathri.Exp2.F64.P1.Data`).
 -/
@@ -11,6 +12,7 @@ import Mathri.Exp2.F64.Spec
 import Mathri.Exp2.F64.CR.Spec
 import Mathri.Exp2.F64.CR.AccSpec
 import Mathri.Exp2.F64.CR.LinAcc
+import Mathri.Exp2.F64.CR.NoFma
 import Mathri.Exp2.F64.P1.Data
 import Mathri.Exp2.F64.P1.Spec
 
@@ -76,5 +78,11 @@ def cr : CertifiedExp2CR where
   fn := e64CRFn W (accCall D) "mathri_exp2_cr"
   theorem_ := "Mathri.Exp2.F64.Inst.cr"
   sound := e64CRFn_spec ker (accCall_ir D) acc _
+
+/-- The FMA-free variant of the correctly rounded function: the accurate path alone. -/
+def crNoFma : CertifiedExp2CR where
+  fn := e64AccOnlyFn wHi64 wLo64 (accCall D) "mathri_exp2_cr"
+  theorem_ := "Mathri.Exp2.F64.Inst.crNoFma"
+  sound := e64AccOnlyFn_spec (accCall_ir D) acc _
 
 end Mathri.Exp2.F64.Inst

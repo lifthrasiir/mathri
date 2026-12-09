@@ -17,6 +17,8 @@ import Mathri.Log.F32.Inst
 import Mathri.Log.F64.Inst
 import Mathri.Log2.F64.P1.Gen
 import Mathri.Log.F64.P1.Gen
+import Mathri.Exp2.F64.Inst
+import Mathri.Exp.F64.Inst
 
 namespace Mathri.NoFma
 
@@ -89,5 +91,13 @@ def forLog2CR (_ : Mathri.Log2.CertifiedLog2CR) : Option Mathri.Log2.CertifiedLo
 /-- The correctly rounded binary64 `log`'s variant: the accurate path alone. -/
 def forLogCR (_ : Mathri.Log.CertifiedLogCR) : Option Mathri.Log.CertifiedLogCR :=
   some Mathri.Log.F64.Inst.crNoFma
+
+/-- The binary64 `exp2_cr`'s variant: the accurate path alone. -/
+def forExp2CR (_ : Mathri.Exp2.CertifiedExp2CR) : Option Mathri.Exp2.CertifiedExp2CR :=
+  some Mathri.Exp2.F64.Inst.crNoFma
+
+/-- The binary64 `exp_cr`'s variant: the accurate path alone. -/
+def forExpCR (_ : Mathri.Exp.CertifiedExpCR) : Option Mathri.Exp.CertifiedExpCR :=
+  some Mathri.Exp.F64.Inst.crNoFma
 
 end Mathri.NoFma
