@@ -9,7 +9,7 @@ word of `RN(log2 x)`, for data `D` that passes `L64AccOK` and fast-path data tha
   contributes at most `2^6` units (none at the interval of `1`), the polynomial `2^132·|w|`
   (`l64M_spec`); against `|log2 x| ≥ 0.46` for `k ≠ 0`, `≥ 2^-9` away from the interval of `1`,
   and `≥ 1.39·|w|` in it.
-* `l64Out_spec`: the output is `RN(v)` for a `v` within `2^-118·|log2 x|` of `log2 x` (`+0` at
+* `l64Out_spec`: the output is `RN(v)` for a `v` within `2^-119·|log2 x|` of `log2 x` (`+0` at
   `x = 1`, where `S1 = S2`); the axiom makes it `RN(log2 x)`.
 -/
 import Mathri.Log2.F64.CR.AccKernel
@@ -347,77 +347,74 @@ theorem roundAt_sgn (s : Bool) (u : ℝ) :
   · simp
   · simp only [ite_true, neg_one_mul, Model.roundAt_neg_nearest]
 
-/-- **The output**: from `S1 - S2` within `2^-120·|Y|·2^256` of `Y·2^256`, the word of `RN(v)`
-for a `v` within `2^-118·|Y|` of `Y`. -/
-theorem l64Out_spec {S1 S2 : ℕ} {Y : ℝ} (hY : |Y| ≤ 1100) (hY0 : Y = 0 ∨ 1 / 2 ^ 54 ≤ |Y|)
-    (hD : |((S1 : ℝ) - S2) - Y * 2 ^ 256| ≤ |Y| * 2 ^ 256 / 2 ^ 120) :
-    Fin64 (ExecFloat.Binary.ofNatBits (l64Out S1 S2) : Binary64) ∧ ∃ v : ℝ, |v - Y| ≤ |Y| / 2 ^ 118 ∧
-      val (ExecFloat.Binary.ofNatBits (l64Out S1 S2) : Binary64) = Model.roundAt fmt v := by
+/-- **The output**: from `±T` within `(2^-120 + 2^-180)·|Y|·2^256` of `Y·2^256` (the sign `-` for
+`s`), the word of `RN(v)` for a `v` within `2^-119·|Y|` of `Y`. -/
+theorem l64OutT_spec {T : ℕ} {s : Bool} {Y : ℝ} (hY : |Y| ≤ 1100) (hY0 : Y = 0 ∨ 1 / 2 ^ 55 ≤ |Y|)
+    (hD : |(if s then -1 else 1) * (T : ℝ) - Y * 2 ^ 256| ≤
+      |Y| * 2 ^ 256 / 2 ^ 120 + |Y| * 2 ^ 256 / 2 ^ 180) :
+    Fin64 (ExecFloat.Binary.ofNatBits (l64OutT T s) : Binary64) ∧ ∃ v : ℝ, |v - Y| ≤ |Y| / 2 ^ 119 ∧
+      val (ExecFloat.Binary.ofNatBits (l64OutT T s) : Binary64) = Model.roundAt fmt v := by
   have hY0' := abs_nonneg Y
+  set σ : ℝ := if s then -1 else 1 with hσ
+  have hσ1 : |σ| = 1 := by rw [hσ]; split_ifs <;> simp
   rcases hY0 with h0 | hYl
-  · simp only [h0, abs_zero, zero_mul, zero_div, sub_zero] at hD
-    have hSS : S1 = S2 := by
-      have : (S1 : ℝ) = S2 := by linarith only [(abs_le.1 hD).1, (abs_le.1 hD).2]
+  · simp only [h0, abs_zero, zero_mul, zero_div, add_zero, sub_zero] at hD
+    have hT : T = 0 := by
+      have : |σ * (T : ℝ)| = T := by rw [abs_mul, hσ1, one_mul, Nat.abs_cast]
+      have : (T : ℝ) = 0 := by linarith only [this, hD, (Nat.cast_nonneg T : (0 : ℝ) ≤ T)]
       exact_mod_cast this
-    have hout : l64Out S1 S2 = 0 := by
-      unfold l64Out; rw [hSS]; simp
+    have hout : l64OutT T s = 0 := by unfold l64OutT; rw [hT]; simp
     rw [hout]
     obtain ⟨hf, hv⟩ := Mathri.Exp2.zero64_spec
     refine ⟨hf, 0, by rw [h0]; simp, ?_⟩
     rw [show (ExecFloat.Binary.ofNatBits 0 : Binary64) = Mathri.Exp2.zero64 from rfl, hv,
       roundAt_of_onGrid onGrid_zero]
-  · set s := decide (S1 < S2) with hs
-    set T := if s then S2 - S1 else S1 - S2 with hT
-    set σ : ℝ := if s then -1 else 1 with hσ
-    have hσ1 : |σ| = 1 := by rw [hσ]; split_ifs <;> simp
-    have hDT : ((S1 : ℝ) - S2) = σ * T := by
-      rw [hσ, hT]
-      by_cases h : S1 < S2
-      · have : s = true := by rw [hs]; exact decide_eq_true h
-        simp only [this, ite_true]; rw [Nat.cast_sub h.le]; ring
-      · have : s = false := by rw [hs]; exact decide_eq_false h
-        simp only [this, Bool.false_eq_true, ite_false]; rw [Nat.cast_sub (not_lt.1 h)]; ring
-    -- `T` against `|Y|·2^256`, and the sign of `Y`
-    have hE : |Y| * 2 ^ 256 / 2 ^ 120 = |Y| * 2 ^ 136 := by ring
-    rw [hE, hDT] at hD
+  · -- `T` against `|Y|·2^256`, and the sign of `Y`
+    set B := |Y| * 2 ^ 136 + |Y| * 2 ^ 76 with hB
+    have hE : |Y| * 2 ^ 256 / 2 ^ 120 + |Y| * 2 ^ 256 / 2 ^ 180 = B := by rw [hB]; ring
+    rw [hE] at hD
     obtain ⟨d1, d2⟩ := abs_le.1 hD
     have hT0 : (0 : ℝ) ≤ T := Nat.cast_nonneg _
+    have hBY : B ≤ |Y| * 2 ^ 137 := by rw [hB]; nlinarith only [hY0']
     have hYs : Y = σ * |Y| := by
       rw [hσ] at d1 d2 ⊢
       split_ifs at d1 d2 ⊢ with hsv
       · have : Y < 0 := by
-          by_contra hc; push Not at hc; rw [abs_of_nonneg hc] at d1 d2 hYl
-          linarith
+          by_contra hc; push Not at hc; rw [abs_of_nonneg hc] at hYl hBY
+          linarith only [d1, hBY, hYl, hT0]
         rw [abs_of_neg this]; ring
       · have : 0 ≤ Y := by
-          by_contra hc; push Not at hc; rw [abs_of_neg hc] at d1 d2 hYl
-          linarith
+          by_contra hc; push Not at hc; rw [abs_of_neg hc] at hYl hBY
+          linarith only [d2, hBY, hYl, hT0]
         rw [abs_of_nonneg this]; ring
-    have hTY : |(T : ℝ) - |Y| * 2 ^ 256| ≤ |Y| * 2 ^ 136 := by
+    have hTY : |(T : ℝ) - |Y| * 2 ^ 256| ≤ B := by
       have e : σ * T - Y * 2 ^ 256 = σ * ((T : ℝ) - |Y| * 2 ^ 256) := by
         conv_lhs => rw [hYs]
         ring
-      rw [abs_le]; rw [e] at d1 d2
-      rw [hσ] at d1 d2
-      split_ifs at d1 d2 <;> constructor <;> linarith
+      rw [e, abs_mul, hσ1, one_mul] at hD
+      exact hD
     obtain ⟨t1, t2⟩ := abs_le.1 hTY
-    have hTlo : |Y| * 2 ^ 256 - |Y| * 2 ^ 136 ≤ T := by linarith only [t1]
+    have hTlo : |Y| * 2 ^ 256 - B ≤ T := by linarith only [t1]
     have hThi : (T : ℝ) ≤ 1101 * 2 ^ 256 := by
-      have : |Y| * 2 ^ 136 ≤ 1100 * 2 ^ 136 := mul_le_mul_of_nonneg_right hY (by positivity)
+      have : |Y| * 2 ^ 137 ≤ 1100 * 2 ^ 137 := mul_le_mul_of_nonneg_right hY (by positivity)
       have h2 : |Y| * 2 ^ 256 ≤ 1100 * 2 ^ 256 := mul_le_mul_of_nonneg_right hY (by positivity)
-      linarith only [t2, this, h2]
-    have hYlo : 1 / 2 ^ 54 * 2 ^ 256 - 1 / 2 ^ 54 * 2 ^ 136 ≤ |Y| * 2 ^ 256 - |Y| * 2 ^ 136 := by
-      have : (1 / 2 ^ 54 : ℝ) * (2 ^ 256 - 2 ^ 136) ≤ |Y| * (2 ^ 256 - 2 ^ 136) :=
+      linarith only [t2, this, h2, hBY]
+    have hYlo : 1 / 2 ^ 55 * 2 ^ 256 - 1 / 2 ^ 55 * 2 ^ 137 ≤ |Y| * 2 ^ 256 - B := by
+      have : (1 / 2 ^ 55 : ℝ) * (2 ^ 256 - 2 ^ 137) ≤ |Y| * (2 ^ 256 - 2 ^ 137) :=
         mul_le_mul_of_nonneg_right hYl (by norm_num)
-      linarith only [this]
+      linarith only [this, hBY]
     have hTn : T ≠ 0 := by
       intro h
       have : (T : ℝ) = 0 := by rw [h]; simp
-      have h3 : (0 : ℝ) < 1 / 2 ^ 54 * 2 ^ 256 - 1 / 2 ^ 54 * 2 ^ 136 := by norm_num
+      have h3 : (0 : ℝ) < 1 / 2 ^ 55 * 2 ^ 256 - 1 / 2 ^ 55 * 2 ^ 137 := by norm_num
       linarith only [this, hTlo, hYlo, h3]
-    have hout : l64Out S1 S2 = if 2 ^ 256 ≤ T then c64Bits (T / 2 ^ 64) s + 32 * 2 ^ 52
+    have hout : l64OutT T s = if 2 ^ 256 ≤ T then c64Bits (T / 2 ^ 64) s + 32 * 2 ^ 52
         else c64Bits (T / 2 ^ 32) s := by
-      unfold l64Out; simp only [← hs, ← hT, hTn, ↓reduceIte]
+      unfold l64OutT; simp only [hTn, ↓reduceIte]
+    have a3 : |(T : ℝ) - |Y| * 2 ^ 256| / 2 ^ 256 ≤ |Y| / 2 ^ 120 + |Y| / 2 ^ 180 := by
+      rw [div_le_iff₀ (by positivity),
+        show (|Y| / 2 ^ 120 + |Y| / 2 ^ 180) * 2 ^ 256 = B by rw [hB]; ring]
+      exact hTY
     rw [hout]
     split_ifs with hbig
     · -- `|Y| ≥ 1/2`: `N = ⌊T/2^64⌋`, the word of `±RN(N/2^192)`
@@ -439,11 +436,11 @@ theorem l64Out_spec {S1 S2 : ℕ} {Y : ℝ} (hY : |Y| ≤ 1100) (hY0 : Y = 0 ∨
       have hbig' : (2 : ℝ) ^ 256 ≤ T := by exact_mod_cast hbig
       have hYh : 1 / 2 ≤ |Y| := by
         by_contra hc; push Not at hc
-        have : |Y| * 2 ^ 256 + |Y| * 2 ^ 136 < 1 / 2 * 2 ^ 256 + 1 / 2 * 2 ^ 136 := by
-          have := mul_lt_mul_of_pos_right hc (by positivity : (0 : ℝ) < 2 ^ 256 + 2 ^ 136)
+        have : |Y| * 2 ^ 256 + |Y| * 2 ^ 137 < 1 / 2 * 2 ^ 256 + 1 / 2 * 2 ^ 137 := by
+          have := mul_lt_mul_of_pos_right hc (by positivity : (0 : ℝ) < 2 ^ 256 + 2 ^ 137)
           linarith only [this]
-        have h5 : (1 / 2 : ℝ) * 2 ^ 256 + 1 / 2 * 2 ^ 136 < 2 ^ 256 := by norm_num
-        linarith only [t2, hbig', this, h5]
+        have h5 : (1 / 2 : ℝ) * 2 ^ 256 + 1 / 2 * 2 ^ 137 < 2 ^ 256 := by norm_num
+        linarith only [t2, hbig', this, h5, hBY]
       have e : σ * ((N : ℝ) / 2 ^ 192) - Y = σ * (((N : ℝ) * 2 ^ 64 - T) / 2 ^ 256 + ((T : ℝ) - |Y| * 2 ^ 256) / 2 ^ 256) := by
         conv_lhs => rw [hYs]
         ring
@@ -454,14 +451,12 @@ theorem l64Out_spec {S1 S2 : ℕ} {Y : ℝ} (hY : |Y| ≤ 1100) (hY0 : Y = 0 ∨
       have a2 : (2 : ℝ) ^ 64 / 2 ^ 256 ≤ |Y| / 2 ^ 191 := by
         rw [show (2 : ℝ) ^ 64 / 2 ^ 256 = (1 / 2) / 2 ^ 191 by norm_num]
         exact div_le_div_of_nonneg_right hYh (by positivity)
-      have a3 : |(T : ℝ) - |Y| * 2 ^ 256| / 2 ^ 256 ≤ |Y| / 2 ^ 120 := by
-        rw [div_le_iff₀ (by positivity), show |Y| / 2 ^ 120 * 2 ^ 256 = |Y| * 2 ^ 136 by ring]
-        exact hTY
       have a4 : |(N : ℝ) * 2 ^ 64 - T| / 2 ^ 256 ≤ 2 ^ 64 / 2 ^ 256 :=
         div_le_div_of_nonneg_right a1 (by positivity)
-      have a5 : |Y| / 2 ^ 191 + |Y| / 2 ^ 120 ≤ |Y| / 2 ^ 118 := by
-        rw [show |Y| / 2 ^ 191 + |Y| / 2 ^ 120 = |Y| * (1 / 2 ^ 191 + 1 / 2 ^ 120) by ring,
-          show |Y| / 2 ^ 118 = |Y| * (1 / 2 ^ 118) by ring]
+      have a5 : |Y| / 2 ^ 191 + (|Y| / 2 ^ 120 + |Y| / 2 ^ 180) ≤ |Y| / 2 ^ 119 := by
+        rw [show |Y| / 2 ^ 191 + (|Y| / 2 ^ 120 + |Y| / 2 ^ 180) =
+            |Y| * (1 / 2 ^ 191 + 1 / 2 ^ 120 + 1 / 2 ^ 180) by ring,
+          show |Y| / 2 ^ 119 = |Y| * (1 / 2 ^ 119) by ring]
         exact mul_le_mul_of_nonneg_left (by norm_num) hY0'
       linarith only [a2, a3, a4, a5]
     · -- `N = ⌊T/2^32⌋`, the word of `±RN(N/2^224)`
@@ -469,9 +464,9 @@ theorem l64Out_spec {S1 S2 : ℕ} {Y : ℝ} (hY : |Y| ≤ 1100) (hY0 : Y = 0 ∨
       have hN1 : N * 2 ^ 32 ≤ T := Nat.div_mul_le_self T _
       have hN2 : T < N * 2 ^ 32 + 2 ^ 32 := by
         have := Nat.lt_div_mul_add (a := T) (show 0 < 2 ^ 32 by positivity); linarith
-      have hTl : 2 ^ 201 ≤ T := by
-        have h6 : (2 : ℝ) ^ 201 ≤ 1 / 2 ^ 54 * 2 ^ 256 - 1 / 2 ^ 54 * 2 ^ 136 := by norm_num
-        have : (2 : ℝ) ^ 201 ≤ T := by linarith only [h6, hYlo, hTlo]
+      have hTl : 2 ^ 200 ≤ T := by
+        have h6 : (2 : ℝ) ^ 200 ≤ 1 / 2 ^ 55 * 2 ^ 256 - 1 / 2 ^ 55 * 2 ^ 137 := by norm_num
+        have : (2 : ℝ) ^ 200 ≤ T := by linarith only [h6, hYlo, hTlo]
         exact_mod_cast this
       have hNlo : 2 ^ 162 ≤ N := by
         rw [hN, Nat.le_div_iff_mul_le (by positivity)]; exact le_trans (by norm_num) hTl
@@ -489,19 +484,29 @@ theorem l64Out_spec {S1 S2 : ℕ} {Y : ℝ} (hY : |Y| ≤ 1100) (hY0 : Y = 0 ∨
       refine (abs_add_le _ _).trans ?_
       rw [abs_div, abs_div, abs_of_pos (by positivity : (0 : ℝ) < 2 ^ 256)]
       have a1 : |(N : ℝ) * 2 ^ 32 - T| ≤ 2 ^ 32 := by rw [abs_le]; constructor <;> linarith
-      have a2 : (2 : ℝ) ^ 32 / 2 ^ 256 ≤ |Y| / 2 ^ 119 := by
-        rw [show (2 : ℝ) ^ 32 / 2 ^ 256 = (1 / 2 ^ 105) / 2 ^ 119 by norm_num]
-        exact div_le_div_of_nonneg_right (le_trans (by norm_num) hYl) (by positivity)
-      have a3 : |(T : ℝ) - |Y| * 2 ^ 256| / 2 ^ 256 ≤ |Y| / 2 ^ 120 := by
-        rw [div_le_iff₀ (by positivity), show |Y| / 2 ^ 120 * 2 ^ 256 = |Y| * 2 ^ 136 by ring]
-        exact hTY
+      have a2 : (2 : ℝ) ^ 32 / 2 ^ 256 ≤ |Y| / 2 ^ 169 := by
+        rw [show (2 : ℝ) ^ 32 / 2 ^ 256 = (1 / 2 ^ 55) / 2 ^ 169 by norm_num]
+        exact div_le_div_of_nonneg_right hYl (by positivity)
       have a4 : |(N : ℝ) * 2 ^ 32 - T| / 2 ^ 256 ≤ 2 ^ 32 / 2 ^ 256 :=
         div_le_div_of_nonneg_right a1 (by positivity)
-      have a5 : |Y| / 2 ^ 119 + |Y| / 2 ^ 120 ≤ |Y| / 2 ^ 118 := by
-        rw [show |Y| / 2 ^ 119 + |Y| / 2 ^ 120 = |Y| * (1 / 2 ^ 119 + 1 / 2 ^ 120) by ring,
-          show |Y| / 2 ^ 118 = |Y| * (1 / 2 ^ 118) by ring]
+      have a5 : |Y| / 2 ^ 169 + (|Y| / 2 ^ 120 + |Y| / 2 ^ 180) ≤ |Y| / 2 ^ 119 := by
+        rw [show |Y| / 2 ^ 169 + (|Y| / 2 ^ 120 + |Y| / 2 ^ 180) =
+            |Y| * (1 / 2 ^ 169 + 1 / 2 ^ 120 + 1 / 2 ^ 180) by ring,
+          show |Y| / 2 ^ 119 = |Y| * (1 / 2 ^ 119) by ring]
         exact mul_le_mul_of_nonneg_left (by norm_num) hY0'
       linarith only [a2, a3, a4, a5]
+
+/-- **The output from `S1` and `S2`**: from `S1 - S2` within `2^-120·|Y|·2^256` of `Y·2^256`, the
+word of `RN(v)` for a `v` within `2^-119·|Y|` of `Y`. -/
+theorem l64Out_spec {S1 S2 : ℕ} {Y : ℝ} (hY : |Y| ≤ 1100) (hY0 : Y = 0 ∨ 1 / 2 ^ 54 ≤ |Y|)
+    (hD : |((S1 : ℝ) - S2) - Y * 2 ^ 256| ≤ |Y| * 2 ^ 256 / 2 ^ 120) :
+    Fin64 (ExecFloat.Binary.ofNatBits (l64Out S1 S2) : Binary64) ∧ ∃ v : ℝ, |v - Y| ≤ |Y| / 2 ^ 119 ∧
+      val (ExecFloat.Binary.ofNatBits (l64Out S1 S2) : Binary64) = Model.roundAt fmt v := by
+  refine l64OutT_spec hY (hY0.imp id (le_trans (by norm_num))) (le_trans (le_of_eq ?_) (le_add_of_le_of_nonneg hD (by positivity)))
+  congr 2
+  by_cases h : S1 < S2
+  · simp only [h, decide_true, ite_true]; rw [Nat.cast_sub h.le]; ring
+  · simp only [h, decide_false, Bool.false_eq_true, ite_false]; rw [Nat.cast_sub (not_lt.1 h)]; ring
 
 /-! ## The accurate path -/
 

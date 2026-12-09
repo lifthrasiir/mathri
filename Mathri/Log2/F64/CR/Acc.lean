@@ -62,13 +62,15 @@ def l64AccKer (D : L64AccData) (W : ℕ) : ℕ × ℕ :=
   (r.1 * 2 ^ 256 + D.Lam.getD r.2.1 0 + (if aw.2 then 0 else M),
     2049 * 2 ^ 256 + (if aw.2 then M else 0))
 
-/-- The output word from `S1` and `S2`. -/
-def l64Out (S1 S2 : ℕ) : ℕ :=
-  let s := decide (S1 < S2)
-  let T := if s then S2 - S1 else S1 - S2
+/-- The output word from `T ≈ |y|·2^256` and the sign `s` of `y`. -/
+def l64OutT (T : ℕ) (s : Bool) : ℕ :=
   if T = 0 then 0
   else if 2 ^ 256 ≤ T then Mathri.Sin.c64Bits (T / 2 ^ 64) s + 32 * 2 ^ 52
   else Mathri.Sin.c64Bits (T / 2 ^ 32) s
+
+/-- The output word from `S1` and `S2`. -/
+def l64Out (S1 S2 : ℕ) : ℕ :=
+  l64OutT (if S1 < S2 then S2 - S1 else S1 - S2) (decide (S1 < S2))
 
 /-- **The accurate path**: the word of `RN(log2 x)` from the word `W`. -/
 def l64Acc (D : L64AccData) (W : ℕ) : ℕ :=

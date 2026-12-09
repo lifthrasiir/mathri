@@ -1,11 +1,13 @@
 /-
 The output of the accurate path of the correctly rounded binary64 `log2` as a straight-line word
-program (`gFin`), proved to compute the word `l64Out S1 S2`.
+program (`gFin`), proved to compute the word `l64Out S1 S2`, in two parts:
 
-From the 9 limbs of `S1` and `S2`: both differences (`subLimbs`), whose top limb gives the sign, and
-`T = |S1 - S2|`; `T - 1` gives `T ≠ 0`, and the top limb of `T` gives `T ≥ 2^256`. The 8 limbs of
-`⌊T/2^64⌋` or `⌊T/2^32⌋` (replaced by `2^200` for `T = 0`) go to the output of the binary64 `sin`
-(`Mathri.Sin.gOut`), which needs them in `[2^162, 2^225)`: hence `T = 0` or `T ≥ 2^194`.
+* `gDiff`: from the 9 limbs of `S1` and `S2`, both differences (`subLimbs`), whose top limb gives the
+  sign, and `T = |S1 - S2|`;
+* `gOutT`: from `T` and the sign, the word `l64OutT T s`. `T - 1` gives `T ≠ 0`, and the top limb of
+  `T` gives `T ≥ 2^256`. The 8 limbs of `⌊T/2^64⌋` or `⌊T/2^32⌋` (replaced by `2^200` for `T = 0`)
+  go to the output of the binary64 `sin` (`Mathri.Sin.gOut`), which needs them in
+  `[2^162, 2^225)`: hence `T = 0` or `T ≥ 2^194`. The binary64 `log` runs it on `T·log 2`.
 -/
 import Mathri.Log2.F64.CR.LinKernel
 import Mathri.Sin.F64.CR.LinOut
@@ -79,46 +81,40 @@ theorem fin_TV {S1 S2 : ℕ} (h1 : S1 < 2 ^ (32 * 9)) (h2 : S2 < 2 ^ (32 * 9))
       ((if S1 < S2 then S2 - S1 else S1 - S2) = 0 ∨ 2 ^ 194 ≤ if S1 < S2 then S2 - S1 else S1 - S2) := by
   split_ifs <;> omega
 
-/-- `l64Out` in terms of `T`. -/
-theorem l64Out_T (S1 S2 : ℕ) {T : ℕ} (hTd : T = if S1 < S2 then S2 - S1 else S1 - S2) :
-    l64Out S1 S2 = if T = 0 then 0 else if 2 ^ 256 ≤ T then
-      Mathri.Sin.c64Bits (T / 2 ^ 64) (decide (S1 < S2)) + 32 * 2 ^ 52
-      else Mathri.Sin.c64Bits (T / 2 ^ 32) (decide (S1 < S2)) := by
-  rw [hTd]; unfold l64Out; by_cases h : S1 < S2 <;> simp only [h, decide_true, decide_false, ↓reduceIte,
-    Bool.false_eq_true]
-
 /-- The output word fits in 64 bits. -/
-theorem l64Out_lt {S1 S2 : ℕ} (h1 : S1 < 2 ^ (32 * 9)) (h2 : S2 < 2 ^ (32 * 9))
-    (hT0 : S1 = S2 ∨ 2 ^ 194 + S2 ≤ S1 ∨ 2 ^ 194 + S1 ≤ S2) : l64Out S1 S2 < 2 ^ 64 := by
-  obtain ⟨hTlt, hT0'⟩ := fin_TV h1 h2 hT0
-  rw [l64Out_T S1 S2 rfl]
-  generalize (if S1 < S2 then S2 - S1 else S1 - S2) = T at hTlt hT0' ⊢
+theorem l64OutT_lt {T : ℕ} (hTlt : T < 2 ^ (32 * 9)) (hT0 : T = 0 ∨ 2 ^ 194 ≤ T) (s : Bool) :
+    l64OutT T s < 2 ^ 64 := by
+  unfold l64OutT
   split_ifs with h0 hb
   · norm_num
-  · have := Mathri.Sin.c64Bits_le (N := T / 2 ^ 64) (s := decide (S1 < S2))
+  · have := Mathri.Sin.c64Bits_le (N := T / 2 ^ 64) (s := s)
       (by rw [Nat.le_div_iff_mul_le (by positivity)]; exact le_trans (by norm_num) hb)
       (by rw [Nat.div_lt_iff_lt_mul (by positivity)]; exact lt_of_lt_of_le hTlt (by norm_num))
     calc _ ≤ 2 ^ 63 + 1024 * 2 ^ 52 + 32 * 2 ^ 52 := Nat.add_le_add_right this _
       _ < 2 ^ 64 := by norm_num
   · have hT' : 2 ^ 194 ≤ T := by omega
-    have := Mathri.Sin.c64Bits_le (N := T / 2 ^ 32) (s := decide (S1 < S2))
+    have := Mathri.Sin.c64Bits_le (N := T / 2 ^ 32) (s := s)
       (by rw [Nat.le_div_iff_mul_le (by positivity)]; exact le_trans (by norm_num) hT')
       (by rw [Nat.div_lt_iff_lt_mul (by positivity)]; exact lt_of_lt_of_le (not_le.1 hb) (by norm_num))
     exact lt_of_le_of_lt this (by norm_num)
 
+/-- The output word fits in 64 bits. -/
+theorem l64Out_lt {S1 S2 : ℕ} (h1 : S1 < 2 ^ (32 * 9)) (h2 : S2 < 2 ^ (32 * 9))
+    (hT0 : S1 = S2 ∨ 2 ^ 194 + S2 ≤ S1 ∨ 2 ^ 194 + S1 ≤ S2) : l64Out S1 S2 < 2 ^ 64 := by
+  obtain ⟨hTlt, hT0'⟩ := fin_TV h1 h2 hT0
+  exact l64OutT_lt hTlt hT0' _
+
 /-- The output word. -/
-theorem fin_out (S1 S2 : ℕ) {T : ℕ} (hTd : T = if S1 < S2 then S2 - S1 else S1 - S2) (hT : T < 2 ^ (32 * 9))
-    (bits : BitVec 64)
+theorem fin_out {T : ℕ} (s : Bool) (hT : T < 2 ^ (32 * 9)) (bits : BitVec 64)
     (hbits : 0 < T → bits = BitVec.ofNat 64
-      (Mathri.Sin.c64Bits (if 0 < T / 2 ^ 256 then T / 2 ^ 64 else T / 2 ^ 32) (decide (S1 < S2)))) :
+      (Mathri.Sin.c64Bits (if 0 < T / 2 ^ 256 then T / 2 ^ 64 else T / 2 ^ 32) s)) :
     (if 0 < T then bits + (if 0 < T / 2 ^ 256 then ow (32 * 2 ^ 52) else 0) else 0) =
-      ow (l64Out S1 S2) := by
-  have e := l64Out_T S1 S2 hTd
+      ow (l64OutT T s) := by
   have hbig : 0 < T / 2 ^ 256 ↔ 2 ^ 256 ≤ T := by
     constructor
     · intro h; by_contra hc; rw [Nat.div_eq_of_lt (by omega)] at h; exact absurd h (by decide)
     · intro h; exact Nat.div_pos h (by positivity)
-  rw [e]
+  unfold l64OutT
   by_cases h0 : 0 < T
   · rw [ite_t h0, ite_f (show ¬ T = 0 by omega), hbits h0]
     by_cases hb : 0 < T / 2 ^ 256
@@ -131,13 +127,17 @@ theorem sgn_word (c : Prop) [Decidable c] : ow (if c then 1 else 0) = if decide 
 
 /-! ## The program -/
 
-/-- The output: from the 9 limbs of `S1` and `S2`, the word `l64Out S1 S2`. `mask` and `one` hold
-`2^32 - 1` and `1`. -/
-def gFin (mask one : ℕ) (S1 S2 : List ℕ) : Gen ℕ := do
+/-- The sign and the magnitude: from the 9 limbs of `S1` and `S2`, the word `1` if `S1 < S2` (else
+`0`) and the 9 limbs of `|S1 - S2|`. `mask` and `one` hold `2^32 - 1` and `1`. -/
+def gDiff (mask one : ℕ) (S1 S2 : List ℕ) : Gen (ℕ × List ℕ) := do
   let dAB ← subLimbs mask one S1 S2
   let dBA ← subLimbs mask one S2 S1
   let s ← Gen.emit (.ltu (dAB.getD 9 0) one)
   let T ← selLimbs s (dBA.take 9) (dAB.take 9)
+  return (s, T)
+
+/-- The output: from the word `s` of a sign and the 9 limbs of `T`, the word `l64OutT T s`. -/
+def gOutT (mask one s : ℕ) (T : List ℕ) : Gen ℕ := do
   let c1 ← constLimbs 1 9
   let tm ← subLimbs mask one T c1
   let zr ← Gen.emit (.const 0)
@@ -150,15 +150,20 @@ def gFin (mask one : ℕ) (S1 S2 : List ℕ) : Gen ℕ := do
   let b2 ← Gen.emit (.add bits inc)
   Gen.emit (.sel (tm.getD 9 0) b2 zr)
 
-/-- **The output as a word program**, for `S1 = S2` or `|S1 - S2| ≥ 2^194`. -/
-theorem gFin_spec (ρ₀ : Env Γ₀) {mask one : ℕ} {S1 S2 : List ℕ} {S1v S2v : ℕ}
-    (h1l : S1.length = 9) (h2l : S2.length = 9)
-    (hT0 : S1v = S2v ∨ 2 ^ 194 + S2v ≤ S1v ∨ 2 ^ 194 + S1v ≤ S2v) :
-    Spec ρ₀ (gFin mask one S1 S2)
+/-- The output: from the 9 limbs of `S1` and `S2`, the word `l64Out S1 S2`. -/
+def gFin (mask one : ℕ) (S1 S2 : List ℕ) : Gen ℕ := do
+  let d ← gDiff mask one S1 S2
+  gOutT mask one d.1 d.2
+
+/-- **The sign and the magnitude as a word program.** -/
+theorem gDiff_spec (ρ₀ : Env Γ₀) {mask one : ℕ} {S1 S2 : List ℕ} {S1v S2v : ℕ}
+    (h1l : S1.length = 9) (h2l : S2.length = 9) :
+    Spec ρ₀ (gDiff mask one S1 S2)
       (fun vs => Has vs mask 0xffffffff ∧ Has vs one 1 ∧ Limbs vs S1 ∧ lval vs S1 = S1v ∧
         Limbs vs S2 ∧ lval vs S2 = S2v)
-      (fun o vs => Has vs o (ow (l64Out S1v S2v))) := by
-  unfold gFin
+      (fun r vs => Has vs r.1 (if decide (S1v < S2v) then 1 else 0) ∧ Limbs vs r.2 ∧
+        r.2.length = 9 ∧ lval vs r.2 = if S1v < S2v then S2v - S1v else S1v - S2v) := by
+  unfold gDiff
   refine Spec.start fun vs0 ⟨hm, hone, hS1, hS1v, hS2, hS2v⟩ => ?_
   have hS1lt : S1v < 2 ^ (32 * 9) := by have := lval_lt hS1; rwa [h1l, hS1v] at this
   have hS2lt : S2v < 2 ^ (32 * 9) := by have := lval_lt hS2; rwa [h2l, hS2v] at this
@@ -195,8 +200,19 @@ theorem gFin_spec (ρ₀ : Env Γ₀) {mask one : ℕ} {S1 S2 : List ℕ} {S1v S
     lval_take ha1, hTv] at hT3
   simp only [List.length_take, hb2] at hT2
   norm_num only at hT2
-  set TV := if S1v < S2v then S2v - S1v else S1v - S2v with hTVd
-  obtain ⟨hTlt, hT0'⟩ := fin_TV hS1lt hS2lt hT0
+  refine Spec.pure fun vs hv => ⟨?_, Limbs.mono hT1 hv, hT2, by rw [lval_mono hT1 hv, hT3]⟩
+  rw [← sgn_word]; exact hs.mono (by ext_tac)
+
+/-- **The output as a word program**, for `T = 0` or `T ≥ 2^194`. -/
+theorem gOutT_spec (ρ₀ : Env Γ₀) {mask one s : ℕ} {T : List ℕ} {TV : ℕ} (b : Bool)
+    (hT2 : T.length = 9) (hT0' : TV = 0 ∨ 2 ^ 194 ≤ TV) :
+    Spec ρ₀ (gOutT mask one s T)
+      (fun vs => Has vs mask 0xffffffff ∧ Has vs one 1 ∧ Has vs s (if b then 1 else 0) ∧
+        Limbs vs T ∧ lval vs T = TV)
+      (fun o vs => Has vs o (ow (l64OutT TV b))) := by
+  unfold gOutT
+  refine Spec.start fun vs4 ⟨hm, hone, hs, hT1, hT3⟩ => ?_
+  have hTlt : TV < 2 ^ (32 * 9) := by have := lval_lt hT1; rwa [hT2, hT3] at this
   refine Spec.gen_step (constLimbs_spec ρ₀ 1 9) (fun _ _ => trivial) fun c1 vs5 e5 ⟨hc1, hc2, hc3⟩ => ?_
   rw [Nat.mod_eq_of_lt (by norm_num)] at hc3
   refine Spec.gen_step (subLimbs_spec ρ₀ (mask := mask) (one := one) T c1 (by simp [hT2, hc2]))
@@ -235,10 +251,8 @@ theorem gFin_spec (ρ₀ : Env Γ₀) {mask one : ℕ} {S1 S2 : List ℕ} {S1v S
   rw [vnz, ite_pos01, lval_mono hN1 (by ext_tac), hN3', lval_mono hC1 e10, hC3] at hN'3
   rw [hN2] at hN'2
   obtain ⟨hlo, hhi⟩ := fin_N hTlt hT0'
-  have hsg : Has vs10 s (if decide (S1v < S2v) then 1 else 0) := by
-    rw [← sgn_word]; exact hs.mono (by ext_tac)
   refine Spec.gen_step (Mathri.Sin.gOut_spec ρ₀ hN'2 hlo hhi)
-    (fun vs hv => ⟨Limbs.mono hN'1 hv, by rw [lval_mono hN'1 hv, hN'3], hsg.mono hv⟩)
+    (fun vs hv => ⟨Limbs.mono hN'1 hv, by rw [lval_mono hN'1 hv, hN'3], hs.mono (by ext_tac)⟩)
     fun bits vs11 e11 hbits => ?_
   refine Spec.emit_step (w := ow (32 * 2 ^ 52)) (fun _ _ => rfl) fun c32 vs12 e12 hc32 => ?_
   refine Spec.emit_step (w := if 0 < TV / 2 ^ 256 then ow (32 * 2 ^ 52) else 0)
@@ -246,8 +260,7 @@ theorem gFin_spec (ρ₀ : Env Γ₀) {mask one : ℕ} {S1 S2 : List ℕ} {S1v S
       rw [sem_sel (hT8.mono (by ext_tac)) (hc32.mono (by ext_tac)) (hzr.mono (by ext_tac)), vT8])
     fun inc vs13 e13 hinc => ?_
   set BW := BitVec.ofNat 64 (Mathri.Sin.c64Bits
-    (if 0 < TV then (if 0 < TV / 2 ^ 256 then TV / 2 ^ 64 else TV / 2 ^ 32) else 2 ^ 200)
-    (decide (S1v < S2v))) with hBW
+    (if 0 < TV then (if 0 < TV / 2 ^ 256 then TV / 2 ^ 64 else TV / 2 ^ 32) else 2 ^ 200) b) with hBW
   refine Spec.emit_step (w := BW + if 0 < TV / 2 ^ 256 then ow (32 * 2 ^ 52) else 0)
     (fun vs hv => sem_add (hbits.mono (by ext_tac)) (hinc.mono (by ext_tac))) fun b2 vs14 e14 hb2 => ?_
   refine Spec.last (Spec.emit (F := fun _ => True) (fun _ _ _ => trivial))
@@ -256,7 +269,28 @@ theorem gFin_spec (ρ₀ : Env Γ₀) {mask one : ℕ} {S1 S2 : List ℕ} {S1v S
       trivial⟩)
     fun o vs hv ho => ?_
   refine ⟨ho.1.1, ho.1.2.trans ?_⟩
-  refine (fin_out S1v S2v hTVd hTlt BW fun h => ?_).trans rfl
+  refine (fin_out b hTlt BW fun h => ?_).trans rfl
   rw [hBW, ite_t h]
+
+/-- **The output from `S1` and `S2` as a word program**, for `S1 = S2` or `|S1 - S2| ≥ 2^194`. -/
+theorem gFin_spec (ρ₀ : Env Γ₀) {mask one : ℕ} {S1 S2 : List ℕ} {S1v S2v : ℕ}
+    (h1l : S1.length = 9) (h2l : S2.length = 9)
+    (hT0 : S1v = S2v ∨ 2 ^ 194 + S2v ≤ S1v ∨ 2 ^ 194 + S1v ≤ S2v) :
+    Spec ρ₀ (gFin mask one S1 S2)
+      (fun vs => Has vs mask 0xffffffff ∧ Has vs one 1 ∧ Limbs vs S1 ∧ lval vs S1 = S1v ∧
+        Limbs vs S2 ∧ lval vs S2 = S2v)
+      (fun o vs => Has vs o (ow (l64Out S1v S2v))) := by
+  unfold gFin
+  refine Spec.start fun vs0 ⟨hm, hone, hS1, hS1v, hS2, hS2v⟩ => ?_
+  have hS1lt : S1v < 2 ^ (32 * 9) := by have := lval_lt hS1; rwa [h1l, hS1v] at this
+  have hS2lt : S2v < 2 ^ (32 * 9) := by have := lval_lt hS2; rwa [h2l, hS2v] at this
+  refine Spec.gen_step (gDiff_spec ρ₀ (mask := mask) (one := one) (S1v := S1v) (S2v := S2v) h1l h2l)
+    (fun vs hv => ⟨hm.mono hv, hone.mono hv, Limbs.mono hS1 hv, by rw [lval_mono hS1 hv, hS1v],
+      Limbs.mono hS2 hv, by rw [lval_mono hS2 hv, hS2v]⟩)
+    fun d vs1 e1 ⟨hd1, hd2, hd3, hd4⟩ => ?_
+  exact Spec.last (gOutT_spec ρ₀ (decide (S1v < S2v)) hd3 (fin_TV hS1lt hS2lt hT0).2)
+    (fun vs hv => ⟨hm.mono (by ext_tac), hone.mono (by ext_tac), hd1.mono hv, Limbs.mono hd2 hv,
+      by rw [lval_mono hd2 hv, hd4]⟩)
+    fun o vs hv h => h
 
 end Mathri.Log2
