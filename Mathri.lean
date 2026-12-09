@@ -15,6 +15,7 @@ import Mathri.Cos.F64.CR.TMD
 import Mathri.Cos.F64.Fn
 import Mathri.Cos.F64.Lower
 import Mathri.Cos.F64.NoFma
+import Mathri.Cos.Promise
 import Mathri.Cos.Spec
 import Mathri.Emit.C
 import Mathri.Emit.CVec
@@ -44,6 +45,7 @@ import Mathri.Exp.F64.P1.Red
 import Mathri.Exp.F64.P1.Spec
 import Mathri.Exp.F64.Red
 import Mathri.Exp.F64.Spec
+import Mathri.Exp.Promise
 import Mathri.Exp.Spec
 import Mathri.Exp2.F32.CR.TMD
 import Mathri.Exp2.F32.Err
@@ -82,6 +84,7 @@ import Mathri.Exp2.F64.P1.Table
 import Mathri.Exp2.F64.Red
 import Mathri.Exp2.F64.Spec
 import Mathri.Exp2.F64.Table
+import Mathri.Exp2.Promise
 import Mathri.Exp2.Spec
 import Mathri.F32.Bits
 import Mathri.F32.Cvt
@@ -128,6 +131,7 @@ import Mathri.Log2.F64.Kernel
 import Mathri.Log2.F64.Red
 import Mathri.Log2.F64.Spec
 import Mathri.Log2.F64.Table
+import Mathri.Log2.Promise
 import Mathri.Log2.Red
 import Mathri.Log2.Spec
 import Mathri.Log2.Table
@@ -154,7 +158,9 @@ import Mathri.Pi.F64.Fn
 import Mathri.Pi.F64.Inst
 import Mathri.Pi.F64.Red
 import Mathri.Pi.F64.Spec
+import Mathri.Pi.Promise
 import Mathri.Pi.Spec
+import Mathri.Promise
 import Mathri.Real.CosTaylor
 import Mathri.Real.Exp
 import Mathri.Real.Exp2
@@ -232,6 +238,7 @@ import Mathri.Sin.F64.Poly
 import Mathri.Sin.F64.Table
 import Mathri.Sin.F64.Word
 import Mathri.Sin.OddPolyApprox
+import Mathri.Sin.Promise
 import Mathri.Sin.Spec
 import Mathri.Tan.F32.Core
 import Mathri.Tan.F32.CR.TMD
@@ -249,5 +256,6 @@ import Mathri.Tan.F64.Div
 import Mathri.Tan.F64.Fn
 import Mathri.Tan.F64.NoFma
 import Mathri.Tan.F64.NoFma.Quot
+import Mathri.Tan.Promise
 import Mathri.Tan.Quot
 import Mathri.Tan.Spec

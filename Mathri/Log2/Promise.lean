@@ -1,0 +1,61 @@
+/-
+The `log2f` and `log2` families (`Mathri.Promise`).
+-/
+import Mathri.Log2.Spec
+import Mathri.Promise
+
+namespace Mathri.Log2
+
+/-- The promise of `mathri_log2f_<acc>`. -/
+def log2fPromise (f : IR.Fn1) : Acc → Prop
+  | .cr => Log2Spec32CR f.run
+  | .p n => Log2Spec32 f.run n
+
+theorem log2fPromise_weaken {f : IR.Fn1} :
+    ∀ {a b : Acc}, log2fPromise f a → a.le b → log2fPromise f b
+  | .cr, .cr, h, _ => h
+  | .cr, .p _, h, hn => ⟨fun x hx hl => F32.close_of_rn (h.1 x hx hl) hn, h.2⟩
+  | .p _, .p _, h, hmn => ⟨fun x hx hl => F32.close_mono (h.1 x hx hl) hmn, h.2⟩
+  | .p _, .cr, _, h => h.elim
+
+def log2f : Family IR.Fn1 where
+  name := "log2f"
+  progs := .f32
+  promise := log2fPromise
+  weaken := log2fPromise_weaken
+  doc := "for every finite binary32 x > 0, mathri_log2f_pN(x) is finite and within 2^N ulp of
+   log2(x), and mathri_log2f_cr(x) is log2(x) correctly rounded to nearest-even; +-0 give -inf,
+   x < 0 and -inf give NaN, +inf gives +inf, NaN gives NaN."
+
+def ofLog2f (c : CertifiedLog2f) : Impl log2f := ⟨c.fn, .p c.p, c.theorem_, none, c.sound⟩
+
+def ofLog2fCR (c : CertifiedLog2fCR) : Impl log2f :=
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.log2f_tmd", c.sound⟩
+
+/-- The promise of `mathri_log2_<acc>`. -/
+def log2Promise (f : IR.Fn1D) : Acc → Prop
+  | .cr => Log2Spec64CR f.run
+  | .p n => Log2Spec64 f.run n
+
+theorem log2Promise_weaken {f : IR.Fn1D} :
+    ∀ {a b : Acc}, log2Promise f a → a.le b → log2Promise f b
+  | .cr, .cr, h, _ => h
+  | .cr, .p _, h, hn => ⟨fun x hx hl => F64.close_of_rn (h.1 x hx hl) hn, h.2⟩
+  | .p _, .p _, h, hmn => ⟨fun x hx hl => F64.close_mono (h.1 x hx hl) hmn, h.2⟩
+  | .p _, .cr, _, h => h.elim
+
+def log2 : Family IR.Fn1D where
+  name := "log2"
+  progs := .f64
+  promise := log2Promise
+  weaken := log2Promise_weaken
+  doc := "for every finite binary64 x > 0, mathri_log2_pN(x) is finite and within 2^N ulp of
+   log2(x), and mathri_log2_cr(x) is log2(x) correctly rounded to nearest-even; +-0 give -inf,
+   x < 0 and -inf give NaN, +inf gives +inf, NaN gives NaN."
+
+def ofLog2 (c : CertifiedLog2) : Impl log2 := ⟨c.fn, .p c.p, c.theorem_, none, c.sound⟩
+
+def ofLog2CR (c : CertifiedLog2CR) : Impl log2 :=
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.log2_tmd", c.sound⟩
+
+end Mathri.Log2

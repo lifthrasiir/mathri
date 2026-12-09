@@ -1,0 +1,59 @@
+/-
+The `tanf` and `tan` families (`Mathri.Promise`).
+-/
+import Mathri.Tan.Spec
+import Mathri.Promise
+
+namespace Mathri.Tan
+
+/-- The promise of `mathri_tanf_<acc>`. -/
+def tanfPromise (f : IR.Fn1) : Acc → Prop
+  | .cr => TanSpecCR f.run
+  | .p n => TanSpecFull f.run n
+
+theorem tanfPromise_weaken {f : IR.Fn1} : ∀ {a b : Acc}, tanfPromise f a → a.le b → tanfPromise f b
+  | .cr, .cr, h, _ => h
+  | .cr, .p _, h, hn => ⟨fun x hx => F32.close_of_rn (h.1 x hx) hn, h.2⟩
+  | .p _, .p _, h, hmn => ⟨fun x hx => F32.close_mono (h.1 x hx) hmn, h.2⟩
+  | .p _, .cr, _, h => h.elim
+
+def tanf : Family IR.Fn1 where
+  name := "tanf"
+  progs := .f32
+  promise := tanfPromise
+  weaken := tanfPromise_weaken
+  doc := "for every finite binary32 x, mathri_tanf_pN(x) is finite and within 2^N ulp of tan(x), and
+   mathri_tanf_cr(x) is tan(x) correctly rounded to nearest-even; NaN and infinities give NaN; +-0
+   give +-0."
+
+def ofTanf (c : CertifiedTanFull) : Impl tanf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound⟩
+
+def ofTanfCR (c : CertifiedTanCR) : Impl tanf :=
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.tanf_tmd", c.sound⟩
+
+/-- The promise of `mathri_tan_<acc>`. -/
+def tanPromise (f : IR.Fn1D) : Acc → Prop
+  | .cr => TanSpec64CR f.run
+  | .p n => TanSpec64 f.run n
+
+theorem tanPromise_weaken {f : IR.Fn1D} : ∀ {a b : Acc}, tanPromise f a → a.le b → tanPromise f b
+  | .cr, .cr, h, _ => h
+  | .cr, .p _, h, hn => ⟨fun x hx => F64.close_of_rn (h.1 x hx) hn, h.2⟩
+  | .p _, .p _, h, hmn => ⟨fun x hx => F64.close_mono (h.1 x hx) hmn, h.2⟩
+  | .p _, .cr, _, h => h.elim
+
+def tan : Family IR.Fn1D where
+  name := "tan"
+  progs := .f64
+  promise := tanPromise
+  weaken := tanPromise_weaken
+  doc := "for every finite binary64 x, mathri_tan_pN(x) is finite and within 2^N ulp of tan(x), and
+   mathri_tan_cr(x) is tan(x) correctly rounded to nearest-even; NaN and infinities give NaN; +-0
+   give +-0."
+
+def ofTan (c : CertifiedTan64) : Impl tan := ⟨c.fn, .p c.p, c.theorem_, none, c.sound⟩
+
+def ofTanCR (c : CertifiedTan64CR) : Impl tan :=
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.tan_tmd", c.sound⟩
+
+end Mathri.Tan

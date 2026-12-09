@@ -1,0 +1,59 @@
+/-
+The `expf` and `exp` families (`Mathri.Promise`).
+-/
+import Mathri.Exp.Spec
+import Mathri.Promise
+
+namespace Mathri.Exp
+
+/-- The promise of `mathri_expf_<acc>`. -/
+def expfPromise (f : IR.Fn1) : Acc → Prop
+  | .cr => ExpSpec32CR f.run
+  | .p n => ExpSpec32 f.run n
+
+theorem expfPromise_weaken {f : IR.Fn1} : ∀ {a b : Acc}, expfPromise f a → a.le b → expfPromise f b
+  | .cr, .cr, h, _ => h
+  | .cr, .p _, h, hn => ⟨fun x hx hl => F32.close_of_rn (h.1 x hx hl) hn, h.2⟩
+  | .p _, .p _, h, hmn => ⟨fun x hx hl => F32.close_mono (h.1 x hx hl) hmn, h.2⟩
+  | .p _, .cr, _, h => h.elim
+
+def expf : Family IR.Fn1 where
+  name := "expf"
+  progs := .f32
+  promise := expfPromise
+  weaken := expfPromise_weaken
+  doc := "for every finite binary32 x < 128 log 2, mathri_expf_pN(x) is finite and within 2^N ulp of
+   e^x, and mathri_expf_cr(x) is e^x correctly rounded to nearest-even; x > 128 log 2 and +inf give
+   +inf, x < -150 log 2 and -inf give +0, NaN gives NaN."
+
+def ofExpf (c : CertifiedExpf) : Impl expf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound⟩
+
+def ofExpfCR (c : CertifiedExpfCR) : Impl expf :=
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.expf_tmd", c.sound⟩
+
+/-- The promise of `mathri_exp_<acc>`. -/
+def expPromise (f : IR.Fn1D) : Acc → Prop
+  | .cr => ExpSpec64CR f.run
+  | .p n => ExpSpec64 f.run n
+
+theorem expPromise_weaken {f : IR.Fn1D} : ∀ {a b : Acc}, expPromise f a → a.le b → expPromise f b
+  | .cr, .cr, h, _ => h
+  | .cr, .p _, h, hn => ⟨fun x hx hl => F64.close_of_rn (h.1 x hx hl) hn, h.2⟩
+  | .p _, .p _, h, hmn => ⟨fun x hx hl => F64.close_mono (h.1 x hx hl) hmn, h.2⟩
+  | .p _, .cr, _, h => h.elim
+
+def exp : Family IR.Fn1D where
+  name := "exp"
+  progs := .f64
+  promise := expPromise
+  weaken := expPromise_weaken
+  doc := "for every finite binary64 x < 1024 log 2, mathri_exp_pN(x) is finite and within 2^N ulp of
+   e^x, and mathri_exp_cr(x) is e^x correctly rounded to nearest-even; x > 1024 log 2 and +inf give
+   +inf, x < -1075 log 2 and -inf give +0, NaN gives NaN."
+
+def ofExp (c : CertifiedExp) : Impl exp := ⟨c.fn, .p c.p, c.theorem_, none, c.sound⟩
+
+def ofExpCR (c : CertifiedExpCR) : Impl exp :=
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.exp_tmd", c.sound⟩
+
+end Mathri.Exp

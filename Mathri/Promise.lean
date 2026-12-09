@@ -1,0 +1,188 @@
+/-
+The promises of a function family, ordered by strength, and the choice of the program behind each
+public name.
+
+Every family (`sinf`, `sin`, …) exports `mathri_<func>_cr` and `mathri_<func>_pN` for every `N` of
+`grid`, whatever programs exist: each name runs the first program of the family's ladder whose
+promise implies the name's (`pick`). The choice carries its proof (`Target`), from the program's own
+theorem through `Family.weaken`, so `mathri-emit` can print a name only for a program that keeps its
+promise.
+-/
+import Mathri.F32.EFT
+import Mathri.F64.EFT
+import Mathri.IR
+
+namespace Mathri
+
+open FloatLib.Floats Formats.BinaryInterchange
+
+/-- The accuracy a function promises: correct rounding to nearest-even, or within `2^n` ulp. -/
+inductive Acc where
+  | cr
+  | p (n : ℤ)
+  deriving DecidableEq, Repr
+
+namespace Acc
+
+/-- `a.le b`: the promise `a` implies `b`. Correct rounding implies `2^n` ulp from `n = 0` on (a
+value rounded to nearest is within one ulp: `F32.faithful`). -/
+def le : Acc → Acc → Prop
+  | .cr, .cr => True
+  | .cr, .p n => 0 ≤ n
+  | .p _, .cr => False
+  | .p m, .p n => m ≤ n
+
+instance (a b : Acc) : Decidable (a.le b) :=
+  match a, b with
+  | .cr, .cr => isTrue trivial
+  | .cr, .p n => inferInstanceAs (Decidable (0 ≤ n))
+  | .p _, .cr => isFalse id
+  | .p m, .p n => inferInstanceAs (Decidable (m ≤ n))
+
+/-- The C suffix: `cr` or `pN`. -/
+def suffix : Acc → String
+  | .cr => "cr"
+  | .p n => s!"p{n}"
+
+/-- `-1` for correct rounding, `n` for `2^n` ulp: the `acc` field of `mathri_impl`. -/
+def code : Acc → ℤ
+  | .cr => -1
+  | .p n => n
+
+/-- The accuracy as the π functions write it: `none` for correct rounding. -/
+def opt : Acc → Option ℤ
+  | .cr => none
+  | .p n => some n
+
+def ofOpt : Option ℤ → Acc
+  | none => .cr
+  | some n => .p n
+
+theorem opt_ofOpt (p : Option ℤ) : (ofOpt p).opt = p := by cases p <;> rfl
+
+end Acc
+
+/-! ## From correct rounding to `2^n` ulp -/
+
+/-- A binary32 value rounded to nearest is within `2^n` ulp for every `n ≥ 0`. -/
+theorem F32.close_of_rn {y : Binary32} {v : ℝ}
+    (h : F32.Fin32 y ∧ F32.val y = Model.roundAt F32.fmt v) {n : ℤ} (hn : 0 ≤ n) :
+    F32.Fin32 y ∧ |F32.val y - v| ≤ 2 ^ n * F32.ulp v := by
+  refine ⟨h.1, ?_⟩
+  obtain ⟨c, -, hc, -⟩ := F32.ulp_spec v
+  have hu : 0 ≤ F32.ulp v := hc ▸ (zpow_pos (by norm_num) c).le
+  rw [h.2]
+  calc |Model.roundAt F32.fmt v - v| ≤ F32.ulp v :=
+        F32.faithful (by rw [sub_self, abs_zero]; linarith)
+    _ = 1 * F32.ulp v := (one_mul _).symm
+    _ ≤ 2 ^ n * F32.ulp v := mul_le_mul_of_nonneg_right (one_le_zpow₀ (by norm_num) hn) hu
+
+/-- Within `2^m` binary32 ulp is within `2^n` ulp for `m ≤ n`. -/
+theorem F32.close_mono {y : Binary32} {v : ℝ} {m n : ℤ}
+    (h : F32.Fin32 y ∧ |F32.val y - v| ≤ 2 ^ m * F32.ulp v) (hmn : m ≤ n) :
+    F32.Fin32 y ∧ |F32.val y - v| ≤ 2 ^ n * F32.ulp v := by
+  refine ⟨h.1, h.2.trans ?_⟩
+  obtain ⟨c, -, hc, -⟩ := F32.ulp_spec v
+  have hu : 0 ≤ F32.ulp v := hc ▸ (zpow_pos (by norm_num) c).le
+  exact mul_le_mul_of_nonneg_right (zpow_le_zpow_right₀ (by norm_num) hmn) hu
+
+/-- A binary64 value rounded to nearest is within `2^n` ulp for every `n ≥ 0`. -/
+theorem F64.close_of_rn {y : Binary64} {v : ℝ}
+    (h : F64.Fin64 y ∧ F64.val y = Model.roundAt F64.fmt v) {n : ℤ} (hn : 0 ≤ n) :
+    F64.Fin64 y ∧ |F64.val y - v| ≤ 2 ^ n * F64.ulp v := by
+  refine ⟨h.1, ?_⟩
+  obtain ⟨c, -, hc, -⟩ := F64.ulp_spec v
+  have hu : 0 ≤ F64.ulp v := hc ▸ (zpow_pos (by norm_num) c).le
+  rw [h.2]
+  calc |Model.roundAt F64.fmt v - v| ≤ F64.ulp v :=
+        F64.faithful (by rw [sub_self, abs_zero]; linarith)
+    _ = 1 * F64.ulp v := (one_mul _).symm
+    _ ≤ 2 ^ n * F64.ulp v := mul_le_mul_of_nonneg_right (one_le_zpow₀ (by norm_num) hn) hu
+
+/-- Within `2^m` binary64 ulp is within `2^n` ulp for `m ≤ n`. -/
+theorem F64.close_mono {y : Binary64} {v : ℝ} {m n : ℤ}
+    (h : F64.Fin64 y ∧ |F64.val y - v| ≤ 2 ^ m * F64.ulp v) (hmn : m ≤ n) :
+    F64.Fin64 y ∧ |F64.val y - v| ≤ 2 ^ n * F64.ulp v := by
+  refine ⟨h.1, h.2.trans ?_⟩
+  obtain ⟨c, -, hc, -⟩ := F64.ulp_spec v
+  have hu : 0 ≤ F64.ulp v := hc ▸ (zpow_pos (by norm_num) c).le
+  exact mul_le_mul_of_nonneg_right (zpow_le_zpow_right₀ (by norm_num) hmn) hu
+
+/-! ## Families and their programs -/
+
+/-- The programs of a family: binary32 or binary64, one argument. -/
+inductive Kind : Type → Type where
+  | f32 : Kind IR.Fn1
+  | f64 : Kind IR.Fn1D
+
+namespace Kind
+
+def name : {Fn : Type} → Kind Fn → Fn → String
+  | _, .f32, f => f.name
+  | _, .f64, f => f.name
+
+def hasFma : {Fn : Type} → Kind Fn → Fn → Bool
+  | _, .f32, f => f.body.hasFma
+  | _, .f64, f => f.body.hasFma
+
+def is64 : {Fn : Type} → Kind Fn → Bool
+  | _, .f32 => false
+  | _, .f64 => true
+
+def asFn1 : {Fn : Type} → Kind Fn → Fn → Option IR.Fn1
+  | _, .f32, f => some f
+  | _, .f64, _ => none
+
+def asFn1D : {Fn : Type} → Kind Fn → Fn → Option IR.Fn1D
+  | _, .f32, _ => none
+  | _, .f64, f => some f
+
+end Kind
+
+/-- A function family: its ISO C name, its programs, and its promise at each accuracy, weaker as the
+accuracy is (`weaken`). -/
+structure Family (Fn : Type) where
+  /-- The ISO C name: `sinf`, `sin`. -/
+  name : String
+  progs : Kind Fn
+  promise : Fn → Acc → Prop
+  weaken : ∀ {f : Fn} {a b : Acc}, promise f a → a.le b → promise f b
+  /-- The promise in words, for the C header: of `mathri_<name>_pN` and `mathri_<name>_cr`. -/
+  doc : String
+
+/-- A program of the family with its promise. -/
+structure Impl {Fn : Type} (F : Family Fn) where
+  fn : Fn
+  acc : Acc
+  /-- The name of the Lean theorem, and of the axiom it rests on, for the C file. -/
+  theorem_ : String
+  axiom_ : Option String := none
+  sound : F.promise fn acc
+
+/-- A program of the family under a function name: one of its own (`impl`), and its FMA-free
+variant, run under the same name on targets without FMA (`Mathri.Registry.NoFma`). -/
+structure Member {Fn : Type} (F : Family Fn) where
+  impl : Impl F
+  nofma : Option (Impl F) := none
+
+/-- The program a member runs with hardware FMA (`fma`) or without: without, the member itself when
+it has no FMA, else its variant, if any. -/
+def Member.run {Fn : Type} {F : Family Fn} (m : Member F) (fma : Bool) : Option (Impl F) :=
+  if fma || !F.progs.hasFma m.impl.fn then some m.impl else m.nofma
+
+/-- A program that keeps the promise `a`. -/
+structure Target {Fn : Type} (F : Family Fn) (a : Acc) where
+  impl : Impl F
+  sound : F.promise impl.fn a
+
+/-- The first program of `ladder` whose promise implies `a`. -/
+def pick {Fn : Type} (F : Family Fn) : List (Impl F) → (a : Acc) → Option (Target F a)
+  | [], _ => none
+  | i :: is, a => if h : i.acc.le a then some ⟨i, F.weaken i.sound h⟩ else pick F is a
+
+/-- The accuracies every family exports: `cr`, and `2^N` ulp while a relative error of `2^(N-p+1)`
+(`p` the precision) leaves at least one correct bit, `N ≤ p - 2`. -/
+def grid (is64 : Bool) : List Acc :=
+  .cr :: (List.range (if is64 then 52 else 23)).map fun n => .p n
+
+end Mathri

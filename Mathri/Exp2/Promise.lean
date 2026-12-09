@@ -1,0 +1,61 @@
+/-
+The `exp2f` and `exp2` families (`Mathri.Promise`).
+-/
+import Mathri.Exp2.Spec
+import Mathri.Promise
+
+namespace Mathri.Exp2
+
+/-- The promise of `mathri_exp2f_<acc>`. -/
+def exp2fPromise (f : IR.Fn1) : Acc → Prop
+  | .cr => Exp2Spec32CR f.run
+  | .p n => Exp2Spec32 f.run n
+
+theorem exp2fPromise_weaken {f : IR.Fn1} :
+    ∀ {a b : Acc}, exp2fPromise f a → a.le b → exp2fPromise f b
+  | .cr, .cr, h, _ => h
+  | .cr, .p _, h, hn => ⟨fun x hx hl => F32.close_of_rn (h.1 x hx hl) hn, h.2⟩
+  | .p _, .p _, h, hmn => ⟨fun x hx hl => F32.close_mono (h.1 x hx hl) hmn, h.2⟩
+  | .p _, .cr, _, h => h.elim
+
+def exp2f : Family IR.Fn1 where
+  name := "exp2f"
+  progs := .f32
+  promise := exp2fPromise
+  weaken := exp2fPromise_weaken
+  doc := "for every finite binary32 x < 128, mathri_exp2f_pN(x) is finite and within 2^N ulp of 2^x,
+   and mathri_exp2f_cr(x) is 2^x correctly rounded to nearest-even; x >= 128 and +inf give +inf,
+   x <= -150 and -inf give +0, NaN gives NaN."
+
+def ofExp2f (c : CertifiedExp2f) : Impl exp2f := ⟨c.fn, .p c.p, c.theorem_, none, c.sound⟩
+
+def ofExp2fCR (c : CertifiedExp2fCR) : Impl exp2f :=
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.exp2f_tmd", c.sound⟩
+
+/-- The promise of `mathri_exp2_<acc>`. -/
+def exp2Promise (f : IR.Fn1D) : Acc → Prop
+  | .cr => Exp2Spec64CR f.run
+  | .p n => Exp2Spec64 f.run n
+
+theorem exp2Promise_weaken {f : IR.Fn1D} :
+    ∀ {a b : Acc}, exp2Promise f a → a.le b → exp2Promise f b
+  | .cr, .cr, h, _ => h
+  | .cr, .p _, h, hn => ⟨fun x hx hl => F64.close_of_rn (h.1 x hx hl) hn, h.2⟩
+  | .p _, .p _, h, hmn => ⟨fun x hx hl => F64.close_mono (h.1 x hx hl) hmn, h.2⟩
+  | .p _, .cr, _, h => h.elim
+
+def exp2 : Family IR.Fn1D where
+  name := "exp2"
+  progs := .f64
+  promise := exp2Promise
+  weaken := exp2Promise_weaken
+  doc := "for every finite binary64 x < 1024, mathri_exp2_pN(x) is finite and within 2^N ulp of 2^x,
+   and mathri_exp2_cr(x) is 2^x correctly rounded to nearest-even; x >= 1024 and +inf give +inf,
+   x <= -1075 and -inf give +0, NaN gives NaN."
+
+def ofExp2 (c : CertifiedExp2) : Impl exp2 := ⟨c.fn, .p c.p, c.theorem_, none, c.sound⟩
+
+def ofExp2CR (c : CertifiedExp2CR) : Impl exp2 :=
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.exp2_tmd", c.sound⟩
+
+end Mathri.Exp2
