@@ -115,6 +115,24 @@ theorem sign_word {x : Binary64} (hx : Fin64 x) (h0 : 2 ^ 52 ≤ ExecFloat.Binar
   · simp only [h, ite_true, one_mul]; exact hp
   · simp only [show ¬ ExecFloat.Binary.toNatBits x < 2 ^ 63 by omega, ite_false]; linarith
 
+/-- A finite word other than the two zeros has a nonzero value. -/
+theorem val_ne_zero_of_word {x : Binary64} (hx : Fin64 x)
+    (h0 : ExecFloat.Binary.toNatBits x % 2 ^ 63 ≠ 0) : val x ≠ 0 := by
+  by_cases hn : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63
+  · rw [val_word hx hn]
+    have := wordAbs_pos (ExecFloat.Binary.toNatBits x % 2 ^ 63)
+    split_ifs
+    · rw [one_mul]; exact this.ne'
+    · rw [neg_one_mul, neg_ne_zero]; exact this.ne'
+  · obtain ⟨m, hm⟩ : ∃ m : Model fmt, ExecFloat.Binary.toModel x = m := ⟨_, rfl⟩
+    have hb : ExecFloat.Binary.toNatBits x = m.bits.toNat := by rw [← hm]; rfl
+    have hv : val x = m.toReal := by rw [← hm]; rfl
+    obtain ⟨-, hE, hF⟩ := fields_of_word m
+    have hw := m.bits.isLt
+    rw [hb] at hn h0
+    rw [hv]
+    exact model_toReal_ne_zero_of_subnormal _ (by rw [hE]; omega) (by rw [hF]; omega)
+
 set_option maxRecDepth 8000 in
 /-- **Scaling through the word.** Adding `k·2^52` to the word of a positive normal `y` gives
 `y·2^k` when that is normal and finite. -/

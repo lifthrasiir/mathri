@@ -287,4 +287,38 @@ theorem toNatBits_abs32 (x : Binary32) :
     one_mul]
   exact xor_sign_shift a
 
+/-- A word with a zero exponent field and a nonzero fraction field (subnormal) is not zero. -/
+theorem model_toReal_ne_zero_of_subnormal (x : Model fmt) (he : x.expField = 0)
+    (hf0 : x.fracField ≠ 0) : x.toReal ≠ 0 := by
+  have h255 : fmt.expAllOnesNat = 255 := by decide
+  have hms : FloatFormat.ieeeMinSubnormalExponent fmt = -149 := by decide
+  rw [Model.toReal_eq, Model.toDyadic?, if_pos fmt_ieee, Model.ieeeToDyadic?]
+  have hc : (Model.IEEE.isNaN x || Model.IEEE.isInfinite x) = false := by
+    simp only [Model.IEEE.isNaN, Model.IEEE.isInfinite, h255, he]; simp
+  have hz : (x.fracField == 0) = false := by simpa using hf0
+  rw [hc]
+  simp only [Bool.false_eq_true, ite_false, he, hms, beq_self_eq_true, ite_true, hz]
+  rw [Model.Dyadic.toReal_mk]
+  simp only [bpow, binaryRadix, Radix.toReal]
+  have : (x.fracField : ℝ) ≠ 0 := by exact_mod_cast hf0
+  have hs : (if x.signBit = true then (-1 : ℝ) else 1) ≠ 0 := by split_ifs <;> norm_num
+  exact mul_ne_zero (mul_ne_zero hs this) (zpow_ne_zero _ (by norm_num))
+
+/-- A finite word other than the two zeros has a nonzero value. -/
+theorem val_ne_zero_of_word {x : Binary32} (hfin : ExecFloat.Binary.isFinite x = true)
+    (h0 : ExecFloat.Binary.toNatBits x % 2 ^ 31 ≠ 0) : val x ≠ 0 := by
+  have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
+  by_cases hn : ExecFloat.Binary.toNatBits x / 2 ^ 23 % 256 = 0
+  · obtain ⟨m, hm⟩ : ∃ m : Model fmt, ExecFloat.Binary.toModel x = m := ⟨_, rfl⟩
+    have hb : ExecFloat.Binary.toNatBits x = m.bits.toNat := by rw [← hm]; rfl
+    have hv : val x = m.toReal := by rw [← hm]; rfl
+    obtain ⟨-, hE, hF⟩ := fields_of_word m
+    rw [hb] at hn h0 hw
+    rw [hv]
+    exact model_toReal_ne_zero_of_subnormal _ (by rw [hE]; omega) (by rw [hF]; omega)
+  · rw [val_of_word x hfin hn]
+    have hs : (if ExecFloat.Binary.toNatBits x / 2 ^ 31 = 1 then (-1 : ℝ) else 1) ≠ 0 := by
+      split_ifs <;> norm_num
+    exact mul_ne_zero (mul_ne_zero hs (by positivity)) (zpow_ne_zero _ (by norm_num))
+
 end Mathri.F32

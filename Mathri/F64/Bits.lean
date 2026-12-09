@@ -71,6 +71,23 @@ theorem model_abs_toReal_lt_of_expField_eq_zero (x : Model fmt) (he : x.expField
     simp only [Nat.cast_zero, mul_zero, zero_mul, abs_zero]
     positivity
 
+/-- A word with a zero exponent field and a nonzero fraction field (subnormal) is not zero. -/
+theorem model_toReal_ne_zero_of_subnormal (x : Model fmt) (he : x.expField = 0)
+    (hf0 : x.fracField ≠ 0) : x.toReal ≠ 0 := by
+  have h2047 : fmt.expAllOnesNat = 2047 := by decide
+  have hms : FloatFormat.ieeeMinSubnormalExponent fmt = -1074 := by decide
+  rw [Model.toReal_eq, Model.toDyadic?, if_pos fmt_ieee, Model.ieeeToDyadic?]
+  have hc : (Model.IEEE.isNaN x || Model.IEEE.isInfinite x) = false := by
+    simp only [Model.IEEE.isNaN, Model.IEEE.isInfinite, h2047, he]; simp
+  have hz : (x.fracField == 0) = false := by simpa using hf0
+  rw [hc]
+  simp only [Bool.false_eq_true, ite_false, he, hms, beq_self_eq_true, ite_true, hz]
+  rw [Model.Dyadic.toReal_mk]
+  simp only [bpow, binaryRadix, Radix.toReal]
+  have : (x.fracField : ℝ) ≠ 0 := by exact_mod_cast hf0
+  have hs : (if x.signBit = true then (-1 : ℝ) else 1) ≠ 0 := by split_ifs <;> norm_num
+  exact mul_ne_zero (mul_ne_zero hs this) (zpow_ne_zero _ (by norm_num))
+
 /-- The fields of a binary64 word, read off its number: sign `w / 2^31`, biased exponent
 `w / 2^23 % 2048`, fraction `w % 2^23`. -/
 theorem fields_of_word (x : Model fmt) :
