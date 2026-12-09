@@ -86,4 +86,30 @@ def ofAtanhf (c : CertifiedAtanhf) : Impl atanhf := ⟨c.fn, .p c.p, c.theorem_,
 def ofAtanhfCR (c : CertifiedAtanhfCR) : Impl atanhf :=
   ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.atanhf_tmd", c.sound, none⟩
 
+/-- The promise of `mathri_asinh_<acc>`. -/
+def asinhPromise (f : IR.Fn1D) : Acc → Prop
+  | .cr => AsinhSpec64CR f.run
+  | .p n => AsinhSpec64 f.run n
+
+theorem asinhPromise_weaken {f : IR.Fn1D} :
+    ∀ {a b : Acc}, asinhPromise f a → a.le b → asinhPromise f b
+  | .cr, .cr, h, _ => h
+  | .cr, .p _, h, hn => ⟨fun x hx => F64.close_of_rn (h.1 x hx) hn, h.2⟩
+  | .p _, .p _, h, hmn => ⟨fun x hx => F64.close_mono (h.1 x hx) hmn, h.2⟩
+  | .p _, .cr, _, h => h.elim
+
+def asinh : Family IR.Fn1D where
+  name := "asinh"
+  progs := .f64
+  promise := asinhPromise
+  weaken := asinhPromise_weaken
+  doc := "for every finite binary64 x, mathri_asinh_pN(x) is finite and within 2^N ulp of
+   asinh(x), and mathri_asinh_cr(x) is asinh(x) correctly rounded to nearest-even; +-inf give
+   +-inf, +-0 give +-0, NaN gives NaN."
+
+def ofAsinh (c : CertifiedAsinh) : Impl asinh := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
+
+def ofAsinhCR (c : CertifiedAsinhCR) : Impl asinh :=
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.asinh_tmd", c.sound, none⟩
+
 end Mathri.Asinh

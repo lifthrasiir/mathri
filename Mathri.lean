@@ -6,6 +6,15 @@ import Mathri.Asinh.F32.Inst
 import Mathri.Asinh.F32.Kernel
 import Mathri.Asinh.F32.Red
 import Mathri.Asinh.F32.Spec
+import Mathri.Asinh.F64.Core
+import Mathri.Asinh.F64.Err
+import Mathri.Asinh.F64.Fn
+import Mathri.Asinh.F64.Inst
+import Mathri.Asinh.F64.Kernel
+import Mathri.Asinh.F64.Red
+import Mathri.Asinh.F64.RedErr
+import Mathri.Asinh.F64.RedSpec
+import Mathri.Asinh.F64.Spec
 import Mathri.Asinh.Promise
 import Mathri.Asinh.Spec
 import Mathri.Atan.F32.Arc

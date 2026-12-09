@@ -63,6 +63,7 @@ import Mathri.Atan.F64.CR.Inst
 import Mathri.Atan.F64.P0.Inst
 import Mathri.Atan.Promise
 import Mathri.Asinh.F32.Inst
+import Mathri.Asinh.F64.Inst
 import Mathri.Asinh.Promise
 import Mathri.Sinh.F32.Inst
 import Mathri.Sinh.F64.Inst
@@ -338,12 +339,18 @@ def cosh : Fam where
   ladder := []
   work := [sole Sinh.ofCosh Sinh.F64.Inst.cosh_p0]
 
+/-- No public names until `asinh_cr`: `asinh_p0` is a work version. -/
+def asinh : Fam where
+  F := Asinh.asinh
+  ladder := []
+  work := [sole Asinh.ofAsinh Asinh.F64.Inst.asinh_p0]
+
 /-- Every family, in the order of the C. -/
 def fams : List Fam :=
   [sinf, cosf, tanf, sinpif, cospif, tanpif, exp2f, expf, log2f, logf, hypotf, atanf, asinf, acosf,
    atan2f, sinhf, coshf, tanhf, asinhf, acoshf, atanhf,
    sin, cos, tan, sinpi, cospi, tanpi, exp2, exp, log2, log, hypot, atan, asin, acos,
-   cosh]
+   cosh, asinh]
 
 /-- The binary32 `sin` programs on a domain `|x| ≤ M`: work versions. -/
 def sinfDomain : List Sin.CertifiedSin := [

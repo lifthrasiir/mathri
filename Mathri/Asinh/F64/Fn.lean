@@ -1,0 +1,96 @@
+/-
+The binary64 `asinh_p0` as a MathriIR program, and its Lean model. On `a = |x|` (its word
+`ax = bits(x) & 0x7fff…`), the sign of `x` put back at the end:
+
+    ax ≥ 0x7ff0000000000000 (∞, NaN)    → x
+    a < 2^-26 (±0 and subnormals too)   → x                         asinh a = a·(1 - a²/6 + …)
+    a < 2^25                            → log(th + tl)              th + tl ≈ a + √(1 + a²)
+    otherwise                           → log a + RN(log 2)         asinh a = log(2a) + O(a^-2)
+
+Both logarithms run the kernel of `Mathri.Asinh.F64.Kernel` once: `lnAddF x c ≈ log x + c` on
+`(x, c) = (th, tl/th)` (`lnDD`) or `(a, LH)`. The program needs FMA.
+-/
+import Mathri.Asinh.F64.Kernel
+import Mathri.Asinh.F64.Red
+import Mathri.Atan.F64.Kernel
+
+namespace Mathri.Asinh
+
+open Mathri.IR Mathri.F64 Mathri.Log2 Mathri.Log FloatLib.Floats
+
+/-- The word of `2^25`: from it up, `log(2a)`. -/
+def wBig : BitVec 64 := 0x4180000000000000#64
+
+/-- The word of `2^-26`: below it, `x` itself. -/
+def wTiny : BitVec 64 := 0x3e50000000000000#64
+
+/-! ## The Lean model -/
+
+/-- The arguments `(c, x)` of `lnAddF` for `asinh a`. -/
+def asinhArg (a : Binary64) : Binary64 × Binary64 :=
+  if (Mathri.Atan.bits64 a).toNat < wBig.toNat then ((asinhT a).2 / (asinhT a).1, (asinhT a).1)
+  else (d64 wLnH, a)
+
+/-- `asinh a`, for a finite `a ≥ 2^-26`. -/
+def asinhKF (W : L64Words) (a : Binary64) : Binary64 :=
+  lnAddF W (asinhArg a).2 (asinhArg a).1
+
+/-- `asinh`. -/
+def asinh64F (W : L64Words) (x : Binary64) : Binary64 :=
+  if (Mathri.Atan.absW x).toNat < 0x7ff0000000000000 then
+    if (Mathri.Atan.absW x).toNat < wTiny.toNat then x
+    else Mathri.Atan.a64Sgn (asinhKF W (Mathri.Atan.d64 (Mathri.Atan.absW x).toNat)) x
+  else x
+
+/-! ## The program -/
+
+/-- The arguments `(c, x)`, on `[a, …]`. -/
+def asinhArgIR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
+  .ite (.ult (.bits64 (v# 0)) (.word wBig))
+    -- [th, tl, a, …]
+    (.unpack asinhTIR (.tcons (.div64 (v# 1) (v# 0)) (.tcons (v# 0) .tnil)))
+    (.tcons (.f64 wLnH) (.tcons (v# 0) .tnil))
+
+/-- `asinh a`, on `[a, …]`. -/
+def asinhKIR (W : L64Words) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
+  .unpack asinhArgIR (lnAddIR W)
+
+/-- `asinh`. -/
+def asinh64IR (W : L64Words) : Exp [.f64] .f64 :=
+  -- [ux, x], then [ax, ux, x]
+  .let_ (.bits64 (v# 0))
+  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
+    (.ite (.ult (v# 0) (.word wTiny)) (v# 2)
+      (.ofBits64 (.xor (.bits64 (.let_ (.ofBits64 (v# 0)) (asinhKIR W)))
+        (.and (v# 1) (.word 0x8000000000000000#64)))))
+    (v# 2)))
+
+/-! ## The program computes the model -/
+
+theorem asinhArgIR_eval (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64) (ρ : Env Γ) :
+    asinhArgIR.evalP pool (.cons a ρ) = ((asinhArg a).1, (asinhArg a).2, ()) := by
+  unfold asinhArgIR asinhArg
+  by_cases h : (Mathri.Atan.bits64 a).toNat < wBig.toNat
+  · simp only [Exp.evalP, Env.get, decide_eq_true_eq, h, ↓reduceIte, asinhTIR_eval, Env.pushT,
+      List.reverseAux]
+  · simp only [Exp.evalP, Env.get, decide_eq_true_eq, h, ↓reduceIte]
+
+theorem asinhKIR_eval (W : L64Words) (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64)
+    (ρ : Env Γ) : (asinhKIR W).evalP pool (.cons a ρ) = asinhKF W a := by
+  simp only [asinhKIR, Exp.evalP, asinhArgIR_eval, Env.pushT, List.reverseAux, lnAddIR_eval,
+    asinhKF]
+
+theorem asinh64IR_eval (W : L64Words) (x : Binary64) :
+    (asinh64IR W).eval (.cons x .nil) = asinh64F W x := by
+  unfold Exp.eval asinh64IR asinh64F
+  simp only [Exp.evalP, Env.get, decide_eq_true_eq, asinhKIR_eval]
+  rfl
+
+/-- The function an instance names. -/
+def asinh64Fn (W : L64Words) (name : String) : Fn1D := ⟨name, asinh64IR W⟩
+
+theorem asinh64Fn_run (W : L64Words) (name : String) (x : Binary64) :
+    (asinh64Fn W name).run x = asinh64F W x := asinh64IR_eval W x
+
+end Mathri.Asinh

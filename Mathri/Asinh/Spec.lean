@@ -101,4 +101,38 @@ structure CertifiedAtanhfCR where
   theorem_ : String
   sound : AtanhSpec32CR fn.run
 
+/-! ## binary64 -/
+
+/-- `asinh` on NaN, `±∞` and `±0`. -/
+def AsinhEnds64 (f : Binary64 → Binary64) : Prop :=
+  f Mathri.Exp2.inf64 = Mathri.Exp2.inf64 ∧ f Mathri.Exp2.ninf64 = Mathri.Exp2.ninf64 ∧
+  (∀ x : Binary64, ExecFloat.Binary.isNaN x = true → ExecFloat.Binary.isNaN (f x) = true) ∧
+  (∀ x : Binary64, F64.Fin64 x → F64.val x = 0 → f x = x)
+
+/-- Within `2^p` binary64 ulp of `arsinh x` on every finite input. -/
+def AsinhSpec64 (f : Binary64 → Binary64) (p : ℤ) : Prop :=
+  (∀ x : Binary64, F64.Fin64 x →
+    F64.Fin64 (f x) ∧
+      |F64.val (f x) - Real.arsinh (F64.val x)| ≤ 2 ^ p * F64.ulp (Real.arsinh (F64.val x))) ∧
+  AsinhEnds64 f
+
+/-- Correct rounding: `RN(arsinh x)` on every finite input. -/
+def AsinhSpec64CR (f : Binary64 → Binary64) : Prop :=
+  (∀ x : Binary64, F64.Fin64 x →
+    F64.Fin64 (f x) ∧
+      F64.val (f x) = Formats.BinaryInterchange.Model.roundAt F64.fmt (Real.arsinh (F64.val x))) ∧
+  AsinhEnds64 f
+
+/-- A binary64 MathriIR function together with its `AsinhSpec64`. -/
+structure CertifiedAsinh where
+  fn : Mathri.IR.Fn1D
+  p : ℤ
+  theorem_ : String
+  sound : AsinhSpec64 fn.run p
+
+structure CertifiedAsinhCR where
+  fn : Mathri.IR.Fn1D
+  theorem_ : String
+  sound : AsinhSpec64CR fn.run
+
 end Mathri.Asinh
