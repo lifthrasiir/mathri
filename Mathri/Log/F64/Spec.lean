@@ -150,7 +150,7 @@ theorem η_tiny : η ≤ 1 / 2 ^ 1000 := by norm_num
 
 /-- **The head and the kernel together**: `rh + l·LH + t` against `ℓ = y·log 2`, for a kernel
 within `K·|y|` whose `|l|` is at most `Lr·|y|`. -/
-theorem lnTailG {h l : Binary64} {y K Lr : ℝ} (hK0 : 0 ≤ K) (hK : K ≤ 1 / 2 ^ 50) (hLr0 : 0 ≤ Lr)
+theorem lnTailG {h l : Binary64} {y K Lr : ℝ} (hK : K ≤ 1 / 2 ^ 50) (hLr0 : 0 ≤ Lr)
     (hLr : Lr ≤ 1 / 64) (fh : Fin64 h) (hk : |val h + val l - y| ≤ K * |y|)
     (hl : |val l| ≤ Lr * |y|) (hy : 1 / 2 ^ 54 ≤ |y|) (hy1 : |y| ≤ 1074) :
     Fin64 (lnHead h).1 ∧ Fin64 (lnHead h).2 ∧
@@ -175,7 +175,7 @@ theorem lnTailG {h l : Binary64} {y K Lr : ℝ} (hK0 : 0 ≤ K) (hK : K ≤ 1 / 
   obtain ⟨-, -, hL, hLL, hLH1, hLH2⟩ := lnw64_spec
   obtain ⟨f1, f2, e1, e, he, et⟩ := lnHead_spec fh hH1 (Or.inr hH0)
   have hLH : |val (d64 wLnH)| ≤ 7 / 10 := by rw [abs_le]; constructor <;> linarith only [hLH1, hLH2]
-  obtain ⟨r1, r2, r3⟩ := ln_sumG Mathri.Real.log2_gt hK0 hK hLr0 hLr hk hl hL hLL hLH he e1 et hy
+  obtain ⟨r1, r2, r3⟩ := ln_sumG Mathri.Real.log2_gt hK hLr0 hLr hk hl hL hLL hLH he e1 et hy
     (by positivity) η_tiny
   exact ⟨f1, f2, r1, r2, r3⟩
 
@@ -187,7 +187,7 @@ theorem lnTail {h l : Binary64} {y : ℝ} (fh : Fin64 h) (hk : |val h + val l - 
         43 / 2 ^ 69 * |y * Real.log 2| ∧
       |val l * val (d64 wLnH)| ≤ 101 / 100 / 2 ^ 12 * |y * Real.log 2| ∧
       |val (lnHead h).2| ≤ 1 / 2 ^ 50 * |y * Real.log 2| := by
-  obtain ⟨f1, f2, r1, r2, r3⟩ := lnTailG (by norm_num) (by norm_num) (by norm_num) (by norm_num) fh
+  obtain ⟨f1, f2, r1, r2, r3⟩ := lnTailG (by norm_num) (by norm_num) (by norm_num) fh
     hk hl hy hy1
   have h0 := abs_nonneg (y * Real.log 2)
   exact ⟨f1, f2, r1.trans (mul_le_mul_of_nonneg_right (by norm_num) h0), r2.trans_eq (by ring), r3⟩
@@ -195,7 +195,7 @@ theorem lnTail {h l : Binary64} {y : ℝ} (fh : Fin64 h) (hk : |val h + val l - 
 /-! ## `p0` -/
 
 /-- `p0`'s main path, given the kernel's facts: faithful when `K + Lr/2^52 + 2^-99 ≤ 2^-54`. -/
-theorem lnP0 {h l : Binary64} {y K Lr : ℝ} (hK0 : 0 ≤ K) (hLr0 : 0 ≤ Lr) (hLr : Lr ≤ 1 / 64)
+theorem lnP0 {h l : Binary64} {y K Lr : ℝ} (hLr0 : 0 ≤ Lr) (hLr : Lr ≤ 1 / 64)
     (hKL : K + Lr / 2 ^ 52 + 1 / 2 ^ 99 ≤ 1 / 2 ^ 54) (fh : Fin64 h) (fl : Fin64 l)
     (hk : |val h + val l - y| ≤ K * |y|) (hl : |val l| ≤ Lr * |y|)
     (hy : y = 0 ∨ 1 / 2 ^ 54 ≤ |y|) (hy1 : |y| ≤ 1074) :
@@ -215,7 +215,7 @@ theorem lnP0 {h l : Binary64} {y K Lr : ℝ} (hK0 : 0 ≤ K) (hLr0 : 0 ≤ Lr) (
   have hK : K ≤ 1 / 2 ^ 50 := by
     have : 0 ≤ Lr / 2 ^ 52 := by positivity
     linarith only [hKL, this]
-  obtain ⟨g1, g2, s1, s2, s3⟩ := lnTailG hK0 hK hLr0 hLr fh hk hl hy hy1
+  obtain ⟨g1, g2, s1, s2, s3⟩ := lnTailG hK hLr0 hLr fh hk hl hy hy1
   set ℓ := y * Real.log 2
   set rh := val (lnHead h).1
   set A := val l * val (d64 wLnH)

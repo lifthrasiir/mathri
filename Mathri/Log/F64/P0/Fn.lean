@@ -66,7 +66,7 @@ theorem lnpFn_faithful {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : �
   rw [l64Shell_pos _ hx hpos, zpow_zero, one_mul, Mathri.Real.log_eq_logb2]
   obtain ⟨g1, g2, e1, e2, e3⟩ := l64MainB_spec (by norm_num) (by norm_num) (l64pBody_ok hI hP)
     hI.tab hx hpos
-  exact lnP0 (by norm_num) (by norm_num) (by norm_num) (by norm_num) g1 g2 e1 e2 e3
+  exact lnP0 (by norm_num) (by norm_num) (by norm_num) g1 g2 e1 e2 e3
     (abs_logb2_le64 hx hpos)
 
 end Mathri.Log

@@ -20,7 +20,7 @@ set_option exponentiation.threshold 2000
 /-- **The sum** `rh + l·LH + t` against `ℓ = y·Λ`, for a kernel within `K·|y|` whose `|l|` is at
 most `Lr·|y|`. -/
 theorem ln_sumG {Λ y H Lw LH LL rh e1 t E K Lr : ℝ} (hΛ1 : 6931 / 10000 < Λ)
-    (hK0 : 0 ≤ K) (hK : K ≤ 1 / 2 ^ 50) (hLr0 : 0 ≤ Lr) (hLr : Lr ≤ 1 / 64)
+    (hK : K ≤ 1 / 2 ^ 50) (hLr0 : 0 ≤ Lr) (hLr : Lr ≤ 1 / 64)
     (hk : |H + Lw - y| ≤ K * |y|) (hl : |Lw| ≤ Lr * |y|)
     (hL : |LH + LL - Λ| ≤ 1 / 2 ^ 108) (hLL : |LL| ≤ 1 / 2 ^ 55) (hLH : |LH| ≤ 7 / 10)
     (he : rh + e1 = H * LH) (hrh : |rh - H * LH| ≤ 1 / 2 ^ 53 * |H * LH| + E)
@@ -94,7 +94,7 @@ theorem ln_sum {Λ y H Lw LH LL rh e1 t E : ℝ} (hΛ1 : 6931 / 10000 < Λ)
     (hy : 1 / 2 ^ 54 ≤ |y|) (hE : 0 ≤ E) (hE' : E ≤ 1 / 2 ^ 1000) :
     |rh + Lw * LH + t - y * Λ| ≤ 43 / 2 ^ 69 * |y * Λ| ∧
       |Lw * LH| ≤ 101 / 100 / 2 ^ 12 * |y * Λ| ∧ |t| ≤ 1 / 2 ^ 50 * |y * Λ| := by
-  obtain ⟨r1, r2, r3⟩ := ln_sumG hΛ1 (by norm_num) (by norm_num) (by norm_num) (by norm_num) hk hl hL
+  obtain ⟨r1, r2, r3⟩ := ln_sumG hΛ1 (by norm_num) (by norm_num) (by norm_num) hk hl hL
     hLL hLH he hrh ht hy hE hE'
   have h0 := abs_nonneg (y * Λ)
   refine ⟨r1.trans (mul_le_mul_of_nonneg_right (by norm_num) h0), ?_, r3⟩
