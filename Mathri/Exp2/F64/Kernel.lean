@@ -186,7 +186,7 @@ set_option maxHeartbeats 1000000 in
 theorem e64Fl {th tl z P : Binary64} {T Pex Ez : ℝ} (fth : Fin64 th) (ftl : Fin64 tl)
     (fz : Fin64 z) (fP : Fin64 P) (h1 : 1 ≤ val th) (h2 : val th ≤ 2)
     (htl : |val tl| ≤ (1 + 2 * val th) / 2 ^ 53 + 1 / 2 ^ 100)
-    (hH : |val th + val tl - T| ≤ 1 / 2 ^ 96) (hz : |val z| ≤ 1 / 8192)
+    (hH : |val th + val tl - T| ≤ 1 / 2 ^ 70) (hz : |val z| ≤ 1 / 8192)
     (hPP : |val P - Pex| ≤ 1 / 2 ^ 54 + 1 / 2 ^ 65) (hPa : |Pex| ≤ 69318 / 100000)
     (hE : |val z * Pex - Ez| ≤ 1 / 2 ^ 68) :
     Fin64 (th * z * P + tl) ∧
@@ -247,7 +247,7 @@ theorem e64Ker_spec {W : E64Words} {c1 c2 c3 c4 : ℚ} (hI : E64Inst W c1 c2 c3 
   obtain ⟨fth, ftl, h1, h2, htl, hH⟩ := e64Tab_prod hI hi0 hi1
   have hz : |val z| ≤ 1 / 8192 := by rw [hzv]; exact hkX
   obtain ⟨fP, hPP, hPa, hE⟩ := e64Poly_round hI hzf hz
-  obtain ⟨ffl, hfl, hfla⟩ := e64Fl fth ftl hzf fP h1 h2 htl hH hz hPP hPa hE
+  obtain ⟨ffl, hfl, hfla⟩ := e64Fl fth ftl hzf fP h1 h2 htl (hH.trans (by norm_num)) hz hPP hPa hE
   -- `x - ie = i0/64 + i1/4096 + z`
   have hkr : (k : ℝ) = 4096 * ie + 64 * i0 + i1 := by rw [hk]; push_cast; ring
   have hX : val x - ie = (i0 : ℝ) / 64 + (i1 : ℝ) / 4096 + val z := by

@@ -32,34 +32,6 @@ def l64nRed (z r : Binary64) : Binary64 × Binary64 :=
   let wh := a + b
   (wh, ((a - wh) + b) + e)
 
-/-- A multiple of `2^K` below `2^(K+53)` is a binary64 value. -/
-theorem onGrid_isMul {K : ℤ} (hK : -1074 ≤ K) {x B : ℝ} (hx : IsMul K x) (hb : |x| ≤ B)
-    (hB : B < 2 ^ (K + 53)) : OnGrid x := by
-  obtain ⟨n, rfl⟩ := hx
-  refine ⟨n, K, rfl, ?_, hK⟩
-  have hp := zpow_pos (by norm_num : (0 : ℝ) < 2) K
-  have e : (2 : ℝ) ^ (K + 53) = 2 ^ 53 * 2 ^ K := by rw [zpow_add₀ (by norm_num)]; norm_num; ring
-  rw [abs_mul, abs_of_pos hp] at hb
-  rw [e] at hB
-  have h2 : |(n : ℝ)| < 2 ^ 53 := lt_of_mul_lt_mul_right (hb.trans_lt hB) hp.le
-  rw [← Int.cast_abs] at h2; exact_mod_cast h2
-
-/-- A split part `M·2^e` with `|M| < 2^n`, at least `2^E`, is a multiple of `2^L` for
-`L + n ≤ E + 1`. -/
-theorem isMul_split {v : ℝ} {M e E L : ℤ} {n : ℕ} (hv : v = M * 2 ^ e) (hM : |M| < 2 ^ n)
-    (hE : (2 : ℝ) ^ E ≤ |v|) (hL : L + n ≤ E + 1) : IsMul L v := by
-  refine IsMul.mono ⟨M, hv⟩ ?_
-  by_contra hc
-  push Not at hc
-  have h1 : (2 : ℝ) ^ (e + n) ≤ 2 ^ E := zpow_le_zpow_right₀ (by norm_num) (by omega)
-  have hM' : |(M : ℝ)| < 2 ^ n := by rw [← Int.cast_abs]; exact_mod_cast hM
-  have hp := zpow_pos (by norm_num : (0 : ℝ) < 2) e
-  have : |v| < 2 ^ (e + n) :=
-    calc |v| = |(M : ℝ)| * 2 ^ e := by rw [hv, abs_mul, abs_of_pos hp]
-      _ < 2 ^ n * 2 ^ e := mul_lt_mul_of_pos_right hM' hp
-      _ = 2 ^ (e + n) := by rw [zpow_add₀ (by norm_num), zpow_natCast]; ring
-  linarith
-
 set_option maxRecDepth 8000 in
 /-- **The error of `B = RN(zo·r)`, exactly**: with `rh` the high part of `r`,
 `zo·(r - rh) - (B - zo·rh) = zo·r - B`, every step exact. -/

@@ -8,6 +8,7 @@ Products of two high parts of at most 53 bits in all are then exact: the steps a
 import Mathri.Sin.F64.CR.AccOut
 import Mathri.Sin.F64.Word
 import Mathri.F64.Scale
+import Mathri.IR
 
 namespace Mathri.NoFma
 
@@ -20,6 +21,10 @@ def hiWord (a : Binary64) (k : ℕ) : ℕ :=
 
 /-- The high part of `a`. -/
 def hi (a : Binary64) (k : ℕ) : Binary64 := ExecFloat.Binary.ofNatBits (hiWord a k)
+
+/-- `hi(a, k)` as a program: the word with its low `k` bits cleared. -/
+def hiIR {Γ : List Mathri.IR.Ty} (a : Mathri.IR.Exp Γ .f64) (k : Nat) : Mathri.IR.Exp Γ .f64 :=
+  .ofBits64 (.shl (.shr (.bits64 a) k) k)
 
 theorem hiWord_eq (a : Binary64) (k : ℕ) (_hk : k < 64) :
     hiWord a k = ExecFloat.Binary.toNatBits a - ExecFloat.Binary.toNatBits a % 2 ^ k := by
@@ -301,6 +306,34 @@ theorem round_isMul {K : ℤ} (hK : -1074 ≤ K) {x : ℝ} (hx : IsMul K x) :
     linarith
   rw [hMe]
   exact IsMul.mono ⟨M, rfl⟩ he.le
+
+/-- A multiple of `2^K` below `2^(K+53)` is a binary64 value. -/
+theorem onGrid_isMul {K : ℤ} (hK : -1074 ≤ K) {x B : ℝ} (hx : IsMul K x) (hb : |x| ≤ B)
+    (hB : B < 2 ^ (K + 53)) : OnGrid x := by
+  obtain ⟨n, rfl⟩ := hx
+  refine ⟨n, K, rfl, ?_, hK⟩
+  have hp := zpow_pos (by norm_num : (0 : ℝ) < 2) K
+  have e : (2 : ℝ) ^ (K + 53) = 2 ^ 53 * 2 ^ K := by rw [zpow_add₀ (by norm_num)]; norm_num; ring
+  rw [abs_mul, abs_of_pos hp] at hb
+  rw [e] at hB
+  have h2 : |(n : ℝ)| < 2 ^ 53 := lt_of_mul_lt_mul_right (hb.trans_lt hB) hp.le
+  rw [← Int.cast_abs] at h2; exact_mod_cast h2
+
+/-- A split part `M·2^e` with `|M| < 2^n`, at least `2^E`, is a multiple of `2^L` for
+`L + n ≤ E + 1`. -/
+theorem isMul_split {v : ℝ} {M e E L : ℤ} {n : ℕ} (hv : v = M * 2 ^ e) (hM : |M| < 2 ^ n)
+    (hE : (2 : ℝ) ^ E ≤ |v|) (hL : L + n ≤ E + 1) : IsMul L v := by
+  refine IsMul.mono ⟨M, hv⟩ ?_
+  by_contra hc
+  push Not at hc
+  have h1 : (2 : ℝ) ^ (e + n) ≤ 2 ^ E := zpow_le_zpow_right₀ (by norm_num) (by omega)
+  have hM' : |(M : ℝ)| < 2 ^ n := by rw [← Int.cast_abs]; exact_mod_cast hM
+  have hp := zpow_pos (by norm_num : (0 : ℝ) < 2) e
+  have : |v| < 2 ^ (e + n) :=
+    calc |v| = |(M : ℝ)| * 2 ^ e := by rw [hv, abs_mul, abs_of_pos hp]
+      _ < 2 ^ n * 2 ^ e := mul_lt_mul_of_pos_right hM' hp
+      _ = 2 ^ (e + n) := by rw [zpow_add₀ (by norm_num), zpow_natCast]; ring
+  linarith
 
 set_option exponentiation.threshold 2000
 

@@ -56,24 +56,28 @@ theorem e64CRMainG_spec {sub : BitVec 64} {ker : Ker64} {acc : BitVec 64 → Bin
   · exact hA
   · exact hA
 
-/-- **`cr`'s main path is correctly rounded.** -/
-theorem e64CRMainF_spec {W : E64Words} {acc : BitVec 64 → Binary64} (hK : E64KerSpec W)
+/-- **`cr`'s main path is correctly rounded**, around any kernel that meets `E64KerOK`. -/
+theorem e64CRMainF_spec {ker : Ker64} {acc : BitVec 64 → Binary64} (hK : E64KerGood ker)
     (hA : E64AccSpec acc) {x : Binary64} (hx : Fin64 x) (hlo : -1075 < val x) (hhi : val x < 1024)
     (htiny : 1 / 2 ^ 56 ≤ |val x|) :
-    Fin64 (e64CRMainF W acc x) ∧
-      val (e64CRMainF W acc x) = Model.roundAt fmt ((2 : ℝ) ^ val x) :=
-  e64CRMainG_spec (e64Ker_weak hK hx hlo hhi htiny) (f64_lt_1024 hx hhi)
+    Fin64 (e64CRMainG wSub64 ker acc x) ∧
+      val (e64CRMainG wSub64 ker acc x) = Model.roundAt fmt ((2 : ℝ) ^ val x) :=
+  e64CRMainG_spec (hK x hx hlo hhi htiny) (f64_lt_1024 hx hhi)
     (by rw [c_sub]; exact word_sub_iff hx htiny) (hA x hx hlo hhi htiny)
 
-/-- **`cr` is correctly rounded.** -/
-theorem e64CRF_spec {W : E64Words} {acc : BitVec 64 → Binary64} (hK : E64KerSpec W)
-    (hA : E64AccSpec acc) : Exp2Spec64CR (e64CRF W acc) := by
+/-- **`cr` is correctly rounded**, around any kernel that meets `E64KerOK`. -/
+theorem e64CRFG_spec {ker : Ker64} {acc : BitVec 64 → Binary64} (hK : E64KerGood ker)
+    (hA : E64AccSpec acc) : Exp2Spec64CR (e64Shell (e64CRMainG wSub64 ker acc)) := by
   refine ⟨fun x hx hhi => ?_, e64Shell_ends _⟩
-  unfold e64CRF
-  rcases e64Shell_fin (e64CRMainF W acc) hx hhi with ⟨hl, he⟩ | ⟨ht, he⟩ | ⟨hl, ht, he⟩
+  rcases e64Shell_fin (e64CRMainG wSub64 ker acc) hx hhi with ⟨hl, he⟩ | ⟨ht, he⟩ | ⟨hl, ht, he⟩
   · rw [he, roundAt_two_rpow_m1075 hl]; exact zero64_spec
   · rw [he, roundAt_two_rpow_tiny64 ht]; exact one64_spec
   · rw [he]; exact e64CRMainF_spec hK hA hx hl hhi ht
+
+/-- **`cr` is correctly rounded.** -/
+theorem e64CRF_spec {W : E64Words} {acc : BitVec 64 → Binary64} (hK : E64KerSpec W)
+    (hA : E64AccSpec acc) : Exp2Spec64CR (e64CRF W acc) :=
+  e64CRFG_spec (e64Ker_good hK) hA
 
 /-- **`cr` as a program is correctly rounded**, for an accurate path program that computes
 `accF`. -/

@@ -48,6 +48,15 @@ theorem e64Ker_weak {W : E64Words} (hK : E64KerSpec W) {x : Binary64} (hx : Fin6
   exact ⟨ie, by linarith only [h1], by linarith only [h2], h3, h4, h5,
     h6.trans (by linarith only [this]), h7⟩
 
+/-- `E64KerOK` on every input the shell leaves to the main path: what `p0` and `cr` need of a
+kernel (`e64FG_spec`, `e64CRFG_spec`). -/
+def E64KerGood (ker : Ker64) : Prop :=
+  ∀ x : Binary64, Fin64 x → -1075 < val x → val x < 1024 → 1 / 2 ^ 56 ≤ |val x| →
+    E64KerOK (val x) (ker x)
+
+theorem e64Ker_good {W : E64Words} (hK : E64KerSpec W) : E64KerGood (e64Ker W) :=
+  fun _ hx hlo hhi htiny => e64Ker_weak hK hx hlo hhi htiny
+
 /-! ## Real facts -/
 
 /-- `2^(-2^-k) ≤ 1 - 2^-(k+3)`. -/
@@ -670,10 +679,11 @@ theorem e64MainG_spec {sub : BitVec 64} {ker : Ker64} {x : Binary64} {X : ℝ}
     exact p0_sub hlo (lt_of_not_ge (mt hsub.2 hs)) h1 h2 fth ffl herr
 
 /-- **`p0`'s main path is faithful.** -/
-theorem e64MainF_spec {W : E64Words} (hK : E64KerSpec W) {x : Binary64} (hx : Fin64 x)
+theorem e64MainF_spec {ker : Ker64} (hK : E64KerGood ker) {x : Binary64} (hx : Fin64 x)
     (hlo : -1075 < val x) (hhi : val x < 1024) (htiny : 1 / 2 ^ 56 ≤ |val x|) :
-    Fin64 (e64MainF W x) ∧ |val (e64MainF W x) - (2 : ℝ) ^ val x| ≤ ulp ((2 : ℝ) ^ val x) :=
-  e64MainG_spec (e64Ker_weak hK hx hlo hhi htiny) hlo (f64_lt_1024 hx hhi)
+    Fin64 (e64MainG wSub64 ker x) ∧
+      |val (e64MainG wSub64 ker x) - (2 : ℝ) ^ val x| ≤ ulp ((2 : ℝ) ^ val x) :=
+  e64MainG_spec (hK x hx hlo hhi htiny) hlo (f64_lt_1024 hx hhi)
     (by rw [c_sub]; exact word_sub_iff hx htiny)
 
 set_option maxRecDepth 100000 in
@@ -690,14 +700,14 @@ theorem one64_spec : Fin64 (d64 wOne64) ∧ val (d64 wOne64) = 1 := by
 theorem two_rpow_le_m1075 {X : ℝ} (h : X ≤ -1075) : (2 : ℝ) ^ X ≤ 2 ^ (-1075 : ℤ) :=
   two_rpow_zpow (by push_cast; exact h)
 
-/-- **`p0` is faithful.** -/
-theorem e64F_spec {W : E64Words} (hK : E64KerSpec W) : Exp2Spec64 (e64F W) 0 := by
+/-- **`p0` is faithful**, around any kernel that meets `E64KerOK`. -/
+theorem e64FG_spec {ker : Ker64} (hK : E64KerGood ker) :
+    Exp2Spec64 (e64Shell (e64MainG wSub64 ker)) 0 := by
   refine ⟨fun x hx hhi => ?_, e64Shell_ends _⟩
   rw [zpow_zero, one_mul]
   have hu := ulp64_ge_min ((2 : ℝ) ^ val x)
   have h0 := Mathri.Real.two_rpow_pos (val x)
-  unfold e64F
-  rcases e64Shell_fin (e64MainF W) hx hhi with ⟨hl, he⟩ | ⟨ht, he⟩ | ⟨hl, ht, he⟩
+  rcases e64Shell_fin (e64MainG wSub64 ker) hx hhi with ⟨hl, he⟩ | ⟨ht, he⟩ | ⟨hl, ht, he⟩
   · rw [he]
     obtain ⟨fz, vz⟩ := zero64_spec
     refine ⟨fz, ?_⟩
@@ -716,6 +726,10 @@ theorem e64F_spec {W : E64Words} (hK : E64KerSpec W) : Exp2Spec64 (e64F W) 0 := 
     have := abs_le.1 ht'
     linarith [this.1]
   · rw [he]; exact e64MainF_spec hK hx hl hhi ht
+
+/-- **`p0` is faithful.** -/
+theorem e64F_spec {W : E64Words} (hK : E64KerSpec W) : Exp2Spec64 (e64F W) 0 :=
+  e64FG_spec (e64Ker_good hK)
 
 /-- **`p0` as a program is faithful.** -/
 theorem e64Fn_spec {W : E64Words} (hK : E64KerSpec W) (name : String) :

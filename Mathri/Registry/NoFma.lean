@@ -92,7 +92,11 @@ def forLog2CR (_ : Mathri.Log2.CertifiedLog2CR) : Option Mathri.Log2.CertifiedLo
 def forLogCR (_ : Mathri.Log.CertifiedLogCR) : Option Mathri.Log.CertifiedLogCR :=
   some Mathri.Log.F64.Inst.crNoFma
 
-/-- The binary64 `exp2_cr`'s variant: the accurate path alone. -/
+/-- The binary64 `exp2_p0`'s variant: the table product without FMA. -/
+def forExp2P0 (_ : Mathri.Exp2.CertifiedExp2) : Option Mathri.Exp2.CertifiedExp2 :=
+  some Mathri.Exp2.F64.Inst.p0NoFma
+
+/-- The binary64 `exp2_cr`'s variant: the table product without FMA. -/
 def forExp2CR (_ : Mathri.Exp2.CertifiedExp2CR) : Option Mathri.Exp2.CertifiedExp2CR :=
   some Mathri.Exp2.F64.Inst.crNoFma
 

@@ -185,7 +185,7 @@ polynomial; each other hypothesis is one operation. -/
 theorem e64Main_real {th tl T z P Pex Ez tz m fl : ℝ}
     (h1 : 1 ≤ th)
     (htl : |tl| ≤ (1 + 2 * th) / 2 ^ 53 + 1 / 2 ^ 100)
-    (hH : |th + tl - T| ≤ 1 / 2 ^ 96)
+    (hH : |th + tl - T| ≤ 1 / 2 ^ 70)
     (hz : |z| ≤ 1 / 8192)
     (hPP : |P - Pex| ≤ 1 / 2 ^ 54 + 1 / 2 ^ 65)
     (hPa : |Pex| ≤ 69318 / 100000)
@@ -226,12 +226,12 @@ theorem e64Main_real {th tl T z P Pex Ez tz m fl : ℝ}
     rw [abs_mul, abs_of_pos (show (0 : ℝ) < th by linarith only [h1])]
     exact mul_le_mul_of_nonneg_left hE (by linarith only [h1])
   have hEz1 : |1 + Ez| ≤ 1 + 1 / 11817 := (abs_add_le _ _).trans (by norm_num; linarith only [hEz])
-  have X4 : |(th + tl - T) * (1 + Ez)| ≤ 1 / 2 ^ 96 * (1 + 1 / 11817) := pm hH hEz1
+  have X4 : |(th + tl - T) * (1 + Ez)| ≤ 1 / 2 ^ 70 * (1 + 1 / 11817) := pm hH hEz1
   have X5 : |tl * Ez| ≤ ((1 + 2 * th) / 2 ^ 53 + 1 / 2 ^ 100) * (1 / 11817) := pm htl hEz
   have e : th + fl - T * (1 + Ez) = (fl - (m + tl)) + (m - tz * P) + (tz - th * z) * P +
       th * z * (P - Pex) + th * (z * Pex - Ez) + (th + tl - T) * (1 + Ez) - tl * Ez := by ring
   -- `T·(1 + Ez)` against `th`
-  have hT : th - (1 + 2 * th) / 2 ^ 53 - 1 / 2 ^ 100 - 1 / 2 ^ 96 ≤ T := by
+  have hT : th - (1 + 2 * th) / 2 ^ 53 - 1 / 2 ^ 100 - 1 / 2 ^ 70 ≤ T := by
     have a1 := (abs_le.1 hH).2; have a2 := (abs_le.1 htl).1; linarith only [a1, a2]
   have hT0 : 0 ≤ T := by linarith only [hT, h1]
   have hTE : T * (1 - 1 / 11817) ≤ T * (1 + Ez) := by

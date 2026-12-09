@@ -54,10 +54,6 @@ def lq64nFast (P : LQ64Words) (a x : Binary64) : Binary64 :=
 
 /-! ## The program -/
 
-/-- `hi(a, k)` as a program: the word with its low `k` bits cleared. -/
-def hiIR {Γ : List Ty} (a : Exp Γ .f64) (k : Nat) : Exp Γ .f64 :=
-  .ofBits64 (.shl (.shr (.bits64 a) k) k)
-
 /-- The fast path, on `x` and the offset `a` on top of the context. -/
 def lq64nFastIR (P : LQ64Words) {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) .f64 :=
   -- ix: [x, a]

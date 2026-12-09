@@ -66,4 +66,10 @@ It rests on `Mathri.TMD.exp2_tmd` in [`Mathri/Exp2/F64/CR/TMD.lean`](../Mathri/E
 
 ## Without FMA
 
-The accurate path works on integers only, and its promise (`E64AccSpec`) is the whole function's on the inputs the shell leaves it. Without FMA, `mathri_exp2_cr` runs it alone, in the same shell (`e64AccOnlyFn` in `Mathri/Exp2/F64/CR/NoFma.lean`): correctly rounded under the same axiom, but slow (80.6 / 68.2 ns on an Apple M4). It also serves `mathri_exp2_p0` and `mathri_exp2_p1`.
+Only the low part `tl` of the table product needs an FMA. Without it, `mathri_exp2_p0` and `mathri_exp2_cr` run the same programs with the product split as in `log2` ([log2.md](log2.md#without-fma), `Mathri.NoFma.nf_prod2`), then summed by Fast2Sum (`e64nTT` in `Mathri/Exp2/F64/NoFma/Kernel.lean`):
+
+    p  = hi(t0h, 27)·hi(t1h, 26)                                    exact
+    u  = (hi(t0h, 27)·(t1h - hi(t1h, 26)) + (t0h - hi(t0h, 27))·t1h) + (t0h·t1l + t0l·t1h)
+    th = p + u,  tl = (p - th) + u                                  exact: p and th are multiples of 2^-53
+
+`th + tl` is within 2<sup>-71</sup> of the product of the double-doubles (`e64nTT_spec`), in place of 2<sup>-100</sup>. The rest of the kernel's proof takes up to 2<sup>-70</sup> (`e64Fl`), so the kernel keeps the bound `37·2^-69` (`e64nKer_spec`), and the proofs of `p0` and `cr`, which take any kernel that meets it (`e64FG_spec`, `e64CRFG_spec`), apply unchanged (`Mathri/Exp2/F64/NoFma.lean`). The largest error measured for `p0` is 0.750 ulp, on subnormal results, as with FMA. They take 15.3 / 3.0 ns (`p0`) and 14.8 / 3.6 ns (`cr`), against 12.2 / 2.5 and 11.9 / 3.3 with FMA on the same machine. `mathri_exp2_p1`'s polynomial is a chain of FMAs; without FMA, `p0` serves it.

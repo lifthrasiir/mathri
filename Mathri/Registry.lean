@@ -210,7 +210,7 @@ def tanpi : Fam where
 
 def exp2 : Fam where
   F := Exp2.exp2
-  ladder := [sole Exp2.ofExp2 Exp2.F64.Inst.p1, sole Exp2.ofExp2 Exp2.F64.Inst.p0,
+  ladder := [sole Exp2.ofExp2 Exp2.F64.Inst.p1, mem Exp2.ofExp2 NoFma.forExp2P0 Exp2.F64.Inst.p0,
     mem Exp2.ofExp2CR NoFma.forExp2CR Exp2.F64.Inst.cr]
 
 def exp : Fam where
