@@ -15,6 +15,9 @@ The kernel, in base `b` with `L = log b` (`log 2` or `1`), on `x = 2^k·z` with 
 * `p1_sum`: `s + t` against `log_b x = k·log_b 2 + λ + log(1 + w*)/L`, `λ ≈ -log R/L`, adding up
   the errors of the tables, of `CH + CL ≈ log_b 2`, of `P`, of the roundings.
 * `p1_round`: a last rounding of a sum within `0.99·u·|y|` of `y` keeps it within `2u·|y|`.
+* Helpers: one rounding against a bound (`rnd_abs`), a product of two approximations
+  (`mul_close`), the decomposition of `log_b x` (`lq_decomp`), `|log z|` on `[0.7, 1.41]`
+  (`abs_log_le`).
 -/
 import Mathri.Real.Log2
 
@@ -193,5 +196,36 @@ theorem p1_round {u η y v r E : ℝ} (hu0 : 0 ≤ u) (hu : u ≤ 1 / 2 ^ 20) (h
     have := mul_nonneg hu0 hy0; linarith only [h4, this]
   have := abs_sub_le r v y
   linarith only [this, hr, hv, h2, h3, h5, hE]
+
+/-! ## Helpers -/
+
+/-- One rounding of `X` within `u·B + η`, from `|X| ≤ B`. -/
+theorem rnd_abs {u η x X B : ℝ} (hu : 0 ≤ u) (h : |x - X| ≤ u * |X| + η) (hX : |X| ≤ B) :
+    |x - X| ≤ u * B + η :=
+  h.trans (by have := mul_le_mul_of_nonneg_left hX hu; linarith only [this])
+
+/-- `|a·b - A·B|` from the errors of `a` and `b`. -/
+theorem mul_close {a b A B ea eb BA BB : ℝ} (ha : |a - A| ≤ ea) (hb : |b - B| ≤ eb)
+    (hA : |A| ≤ BA) (hB : |b| ≤ BB) : |a * b - A * B| ≤ ea * BB + BA * eb := by
+  have e : a * b - A * B = (a - A) * b + A * (b - B) := by ring
+  rw [e]
+  refine (abs_add_le _ _).trans ?_
+  rw [abs_mul, abs_mul]
+  have h1 : |a - A| * |b| ≤ ea * BB := mul_le_mul ha hB (abs_nonneg _) ((abs_nonneg _).trans ha)
+  have h2 : |A| * |b - B| ≤ BA * eb := mul_le_mul hA hb (abs_nonneg _) ((abs_nonneg _).trans hA)
+  linarith only [h1, h2]
+
+/-- `log_b x = k·log_b 2 + λ + log(1 + w*)/L`, for `x = z·2^k` and `1 + w* = z·r`. -/
+theorem lq_decomp {X z r L : ℝ} {k : ℤ} (hz : 0 < z) (hr : 0 < r) (hX : z * 2 ^ k = X) :
+    Real.log X / L = k * (Real.log 2 / L) + -Real.log r / L + Real.log (1 + (z * r - 1)) / L := by
+  rw [← hX, Real.log_mul hz.ne' (zpow_ne_zero k (by norm_num)), Real.log_zpow,
+    show 1 + (z * r - 1) = z * r by ring, Real.log_mul hz.ne' hr.ne']
+  ring
+
+/-- `|log z|` on `[0.7, 1.41]`. -/
+theorem abs_log_le {z : ℝ} (h1 : 7 / 10 ≤ z) (h2 : z ≤ 141 / 100) : |Real.log z| ≤ 43 / 100 := by
+  obtain ⟨l1, l2⟩ := Mathri.Real.log_bounds (by linarith only [h1] : (0 : ℝ) < z)
+  have : 1 / z ≤ 143 / 100 := by rw [div_le_iff₀ (by linarith only [h1])]; nlinarith
+  rw [abs_le]; constructor <;> linarith only [l1, this, h2, l2]
 
 end Mathri.Log2

@@ -86,19 +86,6 @@ theorem fma_bound {a b c A B C : ℝ} (ha : |a| ≤ A) (hb : |b| ≤ B) (hc : |c
 
 /-! ## The real numbers -/
 
-/-- `log_b x = k·log_b 2 + λ + log(1 + w*)/L`, for `x = z·2^k` and `1 + w* = z·r`. -/
-theorem lq_decomp {X z r L : ℝ} {k : ℤ} (hz : 0 < z) (hr : 0 < r) (hX : z * 2 ^ k = X) :
-    Real.log X / L = k * (Real.log 2 / L) + -Real.log r / L + Real.log (1 + (z * r - 1)) / L := by
-  rw [← hX, Real.log_mul hz.ne' (zpow_ne_zero k (by norm_num)), Real.log_zpow,
-    show 1 + (z * r - 1) = z * r by ring, Real.log_mul hz.ne' hr.ne']
-  ring
-
-/-- `|log z|` on `[0.7, 1.41]`. -/
-theorem abs_log_le {z : ℝ} (h1 : 7 / 10 ≤ z) (h2 : z ≤ 141 / 100) : |Real.log z| ≤ 43 / 100 := by
-  obtain ⟨l1, l2⟩ := Mathri.Real.log_bounds (by linarith only [h1] : (0 : ℝ) < z)
-  have : 1 / z ≤ 143 / 100 := by rw [div_le_iff₀ (by linarith only [h1])]; nlinarith
-  rw [abs_le]; constructor <;> linarith only [l1, this, h2, l2]
-
 /-- `|log z|` at least `1/71` at `1/70` or more from `1`. -/
 theorem abs_log_far {z : ℝ} (h0 : 0 < z) (h : z ≤ 1 - 1 / 70 ∨ 1 + 1 / 70 ≤ z) :
     1 / 71 ≤ |Real.log z| := by

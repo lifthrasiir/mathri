@@ -13,22 +13,6 @@ namespace Mathri.Log2
 
 set_option exponentiation.threshold 2000
 
-/-- One rounding of `X` within `c·u + η`, from `|X| ≤ B` and `B ≤ c`. -/
-theorem rnd_abs {u η x X B : ℝ} (hu : 0 ≤ u) (h : |x - X| ≤ u * |X| + η) (hX : |X| ≤ B) :
-    |x - X| ≤ u * B + η :=
-  h.trans (by have := mul_le_mul_of_nonneg_left hX hu; linarith only [this])
-
-/-- `|a·b - A·B|` from the errors of `a` and `b`. -/
-theorem mul_close {a b A B ea eb BA BB : ℝ} (ha : |a - A| ≤ ea) (hb : |b - B| ≤ eb)
-    (hA : |A| ≤ BA) (hB : |b| ≤ BB) : |a * b - A * B| ≤ ea * BB + BA * eb := by
-  have e : a * b - A * B = (a - A) * b + A * (b - B) := by ring
-  rw [e]
-  refine (abs_add_le _ _).trans ?_
-  rw [abs_mul, abs_mul]
-  have h1 : |a - A| * |b| ≤ ea * BB := mul_le_mul ha hB (abs_nonneg _) ((abs_nonneg _).trans ha)
-  have h2 : |A| * |b - B| ≤ BA * eb := mul_le_mul hA hb (abs_nonneg _) ((abs_nonneg _).trans hA)
-  linarith only [h1, h2]
-
 set_option maxHeartbeats 1000000 in
 /-- **Estrin's scheme**: `q = RN(w4·b1 + b2)`, `b1 = RN(w2·C7 + a3)`, `b2 = RN(w2·a2 + a1)`,
 `aᵢ = RN(w·C(2i) + C(2i-1))`, `w2 = RN(w·w)`, `w4 = RN(w2·w2)`. -/
