@@ -6,7 +6,10 @@
  * gives +inf, -inf gives +0 and every x >= 128 must give +inf; with -DMATHRI_TEST_EXP, likewise of an exp
  * against the double exp, with every x >= 0x1.62e43p6 (the least float above 128 log 2) giving +inf;
  * with -DMATHRI_TEST_LOG2, of a log2 against the double log2, where ±0 give -inf, x < 0 and -inf give
- * NaN and +inf gives +inf; with -DMATHRI_TEST_LOG, likewise of a log against the double log.  Reports the largest error in ulp of the true value
+ * NaN and +inf gives +inf; with -DMATHRI_TEST_LOG, likewise of a log against the double log; with -DMATHRI_TEST_ATAN, of an atan
+ * against the double atan, where ±inf give ±RN(π/2) and ±0 come back; with -DMATHRI_TEST_ASIN, of an
+ * asin, where every input but the finite ones of [-1, 1] gives NaN and ±0 come back; with
+ * -DMATHRI_TEST_ACOS, likewise of an acos, with no clause on ±0.  Reports the largest error in ulp of the true value
  * (Flocq's ulp: the grid spacing at sin(x), 2^-149 below the normal range) and fails if it exceeds
  * 2^p.
  *
@@ -49,6 +52,18 @@
 #define REF log
 #define ZERO_KEPT 0
 #define LOG_SPECIALS 1
+#elif defined MATHRI_TEST_ATAN
+#define REF atan
+#define ZERO_KEPT 1
+#define ATAN_SPECIALS 1
+#elif defined MATHRI_TEST_ASIN
+#define REF asin
+#define ZERO_KEPT 1
+#define ARC_SPECIALS 1
+#elif defined MATHRI_TEST_ACOS
+#define REF acos
+#define ZERO_KEPT 0
+#define ARC_SPECIALS 1
 #else
 #define REF sin
 #define ZERO_KEPT 1
@@ -98,6 +113,11 @@ static void *run(void *arg) {
     if (isnan(x) || x < 0) { if (!isnan(y)) j->special++; continue; }
     if (x == 0) { if (u_of(y) != 0xff800000u) j->special++; continue; }
     if (isinf(x)) { if (u_of(y) != 0x7f800000u) j->special++; continue; }
+#elif defined ATAN_SPECIALS
+    if (isnan(x)) { if (!isnan(y)) j->special++; continue; }
+    if (isinf(x)) { if (u_of(y) != (x > 0 ? 0x3fc90fdbu : 0xbfc90fdbu)) j->special++; continue; }
+#elif defined ARC_SPECIALS
+    if (!(fabsf(x) <= 1)) { if (!isnan(y)) j->special++; continue; }
 #else
     if (!isfinite(x)) { if (!isnan(y)) j->special++; continue; }
 #endif

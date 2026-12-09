@@ -58,6 +58,8 @@ import Mathri.Log2.F64.P1.Gen
 import Mathri.Log2.F32.P1.Gen
 import Mathri.Log.F32.Inst
 import Mathri.Log.F64.Inst
+import Mathri.Atan.F32.Inst
+import Mathri.Atan.Promise
 import Mathri.Log.F64.P1.Gen
 import Mathri.Log.F32.P1.Gen
 import Mathri.Registry.NoFma
@@ -162,6 +164,18 @@ def logf : Fam where
   ladder := [sole Log.ofLogf Log.F32.P1.Gen.p1, mem Log.ofLogf NoFma.forLogfP0 Log.F32.Inst.p0,
     sole Log.ofLogfCR Log.F32.Inst.cr]
 
+def atanf : Fam where
+  F := Atan.atanf
+  ladder := [sole Atan.ofAtanf Atan.F32.Inst.atanf_p0, sole Atan.ofAtanfCR Atan.F32.Inst.atanf_cr]
+
+def asinf : Fam where
+  F := Atan.asinf
+  ladder := [sole Atan.ofAsinf Atan.F32.Inst.asinf_p0, sole Atan.ofAsinfCR Atan.F32.Inst.asinf_cr]
+
+def acosf : Fam where
+  F := Atan.acosf
+  ladder := [sole Atan.ofAcosf Atan.F32.Inst.acosf_p0, sole Atan.ofAcosfCR Atan.F32.Inst.acosf_cr]
+
 def sin : Fam where
   F := Sin.sin
   ladder := [
@@ -242,7 +256,7 @@ def hypotf : Fam where
 
 /-- Every family, in the order of the C. -/
 def fams : List Fam :=
-  [sinf, cosf, tanf, sinpif, cospif, tanpif, exp2f, expf, log2f, logf, hypotf,
+  [sinf, cosf, tanf, sinpif, cospif, tanpif, exp2f, expf, log2f, logf, hypotf, atanf, asinf, acosf,
    sin, cos, tan, sinpi, cospi, tanpi, exp2, exp, log2, log]
 
 /-- The binary32 `sin` programs on a domain `|x| ≤ M`: work versions. -/

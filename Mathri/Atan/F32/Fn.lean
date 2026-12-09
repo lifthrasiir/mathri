@@ -1,0 +1,264 @@
+/-
+The binary32 `atan`, `asin` and `acos` as MathriIR programs, and their Lean models. All three run
+the core `K(q) ≈ arctan q` on `q ∈ [0, 1]` (`Mathri.Atan.atKF`) in binary64 and round once:
+
+    ux = bits(x), ax = ux & 0x7fffffff, a = |x| (in binary64)
+
+    atanf:  ax not finite → ±RN(π/2) for ±∞, NaN for NaN
+            a ≤ 1         → K(a)
+            a > 1         → π/2 - K(1/a)
+    asinf:  a > 1, NaN    → NaN
+            s = √(1 - a·a)
+            a < 1/√2      → K(a/s)                    (arcsin a = arctan(a/s), a/s < 1)
+            a > 1/√2      → π/2 - K(s/a)
+    acosf:  a > 1, NaN    → NaN
+            a < 1/√2      → π/2 ∓ K(a/s)              (- for x ≥ 0, + for x < 0)
+            a > 1/√2      → K(s/a) for x ≥ 0, π - K(s/a) for x < 0
+
+`atanf` and `asinf` are odd: they compute on `|x|` and flip the sign of the result for a negative `x`. The comparisons with `1` and `1/√2` are on `ax`: `0x3f3504f3` is the binary32 below `1/√2`.
+The exceptions (`(ax, |result|)` for the odd functions, `(ux, result)` for `acosf`) go in front of
+the rounded kernel.
+-/
+import Mathri.Atan.F32.Kernel
+import Mathri.F64.Cvt
+import Mathri.IR
+
+namespace Mathri.Atan
+
+open Mathri.IR Mathri.F64 FloatLib.Floats
+
+/-- `RN(π/2)` in binary64. -/
+def wPI2 : Nat := 0x3ff921fb54442d18
+
+/-- `RN(π)` in binary64. -/
+def wPI : Nat := 0x400921fb54442d18
+
+/-- `RN(π/2)` in binary32. -/
+def wPI2f : BitVec 32 := 0x3fc90fdb#32
+
+/-- The quiet NaN of binary32. -/
+def nan32 : Binary32 := ExecFloat.Binary.ofNatBits 0x7fc00000
+
+/-! ## The Lean model -/
+
+/-- The binary64 value of the binary32 of word `w`. -/
+def ofW (w : BitVec 32) : Binary64 := extF (ExecFloat.Binary.ofNatBits w.toNat)
+
+/-- `|atan|` on `ax`. -/
+def atanKerF (W : AtWords) (ax : BitVec 32) : Binary64 :=
+  let a := ofW ax
+  if ax.toNat < (0x3f800001#32).toNat then atKF W a
+  else f64w wPI2 - atKF W (f64w wOne / a)
+
+/-- `√(1 - a·a)`. -/
+def atCoF (a : Binary64) : Binary64 := ExecFloat.Binary.sqrt (f64w wOne - a * a)
+
+/-- `|asin|` on `ax`. -/
+def asinKerF (W : AtWords) (ax : BitVec 32) : Binary64 :=
+  let a := ofW ax
+  let s := atCoF a
+  if ax.toNat < (0x3f3504f4#32).toNat then atKF W (a / s)
+  else f64w wPI2 - atKF W (s / a)
+
+/-- `acos` on `ux`. -/
+def acosKerF (W : AtWords) (ux : BitVec 32) : Binary64 :=
+  let ax := ux &&& 0x7fffffff#32
+  let a := ofW ax
+  let s := atCoF a
+  if ax.toNat < (0x3f3504f4#32).toNat then
+    let k := atKF W (a / s)
+    if ux.toNat < (0x80000000#32).toNat then f64w wPI2 - k else f64w wPI2 + k
+  else
+    let k := atKF W (s / a)
+    if ux.toNat < (0x80000000#32).toNat then k else f64w wPI - k
+
+/-- The exceptions (`(key, result)` as words), in front of `d`. -/
+def atExF : List (BitVec 32 × BitVec 32) → BitVec 32 → Binary32 → Binary32
+  | [], _, d => d
+  | (w, y) :: l, k, d =>
+    if (k ^^^ w).toNat < (1#32).toNat then ExecFloat.Binary.ofNatBits y.toNat else atExF l k d
+
+/-- `r`, negated when `ux` has its sign bit set. -/
+def sgnOr (r : Binary32) (ux : BitVec 32) : Binary32 :=
+  ExecFloat.Binary.ofNatBits
+    ((BitVec.ofNat 32 (ExecFloat.Binary.toNatBits r) ^^^ (ux &&& 0x80000000#32)).toNat)
+
+/-- The word of `x`. -/
+abbrev wordOf (x : Binary32) : BitVec 32 := BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)
+
+/-- The whole `atanf` around a kernel on `ax`. -/
+def atanfG (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) (x : Binary32) :
+    Binary32 :=
+  if (wordOf x &&& 0x7fffffff#32).toNat < (0x7f800000#32).toNat then
+    sgnOr (atExF ex (wordOf x &&& 0x7fffffff#32) (rndF (ker (wordOf x &&& 0x7fffffff#32))))
+      (wordOf x)
+  else if (wordOf x &&& 0x7fffffff#32).toNat < (0x7f800001#32).toNat then
+    ExecFloat.Binary.ofNatBits ((wPI2f ^^^ (wordOf x &&& 0x80000000#32)).toNat)
+  else nan32
+
+/-- The whole `asinf` around a kernel on `ax`. -/
+def asinfG (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) (x : Binary32) :
+    Binary32 :=
+  if (wordOf x &&& 0x7fffffff#32).toNat < (0x3f800001#32).toNat then
+    sgnOr (atExF ex (wordOf x &&& 0x7fffffff#32) (rndF (ker (wordOf x &&& 0x7fffffff#32))))
+      (wordOf x)
+  else nan32
+
+/-- The whole `acosf` around a kernel on `ux`. -/
+def acosfG (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) (x : Binary32) :
+    Binary32 :=
+  if (wordOf x &&& 0x7fffffff#32).toNat < (0x3f800001#32).toNat then
+    atExF ex (wordOf x) (rndF (ker (wordOf x)))
+  else nan32
+
+abbrev atanfF (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) : Binary32 → Binary32 :=
+  atanfG (atanKerF W) ex
+
+abbrev asinfF (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) : Binary32 → Binary32 :=
+  asinfG (asinKerF W) ex
+
+abbrev acosfF (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) : Binary32 → Binary32 :=
+  acosfG (acosKerF W) ex
+
+/-! ## The programs -/
+
+/-- `|atan|`, in a context `[ax, …]`. -/
+def atanKerIR (W : AtWords) {Γ : List Ty} : Exp (.u32 :: Γ) .f64 :=
+  .let_ (.ext (.ofBits (.var .zero)))
+  (.ite (.ult (.var (.succ .zero)) (.word 0x3f800001#32))
+    (.let_ (.var .zero) (atKIR W))
+    (.sub64 (.f64 wPI2) (.let_ (.div64 (.f64 wOne) (.var .zero)) (atKIR W))))
+
+/-- `√(1 - a·a)`, in a context `[a, …]`. -/
+def atCoIR {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
+  .sqrt64 (.sub64 (.f64 wOne) (.mul64 (.var .zero) (.var .zero)))
+
+/-- `|asin|`, in a context `[ax, …]`. -/
+def asinKerIR (W : AtWords) {Γ : List Ty} : Exp (.u32 :: Γ) .f64 :=
+  .let_ (.ext (.ofBits (.var .zero)))
+  (.let_ atCoIR
+  (.ite (.ult (.var (.succ (.succ .zero))) (.word 0x3f3504f4#32))
+    (.let_ (.div64 (.var (.succ .zero)) (.var .zero)) (atKIR W))
+    (.sub64 (.f64 wPI2) (.let_ (.div64 (.var .zero) (.var (.succ .zero))) (atKIR W)))))
+
+/-- `acos`, in a context `[ax, ux, …]`. -/
+def acosKerIR (W : AtWords) {Γ : List Ty} : Exp (.u32 :: .u32 :: Γ) .f64 :=
+  -- [a, ax, ux, …], then [s, a, ax, ux, …]
+  .let_ (.ext (.ofBits (.var .zero)))
+  (.let_ atCoIR
+  (.ite (.ult (.var (.succ (.succ .zero))) (.word 0x3f3504f4#32))
+    -- [k, s, a, ax, ux, …]
+    (.let_ (.let_ (.div64 (.var (.succ .zero)) (.var .zero)) (atKIR W))
+      (.ite (.ult (.var (.succ (.succ (.succ (.succ .zero))))) (.word 0x80000000#32))
+        (.sub64 (.f64 wPI2) (.var .zero)) (.add64 (.f64 wPI2) (.var .zero))))
+    (.let_ (.let_ (.div64 (.var .zero) (.var (.succ .zero))) (atKIR W))
+      (.ite (.ult (.var (.succ (.succ (.succ (.succ .zero))))) (.word 0x80000000#32))
+        (.var .zero) (.sub64 (.f64 wPI) (.var .zero))))))
+
+/-- The exceptions, in front of `d`, keyed on the first variable of the context. -/
+def atExIR {Γ : List Ty} :
+    List (BitVec 32 × BitVec 32) → Exp (.u32 :: Γ) .f32 → Exp (.u32 :: Γ) .f32
+  | [], d => d
+  | (w, y) :: l, d =>
+    .ite (.ult (.xor (.var .zero) (.word w)) (.word 1#32)) (.ofBits (.word y)) (atExIR l d)
+
+/-- `atanf`. -/
+def atanfIR (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) : Exp [.f32] .f32 :=
+  -- [ux, x], then [ax, ux, x]
+  .let_ (.bits (.var .zero))
+  (.let_ (.and (.var .zero) (.word 0x7fffffff#32))
+  (.ite (.ult (.var .zero) (.word 0x7f800000#32))
+    (.ofBits (.xor (.bits (atExIR ex (.rnd (atanKerIR W))))
+      (.and (.var (.succ .zero)) (.word 0x80000000#32))))
+    (.ite (.ult (.var .zero) (.word 0x7f800001#32))
+      (.ofBits (.xor (.word wPI2f) (.and (.var (.succ .zero)) (.word 0x80000000#32))))
+      (.ofBits (.word 0x7fc00000#32)))))
+
+/-- `asinf`. -/
+def asinfIR (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) : Exp [.f32] .f32 :=
+  .let_ (.bits (.var .zero))
+  (.let_ (.and (.var .zero) (.word 0x7fffffff#32))
+  (.ite (.ult (.var .zero) (.word 0x3f800001#32))
+    (.ofBits (.xor (.bits (atExIR ex (.rnd (asinKerIR W))))
+      (.and (.var (.succ .zero)) (.word 0x80000000#32))))
+    (.ofBits (.word 0x7fc00000#32))))
+
+/-- `acosf`. -/
+def acosfIR (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) : Exp [.f32] .f32 :=
+  .let_ (.bits (.var .zero))
+  (.let_ (.and (.var .zero) (.word 0x7fffffff#32))
+  (.ite (.ult (.var .zero) (.word 0x3f800001#32))
+    (.let_ (.var (.succ .zero)) (atExIR ex (.rnd (.let_ (.var (.succ .zero)) (acosKerIR W)))))
+    (.ofBits (.word 0x7fc00000#32))))
+
+/-! ## The programs compute the models -/
+
+section
+variable (pool : Nat → Binary32)
+
+theorem atanKerIR_eval (W : AtWords) {Γ : List Ty} (ax : BitVec 32) (ρ : Env Γ) :
+    (atanKerIR W).evalP pool (.cons ax ρ) = atanKerF W ax := by
+  simp only [atanKerIR, Exp.evalP, Env.get, atKIR_eval, decide_eq_true_eq]
+  rfl
+
+theorem asinKerIR_eval (W : AtWords) {Γ : List Ty} (ax : BitVec 32) (ρ : Env Γ) :
+    (asinKerIR W).evalP pool (.cons ax ρ) = asinKerF W ax := by
+  simp only [asinKerIR, atCoIR, Exp.evalP, Env.get, atKIR_eval, decide_eq_true_eq]
+  rfl
+
+theorem acosKerIR_eval (W : AtWords) {Γ : List Ty} (ux : BitVec 32) (ρ : Env Γ) :
+    (acosKerIR W).evalP pool (.cons (ux &&& 0x7fffffff#32) (.cons ux ρ)) = acosKerF W ux := by
+  simp only [acosKerIR, atCoIR, Exp.evalP, Env.get, atKIR_eval, decide_eq_true_eq]
+  rfl
+
+theorem atExIR_eval {Γ : List Ty} (l : List (BitVec 32 × BitVec 32)) (d : Exp (.u32 :: Γ) .f32)
+    (k : BitVec 32) (ρ : Env Γ) :
+    (atExIR l d).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons k ρ) =
+      atExF l k (d.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons k ρ)) := by
+  induction l with
+  | nil => rfl
+  | cons p l ih =>
+    obtain ⟨w, y⟩ := p
+    simp only [atExIR, atExF, Exp.evalP, Env.get, decide_eq_true_eq, ih]
+
+end
+
+theorem atanfIR_eval (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) (x : Binary32) :
+    (atanfIR W ex).eval (.cons x .nil) = atanfF W ex x := by
+  unfold Exp.eval atanfIR
+  simp only [Exp.evalP, Env.get, atExIR_eval, atanKerIR_eval, decide_eq_true_eq]
+  rfl
+
+theorem asinfIR_eval (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) (x : Binary32) :
+    (asinfIR W ex).eval (.cons x .nil) = asinfF W ex x := by
+  unfold Exp.eval asinfIR
+  simp only [Exp.evalP, Env.get, atExIR_eval, asinKerIR_eval, decide_eq_true_eq]
+  rfl
+
+theorem acosfIR_eval (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) (x : Binary32) :
+    (acosfIR W ex).eval (.cons x .nil) = acosfF W ex x := by
+  unfold Exp.eval acosfIR
+  simp only [Exp.evalP, Env.get, atExIR_eval, decide_eq_true_eq]
+  simp only [acosKerIR_eval]
+  rfl
+
+/-- The functions an instance names. -/
+def atanfFn (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) (name : String) : Fn1 :=
+  ⟨name, atanfIR W ex⟩
+
+def asinfFn (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) (name : String) : Fn1 :=
+  ⟨name, asinfIR W ex⟩
+
+def acosfFn (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) (name : String) : Fn1 :=
+  ⟨name, acosfIR W ex⟩
+
+theorem atanfFn_run (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) (name : String)
+    (x : Binary32) : (atanfFn W ex name).run x = atanfF W ex x := atanfIR_eval W ex x
+
+theorem asinfFn_run (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) (name : String)
+    (x : Binary32) : (asinfFn W ex name).run x = asinfF W ex x := asinfIR_eval W ex x
+
+theorem acosfFn_run (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) (name : String)
+    (x : Binary32) : (acosfFn W ex name).run x = acosfF W ex x := acosfIR_eval W ex x
+
+end Mathri.Atan

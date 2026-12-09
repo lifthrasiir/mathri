@@ -1,0 +1,68 @@
+/-
+The binary32 `atan`, `asin` and `acos` (`Mathri.Atan.F32.Fn`) on the core of
+`Mathri.Atan.F32.Data`: `mathri_<f>_p0`, faithful with no axiom, and `mathri_<f>_cr`, correctly
+rounded under `Mathri.TMD.<f>_tmd`, with its hard cases as exceptions.
+-/
+import Mathri.Atan.F32.Spec
+import Mathri.Atan.F32.Data
+
+namespace Mathri.Atan.F32.Inst
+
+open Mathri.Atan Mathri.F64 Mathri.Atan.F32.Data
+
+set_option maxRecDepth 100000
+
+theorem atanf_hard : HardOK Mathri.TMD.atanfHard = true := by decide +kernel
+theorem asinf_hard : HardOK Mathri.TMD.asinfHard = true := by decide +kernel
+theorem acosf_hard : HardOK Mathri.TMD.acosfHard = true := by decide +kernel
+
+theorem atanf_zero0 : ZeroOK (atanfF W []) = true := by
+  float_decide [ZeroOK, atanfG, atanKerF, atKF, atTab, atPolyF, atRedF, ofW, sgnOr, atExF, extF,
+    rndF, f64w, wSH, w64, wI64, wOne, wPI2, wPI2f, nan32, W]
+
+theorem atanf_zero : ZeroOK (atanfF W (exOf Mathri.TMD.atanfHard)) = true := by
+  float_decide [ZeroOK, atanfG, atanKerF, atKF, atTab, atPolyF, atRedF, ofW, sgnOr, atExF, exOf,
+    extF, rndF, f64w, wSH, w64, wI64, wOne, wPI2, wPI2f, nan32, W, Mathri.TMD.atanfHard]
+
+theorem asinf_zero0 : ZeroOK (asinfF W []) = true := by
+  float_decide [ZeroOK, asinfG, asinKerF, atCoF, atKF, atTab, atPolyF, atRedF, ofW, sgnOr, atExF,
+    extF, rndF, f64w, wSH, w64, wI64, wOne, wPI2, nan32, W]
+
+theorem asinf_zero : ZeroOK (asinfF W (exOf Mathri.TMD.asinfHard)) = true := by
+  float_decide [ZeroOK, asinfG, asinKerF, atCoF, atKF, atTab, atPolyF, atRedF, ofW, sgnOr, atExF,
+    exOf, extF, rndF, f64w, wSH, w64, wI64, wOne, wPI2, nan32, W, Mathri.TMD.asinfHard]
+
+def atanf_p0 : CertifiedAtanf where
+  fn := atanfFn W [] "mathri_atanf_p0"
+  p := 0
+  theorem_ := "Mathri.Atan.F32.Inst.atanf_p0"
+  sound := atanfFn_faithful inst _ atanf_zero0
+
+def atanf_cr : CertifiedAtanfCR where
+  fn := atanfFn W (exOf Mathri.TMD.atanfHard) "mathri_atanf_cr"
+  theorem_ := "Mathri.Atan.F32.Inst.atanf_cr"
+  sound := atanfFn_cr inst _ atanf_hard Mathri.TMD.atanf_tmd atanf_zero
+
+def asinf_p0 : CertifiedAsinf where
+  fn := asinfFn W [] "mathri_asinf_p0"
+  p := 0
+  theorem_ := "Mathri.Atan.F32.Inst.asinf_p0"
+  sound := asinfFn_faithful inst _ asinf_zero0
+
+def asinf_cr : CertifiedAsinfCR where
+  fn := asinfFn W (exOf Mathri.TMD.asinfHard) "mathri_asinf_cr"
+  theorem_ := "Mathri.Atan.F32.Inst.asinf_cr"
+  sound := asinfFn_cr inst _ asinf_hard Mathri.TMD.asinf_tmd asinf_zero
+
+def acosf_p0 : CertifiedAcosf where
+  fn := acosfFn W [] "mathri_acosf_p0"
+  p := 0
+  theorem_ := "Mathri.Atan.F32.Inst.acosf_p0"
+  sound := acosfFn_faithful inst _
+
+def acosf_cr : CertifiedAcosfCR where
+  fn := acosfFn W (exOf Mathri.TMD.acosfHard) "mathri_acosf_cr"
+  theorem_ := "Mathri.Atan.F32.Inst.acosf_cr"
+  sound := acosfFn_cr inst _ acosf_hard Mathri.TMD.acosf_tmd
+
+end Mathri.Atan.F32.Inst

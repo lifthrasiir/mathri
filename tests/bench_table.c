@@ -1,6 +1,6 @@
 /* The tables of README.md and docs/: latency (ns per call, each input depending on the previous
  * result) and throughput (ns per element) of every scalar and SPMD function and of the system libm,
- * on |x| <= pi/2 (log2 and log: on |x|). Needs every vector width: AArch64, or x86 with AVX-512F.
+ * on |x| <= pi/2 (log2 and log: on |x|; asin and acos: on |x| <= 1). Needs every vector width: AArch64, or x86 with AVX-512F.
  * With -DMATHRI_NO_FMA it times the FMA-free programs, leaving out the functions that need FMA. */
 #include <stdio.h>
 #include <stdlib.h>
@@ -24,11 +24,15 @@ volatile double sink;
 #define V64N(f,VT,L,nm) do{const char*name=nm; VT y={0}; LOOP(double,di,dO, {VT v; memcpy(&v,di+i,sizeof v); v=f(v); memcpy(dO+i,&v,sizeof v);}, {VT v; memcpy(&v,di+i,sizeof v); y=f(v+y*0x1p-200);}, L); sink+=y[0];}while(0)
 #define S32(f) S32N(f,#f)
 #define S64(f) S64N(f,#f)
-/* Every program (mathri_impls): the logarithms (log) or the others. */
-static void impls(int log){
+/* The inputs of a family: 0 |x| <= pi/2, 1 |x| (the logarithms), 2 |x| <= 1 (asin, acos). */
+static int cls(const char *func){
+  return strncmp(func,"log",3)==0 ? 1 : strncmp(func,"asin",4)==0 || strncmp(func,"acos",4)==0 ? 2 : 0;
+}
+/* Every program (mathri_impls) of the families of input class c. */
+static void impls(int c){
   for(unsigned k=0;k<mathri_nimpls;k++){
     const mathri_impl *p=&mathri_impls[k];
-    if((strncmp(p->func,"log",3)==0)!=log) continue;
+    if(cls(p->func)!=c) continue;
     char label[64]; snprintf(label,sizeof label,p->lanes==1?"%s":"%s_x%d",p->name,p->lanes);
     if(p->bits==32) switch(p->lanes){
       case 1: { float (*f)(float)=(float (*)(float))p->fn; S32N(f,label); break; }
@@ -45,7 +49,7 @@ static void impls(int log){
 }
 int main(void){
   srand(1); for(int i=0;i<N;i++){ fi[i]=0x1.921fb6p0f*(2.0f*rand()/(float)RAND_MAX-1.0f); di[i]=0x1.921fb54442d18p0*(2.0*rand()/(double)RAND_MAX-1.0);}
-  S32(sinf); S32(cosf); S32(tanf); S32(exp2f); S32(expf); S64(sin); S64(cos); S64(tan); S64(exp2); S64(exp);
+  S32(sinf); S32(cosf); S32(tanf); S32(exp2f); S32(expf); S32(atanf); S64(sin); S64(cos); S64(tan); S64(exp2); S64(exp);
 #ifdef __APPLE__
   S32(__sinpif); S32(__cospif); S32(__tanpif); S64(__sinpi); S64(__cospi); S64(__tanpi);
 #endif
@@ -53,4 +57,7 @@ int main(void){
   for(int i=0;i<N;i++){ fi[i]=fabsf(fi[i]); di[i]=fabs(di[i]); }
   S32(log2f); S32(logf); S64(log2); S64(log);
   impls(1);
+  srand(1); for(int i=0;i<N;i++){ fi[i]=2.0f*rand()/(float)RAND_MAX-1.0f; di[i]=2.0*rand()/(double)RAND_MAX-1.0;}
+  S32(asinf); S32(acosf);
+  impls(2);
 }

@@ -5,7 +5,9 @@
  * -DMATHRI_TEST_TAN, for tan; with -DMATHRI_TEST_EXP2, for exp2, where +inf gives +inf and -inf
  * gives +0 (the finite words, overflow included, are checked like any other); with -DMATHRI_TEST_EXP,
  * likewise for exp; with -DMATHRI_TEST_LOG2, for log2, where ±0 give -inf, x < 0 and -inf give NaN
- * and +inf gives +inf; with -DMATHRI_TEST_LOG, likewise for log.  With -DLANES=L, the same of the SPMD FN_xL (tests/lanes32.h).
+ * and +inf gives +inf; with -DMATHRI_TEST_LOG, likewise for log; with -DMATHRI_TEST_ATAN, for atan,
+ * where ±inf give ±RN(π/2); with -DMATHRI_TEST_ASIN, for asin, where every input but the finite ones of
+ * [-1, 1] gives NaN; with -DMATHRI_TEST_ACOS, likewise for acos, with no clause on ±0.  With -DLANES=L, the same of the SPMD FN_xL (tests/lanes32.h).
  *
  * MPFR is slow: it is called only when libm's double function does not settle the rounding.  libm is
  * within 2^-48 relative of the true value (a few ulp of binary64), far inside the margin of 2^-20
@@ -54,6 +56,21 @@
 #define REF_D log
 #define ZERO_KEPT 0
 #define LOG_SPECIALS 1
+#elif defined MATHRI_TEST_ATAN
+#define MPFR_REF mpfr_atan
+#define REF_D atan
+#define ZERO_KEPT 1
+#define ATAN_SPECIALS 1
+#elif defined MATHRI_TEST_ASIN
+#define MPFR_REF mpfr_asin
+#define REF_D asin
+#define ZERO_KEPT 1
+#define ARC_SPECIALS 1
+#elif defined MATHRI_TEST_ACOS
+#define MPFR_REF mpfr_acos
+#define REF_D acos
+#define ZERO_KEPT 0
+#define ARC_SPECIALS 1
 #else
 #define MPFR_REF mpfr_sin
 #define REF_D sin
@@ -111,6 +128,11 @@ static void *run(void *arg) {
     if (isnan(xf) || xf < 0) { if (!isnan(yf)) j->special++; continue; }
     if (xf == 0) { if (u_of(yf) != 0xff800000u) j->special++; continue; }
     if (isinf(xf)) { if (u_of(yf) != 0x7f800000u) j->special++; continue; }
+#elif defined ATAN_SPECIALS
+    if (isnan(xf)) { if (!isnan(yf)) j->special++; continue; }
+    if (isinf(xf)) { if (u_of(yf) != (xf > 0 ? 0x3fc90fdbu : 0xbfc90fdbu)) j->special++; continue; }
+#elif defined ARC_SPECIALS
+    if (!(fabsf(xf) <= 1)) { if (!isnan(yf)) j->special++; continue; }
 #else
     if (!isfinite(xf)) { if (!isnan(yf)) j->special++; continue; }
 #endif
