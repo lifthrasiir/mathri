@@ -1,3 +1,10 @@
+import Mathri.Atan.F32.Core
+import Mathri.Atan.F32.Data
+import Mathri.Atan.F32.Err
+import Mathri.Atan.F32.Kernel
+import Mathri.Atan.F32.OutErr
+import Mathri.Atan.F32.Red
+import Mathri.Atan.F32.Table
 import Mathri.Cos.F32.CR.Faithful
 import Mathri.Cos.F32.CR.Fn
 import Mathri.Cos.F32.CR.TMD
@@ -254,6 +261,7 @@ import Mathri.Pi.F64.Spec
 import Mathri.Pi.Promise
 import Mathri.Pi.Spec
 import Mathri.Promise
+import Mathri.Real.Atan
 import Mathri.Real.CosTaylor
 import Mathri.Real.Exp
 import Mathri.Real.Exp2
