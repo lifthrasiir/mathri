@@ -49,7 +49,16 @@ The tail is a parameter of the kernel (`l2KerG`), and its proof (`l2KerG_spec` i
 
 `Q1..Q3` are fitted by [`tools/synth_log2f.py`](../tools/synth_log2f.py) by least squares at 64 Chebyshev nodes of `|w| ≤ 1/256`. `L2QInst.approx` checks with `interval` that they are within `3/4·2^-27` of the Taylor polynomial of degree 7 of `log2(1 + w)/w` (whose own remainder is below 2<sup>-55</sup>); with the three roundings the tail meets `A = 2^-27` (`l2qTail_ok`), the kernel is within `0.6·2^-26·|log2 x| + 8η` (`l2qKer_spec`), and the function is faithful with no axiom (`l2qFn_faithful`). The largest error over all 2<sup>32</sup> words is 0.581 ulp.
 
-The program uses FMA, and has no FMA-free variant yet: without `MATHRI_FMA` the name runs `mathri_log2f_cr`.
+The program uses FMA. Its FMA-free variant (`Mathri/Log2/F32/P0/NoFma.lean`) evaluates `w·(Q1 + w·(Q2 + w·Q3)) + Ll` with separate roundings, which meet the same `A` (`l2nTail_ok`), so the variant is faithful with the same proof of the kernel.
+
+Without FMA:
+
+| Function | Latency / throughput (ns) |
+|---|---|
+| `mathri_log2f_p0` | 11.7 / 1.7 |
+| `mathri_log2f_p0_x4` | 15.1 / 1.0 |
+| `mathri_log2f_p0_x8` | 21.0 / 1.1 |
+| `mathri_log2f_p0_x16` | 23.6 / 1.0 |
 
 ## Correct rounding
 

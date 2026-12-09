@@ -29,7 +29,16 @@ Against `mathri_log2f_*` each program costs one multiplication more. The 27 exce
 
 That is `mathri_logf_cr`'s program, with the hard cases of its TMD axiom as exceptions. It uses no FMA, so it is its own FMA-free program and gives the same bits on every target.
 
-`mathri_logf_p0` runs the kernel of `mathri_log2f_p0` instead (degree 3, with FMA; [log2f.md](log2f.md#the-faithful-program)), within `0.6·2^-26·|log2 x| + 8η`, times the same `LN2` (`Mathri/Log/F32/P0/Fn.lean`). The product adds `7/4·2^-53` relatively (`lf_errG`), and the result is faithful with no axiom (`lfShell_faithful`). The largest error over all 2<sup>32</sup> words is 0.562 ulp. It uses FMA, and has no FMA-free variant yet: without `MATHRI_FMA` the name runs `mathri_logf_cr`.
+`mathri_logf_p0` runs the kernel of `mathri_log2f_p0` instead (degree 3, with FMA; [log2f.md](log2f.md#the-faithful-program)), within `0.6·2^-26·|log2 x| + 8η`, times the same `LN2` (`Mathri/Log/F32/P0/Fn.lean`). The product adds `7/4·2^-53` relatively (`lf_errG`), and the result is faithful with no axiom (`lfShell_faithful`). The largest error over all 2<sup>32</sup> words is 0.562 ulp. Its FMA-free variant (`Mathri/Log/F32/P0/NoFma.lean`) runs the FMA-free kernel of `log2f_p0`, with the same bound.
+
+Without FMA:
+
+| Function | Latency / throughput (ns) |
+|---|---|
+| `mathri_logf_p0` | 12.5 / 2.0 |
+| `mathri_logf_p0_x4` | 15.7 / 1.1 |
+| `mathri_logf_p0_x8` | 22.0 / 1.1 |
+| `mathri_logf_p0_x16` | 24.1 / 1.1 |
 
 ## Correct rounding
 

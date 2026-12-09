@@ -141,11 +141,12 @@ def expf : Fam where
 
 def log2f : Fam where
   F := Log2.log2f
-  ladder := [sole Log2.ofLog2f Log2.F32.Inst.p0, sole Log2.ofLog2fCR Log2.F32.Inst.cr]
+  ladder := [mem Log2.ofLog2f NoFma.forLog2fP0 Log2.F32.Inst.p0,
+    sole Log2.ofLog2fCR Log2.F32.Inst.cr]
 
 def logf : Fam where
   F := Log.logf
-  ladder := [sole Log.ofLogf Log.F32.Inst.p0, sole Log.ofLogfCR Log.F32.Inst.cr]
+  ladder := [mem Log.ofLogf NoFma.forLogfP0 Log.F32.Inst.p0, sole Log.ofLogfCR Log.F32.Inst.cr]
 
 def sin : Fam where
   F := Sin.sin

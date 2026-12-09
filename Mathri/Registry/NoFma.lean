@@ -13,6 +13,7 @@ import Mathri.Cos.F64.NoFma
 import Mathri.Cos.F64.CR.NoFma
 import Mathri.Tan.F64.NoFma
 import Mathri.Tan.F64.CR.Fn
+import Mathri.Log.F32.Inst
 
 namespace Mathri.NoFma
 
@@ -52,5 +53,13 @@ def forTan64CR (c : Mathri.Tan.CertifiedTan64CR) : Option Mathri.Tan.CertifiedTa
   if c.fn.body.hasFma then
     some ⟨Mathri.Tan.tanAccFn c.fn.name, "Mathri.Tan.tanAccFn_spec", Mathri.Tan.tanAccFn_spec c.fn.name⟩
   else none
+
+/-- The faithful binary32 `log2`'s variant: the same polynomial without FMA. -/
+def forLog2fP0 (_ : Mathri.Log2.CertifiedLog2f) : Option Mathri.Log2.CertifiedLog2f :=
+  some Mathri.Log2.F32.Inst.p0NoFma
+
+/-- The faithful binary32 `log`'s variant: the same polynomial without FMA. -/
+def forLogfP0 (_ : Mathri.Log.CertifiedLogf) : Option Mathri.Log.CertifiedLogf :=
+  some Mathri.Log.F32.Inst.p0NoFma
 
 end Mathri.NoFma

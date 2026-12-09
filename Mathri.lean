@@ -110,6 +110,7 @@ import Mathri.Log.F32.CR.TMD
 import Mathri.Log.F32.Fn
 import Mathri.Log.F32.Inst
 import Mathri.Log.F32.P0.Fn
+import Mathri.Log.F32.P0.NoFma
 import Mathri.Log.F32.Spec
 import Mathri.Log.F64.CR.Acc
 import Mathri.Log.F64.CR.LinAcc
@@ -127,6 +128,7 @@ import Mathri.Log2.F32.Fn
 import Mathri.Log2.F32.Inst
 import Mathri.Log2.F32.Kernel
 import Mathri.Log2.F32.P0.Fn
+import Mathri.Log2.F32.P0.NoFma
 import Mathri.Log2.F32.Red
 import Mathri.Log2.F32.Spec
 import Mathri.Log2.F32.Table
