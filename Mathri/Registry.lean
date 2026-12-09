@@ -77,6 +77,9 @@ import Mathri.Hypot.Promise
 import Mathri.Hypot.F32.CR.Gen
 import Mathri.Hypot.F32.P16.Gen
 import Mathri.Hypot.F32.P20.Gen
+import Mathri.Hypot.F64.CR.Gen
+import Mathri.Hypot.F64.P45.Gen
+import Mathri.Hypot.F64.P49.Gen
 
 namespace Mathri.Registry
 
@@ -256,6 +259,12 @@ def hypotf : Fam where
     sole Hypot.ofHypotf Hypot.F32.P16.Gen.certified,
     sole Hypot.ofHypotfCR Hypot.F32.CR.Gen.certified]
 
+def hypot : Fam where
+  F := Hypot.hypot
+  ladder := [sole Hypot.ofHypot Hypot.F64.P49.Gen.certified,
+    sole Hypot.ofHypot Hypot.F64.P45.Gen.certified,
+    mem Hypot.ofHypotCR NoFma.forHypotCR Hypot.F64.CR.Gen.certified]
+
 def atan : Fam where
   F := Atan.atan
   ladder := [sole Atan.ofAtan Atan.F64.P0.Inst.atan_p0,
@@ -274,7 +283,7 @@ def acos : Fam where
 /-- Every family, in the order of the C. -/
 def fams : List Fam :=
   [sinf, cosf, tanf, sinpif, cospif, tanpif, exp2f, expf, log2f, logf, hypotf, atanf, asinf, acosf,
-   sin, cos, tan, sinpi, cospi, tanpi, exp2, exp, log2, log, atan, asin, acos]
+   sin, cos, tan, sinpi, cospi, tanpi, exp2, exp, log2, log, hypot, atan, asin, acos]
 
 /-- The binary32 `sin` programs on a domain `|x| ≤ M`: work versions. -/
 def sinfDomain : List Sin.CertifiedSin := [

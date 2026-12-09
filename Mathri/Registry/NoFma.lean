@@ -19,6 +19,7 @@ import Mathri.Log2.F64.P1.Gen
 import Mathri.Log.F64.P1.Gen
 import Mathri.Exp2.F64.Inst
 import Mathri.Exp.F64.Inst
+import Mathri.Hypot.F64.CR.Gen
 
 namespace Mathri.NoFma
 
@@ -107,5 +108,10 @@ def forExpP0 (_ : Mathri.Exp.CertifiedExp) : Option Mathri.Exp.CertifiedExp :=
 /-- The binary64 `exp_cr`'s variant: the reduction and the table product without FMA. -/
 def forExpCR (_ : Mathri.Exp.CertifiedExpCR) : Option Mathri.Exp.CertifiedExpCR :=
   some Mathri.Exp.F64.Inst.crNoFma
+
+/-- The correctly rounded binary64 `hypot`'s variant: the errors of the squares by Dekker's
+square. -/
+def forHypotCR (_ : Mathri.Hypot.CertifiedHypotCR) : Option Mathri.Hypot.CertifiedHypotCR :=
+  some Mathri.Hypot.F64.CR.Gen.crNoFma
 
 end Mathri.NoFma
