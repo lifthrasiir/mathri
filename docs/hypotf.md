@@ -13,10 +13,6 @@ On an Apple M4, `|x|, |y| ≤ 1`, measured as in the [README](../README.md#funct
 | `mathri_hypotf_cr_x4` | 11.5 / 0.8 |
 | `mathri_hypotf_cr_x8` | 17.1 / 0.9 |
 | `mathri_hypotf_cr_x16` | 21.3 / 1.2 |
-| `mathri_hypotf_p16` | 12.3 / 1.6 |
-| `mathri_hypotf_p16_x4` | 9.7 / 0.9 |
-| `mathri_hypotf_p16_x8` | 17.0 / 0.9 |
-| `mathri_hypotf_p16_x16` | 21.3 / 0.9 |
 | `mathri_hypotf_p20` | 5.7 / 1.0 |
 | `mathri_hypotf_p20_x4` | 6.5 / 0.4 |
 | `mathri_hypotf_p20_x8` | 11.7 / 0.4 |
@@ -24,17 +20,16 @@ On an Apple M4, `|x|, |y| ≤ 1`, measured as in the [README](../README.md#funct
 
 ## Programs
 
-Three programs (`Mathri.Registry.hypotf`):
+Two programs (`Mathri.Registry.hypotf`):
 
 | Names | Program | Theorem |
 |---|---|---|
-| `_cr`, `_p0` … `_p15` | `mathri_hypotf_cr` | `Mathri.Hypot.F32.hypotfCR_spec` |
-| `_p16` … `_p19` | `mathri_hypotf_p16` | `Mathri.Hypot.F32.hypotfP16_spec` |
+| `_cr`, `_p0` … `_p19` | `mathri_hypotf_cr` | `Mathri.Hypot.F32.hypotfCR_spec` |
 | `_p20` … `_p22` | `mathri_hypotf_p20` | `Mathri.Hypot.F32.hypotfP20_spec` |
 
-None uses FMA, so each is its own FMA-free program and gives the same bits on every target.
+Neither uses FMA, so each is its own FMA-free program and gives the same bits on every target.
 
-All three share one shell (`hShell` in `Mathri/Hypot/F32/Fn.lean`), which sends the finite pairs to a kernel and decides the rest from the words:
+Both share one shell (`hShell` in `Mathri/Hypot/F32/Fn.lean`), which sends the finite pairs to a kernel and decides the rest from the words:
 
     wx = bits(x) & 0x7fffffff, wy = bits(y) & 0x7fffffff
     x, y finite         → the kernel (wx + 2^23 and wy + 2^23 both below 2^31)
@@ -71,16 +66,9 @@ The squares of binary32 inputs are integers times a fixed power of two, so the d
 
 `coarse_spec` (`Mathri/Hypot/F32/Coarse.lean`) turns any binary64 kernel within `ε·h` of `h` into a binary32 program within 2<sup>p</sup> ulp when `(1 + ε) + 2^24·ε + 1/2 ≤ 2^p`, and handles the overflow: where `RN32(z)` is `+∞`, `h` is near enough to the largest finite value for `+∞` to be within the bound. With `ε = 1/25 + 2^-40`, `p = 20`.
 
-### Within 2<sup>16</sup> ulp: four tangent lines
+### No program within 2<sup>16</sup> ulp
 
-`mathri_hypotf_p16` (`Mathri/Hypot/F32/P16/`) takes the largest of four lines, each a tangent of the unit circle scaled to balance the error:
-
-    Lk = αk·M + βk·m      k = 0, …, 3; (αk, βk) = s·(cos θk, sin θk), θk = (2k + 1)π/32,
-                          s = 2/(1 + cos(π/32)), rounded to multiples of 2^-20
-    z = max(max(L0, L1), max(L2, L3))      binary64 comparisons (`lt64`)
-    result = RN32(z)
-
-No line exceeds `(1 + 1/400)·h`, since `αk² + βk² ≤ (401/400)²`, and on the sector of angles `θk ± π/32` line `k` is at least `(1 - 1/400)·h` (`k4_real`; the worst case is 0.2414%). The sectors are split at the slopes `199/1000`, `29/70` and `167/250`, near `tan(π/16)`, `tan(π/8)` and `tan(3π/16)`; on each, the quadratic form `Lk² - (399/400)²·(M² + m²)` is nonnegative because it is at both edges and its cross term is nonnegative (`cone_nonneg`). The comparisons are exact, so `z` is the largest of the computed lines. `coarse_spec` with `ε = 1/400 + 2^-40` gives `p = 16`.
+The four tangent lines of `mathri_hypot_p45` ([`hypot.md`](hypot.md#within-245-ulp-four-tangent-lines)) give a binary32 program within 2<sup>16</sup> ulp, but it is no faster than `mathri_hypotf_cr`: 7.0 against 7.5 ns of latency, and twice the time per element in throughput (1.7 against 0.9 ns). `_p16` … `_p19` run `mathri_hypotf_cr`.
 
 There is no faithful program of its own: `coarse_spec`'s bound is at least 1.5 ulp, and a binary64 square root rounded to binary32 costs as much as `mathri_hypotf_cr`, whose cold path is rare.
 

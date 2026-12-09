@@ -75,7 +75,6 @@ import Mathri.Log2.Promise
 import Mathri.Log.Promise
 import Mathri.Hypot.Promise
 import Mathri.Hypot.F32.CR.Gen
-import Mathri.Hypot.F32.P16.Gen
 import Mathri.Hypot.F32.P20.Gen
 import Mathri.Hypot.F64.CR.Gen
 import Mathri.Hypot.F64.P45.Gen
@@ -256,7 +255,6 @@ def log : Fam where
 def hypotf : Fam where
   F := Hypot.hypotf
   ladder := [sole Hypot.ofHypotf Hypot.F32.P20.Gen.certified,
-    sole Hypot.ofHypotf Hypot.F32.P16.Gen.certified,
     sole Hypot.ofHypotfCR Hypot.F32.CR.Gen.certified]
 
 def hypot : Fam where

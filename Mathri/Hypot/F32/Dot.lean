@@ -1,7 +1,7 @@
 /-
 `A·M + B·m` in binary64, for binary32 `M ≥ m ≥ 0` and binary64 constants `0 ≤ A, B ≤ 2`: finite,
 nonnegative, and within `S/2^48 + M/2^90` of `S = A·M + B·m` (`dot_spec`). The coarse `hypotf`
-kernels (`Mathri.Hypot.F32.P20`, `Mathri.Hypot.F32.P16`) are built of such lines.
+kernel (`Mathri.Hypot.F32.P20`) is such a line.
 -/
 import Mathri.Hypot.F32.Err
 import Mathri.Hypot.Lines
