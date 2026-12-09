@@ -5,7 +5,8 @@ tan for mathri_tan*; its sinpi, cospi and tanpi for mathri_{sin,cos,tan}pi_*, by
 tests/random_pi64.c; its exp2 and exp for mathri_exp2_* and mathri_exp_*, by
 tests/random_exp2_64.c; its log2 and log for mathri_log2_* and mathri_log_*, by
 tests/random_log2_64.c; its atan, asin and acos for mathri_atan_*, mathri_asin_* and
-mathri_acos_*, by tests/random_atan64.c), its SPMD versions
+mathri_acos_*, by tests/random_atan64.c; sinh, cosh, tanh, asinh, acosh and atanh for
+mathri_sinh_* … mathri_atanh_*, by tests/random_hyp64.c), its SPMD versions
 against it, the rounding-mode guard, and the differential test of the printer; every public name
 against the program it runs (tests/exports.c, both formats); the functions of two binary64 arguments
 (manifest2.txt) as tools/check_c.py checks those of binary32 (tests/random_hypot.c for hypot).
@@ -20,7 +21,8 @@ for mathri_log2_cr; LOG_WC: log/log.wc, for mathri_log_cr).
 With NOFMA=1 (default OUTDIR build/c-nofma), as for a target without FMA: see tools/check_c.py.
 A function whose C, test sources, inputs and compiler have not changed since it passed is not
 checked again (tools/checklib.py; CHECK_ALL=1 checks every function).
-Run under tools/leanw.py: it builds and runs Lean.
+ONLY=REGEX checks only the binary64 functions whose name matches REGEX from the start, and skips the
+two-argument tests. Run under tools/leanw.py: it builds and runs Lean.
 """
 import os
 import re
@@ -35,12 +37,17 @@ LAYERS = [('mathri', None), ('mathri_ref', '-DMATHRI_VEC_REFERENCE'),
 PI = re.compile(r'mathri_(sin|cos|tan)pi_')
 # atan, asin and acos (not mathri_atanf_ and the like: the underscore ends the name)
 ATAN = ('mathri_atan_', 'mathri_asin_', 'mathri_acos_')
+# The hyperbolic functions and their inverses, all by tests/random_hyp64.c: before cos and tan,
+# which their names start with.
+HYP = ('sinh', 'cosh', 'tanh', 'asinh', 'acosh', 'atanh')
 POSIX = '-D_POSIX_C_SOURCE=200809L'
 # The file of hard-to-round inputs of a function: the first matching prefix.
 WC = [('mathri_sinpi_', 'SINPI_WC'), ('mathri_cospi_', 'COSPI_WC'), ('mathri_tanpi_', 'TANPI_WC'),
       ('mathri_exp2_', 'EXP2_WC'), ('mathri_exp_', 'EXP_WC'), ('mathri_log2_', 'LOG2_WC'),
       ('mathri_log_', 'LOG_WC'), ('mathri_atan_', 'ATAN_WC'),
-      ('mathri_asin_', 'ASIN_WC'), ('mathri_acos_', 'ACOS_WC'), ('mathri_cos', 'COS_WC'), ('mathri_tan', 'TAN_WC'), ('', 'SIN_WC')]
+      ('mathri_asin_', 'ASIN_WC'), ('mathri_acos_', 'ACOS_WC'),
+      *((f'mathri_{h}_', f'{h.upper()}_WC') for h in HYP), ('mathri_cos', 'COS_WC'),
+      ('mathri_tan', 'TAN_WC'), ('', 'SIN_WC')]
 
 
 def wc_of(name):
@@ -58,6 +65,8 @@ def random_test(name):
         return 'random_log2_64.c'
     if name.startswith(ATAN):
         return 'random_atan64.c'
+    if name.startswith(tuple(f'mathri_{h}_' for h in HYP)):
+        return 'random_hyp64.c'
     return 'random_sin64.c'
 
 
@@ -78,6 +87,9 @@ def test_defs(name):
                        (ATAN[2], '-DMATHRI_TEST_ACOS', '-DMATHRI_TEST_ACOS')):
         if name.startswith(pre):
             return [d] if d else [], [hd]
+    for h in HYP:
+        if name.startswith(f'mathri_{h}_'):
+            return [f'-DMATHRI_TEST_{h.upper()}'], [f'-DMATHRI_TEST_{h.upper()}']
     for pre, d in (('mathri_cos', '-DMATHRI_TEST_COS'), ('mathri_tan', '-DMATHRI_TEST_TAN')):
         if name.startswith(pre):
             return [d], [d]
@@ -106,6 +118,9 @@ def main():
                      f'{name} {p} {req} {n} {file_hash("tests/" + random_test(name))} {hard}')
 
     rows = [r for r in c.manifest('manifest64.txt', 3) if not (c.nofma and r[2] == 'fma')]
+    only = os.environ.get('ONLY')
+    if only:
+        rows = [r for r in rows if re.match(only, r[0])]
     todo, diffs = [], []
     for name, p, req in rows:
         if not c.cached(name, 'diff', c.key(common_d, name, f'{name} {p} {req}')):
@@ -150,7 +165,8 @@ def main():
         c.run_exe(f'rmode_{name}', 16384 if name.endswith('cr_acc') else 262144)
         c.passed(name, 'c64', key64(name, p, req))
 
-    check2(c, 64, lanes, scripts)
+    if not only:
+        check2(c, 64, lanes, scripts)
 
     # Differential: the C against FloatLib's semantics, bit for bit. The correctly rounded
     # functions get fewer words: the interpreter is slow on their accurate path.
