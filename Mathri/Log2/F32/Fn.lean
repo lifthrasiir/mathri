@@ -68,15 +68,21 @@ def l2KerF (W : L2Words) (x : Binary32) : Binary64 :=
   let w := z * l2Tab W.R iw - f64w wOne
   (cvt64F kk - f64w w1024 + l2Tab W.Lh iw) + (l2PolyF W w + l2Tab W.Ll iw)
 
-/-- The whole function, with the exceptions `ex` (`Mathri.Exp2.e2ExF`). -/
-def l2F (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) (x : Binary32) : Binary32 :=
+/-- The whole function around a binary64 kernel `ker`, with the exceptions `ex`
+(`Mathri.Exp2.e2ExF`). -/
+def l2Shell (ker : Binary32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) (x : Binary32) :
+    Binary32 :=
   if (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) - 1#32).toNat < (0x7f7fffff#32).toNat then
-    Mathri.Exp2.e2ExF ex (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (rndF (l2KerF W x))
+    Mathri.Exp2.e2ExF ex (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (rndF (ker x))
   else if (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat < (1#32).toNat then
     ExecFloat.Binary.ofNatBits (0xff800000#32).toNat
   else if (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) ^^^ 0x7f800000#32).toNat < (1#32).toNat then
     ExecFloat.Binary.ofNatBits (0x7f800000#32).toNat
   else ExecFloat.Binary.ofNatBits (0x7fc00000#32).toNat
+
+/-- The whole function, with the exceptions `ex`. -/
+abbrev l2F (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) : Binary32 → Binary32 :=
+  l2Shell (l2KerF W) ex
 
 /-! ## The program -/
 
@@ -112,16 +118,20 @@ def l2KerIR (W : L2Words) : Exp [.u32, .f32] .f64 :=
         (l2TabIR W.Lh (.var (.succ .zero))))
       (.add64 (l2PolyIR W) (l2TabIR W.Ll (.var (.succ .zero)))))))))
 
-/-- The whole program. -/
-def l2IR (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) : Exp [.f32] .f32 :=
+/-- The whole program around a kernel in the context `[ux, x]`. -/
+def l2ShellIR (ker : Exp [.u32, .f32] .f64) (ex : List (BitVec 32 × BitVec 32)) : Exp [.f32] .f32 :=
   .let_ (.bits (.var .zero))
   (.ite (.ult (.isub (.var .zero) (.word 1#32)) (.word 0x7f7fffff#32))
-    (Mathri.Exp2.e2ExIR ex (.rnd (l2KerIR W)))
+    (Mathri.Exp2.e2ExIR ex (.rnd ker))
     (.ite (.ult (.and (.var .zero) (.word 0x7fffffff#32)) (.word 1#32))
       (.ofBits (.word 0xff800000#32))
       (.ite (.ult (.xor (.var .zero) (.word 0x7f800000#32)) (.word 1#32))
         (.ofBits (.word 0x7f800000#32))
         (.ofBits (.word 0x7fc00000#32)))))
+
+/-- The whole program. -/
+abbrev l2IR (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) : Exp [.f32] .f32 :=
+  l2ShellIR (l2KerIR W) ex
 
 theorem l2KerIR_eval (W : L2Words) (ux : BitVec 32) (x : Binary32) :
     (l2KerIR W).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) =
@@ -133,10 +143,18 @@ theorem l2KerIR_eval (W : L2Words) (ux : BitVec 32) (x : Binary32) :
 def l2Fn (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) (name : String) : Fn1 :=
   ⟨name, l2IR W ex⟩
 
-theorem l2Fn_run (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) (name : String)
-    (x : Binary32) : (l2Fn W ex name).run x = l2F W ex x := by
-  unfold l2Fn Fn1.run Exp.eval l2IR
-  simp only [Exp.evalP, Env.get, Mathri.Exp2.e2ExIR_eval, decide_eq_true_eq, l2KerIR_eval]
+/-- The program around a kernel computes the function around its model. -/
+theorem l2ShellIR_run {ker : Exp [.u32, .f32] .f64} {kerF : Binary32 → Binary64}
+    (hk : ∀ (ux : BitVec 32) (x : Binary32),
+      ker.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) = kerF x)
+    (ex : List (BitVec 32 × BitVec 32)) (x : Binary32) :
+    (l2ShellIR ker ex).eval (.cons x .nil) = l2Shell kerF ex x := by
+  unfold Exp.eval l2ShellIR
+  simp only [Exp.evalP, Env.get, Mathri.Exp2.e2ExIR_eval, decide_eq_true_eq, hk]
   rfl
+
+theorem l2Fn_run (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) (name : String)
+    (x : Binary32) : (l2Fn W ex name).run x = l2F W ex x :=
+  l2ShellIR_run (l2KerIR_eval W) ex x
 
 end Mathri.Log2

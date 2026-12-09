@@ -188,8 +188,9 @@ theorem xor_lt_one {a c : BitVec 32} (h : (a ^^^ c).toNat < (1#32).toNat) : a = 
   have := congrArg (· ^^^ c) h0
   simpa [BitVec.xor_assoc] using this
 
-/-- The ends and the non-finite inputs, for any exceptions. -/
-theorem l2F_ends (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) : Log2SpecEnds32 (l2F W ex) := by
+/-- The ends and the non-finite inputs, for any kernel and exceptions. -/
+theorem l2Shell_ends (ker : Binary32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) :
+    Log2SpecEnds32 (l2Shell ker ex) := by
   have hw : ∀ x : Binary32, ExecFloat.Binary.toNatBits x < 2 ^ 32 := fun x =>
     (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
   -- the test of the main path fails off the positive finite words
@@ -215,7 +216,7 @@ theorem l2F_ends (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) : Log2SpecEn
     have ha : (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat <
         (1#32).toNat := by
       rw [word_abs_toNat _ (hw x), hz]; decide
-    unfold l2F; simp only [ht, ha, ite_false, ite_true]; rfl
+    unfold l2Shell; simp only [ht, ha, ite_false, ite_true]; rfl
   · intro x hx hneg
     obtain ⟨h1, -, h3, h4⟩ := F32.val_word_sign x hx
     have hs : 2 ^ 31 ≤ ExecFloat.Binary.toNatBits x := by
@@ -232,7 +233,7 @@ theorem l2F_ends (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) : Log2SpecEn
       have := congrArg BitVec.toNat (xor_lt_one h)
       rw [Mathri.Exp2.word32_toNat] at this
       simp only [BitVec.toNat_ofNat] at this; omega
-    unfold l2F; simp only [ht, ha, hi, ite_false]; decide
+    unfold l2Shell; simp only [ht, ha, hi, ite_false]; decide
   · intro x hx
     have hnf : ¬ F32.Fin32 x := by
       intro hf
@@ -244,20 +245,29 @@ theorem l2F_ends (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) : Log2SpecEn
     have ha : ¬ (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat <
         (1#32).toNat := by
       rw [word_abs_toNat _ (hw x)]; simp only [BitVec.toNat_ofNat]; omega
-    unfold l2F
+    unfold l2Shell
     simp only [ht, ha, hne x hx 0x7f800000#32 (by decide), ite_false]
     decide
-  · unfold l2F inf32; simp +decide only [ite_true, ite_false]
-  · unfold l2F ninf32; simp +decide only [ite_false]
+  · unfold l2Shell inf32; simp +decide only [ite_true, ite_false]
+  · unfold l2Shell ninf32; simp +decide only [ite_false]
+
+theorem l2F_ends (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) : Log2SpecEnds32 (l2F W ex) :=
+  l2Shell_ends _ ex
 
 /-- The main path of the program on a positive finite input. -/
+theorem l2Shell_pos (ker : Binary32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) {x : Binary32}
+    (hx : F32.Fin32 x) (hpos : 0 < F32.val x) :
+    l2Shell ker ex x =
+      Mathri.Exp2.e2ExF ex (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (rndF (ker x)) := by
+  have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
+  have ht := (l2Test _ hw).2 (word_pos hx hpos)
+  unfold l2Shell; simp only [ht, ite_true]
+
 theorem l2F_pos (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) {x : Binary32}
     (hx : F32.Fin32 x) (hpos : 0 < F32.val x) :
     l2F W ex x =
-      Mathri.Exp2.e2ExF ex (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (rndF (l2KerF W x)) := by
-  have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
-  have ht := (l2Test _ hw).2 (word_pos hx hpos)
-  unfold l2F; simp only [ht, ite_true]
+      Mathri.Exp2.e2ExF ex (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (rndF (l2KerF W x)) :=
+  l2Shell_pos _ ex hx hpos
 
 /-- **Faithful** without exceptions, with no axiom. -/
 theorem l2Fn_faithful {W : L2Words} {c1 c2 c3 c4 c5 c6 c7 : ℚ} (hI : L2Inst W c1 c2 c3 c4 c5 c6 c7)
