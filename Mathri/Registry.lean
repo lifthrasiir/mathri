@@ -69,6 +69,8 @@ import Mathri.Exp2.Promise
 import Mathri.Exp.Promise
 import Mathri.Log2.Promise
 import Mathri.Log.Promise
+import Mathri.Hypot.Promise
+import Mathri.Hypot.F32.CR.Gen
 
 namespace Mathri.Registry
 
@@ -230,9 +232,13 @@ def log : Fam where
     mem Log.ofLog NoFma.forLogP0 Log.F64.Inst.p0,
     mem Log.ofLogCR NoFma.forLogCR Log.F64.Inst.cr]
 
+def hypotf : Fam where
+  F := Hypot.hypotf
+  ladder := [sole Hypot.ofHypotfCR Hypot.F32.CR.Gen.certified]
+
 /-- Every family, in the order of the C. -/
 def fams : List Fam :=
-  [sinf, cosf, tanf, sinpif, cospif, tanpif, exp2f, expf, log2f, logf,
+  [sinf, cosf, tanf, sinpif, cospif, tanpif, exp2f, expf, log2f, logf, hypotf,
    sin, cos, tan, sinpi, cospi, tanpi, exp2, exp, log2, log]
 
 /-- The binary32 `sin` programs on a domain `|x| ≤ M`: work versions. -/

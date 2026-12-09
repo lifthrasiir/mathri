@@ -106,6 +106,17 @@ import Mathri.F64.PiDist
 import Mathri.F64.Scale
 import Mathri.F64.Sign
 import Mathri.F64.Split
+import Mathri.Hypot.F32.CR.Core
+import Mathri.Hypot.F32.CR.Gen
+import Mathri.Hypot.F32.CR.Kernel
+import Mathri.Hypot.F32.CR.Mid
+import Mathri.Hypot.F32.CR.Near
+import Mathri.Hypot.F32.CR.Round
+import Mathri.Hypot.F32.CR.Slow
+import Mathri.Hypot.F32.CR.Spec
+import Mathri.Hypot.F32.CR.Tiny
+import Mathri.Hypot.F32.Err
+import Mathri.Hypot.F32.Fn
 import Mathri.Hypot.Promise
 import Mathri.Hypot.Spec
 import Mathri.IR

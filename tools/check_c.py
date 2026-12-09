@@ -11,7 +11,7 @@
 - the rounding-mode guard, and the differential test of the printer;
 - every public name against the program it runs (tests/exports.c, both formats);
 - the functions of two binary32 arguments (manifest2.txt): against MPFR on random and hard pairs
-  (the test of each family, RANDOM2), the SPMD versions against the scalar function on pairs
+  (tests/random_hypotf.c for hypotf), the SPMD versions against the scalar function on pairs
   (tests/vec2.c), the rounding-mode guard, and the differential test (tests/DiffEval2.lean).
 
 All versions are printed from one program, so the exhaustive run of one stands for all of them.
@@ -136,7 +136,7 @@ def main():
 
 
 # The MPFR test of each family of two binary32 arguments: the first matching prefix.
-RANDOM2 = []
+RANDOM2 = [('mathri_hypotf_', 'random_hypotf.c')]
 
 
 def check2(c, lanes):
