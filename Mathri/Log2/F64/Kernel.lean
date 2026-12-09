@@ -131,7 +131,7 @@ theorem l64_sub1 {v one : Binary64} (fv : Fin64 v) (fone : Fin64 one) (vone : va
 /-- Fast2Sum with `s` a multiple of `2^-42` below `2^11` and `|t| ≤ 1`. -/
 theorem l64_f2s {s t : Binary64} (fs : Fin64 s) (ft : Fin64 t)
     (hsg : ∃ n : ℤ, val s = n * 2 ^ (-42 : ℤ)) (hsb : |val s| ≤ 1100) (htb : |val t| ≤ 1)
-    (ht : val t = 0 ∨ 1 / 2 ^ 60 ≤ |val t|) :
+    (ht : val t = 0 ∨ 1 / 2 ^ 100 ≤ |val t|) :
     Fin64 (s + t) ∧ Fin64 ((s - (s + t)) + t) ∧
       val (s + t) + val ((s - (s + t)) + t) = val s + val t := by
   have hst : |val s + val t| ≤ 1101 := (abs_add_le _ _).trans (by linarith only [hsb, htb])
@@ -153,10 +153,10 @@ theorem l64_f2s {s t : Binary64} (fs : Fin64 s) (ft : Fin64 t)
         intro h; rw [neg_eq_zero] at h; rw [h, abs_zero] at ht; norm_num at ht
       obtain ⟨E, hE1, hE2⟩ := exists_binade ht0
       rw [abs_neg] at hE1 hE2
-      have hElo : -60 ≤ E := by
+      have hElo : -100 ≤ E := by
         by_contra hc
-        have : (2 : ℝ) ^ (E + 1) ≤ 2 ^ (-60 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by omega)
-        have e : (2 : ℝ) ^ (-60 : ℤ) = 1 / 2 ^ 60 := by norm_num
+        have : (2 : ℝ) ^ (E + 1) ≤ 2 ^ (-100 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by omega)
+        have e : (2 : ℝ) ^ (-100 : ℤ) = 1 / 2 ^ 100 := by norm_num
         rw [e] at this
         linarith only [ht, hE2, this]
       have hEhi : E ≤ 0 := by
@@ -565,7 +565,7 @@ theorem l64Core {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
   obtain ⟨ftl, atl, vg2, vm2, vm3, vs3, vtl⟩ := l64Tl fwh fzl flo fp1h ft1 hwp1 hzl alo hp1b.1 ht1b
     dg2 dm2 dm3 ds3 dtl
   -- `h + e = s0 + th`
-  obtain ⟨fh, fe, vhe⟩ := l64_f2s fs0 fth hsg hsb hthb hth60
+  obtain ⟨fh, fe, vhe⟩ := l64_f2s fs0 fth hsg hsb hthb (hth60.imp_right (le_trans (by norm_num)))
   have vh := add_val fh
   rw [dh] at fh fe vhe vh
   rw [de] at fe vhe
@@ -660,7 +660,7 @@ theorem l64Body_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
 def L64BodyOK (body : Binary64 → Binary64 → Binary64 → Binary64 → Binary64 × Binary64)
     (c L : ℝ) : Prop :=
   ∀ {z r s0 ll : Binary64}, Fin64 z → Fin64 r → Fin64 s0 → Fin64 ll → 7 / 10 ≤ val z →
-    0 < val r → (∃ n : ℤ, val r = n / 2 ^ 28) → |val z * val r - 1| ≤ 1 / 256 →
+    val z ≤ 3 / 2 → 0 < val r → (∃ n : ℤ, val r = n / 2 ^ 28) → |val z * val r - 1| ≤ 1 / 256 →
     (∃ n : ℤ, val s0 = n * 2 ^ (-42 : ℤ)) → |val s0| ≤ 1100 → |val ll| ≤ 1 / 2 ^ 43 →
     Fin64 (body z r s0 ll).1 ∧ Fin64 (body z r s0 ll).2 ∧
       ∃ zl th : ℝ, |zl| ≤ 1 / 2 ^ 52 ∧ (val r = 1 → zl = 0) ∧
@@ -671,15 +671,16 @@ def L64BodyOK (body : Binary64 → Binary64 → Binary64 → Binary64 → Binary
             |val ll| / 2 ^ 52 + 1 / 2 ^ 188 ∧
         |val (body z r s0 ll).2| ≤ |val s0 + th| / 2 ^ 52 + L * |val z * val r - 1| +
           7 * |zl| + 2 * |val ll| + 1 / 2 ^ 180 ∧
-        (val z * val r = 1 → val (body z r s0 ll).1 = val s0 ∧ val (body z r s0 ll).2 = val ll)
+        (val z = 1 → val r = 1 →
+          val (body z r s0 ll).1 = val s0 ∧ val (body z r s0 ll).2 = val ll)
 
 theorem l64Body_ok {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) :
     L64BodyOK (l64Body W) (25 / 2 ^ 69) (1 / 2 ^ 14) := by
-  intro z r s0 ll fz fr fs0 fll hz7 hr0 hnr hwb hsg hsb hll
+  intro z r s0 ll fz fr fs0 fll hz7 _ hr0 hnr hwb hsg hsb hll
   obtain ⟨g1, g2, zl, th, a, b, c, E1, E2, d⟩ :=
     l64Body_spec hI fz fr fs0 fll hz7 hr0 hnr hwb hsg hsb hll
-  refine ⟨g1, g2, zl, th, a, b, c, ?_, ?_, d⟩
+  refine ⟨g1, g2, zl, th, a, b, c, ?_, ?_, fun hz hr => d (by rw [hz, hr, mul_one])⟩
   · linarith only [E1]
   · linarith only [E2]
 

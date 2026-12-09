@@ -279,7 +279,7 @@ theorem l64pCore {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
   obtain ⟨hloe, hlob⟩ := l64p_lo hwhb hqb b1h b1l (weaken_η em) (weaken_η ef) (weaken_η eg2)
     (weaken_η em1) (weaken_η eb) (weaken_η elo)
   -- `h + e = s0 + th`
-  obtain ⟨fh, fe, vhe⟩ := l64_f2s fs0 fth hsg hsb hthb hth60
+  obtain ⟨fh, fe, vhe⟩ := l64_f2s fs0 fth hsg hsb hthb (hth60.imp_right (le_trans (by norm_num)))
   have vh := add_val fh
   rw [dh] at fh fe vhe vh
   rw [de] at fe vhe
@@ -350,8 +350,9 @@ theorem l64pBody_ok {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
     (hP : l64PolyOK7 [c1h + c1l, c2h, c3, c4, c5, c6, c7] = true) :
     L64BodyOK (l64pBody W) (1 / 2 ^ 55) (1 / 256) := by
-  intro z r s0 ll fz fr fs0 fll hz7 hr0 hnr hwb hsg hsb hll
-  exact l64pCore hI hP fz fr fs0 fll hz7 hr0 hnr hwb hsg hsb hll rfl rfl rfl rfl rfl rfl rfl rfl rfl
-    rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl
+  intro z r s0 ll fz fr fs0 fll hz7 _ hr0 hnr hwb hsg hsb hll
+  obtain ⟨g1, g2, zl, th, a, b, c, E1, E2, d⟩ := l64pCore hI hP fz fr fs0 fll hz7 hr0 hnr hwb hsg
+    hsb hll rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl
+  exact ⟨g1, g2, zl, th, a, b, c, E1, E2, fun hz hr => d (by rw [hz, hr, mul_one])⟩
 
 end Mathri.Log2

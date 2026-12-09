@@ -175,7 +175,7 @@ theorem l64KerB_spec {body : Binary64 → Binary64 → Binary64 → Binary64 →
   -- the body
   have hwb' := hwb z hzlo hzhi
   obtain ⟨fh, fl, zl, th, hzl, hzl1, hth, E1, E2, Ez⟩ := hB fZ fR hs0f fLl
-    (by rw [vZ]; exact hz7) (by rw [vR]; exact_mod_cast hr0) ⟨nr, by rw [vR]; exact hnr⟩
+    (by rw [vZ]; exact hz7) (by rw [vZ]; linarith only [hzhi.trans zh141]) (by rw [vR]; exact_mod_cast hr0) ⟨nr, by rw [vR]; exact hnr⟩
     (by rw [vZ, vR]; exact hwb')
     ⟨((q : ℤ) - A) * 2 ^ 42 + nl, by
       rw [hs0v, hnl, hKr]; push_cast
@@ -213,14 +213,14 @@ theorem l64KerB_spec {body : Binary64 → Binary64 → Binary64 → Binary64 →
       have hzl00 : zl = 0 := hzl1 hR1
       have hlam0 : lam = 0 := by rw [hlamd, hR1, Real.log_one]; simp
       have hell1 : ell = Real.logb 2 z := by rw [hell, hR1, mul_one]
-      rw [hR1, mul_one] at E1 E2 Ez hth hwb'
+      rw [hR1, mul_one] at E1 E2 hth hwb'
       rw [hLh0, hLl0, hzl00] at E1 E2
       rw [hLh0, hLl0] at Ez
       simp only [zero_add, abs_zero, zero_div, add_zero, mul_zero] at E1 E2
       rw [hzl00, abs_zero, add_zero] at hth
       rw [hlam0, zero_add]
       by_cases hz1 : z = 1
-      · have := Ez hz1
+      · have := Ez hz1 hR1
         rw [this.1, this.2, hell1, hz1, Real.logb_one]
         simp
       · have hW53 : 1 / 2 ^ 53 ≤ |z - 1| := by

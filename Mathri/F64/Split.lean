@@ -36,11 +36,11 @@ theorem hiWord_eq (a : Binary64) (k : ℕ) (_hk : k < 64) :
   omega
 
 set_option maxRecDepth 10000 in
-/-- **The split.** For a finite `a` that is zero or normal and `k ∈ {26, 27}`: the high part is
+/-- **The split.** For a finite `a` that is zero or normal and `26 ≤ k ≤ 31`: the high part is
 finite, `M·2^e` with `|M| < 2^(53-k)` and `e ≥ -1074 + k`, the low part `a - ah` is a binary64
 value of at most `2^(k-52)·|a|`, and `|ah| ≤ |a|`. -/
 theorem hi_spec {a : Binary64} (ha : Fin64 a) (h0 : val a = 0 ∨ 2 ^ (-1022 : ℤ) ≤ |val a|) (k : ℕ)
-    (hk : k = 26 ∨ k = 27) :
+    (hk : 26 ≤ k ∧ k ≤ 31) :
     Fin64 (hi a k) ∧
       (∃ M e : ℤ, val (hi a k) = M * 2 ^ e ∧ |M| < 2 ^ (53 - k) ∧ -1074 + (k : ℤ) ≤ e) ∧
       OnGrid (val a - val (hi a k)) ∧
@@ -49,6 +49,7 @@ theorem hi_spec {a : Binary64} (ha : Fin64 a) (h0 : val a = 0 ∨ 2 ^ (-1022 : �
   have hfw := (fin_iff_word64 a).1 ha
   set w := ExecFloat.Binary.toNatBits a with hwdef
   have hk64 : k < 64 := by omega
+  have hk' : k = 26 ∨ k = 27 ∨ k = 28 ∨ k = 29 ∨ k = 30 ∨ k = 31 := by omega
   have hW := hiWord_eq a k hk64
   rw [← hwdef] at hW
   set w' := hiWord a k with hw'def
@@ -56,11 +57,11 @@ theorem hi_spec {a : Binary64} (ha : Fin64 a) (h0 : val a = 0 ∨ 2 ^ (-1022 : �
   have hb' : ExecFloat.Binary.toNatBits (hi a k) = w' := toNatBits_ofNatBits64 w' hw'
   -- the fields of the high word
   have hE' : w' / 2 ^ 52 % 2048 = w / 2 ^ 52 % 2048 := by
-    rw [hW]; rcases hk with rfl | rfl <;> omega
+    rw [hW]; rcases hk' with rfl | rfl | rfl | rfl | rfl | rfl <;> omega
   have hF' : w' % 2 ^ 52 = w % 2 ^ 52 - w % 2 ^ 52 % 2 ^ k := by
-    rw [hW]; rcases hk with rfl | rfl <;> omega
+    rw [hW]; rcases hk' with rfl | rfl | rfl | rfl | rfl | rfl <;> omega
   have hS' : w' / 2 ^ 63 = w / 2 ^ 63 := by
-    rw [hW]; rcases hk with rfl | rfl <;> omega
+    rw [hW]; rcases hk' with rfl | rfl | rfl | rfl | rfl | rfl <;> omega
   have hfin : Fin64 (hi a k) := fin_ofNatBits w' hw' (by rw [hE']; exact hfw)
   refine ⟨hfin, ?_⟩
   by_cases hE0 : w / 2 ^ 52 % 2048 = 0
@@ -98,12 +99,12 @@ theorem hi_spec {a : Binary64} (ha : Fin64 a) (h0 : val a = 0 ∨ 2 ^ (-1022 : �
         simp only [bpow, binaryRadix, Radix.toReal]; positivity
       have hs : (if m.signBit = true then (-1 : ℝ) else 1) ≠ 0 := by split_ifs <;> norm_num
       exact absurd hv.symm (mul_ne_zero (mul_ne_zero hs this) h2)
-    have hwa : w' = w := by rw [hW]; rcases hk with rfl | rfl <;> omega
+    have hwa : w' = w := by rw [hW]; rcases hk' with rfl | rfl | rfl | rfl | rfl | rfl <;> omega
     have hha : hi a k = a := by
       unfold hi; rw [← hw'def, hwa, hwdef]; exact ExecFloat.Binary.ofNatBits_toNatBits a
     rw [hha, sub_self, abs_zero, hz, abs_zero, mul_zero]
-    exact ⟨⟨0, 0, by simp, by positivity, by rcases hk with rfl | rfl <;> norm_num⟩, onGrid_zero,
-      le_rfl, le_rfl⟩
+    exact ⟨⟨0, 0, by simp, by positivity,
+      by rcases hk' with rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num⟩, onGrid_zero, le_rfl, le_rfl⟩
   -- normal
   have hv := val_of_word a ha hE0
   have hv' := val_of_word (hi a k) hfin (by rw [hb', hE']; exact hE0)
@@ -127,7 +128,8 @@ theorem hi_spec {a : Binary64} (ha : Fin64 a) (h0 : val a = 0 ∨ 2 ^ (-1022 : �
     rw [this]; ring
   -- `2^52 + f - g` is a multiple of `2^k`
   obtain ⟨M, hM⟩ : ∃ M : ℕ, 2 ^ 52 + (f - g) = M * 2 ^ k ∧ M < 2 ^ (53 - k) := by
-    refine ⟨(2 ^ 52 + f) / 2 ^ k, ?_, ?_⟩ <;> rcases hk with rfl | rfl <;> omega
+    refine ⟨(2 ^ 52 + f) / 2 ^ k, ?_, ?_⟩ <;>
+      rcases hk' with rfl | rfl | rfl | rfl | rfl | rfl <;> omega
   refine ⟨⟨(if w / 2 ^ 63 = 1 then -1 else 1) * (M : ℤ), (E : ℤ) - 1075 + k, ?_, ?_, ?_⟩, ?_, ?_, ?_⟩
   · rw [hv', hM.1, hσ, hP]
     push_cast
@@ -143,7 +145,7 @@ theorem hi_spec {a : Binary64} (ha : Fin64 a) (h0 : val a = 0 ∨ 2 ^ (-1022 : �
     · rw [hσ]; push_cast; split_ifs <;> ring
     · have : |(if w / 2 ^ 63 = 1 then (-1 : ℤ) else 1) * (g : ℤ)| = g := by split_ifs <;> simp
       rw [this]
-      have : g < 2 ^ 53 := by rcases hk with rfl | rfl <;> omega
+      have : g < 2 ^ 53 := by rcases hk' with rfl | rfl | rfl | rfl | rfl | rfl <;> omega
       exact_mod_cast this
     · have : 1 ≤ E := Nat.one_le_iff_ne_zero.2 hE0
       omega
@@ -196,8 +198,9 @@ theorem onGrid_mul_split {x y : ℝ} {M1 e1 M2 e2 : ℤ} (hx : x = M1 * 2 ^ e1) 
     norm_num at this ⊢; omega
 
 set_option maxRecDepth 10000 in
-/-- The high part of `1` is `1`: its low 26 bits are zero. -/
-theorem hi_one {r : Binary64} (fr : Fin64 r) (hv : val r = 1) : hi r 26 = r := by
+/-- The high part of `1` is `1`: its low 52 bits are zero. -/
+theorem hi_one {r : Binary64} (fr : Fin64 r) (hv : val r = 1) {k : ℕ} (hk : k ≤ 52) :
+    hi r k = r := by
   have hw := toNatBits_lt64 r
   have hc := word_cmp fr (c := 0x3ff0000000000000) (by norm_num)
   have h1 : wordAbs 0x3ff0000000000000 = 1 := by unfold wordAbs; norm_num
@@ -214,9 +217,10 @@ theorem hi_one {r : Binary64} (fr : Fin64 r) (hv : val r = 1) : hi r 26 = r := b
     rw [hv] at this; norm_num at this
   have hb : ExecFloat.Binary.toNatBits r = 0x3ff0000000000000 := by omega
   unfold hi
-  rw [hiWord_eq r 26 (by norm_num), hb]
-  norm_num
-  rw [← hb]; exact ExecFloat.Binary.ofNatBits_toNatBits r
+  have hd : 2 ^ k ∣ 0x3ff0000000000000 :=
+    (pow_dvd_pow 2 hk).trans (by norm_num : 2 ^ 52 ∣ 0x3ff0000000000000)
+  rw [hiWord_eq r k (by omega), hb, Nat.mod_eq_zero_of_dvd hd, Nat.sub_zero, ← hb]
+  exact ExecFloat.Binary.ofNatBits_toNatBits r
 
 /-! ## Multiples of a power of two -/
 
@@ -327,9 +331,9 @@ theorem nf_prod2 {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b) (ha0 : 1 / 2 ^ 6
     refine (zpow_le_zpow_right₀ (by norm_num) (by norm_num : (-1022 : ℤ) ≤ -200)).trans ?_
     rw [show (2 : ℝ) ^ (-200 : ℤ) = 1 / 2 ^ 200 by norm_num]; exact h
   obtain ⟨fah, ⟨M1, e1, hM1e, hM1, -⟩, ga, hal, hab⟩ :=
-    hi_spec fa (nrm (le_trans (by norm_num) ha0)) 27 (Or.inr rfl)
+    hi_spec fa (nrm (le_trans (by norm_num) ha0)) 27 ⟨by norm_num, by norm_num⟩
   obtain ⟨fbh, ⟨M2, e2, hM2e, hM2, -⟩, gb, hbl, hbb⟩ :=
-    hi_spec fb (hb0.elim Or.inl nrm) 26 (Or.inl rfl)
+    hi_spec fb (hb0.elim Or.inl nrm) 26 ⟨by norm_num, by norm_num⟩
   rw [show (2 : ℝ) ^ (((27 : ℕ) : ℤ) - 52) = 1 / 2 ^ 25 by norm_num] at hal
   rw [show (2 : ℝ) ^ (((26 : ℕ) : ℤ) - 52) = 1 / 2 ^ 26 by norm_num] at hbl
   generalize hi a 27 = ah at fah hM1e ga hal hab ⊢

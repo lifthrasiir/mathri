@@ -377,8 +377,8 @@ theorem nf_prod {ch rh : Binary64} (fch : Fin64 ch) (frh : Fin64 rh) (hCH : |val
       have : (2 : ℝ) ^ (-1022 : ℤ) ≤ 2 ^ (-200 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
       rw [show (2 : ℝ) ^ (-200 : ℤ) = 1 / 2 ^ 200 by norm_num] at this
       exact this.trans h
-  obtain ⟨fchh, ⟨M1, e1, hM1e, hM1, -⟩, gc, hcl, hcb⟩ := hi_spec fch hch0' 27 (Or.inr rfl)
-  obtain ⟨frhh, ⟨M2, e2, hM2e, hM2, -⟩, gr, hrl, hrb⟩ := hi_spec frh hrh0' 26 (Or.inl rfl)
+  obtain ⟨fchh, ⟨M1, e1, hM1e, hM1, -⟩, gc, hcl, hcb⟩ := hi_spec fch hch0' 27 ⟨by norm_num, by norm_num⟩
+  obtain ⟨frhh, ⟨M2, e2, hM2e, hM2, -⟩, gr, hrl, hrb⟩ := hi_spec frh hrh0' 26 ⟨by norm_num, by norm_num⟩
   rw [show (2 : ℝ) ^ (((27 : ℕ) : ℤ) - 52) = 1 / 2 ^ 25 by norm_num] at hcl
   rw [show (2 : ℝ) ^ (((26 : ℕ) : ℤ) - 52) = 1 / 2 ^ 26 by norm_num] at hrl
   generalize hi ch 27 = chh at fchh hM1e gc hcl hcb ⊢

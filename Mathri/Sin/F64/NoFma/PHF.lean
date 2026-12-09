@@ -394,7 +394,7 @@ theorem nfPHF_spec {f2 f1 f0 : Binary64} {n2 n1 n0 : ℕ} (hf2 : Fin64 f2) (hf1 
     · exact Or.inl h
     · exact Or.inr ((zpow_le_zpow_right₀ (by norm_num) (by norm_num)).trans h)
   -- the split of `sv`
-  obtain ⟨hhf, ⟨M, e, hMe, hM, -⟩, hlg, hlb, hhb⟩ := hi_spec hsvf hsv0' 26 (Or.inl rfl)
+  obtain ⟨hhf, ⟨M, e, hMe, hM, -⟩, hlg, hlb, hhb⟩ := hi_spec hsvf hsv0' 26 ⟨by norm_num, by norm_num⟩
   rw [show (2 : ℝ) ^ (((26 : ℕ) : ℤ) - 52) = 1 / 2 ^ 26 by norm_num] at hlb
   generalize hi sv 26 = svh at hhf hMe hlg hlb hhb ⊢
   have hc0 : (0 : ℝ) < 6588397 / 2 ^ 28 := by norm_num

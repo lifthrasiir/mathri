@@ -192,8 +192,8 @@ theorem lq64nTail_spec {b2 : Bool} {P : LQ64Words} {ch cl c0 c1 c2 c3 c4 c5 c6 c
       rw [hz, mul_zero, abs_zero, mul_zero, mul_zero, zero_sub, abs_neg] at hp
       exact abs_eq_zero.1 (le_antisymm hp (abs_nonneg _))
     obtain ⟨fch, -, -, hchl, -⟩ := hi_spec f0 (Or.inr (le_trans (by norm_num)
-      (by rw [v0]; linarith only [c0l] : (1 / 2 : ℝ) ≤ |val (d64 P.c0)|))) 27 (Or.inr rfl)
-    obtain ⟨fwh, -, -, -, hwh⟩ := hi_spec fw (Or.inl hz) 26 (Or.inl rfl)
+      (by rw [v0]; linarith only [c0l] : (1 / 2 : ℝ) ≤ |val (d64 P.c0)|))) 27 ⟨by norm_num, by norm_num⟩
+    obtain ⟨fwh, -, -, -, hwh⟩ := hi_spec fw (Or.inl hz) 26 ⟨by norm_num, by norm_num⟩
     rw [hz, abs_zero] at hwh
     have vwh : val (hi w 26) = 0 := abs_eq_zero.1 (le_antisymm hwh (abs_nonneg _))
     have fd : Fin64 (w - hi w 26) := sub_fin fw fwh (by rw [hz, vwh]; norm_num)

@@ -57,8 +57,8 @@ theorem lq64n_w {z r : Binary64} (fz : Fin64 z) (fr : Fin64 r) (hz0 : 7 / 10 ≤
   -- the parts
   have nrm : ∀ {v : ℝ}, 6 / 10 ≤ v → (2 : ℝ) ^ (-1022 : ℤ) ≤ |v| := fun h =>
     le_trans (by norm_num) (h.trans (le_abs_self _))
-  obtain ⟨fzh, -, gz, hzl, hzh⟩ := hi_spec fz (Or.inr (nrm (by linarith only [hz0]))) 27 (Or.inr rfl)
-  obtain ⟨frh, -, gr, hrl, hrh⟩ := hi_spec fr (Or.inr (nrm hr0)) 26 (Or.inl rfl)
+  obtain ⟨fzh, -, gz, hzl, hzh⟩ := hi_spec fz (Or.inr (nrm (by linarith only [hz0]))) 27 ⟨by norm_num, by norm_num⟩
+  obtain ⟨frh, -, gr, hrl, hrh⟩ := hi_spec fr (Or.inr (nrm hr0)) 26 ⟨by norm_num, by norm_num⟩
   rw [show (2 : ℝ) ^ (((27 : ℕ) : ℤ) - 52) = 1 / 2 ^ 25 by norm_num, hza] at hzl
   rw [show (2 : ℝ) ^ (((26 : ℕ) : ℤ) - 52) = 1 / 2 ^ 26 by norm_num, hra] at hrl
   rw [hza] at hzh; rw [hra] at hrh
@@ -139,7 +139,7 @@ theorem lq64n_w {z r : Binary64} (fz : Fin64 z) (fr : Fin64 r) (hz0 : 7 / 10 ≤
     · exact Or.inr (le_trans (by norm_num) h)
   · -- `R = 1`: `rh = 1`, `pe = z - zh`, `p = zh`
     intro hr1'
-    have hrr : rh = r := hi_one fr hr1'
+    have hrr : rh = r := hi_one fr hr1' (by norm_num)
     have vrh : val rh = 1 := by rw [hrr, hr1']
     have f1' : Fin64 (r - rh) := sub_fin fr frh (by rw [hr1', vrh]; norm_num)
     have v1' : val (r - rh) = 0 := by
