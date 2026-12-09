@@ -153,6 +153,7 @@ import Mathri.Log2.F64.P0.Kernel
 import Mathri.Log2.F64.Red
 import Mathri.Log2.F64.Spec
 import Mathri.Log2.F64.Table
+import Mathri.Log2.Poly
 import Mathri.Log2.Promise
 import Mathri.Log2.Red
 import Mathri.Log2.Spec

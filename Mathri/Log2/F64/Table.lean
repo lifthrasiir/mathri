@@ -11,6 +11,7 @@ kernel, and what they give on real numbers.
 -/
 import Mathri.Log2.Table
 import Mathri.Log2.F64.Red
+import Mathri.Log2.Poly
 
 namespace Mathri.Log2
 
@@ -27,17 +28,6 @@ abbrev l64EntryOK (i : ℕ) (r lh ll : ℚ) : Bool := l2EntryOKG 42 (1 / 2 ^ 43)
 abbrev l64TabOK (R Lh Ll : List (BitVec 64)) : Bool := l2TabOKG 42 (1 / 2 ^ 43) (1 / 2 ^ 94) 41 R Lh Ll
 
 /-! ## The polynomial -/
-
-/-- Horner's scheme over the reals: `c₀ + w·(c₁ + w·(…))`. -/
-def hornR : List ℝ → ℝ → ℝ
-  | [], _ => 0
-  | c :: cs, w => c + w * hornR cs w
-
-/-- The `m` coefficients `(-1)^(n+i)/((n+i+1)·L)` of the series of `log2(1 + w)/w` from the
-`n`-th on. -/
-noncomputable def logCoefs (L : ℝ) (n : ℕ) : ℕ → List ℝ
-  | 0 => []
-  | m + 1 => ((-1) ^ n / ((n + 1) * L)) :: logCoefs L (n + 1) m
 
 /-- Horner's bound of the coefficient errors from the `n`-th on, over `|w| ≤ 1/256`. -/
 def l64PolyD : ℕ → List ℚ → ℚ
@@ -80,23 +70,6 @@ theorem l64PolyD_spec {L : ℝ} (hL : L ∈ Set.Icc (Mathri.Real.ln2Lo : ℝ) Ma
           1 / 256 * (l64PolyD (n + 1) cs : ℝ) :=
         mul_le_mul hw ih (abs_nonneg _) (by norm_num)
       linarith
-
-/-- The series' coefficients evaluated by Horner: the partial sum of `log2(1 + w)`. -/
-theorem hornR_logCoefs (L w : ℝ) : ∀ (m n : ℕ),
-    w ^ (n + 1) * hornR (logCoefs L n m) w =
-      ∑ i ∈ Finset.range m, (-1) ^ (n + i) * w ^ (n + i + 1) / ((n + i + 1) * L)
-  | 0, n => by simp [logCoefs, hornR]
-  | m + 1, n => by
-      rw [Finset.sum_range_succ', logCoefs, hornR, mul_add]
-      have ih := hornR_logCoefs L w m (n + 1)
-      have e : w ^ (n + 1) * (w * hornR (logCoefs L (n + 1) m) w) =
-          w ^ (n + 1 + 1) * hornR (logCoefs L (n + 1) m) w := by ring
-      rw [e, ih, add_comm]
-      congr 1
-      · refine Finset.sum_congr rfl fun i _ => ?_
-        push_cast
-        ring_nf
-      · ring
 
 /-- **The polynomial against `log2 (1 + w)`**, for 9 coefficients under `l64PolyOK`. -/
 theorem l64Approx {cs : List ℚ} (hl : cs.length = 9) (h : l64PolyOK cs = true) {w : ℝ}
