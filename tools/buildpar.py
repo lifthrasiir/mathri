@@ -185,7 +185,8 @@ class Job:
         group = ({'creationflags': subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == 'nt' else
                  {'start_new_session': True})
         self.p = subprocess.Popen(['lake', 'build', mod], cwd=ROOT, stdout=subprocess.PIPE,
-                                  stderr=subprocess.STDOUT, text=True, **group)
+                                  stderr=subprocess.STDOUT, text=True, encoding='utf-8',
+                                  errors='replace', **group)
         self.reader = threading.Thread(target=lambda: self.out.extend(self.p.stdout), daemon=True)
         self.reader.start()
 

@@ -91,7 +91,8 @@ class Check:
         return self.out / name
 
     def exe(self, name):
-        return self.out / (name + EXE)
+        # absolute: Windows' CreateProcess does not find a program by a relative path
+        return (self.out / (name + EXE)).resolve()
 
     def compile(self, *args):
         run(self.cc, self.cflags, *args)
@@ -206,7 +207,8 @@ class Check:
         """Compare the C's results (already in txt_c) with FloatLib's semantics, bit for bit."""
         with open(self.o(txt_lean), 'wb') as f:
             run('lake', 'env', 'lean', '--run', lean_args, stdout=f)
-        a, b = self.o(txt_c).read_bytes(), self.o(txt_lean).read_bytes()
+        # CRLF from a C runtime that writes text mode (Windows) is the same line
+        a, b = (self.o(t).read_bytes().replace(b'\r\n', b'\n') for t in (txt_c, txt_lean))
         if a != b:
             la, lb = a.split(b'\n'), b.split(b'\n')
             i = next((i for i, (x, y) in enumerate(zip(la, lb)) if x != y), min(len(la), len(lb)))
