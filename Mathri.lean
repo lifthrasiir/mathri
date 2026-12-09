@@ -106,6 +106,8 @@ import Mathri.F64.PiDist
 import Mathri.F64.Scale
 import Mathri.F64.Sign
 import Mathri.F64.Split
+import Mathri.Hypot.Promise
+import Mathri.Hypot.Spec
 import Mathri.IR
 import Mathri.IR.Lin
 import Mathri.IR.LinGen
