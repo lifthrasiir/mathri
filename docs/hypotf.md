@@ -8,15 +8,17 @@ Not measured yet: `tests/bench_table.c` times functions of one argument.
 
 ## Programs
 
-One program so far (`Mathri.Registry.hypotf`):
+Three programs (`Mathri.Registry.hypotf`):
 
 | Names | Program | Theorem |
 |---|---|---|
-| `_cr`, `_p0` … `_p22` | `mathri_hypotf_cr` | `Mathri.Hypot.F32.hypotfCR_spec` |
+| `_cr`, `_p0` … `_p15` | `mathri_hypotf_cr` | `Mathri.Hypot.F32.hypotfCR_spec` |
+| `_p16` … `_p19` | `mathri_hypotf_p16` | `Mathri.Hypot.F32.hypotfP16_spec` |
+| `_p20` … `_p22` | `mathri_hypotf_p20` | `Mathri.Hypot.F32.hypotfP20_spec` |
 
-It uses no FMA, so it is its own FMA-free program and gives the same bits on every target.
+None uses FMA, so each is its own FMA-free program and gives the same bits on every target.
 
-It runs in a shell (`hShell` in `Mathri/Hypot/F32/Fn.lean`), which sends the finite pairs to a kernel and decides the rest from the words:
+All three share one shell (`hShell` in `Mathri/Hypot/F32/Fn.lean`), which sends the finite pairs to a kernel and decides the rest from the words:
 
     wx = bits(x) & 0x7fffffff, wy = bits(y) & 0x7fffffff
     x, y finite         → the kernel (wx + 2^23 and wy + 2^23 both below 2^31)
@@ -40,6 +42,31 @@ It runs in a shell (`hShell` in `Mathri/Hypot/F32/Fn.lean`), which sends the fin
 `r` is within 1.5 binary64 ulp of `h` (`rF_err` in `Mathri/Hypot/F32/Err.lean`). A binary32 midpoint at or above `2^-126` is a binary64 whose low 29 bits are `2^28`, so when the bits of `r` are more than two binary64 ulps from that pattern, no midpoint lies between `r` and `h`, and `r` rounds to binary32 as `h` does (`round_fast` in `CR/Round.lean`). Otherwise the cold path takes the midpoint `m` and decides on which side of it `h` lies from the sign of `X² + Y² - m²`, computed exactly: `sl = X² + Y² - s` by Fast2Sum on the larger and the smaller of `P` and `Q`, and `d = m² - s`, exact because `m²` has 50 bits and is within a factor 2 of `s` (`CR/Slow.lean`, `CR/Mid.lean`). Below `2^-126` the sum `X² + Y²` is a multiple of `2^-298` and its square root is never within the margin of a binary32 midpoint (`CR/Tiny.lean`), so `r` is kept. `hk_round` (`CR/Spec.lean`) puts the cases together: `RN32(z) = RN32(h)` for every finite pair.
 
 The squares of binary32 inputs are integers times a fixed power of two, so the distance of `X² + Y²` to the square of a midpoint is bounded below by integer arithmetic (`int_gap`, `sq_small` in `CR/Core.lean`): the binary64 square root settles every case, and no table-maker's-dilemma axiom is needed. The theorem rests on Lean's three axioms only.
+
+### Within 2<sup>20</sup> ulp: α·max + β·min
+
+`mathri_hypotf_p20` (`Mathri/Hypot/F32/P20/`) is the alpha-max-plus-beta-min approximation, in binary64:
+
+    M = max(|x|, |y|), m = min(|x|, |y|)          binary32 comparison
+    z = α·M + β·m                                  α = 62943/65536, β = 3259/8192
+    result = RN32(z)
+
+`α` and `β` round the minimax pair `2cos(π/8)/(1 + cos(π/8))` and `2sin(π/8)/(1 + cos(π/8))`, which makes the relative error equal at `m = 0`, at `m = M` and at the tangent point in between. For `0 ≤ m ≤ M`, `α·M + β·m` is within `h/25` of `h` (`ab_real`; the worst case is 3.957%). The upper bound is a positive semidefinite quadratic form; the lower one splits `(αM + βm)² - (24/25)²(M² + m²)` into nonnegative terms on `0 ≤ m ≤ M`. The binary64 evaluation adds `2^-48` relatively and `2^-90·M` (`dot_spec` in `Mathri/Hypot/F32/Dot.lean`).
+
+`coarse_spec` (`Mathri/Hypot/F32/Coarse.lean`) turns any binary64 kernel within `ε·h` of `h` into a binary32 program within 2<sup>p</sup> ulp when `(1 + ε) + 2^24·ε + 1/2 ≤ 2^p`, and handles the overflow: where `RN32(z)` is `+∞`, `h` is near enough to the largest finite value for `+∞` to be within the bound. With `ε = 1/25 + 2^-40`, `p = 20`.
+
+### Within 2<sup>16</sup> ulp: four tangent lines
+
+`mathri_hypotf_p16` (`Mathri/Hypot/F32/P16/`) takes the largest of four lines, each a tangent of the unit circle scaled to balance the error:
+
+    Lk = αk·M + βk·m      k = 0, …, 3; (αk, βk) = s·(cos θk, sin θk), θk = (2k + 1)π/32,
+                          s = 2/(1 + cos(π/32)), rounded to multiples of 2^-20
+    z = max(max(L0, L1), max(L2, L3))      binary64 comparisons (`lt64`)
+    result = RN32(z)
+
+No line exceeds `(1 + 1/400)·h`, since `αk² + βk² ≤ (401/400)²`, and on the sector of angles `θk ± π/32` line `k` is at least `(1 - 1/400)·h` (`k4_real`; the worst case is 0.2414%). The sectors are split at the slopes `199/1000`, `29/70` and `167/250`, near `tan(π/16)`, `tan(π/8)` and `tan(3π/16)`; on each, the quadratic form `Lk² - (399/400)²·(M² + m²)` is nonnegative because it is at both edges and its cross term is nonnegative (`cone_nonneg`). The comparisons are exact, so `z` is the largest of the computed lines. `coarse_spec` with `ε = 1/400 + 2^-40` gives `p = 16`.
+
+There is no faithful program of its own: `coarse_spec`'s bound is at least 1.5 ulp, and a binary64 square root rounded to binary32 costs as much as `mathri_hypotf_cr`, whose cold path is rare.
 
 ## Tests
 

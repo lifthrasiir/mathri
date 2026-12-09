@@ -115,8 +115,16 @@ import Mathri.Hypot.F32.CR.Round
 import Mathri.Hypot.F32.CR.Slow
 import Mathri.Hypot.F32.CR.Spec
 import Mathri.Hypot.F32.CR.Tiny
+import Mathri.Hypot.F32.Coarse
+import Mathri.Hypot.F32.Dot
 import Mathri.Hypot.F32.Err
 import Mathri.Hypot.F32.Fn
+import Mathri.Hypot.F32.P16.Fn
+import Mathri.Hypot.F32.P16.Gen
+import Mathri.Hypot.F32.P16.Spec
+import Mathri.Hypot.F32.P20.Fn
+import Mathri.Hypot.F32.P20.Gen
+import Mathri.Hypot.F32.P20.Spec
 import Mathri.Hypot.Promise
 import Mathri.Hypot.Spec
 import Mathri.IR
