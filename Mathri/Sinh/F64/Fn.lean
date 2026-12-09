@@ -1,0 +1,166 @@
+/-
+The binary64 `cosh` as a MathriIR program, and its Lean model, on the kernel of the binary64 `exp`
+(`Mathri.Exp.efKer64`): `(th, fl, sb)` with `th + fl ≈ 2^(x/log 2 - ie)` and `ie` in the word `sb`.
+
+    ux = bits(x), ax = ux & 0x7fffffffffffffff, a = ofBits(ax) = |x|
+    ax < 0x403a000000000000 (a < 26)    → the middle path below
+    ax < 0x408633ce8fb9f87e             → the big path below
+    ax ≤ 0x7ff0000000000000             → +∞ (from that word up, cosh x ≥ 2^1024; ±∞)
+    otherwise                           → NaN
+
+The middle path runs the kernel on `a` and on `-a`, `(th⁺, fl⁺, sb⁺)` and `(th⁻, fl⁻, sb⁻)`:
+
+    q± = 2^(ie± - 1)                    the word of 0.5 plus ie±·2^52
+    P = th⁺·q⁺;  N = th⁻·q⁻             exact: |ie±| ≤ 38
+    s = P + N;  e = P + N - s           Fast2Sum, the larger of P and N first
+    y = s + (e + (fl⁺·q⁺ + fl⁻·q⁻))     ≈ (e^a + e^-a)/2
+
+The big path drops `e^-a` (at most `2^-74·e^a`) and squares `e^(a/2)`, since `e^a` itself may lie
+past the kernel's range (`a < 1024·log 2`): with `(th, fl, sb)` the kernel on `h = a·0.5` (exact),
+
+    hi = th·th;  lo = fma(th, th, -hi)  exact
+    z  = hi + (lo + fl·((th + th) + fl))    ≈ (th + fl)² ≈ 2^(a/log 2 - 2·ie)
+    y  = z·2^(2·ie - 1)                     adding (2·ie - 1)·2^52 to the word of z
+
+The program needs FMA (in the kernel and in `lo`).
+-/
+import Mathri.Exp.F64.Fn
+
+namespace Mathri.Sinh
+
+open Mathri.IR Mathri.Exp Mathri.Exp2 FloatLib.Floats
+
+/-- `0.5`. -/
+def wHalf64 : Nat := 0x3fe0000000000000
+/-- `26`: below it, the middle path. -/
+def wMidCh64 : BitVec 64 := 0x403a000000000000#64
+/-- The least binary64 `a` with `cosh a ≥ 2^1024`. -/
+def wHiCh64 : BitVec 64 := 0x408633ce8fb9f87e#64
+/-- The word after that of `+∞`. -/
+def wInf1 : BitVec 64 := 0x7ff0000000000001#64
+
+/-! ## The Lean model -/
+
+/-- The Fast2Sum error `P + N - s` of `s = RN(P + N)`, the larger first. -/
+def chErr (P N s : Binary64) : Binary64 :=
+  if P < N then P - (s - N) else N - (s - P)
+
+/-- The middle path, `a < 26`. -/
+def chMidF (E : E64eWords) (a : Binary64) : Binary64 :=
+  let rp := efKer64 E a
+  let rn := efKer64 E (-a)
+  let qp := scaleF (d64 wHalf64) rp.2.2
+  let qn := scaleF (d64 wHalf64) rn.2.2
+  let P := rp.1 * qp
+  let N := rn.1 * qn
+  let s := P + N
+  s + (chErr P N s + (rp.2.1 * qp + rn.2.1 * qn))
+
+/-- The big path, `26 ≤ a`. -/
+def chBigF (E : E64eWords) (a : Binary64) : Binary64 :=
+  let r := efKer64 E (a * d64 wHalf64)
+  let hi := r.1 * r.1
+  let lo := ExecFloat.Binary.fma r.1 r.1 (-hi)
+  let m := r.2.1 * (r.1 + r.1 + r.2.1)
+  let K := (r.2.2 >>> 12) <<< 52
+  ExecFloat.Binary.ofNatBits
+    (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (hi + (lo + m))) + K + K +
+      0xfff0000000000000#64).toNat
+
+/-- The whole function around the paths on `a = |x|`. -/
+def coshG (mid big : Binary64 → Binary64) (x : Binary64) : Binary64 :=
+  let ax := BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64
+  if ax.toNat < wMidCh64.toNat then mid (ExecFloat.Binary.ofNatBits ax.toNat)
+  else if ax.toNat < wHiCh64.toNat then big (ExecFloat.Binary.ofNatBits ax.toNat)
+  else if ax.toNat < wInf1.toNat then ExecFloat.Binary.ofNatBits (0x7ff0000000000000#64).toNat
+  else ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat
+
+/-- `p0`. -/
+abbrev coshF64 (E : E64eWords) : Binary64 → Binary64 := coshG (chMidF E) (chBigF E)
+
+/-! ## The program -/
+
+/-- The middle path on `a` on top of the context. -/
+def chMidIR (E : E64eWords) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
+  -- [sbp, flp, thp, a, …]
+  .unpack (efKer64IR E)
+  -- [na, sbp, flp, thp, a, …]
+  (.let_ (.neg64 (.var (.succ (.succ (.succ .zero)))))
+  -- [sbn, fln, thn, na, sbp, flp, thp, a, …]
+  (.unpack (efKer64IR E)
+  -- [qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
+  (.let_ (scaleIR (.f64 wHalf64) (.var (.succ (.succ (.succ (.succ .zero))))))
+  -- [qn, qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
+  (.let_ (scaleIR (.f64 wHalf64) (.var (.succ .zero)))
+  -- [P, qn, qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
+  (.let_ (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))) (.var (.succ .zero)))
+  -- [N, P, qn, qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
+  (.let_ (.mul64 (.var (.succ (.succ (.succ (.succ (.succ .zero)))))) (.var (.succ .zero)))
+  -- [s, N, P, qn, qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
+  (.let_ (.add64 (.var (.succ .zero)) (.var .zero))
+  -- [e, s, N, P, qn, qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
+  (.let_ (.ite (.lt64 (.var (.succ (.succ .zero))) (.var (.succ .zero))) (.sub64 (.var (.succ (.succ .zero))) (.sub64 (.var .zero) (.var (.succ .zero))))
+      (.sub64 (.var (.succ .zero)) (.sub64 (.var .zero) (.var (.succ (.succ .zero))))))
+  (.add64 (.var (.succ .zero)) (.add64 (.var .zero) (.add64 (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))) (.var (.succ (.succ (.succ (.succ (.succ .zero))))))) (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))) (.var (.succ (.succ (.succ (.succ .zero)))))))))))))))))
+
+/-- The big path on `a` on top of the context. -/
+def chBigIR (E : E64eWords) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
+  -- [h, a, …]
+  .let_ (.mul64 (.var .zero) (.f64 wHalf64))
+  -- [sb, fl, th, h, a, …]
+  (.unpack (efKer64IR E)
+  -- [hi, sb, fl, th, …]
+  (.let_ (.mul64 (.var (.succ (.succ .zero))) (.var (.succ (.succ .zero))))
+  -- [lo, hi, sb, fl, th, …]
+  (.let_ (.fma64 (.var (.succ (.succ (.succ .zero)))) (.var (.succ (.succ (.succ .zero)))) (.neg64 (.var .zero)))
+  -- [m, lo, hi, sb, fl, th, …]
+  (.let_ (.mul64 (.var (.succ (.succ (.succ .zero)))) (.add64 (.add64 (.var (.succ (.succ (.succ (.succ .zero))))) (.var (.succ (.succ (.succ (.succ .zero)))))) (.var (.succ (.succ (.succ .zero))))))
+  -- [K, m, lo, hi, sb, fl, th, …]
+  (.let_ (.shl (.shr (.var (.succ (.succ (.succ .zero)))) 12) 52)
+  (.ofBits64 (.iadd (.iadd (.iadd (.bits64 (.add64 (.var (.succ (.succ (.succ .zero)))) (.add64 (.var (.succ (.succ .zero))) (.var (.succ .zero))))) (.var .zero)) (.var .zero))
+    (.word 0xfff0000000000000#64))))))))
+
+/-- The whole program around the paths (on `a` on top of `[ax, ux, x]`), as `coshG`. -/
+def coshIRG (mid big : Exp [.f64, .u64, .u64, .f64] .f64) : Exp [.f64] .f64 :=
+  .let_ (.bits64 (.var .zero))
+  (.let_ (.and (.var .zero) (.word 0x7fffffffffffffff#64))
+  -- [ax, ux, x]
+  (.ite (.ult (.var .zero) (.word wMidCh64)) (.let_ (.ofBits64 (.var .zero)) mid)
+    (.ite (.ult (.var .zero) (.word wHiCh64)) (.let_ (.ofBits64 (.var .zero)) big)
+      (.ite (.ult (.var .zero) (.word wInf1)) (.ofBits64 (.word 0x7ff0000000000000#64))
+        (.ofBits64 (.word 0x7ff8000000000000#64))))))
+
+theorem chMidIR_eval (E : E64eWords) (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64)
+    (ρ : Env Γ) : (chMidIR E).evalP pool (.cons a ρ) = chMidF E a := by
+  have hk := efKer64IR_Eval E
+  unfold Ker64IR.Eval at hk
+  simp only [chMidIR, scaleIR, Exp.evalP, hk, Env.pushT, List.reverseAux, Env.get,
+    decide_eq_true_eq]
+  rfl
+
+theorem chBigIR_eval (E : E64eWords) (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64)
+    (ρ : Env Γ) : (chBigIR E).evalP pool (.cons a ρ) = chBigF E a := by
+  have hk := efKer64IR_Eval E
+  unfold Ker64IR.Eval at hk
+  simp only [chBigIR, Exp.evalP, hk, Env.pushT, List.reverseAux, Env.get]
+  rfl
+
+theorem coshIRG_eval {mid big : Exp [.f64, .u64, .u64, .f64] .f64}
+    {midF bigF : Binary64 → Binary64}
+    (hm : ∀ (pool : Nat → Binary32) (a : Binary64) (ρ : Env [.u64, .u64, .f64]),
+      mid.evalP pool (.cons a ρ) = midF a)
+    (hb : ∀ (pool : Nat → Binary32) (a : Binary64) (ρ : Env [.u64, .u64, .f64]),
+      big.evalP pool (.cons a ρ) = bigF a) (x : Binary64) :
+    (coshIRG mid big).eval (.cons x .nil) = coshG midF bigF x := by
+  unfold coshIRG coshG Exp.eval
+  simp only [Exp.evalP, Env.get, decide_eq_true_eq, hm, hb]
+
+/-- `p0` as a function. -/
+def coshFn64 (E : E64eWords) (name : String) : Fn1D :=
+  ⟨name, coshIRG (chMidIR E) (chBigIR E)⟩
+
+theorem coshFn64_run (E : E64eWords) (name : String) (x : Binary64) :
+    (coshFn64 E name).run x = coshF64 E x :=
+  coshIRG_eval (fun pool a ρ => chMidIR_eval E pool a ρ) (fun pool a ρ => chBigIR_eval E pool a ρ) x
+
+end Mathri.Sinh
