@@ -36,7 +36,12 @@ Both functions run a kernel of the binary64 `log2` ([log2.md](log2.md)) up to it
 
 `mathri_log_p1` is `mathri_log2_p1`'s program in base `e` ([log2.md](log2.md#within-2-ulp)), with its own tables and coefficients (`PE` in `Mathri/Log2/F64/P1/Data.lean`): `CH` the multiple of 2<sup>-42</sup> nearest to `log 2`, so that `k·CH + Lh[j]` stays exact, `CL = RN(log 2 - CH)`, and `C0 = 1`. Off the positive normal numbers it runs `mathri_log_p0`. It is within 2 ulp with no axiom (`Mathri.Log.lq64F_log`); the largest error measured is 0.62 ulp. It skips the product by `log 2` and the double-double of `p0`.
 
-`p0` and `cr` need an FMA, as `log2`'s. Without FMA, `mathri_log_cr` runs its accurate path alone in `log2`'s shell (`lnAccOnlyFn_spec` in `Mathri/Log/F64/CR/NoFma.lean`): correctly rounded under the same axiom, but slow (126 / 111 ns); it also serves `mathri_log_p0`. `mathri_log_p1` runs `mathri_log2_p1`'s FMA-free program in base `e` ([log2.md](log2.md#without-fma)), within 2 ulp with no axiom (`Mathri.Log.lq64nFn_log`); the largest error measured is 0.62 ulp, and it takes 17.6 / 3.5 ns.
+`p0` and `cr` need an FMA, as `log2`'s. Without FMA, `mathri_log_cr` runs its accurate path alone in `log2`'s shell (`lnAccOnlyFn_spec` in `Mathri/Log/F64/CR/NoFma.lean`): correctly rounded under the same axiom, but slow (126 / 111 ns). `mathri_log_p0` runs the FMA-free kernel of `mathri_log2_p0` ([log2.md](log2.md#without-fma)), then the product by `log 2` without FMA (`Mathri/Log/F64/P0/NoFma.lean`):
+
+    h1 = hi(h, 27),  c = hi(LH, 30) = 5814539·2^-23,  cr = RN((LH - c) + LL)
+    p0:  h1·c + (l·LH + (h·cr + (h - h1)·c))
+
+`h1·c` and `(h - h1)·c` are exact (`l64n_th`), and `c + cr` is within 2<sup>-70</sup> of `LH + LL`. The sum is within `(K + Lr·2^-51 + 2^-65)·|log x|` of `log x` (`ln_sumN` in `Mathri/Log/F64/P0/NoFma/Err.lean`), and faithful when that is at most 2<sup>-54</sup> (`lnP0N`), which the kernel meets with room: faithful with no axiom (`lnnFn_faithful`). The largest error measured is 0.511 ulp; measured side by side, it takes 10% longer than the FMA-free `mathri_log_p1` per call and 50% longer per element. `mathri_log_p1` runs `mathri_log2_p1`'s FMA-free program in base `e` ([log2.md](log2.md#without-fma)), within 2 ulp with no axiom (`Mathri.Log.lq64nFn_log`); the largest error measured is 0.62 ulp, and it takes 17.6 / 3.5 ns.
 
 ## Correct rounding
 

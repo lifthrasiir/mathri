@@ -123,6 +123,8 @@ import Mathri.Log.F64.Err
 import Mathri.Log.F64.Fn
 import Mathri.Log.F64.Inst
 import Mathri.Log.F64.P0.Fn
+import Mathri.Log.F64.P0.NoFma
+import Mathri.Log.F64.P0.NoFma.Err
 import Mathri.Log.F64.P1.Gen
 import Mathri.Log.F64.P1.NoFma
 import Mathri.Log.F64.P1.Spec

@@ -1,7 +1,8 @@
 /-
 The binary64 `log` (`Mathri.Log.F64.Fn`): `mathri_log_p0`, faithful with no axiom
 (`Mathri.Log.F64.P0.Fn`), and `mathri_log_cr`, correctly rounded under the axiom
-`Mathri.TMD.log_tmd`.
+`Mathri.TMD.log_tmd`, each with its FMA-free variant (`Mathri.Log.F64.P0.NoFma`,
+`Mathri.Log.F64.CR.NoFma`).
 
 The kernels of both paths are the binary64 `log2`'s, with its checked data
 (`Mathri.Log2.F64.Inst`, `Mathri.Log2.F64.Data`).
@@ -10,6 +11,7 @@ import Mathri.Log.F64.CR.LinAcc
 import Mathri.Log.F64.P0.Fn
 import Mathri.Log2.F64.Inst
 import Mathri.Log.F64.CR.NoFma
+import Mathri.Log.F64.P0.NoFma
 
 namespace Mathri.Log.F64.Inst
 
@@ -21,6 +23,14 @@ def p0 : CertifiedLog where
   p := 0
   theorem_ := "Mathri.Log.F64.Inst.p0"
   sound := lnpFn_faithful Mathri.Log2.F64.Inst.inst Mathri.Log2.F64.Inst.pinst _
+
+/-- The FMA-free variant of the faithful function: the kernel and the product by `log 2` without
+FMA. -/
+def p0NoFma : CertifiedLog where
+  fn := lnnFn W "mathri_log_p0"
+  p := 0
+  theorem_ := "Mathri.Log.F64.Inst.p0NoFma"
+  sound := lnnFn_faithful Mathri.Log2.F64.Inst.inst Mathri.Log2.F64.Inst.pinst _
 
 /-- The correctly rounded function. -/
 def cr : CertifiedLogCR where

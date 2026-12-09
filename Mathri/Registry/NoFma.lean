@@ -69,6 +69,10 @@ def forLogfP0 (_ : Mathri.Log.CertifiedLogf) : Option Mathri.Log.CertifiedLogf :
 def forLog2P0 (_ : Mathri.Log2.CertifiedLog2) : Option Mathri.Log2.CertifiedLog2 :=
   some Mathri.Log2.F64.Inst.p0NoFma
 
+/-- The binary64 `log_p0`'s variant, as `forLog2P0`, with the product by `log 2` without FMA. -/
+def forLogP0 (_ : Mathri.Log.CertifiedLog) : Option Mathri.Log.CertifiedLog :=
+  some Mathri.Log.F64.Inst.p0NoFma
+
 /-- The binary64 `log2_p1`'s variant: the same tables, the exact products split, and the shell of
 `cr` in place of `p0`. -/
 def forLog2P1 (_ : Mathri.Log2.CertifiedLog2) : Option Mathri.Log2.CertifiedLog2 :=

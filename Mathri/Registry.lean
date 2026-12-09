@@ -222,7 +222,7 @@ def log2 : Fam where
 def log : Fam where
   F := Log.log
   ladder := [mem Log.ofLog NoFma.forLogP1 Log.F64.P1.Gen.p1,
-    sole Log.ofLog Log.F64.Inst.p0,
+    mem Log.ofLog NoFma.forLogP0 Log.F64.Inst.p0,
     mem Log.ofLogCR NoFma.forLogCR Log.F64.Inst.cr]
 
 /-- Every family, in the order of the C. -/
