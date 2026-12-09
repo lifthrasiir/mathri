@@ -106,6 +106,7 @@ import Mathri.F64.PiDist
 import Mathri.F64.Scale
 import Mathri.F64.Sign
 import Mathri.F64.Split
+import Mathri.F64.Sqrt
 import Mathri.Hypot.F32.CR.Core
 import Mathri.Hypot.F32.CR.Gen
 import Mathri.Hypot.F32.CR.Kernel
