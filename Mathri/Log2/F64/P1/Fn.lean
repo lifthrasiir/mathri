@@ -67,10 +67,14 @@ def lq64Fast (P : LQ64Words) (x : Binary64) : Binary64 :=
   let t := ExecFloat.Binary.fma w (d64 P.c0) m
   s + t
 
-/-- The whole function: the fast path on positive normal `x`, `slow` otherwise. -/
-def lq64F (P : LQ64Words) (slow : Binary64 → Binary64) (x : Binary64) : Binary64 :=
-  if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) - wMinN).toNat < wNormW.toNat then lq64Fast P x
+/-- A fast path `fast` on positive normal `x`, `slow` otherwise. -/
+def lq64G (fast slow : Binary64 → Binary64) (x : Binary64) : Binary64 :=
+  if (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) - wMinN).toNat < wNormW.toNat then fast x
   else slow x
+
+/-- The whole function: the fast path on positive normal `x`, `slow` otherwise. -/
+abbrev lq64F (P : LQ64Words) (slow : Binary64 → Binary64) : Binary64 → Binary64 :=
+  lq64G (lq64Fast P) slow
 
 /-! ## The program -/
 
@@ -125,7 +129,7 @@ theorem lq64Fn_run (P : LQ64Words) {slow : Exp [.f64] .f64} {slowF : Binary64 �
     (lq64Fn P slow name).run x = lq64F P slowF x := by
   have h0 := hs x
   unfold Exp.eval at h0
-  unfold lq64Fn Fn1D.run Exp.eval lq64IR lq64F
+  unfold lq64Fn Fn1D.run Exp.eval lq64IR lq64F lq64G
   simp only [Exp.evalP, Env.get, lq64FastIR_eval, decide_eq_true_eq, h0]
 
 end Mathri.Log2

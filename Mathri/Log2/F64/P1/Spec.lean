@@ -35,27 +35,32 @@ theorem lq64_cond {x : Binary64}
   · exact (hc.2.2 h2).le
   · exact (hc.2.1 h2.symm).ge
 
+/-- What a fast path promises on positive normal `x`: within 2 ulp of `log_b x`. -/
+def LQ64FastOK (b2 : Bool) (fast : Binary64 → Binary64) : Prop :=
+  ∀ x : Binary64, Fin64 x → 2 ^ (-1022 : ℤ) ≤ val x → Fin64 (fast x) ∧
+    |val (fast x) - Real.log (val x) / baseL b2| ≤ 2 * ulp (Real.log (val x) / baseL b2)
+
 set_option maxRecDepth 8000 in
-/-- **Within 2 ulp** of `log_b x`, from a fallback within 1 ulp that keeps the ends. -/
-theorem lq64F_spec {b2 : Bool} {P : LQ64Words} {ch cl c0 c1 c2 c3 c4 c5 c6 c7 : ℚ}
-    (hI : LQ64Inst b2 P ch cl c0 c1 c2 c3 c4 c5 c6 c7) {slow : Binary64 → Binary64}
+/-- **Within 2 ulp** of `log_b x`, from a fast path within 2 ulp on positive normal `x` and a
+fallback within 1 ulp that keeps the ends. -/
+theorem lq64G_spec {b2 : Bool} {fast slow : Binary64 → Binary64} (hf : LQ64FastOK b2 fast)
     (hs : ∀ x : Binary64, Fin64 x → 0 < val x → Fin64 (slow x) ∧
       |val (slow x) - Real.log (val x) / baseL b2| ≤ 2 ^ (0 : ℤ) * ulp (Real.log (val x) / baseL b2))
     (he : Log2SpecEnds64 slow) :
-    (∀ x : Binary64, Fin64 x → 0 < val x → Fin64 (lq64F P slow x) ∧
-      |val (lq64F P slow x) - Real.log (val x) / baseL b2| ≤
-        2 ^ (1 : ℤ) * ulp (Real.log (val x) / baseL b2)) ∧ Log2SpecEnds64 (lq64F P slow) := by
-  have hslow : ∀ x : Binary64, ¬ (Fin64 x ∧ 2 ^ (-1022 : ℤ) ≤ val x) → lq64F P slow x = slow x := by
+    (∀ x : Binary64, Fin64 x → 0 < val x → Fin64 (lq64G fast slow x) ∧
+      |val (lq64G fast slow x) - Real.log (val x) / baseL b2| ≤
+        2 ^ (1 : ℤ) * ulp (Real.log (val x) / baseL b2)) ∧ Log2SpecEnds64 (lq64G fast slow) := by
+  have hslow : ∀ x : Binary64, ¬ (Fin64 x ∧ 2 ^ (-1022 : ℤ) ≤ val x) → lq64G fast slow x = slow x := by
     intro x hx
-    unfold lq64F
+    unfold lq64G
     rw [ite_eq_right_iff.2 (fun h => absurd (lq64_cond h) hx)]
   obtain ⟨hz, hneg, hnan, hinf, hninf⟩ := he
   refine ⟨fun x hx hpos => ?_, fun x hx h => ?_, fun x hx h => ?_, fun x hx => ?_, ?_, ?_⟩
   · by_cases hc : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) - wMinN).toNat < wNormW.toNat
-    · have hq : lq64F P slow x = lq64Fast P x := by unfold lq64F; rw [ite_eq_left hc]
+    · have hq : lq64G fast slow x = fast x := by unfold lq64G; rw [ite_eq_left hc]
       rw [hq, zpow_one]
-      exact lq64Fast_spec hI hx (lq64_cond hc).2
-    · have hq : lq64F P slow x = slow x := by unfold lq64F; rw [ite_eq_right hc]
+      exact hf x hx (lq64_cond hc).2
+    · have hq : lq64G fast slow x = slow x := by unfold lq64G; rw [ite_eq_right hc]
       rw [hq]
       obtain ⟨hf, hb⟩ := hs x hx hpos
       refine ⟨hf, hb.trans ?_⟩
@@ -78,15 +83,31 @@ theorem lq64F_spec {b2 : Bool} {P : LQ64Words} {ch cl c0 c1 c2 c3 c4 c5 c6 c7 : 
   · rw [hslow inf64 (fun hc => absurd hc.1 (by decide))]; exact hinf
   · rw [hslow ninf64 (fun hc => absurd hc.1 (by decide))]; exact hninf
 
-/-- **`log2_p1`**: within 2 ulp, with no axiom. -/
-theorem lq64F_log2 {P : LQ64Words} {ch cl c0 c1 c2 c3 c4 c5 c6 c7 : ℚ}
-    (hI : LQ64Inst true P ch cl c0 c1 c2 c3 c4 c5 c6 c7) {slow : Binary64 → Binary64}
-    (hs : Log2Spec64 slow 0) : Log2Spec64 (lq64F P slow) 1 := by
+/-- **Within 2 ulp** of `log_b x`, from a fallback within 1 ulp that keeps the ends. -/
+theorem lq64F_spec {b2 : Bool} {P : LQ64Words} {ch cl c0 c1 c2 c3 c4 c5 c6 c7 : ℚ}
+    (hI : LQ64Inst b2 P ch cl c0 c1 c2 c3 c4 c5 c6 c7) {slow : Binary64 → Binary64}
+    (hs : ∀ x : Binary64, Fin64 x → 0 < val x → Fin64 (slow x) ∧
+      |val (slow x) - Real.log (val x) / baseL b2| ≤ 2 ^ (0 : ℤ) * ulp (Real.log (val x) / baseL b2))
+    (he : Log2SpecEnds64 slow) :
+    (∀ x : Binary64, Fin64 x → 0 < val x → Fin64 (lq64F P slow x) ∧
+      |val (lq64F P slow x) - Real.log (val x) / baseL b2| ≤
+        2 ^ (1 : ℤ) * ulp (Real.log (val x) / baseL b2)) ∧ Log2SpecEnds64 (lq64F P slow) :=
+  lq64G_spec (fun _ hx hn => lq64Fast_spec hI hx hn) hs he
+
+/-- **`log2_p1`** around any fast path: within 2 ulp, with no axiom. -/
+theorem lq64G_log2 {fast slow : Binary64 → Binary64} (hf : LQ64FastOK true fast)
+    (hs : Log2Spec64 slow 0) : Log2Spec64 (lq64G fast slow) 1 := by
   have e : ∀ v : ℝ, Real.log v / baseL true = Real.logb 2 v := fun v => by
     rw [baseL_true]; rfl
   obtain ⟨hs1, he⟩ := hs
-  obtain ⟨h1, h2⟩ := lq64F_spec hI (slow := slow) (fun x hx hp => by rw [e]; exact hs1 x hx hp) he
+  obtain ⟨h1, h2⟩ := lq64G_spec hf (slow := slow) (fun x hx hp => by rw [e]; exact hs1 x hx hp) he
   exact ⟨fun x hx hp => by have := h1 x hx hp; rwa [e] at this, h2⟩
+
+/-- **`log2_p1`**: within 2 ulp, with no axiom. -/
+theorem lq64F_log2 {P : LQ64Words} {ch cl c0 c1 c2 c3 c4 c5 c6 c7 : ℚ}
+    (hI : LQ64Inst true P ch cl c0 c1 c2 c3 c4 c5 c6 c7) {slow : Binary64 → Binary64}
+    (hs : Log2Spec64 slow 0) : Log2Spec64 (lq64F P slow) 1 :=
+  lq64G_log2 (fun _ hx hn => lq64Fast_spec hI hx hn) hs
 
 /-- **`log2_p1`** as a program, around a fallback `f0` (`p0`). -/
 theorem lq64Fn_log2 {P : LQ64Words} {ch cl c0 c1 c2 c3 c4 c5 c6 c7 : ℚ}
