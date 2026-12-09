@@ -139,7 +139,7 @@ structure E2Inst (W : E2Words) (c1 c2 c3 c4 c5 : ℚ) : Prop where
 
 /-! ## The power of two -/
 
-theorem e2Scale_spec (e : ℤ) (he1 : -150 ≤ e) (he2 : e ≤ 128) :
+theorem e2Scale_spec (e : ℤ) (he1 : -150 ≤ e) (he2 : e ≤ 130) :
     Fin64 (ExecFloat.Binary.ofNatBits ((e + 1023).toNat * 2 ^ 52) : Binary64) ∧
       val (ExecFloat.Binary.ofNatBits ((e + 1023).toNat * 2 ^ 52) : Binary64) = 2 ^ e := by
   have hlt : (e + 1023).toNat * 2 ^ 52 < 2 ^ 64 := by omega
@@ -205,7 +205,7 @@ set_option maxHeartbeats 4000000 in
 /-- **The core** of the kernel: from a word `w` holding `k` (as the word of `SH + k/64`) and a
 finite `r` with `|r| ≤ 1/127`, the result is within `3·2^-53·2^(k/64 + r)` of `2^(k/64 + r)`. -/
 theorem e2Core_spec {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hI : E2Inst W c1 c2 c3 c4 c5)
-    {w : ℕ} (hw : w < 2 ^ 64) {k : ℤ} (hk1 : -9600 ≤ k) (hk2 : k ≤ 8192)
+    {w : ℕ} (hw : w < 2 ^ 64) {k : ℤ} (hk1 : -9600 ≤ k) (hk2 : k ≤ 8320)
     (hbits : (w : ℤ) % 4503599627370496 = 2251799813685248 + k)
     {r : Binary64} (hrf : Fin64 r) (hra : |val r| ≤ 1 / 127) :
     Fin64 (e2CoreF W (BitVec.ofNat 64 w) r) ∧
@@ -227,12 +227,12 @@ theorem e2Core_spec {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hI : E2Inst W c1 c2 c3
     unfold e2ScaleF; rw [hsc]
   -- te = t·2^e, exactly
   have h2e : (0 : ℝ) < 2 ^ e := zpow_pos (by norm_num) e
-  have h2e1 : (2 : ℝ) ^ e ≤ 2 ^ (128 : ℤ) := zpow_le_zpow_right₀ (by norm_num) he2
+  have h2e1 : (2 : ℝ) ^ e ≤ 2 ^ (130 : ℤ) := zpow_le_zpow_right₀ (by norm_num) he2
   have h2e0 : (2 : ℝ) ^ (-150 : ℤ) ≤ 2 ^ e := zpow_le_zpow_right₀ (by norm_num) he1
   set sc : Binary64 := ExecFloat.Binary.ofNatBits ((e + 1023).toNat * 2 ^ 52) with hscd
   have htef : Fin64 (t * sc) := mul_fin htf hscf (by
     rw [hscv, abs_mul, abs_of_pos h2e, abs_of_pos (by linarith)]
-    calc v * 2 ^ e ≤ 2 * 2 ^ (128 : ℤ) := mul_le_mul ht2.le h2e1 h2e.le (by norm_num)
+    calc v * 2 ^ e ≤ 2 * 2 ^ (130 : ℤ) := mul_le_mul ht2.le h2e1 h2e.le (by norm_num)
       _ ≤ 2 ^ (1023 : ℤ) := by norm_num)
   have hgr : OnGrid (val t * val sc) := by
     rw [hscv]
@@ -241,10 +241,10 @@ theorem e2Core_spec {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hI : E2Inst W c1 c2 c3
     rw [mul_exact htef hgr, hscv]
   set A := v * 2 ^ e with hAd
   have hA0 : 0 < A := by positivity
-  have hA1 : A ≤ 2 ^ (129 : ℤ) := by
+  have hA1 : A ≤ 2 ^ (131 : ℤ) := by
     rw [hAd]
-    calc v * 2 ^ e ≤ 2 * 2 ^ (128 : ℤ) := mul_le_mul ht2.le h2e1 h2e.le (by norm_num)
-      _ = 2 ^ (129 : ℤ) := by norm_num
+    calc v * 2 ^ e ≤ 2 * 2 ^ (130 : ℤ) := mul_le_mul ht2.le h2e1 h2e.le (by norm_num)
+      _ = 2 ^ (131 : ℤ) := by norm_num
   have hA2 : 2 ^ (-150 : ℤ) ≤ A := by
     rw [hAd]; calc (2 : ℝ) ^ (-150 : ℤ) = 1 * 2 ^ (-150 : ℤ) := by ring
       _ ≤ v * 2 ^ e := mul_le_mul ht1 h2e0 (by positivity) (by linarith)
@@ -297,9 +297,9 @@ theorem e2Core_spec {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hI : E2Inst W c1 c2 c3
   have hqa : |val q| ≤ 1 / 89 := by
     have := abs_le_of_sub hq; norm_num at this hQ ⊢; linarith
   -- tq = te·q, y = te + tq
-  have hAq : |A * val q| ≤ 2 ^ (129 : ℤ) := by
+  have hAq : |A * val q| ≤ 2 ^ (131 : ℤ) := by
     rw [abs_mul, abs_of_pos hA0]
-    calc A * |val q| ≤ 2 ^ (129 : ℤ) * 1 := mul_le_mul hA1 (hqa.trans (by norm_num))
+    calc A * |val q| ≤ 2 ^ (131 : ℤ) * 1 := mul_le_mul hA1 (hqa.trans (by norm_num))
           (abs_nonneg _) (by positivity)
       _ = _ := by ring
   have hAq' : |val (t * sc) * val q| ≤ 2 ^ (1023 : ℤ) := by
@@ -307,20 +307,20 @@ theorem e2Core_spec {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hI : E2Inst W c1 c2 c3
   have htqf : Fin64 (t * sc * q) := mul_fin htef hqf hAq'
   have etq : |val (t * sc * q) - A * val q| ≤ u * |A * val q| + η := by
     rw [mul_val htqf, htev]; exact roundAt_err _
-  have htqa : |val (t * sc * q)| ≤ 2 ^ (131 : ℤ) := by
+  have htqa : |val (t * sc * q)| ≤ 2 ^ (133 : ℤ) := by
     have := abs_le_of_sub etq
-    have h1 : u * |A * val q| ≤ 2 ^ (129 : ℤ) := by
+    have h1 : u * |A * val q| ≤ 2 ^ (131 : ℤ) := by
       have hu1 : u ≤ 1 := by norm_num
       calc u * |A * val q| ≤ 1 * |A * val q| :=
             mul_le_mul_of_nonneg_right hu1 (abs_nonneg _)
-        _ ≤ 2 ^ (129 : ℤ) := by rw [one_mul]; exact hAq
+        _ ≤ 2 ^ (131 : ℤ) := by rw [one_mul]; exact hAq
     have h2 : η ≤ 1 := by norm_num
-    have : (2 : ℝ) ^ (129 : ℤ) + 2 ^ (129 : ℤ) + 1 ≤ 2 ^ (131 : ℤ) := by norm_num
+    have : (2 : ℝ) ^ (131 : ℤ) + 2 ^ (131 : ℤ) + 1 ≤ 2 ^ (133 : ℤ) := by norm_num
     linarith
   have hyf : Fin64 (t * sc + t * sc * q) := add_fin htef htqf (by
     rw [htev]; refine (abs_add_le _ _).trans ?_
     rw [abs_of_pos hA0]
-    have : (2 : ℝ) ^ (129 : ℤ) + 2 ^ (131 : ℤ) ≤ 2 ^ (1023 : ℤ) := by norm_num
+    have : (2 : ℝ) ^ (131 : ℤ) + 2 ^ (133 : ℤ) ≤ 2 ^ (1023 : ℤ) := by norm_num
     linarith)
   have ey : |val (t * sc + t * sc * q) - (A + val (t * sc * q))| ≤
       u * |A + val (t * sc * q)| + η := by
@@ -360,7 +360,7 @@ theorem e2Ker_spec {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hI : E2Inst W c1 c2 c3 
   have hX : F32.val x = (k : ℝ) / 64 + val (extF x - (extF x + f64w wSH - f64w wSH)) := by
     rw [hrv]; ring
   rw [hX]
-  exact e2Core_spec hI (toNatBits_lt64 _) hk1 hk2 hbits hrf
+  exact e2Core_spec hI (toNatBits_lt64 _) hk1 (hk2.trans (by norm_num)) hbits hrf
     (by rw [hrv]; exact hkX.trans (by norm_num))
 
 end Mathri.Exp2

@@ -1,6 +1,6 @@
 /-
 The reduction of the binary32 `exp` kernel (`Mathri.Exp.efKerF`): for a finite binary32 `x` with
-`-150 < x/log 2 < 128`,
+`-150 < x/log 2 < 130`,
 
     t = x·IH                    exactly (24 + 29 bits)
     s = t + SH                  is SH + k/64 with |t - k/64| ≤ 1/128 (`SH = 1.5·2^46`)
@@ -125,8 +125,8 @@ theorem ef_t {E : EfWords} {n : ℕ} {il : ℚ} (hI : EfRedInst E n il) {x : Bin
 set_option maxHeartbeats 2000000 in
 /-- **The reduction.** -/
 theorem ef_red {E : EfWords} {n : ℕ} {il : ℚ} (hI : EfRedInst E n il) {x : Binary32}
-    (hx : F32.Fin32 x) (hlo : -150 < F32.val x / Real.log 2) (hhi : F32.val x / Real.log 2 < 128) :
-    ∃ k : ℤ, -9600 ≤ k ∧ k ≤ 8192 ∧
+    (hx : F32.Fin32 x) (hlo : -150 < F32.val x / Real.log 2) (hhi : F32.val x / Real.log 2 < 130) :
+    ∃ k : ℤ, -9600 ≤ k ∧ k ≤ 8320 ∧
       Fin64 (extF x * f64w E.wIH - (extF x * f64w E.wIH + f64w wSH - f64w wSH) +
         extF x * f64w E.wIL) ∧
       |val (extF x * f64w E.wIH - (extF x * f64w E.wIH + f64w wSH - f64w wSH) +
@@ -148,7 +148,7 @@ theorem ef_red {E : EfWords} {n : ℕ} {il : ℚ} (hI : EfRedInst E n il) {x : B
     have : (Mathri.Real.ln2Hi : ℝ) ≤ 7 / 10 := by unfold Mathri.Real.ln2Hi; norm_num
     linarith
   -- `|x| ≤ 105`
-  have hX1 : X < 128 * L := by
+  have hX1 : X < 130 * L := by
     have := (div_lt_iff₀ hL0).1 hhi; linarith
   have hX2 : -150 * L < X := by
     have := (lt_div_iff₀ hL0).1 hlo; linarith
@@ -196,8 +196,8 @@ theorem ef_red {E : EfWords} {n : ℕ} {il : ℚ} (hI : EfRedInst E n il) {x : B
   have hk0lo : -9601 < k0 := by
     have : (-9601 : ℝ) < k0 := by linarith
     exact_mod_cast this
-  have hk0hi : k0 < 8193 := by
-    have : (k0 : ℝ) < 8193 := by linarith
+  have hk0hi : k0 < 8321 := by
+    have : (k0 : ℝ) < 8321 := by linarith
     exact_mod_cast this
   have hg : OnGrid (SH + k0 / 64) := by
     refine ⟨6755399441055744 + k0, -6, ?_, ?_, by norm_num⟩
@@ -228,9 +228,9 @@ theorem ef_red {E : EfWords} {n : ℕ} {il : ℚ} (hI : EfRedInst E n il) {x : B
     have : (-9601 : ℝ) < k := by have := (abs_le.1 hkT).2; linarith
     have : (-9601 : ℤ) < k := by exact_mod_cast this
     omega
-  have hk2 : k ≤ 8192 := by
-    have : (k : ℝ) < 8193 := by have := (abs_le.1 hkT).1; linarith
-    have : k < (8193 : ℤ) := by exact_mod_cast this
+  have hk2 : k ≤ 8320 := by
+    have : (k : ℝ) < 8321 := by have := (abs_le.1 hkT).1; linarith
+    have : k < (8321 : ℤ) := by exact_mod_cast this
     omega
   -- kd = s - SH = k/64, exactly
   have hkg : OnGrid ((k : ℝ) / 64) :=
@@ -242,7 +242,7 @@ theorem ef_red {E : EfWords} {n : ℕ} {il : ℚ} (hI : EfRedInst E n il) {x : B
     · have : (-9600 : ℝ) ≤ k := by exact_mod_cast hk1
       have : (0 : ℝ) < 2 ^ (1023 : ℕ) := by positivity
       norm_num; linarith
-    · have : (k : ℝ) ≤ 8192 := by exact_mod_cast hk2
+    · have : (k : ℝ) ≤ 8320 := by exact_mod_cast hk2
       norm_num; linarith)
   have hkdv : val (t + f64w wSH - f64w wSH) = k / 64 := by
     have : val (t + f64w wSH) - val (f64w wSH) = k / 64 := by rw [hsk, hSv, hSHd]; ring
