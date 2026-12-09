@@ -312,4 +312,23 @@ structure Fn1D where
 /-- Run a one-argument binary64 function. -/
 def Fn1D.run (f : Fn1D) (x : Binary64) : Binary64 := f.body.eval (.cons x .nil)
 
+/-- A function of two binary32 arguments returning binary32: the shape of a `hypotf`. The body
+sees `y` as `var .zero` and `x` as `var (.succ .zero)`, as a `call` binds its parameters. -/
+structure Fn2 where
+  /-- C identifier of the function. -/
+  name : String
+  body : Exp [.f32, .f32] .f32
+
+/-- Run a two-argument function. -/
+def Fn2.run (f : Fn2) (x y : Binary32) : Binary32 := f.body.eval (.cons y (.cons x .nil))
+
+/-- A function of two binary64 arguments returning binary64: the shape of a `hypot`. -/
+structure Fn2D where
+  /-- C identifier of the function. -/
+  name : String
+  body : Exp [.f64, .f64] .f64
+
+/-- Run a two-argument binary64 function. -/
+def Fn2D.run (f : Fn2D) (x y : Binary64) : Binary64 := f.body.eval (.cons y (.cons x .nil))
+
 end Mathri.IR

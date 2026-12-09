@@ -861,17 +861,18 @@ def headerTypes : String := Id.run do
     out := out ++ s!"typedef double mathri_f64x{L} __attribute__((vector_size({8 * L})));\n"
   return out
 
-/-- The definition of a public vector function `rty name(rty x)` on `L` lanes, behind the
-rounding-mode guard (`guarded`), whose argument `x` and result are of type `t` (`f32` or `f64`),
-preceded by the functions it calls that `funs` does not hold yet. -/
-def defn {Γ : List Ty} {t : Ty} (L : Nat) (rty name : String) (body : Exp Γ t)
-    (ns : List (List String)) (funs : Funs) : Except String (Printed × Funs) := do
+/-- The definition of a public vector function `rty name(rty x, …)` on `L` lanes of the
+parameters `ps`, behind the rounding-mode guard (`guarded`), whose arguments and result are of type
+`t` (`f32` or `f64`), preceded by the functions it calls that `funs` does not hold yet. The body's
+context holds the parameters last to first, as in `Mathri.Emit.defn`. -/
+def defn {Γ : List Ty} {t : Ty} (L : Nat) (rty name : String) (ps : List String) (body : Exp Γ t)
+    (funs : Funs) : Except String (Printed × Funs) := do
   let e ← elem t
-  let ((lines, r), st) ← (expr L none body ns).run { funs }
+  let ((lines, r), st) ← (expr L none body (ps.reverse.map fun p => [p ++ "v"])).run { funs }
   let x ← (one r).run' st
-  let lines := #[s!"const mv_{e}x{L} xv = mv_in_{e}x{L}(x);"] ++ st.tabs.map (·.2.2) ++ pool st.vk ++
-    lines.push s!"return mv_out_{e}x{L}({x});"
-  return (⟨newFuns st.funs funs.size, guarded rty name rty lines⟩, st.funs)
+  let lines := (ps.map fun p => s!"const mv_{e}x{L} {p}v = mv_in_{e}x{L}({p});").toArray ++
+    st.tabs.map (·.2.2) ++ pool st.vk ++ lines.push s!"return mv_out_{e}x{L}({x});"
+  return (⟨newFuns st.funs funs.size, guarded rty name rty ps lines⟩, st.funs)
 
 /-- The declaration of `NAME_xL` on binary32 lanes. -/
 def proto1 (name : String) (L : Nat) : String := s!"mathri_f32x{L} {name}_x{L}(mathri_f32x{L} x)"
@@ -881,10 +882,18 @@ def proto1d (name : String) (L : Nat) : String := s!"mathri_f64x{L} {name}_x{L}(
 
 /-- `mathri_f32xL NAME_xL(mathri_f32xL x)`. -/
 def fn1 (L : Nat) (f : Fn1) (funs : Funs := #[]) : Except String (Printed × Funs) :=
-  defn L s!"mathri_f32x{L}" s!"{f.name}_x{L}" f.body [["xv"]] funs
+  defn L s!"mathri_f32x{L}" s!"{f.name}_x{L}" (params 1) f.body funs
 
 /-- `mathri_f64xL NAME_xL(mathri_f64xL x)`. -/
 def fn1d (L : Nat) (f : Fn1D) (funs : Funs := #[]) : Except String (Printed × Funs) :=
-  defn L s!"mathri_f64x{L}" s!"{f.name}_x{L}" f.body [["xv"]] funs
+  defn L s!"mathri_f64x{L}" s!"{f.name}_x{L}" (params 1) f.body funs
+
+/-- `mathri_f32xL NAME_xL(mathri_f32xL x, mathri_f32xL y)`. -/
+def fn2 (L : Nat) (f : Fn2) (funs : Funs := #[]) : Except String (Printed × Funs) :=
+  defn L s!"mathri_f32x{L}" s!"{f.name}_x{L}" (params 2) f.body funs
+
+/-- `mathri_f64xL NAME_xL(mathri_f64xL x, mathri_f64xL y)`. -/
+def fn2d (L : Nat) (f : Fn2D) (funs : Funs := #[]) : Except String (Printed × Funs) :=
+  defn L s!"mathri_f64x{L}" s!"{f.name}_x{L}" (params 2) f.body funs
 
 end Mathri.Emit.Vec

@@ -697,18 +697,24 @@ static inline __attribute__((always_inline)) double mathri_sqrt(double a) {
 def usesFma (text : String) : Bool :=
   (text.splitOn "__builtin_fma").length > 1 || (text.splitOn "mv_fma_").length > 1
 
-/-- A program `rty name(aty x)` with body `lines` (`MATHRI_IMPL`: static unless the tests ask for
-it), behind the rounding-mode guard: a cold `name__rn` sets round-to-nearest around a second call,
-and the empty `asm` statements keep the computation between the mode's change and its
-restoration. -/
-def guarded (rty name aty : String) (lines : Array String) : String :=
-  s!"#if MATHRI_RM_GUARD\nMATHRI_IMPL {rty} {name}({aty} x);\n" ++
-  s!"static __attribute__((noinline, cold)) {rty} {name}__rn({aty} x) \{\n" ++
-  "  mathri_rm_t c = mathri_rm_set_rn();\n  __asm__ volatile(\"\" : \"+m\"(x));\n" ++
-  s!"  {rty} r = {name}(x);\n" ++
+/-- The parameter names of a program of `n` arguments: `x`, or `x`, `y`. -/
+def params (n : Nat) : List String := if n = 1 then ["x"] else ["x", "y"]
+
+/-- A program `rty name(aty x, …)` of the parameters `ps` with body `lines` (`MATHRI_IMPL`: static
+unless the tests ask for it), behind the rounding-mode guard: a cold `name__rn` sets
+round-to-nearest around a second call, and the empty `asm` statements keep the computation between
+the mode's change and its restoration. -/
+def guarded (rty name aty : String) (ps : List String) (lines : Array String) : String :=
+  let decl := ", ".intercalate (ps.map (s!"{aty} " ++ ·))
+  let args := ", ".intercalate ps
+  s!"#if MATHRI_RM_GUARD\nMATHRI_IMPL {rty} {name}({decl});\n" ++
+  s!"static __attribute__((noinline, cold)) {rty} {name}__rn({decl}) \{\n" ++
+  "  mathri_rm_t c = mathri_rm_set_rn();\n" ++
+  String.join (ps.map (s!"  __asm__ volatile(\"\" : \"+m\"({·}));\n")) ++
+  s!"  {rty} r = {name}({args});\n" ++
   "  __asm__ volatile(\"\" : \"+m\"(r));\n  mathri_rm_restore(c);\n  return r;\n}\n#endif\n" ++
-  s!"MATHRI_IMPL {rty} {name}({aty} x) \{\n" ++
-  s!"#if MATHRI_RM_GUARD\n  if (__builtin_expect(MATHRI_RM_NOT_RN(), 0)) return {name}__rn(x);\n#endif\n" ++
+  s!"MATHRI_IMPL {rty} {name}({decl}) \{\n" ++
+  s!"#if MATHRI_RM_GUARD\n  if (__builtin_expect(MATHRI_RM_NOT_RN(), 0)) return {name}__rn({args});\n#endif\n" ++
   "\n".intercalate (indent lines).toList ++ "\n}\n"
 
 /-- The functions of a file printed so far: `(name, definition)`. -/
@@ -733,20 +739,29 @@ structure Printed where
   helpers : String
   defn : String
 
-/-- The definition of a public function `rty name(rty x)`, behind the rounding-mode guard
-(`guarded`), and the functions it calls that `funs` does not hold yet. -/
-def defn {Γ : List Ty} {t : Ty} (rty name : String) (body : Exp Γ t) (ns : List (List String))
+/-- The definition of a public function `rty name(rty x, …)` of the parameters `ps`, behind the
+rounding-mode guard (`guarded`), and the functions it calls that `funs` does not hold yet. The
+body's context holds the parameters last to first (`var .zero` is the last, as `call` binds them). -/
+def defn {Γ : List Ty} {t : Ty} (rty name : String) (ps : List String) (body : Exp Γ t)
     (funs : Funs) : Except String (Printed × Funs) := do
-  let (lines, st) ← (tail body ns).run { funs }
+  let (lines, st) ← (tail body (ps.reverse.map ([·]))).run { funs }
   let lines := st.tabs.map (·.2.2) ++ skPool st.sk ++ lines
-  return (⟨newFuns st.funs funs.size, guarded rty name rty lines⟩, st.funs)
+  return (⟨newFuns st.funs funs.size, guarded rty name rty ps lines⟩, st.funs)
 
 /-- One `float name(float x)` definition. -/
 def fn1 (f : Fn1) (funs : Funs := #[]) : Except String (Printed × Funs) :=
-  defn "float" f.name f.body [["x"]] funs
+  defn "float" f.name (params 1) f.body funs
 
 /-- One `double name(double x)` definition. -/
 def fn1d (f : Fn1D) (funs : Funs := #[]) : Except String (Printed × Funs) :=
-  defn "double" f.name f.body [["x"]] funs
+  defn "double" f.name (params 1) f.body funs
+
+/-- One `float name(float x, float y)` definition. -/
+def fn2 (f : Fn2) (funs : Funs := #[]) : Except String (Printed × Funs) :=
+  defn "float" f.name (params 2) f.body funs
+
+/-- One `double name(double x, double y)` definition. -/
+def fn2d (f : Fn2D) (funs : Funs := #[]) : Except String (Printed × Funs) :=
+  defn "double" f.name (params 2) f.body funs
 
 end Mathri.Emit

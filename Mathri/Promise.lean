@@ -110,32 +110,51 @@ theorem F64.close_mono {y : Binary64} {v : ℝ} {m n : ℤ}
 
 /-! ## Families and their programs -/
 
-/-- The programs of a family: binary32 or binary64, one argument. -/
+/-- The programs of a family: binary32 or binary64, of one argument or two. -/
 inductive Kind : Type → Type where
   | f32 : Kind IR.Fn1
   | f64 : Kind IR.Fn1D
+  | f32x2 : Kind IR.Fn2
+  | f64x2 : Kind IR.Fn2D
 
 namespace Kind
 
 def name : {Fn : Type} → Kind Fn → Fn → String
   | _, .f32, f => f.name
   | _, .f64, f => f.name
+  | _, .f32x2, f => f.name
+  | _, .f64x2, f => f.name
 
 def hasFma : {Fn : Type} → Kind Fn → Fn → Bool
   | _, .f32, f => f.body.hasFma
   | _, .f64, f => f.body.hasFma
+  | _, .f32x2, f => f.body.hasFma
+  | _, .f64x2, f => f.body.hasFma
 
 def is64 : {Fn : Type} → Kind Fn → Bool
-  | _, .f32 => false
-  | _, .f64 => true
+  | _, .f32 | _, .f32x2 => false
+  | _, .f64 | _, .f64x2 => true
+
+/-- The number of arguments. -/
+def arity : {Fn : Type} → Kind Fn → Nat
+  | _, .f32 | _, .f64 => 1
+  | _, .f32x2 | _, .f64x2 => 2
 
 def asFn1 : {Fn : Type} → Kind Fn → Fn → Option IR.Fn1
   | _, .f32, f => some f
-  | _, .f64, _ => none
+  | _, _, _ => none
 
 def asFn1D : {Fn : Type} → Kind Fn → Fn → Option IR.Fn1D
-  | _, .f32, _ => none
   | _, .f64, f => some f
+  | _, _, _ => none
+
+def asFn2 : {Fn : Type} → Kind Fn → Fn → Option IR.Fn2
+  | _, .f32x2, f => some f
+  | _, _, _ => none
+
+def asFn2D : {Fn : Type} → Kind Fn → Fn → Option IR.Fn2D
+  | _, .f64x2, f => some f
+  | _, _, _ => none
 
 end Kind
 

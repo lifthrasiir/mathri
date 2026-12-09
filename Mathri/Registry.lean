@@ -272,4 +272,14 @@ def progs64 (fma : Bool) : List (IR.Fn1D × Acc) :=
   fams.flatMap fun φ => (φ.ladder ++ φ.work).filterMap fun m =>
     (m.run fma).bind fun i => (φ.F.progs.asFn1D i.fn).map (·, i.acc)
 
+/-- Every program of two arguments `mathri-emit` prints, binary32, as `progs32`. -/
+def progs32x2 (fma : Bool) : List (IR.Fn2 × Acc) :=
+  fams.flatMap fun φ => (φ.ladder ++ φ.work).filterMap fun m =>
+    (m.run fma).bind fun i => (φ.F.progs.asFn2 i.fn).map (·, i.acc)
+
+/-- Every program of two arguments `mathri-emit` prints, binary64, as `progs64`. -/
+def progs64x2 (fma : Bool) : List (IR.Fn2D × Acc) :=
+  fams.flatMap fun φ => (φ.ladder ++ φ.work).filterMap fun m =>
+    (m.run fma).bind fun i => (φ.F.progs.asFn2D i.fn).map (·, i.acc)
+
 end Mathri.Registry
