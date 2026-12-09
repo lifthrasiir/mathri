@@ -214,6 +214,7 @@ import Mathri.F64.Bits
 import Mathri.F64.Cvt
 import Mathri.F64.EFT
 import Mathri.F64.FastSum
+import Mathri.F64.Next
 import Mathri.F64.Ops
 import Mathri.F64.Ovf
 import Mathri.F64.PiDist

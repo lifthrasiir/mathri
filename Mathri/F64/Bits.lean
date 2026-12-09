@@ -1,6 +1,7 @@
 /-
 Decoding a binary64 word, as `Mathri.F32.Bits` does for binary32: the real value of a finite word
-from its fields, and the low bits of a word that holds an integer of the binade `[2^52, 2^53)`.
+from its fields, and the low bits of a word that holds an integer of the binade `[2^52, 2^53)`;
+a word below `2^52` is `n·2^-1074` (`val_sub_word`).
 -/
 import Mathri.F64.Ops
 
@@ -283,5 +284,42 @@ theorem toNatBits_mod_normal (t : Binary64) (hfin : ExecFloat.Binary.isFinite t 
   push_cast
   omega
 
+/-- A nonnegative word with a zero exponent field: `n·2^-1074`. -/
+theorem model_toReal_sub (x : Model fmt) (he : x.expField = 0) (hs : x.signBit = false) :
+    x.toReal = (x.fracField : ℝ) * 2 ^ (-1074 : ℤ) := by
+  have h2047 : fmt.expAllOnesNat = 2047 := by decide
+  have hms : FloatFormat.ieeeMinSubnormalExponent fmt = -1074 := by decide
+  rw [Model.toReal_eq, Model.toDyadic?, if_pos fmt_ieee, Model.ieeeToDyadic?]
+  have hc : (Model.IEEE.isNaN x || Model.IEEE.isInfinite x) = false := by
+    simp only [Model.IEEE.isNaN, Model.IEEE.isInfinite, h2047, he]; simp
+  rw [hc]
+  simp only [Bool.false_eq_true, ite_false, he, hms, beq_self_eq_true, ite_true]
+  cases hz : (x.fracField == 0)
+  · simp only [Bool.false_eq_true, ite_false]
+    rw [Model.Dyadic.toReal_mk]
+    simp only [bpow, binaryRadix, Radix.toReal, hs, Bool.false_eq_true, ite_false, one_mul]
+    norm_num
+  · simp only [ite_true]
+    rw [Model.Dyadic.toReal_mk]
+    have : x.fracField = 0 := by simpa using hz
+    simp [this]
+
+/-- The word `n < 2^52`, zero or subnormal: `n·2^-1074`. -/
+theorem val_sub_word {n : ℕ} (hn : n < 2 ^ 52) :
+    Fin64 (ExecFloat.Binary.ofNatBits n : Binary64) ∧
+      val (ExecFloat.Binary.ofNatBits n : Binary64) = (n : ℝ) * 2 ^ (-1074 : ℤ) := by
+  have ht : ExecFloat.Binary.toNatBits (ExecFloat.Binary.ofNatBits n : Binary64) = n :=
+    ExecFloat.Binary.toNatBits_ofNatBits_of_lt (format := fmt) n
+      (by rw [show fmt.bitWidth = 64 by decide]; omega)
+  have hf : Fin64 (ExecFloat.Binary.ofNatBits n : Binary64) := by
+    unfold Fin64; rw [fin_iff_word64, ht]; omega
+  refine ⟨hf, ?_⟩
+  obtain ⟨m, hm⟩ : ∃ m : Model fmt, ExecFloat.Binary.toModel (ExecFloat.Binary.ofNatBits n : Binary64) = m :=
+    ⟨_, rfl⟩
+  have hb : n = m.bits.toNat := by rw [← ht, ← hm]; rfl
+  have hv : val (ExecFloat.Binary.ofNatBits n : Binary64) = m.toReal := by rw [← hm]; rfl
+  obtain ⟨hs, hE, hF⟩ := fields_of_word m
+  rw [hv, model_toReal_sub m (by rw [hE, ← hb]; omega) (by rw [hs, ← hb]; simp; omega), hF, ← hb,
+    Nat.mod_eq_of_lt hn]
 
 end Mathri.F64

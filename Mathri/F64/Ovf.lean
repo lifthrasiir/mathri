@@ -1,7 +1,7 @@
 /-
 Binary64 operations up to the largest finite value: a product of finite operands no larger than
 it is finite (`mul_fin_max`), and a nonnegative sum is either finite and `RN(a + b)`, or `+∞`,
-and then the exact sum is beyond it (`add_ovf`).
+and then the exact sum is beyond it (`add_ovf`); likewise a positive product (`mul_ovf`).
 -/
 import Mathri.F64.EFT
 
@@ -82,6 +82,52 @@ theorem add_ovf {a b : Binary64} (ha : Fin64 a) (hb : Fin64 b) (h0 : 0 ≤ val a
     have ho := (Model.roundDyadic_spec fmt d).2 (lt_of_not_ge hle)
     rw [dyadic_neg_false d hpos] at ho
     rw [← ExecFloat.Binary.ofModel_toModel (a + b), hd, ho]
+    decide
+
+/-- A nonzero product of finite operands is one rounding of an exact dyadic. -/
+theorem mul_dyadic {a b : Binary64} (ha : Fin64 a) (hb : Fin64 b) (h0 : val a * val b ≠ 0) :
+    ∃ d : FloatLib.Numerics.Dyadic, ExecFloat.Binary.toModel (a * b) = Model.roundDyadic fmt d ∧
+      d.toReal = val a * val b := by
+  obtain ⟨dx, hdx⟩ := Model.exists_toDyadic?_of_isFinite ha
+  obtain ⟨dy, hdy⟩ := Model.exists_toDyadic?_of_isFinite hb
+  have hv := Model.toReal_mulDyadic_of_toDyadic?_some hdx hdy
+  have hva : Model.toReal (ExecFloat.Binary.toModel a) * Model.toReal (ExecFloat.Binary.toModel b) =
+      val a * val b := rfl
+  rw [hva] at hv
+  have hs : (dx.significand == 0 || dy.significand == 0) = false := by
+    by_contra hc
+    simp only [Bool.not_eq_false, Bool.or_eq_true, beq_iff_eq] at hc
+    apply h0
+    rw [← hv]
+    rcases hc with hc | hc <;> simp [Dyadic.toReal, hc]
+  refine ⟨_, ?_, hv⟩
+  rw [ExecFloat.Binary.toModel_hMul, Model.Proof.mul_eq_spec]
+  simp only [Model.Spec.mul, hdx, hdy, hs, Bool.false_eq_true, ↓reduceIte]
+  rfl
+
+set_option maxRecDepth 8000 in
+/-- **Multiplication up to overflow**, for a positive product. -/
+theorem mul_ovf {a b : Binary64} (ha : Fin64 a) (hb : Fin64 b) (h0 : 0 < val a * val b) :
+    (Fin64 (a * b) ∧ val (a * b) = Model.roundAt fmt (val a * val b)) ∨
+      (a * b = ExecFloat.Binary.ofNatBits 0x7ff0000000000000 ∧
+        (Model.posMaxFinite fmt).toReal < val a * val b) := by
+  obtain ⟨d, hd, hdv⟩ := mul_dyadic ha hb h0.ne'
+  by_cases hle : |Model.roundAt fmt d.toReal| ≤ (Model.posMaxFinite fmt).toReal
+  · obtain ⟨h1, -⟩ := (Model.roundDyadic_spec fmt d).1 hle
+    have hf : Fin64 (a * b) := by
+      unfold Fin64 ExecFloat.Binary.isFinite; rw [hd]; exact h1
+    exact .inl ⟨hf, mul_val hf⟩
+  · right
+    have hgt : (Model.posMaxFinite fmt).toReal < val a * val b := by
+      by_contra hc
+      have := Model.roundAt_mono fmt (not_lt.1 hc)
+      rw [roundAt_posMax] at this
+      exact hle (by rw [hdv, abs_of_nonneg (roundAt_nonneg h0.le)]; exact this)
+    refine ⟨?_, hgt⟩
+    have hpos : 0 < d.toReal := by rw [hdv]; exact h0
+    have ho := (Model.roundDyadic_spec fmt d).2 (lt_of_not_ge hle)
+    rw [dyadic_neg_false d hpos] at ho
+    rw [← ExecFloat.Binary.ofModel_toModel (a * b), hd, ho]
     decide
 
 end Mathri.F64
