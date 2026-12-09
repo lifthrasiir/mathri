@@ -333,6 +333,12 @@ def acos : Fam where
     memV Atan.ofAcosCR Atan.F64.CR.Inst.acos_cr Atan.F64.CR.Inst.acos_cr_spmd
       Atan.F64.CR.Inst.acos_crNoFma Atan.F64.CR.Inst.acos_crNoFma_spmd]
 
+/-- No public names until `sinh_cr`: `sinh_p0` is a work version. -/
+def sinh : Fam where
+  F := Sinh.sinh
+  ladder := []
+  work := [sole Sinh.ofSinh Sinh.F64.Inst.sinh_p0]
+
 /-- No public names until `cosh_cr`: `cosh_p0` is a work version. -/
 def cosh : Fam where
   F := Sinh.cosh
@@ -350,7 +356,7 @@ def fams : List Fam :=
   [sinf, cosf, tanf, sinpif, cospif, tanpif, exp2f, expf, log2f, logf, hypotf, atanf, asinf, acosf,
    atan2f, sinhf, coshf, tanhf, asinhf, acoshf, atanhf,
    sin, cos, tan, sinpi, cospi, tanpi, exp2, exp, log2, log, hypot, atan, asin, acos,
-   cosh, asinh]
+   sinh, cosh, asinh]
 
 /-- The binary32 `sin` programs on a domain `|x| ≤ M`: work versions. -/
 def sinfDomain : List Sin.CertifiedSin := [

@@ -8,7 +8,8 @@ it lies above the largest finite value and half its ulp, and the functions retur
 `tanh` is finite everywhere. NaN gives NaN; `±∞` give `±∞` (`sinh`), `+∞` (`cosh`) and `±1`
 (`tanh`), the limits; the odd functions return `±0` on `±0`.
 
-The binary64 `cosh` has the same promises with `2^1024` for `2^128` (`CoshSpec64`).
+The binary64 `sinh` and `cosh` have the same promises, with `2^1024` for `2^128` (`SinhSpec64`,
+`CoshSpec64`).
 -/
 import Mathri.Exp2.Spec
 
@@ -147,5 +148,39 @@ structure CertifiedCoshCR where
   fn : Mathri.IR.Fn1D
   theorem_ : String
   sound : CoshSpec64CR fn.run
+
+/-- `sinh` past the overflow threshold, on NaN, `±∞` and `±0` (binary64). -/
+def SinhEnds64 (f : Binary64 → Binary64) : Prop :=
+  (∀ x : Binary64, F64.Fin64 x → 2 ^ 1024 ≤ Real.sinh (F64.val x) → f x = Exp2.inf64) ∧
+  (∀ x : Binary64, F64.Fin64 x → Real.sinh (F64.val x) ≤ -2 ^ 1024 → f x = Exp2.ninf64) ∧
+  f Exp2.inf64 = Exp2.inf64 ∧ f Exp2.ninf64 = Exp2.ninf64 ∧
+  (∀ x : Binary64, ExecFloat.Binary.isNaN x = true → ExecFloat.Binary.isNaN (f x) = true) ∧
+  (∀ x : Binary64, F64.Fin64 x → F64.val x = 0 → f x = x)
+
+/-- Within `2^p` binary64 ulp of `sinh x` where `|sinh x| < 2^1024`. -/
+def SinhSpec64 (f : Binary64 → Binary64) (p : ℤ) : Prop :=
+  (∀ x : Binary64, F64.Fin64 x → |Real.sinh (F64.val x)| < 2 ^ 1024 →
+    F64.Fin64 (f x) ∧
+      |F64.val (f x) - Real.sinh (F64.val x)| ≤ 2 ^ p * F64.ulp (Real.sinh (F64.val x))) ∧
+  SinhEnds64 f
+
+/-- Correct rounding: `RN(sinh x)` where `|sinh x| < 2^1024`. -/
+def SinhSpec64CR (f : Binary64 → Binary64) : Prop :=
+  (∀ x : Binary64, F64.Fin64 x → |Real.sinh (F64.val x)| < 2 ^ 1024 →
+    F64.Fin64 (f x) ∧
+      F64.val (f x) = Formats.BinaryInterchange.Model.roundAt F64.fmt (Real.sinh (F64.val x))) ∧
+  SinhEnds64 f
+
+/-- A binary64 MathriIR function together with its `SinhSpec64`. -/
+structure CertifiedSinh where
+  fn : Mathri.IR.Fn1D
+  p : ℤ
+  theorem_ : String
+  sound : SinhSpec64 fn.run p
+
+structure CertifiedSinhCR where
+  fn : Mathri.IR.Fn1D
+  theorem_ : String
+  sound : SinhSpec64CR fn.run
 
 end Mathri.Sinh

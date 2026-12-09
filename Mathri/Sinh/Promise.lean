@@ -1,5 +1,5 @@
 /-
-The `sinhf`, `coshf`, `tanhf` and `cosh` families (`Mathri.Promise`).
+The `sinhf`, `coshf`, `tanhf`, `sinh` and `cosh` families (`Mathri.Promise`).
 -/
 import Mathri.Sinh.Spec
 import Mathri.Promise
@@ -111,5 +111,31 @@ def ofCosh (c : CertifiedCosh) : Impl cosh := ⟨c.fn, .p c.p, c.theorem_, none,
 
 def ofCoshCR (c : CertifiedCoshCR) : Impl cosh :=
   ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.cosh_tmd", c.sound, none⟩
+
+/-- The promise of `mathri_sinh_<acc>`. -/
+def sinhPromise (f : IR.Fn1D) : Acc → Prop
+  | .cr => SinhSpec64CR f.run
+  | .p n => SinhSpec64 f.run n
+
+theorem sinhPromise_weaken {f : IR.Fn1D} :
+    ∀ {a b : Acc}, sinhPromise f a → a.le b → sinhPromise f b
+  | .cr, .cr, h, _ => h
+  | .cr, .p _, h, hn => ⟨fun x hx hl => F64.close_of_rn (h.1 x hx hl) hn, h.2⟩
+  | .p _, .p _, h, hmn => ⟨fun x hx hl => F64.close_mono (h.1 x hx hl) hmn, h.2⟩
+  | .p _, .cr, _, h => h.elim
+
+def sinh : Family IR.Fn1D where
+  name := "sinh"
+  progs := .f64
+  promise := sinhPromise
+  weaken := sinhPromise_weaken
+  doc := "for every finite binary64 x with |sinh(x)| < 2^1024, mathri_sinh_pN(x) is finite and
+   within 2^N ulp of sinh(x), and mathri_sinh_cr(x) is sinh(x) correctly rounded to nearest-even;
+   past that it returns +-inf, as do +-inf; +-0 give +-0, NaN gives NaN."
+
+def ofSinh (c : CertifiedSinh) : Impl sinh := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
+
+def ofSinhCR (c : CertifiedSinhCR) : Impl sinh :=
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.sinh_tmd", c.sound, none⟩
 
 end Mathri.Sinh
