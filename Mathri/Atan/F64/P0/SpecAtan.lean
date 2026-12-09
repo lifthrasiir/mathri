@@ -10,6 +10,8 @@ import Mathri.Atan.Spec
 
 namespace Mathri.Atan
 
+variable {fm : Bool}
+
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 set_option exponentiation.threshold 2000
@@ -25,7 +27,7 @@ theorem sp64_atanK {W : A64Words} (hK : A64KerOK W) {a : Binary64} (fa : Fin64 a
     (ha0 : 1 / 2 ^ 27 ≤ val a) (ha1 : val a < 2 ^ 54)
     (ht : (bits64 a).toNat < wOne64 + 1 → val a ≤ 1)
     (hf : ¬ (bits64 a).toNat < wOne64 + 1 → 1 < val a) :
-    Fin64 (a64AtanK W a) ∧ |val (a64AtanK W a) - Real.arctan (val a)| ≤
+    Fin64 (a64AtanK fm W a) ∧ |val (a64AtanK fm W a) - Real.arctan (val a)| ≤
       ulp (Real.arctan (val a)) := by
   have hA : 0 < val a := lt_of_lt_of_le (by norm_num) ha0
   obtain ⟨fz, vz⟩ := sp64_zero64
@@ -37,7 +39,7 @@ theorem sp64_atanK {W : A64Words} (hK : A64KerOK W) {a : Binary64} (fa : Fin64 a
     exact sp64_out_sum k
   · have h1 := hf h
     obtain ⟨fo, vo⟩ := one64
-    obtain ⟨fqh, fql, hq0, hq1, hql, hQ⟩ := a64DivS_spec fo fz fa (by rw [vo]) (by rw [vz, vo]; norm_num)
+    obtain ⟨fqh, fql, hq0, hq1, hql, hQ⟩ := a64DivS_spec (fm := fm) fo fz fa (by rw [vo]) (by rw [vz, vo]; norm_num)
       (by linarith only [h1]) ha1.le (by rw [vo, le_div_iff₀ hA]; linarith only [ha1])
       (by rw [vo]; exact h1.le)
     rw [vo, vz, add_zero] at hQ
@@ -60,7 +62,7 @@ theorem sp64_atan_huge {a : ℝ} (ha : 2 ^ 54 ≤ a) :
   rw [abs_le]; constructor <;> linarith only [hp'.1, hp'.2, h1, h2, hu]
 
 /-- `atan` on NaN, `±∞` and `±0`. -/
-theorem atan64F_ends (W : A64Words) : AtanEnds64 (atan64F W) := by
+theorem atan64F_ends (W : A64Words) : AtanEnds64 (atan64F fm W) := by
   refine ⟨fun x hx => ?_, ?_, ?_, fun x hx h0 => ?_⟩
   · have h := sp64_nan_word hx
     unfold atan64F; rw [sp64_absW, ite_eq_right_of_eq_false _ _ (eq_false (by omega))]; exact sp64_isNaN_nan
@@ -74,8 +76,8 @@ theorem atan64F_ends (W : A64Words) : AtanEnds64 (atan64F W) := by
     unfold atan64F; rw [sp64_absW, h]; norm_num
 
 /-- **`atan_p0` is faithful**, given the core's contract, with no axiom. -/
-theorem atan64F_faithful {W : A64Words} (hK : A64KerOK W) : AtanSpec64 (atan64F W) 0 := by
-  refine ⟨fun x hx => ?_, atan64F_ends W⟩
+theorem atan64F_faithful {W : A64Words} (hK : A64KerOK W) : AtanSpec64 (atan64F fm W) 0 := by
+  refine ⟨fun x hx => ?_, atan64F_ends (fm := fm) W⟩
   have hfl := sp64_fin_lt hx
   unfold atan64F
   rw [sp64_absW, ite_eq_left_of_eq_true _ _ (eq_true (by omega))]
@@ -91,7 +93,7 @@ theorem atan64F_faithful {W : A64Words} (hK : A64KerOK W) : AtanSpec64 (atan64F 
     rw [sp64_absW] at fa ta va
     have hb : (bits64 (d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))).toNat =
         ExecFloat.Binary.toNatBits x % 2 ^ 63 := by rw [sp64_bits, ta]
-    have hm := sp64_atanK hK fa
+    have hm := sp64_atanK (fm := fm) hK fa
       (by rw [va, ← sp64_wa_at]; exact sp64_le (by norm_num) (by omega))
       (by rw [va, ← sp64_wa_huge]; exact sp64_lt hn h1)
       (fun h => by

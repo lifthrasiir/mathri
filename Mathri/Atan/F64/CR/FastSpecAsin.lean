@@ -10,6 +10,8 @@ import Mathri.Atan.F64.CR.FastSpecLoHi
 
 namespace Mathri.Atan
 
+variable {fm : Bool}
+
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 set_option exponentiation.threshold 2000
@@ -19,21 +21,21 @@ theorem fk_asinF {W : A64CRWords} (hK : A64K2OK W) {a : Binary64} (fa : Fin64 a)
     (ha0 : 1 / 2 ^ 26 ≤ val a) (ha1 : val a < 1)
     (ht : (bits64 a).toNat < wISq2 → val a ≤ 1592262918131443 / 2 ^ 51)
     (hf : ¬ (bits64 a).toNat < wISq2 → 6369051672525773 / 2 ^ 53 ≤ val a) :
-    ZivIn (a64AsinF W a) (Real.arcsin (val a)) := by
+    ZivIn (a64AsinF fm W a) (Real.arcsin (val a)) := by
   have hA : 0 < val a := lt_of_lt_of_le (by norm_num) ha0
   unfold a64AsinF
   split_ifs with h
-  · have k := fk_klo hK fa (le_trans (by norm_num) ha0) (ht h)
+  · have k := fk_klo (fm := fm) hK fa (le_trans (by norm_num) ha0) (ht h)
     rw [Mathri.Real.arcsin_eq_atan_div hA.le ha1]
     exact fk_zin_sum k
-  · have k := fk_khi hK fa (hf h) ha1
+  · have k := fk_khi (fm := fm) hK fa (hf h) ha1
     obtain ⟨f1, f2, h3, h4, h5, h6⟩ := sp64_PI2_ok
     rw [Mathri.Real.arcsin_eq_pi_div_two_sub hA]
     exact fk_zin_sub k f1 f2 h3 h4 h5 h6 sp64_pi_ge (by linarith only [Real.pi_le_four])
 
 /-- Off `[-1, 1]` and on NaNs, a NaN. -/
 theorem asin64CRF_nan (W : A64CRWords) (acc : BitVec 64 → Binary64) :
-    ArcNaN64 (asin64CRF W acc) := by
+    ArcNaN64 (asin64CRF fm W acc) := by
   intro x hx
   unfold asin64CRF
   rw [sp64_absW]
@@ -46,8 +48,8 @@ theorem asin64CRF_nan (W : A64CRWords) (acc : BitVec 64 → Binary64) :
 theorem asin64CRF_spec {W : A64CRWords} (hI : A64CRInst W) {acc : BitVec 64 → Binary64}
     (hacc : ∀ x : Binary64, Fin64 x → 1 / 2 ^ 26 ≤ |val x| → |val x| < 1 →
       Fin64 (acc (bits64 x)) ∧ val (acc (bits64 x)) = Model.roundAt fmt (Real.arcsin (val x))) :
-    AsinSpec64CR (asin64CRF W acc) := by
-  refine ⟨fun x hx hx1 => ?_, asin64CRF_nan W acc, fun x hx h0 => ?_⟩
+    AsinSpec64CR (asin64CRF fm W acc) := by
+  refine ⟨fun x hx hx1 => ?_, asin64CRF_nan (fm := fm) W acc, fun x hx h0 => ?_⟩
   · unfold asin64CRF
     rw [sp64_absW]
     split_ifs with h1 h2 h3
@@ -68,7 +70,7 @@ theorem asin64CRF_spec {W : A64CRWords} (hI : A64CRInst W) {acc : BitVec 64 → 
         rw [← sp64_wa_as]; exact sp64_le (by norm_num) (by omega)
       have hhi : wordAbs (ExecFloat.Binary.toNatBits x % 2 ^ 63) < 1 := by
         rw [← sp64_wa_one]; exact sp64_lt hn h1
-      have hz := fk_asinF (a64K2_ok hI) fa (by rw [va]; exact hlo) (by rw [va]; exact hhi)
+      have hz := fk_asinF (fm := fm) (a64K2_ok hI) fa (by rw [va]; exact hlo) (by rw [va]; exact hhi)
         (fun h => by
           rw [hb] at h; rw [va, ← sp64_wa_isq1]
           exact sp64_le hn (by unfold wISq2 at h ⊢; omega))

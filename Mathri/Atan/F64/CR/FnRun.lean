@@ -6,6 +6,8 @@ import Mathri.Atan.F64.CR.FnEval
 
 namespace Mathri.Atan
 
+variable {fm : Bool}
+
 open Mathri.IR Mathri.F64 FloatLib.Floats
 
 /-- The pool of `Exp.eval`. -/
@@ -42,7 +44,7 @@ end
 
 theorem atan64CRIR_eval (W : A64CRWords) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
     {accF : BitVec 64 → Binary64} (hacc : ArcAccIR acc accF) (spmd : Bool) (x : Binary64) :
-    (atan64CRIR W acc spmd).evalP a64Pool (.cons x .nil) = atan64CRF W accF x := by
+    (atan64CRIR fm W acc spmd).evalP a64Pool (.cons x .nil) = atan64CRF fm W accF x := by
   unfold atan64CRIR atan64CRF
   rw [a64let_eval, a64let_eval]
   by_cases h1 : (absW x).toNat < 0x7ff0000000000001
@@ -54,14 +56,14 @@ theorem atan64CRIR_eval (W : A64CRWords) {acc : (Γ : List Ty) → Exp (.u64 :: 
       · iteF h3; rw [ite_eq_right h3, a64let_eval]
         exact a64SelIR_eval true hacc _ x _ (by
           cases spmd
-          · exact (a64let_eval _ _ _ _).trans (a64AtanFIR_eval _ W _ _)
-          · exact (a64let_eval _ _ _ _).trans (a64AtanFVIR_eval _ W _ _))
+          · exact (a64let_eval _ _ _ _).trans (a64AtanFIR_eval (fm := fm) _ W _ _)
+          · exact (a64let_eval _ _ _ _).trans (a64AtanFVIR_eval (fm := fm) _ W _ _))
     · iteF h2; rw [ite_eq_right h2]; rfl
   · iteF h1; rw [ite_eq_right h1]; rfl
 
 theorem asin64CRIR_eval (W : A64CRWords) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
     {accF : BitVec 64 → Binary64} (hacc : ArcAccIR acc accF) (spmd : Bool) (x : Binary64) :
-    (asin64CRIR W acc spmd).evalP a64Pool (.cons x .nil) = asin64CRF W accF x := by
+    (asin64CRIR fm W acc spmd).evalP a64Pool (.cons x .nil) = asin64CRF fm W accF x := by
   unfold asin64CRIR asin64CRF
   rw [a64let_eval, a64let_eval]
   by_cases h1 : (absW x).toNat < wOne64
@@ -71,8 +73,8 @@ theorem asin64CRIR_eval (W : A64CRWords) {acc : (Γ : List Ty) → Exp (.u64 :: 
     · iteF h3; rw [ite_eq_right h3, a64let_eval]
       exact a64SelIR_eval true hacc _ x _ (by
         cases spmd
-        · exact (a64let_eval _ _ _ _).trans (a64AsinFIR_eval _ W _ _)
-        · exact (a64let_eval _ _ _ _).trans (a64AsinFVIR_eval _ W _ _))
+        · exact (a64let_eval _ _ _ _).trans (a64AsinFIR_eval (fm := fm) _ W _ _)
+        · exact (a64let_eval _ _ _ _).trans (a64AsinFVIR_eval (fm := fm) _ W _ _))
   · iteF h1; rw [ite_eq_right h1]
     by_cases h2 : (absW x).toNat < wOne64 + 1
     · iteT h2; rw [ite_eq_left h2]; rfl
@@ -80,7 +82,7 @@ theorem asin64CRIR_eval (W : A64CRWords) {acc : (Γ : List Ty) → Exp (.u64 :: 
 
 theorem acos64CRIR_eval (W : A64CRWords) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
     {accF : BitVec 64 → Binary64} (hacc : ArcAccIR acc accF) (spmd : Bool) (x : Binary64) :
-    (acos64CRIR W acc spmd).evalP a64Pool (.cons x .nil) = acos64CRF W accF x := by
+    (acos64CRIR fm W acc spmd).evalP a64Pool (.cons x .nil) = acos64CRF fm W accF x := by
   unfold acos64CRIR acos64CRF
   rw [a64let_eval, a64let_eval]
   by_cases h1 : (absW x).toNat < wOne64
@@ -91,8 +93,8 @@ theorem acos64CRIR_eval (W : A64CRWords) {acc : (Γ : List Ty) → Exp (.u64 :: 
       exact a64SelIR_eval false hacc _ x _
         (by
           cases spmd
-          · exact (a64let_eval _ _ _ _).trans (a64AcosFIR_eval _ W _ (bits64 x) _)
-          · exact (a64let_eval _ _ _ _).trans (a64AcosFVIR_eval _ W _ (bits64 x) _))
+          · exact (a64let_eval _ _ _ _).trans (a64AcosFIR_eval (fm := fm) _ W _ (bits64 x) _)
+          · exact (a64let_eval _ _ _ _).trans (a64AcosFVIR_eval (fm := fm) _ W _ (bits64 x) _))
   · iteF h1; rw [ite_eq_right h1]
     by_cases h2 : (absW x).toNat < wOne64 + 1
     · iteT h2; rw [ite_eq_left h2]
@@ -103,17 +105,17 @@ theorem acos64CRIR_eval (W : A64CRWords) {acc : (Γ : List Ty) → Exp (.u64 :: 
 
 theorem atan64CRIR_run (W : A64CRWords) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
     {accF : BitVec 64 → Binary64} (hacc : ArcAccIR acc accF) (name : String) (spmd : Bool := false) :
-    (⟨name, atan64CRIR W acc spmd⟩ : Fn1D).run = atan64CRF W accF :=
-  funext (atan64CRIR_eval W hacc spmd)
+    (⟨name, atan64CRIR fm W acc spmd⟩ : Fn1D).run = atan64CRF fm W accF :=
+  funext (atan64CRIR_eval (fm := fm) W hacc spmd)
 
 theorem asin64CRIR_run (W : A64CRWords) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
     {accF : BitVec 64 → Binary64} (hacc : ArcAccIR acc accF) (name : String) (spmd : Bool := false) :
-    (⟨name, asin64CRIR W acc spmd⟩ : Fn1D).run = asin64CRF W accF :=
-  funext (asin64CRIR_eval W hacc spmd)
+    (⟨name, asin64CRIR fm W acc spmd⟩ : Fn1D).run = asin64CRF fm W accF :=
+  funext (asin64CRIR_eval (fm := fm) W hacc spmd)
 
 theorem acos64CRIR_run (W : A64CRWords) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
     {accF : BitVec 64 → Binary64} (hacc : ArcAccIR acc accF) (name : String) (spmd : Bool := false) :
-    (⟨name, acos64CRIR W acc spmd⟩ : Fn1D).run = acos64CRF W accF :=
-  funext (acos64CRIR_eval W hacc spmd)
+    (⟨name, acos64CRIR fm W acc spmd⟩ : Fn1D).run = acos64CRF fm W accF :=
+  funext (acos64CRIR_eval (fm := fm) W hacc spmd)
 
 end Mathri.Atan

@@ -6,6 +6,8 @@ import Mathri.Atan.F64.Fn
 
 namespace Mathri.Atan
 
+variable {fm : Bool}
+
 open Mathri.IR Mathri.F64 FloatLib.Floats
 
 /-! ## The programs compute the models -/
@@ -24,30 +26,30 @@ theorem a64F2SIR_eval (a b : Exp Γ .f64) (ρ : Env Γ) :
   unfold a64F2SIR a64F2S; rfl
 
 theorem a64DivSIR_eval (sh sl a : Exp Γ .f64) (ρ : Env Γ) :
-    (a64DivSIR sh sl a).evalP pool ρ =
-      ((a64DivS (sh.evalP pool ρ) (sl.evalP pool ρ) (a.evalP pool ρ)).1,
-        (a64DivS (sh.evalP pool ρ) (sl.evalP pool ρ) (a.evalP pool ρ)).2, ()) := by
-  unfold a64DivSIR a64DivS; rfl
+    (a64DivSIR fm sh sl a).evalP pool ρ =
+      ((a64DivS fm (sh.evalP pool ρ) (sl.evalP pool ρ) (a.evalP pool ρ)).1,
+        (a64DivS fm (sh.evalP pool ρ) (sl.evalP pool ρ) (a.evalP pool ρ)).2, ()) := by
+  unfold a64DivSIR a64DivS; cases fm <;> rfl
 
 theorem a64DivAIR_eval (a sh sl : Exp Γ .f64) (ρ : Env Γ) :
-    (a64DivAIR a sh sl).evalP pool ρ =
-      ((a64DivA (a.evalP pool ρ) (sh.evalP pool ρ) (sl.evalP pool ρ)).1,
-        (a64DivA (a.evalP pool ρ) (sh.evalP pool ρ) (sl.evalP pool ρ)).2, ()) := by
-  unfold a64DivAIR a64DivA; rfl
+    (a64DivAIR fm a sh sl).evalP pool ρ =
+      ((a64DivA fm (a.evalP pool ρ) (sh.evalP pool ρ) (sl.evalP pool ρ)).1,
+        (a64DivA fm (a.evalP pool ρ) (sh.evalP pool ρ) (sl.evalP pool ρ)).2, ()) := by
+  unfold a64DivAIR a64DivA; cases fm <;> rfl
 
 theorem a64SqrtIR_eval (wh wl : Exp Γ .f64) (ρ : Env Γ) :
-    (a64SqrtIR wh wl).evalP pool ρ =
-      ((a64Sqrt (wh.evalP pool ρ) (wl.evalP pool ρ)).1,
-        (a64Sqrt (wh.evalP pool ρ) (wl.evalP pool ρ)).2, ()) := by
-  unfold a64SqrtIR a64Sqrt; rfl
+    (a64SqrtIR fm wh wl).evalP pool ρ =
+      ((a64Sqrt fm (wh.evalP pool ρ) (wl.evalP pool ρ)).1,
+        (a64Sqrt fm (wh.evalP pool ρ) (wl.evalP pool ρ)).2, ()) := by
+  unfold a64SqrtIR a64Sqrt; cases fm <;> rfl
 
 theorem a64WLoIR_eval (a : Exp Γ .f64) (ρ : Env Γ) :
-    (a64WLoIR a).evalP pool ρ = ((a64WLo (a.evalP pool ρ)).1, (a64WLo (a.evalP pool ρ)).2, ()) := by
-  unfold a64WLoIR a64WLo; rfl
+    (a64WLoIR fm a).evalP pool ρ = ((a64WLo fm (a.evalP pool ρ)).1, (a64WLo fm (a.evalP pool ρ)).2, ()) := by
+  unfold a64WLoIR a64WLo; cases fm <;> rfl
 
 theorem a64WHiIR_eval (a : Exp Γ .f64) (ρ : Env Γ) :
-    (a64WHiIR a).evalP pool ρ = ((a64WHi (a.evalP pool ρ)).1, (a64WHi (a.evalP pool ρ)).2, ()) := by
-  unfold a64WHiIR a64WHi; rfl
+    (a64WHiIR fm a).evalP pool ρ = ((a64WHi fm (a.evalP pool ρ)).1, (a64WHi fm (a.evalP pool ρ)).2, ()) := by
+  unfold a64WHiIR a64WHi; cases fm <;> rfl
 
 theorem a64ite_T {t : Ty} {c : Exp Γ .bool} {a b : Exp Γ t} {ρ : Env Γ} (h : c.evalP pool ρ = true) :
     (Exp.ite c a b).evalP pool ρ = a.evalP pool ρ := by
@@ -103,29 +105,29 @@ theorem a64SumIR_eval (k : Exp Γ (.tup [.f64, .f64])) (ρ : Env Γ)
 
 /-- The reduction below `1/√2`: `a64DivA` on `√(1 - a²)` from `a64WLo`. -/
 theorem a64RedIR_lo (a : Binary64) (ρ : Env Γ) (h : (bits64 a).toNat < wISq2) :
-    (a64RedIR (Γ := Γ)).evalP pool (.cons a ρ) =
-      ((a64DivA a (a64Sqrt (a64WLo a).1 (a64WLo a).2).1 (a64Sqrt (a64WLo a).1 (a64WLo a).2).2).1,
-        (a64DivA a (a64Sqrt (a64WLo a).1 (a64WLo a).2).1 (a64Sqrt (a64WLo a).1 (a64WLo a).2).2).2,
+    (a64RedIR fm (Γ := Γ)).evalP pool (.cons a ρ) =
+      ((a64DivA fm a (a64Sqrt fm (a64WLo fm a).1 (a64WLo fm a).2).1 (a64Sqrt fm (a64WLo fm a).1 (a64WLo fm a).2).2).1,
+        (a64DivA fm a (a64Sqrt fm (a64WLo fm a).1 (a64WLo fm a).2).1 (a64Sqrt fm (a64WLo fm a).1 (a64WLo fm a).2).2).2,
         ()) := by
   unfold a64RedIR
   have hc : (Exp.ult (Γ := .f64 :: Γ) (Exp.bits64 (Exp.var Var.zero))
       (Exp.word (BitVec.ofNat 64 wISq2))).evalP pool (Env.cons a ρ) = true := decide_eq_true h
   rw [a64let_eval, hc,
-    a64unpack_eval, a64WLoIR_eval, a64unpack_eval, a64WHiIR_eval, a64unpack_eval, a64SqrtIR_eval]
-  rfl
+    a64unpack_eval, a64WLoIR_eval (fm := fm), a64unpack_eval, a64WHiIR_eval (fm := fm), a64unpack_eval, a64SqrtIR_eval (fm := fm)]
+  cases fm <;> rfl
 
 /-- The reduction above `1/√2`: `a64DivS` on `√(1 - a²)` from `a64WHi`. -/
 theorem a64RedIR_hi (a : Binary64) (ρ : Env Γ) (h : ¬(bits64 a).toNat < wISq2) :
-    (a64RedIR (Γ := Γ)).evalP pool (.cons a ρ) =
-      ((a64DivS (a64Sqrt (a64WHi a).1 (a64WHi a).2).1 (a64Sqrt (a64WHi a).1 (a64WHi a).2).2 a).1,
-        (a64DivS (a64Sqrt (a64WHi a).1 (a64WHi a).2).1 (a64Sqrt (a64WHi a).1 (a64WHi a).2).2 a).2,
+    (a64RedIR fm (Γ := Γ)).evalP pool (.cons a ρ) =
+      ((a64DivS fm (a64Sqrt fm (a64WHi fm a).1 (a64WHi fm a).2).1 (a64Sqrt fm (a64WHi fm a).1 (a64WHi fm a).2).2 a).1,
+        (a64DivS fm (a64Sqrt fm (a64WHi fm a).1 (a64WHi fm a).2).1 (a64Sqrt fm (a64WHi fm a).1 (a64WHi fm a).2).2 a).2,
         ()) := by
   unfold a64RedIR
   have hc : (Exp.ult (Γ := .f64 :: Γ) (Exp.bits64 (Exp.var Var.zero))
       (Exp.word (BitVec.ofNat 64 wISq2))).evalP pool (Env.cons a ρ) = false := decide_eq_false h
   rw [a64let_eval, hc,
-    a64unpack_eval, a64WLoIR_eval, a64unpack_eval, a64WHiIR_eval, a64unpack_eval, a64SqrtIR_eval]
-  rfl
+    a64unpack_eval, a64WLoIR_eval (fm := fm), a64unpack_eval, a64WHiIR_eval (fm := fm), a64unpack_eval, a64SqrtIR_eval (fm := fm)]
+  cases fm <;> rfl
 
 end
 

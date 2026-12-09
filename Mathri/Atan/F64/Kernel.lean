@@ -22,6 +22,8 @@ import Mathri.F64.Split
 
 namespace Mathri.Atan
 
+variable {fm : Bool}
+
 open Mathri.F64 FloatLib.Floats
 
 /-- The words of an instance: the odd Taylor coefficients `C3 … C13` of `arctan` and the
@@ -72,39 +74,44 @@ def a64Tab (T : List (BitVec 64)) (j : BitVec 64) : Binary64 :=
 def a64Prod (a b : Binary64) : Binary64 × Binary64 :=
   (NoFma.hi a 27 * NoFma.hi b 26, NoFma.hi a 27 * (b - NoFma.hi b 26) + (a - NoFma.hi a 27) * b)
 
+/-- The product `(p, e)`, `p + e ≈ a·b`: with FMA (`fm`) `p = RN(a·b)` and `e = RN(a·b - p)`
+(exact in the reductions), without it `a64Prod`. -/
+def a64ProdF (fm : Bool) (a b : Binary64) : Binary64 × Binary64 :=
+  if fm then (a * b, ExecFloat.Binary.fma a b (-(a * b))) else a64Prod a b
+
 /-- Fast2Sum: `(s, e)` with `s + e = a + b` when `|a| ≥ |b|`. -/
 def a64F2S (a b : Binary64) : Binary64 × Binary64 :=
   (a + b, b - ((a + b) - a))
 
 /-- `(sh + sl)/a`. -/
-def a64DivS (sh sl a : Binary64) : Binary64 × Binary64 :=
+def a64DivS (fm : Bool) (sh sl a : Binary64) : Binary64 × Binary64 :=
   let qh := sh / a
-  let pe := a64Prod qh a
+  let pe := a64ProdF fm qh a
   (qh, (((sh - pe.1) - pe.2) + sl) / a)
 
 /-- `a/(sh + sl)`. -/
-def a64DivA (a sh sl : Binary64) : Binary64 × Binary64 :=
+def a64DivA (fm : Bool) (a sh sl : Binary64) : Binary64 × Binary64 :=
   let qh := a / sh
-  let pe := a64Prod qh sh
+  let pe := a64ProdF fm qh sh
   (qh, (((a - pe.1) - pe.2) - qh * sl) / sh)
 
 /-- `√(wh + wl)`. -/
-def a64Sqrt (wh wl : Binary64) : Binary64 × Binary64 :=
+def a64Sqrt (fm : Bool) (wh wl : Binary64) : Binary64 × Binary64 :=
   let sh := ExecFloat.Binary.sqrt wh
-  let pe := a64Prod sh sh
+  let pe := a64ProdF fm sh sh
   (sh, (((wh - pe.1) - pe.2) + wl) / (sh + sh))
 
 /-- `1 - a²`, for `a < 1/√2`. -/
-def a64WLo (a : Binary64) : Binary64 × Binary64 :=
-  let pe := a64Prod a a
+def a64WLo (fm : Bool) (a : Binary64) : Binary64 × Binary64 :=
+  let pe := a64ProdF fm a a
   let v := d64 wOne64 - pe.1
   a64F2S v (((d64 wOne64 - v) - pe.1) - pe.2)
 
 /-- `(1 - a)(1 + a)`, for `a ≥ 1/√2`. -/
-def a64WHi (a : Binary64) : Binary64 × Binary64 :=
+def a64WHi (fm : Bool) (a : Binary64) : Binary64 × Binary64 :=
   let d := d64 wOne64 - a
   let u := d64 wOne64 + a
-  let pe := a64Prod d u
+  let pe := a64ProdF fm d u
   a64F2S pe.1 (pe.2 + d * (a - (u - d64 wOne64)))
 
 /-! ## The core -/
@@ -147,42 +154,42 @@ def a64Sum (k : Binary64 × Binary64) : Binary64 := k.1 + k.2
 /-! ## The functions on `a = |x|` -/
 
 /-- `arctan a` for `2^-27 ≤ a < 2^54`. -/
-def a64AtanK (W : A64Words) (a : Binary64) : Binary64 :=
+def a64AtanK (fm : Bool) (W : A64Words) (a : Binary64) : Binary64 :=
   if (bits64 a).toNat < wOne64 + 1 then a64Sum (a64Ker W a (d64 wZero64))
   else
-    let q := a64DivS (d64 wOne64) (d64 wZero64) a
+    let q := a64DivS fm (d64 wOne64) (d64 wZero64) a
     a64CombSub (d64 wPI2h) (d64 wPI2l) (a64Ker W q.1 q.2)
 
 /-- `K(a/√(1 - a²))`, for `a < 1/√2`. -/
-def a64KLo (W : A64Words) (a : Binary64) : Binary64 × Binary64 :=
-  let w := a64WLo a
-  let s := a64Sqrt w.1 w.2
-  let q := a64DivA a s.1 s.2
+def a64KLo (fm : Bool) (W : A64Words) (a : Binary64) : Binary64 × Binary64 :=
+  let w := a64WLo fm a
+  let s := a64Sqrt fm w.1 w.2
+  let q := a64DivA fm a s.1 s.2
   a64Ker W q.1 q.2
 
 /-- `K(√(1 - a²)/a)`, for `1/√2 ≤ a < 1`. -/
-def a64KHi (W : A64Words) (a : Binary64) : Binary64 × Binary64 :=
-  let w := a64WHi a
-  let s := a64Sqrt w.1 w.2
-  let q := a64DivS s.1 s.2 a
+def a64KHi (fm : Bool) (W : A64Words) (a : Binary64) : Binary64 × Binary64 :=
+  let w := a64WHi fm a
+  let s := a64Sqrt fm w.1 w.2
+  let q := a64DivS fm s.1 s.2 a
   a64Ker W q.1 q.2
 
 /-- The word of `RN(1/√2)`, above `1/√2`: `a` below it is below `1/√2`. -/
 def wISq2 : Nat := 0x3fe6a09e667f3bcd
 
 /-- `arcsin a` for `2^-26 ≤ a < 1`. -/
-def a64AsinK (W : A64Words) (a : Binary64) : Binary64 :=
-  if (bits64 a).toNat < wISq2 then a64Sum (a64KLo W a)
-  else a64CombSub (d64 wPI2h) (d64 wPI2l) (a64KHi W a)
+def a64AsinK (fm : Bool) (W : A64Words) (a : Binary64) : Binary64 :=
+  if (bits64 a).toNat < wISq2 then a64Sum (a64KLo fm W a)
+  else a64CombSub (d64 wPI2h) (d64 wPI2l) (a64KHi fm W a)
 
 /-- `arccos x` for `2^-55 ≤ |x| < 1`, `a = |x|`, `neg` the sign of `x`. -/
-def a64AcosK (W : A64Words) (a : Binary64) (neg : Bool) : Binary64 :=
+def a64AcosK (fm : Bool) (W : A64Words) (a : Binary64) (neg : Bool) : Binary64 :=
   if (bits64 a).toNat < wISq2 then
-    if neg then a64CombAdd (d64 wPI2h) (d64 wPI2l) (a64KLo W a)
-    else a64CombSub (d64 wPI2h) (d64 wPI2l) (a64KLo W a)
+    if neg then a64CombAdd (d64 wPI2h) (d64 wPI2l) (a64KLo fm W a)
+    else a64CombSub (d64 wPI2h) (d64 wPI2l) (a64KLo fm W a)
   else
-    if neg then a64CombSub (d64 wPIh) (d64 wPIl) (a64KHi W a)
-    else a64Sum (a64KHi W a)
+    if neg then a64CombSub (d64 wPIh) (d64 wPIl) (a64KHi fm W a)
+    else a64Sum (a64KHi fm W a)
 
 /-! ## The whole functions -/
 
@@ -200,27 +207,27 @@ def a64Sgn (r x : Binary64) : Binary64 :=
   ExecFloat.Binary.ofNatBits (bits64 r ^^^ (bits64 x &&& wSgn64)).toNat
 
 /-- `atan`. -/
-def atan64F (W : A64Words) (x : Binary64) : Binary64 :=
+def atan64F (fm : Bool) (W : A64Words) (x : Binary64) : Binary64 :=
   if (absW x).toNat < 0x7ff0000000000001 then
     if (absW x).toNat < 0x4350000000000000 then
       if (absW x).toNat < 0x3e40000000000000 then x
-      else a64Sgn (a64AtanK W (d64 (absW x).toNat)) x
+      else a64Sgn (a64AtanK fm W (d64 (absW x).toNat)) x
     else a64Sgn (d64 wPI2h) x
   else d64 wNaN64
 
 /-- `asin`. -/
-def asin64F (W : A64Words) (x : Binary64) : Binary64 :=
+def asin64F (fm : Bool) (W : A64Words) (x : Binary64) : Binary64 :=
   if (absW x).toNat < wOne64 then
     if (absW x).toNat < 0x3e50000000000000 then x
-    else a64Sgn (a64AsinK W (d64 (absW x).toNat)) x
+    else a64Sgn (a64AsinK fm W (d64 (absW x).toNat)) x
   else if (absW x).toNat < wOne64 + 1 then a64Sgn (d64 wPI2h) x
   else d64 wNaN64
 
 /-- `acos`. -/
-def acos64F (W : A64Words) (x : Binary64) : Binary64 :=
+def acos64F (fm : Bool) (W : A64Words) (x : Binary64) : Binary64 :=
   if (absW x).toNat < wOne64 then
     if (absW x).toNat < 0x3c80000000000000 then d64 wPI2h
-    else a64AcosK W (d64 (absW x).toNat) (!decide ((bits64 x).toNat < 2 ^ 63))
+    else a64AcosK fm W (d64 (absW x).toNat) (!decide ((bits64 x).toNat < 2 ^ 63))
   else if (absW x).toNat < wOne64 + 1 then
     if (bits64 x).toNat < 2 ^ 63 then d64 wZero64 else d64 wPIh
   else d64 wNaN64

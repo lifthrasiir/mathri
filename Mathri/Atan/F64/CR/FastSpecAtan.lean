@@ -15,6 +15,8 @@ import Mathri.Atan.Spec
 
 namespace Mathri.Atan
 
+variable {fm : Bool}
+
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 set_option exponentiation.threshold 2000
@@ -28,7 +30,7 @@ theorem fk_atanF {W : A64CRWords} (hK : A64K2OK W) {a : Binary64} (fa : Fin64 a)
     (ha0 : 1 / 2 ^ 27 ≤ val a) (ha1 : val a < 2 ^ 54)
     (ht : (bits64 a).toNat < wOne64 + 1 → val a ≤ 1)
     (hf : ¬ (bits64 a).toNat < wOne64 + 1 → 1 < val a) :
-    ZivIn (a64AtanF W a) (Real.arctan (val a)) := by
+    ZivIn (a64AtanF fm W a) (Real.arctan (val a)) := by
   have hA : 0 < val a := lt_of_lt_of_le (by norm_num) ha0
   obtain ⟨fz, vz⟩ := sp64_zero64
   unfold a64AtanF
@@ -38,7 +40,7 @@ theorem fk_atanF {W : A64CRWords} (hK : A64K2OK W) {a : Binary64} (fa : Fin64 a)
       (by rw [vz]; simp; positivity))
   · have h1 := hf h
     obtain ⟨fo, vo⟩ := one64
-    obtain ⟨fqh, fql, hq0, hq1, hql, hQ⟩ := a64DivS_spec67 fo fz fa (by rw [vo])
+    obtain ⟨fqh, fql, hq0, hq1, hql, hQ⟩ := a64DivS_spec67 (fm := fm) fo fz fa (by rw [vo])
       (by rw [vz, vo]; norm_num) (by linarith only [h1]) ha1.le
       (by rw [vo, le_div_iff₀ hA]; linarith only [ha1]) (by rw [vo]; exact h1.le)
     rw [vo, vz, add_zero] at hQ
@@ -49,7 +51,7 @@ theorem fk_atanF {W : A64CRWords} (hK : A64K2OK W) {a : Binary64} (fa : Fin64 a)
     rwa [one_div, Real.arctan_inv_of_pos hA, sub_sub_cancel] at this
 
 theorem atan64CRF_ends (W : A64CRWords) (acc : BitVec 64 → Binary64) :
-    AtanEnds64 (atan64CRF W acc) := by
+    AtanEnds64 (atan64CRF fm W acc) := by
   refine ⟨fun x hx => ?_, ?_, ?_, fun x hx h0 => ?_⟩
   · have h := sp64_nan_word hx
     unfold atan64CRF; rw [sp64_absW, ite_eq_right_of_eq_false _ _ (eq_false (by omega))]
@@ -67,8 +69,8 @@ theorem atan64CRF_ends (W : A64CRWords) (acc : BitVec 64 → Binary64) :
 theorem atan64CRF_spec {W : A64CRWords} (hI : A64CRInst W) {acc : BitVec 64 → Binary64}
     (hacc : ∀ x : Binary64, Fin64 x → 1 / 2 ^ 27 ≤ |val x| → |val x| < 2 ^ 54 →
       Fin64 (acc (bits64 x)) ∧ val (acc (bits64 x)) = Model.roundAt fmt (Real.arctan (val x))) :
-    AtanSpec64CR (atan64CRF W acc) := by
-  refine ⟨fun x hx => ?_, atan64CRF_ends W acc⟩
+    AtanSpec64CR (atan64CRF fm W acc) := by
+  refine ⟨fun x hx => ?_, atan64CRF_ends (fm := fm) W acc⟩
   have hfl := sp64_fin_lt hx
   unfold atan64CRF
   rw [sp64_absW, ite_eq_left_of_eq_true _ _ (eq_true (by omega))]
@@ -90,7 +92,7 @@ theorem atan64CRF_spec {W : A64CRWords} (hI : A64CRInst W) {acc : BitVec 64 → 
       rw [← sp64_wa_at]; exact sp64_le (by norm_num) (by omega)
     have hhi : wordAbs (ExecFloat.Binary.toNatBits x % 2 ^ 63) < 2 ^ 54 := by
       rw [← sp64_wa_huge]; exact sp64_lt hn h1
-    have hz := fk_atanF (a64K2_ok hI) fa (by rw [va]; exact hlo) (by rw [va]; exact hhi)
+    have hz := fk_atanF (fm := fm) (a64K2_ok hI) fa (by rw [va]; exact hlo) (by rw [va]; exact hhi)
       (fun h => by
         rw [hb] at h; rw [va, ← sp64_wa_one]
         exact sp64_le hn (by unfold wOne64 at h ⊢; omega))

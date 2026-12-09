@@ -12,6 +12,8 @@ import Mathri.Atan.F64.RedEFT
 
 namespace Mathri.Atan
 
+variable {fm : Bool}
+
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 set_option maxRecDepth 4000 in
@@ -115,11 +117,11 @@ theorem wlo_core {a p e v vt : Binary64} (ha0 : 1 / 2 ^ 56 ≤ val a) (ha1 : val
 set_option maxRecDepth 4000 in
 theorem a64WLo_spec67 {a : Binary64} (fa : Fin64 a) (ha0 : 1 / 2 ^ 56 ≤ val a)
     (ha1 : val a ≤ 3 / 4) :
-    Fin64 (a64WLo a).1 ∧ Fin64 (a64WLo a).2 ∧ 1 / 4 ≤ val (a64WLo a).1 ∧ val (a64WLo a).1 ≤ 1 ∧
-    |val (a64WLo a).2| ≤ val (a64WLo a).1 / 2 ^ 52 ∧
-    |val (a64WLo a).1 + val (a64WLo a).2 - (1 - val a ^ 2)| ≤ (1 - val a ^ 2) / 2 ^ 67 := by
+    Fin64 (a64WLo fm a).1 ∧ Fin64 (a64WLo fm a).2 ∧ 1 / 4 ≤ val (a64WLo fm a).1 ∧ val (a64WLo fm a).1 ≤ 1 ∧
+    |val (a64WLo fm a).2| ≤ val (a64WLo fm a).1 / 2 ^ 52 ∧
+    |val (a64WLo fm a).1 + val (a64WLo fm a).2 - (1 - val a ^ 2)| ≤ (1 - val a ^ 2) / 2 ^ 67 := by
   have hA : 0 < val a := by linarith only [ha0]
-  obtain ⟨fp, fe, hP, hE⟩ := NoFma.nf_prod2 fa fa
+  obtain ⟨fp, fe, hP, hE⟩ := prodF_spec fm fa fa
     (by rw [abs_of_pos hA]; linarith only [ha0]) (by rw [abs_of_pos hA]; linarith only [ha1])
     (Or.inr (by rw [abs_of_pos hA]; linarith only [ha0])) (by rw [abs_of_pos hA]; linarith only [ha1])
   rw [abs_of_pos hA] at hP hE
@@ -133,10 +135,10 @@ theorem a64WLo_spec67 {a : Binary64} (fa : Fin64 a) (ha0 : 1 / 2 ^ 56 ≤ val a)
 /-- `a64WLo_spec67` with the bound `2^-65` of the `p0` programs. -/
 theorem a64WLo_spec {a : Binary64} (fa : Fin64 a) (ha0 : 1 / 2 ^ 56 ≤ val a)
     (ha1 : val a ≤ 3 / 4) :
-    Fin64 (a64WLo a).1 ∧ Fin64 (a64WLo a).2 ∧ 1 / 4 ≤ val (a64WLo a).1 ∧ val (a64WLo a).1 ≤ 1 ∧
-    |val (a64WLo a).2| ≤ val (a64WLo a).1 / 2 ^ 52 ∧
-    |val (a64WLo a).1 + val (a64WLo a).2 - (1 - val a ^ 2)| ≤ (1 - val a ^ 2) / 2 ^ 65 := by
-  obtain ⟨h1, h2, h3, h4, h5, he⟩ := a64WLo_spec67 fa ha0 ha1
+    Fin64 (a64WLo fm a).1 ∧ Fin64 (a64WLo fm a).2 ∧ 1 / 4 ≤ val (a64WLo fm a).1 ∧ val (a64WLo fm a).1 ≤ 1 ∧
+    |val (a64WLo fm a).2| ≤ val (a64WLo fm a).1 / 2 ^ 52 ∧
+    |val (a64WLo fm a).1 + val (a64WLo fm a).2 - (1 - val a ^ 2)| ≤ (1 - val a ^ 2) / 2 ^ 65 := by
+  obtain ⟨h1, h2, h3, h4, h5, he⟩ := a64WLo_spec67 (fm := fm) fa ha0 ha1
   exact ⟨h1, h2, h3, h4, h5, a64_le65 he⟩
 
 end Mathri.Atan

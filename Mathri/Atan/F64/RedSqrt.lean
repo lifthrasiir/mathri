@@ -12,6 +12,8 @@ import Mathri.Atan.F64.RedEFT
 
 namespace Mathri.Atan
 
+variable {fm : Bool}
+
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 /-- The square of a rounded square root: `Sh = s(1 + δ)`, `|δ| ≤ 2^-53`, so `Sh² = s²(1 + 2δ + δ²)`. -/
@@ -106,16 +108,16 @@ theorem sqdd_real {W0 Wl s t Sh P E D2 D3 SL : ℝ} (hs : s ^ 2 = W0) (ht : t ^ 
 set_option maxRecDepth 4000 in
 theorem a64Sqrt_spec67 {wh wl : Binary64} (fwh : Fin64 wh) (fwl : Fin64 wl)
     (hw0 : 1 / 2 ^ 54 ≤ val wh) (hw1 : val wh ≤ 1) (hwl : |val wl| ≤ val wh / 2 ^ 52) :
-    Fin64 (a64Sqrt wh wl).1 ∧ Fin64 (a64Sqrt wh wl).2 ∧
-    val (a64Sqrt wh wl).1 = Model.roundAt fmt (Real.sqrt (val wh)) ∧
-    1 / 2 ^ 27 ≤ val (a64Sqrt wh wl).1 ∧ val (a64Sqrt wh wl).1 ≤ 1 ∧
-    |val (a64Sqrt wh wl).2| ≤ val (a64Sqrt wh wl).1 / 2 ^ 51 ∧
-    |val (a64Sqrt wh wl).1 + val (a64Sqrt wh wl).2 - Real.sqrt (val wh + val wl)| ≤
+    Fin64 (a64Sqrt fm wh wl).1 ∧ Fin64 (a64Sqrt fm wh wl).2 ∧
+    val (a64Sqrt fm wh wl).1 = Model.roundAt fmt (Real.sqrt (val wh)) ∧
+    1 / 2 ^ 27 ≤ val (a64Sqrt fm wh wl).1 ∧ val (a64Sqrt fm wh wl).1 ≤ 1 ∧
+    |val (a64Sqrt fm wh wl).2| ≤ val (a64Sqrt fm wh wl).1 / 2 ^ 51 ∧
+    |val (a64Sqrt fm wh wl).1 + val (a64Sqrt fm wh wl).2 - Real.sqrt (val wh + val wl)| ≤
       Real.sqrt (val wh + val wl) / 2 ^ 67 := by
   have hW : 0 ≤ val wh := by linarith only [hw0]
   have fs := sqrt_fin fwh hW
   have vs := sqrt_val fwh hW
-  simp only [a64Sqrt, a64Prod]
+  simp only [a64Sqrt]
   generalize ExecFloat.Binary.sqrt wh = sh at fs vs ⊢
   have hs := Real.sq_sqrt hW
   have hs0 : 1 / 2 ^ 27 ≤ Real.sqrt (val wh) := by
@@ -135,13 +137,13 @@ theorem a64Sqrt_spec67 {wh wl : Binary64} (fwh : Fin64 wh) (fwl : Fin64 wl)
   rw [← vs, abs_of_nonneg (show (0 : ℝ) ≤ s by linarith only [hs0])] at hSh
   obtain ⟨hSh', hSq⟩ := sqdd_sq hs hs0 hSh
   have hSp : 0 < val sh := by linarith only [hS27]
-  obtain ⟨fp, fe, hP, hE⟩ := NoFma.nf_prod2 fs fs
+  obtain ⟨fp, fe, hP, hE⟩ := prodF_spec fm fs fs
     (by rw [abs_of_pos hSp]; linarith only [hS27]) (by rw [abs_of_pos hSp]; linarith only [hS1])
     (Or.inr (by rw [abs_of_pos hSp]; linarith only [hS27]))
     (by rw [abs_of_pos hSp]; linarith only [hS1])
   rw [abs_of_pos hSp] at hP hE
-  generalize NoFma.hi sh 27 * (sh - NoFma.hi sh 26) + (sh - NoFma.hi sh 27) * sh = e at fe hP hE ⊢
-  generalize NoFma.hi sh 27 * NoFma.hi sh 26 = p at fp hP hE ⊢
+  generalize (a64ProdF fm sh sh).2 = e at fe hP hE ⊢
+  generalize (a64ProdF fm sh sh).1 = p at fp hP hE ⊢
   have hP' := abs_le.1 hP
   have hE' := abs_le.1 hE
   have q := abs_le.1 hSq
@@ -178,13 +180,13 @@ theorem a64Sqrt_spec67 {wh wl : Binary64} (fwh : Fin64 wh) (fwl : Fin64 wl)
 /-- `a64Sqrt_spec67` with the bound `2^-65` of the `p0` programs. -/
 theorem a64Sqrt_spec {wh wl : Binary64} (fwh : Fin64 wh) (fwl : Fin64 wl)
     (hw0 : 1 / 2 ^ 54 ≤ val wh) (hw1 : val wh ≤ 1) (hwl : |val wl| ≤ val wh / 2 ^ 52) :
-    Fin64 (a64Sqrt wh wl).1 ∧ Fin64 (a64Sqrt wh wl).2 ∧
-    val (a64Sqrt wh wl).1 = Model.roundAt fmt (Real.sqrt (val wh)) ∧
-    1 / 2 ^ 27 ≤ val (a64Sqrt wh wl).1 ∧ val (a64Sqrt wh wl).1 ≤ 1 ∧
-    |val (a64Sqrt wh wl).2| ≤ val (a64Sqrt wh wl).1 / 2 ^ 51 ∧
-    |val (a64Sqrt wh wl).1 + val (a64Sqrt wh wl).2 - Real.sqrt (val wh + val wl)| ≤
+    Fin64 (a64Sqrt fm wh wl).1 ∧ Fin64 (a64Sqrt fm wh wl).2 ∧
+    val (a64Sqrt fm wh wl).1 = Model.roundAt fmt (Real.sqrt (val wh)) ∧
+    1 / 2 ^ 27 ≤ val (a64Sqrt fm wh wl).1 ∧ val (a64Sqrt fm wh wl).1 ≤ 1 ∧
+    |val (a64Sqrt fm wh wl).2| ≤ val (a64Sqrt fm wh wl).1 / 2 ^ 51 ∧
+    |val (a64Sqrt fm wh wl).1 + val (a64Sqrt fm wh wl).2 - Real.sqrt (val wh + val wl)| ≤
       Real.sqrt (val wh + val wl) / 2 ^ 65 := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, he⟩ := a64Sqrt_spec67 fwh fwl hw0 hw1 hwl
+  obtain ⟨h1, h2, h3, h4, h5, h6, he⟩ := a64Sqrt_spec67 (fm := fm) fwh fwl hw0 hw1 hwl
   exact ⟨h1, h2, h3, h4, h5, h6, a64_le65 he⟩
 
 end Mathri.Atan

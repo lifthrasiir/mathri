@@ -2,41 +2,41 @@
 
 ## Timings
 
-On an Apple M4, measured as in the [README](../README.md#functions): `atan` on `|x| ≤ π/2`, `asin` and `acos` on `|x| ≤ 1`. Latency is ns per call with each input depending on the previous result, throughput ns per element. The programs use no FMA, so the FMA-free build runs the same code.
+On an Apple M4, measured as in the [README](../README.md#functions): `atan` on `|x| ≤ π/2`, `asin` and `acos` on `|x| ≤ 1`. Latency is ns per call with each input depending on the previous result, throughput ns per element. The first column runs the programs with FMA, the second the FMA-free ones (`-DMATHRI_NO_FMA`).
 
-| Function | Latency / throughput (ns) |
-|---|---|
-| libm `atan` | 19.9 / 8.2 |
-| `mathri_atan_cr` | 27.3 / 6.6 |
-| `mathri_atan_cr_x2` | 32.6 / 6.2 |
-| `mathri_atan_cr_x4` | 41.0 / 5.7 |
-| `mathri_atan_cr_x8` | 53.1 / 5.3 |
-| `mathri_atan_p0` | 23.2 / 4.1 |
-| `mathri_atan_p0_x2` | 24.2 / 3.4 |
-| `mathri_atan_p0_x4` | 32.4 / 3.5 |
-| `mathri_atan_p0_x8` | 36.9 / 3.4 |
-| libm `asin` | 17.7 / 3.9 |
-| `mathri_asin_cr` | 38.4 / 10.7 |
-| `mathri_asin_cr_x2` | 39.5 / 8.5 |
-| `mathri_asin_cr_x4` | 49.5 / 8.1 |
-| `mathri_asin_cr_x8` | 63.4 / 6.9 |
-| `mathri_asin_p0` | 34.5 / 5.9 |
-| `mathri_asin_p0_x2` | 33.5 / 6.0 |
-| `mathri_asin_p0_x4` | 43.5 / 5.6 |
-| `mathri_asin_p0_x8` | 52.2 / 4.9 |
-| libm `acos` | 18.8 / 5.6 |
-| `mathri_acos_cr` | 37.9 / 11.2 |
-| `mathri_acos_cr_x2` | 40.8 / 9.2 |
-| `mathri_acos_cr_x4` | 49.7 / 8.6 |
-| `mathri_acos_cr_x8` | 66.7 / 7.3 |
-| `mathri_acos_p0` | 34.1 / 7.6 |
-| `mathri_acos_p0_x2` | 33.8 / 7.0 |
-| `mathri_acos_p0_x4` | 41.4 / 5.9 |
-| `mathri_acos_p0_x8` | 51.1 / 5.3 |
+| Function | With FMA (ns) | Without FMA (ns) |
+|---|---|---|
+| libm `atan` | 18.6 / 8.3 | |
+| `mathri_atan_cr` | 28.0 / 6.7 | 28.3 / 6.7 |
+| `mathri_atan_cr_x2` | 32.4 / 6.1 | 34.3 / 6.3 |
+| `mathri_atan_cr_x4` | 41.6 / 5.7 | 41.8 / 5.9 |
+| `mathri_atan_cr_x8` | 54.0 / 5.2 | 53.2 / 5.3 |
+| `mathri_atan_p0` | 22.7 / 3.9 | 23.5 / 4.1 |
+| `mathri_atan_p0_x2` | 24.1 / 3.1 | 24.1 / 3.3 |
+| `mathri_atan_p0_x4` | 32.5 / 3.4 | 33.0 / 3.5 |
+| `mathri_atan_p0_x8` | 39.4 / 3.4 | 37.7 / 3.4 |
+| libm `asin` | 17.9 / 4.8 | |
+| `mathri_asin_cr` | 35.5 / 9.2 | 41.5 / 11.0 |
+| `mathri_asin_cr_x2` | 40.1 / 8.1 | 42.4 / 8.8 |
+| `mathri_asin_cr_x4` | 50.9 / 7.5 | 51.3 / 8.2 |
+| `mathri_asin_cr_x8` | 60.5 / 6.3 | 64.2 / 6.9 |
+| `mathri_asin_p0` | 30.9 / 5.3 | 36.5 / 6.8 |
+| `mathri_asin_p0_x2` | 34.3 / 5.2 | 35.8 / 6.1 |
+| `mathri_asin_p0_x4` | 42.0 / 5.0 | 43.8 / 5.6 |
+| `mathri_asin_p0_x8` | 49.2 / 4.6 | 51.6 / 4.7 |
+| libm `acos` | 19.0 / 5.7 | |
+| `mathri_acos_cr` | 35.3 / 10.1 | 40.3 / 11.4 |
+| `mathri_acos_cr_x2` | 42.0 / 8.5 | 43.4 / 9.4 |
+| `mathri_acos_cr_x4` | 50.8 / 8.1 | 51.7 / 8.7 |
+| `mathri_acos_cr_x8` | 63.6 / 6.8 | 66.7 / 7.3 |
+| `mathri_acos_p0` | 30.7 / 6.9 | 35.0 / 7.1 |
+| `mathri_acos_p0_x2` | 35.0 / 6.3 | 36.6 / 6.7 |
+| `mathri_acos_p0_x4` | 42.5 / 5.3 | 44.5 / 6.0 |
+| `mathri_acos_p0_x8` | 49.7 / 4.7 | 53.8 / 5.5 |
 
 ## Programs
 
-The three functions share one core, `K(qh, ql) ≈ arctan(qh + ql)` for a double-double `q` in `[0, 1]`, and reduce to it as `atanf`, `asinf` and `acosf` do ([`atanf.md`](atanf.md)), here in double-double arithmetic. The programs use no FMA: every exact product is split by clearing low bits of the word (`Mathri.NoFma.nf_prod2`), so each program is its own FMA-free variant.
+The three functions share one core, `K(qh, ql) ≈ arctan(qh + ql)` for a double-double `q` in `[0, 1]`, and reduce to it as `atanf`, `asinf` and `acosf` do ([`atanf.md`](atanf.md)), here in double-double arithmetic. The exact products of the reductions, `p + e = a·b`, are `p = RN(a·b)` and `e = fma(a, b, -p)` with FMA; the FMA-free programs (`…NoFma` in the `Inst` modules) split the factors by clearing low bits of their words instead (`Mathri.NoFma.nf_prod2`). Both meet the same bounds (`prodF_spec`), so one proof, over `fm : Bool`, covers both. The core `K2` of the correctly rounded fast path keeps its two split products in both. With FMA, `asin` and `acos` are 12 to 15% faster, `atan`, with one product, about 3%.
 
 ### The core
 
@@ -70,7 +70,7 @@ The scalar programs branch on `a`, and each arm runs the core. An SPMD version r
 - `asin` and `acos` compute both `1 - a²` and the square root of the one chosen. They then select the numerator and denominator (`(a, √…)` or `(√…, a)`) and run one shared division, `ql = (lo ? x - qh·sl : x + sl)/d`, which is the step `a64DivA` or `a64DivS` of that case, word for word.
 - The core then runs once, and the final combinations (`K`, `π/2 - K`, `π/2 + K`, `π - K`) are all computed and selected.
 
-In scalar code these programs do more work on every path: up to 9% more latency and 15 to 50% more time per element (`asin_p0`: 37.4 / 8.7 against 34.5 / 5.9 ns), so the scalar programs keep the branches. With eight lanes, `acos_p0_x8` takes 51 / 5.3 ns where the branching program took 104 / 11.3.
+In scalar code these programs do more work on every path: up to 9% more latency and 15 to 50% more time per element (`asin_p0`: 37.4 / 8.7 against 34.5 / 5.9 ns), so the scalar programs keep the branches. Before the FMA programs, with eight lanes, `acos_p0_x8` took 51 / 5.3 ns where the branching program took 104 / 11.3.
 
 The other inputs: `atan` returns `x` for `|x| < 2^-27` and `±RN(π/2)` for `|x| ≥ 2^54` and `±∞`; `asin` returns `x` for `|x| < 2^-26` and `±RN(π/2)` at `±1`; `acos` returns `RN(π/2)` for `|x| < 2^-55`, `+0` at `1` and `RN(π)` at `-1`. Outside `[-1, 1]`, `asin` and `acos` return a NaN, as on a NaN.
 

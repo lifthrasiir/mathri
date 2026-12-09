@@ -63,6 +63,8 @@ structure Prog where
   vcode : Nat → Code
   /-- The theorem of the SPMD versions' program, when it is not the scalar one (`Member.spmd`). -/
   vtheorem : Option String := none
+  /-- The same for the FMA-free variant (`Member.nofmaSpmd`). -/
+  nvtheorem : Option String := none
   /-- The FMA-free variant, under the same name: its definitions and its theorem. -/
   nf : Option (Code × (Nat → Code) × String)
 
@@ -90,13 +92,20 @@ def progOf {Fn : Type} (F : Family Fn) (work : Bool) (m : Member F) : Except Str
   let k := F.progs
   let name := k.name m.impl.fn
   if !name.startsWith s!"mathri_{F.name}_" then throw s!"{name}: not a program of {F.name}"
-  let nf ← match m.nofma with
-    | none => pure none
-    | some v =>
+  let (nf, nvtheorem) ← match m.nofma, m.nofmaSpmd with
+    | none, none => pure (none, none)
+    | none, some _ => throw s!"{name}: an SPMD program for an FMA-free variant it lacks"
+    | some v, nv => do
       if k.name v.fn != name then throw s!"{name}: its FMA-free variant is named {k.name v.fn}"
       if v.acc != m.impl.acc then throw s!"{name}: its FMA-free variant promises something else"
       if k.hasFma v.fn then throw s!"{name}: its FMA-free variant has an FMA"
-      pure (some (printFn k v.fn, printVec k v.fn, v.theorem_))
+      match nv with
+      | none => pure (some (printFn k v.fn, printVec k v.fn, v.theorem_), none)
+      | some w =>
+        if k.name w.fn != name then throw s!"{name}: its FMA-free SPMD program is named {k.name w.fn}"
+        if w.acc != m.impl.acc then throw s!"{name}: its FMA-free SPMD program promises something else"
+        if k.hasFma w.fn then throw s!"{name}: its FMA-free SPMD program has an FMA"
+        pure (some (printFn k v.fn, printVec k w.fn, v.theorem_), some w.theorem_)
   -- the SPMD versions' program: the member's own, or one with the same name, promise and FMA
   let (vfn, vtheorem) ← match m.spmd with
     | none => pure (m.impl.fn, none)
@@ -104,12 +113,11 @@ def progOf {Fn : Type} (F : Family Fn) (work : Bool) (m : Member F) : Except Str
       if k.name v.fn != name then throw s!"{name}: its SPMD program is named {k.name v.fn}"
       if v.acc != m.impl.acc then throw s!"{name}: its SPMD program promises something else"
       if k.hasFma v.fn != k.hasFma m.impl.fn then throw s!"{name}: its SPMD program differs in FMA"
-      if m.nofma.isSome then throw s!"{name}: an SPMD program and an FMA-free variant"
       pure (v.fn, some v.theorem_)
   return { name, func := F.name, is64 := k.is64, acc := m.impl.acc, work, arity := k.arity,
            theorem_ := m.impl.theorem_,
            axiom_ := m.impl.axiom_, fma := k.hasFma m.impl.fn, code := printFn k m.impl.fn,
-           vcode := printVec k vfn, vtheorem, nf }
+           vcode := printVec k vfn, vtheorem, nvtheorem, nf }
 
 /-- A work version of `sinf` on a domain. -/
 def progSinM (c : Mathri.Sin.CertifiedSin) : Prog :=
@@ -380,7 +388,8 @@ def implRows (p : Prog) : String := Id.run do
   let one (L : Nat) (sym : String) : String :=
     let thm := if L = 1 then p.theorem_ else p.vtheorem.getD p.theorem_
     match p.nf with
-    | some (_, _, nthm) => perFma (row L sym thm false) (row L sym nthm true)
+    | some (_, _, nthm) =>
+      perFma (row L sym thm false) (row L sym (if L = 1 then nthm else p.nvtheorem.getD nthm) true)
     | none => fmaOnly p.fma (row L sym thm false)
   let mut out := one 1 (implName p.name)
   for L in lanesOf p.is64 do
@@ -466,9 +475,10 @@ def main (args : List String) : IO UInt32 := do
       let (o, c) := laneGuard p.is64 L
       match emitOne p.name p.fma (p.vcode L) (p.nf.map (·.2.1 L)) funs with
       | .ok (h, s, fs) =>
-        let vt := match p.vtheorem with
-          | some t => s!"\n   Lean: {t} */\n"
-          | none => " */\n"
+        let vt := match p.vtheorem, p.nvtheorem with
+          | some t, some n => s!"\n   Lean: {t}\n   Without hardware FMA, Lean: {n} */\n"
+          | some t, none => s!"\n   Lean: {t} */\n"
+          | none, _ => " */\n"
         src := src ++ s!"\n/* {implName p.name}, lane by lane on {L} lanes.{vt}" ++ h ++ wo ++ o ++ s ++
           c ++ wc
         funs := fs

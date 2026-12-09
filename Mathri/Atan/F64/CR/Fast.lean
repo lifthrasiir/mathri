@@ -23,6 +23,8 @@ import Mathri.Atan.F64.Kernel
 
 namespace Mathri.Atan
 
+variable {fm : Bool}
+
 open Mathri.F64 FloatLib.Floats
 
 /-- The words of the fast path: the odd Taylor coefficients `C3 … C11` (as in the `p0` core) and
@@ -95,39 +97,39 @@ def a64Comb2Add (ch cl : Binary64) (k : Binary64 × Binary64) : Binary64 × Bina
 /-! ## The functions on `a = |x|`, as double-doubles -/
 
 /-- `arctan a` for `2^-27 ≤ a < 2^54`. -/
-def a64AtanF (W : A64CRWords) (a : Binary64) : Binary64 × Binary64 :=
+def a64AtanF (fm : Bool) (W : A64CRWords) (a : Binary64) : Binary64 × Binary64 :=
   if (bits64 a).toNat < wOne64 + 1 then a64K2 W a (d64 wZero64)
   else
-    let q := a64DivS (d64 wOne64) (d64 wZero64) a
+    let q := a64DivS fm (d64 wOne64) (d64 wZero64) a
     a64Comb2Sub (d64 wPI2h) (d64 wPI2l) (a64K2 W q.1 q.2)
 
 /-- `K2(a/√(1 - a²))`, for `a < 1/√2`. -/
-def a64K2Lo (W : A64CRWords) (a : Binary64) : Binary64 × Binary64 :=
-  let w := a64WLo a
-  let s := a64Sqrt w.1 w.2
-  let q := a64DivA a s.1 s.2
+def a64K2Lo (fm : Bool) (W : A64CRWords) (a : Binary64) : Binary64 × Binary64 :=
+  let w := a64WLo fm a
+  let s := a64Sqrt fm w.1 w.2
+  let q := a64DivA fm a s.1 s.2
   a64K2 W q.1 q.2
 
 /-- `K2(√(1 - a²)/a)`, for `1/√2 ≤ a < 1`. -/
-def a64K2Hi (W : A64CRWords) (a : Binary64) : Binary64 × Binary64 :=
-  let w := a64WHi a
-  let s := a64Sqrt w.1 w.2
-  let q := a64DivS s.1 s.2 a
+def a64K2Hi (fm : Bool) (W : A64CRWords) (a : Binary64) : Binary64 × Binary64 :=
+  let w := a64WHi fm a
+  let s := a64Sqrt fm w.1 w.2
+  let q := a64DivS fm s.1 s.2 a
   a64K2 W q.1 q.2
 
 /-- `arcsin a` for `2^-26 ≤ a < 1`. -/
-def a64AsinF (W : A64CRWords) (a : Binary64) : Binary64 × Binary64 :=
-  if (bits64 a).toNat < wISq2 then a64K2Lo W a
-  else a64Comb2Sub (d64 wPI2h) (d64 wPI2l) (a64K2Hi W a)
+def a64AsinF (fm : Bool) (W : A64CRWords) (a : Binary64) : Binary64 × Binary64 :=
+  if (bits64 a).toNat < wISq2 then a64K2Lo fm W a
+  else a64Comb2Sub (d64 wPI2h) (d64 wPI2l) (a64K2Hi fm W a)
 
 /-- `arccos x` for `2^-55 ≤ |x| < 1`, from `a = |x|` and the sign `neg` of `x`. -/
-def a64AcosF (W : A64CRWords) (a : Binary64) (neg : Bool) : Binary64 × Binary64 :=
+def a64AcosF (fm : Bool) (W : A64CRWords) (a : Binary64) (neg : Bool) : Binary64 × Binary64 :=
   if (bits64 a).toNat < wISq2 then
-    if neg then a64Comb2Add (d64 wPI2h) (d64 wPI2l) (a64K2Lo W a)
-    else a64Comb2Sub (d64 wPI2h) (d64 wPI2l) (a64K2Lo W a)
+    if neg then a64Comb2Add (d64 wPI2h) (d64 wPI2l) (a64K2Lo fm W a)
+    else a64Comb2Sub (d64 wPI2h) (d64 wPI2l) (a64K2Lo fm W a)
   else
-    if neg then a64Comb2Sub (d64 wPIh) (d64 wPIl) (a64K2Hi W a)
-    else a64K2Hi W a
+    if neg then a64Comb2Sub (d64 wPIh) (d64 wPIl) (a64K2Hi fm W a)
+    else a64K2Hi fm W a
 
 /-! ## Ziv's test and the whole functions -/
 
@@ -143,27 +145,27 @@ def a64Sel (k : Binary64 × Binary64) (acc : BitVec 64 → Binary64) (x : Binary
   else if sgn then a64Sgn (a64Ziv k).1 x else (a64Ziv k).1
 
 /-- `atan` `cr`, around the accurate path `acc`. -/
-def atan64CRF (W : A64CRWords) (acc : BitVec 64 → Binary64) (x : Binary64) : Binary64 :=
+def atan64CRF (fm : Bool) (W : A64CRWords) (acc : BitVec 64 → Binary64) (x : Binary64) : Binary64 :=
   if (absW x).toNat < 0x7ff0000000000001 then
     if (absW x).toNat < 0x4350000000000000 then
       if (absW x).toNat < 0x3e40000000000000 then x
-      else a64Sel (a64AtanF W (d64 (absW x).toNat)) acc x true
+      else a64Sel (a64AtanF fm W (d64 (absW x).toNat)) acc x true
     else a64Sgn (d64 wPI2h) x
   else d64 wNaN64
 
 /-- `asin` `cr`. -/
-def asin64CRF (W : A64CRWords) (acc : BitVec 64 → Binary64) (x : Binary64) : Binary64 :=
+def asin64CRF (fm : Bool) (W : A64CRWords) (acc : BitVec 64 → Binary64) (x : Binary64) : Binary64 :=
   if (absW x).toNat < wOne64 then
     if (absW x).toNat < 0x3e50000000000000 then x
-    else a64Sel (a64AsinF W (d64 (absW x).toNat)) acc x true
+    else a64Sel (a64AsinF fm W (d64 (absW x).toNat)) acc x true
   else if (absW x).toNat < wOne64 + 1 then a64Sgn (d64 wPI2h) x
   else d64 wNaN64
 
 /-- `acos` `cr`. -/
-def acos64CRF (W : A64CRWords) (acc : BitVec 64 → Binary64) (x : Binary64) : Binary64 :=
+def acos64CRF (fm : Bool) (W : A64CRWords) (acc : BitVec 64 → Binary64) (x : Binary64) : Binary64 :=
   if (absW x).toNat < wOne64 then
     if (absW x).toNat < 0x3c80000000000000 then d64 wPI2h
-    else a64Sel (a64AcosF W (d64 (absW x).toNat) (!decide ((bits64 x).toNat < 2 ^ 63))) acc x false
+    else a64Sel (a64AcosF fm W (d64 (absW x).toNat) (!decide ((bits64 x).toNat < 2 ^ 63))) acc x false
   else if (absW x).toNat < wOne64 + 1 then
     if (bits64 x).toNat < 2 ^ 63 then d64 wZero64 else d64 wPIh
   else d64 wNaN64

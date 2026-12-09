@@ -11,6 +11,8 @@ import Mathri.Atan.F64.RedEFT
 
 namespace Mathri.Atan
 
+variable {fm : Bool}
+
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 /-- The arithmetic of `divS`, on reals: `A·Q ≈ S`, `P + E ≈ Q·A`, `D2 ≈ S - P - E`,
@@ -56,10 +58,10 @@ set_option maxRecDepth 4000 in
 theorem a64DivS_spec67 {sh sl a : Binary64} (fsh : Fin64 sh) (fsl : Fin64 sl) (fa : Fin64 a)
     (hsh1 : val sh ≤ 1) (hsl : |val sl| ≤ val sh / 2 ^ 51) (ha0 : 1 / 2 ≤ val a)
     (ha1 : val a ≤ 2 ^ 54) (hq0 : 1 / 2 ^ 55 ≤ val sh / val a) (hle : val sh ≤ val a) :
-    Fin64 (a64DivS sh sl a).1 ∧ Fin64 (a64DivS sh sl a).2 ∧
-    1 / 2 ^ 56 ≤ val (a64DivS sh sl a).1 ∧ val (a64DivS sh sl a).1 ≤ 1 ∧
-    |val (a64DivS sh sl a).2| ≤ val (a64DivS sh sl a).1 / 2 ^ 50 ∧
-    |val (a64DivS sh sl a).1 + val (a64DivS sh sl a).2 - (val sh + val sl) / val a| ≤
+    Fin64 (a64DivS fm sh sl a).1 ∧ Fin64 (a64DivS fm sh sl a).2 ∧
+    1 / 2 ^ 56 ≤ val (a64DivS fm sh sl a).1 ∧ val (a64DivS fm sh sl a).1 ≤ 1 ∧
+    |val (a64DivS fm sh sl a).2| ≤ val (a64DivS fm sh sl a).1 / 2 ^ 50 ∧
+    |val (a64DivS fm sh sl a).1 + val (a64DivS fm sh sl a).2 - (val sh + val sl) / val a| ≤
       (val sh + val sl) / val a / 2 ^ 67 := by
   have hA : 0 < val a := by linarith only [ha0]
   have hS0 : val a / 2 ^ 55 ≤ val sh := by
@@ -68,7 +70,7 @@ theorem a64DivS_spec67 {sh sl a : Binary64} (fsh : Fin64 sh) (fsl : Fin64 sl) (f
   have hr1 : val sh / val a ≤ 1 := (div_le_one hA).2 hle
   have hr0 : 0 < val sh / val a := div_pos hsp hA
   obtain ⟨fq, vq⟩ := div_ok fsh fa hA.ne' (by rw [abs_of_pos hr0]; linarith only [hr1])
-  simp only [a64DivS, a64Prod]
+  simp only [a64DivS]
   generalize sh / a = qh at fq vq ⊢
   have hq56 : 1 / 2 ^ 56 ≤ val qh := by
     rw [vq]; exact rn_ge (onGrid_pow 56 (by norm_num)) (by linarith only [hq0])
@@ -76,12 +78,12 @@ theorem a64DivS_spec67 {sh sl a : Binary64} (fsh : Fin64 sh) (fsl : Fin64 sl) (f
   have hQ := div_rn_mul (x := val sh) hA
   rw [← vq, abs_of_pos hsp] at hQ
   have hqp : 0 < val qh := by linarith only [hq56]
-  obtain ⟨fp, fe, hP, hE⟩ := NoFma.nf_prod2 fq fa
+  obtain ⟨fp, fe, hP, hE⟩ := prodF_spec fm fq fa
     (by rw [abs_of_pos hqp]; linarith only [hq56]) (by rw [abs_of_pos hqp]; linarith only [hq1])
     (Or.inr (by rw [abs_of_pos hA]; linarith only [ha0])) (by rw [abs_of_pos hA]; linarith only [ha1])
   rw [abs_of_pos hqp, abs_of_pos hA] at hP hE
-  generalize NoFma.hi qh 27 * (a - NoFma.hi a 26) + (qh - NoFma.hi qh 27) * a = e at fe hP hE ⊢
-  generalize NoFma.hi qh 27 * NoFma.hi a 26 = p at fp hP hE ⊢
+  generalize (a64ProdF fm qh a).2 = e at fe hP hE ⊢
+  generalize (a64ProdF fm qh a).1 = p at fp hP hE ⊢
   have hP' := abs_le.1 hP
   have hQ' := abs_le.1 hQ
   have hQA : val qh * val a ≤ 3 / 2 * val sh := by linarith only [hQ', hS0, hA]
@@ -123,12 +125,12 @@ theorem a64DivS_spec67 {sh sl a : Binary64} (fsh : Fin64 sh) (fsl : Fin64 sl) (f
 theorem a64DivS_spec {sh sl a : Binary64} (fsh : Fin64 sh) (fsl : Fin64 sl) (fa : Fin64 a)
     (hsh1 : val sh ≤ 1) (hsl : |val sl| ≤ val sh / 2 ^ 51) (ha0 : 1 / 2 ≤ val a)
     (ha1 : val a ≤ 2 ^ 54) (hq0 : 1 / 2 ^ 55 ≤ val sh / val a) (hle : val sh ≤ val a) :
-    Fin64 (a64DivS sh sl a).1 ∧ Fin64 (a64DivS sh sl a).2 ∧
-    1 / 2 ^ 56 ≤ val (a64DivS sh sl a).1 ∧ val (a64DivS sh sl a).1 ≤ 1 ∧
-    |val (a64DivS sh sl a).2| ≤ val (a64DivS sh sl a).1 / 2 ^ 50 ∧
-    |val (a64DivS sh sl a).1 + val (a64DivS sh sl a).2 - (val sh + val sl) / val a| ≤
+    Fin64 (a64DivS fm sh sl a).1 ∧ Fin64 (a64DivS fm sh sl a).2 ∧
+    1 / 2 ^ 56 ≤ val (a64DivS fm sh sl a).1 ∧ val (a64DivS fm sh sl a).1 ≤ 1 ∧
+    |val (a64DivS fm sh sl a).2| ≤ val (a64DivS fm sh sl a).1 / 2 ^ 50 ∧
+    |val (a64DivS fm sh sl a).1 + val (a64DivS fm sh sl a).2 - (val sh + val sl) / val a| ≤
       (val sh + val sl) / val a / 2 ^ 65 := by
-  obtain ⟨h1, h2, h3, h4, h5, he⟩ := a64DivS_spec67 fsh fsl fa hsh1 hsl ha0 ha1 hq0 hle
+  obtain ⟨h1, h2, h3, h4, h5, he⟩ := a64DivS_spec67 (fm := fm) fsh fsl fa hsh1 hsl ha0 ha1 hq0 hle
   exact ⟨h1, h2, h3, h4, h5, a64_le65 he⟩
 
 end Mathri.Atan

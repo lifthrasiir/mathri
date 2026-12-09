@@ -10,6 +10,8 @@ import Mathri.Atan.F64.CR.FastSpecAsin
 
 namespace Mathri.Atan
 
+variable {fm : Bool}
+
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 set_option exponentiation.threshold 2000
@@ -19,7 +21,7 @@ theorem fk_acosF {W : A64CRWords} (hK : A64K2OK W) {a : Binary64} (fa : Fin64 a)
     (ha0 : 1 / 2 ^ 55 ≤ val a) (ha1 : val a < 1)
     (ht : (bits64 a).toNat < wISq2 → val a ≤ 1592262918131443 / 2 ^ 51)
     (hf : ¬ (bits64 a).toNat < wISq2 → 6369051672525773 / 2 ^ 53 ≤ val a) (neg : Bool) :
-    ZivIn (a64AcosF W a neg) (Real.arccos (if neg then -val a else val a)) := by
+    ZivIn (a64AcosF fm W a neg) (Real.arccos (if neg then -val a else val a)) := by
   have hA : 0 < val a := lt_of_lt_of_le (by norm_num) ha0
   obtain ⟨f1, f2, h3, h4, h5, h6⟩ := sp64_PI2_ok
   obtain ⟨g1, g2, g3, g4, g5, g6⟩ := sp64_PI_ok
@@ -27,19 +29,19 @@ theorem fk_acosF {W : A64CRWords} (hK : A64K2OK W) {a : Binary64} (fa : Fin64 a)
   have hp4 := Real.pi_le_four
   unfold a64AcosF
   split_ifs with h hn hn
-  · have k := fk_klo hK fa (le_trans (by norm_num) ha0) (ht h)
+  · have k := fk_klo (fm := fm) hK fa (le_trans (by norm_num) ha0) (ht h)
     rw [Real.arccos_neg, Real.arccos_eq_pi_div_two_sub_arcsin,
       Mathri.Real.arcsin_eq_atan_div hA.le ha1, show Real.pi - (Real.pi / 2 -
         Real.arctan (val a / √(1 - val a ^ 2))) = Real.pi / 2 + Real.arctan (val a / √(1 - val a ^ 2))
         by ring]
     exact fk_zin_add k f1 f2 h3 h4 h5 h6 sp64_pi_ge (by linarith only [hp4])
-  · have k := fk_klo hK fa (le_trans (by norm_num) ha0) (ht h)
+  · have k := fk_klo (fm := fm) hK fa (le_trans (by norm_num) ha0) (ht h)
     rw [Mathri.Real.arccos_eq_pi_div_two_sub hA.le ha1]
     exact fk_zin_sub k f1 f2 h3 h4 h5 h6 sp64_pi_ge (by linarith only [hp4])
-  · have k := fk_khi hK fa (hf h) ha1
+  · have k := fk_khi (fm := fm) hK fa (hf h) ha1
     rw [Real.arccos_neg, Mathri.Real.arccos_eq_atan_div hA]
     exact fk_zin_sub k g1 g2 g3 g4 g5 g6 hpi hp4
-  · have k := fk_khi hK fa (hf h) ha1
+  · have k := fk_khi (fm := fm) hK fa (hf h) ha1
     rw [Mathri.Real.arccos_eq_atan_div hA]
     exact fk_zin_sum k
 
@@ -59,7 +61,7 @@ theorem fk_acos_tiny {x : ℝ} (h : |x| ≤ 1 / 2 ^ 55) :
 
 /-- Off `[-1, 1]` and on NaNs, a NaN. -/
 theorem acos64CRF_nan (W : A64CRWords) (acc : BitVec 64 → Binary64) :
-    ArcNaN64 (acos64CRF W acc) := by
+    ArcNaN64 (acos64CRF fm W acc) := by
   intro x hx
   unfold acos64CRF
   rw [sp64_absW]
@@ -72,8 +74,8 @@ theorem acos64CRF_nan (W : A64CRWords) (acc : BitVec 64 → Binary64) :
 theorem acos64CRF_spec {W : A64CRWords} (hI : A64CRInst W) {acc : BitVec 64 → Binary64}
     (hacc : ∀ x : Binary64, Fin64 x → 1 / 2 ^ 55 ≤ |val x| → |val x| < 1 →
       Fin64 (acc (bits64 x)) ∧ val (acc (bits64 x)) = Model.roundAt fmt (Real.arccos (val x))) :
-    AcosSpec64CR (acos64CRF W acc) := by
-  refine ⟨fun x hx hx1 => ?_, acos64CRF_nan W acc⟩
+    AcosSpec64CR (acos64CRF fm W acc) := by
+  refine ⟨fun x hx hx1 => ?_, acos64CRF_nan (fm := fm) W acc⟩
   unfold acos64CRF
   rw [sp64_absW]
   split_ifs with h1 h2 h3 h4
@@ -91,7 +93,7 @@ theorem acos64CRF_spec {W : A64CRWords} (hI : A64CRInst W) {acc : BitVec 64 → 
       rw [← sp64_wa_ac]; exact sp64_le (by norm_num) (by omega)
     have hhi : wordAbs (ExecFloat.Binary.toNatBits x % 2 ^ 63) < 1 := by
       rw [← sp64_wa_one]; exact sp64_lt hn h1
-    have hz := fk_acosF (a64K2_ok hI) fa (by rw [va]; exact hlo) (by rw [va]; exact hhi)
+    have hz := fk_acosF (fm := fm) (a64K2_ok hI) fa (by rw [va]; exact hlo) (by rw [va]; exact hhi)
       (fun h => by
         rw [hb] at h; rw [va, ← sp64_wa_isq1]
         exact sp64_le hn (by unfold wISq2 at h ⊢; omega))

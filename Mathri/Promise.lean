@@ -187,6 +187,8 @@ structure Member {Fn : Type} (F : Family Fn) where
   on its own, whose shape suits lanes that disagree (e.g. one core instead of a branch with a core
   in each arm, which SPMD code runs twice). -/
   spmd : Option (Impl F) := none
+  /-- The program the SPMD versions run without FMA, if not `nofma`: as `spmd` for `nofma`. -/
+  nofmaSpmd : Option (Impl F) := none
 
 /-- The program a member runs with hardware FMA (`fma`) or without: without, the member itself when
 it has no FMA, else its variant, if any. -/

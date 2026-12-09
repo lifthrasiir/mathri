@@ -103,6 +103,11 @@ def sole {C Fn : Type} {F : Family Fn} (mk : C → Impl F) (c : C) : Member F :=
 def soleV {C Fn : Type} {F : Family Fn} (mk : C → Impl F) (c v : C) : Member F :=
   { impl := mk c, spmd := some (mk v) }
 
+/-- A member `c` whose SPMD versions run `v`, with the FMA-free variant `n` whose SPMD versions run
+`nv`. -/
+def memV {C Fn : Type} {F : Family Fn} (mk : C → Impl F) (c v n nv : C) : Member F :=
+  { impl := mk c, spmd := some (mk v), nofma := some (mk n), nofmaSpmd := some (mk nv) }
+
 /-- A binary32 π function of `w`, without an FMA-free variant. -/
 def pi32 (w : Pi.PiFn) (c : Pi.CertifiedPi32) (h : c.which = w := by rfl) : Member (Pi.pi32 w) :=
   { impl := h ▸ Pi.ofPi32 c }
@@ -269,18 +274,24 @@ def hypot : Fam where
 
 def atan : Fam where
   F := Atan.atan
-  ladder := [soleV Atan.ofAtan Atan.F64.P0.Inst.atan_p0 Atan.F64.P0.Inst.atan_p0_spmd,
-    soleV Atan.ofAtanCR Atan.F64.CR.Inst.atan_cr Atan.F64.CR.Inst.atan_cr_spmd]
+  ladder := [memV Atan.ofAtan Atan.F64.P0.Inst.atan_p0 Atan.F64.P0.Inst.atan_p0_spmd
+      Atan.F64.P0.Inst.atan_p0NoFma Atan.F64.P0.Inst.atan_p0NoFma_spmd,
+    memV Atan.ofAtanCR Atan.F64.CR.Inst.atan_cr Atan.F64.CR.Inst.atan_cr_spmd
+      Atan.F64.CR.Inst.atan_crNoFma Atan.F64.CR.Inst.atan_crNoFma_spmd]
 
 def asin : Fam where
   F := Atan.asin
-  ladder := [soleV Atan.ofAsin Atan.F64.P0.Inst.asin_p0 Atan.F64.P0.Inst.asin_p0_spmd,
-    soleV Atan.ofAsinCR Atan.F64.CR.Inst.asin_cr Atan.F64.CR.Inst.asin_cr_spmd]
+  ladder := [memV Atan.ofAsin Atan.F64.P0.Inst.asin_p0 Atan.F64.P0.Inst.asin_p0_spmd
+      Atan.F64.P0.Inst.asin_p0NoFma Atan.F64.P0.Inst.asin_p0NoFma_spmd,
+    memV Atan.ofAsinCR Atan.F64.CR.Inst.asin_cr Atan.F64.CR.Inst.asin_cr_spmd
+      Atan.F64.CR.Inst.asin_crNoFma Atan.F64.CR.Inst.asin_crNoFma_spmd]
 
 def acos : Fam where
   F := Atan.acos
-  ladder := [soleV Atan.ofAcos Atan.F64.P0.Inst.acos_p0 Atan.F64.P0.Inst.acos_p0_spmd,
-    soleV Atan.ofAcosCR Atan.F64.CR.Inst.acos_cr Atan.F64.CR.Inst.acos_cr_spmd]
+  ladder := [memV Atan.ofAcos Atan.F64.P0.Inst.acos_p0 Atan.F64.P0.Inst.acos_p0_spmd
+      Atan.F64.P0.Inst.acos_p0NoFma Atan.F64.P0.Inst.acos_p0NoFma_spmd,
+    memV Atan.ofAcosCR Atan.F64.CR.Inst.acos_cr Atan.F64.CR.Inst.acos_cr_spmd
+      Atan.F64.CR.Inst.acos_crNoFma Atan.F64.CR.Inst.acos_crNoFma_spmd]
 
 /-- Every family, in the order of the C. -/
 def fams : List Fam :=

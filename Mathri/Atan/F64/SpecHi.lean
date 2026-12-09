@@ -12,6 +12,8 @@ import Mathri.Atan.F64.RedDivS
 
 namespace Mathri.Atan
 
+variable {fm : Bool}
+
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 /-- `wh ≤ A1²`, for `a ≥ A1`. -/
@@ -37,23 +39,23 @@ theorem sp64_hi_le {a : ℝ} {wh : ℝ} (ha1 : 6369051672525773 / 2 ^ 53 ≤ a)
 /-- **`K(√(1 - a²)/a)`**, within `2^-55` relative of `arctan (√(1 - a²)/a)`. -/
 theorem sp64_khi {W : A64Words} (hK : A64KerOK W) {a : Binary64} (fa : Fin64 a)
     (ha0 : 6369051672525773 / 2 ^ 53 ≤ val a) (ha1 : val a < 1) :
-    KNear (a64KHi W a) (Real.arctan (√(1 - val a ^ 2) / val a)) := by
+    KNear (a64KHi fm W a) (Real.arctan (√(1 - val a ^ 2) / val a)) := by
   simp only [a64KHi]
   have hA2 : 1 / 2 ≤ val a := le_trans (by norm_num) ha0
   have hA : 0 < val a := lt_of_lt_of_le (by norm_num) hA2
-  obtain ⟨fwh, fwl, hw0, hw1, hwl, hW⟩ := a64WHi_spec fa hA2 ha1
-  generalize (a64WHi a).1 = wh at fwh hw0 hw1 hwl hW
-  generalize (a64WHi a).2 = wl at fwl hwl hW
-  obtain ⟨fsh, fsl, vsh, hs0, hs1, hsl, hS⟩ := a64Sqrt_spec fwh fwl hw0 hw1 hwl
-  have hle : val (a64Sqrt wh wl).1 ≤ val a := by
+  obtain ⟨fwh, fwl, hw0, hw1, hwl, hW⟩ := a64WHi_spec (fm := fm) fa hA2 ha1
+  generalize (a64WHi fm a).1 = wh at fwh hw0 hw1 hwl hW
+  generalize (a64WHi fm a).2 = wl at fwl hwl hW
+  obtain ⟨fsh, fsl, vsh, hs0, hs1, hsl, hS⟩ := a64Sqrt_spec (fm := fm) fwh fwl hw0 hw1 hwl
+  have hle : val (a64Sqrt fm wh wl).1 ≤ val a := by
     rw [vsh]; exact sp64_hi_le ha0 (sp64_hi_wh ha0 hwl hW)
-  generalize (a64Sqrt wh wl).1 = sh at fsh hle hs0 hs1 hsl hS
-  generalize (a64Sqrt wh wl).2 = sl at fsl hsl hS
+  generalize (a64Sqrt fm wh wl).1 = sh at fsh hle hs0 hs1 hsl hS
+  generalize (a64Sqrt fm wh wl).2 = sl at fsl hsl hS
   have hq0 : 1 / 2 ^ 55 ≤ val sh / val a := by
     rw [le_div_iff₀ hA]
     have := mul_le_mul_of_nonneg_left ha1.le (by norm_num : (0 : ℝ) ≤ 1 / 2 ^ 55)
     linarith only [this, hs0]
-  obtain ⟨fqh, fql, hq0', hq1, hql, hQ⟩ := a64DivS_spec fsh fsl fa hs1 hsl hA2
+  obtain ⟨fqh, fql, hq0', hq1, hql, hQ⟩ := a64DivS_spec (fm := fm) fsh fsl fa hs1 hsl hA2
     (by linarith only [ha1]) hq0 hle
   have hw : 0 < 1 - val a ^ 2 := by nlinarith
   have hs := sp64_sqrt_rel hw hW hS

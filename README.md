@@ -53,9 +53,9 @@ The programs keep their own names, `mathri_<func>_<prec>` with `<prec>` the prov
 | **[`log2`](docs/log2.md)** | 11.8 / 4.0 | 21.3 / 5.0 | 13.7 / 3.2 |
 | **[`log`](docs/log.md)** | 11.6 / 3.7 | 21.4 / 5.3 | 14.8 / 3.3 |
 | **[`hypot`](docs/hypot.md)** | 9.9 / 1.2 | 13.6 / 1.8 | 13.6 / 1.8 |
-| **[`atan`](docs/atan.md)** | 18.3 / 8.2 | 26.9 / 6.8 | 22.8 / 3.9 |
-| **[`asin`](docs/atan.md)** | 17.7 / 3.9 | 38.4 / 10.7 | 34.3 / 6.5 |
-| **[`acos`](docs/atan.md)** | 18.7 / 5.7 | 38.0 / 11.1 | 33.2 / 7.1 |
+| **[`atan`](docs/atan.md)** | 18.6 / 8.3 | 28.0 / 6.7 | 22.7 / 3.9 |
+| **[`asin`](docs/atan.md)** | 17.9 / 4.8 | 35.5 / 9.2 | 30.9 / 5.3 |
+| **[`acos`](docs/atan.md)** | 19.0 / 5.7 | 35.3 / 10.1 | 30.7 / 6.9 |
 
 Each entry reads <small>latency / throughput</small> on an Apple M4, `|x| ≤ π/2` (`|x| ≤ 1` for `asinf`, `acosf`, `asin` and `acos`, `|x|` for the logarithms, `|x|, |y| ≤ 1` for `hypotf` and `hypot`, with the latency chained through `x`), measured with `tests/bench_table.c`: latency is ns per call with each input depending on the previous result, throughput ns per element. The system libm's column is the system's function (`__sinpif` and the like for the π functions); the faithfully rounded column is `_p0`. How each family is built and proved, and the timings of every function, SPMD versions and FMA-free programs included, are in its notes, linked from its name.
 

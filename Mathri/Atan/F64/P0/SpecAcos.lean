@@ -9,6 +9,8 @@ import Mathri.Atan.F64.P0.SpecAsin
 
 namespace Mathri.Atan
 
+variable {fm : Bool}
+
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 set_option exponentiation.threshold 2000
@@ -18,8 +20,8 @@ theorem sp64_acosK {W : A64Words} (hK : A64KerOK W) {a : Binary64} (fa : Fin64 a
     (ha0 : 1 / 2 ^ 55 ≤ val a) (ha1 : val a < 1)
     (ht : (bits64 a).toNat < wISq2 → val a ≤ 1592262918131443 / 2 ^ 51)
     (hf : ¬ (bits64 a).toNat < wISq2 → 6369051672525773 / 2 ^ 53 ≤ val a) (neg : Bool) :
-    Fin64 (a64AcosK W a neg) ∧
-      |val (a64AcosK W a neg) - Real.arccos (if neg then -val a else val a)| ≤
+    Fin64 (a64AcosK fm W a neg) ∧
+      |val (a64AcosK fm W a neg) - Real.arccos (if neg then -val a else val a)| ≤
         ulp (Real.arccos (if neg then -val a else val a)) := by
   have hA : 0 < val a := lt_of_lt_of_le (by norm_num) ha0
   obtain ⟨f1, f2, h3, h4, h5, h6⟩ := sp64_PI2_ok
@@ -27,19 +29,19 @@ theorem sp64_acosK {W : A64Words} (hK : A64KerOK W) {a : Binary64} (fa : Fin64 a
   have hpi : 3 / 2 ≤ Real.pi := by linarith only [Real.pi_gt_three]
   unfold a64AcosK
   split_ifs with h hn hn
-  · have k := sp64_klo hK fa (le_trans (by norm_num) ha0) (ht h)
+  · have k := sp64_klo (fm := fm) hK fa (le_trans (by norm_num) ha0) (ht h)
     rw [Real.arccos_neg, Real.arccos_eq_pi_div_two_sub_arcsin,
       Mathri.Real.arcsin_eq_atan_div hA.le ha1, show Real.pi - (Real.pi / 2 -
         Real.arctan (val a / √(1 - val a ^ 2))) = Real.pi / 2 + Real.arctan (val a / √(1 - val a ^ 2))
         by ring]
     exact sp64_out_add k f1 f2 h3 h4 h5 h6 sp64_pi_ge
-  · have k := sp64_klo hK fa (le_trans (by norm_num) ha0) (ht h)
+  · have k := sp64_klo (fm := fm) hK fa (le_trans (by norm_num) ha0) (ht h)
     rw [Mathri.Real.arccos_eq_pi_div_two_sub hA.le ha1]
     exact sp64_out_sub k f1 f2 h3 h4 h5 h6 sp64_pi_ge
-  · have k := sp64_khi hK fa (hf h) ha1
+  · have k := sp64_khi (fm := fm) hK fa (hf h) ha1
     rw [Real.arccos_neg, Mathri.Real.arccos_eq_atan_div hA]
     exact sp64_out_sub k g1 g2 g3 g4 g5 g6 hpi
-  · have k := sp64_khi hK fa (hf h) ha1
+  · have k := sp64_khi (fm := fm) hK fa (hf h) ha1
     rw [Mathri.Real.arccos_eq_atan_div hA]
     exact sp64_out_sum k
 
@@ -66,7 +68,7 @@ theorem sp64_PIh_ulp : |val (d64 wPIh) - Real.pi| ≤ ulp Real.pi := by
   linarith only [hp, hu]
 
 /-- Off `[-1, 1]` and on NaNs, a NaN. -/
-theorem acos64F_nan (W : A64Words) : ArcNaN64 (acos64F W) := by
+theorem acos64F_nan (W : A64Words) : ArcNaN64 (acos64F fm W) := by
   intro x hx
   unfold acos64F
   rw [sp64_absW]
@@ -76,8 +78,8 @@ theorem acos64F_nan (W : A64Words) : ArcNaN64 (acos64F W) := by
   exact sp64_isNaN_nan
 
 /-- **`acos_p0` is faithful**, given the core's contract, with no axiom. -/
-theorem acos64F_faithful {W : A64Words} (hK : A64KerOK W) : AcosSpec64 (acos64F W) 0 := by
-  refine ⟨fun x hx hx1 => ?_, acos64F_nan W⟩
+theorem acos64F_faithful {W : A64Words} (hK : A64KerOK W) : AcosSpec64 (acos64F fm W) 0 := by
+  refine ⟨fun x hx hx1 => ?_, acos64F_nan (fm := fm) W⟩
   unfold acos64F
   rw [sp64_absW, sp64_bits]
   split_ifs with h1 h2 h3 h4
@@ -91,7 +93,7 @@ theorem acos64F_faithful {W : A64Words} (hK : A64KerOK W) : AcosSpec64 (acos64F 
     rw [sp64_absW] at fa ta va
     have hb : (bits64 (d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))).toNat =
         ExecFloat.Binary.toNatBits x % 2 ^ 63 := by rw [sp64_bits, ta]
-    have hm := sp64_acosK hK fa
+    have hm := sp64_acosK (fm := fm) hK fa
       (by rw [va, ← sp64_wa_ac]; exact sp64_le (by norm_num) (by omega))
       (by rw [va, ← sp64_wa_one]; exact sp64_lt hn h1)
       (fun h => by
