@@ -14,6 +14,7 @@ Every value of type `t` becomes a vector of the layer, `mv_f32xL`, `mv_f64xL`, `
 |-------------------|------------------------------------------------------------------------|
 | constants         | an entry of the function's pool, the scalar literal in every lane     |
 | `+ - *`, `fma`, bits | `add`, `sub`, `mul`, `fma`, `and`, `or`, `xor`, `neg`, `abs`        |
+| `sqrt`, `sqrt64`  | `sqrt`                                                                 |
 | `imul` of words   | `mulw` where both factors are below `2^32`, `mulh` where the first is (by `bound`), else `mul` |
 | `bits`, `ofBits`… | `bits`, `ofbits`: the same bits                                        |
 | `shl`, `shr`      | `shl`, `shr` by the constant                                           |
@@ -243,6 +244,8 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
   | .fma64 a b c, ns => tri "fma" .f64 a b c ns
   | .neg a, ns => un "neg" .f32 a ns
   | .neg64 a, ns => un "neg" .f64 a ns
+  | .sqrt a, ns => un "sqrt" .f32 a ns
+  | .sqrt64 a, ns => un "sqrt" .f64 a ns
   | .abs a, ns => un "abs" .f32 a ns
   | .bits a, ns => un "bits" .f32 a ns
   | .ofBits a, ns => un "ofbits" (.bv 32) a ns
@@ -770,9 +773,20 @@ static inline __attribute__((unused, always_inline)) {t} mv_gather_u{w}x{L}(cons
   return ({t})(((mathri_u{w}x{L})a & w) | ((mathri_u{w}x{L})b & ~w));
 }
 "
-    for e in ["f32", "f64"] do
+    for (e, sq) in [("f32", "mathri_sqrtf"), ("f64", "mathri_sqrt")] do
       let t := s!"mv_{e}x{L}"
       o := o ++ s!"{f} {t} mv_neg_{e}x{L}({t} a) \{ return -a; }\n"
+      -- the square root: clang's builtin, else lane by lane (the scalar instruction)
+      o := o ++ s!"{f} {t} mv_sqrt_{e}x{L}({t} a) \{
+#if __has_builtin(__builtin_elementwise_sqrt) && !defined(MATHRI_VEC_NO_BUILTINS) && !defined(MATHRI_VEC_FALLBACK)
+  return __builtin_elementwise_sqrt(a);
+#else
+  {t} r = a;
+  for (int i = 0; i < {L}; i++) r[i] = {sq}(a[i]);
+  return r;
+#endif
+}
+"
       o := o ++ s!"{f} {t} mv_div_{e}x{L}({t} a, {t} b) \{ return a / b; }\n"
     o := o ++ s!"{f} mv_f32x{L} mv_abs_f32x{L}(mv_f32x{L} a) \{ return (mv_f32x{L})((mathri_u32x{L})a & 0x7fffffffu); }\n"
     for e in ["u32", "u64"] do

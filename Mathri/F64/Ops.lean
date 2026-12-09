@@ -185,6 +185,21 @@ theorem sub_exact (h : Fin64 (a - b)) (hg : OnGrid (val a - val b)) : val (a - b
 theorem mul_exact (h : Fin64 (a * b)) (hg : OnGrid (val a * val b)) : val (a * b) = val a * val b := by
   rw [mul_val h]; exact roundAt_of_onGrid hg
 
+/-- The square root of a finite `a ≥ 0` (`+0`, `-0` included) is finite. -/
+theorem sqrt_fin (ha : Fin64 a) (h0 : 0 ≤ val a) : Fin64 (ExecFloat.Binary.sqrt a) := by
+  unfold Fin64 ExecFloat.Binary.isFinite
+  rw [ExecFloat.Binary.toModel_sqrt]
+  exact Model.isFinite_sqrt_of_isFinite _ fmt_ieee ha
+    (Model.isZero_or_signBit_eq_false_of_toReal_nonneg _ ha h0)
+
+/-- The square root of a finite `a ≥ 0`, rounded once. -/
+theorem sqrt_val (ha : Fin64 a) (h0 : 0 ≤ val a) :
+    val (ExecFloat.Binary.sqrt a) = Model.roundAt fmt (Real.sqrt (val a)) := by
+  unfold val ExecFloat.Binary.toReal
+  rw [ExecFloat.Binary.toModel_sqrt]
+  exact Model.toReal_sqrt_eq_roundAt _ fmt_ieee ha
+    (Model.isZero_or_signBit_eq_false_of_toReal_nonneg _ ha h0)
+
 theorem val_neg (ha : Fin64 a) : val (-a) = -val a := by
   unfold val ExecFloat.Binary.toReal
   rw [ExecFloat.Binary.toModel_neg]

@@ -23,7 +23,11 @@ Build contract, enforced by the prelude where C can see it:
   x86-64 and AArch64).
 
 The output calls no library function (`nm -u` of the object is empty): bits move through a union,
-`fma` is the builtin, and only where the target has the instruction.
+`fma` is the builtin, and only where the target has the instruction. The square root is one
+instruction too (`mathri_sqrtf`, `mathri_sqrt`): `__builtin_sqrt` where errno is off
+(`__NO_MATH_ERRNO__`), else the instruction by an intrinsic (x86) or `asm` (AArch64), since with
+errno the builtin keeps a call of the library's `sqrt` for negative inputs. On other targets it is
+the builtin, which may call the library there unless errno is off (`-fno-math-errno`).
 
 A function the printer defines for the calls of a program (`call`) is guarded by `#if MATHRI_FMA`
 when its text has an FMA or it calls such a function (`newFuns`), and printed for every target
@@ -179,7 +183,7 @@ def uses {Γ : List Ty} {t : Ty} : Exp Γ t → Nat → Bool
   | .fma a b c, n | .fma64 a b c, n | .ite a b c, n => uses a n || uses b n || uses c n
   | .neg a, n | .abs a, n | .bits a, n | .ofBits a, n | .shl a _, n | .shr a _, n | .zext a, n
   | .trunc a, n | .table _ a, n | .cvt a, n | .ext a, n | .rnd a, n | .bits64 a, n
-  | .ofBits64 a, n | .cvt64 a, n | .neg64 a, n => uses a n
+  | .ofBits64 a, n | .cvt64 a, n | .neg64 a, n | .sqrt a, n | .sqrt64 a, n => uses a n
   | .let_ e body, n => uses e n || uses body (n + 1)
   | .tnil, _ => false
   | .tcons a b, n => uses a n || uses b n
@@ -520,6 +524,14 @@ def expr (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List String)
     let (s1, a) ← expr none a ns
     let a ← one a
     return (s1, [s!"(-{a})"])
+  | .sqrt a, ns => do
+    let (s1, a) ← expr none a ns
+    let a ← one a
+    return (s1, [s!"mathri_sqrtf({a})"])
+  | .sqrt64 a, ns => do
+    let (s1, a) ← expr none a ns
+    let a ← one a
+    return (s1, [s!"mathri_sqrt({a})"])
 
 /-- An expression in tail position: statements ending in `return`. -/
 def tail {Γ : List Ty} {t : Ty} (e : Exp Γ t) (ns : List (List String)) : M (Array String) := do
@@ -648,6 +660,37 @@ static inline double mathri_double(uint64_t u) {
   v.u = u;
   return v.f;
 }
+
+/* The square root, IEEE 754 squareRoot: one instruction, never a call of the library's sqrt, which
+   __builtin_sqrt keeps for negative inputs unless errno is off. */
+#if defined(__NO_MATH_ERRNO__)
+#define mathri_sqrtf(a) __builtin_sqrtf(a)
+#define mathri_sqrt(a) __builtin_sqrt(a)
+#elif defined(__SSE2__) || defined(__x86_64__)
+#include <emmintrin.h>
+static inline __attribute__((always_inline)) float mathri_sqrtf(float a) {
+  return _mm_cvtss_f32(_mm_sqrt_ss(_mm_set_ss(a)));
+}
+static inline __attribute__((always_inline)) double mathri_sqrt(double a) {
+  const __m128d v = _mm_set_sd(a);
+  return _mm_cvtsd_f64(_mm_sqrt_sd(v, v));
+}
+#elif defined(__aarch64__)
+static inline __attribute__((always_inline)) float mathri_sqrtf(float a) {
+  float r;
+  __asm__(\"fsqrt %s0, %s1\" : \"=w\"(r) : \"w\"(a));
+  return r;
+}
+static inline __attribute__((always_inline)) double mathri_sqrt(double a) {
+  double r;
+  __asm__(\"fsqrt %d0, %d1\" : \"=w\"(r) : \"w\"(a));
+  return r;
+}
+#else
+/* Elsewhere the builtin, which may call the library's sqrt unless errno is off. */
+#define mathri_sqrtf(a) __builtin_sqrtf(a)
+#define mathri_sqrt(a) __builtin_sqrt(a)
+#endif
 "
 
 /-- Whether printed C uses an FMA: the scalar builtins or the vector layer's operation. -/

@@ -130,6 +130,21 @@ theorem val_abs (ha : Fin32 a) : val (ExecFloat.Binary.abs a) = |val a| := by
 theorem lt_iff (ha : Fin32 a) (hb : Fin32 b) : a < b ↔ val a < val b :=
   ExecFloat.Binary.lt_iff_toReal_lt ha hb
 
+/-- The square root of a finite `a ≥ 0` (`+0`, `-0` included) is finite. -/
+theorem sqrt_fin (ha : Fin32 a) (h0 : 0 ≤ val a) : Fin32 (ExecFloat.Binary.sqrt a) := by
+  unfold Fin32 ExecFloat.Binary.isFinite
+  rw [ExecFloat.Binary.toModel_sqrt]
+  exact Model.isFinite_sqrt_of_isFinite _ fmt_ieee ha
+    (Model.isZero_or_signBit_eq_false_of_toReal_nonneg _ ha h0)
+
+/-- The square root of a finite `a ≥ 0`, rounded once. -/
+theorem sqrt_val (ha : Fin32 a) (h0 : 0 ≤ val a) :
+    val (ExecFloat.Binary.sqrt a) = Model.roundAt fmt (Real.sqrt (val a)) := by
+  unfold val ExecFloat.Binary.toReal
+  rw [ExecFloat.Binary.toModel_sqrt]
+  exact Model.toReal_sqrt_eq_roundAt _ fmt_ieee ha
+    (Model.isZero_or_signBit_eq_false_of_toReal_nonneg _ ha h0)
+
 end
 
 end Mathri.F32

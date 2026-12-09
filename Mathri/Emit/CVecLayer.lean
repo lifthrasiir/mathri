@@ -102,6 +102,7 @@ def x86Regs (isa : Isa) (R : Nat) : String := Id.run do
     | .f32 | .f64 =>
       o := o ++ s!"{fn} {t} mr_mul_{e.n}_{R}({t} a, {t} b) \{ return ({t}){p}mul_{s}({A "a"}, {A "b"}); }\n"
       o := o ++ s!"{fn} {t} mr_div_{e.n}_{R}({t} a, {t} b) \{ return ({t}){p}div_{s}({A "a"}, {A "b"}); }\n"
+      o := o ++ s!"{fn} {t} mr_sqrt_{e.n}_{R}({t} a) \{ return ({t}){p}sqrt_{s}({A "a"}); }\n"
       o := o ++ s!"{fn} {t} mr_fma_{e.n}_{R}({t} a, {t} b, {t} c) \{ return ({t}){p}fmadd_{s}({A "a"}, {A "b"}, {A "c"}); }\n"
       let z := if e == .f32 then "-0.0f" else "-0.0"
       o := o ++ s!"{fn} {t} mr_neg_{e.n}_{R}({t} a) \{ return ({t}){p}xor_{s}({A "a"}, {p}set1_{s}({z})); }\n"
@@ -262,6 +263,7 @@ def neonRegs (isa : Isa) (R : Nat) : String := Id.run do
     | .f32 | .f64 =>
       o := o ++ s!"{fn} {t} mr_mul_{e.n}_{R}({t} a, {t} b) \{ return ({t})vmul{q}_{e.n}({A "a"}, {A "b"}); }\n"
       o := o ++ s!"{fn} {t} mr_div_{e.n}_{R}({t} a, {t} b) \{ return ({t})vdiv{q}_{e.n}({A "a"}, {A "b"}); }\n"
+      o := o ++ s!"{fn} {t} mr_sqrt_{e.n}_{R}({t} a) \{ return ({t})vsqrt{q}_{e.n}({A "a"}); }\n"
       o := o ++ s!"{fn} {t} mr_fma_{e.n}_{R}({t} a, {t} b, {t} c) \{ return ({t})vfma{q}_{e.n}({A "c"}, {A "a"}, {A "b"}); }\n"
       o := o ++ s!"{fn} {t} mr_neg_{e.n}_{R}({t} a) \{ return ({t})vneg{q}_{e.n}({A "a"}); }\n"
       o := o ++ s!"{fn} {t} mr_abs_{e.n}_{R}({t} a) \{ return ({t})vabs{q}_{e.n}({A "a"}); }\n"
@@ -358,6 +360,7 @@ def typeLevel (isa : Isa) (L : Nat) : String := Id.run do
     if e.isF then
       o := o ++ s!"{fn} {t} mv_fma_{e.n}x{L}({t} a, {t} b, {t} c) \{ {perReg t P fun i => s!"mr_fma_{e.n}_{R}({reg P i "a"}, {reg P i "b"}, {reg P i "c"})"} }\n"
       o := o ++ s!"{fn} {t} mv_neg_{e.n}x{L}({t} a) \{ {perReg t P fun i => s!"mr_neg_{e.n}_{R}({reg P i "a"})"} }\n"
+      o := o ++ s!"{fn} {t} mv_sqrt_{e.n}x{L}({t} a) \{ {perReg t P fun i => s!"mr_sqrt_{e.n}_{R}({reg P i "a"})"} }\n"
       if e == .f32 then
         o := o ++ s!"{fn} {t} mv_abs_f32x{L}({t} a) \{ {perReg t P fun i => s!"mr_abs_f32_{R}({reg P i "a"})"} }\n"
     else
