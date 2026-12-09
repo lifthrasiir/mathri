@@ -2,7 +2,8 @@
  * result) and throughput (ns per element) of every scalar and SPMD function and of the system libm,
  * on |x| <= pi/2 (log2 and log: on |x|; asin and acos: on |x| <= 1; hypotf and hypot: on |x|, |y| <= 1,
  * the latency chained through x). Needs every vector width: AArch64, or x86 with AVX-512F.
- * With -DMATHRI_NO_FMA it times the FMA-free programs, leaving out the functions that need FMA. */
+ * With -DMATHRI_NO_FMA it times the FMA-free programs, leaving out the functions that need FMA.
+ * An argument times only the functions whose names contain it (e.g. `bench_table hypot`). */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -14,20 +15,22 @@ static double now(void){struct timespec t;clock_gettime(CLOCK_MONOTONIC,&t);retu
 #define N (1<<16)
 static float fi[N], fj[N], fo[N]; static double di[N], dj[N], dO[N];
 volatile double sink;
+static const char *filt;
+static int skip(const char *name){ return filt && !strstr(name, filt); }
 /* The best of up to 20 repetitions, fewer for slow functions (at least 3, or 2 s). */
 #define LOOP(T, in, out, body, lbody, L) do{ double best=1e9, lat=1e9, t00=now(); for(int rep=0;rep<20 && (rep<3 || now()-t00<2.0);rep++){ double t0=now(); \
   for(int r=0;r<20;r++) for(int i=0;i<N;i+=L){ body; } double t=(now()-t0)/(20.0*N); if(t<best)best=t; \
   t0=now(); for(int r=0;r<20;r++) for(int i=0;i<N;i+=L){ lbody; } t=(now()-t0)/(20.0*N)*L; if(t<lat)lat=t;} \
   double a=0; for(int i=0;i<N;i++) a+=out[i]; sink=a; printf("%-28s %8.3f %8.3f\n", name, lat*1e9, best*1e9); fflush(stdout);}while(0)
-#define S32N(f,nm) do{const char*name=nm; float y=0; LOOP(float,fi,fo, fo[i]=f(fi[i]), y=f(fi[i]+y*0x1p-100f), 1); sink+=y;}while(0)
-#define V32N(f,VT,L,nm) do{const char*name=nm; VT y={0}; LOOP(float,fi,fo, {VT v; memcpy(&v,fi+i,sizeof v); v=f(v); memcpy(fo+i,&v,sizeof v);}, {VT v; memcpy(&v,fi+i,sizeof v); y=f(v+y*0x1p-100f);}, L); sink+=y[0];}while(0)
-#define S64N(f,nm) do{const char*name=nm; double y=0; LOOP(double,di,dO, dO[i]=f(di[i]), y=f(di[i]+y*0x1p-200), 1); sink+=y;}while(0)
-#define V64N(f,VT,L,nm) do{const char*name=nm; VT y={0}; LOOP(double,di,dO, {VT v; memcpy(&v,di+i,sizeof v); v=f(v); memcpy(dO+i,&v,sizeof v);}, {VT v; memcpy(&v,di+i,sizeof v); y=f(v+y*0x1p-200);}, L); sink+=y[0];}while(0)
+#define S32N(f,nm) do{const char*name=nm; if(skip(name)) break; float y=0; LOOP(float,fi,fo, fo[i]=f(fi[i]), y=f(fi[i]+y*0x1p-100f), 1); sink+=y;}while(0)
+#define V32N(f,VT,L,nm) do{const char*name=nm; if(skip(name)) break; VT y={0}; LOOP(float,fi,fo, {VT v; memcpy(&v,fi+i,sizeof v); v=f(v); memcpy(fo+i,&v,sizeof v);}, {VT v; memcpy(&v,fi+i,sizeof v); y=f(v+y*0x1p-100f);}, L); sink+=y[0];}while(0)
+#define S64N(f,nm) do{const char*name=nm; if(skip(name)) break; double y=0; LOOP(double,di,dO, dO[i]=f(di[i]), y=f(di[i]+y*0x1p-200), 1); sink+=y;}while(0)
+#define V64N(f,VT,L,nm) do{const char*name=nm; if(skip(name)) break; VT y={0}; LOOP(double,di,dO, {VT v; memcpy(&v,di+i,sizeof v); v=f(v); memcpy(dO+i,&v,sizeof v);}, {VT v; memcpy(&v,di+i,sizeof v); y=f(v+y*0x1p-200);}, L); sink+=y[0];}while(0)
 /* Functions of two arguments: the second from fj, dj. */
-#define S32N2(f,nm) do{const char*name=nm; float y=0; LOOP(float,fi,fo, fo[i]=f(fi[i],fj[i]), y=f(fi[i]+y*0x1p-100f,fj[i]), 1); sink+=y;}while(0)
-#define V32N2(f,VT,L,nm) do{const char*name=nm; VT y={0}; LOOP(float,fi,fo, {VT v; VT w; memcpy(&v,fi+i,sizeof v); memcpy(&w,fj+i,sizeof w); v=f(v,w); memcpy(fo+i,&v,sizeof v);}, {VT v; VT w; memcpy(&v,fi+i,sizeof v); memcpy(&w,fj+i,sizeof w); y=f(v+y*0x1p-100f,w);}, L); sink+=y[0];}while(0)
-#define S64N2(f,nm) do{const char*name=nm; double y=0; LOOP(double,di,dO, dO[i]=f(di[i],dj[i]), y=f(di[i]+y*0x1p-200,dj[i]), 1); sink+=y;}while(0)
-#define V64N2(f,VT,L,nm) do{const char*name=nm; VT y={0}; LOOP(double,di,dO, {VT v; VT w; memcpy(&v,di+i,sizeof v); memcpy(&w,dj+i,sizeof w); v=f(v,w); memcpy(dO+i,&v,sizeof v);}, {VT v; VT w; memcpy(&v,di+i,sizeof v); memcpy(&w,dj+i,sizeof w); y=f(v+y*0x1p-200,w);}, L); sink+=y[0];}while(0)
+#define S32N2(f,nm) do{const char*name=nm; if(skip(name)) break; float y=0; LOOP(float,fi,fo, fo[i]=f(fi[i],fj[i]), y=f(fi[i]+y*0x1p-100f,fj[i]), 1); sink+=y;}while(0)
+#define V32N2(f,VT,L,nm) do{const char*name=nm; if(skip(name)) break; VT y={0}; LOOP(float,fi,fo, {VT v; VT w; memcpy(&v,fi+i,sizeof v); memcpy(&w,fj+i,sizeof w); v=f(v,w); memcpy(fo+i,&v,sizeof v);}, {VT v; VT w; memcpy(&v,fi+i,sizeof v); memcpy(&w,fj+i,sizeof w); y=f(v+y*0x1p-100f,w);}, L); sink+=y[0];}while(0)
+#define S64N2(f,nm) do{const char*name=nm; if(skip(name)) break; double y=0; LOOP(double,di,dO, dO[i]=f(di[i],dj[i]), y=f(di[i]+y*0x1p-200,dj[i]), 1); sink+=y;}while(0)
+#define V64N2(f,VT,L,nm) do{const char*name=nm; if(skip(name)) break; VT y={0}; LOOP(double,di,dO, {VT v; VT w; memcpy(&v,di+i,sizeof v); memcpy(&w,dj+i,sizeof w); v=f(v,w); memcpy(dO+i,&v,sizeof v);}, {VT v; VT w; memcpy(&v,di+i,sizeof v); memcpy(&w,dj+i,sizeof w); y=f(v+y*0x1p-200,w);}, L); sink+=y[0];}while(0)
 #define S32(f) S32N(f,#f)
 #define S64(f) S64N(f,#f)
 /* The inputs of a family: 0 |x| <= pi/2, 1 |x| (the logarithms), 2 |x| <= 1 (asin, acos), 3 |x|, |y| <= 1
@@ -69,7 +72,8 @@ static void impls(int c){
     }
   }
 }
-int main(void){
+int main(int argc, char **argv){
+  if(argc>1) filt=argv[1];
   srand(1); for(int i=0;i<N;i++){ fi[i]=0x1.921fb6p0f*(2.0f*rand()/(float)RAND_MAX-1.0f); di[i]=0x1.921fb54442d18p0*(2.0*rand()/(double)RAND_MAX-1.0);}
   S32(sinf); S32(cosf); S32(tanf); S32(exp2f); S32(expf); S32(atanf); S64(atan); S64(sin); S64(cos); S64(tan); S64(exp2); S64(exp);
 #ifdef __APPLE__
