@@ -168,4 +168,44 @@ structure CertifiedAcoshCR where
   theorem_ : String
   sound : AcoshSpec64CR fn.run
 
+/-- `atanh` at the poles, off its domain, on NaN and `±0`: `±∞` on `±1`, a NaN on every input
+that is not a finite one of `[-1, 1]`. -/
+def AtanhEnds64 (f : Binary64 → Binary64) : Prop :=
+  f (ExecFloat.Binary.ofNatBits 0x3ff0000000000000) = Mathri.Exp2.inf64 ∧
+  f (ExecFloat.Binary.ofNatBits 0xbff0000000000000) = Mathri.Exp2.ninf64 ∧
+  (∀ x : Binary64, ¬ (F64.Fin64 x ∧ |F64.val x| ≤ 1) → ExecFloat.Binary.isNaN (f x) = true) ∧
+  (∀ x : Binary64, F64.Fin64 x → F64.val x = 0 → f x = x)
+
+/-- Within `2^p` binary64 ulp of `artanh x` on every finite input of `(-1, 1)`. -/
+def AtanhSpec64 (f : Binary64 → Binary64) (p : ℤ) : Prop :=
+  (∀ x : Binary64, F64.Fin64 x → |F64.val x| < 1 →
+    F64.Fin64 (f x) ∧
+      |F64.val (f x) - Real.artanh (F64.val x)| ≤ 2 ^ p * F64.ulp (Real.artanh (F64.val x))) ∧
+  AtanhEnds64 f
+
+/-- Correct rounding: `RN(artanh x)` on every finite input of `(-1, 1)`. -/
+def AtanhSpec64CR (f : Binary64 → Binary64) : Prop :=
+  (∀ x : Binary64, F64.Fin64 x → |F64.val x| < 1 →
+    F64.Fin64 (f x) ∧
+      F64.val (f x) = Formats.BinaryInterchange.Model.roundAt F64.fmt (Real.artanh (F64.val x))) ∧
+  AtanhEnds64 f
+
+/-- A binary64 MathriIR function together with its `AtanhSpec64`. -/
+structure CertifiedAtanh where
+  fn : Mathri.IR.Fn1D
+  p : ℤ
+  theorem_ : String
+  sound : AtanhSpec64 fn.run p
+
+structure CertifiedAtanhCR where
+  fn : Mathri.IR.Fn1D
+  theorem_ : String
+  sound : AtanhSpec64CR fn.run
+
+/-- `artanh` is odd, on all of `ℝ`. -/
+theorem artanh_odd (t : ℝ) : Real.artanh (-t) = -Real.artanh t := by
+  unfold Real.artanh
+  rw [show (1 + -t) / (1 - -t) = ((1 + t) / (1 - t))⁻¹ by rw [inv_div]; ring_nf, Real.sqrt_inv,
+    Real.log_inv]
+
 end Mathri.Asinh

@@ -138,4 +138,30 @@ def ofAcosh (c : CertifiedAcosh) : Impl acosh := ⟨c.fn, .p c.p, c.theorem_, no
 def ofAcoshCR (c : CertifiedAcoshCR) : Impl acosh :=
   ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.acosh_tmd", c.sound, none⟩
 
+/-- The promise of `mathri_atanh_<acc>`. -/
+def atanhPromise (f : IR.Fn1D) : Acc → Prop
+  | .cr => AtanhSpec64CR f.run
+  | .p n => AtanhSpec64 f.run n
+
+theorem atanhPromise_weaken {f : IR.Fn1D} :
+    ∀ {a b : Acc}, atanhPromise f a → a.le b → atanhPromise f b
+  | .cr, .cr, h, _ => h
+  | .cr, .p _, h, hn => ⟨fun x hx h1 => F64.close_of_rn (h.1 x hx h1) hn, h.2⟩
+  | .p _, .p _, h, hmn => ⟨fun x hx h1 => F64.close_mono (h.1 x hx h1) hmn, h.2⟩
+  | .p _, .cr, _, h => h.elim
+
+def atanh : Family IR.Fn1D where
+  name := "atanh"
+  progs := .f64
+  promise := atanhPromise
+  weaken := atanhPromise_weaken
+  doc := "for every finite binary64 x with |x| < 1, mathri_atanh_pN(x) is finite and within 2^N
+   ulp of atanh(x), and mathri_atanh_cr(x) is atanh(x) correctly rounded to nearest-even; +-1
+   give +-inf, every input outside [-1, 1] a NaN; +-0 give +-0, NaN gives NaN."
+
+def ofAtanh (c : CertifiedAtanh) : Impl atanh := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
+
+def ofAtanhCR (c : CertifiedAtanhCR) : Impl atanh :=
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.atanh_tmd", c.sound, none⟩
+
 end Mathri.Asinh

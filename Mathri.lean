@@ -12,6 +12,12 @@ import Mathri.Asinh.F64.AcoshRed
 import Mathri.Asinh.F64.AcoshRedErr
 import Mathri.Asinh.F64.AcoshRedSpec
 import Mathri.Asinh.F64.AcoshSpec
+import Mathri.Asinh.F64.AtanhCore
+import Mathri.Asinh.F64.AtanhFn
+import Mathri.Asinh.F64.AtanhRed
+import Mathri.Asinh.F64.AtanhRedErr
+import Mathri.Asinh.F64.AtanhRedSpec
+import Mathri.Asinh.F64.AtanhSpec
 import Mathri.Asinh.F64.Core
 import Mathri.Asinh.F64.Err
 import Mathri.Asinh.F64.Fn

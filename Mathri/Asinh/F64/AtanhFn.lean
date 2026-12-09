@@ -1,0 +1,78 @@
+/-
+The binary64 `atanh_p0` as a MathriIR program, and its Lean model. On `a = |x|` (its word
+`ax = bits(x) & 0x7fff…`), the sign of `x` put back at the end:
+
+    ax < 0x3e50000000000000 (a < 2^-26, ±0 too)  → x                      atanh a = a + a³/3 + …
+    ax < 0x3ff0000000000000 (a < 1)              → log(q + ql)·0.5        q + ql ≈ (1 + a)/(1 - a)
+    ax = 0x3ff0000000000000 (a = 1)              → ±∞
+    otherwise (a > 1, ±∞, NaN)                   → NaN
+
+The logarithm runs the kernel of `Mathri.Asinh.F64.Kernel` (`lnDD`) on the double-double of
+`Mathri.Asinh.F64.AtanhRed`. The program needs FMA.
+-/
+import Mathri.Asinh.F64.Kernel
+import Mathri.Asinh.F64.AtanhRed
+import Mathri.Atan.F64.Kernel
+
+namespace Mathri.Asinh
+
+open Mathri.IR Mathri.F64 Mathri.Log2 Mathri.Log FloatLib.Floats
+
+/-- The word of `0.5`. -/
+def wHalfAt : Nat := 0x3fe0000000000000
+
+/-- The word of `+∞`. -/
+def wInfAt : Nat := 0x7ff0000000000000
+
+/-! ## The Lean model -/
+
+/-- `atanh a`, for a finite `2^-26 ≤ a < 1`. -/
+def atanhKF (W : L64Words) (a : Binary64) : Binary64 :=
+  lnDD W (atanhT a).1 (atanhT a).2 * d64 wHalfAt
+
+/-- `atanh`. -/
+def atanh64F (W : L64Words) (x : Binary64) : Binary64 :=
+  if (Mathri.Atan.absW x).toNat < 0x3ff0000000000000 then
+    if (Mathri.Atan.absW x).toNat < 0x3e50000000000000 then x
+    else Mathri.Atan.a64Sgn (atanhKF W (Mathri.Atan.d64 (Mathri.Atan.absW x).toNat)) x
+  else if (Mathri.Atan.absW x).toNat < 0x3ff0000000000001 then Mathri.Atan.a64Sgn (d64 wInfAt) x
+  else d64 Mathri.Atan.wNaN64
+
+/-! ## The program -/
+
+/-- `atanh a`, on `[a, …]`. -/
+def atanhKIR (W : L64Words) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
+  .mul64 (.unpack atanhTIR (lnDDIR W)) (.f64 wHalfAt)
+
+/-- `atanh`. -/
+def atanh64IR (W : L64Words) : Exp [.f64] .f64 :=
+  -- [ux, x], then [ax, ux, x]
+  .let_ (.bits64 (v# 0))
+  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+  (.ite (.ult (v# 0) (.word 0x3ff0000000000000#64))
+    (.ite (.ult (v# 0) (.word 0x3e50000000000000#64)) (v# 2)
+      (.ofBits64 (.xor (.bits64 (.let_ (.ofBits64 (v# 0)) (atanhKIR W)))
+        (.and (v# 1) (.word 0x8000000000000000#64)))))
+    (.ite (.ult (v# 0) (.word 0x3ff0000000000001#64))
+      (.ofBits64 (.xor (.word 0x7ff0000000000000#64) (.and (v# 1) (.word 0x8000000000000000#64))))
+      (.ofBits64 (.word 0x7ff8000000000000#64)))))
+
+/-! ## The program computes the model -/
+
+theorem atanhKIR_eval (W : L64Words) (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64)
+    (ρ : Env Γ) : (atanhKIR W).evalP pool (.cons a ρ) = atanhKF W a := by
+  simp only [atanhKIR, Exp.evalP, atanhTIR_eval, Env.pushT, List.reverseAux, lnDDIR_eval, atanhKF]
+
+theorem atanh64IR_eval (W : L64Words) (x : Binary64) :
+    (atanh64IR W).eval (.cons x .nil) = atanh64F W x := by
+  unfold Exp.eval atanh64IR atanh64F
+  simp only [Exp.evalP, Env.get, decide_eq_true_eq, atanhKIR_eval]
+  rfl
+
+/-- The function an instance names. -/
+def atanh64Fn (W : L64Words) (name : String) : Fn1D := ⟨name, atanh64IR W⟩
+
+theorem atanh64Fn_run (W : L64Words) (name : String) (x : Binary64) :
+    (atanh64Fn W name).run x = atanh64F W x := atanh64IR_eval W x
+
+end Mathri.Asinh

@@ -93,12 +93,6 @@ theorem asinhfG_cr {ker : BitVec 32 → Binary64}
 
 /-! ## atanhf -/
 
-/-- `artanh` is odd, on all of `ℝ`. -/
-theorem artanh_odd (t : ℝ) : Real.artanh (-t) = -Real.artanh t := by
-  unfold Real.artanh
-  rw [show (1 + -t) / (1 - -t) = ((1 + t) / (1 - t))⁻¹ by rw [inv_div]; ring_nf, Real.sqrt_inv,
-    Real.log_inv]
-
 theorem atanhfG_ends (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32))
     (hz : ZeroOK (atanhfG ker ex) = true) : AtanhEnds32 (atanhfG ker ex) := by
   refine ⟨?_, ?_, fun x hx => ?_, fun x hx => ?_, zeros_of_ok hz⟩
