@@ -5,7 +5,7 @@ and `acos_p0`, without FMA:
     qh = a/sh,  (p, e) = prod(qh, sh),  ql = (((a - p) - e) - qh·sl)/sh
 
 `a - p` is exact (Sterbenz) and `p + e` is `qh·sh` within `2^-73`, so `qh + ql` is `a/(sh + sl)`
-within about `2^-70` relative (stated `2^-65`).
+within about `2^-70` relative (stated `2^-67`).
 -/
 import Mathri.Atan.F64.P0.RedEFT
 
@@ -24,7 +24,7 @@ theorem divA_real {A S L Q P E D2 M D3 QL : ℝ} (hA0 : 1 / 2 ^ 56 ≤ A)
     (hM : |M - Q * L| ≤ |Q * L| / 2 ^ 53 + 1 / 2 ^ 200)
     (hD3 : |D3 - (D2 - M)| ≤ |D2 - M| / 2 ^ 53 + 1 / 2 ^ 200)
     (hQL : |S * QL - D3| ≤ |D3| / 2 ^ 53 + S / 2 ^ 200) :
-    |QL| ≤ Q / 2 ^ 50 ∧ |(Q + QL) * (S + L) - A| ≤ A / 2 ^ 65 := by
+    |QL| ≤ Q / 2 ^ 50 ∧ |(Q + QL) * (S + L) - A| ≤ A / 2 ^ 67 := by
   have hS : 0 < S := by linarith only [hS0]
   have hQL0 : |Q * L| ≤ Q * (S / 2 ^ 51) := by
     rw [abs_mul, abs_of_nonneg hQ0]; exact mul_le_mul_of_nonneg_left hL hQ0
@@ -57,14 +57,14 @@ theorem divA_real {A S L Q P E D2 M D3 QL : ℝ} (hA0 : 1 / 2 ^ 56 ≤ A)
   · linarith only [q, e, d2, m, d3, ql, x, b1, b2, b3, hQL0, hA0, hS1]
   · linarith only [q, e, d2, m, d3, ql, x, b1, b2, b3, hQL0, hA0, hS1]
 
-theorem a64DivA_spec {a sh sl : Binary64} (fa : Fin64 a) (fsh : Fin64 sh) (fsl : Fin64 sl)
+theorem a64DivA_spec67 {a sh sl : Binary64} (fa : Fin64 a) (fsh : Fin64 sh) (fsl : Fin64 sl)
     (ha0 : 1 / 2 ^ 56 ≤ val a) (hle : val a ≤ val sh) (hsh0 : 1 / 2 ≤ val sh) (hsh1 : val sh ≤ 1)
     (hsl : |val sl| ≤ val sh / 2 ^ 51) :
     Fin64 (a64DivA a sh sl).1 ∧ Fin64 (a64DivA a sh sl).2 ∧
     1 / 2 ^ 56 ≤ val (a64DivA a sh sl).1 ∧ val (a64DivA a sh sl).1 ≤ 1 ∧
     |val (a64DivA a sh sl).2| ≤ val (a64DivA a sh sl).1 / 2 ^ 50 ∧
     |val (a64DivA a sh sl).1 + val (a64DivA a sh sl).2 - val a / (val sh + val sl)| ≤
-      val a / (val sh + val sl) / 2 ^ 65 := by
+      val a / (val sh + val sl) / 2 ^ 67 := by
   have hS : 0 < val sh := by linarith only [hsh0]
   have hA : 0 < val a := by linarith only [ha0]
   have hr1 : val a / val sh ≤ 1 := (div_le_one hS).2 hle
@@ -134,5 +134,17 @@ theorem a64DivA_spec {a sh sl : Binary64} (fa : Fin64 a) (fsh : Fin64 sh) (fsl :
     field_simp
   rw [ee, abs_div, abs_of_pos hSL, div_right_comm]
   exact div_le_div_of_nonneg_right herr hSL.le
+
+/-- `a64DivA_spec67` with the bound `2^-65` of the `p0` programs. -/
+theorem a64DivA_spec {a sh sl : Binary64} (fa : Fin64 a) (fsh : Fin64 sh) (fsl : Fin64 sl)
+    (ha0 : 1 / 2 ^ 56 ≤ val a) (hle : val a ≤ val sh) (hsh0 : 1 / 2 ≤ val sh) (hsh1 : val sh ≤ 1)
+    (hsl : |val sl| ≤ val sh / 2 ^ 51) :
+    Fin64 (a64DivA a sh sl).1 ∧ Fin64 (a64DivA a sh sl).2 ∧
+    1 / 2 ^ 56 ≤ val (a64DivA a sh sl).1 ∧ val (a64DivA a sh sl).1 ≤ 1 ∧
+    |val (a64DivA a sh sl).2| ≤ val (a64DivA a sh sl).1 / 2 ^ 50 ∧
+    |val (a64DivA a sh sl).1 + val (a64DivA a sh sl).2 - val a / (val sh + val sl)| ≤
+      val a / (val sh + val sl) / 2 ^ 65 := by
+  obtain ⟨h1, h2, h3, h4, h5, he⟩ := a64DivA_spec67 fa fsh fsl ha0 hle hsh0 hsh1 hsl
+  exact ⟨h1, h2, h3, h4, h5, a64_le65 he⟩
 
 end Mathri.Atan

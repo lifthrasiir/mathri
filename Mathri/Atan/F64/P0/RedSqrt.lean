@@ -6,7 +6,7 @@ without FMA:
 
 `wh - p` is exact (Sterbenz), `p + e` is `sh²` within `2^-73`, and one Newton step from `sh`
 leaves `(sh - √w)²/(2sh)`: `sh + sl` is `√(wh + wl)` within about `2^-72` relative (stated
-`2^-65`).
+`2^-67`).
 -/
 import Mathri.Atan.F64.P0.RedEFT
 
@@ -46,7 +46,7 @@ theorem sqdd_real {W0 Wl s t Sh P E D2 D3 SL : ℝ} (hs : s ^ 2 = W0) (ht : t ^ 
     (hD2 : |D2 - (W0 - P - E)| ≤ |W0 - P - E| / 2 ^ 53 + 1 / 2 ^ 200)
     (hD3 : |D3 - (D2 + Wl)| ≤ |D2 + Wl| / 2 ^ 53 + 1 / 2 ^ 200)
     (hSL : |(Sh + Sh) * SL - D3| ≤ |D3| / 2 ^ 53 + (Sh + Sh) / 2 ^ 200) :
-    |SL| ≤ Sh / 2 ^ 51 ∧ |Sh + SL - t| ≤ t / 2 ^ 65 := by
+    |SL| ≤ Sh / 2 ^ 51 ∧ |Sh + SL - t| ≤ t / 2 ^ 67 := by
   have hW0 : 1 / 2 ^ 54 ≤ W0 := by
     rw [← hs]; nlinarith only [hs0]
   have sh' := abs_le.1 hSh
@@ -96,7 +96,7 @@ theorem sqdd_real {W0 Wl s t Sh P E D2 D3 SL : ℝ} (hs : s ^ 2 = W0) (ht : t ^ 
     linear_combination (-1 : ℝ) * ht
   have sl := abs_le.1 hSL
   have hsq0 : 0 ≤ (Sh - t) ^ 2 := sq_nonneg _
-  have hX : |Sh + SL - t| * (Sh + Sh) ≤ t / 2 ^ 65 * (Sh + Sh) := by
+  have hX : |Sh + SL - t| * (Sh + Sh) ≤ t / 2 ^ 67 * (Sh + Sh) := by
     rw [← abs_of_pos h2S, ← abs_mul, abs_of_pos h2S, key]
     refine abs_le.2 ⟨?_, ?_⟩
     · linarith only [hsq0, sl, d3, d2, e, b1, b2, b3, q, hW0, hSh1, hSt2, htt, wl]
@@ -104,14 +104,14 @@ theorem sqdd_real {W0 Wl s t Sh P E D2 D3 SL : ℝ} (hs : s ^ 2 = W0) (ht : t ^ 
   exact le_of_mul_le_mul_right hX h2S
 
 set_option maxRecDepth 4000 in
-theorem a64Sqrt_spec {wh wl : Binary64} (fwh : Fin64 wh) (fwl : Fin64 wl)
+theorem a64Sqrt_spec67 {wh wl : Binary64} (fwh : Fin64 wh) (fwl : Fin64 wl)
     (hw0 : 1 / 2 ^ 54 ≤ val wh) (hw1 : val wh ≤ 1) (hwl : |val wl| ≤ val wh / 2 ^ 52) :
     Fin64 (a64Sqrt wh wl).1 ∧ Fin64 (a64Sqrt wh wl).2 ∧
     val (a64Sqrt wh wl).1 = Model.roundAt fmt (Real.sqrt (val wh)) ∧
     1 / 2 ^ 27 ≤ val (a64Sqrt wh wl).1 ∧ val (a64Sqrt wh wl).1 ≤ 1 ∧
     |val (a64Sqrt wh wl).2| ≤ val (a64Sqrt wh wl).1 / 2 ^ 51 ∧
     |val (a64Sqrt wh wl).1 + val (a64Sqrt wh wl).2 - Real.sqrt (val wh + val wl)| ≤
-      Real.sqrt (val wh + val wl) / 2 ^ 65 := by
+      Real.sqrt (val wh + val wl) / 2 ^ 67 := by
   have hW : 0 ≤ val wh := by linarith only [hw0]
   have fs := sqrt_fin fwh hW
   have vs := sqrt_val fwh hW
@@ -174,5 +174,17 @@ theorem a64Sqrt_spec {wh wl : Binary64} (fwh : Fin64 wh) (fwl : Fin64 wl)
   rw [← v4, ← v5, v4] at hSL
   obtain ⟨hsl, herr⟩ := sqdd_real hs ht ht0 hs0 hs1 hwl hSh' hSq hP hE hD2 hD3 hSL
   exact ⟨fs, f5, vs, hS27, hS1, hsl, herr⟩
+
+/-- `a64Sqrt_spec67` with the bound `2^-65` of the `p0` programs. -/
+theorem a64Sqrt_spec {wh wl : Binary64} (fwh : Fin64 wh) (fwl : Fin64 wl)
+    (hw0 : 1 / 2 ^ 54 ≤ val wh) (hw1 : val wh ≤ 1) (hwl : |val wl| ≤ val wh / 2 ^ 52) :
+    Fin64 (a64Sqrt wh wl).1 ∧ Fin64 (a64Sqrt wh wl).2 ∧
+    val (a64Sqrt wh wl).1 = Model.roundAt fmt (Real.sqrt (val wh)) ∧
+    1 / 2 ^ 27 ≤ val (a64Sqrt wh wl).1 ∧ val (a64Sqrt wh wl).1 ≤ 1 ∧
+    |val (a64Sqrt wh wl).2| ≤ val (a64Sqrt wh wl).1 / 2 ^ 51 ∧
+    |val (a64Sqrt wh wl).1 + val (a64Sqrt wh wl).2 - Real.sqrt (val wh + val wl)| ≤
+      Real.sqrt (val wh + val wl) / 2 ^ 65 := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, he⟩ := a64Sqrt_spec67 fwh fwl hw0 hw1 hwl
+  exact ⟨h1, h2, h3, h4, h5, h6, a64_le65 he⟩
 
 end Mathri.Atan

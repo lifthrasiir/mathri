@@ -7,7 +7,7 @@ binary64 `asin_p0` and `acos_p0` from `1/√2` up):
 
 `d` and `u - 1` are exact (Sterbenz), `ut = 1 + a - u` is the rounding error of `u`, so
 `d·(u + ut) = 1 - a²`; `p + e` is `d·u` within `2^-73`, and `wh + wl = p + w0` is `1 - a²` within
-about `2^-72` relative (stated `2^-65`).
+about `2^-72` relative (stated `2^-67`).
 -/
 import Mathri.Atan.F64.P0.RedEFT
 
@@ -64,7 +64,7 @@ theorem whi_core {a d u ut p e : Binary64} (ha0 : 1 / 2 ≤ val a) (ha1 : val a 
     (hE : |val e - (val d * val u - val p)| ≤ 1 / 2 ^ 73 * (val d * val u) + 1 / 2 ^ 190) :
     Fin64 (a64F2S p (e + d * ut)).1 ∧ Fin64 (a64F2S p (e + d * ut)).2 ∧ 1 / 2 ^ 54 ≤ val (a64F2S p (e + d * ut)).1 ∧
     val (a64F2S p (e + d * ut)).1 ≤ 1 ∧ |val (a64F2S p (e + d * ut)).2| ≤ val (a64F2S p (e + d * ut)).1 / 2 ^ 52 ∧
-    |val (a64F2S p (e + d * ut)).1 + val (a64F2S p (e + d * ut)).2 - (1 - val a ^ 2)| ≤ (1 - val a ^ 2) / 2 ^ 65 := by
+    |val (a64F2S p (e + d * ut)).1 + val (a64F2S p (e + d * ut)).2 - (1 - val a ^ 2)| ≤ (1 - val a ^ 2) / 2 ^ 67 := by
   have hp : 0 < 1 + val a := by linarith only [ha0]
   have hU := rn_err (1 + val a)
   rw [← vu, abs_of_pos hp] at hU
@@ -125,10 +125,10 @@ theorem whi_core {a d u ut p e : Binary64} (ha0 : 1 / 2 ≤ val a) (ha1 : val a 
       linarith only [hE', hW', bEM, hM', hDUT, hDU0, hDU1, hDUT', hD]
 
 set_option maxRecDepth 4000 in
-theorem a64WHi_spec {a : Binary64} (fa : Fin64 a) (ha0 : 1 / 2 ≤ val a) (ha1 : val a < 1) :
+theorem a64WHi_spec67 {a : Binary64} (fa : Fin64 a) (ha0 : 1 / 2 ≤ val a) (ha1 : val a < 1) :
     Fin64 (a64WHi a).1 ∧ Fin64 (a64WHi a).2 ∧ 1 / 2 ^ 54 ≤ val (a64WHi a).1 ∧
     val (a64WHi a).1 ≤ 1 ∧ |val (a64WHi a).2| ≤ val (a64WHi a).1 / 2 ^ 52 ∧
-    |val (a64WHi a).1 + val (a64WHi a).2 - (1 - val a ^ 2)| ≤ (1 - val a ^ 2) / 2 ^ 65 := by
+    |val (a64WHi a).1 + val (a64WHi a).2 - (1 - val a ^ 2)| ≤ (1 - val a ^ 2) / 2 ^ 67 := by
   obtain ⟨fd, fu, fut, vd, hD, vu, vut⟩ := whi_du fa ha0 ha1
   have hp : 0 < 1 + val a := by linarith only [ha0]
   have hU := rn_err (1 + val a)
@@ -142,5 +142,13 @@ theorem a64WHi_spec {a : Binary64} (fa : Fin64 a) (ha0 : 1 / 2 ≤ val a) (ha1 :
     (by rw [abs_of_pos hUp]; linarith only [hU', ha1])
   rw [abs_of_pos hDp, abs_of_pos hUp] at hP hE
   exact whi_core ha0 ha1 fd fut fp fe vd hD vu vut hP hE
+
+/-- `a64WHi_spec67` with the bound `2^-65` of the `p0` programs. -/
+theorem a64WHi_spec {a : Binary64} (fa : Fin64 a) (ha0 : 1 / 2 ≤ val a) (ha1 : val a < 1) :
+    Fin64 (a64WHi a).1 ∧ Fin64 (a64WHi a).2 ∧ 1 / 2 ^ 54 ≤ val (a64WHi a).1 ∧
+    val (a64WHi a).1 ≤ 1 ∧ |val (a64WHi a).2| ≤ val (a64WHi a).1 / 2 ^ 52 ∧
+    |val (a64WHi a).1 + val (a64WHi a).2 - (1 - val a ^ 2)| ≤ (1 - val a ^ 2) / 2 ^ 65 := by
+  obtain ⟨h1, h2, h3, h4, h5, he⟩ := a64WHi_spec67 fa ha0 ha1
+  exact ⟨h1, h2, h3, h4, h5, a64_le65 he⟩
 
 end Mathri.Atan

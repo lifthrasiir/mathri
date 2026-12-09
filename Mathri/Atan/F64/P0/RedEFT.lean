@@ -130,4 +130,10 @@ theorem f2s_spec {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b) (ha0 : 1 / 2 ^ 1
   refine ⟨fs, ft, vs, ?_⟩
   rw [vt, vd]; ring
 
+/-- A relative bound `2^-67` is one of `2^-65`. -/
+theorem a64_le65 {d Y : ℝ} (h : |d| ≤ Y / 2 ^ 67) : |d| ≤ Y / 2 ^ 65 := by
+  have h0 := abs_nonneg d
+  have h4 : Y / 2 ^ 65 = 4 * (Y / 2 ^ 67) := by ring
+  linarith only [h, h0, h4]
+
 end Mathri.Atan

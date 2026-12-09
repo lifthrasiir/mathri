@@ -6,7 +6,7 @@
 
 `vt = 1 - p - v` exactly: for `p ≥ 1/2`, `v = 1 - p` (Sterbenz) and `vt = 0`; otherwise
 `v ≥ 1/2`, `1 - v` is exact (Sterbenz) and `vt` is the rounding error of `1 - p`. Then
-`wh + wl = v + w0` is `1 - a²` within about `2^-72` (stated `2^-65` relative).
+`wh + wl = v + w0` is `1 - a²` within about `2^-72` (stated `2^-67` relative).
 -/
 import Mathri.Atan.F64.P0.RedEFT
 
@@ -64,7 +64,7 @@ theorem wlo_core {a p e v vt : Binary64} (ha0 : 1 / 2 ^ 56 ≤ val a) (ha1 : val
     (vv : val v = Model.roundAt fmt (1 - val p)) (vvt : val vt = 1 - val p - val v) :
     Fin64 (a64F2S v (vt - e)).1 ∧ Fin64 (a64F2S v (vt - e)).2 ∧ 1 / 4 ≤ val (a64F2S v (vt - e)).1 ∧ val (a64F2S v (vt - e)).1 ≤ 1 ∧
     |val (a64F2S v (vt - e)).2| ≤ val (a64F2S v (vt - e)).1 / 2 ^ 52 ∧
-    |val (a64F2S v (vt - e)).1 + val (a64F2S v (vt - e)).2 - (1 - val a ^ 2)| ≤ (1 - val a ^ 2) / 2 ^ 65 := by
+    |val (a64F2S v (vt - e)).1 + val (a64F2S v (vt - e)).2 - (1 - val a ^ 2)| ≤ (1 - val a ^ 2) / 2 ^ 67 := by
   have hA : 0 < val a := by linarith only [ha0]
   have hAA0 : 1 / 2 ^ 112 ≤ val a * val a := by
     have := mul_le_mul ha0 ha0 (by norm_num) hA.le; norm_num at this ⊢; linarith only [this]
@@ -113,11 +113,11 @@ theorem wlo_core {a p e v vt : Binary64} (ha0 : 1 / 2 ^ 56 ≤ val a) (ha1 : val
     refine abs_le.2 ⟨?_, ?_⟩ <;> linarith only [vvt, hW', bW2, bW2', hE', hAA0, hAA1]
 
 set_option maxRecDepth 4000 in
-theorem a64WLo_spec {a : Binary64} (fa : Fin64 a) (ha0 : 1 / 2 ^ 56 ≤ val a)
+theorem a64WLo_spec67 {a : Binary64} (fa : Fin64 a) (ha0 : 1 / 2 ^ 56 ≤ val a)
     (ha1 : val a ≤ 3 / 4) :
     Fin64 (a64WLo a).1 ∧ Fin64 (a64WLo a).2 ∧ 1 / 4 ≤ val (a64WLo a).1 ∧ val (a64WLo a).1 ≤ 1 ∧
     |val (a64WLo a).2| ≤ val (a64WLo a).1 / 2 ^ 52 ∧
-    |val (a64WLo a).1 + val (a64WLo a).2 - (1 - val a ^ 2)| ≤ (1 - val a ^ 2) / 2 ^ 65 := by
+    |val (a64WLo a).1 + val (a64WLo a).2 - (1 - val a ^ 2)| ≤ (1 - val a ^ 2) / 2 ^ 67 := by
   have hA : 0 < val a := by linarith only [ha0]
   obtain ⟨fp, fe, hP, hE⟩ := NoFma.nf_prod2 fa fa
     (by rw [abs_of_pos hA]; linarith only [ha0]) (by rw [abs_of_pos hA]; linarith only [ha1])
@@ -129,5 +129,14 @@ theorem a64WLo_spec {a : Binary64} (fa : Fin64 a) (ha0 : 1 / 2 ^ 56 ≤ val a)
   have hP' := abs_le.1 hP
   obtain ⟨fv, fvt, vv, vvt⟩ := wlo_v fp (by linarith only [hP', hAA0]) (by linarith only [hP', hAA1])
   exact wlo_core ha0 ha1 fe fv fvt hP hE vv vvt
+
+/-- `a64WLo_spec67` with the bound `2^-65` of the `p0` programs. -/
+theorem a64WLo_spec {a : Binary64} (fa : Fin64 a) (ha0 : 1 / 2 ^ 56 ≤ val a)
+    (ha1 : val a ≤ 3 / 4) :
+    Fin64 (a64WLo a).1 ∧ Fin64 (a64WLo a).2 ∧ 1 / 4 ≤ val (a64WLo a).1 ∧ val (a64WLo a).1 ≤ 1 ∧
+    |val (a64WLo a).2| ≤ val (a64WLo a).1 / 2 ^ 52 ∧
+    |val (a64WLo a).1 + val (a64WLo a).2 - (1 - val a ^ 2)| ≤ (1 - val a ^ 2) / 2 ^ 65 := by
+  obtain ⟨h1, h2, h3, h4, h5, he⟩ := a64WLo_spec67 fa ha0 ha1
+  exact ⟨h1, h2, h3, h4, h5, a64_le65 he⟩
 
 end Mathri.Atan

@@ -20,13 +20,6 @@ theorem sp64_rel_ulp {z f : ℝ} (h : |z - f| ≤ |f| / 2 ^ 53) : |z - f| ≤ 2 
   rw [show (2 : ℝ) ^ (-53 : ℤ) = 1 / 2 ^ 53 by norm_num] at this
   rw [zpow_zero, one_mul]; linarith only [this, h]
 
-/-- `|x|` below a word: below its value, or `2^-55` for a subnormal word. -/
-theorem sp64_abs_le_of {x : Binary64} (hx : Fin64 x) {c : ℕ} (hc : 2 ^ 52 ≤ c)
-    (h : ExecFloat.Binary.toNatBits x % 2 ^ 63 < c) : |val x| ≤ max (wordAbs c) (1 / 2 ^ 55) := by
-  by_cases h0 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 2 ^ 52
-  · exact (sp64_sub h0).trans (le_max_right _ _)
-  · exact (sp64_abs_lt hx hc h).le.trans (le_max_left _ _)
-
 /-- `arctan` of the positive `a`, `2^-27 ≤ a < 2^54`. -/
 theorem sp64_atanK {W : A64Words} (hK : A64KerOK W) {a : Binary64} (fa : Fin64 a)
     (ha0 : 1 / 2 ^ 27 ≤ val a) (ha1 : val a < 2 ^ 54)
@@ -65,16 +58,6 @@ theorem sp64_atan_huge {a : ℝ} (ha : 2 ^ 54 ≤ a) :
   rw [show (2 : ℝ) ^ ((0 : ℤ) - 52) = 1 / 2 ^ 52 by norm_num] at hu
   have hp' := abs_le.1 hp
   rw [abs_le]; constructor <;> linarith only [hp'.1, hp'.2, h1, h2, hu]
-
-theorem sp64_inf_val : ExecFloat.Binary.toNatBits (ExecFloat.Binary.ofNatBits 0x7ff0000000000000 : Binary64) =
-    0x7ff0000000000000 := toNatBits_ofNatBits_lt _ (by norm_num)
-
-theorem sp64_ninf_val : ExecFloat.Binary.toNatBits (ExecFloat.Binary.ofNatBits 0xfff0000000000000 : Binary64) =
-    0xfff0000000000000 := toNatBits_ofNatBits_lt _ (by norm_num)
-
-theorem sp64_neg_PI2h : -(d64 wPI2h) = ExecFloat.Binary.ofNatBits 0xbff921fb54442d18 := by
-  rw [← sp64_xor_neg, toNatBits_ofNatBits_lt _ (by unfold wPI2h; norm_num)]
-  rfl
 
 /-- `atan` on NaN, `±∞` and `±0`. -/
 theorem atan64F_ends (W : A64Words) : AtanEnds64 (atan64F W) := by
