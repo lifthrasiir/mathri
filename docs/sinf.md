@@ -15,39 +15,15 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_sinf_p0_x4` | 12.0 / 0.83 |
 | `mathri_sinf_p0_x8` | 18.2 / 0.84 |
 | `mathri_sinf_p0_x16` | 20.8 / 0.83 |
-| `mathri_sinf_p0_m32768` | 12.0 / 2.1 |
-| `mathri_sinf_p0_m32768_x4` | 11.0 / 0.66 |
-| `mathri_sinf_p0_m32768_x8` | 17.4 / 0.67 |
-| `mathri_sinf_p0_m32768_x16` | 19.2 / 0.69 |
 | `mathri_sinf_p3` | 10.6 / 1.5 |
 | `mathri_sinf_p3_x4` | 10.0 / 0.49 |
 | `mathri_sinf_p3_x8` | 16.7 / 0.56 |
 | `mathri_sinf_p3_x16` | 17.6 / 0.56 |
-| `mathri_sinf_p3_m32768` | 11.2 / 0.99 |
-| `mathri_sinf_p3_m32768_x4` | 9.3 / 0.31 |
-| `mathri_sinf_p3_m32768_x8` | 15.4 / 0.38 |
-| `mathri_sinf_p3_m32768_x16` | 16.7 / 0.38 |
-| `mathri_sinf_p3_m256` | 10.6 / 0.99 |
-| `mathri_sinf_p3_m256_x4` | 9.3 / 0.31 |
-| `mathri_sinf_p3_m256_x8` | 15.4 / 0.38 |
-| `mathri_sinf_p3_m256_x16` | 16.7 / 0.38 |
-| `mathri_sinf_p5_m256` | 10.1 / 0.99 |
-| `mathri_sinf_p5_m256_x4` | 8.6 / 0.28 |
-| `mathri_sinf_p5_m256_x8` | 14.0 / 0.34 |
-| `mathri_sinf_p5_m256_x16` | 15.7 / 0.36 |
-| `mathri_sinf_p3_cut256` | 10.5 / 1.5 |
-| `mathri_sinf_p3_cut256_x4` | 9.9 / 0.49 |
-| `mathri_sinf_p3_cut256_x8` | 15.3 / 0.55 |
-| `mathri_sinf_p3_cut256_x16` | 17.6 / 0.56 |
-| `mathri_sinf_p3_cut4` | 11.0 / 1.5 |
-| `mathri_sinf_p3_cut4_x4` | 9.8 / 0.48 |
-| `mathri_sinf_p3_cut4_x8` | 16.7 / 0.56 |
-| `mathri_sinf_p3_cut4_x16` | 17.9 / 0.56 |
 
 ## Programs
 
-* `p0`, `p0_m32768`: reduction modulo π/2, then the sine kernel or the cosine kernel depending on the quadrant (`Mathri/Sin/F32/P0/CW*.lean`). The domain-restricted one has a Cody–Waite reduction. The full-domain one adds a Payne–Hanek path above it.
-* `p3`, `p3_m32768`, `p3_m256`, `p5_m256`: Cody–Waite reduction modulo π and an odd kernel only (`Mathri/Sin/F32/CW*.lean`). The full-domain `p3` adds a Payne–Hanek path.
+* `p0`: reduction modulo π/2, Cody–Waite with a Payne–Hanek path above it, then the sine kernel or the cosine kernel depending on the quadrant (`Mathri/Sin/F32/P0/CW*.lean`).
+* `p3`: Cody–Waite reduction modulo π, with a Payne–Hanek path above it, and an odd kernel only (`Mathri/Sin/F32/CW*.lean`).
 * `cr`: a π/128 table indexed by `K mod 256`, with a binary64 kernel. The reduction is fast below 2<sup>20</sup> and a 128-bit Payne–Hanek one above. Inputs below 2<sup>-12</sup> return `x`, and a short list of exceptions is answered directly (`Mathri/Sin/F32/CR/Fn.lean`, `Mathri/Sin/F32/CR/Spec.lean`).
 
 ## Correct rounding

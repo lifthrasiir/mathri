@@ -1,582 +1,140 @@
 /-
-Print every certified function as C into `DIR/mathri.c` and `DIR/mathri.h`, and list them for the
-tests: the binary32 ones in `DIR/manifest.txt` (`name M p T` per line, `M` = `full` for every input,
-`p` = `cr` for correct rounding), the binary64 ones in `DIR/manifest64.txt` (`name p T`, `p` = `cr`
-for correct rounding); `T` is `fma` for a function that exists only with hardware FMA, `any` else.
-`DIR/parts/NAME.c` holds the whole C of one function (its SPMD versions and every function they
-call), and `DIR/parts/_prelude.c` what all of them share: the tests key their cache on these.
+Print every certified program and every public name as C into `DIR/mathri.c` and `DIR/mathri.h`,
+and list the programs for the tests: the binary32 ones in `DIR/manifest.txt` (`name M p T` per line,
+`M` = `full` for every input, `p` = `cr` for correct rounding), the binary64 ones in
+`DIR/manifest64.txt` (`name p T`); `T` is `fma` for a program that exists only with hardware FMA,
+`any` else. `DIR/parts/NAME.c` holds the whole C of one program (its SPMD versions and every function
+they call), and `DIR/parts/_prelude.c` what all of them share: the tests key their cache on these.
+`DIR/exports.txt` lists the public names (`name T`), checked against `abi/exports.txt` when it
+exists: a name it lists must stay, and stay on targets without FMA (`any`) if it was there.
 
 Usage: lake env lean --run MathriEmit.lean DIR
 
-Only `CertifiedSin`, `CertifiedSinFull`, `CertifiedSinCR`, `CertifiedCos`, `CertifiedCosFull`,
-`CertifiedCosCR`, `CertifiedTanFull`, `CertifiedTanCR`, `CertifiedSin64`, `CertifiedSin64CR`,
-`CertifiedCos64`, `CertifiedCos64CR`, `CertifiedTan64`, `CertifiedPi32`, `CertifiedExp2f`,
-`CertifiedExp2fCR`, `CertifiedExpf`, `CertifiedExpfCR`, `CertifiedExp2`, `CertifiedExp2CR`,
-`CertifiedExp`, `CertifiedExpCR`, `CertifiedLog2f`, `CertifiedLog2fCR`, `CertifiedLog2` and
-`CertifiedLog2CR` values are printed, and
-building one needs its proof, so this program does not build unless every proof below it does.
+Programs and names (`Mathri.Registry`, `Mathri.Promise`):
 
-FMA: a function whose program has an FMA is printed under `#if MATHRI_FMA` (hardware FMA), followed
-by `#else` and its FMA-free variant (`Mathri.NoFma`, a program with no FMA proved to keep the same
-promise under the same name) when it has one; without a variant it does not exist on other targets,
-and `mathri.h` declares it under the same condition. A function without an FMA is printed for every
-target.
+* every program is printed under `mathri_impl_<name>` (`Mathri.Emit.implName`), static unless the
+  tests ask for it (`MATHRI_IMPLS`): its own name says what it is, not what it is for;
+* every family exports `mathri_<func>_cr` and `mathri_<func>_pN` for each `N` of `Mathri.grid`,
+  whatever programs it has, with their SPMD versions `_xL`. Each is a call of the first program of
+  the family's ladder whose promise implies the name's (`Mathri.pick`, which carries the proof), one
+  jump once compiled. Every program of a ladder must be chosen by some name;
+* the work versions (`Fam.work`, `sinfDomain`, `cosfDomain`) are printed only with `MATHRI_IMPLS`,
+  for tests and measurements.
+
+Only values of `Mathri.Impl` (and `CertifiedSin`, `CertifiedCos` for the work versions on a domain)
+are printed, and building one needs its proof, so this program does not build unless every proof
+below it does.
+
+FMA: a program with an FMA is printed under `#if MATHRI_FMA` (hardware FMA), followed by `#else`
+and its FMA-free variant (`Mathri.Registry.NoFma`, a program with no FMA proved to keep the same
+promise under the same name) when it has one. Without FMA a public name runs what the ladder of the
+programs that exist there picks; a family whose names cannot all be served without FMA exists only
+with it, and `mathri.h` declares it under the same condition.
+
+`MATHRI_IMPLS` also prints `mathri_impls` (every program and SPMD version compiled, once) and
+`mathri_exports` (every public name and the program it runs).
 -/
 import Mathri.Emit.C
 import Mathri.Emit.CVec
 import Mathri.Registry
-import Mathri.Registry.NoFma
 
-open Mathri.Sin Mathri.Emit
+open Mathri Mathri.Emit
 
-/-- The FMA-free variant of a function: its definitions and the name of its theorem. -/
-structure Variant where
-  code : Funs → Except String (Printed × Funs)
-  vcode : Nat → Funs → Except String (Printed × Funs)
-  theorem_ : String
+abbrev Code := Funs → Except String (Printed × Funs)
 
-/-- What the printer prints for one function: its definition, its documented promise, its
-manifest line. -/
-structure Entry where
+/-- A program as printed. -/
+structure Prog where
+  /-- Its own name, `mathri_<func>_<acc>[_<suffix>]`; printed as `implName name`. -/
   name : String
-  /-- The C definition, and the functions it calls that are not in the file yet. -/
-  code : Funs → Except String (Printed × Funs)
-  /-- The C declaration, without the semicolon. -/
-  proto : String
-  doc : String
-  manifest : String
-  /-- Whether the function is binary64 (`manifest64.txt`). -/
-  is64 : Bool := false
-  /-- The SPMD versions, `NAME_xL` for each lane count: definition and declaration. -/
-  vcode : Nat → Funs → Except String (Printed × Funs)
-  vproto : Nat → String
-  /-- The lane counts of the SPMD versions. -/
-  lanes : List Nat
-  /-- Whether the program has an FMA. -/
+  func : String
+  is64 : Bool
+  acc : Acc
+  /-- The domain `|x| ≤ M`, `none` for every input. -/
+  M : Option ℚ := none
+  /-- A work version: printed only with `MATHRI_IMPLS`. -/
+  work : Bool
+  theorem_ : String
+  axiom_ : Option String
   fma : Bool
-  /-- The FMA-free variant, checked to keep the name and the promise and to have no FMA. -/
-  nf : Except String (Option Variant)
+  code : Code
+  vcode : Nat → Code
+  /-- The FMA-free variant, under the same name: its definitions and its theorem. -/
+  nf : Option (Code × (Nat → Code) × String)
 
+def lanesOf (is64 : Bool) : List Nat := if is64 then Vec.lanes64 else Vec.lanes32
+
+def rtyOf (is64 : Bool) : String := if is64 then "double" else "float"
+
+def vtyOf (is64 : Bool) (L : Nat) : String := if is64 then s!"mathri_f64x{L}" else s!"mathri_f32x{L}"
+
+def printFn : {Fn : Type} → Kind Fn → Fn → Code
+  | _, .f32, f => fun fs => fn1 { f with name := implName f.name } fs
+  | _, .f64, f => fun fs => fn1d { f with name := implName f.name } fs
+
+def printVec : {Fn : Type} → Kind Fn → Fn → Nat → Code
+  | _, .f32, f, L => fun fs => Vec.fn1 L { f with name := implName f.name } fs
+  | _, .f64, f, L => fun fs => Vec.fn1d L { f with name := implName f.name } fs
+
+/-- A program of a family, with its FMA-free variant, checked to keep the name and the promise and to
+have no FMA. -/
+def progOf {Fn : Type} (F : Family Fn) (work : Bool) (m : Member F) : Except String Prog := do
+  let k := F.progs
+  let name := k.name m.impl.fn
+  if !name.startsWith s!"mathri_{F.name}_" then throw s!"{name}: not a program of {F.name}"
+  let nf ← match m.nofma with
+    | none => pure none
+    | some v =>
+      if k.name v.fn != name then throw s!"{name}: its FMA-free variant is named {k.name v.fn}"
+      if v.acc != m.impl.acc then throw s!"{name}: its FMA-free variant promises something else"
+      if k.hasFma v.fn then throw s!"{name}: its FMA-free variant has an FMA"
+      pure (some (printFn k v.fn, printVec k v.fn, v.theorem_))
+  return { name, func := F.name, is64 := k.is64, acc := m.impl.acc, work, theorem_ := m.impl.theorem_,
+           axiom_ := m.impl.axiom_, fma := k.hasFma m.impl.fn, code := printFn k m.impl.fn,
+           vcode := printVec k m.impl.fn, nf }
+
+/-- A work version of `sinf` on a domain. -/
+def progSinM (c : Mathri.Sin.CertifiedSin) : Prog :=
+  { name := c.fn.name, func := "sinf", is64 := false, acc := .p c.p, M := some c.M, work := true,
+    theorem_ := c.theorem_, axiom_ := none, fma := c.fn.body.hasFma, code := printFn .f32 c.fn,
+    vcode := printVec .f32 c.fn,
+    nf := (NoFma.forSin c).map fun v => (printFn .f32 v.fn, printVec .f32 v.fn, v.theorem_) }
+
+/-- A work version of `cosf` on a domain. -/
+def progCosM (c : Mathri.Cos.CertifiedCos) : Prog :=
+  { name := c.fn.name, func := "cosf", is64 := false, acc := .p c.p, M := some c.M, work := true,
+    theorem_ := c.theorem_, axiom_ := none, fma := c.fn.body.hasFma, code := printFn .f32 c.fn,
+    vcode := printVec .f32 c.fn,
+    nf := (NoFma.forCos c).map fun v => (printFn .f32 v.fn, printVec .f32 v.fn, v.theorem_) }
 
 def ratStr (q : ℚ) : String :=
   if q.den = 1 then toString q.num else s!"{q.num}/{q.den}"
 
-/-- The variant `v` of `name`, if it keeps the name and the promise (`same`) and has no FMA. -/
-def variant (name : String) {α : Type} (v : Option α) (vname : α → String) (same : α → Bool)
-    (hasFma : α → Bool) (mk : α → Variant) : Except String (Option Variant) :=
-  match v with
-  | none => .ok none
-  | some a =>
-    if vname a != name then .error s!"{name}: its FMA-free variant is named {vname a}"
-    else if !same a then .error s!"{name}: its FMA-free variant promises something else"
-    else if hasFma a then .error s!"{name}: its FMA-free variant has an FMA"
-    else .ok (some (mk a))
+def accStr : Acc → String
+  | .cr => "correctly rounded"
+  | .p n => s!"within 2^{n} ulp"
 
-def entry (c : CertifiedSin) : Entry where
-  name := c.fn.name
-  code := fun fs => fn1 c.fn fs
-  proto := s!"float {c.fn.name}(float x)"
-  vcode := fun L fs => Vec.fn1 L c.fn fs
-  vproto := Vec.proto1 c.fn.name
-  lanes := Vec.lanes32
-  doc := s!"/* {c.fn.name}: for every finite binary32 x with |x| <= {ratStr c.M}, the result is finite and
-   |{c.fn.name}(x) - sin(x)| <= 2^{c.p} ulp(sin(x)).  Lean: {c.theorem_} */\n"
-  manifest := s!"{c.fn.name} {ratStr c.M} {c.p}"
-  fma := c.fn.body.hasFma
-  nf := variant c.fn.name (Mathri.NoFma.forSin c) (·.fn.name) (fun v => v.M == c.M && v.p == c.p)
-    (·.fn.body.hasFma) fun v => ⟨fun fs => fn1 v.fn fs, fun L fs => Vec.fn1 L v.fn fs, v.theorem_⟩
+/-- The theorem and its axiom, for the C. -/
+def lean (thm : String) (ax : Option String) : String :=
+  match ax with
+  | some a => s!"Lean: {thm} (axiom: {a})"
+  | none => s!"Lean: {thm}"
 
-def entryFull (c : CertifiedSinFull) : Entry where
-  name := c.fn.name
-  code := fun fs => fn1 c.fn fs
-  proto := s!"float {c.fn.name}(float x)"
-  vcode := fun L fs => Vec.fn1 L c.fn fs
-  vproto := Vec.proto1 c.fn.name
-  lanes := Vec.lanes32
-  doc := s!"/* {c.fn.name}: for every finite binary32 x the result is finite and
-   |{c.fn.name}(x) - sin(x)| <= 2^{c.p} ulp(sin(x)); NaN and infinities give NaN; +-0 give +-0.
-   Lean: {c.theorem_} */\n"
-  manifest := s!"{c.fn.name} full {c.p}"
-  fma := c.fn.body.hasFma
-  nf := variant c.fn.name (Mathri.NoFma.forSinFull c) (·.fn.name) (fun v => v.p == c.p)
-    (·.fn.body.hasFma) fun v => ⟨fun fs => fn1 v.fn fs, fun L fs => Vec.fn1 L v.fn fs, v.theorem_⟩
-
-def entryCR (c : CertifiedSinCR) : Entry where
-  name := c.fn.name
-  code := fun fs => fn1 c.fn fs
-  proto := s!"float {c.fn.name}(float x)"
-  vcode := fun L fs => Vec.fn1 L c.fn fs
-  vproto := Vec.proto1 c.fn.name
-  lanes := Vec.lanes32
-  doc := s!"/* {c.fn.name}: for every finite binary32 x the result is sin(x) correctly rounded to
-   nearest-even; NaN and infinities give NaN; +-0 give +-0.
-   Lean: {c.theorem_} (axiom: Mathri.TMD.sinf_tmd) */\n"
-  manifest := s!"{c.fn.name} full cr"
-  fma := c.fn.body.hasFma
-  nf := variant c.fn.name (Mathri.NoFma.forSinCR c) (·.fn.name) (fun _ => true)
-    (·.fn.body.hasFma) fun v => ⟨fun fs => fn1 v.fn fs, fun L fs => Vec.fn1 L v.fn fs, v.theorem_⟩
-
-def entryCos (c : Mathri.Cos.CertifiedCos) : Entry where
-  name := c.fn.name
-  code := fun fs => fn1 c.fn fs
-  proto := s!"float {c.fn.name}(float x)"
-  vcode := fun L fs => Vec.fn1 L c.fn fs
-  vproto := Vec.proto1 c.fn.name
-  lanes := Vec.lanes32
-  doc := s!"/* {c.fn.name}: for every finite binary32 x with |x| <= {ratStr c.M}, the result is finite and
-   |{c.fn.name}(x) - cos(x)| <= 2^{c.p} ulp(cos(x)).  Lean: {c.theorem_} */\n"
-  manifest := s!"{c.fn.name} {ratStr c.M} {c.p}"
-  fma := c.fn.body.hasFma
-  nf := variant c.fn.name (Mathri.NoFma.forCos c) (·.fn.name) (fun v => v.M == c.M && v.p == c.p)
-    (·.fn.body.hasFma) fun v => ⟨fun fs => fn1 v.fn fs, fun L fs => Vec.fn1 L v.fn fs, v.theorem_⟩
-
-def entryCosFull (c : Mathri.Cos.CertifiedCosFull) : Entry where
-  name := c.fn.name
-  code := fun fs => fn1 c.fn fs
-  proto := s!"float {c.fn.name}(float x)"
-  vcode := fun L fs => Vec.fn1 L c.fn fs
-  vproto := Vec.proto1 c.fn.name
-  lanes := Vec.lanes32
-  doc := s!"/* {c.fn.name}: for every finite binary32 x the result is finite and
-   |{c.fn.name}(x) - cos(x)| <= 2^{c.p} ulp(cos(x)); NaN and infinities give NaN.
-   Lean: {c.theorem_} */\n"
-  manifest := s!"{c.fn.name} full {c.p}"
-  fma := c.fn.body.hasFma
-  nf := variant c.fn.name (Mathri.NoFma.forCosFull c) (·.fn.name) (fun v => v.p == c.p)
-    (·.fn.body.hasFma) fun v => ⟨fun fs => fn1 v.fn fs, fun L fs => Vec.fn1 L v.fn fs, v.theorem_⟩
-
-def entryCosCR (c : Mathri.Cos.CertifiedCosCR) : Entry where
-  name := c.fn.name
-  code := fun fs => fn1 c.fn fs
-  proto := s!"float {c.fn.name}(float x)"
-  vcode := fun L fs => Vec.fn1 L c.fn fs
-  vproto := Vec.proto1 c.fn.name
-  lanes := Vec.lanes32
-  doc := s!"/* {c.fn.name}: for every finite binary32 x the result is cos(x) correctly rounded to
-   nearest-even; NaN and infinities give NaN.
-   Lean: {c.theorem_} (axiom: Mathri.TMD.cosf_tmd) */\n"
-  manifest := s!"{c.fn.name} full cr"
-  fma := c.fn.body.hasFma
-  nf := variant c.fn.name (Mathri.NoFma.forCosCR c) (·.fn.name) (fun _ => true)
-    (·.fn.body.hasFma) fun v => ⟨fun fs => fn1 v.fn fs, fun L fs => Vec.fn1 L v.fn fs, v.theorem_⟩
-
-def entry64 (c : CertifiedSin64) : Entry where
-  name := c.fn.name
-  code := fun fs => fn1d c.fn fs
-  proto := s!"double {c.fn.name}(double x)"
-  vcode := fun L fs => Vec.fn1d L c.fn fs
-  vproto := Vec.proto1d c.fn.name
-  lanes := Vec.lanes64
-  doc := s!"/* {c.fn.name}: for every finite binary64 x the result is finite and
-   |{c.fn.name}(x) - sin(x)| <= 2^{c.p} ulp(sin(x)); NaN and infinities give NaN; +-0 give +-0.
-   Lean: {c.theorem_} */\n"
-  manifest := s!"{c.fn.name} {c.p}"
-  is64 := true
-  fma := c.fn.body.hasFma
-  nf := variant c.fn.name (Mathri.NoFma.forSin64 c) (·.fn.name) (fun v => v.p == c.p)
-    (·.fn.body.hasFma) fun v => ⟨fun fs => fn1d v.fn fs, fun L fs => Vec.fn1d L v.fn fs, v.theorem_⟩
-
-def entry64CR (c : CertifiedSin64CR) : Entry where
-  name := c.fn.name
-  code := fun fs => fn1d c.fn fs
-  proto := s!"double {c.fn.name}(double x)"
-  vcode := fun L fs => Vec.fn1d L c.fn fs
-  vproto := Vec.proto1d c.fn.name
-  lanes := Vec.lanes64
-  doc := s!"/* {c.fn.name}: for every finite binary64 x the result is sin(x) correctly rounded to
-   nearest-even; NaN and infinities give NaN; +-0 give +-0.
-   Lean: {c.theorem_} (axiom: Mathri.TMD.sin_tmd) */\n"
-  manifest := s!"{c.fn.name} cr"
-  is64 := true
-  fma := c.fn.body.hasFma
-  nf := variant c.fn.name (Mathri.NoFma.forSin64CR c) (·.fn.name) (fun _ => true)
-    (·.fn.body.hasFma) fun v => ⟨fun fs => fn1d v.fn fs, fun L fs => Vec.fn1d L v.fn fs, v.theorem_⟩
-
-def entryCos64 (c : Mathri.Cos.CertifiedCos64) : Entry where
-  name := c.fn.name
-  code := fun fs => fn1d c.fn fs
-  proto := s!"double {c.fn.name}(double x)"
-  vcode := fun L fs => Vec.fn1d L c.fn fs
-  vproto := Vec.proto1d c.fn.name
-  lanes := Vec.lanes64
-  doc := s!"/* {c.fn.name}: for every finite binary64 x the result is finite and
-   |{c.fn.name}(x) - cos(x)| <= 2^{c.p} ulp(cos(x)); NaN and infinities give NaN.
-   Lean: {c.theorem_} */
-"
-  manifest := s!"{c.fn.name} {c.p}"
-  is64 := true
-  fma := c.fn.body.hasFma
-  nf := variant c.fn.name (Mathri.NoFma.forCos64 c) (·.fn.name) (fun v => v.p == c.p)
-    (·.fn.body.hasFma) fun v => ⟨fun fs => fn1d v.fn fs, fun L fs => Vec.fn1d L v.fn fs, v.theorem_⟩
-
-def entryCos64CR (c : Mathri.Cos.CertifiedCos64CR) : Entry where
-  name := c.fn.name
-  code := fun fs => fn1d c.fn fs
-  proto := s!"double {c.fn.name}(double x)"
-  vcode := fun L fs => Vec.fn1d L c.fn fs
-  vproto := Vec.proto1d c.fn.name
-  lanes := Vec.lanes64
-  doc := s!"/* {c.fn.name}: for every finite binary64 x the result is cos(x) correctly rounded to
-   nearest-even; NaN and infinities give NaN.
-   Lean: {c.theorem_} (axiom: Mathri.TMD.cos_tmd) */
-"
-  manifest := s!"{c.fn.name} cr"
-  is64 := true
-  fma := c.fn.body.hasFma
-  nf := variant c.fn.name (Mathri.NoFma.forCos64CR c) (·.fn.name) (fun _ => true)
-    (·.fn.body.hasFma) fun v => ⟨fun fs => fn1d v.fn fs, fun L fs => Vec.fn1d L v.fn fs, v.theorem_⟩
-
-def entryTan64 (c : Mathri.Tan.CertifiedTan64) : Entry where
-  name := c.fn.name
-  code := fun fs => fn1d c.fn fs
-  proto := s!"double {c.fn.name}(double x)"
-  vcode := fun L fs => Vec.fn1d L c.fn fs
-  vproto := Vec.proto1d c.fn.name
-  lanes := Vec.lanes64
-  doc := s!"/* {c.fn.name}: for every finite binary64 x the result is finite and
-   |{c.fn.name}(x) - tan(x)| <= 2^{c.p} ulp(tan(x)); NaN and infinities give NaN; +-0 give +-0.
-   Lean: {c.theorem_} */
-"
-  manifest := s!"{c.fn.name} {c.p}"
-  is64 := true
-  fma := c.fn.body.hasFma
-  nf := variant c.fn.name (Mathri.NoFma.forTan64 c) (·.fn.name) (fun v => v.p == c.p)
-    (·.fn.body.hasFma) fun v => ⟨fun fs => fn1d v.fn fs, fun L fs => Vec.fn1d L v.fn fs, v.theorem_⟩
-
-def entryTan64CR (c : Mathri.Tan.CertifiedTan64CR) : Entry where
-  name := c.fn.name
-  code := fun fs => fn1d c.fn fs
-  proto := s!"double {c.fn.name}(double x)"
-  vcode := fun L fs => Vec.fn1d L c.fn fs
-  vproto := Vec.proto1d c.fn.name
-  lanes := Vec.lanes64
-  doc := s!"/* {c.fn.name}: for every finite binary64 x the result is tan(x) correctly rounded to
-   nearest-even; NaN and infinities give NaN; +-0 give +-0.
-   Lean: {c.theorem_} (axiom: Mathri.TMD.tan_tmd) */
-"
-  manifest := s!"{c.fn.name} cr"
-  is64 := true
-  fma := c.fn.body.hasFma
-  nf := variant c.fn.name (Mathri.NoFma.forTan64CR c) (·.fn.name) (fun _ => true)
-    (·.fn.body.hasFma) fun v => ⟨fun fs => fn1d v.fn fs, fun L fs => Vec.fn1d L v.fn fs, v.theorem_⟩
-
-def entryTanFull (c : Mathri.Tan.CertifiedTanFull) : Entry where
-  name := c.fn.name
-  code := fun fs => fn1 c.fn fs
-  proto := s!"float {c.fn.name}(float x)"
-  vcode := fun L fs => Vec.fn1 L c.fn fs
-  vproto := Vec.proto1 c.fn.name
-  lanes := Vec.lanes32
-  doc := s!"/* {c.fn.name}: for every finite binary32 x the result is finite and
-   |{c.fn.name}(x) - tan(x)| <= 2^{c.p} ulp(tan(x)); NaN and infinities give NaN; +-0 give +-0.
-   Lean: {c.theorem_} */
-"
-  manifest := s!"{c.fn.name} full {c.p}"
-  fma := c.fn.body.hasFma
-  nf := .ok none
-
-def entryTanCR (c : Mathri.Tan.CertifiedTanCR) : Entry where
-  name := c.fn.name
-  code := fun fs => fn1 c.fn fs
-  proto := s!"float {c.fn.name}(float x)"
-  vcode := fun L fs => Vec.fn1 L c.fn fs
-  vproto := Vec.proto1 c.fn.name
-  lanes := Vec.lanes32
-  doc := s!"/* {c.fn.name}: for every finite binary32 x the result is tan(x) correctly rounded to
-   nearest-even; NaN and infinities give NaN; +-0 give +-0.
-   Lean: {c.theorem_} (axiom: Mathri.TMD.tanf_tmd) */
-"
-  manifest := s!"{c.fn.name} full cr"
-  fma := c.fn.body.hasFma
-  nf := .ok none
-
-/-- The IEEE values of the zeros and poles, for the documentation. -/
-def piSpecial : Mathri.Pi.PiFn → String
-  | .sin => "sinpi(n) = +-0 with the sign of x for every integer n"
-  | .cos => "cospi(n + 1/2) = +0 for every integer n"
-  | .tan => "tanpi(n) = +-0 (+0 for x = +n even or -n odd) and tanpi(n + 1/2) = +inf for even n,\n   -inf for odd n"
-
-def piName : Mathri.Pi.PiFn → String
-  | .sin => "sin"
-  | .cos => "cos"
-  | .tan => "tan"
-
-def entryPi32 (c : Mathri.Pi.CertifiedPi32) : Entry where
-  name := c.fn.name
-  code := fun fs => fn1 c.fn fs
-  proto := s!"float {c.fn.name}(float x)"
-  vcode := fun L fs => Vec.fn1 L c.fn fs
-  vproto := Vec.proto1 c.fn.name
-  lanes := Vec.lanes32
-  doc :=
-    let f := piName c.which
-    let acc := match c.p with
-      | none => s!"{f}(pi x) correctly rounded to nearest-even"
-      | some p => s!"finite and within 2^{p} ulp of {f}(pi x)"
-    let ax := match c.axiom_ with
-      | some a => s!" (axiom: {a})"
-      | none => ""
-    s!"/* {c.fn.name}: for every finite binary32 x off the zeros and poles, the result is
-   {acc};
-   {piSpecial c.which}; NaN and infinities give NaN.
-   Lean: {c.theorem_}{ax} */
-"
-  manifest := s!"{c.fn.name} full {match c.p with | none => "cr" | some p => toString p}"
-  fma := c.fn.body.hasFma
-  nf := .ok none
-
-def entryPi64 (c : Mathri.Pi.CertifiedPi64) : Entry where
-  name := c.fn.name
-  code := fun fs => fn1d c.fn fs
-  proto := s!"double {c.fn.name}(double x)"
-  vcode := fun L fs => Vec.fn1d L c.fn fs
-  vproto := Vec.proto1d c.fn.name
-  lanes := Vec.lanes64
-  doc :=
-    let f := piName c.which
-    let acc := match c.p with
-      | none => s!"{f}(pi x) correctly rounded to nearest-even"
-      | some p => s!"finite and within 2^{p} ulp of {f}(pi x)"
-    let ax := match c.axiom_ with
-      | some a => s!" (axiom: {a})"
-      | none => ""
-    s!"/* {c.fn.name}: for every finite binary64 x off the zeros and poles, the result is
-   {acc};
-   {piSpecial c.which}; NaN and infinities give NaN.
-   Lean: {c.theorem_}{ax} */
-"
-  manifest := s!"{c.fn.name} {match c.p with | none => "cr" | some p => toString p}"
-  is64 := true
-  fma := c.fn.body.hasFma
-  nf := .ok none
-
-def entryExp2f (c : Mathri.Exp2.CertifiedExp2f) : Entry where
-  name := c.fn.name
-  code := fun fs => fn1 c.fn fs
-  proto := s!"float {c.fn.name}(float x)"
-  vcode := fun L fs => Vec.fn1 L c.fn fs
-  vproto := Vec.proto1 c.fn.name
-  lanes := Vec.lanes32
-  doc := s!"/* {c.fn.name}: for every finite binary32 x < 128 the result is finite and
-   |{c.fn.name}(x) - 2^x| <= 2^{c.p} ulp(2^x); x >= 128 and +inf give +inf, x <= -150 and -inf
-   give +0, NaN gives NaN.
-   Lean: {c.theorem_} */
-"
-  manifest := s!"{c.fn.name} full {c.p}"
-  fma := c.fn.body.hasFma
-  nf := .ok none
-
-def entryExp2fCR (c : Mathri.Exp2.CertifiedExp2fCR) : Entry where
-  name := c.fn.name
-  code := fun fs => fn1 c.fn fs
-  proto := s!"float {c.fn.name}(float x)"
-  vcode := fun L fs => Vec.fn1 L c.fn fs
-  vproto := Vec.proto1 c.fn.name
-  lanes := Vec.lanes32
-  doc := s!"/* {c.fn.name}: for every finite binary32 x < 128 the result is 2^x correctly rounded to
-   nearest-even; x >= 128 and +inf give +inf, x <= -150 and -inf give +0, NaN gives NaN.
-   Lean: {c.theorem_} (axiom: Mathri.TMD.exp2f_tmd) */
-"
-  manifest := s!"{c.fn.name} full cr"
-  fma := c.fn.body.hasFma
-  nf := .ok none
-
-def entryExpf (c : Mathri.Exp.CertifiedExpf) : Entry where
-  name := c.fn.name
-  code := fun fs => fn1 c.fn fs
-  proto := s!"float {c.fn.name}(float x)"
-  vcode := fun L fs => Vec.fn1 L c.fn fs
-  vproto := Vec.proto1 c.fn.name
-  lanes := Vec.lanes32
-  doc := s!"/* {c.fn.name}: for every finite binary32 x < 128 log 2 the result is finite and
-   |{c.fn.name}(x) - e^x| <= 2^{c.p} ulp(e^x); x > 128 log 2 and +inf give +inf, x < -150 log 2
-   and -inf give +0, NaN gives NaN.
-   Lean: {c.theorem_} */
-"
-  manifest := s!"{c.fn.name} full {c.p}"
-  fma := c.fn.body.hasFma
-  nf := .ok none
-
-def entryExpfCR (c : Mathri.Exp.CertifiedExpfCR) : Entry where
-  name := c.fn.name
-  code := fun fs => fn1 c.fn fs
-  proto := s!"float {c.fn.name}(float x)"
-  vcode := fun L fs => Vec.fn1 L c.fn fs
-  vproto := Vec.proto1 c.fn.name
-  lanes := Vec.lanes32
-  doc := s!"/* {c.fn.name}: for every finite binary32 x < 128 log 2 the result is e^x correctly
-   rounded to nearest-even; x > 128 log 2 and +inf give +inf, x < -150 log 2 and -inf give +0,
-   NaN gives NaN.
-   Lean: {c.theorem_} (axiom: Mathri.TMD.expf_tmd) */
-"
-  manifest := s!"{c.fn.name} full cr"
-  fma := c.fn.body.hasFma
-  nf := .ok none
-
-def entryExp2 (c : Mathri.Exp2.CertifiedExp2) : Entry where
-  name := c.fn.name
-  code := fun fs => fn1d c.fn fs
-  proto := s!"double {c.fn.name}(double x)"
-  vcode := fun L fs => Vec.fn1d L c.fn fs
-  vproto := Vec.proto1d c.fn.name
-  lanes := Vec.lanes64
-  doc := s!"/* {c.fn.name}: for every finite binary64 x < 1024 the result is finite and
-   |{c.fn.name}(x) - 2^x| <= 2^{c.p} ulp(2^x); x >= 1024 and +inf give +inf, x <= -1075 and -inf
-   give +0, NaN gives NaN.
-   Lean: {c.theorem_} */
-"
-  manifest := s!"{c.fn.name} {c.p}"
-  is64 := true
-  fma := c.fn.body.hasFma
-  nf := .ok none
-
-def entryExp2CR (c : Mathri.Exp2.CertifiedExp2CR) : Entry where
-  name := c.fn.name
-  code := fun fs => fn1d c.fn fs
-  proto := s!"double {c.fn.name}(double x)"
-  vcode := fun L fs => Vec.fn1d L c.fn fs
-  vproto := Vec.proto1d c.fn.name
-  lanes := Vec.lanes64
-  doc := s!"/* {c.fn.name}: for every finite binary64 x < 1024 the result is 2^x correctly rounded to
-   nearest-even; x >= 1024 and +inf give +inf, x <= -1075 and -inf give +0, NaN gives NaN.
-   Lean: {c.theorem_} (axiom: Mathri.TMD.exp2_tmd) */
-"
-  manifest := s!"{c.fn.name} cr"
-  is64 := true
-  fma := c.fn.body.hasFma
-  nf := .ok none
-
-def entryExp (c : Mathri.Exp.CertifiedExp) : Entry where
-  name := c.fn.name
-  code := fun fs => fn1d c.fn fs
-  proto := s!"double {c.fn.name}(double x)"
-  vcode := fun L fs => Vec.fn1d L c.fn fs
-  vproto := Vec.proto1d c.fn.name
-  lanes := Vec.lanes64
-  doc := s!"/* {c.fn.name}: for every finite binary64 x < 1024 log 2 the result is finite and
-   |{c.fn.name}(x) - e^x| <= 2^{c.p} ulp(e^x); x > 1024 log 2 and +inf give +inf, x < -1075 log 2
-   and -inf give +0, NaN gives NaN.
-   Lean: {c.theorem_} */
-"
-  manifest := s!"{c.fn.name} {c.p}"
-  is64 := true
-  fma := c.fn.body.hasFma
-  nf := .ok none
-
-def entryExpCR (c : Mathri.Exp.CertifiedExpCR) : Entry where
-  name := c.fn.name
-  code := fun fs => fn1d c.fn fs
-  proto := s!"double {c.fn.name}(double x)"
-  vcode := fun L fs => Vec.fn1d L c.fn fs
-  vproto := Vec.proto1d c.fn.name
-  lanes := Vec.lanes64
-  doc := s!"/* {c.fn.name}: for every finite binary64 x < 1024 log 2 the result is e^x correctly
-   rounded to nearest-even; x > 1024 log 2 and +inf give +inf, x < -1075 log 2 and -inf give +0,
-   NaN gives NaN.
-   Lean: {c.theorem_} (axiom: Mathri.TMD.exp_tmd) */
-"
-  manifest := s!"{c.fn.name} cr"
-  is64 := true
-  fma := c.fn.body.hasFma
-  nf := .ok none
-
-def entryLog2f (c : Mathri.Log2.CertifiedLog2f) : Entry where
-  name := c.fn.name
-  code := fun fs => fn1 c.fn fs
-  proto := s!"float {c.fn.name}(float x)"
-  vcode := fun L fs => Vec.fn1 L c.fn fs
-  vproto := Vec.proto1 c.fn.name
-  lanes := Vec.lanes32
-  doc := s!"/* {c.fn.name}: for every finite binary32 x > 0 the result is finite and
-   |{c.fn.name}(x) - log2(x)| <= 2^{c.p} ulp(log2(x)); +-0 give -inf, x < 0 and -inf give NaN,
-   +inf gives +inf, NaN gives NaN.
-   Lean: {c.theorem_} */
-"
-  manifest := s!"{c.fn.name} full {c.p}"
-  fma := c.fn.body.hasFma
-  nf := .ok none
-
-def entryLog2fCR (c : Mathri.Log2.CertifiedLog2fCR) : Entry where
-  name := c.fn.name
-  code := fun fs => fn1 c.fn fs
-  proto := s!"float {c.fn.name}(float x)"
-  vcode := fun L fs => Vec.fn1 L c.fn fs
-  vproto := Vec.proto1 c.fn.name
-  lanes := Vec.lanes32
-  doc := s!"/* {c.fn.name}: for every finite binary32 x > 0 the result is log2(x) correctly rounded to
-   nearest-even; +-0 give -inf, x < 0 and -inf give NaN, +inf gives +inf, NaN gives NaN.
-   Lean: {c.theorem_} (axiom: Mathri.TMD.log2f_tmd) */
-"
-  manifest := s!"{c.fn.name} full cr"
-  fma := c.fn.body.hasFma
-  nf := .ok none
-
-def entryLog2 (c : Mathri.Log2.CertifiedLog2) : Entry where
-  name := c.fn.name
-  code := fun fs => fn1d c.fn fs
-  proto := s!"double {c.fn.name}(double x)"
-  vcode := fun L fs => Vec.fn1d L c.fn fs
-  vproto := Vec.proto1d c.fn.name
-  lanes := Vec.lanes64
-  doc := s!"/* {c.fn.name}: for every finite binary64 x > 0 the result is finite and
-   |{c.fn.name}(x) - log2(x)| <= 2^{c.p} ulp(log2(x)); +-0 give -inf, x < 0 and -inf give NaN,
-   +inf gives +inf, NaN gives NaN.
-   Lean: {c.theorem_} */
-"
-  manifest := s!"{c.fn.name} {c.p}"
-  is64 := true
-  fma := c.fn.body.hasFma
-  nf := .ok none
-
-def entryLog2CR (c : Mathri.Log2.CertifiedLog2CR) : Entry where
-  name := c.fn.name
-  code := fun fs => fn1d c.fn fs
-  proto := s!"double {c.fn.name}(double x)"
-  vcode := fun L fs => Vec.fn1d L c.fn fs
-  vproto := Vec.proto1d c.fn.name
-  lanes := Vec.lanes64
-  doc := s!"/* {c.fn.name}: for every finite binary64 x > 0 the result is log2(x) correctly rounded to
-   nearest-even; +-0 give -inf, x < 0 and -inf give NaN, +inf gives +inf, NaN gives NaN.
-   Lean: {c.theorem_} (axiom: Mathri.TMD.log2_tmd) */
-"
-  manifest := s!"{c.fn.name} cr"
-  is64 := true
-  fma := c.fn.body.hasFma
-  nf := .ok none
-
-def certified : List Entry :=
-  Mathri.Registry.all.map entry ++ Mathri.Registry.allFull.map entryFull ++ Mathri.Registry.allCR.map entryCR ++
-    Mathri.Registry.allCos.map entryCos ++ Mathri.Registry.allCosFull.map entryCosFull ++
-    Mathri.Registry.allCosCR.map entryCosCR ++
-    Mathri.Registry.all64.map entry64 ++ Mathri.Registry.allCR64.map entry64CR ++
-    Mathri.Registry.allCos64.map entryCos64 ++ Mathri.Registry.allCosCR64.map entryCos64CR ++
-    Mathri.Registry.allTan64.map entryTan64 ++ Mathri.Registry.allTanCR64.map entryTan64CR ++
-    Mathri.Registry.allTanFull.map entryTanFull ++
-    Mathri.Registry.allTanCR.map entryTanCR ++ Mathri.Registry.allPi32.map entryPi32 ++
-    Mathri.Registry.allPi64.map entryPi64 ++
-    Mathri.Registry.allExp2f.map entryExp2f ++ Mathri.Registry.allExp2fCR.map entryExp2fCR ++
-    Mathri.Registry.allExpf.map entryExpf ++ Mathri.Registry.allExpfCR.map entryExpfCR ++
-    Mathri.Registry.allExp2.map entryExp2 ++ Mathri.Registry.allExp2CR.map entryExp2CR ++
-    Mathri.Registry.allExp.map entryExp ++ Mathri.Registry.allExpCR.map entryExpCR ++
-    Mathri.Registry.allLog2f.map entryLog2f ++ Mathri.Registry.allLog2fCR.map entryLog2fCR ++
-    Mathri.Registry.allLog2.map entryLog2 ++ Mathri.Registry.allLog2CR.map entryLog2CR
-
-/-- The definitions of one function or of one of its SPMD versions: the original, under
-`#if MATHRI_FMA` when it has an FMA, and the FMA-free variant under `#else`. -/
-def emitOne (name : String) (fma : Bool) (orig : Funs → Except String (Printed × Funs))
-    (nf : Option (Funs → Except String (Printed × Funs))) (funs : Funs) :
-    Except String (String × Funs) := do
+/-- The definitions of one program or of one of its SPMD versions: the helpers it calls (printed for
+every build, each `unused`), and its definition, under `#if MATHRI_FMA` when it has an FMA, with the
+FMA-free variant under `#else`. -/
+def emitOne (name : String) (fma : Bool) (orig : Code) (nf : Option Code) (funs : Funs) :
+    Except String (String × String × Funs) := do
   let (p, funs) ← orig funs
   if usesFma p.defn != fma then throw s!"{name}: the printed FMAs do not match the program"
   match nf with
   | none =>
-    return (p.helpers ++ (if fma then "#if MATHRI_FMA\n" ++ p.defn ++ "#endif\n" else p.defn), funs)
+    return (p.helpers, (if fma then "#if MATHRI_FMA\n" ++ p.defn ++ "#endif\n" else p.defn), funs)
   | some v =>
     if !fma then throw s!"{name}: an FMA-free variant of a program without FMA"
     let (q, funs) ← v funs
     if usesFma (q.helpers ++ q.defn) then throw s!"{name}: the FMA-free variant prints an FMA"
-    return (p.helpers ++ q.helpers ++ "#if MATHRI_FMA\n" ++ p.defn ++ "#else\n" ++ q.defn ++
-      "#endif\n", funs)
+    return (p.helpers ++ q.helpers, "#if MATHRI_FMA\n" ++ p.defn ++ "#else\n" ++ q.defn ++ "#endif\n",
+      funs)
 
 /-- The text of the functions of `funs` that `text` calls, directly or through each other, in the
 order of `funs`. -/
@@ -593,53 +151,332 @@ def calls (funs : Funs) (text : String) : String := Id.run do
   return "".intercalate <| (funs.toList.zip used.toList).filterMap fun ((_, t), u) =>
     if u then some (t ++ "\n") else none
 
+/-- `#ifdef` around the SPMD versions on `L` lanes, where the target needs one. -/
+def laneGuard (is64 : Bool) (L : Nat) : String × String :=
+  match Vec.guard ((if is64 then 8 else 4) * L) with
+  | some g => (s!"#ifdef {g}\n", "#endif\n")
+  | none => ("", "")
+
+/-- `text` under `#if MATHRI_FMA` when `fmaOnly`. -/
+def fmaOnly (only : Bool) (text : String) : String :=
+  if only then "#if MATHRI_FMA\n" ++ text ++ "#endif\n" else text
+
+/-- `a` with hardware FMA, `b` without, `a` alone when they agree. -/
+def perFma (a b : String) : String :=
+  if a == b then a else "#if MATHRI_FMA\n" ++ a ++ "#else\n" ++ b ++ "#endif\n"
+
+/-! ## Dispatch -/
+
+/-- The program each public name of `F` runs with hardware FMA (`fma`) or without: the first of
+the ladder whose promise implies the name's. -/
+def targets {Fn : Type} (F : Family Fn) (ladder : List (Member F)) (fma : Bool) :
+    List (Acc × Option String) :=
+  let progs := ladder.filterMap (·.run fma)
+  (grid F.progs.is64).map fun a => (a, (pick F progs a).map fun t => F.progs.name t.impl.fn)
+
+/-- A family's public names and the programs behind them. -/
+structure Disp where
+  func : String
+  is64 : Bool
+  doc : String
+  /-- The accuracy, the program with hardware FMA and the one without (`none`: the family exists
+  only with FMA). -/
+  rows : List (Acc × String × Option String)
+
+def disp (φ : Registry.Fam) : Except String Disp := do
+  let F := φ.F
+  let withF := targets F φ.ladder true
+  let noFma := targets F φ.ladder false
+  let rows ← withF.mapM fun (a, t) => match t with
+    | some t => pure (a, t)
+    | none => throw s!"{F.name}: no program keeps the promise of mathri_{F.name}_{a.suffix}"
+  let nf := noFma.filterMap (·.2)
+  if !nf.isEmpty && nf.length != noFma.length then
+    throw s!"{F.name}: without FMA some public names have no program and others do"
+  for m in φ.ladder do
+    let n := F.progs.name m.impl.fn
+    if !rows.any (·.2 == n) then throw s!"{n}: in the ladder of {F.name}, but no public name runs it"
+  return { func := F.name, is64 := F.progs.is64, doc := F.doc,
+           rows := (rows.zip noFma).map fun ((a, t), (_, u)) => (a, t, u) }
+
+def exportName (func : String) (a : Acc) : String := s!"mathri_{func}_{a.suffix}"
+
+/-- `mathri_f_p0..p2 run mathri_f_p0`, … : the names grouped by the program they run. -/
+def ranges (func : String) (rows : List (Acc × String)) (thm : String → String) : String :=
+  let groups := rows.foldl (fun (acc : List (List Acc × String)) (a, t) =>
+    match acc with
+    | (accs, t') :: rest => if t == t' then (accs ++ [a], t') :: rest else ([a], t) :: acc
+    | [] => [([a], t)]) []
+  ",\n   ".intercalate <| groups.reverse.map fun (accs, t) =>
+    let names := match accs.head?, accs.getLast? with
+      | some a, some b => if a == b then exportName func a else s!"{exportName func a}..{b.suffix}"
+      | _, _ => ""
+    s!"{names} run{if accs.length == 1 then "s" else ""} {t} ({thm t})"
+
+/-- `#define NAME(ARGS)` as the scalar text `s` followed by `v L` for each lane count; the lane
+counts the target may lack (`Vec.guard`) go through `NAME_L`, empty without the guard's macro. -/
+def laneMacro (name args : String) (is64 : Bool) (s : String) (v : Nat → String) : String := Id.run do
+  let mut out := ""
+  let mut parts : Array String := #[s]
+  for L in lanesOf is64 do
+    match Vec.guard ((if is64 then 8 else 4) * L) with
+    | none => parts := parts.push (v L)
+    | some g =>
+      let h := s!"{name}_{L}"
+      out := out ++ s!"#ifdef {g}\n#define {h}({args}) {v L}\n#else\n#define {h}({args})\n#endif\n"
+      parts := parts.push s!"{h}({args})"
+  return out ++ s!"#define {name}({args}) {" \\\n  ".intercalate parts.toList}\n"
+
+def bitsOf (is64 : Bool) : Nat := if is64 then 64 else 32
+
+/-- `MATHRI_GRIDb(D, f)`: `D(f, a)` for every accuracy `a` of `grid`, the public names of a family
+being `mathri_<f>_<a>`. -/
+def gridMacro (is64 : Bool) : String :=
+  let items := (grid is64).map fun a => s!"D(f, {a.suffix})"
+  let lines := (List.range ((items.length + 11) / 12)).map fun i =>
+    " ".intercalate ((items.drop (12 * i)).take 12)
+  s!"#define MATHRI_GRID{bitsOf is64}(D, f) \\\n  " ++ " \\\n  ".intercalate lines ++ "\n"
+
+/-- For `mathri.h`: `MATHRI_GRIDb` and `MATHRI_DECLb(f, a)`, the declarations of `mathri_<f>_<a>`
+and its SPMD versions. -/
+def declMacros : String := Id.run do
+  let mut out := "/* MATHRI_GRID32(D, f) and MATHRI_GRID64(D, f) apply D(f, a) to every accuracy a of the
+   public names mathri_<f>_<a>; MATHRI_DECL32 and MATHRI_DECL64 declare one name and its SPMD
+   versions. */\n"
+  for is64 in [false, true] do
+    let b := bitsOf is64
+    let t := rtyOf is64
+    out := out ++ gridMacro is64 ++ laneMacro s!"MATHRI_DECL{b}" "f, a" is64
+      s!"{t} mathri_##f##_##a({t} x);"
+      fun L => s!"{vtyOf is64 L} mathri_##f##_##a##_x{L}({vtyOf is64 L} x);"
+  return out
+
+/-- For `mathri.c`: `MATHRI_THUNKb(f, a, t)` defines `mathri_<f>_<a>` and its SPMD versions as calls
+of the program `mathri_impl_<t>`; `MATHRI_EXPORTb(f, a, t)` their rows of `mathri_exports`. -/
+def thunkMacros : String := Id.run do
+  let mut out := ""
+  for is64 in [false, true] do
+    let b := bitsOf is64
+    let t := rtyOf is64
+    out := out ++ laneMacro s!"MATHRI_THUNK{b}" "f, a, t" is64
+      s!"{t} mathri_##f##_##a({t} x) \{ return mathri_impl_##t(x); }"
+      fun L => s!"{vtyOf is64 L} mathri_##f##_##a##_x{L}({vtyOf is64 L} x) \{ return mathri_impl_##t##_x{L}(x); }"
+    out := out ++ laneMacro s!"MATHRI_EXPORT{b}" "f, a, t" is64
+      "{\"mathri_\" #f \"_\" #a, \"mathri_\" #t, 1, (mathri_fnptr)mathri_##f##_##a},"
+      fun L => s!"\{\"mathri_\" #f \"_\" #a, \"mathri_\" #t, {L}, (mathri_fnptr)mathri_##f##_##a##_x{L}},"
+  return out
+
+/-- The public names of a family: their definitions, declarations, `exports.txt` lines and
+`mathri_exports` rows. -/
+def emitDisp (d : Disp) (thm : Bool → String → String) : String × String × String × String := Id.run do
+  let only := d.rows.any (·.2.2.isNone)
+  let b := bitsOf d.is64
+  let tag := if only then "fma" else "any"
+  let short (t : String) := (t.drop 7).toString
+  let mut defs := ""
+  let mut lines := ""
+  let mut rows := ""
+  for (a, t, u) in d.rows do
+    let call (m t : String) := s!"{m}{b}({d.func}, {a.suffix}, {short t})\n"
+    defs := defs ++ perFma (call "MATHRI_THUNK" t) (call "MATHRI_THUNK" (u.getD t))
+    rows := rows ++ perFma (call "MATHRI_EXPORT" t) (call "MATHRI_EXPORT" (u.getD t))
+    let n := exportName d.func a
+    lines := lines ++ s!"{n} {tag}\n"
+    for L in lanesOf d.is64 do
+      lines := lines ++ s!"{n}_x{L} {tag}\n"
+  let fmaRows := d.rows.map fun (a, t, _) => (a, t)
+  let nfRows := d.rows.map fun (a, t, u) => (a, u.getD t)
+  let doc := s!"/* {d.func}: {d.doc}
+   {ranges d.func fmaRows (thm true)}." ++
+    (if only then "\n   Only with hardware FMA (MATHRI_FMA)."
+     else if fmaRows == nfRows then ""
+     else s!"\n   Without hardware FMA: {ranges d.func nfRows (thm false)}.") ++
+    s!"\n   The versions _x{"/_x".intercalate ((lanesOf d.is64).map toString)} run the same programs lane by lane. */\n"
+  return (fmaOnly only defs, doc ++ fmaOnly only s!"MATHRI_GRID{b}(MATHRI_DECL{b}, {d.func})\n",
+    lines, fmaOnly only rows)
+
+/-! ## The enumeration -/
+
+def implsTypes : String := "/* The enumeration (MATHRI_IMPLS), for the tests: no promise on its contents or its order. Call
+   `fn` through its type: `float (*)(float)` (bits 32, lanes 1), `mathri_f32x4 (*)(mathri_f32x4)`
+   (bits 32, lanes 4), and so on. */
+typedef void (*mathri_fnptr)(void);
+typedef struct {
+  const char *name;     /* the program's own name, mathri_impl_<name minus mathri_> in the C */
+  const char *func;     /* its family: \"sinf\", \"sin\", ... */
+  int bits;             /* 32 or 64 */
+  int acc;              /* within 2^acc ulp, or -1 for correct rounding */
+  double max_abs;       /* the promise holds for |x| <= max_abs, 0 for every input */
+  int lanes;            /* 1 for the scalar program, else the SPMD version on that many lanes */
+  unsigned flags;       /* MATHRI_IMPL_WORK, MATHRI_IMPL_NOFMA */
+  const char *theorem;  /* the Lean theorem */
+  const char *axiom;    /* the axiom it rests on, or 0 */
+  mathri_fnptr fn;
+} mathri_impl;
+#define MATHRI_IMPL_WORK 1u   /* kept for tests and measurements: no public name runs it */
+#define MATHRI_IMPL_NOFMA 2u  /* the FMA-free variant, compiled for a target without FMA */
+typedef struct {
+  const char *name;     /* the public name, without _xL */
+  const char *impl;     /* the program it runs (mathri_impl.name) */
+  int lanes;
+  mathri_fnptr fn;
+} mathri_export;
+"
+
+def cstr (s : String) : String := "\"" ++ s ++ "\""
+
+def dblStr (q : ℚ) : String := s!"{ratStr q}.0"
+
+/-- The `mathri_impls` rows of a program, its SPMD versions included. -/
+def implRows (p : Prog) : String := Id.run do
+  let flags (nofma : Bool) :=
+    let ws := (if p.work then ["MATHRI_IMPL_WORK"] else []) ++ (if nofma then ["MATHRI_IMPL_NOFMA"] else [])
+    if ws.isEmpty then "0u" else " | ".intercalate ws
+  let ax := match p.axiom_ with | some a => cstr a | none => "0"
+  let m := match p.M with
+    | some M => if M.den = 1 then s!"{M.num}.0" else s!"{M.num}.0 / {M.den}.0"
+    | none => "0.0"
+  let row (L : Nat) (sym thm : String) (nofma : Bool) :=
+    s!"  \{{cstr p.name}, {cstr p.func}, {if p.is64 then 64 else 32}, {p.acc.code}, {m}, {L}, {flags nofma}, {cstr thm}, {ax}, (mathri_fnptr){sym}},\n"
+  let one (L : Nat) (sym : String) : String :=
+    match p.nf with
+    | some (_, _, nthm) => perFma (row L sym p.theorem_ false) (row L sym nthm true)
+    | none => fmaOnly p.fma (row L sym p.theorem_ false)
+  let mut out := one 1 (implName p.name)
+  for L in lanesOf p.is64 do
+    let (o, c) := laneGuard p.is64 L
+    out := out ++ o ++ one L s!"{implName p.name}_x{L}" ++ c
+  return out
+
+/-- The declarations of a program and its SPMD versions, for `mathri.h` with `MATHRI_IMPLS`. -/
+def implDecls (p : Prog) : String := Id.run do
+  let rty := rtyOf p.is64
+  let only := p.fma && p.nf.isNone
+  let mut out := fmaOnly only s!"{rty} {implName p.name}({rty} x);\n"
+  for L in lanesOf p.is64 do
+    let (o, c) := laneGuard p.is64 L
+    let vt := vtyOf p.is64 L
+    out := out ++ o ++ fmaOnly only s!"{vt} {implName p.name}_x{L}({vt} x);\n" ++ c
+  return out
+
+/-! ## The public names kept -/
+
+/-- The lines of `abi/exports.txt` that `now` breaks: a name gone, or gone from targets without
+FMA. -/
+def abiBreaks (old now : String) : List String :=
+  let parse (s : String) : List (String × String) :=
+    (s.splitOn "\n").filterMap fun l => match l.splitOn " " with
+      | [n, t] => some (n, t)
+      | _ => none
+  let cur := parse now
+  (parse old).filterMap fun (n, t) =>
+    match cur.lookup n with
+    | none => some s!"{n}: gone"
+    | some t' => if t == "any" && t' != "any" then some s!"{n}: gone from targets without FMA" else none
+
 def main (args : List String) : IO UInt32 := do
   let some dir := args.head? | IO.eprintln "usage: MathriEmit.lean DIR"; return 2
-  IO.FS.createDirAll (System.FilePath.mk dir / "parts")
-  let mut parts : Array (String × String) := #[]
-  let mut src := "/* Generated by mathri-emit. Do not edit. */\n" ++ prelude ++ Vec.prelude
-  let mut manifest := ""
-  let mut funs : Funs := #[]
-  let mut manifest64 := ""
-  let mut hdr := "/* Generated by mathri-emit. Do not edit. */\n#ifndef MATHRI_H\n#define MATHRI_H\n\n" ++
-    fmaMacro ++ Vec.headerTypes ++ "\n"
-  for c in certified do
-    let nf ← match c.nf with
-      | .ok v => pure v
+  let dir := System.FilePath.mk dir
+  IO.FS.createDirAll (dir / "parts")
+  -- the programs, the families' first
+  let mut progs : Array Prog := #[]
+  let mut disps : Array Disp := #[]
+  for φ in Registry.fams do
+    match disp φ with
+    | .ok d => disps := disps.push d
+    | .error e => IO.eprintln e; return 1
+    for (work, m) in φ.ladder.map (false, ·) ++ φ.work.map (true, ·) do
+      match progOf φ.F work m with
+      | .ok p => progs := progs.push p
       | .error e => IO.eprintln e; return 1
-    -- the promise, and where it holds
-    let doc := match nf with
-      | some v => c.doc ++ s!"/* Without hardware FMA: an FMA-free program, Lean: {v.theorem_} */\n"
-      | none => if c.fma then c.doc ++ "/* Only with hardware FMA (MATHRI_FMA). */\n" else c.doc
-    let (dopen, dclose) := if c.fma && nf.isNone then ("#if MATHRI_FMA\n", "#endif\n") else ("", "")
+  progs := progs ++ (Registry.sinfDomain.map progSinM).toArray ++ (Registry.cosfDomain.map progCosM).toArray
+  let names := progs.map (·.name)
+  for n in names do
+    if (names.filter (· == n)).size > 1 then IO.eprintln s!"{n}: two programs of that name"; return 1
+  -- the C of every program
+  let thm (fma : Bool) (n : String) : String := match progs.find? (·.name == n) with
+    | some p => match fma, p.nf with
+      | false, some (_, _, t) => lean t p.axiom_
+      | _, _ => lean p.theorem_ p.axiom_
+    | none => "?"
+  let mut src := "/* Generated by mathri-emit. Do not edit. */\n" ++ prelude ++ Vec.prelude
+  let mut funs : Funs := #[]
+  let mut parts : Array (String × String) := #[]
+  let mut manifest := ""
+  let mut manifest64 := ""
+  let mut implDecl := ""
+  let mut implRow := ""
+  for p in progs do
+    let doc := s!"/* {implName p.name}: {p.name}, {accStr p.acc}" ++
+      (match p.M with | some M => s!" on |x| <= {ratStr M}" | none => "") ++
+      s!"{if p.work then " (work version)" else ""}.\n   {lean p.theorem_ p.axiom_}" ++
+      (match p.nf with
+       | some (_, _, t) => s!"\n   Without hardware FMA: an FMA-free program, Lean: {t}"
+       | none => if p.fma then "\n   Only with hardware FMA (MATHRI_FMA)." else "") ++ " */\n"
+    let (wo, wc) := if p.work then ("#if MATHRI_IMPLS\n", "#endif\n") else ("", "")
     let mut part := ""
-    match emitOne c.name c.fma c.code (nf.map (·.code)) funs with
-    | .ok (s, fs) => src := src ++ "\n" ++ doc ++ s; funs := fs; part := s
-    | .error e => IO.eprintln s!"{c.name}: {e}"; return 1
-    hdr := hdr ++ doc ++ dopen ++ c.proto ++ ";\n" ++ dclose ++ "/* the same, lane by lane: */\n"
-    for L in c.lanes do
-      let (open_, close) := match Vec.guard ((if c.is64 then 8 else 4) * L) with
-        | some g => (s!"#ifdef {g}\n", "#endif\n")
-        | none => ("", "")
-      match emitOne c.name c.fma (c.vcode L) (nf.map (·.vcode L)) funs with
-      | .ok (s, fs) =>
-        src := src ++ s!"\n/* {c.name}, lane by lane on {L} lanes. */\n" ++ open_ ++ s ++ close
+    match emitOne p.name p.fma p.code (p.nf.map (·.1)) funs with
+    | .ok (h, s, fs) =>
+      src := src ++ "\n" ++ doc ++ h ++ wo ++ s ++ wc
+      funs := fs
+      part := h ++ s
+    | .error e => IO.eprintln s!"{p.name}: {e}"; return 1
+    for L in lanesOf p.is64 do
+      let (o, c) := laneGuard p.is64 L
+      match emitOne p.name p.fma (p.vcode L) (p.nf.map (·.2.1 L)) funs with
+      | .ok (h, s, fs) =>
+        src := src ++ s!"\n/* {implName p.name}, lane by lane on {L} lanes. */\n" ++ h ++ wo ++ o ++ s ++
+          c ++ wc
         funs := fs
-        part := part ++ open_ ++ s ++ close
-      | .error e => IO.eprintln s!"{c.name} (x{L}): {e}"; return 1
-      hdr := hdr ++ open_ ++ dopen ++ c.vproto L ++ ";\n" ++ dclose ++ close
-    hdr := hdr ++ "\n"
-    parts := parts.push (c.name, part)
-    if c.is64 then manifest64 := manifest64 ++ c.manifest ++ (if c.fma && nf.isNone then " fma" else " any") ++ "\n"
-    else manifest := manifest ++ c.manifest ++ (if c.fma && nf.isNone then " fma" else " any") ++ "\n"
-  hdr := hdr ++ "#endif\n"
+        part := part ++ h ++ o ++ s ++ c
+      | .error e => IO.eprintln s!"{p.name} (x{L}): {e}"; return 1
+    parts := parts.push (p.name, part)
+    implDecl := implDecl ++ implDecls p
+    implRow := implRow ++ implRows p
+    let req := if p.fma && p.nf.isNone then "fma" else "any"
+    let pstr := match p.acc with | .cr => "cr" | .p n => toString n
+    if p.is64 then manifest64 := manifest64 ++ s!"{p.name} {pstr} {req}\n"
+    else
+      let M := match p.M with | some M => ratStr M | none => "full"
+      manifest := manifest ++ s!"{p.name} {M} {pstr} {req}\n"
+  -- the public names
+  let mut hdr := "/* Generated by mathri-emit. Do not edit. */\n#ifndef MATHRI_H\n#define MATHRI_H\n\n" ++
+    fmaMacro ++ implsMacro ++ Vec.headerTypes ++ "\n" ++ declMacros ++ "\n"
+  let mut exports := ""
+  let mut exportRow := ""
+  src := src ++ "\n/* The public names: each calls the program its promise picks (one jump). */\n" ++
+    thunkMacros
+  for d in disps do
+    let (defs, decls, lines, rows) := emitDisp d thm
+    src := src ++ "\n" ++ defs
+    hdr := hdr ++ decls ++ "\n"
+    exports := exports ++ lines
+    exportRow := exportRow ++ rows
+  -- the enumeration
+  src := src ++ "\n#if MATHRI_IMPLS\n" ++ implsTypes ++ "const mathri_impl mathri_impls[] = {\n" ++ implRow ++
+    "};\nconst unsigned mathri_nimpls = sizeof mathri_impls / sizeof mathri_impls[0];\n" ++
+    "const mathri_export mathri_exports[] = {\n" ++ exportRow ++
+    "};\nconst unsigned mathri_nexports = sizeof mathri_exports / sizeof mathri_exports[0];\n#endif\n"
+  hdr := hdr ++ "#if MATHRI_IMPLS\n/* The programs, under their own names. */\n" ++ implDecl ++ "\n" ++
+    implsTypes ++ "extern const mathri_impl mathri_impls[];\nextern const unsigned mathri_nimpls;\n" ++
+    "extern const mathri_export mathri_exports[];\nextern const unsigned mathri_nexports;\n#endif\n\n#endif\n"
+  -- the public names kept
+  let abi : System.FilePath := "abi/exports.txt"
+  if ← abi.pathExists then
+    let breaks := abiBreaks (← IO.FS.readFile abi) exports
+    if !breaks.isEmpty then
+      IO.eprintln s!"{abi}: public names broken:\n{"\n".intercalate breaks}"
+      return 1
+    if (← IO.FS.readFile abi) != exports then
+      IO.println s!"{abi}: new public names; record them with: cp {dir / "exports.txt"} {abi}"
+  else IO.println s!"{abi}: missing; record the public names with: cp {dir / "exports.txt"} {abi}"
   for (name, part) in parts do
-    IO.FS.writeFile (System.FilePath.mk dir / "parts" / (name ++ ".c")) (calls funs part ++ part)
-  IO.FS.writeFile (System.FilePath.mk dir / "parts" / "_prelude.c")
-    (prelude ++ Vec.prelude ++ fmaMacro ++ Vec.headerTypes)
-  IO.FS.writeFile (System.FilePath.mk dir / "mathri.c") src
-  IO.FS.writeFile (System.FilePath.mk dir / "mathri.h") hdr
-  IO.FS.writeFile (System.FilePath.mk dir / "manifest.txt") manifest
-  IO.FS.writeFile (System.FilePath.mk dir / "manifest64.txt") manifest64
-  IO.println s!"wrote {certified.length} function(s) to {dir}"
+    IO.FS.writeFile (dir / "parts" / (name ++ ".c")) (calls funs part ++ part)
+  IO.FS.writeFile (dir / "parts" / "_prelude.c") (prelude ++ Vec.prelude ++ Vec.headerTypes)
+  IO.FS.writeFile (dir / "mathri.c") src
+  IO.FS.writeFile (dir / "mathri.h") hdr
+  IO.FS.writeFile (dir / "manifest.txt") manifest
+  IO.FS.writeFile (dir / "manifest64.txt") manifest64
+  IO.FS.writeFile (dir / "exports.txt") exports
+  IO.println s!"wrote {progs.size} program(s) and {exports.splitOn "\n" |>.length |> (· - 1)} public name(s) to {dir}"
   return 0

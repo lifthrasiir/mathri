@@ -1,0 +1,98 @@
+/* The public names against the programs they run (mathri_exports, mathri_impls): every name and
+ * SPMD version gives the bits of its program on special and random words. Also: every program a
+ * name runs is enumerated, and every program that is not a work version is run by some name.
+ * Build with -DMATHRI_IMPLS=1. Usage: exports [WORDS] */
+#include <stdio.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+#include "mathri.h"
+
+static uint64_t s = 0x9e3779b97f4a7c15u;
+static uint64_t rnd(void) { s ^= s << 13; s ^= s >> 7; s ^= s << 17; return s; }
+
+static const uint32_t special32[] = {0, 0x80000000u, 0x7f800000u, 0xff800000u, 0x7fc00000u,
+                                     0x00000001u, 0x3f800000u, 0x3f000000u, 0x40490fdbu, 0x4b400000u};
+static const uint64_t special64[] = {0, 0x8000000000000000u, 0x7ff0000000000000u,
+                                     0xfff0000000000000u, 0x7ff8000000000000u, 1, 0x3ff0000000000000u,
+                                     0x3fe0000000000000u, 0x400921fb54442d18u, 0x4330000000000000u};
+
+static uint32_t w32(long k) { return k < 10 ? special32[k] : (uint32_t)rnd(); }
+static uint64_t w64(long k) { return k < 10 ? special64[k] : rnd(); }
+
+#define RUN(T, W, L, wf)                                                                     \
+  do {                                                                                       \
+    T (*f)(T) = (T (*)(T))e->fn, (*g)(T) = (T (*)(T))p->fn;                                  \
+    for (long k = 0; k < n; k++) {                                                           \
+      W w[L];                                                                                \
+      T x, y, z;                                                                             \
+      for (int i = 0; i < L; i++) w[i] = wf(k * L + i < 10 ? k * L + i : 10);               \
+      memcpy(&x, w, sizeof x);                                                               \
+      y = f(x);                                                                              \
+      z = g(x);                                                                              \
+      if (memcmp(&y, &z, sizeof y) != 0) {                                                   \
+        fprintf(stderr, "%s (x%d) differs from %s\n", e->name, e->lanes, p->name);           \
+        return 1;                                                                            \
+      }                                                                                      \
+    }                                                                                        \
+  } while (0)
+
+static int check(const mathri_export *e, const mathri_impl *p, long n) {
+  if (p->bits == 32) {
+    switch (e->lanes) {
+    case 1: RUN(float, uint32_t, 1, w32); break;
+    case 4: RUN(mathri_f32x4, uint32_t, 4, w32); break;
+#ifdef MATHRI_VEC256
+    case 8: RUN(mathri_f32x8, uint32_t, 8, w32); break;
+#endif
+#ifdef MATHRI_VEC512
+    case 16: RUN(mathri_f32x16, uint32_t, 16, w32); break;
+#endif
+    default: fprintf(stderr, "%s: %d lanes?\n", e->name, e->lanes); return 1;
+    }
+  } else {
+    switch (e->lanes) {
+    case 1: RUN(double, uint64_t, 1, w64); break;
+    case 2: RUN(mathri_f64x2, uint64_t, 2, w64); break;
+#ifdef MATHRI_VEC256
+    case 4: RUN(mathri_f64x4, uint64_t, 4, w64); break;
+#endif
+#ifdef MATHRI_VEC512
+    case 8: RUN(mathri_f64x8, uint64_t, 8, w64); break;
+#endif
+    default: fprintf(stderr, "%s: %d lanes?\n", e->name, e->lanes); return 1;
+    }
+  }
+  return 0;
+}
+
+int main(int argc, char **argv) {
+  long n = argc > 1 ? atol(argv[1]) : 1000;
+  unsigned char *used = calloc(mathri_nimpls, 1);
+  for (unsigned i = 0; i < mathri_nexports; i++) {
+    const mathri_export *e = &mathri_exports[i];
+    const mathri_impl *p = 0;
+    for (unsigned j = 0; j < mathri_nimpls; j++)
+      if (!strcmp(mathri_impls[j].name, e->impl) && mathri_impls[j].lanes == e->lanes) {
+        p = &mathri_impls[j];
+        used[j] = 1;
+      }
+    if (!p) {
+      fprintf(stderr, "%s (x%d): runs %s, which is not enumerated\n", e->name, e->lanes, e->impl);
+      return 1;
+    }
+    if (p->flags & MATHRI_IMPL_WORK) {
+      fprintf(stderr, "%s (x%d): runs the work version %s\n", e->name, e->lanes, e->impl);
+      return 1;
+    }
+    if (check(e, p, n)) return 1;
+  }
+  for (unsigned j = 0; j < mathri_nimpls; j++)
+    if (!used[j] && !(mathri_impls[j].flags & MATHRI_IMPL_WORK)) {
+      fprintf(stderr, "%s (x%d): no public name runs it\n", mathri_impls[j].name, mathri_impls[j].lanes);
+      return 1;
+    }
+  printf("%u public names (%u programs): each as its program on %ld words\n", mathri_nexports,
+         mathri_nimpls, n);
+  return 0;
+}

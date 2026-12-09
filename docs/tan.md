@@ -11,10 +11,6 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_tan_cr_x2` | 44.5 / 16.7 |
 | `mathri_tan_cr_x4` | 78.6 / 16.6 |
 | `mathri_tan_cr_x8` | 139 / 16.8 |
-| `mathri_tan_cr_acc` | 927 / 916 |
-| `mathri_tan_cr_acc_x2` | 1839 / 910 |
-| `mathri_tan_cr_acc_x4` | 3644 / 911 |
-| `mathri_tan_cr_acc_x8` | 7271 / 910 |
 | `mathri_tan_p0` | 17.7 / 7.0 |
 | `mathri_tan_p0_x2` | 22.1 / 5.6 |
 | `mathri_tan_p0_x4` | 36.1 / 5.3 |
@@ -56,18 +52,18 @@ The `p = 2` kernel of `sin` (3.4·2<sup>-53</sup>) would give only 2<sup>3</sup>
 
 ## Correct rounding
 
-`mathri_tan_cr` replaces the final rounding of `mathri_tan_p0` with Ziv's test: with `e = q·2^-60`, it takes `q + (ql - e)` when that rounds as `q + (ql + e)` does. Otherwise it goes to the accurate path, which `mathri_tan_cr_acc` runs on every input:
+`mathri_tan_cr` replaces the final rounding of `mathri_tan_p0` with Ziv's test: with `e = q·2^-60`, it takes `q + (ql - e)` when that rounds as `q + (ql + e)` does. Otherwise it goes to the accurate path:
 
-* the 224-bit reduction and kernel of `mathri_sin_cr_acc`, at `j` and `j + 64`, giving `sin` and `cos` as integers `N·2^-σ`;
+* the 224-bit reduction and kernel of the accurate path of `mathri_sin_cr`, at `j` and `j + 64`, giving `sin` and `cos` as integers `N·2^-σ`;
 * both normalized to 161 bits;
 * a 136-step restoring division, 8 steps per call of `c64_tan_div8`, giving the quotient within 2<sup>-126</sup>;
 * rounding to nearest, as for `sin`, with the binary64 exponent `σc - σs`.
 
-The whole error is within 2<sup>-122</sup>·|tan x|. Below 2<sup>-27</sup> both return `x`.
+The whole error is within 2<sup>-122</sup>·|tan x|. Below 2<sup>-27</sup> it returns `x`.
 
 The accurate path costs about three times that of `sin`: two kernels and the division. Since the test's width is the fast path's whole error bound, it fails on roughly 1% of inputs, which makes up about half of the scalar throughput of `mathri_tan_cr`.
 
-They rest on `Mathri.TMD.tan_tmd` in [`Mathri/Tan/F64/CR/TMD.lean`](../Mathri/Tan/F64/CR/TMD.lean). It states that no `tan x`, for finite `|x| ≥ 2^-27`, is within `2^-122·|tan x|` of a rounding boundary, with one exception: `0x1.dffffffffff1fp-22`, within 2<sup>-132.4</sup>. Its result is stated in the axiom and returned from a comparison. The statement is taken from CORE-MATH's list for `tan`, audited by [`tools/tmd_tan.c`](../tools/tmd_tan.c), with about 5 bits of margin.
+It rests on `Mathri.TMD.tan_tmd` in [`Mathri/Tan/F64/CR/TMD.lean`](../Mathri/Tan/F64/CR/TMD.lean). It states that no `tan x`, for finite `|x| ≥ 2^-27`, is within `2^-122·|tan x|` of a rounding boundary, with one exception: `0x1.dffffffffff1fp-22`, within 2<sup>-132.4</sup>. Its result is stated in the axiom and returned from a comparison. The statement is taken from CORE-MATH's list for `tan`, audited by [`tools/tmd_tan.c`](../tools/tmd_tan.c), with about 5 bits of margin.
 
 The proofs are in `Mathri/Tan/F64/CR/AccDiv.lean` (the division and its error), `C64Acc.lean` (the accurate path as a function of the word), `LinAcc.lean` (its word program) and `C64CR.lean` (Ziv's test and the program).
 
@@ -77,7 +73,7 @@ The FMA-free program divides the two parts of the FMA-free correctly rounded ker
 
 `mathri_tan_p2`, `p10` and `p27` run that same faithful program without FMA.
 
-Its quotient is within only 2<sup>-56</sup>, too loose for a useful Ziv test, so `mathri_tan_cr` without FMA is the accurate path alone, as `mathri_tan_cr_acc`. Their timings, with `mathri_tan_p0` for every faithful accuracy:
+Its quotient is within only 2<sup>-56</sup>, too loose for a useful Ziv test, so `mathri_tan_cr` without FMA is the accurate path alone. Their timings, with `mathri_tan_p0` for every faithful accuracy:
 
 | Function | Latency / throughput (ns) |
 |---|---|

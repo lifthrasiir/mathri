@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <time.h>
 
+#define MATHRI_IMPLS 1 /* the programs under their own names, work versions included */
 #include "mathri.h"
 
 static double now(void) {
@@ -40,11 +41,11 @@ int main(void) {
     for (int i = 0; i < N; i++) in[i] = R * (2.0f * rand() / (float)RAND_MAX - 1.0f);
     printf("|x| <= %g:\n", R);
     BENCH("libm sinf", sinf);
-    if (R <= 256) BENCH("p3_m256", mathri_sinf_p3_m256);
-    BENCH("p3_m32768", mathri_sinf_p3_m32768);
-    BENCH("p3", mathri_sinf_p3);
-    BENCH("p3_cut256", mathri_sinf_p3_cut256);
-    BENCH("p3_cut4", mathri_sinf_p3_cut4);
+    if (R <= 256) BENCH("p3_m256", mathri_impl_sinf_p3_m256);
+    BENCH("p3_m32768", mathri_impl_sinf_p3_m32768);
+    BENCH("p3", mathri_impl_sinf_p3);
+    BENCH("p3_cut256", mathri_impl_sinf_p3_cut256);
+    BENCH("p3_cut4", mathri_impl_sinf_p3_cut4);
   }
   const int bands[][2] = {{15, 20}, {20, 60}, {60, 127}};
   for (unsigned k = 0; k < 3; k++) {
@@ -56,8 +57,8 @@ int main(void) {
     }
     printf("|x| in [2^%d, 2^%d):\n", bands[k][0], bands[k][1]);
     BENCH("libm sinf", sinf);
-    BENCH("p3", mathri_sinf_p3);
-    BENCH("p3_cut4", mathri_sinf_p3_cut4);
+    BENCH("p3", mathri_impl_sinf_p3);
+    BENCH("p3_cut4", mathri_impl_sinf_p3_cut4);
   }
   return 0;
 }

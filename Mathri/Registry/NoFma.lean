@@ -1,6 +1,7 @@
 /-
-The FMA-free variants of the certified functions: the C prints the original under `#if MATHRI_FMA`
-and the variant under `#else` (`MathriEmit`). A function with an FMA and no variant here exists only
+The FMA-free variants of the certified functions (`Mathri.Registry` attaches them to their
+programs): the C prints the original under `#if MATHRI_FMA` and the variant under `#else`
+(`MathriEmit`). A function with an FMA and no variant here exists only
 on targets with hardware FMA; one without an FMA needs none.
 
 Each variant has the original's name and promise (domain and accuracy), with its own proof.
@@ -11,7 +12,7 @@ import Mathri.Sin.F64.NoFma
 import Mathri.Cos.F64.NoFma
 import Mathri.Cos.F64.CR.NoFma
 import Mathri.Tan.F64.NoFma
-import Mathri.Registry
+import Mathri.Tan.F64.CR.Fn
 
 namespace Mathri.NoFma
 
@@ -51,40 +52,5 @@ def forTan64CR (c : Mathri.Tan.CertifiedTan64CR) : Option Mathri.Tan.CertifiedTa
   if c.fn.body.hasFma then
     some ⟨Mathri.Tan.tanAccFn c.fn.name, "Mathri.Tan.tanAccFn_spec", Mathri.Tan.tanAccFn_spec c.fn.name⟩
   else none
-
-/-- What a target without FMA runs for one function: its variant, the function itself when it has
-no FMA, or nothing. -/
-def pick {F : Type} (f : F) (v : Option F) (hasFma : F → Bool) : Option F :=
-  match v with
-  | some g => some g
-  | none => if hasFma f then none else some f
-
-/-- Every binary32 function a target without FMA has, as it runs there (`Mathri.Registry.fns`). -/
-def fns : List Mathri.IR.Fn1 :=
-  (Mathri.Registry.all.filterMap fun c => (pick c (forSin c) (·.fn.body.hasFma)).map (·.fn)) ++
-  (Mathri.Registry.allFull.filterMap fun c => (pick c (forSinFull c) (·.fn.body.hasFma)).map (·.fn)) ++
-  (Mathri.Registry.allCR.filterMap fun c => (pick c (forSinCR c) (·.fn.body.hasFma)).map (·.fn)) ++
-  (Mathri.Registry.allCos.filterMap fun c => (pick c (forCos c) (·.fn.body.hasFma)).map (·.fn)) ++
-  (Mathri.Registry.allCosFull.filterMap fun c => (pick c (forCosFull c) (·.fn.body.hasFma)).map (·.fn)) ++
-  (Mathri.Registry.allCosCR.filterMap fun c => (pick c (forCosCR c) (·.fn.body.hasFma)).map (·.fn)) ++
-  (Mathri.Registry.allTanFull.filterMap fun c => (pick c none (·.fn.body.hasFma)).map (·.fn)) ++
-  (Mathri.Registry.allTanCR.filterMap fun c => (pick c none (·.fn.body.hasFma)).map (·.fn)) ++
-  (Mathri.Registry.allPi32.filterMap fun c => (pick c none (·.fn.body.hasFma)).map (·.fn)) ++
-  (Mathri.Registry.allExp2f.filterMap fun c => (pick c none (·.fn.body.hasFma)).map (·.fn)) ++
-  (Mathri.Registry.allExp2fCR.filterMap fun c => (pick c none (·.fn.body.hasFma)).map (·.fn)) ++
-  (Mathri.Registry.allExpf.filterMap fun c => (pick c none (·.fn.body.hasFma)).map (·.fn)) ++
-  (Mathri.Registry.allExpfCR.filterMap fun c => (pick c none (·.fn.body.hasFma)).map (·.fn)) ++
-  (Mathri.Registry.allLog2f.filterMap fun c => (pick c none (·.fn.body.hasFma)).map (·.fn)) ++
-  (Mathri.Registry.allLog2fCR.filterMap fun c => (pick c none (·.fn.body.hasFma)).map (·.fn))
-
-/-- Every binary64 function a target without FMA has, as it runs there (`Mathri.Registry.fns64`). -/
-def fns64 : List Mathri.IR.Fn1D :=
-  (Mathri.Registry.all64.filterMap fun c => (pick c (forSin64 c) (·.fn.body.hasFma)).map (·.fn)) ++
-  (Mathri.Registry.allCR64.filterMap fun c => (pick c (forSin64CR c) (·.fn.body.hasFma)).map (·.fn)) ++
-  (Mathri.Registry.allCos64.filterMap fun c => (pick c (forCos64 c) (·.fn.body.hasFma)).map (·.fn)) ++
-  (Mathri.Registry.allCosCR64.filterMap fun c => (pick c (forCos64CR c) (·.fn.body.hasFma)).map (·.fn)) ++
-  (Mathri.Registry.allTan64.filterMap fun c => (pick c (forTan64 c) (·.fn.body.hasFma)).map (·.fn)) ++
-  (Mathri.Registry.allTanCR64.filterMap fun c => (pick c (forTan64CR c) (·.fn.body.hasFma)).map (·.fn)) ++
-  (Mathri.Registry.allPi64.filterMap fun c => (pick c none (·.fn.body.hasFma)).map (·.fn))
 
 end Mathri.NoFma

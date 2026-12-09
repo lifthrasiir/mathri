@@ -41,9 +41,11 @@ A module's path says which function, format and accuracy need it:
   - `Mathri.Real`: facts about the real functions;
   - `Mathri.IR`: the program language, with `IR.Lin…` for straight-line word programs;
   - `Mathri.Emit`: the C printers;
-  - `Mathri.Registry` lists every certified function, and `Mathri.Registry.NoFma` their FMA-free variants.
+  - `Mathri.Promise`: accuracies, families, and the choice of the program behind each public name;
+  - `Mathri.Registry` lists every certified function by family (the ladder of programs its public names run, and the work versions), and `Mathri.Registry.NoFma` their FMA-free variants.
 - Leaf names do not repeat what the path already says (no `C64`, `D1`, `F32` or `CR` prefixes):
   - `Spec`: at the family level, what the function promises; deeper, the proof that a program keeps that promise.
+  - `Promise`: at the family level, the family's promise at each accuracy (`Mathri.Family`) and how a stronger one implies a weaker.
   - `TMD`: the table-maker's-dilemma axiom (always under `CR`).
   - `Fn`: a program (Lean model or MathriIR term) and its correctness. `CWFn` and the like cover part of the domain.
   - `Gen…`: the module of one certified function, which `mathri-emit` prints as C. `mathri_<func>_<prec>[_<suffix>]` lives in `Mathri.<Func>.<F32|F64>.<Prec>.Gen<Suffix>`: `mathri_sinf_p3_m256` → `Mathri.Sin.F32.P3.GenM256`, `mathri_sin_cr` → `Mathri.Sin.F64.CR.Gen`. `tools/modname.py` computes it.

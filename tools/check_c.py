@@ -8,7 +8,8 @@
   (MATHRI_VEC_NO_BUILTINS) and per-lane code only (MATHRI_VEC_FALLBACK), against each other on a
   sample: every 32-bit constant of the function's C plus and minus 1 (its exception words and
   thresholds), the special words and random words, each among neighbouring and among random words;
-- the rounding-mode guard, and the differential test of the printer.
+- the rounding-mode guard, and the differential test of the printer;
+- every public name against the program it runs (tests/exports.c, both formats).
 
 All versions are printed from one program, so the exhaustive run of one stands for all of them.
 A function whose C, test sources and compiler have not changed since it passed is not checked again
@@ -45,6 +46,7 @@ def main():
     c.emit()
     c.objects(*LAYERS)
     c.check_object()
+    c.check_exports()
 
     # The lane counts the target has, the widest last.
     macros = c.macros()
@@ -74,7 +76,7 @@ def main():
         # the zeros and poles against IEEE 754.
         say(f'{name} (x{wide}): ', end='')
         exe = f'exhaustive_{name}'
-        common = [POSIX, f'-DFN={name}']
+        common = [POSIX, f'-DFN={c.impl(name)}']
         if mt := PIF.match(name):
             kind = ['sin', 'cos', 'tan'].index(mt.group(1))
             c.link(exe, common, f'-DKIND={kind}', f'-DLANES={wide}', f'-I{c.out}', '-Itests',
@@ -96,13 +98,13 @@ def main():
         words.write_text(c.words(name))
         for o, _ in LAYERS:
             for L in lanes:
-                c.link(f'vec_{name}', POSIX, f'-DFN={name}', f'-DLANES={L}', f'-I{c.out}',
+                c.link(f'vec_{name}', POSIX, f'-DFN={c.impl(name)}', f'-DLANES={L}', f'-I{c.out}',
                        'tests/vec_sinf.c', c.o(f'{o}.o'), '-lpthread')
                 say(f'{o}: ', end='')
                 c.run_exe(f'vec_{name}', c.ncpu, words, nrandom)
 
         # Rounding modes: in RU, RD and RZ the function and its SPMD versions give the RN bits.
-        c.link(f'rmode_{name}', '-frounding-math', f'-DFN={name}', f'-I{c.out}', 'tests/rmode.c',
+        c.link(f'rmode_{name}', '-frounding-math', f'-DFN={c.impl(name)}', f'-I{c.out}', 'tests/rmode.c',
                c.o('mathri.o'))
         c.run_exe(f'rmode_{name}', 1048576)
         c.passed(name, 'c', k)
@@ -118,7 +120,7 @@ def main():
     n = 20000
     with open(c.o('diff_c.txt'), 'wb') as f:
         for name in diffs:
-            c.link(f'diff_{name}', f'-DFN={name}', f'-I{c.out}', 'tests/diff_sinf.c', c.o('mathri.o'))
+            c.link(f'diff_{name}', f'-DFN={c.impl(name)}', f'-I{c.out}', 'tests/diff_sinf.c', c.o('mathri.o'))
             c.run_exe(f'diff_{name}', n, stdout=f)
     c.differential('diff_c.txt', 'diff_lean.txt',
                    ['tests/DiffEval.lean', n, 'nofma' if c.nofma else 'all', diffs])

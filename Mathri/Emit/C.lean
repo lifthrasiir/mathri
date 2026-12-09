@@ -533,6 +533,17 @@ def fmaMacro : String := "#if (defined(__FMA__) || defined(__ARM_FEATURE_FMA)) &
 #endif
 "
 
+/-- `MATHRI_IMPLS`: whether the programs are visible (`mathri_impl_…`) and enumerated
+(`mathri_impls`, `mathri_exports`), for the tests; for `mathri.c` and `mathri.h`. -/
+def implsMacro : String := "#ifndef MATHRI_IMPLS
+#define MATHRI_IMPLS 0
+#endif
+"
+
+/-- The C name of a program: `mathri_sinf_p3` → `mathri_impl_sinf_p3`. Only the public names
+(`MathriEmit`) call it. -/
+def implName (name : String) : String := "mathri_impl_" ++ (name.drop 7).toString
+
 def prelude : String := "#include <stdint.h>
 #include <float.h>
 #include <limits.h>
@@ -540,7 +551,13 @@ def prelude : String := "#include <stdint.h>
 #if !defined(FLT_EVAL_METHOD) || FLT_EVAL_METHOD != 0
 #error \"mathri: the proofs assume FLT_EVAL_METHOD == 0\"
 #endif
-" ++ fmaMacro ++ "#if defined(__FAST_MATH__)
+" ++ fmaMacro ++ implsMacro ++ "/* The programs: static, called only by the public names, unless the tests ask for them. */
+#if MATHRI_IMPLS
+#define MATHRI_IMPL __attribute__((noinline))
+#else
+#define MATHRI_IMPL static __attribute__((noinline, unused))
+#endif
+#if defined(__FAST_MATH__)
 #error \"mathri: -ffast-math invalidates the proofs\"
 #endif
 #if INT_MAX > 0x7fffffff
@@ -637,16 +654,17 @@ static inline double mathri_double(uint64_t u) {
 def usesFma (text : String) : Bool :=
   (text.splitOn "__builtin_fma").length > 1 || (text.splitOn "mv_fma_").length > 1
 
-/-- A public function `rty name(aty x)` with body `lines`, behind the rounding-mode guard: a cold
-`name__rn` sets round-to-nearest around a second call, and the empty `asm` statements keep the
-computation between the mode's change and its restoration. -/
+/-- A program `rty name(aty x)` with body `lines` (`MATHRI_IMPL`: static unless the tests ask for
+it), behind the rounding-mode guard: a cold `name__rn` sets round-to-nearest around a second call,
+and the empty `asm` statements keep the computation between the mode's change and its
+restoration. -/
 def guarded (rty name aty : String) (lines : Array String) : String :=
-  s!"#if MATHRI_RM_GUARD\n{rty} {name}({aty} x);\n" ++
+  s!"#if MATHRI_RM_GUARD\nMATHRI_IMPL {rty} {name}({aty} x);\n" ++
   s!"static __attribute__((noinline, cold)) {rty} {name}__rn({aty} x) \{\n" ++
   "  mathri_rm_t c = mathri_rm_set_rn();\n  __asm__ volatile(\"\" : \"+m\"(x));\n" ++
   s!"  {rty} r = {name}(x);\n" ++
   "  __asm__ volatile(\"\" : \"+m\"(r));\n  mathri_rm_restore(c);\n  return r;\n}\n#endif\n" ++
-  s!"{rty} {name}({aty} x) \{\n" ++
+  s!"MATHRI_IMPL {rty} {name}({aty} x) \{\n" ++
   s!"#if MATHRI_RM_GUARD\n  if (__builtin_expect(MATHRI_RM_NOT_RN(), 0)) return {name}__rn(x);\n#endif\n" ++
   "\n".intercalate (indent lines).toList ++ "\n}\n"
 

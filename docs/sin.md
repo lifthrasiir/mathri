@@ -11,10 +11,6 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_sin_cr_x2` | 20.0 / 4.4 |
 | `mathri_sin_cr_x4` | 29.5 / 4.2 |
 | `mathri_sin_cr_x8` | 41.5 / 4.3 |
-| `mathri_sin_cr_acc` | 208 / 198 |
-| `mathri_sin_cr_acc_x2` | 411 / 198 |
-| `mathri_sin_cr_acc_x4` | 799 / 199 |
-| `mathri_sin_cr_acc_x8` | 1600 / 199 |
 | `mathri_sin_p0` | 10.2 / 2.7 |
 | `mathri_sin_p0_x2` | 13.9 / 2.1 |
 | `mathri_sin_p0_x4` | 22.1 / 2.2 |
@@ -31,10 +27,6 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_sin_p26_x2` | 11.0 / 1.3 |
 | `mathri_sin_p26_x4` | 17.3 / 1.3 |
 | `mathri_sin_p26_x8` | 20.1 / 1.4 |
-| `mathri_sin_p29_f32` | 11.1 / 1.9 |
-| `mathri_sin_p29_f32_x2` | 13.1 / 1.6 |
-| `mathri_sin_p29_f32_x4` | 20.3 / 1.6 |
-| `mathri_sin_p29_f32_x8` | 24.2 / 1.6 |
 
 ## Programs
 
@@ -44,18 +36,18 @@ The faithful `p0`, `p2`, `p9` and `p26`, and the fast path of `cr`, share:
 * a three-part Cody–Waite reduction below 2<sup>30</sup>;
 * a 1152-bit Payne–Hanek reduction above it.
 
-`mathri_sin_cr` takes its accurate path (`cr_acc`) only on rare inputs. The vector versions of `cr_acc` call the scalar function lane by lane.
+`mathri_sin_cr` takes its accurate path, an integer reduction and kernel, only on rare inputs. Its vector versions take it lane by lane.
 
 ## Correct rounding
 
-`mathri_sin_cr` and `mathri_sin_cr_acc` rest on `Mathri.TMD.sin_tmd` in [`Mathri/Sin/F64/CR/TMD.lean`](../Mathri/Sin/F64/CR/TMD.lean). It states that no `sin x`, for finite `|x| ≥ 2^-26`, is within `2^-120·|sin x|` of a rounding boundary. The statement is taken from CORE-MATH's list of hard-to-round inputs, with about 5 bits of margin.
+`mathri_sin_cr` rests on `Mathri.TMD.sin_tmd` in [`Mathri/Sin/F64/CR/TMD.lean`](../Mathri/Sin/F64/CR/TMD.lean). It states that no `sin x`, for finite `|x| ≥ 2^-26`, is within `2^-120·|sin x|` of a rounding boundary. The statement is taken from CORE-MATH's list of hard-to-round inputs, with about 5 bits of margin.
 
 ## Without FMA
 
 * Every faithful accuracy uses one FMA-free program: a Payne–Hanek reduction on every `|x| ≥ 2^-26` and a kernel whose products are split by clearing bits.
-* `mathri_sin_cr` uses the same reduction and kernel with a wider Ziv test (`3·2^-60`), before the integer accurate path of `mathri_sin_cr_acc`. It is correctly rounded under the same axiom.
+* `mathri_sin_cr` uses the same reduction and kernel with a wider Ziv test (`3·2^-60`), before the same integer accurate path. It is correctly rounded under the same axiom.
 
-The code is in [`Mathri/Sin/F64/NoFma/`](../Mathri/Sin/F64/NoFma/) and [`Mathri/Sin/F64/CR/NoFma/`](../Mathri/Sin/F64/CR/NoFma/). Their timings, with `mathri_sin_p0` for every faithful accuracy and `mathri_sin_cr_acc` as with FMA:
+The code is in [`Mathri/Sin/F64/NoFma/`](../Mathri/Sin/F64/NoFma/) and [`Mathri/Sin/F64/CR/NoFma/`](../Mathri/Sin/F64/CR/NoFma/). Their timings, with `mathri_sin_p0` for every faithful accuracy:
 
 | Function | Latency / throughput (ns) |
 |---|---|

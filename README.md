@@ -7,22 +7,22 @@ The name "mathri" is a parody of [inari](https://github.com/unageek/inari), a Ru
 ## Naming rules
 
 ```
-float mathri_sinf_p3_m65536(float x);
-             ---- -- ------
-              |    |  |
-  func name --+    |  +-- Supported domain, [-65536, 65536] here
-                   +----- Logarithmic precision, ±2^3 ulps here
+float mathri_sinf_p3(float x);
+             ---- --
+              |    |
+  func name --+    +----- Logarithmic precision, ±2^3 ulps here
 ```
 
 `sinf` is the binary32 function and `sin` the binary64 one, as in ISO C.
 
 * Every function starts with `mathri_` to avoid conflicts.
 * The following function name is currently always an ISO C name.
-* Precision suffixes `_pN` (maximum error ±2<sup>N</sup> ulps) or `_cr` (correctly rounded) follow. `N` is ⌈log<sub>2</sub> B⌉ for the bound B, in ulps, that the proof gives.
-* Anything after that is optional:
-    * `_mN` denotes the supported domain [-N, N].
-    * Any other suffix (`_cut256`, `_f32`, ...) marks a work version, certified like the others but kept only for measurements.
+* The precision suffix follows: `_cr` (correctly rounded) or `_pN` (maximum error ±2<sup>N</sup> ulps).
 * A final `_xN` is the SPMD version on vectors of N lanes (see below): `_x4`, `_x8`, `_x16` for binary32 and `_x2`, `_x4`, `_x8` for binary64, i.e. 128-, 256- and 512-bit vectors.
+
+Every function family exports the same names, whatever programs it has: `_cr` and `_pN` for every N from 0 to 22 (binary32) or 51 (binary64), the range where at least one bit is correct, each with its SPMD versions. Each name runs the first program, in an order of preference given in [`Mathri/Registry.lean`](Mathri/Registry.lean), whose proved promise implies the name's: `mathri_sin_p7` runs the program proved within 2<sup>2</sup> ulps today, and will run a faster one proved within 2<sup>7</sup> ulps when there is one, under the same name. The choice is made in Lean with its proof ([`Mathri/Promise.lean`](Mathri/Promise.lean)), and the C name is one jump to the program. `mathri.h` says, for each family, which program each name runs and its theorem. `abi/exports.txt` lists every public name: `mathri-emit` fails if one would disappear.
+
+The programs keep their own names, `mathri_<func>_<prec>` with `<prec>` the proved bound, `N` = ⌈log<sub>2</sub> B⌉ for the bound B in ulps. In C they are `mathri_impl_<func>_<prec>`, static unless `MATHRI_IMPLS` is 1, for the tests: then `mathri.h` also declares them and two tables, `mathri_impls` (every program and SPMD version compiled, with its accuracy and theorem) and `mathri_exports` (every public name and the program it runs).
 
 ## Functions
 
@@ -49,7 +49,7 @@ float mathri_sinf_p3_m65536(float x);
 
 Each entry reads <small>latency / throughput</small> on an Apple M4, `|x| ≤ π/2`, measured with `tests/bench_table.c`: latency is ns per call with each input depending on the previous result, throughput ns per element. The system libm's column is the system's function (`__sinpif` and the like for the π functions); the faithfully rounded column is `_p0`. How each family is built and proved, and the timings of every function, SPMD versions and FMA-free programs included, are in its notes, linked from its name.
 
-Each function comes with a Lean theorem (named in `mathri.h`) stating its error bound in ulps of the exact result, for every finite input in its domain. The full-domain functions additionally return NaN for NaN and infinities, and the odd ones preserve signed zeros. No axioms are used beyond Lean's standard three (`propext`, `Classical.choice`, `Quot.sound`), except for the correctly rounded functions. On top of the proofs, every binary32 function is tested exhaustively over its domain (its widest SPMD version; the scalar and narrower versions, printed from the same program, are checked against it on a sample that includes every constant of its C), and every binary64 function on random and targeted inputs against MPFR.
+Each program comes with a Lean theorem (named in `mathri.h`) stating its error bound in ulps of the exact result, for every finite input in its domain, and its results on the special inputs (NaN, infinities, signed zeros), as `mathri.h` states for each family. No axioms are used beyond Lean's standard three (`propext`, `Classical.choice`, `Quot.sound`), except for the correctly rounded functions. On top of the proofs, every binary32 function is tested exhaustively over its domain (its widest SPMD version; the scalar and narrower versions, printed from the same program, are checked against it on a sample that includes every constant of its C), and every binary64 function on random and targeted inputs against MPFR.
 
 Correct rounding needs to know how close the exact result can come to a rounding boundary (the table-maker's dilemma), which no proof here derives. Each correctly rounded function therefore rests on stated axioms, each in the `TMD` module of its function and format (e.g. [`Mathri/Sin/F64/CR/TMD.lean`](Mathri/Sin/F64/CR/TMD.lean)), named in `mathri.h`: one for most, three for binary64 `sinpi` and `cospi`, which share an accurate path and need a separate axiom for `πx` near 0, and two for binary64 `tanpi`. For binary32 it is decided for every input with MPFR by a tool in `tools/tmd_*.c`, and the axiom's file explains how to re-run it. For binary64 it is taken from CORE-MATH's lists of hard-to-round inputs, with a few bits of margin.
 
@@ -79,7 +79,7 @@ The emitter only prints functions whose proofs have been checked. The generated 
 
 The proofs also assume round-to-nearest. Each function checks the rounding mode on entry and, in any other mode, sets round-to-nearest for the call and restores the mode afterwards, so every mode gives the round-to-nearest results. On AArch64 the check reads FPCR, which costs nothing measurable on the M4. On x86, reading MXCSR costs about 4.7 ns per call in throughput on Zen 5, so the check is one addition whose rounding tells the mode instead, about one cycle. `-DMATHRI_RM_GUARD=0` drops the check for callers that never leave round-to-nearest, and other targets need it. The floating-point exception flags a function raises are unspecified; on x86 the check itself raises inexact.
 
-Most functions are proved for programs that use fused multiply-add. The C selects them when the target has hardware FMA (`__FMA__` or `__ARM_FEATURE_FMA`, e.g. `-mfma` on x86-64) and `MATHRI_NO_FMA` is not defined; `MATHRI_FMA` tells which way it went. Otherwise each function compiles to a separately proved FMA-free program (the `NoFma` modules, e.g. [`Mathri/Sin/F64/NoFma.lean`](Mathri/Sin/F64/NoFma.lean)) under the same name and with the same bound, named in `mathri.h` next to the main theorem. A function with no FMA-free program is declared only when `MATHRI_FMA` is 1. `NOFMA=1 tools/check_c.py` and `NOFMA=1 tools/check_c64.py` test the FMA-free build and check that it contains no FMA instruction.
+Most functions are proved for programs that use fused multiply-add. The C selects them when the target has hardware FMA (`__FMA__` or `__ARM_FEATURE_FMA`, e.g. `-mfma` on x86-64) and `MATHRI_NO_FMA` is not defined; `MATHRI_FMA` tells which way it went. Otherwise each function compiles to a separately proved FMA-free program (the `NoFma` modules, e.g. [`Mathri/Sin/F64/NoFma.lean`](Mathri/Sin/F64/NoFma.lean)) under the same name and with the same bound, named in `mathri.h` next to the main theorem. The public names then run the best program that exists without FMA; a family that cannot serve all its names without FMA is declared only when `MATHRI_FMA` is 1. `NOFMA=1 tools/check_c.py` and `NOFMA=1 tools/check_c64.py` test the FMA-free build and check that it contains no FMA instruction.
 
 A Lean module whose header starts with "Generated by" (the modules of most certified functions, `Gen…`, and their tables and certificates) is written by the script in `tools/` that it names, and should not be edited by hand. Nothing in them is trusted: Lean checks every generated proof.
 

@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <time.h>
 
+#define MATHRI_IMPLS 1 /* the programs under their own names */
 #include "mathri.h"
 
 #ifdef WITH_REF
@@ -60,7 +61,7 @@ int main(void) {
     printf("|x| <= %g:\n", R);
     BENCH("libm sinf", sinf);
     REF;
-    BENCH("mathri cr", mathri_sinf_cr);
+    BENCH("mathri cr", mathri_impl_sinf_cr);
   }
   const int bands[][2] = {{15, 20}, {20, 60}, {60, 127}, {-5, 127}};
   for (unsigned k = 0; k < 4; k++) {
@@ -73,7 +74,7 @@ int main(void) {
     printf("|x| in [2^%d, 2^%d):\n", bands[k][0], bands[k][1]);
     BENCH("libm sinf", sinf);
     REF;
-    BENCH("mathri cr", mathri_sinf_cr);
+    BENCH("mathri cr", mathri_impl_sinf_cr);
   }
   return 0;
 }

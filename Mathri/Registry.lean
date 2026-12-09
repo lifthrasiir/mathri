@@ -1,9 +1,14 @@
 /-
-Every certified function, in the order `mathri-emit` prints them. Add a new instance module here.
+Every certified program, by family, in the order `mathri-emit` prints them. Add a new instance
+module here.
 
-Naming: `mathri_<func>_p<prec>` is the version correct on every input (`_cr` instead of `_p-1` for
-correct rounding); any other suffix marks a work version, restricted to a domain (`_m256`: on
-`|x| ≤ 256`) or kept for measurements (`_cut256`: Payne–Hanek from `2^8` up).
+A family's public names (`mathri_<func>_cr`, `mathri_<func>_pN` for every `N` of `Mathri.grid`) run
+the programs of its `ladder`, preferred first (`Mathri.pick`): every program of a ladder must be the
+choice of some name. The programs keep their own names (`mathri_<func>_p<prec>`, `_cr`), which the C
+gives only to the programs themselves (`mathri_impl_…`, `MathriEmit`). The other programs are work
+versions, for tests and measurements: on every input (`work`: `_cut256` with Payne–Hanek from `2^8`
+up, `_acc` the accurate path alone, `_f32` with a binary32 kernel), or on a domain (`sinfDomain`,
+`cosfDomain`: `_m256` on `|x| ≤ 256`).
 -/
 import Mathri.Sin.F32.P3.GenM256
 import Mathri.Sin.F32.P5.GenM256
@@ -49,182 +54,196 @@ import Mathri.Exp2.F64.Inst
 import Mathri.Exp.F64.Inst
 import Mathri.Log2.F32.Inst
 import Mathri.Log2.F64.Inst
+import Mathri.Registry.NoFma
+import Mathri.Sin.Promise
+import Mathri.Cos.Promise
+import Mathri.Tan.Promise
+import Mathri.Pi.Promise
+import Mathri.Exp2.Promise
+import Mathri.Exp.Promise
+import Mathri.Log2.Promise
 
 namespace Mathri.Registry
 
-def all : List Mathri.Sin.CertifiedSin := [
-  Mathri.Sin.F32.P3.GenM256.certified,
-  Mathri.Sin.F32.P5.GenM256.certified,
-  Mathri.Sin.F32.P3.GenM32768.certified,
-  Mathri.Sin.F32.P0.GenM32768.certified
+open Mathri
+
+/-- A family and its programs: `ladder`, the programs its public names run, preferred first;
+`work`, other programs on every input, kept for tests and measurements. -/
+structure Fam where
+  {Fn : Type}
+  F : Family Fn
+  ladder : List (Member F)
+  work : List (Member F) := []
+
+/-- A member from a certified program and its FMA-free variant, if any. -/
+def mem {C Fn : Type} {F : Family Fn} (mk : C → Impl F) (nf : C → Option C) (c : C) : Member F :=
+  ⟨mk c, (nf c).map mk⟩
+
+/-- A member without an FMA-free variant. -/
+def sole {C Fn : Type} {F : Family Fn} (mk : C → Impl F) (c : C) : Member F := ⟨mk c, none⟩
+
+/-- A binary32 π function of `w`, without an FMA-free variant. -/
+def pi32 (w : Pi.PiFn) (c : Pi.CertifiedPi32) (h : c.which = w := by rfl) : Member (Pi.pi32 w) :=
+  ⟨h ▸ Pi.ofPi32 c, none⟩
+
+/-- A binary64 π function of `w`, without an FMA-free variant. -/
+def pi64 (w : Pi.PiFn) (c : Pi.CertifiedPi64) (h : c.which = w := by rfl) : Member (Pi.pi64 w) :=
+  ⟨h ▸ Pi.ofPi64 c, none⟩
+
+def sinf : Fam where
+  F := Sin.sinf
+  ladder := [
+    mem Sin.ofSinf NoFma.forSinFull Sin.F32.P3.Gen.certified,
+    mem Sin.ofSinf NoFma.forSinFull Sin.F32.P0.Gen.certified,
+    mem Sin.ofSinfCR NoFma.forSinCR Sin.F32.CR.Gen.certified]
+  work := [
+    mem Sin.ofSinf NoFma.forSinFull Sin.F32.P3.GenCut256.certified,
+    mem Sin.ofSinf NoFma.forSinFull Sin.F32.P3.GenCut4.certified]
+
+def cosf : Fam where
+  F := Cos.cosf
+  ladder := [
+    mem Cos.ofCosf NoFma.forCosFull Cos.F32.P3.Gen.certified,
+    mem Cos.ofCosf NoFma.forCosFull Cos.F32.P0.Gen.certified,
+    mem Cos.ofCosfCR NoFma.forCosCR Cos.F32.CR.Gen.certified]
+
+def tanf : Fam where
+  F := Tan.tanf
+  ladder := [sole Tan.ofTanf Tan.F32.Inst.p0, sole Tan.ofTanfCR Tan.F32.Inst.cr]
+
+def sinpif : Fam where
+  F := Pi.pi32 .sin
+  ladder := [pi32 .sin Pi.F32.Inst.sinpif_p1, pi32 .sin Pi.F32.Inst.sinpif_p0,
+    pi32 .sin Pi.F32.Inst.sinpif_cr]
+
+def cospif : Fam where
+  F := Pi.pi32 .cos
+  ladder := [pi32 .cos Pi.F32.Inst.cospif_p1, pi32 .cos Pi.F32.Inst.cospif_p0,
+    pi32 .cos Pi.F32.Inst.cospif_cr]
+
+def tanpif : Fam where
+  F := Pi.pi32 .tan
+  ladder := [pi32 .tan Pi.F32.Inst.tanpif_p3, pi32 .tan Pi.F32.Inst.tanpif_p0,
+    pi32 .tan Pi.F32.Inst.tanpif_cr]
+
+def exp2f : Fam where
+  F := Exp2.exp2f
+  ladder := [sole Exp2.ofExp2f Exp2.F32.Inst.p1, sole Exp2.ofExp2f Exp2.F32.Inst.p0,
+    sole Exp2.ofExp2fCR Exp2.F32.Inst.cr]
+
+def expf : Fam where
+  F := Exp.expf
+  ladder := [sole Exp.ofExpf Exp.F32.Inst.p1, sole Exp.ofExpf Exp.F32.Inst.p0,
+    sole Exp.ofExpfCR Exp.F32.Inst.cr]
+
+def log2f : Fam where
+  F := Log2.log2f
+  ladder := [sole Log2.ofLog2f Log2.F32.Inst.p0, sole Log2.ofLog2fCR Log2.F32.Inst.cr]
+
+def sin : Fam where
+  F := Sin.sin
+  ladder := [
+    mem Sin.ofSin NoFma.forSin64 Sin.F64.P26.Gen.certified,
+    mem Sin.ofSin NoFma.forSin64 Sin.F64.P9.Gen.certified,
+    mem Sin.ofSin NoFma.forSin64 Sin.F64.P2.Gen.certified,
+    mem Sin.ofSin NoFma.forSin64 Sin.F64.P0.Gen.certified,
+    mem Sin.ofSinCR NoFma.forSin64CR Sin.F64.CR.Gen.certified]
+  work := [
+    mem Sin.ofSin NoFma.forSin64 Sin.F64.P29.GenF32.certified,
+    mem Sin.ofSinCR NoFma.forSin64CR Sin.F64.CR.GenAcc.certified]
+
+def cos : Fam where
+  F := Cos.cos
+  ladder := [
+    mem Cos.ofCos NoFma.forCos64 Cos.F64.P26.Gen.certified,
+    mem Cos.ofCos NoFma.forCos64 Cos.F64.P9.Gen.certified,
+    mem Cos.ofCos NoFma.forCos64 Cos.F64.P2.Gen.certified,
+    mem Cos.ofCos NoFma.forCos64 Cos.F64.P0.Gen.certified,
+    mem Cos.ofCosCR NoFma.forCos64CR Cos.F64.CR.Gen.certified]
+  work := [mem Cos.ofCosCR NoFma.forCos64CR Cos.F64.CR.GenAcc.certified]
+
+def tan : Fam where
+  F := Tan.tan
+  ladder := [
+    mem Tan.ofTan NoFma.forTan64 Tan.F64.P27.Gen.certified,
+    mem Tan.ofTan NoFma.forTan64 Tan.F64.P10.Gen.certified,
+    mem Tan.ofTan NoFma.forTan64 Tan.F64.P2.Gen.certified,
+    mem Tan.ofTan NoFma.forTan64 Tan.F64.P0.Gen.certified,
+    mem Tan.ofTanCR NoFma.forTan64CR Tan.F64.CR.Gen.certified]
+  work := [mem Tan.ofTanCR NoFma.forTan64CR Tan.F64.CR.GenAcc.certified]
+
+def sinpi : Fam where
+  F := Pi.pi64 .sin
+  ladder := [pi64 .sin Pi.F64.Inst.sinpi_p26, pi64 .sin Pi.F64.Inst.sinpi_p9,
+    pi64 .sin Pi.F64.Inst.sinpi_p2, pi64 .sin Pi.F64.Inst.sinpi_p0,
+    pi64 .sin Pi.F64.Inst.sinpi_cr]
+
+def cospi : Fam where
+  F := Pi.pi64 .cos
+  ladder := [pi64 .cos Pi.F64.Inst.cospi_p26, pi64 .cos Pi.F64.Inst.cospi_p9,
+    pi64 .cos Pi.F64.Inst.cospi_p2, pi64 .cos Pi.F64.Inst.cospi_p0,
+    pi64 .cos Pi.F64.Inst.cospi_cr]
+
+def tanpi : Fam where
+  F := Pi.pi64 .tan
+  ladder := [pi64 .tan Pi.F64.Inst.tanpi_p27, pi64 .tan Pi.F64.Inst.tanpi_p10,
+    pi64 .tan Pi.F64.Inst.tanpi_p2, pi64 .tan Pi.F64.Inst.tanpi_p0,
+    pi64 .tan Pi.F64.Inst.tanpi_cr]
+
+def exp2 : Fam where
+  F := Exp2.exp2
+  ladder := [sole Exp2.ofExp2 Exp2.F64.Inst.p1, sole Exp2.ofExp2 Exp2.F64.Inst.p0,
+    sole Exp2.ofExp2CR Exp2.F64.Inst.cr]
+
+def exp : Fam where
+  F := Exp.exp
+  ladder := [sole Exp.ofExp Exp.F64.Inst.p1, sole Exp.ofExp Exp.F64.Inst.p0,
+    sole Exp.ofExpCR Exp.F64.Inst.cr]
+
+def log2 : Fam where
+  F := Log2.log2
+  ladder := [sole Log2.ofLog2 Log2.F64.Inst.p0, sole Log2.ofLog2CR Log2.F64.Inst.cr]
+
+/-- Every family, in the order of the C. -/
+def fams : List Fam :=
+  [sinf, cosf, tanf, sinpif, cospif, tanpif, exp2f, expf, log2f,
+   sin, cos, tan, sinpi, cospi, tanpi, exp2, exp, log2]
+
+/-- The binary32 `sin` programs on a domain `|x| ≤ M`: work versions. -/
+def sinfDomain : List Sin.CertifiedSin := [
+  Sin.F32.P3.GenM256.certified,
+  Sin.F32.P5.GenM256.certified,
+  Sin.F32.P3.GenM32768.certified,
+  Sin.F32.P0.GenM32768.certified
 ]
 
-def allFull : List Mathri.Sin.CertifiedSinFull := [
-  Mathri.Sin.F32.P3.Gen.certified,
-  Mathri.Sin.F32.P0.Gen.certified,
-  Mathri.Sin.F32.P3.GenCut256.certified,
-  Mathri.Sin.F32.P3.GenCut4.certified
+/-- The binary32 `cos` programs on a domain `|x| ≤ M`: work versions. -/
+def cosfDomain : List Cos.CertifiedCos := [
+  Cos.F32.P3.GenM256.certified,
+  Cos.F32.P5.GenM256.certified,
+  Cos.F32.P3.GenM32768.certified,
+  Cos.F32.P0.GenM32768.certified
 ]
 
-def allCR : List Mathri.Sin.CertifiedSinCR := [
-  Mathri.Sin.F32.CR.Gen.certified
-]
+/-- What runs under a program's name with hardware FMA (`fma`) or without: the program itself when
+it has no FMA, else its variant, if any (`Member.run`). -/
+def runAs {C : Type} (fma : Bool) (c : C) (hasFma : C → Bool) (nf : Option C) : Option C :=
+  if fma || !hasFma c then some c else nf
 
-def allCos : List Mathri.Cos.CertifiedCos := [
-  Mathri.Cos.F32.P3.GenM256.certified,
-  Mathri.Cos.F32.P5.GenM256.certified,
-  Mathri.Cos.F32.P3.GenM32768.certified,
-  Mathri.Cos.F32.P0.GenM32768.certified
-]
+/-- Every program `mathri-emit` prints, binary32, as it runs with hardware FMA (`fma`) or without,
+and its accuracy. -/
+def progs32 (fma : Bool) : List (IR.Fn1 × Acc) :=
+  fams.flatMap (fun φ => (φ.ladder ++ φ.work).filterMap fun m =>
+    (m.run fma).bind fun i => (φ.F.progs.asFn1 i.fn).map (·, i.acc)) ++
+  sinfDomain.filterMap (fun c =>
+    (runAs fma c (·.fn.body.hasFma) (NoFma.forSin c)).map fun c => (c.fn, .p c.p)) ++
+  cosfDomain.filterMap (fun c =>
+    (runAs fma c (·.fn.body.hasFma) (NoFma.forCos c)).map fun c => (c.fn, .p c.p))
 
-def allCosFull : List Mathri.Cos.CertifiedCosFull := [
-  Mathri.Cos.F32.P3.Gen.certified,
-  Mathri.Cos.F32.P0.Gen.certified
-]
-
-def allCosCR : List Mathri.Cos.CertifiedCosCR := [
-  Mathri.Cos.F32.CR.Gen.certified
-]
-
-def all64 : List Mathri.Sin.CertifiedSin64 := [
-  Mathri.Sin.F64.P0.Gen.certified,
-  Mathri.Sin.F64.P2.Gen.certified,
-  Mathri.Sin.F64.P9.Gen.certified,
-  Mathri.Sin.F64.P26.Gen.certified,
-  Mathri.Sin.F64.P29.GenF32.certified
-]
-
-def allCR64 : List Mathri.Sin.CertifiedSin64CR := [
-  Mathri.Sin.F64.CR.Gen.certified,
-  Mathri.Sin.F64.CR.GenAcc.certified
-]
-
-def allCos64 : List Mathri.Cos.CertifiedCos64 := [
-  Mathri.Cos.F64.P0.Gen.certified,
-  Mathri.Cos.F64.P2.Gen.certified,
-  Mathri.Cos.F64.P9.Gen.certified,
-  Mathri.Cos.F64.P26.Gen.certified
-]
-
-def allCosCR64 : List Mathri.Cos.CertifiedCos64CR := [
-  Mathri.Cos.F64.CR.Gen.certified,
-  Mathri.Cos.F64.CR.GenAcc.certified
-]
-
-def allTan64 : List Mathri.Tan.CertifiedTan64 := [
-  Mathri.Tan.F64.P0.Gen.certified,
-  Mathri.Tan.F64.P2.Gen.certified,
-  Mathri.Tan.F64.P10.Gen.certified,
-  Mathri.Tan.F64.P27.Gen.certified
-]
-
-def allTanCR64 : List Mathri.Tan.CertifiedTan64CR := [
-  Mathri.Tan.F64.CR.Gen.certified,
-  Mathri.Tan.F64.CR.GenAcc.certified
-]
-
-def allTanFull : List Mathri.Tan.CertifiedTanFull := [
-  Mathri.Tan.F32.Inst.p0
-]
-
-def allTanCR : List Mathri.Tan.CertifiedTanCR := [
-  Mathri.Tan.F32.Inst.cr
-]
-
-def allExp2f : List Mathri.Exp2.CertifiedExp2f := [
-  Mathri.Exp2.F32.Inst.p0,
-  Mathri.Exp2.F32.Inst.p1
-]
-
-def allExp2fCR : List Mathri.Exp2.CertifiedExp2fCR := [
-  Mathri.Exp2.F32.Inst.cr
-]
-
-def allExpf : List Mathri.Exp.CertifiedExpf := [
-  Mathri.Exp.F32.Inst.p0,
-  Mathri.Exp.F32.Inst.p1
-]
-
-def allExpfCR : List Mathri.Exp.CertifiedExpfCR := [
-  Mathri.Exp.F32.Inst.cr
-]
-
-def allLog2f : List Mathri.Log2.CertifiedLog2f := [
-  Mathri.Log2.F32.Inst.p0
-]
-
-def allLog2fCR : List Mathri.Log2.CertifiedLog2fCR := [
-  Mathri.Log2.F32.Inst.cr
-]
-
-def allExp2 : List Mathri.Exp2.CertifiedExp2 := [
-  Mathri.Exp2.F64.Inst.p0,
-  Mathri.Exp2.F64.Inst.p1
-]
-
-def allExp2CR : List Mathri.Exp2.CertifiedExp2CR := [
-  Mathri.Exp2.F64.Inst.cr
-]
-
-def allExp : List Mathri.Exp.CertifiedExp := [
-  Mathri.Exp.F64.Inst.p0,
-  Mathri.Exp.F64.Inst.p1
-]
-
-def allExpCR : List Mathri.Exp.CertifiedExpCR := [
-  Mathri.Exp.F64.Inst.cr
-]
-
-def allLog2 : List Mathri.Log2.CertifiedLog2 := [
-  Mathri.Log2.F64.Inst.p0
-]
-
-def allLog2CR : List Mathri.Log2.CertifiedLog2CR := [
-  Mathri.Log2.F64.Inst.cr
-]
-
-def allPi32 : List Mathri.Pi.CertifiedPi32 := [
-  Mathri.Pi.F32.Inst.sinpif_p0,
-  Mathri.Pi.F32.Inst.sinpif_p1,
-  Mathri.Pi.F32.Inst.sinpif_cr,
-  Mathri.Pi.F32.Inst.cospif_p0,
-  Mathri.Pi.F32.Inst.cospif_p1,
-  Mathri.Pi.F32.Inst.cospif_cr,
-  Mathri.Pi.F32.Inst.tanpif_p0,
-  Mathri.Pi.F32.Inst.tanpif_p3,
-  Mathri.Pi.F32.Inst.tanpif_cr
-]
-
-def allPi64 : List Mathri.Pi.CertifiedPi64 := [
-  Mathri.Pi.F64.Inst.sinpi_p0,
-  Mathri.Pi.F64.Inst.sinpi_p2,
-  Mathri.Pi.F64.Inst.sinpi_p9,
-  Mathri.Pi.F64.Inst.sinpi_p26,
-  Mathri.Pi.F64.Inst.sinpi_cr,
-  Mathri.Pi.F64.Inst.cospi_p0,
-  Mathri.Pi.F64.Inst.cospi_p2,
-  Mathri.Pi.F64.Inst.cospi_p9,
-  Mathri.Pi.F64.Inst.cospi_p26,
-  Mathri.Pi.F64.Inst.cospi_cr,
-  Mathri.Pi.F64.Inst.tanpi_p0,
-  Mathri.Pi.F64.Inst.tanpi_p2,
-  Mathri.Pi.F64.Inst.tanpi_p10,
-  Mathri.Pi.F64.Inst.tanpi_p27,
-  Mathri.Pi.F64.Inst.tanpi_cr
-]
-
-/-- Every certified function, for the printer and the tests. -/
-def fns : List Mathri.IR.Fn1 :=
-  all.map (·.fn) ++ allFull.map (·.fn) ++ allCR.map (·.fn) ++ allCos.map (·.fn) ++
-    allCosFull.map (·.fn) ++ allCosCR.map (·.fn) ++ allTanFull.map (·.fn) ++ allTanCR.map (·.fn) ++
-    allPi32.map (·.fn) ++ allExp2f.map (·.fn) ++ allExp2fCR.map (·.fn) ++ allExpf.map (·.fn) ++
-    allExpfCR.map (·.fn) ++ allLog2f.map (·.fn) ++ allLog2fCR.map (·.fn)
-
-/-- Every certified binary64 function. -/
-def fns64 : List Mathri.IR.Fn1D :=
-  all64.map (·.fn) ++ allCR64.map (·.fn) ++ allCos64.map (·.fn) ++ allCosCR64.map (·.fn) ++
-    allTan64.map (·.fn) ++ allTanCR64.map (·.fn) ++ allPi64.map (·.fn) ++
-    allExp2.map (·.fn) ++ allExp2CR.map (·.fn) ++ allExp.map (·.fn) ++ allExpCR.map (·.fn) ++
-    allLog2.map (·.fn) ++ allLog2CR.map (·.fn)
+/-- Every program `mathri-emit` prints, binary64, as it runs with hardware FMA (`fma`) or without,
+and its accuracy. -/
+def progs64 (fma : Bool) : List (IR.Fn1D × Acc) :=
+  fams.flatMap fun φ => (φ.ladder ++ φ.work).filterMap fun m =>
+    (m.run fma).bind fun i => (φ.F.progs.asFn1D i.fn).map (·, i.acc)
 
 end Mathri.Registry

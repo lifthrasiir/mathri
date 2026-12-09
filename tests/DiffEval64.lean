@@ -8,10 +8,10 @@ Usage: lake env lean --run tests/DiffEval64.lean COUNT [COUNT_CR [nofma | all] [
 
 The correctly rounded functions take `COUNT_CR` words (default `COUNT`): their accurate path is
 thousands of word operations, slow in the interpreter. With `nofma`, the functions as a target
-without FMA has them (`Mathri.NoFma`). With names, only those functions.
+without FMA has them (`Mathri.Registry.progs64`). With names, only those functions.
 -/
 import Mathri.Registry
-import Mathri.Registry.NoFma
+import Mathri.Emit.C
 
 open FloatLib.Floats
 
@@ -46,29 +46,11 @@ def hex16 (n : Nat) : String :=
 def main (args : List String) : IO Unit := do
   let n := (args.head? >>= String.toNat?).getD 1000
   let ncr := (args[1]? >>= String.toNat?).getD n
-  let fs := if args[2]? == some "nofma" then
-      Mathri.Registry.all64.filterMap (fun c => (Mathri.NoFma.pick c (Mathri.NoFma.forSin64 c)
-          (·.fn.body.hasFma)).map (·.fn, n)) ++
-        Mathri.Registry.allCR64.filterMap (fun c => (Mathri.NoFma.pick c (Mathri.NoFma.forSin64CR c)
-          (·.fn.body.hasFma)).map (·.fn, ncr)) ++
-        Mathri.Registry.allCos64.filterMap (fun c => (Mathri.NoFma.pick c (Mathri.NoFma.forCos64 c)
-          (·.fn.body.hasFma)).map (·.fn, n)) ++
-        Mathri.Registry.allCosCR64.filterMap (fun c => (Mathri.NoFma.pick c (Mathri.NoFma.forCos64CR c)
-          (·.fn.body.hasFma)).map (·.fn, ncr)) ++
-        Mathri.Registry.allTan64.filterMap (fun c => (Mathri.NoFma.pick c (Mathri.NoFma.forTan64 c)
-          (·.fn.body.hasFma)).map (·.fn, n)) ++
-        Mathri.Registry.allTanCR64.filterMap (fun c => (Mathri.NoFma.pick c (Mathri.NoFma.forTan64CR c)
-          (·.fn.body.hasFma)).map (·.fn, ncr))
-    else Mathri.Registry.all64.map (fun c => (c.fn, n)) ++ Mathri.Registry.allCR64.map (fun c => (c.fn, ncr)) ++
-      Mathri.Registry.allCos64.map (fun c => (c.fn, n)) ++ Mathri.Registry.allCosCR64.map (fun c => (c.fn, ncr)) ++
-      Mathri.Registry.allTan64.map (fun c => (c.fn, n)) ++ Mathri.Registry.allTanCR64.map (fun c => (c.fn, ncr)) ++
-      Mathri.Registry.allPi64.map (fun c => (c.fn, if c.p.isNone then ncr else n)) ++
-      Mathri.Registry.allExp2.map (fun c => (c.fn, n)) ++ Mathri.Registry.allExp2CR.map (fun c => (c.fn, ncr)) ++
-      Mathri.Registry.allExp.map (fun c => (c.fn, n)) ++ Mathri.Registry.allExpCR.map (fun c => (c.fn, ncr)) ++
-      Mathri.Registry.allLog2.map (fun c => (c.fn, n)) ++ Mathri.Registry.allLog2CR.map (fun c => (c.fn, ncr))
+  let fs := (Mathri.Registry.progs64 (args[2]? != some "nofma")).map fun (f, a) =>
+    (f, if a == Mathri.Acc.cr then ncr else n)
   let names := args.drop 3
   for (f, k) in fs do
     if !names.isEmpty && !names.contains f.name then continue
     for w in sample k do
       let y := f.run (ExecFloat.Binary.ofNatBits w)
-      IO.println s!"{f.name} {hex16 w} {hex16 (ExecFloat.Binary.toNatBits y)}"
+      IO.println s!"{Mathri.Emit.implName f.name} {hex16 w} {hex16 (ExecFloat.Binary.toNatBits y)}"

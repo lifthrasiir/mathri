@@ -4,11 +4,11 @@ certified function on a deterministic sample of words, one `name input output` l
 the same lines from the generated C; the two outputs must be identical.
 
 Usage: lake env lean --run tests/DiffEval.lean COUNT [nofma | all] [NAME...]
-With `nofma`, the functions as a target without FMA has them (`Mathri.NoFma.fns`); with names, only
-those functions.
+With `nofma`, the programs as a target without FMA has them (`Mathri.Registry.progs32`); with names,
+only those programs. Each line names the program by its C name (`Mathri.Emit.implName`).
 -/
 import Mathri.Registry
-import Mathri.Registry.NoFma
+import Mathri.Emit.C
 
 open FloatLib.Floats
 
@@ -32,8 +32,8 @@ def hex8 (n : Nat) : String :=
 def main (args : List String) : IO Unit := do
   let n := (args.head? >>= String.toNat?).getD 1000
   let names := args.drop 2
-  for f in (if args[1]? == some "nofma" then Mathri.NoFma.fns else Mathri.Registry.fns) do
+  for (f, _) in Mathri.Registry.progs32 (args[1]? != some "nofma") do
     if !names.isEmpty && !names.contains f.name then continue
     for w in sample n do
       let y := f.run (ExecFloat.Binary.ofNatBits w)
-      IO.println s!"{f.name} {hex8 w} {hex8 (ExecFloat.Binary.toNatBits y)}"
+      IO.println s!"{Mathri.Emit.implName f.name} {hex8 w} {hex8 (ExecFloat.Binary.toNatBits y)}"

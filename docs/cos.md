@@ -11,10 +11,6 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_cos_cr_x2` | 20.0 / 4.5 |
 | `mathri_cos_cr_x4` | 30.4 / 4.3 |
 | `mathri_cos_cr_x8` | 41.7 / 4.3 |
-| `mathri_cos_cr_acc` | 210 / 199 |
-| `mathri_cos_cr_acc_x2` | 411 / 199 |
-| `mathri_cos_cr_acc_x4` | 808 / 201 |
-| `mathri_cos_cr_acc_x8` | 1609 / 201 |
 | `mathri_cos_p0` | 10.9 / 3.5 |
 | `mathri_cos_p0_x2` | 14.4 / 2.2 |
 | `mathri_cos_p0_x4` | 23.6 / 2.3 |
@@ -36,7 +32,7 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 
 `mathri_cos_*` run the reduction and the kernel of the `mathri_sin_*` of the same accuracy, with the kernel at the table entry `k + 64` (`cos x = sin(x + π/2)`). They return 1 below 2<sup>-27</sup>. The C calls the same kernel function for both.
 
-`mathri_cos_cr` does the same with the kernel of `mathri_sin_cr`. Its accurate path (`cr_acc`) is that of `mathri_sin_cr_acc` at the entry `j + 64`.
+`mathri_cos_cr` does the same with the kernel of `mathri_sin_cr`. Its accurate path is that of `mathri_sin_cr` at the entry `j + 64`.
 
 On the M4 their timings are within 10% of those of `mathri_sin_*`, except the scalar throughput of `p0`, about 30% slower. On a Zen 5 all are within a few percent.
 
@@ -44,11 +40,11 @@ The proofs (`Mathri/Cos/`) reuse those of the kernels. The new part is the bound
 
 ## Correct rounding
 
-`mathri_cos_cr` and `mathri_cos_cr_acc` rest on `Mathri.TMD.cos_tmd` in [`Mathri/Cos/F64/CR/TMD.lean`](../Mathri/Cos/F64/CR/TMD.lean). It states that no `cos x`, for finite `|x| ≥ 2^-27`, is within `2^-120·|cos x|` of a rounding boundary. The statement is taken from CORE-MATH's list for `cos`, audited by [`tools/tmd_cos.c`](../tools/tmd_cos.c), with about 4 bits of margin.
+`mathri_cos_cr` rests on `Mathri.TMD.cos_tmd` in [`Mathri/Cos/F64/CR/TMD.lean`](../Mathri/Cos/F64/CR/TMD.lean). It states that no `cos x`, for finite `|x| ≥ 2^-27`, is within `2^-120·|cos x|` of a rounding boundary. The statement is taken from CORE-MATH's list for `cos`, audited by [`tools/tmd_cos.c`](../tools/tmd_cos.c), with about 4 bits of margin.
 
 ## Without FMA
 
-The FMA-free programs of [`mathri_sin_*`](sin.md) run at the entry `k + 64`. For `mathri_cos_cr` the accurate path takes over below 2<sup>-26</sup>. Their timings, with `mathri_cos_p0` for every faithful accuracy and `mathri_cos_cr_acc` as with FMA:
+The FMA-free programs of [`mathri_sin_*`](sin.md) run at the entry `k + 64`. For `mathri_cos_cr` the accurate path takes over below 2<sup>-26</sup>. Their timings, with `mathri_cos_p0` for every faithful accuracy:
 
 | Function | Latency / throughput (ns) |
 |---|---|

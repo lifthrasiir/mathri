@@ -1,5 +1,6 @@
 /* Throughput and latency of a binary64 sin (FN) against libm sin.  Throughput: independent calls
- * over N inputs; latency: each input depends on the previous result.  Build with -DFN=name. */
+ * over N inputs; latency: each input depends on the previous result.  Build with -DFN=name: a
+ * public name, or with -DMATHRI_IMPLS=1 a program's own (mathri_impl_sin_cr_acc). */
 #include <math.h>
 #include <stdint.h>
 #include <stdio.h>

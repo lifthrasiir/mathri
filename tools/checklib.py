@@ -71,12 +71,20 @@ class Check:
         self.out = Path(sys.argv[1] if len(sys.argv) > 1 else
                         default_out + ('-nofma' if self.nofma else ''))
         self.cc = shlex.split(os.environ.get('CC') or 'cc')
-        self.cflags = ['-std=c99', '-O2', '-ffp-contract=off', '-Wall', '-Wextra', '-Werror']
+        # The tests call the programs under their own names (mathri_impl_*), and enumerate them.
+        self.cflags = ['-std=c99', '-O2', '-ffp-contract=off', '-Wall', '-Wextra', '-Werror',
+                       '-DMATHRI_IMPLS=1']
         if self.nofma:
             self.cflags.append('-DMATHRI_NO_FMA')
         self.ncpu = os.cpu_count() or 1
         self.mpfr = mpfr_prefix()
         self.check_all = os.environ.get('CHECK_ALL', '0') == '1'
+
+    @staticmethod
+    def impl(name):
+        """The C name of a program of the manifest: mathri_sinf_p3 -> mathri_impl_sinf_p3."""
+        assert name.startswith('mathri_')
+        return 'mathri_impl_' + name[len('mathri_'):]
 
     def o(self, name):
         """A file in the output directory."""
@@ -148,6 +156,11 @@ class Check:
             if re.search(r'\s(v?fn?m(add|sub)|fml[as])', dis, re.I):
                 fail('an FMA instruction in the object built without FMA')
             say('no FMA instruction')
+
+    def check_exports(self):
+        """Every public name against the program it runs, bit for bit (tests/exports.c)."""
+        self.link('exports', f'-I{self.out}', 'tests/exports.c', self.o('mathri.o'))
+        self.run_exe('exports', '2000')
 
     def macros(self):
         return run(self.cc, self.cflags, '-E', '-dM', self.o('mathri.c'), capture=True)
