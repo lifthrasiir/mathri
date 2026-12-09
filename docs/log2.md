@@ -6,15 +6,19 @@ On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for
 
 | Function | Latency / throughput (ns) |
 |---|---|
-| libm `log2` | 12.0 / 4.0 |
-| `mathri_log2_cr` | 21.4 / 5.0 |
-| `mathri_log2_cr_x2` | 23.5 / 3.6 |
-| `mathri_log2_cr_x4` | 29.9 / 3.8 |
-| `mathri_log2_cr_x8` | 34.6 / 3.2 |
-| `mathri_log2_p0` | 14.3 / 3.2 |
-| `mathri_log2_p0_x2` | 15.1 / 1.9 |
-| `mathri_log2_p0_x4` | 21.8 / 2.0 |
-| `mathri_log2_p0_x8` | 24.3 / 1.8 |
+| libm `log2` | 11.8 / 4.0 |
+| `mathri_log2_cr` | 21.3 / 5.0 |
+| `mathri_log2_cr_x2` | 22.3 / 3.6 |
+| `mathri_log2_cr_x4` | 28.8 / 3.8 |
+| `mathri_log2_cr_x8` | 33.7 / 3.2 |
+| `mathri_log2_p0` | 13.7 / 3.2 |
+| `mathri_log2_p0_x2` | 15.0 / 1.9 |
+| `mathri_log2_p0_x4` | 20.8 / 2.0 |
+| `mathri_log2_p0_x8` | 23.3 / 1.8 |
+| `mathri_log2_p1` | 10.0 / 2.5 |
+| `mathri_log2_p1_x2` | 11.4 / 1.2 |
+| `mathri_log2_p1_x4` | 17.2 / 1.4 |
+| `mathri_log2_p1_x8` | 18.4 / 1.4 |
 
 ## Programs
 
@@ -47,7 +51,26 @@ A faithful result only needs `h + l` within 2<sup>-54</sup>·|log2 x|. `mathri_l
 
 The coefficients are the first seven of the fast path, without `C2l`; `q` (Estrin's scheme) runs beside the sum `h`. `l64PolyOK7` checks that `w·(C1 + w·(C2h + w·(C3 + …)))` is within 3·2<sup>-57</sup>·|w| of `log2(1 + w)` (`l64Approx7`), and the body's error, with every rounding, is within 2<sup>-55</sup>·|w| (`l64p_err`, `l64pBody_ok`): the terms not computed (`zl·C1l`, `zl²·…`) and the error of `q` are multiplied by `zl` or `w²`. So `h + l` is within 1.1·2<sup>-55</sup>·|log2 x|, and `mathri_log2_p0` is faithful with no axiom (`l64pFn_faithful`). The largest error measured is 0.503 ulp.
 
-Both functions need an FMA (`zl` and the exact products); there is no FMA-free variant yet.
+### Within 2 ulp
+
+`mathri_log2_p1` (`Mathri/Log2/F64/P1`) takes positive normal `x` only, read off the word (`bits(x) - 2^52 < 0x7fe0000000000000`); every other input goes to `mathri_log2_p0`. It keeps the reduction, but its own tables (`P2` in `Mathri/Log2/F64/P1/Data.lean`) have `R = 1` and `Lh = Ll = 0` on the six intervals around 1 (`z ∈ [0.9857, 1.0182)`), and its arithmetic stays in binary64:
+
+    w  = fma(z, R[j], -1)                  exact where R = 1
+    s  = fma(k, CH, Lh[j])                 exact; CH = 1
+    lo = fma(k, CL, Ll[j])                 CL = 0
+    q  = fma(w4, fma(w2, C7, fma(w, C6, C5)), fma(w2, fma(w, C4, C3), fma(w, C2, C1)))
+    p1:  s + fma(w, C0, fma(w2, q, lo))    w2 = w·w, w4 = w2·w2
+
+The same program computes `log x` in base `e` (`mathri_log_p1`, [log.md](log.md)), so the proof is generic over the base `b`, with `L = log b`: `Lh + Ll` within 2<sup>-94</sup> of `-log R / L`, `CH + CL` within 2<sup>-95</sup> of `log 2 / L`, `CH` a multiple of 2<sup>-42</sup> so that `s` is exact (`lq64TabOK`, `lq64BaseOK`). `C0 = RN(1/L)` and `C1 … C7` are a least-squares fit of `log(1 + w)/(L·w)` on `[-1/69, 1/54]`, the range of `w`; `interval` checks the polynomial within 2<sup>-55</sup> of the series to degree 10 there (`LQ64Inst`, `Mathri.Log2.p1Approx`). [`tools/synth_log_p1.py`](../tools/synth_log_p1.py) writes the data of both bases and the kernel checks them.
+
+With `x = 2^k·z`, `1 + w* = z·R` and `w = RN(w*)`, `log_b x = k·log_b 2 + λ + log(1 + w*)/L`, and `s + t` adds the rounding errors of `w`, `lo` and the tail to those of the tables and the polynomial (`p1_sum`, `p1_tail` in `Mathri/Log2/P1/Err.lean`). Two cases (`lq64Fast_spec` in `Mathri/Log2/F64/P1/Core.lean`):
+
+* `k ≠ 0`, or `z` off the intervals around 1: there `|w| ≤ 1/255` and `|log z| ≥ 1/71`, or else `|log x| ≥ 0.26·|k|`, so `|w|/L` and `|w*|/L` are at most `0.28·|log_b x|`, and `s + t` is within `0.99u·|log_b x|` (`lq64_gen_real`, `u = 2^-53`);
+* `k = 0` around 1: `w = z - 1` exactly, `s = lo = 0`, the result is `t`, and `w·C0` dominates it (`lq64_one_real`).
+
+Either way the result is within `2u·|log_b x|`, hence 2 ulp, with no axiom (`lq64F_spec` in `Mathri/Log2/F64/P1/Spec.lean`). The largest error measured is 0.70 ulp.
+
+All three functions need an FMA (`zl`, `w` and the exact products); there is no FMA-free variant yet.
 
 ## Correct rounding
 

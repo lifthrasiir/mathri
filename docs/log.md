@@ -6,17 +6,21 @@ On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for
 
 | Function | Latency / throughput (ns) |
 |---|---|
-| libm `log` | 12.2 / 3.4 |
-| `mathri_log_cr` | 22.0 / 5.4 |
-| `mathri_log_cr_x2` | 24.3 / 3.9 |
-| `mathri_log_cr_x4` | 30.8 / 3.9 |
-| `mathri_log_cr_x8` | 35.6 / 3.3 |
-| `mathri_log_p0` | 15.3 / 3.3 |
-| `mathri_log_p0_x2` | 15.9 / 2.1 |
-| `mathri_log_p0_x4` | 22.5 / 2.2 |
-| `mathri_log_p0_x8` | 25.6 / 1.9 |
+| libm `log` | 11.6 / 3.7 |
+| `mathri_log_cr` | 21.4 / 5.3 |
+| `mathri_log_cr_x2` | 23.0 / 3.9 |
+| `mathri_log_cr_x4` | 29.4 / 3.9 |
+| `mathri_log_cr_x8` | 34.7 / 3.3 |
+| `mathri_log_p0` | 14.8 / 3.3 |
+| `mathri_log_p0_x2` | 14.7 / 2.1 |
+| `mathri_log_p0_x4` | 20.5 / 2.2 |
+| `mathri_log_p0_x8` | 24.8 / 1.9 |
+| `mathri_log_p1` | 9.4 / 2.5 |
+| `mathri_log_p1_x2` | 11.9 / 1.2 |
+| `mathri_log_p1_x4` | 17.2 / 1.5 |
+| `mathri_log_p1_x8` | 18.5 / 1.4 |
 
-Against `mathri_log2_*` the product by `log 2` costs about 1 ns of latency.
+Against `mathri_log2_p0` and `_cr` the product by `log 2` costs about 1 ns of latency; `mathri_log_p1` runs the same program as `mathri_log2_p1`, with other constants.
 
 ## Programs
 
@@ -30,7 +34,9 @@ Both functions run a kernel of the binary64 `log2` ([log2.md](log2.md)) up to it
 
 `mathri_log_p0` runs the kernel of `mathri_log2_p0` (`Mathri/Log/F64/P0/Fn.lean`): `K = 1.1·2^-55 + 2^-80`, and `Lr = 0.006`, since its `l` carries `w²·q`. It is faithful with no axiom (`lnpFn_faithful`); the largest error measured is 0.511 ulp. `mathri_log_cr` runs `cr`'s kernel of `log2`, within 37·2<sup>-69</sup>·|log2 x| with `|l| ≤ 2^-12·|log2 x|` (`Mathri.Log2.l64Main_spec`), and `rh + l·LH + t` is within 43·2<sup>-69</sup>·|log x| of `log x` (`ln_sum`): 37 from the kernel, 6 from `l·(LH - log 2)`, the rest below 2<sup>-100</sup>. At `x = 1` every value is 0. The special inputs are `log2`'s, in its shell (`l64Shell`): `±0` give `-∞`, `x < 0` and `-∞` give NaN, `+∞` gives `+∞`, NaN gives NaN.
 
-Both functions need an FMA, as `log2`'s; there is no FMA-free variant yet.
+`mathri_log_p1` is `mathri_log2_p1`'s program in base `e` ([log2.md](log2.md#within-2-ulp)), with its own tables and coefficients (`PE` in `Mathri/Log2/F64/P1/Data.lean`): `CH` the multiple of 2<sup>-42</sup> nearest to `log 2`, so that `k·CH + Lh[j]` stays exact, `CL = RN(log 2 - CH)`, and `C0 = 1`. Off the positive normal numbers it runs `mathri_log_p0`. It is within 2 ulp with no axiom (`Mathri.Log.lq64F_log`); the largest error measured is 0.62 ulp. It skips the product by `log 2` and the double-double of `p0`.
+
+All three functions need an FMA, as `log2`'s; there is no FMA-free variant yet.
 
 ## Correct rounding
 
