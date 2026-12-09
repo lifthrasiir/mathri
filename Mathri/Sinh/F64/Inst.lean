@@ -1,10 +1,12 @@
 /-
-The binary64 `cosh` (`Mathri.Sinh.F64.Fn`) and `sinh` (`Mathri.Sinh.F64.SinhFn`) on the binary64
-`exp`'s kernel (`Mathri.Exp.F64.Inst.E`): `mathri_cosh_p0` and `mathri_sinh_p0`, faithful with no
-axiom. The programs need FMA.
+The binary64 `cosh` (`Mathri.Sinh.F64.Fn`), `sinh` (`Mathri.Sinh.F64.SinhFn`) and `tanh`
+(`Mathri.Sinh.F64.TanhFn`) on the binary64 `exp`'s kernel (`Mathri.Exp.F64.Inst.E`):
+`mathri_cosh_p0`, `mathri_sinh_p0` and `mathri_tanh_p0`, faithful with no axiom. The programs need
+FMA.
 -/
 import Mathri.Sinh.F64.Spec
 import Mathri.Sinh.F64.SinhSpec
+import Mathri.Sinh.F64.TanhSpec
 import Mathri.Exp.F64.Inst
 
 namespace Mathri.Sinh.F64.Inst
@@ -24,5 +26,12 @@ def sinh_p0 : CertifiedSinh where
   p := 0
   theorem_ := "Mathri.Sinh.F64.Inst.sinh_p0"
   sound := sinhFn64_spec Mathri.Exp.F64.Inst.inst _
+
+/-- The faithful `tanh`. -/
+def tanh_p0 : CertifiedTanh where
+  fn := tanhFn64 Mathri.Exp.F64.Inst.E "mathri_tanh_p0"
+  p := 0
+  theorem_ := "Mathri.Sinh.F64.Inst.tanh_p0"
+  sound := tanhFn64_spec Mathri.Exp.F64.Inst.inst _
 
 end Mathri.Sinh.F64.Inst

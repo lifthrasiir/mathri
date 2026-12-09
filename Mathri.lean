@@ -437,6 +437,7 @@ import Mathri.Real.Log2
 import Mathri.Real.PiBounds
 import Mathri.Real.Sinh
 import Mathri.Real.SinTaylor
+import Mathri.Real.Tanh
 import Mathri.Registry
 import Mathri.Registry.NoFma
 import Mathri.Sin.F32.CR.Core
@@ -524,6 +525,11 @@ import Mathri.Sinh.F64.SinhKernel
 import Mathri.Sinh.F64.SinhPoly
 import Mathri.Sinh.F64.SinhSpec
 import Mathri.Sinh.F64.Spec
+import Mathri.Sinh.F64.TanhDiv
+import Mathri.Sinh.F64.TanhFn
+import Mathri.Sinh.F64.TanhKernel
+import Mathri.Sinh.F64.TanhPoly
+import Mathri.Sinh.F64.TanhSpec
 import Mathri.Sinh.Promise
 import Mathri.Sinh.Spec
 import Mathri.Tan.F32.Core

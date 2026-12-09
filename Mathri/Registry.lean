@@ -345,6 +345,12 @@ def cosh : Fam where
   ladder := []
   work := [sole Sinh.ofCosh Sinh.F64.Inst.cosh_p0]
 
+/-- No public names until `tanh_cr`: `tanh_p0` is a work version. -/
+def tanh : Fam where
+  F := Sinh.tanh
+  ladder := []
+  work := [sole Sinh.ofTanh Sinh.F64.Inst.tanh_p0]
+
 /-- No public names until `asinh_cr`: `asinh_p0` is a work version. -/
 def asinh : Fam where
   F := Asinh.asinh
@@ -356,7 +362,7 @@ def fams : List Fam :=
   [sinf, cosf, tanf, sinpif, cospif, tanpif, exp2f, expf, log2f, logf, hypotf, atanf, asinf, acosf,
    atan2f, sinhf, coshf, tanhf, asinhf, acoshf, atanhf,
    sin, cos, tan, sinpi, cospi, tanpi, exp2, exp, log2, log, hypot, atan, asin, acos,
-   sinh, cosh, asinh]
+   sinh, cosh, tanh, asinh]
 
 /-- The binary32 `sin` programs on a domain `|x| ≤ M`: work versions. -/
 def sinfDomain : List Sin.CertifiedSin := [
