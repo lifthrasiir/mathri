@@ -1,7 +1,7 @@
 /* The tables of README.md and docs/: latency (ns per call, each input depending on the previous
  * result) and throughput (ns per element) of every scalar and SPMD function and of the system libm,
- * on |x| <= pi/2 (log2 and log: on |x|; asin and acos: on |x| <= 1; hypotf and hypot: on |x|, |y| <= 1,
- * the latency chained through x). Needs every vector width: AArch64, or x86 with AVX-512F.
+ * on |x| <= pi/2 (log2 and log: on |x|; asin and acos: on |x| <= 1; hypotf, hypot and atan2f: on |x|, |y| <= 1,
+ * the latency chained through the first argument). Needs every vector width: AArch64, or x86 with AVX-512F.
  * With -DMATHRI_NO_FMA it times the FMA-free programs, leaving out the functions that need FMA.
  * An argument times only the functions whose names contain it (e.g. `bench_table hypot`). */
 #include <stdio.h>
@@ -34,9 +34,9 @@ static int skip(const char *name){ return filt && !strstr(name, filt); }
 #define S32(f) S32N(f,#f)
 #define S64(f) S64N(f,#f)
 /* The inputs of a family: 0 |x| <= pi/2, 1 |x| (the logarithms), 2 |x| <= 1 (asin, acos), 3 |x|, |y| <= 1
-   (hypotf, hypot). */
+   (hypotf, hypot, atan2f). */
 static int cls(const char *func){
-  if(strncmp(func,"hypot",5)==0) return 3;
+  if(strncmp(func,"hypot",5)==0 || strncmp(func,"atan2",5)==0) return 3;
   return strncmp(func,"log",3)==0 ? 1 : strncmp(func,"asin",4)==0 || strncmp(func,"acos",4)==0 ? 2 : 0;
 }
 /* Every program (mathri_impls) of the families of input class c. */
@@ -87,6 +87,6 @@ int main(int argc, char **argv){
   S32(asinf); S32(acosf); S64(asin); S64(acos);
   impls(2);
   srand(2); for(int i=0;i<N;i++){ fj[i]=2.0f*rand()/(float)RAND_MAX-1.0f; dj[i]=2.0*rand()/(double)RAND_MAX-1.0;}
-  S32N2(hypotf,"hypotf"); S64N2(hypot,"hypot");
+  S32N2(hypotf,"hypotf"); S64N2(hypot,"hypot"); S32N2(atan2f,"atan2f");
   impls(3);
 }

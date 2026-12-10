@@ -218,7 +218,8 @@ class Check:
 
 
 # The MPFR test of each family of two arguments: the first matching prefix.
-RANDOM2 = [('mathri_hypotf_', 'random_hypotf.c'), ('mathri_hypot_', 'random_hypot.c')]
+RANDOM2 = [('mathri_hypotf_', 'random_hypotf.c'), ('mathri_hypot_', 'random_hypot.c'),
+           ('mathri_atan2f_', 'random_atan2f.c')]
 LAYERS = [('mathri', None), ('mathri_ref', '-DMATHRI_VEC_REFERENCE'),
           ('mathri_nb', '-DMATHRI_VEC_NO_BUILTINS'), ('mathri_fb', '-DMATHRI_VEC_FALLBACK')]
 

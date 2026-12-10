@@ -11,8 +11,9 @@
 - the rounding-mode guard, and the differential test of the printer;
 - every public name against the program it runs (tests/exports.c, both formats);
 - the functions of two binary32 arguments (manifest2.txt): against MPFR on random and hard pairs
-  (tests/random_hypotf.c for hypotf), the SPMD versions against the scalar function on pairs
-  (tests/vec2.c), the rounding-mode guard, and the differential test (tests/DiffEval2.lean).
+  (tests/random_hypotf.c for hypotf, tests/random_atan2f.c for atan2f), the SPMD versions against
+  the scalar function on pairs (tests/vec2.c), the rounding-mode guard, and the differential test
+  (tests/DiffEval2.lean).
 
 All versions are printed from one program, so the exhaustive run of one stands for all of them.
 A function whose C, test sources and compiler have not changed since it passed is not checked again

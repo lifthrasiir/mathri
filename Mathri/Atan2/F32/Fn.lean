@@ -1,0 +1,220 @@
+/-
+The binary32 `atan2` (`atan2f`) as a MathriIR program, and its Lean model. With `uy`, `ux` the words
+of `y`, `x`, `ay`, `ax` those of `|y|`, `|x|`, it computes the magnitude word `W` of the result and
+gives it the sign of `y` (`W ^ (uy & 0x80000000)`):
+
+    NaN in                 → NaN
+    y = ±∞                 → π/2 (x finite), π/4 (x = +∞), 3π/4 (x = -∞), as `RN` words
+    x = ±∞, y finite       → 0 (x = +∞), RN(π) (x = -∞)
+    y = ±0, x finite       → 0 (x with a clear sign bit), RN(π) otherwise
+    x = ±0, y ≠ 0 finite   → RN(π/2)
+    otherwise              → the general case on `ux`, `ax`, `ay`
+
+The general case divides the smaller of `|x|`, `|y|` by the larger, `q0 = a/b` in binary64 (`inv`:
+`|y| > |x|`, by the words), and
+
+    x > 0, |y| ≤ |x|, q0 < 2^-26
+                       → RN(pred(q0)), the binary64 below `q0` rounded to binary32: `atan z` is
+                         `z` less a hair, and `z = y/x` is no closer than 2^-49 relative to a
+                         binary32 midpoint unless it is one (`Mathri.Atan2.F32.Tiny`)
+    otherwise          → q = q0 (or 0 when `q0 < 2^-60`), K = K(q)
+                         (`Mathri.Atan.atKF`), r = K, π/2 - K, π - K or π/2 + K by `x > 0` and
+                         `inv`, and the tail on `r` (the rounding, or Ziv's test and the accurate
+                         path of `atan2f_cr`).
+-/
+import Mathri.Atan.F32.Fn
+
+namespace Mathri.Atan2
+
+open Mathri.IR Mathri.F64 FloatLib.Floats
+open Mathri.Atan (AtWords atKF atKIR atKIR_eval ofW f64w wOne wPI2 wPI nan32 wordOf)
+
+/-- The magnitude words of `RN(π)`, `RN(π/2)`, `RN(π/4)`, `RN(3π/4)` in binary32. -/
+def wPIf : BitVec 32 := 0x40490fdb#32
+def wPI2f : BitVec 32 := 0x3fc90fdb#32
+def wPI4f : BitVec 32 := 0x3f490fdb#32
+def wPI34f : BitVec 32 := 0x4016cbe4#32
+
+/-- `2^-26` and `2^-60` in binary64. -/
+def w2m26 : Nat := 0x3e50000000000000
+def w2m60 : Nat := 0x3c30000000000000
+
+/-! ## The Lean model -/
+
+/-- `r` from the core: `K`, `π/2 - K`, `π - K` or `π/2 + K`. -/
+def a2fR (W : AtWords) (xpos inv : Bool) (q : Binary64) : Binary64 :=
+  let k := atKF W q
+  if xpos then (if inv then f64w wPI2 - k else k) else (if inv then f64w wPI2 + k else f64w wPI - k)
+
+/-- The tiny branch: the binary64 below `q0` (its word less one), rounded to binary32. -/
+def a2fTiny (q0 : Binary64) : BitVec 32 :=
+  BitVec.ofNat 32 (ExecFloat.Binary.toNatBits
+    (rndF (ExecFloat.Binary.ofNatBits (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits q0) - 1#64).toNat)))
+
+/-- The general case on `ux`, `ax`, `ay` (finite, nonzero), with the tail `tl r a b xpos inv`. -/
+def a2fGen (W : AtWords) (tl : Binary64 → Binary64 → Binary64 → Bool → Bool → BitVec 32)
+    (ux ax ay : BitVec 32) : BitVec 32 :=
+  let inv := decide (ax.toNat < ay.toNat)
+  let mn := if inv then ax else ay
+  let mx := if inv then ay else ax
+  let a := ofW mn
+  let b := ofW mx
+  let q0 := a / b
+  let xpos := decide (ux.toNat < (0x80000000#32).toNat)
+  if decide ((if xpos then (if inv then f64w wOne else q0) else f64w wOne) < f64w w2m26) then
+    a2fTiny q0
+  else
+    let q := if decide (q0 < f64w w2m60) then f64w 0 else q0
+    tl (a2fR W xpos inv q) a b xpos inv
+
+/-- The magnitude word on `ux`, `ax`, `ay` (no NaN), around the general case `gen ux ax ay`. -/
+def a2fMag (gen : BitVec 32 → BitVec 32 → BitVec 32 → BitVec 32) (ux ax ay : BitVec 32) :
+    BitVec 32 :=
+  if ay.toNat < (0x7f800000#32).toNat then
+    if ax.toNat < (0x7f800000#32).toNat then
+      if ay.toNat < (1#32).toNat then
+        (if ux.toNat < (0x80000000#32).toNat then 0#32 else wPIf)
+      else if ax.toNat < (1#32).toNat then wPI2f else gen ux ax ay
+    else (if ux.toNat < (0x80000000#32).toNat then 0#32 else wPIf)
+  else if ax.toNat < (0x7f800000#32).toNat then wPI2f
+  else (if ux.toNat < (0x80000000#32).toNat then wPI4f else wPI34f)
+
+/-- The whole `atan2f(y, x)` around the general case. -/
+def atan2fG (gen : BitVec 32 → BitVec 32 → BitVec 32 → BitVec 32) (y x : Binary32) : Binary32 :=
+  let uy := wordOf y
+  let ux := wordOf x
+  let ay := uy &&& 0x7fffffff#32
+  let ax := ux &&& 0x7fffffff#32
+  if ay.toNat < (0x7f800001#32).toNat then
+    if ax.toNat < (0x7f800001#32).toNat then
+      ExecFloat.Binary.ofNatBits ((a2fMag gen ux ax ay ^^^ (uy &&& 0x80000000#32)).toNat)
+    else nan32
+  else nan32
+
+/-- The tail of the faithful `atan2f`: `r` rounded to binary32. -/
+def a2fTailP0 (r _a _b : Binary64) (_xpos _inv : Bool) : BitVec 32 :=
+  BitVec.ofNat 32 (ExecFloat.Binary.toNatBits (rndF r))
+
+/-! ## The program -/
+
+/-- The context of a tail: `[r, a, b, xpos, inv, …]`. -/
+abbrev TailCtx (Γ : List Ty) : List Ty := .f64 :: .f64 :: .f64 :: .bool :: .bool :: Γ
+
+/-- The tail of the faithful `atan2f`. -/
+def a2fTailP0IR {Γ : List Ty} : Exp (TailCtx Γ) .u32 :=
+  .bits (.rnd (v# 0))
+
+/-- The general case, in a context `[ux, ax, ay, …]`, with the tail `tl r a b xpos inv`. -/
+def a2fGenIR (W : AtWords) (tl : ∀ {Γ' : List Ty}, Exp (TailCtx Γ') .u32) {Γ : List Ty} : Exp (.u32 :: .u32 :: .u32 :: Γ) .u32 :=
+  -- [inv, ux, ax, ay]
+  .let_ (.ult (v# 1) (v# 2))
+  -- [mn, inv, ux, ax, ay]
+  (.let_ (.ite (v# 0) (v# 2) (v# 3))
+  -- [mx, mn, inv, ux, ax, ay]
+  (.let_ (.ite (v# 1) (v# 4) (v# 3))
+  -- [a, mx, mn, inv, ux, ax, ay]
+  (.let_ (.ext (.ofBits (v# 1)))
+  -- [b, a, mx, mn, inv, ux, ax, ay]
+  (.let_ (.ext (.ofBits (v# 1)))
+  -- [q0, b, a, mx, mn, inv, ux, ax, ay]
+  (.let_ (.div64 (v# 1) (v# 0))
+  -- [xpos, q0, b, a, mx, mn, inv, ux, ax, ay]
+  (.let_ (.ult (v# 6) (.word 0x80000000#32))
+  (.ite (.lt64 (.ite (v# 0) (.ite (v# 6) (.f64 wOne) (v# 1)) (.f64 wOne)) (.f64 w2m26))
+    (.bits (.rnd (.ofBits64 (.isub (.bits64 (v# 1)) (.word 1#64)))))
+    -- [q, xpos, q0, b, a, mx, mn, inv, ux, ax, ay]
+    (.let_ (.ite (.lt64 (v# 1) (.f64 w2m60)) (.f64 0) (v# 1))
+    -- [k, q, xpos, q0, b, a, mx, mn, inv, ux, ax, ay]
+    (.let_ (atKIR W)
+    -- [r, k, q, xpos, q0, b, a, mx, mn, inv, ux, ax, ay]
+    (.let_ (.ite (v# 2)
+        (.ite (v# 8) (.sub64 (.f64 wPI2) (v# 0)) (v# 0))
+        (.ite (v# 8) (.add64 (.f64 wPI2) (v# 0)) (.sub64 (.f64 wPI) (v# 0))))
+    -- [inv, …], [xpos, inv, …], [b, xpos, inv, …], [a, b, xpos, inv, …], [r, a, b, xpos, inv, …]
+    (.let_ (v# 9) (.let_ (v# 4) (.let_ (v# 7) (.let_ (v# 9) (.let_ (v# 4) tl)))))))))))))))
+
+/-- The magnitude word, in a context `[ax, ay, ux, …]`, around the general case `gen` (in a context
+`[ux, ax, ay, …]`). -/
+def a2fMagIR {Γ : List Ty} (gen : ∀ {Γ' : List Ty}, Exp (.u32 :: .u32 :: .u32 :: Γ') .u32) :
+    Exp (.u32 :: .u32 :: .u32 :: Γ) .u32 :=
+  .ite (.ult (v# 1) (.word 0x7f800000#32))
+    (.ite (.ult (v# 0) (.word 0x7f800000#32))
+      (.ite (.ult (v# 1) (.word 1#32))
+        (.ite (.ult (v# 2) (.word 0x80000000#32)) (.word 0#32) (.word wPIf))
+        (.ite (.ult (v# 0) (.word 1#32)) (.word wPI2f)
+          -- [ay, ax, ay, ux], [ax, ay, ax, ay, ux], [ux, ax, ay, …]
+          (.let_ (v# 1) (.let_ (v# 1) (.let_ (v# 4) gen)))))
+      (.ite (.ult (v# 2) (.word 0x80000000#32)) (.word 0#32) (.word wPIf)))
+    (.ite (.ult (v# 0) (.word 0x7f800000#32)) (.word wPI2f)
+      (.ite (.ult (v# 2) (.word 0x80000000#32)) (.word wPI4f) (.word wPI34f)))
+
+/-- `atan2f`, in the context `[x, y]` of `Mathri.IR.Fn2` (the first argument is `y`). -/
+def atan2fIR (gen : ∀ {Γ' : List Ty}, Exp (.u32 :: .u32 :: .u32 :: Γ') .u32) : Exp [.f32, .f32] .f32 :=
+  -- [uy, x, y], [ux, uy, x, y], [ay, ux, uy, x, y], [ax, ay, ux, uy, x, y]
+  .let_ (.bits (v# 1))
+  (.let_ (.bits (v# 1))
+  (.let_ (.and (v# 1) (.word 0x7fffffff#32))
+  (.let_ (.and (v# 1) (.word 0x7fffffff#32))
+  (.ite (.ult (v# 1) (.word 0x7f800001#32))
+    (.ite (.ult (v# 0) (.word 0x7f800001#32))
+      (.ofBits (.xor (a2fMagIR gen) (.and (v# 3) (.word 0x80000000#32))))
+      (.ofBits (.word 0x7fc00000#32)))
+    (.ofBits (.word 0x7fc00000#32))))))
+
+/-! ## The programs compute the models -/
+
+section
+variable (pool : Nat → Binary32)
+
+/-- A tail program computes its model. -/
+def TailOK (tl : ∀ {Γ' : List Ty}, Exp (TailCtx Γ') .u32)
+    (tF : Binary64 → Binary64 → Binary64 → Bool → Bool → BitVec 32) : Prop :=
+  ∀ {Γ' : List Ty} (r a b : Binary64) (xp iv : Bool) (ρ : Env Γ'),
+    tl.evalP pool (.cons r (.cons a (.cons b (.cons xp (.cons iv ρ))))) = tF r a b xp iv
+
+theorem a2fTailP0_ok : TailOK pool a2fTailP0IR a2fTailP0 := by
+  intro Γ' r a b xp iv ρ
+  rfl
+
+theorem a2fGenIR_eval (W : AtWords) {tl : ∀ {Γ' : List Ty}, Exp (TailCtx Γ') .u32}
+    {tF : Binary64 → Binary64 → Binary64 → Bool → Bool → BitVec 32} (htl : TailOK pool tl tF)
+    {Γ : List Ty} (ux ax ay : BitVec 32) (ρ : Env Γ) :
+    (a2fGenIR W tl).evalP pool (.cons ux (.cons ax (.cons ay ρ))) = a2fGen W tF ux ax ay := by
+  unfold TailOK at htl
+  simp only [a2fGenIR, Exp.evalP, Env.get, htl, atKIR_eval]
+  rfl
+
+theorem a2fMagIR_eval {Γ : List Ty} {gen : ∀ {Γ' : List Ty}, Exp (.u32 :: .u32 :: .u32 :: Γ') .u32}
+    {genF : BitVec 32 → BitVec 32 → BitVec 32 → BitVec 32}
+    (hgen : ∀ {Γ' : List Ty} (ux ax ay : BitVec 32) (ρ : Env Γ'),
+      gen.evalP pool (.cons ux (.cons ax (.cons ay ρ))) = genF ux ax ay)
+    (ax ay ux : BitVec 32) (ρ : Env Γ) :
+    (a2fMagIR gen).evalP pool (.cons ax (.cons ay (.cons ux ρ))) = a2fMag genF ux ax ay := by
+  simp only [a2fMagIR, Exp.evalP, Env.get, hgen, decide_eq_true_eq]
+  rfl
+
+theorem atan2fIR_eval {gen : ∀ {Γ' : List Ty}, Exp (.u32 :: .u32 :: .u32 :: Γ') .u32}
+    {genF : BitVec 32 → BitVec 32 → BitVec 32 → BitVec 32}
+    (hgen : ∀ {Γ' : List Ty} (ux ax ay : BitVec 32) (ρ : Env Γ'),
+      gen.evalP pool (.cons ux (.cons ax (.cons ay ρ))) = genF ux ax ay)
+    (y x : Binary32) :
+    (atan2fIR gen).evalP pool (.cons x (.cons y .nil)) = atan2fG genF y x := by
+  simp only [atan2fIR, Exp.evalP, Env.get, a2fMagIR_eval pool hgen, decide_eq_true_eq]
+  rfl
+
+end
+
+
+/-! ## The functions -/
+
+/-- `atan2f` with the tail `tl`, as a function of two arguments (`y` first). -/
+def atan2fFn (W : AtWords) (tl : ∀ {Γ' : List Ty}, Exp (TailCtx Γ') .u32) (name : String) : Fn2 :=
+  ⟨name, atan2fIR (a2fGenIR W tl)⟩
+
+theorem atan2fFn_run (W : AtWords) {tl : ∀ {Γ' : List Ty}, Exp (TailCtx Γ') .u32}
+    {tF : Binary64 → Binary64 → Binary64 → Bool → Bool → BitVec 32}
+    (htl : TailOK (fun w => ExecFloat.Binary.ofNatBits w) tl tF) (name : String) (y x : Binary32) :
+    (atan2fFn W tl name).run y x = atan2fG (a2fGen W tF) y x :=
+  atan2fIR_eval _ (fun ux ax ay ρ => a2fGenIR_eval _ W htl ux ax ay ρ) y x
+
+end Mathri.Atan2
