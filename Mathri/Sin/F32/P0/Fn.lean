@@ -22,19 +22,19 @@ open Mathri.F32 Mathri.IR Mathri.Kernel Mathri.Real FloatLib.Floats
 -/
 def sinQPHIR (HI MID : List (BitVec 64)) (wCh wCl wMH wONE sc : Nat) (scs : List Nat) (cc : Nat)
     (ccs : List Nat) : Exp [.f32] .f32 :=
-  .let_ (.bits (.var .zero))
+  .let_ (.bits (v# 0))
   (.let_ (.isub (phGIR HI MID) (.word 0x2000000000000000#64))
-  (.let_ (.isub (.and (.var .zero) (.word 0x3fffffffffffffff#64)) (.word 0x2000000000000000#64))
-  (.let_ (.and (.var .zero) (.word 0x1fffffffff#64))
-  (.let_ (.cvt (.isub (.var (.succ .zero)) (.var .zero)))
-  (.let_ (.cvt (.isub (.var (.succ .zero)) (.and (.var (.succ (.succ .zero))) (.word 0x1fff#64))))
-  (.let_ (.cvt (.and (.var (.succ (.succ (.succ .zero)))) (.word 0x1fff#64)))
-  (.let_ (.add (.var (.succ (.succ .zero))) (.var (.succ .zero)))
-  (.let_ (.add (.sub (.var (.succ (.succ .zero))) (.sub (.var .zero) (.var (.succ (.succ (.succ .zero)))))) (.var (.succ .zero)))
-  (.let_ (.fma (.var (.succ .zero)) (.f32 wCl) (.mul (.var .zero) (.f32 wCh)))
-  (.let_ (.fma (.var (.succ (.succ .zero))) (.f32 wCh) (.var .zero))
-  (.let_ (.add (.fma (.var (.succ (.succ (.succ .zero)))) (.f32 wCh) (.neg (.var .zero))) (.var (.succ .zero)))
-  (.let_ (.xor (.trunc (.shr (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))) 62)) (.shl (.shr (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))) 31) 1))
+  (.let_ (.isub (.and (v# 0) (.word 0x3fffffffffffffff#64)) (.word 0x2000000000000000#64))
+  (.let_ (.and (v# 0) (.word 0x1fffffffff#64))
+  (.let_ (.cvt (.isub (v# 1) (v# 0)))
+  (.let_ (.cvt (.isub (v# 1) (.and (v# 2) (.word 0x1fff#64))))
+  (.let_ (.cvt (.and (v# 3) (.word 0x1fff#64)))
+  (.let_ (.add (v# 2) (v# 1))
+  (.let_ (.add (.sub (v# 2) (.sub (v# 0) (v# 3))) (v# 1))
+  (.let_ (.fma (v# 1) (.f32 wCl) (.mul (v# 0) (.f32 wCh)))
+  (.let_ (.fma (v# 2) (.f32 wCh) (v# 0))
+  (.let_ (.add (.fma (v# 3) (.f32 wCh) (.neg (v# 0))) (v# 1))
+  (.let_ (.xor (.trunc (.shr (v# 10) 62)) (.shl (.shr (v# 11) 31) 1))
     (sinQKIR wMH wONE sc scs cc ccs)))))))))))))
 
 theorem sinQPHIR_eval (pool : Nat → Binary32) (HI MID : List (BitVec 64))
@@ -90,8 +90,8 @@ def QPHParams.ok (R : QPHParams) (P : QParams) : Bool :=
 
 /-- The whole program. -/
 def sinQFullIR (P : QParams) (R : QPHParams) : Exp [.f32] .f32 :=
-  .ite (.ult (.and (.bits (.var .zero)) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
-    (.ite (.lt (.abs (.var .zero)) (.f32 R.wM))
+  .ite (.ult (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
+    (.ite (.lt (.abs (v# 0)) (.f32 R.wM))
       (sinQIR P.wT P.wIP P.wSH P.wP1 P.wP2 P.wP3 P.wMH P.wONE P.sc P.scs P.cc P.ccs)
       (sinQPHIR (phHI P.lo R.bmin) (phMID P.lo R.bmin) R.wCh R.wCl P.wMH P.wONE P.sc P.scs P.cc
         P.ccs))

@@ -28,14 +28,14 @@ def kc : Binary32 → Binary32 :=
 
 /-- `ks` on `r` (variable 0). -/
 def ksIR {Γ : List Ty} : Exp (.f32 :: Γ) .f32 :=
-  .let_ (.mul (.var .zero) (.var .zero))
-    (.fma (.var (.succ .zero)) (.f32 0x40490FDB)
-      (.fma (.var (.succ .zero)) (.f32 0xB3BBBD2E)
-        (.mul (.mul (.var (.succ .zero)) (.var .zero)) (hornerIR 0xC0A55DDF [0x40232FF2, 0xBF16E17A]))))
+  .let_ (.mul (v# 0) (v# 0))
+    (.fma (v# 1) (.f32 0x40490FDB)
+      (.fma (v# 1) (.f32 0xB3BBBD2E)
+        (.mul (.mul (v# 1) (v# 0)) (hornerIR 0xC0A55DDF [0x40232FF2, 0xBF16E17A]))))
 
 /-- `kc` on `r` (variable 0). -/
 def kcIR {Γ : List Ty} : Exp (.f32 :: Γ) .f32 :=
-  .let_ (.mul (.var .zero) (.var .zero)) (hornerIR 0x3F800000 [0xC09DE9E6, 0x4081E0EF, 0xBFAAE2E3, 0x3E6CE799])
+  .let_ (.mul (v# 0) (v# 0)) (hornerIR 0x3F800000 [0xC09DE9E6, 0x4081E0EF, 0xBFAAE2E3, 0x3E6CE799])
 
 theorem ksIR_ok : PKerIR ksIR ks := by
   intro Γ r ρ

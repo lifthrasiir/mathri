@@ -81,36 +81,36 @@ abbrev lq64F (P : LQ64Words) (slow : Binary64 → Binary64) : Binary64 → Binar
 /-- The fast path, on `x` on top of the context. -/
 def lq64FastIR (P : LQ64Words) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- ix: [x]
-  .let_ (.bits64 (.var .zero))
+  .let_ (.bits64 (v# 0))
   -- u: [ix, x]
-  (.let_ (.iadd (.var .zero) (.word wAdd))
+  (.let_ (.iadd (v# 0) (.word wAdd))
   -- kk: [u, ix, x]
-  (.let_ (.shr (.var .zero) 52)
+  (.let_ (.shr (v# 0) 52)
   -- iw: [kk, u, ix, x]
-  (.let_ (.shr (.var (.succ .zero)) 45)
+  (.let_ (.shr (v# 1) 45)
   -- z: [iw, kk, u, ix, x]
-  (.let_ (.ofBits64 (.iadd (.isub (.var (.succ (.succ (.succ .zero)))) (.shl (.var (.succ .zero)) 52)) (.word 0x4000000000000000#64)))
+  (.let_ (.ofBits64 (.iadd (.isub (v# 3) (.shl (v# 1) 52)) (.word 0x4000000000000000#64)))
   -- w: [z, iw, kk, u, ix, x]
-  (.let_ (.fma64 (.var .zero) (l64TabIR P.R (.var (.succ .zero))) (.f64 wMOne64))
+  (.let_ (.fma64 (v# 0) (l64TabIR P.R (v# 1)) (.f64 wMOne64))
   -- kf: [w, z, iw, kk, u, ix, x]
-  (.let_ (.sub64 (.cvt64 (.var (.succ (.succ (.succ .zero))))) (.f64 w1024))
+  (.let_ (.sub64 (.cvt64 (v# 3)) (.f64 w1024))
   -- s: [kf, w, z, iw, kk, u, ix, x]
-  (.let_ (.fma64 (.var .zero) (.f64 P.wCH) (l64TabIR P.Lh (.var (.succ (.succ (.succ .zero))))))
+  (.let_ (.fma64 (v# 0) (.f64 P.wCH) (l64TabIR P.Lh (v# 3)))
   -- lo: [s, kf, w, z, iw, kk, u, ix, x]
-  (.let_ (.fma64 (.var (.succ .zero)) (.f64 P.wCL) (l64TabIR P.Ll (.var (.succ (.succ (.succ (.succ .zero)))))))
+  (.let_ (.fma64 (v# 1) (.f64 P.wCL) (l64TabIR P.Ll (v# 4)))
   -- w2: [lo, s, kf, w, z, iw, kk, u, ix, x]
-  (.let_ (.mul64 (.var (.succ (.succ (.succ .zero)))) (.var (.succ (.succ (.succ .zero)))))
+  (.let_ (.mul64 (v# 3) (v# 3))
   -- w4: [w2, lo, s, kf, w, z, iw, kk, u, ix, x]
-  (.let_ (.mul64 (.var .zero) (.var .zero))
+  (.let_ (.mul64 (v# 0) (v# 0))
   -- q: [w4, w2, lo, s, kf, w, z, iw, kk, u, ix, x]
-  (.let_ (.fma64 (.var .zero) (.fma64 (.var (.succ .zero)) (.f64 P.c7) (.fma64 (.var (.succ (.succ (.succ (.succ (.succ .zero)))))) (.f64 P.c6) (.f64 P.c5)))
-    (.fma64 (.var (.succ .zero)) (.fma64 (.var (.succ (.succ (.succ (.succ (.succ .zero)))))) (.f64 P.c4) (.f64 P.c3)) (.fma64 (.var (.succ (.succ (.succ (.succ (.succ .zero)))))) (.f64 P.c2) (.f64 P.c1))))
+  (.let_ (.fma64 (v# 0) (.fma64 (v# 1) (.f64 P.c7) (.fma64 (v# 5) (.f64 P.c6) (.f64 P.c5)))
+    (.fma64 (v# 1) (.fma64 (v# 5) (.f64 P.c4) (.f64 P.c3)) (.fma64 (v# 5) (.f64 P.c2) (.f64 P.c1))))
   -- m: [q, w4, w2, lo, s, kf, w, z, iw, kk, u, ix, x]
-  (.let_ (.fma64 (.var (.succ (.succ .zero))) (.var .zero) (.var (.succ (.succ (.succ .zero)))))
+  (.let_ (.fma64 (v# 2) (v# 0) (v# 3))
   -- t: [m, q, w4, w2, lo, s, kf, w, z, iw, kk, u, ix, x]
-  (.let_ (.fma64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))) (.f64 P.c0) (.var .zero))
+  (.let_ (.fma64 (v# 7) (.f64 P.c0) (v# 0))
   -- [t, m, q, w4, w2, lo, s, kf, w, z, iw, kk, u, ix, x]
-  (.add64 (.var (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))) (.var .zero)))))))))))))))
+  (.add64 (v# 6) (v# 0)))))))))))))))
 
 theorem lq64FastIR_eval (P : LQ64Words) (pool : Nat → Binary32) {Γ : List Ty} (x : Binary64)
     (ρ : Env Γ) : (lq64FastIR P).evalP pool (.cons x ρ) = lq64Fast P x := by
@@ -119,7 +119,7 @@ theorem lq64FastIR_eval (P : LQ64Words) (pool : Nat → Binary32) {Γ : List Ty}
 
 /-- The whole program, around the program `slow` of the other inputs. -/
 def lq64IR (P : LQ64Words) (slow : Exp [.f64] .f64) : Exp [.f64] .f64 :=
-  .ite (.ult (.isub (.bits64 (.var .zero)) (.word wMinN)) (.word wNormW)) (lq64FastIR P) slow
+  .ite (.ult (.isub (.bits64 (v# 0)) (.word wMinN)) (.word wNormW)) (lq64FastIR P) slow
 
 /-- The function an instance names. -/
 def lq64Fn (P : LQ64Words) (slow : Exp [.f64] .f64) (name : String) : Fn1D := ⟨name, lq64IR P slow⟩

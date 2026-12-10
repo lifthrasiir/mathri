@@ -84,19 +84,19 @@ def crSinF (W : CRWords) (x : Binary32) : Binary32 :=
 
 /-- The kernel, with the index at variable 0 and `t` at variable 1. -/
 def crKerIR {Γ : List Ty} (W : CRWords) : Exp (.u32 :: .f64 :: Γ) .f64 :=
-  .let_ (.ofBits64 (.table W.SN (.var .zero)))
-  (.let_ (.ofBits64 (.table W.CS (.var (.succ .zero))))
-  (.let_ (.mul64 (.var (.succ (.succ (.succ .zero)))) (.var (.succ (.succ (.succ .zero)))))
-  (.let_ (.mul64 (.var (.succ .zero)) (.var (.succ (.succ (.succ (.succ .zero))))))
-  (.let_ (.add64 (.f64 W.wD0) (.mul64 (.f64 W.wD1) (.var (.succ .zero))))
-  (.let_ (.add64 (.f64 W.wS0) (.mul64 (.f64 W.wS1) (.var (.succ (.succ .zero)))))
+  .let_ (.ofBits64 (.table W.SN (v# 0)))
+  (.let_ (.ofBits64 (.table W.CS (v# 1)))
+  (.let_ (.mul64 (v# 3) (v# 3))
+  (.let_ (.mul64 (v# 1) (v# 4))
+  (.let_ (.add64 (.f64 W.wD0) (.mul64 (.f64 W.wD1) (v# 1)))
+  (.let_ (.add64 (.f64 W.wS0) (.mul64 (.f64 W.wS1) (v# 2)))
     (.add64
-      (.add64 (.var (.succ (.succ (.succ (.succ (.succ .zero))))))
-        (.mul64 (.mul64 (.var (.succ (.succ (.succ (.succ (.succ .zero))))))
-          (.var (.succ (.succ (.succ .zero))))) (.var (.succ .zero))))
-      (.add64 (.var (.succ (.succ .zero)))
-        (.mul64 (.mul64 (.var (.succ (.succ .zero))) (.var (.succ (.succ (.succ .zero)))))
-          (.var .zero)))))))))
+      (.add64 (v# 5)
+        (.mul64 (.mul64 (v# 5)
+          (v# 3)) (v# 1)))
+      (.add64 (v# 2)
+        (.mul64 (.mul64 (v# 2) (v# 3))
+          (v# 0)))))))))
 
 theorem crKerIR_eval {Γ : List Ty} (pool : Nat → Binary32) (W : CRWords) (i : BitVec 32)
     (t : Binary64) (ρ : Env Γ) :
@@ -105,64 +105,63 @@ theorem crKerIR_eval {Γ : List Ty} (pool : Nat → Binary32) (W : CRWords) (i :
 
 /-- The fast path, in the context `[ax, ux, x]`. -/
 def crFastIR (W : CRWords) : Exp [.u32, .u32, .f32] .f32 :=
-  .let_ (.ext (.var (.succ (.succ .zero))))
-  (.let_ (.add64 (.mul64 (.var .zero) (.f64 wMK)) (.f64 wC))
-  (.let_ (.add64 (.sub64 (.mul64 (.var (.succ .zero)) (.f64 wMHI)) (.sub64 (.var .zero) (.f64 wC)))
-    (.mul64 (.var (.succ .zero)) (.f64 wMLO)))
-  (.let_ (.trunc (.bits64 (.var (.succ .zero))))
+  .let_ (.ext (v# 2))
+  (.let_ (.add64 (.mul64 (v# 0) (.f64 wMK)) (.f64 wC))
+  (.let_ (.add64 (.sub64 (.mul64 (v# 1) (.f64 wMHI)) (.sub64 (v# 0) (.f64 wC)))
+    (.mul64 (v# 1) (.f64 wMLO)))
+  (.let_ (.trunc (.bits64 (v# 1)))
     (.rnd (crKerIR W)))))
 
 /-- The 128-bit Payne–Hanek path, in the context `[ax, ux, x]`. -/
 def crSlowIR (W : CRWords) : Exp [.u32, .u32, .f32] .f32 :=
   -- m, b
-  .let_ (.zext (.iadd (.and (.var (.succ .zero)) (.word 0x7fffff#32)) (.word 0x800000#32)))
-  (.let_ (.and (.shr (.var (.succ (.succ .zero))) 23) (.word 0xff#32))
+  .let_ (.zext (.iadd (.and (v# 1) (.word 0x7fffff#32)) (.word 0x800000#32)))
+  (.let_ (.and (.shr (v# 2) 23) (.word 0xff#32))
   -- P3, P2, P1, P0: context [b, m, ...] then [P3, b, m, ...] and so on
-  (.let_ (.imul (.var (.succ .zero)) (.table W.T3 (.var .zero)))
-  (.let_ (.iadd (.imul (.var (.succ (.succ .zero))) (.table W.T2 (.var (.succ .zero))))
-    (.shr (.var .zero) 32))
-  (.let_ (.iadd (.imul (.var (.succ (.succ (.succ .zero)))) (.table W.T1 (.var (.succ (.succ .zero)))))
-    (.shr (.var .zero) 32))
-  (.let_ (.iadd (.imul (.var (.succ (.succ (.succ (.succ .zero)))))
-      (.table W.T0 (.var (.succ (.succ (.succ .zero))))))
-    (.shr (.var .zero) 32))
+  (.let_ (.imul (v# 1) (.table W.T3 (v# 0)))
+  (.let_ (.iadd (.imul (v# 2) (.table W.T2 (v# 1)))
+    (.shr (v# 0) 32))
+  (.let_ (.iadd (.imul (v# 3) (.table W.T1 (v# 2)))
+    (.shr (v# 0) 32))
+  (.let_ (.iadd (.imul (v# 4)
+      (.table W.T0 (v# 3)))
+    (.shr (v# 0) 32))
   -- fhi, flo: context [P0, P1, P2, P3, b, m, ax, ux, x]
-  (.let_ (.iadd (.shl (.var .zero) 32) (.and (.var (.succ .zero)) (.word 0xffffffff#64)))
-  (.let_ (.iadd (.shl (.and (.var (.succ (.succ (.succ .zero)))) (.word 0xffffffff#64)) 32)
-    (.and (.var (.succ (.succ (.succ (.succ .zero))))) (.word 0xffffffff#64)))
+  (.let_ (.iadd (.shl (v# 0) 32) (.and (v# 1) (.word 0xffffffff#64)))
+  (.let_ (.iadd (.shl (.and (v# 3) (.word 0xffffffff#64)) 32)
+    (.and (v# 4) (.word 0xffffffff#64)))
   -- r, rem, lb: context [flo, fhi, ...]
-  (.let_ (.iadd (.var (.succ .zero)) (.word 0x80000000000000#64))
-  (.let_ (.isub (.and (.var .zero) (.word 0xffffffffffffff#64)) (.word 0x80000000000000#64))
-  (.let_ (.and (.var (.succ (.succ (.succ .zero)))) (.word 0xff#64))
+  (.let_ (.iadd (v# 1) (.word 0x80000000000000#64))
+  (.let_ (.isub (.and (v# 0) (.word 0xffffffffffffff#64)) (.word 0x80000000000000#64))
+  (.let_ (.and (v# 3) (.word 0xff#64))
   -- t, i: context [lb, rem, r, flo, fhi, ...]
   (.let_ (.add64
-      (.mul64 (.cvt64 (.isub (.var (.succ .zero)) (.var .zero))) (.f64 w2m56))
-      (.mul64 (.cvt64 (.iadd (.shl (.var .zero) 45) (.shr (.var (.succ (.succ (.succ .zero)))) 19)))
+      (.mul64 (.cvt64 (.isub (v# 1) (v# 0))) (.f64 w2m56))
+      (.mul64 (.cvt64 (.iadd (.shl (v# 0) 45) (.shr (v# 3) 19)))
         (.f64 w2m101)))
-  (.let_ (.trunc (.shr (.var (.succ (.succ (.succ .zero)))) 56))
+  (.let_ (.trunc (.shr (v# 3) 56))
   -- y: context [i, t, lb, rem, r, flo, fhi, P0, P1, P2, P3, b, m, ax, ux, x]
   (.let_ (.rnd (crKerIR W))
-    (.ite (.lt (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ
-        (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))))))))
+    (.ite (.lt (v# 16)
         (.f32 0))
-      (.neg (.var .zero)) (.var .zero)))))))))))))))
+      (.neg (v# 0)) (v# 0)))))))))))))))
 
 /-- The exceptions in front of `d`, in the context `[ax, ux, x]`. -/
 def crExIR : List (BitVec 32 × BitVec 32) → Exp [.u32, .u32, .f32] .f32 →
     Exp [.u32, .u32, .f32] .f32
   | [], d => d
   | (w, y) :: l, d =>
-    .ite (.ult (.xor (.var .zero) (.word w)) (.word 1#32))
-      (.ofBits (.xor (.and (.var (.succ .zero)) (.word 0x80000000#32)) (.word y)))
+    .ite (.ult (.xor (v# 0) (.word w)) (.word 1#32))
+      (.ofBits (.xor (.and (v# 1) (.word 0x80000000#32)) (.word y)))
       (crExIR l d)
 
 /-- The whole program. -/
 def crIR (W : CRWords) : Exp [.f32] .f32 :=
-  .let_ (.bits (.var .zero))
-  (.let_ (.and (.var .zero) (.word 0x7fffffff#32))
-    (.ite (.ult (.var .zero) (.word 0x7f800000#32))
-      (.ite (.lt (.abs (.var (.succ (.succ .zero)))) (.f32 0x39800000)) (.var (.succ (.succ .zero)))
-        (crExIR W.ex (.ite (.lt (.abs (.var (.succ (.succ .zero)))) (.f32 0x49800000))
+  .let_ (.bits (v# 0))
+  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+    (.ite (.ult (v# 0) (.word 0x7f800000#32))
+      (.ite (.lt (.abs (v# 2)) (.f32 0x39800000)) (v# 2)
+        (crExIR W.ex (.ite (.lt (.abs (v# 2)) (.f32 0x49800000))
           (crFastIR W) (crSlowIR W))))
       (.ofBits (.word 0x7fc00000#32))))
 

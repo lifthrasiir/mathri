@@ -227,7 +227,7 @@ theorem accIRC_near (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} (ρ
 set_option compiler.extract_closed false in
 /-- The accurate path as the C function `c64_cos_accurate`, on the word on top of the context. -/
 def accCallC (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
-  .call (ps := [.u64]) "c64_cos_accurate" .cold (accIRC [.u64]) (.tcons (.var .zero) .tnil)
+  .call (ps := [.u64]) "c64_cos_accurate" .cold (accIRC [.u64]) (.tcons (v# 0) .tnil)
 
 /-- **The accurate path is `RN(cos x)`** (axiom `Mathri.TMD.cos_tmd`): with the word of a finite
 `x`, `|x| ≥ 2^-27`, on top of the context. -/

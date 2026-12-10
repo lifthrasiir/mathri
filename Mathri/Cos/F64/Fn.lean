@@ -153,8 +153,8 @@ theorem d1CosG_spec {cw : Binary64 → Binary64 × Binary64 × Binary64}
 def kerCallAt (name : String) (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64)
     (off : BitVec 32) : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 := fun {_} =>
   .call (ps := [.u32, .f64, .f64]) name .hot (kerIR (Γ := []))
-    (.tcons (.iadd (.var (.succ (.succ .zero))) (.word off))
-      (.tcons (.var (.succ .zero)) (.tcons (.var .zero) .tnil)))
+    (.tcons (.iadd (v# 2) (.word off))
+      (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
 theorem kerCallAt_eval {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
     {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (name : String) (off : BitVec 32)
@@ -182,11 +182,11 @@ theorem d1PHIR_eval_ux {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: 
 family's dispatch with `ax` in both word slots, and `1` below `2^-27`. -/
 def d1CosIR (cwIR : Exp [.u64, .u64, .f64] .f64)
     (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) : Exp [.f64] .f64 :=
-  .let_ (.and (.bits64 (.var .zero)) (.word (0x7fffffffffffffff#64)))
-  (.let_ (.var .zero)
-    (.ite (.ult (.var .zero) (.word (0x7ff0000000000000#64)))
-      (.ite (.ult (.var .zero) (.word (0x3e40000000000000#64))) (.f64 wONE)
-        (.ite (.ult (.var .zero) (.word (0x41d0000000000000#64))) cwIR (d1PHIR kerIR)))
+  .let_ (.and (.bits64 (v# 0)) (.word (0x7fffffffffffffff#64)))
+  (.let_ (v# 0)
+    (.ite (.ult (v# 0) (.word (0x7ff0000000000000#64)))
+      (.ite (.ult (v# 0) (.word (0x3e40000000000000#64))) (.f64 wONE)
+        (.ite (.ult (v# 0) (.word (0x41d0000000000000#64))) cwIR (d1PHIR kerIR)))
       (.ofBits64 (.word (0x7ff8000000000000#64)))))
 
 /-- The function of a Cody–Waite program and a kernel program. -/

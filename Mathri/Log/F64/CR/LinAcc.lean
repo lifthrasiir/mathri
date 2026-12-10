@@ -110,7 +110,7 @@ theorem lnAccIR_eval (pool : ℕ → FloatLib.Floats.Binary32) {D : L64AccData} 
 set_option compiler.extract_closed false in
 /-- The accurate path as the cold C function `log_accurate`, on the word on top of the context. -/
 def lnAccCall (D : L64AccData) (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
-  .call (ps := [.u64]) "log_accurate" .cold (lnAccIR D [.u64]) (.tcons (.var .zero) .tnil)
+  .call (ps := [.u64]) "log_accurate" .cold (lnAccIR D [.u64]) (.tcons (v# 0) .tnil)
 
 /-- What `lnAccCall` computes, as a function of the word. -/
 def lnAccF (D : L64AccData) (w : BitVec 64) : Binary64 :=

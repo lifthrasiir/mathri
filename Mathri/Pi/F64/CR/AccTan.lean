@@ -193,7 +193,7 @@ set_option compiler.extract_closed false in
 /-- The accurate path of `tanpi` as the C function `c64_tanpi_accurate`, on the word on top of the
 context. -/
 def accCallTP (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
-  .call (ps := [.u64]) "c64_tanpi_accurate" .cold (accIRTP [.u64]) (.tcons (.var .zero) .tnil)
+  .call (ps := [.u64]) "c64_tanpi_accurate" .cold (accIRTP [.u64]) (.tcons (v# 0) .tnil)
 
 /-- **The accurate path of `tanpi` is `RN(tan(πx))`** (axiom `Mathri.TMD.tanpi_tmd`): with the word
 of a finite `x`, `2^-60 ≤ |x| < 2^52`, `2|x|` not an integer, on top of the context. -/

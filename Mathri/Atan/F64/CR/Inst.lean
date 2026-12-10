@@ -29,7 +29,7 @@ def acosBody : Exp [.u64] .f64 := acosAccIR AccData.D [.u64]
 
 /-- The cold call of a shared body on the word on top of the context. -/
 def accCall (name : String) (body : Exp [.u64] .f64) (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
-  .call (ps := [.u64]) name .cold body (.tcons (.var .zero) .tnil)
+  .call (ps := [.u64]) name .cold body (.tcons (v# 0) .tnil)
 
 theorem atanCall_ir : ArcAccIR (accCall "atan_accurate" atanBody) (atanAccF AccData.D) :=
   arc_call_ir _ _ _

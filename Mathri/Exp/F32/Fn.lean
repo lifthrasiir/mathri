@@ -52,16 +52,16 @@ abbrev efF (E : EfWords) (ex : List (BitVec 32 × BitVec 32)) : Binary32 → Bin
 /-- The kernel, in the context `[ux, x]`. -/
 def efKerIR (E : EfWords) : Exp [.u32, .f32] .f64 :=
   -- xd: [xd, ux, x]
-  .let_ (.ext (.var (.succ .zero)))
+  .let_ (.ext (v# 1))
   -- t: [t, xd, ux, x]
-  (.let_ (.mul64 (.var .zero) (.f64 E.wIH))
+  (.let_ (.mul64 (v# 0) (.f64 E.wIH))
   -- s: [s, t, xd, ux, x]
-  (.let_ (.add64 (.var .zero) (.f64 wSH))
+  (.let_ (.add64 (v# 0) (.f64 wSH))
   -- r: [r, s, t, xd, ux, x]
-  (.let_ (.add64 (.sub64 (.var (.succ .zero)) (.sub64 (.var .zero) (.f64 wSH)))
-      (.mul64 (.var (.succ (.succ .zero))) (.f64 E.wIL)))
+  (.let_ (.add64 (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH)))
+      (.mul64 (v# 2) (.f64 E.wIL)))
   -- sb: [sb, r, s, t, xd, ux, x]
-  (.let_ (.bits64 (.var (.succ .zero))) (e2CoreIR E.W)))))
+  (.let_ (.bits64 (v# 1)) (e2CoreIR E.W)))))
 
 theorem efKerIR_eval (E : EfWords) (ux : BitVec 32) (x : Binary32) :
     (efKerIR E).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) =

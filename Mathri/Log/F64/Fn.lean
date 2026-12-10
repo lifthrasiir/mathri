@@ -56,32 +56,32 @@ def lnCRF (W : L64Words) (acc : BitVec 64 → Binary64) : Binary64 → Binary64 
 /-- `cr`'s main path, for an accurate path program on the word on top of the context. -/
 def lnCRMainIR (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) :
     Exp [.u64, .f64] .f64 :=
-  .let_ (.ite (.ult (.var .zero) (.word wMinN)) (.f64 w1076) (.f64 w1024))
-  (.let_ (.ite (.ult (.var (.succ .zero)) (.word wMinN)) (.mul64 (.var (.succ (.succ .zero)))
-      (.f64 w2p52)) (.var (.succ (.succ .zero))))
+  .let_ (.ite (.ult (v# 0) (.word wMinN)) (.f64 w1076) (.f64 w1024))
+  (.let_ (.ite (.ult (v# 1) (.word wMinN)) (.mul64 (v# 2)
+      (.f64 w2p52)) (v# 2))
   -- [x', a, ux, x]
   (.unpack (l64KerIR W)
   -- [l, h, x', a, ux, x]
-  (.let_ (.mul64 (.var (.succ .zero)) (.f64 wLnH))
+  (.let_ (.mul64 (v# 1) (.f64 wLnH))
   -- [rh, l, h, x', a, ux, x]
-  (.let_ (.fma64 (.var (.succ (.succ .zero))) (.f64 wLnL)
-      (.fma64 (.var (.succ (.succ .zero))) (.f64 wLnH) (.neg64 (.var .zero))))
+  (.let_ (.fma64 (v# 2) (.f64 wLnL)
+      (.fma64 (v# 2) (.f64 wLnH) (.neg64 (v# 0))))
   -- [t, rh, l, h, x', a, ux, x]
-  (.let_ (.mul64 (.var (.succ .zero)) (.f64 wE63))
+  (.let_ (.mul64 (v# 1) (.f64 wE63))
   -- [e, t, rh, l, h, x', a, ux, x]
-  (.let_ (.add64 (.var (.succ (.succ .zero)))
-      (.fma64 (.var (.succ (.succ (.succ .zero)))) (.f64 wLnH) (.sub64 (.var (.succ .zero)) (.var .zero))))
+  (.let_ (.add64 (v# 2)
+      (.fma64 (v# 3) (.f64 wLnH) (.sub64 (v# 1) (v# 0))))
   -- [lb, e, t, rh, l, h, x', a, ux, x]
-  (.let_ (.add64 (.var (.succ (.succ (.succ .zero))))
-      (.fma64 (.var (.succ (.succ (.succ (.succ .zero))))) (.f64 wLnH)
-        (.add64 (.var (.succ (.succ .zero))) (.var (.succ .zero)))))
+  (.let_ (.add64 (v# 3)
+      (.fma64 (v# 4) (.f64 wLnH)
+        (.add64 (v# 2) (v# 1))))
   -- [ub, lb, e, t, rh, l, h, x', a, ux, x]
-  (.ite (.ult (.word 0#64) (.xor (.bits64 (.var (.succ .zero))) (.bits64 (.var .zero))))
-    (.let_ (.or (.bits64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))
-        (.ite (.ult (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))
+  (.ite (.ult (.word 0#64) (.xor (.bits64 (v# 1)) (.bits64 (v# 0))))
+    (.let_ (.or (.bits64 (v# 7))
+        (.ite (.ult (v# 9)
           (.word wMinN)) (.word 0x8000000000000000#64) (.word 0#64)))
       (acc _))
-    (.var (.succ .zero))))))))))
+    (v# 1)))))))))
 
 theorem lnCRMainIR_eval (W : L64Words) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
     {accF : BitVec 64 → Binary64} (hacc : AccIR64 acc accF) (x : Binary64) :

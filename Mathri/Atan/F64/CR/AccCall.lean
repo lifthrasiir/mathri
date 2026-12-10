@@ -16,7 +16,7 @@ open Mathri.IR Mathri.IR.Lin Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.
 /-- A cold call on the word on top of the context computes its body on that word alone. Stated
 for any body, so that the kernel never unfolds the accurate path itself. -/
 theorem arc_call_ir (name : String) (h : Inline) (body : Exp [.u64] .f64) :
-    ArcAccIR (fun Γ => Exp.call (ps := [.u64]) (Γ := .u64 :: Γ) name h body (.tcons (.var .zero) .tnil))
+    ArcAccIR (fun Γ => Exp.call (ps := [.u64]) (Γ := .u64 :: Γ) name h body (.tcons (v# 0) .tnil))
       (fun w => body.evalP a64Pool (.cons w .nil)) :=
   fun _ _ _ => rfl
 

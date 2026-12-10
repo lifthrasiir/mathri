@@ -89,13 +89,13 @@ theorem accIR_eval (pool : ℕ → FloatLib.Floats.Binary32) {D : L64AccData} (h
 on `accIR` itself the kernel would unfold the whole program to check it. -/
 theorem call_top (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} {t : Ty} (name : String) (h : Inline)
     (body : Exp [.u64] t) (w : BitVec 64) (ρ : Env Γ) :
-    (Exp.call (ps := [.u64]) name h body (.tcons (.var .zero) .tnil)).evalP pool (.cons w ρ) =
+    (Exp.call (ps := [.u64]) name h body (.tcons (v# 0) .tnil)).evalP pool (.cons w ρ) =
       body.evalP pool (.cons w .nil) := rfl
 
 set_option compiler.extract_closed false in
 /-- The accurate path as the cold C function `log2_accurate`, on the word on top of the context. -/
 def accCall (D : L64AccData) (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
-  .call (ps := [.u64]) "log2_accurate" .cold (accIR D [.u64]) (.tcons (.var .zero) .tnil)
+  .call (ps := [.u64]) "log2_accurate" .cold (accIR D [.u64]) (.tcons (v# 0) .tnil)
 
 /-- What `accCall` computes, as a function of the word. -/
 def accF (D : L64AccData) (w : BitVec 64) : Binary64 :=

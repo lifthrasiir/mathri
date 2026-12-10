@@ -631,23 +631,23 @@ theorem sinPH_spec {Ch Cl : Binary32} {K : Binary32 → Binary32} {lo hi : ℚ} 
 
 /-- `G` from the word `ux` (variable 0). -/
 def phGIR {Γ : List Ty} (HI MID : List (BitVec 64)) : Exp (.u32 :: Γ) .u64 :=
-  .let_ (.zext (.iadd (.and (.var .zero) (.word 0x7fffff#32)) (.word 0x800000#32)))
-  (.let_ (.and (.shr (.var (.succ .zero)) 23) (.word 0xff#32))
-  (.iadd (.iadd (.imul (.var (.succ .zero)) (.table HI (.var .zero)))
-      (.shr (.imul (.var (.succ .zero)) (.table MID (.var .zero))) 32))
+  .let_ (.zext (.iadd (.and (v# 0) (.word 0x7fffff#32)) (.word 0x800000#32)))
+  (.let_ (.and (.shr (v# 1) 23) (.word 0xff#32))
+  (.iadd (.iadd (.imul (v# 1) (.table HI (v# 0)))
+      (.shr (.imul (v# 1) (.table MID (v# 0))) 32))
     (.word 0x4000000000000000#64)))
 
 /-- The Payne–Hanek path on `x` (variable 0). -/
 def sinPHIR (HI MID : List (BitVec 64)) (wCh wCl c : Nat) (cs : List Nat) : Exp [.f32] .f32 :=
-  .let_ (.bits (.var .zero))
+  .let_ (.bits (v# 0))
   (.let_ (phGIR HI MID)
-  (.let_ (.cvt (.isub (.and (.var .zero) (.word 0x7fffffffffffffff#64))
+  (.let_ (.cvt (.isub (.and (v# 0) (.word 0x7fffffffffffffff#64))
       (.word 0x4000000000000000#64)))
-  (.let_ (.fma (.var .zero) (.f32 wCh) (.mul (.var .zero) (.f32 wCl)))
+  (.let_ (.fma (v# 0) (.f32 wCh) (.mul (v# 0) (.f32 wCl)))
   (.let_ (oddPolyIR c cs)
-    (.ofBits (.xor (.bits (.var .zero))
-      (.shl (.xor (.trunc (.shr (.var (.succ (.succ (.succ .zero)))) 63))
-        (.shr (.var (.succ (.succ (.succ (.succ .zero))))) 31)) 31)))))))
+    (.ofBits (.xor (.bits (v# 0))
+      (.shl (.xor (.trunc (.shr (v# 3) 63))
+        (.shr (v# 4) 31)) 31)))))))
 
 theorem phGIR_eval {Γ : List Ty} (pool : Nat → Binary32) (HI MID : List (BitVec 64))
     (ux : BitVec 32) (ρ : Env Γ) :

@@ -37,10 +37,7 @@ class Prog:
 
 
 def var(i):
-    s = '.zero'
-    for _ in range(i):
-        s = f'(.succ {s})'
-    return f'.var {s}'
+    return f'v# {i}'
 
 
 UNARY = {'neg64': '.neg64', 'bits64': '.bits64', 'ofBits64': '.ofBits64', 'cvt64': '.cvt64',
@@ -238,7 +235,7 @@ def D1KerIR (kerIR : KTY) (ker : KER_T) : Prop :=
 once however many reductions run it. -/
 def kerCall (name : String) (kerIR : KTY) : KTY := fun {_} =>
   .call (ps := [.u32, .f64, .f64]) name .hot (kerIR (Γ := []))
-    (.tcons (.var (.succ (.succ .zero))) (.tcons (.var (.succ .zero)) (.tcons (.var .zero) .tnil)))
+    (.tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
 theorem kerCall_eval {kerIR : KTY} {ker : KER_T} (name : String) (h : D1KerIR kerIR ker) :
     D1KerIR (kerCall name kerIR) ker := by

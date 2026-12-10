@@ -18,16 +18,16 @@ open Mathri.F64 Mathri.IR Mathri.IR.Lin FloatLib.Floats Formats.BinaryInterchang
 on top, the word of `x`. -/
 def c64CRIRG (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64)
     (acc : Exp [.u64, .f64, .u64, .u64, .f64] .f64) : Exp [.f64] .f64 :=
-  .let_ (.bits64 (.var .zero))
-  (.let_ (.and (.var .zero) (.word (0x7fffffffffffffff#64)))
-    (.ite (.ult (.var .zero) (.word (0x7ff0000000000000#64)))
-      (.ite (.ult (.var .zero) (.word (0x3e50000000000000#64)))
-        (.var (.succ (.succ .zero)))
-        (.let_ (.ite (.ult (.var .zero) (.word (0x41d0000000000000#64))) (d1CWIR kerIR) (d1PHIR kerIR))
-          (.ite (.ult (.and (.bits64 (.var .zero)) (.word (0x7fffffffffffffff#64)))
+  .let_ (.bits64 (v# 0))
+  (.let_ (.and (v# 0) (.word (0x7fffffffffffffff#64)))
+    (.ite (.ult (v# 0) (.word (0x7ff0000000000000#64)))
+      (.ite (.ult (v# 0) (.word (0x3e50000000000000#64)))
+        (v# 2)
+        (.let_ (.ite (.ult (v# 0) (.word (0x41d0000000000000#64))) (d1CWIR kerIR) (d1PHIR kerIR))
+          (.ite (.ult (.and (.bits64 (v# 0)) (.word (0x7fffffffffffffff#64)))
               (.word (0x7ff0000000000000#64)))
-            (.var .zero)
-            (.let_ (.var (.succ (.succ .zero))) acc))))
+            (v# 0)
+            (.let_ (v# 2) acc))))
       (.ofBits64 (.word (0x7ff8000000000000#64)))))
 
 /-- The function of a kernel program and an accurate path. -/

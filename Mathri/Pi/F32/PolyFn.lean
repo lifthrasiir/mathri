@@ -110,22 +110,22 @@ def PKerIR (kIR : {Γ : List Ty} → Exp (.f32 :: Γ) .f32) (k : Binary32 → Bi
 
 /-- `pqSel` on `u`, `v` with `q` at variable 0. -/
 def pqSelIR {Γ : List Ty} (u v : Exp (.u32 :: Γ) .f32) (j : BitVec 32) : Exp (.u32 :: Γ) .f32 :=
-  .add (.ofBits (.xor (.bits (.ite (.ult (.and (.var .zero) (.word 1#32)) (.word 1#32)) u v))
-    (.and (.shl (.iadd (.var .zero) (.word j)) 30) (.word 0x80000000#32)))) (.f32 0)
+  .add (.ofBits (.xor (.bits (.ite (.ult (.and (v# 0) (.word 1#32)) (.word 1#32)) u v))
+    (.and (.shl (.iadd (v# 0) (.word j)) 30) (.word 0x80000000#32)))) (.f32 0)
 
 /-- `MAIN`, with `a1` at variable 0. -/
 def pqMainIR {Γ : List Ty} (ksIR kcIR : {Γ : List Ty} → Exp (.f32 :: Γ) .f32) (fn : PiFn) :
     Exp (.f32 :: Γ) .f32 :=
-  .let_ (.fma (.var .zero) (.f32 0x40000000) (.f32 0x4b400000))
-  (.let_ (.fma (.sub (.var .zero) (.f32 0x4b400000)) (.f32 0xbf000000) (.var (.succ .zero)))
+  .let_ (.fma (v# 0) (.f32 0x40000000) (.f32 0x4b400000))
+  (.let_ (.fma (.sub (v# 0) (.f32 0x4b400000)) (.f32 0xbf000000) (v# 1))
   (.let_ ksIR
-  (.let_ (.let_ (.var (.succ .zero)) kcIR)
-  (.let_ (.bits (.var (.succ (.succ (.succ .zero)))))
+  (.let_ (.let_ (v# 1) kcIR)
+  (.let_ (.bits (v# 3))
     (match fn with
-    | .sin => pqSelIR (.var (.succ (.succ .zero))) (.var (.succ .zero)) 0#32
-    | .cos => pqSelIR (.var (.succ .zero)) (.var (.succ (.succ .zero))) 1#32
-    | .tan => .div (pqSelIR (.var (.succ (.succ .zero))) (.var (.succ .zero)) 0#32)
-        (pqSelIR (.var (.succ .zero)) (.var (.succ (.succ .zero))) 1#32))))))
+    | .sin => pqSelIR (v# 2) (v# 1) 0#32
+    | .cos => pqSelIR (v# 1) (v# 2) 1#32
+    | .tan => .div (pqSelIR (v# 2) (v# 1) 0#32)
+        (pqSelIR (v# 1) (v# 2) 1#32))))))
 
 theorem pqSelIR_eval {Γ : List Ty} (u v : Exp (.u32 :: Γ) .f32) (j q : BitVec 32) (ρ : Env Γ) :
     (pqSelIR u v j).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons q ρ) =
@@ -147,16 +147,16 @@ theorem pqMainIR_eval {Γ : List Ty} {ksIR kcIR : {Γ : List Ty} → Exp (.f32 :
 def pqLowIR {Γ : List Ty} (ksIR kcIR : {Γ : List Ty} → Exp (.f32 :: Γ) .f32) (wPI : Nat) :
     PiFn → Exp (.f32 :: Γ) .f32
   | .cos => pqMainIR ksIR kcIR .cos
-  | .sin => .ite (.lt (.var .zero) (.f32 wTiny)) (.mul (.var .zero) (.f32 wPI))
+  | .sin => .ite (.lt (v# 0) (.f32 wTiny)) (.mul (v# 0) (.f32 wPI))
       (pqMainIR ksIR kcIR .sin)
-  | .tan => .ite (.lt (.var .zero) (.f32 wTiny)) (.mul (.var .zero) (.f32 wPI))
+  | .tan => .ite (.lt (v# 0) (.f32 wTiny)) (.mul (v# 0) (.f32 wPI))
       (pqMainIR ksIR kcIR .tan)
 
 /-- The integer path, with `a` at variable 0 and `ax` at variable 1. -/
 def pqIntIR {Γ : List Ty} : PiFn → Exp (.f32 :: .u32 :: Γ) .f32
   | .sin => .f32 0
-  | .cos => .ofBits (.xor (.word 0x3f800000#32) (.shl (.and (.var (.succ .zero)) (.word 1#32)) 31))
-  | .tan => .ofBits (.shl (.and (.var (.succ .zero)) (.word 1#32)) 31)
+  | .cos => .ofBits (.xor (.word 0x3f800000#32) (.shl (.and (v# 1) (.word 1#32)) 31))
+  | .tan => .ofBits (.shl (.and (v# 1) (.word 1#32)) 31)
 
 theorem pqLowIR_eval {Γ : List Ty} {ksIR kcIR : {Γ : List Ty} → Exp (.f32 :: Γ) .f32}
     {ks kc : Binary32 → Binary32} (hs : PKerIR ksIR ks) (hc : PKerIR kcIR kc) (wPI : Nat)
@@ -173,10 +173,10 @@ theorem pqIntIR_eval {Γ : List Ty} (fn : PiFn) (a : Binary32) (ax : BitVec 32) 
 /-- The positive path, in the context `[ax, ux, x]`. -/
 def pqPosIR (ksIR kcIR : {Γ : List Ty} → Exp (.f32 :: Γ) .f32) (wPI : Nat) (fn : PiFn) :
     Exp [.u32, .u32, .f32] .f32 :=
-  .let_ (.abs (.var (.succ (.succ .zero))))
-    (.ite (.lt (.var .zero) (.f32 0x4a000000)) (pqLowIR ksIR kcIR wPI fn)
-      (.ite (.lt (.var .zero) (.f32 0x4b000000))
-        (.let_ (.sub (.var .zero) (.sub (.add (.var .zero) (.f32 0x4c000000)) (.f32 0x4c000000)))
+  .let_ (.abs (v# 2))
+    (.ite (.lt (v# 0) (.f32 0x4a000000)) (pqLowIR ksIR kcIR wPI fn)
+      (.ite (.lt (v# 0) (.f32 0x4b000000))
+        (.let_ (.sub (v# 0) (.sub (.add (v# 0) (.f32 0x4c000000)) (.f32 0x4c000000)))
           (pqMainIR ksIR kcIR fn))
         (pqIntIR fn)))
 
@@ -193,10 +193,10 @@ theorem pqPosIR_eval {ksIR kcIR : {Γ : List Ty} → Exp (.f32 :: Γ) .f32}
 /-- The whole program. -/
 def pqIR (ksIR kcIR : {Γ : List Ty} → Exp (.f32 :: Γ) .f32) (wPI : Nat) (fn : PiFn) :
     Exp [.f32] .f32 :=
-  .let_ (.bits (.var .zero))
-  (.let_ (.and (.var .zero) (.word 0x7fffffff#32))
-    (.ite (.ult (.var .zero) (.word 0x7f800000#32))
-      (.ite (.lt (.abs (.var (.succ (.succ .zero)))) (.f32 0x4b800000))
+  .let_ (.bits (v# 0))
+  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+    (.ite (.ult (v# 0) (.word 0x7f800000#32))
+      (.ite (.lt (.abs (v# 2)) (.f32 0x4b800000))
         (pfSignIR fn (pqPosIR ksIR kcIR wPI fn))
         (pfBigIR fn))
       (.ofBits (.word 0x7fc00000#32))))

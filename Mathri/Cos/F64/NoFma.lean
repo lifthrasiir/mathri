@@ -94,10 +94,10 @@ theorem nfPHIR_eval_ux {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: 
 /-- The whole program, for a kernel program: `nfIR` with `ax` in both word slots, and `1` below
 `2^-26`. -/
 def nfCosIR (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) : Exp [.f64] .f64 :=
-  .let_ (.and (.bits64 (.var .zero)) (.word (0x7fffffffffffffff#64)))
-  (.let_ (.var .zero)
-    (.ite (.ult (.var .zero) (.word (0x7ff0000000000000#64)))
-      (.ite (.ult (.var .zero) (.word (0x3e50000000000000#64))) (.f64 wONE) (nfPHIR kerIR))
+  .let_ (.and (.bits64 (v# 0)) (.word (0x7fffffffffffffff#64)))
+  (.let_ (v# 0)
+    (.ite (.ult (v# 0) (.word (0x7ff0000000000000#64)))
+      (.ite (.ult (v# 0) (.word (0x3e50000000000000#64))) (.f64 wONE) (nfPHIR kerIR))
       (.ofBits64 (.word (0x7ff8000000000000#64)))))
 
 theorem nfCosIR_run {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}

@@ -178,39 +178,39 @@ def tabIR {Γ : List Ty} (T : List (BitVec 64)) (i : Exp Γ .u64) : Exp Γ .f64 
 /-- The kernel on `x` on top of the context: the tuple `(th, fl, sb)`. -/
 def e64KerIR (W : E64Words) {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64, .u64]) :=
   -- s
-  .let_ (.add64 (.var .zero) (.f64 wSH64))
+  .let_ (.add64 (v# 0) (.f64 wSH64))
   -- z: [s, x]
-  (.let_ (.sub64 (.var (.succ .zero)) (.sub64 (.var .zero) (.f64 wSH64)))
+  (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH64)))
   -- sb: [z, s, x]
-  (.let_ (.bits64 (.var (.succ .zero)))
+  (.let_ (.bits64 (v# 1))
   -- t0h, t0l, t1h, t1l: [sb, z, s, x]
-  (.let_ (tabIR W.T0h (.shr (.var .zero) 6))
-  (.let_ (tabIR W.T0l (.shr (.var (.succ .zero)) 6))
-  (.let_ (tabIR W.T1h (.var (.succ (.succ .zero))))
-  (.let_ (tabIR W.T1l (.var (.succ (.succ (.succ .zero)))))
+  (.let_ (tabIR W.T0h (.shr (v# 0) 6))
+  (.let_ (tabIR W.T0l (.shr (v# 1) 6))
+  (.let_ (tabIR W.T1h (v# 2))
+  (.let_ (tabIR W.T1l (v# 3))
   -- th: [t1l, t1h, t0l, t0h, sb, z, s, x]
-  (.let_ (.mul64 (.var (.succ (.succ (.succ .zero)))) (.var (.succ .zero)))
+  (.let_ (.mul64 (v# 3) (v# 1))
   -- tl: [th, t1l, t1h, t0l, t0h, sb, z, s, x]
   (.let_ (.add64
-      (.fma64 (.var (.succ (.succ (.succ (.succ .zero))))) (.var (.succ (.succ .zero)))
-        (.neg64 (.var .zero)))
-      (.add64 (.mul64 (.var (.succ (.succ (.succ (.succ .zero))))) (.var (.succ .zero)))
-        (.mul64 (.var (.succ (.succ (.succ .zero)))) (.var (.succ (.succ .zero))))))
+      (.fma64 (v# 4) (v# 2)
+        (.neg64 (v# 0)))
+      (.add64 (.mul64 (v# 4) (v# 1))
+        (.mul64 (v# 3) (v# 2))))
   -- P: [tl, th, t1l, t1h, t0l, t0h, sb, z, s, x]
   (.let_ (.add64 (.f64 W.wC1)
-      (.add64 (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))
+      (.add64 (.mul64 (v# 7)
           (.f64 W.wC2))
-        (.mul64 (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))
-            (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))
+        (.mul64 (.mul64 (v# 7)
+            (v# 7))
           (.add64 (.f64 W.wC3)
-            (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))
+            (.mul64 (v# 7)
               (.f64 W.wC4))))))
   -- [P, tl, th, t1l, t1h, t0l, t0h, sb, z, s, x]
-  (.tcons (.var (.succ (.succ .zero)))
-    (.tcons (.add64 (.mul64 (.mul64 (.var (.succ (.succ .zero)))
-        (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))
-        (.var .zero)) (.var (.succ .zero)))
-    (.tcons (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))) .tnil))))))))))))
+  (.tcons (v# 2)
+    (.tcons (.add64 (.mul64 (.mul64 (v# 2)
+        (v# 8))
+        (v# 0)) (v# 1))
+    (.tcons (v# 7) .tnil))))))))))))
 
 theorem e64KerIR_eval (W : E64Words) (pool : Nat → Binary32) {Γ : List Ty} (x : Binary64)
     (ρ : Env Γ) :
@@ -238,12 +238,12 @@ def Ker64IR.Eval (kerIR : Ker64IR) (ker : Ker64) : Prop :=
 def e64MainIRG (sub : BitVec 64) (kerIR : Ker64IR) : Exp MainCtx .f64 :=
   .unpack kerIR
   -- [sb, fl, th, x, ax, ux, x]
-  (.let_ (.add64 (.var (.succ (.succ .zero))) (.var (.succ .zero)))
+  (.let_ (.add64 (v# 2) (v# 1))
   -- [y, sb, fl, th, x, ax, ux, x]
-    (.ite (.ult (.var (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))) (.word sub))
-      (scaleIR (.var .zero) (.var (.succ .zero)))
-      (.mul64 (.ofBits64 (.iadd (.iadd (.bits64 (.var .zero))
-          (.shl (.shr (.var (.succ .zero)) 12) 52)) (.word 0x0400000000000000#64)))
+    (.ite (.ult (v# 6) (.word sub))
+      (scaleIR (v# 0) (v# 1))
+      (.mul64 (.ofBits64 (.iadd (.iadd (.bits64 (v# 0))
+          (.shl (.shr (v# 1) 12) 52)) (.word 0x0400000000000000#64)))
         (.f64 wM64))))
 
 /-- `p0`'s main path. -/
@@ -270,17 +270,17 @@ theorem e64KerIR_Eval (W : E64Words) : Ker64IR.Eval (e64KerIR W) (e64Ker W) :=
 def e64FastIRG (kerIR : Ker64IR) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   .unpack kerIR
   -- [sb, fl, th, x]
-  (.let_ (.mul64 (.var (.succ (.succ .zero))) (.f64 wE63))
+  (.let_ (.mul64 (v# 2) (.f64 wE63))
   -- [e, sb, fl, th, x]
-  (.let_ (.add64 (.var (.succ (.succ (.succ .zero))))
-      (.sub64 (.var (.succ (.succ .zero))) (.var .zero)))
+  (.let_ (.add64 (v# 3)
+      (.sub64 (v# 2) (v# 0)))
   -- [lb, e, sb, fl, th, x]
-  (.let_ (.add64 (.var (.succ (.succ (.succ (.succ .zero)))))
-      (.add64 (.var (.succ (.succ (.succ .zero)))) (.var (.succ .zero))))
+  (.let_ (.add64 (v# 4)
+      (.add64 (v# 3) (v# 1)))
   -- [ub, lb, e, sb, fl, th, x]
-    (.ite (.ult (.word 0#64) (.xor (.bits64 (.var (.succ .zero))) (.bits64 (.var .zero))))
+    (.ite (.ult (.word 0#64) (.xor (.bits64 (v# 1)) (.bits64 (v# 0))))
       (.ofBits64 (.word 0x7ff8000000000000#64))
-      (scaleIR (.var (.succ .zero)) (.var (.succ (.succ (.succ .zero)))))))))
+      (scaleIR (v# 1) (v# 3))))))
 
 theorem e64FastIRG_eval {kerIR : Ker64IR} {ker : Ker64} (hk : kerIR.Eval ker)
     (pool : Nat → Binary32) {Γ : List Ty} (x : Binary64)
@@ -292,20 +292,20 @@ theorem e64FastIRG_eval {kerIR : Ker64IR} {ker : Ker64} (hk : kerIR.Eval ker)
 
 /-- The whole program around a main path (on `x` on top of `[ax, ux, x]`), as `e64ShellG`. -/
 def e64ShellIRG (hi lo : BitVec 64) (main : Exp MainCtx .f64) : Exp [.f64] .f64 :=
-  .let_ (.bits64 (.var .zero))
-  (.let_ (.and (.var .zero) (.word 0x7fffffffffffffff#64))
+  .let_ (.bits64 (v# 0))
+  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
   -- [ax, ux, x]
-  (.ite (.ult (.var .zero) (.word 0x7ff0000000000000#64))
-    (.let_ (.ite (.ult (.var .zero) (.word wTiny64)) (.f64 wOne64)
-        (.let_ (.var (.succ (.succ .zero))) main))
+  (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
+    (.let_ (.ite (.ult (v# 0) (.word wTiny64)) (.f64 wOne64)
+        (.let_ (v# 2) main))
     -- [tm, ax, ux, x]
-      (.ite (.ult (.var (.succ .zero)) (.word hi)) (.var .zero)
-        (.ite (.ult (.var (.succ (.succ .zero))) (.word 0x8000000000000000#64))
+      (.ite (.ult (v# 1) (.word hi)) (v# 0)
+        (.ite (.ult (v# 2) (.word 0x8000000000000000#64))
           (.ofBits64 (.word 0x7ff0000000000000#64))
-          (.ite (.ult (.var (.succ (.succ .zero))) (.word lo)) (.var .zero) (.f64 0)))))
-    (.ite (.ult (.xor (.var (.succ .zero)) (.word 0x7ff0000000000000#64)) (.word 1#64))
+          (.ite (.ult (v# 2) (.word lo)) (v# 0) (.f64 0)))))
+    (.ite (.ult (.xor (v# 1) (.word 0x7ff0000000000000#64)) (.word 1#64))
       (.ofBits64 (.word 0x7ff0000000000000#64))
-      (.ite (.ult (.xor (.var (.succ .zero)) (.word 0xfff0000000000000#64)) (.word 1#64))
+      (.ite (.ult (.xor (v# 1) (.word 0xfff0000000000000#64)) (.word 1#64))
         (.f64 0)
         (.ofBits64 (.word 0x7ff8000000000000#64))))))
 
@@ -331,14 +331,14 @@ theorem e64Fn_run (W : E64Words) (name : String) (x : Binary64) :
 the context. -/
 def e64CRMainIRG (sub : BitVec 64) (kerIR : Ker64IR) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) :
     Exp MainCtx .f64 :=
-  .ite (.ult (.var (.succ (.succ .zero))) (.word sub))
+  .ite (.ult (v# 2) (.word sub))
     (.let_ (e64FastIRG kerIR)
       -- [y, x, ax, ux, x]
-      (.ite (.ult (.and (.bits64 (.var .zero)) (.word 0x7fffffffffffffff#64))
+      (.ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))
           (.word 0x7ff0000000000000#64))
-        (.var .zero)
-        (.let_ (.var (.succ (.succ (.succ .zero)))) (acc _))))
-    (.let_ (.var (.succ (.succ .zero))) (acc _))
+        (v# 0)
+        (.let_ (v# 3) (acc _))))
+    (.let_ (v# 2) (acc _))
 
 /-- An accurate path program that computes `accF` of the word on top of its context. -/
 def AccIR (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) (accF : BitVec 64 → Binary64) : Prop :=

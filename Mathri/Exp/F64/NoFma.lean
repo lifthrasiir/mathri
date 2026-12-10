@@ -12,43 +12,43 @@ open Mathri.IR Mathri.F64 Mathri.Exp2 Mathri.NoFma FloatLib.Floats
 /-- The kernel without FMA on `x` on top of the context: the tuple `(th, fl, sb)`. -/
 def efnKer64IR (En : E64enWords) : Ker64IR := fun {_} =>
   -- s: [s, x]
-  .let_ (.add64 (.mul64 (.var .zero) (.f64 En.E.wInv)) (.f64 wSH52))
+  .let_ (.add64 (.mul64 (v# 0) (.f64 En.E.wInv)) (.f64 wSH52))
   -- kd: [kd, s, x]
-  (.let_ (.sub64 (.var .zero) (.f64 wSH52))
+  (.let_ (.sub64 (v# 0) (.f64 wSH52))
   -- zh = x - kd·L2H: [zh, kd, s, x]
-  (.let_ (.sub64 (.var (.succ (.succ .zero))) (.mul64 (.var .zero) (.f64 En.wL2H)))
+  (.let_ (.sub64 (v# 2) (.mul64 (v# 0) (.f64 En.wL2H)))
   -- z = zh - kd·L2L: [z, zh, kd, s, x]
-  (.let_ (.sub64 (.var .zero) (.mul64 (.var (.succ .zero)) (.f64 En.wL2L)))
+  (.let_ (.sub64 (v# 0) (.mul64 (v# 1) (.f64 En.wL2L)))
   -- sb: [sb, z, zh, kd, s, x]
-  (.let_ (.bits64 (.var (.succ (.succ (.succ .zero)))))
+  (.let_ (.bits64 (v# 3))
   -- t0h, t0l, t1h, t1l
-  (.let_ (tabIR En.E.W.T0h (.shr (.var .zero) 6))
-  (.let_ (tabIR En.E.W.T0l (.shr (.var (.succ .zero)) 6))
-  (.let_ (tabIR En.E.W.T1h (.var (.succ (.succ .zero))))
-  (.let_ (tabIR En.E.W.T1l (.var (.succ (.succ (.succ .zero)))))
+  (.let_ (tabIR En.E.W.T0h (.shr (v# 0) 6))
+  (.let_ (tabIR En.E.W.T0l (.shr (v# 1) 6))
+  (.let_ (tabIR En.E.W.T1h (v# 2))
+  (.let_ (tabIR En.E.W.T1l (v# 3))
   -- a0 = hi(t0h, 27): [t1l, t1h, t0l, t0h, sb, z, …]
-  (.let_ (hiIR (.var (.succ (.succ (.succ .zero)))) 27)
+  (.let_ (hiIR (v# 3) 27)
   -- b0 = hi(t1h, 26)
-  (.let_ (hiIR (.var (.succ (.succ .zero))) 26)
+  (.let_ (hiIR (v# 2) 26)
   -- p: [b0, a0, t1l, t1h, t0l, t0h, …]
-  (.let_ (.mul64 (.var (.succ .zero)) (.var .zero))
+  (.let_ (.mul64 (v# 1) (v# 0))
   -- u: [p, b0, a0, t1l, t1h, t0l, t0h, …]
-  (.let_ (.add64 (.add64 (.mul64 (.var (.succ (.succ .zero))) (.sub64 (.var (.succ (.succ (.succ (.succ .zero))))) (.var (.succ .zero))))
-        (.mul64 (.sub64 (.var (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))) (.var (.succ (.succ .zero)))) (.var (.succ (.succ (.succ (.succ .zero)))))))
-      (.add64 (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))) (.var (.succ (.succ (.succ .zero))))) (.mul64 (.var (.succ (.succ (.succ (.succ (.succ .zero)))))) (.var (.succ (.succ (.succ (.succ .zero))))))))
+  (.let_ (.add64 (.add64 (.mul64 (v# 2) (.sub64 (v# 4) (v# 1)))
+        (.mul64 (.sub64 (v# 6) (v# 2)) (v# 4)))
+      (.add64 (.mul64 (v# 6) (v# 3)) (.mul64 (v# 5) (v# 4))))
   -- th: [u, p, …]
-  (.let_ (.add64 (.var (.succ .zero)) (.var .zero))
+  (.let_ (.add64 (v# 1) (v# 0))
   -- tl: [th, u, p, …]
-  (.let_ (.add64 (.sub64 (.var (.succ (.succ .zero))) (.var .zero)) (.var (.succ .zero)))
+  (.let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
   -- q: [tl, th, u, p, b0, a0, t1l, t1h, t0l, t0h, sb, z, …]
-  (.let_ (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))) (.add64 (.f64 En.E.wC2)
-      (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))) (.add64 (.f64 En.E.wC3) (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))) (.f64 En.E.wC4))))))
+  (.let_ (.mul64 (v# 11) (.add64 (.f64 En.E.wC2)
+      (.mul64 (v# 11) (.add64 (.f64 En.E.wC3) (.mul64 (v# 11) (.f64 En.E.wC4))))))
   -- tz: [q, tl, th, …, sb, z, …]
-  (.let_ (.mul64 (.var (.succ (.succ .zero))) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))))))
+  (.let_ (.mul64 (v# 2) (v# 12))
   -- [tz, q, tl, th, …, sb, …]
-  (.tcons (.var (.succ (.succ (.succ .zero))))
-    (.tcons (.add64 (.add64 (.var .zero) (.mul64 (.var .zero) (.var (.succ .zero)))) (.var (.succ (.succ .zero))))
-    (.tcons (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))))) .tnil)))))))))))))))))))
+  (.tcons (v# 3)
+    (.tcons (.add64 (.add64 (v# 0) (.mul64 (v# 0) (v# 1))) (v# 2))
+    (.tcons (v# 12) .tnil)))))))))))))))))))
 
 theorem efnKer64IR_Eval (En : E64enWords) : Ker64IR.Eval (efnKer64IR En) (efnKer64 En) := by
   intro pool Γ x ρ

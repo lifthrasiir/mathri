@@ -39,15 +39,15 @@ abbrev KCtx : List Ty := [.u32, .u32, .f32, .f32]
 /-- The whole program around a kernel in the context `[wy, wx, y, x]`. -/
 def hShellIR (ker : Exp KCtx .f32) : Exp [.f32, .f32] .f32 :=
   -- [y, x]; wx: [wx, y, x]
-  .let_ (.and (.bits (.var (.succ .zero))) (.word 0x7fffffff#32))
+  .let_ (.and (.bits (v# 1)) (.word 0x7fffffff#32))
   -- wy: [wy, wx, y, x]
-  (.let_ (.and (.bits (.var (.succ .zero))) (.word 0x7fffffff#32))
-    (.ite (.ult (.or (.iadd (.var (.succ .zero)) (.word 0x800000#32))
-        (.iadd (.var .zero) (.word 0x800000#32))) (.word 0x80000000#32))
+  (.let_ (.and (.bits (v# 1)) (.word 0x7fffffff#32))
+    (.ite (.ult (.or (.iadd (v# 1) (.word 0x800000#32))
+        (.iadd (v# 0) (.word 0x800000#32))) (.word 0x80000000#32))
       ker
-      (.ite (.ult (.xor (.var (.succ .zero)) (.word 0x7f800000#32)) (.word 1#32))
+      (.ite (.ult (.xor (v# 1) (.word 0x7f800000#32)) (.word 1#32))
         (.ofBits (.word 0x7f800000#32))
-        (.ite (.ult (.xor (.var .zero) (.word 0x7f800000#32)) (.word 1#32))
+        (.ite (.ult (.xor (v# 0) (.word 0x7f800000#32)) (.word 1#32))
           (.ofBits (.word 0x7f800000#32))
           (.ofBits (.word 0x7fc00000#32))))))
 

@@ -231,14 +231,14 @@ theorem cosPH_spec {Ch Cl : Binary32} {K : Binary32 → Binary32} {lo hi : ℚ} 
 
 /-- The Payne–Hanek path on `x` (variable 0). -/
 def cosPHIR (HI MID : List (BitVec 64)) (wCh wCl c : Nat) (cs : List Nat) : Exp [.f32] .f32 :=
-  .let_ (.bits (.var .zero))
+  .let_ (.bits (v# 0))
   (.let_ (.iadd (phGIR HI MID) (.word 0x4000000000000000#64))
-  (.let_ (.cvt (.isub (.and (.var .zero) (.word 0x7fffffffffffffff#64))
+  (.let_ (.cvt (.isub (.and (v# 0) (.word 0x7fffffffffffffff#64))
       (.word 0x4000000000000000#64)))
-  (.let_ (.fma (.var .zero) (.f32 wCh) (.mul (.var .zero) (.f32 wCl)))
+  (.let_ (.fma (v# 0) (.f32 wCh) (.mul (v# 0) (.f32 wCl)))
   (.let_ (oddPolyIR c cs)
-    (.ofBits (.xor (.bits (.var .zero))
-      (.shl (.trunc (.shr (.var (.succ (.succ (.succ .zero)))) 63)) 31)))))))
+    (.ofBits (.xor (.bits (v# 0))
+      (.shl (.trunc (.shr (v# 3) 63)) 31)))))))
 
 theorem cosPHIR_eval (pool : Nat → Binary32) (HI MID : List (BitVec 64)) (wCh wCl c : Nat)
     (cs : List Nat) (x : Binary32) :

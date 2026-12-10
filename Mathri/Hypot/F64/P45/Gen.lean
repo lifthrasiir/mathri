@@ -12,29 +12,29 @@ open Mathri.IR Mathri.Hypot Mathri.Hypot.F64 Mathri.F64 FloatLib.Floats
 /-- The kernel in the context `[wy, wx, y, x]`. -/
 def kerIR : Exp KCtx .f64 :=
   -- a = |x|: [a, wy, wx, y, x]
-  .let_ (.ofBits64 (.var (.succ .zero)))
+  .let_ (.ofBits64 (v# 1))
   -- b = |y|: [b, a, wy, wx, y, x]
-  (.let_ (.ofBits64 (.var (.succ .zero)))
+  (.let_ (.ofBits64 (v# 1))
   -- c = a < b: [c, b, a, …]
-  (.let_ (.lt64 (.var (.succ .zero)) (.var .zero))
+  (.let_ (.lt64 (v# 1) (v# 0))
   -- M: [M, c, b, a, …]
-  (.let_ (.ite (.var .zero) (.var (.succ .zero)) (.var (.succ (.succ .zero))))
+  (.let_ (.ite (v# 0) (v# 1) (v# 2))
   -- m: [m, M, c, b, a, …]
-  (.let_ (.ite (.var (.succ .zero)) (.var (.succ (.succ (.succ .zero))))
-    (.var (.succ (.succ .zero))))
+  (.let_ (.ite (v# 1) (v# 3)
+    (v# 2))
   -- the lines: [L0, m, M, …] up to [L3, L2, L1, L0, m, M, …], each through `opq64`: Clang's SLP
   -- vectorizer packs the four into vectors and doubles the latency
-  (.let_ (.opq64 <| lineIR wHA0 wHB0 (.var (.succ .zero)) (.var .zero))
-  (.let_ (.opq64 <| lineIR wHA1 wHB1 (.var (.succ (.succ .zero))) (.var (.succ .zero)))
-  (.let_ (.opq64 <| lineIR wHA2 wHB2 (.var (.succ (.succ (.succ .zero))))
-    (.var (.succ (.succ .zero))))
-  (.let_ (.opq64 <| lineIR wHA3 wHB3 (.var (.succ (.succ (.succ (.succ .zero)))))
-    (.var (.succ (.succ (.succ .zero)))))
+  (.let_ (.opq64 <| lineIR wHA0 wHB0 (v# 1) (v# 0))
+  (.let_ (.opq64 <| lineIR wHA1 wHB1 (v# 2) (v# 1))
+  (.let_ (.opq64 <| lineIR wHA2 wHB2 (v# 3)
+    (v# 2))
+  (.let_ (.opq64 <| lineIR wHA3 wHB3 (v# 4)
+    (v# 3))
   -- [q01, L3, L2, L1, L0, …], then [q23, q01, …], then [k, q23, q01, …]
-  (.let_ (maxIR (.var (.succ (.succ (.succ .zero)))) (.var (.succ (.succ .zero))))
-  (.let_ (maxIR (.var (.succ (.succ .zero))) (.var (.succ .zero)))
-  (.let_ (maxIR (.var (.succ .zero)) (.var .zero))
-    (.add64 (.var .zero) (.var .zero)))))))))))))
+  (.let_ (maxIR (v# 3) (v# 2))
+  (.let_ (maxIR (v# 2) (v# 1))
+  (.let_ (maxIR (v# 1) (v# 0))
+    (.add64 (v# 0) (v# 0)))))))))))))
 
 set_option maxRecDepth 8000 in
 theorem kerIR_eval (x y : Binary64) :

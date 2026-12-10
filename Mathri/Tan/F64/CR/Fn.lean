@@ -337,14 +337,14 @@ theorem tanFast_ok {cw : Binary64 → Binary64 × Binary64 × Binary64}
 /-- Ziv's test as a program on `[ql, q]`, inlined. -/
 def tanZivIR : Exp [.f64, .f64] .f64 :=
   -- e: [e, ql, q]
-  .let_ (.mul64 (.var (.succ .zero)) (.f64 wE60))
+  .let_ (.mul64 (v# 1) (.f64 wE60))
   -- lb: [lb, e, ql, q]
-  (.let_ (.add64 (.var (.succ (.succ .zero))) (.sub64 (.var (.succ .zero)) (.var .zero)))
+  (.let_ (.add64 (v# 2) (.sub64 (v# 1) (v# 0)))
   -- ub: [ub, lb, e, ql, q]
-  (.let_ (.add64 (.var (.succ (.succ (.succ .zero))))
-      (.add64 (.var (.succ (.succ .zero))) (.var (.succ .zero))))
-    (.ite (.ult (.word (0x0#64)) (.xor (.bits64 (.var (.succ .zero))) (.bits64 (.var .zero))))
-      (.ofBits64 (.word (0x7ff8000000000000#64))) (.var (.succ .zero)))))
+  (.let_ (.add64 (v# 3)
+      (.add64 (v# 2) (v# 1)))
+    (.ite (.ult (.word (0x0#64)) (.xor (.bits64 (v# 1)) (.bits64 (v# 0))))
+      (.ofBits64 (.word (0x7ff8000000000000#64))) (v# 1))))
 
 theorem tanZivIR_eval (q ql : Binary64) :
     tanZivIR.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons ql (.cons q .nil)) = tanZiv q ql := by
@@ -363,23 +363,23 @@ then `ql = t2 / (ch + cl)` and Ziv's test on `q + ql` (`tanZivIR`). -/
 def tanKerZIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
   -- [sl, sh, rl, rh, i]
   .unpack (.call (ps := [.u32, .f64, .f64]) "sin_cr_pair" .hot (c64FKPIR ws (Γ := []))
-    (.tcons (.var (.succ (.succ .zero))) (.tcons (.var (.succ .zero)) (.tcons (.var .zero) .tnil))))
+    (.tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) .tnil))))
   -- [cl, ch, sl, sh, rl, rh, i]
   (.unpack (Γ := .f64 :: .f64 :: .f64 :: .f64 :: .u32 :: Γ)
     (.call (ps := [.u32, .f64, .f64]) "sin_cr_pair" .hot (c64FKPIR ws (Γ := []))
-      (.tcons (.iadd (.var (.succ (.succ (.succ (.succ .zero))))) (.word 64#32))
-        (.tcons (.var (.succ (.succ (.succ .zero)))) (.tcons (.var (.succ (.succ .zero))) .tnil))))
+      (.tcons (.iadd (v# 4) (.word 64#32))
+        (.tcons (v# 3) (.tcons (v# 2) .tnil))))
   -- q: [q, cl, ch, sl, sh, …]
-  (.let_ (.div64 (.var (.succ (.succ (.succ .zero)))) (.var (.succ .zero)))
+  (.let_ (.div64 (v# 3) (v# 1))
   -- t: [t, q, cl, ch, sl, sh, …]
-  (.let_ (.fma64 (.neg64 (.var .zero)) (.var (.succ (.succ .zero))) (.var (.succ (.succ (.succ (.succ .zero))))))
+  (.let_ (.fma64 (.neg64 (v# 0)) (v# 2) (v# 4))
   -- t2: [t2, t, q, cl, ch, sl, sh, …]
-  (.let_ (.fma64 (.neg64 (.var (.succ .zero))) (.var (.succ (.succ .zero)))
-      (.add64 (.var .zero) (.var (.succ (.succ (.succ (.succ .zero)))))))
+  (.let_ (.fma64 (.neg64 (v# 1)) (v# 2)
+      (.add64 (v# 0) (v# 4)))
     (.call (ps := [.f64, .f64]) "tan_cr_ziv" .hot tanZivIR
-      (.tcons (.var (.succ (.succ .zero)))
-        (.tcons (.div64 (.var .zero) (.add64 (.var (.succ (.succ (.succ (.succ .zero)))))
-          (.var (.succ (.succ (.succ .zero)))))) .tnil)))))))
+      (.tcons (v# 2)
+        (.tcons (.div64 (v# 0) (.add64 (v# 4)
+          (v# 3))) .tnil)))))))
 
 set_option maxRecDepth 10000 in
 theorem tanKerZIR_eval (ws : List (BitVec 64)) : D1KerIR (tanKerZIR ws) (tanKerZ (c64FKP ws)) := by
@@ -404,7 +404,7 @@ def TanFastIR (fast : Exp [.u64, .u64, .f64] .f64) (F : Binary64 → Binary64) :
 /-- The fast path program for a kernel program: Cody–Waite below `2^30`, else Payne–Hanek. -/
 def tanFastIR (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) :
     Exp [.u64, .u64, .f64] .f64 :=
-  .ite (.ult (.var .zero) (.word (0x41d0000000000000#64))) (d1CWIR kerIR) (d1PHIR kerIR)
+  .ite (.ult (v# 0) (.word (0x41d0000000000000#64))) (d1CWIR kerIR) (d1PHIR kerIR)
 
 theorem tanFastIR_eval {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
     {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hk : D1KerIR kerIR ker) :
@@ -418,16 +418,16 @@ theorem tanFastIR_eval {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: 
 context holds, on top, the word of `x`. -/
 def tanCRIRG (fast : Exp [.u64, .u64, .f64] .f64) (acc : Exp [.u64, .f64, .u64, .u64, .f64] .f64) :
     Exp [.f64] .f64 :=
-  .let_ (.bits64 (.var .zero))
-  (.let_ (.and (.var .zero) (.word (0x7fffffffffffffff#64)))
-    (.ite (.ult (.var .zero) (.word (0x7ff0000000000000#64)))
-      (.ite (.ult (.var .zero) (.word (0x3e40000000000000#64)))
-        (.var (.succ (.succ .zero)))
+  .let_ (.bits64 (v# 0))
+  (.let_ (.and (v# 0) (.word (0x7fffffffffffffff#64)))
+    (.ite (.ult (v# 0) (.word (0x7ff0000000000000#64)))
+      (.ite (.ult (v# 0) (.word (0x3e40000000000000#64)))
+        (v# 2)
         (.let_ fast
-          (.ite (.ult (.and (.bits64 (.var .zero)) (.word (0x7fffffffffffffff#64)))
+          (.ite (.ult (.and (.bits64 (v# 0)) (.word (0x7fffffffffffffff#64)))
               (.word (0x7ff0000000000000#64)))
-            (.var .zero)
-            (.let_ (.var (.succ (.succ .zero))) acc))))
+            (v# 0)
+            (.let_ (v# 2) acc))))
       (.ofBits64 (.word (0x7ff8000000000000#64)))))
 
 /-- The function of a fast path and an accurate path. -/

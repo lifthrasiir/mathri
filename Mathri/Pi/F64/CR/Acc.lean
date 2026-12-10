@@ -438,7 +438,7 @@ set_option compiler.extract_closed false in
 on top of the context. -/
 def accCallP (cos : Bool) (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
   .call (ps := [.u64]) (if cos then "c64_cospi_accurate" else "c64_sinpi_accurate") .cold
-    (accIRP cos [.u64]) (.tcons (.var .zero) .tnil)
+    (accIRP cos [.u64]) (.tcons (v# 0) .tnil)
 
 /-- **The accurate path is `RN(f(x))`** (axioms `Mathri.TMD.sinpi_tmd`, `cospi_tmd`): with the word
 of a finite `x`, `2^-60 ≤ |x| < 2^52`, `|x|` not a zero of `f`, on top of the context. -/

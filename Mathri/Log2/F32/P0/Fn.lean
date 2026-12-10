@@ -29,7 +29,7 @@ def l2qTail (q1 q2 q3 : Nat) (w ll : Binary64) : Binary64 :=
 
 /-- The tail, with `w` on top of the context. -/
 def l2qTailIR (q1 q2 q3 : Nat) (ll : Exp L2Ctx .f64) : Exp L2Ctx .f64 :=
-  .fma64 (.var .zero) (.fma64 (.var .zero) (.fma64 (.var .zero) (.f64 q3) (.f64 q2)) (.f64 q1)) ll
+  .fma64 (v# 0) (.fma64 (v# 0) (.fma64 (v# 0) (.f64 q3) (.f64 q2)) (.f64 q1)) ll
 
 /-- The kernel. -/
 abbrev l2qKerF (W : L2Words) (q1 q2 q3 : Nat) : Binary32 → Binary64 := l2KerG W (l2qTail q1 q2 q3)

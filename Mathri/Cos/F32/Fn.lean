@@ -35,8 +35,8 @@ def _root_.Mathri.Sin.PHParams.okCos (Q : PHParams) (P : CosCWParams) : Bool :=
 
 /-- The whole program. -/
 def cosFullIR (P : CosCWParams) (K : KParams) (Q : PHParams) (lo : ℚ) : Exp [.f32] .f32 :=
-  .ite (.ult (.and (.bits (.var .zero)) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
-    (.ite (.lt (.abs (.var .zero)) (.f32 Q.wM))
+  .ite (.ult (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
+    (.ite (.lt (.abs (v# 0)) (.f32 Q.wM))
       (cosCWIR P.wIP P.wH P.wSH P.wTWO P.wNONE P.wQ1 P.wQ2 P.wQ3 K.c K.cs)
       (cosPHIR (phHI lo Q.bmin) (phMID lo Q.bmin) Q.wCh Q.wCl K.c K.cs))
     (.ofBits (.word 0x7fc00000#32))

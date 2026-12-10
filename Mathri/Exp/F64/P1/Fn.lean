@@ -64,28 +64,28 @@ def efP1F (V : Ef64P1Words) (x : Binary64) : Binary64 :=
 /-- The fast path on `x` (variable 0). -/
 def efP1FastIR (V : Ef64P1Words) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- s: [s, x]
-  .let_ (.fma64 (.var .zero) (.f64 V.wInv) (.f64 wSH52))
+  .let_ (.fma64 (v# 0) (.f64 V.wInv) (.f64 wSH52))
   -- n: [n, s, x]
-  (.let_ (.sub64 (.var .zero) (.f64 wSH52))
+  (.let_ (.sub64 (v# 0) (.f64 wSH52))
   -- zh: [zh, n, s, x]
-  (.let_ (.fma64 (.neg64 (.var .zero)) (.f64 V.wL2H) (.var (.succ (.succ .zero))))
+  (.let_ (.fma64 (.neg64 (v# 0)) (.f64 V.wL2H) (v# 2))
   -- z: [z, zh, n, s, x]
-  (.let_ (.fma64 (.neg64 (.var (.succ .zero))) (.f64 V.wL2L) (.var .zero))
+  (.let_ (.fma64 (.neg64 (v# 1)) (.f64 V.wL2L) (v# 0))
   -- sb: [sb, z, zh, n, s, x]
-  (.let_ (.bits64 (.var (.succ (.succ (.succ .zero)))))
+  (.let_ (.bits64 (v# 3))
   -- t: [t, sb, z, zh, n, s, x]
-  (.let_ (.ofBits64 (.iadd (.table V.T (.trunc (.var .zero))) (.shl (.shr (.var .zero) 8) 52)))
+  (.let_ (.ofBits64 (.iadd (.table V.T (.trunc (v# 0))) (.shl (.shr (v# 0) 8) 52)))
   -- q: [q, t, sb, z, …]
-  (.let_ (.fma64 (.var (.succ (.succ .zero)))
-      (.fma64 (.var (.succ (.succ .zero)))
-        (.fma64 (.var (.succ (.succ .zero))) (.f64 V.E.wC4) (.f64 V.E.wC3)) (.f64 V.E.wC2))
+  (.let_ (.fma64 (v# 2)
+      (.fma64 (v# 2)
+        (.fma64 (v# 2) (.f64 V.E.wC4) (.f64 V.E.wC3)) (.f64 V.E.wC2))
       (.f64 wOne64))
-    (.fma64 (.var (.succ .zero)) (.mul64 (.var (.succ (.succ (.succ .zero)))) (.var .zero))
-      (.var (.succ .zero)))))))))
+    (.fma64 (v# 1) (.mul64 (v# 3) (v# 0))
+      (v# 1))))))))
 
 /-- The whole program. -/
 def efP1IR (V : Ef64P1Words) : Exp [.f64] .f64 :=
-  .ite (.ult (.and (.bits64 (.var .zero)) (.word 0x7fffffffffffffff#64)) (.word wP1E))
+  .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word wP1E))
     (efP1FastIR V) (e64ShellIRG wHiE64 wLoE64 (e64MainIRG wSubE64 (efKer64IR V.E)))
 
 /-- The function an instance names. -/

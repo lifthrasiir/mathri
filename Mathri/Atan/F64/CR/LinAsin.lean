@@ -145,12 +145,12 @@ theorem acosAccIR_eval (pool : ℕ → FloatLib.Floats.Binary32) {D : ArcAccData
 set_option compiler.extract_closed false in
 /-- The accurate path of `asin` as the cold C function `asin_accurate`. -/
 def asinAccCall (D : ArcAccData) (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
-  .call (ps := [.u64]) "asin_accurate" .cold (asinAccIR D [.u64]) (.tcons (.var .zero) .tnil)
+  .call (ps := [.u64]) "asin_accurate" .cold (asinAccIR D [.u64]) (.tcons (v# 0) .tnil)
 
 set_option compiler.extract_closed false in
 /-- The accurate path of `acos` as the cold C function `acos_accurate`. -/
 def acosAccCall (D : ArcAccData) (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
-  .call (ps := [.u64]) "acos_accurate" .cold (acosAccIR D [.u64]) (.tcons (.var .zero) .tnil)
+  .call (ps := [.u64]) "acos_accurate" .cold (acosAccIR D [.u64]) (.tcons (v# 0) .tnil)
 
 theorem asinAccCall_eval (pool : ℕ → FloatLib.Floats.Binary32) {D : ArcAccData} (hD : ArcLinOK D = true)
     {Γ : List Ty} (ρ : Env Γ) {w : BitVec 64} (hP : ArcPreAsin D w.toNat) :

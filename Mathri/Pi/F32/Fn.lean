@@ -64,7 +64,7 @@ def pfF (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVec 32)) (x : Bina
 /-- The value, with the index at variable 0 and `t` at variable 1. -/
 def pfValIR {Γ : List Ty} (W : CRWords) : PiFn → Exp (.u32 :: .f64 :: Γ) .f64
   | .sin => crKerIR W
-  | .cos => .let_ (.var (.succ .zero)) (.let_ (.iadd (.var (.succ .zero)) (.word 64#32)) (crKerIR W))
+  | .cos => .let_ (v# 1) (.let_ (.iadd (v# 1) (.word 64#32)) (crKerIR W))
   | .tan => tfQIR W
 
 theorem pfValIR_eval {Γ : List Ty} (pool : Nat → Binary32) (W : CRWords) (fn : PiFn)
@@ -74,10 +74,10 @@ theorem pfValIR_eval {Γ : List Ty} (pool : Nat → Binary32) (W : CRWords) (fn 
 
 /-- The positive path before the exceptions, in the context `[ax, ux, x]`. -/
 def pfMainIR (W : CRWords) (fn : PiFn) : Exp [.u32, .u32, .f32] .f32 :=
-  .let_ (.mul64 (.ext (.abs (.var (.succ (.succ .zero))))) (.f64 w128))
-  (.let_ (.add64 (.var .zero) (.f64 wC))
-  (.let_ (.sub64 (.var (.succ .zero)) (.sub64 (.var .zero) (.f64 wC)))
-  (.let_ (.trunc (.bits64 (.var (.succ .zero))))
+  .let_ (.mul64 (.ext (.abs (v# 2))) (.f64 w128))
+  (.let_ (.add64 (v# 0) (.f64 wC))
+  (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wC)))
+  (.let_ (.trunc (.bits64 (v# 1)))
     (.rnd (pfValIR W fn)))))
 
 theorem pfMainIR_eval (W : CRWords) (fn : PiFn) (ax ux : BitVec 32) (x : Binary32) :
@@ -90,21 +90,21 @@ theorem pfMainIR_eval (W : CRWords) (fn : PiFn) (ax ux : BitVec 32) (x : Binary3
 /-- The sign of `x` on `d`, in the context `[ax, ux, x]`. -/
 def pfSignIR : PiFn → Exp [.u32, .u32, .f32] .f32 → Exp [.u32, .u32, .f32] .f32
   | .cos, d => d
-  | .sin, d => .ofBits (.xor (.bits d) (.and (.var (.succ .zero)) (.word 0x80000000#32)))
-  | .tan, d => .ofBits (.xor (.bits d) (.and (.var (.succ .zero)) (.word 0x80000000#32)))
+  | .sin, d => .ofBits (.xor (.bits d) (.and (v# 1) (.word 0x80000000#32)))
+  | .tan, d => .ofBits (.xor (.bits d) (.and (v# 1) (.word 0x80000000#32)))
 
 /-- The result on an even integer, in the context `[ax, ux, x]`. -/
 def pfBigIR : PiFn → Exp [.u32, .u32, .f32] .f32
   | .cos => .f32 0x3f800000
-  | .sin => .ofBits (.and (.var (.succ .zero)) (.word 0x80000000#32))
-  | .tan => .ofBits (.and (.var (.succ .zero)) (.word 0x80000000#32))
+  | .sin => .ofBits (.and (v# 1) (.word 0x80000000#32))
+  | .tan => .ofBits (.and (v# 1) (.word 0x80000000#32))
 
 /-- The whole program, with the exceptions `ex`. -/
 def pfIR (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVec 32)) : Exp [.f32] .f32 :=
-  .let_ (.bits (.var .zero))
-  (.let_ (.and (.var .zero) (.word 0x7fffffff#32))
-    (.ite (.ult (.var .zero) (.word 0x7f800000#32))
-      (.ite (.lt (.abs (.var (.succ (.succ .zero)))) (.f32 0x4b800000))
+  .let_ (.bits (v# 0))
+  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+    (.ite (.ult (v# 0) (.word 0x7f800000#32))
+      (.ite (.lt (.abs (v# 2)) (.f32 0x4b800000))
         (pfSignIR fn (crCosExIR ex (pfMainIR W fn)))
         (pfBigIR fn))
       (.ofBits (.word 0x7fc00000#32))))

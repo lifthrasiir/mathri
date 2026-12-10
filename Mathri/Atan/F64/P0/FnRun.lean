@@ -84,13 +84,13 @@ theorem a64AtanKVIR_eval (W : A64Words) (a : Binary64) (ρ : Env Γ) :
   unfold a64AtanKVIR a64AtanK
   rw [a64unpack_eval, a64unpack_eval]
   by_cases h : (bits64 a).toNat < wOne64 + 1
-  · have hc : (Exp.ult (Γ := .f64 :: Γ) (Exp.bits64 (Exp.var Var.zero))
+  · have hc : (Exp.ult (Γ := .f64 :: Γ) (Exp.bits64 (v# 0))
       (Exp.word 0x3ff0000000000001#64)).evalP pool (Env.cons a ρ) = true := decide_eq_true h
     rw [ite_eq_left h, a64ite_T pool hc]
     rw [a64KerIR_eval, a64let_eval, a64let_eval]
     iteT h
     exact a64SumIR_eval pool _ _ rfl
-  · have hc : (Exp.ult (Γ := .f64 :: Γ) (Exp.bits64 (Exp.var Var.zero))
+  · have hc : (Exp.ult (Γ := .f64 :: Γ) (Exp.bits64 (v# 0))
       (Exp.word 0x3ff0000000000001#64)).evalP pool (Env.cons a ρ) = false := decide_eq_false h
     rw [ite_eq_right h, a64ite_F pool hc, a64DivSIR_eval (fm := fm)]
     rw [a64KerIR_eval, a64let_eval, a64let_eval]

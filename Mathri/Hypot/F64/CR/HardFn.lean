@@ -16,26 +16,26 @@ def sigIR {Γ : List Ty} (w : Exp Γ .u64) : Exp Γ .u64 :=
 /-- The midpoint test, of the parameters `[X, Y, lo, hi]`. -/
 def hardIR : Exp [.f64, .f64, .f64, .f64] .f64 :=
   -- [hi, lo, Y, X]; wX: [wX, hi, lo, Y, X]
-  .let_ (.bits64 (.var (.succ (.succ (.succ .zero)))))
+  .let_ (.bits64 (v# 3))
   -- wY: [wY, wX, hi, lo, Y, X]
-  (.let_ (.bits64 (.var (.succ (.succ (.succ .zero)))))
+  (.let_ (.bits64 (v# 3))
   -- wc: [wc, wY, wX, hi, lo, Y, X]
-  (.let_ (.bits64 (.var (.succ (.succ (.succ .zero)))))
+  (.let_ (.bits64 (v# 3))
   -- sc: [sc, wc, wY, wX, hi, lo, Y, X]
-  (.let_ (sigIR (.var .zero))
+  (.let_ (sigIR (v# 0))
   -- N = (2·sc + 1)·(dc + 1): [N, sc, wc, wY, wX, hi, lo, Y, X]
-  (.let_ (.imul (.iadd (.iadd (.var .zero) (.var .zero)) (.word 1#64))
-      (.iadd (.isub (.shr (.var (.succ .zero)) 52) (.shr (.var (.succ (.succ (.succ .zero)))) 52)) (.word 1#64)))
+  (.let_ (.imul (.iadd (.iadd (v# 0) (v# 0)) (.word 1#64))
+      (.iadd (.isub (.shr (v# 1) 52) (.shr (v# 3) 52)) (.word 1#64)))
   -- D: [D, N, sc, wc, wY, wX, hi, lo, Y, X]
   (.let_ (.iadd
       (.imul
-        (.isub (.imul (.imul (.word 4#64) (sigIR (.var (.succ (.succ (.succ (.succ .zero))))))) (sigIR (.var (.succ (.succ (.succ (.succ .zero)))))))
-          (.imul (.var .zero) (.var .zero)))
-        (.table T4 (.trunc (.isub (.shr (.var (.succ (.succ (.succ (.succ .zero))))) 52) (.shr (.var (.succ (.succ (.succ .zero)))) 52)))))
-      (.imul (.imul (.word 4#64) (sigIR (.var (.succ (.succ (.succ .zero)))))) (sigIR (.var (.succ (.succ (.succ .zero)))))))
-    (.ite (.ult (.var .zero) (.word 1#64))
-      (.add64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))) (.ofBits64 (.shl (.isub (.shr (.var (.succ (.succ (.succ .zero)))) 52) (.word 53#64)) 52)))
-      (.ite (.ult (.var .zero) (.word 0x8000000000000000#64)) (.var (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))))))
+        (.isub (.imul (.imul (.word 4#64) (sigIR (v# 4))) (sigIR (v# 4)))
+          (.imul (v# 0) (v# 0)))
+        (.table T4 (.trunc (.isub (.shr (v# 4) 52) (.shr (v# 3) 52)))))
+      (.imul (.imul (.word 4#64) (sigIR (v# 3))) (sigIR (v# 3))))
+    (.ite (.ult (v# 0) (.word 1#64))
+      (.add64 (v# 7) (.ofBits64 (.shl (.isub (.shr (v# 3) 52) (.word 53#64)) 52)))
+      (.ite (.ult (v# 0) (.word 0x8000000000000000#64)) (v# 6) (v# 7))))))))
 
 theorem hardIR_eval (X Y lo hi : Binary64) :
     hardIR.evalP (fun w => ExecFloat.Binary.ofNatBits w)

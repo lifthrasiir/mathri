@@ -271,22 +271,22 @@ theorem tanG_spec {cw : Binary64 → Binary64 × Binary64 × Binary64}
 def tanKerIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
   -- [sl, sh, rl, rh, i]
   .unpack (.call (ps := [.u32, .f64, .f64]) "sin_cr_pair" .hot (c64FKPIR ws (Γ := []))
-    (.tcons (.var (.succ (.succ .zero))) (.tcons (.var (.succ .zero)) (.tcons (.var .zero) .tnil))))
+    (.tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) .tnil))))
   -- [cl, ch, sl, sh, rl, rh, i]
   (.unpack (Γ := .f64 :: .f64 :: .f64 :: .f64 :: .u32 :: Γ)
     (.call (ps := [.u32, .f64, .f64]) "sin_cr_pair" .hot (c64FKPIR ws (Γ := []))
-      (.tcons (.iadd (.var (.succ (.succ (.succ (.succ .zero))))) (.word 64#32))
-        (.tcons (.var (.succ (.succ (.succ .zero)))) (.tcons (.var (.succ (.succ .zero))) .tnil))))
+      (.tcons (.iadd (v# 4) (.word 64#32))
+        (.tcons (v# 3) (.tcons (v# 2) .tnil))))
   -- q: [q, cl, ch, sl, sh, …]
-  (.let_ (.div64 (.var (.succ (.succ (.succ .zero)))) (.var (.succ .zero)))
+  (.let_ (.div64 (v# 3) (v# 1))
   -- t: [t, q, cl, ch, sl, sh, …]
-  (.let_ (.fma64 (.neg64 (.var .zero)) (.var (.succ (.succ .zero))) (.var (.succ (.succ (.succ (.succ .zero))))))
+  (.let_ (.fma64 (.neg64 (v# 0)) (v# 2) (v# 4))
   -- t2: [t2, t, q, cl, ch, sl, sh, …]
-  (.let_ (.fma64 (.neg64 (.var (.succ .zero))) (.var (.succ (.succ .zero)))
-      (.add64 (.var .zero) (.var (.succ (.succ (.succ (.succ .zero)))))))
-    (.add64 (.var (.succ (.succ .zero)))
-      (.div64 (.var .zero) (.add64 (.var (.succ (.succ (.succ (.succ .zero)))))
-        (.var (.succ (.succ (.succ .zero)))))))))))
+  (.let_ (.fma64 (.neg64 (v# 1)) (v# 2)
+      (.add64 (v# 0) (v# 4)))
+    (.add64 (v# 2)
+      (.div64 (v# 0) (.add64 (v# 4)
+        (v# 3))))))))
 
 set_option maxRecDepth 10000 in
 theorem tanKerIR_eval (ws : List (BitVec 64)) : D1KerIR (tanKerIR ws) (tanKer (c64FKP ws)) := by

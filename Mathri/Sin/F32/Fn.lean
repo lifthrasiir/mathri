@@ -59,8 +59,8 @@ def PHParams.ok (Q : PHParams) (P : CWParams) : Bool :=
 
 /-- The whole program. -/
 def sinFullIR (P : CWParams) (K : KParams) (Q : PHParams) (lo : ℚ) : Exp [.f32] .f32 :=
-  .ite (.ult (.and (.bits (.var .zero)) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
-    (.ite (.lt (.abs (.var .zero)) (.f32 Q.wM))
+  .ite (.ult (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
+    (.ite (.lt (.abs (v# 0)) (.f32 Q.wM))
       (sinCWIR P.wT P.wIP P.wSH P.wP1 P.wP2 P.wP3 K.c K.cs)
       (sinPHIR (phHI lo Q.bmin) (phMID lo Q.bmin) Q.wCh Q.wCl K.c K.cs))
     (.ofBits (.word 0x7fc00000#32))

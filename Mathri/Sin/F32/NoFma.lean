@@ -34,7 +34,7 @@ def sinfBody : Exp [.f32] .f32 := crIR Mathri.Sin.F32.CR.Gen.W.noEx
 
 /-- The function `name` whose C body calls the shared function `helper`, always inlined. -/
 def callFn (name helper : String) (body : Exp [.f32] .f32) : Fn1 :=
-  ⟨name, .call (ps := [.f32]) helper .hot body (.tcons (.var .zero) .tnil)⟩
+  ⟨name, .call (ps := [.f32]) helper .hot body (.tcons (v# 0) .tnil)⟩
 
 theorem callFn_run (name helper : String) (body : Exp [.f32] .f32) (x : Binary32) :
     (callFn name helper body).run x = (⟨name, body⟩ : Fn1).run x := rfl

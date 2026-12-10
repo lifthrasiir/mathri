@@ -24,14 +24,14 @@ open Mathri.Sin Mathri.F32 Mathri.IR Mathri.Kernel Mathri.Real FloatLib.Floats
 def cosQIR (wIP wP1 wP2 wP3 wMH wONE sc : Nat) (scs : List Nat) (cc : Nat)
     (ccs : List Nat) : Exp [.f32] .f32 :=
   let wSH := 0x4B400001
-  .let_ (.fma (.var .zero) (.f32 wIP) (.f32 wSH))
-  (.let_ (.sub (.var .zero) (.f32 wSH))
-  (.let_ (.fma (.var .zero) (.f32 wP1) (.var (.succ (.succ .zero))))
-  (.let_ (.mul (.var (.succ .zero)) (.f32 wP2))
-  (.let_ (.fma (.var (.succ (.succ .zero))) (.f32 wP3) (.fma (.var (.succ (.succ .zero))) (.f32 wP2) (.neg (.var .zero))))
-  (.let_ (.sub (.var (.succ (.succ .zero))) (.var (.succ .zero)))
-  (.let_ (.sub (.sub (.sub (.var (.succ (.succ (.succ .zero)))) (.var .zero)) (.var (.succ (.succ .zero)))) (.var (.succ .zero)))
-  (.let_ (.bits (.var (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))
+  .let_ (.fma (v# 0) (.f32 wIP) (.f32 wSH))
+  (.let_ (.sub (v# 0) (.f32 wSH))
+  (.let_ (.fma (v# 0) (.f32 wP1) (v# 2))
+  (.let_ (.mul (v# 1) (.f32 wP2))
+  (.let_ (.fma (v# 2) (.f32 wP3) (.fma (v# 2) (.f32 wP2) (.neg (v# 0))))
+  (.let_ (.sub (v# 2) (v# 1))
+  (.let_ (.sub (.sub (.sub (v# 3) (v# 0)) (v# 2)) (v# 1))
+  (.let_ (.bits (v# 6))
     (sinQKIR wMH wONE sc scs cc ccs))))))))
 
 theorem cosQIR_eval (pool : Nat → Binary32) (wIP wP1 wP2 wP3 wMH wONE sc : Nat)
@@ -165,19 +165,19 @@ theorem cosQIR_spec (P : QParams) (name : String) (hP : P.ok = true) (hC : P.cos
 `(G >> 62) + 1` in place of the one that carries the sign of `x`. -/
 def cosQPHIR (HI MID : List (BitVec 64)) (wCh wCl wMH wONE sc : Nat) (scs : List Nat) (cc : Nat)
     (ccs : List Nat) : Exp [.f32] .f32 :=
-  .let_ (.bits (.var .zero))
+  .let_ (.bits (v# 0))
   (.let_ (.isub (phGIR HI MID) (.word 0x2000000000000000#64))
-  (.let_ (.isub (.and (.var .zero) (.word 0x3fffffffffffffff#64)) (.word 0x2000000000000000#64))
-  (.let_ (.and (.var .zero) (.word 0x1fffffffff#64))
-  (.let_ (.cvt (.isub (.var (.succ .zero)) (.var .zero)))
-  (.let_ (.cvt (.isub (.var (.succ .zero)) (.and (.var (.succ (.succ .zero))) (.word 0x1fff#64))))
-  (.let_ (.cvt (.and (.var (.succ (.succ (.succ .zero)))) (.word 0x1fff#64)))
-  (.let_ (.add (.var (.succ (.succ .zero))) (.var (.succ .zero)))
-  (.let_ (.add (.sub (.var (.succ (.succ .zero))) (.sub (.var .zero) (.var (.succ (.succ (.succ .zero)))))) (.var (.succ .zero)))
-  (.let_ (.fma (.var (.succ .zero)) (.f32 wCl) (.mul (.var .zero) (.f32 wCh)))
-  (.let_ (.fma (.var (.succ (.succ .zero))) (.f32 wCh) (.var .zero))
-  (.let_ (.add (.fma (.var (.succ (.succ (.succ .zero)))) (.f32 wCh) (.neg (.var .zero))) (.var (.succ .zero)))
-  (.let_ (.iadd (.trunc (.shr (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))) 62)) (.word 1#32))
+  (.let_ (.isub (.and (v# 0) (.word 0x3fffffffffffffff#64)) (.word 0x2000000000000000#64))
+  (.let_ (.and (v# 0) (.word 0x1fffffffff#64))
+  (.let_ (.cvt (.isub (v# 1) (v# 0)))
+  (.let_ (.cvt (.isub (v# 1) (.and (v# 2) (.word 0x1fff#64))))
+  (.let_ (.cvt (.and (v# 3) (.word 0x1fff#64)))
+  (.let_ (.add (v# 2) (v# 1))
+  (.let_ (.add (.sub (v# 2) (.sub (v# 0) (v# 3))) (v# 1))
+  (.let_ (.fma (v# 1) (.f32 wCl) (.mul (v# 0) (.f32 wCh)))
+  (.let_ (.fma (v# 2) (.f32 wCh) (v# 0))
+  (.let_ (.add (.fma (v# 3) (.f32 wCh) (.neg (v# 0))) (v# 1))
+  (.let_ (.iadd (.trunc (.shr (v# 10) 62)) (.word 1#32))
     (sinQKIR wMH wONE sc scs cc ccs)))))))))))))
 
 theorem cosQPHIR_eval (pool : Nat → Binary32) (HI MID : List (BitVec 64))
@@ -196,8 +196,8 @@ def _root_.Mathri.Sin.QPHParams.cosOK (R : QPHParams) : Bool :=
 
 /-- The whole program. -/
 def cosQFullIR (P : QParams) (R : QPHParams) : Exp [.f32] .f32 :=
-  .ite (.ult (.and (.bits (.var .zero)) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
-    (.ite (.lt (.abs (.var .zero)) (.f32 R.wM))
+  .ite (.ult (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
+    (.ite (.lt (.abs (v# 0)) (.f32 R.wM))
       (cosQIR P.wIP P.wP1 P.wP2 P.wP3 P.wMH P.wONE P.sc P.scs P.cc P.ccs)
       (cosQPHIR (phHI P.lo R.bmin) (phMID P.lo R.bmin) R.wCh R.wCl P.wMH P.wONE P.sc P.scs P.cc
         P.ccs))

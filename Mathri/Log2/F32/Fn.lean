@@ -98,10 +98,10 @@ def l2TabIR {Γ : List Ty} (T : List (BitVec 64)) (i : Exp Γ .u64) : Exp Γ .f6
 
 /-- `p`, with `w` on top of the context. -/
 def l2PolyIR (W : L2Words) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
-  .mul64 (.var .zero) (.add64 (.f64 W.wC1) (.mul64 (.var .zero) (.add64 (.f64 W.wC2)
-    (.mul64 (.var .zero) (.add64 (.f64 W.wC3) (.mul64 (.var .zero) (.add64 (.f64 W.wC4)
-      (.mul64 (.var .zero) (.add64 (.f64 W.wC5) (.mul64 (.var .zero) (.add64 (.f64 W.wC6)
-        (.mul64 (.var .zero) (.f64 W.wC7)))))))))))))
+  .mul64 (v# 0) (.add64 (.f64 W.wC1) (.mul64 (v# 0) (.add64 (.f64 W.wC2)
+    (.mul64 (v# 0) (.add64 (.f64 W.wC3) (.mul64 (v# 0) (.add64 (.f64 W.wC4)
+      (.mul64 (v# 0) (.add64 (.f64 W.wC5) (.mul64 (v# 0) (.add64 (.f64 W.wC6)
+        (.mul64 (v# 0) (.f64 W.wC7)))))))))))))
 
 /-- The context of the kernel's tail: `[w, iw, kk, u, ix, ux, x]`. -/
 abbrev L2Ctx : List Ty := [.f64, .u64, .u64, .u64, .u64, .u32, .f32]
@@ -110,23 +110,23 @@ abbrev L2Ctx : List Ty := [.f64, .u64, .u64, .u64, .u64, .u32, .f32]
 the context, `ll` the expression of `Ll[i]`). -/
 def l2KerIRG (W : L2Words) (tl : Exp L2Ctx .f64 → Exp L2Ctx .f64) : Exp [.u32, .f32] .f64 :=
   -- ix: [ux, x]
-  .let_ (.bits64 (.ext (.var (.succ .zero))))
+  .let_ (.bits64 (.ext (v# 1)))
   -- u: [ix, ux, x]
-  (.let_ (.iadd (.var .zero) (.word wAdd))
+  (.let_ (.iadd (v# 0) (.word wAdd))
   -- kk: [u, ix, ux, x]
-  (.let_ (.shr (.var .zero) 52)
+  (.let_ (.shr (v# 0) 52)
   -- iw: [kk, u, ix, ux, x]
-  (.let_ (.shr (.var (.succ .zero)) 45)
+  (.let_ (.shr (v# 1) 45)
   -- w: [iw, kk, u, ix, ux, x]
   (.let_ (.sub64 (.mul64
-      (.ofBits64 (.iadd (.isub (.var (.succ (.succ (.succ .zero)))) (.shl (.var (.succ .zero)) 52))
+      (.ofBits64 (.iadd (.isub (v# 3) (.shl (v# 1) 52))
         (.word 0x4000000000000000#64)))
-      (l2TabIR W.R (.var .zero))) (.f64 wOne))
+      (l2TabIR W.R (v# 0))) (.f64 wOne))
   -- [w, iw, kk, u, ix, ux, x]
     (.add64
-      (.add64 (.sub64 (.cvt64 (.var (.succ (.succ .zero)))) (.f64 w1024))
-        (l2TabIR W.Lh (.var (.succ .zero))))
-      (tl (l2TabIR W.Ll (.var (.succ .zero)))))))))
+      (.add64 (.sub64 (.cvt64 (v# 2)) (.f64 w1024))
+        (l2TabIR W.Lh (v# 1)))
+      (tl (l2TabIR W.Ll (v# 1))))))))
 
 /-- The tail `p + Ll`. -/
 def l2PolyTailIR (W : L2Words) (ll : Exp L2Ctx .f64) : Exp L2Ctx .f64 := .add64 (l2PolyIR W) ll
@@ -136,12 +136,12 @@ abbrev l2KerIR (W : L2Words) : Exp [.u32, .f32] .f64 := l2KerIRG W (l2PolyTailIR
 
 /-- The whole program around a kernel in the context `[ux, x]`. -/
 def l2ShellIR (ker : Exp [.u32, .f32] .f64) (ex : List (BitVec 32 × BitVec 32)) : Exp [.f32] .f32 :=
-  .let_ (.bits (.var .zero))
-  (.ite (.ult (.isub (.var .zero) (.word 1#32)) (.word 0x7f7fffff#32))
+  .let_ (.bits (v# 0))
+  (.ite (.ult (.isub (v# 0) (.word 1#32)) (.word 0x7f7fffff#32))
     (Mathri.Exp2.e2ExIR ex (.rnd ker))
-    (.ite (.ult (.and (.var .zero) (.word 0x7fffffff#32)) (.word 1#32))
+    (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 1#32))
       (.ofBits (.word 0xff800000#32))
-      (.ite (.ult (.xor (.var .zero) (.word 0x7f800000#32)) (.word 1#32))
+      (.ite (.ult (.xor (v# 0) (.word 0x7f800000#32)) (.word 1#32))
         (.ofBits (.word 0x7f800000#32))
         (.ofBits (.word 0x7fc00000#32)))))
 

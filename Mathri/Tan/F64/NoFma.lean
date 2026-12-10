@@ -180,20 +180,20 @@ theorem nfTanG_spec {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {p 
 def nfTanKerIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
   -- [sl, sh, rl, rh, i]
   .unpack (.call (ps := [.u32, .f64, .f64]) "sin_nf_pair" .hot (nfCRKPIR ws (Γ := []))
-    (.tcons (.var (.succ (.succ .zero))) (.tcons (.var (.succ .zero)) (.tcons (.var .zero) .tnil))))
+    (.tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) .tnil))))
   -- [cl, ch, sl, sh, rl, rh, i]
   (.unpack (Γ := .f64 :: .f64 :: .f64 :: .f64 :: .u32 :: Γ)
     (.call (ps := [.u32, .f64, .f64]) "sin_nf_pair" .hot (nfCRKPIR ws (Γ := []))
-      (.tcons (.iadd (.var (.succ (.succ (.succ (.succ .zero))))) (.word 64#32))
-        (.tcons (.var (.succ (.succ (.succ .zero)))) (.tcons (.var (.succ (.succ .zero))) .tnil))))
-    (.let_ (.div64 (.var (.succ (.succ (.succ .zero)))) (.var (.succ .zero)))
-    (.let_ (.ofBits64 (.shl (.shr (.bits64 (.var (.succ (.succ .zero)))) 27) 27))
-    (.let_ (.ofBits64 (.shl (.shr (.bits64 (.var (.succ .zero))) 26) 26))
-    (.let_ (.mul64 (.var (.succ .zero)) (.var .zero))
-    (.let_ (.add64 (.mul64 (.var (.succ (.succ .zero))) (.sub64 (.var (.succ (.succ (.succ .zero)))) (.var (.succ .zero)))) (.mul64 (.sub64 (.var (.succ (.succ (.succ (.succ (.succ .zero)))))) (.var (.succ (.succ .zero)))) (.var (.succ (.succ (.succ .zero))))))
-    (.let_ (.sub64 (.sub64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))) (.var (.succ .zero))) (.var .zero))
-    (.let_ (.sub64 (.add64 (.var .zero) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))) (.mul64 (.var (.succ (.succ (.succ (.succ (.succ .zero)))))) (.var (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))
-      (.add64 (.var (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))) (.div64 (.var .zero) (.add64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))))))))))
+      (.tcons (.iadd (v# 4) (.word 64#32))
+        (.tcons (v# 3) (.tcons (v# 2) .tnil))))
+    (.let_ (.div64 (v# 3) (v# 1))
+    (.let_ (.ofBits64 (.shl (.shr (.bits64 (v# 2)) 27) 27))
+    (.let_ (.ofBits64 (.shl (.shr (.bits64 (v# 1)) 26) 26))
+    (.let_ (.mul64 (v# 1) (v# 0))
+    (.let_ (.add64 (.mul64 (v# 2) (.sub64 (v# 3) (v# 1))) (.mul64 (.sub64 (v# 5) (v# 2)) (v# 3)))
+    (.let_ (.sub64 (.sub64 (v# 8) (v# 1)) (v# 0))
+    (.let_ (.sub64 (.add64 (v# 0) (v# 8)) (.mul64 (v# 5) (v# 6)))
+      (.add64 (v# 6) (.div64 (v# 0) (.add64 (v# 8) (v# 7))))))))))))
 
 set_option maxRecDepth 100000 in
 theorem nfTanKerIR_eval (ws : List (BitVec 64)) : D1KerIR (nfTanKerIR ws) (nfTanKer (nfCRKP ws)) := by

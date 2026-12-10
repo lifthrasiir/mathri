@@ -161,14 +161,14 @@ theorem accIR_eval (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} (ρ 
 on `accIR` itself the kernel would unfold the whole program to check it. -/
 theorem call_top (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} {t : Ty} (name : String) (h : Inline)
     (body : Exp [.u64] t) (w : BitVec 64) (ρ : Env Γ) :
-    (Exp.call (ps := [.u64]) name h body (.tcons (.var .zero) .tnil)).evalP pool (.cons w ρ) =
+    (Exp.call (ps := [.u64]) name h body (.tcons (v# 0) .tnil)).evalP pool (.cons w ρ) =
       body.evalP pool (.cons w .nil) := rfl
 
 set_option compiler.extract_closed false in
 /-- The accurate path as the C function `c64_accurate`, on the word on top of the context. It is
 cold: it runs for one input in thousands, and inlined it would only weigh on the fast path. -/
 def accCall (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
-  .call (ps := [.u64]) "c64_accurate" .cold (accIR [.u64]) (.tcons (.var .zero) .tnil)
+  .call (ps := [.u64]) "c64_accurate" .cold (accIR [.u64]) (.tcons (v# 0) .tnil)
 
 theorem accCall_near (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} (ρ : Env (.u64 :: Γ))
     {x : Binary64} (hw : ρ.word 0 = BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) (hx : Fin64 x)

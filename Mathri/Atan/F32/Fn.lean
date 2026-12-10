@@ -124,71 +124,71 @@ abbrev acosfF (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) : Binary32 → 
 
 /-- `|atan|`, in a context `[ax, …]`. -/
 def atanKerIR (W : AtWords) {Γ : List Ty} : Exp (.u32 :: Γ) .f64 :=
-  .let_ (.ext (.ofBits (.var .zero)))
-  (.ite (.ult (.var (.succ .zero)) (.word 0x3f800001#32))
-    (.let_ (.var .zero) (atKIR W))
-    (.sub64 (.f64 wPI2) (.let_ (.div64 (.f64 wOne) (.var .zero)) (atKIR W))))
+  .let_ (.ext (.ofBits (v# 0)))
+  (.ite (.ult (v# 1) (.word 0x3f800001#32))
+    (.let_ (v# 0) (atKIR W))
+    (.sub64 (.f64 wPI2) (.let_ (.div64 (.f64 wOne) (v# 0)) (atKIR W))))
 
 /-- `√(1 - a·a)`, in a context `[a, …]`. -/
 def atCoIR {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
-  .sqrt64 (.sub64 (.f64 wOne) (.mul64 (.var .zero) (.var .zero)))
+  .sqrt64 (.sub64 (.f64 wOne) (.mul64 (v# 0) (v# 0)))
 
 /-- `|asin|`, in a context `[ax, …]`. -/
 def asinKerIR (W : AtWords) {Γ : List Ty} : Exp (.u32 :: Γ) .f64 :=
-  .let_ (.ext (.ofBits (.var .zero)))
+  .let_ (.ext (.ofBits (v# 0)))
   (.let_ atCoIR
-  (.ite (.ult (.var (.succ (.succ .zero))) (.word 0x3f3504f4#32))
-    (.let_ (.div64 (.var (.succ .zero)) (.var .zero)) (atKIR W))
-    (.sub64 (.f64 wPI2) (.let_ (.div64 (.var .zero) (.var (.succ .zero))) (atKIR W)))))
+  (.ite (.ult (v# 2) (.word 0x3f3504f4#32))
+    (.let_ (.div64 (v# 1) (v# 0)) (atKIR W))
+    (.sub64 (.f64 wPI2) (.let_ (.div64 (v# 0) (v# 1)) (atKIR W)))))
 
 /-- `acos`, in a context `[ax, ux, …]`. -/
 def acosKerIR (W : AtWords) {Γ : List Ty} : Exp (.u32 :: .u32 :: Γ) .f64 :=
   -- [a, ax, ux, …], then [s, a, ax, ux, …]
-  .let_ (.ext (.ofBits (.var .zero)))
+  .let_ (.ext (.ofBits (v# 0)))
   (.let_ atCoIR
-  (.ite (.ult (.var (.succ (.succ .zero))) (.word 0x3f3504f4#32))
+  (.ite (.ult (v# 2) (.word 0x3f3504f4#32))
     -- [k, s, a, ax, ux, …]
-    (.let_ (.let_ (.div64 (.var (.succ .zero)) (.var .zero)) (atKIR W))
-      (.ite (.ult (.var (.succ (.succ (.succ (.succ .zero))))) (.word 0x80000000#32))
-        (.sub64 (.f64 wPI2) (.var .zero)) (.add64 (.f64 wPI2) (.var .zero))))
-    (.let_ (.let_ (.div64 (.var .zero) (.var (.succ .zero))) (atKIR W))
-      (.ite (.ult (.var (.succ (.succ (.succ (.succ .zero))))) (.word 0x80000000#32))
-        (.var .zero) (.sub64 (.f64 wPI) (.var .zero))))))
+    (.let_ (.let_ (.div64 (v# 1) (v# 0)) (atKIR W))
+      (.ite (.ult (v# 4) (.word 0x80000000#32))
+        (.sub64 (.f64 wPI2) (v# 0)) (.add64 (.f64 wPI2) (v# 0))))
+    (.let_ (.let_ (.div64 (v# 0) (v# 1)) (atKIR W))
+      (.ite (.ult (v# 4) (.word 0x80000000#32))
+        (v# 0) (.sub64 (.f64 wPI) (v# 0))))))
 
 /-- The exceptions, in front of `d`, keyed on the first variable of the context. -/
 def atExIR {Γ : List Ty} :
     List (BitVec 32 × BitVec 32) → Exp (.u32 :: Γ) .f32 → Exp (.u32 :: Γ) .f32
   | [], d => d
   | (w, y) :: l, d =>
-    .ite (.ult (.xor (.var .zero) (.word w)) (.word 1#32)) (.ofBits (.word y)) (atExIR l d)
+    .ite (.ult (.xor (v# 0) (.word w)) (.word 1#32)) (.ofBits (.word y)) (atExIR l d)
 
 /-- `atanf`. -/
 def atanfIR (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) : Exp [.f32] .f32 :=
   -- [ux, x], then [ax, ux, x]
-  .let_ (.bits (.var .zero))
-  (.let_ (.and (.var .zero) (.word 0x7fffffff#32))
-  (.ite (.ult (.var .zero) (.word 0x7f800000#32))
+  .let_ (.bits (v# 0))
+  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  (.ite (.ult (v# 0) (.word 0x7f800000#32))
     (.ofBits (.xor (.bits (atExIR ex (.rnd (atanKerIR W))))
-      (.and (.var (.succ .zero)) (.word 0x80000000#32))))
-    (.ite (.ult (.var .zero) (.word 0x7f800001#32))
-      (.ofBits (.xor (.word wPI2f) (.and (.var (.succ .zero)) (.word 0x80000000#32))))
+      (.and (v# 1) (.word 0x80000000#32))))
+    (.ite (.ult (v# 0) (.word 0x7f800001#32))
+      (.ofBits (.xor (.word wPI2f) (.and (v# 1) (.word 0x80000000#32))))
       (.ofBits (.word 0x7fc00000#32)))))
 
 /-- `asinf`. -/
 def asinfIR (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) : Exp [.f32] .f32 :=
-  .let_ (.bits (.var .zero))
-  (.let_ (.and (.var .zero) (.word 0x7fffffff#32))
-  (.ite (.ult (.var .zero) (.word 0x3f800001#32))
+  .let_ (.bits (v# 0))
+  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  (.ite (.ult (v# 0) (.word 0x3f800001#32))
     (.ofBits (.xor (.bits (atExIR ex (.rnd (asinKerIR W))))
-      (.and (.var (.succ .zero)) (.word 0x80000000#32))))
+      (.and (v# 1) (.word 0x80000000#32))))
     (.ofBits (.word 0x7fc00000#32))))
 
 /-- `acosf`. -/
 def acosfIR (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) : Exp [.f32] .f32 :=
-  .let_ (.bits (.var .zero))
-  (.let_ (.and (.var .zero) (.word 0x7fffffff#32))
-  (.ite (.ult (.var .zero) (.word 0x3f800001#32))
-    (.let_ (.var (.succ .zero)) (atExIR ex (.rnd (.let_ (.var (.succ .zero)) (acosKerIR W)))))
+  .let_ (.bits (v# 0))
+  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
+  (.ite (.ult (v# 0) (.word 0x3f800001#32))
+    (.let_ (v# 1) (atExIR ex (.rnd (.let_ (v# 1) (acosKerIR W)))))
     (.ofBits (.word 0x7fc00000#32))))
 
 /-! ## The programs compute the models -/

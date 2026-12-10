@@ -59,7 +59,7 @@ theorem nfCosFast_ok {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (h
 /-- The fast path as a program on `[ax, ax, x]`, for a kernel program. -/
 def nfCosFastIR (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) :
     Exp [.u64, .u64, .f64] .f64 :=
-  .ite (.ult (.var .zero) (.word (0x3e50000000000000#64))) (.ofBits64 (.word (0x7ff8000000000000#64)))
+  .ite (.ult (v# 0) (.word (0x3e50000000000000#64))) (.ofBits64 (.word (0x7ff8000000000000#64)))
     (nfPHIR kerIR)
 
 theorem nfCosFastIR_eval {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}

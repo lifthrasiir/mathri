@@ -32,14 +32,14 @@ def e2p1F (W : E2Words) (cs : List Binary32) (x : Binary32) : Binary32 :=
 /-- The fast path on `x` (variable 0), with the coefficient words `cs = [c1, …]`. -/
 def e2pFastIR {Γ : List Ty} (cs : List Nat) : Exp (.f32 :: Γ) .f32 :=
   -- t: context [t, x]
-  .let_ (.add (.var .zero) (.f32 0x4b400000))
+  .let_ (.add (v# 0) (.f32 0x4b400000))
   -- r: context [r, t, x]
-  (.let_ (.sub (.var (.succ .zero)) (.sub (.var .zero) (.f32 0x4b400000)))
-    (.mul (hornerIR 0x3f800000 cs) (.ofBits (.shl (.iadd (.bits (.var (.succ .zero))) (.word wK)) 23))))
+  (.let_ (.sub (v# 1) (.sub (v# 0) (.f32 0x4b400000)))
+    (.mul (hornerIR 0x3f800000 cs) (.ofBits (.shl (.iadd (.bits (v# 1)) (.word wK)) 23))))
 
 /-- The whole program. -/
 def e2p1IR (W : E2Words) (cs : List Nat) : Exp [.f32] .f32 :=
-  .ite (.ult (.and (.bits (.var .zero)) (.word 0x7fffffff#32)) (.word 0x42fc0000#32))
+  .ite (.ult (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word 0x42fc0000#32))
     (e2pFastIR cs) (e2IR W [])
 
 /-- The function an instance names. -/

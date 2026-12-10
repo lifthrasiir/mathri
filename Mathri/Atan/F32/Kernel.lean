@@ -65,11 +65,11 @@ def atKF (W : AtWords) (q : Binary64) : Binary64 :=
 
 /-- `y` on `h`, in a context `[h, …]`. -/
 def atPolyIR (W : AtWords) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
-  .let_ (.mul64 (.var .zero) (.var .zero))
-    (.add64 (.var (.succ .zero))
-      (.mul64 (.mul64 (.var (.succ .zero)) (.var .zero))
-        (.add64 (.f64 W.wC1) (.mul64 (.var .zero)
-          (.add64 (.f64 W.wC2) (.mul64 (.var .zero) (.f64 W.wC3)))))))
+  .let_ (.mul64 (v# 0) (v# 0))
+    (.add64 (v# 1)
+      (.mul64 (.mul64 (v# 1) (v# 0))
+        (.add64 (.f64 W.wC1) (.mul64 (v# 0)
+          (.add64 (.f64 W.wC2) (.mul64 (v# 0) (.f64 W.wC3)))))))
 
 theorem atPolyIR_eval (W : AtWords) (pool : Nat → Binary32) {Γ : List Ty} (h : Binary64)
     (ρ : Env Γ) : (atPolyIR W).evalP pool (.cons h ρ) = atPolyF W h := by
@@ -79,13 +79,13 @@ theorem atPolyIR_eval (W : AtWords) (pool : Nat → Binary32) {Γ : List Ty} (h 
 /-- `K(q)`, in a context `[q, …]`. -/
 def atKIR (W : AtWords) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- s: [s, q, …]
-  .let_ (.add64 (.mul64 (.var .zero) (.f64 w64)) (.f64 wSH))
+  .let_ (.add64 (.mul64 (v# 0) (.f64 w64)) (.f64 wSH))
   -- t: [t, s, q, …]
-  (.let_ (.mul64 (.sub64 (.var .zero) (.f64 wSH)) (.f64 wI64))
+  (.let_ (.mul64 (.sub64 (v# 0) (.f64 wSH)) (.f64 wI64))
   -- h: [h, t, s, q, …]
-  (.let_ (.div64 (.sub64 (.var (.succ (.succ .zero))) (.var .zero))
-      (.add64 (.f64 wOne) (.mul64 (.var (.succ (.succ .zero))) (.var .zero))))
-  (.add64 (.ofBits64 (.table W.T (.trunc (.bits64 (.var (.succ (.succ .zero)))))))
+  (.let_ (.div64 (.sub64 (v# 2) (v# 0))
+      (.add64 (.f64 wOne) (.mul64 (v# 2) (v# 0))))
+  (.add64 (.ofBits64 (.table W.T (.trunc (.bits64 (v# 2)))))
     (atPolyIR W))))
 
 theorem atKIR_eval (W : AtWords) (pool : Nat → Binary32) {Γ : List Ty} (q : Binary64)

@@ -22,11 +22,11 @@ def l64AccOnlyMainF (acc : BitVec 64 → Binary64) (x : Binary64) : Binary64 :=
 
 /-- The main path as a program, on `[ux, x]`. -/
 def l64AccOnlyMainIR (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) : Exp [.u64, .f64] .f64 :=
-  .let_ (.ite (.ult (.var .zero) (.word wMinN)) (.mul64 (.var (.succ .zero)) (.f64 w2p52))
-    (.var (.succ .zero)))
+  .let_ (.ite (.ult (v# 0) (.word wMinN)) (.mul64 (v# 1) (.f64 w2p52))
+    (v# 1))
   -- [x', ux, x]
-  (.let_ (.or (.bits64 (.var .zero))
-      (.ite (.ult (.var (.succ .zero)) (.word wMinN)) (.word 0x8000000000000000#64) (.word 0#64)))
+  (.let_ (.or (.bits64 (v# 0))
+      (.ite (.ult (v# 1) (.word wMinN)) (.word 0x8000000000000000#64) (.word 0#64)))
     (acc _))
 
 theorem l64AccOnlyMainIR_eval {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}

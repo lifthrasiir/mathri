@@ -79,43 +79,43 @@ def efCRF64 (E : E64eWords) (acc : BitVec 64 → Binary64) : Binary64 → Binary
 /-- The kernel on `x` on top of the context: the tuple `(th, fl, sb)`. -/
 def efKer64IR (E : E64eWords) : Ker64IR := fun {_} =>
   -- s: [s, x]
-  .let_ (.add64 (.mul64 (.var .zero) (.f64 E.wInv)) (.f64 wSH52))
+  .let_ (.add64 (.mul64 (v# 0) (.f64 E.wInv)) (.f64 wSH52))
   -- kd: [kd, s, x]
-  (.let_ (.sub64 (.var .zero) (.f64 wSH52))
+  (.let_ (.sub64 (v# 0) (.f64 wSH52))
   -- zh: [zh, kd, s, x]
-  (.let_ (.fma64 (.neg64 (.var .zero)) (.f64 E.wL2H) (.var (.succ (.succ .zero))))
+  (.let_ (.fma64 (.neg64 (v# 0)) (.f64 E.wL2H) (v# 2))
   -- z: [z, zh, kd, s, x]
-  (.let_ (.fma64 (.neg64 (.var (.succ .zero))) (.f64 E.wL2L) (.var .zero))
+  (.let_ (.fma64 (.neg64 (v# 1)) (.f64 E.wL2L) (v# 0))
   -- sb: [sb, z, zh, kd, s, x]
-  (.let_ (.bits64 (.var (.succ (.succ (.succ .zero)))))
+  (.let_ (.bits64 (v# 3))
   -- t0h, t0l, t1h, t1l: [sb, z, …]
-  (.let_ (tabIR E.W.T0h (.shr (.var .zero) 6))
-  (.let_ (tabIR E.W.T0l (.shr (.var (.succ .zero)) 6))
-  (.let_ (tabIR E.W.T1h (.var (.succ (.succ .zero))))
-  (.let_ (tabIR E.W.T1l (.var (.succ (.succ (.succ .zero)))))
+  (.let_ (tabIR E.W.T0h (.shr (v# 0) 6))
+  (.let_ (tabIR E.W.T0l (.shr (v# 1) 6))
+  (.let_ (tabIR E.W.T1h (v# 2))
+  (.let_ (tabIR E.W.T1l (v# 3))
   -- th: [t1l, t1h, t0l, t0h, sb, z, …]
-  (.let_ (.mul64 (.var (.succ (.succ (.succ .zero)))) (.var (.succ .zero)))
+  (.let_ (.mul64 (v# 3) (v# 1))
   -- tl: [th, t1l, t1h, t0l, t0h, sb, z, …]
   (.let_ (.add64
-      (.fma64 (.var (.succ (.succ (.succ (.succ .zero))))) (.var (.succ (.succ .zero)))
-        (.neg64 (.var .zero)))
-      (.add64 (.mul64 (.var (.succ (.succ (.succ (.succ .zero))))) (.var (.succ .zero)))
-        (.mul64 (.var (.succ (.succ (.succ .zero)))) (.var (.succ (.succ .zero))))))
+      (.fma64 (v# 4) (v# 2)
+        (.neg64 (v# 0)))
+      (.add64 (.mul64 (v# 4) (v# 1))
+        (.mul64 (v# 3) (v# 2))))
   -- q: [tl, th, t1l, t1h, t0l, t0h, sb, z, …]
-  (.let_ (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))
+  (.let_ (.mul64 (v# 7)
       (.add64 (.f64 E.wC2)
-        (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))
+        (.mul64 (v# 7)
           (.add64 (.f64 E.wC3)
-            (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))
+            (.mul64 (v# 7)
               (.f64 E.wC4))))))
   -- tz: [q, tl, th, t1l, t1h, t0l, t0h, sb, z, …]
-  (.let_ (.mul64 (.var (.succ (.succ .zero)))
-      (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))
+  (.let_ (.mul64 (v# 2)
+      (v# 8))
   -- [tz, q, tl, th, t1l, t1h, t0l, t0h, sb, …]
-  (.tcons (.var (.succ (.succ (.succ .zero))))
-    (.tcons (.add64 (.fma64 (.var .zero) (.var (.succ .zero)) (.var .zero))
-        (.var (.succ (.succ .zero))))
-    (.tcons (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))) .tnil)))))))))))))))
+  (.tcons (v# 3)
+    (.tcons (.add64 (.fma64 (v# 0) (v# 1) (v# 0))
+        (v# 2))
+    (.tcons (v# 8) .tnil)))))))))))))))
 
 theorem efKer64IR_Eval (E : E64eWords) : Ker64IR.Eval (efKer64IR E) (efKer64 E) := by
   intro pool Γ x ρ

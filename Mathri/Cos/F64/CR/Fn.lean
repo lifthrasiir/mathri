@@ -32,15 +32,15 @@ def CosFastIR (fast : Exp [.u64, .u64, .f64] .f64) (F : Binary64 → Binary64) :
 context holds, on top, the word of `x`. -/
 def c64CosCRIRG (fast : Exp [.u64, .u64, .f64] .f64) (acc : Exp [.u64, .f64, .u64, .u64, .f64] .f64) :
     Exp [.f64] .f64 :=
-  .let_ (.and (.bits64 (.var .zero)) (.word (0x7fffffffffffffff#64)))
-  (.let_ (.var .zero)
-    (.ite (.ult (.var .zero) (.word (0x7ff0000000000000#64)))
-      (.ite (.ult (.var .zero) (.word (0x3e40000000000000#64))) (.f64 wONE)
+  .let_ (.and (.bits64 (v# 0)) (.word (0x7fffffffffffffff#64)))
+  (.let_ (v# 0)
+    (.ite (.ult (v# 0) (.word (0x7ff0000000000000#64)))
+      (.ite (.ult (v# 0) (.word (0x3e40000000000000#64))) (.f64 wONE)
         (.let_ fast
-          (.ite (.ult (.and (.bits64 (.var .zero)) (.word (0x7fffffffffffffff#64)))
+          (.ite (.ult (.and (.bits64 (v# 0)) (.word (0x7fffffffffffffff#64)))
               (.word (0x7ff0000000000000#64)))
-            (.var .zero)
-            (.let_ (.bits64 (.var (.succ (.succ (.succ .zero))))) acc))))
+            (v# 0)
+            (.let_ (.bits64 (v# 3)) acc))))
       (.ofBits64 (.word (0x7ff8000000000000#64)))))
 
 /-- The function of a fast path and an accurate path. -/
@@ -182,7 +182,7 @@ theorem c64CosFast_ok {cw : Binary64 → Binary64 × Binary64 × Binary64}
 /-- The fast path as a program on `[ax, ax, x]`, for a kernel program. -/
 def c64CosFastIR (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) :
     Exp [.u64, .u64, .f64] .f64 :=
-  .ite (.ult (.var .zero) (.word (0x41d0000000000000#64))) (d1CWIR kerIR) (d1PHIR kerIR)
+  .ite (.ult (v# 0) (.word (0x41d0000000000000#64))) (d1CWIR kerIR) (d1PHIR kerIR)
 
 theorem c64CosFastIR_eval {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
     {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hk : D1KerIR kerIR (fun i => ker (i + 64#32))) :

@@ -108,16 +108,16 @@ abbrev e2F (W : E2Words) (ex : List (BitVec 32 × BitVec 32)) : Binary32 → Bin
 /-- The core of the kernel, in a context `[sb, r, …]`. -/
 def e2CoreIR (W : E2Words) {Γ : List Ty} : Exp (.u64 :: .f64 :: Γ) .f64 :=
   -- te: context [sb, r, …]
-  .let_ (.mul64 (.ofBits64 (.table W.T (.trunc (.var .zero))))
-      (.ofBits64 (.iadd (.shl (.shr (.var .zero) 6) 52) (.word wBias))))
+  .let_ (.mul64 (.ofBits64 (.table W.T (.trunc (v# 0))))
+      (.ofBits64 (.iadd (.shl (.shr (v# 0) 6) 52) (.word wBias))))
   -- q: context [te, sb, r, ...]
-  (.let_ (.mul64 (.var (.succ (.succ .zero)))
-      (.add64 (.f64 W.wC1) (.mul64 (.var (.succ (.succ .zero)))
-        (.add64 (.f64 W.wC2) (.mul64 (.var (.succ (.succ .zero)))
-          (.add64 (.f64 W.wC3) (.mul64 (.var (.succ (.succ .zero)))
-            (.add64 (.f64 W.wC4) (.mul64 (.var (.succ (.succ .zero))) (.f64 W.wC5))))))))))
+  (.let_ (.mul64 (v# 2)
+      (.add64 (.f64 W.wC1) (.mul64 (v# 2)
+        (.add64 (.f64 W.wC2) (.mul64 (v# 2)
+          (.add64 (.f64 W.wC3) (.mul64 (v# 2)
+            (.add64 (.f64 W.wC4) (.mul64 (v# 2) (.f64 W.wC5))))))))))
     -- y: context [q, te, ...]
-    (.add64 (.var (.succ .zero)) (.mul64 (.var (.succ .zero)) (.var .zero))))
+    (.add64 (v# 1) (.mul64 (v# 1) (v# 0))))
 
 theorem e2CoreIR_eval (W : E2Words) (pool : Nat → Binary32) {Γ : List Ty} (sb : BitVec 64)
     (r : Binary64) (ρ : Env Γ) :
@@ -128,29 +128,29 @@ theorem e2CoreIR_eval (W : E2Words) (pool : Nat → Binary32) {Γ : List Ty} (sb
 /-- The kernel, in the context `[ux, x]`. -/
 def e2KerIR (W : E2Words) : Exp [.u32, .f32] .f64 :=
   -- xd, s, r, sb
-  .let_ (.ext (.var (.succ .zero)))
-  (.let_ (.add64 (.var .zero) (.f64 wSH))
-  (.let_ (.sub64 (.var (.succ .zero)) (.sub64 (.var .zero) (.f64 wSH)))
-  (.let_ (.bits64 (.var (.succ .zero))) (e2CoreIR W))))
+  .let_ (.ext (v# 1))
+  (.let_ (.add64 (v# 0) (.f64 wSH))
+  (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH)))
+  (.let_ (.bits64 (v# 1)) (e2CoreIR W))))
 
 /-- The exceptions, in front of `d`, in the context `[ux, x]`. -/
 def e2ExIR : List (BitVec 32 × BitVec 32) → Exp [.u32, .f32] .f32 → Exp [.u32, .f32] .f32
   | [], d => d
   | (w, y) :: l, d =>
-    .ite (.ult (.xor (.var .zero) (.word w)) (.word 1#32)) (.ofBits (.word y)) (e2ExIR l d)
+    .ite (.ult (.xor (v# 0) (.word w)) (.word 1#32)) (.ofBits (.word y)) (e2ExIR l d)
 
 /-- The whole program around a kernel `ker` (in the context `[ux, x]`), as `e2FG`. -/
 def e2IRG (hi lo : Nat) (ker : Exp [.u32, .f32] .f64) (ex : List (BitVec 32 × BitVec 32)) :
     Exp [.f32] .f32 :=
-  .let_ (.bits (.var .zero))
-  (.ite (.ult (.and (.var .zero) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
-    (.ite (.lt (.var (.succ .zero)) (.f32 hi))
-      (.ite (.lt (.var (.succ .zero)) (.f32 lo)) (.f32 0)
+  .let_ (.bits (v# 0))
+  (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
+    (.ite (.lt (v# 1) (.f32 hi))
+      (.ite (.lt (v# 1) (.f32 lo)) (.f32 0)
         (e2ExIR ex (.rnd ker)))
       (.ofBits (.word 0x7f800000#32)))
-    (.ite (.ult (.xor (.var .zero) (.word 0x7f800000#32)) (.word 1#32))
+    (.ite (.ult (.xor (v# 0) (.word 0x7f800000#32)) (.word 1#32))
       (.ofBits (.word 0x7f800000#32))
-      (.ite (.ult (.xor (.var .zero) (.word 0xff800000#32)) (.word 1#32)) (.f32 0)
+      (.ite (.ult (.xor (v# 0) (.word 0xff800000#32)) (.word 1#32)) (.f32 0)
         (.ofBits (.word 0x7fc00000#32)))))
 
 /-- The whole program. -/

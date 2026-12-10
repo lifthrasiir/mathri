@@ -804,7 +804,7 @@ structure Printed where
 
 /-- The definition of a public function `rty name(rty x, …)` of the parameters `ps`, behind the
 rounding-mode guard (`guarded`), and the functions it calls that `funs` does not hold yet. The
-body's context holds the parameters last to first (`var .zero` is the last, as `call` binds them). -/
+body's context holds the parameters last to first (`v# 0` is the last, as `call` binds them). -/
 def defn {Γ : List Ty} {t : Ty} (rty name : String) (ps : List String) (body : Exp Γ t)
     (funs : Funs) : Except String (Printed × Funs) := do
   let (lines, st) ← (tail body (ps.reverse.map ([·]))).run { funs }

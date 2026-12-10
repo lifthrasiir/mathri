@@ -23,14 +23,14 @@ compiler then selects rather than branches on a quadrant bit, which is random.
 -/
 def sinQKIR {Γ : List Ty} (wMH wONE sc : Nat) (scs : List Nat) (cc : Nat) (ccs : List Nat) :
     Exp (.u32 :: .f32 :: .f32 :: Γ) .f32 :=
-  .let_ (.mul (.var (.succ (.succ .zero))) (.var (.succ (.succ .zero))))
-  (.let_ (.add (.var (.succ (.succ (.succ .zero)))) (.fma (.mul (.var (.succ (.succ (.succ .zero)))) (.var .zero)) (hornerIR sc scs)
-      (.fma (.mul (.f32 wMH) (.var (.succ (.succ .zero)))) (.var .zero) (.var (.succ (.succ .zero))))))
-  (.let_ (.let_ (.fma (.var (.succ .zero)) (.f32 wMH) (.f32 wONE))
-      (.add (.var .zero) (.fma (.mul (.var (.succ (.succ .zero))) (.var (.succ (.succ .zero)))) (.let_ (.var (.succ (.succ .zero))) (hornerIR cc ccs))
-        (.fma (.neg (.var (.succ (.succ (.succ (.succ (.succ .zero))))))) (.var (.succ (.succ (.succ (.succ .zero))))) (.fma (.var (.succ (.succ .zero))) (.f32 wMH) (.sub (.f32 wONE) (.var .zero)))))))
-  (.let_ (.ite (.ult (.and (.var (.succ (.succ (.succ .zero)))) (.word 1#32)) (.word 1#32)) (.var (.succ .zero)) (.var .zero))
-    (.ofBits (.xor (.bits (.var .zero)) (.shl (.shr (.var (.succ (.succ (.succ (.succ .zero))))) 1) 31))))))
+  .let_ (.mul (v# 2) (v# 2))
+  (.let_ (.add (v# 3) (.fma (.mul (v# 3) (v# 0)) (hornerIR sc scs)
+      (.fma (.mul (.f32 wMH) (v# 2)) (v# 0) (v# 2))))
+  (.let_ (.let_ (.fma (v# 1) (.f32 wMH) (.f32 wONE))
+      (.add (v# 0) (.fma (.mul (v# 2) (v# 2)) (.let_ (v# 2) (hornerIR cc ccs))
+        (.fma (.neg (v# 5)) (v# 4) (.fma (v# 2) (.f32 wMH) (.sub (.f32 wONE) (v# 0)))))))
+  (.let_ (.ite (.ult (.and (v# 3) (.word 1#32)) (.word 1#32)) (v# 1) (v# 0))
+    (.ofBits (.xor (.bits (v# 0)) (.shl (.shr (v# 4) 1) 31))))))
 
 theorem sinQKIR_eval {Γ : List Ty} (pool : Nat → Binary32) (wMH wONE sc : Nat) (scs : List Nat)
     (cc : Nat) (ccs : List Nat) (q : BitVec 32) (lo hi : Binary32) (ρ : Env Γ) :
@@ -47,15 +47,15 @@ theorem sinQKIR_eval {Γ : List Ty} (pool : Nat → Binary32) (wMH wONE sc : Nat
 -/
 def sinQIR (wT wIP wSH wP1 wP2 wP3 wMH wONE sc : Nat) (scs : List Nat) (cc : Nat)
     (ccs : List Nat) : Exp [.f32] .f32 :=
-  .ite (.lt (.abs (.var .zero)) (.f32 wT)) (.var .zero)
-    (.let_ (.fma (.var .zero) (.f32 wIP) (.f32 wSH))
-    (.let_ (.sub (.var .zero) (.f32 wSH))
-    (.let_ (.fma (.var .zero) (.f32 wP1) (.var (.succ (.succ .zero))))
-    (.let_ (.mul (.var (.succ .zero)) (.f32 wP2))
-    (.let_ (.fma (.var (.succ (.succ .zero))) (.f32 wP3) (.fma (.var (.succ (.succ .zero))) (.f32 wP2) (.neg (.var .zero))))
-    (.let_ (.sub (.var (.succ (.succ .zero))) (.var (.succ .zero)))
-    (.let_ (.sub (.sub (.sub (.var (.succ (.succ (.succ .zero)))) (.var .zero)) (.var (.succ (.succ .zero)))) (.var (.succ .zero)))
-    (.let_ (.bits (.var (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))
+  .ite (.lt (.abs (v# 0)) (.f32 wT)) (v# 0)
+    (.let_ (.fma (v# 0) (.f32 wIP) (.f32 wSH))
+    (.let_ (.sub (v# 0) (.f32 wSH))
+    (.let_ (.fma (v# 0) (.f32 wP1) (v# 2))
+    (.let_ (.mul (v# 1) (.f32 wP2))
+    (.let_ (.fma (v# 2) (.f32 wP3) (.fma (v# 2) (.f32 wP2) (.neg (v# 0))))
+    (.let_ (.sub (v# 2) (v# 1))
+    (.let_ (.sub (.sub (.sub (v# 3) (v# 0)) (v# 2)) (v# 1))
+    (.let_ (.bits (v# 6))
       (sinQKIR wMH wONE sc scs cc ccs)))))))))
 
 theorem sinQIR_eval (pool : Nat → Binary32) (wT wIP wSH wP1 wP2 wP3 wMH wONE sc : Nat)

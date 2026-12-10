@@ -110,7 +110,7 @@ theorem a64RedIR_lo (a : Binary64) (ρ : Env Γ) (h : (bits64 a).toNat < wISq2) 
         (a64DivA fm a (a64Sqrt fm (a64WLo fm a).1 (a64WLo fm a).2).1 (a64Sqrt fm (a64WLo fm a).1 (a64WLo fm a).2).2).2,
         ()) := by
   unfold a64RedIR
-  have hc : (Exp.ult (Γ := .f64 :: Γ) (Exp.bits64 (Exp.var Var.zero))
+  have hc : (Exp.ult (Γ := .f64 :: Γ) (Exp.bits64 (v# 0))
       (Exp.word (BitVec.ofNat 64 wISq2))).evalP pool (Env.cons a ρ) = true := decide_eq_true h
   rw [a64let_eval, hc,
     a64unpack_eval, a64WLoIR_eval (fm := fm), a64unpack_eval, a64WHiIR_eval (fm := fm), a64unpack_eval, a64SqrtIR_eval (fm := fm)]
@@ -123,7 +123,7 @@ theorem a64RedIR_hi (a : Binary64) (ρ : Env Γ) (h : ¬(bits64 a).toNat < wISq2
         (a64DivS fm (a64Sqrt fm (a64WHi fm a).1 (a64WHi fm a).2).1 (a64Sqrt fm (a64WHi fm a).1 (a64WHi fm a).2).2 a).2,
         ()) := by
   unfold a64RedIR
-  have hc : (Exp.ult (Γ := .f64 :: Γ) (Exp.bits64 (Exp.var Var.zero))
+  have hc : (Exp.ult (Γ := .f64 :: Γ) (Exp.bits64 (v# 0))
       (Exp.word (BitVec.ofNat 64 wISq2))).evalP pool (Env.cons a ρ) = false := decide_eq_false h
   rw [a64let_eval, hc,
     a64unpack_eval, a64WLoIR_eval (fm := fm), a64unpack_eval, a64WHiIR_eval (fm := fm), a64unpack_eval, a64SqrtIR_eval (fm := fm)]

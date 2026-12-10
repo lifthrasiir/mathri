@@ -15,32 +15,32 @@ open Mathri.IR Mathri.Hypot Mathri.F64 FloatLib.Floats
 /-- The subnormal path, of the parameters `[wM, wm]`. -/
 def denIR : Exp [.u64, .u64] .f64 :=
   -- [wm, wM]; A: [A, wm, wM]
-  .let_ (.cvt64 (.var (.succ .zero)))
+  .let_ (.cvt64 (v# 1))
   -- B: [B, A, wm, wM]
-  (.let_ (.cvt64 (.var (.succ .zero)))
+  (.let_ (.cvt64 (v# 1))
   -- th: [th, B, A, wm, wM]
-  (.let_ (.sqrt64 (.add64 (.mul64 (.var (.succ .zero)) (.var (.succ .zero)))
-      (.mul64 (.var .zero) (.var .zero))))
+  (.let_ (.sqrt64 (.add64 (.mul64 (v# 1) (v# 1))
+      (.mul64 (v# 0) (v# 0))))
   -- k: [k, th, B, A, wm, wM]
-  (.let_ (.ite (.lt64 (.var .zero) (.f64 w52.toNat))
-      (.isub (.bits64 (.add64 (.var .zero) (.f64 w52.toNat))) (.word w52))
-      (.isub (.bits64 (.var .zero)) (.word 0x4320000000000000#64)))
+  (.let_ (.ite (.lt64 (v# 0) (.f64 w52.toNat))
+      (.isub (.bits64 (.add64 (v# 0) (.f64 w52.toNat))) (.word w52))
+      (.isub (.bits64 (v# 0)) (.word 0x4320000000000000#64)))
   -- N4: [N4, k, th, B, A, wm, wM]
-  (.let_ (.iadd (.imul (.imul (.word 4#64) (.var (.succ (.succ (.succ (.succ (.succ .zero)))))))
-        (.var (.succ (.succ (.succ (.succ (.succ .zero)))))))
-      (.imul (.imul (.word 4#64) (.var (.succ (.succ (.succ (.succ .zero))))))
-        (.var (.succ (.succ (.succ (.succ .zero)))))))
-    (.ite (.ult (.isub (.var .zero)
-          (.imul (.iadd (.iadd (.var (.succ .zero)) (.var (.succ .zero))) (.word 1#64))
-            (.iadd (.iadd (.var (.succ .zero)) (.var (.succ .zero))) (.word 1#64))))
+  (.let_ (.iadd (.imul (.imul (.word 4#64) (v# 5))
+        (v# 5))
+      (.imul (.imul (.word 4#64) (v# 4))
+        (v# 4)))
+    (.ite (.ult (.isub (v# 0)
+          (.imul (.iadd (.iadd (v# 1) (v# 1)) (.word 1#64))
+            (.iadd (.iadd (v# 1) (v# 1)) (.word 1#64))))
         (.word 0x8000000000000000#64))
-      (.ofBits64 (.iadd (.var (.succ .zero)) (.word 1#64)))
-      (.ite (.ult (.isub (.var .zero)
-            (.imul (.isub (.iadd (.var (.succ .zero)) (.var (.succ .zero))) (.word 1#64))
-              (.isub (.iadd (.var (.succ .zero)) (.var (.succ .zero))) (.word 1#64))))
+      (.ofBits64 (.iadd (v# 1) (.word 1#64)))
+      (.ite (.ult (.isub (v# 0)
+            (.imul (.isub (.iadd (v# 1) (v# 1)) (.word 1#64))
+              (.isub (.iadd (v# 1) (v# 1)) (.word 1#64))))
           (.word 0x8000000000000000#64))
-        (.ofBits64 (.var (.succ .zero)))
-        (.ofBits64 (.isub (.var (.succ .zero)) (.word 1#64)))))))))
+        (.ofBits64 (v# 1))
+        (.ofBits64 (.isub (v# 1) (.word 1#64)))))))))
 
 /-- A call of the subnormal path. -/
 def denCall {Γ : List Ty} (wM wm : Exp Γ .u64) : Exp Γ .f64 :=
@@ -49,37 +49,37 @@ def denCall {Γ : List Ty} (wM wm : Exp Γ .u64) : Exp Γ .f64 :=
 /-- The kernel in the context `[wy, wx, y, x]`. -/
 def kerIR (nf : Bool) : Exp KCtx .f64 :=
   -- c: [c, wy, wx, y, x]
-  .let_ (.ult (.var (.succ .zero)) (.var .zero))
+  .let_ (.ult (v# 1) (v# 0))
   -- wM: [wM, c, wy, wx, y, x]
-  (.let_ (.ite (.var .zero) (.var (.succ .zero)) (.var (.succ (.succ .zero))))
+  (.let_ (.ite (v# 0) (v# 1) (v# 2))
   -- wm: [wm, wM, c, wy, wx, y, x]
-  (.let_ (.ite (.var (.succ .zero)) (.var (.succ (.succ (.succ .zero))))
-      (.var (.succ (.succ .zero))))
+  (.let_ (.ite (v# 1) (v# 3)
+      (v# 2))
   -- X: [X, wm, wM, …]
-  (.let_ (.ofBits64 (.var (.succ .zero)))
+  (.let_ (.ofBits64 (v# 1))
   -- Y: [Y, X, wm, wM, …]
-  (.let_ (.ofBits64 (.var (.succ .zero)))
+  (.let_ (.ofBits64 (v# 1))
   -- fx: [fx, Y, X, wm, wM, …]
-  (.let_ (.shr (.var (.succ (.succ (.succ .zero)))) 52)
-    (.ite (.ult (.var (.succ (.succ (.succ .zero)))) (.word 1#64)) (.var (.succ (.succ .zero)))
-      (.ite (.ult (.var (.succ (.succ (.succ (.succ .zero))))) (.word 0x10000000000000#64))
-        (denCall (.var (.succ (.succ (.succ (.succ .zero))))) (.var (.succ (.succ (.succ .zero)))))
-        (.ite (.ult (.isub (.var .zero) (.shr (.var (.succ (.succ (.succ .zero)))) 52)) (.word 27#64))
-          (.ite (.ult (.word 1423#64) (.var .zero))
-            (.mul64 (hkCall nf (.mul64 (.var (.succ (.succ .zero))) (.f64 0x1A70000000000000))
-                (.mul64 (.var (.succ .zero)) (.f64 0x1A70000000000000)))
+  (.let_ (.shr (v# 3) 52)
+    (.ite (.ult (v# 3) (.word 1#64)) (v# 2)
+      (.ite (.ult (v# 4) (.word 0x10000000000000#64))
+        (denCall (v# 4) (v# 3))
+        (.ite (.ult (.isub (v# 0) (.shr (v# 3) 52)) (.word 27#64))
+          (.ite (.ult (.word 1423#64) (v# 0))
+            (.mul64 (hkCall nf (.mul64 (v# 2) (.f64 0x1A70000000000000))
+                (.mul64 (v# 1) (.f64 0x1A70000000000000)))
               (.f64 0x6570000000000000))
-            (.ite (.ult (.var .zero) (.word 623#64))
+            (.ite (.ult (v# 0) (.word 623#64))
               -- Xs: [Xs, fx, Y, X, …]
-              (.let_ (.mul64 (.var (.succ (.succ .zero))) (.f64 0x6570000000000000))
+              (.let_ (.mul64 (v# 2) (.f64 0x6570000000000000))
               -- Ys: [Ys, Xs, fx, Y, X, …]
-              (.let_ (.mul64 (.var (.succ (.succ .zero))) (.f64 0x6570000000000000))
-                (.ite (.ult (.isub (.shr (.bits64 (.var (.succ .zero))) 52)
-                      (.shr (.bits64 (.var .zero)) 52)) (.word 27#64))
-                  (.mul64 (hkCall nf (.var (.succ .zero)) (.var .zero)) (.f64 0x1A70000000000000))
-                  (.var (.succ (.succ (.succ (.succ .zero))))))))
-              (hkCall nf (.var (.succ (.succ .zero))) (.var (.succ .zero)))))
-          (.var (.succ (.succ .zero)))))))))))
+              (.let_ (.mul64 (v# 2) (.f64 0x6570000000000000))
+                (.ite (.ult (.isub (.shr (.bits64 (v# 1)) 52)
+                      (.shr (.bits64 (v# 0)) 52)) (.word 27#64))
+                  (.mul64 (hkCall nf (v# 1) (v# 0)) (.f64 0x1A70000000000000))
+                  (v# 4))))
+              (hkCall nf (v# 2) (v# 1))))
+          (v# 2)))))))))
 
 theorem denIR_eval (wM wm : BitVec 64) :
     denIR.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons wm (.cons wM .nil)) = denK wM wm := by

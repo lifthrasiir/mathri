@@ -21,7 +21,7 @@ def D1KerIR (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) (
 once however many reductions run it. -/
 def kerCall (name : String) (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 := fun {_} =>
   .call (ps := [.u32, .f64, .f64]) name .hot (kerIR (Γ := []))
-    (.tcons (.var (.succ (.succ .zero))) (.tcons (.var (.succ .zero)) (.tcons (.var .zero) .tnil)))
+    (.tcons (v# 2) (.tcons (v# 1) (.tcons (v# 0) .tnil)))
 
 theorem kerCall_eval {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64} {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (name : String) (h : D1KerIR kerIR ker) :
     D1KerIR (kerCall name kerIR) ker := by
@@ -31,19 +31,19 @@ theorem kerCall_eval {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ
 
 /-- The faithful kernel (`p = 0`). In the context `[rl, rh, i, …]`. -/
 def d1KerIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
-  .let_ (.shl (.var (.succ (.succ .zero))) 2)
-  (.let_ (.ofBits64 (.table ws (.var .zero)))
-  (.let_ (.ofBits64 (.table ws (.iadd (.var (.succ .zero)) (.word (1#32)))))
-  (.let_ (.ofBits64 (.table ws (.iadd (.var (.succ (.succ .zero))) (.word (2#32)))))
-  (.let_ (.ofBits64 (.table ws (.iadd (.var (.succ (.succ (.succ .zero)))) (.word (3#32)))))
-  (.let_ (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))) (.var (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))
-  (.let_ (.mul64 (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))) (.var .zero)) (.fma64 (.var .zero) (.fma64 (.var .zero) (.f64 wS3) (.f64 wS2)) (.f64 wS1)))
-  (.let_ (.mul64 (.var (.succ .zero)) (.fma64 (.var (.succ .zero)) (.fma64 (.var (.succ .zero)) (.f64 wC3) (.f64 wC2)) (.f64 wNH)))
-  (.let_ (.mul64 (.var (.succ (.succ (.succ (.succ .zero))))) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))
-  (.let_ (.fma64 (.var (.succ (.succ (.succ (.succ (.succ .zero)))))) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))) (.neg64 (.var .zero)))
-  (.let_ (.add64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))) (.var (.succ .zero)))
-  (.let_ (.add64 (.sub64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))) (.var .zero)) (.var (.succ (.succ .zero))))
-    (.add64 (.var (.succ .zero)) (.fma64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))) (.add64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))))) (.var (.succ (.succ (.succ (.succ (.succ .zero))))))) (.fma64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))) (.var (.succ (.succ (.succ (.succ .zero))))) (.add64 (.add64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))) (.var .zero)) (.fma64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))))) (.var (.succ (.succ .zero)))))))))))))))))))
+  .let_ (.shl (v# 2) 2)
+  (.let_ (.ofBits64 (.table ws (v# 0)))
+  (.let_ (.ofBits64 (.table ws (.iadd (v# 1) (.word (1#32)))))
+  (.let_ (.ofBits64 (.table ws (.iadd (v# 2) (.word (2#32)))))
+  (.let_ (.ofBits64 (.table ws (.iadd (v# 3) (.word (3#32)))))
+  (.let_ (.mul64 (v# 6) (v# 6))
+  (.let_ (.mul64 (.mul64 (v# 7) (v# 0)) (.fma64 (v# 0) (.fma64 (v# 0) (.f64 wS3) (.f64 wS2)) (.f64 wS1)))
+  (.let_ (.mul64 (v# 1) (.fma64 (v# 1) (.fma64 (v# 1) (.f64 wC3) (.f64 wC2)) (.f64 wNH)))
+  (.let_ (.mul64 (v# 4) (v# 9))
+  (.let_ (.fma64 (v# 5) (v# 10) (.neg64 (v# 0)))
+  (.let_ (.add64 (v# 8) (v# 1))
+  (.let_ (.add64 (.sub64 (v# 9) (v# 0)) (v# 2))
+    (.add64 (v# 1) (.fma64 (v# 8) (.add64 (v# 12) (v# 5)) (.fma64 (v# 10) (v# 4) (.add64 (.add64 (v# 9) (v# 0)) (.fma64 (v# 7) (v# 13) (v# 2)))))))))))))))))
 
 theorem d1KerIR_eval (ws : List (BitVec 64)) : D1KerIR (d1KerIR ws) (d1Ker ws) := by
   intro Γ i rh rl ρ
@@ -51,15 +51,15 @@ theorem d1KerIR_eval (ws : List (BitVec 64)) : D1KerIR (d1KerIR ws) (d1Ker ws) :
 
 /-- The kernel within 4 ulps (`p = 2`). In the context `[rl, rh, i, …]`. -/
 def d2KerIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
-  .let_ (.shl (.var (.succ (.succ .zero))) 2)
-  (.let_ (.ofBits64 (.table ws (.var .zero)))
-  (.let_ (.ofBits64 (.table ws (.iadd (.var (.succ .zero)) (.word (1#32)))))
-  (.let_ (.ofBits64 (.table ws (.iadd (.var (.succ (.succ .zero))) (.word (2#32)))))
-  (.let_ (.ofBits64 (.table ws (.iadd (.var (.succ (.succ (.succ .zero)))) (.word (3#32)))))
-  (.let_ (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))) (.var (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))
-  (.let_ (.mul64 (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))) (.var .zero)) (.fma64 (.var .zero) (.fma64 (.var .zero) (.f64 wS3) (.f64 wS2)) (.f64 wS1)))
-  (.let_ (.mul64 (.var (.succ .zero)) (.fma64 (.var (.succ .zero)) (.fma64 (.var (.succ .zero)) (.f64 wC3) (.f64 wC2)) (.f64 wNH)))
-    (.add64 (.var (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))) (.fma64 (.var (.succ (.succ (.succ (.succ .zero))))) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))) (.fma64 (.var (.succ (.succ (.succ (.succ .zero))))) (.add64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))) (.var (.succ .zero))) (.fma64 (.var (.succ (.succ (.succ .zero)))) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))) (.fma64 (.var (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))) (.var .zero) (.var (.succ (.succ (.succ (.succ (.succ .zero))))))))))))))))))
+  .let_ (.shl (v# 2) 2)
+  (.let_ (.ofBits64 (.table ws (v# 0)))
+  (.let_ (.ofBits64 (.table ws (.iadd (v# 1) (.word (1#32)))))
+  (.let_ (.ofBits64 (.table ws (.iadd (v# 2) (.word (2#32)))))
+  (.let_ (.ofBits64 (.table ws (.iadd (v# 3) (.word (3#32)))))
+  (.let_ (.mul64 (v# 6) (v# 6))
+  (.let_ (.mul64 (.mul64 (v# 7) (v# 0)) (.fma64 (v# 0) (.fma64 (v# 0) (.f64 wS3) (.f64 wS2)) (.f64 wS1)))
+  (.let_ (.mul64 (v# 1) (.fma64 (v# 1) (.fma64 (v# 1) (.f64 wC3) (.f64 wC2)) (.f64 wNH)))
+    (.add64 (v# 6) (.fma64 (v# 4) (v# 9) (.fma64 (v# 4) (.add64 (v# 8) (v# 1)) (.fma64 (v# 3) (v# 9) (.fma64 (v# 6) (v# 0) (v# 5)))))))))))))
 
 theorem d2KerIR_eval (ws : List (BitVec 64)) : D1KerIR (d2KerIR ws) (d2Ker ws) := by
   intro Γ i rh rl ρ
@@ -67,13 +67,13 @@ theorem d2KerIR_eval (ws : List (BitVec 64)) : D1KerIR (d2KerIR ws) (d2Ker ws) :
 
 /-- The kernel within `2^9` ulps (`p = 9`). In the context `[rl, rh, i, …]`. -/
 def d3KerIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
-  .let_ (.shl (.var (.succ (.succ .zero))) 2)
-  (.let_ (.ofBits64 (.table ws (.var .zero)))
-  (.let_ (.ofBits64 (.table ws (.iadd (.var (.succ .zero)) (.word (2#32)))))
-  (.let_ (.mul64 (.var (.succ (.succ (.succ (.succ .zero))))) (.var (.succ (.succ (.succ (.succ .zero))))))
-  (.let_ (.mul64 (.mul64 (.var (.succ (.succ (.succ (.succ (.succ .zero)))))) (.var .zero)) (.fma64 (.var .zero) (.f64 wS2) (.f64 wS1)))
-  (.let_ (.mul64 (.var (.succ .zero)) (.fma64 (.var (.succ .zero)) (.f64 wC2) (.f64 wNH)))
-    (.add64 (.var (.succ (.succ (.succ (.succ .zero))))) (.fma64 (.var (.succ (.succ (.succ .zero)))) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))) (.fma64 (.var (.succ (.succ (.succ (.succ .zero))))) (.var .zero) (.mul64 (.var (.succ (.succ (.succ .zero)))) (.add64 (.var (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))) (.var (.succ .zero))))))))))))
+  .let_ (.shl (v# 2) 2)
+  (.let_ (.ofBits64 (.table ws (v# 0)))
+  (.let_ (.ofBits64 (.table ws (.iadd (v# 1) (.word (2#32)))))
+  (.let_ (.mul64 (v# 4) (v# 4))
+  (.let_ (.mul64 (.mul64 (v# 5) (v# 0)) (.fma64 (v# 0) (.f64 wS2) (.f64 wS1)))
+  (.let_ (.mul64 (v# 1) (.fma64 (v# 1) (.f64 wC2) (.f64 wNH)))
+    (.add64 (v# 4) (.fma64 (v# 3) (v# 7) (.fma64 (v# 4) (v# 0) (.mul64 (v# 3) (.add64 (v# 6) (v# 1)))))))))))
 
 theorem d3KerIR_eval (ws : List (BitVec 64)) : D1KerIR (d3KerIR ws) (d3Ker ws) := by
   intro Γ i rh rl ρ
@@ -81,12 +81,12 @@ theorem d3KerIR_eval (ws : List (BitVec 64)) : D1KerIR (d3KerIR ws) (d3Ker ws) :
 
 /-- The kernel within `2^26` ulps (`p = 26`), for the short reduction. In the context `[rl, rh, i, …]`. -/
 def d5KerIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
-  .let_ (.shl (.var (.succ (.succ .zero))) 2)
-  (.let_ (.ofBits64 (.table ws (.var .zero)))
-  (.let_ (.ofBits64 (.table ws (.iadd (.var (.succ .zero)) (.word (2#32)))))
-  (.let_ (.add64 (.var (.succ (.succ (.succ (.succ .zero))))) (.var (.succ (.succ (.succ .zero)))))
-  (.let_ (.mul64 (.var .zero) (.var .zero))
-    (.fma64 (.var (.succ (.succ (.succ .zero)))) (.fma64 (.var .zero) (.f64 wNH) (.f64 wONE)) (.mul64 (.var (.succ (.succ .zero))) (.fma64 (.mul64 (.var (.succ .zero)) (.var .zero)) (.f64 wS1) (.var (.succ .zero)))))))))
+  .let_ (.shl (v# 2) 2)
+  (.let_ (.ofBits64 (.table ws (v# 0)))
+  (.let_ (.ofBits64 (.table ws (.iadd (v# 1) (.word (2#32)))))
+  (.let_ (.add64 (v# 4) (v# 3))
+  (.let_ (.mul64 (v# 0) (v# 0))
+    (.fma64 (v# 3) (.fma64 (v# 0) (.f64 wNH) (.f64 wONE)) (.mul64 (v# 2) (.fma64 (.mul64 (v# 1) (v# 0)) (.f64 wS1) (v# 1))))))))
 
 theorem d5KerIR_eval (ws : List (BitVec 64)) : D1KerIR (d5KerIR ws) (d5Ker ws) := by
   intro Γ i rh rl ρ
@@ -94,15 +94,15 @@ theorem d5KerIR_eval (ws : List (BitVec 64)) : D1KerIR (d5KerIR ws) (d5Ker ws) :
 
 /-- The kernel within `2^29` ulps (`p = 29`), the corrections in binary32. In the context `[rl, rh, i, …]`. -/
 def d4KerIR (ws : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 :: .f64 :: .u32 :: Γ) .f64 :=
-  .let_ (.shl (.var (.succ (.succ .zero))) 2)
-  (.let_ (.ofBits64 (.table ws (.var .zero)))
-  (.let_ (.ofBits64 (.table ws (.iadd (.var (.succ .zero)) (.word (2#32)))))
-  (.let_ (.rnd (.var (.succ (.succ (.succ (.succ .zero))))))
-  (.let_ (.mul (.var .zero) (.var .zero))
-  (.let_ (.mul (.mul (.var (.succ .zero)) (.var .zero)) (.f32 wS1f))
-  (.let_ (.mul (.var (.succ .zero)) (.f32 wMHf))
-  (.let_ (.fma (.rnd (.var (.succ (.succ (.succ (.succ (.succ .zero))))))) (.var .zero) (.mul (.rnd (.var (.succ (.succ (.succ (.succ .zero)))))) (.var (.succ .zero))))
-    (.add64 (.var (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))) (.fma64 (.var (.succ (.succ (.succ (.succ (.succ .zero)))))) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))) (.fma64 (.var (.succ (.succ (.succ (.succ (.succ .zero)))))) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))) (.ext (.var .zero))))))))))))
+  .let_ (.shl (v# 2) 2)
+  (.let_ (.ofBits64 (.table ws (v# 0)))
+  (.let_ (.ofBits64 (.table ws (.iadd (v# 1) (.word (2#32)))))
+  (.let_ (.rnd (v# 4))
+  (.let_ (.mul (v# 0) (v# 0))
+  (.let_ (.mul (.mul (v# 1) (v# 0)) (.f32 wS1f))
+  (.let_ (.mul (v# 1) (.f32 wMHf))
+  (.let_ (.fma (.rnd (v# 5)) (v# 0) (.mul (.rnd (v# 4)) (v# 1)))
+    (.add64 (v# 6) (.fma64 (v# 5) (v# 9) (.fma64 (v# 5) (v# 8) (.ext (v# 0))))))))))))
 
 theorem d4KerIR_eval (ws : List (BitVec 64)) : D1KerIR (d4KerIR ws) (d4Ker ws) := by
   intro Γ i rh rl ρ
@@ -117,14 +117,14 @@ def D1CWIR (cwIR : Exp [.u64, .u64, .f64] .f64) (cw : Binary64 → Binary64 × B
 
 /-- Cody–Waite (`d1CWF`), then the kernel, in the context `[ax, ux, x]`. -/
 def d1CWIR (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) : Exp [.u64, .u64, .f64] .f64 :=
-  .let_ (.fma64 (.var (.succ (.succ .zero))) (.f64 wMK) (.f64 wC))
-  (.let_ (.sub64 (.var .zero) (.f64 wC))
-  (.let_ (.fma64 (.var .zero) (.f64 wNP1) (.var (.succ (.succ (.succ (.succ .zero))))))
-  (.let_ (.mul64 (.var (.succ .zero)) (.f64 wP2))
-  (.let_ (.fma64 (.var (.succ (.succ .zero))) (.f64 wP2) (.neg64 (.var .zero)))
-  (.let_ (.trunc (.bits64 (.var (.succ (.succ (.succ (.succ .zero)))))))
-  (.let_ (.sub64 (.var (.succ (.succ (.succ .zero)))) (.var (.succ (.succ .zero))))
-  (.let_ (.sub64 (.sub64 (.sub64 (.var (.succ (.succ (.succ (.succ .zero))))) (.var .zero)) (.var (.succ (.succ (.succ .zero))))) (.fma64 (.var (.succ (.succ (.succ (.succ (.succ .zero)))))) (.f64 wP3) (.var (.succ (.succ .zero)))))
+  .let_ (.fma64 (v# 2) (.f64 wMK) (.f64 wC))
+  (.let_ (.sub64 (v# 0) (.f64 wC))
+  (.let_ (.fma64 (v# 0) (.f64 wNP1) (v# 4))
+  (.let_ (.mul64 (v# 1) (.f64 wP2))
+  (.let_ (.fma64 (v# 2) (.f64 wP2) (.neg64 (v# 0)))
+  (.let_ (.trunc (.bits64 (v# 4)))
+  (.let_ (.sub64 (v# 3) (v# 2))
+  (.let_ (.sub64 (.sub64 (.sub64 (v# 4) (v# 0)) (v# 3)) (.fma64 (v# 5) (.f64 wP3) (v# 2)))
     (kerIR))))))))
 
 theorem d1CWIR_eval {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64} {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hk : D1KerIR kerIR ker) :
@@ -136,14 +136,14 @@ theorem d1CWIR_eval {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ)
 
 /-- The short Cody–Waite (`d1CWF5`), then the kernel, in the context `[ax, ux, x]`. -/
 def d1CW5IR (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) : Exp [.u64, .u64, .f64] .f64 :=
-  .let_ (.fma64 (.var (.succ (.succ .zero))) (.f64 wMK) (.f64 wC))
-  (.let_ (.sub64 (.var .zero) (.f64 wC))
-  (.let_ (.fma64 (.var .zero) (.f64 wNP1) (.var (.succ (.succ (.succ (.succ .zero))))))
-  (.let_ (.mul64 (.var (.succ .zero)) (.f64 wP2))
-  (.let_ (.fma64 (.var (.succ (.succ .zero))) (.f64 wP2) (.neg64 (.var .zero)))
-  (.let_ (.trunc (.bits64 (.var (.succ (.succ (.succ (.succ .zero)))))))
-  (.let_ (.sub64 (.var (.succ (.succ (.succ .zero)))) (.var (.succ (.succ .zero))))
-  (.let_ (.neg64 (.fma64 (.var (.succ (.succ (.succ (.succ (.succ .zero)))))) (.f64 wP3) (.var (.succ (.succ .zero)))))
+  .let_ (.fma64 (v# 2) (.f64 wMK) (.f64 wC))
+  (.let_ (.sub64 (v# 0) (.f64 wC))
+  (.let_ (.fma64 (v# 0) (.f64 wNP1) (v# 4))
+  (.let_ (.mul64 (v# 1) (.f64 wP2))
+  (.let_ (.fma64 (v# 2) (.f64 wP2) (.neg64 (v# 0)))
+  (.let_ (.trunc (.bits64 (v# 4)))
+  (.let_ (.sub64 (v# 3) (v# 2))
+  (.let_ (.neg64 (.fma64 (v# 5) (.f64 wP3) (v# 2)))
     (kerIR))))))))
 
 theorem d1CW5IR_eval {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64} {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hk : D1KerIR kerIR ker) :
@@ -156,58 +156,58 @@ theorem d1CW5IR_eval {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ
 /-- Payne–Hanek, then the kernel and the sign, in the context `[ax, ux, x]` with
 `ax = ux & 0x7fff…`, `ux = bits(x)`. -/
 def d1PHIR (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) : Exp [.u64, .u64, .f64] .f64 :=
-  .let_ (.isub (.word (0x7fe#64)) (.shr (.var .zero) 52))
-  (.let_ (.trunc (.shr (.var .zero) 5))
-  (.let_ (.table d1PW (.trunc (.and (.var (.succ .zero)) (.word (0x1f#64)))))
-  (.let_ (.imul (.table d1PB (.var (.succ .zero))) (.var .zero))
-  (.let_ (.imul (.table d1PB (.iadd (.var (.succ (.succ .zero))) (.word (1#32)))) (.var (.succ .zero)))
-  (.let_ (.imul (.table d1PB (.iadd (.var (.succ (.succ (.succ .zero)))) (.word (2#32)))) (.var (.succ (.succ .zero))))
-  (.let_ (.imul (.table d1PB (.iadd (.var (.succ (.succ (.succ (.succ .zero))))) (.word (3#32)))) (.var (.succ (.succ (.succ .zero)))))
-  (.let_ (.imul (.table d1PB (.iadd (.var (.succ (.succ (.succ (.succ (.succ .zero)))))) (.word (4#32)))) (.var (.succ (.succ (.succ (.succ .zero))))))
-  (.let_ (.imul (.table d1PB (.iadd (.var (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))) (.word (5#32)))) (.var (.succ (.succ (.succ (.succ (.succ .zero)))))))
-  (.let_ (.imul (.table d1PB (.iadd (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))) (.word (6#32)))) (.var (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))
-  (.let_ (.iadd (.shr (.var (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))) 32) (.and (.var (.succ (.succ (.succ (.succ (.succ .zero)))))) (.word (0xffffffff#64))))
-  (.let_ (.iadd (.shr (.var (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))) 32) (.and (.var (.succ (.succ (.succ (.succ (.succ .zero)))))) (.word (0xffffffff#64))))
-  (.let_ (.iadd (.shr (.var (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))) 32) (.and (.var (.succ (.succ (.succ (.succ (.succ .zero)))))) (.word (0xffffffff#64))))
-  (.let_ (.iadd (.shr (.var (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))) 32) (.and (.var (.succ (.succ (.succ (.succ (.succ .zero)))))) (.word (0xffffffff#64))))
-  (.let_ (.iadd (.shr (.var (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))) 32) (.and (.var (.succ (.succ (.succ (.succ (.succ .zero)))))) (.word (0xffffffff#64))))
-  (.let_ (.iadd (.shr (.var (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))) 32) (.and (.var (.succ (.succ (.succ (.succ (.succ .zero)))))) (.word (0xffffffff#64))))
-  (.let_ (.iadd (.and (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))))))))) (.word (0xfffffffffffff#64))) (.word (0x10000000000000#64)))
-  (.let_ (.shr (.var .zero) 32)
-  (.let_ (.and (.var (.succ .zero)) (.word (0xffffffff#64)))
-  (.let_ (.imul (.var .zero) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))
-  (.let_ (.iadd (.imul (.var (.succ .zero)) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))) (.shr (.var .zero) 32))
-  (.let_ (.iadd (.imul (.var (.succ (.succ .zero))) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))) (.shr (.var .zero) 32))
-  (.let_ (.iadd (.imul (.var (.succ (.succ (.succ .zero)))) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))) (.shr (.var .zero) 32))
-  (.let_ (.iadd (.imul (.var (.succ (.succ (.succ (.succ .zero))))) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))) (.shr (.var .zero) 32))
-  (.let_ (.iadd (.imul (.var (.succ (.succ (.succ (.succ (.succ .zero)))))) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))) (.shr (.var .zero) 32))
-  (.let_ (.imul (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))))))))
-  (.let_ (.iadd (.imul (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))))))) (.shr (.var .zero) 32))
-  (.let_ (.iadd (.imul (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))))))) (.shr (.var .zero) 32))
-  (.let_ (.iadd (.imul (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))))))) (.shr (.var .zero) 32))
-  (.let_ (.iadd (.imul (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))))))) (.shr (.var .zero) 32))
-  (.let_ (.iadd (.and (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))) (.word (0xffffffff#64))) (.and (.var (.succ (.succ (.succ (.succ .zero))))) (.word (0xffffffff#64))))
-  (.let_ (.iadd (.iadd (.and (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))) (.word (0xffffffff#64))) (.and (.var (.succ (.succ (.succ (.succ .zero))))) (.word (0xffffffff#64)))) (.shr (.var .zero) 32))
-  (.let_ (.iadd (.iadd (.and (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))) (.word (0xffffffff#64))) (.and (.var (.succ (.succ (.succ (.succ .zero))))) (.word (0xffffffff#64)))) (.shr (.var .zero) 32))
-  (.let_ (.iadd (.iadd (.and (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))) (.word (0xffffffff#64))) (.and (.var (.succ (.succ (.succ (.succ .zero))))) (.word (0xffffffff#64)))) (.shr (.var .zero) 32))
-  (.let_ (.iadd (.iadd (.and (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))) (.word (0xffffffff#64))) (.and (.var (.succ (.succ (.succ (.succ .zero))))) (.word (0xffffffff#64)))) (.shr (.var .zero) 32))
-  (.let_ (.iadd (.and (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))))))) (.word (0xffffffff#64))) (.shl (.and (.var (.succ (.succ (.succ (.succ .zero))))) (.word (0xffffffff#64))) 32))
-  (.let_ (.iadd (.and (.var (.succ (.succ (.succ (.succ .zero))))) (.word (0xffffffff#64))) (.shl (.and (.var (.succ (.succ (.succ .zero)))) (.word (0xffffffff#64))) 32))
-  (.let_ (.iadd (.and (.var (.succ (.succ (.succ .zero)))) (.word (0xffffffff#64))) (.shl (.var (.succ (.succ .zero))) 32))
-  (.let_ (.iadd (.var .zero) (.word (0x80000000000000#64)))
-  (.let_ (.shr (.shl (.var .zero) 8) 11)
-  (.let_ (.iadd (.shl (.and (.var (.succ .zero)) (.word (0x7#64))) 49) (.shr (.var (.succ (.succ (.succ .zero)))) 15))
-  (.let_ (.iadd (.shl (.and (.var (.succ (.succ (.succ (.succ .zero))))) (.word (0x7fff#64))) 37) (.shr (.var (.succ (.succ (.succ (.succ (.succ .zero)))))) 27))
-  (.let_ (.fma64 (.cvt64 (.var (.succ (.succ .zero)))) (.f64 wT53) (.f64 wNH))
-  (.let_ (.mul64 (.cvt64 (.var (.succ (.succ .zero)))) (.f64 wT105))
-  (.let_ (.mul64 (.cvt64 (.var (.succ (.succ .zero)))) (.f64 wT157))
-  (.let_ (.add64 (.var (.succ (.succ .zero))) (.var (.succ .zero)))
-  (.let_ (.add64 (.add64 (.sub64 (.var (.succ (.succ (.succ .zero)))) (.var .zero)) (.var (.succ (.succ .zero)))) (.var (.succ .zero)))
-  (.let_ (.trunc (.shr (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))) 56))
-  (.let_ (.mul64 (.var (.succ (.succ .zero))) (.f64 wPCH))
-  (.let_ (.add64 (.fma64 (.var (.succ (.succ (.succ .zero)))) (.f64 wPCH) (.neg64 (.var .zero))) (.fma64 (.var (.succ (.succ (.succ .zero)))) (.f64 wP2) (.mul64 (.var (.succ (.succ .zero))) (.f64 wPCH))))
+  .let_ (.isub (.word (0x7fe#64)) (.shr (v# 0) 52))
+  (.let_ (.trunc (.shr (v# 0) 5))
+  (.let_ (.table d1PW (.trunc (.and (v# 1) (.word (0x1f#64)))))
+  (.let_ (.imul (.table d1PB (v# 1)) (v# 0))
+  (.let_ (.imul (.table d1PB (.iadd (v# 2) (.word (1#32)))) (v# 1))
+  (.let_ (.imul (.table d1PB (.iadd (v# 3) (.word (2#32)))) (v# 2))
+  (.let_ (.imul (.table d1PB (.iadd (v# 4) (.word (3#32)))) (v# 3))
+  (.let_ (.imul (.table d1PB (.iadd (v# 5) (.word (4#32)))) (v# 4))
+  (.let_ (.imul (.table d1PB (.iadd (v# 6) (.word (5#32)))) (v# 5))
+  (.let_ (.imul (.table d1PB (.iadd (v# 7) (.word (6#32)))) (v# 6))
+  (.let_ (.iadd (.shr (v# 6) 32) (.and (v# 5) (.word (0xffffffff#64))))
+  (.let_ (.iadd (.shr (v# 6) 32) (.and (v# 5) (.word (0xffffffff#64))))
+  (.let_ (.iadd (.shr (v# 6) 32) (.and (v# 5) (.word (0xffffffff#64))))
+  (.let_ (.iadd (.shr (v# 6) 32) (.and (v# 5) (.word (0xffffffff#64))))
+  (.let_ (.iadd (.shr (v# 6) 32) (.and (v# 5) (.word (0xffffffff#64))))
+  (.let_ (.iadd (.shr (v# 6) 32) (.and (v# 5) (.word (0xffffffff#64))))
+  (.let_ (.iadd (.and (v# 16) (.word (0xfffffffffffff#64))) (.word (0x10000000000000#64)))
+  (.let_ (.shr (v# 0) 32)
+  (.let_ (.and (v# 1) (.word (0xffffffff#64)))
+  (.let_ (.imul (v# 0) (v# 8))
+  (.let_ (.iadd (.imul (v# 1) (v# 8)) (.shr (v# 0) 32))
+  (.let_ (.iadd (.imul (v# 2) (v# 8)) (.shr (v# 0) 32))
+  (.let_ (.iadd (.imul (v# 3) (v# 8)) (.shr (v# 0) 32))
+  (.let_ (.iadd (.imul (v# 4) (v# 8)) (.shr (v# 0) 32))
+  (.let_ (.iadd (.imul (v# 5) (v# 8)) (.shr (v# 0) 32))
+  (.let_ (.imul (v# 7) (v# 14))
+  (.let_ (.iadd (.imul (v# 8) (v# 14)) (.shr (v# 0) 32))
+  (.let_ (.iadd (.imul (v# 9) (v# 14)) (.shr (v# 0) 32))
+  (.let_ (.iadd (.imul (v# 10) (v# 14)) (.shr (v# 0) 32))
+  (.let_ (.iadd (.imul (v# 11) (v# 14)) (.shr (v# 0) 32))
+  (.let_ (.iadd (.and (v# 9) (.word (0xffffffff#64))) (.and (v# 4) (.word (0xffffffff#64))))
+  (.let_ (.iadd (.iadd (.and (v# 9) (.word (0xffffffff#64))) (.and (v# 4) (.word (0xffffffff#64)))) (.shr (v# 0) 32))
+  (.let_ (.iadd (.iadd (.and (v# 9) (.word (0xffffffff#64))) (.and (v# 4) (.word (0xffffffff#64)))) (.shr (v# 0) 32))
+  (.let_ (.iadd (.iadd (.and (v# 9) (.word (0xffffffff#64))) (.and (v# 4) (.word (0xffffffff#64)))) (.shr (v# 0) 32))
+  (.let_ (.iadd (.iadd (.and (v# 9) (.word (0xffffffff#64))) (.and (v# 4) (.word (0xffffffff#64)))) (.shr (v# 0) 32))
+  (.let_ (.iadd (.and (v# 15) (.word (0xffffffff#64))) (.shl (.and (v# 4) (.word (0xffffffff#64))) 32))
+  (.let_ (.iadd (.and (v# 4) (.word (0xffffffff#64))) (.shl (.and (v# 3) (.word (0xffffffff#64))) 32))
+  (.let_ (.iadd (.and (v# 3) (.word (0xffffffff#64))) (.shl (v# 2) 32))
+  (.let_ (.iadd (v# 0) (.word (0x80000000000000#64)))
+  (.let_ (.shr (.shl (v# 0) 8) 11)
+  (.let_ (.iadd (.shl (.and (v# 1) (.word (0x7#64))) 49) (.shr (v# 3) 15))
+  (.let_ (.iadd (.shl (.and (v# 4) (.word (0x7fff#64))) 37) (.shr (v# 5) 27))
+  (.let_ (.fma64 (.cvt64 (v# 2)) (.f64 wT53) (.f64 wNH))
+  (.let_ (.mul64 (.cvt64 (v# 2)) (.f64 wT105))
+  (.let_ (.mul64 (.cvt64 (v# 2)) (.f64 wT157))
+  (.let_ (.add64 (v# 2) (v# 1))
+  (.let_ (.add64 (.add64 (.sub64 (v# 3) (v# 0)) (v# 2)) (v# 1))
+  (.let_ (.trunc (.shr (v# 8) 56))
+  (.let_ (.mul64 (v# 2) (.f64 wPCH))
+  (.let_ (.add64 (.fma64 (v# 3) (.f64 wPCH) (.neg64 (v# 0))) (.fma64 (v# 3) (.f64 wP2) (.mul64 (v# 2) (.f64 wPCH))))
   (.let_ (kerIR)
-    (.ite (.ult (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))))))))))))))))))))))))))))))))))))))))))))) (.word (0x8000000000000000#64))) (.var .zero) (.neg64 (.var .zero)))))))))))))))))))))))))))))))))))))))))))))))))))))
+    (.ite (.ult (v# 52) (.word (0x8000000000000000#64))) (v# 0) (.neg64 (v# 0)))))))))))))))))))))))))))))))))))))))))))))))))))))
 
 set_option maxRecDepth 100000 in
 theorem d1PHIR_eval {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64} {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hk : D1KerIR kerIR ker) (x : Binary64) :
@@ -223,9 +223,9 @@ theorem d1PHIR_eval {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ)
 
 /-- The whole program, for a Cody–Waite program (with its kernel) and a kernel program. -/
 def d1IR (cwIR : Exp [.u64, .u64, .f64] .f64) (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) : Exp [.f64] .f64 :=
-  .let_ (.bits64 (.var .zero))
-  (.let_ (.and (.var .zero) (.word (0x7fffffffffffffff#64)))
-    (.ite (.ult (.var .zero) (.word (0x7ff0000000000000#64))) (.ite (.ult (.var .zero) (.word (0x3e50000000000000#64))) (.var (.succ (.succ .zero))) (.ite (.ult (.var .zero) (.word (0x41d0000000000000#64))) (cwIR) (d1PHIR kerIR))) (.ofBits64 (.word (0x7ff8000000000000#64)))))
+  .let_ (.bits64 (v# 0))
+  (.let_ (.and (v# 0) (.word (0x7fffffffffffffff#64)))
+    (.ite (.ult (v# 0) (.word (0x7ff0000000000000#64))) (.ite (.ult (v# 0) (.word (0x3e50000000000000#64))) (v# 2) (.ite (.ult (v# 0) (.word (0x41d0000000000000#64))) (cwIR) (d1PHIR kerIR))) (.ofBits64 (.word (0x7ff8000000000000#64)))))
 
 /-- The function of a Cody–Waite program and a kernel program. -/
 def d1Fn (name : String) (cwIR : Exp [.u64, .u64, .f64] .f64) (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) : Fn1D :=

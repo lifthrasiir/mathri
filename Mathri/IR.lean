@@ -219,7 +219,7 @@ inductive Exp : List Ty → Ty → Type where
   /-- A tuple from its first component and the rest. -/
   | tcons {Γ : List Ty} {t : Ty} {ts : List Ty} (a : Exp Γ t) (b : Exp Γ (.tup ts)) :
       Exp Γ (.tup (t :: ts))
-  /-- Bind every component of a tuple, as consecutive `let_`s would: the last is `var .zero`. -/
+  /-- Bind every component of a tuple, as consecutive `let_`s would: the last is `v# 0`. -/
   | unpack {Γ : List Ty} {ts : List Ty} {t : Ty} (e : Exp Γ (.tup ts))
       (body : Exp (ts.reverseAux Γ) t) : Exp Γ t
   /-- A function `name` with parameters `ps` (bound as by `unpack`), applied to the tuple `args`.

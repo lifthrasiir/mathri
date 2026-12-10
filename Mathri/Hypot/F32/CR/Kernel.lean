@@ -61,44 +61,44 @@ def hkF (X Y : Binary64) : Binary64 :=
 /-- The cold path, of the parameters `[P, Q, s, t]`. -/
 def hkSlowIR : Exp [.u64, .f64, .f64, .f64] .f64 :=
   -- [t, s, Q, P]
-  .ite (.ult (.var .zero) (.word wSub)) (.ofBits64 (.var .zero))
+  .ite (.ult (v# 0) (.word wSub)) (.ofBits64 (v# 0))
   -- mb: [mb, t, s, Q, P]
-  (.let_ (.iadd (.shl (.shr (.var .zero) 29) 29) (.word 0x10000000#64))
+  (.let_ (.iadd (.shl (.shr (v# 0) 29) 29) (.word 0x10000000#64))
   -- d: [d, mb, t, s, Q, P]
-  (.let_ (.sub64 (.mul64 (.ofBits64 (.var .zero)) (.ofBits64 (.var .zero))) (.var (.succ (.succ .zero))))
+  (.let_ (.sub64 (.mul64 (.ofBits64 (v# 0)) (.ofBits64 (v# 0))) (v# 2))
   -- c: [c, d, mb, t, s, Q, P]
-  (.let_ (.ult (.bits64 (.var (.succ (.succ (.succ (.succ (.succ .zero)))))))
-      (.bits64 (.var (.succ (.succ (.succ (.succ .zero)))))))
+  (.let_ (.ult (.bits64 (v# 5))
+      (.bits64 (v# 4)))
   -- sl: [sl, c, d, mb, t, s, Q, P]
-  (.let_ (.sub64 (.ite (.var .zero) (.var (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))
-        (.var (.succ (.succ (.succ (.succ (.succ .zero)))))))
-      (.sub64 (.var (.succ (.succ (.succ (.succ .zero)))))
-        (.ite (.var .zero) (.var (.succ (.succ (.succ (.succ (.succ .zero))))))
-          (.var (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))
+  (.let_ (.sub64 (.ite (v# 0) (v# 6)
+        (v# 5))
+      (.sub64 (v# 4)
+        (.ite (v# 0) (v# 5)
+          (v# 6))))
   -- we: [we, sl, c, d, mb, t, s, Q, P]
-  (.let_ (.bits64 (.sub64 (.var .zero) (.var (.succ (.succ .zero)))))
-    (.ite (.ult (.and (.var .zero) (.word 0x7fffffffffffffff#64)) (.word 1#64))
-      (.ofBits64 (.var (.succ (.succ (.succ (.succ .zero))))))
-      (.ite (.ult (.var .zero) (.word 0x8000000000000000#64))
-        (.ofBits64 (.iadd (.var (.succ (.succ (.succ (.succ .zero))))) (.word 1#64)))
-        (.ofBits64 (.isub (.var (.succ (.succ (.succ (.succ .zero))))) (.word 1#64))))))))))
+  (.let_ (.bits64 (.sub64 (v# 0) (v# 2)))
+    (.ite (.ult (.and (v# 0) (.word 0x7fffffffffffffff#64)) (.word 1#64))
+      (.ofBits64 (v# 4))
+      (.ite (.ult (v# 0) (.word 0x8000000000000000#64))
+        (.ofBits64 (.iadd (v# 4) (.word 1#64)))
+        (.ofBits64 (.isub (v# 4) (.word 1#64))))))))))
 
 /-- The kernel, of the parameters `[X, Y]`. -/
 def hkIR : Exp [.f64, .f64] .f64 :=
   -- [Y, X]; P: [P, Y, X]
-  .let_ (.mul64 (.var (.succ .zero)) (.var (.succ .zero)))
+  .let_ (.mul64 (v# 1) (v# 1))
   -- Q: [Q, P, Y, X]
-  (.let_ (.mul64 (.var (.succ .zero)) (.var (.succ .zero)))
+  (.let_ (.mul64 (v# 1) (v# 1))
   -- s: [s, Q, P, Y, X]
-  (.let_ (.add64 (.var (.succ .zero)) (.var .zero))
+  (.let_ (.add64 (v# 1) (v# 0))
   -- t: [t, s, Q, P, Y, X]
-  (.let_ (.bits64 (.sqrt64 (.var .zero)))
-    (.ite (.ult (.and (.iadd (.var .zero) (.word wNear)) (.word 0x1fffffff#64)) (.word 5#64))
+  (.let_ (.bits64 (.sqrt64 (v# 0)))
+    (.ite (.ult (.and (.iadd (v# 0) (.word wNear)) (.word 0x1fffffff#64)) (.word 5#64))
       (.call (ps := [.f64, .f64, .f64, .u64]) "hypotf_mid" .cold hkSlowIR
-        (.tcons (.var (.succ (.succ (.succ .zero))))
-          (.tcons (.var (.succ (.succ .zero)))
-            (.tcons (.var (.succ .zero)) (.tcons (.var .zero) .tnil)))))
-      (.ofBits64 (.var .zero))))))
+        (.tcons (v# 3)
+          (.tcons (v# 2)
+            (.tcons (v# 1) (.tcons (v# 0) .tnil)))))
+      (.ofBits64 (v# 0))))))
 
 /-- The kernel as a call, on two binary64 expressions. -/
 def hkCall {Γ : List Ty} (X Y : Exp Γ .f64) : Exp Γ .f64 :=

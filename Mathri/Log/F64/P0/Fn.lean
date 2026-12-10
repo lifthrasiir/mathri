@@ -28,18 +28,18 @@ def lnpMainF (W : L64Words) (x : Binary64) : Binary64 :=
 
 /-- The main path. -/
 def lnpMainIR (W : L64Words) : Exp [.u64, .f64] .f64 :=
-  .let_ (.ite (.ult (.var .zero) (.word wMinN)) (.f64 w1076) (.f64 w1024))
-  (.let_ (.ite (.ult (.var (.succ .zero)) (.word wMinN)) (.mul64 (.var (.succ (.succ .zero)))
-      (.f64 w2p52)) (.var (.succ (.succ .zero))))
+  .let_ (.ite (.ult (v# 0) (.word wMinN)) (.f64 w1076) (.f64 w1024))
+  (.let_ (.ite (.ult (v# 1) (.word wMinN)) (.mul64 (v# 2)
+      (.f64 w2p52)) (v# 2))
   -- [x', a, ux, x]
   (.unpack (l64pKerIR W)
   -- [l, h, x', a, ux, x]
-  (.let_ (.mul64 (.var (.succ .zero)) (.f64 wLnH))
+  (.let_ (.mul64 (v# 1) (.f64 wLnH))
   -- [rh, l, h, x', a, ux, x]
-  (.let_ (.fma64 (.var (.succ (.succ .zero))) (.f64 wLnL)
-      (.fma64 (.var (.succ (.succ .zero))) (.f64 wLnH) (.neg64 (.var .zero))))
+  (.let_ (.fma64 (v# 2) (.f64 wLnL)
+      (.fma64 (v# 2) (.f64 wLnH) (.neg64 (v# 0))))
   -- [t, rh, l, h, x', a, ux, x]
-  (.add64 (.var (.succ .zero)) (.fma64 (.var (.succ (.succ .zero))) (.f64 wLnH) (.var .zero)))))))
+  (.add64 (v# 1) (.fma64 (v# 2) (.f64 wLnH) (v# 0)))))))
 
 theorem lnpMainIR_eval (W : L64Words) (pool : Nat → Binary32) (x : Binary64) :
     (lnpMainIR W).evalP pool (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) (.cons x .nil)) =

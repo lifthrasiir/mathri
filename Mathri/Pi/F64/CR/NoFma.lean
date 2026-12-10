@@ -27,7 +27,7 @@ def ppRestAcc (acc : BitVec 64 → Binary64) (ux : BitVec 64) (_ : BitVec 32) (_
 /-- The rest as a program, for an accurate path program on the word on top of its context. -/
 def ppRestAccIR (accIR : Exp (.u64 :: RestCtx) .f64) : Exp RestCtx .f64 :=
   -- [i, t, kf, y, a2, n2, h, a, ax, ux, x]
-  .let_ (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))
+  .let_ (v# 9)
     accIR
 
 theorem ppRestAccIR_ok {accIR : Exp (.u64 :: RestCtx) .f64} {acc : BitVec 64 → Binary64}
@@ -64,21 +64,21 @@ kernel program `kerIR` and an accurate path `accIR` on the word on top of its co
 def ppnRestCRIRK (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) (fn : PiFn)
     (accIR : Exp NAccCtx .f64) : Exp RestCtx .f64 :=
   -- [p, i, t, …]
-  .let_ (.mul64 (hiIR (.f64 wP1) 27) (hiIR (.var (.succ .zero)) 26)) <|
+  .let_ (.mul64 (hiIR (.f64 wP1) 27) (hiIR (v# 1) 26)) <|
   -- [l, p, i, t, …]
-  .let_ (.add64 (.add64 (.mul64 (hiIR (.f64 wP1) 27) (.sub64 (.var (.succ (.succ .zero))) (hiIR (.var (.succ (.succ .zero))) 26)))
-      (.mul64 (.sub64 (.f64 wP1) (hiIR (.f64 wP1) 27)) (.var (.succ (.succ .zero))))) (.mul64 (.var (.succ (.succ .zero))) (.f64 wP2))) <|
+  .let_ (.add64 (.add64 (.mul64 (hiIR (.f64 wP1) 27) (.sub64 (v# 2) (hiIR (v# 2) 26)))
+      (.mul64 (.sub64 (.f64 wP1) (hiIR (.f64 wP1) 27)) (v# 2))) (.mul64 (v# 2) (.f64 wP2))) <|
   -- [i, l, p, i, t, …]
-  .let_ (.var (.succ (.succ .zero))) <|
+  .let_ (v# 2) <|
   -- [rh, i, l, p, i, t, …]
-  .let_ (.add64 (.var (.succ (.succ .zero))) (.var (.succ .zero))) <|
+  .let_ (.add64 (v# 2) (v# 1)) <|
   -- [rl, rh, i, l, p, i, t, kf, y, a2, n2, h, a, ax, ux, x]
-  .let_ (.add64 (.sub64 (.var (.succ (.succ (.succ .zero)))) (.var .zero)) (.var (.succ (.succ .zero)))) <|
+  .let_ (.add64 (.sub64 (v# 3) (v# 0)) (v# 2)) <|
   -- [k, rl, rh, i, l, p, i, t, kf, y, a2, n2, h, a, ax, ux, x]
   .let_ kerIR <|
-  .ite (.ult (.and (.bits64 (.var .zero)) (.word 0x7fffffffffffffff#64)) (.word 0x7ff0000000000000#64))
-    (.ofBits64 (.xor (.bits64 (.var .zero)) (ppSgnIR fn (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))))))))))
-    (.let_ (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))))))) accIR)
+  .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word 0x7ff0000000000000#64))
+    (.ofBits64 (.xor (.bits64 (v# 0)) (ppSgnIR fn (v# 15))))
+    (.let_ (v# 15) accIR)
 
 theorem ppnRestCRIRK_ok {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
     {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hk : D1KerIR kerIR ker) (fn : PiFn)

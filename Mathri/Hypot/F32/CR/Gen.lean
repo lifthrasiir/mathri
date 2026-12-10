@@ -12,8 +12,8 @@ open Mathri.IR Mathri.Hypot.F32 Mathri.F64 FloatLib.Floats
 
 /-- The kernel in the context `[wy, wx, y, x]`: `rnd(hk(ext |x|, ext |y|))`. -/
 def kerIR : Exp KCtx .f32 :=
-  .rnd (hkCall (.ext (.abs (.var (.succ (.succ (.succ .zero))))))
-    (.ext (.abs (.var (.succ (.succ .zero))))))
+  .rnd (hkCall (.ext (.abs (v# 3)))
+    (.ext (.abs (v# 2))))
 
 theorem kerIR_eval (x y : Binary32) :
     kerIR.evalP (fun w => ExecFloat.Binary.ofNatBits w)

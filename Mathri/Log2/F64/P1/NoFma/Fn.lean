@@ -57,59 +57,55 @@ def lq64nFast (P : LQ64Words) (a x : Binary64) : Binary64 :=
 /-- The fast path, on `x` and the offset `a` on top of the context. -/
 def lq64nFastIR (P : LQ64Words) {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) .f64 :=
   -- ix: [x, a]
-  .let_ (.bits64 (.var .zero))
+  .let_ (.bits64 (v# 0))
   -- u: [ix, x]
-  (.let_ (.iadd (.var .zero) (.word wAdd))
+  (.let_ (.iadd (v# 0) (.word wAdd))
   -- kk: [u, ix, x]
-  (.let_ (.shr (.var .zero) 52)
+  (.let_ (.shr (v# 0) 52)
   -- iw: [kk, u, ix, x]
-  (.let_ (.shr (.var (.succ .zero)) 45)
+  (.let_ (.shr (v# 1) 45)
   -- z: [iw, kk, u, ix, x]
-  (.let_ (.ofBits64 (.iadd (.isub (.var (.succ (.succ (.succ .zero)))) (.shl (.var (.succ .zero)) 52))
+  (.let_ (.ofBits64 (.iadd (.isub (v# 3) (.shl (v# 1) 52))
     (.word 0x4000000000000000#64)))
   -- r: [z, iw, kk, u, ix, x]
-  (.let_ (l64TabIR P.R (.var (.succ .zero)))
+  (.let_ (l64TabIR P.R (v# 1))
   -- zh: [r, z, iw, kk, u, ix, x]
-  (.let_ (hiIR (.var (.succ .zero)) 27)
+  (.let_ (hiIR (v# 1) 27)
   -- w: [zh, r, z, iw, kk, u, ix, x]
-  (.let_ (.add64 (.sub64 (.mul64 (.var .zero) (hiIR (.var (.succ .zero)) 26)) (.f64 wOne64))
-      (.add64 (.mul64 (.var .zero) (.sub64 (.var (.succ .zero)) (hiIR (.var (.succ .zero)) 26)))
-        (.mul64 (.sub64 (.var (.succ (.succ .zero))) (.var .zero)) (.var (.succ .zero)))))
+  (.let_ (.add64 (.sub64 (.mul64 (v# 0) (hiIR (v# 1) 26)) (.f64 wOne64))
+      (.add64 (.mul64 (v# 0) (.sub64 (v# 1) (hiIR (v# 1) 26)))
+        (.mul64 (.sub64 (v# 2) (v# 0)) (v# 1))))
   -- kf: [w, zh, r, z, iw, kk, u, ix, x]
-  (.let_ (.sub64 (.cvt64 (.var (.succ (.succ (.succ (.succ (.succ .zero)))))))
-    (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))
+  (.let_ (.sub64 (.cvt64 (v# 5))
+    (v# 9))
   -- s: [kf, w, zh, r, z, iw, kk, u, ix, x]
-  (.let_ (.add64 (.mul64 (.var .zero) (.f64 P.wCH))
-    (l64TabIR P.Lh (.var (.succ (.succ (.succ (.succ (.succ .zero))))))))
+  (.let_ (.add64 (.mul64 (v# 0) (.f64 P.wCH))
+    (l64TabIR P.Lh (v# 5)))
   -- lo: [s, kf, w, zh, r, z, iw, kk, u, ix, x]
-  (.let_ (.add64 (.mul64 (.var (.succ .zero)) (.f64 P.wCL))
-    (l64TabIR P.Ll (.var (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))
+  (.let_ (.add64 (.mul64 (v# 1) (.f64 P.wCL))
+    (l64TabIR P.Ll (v# 6)))
   -- w2: [lo, s, kf, w, zh, r, z, iw, kk, u, ix, x]
-  (.let_ (.mul64 (.var (.succ (.succ (.succ .zero)))) (.var (.succ (.succ (.succ .zero)))))
+  (.let_ (.mul64 (v# 3) (v# 3))
   -- w4: [w2, lo, s, kf, w, zh, r, z, iw, kk, u, ix, x]
-  (.let_ (.mul64 (.var .zero) (.var .zero))
+  (.let_ (.mul64 (v# 0) (v# 0))
   -- q: [w4, w2, lo, s, kf, w, zh, r, z, iw, kk, u, ix, x]
   (.let_ (.add64
-      (.mul64 (.var .zero) (.add64 (.mul64 (.var (.succ .zero)) (.f64 P.c7))
-        (.add64 (.mul64 (.var (.succ (.succ (.succ (.succ (.succ .zero)))))) (.f64 P.c6)) (.f64 P.c5))))
-      (.add64 (.mul64 (.var (.succ .zero))
-          (.add64 (.mul64 (.var (.succ (.succ (.succ (.succ (.succ .zero)))))) (.f64 P.c4)) (.f64 P.c3)))
-        (.add64 (.mul64 (.var (.succ (.succ (.succ (.succ (.succ .zero)))))) (.f64 P.c2)) (.f64 P.c1))))
+      (.mul64 (v# 0) (.add64 (.mul64 (v# 1) (.f64 P.c7))
+        (.add64 (.mul64 (v# 5) (.f64 P.c6)) (.f64 P.c5))))
+      (.add64 (.mul64 (v# 1)
+          (.add64 (.mul64 (v# 5) (.f64 P.c4)) (.f64 P.c3)))
+        (.add64 (.mul64 (v# 5) (.f64 P.c2)) (.f64 P.c1))))
   -- m: [q, w4, w2, lo, s, kf, w, zh, r, z, iw, kk, u, ix, x]
-  (.let_ (.add64 (.mul64 (.var (.succ (.succ .zero))) (.var .zero)) (.var (.succ (.succ (.succ .zero)))))
+  (.let_ (.add64 (.mul64 (v# 2) (v# 0)) (v# 3))
   -- ch: [m, q, w4, w2, lo, s, kf, w, zh, r, z, iw, kk, u, ix, x]
   (.let_ (hiIR (.f64 P.c0) 27)
   -- t: [ch, m, q, w4, w2, lo, s, kf, w, zh, r, z, iw, kk, u, ix, x]
-  (.let_ (.add64 (.mul64 (.var .zero) (hiIR (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ
-      (.succ .zero))))))))) 26))
+  (.let_ (.add64 (.mul64 (v# 0) (hiIR (v# 8) 26))
     (.add64 (.add64
-        (.mul64 (.var .zero) (.sub64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ
-          (.succ .zero))))))))) (hiIR (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ
-          (.succ .zero))))))))) 26)))
-        (.mul64 (.sub64 (.f64 P.c0) (.var .zero)) (.var (.succ (.succ (.succ (.succ (.succ (.succ
-          (.succ (.succ .zero))))))))))) (.var (.succ .zero))))
+        (.mul64 (v# 0) (.sub64 (v# 8) (hiIR (v# 8) 26)))
+        (.mul64 (.sub64 (.f64 P.c0) (v# 0)) (v# 8))) (v# 1)))
   -- [t, ch, m, q, w4, w2, lo, s, kf, w, zh, r, z, iw, kk, u, ix, x]
-  (.add64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))) (.var .zero))))))))))))))))))
+  (.add64 (v# 7) (v# 0))))))))))))))))))
 
 set_option maxRecDepth 4000 in
 theorem lq64nFastIR_eval (P : LQ64Words) (pool : Nat → Binary32) {Γ : List Ty} (x a : Binary64)
@@ -123,10 +119,10 @@ def lq64nMainF (P : LQ64Words) (x : Binary64) : Binary64 :=
 
 /-- The main path as a program, on `[ux, x]`. -/
 def lq64nMainIR (P : LQ64Words) : Exp [.u64, .f64] .f64 :=
-  .let_ (.ite (.ult (.var .zero) (.word wMinN)) (.f64 w1076) (.f64 w1024))
+  .let_ (.ite (.ult (v# 0) (.word wMinN)) (.f64 w1076) (.f64 w1024))
   -- [a, ux, x]
-  (.let_ (.ite (.ult (.var (.succ .zero)) (.word wMinN)) (.mul64 (.var (.succ (.succ .zero)))
-      (.f64 w2p52)) (.var (.succ (.succ .zero))))
+  (.let_ (.ite (.ult (v# 1) (.word wMinN)) (.mul64 (v# 2)
+      (.f64 w2p52)) (v# 2))
   -- [x', a, ux, x]
   (lq64nFastIR P))
 

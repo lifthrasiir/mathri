@@ -12,38 +12,38 @@ open Mathri.IR Mathri.F64 Mathri.NoFma FloatLib.Floats
 /-- The kernel without FMA on `x` on top of the context: the tuple `(th, fl, sb)`. -/
 def e64nKerIR (W : E64Words) {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64, .u64]) :=
   -- s
-  .let_ (.add64 (.var .zero) (.f64 wSH64))
+  .let_ (.add64 (v# 0) (.f64 wSH64))
   -- z: [s, x]
-  (.let_ (.sub64 (.var (.succ .zero)) (.sub64 (.var .zero) (.f64 wSH64)))
+  (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH64)))
   -- sb: [z, s, x]
-  (.let_ (.bits64 (.var (.succ .zero)))
+  (.let_ (.bits64 (v# 1))
   -- t0h, t0l, t1h, t1l: [sb, z, s, x]
-  (.let_ (tabIR W.T0h (.shr (.var .zero) 6))
-  (.let_ (tabIR W.T0l (.shr (.var (.succ .zero)) 6))
-  (.let_ (tabIR W.T1h (.var (.succ (.succ .zero))))
-  (.let_ (tabIR W.T1l (.var (.succ (.succ (.succ .zero)))))
+  (.let_ (tabIR W.T0h (.shr (v# 0) 6))
+  (.let_ (tabIR W.T0l (.shr (v# 1) 6))
+  (.let_ (tabIR W.T1h (v# 2))
+  (.let_ (tabIR W.T1l (v# 3))
   -- a0 = hi(t0h, 27): [t1l, t1h, t0l, t0h, sb, z, s, x]
-  (.let_ (hiIR (.var (.succ (.succ (.succ .zero)))) 27)
+  (.let_ (hiIR (v# 3) 27)
   -- b0 = hi(t1h, 26): [a0, t1l, t1h, t0l, t0h, ...]
-  (.let_ (hiIR (.var (.succ (.succ .zero))) 26)
+  (.let_ (hiIR (v# 2) 26)
   -- p: [b0, a0, t1l, t1h, t0l, t0h, ...]
-  (.let_ (.mul64 (.var (.succ .zero)) (.var .zero))
+  (.let_ (.mul64 (v# 1) (v# 0))
   -- u: [p, b0, a0, t1l, t1h, t0l, t0h, ...]
-  (.let_ (.add64 (.add64 (.mul64 (.var (.succ (.succ .zero))) (.sub64 (.var (.succ (.succ (.succ (.succ .zero))))) (.var (.succ .zero))))
-        (.mul64 (.sub64 (.var (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))) (.var (.succ (.succ .zero)))) (.var (.succ (.succ (.succ (.succ .zero)))))))
-      (.add64 (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))) (.var (.succ (.succ (.succ .zero))))) (.mul64 (.var (.succ (.succ (.succ (.succ (.succ .zero)))))) (.var (.succ (.succ (.succ (.succ .zero))))))))
+  (.let_ (.add64 (.add64 (.mul64 (v# 2) (.sub64 (v# 4) (v# 1)))
+        (.mul64 (.sub64 (v# 6) (v# 2)) (v# 4)))
+      (.add64 (.mul64 (v# 6) (v# 3)) (.mul64 (v# 5) (v# 4))))
   -- th: [u, p, b0, a0, t1l, t1h, t0l, t0h, ...]
-  (.let_ (.add64 (.var (.succ .zero)) (.var .zero))
+  (.let_ (.add64 (v# 1) (v# 0))
   -- tl: [th, u, p, b0, a0, t1l, t1h, t0l, t0h, sb, z, s, x]
-  (.let_ (.add64 (.sub64 (.var (.succ (.succ .zero))) (.var .zero)) (.var (.succ .zero)))
+  (.let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
   -- P: [tl, th, u, p, b0, a0, t1l, t1h, t0l, t0h, sb, z, s, x]
   (.let_ (.add64 (.f64 W.wC1)
-      (.add64 (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))) (.f64 W.wC2))
-        (.mul64 (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))))
-          (.add64 (.f64 W.wC3) (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))) (.f64 W.wC4))))))
-  (.tcons (.var (.succ (.succ .zero)))
-    (.tcons (.add64 (.mul64 (.mul64 (.var (.succ (.succ .zero))) (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))))) (.var .zero)) (.var (.succ .zero)))
-    (.tcons (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))) .tnil))))))))))))))))
+      (.add64 (.mul64 (v# 11) (.f64 W.wC2))
+        (.mul64 (.mul64 (v# 11) (v# 11))
+          (.add64 (.f64 W.wC3) (.mul64 (v# 11) (.f64 W.wC4))))))
+  (.tcons (v# 2)
+    (.tcons (.add64 (.mul64 (.mul64 (v# 2) (v# 12)) (v# 0)) (v# 1))
+    (.tcons (v# 11) .tnil))))))))))))))))
 
 theorem e64nKerIR_Eval (W : E64Words) : Ker64IR.Eval (e64nKerIR W) (e64nKer W) := by
   intro pool Γ x ρ

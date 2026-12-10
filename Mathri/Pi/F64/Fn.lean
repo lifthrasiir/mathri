@@ -162,8 +162,8 @@ def ppKerIR (ws : List (BitVec 64)) {Γ : List Ty} : PiFn → Exp (.f64 :: .f64 
   | .sin => kerCall "sin_p0_kernel" (d1KerIR ws)
   | .cos =>
     .call (ps := [.u32, .f64, .f64]) "sin_p0_kernel" .hot (d1KerIR ws (Γ := []))
-      (.tcons (.iadd (.var (.succ (.succ .zero))) (.word 64#32))
-        (.tcons (.var (.succ .zero)) (.tcons (.var .zero) .tnil)))
+      (.tcons (.iadd (v# 2) (.word 64#32))
+        (.tcons (v# 1) (.tcons (v# 0) .tnil)))
   | .tan => kerCall "tan_p0_kernel" (tanKerIR ws)
 
 set_option maxRecDepth 10000 in
@@ -202,10 +202,10 @@ def TinyIROK (tinyIR : Exp [.u64, .u64, .f64] .f64) (tiny : Binary64 → Binary6
 def ppRestIR (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) (fn : PiFn) :
     Exp RestCtx .f64 :=
   -- [rh, i, t, …]
-  .let_ (.mul64 (.var (.succ .zero)) (.f64 wP1)) <|
+  .let_ (.mul64 (v# 1) (.f64 wP1)) <|
   -- [rl, rh, i, t, kf, y, a2, n2, h, a, ax, ux, x]
-  .let_ (.fma64 (.var (.succ (.succ .zero))) (.f64 wP2) (.fma64 (.var (.succ (.succ .zero))) (.f64 wP1) (.neg64 (.var .zero)))) <|
-  .ofBits64 (.xor (.bits64 kerIR) (ppSgnIR fn (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))))))
+  .let_ (.fma64 (v# 2) (.f64 wP2) (.fma64 (v# 2) (.f64 wP1) (.neg64 (v# 0)))) <|
+  .ofBits64 (.xor (.bits64 kerIR) (ppSgnIR fn (v# 11)))
 
 set_option maxRecDepth 10000 in
 theorem ppRestIR_ok {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
@@ -221,55 +221,55 @@ theorem ppRestIR_ok {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ)
 /-- The main path, in the context `[ax, ux, x]`, on the rest `restIR`. -/
 def ppMainIRG (fn : PiFn) (restIR : Exp RestCtx .f64) : Exp [.u64, .u64, .f64] .f64 :=
   -- [a, ax, ux, x]
-  .let_ (.ofBits64 (.var .zero)) <|
+  .let_ (.ofBits64 (v# 0)) <|
   -- [h, a, ax, ux, x]
-  .let_ (.mul64 (.var .zero) (.f64 wHalf)) <|
+  .let_ (.mul64 (v# 0) (.f64 wHalf)) <|
   -- [n2, h, a, ax, ux, x]
-  .let_ (.sub64 (.add64 (.var .zero) (.f64 wCd)) (.f64 wCd)) <|
+  .let_ (.sub64 (.add64 (v# 0) (.f64 wCd)) (.f64 wCd)) <|
   -- [a2, n2, h, a, ax, ux, x]
-  .let_ (.sub64 (.var (.succ (.succ .zero))) (.add64 (.var .zero) (.var .zero))) <|
+  .let_ (.sub64 (v# 2) (.add64 (v# 0) (v# 0))) <|
   -- [y, a2, n2, h, a, ax, ux, x]
-  .let_ (.mul64 (.var .zero) (.f64 w128d)) <|
+  .let_ (.mul64 (v# 0) (.f64 w128d)) <|
   -- [kf, y, a2, n2, h, a, ax, ux, x]
-  .let_ (.add64 (.var .zero) (.f64 wCd)) <|
+  .let_ (.add64 (v# 0) (.f64 wCd)) <|
   -- [t, kf, y, a2, n2, h, a, ax, ux, x]
-  .let_ (.sub64 (.var (.succ .zero)) (.sub64 (.var .zero) (.f64 wCd))) <|
+  .let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wCd))) <|
   -- [i, t, kf, y, a2, n2, h, a, ax, ux, x]
-  .let_ (.trunc (.bits64 (.var (.succ .zero)))) <|
-  .ite (.ult (.or (.and (.bits64 (.var (.succ .zero))) (.word 0x7fffffffffffffff#64))
-      (.zext (.and (.var .zero) (.word 63#32)))) (.word 1#64))
-    (.ofBits64 (.xor (.table (ppTab fn) (.and (.shr (.var .zero) 6) (.word 3#32)))
-      (ppSgnIR fn (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))))
+  .let_ (.trunc (.bits64 (v# 1))) <|
+  .ite (.ult (.or (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))
+      (.zext (.and (v# 0) (.word 63#32)))) (.word 1#64))
+    (.ofBits64 (.xor (.table (ppTab fn) (.and (.shr (v# 0) 6) (.word 3#32)))
+      (ppSgnIR fn (v# 9))))
     restIR
 
 /-- The result on an integer `|x| ≥ 2^52`, in the context `[ax, ux, x]`. -/
 def ppBigIR : PiFn → Exp [.u64, .u64, .f64] .f64
-  | .sin => .ofBits64 (.and (.var (.succ .zero)) (.word 0x8000000000000000#64))
+  | .sin => .ofBits64 (.and (v# 1) (.word 0x8000000000000000#64))
   | .cos =>
     .ofBits64 (.or (.word 0x3ff0000000000000#64)
-      (.shl (.ite (.ult (.var .zero) (.word 0x4340000000000000#64))
-        (.and (.var (.succ .zero)) (.word 1#64)) (.word 0#64)) 63))
+      (.shl (.ite (.ult (v# 0) (.word 0x4340000000000000#64))
+        (.and (v# 1) (.word 1#64)) (.word 0#64)) 63))
   | .tan =>
-    .ofBits64 (.xor (.and (.var (.succ .zero)) (.word 0x8000000000000000#64))
-      (.shl (.ite (.ult (.var .zero) (.word 0x4340000000000000#64))
-        (.and (.var (.succ .zero)) (.word 1#64)) (.word 0#64)) 63))
+    .ofBits64 (.xor (.and (v# 1) (.word 0x8000000000000000#64))
+      (.shl (.ite (.ult (v# 0) (.word 0x4340000000000000#64))
+        (.and (v# 1) (.word 1#64)) (.word 0#64)) 63))
 
 /-- The result below `2^-60`, in the context `[ax, ux, x]`. -/
 def ppTinyIR : PiFn → Exp [.u64, .u64, .f64] .f64
   | .cos => .f64 0x3ff0000000000000
-  | .sin => .mul64 (.var (.succ (.succ .zero))) (.f64 wPI)
-  | .tan => .mul64 (.var (.succ (.succ .zero))) (.f64 wPI)
+  | .sin => .mul64 (v# 2) (.f64 wPI)
+  | .tan => .mul64 (v# 2) (.f64 wPI)
 
 theorem ppTinyIR_ok (fn : PiFn) : TinyIROK (ppTinyIR fn) (ppTiny fn) := by
   intro x; cases fn <;> rfl
 
 /-- The whole program, on a main path and a path below `2^-60`. -/
 def ppIRG (fn : PiFn) (mainIR tinyIR : Exp [.u64, .u64, .f64] .f64) : Exp [.f64] .f64 :=
-  .let_ (.bits64 (.var .zero))
-  (.let_ (.and (.var .zero) (.word 0x7fffffffffffffff#64))
-    (.ite (.ult (.var .zero) (.word 0x7ff0000000000000#64))
-      (.ite (.ult (.var .zero) (.word 0x4330000000000000#64))
-        (.ite (.ult (.var .zero) (.word 0x3c30000000000000#64))
+  .let_ (.bits64 (v# 0))
+  (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
+    (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
+      (.ite (.ult (v# 0) (.word 0x4330000000000000#64))
+        (.ite (.ult (v# 0) (.word 0x3c30000000000000#64))
           tinyIR
           mainIR)
         (ppBigIR fn))

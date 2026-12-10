@@ -29,16 +29,16 @@ open FloatLib.Floats.Formats.BinaryInterchange
     ofBits(bits(y) ^ (bits(t) << 31))
 -/
 def cosCWIR (wIP wH wSH wTWO wNONE wQ1 wQ2 wQ3 c : Nat) (cs : List Nat) : Exp [.f32] .f32 :=
-  .let_ (.fma (.var .zero) (.f32 wIP) (.f32 wH))
-  (.let_ (.add (.var .zero) (.f32 wSH))
-  (.let_ (.sub (.var .zero) (.f32 wSH))
-  (.let_ (.fma (.var .zero) (.f32 wTWO) (.f32 wNONE))
-  (.let_ (.fma (.var .zero) (.f32 wQ3)
-            (.fma (.var .zero) (.f32 wQ2)
-              (.fma (.var .zero) (.f32 wQ1) (.var (.succ (.succ (.succ (.succ .zero))))))))
+  .let_ (.fma (v# 0) (.f32 wIP) (.f32 wH))
+  (.let_ (.add (v# 0) (.f32 wSH))
+  (.let_ (.sub (v# 0) (.f32 wSH))
+  (.let_ (.fma (v# 0) (.f32 wTWO) (.f32 wNONE))
+  (.let_ (.fma (v# 0) (.f32 wQ3)
+            (.fma (v# 0) (.f32 wQ2)
+              (.fma (v# 0) (.f32 wQ1) (v# 4))))
   (.let_ (oddPolyIR c cs)
-    (.ofBits (.xor (.bits (.var .zero))
-      (.shl (.bits (.var (.succ (.succ (.succ (.succ .zero)))))) 31))))))))
+    (.ofBits (.xor (.bits (v# 0))
+      (.shl (.bits (v# 4)) 31))))))))
 
 theorem cosCWIR_eval (pool : Nat → Binary32) (wIP wH wSH wTWO wNONE wQ1 wQ2 wQ3 c : Nat)
     (cs : List Nat) (x : Binary32) :

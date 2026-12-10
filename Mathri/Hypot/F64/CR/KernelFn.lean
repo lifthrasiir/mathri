@@ -13,12 +13,12 @@ open Mathri.IR Mathri.Hypot Mathri.F64 FloatLib.Floats
 /-- Dekker's square of `a`, given `p = a·a`, in a context `[p, a, …]`: `dkE a`. -/
 def dkIR {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) .f64 :=
   -- ah: [ah, p, a]
-  .let_ (.ofBits64 (.shl (.shr (.iadd (.bits64 (.var (.succ .zero))) (.word 0x4000000#64)) 27) 27))
+  .let_ (.ofBits64 (.shl (.shr (.iadd (.bits64 (v# 1)) (.word 0x4000000#64)) 27) 27))
   -- al: [al, ah, p, a]
-  (.let_ (.sub64 (.var (.succ (.succ .zero))) (.var .zero))
-    (.add64 (.add64 (.sub64 (.mul64 (.var (.succ .zero)) (.var (.succ .zero))) (.var (.succ (.succ .zero))))
-        (.mul64 (.add64 (.var (.succ .zero)) (.var (.succ .zero))) (.var .zero)))
-      (.mul64 (.var .zero) (.var .zero))))
+  (.let_ (.sub64 (v# 2) (v# 0))
+    (.add64 (.add64 (.sub64 (.mul64 (v# 1) (v# 1)) (v# 2))
+        (.mul64 (.add64 (v# 1) (v# 1)) (v# 0)))
+      (.mul64 (v# 0) (v# 0))))
 
 /-- `dkIR` at `a`, `p`, inline. -/
 def dkCall {Γ : List Ty} (a p : Exp Γ .f64) : Exp Γ .f64 :=
@@ -37,34 +37,34 @@ def rhoIR {Γ : List Ty} : Bool → Exp Γ .f64 → Exp Γ .f64 → Exp Γ .f64
 /-- The kernel, in a context `[Y, X, …]`. -/
 def hkIR (nf : Bool) {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) .f64 :=
   -- [Y, X]; P: [P, Y, X]
-  .let_ (.mul64 (.var (.succ .zero)) (.var (.succ .zero)))
+  .let_ (.mul64 (v# 1) (v# 1))
   -- Q: [Q, P, Y, X]
-  (.let_ (.mul64 (.var (.succ .zero)) (.var (.succ .zero)))
+  (.let_ (.mul64 (v# 1) (v# 1))
   -- r: [r, Q, P, Y, X]
-  (.let_ (.add64 (.var (.succ .zero)) (.var .zero))
+  (.let_ (.add64 (v# 1) (v# 0))
   -- e: [e, r, Q, P, Y, X]
-  (.let_ (.add64 (.sub64 (.var (.succ .zero)) (.sub64 (.var .zero) (.var (.succ (.succ .zero)))))
-      (.add64 (sqErrIR nf (.var (.succ (.succ (.succ (.succ .zero))))) (.var (.succ (.succ .zero))))
-        (sqErrIR nf (.var (.succ (.succ (.succ .zero)))) (.var (.succ .zero)))))
+  (.let_ (.add64 (.sub64 (v# 1) (.sub64 (v# 0) (v# 2)))
+      (.add64 (sqErrIR nf (v# 4) (v# 2))
+        (sqErrIR nf (v# 3) (v# 1))))
   -- th: [th, e, r, Q, P, Y, X]
-  (.let_ (.sqrt64 (.var (.succ .zero)))
+  (.let_ (.sqrt64 (v# 1))
   -- tl: [tl, th, e, r, Q, P, Y, X]
-  (.let_ (.div64 (.sub64 (.var (.succ .zero))
-        (rhoIR nf (.var .zero) (.var (.succ (.succ .zero)))))
-      (.add64 (.var .zero) (.var .zero)))
+  (.let_ (.div64 (.sub64 (v# 1)
+        (rhoIR nf (v# 0) (v# 2)))
+      (.add64 (v# 0) (v# 0)))
   -- eps: [eps, tl, th, e, r, Q, P, Y, X]
-  (.let_ (.mul64 (.var (.succ .zero)) (.f64 wEps))
+  (.let_ (.mul64 (v# 1) (.f64 wEps))
   -- lo: [lo, eps, tl, th, e, r, Q, P, Y, X]
-  (.let_ (.add64 (.var (.succ (.succ .zero))) (.sub64 (.var (.succ .zero)) (.var .zero)))
+  (.let_ (.add64 (v# 2) (.sub64 (v# 1) (v# 0)))
   -- hi: [hi, lo, eps, tl, th, e, r, Q, P, Y, X]
-  (.let_ (.add64 (.var (.succ (.succ (.succ .zero))))
-      (.add64 (.var (.succ (.succ .zero))) (.var (.succ .zero))))
-    (.ite (.lt64 (.var (.succ .zero)) (.var .zero))
+  (.let_ (.add64 (v# 3)
+      (.add64 (v# 2) (v# 1)))
+    (.ite (.lt64 (v# 1) (v# 0))
       (.call (ps := [.f64, .f64, .f64, .f64]) "hypot_hard" .cold hardIR
-        (.tcons (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))
-          (.tcons (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))))))
-            (.tcons (.var (.succ .zero)) (.tcons (.var .zero) .tnil)))))
-      (.var (.succ .zero)))))))))))
+        (.tcons (v# 10)
+          (.tcons (v# 9)
+            (.tcons (v# 1) (.tcons (v# 0) .tnil)))))
+      (v# 1))))))))))
 
 /-- The kernel at `X`, `Y`, inline: its FMAs belong to the program that uses it. -/
 def hkCall (nf : Bool) {Γ : List Ty} (X Y : Exp Γ .f64) : Exp Γ .f64 :=

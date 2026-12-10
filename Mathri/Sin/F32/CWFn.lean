@@ -24,14 +24,14 @@ open FloatLib.Floats.Formats.BinaryInterchange
       ofBits(bits(y) ^ (bits(t) << 31))
 -/
 def sinCWIR (wT wIP wSH wP1 wP2 wP3 c : Nat) (cs : List Nat) : Exp [.f32] .f32 :=
-  .ite (.lt (.abs (.var .zero)) (.f32 wT)) (.var .zero)
-    (.let_ (.fma (.var .zero) (.f32 wIP) (.f32 wSH))
-    (.let_ (.sub (.var .zero) (.f32 wSH))
-    (.let_ (.fma (.var .zero) (.f32 wP3)
-              (.fma (.var .zero) (.f32 wP2)
-                (.fma (.var .zero) (.f32 wP1) (.var (.succ (.succ .zero))))))
+  .ite (.lt (.abs (v# 0)) (.f32 wT)) (v# 0)
+    (.let_ (.fma (v# 0) (.f32 wIP) (.f32 wSH))
+    (.let_ (.sub (v# 0) (.f32 wSH))
+    (.let_ (.fma (v# 0) (.f32 wP3)
+              (.fma (v# 0) (.f32 wP2)
+                (.fma (v# 0) (.f32 wP1) (v# 2))))
     (.let_ (oddPolyIR c cs)
-      (.ofBits (.xor (.bits (.var .zero)) (.shl (.bits (.var (.succ (.succ (.succ .zero))))) 31)))))))
+      (.ofBits (.xor (.bits (v# 0)) (.shl (.bits (v# 3)) 31)))))))
 
 theorem sinCWIR_eval (pool : Nat → Binary32) (wT wIP wSH wP1 wP2 wP3 c : Nat) (cs : List Nat)
     (x : Binary32) :

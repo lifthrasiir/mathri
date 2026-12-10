@@ -12,16 +12,16 @@ open Mathri.IR Mathri.Hypot.F32 Mathri.F64 FloatLib.Floats
 /-- The kernel in the context `[wy, wx, y, x]`. -/
 def kerIR : Exp KCtx .f32 :=
   -- a: [a, wy, wx, y, x]
-  .let_ (.abs (.var (.succ (.succ (.succ .zero)))))
+  .let_ (.abs (v# 3))
   -- b: [b, a, wy, wx, y, x]
-  (.let_ (.abs (.var (.succ (.succ (.succ .zero)))))
+  (.let_ (.abs (v# 3))
   -- c: [c, b, a, …]
-  (.let_ (.lt (.var (.succ .zero)) (.var .zero))
+  (.let_ (.lt (v# 1) (v# 0))
     (.rnd (.add64
       (.mul64 (.f64 wAlpha)
-        (.ext (.ite (.var .zero) (.var (.succ .zero)) (.var (.succ (.succ .zero))))))
+        (.ext (.ite (v# 0) (v# 1) (v# 2))))
       (.mul64 (.f64 wBeta)
-        (.ext (.ite (.var .zero) (.var (.succ (.succ .zero))) (.var (.succ .zero)))))))))
+        (.ext (.ite (v# 0) (v# 2) (v# 1))))))))
 
 theorem kerIR_eval (x y : Binary32) :
     kerIR.evalP (fun w => ExecFloat.Binary.ofNatBits w)

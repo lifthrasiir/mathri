@@ -15,11 +15,11 @@ open Mathri.F64 Mathri.IR Mathri.IR.Lin FloatLib.Floats Formats.BinaryInterchang
 /-- The whole program around an accurate path `acc`, whose context holds the word of `x`, its
 magnitude part and `x`. -/
 def c64IRG (acc : Exp [.u64, .u64, .f64] .f64) : Exp [.f64] .f64 :=
-  .let_ (.and (.bits64 (.var .zero)) (.word (0x7fffffffffffffff#64)))
-  (.let_ (.bits64 (.var (.succ .zero)))
-    (.ite (.ult (.var (.succ .zero)) (.word (0x7ff0000000000000#64)))
-      (.ite (.ult (.var (.succ .zero)) (.word (0x3e50000000000000#64)))
-        (.var (.succ (.succ .zero)))
+  .let_ (.and (.bits64 (v# 0)) (.word (0x7fffffffffffffff#64)))
+  (.let_ (.bits64 (v# 1))
+    (.ite (.ult (v# 1) (.word (0x7ff0000000000000#64)))
+      (.ite (.ult (v# 1) (.word (0x3e50000000000000#64)))
+        (v# 2)
         acc)
       (.ofBits64 (.word (0x7ff8000000000000#64)))))
 

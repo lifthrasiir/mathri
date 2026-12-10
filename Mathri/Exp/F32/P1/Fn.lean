@@ -34,18 +34,18 @@ def ep1F (E : EfWords) (cs : List Binary32) (x : Binary32) : Binary32 :=
 /-- The fast path on `x` (variable 0), with the coefficient words `cs = [1, c2, …]`. -/
 def epFastIR {Γ : List Ty} (cs : List Nat) : Exp (.f32 :: Γ) .f32 :=
   -- t: context [t, x]
-  .let_ (.fma (.var .zero) (.f32 0x3fb8aa3b) (.f32 0x4b400000))
+  .let_ (.fma (v# 0) (.f32 0x3fb8aa3b) (.f32 0x4b400000))
   -- n: context [n, t, x]
-  (.let_ (.sub (.var .zero) (.f32 0x4b400000))
+  (.let_ (.sub (v# 0) (.f32 0x4b400000))
   -- r: context [r, n, t, x]
-  (.let_ (.fma (.var .zero) (.f32 0x3102e308)
-      (.fma (.var .zero) (.f32 0xbf317218) (.var (.succ (.succ .zero)))))
+  (.let_ (.fma (v# 0) (.f32 0x3102e308)
+      (.fma (v# 0) (.f32 0xbf317218) (v# 2)))
     (.mul (hornerIR 0x3f800000 cs)
-      (.ofBits (.shl (.iadd (.bits (.var (.succ (.succ .zero)))) (.word wK)) 23)))))
+      (.ofBits (.shl (.iadd (.bits (v# 2)) (.word wK)) 23)))))
 
 /-- The whole program. -/
 def ep1IR (E : EfWords) (cs : List Nat) : Exp [.f32] .f32 :=
-  .ite (.ult (.and (.bits (.var .zero)) (.word 0x7fffffff#32)) (.word 0x42ae0000#32))
+  .ite (.ult (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word 0x42ae0000#32))
     (epFastIR cs) (e2IRG wHiE32 wLoE32 (efKerIR E) [])
 
 /-- The function an instance names. -/
