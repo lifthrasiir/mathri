@@ -35,7 +35,7 @@ The programs keep their own names, `mathri_<func>_<prec>` with `<prec>` the prov
 | **[`cospif`](docs/pif.md)** | 10.5 / 3.9 | 13.5 / 2.8 | 12.1 / 1.5 | [`cospif_tmd`](Mathri/Pi/F32/CR/TMD.lean#L112) |
 | **[`tanpif`](docs/pif.md)** | 11.6 / 3.8 | 17.9 / 2.7 | 17.6 / 2.0 | [`tanpif_tmd`](Mathri/Pi/F32/CR/TMD.lean#L115) |
 | **[`exp2f`](docs/exp2f.md)** | 7.9 / 1.1 | 12.5 / 2.3 | 11.9 / 2.0 | ([`exp2f_tmd`](Mathri/Exp2/F32/CR/TMD.lean#L47)) |
-| **[`expf`](docs/expf.md)** | 8.1 / 1.1 | 13.5 / 2.5 | 13.2 / 2.2 | [`expf_tmd`](Mathri/Exp/F32/CR/TMD.lean#L42) |
+| **[`expf`](docs/expf.md)** | 8.1 / 1.1 | 13.5 / 2.5 | 13.2 / 2.2 | ([`expf_tmd`](Mathri/Exp/F32/CR/TMD.lean#L43)) |
 | **[`log2f`](docs/log2f.md)** | 9.5 / 1.4 | 16.6 / 2.5 | 9.9 / 1.7 | [`log2f_tmd`](Mathri/Log2/F32/CR/TMD.lean#L43) |
 | **[`logf`](docs/logf.md)** | 7.9 / 1.5 | 17.3 / 3.2 | 10.8 / 2.0 | [`logf_tmd`](Mathri/Log/F32/CR/TMD.lean#L69) |
 | **[`hypotf`](docs/hypotf.md)** | 7.0 / 1.0 | 7.9 / 1.0 | 7.9 / 1.0 | — |
@@ -96,7 +96,7 @@ Some proofs take several GB of memory. `tools/leanw.py` runs any of the commands
 
 A plain `lake build` starts every ready module at once and can go past that limit. `tools/buildpar.py` builds the modules in parallel within a memory budget instead (a clean build takes about 7½ minutes on a 10-core machine). The budget is the larger of 80% of the memory available at the start and 8 GB, unless `--budget GB` or `BUILDPAR_BUDGET` sets it. Each module is its own `lake build`, started when its imports are built and the memory it is expected to need fits, and stopped and retried later if the total still goes over. It learns each module's memory and time in `.lake/buildcost.json`.
 
-`python tools/buildpar.py --root MathriTMD` builds the optional target `MathriTMD`, the proofs of the axioms in parentheses in the table above (about 10 minutes of kernel time on one core for `exp2f_tmd`, at most about 5.5 GB per module); `lake build` alone never builds it.
+`python tools/buildpar.py --root MathriTMD` builds the optional target `MathriTMD`, the proofs of the axioms in parentheses in the table above (about 10 minutes of kernel time on one core for `exp2f_tmd` and 13 for `expf_tmd`, at most about 6 GB per module); `lake build` alone never builds it.
 
 The emitter only prints functions whose proofs have been checked. The generated C is plain C99 with no dependencies (not even libm) beyond `fprintf` and `exit`, with which a correctly rounded program that may fail (`mathri_atan2_cr`) reports an input harder to round than its axiom allows. But the proofs rely on IEEE 754 binary32 and binary64 semantics, so the C has to be compiled with:
 

@@ -38,7 +38,8 @@ def ExpfTMD (hard : List (Nat × Nat)) : Prop :=
     | none => Model.roundAt fmt (Real.exp (val x) - expfB (val x)) =
         Model.roundAt fmt (Real.exp (val x) + expfB (val x))
 
-/-- **The axiom**, decided by `tools/tmd_expf.c`. -/
+/-- **The axiom**, decided by `tools/tmd_expf.c`. Its statement is also proved, in the kernel, by
+`Mathri.TMD.expf_tmd_proved` (`Mathri.Exp.F32.CR.TMDProof`, in the optional target `MathriTMD`). -/
 axiom expf_tmd : ExpfTMD expfHard
 
 end Mathri.TMD
