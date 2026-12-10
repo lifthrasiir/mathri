@@ -1,0 +1,26 @@
+/-
+The optional target `MathriTMD`: the table-maker's-dilemma axioms that are proved, though too costly
+to prove in the default build. Each theorem here has the type of its axiom (`type_of%`), so a change
+to the axiom breaks this target, and each correctly rounded function that rests on such an axiom is
+restated with the proof in its place: `#print axioms` on these shows only Lean's standard three.
+
+The README marks these axioms in parentheses. Build with
+
+    python tools/buildpar.py --root MathriTMD
+
+(a plain `lake build MathriTMD` starts every certificate at once, past the memory cap).
+-/
+import Mathri.Exp2.F32.CR.TMDProof
+import Mathri.Exp2.F32.Inst
+
+namespace MathriTMD
+
+/-- `Mathri.TMD.exp2f_tmd`, proved (`Mathri.Exp2.F32.CR.TMDProof`). -/
+theorem exp2f_tmd : type_of% Mathri.TMD.exp2f_tmd := Mathri.TMD.exp2f_tmd_proved
+
+/-- `mathri_exp2f_cr` is correctly rounded, with no axiom beyond Lean's. -/
+theorem exp2f_cr : Mathri.Exp2.Exp2Spec32CR Mathri.Exp2.F32.Inst.crFn.run :=
+  Mathri.Exp2.e2Fn_cr Mathri.Exp2.F32.Inst.inst Mathri.Exp2.F32.Inst.ex _
+    Mathri.Exp2.F32.Inst.ex_ok exp2f_tmd Mathri.Exp2.F32.Inst.hard_ok
+
+end MathriTMD

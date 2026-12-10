@@ -53,3 +53,16 @@ It uses FMA, and has no FMA-free variant yet: without `MATHRI_FMA` it is not com
 ## Correct rounding
 
 `mathri_exp2f_cr` rests on `Mathri.TMD.exp2f_tmd` in [`Mathri/Exp2/F32/CR/TMD.lean`](../Mathri/Exp2/F32/CR/TMD.lean): its 6 hard inputs and the margin `3·2^-53·2^x` around every other input in `(-150, 128)` were decided for all binary32 inputs with MPFR by [`tools/tmd_exp2f.c`](../tools/tmd_exp2f.c). The whole function was checked against MPFR on all 2<sup>32</sup> words, bit for bit.
+
+The axiom is also proved, in the optional target `MathriTMD` (`python tools/buildpar.py --root MathriTMD`): `Mathri.TMD.exp2f_tmd_proved` in [`Mathri/Exp2/F32/CR/TMDProof.lean`](../Mathri/Exp2/F32/CR/TMDProof.lean) has the axiom's statement and rests on Lean's standard axioms alone, and `MathriTMD.exp2f_cr` restates `mathri_exp2f_cr` with it. The default build keeps the axiom, because the proof costs about 10 minutes of kernel time.
+
+The proof splits the inputs so that `2^x` runs along a geometric sequence `A·ρ^j` over each part:
+
+- `x = ±2^-k·(1 + j·2^-23)`, one binade of `x` for each `k = 1…25` and sign, where `A = 2^(±2^-k)` and `ρ = 2^(±2^-(23+k))`;
+- `x = n + j·2^-23` with `n ≥ -126`, where `2^x = 2^n·2^(j·2^-23)` and the 2<sup>23</sup> fractions serve every `n`;
+- `x = -m + j·2^-17` for the subnormal results, the same with the output grid `2^-149`;
+- the integers, and `|x| < 2^-25`, in closed form.
+
+For each part, [`tools/gen_exp2f_cert.py`](../tools/gen_exp2f_cert.py) writes a module of [`Mathri/Exp2/F32/CR/Cert/`](../Mathri/Exp2/F32/CR/Cert) with outward-rounded 96-bit bounds on `A` and on `ρ^(2^i)`, which the kernel checks by repeated squaring. Its `decide +kernel` theorems then run `Mathri.LaneGeo.check` ([`Mathri/F32/LaneGeo.lean`](../Mathri/F32/LaneGeo.lean)): 2<sup>16</sup> lanes of 197 bits in one natural number, so every big-number operation of the kernel encloses 2<sup>16</sup> values of `2^x` at once. The rows of lanes are built by doubling from the bounds on `ρ^(2^i)`, and each block of rows is scaled by the bound on `ρ^(2^16)`. Each lane checks that the interval `2^x ± 3·2^-53·2^x`, widened by the rounding of the lanes, contains no midpoint of the output grid. The only lanes excepted are the 6 hard cases, which are proved to round to their listed words with no margin. [`Mathri/F32/GeoReal.lean`](../Mathri/F32/GeoReal.lean) turns a passing check into a statement about real numbers and binary32 rounding, and `TMDNear` and `TMDProof` decode each word into its part.
+
+Each of the 52 certificate modules takes 10–14 s and 4–5.5 GB. A search with fewer cases, Lefèvre's or SLZ, would cost more here: the kernel interprets each step about a thousand times slower than it runs one operation on a row of lanes, and at 24 bits those methods save only a factor of about 2<sup>7</sup>.

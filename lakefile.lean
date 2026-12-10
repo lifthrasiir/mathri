@@ -9,3 +9,7 @@ require floatlib from git
 
 @[default_target]
 lean_lib Mathri
+
+/-- The proofs of axioms too costly for the default build (see `MathriTMD.lean`). -/
+lean_lib MathriTMD where
+  roots := #[`MathriTMD]
