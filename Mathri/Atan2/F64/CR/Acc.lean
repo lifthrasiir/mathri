@@ -115,7 +115,7 @@ def a2N (D : A2AccData) (wa wb : ℕ) (xpos inv : Bool) : ℕ × ℕ :=
 
 /-- **What the word program of the accurate path needs of the words**: `d ≤ 57`, and `θ'` and the
 value rounded below `2^256`. -/
-def A2Pre (D : A2AccData) (wa wb : ℕ) (xpos inv : Bool) : Prop :=
+def A2AccPre (D : A2AccData) (wa wb : ℕ) (xpos inv : Bool) : Prop :=
   a2E wb - a2E wa ≤ 57 ∧ a2Th D wa wb < 2 ^ 256 ∧ (a2N D wa wb xpos inv).1 < 2 ^ 256
 
 /-- **The accurate path**: the word of `RN(atan2)`'s magnitude, or `0` when the run fails. -/

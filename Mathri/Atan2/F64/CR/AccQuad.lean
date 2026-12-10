@@ -35,7 +35,7 @@ theorem b_quad_q {th d : ℕ} {t : ℝ} (hth : |(th : ℝ) - t * 2 ^ d * 2 ^ 254
   · exact le_of_mul_le_mul_right e1 hs0
 
 /-- **The quadrants**: the value `a2N` rounds, its extra exponent, and its error. -/
-theorem b_quad {D : A2AccData} (hD : A2AccInst D) {th d : ℕ} {t : ℝ} (ht0 : 0 ≤ t)
+theorem b_quad {D : A2AccData} (hD : A2AccInst D) {th d : ℕ} {t : ℝ}
     (ht1 : t ≤ Real.pi / 4) (hts : 1 / 3 ≤ t * 2 ^ d) (hts2 : t * 2 ^ d < 2)
     (hth : |(th : ℝ) - t * 2 ^ d * 2 ^ 254| ≤ t * 2 ^ d * 2 ^ 254 / 2 ^ 237 + 125)
     (xpos inv : Bool) :
@@ -73,7 +73,7 @@ theorem b_quad {D : A2AccData} (hD : A2AccInst D) {th d : ℕ} {t : ℝ} (ht0 : 
         rw [hv]; nlinarith only [hv, hq.2, htF, hpi.1, p3]
       exact_mod_cast this
     · have : (N.1 : ℝ) < 2 ^ 256 := by
-        rw [hv]; nlinarith only [hq.1, ht0, hpi.2, p4]
+        rw [hv]; nlinarith only [hq.1, hpi.2, p4]
       exact_mod_cast this
     · show |(N.1 : ℝ) - (Real.pi - t) * 2 ^ (254 + 0)| ≤ 2 ^ 24
       rw [hv, abs_le]; constructor <;> nlinarith only [hq.1, hq.2, hpi.1, hpi.2]
@@ -83,7 +83,7 @@ theorem b_quad {D : A2AccData} (hD : A2AccInst D) {th d : ℕ} {t : ℝ} (ht0 : 
       push_cast; ring
     refine ⟨?_, ?_, by simp [N], ?_⟩
     · have : (2 : ℝ) ^ 252 ≤ N.1 := by
-        rw [hv]; nlinarith only [hq.1, ht0, hpi.1, p3]
+        rw [hv]; nlinarith only [hq.1, hpi.1, p3]
       exact_mod_cast this
     · have : (N.1 : ℝ) < 2 ^ 256 := by
         rw [hv]; nlinarith only [hq.2, htF, hpi.2, p4]
@@ -111,7 +111,7 @@ theorem b_quad {D : A2AccData} (hD : A2AccInst D) {th d : ℕ} {t : ℝ} (ht0 : 
         rw [hv]; nlinarith only [hq.2, htF, hpi.1, p3]
       exact_mod_cast this
     · have : (N.1 : ℝ) < 2 ^ 256 := by
-        rw [hv]; nlinarith only [hq.1, ht0, hpi.2, p4]
+        rw [hv]; nlinarith only [hq.1, hpi.2, p4]
       exact_mod_cast this
     · show |(N.1 : ℝ) - (Real.pi / 2 - t) * 2 ^ (254 + 0)| ≤ 2 ^ 24
       rw [hv, abs_le]; constructor <;> nlinarith only [hq.1, hq.2, hpi.1, hpi.2]

@@ -7,7 +7,7 @@ to (`a2AccChain`), on the input words `inp 0`, `inp 1`, `inp 2`.
 The program decodes both words (`Mathri.Atan.gDec`), puts `X = M_b·2^202` and
 `Y = M_a·2^(202-d)` in 8 limbs, runs `θ'` (`gBTheta`), forms the four candidates `θ'`,
 `PI2 - θ'/2^d`, `PI2 + θ'/2^d` and `2·PI2 - θ'/2^d`, selects one by the code, and rounds it
-(`gA2Out`). It needs of the words only what `A2Pre` states: `d ≤ 57`, and `θ'` and the value
+(`gA2Out`). It needs of the words only what `A2AccPre` states: `d ≤ 57`, and `θ'` and the value
 rounded below `2^256`.
 -/
 import Mathri.Atan2.F64.CR.LinOut
@@ -34,7 +34,7 @@ def a2Code (xpos inv : Bool) : ℕ := (if xpos then 1 else 0) + (if inv then 2 e
 theorem a2M_ge (w : ℕ) : 2 ^ 52 ≤ a2M w := by unfold a2M Mathri.Atan.arcM; omega
 
 /-- The value rounded and its exponent as the program selects them. -/
-theorem a2N_sel (D : A2AccData) (wa wb : ℕ) (xpos inv : Bool) (hP : A2Pre D wa wb xpos inv) :
+theorem a2N_sel (D : A2AccData) (wa wb : ℕ) (xpos inv : Bool) (hP : A2AccPre D wa wb xpos inv) :
     (if inv then
         (if xpos then D.PI2 - a2Th D wa wb / 2 ^ (a2E wb - a2E wa)
           else (D.PI2 + a2Th D wa wb / 2 ^ (a2E wb - a2E wa)) % 2 ^ (32 * 8))
@@ -43,7 +43,7 @@ theorem a2N_sel (D : A2AccData) (wa wb : ℕ) (xpos inv : Bool) (hP : A2Pre D wa
     (if inv then 0 else (if xpos then a2E wb - a2E wa else 0)) = (a2N D wa wb xpos inv).2 := by
   obtain ⟨-, -, hN⟩ := hP
   cases xpos <;> cases inv <;> simp only [a2N, Bool.false_eq_true, ↓reduceIte] at hN ⊢ <;>
-    refine ⟨?_, ?_⟩ <;> first | trivial | rfl | exact Nat.mod_eq_of_lt hN
+    refine ⟨?_, ?_⟩ <;> first | trivial | exact Nat.mod_eq_of_lt hN
 
 theorem a2Code_lt (xpos inv : Bool) : a2Code xpos inv < 2 ^ 64 := by
   unfold a2Code; split_ifs <;> norm_num
@@ -128,7 +128,7 @@ theorem b_q_eq (t d : ℕ) (hd : d ≤ 57) : t * 2 ^ (57 - d) / 2 ^ (32 * 1 + 25
 
 /-- **The accurate path of `atan2` as a word program.** -/
 theorem gA2_spec (ρ₀ : Env Γ₀) {D : A2AccData} (hD : A2LinOK D = true) {wa wb qw Wa Wb : ℕ}
-    {xpos inv : Bool} (hWa : Wa < 2 ^ 64) (hWb : Wb < 2 ^ 64) (hP : A2Pre D Wa Wb xpos inv) :
+    {xpos inv : Bool} (hWa : Wa < 2 ^ 64) (hWb : Wb < 2 ^ 64) (hP : A2AccPre D Wa Wb xpos inv) :
     Spec ρ₀ (gA2 D wa wb qw)
       (fun vs => Has vs wa (ow Wa) ∧ Has vs wb (ow Wb) ∧ Has vs qw (ow (a2Code xpos inv)))
       (fun o vs => Has vs o (ow (a2Acc D Wa Wb xpos inv))) := by
@@ -249,7 +249,7 @@ def gA2X (D : A2AccData) : Gen ℕ := do
 `wb` and the code, its last word is `a2Acc D wa wb xpos inv`. -/
 theorem gA2X_run (ρ : Env Γ₀) {D : A2AccData} (hD : A2LinOK D = true) {wa wb : BitVec 64}
     {xpos inv : Bool} (h0 : ρ.word 0 = wa) (h1 : ρ.word 1 = wb)
-    (h2 : ρ.word 2 = ow (a2Code xpos inv)) (hP : A2Pre D wa.toNat wb.toNat xpos inv) :
+    (h2 : ρ.word 2 = ow (a2Code xpos inv)) (hP : A2AccPre D wa.toNat wb.toNat xpos inv) :
     (Lin.run ρ (gA2X D 0).1 []).getD (gA2X D 0).2 0 = ow (a2Acc D wa.toNat wb.toNat xpos inv) := by
   have hS : Spec ρ (gA2X D) (fun vs => vs = [])
       (fun o vs => Has vs o (ow (a2Acc D wa.toNat wb.toNat xpos inv))) := by

@@ -16,7 +16,7 @@ set_option exponentiation.threshold 2000
 set_option maxRecDepth 20000
 
 /-- The decoded positive normal input: `x = M·2^(E-1075)`. -/
-theorem a2_word {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 1000 ≤ val x) :
+theorem a2Acc_word {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 1000 ≤ val x) :
     1 ≤ a2E (ExecFloat.Binary.toNatBits x) ∧
       val x = (a2M (ExecFloat.Binary.toNatBits x) : ℝ) *
         2 ^ ((a2E (ExecFloat.Binary.toNatBits x) : ℤ) - 1075) := by
@@ -101,10 +101,10 @@ theorem a2_t_bounds {Q s : ℝ} (hs : 1 ≤ s) (hQ0 : 0 ≤ Q) (hQ1 : Q ≤ 1) (
 /-- What the accurate path computes on `A ≤ B`: the program's precondition, and the value rounded
 within `bErr` of the result scaled. -/
 theorem a2Acc_core {D : A2AccData} (hD : A2AccInst D) {a b : Binary64} (ha : Fin64 a)
-    (hb : Fin64 b) (ha0 : 0 < val a) (hab : val a ≤ val b) (hb1 : 1 / 2 ≤ val b) (hb2 : val b < 1)
+    (hb : Fin64 b) (ha0 : 0 < val a) (hab : val a ≤ val b) (hb1 : 1 / 2 ≤ val b)
     (hq : 1 / 2 ^ 57 ≤ val a / val b) (xpos inv : Bool) :
     let N := a2N D (ExecFloat.Binary.toNatBits a) (ExecFloat.Binary.toNatBits b) xpos inv
-    A2Pre D (ExecFloat.Binary.toNatBits a) (ExecFloat.Binary.toNatBits b) xpos inv ∧
+    A2AccPre D (ExecFloat.Binary.toNatBits a) (ExecFloat.Binary.toNatBits b) xpos inv ∧
       2 ^ 252 ≤ N.1 ∧ N.2 ≤ 57 ∧
       |(N.1 : ℝ) - a2G xpos inv (Real.arctan (val a / val b)) * 2 ^ (254 + N.2)| ≤ bErr := by
   intro N
@@ -112,11 +112,11 @@ theorem a2Acc_core {D : A2AccData} (hD : A2AccInst D) {a b : Binary64} (ha : Fin
   have halo : 1 / 2 ^ 1000 ≤ val a := by
     have h1 : 1 / 2 ^ 57 * val b ≤ val a := by rwa [le_div_iff₀ hbpos] at hq
     nlinarith only [h1, hb1]
-  obtain ⟨-, hA⟩ := a2_word ha halo
-  obtain ⟨-, hB⟩ := a2_word hb (le_trans (by norm_num) hb1)
+  obtain ⟨-, hA⟩ := a2Acc_word ha halo
+  obtain ⟨-, hB⟩ := a2Acc_word hb (le_trans (by norm_num) hb1)
   have hQ1 : val a / val b ≤ 1 := by rw [div_le_one hbpos]; exact hab
   have hQ0 : 0 ≤ val a / val b := by positivity
-  unfold A2Pre
+  unfold A2AccPre
   simp only [N]
   dsimp only [a2N, a2Th]
   generalize ExecFloat.Binary.toNatBits a = wa at hA ⊢
@@ -162,9 +162,8 @@ theorem a2Acc_core {D : A2AccData} (hD : A2AccInst D) {a b : Binary64} (ha : Fin
   have hr2 : Q * 2 ^ d < 2 := by
     rw [hr, div_lt_iff₀ hMb0]; linarith only [hMa2', hMb']
   obtain ⟨hts, hts2⟩ := a2_t_bounds hs1 hQ0 hQ1 hr1 hr2
-  have ht0 : 0 ≤ Real.arctan Q := Real.arctan_nonneg.2 hQ0
   have ht1 := Mathri.Real.arctan_le_pi_div_four hQ1
-  obtain ⟨h1, h2, he, herr⟩ := b_quad hD ht0 ht1 hts hts2 hth xpos inv
+  obtain ⟨h1, h2, he, herr⟩ := b_quad hD ht1 hts hts2 hth xpos inv
   refine ⟨⟨hd, ?_, h2⟩, h1, by omega, herr⟩
   -- `θ' < 2^256`
   have hT2 : Real.arctan Q * 2 ^ d * 2 ^ 254 ≤ 2 * 2 ^ 254 :=
@@ -180,7 +179,7 @@ theorem a2Acc_core {D : A2AccData} (hD : A2AccInst D) {a b : Binary64} (ha : Fin
 
 /-- **The accurate path is exact when its test passes**. -/
 theorem a2Acc_exact {D : A2AccData} (hD : A2AccInst D) {a b : Binary64} (ha : Fin64 a)
-    (hb : Fin64 b) (ha0 : 0 < val a) (hab : val a ≤ val b) (hb1 : 1 / 2 ≤ val b) (hb2 : val b < 1)
+    (hb : Fin64 b) (ha0 : 0 < val a) (hab : val a ≤ val b) (hb1 : 1 / 2 ≤ val b)
     (hq : 1 / 2 ^ 57 ≤ val a / val b) (xpos inv : Bool)
     (hF : a2Acc D (ExecFloat.Binary.toNatBits a) (ExecFloat.Binary.toNatBits b) xpos inv ≠ 0) :
     Fin64 (ExecFloat.Binary.ofNatBits
@@ -189,7 +188,20 @@ theorem a2Acc_exact {D : A2AccData} (hD : A2AccInst D) {a b : Binary64} (ha : Fi
       val (ExecFloat.Binary.ofNatBits
         (a2Acc D (ExecFloat.Binary.toNatBits a) (ExecFloat.Binary.toNatBits b) xpos inv) :
         Binary64) = Model.roundAt fmt (a2G xpos inv (Real.arctan (val a / val b))) := by
-  obtain ⟨⟨-, -, h2⟩, h1, he, herr⟩ := a2Acc_core hD ha hb ha0 hab hb1 hb2 hq xpos inv
+  obtain ⟨⟨-, -, h2⟩, h1, he, herr⟩ := a2Acc_core hD ha hb ha0 hab hb1 hq xpos inv
   exact a2Out_round h1 h2 (by omega) hF herr
+
+/-- **The accurate path does not fail** where everything within `2^-224` of the target, relatively,
+rounds alike. -/
+theorem a2Acc_ne {D : A2AccData} (hD : A2AccInst D) {a b : Binary64} (ha : Fin64 a)
+    (hb : Fin64 b) (ha0 : 0 < val a) (hab : val a ≤ val b) (hb1 : 1 / 2 ≤ val b)
+    (hq : 1 / 2 ^ 57 ≤ val a / val b) (xpos inv : Bool)
+    (hT : Model.roundAt fmt (a2G xpos inv (Real.arctan (val a / val b)) -
+        |a2G xpos inv (Real.arctan (val a / val b))| / 2 ^ 224) =
+      Model.roundAt fmt (a2G xpos inv (Real.arctan (val a / val b)) +
+        |a2G xpos inv (Real.arctan (val a / val b))| / 2 ^ 224)) :
+    a2Acc D (ExecFloat.Binary.toNatBits a) (ExecFloat.Binary.toNatBits b) xpos inv ≠ 0 := by
+  obtain ⟨⟨-, -, h2⟩, h1, he, herr⟩ := a2Acc_core hD ha hb ha0 hab hb1 hq xpos inv
+  exact fun hF => a2Out_tmd h1 h2 (by omega) hF herr hT
 
 end Mathri.Atan2
