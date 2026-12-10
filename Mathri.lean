@@ -206,6 +206,12 @@ import Mathri.Atan2.F32.Inst
 import Mathri.Atan2.F32.Kernel
 import Mathri.Atan2.F32.Spec
 import Mathri.Atan2.F32.Tiny
+import Mathri.Atan2.F64.Fn
+import Mathri.Atan2.F64.Gen
+import Mathri.Atan2.F64.P0.Inst
+import Mathri.Atan2.F64.P0.Spec
+import Mathri.Atan2.F64.Spec
+import Mathri.Atan2.F64.Word
 import Mathri.Atan2.Promise
 import Mathri.Atan2.Spec
 import Mathri.Cos.F32.CR.Faithful
