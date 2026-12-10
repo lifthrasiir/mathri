@@ -287,13 +287,12 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
       throw s!"table of {len} entries: the length must be a power of two"
     -- a 64-bit table whose entries fit in 32 bits is stored as 32-bit words, zero-extended when
     -- read (the same values): a product of two such words is then a widening vector multiply
-    let narrow32 := n = 64 ∧ ws.all (·.toNat < 2 ^ 32)
-    let w := if narrow32 then 32 else n
-    let t ← liftM (m := Except String) (tyC (.bv w))
-    let lits ← if narrow32 then liftM (m := Except String) (ws.mapM fun w => wordLit 32 (BitVec.ofNat 32 w.toNat))
-      else liftM (m := Except String) (ws.mapM (wordLit n))
+    liftM (m := Except String) (wordC n)
+    let vs := ws.map (·.toNat)
+    let w := tabWidth n vs false
+    let narrow32 := w < n
     let (s1, i) ← one' i ns
-    let v ← table t len lits
+    let v ← table w len vs
     -- lane k of `mv_gather_uWxL(t, i, m)` is `t[i[k] & m]`
     let g := s!"{← op "gather" L (.bv w)}({v}, {i}, {len - 1}u)"
     if narrow32 then return (s1, [s!"{← op "zext" L (.bv 32)}({g})"])
@@ -526,7 +525,7 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
     set st''
     let ret ← if isTup then pure s!"return (struct {cname}_r)\{ {", ".intercalate r'.toList} };"
       else pure s!"return {← one r'.toList};"
-    let body' := st'.tabs.map (·.2.2) ++ pool st'.vk ++ voids ++ lines.push ret
+    let body' := pool st'.vk ++ voids ++ lines.push ret
     let attr := match hint with
       | .hot => "inline __attribute__((always_inline, unused)) "
       | .cold => "__attribute__((noinline, cold, unused)) "
@@ -897,7 +896,7 @@ def defn {Γ : List Ty} {t : Ty} (L : Nat) (rty name : String) (ps : List String
   let ((lines, r), st) ← (expr L none body (ps.reverse.map fun p => [p ++ "v"])).run { funs }
   let x ← (one r).run' st
   let lines := (ps.map fun p => s!"const mv_{e}x{L} {p}v = mv_in_{e}x{L}({p});").toArray ++
-    st.tabs.map (·.2.2) ++ pool st.vk ++ lines.push s!"return mv_out_{e}x{L}({x});"
+    pool st.vk ++ lines.push s!"return mv_out_{e}x{L}({x});"
   return (⟨newFuns st.funs funs.size, guarded rty name rty ps lines body.hasFail⟩, st.funs)
 
 /-- The declaration of `NAME_xL` on binary32 lanes. -/

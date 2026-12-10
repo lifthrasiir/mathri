@@ -164,7 +164,7 @@ def calls (funs : Funs) (text : String) : String := Id.run do
     let t := todo.back!
     todo := todo.pop
     for i in [0:funs.size] do
-      if !used[i]! && (t.splitOn (funs[i]!.1 ++ "(")).length > 1 then
+      if !used[i]! && mentions t ("mathri_" ++ funs[i]!.1) then
         used := used.set! i true
         todo := todo.push funs[i]!.2
   return "".intercalate <| (funs.toList.zip used.toList).filterMap fun ((_, t), u) =>

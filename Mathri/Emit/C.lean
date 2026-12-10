@@ -36,9 +36,10 @@ when its text has an FMA or it calls such a function (`newFuns`), and printed fo
 otherwise.
 
 Lets become `const` locals, and a let whose variable no printed code reads is dropped (the body is
-printed first, so a chain of dead lets goes as a whole); tables become `static const` arrays at the top of the function, one per
-distinct table, and so is the pool of binary32 constants that are not cheap to write in place
-(`f32K`). A conditional in tail position becomes `if`/`else` with a `return` in
+printed first, so a chain of dead lets goes as a whole). A table becomes a `static const` array
+of the file, one per distinct table, its entries in the narrowest unsigned type that holds them
+(`table`); the pool of binary32 constants that are not cheap to write in place is a `static const`
+array at the top of the function (`f32K`). A conditional in tail position becomes `if`/`else` with a `return` in
 each arm; elsewhere it is `?:` when its arms are names, literals or calls of one argument, and
 otherwise `if`/`else` assigning a local, so that only the arm taken does its work (every node is pure, so the choice
 changes the work done, not the result).
@@ -120,14 +121,13 @@ def f64Lit (w : Nat) : Except String String :=
   else if e = 0 then .ok s!"{sign}0x0{hexFrac f 13}p-1022"
   else .ok s!"{sign}0x1{hexFrac f 13}p{(e : Int) - 1023}"
 
-/-- The printer's state: the next fresh name, and the tables printed so far as
-`(contents, name, declaration)`. -/
+/-- The printer's state: the next fresh name, and what it printed so far. -/
 structure St where
   n : Nat := 0
-  tabs : Array (String × String × String) := #[]
   /-- The variables read by the code printed so far. -/
   used : Std.HashSet String := {}
-  /-- The functions printed so far, for the whole file: `(name, definition)`. -/
+  /-- The functions and tables printed so far, for the whole file: `(name, definition)`, the C
+  name being `mathri_<name>`. -/
   funs : Array (String × String) := #[]
   /-- The vector printer's constants of the function, by vector type: the scalar literals. -/
   vk : Array (String × Array String) := #[]
@@ -146,14 +146,55 @@ def fresh : M String := do
   set { st with n := st.n + 1 }
   return s!"v{st.n}"
 
-/-- The name of the `static const` table with these entries: a table is printed once per
-function, however often the program reads it. -/
-def table (t : String) (len : Nat) (lits : List String) : M String := do
-  let key := s!"{t}[{len}] = \{{", ".intercalate lits}}"
-  if let some (_, v, _) := (← get).tabs.find? (·.1 == key) then return v
-  let v ← fresh
-  modify fun st => { st with tabs := st.tabs.push (key, v, s!"static const {t} {v}[{len}] = \{{", ".intercalate lits}};") }
-  return v
+/-- Whether `text` names `name`: an occurrence not inside a longer identifier. -/
+def mentions (text name : String) : Bool :=
+  let ident (c : Char) := c.isAlphanum || c == '_'
+  let parts := text.splitOn name
+  (parts.zip parts.tail).any fun (a, b) =>
+    (a.isEmpty || !ident (a.back)) && (b.isEmpty || !ident (b.front))
+
+/-- The width of the entries of a table of `n`-bit words `ws`: the narrowest of 8, 16 (when
+`small`), 32 and `n` bits that holds them all. -/
+def tabWidth (n : Nat) (ws : List Nat) (small : Bool) : Nat :=
+  let m := ws.foldl max 0
+  if small && m < 2 ^ 8 then 8 else if small && m < 2 ^ 16 then 16 else if m < 2 ^ 32 then min 32 n else n
+
+/-- The initializer of a table: every entry in decimal when all are below 4096, in hexadecimal
+otherwise; the trailing zeros left out (C fills them in); lines of at most 100 columns. -/
+def tabInit (ws : List Nat) : String := Id.run do
+  let ws := (ws.reverse.dropWhile (· == 0)).reverse
+  if ws.isEmpty then return "{0}"
+  let dec := ws.all (· < 4096)
+  let lits := ws.map fun v => if dec || v = 0 then toString v else "0x" ++ String.ofList (Nat.toDigits 16 v)
+  let mut lines : Array String := #[]
+  let mut cur := " "
+  for x in lits do
+    if cur.length + x.length + 2 > 100 then
+      lines := lines.push cur
+      cur := " "
+    cur := cur ++ " " ++ x ++ ","
+  lines := lines.push cur
+  return "{\n" ++ "\n".intercalate lines.toList ++ "\n}"
+
+/-- The C name of the `static const` table of `len` entries `ws` of `w` bits, printed once in the
+file: a `funs` entry, so that it comes before the first function that reads it, and with every
+program that does (`MathriEmit.calls`). Its name `tab_<h>` comes from a hash of its contents, so
+that it does not change when other tables come or go. -/
+def table (w len : Nat) (ws : List Nat) : M String := do
+  -- `unused`: a table of the FMA-free variant only goes unread where the FMA one is chosen
+  let decl (n : String) :=
+    s!"static const uint{w}_t __attribute__((unused)) mathri_{n}[{len}] = {tabInit ws};\n"
+  let st ← get
+  if let some (n, _) := st.funs.find? fun (n, t) => n.startsWith "tab_" && t == decl n then
+    return s!"mathri_{n}"
+  let h := hash s!"{w} {len} {tabInit ws}"
+  let hex := String.ofList (Nat.toDigits 16 (h.toNat % 2 ^ 32 + 2 ^ 32)) |>.drop 1
+  -- a clash of two hashes (not seen) gets a suffix
+  let taken (n : String) := st.funs.any (·.1 == n)
+  let n := (List.range 100).map (fun k => if k = 0 then s!"tab_{hex}" else s!"tab_{hex}_{k}")
+    |>.find? (!taken ·) |>.getD s!"tab_{hex}_x"
+  set { st with funs := st.funs.push (n, decl n) }
+  return s!"mathri_{n}"
 
 /-- Whether a binary32 constant costs one instruction where it is written: `0`, a word with one
 nonzero byte (AArch64 `movi`), or a value of AArch64 `fmov`'s immediates `±(16 + m)/16 · 2^e`,
@@ -365,7 +406,7 @@ def funDef (ps : List Ty) (t : Ty) (name : String) (hint : Inline) (fails : Bool
     for (ty, j) in t.leaves.zip (List.range t.leaves.length) do fields := fields.push s!"{← tyM ty} r{j};"
     text := s!"struct {cname}_r \{ {" ".intercalate fields.toList} };\n"
   let ps' := if params.isEmpty then "void" else ", ".intercalate params.toList
-  let body' := st'.tabs.map (·.2.2) ++ skPool st'.sk ++ voids ++ lines
+  let body' := skPool st'.sk ++ voids ++ lines
   let attr := match hint with
     | .hot => "inline __attribute__((always_inline, unused)) "
     | .cold => "__attribute__((noinline, cold, unused)) "
@@ -550,12 +591,14 @@ def exprE (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List CE) �
     let len := ws.length
     if len = 0 ∨ len &&& (len - 1) ≠ 0 then
       throw s!"table of {len} entries: the length must be a power of two"
-    let t ← liftM (m := Except String) (tyC (.bv n))
-    let lits ← liftM (m := Except String) (ws.mapM (wordLit n))
+    liftM (m := Except String) (wordC n)
+    -- entries in the narrowest type that holds them: then of a type below the word's (`CE.typed`)
+    let vs := ws.map (·.toNat)
+    let w := tabWidth n vs true
     let (s1, i) ← exprE none i ns
     let i ← one i
-    let v ← table t len lits
-    return (s1, [{ s := s!"{v}[{paren "&" false false i} & {natLit (len - 1)}]" }])
+    let v ← table w len vs
+    return (s1, [{ s := s!"{v}[{paren "&" false false i} & {natLit (len - 1)}]", typed := w = n }])
   | @Exp.ite _ t c a b, ns => do
     let (s1, c) ← exprE none c ns
     let c ← one c
@@ -880,7 +923,7 @@ abbrev Funs := Array (String × String)
 recorded after the functions it calls). -/
 def fmaNames (funs : Funs) : List String :=
   funs.foldl (fun acc (n, t) =>
-    if usesFma t || acc.any (fun m => (t.splitOn (m ++ "(")).length > 1) then n :: acc else acc) []
+    if usesFma t || acc.any (fun m => mentions t ("mathri_" ++ m)) then n :: acc else acc) []
 
 /-- The functions `funs[start:]`, each guarded by `#if MATHRI_FMA` when it uses an FMA, directly or
 through a function it calls. -/
@@ -901,7 +944,7 @@ body's context holds the parameters last to first (`v# 0` is the last, as `call`
 def defn {Γ : List Ty} {t : Ty} (rty name : String) (ps : List String) (body : Exp Γ t)
     (funs : Funs) : Except String (Printed × Funs) := do
   let (lines, st) ← (tail body (ps.reverse.map ([·]))).run { funs }
-  let lines := st.tabs.map (·.2.2) ++ skPool st.sk ++ lines
+  let lines := skPool st.sk ++ lines
   return (⟨newFuns st.funs funs.size, guarded rty name rty ps lines body.hasFail⟩, st.funs)
 
 /-- One `float name(float x)` definition. -/
