@@ -65,7 +65,8 @@ def LogfTMD (hard : List (Nat × Nat)) : Prop :=
     | none => Model.roundAt fmt (Real.log (val x) - logfB (val x)) =
         Model.roundAt fmt (Real.log (val x) + logfB (val x))
 
-/-- **The axiom**, decided by `tools/tmd_logf.c`. -/
+/-- **The axiom**, decided by `tools/tmd_logf.c`. Its statement is also proved, in the kernel, by
+`Mathri.TMD.logf_tmd_proved` (`Mathri.Log.F32.CR.TMDProof`, in the optional target `MathriTMD`). -/
 axiom logf_tmd : LogfTMD logfHard
 
 end Mathri.TMD
