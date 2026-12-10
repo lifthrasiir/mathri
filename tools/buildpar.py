@@ -18,6 +18,10 @@ memory and time are kept in .lake/buildcost.json for the next run; unknown modul
 heavy. A final plain `lake build` catches whatever the test of `outdated` below missed. The whole run is
 under tools/leanw.py, with the budget as its cap.
 
+On Windows, Lean reads the imported .olean files into each process's private memory instead of
+sharing one mapping (Mathlib alone commits about 6 GB per process), so nothing is counted as shared
+there, and an unmeasured module's estimate includes its imports.
+
 The budget is --budget GB, else BUILDPAR_BUDGET (GB), else the larger of 80% of the memory available
 at the start and 8 GB.
 
@@ -43,7 +47,10 @@ COSTS = ROOT / '.lake' / 'buildcost.json'
 OLEAN = ROOT / '.lake' / 'build' / 'lib' / 'lean'
 LEANW = ROOT / 'tools' / 'leanw.py'
 GB = 1 << 30
-DEFAULT = {'mem': 2.0, 'time': 10.0}  # an unmeasured module: heavy, so it does not overcommit
+# An unmeasured module: heavy, so it does not overcommit. Its imports' .olean pages are its own on
+# Windows, shared elsewhere (see `shared` in `schedule`).
+WIN = sys.platform == 'win32'
+DEFAULT = {'mem': 8.0 if WIN else 2.0, 'time': 10.0}
 MARGIN = 0.5  # GB kept free below the budget
 LAKE = 0.3  # GB: a Lake process of its own, and a lean process's start
 MIN_BUDGET = 8.0  # GB: the default budget is at least this
@@ -114,32 +121,52 @@ def _hex(h):
     return f'{h:016x}'
 
 
-def _inputs(node, out):
-    """The (caption, hash) leaves of a trace's tree of inputs."""
+def _leaves(node, out):
+    """The (caption, hash) leaves of a trace's tree of inputs, in order."""
     if isinstance(node, list):
         if len(node) == 2 and isinstance(node[0], str) and isinstance(node[1], str):
-            out[node[0]] = node[1]
+            out.append((node[0], node[1]))
         else:
             for n in node:
-                _inputs(n, out)
+                _leaves(n, out)
     return out
 
 
+def _trace(m):
+    """The (caption, hash) leaves of a module's .trace, in order."""
+    path = (OLEAN / m.replace('.', '/')).with_suffix('.trace')
+    return _leaves(json.loads(path.read_text(encoding='utf-8'))['inputs'], [])
+
+
+def _legacy(m):
+    """Lake's hash of a module's transitive imports (`legacyTransTrace`): its imports' own such
+    hashes and .olean hashes, mixed in order, as its .trace records them. It is current when the
+    module is up to date."""
+    h = _NIL
+    for k, v in _trace(m):
+        if k.endswith(' transitive imports (legacy)') or k.endswith(':importAllArts'):
+            h = _mix(h, int(v, 16))
+    return _hex(h)
+
+
 def up_to_date(m, deps):
-    """Whether Lake would replay the module: its .trace records the hash of its current source and
-    of each Mathri import's current .olean. The test is Lake's (as of Lean 4.36, for non-`module`
-    files), so a checkout that only touches sources costs nothing; if Lake's hashing changes, every
-    module looks outdated and the build is merely slower."""
+    """Whether Lake would replay the module: its .trace records the hash of its current source and,
+    for each Mathri import, of its current .olean and of its transitive imports (so a change deep
+    below that leaves the imports' .olean files as they were still counts). The test is Lake's (as
+    of Lean 4.36, for non-`module` files), so a checkout that only touches sources costs nothing; if
+    Lake's hashing changes, every module looks outdated and the build is merely slower. It reads
+    the imports' traces, so it holds only once they are up to date (`outdated` goes in order)."""
     base = OLEAN / m.replace('.', '/')
     try:
-        trace = json.loads(base.with_suffix('.trace').read_text(encoding='utf-8'))
-        rec = _inputs(trace['inputs'], {})
+        rec = dict(_trace(m))
         text = src(m).read_bytes().replace(b'\r\n', b'\n')
         if not any(k.endswith('.lean') and v == _hex(_mix(_NIL, _murmur(text))) for k, v in rec.items()):
             return False
         for d in deps[m]:
             olean = int((OLEAN / (d.replace('.', '/') + '.olean.hash')).read_text(encoding='utf-8').strip(), 16)
             if rec.get(f'{d}:importAllArts') != _hex(_mix(_NIL, olean)):
+                return False
+            if rec.get(f'{d} transitive imports (legacy)') != _legacy(d):
                 return False
         return base.with_suffix('.olean').exists()
     except (OSError, ValueError, KeyError, TypeError):
@@ -209,12 +236,12 @@ def schedule(deps, order, todo, costs, budget, dry):
     done = set(deps) - todo
     running = {}
     while todo or running:
-        shared = costs.get('_shared', 3.6)
+        shared = 0.0 if WIN else costs.get('_shared', 3.6)  # the .olean pages, counted once
         procs = {} if dry else memtree.processes()
         kids = memtree.children(procs)
         for m, us in ({} if dry else lean_usage(running, procs, kids)).items():
             running[m].peak = max([running[m].peak] + [fp for _, fp in us])
-            for rss, fp in us:
+            for rss, fp in ([] if WIN else us):
                 if (rss - fp) / GB > shared:  # the largest seen
                     shared = costs['_shared'] = round((rss - fp) / GB, 2)
         # finished modules
