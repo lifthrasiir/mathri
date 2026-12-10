@@ -76,6 +76,7 @@ static const char *names[NCLASS] = {
 /* The branch points of the programs and the ends of the ranges (both signs are taken, see run). */
 static const uint64_t around[] = {
     0x3fc0000000000000, /* 1/8 */
+    0x3fb0000000000000, /* 1/16 */
     0x403a000000000000, /* 26 */
     0x408633ce8fb9f87e, /* sinh, cosh: overflow */
     0x40330fc1931f09ca, /* tanh: RN = 1 */

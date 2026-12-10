@@ -335,11 +335,9 @@ def acos : Fam where
     memV Atan.ofAcosCR Atan.F64.CR.Inst.acos_cr Atan.F64.CR.Inst.acos_cr_spmd
       Atan.F64.CR.Inst.acos_crNoFma Atan.F64.CR.Inst.acos_crNoFma_spmd]
 
-/-- No public names until `sinh_cr`: `sinh_p0` is a work version. -/
 def sinh : Fam where
   F := Sinh.sinh
-  ladder := []
-  work := [sole Sinh.ofSinh Sinh.F64.Inst.sinh_p0]
+  ladder := [sole Sinh.ofSinh Sinh.F64.Inst.sinh_p0, sole Sinh.ofSinhCR Sinh.F64.CR.Inst.sinh_cr]
 
 def cosh : Fam where
   F := Sinh.cosh
