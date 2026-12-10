@@ -1,9 +1,10 @@
 /* The tables of README.md and docs/: latency (ns per call, each input depending on the previous
  * result) and throughput (ns per element) of every scalar and SPMD function and of the system libm,
- * on |x| <= pi/2 (log2 and log: on |x|; asin and acos: on |x| <= 1; hypotf, hypot and atan2f: on |x|, |y| <= 1,
- * the latency chained through the first argument). Needs every vector width: AArch64, or x86 with AVX-512F.
- * With -DMATHRI_NO_FMA it times the FMA-free programs, leaving out the functions that need FMA.
- * An argument times only the functions whose names contain it (e.g. `bench_table hypot`). */
+ * on |x| <= pi/2 (log2 and log: on |x|; asin, acos and atanh: on |x| <= 1; acosh: on 1 + |x|; hypotf,
+ * hypot and atan2f: on |x|, |y| <= 1, the latency chained through the first argument). Needs every
+ * vector width: AArch64, or x86 with AVX-512F. With -DMATHRI_NO_FMA it times the FMA-free programs,
+ * leaving out the functions that need FMA. An argument times only the functions whose names contain
+ * it (e.g. `bench_table hypot`). */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -33,10 +34,13 @@ static int skip(const char *name){ return filt && !strstr(name, filt); }
 #define V64N2(f,VT,L,nm) do{const char*name=nm; if(skip(name)) break; VT y={0}; LOOP(double,di,dO, {VT v; VT w; memcpy(&v,di+i,sizeof v); memcpy(&w,dj+i,sizeof w); v=f(v,w); memcpy(dO+i,&v,sizeof v);}, {VT v; VT w; memcpy(&v,di+i,sizeof v); memcpy(&w,dj+i,sizeof w); y=f(v+y*0x1p-200,w);}, L); sink+=y[0];}while(0)
 #define S32(f) S32N(f,#f)
 #define S64(f) S64N(f,#f)
-/* The inputs of a family: 0 |x| <= pi/2, 1 |x| (the logarithms), 2 |x| <= 1 (asin, acos), 3 |x|, |y| <= 1
-   (hypotf, hypot, atan2f). */
+/* The inputs of a family: 0 |x| <= pi/2, 1 |x| (the logarithms), 2 |x| <= 1 (asin, acos, atanh), 3 |x|,
+   |y| <= 1 (hypotf, hypot, atan2f), 4 1 + |x| (acosh). */
 static int cls(const char *func){
   if(strncmp(func,"hypot",5)==0 || strncmp(func,"atan2",5)==0) return 3;
+  if(strncmp(func,"acosh",5)==0) return 4;
+  if(strncmp(func,"atanh",5)==0) return 2;
+  if(strncmp(func,"asinh",5)==0) return 0;
   return strncmp(func,"log",3)==0 ? 1 : strncmp(func,"asin",4)==0 || strncmp(func,"acos",4)==0 ? 2 : 0;
 }
 /* Every program (mathri_impls) of the families of input class c. */
@@ -76,6 +80,7 @@ int main(int argc, char **argv){
   if(argc>1) filt=argv[1];
   srand(1); for(int i=0;i<N;i++){ fi[i]=0x1.921fb6p0f*(2.0f*rand()/(float)RAND_MAX-1.0f); di[i]=0x1.921fb54442d18p0*(2.0*rand()/(double)RAND_MAX-1.0);}
   S32(sinf); S32(cosf); S32(tanf); S32(exp2f); S32(expf); S32(atanf); S64(atan); S64(sin); S64(cos); S64(tan); S64(exp2); S64(exp);
+  S32(sinhf); S32(coshf); S32(tanhf); S32(asinhf); S64(sinh); S64(cosh); S64(tanh); S64(asinh);
 #ifdef __APPLE__
   S32(__sinpif); S32(__cospif); S32(__tanpif); S64(__sinpi); S64(__cospi); S64(__tanpi);
 #endif
@@ -84,9 +89,12 @@ int main(int argc, char **argv){
   S32(log2f); S32(logf); S64(log2); S64(log);
   impls(1);
   srand(1); for(int i=0;i<N;i++){ fi[i]=2.0f*rand()/(float)RAND_MAX-1.0f; di[i]=2.0*rand()/(double)RAND_MAX-1.0;}
-  S32(asinf); S32(acosf); S64(asin); S64(acos);
+  S32(asinf); S32(acosf); S64(asin); S64(acos); S32(atanhf); S64(atanh);
   impls(2);
   srand(2); for(int i=0;i<N;i++){ fj[i]=2.0f*rand()/(float)RAND_MAX-1.0f; dj[i]=2.0*rand()/(double)RAND_MAX-1.0;}
   S32N2(hypotf,"hypotf"); S64N2(hypot,"hypot"); S32N2(atan2f,"atan2f");
   impls(3);
+  for(int i=0;i<N;i++){ fi[i]=1.0f+0x1.921fb6p0f*fabsf(fi[i]); di[i]=1.0+0x1.921fb54442d18p0*fabs(di[i]); }
+  S32(acoshf); S64(acosh);
+  impls(4);
 }
