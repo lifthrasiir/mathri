@@ -18,11 +18,20 @@ float mathri_sinf_p3(float x);
 * Every function starts with `mathri_` to avoid conflicts.
 * The following function name is currently always an ISO C name.
 * The precision suffix follows: `_cr` (correctly rounded) or `_pN` (maximum error ±2<sup>N</sup> ulps).
+* Or `_in`, the interval version (see below), where a family has one.
 * A final `_xN` is the SPMD version on vectors of N lanes (see below): `_x4`, `_x8`, `_x16` for binary32 and `_x2`, `_x4`, `_x8` for binary64, i.e. 128-, 256- and 512-bit vectors.
 
 Every function family exports the same names, whatever programs it has: `_cr` and `_pN` for every N from 0 to 22 (binary32) or 51 (binary64), the range where at least one bit is correct, each with its SPMD versions. Each name runs the first program, in an order of preference given in [`Mathri/Registry.lean`](Mathri/Registry.lean), whose proved promise implies the name's: `mathri_sin_p7` runs the program proved within 2<sup>2</sup> ulps today, and will run a faster one proved within 2<sup>7</sup> ulps when there is one, under the same name. The choice is made in Lean with its proof ([`Mathri/Promise.lean`](Mathri/Promise.lean)), and the C name is one jump to the program. `mathri.h` says, for each family, which program each name runs and its theorem. `abi/exports.txt` lists every public name: `mathri-emit` fails if one would disappear.
 
 The programs keep their own names, `mathri_<func>_<prec>` with `<prec>` the proved bound, `N` = ⌈log<sub>2</sub> B⌉ for the bound B in ulps. In C they are `mathri_impl_<func>_<prec>`, static unless `MATHRI_IMPLS` is 1, for the tests: then `mathri.h` also declares them and two tables, `mathri_impls` (every program and SPMD version compiled, with its accuracy and theorem) and `mathri_exports` (every public name and the program it runs).
+
+### Interval versions
+
+```
+mathri_f32_in mathri_hypotf_in(float x, float y);   /* typedef struct { float lo, hi; } mathri_f32_in; */
+```
+
+An `_in` name returns an enclosure `[lo, hi]` of the exact result: `lo ≤ f(x) ≤ hi`, with no finite value of the format strictly between `lo` and `hi`, so `lo` and `hi` are the two faithful roundings (`hi = +∞` above the largest finite value, `lo = -∞` below the smallest). `lo = hi` when `f(x)` is exactly representable is best effort: the promise allows the one-ulp interval there. A NaN result is `[NaN, NaN]`; the other IEEE 754 special cases give `[v, v]` for the special value `v`. The SPMD versions `_in_xN` return a struct of two vectors, `{lo, hi}` (`mathri_f32x4_in` and so on). Interval arithmetic gets both directed roundings from one call, in round-to-nearest, without changing the rounding mode. The promise is neither stronger nor weaker than `_cr`, so an `_in` name runs a program of its own (`Mathri.InFamily` in [`Mathri/Promise.lean`](Mathri/Promise.lean)); `F32.Encl` in [`Mathri/F32/Interval.lean`](Mathri/F32/Interval.lean) states it.
 
 ## Functions
 

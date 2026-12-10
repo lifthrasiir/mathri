@@ -102,4 +102,16 @@ def ofHypot (c : CertifiedHypot) : Impl hypot := ⟨c.fn, .p c.p, c.theorem_, no
 
 def ofHypotCR (c : CertifiedHypotCR) : Impl hypot := ⟨c.fn, .cr, c.theorem_, none, c.sound, none⟩
 
+/-- The interval version of `hypotf`. -/
+def hypotfIn : InFamily IR.Fn2I where
+  name := "hypotf"
+  progs := .f32x2
+  promise f := HypotSpec32In f.run
+  doc := "for every pair of finite binary32 x, y, mathri_hypotf_in(x, y) is [lo, hi] with
+   lo <= sqrt(x^2 + y^2) <= hi and no finite binary32 strictly between lo and hi (lo == hi when
+   sqrt(x^2 + y^2) is a binary32; hi = +inf above the largest finite value); an infinite input
+   gives [+inf, +inf] (with a NaN too), else a NaN gives [NaN, NaN]; two zeros give [+0, +0]."
+
+def ofHypotfIn (c : CertifiedHypotfIn) : InImpl hypotfIn := ⟨c.fn, c.theorem_, none, c.sound⟩
+
 end Mathri.Hypot

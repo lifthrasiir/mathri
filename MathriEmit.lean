@@ -80,12 +80,21 @@ structure Prog where
   nvtheorem : Option String := none
   /-- The FMA-free variant, under the same name: its definitions and its theorem. -/
   nf : Option (Code × (Nat → Code) × String)
+  /-- An interval version (`mathri_<func>_in`, `Mathri.InFamily`): `acc` is not its promise. -/
+  ival : Bool := false
 
 def lanesOf (is64 : Bool) : List Nat := if is64 then Vec.lanes64 else Vec.lanes32
 
 def rtyOf (is64 : Bool) : String := if is64 then "double" else "float"
 
 def vtyOf (is64 : Bool) (L : Nat) : String := if is64 then s!"mathri_f64x{L}" else s!"mathri_f32x{L}"
+
+/-- The result type of a program, scalar or on `L` lanes: that of its arguments, or for an interval
+version the pair (`Mathri.Emit.Vec.inTypes`). -/
+def resOf (p : Prog) : Option Nat → String
+  | none => if p.ival then s!"mathri_f{bitsOf' p.is64}_in" else rtyOf p.is64
+  | some L => if p.ival then vtyOf p.is64 L ++ "_in" else vtyOf p.is64 L
+where bitsOf' (is64 : Bool) : Nat := if is64 then 64 else 32
 
 def printFn : {Fn : Type} → Kind Fn → Fn → Code
   | _, .f32, f => fun fs => fn1 { f with name := implName f.name } fs
@@ -138,6 +147,22 @@ def progOf {Fn : Type} (F : Family Fn) (work : Bool) (m : Member F) : Except Str
            axiom_ := m.impl.axiom_, fma := k.hasFma m.impl.fn, fails, code := printFn k m.impl.fn,
            vcode := printVec k vfn, vtheorem, nvtheorem, nf }
 
+def printInFn : {Fn : Type} → InKind Fn → Fn → Code
+  | _, .f32x2, f => fun fs => fn2i { f with name := implName f.name } fs
+
+def printInVec : {Fn : Type} → InKind Fn → Fn → Nat → Code
+  | _, .f32x2, f, L => fun fs => Vec.fn2i L { f with name := implName f.name } fs
+
+/-- The program of an interval version, checked to have its name and no `fail` node. -/
+def progOfIn {Fn : Type} (F : InFamily Fn) (i : InImpl F) : Except String Prog := do
+  let k := F.progs
+  let name := k.name i.fn
+  if name != s!"mathri_{F.name}_in" then throw s!"{name}: not the interval version of {F.name}"
+  if k.hasFail i.fn then throw s!"{name}: an interval version that can fail"
+  return { name, func := F.name, is64 := k.is64, acc := .cr, work := false, arity := k.arity,
+           theorem_ := i.theorem_, axiom_ := i.axiom_, fma := k.hasFma i.fn,
+           code := printInFn k i.fn, vcode := printInVec k i.fn, nf := none, ival := true }
+
 /-- A work version of `sinf` on a domain. -/
 def progSinM (c : Mathri.Sin.CertifiedSin) : Prog :=
   { name := c.fn.name, func := "sinf", is64 := false, acc := .p c.p, M := some c.M, work := true,
@@ -158,6 +183,9 @@ def ratStr (q : ℚ) : String :=
 def accStr : Acc → String
   | .cr => "correctly rounded"
   | .p n => s!"within 2^{n} ulp"
+
+/-- What a program promises, in words. -/
+def promStr (p : Prog) : String := if p.ival then "an enclosure" else accStr p.acc
 
 /-- The theorem and its axiom, for the C. -/
 def lean (thm : String) (ax : Option String) : String :=
@@ -436,6 +464,31 @@ def emitDisp (d : Disp) (thm : Bool → String → String) (fails : String → B
     doc ++ fmaOnly only s!"MATHRI_GRID{b}(MATHRI_DECL{b}{aritySfx d.arity}, {d.func})\n",
     lines, fmaOnly only rows)
 
+/-! ## The interval versions' public names -/
+
+/-- The public names of an interval version: `mathri_<func>_in` and its SPMD versions, each a call
+of the program. Their definitions, declarations, `exports.txt` lines and `mathri_exports` rows. -/
+def emitIn (p : Prog) (doc : String) : Array (String × When × String) × String × String × String := Id.run do
+  let pub := s!"mathri_{p.func}_in"
+  let impl := implName p.name
+  let aty := rtyOf p.is64
+  let only := p.fma
+  let mut defs := s!"{resOf p none} {pub}({paramDecl p.arity aty}) \{ return {impl}({paramArgs p.arity}); }\n"
+  let mut decls := s!"{resOf p none} {pub}({paramDecl p.arity aty});\n"
+  let mut rows := s!"  \{\"{pub}\", \"{p.name}\", 1, (mathri_fnptr){pub}},\n"
+  let tag := if only then "fma" else "any"
+  let mut lines := s!"{pub} {tag}\n"
+  for L in lanesOf p.is64 do
+    let (o, c) := laneGuard p.is64 L
+    let vt := vtyOf p.is64 L
+    defs := defs ++ o ++ s!"{resOf p (some L)} {pub}_x{L}({paramDecl p.arity vt}) \{ return {impl}_x{L}({paramArgs p.arity}); }\n" ++ c
+    decls := decls ++ o ++ s!"{resOf p (some L)} {pub}_x{L}({paramDecl p.arity vt});\n" ++ c
+    rows := rows ++ o ++ s!"  \{\"{pub}\", \"{p.name}\", {L}, (mathri_fnptr){pub}_x{L}},\n" ++ c
+    lines := lines ++ s!"{pub}_x{L} {tag}\n"
+  let hdoc := s!"/* {p.func}_in: {doc}\n   {pub} runs {p.name} ({lean p.theorem_ p.axiom_}).\n   The versions _x{"/_x".intercalate ((lanesOf p.is64).map toString)} run the same program lane by lane. */\n"
+  return (#[(p.name, if only then .fma else .any, defs)], hdoc ++ fmaOnly only decls, lines,
+    fmaOnly only rows)
+
 /-! ## The enumeration -/
 
 def implsTypes : String := "/* The enumeration (MATHRI_IMPLS), for the tests: no promise on its contents or its order. Call
@@ -446,7 +499,7 @@ typedef struct {
   const char *name;     /* the program's own name, mathri_impl_<name minus mathri_> in the C */
   const char *func;     /* its family: \"sinf\", \"sin\", ... */
   int bits;             /* 32 or 64 */
-  int acc;              /* within 2^acc ulp, or -1 for correct rounding */
+  int acc;              /* within 2^acc ulp, -1 for correct rounding, -2 for an enclosure */
   double max_abs;       /* the promise holds for |x| <= max_abs, 0 for every input */
   int lanes;            /* 1 for the scalar program, else the SPMD version on that many lanes */
   int args;             /* the number of arguments, 1 or 2 (float (*)(float, float), ...) */
@@ -479,7 +532,7 @@ def implRows (p : Prog) : String := Id.run do
     | some M => if M.den = 1 then s!"{M.num}.0" else s!"{M.num}.0 / {M.den}.0"
     | none => "0.0"
   let row (L : Nat) (sym thm : String) (nofma : Bool) :=
-    s!"  \{{cstr p.name}, {cstr p.func}, {if p.is64 then 64 else 32}, {p.acc.code}, {m}, {L}, {p.arity}, {flags nofma}, {cstr thm}, {ax}, (mathri_fnptr){sym}},\n"
+    s!"  \{{cstr p.name}, {cstr p.func}, {if p.is64 then 64 else 32}, {if p.ival then -2 else p.acc.code}, {m}, {L}, {p.arity}, {flags nofma}, {cstr thm}, {ax}, (mathri_fnptr){sym}},\n"
   let one (L : Nat) (sym : String) : String :=
     let thm := if L = 1 then p.theorem_ else p.vtheorem.getD p.theorem_
     match p.nf with
@@ -496,11 +549,11 @@ def implRows (p : Prog) : String := Id.run do
 def implDecls (p : Prog) : String := Id.run do
   let rty := rtyOf p.is64
   let only := p.fma && p.nf.isNone
-  let mut out := fmaOnly only s!"{rty} {implName p.name}({paramDecl p.arity rty});\n"
+  let mut out := fmaOnly only s!"{resOf p none} {implName p.name}({paramDecl p.arity rty});\n"
   for L in lanesOf p.is64 do
     let (o, c) := laneGuard p.is64 L
     let vt := vtyOf p.is64 L
-    out := out ++ o ++ fmaOnly only s!"{vt} {implName p.name}_x{L}({paramDecl p.arity vt});\n" ++ c
+    out := out ++ o ++ fmaOnly only s!"{resOf p (some L)} {implName p.name}_x{L}({paramDecl p.arity vt});\n" ++ c
   return out
 
 /-! ## The public names kept -/
@@ -542,6 +595,12 @@ def main (args : List String) : IO UInt32 := do
       | .ok p => progs := progs.push p
       | .error e => IO.eprintln e; return 1
   progs := progs ++ (Registry.sinfDomain.map progSinM).toArray ++ (Registry.cosfDomain.map progCosM).toArray
+  -- the interval versions
+  let mut ins : Array (Prog × String) := #[]
+  for φ in Registry.inFams do
+    match progOfIn φ.F φ.impl with
+    | .ok p => progs := progs.push p; ins := ins.push (p, φ.F.doc)
+    | .error e => IO.eprintln e; return 1
   let names := progs.map (·.name)
   for n in names do
     if (names.filter (· == n)).size > 1 then IO.eprintln s!"{n}: two programs of that name"; return 1
@@ -559,7 +618,7 @@ def main (args : List String) : IO UInt32 := do
   let mut implDecl := ""
   let mut implRow := ""
   for p in progs do
-    let mut text := s!"/* {implName p.name}: {p.name}, {accStr p.acc}" ++
+    let mut text := s!"/* {implName p.name}: {p.name}, {promStr p}" ++
       (match p.M with | some M => s!" on |x| <= {ratStr M}" | none => "") ++
       s!"{if p.work then " (work version)" else ""}.\n   {lean p.theorem_ p.axiom_}" ++
       (match p.nf with
@@ -588,7 +647,7 @@ def main (args : List String) : IO UInt32 := do
     implDecl := implDecl ++ implDecls p
     implRow := implRow ++ implRows p
     let req := if p.fma && p.nf.isNone then "fma" else "any"
-    let pstr := match p.acc with | .cr => "cr" | .p n => toString n
+    let pstr := if p.ival then "in" else match p.acc with | .cr => "cr" | .p n => toString n
     if p.arity = 2 then manifest2 := manifest2 ++ s!"{p.name} {bitsOf p.is64} {pstr} {req}\n"
     else if p.is64 then manifest64 := manifest64 ++ s!"{p.name} {pstr} {req}\n"
     else
@@ -596,12 +655,18 @@ def main (args : List String) : IO UInt32 := do
       manifest := manifest ++ s!"{p.name} {M} {pstr} {req}\n"
   -- the public names
   let mut hdr := genLine ++ "#ifndef MATHRI_H\n#define MATHRI_H\n\n" ++
-    fmaMacro ++ implsMacro ++ Vec.headerTypes ++ "\n" ++ declMacros ++ "\n"
+    fmaMacro ++ implsMacro ++ Vec.headerTypes ++ Vec.inTypes ++ "\n" ++ declMacros ++ "\n"
   let mut exports := ""
   let mut exportRow := ""
   let mut thunks : Array (String × When × String) := #[]
   for d in disps do
     let (defs, decls, lines, rows) := emitDisp d thm fun n => (progs.find? (·.name == n)).any (·.fails)
+    thunks := thunks ++ defs
+    hdr := hdr ++ decls ++ "\n"
+    exports := exports ++ lines
+    exportRow := exportRow ++ rows
+  for (p, doc) in ins do
+    let (defs, decls, lines, rows) := emitIn p doc
     thunks := thunks ++ defs
     hdr := hdr ++ decls ++ "\n"
     exports := exports ++ lines

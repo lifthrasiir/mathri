@@ -1,7 +1,7 @@
 /* The SPMD versions of a function of two arguments (FN_xLANES) against the scalar FN, bit for bit
  * (any NaN matching any NaN), on pairs of words: every pair of special words, random pairs, pairs of
  * close exponents and pairs of small words. Build with -DFN=name -DLANES=L (-DMATHRI_TEST_F64 for
- * binary64). Usage: vec2 [N] */
+ * binary64, -DMATHRI_TEST_IN for an interval version, both ends compared). Usage: vec2 [N] */
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -34,6 +34,16 @@ static const W special[] = {0, 0x80000000u, 1, 0x007fffffu, 0x00800000u, 0x3f800
                             0x1f800000u};
 #endif
 #define NSP (sizeof special / sizeof *special)
+#ifdef MATHRI_TEST_IN
+/* the results of an interval version */
+#ifdef MATHRI_TEST_F64
+typedef mathri_f64_in TE;
+typedef CAT3(mathri_f64x, LANES, _in) VTE;
+#else
+typedef mathri_f32_in TE;
+typedef CAT3(mathri_f32x, LANES, _in) VTE;
+#endif
+#endif
 #define VFN CAT3(FN, _x, LANES)
 
 static uint64_t seed = 1;
@@ -49,22 +59,39 @@ static W bits(T t) { W w; memcpy(&w, &t, sizeof w); return w; }
 
 static long nbad, ntest;
 
+static void cmp(T s, T r, T x, T y, int i, const char *end) {
+  if (bits(s) != bits(r) && !(s != s && r != r) && nbad++ < 10)
+    printf("%s_x%d(%a, %a) lane %d%s: %a, scalar %a\n", STR(FN), LANES, (double)x, (double)y, i,
+           end, (double)r, (double)s);
+}
+
 /* one vector of pairs (a[i], b[i]) */
 static void check(const W *a, const W *b) {
   T x[LANES], y[LANES], r[LANES];
   for (int i = 0; i < LANES; i++) x[i] = val(a[i]), y[i] = val(b[i]);
-  VT vx, vy, vr;
+  VT vx, vy;
   memcpy(&vx, x, sizeof vx);
   memcpy(&vy, y, sizeof vy);
-  vr = VFN(vx, vy);
+#ifdef MATHRI_TEST_IN
+  VTE vr = VFN(vx, vy);
+  T h[LANES];
+  memcpy(r, &vr.lo, sizeof vr.lo);
+  memcpy(h, &vr.hi, sizeof vr.hi);
+  for (int i = 0; i < LANES; i++) {
+    TE s = FN(x[i], y[i]);
+    ntest++;
+    cmp(s.lo, r[i], x[i], y[i], i, " lo");
+    cmp(s.hi, h[i], x[i], y[i], i, " hi");
+  }
+#else
+  VT vr = VFN(vx, vy);
   memcpy(r, &vr, sizeof vr);
   for (int i = 0; i < LANES; i++) {
     T s = FN(x[i], y[i]);
     ntest++;
-    if (bits(s) != bits(r[i]) && !(s != s && r[i] != r[i]) && nbad++ < 10)
-      printf("%s_x%d(%a, %a) lane %d: %a, scalar %a\n", STR(FN), LANES, (double)x[i],
-             (double)y[i], i, (double)r[i], (double)s);
+    cmp(s, r[i], x[i], y[i], i, "");
   }
+#endif
 }
 
 int main(int argc, char **argv) {

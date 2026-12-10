@@ -87,6 +87,7 @@ import Mathri.Hypot.Promise
 import Mathri.Atan2.Promise
 import Mathri.Atan2.F32.Inst
 import Mathri.Hypot.F32.CR.Gen
+import Mathri.Hypot.F32.IN.Gen
 import Mathri.Hypot.F32.P20.Gen
 import Mathri.Hypot.F64.CR.Gen
 import Mathri.Hypot.F64.P45.Gen
@@ -379,6 +380,16 @@ def fams : List Fam :=
    atan2f, sinhf, coshf, tanhf, asinhf, acoshf, atanhf,
    sin, cos, tan, sinpi, cospi, tanpi, exp2, exp, log2, log, hypot, atan, asin, acos,
    atan2, sinh, cosh, tanh, asinh, acosh, atanh]
+
+/-- An interval version and its program (`mathri_<func>_in`). -/
+structure InFam where
+  {Fn : Type}
+  F : InFamily Fn
+  impl : InImpl F
+
+/-- Every interval version, in the order of the C. -/
+def inFams : List InFam :=
+  [⟨Hypot.hypotfIn, Hypot.ofHypotfIn Hypot.F32.IN.Gen.certified⟩]
 
 /-- The binary32 `sin` programs on a domain `|x| ≤ M`: work versions. -/
 def sinfDomain : List Sin.CertifiedSin := [

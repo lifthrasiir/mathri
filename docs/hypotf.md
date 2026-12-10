@@ -1,6 +1,6 @@
 # `mathri_hypotf_*`: binary32 Euclidean norm
 
-`hypotf(x, y)` is `√(x² + y²)`, without overflow or underflow in between. The promise (`Mathri/Hypot/Spec.lean`): for finite `x` and `y`, `mathri_hypotf_cr` returns `RN(√(x² + y²))`, which is `+∞` from the overflow threshold `2^128 - 2^103` up; `mathri_hypotf_pN` returns a finite value within 2<sup>N</sup> ulp of the norm, or `+∞` where a value within that bound lies past the largest finite value. An infinity gives `+∞` even with a NaN, otherwise a NaN gives NaN, and two zeros give `+0`.
+`hypotf(x, y)` is `√(x² + y²)`, without overflow or underflow in between. The promise (`Mathri/Hypot/Spec.lean`): for finite `x` and `y`, `mathri_hypotf_cr` returns `RN(√(x² + y²))`, which is `+∞` from the overflow threshold `2^128 - 2^103` up; `mathri_hypotf_pN` returns a finite value within 2<sup>N</sup> ulp of the norm, or `+∞` where a value within that bound lies past the largest finite value. An infinity gives `+∞` even with a NaN, otherwise a NaN gives NaN, and two zeros give `+0`. `mathri_hypotf_in` returns an enclosure `[lo, hi]` of the norm with no finite binary32 strictly inside (`HypotSpec32In`): here always `lo = RD(h)` and `hi = RU(h)`, so `lo = hi` exactly when the norm is a binary32, and `[0x1.fffffep127, +∞]` above the largest finite value; the special cases give `[+∞, +∞]`, `[NaN, NaN]` and `[+0, +0]`.
 
 ## Timings
 
@@ -17,6 +17,12 @@ On an Apple M4, `|x|, |y| ≤ 1`, measured as in the [README](../README.md#funct
 | `mathri_hypotf_p20_x4` | 6.5 / 0.4 |
 | `mathri_hypotf_p20_x8` | 11.7 / 0.4 |
 | `mathri_hypotf_p20_x16` | 14.5 / 0.6 |
+| `mathri_hypotf_in` | 14.8 / 1.6 |
+| `mathri_hypotf_in_x4` | 15.5 / 1.2 |
+| `mathri_hypotf_in_x8` | 21.9 / 1.2 |
+| `mathri_hypotf_in_x16` | 25.6 / 1.2 |
+
+The latency of `_in` is chained through `lo`, and its throughput includes storing both ends.
 
 ## Programs
 
@@ -54,6 +60,22 @@ Both share one shell (`hShell` in `Mathri/Hypot/F32/Fn.lean`), which sends the f
 
 The squares of binary32 inputs are integers times a fixed power of two, so the distance of `X² + Y²` to the square of a midpoint is bounded below by integer arithmetic (`int_gap`, `sq_small` in `CR/Core.lean`): the binary64 square root settles every case, and no table-maker's-dilemma axiom is needed. The theorem rests on Lean's three axioms only.
 
+### Interval version
+
+`mathri_hypotf_in` (`Mathri/Hypot/F32/IN/`) runs the same shell with both ends (`hShellI`), around a kernel that returns the pair:
+
+    P = X·X, Q = Y·Y, s = P + Q                    as for _cr
+    c = RN32(√s), wc = bits(c)
+    c = +∞                                         → [prev(c), c] = [MAX, +∞]
+    otherwise e = RN(sl - d), d = ext(c)·ext(c) - s, sl = X² + Y² - s by Fast2Sum
+      e = 0                                        → [c, c]
+      e > 0                                        → [c, next(c)]     (word wc + 1)
+      e < 0                                        → [prev(c), c]     (word wc - 1)
+      without a branch: we = bits(e), nz = ((we & M) + M) >> 63, dn = (nz + (we >> 63)) >> 1,
+      lo = word wc - dn, hi = word wc + (nz - dn)    (M = 2^63 - 1; `ikEnds_arith`)
+
+`c` is the binary32 nearest `√s`, and `√s` is within `2^-50·h` of `h` (`r_close` in `IN/Spec.lean`), so no binary32 lies strictly between `c` and `h` (`rn_above`, `rn_below` in `Mathri/F32/Interval.lean`). The side is the sign of `X² + Y² - c² = sl - d`, which `e` gives exactly: `d` is exact by Sterbenz from `2^-126` up (`e_core` in `CR/Mid.lean`, shared with `_cr`) and on the `2^-298` grid below (`mm_tiny`). Unlike `_cr` there is no fast path: the exact test is a handful of operations, always run. The sign of `e` is as random as the inputs, so the ends are computed from it in integer arithmetic: with a three-way branch, the scalar throughput was 7.3 ns. `ik_encl` puts the cases together; `hypotfIn_spec` adds the shell. No table-maker's-dilemma axiom.
+
 ### Within 2<sup>20</sup> ulp: α·max + β·min
 
 `mathri_hypotf_p20` (`Mathri/Hypot/F32/P20/`) is the alpha-max-plus-beta-min approximation, in binary64:
@@ -80,6 +102,7 @@ There is no faithful program of its own: `coarse_spec`'s bound is at least 1.5 u
   - pairs aimed at binary32 midpoints: `y` near `√(m² - x²)`, exact midpoints from Pythagorean triples, and `y` much smaller than `x`;
   - near the overflow threshold and among subnormals;
   - every pair of special words.
-- `tests/vec2.c`: every SPMD version against the scalar function, bit for bit, with every layer.
-- `tests/rmode.c` (`-DMATHRI_TEST_ARGS2`) for the rounding-mode guard.
+- `tests/random_hypotf_in.c` for `mathri_hypotf_in`: `lo = RD(h)` and `hi = RU(h)` against MPFR, bit for bit, on the same kinds of pairs aimed at binary32 values instead of midpoints, and exact norms in the normal and the subnormal range.
+- `tests/vec2.c`: every SPMD version against the scalar function, bit for bit, with every layer (`-DMATHRI_TEST_IN`: both ends).
+- `tests/rmode.c` (`-DMATHRI_TEST_ARGS2`) for the rounding-mode guard. `mathri_hypotf_in` gives its RN bits in every mode even without the guard on every sample tried (its error terms are exact in any mode, and the binary64 square root does not cross a binary32), so this test does not show its guard; the guard stays, as the proof is for RN only.
 - The differential test `tests/diff2.c` against `tests/DiffEval2.lean`.

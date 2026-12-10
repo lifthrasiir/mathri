@@ -323,8 +323,9 @@ class Check:
 
 
 # The MPFR test of each family of two arguments: the first matching prefix.
-RANDOM2 = [('mathri_hypotf_', 'random_hypotf.c'), ('mathri_hypot_', 'random_hypot.c'),
-           ('mathri_atan2f_', 'random_atan2f.c'), ('mathri_atan2_', 'random_atan2.c')]
+RANDOM2 = [('mathri_hypotf_in', 'random_hypotf_in.c'), ('mathri_hypotf_', 'random_hypotf.c'),
+           ('mathri_hypot_', 'random_hypot.c'), ('mathri_atan2f_', 'random_atan2f.c'),
+           ('mathri_atan2_', 'random_atan2.c')]
 LAYERS = [('mathri', None), ('mathri_ref', '-DMATHRI_VEC_REFERENCE'),
           ('mathri_nb', '-DMATHRI_VEC_NO_BUILTINS'), ('mathri_fb', '-DMATHRI_VEC_FALLBACK')]
 
@@ -332,7 +333,8 @@ LAYERS = [('mathri', None), ('mathri_ref', '-DMATHRI_VEC_REFERENCE'),
 def check2(c, bits, lanes, scripts):
     """The functions of two arguments of one format (manifest2.txt, bits 32 or 64): against MPFR on
     random and hard pairs, the SPMD versions against the scalar function on pairs (tests/vec2.c),
-    the rounding-mode guard, and the differential test (tests/DiffEval2.lean)."""
+    the rounding-mode guard, and the differential test (tests/DiffEval2.lean). An interval version
+    (p = in) gets its own harness (lo = RD, hi = RU against MPFR) and -DMATHRI_TEST_IN elsewhere."""
     npairs = os.environ.get('NPAIRS') or '1000000'
     f64 = ['-DMATHRI_TEST_F64'] if bits == 64 else []
     common_c = c.common(*scripts, 'tests/vec2.c', 'tests/rmode.c')
@@ -350,9 +352,10 @@ def check2(c, bits, lanes, scripts):
             say(f'{name}: passed before')
             continue
 
-        # Against MPFR: bit for bit (p = cr), else within 2^p ulp.
+        # Against MPFR: bit for bit (p = cr), else within 2^p ulp; an interval version, both ends.
         say(f'{name}: ', end='')
-        c.link(f'random_{name}', f'-DFN={c.impl(name)}', f'-DP={-1 if p == "cr" else p}', c.mpfr_inc,
+        ival = ['-DMATHRI_TEST_IN'] if p == 'in' else []
+        c.link(f'random_{name}', f'-DFN={c.impl(name)}', f'-DP={-1 if p in ("cr", "in") else p}', c.mpfr_inc,
                f'tests/{harness}', c.lib(), c.mpfr_lib, '-lm')
         c.run_exe(f'random_{name}', npairs)
 
@@ -360,12 +363,12 @@ def check2(c, bits, lanes, scripts):
         for o, _ in LAYERS:
             for L in lanes:
                 c.link(f'vec2_{name}', '-D_POSIX_C_SOURCE=200809L', f'-DFN={c.impl(name)}',
-                       f'-DLANES={L}', f64, c.inc, 'tests/vec2.c', c.lib(o))
+                       f'-DLANES={L}', f64, ival, c.inc, 'tests/vec2.c', c.lib(o))
                 say(f'{o}: ', end='')
                 c.run_exe(f'vec2_{name}', npairs)
 
         # Rounding modes, as for one argument.
-        c.link(f'rmode_{name}', '-frounding-math', '-DMATHRI_TEST_ARGS2', f64, f'-DFN={c.impl(name)}',
+        c.link(f'rmode_{name}', '-frounding-math', '-DMATHRI_TEST_ARGS2', f64, ival, f'-DFN={c.impl(name)}',
                c.inc, 'tests/rmode.c', c.lib())
         c.run_exe(f'rmode_{name}', 65536)
         c.passed(name, 'c', k)
@@ -377,7 +380,9 @@ def check2(c, bits, lanes, scripts):
     txt = f'diff2_{bits}'
     with open(c.o(f'{txt}_c.txt'), 'wb') as f:
         for name in diffs:
-            c.link(f'diff2_{name}', f'-DFN={c.impl(name)}', f64, c.inc, 'tests/diff2.c', c.lib())
+            c.link(f'diff2_{name}', f'-DFN={c.impl(name)}', f64,
+                   ['-DMATHRI_TEST_IN'] * any(r[0] == name and r[2] == 'in' for r in rows), c.inc,
+                   'tests/diff2.c', c.lib())
             c.run_exe(f'diff2_{name}', n, stdout=f)
     if not c.differential(f'{txt}_c.txt', f'{txt}_lean.txt',
                           ['diff-eval2', n, 'nofma' if c.nofma else 'all', diffs]):

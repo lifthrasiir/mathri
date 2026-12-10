@@ -1,7 +1,8 @@
 /* The rounding-mode guard: FN and every FN_xL, called in RU, RD and RZ, give the bits they give in
  * RN, on random words and on |x| <= 32, and leave the caller's rounding mode as it was.
  * Build with -DFN=name (-DMATHRI_TEST_F64 for binary64, -DMATHRI_TEST_ARGS2 for a function of two
- * arguments, which gets a second such word) and -frounding-math.
+ * arguments, which gets a second such word; -DMATHRI_TEST_IN for an interval version, both ends
+ * compared) and -frounding-math.
  * Usage: rmode N */
 #include <fenv.h>
 #include <stdint.h>
@@ -31,6 +32,27 @@ typedef mathri_f32x4 VT1;
 typedef mathri_f32x8 VT2;
 typedef mathri_f32x16 VT3;
 #endif
+#ifdef MATHRI_TEST_IN
+/* R: a result, two words of T (lo, hi); VR the vector one */
+#ifdef MATHRI_TEST_F64
+typedef mathri_f64_in R;
+typedef mathri_f64x2_in VR1;
+typedef mathri_f64x4_in VR2;
+typedef mathri_f64x8_in VR3;
+#else
+typedef mathri_f32_in R;
+typedef mathri_f32x4_in VR1;
+typedef mathri_f32x8_in VR2;
+typedef mathri_f32x16_in VR3;
+#endif
+#define NE 2
+#else
+typedef T R;
+typedef VT1 VR1;
+typedef VT2 VR2;
+typedef VT3 VR3;
+#define NE 1
+#endif
 #ifdef MATHRI_TEST_ARGS2
 #define APPLY(f, a, b) f(a, b)
 #else
@@ -50,23 +72,33 @@ static uint64_t rng(void) {
   return z ^ (z >> 31);
 }
 
-/* run variant v (0 scalar, 1..3 vector) on x[0..n) (and x2[0..n)) into y */
+/* run variant v (0 scalar, 1..3 vector) on x[0..n) (and x2[0..n)) into y (for an interval version,
+   the lo into y[0..n) and the hi into y[n..2n)) */
 static void run(int v, const T *x, const T *x2, T *y, long n) {
   switch (v) {
-  case 0: for (long i = 0; i < n; i++) y[i] = APPLY(FN, x[i], x2[i]); break;
-#define VEC(k, VT, F) \
+  case 0: for (long i = 0; i < n; i++) { R r = APPLY(FN, x[i], x2[i]); memcpy(y + i, &r, sizeof(T));
+#ifdef MATHRI_TEST_IN
+      memcpy(y + n + i, (T *)&r + 1, sizeof(T));
+#endif
+    } break;
+#ifdef MATHRI_TEST_IN
+#define STORE(r) memcpy(y + i, &r.lo, sizeof r.lo); memcpy(y + n + i, &r.hi, sizeof r.hi);
+#else
+#define STORE(r) memcpy(y + i, &r, sizeof r);
+#endif
+#define VEC(k, VT, VR, F) \
   case k: for (long i = 0; i < n; i += (long)(sizeof(VT) / sizeof(T))) { \
-      VT a, b; memcpy(&a, x + i, sizeof a); memcpy(&b, x2 + i, sizeof b); a = APPLY(F, a, b); \
-      memcpy(y + i, &a, sizeof a); } break;
-  VEC(1, VT1, V1) VEC(2, VT2, V2) VEC(3, VT3, V3)
+      VT a, b; memcpy(&a, x + i, sizeof a); memcpy(&b, x2 + i, sizeof b); VR r = APPLY(F, a, b); \
+      STORE(r) } break;
+  VEC(1, VT1, VR1, V1) VEC(2, VT2, VR2, V2) VEC(3, VT3, VR3, V3)
   }
 }
 
 int main(int argc, char **argv) {
   long n = argc > 1 ? atol(argv[1]) : 1 << 20;
   n = (n + 15) / 16 * 16;
-  T *x = malloc(n * sizeof(T)), *x2 = malloc(n * sizeof(T)), *r = malloc(n * sizeof(T)),
-    *y = malloc(n * sizeof(T));
+  T *x = malloc(n * sizeof(T)), *x2 = malloc(n * sizeof(T)), *r = malloc(NE * n * sizeof(T)),
+    *y = malloc(NE * n * sizeof(T));
   for (int j = 0; j < 2; j++)
     for (long i = 0; i < n; i++) {
       T *p = j ? &x2[i] : &x[i];
@@ -85,9 +117,9 @@ int main(int argc, char **argv) {
       int kept = fegetround() == modes[m];
       fesetround(FE_TONEAREST);
       long d = 0, first = -1;
-      for (long i = 0; i < n; i++)
+      for (long i = 0; i < NE * n; i++)
         if (memcmp(&y[i], &r[i], sizeof(T)) != 0 && !(y[i] != y[i] && r[i] != r[i])) {
-          if (first < 0) first = i;
+          if (first < 0) first = i % n;
           d++;
         }
       if (d || !kept) {

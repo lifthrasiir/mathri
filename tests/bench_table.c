@@ -4,7 +4,8 @@
  * hypot and atan2f: on |x|, |y| <= 1, the latency chained through the first argument). Needs every
  * vector width: AArch64, or x86 with AVX-512F. With -DMATHRI_NO_FMA it times the FMA-free programs,
  * leaving out the functions that need FMA. An argument times only the functions whose names contain
- * it (e.g. `bench_table hypot`). */
+ * it (e.g. `bench_table hypot`). An interval version (`_in`) stores both ends, its latency chained
+ * through lo. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -14,7 +15,7 @@
 #include "mathri.h"
 static double now(void){struct timespec t;clock_gettime(CLOCK_MONOTONIC,&t);return t.tv_sec+1e-9*t.tv_nsec;}
 #define N (1<<16)
-static float fi[N], fj[N], fo[N]; static double di[N], dj[N], dO[N];
+static float fi[N], fj[N], fo[N], fp[N]; static double di[N], dj[N], dO[N];
 volatile double sink;
 static const char *filt;
 static int skip(const char *name){ return filt && !strstr(name, filt); }
@@ -32,6 +33,9 @@ static int skip(const char *name){ return filt && !strstr(name, filt); }
 #define V32N2(f,VT,L,nm) do{const char*name=nm; if(skip(name)) break; VT y={0}; LOOP(float,fi,fo, {VT v; VT w; memcpy(&v,fi+i,sizeof v); memcpy(&w,fj+i,sizeof w); v=f(v,w); memcpy(fo+i,&v,sizeof v);}, {VT v; VT w; memcpy(&v,fi+i,sizeof v); memcpy(&w,fj+i,sizeof w); y=f(v+y*0x1p-100f,w);}, L); sink+=y[0];}while(0)
 #define S64N2(f,nm) do{const char*name=nm; if(skip(name)) break; double y=0; LOOP(double,di,dO, dO[i]=f(di[i],dj[i]), y=f(di[i]+y*0x1p-200,dj[i]), 1); sink+=y;}while(0)
 #define V64N2(f,VT,L,nm) do{const char*name=nm; if(skip(name)) break; VT y={0}; LOOP(double,di,dO, {VT v; VT w; memcpy(&v,di+i,sizeof v); memcpy(&w,dj+i,sizeof w); v=f(v,w); memcpy(dO+i,&v,sizeof v);}, {VT v; VT w; memcpy(&v,di+i,sizeof v); memcpy(&w,dj+i,sizeof w); y=f(v+y*0x1p-200,w);}, L); sink+=y[0];}while(0)
+/* The interval versions of two binary32 arguments: lo into fo, hi into fp. */
+#define S32I2(f,nm) do{const char*name=nm; if(skip(name)) break; float y=0; LOOP(float,fi,fo, {mathri_f32_in r=f(fi[i],fj[i]); fo[i]=r.lo; fp[i]=r.hi;}, y=f(fi[i]+y*0x1p-100f,fj[i]).lo, 1); sink+=y+fp[0];}while(0)
+#define V32I2(f,VT,L,nm) do{const char*name=nm; if(skip(name)) break; VT y={0}; LOOP(float,fi,fo, {VT v; VT w; memcpy(&v,fi+i,sizeof v); memcpy(&w,fj+i,sizeof w); VT##_in r=f(v,w); memcpy(fo+i,&r.lo,sizeof v); memcpy(fp+i,&r.hi,sizeof v);}, {VT v; VT w; memcpy(&v,fi+i,sizeof v); memcpy(&w,fj+i,sizeof w); y=f(v+y*0x1p-100f,w).lo;}, L); sink+=y[0]+fp[0];}while(0)
 #define S32(f) S32N(f,#f)
 #define S64(f) S64N(f,#f)
 /* The inputs of a family: 0 |x| <= pi/2, 1 |x| (the logarithms), 2 |x| <= 1 (asin, acos, atanh), 3 |x|,
@@ -49,6 +53,15 @@ static void impls(int c){
     const mathri_impl *p=&mathri_impls[k];
     if(cls(p->func)!=c) continue;
     char label[64]; snprintf(label,sizeof label,p->lanes==1?"%s":"%s_x%d",p->name,p->lanes);
+    if(p->args==2 && p->acc==-2){
+      if(p->bits==32) switch(p->lanes){
+        case 1: { mathri_f32_in (*f)(float,float)=(mathri_f32_in (*)(float,float))p->fn; S32I2(f,label); break; }
+        case 4: { mathri_f32x4_in (*f)(mathri_f32x4,mathri_f32x4)=(mathri_f32x4_in (*)(mathri_f32x4,mathri_f32x4))p->fn; V32I2(f,mathri_f32x4,4,label); break; }
+        case 8: { mathri_f32x8_in (*f)(mathri_f32x8,mathri_f32x8)=(mathri_f32x8_in (*)(mathri_f32x8,mathri_f32x8))p->fn; V32I2(f,mathri_f32x8,8,label); break; }
+        case 16: { mathri_f32x16_in (*f)(mathri_f32x16,mathri_f32x16)=(mathri_f32x16_in (*)(mathri_f32x16,mathri_f32x16))p->fn; V32I2(f,mathri_f32x16,16,label); break; }
+      }
+      continue;
+    }
     if(p->args==2){
       if(p->bits==32) switch(p->lanes){
         case 1: { float (*f)(float,float)=(float (*)(float,float))p->fn; S32N2(f,label); break; }

@@ -7,6 +7,8 @@ from the generated C; the two outputs must be identical.
 Usage: .lake/build/bin/diff-eval2 COUNT [nofma | all] [NAME...]
 With `nofma`, the programs as a target without FMA has them (`Mathri.Registry.progs32x2`,
 `progs64x2`); with names, only those programs. Each line names the program by its C name (`Mathri.Emit.implName`).
+The interval versions (`Mathri.Registry.inFams`) come after the binary32 programs, their lines ending
+with `lo` and `hi`.
 -/
 import Mathri.Registry
 import Mathri.Emit.C
@@ -52,6 +54,12 @@ def main (args : List String) : IO Unit := do
       let z := f.run (ExecFloat.Binary.ofNatBits w) (ExecFloat.Binary.ofNatBits v)
       IO.println
         s!"{Mathri.Emit.implName f.name} {hex 8 w} {hex 8 v} {hex 8 (ExecFloat.Binary.toNatBits z)}"
+  for φ in Mathri.Registry.inFams do
+    let some f := φ.F.progs.asFn2I φ.impl.fn | continue
+    if !names.isEmpty && !names.contains f.name then continue
+    for (w, v) in s32 do
+      let z := f.run (ExecFloat.Binary.ofNatBits w) (ExecFloat.Binary.ofNatBits v)
+      IO.println s!"{Mathri.Emit.implName f.name} {hex 8 w} {hex 8 v} {hex 8 (ExecFloat.Binary.toNatBits z.1)} {hex 8 (ExecFloat.Binary.toNatBits z.2)}"
   let s64 := sample 2 n #[0x0000000000000000, 0x8000000000000000, 0x7FF0000000000000,
     0xFFF0000000000000, 0x7FF8000000000000, 0x0000000000000001, 0x000FFFFFFFFFFFFF,
     0x3FF0000000000000, 0x7FEFFFFFFFFFFFFF] 0x7FF0000000000000

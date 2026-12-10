@@ -38,13 +38,16 @@ static uint64_t w64(long k) { return k < 10 ? special64[k] : rnd(); }
     }                                                                                        \
   } while (0)
 
-/* The same for two arguments: the second word of each lane follows the first. */
-#define RUN2(T, W, L, wf)                                                                    \
+/* The same for two arguments: the second word of each lane follows the first. R is the result
+   type: T, or the pair of an interval version (acc -2). */
+#define RUN2(T, W, L, wf) RUN2R(T, T, W, L, wf)
+#define RUN2R(T, R, W, L, wf)                                                                \
   do {                                                                                       \
-    T (*f)(T, T) = (T (*)(T, T))e->fn, (*g)(T, T) = (T (*)(T, T))p->fn;                      \
+    R (*f)(T, T) = (R (*)(T, T))e->fn, (*g)(T, T) = (R (*)(T, T))p->fn;                      \
     for (long k = 0; k < n; k++) {                                                           \
       W w[L], v[L];                                                                          \
-      T x, x2, y, z;                                                                         \
+      T x, x2;                                                                               \
+      R y, z;                                                                                \
       for (int i = 0; i < L; i++) {                                                          \
         long j = k * L + i;                                                                  \
         w[i] = wf(j < 100 ? j / 10 : 10);                                                    \
@@ -62,6 +65,21 @@ static uint64_t w64(long k) { return k < 10 ? special64[k] : rnd(); }
   } while (0)
 
 static int check2(const mathri_export *e, const mathri_impl *p, long n) {
+  if (p->acc == -2) {
+    if (p->bits != 32) { fprintf(stderr, "%s: a binary64 interval version?\n", e->name); return 1; }
+    switch (e->lanes) {
+    case 1: RUN2R(float, mathri_f32_in, uint32_t, 1, w32); break;
+    case 4: RUN2R(mathri_f32x4, mathri_f32x4_in, uint32_t, 4, w32); break;
+#ifdef MATHRI_VEC256
+    case 8: RUN2R(mathri_f32x8, mathri_f32x8_in, uint32_t, 8, w32); break;
+#endif
+#ifdef MATHRI_VEC512
+    case 16: RUN2R(mathri_f32x16, mathri_f32x16_in, uint32_t, 16, w32); break;
+#endif
+    default: fprintf(stderr, "%s: %d lanes?\n", e->name, e->lanes); return 1;
+    }
+    return 0;
+  }
   if (p->bits == 32) {
     switch (e->lanes) {
     case 1: RUN2(float, uint32_t, 1, w32); break;

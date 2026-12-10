@@ -221,6 +221,54 @@ def pick {Fn : Type} (F : Family Fn) : List (Impl F) → (a : Acc) → Option (T
   | [], _ => none
   | i :: is, a => if h : i.acc.le a then some ⟨i, F.weaken i.sound h⟩ else pick F is a
 
+/-! ## Interval versions
+
+`mathri_<func>_in` returns an enclosure `[lo, hi]` of the result, with no value of the format
+strictly between `lo` and `hi` (`Mathri.F32.Encl`): the faithful result together with the side the
+exact result lies on, so that a caller need not change the rounding mode. It neither implies nor
+follows from correct rounding, so it is a separate program, with a promise of its own. -/
+
+/-- The interval programs: binary32 of two arguments so far. -/
+inductive InKind : Type → Type where
+  | f32x2 : InKind IR.Fn2I
+
+namespace InKind
+
+def name : {Fn : Type} → InKind Fn → Fn → String
+  | _, .f32x2, f => f.name
+
+def hasFma : {Fn : Type} → InKind Fn → Fn → Bool
+  | _, .f32x2, f => f.body.hasFma
+
+def hasFail : {Fn : Type} → InKind Fn → Fn → Bool
+  | _, .f32x2, f => f.body.hasFail
+
+def is64 : {Fn : Type} → InKind Fn → Bool
+  | _, .f32x2 => false
+
+def arity : {Fn : Type} → InKind Fn → Nat
+  | _, .f32x2 => 2
+
+def asFn2I : {Fn : Type} → InKind Fn → Fn → Option IR.Fn2I
+  | _, .f32x2, f => some f
+
+end InKind
+
+/-- The interval version of a family: its ISO C name and the promise of `mathri_<name>_in`. -/
+structure InFamily (Fn : Type) where
+  name : String
+  progs : InKind Fn
+  promise : Fn → Prop
+  /-- The promise in words, for the C header. -/
+  doc : String
+
+/-- The program of an interval version, with its promise. -/
+structure InImpl {Fn : Type} (F : InFamily Fn) where
+  fn : Fn
+  theorem_ : String
+  axiom_ : Option String := none
+  sound : F.promise fn
+
 /-- The accuracies every family exports: `cr`, and `2^N` ulp while a relative error of `2^(N-p+1)`
 (`p` the precision) leaves at least one correct bit, `N ≤ p - 2`. -/
 def grid (is64 : Bool) : List Acc :=

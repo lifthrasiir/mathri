@@ -6466,3 +6466,7 @@ mathri_atanh_p51 any
 mathri_atanh_p51_x2 any
 mathri_atanh_p51_x4 any
 mathri_atanh_p51_x8 any
+mathri_hypotf_in any
+mathri_hypotf_in_x4 any
+mathri_hypotf_in_x8 any
+mathri_hypotf_in_x16 any

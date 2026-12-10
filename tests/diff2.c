@@ -1,6 +1,6 @@
 /* C side of tests/DiffEval2.lean: the same pairs through one generated function of two binary32
  * arguments (FN), or binary64 with -DMATHRI_TEST_F64, the same lines. Build once per function with
- * -DFN=name. */
+ * -DFN=name; -DMATHRI_TEST_IN for an interval version, whose line ends with lo and hi. */
 #include <inttypes.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -31,13 +31,21 @@ static const W fixed[] = {0x00000000, 0x80000000, 0x7F800000, 0xFF800000, 0x7FC0
 enum { NF = sizeof fixed / sizeof fixed[0] };
 
 static void line(W w, W v) {
-  T x, y, z;
+  T x, y;
   W u;
   memcpy(&x, &w, sizeof x);
   memcpy(&y, &v, sizeof y);
-  z = FN(x, y);
+#ifdef MATHRI_TEST_IN
+  mathri_f32_in z = FN(x, y);
+  W u2;
+  memcpy(&u, &z.lo, sizeof u);
+  memcpy(&u2, &z.hi, sizeof u2);
+  printf("%s " FMT " " FMT " " FMT " " FMT "\n", STR(FN), w, v, u, u2);
+#else
+  T z = FN(x, y);
   memcpy(&u, &z, sizeof u);
   printf("%s " FMT " " FMT " " FMT "\n", STR(FN), w, v, u);
+#endif
 }
 
 static uint64_t s = 12345;
