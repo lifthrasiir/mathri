@@ -316,9 +316,9 @@ theorem inc_val {a o : ℕ} (s : ℕ) (ha : a < 2) (ho : o < 2) :
       BitVec.ofNat 64 (if a = 1 ∧ (s ≠ 0 ∨ o = 1) then 1 else 0) := by
   interval_cases a <;> interval_cases o <;> by_cases hs : s = 0 <;> simp [hs]
 
-/-- The output: from the 8 limbs of `N` and a word that is `1` for a negative result, the word of
-`±RN(N/2^224)`. -/
-def gOut (Nl : List ℕ) (sg : ℕ) : Gen ℕ := do
+/-- The top of the output: from the 8 limbs of `N`, the jammed top 64 bits `M` of `N`, the word
+`log₂N - 64`, and the words `0` and `1`. -/
+def gTop (Nl : List ℕ) : Gen (ℕ × ℕ × ℕ × ℕ) := do
   let mask ← Gen.emit (.const 0xffffffff)
   let zr ← Gen.emit (.const 0)
   let one ← Gen.emit (.const 1)
@@ -349,31 +349,39 @@ def gOut (Nl : List ℕ) (sg : ℕ) : Gen ℕ := do
   let hiW ← Gen.emit (.shl (W.getD 1 0) 32)
   let m1 ← Gen.emit (.add (W.getD 0 0) hiW)
   let M ← Gen.emit (.or m1 stb)
-  let q ← Gen.emit (.shr M 11)
-  let g1 ← Gen.emit (.shr M 10)
-  let g ← Gen.emit (.and g1 one)
+  let e1 ← Gen.emit (.add bw lg)
+  return (M, e1, zr, one)
+
+/-- The output: from the 8 limbs of `N` and a word that is `1` for a negative result, the word of
+`±RN(N/2^224)`. -/
+def gOut (Nl : List ℕ) (sg : ℕ) : Gen ℕ := do
+  let o ← gTop Nl
+  let q ← Gen.emit (.shr o.1 11)
+  let g1 ← Gen.emit (.shr o.1 10)
+  let g ← Gen.emit (.and g1 o.2.2.2)
   let c3ff ← Gen.emit (.const 0x3ff)
-  let lw ← Gen.emit (.and M c3ff)
-  let sl ← Gen.emit (.ltu zr lw)
-  let od ← Gen.emit (.and q one)
+  let lw ← Gen.emit (.and o.1 c3ff)
+  let sl ← Gen.emit (.ltu o.2.2.1 lw)
+  let od ← Gen.emit (.and q o.2.2.2)
   let t1 ← Gen.emit (.or sl od)
   let inc ← Gen.emit (.and g t1)
   let H ← Gen.emit (.add q inc)
   let c862 ← Gen.emit (.const 862)
-  let e1 ← Gen.emit (.add bw lg)
-  let E ← Gen.emit (.add e1 c862)
+  let E ← Gen.emit (.add o.2.1 c862)
   let es ← Gen.emit (.shl E 52)
   let ss ← Gen.emit (.shl sg 63)
   let b1 ← Gen.emit (.add ss es)
   let bits ← Gen.emit (.add b1 H)
   return bits
 
-theorem gOut_spec (ρ₀ : Env Γ₀) {Nl : List ℕ} {sg N : ℕ} {sb : Bool} (hl : Nl.length = 8)
+theorem gTop_spec (ρ₀ : Env Γ₀) {Nl : List ℕ} {N : ℕ} (hl : Nl.length = 8)
     (hlo : 2 ^ 162 ≤ N) (hhi : N < 2 ^ 225) :
-    Spec ρ₀ (gOut Nl sg) (fun vs => Limbs vs Nl ∧ lval vs Nl = N ∧ Has vs sg (if sb then 1 else 0))
-      (fun o vs => Has vs o (BitVec.ofNat 64 (c64Bits N sb))) := by
-  unfold gOut
-  refine Spec.start fun vs0 ⟨hN1, hN2, hsg⟩ => ?_
+    Spec ρ₀ (gTop Nl) (fun vs => Limbs vs Nl ∧ lval vs Nl = N)
+      (fun o vs => Has vs o.1 (BitVec.ofNat 64 (shiftRightJam N (N.log2 - 63))) ∧
+        Has vs o.2.1 (BitVec.ofNat 64 (N.log2 - 64)) ∧ Has vs o.2.2.1 0 ∧ Has vs o.2.2.2 1 ∧
+        shiftRightJam N (N.log2 - 63) < 2 ^ 64) := by
+  unfold gTop
+  refine Spec.start fun vs0 ⟨hN1, hN2⟩ => ?_
   have hD : ∀ i < 8, Has vs0 (Nl.getD i 0) (BitVec.ofNat 64 (dg N i)) := fun i hi => by
     refine ⟨(Limbs.has_getD hN1 (by omega)).1, BitVec.eq_of_toNat_eq ?_⟩
     rw [lval_limb hN1 (by omega), hN2, BitVec.toNat_ofNat, dg]
@@ -564,6 +572,21 @@ theorem gOut_spec (ρ₀ : Env Γ₀) {Nl : List ℕ} {sg N : ℕ} {sb : Bool} (
       rw [sem_or (hm1.mono hv) (hstb.mono (by ext_tac)), or_ofNat hWl (by rw [hSB]; split_ifs <;> norm_num), vW])
     fun M vs30 e30 hM => ?_
   have hMjam : Mv = shiftRightJam N (N.log2 - 63) := by rw [hjam]
+  refine Spec.emit_step (w := BitVec.ofNat 64 (N.log2 - 64)) (fun vs hv => by
+      rw [sem_add (hbw.mono (by ext_tac)) (hlg.mono (by ext_tac)), ← BitVec.ofNat_add, hL]
+      congr 1) fun e1 vs31 e31 he1 => ?_
+  refine Spec.ret fun vs hv => ⟨by rw [← hMjam]; exact hM.mono (by ext_tac), he1.mono hv,
+    hzr.mono (by ext_tac), hone.mono (by ext_tac), by rw [← hMjam]; exact hMb⟩
+
+theorem gOut_spec (ρ₀ : Env Γ₀) {Nl : List ℕ} {sg N : ℕ} {sb : Bool} (hl : Nl.length = 8)
+    (hlo : 2 ^ 162 ≤ N) (hhi : N < 2 ^ 225) :
+    Spec ρ₀ (gOut Nl sg) (fun vs => Limbs vs Nl ∧ lval vs Nl = N ∧ Has vs sg (if sb then 1 else 0))
+      (fun o vs => Has vs o (BitVec.ofNat 64 (c64Bits N sb))) := by
+  unfold gOut
+  refine Spec.start fun vs0 ⟨hN1, hN2, hsg⟩ => ?_
+  refine Spec.gen_step (gTop_spec ρ₀ hl hlo hhi) (fun vs hv => ⟨Limbs.mono hN1 hv, by rw [lval_mono hN1 hv, hN2]⟩)
+    fun o vs30 e30 ⟨hM, he1, hzr, hone, hMb⟩ => ?_
+  set Mv := shiftRightJam N (N.log2 - 63) with hMv
   -- rounding by 11 bits
   have vM : ∀ k, (BitVec.ofNat 64 Mv >>> k).toNat = Mv / 2 ^ k := fun k => by
     rw [bv_shr, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hMb]
@@ -609,12 +632,12 @@ theorem gOut_spec (ρ₀ : Env Γ₀) {Nl : List ℕ} {sg N : ℕ} {sb : Bool} (
     fun H vs40 e40 hH => ?_
   -- the exponent, the sign and the word
   refine Spec.emit_step (w := 862) (fun _ _ => rfl) fun c862 vs41 e41 hc862 => ?_
-  refine Spec.emit_step (w := BitVec.ofNat 64 (32 * (t - 2)) + BitVec.ofNat 64 g)
-    (fun vs hv => sem_add (hbw.mono (by ext_tac)) (hlg.mono (by ext_tac))) fun e1 vs42 e42 he1 => ?_
-  refine Spec.emit_step (w := BitVec.ofNat 64 (N.log2 + 798)) (fun vs hv => by
-      rw [sem_add (he1.mono hv) (hc862.mono (by ext_tac)), show (862 : BitVec 64) = BitVec.ofNat 64 862 from rfl,
-        ← BitVec.ofNat_add, ← BitVec.ofNat_add, hL]) fun E vs43 e43 hE => ?_
   have hL225 : N.log2 < 225 := (Nat.log2_lt (by positivity)).2 hhi
+  have hL162 : 162 ≤ N.log2 := (Nat.le_log2 (by positivity)).2 hlo
+  refine Spec.emit_step (w := BitVec.ofNat 64 (N.log2 + 798)) (fun vs hv => by
+      rw [sem_add (he1.mono (by ext_tac)) (hc862.mono hv), show (862 : BitVec 64) = BitVec.ofNat 64 862 from rfl,
+        ← BitVec.ofNat_add]
+      congr 1; omega) fun E vs43 e43 hE => ?_
   refine Spec.emit_step (w := BitVec.ofNat 64 ((N.log2 + 798) * 2 ^ 52)) (fun vs hv => by
       rw [sem_shl (hE.mono hv)]; refine BitVec.eq_of_toNat_eq ?_
       have h1 : N.log2 + 798 < 2 ^ 64 := by omega
@@ -630,6 +653,6 @@ theorem gOut_spec (ρ₀ : Env Γ₀) {Nl : List ℕ} {sg N : ℕ} {sb : Bool} (
   refine Spec.last (Spec.emit (w := BitVec.ofNat 64 (c64Bits N sb)) (F := fun _ => True) (fun _ _ _ => trivial))
     (fun vs hv => ⟨by
       rw [sem_add (hb1.mono hv) (hH.mono (by ext_tac)), ← BitVec.ofNat_add, ← BitVec.ofNat_add,
-        c64Bits, ← hMjam], trivial⟩) fun bits vs _ h => h.1
+        c64Bits], trivial⟩) fun bits vs _ h => h.1
 
 end Mathri.Sin
