@@ -34,7 +34,17 @@ import Mathri.Asinh.F64.CR.FastArg
 import Mathri.Asinh.F64.CR.FastReal
 import Mathri.Asinh.F64.CR.FastZiv
 import Mathri.Asinh.F64.CR.FastZivF
+import Mathri.Asinh.F64.CR.AtanhAcc
+import Mathri.Asinh.F64.CR.AtanhAccSpec
+import Mathri.Asinh.F64.CR.AtanhAccV
+import Mathri.Asinh.F64.CR.AtanhAccW
+import Mathri.Asinh.F64.CR.AtanhFastArg
+import Mathri.Asinh.F64.CR.AtanhFn
+import Mathri.Asinh.F64.CR.AtanhLinAcc
+import Mathri.Asinh.F64.CR.AtanhLinV
+import Mathri.Asinh.F64.CR.AtanhSpec
 import Mathri.Asinh.F64.CR.AtanhTMD
+import Mathri.Asinh.F64.CR.AtanhTiny
 import Mathri.Asinh.F64.CR.Fn
 import Mathri.Asinh.F64.CR.Inst
 import Mathri.Asinh.F64.CR.LinAcc

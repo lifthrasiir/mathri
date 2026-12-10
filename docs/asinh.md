@@ -1,6 +1,6 @@
 # `mathri_asinh_*`, `mathri_acosh_*`, `mathri_atanh_*`: binary64 inverse hyperbolic functions
 
-`asinh` and `acosh` have their public names: `mathri_asinh_p0` and `mathri_acosh_p0` (faithful, no axiom) and `mathri_asinh_cr` and `mathri_acosh_cr` (correctly rounded under `Mathri.TMD.asinh_tmd` and `acosh_tmd`), the ladders in [`Mathri/Registry.lean`](../Mathri/Registry.lean). `atanh_p0` is still a work version: [`MathriEmit.lean`](../MathriEmit.lean) prints it only with `MATHRI_IMPLS`, for tests and measurements, and a family whose ladder is empty has no public names until it has a correctly rounded program. The programs need an FMA and have no FMA-free variant: they exist only with hardware FMA.
+Each function has its public names: `mathri_<f>_p0` (faithful, no axiom) and `mathri_<f>_cr` (correctly rounded under `Mathri.TMD.<f>_tmd`), the ladders in [`Mathri/Registry.lean`](../Mathri/Registry.lean). The programs need an FMA and have no FMA-free variant: they exist only with hardware FMA.
 
 ## Programs
 
@@ -103,8 +103,16 @@ so that `asinh a = ½·ln u`, with the error of `V` relative to `u - 1`: no canc
 
 `Mathri.TMD.acosh_tmd` ([`AcoshTMD.lean`](../Mathri/Asinh/F64/CR/AcoshTMD.lean)): for a finite `x > 1`, every real within `2^-118·acosh x` of `acosh x` rounds to nearest as `acosh x`. CORE-MATH's list (`src/binary64/acosh/acosh.wc`) comes no closer than `2^-115.02`, at `0x1.fd15daa6ce332p+731` (`tools/tmd_hyp64.c`). The theorem is `acCRFn_spec` (`AcoshSpec.lean`).
 
+### `atanh`: correct rounding
+
+`mathri_atanh_cr` (`Mathri.Asinh.F64.CR.Inst`, the files `Mathri/Asinh/F64/CR/Atanh*.lean`) returns `x` only below `2^-27` (`atCR_tiny`): just below `2^-26`, `artanh x - x ≈ x³/3` passes half an ulp, so `[2^-27, 2^-26)` goes to the accurate path. From `2^-26` to `1` it runs Ziv's test of `asinh_cr` on `atanh_p0`'s logarithm of `(1 + a)/(1 - a)`, halved (`atCRArg_spec`); `±1` give `±∞` and the rest NaN, as `p0`.
+
+The accurate path (`AtanhAcc.lean`, `AtanhLinV.lean`, `AtanhLinAcc.lean`, the C function `atanh_accurate`) feeds `asinh`'s integer logarithm `V ≈ (1 + a)/(1 - a)·2^(376 - K)`, a quotient by `atan`'s Newton reciprocal, with the exponent in `K ≤ 51`: `V` lies in `[2^376 + 2^350, 2^381)` and its logarithm within `2^-142` of the true one, relatively (`atCRV_facts`), and the output halves it. It gives `RN(artanh x)` from `2^-27` up (`atCRAcc_spec`).
+
+`Mathri.TMD.atanh_tmd` ([`AtanhTMD.lean`](../Mathri/Asinh/F64/CR/AtanhTMD.lean)): for a finite `x` with `2^-27 ≤ |x| < 1`, every real within `2^-118·|artanh x|` of `artanh x` rounds to nearest as `artanh x`. CORE-MATH's list (`src/binary64/atanh/atanh.wc`) comes no closer than `2^-109.20`, at `0x1.447027c857b99p-12`. On `[2^-27, 2^-26)`, below the list, `artanh x - x` runs from `0.08` to `0.67` ulp of `x` and crosses a rounding boundary once, near `0x1.d12ed0af1a27fp-27` (`x³/3 = 2^-80`); [`tools/tmd_hyp64.c`](../tools/tmd_hyp64.c) checks the `2^20` words around it and around `2^-27`. The theorem is `atanhCRFn_spec` (`AtanhSpec.lean`).
+
 ### Tests
 
 `tests/random_hyp64.c`, run by `tools/check_c64.py`, checks each function against MPFR at 256 bits, with the error in ulps of the true value compared in MPFR: on every finite `x` in the domain where the result is finite, the result must be finite and within `2^p` ulp (`p = 0` here). Its input classes are random words, `2^[-30, 60]` log-uniform, `[-30, 30]`, `1 + [-2^-10, 2^-10]`, `|x| < 2^-20`, subnormals, a thousand words either side of the branch points (`1/8`, `26`, `2^28`, `2^-26`, `1/2`, `1`, `2` and the thresholds of `sinh` and `tanh`, both signs), and fixed cases. The special inputs are checked to the bit: `acosh(1) = +0`, `acosh` of every input below 1 a NaN, `atanh(±1) = ±∞`, every `|x| > 1` a NaN, `±∞`, `±0` and NaN. The largest errors measured are 0.5888 ulp for `asinh`, 0.5814 for `acosh` and 0.6667 for `atanh`.
 
-`mathri_asinh_cr` gives `RN(asinh x)` on every random input and on all 2,349,802 inputs of CORE-MATH's list (both signs), run by `tests/hard_sin64.c` with `-DMATHRI_TEST_ASINH` when `ASINH_WC` names the file. `mathri_acosh_cr` gives `RN(acosh x)` on all 1,121,435 inputs of the list of `acosh` (`ACOSH_WC`).
+`mathri_asinh_cr` gives `RN(asinh x)` on every random input and on all 2,349,802 inputs of CORE-MATH's list (both signs), run by `tests/hard_sin64.c` with `-DMATHRI_TEST_ASINH` when `ASINH_WC` names the file. `mathri_acosh_cr` gives `RN(acosh x)` on all 1,121,435 inputs of the list of `acosh` (`ACOSH_WC`). `mathri_atanh_cr` gives `RN(artanh x)` on all 62,214 inputs of the list of `atanh` (`ATANH_WC`).
