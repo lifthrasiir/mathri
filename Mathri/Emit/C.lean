@@ -814,6 +814,43 @@ static inline void mathri_rm_restore(mathri_rm_t c) {
 #error \"mathri: no rounding-mode guard for this target; define MATHRI_RM_GUARD=0 and call in round-to-nearest only\"
 #endif
 #endif
+/* MATHRI_RM_RETRY(S, T, f) declares the program `S T f(T x)` and defines the cold f__rn, which runs
+   it in round-to-nearest and restores the mode; the empty asm statements keep the computation
+   between the two. MATHRI_RM_RETRY2 is for `f(T x, T y)`; MATHRI_RM_RETRYN and MATHRI_RM_RETRYN2
+   for a program that can fail, which takes the public name first. MATHRI_RM_ENTRY(f, args) begins
+   the program: in any mode but round-to-nearest it returns f__rn(args). */
+#if MATHRI_RM_GUARD
+#define MATHRI_RM_RUN(T, call, ...) \\
+  mathri_rm_t c = mathri_rm_set_rn(); \\
+  __VA_ARGS__ \\
+  T r = call; \\
+  __asm__ volatile(\"\" : \"+m\"(r)); \\
+  mathri_rm_restore(c); \\
+  return r;
+#define MATHRI_RM_RETRY(S, T, f) S T f(T x); \\
+  static __attribute__((noinline, cold)) T f##__rn(T x) { \\
+    MATHRI_RM_RUN(T, f(x), __asm__ volatile(\"\" : \"+m\"(x));) \\
+  }
+#define MATHRI_RM_RETRY2(S, T, f) S T f(T x, T y); \\
+  static __attribute__((noinline, cold)) T f##__rn(T x, T y) { \\
+    MATHRI_RM_RUN(T, f(x, y), __asm__ volatile(\"\" : \"+m\"(x)); __asm__ volatile(\"\" : \"+m\"(y));) \\
+  }
+#define MATHRI_RM_RETRYN(S, T, f) S T f(const char *mathri_fn, T x); \\
+  static __attribute__((noinline, cold)) T f##__rn(const char *mathri_fn, T x) { \\
+    MATHRI_RM_RUN(T, f(mathri_fn, x), __asm__ volatile(\"\" : \"+m\"(x));) \\
+  }
+#define MATHRI_RM_RETRYN2(S, T, f) S T f(const char *mathri_fn, T x, T y); \\
+  static __attribute__((noinline, cold)) T f##__rn(const char *mathri_fn, T x, T y) { \\
+    MATHRI_RM_RUN(T, f(mathri_fn, x, y), __asm__ volatile(\"\" : \"+m\"(x)); __asm__ volatile(\"\" : \"+m\"(y));) \\
+  }
+#define MATHRI_RM_ENTRY(f, ...) if (__builtin_expect(MATHRI_RM_NOT_RN(), 0)) return f##__rn(__VA_ARGS__)
+#else
+#define MATHRI_RM_RETRY(S, T, f)
+#define MATHRI_RM_RETRY2(S, T, f)
+#define MATHRI_RM_RETRYN(S, T, f)
+#define MATHRI_RM_RETRYN2(S, T, f)
+#define MATHRI_RM_ENTRY(f, ...) (void)0
+#endif
 
 /* Failure (IR `fail`): a program that cannot decide its result reports the public function that
    was called (fn) and its n arguments, and exits. Only programs that can fail call it. */
@@ -907,10 +944,9 @@ static inline __attribute__((always_inline)) double mathri_sqrt(double a) {
 /-- The parameter names of a program of `n` arguments: `x`, or `x`, `y`. -/
 def params (n : Nat) : List String := if n = 1 then ["x"] else ["x", "y"]
 
-/-- A program `rty name(aty x, …)` of the parameters `ps` with body `lines` (`MATHRI_IMPL`: static
-unless the tests ask for it), behind the rounding-mode guard: a cold `name__rn` sets
-round-to-nearest around a second call, and the empty `asm` statements keep the computation between
-the mode's change and its restoration. -/
+/-- A program `rty name(aty x, …)` of the parameters `ps` (one or two) with body `lines`
+(`MATHRI_IMPL`: static unless the tests ask for it), behind the rounding-mode guard
+(`MATHRI_RM_RETRY`, `MATHRI_RM_ENTRY`). -/
 def guarded (rty name aty : String) (ps : List String) (lines : Array String)
     (fails : Bool := false) : String :=
   let decl := ", ".intercalate ((if fails then ["const char *mathri_fn"] else []) ++ ps.map (s!"{aty} " ++ ·))
@@ -921,14 +957,9 @@ def guarded (rty name aty : String) (ps : List String) (lines : Array String)
         s!"MATHRI_IMPL {rty} {name}({", ".intercalate (ps.map (s!"{aty} " ++ ·))}) \{\n" ++
         s!"  return {name}__n(\"{name}\", {", ".intercalate ps});\n}\n")
     else ("MATHRI_IMPL", name, "")
-  s!"#if MATHRI_RM_GUARD\n{st} {rty} {name}({decl});\n" ++
-  s!"static __attribute__((noinline, cold)) {rty} {name}__rn({decl}) \{\n" ++
-  "  mathri_rm_t c = mathri_rm_set_rn();\n" ++
-  String.join (ps.map (s!"  __asm__ volatile(\"\" : \"+m\"({·}));\n")) ++
-  s!"  {rty} r = {name}({args});\n" ++
-  "  __asm__ volatile(\"\" : \"+m\"(r));\n  mathri_rm_restore(c);\n  return r;\n}\n#endif\n" ++
-  s!"{st} {rty} {name}({decl}) \{\n" ++
-  s!"#if MATHRI_RM_GUARD\n  if (__builtin_expect(MATHRI_RM_NOT_RN(), 0)) return {name}__rn({args});\n#endif\n" ++
+  let retry := s!"MATHRI_RM_RETRY{if fails then "N" else ""}{if ps.length = 2 then "2" else ""}"
+  s!"{retry}({st}, {rty}, {name})\n" ++
+  s!"{st} {rty} {name}({decl}) \{\n  MATHRI_RM_ENTRY({name}, {args});\n" ++
   "\n".intercalate (indent lines).toList ++ "\n}\n" ++ wrap
 
 /-- The functions `funs[start:]`, each guarded by `#if MATHRI_FMA` when it has an FMA. -/
