@@ -206,8 +206,12 @@ class Check:
         """The 32-bit constants of the function's C (words and float literals), one a line; the
         SPMD samples take each of them, plus and minus 1."""
         text = self.o(f'parts/{name}.c').read_text(encoding='utf-8')
-        pat = r'\b0x[0-9a-fA-F]{8}u\b|\b0x[0-9a-fA-F]\.[0-9a-fA-F]+p[-+]?[0-9]+f\b'
-        return ''.join(w + '\n' for w in sorted(set(re.findall(pat, text))))
+        # 32-bit integers in hex or decimal (the printer drops leading zeros and suffixes), and
+        # binary32 literals with or without a fraction
+        pat = (r'\b0x[0-9a-fA-F]{1,8}\b(?![.pP])|(?<![\w.])[0-9]{1,10}(?![\w.])'
+               r'|\b0x[0-9a-fA-F](?:\.[0-9a-fA-F]+)?p[-+]?[0-9]+f\b')
+        ws = {w for w in re.findall(pat, text) if 'p' in w or int(w, 0) < 2 ** 32}
+        return ''.join(w + '\n' for w in sorted(ws))
 
     def manifest(self, name, fields):
         """The manifest's lines, split into `fields` fields (the last one takes the rest, if any)."""
