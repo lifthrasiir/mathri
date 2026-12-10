@@ -119,9 +119,10 @@ def main():
                 c.run_exe(f'vec_{name}', c.ncpu, words, nrandom)
 
         # Rounding modes: in RU, RD and RZ the function and its SPMD versions give the RN bits.
+        # A function without its guard differs on most inexact results, so a few thousand words would show it.
         c.link(f'rmode_{name}', '-frounding-math', f'-DFN={c.impl(name)}', f'-I{c.out}', 'tests/rmode.c',
                c.o('mathri.o'))
-        c.run_exe(f'rmode_{name}', 1048576)
+        c.run_exe(f'rmode_{name}', 65536)
         c.passed(name, 'c', k)
 
     # The guard compiles away with -DMATHRI_RM_GUARD=0.

@@ -281,7 +281,7 @@ def check2(c, bits, lanes, scripts):
         # Rounding modes, as for one argument.
         c.link(f'rmode_{name}', '-frounding-math', '-DMATHRI_TEST_ARGS2', f64, f'-DFN={c.impl(name)}',
                f'-I{c.out}', 'tests/rmode.c', c.o('mathri.o'))
-        c.run_exe(f'rmode_{name}', 1048576 if bits == 32 else 262144)
+        c.run_exe(f'rmode_{name}', 65536)
         c.passed(name, 'c', k)
 
     if not diffs:

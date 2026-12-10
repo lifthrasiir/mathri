@@ -145,25 +145,27 @@ def main():
                    'tests/hard_sin64.c', mathri_o, c.mpfr_lib)
             c.run_exe(f'hard_{name}', stdin=wc)
 
-    # SPMD: every NAME_xL (L = 2, 4, 8, as the target has them) against NAME, bit for bit, on random words and (with the
-    # file of hard cases) the hard cases; with the target's layer, the reference layer
-    # (MATHRI_VEC_REFERENCE), the reference layer without clang's vector builtins
-    # (MATHRI_VEC_NO_BUILTINS) and per-lane code only (MATHRI_VEC_FALLBACK).
+    # SPMD: every NAME_xL (L = 2, 4, 8, as the target has them) against NAME, bit for bit, on random words; with the
+    # target's layer, the reference layer (MATHRI_VEC_REFERENCE), the reference layer without clang's vector
+    # builtins (MATHRI_VEC_NO_BUILTINS) and per-lane code only (MATHRI_VEC_FALLBACK). The file of hard cases
+    # (millions of words for some functions) goes to the target's layer only: the other layers differ from it in
+    # how lanes are spelled, not in the paths the words take.
     for name, p, req in todo:
         wc = wc_of(name) if p == 'cr' else None
         for o, _ in LAYERS:
             for L in lanes:
                 c.link(f'vec64_{name}', POSIX, f'-DFN={c.impl(name)}', f'-DLANES={L}', f'-I{c.out}',
                        'tests/vec_sin64.c', c.o(f'{o}.o'), '-lpthread')
-                c.run_exe(f'vec64_{name}', n, c.ncpu, stdin=wc)
+                c.run_exe(f'vec64_{name}', n, c.ncpu, stdin=wc if o == 'mathri' else None)
 
     # Rounding modes: in RU, RD and RZ every function and its SPMD versions give the RN bits (the
     # guard), and the guard compiles away with -DMATHRI_RM_GUARD=0.
+    # A function without its guard differs on most inexact results, so a few thousand words would show it.
     c.compile('-DMATHRI_RM_GUARD=0', '-c', c.o('mathri.c'), '-o', c.o('mathri_norm.o'))
     for name, p, req in todo:
         c.link(f'rmode_{name}', '-frounding-math', '-DMATHRI_TEST_F64', f'-DFN={c.impl(name)}', f'-I{c.out}',
                'tests/rmode.c', mathri_o)
-        c.run_exe(f'rmode_{name}', 16384 if name.endswith('cr_acc') else 262144)
+        c.run_exe(f'rmode_{name}', 16384 if name.endswith('cr_acc') else 65536)
         c.passed(name, 'c64', key64(name, p, req))
 
     if not only:
