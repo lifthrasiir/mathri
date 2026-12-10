@@ -46,6 +46,24 @@ def expOKQ (Q bLo P : ℕ) (neg : Bool) (n kp kn lo hi : ℕ) : Bool :=
 /-- `lo ≤ 2^P·e^(±n·2^-48)·2^kn/2^kp ≤ hi`, with `-` when `neg`. -/
 def expOK (P : ℕ) (neg : Bool) (n kp kn lo hi : ℕ) : Bool := expOKQ expQ expBaseLo P neg n kp kn lo hi
 
+/-- `e^(±n·2^-48) < p/q`, from `bLo ≤ 2^Q·β ≤ bLo + 2`, `β = e^(2^-48)`. -/
+def expLtQ (Q bLo : ℕ) (neg : Bool) (n p q : ℕ) : Bool :=
+  Nat.blt n (2 ^ 64) && Nat.blt 0 q &&
+    if neg then Nat.blt (q * 2 ^ Q) (p * powLo Q 64 n bLo (2 ^ Q))
+    else Nat.blt (powHi Q 64 n (bLo + 2) (2 ^ Q) * q) (p * 2 ^ Q)
+
+/-- `p/q < e^(±n·2^-48)`, from `bLo ≤ 2^Q·β ≤ bLo + 2`, `β = e^(2^-48)`. -/
+def expGtQ (Q bLo : ℕ) (neg : Bool) (n p q : ℕ) : Bool :=
+  Nat.blt n (2 ^ 64) && Nat.blt 0 q &&
+    if neg then Nat.blt (p * powHi Q 64 n (bLo + 2) (2 ^ Q)) (q * 2 ^ Q)
+    else Nat.blt (p * 2 ^ Q) (powLo Q 64 n bLo (2 ^ Q) * q)
+
+/-- `e^(±n·2^-48) < p/q`. -/
+def expLt (neg : Bool) (n p q : ℕ) : Bool := expLtQ expQ expBaseLo neg n p q
+
+/-- `p/q < e^(±n·2^-48)`. -/
+def expGt (neg : Bool) (n p q : ℕ) : Bool := expGtQ expQ expBaseLo neg n p q
+
 /-- `expOK` for the list of `e^(2^i·n·2^-48)`, `i = 0, 1, …`. -/
 def expListOK (P : ℕ) (n : ℕ) : List ℕ → List ℕ → Bool
   | c :: cs, d :: ds => expOK P false n 0 0 c d && expListOK P (2 * n) cs ds

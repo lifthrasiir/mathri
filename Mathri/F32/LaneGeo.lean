@@ -54,11 +54,15 @@ def geoRows (W P B : Nat) : List Nat → List Nat → Nat → Nat → Nat → Bo
       (ok && small W B n lo && small W B n hi && Nat.blt c (pow2 B) && Nat.blt d (pow2 B))
   | _, _, n, lo, hi, ok => (lo, hi, ok && small W B n lo && small W B n hi)
 
-/-- Lanes where `⌊(lo + 2^(s-1) - 1 - mg) / 2^s⌋ ≠ ⌊(hi + mg + 2^(s-1)) / 2^s⌋` are nonzero, for
-the margin row `mg`. -/
-def flags (W s n lo hi mg : Nat) : Nat :=
-  ((((lo + ones W n * (pow2 (s - 1) - 1)) - mg) >>> s) &&& mask W n (W - s)) ^^^
-    (((hi + mg + ones W n * pow2 (s - 1)) >>> s) &&& mask W n (W - s))
+/-- Lanes where `⌊(lo + c₁ - mg) / 2^s⌋ ≠ ⌊(hi + mg + c₂) / 2^s⌋` are nonzero, for the margin row
+`mg`. -/
+def flagsC (W s n lo hi mg c₁ c₂ : Nat) : Nat :=
+  ((((lo + ones W n * c₁) - mg) >>> s) &&& mask W n (W - s)) ^^^
+    (((hi + mg + ones W n * c₂) >>> s) &&& mask W n (W - s))
+
+/-- Lanes where `⌊(lo + 2^(s-1) - 1 - mg) / 2^s⌋ ≠ ⌊(hi + mg + 2^(s-1)) / 2^s⌋` are nonzero: the
+lanes that may straddle a midpoint of the grid `2^s`. -/
+def flags (W s n lo hi mg : Nat) : Nat := flagsC W s n lo hi mg (pow2 (s - 1) - 1) (pow2 (s - 1))
 
 /-- All lanes but the listed ones. -/
 def allow (W n : Nat) (ks : List Nat) : Nat :=
@@ -460,27 +464,23 @@ theorem lane_row' {n u : Nat} {f : Nat → Nat} (hu : Row W n f u) (j : Nat) :
   · exact hu.2 j ‹_›
   · exact lane_eq_zero_of_lt hu.1 (by omega)
 
-theorem flags_sound (hW : 1 ≤ W) {s n lo hi mg : Nat} {f g m : Nat → Nat} {ks : List Nat}
+/-- A row of `flagsC` with no lane set but the listed ones: those lanes compare alike. -/
+theorem flagsC_sound (hW : 1 ≤ W) {s n lo hi mg c₁ c₂ : Nat} {f g m : Nat → Nat} {ks : List Nat}
     (hs : s ≤ W) (hlo : Row W n f lo) (hhi : Row W n g hi) (hmg : Row W n m mg)
-    (hm : ∀ k < n, m k < 2 ^ (s - 1)) (hf : ∀ k < n, f k + 2 ^ (s - 1) < 2 ^ W)
-    (hg : ∀ k < n, g k + 2 ^ (s - 1) + 2 ^ (s - 1) < 2 ^ W)
-    (h : Nat.beq (flags W s n lo hi mg &&& allow W n ks) 0 = true) {k : Nat} (hk : k < n)
-    (hks : k ∉ ks) : Sep s (f k) (g k) (m k) := by
-  have hc1 : 2 ^ (s - 1) - 1 < 2 ^ W := two_pow_sub_one_lt (by omega)
-  have hc2 : 2 ^ (s - 1) < 2 ^ W := Nat.pow_lt_pow_right (by decide) (by omega)
-  have hp := Nat.two_pow_pos (s - 1)
+    (hc₁ : c₁ < 2 ^ W) (hc₂ : c₂ < 2 ^ W) (hm : ∀ k < n, m k ≤ c₁)
+    (hf : ∀ k < n, f k + c₁ < 2 ^ W) (hg : ∀ k < n, g k + m k + c₂ < 2 ^ W)
+    (h : Nat.beq (flagsC W s n lo hi mg c₁ c₂ &&& allow W n ks) 0 = true) {k : Nat} (hk : k < n)
+    (hks : k ∉ ks) : (f k + c₁ - m k) / 2 ^ s = (g k + m k + c₂) / 2 ^ s := by
   -- lanes of `lo + c₁`, `(lo + c₁) - mg`, `hi + mg`, `hi + mg + c₂`
-  have l1 : ∀ j, lane W j (lo + ones W n * (2 ^ (s - 1) - 1)) =
-      if j < n then f j + (2 ^ (s - 1) - 1) else 0 := by
-    have := lane_add (w := W) (u := lo) (v := ones W n * (2 ^ (s - 1) - 1)) (fun j => by
-      rw [lane_row' hlo, lane_const hW hc1]
+  have l1 : ∀ j, lane W j (lo + ones W n * c₁) = if j < n then f j + c₁ else 0 := by
+    have := lane_add (w := W) (u := lo) (v := ones W n * c₁) (fun j => by
+      rw [lane_row' hlo, lane_const hW hc₁]
       split
-      · have := hf j ‹_›; omega
+      · exact hf j ‹_›
       · simp only [Nat.zero_add]; omega)
-    intro j; rw [this, lane_row' hlo, lane_const hW hc1]; split <;> simp
-  have l2 : ∀ j, lane W j (lo + ones W n * (2 ^ (s - 1) - 1) - mg) =
-      if j < n then f j + (2 ^ (s - 1) - 1) - m j else 0 := by
-    have := lane_sub (w := W) hW (u := lo + ones W n * (2 ^ (s - 1) - 1)) (v := mg) (fun j => by
+    intro j; rw [this, lane_row' hlo, lane_const hW hc₁]; split <;> simp
+  have l2 : ∀ j, lane W j (lo + ones W n * c₁ - mg) = if j < n then f j + c₁ - m j else 0 := by
+    have := lane_sub (w := W) hW (u := lo + ones W n * c₁) (v := mg) (fun j => by
       rw [l1, lane_row' hmg]
       split
       · have := hm j ‹_›; omega
@@ -490,25 +490,38 @@ theorem flags_sound (hW : 1 ≤ W) {s n lo hi mg : Nat} {f g m : Nat → Nat} {k
     have := lane_add (w := W) (u := hi) (v := mg) (fun j => by
       rw [lane_row' hhi, lane_row' hmg]
       split
-      · have := hg j ‹_›; have := hm j ‹_›; omega
+      · have := hg j ‹_›; omega
       · simp)
     intro j; rw [this, lane_row' hhi, lane_row' hmg]; split <;> simp
-  have l4 : ∀ j, lane W j (hi + mg + ones W n * 2 ^ (s - 1)) =
-      if j < n then g j + m j + 2 ^ (s - 1) else 0 := by
-    have := lane_add (w := W) (u := hi + mg) (v := ones W n * 2 ^ (s - 1)) (fun j => by
-      rw [l3, lane_const hW hc2]
+  have l4 : ∀ j, lane W j (hi + mg + ones W n * c₂) = if j < n then g j + m j + c₂ else 0 := by
+    have := lane_add (w := W) (u := hi + mg) (v := ones W n * c₂) (fun j => by
+      rw [l3, lane_const hW hc₂]
       split
-      · have := hg j ‹_›; have := hm j ‹_›; omega
+      · exact hg j ‹_›
       · simp)
-    intro j; rw [this, l3, lane_const hW hc2]; split <;> simp
+    intro j; rw [this, l3, lane_const hW hc₂]; split <;> simp
   have h0 := congrArg (lane W k) (Nat.eq_of_beq_eq_true h)
-  unfold flags at h0
+  unfold flagsC at h0
   rw [lane_land, lane_allow hW ks hk hks, Nat.and_two_pow_sub_one_eq_mod,
     Nat.mod_eq_of_lt (lane_lt W k _), lane_xor, lane_shr_mask hW hs, lane_shr_mask hW hs,
-    ite_pos' hk, ite_pos' hk, lane_zero', pow2_eq, l2, l4, ite_pos' hk, ite_pos' hk,
-    ] at h0
+    ite_pos' hk, ite_pos' hk, lane_zero', l2, l4, ite_pos' hk, ite_pos' hk] at h0
   have := eq_of_xor_eq_zero h0
-  exact ⟨hm k hk, by simpa [Nat.shiftRight_eq_div_pow] using this⟩
+  simpa [Nat.shiftRight_eq_div_pow] using this
+
+theorem flags_sound (hW : 1 ≤ W) {s n lo hi mg : Nat} {f g m : Nat → Nat} {ks : List Nat}
+    (hs : s ≤ W) (hlo : Row W n f lo) (hhi : Row W n g hi) (hmg : Row W n m mg)
+    (hm : ∀ k < n, m k < 2 ^ (s - 1)) (hf : ∀ k < n, f k + 2 ^ (s - 1) < 2 ^ W)
+    (hg : ∀ k < n, g k + 2 ^ (s - 1) + 2 ^ (s - 1) < 2 ^ W)
+    (h : Nat.beq (flags W s n lo hi mg &&& allow W n ks) 0 = true) {k : Nat} (hk : k < n)
+    (hks : k ∉ ks) : Sep s (f k) (g k) (m k) := by
+  have hc2 : 2 ^ (s - 1) < 2 ^ W := Nat.pow_lt_pow_right (by decide) (by omega)
+  have hp := Nat.two_pow_pos (s - 1)
+  unfold flags at h; rw [pow2_eq] at h
+  refine ⟨hm k hk, flagsC_sound hW hs hlo hhi hmg (by omega) hc2 (fun k hk => ?_)
+    (fun k hk => ?_) (fun k hk => ?_) h hk hks⟩
+  · have := hm k hk; omega
+  · have := hf k hk; omega
+  · have := hg k hk; have := hm k hk; omega
 
 theorem chain_succ (op : Nat → Nat → Nat) (r i a : Nat) :
     chain op r (i + 1) a = chain op r i (op a r) := rfl

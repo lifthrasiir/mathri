@@ -204,7 +204,7 @@ theorem binade_of {P E : ℕ} {V : ℝ} (dd : ℕ)
       _ = _ := by congr 1; ring
 
 /-- **A checked lane decides its input**: `V` with a margin `b`. -/
-theorem good_of_lane {P E lo hi mg : ℕ} (hok : LaneOK P E lo hi mg) (hP : 26 ≤ P) {V b : ℝ}
+theorem good_of_lane {P E lo hi mg : ℕ} (hok : LaneOK false P E lo hi mg) (hP : 26 ≤ P) {V b : ℝ}
     (hlo : (lo : ℝ) ≤ 2 ^ P * (V / 2 ^ ((E : ℤ) - 150)))
     (hhi : 2 ^ P * (V / 2 ^ ((E : ℤ) - 150)) ≤ hi)
     (hb0 : 0 ≤ b) (hbm : 2 ^ P * (b / 2 ^ ((E : ℤ) - 150)) ≤ mg) (hbV : b ≤ V / 2 ^ 30) :
@@ -336,13 +336,14 @@ theorem checkS_facts {C : SCfg} {cLo cHi : List ℕ} {aLo aHi E0 rLo rHi : ℕ}
 any margin `b ≤ K/2^M·V` with `b ≤ V/2^30`. -/
 theorem scaled_good {C : SCfg} {cLo cHi : List ℕ} {aLo aHi E0 rLo rHi : ℕ}
     {exc : List (ℕ × ℕ)} {b0 nb : ℕ} (hchk : checkS C cLo cHi aLo aHi E0 rLo rHi exc b0 nb = true)
-    {A ρ : ℝ} (hc : ConstEnc C.P cLo cHi aLo aHi rLo rHi A ρ) {i j : ℕ} (hi : i < nb)
-    (hj : j < 2 ^ cLo.length) (hexc : j ∉ excAt exc (b0 + i)) {V b : ℝ}
+    (hpt : C.pt = false) {A ρ : ℝ} (hc : ConstEnc C.P cLo cHi aLo aHi rLo rHi A ρ) {i j : ℕ}
+    (hi : i < nb) (hj : j < 2 ^ cLo.length) (hexc : j ∉ excAt exc (b0 + i)) {V b : ℝ}
     (hV : V = A * ρ ^ ((b0 + i) * 2 ^ cLo.length + j) * 2 ^ ((E0 : ℤ) - 150)) (hb0 : 0 ≤ b)
     (hbK : b ≤ C.K / 2 ^ C.M * V) (hbV : b ≤ V / 2 ^ 30) :
     Model.roundAt fmt (V - b) = Model.roundAt fmt (V + b) := by
   obtain ⟨hP, hlen⟩ := checkS_facts hchk
   have hok := checkS_sound hchk i hi j hj hexc
+  rw [hpt] at hok
   obtain ⟨e1, e2⟩ := lane_enc hc hlen (b0 + i) hj (E0 := E0)
   rw [← hV] at e1 e2
   set st := chainS C.P rLo rHi (b0 + i) (aLo, aHi, E0)
@@ -405,7 +406,7 @@ theorem scaled_round {P L : ℕ} {cLo cHi : List ℕ} {aLo aHi E0 rLo rHi J dd N
   simpa using this
 
 /-- **A lane of a region decides its input** `V = A·ρ^J·2^(E0-150)`. -/
-theorem RegionS.good {R : RegionS} (h : R.OK) {A ρ : ℝ}
+theorem RegionS.good {R : RegionS} (h : R.OK) (hpt : R.C.pt = false) {A ρ : ℝ}
     (hc : ConstEnc R.C.P R.cLo R.cHi R.aLo R.aHi R.rLo R.rHi A ρ) {J : ℕ}
     (hJ : J < R.nb * 2 ^ R.cLo.length)
     (hexc : (J / 2 ^ R.cLo.length, J % 2 ^ R.cLo.length) ∉ R.exc) {V b : ℝ}
@@ -419,7 +420,7 @@ theorem RegionS.good {R : RegionS} (h : R.OK) {A ρ : ℝ}
   simp only [List.all_eq_true, List.mem_range, List.any_eq_true, Bool.and_eq_true, Nat.ble_eq,
     Nat.blt_eq] at hcov
   obtain ⟨p, hp, hp1, hp2⟩ := hcov _ hblk
-  refine scaled_good (h.parts p hp) hc (i := J / 2 ^ L - p.1) (j := J % 2 ^ L) (by omega)
+  refine scaled_good (h.parts p hp) hpt hc (i := J / 2 ^ L - p.1) (j := J % 2 ^ L) (by omega)
     (Nat.mod_lt _ (Nat.two_pow_pos _))
     (by rw [Nat.add_sub_cancel' hp1, mem_excAt]; exact hexc) ?_ hb0 hbK hbV
   rw [Nat.add_sub_cancel' hp1, Nat.div_add_mod']; exact hV

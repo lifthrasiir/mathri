@@ -8,6 +8,10 @@ and the block exponent `E` grows by one, so the lanes of block `b` hold `2^P·y�
 block checks the grid of `[1, 2)` for every lane, and the grids of `[1/2, 1)` and `[2, 4)` when its
 scalars say that some lane may lie there.
 
+A check looks for the midpoints of the grid (`SCfg.pt = false`, the lanes are outputs of a function)
+or for its points (`SCfg.pt = true`, the lanes are inverse images of the output midpoints, compared
+with the inputs).
+
 `checkS_sound` states what a passing check means lane by lane; the real enclosures are in
 `Mathri.F32.ScaleReal`.
 -/
@@ -24,12 +28,14 @@ lane with `P` fraction bits (`dd ≤ 2`): `2^(max(K, -126) - 23)` for the binade
 def gridS (P E dd : Nat) : Nat := P - 24 + max dd (25 - E)
 
 /-- The parameters of a scaled check: lane width `W`, fraction bits `P` (lanes below `2^(P+2)`),
-and the margin `⌈hi·K / 2^M⌉` of each lane. -/
+the margin `⌈hi·K / 2^M⌉` of each lane, and whether the lanes must avoid the points of the grid
+(`pt`) or its midpoints. -/
 structure SCfg where
   W : Nat
   P : Nat
   K : Nat
   M : Nat
+  pt : Bool
 
 /-- One block's step of the scalars `(lo, hi, E)`: times `r`, halved when `hi` reaches `2·2^P`. -/
 def stepS (P rLo rHi : Nat) (st : Nat × Nat × Nat) : Nat × Nat × Nat :=
@@ -42,9 +48,16 @@ def chainS (P rLo rHi : Nat) : Nat → Nat × Nat × Nat → Nat × Nat × Nat
   | 0, st => st
   | b + 1, st => chainS P rLo rHi b (stepS P rLo rHi st)
 
-/-- No lane but the listed ones straddles a midpoint of the grid `2^s`, and the margins fit. -/
-def sepRow (W s n lo hi mg : Nat) (ks : List Nat) : Bool :=
-  small W (s - 1) n mg && Nat.beq (flags W s n lo hi mg &&& allow W n ks) 0
+/-- The constants of `flagsC` for the midpoints (`pt = false`) or the points (`pt = true`) of the
+grid `2^s`. -/
+def sepC₁ (pt : Bool) (s : Nat) : Nat := if pt then pow2 s - 1 else pow2 (s - 1) - 1
+
+def sepC₂ (pt : Bool) (s : Nat) : Nat := if pt then pow2 s else pow2 (s - 1)
+
+/-- No lane but the listed ones straddles a midpoint (or a point, `pt`) of the grid `2^s`, and the
+margins fit. -/
+def sepRow (W : Nat) (pt : Bool) (s n lo hi mg : Nat) (ks : List Nat) : Bool :=
+  small W (s - 1) n mg && Nat.beq (flagsC W s n lo hi mg (sepC₁ pt s) (sepC₂ pt s) &&& allow W n ks) 0
 
 /-- The check of one block with scalars `st`. -/
 def blockOK (C : SCfg) (n bLo bHi : Nat) (ks : List Nat) (st : Nat × Nat × Nat) : Bool :=
@@ -54,9 +67,9 @@ def blockOK (C : SCfg) (n bLo bHi : Nat) (ks : List Nat) (st : Nat × Nat × Nat
   Nat.blt st.1 (pow2 (C.P + 2)) && Nat.blt st.2.1 (pow2 (C.P + 2)) &&
     Nat.ble (pow2 (C.P - 1)) st.1 &&
     small C.W (C.P + 2) n lo && small C.W (C.P + 2) n hi &&
-    sepRow C.W (gridS C.P st.2.2 1) n lo hi mg ks &&
-    (Nat.ble (pow2 C.P) st.1 || sepRow C.W (gridS C.P st.2.2 0) n lo hi mg ks) &&
-    (small C.W (C.P + 1) n hi || sepRow C.W (gridS C.P st.2.2 2) n lo hi mg ks)
+    sepRow C.W C.pt (gridS C.P st.2.2 1) n lo hi mg ks &&
+    (Nat.ble (pow2 C.P) st.1 || sepRow C.W C.pt (gridS C.P st.2.2 0) n lo hi mg ks) &&
+    (small C.W (C.P + 1) n hi || sepRow C.W C.pt (gridS C.P st.2.2 2) n lo hi mg ks)
 
 /-- Blocks `b, b + 1, …` (`k` of them), from the scalars `st` of block `b`. -/
 def blocksS (C : SCfg) (n bLo bHi rLo rHi : Nat) (exc : List (Nat × Nat)) :
@@ -94,6 +107,29 @@ def hardS (P L : Nat) (cLo cHi : List Nat) (aLo aHi E0 rLo rHi : Nat) (j dd N E 
     Nat.blt hi (pow2 (P + dd)) && decide (Sep (gridS P E dd) lo hi 0) &&
     sepN (gridS P E dd) hi 0 == N
 
+/-- Lane `j` of a check of points (`pt`), excepted: within the margin `mg`, the only point of
+the grid of binade `dd` (block exponent `E`) near it is `N·2^s`, `2^23 ≤ N < 2^24`, and the
+binade is normal. -/
+def nearS (P L K M : Nat) (cLo cHi : List Nat) (aLo aHi E0 rLo rHi : Nat) (j dd N E : Nat) : Bool :=
+  let st := chainS P rLo rHi (j / 2 ^ L) (aLo, aHi, E0)
+  let lo := laneLo P cLo st (j % 2 ^ L)
+  let hi := laneHi P cHi st (j % 2 ^ L)
+  let mg := cl M hi K
+  let s := gridS P E dd
+  Nat.beq st.2.2 E && Nat.ble dd 2 && Nat.ble 25 (E + dd) && Nat.ble 26 P &&
+    Nat.ble (pow2 (P + dd - 1) + mg) lo && Nat.blt (hi + mg) (pow2 (P + dd)) &&
+    Nat.ble (pow2 23) N && Nat.blt N (pow2 24) &&
+    Nat.blt ((N - 1) * pow2 s + mg) lo && Nat.blt (hi + mg) ((N + 1) * pow2 s)
+
+/-- Whether `N·2^s` of `nearS` lies within the margin of lane `j` at all: a lane of the binade
+`[2, 4)` may be flagged by a point of the finer grid of `[1, 2)` that is no binary32 number. -/
+def nearHit (P L K M : Nat) (cLo cHi : List Nat) (aLo aHi E0 rLo rHi : Nat) (j dd N E : Nat) : Bool :=
+  let st := chainS P rLo rHi (j / 2 ^ L) (aLo, aHi, E0)
+  let lo := laneLo P cLo st (j % 2 ^ L)
+  let hi := laneHi P cHi st (j % 2 ^ L)
+  let mg := cl M hi K
+  Nat.ble lo (N * pow2 (gridS P E dd) + mg) && Nat.ble (N * pow2 (gridS P E dd)) (hi + mg)
+
 /-! ## Regions -/
 
 /-- A scaled check over `nb` blocks of `2^L` lanes (`L = cLo.length`), cut into `parts` (first
@@ -123,6 +159,15 @@ structure RegionS.OK (R : RegionS) : Prop where
 /-- A hard case of a region: lane `j`, in binade `dd` of block exponent `E`, rounds to `N`. -/
 def RegionS.hardOK (R : RegionS) (j dd N E : Nat) : Bool :=
   hardS R.C.P R.cLo.length R.cLo R.cHi R.aLo R.aHi R.E0 R.rLo R.rHi j dd N E
+
+/-- An excepted lane of a region of points: the only point near lane `j` is `N·2^s` in binade
+`dd` of block exponent `E`. -/
+def RegionS.nearOK (R : RegionS) (j dd N E : Nat) : Bool :=
+  nearS R.C.P R.cLo.length R.C.K R.C.M R.cLo R.cHi R.aLo R.aHi R.E0 R.rLo R.rHi j dd N E
+
+/-- `nearHit` of a region. -/
+def RegionS.nearHit (R : RegionS) (j dd N E : Nat) : Bool :=
+  Mathri.LaneGeo.nearHit R.C.P R.cLo.length R.C.K R.C.M R.cLo R.cHi R.aLo R.aHi R.E0 R.rLo R.rHi j dd N E
 
 /-! ## Soundness -/
 
@@ -157,29 +202,52 @@ theorem le_geo_fl {P : Nat} : ∀ (cs : List Nat) (x j : Nat), (∀ c ∈ cs, 2 
     · exact le_fl_of_le (h c List.mem_cons_self)
     · exact le_rfl
 
+/-- No point of the grid `2^s` in `[lo - mg, hi + mg]`, in the form the lanes check. -/
+def SepPt (s lo hi mg : Nat) : Prop :=
+  mg < 2 ^ (s - 1) ∧ (lo + (2 ^ s - 1) - mg) / 2 ^ s = (hi + mg + 2 ^ s) / 2 ^ s
+
+/-- `Sep` for the midpoints, `SepPt` for the points of the grid. -/
+def SepG : Bool → Nat → Nat → Nat → Nat → Prop
+  | false, s, lo, hi, mg => Sep s lo hi mg
+  | true, s, lo, hi, mg => SepPt s lo hi mg
+
 /-- A passing `sepRow`: the lanes it does not list are separated. -/
-theorem sepRow_sound (hW : 1 ≤ W) {s n lo hi mg B : Nat} {f g m : Nat → Nat} {ks : List Nat}
-    (hs : s ≤ W) (hsB : s ≤ B + 1) (hB : 2 * B + 1 ≤ W) (hB1 : 1 ≤ B) (hlo : Row W n f lo) (hhi : Row W n g hi)
+theorem sepRow_sound (hW : 1 ≤ W) {pt : Bool} {s n lo hi mg B : Nat} {f g m : Nat → Nat}
+    {ks : List Nat} (hs : s ≤ W) (hsB : s ≤ B + 1) (hB : B + 2 ≤ W) (hB1 : 1 ≤ B)
+    (hlo : Row W n f lo) (hhi : Row W n g hi)
     (hmg : Row W n m mg) (hf : ∀ k < n, f k < 2 ^ B) (hg : ∀ k < n, g k < 2 ^ B)
-    (h : sepRow W s n lo hi mg ks = true) {k : Nat} (hk : k < n) (hks : k ∉ ks) :
-    Sep s (f k) (g k) (m k) := by
+    (h : sepRow W pt s n lo hi mg ks = true) {k : Nat} (hk : k < n) (hks : k ∉ ks) :
+    SepG pt s (f k) (g k) (m k) := by
   simp only [sepRow, Bool.and_eq_true] at h
   obtain ⟨hsm, hfl⟩ := h
   have hm : ∀ k < n, m k < 2 ^ (s - 1) := fun k hk => by
     have := small_sound hW (by omega) hsm k hk; rwa [hmg.2 k hk] at this
   have hp : 2 ^ (s - 1) ≤ 2 ^ B := Nat.pow_le_pow_right (by decide) (by omega)
+  have hp' : 2 ^ s ≤ 2 ^ B * 2 := by
+    rw [← pow_succ]; exact Nat.pow_le_pow_right (by decide) (by omega)
+  have hp0 := Nat.two_pow_pos (s - 1)
+  have hps : 2 ^ (s - 1) ≤ 2 ^ s := Nat.pow_le_pow_right (by decide) (by omega)
   have hBW : 2 ^ B * 4 ≤ 2 ^ W := by
     rw [show 4 = 2 ^ 2 by rfl, ← Nat.pow_add]; exact Nat.pow_le_pow_right (by decide) (by omega)
-  exact flags_sound hW hs hlo hhi hmg hm (fun k hk => by have := hf k hk; omega)
-    (fun k hk => by have := hg k hk; omega) hfl hk hks
+  cases pt with
+  | false =>
+    simp only [sepC₁, sepC₂, Bool.false_eq_true, ↓reduceIte, pow2_eq] at hfl
+    exact ⟨hm k hk, flagsC_sound hW hs hlo hhi hmg (by omega) (by omega)
+      (fun k hk => by have := hm k hk; omega) (fun k hk => by have := hf k hk; omega)
+      (fun k hk => by have := hg k hk; have := hm k hk; omega) hfl hk hks⟩
+  | true =>
+    simp only [sepC₁, sepC₂, ↓reduceIte, pow2_eq] at hfl
+    exact ⟨hm k hk, flagsC_sound hW hs hlo hhi hmg (by omega) (by omega)
+      (fun k hk => by have := hm k hk; omega) (fun k hk => by have := hf k hk; omega)
+      (fun k hk => by have := hg k hk; have := hm k hk; omega) hfl hk hks⟩
 
 /-- What one block's check says about lane `j`. -/
-structure LaneOK (P E lo hi mg : Nat) : Prop where
+structure LaneOK (pt : Bool) (P E lo hi mg : Nat) : Prop where
   lo_ge : 2 ^ (P - 1) ≤ lo
   hi_lt : hi < 2 ^ (P + 2)
-  sep1 : Sep (gridS P E 1) lo hi mg
-  sep0 : lo < 2 ^ P → Sep (gridS P E 0) lo hi mg
-  sep2 : 2 ^ (P + 1) ≤ hi → Sep (gridS P E 2) lo hi mg
+  sep1 : SepG pt (gridS P E 1) lo hi mg
+  sep0 : lo < 2 ^ P → SepG pt (gridS P E 0) lo hi mg
+  sep2 : 2 ^ (P + 1) ≤ hi → SepG pt (gridS P E 2) lo hi mg
 
 theorem gridS_le (P E dd : Nat) (hdd : dd ≤ 2) (hP : 26 ≤ P) : gridS P E dd ≤ P + 1 := by
   unfold gridS; omega
@@ -190,7 +258,7 @@ theorem blockOK_sound {C : SCfg} (hW1 : 2 * (C.P + 2) + 1 ≤ C.W) (hP : 26 ≤ 
     (hf : ∀ k < n, f k < 2 ^ (C.P + 2)) (hg : ∀ k < n, g k < 2 ^ (C.P + 2))
     (hf1 : ∀ k < n, 2 ^ C.P ≤ f k)
     (h : blockOK C n bLo bHi ks st = true) {j : Nat} (hj : j < n) (hks : j ∉ ks) :
-    LaneOK C.P st.2.2 (fl C.P (f j) st.1) (cl C.P (g j) st.2.1)
+    LaneOK C.pt C.P st.2.2 (fl C.P (f j) st.1) (cl C.P (g j) st.2.1)
       (cl C.M (cl C.P (g j) st.2.1) C.K) := by
   simp only [blockOK, Bool.and_eq_true, Bool.or_eq_true, Nat.blt_eq, Nat.ble_eq, pow2_eq] at h
   obtain ⟨⟨⟨⟨⟨⟨⟨haLo, haHi⟩, ha1⟩, hsl⟩, hsh⟩, hs1⟩, hs0⟩, hs2⟩ := h
@@ -223,7 +291,7 @@ theorem blockOK_sound {C : SCfg} (hW1 : 2 * (C.P + 2) + 1 ≤ C.W) (hP : 26 ≤ 
     unfold fl at this ⊢
     rw [Nat.shiftRight_eq_div_pow, Nat.mul_comm, Nat.mul_div_cancel _ (Nat.two_pow_pos _)] at this
     exact this
-  have sep := fun {s : Nat} (hs : s ≤ C.P + 1) (hr : sepRow C.W s n _ _ _ ks = true) =>
+  have sep := fun {s : Nat} (hs : s ≤ C.P + 1) (hr : sepRow C.W C.pt s n _ _ _ ks = true) =>
     sepRow_sound hW (by omega) (B := B) (by omega) (by omega) (by omega) rl rh rm hlo' hhi' hr hj hks
   refine ⟨le_trans ha1 hge, hhi' j hj, sep (gridS_le _ _ _ (by decide) hP) hs1,
     fun h0 => ?_, fun h2 => ?_⟩
@@ -241,7 +309,7 @@ theorem blocksS_spec {C : SCfg} (hW1 : 2 * (C.P + 2) + 1 ≤ C.W) (hP : 26 ≤ C
     (hf1 : ∀ k < n, 2 ^ C.P ≤ f k) :
     ∀ (k b : Nat) (st : Nat × Nat × Nat), blocksS C n bLo bHi rLo rHi exc k b st = true →
       ∀ i < k, ∀ j < n, j ∉ excAt exc (b + i) →
-        LaneOK C.P (chainS C.P rLo rHi i st).2.2 (fl C.P (f j) (chainS C.P rLo rHi i st).1)
+        LaneOK C.pt C.P (chainS C.P rLo rHi i st).2.2 (fl C.P (f j) (chainS C.P rLo rHi i st).1)
           (cl C.P (g j) (chainS C.P rLo rHi i st).2.1)
           (cl C.M (cl C.P (g j) (chainS C.P rLo rHi i st).2.1) C.K)
   | 0, _, _, _, i, hi, _, _, _ => absurd hi (Nat.not_lt_zero _)
@@ -267,7 +335,7 @@ theorem checkS_sound {C : SCfg} {cLo cHi : List Nat} {aLo aHi E0 rLo rHi : Nat}
     {exc : List (Nat × Nat)} {b0 nb : Nat}
     (h : checkS C cLo cHi aLo aHi E0 rLo rHi exc b0 nb = true) :
     ∀ i < nb, ∀ j < 2 ^ cLo.length, j ∉ excAt exc (b0 + i) →
-      LaneOK C.P (chainS C.P rLo rHi (b0 + i) (aLo, aHi, E0)).2.2
+      LaneOK C.pt C.P (chainS C.P rLo rHi (b0 + i) (aLo, aHi, E0)).2.2
         (laneLo C.P cLo (chainS C.P rLo rHi (b0 + i) (aLo, aHi, E0)) j)
         (laneHi C.P cHi (chainS C.P rLo rHi (b0 + i) (aLo, aHi, E0)) j)
         (cl C.M (laneHi C.P cHi (chainS C.P rLo rHi (b0 + i) (aLo, aHi, E0)) j) C.K) := by

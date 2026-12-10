@@ -67,7 +67,7 @@ theorem good_region {R : RegionS} {neg : Bool} {k M0 kp kn : ℕ} (h : Cert.ExpO
   have hp := Real.exp_pos v
   unfold Good; rw [hb]
   have hb0 : 0 ≤ 13 / 2 ^ 55 * Real.exp v := by positivity
-  refine RegionS.good h.ok hc (by rwa [h.len]) (by rwa [h.len]) hval hb0
+  refine RegionS.good h.ok (by rw [h.C]) hc (by rwa [h.len]) (by rwa [h.len]) hval hb0
     (by rw [h.C]; norm_num) ?_
   rw [le_div_iff₀ (by norm_num)]
   linarith only [hp]

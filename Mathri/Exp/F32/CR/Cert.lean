@@ -76,7 +76,7 @@ open Mathri.LaneGeo Mathri.F32 Mathri.TMD
 structure ExpOK (R : RegionS) (neg : Bool) (k M0 kp kn : ℕ) : Prop where
   ok : R.OK
   parts : R.parts ≠ []
-  C : R.C = ⟨197, 96, 13, 55⟩
+  C : R.C = ⟨197, 96, 13, 55, false⟩
   len : R.cLo.length = 16
   cs : expListOK 96 (2 ^ k) R.cLo R.cHi = true
   r : expOK 96 false (2 ^ (k + 16)) 0 0 R.rLo R.rHi = true
