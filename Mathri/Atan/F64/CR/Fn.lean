@@ -12,12 +12,6 @@ variable {fm : Bool}
 
 open Mathri.IR Mathri.F64 FloatLib.Floats
 
-/-- `v# n`: the variable `n` of the context. -/
-local macro "v#" n:num : term => do
-  let mut t ← `(Var.zero)
-  for _ in [0:n.getNat] do t ← `(Var.succ $t)
-  `(Exp.var $t)
-
 /-- `1 + qh·t + ql·t` as `(dh, dl)`, on `[t, ql, qh]`. -/
 def a64K2DB : Exp [.f64, .f64, .f64] (.tup [.f64, .f64]) :=
   -- [e, p, t, ql, qh]

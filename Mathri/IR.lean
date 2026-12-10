@@ -208,6 +208,16 @@ inductive Exp : List Ty → Ty → Type where
       (body : Exp (ps.reverseAux []) t)
       (args : Exp Γ (.tup ps)) : Exp Γ t
 
+/-- `v# n`: the variable `n` of the context (de Bruijn: `v# 0` is the innermost binding). -/
+syntax "v# " num : term
+
+macro_rules
+  | `(v# $n) => do
+    let mut t ← `(Mathri.IR.Var.zero)
+    for _ in [0:n.getNat] do
+      t ← `(Mathri.IR.Var.succ $t)
+    `(Mathri.IR.Exp.var $t)
+
 /-- Whether an expression has an FMA node, in a called function's body included: a program without
 one is printed for targets without hardware FMA. -/
 def Exp.hasFma {Γ : List Ty} {t : Ty} : Exp Γ t → Bool
@@ -322,7 +332,7 @@ structure Fn1D where
 def Fn1D.run (f : Fn1D) (x : Binary64) : Binary64 := f.body.eval (.cons x .nil)
 
 /-- A function of two binary32 arguments returning binary32: the shape of a `hypotf`. The body
-sees `y` as `var .zero` and `x` as `var (.succ .zero)`, as a `call` binds its parameters. -/
+sees `y` as `v# 0` and `x` as `v# 1`, as a `call` binds its parameters. -/
 structure Fn2 where
   /-- C identifier of the function. -/
   name : String

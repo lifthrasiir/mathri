@@ -12,12 +12,6 @@ variable {fm : Bool}
 
 open Mathri.IR Mathri.F64 FloatLib.Floats
 
-/-- `v# n`: the variable `n` of the context. -/
-local macro "v#" n:num : term => do
-  let mut t ← `(Var.zero)
-  for _ in [0:n.getNat] do t ← `(Var.succ $t)
-  `(Exp.var $t)
-
 section
 variable {Γ : List Ty}
 
