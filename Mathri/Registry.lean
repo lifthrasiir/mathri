@@ -343,11 +343,9 @@ def cosh : Fam where
   F := Sinh.cosh
   ladder := [sole Sinh.ofCosh Sinh.F64.Inst.cosh_p0, sole Sinh.ofCoshCR Sinh.F64.CR.Inst.cosh_cr]
 
-/-- No public names until `tanh_cr`: `tanh_p0` is a work version. -/
 def tanh : Fam where
   F := Sinh.tanh
-  ladder := []
-  work := [sole Sinh.ofTanh Sinh.F64.Inst.tanh_p0]
+  ladder := [sole Sinh.ofTanh Sinh.F64.Inst.tanh_p0, sole Sinh.ofTanhCR Sinh.F64.CR.Inst.tanh_cr]
 
 def asinh : Fam where
   F := Asinh.asinh

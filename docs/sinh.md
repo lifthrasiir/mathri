@@ -1,6 +1,6 @@
 # `mathri_sinh_*`, `mathri_cosh_*`, `mathri_tanh_*`: binary64 hyperbolic functions
 
-`sinh` and `cosh` have their public names: `mathri_sinh_p0` and `mathri_cosh_p0` (faithful, no axiom) and `mathri_sinh_cr` and `mathri_cosh_cr` (correctly rounded under `Mathri.TMD.sinh_tmd` and `cosh_tmd`), the ladders in [`Mathri/Registry.lean`](../Mathri/Registry.lean). `tanh_p0` is still a work version: [`MathriEmit.lean`](../MathriEmit.lean) prints it only with `MATHRI_IMPLS`, for tests and measurements, and a family whose ladder is empty has no public names until it has a correctly rounded program. The programs need an FMA and have no FMA-free variant: they exist only with hardware FMA.
+Each function has its public names: `mathri_<f>_p0` (faithful, no axiom) and `mathri_<f>_cr` (correctly rounded under `Mathri.TMD.<f>_tmd`), the ladders in [`Mathri/Registry.lean`](../Mathri/Registry.lean). The programs need an FMA and have no FMA-free variant: they exist only with hardware FMA.
 
 ## Programs
 
@@ -85,10 +85,22 @@ On failure it runs one of two accurate paths on integers, both cold C functions:
 
 `Mathri.TMD.sinh_tmd` ([`Mathri/Sinh/F64/CR/SinhTMD.lean`](../Mathri/Sinh/F64/CR/SinhTMD.lean)): for a finite `x` with `|x| ≥ 2^-26` and `|sinh x| < 2^1024`, every real within `2^-118·|sinh x|` of `sinh x` rounds to nearest as `sinh x`. [`tools/tmd_hyp64.c`](../tools/tmd_hyp64.c) finds CORE-MATH's list (`src/binary64/sinh/sinh.wc`) no closer than `2^-110.09`, at `0x1.897374d74de2ap-13`. The theorem is `sinhCRFn64_spec` (`SinhFastSpec.lean`).
 
+### `tanh`: correct rounding
+
+`mathri_tanh_cr` (`Mathri.Sinh.F64.CR.Inst`, the files `Mathri/Sinh/F64/CR/Tanh*.lean`) keeps `p0`'s shell and thresholds: `x` below `2^-27` (`thCR_tiny`) and `±1` from `0x40330fc1931f09ca` up (`thCR_one`). Both fast paths, the polynomial below `1/8` and the quotient of `exp` kernels above, keep their pairs before the last rounding and run Ziv's test (`thCR_ziv`, `thPolyCR_spec`, `thExpCR_spec`). On failure both call one cold C function, `tanh_accurate`, on the word of `a` (polynomial range) or of `-2a` (`exp` range), which works in `atan`'s fixed point `2^190`:
+
+* the listed hard word returns its listed result;
+* a positive word: the series of `sinh` and of `cosh` and their quotient (`TanhAccSer.lean`, `TanhLinSer.lean`);
+* a negative word: `P ≈ e^(-2a)·2^197` from `exp`'s integer reduction and `exp2`'s integer kernel, and `(2^197 - P)/(2^197 + P)` (`TanhAccExp.lean`, `TanhLinExp.lean`);
+
+each quotient by a Newton reciprocal (`TanhLinDiv.lean`) and rounded by `atan`'s output, within about `2^-121·tanh a` (`thCRDiv_spec`, `thAccPoly_spec`, `thAccExp_spec`).
+
+`Mathri.TMD.tanh_tmd` ([`TanhTMD.lean`](../Mathri/Sinh/F64/CR/TanhTMD.lean)): for a finite `x` from `2^-26` to below `0x40330fc1931f09ca`, every real within `2^-118·tanh x` of `tanh x` rounds to nearest as `tanh x`, except `0x1.e0000000000e1p-22`, whose rounding is listed (`0x3e9dfffffffffeaf`): it comes within `2^-132.43` of a midpoint. [`tools/tmd_hyp64.c`](../tools/tmd_hyp64.c) finds no other input of CORE-MATH's list (`src/binary64/tanh/tanh.wc`) or around the branch points within `2^-118`. On `[2^-27, 2^-26)` the bracket is proved, not assumed (`thCR_b27`). The theorem is `tanhCRFn64_spec` (`TanhSpec.lean`).
+
 ### Faithful, with no axiom
 
 Every branch is within `2^-54` of its function relatively before the last rounding, or is `x` or `±1` within `2^-53`, so `sinh_p0`, `cosh_p0` and `tanh_p0` are faithful with no axiom (`sinhFn64_spec`, `coshFn64_spec` and `tanhFn64_spec`: the programs `Mathri.Sinh.F64.Inst`). The FMA is used by the kernel of `exp` and, outside it, by `lo` of `cosh`'s big path, and by `tanh`'s polynomial and `r`.
 
 ### Tests
 
-`tests/random_hyp64.c`, run by `tools/check_c64.py`, checks each function against MPFR at 256 bits, with the error in ulps of the true value compared in MPFR: on every finite `x` where the result is finite, the result must be finite and within `2^p` ulp (`p = 0` here). Its input classes are random words, `2^[-30, 60]` log-uniform, `[-30, 30]`, `1 + [-2^-10, 2^-10]`, `|x| < 2^-20`, subnormals, a thousand words either side of the branch points (`1/8`, `26`, the overflow threshold, the word where `tanh` rounds to 1, `2^28`, `2^-26`, `1/2`, `1`, `2`, both signs), and fixed cases: `±0`, the extremes, `±∞` and NaNs, and the words around each threshold. The special inputs are checked to the bit (`±∞`, `±0`, the overflow of `sinh` and `cosh`). The largest errors measured are 0.6968 ulp for `sinh`, 0.5003 for `cosh` and 0.5205 for `tanh`. `mathri_cosh_cr` gives `RN(cosh x)` on every random input and on all 73,372 inputs of CORE-MATH's list (both signs), run by `tests/hard_sin64.c` with `-DMATHRI_TEST_COSH` when `COSH_WC` names the file; `mathri_sinh_cr` on all 581,078 of the list of `sinh` (`SINH_WC`).
+`tests/random_hyp64.c`, run by `tools/check_c64.py`, checks each function against MPFR at 256 bits, with the error in ulps of the true value compared in MPFR: on every finite `x` where the result is finite, the result must be finite and within `2^p` ulp (`p = 0` here). Its input classes are random words, `2^[-30, 60]` log-uniform, `[-30, 30]`, `1 + [-2^-10, 2^-10]`, `|x| < 2^-20`, subnormals, a thousand words either side of the branch points (`1/8`, `26`, the overflow threshold, the word where `tanh` rounds to 1, `2^28`, `2^-26`, `1/2`, `1`, `2`, both signs), and fixed cases: `±0`, the extremes, `±∞` and NaNs, and the words around each threshold. The special inputs are checked to the bit (`±∞`, `±0`, the overflow of `sinh` and `cosh`). The largest errors measured are 0.6968 ulp for `sinh`, 0.5003 for `cosh` and 0.5205 for `tanh`. `mathri_cosh_cr` gives `RN(cosh x)` on every random input and on all 73,372 inputs of CORE-MATH's list (both signs), run by `tests/hard_sin64.c` with `-DMATHRI_TEST_COSH` when `COSH_WC` names the file; `mathri_sinh_cr` on all 581,078 of the list of `sinh` (`SINH_WC`), and `mathri_tanh_cr` on all 62,888 of that of `tanh` (`TANH_WC`).
