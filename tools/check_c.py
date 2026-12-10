@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Emit the certified C, check the build contract, and check every binary32 function (manifest.txt):
+"""Emit the certified C into c/, check the build contract, and check every binary32 function
+(manifest.txt):
 
 - exhaustive: its widest SPMD version (x16, or the widest the target has) on every word of its
   domain against the reference (MPFR or libm's double function);
@@ -19,15 +20,17 @@ All versions are printed from one program, so the exhaustive run of one stands f
 A function whose C, test sources and compiler have not changed since it passed is not checked again
 (tools/checklib.py; CHECK_ALL=1 checks every function).
 
-Usage: tools/check_c.py [OUTDIR]   (default build/c)
+Usage: tools/check_c.py [OUTDIR]   (objects and tests; default build/c)
 
+With LEAN=0 the C in c/ is checked as it is, without Lean: nothing is emitted and the differential
+tests are skipped. Two runs at once must not both emit (they would rewrite c/ under each other).
 With NOFMA=1 (default OUTDIR build/c-nofma) the C is compiled with -DMATHRI_NO_FMA, as for a target
-without FMA: the functions that exist only with FMA (manifest field `fma`) are skipped, the object
-is checked to have no FMA instruction, and the differential test runs the FMA-free variants.
+without FMA: the functions that exist only with FMA (manifest field `fma`) are skipped, the objects
+are checked to have no FMA instruction, and the differential test runs the FMA-free variants.
 CC, MPFR_PREFIX, NRANDOM, NPAIRS, NM and OBJDUMP override the compiler, MPFR's prefix, the random
 SPMD sample, the pairs per class of the two-argument tests and the tools. ONLY=REGEX checks only the
 binary32 functions whose name matches REGEX from the start, and skips the two-argument tests. Run
-under tools/leanw.py: it builds and runs Lean.
+under tools/leanw.py: it builds and runs Lean (unless LEAN=0).
 """
 import os
 import re
@@ -94,18 +97,18 @@ def main():
         common = [POSIX, f'-DFN={c.impl(name)}']
         if mt := PIF.match(name):
             kind = ['sin', 'cos', 'tan'].index(mt.group(1))
-            c.link(exe, common, f'-DKIND={kind}', f'-DLANES={wide}', f'-I{c.out}', '-Itests',
-                   c.mpfr_inc, 'tests/exhaustive_pif.c', c.o('mathri.o'), c.mpfr_lib, '-lm', '-lpthread')
+            c.link(exe, common, f'-DKIND={kind}', f'-DLANES={wide}', c.inc, '-Itests',
+                   c.mpfr_inc, 'tests/exhaustive_pif.c', c.lib(), c.mpfr_lib, '-lm', '-lpthread')
             c.run_exe(exe, p, c.ncpu)
         else:
             fdef = next((d for pre, d in TEST_DEF if name.startswith(pre)), None)
             if p == 'cr':
-                c.link(exe, common, fdef, f'-DLANES={wide}', f'-I{c.out}', '-Itests', c.mpfr_inc,
-                       'tests/exhaustive_sinf_cr.c', c.o('mathri.o'), c.mpfr_lib, '-lm', '-lpthread')
+                c.link(exe, common, fdef, f'-DLANES={wide}', c.inc, '-Itests', c.mpfr_inc,
+                       'tests/exhaustive_sinf_cr.c', c.lib(), c.mpfr_lib, '-lm', '-lpthread')
                 c.run_exe(exe, c.ncpu)
             else:
-                c.link(exe, common, fdef, f'-DLANES={wide}', f'-I{c.out}', '-Itests',
-                       'tests/exhaustive_sinf.c', c.o('mathri.o'), '-lm', '-lpthread')
+                c.link(exe, common, fdef, f'-DLANES={wide}', c.inc, '-Itests',
+                       'tests/exhaustive_sinf.c', c.lib(), '-lm', '-lpthread')
                 c.run_exe(exe, M, p, c.ncpu)
 
         # SPMD: the scalar function and every version against each other on the sample.
@@ -113,20 +116,20 @@ def main():
         words.write_text(c.words(name), encoding='utf-8')
         for o, _ in LAYERS:
             for L in lanes:
-                c.link(f'vec_{name}', POSIX, f'-DFN={c.impl(name)}', f'-DLANES={L}', f'-I{c.out}',
-                       'tests/vec_sinf.c', c.o(f'{o}.o'), '-lpthread')
+                c.link(f'vec_{name}', POSIX, f'-DFN={c.impl(name)}', f'-DLANES={L}', c.inc,
+                       'tests/vec_sinf.c', c.lib(o), '-lpthread')
                 say(f'{o}: ', end='')
                 c.run_exe(f'vec_{name}', c.ncpu, words, nrandom)
 
         # Rounding modes: in RU, RD and RZ the function and its SPMD versions give the RN bits.
         # A function without its guard differs on most inexact results, so a few thousand words would show it.
-        c.link(f'rmode_{name}', '-frounding-math', f'-DFN={c.impl(name)}', f'-I{c.out}', 'tests/rmode.c',
-               c.o('mathri.o'))
+        c.link(f'rmode_{name}', '-frounding-math', f'-DFN={c.impl(name)}', c.inc, 'tests/rmode.c',
+               c.lib())
         c.run_exe(f'rmode_{name}', 65536)
         c.passed(name, 'c', k)
 
     # The guard compiles away with -DMATHRI_RM_GUARD=0.
-    c.compile('-DMATHRI_RM_GUARD=0', '-c', c.o('mathri.c'), '-o', c.o('mathri_norm.o'))
+    c.objects(('mathri_norm', '-DMATHRI_RM_GUARD=0'))
 
     if not only:
         check2(c, 32, lanes, ['tools/check_c.py', 'tools/checklib.py'])
@@ -139,10 +142,11 @@ def main():
     n = 20000
     with open(c.o('diff_c.txt'), 'wb') as f:
         for name in diffs:
-            c.link(f'diff_{name}', f'-DFN={c.impl(name)}', f'-I{c.out}', 'tests/diff_sinf.c', c.o('mathri.o'))
+            c.link(f'diff_{name}', f'-DFN={c.impl(name)}', c.inc, 'tests/diff_sinf.c', c.lib())
             c.run_exe(f'diff_{name}', n, stdout=f)
-    c.differential('diff_c.txt', 'diff_lean.txt',
-                   ['diff-eval', n, 'nofma' if c.nofma else 'all', diffs])
+    if not c.differential('diff_c.txt', 'diff_lean.txt',
+                          ['diff-eval', n, 'nofma' if c.nofma else 'all', diffs]):
+        return
     for name, M, p, req in rows:
         if name in diffs:
             c.passed(name, 'diff', c.key(common_d, name, f'{name} {M} {p} {req}'))

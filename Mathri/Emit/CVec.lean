@@ -512,12 +512,12 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
       if !st'.used.contains p then voids := voids.push s!"(void){p};"
     params := params.push s!"mv_mx{L} act"
     if !st'.used.contains "act" then voids := voids.push "(void)act;"
-    let mut text := ""
+    let mut struct_ := ""
     if isTup then
       let mut fields := #[]
       for (ty, j) in t.leaves.zip (List.range t.leaves.length) do
         fields := fields.push s!"{← vty L ty} r{j};"
-      text := s!"struct {cname}_r \{ {" ".intercalate fields.toList} };\n"
+      struct_ := s!"struct {cname}_r \{ {" ".intercalate fields.toList} };\n"
     -- a mask result in 32-bit lanes (in the callee's state, where its widths are recorded)
     let st'' ← get
     set st'
@@ -528,13 +528,9 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
     let ret ← if isTup then pure s!"return (struct {cname}_r)\{ {", ".intercalate r'.toList} };"
       else pure s!"return {← one r'.toList};"
     let body' := pool st'.vk ++ voids ++ lines.push ret
-    let attr := match hint with
-      | .hot => "inline __attribute__((always_inline, unused)) "
-      | .cold => "__attribute__((noinline, cold, unused)) "
-      | .dontCare => "__attribute__((unused)) "
-    text := text ++ s!"static {attr}{rty} {cname}({", ".intercalate params.toList}) \{\n" ++
-      "\n".intercalate (indent body').toList ++ "\n}\n"
-    addFun { name := vname, text, fma := body.hasFma, refs := st'.refs }
+    addFun { name := vname, hint, struct_, proto := s!"{rty} {cname}({", ".intercalate params.toList})",
+             body := " {\n" ++ "\n".intercalate (indent body').toList ++ "\n}\n", fma := body.hasFma,
+             refs := st'.refs }
     noteRef vname
     let v ← fresh
     let m ← match act with
@@ -640,7 +636,9 @@ def prelude : String := Id.run do
   for L in Ls do
     for (e, c, w) in [("f32", "float", 4), ("f64", "double", 8), ("u32", "uint32_t", 4),
         ("u64", "uint64_t", 8), ("m32", "int32_t", 4), ("i64", "int64_t", 8)] do
-      out := out ++ s!"typedef {c} mathri_{e}x{L} __attribute__((vector_size({w * L})));\n"
+      -- the public types are `mathri.h`'s (`headerTypes`)
+      if !(e == "f32" && lanes32.contains L || e == "f64" && lanes64.contains L) then
+        out := out ++ s!"typedef {c} mathri_{e}x{L} __attribute__((vector_size({w * L})));\n"
   -- the gather policy (all layers): see the reference layer's table reads below
   out := out ++ "
 #ifndef MATHRI_GATHER_MIN

@@ -81,17 +81,24 @@ Correct rounding needs to know how close the exact result can come to a rounding
 
 ## Building
 
-You need Lean (the version in `lean-toolchain`) with Lake.
+The C is in [`c/`](c/), printed from the proofs and committed, so that it can be used and tested without Lean. It is split by what links together:
+
+* `c/mathri.h`: the public names, each with its promise and theorem;
+* `c/impl/<program>.c`: one program (with its FMA-free variant and SPMD versions) and the public names that run it;
+* `c/shared/`, `c/inline/`, `c/table/`: the functions that several programs call (in `inline/`, as headers, those to be inlined) and the tables, one per file;
+* `c/internal.h`: what every file includes; `c/impls.c`: the enumeration of the programs, for the tests (`MATHRI_IMPLS`).
+
+Compile every `.c` file under `c/` (e.g. into a static library, from which a program links only what its functions need), with the flags below. To check the proofs and print the C again, you need Lean (the version in `lean-toolchain`) with Lake:
 
 ```sh
 lake build                           # checks every proof
 lake build mathri-emit               # the C printer, compiled (the first time, with what it imports)
-.lake/build/bin/mathri-emit build/c  # writes mathri.c, mathri.h
+.lake/build/bin/mathri-emit c        # writes c/
 tools/check_c.py                     # the above, plus exhaustive, SPMD and differential tests (needs MPFR)
 tools/check_c64.py                   # the same for binary64: random, SPMD and differential tests
 ```
 
-Both scripts skip a function whose C, tests and compiler have not changed since it passed (`CHECK_ALL=1` checks every one), and the emitter when `mathri.c` is newer than it.
+Both scripts skip a function whose C, tests and compiler have not changed since it passed (`CHECK_ALL=1` checks every one), and the emitter when `c/` is newer than it. With `LEAN=0` they test `c/` as it is, without Lean, and skip the differential tests.
 
 Some proofs take several GB of memory. `tools/leanw.py` runs any of the commands above under a watchdog, e.g. `tools/leanw.py lake build`: it kills the process tree above 8 GB (`LEANW_MAX_GB`) or after 25 minutes (`LEANW_TIMEOUT`, in seconds). It counts each process's own memory plus, once, the memory-mapped `.olean` files that all `lean` processes share (`tools/memtree.py`, for macOS, Linux and Windows; on Windows run the tools as `python tools\leanw.py ...`).
 
@@ -104,7 +111,7 @@ The emitter only prints functions whose proofs have been checked. The generated 
 * `-ffp-contract=off`, and no `-ffast-math`,
 * `FLT_EVAL_METHOD == 0`.
 
-`mathri.c` refuses to compile when it can detect a violation.
+The C refuses to compile when it can detect a violation.
 
 The proofs also assume round-to-nearest. Each function checks the rounding mode on entry and, in any other mode, sets round-to-nearest for the call and restores the mode afterwards, so every mode gives the round-to-nearest results. On AArch64 the check reads FPCR, which costs nothing measurable on the M4. On x86, reading MXCSR costs about 4.7 ns per call in throughput on Zen 5, so the check is one addition whose rounding tells the mode instead, about one cycle. `-DMATHRI_RM_GUARD=0` drops the check for callers that never leave round-to-nearest, and other targets need it. The floating-point exception flags a function raises are unspecified; on x86 the check itself raises inexact.
 

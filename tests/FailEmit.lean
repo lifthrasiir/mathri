@@ -33,7 +33,7 @@ def main (args : List String) : IO UInt32 := do
   -- a vector `fail` outside a cold function must be refused
   let bad : Fn2D := { name := "bad", body := step }
   if (Vec.fn2d 2 bad).toOption.isSome then IO.eprintln "a vector fail was printed"; return 1
-  IO.FS.writeFile out (prelude ++ Vec.prelude ++ Vec.headerTypes ++ s ++ "
+  IO.FS.writeFile out (Vec.headerTypes ++ prelude ++ Vec.prelude ++ s ++ "
 double mathri_toy_cr(double x, double y) { return mathri_impl_toy_cr__n(\"mathri_toy_cr\", x, y); }
 mathri_f64x2 mathri_toy_cr_x2(mathri_f64x2 x, mathri_f64x2 y) {
   return mathri_impl_toy_cr_x2__n(\"mathri_toy_cr_x2\", x, y);

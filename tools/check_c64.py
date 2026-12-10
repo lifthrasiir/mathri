@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Emit the certified C and check every binary64 function (manifest64.txt) against its promise on
-random and targeted inputs, with MPFR as the reference (its cos for the functions mathri_cos*, its
-tan for mathri_tan*; its sinpi, cospi and tanpi for mathri_{sin,cos,tan}pi_*, by
+"""Emit the certified C into c/ and check every binary64 function (manifest64.txt) against its
+promise on random and targeted inputs, with MPFR as the reference (its cos for the functions
+mathri_cos*, its tan for mathri_tan*; its sinpi, cospi and tanpi for mathri_{sin,cos,tan}pi_*, by
 tests/random_pi64.c; its exp2 and exp for mathri_exp2_* and mathri_exp_*, by
 tests/random_exp2_64.c; its log2 and log for mathri_log2_* and mathri_log_*, by
 tests/random_log2_64.c; its atan, asin and acos for mathri_atan_*, mathri_asin_* and
@@ -12,18 +12,20 @@ against the program it runs (tests/exports.c, both formats); the functions of tw
 (manifest2.txt) as tools/check_c.py checks those of binary32 (tests/random_hypot.c for hypot,
 tests/random_atan2.c for atan2).
 
-Usage: tools/check_c64.py [OUTDIR [N]]   (default build/c, 200000 inputs per class and thread)
+Usage: tools/check_c64.py [OUTDIR [N]]   (objects and tests, default build/c; 200000 inputs per
+class and thread)
 
 With SIN_WC naming CORE-MATH's src/binary64/sin/sin.wc (COS_WC its cos/cos.wc, TAN_WC tan/tan.wc),
 the correctly rounded functions are also run on its hard-to-round inputs (SINPI_WC, COSPI_WC and
 TANPI_WC: sinpi/sinpi.wc, cospi/cospi.wc and tanpi/tanpi.wc, for mathri_{sin,cos,tan}pi_cr; EXP2_WC:
 exp2/exp2.wc, for mathri_exp2_cr; EXP_WC: exp/exp.wc, for mathri_exp_cr; LOG2_WC: log2/log2.wc,
 for mathri_log2_cr; LOG_WC: log/log.wc, for mathri_log_cr).
-With NOFMA=1 (default OUTDIR build/c-nofma), as for a target without FMA: see tools/check_c.py.
+With NOFMA=1 (default OUTDIR build/c-nofma), as for a target without FMA, and with LEAN=0, without
+Lean: see tools/check_c.py.
 A function whose C, test sources, inputs and compiler have not changed since it passed is not
 checked again (tools/checklib.py; CHECK_ALL=1 checks every function).
 ONLY=REGEX checks only the binary64 functions whose name matches REGEX from the start, and skips the
-two-argument tests. Run under tools/leanw.py: it builds and runs Lean.
+two-argument tests. Run under tools/leanw.py: it builds and runs Lean (unless LEAN=0).
 """
 import os
 import re
@@ -132,16 +134,16 @@ def main():
             todo.append((name, p, req))
 
     # Random words, and with the file of hard cases (p = cr) those, against MPFR.
-    mathri_o = c.o('mathri.o')
+    mathri_o = c.lib()
     for name, p, req in todo:
         say(f'{name} (p = {p}):')
         rdef, hdef = test_defs(name)
-        c.link(f'random_{name}', POSIX, f'-DFN={c.impl(name)}', rdef, f'-I{c.out}', c.mpfr_inc,
+        c.link(f'random_{name}', POSIX, f'-DFN={c.impl(name)}', rdef, c.inc, c.mpfr_inc,
                f'tests/{random_test(name)}', mathri_o, c.mpfr_lib, '-lpthread')
         c.run_exe(f'random_{name}', p, n, c.ncpu)
         wc = wc_of(name)
         if p == 'cr' and wc:
-            c.link(f'hard_{name}', f'-DFN={c.impl(name)}', hdef, f'-I{c.out}', c.mpfr_inc,
+            c.link(f'hard_{name}', f'-DFN={c.impl(name)}', hdef, c.inc, c.mpfr_inc,
                    'tests/hard_sin64.c', mathri_o, c.mpfr_lib)
             c.run_exe(f'hard_{name}', stdin=wc)
 
@@ -154,16 +156,16 @@ def main():
         wc = wc_of(name) if p == 'cr' else None
         for o, _ in LAYERS:
             for L in lanes:
-                c.link(f'vec64_{name}', POSIX, f'-DFN={c.impl(name)}', f'-DLANES={L}', f'-I{c.out}',
-                       'tests/vec_sin64.c', c.o(f'{o}.o'), '-lpthread')
+                c.link(f'vec64_{name}', POSIX, f'-DFN={c.impl(name)}', f'-DLANES={L}', c.inc,
+                       'tests/vec_sin64.c', c.lib(o), '-lpthread')
                 c.run_exe(f'vec64_{name}', n, c.ncpu, stdin=wc if o == 'mathri' else None)
 
     # Rounding modes: in RU, RD and RZ every function and its SPMD versions give the RN bits (the
     # guard), and the guard compiles away with -DMATHRI_RM_GUARD=0.
     # A function without its guard differs on most inexact results, so a few thousand words would show it.
-    c.compile('-DMATHRI_RM_GUARD=0', '-c', c.o('mathri.c'), '-o', c.o('mathri_norm.o'))
+    c.objects(('mathri_norm', '-DMATHRI_RM_GUARD=0'))
     for name, p, req in todo:
-        c.link(f'rmode_{name}', '-frounding-math', '-DMATHRI_TEST_F64', f'-DFN={c.impl(name)}', f'-I{c.out}',
+        c.link(f'rmode_{name}', '-frounding-math', '-DMATHRI_TEST_F64', f'-DFN={c.impl(name)}', c.inc,
                'tests/rmode.c', mathri_o)
         c.run_exe(f'rmode_{name}', 16384 if name.endswith('cr_acc') else 65536)
         c.passed(name, 'c64', key64(name, p, req))
@@ -180,10 +182,11 @@ def main():
     with open(c.o('diff64_c.txt'), 'wb') as f:
         for name, p, req in rows:
             if name in diffs:
-                c.link(f'diff64_{name}', f'-DFN={c.impl(name)}', f'-I{c.out}', 'tests/diff_sin64.c', mathri_o)
+                c.link(f'diff64_{name}', f'-DFN={c.impl(name)}', c.inc, 'tests/diff_sin64.c', mathri_o)
                 c.run_exe(f'diff64_{name}', ndcr if p == 'cr' else nd, stdout=f)
-    c.differential('diff64_c.txt', 'diff64_lean.txt',
-                   ['diff-eval64', nd, ndcr, 'nofma' if c.nofma else 'all', diffs])
+    if not c.differential('diff64_c.txt', 'diff64_lean.txt',
+                          ['diff-eval64', nd, ndcr, 'nofma' if c.nofma else 'all', diffs]):
+        return
     for name, p, req in rows:
         if name in diffs:
             c.passed(name, 'diff', c.key(common_d, name, f'{name} {p} {req}'))

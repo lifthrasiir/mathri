@@ -1,0 +1,7 @@
+mathri_hypotf_p20 32 20 any
+mathri_hypotf_cr 32 cr any
+mathri_atan2f_p0 32 0 any
+mathri_atan2f_cr 32 cr any
+mathri_hypot_p49 64 49 any
+mathri_hypot_p45 64 45 any
+mathri_hypot_cr 64 cr any

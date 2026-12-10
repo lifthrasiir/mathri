@@ -1,13 +1,23 @@
 /-
-Print every certified program and every public name as C into `DIR/mathri.c` and `DIR/mathri.h`,
-and list the programs for the tests: the binary32 ones in `DIR/manifest.txt` (`name M p T` per line,
-`M` = `full` for every input, `p` = `cr` for correct rounding), the binary64 ones in
-`DIR/manifest64.txt` (`name p T`), and those of two arguments (`hypotf`, `hypot`) in
-`DIR/manifest2.txt` (`name bits p T`); `T` is `fma` for a program that exists only with hardware
-FMA, `any` else. `DIR/parts/NAME.c` holds the whole C of one program (its SPMD versions and every function
-they call), and `DIR/parts/_prelude.c` what all of them share: the tests key their cache on these.
-`DIR/exports.txt` lists the public names (`name T`), checked against `abi/exports.txt` when it
-exists: a name it lists must stay, and stay on targets without FMA (`any`) if it was there.
+Print every certified program and every public name as C into `DIR` (`c/` in the repository, where
+it is committed), and list the programs for the tests. The C is split by what links together:
+
+* `mathri.h`: the public names (and, with `MATHRI_IMPLS`, the programs and their enumeration);
+* `internal.h`: what every file includes: `mathri.h`, the prelude (`Mathri.Emit.prelude`, the vector
+  layer), the declarations of the files below, and the macros that define the public names;
+* `impl/<p>.c`: the program `mathri_<p>` (its FMA-free variant, its SPMD versions), the functions
+  only it calls (`static`), and the public names that run it, each under the condition it runs it
+  (`#if MATHRI_FMA`, `#if !MATHRI_FMA`), so that a public name brings in only its program;
+* `shared/<f>.c`, `inline/<f>.h`, `table/<h>.c`: a function that several files call (a header when it
+  is to be inlined), and each table, in a file of its own (`place`), external but hidden;
+* `impls.c`: `mathri_impls` and `mathri_exports`, with `MATHRI_IMPLS`.
+
+The binary32 programs go in `DIR/manifest.txt` (`name M p T` per line, `M` = `full` for every input,
+`p` = `cr` for correct rounding), the binary64 ones in `DIR/manifest64.txt` (`name p T`), and those
+of two arguments (`hypotf`, `hypot`, `atan2f`) in `DIR/manifest2.txt` (`name bits p T`); `T` is `fma`
+for a program that exists only with hardware FMA, `any` else. The public names are checked against
+`abi/exports.txt` when it exists: a name it lists must stay, and stay on targets without FMA (`any`)
+if it was there; new names are written to `DIR/exports.txt`, to be recorded there.
 
 Usage: lake build mathri-emit && .lake/build/bin/mathri-emit DIR
 
@@ -33,7 +43,7 @@ promise under the same name) when it has one. Without FMA a public name runs wha
 programs that exist there picks; a family whose names cannot all be served without FMA exists only
 with it, and `mathri.h` declares it under the same condition.
 
-`MATHRI_IMPLS` also prints `mathri_impls` (every program and SPMD version compiled, once) and
+`MATHRI_IMPLS` also compiles `mathri_impls` (every program and SPMD version compiled, once) and
 `mathri_exports` (every public name and the program it runs).
 -/
 import Mathri.Emit.C
@@ -155,19 +165,80 @@ def lean (thm : String) (ax : Option String) : String :=
   | some a => s!"Lean: {thm} (axiom: {a})"
   | none => s!"Lean: {thm}"
 
-/-- The definitions of the functions and tables of `funs` that `refs` name, directly or through
-each other, in the order of `funs`. -/
-def calls (funs : Funs) (refs : Array String) : String := Id.run do
-  let mut used : Std.HashSet String := {}
-  let mut todo := refs
-  while h : todo.size > 0 do
-    let n := todo[todo.size - 1]
-    todo := todo.pop
-    if !used.contains n then
-      used := used.insert n
-      if let some f := funs.find? (·.name == n) then todo := todo ++ f.refs
-  return "".intercalate <| funs.toList.filterMap fun f =>
-    if used.contains f.name then some (f.text ++ "\n") else none
+/-! ## The files -/
+
+/-- A file of the output: the one of a program (`impl/<p>.c`), or the own file of a function or
+table (`shared/<f>.c`, `inline/<f>.h`, `table/<f>.c`). -/
+inductive Unit' | prog (p : String) | own (f : String)
+  deriving BEq, Hashable, Inhabited
+
+/-- The file of each function and table of `funs`, given the functions and tables each program
+names (`progs`): a table has its own file; a function named from one file only goes in that file
+(`static`), except a function that is not `hot` named from a header (it would be compiled into
+every file including it); every other function has its own file, a header for a `hot` one (to be
+inlined, it must be visible where it is called), else a source file. A function comes after the
+functions it names in `funs`, so the files naming it are known when it is placed. -/
+def place (funs : Funs) (progs : Array (String × Array String)) : Std.HashMap String Unit' := Id.run do
+  let hotOf : Std.HashMap String Bool := funs.foldl (fun m f => m.insert f.name (f.hint == some .hot)) {}
+  let mut by_ : Std.HashMap String (Array Unit') := {}
+  let add (m : Std.HashMap String (Array Unit')) (n : String) (u : Unit') :=
+    let us := m.getD n #[]
+    if us.contains u then m else m.insert n (us.push u)
+  for (p, rs) in progs do
+    for r in rs do by_ := add by_ r (.prog p)
+  let mut out : Std.HashMap String Unit' := {}
+  for f in funs.reverse do
+    let us := by_.getD f.name #[]
+    let u : Unit' := match f.hint, us.toList with
+      | none, _ => .own f.name
+      | some _, [.prog p] => .prog p
+      | some h, [.own g] => if h == .hot || !hotOf.getD g false then .own g else .own f.name
+      | _, _ => .own f.name
+    out := out.insert f.name u
+    for r in f.refs do by_ := add by_ r u
+  return out
+
+/-- The path of the own file of `f`, from the output directory. -/
+def ownPath (f : Fun) : String := match f.hint with
+  | none => s!"table/{(f.name.drop 4).toString}.c"
+  | some .hot => s!"inline/{f.name}.h"
+  | some _ => s!"shared/{f.name}.c"
+
+/-- The attributes of a function or table with its own source file: external, but hidden from a
+shared library. -/
+def Mathri.Emit.Fun.externAttr (f : Fun) : String := match f.hint with
+  | some .cold => "MATHRI_HIDDEN __attribute__((noinline, cold)) "
+  | _ => "MATHRI_HIDDEN "
+
+/-- Its definition, in its own file. -/
+def Mathri.Emit.Fun.hidden (f : Fun) : String := f.externAttr ++ f.proto ++ f.body
+
+/-- Its declaration, in `internal.h`. -/
+def Mathri.Emit.Fun.decl (f : Fun) : String :=
+  f.struct_ ++ f.externAttr ++ (if f.hint.isNone then "extern " else "") ++ f.proto ++ ";\n"
+
+/-- `text` under `#if MATHRI_FMA` when `fma`. -/
+def fmaIf (fma : Bool) (text : String) : String :=
+  if fma then "#if MATHRI_FMA\n" ++ text ++ "#endif\n" else text
+
+def genLine : String := "/* Generated by mathri-emit. Do not edit. */\n"
+
+/-- The beginning of a file of `unit`: `internal.h`, then the headers of the functions its own
+functions (`own`, in the order of `funs`) and its main text name (`refs`), then those functions,
+`static`. -/
+def unitHead (funs : Funs) (pl : Std.HashMap String Unit') (unit : Unit') (refs : Array String)
+    (up : String) : String := Id.run do
+  let own := funs.filter fun f => pl.get? f.name == some unit && unit != .own f.name
+  let named := own.foldl (fun acc f => acc ++ f.refs) refs
+  let mut incs := ""
+  for f in funs do
+    if f.hint == some .hot && pl.get? f.name == some (.own f.name) && named.contains f.name &&
+        unit != .own f.name then
+      incs := incs ++ s!"#include \"{up}{ownPath f}\"\n"
+  let mut text := s!"#include \"{up}internal.h\"\n" ++ incs
+  for f in own do
+    text := text ++ "\n" ++ fmaIf f.fma f.text
+  return text
 
 /-- The definitions of one program or of one of its SPMD versions: the helpers it calls that the
 file did not have yet (printed for every build, each `unused`), its definition, under `#if MATHRI_FMA`
@@ -297,7 +368,7 @@ def declMacros : String := Id.run do
         fun L => s!"{vtyOf is64 L} mathri_##f##_##a##_x{L}({paramDecl n (vtyOf is64 L)});"
   return out
 
-/-- For `mathri.c`: `MATHRI_THUNKb(f, a, t)` defines `mathri_<f>_<a>` and its SPMD versions as calls
+/-- For `internal.h`: `MATHRI_THUNKb(f, a, t)` defines `mathri_<f>_<a>` and its SPMD versions as calls
 of the program `mathri_impl_<t>`; `MATHRI_EXPORTb(f, a, t)` their rows of `mathri_exports`. -/
 def thunkMacros : String := Id.run do
   let mut out := ""
@@ -317,22 +388,37 @@ def thunkMacros : String := Id.run do
       fun L => s!"\{\"mathri_\" #f \"_\" #a, \"mathri_\" #t, {L}, (mathri_fnptr)mathri_##f##_##a##_x{L}},"
   return out
 
-/-- The public names of a family: their definitions, declarations, `exports.txt` lines and
-`mathri_exports` rows. -/
+/-- When a line holds: on every target (`any`), only with hardware FMA, or only without. -/
+inductive When | any | fma | nofma
+  deriving BEq
+
+/-- The lines `ls` under the condition of `w`. -/
+def guardWhen (w : When) (ls : String) : String :=
+  if ls.isEmpty then "" else match w with
+  | .any => ls
+  | .fma => "#if MATHRI_FMA\n" ++ ls ++ "#endif\n"
+  | .nofma => "#if !MATHRI_FMA\n" ++ ls ++ "#endif\n"
+
+/-- The public names of a family: their definitions (by the program each runs, and when),
+declarations, `exports.txt` lines and `mathri_exports` rows. -/
 def emitDisp (d : Disp) (thm : Bool → String → String) (fails : String → Bool) :
-    String × String × String × String := Id.run do
+    Array (String × When × String) × String × String × String := Id.run do
   let only := d.rows.any (·.2.2.isNone)
   let b := bitsOf d.is64
   let tag := if only then "fma" else "any"
   let short (t : String) := (t.drop 7).toString
-  let mut defs := ""
+  let mut defs : Array (String × When × String) := #[]
   let mut lines := ""
   let mut rows := ""
   for (a, t, u) in d.rows do
     let call (m t : String) := s!"{m}{b}({d.func}, {a.suffix}, {short t})\n"
     let call' (m t : String) := s!"{m}({d.func}, {a.suffix}, {short t})\n"
     let thunk (t : String) := s!"MATHRI_THUNK{if fails t then "N" else ""}{b}{aritySfx d.arity}"
-    defs := defs ++ perFma (call' (thunk t) t) (call' (thunk (u.getD t)) (u.getD t))
+    -- each name is defined in the file of the program it runs, under the condition it runs it
+    defs := match u with
+      | some u => if u == t then defs.push (t, .any, call' (thunk t) t)
+        else (defs.push (t, .fma, call' (thunk t) t)).push (u, .nofma, call' (thunk u) u)
+      | none => defs.push (t, .fma, call' (thunk t) t)
     rows := rows ++ perFma (call "MATHRI_EXPORT" t) (call "MATHRI_EXPORT" (u.getD t))
     let n := exportName d.func a
     lines := lines ++ s!"{n} {tag}\n"
@@ -346,7 +432,7 @@ def emitDisp (d : Disp) (thm : Bool → String → String) (fails : String → B
      else if fmaRows == nfRows then ""
      else s!"\n   Without hardware FMA: {ranges d.func nfRows (thm false)}.") ++
     s!"\n   The versions _x{"/_x".intercalate ((lanesOf d.is64).map toString)} run the same programs lane by lane. */\n"
-  return (fmaOnly only defs,
+  return (defs,
     doc ++ fmaOnly only s!"MATHRI_GRID{b}(MATHRI_DECL{b}{aritySfx d.arity}, {d.func})\n",
     lines, fmaOnly only rows)
 
@@ -432,10 +518,16 @@ def abiBreaks (old now : String) : List String :=
     | none => some s!"{n}: gone"
     | some t' => if t == "any" && t' != "any" then some s!"{n}: gone from targets without FMA" else none
 
+/-- Remove the files of `sub` that the emitter wrote (their first line says so), so that a file it
+no longer writes does not stay behind. -/
+def clearDir (sub : System.FilePath) : IO Unit := do
+  if !(← sub.pathExists) then return
+  for e in ← sub.readDir do
+    if (← IO.FS.readFile e.path).startsWith genLine then IO.FS.removeFile e.path
+
 def main (args : List String) : IO UInt32 := do
   let some dir := args.head? | IO.eprintln "usage: mathri-emit DIR"; return 2
   let dir := System.FilePath.mk dir
-  IO.FS.createDirAll (dir / "parts")
   -- the programs, the families' first
   let mut progs : Array Prog := #[]
   let mut disps : Array Disp := #[]
@@ -453,52 +545,46 @@ def main (args : List String) : IO UInt32 := do
   let names := progs.map (·.name)
   for n in names do
     if (names.filter (· == n)).size > 1 then IO.eprintln s!"{n}: two programs of that name"; return 1
-  -- the C of every program
+  -- the C of every program: its text and what it names
   let thm (fma : Bool) (n : String) : String := match progs.find? (·.name == n) with
     | some p => match fma, p.nf with
       | false, some (_, _, t) => lean t p.axiom_
       | _, _ => lean p.theorem_ p.axiom_
     | none => "?"
-  let mut src := "/* Generated by mathri-emit. Do not edit. */\n" ++ prelude ++ Vec.prelude
   let mut funs : Funs := #[]
-  let mut parts : Array (String × Array String × String) := #[]
+  let mut texts : Array (String × Array String) := #[]
   let mut manifest := ""
   let mut manifest64 := ""
   let mut manifest2 := ""
   let mut implDecl := ""
   let mut implRow := ""
   for p in progs do
-    let doc := s!"/* {implName p.name}: {p.name}, {accStr p.acc}" ++
+    let mut text := s!"/* {implName p.name}: {p.name}, {accStr p.acc}" ++
       (match p.M with | some M => s!" on |x| <= {ratStr M}" | none => "") ++
       s!"{if p.work then " (work version)" else ""}.\n   {lean p.theorem_ p.axiom_}" ++
       (match p.nf with
        | some (_, _, t) => s!"\n   Without hardware FMA: an FMA-free program, Lean: {t}"
        | none => if p.fma then "\n   Only with hardware FMA (MATHRI_FMA)." else "") ++ " */\n"
-    let (wo, wc) := if p.work then ("#if MATHRI_IMPLS\n", "#endif\n") else ("", "")
-    let mut part := ""
     let mut refs : Array String := #[]
     match emitOne p.name p.fma p.code (p.nf.map (·.1)) funs with
-    | .ok (h, s, r, fs) =>
-      src := src ++ "\n" ++ doc ++ h ++ wo ++ s ++ wc
+    | .ok (_, s, r, fs) =>
+      text := text ++ s
       funs := fs
-      part := s
       refs := r
     | .error e => IO.eprintln s!"{p.name}: {e}"; return 1
     for L in lanesOf p.is64 do
       let (o, c) := laneGuard p.is64 L
       match emitOne p.name p.fma (p.vcode L) (p.nf.map (·.2.1 L)) funs with
-      | .ok (h, s, r, fs) =>
+      | .ok (_, s, r, fs) =>
         let vt := match p.vtheorem, p.nvtheorem with
           | some t, some n => s!"\n   Lean: {t}\n   Without hardware FMA, Lean: {n} */\n"
           | some t, none => s!"\n   Lean: {t} */\n"
           | none, _ => " */\n"
-        src := src ++ s!"\n/* {implName p.name}, lane by lane on {L} lanes.{vt}" ++ h ++ wo ++ o ++ s ++
-          c ++ wc
+        text := text ++ s!"\n/* {implName p.name}, lane by lane on {L} lanes.{vt}" ++ o ++ s ++ c
         funs := fs
-        part := part ++ o ++ s ++ c
         refs := refs ++ r
       | .error e => IO.eprintln s!"{p.name} (x{L}): {e}"; return 1
-    parts := parts.push (p.name, refs, part)
+    texts := texts.push (text, refs)
     implDecl := implDecl ++ implDecls p
     implRow := implRow ++ implRows p
     let req := if p.fma && p.nf.isNone then "fma" else "any"
@@ -509,28 +595,23 @@ def main (args : List String) : IO UInt32 := do
       let M := match p.M with | some M => ratStr M | none => "full"
       manifest := manifest ++ s!"{p.name} {M} {pstr} {req}\n"
   -- the public names
-  let mut hdr := "/* Generated by mathri-emit. Do not edit. */\n#ifndef MATHRI_H\n#define MATHRI_H\n\n" ++
+  let mut hdr := genLine ++ "#ifndef MATHRI_H\n#define MATHRI_H\n\n" ++
     fmaMacro ++ implsMacro ++ Vec.headerTypes ++ "\n" ++ declMacros ++ "\n"
   let mut exports := ""
   let mut exportRow := ""
-  src := src ++ "\n/* The public names: each calls the program its promise picks (one jump). */\n" ++
-    thunkMacros
+  let mut thunks : Array (String × When × String) := #[]
   for d in disps do
     let (defs, decls, lines, rows) := emitDisp d thm fun n => (progs.find? (·.name == n)).any (·.fails)
-    src := src ++ "\n" ++ defs
+    thunks := thunks ++ defs
     hdr := hdr ++ decls ++ "\n"
     exports := exports ++ lines
     exportRow := exportRow ++ rows
-  -- the enumeration
-  src := src ++ "\n#if MATHRI_IMPLS\n" ++ implsTypes ++ "const mathri_impl mathri_impls[] = {\n" ++ implRow ++
-    "};\nconst unsigned mathri_nimpls = sizeof mathri_impls / sizeof mathri_impls[0];\n" ++
-    "const mathri_export mathri_exports[] = {\n" ++ exportRow ++
-    "};\nconst unsigned mathri_nexports = sizeof mathri_exports / sizeof mathri_exports[0];\n#endif\n"
   hdr := hdr ++ "#if MATHRI_IMPLS\n/* The programs, under their own names. */\n" ++ implDecl ++ "\n" ++
     implsTypes ++ "extern const mathri_impl mathri_impls[];\nextern const unsigned mathri_nimpls;\n" ++
     "extern const mathri_export mathri_exports[];\nextern const unsigned mathri_nexports;\n#endif\n\n#endif\n"
   -- the public names kept
   let abi : System.FilePath := "abi/exports.txt"
+  let mut newNames := false
   if ← abi.pathExists then
     -- a checkout may have CRLF line ends
     let old := (← IO.FS.readFile abi).replace "\r\n" "\n"
@@ -538,17 +619,58 @@ def main (args : List String) : IO UInt32 := do
     if !breaks.isEmpty then
       IO.eprintln s!"{abi}: public names broken:\n{"\n".intercalate breaks}"
       return 1
-    if old != exports then
-      IO.println s!"{abi}: new public names; record them with: cp {dir / "exports.txt"} {abi}"
-  else IO.println s!"{abi}: missing; record the public names with: cp {dir / "exports.txt"} {abi}"
-  for (name, refs, part) in parts do
-    IO.FS.writeFile (dir / "parts" / (name ++ ".c")) (calls funs refs ++ part)
-  IO.FS.writeFile (dir / "parts" / "_prelude.c") (prelude ++ Vec.prelude ++ Vec.headerTypes)
-  IO.FS.writeFile (dir / "mathri.c") src
+    newNames := old != exports
+  else newNames := true
+  if newNames then
+    IO.FS.writeFile (dir / "exports.txt") exports
+    IO.println s!"{abi}: new public names; record them with: cp {dir / "exports.txt"} {abi}"
+  -- the files
+  let pl := place funs (progs.zip texts |>.map fun (p, _, r) => (p.name, r))
+  let internal := genLine ++ "#ifndef MATHRI_INTERNAL_H\n#define MATHRI_INTERNAL_H\n\n#include \"mathri.h\"\n" ++
+    prelude ++ Vec.prelude ++ "
+/* The tables, and the functions several files call: external, so that each is compiled once, but
+   hidden from a shared library. */
+#if defined(__ELF__) || defined(__APPLE__)
+#define MATHRI_HIDDEN __attribute__((visibility(\"hidden\")))
+#else
+#define MATHRI_HIDDEN
+#endif
+" ++ String.join (funs.toList.filterMap fun f =>
+      if pl.get? f.name == some (.own f.name) && f.hint != some .hot then some f.decl else none) ++
+    "\n/* The public names: each calls the program its promise picks (one jump). */\n" ++
+    thunkMacros ++ "\n#endif\n"
+  for sub in ["impl", "shared", "inline", "table"] do
+    clearDir (dir / sub)
+    IO.FS.createDirAll (dir / sub)
+  IO.FS.writeFile (dir / "internal.h") internal
   IO.FS.writeFile (dir / "mathri.h") hdr
+  for (p, text, refs) in progs.zip texts do
+    let mine := thunks.filter (·.1 == p.name)
+    let th := if mine.isEmpty then "" else
+      "\n/* The public names that run it. */\n" ++
+      String.join ([When.any, .fma, .nofma].map fun w =>
+        guardWhen w (String.join (mine.toList.filterMap fun (_, w', l) => if w' == w then some l else none)))
+    let body := unitHead funs pl (.prog p.name) refs "../" ++ "\n" ++ text ++ th
+    let (wo, wc) := if p.work then ("#if MATHRI_IMPLS\n", "#endif\n") else ("", "")
+    IO.FS.writeFile (dir / s!"impl/{(p.name.drop 7).toString}.c") (genLine ++ wo ++ body ++ wc)
+  for f in funs do
+    if pl.get? f.name == some (.own f.name) then
+      let head := unitHead funs pl (.own f.name) f.refs "../"
+      let text := match f.hint with
+        | none => genLine ++ s!"#include \"../internal.h\"\n\n" ++ f.hidden
+        | some .hot =>
+          let g := s!"MATHRI_INLINE_{f.name.toUpper}_H"
+          genLine ++ s!"#ifndef {g}\n#define {g}\n" ++ head ++ "\n" ++ fmaIf f.fma f.text ++ "\n#endif\n"
+        | some _ => genLine ++ head ++ "\n" ++ fmaIf f.fma f.hidden
+      IO.FS.writeFile (dir / ownPath f) text
+  -- the enumeration
+  IO.FS.writeFile (dir / "impls.c") (genLine ++ "#include \"internal.h\"\n\n#if MATHRI_IMPLS\n" ++
+    "const mathri_impl mathri_impls[] = {\n" ++ implRow ++
+    "};\nconst unsigned mathri_nimpls = sizeof mathri_impls / sizeof mathri_impls[0];\n" ++
+    "const mathri_export mathri_exports[] = {\n" ++ exportRow ++
+    "};\nconst unsigned mathri_nexports = sizeof mathri_exports / sizeof mathri_exports[0];\n#endif\n")
   IO.FS.writeFile (dir / "manifest.txt") manifest
   IO.FS.writeFile (dir / "manifest64.txt") manifest64
   IO.FS.writeFile (dir / "manifest2.txt") manifest2
-  IO.FS.writeFile (dir / "exports.txt") exports
   IO.println s!"wrote {progs.size} program(s) and {exports.splitOn "\n" |>.length |> (· - 1)} public name(s) to {dir}"
   return 0

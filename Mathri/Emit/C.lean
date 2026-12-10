@@ -122,14 +122,33 @@ def f64Lit (w : Nat) : Except String String :=
   else if e = 0 then .ok s!"{sign}0x0{hexFrac f 13}p-1022"
   else .ok s!"{sign}0x1{hexFrac f 13}p{(e : Int) - 1023}"
 
-/-- A function or table of the file, printed once: its name (the C name being `mathri_<name>`),
-its definition, whether its body has an FMA node (its calls included), and the functions and tables
-its definition names, each once. -/
+/-- A function or table of the file, printed once. -/
 structure Fun where
+  /-- The C name is `mathri_<name>`. -/
   name : String
-  text : String
+  /-- `none` for a table, else how the function is to be inlined. -/
+  hint : Option Inline := none
+  /-- The `struct` of a tuple result (`struct mathri_<name>_r { … };`), or empty. -/
+  struct_ : String := ""
+  /-- The declarator with its type: `double mathri_f(double p0)`, `const uint64_t mathri_t[128]`. -/
+  proto : String
+  /-- What follows the declarator: ` {…}` for a function, ` = {…};` for a table. -/
+  body : String
+  /-- Whether its body has an FMA node (its calls included). -/
   fma : Bool := false
+  /-- The functions and tables it names, each once. -/
   refs : Array String := #[]
+
+/-- The attributes of a function, after `static` (the empty string for a table). -/
+def Fun.attr (f : Fun) : String := match f.hint with
+  | some .hot => "inline __attribute__((always_inline, unused)) "
+  | some .cold => "__attribute__((noinline, cold, unused)) "
+  | some .dontCare => "__attribute__((unused)) "
+  | none => "__attribute__((unused)) "
+
+/-- Its definition, `static` (a table of a function of the FMA-free variant only goes unread where
+the FMA one is chosen: `unused`). -/
+def Fun.text (f : Fun) : String := f.struct_ ++ s!"static {f.attr}{f.proto}{f.body}"
 
 /-- The functions of a file printed so far, each after those it names. -/
 abbrev Funs := Array Fun
@@ -198,11 +217,10 @@ file: a `funs` entry, so that it comes before the first function that reads it, 
 program that does (`MathriEmit.calls`, through `Fun.refs`). Its name `tab_<h>` comes from a hash of
 its contents, so that it does not change when other tables come or go. -/
 def table (w len : Nat) (ws : List Nat) : M String := do
-  -- `unused`: a table of the FMA-free variant only goes unread where the FMA one is chosen
-  let decl (n : String) :=
-    s!"static const uint{w}_t __attribute__((unused)) mathri_{n}[{len}] = {tabInit ws};\n"
+  let tab (n : String) : Fun :=
+    { name := n, proto := s!"const uint{w}_t mathri_{n}[{len}]", body := s!" = {tabInit ws};\n" }
   let st ← get
-  if let some f := st.funs.find? fun f => f.name.startsWith "tab_" && f.text == decl f.name then
+  if let some f := st.funs.find? fun f => f.hint.isNone && f.text == (tab f.name).text then
     noteRef f.name
     return s!"mathri_{f.name}"
   let h := hash s!"{w} {len} {tabInit ws}"
@@ -211,7 +229,7 @@ def table (w len : Nat) (ws : List Nat) : M String := do
   let taken (n : String) := st.funs.any (·.name == n)
   let n := (List.range 100).map (fun k => if k = 0 then s!"tab_{hex}" else s!"tab_{hex}_{k}")
     |>.find? (!taken ·) |>.getD s!"tab_{hex}_x"
-  set { st with funs := st.funs.push { name := n, text := decl n } }
+  set { st with funs := st.funs.push (tab n) }
   noteRef n
   return s!"mathri_{n}"
 
@@ -422,19 +440,15 @@ def funDef (ps : List Ty) (t : Ty) (name : String) (hint : Inline) (fails fma : 
   for (ty, p) in pts.zip pnames do
     params := params.push s!"{← tyM ty} {p}"
     if !st'.used.contains p then voids := voids.push s!"(void){p};"
-  let mut text := ""
+  let mut struct_ := ""
   if isTup then
     let mut fields := #[]
     for (ty, j) in t.leaves.zip (List.range t.leaves.length) do fields := fields.push s!"{← tyM ty} r{j};"
-    text := s!"struct {cname}_r \{ {" ".intercalate fields.toList} };\n"
+    struct_ := s!"struct {cname}_r \{ {" ".intercalate fields.toList} };\n"
   let ps' := if params.isEmpty then "void" else ", ".intercalate params.toList
   let body' := skPool st'.sk ++ voids ++ lines
-  let attr := match hint with
-    | .hot => "inline __attribute__((always_inline, unused)) "
-    | .cold => "__attribute__((noinline, cold, unused)) "
-    | .dontCare => "__attribute__((unused)) "
-  text := text ++ s!"static {attr}{rty} {cname}({ps'}) \{\n" ++ "\n".intercalate (indent body').toList ++ "\n}\n"
-  addFun { name, text, fma, refs := st'.refs }
+  addFun { name, hint, struct_, proto := s!"{rty} {cname}({ps'})",
+           body := " {\n" ++ "\n".intercalate (indent body').toList ++ "\n}\n", fma, refs := st'.refs }
   noteRef name
   return (cname, isTup)
 
@@ -717,7 +731,7 @@ def expr (mode : Mode) {Γ : List Ty} {t : Ty} (e : Exp Γ t) (ns : List (List S
 def tail {Γ : List Ty} {t : Ty} (e : Exp Γ t) (ns : List (List String)) : M (Array String) := do
   return (← fin (some "") (← expr (some "") e ns)).1
 
-/-- `MATHRI_FMA`: whether the target has FMA in hardware, for `mathri.c` and `mathri.h`. -/
+/-- `MATHRI_FMA`: whether the target has FMA in hardware, for `internal.h` and `mathri.h`. -/
 def fmaMacro : String := "#if (defined(__FMA__) || defined(__ARM_FEATURE_FMA)) && !defined(MATHRI_NO_FMA)
 #define MATHRI_FMA 1
 #else
@@ -726,7 +740,7 @@ def fmaMacro : String := "#if (defined(__FMA__) || defined(__ARM_FEATURE_FMA)) &
 "
 
 /-- `MATHRI_IMPLS`: whether the programs are visible (`mathri_impl_…`) and enumerated
-(`mathri_impls`, `mathri_exports`), for the tests; for `mathri.c` and `mathri.h`. -/
+(`mathri_impls`, `mathri_exports`), for the tests; for `internal.h` and `mathri.h`. -/
 def implsMacro : String := "#ifndef MATHRI_IMPLS
 #define MATHRI_IMPLS 0
 #endif

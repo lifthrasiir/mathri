@@ -1,5 +1,6 @@
 """Shared by tools/check_c.py and tools/check_c64.py: running the compiler and the tests, emitting the
 certified C, and the cache of passed tests."""
+import concurrent.futures
 import hashlib
 import os
 import re
@@ -63,13 +64,18 @@ def file_hash(path):
 
 
 class Check:
-    """The settings of a run: the output directory, the compiler and its flags."""
+    """The settings of a run: the C (c/, emitted unless LEAN=0), the output directory, the compiler
+    and its flags."""
 
     def __init__(self, default_out):
         os.chdir(ROOT)
         self.nofma = os.environ.get('NOFMA', '0') == '1'
+        self.lean = os.environ.get('LEAN', '1') != '0'
+        self.src = Path('c')
         self.out = Path(sys.argv[1] if len(sys.argv) > 1 else
                         default_out + ('-nofma' if self.nofma else ''))
+        self.out.mkdir(parents=True, exist_ok=True)
+        self.libs = {}
         self.cc = shlex.split(os.environ.get('CC') or 'cc')
         # The tests call the programs under their own names (mathri_impl_*), and enumerate them.
         self.cflags = ['-std=c99', '-O2', '-ffp-contract=off', '-Wall', '-Wextra', '-Werror',
@@ -118,77 +124,156 @@ class Check:
         """A native program of the lakefile (`mathri-emit`, `diff-eval`, ...)."""
         return Path('.lake/build/bin') / (name + EXE)
 
+    @property
+    def inc(self):
+        """The flag that finds mathri.h."""
+        return f'-I{self.src}'
+
     def emit(self):
-        """Emit the certified C into the output directory, unless it is newer than the emitter,
-        which Lake relinks whenever a module it imports changes. FORCE_EMIT=1 emits anyway."""
+        """Emit the certified C into c/, unless it is newer than the emitter, which Lake relinks
+        whenever a module it imports changes. FORCE_EMIT=1 emits anyway; LEAN=0 takes c/ as it is
+        (and skips the differential tests)."""
+        if not self.lean:
+            say('c/: as it is (LEAN=0)')
+            return
         run('lake', 'build')
         run('lake', 'build', 'mathri-emit', 'diff-eval', 'diff-eval64', 'diff-eval2')
-        c = self.o('mathri.c')
-        if (os.environ.get('FORCE_EMIT', '0') == '1' or not c.exists()
-                or not self.o('parts/_prelude.c').exists()
-                or self.lean_exe('mathri-emit').stat().st_mtime > c.stat().st_mtime):
-            run(self.lean_exe('mathri-emit'), self.out)
+        h = self.src / 'internal.h'
+        if (os.environ.get('FORCE_EMIT', '0') == '1' or not h.exists()
+                or self.lean_exe('mathri-emit').stat().st_mtime > h.stat().st_mtime):
+            run(self.lean_exe('mathri-emit'), self.src)
         else:
-            say('mathri.c: up to date')
+            say('c/: up to date')
+        try:
+            changed = subprocess.run(['git', 'status', '--porcelain', '--', str(self.src)],
+                                     capture_output=True, text=True).stdout
+        except OSError:
+            changed = ''
+        if changed.strip():
+            say('c/: differs from the commit (git status c/)')
+
+    def sources(self):
+        """The C files to compile."""
+        s = self.src
+        return [s / 'impls.c',
+                *(f for d in ('impl', 'shared', 'table') for f in sorted((s / d).glob('*.c')))]
 
     def objects(self, *pairs):
-        """objects((NAME, FLAG), ...): compile mathri.c to NAME.o with FLAG (None for none), in
-        parallel."""
-        procs = []
+        """objects((NAME, FLAG), ...): compile the C to the objects of NAME (self.lib(NAME)) with
+        FLAG (None for none), every file in parallel. An object is kept when it is newer than its
+        source and every header, and was compiled with the same command."""
+        srcs = self.sources()
+        s = self.src
+        headers = [s / 'mathri.h', s / 'internal.h', *(s / 'inline').glob('*.h')]
+        newest = max(h.stat().st_mtime for h in headers)
+        version = run(self.cc, '--version', capture=True)
+        jobs, stamps = [], []
         for name, flag in pairs:
-            cmd = flat([self.cc, self.cflags, flag, '-c', self.o('mathri.c'), '-o', self.o(f'{name}.o')])
-            procs.append((cmd, subprocess.Popen(cmd)))
-        for cmd, p in procs:
-            if p.wait() != 0:
-                fail(f'{shlex.join(cmd)}: exit {p.returncode}')
+            d = self.o(f'obj/{name}')
+            d.mkdir(parents=True, exist_ok=True)
+            cmd = flat([self.cc, self.cflags, flag])
+            stamp, sig = d / 'command.txt', shlex.join(cmd) + '\n' + version
+            same = stamp.exists() and stamp.read_text(encoding='utf-8') == sig
+            objs = []
+            for src in srcs:
+                obj = d / f'{src.parent.name}_{src.stem}.o'
+                objs.append(obj)
+                fresh = obj.exists() and obj.stat().st_mtime > max(src.stat().st_mtime, newest)
+                if not (same and fresh):
+                    jobs.append(cmd + ['-c', str(src), '-o', str(obj)])
+            for obj in d.glob('*.o'):
+                if obj not in objs:
+                    obj.unlink()
+            self.libs[name] = objs
+            stamps.append((stamp, sig))
+        say(f'compiling {len(jobs)} file(s)')
+        sys.stdout.flush()
+        with concurrent.futures.ThreadPoolExecutor(self.ncpu) as ex:
+            for cmd, p in zip(jobs, ex.map(subprocess.run, jobs)):
+                if p.returncode != 0:
+                    fail(f'{shlex.join(cmd)}: exit {p.returncode}')
+        for stamp, sig in stamps:
+            stamp.write_text(sig, encoding='utf-8')
+
+    def lib(self, name='mathri'):
+        """The objects compiled by objects() under NAME."""
+        return self.libs[name]
+
+    @staticmethod
+    def symbols(text):
+        """The symbol names of nm's output (its lines that name a file left out)."""
+        return {line.split()[-1] for line in text.splitlines()
+                if line.strip() and not line.endswith(':')}
 
     def undefined(self, obj):
         """The symbols an object needs from outside."""
         return set(run(os.environ.get('NM') or 'nm', '-u', obj, capture=True).split()) - {'U'}
 
     def check_object(self):
-        """The object needs no symbol from outside but those of `mathri_fail` (the report of a program
-        that cannot round, from the C library), and without FMA it holds no FMA instruction."""
-        # `mathri_fail` alone, cut from the prelude of mathri.c, compiled as the reference
-        src = self.o('mathri.c').read_text(encoding='utf-8')
+        """The objects need no symbol from outside but those of `mathri_fail` (the report of a program
+        that cannot round, from the C library), and without FMA they hold no FMA instruction."""
+        # `mathri_fail` alone, cut from the prelude in internal.h, compiled as the reference
+        src = (self.src / 'internal.h').read_text(encoding='utf-8')
         m = re.search(r'^/\* Failure \(IR `fail`\).*?^}\n', src, re.S | re.M)
         if not m:
-            fail('mathri.c: no mathri_fail in the prelude')
+            fail('internal.h: no mathri_fail in the prelude')
         self.o('fail_ref.c').write_text(
             m.group(0) + 'void mathri_fail_ref(void) { mathri_fail("f", 1, 1.0); }\n',
             encoding='utf-8')
         self.compile('-c', self.o('fail_ref.c'), '-o', self.o('fail_ref.o'))
         allowed = self.undefined(self.o('fail_ref.o'))
-        extra = self.undefined(self.o('mathri.o')) - allowed
-        if extra:
-            fail('nm -u: symbols from outside: ' + ' '.join(sorted(extra)))
+        nm = os.environ.get('NM') or 'nm'
+        undef = self.symbols(run(nm, '-u', self.lib(), capture=True))
+        undef -= self.symbols(run(nm, '-g', '--defined-only', self.lib(), capture=True))
+        undef -= allowed
+        if undef:
+            fail('symbols from outside: ' + ' '.join(sorted(undef)))
         say('nm -u: only those of mathri_fail')
         if self.nofma:
-            dis = run(os.environ.get('OBJDUMP') or 'objdump', '-d', self.o('mathri.o'), capture=True)
+            dis = run(os.environ.get('OBJDUMP') or 'objdump', '-d', self.lib(), capture=True)
             if re.search(r'\s(v?fn?m(add|sub)|fml[as])', dis, re.I):
-                fail('an FMA instruction in the object built without FMA')
+                fail('an FMA instruction in the objects built without FMA')
             say('no FMA instruction')
 
     def check_exports(self):
         """Every public name against the program it runs, bit for bit (tests/exports.c)."""
-        self.link('exports', f'-I{self.out}', 'tests/exports.c', self.o('mathri.o'))
+        self.link('exports', self.inc, 'tests/exports.c', self.lib())
         self.run_exe('exports', '2000')
 
     def macros(self):
-        return run(self.cc, self.cflags, '-E', '-dM', self.o('mathri.c'), capture=True)
+        return run(self.cc, self.cflags, '-E', '-dM', '-x', 'c', self.src / 'internal.h',
+                   capture=True)
 
     # The cache of passed tests: cache/NAME.STAGE holds the key the stage passed with. A function's
-    # key covers its whole C (parts/NAME.c), the shared C, the given test sources and scripts, the
+    # key covers its whole C (files()), the shared C, the given test sources and scripts, the
     # compiler and the flags; CHECK_ALL=1 ignores the cache.
+
+    def files(self, name):
+        """The files of a program's C: impl/NAME.c (NAME without mathri_), and the headers, shared
+        functions and tables it needs, directly or not."""
+        s = self.src
+        if not hasattr(self, '_own'):
+            self._own = {f.stem: f for f in (s / 'shared').glob('*.c')}
+            self._own.update({'tab_' + f.stem: f for f in (s / 'table').glob('*.c')})
+        todo, seen = [s / 'impl' / (name[len('mathri_'):] + '.c')], []
+        while todo:
+            f = todo.pop()
+            if f in seen:
+                continue
+            seen.append(f)
+            text = f.read_text(encoding='utf-8')
+            todo += [s / h for h in re.findall(r'#include "\.\./(inline/\w+\.h)"', text)]
+            todo += [self._own[n] for n in re.findall(r'\bmathri_(\w+)', text) if n in self._own]
+        return seen
 
     def common(self, *files):
         """The part of the keys shared by every function."""
         version = run(self.cc, '--version', capture=True)
-        data = b''.join(Path(f).read_bytes() for f in (self.o('parts/_prelude.c'), *files))
+        data = b''.join(Path(f).read_bytes() for f in (self.src / 'mathri.h', self.src / 'internal.h', *files))
         return sha(data + f'{shlex.join(self.cc + self.cflags)}\n{version}'.encode())
 
     def key(self, common, name, line):
-        return sha(f'{common} {line}\n'.encode() + self.o(f'parts/{name}.c').read_bytes())
+        return sha(f'{common} {line}\n'.encode() + b''.join(f.read_bytes() for f in self.files(name)))
 
     def cached(self, name, stage, key):
         f = self.o(f'cache/{name}.{stage}')
@@ -201,7 +286,7 @@ class Check:
     def words(self, name):
         """The 32-bit constants of the function's C (words and float literals), one a line; the
         SPMD samples take each of them, plus and minus 1."""
-        text = self.o(f'parts/{name}.c').read_text(encoding='utf-8')
+        text = ''.join(f.read_text(encoding='utf-8') for f in self.files(name))
         # 32-bit integers in hex or decimal (the printer drops leading zeros and suffixes), and
         # binary32 literals with or without a fraction
         pat = (r'\b0x[0-9a-fA-F]{1,8}\b(?![.pP])|(?<![\w.])[0-9]{1,10}(?![\w.])'
@@ -212,14 +297,18 @@ class Check:
     def manifest(self, name, fields):
         """The manifest's lines, split into `fields` fields (the last one takes the rest, if any)."""
         rows = []
-        for line in self.o(name).read_text(encoding='utf-8').splitlines():
+        for line in (self.src / name).read_text(encoding='utf-8').splitlines():
             if line.strip():
                 parts = line.split(None, fields - 1)
                 rows.append(parts + [''] * (fields - len(parts)))
         return rows
 
     def differential(self, txt_c, txt_lean, lean_args):
-        """Compare the C's results (already in txt_c) with FloatLib's semantics, bit for bit."""
+        """Compare the C's results (already in txt_c) with FloatLib's semantics, bit for bit; False
+        when skipped (LEAN=0)."""
+        if not self.lean:
+            say('differential test: skipped (LEAN=0)')
+            return False
         with open(self.o(txt_lean), 'wb') as f:
             run(self.lean_exe(lean_args[0]), lean_args[1:], stdout=f)
         # CRLF from a C runtime that writes text mode (Windows) is the same line
@@ -230,6 +319,7 @@ class Check:
             fail(f'{self.o(txt_c)} {self.o(txt_lean)} differ: line {i + 1}')
         n = a.count(b'\n')
         say(f'differential test: {n} results identical')
+        return True
 
 
 # The MPFR test of each family of two arguments: the first matching prefix.
@@ -263,20 +353,20 @@ def check2(c, bits, lanes, scripts):
         # Against MPFR: bit for bit (p = cr), else within 2^p ulp.
         say(f'{name}: ', end='')
         c.link(f'random_{name}', f'-DFN={c.impl(name)}', f'-DP={-1 if p == "cr" else p}', c.mpfr_inc,
-               f'tests/{harness}', c.o('mathri.o'), c.mpfr_lib, '-lm')
+               f'tests/{harness}', c.lib(), c.mpfr_lib, '-lm')
         c.run_exe(f'random_{name}', npairs)
 
         # SPMD: every version against the scalar function, with every layer.
         for o, _ in LAYERS:
             for L in lanes:
                 c.link(f'vec2_{name}', '-D_POSIX_C_SOURCE=200809L', f'-DFN={c.impl(name)}',
-                       f'-DLANES={L}', f64, f'-I{c.out}', 'tests/vec2.c', c.o(f'{o}.o'))
+                       f'-DLANES={L}', f64, c.inc, 'tests/vec2.c', c.lib(o))
                 say(f'{o}: ', end='')
                 c.run_exe(f'vec2_{name}', npairs)
 
         # Rounding modes, as for one argument.
         c.link(f'rmode_{name}', '-frounding-math', '-DMATHRI_TEST_ARGS2', f64, f'-DFN={c.impl(name)}',
-               f'-I{c.out}', 'tests/rmode.c', c.o('mathri.o'))
+               c.inc, 'tests/rmode.c', c.lib())
         c.run_exe(f'rmode_{name}', 65536)
         c.passed(name, 'c', k)
 
@@ -287,11 +377,11 @@ def check2(c, bits, lanes, scripts):
     txt = f'diff2_{bits}'
     with open(c.o(f'{txt}_c.txt'), 'wb') as f:
         for name in diffs:
-            c.link(f'diff2_{name}', f'-DFN={c.impl(name)}', f64, f'-I{c.out}', 'tests/diff2.c',
-                   c.o('mathri.o'))
+            c.link(f'diff2_{name}', f'-DFN={c.impl(name)}', f64, c.inc, 'tests/diff2.c', c.lib())
             c.run_exe(f'diff2_{name}', n, stdout=f)
-    c.differential(f'{txt}_c.txt', f'{txt}_lean.txt',
-                   ['diff-eval2', n, 'nofma' if c.nofma else 'all', diffs])
+    if not c.differential(f'{txt}_c.txt', f'{txt}_lean.txt',
+                          ['diff-eval2', n, 'nofma' if c.nofma else 'all', diffs]):
+        return
     for name, b, p, req in rows:
         if name in diffs:
             c.passed(name, 'diff', c.key(common_d, name, f'{name} {b} {p} {req}'))
