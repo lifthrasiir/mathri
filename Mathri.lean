@@ -569,6 +569,7 @@ import Mathri.Sinh.F64.CR.Inst
 import Mathri.Sinh.F64.CR.LinAcc
 import Mathri.Sinh.F64.CR.LinCall
 import Mathri.Sinh.F64.CR.Spec
+import Mathri.Sinh.F64.CR.SinhTMD
 import Mathri.Sinh.F64.CR.TMD
 import Mathri.Sinh.F64.CR.Ziv
 import Mathri.Sinh.F64.Fn
