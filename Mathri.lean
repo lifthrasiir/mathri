@@ -6,6 +6,7 @@ import Mathri.Asinh.F32.Inst
 import Mathri.Asinh.F32.Kernel
 import Mathri.Asinh.F32.Red
 import Mathri.Asinh.F32.Spec
+import Mathri.Asinh.F64.CR.AcoshTMD
 import Mathri.Asinh.F64.CR.Acc
 import Mathri.Asinh.F64.CR.AccLogM
 import Mathri.Asinh.F64.CR.AccLogRed
