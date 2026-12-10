@@ -153,7 +153,7 @@ theorem asM_spec {W : L64Words} {D : L64AccData} (hD : L64AccOK W D = true) {w :
     have e : |w| ^ 17 = |w| * |w| ^ 16 := by ring
     rw [e]
     have h3 : |w| * |w| ^ 16 * 2 ^ 127 ≤ |w| * ((1 / 256) ^ 16 * 2 ^ 127) := by
-      rw [mul_assoc]; exact mul_le_mul_of_nonneg_left (by nlinarith) hw0
+      rw [mul_assoc]; exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right h16 (by positivity)) hw0
     have h4 : |w| * ((1 / 256) ^ 16 * 2 ^ 127) ≤ |w| * (1 - |w|) :=
       mul_le_mul_of_nonneg_left (by linarith only [hd]) hw0
     linarith only [h3, h4]
@@ -168,7 +168,7 @@ theorem asM_spec {W : L64Words} {D : L64AccData} (hD : L64AccOK W D = true) {w :
       rw [div_mul_eq_mul_div, div_le_iff₀ hL0]
       have : 2 ^ 129 * |w| * (100 / 69) * (69 / 100) ≤ 2 ^ 129 * |w| * (100 / 69) * L :=
         mul_le_mul_of_nonneg_left hL1 (by positivity)
-      nlinarith
+      linarith only [this]
     linarith only [t2, t3]
   -- `M = 2·⌊wf·H/2^64⌋` against `2^129·|w|·H`
   have hHb : (H : ℝ) ≤ 2 ^ 128 := by
@@ -191,10 +191,10 @@ theorem asM_spec {W : L64Words} {D : L64AccData} (hD : L64AccOK W D = true) {w :
       have : ∑ i ∈ Finset.range 16, (1 / 256 : ℝ) ^ i ≤ 256 / 255 := by
         simp only [Finset.sum_range_succ, Finset.sum_range_zero]; norm_num
       nlinarith only [this]
-    have := abs_le.1 hS2
-    have := abs_le.1 hlip
-    have : (2 : ℝ) ^ 127 * (100 / 69) * (256 / 255) + 4 ≤ 2 ^ 128 := by norm_num
-    linarith
+    have hS3 := abs_le.1 hS2
+    have hl3 := abs_le.1 hlip
+    have hc : (2 : ℝ) ^ 127 * (100 / 69) * (256 / 255) + 4 ≤ 2 ^ 128 := by norm_num
+    linarith only [hS3.2, hl3.2, hc]
   have hH0 : (0 : ℝ) ≤ H := Nat.cast_nonneg _
   set Q := wf * H / 2 ^ 64 with hQd
   have hQ1 : (Q : ℝ) * 2 ^ 64 ≤ wf * H := by exact_mod_cast Nat.div_mul_le_self (wf * H) (2 ^ 64)
