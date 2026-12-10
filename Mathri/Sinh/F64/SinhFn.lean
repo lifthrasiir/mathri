@@ -3,7 +3,7 @@ The binary64 `sinh` as a MathriIR program, and its Lean model, on the kernel of 
 (`Mathri.Exp.efKer64`), next to `cosh` (`Mathri.Sinh.F64.Fn`):
 
     ux = bits(x), ax = ux & 0x7fffffffffffffff, a = ofBits(ax) = |x|
-    ax < 0x3e50000000000000 (a < 2^-26) → x            (`sinh x` within an ulp of `x`; ±0)
+    ax < 0x3e50000000000000 (a < 2^-26) → x            (`sinh x` within `2^-54·x` of `x`; ±0)
     otherwise r on a, then r for ux < 2^63 and -r otherwise:
       ax < 0x3fc0000000000000 (a < 1/8)  → a + a·a²·(S3 + a²·(S5 + a²·(S7 + a²·S9)))
       ax < 0x403a000000000000 (a < 26)   → the middle path below

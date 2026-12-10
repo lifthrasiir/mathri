@@ -7,7 +7,7 @@ Without exceptions they are faithful with no axiom (`sinhfFn_faithful`, …): th
 half an ulp. With the hard cases of `Mathri.TMD.sinhf_tmd` (and `coshf_tmd`, `tanhf_tmd`) as
 exceptions they are correctly rounded (`sinhfFn_cr`, …). Past the threshold `0x42b2d4fd`, `sinh`
 and `cosh` are at least `2^128` and the programs return `±∞`; below it they are below
-`2^128·(1 - 2^-20)`. From `10` up, `RN(tanh x) = 1`.
+`2^128·(1 - 2^-21)`. From `10` up, `RN(tanh x) = 1`.
 -/
 import Mathri.Sinh.Spec
 import Mathri.Sinh.F32.Kernel

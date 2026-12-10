@@ -1,0 +1,69 @@
+# `mathri_sinh_*`, `mathri_cosh_*`, `mathri_tanh_*`: binary64 hyperbolic functions
+
+Only the faithful programs `mathri_sinh_p0`, `mathri_cosh_p0` and `mathri_tanh_p0` exist so far. They are work versions: [`MathriEmit.lean`](../MathriEmit.lean) prints them only with `MATHRI_IMPLS`, for tests and measurements, and a family whose ladder is empty has no public names until it has a program for every accuracy, a correctly rounded one included (`sinh`, `cosh` and `tanh` in [`Mathri/Registry.lean`](../Mathri/Registry.lean): "no public names until `sinh_cr`", and so on). There is no `_cr` function and no TMD axiom yet. The programs need an FMA and have no FMA-free variant: they exist only with hardware FMA.
+
+## Programs
+
+The three functions work on `a = |x|` from its word `ax = bits(x) & 0x7fff…`, with the sign of `x` put back at the end for `sinh` and `tanh` (`Mathri.Atan.a64Sgn`), and run the kernel of the binary64 `exp` (`efKer64`, [exp.md](exp.md)): `(th, fl, sb)` with `th + fl` within `44·2^-69` of `2^(x/log 2 - ie)`, relatively, and `ie` in the word `sb`. Its output scaled by `q = 2^(ie - 1)` costs nothing: `q` is the word of 0.5 plus `ie·2^52`, and `th·q` is exact. The promises are `SinhSpec64`, `CoshSpec64` and `TanhSpec64` of [`Mathri/Sinh/Spec.lean`](../Mathri/Sinh/Spec.lean), with `p = 0`.
+
+### `cosh`
+
+`Mathri/Sinh/F64/Fn.lean`, `Kernel.lean` and `Spec.lean`:
+
+    a < 26:   kernels on a and -a, (th⁺, fl⁺, sb⁺) and (th⁻, fl⁻, sb⁻)
+              P = th⁺·q⁺,  N = th⁻·q⁻                         exact (|ie±| ≤ 38)
+              s = P + N,  e = P + N - s                        Fast2Sum, the larger of P and N first
+              y = s + (e + (fl⁺·q⁺ + fl⁻·q⁻))                 ≈ (e^a + e^-a)/2
+    a ≥ 26:   kernel on h = a·0.5 (exact):  (th, fl, sb)
+              hi = th·th,  lo = fma(th, th, -hi)               exact
+              z  = hi + (lo + fl·((th + th) + fl))             ≈ (th + fl)² ≈ 2^(a/log 2 - 2·ie)
+              y  = z·2^(2·ie - 1)                              by adding (2·ie - 1)·2^52 to the word of z
+
+The big path drops `e^-a`, at most `2^-74·e^a`, and squares `e^(a/2)`, since `e^a` itself may lie past the kernel's range (`a < 1024·log 2`). The middle path rounds to within `c·2^-59` of `c = (e^a + e^-a)/2` before its last addition, which is then faithful (`chMid_spec`, with `chMid_real`; the Fast2Sum is exact by `chErr_spec`); on the big path `hi + t` is within `2^-58` of `T²`, `T = 2^(a/(2·log 2) - ie)` (`chBig_spec`, `chSq_real`), and `T² = 2^(X - 2·ie)` is `c/2^(2·ie - 1)` up to `2^-74` relatively, so the rounding is within an ulp, and the word adds `2·ie - 1` to the exponent exactly (`scale_word`) below `2^1024` (`chFinal`).
+
+The ends of the range are on the words: `ax ≥ 0x408633ce8fb9f87e` (`≥ 1025·log 2`, where `cosh x ≥ 2^1024`) gives `+∞`, and so does `±∞`; the kernel of `exp` takes `x < 1024·log 2`, and `cosh` is finite up to `0x408633ce8fb9f87d`, about `1025·log 2`, which is why the big path squares `e^(a/2)` (`a/2` is exact, and there `a/log 2 ≤ 1025 - 2^-44`). NaN gives NaN. `coshF64_spec` and `coshFn64_spec` in `Spec.lean`; the program is `Mathri.Sinh.F64.Inst.cosh_p0`. The largest error measured by the random tests is 0.5003 ulp.
+
+### `sinh`
+
+`Mathri/Sinh/F64/SinhFn.lean`, `SinhPoly.lean`, `SinhKernel.lean` and `SinhSpec.lean`:
+
+    a < 2^-26:   x                                   (±0 and subnormals included)
+    a < 1/8:     y = a + a·a²·(S3 + a²·(S5 + a²·(S7 + a²·S9)))
+    a < 26:      kernels on a and -a as for cosh, P > N
+                 s = P - N,  e = (P - s) - N                    Fast2Sum
+                 y = s + (e + (fl⁺·q⁺ - fl⁻·q⁻))                ≈ (e^a - e^-a)/2
+    a ≥ 26:      cosh's big path (below 0x408633ce8fb9f87e)
+
+`S3 … S9` are the binary64 values nearest to `1/6`, `1/120`, `1/5040` and `1/362880`, with no FMA in the polynomial; `shPoly64_spec` checks them against rational bounds. Before its last rounding, `a + n` is within `2^-54·sinh a` of `sinh a` (`sh_outer64`): the truncation after `a^9` is below `2^-55·a`, and the roundings of `n ≈ a³/6` cost `u·a³ ≤ 2^-59·a`. The Horner part is that of the binary32 `sinh` ([sinhf.md](sinhf.md), `sh_horner`). Below `2^-26`, `x` is within `2^-54` of `sinh x` relatively (`sinh_tiny`). On the middle path `P > N`, so the Fast2Sum of the difference is exact (`shErr_spec`); `e^2a ≥ 5/4` from `a = 1/8` up, so `A + B ≤ 9·(A - B)` for `A = e^a/2` and `B = e^-a/2`, and the rest is within `(A + B)·2^-59` of `A - B` before the last addition (`shMid_real`, `shMid_spec`). On the big path `e^-a/2` is below `2^-74·sinh a`, so `cosh`'s path serves, with `c/2^(2·ie - 1)` now within `2^-74` below `T²` instead of above (`shFinal`, `shBig_spec`).
+
+`ax ≥ 0x408633ce8fb9f87e` gives `±∞` (there `a/log 2 ≥ 1025 + 2^-46`, so `sinh a ≥ 2^1024`: `sinh_ge_of_word`), and so does `±∞`; NaN gives NaN, `±0` give `±0`. `sinhF64_spec` and `sinhFn64_spec` in `SinhSpec.lean`; the program is `Mathri.Sinh.F64.Inst.sinh_p0`. The largest error measured is 0.6968 ulp.
+
+### `tanh`
+
+`Mathri/Sinh/F64/TanhFn.lean`, `TanhPoly.lean`, `TanhKernel.lean`, `TanhDiv.lean` and `TanhSpec.lean`:
+
+    a < 2^-27:   x
+    a < 1/8:     z = a·a,  h = fma(z, … fma(z, fma(z, C15, C13), C11) …, C3),  y = fma(a, z·h, a)
+    a < 19.06…:  the exp path below                       (word 0x40330fc1931f09ca)
+    otherwise:   ±1                                       (±∞ included)
+
+`C3 … C15` are the binary64 Taylor coefficients of `tanh` (`-1/3, 2/15, -17/315, …`, rounded). On the polynomial path each FMA step of Horner's scheme stays within `2^-51` of `P(s)`'s (`th_step`), `z·h` within `s·2^-50` of `s·P(s)`, so `a + a·(z·h)` is within `a·2^-56` of `a·(1 + s·P(s))`, itself within `a·2^-58` of `tanh a` (`tanh_poly` in `Mathri/Real/Tanh.lean`, from Taylor's polynomials of `e^±a` to degree 13), and the last FMA rounds faithfully (`thPoly_spec`). Below `2^-27`, `x` is within `|x|³/2` of `tanh x` (`tanh_tiny`), so within `2^-53` relatively.
+
+The exp path runs the kernel at `-2a = -(a + a)` (exact): `(th, fl, sb)`, `th + fl ≈ 2^(-2a/log 2 - ie)`, and `tanh a = (1/2 - A)/(1/2 + A)` with `A = e^(-2a)/2` (`tanh_exp`):
+
+    q  = 2^(ie - 1) from the word;  P = th·q  (exact),  F = fl·q
+    Ph = P + F,  Pl = F - (Ph - P)                          Fast2Sum, exact
+    nh = 0.5 - Ph,  nl = ((0.5 - nh) - Ph) - Pl             (0.5 - nh) - Ph exact
+    dh = 0.5 + Ph,  dl = (Ph - (dh - 0.5)) + Pl             Ph - (dh - 0.5) exact
+    q0 = nh/dh,  r = fma(-q0, dh, nh)
+    y  = q0 + (r + (nl - q0·dl))/dh                         ≈ (nh + nl)/(dh + dl)
+
+`Ph + Pl` is within `60·2^-69·A + 2^-200` of `A` (`th_V`), so `nh + nl` and `dh + dl` are within `2^-64` of `1/2 - A` and `1/2 + A` and their quotient within `2^-61` of `tanh a` (`th_ratio`). The quotient `q0 + ql` is within `2^-95` of `(nh + nl)/(dh + dl)` (`thDiv_real` in `TanhDiv.lean`: `r + (nl - q0·dl)` is the remainder to `2^-100`, and replacing `dh + dl` by `dh` in the correction costs less than `2^-98`), and the last addition rounds faithfully (`thDiv_spec`): `tanh a ≥ 1/9` there, so half an ulp is at least `2^-57.2` (`thExp_spec`). From `a = 19` up, `tanh a` is within `2^-53` below 1 (`tanh_big`), so `1` is within an ulp. `0x40330fc1931f09ca` is the least word with `RN(tanh a) = 1`. `±∞` give `±1`, NaN gives NaN, `±0` give `±0`. `tanhF64_spec` and `tanhFn64_spec` in `TanhSpec.lean`; the program is `Mathri.Sinh.F64.Inst.tanh_p0`. The largest error measured is 0.5205 ulp.
+
+### Faithful, with no axiom
+
+Every branch is within `2^-54` of its function relatively before the last rounding, or is `x` or `±1` within `2^-53`, so `sinh_p0`, `cosh_p0` and `tanh_p0` are faithful with no axiom (`sinhFn64_spec`, `coshFn64_spec` and `tanhFn64_spec`: the programs `Mathri.Sinh.F64.Inst`). The FMA is used by the kernel of `exp` and, outside it, by `lo` of `cosh`'s big path, and by `tanh`'s polynomial and `r`.
+
+### Tests
+
+`tests/random_hyp64.c`, run by `tools/check_c64.py`, checks each function against MPFR at 256 bits, with the error in ulps of the true value compared in MPFR: on every finite `x` where the result is finite, the result must be finite and within `2^p` ulp (`p = 0` here). Its input classes are random words, `2^[-30, 60]` log-uniform, `[-30, 30]`, `1 + [-2^-10, 2^-10]`, `|x| < 2^-20`, subnormals, a thousand words either side of the branch points (`1/8`, `26`, the overflow threshold, the word where `tanh` rounds to 1, `2^28`, `2^-26`, `1/2`, `1`, `2`, both signs), and fixed cases: `±0`, the extremes, `±∞` and NaNs, and the words around each threshold. The special inputs are checked to the bit (`±∞`, `±0`, the overflow of `sinh` and `cosh`). The largest errors measured are 0.6968 ulp for `sinh`, 0.5003 for `cosh` and 0.5205 for `tanh`.

@@ -5,7 +5,8 @@
  * For every binary32 x of the enumerated set, with F the function at x, the axiom states one of:
  *   - x is listed with w, and RN(F) is the binary32 word w;
  *   - x is not listed, and RN(F - b) = RN(F + b) for b = c·2^-53·|F|, c the error bound of the
- *     function's binary64 kernel (`Mathri.TMD.sinhfB`, …): 28 for sinh, 6 for cosh, 36 for tanh.
+ *     function's binary64 kernel (Mathri/Sinh/F32/Kernel.lean): 28 for sinh, 6 for cosh (the
+ *     kernel's 5, rounded up), 36 for tanh.
  * RN is binary32 rounding to nearest, ties to even. The programs work on |x| (sinh and tanh are odd,
  * cosh even), so the enumerated sets are words of x ≥ +0:
  *   sinh, cosh: 0 .. 0x42b2d4fc (above, |F| ≥ 2^128 and the programs return ±∞);
