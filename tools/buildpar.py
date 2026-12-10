@@ -25,7 +25,10 @@ there, and an unmeasured module's estimate includes its imports.
 The budget is --budget GB, else BUILDPAR_BUDGET (GB), else the larger of 80% of the memory available
 at the start and 8 GB.
 
-Usage: tools/buildpar.py [--budget GB] [--dry-run]
+--root M builds M and its Mathri imports instead of the default target `Mathri`: e.g. `MathriTMD`, the
+optional proofs of axioms that are too costly for the default build.
+
+Usage: tools/buildpar.py [--budget GB] [--root M] [--dry-run]
 """
 import argparse
 import json
@@ -64,8 +67,8 @@ def imports(mod):
     return re.findall(r'^import\s+(Mathri\S*)', src(mod).read_text(encoding='utf-8'), re.M)
 
 
-def graph():
-    deps, todo = {}, ['Mathri']
+def graph(root='Mathri'):
+    deps, todo = {}, [root]
     while todo:
         m = todo.pop()
         if m in deps:
@@ -302,8 +305,11 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--budget', type=float, metavar='GB',
                     default=float(os.environ.get('BUILDPAR_BUDGET') or 0) or None)
+    ap.add_argument('--root', default='Mathri', metavar='M')
     ap.add_argument('--dry-run', action='store_true')
     args = ap.parse_args()
+    for f in (sys.stdout, sys.stderr):  # Lake's output may not fit the console's code page
+        f.reconfigure(errors='backslashreplace')
     if args.budget is None:
         avail = memtree.available() / GB
         args.budget = round(max(0.8 * avail, MIN_BUDGET), 1)
@@ -315,7 +321,7 @@ def main():
                 '--budget', str(args.budget)]
         sys.exit(subprocess.run(argv, env=env).returncode)
 
-    deps = graph()
+    deps = graph(args.root)
     order = topo(deps)
     todo = outdated(deps, order)
     costs = load_costs()
@@ -323,7 +329,8 @@ def main():
     t0 = time.time()
     rc = schedule(deps, order, todo, costs, args.budget - MARGIN, args.dry_run)
     if rc == 0 and not args.dry_run:
-        rc = subprocess.run(['lake', 'build'], cwd=ROOT).returncode
+        target = [] if args.root == 'Mathri' else [args.root]
+        rc = subprocess.run(['lake', 'build', *target], cwd=ROOT).returncode
     print(f'buildpar: done in {time.time() - t0:.0f}s, exit {rc}', flush=True)
     sys.exit(rc)
 
