@@ -593,6 +593,11 @@ import Mathri.Sinh.F64.CR.FastMid
 import Mathri.Sinh.F64.CR.FastSpec
 import Mathri.Sinh.F64.CR.Fn
 import Mathri.Sinh.F64.CR.Inst
+import Mathri.Sinh.F64.CR.NoFma.Fn
+import Mathri.Sinh.F64.NoFma
+import Mathri.Sinh.F64.NoFma.Div
+import Mathri.Sinh.F64.NoFma.Poly
+import Mathri.Sinh.F64.NoFma.Fn
 import Mathri.Sinh.F64.CR.LinAcc
 import Mathri.Sinh.F64.CR.LinCall
 import Mathri.Sinh.F64.CR.Spec

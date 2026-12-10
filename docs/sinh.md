@@ -1,6 +1,6 @@
 # `mathri_sinh_*`, `mathri_cosh_*`, `mathri_tanh_*`: binary64 hyperbolic functions
 
-Each function has its public names: `mathri_<f>_p0` (faithful, no axiom) and `mathri_<f>_cr` (correctly rounded under `Mathri.TMD.<f>_tmd`), the ladders in [`Mathri/Registry.lean`](../Mathri/Registry.lean). The programs need an FMA and have no FMA-free variant: they exist only with hardware FMA.
+Each function has its public names: `mathri_<f>_p0` (faithful, no axiom) and `mathri_<f>_cr` (correctly rounded under `Mathri.TMD.<f>_tmd`), the ladders in [`Mathri/Registry.lean`](../Mathri/Registry.lean). The programs use FMA; without it each runs its own FMA-free program ([Without FMA](#without-fma)).
 
 ## Programs
 
@@ -100,6 +100,16 @@ each quotient by a Newton reciprocal (`TanhLinDiv.lean`) and rounded by `atan`'s
 ### Faithful, with no axiom
 
 Every branch is within `2^-54` of its function relatively before the last rounding, or is `x` or `±1` within `2^-53`, so `sinh_p0`, `cosh_p0` and `tanh_p0` are faithful with no axiom (`sinhFn64_spec`, `coshFn64_spec` and `tanhFn64_spec`: the programs `Mathri.Sinh.F64.Inst`). The FMA is used by the kernel of `exp` and, outside it, by `lo` of `cosh`'s big path, and by `tanh`'s polynomial and `r`.
+
+### Without FMA
+
+Without FMA, all six run the same programs with three changes (`Mathri/Sinh/F64/NoFma.lean`, the paths in `Mathri/Sinh/F64/NoFma/Fn.lean` and `Mathri/Sinh/F64/CR/NoFma/Fn.lean`):
+
+* The kernel of `exp` is its FMA-free one ([exp.md](exp.md#without-fma), `efnKer64`), which meets the same `44·2^-69`. The proofs of the paths take any kernel that meets it (`ChKerGood`), so they apply unchanged.
+* `lo` of the big path of `cosh` and `sinh`, `th² - RN(th²)`, is Dekker's product, exact as the FMA's was (`SqGood dkE`).
+* `tanh`'s polynomial is Horner's scheme without FMA (`nfThPoly_spec`, `nfThPolyCR_spec`), and the remainder `nh - q0·dh` comes from split products, within `2^-68` instead of exact (`nfThDivF_good`, `nfThDivCRF_good`, in `Mathri/Sinh/F64/NoFma/{Poly,Div}.lean`). Both stay within the faithful margin and within the `T/2^57` of Ziv's test.
+
+On random inputs against MPFR the largest errors without FMA are 0.5002 (`cosh_p0`), 0.6884 (`sinh_p0`) and 0.5257 ulp (`tanh_p0`), and the `cr` programs round every CORE-MATH hard case correctly.
 
 ### Tests
 

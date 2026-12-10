@@ -21,6 +21,7 @@ import Mathri.Exp2.F64.Inst
 import Mathri.Exp.F64.Inst
 import Mathri.Hypot.F64.CR.Gen
 import Mathri.Asinh.F64.CR.NoFma
+import Mathri.Sinh.F64.NoFma
 
 namespace Mathri.NoFma
 
@@ -126,5 +127,29 @@ def forAcoshCR (_ : Mathri.Asinh.CertifiedAcoshCR) : Option Mathri.Asinh.Certifi
 /-- The correctly rounded binary64 `atanh`'s variant: the accurate path alone. -/
 def forAtanhCR (_ : Mathri.Asinh.CertifiedAtanhCR) : Option Mathri.Asinh.CertifiedAtanhCR :=
   some Mathri.Asinh.F64.CR.NoFma.atanh_crNoFma
+
+/-- The binary64 `sinh_p0`'s variant: exp's FMA-free kernel, and the big path's square by Dekker's product. -/
+def forSinhP0 (_ : Mathri.Sinh.CertifiedSinh) : Option Mathri.Sinh.CertifiedSinh :=
+  some Mathri.Sinh.F64.NoFma.sinh_p0NoFma
+
+/-- The binary64 `cosh_p0`'s variant: exp's FMA-free kernel, and the big path's square by Dekker's product. -/
+def forCoshP0 (_ : Mathri.Sinh.CertifiedCosh) : Option Mathri.Sinh.CertifiedCosh :=
+  some Mathri.Sinh.F64.NoFma.cosh_p0NoFma
+
+/-- The binary64 `tanh_p0`'s variant: exp's FMA-free kernel, Horner's scheme without FMA, and the quotient's remainder from split products. -/
+def forTanhP0 (_ : Mathri.Sinh.CertifiedTanh) : Option Mathri.Sinh.CertifiedTanh :=
+  some Mathri.Sinh.F64.NoFma.tanh_p0NoFma
+
+/-- The binary64 `sinh_cr`'s variant: exp's FMA-free kernel, and the big path's square by Dekker's product. -/
+def forSinhCR (_ : Mathri.Sinh.CertifiedSinhCR) : Option Mathri.Sinh.CertifiedSinhCR :=
+  some Mathri.Sinh.F64.NoFma.sinh_crNoFma
+
+/-- The binary64 `cosh_cr`'s variant: exp's FMA-free kernel, and the big path's square by Dekker's product. -/
+def forCoshCR (_ : Mathri.Sinh.CertifiedCoshCR) : Option Mathri.Sinh.CertifiedCoshCR :=
+  some Mathri.Sinh.F64.NoFma.cosh_crNoFma
+
+/-- The binary64 `tanh_cr`'s variant: exp's FMA-free kernel, Horner's scheme without FMA, and the quotient's remainder from split products. -/
+def forTanhCR (_ : Mathri.Sinh.CertifiedTanhCR) : Option Mathri.Sinh.CertifiedTanhCR :=
+  some Mathri.Sinh.F64.NoFma.tanh_crNoFma
 
 end Mathri.NoFma
