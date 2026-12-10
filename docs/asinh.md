@@ -1,6 +1,6 @@
 # `mathri_asinh_*`, `mathri_acosh_*`, `mathri_atanh_*`: binary64 inverse hyperbolic functions
 
-Only the faithful programs `mathri_asinh_p0`, `mathri_acosh_p0` and `mathri_atanh_p0` exist so far. They are work versions: [`MathriEmit.lean`](../MathriEmit.lean) prints them only with `MATHRI_IMPLS`, for tests and measurements, and a family whose ladder is empty has no public names until it has a program for every accuracy, a correctly rounded one included (`asinh`, `acosh` and `atanh` in [`Mathri/Registry.lean`](../Mathri/Registry.lean): "no public names until `asinh_cr`", and so on). There is no `_cr` function and no TMD axiom yet. The programs need an FMA and have no FMA-free variant: they exist only with hardware FMA.
+`asinh` has its public names: `mathri_asinh_p0` (faithful, no axiom) and `mathri_asinh_cr` (correctly rounded under `Mathri.TMD.asinh_tmd`), the ladder of `asinh` in [`Mathri/Registry.lean`](../Mathri/Registry.lean). `acosh_p0` and `atanh_p0` are still work versions: [`MathriEmit.lean`](../MathriEmit.lean) prints them only with `MATHRI_IMPLS`, for tests and measurements, and a family whose ladder is empty has no public names until it has a correctly rounded program. The programs need an FMA and have no FMA-free variant: they exist only with hardware FMA.
 
 ## Programs
 
@@ -76,6 +76,25 @@ With `a = |x|` and the sign put back (`Mathri/Asinh/F64/AtanhFn.lean`):
 
 `1 - RN(1 - a)` is exact (Sterbenz, or `RN(1 - a) = 1 - a` from `a = 1/2` up: `atr_one_sub_exact`). The remainder `N - q·D` is about `2^-52`, so each of its roundings costs about `2^-105` against `t ≥ 1/D`, and `q + ql` is within `t/2^98` of `t = (1 + a)/(1 - a)`, with `q ≥ 1` and `|ql| ≤ q/2^48` (`atanh_div_real`, `atanhT_spec`). The logarithm is within `log t/2^54` of `log t = 2·atanh a` before its last rounding, and the halving is exact (`atanh_mid_real`, `atanh_half_ulp`). The poles `±1` give `±∞` and every other input outside `(-1, 1)` a NaN. The largest error measured is 0.6667 ulp.
 
+### `asinh`: correct rounding
+
+`mathri_asinh_cr` (`Mathri.Asinh.F64.CR.Inst`, the files `Mathri/Asinh/F64/CR/`) works on `a = |x|` and puts the sign back at the end. Below `2^-26`, `RN(asinh x) = x` (`asCR_tiny`). From there to `2^1022` it runs a fast path and Ziv's test, and on failure, as from `2^1022` up, an accurate path on integers.
+
+The fast path is `log X + c` as `asinh_p0` computes it, with `(X, c) = (th, RN(tl/th))` below `2^25` and `(2a, RN(RN(1/(4a))/a))` above (`asinh a = log(2a) + 1/(4a²) + …`). The test (`asZiv_spec` in `FastZiv.lean`) adds and takes `e = RN(rh·2^-63)` from the low part: `rh + A + m` is within `46·2^-69` of `asinh a` (`as_ziv_real`), and when both sums round to the same binary64, it is `RN(asinh a)`.
+
+The accurate path (`Acc.lean`, the word programs `Lin*.lean`, the cold C functions `asinh_accurate` and `asinh_sqrt`) is a model on natural numbers. With `a = M·2^(E-1075)` and `ea = max(E - 1023, 0)`:
+
+    A  = M·2^(min(E, 1023) - 887)           a·2^188, exact
+    P2 = 2^(376 - 2·ea)                     0 once ea > 188
+    S  ≈ √(A² + P2)                          atan's Newton steps of 1/√ (`asSqrt_spec`: 2^-145)
+    V  = 2A·(A + S) + P2                     ≈ u·2^(376 - 2·ea),  u = (a + √(1 + a²))²
+
+so that `asinh a = ½·ln u`, with the error of `V` relative to `u - 1`: no cancellation near `0`. `asLogV` runs the integer kernel of `log2_cr` on the long `V` (its reduction `q`, `j`, `P = V·2^(1029-q)·Rn[j]`, and the series in `w = P/2^424 - 1`), within `2^-123·log2 v` (`asLogV_err`); `T' = (S1 - S2)·⌊ln 2·2^256⌋/2^257` is `asinh a·2^256` within about `2^-120`, and `log2`'s output rounding gives the word, within `2^-119` (`asTo_err`, `asAcc_spec`).
+
+`Mathri.TMD.asinh_tmd` ([`Mathri/Asinh/F64/CR/TMD.lean`](../Mathri/Asinh/F64/CR/TMD.lean)): for a finite `x` with `|x| ≥ 2^-26`, every real within `2^-118·|asinh x|` of `asinh x` rounds to nearest as `asinh x`. [`tools/tmd_hyp64.c`](../tools/tmd_hyp64.c) recomputes CORE-MATH's list (`src/binary64/asinh/asinh.wc`) with MPFR, and the `2^20` words around the branch points: the closest is `0x1.fd15daa6ce332p+731`, at `2^-115.02·asinh x`. The theorem is `asinhCRFn_spec` (`Spec.lean`).
+
 ### Tests
 
 `tests/random_hyp64.c`, run by `tools/check_c64.py`, checks each function against MPFR at 256 bits, with the error in ulps of the true value compared in MPFR: on every finite `x` in the domain where the result is finite, the result must be finite and within `2^p` ulp (`p = 0` here). Its input classes are random words, `2^[-30, 60]` log-uniform, `[-30, 30]`, `1 + [-2^-10, 2^-10]`, `|x| < 2^-20`, subnormals, a thousand words either side of the branch points (`1/8`, `26`, `2^28`, `2^-26`, `1/2`, `1`, `2` and the thresholds of `sinh` and `tanh`, both signs), and fixed cases. The special inputs are checked to the bit: `acosh(1) = +0`, `acosh` of every input below 1 a NaN, `atanh(±1) = ±∞`, every `|x| > 1` a NaN, `±∞`, `±0` and NaN. The largest errors measured are 0.5888 ulp for `asinh`, 0.5814 for `acosh` and 0.6667 for `atanh`.
+
+`mathri_asinh_cr` gives `RN(asinh x)` on every random input and on all 2,349,802 inputs of CORE-MATH's list (both signs), run by `tests/hard_sin64.c` with `-DMATHRI_TEST_ASINH` when `ASINH_WC` names the file.

@@ -64,6 +64,7 @@ import Mathri.Atan.F64.P0.Inst
 import Mathri.Atan.Promise
 import Mathri.Asinh.F32.Inst
 import Mathri.Asinh.F64.Inst
+import Mathri.Asinh.F64.CR.Inst
 import Mathri.Asinh.Promise
 import Mathri.Sinh.F32.Inst
 import Mathri.Sinh.F64.Inst
@@ -350,11 +351,10 @@ def tanh : Fam where
   ladder := []
   work := [sole Sinh.ofTanh Sinh.F64.Inst.tanh_p0]
 
-/-- No public names until `asinh_cr`: `asinh_p0` is a work version. -/
 def asinh : Fam where
   F := Asinh.asinh
-  ladder := []
-  work := [sole Asinh.ofAsinh Asinh.F64.Inst.asinh_p0]
+  ladder := [sole Asinh.ofAsinh Asinh.F64.Inst.asinh_p0,
+    sole Asinh.ofAsinhCR Asinh.F64.CR.Inst.asinh_cr]
 
 /-- No public names until `acosh_cr`: `acosh_p0` is a work version. -/
 def acosh : Fam where
