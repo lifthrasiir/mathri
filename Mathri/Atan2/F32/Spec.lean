@@ -80,9 +80,7 @@ theorem xor_sg (M : BitVec 32) (hM : M.toNat < 2 ^ 31) (y : Binary32) :
     simp only [h, ite_true, BitVec.xor_zero, this, decide_false, Bool.false_eq_true, ite_false]
   · have : 0x80000000 ≤ ExecFloat.Binary.toNatBits y := by omega
     simp only [h, ite_false, this, decide_true, ite_true]
-    have hb : M < 0x80000000#32 := by rw [BitVec.lt_def]; simpa using hM
-    have e : M ^^^ 0x80000000#32 = M + 0x80000000#32 := by bv_decide
-    rw [e, BitVec.toNat_add]
+    rw [F32.xor_sign_eq_add M hM, BitVec.toNat_add]
     simp only [BitVec.toNat_ofNat]
     omega
 

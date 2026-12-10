@@ -28,10 +28,7 @@ theorem ax_toNat (x : Binary32) :
 /-- The word `ax | 0x80000000` is `-|x|`. -/
 theorem w32_negAbs (x : Binary32) :
     w32 ((wordOf x &&& 0x7fffffff#32) ||| 0x80000000#32) = -(ExecFloat.Binary.abs x) := by
-  have e : (wordOf x &&& 0x7fffffff#32) ||| 0x80000000#32 =
-      (wordOf x &&& 0x7fffffff#32) ^^^ 0x80000000#32 := by
-    generalize wordOf x = w; bv_decide
-  rw [w32, e, ← F32.ofNatBits_xor_sign, F32.toNatBits_abs32, ← ax_toNat, BitVec.ofNat_toNat,
+  rw [w32, F32.magAnd_or_sign, ← F32.ofNatBits_xor_sign, F32.toNatBits_abs32, ← ax_toNat, BitVec.ofNat_toNat,
     BitVec.setWidth_eq]
 
 /-- The greatest `|x|` below the threshold `0x42b2d4fd`. -/

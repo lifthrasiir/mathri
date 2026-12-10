@@ -321,4 +321,43 @@ theorem val_ne_zero_of_word {x : Binary32} (hfin : ExecFloat.Binary.isFinite x =
       split_ifs <;> norm_num
     exact mul_ne_zero (mul_ne_zero hs (by positivity)) (zpow_ne_zero _ (by norm_num))
 
+/-! ## Sign-bit operations on words
+
+Proved bit by bit, so that no proof rests on `bv_decide`'s native evaluation. -/
+
+theorem getElem_sign32 (i : Nat) (hi : i < 32) : (0x80000000#32)[i] = decide (i = 31) := by
+  rw [BitVec.getElem_eq_testBit_toNat]; show Nat.testBit (2 ^ 31) i = _
+  rw [Nat.testBit_two_pow]; exact decide_eq_decide.mpr eq_comm
+
+theorem getElem_mag32 (i : Nat) (hi : i < 32) : (0x7fffffff#32)[i] = decide (i < 31) := by
+  rw [BitVec.getElem_eq_testBit_toNat]; show Nat.testBit (2 ^ 31 - 1) i = _
+  rw [Nat.testBit_two_pow_sub_one]
+
+/-- Setting the sign bit of a magnitude flips it. -/
+theorem magAnd_or_sign (w : BitVec 32) : (w &&& 0x7fffffff#32) ||| 0x80000000#32 =
+    (w &&& 0x7fffffff#32) ^^^ 0x80000000#32 := by
+  ext i hi
+  rw [BitVec.getElem_or, BitVec.getElem_xor, BitVec.getElem_and, getElem_sign32 i hi,
+    getElem_mag32 i hi]
+  by_cases h : i = 31
+  · subst h; simp
+  · simp [h]
+
+/-- Flipping the sign bit of a word below `2^31` adds `2^31`. -/
+theorem xor_sign_eq_add (M : BitVec 32) (hM : M.toNat < 2 ^ 31) :
+    M ^^^ 0x80000000#32 = M + 0x80000000#32 := by
+  have m31 : M[31] = false := by
+    rw [BitVec.getElem_eq_testBit_toNat]; exact Nat.testBit_lt_two_pow hM
+  rw [BitVec.add_eq_or_of_and_eq_zero]
+  · ext i hi
+    rw [BitVec.getElem_or, BitVec.getElem_xor, getElem_sign32 i hi]
+    by_cases h : i = 31
+    · subst h; simp [m31]
+    · simp [h]
+  · ext i hi
+    rw [BitVec.getElem_and, getElem_sign32 i hi]
+    by_cases h : i = 31
+    · subst h; simp [m31]
+    · simp [h]
+
 end Mathri.F32
