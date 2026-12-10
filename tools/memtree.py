@@ -119,6 +119,20 @@ elif sys.platform == 'win32':
                 'ullTotalVirtual', 'ullAvailVirtual', 'ullAvailExtendedVirtual')]
 
     _QUERY_LIMITED = 0x1000  # PROCESS_QUERY_LIMITED_INFORMATION
+    _k32.GetProcessTimes.argtypes = [wintypes.HANDLE] + [ctypes.POINTER(wintypes.FILETIME)] * 4
+
+    def created(pid):
+        """A process's creation time (FILETIME ticks), or None if it cannot be read."""
+        h = _k32.OpenProcess(_QUERY_LIMITED, False, pid)
+        if not h:
+            return None
+        try:
+            t = [wintypes.FILETIME() for _ in range(4)]
+            if not _k32.GetProcessTimes(h, *map(ctypes.byref, t)):
+                return None
+            return t[0].dwHighDateTime << 32 | t[0].dwLowDateTime
+        finally:
+            _k32.CloseHandle(h)
 
     def usage(pid):
         h = _k32.OpenProcess(_QUERY_LIMITED, False, pid)
@@ -161,11 +175,32 @@ else:
 
 
 def children(procs=None):
-    """{pid: [child pids]} of every process (from `procs`, a `processes()` snapshot, if given)."""
+    """{pid: [child pids]} of every process (from `procs`, a `processes()` snapshot, if given).
+
+    On Windows a process keeps the pid of its parent after the parent exits, and pids are reused:
+    explorer.exe, whose parent exits at logon, would pass for the child of any later process with
+    that pid, and `kill_tree` would kill the shell and everything under it. There a child counts
+    only if its parent is alive and was created before it."""
+    if procs is None:
+        procs = processes()
+    when = {}
+
+    def born(pid):
+        if pid not in when:
+            when[pid] = created(pid)
+        return when[pid]
+
     kids = {}
-    for pid, (ppid, _) in (processes() if procs is None else procs).items():
-        if pid != ppid:  # pid 0 on Windows, the idle process, is its own parent
-            kids.setdefault(ppid, []).append(pid)
+    for pid, (ppid, _) in procs.items():
+        if pid == ppid:  # pid 0 on Windows, the idle process, is its own parent
+            continue
+        if sys.platform == 'win32':
+            if ppid not in procs:
+                continue
+            tp, tc = born(ppid), born(pid)
+            if tp is None or tc is None or tp > tc:
+                continue
+        kids.setdefault(ppid, []).append(pid)
     return kids
 
 
