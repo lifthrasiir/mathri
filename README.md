@@ -63,6 +63,7 @@ The programs keep their own names, `mathri_<func>_<prec>` with `<prec>` the prov
 | **[`atan`](docs/atan.md)** | 18.6 / 8.3 | 28.0 / 6.7 | 22.7 / 3.9 | [`atan_tmd`](Mathri/Atan/F64/CR/TMD.lean#L38) |
 | **[`asin`](docs/atan.md)** | 17.9 / 4.8 | 35.5 / 9.2 | 30.9 / 5.3 | [`asin_tmd`](Mathri/Atan/F64/CR/TMD.lean#L41) |
 | **[`acos`](docs/atan.md)** | 19.0 / 5.7 | 35.3 / 10.1 | 30.7 / 6.9 | [`acos_tmd`](Mathri/Atan/F64/CR/TMD.lean#L44) |
+| **[`atan2`](docs/atan2.md)** |  |  |  | [`atan2_tmd`](Mathri/Atan2/F64/CR/TMD.lean#L39) |
 | **[`sinh`](docs/sinh.md)** |  |  |  | [`sinh_tmd`](Mathri/Sinh/F64/CR/SinhTMD.lean#L36) |
 | **[`cosh`](docs/sinh.md)** |  |  |  | [`cosh_tmd`](Mathri/Sinh/F64/CR/TMD.lean#L36) |
 | **[`tanh`](docs/sinh.md)** |  |  |  | [`tanh_tmd`](Mathri/Sinh/F64/CR/TanhTMD.lean#L40) |
@@ -95,7 +96,7 @@ Some proofs take several GB of memory. `tools/leanw.py` runs any of the commands
 
 A plain `lake build` starts every ready module at once and can go past that limit. `tools/buildpar.py` builds the modules in parallel within a memory budget instead (a clean build takes about 7½ minutes on a 10-core machine). The budget is the larger of 80% of the memory available at the start and 8 GB, unless `--budget GB` or `BUILDPAR_BUDGET` sets it. Each module is its own `lake build`, started when its imports are built and the memory it is expected to need fits, and stopped and retried later if the total still goes over. It learns each module's memory and time in `.lake/buildcost.json`.
 
-The emitter only prints functions whose proofs have been checked. The generated C is plain C99 with no dependencies (not even libm), but the proofs rely on IEEE 754 binary32 and binary64 semantics, so the C has to be compiled with:
+The emitter only prints functions whose proofs have been checked. The generated C is plain C99 with no dependencies (not even libm) beyond `fprintf` and `exit`, with which a correctly rounded program that may fail (`mathri_atan2_cr`) reports an input harder to round than its axiom allows. But the proofs rely on IEEE 754 binary32 and binary64 semantics, so the C has to be compiled with:
 
 * `-ffp-contract=off`, and no `-ffast-math`,
 * `FLT_EVAL_METHOD == 0`.

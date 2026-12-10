@@ -9,7 +9,8 @@ mathri_acos_*, by tests/random_atan64.c; sinh, cosh, tanh, asinh, acosh and atan
 mathri_sinh_* … mathri_atanh_*, by tests/random_hyp64.c), its SPMD versions
 against it, the rounding-mode guard, and the differential test of the printer; every public name
 against the program it runs (tests/exports.c, both formats); the functions of two binary64 arguments
-(manifest2.txt) as tools/check_c.py checks those of binary32 (tests/random_hypot.c for hypot).
+(manifest2.txt) as tools/check_c.py checks those of binary32 (tests/random_hypot.c for hypot,
+tests/random_atan2.c for atan2).
 
 Usage: tools/check_c64.py [OUTDIR [N]]   (default build/c, 200000 inputs per class and thread)
 

@@ -28,7 +28,7 @@ On an Apple M4, `|x|, |y| ≤ 1`, measured as in the [README](../README.md#funct
 
 `K(q) ≈ arctan q` is the binary64 core of [`atanf`](atanf.md) (`Mathri.Atan.atKF`), within `7·2^-53·arctan q` of it, and `r` is within `12·2^-53·G` of the magnitude `G` of the result (`a2fBody_cases` in `Mathri/Atan2/F32/Kernel.lean`). The `_p0` tail rounds `r` to binary32, which is faithful with no axiom (`Mathri/Atan2/F32/Spec.lean`).
 
-The tiny branch is exact reasoning, not an error bound (`Mathri/Atan2/F32/Tiny.lean`). There `arctan Q` is `Q` less less than `Q³/3`, below `Q` by at most `2^-52·Q`. A quotient of two binary32 values is never a binary32 midpoint (its odd part would need 25 bits), and its distance from one is at least `min(Q, 2^(c-1))/2^24` relative, a multiple of the quotient's grid. So `arctan Q` and `Q` round the same way, and so does the binary64 just below `q0`, which lies in `[Q(1 - 2^-50), Q)`. The branch costs one subtraction on the word.
+The tiny branch is exact reasoning, not an error bound (`Mathri/Atan2/F32/Tiny.lean`). There `arctan Q` is below `Q` by less than `Q³/3`, at most `2^-52·Q`. A quotient of two binary32 values is never a binary32 midpoint (its odd part would need 25 bits), and its distance from one is at least `min(Q, 2^(c-1))/2^24` relative, a multiple of the quotient's grid. So `arctan Q` and `Q` round the same way, and so does the binary64 just below `q0`, which lies in `[Q(1 - 2^-50), Q)`. The branch costs one subtraction on the word.
 
 Below `2^-60` the core is skipped (the clamp): `K = 0`, `r` is `RN64(π/2)` or `RN64(π)`, and `arctan Q < 2^-60` keeps it within the same bound (`clamp_C`).
 

@@ -60,6 +60,8 @@ import Mathri.Log.F32.Inst
 import Mathri.Log.F64.Inst
 import Mathri.Atan.F32.Inst
 import Mathri.Atan.F64.CR.Inst
+import Mathri.Atan2.F64.CR.Inst
+import Mathri.Atan2.F64.P0.Inst
 import Mathri.Atan.F64.P0.Inst
 import Mathri.Atan.Promise
 import Mathri.Asinh.F32.Inst
@@ -105,6 +107,10 @@ structure Fam where
 /-- A member from a certified program and its FMA-free variant, if any. -/
 def mem {C Fn : Type} {F : Family Fn} (mk : C → Impl F) (nf : C → Option C) (c : C) : Member F :=
   { impl := mk c, nofma := (nf c).map mk }
+
+/-- A member `c` with the FMA-free variant `n`. -/
+def memN {C Fn : Type} {F : Family Fn} (mk : C → Impl F) (c n : C) : Member F :=
+  { impl := mk c, nofma := some (mk n) }
 
 /-- A member without an FMA-free variant. -/
 def sole {C Fn : Type} {F : Family Fn} (mk : C → Impl F) (c : C) : Member F := { impl := mk c }
@@ -335,6 +341,11 @@ def acos : Fam where
     memV Atan.ofAcosCR Atan.F64.CR.Inst.acos_cr Atan.F64.CR.Inst.acos_cr_spmd
       Atan.F64.CR.Inst.acos_crNoFma Atan.F64.CR.Inst.acos_crNoFma_spmd]
 
+def atan2 : Fam where
+  F := Atan2.atan2
+  ladder := [memN Atan2.ofAtan2 Atan2.F64.P0.Inst.atan2_p0 Atan2.F64.P0.Inst.atan2_p0NoFma,
+    memN Atan2.ofAtan2CR Atan2.F64.CR.Inst.atan2_cr Atan2.F64.CR.Inst.atan2_crNoFma]
+
 def sinh : Fam where
   F := Sinh.sinh
   ladder := [mem Sinh.ofSinh NoFma.forSinhP0 Sinh.F64.Inst.sinh_p0, mem Sinh.ofSinhCR NoFma.forSinhCR Sinh.F64.CR.Inst.sinh_cr]
@@ -367,7 +378,7 @@ def fams : List Fam :=
   [sinf, cosf, tanf, sinpif, cospif, tanpif, exp2f, expf, log2f, logf, hypotf, atanf, asinf, acosf,
    atan2f, sinhf, coshf, tanhf, asinhf, acoshf, atanhf,
    sin, cos, tan, sinpi, cospi, tanpi, exp2, exp, log2, log, hypot, atan, asin, acos,
-   sinh, cosh, tanh, asinh, acosh, atanh]
+   atan2, sinh, cosh, tanh, asinh, acosh, atanh]
 
 /-- The binary32 `sin` programs on a domain `|x| ≤ M`: work versions. -/
 def sinfDomain : List Sin.CertifiedSin := [

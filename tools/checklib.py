@@ -146,12 +146,27 @@ class Check:
             if p.wait() != 0:
                 fail(f'{shlex.join(cmd)}: exit {p.returncode}')
 
+    def undefined(self, obj):
+        """The symbols an object needs from outside."""
+        return set(run(os.environ.get('NM') or 'nm', '-u', obj, capture=True).split()) - {'U'}
+
     def check_object(self):
-        """The object needs no symbol from outside, and without FMA it holds no FMA instruction."""
-        undef = run(os.environ.get('NM') or 'nm', '-u', self.o('mathri.o'), capture=True)
-        if undef.strip():
-            fail('nm -u is not empty:\n' + undef)
-        say('nm -u: empty')
+        """The object needs no symbol from outside but those of `mathri_fail` (the report of a program
+        that cannot round, from the C library), and without FMA it holds no FMA instruction."""
+        # `mathri_fail` alone, cut from the prelude of mathri.c, compiled as the reference
+        src = self.o('mathri.c').read_text(encoding='utf-8')
+        m = re.search(r'^/\* Failure \(IR `fail`\).*?^}\n', src, re.S | re.M)
+        if not m:
+            fail('mathri.c: no mathri_fail in the prelude')
+        self.o('fail_ref.c').write_text(
+            m.group(0) + 'void mathri_fail_ref(void) { mathri_fail("f", 1, 1.0); }\n',
+            encoding='utf-8')
+        self.compile('-c', self.o('fail_ref.c'), '-o', self.o('fail_ref.o'))
+        allowed = self.undefined(self.o('fail_ref.o'))
+        extra = self.undefined(self.o('mathri.o')) - allowed
+        if extra:
+            fail('nm -u: symbols from outside: ' + ' '.join(sorted(extra)))
+        say('nm -u: only those of mathri_fail')
         if self.nofma:
             dis = run(os.environ.get('OBJDUMP') or 'objdump', '-d', self.o('mathri.o'), capture=True)
             if re.search(r'\s(v?fn?m(add|sub)|fml[as])', dis, re.I):
@@ -219,7 +234,7 @@ class Check:
 
 # The MPFR test of each family of two arguments: the first matching prefix.
 RANDOM2 = [('mathri_hypotf_', 'random_hypotf.c'), ('mathri_hypot_', 'random_hypot.c'),
-           ('mathri_atan2f_', 'random_atan2f.c')]
+           ('mathri_atan2f_', 'random_atan2f.c'), ('mathri_atan2_', 'random_atan2.c')]
 LAYERS = [('mathri', None), ('mathri_ref', '-DMATHRI_VEC_REFERENCE'),
           ('mathri_nb', '-DMATHRI_VEC_NO_BUILTINS'), ('mathri_fb', '-DMATHRI_VEC_FALLBACK')]
 

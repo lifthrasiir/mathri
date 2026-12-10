@@ -61,4 +61,7 @@ def atan2 : Family IR.Fn2D where
 
 def ofAtan2 (c : CertifiedAtan2) : Impl atan2 := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
+def ofAtan2CR (c : CertifiedAtan2CR) : Impl atan2 :=
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.atan2_tmd", c.sound, some ⟨c.noFail⟩⟩
+
 end Mathri.Atan2
