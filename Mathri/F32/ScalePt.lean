@@ -174,21 +174,23 @@ theorem RegionS.far {R : RegionS} (h : R.OK) (hpt : R.C.pt = true) {A ρ : ℝ}
   rw [Nat.add_sub_cancel' hp1, Nat.div_add_mod']; exact hV
 
 /-- **An excepted lane of a region of points**, checked by `nearS`: the only binary32 number
-within its margin is `N·2^(KB-23)`, normal, `KB = E - 151 + dd`, and then `nearHit` holds. -/
+within its margin is `N·2^ulpE(KB)`, `KB = E - 151 + dd`, normal unless `E + dd < 25`, and then
+`nearHit` holds. -/
 theorem RegionS.near {R : RegionS} (hp : R.parts ≠ []) (h : R.OK) {A ρ : ℝ}
     (hc : ConstEnc R.C.P R.cLo R.cHi R.aLo R.aHi R.rLo R.rHi A ρ) {J dd N E : ℕ}
     (hh : R.nearOK J dd N E = true) {V m : ℝ} (hV : V = A * ρ ^ J * 2 ^ ((R.E0 : ℤ) - 150))
     (hm : m ≤ R.C.K / 2 ^ R.C.M * V)
     {n : ℕ} {e : ℤ} (he : -149 ≤ e) (hn : n < 2 ^ 24) (hx : |(n : ℝ) * 2 ^ e - V| ≤ m) :
-    (n : ℝ) * 2 ^ e = N * 2 ^ ((E : ℤ) - 151 + dd - 23) ∧ -126 ≤ (E : ℤ) - 151 + dd ∧
-      2 ^ 23 ≤ N ∧ N < 2 ^ 24 ∧ R.nearHit J dd N E = true := by
+    (n : ℝ) * 2 ^ e = N * 2 ^ ulpE ((E : ℤ) - 151 + dd) ∧ N < 2 ^ 24 ∧
+      (E + dd < 25 ∨ 2 ^ 23 ≤ N) ∧ R.nearHit J dd N E = true := by
   obtain ⟨p, hpm⟩ := List.exists_mem_of_ne_nil _ hp
   obtain ⟨-, hlen⟩ := checkS_facts (h.parts p hpm)
   have hit : R.nearHit J dd N E = true ↔ _ := Iff.rfl
   unfold RegionS.nearHit Mathri.LaneGeo.nearHit at hit
   unfold RegionS.nearOK nearS at hh
   simp only [Bool.and_eq_true, Nat.ble_eq, Nat.blt_eq, Nat.beq_eq, pow2_eq] at hh
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨hE, hd2⟩, hd25⟩, hP⟩, hlo⟩, hhi⟩, hN1⟩, hN2⟩, hk1⟩, hk2⟩ := hh
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨hE, hd2⟩, hP⟩, hlo⟩, hhi⟩, hN1⟩, hN2⟩, hk1⟩, hk2⟩ := hh
+  simp only [Bool.or_eq_true, Nat.blt_eq, Nat.ble_eq] at hN1
   set L := R.cLo.length
   have hj : J % 2 ^ L < 2 ^ L := Nat.mod_lt _ (Nat.two_pow_pos _)
   obtain ⟨e1, e2⟩ := lane_enc hc hlen (J / 2 ^ L) hj (E0 := R.E0)
@@ -198,7 +200,6 @@ theorem RegionS.near {R : RegionS} (hp : R.parts ≠ []) (h : R.OK) {A ρ : ℝ}
   set mg := cl R.C.M hi R.C.K
   have hmg := margin_le (P := R.C.P) (E := E) hm e2
   set KB : ℤ := (E : ℤ) - 151 + dd
-  have hKB : -126 ≤ KB := by omega
   set D : ℝ := 2 ^ ((E : ℤ) - 150)
   have hD : 0 < D := two_zpow_pos' _
   have hx' := abs_le.1 hx
@@ -220,13 +221,12 @@ theorem RegionS.near {R : RegionS} (hp : R.parts ≠ []) (h : R.OK) {A ρ : ℝ}
   obtain ⟨k, hk⟩ := mult_of_ge he hn hb1
   rw [hk] at hx ⊢
   obtain ⟨l1, l2⟩ := lane_of_mult hP e1 e2 hmg hx
-  have hU : ulpE KB = KB - 23 := by unfold ulpE; omega
   have hk' : k = N := by
     have a : (N - 1) * 2 ^ gridS R.C.P E dd < k * 2 ^ gridS R.C.P E dd := by omega
     have b : k * 2 ^ gridS R.C.P E dd < (N + 1) * 2 ^ gridS R.C.P E dd := by omega
     have a' := Nat.lt_of_mul_lt_mul_right a
     have b' := Nat.lt_of_mul_lt_mul_right b
     omega
-  refine ⟨by rw [hk', hU], hKB, hN1, hN2, hit.2 ?_⟩
+  refine ⟨by rw [hk'], hN2, hN1, hit.2 ?_⟩
   simp only [Bool.and_eq_true, Nat.ble_eq, pow2_eq]
   rw [← hk']; exact ⟨l1, l2⟩

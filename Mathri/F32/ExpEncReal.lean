@@ -1,6 +1,7 @@
 /-
 The enclosures of `Mathri.F32.ExpEnc`, proved: `expBase_enc` from the Taylor series of `e^x`,
-`expOK_sound` and `expListOK_sound` for the kernel checks.
+`exp2Base_enc` from squarings, and the soundness of the kernel checks for `e^q` and for
+`2^q = e^(log 2·q)` (`expOKQ_sound` and the others take the scale `l` of `e^(l·q)`).
 -/
 import Mathri.F32.ExpEnc
 import Mathri.F32.GeoReal
@@ -71,22 +72,22 @@ theorem le_powHi {Q : ℕ} :
 /-- The exponent of an enclosure. -/
 noncomputable def expArg (neg : Bool) (n : ℕ) : ℝ := (if neg then -1 else 1) * (n / 2 ^ 48)
 
-theorem exp_pow_base (n : ℕ) : Real.exp (1 / 2 ^ 48) ^ n = Real.exp (n / 2 ^ 48) := by
+theorem exp_pow_base (l : ℝ) (n : ℕ) : Real.exp (l / 2 ^ 48) ^ n = Real.exp (l * (n / 2 ^ 48)) := by
   rw [← Real.exp_nat_mul]; congr 1; ring
 
-theorem expOKQ_sound {Q bLo P : ℕ} {neg : Bool} {n kp kn lo hi : ℕ}
-    (hb : (bLo : ℝ) ≤ 2 ^ Q * Real.exp (1 / 2 ^ 48) ∧
-      2 ^ Q * Real.exp (1 / 2 ^ 48) ≤ ((bLo + 2 : ℕ) : ℝ))
+theorem expOKQ_sound {l : ℝ} {Q bLo P : ℕ} {neg : Bool} {n kp kn lo hi : ℕ}
+    (hb : (bLo : ℝ) ≤ 2 ^ Q * Real.exp (l / 2 ^ 48) ∧
+      2 ^ Q * Real.exp (l / 2 ^ 48) ≤ ((bLo + 2 : ℕ) : ℝ))
     (h : expOKQ Q bLo P neg n kp kn lo hi = true) :
-    (lo : ℝ) ≤ 2 ^ P * Real.exp (expArg neg n) * 2 ^ kn / 2 ^ kp ∧
-      2 ^ P * Real.exp (expArg neg n) * 2 ^ kn / 2 ^ kp ≤ (hi : ℝ) := by
+    (lo : ℝ) ≤ 2 ^ P * Real.exp (l * expArg neg n) * 2 ^ kn / 2 ^ kp ∧
+      2 ^ P * Real.exp (l * expArg neg n) * 2 ^ kn / 2 ^ kp ≤ (hi : ℝ) := by
   simp only [expOKQ, Bool.and_eq_true, Nat.blt_eq, Nat.ble_eq] at h
   obtain ⟨⟨hn, -⟩, hc⟩ := h
   set L0 := powLo Q 64 n bLo (2 ^ Q)
   set U0 := powHi Q 64 n (bLo + 2) (2 ^ Q)
-  set X := Real.exp (n / 2 ^ 48)
+  set X := Real.exp (l * (n / 2 ^ 48))
   have hX : 0 < X := Real.exp_pos _
-  have hβ : 0 ≤ Real.exp (1 / 2 ^ 48) := (Real.exp_pos _).le
+  have hβ : 0 ≤ Real.exp (l / 2 ^ 48) := (Real.exp_pos _).le
   have eL : (L0 : ℝ) ≤ 2 ^ Q * X := by
     have := powLo_le 64 n bLo (2 ^ Q) 1 _ zero_le_one hβ hb.1 (by push_cast; simp) hn
     rwa [one_mul, exp_pow_base] at this
@@ -102,8 +103,8 @@ theorem expOKQ_sound {Q bLo P : ℕ} {neg : Bool} {n kp kn lo hi : ℕ}
     obtain ⟨h1, h2⟩ := hc
     have h1' : (lo : ℝ) * U0 * 2 ^ kp ≤ 2 ^ (P + Q) * 2 ^ kn := by exact_mod_cast h1
     have h2' : (2 : ℝ) ^ (P + Q) * 2 ^ kn ≤ hi * L0 * 2 ^ kp := by exact_mod_cast h2
-    have eY : Real.exp (expArg true n) = X⁻¹ := by
-      simp only [expArg, ↓reduceIte, neg_one_mul, Real.exp_neg]; rfl
+    have eY : Real.exp (l * expArg true n) = X⁻¹ := by
+      simp only [expArg, ↓reduceIte, neg_one_mul, mul_neg, Real.exp_neg]; rfl
     rw [eY, hPQ] at *
     constructor
     · rw [le_div_iff₀ hp]
@@ -121,7 +122,7 @@ theorem expOKQ_sound {Q bLo P : ℕ} {neg : Bool} {n kp kn lo hi : ℕ}
   | false =>
     simp only [Bool.false_eq_true, ↓reduceIte, Bool.and_eq_true, Nat.ble_eq] at hc
     obtain ⟨h1, h2⟩ := hc
-    have eY : Real.exp (expArg false n) = X := by simp [expArg, X]
+    have eY : Real.exp (l * expArg false n) = X := by simp [expArg, X]
     rw [eY]
     constructor
     · have h1' : (lo : ℝ) * 2 ^ Q * 2 ^ kp ≤ L0 * 2 ^ P * 2 ^ kn := by exact_mod_cast h1
@@ -141,27 +142,27 @@ theorem expOKQ_sound {Q bLo P : ℕ} {neg : Bool} {n kp kn lo hi : ℕ}
           _ = _ := by ring
       exact le_of_mul_le_mul_right this hQ
 
-/-- The enclosure `L ≤ 2^Q·e^(n·2^-48) ≤ U` that `expLtQ` and `expGtQ` compute. -/
-theorem pow_enc {Q bLo n : ℕ}
-    (hb : (bLo : ℝ) ≤ 2 ^ Q * Real.exp (1 / 2 ^ 48) ∧
-      2 ^ Q * Real.exp (1 / 2 ^ 48) ≤ ((bLo + 2 : ℕ) : ℝ)) (hn : n < 2 ^ 64) :
-    (powLo Q 64 n bLo (2 ^ Q) : ℝ) ≤ 2 ^ Q * Real.exp (n / 2 ^ 48) ∧
-      2 ^ Q * Real.exp (n / 2 ^ 48) ≤ (powHi Q 64 n (bLo + 2) (2 ^ Q) : ℝ) := by
-  have hβ : 0 ≤ Real.exp (1 / 2 ^ 48) := (Real.exp_pos _).le
+/-- The enclosure `L ≤ 2^Q·e^(l·n·2^-48) ≤ U` that `expLtQ` and `expGtQ` compute. -/
+theorem pow_enc {l : ℝ} {Q bLo n : ℕ}
+    (hb : (bLo : ℝ) ≤ 2 ^ Q * Real.exp (l / 2 ^ 48) ∧
+      2 ^ Q * Real.exp (l / 2 ^ 48) ≤ ((bLo + 2 : ℕ) : ℝ)) (hn : n < 2 ^ 64) :
+    (powLo Q 64 n bLo (2 ^ Q) : ℝ) ≤ 2 ^ Q * Real.exp (l * (n / 2 ^ 48)) ∧
+      2 ^ Q * Real.exp (l * (n / 2 ^ 48)) ≤ (powHi Q 64 n (bLo + 2) (2 ^ Q) : ℝ) := by
+  have hβ : 0 ≤ Real.exp (l / 2 ^ 48) := (Real.exp_pos _).le
   constructor
   · have := powLo_le 64 n bLo (2 ^ Q) 1 _ zero_le_one hβ hb.1 (by push_cast; simp) hn
     rwa [one_mul, exp_pow_base] at this
   · have := le_powHi 64 n (bLo + 2) (2 ^ Q) 1 _ zero_le_one hβ hb.2 (by push_cast; simp) hn
     rwa [one_mul, exp_pow_base] at this
 
-theorem expLtQ_sound {Q bLo : ℕ} {neg : Bool} {n p q : ℕ}
-    (hb : (bLo : ℝ) ≤ 2 ^ Q * Real.exp (1 / 2 ^ 48) ∧
-      2 ^ Q * Real.exp (1 / 2 ^ 48) ≤ ((bLo + 2 : ℕ) : ℝ))
-    (h : expLtQ Q bLo neg n p q = true) : Real.exp (expArg neg n) < p / q := by
+theorem expLtQ_sound {l : ℝ} {Q bLo : ℕ} {neg : Bool} {n p q : ℕ}
+    (hb : (bLo : ℝ) ≤ 2 ^ Q * Real.exp (l / 2 ^ 48) ∧
+      2 ^ Q * Real.exp (l / 2 ^ 48) ≤ ((bLo + 2 : ℕ) : ℝ))
+    (h : expLtQ Q bLo neg n p q = true) : Real.exp (l * expArg neg n) < p / q := by
   simp only [expLtQ, Bool.and_eq_true, Nat.blt_eq] at h
   obtain ⟨⟨hn, hq⟩, hc⟩ := h
   obtain ⟨eL, eU⟩ := pow_enc hb hn
-  set X := Real.exp (n / 2 ^ 48)
+  set X := Real.exp (l * (n / 2 ^ 48))
   have hX : 0 < X := Real.exp_pos _
   have hQ : (0 : ℝ) < 2 ^ Q := by positivity
   have hq' : (0 : ℝ) < q := by exact_mod_cast hq
@@ -169,8 +170,8 @@ theorem expLtQ_sound {Q bLo : ℕ} {neg : Bool} {n p q : ℕ}
   | true =>
     simp only [↓reduceIte, Nat.blt_eq] at hc
     have hc' : (q : ℝ) * 2 ^ Q < p * powLo Q 64 n bLo (2 ^ Q) := by exact_mod_cast hc
-    have eY : Real.exp (expArg true n) = X⁻¹ := by
-      simp only [expArg, ↓reduceIte, neg_one_mul, Real.exp_neg]; rfl
+    have eY : Real.exp (l * expArg true n) = X⁻¹ := by
+      simp only [expArg, ↓reduceIte, neg_one_mul, mul_neg, Real.exp_neg]; rfl
     rw [eY, lt_div_iff₀ hq', inv_mul_lt_iff₀ hX]
     have hp0 : (0 : ℝ) ≤ p := Nat.cast_nonneg _
     have : (q : ℝ) * 2 ^ Q < X * p * 2 ^ Q := by
@@ -181,7 +182,7 @@ theorem expLtQ_sound {Q bLo : ℕ} {neg : Bool} {n p q : ℕ}
   | false =>
     simp only [Bool.false_eq_true, ↓reduceIte, Nat.blt_eq] at hc
     have hc' : (powHi Q 64 n (bLo + 2) (2 ^ Q) : ℝ) * q < p * 2 ^ Q := by exact_mod_cast hc
-    have eY : Real.exp (expArg false n) = X := by simp [expArg, X]
+    have eY : Real.exp (l * expArg false n) = X := by simp [expArg, X]
     rw [eY, lt_div_iff₀ hq']
     have : X * q * 2 ^ Q < p * 2 ^ Q := by
       calc X * q * 2 ^ Q = 2 ^ Q * X * q := by ring
@@ -189,14 +190,14 @@ theorem expLtQ_sound {Q bLo : ℕ} {neg : Bool} {n p q : ℕ}
         _ < _ := hc'
     exact lt_of_mul_lt_mul_right this hQ.le
 
-theorem expGtQ_sound {Q bLo : ℕ} {neg : Bool} {n p q : ℕ}
-    (hb : (bLo : ℝ) ≤ 2 ^ Q * Real.exp (1 / 2 ^ 48) ∧
-      2 ^ Q * Real.exp (1 / 2 ^ 48) ≤ ((bLo + 2 : ℕ) : ℝ))
-    (h : expGtQ Q bLo neg n p q = true) : (p : ℝ) / q < Real.exp (expArg neg n) := by
+theorem expGtQ_sound {l : ℝ} {Q bLo : ℕ} {neg : Bool} {n p q : ℕ}
+    (hb : (bLo : ℝ) ≤ 2 ^ Q * Real.exp (l / 2 ^ 48) ∧
+      2 ^ Q * Real.exp (l / 2 ^ 48) ≤ ((bLo + 2 : ℕ) : ℝ))
+    (h : expGtQ Q bLo neg n p q = true) : (p : ℝ) / q < Real.exp (l * expArg neg n) := by
   simp only [expGtQ, Bool.and_eq_true, Nat.blt_eq] at h
   obtain ⟨⟨hn, hq⟩, hc⟩ := h
   obtain ⟨eL, eU⟩ := pow_enc hb hn
-  set X := Real.exp (n / 2 ^ 48)
+  set X := Real.exp (l * (n / 2 ^ 48))
   have hX : 0 < X := Real.exp_pos _
   have hQ : (0 : ℝ) < 2 ^ Q := by positivity
   have hq' : (0 : ℝ) < q := by exact_mod_cast hq
@@ -205,8 +206,8 @@ theorem expGtQ_sound {Q bLo : ℕ} {neg : Bool} {n p q : ℕ}
   | true =>
     simp only [↓reduceIte, Nat.blt_eq] at hc
     have hc' : (p : ℝ) * powHi Q 64 n (bLo + 2) (2 ^ Q) < q * 2 ^ Q := by exact_mod_cast hc
-    have eY : Real.exp (expArg true n) = X⁻¹ := by
-      simp only [expArg, ↓reduceIte, neg_one_mul, Real.exp_neg]; rfl
+    have eY : Real.exp (l * expArg true n) = X⁻¹ := by
+      simp only [expArg, ↓reduceIte, neg_one_mul, mul_neg, Real.exp_neg]; rfl
     rw [eY, div_lt_iff₀ hq', ← div_eq_inv_mul, lt_div_iff₀ hX]
     have : (p : ℝ) * X * 2 ^ Q < q * 2 ^ Q := by
       calc (p : ℝ) * X * 2 ^ Q = p * (2 ^ Q * X) := by ring
@@ -216,7 +217,7 @@ theorem expGtQ_sound {Q bLo : ℕ} {neg : Bool} {n p q : ℕ}
   | false =>
     simp only [Bool.false_eq_true, ↓reduceIte, Nat.blt_eq] at hc
     have hc' : (p : ℝ) * 2 ^ Q < powLo Q 64 n bLo (2 ^ Q) * q := by exact_mod_cast hc
-    have eY : Real.exp (expArg false n) = X := by simp [expArg, X]
+    have eY : Real.exp (l * expArg false n) = X := by simp [expArg, X]
     rw [eY, div_lt_iff₀ hq']
     have : (p : ℝ) * 2 ^ Q < X * q * 2 ^ Q := by
       calc (p : ℝ) * 2 ^ Q < powLo Q 64 n bLo (2 ^ Q) * q := hc'
@@ -226,17 +227,19 @@ theorem expGtQ_sound {Q bLo : ℕ} {neg : Bool} {n p q : ℕ}
 
 /-- **A passing `expLt`**. -/
 theorem expLt_sound {neg : Bool} {n p q : ℕ} (h : expLt neg n p q = true) :
-    Real.exp (expArg neg n) < p / q := expLtQ_sound expBase_enc h
+    Real.exp (expArg neg n) < p / q := by
+  simpa using expLtQ_sound (l := 1) expBase_enc h
 
 /-- **A passing `expGt`**. -/
 theorem expGt_sound {neg : Bool} {n p q : ℕ} (h : expGt neg n p q = true) :
-    (p : ℝ) / q < Real.exp (expArg neg n) := expGtQ_sound expBase_enc h
+    (p : ℝ) / q < Real.exp (expArg neg n) := by
+  simpa using expGtQ_sound (l := 1) expBase_enc h
 
 /-- **A passing `expOK`**. -/
 theorem expOK_sound {P : ℕ} {neg : Bool} {n kp kn lo hi : ℕ} (h : expOK P neg n kp kn lo hi = true) :
     (lo : ℝ) ≤ 2 ^ P * Real.exp (expArg neg n) * 2 ^ kn / 2 ^ kp ∧
-      2 ^ P * Real.exp (expArg neg n) * 2 ^ kn / 2 ^ kp ≤ (hi : ℝ) :=
-  expOKQ_sound expBase_enc h
+      2 ^ P * Real.exp (expArg neg n) * 2 ^ kn / 2 ^ kp ≤ (hi : ℝ) := by
+  simpa using expOKQ_sound (l := 1) expBase_enc h
 
 theorem expListOK_sound {P : ℕ} : ∀ (n : ℕ) (cs ds : List ℕ), expListOK P n cs ds = true →
     cs.length = ds.length ∧ ∀ i (h : i < cs.length) (h' : i < ds.length),
@@ -260,5 +263,59 @@ theorem expListOK_sound {P : ℕ} : ∀ (n : ℕ) (cs ds : List ℕ), expListOK 
   | _, [], [], _ => ⟨rfl, fun i h => absurd h (by simp)⟩
   | _, [], _ :: _, h => by simp [expListOK] at h
   | _, _ :: _, [], h => by simp [expListOK] at h
+
+
+/-! ## Base 2 -/
+
+theorem exp2Base_enc :
+    (exp2BaseLo : ℝ) ≤ 2 ^ expQ * Real.exp (Real.log 2 / 2 ^ 48) ∧
+      2 ^ expQ * Real.exp (Real.log 2 / 2 ^ 48) ≤ ((exp2BaseLo + 2 : ℕ) : ℝ) := by
+  have h := encOK_sound exp2Base_ok
+  have e : encBase true ^ ((1 : ℝ) / 2 ^ 48) = Real.exp (Real.log 2 / 2 ^ 48) := by
+    rw [Real.rpow_def_of_pos (encBase_pos true)]; unfold encBase; simp only [↓reduceIte]
+    congr 1; ring
+  rw [e] at h; unfold expQ; exact h
+
+/-- `e^(log 2·q) = 2^q`. -/
+theorem exp_log2_mul (q : ℝ) : Real.exp (Real.log 2 * q) = (2 : ℝ) ^ q := by
+  rw [Real.rpow_def_of_pos (by norm_num)]
+
+/-- **A passing `exp2Lt`**. -/
+theorem exp2Lt_sound {neg : Bool} {n p q : ℕ} (h : exp2Lt neg n p q = true) :
+    Real.exp (Real.log 2 * expArg neg n) < p / q := expLtQ_sound exp2Base_enc h
+
+/-- **A passing `exp2Gt`**. -/
+theorem exp2Gt_sound {neg : Bool} {n p q : ℕ} (h : exp2Gt neg n p q = true) :
+    (p : ℝ) / q < Real.exp (Real.log 2 * expArg neg n) := expGtQ_sound exp2Base_enc h
+
+/-- **A passing `exp2OK`**. -/
+theorem exp2OK_sound {P : ℕ} {neg : Bool} {n kp kn lo hi : ℕ}
+    (h : exp2OK P neg n kp kn lo hi = true) :
+    (lo : ℝ) ≤ 2 ^ P * Real.exp (Real.log 2 * expArg neg n) * 2 ^ kn / 2 ^ kp ∧
+      2 ^ P * Real.exp (Real.log 2 * expArg neg n) * 2 ^ kn / 2 ^ kp ≤ (hi : ℝ) :=
+  expOKQ_sound exp2Base_enc h
+
+theorem exp2ListOK_sound {P : ℕ} : ∀ (n : ℕ) (cs ds : List ℕ), exp2ListOK P n cs ds = true →
+    cs.length = ds.length ∧ ∀ i (h : i < cs.length) (h' : i < ds.length),
+      (cs[i] : ℝ) ≤ 2 ^ P * Real.exp (Real.log 2 * (n / 2 ^ 48)) ^ 2 ^ i ∧
+      2 ^ P * Real.exp (Real.log 2 * (n / 2 ^ 48)) ^ 2 ^ i ≤ (ds[i] : ℝ)
+  | n, c :: cs, d :: ds, h => by
+    simp only [exp2ListOK, Bool.and_eq_true] at h
+    obtain ⟨he, hr⟩ := h
+    obtain ⟨hl, hrest⟩ := exp2ListOK_sound (2 * n) cs ds hr
+    refine ⟨by simp [hl], fun i h h' => ?_⟩
+    cases i with
+    | zero =>
+      have := exp2OK_sound he
+      simpa [expArg] using this
+    | succ i =>
+      simp only [List.getElem_cons_succ]
+      have := hrest i (by simpa using h) (by simpa using h')
+      have e : Real.exp (Real.log 2 * ((2 * n : ℕ) / 2 ^ 48)) ^ 2 ^ i = Real.exp (Real.log 2 * (n / 2 ^ 48)) ^ 2 ^ (i + 1) := by
+        rw [← Real.exp_nat_mul, ← Real.exp_nat_mul]; congr 1; push_cast; ring
+      rwa [e] at this
+  | _, [], [], _ => ⟨rfl, fun i h => absurd h (by simp)⟩
+  | _, [], _ :: _, h => by simp [exp2ListOK] at h
+  | _, _ :: _, [], h => by simp [exp2ListOK] at h
 
 end Mathri.F32

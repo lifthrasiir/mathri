@@ -72,7 +72,7 @@ theorem ok : region.OK where
 /-- Each excepted lane is near one input only, which is in `words`. -/
 theorem exc_ok : ∀ p ∈ region.exc, ∃ dd N E, region.nearOK (p.1 * 2 ^ 16 + p.2) dd N E = true ∧
     (region.nearHit (p.1 * 2 ^ 16 + p.2) dd N E = false ∨
-      (E + dd - 24) * 2 ^ 23 + (N - 2 ^ 23) ∈ words) := by
+      nearWord E dd N ∈ words) := by
   intro p hp
   simp only [region, exc, List.mem_cons, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl

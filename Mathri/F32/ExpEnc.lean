@@ -1,9 +1,10 @@
 /-
-Enclosures of `e^q` for dyadic `q = ±n·2^-48`, checked by Lean's kernel.
+Enclosures of `e^q` and `2^q` for dyadic `q = ±n·2^-48`, checked by Lean's kernel.
 
 `expBaseLo`: `2^Q·e^(2^-48)` within two units, from the Taylor series. `powLo` and
 `powHi` raise it to the `n`-th power by squarings in fixed point with `Q` fraction bits, rounding
-down and up; a negative exponent compares products. `expOK` asks that the given
+down and up; a negative exponent compares products. `exp2BaseLo` encloses `2^176·2^(2^-48)`
+instead, checked by squarings (`exp2Base_ok`), for the `exp2…` checks. `expOK` asks that the given
 `lo, hi` enclose `2^P·e^q·2^kn/2^kp`. The proofs are in `Mathri.F32.ExpEncReal`.
 -/
 import Mathri.F32.LaneGeo
@@ -69,5 +70,30 @@ def expListOK (P : ℕ) (n : ℕ) : List ℕ → List ℕ → Bool
   | c :: cs, d :: ds => expOK P false n 0 0 c d && expListOK P (2 * n) cs ds
   | [], [] => true
   | _, _ => false
+
+/-! ## Base 2 -/
+
+/-- `2^176·2^(2^-48)` lies in `[exp2BaseLo, exp2BaseLo + 2]` (`exp2Base_ok`). -/
+def exp2BaseLo : ℕ := 2 ^ 176 + 235865763225513584553970961454640748872
+
+/-- `lo ≤ 2^P·2^(±n·2^-48)·2^kn/2^kp ≤ hi`, with `-` when `neg`. -/
+def exp2OK (P : ℕ) (neg : Bool) (n kp kn lo hi : ℕ) : Bool :=
+  expOKQ expQ exp2BaseLo P neg n kp kn lo hi
+
+/-- `2^(±n·2^-48) < p/q`. -/
+def exp2Lt (neg : Bool) (n p q : ℕ) : Bool := expLtQ expQ exp2BaseLo neg n p q
+
+/-- `p/q < 2^(±n·2^-48)`. -/
+def exp2Gt (neg : Bool) (n p q : ℕ) : Bool := expGtQ expQ exp2BaseLo neg n p q
+
+/-- `exp2OK` for the list of `2^(2^i·n·2^-48)`, `i = 0, 1, …`. -/
+def exp2ListOK (P : ℕ) (n : ℕ) : List ℕ → List ℕ → Bool
+  | c :: cs, d :: ds => exp2OK P false n 0 0 c d && exp2ListOK P (2 * n) cs ds
+  | [], [] => true
+  | _, _ => false
+
+/-- The enclosure of `exp2BaseLo`, by 48 squarings at 240 bits. -/
+theorem exp2Base_ok : encOK 176 240 true 48 exp2BaseLo (exp2BaseLo + 2) = true := by
+  decide +kernel
 
 end Mathri.F32

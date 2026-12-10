@@ -204,6 +204,37 @@ theorem val_of_word (x : Binary32) (hfin : ExecFloat.Binary.isFinite x = true)
   rw [hv, model_toReal_normal m hfin' (by rw [hE]; exact he), hs, hE, hF]
   by_cases h : m.bits.toNat / 2 ^ 31 = 1 <;> simp only [h, decide_true, decide_false, ite_true, ite_false, Bool.false_eq_true]
 
+/-- A word with a zero exponent field is a subnormal or a zero. -/
+theorem model_toReal_sub (x : Model fmt) (he : x.expField = 0) :
+    x.toReal = (if x.signBit then -1 else 1) * (x.fracField : ℝ) * (2 : ℝ) ^ (-149 : ℤ) := by
+  have h255 : fmt.expAllOnesNat = 255 := by decide
+  have hms : FloatFormat.ieeeMinSubnormalExponent fmt = -149 := by decide
+  rw [Model.toReal_eq, Model.toDyadic?, if_pos fmt_ieee, Model.ieeeToDyadic?]
+  have hc : (Model.IEEE.isNaN x || Model.IEEE.isInfinite x) = false := by
+    simp only [Model.IEEE.isNaN, Model.IEEE.isInfinite, h255, he]; simp
+  rw [hc]
+  simp only [Bool.false_eq_true, ite_false, he, hms, beq_self_eq_true, ite_true]
+  cases hz : (x.fracField == 0)
+  · simp only [Bool.false_eq_true, ite_false]
+    rw [Model.Dyadic.toReal_mk]
+    simp [bpow, binaryRadix, Radix.toReal]
+  · have : x.fracField = 0 := by simpa using hz
+    simp only [ite_true, this]
+    rw [Model.Dyadic.toReal_mk]
+    simp
+
+/-- The value of a word with a zero exponent field. -/
+theorem val_of_word_sub (x : Binary32) (he : ExecFloat.Binary.toNatBits x / 2 ^ 23 % 256 = 0) :
+    val x = (if ExecFloat.Binary.toNatBits x / 2 ^ 31 = 1 then -1 else 1) *
+      ((ExecFloat.Binary.toNatBits x % 2 ^ 23 : ℕ) : ℝ) * (2 : ℝ) ^ (-149 : ℤ) := by
+  obtain ⟨m, hm⟩ : ∃ m : Model fmt, ExecFloat.Binary.toModel x = m := ⟨_, rfl⟩
+  have hb : ExecFloat.Binary.toNatBits x = m.bits.toNat := by rw [← hm]; rfl
+  have hv : val x = m.toReal := by rw [← hm]; rfl
+  obtain ⟨hs, hE, hF⟩ := fields_of_word m
+  rw [hb] at he ⊢
+  rw [hv, model_toReal_sub m (by rw [hE]; exact he), hs, hF]
+  by_cases h : m.bits.toNat / 2 ^ 31 = 1 <;> simp only [h, decide_true, decide_false, ite_true, ite_false, Bool.false_eq_true]
+
 /-- A finite word does not have the all-ones exponent field. -/
 theorem expField_ne_255 (x : Binary32) (hfin : ExecFloat.Binary.isFinite x = true) :
     ExecFloat.Binary.toNatBits x / 2 ^ 23 % 256 ≠ 255 := by

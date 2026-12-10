@@ -18,7 +18,8 @@ open Mathri.F32
 
 /-- The value `xn / xd` of a positive normal binary32 word. -/
 def wordQ (w : ℕ) : ℕ × ℕ :=
-  if 150 ≤ w / 2 ^ 23 % 256 then ((2 ^ 23 + w % 2 ^ 23) * 2 ^ (w / 2 ^ 23 % 256 - 150), 1)
+  if w / 2 ^ 23 % 256 = 0 then (w % 2 ^ 23, 2 ^ 149)
+  else if 150 ≤ w / 2 ^ 23 % 256 then ((2 ^ 23 + w % 2 ^ 23) * 2 ^ (w / 2 ^ 23 % 256 - 150), 1)
   else (2 ^ 23 + w % 2 ^ 23, 2 ^ (150 - w / 2 ^ 23 % 256))
 
 /-- The midpoint below `Ng·2^(kk-47)`, `2^23 ≤ Ng < 2^24`, in units of `2^-48`: half an ulp below,
@@ -30,13 +31,15 @@ def cellLo (Ng kk : ℕ) : ℕ :=
 def cellHi (Ng kk : ℕ) : ℕ := (2 * Ng + 1) * 2 ^ kk
 
 /-- `log(xn/xd) ± t`, `0 ≤ t ≤ bn/bd`, lie strictly between the midpoints around `Ng·2^(kk-47)`,
-or around `-Ng·2^(kk-47)` when `neg`. -/
-def cellOK (neg : Bool) (Ng kk xn xd bn bd : ℕ) : Bool :=
+or around `-Ng·2^(kk-47)` when `neg`; `log2` in place of `log` when `two` (used by
+`Mathri.Log2.F32.CR`). -/
+def cellOK (two neg : Bool) (Ng kk xn xd bn bd : ℕ) : Bool :=
   Nat.ble (2 ^ 23) Ng && Nat.blt Ng (2 ^ 24) && Nat.ble 1 kk && Nat.ble (2 * bn) bd &&
     Nat.blt 0 xd &&
-    expLt neg (if neg then cellHi Ng kk else cellLo Ng kk) (xn * (bd * bd))
+    (if two then exp2Lt else expLt) neg (if neg then cellHi Ng kk else cellLo Ng kk) (xn * (bd * bd))
       (xd * (bd * bd + bn * bd + bn * bn)) &&
-    expGt neg (if neg then cellLo Ng kk else cellHi Ng kk) (xn * bd) (xd * (bd - bn))
+    (if two then exp2Gt else expGt) neg (if neg then cellLo Ng kk else cellHi Ng kk) (xn * bd)
+      (xd * (bd - bn))
 
 /-- The word of `±Ng·2^(kk-47)`. -/
 def cellWord (neg : Bool) (Ng kk : ℕ) : ℕ :=
@@ -46,11 +49,12 @@ def cellWord (neg : Bool) (Ng kk : ℕ) : ℕ :=
 def cellQ (neg : Bool) (Ng kk : ℕ) : ℚ := (if neg then -1 else 1) * Ng * 2 ^ kk / 2 ^ 47
 
 /-- The word `w` is finite with the value `wordQ w`. -/
-def wordOK (w : ℕ) : Bool := Mathri.Sin.decodes w ((wordQ w).1 / (wordQ w).2 : ℚ)
+def wordOK (w : ℕ) : Bool :=
+  Mathri.Sin.decodes w ((wordQ w).1 / (wordQ w).2 : ℚ) && Nat.blt 0 (wordQ w).1
 
 /-- A hard case `(w, neg, Ng, kk)`: `log x` lies in the cell of its listed result. -/
 def hardCellOK (c : ℕ × Bool × ℕ × ℕ) : Bool :=
-  wordOK c.1 && cellOK c.2.1 c.2.2.1 c.2.2.2 (wordQ c.1).1 (wordQ c.1).2 0 1 &&
+  wordOK c.1 && cellOK false c.2.1 c.2.2.1 c.2.2.2 (wordQ c.1).1 (wordQ c.1).2 0 1 &&
     Mathri.TMD.logfHard.lookup c.1 == some (cellWord c.2.1 c.2.2.1 c.2.2.2) &&
     Mathri.Sin.decodes (cellWord c.2.1 c.2.2.1 c.2.2.2) (cellQ c.2.1 c.2.2.1 c.2.2.2) &&
     Nat.ble c.2.2.2 30
@@ -59,7 +63,7 @@ def hardCellOK (c : ℕ × Bool × ℕ × ℕ) : Bool :=
 and `|log x| < (Ng + 1)·2^(kk-47)`. -/
 def goodCellOK (c : ℕ × Bool × ℕ × ℕ × ℕ) : Bool :=
   wordOK c.1 && Nat.ble c.2.2.2.1 30 && (c.2.2.2.2 == 9 || c.2.2.2.2 == 4 && Nat.ble 20 c.2.2.2.1) &&
-    cellOK c.2.1 c.2.2.1 c.2.2.2.1 (wordQ c.1).1 (wordQ c.1).2 (c.2.2.2.2 * (c.2.2.1 + 1))
+    cellOK false c.2.1 c.2.2.1 c.2.2.2.1 (wordQ c.1).1 (wordQ c.1).2 (c.2.2.2.2 * (c.2.2.1 + 1))
       (2 ^ (100 - c.2.2.2.1))
 
 /-- The margin `K` of the lane checks of the output binade `2^(k-24)`, against `M = 82 - k`:

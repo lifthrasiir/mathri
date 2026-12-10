@@ -83,15 +83,15 @@ structure LogOK (R : RegionS) (neg : Bool) (k q0 kp kn : ℕ) : Prop where
   E0 : R.E0 + kn = 150 + kp
   exc : ∀ p ∈ R.exc, ∃ dd N E, R.nearOK (p.1 * 2 ^ 16 + p.2) dd N E = true ∧
     (R.nearHit (p.1 * 2 ^ 16 + p.2) dd N E = false ∨
-      listed ((E + dd - 24) * 2 ^ 23 + (N - 2 ^ 23)) = true)
+      listed (nearWord E dd N) = true)
 
 theorem exc_of {R : RegionS} {ws : List ℕ}
     (h : ∀ p ∈ R.exc, ∃ dd N E, R.nearOK (p.1 * 2 ^ 16 + p.2) dd N E = true ∧
-      (R.nearHit (p.1 * 2 ^ 16 + p.2) dd N E = false ∨ (E + dd - 24) * 2 ^ 23 + (N - 2 ^ 23) ∈ ws))
+      (R.nearHit (p.1 * 2 ^ 16 + p.2) dd N E = false ∨ nearWord E dd N ∈ ws))
     (hw : ws.all listed = true) :
     ∀ p ∈ R.exc, ∃ dd N E, R.nearOK (p.1 * 2 ^ 16 + p.2) dd N E = true ∧
       (R.nearHit (p.1 * 2 ^ 16 + p.2) dd N E = false ∨
-        listed ((E + dd - 24) * 2 ^ 23 + (N - 2 ^ 23)) = true) := by
+        listed (nearWord E dd N) = true) := by
   intro p hp
   obtain ⟨dd, N, E, h1, h2⟩ := h p hp
   exact ⟨dd, N, E, h1, h2.imp_right (List.all_eq_true.1 hw _)⟩

@@ -78,6 +78,11 @@ def val(w):
     return s * Decimal((1 << 23) + F) * Decimal(2) ** (E - 150)
 
 
+def near_word(E, dd, N):
+    """`nearWord`: the binary32 word of `N·2^s` of `nearS`."""
+    return (E + dd - 24 << 23) + N - (1 << 23) if E + dd >= 25 else N
+
+
 def near(d, J):
     """(dd, N, E, word, hit) of an excepted lane, as `nearS` and `nearHit` check them."""
     lo, hi, E = lane(d, J)
@@ -87,9 +92,9 @@ def near(d, J):
             s = grid(E, dd)
             Nn = (hi + mg) >> s
             assert (Nn - 1) * (1 << s) + mg < lo and hi + mg < (Nn + 1) << s, "two points near a lane"
-            assert 1 << 23 <= Nn < 1 << 24 and E + dd >= 25 and dd <= 2
+            assert Nn < 1 << 24 and (E + dd < 25 or Nn >= 1 << 23) and dd <= 2
             hit = lo <= (Nn << s) + mg and Nn << s <= hi + mg
-            return dd, Nn, E, (E + dd - 24 << 23) + Nn - (1 << 23), hit
+            return dd, Nn, E, near_word(E, dd, Nn), hit
     raise ValueError("lane straddles a binade")
 
 
@@ -158,7 +163,7 @@ def emit(fam, d, exc):
     out.append(f"def rLo : ℕ := {d['R'][0]}\n\ndef rHi : ℕ := {d['R'][1]}\n")
     out.append(f"/-- The excepted lanes, as (block, lane). -/\ndef exc : List (ℕ × ℕ) := "
                f"{lst(f'({b}, {l})' for b, l, *_ in exc)}\n")
-    words = [(E + dd - 24 << 23) + Nn - (1 << 23) for _, _, dd, Nn, E, hit in exc if hit]
+    words = [near_word(E, dd, Nn) for _, _, dd, Nn, E, hit in exc if hit]
     out.append(f"/-- The inputs near an excepted lane, checked in `Mathri.Log.F32.CR.Cert`. -/\n"
                f"def words : List ℕ := {lst(f'0x{w:08x}' for w in words)}\n")
     parts = [(b0, min(PART, d["nb"] - b0)) for b0 in range(0, d["nb"], PART)]
@@ -208,7 +213,7 @@ def region : RegionS where
     out.append(f"""/-- Each excepted lane is near one input only, which is in `words`. -/
 theorem exc_ok : ∀ p ∈ region.exc, ∃ dd N E, region.nearOK (p.1 * 2 ^ {L} + p.2) dd N E = true ∧
     (region.nearHit (p.1 * 2 ^ {L} + p.2) dd N E = false ∨
-      (E + dd - 24) * 2 ^ 23 + (N - 2 ^ 23) ∈ words) := by
+      nearWord E dd N ∈ words) := by
 {body}
 """)
     out.append(f"end Mathri.Log.F32.CR.Cert.{name}\n")
@@ -313,15 +318,15 @@ structure LogOK (R : RegionS) (neg : Bool) (k q0 kp kn : ℕ) : Prop where
   E0 : R.E0 + kn = 150 + kp
   exc : ∀ p ∈ R.exc, ∃ dd N E, R.nearOK (p.1 * 2 ^ {L} + p.2) dd N E = true ∧
     (R.nearHit (p.1 * 2 ^ {L} + p.2) dd N E = false ∨
-      listed ((E + dd - 24) * 2 ^ 23 + (N - 2 ^ 23)) = true)
+      listed (nearWord E dd N) = true)
 
 theorem exc_of {{R : RegionS}} {{ws : List ℕ}}
     (h : ∀ p ∈ R.exc, ∃ dd N E, R.nearOK (p.1 * 2 ^ {L} + p.2) dd N E = true ∧
-      (R.nearHit (p.1 * 2 ^ {L} + p.2) dd N E = false ∨ (E + dd - 24) * 2 ^ 23 + (N - 2 ^ 23) ∈ ws))
+      (R.nearHit (p.1 * 2 ^ {L} + p.2) dd N E = false ∨ nearWord E dd N ∈ ws))
     (hw : ws.all listed = true) :
     ∀ p ∈ R.exc, ∃ dd N E, R.nearOK (p.1 * 2 ^ {L} + p.2) dd N E = true ∧
       (R.nearHit (p.1 * 2 ^ {L} + p.2) dd N E = false ∨
-        listed ((E + dd - 24) * 2 ^ 23 + (N - 2 ^ 23)) = true) := by
+        listed (nearWord E dd N) = true) := by
   intro p hp
   obtain ⟨dd, N, E, h1, h2⟩ := h p hp
   exact ⟨dd, N, E, h1, h2.imp_right (List.all_eq_true.1 hw _)⟩

@@ -108,18 +108,23 @@ def hardS (P L : Nat) (cLo cHi : List Nat) (aLo aHi E0 rLo rHi : Nat) (j dd N E 
     sepN (gridS P E dd) hi 0 == N
 
 /-- Lane `j` of a check of points (`pt`), excepted: within the margin `mg`, the only point of
-the grid of binade `dd` (block exponent `E`) near it is `N·2^s`, `2^23 ≤ N < 2^24`, and the
-binade is normal. -/
+the grid of binade `dd` (block exponent `E`) near it is `N·2^s`, `N < 2^24`, with `2^23 ≤ N` when
+the binade is normal (`25 ≤ E + dd`). Its binary32 word is `nearWord E dd N`. -/
 def nearS (P L K M : Nat) (cLo cHi : List Nat) (aLo aHi E0 rLo rHi : Nat) (j dd N E : Nat) : Bool :=
   let st := chainS P rLo rHi (j / 2 ^ L) (aLo, aHi, E0)
   let lo := laneLo P cLo st (j % 2 ^ L)
   let hi := laneHi P cHi st (j % 2 ^ L)
   let mg := cl M hi K
   let s := gridS P E dd
-  Nat.beq st.2.2 E && Nat.ble dd 2 && Nat.ble 25 (E + dd) && Nat.ble 26 P &&
+  Nat.beq st.2.2 E && Nat.ble dd 2 && Nat.ble 26 P &&
     Nat.ble (pow2 (P + dd - 1) + mg) lo && Nat.blt (hi + mg) (pow2 (P + dd)) &&
-    Nat.ble (pow2 23) N && Nat.blt N (pow2 24) &&
+    (Nat.blt (E + dd) 25 || Nat.ble (pow2 23) N) && Nat.blt N (pow2 24) &&
     Nat.blt ((N - 1) * pow2 s + mg) lo && Nat.blt (hi + mg) ((N + 1) * pow2 s)
+
+/-- The binary32 word of the point `N·2^s` of `nearS`: normal with biased exponent `E + dd - 24`, or
+`N·2^-149` (subnormal, or the least normal binade). -/
+def nearWord (E dd N : Nat) : Nat :=
+  if 25 ≤ E + dd then (E + dd - 24) * 2 ^ 23 + (N - 2 ^ 23) else N
 
 /-- Whether `N·2^s` of `nearS` lies within the margin of lane `j` at all: a lane of the binade
 `[2, 4)` may be flagged by a point of the finer grid of `[1, 2)` that is no binary32 number. -/

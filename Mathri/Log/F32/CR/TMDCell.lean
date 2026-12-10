@@ -92,18 +92,52 @@ theorem exp_le_sq (t : ℝ) (h0 : 0 ≤ t) (h1 : t ≤ 1) : Real.exp t ≤ 1 + t
   have := abs_le.1 (Real.abs_exp_sub_one_sub_id_le (x := t) (by rw [abs_of_nonneg h0]; exact h1))
   linarith only [this.2]
 
-/-- **The direct check of one input**: `log x ± t`, `0 ≤ t ≤ bn/bd`, lie strictly between the
-midpoints of its cell. -/
-theorem cellOK_sound {neg : Bool} {Ng kk xn xd bn bd : ℕ} (h : cellOK neg Ng kk xn xd bn bd = true)
-    {t : ℝ} (ht0 : 0 ≤ t) (ht : t ≤ (bn : ℝ) / bd) :
-    expArg neg (if neg then cellHi Ng kk else cellLo Ng kk) < Real.log ((xn : ℝ) / xd) - t ∧
-      Real.log ((xn : ℝ) / xd) + t < expArg neg (if neg then cellLo Ng kk else cellHi Ng kk) := by
+/-- The scale of the logarithm of a cell check: `log x / lam two` is `log x` or `log2 x`. -/
+noncomputable def lam (two : Bool) : ℝ := if two then Real.log 2 else 1
+
+theorem lam_pos (two : Bool) : 0 < lam two := by
+  unfold lam; split
+  · exact Real.log_pos one_lt_two
+  · exact one_pos
+
+theorem lam_le_one (two : Bool) : lam two ≤ 1 := by
+  unfold lam; split
+  · have := Real.log_two_lt_d9; linarith only [this]
+  · exact le_rfl
+
+/-- **The direct check of one input**: `log x ± t` (or `log2 x ± t`), `0 ≤ t ≤ bn/bd`, lie strictly
+between the midpoints of its cell. -/
+theorem cellOK_sound {two neg : Bool} {Ng kk xn xd bn bd : ℕ}
+    (h : cellOK two neg Ng kk xn xd bn bd = true) {t : ℝ} (ht0 : 0 ≤ t) (ht : t ≤ (bn : ℝ) / bd) :
+    expArg neg (if neg then cellHi Ng kk else cellLo Ng kk) <
+        Real.log ((xn : ℝ) / xd) / lam two - t ∧
+      Real.log ((xn : ℝ) / xd) / lam two + t <
+        expArg neg (if neg then cellLo Ng kk else cellHi Ng kk) := by
   simp only [cellOK, Bool.and_eq_true, Nat.ble_eq, Nat.blt_eq] at h
   obtain ⟨⟨⟨⟨⟨⟨-, -⟩, -⟩, hb⟩, hxd⟩, hlt⟩, hgt⟩ := h
-  have l := expLt_sound hlt
-  have g := expGt_sound hgt
-  set lo := expArg neg (if neg then cellHi Ng kk else cellLo Ng kk)
-  set hi := expArg neg (if neg then cellLo Ng kk else cellHi Ng kk)
+  set lo' := expArg neg (if neg then cellHi Ng kk else cellLo Ng kk)
+  set hi' := expArg neg (if neg then cellLo Ng kk else cellHi Ng kk)
+  have hl0 := lam_pos two
+  have hl1 := lam_le_one two
+  have l : Real.exp (lam two * lo') <
+      ((xn * (bd * bd) : ℕ) : ℝ) / ((xd * (bd * bd + bn * bd + bn * bn) : ℕ) : ℝ) := by
+    cases two
+    · simpa [lam] using expLt_sound hlt
+    · simpa [lam] using exp2Lt_sound hlt
+  have g : ((xn * bd : ℕ) : ℝ) / ((xd * (bd - bn) : ℕ) : ℝ) < Real.exp (lam two * hi') := by
+    cases two
+    · simpa [lam] using expGt_sound hgt
+    · simpa [lam] using exp2Gt_sound hgt
+  suffices hs : lam two * lo' < Real.log ((xn : ℝ) / xd) - lam two * t ∧
+      Real.log ((xn : ℝ) / xd) + lam two * t < lam two * hi' by
+    constructor
+    · rw [lt_sub_iff_add_lt, lt_div_iff₀ hl0]; linarith only [hs.1]
+    · rw [← lt_sub_iff_add_lt, div_lt_iff₀ hl0]; linarith only [hs.2]
+  have ht' : lam two * t ≤ t := by nlinarith only [ht0, hl1]
+  have ht0' : 0 ≤ lam two * t := by positivity
+  generalize lam two * t = t' at ht' ht0' ⊢
+  set lo := lam two * lo'
+  set hi := lam two * hi'
   set x : ℝ := (xn : ℝ) / xd
   have hxd' : (0 : ℝ) < xd := by exact_mod_cast hxd
   have hb' : 2 * (bn : ℝ) ≤ bd := by exact_mod_cast hb
@@ -140,21 +174,22 @@ theorem cellOK_sound {neg : Bool} {Ng kk xn xd bn bd : ℕ} (h : cellOK neg Ng k
   constructor
   · rw [lt_sub_iff_add_lt, Real.lt_log_iff_exp_lt hx, Real.exp_add]
     rw [lt_div_iff₀ hB2] at l
-    calc Real.exp lo * Real.exp t ≤ Real.exp lo * (1 + t + t ^ 2) := by
-          gcongr; exact exp_le_sq t ht0 (by linarith only [ht, hB, hB0])
-      _ ≤ Real.exp lo * (1 + B + B ^ 2) := by gcongr
+    calc Real.exp lo * Real.exp t' ≤ Real.exp lo * (1 + t' + t' ^ 2) := by
+          gcongr; exact exp_le_sq t' ht0' (by linarith only [ht, ht', hB, hB0])
+      _ ≤ Real.exp lo * (1 + B + B ^ 2) := by gcongr <;> linarith only [ht, ht']
       _ < x := l
   · rw [← lt_sub_iff_add_lt, Real.log_lt_iff_lt_exp hx, sub_eq_add_neg, Real.exp_add]
     rw [div_lt_iff₀ h1B] at g
     calc x < Real.exp hi * (1 - B) := g
-      _ ≤ Real.exp hi * (1 - t) := by gcongr
-      _ ≤ Real.exp hi * Real.exp (-t) := by
-          gcongr; linarith only [Real.add_one_le_exp (-t)]
+      _ ≤ Real.exp hi * (1 - t') := by gcongr; linarith only [ht, ht']
+      _ ≤ Real.exp hi * Real.exp (-t') := by
+          gcongr; linarith only [Real.add_one_le_exp (-t')]
 
 /-- `log x` lies in the cell of `±Ng·2^(kk-47)`, with room `t`: both ends round to it. -/
-theorem round_of_cell {neg : Bool} {Ng kk xn xd bn bd : ℕ} (h : cellOK neg Ng kk xn xd bn bd = true)
-    {t : ℝ} (ht0 : 0 ≤ t) (ht : t ≤ (bn : ℝ) / bd) {z : ℝ}
-    (hz : z = Real.log ((xn : ℝ) / xd) - t ∨ z = Real.log ((xn : ℝ) / xd) + t) :
+theorem round_of_cell {two neg : Bool} {Ng kk xn xd bn bd : ℕ}
+    (h : cellOK two neg Ng kk xn xd bn bd = true) {t : ℝ} (ht0 : 0 ≤ t) (ht : t ≤ (bn : ℝ) / bd)
+    {z : ℝ} (hz : z = Real.log ((xn : ℝ) / xd) / lam two - t ∨
+      z = Real.log ((xn : ℝ) / xd) / lam two + t) :
     Model.roundAt fmt z = (if neg then -1 else 1) * (Ng * 2 ^ ((kk : ℤ) - 47)) := by
   have hc := cellOK_sound h ht0 ht
   have h' := h
@@ -177,7 +212,8 @@ theorem round_of_cell {neg : Bool} {Ng kk xn xd bn bd : ℕ} (h : cellOK neg Ng 
 theorem val_wordOK {w : ℕ} (h : wordOK w = true) :
     Fin32 (ExecFloat.Binary.ofNatBits w : Binary32) ∧
       val (ExecFloat.Binary.ofNatBits w : Binary32) = ((wordQ w).1 : ℝ) / (wordQ w).2 := by
-  have := Mathri.Sin.of_decodes h
+  simp only [wordOK, Bool.and_eq_true] at h
+  have := Mathri.Sin.of_decodes h.1
   refine ⟨this.1, ?_⟩; rw [this.2]; push_cast; rfl
 
 /-- **A hard case**, checked directly: `RN(log x)` is the listed word. -/
@@ -190,7 +226,7 @@ theorem hard_cell {c : ℕ × Bool × ℕ × ℕ} (h : hardCellOK c = true) {y :
   obtain ⟨⟨⟨⟨hw, hc⟩, hl⟩, hd⟩, hk⟩ := h
   have hy' : y = cellWord neg Ng kk := Option.some.inj (hy.symm.trans hl)
   rw [hy', (val_wordOK hw).2, (Mathri.Sin.of_decodes hd).2,
-    round_of_cell hc le_rfl (by simp) (Or.inl (by ring))]
+    round_of_cell hc le_rfl (by simp) (Or.inl (by simp [lam]))]
   unfold cellQ; push_cast
   rw [zpow_sub₀ (by norm_num), zpow_natCast]; split_ifs <;> ring
 
@@ -231,8 +267,10 @@ theorem abs_log_cell {neg : Bool} {Ng kk : ℕ} {y : ℝ}
     simp only [↓reduceIte, expArg, neg_one_mul] at h
     rw [abs_of_neg (by linarith only [h.2, h0])]; constructor <;> linarith only [h.1, h.2]
 
-theorem wordQ_pos (w : ℕ) : 0 < (wordQ w).1 ∧ 0 < (wordQ w).2 := by
-  unfold wordQ; split_ifs <;> exact ⟨by positivity, by positivity⟩
+theorem wordQ_pos {w : ℕ} (h : wordOK w = true) : 0 < (wordQ w).1 ∧ 0 < (wordQ w).2 := by
+  simp only [wordOK, Bool.and_eq_true, Nat.blt_eq] at h
+  refine ⟨h.2, ?_⟩
+  unfold wordQ; split_ifs <;> positivity
 
 /-- **Any other input near an excepted lane**, checked directly. -/
 theorem good_cell {c : ℕ × Bool × ℕ × ℕ × ℕ} (h : goodCellOK c = true) :
@@ -243,10 +281,10 @@ theorem good_cell {c : ℕ × Bool × ℕ × ℕ × ℕ} (h : goodCellOK c = tru
   rw [Good, (val_wordOK hw).2]
   set x : ℝ := ((wordQ w).1 : ℝ) / (wordQ w).2
   have hx : 0 < x := by
-    obtain ⟨a, b⟩ := wordQ_pos w
+    obtain ⟨a, b⟩ := wordQ_pos hw
     exact div_pos (by exact_mod_cast a) (by exact_mod_cast b)
   have h0 := cellOK_sound hc le_rfl (by positivity)
-  simp only [sub_zero, add_zero] at h0
+  simp only [sub_zero, add_zero, lam, Bool.false_eq_true, ↓reduceIte, div_one] at h0
   obtain ⟨hA1, hA2⟩ := abs_log_cell h0
   have h' := hc
   simp only [cellOK, Bool.and_eq_true, Nat.ble_eq, Nat.blt_eq] at h'
@@ -280,6 +318,6 @@ theorem good_cell {c : ℕ × Bool × ℕ × ℕ × ℕ} (h : goodCellOK c = tru
       _ = _ := by
           rw [← e]; push_cast; field_simp
   have hb0 : 0 ≤ logfB x := by unfold logfB; positivity
-  rw [round_of_cell hc hb0 hb (Or.inl rfl), round_of_cell hc hb0 hb (Or.inr rfl)]
+  rw [round_of_cell hc hb0 hb (Or.inl (by simp [lam, x])), round_of_cell hc hb0 hb (Or.inr (by simp [lam, x]))]
 
 end Mathri.Log.F32.CR
