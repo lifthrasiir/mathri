@@ -26,51 +26,53 @@ The programs keep their own names, `mathri_<func>_<prec>` with `<prec>` the prov
 
 ## Functions
 
-| Function | System libm | Correctly Rounded | Faithfully Rounded |
-|----------|-------------|-------------------|--------------------|
-| **[`sinf`](docs/sinf.md)** | 10.1 / 3.4 | 11.5 / 2.0 | 11.6 / 2.3 |
-| **[`cosf`](docs/cosf.md)** | 11.0 / 3.7 | 11.5 / 2.2 | 11.6 / 2.2 |
-| **[`tanf`](docs/tanf.md)** | 13.6 / 3.7 | 16.6 / 5.0 | 15.0 / 2.5 |
-| **[`sinpif`](docs/pif.md)** | 10.4 / 3.9 | 14.9 / 2.7 | 14.3 / 1.5 |
-| **[`cospif`](docs/pif.md)** | 10.5 / 3.9 | 13.5 / 2.8 | 12.1 / 1.5 |
-| **[`tanpif`](docs/pif.md)** | 11.6 / 3.8 | 17.9 / 2.7 | 17.6 / 2.0 |
-| **[`exp2f`](docs/exp2f.md)** | 7.9 / 1.1 | 12.5 / 2.3 | 11.9 / 2.0 |
-| **[`expf`](docs/expf.md)** | 8.1 / 1.1 | 13.5 / 2.5 | 13.2 / 2.2 |
-| **[`log2f`](docs/log2f.md)** | 9.5 / 1.4 | 16.6 / 2.5 | 9.9 / 1.7 |
-| **[`logf`](docs/logf.md)** | 7.9 / 1.5 | 17.3 / 3.2 | 10.8 / 2.0 |
-| **[`hypotf`](docs/hypotf.md)** | 7.0 / 1.0 | 7.9 / 1.0 | 7.9 / 1.0 |
-| **[`atanf`](docs/atanf.md)** | 11.9 / 3.9 | 21.0 / 4.2 | 21.3 / 3.6 |
-| **[`asinf`](docs/atanf.md)** | 10.8 / 3.8 | 26.9 / 5.2 | 24.0 / 3.5 |
-| **[`acosf`](docs/atanf.md)** | 10.9 / 4.0 | 26.7 / 5.6 | 23.6 / 3.2 |
-| **[`atan2f`](docs/atan2f.md)** | 16.2 / 5.5 | 27.7 / 7.3 | 26.3 / 6.9 |
-| **[`sinhf`](docs/sinhf.md)** |  |  |  |
-| **[`coshf`](docs/sinhf.md)** |  |  |  |
-| **[`tanhf`](docs/sinhf.md)** |  |  |  |
-| **[`asinhf`](docs/asinhf.md)** |  |  |  |
-| **[`acoshf`](docs/asinhf.md)** |  |  |  |
-| **[`atanhf`](docs/asinhf.md)** |  |  |  |
-| **[`sin`](docs/sin.md)** | 16.1 / 4.2 | 16.7 / 5.4 | 10.2 / 2.7 |
-| **[`cos`](docs/cos.md)** | 16.5 / 4.4 | 16.9 / 5.5 | 10.9 / 3.5 |
-| **[`tan`](docs/tan.md)** | 18.4 / 4.4 | 31.7 / 17.9 | 17.7 / 7.0 |
-| **[`sinpi`](docs/pi.md)** | 11.5 / 3.8 | 20.7 / 6.2 | 16.6 / 2.9 |
-| **[`cospi`](docs/pi.md)** | 11.7 / 3.9 | 20.3 / 6.4 | 14.5 / 2.8 |
-| **[`tanpi`](docs/pi.md)** | 13.1 / 3.8 | 35.4 / 19.9 | 23.6 / 8.1 |
-| **[`exp2`](docs/exp2.md)** | 11.2 / 1.5 | 12.2 / 3.1 | 12.7 / 2.5 |
-| **[`exp`](docs/exp.md)** | 15.4 / 3.6 | 13.8 / 3.2 | 13.6 / 3.0 |
-| **[`log2`](docs/log2.md)** | 11.8 / 4.0 | 21.3 / 5.0 | 13.7 / 3.2 |
-| **[`log`](docs/log.md)** | 11.6 / 3.7 | 21.4 / 5.3 | 14.8 / 3.3 |
-| **[`hypot`](docs/hypot.md)** | 9.9 / 1.2 | 13.6 / 1.8 | 13.6 / 1.8 |
-| **[`atan`](docs/atan.md)** | 18.6 / 8.3 | 28.0 / 6.7 | 22.7 / 3.9 |
-| **[`asin`](docs/atan.md)** | 17.9 / 4.8 | 35.5 / 9.2 | 30.9 / 5.3 |
-| **[`acos`](docs/atan.md)** | 19.0 / 5.7 | 35.3 / 10.1 | 30.7 / 6.9 |
-| **[`sinh`](docs/sinh.md)** |  |  |  |
-| **[`cosh`](docs/sinh.md)** |  |  |  |
-| **[`tanh`](docs/sinh.md)** |  |  |  |
-| **[`asinh`](docs/asinh.md)** |  |  |  |
-| **[`acosh`](docs/asinh.md)** |  |  |  |
-| **[`atanh`](docs/asinh.md)** |  |  |  |
+| Function | System libm | Correctly Rounded | Faithfully Rounded | Assumptions for `_cr` |
+|----------|-------------|-------------------|--------------------|-------------------------|
+| **[`sinf`](docs/sinf.md)** | 10.1 / 3.4 | 11.5 / 2.0 | 11.6 / 2.3 | [`sinf_tmd`](Mathri/Sin/F32/CR/TMD.lean#L90) |
+| **[`cosf`](docs/cosf.md)** | 11.0 / 3.7 | 11.5 / 2.2 | 11.6 / 2.2 | [`cosf_tmd`](Mathri/Cos/F32/CR/TMD.lean#L93) |
+| **[`tanf`](docs/tanf.md)** | 13.6 / 3.7 | 16.6 / 5.0 | 15.0 / 2.5 | [`tanf_tmd`](Mathri/Tan/F32/CR/TMD.lean#L124) |
+| **[`sinpif`](docs/pif.md)** | 10.4 / 3.9 | 14.9 / 2.7 | 14.3 / 1.5 | [`sinpif_tmd`](Mathri/Pi/F32/CR/TMD.lean#L109) |
+| **[`cospif`](docs/pif.md)** | 10.5 / 3.9 | 13.5 / 2.8 | 12.1 / 1.5 | [`cospif_tmd`](Mathri/Pi/F32/CR/TMD.lean#L112) |
+| **[`tanpif`](docs/pif.md)** | 11.6 / 3.8 | 17.9 / 2.7 | 17.6 / 2.0 | [`tanpif_tmd`](Mathri/Pi/F32/CR/TMD.lean#L115) |
+| **[`exp2f`](docs/exp2f.md)** | 7.9 / 1.1 | 12.5 / 2.3 | 11.9 / 2.0 | [`exp2f_tmd`](Mathri/Exp2/F32/CR/TMD.lean#L46) |
+| **[`expf`](docs/expf.md)** | 8.1 / 1.1 | 13.5 / 2.5 | 13.2 / 2.2 | [`expf_tmd`](Mathri/Exp/F32/CR/TMD.lean#L42) |
+| **[`log2f`](docs/log2f.md)** | 9.5 / 1.4 | 16.6 / 2.5 | 9.9 / 1.7 | [`log2f_tmd`](Mathri/Log2/F32/CR/TMD.lean#L43) |
+| **[`logf`](docs/logf.md)** | 7.9 / 1.5 | 17.3 / 3.2 | 10.8 / 2.0 | [`logf_tmd`](Mathri/Log/F32/CR/TMD.lean#L69) |
+| **[`hypotf`](docs/hypotf.md)** | 7.0 / 1.0 | 7.9 / 1.0 | 7.9 / 1.0 | — |
+| **[`atanf`](docs/atanf.md)** | 11.9 / 3.9 | 21.0 / 4.2 | 21.3 / 3.6 | [`atanf_tmd`](Mathri/Atan/F32/CR/TMD.lean#L96) |
+| **[`asinf`](docs/atanf.md)** | 10.8 / 3.8 | 26.9 / 5.2 | 24.0 / 3.5 | [`asinf_tmd`](Mathri/Atan/F32/CR/TMD.lean#L99) |
+| **[`acosf`](docs/atanf.md)** | 10.9 / 4.0 | 26.7 / 5.6 | 23.6 / 3.2 | [`acosf_tmd`](Mathri/Atan/F32/CR/TMD.lean#L103) |
+| **[`atan2f`](docs/atan2f.md)** | 16.2 / 5.5 | 27.7 / 7.3 | 26.3 / 6.9 | [`atan2f_tmd`](Mathri/Atan2/F32/CR/TMD.lean#L36) |
+| **[`sinhf`](docs/sinhf.md)** |  |  |  | [`sinhf_tmd`](Mathri/Sinh/F32/CR/TMD.lean#L85) |
+| **[`coshf`](docs/sinhf.md)** |  |  |  | [`coshf_tmd`](Mathri/Sinh/F32/CR/TMD.lean#L88) |
+| **[`tanhf`](docs/sinhf.md)** |  |  |  | [`tanhf_tmd`](Mathri/Sinh/F32/CR/TMD.lean#L91) |
+| **[`asinhf`](docs/asinhf.md)** |  |  |  | [`asinhf_tmd`](Mathri/Asinh/F32/CR/TMD.lean#L88) |
+| **[`acoshf`](docs/asinhf.md)** |  |  |  | [`acoshf_tmd`](Mathri/Asinh/F32/CR/TMD.lean#L148) |
+| **[`atanhf`](docs/asinhf.md)** |  |  |  | [`atanhf_tmd`](Mathri/Asinh/F32/CR/TMD.lean#L163) |
+| **[`sin`](docs/sin.md)** | 16.1 / 4.2 | 16.7 / 5.4 | 10.2 / 2.7 | [`sin_tmd`](Mathri/Sin/F64/CR/TMD.lean#L39) |
+| **[`cos`](docs/cos.md)** | 16.5 / 4.4 | 16.9 / 5.5 | 10.9 / 3.5 | [`cos_tmd`](Mathri/Cos/F64/CR/TMD.lean#L39) |
+| **[`tan`](docs/tan.md)** | 18.4 / 4.4 | 31.7 / 17.9 | 17.7 / 7.0 | [`tan_tmd`](Mathri/Tan/F64/CR/TMD.lean#L51) |
+| **[`sinpi`](docs/pi.md)** | 11.5 / 3.8 | 20.7 / 6.2 | 16.6 / 2.9 | [`sinpi_tmd`](Mathri/Pi/F64/CR/TMD.lean#L55), [`cospi_tmd`](Mathri/Pi/F64/CR/TMD.lean#L58), [`pix_tmd`](Mathri/Pi/F64/CR/TMD.lean#L70) |
+| **[`cospi`](docs/pi.md)** | 11.7 / 3.9 | 20.3 / 6.4 | 14.5 / 2.8 | [`sinpi_tmd`](Mathri/Pi/F64/CR/TMD.lean#L55), [`cospi_tmd`](Mathri/Pi/F64/CR/TMD.lean#L58), [`pix_tmd`](Mathri/Pi/F64/CR/TMD.lean#L70) |
+| **[`tanpi`](docs/pi.md)** | 13.1 / 3.8 | 35.4 / 19.9 | 23.6 / 8.1 | [`tanpi_tmd`](Mathri/Pi/F64/CR/TMD.lean#L61), [`pix_tmd`](Mathri/Pi/F64/CR/TMD.lean#L70) |
+| **[`exp2`](docs/exp2.md)** | 11.2 / 1.5 | 12.2 / 3.1 | 12.7 / 2.5 | [`exp2_tmd`](Mathri/Exp2/F64/CR/TMD.lean#L38) |
+| **[`exp`](docs/exp.md)** | 15.4 / 3.6 | 13.8 / 3.2 | 13.6 / 3.0 | [`exp_tmd`](Mathri/Exp/F64/CR/TMD.lean#L38) |
+| **[`log2`](docs/log2.md)** | 11.8 / 4.0 | 21.3 / 5.0 | 13.7 / 3.2 | [`log2_tmd`](Mathri/Log2/F64/CR/TMD.lean#L36) |
+| **[`log`](docs/log.md)** | 11.6 / 3.7 | 21.4 / 5.3 | 14.8 / 3.3 | [`log_tmd`](Mathri/Log/F64/CR/TMD.lean#L35) |
+| **[`hypot`](docs/hypot.md)** | 9.9 / 1.2 | 13.6 / 1.8 | 13.6 / 1.8 | — |
+| **[`atan`](docs/atan.md)** | 18.6 / 8.3 | 28.0 / 6.7 | 22.7 / 3.9 | [`atan_tmd`](Mathri/Atan/F64/CR/TMD.lean#L38) |
+| **[`asin`](docs/atan.md)** | 17.9 / 4.8 | 35.5 / 9.2 | 30.9 / 5.3 | [`asin_tmd`](Mathri/Atan/F64/CR/TMD.lean#L41) |
+| **[`acos`](docs/atan.md)** | 19.0 / 5.7 | 35.3 / 10.1 | 30.7 / 6.9 | [`acos_tmd`](Mathri/Atan/F64/CR/TMD.lean#L44) |
+| **[`sinh`](docs/sinh.md)** |  |  |  | [`sinh_tmd`](Mathri/Sinh/F64/CR/SinhTMD.lean#L36) |
+| **[`cosh`](docs/sinh.md)** |  |  |  | [`cosh_tmd`](Mathri/Sinh/F64/CR/TMD.lean#L36) |
+| **[`tanh`](docs/sinh.md)** |  |  |  | [`tanh_tmd`](Mathri/Sinh/F64/CR/TanhTMD.lean#L40) |
+| **[`asinh`](docs/asinh.md)** |  |  |  | [`asinh_tmd`](Mathri/Asinh/F64/CR/TMD.lean#L36) |
+| **[`acosh`](docs/asinh.md)** |  |  |  | [`acosh_tmd`](Mathri/Asinh/F64/CR/AcoshTMD.lean#L35) |
+| **[`atanh`](docs/asinh.md)** |  |  |  | [`atanh_tmd`](Mathri/Asinh/F64/CR/AtanhTMD.lean#L40) |
 
-Each entry reads <small>latency / throughput</small> on an Apple M4, `|x| ≤ π/2` (`|x| ≤ 1` for `asinf`, `acosf`, `asin` and `acos`, `|x|` for the logarithms, `|x|, |y| ≤ 1` for `hypotf`, `hypot` and `atan2f`, with the latency chained through the first argument), measured with `tests/bench_table.c`: latency is ns per call with each input depending on the previous result, throughput ns per element. The system libm's column is the system's function (`__sinpif` and the like for the π functions); the faithfully rounded column is `_p0`. How each family is built and proved, and the timings of every function, SPMD versions and FMA-free programs included, are in its notes, linked from its name.
+Each timing reads <small>latency / throughput</small> on an Apple M4, `|x| ≤ π/2` (`|x| ≤ 1` for `asinf`, `acosf`, `asin` and `acos`, `|x|` for the logarithms, `|x|, |y| ≤ 1` for `hypotf`, `hypot` and `atan2f`, with the latency chained through the first argument), measured with `tests/bench_table.c`: latency is ns per call with each input depending on the previous result, throughput ns per element. The system libm's column is the system's function (`__sinpif` and the like for the π functions); the faithfully rounded column is `_p0`. How each family is built and proved, and the timings of every function, SPMD versions and FMA-free programs included, are in its notes, linked from its name.
+
+The last column lists the axioms that `_cr` needs beyond Lean's standard three (see below); the `_pN` programs need none.
 
 Each program comes with a Lean theorem (named in `mathri.h`) stating its error bound in ulps of the exact result, for every finite input in its domain, and its results on the special inputs (NaN, infinities, signed zeros), as `mathri.h` states for each family. No axioms are used beyond Lean's standard three (`propext`, `Classical.choice`, `Quot.sound`), except for most correctly rounded functions. On top of the proofs, every binary32 function of one argument is tested exhaustively over its domain (its widest SPMD version; the scalar and narrower versions, printed from the same program, are checked against it on a sample that includes every constant of its C), and every binary64 function and every function of two arguments on random and targeted inputs against MPFR (their SPMD versions against the scalar function).
 
@@ -108,7 +110,7 @@ A Lean module whose header starts with "Generated by" (the modules of most certi
 
 ## Bibliography
 
-- Alexei Sibidanov, Paul Zimmermann and Stéphane Glondu. **The CORE-MATH Project.** 29th IEEE Symposium on Computer Arithmetic (ARITH 2022). <https://core-math.gitlabpages.inria.fr/>. The source of the hard-to-round inputs of binary64 `sin`, `cos`, `tan`, `sinpi`, `cospi` and `tanpi` (`src/binary64/sin/sin.wc`, `src/binary64/cos/cos.wc`, `src/binary64/tan/tan.wc`, `src/binary64/sinpi/sinpi.wc`, `src/binary64/cospi/cospi.wc`, `src/binary64/tanpi/tanpi.wc`) behind `Mathri.TMD.sin_tmd`, `Mathri.TMD.cos_tmd`, `Mathri.TMD.tan_tmd` and the axioms of `Mathri/Pi/F64/CR/TMD.lean`, and the reference for the correctly rounded functions.
+- Alexei Sibidanov, Paul Zimmermann and Stéphane Glondu. **The CORE-MATH Project.** 29th IEEE Symposium on Computer Arithmetic (ARITH 2022). <https://core-math.gitlabpages.inria.fr/>. The source of the hard-to-round inputs of binary64 `sin`, `cos`, `tan`, `sinpi`, `cospi` and `tanpi` (`src/binary64/sin/sin.wc`, `src/binary64/cos/cos.wc`, `src/binary64/tan/tan.wc`, `src/binary64/sinpi/sinpi.wc`, `src/binary64/cospi/cospi.wc`, `src/binary64/tanpi/tanpi.wc`) behind `Mathri.TMD.sin_tmd`, `Mathri.TMD.cos_tmd`, `Mathri.TMD.tan_tmd` and the axioms of `Mathri/Pi/F64/CR/TMD.lean`, and of `sinh`, `cosh`, `tanh`, `asinh`, `acosh` and `atanh` (`src/binary64/sinh/sinh.wc`, `src/binary64/cosh/cosh.wc`, `src/binary64/tanh/tanh.wc`, `src/binary64/asinh/asinh.wc`, `src/binary64/acosh/acosh.wc`, `src/binary64/atanh/atanh.wc`) behind `Mathri.TMD.sinh_tmd`, `Mathri.TMD.cosh_tmd`, `Mathri.TMD.tanh_tmd`, `Mathri.TMD.asinh_tmd`, `Mathri.TMD.acosh_tmd` and `Mathri.TMD.atanh_tmd`, and the reference for the correctly rounded functions.
 - Robert Joseph George, Will Adkisson and Anima Anandkumar. **FloatLib: Verified Floating-Point Arithmetic in Lean.** arXiv:2609.19352, 2026. <https://arxiv.org/abs/2609.19352>, <https://github.com/lean-dojo/FloatLib>. The floating-point model and its executable binary32/binary64 arithmetic that every proof here is stated in.
 - Vincent Lefèvre, Tue Ly and Paul Zimmermann. **Computing Hard-to-Round Cases of sin, cos, tan in Double Precision.** 33rd IEEE International Symposium on Computer Arithmetic (ARITH 2026). <https://www.arith2026.org/papers/Computing%20hard-to-round%20cases%20of%20sin_2C%20cos_2C%20tan%20in%20double%20precisio.pdf>. The search for the binary64 hard-to-round cases of `sin`, `cos` and `tan` that the TMD axioms' margin is taken from.
 
