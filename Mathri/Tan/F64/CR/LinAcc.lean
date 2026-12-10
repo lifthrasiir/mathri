@@ -790,7 +790,7 @@ def gAccTX : Gen ℕ := do
 
 /-- The accurate path as MathriIR, on the word on top of the context. -/
 def accIRT (Γ : List Ty) : Exp Γ .f64 :=
-  LinE.compileL (fun _ e => .ofBits64 e) Γ (gAccTX 0).1 (gAccTX 0).2
+  Lin.compile (fun _ e => .ofBits64 e) Γ (gAccTX 0).1 (gAccTX 0).2
 
 /-- **The accurate path in MathriIR is `RN(tan x)`** (axiom `Mathri.TMD.tan_tmd`): with the word of
 a finite `x`, `|x| ≥ 2^-27`, on top of the context. -/
@@ -817,7 +817,7 @@ theorem accIRT_eval (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} (ρ
   have hS0 := hS [] rfl
   rw [List.length_nil, hG] at hS0
   obtain ⟨ws, hrun, hhas⟩ := hS0
-  refine LinE.compileL_spec pool ρ (fun _ e => .ofBits64 e) G.1 G.2
+  refine Lin.compile_spec pool ρ (fun _ e => .ofBits64 e) G.1 G.2
     (fun r => Fin64 r ∧ val r = Model.roundAt fmt (Real.tan (val x)))
     fun Γ' ρ' e hrel => ?_
   simp only [Exp.evalP]

@@ -185,7 +185,7 @@ def gAccCX : Gen ℕ := do
 
 /-- The accurate path as MathriIR, on the word on top of the context. -/
 def accIRC (Γ : List Ty) : Exp Γ .f64 :=
-  LinE.compileL (fun _ e => .ofBits64 e) Γ (gAccCX 0).1 (gAccCX 0).2
+  Lin.compile (fun _ e => .ofBits64 e) Γ (gAccCX 0).1 (gAccCX 0).2
 
 /-- What the accurate path computes: a finite binary64, `RN(v)` for a `v` within `2^-126·|cos x|`
 of `cos x`. -/
@@ -216,7 +216,7 @@ theorem accIRC_near (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} (ρ
   have hS0 := hS [] rfl
   rw [List.length_nil, hG] at hS0
   obtain ⟨ws, hrun, hhas⟩ := hS0
-  refine LinE.compileL_spec pool ρ (fun _ e => .ofBits64 e) G.1 G.2
+  refine Lin.compile_spec pool ρ (fun _ e => .ofBits64 e) G.1 G.2
     (AccNearC x)
     fun Γ' ρ' e hrel => ?_
   simp only [Exp.evalP]

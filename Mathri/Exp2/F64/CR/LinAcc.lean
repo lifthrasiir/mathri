@@ -64,7 +64,7 @@ def gAccXG (red : ℕ → Gen (List ℕ)) (D : A64Data) : Gen ℕ := do
 
 /-- The accurate path as MathriIR, on the word on top of the context. -/
 def accIRG (red : ℕ → Gen (List ℕ)) (D : A64Data) (Γ : List Ty) : Exp Γ .f64 :=
-  LinE.compileL (fun _ e => .ofBits64 e) Γ (gAccXG red D 0).1 (gAccXG red D 0).2
+  Lin.compile (fun _ e => .ofBits64 e) Γ (gAccXG red D 0).1 (gAccXG red D 0).2
 
 /-- **The accurate path in MathriIR**: with the word `W` on top of the context, the chain evaluates
 to the binary64 of word `a64AccY D YV`. -/
@@ -83,7 +83,7 @@ theorem accIRG_eval (pool : ℕ → FloatLib.Floats.Binary32) {red : ℕ → Gen
   have hS0 := hS [] rfl
   rw [List.length_nil, hG] at hS0
   obtain ⟨ws, hrun, hhas, hlt⟩ := hS0
-  refine LinE.compileL_spec pool ρ (fun _ e => .ofBits64 e) G.1 G.2
+  refine Lin.compile_spec pool ρ (fun _ e => .ofBits64 e) G.1 G.2
     (· = ExecFloat.Binary.ofNatBits (a64AccY D YV))
     fun Γ' ρ' e hrel => ?_
   simp only [Exp.evalP]

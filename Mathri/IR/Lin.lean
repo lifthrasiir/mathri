@@ -4,10 +4,10 @@ Straight-line word programs, compiled to MathriIR let-chains.
 Long integer code (the accurate path of the correctly rounded `sin`: thousands of 64-bit word
 operations) is written as a list of instructions `Ins` whose operands are absolute indices into
 the words computed so far, and run by a small interpreter (`run`). A step (`Step`) is an
-instruction or a call of another program, printed as a C function. `compile` turns the list into
-a chain of `let_`s, and `compile_spec` says, once for every program, that the chain means what
-`run` computes. A concrete program is then never unfolded in a proof: generators build it and
-carry their own `run` lemmas.
+instruction or a call of another program, printed as a C function. `compile` (`Mathri.IR.LinInline`)
+turns the list into a chain of `let_`s, and `compile_spec` says, once for every program, that the
+chain means what `run` computes. A concrete program is then never unfolded in a proof: generators
+build it and carry their own `run` lemmas.
 
 The chain grows its context by consing (`.u64 :: Γ`), so contexts share their tails at run time
 (an `Exp` carries its context, which is not erased); variables are looked up with a type check
@@ -104,7 +104,7 @@ theorem Step.out_length (ρ₀ : Env Γ₀) (s : Step) (vs : List (BitVec 64)) :
     (s.out ρ₀ vs).length = s.width := by
   cases s <;> simp [Step.out, Step.width]
 
-/-! ## Compiling to MathriIR -/
+/-! ## Words in a let-chain -/
 
 /-- The word `j` steps up, or `0`. -/
 def wordAt (Γ : List Ty) (j : ℕ) : Exp Γ .u64 :=
@@ -116,44 +116,9 @@ def wordAt (Γ : List Ty) (j : ℕ) : Exp Γ .u64 :=
 def ref (Γ : List Ty) (m idx : ℕ) : Exp Γ .u64 :=
   if idx < m then wordAt Γ (m - 1 - idx) else .word 0
 
-/-- An instruction as an expression at depth `m`. -/
-def Ins.exp (Γ : List Ty) (m : ℕ) : Ins → Exp Γ .u64
-  | .const w => .word w
-  | .add i j => .iadd (ref Γ m i) (ref Γ m j)
-  | .sub i j => .isub (ref Γ m i) (ref Γ m j)
-  | .mul i j => .imul (ref Γ m i) (ref Γ m j)
-  | .and i j => .and (ref Γ m i) (ref Γ m j)
-  | .or i j => .or (ref Γ m i) (ref Γ m j)
-  | .xor i j => .xor (ref Γ m i) (ref Γ m j)
-  | .shl i s => .shl (ref Γ m i) s
-  | .shr i s => .shr (ref Γ m i) s
-  | .ltu i j => .ite (.ult (ref Γ m i) (ref Γ m j)) (.word 1) (.word 0)
-  | .sel c i j => .ite (.ult (.word 0) (ref Γ m c)) (ref Γ m i) (ref Γ m j)
-  | .tab ws i => .table ws (.trunc (ref Γ m i))
-  | .inp k => wordAt Γ (m + k)
-
-/-- The tuple of the words `idxs`, at depth `m`. -/
-def tupRefs (Γ : List Ty) (m : ℕ) : (idxs : List ℕ) → Exp Γ (.tup (List.replicate idxs.length .u64))
-  | [] => .tnil
-  | i :: is => .tcons (ref Γ m i) (tupRefs Γ m is)
-
 /-- The context after binding `r` words. -/
 abbrev wordsCtx (r : ℕ) (Γ : List Ty) : List Ty := (List.replicate r Ty.u64).reverseAux Γ
 
-/-- The let-chain of a program at depth `m` in `Γ`, continued by `k` at the final context and
-depth. A call becomes a `call` of the callee's chain (on its arguments as a tuple, returning
-the tuple of its `outs`), whose components are bound by `unpack`. -/
-def compile {t : Ty} (k : (Γ' : List Ty) → ℕ → Exp Γ' t) : (Γ : List Ty) → (m : ℕ) → List Step → Exp Γ t
-  | Γ, m, [] => k Γ m
-  | Γ, m, .ins i :: p => .let_ (i.exp Γ m) (compile k (.u64 :: Γ) (m + 1) p)
-  | Γ, m, .call name hint body outs args :: p =>
-      .unpack (.call name hint (compile (fun Γ' m' => tupRefs Γ' m' outs) _ args.length body)
-          (tupRefs Γ m args))
-        (compile k (wordsCtx outs.length Γ) (m + outs.length) p)
-termination_by _ _ p => sizeOf p
-decreasing_by all_goals first | (simp_wf; done) | (simp_wf; omega)
-
-/-! ## The chain means the run -/
 
 section Sem
 
@@ -199,19 +164,10 @@ theorem ref_eval {ρ₀ : Env Γ₀} {m : ℕ} {Γ : List Ty} {ρ : Env Γ} {vs 
   · rw [wordAt_eval, h.2.1 idx (by assumption)]
   · rw [List.getD_eq_default _ _ (by rw [h.1]; omega)]; rfl
 
-theorem Ins.exp_eval {ρ₀ : Env Γ₀} {m : ℕ} {Γ : List Ty} {ρ : Env Γ} {vs : List (BitVec 64)}
-    (h : Rel ρ₀ m ρ vs) (i : Ins) : (i.exp Γ m).evalP pool ρ = i.sem ρ₀ vs := by
-  cases i <;> simp [Ins.exp, Ins.sem, Exp.evalP, ref_eval pool h, wordAt_eval, h.2.2]
-
 /-- The words `idxs` of `vs`, as a tuple. -/
 def tupOf (vs : List (BitVec 64)) : (idxs : List ℕ) → Ty.denoteL (List.replicate idxs.length .u64)
   | [] => ()
   | i :: is => (vs.getD i 0, tupOf vs is)
-
-theorem tupRefs_eval {ρ₀ : Env Γ₀} {m : ℕ} {Γ : List Ty} {ρ : Env Γ} {vs : List (BitVec 64)}
-    (h : Rel ρ₀ m ρ vs) : ∀ idxs : List ℕ, (tupRefs Γ m idxs).evalP pool ρ = tupOf vs idxs
-  | [] => rfl
-  | i :: is => by simp only [tupRefs, Exp.evalP, tupOf, ref_eval pool h, tupRefs_eval h is]
 
 /-- Binding the words `idxs` of `ws` extends the words by them. -/
 theorem rel_pushT {ρ₀ : Env Γ₀} (ws : List (BitVec 64)) : ∀ (idxs : List ℕ) {m : ℕ} {Γ : List Ty}
@@ -224,37 +180,6 @@ theorem rel_pushT {ρ₀ : Env Γ₀} (ws : List (BitVec 64)) : ∀ (idxs : List
       rw [show m + (is.length + 1) = m + 1 + is.length by omega,
         show vs ++ ws.getD i 0 :: is.map (ws.getD · 0) = vs ++ [ws.getD i 0] ++ is.map (ws.getD · 0) by simp]
       exact this
-
-/-- **The chain means the run**: whatever holds of the continuation at every environment that
-holds the run's words holds of the chain. -/
-theorem compile_spec {Γ₀ : List Ty} {t : Ty} (ρ₀ : Env Γ₀) (k : (Γ' : List Ty) → ℕ → Exp Γ' t)
-    (Q : t.denote → Prop) (p : List Step) :
-    ∀ (Γ : List Ty) (m : ℕ) (ρ : Env Γ) (vs : List (BitVec 64)), Rel ρ₀ m ρ vs →
-      (∀ (Γ' : List Ty) m' (ρ' : Env Γ'), Rel ρ₀ m' ρ' (run ρ₀ p vs) → Q ((k Γ' m').evalP pool ρ')) →
-      Q ((compile k Γ m p).evalP pool ρ) := by
-  match p with
-  | [] => intro _ m ρ _ h hk; rw [compile]; exact hk _ m ρ h
-  | .ins i :: p =>
-      intro Γ m ρ vs h hk
-      rw [compile]
-      simp only [Exp.evalP]
-      rw [Ins.exp_eval pool h i]
-      exact compile_spec ρ₀ k Q p _ (m + 1) _ _ (rel_cons h _) hk
-  | .call name hint body outs args :: p =>
-      intro Γ m ρ vs h hk
-      rw [compile]
-      simp only [Exp.evalP]
-      rw [tupRefs_eval pool h]
-      -- the callee's chain is the tuple of its run's words `outs`
-      have hc := rel_pushT (ρ₀ := (Env.nil : Env [])) vs args (rel_nil .nil)
-      simp only [Nat.zero_add, List.nil_append] at hc
-      have hb := compile_spec (Env.nil : Env []) (fun Γ' m' => tupRefs Γ' m' outs)
-        (· = tupOf (run (Γ₀ := []) .nil body (args.map (vs.getD · 0))) outs) body _ _ _ _ hc
-        (fun Γ' m' ρ' h' => tupRefs_eval pool h' outs)
-      rw [hb]
-      exact compile_spec ρ₀ k Q p _ _ _ _ (rel_pushT _ outs h) hk
-termination_by sizeOf p
-decreasing_by all_goals first | (simp_wf; done) | (simp_wf; omega)
 
 end Sem
 

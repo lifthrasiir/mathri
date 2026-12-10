@@ -151,13 +151,13 @@ def gAtanX (D : ArcAccData) : Gen ℕ := do
 
 /-- The accurate path of `atan` as MathriIR, on the word on top of the context. -/
 def atanAccIR (D : ArcAccData) (Γ : List Ty) : Exp Γ .f64 :=
-  LinE.compileL (fun _ e => .ofBits64 e) Γ (gAtanX D 0).1 (gAtanX D 0).2
+  Lin.compile (fun _ e => .ofBits64 e) Γ (gAtanX D 0).1 (gAtanX D 0).2
 
 /-- From the triple of a whole program to the value of its chain. -/
 theorem prog_eval (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} (ρ : Env Γ) {W : BitVec 64}
     (hw : ρ.word 0 = W) {g : ℕ → Gen ℕ} {v : ℕ} (hv : v < 2 ^ 64)
     (hg : ∀ xb, Spec ρ (g xb) (fun vs => Has vs xb (ow W.toNat)) (fun o vs => Has vs o (ow v))) :
-    (LinE.compileL (fun _ e => .ofBits64 e) Γ ((do let x ← Gen.emit (.inp 0); g x : Gen ℕ) 0).1
+    (Lin.compile (fun _ e => .ofBits64 e) Γ ((do let x ← Gen.emit (.inp 0); g x : Gen ℕ) 0).1
         ((do let x ← Gen.emit (.inp 0); g x : Gen ℕ) 0).2).evalP pool ρ =
       ExecFloat.Binary.ofNatBits v := by
   have hS : Spec ρ (do let x ← Gen.emit (.inp 0); g x : Gen ℕ) (fun vs => vs = [])
@@ -172,7 +172,7 @@ theorem prog_eval (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} (ρ :
   have hS0 := hS [] rfl
   rw [List.length_nil, hG] at hS0
   obtain ⟨ws, hrun, hhas⟩ := hS0
-  refine LinE.compileL_spec pool ρ (fun _ e => .ofBits64 e) G.1 G.2
+  refine Lin.compile_spec pool ρ (fun _ e => .ofBits64 e) G.1 G.2
     (· = ExecFloat.Binary.ofNatBits v)
     fun Γ' ρ' e hrel => ?_
   simp only [Exp.evalP]

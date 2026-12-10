@@ -155,7 +155,7 @@ def gAccTPX : Gen ℕ := do
 
 /-- The accurate path of `tanpi` as MathriIR, on the word on top of the context. -/
 def accIRTP (Γ : List Ty) : Exp Γ .f64 :=
-  LinE.compileL (fun _ e => .ofBits64 e) Γ (gAccTPX 0).1 (gAccTPX 0).2
+  Lin.compile (fun _ e => .ofBits64 e) Γ (gAccTPX 0).1 (gAccTPX 0).2
 
 /-- **The accurate path of `tanpi` in MathriIR is `RN(tan(πx))`** (axiom `Mathri.TMD.tanpi_tmd`):
 with the word of a finite `x`, `2^-60 ≤ |x| < 2^52`, `2|x|` not an integer, on top of the
@@ -182,7 +182,7 @@ theorem accIRTP_eval (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} (�
   have hS0 := hS [] rfl
   rw [List.length_nil, hG] at hS0
   obtain ⟨ws, hrun, hhas⟩ := hS0
-  refine LinE.compileL_spec pool ρ (fun _ e => .ofBits64 e) G.1 G.2
+  refine Lin.compile_spec pool ρ (fun _ e => .ofBits64 e) G.1 G.2
     (fun r => Fin64 r ∧ val r = Model.roundAt fmt (pifR .tan (val x)))
     fun Γ' ρ' e hrel => ?_
   simp only [Exp.evalP]

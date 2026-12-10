@@ -293,7 +293,7 @@ def gTinyPX : Gen ℕ := do
 
 /-- The word program as MathriIR, on the word on top of the context. -/
 def tinyIRP (Γ : List Ty) : Exp Γ .f64 :=
-  LinE.compileL (fun _ e => .ofBits64 e) Γ (gTinyPX 0).1 (gTinyPX 0).2
+  Lin.compile (fun _ e => .ofBits64 e) Γ (gTinyPX 0).1 (gTinyPX 0).2
 
 /-- **The word program in MathriIR** computes `tinyWord` on the word of `x` below `2^-60`. -/
 theorem tinyIRP_eval (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} (ρ : Env Γ) {X : BitVec 64}
@@ -310,7 +310,7 @@ theorem tinyIRP_eval (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} (�
   have hS0 := hS [] rfl
   rw [List.length_nil, hG] at hS0
   obtain ⟨ws, hrun, hhas⟩ := hS0
-  refine LinE.compileL_spec pool ρ (fun _ e => .ofBits64 e) G.1 G.2
+  refine Lin.compile_spec pool ρ (fun _ e => .ofBits64 e) G.1 G.2
     (fun r => r = ExecFloat.Binary.ofNatBits (tinyWord X.toNat))
     fun Γ' ρ' e hrel => ?_
   simp only [Exp.evalP]

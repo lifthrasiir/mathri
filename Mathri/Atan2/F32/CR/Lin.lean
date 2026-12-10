@@ -150,7 +150,7 @@ def gAtan2fX (D : ArcAccData) : Gen ℕ := do
 
 /-- The accurate path of `atan2f` as MathriIR, on the four words on top of the context. -/
 def a2fAccIR (D : ArcAccData) (Γ : List Ty) : Exp Γ .u32 :=
-  LinE.compileL (fun _ e => .trunc e) Γ (gAtan2fX D 0).1 (gAtan2fX D 0).2
+  Lin.compile (fun _ e => .trunc e) Γ (gAtan2fX D 0).1 (gAtan2fX D 0).2
 
 theorem a2fAcc_lt {D : ArcAccData} {wa wb : ℕ} {xneg inv : Bool} (hP : A2Pre D wa wb xneg inv) :
     a2fAcc D wa wb xneg inv < 2 ^ 32 :=
@@ -184,7 +184,7 @@ theorem a2fAccIR_eval (pool : ℕ → FloatLib.Floats.Binary32) {D : ArcAccData}
   obtain ⟨ws, hrun, hhas⟩ := hS0
   unfold a2fAccIR
   rw [hG]
-  refine LinE.compileL_spec pool ρ (fun _ e => .trunc e) G.1 G.2
+  refine Lin.compile_spec pool ρ (fun _ e => .trunc e) G.1 G.2
     (· = BitVec.ofNat 32 (a2fAcc D wa.toNat wb.toNat xneg inv))
     fun Γ' ρ' e hrel => ?_
   simp only [Exp.evalP]

@@ -121,11 +121,11 @@ def gAcosX (D : ArcAccData) : Gen ℕ := do
 
 /-- The accurate path of `asin` as MathriIR, on the word on top of the context. -/
 def asinAccIR (D : ArcAccData) (Γ : List Ty) : Exp Γ .f64 :=
-  LinE.compileL (fun _ e => .ofBits64 e) Γ (gAsinX D 0).1 (gAsinX D 0).2
+  Lin.compile (fun _ e => .ofBits64 e) Γ (gAsinX D 0).1 (gAsinX D 0).2
 
 /-- The accurate path of `acos` as MathriIR, on the word on top of the context. -/
 def acosAccIR (D : ArcAccData) (Γ : List Ty) : Exp Γ .f64 :=
-  LinE.compileL (fun _ e => .ofBits64 e) Γ (gAcosX D 0).1 (gAcosX D 0).2
+  Lin.compile (fun _ e => .ofBits64 e) Γ (gAcosX D 0).1 (gAcosX D 0).2
 
 /-- **The accurate path of `asin` in MathriIR**: with a word `w` on top of the context that meets
 `ArcPreAsin`, the chain evaluates to the binary64 of word `asinAcc D w`. -/

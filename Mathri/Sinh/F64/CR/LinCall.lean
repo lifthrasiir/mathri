@@ -17,7 +17,7 @@ def gChAccX (I : ℕ) (D : A64Data) : Gen ℕ := do
 
 /-- The accurate path as MathriIR, on the word on top of the context. -/
 def chAccIR (I : ℕ) (D : A64Data) (Γ : List Ty) : Exp Γ .f64 :=
-  LinE.compileL (fun _ e => .ofBits64 e) Γ (gChAccX I D 0).1 (gChAccX I D 0).2
+  Lin.compile (fun _ e => .ofBits64 e) Γ (gChAccX I D 0).1 (gChAccX I D 0).2
 
 /-- What the word program needs of the word `W` of `a`, from the analysis. -/
 structure ChAccOK (I : ℕ) (D : A64Data) (W : ℕ) : Prop where
@@ -49,7 +49,7 @@ theorem chAccIR_eval (pool : ℕ → FloatLib.Floats.Binary32) {I : ℕ} {D : A6
   have hS0 := hS [] rfl
   rw [List.length_nil, hG] at hS0
   obtain ⟨ws, hrun, hhas, hlt⟩ := hS0
-  refine LinE.compileL_spec pool ρ (fun _ e => .ofBits64 e) G.1 G.2
+  refine Lin.compile_spec pool ρ (fun _ e => .ofBits64 e) G.1 G.2
     (· = ExecFloat.Binary.ofNatBits (chAccW D (ae64Red I W) (ae64Red I (W + 2 ^ 63))))
     fun Γ' ρ' e hrel => ?_
   simp only [Exp.evalP]

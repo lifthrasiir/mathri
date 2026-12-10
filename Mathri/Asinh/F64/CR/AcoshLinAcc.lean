@@ -94,7 +94,7 @@ def gAcCRAccX (DA : ArcAccData) (D : L64AccData) : Gen ℕ := do
 
 /-- The accurate path as MathriIR, on the word on top of the context. -/
 def acCRAccIR (DA : ArcAccData) (D : L64AccData) (Γ : List Ty) : Exp Γ .f64 :=
-  LinE.compileL (fun _ e => .ofBits64 e) Γ (gAcCRAccX DA D 0).1 (gAcCRAccX DA D 0).2
+  Lin.compile (fun _ e => .ofBits64 e) Γ (gAcCRAccX DA D 0).1 (gAcCRAccX DA D 0).2
 
 /-- **The accurate path in MathriIR**: with a word `w` on top of the context that meets `AcCRPre`, the
 chain evaluates to the binary64 of word `acCRAcc DA D w`. -/
@@ -116,7 +116,7 @@ theorem acCRAccIR_eval (pool : ℕ → FloatLib.Floats.Binary32) {DA : ArcAccDat
   have hS0 := hS [] rfl
   rw [List.length_nil, hG] at hS0
   obtain ⟨ws, hrun, hhas, hlt⟩ := hS0
-  refine LinE.compileL_spec pool ρ (fun _ e => .ofBits64 e) G.1 G.2
+  refine Lin.compile_spec pool ρ (fun _ e => .ofBits64 e) G.1 G.2
     (· = ExecFloat.Binary.ofNatBits (acCRAcc DA D W.toNat))
     fun Γ' ρ' e hrel => ?_
   simp only [Exp.evalP]

@@ -1,19 +1,20 @@
 /-
-Compiling word programs with inlining (prototype).
+Compiling word programs to MathriIR let-chains.
 
-`Mathri.IR.Lin.compile` binds every word, so a program prints one operation per line. `compileI`
-binds a word only when a policy says so; any other word becomes an expression over the bound ones
-(`σ`), substituted where it is read. Constants, copies and words read once then print inline, and a
-program prints as expressions over its shared words.
+`compileI` binds a word only when a policy says so; any other word becomes an expression over the
+bound ones (`σ`, `Mathri.IR.LinExp`), substituted where it is read. Constants, copies and words
+read once then print inline, and a program prints as expressions over its shared words. A call
+becomes a `call` of the callee's chain (on its arguments as a tuple, returning the tuple of its
+`outs`), whose components are bound by `unpack`.
 
 The policy is any function: `compileI_spec` holds for every choice, so the choice (`stdPol`: from
 how often each word is read) is no part of the proof.
 -/
 import Mathri.IR.LinExp
 
-namespace Mathri.IR.LinE
+namespace Mathri.IR.Lin
 
-open Mathri.IR Mathri.IR.Lin
+open Mathri.IR
 
 variable {Γ₀ : List Ty}
 
@@ -107,8 +108,8 @@ def refs : WE → List ℕ
 
 end WE
 
-/-- An instruction of `Mathri.IR.Lin` as an expression. -/
-def _root_.Mathri.IR.Lin.Ins.toWE : Ins → WE
+/-- An instruction as an expression. -/
+def Ins.toWE : Ins → WE
   | .const w => .const w
   | .add i j => .add (.ref i) (.ref j)
   | .sub i j => .sub (.ref i) (.ref j)
@@ -123,7 +124,7 @@ def _root_.Mathri.IR.Lin.Ins.toWE : Ins → WE
   | .tab ws i => .tab ws (.ref i)
   | .inp k => .inp k
 
-theorem _root_.Mathri.IR.Lin.Ins.toWE_sem (ρ₀ : Env Γ₀) (vs : List (BitVec 64)) (i : Ins) :
+theorem Ins.toWE_sem (ρ₀ : Env Γ₀) (vs : List (BitVec 64)) (i : Ins) :
     i.toWE.sem ρ₀ vs = i.sem ρ₀ vs := by
   cases i <;> rfl
 
@@ -145,32 +146,6 @@ def tupE (Γ : List Ty) (m : ℕ) (σ : ℕ → WE) :
   | [] => .tnil
   | i :: is => .tcons ((σ i).exp Γ m) (tupE Γ m σ is)
 
-/-- The size of a program, for the compiler's recursion into callees. -/
-noncomputable def sz : List Step → ℕ
-  | [] => 0
-  | .bind _ :: p => 1 + sz p
-  | .old s :: p => 1 + sizeOf s + sz p
-
-theorem sz_old (l : List Lin.Step) : sz (l.map .old) + 1 = sizeOf l := by
-  induction l with
-  | nil => rfl
-  | cons s l ih => simp only [List.map_cons, sz, List.cons.sizeOf_spec]; omega
-
-theorem sz_lt_bind (e : WE) (p : List Step) : sz p < sz (.bind e :: p) := by
-  simp only [sz]; omega
-
-theorem sz_lt_ins (i : Ins) (p : List Step) : sz (.bind i.toWE :: p) < sz (.old (.ins i) :: p) := by
-  have : sizeOf (Lin.Step.ins i) = 1 + sizeOf i := rfl
-  simp only [sz]; omega
-
-theorem sz_lt_body (name : String) (hint : Inline) (body : List Lin.Step) (outs args : List ℕ)
-    (p : List Step) : sz (body.map .old) < sz (.old (.call name hint body outs args) :: p) := by
-  have h1 := sz_old body
-  simp only [sz, Lin.Step.call.sizeOf_spec]; omega
-
-theorem sz_lt_tail (s : Lin.Step) (p : List Step) : sz p < sz (.old s :: p) := by
-  simp only [sz]; omega
-
 /-- The chain of a program in `Γ`, with `m` words bound and `n` computed, `σ` giving each word as
 an expression over the bound ones, continued by `k`. A word is bound when `inl` says no; a callee
 is compiled with its own decisions `pol body`. -/
@@ -178,21 +153,19 @@ def compileI {t : Ty} (pol : List Step → ℕ → WE → Bool) (inl : ℕ → W
     (k : (Γ' : List Ty) → ℕ → (ℕ → WE) → Exp Γ' t) :
     (Γ : List Ty) → (m n : ℕ) → (σ : ℕ → WE) → List Step → Exp Γ t
   | Γ, m, _, σ, [] => k Γ m σ
-  | Γ, m, n, σ, .bind e :: p =>
-      if inl n (e.subst σ) then compileI pol inl k Γ m (n + 1) (upd σ n (e.subst σ)) p
-      else .let_ ((e.subst σ).exp Γ m) (compileI pol inl k (.u64 :: Γ) (m + 1) (n + 1) (upd σ n (.ref m)) p)
-  | Γ, m, n, σ, .old (.ins i) :: p => compileI pol inl k Γ m n σ (.bind i.toWE :: p)
-  | Γ, m, n, σ, .old (.call name hint body outs args) :: p =>
+  | Γ, m, n, σ, .ins i :: p =>
+      if inl n (i.toWE.subst σ) then compileI pol inl k Γ m (n + 1) (upd σ n (i.toWE.subst σ)) p
+      else .let_ ((i.toWE.subst σ).exp Γ m)
+        (compileI pol inl k (.u64 :: Γ) (m + 1) (n + 1) (upd σ n (.ref m)) p)
+  | Γ, m, n, σ, .call name hint body outs args :: p =>
       .unpack (.call name hint
-          (compileI pol (pol (body.map .old)) (fun Γ' m' σ' => tupE Γ' m' σ' outs) _ args.length
-            args.length (argσ args.length) (body.map .old))
+          (compileI pol (pol body) (fun Γ' m' σ' => tupE Γ' m' σ' outs) _ args.length
+            args.length (argσ args.length) body)
           (tupE Γ m σ args))
         (compileI pol inl k (wordsCtx outs.length Γ) (m + outs.length) (n + outs.length)
           (outσ σ n m outs.length) p)
-termination_by _ _ _ _ p => sz p
-decreasing_by
-  all_goals first
-    | exact sz_lt_bind _ _ | exact sz_lt_ins _ _ | exact sz_lt_body _ _ _ _ _ _ | exact sz_lt_tail _ _
+termination_by _ _ _ _ p => sizeOf p
+decreasing_by all_goals first | (simp_wf; done) | (simp_wf; omega)
 
 /-! ## The chain means the run -/
 
@@ -278,10 +251,6 @@ theorem σ_eval (pool : Nat → FloatLib.Floats.Binary32) {ρ₀ : Env Γ₀} {m
     (i : ℕ) : ((σ i).exp Γ m).evalP pool ρ = vs.getD i 0 := by
   rw [WE.exp_eval pool hr, h.2.2 i]
 
-theorem run_ins (ρ₀ : Env Γ₀) (i : Ins) (p : List Step) (vs : List (BitVec 64)) :
-    run ρ₀ (.old (.ins i) :: p) vs = run ρ₀ (.bind i.toWE :: p) vs := by
-  simp only [run, Step.out, Lin.Step.out, Ins.toWE_sem]
-
 /-- **The chain means the run**, whatever the decisions. -/
 theorem compileI_spec (pool : Nat → FloatLib.Floats.Binary32) (pol : List Step → ℕ → WE → Bool) :
     ∀ (p : List Step) {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {t : Ty} (Q : t.denote → Prop)
@@ -293,20 +262,18 @@ theorem compileI_spec (pool : Nat → FloatLib.Floats.Binary32) (pol : List Step
       Q ((compileI pol inl k Γ m n σ p).evalP pool ρ)
   | [], _, _, _, _, _, _, Γ, m, n, σ, ρ, bs, vs, hr, hi, hk => by
       rw [compileI]; exact hk Γ m n σ ρ bs hr hi
-  | .bind e :: p, _, ρ₀, _, Q, inl, k, Γ, m, n, σ, ρ, bs, vs, hr, hi, hk => by
+  | .ins i :: p, _, ρ₀, _, Q, inl, k, Γ, m, n, σ, ρ, bs, vs, hr, hi, hk => by
       rw [compileI]
       split
-      · exact compileI_spec pool pol p ρ₀ Q inl k Γ m (n + 1) _ ρ bs _ hr (inv_inl hi e) hk
+      · have hi' := inv_inl hi i.toWE
+        rw [Ins.toWE_sem] at hi'
+        exact compileI_spec pool pol p ρ₀ Q inl k Γ m (n + 1) _ ρ bs _ hr hi' hk
       · simp only [Exp.evalP]
-        rw [WE.exp_eval pool hr, WE.subst_sem hi.2.2]
+        rw [WE.exp_eval pool hr, WE.subst_sem hi.2.2, Ins.toWE_sem]
         have hb : bs.length = m := hr.1
         exact compileI_spec pool pol p ρ₀ Q inl k _ (m + 1) (n + 1) _ _ _ _ (rel_cons hr _)
           (inv_bind hb hi _) hk
-  | .old (.ins i) :: p, _, ρ₀, _, Q, inl, k, Γ, m, n, σ, ρ, bs, vs, hr, hi, hk => by
-      rw [compileI]
-      exact compileI_spec pool pol (.bind i.toWE :: p) ρ₀ Q inl k Γ m n σ ρ bs vs hr hi
-        (fun Γ' m' n' σ' ρ' bs' hr' hi' => hk Γ' m' n' σ' ρ' bs' hr' (by rwa [run_ins]))
-  | .old (.call name hint body outs args) :: p, _, ρ₀, _, Q, inl, k, Γ, m, n, σ, ρ, bs, vs, hr, hi,
+  | .call name hint body outs args :: p, _, ρ₀, _, Q, inl, k, Γ, m, n, σ, ρ, bs, vs, hr, hi,
       hk => by
       rw [compileI]
       simp only [Exp.evalP]
@@ -318,24 +285,20 @@ theorem compileI_spec (pool : Nat → FloatLib.Floats.Binary32) (pol : List Step
       have hwl : ws.length = args.length := by simp [hws]
       have hib : Inv (Env.nil : Env []) args.length args.length (argσ args.length) ws ws :=
         hwl ▸ inv_arg ws
-      have hcallee := compileI_spec pool pol (body.map .old) (Env.nil : Env [])
-        (· = tupOf (Lin.run (Γ₀ := []) .nil body ws) outs) (pol (body.map .old))
+      have hcallee := compileI_spec pool pol body (Env.nil : Env [])
+        (· = tupOf (run (Γ₀ := []) .nil body ws) outs) (pol body)
         (fun Γ' m' σ' => tupE Γ' m' σ' outs) _ args.length args.length (argσ args.length) _ ws ws
-        hc hib (fun Γ' m' n' σ' ρ' bs' hr' hi' => by
-          rw [run_old] at hi'
-          exact tupE_eval pool hr' hi' outs)
+        hc hib (fun Γ' m' n' σ' ρ' bs' hr' hi' => tupE_eval pool hr' hi' outs)
       rw [hcallee]
       have hb : bs.length = m := hr.1
-      have hrel := rel_pushT (Lin.run (Γ₀ := []) .nil body ws) outs hr
-      have hinv := inv_out hb hi (outs.map ((Lin.run (Γ₀ := []) .nil body ws).getD · 0))
+      have hrel := rel_pushT (run (Γ₀ := []) .nil body ws) outs hr
+      have hinv := inv_out hb hi (outs.map ((run (Γ₀ := []) .nil body ws).getD · 0))
       simp only [List.length_map] at hinv
       refine compileI_spec pool pol p ρ₀ Q inl k _ (m + outs.length) (n + outs.length) _ _ _ _ hrel hinv
         (fun Γ' m' n' σ' ρ' bs' hr' hi' => hk Γ' m' n' σ' ρ' bs' hr' ?_)
-      simpa [run, Step.out, Lin.Step.out, hws] using hi'
-termination_by p => sz p
-decreasing_by
-  all_goals first
-    | exact sz_lt_bind _ _ | exact sz_lt_ins _ _ | exact sz_lt_body _ _ _ _ _ _ | exact sz_lt_tail _ _
+      simpa [run, Step.out, hws] using hi'
+termination_by p => sizeOf p
+decreasing_by all_goals first | (simp_wf; done) | (simp_wf; omega)
 
 /-! ## The program -/
 
@@ -359,9 +322,8 @@ def useCounts (p : List Step) : Array ℕ := Id.run do
   let mut u : Array ℕ := Array.replicate (width p) 0
   for s in p do
     let rs := match s with
-      | .bind e => e.refs
-      | .old (.ins i) => i.toWE.refs
-      | .old (.call _ _ _ _ args) => args
+      | .ins i => i.toWE.refs
+      | .call _ _ _ _ args => args
     for r in rs do
       u := u.modify r (· + 1)
   return u
@@ -371,21 +333,19 @@ def stdPol (p : List Step) (cap : ℕ := 40) : ℕ → WE → Bool :=
   let u := useCounts p
   fun n e => e.leaf || (u.getD n 0 ≤ 1 && e.size ≤ cap)
 
-/-! ## Programs of `Mathri.IR.Lin` -/
+/-! ## The compiler of every program -/
 
-/-- A program of `Mathri.IR.Lin` compiled with the standard decisions, continued by `k` on its
-word `o`. -/
-def compileL {t : Ty} (k : (Γ' : List Ty) → Exp Γ' .u64 → Exp Γ' t) (Γ : List Ty)
-    (p : List Lin.Step) (o : ℕ) : Exp Γ t :=
-  compileT stdPol (fun Γ' m σ => k Γ' ((σ o).exp Γ' m)) Γ (p.map .old)
+/-- A program compiled with the standard decisions, continued by `k` on its word `o`. -/
+def compile {t : Ty} (k : (Γ' : List Ty) → Exp Γ' .u64 → Exp Γ' t) (Γ : List Ty)
+    (p : List Step) (o : ℕ) : Exp Γ t :=
+  compileT stdPol (fun Γ' m σ => k Γ' ((σ o).exp Γ' m)) Γ p
 
 /-- **The chain means the run**: `k` sees an expression worth the run's word `o`. -/
-theorem compileL_spec (pool : Nat → FloatLib.Floats.Binary32) {Γ : List Ty} (ρ : Env Γ) {t : Ty}
-    (k : (Γ' : List Ty) → Exp Γ' .u64 → Exp Γ' t) (p : List Lin.Step) (o : ℕ) (Q : t.denote → Prop)
+theorem compile_spec (pool : Nat → FloatLib.Floats.Binary32) {Γ : List Ty} (ρ : Env Γ) {t : Ty}
+    (k : (Γ' : List Ty) → Exp Γ' .u64 → Exp Γ' t) (p : List Step) (o : ℕ) (Q : t.denote → Prop)
     (hk : ∀ (Γ' : List Ty) (ρ' : Env Γ') (e : Exp Γ' .u64),
-      e.evalP pool ρ' = (Lin.run ρ p []).getD o 0 → Q ((k Γ' e).evalP pool ρ')) :
-    Q ((compileL k Γ p o).evalP pool ρ) :=
-  compileT_spec pool _ ρ Q _ _ fun Γ' _ _ _ ρ' _ hr hi =>
-    hk Γ' ρ' _ (by rw [σ_eval pool hr hi, run_old])
+      e.evalP pool ρ' = (run ρ p []).getD o 0 → Q ((k Γ' e).evalP pool ρ')) :
+    Q ((compile k Γ p o).evalP pool ρ) :=
+  compileT_spec pool _ ρ Q _ _ fun Γ' _ _ _ ρ' _ hr hi => hk Γ' ρ' _ (σ_eval pool hr hi o)
 
-end Mathri.IR.LinE
+end Mathri.IR.Lin

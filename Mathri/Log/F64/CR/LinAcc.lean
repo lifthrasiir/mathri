@@ -79,7 +79,7 @@ def gLnAccX (D : L64AccData) : Gen ℕ := do
 
 /-- The accurate path as MathriIR, on the word on top of the context. -/
 def lnAccIR (D : L64AccData) (Γ : List Ty) : Exp Γ .f64 :=
-  LinE.compileL (fun _ e => .ofBits64 e) Γ (gLnAccX D 0).1 (gLnAccX D 0).2
+  Lin.compile (fun _ e => .ofBits64 e) Γ (gLnAccX D 0).1 (gLnAccX D 0).2
 
 /-- **The accurate path in MathriIR**: with a word `W` on top of the context that meets `LnPre`,
 the chain evaluates to the binary64 of word `lnAcc D W`. -/
@@ -101,7 +101,7 @@ theorem lnAccIR_eval (pool : ℕ → FloatLib.Floats.Binary32) {D : L64AccData} 
   have hS0 := hS [] rfl
   rw [List.length_nil, hG] at hS0
   obtain ⟨ws, hrun, hhas, hlt⟩ := hS0
-  refine LinE.compileL_spec pool ρ (fun _ e => .ofBits64 e) G.1 G.2
+  refine Lin.compile_spec pool ρ (fun _ e => .ofBits64 e) G.1 G.2
     (· = ExecFloat.Binary.ofNatBits (lnAcc D W.toNat))
     fun Γ' ρ' e hrel => ?_
   simp only [Exp.evalP]
