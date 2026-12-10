@@ -32,8 +32,9 @@ errno the builtin keeps a call of the library's `sqrt` for negative inputs. On o
 the builtin, which may call the library there unless errno is off (`-fno-math-errno`).
 
 A function the printer defines for the calls of a program (`call`) is guarded by `#if MATHRI_FMA`
-when its text has an FMA or it calls such a function (`newFuns`), and printed for every target
-otherwise.
+when its body has an FMA node, in the bodies it calls included (`Exp.hasFma`; `newFuns`), and
+printed for every target otherwise. Each function and table records what it calls and reads
+(`Fun.refs`), so that a program's file can be given exactly the definitions it needs.
 
 Lets become `const` locals, and a let whose variable no printed code reads is dropped (the body is
 printed first, so a chain of dead lets goes as a whole). A table becomes a `static const` array
@@ -121,14 +122,27 @@ def f64Lit (w : Nat) : Except String String :=
   else if e = 0 then .ok s!"{sign}0x0{hexFrac f 13}p-1022"
   else .ok s!"{sign}0x1{hexFrac f 13}p{(e : Int) - 1023}"
 
+/-- A function or table of the file, printed once: its name (the C name being `mathri_<name>`),
+its definition, whether its body has an FMA node (its calls included), and the functions and tables
+its definition names, each once. -/
+structure Fun where
+  name : String
+  text : String
+  fma : Bool := false
+  refs : Array String := #[]
+
+/-- The functions of a file printed so far, each after those it names. -/
+abbrev Funs := Array Fun
+
 /-- The printer's state: the next fresh name, and what it printed so far. -/
 structure St where
   n : Nat := 0
   /-- The variables read by the code printed so far. -/
   used : Std.HashSet String := {}
-  /-- The functions and tables printed so far, for the whole file: `(name, definition)`, the C
-  name being `mathri_<name>`. -/
-  funs : Array (String × String) := #[]
+  /-- The functions and tables printed so far, for the whole file. -/
+  funs : Funs := #[]
+  /-- The functions and tables the function being printed names, each once. -/
+  refs : Array String := #[]
   /-- The vector printer's constants of the function, by vector type: the scalar literals. -/
   vk : Array (String × Array String) := #[]
   /-- The vector printer's bounds on its named words: the value is below `2 ^ b`. -/
@@ -146,12 +160,15 @@ def fresh : M String := do
   set { st with n := st.n + 1 }
   return s!"v{st.n}"
 
-/-- Whether `text` names `name`: an occurrence not inside a longer identifier. -/
-def mentions (text name : String) : Bool :=
-  let ident (c : Char) := c.isAlphanum || c == '_'
-  let parts := text.splitOn name
-  (parts.zip parts.tail).any fun (a, b) =>
-    (a.isEmpty || !ident (a.back)) && (b.isEmpty || !ident (b.front))
+/-- Record that the function being printed names the function or table `name` of `funs`. -/
+def noteRef (name : String) : M Unit :=
+  modify fun st => if st.refs.contains name then st else { st with refs := st.refs.push name }
+
+/-- Add the function `f` to the file, or check that the one of its name is the same. -/
+def addFun (f : Fun) : M Unit := do
+  match (← get).funs.find? (·.name == f.name) with
+  | some g => if g.text != f.text then throw s!"two functions named '{f.name}'"
+  | none => modify fun st => { st with funs := st.funs.push f }
 
 /-- The width of the entries of a table of `n`-bit words `ws`: the narrowest of 8, 16 (when
 `small`), 32 and `n` bits that holds them all. -/
@@ -178,22 +195,24 @@ def tabInit (ws : List Nat) : String := Id.run do
 
 /-- The C name of the `static const` table of `len` entries `ws` of `w` bits, printed once in the
 file: a `funs` entry, so that it comes before the first function that reads it, and with every
-program that does (`MathriEmit.calls`). Its name `tab_<h>` comes from a hash of its contents, so
-that it does not change when other tables come or go. -/
+program that does (`MathriEmit.calls`, through `Fun.refs`). Its name `tab_<h>` comes from a hash of
+its contents, so that it does not change when other tables come or go. -/
 def table (w len : Nat) (ws : List Nat) : M String := do
   -- `unused`: a table of the FMA-free variant only goes unread where the FMA one is chosen
   let decl (n : String) :=
     s!"static const uint{w}_t __attribute__((unused)) mathri_{n}[{len}] = {tabInit ws};\n"
   let st ← get
-  if let some (n, _) := st.funs.find? fun (n, t) => n.startsWith "tab_" && t == decl n then
-    return s!"mathri_{n}"
+  if let some f := st.funs.find? fun f => f.name.startsWith "tab_" && f.text == decl f.name then
+    noteRef f.name
+    return s!"mathri_{f.name}"
   let h := hash s!"{w} {len} {tabInit ws}"
   let hex := String.ofList (Nat.toDigits 16 (h.toNat % 2 ^ 32 + 2 ^ 32)) |>.drop 1
   -- a clash of two hashes (not seen) gets a suffix
-  let taken (n : String) := st.funs.any (·.1 == n)
+  let taken (n : String) := st.funs.any (·.name == n)
   let n := (List.range 100).map (fun k => if k = 0 then s!"tab_{hex}" else s!"tab_{hex}_{k}")
     |>.find? (!taken ·) |>.getD s!"tab_{hex}_x"
-  set { st with funs := st.funs.push (n, decl n) }
+  set { st with funs := st.funs.push { name := n, text := decl n } }
+  noteRef n
   return s!"mathri_{n}"
 
 /-- Whether a binary32 constant costs one instruction where it is written: `0`, a word with one
@@ -378,8 +397,9 @@ def finE (m : Mode) : Array String × List CE → M (Array String × List CE)
     if m.isSome && !r.isEmpty then return (s.push (← ret m (r.map (·.s))), []) else return (s, r)
 
 /-- Print the function `name`, whose body `print` prints, once for the file (a `static` C function, a `struct`
-for a tuple result), and give its C name and whether it returns a tuple. -/
-def funDef (ps : List Ty) (t : Ty) (name : String) (hint : Inline) (fails : Bool)
+for a tuple result), and give its C name and whether it returns a tuple. `fma`: whether the body
+has an FMA node. -/
+def funDef (ps : List Ty) (t : Ty) (name : String) (hint : Inline) (fails fma : Bool)
     (print : Mode → List (List String) → M (Array String × List String)) : M (String × Bool) := do
   if name.isEmpty || !name.all (fun c => c.isAlphanum || c == '_') then
     throw s!"function name '{name}' is not a C identifier"
@@ -412,9 +432,8 @@ def funDef (ps : List Ty) (t : Ty) (name : String) (hint : Inline) (fails : Bool
     | .cold => "__attribute__((noinline, cold, unused)) "
     | .dontCare => "__attribute__((unused)) "
   text := text ++ s!"static {attr}{rty} {cname}({ps'}) \{\n" ++ "\n".intercalate (indent body').toList ++ "\n}\n"
-  match (← get).funs.find? (·.1 == name) with
-  | some (_, t') => if t' != text then throw s!"two functions named '{name}'"
-  | none => modify fun st => { st with funs := st.funs.push (name, text) }
+  addFun { name, text, fma, refs := st'.refs }
+  noteRef name
   return (cname, isTup)
 
 /-- An expression: the statements to run first, and the C expressions of its scalar components
@@ -659,7 +678,7 @@ def exprE (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List CE) �
   | @Exp.call _ ps t name hint body args, ns => do
     let (s1, xs0) ← exprE none args ns
     let fails := body.hasFail
-    let (cname, isTup) ← funDef ps t name hint fails (fun m ns' => do
+    let (cname, isTup) ← funDef ps t name hint fails body.hasFma (fun m ns' => do
       let (st, r) ← exprE m body (ns'.map (·.map ({ s := · })))
       return (st, r.map (·.s)))
     let rty ← if isTup then pure s!"struct {cname}_r" else tyM t
@@ -885,10 +904,6 @@ static inline __attribute__((always_inline)) double mathri_sqrt(double a) {
 #endif
 "
 
-/-- Whether printed C uses an FMA: the scalar builtins or the vector layer's operation. -/
-def usesFma (text : String) : Bool :=
-  (text.splitOn "__builtin_fma").length > 1 || (text.splitOn "mv_fma_").length > 1
-
 /-- The parameter names of a program of `n` arguments: `x`, or `x`, `y`. -/
 def params (n : Nat) : List String := if n = 1 then ["x"] else ["x", "y"]
 
@@ -916,27 +931,18 @@ def guarded (rty name aty : String) (ps : List String) (lines : Array String)
   s!"#if MATHRI_RM_GUARD\n  if (__builtin_expect(MATHRI_RM_NOT_RN(), 0)) return {name}__rn({args});\n#endif\n" ++
   "\n".intercalate (indent lines).toList ++ "\n}\n" ++ wrap
 
-/-- The functions of a file printed so far: `(name, definition)`. -/
-abbrev Funs := Array (String × String)
-
-/-- The functions of `funs` that use an FMA, directly or through a function they call (each is
-recorded after the functions it calls). -/
-def fmaNames (funs : Funs) : List String :=
-  funs.foldl (fun acc (n, t) =>
-    if usesFma t || acc.any (fun m => mentions t ("mathri_" ++ m)) then n :: acc else acc) []
-
-/-- The functions `funs[start:]`, each guarded by `#if MATHRI_FMA` when it uses an FMA, directly or
-through a function it calls. -/
+/-- The functions `funs[start:]`, each guarded by `#if MATHRI_FMA` when it has an FMA. -/
 def newFuns (funs : Funs) (start : Nat) : String :=
-  let names := fmaNames funs
-  "".intercalate <| (funs.extract start funs.size).toList.map fun (n, t) =>
-    if names.contains n then "#if MATHRI_FMA\n" ++ t ++ "\n#endif\n" else t ++ "\n"
+  "".intercalate <| (funs.extract start funs.size).toList.map fun f =>
+    if f.fma then "#if MATHRI_FMA\n" ++ f.text ++ "\n#endif\n" else f.text ++ "\n"
 
 /-- A public function as printed: the functions it calls that were not in the file yet (each guarded
 as `newFuns` does), and its own definition. -/
 structure Printed where
   helpers : String
   defn : String
+  /-- The functions and tables of the file it names. -/
+  refs : Array String
 
 /-- The definition of a public function `rty name(rty x, …)` of the parameters `ps`, behind the
 rounding-mode guard (`guarded`), and the functions it calls that `funs` does not hold yet. The
@@ -945,7 +951,7 @@ def defn {Γ : List Ty} {t : Ty} (rty name : String) (ps : List String) (body : 
     (funs : Funs) : Except String (Printed × Funs) := do
   let (lines, st) ← (tail body (ps.reverse.map ([·]))).run { funs }
   let lines := skPool st.sk ++ lines
-  return (⟨newFuns st.funs funs.size, guarded rty name rty ps lines body.hasFail⟩, st.funs)
+  return (⟨newFuns st.funs funs.size, guarded rty name rty ps lines body.hasFail, st.refs⟩, st.funs)
 
 /-- One `float name(float x)` definition. -/
 def fn1 (f : Fn1) (funs : Funs := #[]) : Except String (Printed × Funs) :=

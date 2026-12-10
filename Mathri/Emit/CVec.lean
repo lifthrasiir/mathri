@@ -457,7 +457,8 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
       -- the scalar function, on the running lanes one by one: the arguments are stored to arrays
       -- of lanes, the results are read from arrays of lanes (`0` where a lane does not run)
       let fails := body.hasFail
-      let (cname, isTup) ← funDef ps t name hint fails (fun m ns' => Mathri.Emit.expr m body ns')
+      let (cname, isTup) ← funDef ps t name hint fails body.hasFma
+        (fun m ns' => Mathri.Emit.expr m body ns')
       let mut pre := s1
       let mut bufs := #[]
       for (ty, x) in pts.zip xs0 do
@@ -532,9 +533,8 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
       | .dontCare => "__attribute__((unused)) "
     text := text ++ s!"static {attr}{rty} {cname}({", ".intercalate params.toList}) \{\n" ++
       "\n".intercalate (indent body').toList ++ "\n}\n"
-    match (← get).funs.find? (·.1 == vname) with
-    | some (_, t') => if t' != text then throw s!"two functions named '{vname}'"
-    | none => modify fun st => { st with funs := st.funs.push (vname, text) }
+    addFun { name := vname, text, fma := body.hasFma, refs := st'.refs }
+    noteRef vname
     let v ← fresh
     let m ← match act with
       | some m => mconv L m 32
@@ -897,7 +897,7 @@ def defn {Γ : List Ty} {t : Ty} (L : Nat) (rty name : String) (ps : List String
   let x ← (one r).run' st
   let lines := (ps.map fun p => s!"const mv_{e}x{L} {p}v = mv_in_{e}x{L}({p});").toArray ++
     pool st.vk ++ lines.push s!"return mv_out_{e}x{L}({x});"
-  return (⟨newFuns st.funs funs.size, guarded rty name rty ps lines body.hasFail⟩, st.funs)
+  return (⟨newFuns st.funs funs.size, guarded rty name rty ps lines body.hasFail, st.refs⟩, st.funs)
 
 /-- The declaration of `NAME_xL` on binary32 lanes. -/
 def proto1 (name : String) (L : Nat) : String := s!"mathri_f32x{L} {name}_x{L}(mathri_f32x{L} x)"
