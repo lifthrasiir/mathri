@@ -17,8 +17,9 @@ Build contract, enforced by the prelude where C can see it:
   mode runs itself again in round-to-nearest and restores the mode (`guarded`); without it the
   caller must stay in round-to-nearest. The exception flags are left unspecified.
 
-* `int` no wider than 32 bits (`#error` otherwise), so `uint32_t` arithmetic is not promoted to a
-  signed type and wraps modulo `2^32`;
+* `int` of 32 bits (`#error` otherwise), so `uint32_t` arithmetic is not promoted to a signed type
+  and wraps modulo `2^32`, and a literal below `2^32` is an `int` or `unsigned int` of 32 bits (see
+  `CE`);
 * integer-to-float conversion rounds like IEEE 754 convertFromInt (C99 Annex F; one instruction on
   x86-64 and AArch64).
 
@@ -77,10 +78,23 @@ def tyC : Ty → Except String String
 def wordC (n : Nat) : Except String Unit :=
   if n = 32 ∨ n = 64 then .ok () else .error s!"no C type for {n}-bit words"
 
-/-- An unsigned literal of a word type. -/
+/-- A natural number as C writes it best: in decimal when small (below 4096) and not a mask
+`2^k - 1` of at least 8 bits, in hexadecimal without leading zeros otherwise. -/
+def natLit (v : Nat) : String :=
+  if v < 4096 && !(v ≥ 255 && (v + 1) &&& v == 0) then toString v
+  else "0x" ++ String.ofList (Nat.toDigits 16 v)
+
+/-- A word literal standing alone (an initializer, an argument): without suffix below `2^32`,
+whose C type then converts to the word's without changing the value, and `UINT64_C` above. -/
 def wordLit (n : Nat) (w : BitVec n) : Except String String := do
   wordC n
-  return if n = 32 then s!"0x{hexDigits w.toNat 8}u" else s!"UINT64_C(0x{hexDigits w.toNat 16})"
+  return if w.toNat < 2 ^ 32 then natLit w.toNat else s!"UINT64_C({natLit w.toNat})"
+
+/-- The hexadecimal fraction `.ddd` of the `width` digits of `f`, without trailing zeros (none for
+zero). -/
+def hexFrac (f width : Nat) : String :=
+  let ds := ((hexDigits f width).toList.reverse.dropWhile (· == '0')).reverse
+  if ds.isEmpty then "" else "." ++ String.ofList ds
 
 /-- The C literal of a finite binary32 word: a hexadecimal float with the same value. -/
 def f32Lit (w : Nat) : Except String String :=
@@ -90,8 +104,9 @@ def f32Lit (w : Nat) : Except String String :=
   let sign := if s = 1 then "-" else ""
   if w ≥ 2 ^ 32 then .error s!"word {w} is not 32 bits"
   else if e = 255 then .error s!"word 0x{hexDigits w 8} is not finite"
-  else if e = 0 then .ok s!"({sign}0x0.{hexDigits (f * 2) 6}p-126f)"
-  else .ok s!"({sign}0x1.{hexDigits (f * 2) 6}p{(e : Int) - 127}f)"
+  else if e = 0 && f = 0 then .ok s!"{sign}0.0f"
+  else if e = 0 then .ok s!"{sign}0x0{hexFrac (f * 2) 6}p-126f"
+  else .ok s!"{sign}0x1{hexFrac (f * 2) 6}p{(e : Int) - 127}f"
 
 /-- The C literal of a finite binary64 word: a hexadecimal double with the same value. -/
 def f64Lit (w : Nat) : Except String String :=
@@ -101,8 +116,9 @@ def f64Lit (w : Nat) : Except String String :=
   let sign := if s = 1 then "-" else ""
   if w ≥ 2 ^ 64 then .error s!"word {w} is not 64 bits"
   else if e = 2047 then .error s!"word 0x{hexDigits w 16} is not finite"
-  else if e = 0 then .ok s!"({sign}0x0.{hexDigits f 13}p-1022)"
-  else .ok s!"({sign}0x1.{hexDigits f 13}p{(e : Int) - 1023})"
+  else if e = 0 && f = 0 then .ok s!"{sign}0.0"
+  else if e = 0 then .ok s!"{sign}0x0{hexFrac f 13}p-1022"
+  else .ok s!"{sign}0x1{hexFrac f 13}p{(e : Int) - 1023}"
 
 /-- The printer's state: the next fresh name, and the tables printed so far as
 `(contents, name, declaration)`. -/
@@ -168,16 +184,98 @@ def skPool (sk : Array String) : Array String :=
       "const float *k_f32 = k_f32_tab;", "__asm__(\"\" : \"+r\"(k_f32));"] ++
       (List.range sk.size).toArray.map fun i => s!"const float kf{i} = k_f32[{i}];"
 
-/-- A binary operator on words of `n` bits. -/
-def binop (n : Nat) (op a b : String) : M String := do
-  liftM (m := Except String) (wordC n)
-  return s!"({a} {op} {b})"
+/-! ## Printed expressions
 
-/-- A shift of a word of `n` bits by a constant. -/
-def shift (n : Nat) (op a : String) (k : Nat) : M String := do
+The printer writes an operator's operands without parentheses where C parses them the same
+(`bare`), except that a bitwise operator (`&`, `|`, `^`, `<<`, `>>`) meets no other one without them,
+and it writes a word literal without suffix where C's conversions give the word its value
+(`CE.typed`). -/
+
+/-- A printed C expression. -/
+structure CE where
+  /-- Its text. -/
+  s : String
+  /-- The infix operator at its top (`?:` for a choice), or `""`: a name, a literal, a call, an
+  index, a cast or a negation. -/
+  op : String := ""
+  /-- Whether its C type is its IR type's. Floats and bools always are. A word expression that is
+  not has the word's value exactly, nonnegative, in a C type of 32 bits after the integer promotions
+  (`int` is 32 bits): a literal below `2^32` without suffix (`lit`), an entry of a table of narrower
+  words, a 32-bit word as a 64-bit one (`zext` prints nothing), or `&`, `|`, `^`, `>>` by less than
+  32, or a choice, of such. The operations that could leave that type (`+`, `-`, `*`, `<<`) give an
+  operand its type first (`typedAs`). -/
+  typed : Bool := true
+  /-- The value of a word literal printed without suffix. -/
+  lit : Option Nat := none
+
+/-- The binding strength of an infix operator: C's precedence, higher binds tighter. -/
+def prec : String → Nat
+  | "*" | "/" => 13
+  | "+" | "-" => 12
+  | "<<" | ">>" => 11
+  | "<" => 10
+  | "&" => 8
+  | "^" => 7
+  | "|" => 6
+  | "?:" => 3
+  | _ => 16
+
+def isBit (o : String) : Bool := o == "&" || o == "|" || o == "^" || o == "<<" || o == ">>"
+
+/-- Whether the operand `x` of the infix `o` (its right one if `right`) goes without parentheses: C
+parses it the same, a bitwise operator meets only itself (chains of `&`, `|`, `^`), and a right
+operand of the same operator only where `assoc` says the regrouping keeps the value. A negation on
+the right keeps them (`a - (-b)`). -/
+def bare (o : String) (right assoc : Bool) (x : CE) : Bool :=
+  if x.op.isEmpty then !(right && x.s.startsWith "-")
+  else if x.op == "?:" then false
+  else if isBit o || isBit x.op then x.op == o && (o == "&" || o == "|" || o == "^")
+  else if right then prec x.op > prec o || (x.op == o && assoc)
+  else prec x.op ≥ prec o
+
+def paren (o : String) (right assoc : Bool) (x : CE) : String :=
+  if bare o right assoc x then x.s else s!"({x.s})"
+
+/-- `x` as the operand of a cast or a negation. -/
+def unary (x : CE) : String := if x.op.isEmpty && !x.s.startsWith "-" then x.s else s!"({x.s})"
+
+/-- `a o b`. -/
+def binE (o : String) (a b : CE) (assoc : Bool := false) (typed : Bool := true) : CE :=
+  { s := s!"{paren o false false a} {o} {paren o true assoc b}", op := o, typed }
+
+/-- A word literal: without suffix below `2^32` (see `CE.typed`). -/
+def wordCE (n : Nat) (w : BitVec n) : Except String CE := do
+  wordC n
+  let v := w.toNat
+  if v < 2 ^ 32 then return { s := natLit v, typed := false, lit := some v }
+  return { s := s!"UINT64_C({natLit v})" }
+
+/-- `x` in the C type of the `n`-bit word: a literal gets its suffix, anything else a cast. -/
+def typedAs (n : Nat) (x : CE) : CE :=
+  if x.typed then x else match x.lit with
+  | some v => { s := if n = 64 then s!"UINT64_C({natLit v})" else s!"{natLit v}u" }
+  | none => { s := s!"(uint{n}_t){unary x}" }
+
+/-- `+`, `-`, `*` on words of `n` bits: one operand at least in the word's type, so that the
+operation is the word's, modulo `2^n`. A right operand `b` of the same operator regroups
+(`a + (b + c)` as `a + b + c`) only when `a` has the word's type, as the regrouped `a + b` then does. -/
+def iarith (n : Nat) (o : String) (assoc : Bool) (a b : CE) : M CE := do
+  liftM (m := Except String) (wordC n)
+  let a := if a.typed || b.typed then a else typedAs n a
+  return binE o a b (assoc := assoc && a.typed)
+
+/-- `&`, `|`, `^`, `<` on words of `n` bits: exact on any nonnegative values. -/
+def ibit (n : Nat) (o : String) (a b : CE) : M CE := do
+  liftM (m := Except String) (wordC n)
+  return binE o a b (typed := o == "<" || a.typed || b.typed)
+
+/-- A shift of a word of `n` bits by a constant: of the word's type, except a right shift by less
+than 32 of a value of 32 bits, which is exact in any type. -/
+def shift (n : Nat) (o : String) (a : CE) (k : Nat) : M CE := do
   liftM (m := Except String) (wordC n)
   if k ≥ n then throw s!"shift by {k} of a {n}-bit word"
-  return s!"({a} {op} {k})"
+  if o == ">>" && k < 32 && !a.typed then return binE o a { s := toString k } (typed := false)
+  return binE o (typedAs n a) { s := toString k }
 
 def indent (xs : Array String) : Array String := xs.map ("  " ++ ·)
 
@@ -201,7 +299,7 @@ def uses {Γ : List Ty} {t : Ty} : Exp Γ t → Nat → Bool
   | .fail args, n => uses args n
 
 /-- The one C expression of a scalar. -/
-def one (v : List String) : M String :=
+def one {α : Type} (v : List α) : M α :=
   match v with
   | [x] => return x
   | _ => throw "a tuple where a scalar is expected"
@@ -212,7 +310,7 @@ def tyM (t : Ty) : M String := liftM (m := Except String) (tyC t)
 def isAtom (x : String) : Bool := !x.isEmpty && x.all fun c => c.isAlphanum || c == '_' || c == '.'
 
 /-- Split the components `xs` of a tuple of types `ts` into one list per component. -/
-def split : List Ty → List String → List (List String)
+def split {α : Type} : List Ty → List α → List (List α)
   | [], _ => []
   | t :: ts, xs => (xs.take t.leaves.length) :: split ts (xs.drop t.leaves.length)
 
@@ -232,6 +330,11 @@ handle tail position themselves leave none (a tuple of no components is never re
 def fin (m : Mode) : Array String × List String → M (Array String × List String)
   | (s, r) => do
     if m.isSome && !r.isEmpty then return (s.push (← ret m r), []) else return (s, r)
+
+/-- `fin` for printed expressions. -/
+def finE (m : Mode) : Array String × List CE → M (Array String × List CE)
+  | (s, r) => do
+    if m.isSome && !r.isEmpty then return (s.push (← ret m (r.map (·.s))), []) else return (s, r)
 
 /-- Print the function `name`, whose body `print` prints, once for the file (a `static` C function, a `struct`
 for a tuple result), and give its C name and whether it returns a tuple. -/
@@ -275,292 +378,276 @@ def funDef (ps : List Ty) (t : Ty) (name : String) (hint : Inline) (fails : Bool
 
 /-- An expression: the statements to run first, and the C expressions of its scalar components
 (one for a scalar). In tail position (`mode ≠ none`) the statements end in `return` and no
-expression is left. -/
-def expr (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List String) → M (Array String × List String)
+expression is left. The context's names are all of their IR types (`CE.typed`). -/
+def exprE (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List CE) → M (Array String × List CE)
   | .var i, ns => do
     let vs := ns.getD (Var.idx i) []
-    modify fun st => { st with used := vs.foldl (·.insert ·) st.used }
+    modify fun st => { st with used := vs.foldl (·.insert ·.s) st.used }
     return (#[], vs)
-  | .f32 w, _ => return (#[], [← f32K w])
-  | @Exp.word _ n w, _ => return (#[], [← liftM (m := Except String) (wordLit n w)])
-  | .add a b, ns => do
-    let (s1, a) ← expr none a ns
+  | .f32 w, _ => return (#[], [{ s := ← f32K w }])
+  | @Exp.word _ n w, _ => return (#[], [← liftM (m := Except String) (wordCE n w)])
+  | .f64 w, _ => return (#[], [{ s := ← liftM (m := Except String) (f64Lit w) }])
+  | .add a b, ns | .add64 a b, ns => do
+    let (s1, a) ← exprE none a ns
     let a ← one a
-    let (s2, b) ← expr none b ns
+    let (s2, b) ← exprE none b ns
     let b ← one b
-    return (s1 ++ s2, [s!"({a} + {b})"])
-  | .sub a b, ns => do
-    let (s1, a) ← expr none a ns
+    return (s1 ++ s2, [binE "+" a b])
+  | .sub a b, ns | .sub64 a b, ns => do
+    let (s1, a) ← exprE none a ns
     let a ← one a
-    let (s2, b) ← expr none b ns
+    let (s2, b) ← exprE none b ns
     let b ← one b
-    return (s1 ++ s2, [s!"({a} - {b})"])
-  | .mul a b, ns => do
-    let (s1, a) ← expr none a ns
+    return (s1 ++ s2, [binE "-" a b])
+  | .mul a b, ns | .mul64 a b, ns => do
+    let (s1, a) ← exprE none a ns
     let a ← one a
-    let (s2, b) ← expr none b ns
+    let (s2, b) ← exprE none b ns
     let b ← one b
-    return (s1 ++ s2, [s!"({a} * {b})"])
-  | .div a b, ns => do
-    let (s1, a) ← expr none a ns
+    return (s1 ++ s2, [binE "*" a b])
+  | .div a b, ns | .div64 a b, ns => do
+    let (s1, a) ← exprE none a ns
     let a ← one a
-    let (s2, b) ← expr none b ns
+    let (s2, b) ← exprE none b ns
     let b ← one b
-    return (s1 ++ s2, [s!"({a} / {b})"])
+    return (s1 ++ s2, [binE "/" a b])
+  | .lt a b, ns | .lt64 a b, ns => do
+    let (s1, a) ← exprE none a ns
+    let a ← one a
+    let (s2, b) ← exprE none b ns
+    let b ← one b
+    return (s1 ++ s2, [binE "<" a b])
   | .fma a b c, ns => do
-    let (s1, a) ← expr none a ns
+    let (s1, a) ← exprE none a ns
     let a ← one a
-    let (s2, b) ← expr none b ns
+    let (s2, b) ← exprE none b ns
     let b ← one b
-    let (s3, c) ← expr none c ns
+    let (s3, c) ← exprE none c ns
     let c ← one c
-    return (s1 ++ s2 ++ s3, [s!"__builtin_fmaf({a}, {b}, {c})"])
-  | .neg a, ns => do
-    let (s1, a) ← expr none a ns
+    return (s1 ++ s2 ++ s3, [{ s := s!"__builtin_fmaf({a.s}, {b.s}, {c.s})" }])
+  | .fma64 a b c, ns => do
+    let (s1, a) ← exprE none a ns
     let a ← one a
-    return (s1, [s!"(-{a})"])
+    let (s2, b) ← exprE none b ns
+    let b ← one b
+    let (s3, c) ← exprE none c ns
+    let c ← one c
+    return (s1 ++ s2 ++ s3, [{ s := s!"__builtin_fma({a.s}, {b.s}, {c.s})" }])
+  | .neg a, ns | .neg64 a, ns => do
+    let (s1, a) ← exprE none a ns
+    let a ← one a
+    return (s1, [{ s := s!"-{unary a}" }])
   | .abs a, ns => do
-    let (s1, a) ← expr none a ns
+    let (s1, a) ← exprE none a ns
     let a ← one a
-    return (s1, [s!"mathri_float(mathri_bits({a}) & 0x7fffffffu)"])
+    return (s1, [{ s := s!"mathri_float(mathri_bits({a.s}) & 0x7fffffff)" }])
   | .bits a, ns => do
-    let (s1, a) ← expr none a ns
+    let (s1, a) ← exprE none a ns
     let a ← one a
-    return (s1, [s!"mathri_bits({a})"])
+    return (s1, [{ s := s!"mathri_bits({a.s})" }])
   | .ofBits a, ns => do
-    let (s1, a) ← expr none a ns
+    let (s1, a) ← exprE none a ns
     let a ← one a
-    return (s1, [s!"mathri_float({a})"])
+    return (s1, [{ s := s!"mathri_float({a.s})" }])
+  | .bits64 a, ns => do
+    let (s1, a) ← exprE none a ns
+    let a ← one a
+    return (s1, [{ s := s!"mathri_bits64({a.s})" }])
+  | .ofBits64 a, ns => do
+    let (s1, a) ← exprE none a ns
+    let a ← one a
+    return (s1, [{ s := s!"mathri_double({a.s})" }])
+  | .sqrt a, ns => do
+    let (s1, a) ← exprE none a ns
+    let a ← one a
+    return (s1, [{ s := s!"mathri_sqrtf({a.s})" }])
+  | .sqrt64 a, ns => do
+    let (s1, a) ← exprE none a ns
+    let a ← one a
+    return (s1, [{ s := s!"mathri_sqrt({a.s})" }])
+  | .opq64 a, ns => do
+    let (s1, a) ← exprE none a ns
+    let a ← one a
+    return (s1, [{ s := s!"mathri_opq64({a.s})" }])
+  | .ext a, ns => do
+    let (s1, a) ← exprE none a ns
+    let a ← one a
+    return (s1, [{ s := s!"(double){unary a}" }])
+  | .rnd a, ns => do
+    let (s1, a) ← exprE none a ns
+    let a ← one a
+    return (s1, [{ s := s!"(float){unary a}" }])
+  | .cvt a, ns => do
+    let (s1, a) ← exprE none a ns
+    let a ← one a
+    return (s1, [{ s := s!"(float)mathri_i64({a.s})" }])
+  | .cvt64 a, ns => do
+    let (s1, a) ← exprE none a ns
+    let a ← one a
+    return (s1, [{ s := s!"(double)mathri_i64({a.s})" }])
   | @Exp.xor _ n a b, ns => do
-    let (s1, a) ← expr none a ns
+    let (s1, a) ← exprE none a ns
     let a ← one a
-    let (s2, b) ← expr none b ns
+    let (s2, b) ← exprE none b ns
     let b ← one b
-    return (s1 ++ s2, [← binop n "^" a b])
+    return (s1 ++ s2, [← ibit n "^" a b])
   | @Exp.and _ n a b, ns => do
-    let (s1, a) ← expr none a ns
+    let (s1, a) ← exprE none a ns
     let a ← one a
-    let (s2, b) ← expr none b ns
+    let (s2, b) ← exprE none b ns
     let b ← one b
-    return (s1 ++ s2, [← binop n "&" a b])
+    return (s1 ++ s2, [← ibit n "&" a b])
   | @Exp.or _ n a b, ns => do
-    let (s1, a) ← expr none a ns
+    let (s1, a) ← exprE none a ns
     let a ← one a
-    let (s2, b) ← expr none b ns
+    let (s2, b) ← exprE none b ns
     let b ← one b
-    return (s1 ++ s2, [← binop n "|" a b])
-  | @Exp.iadd _ n a b, ns => do
-    let (s1, a) ← expr none a ns
-    let a ← one a
-    let (s2, b) ← expr none b ns
-    let b ← one b
-    return (s1 ++ s2, [← binop n "+" a b])
-  | @Exp.isub _ n a b, ns => do
-    let (s1, a) ← expr none a ns
-    let a ← one a
-    let (s2, b) ← expr none b ns
-    let b ← one b
-    return (s1 ++ s2, [← binop n "-" a b])
-  | @Exp.imul _ n a b, ns => do
-    let (s1, a) ← expr none a ns
-    let a ← one a
-    let (s2, b) ← expr none b ns
-    let b ← one b
-    return (s1 ++ s2, [← binop n "*" a b])
+    return (s1 ++ s2, [← ibit n "|" a b])
   | @Exp.ult _ n a b, ns => do
-    let (s1, a) ← expr none a ns
+    let (s1, a) ← exprE none a ns
     let a ← one a
-    let (s2, b) ← expr none b ns
+    let (s2, b) ← exprE none b ns
     let b ← one b
-    return (s1 ++ s2, [← binop n "<" a b])
+    return (s1 ++ s2, [← ibit n "<" a b])
+  | @Exp.iadd _ n a b, ns => do
+    let (s1, a) ← exprE none a ns
+    let a ← one a
+    let (s2, b) ← exprE none b ns
+    let b ← one b
+    return (s1 ++ s2, [← iarith n "+" true a b])
+  | @Exp.isub _ n a b, ns => do
+    let (s1, a) ← exprE none a ns
+    let a ← one a
+    let (s2, b) ← exprE none b ns
+    let b ← one b
+    return (s1 ++ s2, [← iarith n "-" false a b])
+  | @Exp.imul _ n a b, ns => do
+    let (s1, a) ← exprE none a ns
+    let a ← one a
+    let (s2, b) ← exprE none b ns
+    let b ← one b
+    return (s1 ++ s2, [← iarith n "*" true a b])
   | @Exp.shl _ n a k, ns => do
-    let (s1, a) ← expr none a ns
+    let (s1, a) ← exprE none a ns
     let a ← one a
     return (s1, [← shift n "<<" a k])
   | @Exp.shr _ n a k, ns => do
-    let (s1, a) ← expr none a ns
+    let (s1, a) ← exprE none a ns
     let a ← one a
     return (s1, [← shift n ">>" a k])
   | .zext a, ns => do
-    let (s1, a) ← expr none a ns
+    -- the 32-bit word's value, in its own type (`CE.typed`)
+    let (s1, a) ← exprE none a ns
     let a ← one a
-    return (s1, [s!"((uint64_t){a})"])
+    return (s1, [{ a with typed := false }])
   | .trunc a, ns => do
-    let (s1, a) ← expr none a ns
+    -- a value below `2^32` is its own low word
+    let (s1, a) ← exprE none a ns
     let a ← one a
-    return (s1, [s!"((uint32_t){a})"])
+    if !a.typed then return (s1, [a])
+    return (s1, [{ s := s!"(uint32_t){unary a}" }])
   | @Exp.table _ n ws i, ns => do
     let len := ws.length
     if len = 0 ∨ len &&& (len - 1) ≠ 0 then
       throw s!"table of {len} entries: the length must be a power of two"
     let t ← liftM (m := Except String) (tyC (.bv n))
     let lits ← liftM (m := Except String) (ws.mapM (wordLit n))
-    let (s1, i) ← expr none i ns
+    let (s1, i) ← exprE none i ns
     let i ← one i
     let v ← table t len lits
-    return (s1, [s!"{v}[{i} & {len - 1}u]"])
-  | .cvt a, ns => do
-    let (s1, a) ← expr none a ns
-    let a ← one a
-    -- a C99 compound literal reads the same bits as `int64_t` (exact-width: two's complement)
-    return (s1, [s!"((float)((union \{ uint64_t u; int64_t i; }) \{ .u = {a} }).i)"])
-  | .lt a b, ns | .lt64 a b, ns => do
-    let (s1, a) ← expr none a ns
-    let a ← one a
-    let (s2, b) ← expr none b ns
-    let b ← one b
-    return (s1 ++ s2, [s!"({a} < {b})"])
+    return (s1, [{ s := s!"{v}[{paren "&" false false i} & {natLit (len - 1)}]" }])
   | @Exp.ite _ t c a b, ns => do
-    let (s1, c) ← expr none c ns
+    let (s1, c) ← exprE none c ns
     let c ← one c
     if mode.isSome then
-      let (ta, _) ← fin mode (← expr mode a ns)
-      let (tb, _) ← fin mode (← expr mode b ns)
-      return (s1 ++ #[s!"if ({c}) \{"] ++ indent ta ++ #["} else {"] ++ indent tb ++ #["}"], [])
-    let (s2, a) ← expr none a ns
-    let (s3, b) ← expr none b ns
+      let (ta, _) ← finE mode (← exprE mode a ns)
+      let (tb, _) ← finE mode (← exprE mode b ns)
+      return (s1 ++ #[s!"if ({c.s}) \{"] ++ indent ta ++ #["} else {"] ++ indent tb ++ #["}"], [])
+    let (s2, a) ← exprE none a ns
+    let (s3, b) ← exprE none b ns
     if let ([a1], [b1]) := (a, b) then
-      if s2.isEmpty && s3.isEmpty && !a1.contains ' ' && !b1.contains ' ' then
-        return (s1, [s!"({c} ? {a1} : {b1})"])
+      if s2.isEmpty && s3.isEmpty && !a1.s.contains ' ' && !b1.s.contains ' ' then
+        let c' := if c.op == "?:" then s!"({c.s})" else c.s
+        return (s1, [{ s := s!"{c'} ? {a1.s} : {b1.s}", op := "?:", typed := a1.typed || b1.typed }])
     -- arms with statements, or a tuple: run only the arm taken, assigning a local per component
     let vs ← t.leaves.mapM fun _ => fresh
     let mut decls := #[]
     for (ty, v) in t.leaves.zip vs do decls := decls.push s!"{← tyM ty} {v};"
-    let asg (xs : List String) : Array String := ((vs.zip xs).map fun (v, x) => s!"{v} = {x};").toArray
-    return (s1 ++ decls ++ #[s!"if ({c}) \{"] ++ indent (s2 ++ asg a) ++ #["} else {"] ++
-      indent (s3 ++ asg b) ++ #["}"], vs)
+    let asg (xs : List CE) : Array String := ((vs.zip xs).map fun (v, x) => s!"{v} = {x.s};").toArray
+    return (s1 ++ decls ++ #[s!"if ({c.s}) \{"] ++ indent (s2 ++ asg a) ++ #["} else {"] ++
+      indent (s3 ++ asg b) ++ #["}"], vs.map ({ s := · }))
   | @Exp.let_ _ s _ e body, ns => do
     -- A binding the body does not read is dropped below, once the body is printed: testing first
     -- with `uses` costs a walk of the body at every `let`, quadratic in a long program.
     let vs ← s.leaves.mapM fun _ => fresh
-    let (s2, r) ← fin mode (← expr mode body (vs :: ns))
+    let (s2, r) ← finE mode (← exprE mode body (vs.map ({ s := · }) :: ns))
     let used := (← get).used
     if !vs.any used.contains then return (s2, r)
-    let (s1, es) ← expr none e ns
+    let (s1, es) ← exprE none e ns
     let mut decls := #[]
     for (ty, v, x) in s.leaves.zip (vs.zip es) do
-      if used.contains v then decls := decls.push s!"const {← tyM ty} {v} = {x};"
+      if used.contains v then decls := decls.push s!"const {← tyM ty} {v} = {x.s};"
     return (s1 ++ decls ++ s2, r)
   | @Exp.unpack _ ts _ e body, ns => do
     if !(List.range ts.length).any (uses body) then
-      return ← fin mode (← expr mode body ((split ts ((Ty.leavesL ts).map fun _ => "?")).reverse ++ ns))
-    let (s1, es) ← expr none e ns
-    -- a component that is not a name gets one, so that it is computed once
-    let mut xs := #[]
+      return ← finE mode (← exprE mode body
+        ((split ts ((Ty.leavesL ts).map fun _ => ({ s := "?" } : CE))).reverse ++ ns))
+    let (s1, es) ← exprE none e ns
+    -- a component that is not a name of its type gets one, so that it is computed once
+    let mut xs : Array CE := #[]
     let mut fresh_ := #[]
     for (ty, x) in (Ty.leavesL ts).zip es do
-      if isAtom x then xs := xs.push x
+      if isAtom x.s && x.typed && x.lit.isNone then xs := xs.push x
       else
         let v ← fresh
-        xs := xs.push v
+        xs := xs.push { s := v }
         fresh_ := fresh_.push (ty, v, x)
-    let (s2, r) ← fin mode (← expr mode body ((split ts xs.toList).reverse ++ ns))
+    let (s2, r) ← finE mode (← exprE mode body ((split ts xs.toList).reverse ++ ns))
     let used := (← get).used
     let mut decls := #[]
     for (ty, v, x) in fresh_ do
-      if used.contains v then decls := decls.push s!"const {← tyM ty} {v} = {x};"
+      if used.contains v then decls := decls.push s!"const {← tyM ty} {v} = {x.s};"
     return (s1 ++ decls ++ s2, r)
   | .tnil, _ => if mode.isSome then throw "a function returning no value" else return (#[], [])
   | .tcons a b, ns => do
-    let (s1, a) ← expr none a ns
-    let (s2, b) ← expr none b ns
+    let (s1, a) ← exprE none a ns
+    let (s2, b) ← exprE none b ns
     return (s1 ++ s2, a ++ b)
   | @Exp.call _ ps t name hint body args, ns => do
-    let (s1, xs0) ← expr none args ns
+    let (s1, xs0) ← exprE none args ns
     let fails := body.hasFail
-    let (cname, isTup) ← funDef ps t name hint fails (fun m ns' => expr m body ns')
+    let (cname, isTup) ← funDef ps t name hint fails (fun m ns' => do
+      let (st, r) ← exprE m body (ns'.map (·.map ({ s := · })))
+      return (st, r.map (·.s)))
     let rty ← if isTup then pure s!"struct {cname}_r" else tyM t
     -- the call (a function that can fail is given the name of the public function)
     let v ← fresh
-    let c := s!"{cname}({", ".intercalate ((if fails then ["mathri_fn"] else []) ++ xs0)})"
+    let c := s!"{cname}({", ".intercalate ((if fails then ["mathri_fn"] else []) ++ xs0.map (·.s))})"
     let (stmts, r) := if isTup then
         (s1.push s!"const {rty} {v} = {c};", (List.range t.leaves.length).map (s!"{v}.r{·}"))
       else (s1.push s!"const {rty} {v} = {c};", [v])
     if mode.isSome then return (stmts.push (← ret mode r), [])
-    return (stmts, r)
+    return (stmts, r.map ({ s := · }))
   | @Exp.fail _ ps t args, ns => do
-    let (s1, xs) ← expr none args ns
+    let (s1, xs) ← exprE none args ns
     for ty in Ty.leavesL ps do
       if !(ty matches .f32 || ty matches .f64) then throw "fail: an argument that is not a float"
     -- a value of each component after the call, which does not return
     let zs ← t.leaves.mapM fun ty => match ty with
-      | .f32 => pure "0.0f"
-      | .f64 => pure "0.0"
-      | .bool => pure "0"
-      | .bv n => liftM (m := Except String) (wordLit n 0)
+      | .f32 => pure ({ s := "0.0f" } : CE)
+      | .f64 => pure { s := "0.0" }
+      | .bool => pure { s := "0" }
+      | .bv n => liftM (m := Except String) (wordCE n 0)
       | .tup _ => throw "fail: a nested tuple"
-    let c := s!"mathri_fail(mathri_fn, {xs.length}{String.join (xs.map (", (double)" ++ ·))});"
+    let c := s!"mathri_fail(mathri_fn, {xs.length}{String.join (xs.map (", (double)" ++ unary ·))});"
     if mode.isSome then return (s1.push c, [])
     return (s1.push c, zs)
-  | .f64 w, _ => return (#[], [← liftM (m := Except String) (f64Lit w)])
-  | .add64 a b, ns => do
-    let (s1, a) ← expr none a ns
-    let a ← one a
-    let (s2, b) ← expr none b ns
-    let b ← one b
-    return (s1 ++ s2, [s!"({a} + {b})"])
-  | .sub64 a b, ns => do
-    let (s1, a) ← expr none a ns
-    let a ← one a
-    let (s2, b) ← expr none b ns
-    let b ← one b
-    return (s1 ++ s2, [s!"({a} - {b})"])
-  | .mul64 a b, ns => do
-    let (s1, a) ← expr none a ns
-    let a ← one a
-    let (s2, b) ← expr none b ns
-    let b ← one b
-    return (s1 ++ s2, [s!"({a} * {b})"])
-  | .div64 a b, ns => do
-    let (s1, a) ← expr none a ns
-    let a ← one a
-    let (s2, b) ← expr none b ns
-    let b ← one b
-    return (s1 ++ s2, [s!"({a} / {b})"])
-  | .ext a, ns => do
-    let (s1, a) ← expr none a ns
-    let a ← one a
-    return (s1, [s!"((double){a})"])
-  | .rnd a, ns => do
-    let (s1, a) ← expr none a ns
-    let a ← one a
-    return (s1, [s!"((float){a})"])
-  | .bits64 a, ns => do
-    let (s1, a) ← expr none a ns
-    let a ← one a
-    return (s1, [s!"mathri_bits64({a})"])
-  | .ofBits64 a, ns => do
-    let (s1, a) ← expr none a ns
-    let a ← one a
-    return (s1, [s!"mathri_double({a})"])
-  | .cvt64 a, ns => do
-    let (s1, a) ← expr none a ns
-    let a ← one a
-    return (s1, [s!"((double)((union \{ uint64_t u; int64_t i; }) \{ .u = {a} }).i)"])
-  | .fma64 a b c, ns => do
-    let (s1, a) ← expr none a ns
-    let a ← one a
-    let (s2, b) ← expr none b ns
-    let b ← one b
-    let (s3, c) ← expr none c ns
-    let c ← one c
-    return (s1 ++ s2 ++ s3, [s!"__builtin_fma({a}, {b}, {c})"])
-  | .neg64 a, ns => do
-    let (s1, a) ← expr none a ns
-    let a ← one a
-    return (s1, [s!"(-{a})"])
-  | .sqrt a, ns => do
-    let (s1, a) ← expr none a ns
-    let a ← one a
-    return (s1, [s!"mathri_sqrtf({a})"])
-  | .sqrt64 a, ns => do
-    let (s1, a) ← expr none a ns
-    let a ← one a
-    return (s1, [s!"mathri_sqrt({a})"])
-  | .opq64 a, ns => do
-    let (s1, a) ← expr none a ns
-    let a ← one a
-    return (s1, [s!"mathri_opq64({a})"])
+
+/-- `exprE` on a context of names. -/
+def expr (mode : Mode) {Γ : List Ty} {t : Ty} (e : Exp Γ t) (ns : List (List String)) :
+    M (Array String × List String) := do
+  let (st, r) ← exprE mode e (ns.map (·.map ({ s := · })))
+  return (st, r.map (·.s))
 
 /-- An expression in tail position: statements ending in `return`. -/
 def tail {Γ : List Ty} {t : Ty} (e : Exp Γ t) (ns : List (List String)) : M (Array String) := do
@@ -601,8 +688,8 @@ def prelude : String := "#include <stdint.h>
 #if defined(__FAST_MATH__)
 #error \"mathri: -ffast-math invalidates the proofs\"
 #endif
-#if INT_MAX > 0x7fffffff
-#error \"mathri: uint32_t arithmetic must not promote to int\"
+#if INT_MAX != 0x7fffffff
+#error \"mathri: int must be 32 bits\"
 #endif
 /* GCC ignores the pragma (and warns): there the documented flag -ffp-contract=off does it. */
 #if !defined(__GNUC__) || defined(__clang__)
@@ -692,6 +779,12 @@ static inline float mathri_float(uint32_t u) {
   union { float f; uint32_t u; } v;
   v.u = u;
   return v.f;
+}
+
+static inline int64_t mathri_i64(uint64_t u) {
+  union { uint64_t u; int64_t i; } v;
+  v.u = u;
+  return v.i;
 }
 
 static inline uint64_t mathri_bits64(double f) {
