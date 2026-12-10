@@ -3,7 +3,7 @@ Differential test of the C printer: `Fn1.run` (FloatLib's executable binary32 se
 certified function on a deterministic sample of words, one `name input output` line each. `tests/diff_sinf.c` prints
 the same lines from the generated C; the two outputs must be identical.
 
-Usage: lake env lean --run tests/DiffEval.lean COUNT [nofma | all] [NAME...]
+Usage: .lake/build/bin/diff-eval COUNT [nofma | all] [NAME...]
 With `nofma`, the programs as a target without FMA has them (`Mathri.Registry.progs32`); with names,
 only those programs. Each line names the program by its C name (`Mathri.Emit.implName`).
 -/

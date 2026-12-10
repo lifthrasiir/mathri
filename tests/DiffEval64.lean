@@ -4,10 +4,10 @@ of every certified binary64 function on a deterministic sample of words, one `na
 line each. `tests/diff_sin64.c` prints the same lines from the generated C; the two outputs must be
 identical.
 
-Usage: lake env lean --run tests/DiffEval64.lean COUNT [COUNT_CR [nofma | all] [NAME...]]
+Usage: .lake/build/bin/diff-eval64 COUNT [COUNT_CR [nofma | all] [NAME...]]
 
 The correctly rounded functions take `COUNT_CR` words (default `COUNT`): their accurate path is
-thousands of word operations, slow in the interpreter. With `nofma`, the functions as a target
+thousands of word operations, slow in FloatLib's semantics. With `nofma`, the functions as a target
 without FMA has them (`Mathri.Registry.progs64`). With names, only those functions.
 -/
 import Mathri.Registry

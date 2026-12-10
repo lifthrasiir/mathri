@@ -172,7 +172,7 @@ def main():
         check2(c, 64, lanes, scripts)
 
     # Differential: the C against FloatLib's semantics, bit for bit. The correctly rounded
-    # functions get fewer words: the interpreter is slow on their accurate path.
+    # functions get fewer words: FloatLib's semantics is slow on their accurate path.
     if not diffs:
         say('differential test: passed before')
         return
@@ -183,7 +183,7 @@ def main():
                 c.link(f'diff64_{name}', f'-DFN={c.impl(name)}', f'-I{c.out}', 'tests/diff_sin64.c', mathri_o)
                 c.run_exe(f'diff64_{name}', ndcr if p == 'cr' else nd, stdout=f)
     c.differential('diff64_c.txt', 'diff64_lean.txt',
-                   ['tests/DiffEval64.lean', nd, ndcr, 'nofma' if c.nofma else 'all', diffs])
+                   ['diff-eval64', nd, ndcr, 'nofma' if c.nofma else 'all', diffs])
     for name, p, req in rows:
         if name in diffs:
             c.passed(name, 'diff', c.key(common_d, name, f'{name} {p} {req}'))

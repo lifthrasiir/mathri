@@ -142,7 +142,7 @@ def main():
             c.link(f'diff_{name}', f'-DFN={c.impl(name)}', f'-I{c.out}', 'tests/diff_sinf.c', c.o('mathri.o'))
             c.run_exe(f'diff_{name}', n, stdout=f)
     c.differential('diff_c.txt', 'diff_lean.txt',
-                   ['tests/DiffEval.lean', n, 'nofma' if c.nofma else 'all', diffs])
+                   ['diff-eval', n, 'nofma' if c.nofma else 'all', diffs])
     for name, M, p, req in rows:
         if name in diffs:
             c.passed(name, 'diff', c.key(common_d, name, f'{name} {M} {p} {req}'))

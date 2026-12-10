@@ -9,7 +9,7 @@ they call), and `DIR/parts/_prelude.c` what all of them share: the tests key the
 `DIR/exports.txt` lists the public names (`name T`), checked against `abi/exports.txt` when it
 exists: a name it lists must stay, and stay on targets without FMA (`any`) if it was there.
 
-Usage: lake env lean --run MathriEmit.lean DIR
+Usage: lake build mathri-emit && .lake/build/bin/mathri-emit DIR
 
 Programs and names (`Mathri.Registry`, `Mathri.Promise`):
 
@@ -438,7 +438,7 @@ def abiBreaks (old now : String) : List String :=
     | some t' => if t == "any" && t' != "any" then some s!"{n}: gone from targets without FMA" else none
 
 def main (args : List String) : IO UInt32 := do
-  let some dir := args.head? | IO.eprintln "usage: MathriEmit.lean DIR"; return 2
+  let some dir := args.head? | IO.eprintln "usage: mathri-emit DIR"; return 2
   let dir := System.FilePath.mk dir
   IO.FS.createDirAll (dir / "parts")
   -- the programs, the families' first

@@ -4,7 +4,7 @@ Differential test of the C printer for the functions of two arguments: `Fn2.run`
 deterministic sample of pairs, one `name x y output` line each. `tests/diff2.c` prints the same lines
 from the generated C; the two outputs must be identical.
 
-Usage: lake env lean --run tests/DiffEval2.lean COUNT [nofma | all] [NAME...]
+Usage: .lake/build/bin/diff-eval2 COUNT [nofma | all] [NAME...]
 With `nofma`, the programs as a target without FMA has them (`Mathri.Registry.progs32x2`,
 `progs64x2`); with names, only those programs. Each line names the program by its C name (`Mathri.Emit.implName`).
 -/

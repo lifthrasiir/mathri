@@ -113,27 +113,23 @@ class Check:
     def mpfr_lib(self):
         return [f'-L{self.mpfr}/lib', '-lmpfr', '-lgmp']
 
+    @staticmethod
+    def lean_exe(name):
+        """A native program of the lakefile (`mathri-emit`, `diff-eval`, ...)."""
+        return Path('.lake/build/bin') / (name + EXE)
+
     def emit(self):
-        """Emit the certified C into the output directory, unless it is newer than every .olean it
-        comes from and the emitter: the emitter takes minutes. FORCE_EMIT=1 emits anyway."""
+        """Emit the certified C into the output directory, unless it is newer than the emitter,
+        which Lake relinks whenever a module it imports changes. FORCE_EMIT=1 emits anyway."""
         run('lake', 'build')
+        run('lake', 'build', 'mathri-emit', 'diff-eval', 'diff-eval64', 'diff-eval2')
         c = self.o('mathri.c')
         if (os.environ.get('FORCE_EMIT', '0') == '1' or not c.exists()
-                or not self.o('parts/_prelude.c').exists() or self._newer_than(c.stat().st_mtime)):
-            run('lake', 'env', 'lean', '--run', 'MathriEmit.lean', self.out)
+                or not self.o('parts/_prelude.c').exists()
+                or self.lean_exe('mathri-emit').stat().st_mtime > c.stat().st_mtime):
+            run(self.lean_exe('mathri-emit'), self.out)
         else:
             say('mathri.c: up to date')
-
-    @staticmethod
-    def _newer_than(t):
-        if Path('MathriEmit.lean').stat().st_mtime > t:
-            return True
-        for top in ('.lake/build/lib/lean', '.lake/packages/floatlib/.lake/build/lib/lean'):
-            for d, _, files in os.walk(top):
-                for f in files:
-                    if f.endswith('.olean') and os.stat(os.path.join(d, f)).st_mtime > t:
-                        return True
-        return False
 
     def objects(self, *pairs):
         """objects((NAME, FLAG), ...): compile mathri.c to NAME.o with FLAG (None for none), in
@@ -225,7 +221,7 @@ class Check:
     def differential(self, txt_c, txt_lean, lean_args):
         """Compare the C's results (already in txt_c) with FloatLib's semantics, bit for bit."""
         with open(self.o(txt_lean), 'wb') as f:
-            run('lake', 'env', 'lean', '--run', lean_args, stdout=f)
+            run(self.lean_exe(lean_args[0]), lean_args[1:], stdout=f)
         # CRLF from a C runtime that writes text mode (Windows) is the same line
         a, b = (self.o(t).read_bytes().replace(b'\r\n', b'\n') for t in (txt_c, txt_lean))
         if a != b:
@@ -295,7 +291,7 @@ def check2(c, bits, lanes, scripts):
                    c.o('mathri.o'))
             c.run_exe(f'diff2_{name}', n, stdout=f)
     c.differential(f'{txt}_c.txt', f'{txt}_lean.txt',
-                   ['tests/DiffEval2.lean', n, 'nofma' if c.nofma else 'all', diffs])
+                   ['diff-eval2', n, 'nofma' if c.nofma else 'all', diffs])
     for name, b, p, req in rows:
         if name in diffs:
             c.passed(name, 'diff', c.key(common_d, name, f'{name} {b} {p} {req}'))

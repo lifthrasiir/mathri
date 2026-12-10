@@ -84,13 +84,14 @@ Correct rounding needs to know how close the exact result can come to a rounding
 You need Lean (the version in `lean-toolchain`) with Lake.
 
 ```sh
-lake build                                   # checks every proof
-lake env lean --run MathriEmit.lean build/c  # writes mathri.c, mathri.h
-tools/check_c.py                             # the above, plus exhaustive, SPMD and differential tests (needs MPFR)
-tools/check_c64.py                           # the same for binary64: random, SPMD and differential tests
+lake build                           # checks every proof
+lake build mathri-emit               # the C printer, compiled (the first time, with what it imports)
+.lake/build/bin/mathri-emit build/c  # writes mathri.c, mathri.h
+tools/check_c.py                     # the above, plus exhaustive, SPMD and differential tests (needs MPFR)
+tools/check_c64.py                   # the same for binary64: random, SPMD and differential tests
 ```
 
-Both scripts skip a function whose C, tests and compiler have not changed since it passed (`CHECK_ALL=1` checks every one), and the emitter when `mathri.c` is newer than the build.
+Both scripts skip a function whose C, tests and compiler have not changed since it passed (`CHECK_ALL=1` checks every one), and the emitter when `mathri.c` is newer than it.
 
 Some proofs take several GB of memory. `tools/leanw.py` runs any of the commands above under a watchdog, e.g. `tools/leanw.py lake build`: it kills the process tree above 8 GB (`LEANW_MAX_GB`) or after 25 minutes (`LEANW_TIMEOUT`, in seconds). It counts each process's own memory plus, once, the memory-mapped `.olean` files that all `lean` processes share (`tools/memtree.py`, for macOS, Linux and Windows; on Windows run the tools as `python tools\leanw.py ...`).
 
