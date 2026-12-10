@@ -10,13 +10,15 @@
    Skipped inputs:
    - y = 0 (acosh 1) and y a binary64 number (cosh 0): nothing to round;
    - sinh and cosh with |y| >= 2^1024: overflow;
-   - sinh, tanh, asinh and atanh with |x| < 2^-26: the programs return x or a neighbour of x there,
+   - sinh, tanh and asinh with |x| < 2^-26, atanh with |x| < 2^-27: the programs return x there,
      which is shown analytically, not by this audit.
 
    Besides the list it checks the 2^20 inputs on each side of the ends of the program's branches, both
    signs: sinh, cosh, tanh: 2^-26, 2^-27, 1/8, 26, 19, the overflow word 0x408633ce8fb9f87d (only
    below) and, for tanh, 0x40330fc1931f09ca; asinh: 2^-26, 2^25, 1; acosh: 1 (only above), 2^25;
-   atanh: 2^-26, 1/2, 1 (only below).
+   atanh: 2^-26, 1/2, 1 (only below), 2^-27, and 0x1.d12ed0af1a27fp-27. On [2^-27, 2^-26),
+   artanh x - x runs from 0.08 to 0.67 ulp of x, so artanh x crosses a rounding boundary once, near
+   that word (x³/3 = 2^-80), and the words around it are the closest there.
 
      cc -O2 -o build/tmd/tmd_hyp64.exe tools/tmd_hyp64.c -lmpfr -lgmp
      build/tmd/tmd_hyp64.exe sinh core-math/src/binary64/sinh/sinh.wc [BITS]   # prints OK, exits with 0
@@ -42,7 +44,8 @@ static void check(double x) {
   if (!isfinite(x)) return;
   if (fn == ACOSH && x < 1) return;
   if (fn == ATANH && fabs(x) >= 1) return;
-  if ((fn == SINH || fn == TANH || fn == ASINH || fn == ATANH) && fabs(x) < 0x1p-26) return;
+  if ((fn == SINH || fn == TANH || fn == ASINH) && fabs(x) < 0x1p-26) return;
+  if (fn == ATANH && fabs(x) < 0x1p-27) return;
   mpfr_set_d(X, x, MPFR_RNDN);
   switch (fn) {
   case SINH: mpfr_sinh(Y, X, MPFR_RNDN); break;
@@ -120,7 +123,10 @@ int main(int argc, char **argv) {
     break;
   case ASINH: around(0x1p-26, 3); around(0x1p25, 3); around(1.0, 3); break;
   case ACOSH: around(1.0, 2); around(0x1p25, 3); break;
-  default: around(0x1p-26, 3); around(0.5, 3); around(1.0, 1); break;
+  default:
+    around(0x1p-26, 3); around(0.5, 3); around(1.0, 1);
+    around(0x1p-27, 3); around(0x1.d12ed0af1a27fp-27, 3);
+    break;
   }
   printf("%s: %ld inputs\n", argv[1], n);
   printf("closest: %a, 2^-%.3f·|f(x)|\n", worstx, worst);
