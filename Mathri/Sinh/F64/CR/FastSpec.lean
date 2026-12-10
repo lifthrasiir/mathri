@@ -16,10 +16,10 @@ open Mathri.F64 Mathri.Exp Mathri.Exp2 FloatLib.Floats FloatLib.Floats.Formats.B
 set_option exponentiation.threshold 2000
 
 set_option maxRecDepth 100000 in
-/-- The middle path, `2^-26 ≤ |x| < 26`. -/
-theorem chMidCR_path {E : E64eWords} (hK : ChKerGood (efKer64 E)) {I : ℕ} (hI : AE64Inst I)
+/-- The middle path, `2^-26 ≤ |x| < 26`, around any kernel. -/
+theorem chMidCR_pathK {ker : Ker64} (hK : ChKerGood ker) {I : ℕ} (hI : AE64Inst I)
     {D : A64Data} (hD : A64DataOK D = true) (hL : A64LinOK D = true) :
-    ChPathOK (chMidCRF E (chAccF I D)) 0x3e50000000000000 0x4039ffffffffffff := by
+    ChPathOK (chMidCRK ker (chAccF I D)) 0x3e50000000000000 0x4039ffffffffffff := by
   intro x hx hw1 hw2
   have hL1 := chLog2_gt
   have hL0 : 0 < Real.log 2 := by linarith only [hL1]
@@ -33,16 +33,24 @@ theorem chMidCR_path {E : E64eWords} (hK : ChKerGood (efKer64 E)) {I : ℕ} (hI 
     (by rw [val_neg fa, va]; nlinarith only [h0, hL0])
   rw [va] at kp
   rw [val_neg fa, va, neg_div] at kn
-  rcases chMidCR_spec (acc := chAccF I D) kp kn (div_nonneg h0 hL0.le)
+  rcases chMidCRK_spec (acc := chAccF I D) kp kn (div_nonneg h0 hL0.le)
       (by rw [div_le_iff₀ hL0]; linarith only [ha, hL1]) with h | h
   · rw [h]; exact chAccPathF_spec hI hD hL hx hw1 (by omega)
   · rw [cosh_two]; exact h
 
-set_option maxRecDepth 100000 in
-/-- The big path, `26 ≤ |x|` up to the overflow word. -/
-theorem chBigCR_path {E : E64eWords} (hK : ChKerGood (efKer64 E)) {I : ℕ} (hI : AE64Inst I)
+/-- The middle path, `2^-26 ≤ |x| < 26`. -/
+theorem chMidCR_path {E : E64eWords} (hK : ChKerGood (efKer64 E)) {I : ℕ} (hI : AE64Inst I)
     {D : A64Data} (hD : A64DataOK D = true) (hL : A64LinOK D = true) :
-    ChPathOK (chBigCRF E (chAccF I D)) 0x403a000000000000 0x408633ce8fb9f87d := by
+    ChPathOK (chMidCRF E (chAccF I D)) 0x3e50000000000000 0x4039ffffffffffff := by
+  rw [chMidCRF_eq]
+  exact chMidCR_pathK hK hI hD hL
+
+set_option maxRecDepth 100000 in
+/-- The big path, `26 ≤ |x|` up to the overflow word, around any kernel and `sq`. -/
+theorem chBigCR_pathK {ker : Ker64} {sq : Binary64 → Binary64} (hK : ChKerGood ker)
+    (hsq : SqGood sq) {I : ℕ} (hI : AE64Inst I)
+    {D : A64Data} (hD : A64DataOK D = true) (hL : A64LinOK D = true) :
+    ChPathOK (chBigCRK ker sq (chAccF I D)) 0x403a000000000000 0x408633ce8fb9f87d := by
   intro x hx hw1 hw2
   have hL1 := chLog2_gt
   have hL2 := chLog2_lt
@@ -72,10 +80,17 @@ theorem chBigCR_path {E : E64eWords} (hK : ChKerGood (efKer64 E)) {I : ℕ} (hI 
   have h0 := abs_nonneg (val x)
   have kp := hK _ fh (by rw [vh]; nlinarith only [h0, hL0]) (by rw [vh]; nlinarith only [hmax, hL1])
   rw [vh, div_right_comm] at kp
-  rcases chBigCR_spec (acc := chAccF I D) kp (by rw [le_div_iff₀ hL0]; nlinarith only [ha1, hL2])
+  rcases chBigCRK_spec (acc := chAccF I D) hsq kp (by rw [le_div_iff₀ hL0]; nlinarith only [ha1, hL2])
       (by rw [div_le_iff₀ hL0]; linarith only [ha2, hiC_le]) with h | h
   · rw [h]; exact chAccPathF_spec hI hD hL hx (by omega) hw2
   · rw [cosh_two]; exact h
+
+/-- The big path, `26 ≤ |x|` up to the overflow word. -/
+theorem chBigCR_path {E : E64eWords} (hK : ChKerGood (efKer64 E)) {I : ℕ} (hI : AE64Inst I)
+    {D : A64Data} (hD : A64DataOK D = true) (hL : A64LinOK D = true) :
+    ChPathOK (chBigCRF E (chAccF I D)) 0x403a000000000000 0x408633ce8fb9f87d := by
+  rw [chBigCRF_eq]
+  exact chBigCR_pathK hK fmaSq_good hI hD hL
 
 /-- **`cr` with its fast paths keeps its promise.** -/
 theorem coshCRFn64_spec {E : E64eWords} {inv : ℚ} {M : ℕ} {l2l c3 c4 : ℚ}

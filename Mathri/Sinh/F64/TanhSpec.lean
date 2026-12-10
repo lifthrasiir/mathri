@@ -93,21 +93,35 @@ theorem th_tiny_br {x : Binary64} (hx : Fin64 x)
   rw [th_wa_tiny, max_eq_left (by norm_num)] at this
   exact this
 
+/-- What the polynomial branch needs of its path: faithful on `2^-27 ≤ a < 1/8`. -/
+def ThPolyGood (poly : Binary64 → Binary64) : Prop :=
+  ∀ a : Binary64, Fin64 a → 1 / 2 ^ 27 ≤ val a → val a < 1 / 8 →
+    Fin64 (poly a) ∧ |val (poly a) - Real.tanh (val a)| ≤ ulp (Real.tanh (val a))
+
+/-- The polynomial branch, around any faithful path. -/
+theorem th_poly_brK {poly : Binary64 → Binary64} (hp : ThPolyGood poly) {x : Binary64} (hx : Fin64 x)
+    (h1 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3fc0000000000000)
+    (h2 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3e40000000000000) :
+    Fin64 (Atan.a64Sgn (poly (Atan.d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))) x) ∧
+      |val (Atan.a64Sgn (poly (Atan.d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))) x) -
+        Real.tanh (val x)| ≤ 2 ^ (0 : ℤ) * ulp (Real.tanh (val x)) := by
+  have hn : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 := by omega
+  obtain ⟨fa, -, va, ha⟩ := Atan.sp64_abs hx hn
+  rw [Atan.sp64_absW] at fa va
+  have hm := hp _ fa
+    (by rw [va, ← th_wa_tiny]; exact Atan.sp64_le (by norm_num) (by omega))
+    (by rw [va, ← th_wa_poly]; exact Atan.sp64_lt hn h1)
+  rw [va] at hm
+  exact Atan.sp64_odd Real.tanh_neg hx hn hm.1 hm.2
+
 /-- The polynomial branch. -/
 theorem th_poly_br {x : Binary64} (hx : Fin64 x)
     (h1 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3fc0000000000000)
     (h2 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3e40000000000000) :
     Fin64 (Atan.a64Sgn (thPolyF (Atan.d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))) x) ∧
       |val (Atan.a64Sgn (thPolyF (Atan.d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))) x) -
-        Real.tanh (val x)| ≤ 2 ^ (0 : ℤ) * ulp (Real.tanh (val x)) := by
-  have hn : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 := by omega
-  obtain ⟨fa, -, va, ha⟩ := Atan.sp64_abs hx hn
-  rw [Atan.sp64_absW] at fa va
-  have hm := thPoly_spec fa
-    (by rw [va, ← th_wa_tiny]; exact Atan.sp64_le (by norm_num) (by omega))
-    (by rw [va, ← th_wa_poly]; exact Atan.sp64_lt hn h1)
-  rw [va] at hm
-  exact Atan.sp64_odd Real.tanh_neg hx hn hm.1 hm.2
+        Real.tanh (val x)| ≤ 2 ^ (0 : ℤ) * ulp (Real.tanh (val x)) :=
+  th_poly_brK (fun _ fa h0 h1 => thPoly_spec fa h0 h1) hx h1 h2
 
 /-- The range of the kernel's argument `-2a`. -/
 theorem th_kb {v : ℝ} (h0 : 1 / 8 ≤ v) (h1 : v ≤ 20) :
@@ -115,12 +129,13 @@ theorem th_kb {v : ℝ} (h0 : 1 / 8 ≤ v) (h1 : v ≤ 20) :
   have hL := thLog2_gt
   constructor <;> nlinarith only [h0, h1, hL]
 
-/-- The exp branch. -/
-theorem th_exp_br {E : E64eWords} (hK : ChKerGood (efKer64 E)) {x : Binary64} (hx : Fin64 x)
+/-- The exp branch, around any kernel and quotient. -/
+theorem th_exp_brK {ker : Ker64} {dv : Binary64 → Binary64 → Binary64 → Binary64 → Binary64}
+    (hK : ChKerGood ker) (hdv : ThDivGood dv) {x : Binary64} (hx : Fin64 x)
     (h1 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3fc0000000000000)
     (h3 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x40330fc1931f09ca) :
-    Fin64 (Atan.a64Sgn (thExpF E (Atan.d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))) x) ∧
-      |val (Atan.a64Sgn (thExpF E (Atan.d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))) x) -
+    Fin64 (Atan.a64Sgn (thExpK ker dv (Atan.d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))) x) ∧
+      |val (Atan.a64Sgn (thExpK ker dv (Atan.d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))) x) -
         Real.tanh (val x)| ≤ 2 ^ (0 : ℤ) * ulp (Real.tanh (val x)) := by
   have hn : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 := by omega
   obtain ⟨fa, -, va, ha⟩ := Atan.sp64_abs hx hn
@@ -135,9 +150,19 @@ theorem th_exp_br {E : E64eWords} (hK : ChKerGood (efKer64 E)) {x : Binary64} (h
   obtain ⟨fm, vm⟩ := th_m fa aa
   have kp := hK _ fm (by rw [vm]; exact (th_kb hlo hhi).1) (by rw [vm]; exact (th_kb hlo hhi).2)
   rw [vm] at kp
-  have hm := thExp_spec hlo hhi kp
+  have hm := thExpK_spec hdv hlo hhi kp
   rw [va] at hm
   exact Atan.sp64_odd Real.tanh_neg hx hn hm.1 hm.2
+
+/-- The exp branch. -/
+theorem th_exp_br {E : E64eWords} (hK : ChKerGood (efKer64 E)) {x : Binary64} (hx : Fin64 x)
+    (h1 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3fc0000000000000)
+    (h3 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x40330fc1931f09ca) :
+    Fin64 (Atan.a64Sgn (thExpF E (Atan.d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))) x) ∧
+      |val (Atan.a64Sgn (thExpF E (Atan.d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))) x) -
+        Real.tanh (val x)| ≤ 2 ^ (0 : ℤ) * ulp (Real.tanh (val x)) := by
+  rw [thExpF_eq]
+  exact th_exp_brK hK thDivF_good hx h1 h3
 
 /-- The branch of `±1`. -/
 theorem th_one_br {x : Binary64} (hx : Fin64 x)
@@ -154,11 +179,13 @@ theorem th_one_br {x : Binary64} (hx : Fin64 x)
   rw [th_wa_one] at this; exact le_trans (by norm_num) this
 
 set_option maxRecDepth 100000 in
-/-- **`p0` is faithful**, around a kernel that keeps `E64KerOK`. -/
-theorem tanhF64_spec' {E : E64eWords} (hK : ChKerGood (efKer64 E)) : TanhSpec64 (tanhF64 E) 0 := by
+/-- **`p0` is faithful**, around a faithful polynomial path, a kernel that keeps
+`E64KerOK` and a faithful quotient. -/
+theorem tanhK_spec {poly : Binary64 → Binary64} {ker : Ker64}
+    {dv : Binary64 → Binary64 → Binary64 → Binary64 → Binary64} (hp : ThPolyGood poly)
+    (hK : ChKerGood ker) (hdv : ThDivGood dv) : TanhSpec64 (tanhG poly (thExpK ker dv)) 0 := by
   refine ⟨fun x hx => ?_, tanhG_ends _ _⟩
   have hfl := Atan.sp64_fin_lt hx
-  rw [show tanhF64 E x = tanhG thPolyF (thExpF E) x from rfl]
   unfold tanhG
   rw [Atan.sp64_absW]
   simp only [wTinyTh64, wPolyTh64, wOneTh64]
@@ -168,14 +195,20 @@ theorem tanhF64_spec' {E : E64eWords} (hK : ChKerGood (efKer64 E)) : TanhSpec64 
     · simp only [h2, ↓reduceIte]
       exact th_tiny_br hx h2
     · simp only [h2, ↓reduceIte]
-      exact th_poly_br hx h1 h2
+      exact th_poly_brK hp hx h1 h2
   · simp only [h1, ↓reduceIte]
     by_cases h3 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x40330fc1931f09ca
     · simp only [h3, ↓reduceIte]
-      exact th_exp_br hK hx h1 h3
+      exact th_exp_brK hK hdv hx h1 h3
     · have h4 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x7ff0000000000001 := by omega
       simp only [h3, h4, ↓reduceIte]
       exact th_one_br hx h3
+
+/-- **`p0` is faithful**, around a kernel that keeps `E64KerOK`. -/
+theorem tanhF64_spec' {E : E64eWords} (hK : ChKerGood (efKer64 E)) : TanhSpec64 (tanhF64 E) 0 := by
+  show TanhSpec64 (tanhG thPolyF (thExpF E)) 0
+  rw [thExpF_eq]
+  exact tanhK_spec (fun _ fa h0 h1 => thPoly_spec fa h0 h1) hK thDivF_good
 
 /-- **`p0` is faithful.** -/
 theorem tanhF64_spec {E : E64eWords} {inv : ℚ} {M : ℕ} {l2l c3 c4 : ℚ}

@@ -99,17 +99,18 @@ theorem chScaleRN {lb : Binary64} {T' c : ℝ} {k : ℤ} (flb : Fin64 lb)
   exact ⟨fr, by rw [vr, vlb, ← hs]⟩
 
 set_option maxRecDepth 10000 in
-/-- **The big fast path**, for `37 ≤ X ≤ 1025 - 2^-44`: the accurate path, or
+/-- **The big fast path**, around any kernel and `sq`, for `37 ≤ X ≤ 1025 - 2^-44`: the accurate path, or
 `RN(2^X/2 + 2^-X/2)`. -/
-theorem chBigCR_spec {E : E64eWords} {acc : BitVec 64 → Binary64} {a : Binary64} {X : ℝ}
-    (hp : E64KerOK (X / 2) (efKer64 E (a * d64 wHalf64))) (hX0 : 37 ≤ X)
+theorem chBigCRK_spec {ker : Ker64} {sq : Binary64 → Binary64} (hsq : SqGood sq)
+    {acc : BitVec 64 → Binary64} {a : Binary64} {X : ℝ}
+    (hp : E64KerOK (X / 2) (ker (a * d64 wHalf64))) (hX0 : 37 ≤ X)
     (hX1 : X ≤ 1025 - 1 / 2 ^ 44) :
-    chBigCRF E acc a = acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits a)) ∨
-      (Fin64 (chBigCRF E acc a) ∧
-        val (chBigCRF E acc a) = Model.roundAt fmt ((2 : ℝ) ^ X / 2 + (2 : ℝ) ^ (-X) / 2)) := by
-  unfold chBigCRF chZivF chScaleK
+    chBigCRK ker sq acc a = acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits a)) ∨
+      (Fin64 (chBigCRK ker sq acc a) ∧
+        val (chBigCRK ker sq acc a) = Model.roundAt fmt ((2 : ℝ) ^ X / 2 + (2 : ℝ) ^ (-X) / 2)) := by
+  unfold chBigCRK chZivF chScaleK
   simp only
-  generalize efKer64 E (a * d64 wHalf64) = r at hp ⊢
+  generalize ker (a * d64 wHalf64) = r at hp ⊢
   split_ifs with hb
   · exact Or.inl rfl
   right
@@ -130,21 +131,8 @@ theorem chBigCR_spec {E : E64eWords} {acc : BitVec 64 → Binary64} {a : Binary6
   have ehi' := weaken_η ehi
   have bhi := abs_le.1 ehi'
   have a16 : |val r.1 * val r.1| ≤ 16 := (pm ath ath).trans (by norm_num)
-  have flo : Fin64 (ExecFloat.Binary.fma r.1 r.1 (-(r.1 * r.1))) := fma_fin fth fth (neg_fin fhi)
-    (by
-      rw [val_neg fhi]
-      refine le_2_1023 ?_
-      rw [abs_le]; have c := abs_le.1 a16; constructor <;> linarith only [bhi.1, bhi.2, a16, c.1, c.2])
-  have glo : OnGrid (val r.1 * val r.1 + val (-(r.1 * r.1))) := by
-    rw [val_neg fhi, mul_val fhi]
-    have hb : (2 : ℝ) ^ (-2 : ℤ) ≤ |val r.1| := by
-      rw [abs_of_pos (by linarith only [th1])]; norm_num; linarith only [th1]
-    have := onGrid_neg (mul_err_onGrid (onGrid_val fth) (onGrid_val fth) hb hb (by norm_num))
-    rw [neg_sub] at this
-    rw [← sub_eq_add_neg]; exact this
-  have vlo : val (ExecFloat.Binary.fma r.1 r.1 (-(r.1 * r.1))) = val r.1 * val r.1 - val (r.1 * r.1) := by
-    rw [fma_exact flo glo, val_neg fhi]; ring
-  have alo : |val (ExecFloat.Binary.fma r.1 r.1 (-(r.1 * r.1)))| ≤ 1 := by
+  obtain ⟨flo, vlo⟩ := hsq r.1 fth th1 th4
+  have alo : |val (sq r.1)| ≤ 1 := by
     rw [vlo, abs_le]; constructor <;> linarith only [bhi.1, bhi.2, a16]
   obtain ⟨fd, ed, ad⟩ := rn_add fth fth ath ath (by norm_num)
   obtain ⟨fw, ew, aw⟩ := rn_add fd ffl ad afl (by norm_num)
@@ -177,7 +165,7 @@ theorem chBigCR_spec {E : E64eWords} {acc : BitVec 64 → Binary64} {a : Binary6
   have hT4 : 1 / 4 ≤ T ^ 2 := by nlinarith only [hT1]
   have hT16 : T ^ 2 ≤ 4 := by nlinarith only [hT1, hT2]
   set T' := c / 2 ^ (2 * ie - 1) with hT'd
-  have hy : |val (r.1 * r.1) + val (ExecFloat.Binary.fma r.1 r.1 (-(r.1 * r.1)) +
+  have hy : |val (r.1 * r.1) + val (sq r.1 +
       r.2.1 * (r.1 + r.1 + r.2.1)) - T'| ≤ T ^ 2 / 2 ^ 58 + T ^ 2 / 2 ^ 74 := by
     rw [hT']
     have := abs_le.1 hz
@@ -188,5 +176,17 @@ theorem chBigCR_spec {E : E64eWords} {acc : BitVec 64 → Binary64} {a : Binary6
     (by rw [hT']; linarith only [htail0, hT4]) (by rw [hT']; linarith only [htail, hT16, hT4])
     (by rw [eq_of_xor hb])
   exact chScaleRN flb vlb (by rw [hT']; linarith only [htail0, hT4]) (by omega) hcT hc1
+
+set_option maxRecDepth 10000 in
+/-- **The big fast path**, for `37 ≤ X ≤ 1025 - 2^-44`: the accurate path, or
+`RN(2^X/2 + 2^-X/2)`. -/
+theorem chBigCR_spec {E : E64eWords} {acc : BitVec 64 → Binary64} {a : Binary64} {X : ℝ}
+    (hp : E64KerOK (X / 2) (efKer64 E (a * d64 wHalf64))) (hX0 : 37 ≤ X)
+    (hX1 : X ≤ 1025 - 1 / 2 ^ 44) :
+    chBigCRF E acc a = acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits a)) ∨
+      (Fin64 (chBigCRF E acc a) ∧
+        val (chBigCRF E acc a) = Model.roundAt fmt ((2 : ℝ) ^ X / 2 + (2 : ℝ) ^ (-X) / 2)) := by
+  rw [chBigCRF_eq]
+  exact chBigCRK_spec fmaSq_good hp hX0 hX1
 
 end Mathri.Sinh

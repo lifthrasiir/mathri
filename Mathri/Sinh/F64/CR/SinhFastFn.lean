@@ -89,6 +89,20 @@ def shMidCRF (E : E64eWords) (acc : BitVec 64 → Binary64) (a : Binary64) : Bin
   chZivF id acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits a)) s
     (P - s - N + (rp.2.1 * qp - rn.2.1 * qn))
 
+/-- The middle path around any kernel: `shMidCRF E` is `shMidCRK (efKer64 E)`. -/
+def shMidCRK (ker : Ker64) (acc : BitVec 64 → Binary64) (a : Binary64) : Binary64 :=
+  let rp := ker a
+  let rn := ker (-a)
+  let qp := scaleF (d64 wHalf64) rp.2.2
+  let qn := scaleF (d64 wHalf64) rn.2.2
+  let P := rp.1 * qp
+  let N := rn.1 * qn
+  let s := P - N
+  chZivF id acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits a)) s
+    (P - s - N + (rp.2.1 * qp - rn.2.1 * qn))
+
+theorem shMidCRF_eq (E : E64eWords) : shMidCRF E = shMidCRK (efKer64 E) := rfl
+
 /-- The polynomial path on `a` on top of the context. -/
 def shPolyCRIR (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- [a2, a, …]

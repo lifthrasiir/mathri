@@ -50,6 +50,33 @@ def chBigCRF (E : E64eWords) (acc : BitVec 64 → Binary64) (a : Binary64) : Bin
   chZivF (chScaleK ((r.2.2 >>> 12) <<< 52)) acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits a))
     hi (lo + m)
 
+/-- The middle path around any kernel: `chMidCRF E` is `chMidCRK (efKer64 E)`. -/
+def chMidCRK (ker : Ker64) (acc : BitVec 64 → Binary64) (a : Binary64) : Binary64 :=
+  let rp := ker a
+  let rn := ker (-a)
+  let qp := scaleF (d64 wHalf64) rp.2.2
+  let qn := scaleF (d64 wHalf64) rn.2.2
+  let P := rp.1 * qp
+  let N := rn.1 * qn
+  let s := P + N
+  chZivF id acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits a)) s
+    (chErr P N s + (rp.2.1 * qp + rn.2.1 * qn))
+
+/-- The big path around any kernel and any `sq t = t² - RN(t²)`: `chBigCRF E` is
+`chBigCRK (efKer64 E) fmaSq`. -/
+def chBigCRK (ker : Ker64) (sq : Binary64 → Binary64) (acc : BitVec 64 → Binary64)
+    (a : Binary64) : Binary64 :=
+  let r := ker (a * d64 wHalf64)
+  let hi := r.1 * r.1
+  let lo := sq r.1
+  let m := r.2.1 * (r.1 + r.1 + r.2.1)
+  chZivF (chScaleK ((r.2.2 >>> 12) <<< 52)) acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits a))
+    hi (lo + m)
+
+theorem chMidCRF_eq (E : E64eWords) : chMidCRF E = chMidCRK (efKer64 E) := rfl
+
+theorem chBigCRF_eq (E : E64eWords) : chBigCRF E = chBigCRK (efKer64 E) fmaSq := rfl
+
 /-! ## The programs -/
 
 /-- The middle path on `a` on top of the context. -/

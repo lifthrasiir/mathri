@@ -98,12 +98,44 @@ theorem thDivCR_spec {acc : BitVec 64 → Binary64} {w : BitVec 64} {nh nl dh dl
   exact thCR_ziv fq fql fE vE hy le_rfl (by linarith only [hql, hT9]) (by linarith only [hT9]) hT1
     (by rw [eq_of_xor hb])
 
+/-- What the exp fast path needs of its quotient: the accurate path, or `RN(T)`, on what the
+numerator and denominator satisfy (`ThND`). -/
+def ThDivCRGood (dv : (BitVec 64 → Binary64) → BitVec 64 → Binary64 → Binary64 → Binary64 →
+    Binary64 → Binary64) : Prop :=
+  ∀ (acc : BitVec 64 → Binary64) (w : BitVec 64) (nh nl dh dl : Binary64) (T : ℝ),
+    ThND nh nl dh dl T → T ≤ 1 →
+    dv acc w nh nl dh dl = acc w ∨
+      (Fin64 (dv acc w nh nl dh dl) ∧ val (dv acc w nh nl dh dl) = Model.roundAt fmt T)
+
+theorem thDivCRF_good : ThDivCRGood thDivCRF := fun _ _ _ _ _ _ _ hND hT1 => thDivCR_spec hND hT1
+
+/-- The exp fast path around any kernel and quotient: `thExpCRF E` is
+`thExpCRK (efKer64 E) thDivCRF`. -/
+def thExpCRK (ker : Ker64) (dv : (BitVec 64 → Binary64) → BitVec 64 → Binary64 → Binary64 →
+    Binary64 → Binary64 → Binary64) (acc : BitVec 64 → Binary64) (a : Binary64) : Binary64 :=
+  dv acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (-(a + a)))) (thExpNDK ker a).1
+    (thExpNDK ker a).2.1 (thExpNDK ker a).2.2.1 (thExpNDK ker a).2.2.2
+
+theorem thExpCRF_eq (E : E64eWords) : thExpCRF E = thExpCRK (efKer64 E) thDivCRF := rfl
+
+/-- **The exp fast path** on `1/8 ≤ a ≤ 20`, around any kernel and quotient. -/
+theorem thExpCRK_spec {ker : Ker64} {dv : (BitVec 64 → Binary64) → BitVec 64 → Binary64 →
+    Binary64 → Binary64 → Binary64 → Binary64} (hdv : ThDivCRGood dv)
+    {acc : BitVec 64 → Binary64} {a : Binary64}
+    (h0 : 1 / 8 ≤ val a) (h1 : val a ≤ 20)
+    (hK : E64KerOK (-(2 * val a) / Real.log 2) (ker (-(a + a)))) :
+    thExpCRK ker dv acc a = acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (-(a + a)))) ∨
+      (Fin64 (thExpCRK ker dv acc a) ∧
+        val (thExpCRK ker dv acc a) = Model.roundAt fmt (Real.tanh (val a))) :=
+  hdv _ _ _ _ _ _ _ (thExpNDK_spec h0 h1 hK) (Real.tanh_lt_one _).le
+
 /-- **The exp fast path** on `1/8 ≤ a ≤ 20`, given the kernel's promise on `-2a`. -/
 theorem thExpCR_spec {E : E64eWords} {acc : BitVec 64 → Binary64} {a : Binary64}
     (h0 : 1 / 8 ≤ val a) (h1 : val a ≤ 20)
     (hK : E64KerOK (-(2 * val a) / Real.log 2) (efKer64 E (-(a + a)))) :
     thExpCRF E acc a = acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (-(a + a)))) ∨
-      (Fin64 (thExpCRF E acc a) ∧ val (thExpCRF E acc a) = Model.roundAt fmt (Real.tanh (val a))) :=
-  thDivCR_spec (thExpND_spec h0 h1 hK) (Real.tanh_lt_one _).le
+      (Fin64 (thExpCRF E acc a) ∧ val (thExpCRF E acc a) = Model.roundAt fmt (Real.tanh (val a))) := by
+  rw [thExpCRF_eq]
+  exact thExpCRK_spec thDivCRF_good h0 h1 hK
 
 end Mathri.Sinh

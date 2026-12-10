@@ -43,7 +43,7 @@ theorem gThExp_spec (ρ₀ : Env Γ₀) {I : ℕ} {E : A64Data} (hI : AE64Inst I
     {c : ℕ × ℕ × ℕ} {xb w : ℕ} (hw : w < 2 ^ 64) (hE1 : 967 ≤ w / 2 ^ 52 % 2048)
     (hE2 : w / 2 ^ 52 % 2048 ≤ 1032) (hY : ae64Red I w < 2 ^ 140)
     (hie1 : 1979 ≤ ae64Red I w / 2 ^ 128) (hie2 : ae64Red I w / 2 ^ 128 ≤ 2047)
-    (hR : (a64KerY E (ae64Red I w)).1 < 2 ^ 128) (hP : thExpP E (ae64Red I w) < 2 ^ 197) :
+    (_hR : (a64KerY E (ae64Red I w)).1 < 2 ^ 128) (hP : thExpP E (ae64Red I w) < 2 ^ 197) :
     Spec ρ₀ (gThExp I E c xb) (fun vs => Cst vs c ∧ Has vs xb (ow w))
       (fun o vs => LV vs o.1 7 (thExpXY E (ae64Red I w)).1 ∧
         LV vs o.2 7 (thExpXY E (ae64Red I w)).2) := by

@@ -112,11 +112,11 @@ def ChKerGood (ker : Binary64 → Binary64 × Binary64 × BitVec 64) : Prop :=
   ∀ x : Binary64, Fin64 x → -1075 * Real.log 2 < val x → val x < 1024 * Real.log 2 →
     E64KerOK (val x / Real.log 2) (ker x)
 
-/-- The middle path on `|x| < 26`. -/
-theorem coshF64_mid {E : E64eWords} (hK : ChKerGood (efKer64 E)) {x : Binary64} (hx : Fin64 x)
+/-- The middle path on `|x| < 26`, around any kernel. -/
+theorem coshF64K_mid {ker : Ker64} (hK : ChKerGood ker) {x : Binary64} (hx : Fin64 x)
     (hw : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x403a000000000000) :
-    Fin64 (chMidF E (ExecFloat.Binary.abs x)) ∧
-      |val (chMidF E (ExecFloat.Binary.abs x)) - Real.cosh (val x)| ≤ ulp (Real.cosh (val x)) := by
+    Fin64 (chMidK ker (ExecFloat.Binary.abs x)) ∧
+      |val (chMidK ker (ExecFloat.Binary.abs x)) - Real.cosh (val x)| ≤ ulp (Real.cosh (val x)) := by
   have hL1 := chLog2_gt
   have hL0 : 0 < Real.log 2 := by linarith only [hL1]
   have ha := (word_cmp hx (c := 0x403a000000000000) (by norm_num)).1 hw
@@ -130,16 +130,24 @@ theorem coshF64_mid {E : E64eWords} (hK : ChKerGood (efKer64 E)) {x : Binary64} 
   rw [va] at kp
   rw [val_neg fa, va, neg_div] at kn
   rw [cosh_two]
-  refine chMid_spec kp kn (div_nonneg h0 hL0.le) ?_
+  refine chMidK_spec kp kn (div_nonneg h0 hL0.le) ?_
   rw [div_le_iff₀ hL0]; linarith only [ha, hL1]
 
+/-- The middle path on `|x| < 26`. -/
+theorem coshF64_mid {E : E64eWords} (hK : ChKerGood (efKer64 E)) {x : Binary64} (hx : Fin64 x)
+    (hw : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x403a000000000000) :
+    Fin64 (chMidF E (ExecFloat.Binary.abs x)) ∧
+      |val (chMidF E (ExecFloat.Binary.abs x)) - Real.cosh (val x)| ≤ ulp (Real.cosh (val x)) :=
+  coshF64K_mid hK hx hw
+
 set_option maxRecDepth 10000 in
-/-- The big path on `26 ≤ |x|` up to the word below `wHiCh64`. -/
-theorem coshF64_big {E : E64eWords} (hK : ChKerGood (efKer64 E)) {x : Binary64} (hx : Fin64 x)
+/-- The big path on `26 ≤ |x|` up to the word below `wHiCh64`, around any kernel and `sq`. -/
+theorem coshF64K_big {ker : Ker64} {sq : Binary64 → Binary64} (hK : ChKerGood ker)
+    (hsq : SqGood sq) {x : Binary64} (hx : Fin64 x)
     (hw1 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x403a000000000000)
     (hw2 : ExecFloat.Binary.toNatBits x % 2 ^ 63 ≤ 0x408633ce8fb9f87d) :
-    Fin64 (chBigF E (ExecFloat.Binary.abs x)) ∧
-      |val (chBigF E (ExecFloat.Binary.abs x)) - Real.cosh (val x)| ≤ ulp (Real.cosh (val x)) := by
+    Fin64 (chBigK ker sq (ExecFloat.Binary.abs x)) ∧
+      |val (chBigK ker sq (ExecFloat.Binary.abs x)) - Real.cosh (val x)| ≤ ulp (Real.cosh (val x)) := by
   have hL1 := chLog2_gt
   have hL2 := chLog2_lt
   have hL0 : 0 < Real.log 2 := by linarith only [hL1]
@@ -170,9 +178,18 @@ theorem coshF64_big {E : E64eWords} (hK : ChKerGood (efKer64 E)) {x : Binary64} 
   have kp := hK _ fh (by rw [vh]; nlinarith only [h0, hL0]) (by rw [vh]; nlinarith only [hmax, hL1])
   rw [vh, div_right_comm] at kp
   rw [cosh_two]
-  refine chBig_spec kp ?_ ?_
+  refine chBigK_spec hsq kp ?_ ?_
   · rw [le_div_iff₀ hL0]; nlinarith only [ha1, hL2]
   · rw [div_le_iff₀ hL0]; linarith only [ha2, hiC_le]
+
+set_option maxRecDepth 10000 in
+/-- The big path on `26 ≤ |x|` up to the word below `wHiCh64`. -/
+theorem coshF64_big {E : E64eWords} (hK : ChKerGood (efKer64 E)) {x : Binary64} (hx : Fin64 x)
+    (hw1 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x403a000000000000)
+    (hw2 : ExecFloat.Binary.toNatBits x % 2 ^ 63 ≤ 0x408633ce8fb9f87d) :
+    Fin64 (chBigF E (ExecFloat.Binary.abs x)) ∧
+      |val (chBigF E (ExecFloat.Binary.abs x)) - Real.cosh (val x)| ≤ ulp (Real.cosh (val x)) :=
+  coshF64K_big hK fmaSq_good hx hw1 hw2
 
 /-- From the word `wHiCh64` up, `cosh x ≥ 2^1024`. -/
 theorem cosh_ge_of_word {x : Binary64} (hx : Fin64 x)
@@ -210,19 +227,27 @@ theorem cosh_lt_of_word {x : Binary64} (hx : Fin64 x)
   linarith only [h1, h2, this]
 
 set_option maxRecDepth 100000 in
-/-- **`p0` is faithful**, around a kernel that keeps `E64KerOK`. -/
-theorem coshF64_spec' {E : E64eWords} (hK : ChKerGood (efKer64 E)) : CoshSpec64 (coshF64 E) 0 := by
-  obtain ⟨hn, hi, hni⟩ := coshG_special (chMidF E) (chBigF E)
+/-- **`p0` is faithful**, around a kernel that keeps `E64KerOK` and any exact square
+error `sq`. -/
+theorem coshK_spec {ker : Ker64} {sq : Binary64 → Binary64} (hK : ChKerGood ker) (hsq : SqGood sq) :
+    CoshSpec64 (coshG (chMidK ker) (chBigK ker sq)) 0 := by
+  obtain ⟨hn, hi, hni⟩ := coshG_special (chMidK ker) (chBigK ker sq)
   refine ⟨fun x hx hlt => ?_, fun x hx hge => ?_, hn, hi, hni⟩
-  · rw [zpow_zero, one_mul, show coshF64 E x = coshG (chMidF E) (chBigF E) x from rfl]
-    rcases coshG_fin (chMidF E) (chBigF E) hx with ⟨hw, he⟩ | ⟨hw1, hw2, he⟩ | ⟨hw, -⟩
-    · rw [he]; exact coshF64_mid hK hx hw
-    · rw [he]; exact coshF64_big hK hx hw1 hw2
+  · rw [zpow_zero, one_mul]
+    rcases coshG_fin (chMidK ker) (chBigK ker sq) hx with ⟨hw, he⟩ | ⟨hw1, hw2, he⟩ | ⟨hw, -⟩
+    · rw [he]; exact coshF64K_mid hK hx hw
+    · rw [he]; exact coshF64K_big hK hsq hx hw1 hw2
     · exact absurd hlt (not_lt.2 (cosh_ge_of_word hx hw))
-  · rcases coshG_fin (chMidF E) (chBigF E) hx with ⟨hw, -⟩ | ⟨-, hw2, -⟩ | ⟨-, he⟩
+  · rcases coshG_fin (chMidK ker) (chBigK ker sq) hx with ⟨hw, -⟩ | ⟨-, hw2, -⟩ | ⟨-, he⟩
     · exact absurd hge (not_le.2 (cosh_lt_of_word hx (by omega)))
     · exact absurd hge (not_le.2 (cosh_lt_of_word hx (by omega)))
     · exact he
+
+/-- **`p0` is faithful**, around a kernel that keeps `E64KerOK`. -/
+theorem coshF64_spec' {E : E64eWords} (hK : ChKerGood (efKer64 E)) : CoshSpec64 (coshF64 E) 0 := by
+  show CoshSpec64 (coshG (chMidF E) (chBigF E)) 0
+  rw [chMidF_eq, chBigF_eq]
+  exact coshK_spec hK fmaSq_good
 
 /-- **`p0` is faithful.** -/
 theorem coshF64_spec {E : E64eWords} {inv : ℚ} {M : ℕ} {l2l c3 c4 : ℚ}

@@ -163,6 +163,23 @@ def thExpND (E : E64eWords) (a : Binary64) : Binary64 × Binary64 × Binary64 ×
   let dh := d64 wHalf64 + e.1
   (nh, ((d64 wHalf64 - nh) - e.1) - e.2, dh, (e.1 - (dh - d64 wHalf64)) + e.2)
 
+/-- `thExpND` around any kernel. -/
+def thExpNDK (ker : Ker64) (a : Binary64) : Binary64 × Binary64 × Binary64 × Binary64 :=
+  let r := ker (-(a + a))
+  let q := scaleF (d64 wHalf64) r.2.2
+  let e := Atan.a64F2S (r.1 * q) (r.2.1 * q)
+  let nh := d64 wHalf64 - e.1
+  let dh := d64 wHalf64 + e.1
+  (nh, ((d64 wHalf64 - nh) - e.1) - e.2, dh, (e.1 - (dh - d64 wHalf64)) + e.2)
+
+theorem thExpND_eq (E : E64eWords) : thExpND E = thExpNDK (efKer64 E) := rfl
+
+theorem thExpK_ND (ker : Ker64) (dv : Binary64 → Binary64 → Binary64 → Binary64 → Binary64)
+    (a : Binary64) :
+    thExpK ker dv a = dv (thExpNDK ker a).1 (thExpNDK ker a).2.1 (thExpNDK ker a).2.2.1
+      (thExpNDK ker a).2.2.2 :=
+  rfl
+
 theorem thExpF_ND (E : E64eWords) (a : Binary64) :
     thExpF E a = thDivF (thExpND E a).1 (thExpND E a).2.1 (thExpND E a).2.2.1 (thExpND E a).2.2.2 :=
   rfl
@@ -175,11 +192,11 @@ def ThND (nh nl dh dl : Binary64) (T : ℝ) : Prop :=
     |(val nh + val nl) / (val dh + val dl) - T| ≤ 1 / 2 ^ 61 ∧ 1 / 9 ≤ T
 
 set_option maxRecDepth 10000 in
-/-- **The numerator and the denominator of the exp path** on `1/8 ≤ a ≤ 20`, given the kernel's
+/-- **The numerator and the denominator of the exp path**, around any kernel, on `1/8 ≤ a ≤ 20`, given the kernel's
 promise on `-2a`. -/
-theorem thExpND_spec {E : E64eWords} {a : Binary64} (h0 : 1 / 8 ≤ val a)
-    (h1 : val a ≤ 20) (hK : E64KerOK (-(2 * val a) / Real.log 2) (efKer64 E (-(a + a)))) :
-    ThND (thExpND E a).1 (thExpND E a).2.1 (thExpND E a).2.2.1 (thExpND E a).2.2.2
+theorem thExpNDK_spec {ker : Ker64} {a : Binary64} (h0 : 1 / 8 ≤ val a)
+    (h1 : val a ≤ 20) (hK : E64KerOK (-(2 * val a) / Real.log 2) (ker (-(a + a)))) :
+    ThND (thExpNDK ker a).1 (thExpNDK ker a).2.1 (thExpNDK ker a).2.2.1 (thExpNDK ker a).2.2.2
       (Real.tanh (val a)) := by
   have hL1 := thLog2_gt
   have hL0 : 0 < Real.log 2 := by linarith only [hL1]
@@ -198,8 +215,8 @@ theorem thExpND_spec {E : E64eWords} {a : Binary64} (h0 : 1 / 8 ≤ val a)
     have c : (2 : ℝ) ^ (-60 : ℤ) ≤ 2 ^ (-(2 * val a) / Real.log 2) := zpow_two_rpow (by
       push_cast; exact hY1)
     rw [hAe] at c; rw [hAd]; norm_num at c ⊢; linarith only [c]
-  simp only [thExpND]
-  generalize efKer64 E (-(a + a)) = r at fP fF hP hF
+  simp only [thExpNDK]
+  generalize ker (-(a + a)) = r at fP fF hP hF
   generalize r.1 * scaleF (d64 wHalf64) r.2.2 = P at fP hP
   generalize r.2.1 * scaleF (d64 wHalf64) r.2.2 = F at fF hF
   obtain ⟨hV, hPA1, hPA2, hFb⟩ := th_V hA0.le hP hf hF
@@ -289,15 +306,43 @@ theorem thExpND_spec {E : E64eWords} {a : Binary64} (h0 : 1 / 8 ≤ val a)
     rw [le_div_iff₀ (by linarith only [hA0])]; linarith only [hA1]
   exact ⟨fnh, fnl, fdh, fdl, hdh1, hdh2, hnh0, hnh1, anl, adl, hR, hT9⟩
 
+set_option maxRecDepth 10000 in
+/-- **The numerator and the denominator of the exp path** on `1/8 ≤ a ≤ 20`, given the kernel's
+promise on `-2a`. -/
+theorem thExpND_spec {E : E64eWords} {a : Binary64} (h0 : 1 / 8 ≤ val a)
+    (h1 : val a ≤ 20) (hK : E64KerOK (-(2 * val a) / Real.log 2) (efKer64 E (-(a + a)))) :
+    ThND (thExpND E a).1 (thExpND E a).2.1 (thExpND E a).2.2.1 (thExpND E a).2.2.2
+      (Real.tanh (val a)) :=
+  thExpNDK_spec (ker := efKer64 E) h0 h1 hK
+
+/-- What the exp path needs of its quotient: faithful on what the numerator and denominator
+satisfy (`ThND`). -/
+def ThDivGood (dv : Binary64 → Binary64 → Binary64 → Binary64 → Binary64) : Prop :=
+  ∀ nh nl dh dl : Binary64, ∀ T : ℝ, ThND nh nl dh dl T →
+    Fin64 (dv nh nl dh dl) ∧ |val (dv nh nl dh dl) - T| ≤ ulp T
+
+/-- The quotient with FMA keeps it. -/
+theorem thDivF_good : ThDivGood thDivF := by
+  intro nh nl dh dl T ⟨fnh, fnl, fdh, fdl, hdh1, hdh2, hnh0, hnh1, anl, adl, hR, hT9⟩
+  refine thDiv_spec fnh fnl fdh fdl hdh1 hdh2 hnh0 hnh1 anl adl hR ?_
+  have hu := ulp_ge T
+  rw [abs_of_pos (by linarith only [hT9]), show (2 : ℝ) ^ (-53 : ℤ) = 1 / 2 ^ 53 by norm_num] at hu
+  linarith only [hu, hT9]
+
+/-- **The exp path is faithful** on `1/8 ≤ a ≤ 20`, around any kernel and quotient. -/
+theorem thExpK_spec {ker : Ker64} {dv : Binary64 → Binary64 → Binary64 → Binary64 → Binary64}
+    (hdv : ThDivGood dv) {a : Binary64} (h0 : 1 / 8 ≤ val a)
+    (h1 : val a ≤ 20) (hK : E64KerOK (-(2 * val a) / Real.log 2) (ker (-(a + a)))) :
+    Fin64 (thExpK ker dv a) ∧ |val (thExpK ker dv a) - Real.tanh (val a)| ≤
+      ulp (Real.tanh (val a)) := by
+  rw [thExpK_ND]
+  exact hdv _ _ _ _ _ (thExpNDK_spec h0 h1 hK)
+
 /-- **The exp path is faithful** on `1/8 ≤ a ≤ 20`, given the kernel's promise on `-2a`. -/
 theorem thExp_spec {E : E64eWords} {a : Binary64} (h0 : 1 / 8 ≤ val a)
     (h1 : val a ≤ 20) (hK : E64KerOK (-(2 * val a) / Real.log 2) (efKer64 E (-(a + a)))) :
     Fin64 (thExpF E a) ∧ |val (thExpF E a) - Real.tanh (val a)| ≤ ulp (Real.tanh (val a)) := by
-  obtain ⟨fnh, fnl, fdh, fdl, hdh1, hdh2, hnh0, hnh1, anl, adl, hR, hT9⟩ := thExpND_spec h0 h1 hK
-  rw [thExpF_ND]
-  refine thDiv_spec fnh fnl fdh fdl hdh1 hdh2 hnh0 hnh1 anl adl hR ?_
-  have hu := ulp_ge (Real.tanh (val a))
-  rw [abs_of_pos (by linarith only [hT9]), show (2 : ℝ) ^ (-53 : ℤ) = 1 / 2 ^ 53 by norm_num] at hu
-  linarith only [hu, hT9]
+  rw [thExpF_eq]
+  exact thExpK_spec thDivF_good h0 h1 hK
 
 end Mathri.Sinh

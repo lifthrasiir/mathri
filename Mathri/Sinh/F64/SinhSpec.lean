@@ -169,12 +169,12 @@ theorem sinhF64_poly {x : Binary64} (hx : Fin64 x)
     (by rw [va]; linarith only [ha2])
   rwa [va] at this
 
-/-- The middle path on `1/8 ≤ |x| < 26`. -/
-theorem sinhF64_mid {E : E64eWords} (hK : ChKerGood (efKer64 E)) {x : Binary64} (hx : Fin64 x)
+/-- The middle path on `1/8 ≤ |x| < 26`, around any kernel. -/
+theorem sinhF64K_mid {ker : Ker64} (hK : ChKerGood ker) {x : Binary64} (hx : Fin64 x)
     (hw1 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3fc0000000000000)
     (hw2 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x403a000000000000) :
-    Fin64 (shMidF E (ExecFloat.Binary.abs x)) ∧
-      |val (shMidF E (ExecFloat.Binary.abs x)) - Real.sinh (|val x|)| ≤
+    Fin64 (shMidK ker (ExecFloat.Binary.abs x)) ∧
+      |val (shMidK ker (ExecFloat.Binary.abs x)) - Real.sinh (|val x|)| ≤
         ulp (Real.sinh (|val x|)) := by
   have hL1 := chLog2_gt
   have hL0 : 0 < Real.log 2 := by linarith only [hL1]
@@ -191,19 +191,29 @@ theorem sinhF64_mid {E : E64eWords} (hK : ChKerGood (efKer64 E)) {x : Binary64} 
   rw [va] at kp
   rw [val_neg fa, va, neg_div] at kn
   rw [sinh_two]
-  refine shMid_spec kp kn (div_nonneg h0 hL0.le) ?_ ?_
+  refine shMidK_spec kp kn (div_nonneg h0 hL0.le) ?_ ?_
   · rw [div_le_iff₀ hL0]; linarith only [ha, hL1]
   · rw [← Mathri.Real.exp_eq_two_rpow, ← Real.exp_add]
     have := Real.add_one_le_exp (|val x| + |val x|)
     linarith only [this, ha1]
 
+/-- The middle path on `1/8 ≤ |x| < 26`. -/
+theorem sinhF64_mid {E : E64eWords} (hK : ChKerGood (efKer64 E)) {x : Binary64} (hx : Fin64 x)
+    (hw1 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3fc0000000000000)
+    (hw2 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x403a000000000000) :
+    Fin64 (shMidF E (ExecFloat.Binary.abs x)) ∧
+      |val (shMidF E (ExecFloat.Binary.abs x)) - Real.sinh (|val x|)| ≤
+        ulp (Real.sinh (|val x|)) :=
+  sinhF64K_mid hK hx hw1 hw2
+
 set_option maxRecDepth 10000 in
-/-- The big path on `26 ≤ |x|` up to the word below `wHiCh64`. -/
-theorem sinhF64_big {E : E64eWords} (hK : ChKerGood (efKer64 E)) {x : Binary64} (hx : Fin64 x)
+/-- The big path on `26 ≤ |x|` up to the word below `wHiCh64`, around any kernel and `sq`. -/
+theorem sinhF64K_big {ker : Ker64} {sq : Binary64 → Binary64} (hK : ChKerGood ker)
+    (hsq : SqGood sq) {x : Binary64} (hx : Fin64 x)
     (hw1 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x403a000000000000)
     (hw2 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x408633ce8fb9f87e) :
-    Fin64 (chBigF E (ExecFloat.Binary.abs x)) ∧
-      |val (chBigF E (ExecFloat.Binary.abs x)) - Real.sinh (|val x|)| ≤
+    Fin64 (chBigK ker sq (ExecFloat.Binary.abs x)) ∧
+      |val (chBigK ker sq (ExecFloat.Binary.abs x)) - Real.sinh (|val x|)| ≤
         ulp (Real.sinh (|val x|)) := by
   have hL1 := chLog2_gt
   have hL2 := chLog2_lt
@@ -235,11 +245,40 @@ theorem sinhF64_big {E : E64eWords} (hK : ChKerGood (efKer64 E)) {x : Binary64} 
   have kp := hK _ fh (by rw [vh]; nlinarith only [h0, hL0]) (by rw [vh]; nlinarith only [hmax, hL1])
   rw [vh, div_right_comm] at kp
   rw [sinh_two]
-  refine shBig_spec kp ?_ ?_
+  refine shBigK_spec hsq kp ?_ ?_
   · rw [le_div_iff₀ hL0]; nlinarith only [ha1, hL2]
   · rw [div_le_iff₀ hL0]; linarith only [ha2, hiC_le]
 
+set_option maxRecDepth 10000 in
+/-- The big path on `26 ≤ |x|` up to the word below `wHiCh64`. -/
+theorem sinhF64_big {E : E64eWords} (hK : ChKerGood (efKer64 E)) {x : Binary64} (hx : Fin64 x)
+    (hw1 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x403a000000000000)
+    (hw2 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x408633ce8fb9f87e) :
+    Fin64 (chBigF E (ExecFloat.Binary.abs x)) ∧
+      |val (chBigF E (ExecFloat.Binary.abs x)) - Real.sinh (|val x|)| ≤
+        ulp (Real.sinh (|val x|)) :=
+  sinhF64K_big hK fmaSq_good hx hw1 hw2
+
 /-! ## `p0` -/
+
+/-- The paths, with the sign put back, below the word `wHiCh64`. -/
+theorem sinhF64K_main {ker : Ker64} {sq : Binary64 → Binary64} (hK : ChKerGood ker)
+    (hsq : SqGood sq) {x : Binary64} (hx : Fin64 x)
+    (hw1 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3e50000000000000)
+    (hw2 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x408633ce8fb9f87e) :
+    Fin64 (sgnF x (shPaths shPoly64F (shMidK ker) (chBigK ker sq) x)) ∧
+      |val (sgnF x (shPaths shPoly64F (shMidK ker) (chBigK ker sq) x)) - Real.sinh (val x)| ≤
+        ulp (Real.sinh (val x)) := by
+  unfold shPaths
+  split_ifs with h1 h2
+  · obtain ⟨f, e⟩ := sinhF64_poly hx hw1 h1; exact sgnF_spec hx f e
+  · obtain ⟨f, e⟩ := sinhF64K_mid hK hx h1 h2; exact sgnF_spec hx f e
+  · obtain ⟨f, e⟩ := sinhF64K_big hK hsq hx h2 hw2; exact sgnF_spec hx f e
+
+theorem fin_lt_inf1 {x : Binary64} (hx : Fin64 x) :
+    ExecFloat.Binary.toNatBits x % 2 ^ 63 < 2047 * 2 ^ 52 + 1 := by
+  have := fin_word hx; omega
+
 
 /-- The paths, with the sign put back, below the word `wHiCh64`. -/
 theorem sinhF64_main {E : E64eWords} (hK : ChKerGood (efKer64 E)) {x : Binary64} (hx : Fin64 x)
@@ -247,17 +286,8 @@ theorem sinhF64_main {E : E64eWords} (hK : ChKerGood (efKer64 E)) {x : Binary64}
     (hw2 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x408633ce8fb9f87e) :
     Fin64 (sgnF x (shPaths shPoly64F (shMidF E) (chBigF E) x)) ∧
       |val (sgnF x (shPaths shPoly64F (shMidF E) (chBigF E) x)) - Real.sinh (val x)| ≤
-        ulp (Real.sinh (val x)) := by
-  unfold shPaths
-  split_ifs with h1 h2
-  · obtain ⟨f, e⟩ := sinhF64_poly hx hw1 h1; exact sgnF_spec hx f e
-  · obtain ⟨f, e⟩ := sinhF64_mid hK hx h1 h2; exact sgnF_spec hx f e
-  · obtain ⟨f, e⟩ := sinhF64_big hK hx h2 hw2; exact sgnF_spec hx f e
-
-theorem fin_lt_inf1 {x : Binary64} (hx : Fin64 x) :
-    ExecFloat.Binary.toNatBits x % 2 ^ 63 < 2047 * 2 ^ 52 + 1 := by
-  have := fin_word hx; omega
-
+        ulp (Real.sinh (val x)) :=
+  sinhF64K_main hK fmaSq_good hx hw1 hw2
 /-- From the word `wHiCh64` up, the shell returns `±∞` by the sign of `x`. -/
 theorem sinhG_ovf (poly mid big : Binary64 → Binary64) {x : Binary64} (hx : Fin64 x)
     (hw : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x408633ce8fb9f87e) :
@@ -271,10 +301,12 @@ theorem sinhG_ovf (poly mid big : Binary64 → Binary64) {x : Binary64} (hx : Fi
     ite_true, ite_false]
 
 set_option maxRecDepth 100000 in
-/-- **`p0` is faithful**, around a kernel that keeps `E64KerOK`. -/
-theorem sinhF64_spec' {E : E64eWords} (hK : ChKerGood (efKer64 E)) :
-    SinhSpec64 (sinhF64 E) 0 := by
-  have ev : ∀ x, sinhF64 E x = sinhG shPoly64F (shMidF E) (chBigF E) x := fun _ => rfl
+/-- **`p0` is faithful**, around a kernel that keeps `E64KerOK` and any exact square
+error `sq`. -/
+theorem sinhK_spec {ker : Ker64} {sq : Binary64 → Binary64} (hK : ChKerGood ker) (hsq : SqGood sq) :
+    SinhSpec64 (sinhG shPoly64F (shMidK ker) (chBigK ker sq)) 0 := by
+  have ev : ∀ x, sinhG shPoly64F (shMidK ker) (chBigK ker sq) x =
+      sinhG shPoly64F (shMidK ker) (chBigK ker sq) x := fun _ => rfl
   refine ⟨fun x hx hlt => ?_, fun x hx hge => ?_, fun x hx hle => ?_, ?_, ?_, fun x hx => ?_,
     fun x hx h0 => ?_⟩
   · rw [zpow_zero, one_mul, ev, sinhG_eq]
@@ -290,7 +322,7 @@ theorem sinhF64_spec' {E : E64eWords} (hK : ChKerGood (efKer64 E)) :
           rwa [show |val x| = val x from abs_of_nonneg hv] at this
         · have := o2 (by linarith only [hv])
           rwa [show |val x| = -val x from abs_of_neg (by linarith only [hv]), neg_neg] at this
-      · exact sinhF64_main hK hx hw1 hw2
+      · exact sinhF64K_main hK hsq hx hw1 hw2
     · have := sinh_ge_of_word hx hw2
       rw [← Real.abs_sinh] at this
       linarith only [this, hlt]
@@ -317,8 +349,8 @@ theorem sinhF64_spec' {E : E64eWords} (hK : ChKerGood (efKer64 E)) :
       have := (val_word_sign x hx).1 hc; linarith only [this, hn]
     rw [ev, sinhG_ovf _ _ _ hx hw]
     unfold sgnF; simp only [hs, ite_false]; decide
-  · unfold sinhF64 sinhG inf64; simp +decide only [ite_true, ite_false]
-  · unfold sinhF64 sinhG ninf64; simp +decide only [ite_true, ite_false]
+  · unfold sinhG inf64; simp +decide only [ite_true, ite_false]
+  · unfold sinhG ninf64; simp +decide only [ite_true, ite_false]
   · have hnf : ¬ Fin64 x := by
       intro hf
       have := Model.isFinite_eq_false_of_isNaN (x := ExecFloat.Binary.toModel x) hx
@@ -346,6 +378,13 @@ theorem sinhF64_spec' {E : E64eWords} (hK : ChKerGood (efKer64 E)) :
       by_contra hc; exact h3 hc h0
     rw [ev, sinhG_eq]
     simp only [hw, show 0 < 0x3e50000000000000 by norm_num, ite_true]
+
+/-- **`p0` is faithful**, around a kernel that keeps `E64KerOK`. -/
+theorem sinhF64_spec' {E : E64eWords} (hK : ChKerGood (efKer64 E)) :
+    SinhSpec64 (sinhF64 E) 0 := by
+  show SinhSpec64 (sinhG shPoly64F (shMidF E) (chBigF E)) 0
+  rw [shMidF_eq, chBigF_eq]
+  exact sinhK_spec hK fmaSq_good
 
 /-- **`p0` is faithful.** -/
 theorem sinhF64_spec {E : E64eWords} {inv : ℚ} {M : ℕ} {l2l c3 c4 : ℚ}

@@ -67,6 +67,36 @@ def chBigF (E : E64eWords) (a : Binary64) : Binary64 :=
     (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (hi + (lo + m))) + K + K +
       0xfff0000000000000#64).toNat
 
+/-- `t² - RN(t²)` by FMA (`lo` of the big path). -/
+def fmaSq (t : Binary64) : Binary64 := ExecFloat.Binary.fma t t (-(t * t))
+
+/-- The middle path around any kernel: `chMidF` is `chMidK (efKer64 E)`. -/
+def chMidK (ker : Ker64) (a : Binary64) : Binary64 :=
+  let rp := ker a
+  let rn := ker (-a)
+  let qp := scaleF (d64 wHalf64) rp.2.2
+  let qn := scaleF (d64 wHalf64) rn.2.2
+  let P := rp.1 * qp
+  let N := rn.1 * qn
+  let s := P + N
+  s + (chErr P N s + (rp.2.1 * qp + rn.2.1 * qn))
+
+/-- The big path around any kernel and any `sq t = t² - RN(t²)`: `chBigF` is
+`chBigK (efKer64 E) fmaSq`. -/
+def chBigK (ker : Ker64) (sq : Binary64 → Binary64) (a : Binary64) : Binary64 :=
+  let r := ker (a * d64 wHalf64)
+  let hi := r.1 * r.1
+  let lo := sq r.1
+  let m := r.2.1 * (r.1 + r.1 + r.2.1)
+  let K := (r.2.2 >>> 12) <<< 52
+  ExecFloat.Binary.ofNatBits
+    (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (hi + (lo + m))) + K + K +
+      0xfff0000000000000#64).toNat
+
+theorem chMidF_eq (E : E64eWords) : chMidF E = chMidK (efKer64 E) := rfl
+
+theorem chBigF_eq (E : E64eWords) : chBigF E = chBigK (efKer64 E) fmaSq := rfl
+
 /-- The whole function around the paths on `a = |x|`. -/
 def coshG (mid big : Binary64 → Binary64) (x : Binary64) : Binary64 :=
   let ax := BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64

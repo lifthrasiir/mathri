@@ -110,7 +110,7 @@ theorem thCe_ge {s : ℝ} (hs : 0 ≤ s) : 1 + s / 2 ≤ thCe s := by
   norm_num [Nat.factorial]; nlinarith only [this, hs]
 
 /-- The quotient on reals: `y ≈ 128·a·Hs` from below, `Hs`, `Hc` within `4` of `F·So`, `F·Ce`. -/
-theorem thCR_ser_quot {a So Ce Hs Hc y : ℝ} (ha0 : 1 / 2 ^ 27 ≤ a) (ha1 : a < 1 / 8)
+theorem thCR_ser_quot {a So Ce Hs Hc y : ℝ} (ha0 : 1 / 2 ^ 27 ≤ a) (_ha1 : a < 1 / 8)
     (hSo : 0 ≤ So) (hSC : So ≤ Ce) (hCe : 1 ≤ Ce) (hHc : 2 ^ 190 ≤ Hc)
     (eS : |Hs - 2 ^ 190 * So| ≤ 4) (eC : |Hc - 2 ^ 190 * Ce| ≤ 4)
     (hy1 : y ≤ 128 * a * Hs) (hy2 : 128 * a * Hs < y + 1) :

@@ -172,19 +172,19 @@ theorem chMid_real {A B P N f g F G s e h l : ℝ} (h1 : 1 / 2 ≤ A + B)
 
 theorem two_rpow_ge_one {X : ℝ} (h : 0 ≤ X) : 1 ≤ (2 : ℝ) ^ X := Real.one_le_rpow (by norm_num) h
 
-/-- **The middle path** is within an ulp of `2^X/2 + 2^-X/2`, for `0 ≤ X ≤ 38`. -/
-theorem chMid_spec {E : E64eWords} {a : Binary64} {X : ℝ} (hp : E64KerOK X (efKer64 E a))
-    (hn : E64KerOK (-X) (efKer64 E (-a))) (hX0 : 0 ≤ X) (hX1 : X ≤ 38) :
-    Fin64 (chMidF E a) ∧
-      |val (chMidF E a) - ((2 : ℝ) ^ X / 2 + (2 : ℝ) ^ (-X) / 2)| ≤
+/-- **The middle path**, around any kernel, is within an ulp of `2^X/2 + 2^-X/2`, for `0 ≤ X ≤ 38`. -/
+theorem chMidK_spec {ker : Ker64} {a : Binary64} {X : ℝ} (hp : E64KerOK X (ker a))
+    (hn : E64KerOK (-X) (ker (-a))) (hX0 : 0 ≤ X) (hX1 : X ≤ 38) :
+    Fin64 (chMidK ker a) ∧
+      |val (chMidK ker a) - ((2 : ℝ) ^ X / 2 + (2 : ℝ) ^ (-X) / 2)| ≤
         ulp ((2 : ℝ) ^ X / 2 + (2 : ℝ) ^ (-X) / 2) := by
   obtain ⟨f, fP, fF, hP, hf, hF⟩ := chSide hp (by linarith only [hX0]) (by linarith only [hX1])
   obtain ⟨g, fN, fG, hN, hg, hG⟩ := chSide hn (by linarith only [hX1]) (by linarith only [hX0])
-  simp only [chMidF]
-  set P := (efKer64 E a).1 * scaleF (d64 wHalf64) (efKer64 E a).2.2
-  set N := (efKer64 E (-a)).1 * scaleF (d64 wHalf64) (efKer64 E (-a)).2.2
-  set F := (efKer64 E a).2.1 * scaleF (d64 wHalf64) (efKer64 E a).2.2
-  set G := (efKer64 E (-a)).2.1 * scaleF (d64 wHalf64) (efKer64 E (-a)).2.2
+  simp only [chMidK]
+  set P := (ker a).1 * scaleF (d64 wHalf64) (ker a).2.2
+  set N := (ker (-a)).1 * scaleF (d64 wHalf64) (ker (-a)).2.2
+  set F := (ker a).2.1 * scaleF (d64 wHalf64) (ker a).2.2
+  set G := (ker (-a)).2.1 * scaleF (d64 wHalf64) (ker (-a)).2.2
   set A := (2 : ℝ) ^ X / 2 with hAd
   set B := (2 : ℝ) ^ (-X) / 2 with hBd
   have hA1 : 1 / 2 ≤ A := by have := two_rpow_ge_one hX0; rw [hAd]; linarith only [this]
@@ -240,6 +240,14 @@ theorem chMid_spec {E : E64eWords} {a : Binary64} {X : ℝ} (hp : E64KerOK X (ef
   rw [abs_of_pos (by linarith only [hA1, hB0]), show (2 : ℝ) ^ (-53 : ℤ) = 1 / 2 ^ 53 by norm_num]
     at hu
   linarith only [key, hu, hA1, hB0]
+
+/-- **The middle path** is within an ulp of `2^X/2 + 2^-X/2`, for `0 ≤ X ≤ 38`. -/
+theorem chMid_spec {E : E64eWords} {a : Binary64} {X : ℝ} (hp : E64KerOK X (efKer64 E a))
+    (hn : E64KerOK (-X) (efKer64 E (-a))) (hX0 : 0 ≤ X) (hX1 : X ≤ 38) :
+    Fin64 (chMidF E a) ∧
+      |val (chMidF E a) - ((2 : ℝ) ^ X / 2 + (2 : ℝ) ^ (-X) / 2)| ≤
+        ulp ((2 : ℝ) ^ X / 2 + (2 : ℝ) ^ (-X) / 2) :=
+  chMidK_spec (ker := efKer64 E) hp hn hX0 hX1
 
 /-! ## The big path -/
 
@@ -376,17 +384,46 @@ theorem chSq_real {T th fl hi lo d w m t : ℝ} (hT1 : 1 / 2 ≤ T) (hT2 : T ≤
   constructor <;> nlinarith only [bt.1, bt.2, bm.1, bm.2, c5.1, c5.2, c7.1, c7.2, a6, a4, hfl,
     hTT, hT4, abs_nonneg fl, abs_nonneg (lo + m), abs_nonneg (fl * w), hT1]
 
+/-- What the big path needs of `sq`: `t² - RN(t²)`, exactly, on `1/4 ≤ t ≤ 4`. -/
+def SqGood (sq : Binary64 → Binary64) : Prop :=
+  ∀ t : Binary64, Fin64 t → 1 / 4 ≤ val t → val t ≤ 4 →
+    Fin64 (sq t) ∧ val (sq t) = val t * val t - val (t * t)
+
+/-- The FMA keeps it. -/
+theorem fmaSq_good : SqGood fmaSq := by
+  intro t fth th1 th4
+  have ath : |val t| ≤ 4 := by rw [abs_of_pos (by linarith only [th1])]; exact th4
+  obtain ⟨fhi, ehi, -⟩ := rn_mul fth fth ath ath (by norm_num)
+  have ehi' := weaken_η ehi
+  have bhi := abs_le.1 ehi'
+  have a16 : |val t * val t| ≤ 16 := (pm ath ath).trans (by norm_num)
+  have flo : Fin64 (ExecFloat.Binary.fma t t (-(t * t))) := fma_fin fth fth (neg_fin fhi)
+    (by
+      rw [val_neg fhi]
+      refine le_2_1023 ?_
+      rw [abs_le]; have c := abs_le.1 a16; constructor <;> linarith only [bhi.1, bhi.2, a16, c.1, c.2])
+  have glo : OnGrid (val t * val t + val (-(t * t))) := by
+    rw [val_neg fhi, mul_val fhi]
+    have hb : (2 : ℝ) ^ (-2 : ℤ) ≤ |val t| := by
+      rw [abs_of_pos (by linarith only [th1])]; norm_num; linarith only [th1]
+    have := onGrid_neg (mul_err_onGrid (onGrid_val fth) (onGrid_val fth) hb hb (by norm_num))
+    rw [neg_sub] at this
+    rw [← sub_eq_add_neg]; exact this
+  have vlo : val (ExecFloat.Binary.fma t t (-(t * t))) = val t * val t - val (t * t) := by
+    rw [fma_exact flo glo, val_neg fhi]; ring
+  exact ⟨flo, vlo⟩
+
 set_option maxRecDepth 10000 in
 /-- **The big path** is within an ulp of `2^X/2 + 2^-X/2`, for `37 ≤ X ≤ 1025 - 2^-44`, from the
-kernel on `a/2` (`2^(X/2)`). -/
-theorem chBig_spec {E : E64eWords} {a : Binary64} {X : ℝ}
-    (hp : E64KerOK (X / 2) (efKer64 E (a * d64 wHalf64))) (hX0 : 37 ≤ X)
+kernel on `a/2` (`2^(X/2)`), around any kernel and any exact square error `sq`. -/
+theorem chBigK_spec {ker : Ker64} {sq : Binary64 → Binary64} (hsq : SqGood sq) {a : Binary64}
+    {X : ℝ} (hp : E64KerOK (X / 2) (ker (a * d64 wHalf64))) (hX0 : 37 ≤ X)
     (hX1 : X ≤ 1025 - 1 / 2 ^ 44) :
-    Fin64 (chBigF E a) ∧
-      |val (chBigF E a) - ((2 : ℝ) ^ X / 2 + (2 : ℝ) ^ (-X) / 2)| ≤
+    Fin64 (chBigK ker sq a) ∧
+      |val (chBigK ker sq a) - ((2 : ℝ) ^ X / 2 + (2 : ℝ) ^ (-X) / 2)| ≤
         ulp ((2 : ℝ) ^ X / 2 + (2 : ℝ) ^ (-X) / 2) := by
-  simp only [chBigF]
-  generalize efKer64 E (a * d64 wHalf64) = r at hp ⊢
+  simp only [chBigK]
+  generalize ker (a * d64 wHalf64) = r at hp ⊢
   obtain ⟨ie, h1, h2, hsb, fth, ffl, herr, hfl⟩ := hp
   obtain ⟨hT1, hT2, hX⟩ := e64T h1 h2
   have hie1 : 18 ≤ ie := by
@@ -405,21 +442,8 @@ theorem chBig_spec {E : E64eWords} {a : Binary64} {X : ℝ}
   have ehi' := weaken_η ehi
   have bhi := abs_le.1 ehi'
   have a16 : |val r.1 * val r.1| ≤ 16 := (pm ath ath).trans (by norm_num)
-  have flo : Fin64 (ExecFloat.Binary.fma r.1 r.1 (-(r.1 * r.1))) := fma_fin fth fth (neg_fin fhi)
-    (by
-      rw [val_neg fhi]
-      refine le_2_1023 ?_
-      rw [abs_le]; have c := abs_le.1 a16; constructor <;> linarith only [bhi.1, bhi.2, a16, c.1, c.2])
-  have glo : OnGrid (val r.1 * val r.1 + val (-(r.1 * r.1))) := by
-    rw [val_neg fhi, mul_val fhi]
-    have hb : (2 : ℝ) ^ (-2 : ℤ) ≤ |val r.1| := by
-      rw [abs_of_pos (by linarith only [th1])]; norm_num; linarith only [th1]
-    have := onGrid_neg (mul_err_onGrid (onGrid_val fth) (onGrid_val fth) hb hb (by norm_num))
-    rw [neg_sub] at this
-    rw [← sub_eq_add_neg]; exact this
-  have vlo : val (ExecFloat.Binary.fma r.1 r.1 (-(r.1 * r.1))) = val r.1 * val r.1 - val (r.1 * r.1) := by
-    rw [fma_exact flo glo, val_neg fhi]; ring
-  have alo : |val (ExecFloat.Binary.fma r.1 r.1 (-(r.1 * r.1)))| ≤ 1 := by
+  obtain ⟨flo, vlo⟩ := hsq r.1 fth th1 th4
+  have alo : |val (sq r.1)| ≤ 1 := by
     rw [vlo, abs_le]; constructor <;> linarith only [bhi.1, bhi.2, a16]
   -- `m = fl·((th + th) + fl)`, `t = lo + m`, `z = hi + t`
   obtain ⟨fd, ed, ad⟩ := rn_add fth fth ath ath (by norm_num)
@@ -455,5 +479,16 @@ theorem chBig_spec {E : E64eWords} {a : Binary64} {X : ℝ}
   exact chFinal fz (add_val fz) (by linarith only [hT4]) hz
     (by rw [hT']; have := div_pos hD0 hQ; linarith only [this])
     (by rw [hT']; linarith only [htail]) (by omega) hcT hc1
+
+set_option maxRecDepth 10000 in
+/-- **The big path** is within an ulp of `2^X/2 + 2^-X/2`, for `37 ≤ X ≤ 1025 - 2^-44`, from the
+kernel on `a/2` (`2^(X/2)`). -/
+theorem chBig_spec {E : E64eWords} {a : Binary64} {X : ℝ}
+    (hp : E64KerOK (X / 2) (efKer64 E (a * d64 wHalf64))) (hX0 : 37 ≤ X)
+    (hX1 : X ≤ 1025 - 1 / 2 ^ 44) :
+    Fin64 (chBigF E a) ∧
+      |val (chBigF E a) - ((2 : ℝ) ^ X / 2 + (2 : ℝ) ^ (-X) / 2)| ≤
+        ulp ((2 : ℝ) ^ X / 2 + (2 : ℝ) ^ (-X) / 2) :=
+  chBigK_spec (ker := efKer64 E) fmaSq_good hp hX0 hX1
 
 end Mathri.Sinh

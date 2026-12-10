@@ -54,6 +54,19 @@ def shMidF (E : E64eWords) (a : Binary64) : Binary64 :=
   let s := P - N
   s + ((P - s) - N + (rp.2.1 * qp - rn.2.1 * qn))
 
+/-- The middle path around any kernel: `shMidF` is `shMidK (efKer64 E)`. -/
+def shMidK (ker : Ker64) (a : Binary64) : Binary64 :=
+  let rp := ker a
+  let rn := ker (-a)
+  let qp := scaleF (d64 wHalf64) rp.2.2
+  let qn := scaleF (d64 wHalf64) rn.2.2
+  let P := rp.1 * qp
+  let N := rn.1 * qn
+  let s := P - N
+  s + ((P - s) - N + (rp.2.1 * qp - rn.2.1 * qn))
+
+theorem shMidF_eq (E : E64eWords) : shMidF E = shMidK (efKer64 E) := rfl
+
 /-- The whole function around the paths on `a = |x|`. -/
 def sinhG (poly mid big : Binary64 → Binary64) (x : Binary64) : Binary64 :=
   let ux := BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)

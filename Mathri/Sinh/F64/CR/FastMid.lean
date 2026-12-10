@@ -41,21 +41,21 @@ theorem chMid_lb {A B P N f g F G s e h l : ℝ} (h1 : 1 / 2 ≤ A + B)
   have c1 := abs_le_of_sub hl
   linarith only [c1, bEH, h1, abs_nonneg (e + h)]
 
-/-- **The middle fast path**, for `0 ≤ X ≤ 38`: the accurate path, or `RN(2^X/2 + 2^-X/2)`. -/
-theorem chMidCR_spec {E : E64eWords} {acc : BitVec 64 → Binary64} {a : Binary64} {X : ℝ}
-    (hp : E64KerOK X (efKer64 E a)) (hn : E64KerOK (-X) (efKer64 E (-a))) (hX0 : 0 ≤ X)
+/-- **The middle fast path**, around any kernel, for `0 ≤ X ≤ 38`: the accurate path, or `RN(2^X/2 + 2^-X/2)`. -/
+theorem chMidCRK_spec {ker : Ker64} {acc : BitVec 64 → Binary64} {a : Binary64} {X : ℝ}
+    (hp : E64KerOK X (ker a)) (hn : E64KerOK (-X) (ker (-a))) (hX0 : 0 ≤ X)
     (hX1 : X ≤ 38) :
-    chMidCRF E acc a = acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits a)) ∨
-      (Fin64 (chMidCRF E acc a) ∧
-        val (chMidCRF E acc a) = Model.roundAt fmt ((2 : ℝ) ^ X / 2 + (2 : ℝ) ^ (-X) / 2)) := by
+    chMidCRK ker acc a = acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits a)) ∨
+      (Fin64 (chMidCRK ker acc a) ∧
+        val (chMidCRK ker acc a) = Model.roundAt fmt ((2 : ℝ) ^ X / 2 + (2 : ℝ) ^ (-X) / 2)) := by
   obtain ⟨f, fP, fF, hP, hf, hF⟩ := chSide hp (by linarith only [hX0]) (by linarith only [hX1])
   obtain ⟨g, fN, fG, hN, hg, hG⟩ := chSide hn (by linarith only [hX1]) (by linarith only [hX0])
-  unfold chMidCRF chZivF
+  unfold chMidCRK chZivF
   simp only
-  set P := (efKer64 E a).1 * scaleF (d64 wHalf64) (efKer64 E a).2.2
-  set N := (efKer64 E (-a)).1 * scaleF (d64 wHalf64) (efKer64 E (-a)).2.2
-  set F := (efKer64 E a).2.1 * scaleF (d64 wHalf64) (efKer64 E a).2.2
-  set G := (efKer64 E (-a)).2.1 * scaleF (d64 wHalf64) (efKer64 E (-a)).2.2
+  set P := (ker a).1 * scaleF (d64 wHalf64) (ker a).2.2
+  set N := (ker (-a)).1 * scaleF (d64 wHalf64) (ker (-a)).2.2
+  set F := (ker a).2.1 * scaleF (d64 wHalf64) (ker a).2.2
+  set G := (ker (-a)).2.1 * scaleF (d64 wHalf64) (ker (-a)).2.2
   set A := (2 : ℝ) ^ X / 2 with hAd
   set B := (2 : ℝ) ^ (-X) / 2 with hBd
   split_ifs with hb
@@ -107,5 +107,15 @@ theorem chMidCR_spec {E : E64eWords} {acc : BitVec 64 → Binary64} {a : Binary6
   exact ch_ziv fs fl fE vE key
     (div_le_div_of_nonneg_left (by linarith only [hA1, hB0]) (by norm_num) (by norm_num)) (by linarith only [kl, hA1, hB0])
     (by linarith only [hA1, hB0]) (by linarith only [hA2, hB1]) (by rw [eq_of_xor hb])
+
+/-- **The middle fast path**, for `0 ≤ X ≤ 38`: the accurate path, or `RN(2^X/2 + 2^-X/2)`. -/
+theorem chMidCR_spec {E : E64eWords} {acc : BitVec 64 → Binary64} {a : Binary64} {X : ℝ}
+    (hp : E64KerOK X (efKer64 E a)) (hn : E64KerOK (-X) (efKer64 E (-a))) (hX0 : 0 ≤ X)
+    (hX1 : X ≤ 38) :
+    chMidCRF E acc a = acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits a)) ∨
+      (Fin64 (chMidCRF E acc a) ∧
+        val (chMidCRF E acc a) = Model.roundAt fmt ((2 : ℝ) ^ X / 2 + (2 : ℝ) ^ (-X) / 2)) := by
+  rw [chMidCRF_eq]
+  exact chMidCRK_spec hp hn hX0 hX1
 
 end Mathri.Sinh

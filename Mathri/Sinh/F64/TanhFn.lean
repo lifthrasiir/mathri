@@ -80,6 +80,18 @@ def thExpF (E : E64eWords) (a : Binary64) : Binary64 :=
   let dh := d64 wHalf64 + e.1
   thDivF nh (((d64 wHalf64 - nh) - e.1) - e.2) dh ((e.1 - (dh - d64 wHalf64)) + e.2)
 
+/-- The exp path around any kernel and any quotient `dv`: `thExpF` is `thExpK (efKer64 E) thDivF`. -/
+def thExpK (ker : Ker64) (dv : Binary64 → Binary64 → Binary64 → Binary64 → Binary64)
+    (a : Binary64) : Binary64 :=
+  let r := ker (-(a + a))
+  let q := scaleF (d64 wHalf64) r.2.2
+  let e := Atan.a64F2S (r.1 * q) (r.2.1 * q)
+  let nh := d64 wHalf64 - e.1
+  let dh := d64 wHalf64 + e.1
+  dv nh (((d64 wHalf64 - nh) - e.1) - e.2) dh ((e.1 - (dh - d64 wHalf64)) + e.2)
+
+theorem thExpF_eq (E : E64eWords) : thExpF E = thExpK (efKer64 E) thDivF := rfl
+
 /-- The whole function around the paths on `a = |x|`. -/
 def tanhG (poly ex : Binary64 → Binary64) (x : Binary64) : Binary64 :=
   if (Atan.absW x).toNat < wPolyTh64 then
