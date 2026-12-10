@@ -11,16 +11,18 @@ of `y` (`(r`'s word `& (2^63 - 1)) | (uy & 2^63)`):
     otherwise              → the general case on `ux`, `ax`, `ay`
 
 The general case (`a2Gen`) takes `a ≤ b`, the smaller and the larger of `|x|` and `|y|` (`inv`:
-`|y| > |x|`, by the words), both multiplied by `2^968` when `b < 2^-968` (exact; then both are
+`|y| > |x|`, by the words), both multiplied by `2^968` when `b < 2^-967` (exact; then both are
 normal, at least `2^-106`), and with `Q = a/b`:
 
-    word(b) - word(a) ≥ 54·2^52 (Q ≤ 2^-54)
-                       → x > 0, |y| ≤ |x|: RN(a/b), as `arctan Q` is less than `Q`
-                         by at most `Q³/3`
+    word(b) - word(a) ≥ 55·2^52 (Q ≤ 2^-55)
+                       → x > 0, |y| ≤ |x|: the tiny branch `tn a b` (`RN(a/b)` for `p0`, as
+                         `arctan Q` is less than `Q` by at most `Q³/3`)
                          otherwise: RN(π/2) or RN(π), which `π/2 ± arctan Q`, `π - arctan Q` are
-                         within `2^-54` of
+                         within `2^-55` of
     otherwise          → the tail on `A`, `B`: `a`, `b` with `b`'s exponent replaced by that of
-                         `1/2`, through the words: `B ∈ [1/2, 1)`, `A/B = Q`, `A ≥ 2^-55`.
+                         `1/2`, through the words: `B ∈ [1/2, 1)`, `A/B = Q > 2^-55`.
+
+The tail also sees `|y|` and `x`, which a failing tail reports.
 
 The faithful tail (`a2TailP0`) runs the reduction and the core of the binary64 `atan`
 (`Mathri.Atan.a64DivS`, `Mathri.Atan.a64Ker`) on `Q = A/B` and returns `K`, `π/2 - K`, `π - K` or
@@ -40,12 +42,13 @@ open Mathri.Atan (A64Words d64 bits64 a64DivS a64Ker a64Sum a64CombSub a64CombAd
 def wPI4h : Nat := 0x3fe921fb54442d18
 def wPI34h : Nat := 0x4002d97c7f3321d2
 
-/-- `2^968`, the prescaling factor, and `2^-968`, below which `b` is prescaled. -/
+/-- `2^968`, the prescaling factor, and `2^-967`, below which `b` is prescaled. -/
 def wSc : Nat := 0x7c70000000000000
-def wScT : Nat := 0x0370000000000000
+def wScT : Nat := 0x0380000000000000
 
-/-- `54·2^52`: from it up, the words' difference makes `Q ≤ 2^-54` (the tiny branch). -/
-def wTiny : Nat := 0x0360000000000000
+/-- `55·2^52`: from it up, the words' difference makes `Q ≤ 2^-55` (the tiny branch and the
+clamp). -/
+def wTiny : Nat := 0x0370000000000000
 
 /-- The exponent field of `1/2`. -/
 def wHalfE : Nat := 0x3fe0000000000000
@@ -56,9 +59,10 @@ def wHalfE : Nat := 0x3fe0000000000000
 def a2Norm (w bw : BitVec 64) : Binary64 :=
   d64 (w - ((bw >>> 52) <<< 52) + BitVec.ofNat 64 wHalfE).toNat
 
-/-- The general case on `ux`, `ax`, `ay` (finite, nonzero), with the tail `tl A B xpos inv`. -/
-def a2Gen (tl : Binary64 → Binary64 → Bool → Bool → Binary64) (ux ax ay : BitVec 64) :
-    Binary64 :=
+/-- The general case on `ux`, `ax`, `ay` (finite, nonzero), with the tiny branch `tn a b` and the
+tail `tl A B xpos inv`. -/
+def a2Gen (tn : Binary64 → Binary64 → Binary64) (tl : Binary64 → Binary64 → Bool → Bool → Binary64)
+    (ux ax ay : BitVec 64) : Binary64 :=
   let inv := decide (ax.toNat < ay.toNat)
   let mn := if inv then ax else ay
   let mx := if inv then ay else ax
@@ -68,7 +72,7 @@ def a2Gen (tl : Binary64 → Binary64 → Bool → Bool → Binary64) (ux ax ay 
   let b := if sc then d64 mx.toNat * d64 wSc else d64 mx.toNat
   if decide ((bits64 b - bits64 a).toNat < (BitVec.ofNat 64 wTiny).toNat) then
     tl (a2Norm (bits64 a) (bits64 b)) (a2Norm (bits64 b) (bits64 b)) xpos inv
-  else if xpos then (if inv then d64 wPI2h else a / b)
+  else if xpos then (if inv then d64 wPI2h else tn a b)
   else (if inv then d64 wPI2h else d64 wPIh)
 
 /-- The magnitude on `ux`, `ax`, `ay` (no NaN), around the general case `gen ux ax ay`. -/
@@ -106,8 +110,14 @@ def a2TailP0 (fm : Bool) (W : A64Words) (a b : Binary64) (xpos inv : Bool) : Bin
 
 /-! ## The program -/
 
-/-- The context of a tail: `[A, B, xpos, inv, …]`. -/
-abbrev Tail64Ctx (Γ : List Ty) : List Ty := .f64 :: .f64 :: .bool :: .bool :: Γ
+/-- The context of a tail: `[A, B, xpos, inv, |y|, x, …]`. -/
+abbrev Tail64Ctx (Γ : List Ty) : List Ty := .f64 :: .f64 :: .bool :: .bool :: .f64 :: .f64 :: Γ
+
+/-- The context of a tiny branch: `[word(b), word(a), b, a, …]`. -/
+abbrev Tiny64Ctx (Γ : List Ty) : List Ty := .u64 :: .u64 :: .f64 :: .f64 :: Γ
+
+/-- The tiny branch of `p0`: `RN(a/b)`. -/
+def a2DivIR {Γ : List Ty} : Exp (Tiny64Ctx Γ) .f64 := .div64 (v# 3) (v# 2)
 
 /-- The faithful tail. -/
 def a2TailP0IR (fm : Bool) (W : A64Words) {Γ : List Ty} : Exp (Tail64Ctx Γ) .f64 :=
@@ -126,8 +136,10 @@ def a2NormIR {Γ : List Ty} (w bw : Exp Γ .u64) : Exp Γ .f64 :=
   .ofBits64 (.iadd (.isub w (.shl (.shr bw 52) 52))
     (.word (BitVec.ofNat 64 wHalfE)))
 
-/-- The general case, in a context `[ux, ax, ay, …]`, with the tail `tl`. -/
-def a2GenIR (tl : ∀ {Γ' : List Ty}, Exp (Tail64Ctx Γ') .f64) {Γ : List Ty} :
+/-- The general case, in a context `[ux, ax, ay, …]`, with the tiny branch `tn` and the tail
+`tl`. -/
+def a2GenIR (tn : ∀ {Γ' : List Ty}, Exp (Tiny64Ctx Γ') .f64)
+    (tl : ∀ {Γ' : List Ty}, Exp (Tail64Ctx Γ') .f64) {Γ : List Ty} :
     Exp (.u64 :: .u64 :: .u64 :: Γ) .f64 :=
   -- [inv, ux, ax, ay]
   .let_ (.ult (v# 1) (v# 2))
@@ -148,10 +160,11 @@ def a2GenIR (tl : ∀ {Γ' : List Ty}, Exp (Tail64Ctx Γ') .f64) {Γ : List Ty} 
   -- [bw, aw, b, a, sc, xpos, mx, mn, inv, …]
   (.let_ (.bits64 (v# 1))
   (.ite (.ult (.isub (v# 0) (v# 1)) (.word (BitVec.ofNat 64 wTiny)))
-    -- [inv, …], [xpos, inv, …], [B, xpos, inv, …], [A, B, xpos, inv, …]
-    (.let_ (v# 8) (.let_ (v# 6) (.let_ (a2NormIR (v# 2) (v# 2))
-      (.let_ (a2NormIR (v# 4) (v# 3)) tl))))
-    (.ite (v# 5) (.ite (v# 8) (.f64 wPI2h) (.div64 (v# 3) (v# 2)))
+    -- [x, bw, …], [|y|, x, bw, …], [inv, |y|, x, …], [xpos, inv, |y|, x, …],
+    -- [B, xpos, inv, …], [A, B, xpos, inv, …]
+    (.let_ (.ofBits64 (v# 9)) (.let_ (.ofBits64 (v# 12)) (.let_ (v# 10) (.let_ (v# 8)
+      (.let_ (a2NormIR (v# 4) (v# 4)) (.let_ (a2NormIR (v# 6) (v# 5)) tl))))))
+    (.ite (v# 5) (.ite (v# 8) (.f64 wPI2h) tn)
       (.ite (v# 8) (.f64 wPI2h) (.f64 wPIh))))))))))))
 
 /-- The magnitude, in a context `[ax, ay, ux, …]`, around the general case `gen` (in a context
@@ -192,12 +205,20 @@ variable (pool : Nat → Binary32)
 /-- A tail program computes its model. -/
 def Tail64OK (tl : ∀ {Γ' : List Ty}, Exp (Tail64Ctx Γ') .f64)
     (tF : Binary64 → Binary64 → Bool → Bool → Binary64) : Prop :=
-  ∀ {Γ' : List Ty} (a b : Binary64) (xp iv : Bool) (ρ : Env Γ'),
-    tl.evalP pool (.cons a (.cons b (.cons xp (.cons iv ρ)))) = tF a b xp iv
+  ∀ {Γ' : List Ty} (a b : Binary64) (xp iv : Bool) (yv xv : Binary64) (ρ : Env Γ'),
+    tl.evalP pool (.cons a (.cons b (.cons xp (.cons iv (.cons yv (.cons xv ρ)))))) = tF a b xp iv
+
+/-- A tiny branch's program computes its model. -/
+def Tiny64OK (tn : ∀ {Γ' : List Ty}, Exp (Tiny64Ctx Γ') .f64)
+    (tnF : Binary64 → Binary64 → Binary64) : Prop :=
+  ∀ {Γ' : List Ty} (a b : Binary64) (ρ : Env Γ'),
+    tn.evalP pool (.cons (bits64 b) (.cons (bits64 a) (.cons b (.cons a ρ)))) = tnF a b
+
+theorem a2DivIR_ok : Tiny64OK pool a2DivIR (fun a b => a / b) := fun _ _ _ => rfl
 
 theorem a2TailP0_ok (fm : Bool) (W : A64Words) :
     Tail64OK pool (a2TailP0IR fm W) (a2TailP0 fm W) := by
-  intro Γ' a b xp iv ρ
+  intro Γ' a b xp iv yv xv ρ
   unfold a2TailP0IR a2TailP0
   rw [Mathri.Atan.a64unpack_eval, Mathri.Atan.a64DivSIR_eval, Mathri.Atan.a64unpack_eval,
     Mathri.Atan.a64KerIR_eval]
@@ -207,12 +228,15 @@ theorem a2TailP0_ok (fm : Bool) (W : A64Words) :
   · exact Mathri.Atan.a64SumIR_eval _ _ _ rfl
   · exact Mathri.Atan.a64CombSubIR_eval _ _ _ _ _ rfl
 
-theorem a2GenIR_eval {tl : ∀ {Γ' : List Ty}, Exp (Tail64Ctx Γ') .f64}
+theorem a2GenIR_eval {tn : ∀ {Γ' : List Ty}, Exp (Tiny64Ctx Γ') .f64}
+    {tnF : Binary64 → Binary64 → Binary64} (htn : Tiny64OK pool tn tnF)
+    {tl : ∀ {Γ' : List Ty}, Exp (Tail64Ctx Γ') .f64}
     {tF : Binary64 → Binary64 → Bool → Bool → Binary64} (htl : Tail64OK pool tl tF)
     {Γ : List Ty} (ux ax ay : BitVec 64) (ρ : Env Γ) :
-    (a2GenIR tl).evalP pool (.cons ux (.cons ax (.cons ay ρ))) = a2Gen tF ux ax ay := by
+    (a2GenIR tn tl).evalP pool (.cons ux (.cons ax (.cons ay ρ))) = a2Gen tnF tF ux ax ay := by
   unfold Tail64OK at htl
-  simp only [a2GenIR, a2NormIR, Exp.evalP, Env.get, htl]
+  unfold Tiny64OK at htn
+  simp only [a2GenIR, a2NormIR, Exp.evalP, Env.get, htl, htn]
   rfl
 
 theorem a2MagIR_eval {Γ : List Ty} {gen : ∀ {Γ' : List Ty}, Exp (.u64 :: .u64 :: .u64 :: Γ') .f64}
@@ -237,14 +261,19 @@ end
 
 /-! ## The functions -/
 
-/-- `atan2` with the tail `tl`, as a function of two arguments (`y` first). -/
-def atan2Fn (tl : ∀ {Γ' : List Ty}, Exp (Tail64Ctx Γ') .f64) (name : String) : Fn2D :=
-  ⟨name, atan2IR (a2GenIR tl)⟩
+/-- `atan2` with the tiny branch `tn` and the tail `tl`, as a function of two arguments (`y`
+first). -/
+def atan2Fn (tn : ∀ {Γ' : List Ty}, Exp (Tiny64Ctx Γ') .f64)
+    (tl : ∀ {Γ' : List Ty}, Exp (Tail64Ctx Γ') .f64) (name : String) : Fn2D :=
+  ⟨name, atan2IR (a2GenIR tn tl)⟩
 
-theorem atan2Fn_run {tl : ∀ {Γ' : List Ty}, Exp (Tail64Ctx Γ') .f64}
+theorem atan2Fn_run {tn : ∀ {Γ' : List Ty}, Exp (Tiny64Ctx Γ') .f64}
+    {tnF : Binary64 → Binary64 → Binary64}
+    (htn : Tiny64OK (fun w => ExecFloat.Binary.ofNatBits w) tn tnF)
+    {tl : ∀ {Γ' : List Ty}, Exp (Tail64Ctx Γ') .f64}
     {tF : Binary64 → Binary64 → Bool → Bool → Binary64}
     (htl : Tail64OK (fun w => ExecFloat.Binary.ofNatBits w) tl tF) (name : String) (y x : Binary64) :
-    (atan2Fn tl name).run y x = atan2G (a2Gen tF) y x :=
-  atan2IR_eval _ (fun ux ax ay ρ => a2GenIR_eval _ htl ux ax ay ρ) y x
+    (atan2Fn tn tl name).run y x = atan2G (a2Gen tnF tF) y x :=
+  atan2IR_eval _ (fun ux ax ay ρ => a2GenIR_eval _ htn htl ux ax ay ρ) y x
 
 end Mathri.Atan2

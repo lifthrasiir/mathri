@@ -4,8 +4,8 @@ with no axiom. In the general case (`Mathri.Atan2.a2Gen_cases`):
 
 * the tiny branch returns `RN(Q)`, and `Q` is within `2^-54` relative of `arctan Q`
   (`atan_tiny54`);
-* the clamp returns `RN(π/2)` or `RN(π)`, within an ulp of `π/2 ± t` or `π - t`, `t ≤ 2^-54`
-  (`clamp_faith`);
+* the clamp returns `RN(π/2)` or `RN(π)`, within an ulp of `π/2 ± t` or `π - t`, `t ≤ 2^-55`
+  (`clamp_faith`, for `t ≤ 2^-54`);
 * the tail (`a2TailP0`) runs the reduction `a64DivS` of the binary64 `atan` on `A/B` (within
   `2^-65`), the core (within `2^-55` of `arctan Q`, `Mathri.Atan.sp64_ker`), and one of its
   combinations with `π/2` or `π` (`a2TailP0_faith`).
@@ -118,19 +118,21 @@ theorem a2TailP0_faith {W : A64Words} (hK : A64KerOK W) : TailFaith (a2TailP0 fm
 
 /-- **`atan2` within an ulp** for a tail within an ulp, with no axiom. -/
 theorem atan2G_faith {tF : Binary64 → Binary64 → Bool → Bool → Binary64} (hT : TailFaith tF) :
-    Atan2Spec64 (atan2G (a2Gen tF)) 0 := by
+    Atan2Spec64 (atan2G (a2Gen (fun a b => a / b) tF)) 0 := by
   refine ⟨fun y x hy hx hy0 hx0 => ?_, atan2G_ends _⟩
-  obtain ⟨a, b, xpos, inv, fa, fb, ha, hab, -, hF, hout⟩ := a2Gen_cases tF hy hx hy0 hx0
+  obtain ⟨a, b, xpos, inv, fa, fb, ha, hab, -, hF, hout⟩ :=
+    a2Gen_cases (fun a b => a / b) tF hy hx hy0 hx0
   have hb : 0 < val b := ha.trans_le hab
   have hQ0 : 0 ≤ val a / val b := div_nonneg ha.le hb.le
   obtain ⟨r, fr, er, hg⟩ : ∃ r : Binary64, Fin64 r ∧
       |val r - a2F (val y) (val x)| ≤ ulp (a2F (val y) (val x)) ∧
-      a2Gen tF (bits64 x) (bits64 x &&& 0x7fffffffffffffff#64)
+      a2Gen (fun a b => a / b) tF (bits64 x) (bits64 x &&& 0x7fffffffffffffff#64)
         (bits64 y &&& 0x7fffffffffffffff#64) = r := by
     rw [hF]
     rcases hout with ⟨hxp, hinv, hQ, hr⟩ | ⟨himp, hQ, hr⟩ |
         ⟨A, B, fA, fB, hB1, hB2, hAB, hQ, hq, hr⟩
     · subst hxp hinv
+      replace hQ := hQ.trans (by norm_num : (1 : ℝ) / 2 ^ 55 ≤ 1 / 2 ^ 54)
       have hQ1 : |val a / val b| ≤ 2 ^ (1023 : ℤ) := by
         rw [abs_of_nonneg hQ0]
         exact hQ.trans (by
@@ -142,7 +144,7 @@ theorem atan2G_faith {tF : Binary64 → Binary64 → Bool → Bool → Binary64}
       simp only [a2G, ite_true, Bool.false_eq_true, ite_false]
       exact sp64_faith (Real.arctan_nonneg.2 hQ0) (atan_tiny54 hQ0 hQ)
     · obtain ⟨f, e⟩ := clamp_faith xpos inv himp (Real.arctan_nonneg.2 hQ0)
-        ((Real.arctan_le_self hQ0).trans hQ)
+        ((Real.arctan_le_self hQ0).trans (hQ.trans (by norm_num)))
       exact ⟨_, f, e, hr⟩
     · obtain ⟨f, e⟩ := hT A B xpos inv fA fB hB1 hB2 hAB hQ
       rw [hq] at e
@@ -153,7 +155,7 @@ theorem atan2G_faith {tF : Binary64 → Binary64 → Bool → Bool → Binary64}
 
 /-- **`atan2_p0` is faithful**, given the core's contract, with no axiom. -/
 theorem atan2G_p0 {W : A64Words} (hK : A64KerOK W) :
-    Atan2Spec64 (atan2G (a2Gen (a2TailP0 fm W))) 0 :=
+    Atan2Spec64 (atan2G (a2Gen (fun a b => a / b) (a2TailP0 fm W))) 0 :=
   atan2G_faith (a2TailP0_faith hK)
 
 end Mathri.Atan2

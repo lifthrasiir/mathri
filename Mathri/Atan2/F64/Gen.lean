@@ -3,8 +3,8 @@ The general case of the binary64 `atan2` (`Mathri.Atan2.a2Gen`) on finite `x ≠
 (`a2Gen_cases`): the magnitude `F` of `atan2(y, x)` (`a2F`) is `a2G xpos inv (arctan Q)` for
 `Q = a/b ≤ 1`, the quotient of the smaller of `|x|`, `|y|` by the larger, and the result is
 
-* `RN(a/b)` for `x > 0`, `|y| ≤ |x|` and `Q ≤ 2^-54` (the tiny branch);
-* `RN(π/2)` or `RN(π)` where `F` is `π/2 ± t` or `π - t` with `0 ≤ t ≤ 2^-54` (the clamp);
+* the tiny branch `tn a b` for `x > 0`, `|y| ≤ |x|` and `Q ≤ 2^-55`;
+* `RN(π/2)` or `RN(π)` where `F` is `π/2 ± t` or `π - t` with `0 ≤ t ≤ 2^-55` (the clamp);
 * otherwise the tail on `A`, `B`: `B ∈ [1/2, 1)`, `A ≤ B`, `A/B = Q ≥ 2^-55`.
 -/
 import Mathri.Atan2.F64.Word
@@ -61,13 +61,13 @@ theorem wordAbs_sub (w k : ℕ) (h : (k + 1) * 2 ^ 52 ≤ w) :
   rw [e1, e2, mul_assoc, ← zpow_add₀ (by norm_num)]
   congr 2; ring
 
-theorem wa_ScT : wordAbs wScT = 2 ^ (-968 : ℤ) := by unfold wordAbs wScT; norm_num
+theorem wa_ScT : wordAbs wScT = 2 ^ (-967 : ℤ) := by unfold wordAbs wScT; norm_num
 
 theorem sc_val : Fin64 (d64 wSc) ∧ val (d64 wSc) = 2 ^ (968 : ℤ) := by
   have := of_decodes (w := wSc) (q := 2 ^ 968) (by decide +kernel)
   exact ⟨this.1, by rw [this.2]; push_cast; norm_num⟩
 
-/-- **The prescaling** by `2^968`, exact below `2^-968`. -/
+/-- **The prescaling** by `2^968`, exact on `|v| ≤ 1`. -/
 theorem sc_mul {v : Binary64} (fv : Fin64 v) (hv : |val v| ≤ 1) :
     Fin64 (v * d64 wSc) ∧ val (v * d64 wSc) = val v * 2 ^ (968 : ℤ) := by
   obtain ⟨fs, vs⟩ := sc_val
@@ -85,31 +85,32 @@ theorem sc_mul {v : Binary64} (fv : Fin64 v) (hv : |val v| ≤ 1) :
 
 /-! ## The core of the general case, on `a ≤ b` -/
 
-/-- The branches after the prescaling, on positive finite `a ≤ b` with `b ≥ 2^-968`. -/
-def a2Br (tF : Binary64 → Binary64 → Bool → Bool → Binary64) (a b : Binary64)
-    (xpos inv : Bool) : Binary64 :=
+/-- The branches after the prescaling, on positive finite `a ≤ b` with `b ≥ 2^-967`. -/
+def a2Br (tn : Binary64 → Binary64 → Binary64) (tF : Binary64 → Binary64 → Bool → Bool → Binary64)
+    (a b : Binary64) (xpos inv : Bool) : Binary64 :=
   if decide ((bits64 b - bits64 a).toNat < (BitVec.ofNat 64 wTiny).toNat) then
     tF (a2Norm (bits64 a) (bits64 b)) (a2Norm (bits64 b) (bits64 b)) xpos inv
-  else if xpos then (if inv then d64 wPI2h else a / b)
+  else if xpos then (if inv then d64 wPI2h else tn a b)
   else (if inv then d64 wPI2h else d64 wPIh)
 
 /-- The three outcomes of the general case on `Q`, the target `G = a2G xpos inv (arctan Q)`. -/
-def A2Out (tF : Binary64 → Binary64 → Bool → Bool → Binary64) (r : Binary64) (xpos inv : Bool)
-    (a b : Binary64) : Prop :=
+def A2Out (tn : Binary64 → Binary64 → Binary64) (tF : Binary64 → Binary64 → Bool → Bool → Binary64)
+    (r : Binary64) (xpos inv : Bool) (a b : Binary64) : Prop :=
   -- the tiny branch
-  (xpos = true ∧ inv = false ∧ val a / val b ≤ 1 / 2 ^ 54 ∧ r = a / b) ∨
+  (xpos = true ∧ inv = false ∧ val a / val b ≤ 1 / 2 ^ 55 ∧ r = tn a b) ∨
   -- the clamp
-  ((xpos = true → inv = true) ∧ val a / val b ≤ 1 / 2 ^ 54 ∧
+  ((xpos = true → inv = true) ∧ val a / val b ≤ 1 / 2 ^ 55 ∧
     r = (if xpos then d64 wPI2h else if inv then d64 wPI2h else d64 wPIh)) ∨
   -- the tail
   (∃ A B : Binary64, Fin64 A ∧ Fin64 B ∧ 1 / 2 ≤ val B ∧ val B < 1 ∧ val A ≤ val B ∧
     1 / 2 ^ 55 ≤ val A / val B ∧ val A / val B = val a / val b ∧ r = tF A B xpos inv)
 
 set_option maxRecDepth 8000 in
-theorem a2Br_out (tF : Binary64 → Binary64 → Bool → Bool → Binary64) {a b : Binary64}
+theorem a2Br_out (tn : Binary64 → Binary64 → Binary64)
+    (tF : Binary64 → Binary64 → Bool → Bool → Binary64) {a b : Binary64}
     (fa : Fin64 a) (fb : Fin64 b) (ha : 0 < val a) (hab : val a ≤ val b)
-    (hb : 2 ^ (-968 : ℤ) ≤ val b) (xpos inv : Bool) :
-    A2Out tF (a2Br tF a b xpos inv) xpos inv a b := by
+    (hb : 2 ^ (-967 : ℤ) ≤ val b) (xpos inv : Bool) :
+    A2Out tn tF (a2Br tn tF a b xpos inv) xpos inv a b := by
   have hbp : 0 < val b := lt_of_lt_of_le ha hab
   have aw := w64_pos_word fa ha
   have bw := w64_pos_word fb hbp
@@ -118,7 +119,7 @@ theorem a2Br_out (tF : Binary64 → Binary64 → Bool → Bool → Binary64) {a 
   set wb := ExecFloat.Binary.toNatBits b with hwb
   have da : d64 wa = a := ExecFloat.Binary.ofNatBits_toNatBits a
   have db : d64 wb = b := ExecFloat.Binary.ofNatBits_toNatBits b
-  -- `b` is normal, its word at least `55·2^52`
+  -- `b` is normal, its word at least `56·2^52`
   have hbw : wScT ≤ wb := by
     by_contra h
     push Not at h
@@ -127,24 +128,24 @@ theorem a2Br_out (tF : Binary64 → Binary64 → Bool → Bool → Binary64) {a 
     linarith
   unfold wScT at hbw
   have vb : val b = wordAbs wb := by rw [← db]; exact w64_val_normal (by omega) bw
-  -- the word `c` of `b·2^-54`
-  have vc : val (d64 (wb - 54 * 2 ^ 52)) = val b * 2 ^ (-54 : ℤ) := by
+  -- the word `c` of `b·2^-55`
+  have vc : val (d64 (wb - 55 * 2 ^ 52)) = val b * 2 ^ (-55 : ℤ) := by
     rw [w64_val_normal (by omega) (by omega), wordAbs_sub _ _ (by omega), vb]; norm_num
   have hsub : (bits64 b - bits64 a).toNat = wb - wa := by
     rw [BitVec.toNat_sub, sp64_bits, sp64_bits]; omega
-  have p54 : (2 : ℝ) ^ (-54 : ℤ) = 1 / 2 ^ 54 := by norm_num
+  have p55 : (2 : ℝ) ^ (-55 : ℤ) = 1 / 2 ^ 55 := by norm_num
   unfold a2Br
   rw [hsub]
   simp only [BitVec.toNat_ofNat, wTiny]
-  by_cases ht : wb - wa < 0x0360000000000000
+  by_cases ht : wb - wa < 0x0370000000000000
   · -- the tail
     rw [ite_eq_left (decide_eq_true (by omega))]
     right; right
-    have hlt : wb - 54 * 2 ^ 52 < wa := by omega
+    have hlt : wb - 55 * 2 ^ 52 < wa := by omega
     have hca := w64_lt hlt aw
     rw [da, vc] at hca
-    have hQ : 1 / 2 ^ 54 < val a / val b := by
-      rw [lt_div_iff₀ hbp, ← p54]; linarith only [hca]
+    have hQ : 1 / 2 ^ 55 < val a / val b := by
+      rw [lt_div_iff₀ hbp, ← p55]; linarith only [hca]
     -- exponents
     obtain ⟨E, hE⟩ : ∃ E : ℕ, wb / 2 ^ 52 = E := ⟨_, rfl⟩
     obtain ⟨b1, b2⟩ := wordAbs_bounds wb
@@ -160,14 +161,14 @@ theorem a2Br_out (tF : Binary64 → Binary64 → Bool → Bool → Binary64) {a 
       rw [← hk', mul_comm (val b)]; exact mul_lt_mul_of_pos_left b2 hkp
     have hQab : val a * 2 ^ (1022 - (E : ℤ)) = val a / val b * (val b * 2 ^ (1022 - (E : ℤ))) := by
       field_simp
-    have A1 : 1 / 2 ^ 55 ≤ val a * 2 ^ (1022 - (E : ℤ)) := by
+    have A1 : 1 / 2 ^ 56 ≤ val a * 2 ^ (1022 - (E : ℤ)) := by
       rw [hQab]
-      calc (1 : ℝ) / 2 ^ 55 = 1 / 2 ^ 54 * (1 / 2) := by norm_num
+      calc (1 : ℝ) / 2 ^ 56 = 1 / 2 ^ 55 * (1 / 2) := by norm_num
         _ ≤ _ := mul_le_mul hQ.le B1 (by norm_num) (div_nonneg ha.le hbp.le)
     have A2 : val a * 2 ^ (1022 - (E : ℤ)) ≤ val b * 2 ^ (1022 - (E : ℤ)) :=
       mul_le_mul_of_nonneg_right hab hkp.le
-    have n1 : (2 : ℝ) ^ (-1022 : ℤ) ≤ 1 / 2 ^ 55 := by
-      rw [show (1 : ℝ) / 2 ^ 55 = 2 ^ (-55 : ℤ) by norm_num]
+    have n1 : (2 : ℝ) ^ (-1022 : ℤ) ≤ 1 / 2 ^ 56 := by
+      rw [show (1 : ℝ) / 2 ^ 56 = 2 ^ (-56 : ℤ) by norm_num]
       exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
     have n2 : (1 : ℝ) < 2 ^ (1024 : ℤ) := one_lt_zpow₀ (by norm_num) (by norm_num)
     -- `a` is normal
@@ -191,13 +192,13 @@ theorem a2Br_out (tF : Binary64 → Binary64 → Bool → Bool → Binary64) {a 
       by rw [hq]; linarith only [hQ], hq, rfl⟩
   · -- the tiny branch and the clamp
     rw [ite_eq_right (by simp only [decide_eq_true_eq]; omega)]
-    have hle' : wa ≤ wb - 54 * 2 ^ 52 := by omega
-    have hca : val a ≤ val b * 2 ^ (-54 : ℤ) := by
+    have hle' : wa ≤ wb - 55 * 2 ^ 52 := by omega
+    have hca : val a ≤ val b * 2 ^ (-55 : ℤ) := by
       rcases Nat.lt_or_eq_of_le hle' with h | h
       · have := w64_lt h (by omega); rw [da, vc] at this; exact this.le
       · rw [← vc, ← h, da]
-    have hQ : val a / val b ≤ 1 / 2 ^ 54 := by
-      rw [div_le_iff₀ hbp, ← p54]; linarith only [hca]
+    have hQ : val a / val b ≤ 1 / 2 ^ 55 := by
+      rw [div_le_iff₀ hbp, ← p55]; linarith only [hca]
     cases xpos <;> cases inv
     · right; left; exact ⟨by simp, hQ, by simp⟩
     · right; left; exact ⟨by simp, hQ, by simp⟩
@@ -206,13 +207,14 @@ theorem a2Br_out (tF : Binary64 → Binary64 → Bool → Bool → Binary64) {a 
 
 /-! ## The general case -/
 
-theorem a2Gen_br (tF : Binary64 → Binary64 → Bool → Bool → Binary64) (ux ax ay : BitVec 64) :
-    a2Gen tF ux ax ay =
+theorem a2Gen_br (tn : Binary64 → Binary64 → Binary64)
+    (tF : Binary64 → Binary64 → Bool → Bool → Binary64) (ux ax ay : BitVec 64) :
+    a2Gen tn tF ux ax ay =
       let inv := decide (ax.toNat < ay.toNat)
       let mn := if inv then ax else ay
       let mx := if inv then ay else ax
       let sc := decide (mx.toNat < (BitVec.ofNat 64 wScT).toNat)
-      a2Br tF (if sc then d64 mn.toNat * d64 wSc else d64 mn.toNat)
+      a2Br tn tF (if sc then d64 mn.toNat * d64 wSc else d64 mn.toNat)
         (if sc then d64 mx.toNat * d64 wSc else d64 mx.toNat)
         (decide (ux.toNat < (0x8000000000000000#64).toNat)) inv := by
   unfold a2Gen a2Br; rfl
@@ -220,12 +222,13 @@ theorem a2Gen_br (tF : Binary64 → Binary64 → Bool → Bool → Binary64) (ux
 set_option maxRecDepth 8000 in
 /-- **The general case**: on finite `x ≠ 0`, `y ≠ 0`, one of the three outcomes on the quotient
 `Q = a/b` of the smaller of `|x|`, `|y|` by the larger, with `a2F y x = a2G xpos inv (arctan Q)`. -/
-theorem a2Gen_cases (tF : Binary64 → Binary64 → Bool → Bool → Binary64) {y x : Binary64}
+theorem a2Gen_cases (tn : Binary64 → Binary64 → Binary64)
+    (tF : Binary64 → Binary64 → Bool → Bool → Binary64) {y x : Binary64}
     (hy : Fin64 y) (hx : Fin64 x) (hy0 : val y ≠ 0) (hx0 : val x ≠ 0) :
     ∃ (a b : Binary64) (xpos inv : Bool), Fin64 a ∧ Fin64 b ∧ 0 < val a ∧ val a ≤ val b ∧
       (xpos = true ↔ 0 < val x) ∧
       a2F (val y) (val x) = a2G xpos inv (Real.arctan (val a / val b)) ∧
-      A2Out tF (a2Gen tF (bits64 x) (bits64 x &&& 0x7fffffffffffffff#64)
+      A2Out tn tF (a2Gen tn tF (bits64 x) (bits64 x &&& 0x7fffffffffffffff#64)
         (bits64 y &&& 0x7fffffffffffffff#64)) xpos inv a b := by
   rw [a2Gen_br]
   have hax : (bits64 x &&& 0x7fffffffffffffff#64).toNat = ExecFloat.Binary.toNatBits x % 2 ^ 63 :=
@@ -287,11 +290,11 @@ theorem a2Gen_cases (tF : Binary64 → Binary64 → Bool → Bool → Binary64) 
   by_cases hsc : sc = true
   · have hs : mx < wScT := by
       rw [hscd, decide_eq_true_iff] at hsc; simpa [wScT] using hsc
-    have hm1 : val (d64 mx) < 2 ^ (-968 : ℤ) := by
+    have hm1 : val (d64 mx) < 2 ^ (-967 : ℤ) := by
       have := w64_lt hs (by unfold wScT; norm_num)
       rwa [w64_val_normal (w := wScT) (by unfold wScT; norm_num) (by unfold wScT; norm_num),
         wa_ScT] at this
-    have hle1 : (2 : ℝ) ^ (-968 : ℤ) ≤ 1 := zpow_le_one_of_nonpos₀ (by norm_num) (by norm_num)
+    have hle1 : (2 : ℝ) ^ (-967 : ℤ) ≤ 1 := zpow_le_one_of_nonpos₀ (by norm_num) (by norm_num)
     obtain ⟨fa, va⟩ := sc_mul fmn (by rw [abs_of_pos pmn]; linarith only [lmn, hm1, hle1])
     obtain ⟨fb, vb⟩ := sc_mul fmx (by rw [abs_of_pos (pmn.trans_le lmn)]; linarith only [hm1, hle1])
     have hsp := two_zpow_pos (968 : ℤ)
@@ -304,7 +307,7 @@ theorem a2Gen_cases (tF : Binary64 → Binary64 → Bool → Bool → Binary64) 
     have hF' : a2F (val y) (val x) = a2G (decide ((bits64 x).toNat < (0x8000000000000000#64).toNat))
         inv (Real.arctan (val (d64 mn * d64 wSc) / val (d64 mx * d64 wSc))) := by rw [hq]; exact hF
     refine ⟨_, _, _, inv, fa, fb, pa, lab, hxpos, hF', ?_⟩
-    apply a2Br_out tF fa fb pa lab
+    apply a2Br_out tn tF fa fb pa lab
     -- `b ≥ 2^-1074·2^968`
     rw [vb]
     have h1074 : (2 : ℝ) ^ (-1074 : ℤ) ≤ val (d64 mx) := by
@@ -322,7 +325,7 @@ theorem a2Gen_cases (tF : Binary64 → Binary64 → Bool → Bool → Binary64) 
           _ ≤ _ := mul_le_mul_of_nonneg_right this (two_zpow_pos _).le
       · rw [w64_val_normal h wmx]
         exact (zpow_le_zpow_right₀ (by norm_num) (by omega)).trans (wordAbs_bounds mx).1
-    calc (2 : ℝ) ^ (-968 : ℤ) = 2 ^ (-1074 : ℤ) * 2 ^ (106 : ℤ) := by
+    calc (2 : ℝ) ^ (-967 : ℤ) = 2 ^ (-1074 : ℤ) * 2 ^ (107 : ℤ) := by
           rw [← zpow_add₀ (by norm_num)]; norm_num
       _ ≤ 2 ^ (-1074 : ℤ) * 2 ^ (968 : ℤ) :=
           mul_le_mul_of_nonneg_left (zpow_le_zpow_right₀ (by norm_num) (by norm_num))
@@ -332,7 +335,7 @@ theorem a2Gen_cases (tF : Binary64 → Binary64 → Bool → Bool → Binary64) 
       intro h; apply hsc; rw [hscd, decide_eq_true_iff]; simpa [wScT] using h
     rw [ite_eq_right hsc, ite_eq_right hsc]
     refine ⟨_, _, _, inv, fmn, fmx, pmn, lmn, hxpos, hF, ?_⟩
-    apply a2Br_out tF fmn fmx pmn lmn
+    apply a2Br_out tn tF fmn fmx pmn lmn
     push Not at hs
     rcases Nat.lt_or_eq_of_le hs with h | h
     · have := w64_lt h wmx
