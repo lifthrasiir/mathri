@@ -120,8 +120,8 @@ theorem a2TailP0_faith {W : A64Words} (hK : A64KerOK W) : TailFaith (a2TailP0 fm
 theorem atan2G_faith {tF : Binary64 → Binary64 → Bool → Bool → Binary64} (hT : TailFaith tF) :
     Atan2Spec64 (atan2G (a2Gen (fun a b => a / b) tF)) 0 := by
   refine ⟨fun y x hy hx hy0 hx0 => ?_, atan2G_ends _⟩
-  obtain ⟨a, b, xpos, inv, fa, fb, ha, hab, -, hF, hout⟩ :=
-    a2Gen_cases (fun a b => a / b) tF hy hx hy0 hx0
+  obtain ⟨a, b, xpos, inv, fa, fb, ha, hab, -, -, hF, hout⟩ :=
+    a2Gen_cases id (fun a b => a / b) tF hy hx hy0 hx0
   have hb : 0 < val b := ha.trans_le hab
   have hQ0 : 0 ≤ val a / val b := div_nonneg ha.le hb.le
   obtain ⟨r, fr, er, hg⟩ : ∃ r : Binary64, Fin64 r ∧
@@ -129,7 +129,7 @@ theorem atan2G_faith {tF : Binary64 → Binary64 → Bool → Bool → Binary64}
       a2Gen (fun a b => a / b) tF (bits64 x) (bits64 x &&& 0x7fffffffffffffff#64)
         (bits64 y &&& 0x7fffffffffffffff#64) = r := by
     rw [hF]
-    rcases hout with ⟨hxp, hinv, hQ, hr⟩ | ⟨himp, hQ, hr⟩ |
+    rcases hout with ⟨hxp, hinv, hQ, -, hr⟩ | ⟨himp, hQ, hr⟩ |
         ⟨A, B, fA, fB, hB1, hB2, hAB, hQ, hq, hr⟩
     · subst hxp hinv
       replace hQ := hQ.trans (by norm_num : (1 : ℝ) / 2 ^ 55 ≤ 1 / 2 ^ 54)

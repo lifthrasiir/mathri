@@ -59,10 +59,11 @@ def wHalfE : Nat := 0x3fe0000000000000
 def a2Norm (w bw : BitVec 64) : Binary64 :=
   d64 (w - ((bw >>> 52) <<< 52) + BitVec.ofNat 64 wHalfE).toNat
 
-/-- The general case on `ux`, `ax`, `ay` (finite, nonzero), with the tiny branch `tn a b` and the
-tail `tl A B xpos inv`. -/
-def a2Gen (tn : Binary64 → Binary64 → Binary64) (tl : Binary64 → Binary64 → Bool → Bool → Binary64)
-    (ux ax ay : BitVec 64) : Binary64 :=
+/-- The general case on `ux`, `ax`, `ay` (finite, nonzero), with the tiny branch `tn a b`, the
+tail `tl A B xpos inv` and the clamps `k RN(π/2)`, `k RN(π)`, as values of any type: a run with
+what else it yields (whether it fails). -/
+def a2GenK {α : Type} (k : Binary64 → α) (tn : Binary64 → Binary64 → α)
+    (tl : Binary64 → Binary64 → Bool → Bool → α) (ux ax ay : BitVec 64) : α :=
   let inv := decide (ax.toNat < ay.toNat)
   let mn := if inv then ax else ay
   let mx := if inv then ay else ax
@@ -72,8 +73,14 @@ def a2Gen (tn : Binary64 → Binary64 → Binary64) (tl : Binary64 → Binary64 
   let b := if sc then d64 mx.toNat * d64 wSc else d64 mx.toNat
   if decide ((bits64 b - bits64 a).toNat < (BitVec.ofNat 64 wTiny).toNat) then
     tl (a2Norm (bits64 a) (bits64 b)) (a2Norm (bits64 b) (bits64 b)) xpos inv
-  else if xpos then (if inv then d64 wPI2h else tn a b)
-  else (if inv then d64 wPI2h else d64 wPIh)
+  else if xpos then (if inv then k (d64 wPI2h) else tn a b)
+  else (if inv then k (d64 wPI2h) else k (d64 wPIh))
+
+/-- The general case on `ux`, `ax`, `ay` (finite, nonzero), with the tiny branch `tn a b` and the
+tail `tl A B xpos inv`. -/
+def a2Gen (tn : Binary64 → Binary64 → Binary64) (tl : Binary64 → Binary64 → Bool → Bool → Binary64) :
+    BitVec 64 → BitVec 64 → BitVec 64 → Binary64 :=
+  a2GenK id tn tl
 
 /-- The magnitude on `ux`, `ax`, `ay` (no NaN), around the general case `gen ux ax ay`. -/
 def a2Mag (gen : BitVec 64 → BitVec 64 → BitVec 64 → Binary64) (ux ax ay : BitVec 64) :
