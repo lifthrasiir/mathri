@@ -529,6 +529,7 @@ import Mathri.Sinh.F32.Inst
 import Mathri.Sinh.F32.Kernel
 import Mathri.Sinh.F32.Poly
 import Mathri.Sinh.F32.Spec
+import Mathri.Sinh.F64.CR.TMD
 import Mathri.Sinh.F64.Fn
 import Mathri.Sinh.F64.Inst
 import Mathri.Sinh.F64.Kernel
