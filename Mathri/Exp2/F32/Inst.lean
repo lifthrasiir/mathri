@@ -65,12 +65,9 @@ def p0 : CertifiedExp2f where
   theorem_ := "Mathri.Exp2.F32.Inst.p0"
   sound := e2Fn_faithful inst _
 
-/-- The program of the correctly rounded function. -/
-def crFn : Mathri.IR.Fn1 := e2Fn W ex "mathri_exp2f_cr"
-
 /-- The correctly rounded function. -/
 def cr : CertifiedExp2fCR where
-  fn := crFn
+  fn := e2Fn W ex "mathri_exp2f_cr"
   theorem_ := "Mathri.Exp2.F32.Inst.cr"
   sound := e2Fn_cr inst ex _ ex_ok Mathri.TMD.exp2f_tmd hard_ok
 

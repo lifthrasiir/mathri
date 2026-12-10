@@ -19,7 +19,8 @@ namespace MathriTMD
 theorem exp2f_tmd : type_of% Mathri.TMD.exp2f_tmd := Mathri.TMD.exp2f_tmd_proved
 
 /-- `mathri_exp2f_cr` is correctly rounded, with no axiom beyond Lean's. -/
-theorem exp2f_cr : Mathri.Exp2.Exp2Spec32CR Mathri.Exp2.F32.Inst.crFn.run :=
+theorem exp2f_cr : Mathri.Exp2.Exp2Spec32CR
+    (Mathri.Exp2.e2Fn Mathri.Exp2.F32.Inst.W Mathri.Exp2.F32.Inst.ex "mathri_exp2f_cr").run :=
   Mathri.Exp2.e2Fn_cr Mathri.Exp2.F32.Inst.inst Mathri.Exp2.F32.Inst.ex _
     Mathri.Exp2.F32.Inst.ex_ok exp2f_tmd Mathri.Exp2.F32.Inst.hard_ok
 
