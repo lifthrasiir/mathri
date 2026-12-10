@@ -1,0 +1,55 @@
+/-
+Enclosures of `e^q` for dyadic `q = ±n·2^-48`, checked by Lean's kernel.
+
+`expBaseLo`: `2^Q·e^(2^-48)` within two units, from the Taylor series. `powLo` and
+`powHi` raise it to the `n`-th power by squarings in fixed point with `Q` fraction bits, rounding
+down and up; a negative exponent compares products. `expOK` asks that the given
+`lo, hi` enclose `2^P·e^q·2^kn/2^kp`. The proofs are in `Mathri.F32.ExpEncReal`.
+-/
+import Mathri.F32.LaneGeo
+
+namespace Mathri.F32
+
+open Mathri.LaneGeo FloatLib.Numerics.Packed
+
+/-! ## Kernel programs -/
+
+/-- The working precision of the enclosures. -/
+def expQ : ℕ := 176
+
+/-- `2^176·e^(2^-48)` lies in `[expBaseLo, expBaseLo + 2]`. -/
+def expBaseLo : ℕ := 2 ^ 176 + 2 ^ 128 + 2 ^ 79 + 2 ^ 32 / 6
+
+/-- `acc·x^n` with `fl`, for `n < 2^f`. -/
+def powLo (Q : ℕ) : ℕ → ℕ → ℕ → ℕ → ℕ
+  | 0, _, _, acc => acc
+  | f + 1, n, x, acc => powLo Q f (n / 2) (fl Q x x) (if n % 2 = 1 then fl Q acc x else acc)
+
+/-- `acc·x^n` with `cl`, for `n < 2^f`. -/
+def powHi (Q : ℕ) : ℕ → ℕ → ℕ → ℕ → ℕ
+  | 0, _, _, acc => acc
+  | f + 1, n, x, acc => powHi Q f (n / 2) (cl Q x x) (if n % 2 = 1 then cl Q acc x else acc)
+
+/-- `lo ≤ 2^P·β^(±n)·2^kn/2^kp ≤ hi`, with `-` when `neg`, from `bLo ≤ 2^Q·β ≤ bLo + 2`. A negative
+exponent is checked by products, `lo·β^n·2^kp ≤ 2^P·2^kn ≤ hi·β^n·2^kp`, which lose no precision. -/
+def expOKQ (Q bLo P : ℕ) (neg : Bool) (n kp kn lo hi : ℕ) : Bool :=
+  let L0 := powLo Q 64 n bLo (2 ^ Q)
+  let U0 := powHi Q 64 n (bLo + 2) (2 ^ Q)
+  Nat.blt n (2 ^ 64) && Nat.ble P Q &&
+    if neg then
+      Nat.ble (lo * U0 * 2 ^ kp) (2 ^ (P + Q) * 2 ^ kn) &&
+        Nat.ble (2 ^ (P + Q) * 2 ^ kn) (hi * L0 * 2 ^ kp)
+    else
+      Nat.ble (lo * 2 ^ Q * 2 ^ kp) (L0 * 2 ^ P * 2 ^ kn) &&
+        Nat.ble (U0 * 2 ^ P * 2 ^ kn) (hi * 2 ^ Q * 2 ^ kp)
+
+/-- `lo ≤ 2^P·e^(±n·2^-48)·2^kn/2^kp ≤ hi`, with `-` when `neg`. -/
+def expOK (P : ℕ) (neg : Bool) (n kp kn lo hi : ℕ) : Bool := expOKQ expQ expBaseLo P neg n kp kn lo hi
+
+/-- `expOK` for the list of `e^(2^i·n·2^-48)`, `i = 0, 1, …`. -/
+def expListOK (P : ℕ) (n : ℕ) : List ℕ → List ℕ → Bool
+  | c :: cs, d :: ds => expOK P false n 0 0 c d && expListOK P (2 * n) cs ds
+  | [], [] => true
+  | _, _ => false
+
+end Mathri.F32
