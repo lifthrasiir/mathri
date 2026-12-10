@@ -16,7 +16,8 @@ process below its `lake build`. Every second the total is measured; above the bu
 the newest module is killed, its estimate raised, and it is queued again. Each module's peak private
 memory and time are kept in .lake/buildcost.json for the next run; unknown modules are assumed
 heavy. A final plain `lake build` catches whatever the test of `outdated` below missed. The whole run is
-under tools/leanw.py, with the budget as its cap.
+under tools/leanw.py, with 15% above the budget as its cap: modules that start together can pass the
+budget for a second before the newest is stopped, and the backstop must not end the run for that.
 
 On Windows, Lean reads the imported .olean files into each process's private memory instead of
 sharing one mapping (Mathlib alone commits about 6 GB per process), so nothing is counted as shared
@@ -57,6 +58,7 @@ DEFAULT = {'mem': 8.0 if WIN else 2.0, 'time': 10.0}
 MARGIN = 0.5  # GB kept free below the budget
 LAKE = 0.3  # GB: a Lake process of its own, and a lean process's start
 MIN_BUDGET = 8.0  # GB: the default budget is at least this
+BACKSTOP = 1.15  # the backstop's cap, relative to the budget
 
 
 def src(mod):
@@ -315,7 +317,7 @@ def main():
         args.budget = round(max(0.8 * avail, MIN_BUDGET), 1)
         print(f'buildpar: {avail:.1f} GB available, budget {args.budget:g} GB', flush=True)
     if not args.dry_run and not os.environ.get('BUILDPAR_UNDER_LEANW'):  # the backstop
-        env = {**os.environ, 'BUILDPAR_UNDER_LEANW': '1', 'LEANW_MAX_GB': str(args.budget),
+        env = {**os.environ, 'BUILDPAR_UNDER_LEANW': '1', 'LEANW_MAX_GB': str(round(args.budget * BACKSTOP, 1)),
                'LEANW_TIMEOUT': os.environ.get('LEANW_TIMEOUT', '3600')}
         argv = [sys.executable, str(LEANW), sys.executable, __file__, *sys.argv[1:],
                 '--budget', str(args.budget)]
