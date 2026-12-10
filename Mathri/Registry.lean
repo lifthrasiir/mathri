@@ -350,17 +350,17 @@ def tanh : Fam where
 def asinh : Fam where
   F := Asinh.asinh
   ladder := [sole Asinh.ofAsinh Asinh.F64.Inst.asinh_p0,
-    sole Asinh.ofAsinhCR Asinh.F64.CR.Inst.asinh_cr]
+    mem Asinh.ofAsinhCR NoFma.forAsinhCR Asinh.F64.CR.Inst.asinh_cr]
 
 def acosh : Fam where
   F := Asinh.acosh
   ladder := [sole Asinh.ofAcosh Asinh.F64.Inst.acosh_p0,
-    sole Asinh.ofAcoshCR Asinh.F64.CR.Inst.acosh_cr]
+    mem Asinh.ofAcoshCR NoFma.forAcoshCR Asinh.F64.CR.Inst.acosh_cr]
 
 def atanh : Fam where
   F := Asinh.atanh
   ladder := [sole Asinh.ofAtanh Asinh.F64.Inst.atanh_p0,
-    sole Asinh.ofAtanhCR Asinh.F64.CR.Inst.atanh_cr]
+    mem Asinh.ofAtanhCR NoFma.forAtanhCR Asinh.F64.CR.Inst.atanh_cr]
 
 /-- Every family, in the order of the C. -/
 def fams : List Fam :=

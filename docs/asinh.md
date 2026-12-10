@@ -1,6 +1,6 @@
 # `mathri_asinh_*`, `mathri_acosh_*`, `mathri_atanh_*`: binary64 inverse hyperbolic functions
 
-Each function has its public names: `mathri_<f>_p0` (faithful, no axiom) and `mathri_<f>_cr` (correctly rounded under `Mathri.TMD.<f>_tmd`), the ladders in [`Mathri/Registry.lean`](../Mathri/Registry.lean). The programs need an FMA and have no FMA-free variant: they exist only with hardware FMA.
+Each function has its public names: `mathri_<f>_p0` (faithful, no axiom) and `mathri_<f>_cr` (correctly rounded under `Mathri.TMD.<f>_tmd`), the ladders in [`Mathri/Registry.lean`](../Mathri/Registry.lean). The `p0` and `cr` programs need an FMA; see [Without FMA](#without-fma).
 
 ## Programs
 
@@ -110,6 +110,10 @@ so that `asinh a = ½·ln u`, with the error of `V` relative to `u - 1`: no canc
 The accurate path (`AtanhAcc.lean`, `AtanhLinV.lean`, `AtanhLinAcc.lean`, the C function `atanh_accurate`) feeds `asinh`'s integer logarithm `V ≈ (1 + a)/(1 - a)·2^(376 - K)`, a quotient by `atan`'s Newton reciprocal, with the exponent in `K ≤ 51`: `V` lies in `[2^376 + 2^350, 2^381)` and its logarithm within `2^-142` of the true one, relatively (`atCRV_facts`), and the output halves it. It gives `RN(artanh x)` from `2^-27` up (`atCRAcc_spec`).
 
 `Mathri.TMD.atanh_tmd` ([`AtanhTMD.lean`](../Mathri/Asinh/F64/CR/AtanhTMD.lean)): for a finite `x` with `2^-27 ≤ |x| < 1`, every real within `2^-118·|artanh x|` of `artanh x` rounds to nearest as `artanh x`. CORE-MATH's list (`src/binary64/atanh/atanh.wc`) comes no closer than `2^-109.20`, at `0x1.447027c857b99p-12`. On `[2^-27, 2^-26)`, below the list, `artanh x - x` runs from `0.08` to `0.67` ulp of `x` and crosses a rounding boundary once, near `0x1.d12ed0af1a27fp-27` (`x³/3 = 2^-80`); [`tools/tmd_hyp64.c`](../tools/tmd_hyp64.c) checks the `2^20` words around it and around `2^-27`. The theorem is `atanhCRFn_spec` (`AtanhSpec.lean`).
+
+### Without FMA
+
+Without FMA each function's `cr` runs its accurate path alone, behind the same shell (`nfAsFn`, `nfAcFn`, `nfAtFn` in [`Mathri/Asinh/F64/NoFma/AccOnly.lean`](../Mathri/Asinh/F64/NoFma/AccOnly.lean), the variants in [`Mathri/Asinh/F64/NoFma.lean`](../Mathri/Asinh/F64/NoFma.lean)), as `log2`'s does ([log2.md](log2.md#without-fma)). The accurate paths work on integers and need no FMA, and each covers every input its shell sends it (`|x| ≥ 2^-26`, `x > 1`, `2^-27 ≤ |x| < 1`), so the proofs are the originals' without Ziv's test: correctly rounded under the same axioms, but slow (roughly 400, 380 and 270 ns per call on Zen 5). There is no FMA-free `p0`: `mathri_<f>_p0` runs `cr` there, whose promise implies `p0`'s.
 
 ### Tests
 

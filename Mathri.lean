@@ -47,6 +47,8 @@ import Mathri.Asinh.F64.CR.AtanhTMD
 import Mathri.Asinh.F64.CR.AtanhTiny
 import Mathri.Asinh.F64.CR.Fn
 import Mathri.Asinh.F64.CR.Inst
+import Mathri.Asinh.F64.CR.NoFma
+import Mathri.Asinh.F64.CR.NoFma.AccOnly
 import Mathri.Asinh.F64.CR.LinAcc
 import Mathri.Asinh.F64.CR.LinKer
 import Mathri.Asinh.F64.CR.LinPre

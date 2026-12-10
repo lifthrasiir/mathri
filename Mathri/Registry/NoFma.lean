@@ -20,6 +20,7 @@ import Mathri.Log.F64.P1.Gen
 import Mathri.Exp2.F64.Inst
 import Mathri.Exp.F64.Inst
 import Mathri.Hypot.F64.CR.Gen
+import Mathri.Asinh.F64.CR.NoFma
 
 namespace Mathri.NoFma
 
@@ -113,5 +114,17 @@ def forExpCR (_ : Mathri.Exp.CertifiedExpCR) : Option Mathri.Exp.CertifiedExpCR 
 square. -/
 def forHypotCR (_ : Mathri.Hypot.CertifiedHypotCR) : Option Mathri.Hypot.CertifiedHypotCR :=
   some Mathri.Hypot.F64.CR.Gen.crNoFma
+
+/-- The correctly rounded binary64 `asinh`'s variant: the accurate path alone. -/
+def forAsinhCR (_ : Mathri.Asinh.CertifiedAsinhCR) : Option Mathri.Asinh.CertifiedAsinhCR :=
+  some Mathri.Asinh.F64.CR.NoFma.asinh_crNoFma
+
+/-- The correctly rounded binary64 `acosh`'s variant: the accurate path alone. -/
+def forAcoshCR (_ : Mathri.Asinh.CertifiedAcoshCR) : Option Mathri.Asinh.CertifiedAcoshCR :=
+  some Mathri.Asinh.F64.CR.NoFma.acosh_crNoFma
+
+/-- The correctly rounded binary64 `atanh`'s variant: the accurate path alone. -/
+def forAtanhCR (_ : Mathri.Asinh.CertifiedAtanhCR) : Option Mathri.Asinh.CertifiedAtanhCR :=
+  some Mathri.Asinh.F64.CR.NoFma.atanh_crNoFma
 
 end Mathri.NoFma
