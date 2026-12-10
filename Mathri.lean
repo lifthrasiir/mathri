@@ -109,6 +109,8 @@ import Mathri.Atan.F64.SpecWord
 import Mathri.Atan.F64.Table
 import Mathri.Atan.Promise
 import Mathri.Atan.Spec
+import Mathri.Atan2.Promise
+import Mathri.Atan2.Spec
 import Mathri.Cos.F32.CR.Faithful
 import Mathri.Cos.F32.CR.Fn
 import Mathri.Cos.F32.CR.TMD
@@ -394,6 +396,7 @@ import Mathri.Pi.Promise
 import Mathri.Pi.Spec
 import Mathri.Promise
 import Mathri.Real.Atan
+import Mathri.Real.Atan2
 import Mathri.Real.CosTaylor
 import Mathri.Real.Exp
 import Mathri.Real.Exp2

@@ -1,0 +1,38 @@
+/-
+The `atan2f` family (`Mathri.Promise`).
+-/
+import Mathri.Atan2.Spec
+import Mathri.Promise
+
+namespace Mathri.Atan2
+
+/-- The promise of `mathri_atan2f_<acc>`. -/
+def atan2fPromise (f : IR.Fn2) : Acc → Prop
+  | .cr => Atan2Spec32CR f.run
+  | .p n => Atan2Spec32 f.run n
+
+theorem atan2fPromise_weaken {f : IR.Fn2} :
+    ∀ {a b : Acc}, atan2fPromise f a → a.le b → atan2fPromise f b
+  | .cr, .cr, h, _ => h
+  | .cr, .p _, h, hn =>
+      ⟨fun y x hy hx hy0 hx0 => F32.close_of_rn (h.1 y x hy hx hy0 hx0) hn, h.2⟩
+  | .p _, .p _, h, hmn =>
+      ⟨fun y x hy hx hy0 hx0 => F32.close_mono (h.1 y x hy hx hy0 hx0) hmn, h.2⟩
+  | .p _, .cr, _, h => h.elim
+
+def atan2f : Family IR.Fn2 where
+  name := "atan2f"
+  progs := .f32x2
+  promise := atan2fPromise
+  weaken := atan2fPromise_weaken
+  doc := "for every pair of finite nonzero binary32 y, x, mathri_atan2f_pN(y, x) is finite and within
+   2^N ulp of atan2(y, x), the argument of x + iy in (-pi, pi], and mathri_atan2f_cr(y, x) is
+   atan2(y, x) correctly rounded to nearest-even; zeros, infinities and NaN follow ISO C Annex F
+   (atan2(+-0, x) is +-0 for x with a clear sign bit, +-RN(pi) otherwise)."
+
+def ofAtan2f (c : CertifiedAtan2f) : Impl atan2f := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
+
+def ofAtan2fCR (c : CertifiedAtan2fCR) : Impl atan2f :=
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.atan2f_tmd", c.sound, none⟩
+
+end Mathri.Atan2
