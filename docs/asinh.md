@@ -1,6 +1,6 @@
 # `mathri_asinh_*`, `mathri_acosh_*`, `mathri_atanh_*`: binary64 inverse hyperbolic functions
 
-`asinh` has its public names: `mathri_asinh_p0` (faithful, no axiom) and `mathri_asinh_cr` (correctly rounded under `Mathri.TMD.asinh_tmd`), the ladder of `asinh` in [`Mathri/Registry.lean`](../Mathri/Registry.lean). `acosh_p0` and `atanh_p0` are still work versions: [`MathriEmit.lean`](../MathriEmit.lean) prints them only with `MATHRI_IMPLS`, for tests and measurements, and a family whose ladder is empty has no public names until it has a correctly rounded program. The programs need an FMA and have no FMA-free variant: they exist only with hardware FMA.
+`asinh` and `acosh` have their public names: `mathri_asinh_p0` and `mathri_acosh_p0` (faithful, no axiom) and `mathri_asinh_cr` and `mathri_acosh_cr` (correctly rounded under `Mathri.TMD.asinh_tmd` and `acosh_tmd`), the ladders in [`Mathri/Registry.lean`](../Mathri/Registry.lean). `atanh_p0` is still a work version: [`MathriEmit.lean`](../MathriEmit.lean) prints it only with `MATHRI_IMPLS`, for tests and measurements, and a family whose ladder is empty has no public names until it has a correctly rounded program. The programs need an FMA and have no FMA-free variant: they exist only with hardware FMA.
 
 ## Programs
 
@@ -93,8 +93,18 @@ so that `asinh a = ½·ln u`, with the error of `V` relative to `u - 1`: no canc
 
 `Mathri.TMD.asinh_tmd` ([`Mathri/Asinh/F64/CR/TMD.lean`](../Mathri/Asinh/F64/CR/TMD.lean)): for a finite `x` with `|x| ≥ 2^-26`, every real within `2^-118·|asinh x|` of `asinh x` rounds to nearest as `asinh x`. [`tools/tmd_hyp64.c`](../tools/tmd_hyp64.c) recomputes CORE-MATH's list (`src/binary64/asinh/asinh.wc`) with MPFR, and the `2^20` words around the branch points: the closest is `0x1.fd15daa6ce332p+731`, at `2^-115.02·asinh x`. The theorem is `asinhCRFn_spec` (`Spec.lean`).
 
+### `acosh`: correct rounding
+
+`mathri_acosh_cr` (`Mathri.Asinh.F64.CR.Inst`, the files `Mathri/Asinh/F64/CR/Acosh*.lean`) keeps `p0`'s special inputs and, for `1 < x < 2^1022`, runs Ziv's test of `asinh_cr` on `log X + c`: below `2^25`, `(X, c) = (th, RN(tl/th))` from `acosh_p0`'s double-double; from `2^25`, `(2x, -RN(RN(1/(4x))/x))` (`acosh x = log 2x + log(1 - 1/P)`, `P ∈ [4x² - 2, 4x²]`: `acCR_big_split`). From `2^1022` up, and when the test fails, it runs `asinh`'s accurate path with `√(x² - 1)`:
+
+    W = A² - P2,  S ≈ √W,  V = 2A·(A + S) - P2       ≈ u·2^(376 - 2·ea),  u = (x + √(x² - 1))²
+
+`V - Vx = 2A·(S - s)` and `Vx - 2^376·… = (1 - 1/u)·Vx`, so the error stays relative to `u - 1` down to `x = 1 + 2^-52`, where `u - 1 ≈ 2^-24.5` and `V ≥ 2^376 + 2^350`, as `asLogV` needs (`AcoshV.lean`, `AcoshVLog.lean`). There `W ≈ 2^325`, below the range of `atan`'s square root; `acCRSqrt_spec` extends it down to `2^320`. The word programs reuse `asinh`'s (`gAsSqrt`, `gAsRed`, `gAsKer`) with subtractions in place of the additions (`AcoshLinW.lean`), the C function `acosh_accurate`. The accurate path gives `RN(acosh x)` from `1 + 2^-52` up (`acCRAcc_spec`).
+
+`Mathri.TMD.acosh_tmd` ([`AcoshTMD.lean`](../Mathri/Asinh/F64/CR/AcoshTMD.lean)): for a finite `x > 1`, every real within `2^-118·acosh x` of `acosh x` rounds to nearest as `acosh x`. CORE-MATH's list (`src/binary64/acosh/acosh.wc`) comes no closer than `2^-115.02`, at `0x1.fd15daa6ce332p+731` (`tools/tmd_hyp64.c`). The theorem is `acCRFn_spec` (`AcoshSpec.lean`).
+
 ### Tests
 
 `tests/random_hyp64.c`, run by `tools/check_c64.py`, checks each function against MPFR at 256 bits, with the error in ulps of the true value compared in MPFR: on every finite `x` in the domain where the result is finite, the result must be finite and within `2^p` ulp (`p = 0` here). Its input classes are random words, `2^[-30, 60]` log-uniform, `[-30, 30]`, `1 + [-2^-10, 2^-10]`, `|x| < 2^-20`, subnormals, a thousand words either side of the branch points (`1/8`, `26`, `2^28`, `2^-26`, `1/2`, `1`, `2` and the thresholds of `sinh` and `tanh`, both signs), and fixed cases. The special inputs are checked to the bit: `acosh(1) = +0`, `acosh` of every input below 1 a NaN, `atanh(±1) = ±∞`, every `|x| > 1` a NaN, `±∞`, `±0` and NaN. The largest errors measured are 0.5888 ulp for `asinh`, 0.5814 for `acosh` and 0.6667 for `atanh`.
 
-`mathri_asinh_cr` gives `RN(asinh x)` on every random input and on all 2,349,802 inputs of CORE-MATH's list (both signs), run by `tests/hard_sin64.c` with `-DMATHRI_TEST_ASINH` when `ASINH_WC` names the file.
+`mathri_asinh_cr` gives `RN(asinh x)` on every random input and on all 2,349,802 inputs of CORE-MATH's list (both signs), run by `tests/hard_sin64.c` with `-DMATHRI_TEST_ASINH` when `ASINH_WC` names the file. `mathri_acosh_cr` gives `RN(acosh x)` on all 1,121,435 inputs of the list of `acosh` (`ACOSH_WC`).

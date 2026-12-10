@@ -354,11 +354,10 @@ def asinh : Fam where
   ladder := [sole Asinh.ofAsinh Asinh.F64.Inst.asinh_p0,
     sole Asinh.ofAsinhCR Asinh.F64.CR.Inst.asinh_cr]
 
-/-- No public names until `acosh_cr`: `acosh_p0` is a work version. -/
 def acosh : Fam where
   F := Asinh.acosh
-  ladder := []
-  work := [sole Asinh.ofAcosh Asinh.F64.Inst.acosh_p0]
+  ladder := [sole Asinh.ofAcosh Asinh.F64.Inst.acosh_p0,
+    sole Asinh.ofAcoshCR Asinh.F64.CR.Inst.acosh_cr]
 
 /-- No public names until `atanh_cr`: `atanh_p0` is a work version. -/
 def atanh : Fam where
