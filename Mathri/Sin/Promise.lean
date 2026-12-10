@@ -27,10 +27,10 @@ def sinf : Family IR.Fn1 where
    mathri_sinf_cr(x) is sin(x) correctly rounded to nearest-even; NaN and infinities give NaN; +-0
    give +-0."
 
-def ofSinf (c : CertifiedSinFull) : Impl sinf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound⟩
+def ofSinf (c : CertifiedSinFull) : Impl sinf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
 def ofSinfCR (c : CertifiedSinCR) : Impl sinf :=
-  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.sinf_tmd", c.sound⟩
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.sinf_tmd", c.sound, none⟩
 
 /-- The promise of `mathri_sin_<acc>`. -/
 def sinPromise (f : IR.Fn1D) : Acc → Prop
@@ -52,9 +52,9 @@ def sin : Family IR.Fn1D where
    mathri_sin_cr(x) is sin(x) correctly rounded to nearest-even; NaN and infinities give NaN; +-0
    give +-0."
 
-def ofSin (c : CertifiedSin64) : Impl sin := ⟨c.fn, .p c.p, c.theorem_, none, c.sound⟩
+def ofSin (c : CertifiedSin64) : Impl sin := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
 def ofSinCR (c : CertifiedSin64CR) : Impl sin :=
-  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.sin_tmd", c.sound⟩
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.sin_tmd", c.sound, none⟩
 
 end Mathri.Sin

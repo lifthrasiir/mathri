@@ -26,10 +26,10 @@ def expf : Family IR.Fn1 where
    e^x, and mathri_expf_cr(x) is e^x correctly rounded to nearest-even; x > 128 log 2 and +inf give
    +inf, x < -150 log 2 and -inf give +0, NaN gives NaN."
 
-def ofExpf (c : CertifiedExpf) : Impl expf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound⟩
+def ofExpf (c : CertifiedExpf) : Impl expf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
 def ofExpfCR (c : CertifiedExpfCR) : Impl expf :=
-  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.expf_tmd", c.sound⟩
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.expf_tmd", c.sound, none⟩
 
 /-- The promise of `mathri_exp_<acc>`. -/
 def expPromise (f : IR.Fn1D) : Acc → Prop
@@ -51,9 +51,9 @@ def exp : Family IR.Fn1D where
    e^x, and mathri_exp_cr(x) is e^x correctly rounded to nearest-even; x > 1024 log 2 and +inf give
    +inf, x < -1075 log 2 and -inf give +0, NaN gives NaN."
 
-def ofExp (c : CertifiedExp) : Impl exp := ⟨c.fn, .p c.p, c.theorem_, none, c.sound⟩
+def ofExp (c : CertifiedExp) : Impl exp := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
 def ofExpCR (c : CertifiedExpCR) : Impl exp :=
-  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.exp_tmd", c.sound⟩
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.exp_tmd", c.sound, none⟩
 
 end Mathri.Exp

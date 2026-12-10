@@ -25,10 +25,10 @@ def cosf : Family IR.Fn1 where
   doc := "for every finite binary32 x, mathri_cosf_pN(x) is finite and within 2^N ulp of cos(x), and
    mathri_cosf_cr(x) is cos(x) correctly rounded to nearest-even; NaN and infinities give NaN."
 
-def ofCosf (c : CertifiedCosFull) : Impl cosf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound⟩
+def ofCosf (c : CertifiedCosFull) : Impl cosf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
 def ofCosfCR (c : CertifiedCosCR) : Impl cosf :=
-  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.cosf_tmd", c.sound⟩
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.cosf_tmd", c.sound, none⟩
 
 /-- The promise of `mathri_cos_<acc>`. -/
 def cosPromise (f : IR.Fn1D) : Acc → Prop
@@ -49,9 +49,9 @@ def cos : Family IR.Fn1D where
   doc := "for every finite binary64 x, mathri_cos_pN(x) is finite and within 2^N ulp of cos(x), and
    mathri_cos_cr(x) is cos(x) correctly rounded to nearest-even; NaN and infinities give NaN."
 
-def ofCos (c : CertifiedCos64) : Impl cos := ⟨c.fn, .p c.p, c.theorem_, none, c.sound⟩
+def ofCos (c : CertifiedCos64) : Impl cos := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
 def ofCosCR (c : CertifiedCos64CR) : Impl cos :=
-  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.cos_tmd", c.sound⟩
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.cos_tmd", c.sound, none⟩
 
 end Mathri.Cos

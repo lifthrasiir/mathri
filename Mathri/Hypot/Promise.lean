@@ -60,9 +60,9 @@ def hypotf : Family IR.Fn2 where
    overflow threshold 2^128 - 2^103 up); an infinite input gives +inf (with a NaN too), else a NaN
    gives NaN; two zeros give +0."
 
-def ofHypotf (c : CertifiedHypotf) : Impl hypotf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound⟩
+def ofHypotf (c : CertifiedHypotf) : Impl hypotf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
-def ofHypotfCR (c : CertifiedHypotfCR) : Impl hypotf := ⟨c.fn, .cr, c.theorem_, none, c.sound⟩
+def ofHypotfCR (c : CertifiedHypotfCR) : Impl hypotf := ⟨c.fn, .cr, c.theorem_, none, c.sound, none⟩
 
 /-- The promise of `mathri_hypot_<acc>`. -/
 def hypotPromise (f : IR.Fn2D) : Acc → Prop
@@ -98,8 +98,8 @@ def hypot : Family IR.Fn2D where
    overflow threshold 2^1024 - 2^970 up); an infinite input gives +inf (with a NaN too), else a NaN
    gives NaN; two zeros give +0."
 
-def ofHypot (c : CertifiedHypot) : Impl hypot := ⟨c.fn, .p c.p, c.theorem_, none, c.sound⟩
+def ofHypot (c : CertifiedHypot) : Impl hypot := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
-def ofHypotCR (c : CertifiedHypotCR) : Impl hypot := ⟨c.fn, .cr, c.theorem_, none, c.sound⟩
+def ofHypotCR (c : CertifiedHypotCR) : Impl hypot := ⟨c.fn, .cr, c.theorem_, none, c.sound, none⟩
 
 end Mathri.Hypot

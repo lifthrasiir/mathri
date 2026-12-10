@@ -24,6 +24,7 @@ Every value of type `t` becomes a vector of the layer, `mv_f32xL`, `mv_f64xL`, `
 | `table`           | `gather`: lane `k` reads entry `i[k] & (len - 1)` of the `static const` array (a 64-bit table whose entries fit in 32 bits is stored as 32-bit words and zero-extended) |
 | `ite`             | both arms where needed, blended by the mask (`sel`)                    |
 | `call`            | a vector function `mathri_NAME_xL`; a `cold` one runs the scalar function per lane, through arrays of lanes (`store`, `load`) |
+| `fail`            | only inside a `cold` function, whose scalar code runs on the lanes that take it alone |
 
 The layer is the reference one (`prelude`: GCC/Clang vector types and operators) or one of
 intrinsics (`Mathri.Emit.CVecLayer`: AVX2, AVX-512, NEON), chosen by the target.
@@ -33,7 +34,9 @@ a branch the lanes agree on costs what the scalar branch costs, and the result i
 mask. A function receives the mask of its running lanes (`act`), and a `cold` function (a rare
 slow path) is called as the scalar function on those lanes only. Every node is pure and total
 (a table index is masked into range), so a lane that does not take an arm computes a value that
-is never used, and nothing else.
+is never used, and nothing else. The one exception, `fail`, is refused outside a `cold` function, so it
+runs exactly on the lanes whose scalar run reaches it; the name of the public function travels as
+in the scalar printer (`mathri_fn`).
 
 A long chain `ite c₁ a₁ (ite c₂ a₂ (… d))` of cheap arms (the exceptions of a correctly rounded
 function) is flattened (`chain`): nested, every level would keep its mask and its value live
@@ -249,6 +252,7 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
   | .sqrt a, ns => un "sqrt" .f32 a ns
   | .sqrt64 a, ns => un "sqrt" .f64 a ns
   | .opq64 a, ns => expr L act a ns
+  | .fail _, _ => throw "fail outside a cold function: only the scalar code of a cold call, run on the lanes that take it, may fail"
   | .abs a, ns => un "abs" .f32 a ns
   | .bits a, ns => un "bits" .f32 a ns
   | .ofBits a, ns => un "ofbits" (.bv 32) a ns
@@ -453,7 +457,8 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
     if hint == .cold then
       -- the scalar function, on the running lanes one by one: the arguments are stored to arrays
       -- of lanes, the results are read from arrays of lanes (`0` where a lane does not run)
-      let (cname, isTup) ← funDef ps t name hint (fun m ns' => Mathri.Emit.expr m body ns')
+      let fails := body.hasFail
+      let (cname, isTup) ← funDef ps t name hint fails (fun m ns' => Mathri.Emit.expr m body ns')
       let mut pre := s1
       let mut bufs := #[]
       for (ty, x) in pts.zip xs0 do
@@ -465,7 +470,8 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
       let k ← fresh
       let lane (ty : Ty) (b : String) : String :=
         if ty matches .bool then s!"({b}[{k}] != 0)" else s!"{b}[{k}]"
-      let call := s!"{cname}({", ".intercalate ((pts.zip bufs.toList).map fun (ty, b) => lane ty b)})"
+      let call := s!"{cname}({", ".intercalate ((if fails then ["mathri_fn"] else []) ++
+        (pts.zip bufs.toList).map fun (ty, b) => lane ty b)})"
       let rbs ← t.leaves.mapM fun _ => fresh
       for (ty, rb) in t.leaves.zip rbs do
         pre := pre.push s!"{← liftM (m := Except String) (laneC ty)} {rb}[{L}] = \{0};"
@@ -497,7 +503,8 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
     let st' ← get
     set { st with funs := st'.funs }
     let rty ← if isTup then pure s!"struct {cname}_r" else vty L t
-    let mut params := #[]
+    let fails := body.hasFail
+    let mut params := if fails then #["const char *mathri_fn"] else #[]
     let mut voids := #[]
     for (ty, p) in pts.zip pnames do
       params := params.push s!"{← vty L ty} {p}"
@@ -536,7 +543,7 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
     let mut xs1 := #[]
     for (ty, x) in pts.zip xs0 do
       xs1 := xs1.push (← if ty matches .bool then mconv L x 32 else pure x)
-    let c := s!"{cname}({", ".intercalate (xs1.toList ++ [m])})"
+    let c := s!"{cname}({", ".intercalate ((if fails then ["mathri_fn"] else []) ++ xs1.toList ++ [m])})"
     let stmts := s1.push s!"const {rty} {v} = {c};"
     return (stmts, if isTup then (List.range t.leaves.length).map (s!"{v}.r{·}") else [v])
 where
@@ -891,7 +898,7 @@ def defn {Γ : List Ty} {t : Ty} (L : Nat) (rty name : String) (ps : List String
   let x ← (one r).run' st
   let lines := (ps.map fun p => s!"const mv_{e}x{L} {p}v = mv_in_{e}x{L}({p});").toArray ++
     st.tabs.map (·.2.2) ++ pool st.vk ++ lines.push s!"return mv_out_{e}x{L}({x});"
-  return (⟨newFuns st.funs funs.size, guarded rty name rty ps lines⟩, st.funs)
+  return (⟨newFuns st.funs funs.size, guarded rty name rty ps lines body.hasFail⟩, st.funs)
 
 /-- The declaration of `NAME_xL` on binary32 lanes. -/
 def proto1 (name : String) (L : Nat) : String := s!"mathri_f32x{L} {name}_x{L}(mathri_f32x{L} x)"

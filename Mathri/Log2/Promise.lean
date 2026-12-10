@@ -27,10 +27,10 @@ def log2f : Family IR.Fn1 where
    log2(x), and mathri_log2f_cr(x) is log2(x) correctly rounded to nearest-even; +-0 give -inf,
    x < 0 and -inf give NaN, +inf gives +inf, NaN gives NaN."
 
-def ofLog2f (c : CertifiedLog2f) : Impl log2f := ⟨c.fn, .p c.p, c.theorem_, none, c.sound⟩
+def ofLog2f (c : CertifiedLog2f) : Impl log2f := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
 def ofLog2fCR (c : CertifiedLog2fCR) : Impl log2f :=
-  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.log2f_tmd", c.sound⟩
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.log2f_tmd", c.sound, none⟩
 
 /-- The promise of `mathri_log2_<acc>`. -/
 def log2Promise (f : IR.Fn1D) : Acc → Prop
@@ -53,9 +53,9 @@ def log2 : Family IR.Fn1D where
    log2(x), and mathri_log2_cr(x) is log2(x) correctly rounded to nearest-even; +-0 give -inf,
    x < 0 and -inf give NaN, +inf gives +inf, NaN gives NaN."
 
-def ofLog2 (c : CertifiedLog2) : Impl log2 := ⟨c.fn, .p c.p, c.theorem_, none, c.sound⟩
+def ofLog2 (c : CertifiedLog2) : Impl log2 := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
 def ofLog2CR (c : CertifiedLog2CR) : Impl log2 :=
-  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.log2_tmd", c.sound⟩
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.log2_tmd", c.sound, none⟩
 
 end Mathri.Log2

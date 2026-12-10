@@ -27,10 +27,10 @@ def atanf : Family IR.Fn1 where
    and mathri_atanf_cr(x) is atan(x) correctly rounded to nearest-even; +-inf give +-RN(pi/2),
    +-0 give +-0, NaN gives NaN."
 
-def ofAtanf (c : CertifiedAtanf) : Impl atanf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound⟩
+def ofAtanf (c : CertifiedAtanf) : Impl atanf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
 def ofAtanfCR (c : CertifiedAtanfCR) : Impl atanf :=
-  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.atanf_tmd", c.sound⟩
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.atanf_tmd", c.sound, none⟩
 
 /-- The promise of `mathri_asinf_<acc>`. -/
 def asinfPromise (f : IR.Fn1) : Acc → Prop
@@ -53,10 +53,10 @@ def asinf : Family IR.Fn1 where
    asin(x), and mathri_asinf_cr(x) is asin(x) correctly rounded to nearest-even; +-0 give +-0,
    every other input gives NaN."
 
-def ofAsinf (c : CertifiedAsinf) : Impl asinf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound⟩
+def ofAsinf (c : CertifiedAsinf) : Impl asinf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
 def ofAsinfCR (c : CertifiedAsinfCR) : Impl asinf :=
-  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.asinf_tmd", c.sound⟩
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.asinf_tmd", c.sound, none⟩
 
 /-- The promise of `mathri_acosf_<acc>`. -/
 def acosfPromise (f : IR.Fn1) : Acc → Prop
@@ -79,10 +79,10 @@ def acosf : Family IR.Fn1 where
    acos(x), and mathri_acosf_cr(x) is acos(x) correctly rounded to nearest-even; every other input
    gives NaN."
 
-def ofAcosf (c : CertifiedAcosf) : Impl acosf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound⟩
+def ofAcosf (c : CertifiedAcosf) : Impl acosf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
 def ofAcosfCR (c : CertifiedAcosfCR) : Impl acosf :=
-  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.acosf_tmd", c.sound⟩
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.acosf_tmd", c.sound, none⟩
 
 /-- The promise of `mathri_atan_<acc>`. -/
 def atanPromise (f : IR.Fn1D) : Acc → Prop
@@ -104,10 +104,10 @@ def atan : Family IR.Fn1D where
   doc := "for every finite binary64 x, mathri_atan_pN(x) is finite and within 2^N ulp of
    atan(x), and mathri_atan_cr(x) is atan(x) correctly rounded to nearest-even; +-inf give +-RN(pi/2), +-0 give +-0, NaN gives NaN."
 
-def ofAtan (c : CertifiedAtan) : Impl atan := ⟨c.fn, .p c.p, c.theorem_, none, c.sound⟩
+def ofAtan (c : CertifiedAtan) : Impl atan := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
 def ofAtanCR (c : CertifiedAtanCR) : Impl atan :=
-  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.atan_tmd", c.sound⟩
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.atan_tmd", c.sound, none⟩
 
 /-- The promise of `mathri_asin_<acc>`. -/
 def asinPromise (f : IR.Fn1D) : Acc → Prop
@@ -129,10 +129,10 @@ def asin : Family IR.Fn1D where
   doc := "for every finite binary64 x in [-1, 1], mathri_asin_pN(x) is finite and within 2^N ulp of
    asin(x), and mathri_asin_cr(x) is asin(x) correctly rounded to nearest-even; +-0 give +-0, every other input gives NaN."
 
-def ofAsin (c : CertifiedAsin) : Impl asin := ⟨c.fn, .p c.p, c.theorem_, none, c.sound⟩
+def ofAsin (c : CertifiedAsin) : Impl asin := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
 def ofAsinCR (c : CertifiedAsinCR) : Impl asin :=
-  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.asin_tmd", c.sound⟩
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.asin_tmd", c.sound, none⟩
 
 /-- The promise of `mathri_acos_<acc>`. -/
 def acosPromise (f : IR.Fn1D) : Acc → Prop
@@ -154,9 +154,9 @@ def acos : Family IR.Fn1D where
   doc := "for every finite binary64 x in [-1, 1], mathri_acos_pN(x) is finite and within 2^N ulp of
    acos(x), and mathri_acos_cr(x) is acos(x) correctly rounded to nearest-even; every other input gives NaN."
 
-def ofAcos (c : CertifiedAcos) : Impl acos := ⟨c.fn, .p c.p, c.theorem_, none, c.sound⟩
+def ofAcos (c : CertifiedAcos) : Impl acos := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
 def ofAcosCR (c : CertifiedAcosCR) : Impl acos :=
-  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.acos_tmd", c.sound⟩
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.acos_tmd", c.sound, none⟩
 
 end Mathri.Atan

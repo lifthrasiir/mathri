@@ -45,6 +45,13 @@ What the printer must keep in step with `eval` (the C side of each node):
 | `tnil`, `tcons` | a tuple                        | its components, kept as separate values           |
 | `unpack`  | binding a tuple's components         | a `const` local per component                     |
 | `call`    | the body on the arguments            | a `static` function (a `struct` for a tuple result), printed once, with its inlining hint |
+| `fail`    | a default value; the run *fails* (`failsP`) | a report of the public function and its arguments on `stderr`, then `exit(1)` (see `Emit.C`) |
+
+`fail` is the one node with an effect. A program reaches it where it cannot decide its result (a
+correctly rounded function whose rounding test fails beyond its proved error), and `failsP` says
+whether a run reaches it: conditionals are lazy, everything else strict, as in the C. A program's
+theorem then holds of every run that does not fail, and a separate theorem (on an axiom) says that
+no run fails.
 
 Tuples and functions organize the printed C: `call` means its body inlined, so a proof sees through
 it, and the printer keeps every tuple as separate scalars, outside a function's result.
@@ -106,6 +113,19 @@ mutual
 @[reducible] def Ty.denoteL : List Ty → Type
   | [] => Unit
   | t :: ts => Ty.denote t × Ty.denoteL ts
+end
+
+mutual
+/-- A value of every type: the meaning of `fail`. -/
+def Ty.dflt : (t : Ty) → t.denote
+  | .f32 => (ExecFloat.Binary.ofNatBits 0 : Binary32)
+  | .f64 => (ExecFloat.Binary.ofNatBits 0 : Binary64)
+  | .bv _ => 0
+  | .bool => false
+  | .tup ts => Ty.dfltL ts
+def Ty.dfltL : (ts : List Ty) → Ty.denoteL ts
+  | [] => ()
+  | t :: ts => (Ty.dflt t, Ty.dfltL ts)
 end
 
 mutual
@@ -207,6 +227,10 @@ inductive Exp : List Ty → Ty → Type where
   | call {Γ : List Ty} {ps : List Ty} {t : Ty} (name : String) (hint : Inline)
       (body : Exp (ps.reverseAux []) t)
       (args : Exp Γ (.tup ps)) : Exp Γ t
+  /-- Failure: the program cannot decide its result. The run stops (`failsP`), reporting the
+  arguments `args`, which are meant to be the arguments of the public function (binary32 or
+  binary64); its value here is `Ty.dflt`. -/
+  | fail {Γ : List Ty} {ps : List Ty} {t : Ty} (args : Exp Γ (.tup ps)) : Exp Γ t
 
 /-- `v# n`: the variable `n` of the context (de Bruijn: `v# 0` is the innermost binding). -/
 syntax "v# " num : term
@@ -229,7 +253,19 @@ def Exp.hasFma {Γ : List Ty} {t : Ty} : Exp Γ t → Bool
   | .ite c a b => c.hasFma || a.hasFma || b.hasFma
   | .neg a | .abs a | .bits a | .ofBits a | .shl a _ | .shr a _ | .zext a | .trunc a | .table _ a
   | .cvt a | .ext a | .rnd a | .bits64 a | .ofBits64 a | .cvt64 a | .neg64 a | .sqrt a
-  | .sqrt64 a | .opq64 a => a.hasFma
+  | .sqrt64 a | .opq64 a | .fail a => a.hasFma
+
+/-- Whether an expression has a `fail` node, in a called function's body included. -/
+def Exp.hasFail {Γ : List Ty} {t : Ty} : Exp Γ t → Bool
+  | .fail _ => true
+  | .var _ | .f32 _ | .word _ | .f64 _ | .tnil => false
+  | .add a b | .sub a b | .mul a b | .div a b | .xor a b | .and a b | .or a b | .iadd a b | .isub a b
+  | .imul a b | .ult a b | .lt a b | .lt64 a b | .add64 a b | .sub64 a b | .mul64 a b | .div64 a b | .tcons a b
+  | .let_ a b | .unpack a b | .call _ _ a b => a.hasFail || b.hasFail
+  | .fma a b c | .fma64 a b c | .ite a b c => a.hasFail || b.hasFail || c.hasFail
+  | .neg a | .abs a | .bits a | .ofBits a | .shl a _ | .shr a _ | .zext a | .trunc a | .table _ a
+  | .cvt a | .ext a | .rnd a | .bits64 a | .ofBits64 a | .cvt64 a | .neg64 a | .sqrt a
+  | .sqrt64 a | .opq64 a => a.hasFail
 
 /-- An environment: one value for each type of the context. -/
 inductive Env : List Ty → Type where
@@ -306,6 +342,38 @@ def Exp.evalP (pool : Nat → Binary32) {Γ : List Ty} {t : Ty} : Exp Γ t → E
   | .tcons a b, ρ => (a.evalP pool ρ, b.evalP pool ρ)
   | .unpack e body, ρ => body.evalP pool (Env.pushT (e.evalP pool ρ) ρ)
   | .call _ _ body args, ρ => body.evalP pool (Env.pushT (args.evalP pool ρ) .nil)
+  | @Exp.fail _ _ t _, _ => t.dflt
+
+/-- Whether a run reaches a `fail` node: the arm a conditional takes, every other operand (a `let`'s
+value, a call's arguments and its body on them). -/
+def Exp.failsP (pool : Nat → Binary32) {Γ : List Ty} {t : Ty} : Exp Γ t → Env Γ → Bool
+  | .fail _, _ => true
+  | .var _, _ | .f32 _, _ | .word _, _ | .f64 _, _ | .tnil, _ => false
+  | .add a b, ρ | .sub a b, ρ | .mul a b, ρ | .div a b, ρ | .xor a b, ρ | .and a b, ρ | .or a b, ρ
+  | .iadd a b, ρ | .isub a b, ρ | .imul a b, ρ | .ult a b, ρ | .lt a b, ρ | .lt64 a b, ρ
+  | .add64 a b, ρ | .sub64 a b, ρ | .mul64 a b, ρ | .div64 a b, ρ | .tcons a b, ρ =>
+      a.failsP pool ρ || b.failsP pool ρ
+  | .fma a b c, ρ | .fma64 a b c, ρ => a.failsP pool ρ || b.failsP pool ρ || c.failsP pool ρ
+  | .ite c a b, ρ => c.failsP pool ρ || (if c.evalP pool ρ then a.failsP pool ρ else b.failsP pool ρ)
+  | .let_ e body, ρ => e.failsP pool ρ || body.failsP pool (.cons (e.evalP pool ρ) ρ)
+  | .unpack e body, ρ => e.failsP pool ρ || body.failsP pool (Env.pushT (e.evalP pool ρ) ρ)
+  | .call _ _ body args, ρ =>
+      args.failsP pool ρ || body.failsP pool (Env.pushT (args.evalP pool ρ) .nil)
+  | .neg a, ρ | .abs a, ρ | .bits a, ρ | .ofBits a, ρ | .shl a _, ρ | .shr a _, ρ | .zext a, ρ
+  | .trunc a, ρ | .table _ a, ρ | .cvt a, ρ | .ext a, ρ | .rnd a, ρ | .bits64 a, ρ | .ofBits64 a, ρ
+  | .cvt64 a, ρ | .neg64 a, ρ | .sqrt a, ρ | .sqrt64 a, ρ | .opq64 a, ρ => a.failsP pool ρ
+
+/-- An expression without a `fail` node never fails. -/
+theorem Exp.failsP_of_hasFail (pool : Nat → Binary32) {Γ : List Ty} {t : Ty} :
+    (e : Exp Γ t) → e.hasFail = false → ∀ ρ, e.failsP pool ρ = false := by
+  intro e
+  induction e with
+  | fail => intro h; cases h
+  | ite c a b ihc iha ihb =>
+      intro h ρ
+      simp only [hasFail, Bool.or_eq_false_iff] at h
+      simp only [failsP, ihc h.1.1, iha h.1.2, ihb h.2, Bool.false_or, ite_self]
+  | _ => intro h ρ; simp_all [hasFail, failsP]
 
 /-- The meaning of an expression, with each constant word read as its binary32 value. Proofs work
 with `evalP` at an abstract `pool`, since FloatLib's `roundoff` reads abstract constants but not
@@ -322,6 +390,10 @@ structure Fn1 where
 /-- Run a one-argument function. -/
 def Fn1.run (f : Fn1) (x : Binary32) : Binary32 := f.body.eval (.cons x .nil)
 
+/-- Whether a run of a one-argument function fails. -/
+def Fn1.fails (f : Fn1) (x : Binary32) : Bool :=
+  f.body.failsP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil)
+
 /-- A function of one binary64 argument returning binary64: the shape of a `sin`. -/
 structure Fn1D where
   /-- C identifier of the function. -/
@@ -330,6 +402,10 @@ structure Fn1D where
 
 /-- Run a one-argument binary64 function. -/
 def Fn1D.run (f : Fn1D) (x : Binary64) : Binary64 := f.body.eval (.cons x .nil)
+
+/-- Whether a run of a one-argument binary64 function fails. -/
+def Fn1D.fails (f : Fn1D) (x : Binary64) : Bool :=
+  f.body.failsP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil)
 
 /-- A function of two binary32 arguments returning binary32: the shape of a `hypotf`. The body
 sees `y` as `v# 0` and `x` as `v# 1`, as a `call` binds its parameters. -/
@@ -341,6 +417,10 @@ structure Fn2 where
 /-- Run a two-argument function. -/
 def Fn2.run (f : Fn2) (x y : Binary32) : Binary32 := f.body.eval (.cons y (.cons x .nil))
 
+/-- Whether a run of a two-argument function fails. -/
+def Fn2.fails (f : Fn2) (x y : Binary32) : Bool :=
+  f.body.failsP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil))
+
 /-- A function of two binary64 arguments returning binary64: the shape of a `hypot`. -/
 structure Fn2D where
   /-- C identifier of the function. -/
@@ -349,5 +429,9 @@ structure Fn2D where
 
 /-- Run a two-argument binary64 function. -/
 def Fn2D.run (f : Fn2D) (x y : Binary64) : Binary64 := f.body.eval (.cons y (.cons x .nil))
+
+/-- Whether a run of a two-argument binary64 function fails. -/
+def Fn2D.fails (f : Fn2D) (x y : Binary64) : Bool :=
+  f.body.failsP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil))
 
 end Mathri.IR

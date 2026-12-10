@@ -131,6 +131,19 @@ def hasFma : {Fn : Type} → Kind Fn → Fn → Bool
   | _, .f32x2, f => f.body.hasFma
   | _, .f64x2, f => f.body.hasFma
 
+def hasFail : {Fn : Type} → Kind Fn → Fn → Bool
+  | _, .f32, f => f.body.hasFail
+  | _, .f64, f => f.body.hasFail
+  | _, .f32x2, f => f.body.hasFail
+  | _, .f64x2, f => f.body.hasFail
+
+/-- No run of the program fails (`IR.Exp.failsP`). -/
+def NoFail : {Fn : Type} → Kind Fn → Fn → Prop
+  | _, .f32, f => ∀ x, f.fails x = false
+  | _, .f64, f => ∀ x, f.fails x = false
+  | _, .f32x2, f => ∀ x y, f.fails x y = false
+  | _, .f64x2, f => ∀ x y, f.fails x y = false
+
 def is64 : {Fn : Type} → Kind Fn → Bool
   | _, .f32 | _, .f32x2 => false
   | _, .f64 | _, .f64x2 => true
@@ -177,6 +190,9 @@ structure Impl {Fn : Type} (F : Family Fn) where
   theorem_ : String
   axiom_ : Option String := none
   sound : F.promise fn acc
+  /-- For a program with a `fail` node: that no run fails (on the same axiom as `sound`). The
+  printer refuses a program with a `fail` node without it. -/
+  noFail : Option (PLift (F.progs.NoFail fn)) := none
 
 /-- A program of the family under a function name: one of its own (`impl`), and its FMA-free
 variant, run under the same name on targets without FMA (`Mathri.Registry.NoFma`). -/

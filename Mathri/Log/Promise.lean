@@ -27,10 +27,10 @@ def logf : Family IR.Fn1 where
    log(x), and mathri_logf_cr(x) is log(x) correctly rounded to nearest-even; +-0 give -inf,
    x < 0 and -inf give NaN, +inf gives +inf, NaN gives NaN."
 
-def ofLogf (c : CertifiedLogf) : Impl logf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound⟩
+def ofLogf (c : CertifiedLogf) : Impl logf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
 def ofLogfCR (c : CertifiedLogfCR) : Impl logf :=
-  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.logf_tmd", c.sound⟩
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.logf_tmd", c.sound, none⟩
 
 /-- The promise of `mathri_log_<acc>`. -/
 def logPromise (f : IR.Fn1D) : Acc → Prop
@@ -53,9 +53,9 @@ def log : Family IR.Fn1D where
    log(x), and mathri_log_cr(x) is log(x) correctly rounded to nearest-even; +-0 give -inf,
    x < 0 and -inf give NaN, +inf gives +inf, NaN gives NaN."
 
-def ofLog (c : CertifiedLog) : Impl log := ⟨c.fn, .p c.p, c.theorem_, none, c.sound⟩
+def ofLog (c : CertifiedLog) : Impl log := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
 def ofLogCR (c : CertifiedLogCR) : Impl log :=
-  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.log_tmd", c.sound⟩
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.log_tmd", c.sound, none⟩
 
 end Mathri.Log

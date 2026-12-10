@@ -26,10 +26,10 @@ def tanf : Family IR.Fn1 where
    mathri_tanf_cr(x) is tan(x) correctly rounded to nearest-even; NaN and infinities give NaN; +-0
    give +-0."
 
-def ofTanf (c : CertifiedTanFull) : Impl tanf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound⟩
+def ofTanf (c : CertifiedTanFull) : Impl tanf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
 def ofTanfCR (c : CertifiedTanCR) : Impl tanf :=
-  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.tanf_tmd", c.sound⟩
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.tanf_tmd", c.sound, none⟩
 
 /-- The promise of `mathri_tan_<acc>`. -/
 def tanPromise (f : IR.Fn1D) : Acc → Prop
@@ -51,9 +51,9 @@ def tan : Family IR.Fn1D where
    mathri_tan_cr(x) is tan(x) correctly rounded to nearest-even; NaN and infinities give NaN; +-0
    give +-0."
 
-def ofTan (c : CertifiedTan64) : Impl tan := ⟨c.fn, .p c.p, c.theorem_, none, c.sound⟩
+def ofTan (c : CertifiedTan64) : Impl tan := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
 def ofTanCR (c : CertifiedTan64CR) : Impl tan :=
-  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.tan_tmd", c.sound⟩
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.tan_tmd", c.sound, none⟩
 
 end Mathri.Tan

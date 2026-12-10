@@ -22,7 +22,8 @@ Build contract, enforced by the prelude where C can see it:
 * integer-to-float conversion rounds like IEEE 754 convertFromInt (C99 Annex F; one instruction on
   x86-64 and AArch64).
 
-The output calls no library function (`nm -u` of the object is empty): bits move through a union,
+The output calls no library function (`nm -u` of the object is empty) except where a program can
+fail (`fail`, below): bits move through a union,
 `fma` is the builtin, and only where the target has the instruction. The square root is one
 instruction too (`mathri_sqrtf`, `mathri_sqrt`): `__builtin_sqrt` where errno is off
 (`__NO_MATH_ERRNO__`), else the instruction by an intrinsic (x86) or `asm` (AArch64), since with
@@ -40,6 +41,13 @@ distinct table, and so is the pool of binary32 constants that are not cheap to w
 each arm; elsewhere it is `?:` when its arms are names, literals or calls of one argument, and
 otherwise `if`/`else` assigning a local, so that only the arm taken does its work (every node is pure, so the choice
 changes the work done, not the result).
+
+`fail` is a call of `mathri_fail` (prelude), which prints the public function that was called and
+its arguments on `stderr`, asks for a report, and calls `exit(1)`. Its name comes from the caller:
+every C function whose body reaches a `fail` node, directly or through the functions it calls,
+takes the name as a first parameter `const char *mathri_fn` and passes it on; a program with a
+`fail` node is printed as `NAME__n`, which takes the name, and `NAME`, which passes its own (the
+public names pass theirs, `MathriEmit`). Functions that cannot fail are printed as before.
 -/
 import Mathri.IR
 
@@ -190,6 +198,7 @@ def uses {Γ : List Ty} {t : Ty} : Exp Γ t → Nat → Bool
   | .tcons a b, n => uses a n || uses b n
   | @Exp.unpack _ ts _ e body, n => uses e n || uses body (n + ts.length)
   | .call _ _ _ args, n => uses args n
+  | .fail args, n => uses args n
 
 /-- The one C expression of a scalar. -/
 def one (v : List String) : M String :=
@@ -226,7 +235,7 @@ def fin (m : Mode) : Array String × List String → M (Array String × List Str
 
 /-- Print the function `name`, whose body `print` prints, once for the file (a `static` C function, a `struct`
 for a tuple result), and give its C name and whether it returns a tuple. -/
-def funDef (ps : List Ty) (t : Ty) (name : String) (hint : Inline)
+def funDef (ps : List Ty) (t : Ty) (name : String) (hint : Inline) (fails : Bool)
     (print : Mode → List (List String) → M (Array String × List String)) : M (String × Bool) := do
   if name.isEmpty || !name.all (fun c => c.isAlphanum || c == '_') then
     throw s!"function name '{name}' is not a C identifier"
@@ -242,7 +251,7 @@ def funDef (ps : List Ty) (t : Ty) (name : String) (hint : Inline)
   let st' ← get
   set { st with funs := st'.funs }
   let rty ← if isTup then pure s!"struct {cname}_r" else tyM t
-  let mut params := #[]
+  let mut params := if fails then #["const char *mathri_fn"] else #[]
   let mut voids := #[]
   for (ty, p) in pts.zip pnames do
     params := params.push s!"{← tyM ty} {p}"
@@ -458,16 +467,31 @@ def expr (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List String)
     return (s1 ++ s2, a ++ b)
   | @Exp.call _ ps t name hint body args, ns => do
     let (s1, xs0) ← expr none args ns
-    let (cname, isTup) ← funDef ps t name hint (fun m ns' => expr m body ns')
+    let fails := body.hasFail
+    let (cname, isTup) ← funDef ps t name hint fails (fun m ns' => expr m body ns')
     let rty ← if isTup then pure s!"struct {cname}_r" else tyM t
-    -- the call
+    -- the call (a function that can fail is given the name of the public function)
     let v ← fresh
-    let c := s!"{cname}({", ".intercalate xs0})"
+    let c := s!"{cname}({", ".intercalate ((if fails then ["mathri_fn"] else []) ++ xs0)})"
     let (stmts, r) := if isTup then
         (s1.push s!"const {rty} {v} = {c};", (List.range t.leaves.length).map (s!"{v}.r{·}"))
       else (s1.push s!"const {rty} {v} = {c};", [v])
     if mode.isSome then return (stmts.push (← ret mode r), [])
     return (stmts, r)
+  | @Exp.fail _ ps t args, ns => do
+    let (s1, xs) ← expr none args ns
+    for ty in Ty.leavesL ps do
+      if !(ty matches .f32 || ty matches .f64) then throw "fail: an argument that is not a float"
+    -- a value of each component after the call, which does not return
+    let zs ← t.leaves.mapM fun ty => match ty with
+      | .f32 => pure "0.0f"
+      | .f64 => pure "0.0"
+      | .bool => pure "0"
+      | .bv n => liftM (m := Except String) (wordLit n 0)
+      | .tup _ => throw "fail: a nested tuple"
+    let c := s!"mathri_fail(mathri_fn, {xs.length}{String.join (xs.map (", (double)" ++ ·))});"
+    if mode.isSome then return (s1.push c, [])
+    return (s1.push c, zs)
   | .f64 w, _ => return (#[], [← liftM (m := Except String) (f64Lit w)])
   | .add64 a b, ns => do
     let (s1, a) ← expr none a ns
@@ -642,6 +666,22 @@ static inline void mathri_rm_restore(mathri_rm_t c) {
 #endif
 #endif
 
+/* Failure (IR `fail`): a program that cannot decide its result reports the public function that
+   was called (fn) and its n arguments, and exits. Only programs that can fail call it. */
+#include <stdarg.h>
+#include <stdio.h>
+#include <stdlib.h>
+static __attribute__((noreturn, noinline, cold, unused)) void mathri_fail(const char *fn, int n, ...) {
+  va_list ap;
+  va_start(ap, n);
+  fprintf(stderr, \"mathri: %s(\", fn);
+  for (int i = 0; i < n; i++) fprintf(stderr, i ? \", %a\" : \"%a\", va_arg(ap, double));
+  va_end(ap);
+  fprintf(stderr, \") cannot be rounded correctly: an input harder to round than its proof allows.\\n\"
+    \"Please report it to mathri@mearie.org.\\n\");
+  exit(1);
+}
+
 static inline uint32_t mathri_bits(float f) {
   union { float f; uint32_t u; } v;
   v.f = f;
@@ -720,18 +760,25 @@ def params (n : Nat) : List String := if n = 1 then ["x"] else ["x", "y"]
 unless the tests ask for it), behind the rounding-mode guard: a cold `name__rn` sets
 round-to-nearest around a second call, and the empty `asm` statements keep the computation between
 the mode's change and its restoration. -/
-def guarded (rty name aty : String) (ps : List String) (lines : Array String) : String :=
-  let decl := ", ".intercalate (ps.map (s!"{aty} " ++ ·))
-  let args := ", ".intercalate ps
-  s!"#if MATHRI_RM_GUARD\nMATHRI_IMPL {rty} {name}({decl});\n" ++
+def guarded (rty name aty : String) (ps : List String) (lines : Array String)
+    (fails : Bool := false) : String :=
+  let decl := ", ".intercalate ((if fails then ["const char *mathri_fn"] else []) ++ ps.map (s!"{aty} " ++ ·))
+  let args := ", ".intercalate ((if fails then ["mathri_fn"] else []) ++ ps)
+  -- a program that can fail: `name__n` takes the name, and `name` passes its own
+  let (st, name, wrap) := if fails then
+      ("static __attribute__((noinline, unused))", name ++ "__n",
+        s!"MATHRI_IMPL {rty} {name}({", ".intercalate (ps.map (s!"{aty} " ++ ·))}) \{\n" ++
+        s!"  return {name}__n(\"{name}\", {", ".intercalate ps});\n}\n")
+    else ("MATHRI_IMPL", name, "")
+  s!"#if MATHRI_RM_GUARD\n{st} {rty} {name}({decl});\n" ++
   s!"static __attribute__((noinline, cold)) {rty} {name}__rn({decl}) \{\n" ++
   "  mathri_rm_t c = mathri_rm_set_rn();\n" ++
   String.join (ps.map (s!"  __asm__ volatile(\"\" : \"+m\"({·}));\n")) ++
   s!"  {rty} r = {name}({args});\n" ++
   "  __asm__ volatile(\"\" : \"+m\"(r));\n  mathri_rm_restore(c);\n  return r;\n}\n#endif\n" ++
-  s!"MATHRI_IMPL {rty} {name}({decl}) \{\n" ++
+  s!"{st} {rty} {name}({decl}) \{\n" ++
   s!"#if MATHRI_RM_GUARD\n  if (__builtin_expect(MATHRI_RM_NOT_RN(), 0)) return {name}__rn({args});\n#endif\n" ++
-  "\n".intercalate (indent lines).toList ++ "\n}\n"
+  "\n".intercalate (indent lines).toList ++ "\n}\n" ++ wrap
 
 /-- The functions of a file printed so far: `(name, definition)`. -/
 abbrev Funs := Array (String × String)
@@ -762,7 +809,7 @@ def defn {Γ : List Ty} {t : Ty} (rty name : String) (ps : List String) (body : 
     (funs : Funs) : Except String (Printed × Funs) := do
   let (lines, st) ← (tail body (ps.reverse.map ([·]))).run { funs }
   let lines := st.tabs.map (·.2.2) ++ skPool st.sk ++ lines
-  return (⟨newFuns st.funs funs.size, guarded rty name rty ps lines⟩, st.funs)
+  return (⟨newFuns st.funs funs.size, guarded rty name rty ps lines body.hasFail⟩, st.funs)
 
 /-- One `float name(float x)` definition. -/
 def fn1 (f : Fn1) (funs : Funs := #[]) : Except String (Printed × Funs) :=

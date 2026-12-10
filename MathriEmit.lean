@@ -59,6 +59,8 @@ structure Prog where
   theorem_ : String
   axiom_ : Option String
   fma : Bool
+  /-- Whether it can fail (a `fail` node): then it is printed as `__n`, given the public name. -/
+  fails : Bool := false
   code : Code
   vcode : Nat → Code
   /-- The theorem of the SPMD versions' program, when it is not the scalar one (`Member.spmd`). -/
@@ -106,6 +108,12 @@ def progOf {Fn : Type} (F : Family Fn) (work : Bool) (m : Member F) : Except Str
         if w.acc != m.impl.acc then throw s!"{name}: its FMA-free SPMD program promises something else"
         if k.hasFma w.fn then throw s!"{name}: its FMA-free SPMD program has an FMA"
         pure (some (printFn k v.fn, printVec k w.fn, v.theorem_), some w.theorem_)
+  -- a program that can fail carries the proof that no run fails, and so do all its variants,
+  -- which fail alike (the public names call them the same way)
+  let fails := k.hasFail m.impl.fn
+  for i in [some m.impl, m.nofma, m.spmd, m.nofmaSpmd].filterMap id do
+    if k.hasFail i.fn != fails then throw s!"{name}: its variants differ in whether they can fail"
+    if fails && i.noFail.isNone then throw s!"{name}: can fail, without the proof that no run fails"
   -- the SPMD versions' program: the member's own, or one with the same name, promise and FMA
   let (vfn, vtheorem) ← match m.spmd with
     | none => pure (m.impl.fn, none)
@@ -116,7 +124,7 @@ def progOf {Fn : Type} (F : Family Fn) (work : Bool) (m : Member F) : Except Str
       pure (v.fn, some v.theorem_)
   return { name, func := F.name, is64 := k.is64, acc := m.impl.acc, work, arity := k.arity,
            theorem_ := m.impl.theorem_,
-           axiom_ := m.impl.axiom_, fma := k.hasFma m.impl.fn, code := printFn k m.impl.fn,
+           axiom_ := m.impl.axiom_, fma := k.hasFma m.impl.fn, fails, code := printFn k m.impl.fn,
            vcode := printVec k vfn, vtheorem, nvtheorem, nf }
 
 /-- A work version of `sinf` on a domain. -/
@@ -304,6 +312,10 @@ def thunkMacros : String := Id.run do
       out := out ++ laneMacro s!"MATHRI_THUNK{b}{aritySfx n}" "f, a, t" is64
         s!"{t} mathri_##f##_##a({paramDecl n t}) \{ return mathri_impl_##t({paramArgs n}); }"
         fun L => s!"{vtyOf is64 L} mathri_##f##_##a##_x{L}({paramDecl n (vtyOf is64 L)}) \{ return mathri_impl_##t##_x{L}({paramArgs n}); }"
+      -- a program that can fail is given the public name, for its report
+      out := out ++ laneMacro s!"MATHRI_THUNKN{b}{aritySfx n}" "f, a, t" is64
+        s!"{t} mathri_##f##_##a({paramDecl n t}) \{ return mathri_impl_##t##__n(\"mathri_\" #f \"_\" #a, {paramArgs n}); }"
+        fun L => s!"{vtyOf is64 L} mathri_##f##_##a##_x{L}({paramDecl n (vtyOf is64 L)}) \{ return mathri_impl_##t##_x{L}__n(\"mathri_\" #f \"_\" #a \"_x{L}\", {paramArgs n}); }"
     out := out ++ laneMacro s!"MATHRI_EXPORT{b}" "f, a, t" is64
       "{\"mathri_\" #f \"_\" #a, \"mathri_\" #t, 1, (mathri_fnptr)mathri_##f##_##a},"
       fun L => s!"\{\"mathri_\" #f \"_\" #a, \"mathri_\" #t, {L}, (mathri_fnptr)mathri_##f##_##a##_x{L}},"
@@ -311,7 +323,8 @@ def thunkMacros : String := Id.run do
 
 /-- The public names of a family: their definitions, declarations, `exports.txt` lines and
 `mathri_exports` rows. -/
-def emitDisp (d : Disp) (thm : Bool → String → String) : String × String × String × String := Id.run do
+def emitDisp (d : Disp) (thm : Bool → String → String) (fails : String → Bool) :
+    String × String × String × String := Id.run do
   let only := d.rows.any (·.2.2.isNone)
   let b := bitsOf d.is64
   let tag := if only then "fma" else "any"
@@ -322,8 +335,8 @@ def emitDisp (d : Disp) (thm : Bool → String → String) : String × String ×
   for (a, t, u) in d.rows do
     let call (m t : String) := s!"{m}{b}({d.func}, {a.suffix}, {short t})\n"
     let call' (m t : String) := s!"{m}({d.func}, {a.suffix}, {short t})\n"
-    let thunk := s!"MATHRI_THUNK{b}{aritySfx d.arity}"
-    defs := defs ++ perFma (call' thunk t) (call' thunk (u.getD t))
+    let thunk (t : String) := s!"MATHRI_THUNK{if fails t then "N" else ""}{b}{aritySfx d.arity}"
+    defs := defs ++ perFma (call' (thunk t) t) (call' (thunk (u.getD t)) (u.getD t))
     rows := rows ++ perFma (call "MATHRI_EXPORT" t) (call "MATHRI_EXPORT" (u.getD t))
     let n := exportName d.func a
     lines := lines ++ s!"{n} {tag}\n"
@@ -502,7 +515,7 @@ def main (args : List String) : IO UInt32 := do
   src := src ++ "\n/* The public names: each calls the program its promise picks (one jump). */\n" ++
     thunkMacros
   for d in disps do
-    let (defs, decls, lines, rows) := emitDisp d thm
+    let (defs, decls, lines, rows) := emitDisp d thm fun n => (progs.find? (·.name == n)).any (·.fails)
     src := src ++ "\n" ++ defs
     hdr := hdr ++ decls ++ "\n"
     exports := exports ++ lines
