@@ -434,4 +434,20 @@ def Fn2D.run (f : Fn2D) (x y : Binary64) : Binary64 := f.body.eval (.cons y (.co
 def Fn2D.fails (f : Fn2D) (x y : Binary64) : Bool :=
   f.body.failsP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil))
 
+/-- A function of two binary32 arguments returning a pair of binary32, `(lo, hi)`: the shape of an
+interval version such as `hypotf_in`. The body sees `y` as `v# 0` and `x` as `v# 1`, as for `Fn2`. -/
+structure Fn2I where
+  /-- C identifier of the function. -/
+  name : String
+  body : Exp [.f32, .f32] (.tup [.f32, .f32])
+
+/-- Run a two-argument interval function: `(lo, hi)`. -/
+def Fn2I.run (f : Fn2I) (x y : Binary32) : Binary32 × Binary32 :=
+  let r := f.body.eval (.cons y (.cons x .nil))
+  (r.1, r.2.1)
+
+/-- Whether a run of a two-argument interval function fails. -/
+def Fn2I.fails (f : Fn2I) (x y : Binary32) : Bool :=
+  f.body.failsP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil))
+
 end Mathri.IR

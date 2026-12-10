@@ -11,6 +11,7 @@ ISO C: an infinity gives `+∞` whatever the other input is (NaN included), and 
 gives NaN. Two zeros give `+0`, whatever their signs.
 -/
 import Mathri.F32.Ops
+import Mathri.F32.Interval
 import Mathri.F64.EFT
 import Mathri.IR
 
@@ -76,6 +77,19 @@ structure CertifiedHypotfCR where
   fn : Mathri.IR.Fn2
   theorem_ : String
   sound : HypotSpec32CR fn.run
+
+/-- The interval version: on every pair of finite inputs an enclosure of `√(x² + y²)`
+(`Mathri.F32.Encl`); at the special inputs both ends are the result of `HypotSpecEnds32`: `+∞` for
+an infinity, NaN for a NaN otherwise, `+0` for two zeros. -/
+def HypotSpec32In (f : Binary32 → Binary32 → Binary32 × Binary32) : Prop :=
+  (∀ x y : Binary32, Fin32 x → Fin32 y → Encl (f x y).1 (f x y).2 (norm (val x) (val y))) ∧
+  HypotSpecEnds32 (fun x y => (f x y).1) ∧ HypotSpecEnds32 (fun x y => (f x y).2)
+
+/-- A binary32 MathriIR interval function together with its `HypotSpec32In`. -/
+structure CertifiedHypotfIn where
+  fn : Mathri.IR.Fn2I
+  theorem_ : String
+  sound : HypotSpec32In fn.run
 
 /-! ## binary64 -/
 

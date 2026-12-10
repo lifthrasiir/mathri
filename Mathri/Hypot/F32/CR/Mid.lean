@@ -34,26 +34,21 @@ theorem sl_spec {x y : Binary32} (hx : F32.Fin32 x) (hy : F32.Fin32 y) (cc : Boo
     exact ⟨f1, by rw [v1]; ring⟩
 
 set_option maxRecDepth 8000 in
-/-- `e = RN(sl - d) = RN(x² + y² - m²)`, zero or at least `2^-300` in magnitude. -/
-theorem e_spec {x y : Binary32} (hx : F32.Fin32 x) (hy : F32.Fin32 y) {sl m : Binary64}
-    (fsl : Fin64 sl) (vsl : val sl = F32.val x ^ 2 + F32.val y ^ 2 - val (sF x y)) (fm : Fin64 m)
-    {j f : ℤ} (hm : val m = j * 2 ^ f) (hj0 : 0 < j) (hj : j < 2 ^ 25) (hf : -150 ≤ f)
-    (hs0 : 0 < val (sF x y)) (hms : |val m - Real.sqrt (val (sF x y))| ≤ Real.sqrt (val (sF x y)) / 8) :
+/-- `e = RN(sl - d) = RN(x² + y² - m²)`, zero or at least `2^-300` in magnitude, given
+`d = m·m - s = m² - s` exactly and `m² ≤ 4s`. -/
+theorem e_core {x y : Binary32} (hx : F32.Fin32 x) (hy : F32.Fin32 y) {sl m : Binary64}
+    (fsl : Fin64 sl) (vsl : val sl = F32.val x ^ 2 + F32.val y ^ 2 - val (sF x y))
+    {j f : ℤ} (hm : val m = j * 2 ^ f) (hf : -150 ≤ f)
+    (fd : Fin64 (m * m - sF x y)) (vd : val (m * m - sF x y) = val m ^ 2 - val (sF x y))
+    (hm2 : val m ^ 2 ≤ 4 * val (sF x y)) :
     Fin64 (sl - (m * m - sF x y)) ∧
       val (sl - (m * m - sF x y)) = Model.roundAt fmt (F32.val x ^ 2 + F32.val y ^ 2 - val m ^ 2) ∧
       (F32.val x ^ 2 + F32.val y ^ 2 - val m ^ 2 = 0 ∨
         (2 : ℝ) ^ (-300 : ℤ) ≤ |F32.val x ^ 2 + F32.val y ^ 2 - val m ^ 2|) := by
   obtain ⟨-, -, bs⟩ := sq_small hx hy
-  obtain ⟨fd, vd⟩ := mm_exact fm (sF_spec hx hy).1 hm hj0 hj hf hs0 hms bs
   have hN := sq_le hx
   have hN' := sq_le hy
-  -- `m² ≤ 2s`
-  have hm2 : val m ^ 2 ≤ 2 * val (sF x y) := by
-    have q0 := Real.sqrt_nonneg (val (sF x y))
-    have qq := Real.sq_sqrt hs0.le
-    have := abs_le.1 hms
-    nlinarith only [this.1, this.2, q0, qq]
-  have e2 : (4 : ℝ) * 2 ^ (1000 : ℤ) ≤ 2 ^ (1023 : ℤ) := by
+  have e2 : (8 : ℝ) * 2 ^ (1000 : ℤ) ≤ 2 ^ (1023 : ℤ) := by
     rw [show (1023 : ℤ) = 1000 + 23 by norm_num, zpow_add₀ (by norm_num), mul_comm]
     exact mul_le_mul_of_nonneg_left (by norm_num) (two_zpow_pos _).le
   have e3 : ((2 : ℝ) ^ (128 : ℤ)) ^ 2 ≤ 2 ^ (1000 : ℤ) := by
@@ -65,7 +60,7 @@ theorem e_spec {x y : Binary32} (hx : F32.Fin32 x) (hy : F32.Fin32 y) {sl m : Bi
     generalize (2 : ℝ) ^ (1000 : ℤ) = T at e2 e3 bs
     generalize (2 : ℝ) ^ (1023 : ℤ) = C at e2 ⊢
     constructor <;> nlinarith only [hN, hN', e2, e3, bs, hm2, sq_nonneg (val m),
-      sq_nonneg (F32.val x), sq_nonneg (F32.val y), hs0])
+      sq_nonneg (F32.val x), sq_nonneg (F32.val y)])
   refine ⟨fe, ?_, ?_⟩
   · rw [sub_val fe, vsl, vd]; ring_nf
   · -- a multiple of `2^-300`
@@ -84,5 +79,25 @@ theorem e_spec {x y : Binary32} (hx : F32.Fin32 x) (hy : F32.Fin32 y) {sl m : Bi
     rw [e1]
     simp only [mul_pow, e4, e5]
     push_cast; ring
+
+set_option maxRecDepth 8000 in
+/-- `e = RN(sl - d) = RN(x² + y² - m²)`, zero or at least `2^-300` in magnitude. -/
+theorem e_spec {x y : Binary32} (hx : F32.Fin32 x) (hy : F32.Fin32 y) {sl m : Binary64}
+    (fsl : Fin64 sl) (vsl : val sl = F32.val x ^ 2 + F32.val y ^ 2 - val (sF x y)) (fm : Fin64 m)
+    {j f : ℤ} (hm : val m = j * 2 ^ f) (hj0 : 0 < j) (hj : j < 2 ^ 25) (hf : -150 ≤ f)
+    (hs0 : 0 < val (sF x y)) (hms : |val m - Real.sqrt (val (sF x y))| ≤ Real.sqrt (val (sF x y)) / 8) :
+    Fin64 (sl - (m * m - sF x y)) ∧
+      val (sl - (m * m - sF x y)) = Model.roundAt fmt (F32.val x ^ 2 + F32.val y ^ 2 - val m ^ 2) ∧
+      (F32.val x ^ 2 + F32.val y ^ 2 - val m ^ 2 = 0 ∨
+        (2 : ℝ) ^ (-300 : ℤ) ≤ |F32.val x ^ 2 + F32.val y ^ 2 - val m ^ 2|) := by
+  obtain ⟨-, -, bs⟩ := sq_small hx hy
+  obtain ⟨fd, vd⟩ := mm_exact fm (sF_spec hx hy).1 hm hj0 hj hf hs0 hms bs
+  -- `m² ≤ 4s`
+  have hm2 : val m ^ 2 ≤ 4 * val (sF x y) := by
+    have q0 := Real.sqrt_nonneg (val (sF x y))
+    have qq := Real.sq_sqrt hs0.le
+    have := abs_le.1 hms
+    nlinarith only [this.1, this.2, q0, qq, hs0]
+  exact e_core hx hy fsl vsl hm hf fd vd hm2
 
 end Mathri.Hypot.F32
