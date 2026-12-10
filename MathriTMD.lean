@@ -16,6 +16,8 @@ import Mathri.Exp.F32.CR.TMDProof
 import Mathri.Exp.F32.Inst
 import Mathri.Log.F32.CR.TMDProof
 import Mathri.Log.F32.Inst
+import Mathri.Log2.F32.CR.TMDProof
+import Mathri.Log2.F32.Inst
 
 namespace MathriTMD
 
@@ -45,5 +47,14 @@ theorem logf_cr : Mathri.Log.LogSpec32CR
     (Mathri.Log.lfFn Mathri.Log.F32.Inst.W Mathri.Log.F32.Inst.ex "mathri_logf_cr").run :=
   Mathri.Log.lfFn_cr Mathri.Log2.F32.Inst.inst Mathri.Log.F32.Inst.ex _
     Mathri.Log.F32.Inst.ex_ok logf_tmd Mathri.Log.F32.Inst.hard_ok
+
+/-- `Mathri.TMD.log2f_tmd`, proved (`Mathri.Log2.F32.CR.TMDProof`). -/
+theorem log2f_tmd : type_of% Mathri.TMD.log2f_tmd := Mathri.TMD.log2f_tmd_proved
+
+/-- `mathri_log2f_cr` is correctly rounded, with no axiom beyond Lean's. -/
+theorem log2f_cr : Mathri.Log2.Log2Spec32CR
+    (Mathri.Log2.l2Fn Mathri.Log2.F32.Inst.W Mathri.Log2.F32.Inst.ex "mathri_log2f_cr").run :=
+  Mathri.Log2.l2Fn_cr Mathri.Log2.F32.Inst.inst Mathri.Log2.F32.Inst.ex _
+    Mathri.Log2.F32.Inst.ex_ok log2f_tmd Mathri.Log2.F32.Inst.hard_ok
 
 end MathriTMD
