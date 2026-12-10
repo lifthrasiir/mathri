@@ -35,10 +35,10 @@ def a64K2HB : Exp [.f64, .f64, .f64, .f64] (.tup [.f64, .f64]) :=
     (.mul64 (v# 2) (v# 3))) (v# 4)) .tnil)))
 
 def a64K2DIR {Γ : List Ty} (qh ql t : Exp Γ .f64) : Exp Γ (.tup [.f64, .f64]) :=
-  .call (ps := [.f64, .f64, .f64]) "mathri_a64_k2d" .hot a64K2DB (.tcons qh (.tcons ql (.tcons t .tnil)))
+  .call (ps := [.f64, .f64, .f64]) "a64_k2d" .hot a64K2DB (.tcons qh (.tcons ql (.tcons t .tnil)))
 
 def a64K2HIR {Γ : List Ty} (n ql dh dl : Exp Γ .f64) : Exp Γ (.tup [.f64, .f64]) :=
-  .call (ps := [.f64, .f64, .f64, .f64]) "mathri_a64_k2h" .hot a64K2HB
+  .call (ps := [.f64, .f64, .f64, .f64]) "a64_k2h" .hot a64K2HB
     (.tcons n (.tcons ql (.tcons dh (.tcons dl .tnil))))
 
 /-- The core `K2`, on `[ql, qh]`. -/
@@ -76,7 +76,7 @@ section
 variable {Γ : List Ty}
 
 def a64K2IR (W : A64CRWords) (qh ql : Exp Γ .f64) : Exp Γ (.tup [.f64, .f64]) :=
-  .call (ps := [.f64, .f64]) "mathri_a64_k2" .hot (a64K2Body W) (.tcons qh (.tcons ql .tnil))
+  .call (ps := [.f64, .f64]) "a64_k2" .hot (a64K2Body W) (.tcons qh (.tcons ql .tnil))
 
 /-- `(h1, l1)` if `c`, else `(h2, l2)`, component by component (selects of variables). -/
 def a64Sel2IR (c : Exp Γ .bool) (h1 l1 h2 l2 : Exp Γ .f64) : Exp Γ (.tup [.f64, .f64]) :=

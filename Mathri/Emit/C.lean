@@ -403,6 +403,8 @@ def funDef (ps : List Ty) (t : Ty) (name : String) (hint : Inline) (fails fma : 
     (print : Mode → List (List String) → M (Array String × List String)) : M (String × Bool) := do
   if name.isEmpty || !name.all (fun c => c.isAlphanum || c == '_') then
     throw s!"function name '{name}' is not a C identifier"
+  -- the printer adds the prefix
+  if name.startsWith "mathri_" then throw s!"function name '{name}': the printer adds mathri_ itself"
   let cname := s!"mathri_{name}"
   let isTup := match t with | .tup _ => true | _ => false
   -- the definition, printed with a fresh state but the file's functions

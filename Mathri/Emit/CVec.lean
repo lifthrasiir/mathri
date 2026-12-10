@@ -493,6 +493,7 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
         post := post.push s!"const {← vty L ty} {v} = {← op "load" L ty}({rb});"
       return (pre ++ #["MV_UNROLL", s!"for (int {k} = 0; {k} < {L}; {k}++) \{"] ++ indent body' ++ #["}"] ++ post, vs)
     -- a vector function, given the mask of the running lanes
+    if name.startsWith "mathri_" then throw s!"function name '{name}': the printer adds mathri_ itself"
     let vname := s!"{name}_x{L}"
     let cname := s!"mathri_{vname}"
     let isTup := match t with | .tup _ => true | _ => false

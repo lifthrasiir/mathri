@@ -114,22 +114,22 @@ section
 variable {Γ : List Ty}
 
 def a64DivSIR (fm : Bool) (sh sl a : Exp Γ .f64) : Exp Γ (.tup [.f64, .f64]) :=
-  .call (ps := [.f64, .f64, .f64]) (if fm then "mathri_a64_divs_fma" else "mathri_a64_divs") .hot (a64DivSB fm) (.tcons sh (.tcons sl (.tcons a .tnil)))
+  .call (ps := [.f64, .f64, .f64]) (if fm then "a64_divs_fma" else "a64_divs") .hot (a64DivSB fm) (.tcons sh (.tcons sl (.tcons a .tnil)))
 
 def a64DivAIR (fm : Bool) (a sh sl : Exp Γ .f64) : Exp Γ (.tup [.f64, .f64]) :=
-  .call (ps := [.f64, .f64, .f64]) (if fm then "mathri_a64_diva_fma" else "mathri_a64_diva") .hot (a64DivAB fm) (.tcons a (.tcons sh (.tcons sl .tnil)))
+  .call (ps := [.f64, .f64, .f64]) (if fm then "a64_diva_fma" else "a64_diva") .hot (a64DivAB fm) (.tcons a (.tcons sh (.tcons sl .tnil)))
 
 def a64SqrtIR (fm : Bool) (wh wl : Exp Γ .f64) : Exp Γ (.tup [.f64, .f64]) :=
-  .call (ps := [.f64, .f64]) (if fm then "mathri_a64_sqrt_fma" else "mathri_a64_sqrt") .hot (a64SqrtB fm) (.tcons wh (.tcons wl .tnil))
+  .call (ps := [.f64, .f64]) (if fm then "a64_sqrt_fma" else "a64_sqrt") .hot (a64SqrtB fm) (.tcons wh (.tcons wl .tnil))
 
 def a64WLoIR (fm : Bool) (a : Exp Γ .f64) : Exp Γ (.tup [.f64, .f64]) :=
-  .call (ps := [.f64]) (if fm then "mathri_a64_wlo_fma" else "mathri_a64_wlo") .hot (a64WLoB fm) (.tcons a .tnil)
+  .call (ps := [.f64]) (if fm then "a64_wlo_fma" else "a64_wlo") .hot (a64WLoB fm) (.tcons a .tnil)
 
 def a64WHiIR (fm : Bool) (a : Exp Γ .f64) : Exp Γ (.tup [.f64, .f64]) :=
-  .call (ps := [.f64]) (if fm then "mathri_a64_whi_fma" else "mathri_a64_whi") .hot (a64WHiB fm) (.tcons a .tnil)
+  .call (ps := [.f64]) (if fm then "a64_whi_fma" else "a64_whi") .hot (a64WHiB fm) (.tcons a .tnil)
 
 def a64KerIR (W : A64Words) (qh ql : Exp Γ .f64) : Exp Γ (.tup [.f64, .f64]) :=
-  .call (ps := [.f64, .f64]) "mathri_a64_ker" .hot (a64KerBody W) (.tcons qh (.tcons ql .tnil))
+  .call (ps := [.f64, .f64]) "a64_ker" .hot (a64KerBody W) (.tcons qh (.tcons ql .tnil))
 
 /-- `(Ch + Cl) - (H + L)`. -/
 def a64CombSubIR (ch cl : Nat) (k : Exp Γ (.tup [.f64, .f64])) : Exp Γ .f64 :=
