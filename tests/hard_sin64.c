@@ -6,7 +6,9 @@
  * (cospi/cospi.wc, tanpi/tanpi.wc) and sin(πx) (cos(πx), tan(πx)); with -DMATHRI_TEST_EXP2, those of
  * exp2 (src/binary64/exp2/exp2.wc) and 2^x; with -DMATHRI_TEST_EXP, those of exp (src/binary64/exp/exp.wc)
  * and e^x; with -DMATHRI_TEST_LOG2 (-DMATHRI_TEST_LOG), those of log2 (src/binary64/log2/log2.wc;
- * log/log.wc) and log2(x) (log x), positive inputs only.
+ * log/log.wc) and log2(x) (log x), positive inputs only; with -DMATHRI_TEST_SINH (COSH, TANH, ASINH,
+ * ACOSH, ATANH), those of sinh (src/binary64/sinh/sinh.wc, and so on) and sinh(x), acosh on positive
+ * inputs only.
  *
  * Usage: hard_sin64 < sin.wc
  * Build: see tools/check_c64.py (FN names the function).
@@ -39,6 +41,19 @@
 #define MPFR_F mpfr_cos
 #elif defined(MATHRI_TEST_TAN)
 #define MPFR_F mpfr_tan
+#elif defined MATHRI_TEST_SINH
+#define MPFR_F mpfr_sinh
+#elif defined MATHRI_TEST_COSH
+#define MPFR_F mpfr_cosh
+#elif defined MATHRI_TEST_TANH
+#define MPFR_F mpfr_tanh
+#elif defined MATHRI_TEST_ASINH
+#define MPFR_F mpfr_asinh
+#elif defined MATHRI_TEST_ACOSH
+#define MPFR_F mpfr_acosh
+#define SIGNS 1
+#elif defined MATHRI_TEST_ATANH
+#define MPFR_F mpfr_atanh
 #elif defined MATHRI_TEST_ATAN
 #define MPFR_F mpfr_atan
 #elif defined MATHRI_TEST_ASIN

@@ -95,10 +95,10 @@ theorem ae64P {I A : ℕ} (hI : AE64Inst I) (hA : A < 2 ^ 118) :
   · rw [le_div_iff₀ hS]; linarith only [f1, m1]
   · rw [div_le_iff₀ hS]; linarith only [f2, m2, hAr]
 
-/-- **The reduction**: `Y` lies at most `2` below `(x/log 2 + 2048)·2^128`. -/
-theorem ae64Red_spec {I : ℕ} (hI : AE64Inst I) {x : Binary64} (hx : Fin64 x)
-    (hlo : -1075 * Real.log 2 < val x) (hhi : val x < 1024 * Real.log 2)
-    (htiny : 1 / 2 ^ 56 ≤ |val x|) :
+/-- **The reduction**, for any `|x| < 1075·log 2` (the binary64 `cosh` runs it up to
+`1025·log 2`): `Y` lies at most `2` below `(x/log 2 + 2048)·2^128`. -/
+theorem ae64Red_spec_abs {I : ℕ} (hI : AE64Inst I) {x : Binary64} (hx : Fin64 x)
+    (hab : |val x| < 1075 * Real.log 2) (htiny : 1 / 2 ^ 56 ≤ |val x|) :
     967 ≤ ExecFloat.Binary.toNatBits x / 2 ^ 52 % 2048 ∧
       ExecFloat.Binary.toNatBits x / 2 ^ 52 % 2048 ≤ 1032 ∧
       ((ae64Red I (ExecFloat.Binary.toNatBits x) : ℕ) : ℝ) ≤ (val x / Real.log 2 + 2048) * 2 ^ 128 ∧
@@ -121,9 +121,8 @@ theorem ae64Red_spec {I : ℕ} (hI : AE64Inst I) {x : Binary64} (hx : Fin64 x)
   have habs : |val x| = M := by
     rw [hvx]; split_ifs <;> simp [abs_of_pos hM0]
   have hM746 : M < 746 := by
-    rw [← habs, abs_lt]; constructor
-    · have := mul_lt_mul_of_neg_left hL2 (by norm_num : (-1075 : ℝ) < 0); linarith only [this, hlo]
-    · have := mul_lt_mul_of_pos_left hL2 (by norm_num : (0 : ℝ) < 1024); linarith only [this, hhi]
+    rw [← habs]
+    have := mul_lt_mul_of_pos_left hL2 (by norm_num : (0 : ℝ) < 1075); linarith only [this, hab]
   have hE2 : E ≤ 1032 := by
     by_contra hc
     have h1 : (2 : ℝ) ^ 52 ≤ m := by exact_mod_cast hm52
@@ -171,5 +170,15 @@ theorem ae64Red_spec {I : ℕ} (hI : AE64Inst I) {x : Binary64} (hx : Fin64 x)
   · simp only [hs, ↓reduceIte] at hXp
     push_cast
     constructor <;> linarith only [hXp, p1, p2, e2048]
+
+/-- **The reduction**: `Y` lies at most `2` below `(x/log 2 + 2048)·2^128`. -/
+theorem ae64Red_spec {I : ℕ} (hI : AE64Inst I) {x : Binary64} (hx : Fin64 x)
+    (hlo : -1075 * Real.log 2 < val x) (hhi : val x < 1024 * Real.log 2)
+    (htiny : 1 / 2 ^ 56 ≤ |val x|) :
+    967 ≤ ExecFloat.Binary.toNatBits x / 2 ^ 52 % 2048 ∧
+      ExecFloat.Binary.toNatBits x / 2 ^ 52 % 2048 ≤ 1032 ∧
+      ((ae64Red I (ExecFloat.Binary.toNatBits x) : ℕ) : ℝ) ≤ (val x / Real.log 2 + 2048) * 2 ^ 128 ∧
+      (val x / Real.log 2 + 2048) * 2 ^ 128 ≤ ((ae64Red I (ExecFloat.Binary.toNatBits x) : ℕ) : ℝ) + 2 :=
+  ae64Red_spec_abs hI hx (abs_lt.2 ⟨by linarith only [hlo], by nlinarith only [hhi, Mathri.Real.log2_pos]⟩) htiny
 
 end Mathri.Exp

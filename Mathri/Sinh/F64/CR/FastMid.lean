@@ -1,0 +1,111 @@
+/-
+The middle fast path of the correctly rounded binary64 `cosh` (`Mathri.Sinh.chMidCRF`): the pair
+`(s, l)` of `p0`'s middle path is within `2^-59` of `A + B = 2^X/2 + 2^-X/2`
+(`Mathri.Sinh.chMid_real`) with `|l| ≤ 2^-8·(A + B)` (`chMid_lb`), so Ziv's test
+(`Mathri.Sinh.ch_ziv`) passes only on `RN(A + B)` (`chMidCR_spec`).
+-/
+import Mathri.Sinh.F64.CR.FastFn
+import Mathri.Sinh.F64.Kernel
+
+namespace Mathri.Sinh
+
+open Mathri.F64 Mathri.Exp Mathri.Exp2 Mathri.Sin FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+
+set_option exponentiation.threshold 2000
+
+/-- The low part of the middle path is small. -/
+theorem chMid_lb {A B P N f g F G s e h l : ℝ} (h1 : 1 / 2 ≤ A + B)
+    (hP : |P + f - A| ≤ 44 / 2 ^ 69 * A) (hf : |f| ≤ A / 2 ^ 12)
+    (hF : |F - f| ≤ 1 / 9007199254740992 * |f| + 1 / 2 ^ 200)
+    (hN : |N + g - B| ≤ 44 / 2 ^ 69 * B) (hg : |g| ≤ B / 2 ^ 12)
+    (hG : |G - g| ≤ 1 / 9007199254740992 * |g| + 1 / 2 ^ 200)
+    (hs : |s - (P + N)| ≤ 1 / 9007199254740992 * |P + N| + 1 / 2 ^ 200) (he : e = P + N - s)
+    (hh : |h - (F + G)| ≤ 1 / 9007199254740992 * |F + G| + 1 / 2 ^ 200)
+    (hl : |l - (e + h)| ≤ 1 / 9007199254740992 * |e + h| + 1 / 2 ^ 200) :
+    |l| ≤ (A + B) / 2 ^ 8 := by
+  have bP : |P + N| ≤ 2 * (A + B) := by
+    have := abs_le.1 hP; have := abs_le.1 hN; have := abs_le.1 hf; have := abs_le.1 hg
+    rw [abs_le]; constructor <;> linarith
+  have bE : |e| ≤ 1 / 2 ^ 52 * (A + B) + 1 / 2 ^ 200 := by
+    rw [he, show P + N - s = -(s - (P + N)) by ring, abs_neg]; linarith only [hs, bP]
+  have bF : |F| ≤ A / 2 ^ 11 + 1 / 2 ^ 199 := by
+    have c1 := abs_le_of_sub hF; have c2 := abs_nonneg f; linarith only [c1, c2, hf]
+  have bG : |G| ≤ B / 2 ^ 11 + 1 / 2 ^ 199 := by
+    have c1 := abs_le_of_sub hG; have c2 := abs_nonneg g; linarith only [c1, c2, hg]
+  have bFG : |F + G| ≤ (A + B) / 2 ^ 11 + 1 / 2 ^ 198 :=
+    (abs_add_le _ _).trans (by linarith only [bF, bG])
+  have bH : |h| ≤ (A + B) / 2 ^ 10 := by
+    have c1 := abs_le_of_sub hh; have c2 := abs_nonneg (F + G); linarith only [c1, c2, bFG, h1]
+  have bEH : |e + h| ≤ (A + B) / 2 ^ 9 :=
+    (abs_add_le _ _).trans (by linarith only [bE, bH, h1])
+  have c1 := abs_le_of_sub hl
+  linarith only [c1, bEH, h1, abs_nonneg (e + h)]
+
+/-- **The middle fast path**, for `0 ≤ X ≤ 38`: the accurate path, or `RN(2^X/2 + 2^-X/2)`. -/
+theorem chMidCR_spec {E : E64eWords} {acc : BitVec 64 → Binary64} {a : Binary64} {X : ℝ}
+    (hp : E64KerOK X (efKer64 E a)) (hn : E64KerOK (-X) (efKer64 E (-a))) (hX0 : 0 ≤ X)
+    (hX1 : X ≤ 38) :
+    chMidCRF E acc a = acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits a)) ∨
+      (Fin64 (chMidCRF E acc a) ∧
+        val (chMidCRF E acc a) = Model.roundAt fmt ((2 : ℝ) ^ X / 2 + (2 : ℝ) ^ (-X) / 2)) := by
+  obtain ⟨f, fP, fF, hP, hf, hF⟩ := chSide hp (by linarith only [hX0]) (by linarith only [hX1])
+  obtain ⟨g, fN, fG, hN, hg, hG⟩ := chSide hn (by linarith only [hX1]) (by linarith only [hX0])
+  unfold chMidCRF chZivF
+  simp only
+  set P := (efKer64 E a).1 * scaleF (d64 wHalf64) (efKer64 E a).2.2
+  set N := (efKer64 E (-a)).1 * scaleF (d64 wHalf64) (efKer64 E (-a)).2.2
+  set F := (efKer64 E a).2.1 * scaleF (d64 wHalf64) (efKer64 E a).2.2
+  set G := (efKer64 E (-a)).2.1 * scaleF (d64 wHalf64) (efKer64 E (-a)).2.2
+  set A := (2 : ℝ) ^ X / 2 with hAd
+  set B := (2 : ℝ) ^ (-X) / 2 with hBd
+  split_ifs with hb
+  · exact Or.inl rfl
+  right
+  have hA1 : 1 / 2 ≤ A := by have := two_rpow_ge_one hX0; rw [hAd]; linarith only [this]
+  have hA2 : A ≤ 2 ^ 37 := by
+    have c1 : (2 : ℝ) ^ X ≤ 2 ^ (38 : ℤ) := two_rpow_zpow (by push_cast; exact hX1)
+    have c2 : (2 : ℝ) ^ (38 : ℤ) = 2 ^ 38 := by norm_num
+    rw [hAd]; linarith only [c1, c2]
+  have hB0 : 0 < B := by rw [hBd]; have := Mathri.Real.two_rpow_pos (-X); linarith only [this]
+  have hB1 : B ≤ 1 / 2 := by
+    have c1 : (2 : ℝ) ^ (-X) ≤ 2 ^ (0 : ℤ) := two_rpow_zpow (by push_cast; linarith only [hX0])
+    rw [zpow_zero] at c1
+    rw [hBd]; linarith only [c1]
+  have hP' := abs_le.1 hP
+  have hN' := abs_le.1 hN
+  have hf' := abs_le.1 hf
+  have hg' := abs_le.1 hg
+  have hP0 : 0 < val P := by linarith only [hP'.1, hf'.2, hA1]
+  have hN0 : 0 < val N := by linarith only [hN'.1, hg'.2, hB0]
+  have hPb : val P ≤ 2 ^ 39 := by linarith only [hP'.2, hf'.1, hA2]
+  have hNb : val N ≤ 1 := by linarith only [hN'.2, hg'.1, hB1]
+  have h1000 : (2 : ℝ) ^ 39 ≤ 2 ^ (1000 : ℤ) := by
+    rw [show (2 : ℝ) ^ 39 = 2 ^ (39 : ℤ) by norm_num]
+    exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
+  obtain ⟨fs, es, -⟩ := rn_add fP fN (A := 2 ^ 39) (B := 1)
+    (by rw [abs_of_pos hP0]; exact hPb) (by rw [abs_of_pos hN0]; exact hNb) (by norm_num)
+  obtain ⟨fe, ve⟩ := chErr_spec fP fN fs (add_val fs) hP0.le hN0.le (hPb.trans h1000)
+    (hNb.trans (one_le_zpow₀ (by norm_num) (by norm_num)))
+  have bF : |val F| ≤ 2 ^ 26 := by
+    have c1 := abs_le_of_sub hF; have c2 := abs_nonneg f; linarith only [c1, c2, hf, hA2]
+  have bG : |val G| ≤ 1 := by
+    have c1 := abs_le_of_sub hG; have c2 := abs_nonneg g; linarith only [c1, c2, hg, hB1]
+  obtain ⟨fh, eh, ah⟩ := rn_add fF fG bF bG (by norm_num)
+  have bE : |val (chErr P N (P + N))| ≤ 1 := by
+    rw [ve]
+    have := weaken_η es
+    rw [show val P + val N - val (P + N) = -(val (P + N) - (val P + val N)) by ring, abs_neg]
+    have : |val P + val N| ≤ 2 ^ 40 := by
+      rw [abs_of_pos (by linarith only [hP0, hN0])]; linarith only [hPb, hNb]
+    linarith
+  obtain ⟨fl, el, -⟩ := rn_add fe fh bE ah (by norm_num)
+  have key := chMid_real (by linarith only [hA1, hB0]) hP hf hF
+    hN hg hG (weaken_η es) ve (weaken_η eh) (weaken_η el)
+  have kl := chMid_lb (by linarith only [hA1, hB0]) hP hf hF
+    hN hg hG (weaken_η es) ve (weaken_η eh) (weaken_η el)
+  obtain ⟨fE, vE⟩ := wE56_spec
+  exact ch_ziv fs fl fE vE key
+    (div_le_div_of_nonneg_left (by linarith only [hA1, hB0]) (by norm_num) (by norm_num)) (by linarith only [kl, hA1, hB0])
+    (by linarith only [hA1, hB0]) (by linarith only [hA2, hB1]) (by rw [eq_of_xor hb])
+
+end Mathri.Sinh
