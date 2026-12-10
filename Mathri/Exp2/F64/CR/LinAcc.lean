@@ -5,6 +5,7 @@ program computes the word `a64AccY D Y`. It splits `Y` (`gSplit`), runs the kern
 output (`gOut`), and is printed as a cold C function (`accCallG`). The binary64 `exp2` runs it on
 `Y = (x + 2048)·2^128` (`gRedY`, `accCall`: `exp2_accurate`); the binary64 `exp` on its own `Y`.
 -/
+import Mathri.IR.LinInline
 import Mathri.Exp2.F64.CR.LinKernel
 import Mathri.Exp2.F64.CR.LinOut
 import Mathri.Exp2.F64.Fn
@@ -63,7 +64,7 @@ def gAccXG (red : ℕ → Gen (List ℕ)) (D : A64Data) : Gen ℕ := do
 
 /-- The accurate path as MathriIR, on the word on top of the context. -/
 def accIRG (red : ℕ → Gen (List ℕ)) (D : A64Data) (Γ : List Ty) : Exp Γ .f64 :=
-  compile (fun Γ' m => .ofBits64 (ref Γ' m (gAccXG red D 0).2)) Γ 0 (gAccXG red D 0).1
+  LinE.compileL (fun _ e => .ofBits64 e) Γ (gAccXG red D 0).1 (gAccXG red D 0).2
 
 /-- **The accurate path in MathriIR**: with the word `W` on top of the context, the chain evaluates
 to the binary64 of word `a64AccY D YV`. -/
@@ -82,12 +83,12 @@ theorem accIRG_eval (pool : ℕ → FloatLib.Floats.Binary32) {red : ℕ → Gen
   have hS0 := hS [] rfl
   rw [List.length_nil, hG] at hS0
   obtain ⟨ws, hrun, hhas, hlt⟩ := hS0
-  refine compile_spec pool ρ (fun Γ' m => .ofBits64 (ref Γ' m G.2))
-    (· = ExecFloat.Binary.ofNatBits (a64AccY D YV)) G.1 Γ 0 ρ [] (rel_nil ρ)
-    fun Γ' m' ρ' hrel => ?_
+  refine LinE.compileL_spec pool ρ (fun _ e => .ofBits64 e) G.1 G.2
+    (· = ExecFloat.Binary.ofNatBits (a64AccY D YV))
+    fun Γ' ρ' e hrel => ?_
   simp only [Exp.evalP]
   rw [List.nil_append] at hrun hhas
-  rw [ref_eval pool hrel, hrun, hhas.2, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt]
+  rw [hrel, hrun, hhas.2, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt]
 
 /-- A call on the word on top of the context runs its body on that word alone. Stated for any body:
 on `accIRG` itself the kernel would unfold the whole program to check it. -/

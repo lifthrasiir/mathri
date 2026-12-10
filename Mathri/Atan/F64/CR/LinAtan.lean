@@ -8,6 +8,7 @@ Both arguments of `θ` are computed and selected by `|x| > 1`: `(F, A)` or `(M·
 `PI2 - θ`, rounded by `gArcOut`. For every word, `X ∈ [F, 2F)` and `Y ≤ X`; the program needs of
 `w` only that the rounded value is in `[2^134, 2^192)` (`ArcPreAtan`).
 -/
+import Mathri.IR.LinInline
 import Mathri.Atan.F64.CR.LinDec
 
 namespace Mathri.Atan
@@ -150,14 +151,14 @@ def gAtanX (D : ArcAccData) : Gen ℕ := do
 
 /-- The accurate path of `atan` as MathriIR, on the word on top of the context. -/
 def atanAccIR (D : ArcAccData) (Γ : List Ty) : Exp Γ .f64 :=
-  compile (fun Γ' m => .ofBits64 (ref Γ' m (gAtanX D 0).2)) Γ 0 (gAtanX D 0).1
+  LinE.compileL (fun _ e => .ofBits64 e) Γ (gAtanX D 0).1 (gAtanX D 0).2
 
 /-- From the triple of a whole program to the value of its chain. -/
 theorem prog_eval (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} (ρ : Env Γ) {W : BitVec 64}
     (hw : ρ.word 0 = W) {g : ℕ → Gen ℕ} {v : ℕ} (hv : v < 2 ^ 64)
     (hg : ∀ xb, Spec ρ (g xb) (fun vs => Has vs xb (ow W.toNat)) (fun o vs => Has vs o (ow v))) :
-    (compile (fun Γ' m => .ofBits64 (ref Γ' m ((do let x ← Gen.emit (.inp 0); g x : Gen ℕ) 0).2))
-        Γ 0 ((do let x ← Gen.emit (.inp 0); g x : Gen ℕ) 0).1).evalP pool ρ =
+    (LinE.compileL (fun _ e => .ofBits64 e) Γ ((do let x ← Gen.emit (.inp 0); g x : Gen ℕ) 0).1
+        ((do let x ← Gen.emit (.inp 0); g x : Gen ℕ) 0).2).evalP pool ρ =
       ExecFloat.Binary.ofNatBits v := by
   have hS : Spec ρ (do let x ← Gen.emit (.inp 0); g x : Gen ℕ) (fun vs => vs = [])
       (fun o vs => Has vs o (ow v)) := by
@@ -171,11 +172,12 @@ theorem prog_eval (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} (ρ :
   have hS0 := hS [] rfl
   rw [List.length_nil, hG] at hS0
   obtain ⟨ws, hrun, hhas⟩ := hS0
-  refine compile_spec pool ρ (fun Γ' m => .ofBits64 (ref Γ' m G.2))
-    (· = ExecFloat.Binary.ofNatBits v) G.1 Γ 0 ρ [] (rel_nil ρ) fun Γ' m' ρ' hrel => ?_
+  refine LinE.compileL_spec pool ρ (fun _ e => .ofBits64 e) G.1 G.2
+    (· = ExecFloat.Binary.ofNatBits v)
+    fun Γ' ρ' e hrel => ?_
   simp only [Exp.evalP]
   rw [List.nil_append] at hrun hhas
-  rw [ref_eval pool hrel, hrun, hhas.2, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hv]
+  rw [hrel, hrun, hhas.2, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hv]
 
 /-- **The accurate path of `atan` in MathriIR**: with a word `w` on top of the context that meets
 `ArcPreAtan`, the chain evaluates to the binary64 of word `atanAcc D w`. -/

@@ -6,6 +6,7 @@ The reduction (`gRed`) runs once; the kernels of `sin` and `cos` (`gKer`) at the
 and `j + 64`; each magnitude is normalized to six limbs (`gNorm`); the quotient takes 136 steps of
 restoring division (`gStep`), eight per call of the C function `c64_tan_div8`; `gOut` rounds it.
 -/
+import Mathri.IR.LinInline
 import Mathri.Cos.F64.CR.Acc
 import Mathri.Tan.F64.CR.Acc
 
@@ -789,7 +790,7 @@ def gAccTX : Gen ℕ := do
 
 /-- The accurate path as MathriIR, on the word on top of the context. -/
 def accIRT (Γ : List Ty) : Exp Γ .f64 :=
-  compile (fun Γ' m => .ofBits64 (ref Γ' m (gAccTX 0).2)) Γ 0 (gAccTX 0).1
+  LinE.compileL (fun _ e => .ofBits64 e) Γ (gAccTX 0).1 (gAccTX 0).2
 
 /-- **The accurate path in MathriIR is `RN(tan x)`** (axiom `Mathri.TMD.tan_tmd`): with the word of
 a finite `x`, `|x| ≥ 2^-27`, on top of the context. -/
@@ -816,12 +817,12 @@ theorem accIRT_eval (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} (ρ
   have hS0 := hS [] rfl
   rw [List.length_nil, hG] at hS0
   obtain ⟨ws, hrun, hhas⟩ := hS0
-  refine compile_spec pool ρ (fun Γ' m => .ofBits64 (ref Γ' m G.2))
-    (fun r => Fin64 r ∧ val r = Model.roundAt fmt (Real.tan (val x))) G.1 Γ 0 ρ []
-    (rel_nil ρ) fun Γ' m' ρ' hrel => ?_
+  refine LinE.compileL_spec pool ρ (fun _ e => .ofBits64 e) G.1 G.2
+    (fun r => Fin64 r ∧ val r = Model.roundAt fmt (Real.tan (val x)))
+    fun Γ' ρ' e hrel => ?_
   simp only [Exp.evalP]
   rw [List.nil_append] at hrun hhas
-  rw [ref_eval pool hrel, hrun, hhas.2, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt]
+  rw [hrel, hrun, hhas.2, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt]
   exact ⟨hfin, hval⟩
 
 set_option compiler.extract_closed false in

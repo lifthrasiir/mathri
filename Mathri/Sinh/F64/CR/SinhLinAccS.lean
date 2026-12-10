@@ -179,7 +179,7 @@ def gShAccSX : Gen ℕ := do
 
 /-- The accurate path on `[2^-26, 1/16)` as MathriIR, on the word on top of the context. -/
 def shAccSIR (Γ : List Ty) : Exp Γ .f64 :=
-  compile (fun Γ' m => .ofBits64 (ref Γ' m (gShAccSX 0).2)) Γ 0 (gShAccSX 0).1
+  LinE.compileL (fun _ e => .ofBits64 e) Γ (gShAccSX 0).1 (gShAccSX 0).2
 
 theorem shAccSIR_eval (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} (ρ : Env Γ)
     {w : BitVec 64} (hw : ρ.word 0 = w) (hE1 : 967 ≤ arcE w.toNat) (hE2 : arcE w.toNat ≤ 1018) :

@@ -12,6 +12,7 @@ As a word program (`gAccP`), from the word of a finite `x` with `2^-60 ≤ |x| <
 the word of `RN(sinpi x)` or `RN(cospi x)` under the axioms `Mathri.TMD.sinpi_tmd` and
 `cospi_tmd`; `accCallP` is the C function `c64_sinpi_accurate` or `c64_cospi_accurate`.
 -/
+import Mathri.IR.LinInline
 import Mathri.Sin.F64.CR.LinAcc
 import Mathri.Pi.F64.Red
 import Mathri.Pi.F64.CR.TMD
@@ -261,7 +262,7 @@ def gAccPX (cos : Bool) : Gen ℕ := do
 
 /-- The accurate path as MathriIR, on the word on top of the context. -/
 def accIRP (cos : Bool) (Γ : List Ty) : Exp Γ .f64 :=
-  compile (fun Γ' m => .ofBits64 (ref Γ' m (gAccPX cos 0).2)) Γ 0 (gAccPX cos 0).1
+  LinE.compileL (fun _ e => .ofBits64 e) Γ (gAccPX cos 0).1 (gAccPX cos 0).2
 
 /-! ## From the word of `x` -/
 
@@ -386,12 +387,12 @@ theorem accIRP_near (cos : Bool) (pool : ℕ → FloatLib.Floats.Binary32) {Γ :
   have hS0 := hS [] rfl
   rw [List.length_nil, hG] at hS0
   obtain ⟨ws, hrun, hhas⟩ := hS0
-  refine compile_spec pool ρ (fun Γ' m => .ofBits64 (ref Γ' m G.2))
-    (AccNearP cos x) G.1 Γ 0 ρ [] (rel_nil ρ)
-    fun Γ' m' ρ' hrel => ?_
+  refine LinE.compileL_spec pool ρ (fun _ e => .ofBits64 e) G.1 G.2
+    (AccNearP cos x)
+    fun Γ' ρ' e hrel => ?_
   simp only [Exp.evalP]
   rw [List.nil_append] at hrun hhas
-  rw [ref_eval pool hrel, hrun, hhas.2, BitVec.toNat_ofNat,
+  rw [hrel, hrun, hhas.2, BitVec.toNat_ofNat,
     Nat.mod_eq_of_lt (c64Bits_lt hN1 hN2 _)]
   exact ⟨hfin, hval⟩
 

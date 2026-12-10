@@ -6,6 +6,7 @@ kernel and the sign and magnitude of the binary64 `log2` (`gRed`, `gKer`, `gDiff
 output (`gOutT`). It is printed as the cold C function `log_accurate` (`lnAccCall`). With the data
 checked, it keeps the promise of the accurate path (`lnAccCall_spec`).
 -/
+import Mathri.IR.LinInline
 import Mathri.Log.F64.CR.Acc
 import Mathri.Log.F64.CR.Spec
 import Mathri.Log2.F64.CR.LinAcc
@@ -78,7 +79,7 @@ def gLnAccX (D : L64AccData) : Gen ℕ := do
 
 /-- The accurate path as MathriIR, on the word on top of the context. -/
 def lnAccIR (D : L64AccData) (Γ : List Ty) : Exp Γ .f64 :=
-  compile (fun Γ' m => .ofBits64 (ref Γ' m (gLnAccX D 0).2)) Γ 0 (gLnAccX D 0).1
+  LinE.compileL (fun _ e => .ofBits64 e) Γ (gLnAccX D 0).1 (gLnAccX D 0).2
 
 /-- **The accurate path in MathriIR**: with a word `W` on top of the context that meets `LnPre`,
 the chain evaluates to the binary64 of word `lnAcc D W`. -/
@@ -100,12 +101,12 @@ theorem lnAccIR_eval (pool : ℕ → FloatLib.Floats.Binary32) {D : L64AccData} 
   have hS0 := hS [] rfl
   rw [List.length_nil, hG] at hS0
   obtain ⟨ws, hrun, hhas, hlt⟩ := hS0
-  refine compile_spec pool ρ (fun Γ' m => .ofBits64 (ref Γ' m G.2))
-    (· = ExecFloat.Binary.ofNatBits (lnAcc D W.toNat)) G.1 Γ 0 ρ [] (rel_nil ρ)
-    fun Γ' m' ρ' hrel => ?_
+  refine LinE.compileL_spec pool ρ (fun _ e => .ofBits64 e) G.1 G.2
+    (· = ExecFloat.Binary.ofNatBits (lnAcc D W.toNat))
+    fun Γ' ρ' e hrel => ?_
   simp only [Exp.evalP]
   rw [List.nil_append] at hrun hhas
-  rw [ref_eval pool hrel, hrun, hhas.2, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt]
+  rw [hrel, hrun, hhas.2, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt]
 
 set_option compiler.extract_closed false in
 /-- The accurate path as the cold C function `log_accurate`, on the word on top of the context. -/

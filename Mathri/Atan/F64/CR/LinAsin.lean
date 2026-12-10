@@ -5,6 +5,7 @@ the cold C functions `asin_accurate` and `acos_accurate` (`asinAccCall`, `acosAc
 share `gSinTh` (the calls of `arc_sqrt` and `arc_theta`); every difference is `0` below zero, as
 on naturals, so the programs need of `w` only `ArcPreAsin` or `ArcPreAcos`.
 -/
+import Mathri.IR.LinInline
 import Mathri.Atan.F64.CR.LinSin
 
 namespace Mathri.Atan
@@ -120,11 +121,11 @@ def gAcosX (D : ArcAccData) : Gen ℕ := do
 
 /-- The accurate path of `asin` as MathriIR, on the word on top of the context. -/
 def asinAccIR (D : ArcAccData) (Γ : List Ty) : Exp Γ .f64 :=
-  compile (fun Γ' m => .ofBits64 (ref Γ' m (gAsinX D 0).2)) Γ 0 (gAsinX D 0).1
+  LinE.compileL (fun _ e => .ofBits64 e) Γ (gAsinX D 0).1 (gAsinX D 0).2
 
 /-- The accurate path of `acos` as MathriIR, on the word on top of the context. -/
 def acosAccIR (D : ArcAccData) (Γ : List Ty) : Exp Γ .f64 :=
-  compile (fun Γ' m => .ofBits64 (ref Γ' m (gAcosX D 0).2)) Γ 0 (gAcosX D 0).1
+  LinE.compileL (fun _ e => .ofBits64 e) Γ (gAcosX D 0).1 (gAcosX D 0).2
 
 /-- **The accurate path of `asin` in MathriIR**: with a word `w` on top of the context that meets
 `ArcPreAsin`, the chain evaluates to the binary64 of word `asinAcc D w`. -/

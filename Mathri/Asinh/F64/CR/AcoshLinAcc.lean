@@ -94,7 +94,7 @@ def gAcCRAccX (DA : ArcAccData) (D : L64AccData) : Gen ℕ := do
 
 /-- The accurate path as MathriIR, on the word on top of the context. -/
 def acCRAccIR (DA : ArcAccData) (D : L64AccData) (Γ : List Ty) : Exp Γ .f64 :=
-  compile (fun Γ' m => .ofBits64 (ref Γ' m (gAcCRAccX DA D 0).2)) Γ 0 (gAcCRAccX DA D 0).1
+  LinE.compileL (fun _ e => .ofBits64 e) Γ (gAcCRAccX DA D 0).1 (gAcCRAccX DA D 0).2
 
 /-- **The accurate path in MathriIR**: with a word `w` on top of the context that meets `AcCRPre`, the
 chain evaluates to the binary64 of word `acCRAcc DA D w`. -/
@@ -116,12 +116,12 @@ theorem acCRAccIR_eval (pool : ℕ → FloatLib.Floats.Binary32) {DA : ArcAccDat
   have hS0 := hS [] rfl
   rw [List.length_nil, hG] at hS0
   obtain ⟨ws, hrun, hhas, hlt⟩ := hS0
-  refine compile_spec pool ρ (fun Γ' m => .ofBits64 (ref Γ' m G.2))
-    (· = ExecFloat.Binary.ofNatBits (acCRAcc DA D W.toNat)) G.1 Γ 0 ρ [] (rel_nil ρ)
-    fun Γ' m' ρ' hrel => ?_
+  refine LinE.compileL_spec pool ρ (fun _ e => .ofBits64 e) G.1 G.2
+    (· = ExecFloat.Binary.ofNatBits (acCRAcc DA D W.toNat))
+    fun Γ' ρ' e hrel => ?_
   simp only [Exp.evalP]
   rw [List.nil_append] at hrun hhas
-  rw [ref_eval pool hrel, hrun, hhas.2, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt]
+  rw [hrel, hrun, hhas.2, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt]
 
 set_option compiler.extract_closed false in
 /-- The accurate path as the cold C function `acosh_accurate`, on the word on top of the context. -/

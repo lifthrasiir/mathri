@@ -178,7 +178,7 @@ def gShAccBX (I : ℕ) (D : A64Data) : Gen ℕ := do
 
 /-- The accurate path on `[1/16, ∞)` as MathriIR, on the word on top of the context. -/
 def shAccBIR (I : ℕ) (D : A64Data) (Γ : List Ty) : Exp Γ .f64 :=
-  compile (fun Γ' m => .ofBits64 (ref Γ' m (gShAccBX I D 0).2)) Γ 0 (gShAccBX I D 0).1
+  LinE.compileL (fun _ e => .ofBits64 e) Γ (gShAccBX I D 0).1 (gShAccBX I D 0).2
 
 /-- What the word program needs of the word `W` of `a`, from the analysis. -/
 structure ShAccBOK (I : ℕ) (D : A64Data) (W : ℕ) : Prop where

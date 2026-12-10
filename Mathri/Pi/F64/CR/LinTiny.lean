@@ -3,6 +3,7 @@ The correctly rounded `πx` below `2^-60` as a word program (`gTinyP`), from the
 integer path of `Mathri.Pi.F64.CR.Tiny`, with the product `m·⌊π·2^126⌋` in 32-bit limbs
 (`mulLimbs`). As MathriIR it is the C function `c64_pix_tiny` (`tinyCallP`).
 -/
+import Mathri.IR.LinInline
 import Mathri.Pi.F64.CR.Tiny
 import Mathri.Sin.F64.CR.LinAcc
 
@@ -292,7 +293,7 @@ def gTinyPX : Gen ℕ := do
 
 /-- The word program as MathriIR, on the word on top of the context. -/
 def tinyIRP (Γ : List Ty) : Exp Γ .f64 :=
-  compile (fun Γ' m => .ofBits64 (ref Γ' m (gTinyPX 0).2)) Γ 0 (gTinyPX 0).1
+  LinE.compileL (fun _ e => .ofBits64 e) Γ (gTinyPX 0).1 (gTinyPX 0).2
 
 /-- **The word program in MathriIR** computes `tinyWord` on the word of `x` below `2^-60`. -/
 theorem tinyIRP_eval (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} (ρ : Env Γ) {X : BitVec 64}
@@ -309,12 +310,12 @@ theorem tinyIRP_eval (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} (�
   have hS0 := hS [] rfl
   rw [List.length_nil, hG] at hS0
   obtain ⟨ws, hrun, hhas⟩ := hS0
-  refine compile_spec pool ρ (fun Γ' m => .ofBits64 (ref Γ' m G.2))
-    (fun r => r = ExecFloat.Binary.ofNatBits (tinyWord X.toNat)) G.1 Γ 0 ρ [] (rel_nil ρ)
-    fun Γ' m' ρ' hrel => ?_
+  refine LinE.compileL_spec pool ρ (fun _ e => .ofBits64 e) G.1 G.2
+    (fun r => r = ExecFloat.Binary.ofNatBits (tinyWord X.toNat))
+    fun Γ' ρ' e hrel => ?_
   simp only [Exp.evalP]
   rw [List.nil_append] at hrun hhas
-  rw [ref_eval pool hrel, hrun, hhas.2, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (tinyWord_lt X.isLt hX)]
+  rw [hrel, hrun, hhas.2, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (tinyWord_lt X.isLt hX)]
 
 set_option compiler.extract_closed false in
 /-- The word program as the C function `c64_pix_tiny`, on the word on top of the context. -/

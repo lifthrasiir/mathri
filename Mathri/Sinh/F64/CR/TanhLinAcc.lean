@@ -89,13 +89,15 @@ theorem gThExpW_spec (ρ₀ : Env Γ₀) {I : ℕ} {E : A64Data} (hI : AE64Inst 
 
 /-- The series branch as MathriIR, on the word on top of the context. -/
 def thSerIR (D : ArcAccData) (Γ : List Ty) : Exp Γ .f64 :=
-  compile (fun Γ' m => .ofBits64 (ref Γ' m ((do let x ← Gen.emit (.inp 0); gThSerW D x : Gen ℕ) 0).2))
-    Γ 0 ((do let x ← Gen.emit (.inp 0); gThSerW D x : Gen ℕ) 0).1
+  LinE.compileL (fun _ e => .ofBits64 e) Γ
+    ((do let x ← Gen.emit (.inp 0); gThSerW D x : Gen ℕ) 0).1
+    ((do let x ← Gen.emit (.inp 0); gThSerW D x : Gen ℕ) 0).2
 
 /-- The exponential branch as MathriIR, on the word on top of the context. -/
 def thExpIRA (I : ℕ) (E : A64Data) (D : ArcAccData) (Γ : List Ty) : Exp Γ .f64 :=
-  compile (fun Γ' m => .ofBits64 (ref Γ' m ((do let x ← Gen.emit (.inp 0); gThExpW I E D x : Gen ℕ) 0).2))
-    Γ 0 ((do let x ← Gen.emit (.inp 0); gThExpW I E D x : Gen ℕ) 0).1
+  LinE.compileL (fun _ e => .ofBits64 e) Γ
+    ((do let x ← Gen.emit (.inp 0); gThExpW I E D x : Gen ℕ) 0).1
+    ((do let x ← Gen.emit (.inp 0); gThExpW I E D x : Gen ℕ) 0).2
 
 /-- The body of `tanh_accurate` around its two branches. -/
 def thAccIRG (ser ex : Exp [.u64] .f64) : Exp [.u64] .f64 :=

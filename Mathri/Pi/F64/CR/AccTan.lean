@@ -8,6 +8,7 @@ quotient is within `2^-122` of `tan(π|x|)` (`Mathri.Tan.tanCore_spec`), inside 
 axiom `Mathri.TMD.tanpi_tmd`: it is `RN(tanpi x)`, with the sign of `x`. Unlike `tan`, no input
 needs an exception.
 -/
+import Mathri.IR.LinInline
 import Mathri.Pi.F64.CR.Acc
 import Mathri.Tan.F64.CR.LinAcc
 
@@ -154,7 +155,7 @@ def gAccTPX : Gen ℕ := do
 
 /-- The accurate path of `tanpi` as MathriIR, on the word on top of the context. -/
 def accIRTP (Γ : List Ty) : Exp Γ .f64 :=
-  compile (fun Γ' m => .ofBits64 (ref Γ' m (gAccTPX 0).2)) Γ 0 (gAccTPX 0).1
+  LinE.compileL (fun _ e => .ofBits64 e) Γ (gAccTPX 0).1 (gAccTPX 0).2
 
 /-- **The accurate path of `tanpi` in MathriIR is `RN(tan(πx))`** (axiom `Mathri.TMD.tanpi_tmd`):
 with the word of a finite `x`, `2^-60 ≤ |x| < 2^52`, `2|x|` not an integer, on top of the
@@ -181,12 +182,12 @@ theorem accIRTP_eval (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} (�
   have hS0 := hS [] rfl
   rw [List.length_nil, hG] at hS0
   obtain ⟨ws, hrun, hhas⟩ := hS0
-  refine compile_spec pool ρ (fun Γ' m => .ofBits64 (ref Γ' m G.2))
-    (fun r => Fin64 r ∧ val r = Model.roundAt fmt (pifR .tan (val x))) G.1 Γ 0 ρ []
-    (rel_nil ρ) fun Γ' m' ρ' hrel => ?_
+  refine LinE.compileL_spec pool ρ (fun _ e => .ofBits64 e) G.1 G.2
+    (fun r => Fin64 r ∧ val r = Model.roundAt fmt (pifR .tan (val x)))
+    fun Γ' ρ' e hrel => ?_
   simp only [Exp.evalP]
   rw [List.nil_append] at hrun hhas
-  rw [ref_eval pool hrel, hrun, hhas.2, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt]
+  rw [hrel, hrun, hhas.2, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt]
   exact ⟨hfin, hval⟩
 
 set_option compiler.extract_closed false in
