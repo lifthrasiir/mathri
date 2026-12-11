@@ -300,6 +300,7 @@ def prec : String → Nat
   | "+" | "-" => 12
   | "<<" | ">>" => 11
   | "<" => 10
+  | "==" => 9
   | "&" => 8
   | "^" => 7
   | "|" => 6
@@ -353,7 +354,7 @@ def iarith (n : Nat) (o : String) (assoc : Bool) (a b : CE) : M CE := do
 /-- `&`, `|`, `^`, `<` on words of `n` bits: exact on any nonnegative values. -/
 def ibit (n : Nat) (o : String) (a b : CE) : M CE := do
   liftM (m := Except String) (wordC n)
-  return binE o a b (typed := o == "<" || a.typed || b.typed)
+  return binE o a b (typed := o == "<" || o == "==" || a.typed || b.typed)
 
 /-- A shift of a word of `n` bits by a constant: of the word's type, except a right shift by less
 than 32 of a value of 32 bits, which is exact in any type. -/
@@ -449,7 +450,8 @@ def uses {Γ : List Ty} {t : Ty} : Exp Γ t → Nat → Bool
   | .f32 _, _ | .word _, _ | .f64 _, _ => false
   | .add a b, n | .sub a b, n | .mul a b, n | .div a b, n | .xor a b, n | .and a b, n | .or a b, n
   | .iadd a b, n | .isub a b, n | .imul a b, n | .shlv a b, n | .shrv a b, n | .ult a b, n
-  | .lt a b, n | .lt64 a b, n | .add64 a b, n | .sub64 a b, n | .mul64 a b, n | .div64 a b, n => uses a n || uses b n
+  | .eq a b, n | .lt a b, n | .lt64 a b, n | .add64 a b, n | .sub64 a b, n | .mul64 a b, n
+  | .div64 a b, n => uses a n || uses b n
   | .fma a b c, n | .fma64 a b c, n | .ite a b c, n => uses a n || uses b n || uses c n
   | .neg a, n | .abs a, n | .bits a, n | .ofBits a, n | .shl a _, n | .shr a _, n | .zext a, n
   | .trunc a, n | .table _ a, n | .cvt a, n | .ext a, n | .rnd a, n | .bits64 a, n
@@ -665,12 +667,35 @@ def exprE (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List CE) �
     let (s2, b) ← exprE none b ns
     let b ← one b
     return (s1 ++ s2, [← ibit n "|" a b])
+  | @Exp.ult _ n (.xor x y) (.word w), ns =>
+    if w.toNat == 1 then do
+      -- `(x ^ y) < 1` (as straight-line programs test equality) is `x == y`
+      let (s1, x) ← exprE none x ns
+      let x ← one x
+      let (s2, y) ← exprE none y ns
+      let y ← one y
+      return (s1 ++ s2, [← ibit n "==" x y])
+    else do
+      let (s1, x) ← exprE none x ns
+      let x ← one x
+      let (s2, y) ← exprE none y ns
+      let y ← one y
+      return (s1 ++ s2, [← ibit n "<" (← ibit n "^" x y) (← liftM (m := Except String) (wordCE n w))])
   | @Exp.ult _ n a b, ns => do
+    -- `a < 1` is the zero test `a == 0`
+    let zero := match b with | .word w => w.toNat == 1 | _ => false
+    let (s1, a) ← exprE none a ns
+    let a ← one a
+    if zero then return (s1, [← ibit n "==" a { s := "0" }])
+    let (s2, b) ← exprE none b ns
+    let b ← one b
+    return (s1 ++ s2, [← ibit n "<" a b])
+  | @Exp.eq _ n a b, ns => do
     let (s1, a) ← exprE none a ns
     let a ← one a
     let (s2, b) ← exprE none b ns
     let b ← one b
-    return (s1 ++ s2, [← ibit n "<" a b])
+    return (s1 ++ s2, [← ibit n "==" a b])
   | @Exp.iadd _ n a b, ns => do
     let (s1, a) ← exprE none a ns
     let a ← one a
@@ -726,6 +751,12 @@ def exprE (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List CE) �
     -- entries in the narrowest type that holds them: then of a type below the word's (`CE.typed`)
     let vs := ws.map (·.toNat)
     let w := tabWidth n vs true
+    -- no mask where the index is below the length (`maxBy`)
+    if (← maxBy (·.s) i ns) < len then
+      let (s1, i) ← exprE none i ns
+      let i ← one i
+      let v ← table w len vs
+      return (s1, [{ s := s!"{v}[{i.s}]", typed := w = n }])
     -- the mask keeps less than 32 bits, so a 64-bit word's low word goes without its cast
     let (s1, i) ← match i with
       | .trunc a => exprE none a ns

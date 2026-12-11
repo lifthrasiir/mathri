@@ -20,7 +20,7 @@ Every value of type `t` becomes a vector of the layer, `mv_f32xL`, `mv_f64xL`, `
 | `bits`, `ofBits`… | `bits`, `ofbits`: the same bits                                        |
 | `shl`, `shr`      | `shl`, `shr` by the constant                                           |
 | `shlv`, `shrv`    | `shlv`, `shrv` by the lanes of the amount, masked unless below the width |
-| `ult`, `lt`, `lt64` | `ult`, `lt`: a mask (of 64-bit lanes for 64-bit operands)           |
+| `ult`, `eq`, `lt`, `lt64` | `ult`, `eq`, `lt`: a mask (of 64-bit lanes for 64-bit operands) |
 | `zext`, `trunc`, `ext`, `rnd`, `cvt`, `cvt64` | `zext`, `trunc`, `ext`, `rnd`, `cvtf`, `cvtd` |
 | `table`           | `gather`: lane `k` reads entry `i[k] & (len - 1)` of the `static const` array (a 64-bit table whose entries fit in 32 bits is stored as 32-bit words and zero-extended) |
 | `ite`             | both arms where needed, blended by the mask (`sel`)                    |
@@ -159,7 +159,7 @@ def decl (L : Nat) (ty : Ty) (v x : String) : M String := do
 
 /-- The lane width the printer gives the mask of an expression (before printing it). -/
 partial def mwidth {Γ : List Ty} {t : Ty} : Exp Γ t → List (List String) → M Nat
-  | @Exp.ult _ n _ _, _ => return if n = 64 then 64 else 32
+  | @Exp.ult _ n _ _, _ | @Exp.eq _ n _ _, _ => return if n = 64 then 64 else 32
   | .lt64 _ _, _ => return 64
   | .var i, ns => match ns.getD (Var.idx i) [] with
     | [v] => wOf v
@@ -249,6 +249,10 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
     bin "shrv" (.bv n) a k ns
   | @Exp.ult _ n a b, ns => do
     let (s1, r) ← bin "ult" (.bv n) a b ns
+    if n = 64 then markW (r.headD "") 64
+    return (s1, r)
+  | @Exp.eq _ n a b, ns => do
+    let (s1, r) ← bin "eq" (.bv n) a b ns
     if n = 64 then markW (r.headD "") 64
     return (s1, r)
   | .lt a b, ns => bin "lt" .f32 a b ns
@@ -807,10 +811,12 @@ static inline __attribute__((unused, always_inline)) {t} mv_gather_u{w}x{L}(cons
     o := o ++ s!"{f} mv_u64x{L} mv_mulw_u64x{L}(mv_u64x{L} a, mv_u64x{L} b) \{ return a * b; }\n"
     o := o ++ s!"{f} mv_u64x{L} mv_mulh_u64x{L}(mv_u64x{L} a, mv_u64x{L} b) \{ return a * b; }\n"
     o := o ++ s!"{f} {m} mv_ult_u32x{L}(mv_u32x{L} a, mv_u32x{L} b) \{ return ({m})(a < b); }\n"
+    o := o ++ s!"{f} {m} mv_eq_u32x{L}(mv_u32x{L} a, mv_u32x{L} b) \{ return ({m})(a == b); }\n"
     -- masks of 64-bit lanes
     let md := s!"mv_mdx{L}"
     o := o ++ s!"typedef mathri_i64x{L} {md};\n"
     o := o ++ s!"{f} {md} mv_ult_u64x{L}(mv_u64x{L} a, mv_u64x{L} b) \{ return ({md})(a < b); }\n"
+    o := o ++ s!"{f} {md} mv_eq_u64x{L}(mv_u64x{L} a, mv_u64x{L} b) \{ return ({md})(a == b); }\n"
     o := o ++ s!"{f} {md} mv_lt_f64x{L}(mv_f64x{L} a, mv_f64x{L} b) \{ return ({md})(a < b); }\n"
     o := o ++ s!"{f} {m} mv_narrow_mdx{L}({md} a) \{ return __builtin_convertvector(a, {m}); }\n"
     o := o ++ s!"{f} {md} mv_widen_mx{L}({m} a) \{ return __builtin_convertvector(a, {md}); }\n"
