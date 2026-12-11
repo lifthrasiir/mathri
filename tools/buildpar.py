@@ -249,6 +249,11 @@ def schedule(deps, order, todo, costs, budget, jobs, dry):
         prio[m] = cost(costs, m)['time'] + max((prio[u] for u in users[m]), default=0)
     done = set(deps) - todo
     running = {}
+    total = len(todo)
+
+    def tag(extra=0):  # the progress: modules built of those to build
+        return f'buildpar ({total - len(todo) + extra}/{total}):'
+
     while todo or running:
         shared = 0.0 if WIN else costs.get('_shared', 3.6)  # the .olean pages, counted once
         procs = {} if dry else memtree.processes()
@@ -274,7 +279,7 @@ def schedule(deps, order, todo, costs, budget, jobs, dry):
                         save_costs(costs)
                     text = ''.join(j.out)
                     note = f' ({c["time"]}s, {j.peak / GB:.1f} GB)' if j.peak else ' (no lean ran)'
-                    print(f'buildpar: {"built" if rc == 0 else "FAILED"} {m}{note}', flush=True)
+                    print(f'{tag(rc == 0)} {"built" if rc == 0 else "FAILED"} {m}{note}', flush=True)
                     if rc != 0 or re.search(r'warning|error', text):
                         sys.stdout.write(text)
                 if rc != 0:
@@ -292,7 +297,7 @@ def schedule(deps, order, todo, costs, budget, jobs, dry):
             c = costs.setdefault(m, dict(DEFAULT))
             c['mem'] = round(max(c['mem'], j.peak / GB) * 1.5, 2)
             save_costs(costs)
-            print(f'buildpar: {used:.1f} GB in use; stopped {m}, to retry later', flush=True)
+            print(f'{tag()} {used:.1f} GB in use; stopped {m}, to retry later', flush=True)
         # start ready modules that fit
         est = max(used, shared) + sum(max(cost(costs, m)['mem'] + LAKE - j.peak / GB, 0)
                                       for m, j in running.items())
@@ -302,7 +307,7 @@ def schedule(deps, order, todo, costs, budget, jobs, dry):
             c = cost(costs, m)['mem'] + LAKE
             if running and (est + c > budget or jobs and len(running) >= jobs):
                 break
-            print(f'buildpar: start {m} (est. {est + c:.1f} GB)', flush=True)
+            print(f'{tag()} start {m} (est. {est + c:.1f} GB)', flush=True)
             running[m] = None if dry else Job(m)
             est += c
             if dry:  # nothing runs: finish it at the next step
