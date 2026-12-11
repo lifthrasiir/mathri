@@ -24,6 +24,16 @@
 #else
 #define MATHRI_IMPL static __attribute__((noinline, unused))
 #endif
+/* A scalar program raises the exception flags of the operations on its path only (C's Annex F).
+   clang's default, -ffp-exception-behavior=ignore, lets it run the operations of a branch not
+   taken (a division whose divisor is zero there raises divide-by-zero); MATHRI_FP_EXCEPT, first in
+   every scalar function, forbids it. GCC's default, -ftrapping-math, does already. The SPMD
+   versions leave their flags unspecified. */
+#if defined(__clang__)
+#define MATHRI_FP_EXCEPT _Pragma("clang fp exceptions(maytrap)")
+#else
+#define MATHRI_FP_EXCEPT
+#endif
 #if defined(__FAST_MATH__)
 #error "mathri: -ffast-math invalidates the proofs"
 #endif

@@ -5,6 +5,7 @@
    Lean: Mathri.Atan.F32.Inst.atanf_p0 */
 MATHRI_RM_RETRY(MATHRI_IMPL, float, mathri_impl_atanf_p0)
 MATHRI_IMPL float mathri_impl_atanf_p0(float x) {
+  MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_atanf_p0, x);
   const uint32_t v0 = mathri_bits(x);
   const uint32_t v1 = v0 & 0x7fffffff;

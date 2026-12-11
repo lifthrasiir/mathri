@@ -5,6 +5,7 @@
 
 struct mathri_sin_nf_pair_r { double r0; double r1; };
 static inline __attribute__((always_inline, unused)) struct mathri_sin_nf_pair_r mathri_sin_nf_pair(uint32_t p0, double p1, double p2) {
+  MATHRI_FP_EXCEPT
   const uint32_t v0 = p0 << 2;
   const double v1 = mathri_double(mathri_tab_ba8db947[v0 & 0x3ff]);
   const double v2 = mathri_double(mathri_tab_ba8db947[(v0 + 1) & 0x3ff]);
@@ -24,6 +25,7 @@ static inline __attribute__((always_inline, unused)) struct mathri_sin_nf_pair_r
 }
 
 static inline __attribute__((always_inline, unused)) double mathri_tan_nf_kernel(uint32_t p0, double p1, double p2) {
+  MATHRI_FP_EXCEPT
   const struct mathri_sin_nf_pair_r v0 = mathri_sin_nf_pair(p0, p1, p2);
   const struct mathri_sin_nf_pair_r v1 = mathri_sin_nf_pair(p0 + 64, p1, p2);
   const double v2 = v0.r0 / v1.r0;

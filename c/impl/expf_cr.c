@@ -5,6 +5,7 @@
    Lean: Mathri.Exp.F32.Inst.cr (axiom: Mathri.TMD.expf_tmd) */
 MATHRI_RM_RETRY(MATHRI_IMPL, float, mathri_impl_expf_cr)
 MATHRI_IMPL float mathri_impl_expf_cr(float x) {
+  MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_expf_cr, x);
   static const float k_f32_tab[3] = {0x1.62e43p6f, -0x1.9fe368p6f, 0x0.000002p-126f};
   const float *k_f32 = k_f32_tab;

@@ -4,6 +4,7 @@
 #include "../internal.h"
 
 static inline __attribute__((always_inline, unused)) float mathri_cosf_nofma(float p0) {
+  MATHRI_FP_EXCEPT
   static const float k_f32_tab[2] = {0x1p-12f, 0x1p20f};
   const float *k_f32 = k_f32_tab;
   __asm__("" : "+r"(k_f32));

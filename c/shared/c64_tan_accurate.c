@@ -3,6 +3,7 @@
 #include "../inline/c64_mul.h"
 
 MATHRI_HIDDEN __attribute__((noinline, cold)) double mathri_c64_tan_accurate(uint64_t p0) {
+  MATHRI_FP_EXCEPT
   const uint64_t v0 = p0 & UINT64_C(0x7fffffffffffffff);
   const uint64_t v1 = p0 >> 63;
   const uint64_t v2 = v0 & 0xffffffff;

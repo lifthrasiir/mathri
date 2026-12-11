@@ -5,6 +5,7 @@
 
 struct mathri_a64_ker_r { double r0; double r1; };
 static inline __attribute__((always_inline, unused)) struct mathri_a64_ker_r mathri_a64_ker(double p0, double p1) {
+  MATHRI_FP_EXCEPT
   if (mathri_bits64(p0) < UINT64_C(0x3fb0200000000000)) {
     const double v0 = p0 * p0;
     return (struct mathri_a64_ker_r){ p0, p1 + p0 * (v0 * (-0x1.5555555555555p-2 + v0 * (0x1.999999999999ap-3 + v0 * (-0x1.2492492492492p-3 + v0 * (0x1.c71c71c71c71cp-4 + v0 * (-0x1.745d1745d1746p-4 + v0 * 0x1.3b13b13b13b14p-4)))))) };

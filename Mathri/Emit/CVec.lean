@@ -972,7 +972,7 @@ def defn {Γ : List Ty} {t : Ty} (L : Nat) (rty name : String) (ps : List String
   let lines := (ps.map fun p => s!"const mv_{e}x{L} {p}v = mv_in_{e}x{L}({p});").toArray ++
     pool st.vk ++ lines.push ret
   if rty != aty && body.hasFail then throw s!"{name}: an interval version that can fail"
-  return (⟨newFuns st.funs funs.size, guarded rty name aty ps lines body.hasFail, st.refs⟩, st.funs)
+  return (⟨newFuns st.funs funs.size, guarded rty name aty ps lines body.hasFail (scalar := false), st.refs⟩, st.funs)
 
 /-- The declaration of `NAME_xL` on binary32 lanes. -/
 def proto1 (name : String) (L : Nat) : String := s!"mathri_f32x{L} {name}_x{L}(mathri_f32x{L} x)"

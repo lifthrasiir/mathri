@@ -6,6 +6,7 @@
 
 #if MATHRI_FMA
 static inline __attribute__((always_inline, unused)) double mathri_tan_p0_kernel(uint32_t p0, double p1, double p2) {
+  MATHRI_FP_EXCEPT
   const struct mathri_sin_cr_pair_r v0 = mathri_sin_cr_pair(p0, p1, p2);
   const struct mathri_sin_cr_pair_r v1 = mathri_sin_cr_pair(p0 + 64, p1, p2);
   const double v2 = v0.r0 / v1.r0;

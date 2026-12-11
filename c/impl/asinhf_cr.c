@@ -5,6 +5,7 @@
    Lean: Mathri.Asinh.F32.Inst.asinhf_cr (axiom: Mathri.TMD.asinhf_tmd) */
 MATHRI_RM_RETRY(MATHRI_IMPL, float, mathri_impl_asinhf_cr)
 MATHRI_IMPL float mathri_impl_asinhf_cr(float x) {
+  MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_asinhf_cr, x);
   const uint32_t v0 = mathri_bits(x);
   const uint32_t v1 = v0 & 0x7fffffff;

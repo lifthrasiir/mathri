@@ -2,6 +2,7 @@
 #include "../internal.h"
 
 static __attribute__((noinline, cold, unused)) double mathri_hypotf_mid(double p0, double p1, double p2, uint64_t p3) {
+  MATHRI_FP_EXCEPT
   if (p3 < UINT64_C(0x3810000000000000)) {
     return mathri_double(p3);
   } else {
@@ -23,6 +24,7 @@ static __attribute__((noinline, cold, unused)) double mathri_hypotf_mid(double p
 }
 
 static inline __attribute__((always_inline, unused)) double mathri_hypotf_ker(double p0, double p1) {
+  MATHRI_FP_EXCEPT
   const double v0 = p0 * p0;
   const double v1 = p1 * p1;
   const double v2 = v0 + v1;
@@ -153,6 +155,7 @@ static inline __attribute__((always_inline, unused)) mv_f64x16 mathri_hypotf_ker
    Lean: Mathri.Hypot.F32.hypotfCR_spec */
 MATHRI_RM_RETRY2(MATHRI_IMPL, float, mathri_impl_hypotf_cr)
 MATHRI_IMPL float mathri_impl_hypotf_cr(float x, float y) {
+  MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_hypotf_cr, x, y);
   const uint32_t v0 = mathri_bits(x) & 0x7fffffff;
   const uint32_t v1 = mathri_bits(y) & 0x7fffffff;

@@ -5,6 +5,7 @@
 
 #if MATHRI_FMA
 static inline __attribute__((always_inline, unused)) double mathri_sin_cr_kernel(uint32_t p0, double p1, double p2) {
+  MATHRI_FP_EXCEPT
   const uint32_t v0 = p0 << 2;
   const double v1 = mathri_double(mathri_tab_ba8db947[v0 & 0x3ff]);
   const double v2 = mathri_double(mathri_tab_ba8db947[(v0 + 1) & 0x3ff]);

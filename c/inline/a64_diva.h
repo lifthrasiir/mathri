@@ -5,6 +5,7 @@
 
 struct mathri_a64_diva_r { double r0; double r1; };
 static inline __attribute__((always_inline, unused)) struct mathri_a64_diva_r mathri_a64_diva(double p0, double p1, double p2) {
+  MATHRI_FP_EXCEPT
   const double v0 = p0 / p1;
   const double v1 = mathri_double((mathri_bits64(v0) >> 27) << 27) * mathri_double((mathri_bits64(p1) >> 26) << 26);
   const double v2 = mathri_double((mathri_bits64(v0) >> 27) << 27) * (p1 - mathri_double((mathri_bits64(p1) >> 26) << 26)) + (v0 - mathri_double((mathri_bits64(v0) >> 27) << 27)) * p1;

@@ -5,6 +5,7 @@
    Lean: Mathri.Tan.F32.Inst.p0 */
 MATHRI_RM_RETRY(MATHRI_IMPL, float, mathri_impl_tanf_p0)
 MATHRI_IMPL float mathri_impl_tanf_p0(float x) {
+  MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_tanf_p0, x);
   static const float k_f32_tab[2] = {0x1p-12f, 0x1p20f};
   const float *k_f32 = k_f32_tab;

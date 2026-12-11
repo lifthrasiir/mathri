@@ -3,6 +3,7 @@
 
 struct mathri_hypotf_in_ker_r { float r0; float r1; };
 static inline __attribute__((always_inline, unused)) struct mathri_hypotf_in_ker_r mathri_hypotf_in_ker(double p0, double p1) {
+  MATHRI_FP_EXCEPT
   const double v0 = p0 * p0;
   const double v1 = p1 * p1;
   const double v2 = v0 + v1;
@@ -124,6 +125,7 @@ static inline __attribute__((always_inline, unused)) struct mathri_hypotf_in_ker
    Lean: Mathri.Hypot.F32.hypotfIn_spec */
 MATHRI_RM_RETRYR2(MATHRI_IMPL, mathri_f32_in, float, mathri_impl_hypotf_in)
 MATHRI_IMPL mathri_f32_in mathri_impl_hypotf_in(float x, float y) {
+  MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_hypotf_in, x, y);
   const uint32_t v0 = mathri_bits(x) & 0x7fffffff;
   const uint32_t v1 = mathri_bits(y) & 0x7fffffff;

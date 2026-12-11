@@ -15,6 +15,7 @@
 #if MATHRI_FMA
 MATHRI_RM_RETRY(MATHRI_IMPL, double, mathri_impl_cos_cr)
 MATHRI_IMPL double mathri_impl_cos_cr(double x) {
+  MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_cos_cr, x);
   const uint64_t v0 = mathri_bits64(x) & UINT64_C(0x7fffffffffffffff);
   const uint64_t v1 = v0;
@@ -106,6 +107,7 @@ MATHRI_IMPL double mathri_impl_cos_cr(double x) {
 #else
 MATHRI_RM_RETRY(MATHRI_IMPL, double, mathri_impl_cos_cr)
 MATHRI_IMPL double mathri_impl_cos_cr(double x) {
+  MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_cos_cr, x);
   const uint64_t v0 = mathri_bits64(x) & UINT64_C(0x7fffffffffffffff);
   const uint64_t v1 = v0;

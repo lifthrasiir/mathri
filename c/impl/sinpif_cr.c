@@ -5,6 +5,7 @@
    Lean: Mathri.Pi.F32.Inst.sinpif_cr (axiom: Mathri.TMD.sinpif_tmd) */
 MATHRI_RM_RETRY(MATHRI_IMPL, float, mathri_impl_sinpif_cr)
 MATHRI_IMPL float mathri_impl_sinpif_cr(float x) {
+  MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_sinpif_cr, x);
   static const float k_f32_tab[1] = {0x1p24f};
   const float *k_f32 = k_f32_tab;

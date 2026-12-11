@@ -7,6 +7,7 @@
 #if MATHRI_FMA
 MATHRI_RM_RETRY(MATHRI_IMPL, float, mathri_impl_logf_p0)
 MATHRI_IMPL float mathri_impl_logf_p0(float x) {
+  MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_logf_p0, x);
   const uint32_t v0 = mathri_bits(x);
   if (v0 - 1 < 0x7f7fffff) {
@@ -33,6 +34,7 @@ MATHRI_IMPL float mathri_impl_logf_p0(float x) {
 #else
 MATHRI_RM_RETRY(MATHRI_IMPL, float, mathri_impl_logf_p0)
 MATHRI_IMPL float mathri_impl_logf_p0(float x) {
+  MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_logf_p0, x);
   const uint32_t v0 = mathri_bits(x);
   if (v0 - 1 < 0x7f7fffff) {

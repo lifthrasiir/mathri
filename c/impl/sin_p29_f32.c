@@ -8,6 +8,7 @@
 
 #if MATHRI_FMA
 static inline __attribute__((always_inline, unused)) double mathri_sin_p29_f32_kernel(uint32_t p0, double p1, double p2) {
+  MATHRI_FP_EXCEPT
   static const float k_f32_tab[1] = {-0x1.555556p-3f};
   const float *k_f32 = k_f32_tab;
   __asm__("" : "+r"(k_f32));
@@ -93,6 +94,7 @@ static inline __attribute__((always_inline, unused)) mv_f64x8 mathri_sin_p29_f32
 #if MATHRI_FMA
 MATHRI_RM_RETRY(MATHRI_IMPL, double, mathri_impl_sin_p29_f32)
 MATHRI_IMPL double mathri_impl_sin_p29_f32(double x) {
+  MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_sin_p29_f32, x);
   const uint64_t v0 = mathri_bits64(x);
   const uint64_t v1 = v0 & UINT64_C(0x7fffffffffffffff);
@@ -180,6 +182,7 @@ MATHRI_IMPL double mathri_impl_sin_p29_f32(double x) {
 #else
 MATHRI_RM_RETRY(MATHRI_IMPL, double, mathri_impl_sin_p29_f32)
 MATHRI_IMPL double mathri_impl_sin_p29_f32(double x) {
+  MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_sin_p29_f32, x);
   const uint64_t v0 = mathri_bits64(x);
   const uint64_t v1 = v0 & UINT64_C(0x7fffffffffffffff);

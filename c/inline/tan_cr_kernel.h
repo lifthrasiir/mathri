@@ -5,6 +5,7 @@
 #include "../inline/sin_cr_pair.h"
 
 static inline __attribute__((always_inline, unused)) double mathri_tan_cr_ziv(double p0, double p1) {
+  MATHRI_FP_EXCEPT
   const double v0 = p0 * 0x1p-60;
   const double v1 = p0 + (p1 - v0);
   const double v2 = p0 + (p1 + v0);
@@ -17,6 +18,7 @@ static inline __attribute__((always_inline, unused)) double mathri_tan_cr_ziv(do
 
 #if MATHRI_FMA
 static inline __attribute__((always_inline, unused)) double mathri_tan_cr_kernel(uint32_t p0, double p1, double p2) {
+  MATHRI_FP_EXCEPT
   const struct mathri_sin_cr_pair_r v0 = mathri_sin_cr_pair(p0, p1, p2);
   const struct mathri_sin_cr_pair_r v1 = mathri_sin_cr_pair(p0 + 64, p1, p2);
   const double v2 = v0.r0 / v1.r0;

@@ -19,6 +19,7 @@
 #if MATHRI_FMA
 MATHRI_RM_RETRY2(MATHRI_IMPL, double, mathri_impl_atan2_p0)
 MATHRI_IMPL double mathri_impl_atan2_p0(double x, double y) {
+  MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_atan2_p0, x, y);
   const uint64_t v0 = mathri_bits64(x);
   const uint64_t v1 = mathri_bits64(y);
@@ -138,6 +139,7 @@ MATHRI_IMPL double mathri_impl_atan2_p0(double x, double y) {
 #else
 MATHRI_RM_RETRY2(MATHRI_IMPL, double, mathri_impl_atan2_p0)
 MATHRI_IMPL double mathri_impl_atan2_p0(double x, double y) {
+  MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_atan2_p0, x, y);
   const uint64_t v0 = mathri_bits64(x);
   const uint64_t v1 = mathri_bits64(y);

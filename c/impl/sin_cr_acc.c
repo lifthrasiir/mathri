@@ -6,6 +6,7 @@
    Lean: Mathri.Sin.F64.CR.GenAcc.certified (axiom: Mathri.TMD.sin_tmd) */
 MATHRI_RM_RETRY(MATHRI_IMPL, double, mathri_impl_sin_cr_acc)
 MATHRI_IMPL double mathri_impl_sin_cr_acc(double x) {
+  MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_sin_cr_acc, x);
   const uint64_t v0 = mathri_bits64(x) & UINT64_C(0x7fffffffffffffff);
   const uint64_t v1 = mathri_bits64(x);

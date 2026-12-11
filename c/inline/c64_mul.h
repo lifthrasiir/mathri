@@ -5,6 +5,7 @@
 
 struct mathri_c64_mul_r { uint64_t r0; uint64_t r1; uint64_t r2; uint64_t r3; uint64_t r4; uint64_t r5; uint64_t r6; uint64_t r7; };
 static inline __attribute__((always_inline, unused)) struct mathri_c64_mul_r mathri_c64_mul(uint64_t p0, uint64_t p1, uint64_t p2, uint64_t p3, uint64_t p4, uint64_t p5, uint64_t p6, uint64_t p7, uint64_t p8, uint64_t p9, uint64_t p10, uint64_t p11, uint64_t p12, uint64_t p13, uint64_t p14, uint64_t p15) {
+  MATHRI_FP_EXCEPT
   const uint64_t v0 = p0 * p8;
   const uint64_t v1 = v0 & 0xffffffff;
   const uint64_t v2 = p0 * p9;

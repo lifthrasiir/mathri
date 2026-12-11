@@ -2,6 +2,7 @@
 #include "../internal.h"
 
 static __attribute__((noinline, cold, unused)) uint64_t mathri_hypot_sgn(double p0, double p1, double p2) {
+  MATHRI_FP_EXCEPT
   const uint64_t v0 = mathri_bits64(p0);
   const uint64_t v1 = mathri_bits64(p1);
   const uint64_t v2 = mathri_bits64(p2);
@@ -15,6 +16,7 @@ static __attribute__((noinline, cold, unused)) uint64_t mathri_hypot_sgn(double 
 #if MATHRI_FMA
 MATHRI_RM_RETRYR2(MATHRI_IMPL, mathri_f64_in, double, mathri_impl_hypot_in)
 MATHRI_IMPL mathri_f64_in mathri_impl_hypot_in(double x, double y) {
+  MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_hypot_in, x, y);
   const uint64_t v0 = mathri_bits64(x) & UINT64_C(0x7fffffffffffffff);
   const uint64_t v1 = mathri_bits64(y) & UINT64_C(0x7fffffffffffffff);
@@ -183,6 +185,7 @@ MATHRI_IMPL mathri_f64_in mathri_impl_hypot_in(double x, double y) {
 #else
 MATHRI_RM_RETRYR2(MATHRI_IMPL, mathri_f64_in, double, mathri_impl_hypot_in)
 MATHRI_IMPL mathri_f64_in mathri_impl_hypot_in(double x, double y) {
+  MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_hypot_in, x, y);
   const uint64_t v0 = mathri_bits64(x) & UINT64_C(0x7fffffffffffffff);
   const uint64_t v1 = mathri_bits64(y) & UINT64_C(0x7fffffffffffffff);

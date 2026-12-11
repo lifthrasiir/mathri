@@ -2,6 +2,7 @@
 #include "../internal.h"
 
 MATHRI_HIDDEN __attribute__((noinline, cold)) double mathri_c64_pix_tiny(uint64_t p0) {
+  MATHRI_FP_EXCEPT
   const uint64_t v0 = (p0 << 1) >> 1;
   const uint64_t v1 = v0 >> 52;
   const uint64_t v2 = v1 == 0 ? 1 : 0;

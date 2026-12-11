@@ -2,6 +2,7 @@
 #include "../internal.h"
 
 static __attribute__((noinline, cold, unused)) uint32_t mathri_atan2f_accurate(uint64_t p0, uint64_t p1, uint64_t p2, uint64_t p3) {
+  MATHRI_FP_EXCEPT
   const uint64_t v0 = (p3 & UINT64_C(0xfffffffffffff)) + UINT64_C(0x10000000000000);
   const uint64_t v1 = v0 & 0xffffffff;
   const uint64_t v2 = v0 >> 32;
@@ -324,6 +325,7 @@ static __attribute__((noinline, cold, unused)) uint32_t mathri_atan2f_accurate(u
    Lean: Mathri.Atan2.F32.Inst.atan2f_cr (axiom: Mathri.TMD.atan2f_tmd) */
 MATHRI_RM_RETRY2(MATHRI_IMPL, float, mathri_impl_atan2f_cr)
 MATHRI_IMPL float mathri_impl_atan2f_cr(float x, float y) {
+  MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_atan2f_cr, x, y);
   const uint32_t v0 = mathri_bits(x);
   const uint32_t v1 = mathri_bits(y);

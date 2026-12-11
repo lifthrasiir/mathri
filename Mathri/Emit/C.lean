@@ -543,7 +543,7 @@ def funDef (ps : List Ty) (t : Ty) (name : String) (hint : Inline) (fails fma : 
     for (ty, j) in t.leaves.zip (List.range t.leaves.length) do fields := fields.push s!"{← tyM ty} r{j};"
     struct_ := s!"struct {cname}_r \{ {" ".intercalate fields.toList} };\n"
   let ps' := if params.isEmpty then "void" else ", ".intercalate params.toList
-  let body' := skPool st'.sk ++ voids ++ lines
+  let body' := #["MATHRI_FP_EXCEPT"] ++ skPool st'.sk ++ voids ++ lines
   addFun { name, hint, struct_, proto := s!"{rty} {cname}({ps'})",
            body := " {\n" ++ "\n".intercalate (indent body').toList ++ "\n}\n", fma, refs := st'.refs }
   noteRef name
@@ -917,6 +917,16 @@ def prelude : String := "#include <stdint.h>
 #else
 #define MATHRI_IMPL static __attribute__((noinline, unused))
 #endif
+/* A scalar program raises the exception flags of the operations on its path only (C's Annex F).
+   clang's default, -ffp-exception-behavior=ignore, lets it run the operations of a branch not
+   taken (a division whose divisor is zero there raises divide-by-zero); MATHRI_FP_EXCEPT, first in
+   every scalar function, forbids it. GCC's default, -ftrapping-math, does already. The SPMD
+   versions leave their flags unspecified. */
+#if defined(__clang__)
+#define MATHRI_FP_EXCEPT _Pragma(\"clang fp exceptions(maytrap)\")
+#else
+#define MATHRI_FP_EXCEPT
+#endif
 #if defined(__FAST_MATH__)
 #error \"mathri: -ffast-math invalidates the proofs\"
 #endif
@@ -1166,9 +1176,10 @@ def params (n : Nat) : List String := if n = 1 then ["x"] else ["x", "y"]
 
 /-- A program `rty name(aty x, …)` of the parameters `ps` (one or two) with body `lines`
 (`MATHRI_IMPL`: static unless the tests ask for it), behind the rounding-mode guard
-(`MATHRI_RM_RETRY`, `MATHRI_RM_ENTRY`; `MATHRI_RM_RETRYR` when `rty` is not `aty`). -/
+(`MATHRI_RM_RETRY`, `MATHRI_RM_ENTRY`; `MATHRI_RM_RETRYR` when `rty` is not `aty`), and for a scalar
+program `MATHRI_FP_EXCEPT` first. -/
 def guarded (rty name aty : String) (ps : List String) (lines : Array String)
-    (fails : Bool := false) : String :=
+    (fails : Bool := false) (scalar : Bool := true) : String :=
   let decl := ", ".intercalate ((if fails then ["const char *mathri_fn"] else []) ++ ps.map (s!"{aty} " ++ ·))
   let args := ", ".intercalate ((if fails then ["mathri_fn"] else []) ++ ps)
   -- a program that can fail: `name__n` takes the name, and `name` passes its own
@@ -1181,7 +1192,7 @@ def guarded (rty name aty : String) (ps : List String) (lines : Array String)
   let retry := if rty == aty then s!"MATHRI_RM_RETRY{if fails then "N" else ""}{two}({st}, {rty}, {name})"
     else s!"MATHRI_RM_RETRYR{two}({st}, {rty}, {aty}, {name})"
   s!"{retry}\n" ++
-  s!"{st} {rty} {name}({decl}) \{\n  MATHRI_RM_ENTRY({name}, {args});\n" ++
+  s!"{st} {rty} {name}({decl}) \{\n{if scalar then "  MATHRI_FP_EXCEPT\n" else ""}  MATHRI_RM_ENTRY({name}, {args});\n" ++
   "\n".intercalate (indent lines).toList ++ "\n}\n" ++ wrap
 
 /-- The functions `funs[start:]`, each guarded by `#if MATHRI_FMA` when it has an FMA. -/

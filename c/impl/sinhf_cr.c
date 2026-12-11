@@ -5,6 +5,7 @@
    Lean: Mathri.Sinh.F32.Inst.sinhf_cr (axiom: Mathri.TMD.sinhf_tmd) */
 MATHRI_RM_RETRY(MATHRI_IMPL, float, mathri_impl_sinhf_cr)
 MATHRI_IMPL float mathri_impl_sinhf_cr(float x) {
+  MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_sinhf_cr, x);
   static const float k_f32_tab[1] = {0x1p100f};
   const float *k_f32 = k_f32_tab;

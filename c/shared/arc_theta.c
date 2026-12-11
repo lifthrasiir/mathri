@@ -2,6 +2,7 @@
 #include "../internal.h"
 
 MATHRI_HIDDEN struct mathri_arc_theta_r mathri_arc_theta(uint64_t p0, uint64_t p1, uint64_t p2, uint64_t p3, uint64_t p4, uint64_t p5, uint64_t p6, uint64_t p7, uint64_t p8, uint64_t p9, uint64_t p10, uint64_t p11) {
+  MATHRI_FP_EXCEPT
   const uint64_t v0 = ((p11 >> 20) * mathri_tab_24ca4895[(uint32_t)((p5 >> 20) & 0x3ff)]) >> 17;
   const uint64_t v1 = v0 * 6;
   const uint64_t v2 = 128 * p0;

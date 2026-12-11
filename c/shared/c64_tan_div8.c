@@ -2,6 +2,7 @@
 #include "../internal.h"
 
 MATHRI_HIDDEN struct mathri_c64_tan_div8_r mathri_c64_tan_div8(uint64_t p0, uint64_t p1, uint64_t p2, uint64_t p3, uint64_t p4, uint64_t p5, uint64_t p6, uint64_t p7, uint64_t p8, uint64_t p9, uint64_t p10, uint64_t p11, uint64_t p12, uint64_t p13, uint64_t p14, uint64_t p15, uint64_t p16) {
+  MATHRI_FP_EXCEPT
   const uint64_t v0 = p0 + (0xffffffff - p11) + 1;
   const uint64_t v1 = p1 + (0xffffffff - p12) + (v0 >> 32);
   const uint64_t v2 = p2 + (0xffffffff - p13) + (v1 >> 32);

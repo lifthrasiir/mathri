@@ -6,6 +6,7 @@
 #if MATHRI_FMA
 struct mathri_a64_whi_fma_r { double r0; double r1; };
 static inline __attribute__((always_inline, unused)) struct mathri_a64_whi_fma_r mathri_a64_whi_fma(double p0) {
+  MATHRI_FP_EXCEPT
   const double v0 = 0x1p0 - p0;
   const double v1 = 0x1p0 + p0;
   const double v2 = v0 * v1;

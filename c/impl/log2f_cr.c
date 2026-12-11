@@ -5,6 +5,7 @@
    Lean: Mathri.Log2.F32.Inst.cr (axiom: Mathri.TMD.log2f_tmd) */
 MATHRI_RM_RETRY(MATHRI_IMPL, float, mathri_impl_log2f_cr)
 MATHRI_IMPL float mathri_impl_log2f_cr(float x) {
+  MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_log2f_cr, x);
   const uint32_t v0 = mathri_bits(x);
   if (v0 - 1 < 0x7f7fffff) {

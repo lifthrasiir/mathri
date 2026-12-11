@@ -6,6 +6,7 @@
    Lean: Mathri.Tan.F64.CR.GenAcc.certified (axiom: Mathri.TMD.tan_tmd) */
 MATHRI_RM_RETRY(MATHRI_IMPL, double, mathri_impl_tan_cr_acc)
 MATHRI_IMPL double mathri_impl_tan_cr_acc(double x) {
+  MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_tan_cr_acc, x);
   const uint64_t v0 = mathri_bits64(x);
   const uint64_t v1 = v0 & UINT64_C(0x7fffffffffffffff);

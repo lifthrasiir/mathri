@@ -52,7 +52,7 @@ theorem e64nKerIR_Eval (W : E64Words) : Ker64IR.Eval (e64nKerIR W) (e64nKer W) :
 
 /-- `p0` without FMA. -/
 def e64nFn (W : E64Words) (name : String) : Fn1D :=
-  ⟨name, e64ShellIRG wHi64 wLo64 (e64MainIRG wSub64 (e64nKerIR W))⟩
+  ⟨name, e64ShellIRG wHi64 wLo64 (e64MainIRG wSub64 (e64nKerIR W)) true⟩
 
 /-- **`p0` without FMA is faithful.** -/
 theorem e64nFn_spec {W : E64Words} {c1 c2 c3 c4 : ℚ} (hI : E64Inst W c1 c2 c3 c4) (name : String) :
@@ -64,7 +64,7 @@ theorem e64nFn_spec {W : E64Words} {c1 c2 c3 c4 : ℚ} (hI : E64Inst W c1 c2 c3 
 
 /-- `cr` without FMA. -/
 def e64nCRFn (W : E64Words) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) (name : String) : Fn1D :=
-  ⟨name, e64ShellIRG wHi64 wLo64 (e64CRMainIRG wSub64 (e64nKerIR W) acc)⟩
+  ⟨name, e64ShellIRG wHi64 wLo64 (e64CRMainIRG wSub64 (e64nKerIR W) acc) true⟩
 
 /-- **`cr` without FMA is correctly rounded**, for an accurate path program that computes
 `accF`. -/

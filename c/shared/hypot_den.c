@@ -2,6 +2,7 @@
 #include "../internal.h"
 
 MATHRI_HIDDEN __attribute__((noinline, cold)) double mathri_hypot_den(uint64_t p0, uint64_t p1) {
+  MATHRI_FP_EXCEPT
   const double v0 = (double)mathri_i64(p0);
   const double v1 = (double)mathri_i64(p1);
   const double v2 = mathri_sqrt(v0 * v0 + v1 * v1);

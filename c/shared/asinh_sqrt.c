@@ -2,6 +2,7 @@
 #include "../internal.h"
 
 MATHRI_HIDDEN struct mathri_asinh_sqrt_r mathri_asinh_sqrt(uint64_t p0, uint64_t p1, uint64_t p2, uint64_t p3, uint64_t p4, uint64_t p5, uint64_t p6, uint64_t p7, uint64_t p8, uint64_t p9, uint64_t p10, uint64_t p11) {
+  MATHRI_FP_EXCEPT
   const uint64_t v0 = 0 < p11 ? p11 : p10;
   const uint64_t v1 = v0 >> 16;
   const uint64_t v2 = 0 < v1 ? 1 : 0;

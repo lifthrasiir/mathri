@@ -5,6 +5,7 @@
    Lean: Mathri.Cos.F32.CR.Gen.certified (axiom: Mathri.TMD.cosf_tmd) */
 MATHRI_RM_RETRY(MATHRI_IMPL, float, mathri_impl_cosf_cr)
 MATHRI_IMPL float mathri_impl_cosf_cr(float x) {
+  MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_cosf_cr, x);
   static const float k_f32_tab[2] = {0x1p-12f, 0x1p20f};
   const float *k_f32 = k_f32_tab;

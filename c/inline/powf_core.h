@@ -4,6 +4,7 @@
 #include "../internal.h"
 
 static inline __attribute__((always_inline, unused)) double mathri_powf_log2(float p0, uint32_t p1) {
+  MATHRI_FP_EXCEPT
   (void)p1;
   const uint64_t v0 = mathri_bits64((double)p0);
   const uint64_t v1 = v0 + UINT64_C(0x19955555555555);
@@ -14,6 +15,7 @@ static inline __attribute__((always_inline, unused)) double mathri_powf_log2(flo
 }
 
 static inline __attribute__((always_inline, unused)) uint32_t mathri_powf_core(uint32_t p0, double p1) {
+  MATHRI_FP_EXCEPT
   static const float k_f32_tab[1] = {0x0.000002p-126f};
   const float *k_f32 = k_f32_tab;
   __asm__("" : "+r"(k_f32));

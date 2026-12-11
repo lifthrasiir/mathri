@@ -6,6 +6,7 @@
 #if MATHRI_FMA
 struct mathri_a64_sqrt_fma_r { double r0; double r1; };
 static inline __attribute__((always_inline, unused)) struct mathri_a64_sqrt_fma_r mathri_a64_sqrt_fma(double p0, double p1) {
+  MATHRI_FP_EXCEPT
   const double v0 = mathri_sqrt(p0);
   const double v1 = v0 * v0;
   const double v2 = __builtin_fma(v0, v0, -(v0 * v0));

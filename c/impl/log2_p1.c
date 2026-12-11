@@ -7,6 +7,7 @@
 #if MATHRI_FMA
 MATHRI_RM_RETRY(MATHRI_IMPL, double, mathri_impl_log2_p1)
 MATHRI_IMPL double mathri_impl_log2_p1(double x) {
+  MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_log2_p1, x);
   if (mathri_bits64(x) - UINT64_C(0x10000000000000) < UINT64_C(0x7fe0000000000000)) {
     const uint64_t v0 = mathri_bits64(x);
@@ -72,6 +73,7 @@ MATHRI_IMPL double mathri_impl_log2_p1(double x) {
 #else
 MATHRI_RM_RETRY(MATHRI_IMPL, double, mathri_impl_log2_p1)
 MATHRI_IMPL double mathri_impl_log2_p1(double x) {
+  MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_log2_p1, x);
   const uint64_t v0 = mathri_bits64(x);
   if (v0 - 1 < UINT64_C(0x7fefffffffffffff)) {

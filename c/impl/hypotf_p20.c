@@ -5,6 +5,7 @@
    Lean: Mathri.Hypot.F32.hypotfP20_spec */
 MATHRI_RM_RETRY2(MATHRI_IMPL, float, mathri_impl_hypotf_p20)
 MATHRI_IMPL float mathri_impl_hypotf_p20(float x, float y) {
+  MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_hypotf_p20, x, y);
   const uint32_t v0 = mathri_bits(x) & 0x7fffffff;
   const uint32_t v1 = mathri_bits(y) & 0x7fffffff;

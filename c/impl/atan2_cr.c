@@ -14,6 +14,7 @@
 #include "../inline/a64_k2_x8.h"
 
 static __attribute__((unused)) uint64_t mathri_atan2_accurate_word(uint64_t p0, uint64_t p1, uint64_t p2) {
+  MATHRI_FP_EXCEPT
   const uint64_t v0 = (p2 & UINT64_C(0x7fffffffffffffff)) >> 52;
   const uint64_t v1 = (p2 & UINT64_C(0xfffffffffffff)) + UINT64_C(0x10000000000000);
   const uint64_t v2 = v1 & 0xffffffff;
@@ -5305,6 +5306,7 @@ static __attribute__((unused)) uint64_t mathri_atan2_accurate_word(uint64_t p0, 
 }
 
 static __attribute__((noinline, cold, unused)) double mathri_atan2_accurate(const char *mathri_fn, double p0, double p1, uint64_t p2, uint64_t p3, uint64_t p4) {
+  MATHRI_FP_EXCEPT
   const uint64_t v1 = mathri_atan2_accurate_word(p2, p3, p4);
   const uint64_t v0 = v1;
   if (0 < v0) {
@@ -5320,6 +5322,7 @@ static __attribute__((noinline, cold, unused)) double mathri_atan2_accurate(cons
 #if MATHRI_FMA
 MATHRI_RM_RETRYN2(static __attribute__((noinline, unused)), double, mathri_impl_atan2_cr__n)
 static __attribute__((noinline, unused)) double mathri_impl_atan2_cr__n(const char *mathri_fn, double x, double y) {
+  MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_atan2_cr__n, mathri_fn, x, y);
   const uint64_t v0 = mathri_bits64(x);
   const uint64_t v1 = mathri_bits64(y);
@@ -5522,6 +5525,7 @@ MATHRI_IMPL double mathri_impl_atan2_cr(double x, double y) {
 #else
 MATHRI_RM_RETRYN2(static __attribute__((noinline, unused)), double, mathri_impl_atan2_cr__n)
 static __attribute__((noinline, unused)) double mathri_impl_atan2_cr__n(const char *mathri_fn, double x, double y) {
+  MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_atan2_cr__n, mathri_fn, x, y);
   const uint64_t v0 = mathri_bits64(x);
   const uint64_t v1 = mathri_bits64(y);

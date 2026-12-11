@@ -2,6 +2,7 @@
 #include "../internal.h"
 
 static __attribute__((noinline, cold, unused)) double mathri_tanh_accurate(uint64_t p0) {
+  MATHRI_FP_EXCEPT
   if (0 < (p0 ^ UINT64_C(0x3e9e0000000000e1))) {
     if (p0 < UINT64_C(0x8000000000000000)) {
       const uint64_t v0 = (p0 & UINT64_C(0x7fffffffffffffff)) >> 52;
@@ -4006,6 +4007,7 @@ static __attribute__((noinline, cold, unused)) double mathri_tanh_accurate(uint6
 #if MATHRI_FMA
 MATHRI_RM_RETRY(MATHRI_IMPL, double, mathri_impl_tanh_cr)
 MATHRI_IMPL double mathri_impl_tanh_cr(double x) {
+  MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_tanh_cr, x);
   const uint64_t v0 = mathri_bits64(x);
   const uint64_t v1 = v0 & UINT64_C(0x7fffffffffffffff);
@@ -4085,6 +4087,7 @@ MATHRI_IMPL double mathri_impl_tanh_cr(double x) {
 #else
 MATHRI_RM_RETRY(MATHRI_IMPL, double, mathri_impl_tanh_cr)
 MATHRI_IMPL double mathri_impl_tanh_cr(double x) {
+  MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_tanh_cr, x);
   const uint64_t v0 = mathri_bits64(x);
   const uint64_t v1 = v0 & UINT64_C(0x7fffffffffffffff);

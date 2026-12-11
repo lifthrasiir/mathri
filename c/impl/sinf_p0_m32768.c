@@ -12,6 +12,7 @@
 #if MATHRI_FMA
 MATHRI_RM_RETRY(MATHRI_IMPL, float, mathri_impl_sinf_p0_m32768)
 MATHRI_IMPL float mathri_impl_sinf_p0_m32768(float x) {
+  MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_sinf_p0_m32768, x);
   static const float k_f32_tab[12] = {0x1p-12f, 0x1.99fd22p-16f, -0x1.6c0c7ap-10f, 0x1.55554ap-5f, -0x1.98d434p-13f, 0x1.1105ap-7f, -0x1.55554p-3f, -0x1.ee59dap-50f, -0x1.777a5cp-25f, -0x1.921fb6p0f, 0x1.8p23f, 0x1.45f306p-1f};
   const float *k_f32 = k_f32_tab;
@@ -52,6 +53,7 @@ MATHRI_IMPL float mathri_impl_sinf_p0_m32768(float x) {
 #else
 MATHRI_RM_RETRY(MATHRI_IMPL, float, mathri_impl_sinf_p0_m32768)
 MATHRI_IMPL float mathri_impl_sinf_p0_m32768(float x) {
+  MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_sinf_p0_m32768, x);
   const float v0 = mathri_sinf_nofma(x);
   return v0;

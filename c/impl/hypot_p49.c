@@ -5,6 +5,7 @@
    Lean: Mathri.Hypot.F64.hypotP49_spec */
 MATHRI_RM_RETRY2(MATHRI_IMPL, double, mathri_impl_hypot_p49)
 MATHRI_IMPL double mathri_impl_hypot_p49(double x, double y) {
+  MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_hypot_p49, x, y);
   const uint64_t v0 = mathri_bits64(x) & UINT64_C(0x7fffffffffffffff);
   const uint64_t v1 = mathri_bits64(y) & UINT64_C(0x7fffffffffffffff);

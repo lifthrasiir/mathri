@@ -72,7 +72,7 @@ def p1FastIR (W : E64Words) (T : List (BitVec 64)) {Γ : List Ty} : Exp (.f64 ::
 /-- The whole program. -/
 def e64p1IR (W : E64Words) (T : List (BitVec 64)) : Exp [.f64] .f64 :=
   .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word wP1))
-    (p1FastIR W T) (e64ShellIRG wHi64 wLo64 (e64MainIR W))
+    (p1FastIR W T) (e64ShellIRG wHi64 wLo64 (e64MainIR W) true)
 
 /-- The function an instance names. -/
 def e64p1Fn (W : E64Words) (T : List (BitVec 64)) (name : String) : Fn1D :=

@@ -7,6 +7,7 @@
 #if MATHRI_FMA
 MATHRI_RM_RETRY(MATHRI_IMPL, float, mathri_impl_expf_p1)
 MATHRI_IMPL float mathri_impl_expf_p1(float x) {
+  MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_expf_p1, x);
   static const float k_f32_tab[12] = {0x1.6878aep-10f, 0x1.123ccp-7f, 0x1.555b64p-5f, 0x1.55548cp-3f, 0x1.fffff8p-2f, 0x1.05c61p-29f, -0x1.62e43p-1f, 0x1.8p23f, 0x1.715476p0f, 0x1.62e43p6f, -0x1.9fe368p6f, 0x0.000002p-126f};
   const float *k_f32 = k_f32_tab;

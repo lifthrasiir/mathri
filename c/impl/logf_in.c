@@ -5,6 +5,7 @@
    Lean: Mathri.Log.F32.IN.Gen.certified (axiom: Mathri.TMD.logf_in_tmd) */
 MATHRI_RM_RETRYR(MATHRI_IMPL, mathri_f32_in, float, mathri_impl_logf_in)
 MATHRI_IMPL mathri_f32_in mathri_impl_logf_in(float x) {
+  MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_logf_in, x);
   const uint32_t v0 = mathri_bits(x);
   if (v0 - 1 < 0x7f7fffff) {
