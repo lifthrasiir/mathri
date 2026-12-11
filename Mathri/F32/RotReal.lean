@@ -36,14 +36,14 @@ theorem rotQ_enc {P : ℕ} {x c : RQ} {t u : ℝ} (ht : 0 ≤ t) (hu : 0 ≤ u) 
   rw [cos_add] at hctu
   obtain ⟨x1, x2, x3, x4⟩ := hx
   obtain ⟨c1, c2, c3, c4⟩ := hc
-  have a1 := fl_le_mul hct hcu x1 c1
-  have a2 := mul_le_cl hst hsu x4 c4
-  have a3 := mul_le_cl hct hcu x2 c2
-  have a4 := fl_le_mul hst hsu x3 c3
-  have a5 := fl_le_mul hst hcu x3 c1
-  have a6 := fl_le_mul hct hsu x1 c3
-  have a7 := mul_le_cl hst hcu x4 c2
-  have a8 := mul_le_cl hct hsu x2 c4
+  have a1 := fl_le_mul hct x1 c1
+  have a2 := mul_le_cl hsu x4 c4
+  have a3 := mul_le_cl hcu x2 c2
+  have a4 := fl_le_mul hst x3 c3
+  have a5 := fl_le_mul hst x3 c1
+  have a6 := fl_le_mul hct x1 c3
+  have a7 := mul_le_cl hcu x4 c2
+  have a8 := mul_le_cl hsu x2 c4
   have hP : (0 : ℝ) < 2 ^ P := by positivity
   have hd : 0 ≤ 2 ^ P * (cos t * cos u) - 2 ^ P * (sin t * sin u) := by
     rw [← mul_sub]; exact mul_nonneg hP.le (by linarith only [hctu])
@@ -211,8 +211,8 @@ theorem laneR_enc {P : ℕ} {cs : List RQ} {st0 : HSt} {c : RQ} {A μ0 d : ℝ}
   unfold lnLoR lnHiR hLo hHi
   simp only [↓reduceIte]
   push_cast
-  exact ⟨add_le_add (fl_le_mul hcj hYA r1 ca.1) (fl_le_mul hsj hYB r3 cb.1),
-    add_le_add (mul_le_cl hcj hYA r2 ca.2) (mul_le_cl hsj hYB r4 cb.2)⟩
+  exact ⟨add_le_add (fl_le_mul hcj r1 ca.1) (fl_le_mul hsj r3 cb.1),
+    add_le_add (mul_le_cl hYA r2 ca.2) (mul_le_cl hYB r4 cb.2)⟩
 
 /-- **A lane of a region of rotations** outside its skipped lanes has no binary32 number within
 `m ≤ min(K/2^M, Kx/2^Mx)·V`, `V = A·sin(μ0 + J·d)·2^(E0-150)`. -/

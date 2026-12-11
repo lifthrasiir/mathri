@@ -26,8 +26,8 @@ theorem enc_mul {P lo hi E rLo rHi : ℕ} {T R : ℝ} (hT : 0 ≤ T) (hR : 0 ≤
     Enc P (fl P lo rLo) (cl P hi rHi) E (T * R) := by
   have hD := two_zpow_pos' ((E : ℤ) - 150)
   have hX : 0 ≤ T / 2 ^ ((E : ℤ) - 150) := div_nonneg hT hD.le
-  have l := fl_le_mul hX hR h.1 hr.1
-  have u := mul_le_cl hX hR h.2 hr.2
+  have l := fl_le_mul hX h.1 hr.1
+  have u := mul_le_cl hR h.2 hr.2
   have e : T / 2 ^ ((E : ℤ) - 150) * R = T * R / 2 ^ ((E : ℤ) - 150) := by ring
   rw [e] at l u
   exact ⟨l, u⟩
@@ -144,16 +144,16 @@ theorem laneH_enc {P : ℕ} {sg : Bool} {cLo cHi dLo dHi : List ℕ} {st0 : HSt}
   have hτj : 0 ≤ 1 * τ ^ j := by simpa using pow_nonneg hc.τ0 j
   -- the four products
   have aL : (fl P (geo (fl P) (pow2 P) cLo j) st.aLo : ℝ) ≤ 2 ^ P * (1 * ρ ^ j * YA) :=
-    fl_le_mul hρj hYA (geo_le P cLo ρ 1 (pow2 P) j hc.ρ0 zero_le_one (by rw [hP, mul_one]) hc.cl hj)
+    fl_le_mul hρj (geo_le P cLo ρ 1 (pow2 P) j hc.ρ0 zero_le_one (by rw [hP, mul_one]) hc.cl hj)
       ca.1
   have aH : 2 ^ P * (1 * ρ ^ j * YA) ≤ (cl P (geo (cl P) (pow2 P) cHi j) st.aHi : ℝ) :=
-    mul_le_cl hρj hYA (le_geo P cHi ρ 1 (pow2 P) j hc.ρ0 zero_le_one (by rw [hP, mul_one]) hc.ch
+    mul_le_cl hYA (le_geo P cHi ρ 1 (pow2 P) j hc.ρ0 zero_le_one (by rw [hP, mul_one]) hc.ch
       (hl1 ▸ hj)) ca.2
   have bL : (fl P (geo (fl P) (pow2 P) dLo j) st.bLo : ℝ) ≤ 2 ^ P * (1 * τ ^ j * YB) :=
-    fl_le_mul hτj hYB (geo_le P dLo τ 1 (pow2 P) j hc.τ0 zero_le_one (by rw [hP, mul_one]) hc.dl
+    fl_le_mul hτj (geo_le P dLo τ 1 (pow2 P) j hc.τ0 zero_le_one (by rw [hP, mul_one]) hc.dl
       (hl2 ▸ hj)) cb.1
   have bH : 2 ^ P * (1 * τ ^ j * YB) ≤ (cl P (geo (cl P) (pow2 P) dHi j) st.bHi : ℝ) :=
-    mul_le_cl hτj hYB (le_geo P dHi τ 1 (pow2 P) j hc.τ0 zero_le_one (by rw [hP, mul_one]) hc.dh
+    mul_le_cl hYB (le_geo P dHi τ 1 (pow2 P) j hc.τ0 zero_le_one (by rw [hP, mul_one]) hc.dh
       (hl3 ▸ hj)) cb.2
   have ev : ∀ sg' : Bool, 2 ^ P * (hval sg' A B ρ τ (b * 2 ^ cLo.length + j) *
       2 ^ ((st0.E : ℤ) - 150) / 2 ^ ((st.E : ℤ) - 150)) =

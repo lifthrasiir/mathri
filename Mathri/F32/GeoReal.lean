@@ -125,18 +125,18 @@ theorem le_cl (P a c : ℕ) : (a * c : ℝ) / 2 ^ P ≤ cl P a c := by
     omega
   exact_mod_cast this
 
-theorem fl_le_mul {P a c : ℕ} {X Y : ℝ} (hX : 0 ≤ X) (hY : 0 ≤ Y) (ha : (a : ℝ) ≤ 2 ^ P * X)
+theorem fl_le_mul {P a c : ℕ} {X Y : ℝ} (hX : 0 ≤ X) (ha : (a : ℝ) ≤ 2 ^ P * X)
     (hc : (c : ℝ) ≤ 2 ^ P * Y) : (fl P a c : ℝ) ≤ 2 ^ P * (X * Y) := by
   have hP : (0 : ℝ) < 2 ^ P := by positivity
   calc (fl P a c : ℝ) ≤ a * c / 2 ^ P := fl_le P a c
     _ ≤ (2 ^ P * X) * (2 ^ P * Y) / 2 ^ P := by gcongr
     _ = 2 ^ P * (X * Y) := by field_simp
 
-theorem mul_le_cl {P a c : ℕ} {X Y : ℝ} (hX : 0 ≤ X) (hY : 0 ≤ Y) (ha : 2 ^ P * X ≤ (a : ℝ))
+theorem mul_le_cl {P a c : ℕ} {X Y : ℝ} (hY : 0 ≤ Y) (ha : 2 ^ P * X ≤ (a : ℝ))
     (hc : 2 ^ P * Y ≤ (c : ℝ)) : 2 ^ P * (X * Y) ≤ (cl P a c : ℝ) := by
   have hP : (0 : ℝ) < 2 ^ P := by positivity
   calc 2 ^ P * (X * Y) = (2 ^ P * X) * (2 ^ P * Y) / 2 ^ P := by field_simp
-    _ ≤ a * c / 2 ^ P := by gcongr <;> positivity
+    _ ≤ a * c / 2 ^ P := by gcongr
     _ ≤ cl P a c := le_cl P a c
 
 theorem pow_mod_two (ρ : ℝ) (j : ℕ) : ρ ^ (j % 2) * (ρ ^ 2) ^ (j / 2) = ρ ^ j := by
@@ -158,7 +158,7 @@ theorem geo_le (P : ℕ) : ∀ (cs : List ℕ) (ρ X : ℝ) (x j : ℕ), 0 ≤ �
     · calc _ ≤ 2 ^ P * (X * ρ ^ (j % 2) * (ρ ^ 2) ^ (j / 2)) := IH
         _ = 2 ^ P * (X * ρ ^ j) := by rw [mul_assoc X, pow_mod_two]
     · split
-      · rename_i h; rw [h, pow_one]; exact fl_le_mul hX hρ hx hc0
+      · rename_i h; rw [h, pow_one]; exact fl_le_mul hX hx hc0
       · rw [show j % 2 = 0 by omega, pow_zero, mul_one]; exact hx
     · intro i hi
       have := hc (i + 1) (by simp; omega)
@@ -183,7 +183,7 @@ theorem le_geo (P : ℕ) : ∀ (cs : List ℕ) (ρ X : ℝ) (x j : ℕ), 0 ≤ �
             rw [mul_assoc X, pow_mod_two]
         _ ≤ _ := IH
     · split
-      · rename_i h; rw [h, pow_one]; exact mul_le_cl hX hρ hx hc0
+      · rename_i h; rw [h, pow_one]; exact mul_le_cl hρ hx hc0
       · rw [show j % 2 = 0 by omega, pow_zero, mul_one]; exact hx
     · intro i hi
       have := hc (i + 1) (by simp; omega)
@@ -196,7 +196,7 @@ theorem chain_le (P r : ℕ) {R : ℝ} (hR : 0 ≤ R) (hr : (r : ℝ) ≤ 2 ^ P 
       (chain (fl P) r b a : ℝ) ≤ 2 ^ P * (A * R ^ b)
   | 0, a, A, _, ha => by simpa [chain] using ha
   | b + 1, a, A, hA, ha => by
-    have := chain_le P r hR hr b (fl P a r) (A * R) (by positivity) (fl_le_mul hA hR ha hr)
+    have := chain_le P r hR hr b (fl P a r) (A * R) (by positivity) (fl_le_mul hA ha hr)
     rw [chain_succ]; calc _ ≤ _ := this
       _ = _ := by ring
 
@@ -205,7 +205,7 @@ theorem le_chain (P r : ℕ) {R : ℝ} (hR : 0 ≤ R) (hr : 2 ^ P * R ≤ (r : �
       2 ^ P * (A * R ^ b) ≤ (chain (cl P) r b a : ℝ)
   | 0, a, A, _, ha => by simpa [chain] using ha
   | b + 1, a, A, hA, ha => by
-    have := le_chain P r hR hr b (cl P a r) (A * R) (by positivity) (mul_le_cl hA hR ha hr)
+    have := le_chain P r hR hr b (cl P a r) (A * R) (by positivity) (mul_le_cl hR ha hr)
     rw [chain_succ]; calc _ = 2 ^ P * (A * R * R ^ b) := by ring
       _ ≤ _ := this
 
@@ -227,12 +227,12 @@ theorem blk_enc {P : ℕ} {cLo cHi : List ℕ} {aLo aHi rLo rHi b j : ℕ} {ρ A
   constructor
   · have g := geo_le P cLo ρ 1 (pow2 P) j hρ zero_le_one (by rw [hP, mul_one]) hcl hj
     have c := chain_le P rLo hR hrLo b aLo A hA haLo
-    have := fl_le_mul (by positivity) (by positivity) g c
+    have := fl_le_mul (by positivity) g c
     unfold blkLo; calc _ ≤ _ := this
       _ = _ := by rw [← hρj]; ring
   · have g := le_geo P cHi ρ 1 (pow2 P) j hρ zero_le_one (by rw [hP, mul_one]) hch (hlen ▸ hj)
     have c := le_chain P rHi hR hrHi b aHi A hA haHi
-    have := mul_le_cl (by positivity) (by positivity) g c
+    have := mul_le_cl (by positivity) g c
     unfold blkHi; calc _ = _ := by rw [← hρj]; ring
       _ ≤ _ := this
 
@@ -245,7 +245,7 @@ theorem le_sqUp (Q : ℕ) : ∀ (n x : ℕ) (C : ℝ), 0 ≤ C → 2 ^ Q * C ≤
   | 0, x, C, _, h => by simpa [sqUp] using h
   | n + 1, x, C, hC, h => by
     have := le_sqUp Q n (cl Q x x) (C ^ 2) (by positivity)
-      (by have := mul_le_cl hC hC h h; rwa [← sq] at this)
+      (by have := mul_le_cl hC h h; rwa [← sq] at this)
     rw [sqUp, show 2 ^ (n + 1) = 2 * 2 ^ n by ring, pow_mul]; exact this
 
 theorem sqDn_le (Q : ℕ) : ∀ (n x : ℕ) (C : ℝ), 0 ≤ C → (x : ℝ) ≤ 2 ^ Q * C →
@@ -253,7 +253,7 @@ theorem sqDn_le (Q : ℕ) : ∀ (n x : ℕ) (C : ℝ), 0 ≤ C → (x : ℝ) ≤
   | 0, x, C, _, h => by simpa [sqDn] using h
   | n + 1, x, C, hC, h => by
     have := sqDn_le Q n (fl Q x x) (C ^ 2) (by positivity)
-      (by have := fl_le_mul hC hC h h; rwa [← sq] at this)
+      (by have := fl_le_mul hC h h; rwa [← sq] at this)
     rw [sqDn, show 2 ^ (n + 1) = 2 * 2 ^ n by ring, pow_mul]; exact this
 
 theorem rpow_two_pow_inv {C : ℝ} (hC : 0 ≤ C) (s : ℕ) : (C ^ 2 ^ s) ^ ((1 : ℝ) / 2 ^ s) = C := by
@@ -261,7 +261,7 @@ theorem rpow_two_pow_inv {C : ℝ} (hC : 0 ≤ C) (s : ℕ) : (C ^ 2 ^ s) ^ ((1 
   simpa [one_div] using this
 
 /-- A lower scaled bound on `β^(1/2^s)` from squarings with `Q ≥ P` fraction bits. -/
-theorem le_of_sqUp {P Q s c : ℕ} {β : ℝ} (hβ : 0 ≤ β) (hQ : P ≤ Q)
+theorem le_of_sqUp {P Q s c : ℕ} {β : ℝ} (hQ : P ≤ Q)
     (h : (sqUp Q s (c * 2 ^ (Q - P)) : ℝ) ≤ 2 ^ Q * β) :
     (c : ℝ) ≤ 2 ^ P * β ^ ((1 : ℝ) / 2 ^ s) := by
   have hP : (0 : ℝ) < 2 ^ P := by positivity
@@ -319,7 +319,7 @@ theorem encOK_sound {P Q s lo hi : ℕ} {up : Bool} (h : encOK P Q up s lo hi = 
     · push_cast
       rw [show (2 : ℝ) ^ Q = 2 ^ (Q - 1) * 2 by rw [← pow_succ]; congr 1; omega]; ring
   constructor
-  · apply le_of_sqUp (encBase_pos up).le hPQ
+  · apply le_of_sqUp hPQ
     rw [← hT]; exact_mod_cast h1
   · apply ge_of_sqDn (encBase_pos up).le hPQ
     rw [← hT]; exact_mod_cast h2

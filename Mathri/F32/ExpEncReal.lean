@@ -32,12 +32,12 @@ theorem powLo_le {Q : ℕ} :
   | f + 1, n, x, acc, A, β, hA, hβ, hx, hacc, hn => by
     rw [powLo]
     have hx2 : (fl Q x x : ℝ) ≤ 2 ^ Q * β ^ 2 := by
-      have := fl_le_mul hβ hβ hx hx; rwa [← sq] at this
+      have := fl_le_mul hβ hx hx; rwa [← sq] at this
     have hn2 : n / 2 < 2 ^ f := by rw [pow_succ] at hn; omega
     have hsplit : β ^ n = β ^ (n % 2) * (β ^ 2) ^ (n / 2) := (pow_mod_two β n).symm
     split
     · rename_i h1
-      have := powLo_le f (n / 2) _ _ (A * β) (β ^ 2) (by positivity) (by positivity) hx2 (fl_le_mul hA hβ hacc hx) hn2
+      have := powLo_le f (n / 2) _ _ (A * β) (β ^ 2) (by positivity) (by positivity) hx2 (fl_le_mul hA hacc hx) hn2
       rw [hsplit, h1]; calc _ ≤ _ := this
         _ = _ := by ring
     · rename_i h1
@@ -55,12 +55,12 @@ theorem le_powHi {Q : ℕ} :
   | f + 1, n, x, acc, A, β, hA, hβ, hx, hacc, hn => by
     rw [powHi]
     have hx2 : 2 ^ Q * β ^ 2 ≤ (cl Q x x : ℝ) := by
-      have := mul_le_cl hβ hβ hx hx; rwa [← sq] at this
+      have := mul_le_cl hβ hx hx; rwa [← sq] at this
     have hn2 : n / 2 < 2 ^ f := by rw [pow_succ] at hn; omega
     have hsplit : β ^ n = β ^ (n % 2) * (β ^ 2) ^ (n / 2) := (pow_mod_two β n).symm
     split
     · rename_i h1
-      have := le_powHi f (n / 2) _ _ (A * β) (β ^ 2) (by positivity) (by positivity) hx2 (mul_le_cl hA hβ hacc hx) hn2
+      have := le_powHi f (n / 2) _ _ (A * β) (β ^ 2) (by positivity) (by positivity) hx2 (mul_le_cl hβ hacc hx) hn2
       rw [hsplit, h1]; calc _ = _ := by ring
         _ ≤ _ := this
     · rename_i h1

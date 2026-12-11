@@ -249,8 +249,8 @@ theorem chainS_enc {P rLo rHi : ℕ} {R : ℝ} (hR : 0 ≤ R) (hrl : (rLo : ℝ)
     rw [chainS_succ]
     have hD := two_zpow_pos' ((st.2.2 : ℤ) - 150)
     have hX : 0 ≤ T / 2 ^ ((st.2.2 : ℤ) - 150) := div_nonneg hT hD.le
-    have l := fl_le_mul hX hR h1 hrl
-    have u := mul_le_cl hX hR h2 hrh
+    have l := fl_le_mul hX h1 hrl
+    have u := mul_le_cl hR h2 hrh
     have e : T / 2 ^ ((st.2.2 : ℤ) - 150) * R = T * R / 2 ^ ((st.2.2 : ℤ) - 150) := by ring
     rw [e] at l u
     have IH := chainS_enc hR hrl hrh b (stepS P rLo rHi st) (T * R) (mul_nonneg hT hR)
@@ -322,10 +322,10 @@ theorem lane_enc {P : ℕ} {cLo cHi : List ℕ} {aLo aHi rLo rHi E0 : ℕ} {A ρ
   rw [e]
   constructor
   · have g := geo_le P cLo ρ 1 (pow2 P) j hc.ρ0 zero_le_one (by rw [hP, mul_one]) hc.cl hj
-    exact fl_le_mul (by simpa using pow_nonneg hc.ρ0 j) hY g c1
+    exact fl_le_mul (by simpa using pow_nonneg hc.ρ0 j) g c1
   · have g := le_geo P cHi ρ 1 (pow2 P) j hc.ρ0 zero_le_one (by rw [hP, mul_one]) hc.ch
       (hlen ▸ hj)
-    exact mul_le_cl (by simpa using pow_nonneg hc.ρ0 j) hY g c2
+    exact mul_le_cl hY g c2
 
 theorem checkS_facts {C : SCfg} {cLo cHi : List ℕ} {aLo aHi E0 rLo rHi : ℕ}
     {exc : List (ℕ × ℕ)} {b0 nb : ℕ} (h : checkS C cLo cHi aLo aHi E0 rLo rHi exc b0 nb = true) :
