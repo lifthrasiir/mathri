@@ -40,7 +40,9 @@ def hShell (ker : Binary64 → Binary64 → Binary64) (x y : Binary64) : Binary6
 /-- The context of the kernel: `[wy, wx, y, x]`. -/
 abbrev KCtx : List Ty := [.u64, .u64, .f64, .f64]
 
-/-- The whole program around a kernel in the context `[wy, wx, y, x]`. -/
+/-- The whole program around a kernel in the context `[wy, wx, y, x]`, with underflow (`Flag`) on a
+subnormal result of the kernel: an exact one too (an undeserved underflow, which C's Annex F
+allows), as the kernel need not raise it on an inexact one. -/
 def hShellIR (ker : Exp KCtx .f64) : Exp [.f64, .f64] .f64 :=
   -- [y, x]; wx: [wx, y, x]
   .let_ (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))
@@ -48,7 +50,7 @@ def hShellIR (ker : Exp KCtx .f64) : Exp [.f64, .f64] .f64 :=
   (.let_ (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))
     (.ite (.ult (.or (.iadd (v# 1) (.word 0x10000000000000#64))
         (.iadd (v# 0) (.word 0x10000000000000#64))) (.word 0x8000000000000000#64))
-      ker
+      (.let_ ker (.flag .underflow (v# 0) (v# 0)))
       (.ite (.eq (v# 1) (.word 0x7ff0000000000000#64))
         (.ofBits64 (.word 0x7ff0000000000000#64))
         (.ite (.eq (v# 0) (.word 0x7ff0000000000000#64))
