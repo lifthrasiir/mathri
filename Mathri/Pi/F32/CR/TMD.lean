@@ -105,10 +105,14 @@ def tanpifHard : List (Nat × Nat) := [
 -- END tanpifHard
 ]
 
-/-- **The axiom of `sinpi`**, decided by `tools/tmd_pif.c sinpif`. -/
+/-- **The axiom of `sinpi`**, decided by `tools/tmd_pif.c sinpif`. Its statement is also proved, in
+the kernel, by `Mathri.TMD.sinpif_tmd_proved` (`Mathri.Pi.F32.CR.TMDPi`, in the optional target
+`MathriTMD`). -/
 axiom sinpif_tmd : PifTMD .sin sinpifHard
 
-/-- **The axiom of `cospi`**, decided by `tools/tmd_pif.c cospif`. -/
+/-- **The axiom of `cospi`**, decided by `tools/tmd_pif.c cospif`. Its statement is also proved, in
+the kernel, by `Mathri.TMD.cospif_tmd_proved` (`Mathri.Pi.F32.CR.TMDPi`, in the optional target
+`MathriTMD`). -/
 axiom cospif_tmd : PifTMD .cos cospifHard
 
 /-- **The axiom of `tanpi`**, decided by `tools/tmd_pif.c tanpif`. -/

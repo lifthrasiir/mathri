@@ -31,9 +31,9 @@ The programs keep their own names, `mathri_<func>_<prec>` with `<prec>` the prov
 | **[`sinf`](docs/sinf.md)** | 10.1 / 3.4 | 11.5 / 2.0 | 11.6 / 2.3 | [`sinf_tmd`](Mathri/Sin/F32/CR/TMD.lean#L90) |
 | **[`cosf`](docs/cosf.md)** | 11.0 / 3.7 | 11.5 / 2.2 | 11.6 / 2.2 | [`cosf_tmd`](Mathri/Cos/F32/CR/TMD.lean#L93) |
 | **[`tanf`](docs/tanf.md)** | 13.6 / 3.7 | 16.6 / 5.0 | 15.0 / 2.5 | [`tanf_tmd`](Mathri/Tan/F32/CR/TMD.lean#L124) |
-| **[`sinpif`](docs/pif.md)** | 10.4 / 3.9 | 14.9 / 2.7 | 14.3 / 1.5 | [`sinpif_tmd`](Mathri/Pi/F32/CR/TMD.lean#L109) |
-| **[`cospif`](docs/pif.md)** | 10.5 / 3.9 | 13.5 / 2.8 | 12.1 / 1.5 | [`cospif_tmd`](Mathri/Pi/F32/CR/TMD.lean#L112) |
-| **[`tanpif`](docs/pif.md)** | 11.6 / 3.8 | 17.9 / 2.7 | 17.6 / 2.0 | [`tanpif_tmd`](Mathri/Pi/F32/CR/TMD.lean#L115) |
+| **[`sinpif`](docs/pif.md)** | 10.4 / 3.9 | 14.9 / 2.7 | 14.3 / 1.5 | ([`sinpif_tmd`](Mathri/Pi/F32/CR/TMD.lean#L111)) |
+| **[`cospif`](docs/pif.md)** | 10.5 / 3.9 | 13.5 / 2.8 | 12.1 / 1.5 | ([`cospif_tmd`](Mathri/Pi/F32/CR/TMD.lean#L116)) |
+| **[`tanpif`](docs/pif.md)** | 11.6 / 3.8 | 17.9 / 2.7 | 17.6 / 2.0 | [`tanpif_tmd`](Mathri/Pi/F32/CR/TMD.lean#L119) |
 | **[`exp2f`](docs/exp2f.md)** | 7.9 / 1.1 | 12.5 / 2.3 | 11.9 / 2.0 | ([`exp2f_tmd`](Mathri/Exp2/F32/CR/TMD.lean#L47)) |
 | **[`expf`](docs/expf.md)** | 8.1 / 1.1 | 13.5 / 2.5 | 13.2 / 2.2 | ([`expf_tmd`](Mathri/Exp/F32/CR/TMD.lean#L43)) |
 | **[`log2f`](docs/log2f.md)** | 9.5 / 1.4 | 16.6 / 2.5 | 9.9 / 1.7 | ([`log2f_tmd`](Mathri/Log2/F32/CR/TMD.lean#L44)) |
