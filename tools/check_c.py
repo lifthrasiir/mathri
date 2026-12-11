@@ -11,6 +11,8 @@
   (MATHRI_VEC_NO_BUILTINS) and per-lane code only (MATHRI_VEC_FALLBACK), against each other on a
   sample: every 32-bit constant of the function's C plus and minus 1 (its exception words and
   thresholds), the special words and random words, each among neighbouring and among random words;
+- the exception flags of the scalar function on every word of its domain, against C's Annex F (all
+  but inexact; tests/flags32.c);
 - the rounding-mode guard, and the differential test of the printer;
 - an interval version (p = in): both ends on every word against RD and RU (tests/exhaustive_in.c),
   and both ends in the SPMD, rounding-mode and differential tests (-DMATHRI_TEST_IN);
@@ -59,6 +61,9 @@ TEST_DEF = [('mathri_cosf', '-DMATHRI_TEST_COS'), ('mathri_tanf', '-DMATHRI_TEST
             ('mathri_asinhf', '-DMATHRI_TEST_ASINH'), ('mathri_acoshf', '-DMATHRI_TEST_ACOSH'),
             ('mathri_atanhf', '-DMATHRI_TEST_ATANH')]
 PIF = re.compile(r'mathri_(sin|cos|tan)pif_')
+# The poles of the binary32 functions (tests/flags32.c, POLE): log at ±0, atanh at ±1, tanpi at the
+# odd multiples of 1/2.
+POLES = [('mathri_logf', 1), ('mathri_log2f', 1), ('mathri_atanhf', 2), ('mathri_tanpif', 3)]
 
 
 def table_of(name):
@@ -81,7 +86,7 @@ def main():
     wide = lanes[-1]
     scripts = ['tools/check_c.py', 'tools/checklib.py']
     common_c = c.common(*scripts, 'tests/lanes32.h', 'tests/vec_sinf.c', 'tests/rmode.c',
-                        'tests/reftab.h')
+                        'tests/reftab.h', 'tests/flags32.c', 'tests/pool.h')
     common_d = c.common(*scripts, 'tests/diff_sinf.c', 'tests/DiffEval.lean')
     rows = [r for r in c.manifest('manifest.txt', 4) if not (c.nofma and r[3] == 'fma')]
     only = os.environ.get('ONLY')
@@ -146,6 +151,16 @@ def main():
                        'tests/vec_sinf.c', c.lib(o), '-lpthread')
                 say(f'{o}: ', end='')
                 c.run_exe(f'vec_{name}', c.ncpu, words, nrandom)
+
+        # Exception flags (C's Annex F, all but inexact): the scalar function on every word of its
+        # domain (an interval version has none: it is not a C function).
+        if not ival:
+            pole = next((k for pre, k in POLES if name.startswith(pre)), 0)
+            c.link(f'flags_{name}', POSIX, f'-DFN={c.impl(name)}', f'-DREFTAB="{tab}"',
+                   f'-DPOLE={pole}', f'-DM={0 if M == "full" else M}', '-Itests', c.inc,
+                   'tests/flags32.c', c.lib(), '-lm', '-lpthread')
+            say('flags: ', end='')
+            c.run_exe(f'flags_{name}', c.ncpu)
 
         # Rounding modes: in RU, RD and RZ the function and its SPMD versions give the RN bits.
         # A function without its guard differs on most inexact results, so a few thousand words would show it.

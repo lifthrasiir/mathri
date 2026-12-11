@@ -79,6 +79,7 @@ def Exp.rename : {Γ Δ : List Ty} → {t : Ty} → Ren Γ Δ → Exp Γ t → E
   | _, _, _, r, @Exp.unpack _ ts _ e body => .unpack (e.rename r) (body.rename (r.extL ts))
   | _, _, _, r, .call name hint body args => .call name hint body (args.rename r)
   | _, _, _, r, .fail args => .fail (args.rename r)
+  | _, _, _, r, .flag k a e => .flag k (a.rename r) (e.rename r)
 
 /-- Room for one more binding at variable 0. -/
 def Exp.lift {Γ : List Ty} {s t : Ty} (e : Exp Γ t) : Exp (s :: Γ) t := e.rename Var.succ
@@ -148,6 +149,10 @@ theorem Exp.rename_evalP (pool : Nat → Binary32) {Γ : List Ty} {t : Ty} (e : 
     intro _ r ρ σ h
     dsimp only [Exp.rename, Exp.evalP]
     rw [iha r ρ σ h]
+  | flag k a e _ ihe =>
+    intro _ r ρ σ h
+    dsimp only [Exp.rename, Exp.evalP]
+    rw [ihe r ρ σ h]
 
 theorem Exp.lift_evalP (pool : Nat → Binary32) {Γ : List Ty} {s t : Ty} (e : Exp Γ t)
     (x : s.denote) (ρ : Env Γ) : (e.lift (s := s)).evalP pool (.cons x ρ) = e.evalP pool ρ :=

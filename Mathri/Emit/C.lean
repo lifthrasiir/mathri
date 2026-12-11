@@ -15,7 +15,9 @@ Build contract, enforced by the prelude where C can see it:
 * round-to-nearest-even while the program runs: with `MATHRI_RM_GUARD` (the default) each public
   function checks the mode on entry (FPCR on AArch64, one probe addition on x86) and in any other
   mode runs itself again in round-to-nearest and restores the mode (`guarded`); without it the
-  caller must stay in round-to-nearest. The exception flags are left unspecified.
+  caller must stay in round-to-nearest.
+* exception flags: the operations raise what IEEE 754 says of them, and `flag` raises the rest that
+  C's Annex F asks for (`mathri_flag_*`); inexact is left unspecified (the guard raises it on x86).
 
 * `int` of 32 bits (`#error` otherwise), so `uint32_t` arithmetic is not promoted to a signed type
   and wraps modulo `2^32`, and a literal below `2^32` is an `int` or `unsigned int` of 32 bits (see
@@ -44,6 +46,12 @@ array at the top of the function (`f32K`). A conditional in tail position become
 each arm; elsewhere it is `?:` when its arms are names, literals or calls of one argument, and
 otherwise `if`/`else` assigning a local, so that only the arm taken does its work (every node is pure, so the choice
 changes the work done, not the result).
+
+`flag k a e` is a statement `mathri_flag_K_f(a);` (`_d` for binary64) before the statements of `e`, so a
+conditional with it in an arm is an `if`/`else`, and it runs only in the arm taken. Its operation
+goes between empty `asm` statements, so that the compiler neither folds it on a constant `a` nor
+drops its unused result. It runs where its value is printed: a `let` whose variable no code reads
+drops it with the rest.
 
 `fail` is a call of `mathri_fail` (prelude), which prints the public function that was called and
 its arguments on `stderr`, asks for a report, and calls `exit(1)`. Its name comes from the caller:
@@ -457,6 +465,7 @@ def uses {Γ : List Ty} {t : Ty} : Exp Γ t → Nat → Bool
   | .trunc a, n | .table _ a, n | .cvt a, n | .ext a, n | .rnd a, n | .bits64 a, n
   | .ofBits64 a, n | .cvt64 a, n | .neg64 a, n | .sqrt a, n | .sqrt64 a, n
   | .opq64 a, n => uses a n
+  | .flag _ a e, n => uses a n || uses e n
   | .let_ e body, n => uses e n || uses body (n + 1)
   | .tnil, _ => false
   | .tcons a b, n => uses a n || uses b n
@@ -633,6 +642,18 @@ def exprE (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List CE) �
     let (s1, a) ← exprE none a ns
     let a ← one a
     return (s1, [{ s := s!"mathri_opq64({a.s})" }])
+  | @Exp.flag _ s _ k a e, ns => do
+    let suf ← match s with
+      | .f32 => pure "f"
+      | .f64 => pure "d"
+      | _ => throw "flag: an argument that is not a float"
+    let name := match k with
+      | .invalid => "invalid" | .divByZero => "divbyzero" | .overflow => "overflow"
+      | .underflow => "underflow"
+    let (s1, a) ← exprE none a ns
+    let a ← one a
+    let (s2, r) ← finE mode (← exprE mode e ns)
+    return (s1 ++ #[s!"mathri_flag_{name}_{suf}({a.s});"] ++ s2, r)
   | .ext a, ns => do
     let (s1, a) ← exprE none a ns
     let a ← one a
@@ -1068,6 +1089,45 @@ static inline __attribute__((always_inline)) double mathri_opq64(double a) {
 #endif
   return a;
 }
+
+/* Exception flags (IR `flag`): the operation on a runs for the flag it raises and its result is
+   dropped. (a - a) * inf raises invalid on any a but a NaN, 1 / a divide-by-zero on a zero, a * a
+   overflow on a large a, a * (1 - 2^-24) (binary64: 1 - 2^-53) underflow on a nonzero subnormal a
+   and on the least normal (an undeserved underflow, which Annex F allows), and on no other: the
+   product of a subnormal is inexact and stays subnormal, that of the least normal is exact only in
+   a wider exponent range, and that of a larger normal is normal. (1 + 2^-23 would miss the
+   largest subnormal, whose product rounds to the least normal.) An
+   empty asm makes a opaque, so that the compiler does not fold the operation on a constant, and
+   another takes its result, so that it is not removed: one instruction, with no memory access
+   (elsewhere, volatile accesses). */
+#if defined(__x86_64__) || (defined(__i386__) && defined(__SSE2__))
+#define MATHRI_FLAG_REG \"x\"
+#elif defined(__aarch64__)
+#define MATHRI_FLAG_REG \"w\"
+#endif
+#ifdef MATHRI_FLAG_REG
+#define MATHRI_FLAG(name, T, op) \\
+  static inline __attribute__((always_inline, unused)) void name(T b) { \\
+    __asm__(\"\" : \"+\" MATHRI_FLAG_REG(b)); \\
+    const T v = op; \\
+    __asm__ volatile(\"\" : : MATHRI_FLAG_REG(v)); \\
+  }
+#else
+#define MATHRI_FLAG(name, T, op) \\
+  static inline __attribute__((always_inline, unused)) void name(T a) { \\
+    volatile T v = a; \\
+    const T b = v; \\
+    v = op; \\
+  }
+#endif
+MATHRI_FLAG(mathri_flag_invalid_f, float, (b - b) * __builtin_inff())
+MATHRI_FLAG(mathri_flag_divbyzero_f, float, 1.0f / b)
+MATHRI_FLAG(mathri_flag_overflow_f, float, b * b)
+MATHRI_FLAG(mathri_flag_underflow_f, float, b * 0x1.fffffep-1f)
+MATHRI_FLAG(mathri_flag_invalid_d, double, (b - b) * __builtin_inf())
+MATHRI_FLAG(mathri_flag_divbyzero_d, double, 1.0 / b)
+MATHRI_FLAG(mathri_flag_overflow_d, double, b * b)
+MATHRI_FLAG(mathri_flag_underflow_d, double, b * 0x1.fffffffffffffp-1)
 
 /* The square root, IEEE 754 squareRoot: one instruction, never a call of the library's sqrt, which
    __builtin_sqrt keeps for negative inputs unless errno is off. */

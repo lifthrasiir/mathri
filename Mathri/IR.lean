@@ -44,6 +44,7 @@ What the printer must keep in step with `eval` (the C side of each node):
 | `sqrt`    | IEEE 754 squareRoot, nearest-even    | the square root instruction (see `Emit.C`)        |
 | `sqrt64`  | IEEE 754 binary64 squareRoot, nearest-even | the same on `double`                        |
 | `opq64`   | its argument                         | the argument through an empty `asm` (scalar C), so that the compiler does not pack independent scalar lines into vectors |
+| `flag k a e` | `e`                                | a statement raising the exception flag `k` by an operation on `a` (scalar C; see `Flag`), then `e` |
 | `tnil`, `tcons` | a tuple                        | its components, kept as separate values           |
 | `unpack`  | binding a tuple's components         | a `const` local per component                     |
 | `call`    | the body on the arguments            | a `static` function (a `struct` for a tuple result), printed once, with its inlining hint |
@@ -54,6 +55,12 @@ correctly rounded function whose rounding test fails beyond its proved error), a
 whether a run reaches it: conditionals are lazy, everything else strict, as in the C. A program's
 theorem then holds of every run that does not fail, and a separate theorem (on an axiom) says that
 no run fails.
+
+`flag` is the one node with an effect the meaning leaves out: FloatLib has no exception flags. A
+program raises with it the flags C's Annex F asks of the function where its value is not computed
+by the operation that would raise them (a constant NaN, infinity or zero, an input returned as it
+is); the printed C raises the flag in the arm that reaches the node, and `tests/flags32.c` checks
+the flags of every input word. The SPMD versions leave their flags unspecified and print `e` only.
 
 Tuples and functions organize the printed C: `call` means its body inlined, so a proof sees through
 it, and the printer keeps every tuple as separate scalars, outside a function's result.
@@ -145,6 +152,19 @@ inductive Var : List Ty → Ty → Type where
   | zero {Γ : List Ty} {t : Ty} : Var (t :: Γ) t
   | succ {Γ : List Ty} {s t : Ty} : Var Γ t → Var (s :: Γ) t
 
+/-- An IEEE 754 exception flag (`flag`), and the operation on the node's argument `a` that raises it
+in the C: `invalid` by `(a - a) · ∞` (on any `a` but a NaN: the input of a function, where it gives
+a NaN), `divByZero` by `1 / a` (on a zero), `overflow` by
+`a * a` (on a large `a`), `underflow` by `a · (1 - 2^-24)` (binary64: `1 - 2^-53`; on a nonzero
+subnormal `a` and on `±2^-126`, an undeserved underflow that C's Annex F allows, and on no other).
+Each raises nothing else but inexact, and on a quiet NaN nothing. -/
+inductive Flag where
+  | invalid
+  | divByZero
+  | overflow
+  | underflow
+  deriving Repr, DecidableEq
+
 /-- How the printer should treat a function: inline it always (`hot`), never and as rarely run
 (`cold`), or leave it to the C compiler (`dontCare`). Only the C differs. -/
 inductive Inline where
@@ -221,6 +241,9 @@ inductive Exp : List Ty → Ty → Type where
   vectorizer packs independent lines of a scalar program (e.g. `α·M + β·m` for four pairs) into
   vectors, whose lane moves can double the latency. -/
   | opq64 {Γ : List Ty} (a : Exp Γ .f64) : Exp Γ .f64
+  /-- `e`, raising the exception flag `k` in the C by an operation on `a` (binary32 or binary64;
+  see `Flag`). -/
+  | flag {Γ : List Ty} {s t : Ty} (k : Flag) (a : Exp Γ s) (e : Exp Γ t) : Exp Γ t
   /-- The empty tuple. -/
   | tnil {Γ : List Ty} : Exp Γ (.tup [])
   /-- A tuple from its first component and the rest. -/
@@ -257,7 +280,7 @@ def Exp.hasFma {Γ : List Ty} {t : Ty} : Exp Γ t → Bool
   | .add a b | .sub a b | .mul a b | .div a b | .xor a b | .and a b | .or a b | .iadd a b | .isub a b
   | .imul a b | .shlv a b | .shrv a b | .ult a b | .eq a b | .lt a b | .lt64 a b | .add64 a b
   | .sub64 a b | .mul64 a b | .div64 a b | .tcons a b | .let_ a b | .unpack a b
-  | .call _ _ a b => a.hasFma || b.hasFma
+  | .call _ _ a b | .flag _ a b => a.hasFma || b.hasFma
   | .ite c a b => c.hasFma || a.hasFma || b.hasFma
   | .neg a | .abs a | .bits a | .ofBits a | .shl a _ | .shr a _ | .zext a | .trunc a | .table _ a
   | .cvt a | .ext a | .rnd a | .bits64 a | .ofBits64 a | .cvt64 a | .neg64 a | .sqrt a
@@ -270,7 +293,7 @@ def Exp.hasFail {Γ : List Ty} {t : Ty} : Exp Γ t → Bool
   | .add a b | .sub a b | .mul a b | .div a b | .xor a b | .and a b | .or a b | .iadd a b | .isub a b
   | .imul a b | .shlv a b | .shrv a b | .ult a b | .eq a b | .lt a b | .lt64 a b | .add64 a b
   | .sub64 a b | .mul64 a b | .div64 a b | .tcons a b | .let_ a b | .unpack a b
-  | .call _ _ a b => a.hasFail || b.hasFail
+  | .call _ _ a b | .flag _ a b => a.hasFail || b.hasFail
   | .fma a b c | .fma64 a b c | .ite a b c => a.hasFail || b.hasFail || c.hasFail
   | .neg a | .abs a | .bits a | .ofBits a | .shl a _ | .shr a _ | .zext a | .trunc a | .table _ a
   | .cvt a | .ext a | .rnd a | .bits64 a | .ofBits64 a | .cvt64 a | .neg64 a | .sqrt a
@@ -350,6 +373,7 @@ def Exp.evalP (pool : Nat → Binary32) {Γ : List Ty} {t : Ty} : Exp Γ t → E
   | .sqrt a, ρ => ExecFloat.Binary.sqrt (a.evalP pool ρ : Binary32)
   | .sqrt64 a, ρ => ExecFloat.Binary.sqrt (a.evalP pool ρ : Binary64)
   | .opq64 a, ρ => a.evalP pool ρ
+  | .flag _ _ e, ρ => e.evalP pool ρ
   | .tnil, _ => ()
   | .tcons a b, ρ => (a.evalP pool ρ, b.evalP pool ρ)
   | .unpack e body, ρ => body.evalP pool (Env.pushT (e.evalP pool ρ) ρ)
@@ -364,7 +388,7 @@ def Exp.failsP (pool : Nat → Binary32) {Γ : List Ty} {t : Ty} : Exp Γ t → 
   | .add a b, ρ | .sub a b, ρ | .mul a b, ρ | .div a b, ρ | .xor a b, ρ | .and a b, ρ | .or a b, ρ
   | .iadd a b, ρ | .isub a b, ρ | .imul a b, ρ | .shlv a b, ρ | .shrv a b, ρ | .ult a b, ρ
   | .eq a b, ρ | .lt a b, ρ | .lt64 a b, ρ | .add64 a b, ρ | .sub64 a b, ρ | .mul64 a b, ρ
-  | .div64 a b, ρ | .tcons a b, ρ =>
+  | .div64 a b, ρ | .tcons a b, ρ | .flag _ a b, ρ =>
       a.failsP pool ρ || b.failsP pool ρ
   | .fma a b c, ρ | .fma64 a b c, ρ => a.failsP pool ρ || b.failsP pool ρ || c.failsP pool ρ
   | .ite c a b, ρ => c.failsP pool ρ || (if c.evalP pool ρ then a.failsP pool ρ else b.failsP pool ρ)

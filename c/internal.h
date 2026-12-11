@@ -197,6 +197,45 @@ static inline __attribute__((always_inline)) double mathri_opq64(double a) {
   return a;
 }
 
+/* Exception flags (IR `flag`): the operation on a runs for the flag it raises and its result is
+   dropped. (a - a) * inf raises invalid on any a but a NaN, 1 / a divide-by-zero on a zero, a * a
+   overflow on a large a, a * (1 - 2^-24) (binary64: 1 - 2^-53) underflow on a nonzero subnormal a
+   and on the least normal (an undeserved underflow, which Annex F allows), and on no other: the
+   product of a subnormal is inexact and stays subnormal, that of the least normal is exact only in
+   a wider exponent range, and that of a larger normal is normal. (1 + 2^-23 would miss the
+   largest subnormal, whose product rounds to the least normal.) An
+   empty asm makes a opaque, so that the compiler does not fold the operation on a constant, and
+   another takes its result, so that it is not removed: one instruction, with no memory access
+   (elsewhere, volatile accesses). */
+#if defined(__x86_64__) || (defined(__i386__) && defined(__SSE2__))
+#define MATHRI_FLAG_REG "x"
+#elif defined(__aarch64__)
+#define MATHRI_FLAG_REG "w"
+#endif
+#ifdef MATHRI_FLAG_REG
+#define MATHRI_FLAG(name, T, op) \
+  static inline __attribute__((always_inline, unused)) void name(T b) { \
+    __asm__("" : "+" MATHRI_FLAG_REG(b)); \
+    const T v = op; \
+    __asm__ volatile("" : : MATHRI_FLAG_REG(v)); \
+  }
+#else
+#define MATHRI_FLAG(name, T, op) \
+  static inline __attribute__((always_inline, unused)) void name(T a) { \
+    volatile T v = a; \
+    const T b = v; \
+    v = op; \
+  }
+#endif
+MATHRI_FLAG(mathri_flag_invalid_f, float, (b - b) * __builtin_inff())
+MATHRI_FLAG(mathri_flag_divbyzero_f, float, 1.0f / b)
+MATHRI_FLAG(mathri_flag_overflow_f, float, b * b)
+MATHRI_FLAG(mathri_flag_underflow_f, float, b * 0x1.fffffep-1f)
+MATHRI_FLAG(mathri_flag_invalid_d, double, (b - b) * __builtin_inf())
+MATHRI_FLAG(mathri_flag_divbyzero_d, double, 1.0 / b)
+MATHRI_FLAG(mathri_flag_overflow_d, double, b * b)
+MATHRI_FLAG(mathri_flag_underflow_d, double, b * 0x1.fffffffffffffp-1)
+
 /* The square root, IEEE 754 squareRoot: one instruction, never a call of the library's sqrt, which
    __builtin_sqrt keeps for negative inputs unless errno is off. */
 #if defined(__NO_MATH_ERRNO__)

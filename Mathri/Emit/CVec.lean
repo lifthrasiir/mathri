@@ -16,6 +16,7 @@ Every value of type `t` becomes a vector of the layer, `mv_f32xL`, `mv_f64xL`, `
 | `+ - *`, `fma`, bits | `add`, `sub`, `mul`, `fma`, `and`, `or`, `xor`, `neg`, `abs`        |
 | `sqrt`, `sqrt64`  | `sqrt`                                                                 |
 | `opq64`           | its argument (no barrier: the vectors are explicit)                     |
+| `flag k a e`      | `e`: the SPMD versions leave the exception flags unspecified            |
 | `imul` of words   | `mulw` where both factors are below `2^32`, `mulh` where the first is (by `bound`), else `mul` |
 | `bits`, `ofBits`… | `bits`, `ofbits`: the same bits                                        |
 | `shl`, `shr`      | `shl`, `shr` by the constant                                           |
@@ -226,6 +227,7 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
   | .sqrt a, ns => un "sqrt" .f32 a ns
   | .sqrt64 a, ns => un "sqrt" .f64 a ns
   | .opq64 a, ns => expr L act a ns
+  | .flag _ _ e, ns => expr L act e ns  -- in a called function's body (`dropFlags`)
   | .fail _, _ => throw "fail outside a cold function: only the scalar code of a cold call, run on the lanes that take it, may fail"
   | .abs a, ns => un "abs" .f32 a ns
   | .bits a, ns => un "bits" .f32 a ns
@@ -872,7 +874,7 @@ static inline __attribute__((unused, always_inline)) {t} mv_gather_u{w}x{L}(cons
 
 /-- The results of the interval versions (`mathri_<f>_in`): a pair `lo`, `hi`, of scalars or of
 vectors (`mathri_f32x4_in` holds the four `lo` in one vector and the four `hi` in another). Printed
-in `mathri.c` and in `mathri.h`, once. -/
+in `mathri.h`, once. -/
 def inTypes : String := Id.run do
   let mut out := "#ifndef MATHRI_IN_TYPES
 #define MATHRI_IN_TYPES 1
@@ -896,6 +898,64 @@ def headerTypes : String := Id.run do
     out := out ++ s!"typedef double mathri_f64x{L} __attribute__((vector_size({8 * L})));\n"
   return out
 
+/-- The expression without its `flag` nodes, outside the bodies of the functions it calls (which
+the scalar printer shares by name): the SPMD versions leave the exception flags unspecified, and
+the analyses here (`cheap`, `chain`, `bound`, `mwidth`) see the program as it is without them. -/
+partial def dropFlags {Γ : List Ty} {t : Ty} : Exp Γ t → Exp Γ t
+  | .flag _ _ e => dropFlags e
+  | .var i => .var i
+  | .f32 w => .f32 w
+  | .word w => .word w
+  | .f64 w => .f64 w
+  | .add a b => .add (dropFlags a) (dropFlags b)
+  | .sub a b => .sub (dropFlags a) (dropFlags b)
+  | .mul a b => .mul (dropFlags a) (dropFlags b)
+  | .div a b => .div (dropFlags a) (dropFlags b)
+  | .fma a b c => .fma (dropFlags a) (dropFlags b) (dropFlags c)
+  | .neg a => .neg (dropFlags a)
+  | .abs a => .abs (dropFlags a)
+  | .bits a => .bits (dropFlags a)
+  | .ofBits a => .ofBits (dropFlags a)
+  | .xor a b => .xor (dropFlags a) (dropFlags b)
+  | .and a b => .and (dropFlags a) (dropFlags b)
+  | .or a b => .or (dropFlags a) (dropFlags b)
+  | .iadd a b => .iadd (dropFlags a) (dropFlags b)
+  | .isub a b => .isub (dropFlags a) (dropFlags b)
+  | .imul a b => .imul (dropFlags a) (dropFlags b)
+  | .shl a k => .shl (dropFlags a) k
+  | .shr a k => .shr (dropFlags a) k
+  | .shlv a b => .shlv (dropFlags a) (dropFlags b)
+  | .shrv a b => .shrv (dropFlags a) (dropFlags b)
+  | .ult a b => .ult (dropFlags a) (dropFlags b)
+  | .eq a b => .eq (dropFlags a) (dropFlags b)
+  | .zext a => .zext (dropFlags a)
+  | .trunc a => .trunc (dropFlags a)
+  | .table ws i => .table ws (dropFlags i)
+  | .cvt a => .cvt (dropFlags a)
+  | .lt a b => .lt (dropFlags a) (dropFlags b)
+  | .lt64 a b => .lt64 (dropFlags a) (dropFlags b)
+  | .ite c a b => .ite (dropFlags c) (dropFlags a) (dropFlags b)
+  | .let_ e body => .let_ (dropFlags e) (dropFlags body)
+  | .add64 a b => .add64 (dropFlags a) (dropFlags b)
+  | .sub64 a b => .sub64 (dropFlags a) (dropFlags b)
+  | .mul64 a b => .mul64 (dropFlags a) (dropFlags b)
+  | .div64 a b => .div64 (dropFlags a) (dropFlags b)
+  | .ext a => .ext (dropFlags a)
+  | .rnd a => .rnd (dropFlags a)
+  | .bits64 a => .bits64 (dropFlags a)
+  | .ofBits64 a => .ofBits64 (dropFlags a)
+  | .cvt64 a => .cvt64 (dropFlags a)
+  | .fma64 a b c => .fma64 (dropFlags a) (dropFlags b) (dropFlags c)
+  | .neg64 a => .neg64 (dropFlags a)
+  | .sqrt a => .sqrt (dropFlags a)
+  | .sqrt64 a => .sqrt64 (dropFlags a)
+  | .opq64 a => .opq64 (dropFlags a)
+  | .tnil => .tnil
+  | .tcons a b => .tcons (dropFlags a) (dropFlags b)
+  | .unpack e body => .unpack (dropFlags e) (dropFlags body)
+  | .call name hint body args => .call name hint body (dropFlags args)
+  | .fail args => .fail (dropFlags args)
+
 /-- The definition of a public vector function `rty name(rty x, …)` on `L` lanes of the
 parameters `ps`, behind the rounding-mode guard (`guarded`), whose arguments and result are of type
 `t` (`f32` or `f64`), preceded by the functions it calls that `funs` does not hold yet. The body's
@@ -905,7 +965,7 @@ def defn {Γ : List Ty} {t : Ty} (L : Nat) (rty name : String) (ps : List String
     (funs : Funs) (aty : String := rty) : Except String (Printed × Funs) := do
   let et := match t with | .tup (u :: _) => u | u => u
   let e ← elem et
-  let ((lines, r), st) ← (expr L none body (ps.reverse.map fun p => [p ++ "v"])).run { funs }
+  let ((lines, r), st) ← (expr L none (dropFlags body) (ps.reverse.map fun p => [p ++ "v"])).run { funs }
   let ret ← match t with
     | .tup _ => pure s!"return ({rty})\{ {", ".intercalate (r.map (s!"mv_out_{e}x{L}(" ++ · ++ ")"))} };"
     | _ => do let x ← (one r).run' st; pure s!"return mv_out_{e}x{L}({x});"

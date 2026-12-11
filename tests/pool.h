@@ -24,7 +24,7 @@ typedef struct {
   pthread_mutex_t mu;
 } pool_t;
 
-static void *pool_worker(void *arg) {
+static inline void *pool_worker(void *arg) {
   pool_t *p = arg;
   for (;;) {
     pthread_mutex_lock(&p->mu);
@@ -35,7 +35,7 @@ static void *pool_worker(void *arg) {
   }
 }
 
-static void pool_run(void *jobs, size_t size, int njobs, int threads, void *(*fn)(void *)) {
+static inline void pool_run(void *jobs, size_t size, int njobs, int threads, void *(*fn)(void *)) {
   pool_t p = {.jobs = jobs, .size = size, .njobs = njobs, .next = 0, .fn = fn};
   pthread_mutex_init(&p.mu, NULL);
   if (threads > njobs) threads = njobs;
@@ -47,7 +47,7 @@ static void pool_run(void *jobs, size_t size, int njobs, int threads, void *(*fn
   pthread_mutex_destroy(&p.mu);
 }
 
-static uint64_t pool_share(uint64_t n, int i, int njobs) {
+static inline uint64_t pool_share(uint64_t n, int i, int njobs) {
   return n * (uint64_t)(i + 1) / (uint64_t)njobs - n * (uint64_t)i / (uint64_t)njobs;
 }
 
