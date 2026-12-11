@@ -1,7 +1,7 @@
 /* The tables of README.md and docs/: latency (ns per call, each input depending on the previous
  * result) and throughput (ns per element) of every scalar and SPMD function and of the system libm,
  * on |x| <= pi/2 (log2 and log: on |x|; asin, acos and atanh: on |x| <= 1; acosh: on 1 + |x|; hypotf,
- * hypot and atan2f: on |x|, |y| <= 1, the latency chained through the first argument). Needs every
+ * hypot, atan2f and atan2: on |x|, |y| <= 1, the latency chained through the first argument). Needs every
  * vector width: AArch64, or x86 with AVX-512F. With -DMATHRI_NO_FMA it times the FMA-free programs,
  * leaving out the functions that need FMA. An argument times only the functions whose names contain
  * it (e.g. `bench_table hypot`). An interval version (`_in`) stores both ends, its latency chained
@@ -124,7 +124,7 @@ int main(int argc, char **argv){
   S32(asinf); S32(acosf); S64(asin); S64(acos); S32(atanhf); S64(atanh);
   impls(2);
   srand(2); for(int i=0;i<N;i++){ fj[i]=2.0f*rand()/(float)RAND_MAX-1.0f; dj[i]=2.0*rand()/(double)RAND_MAX-1.0;}
-  S32N2(hypotf,"hypotf"); S64N2(hypot,"hypot"); S32N2(atan2f,"atan2f");
+  S32N2(hypotf,"hypotf"); S64N2(hypot,"hypot"); S32N2(atan2f,"atan2f"); S64N2(atan2,"atan2");
   impls(3);
   for(int i=0;i<N;i++){ fi[i]=1.0f+0x1.921fb6p0f*fabsf(fi[i]); di[i]=1.0+0x1.921fb54442d18p0*fabs(di[i]); }
   S32(acoshf); S64(acosh);
