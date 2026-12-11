@@ -262,4 +262,21 @@ theorem rnd_inf {a : Binary64} (ha : Fin64 a)
   rw [ho, hneg]
   decide
 
+/-- `rnd` keeps the sign of a positive value: the word has its sign bit clear, even on `+0` and
+`+∞`. -/
+theorem rnd_bits_pos {a : Binary64} (ha : Fin64 a) (h0 : 0 < val a) :
+    ExecFloat.Binary.toNatBits (rndF a) < 2 ^ 31 := by
+  obtain ⟨d, hd, hc⟩ := rnd_eq (ExecFloat.Binary.toModel a) ha
+  have hneg : d.negative = false := dyadic_neg_false d (by rw [hd]; exact h0)
+  have hs : Model.signBit (ExecFloat.Binary.toModel (rndF a)) = false :=
+    (congrArg Model.signBit (ExecFloat.Binary.toModel_ofModel _)).trans
+      (by rw [hc]; exact (Model.signBit_roundDyadic (by decide) d).trans hneg)
+  obtain ⟨hsb, -, -⟩ := F32.fields_of_word (ExecFloat.Binary.toModel (rndF a))
+  have h2 := hsb.symm.trans hs
+  simp only [decide_eq_false_iff_not] at h2
+  have h3 : ¬ (ExecFloat.Binary.toNatBits (rndF a) / 2 ^ 31 = 1) := h2
+  have h4 : ExecFloat.Binary.toNatBits (rndF a) < 2 ^ 32 :=
+    (ExecFloat.Binary.toModel (rndF a)).toNatBits_lt_two_pow
+  omega
+
 end Mathri.F64

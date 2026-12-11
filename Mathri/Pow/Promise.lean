@@ -1,0 +1,83 @@
+/-
+The `powf`, `powrf` families (`Mathri.Promise`).
+-/
+import Mathri.Pow.Spec
+import Mathri.Promise
+
+namespace Mathri.Pow
+
+open FloatLib.Floats
+
+/-- Within `2^m` ulp is within `2^n` ulp for `m ≤ n`, `±∞` included. -/
+theorem Close32.mono {z : Binary32} {r : ℝ} {m n : ℤ} (h : Close32 z r m) (hmn : m ≤ n) :
+    Close32 z r n := by
+  have hu : 0 ≤ F32.ulp r := by
+    obtain ⟨c, -, hc, -⟩ := F32.ulp_spec r
+    exact hc ▸ (zpow_pos (by norm_num) c).le
+  have hp : (2 : ℝ) ^ m * F32.ulp r ≤ 2 ^ n * F32.ulp r :=
+    mul_le_mul_of_nonneg_right (zpow_le_zpow_right₀ (by norm_num) hmn) hu
+  rcases h with h | ⟨hz, hb⟩
+  · exact Or.inl (F32.close_mono h hmn)
+  · exact Or.inr ⟨hz, by linarith⟩
+
+/-- Correct rounding is within `2^n` ulp for `n ≥ 0`, `±∞` included. -/
+theorem RN32.close {z : Binary32} {r : ℝ} (h : RN32 z r) {n : ℤ} (hn : 0 ≤ n) : Close32 z r n := by
+  by_cases hr : |r| < ovf32
+  · exact Or.inl (F32.close_of_rn (h.1 hr) hn)
+  · refine Or.inr ⟨h.2 (not_lt.1 hr), ?_⟩
+    have hu : 0 ≤ 2 ^ n * F32.ulp r := by
+      obtain ⟨c, -, hc, -⟩ := F32.ulp_spec r
+      exact mul_nonneg (by positivity) (hc ▸ (zpow_pos (by norm_num) c).le)
+    have : max32 < ovf32 := by rw [max32_def, ovf32_def]; norm_num
+    linarith [not_lt.1 hr]
+
+/-- The promise of `mathri_powf_<acc>`. -/
+def powfPromise (f : IR.Fn2) : Acc → Prop
+  | .cr => PowSpec32CR f.run
+  | .p n => PowSpec32 f.run n
+
+theorem powfPromise_weaken {f : IR.Fn2} :
+    ∀ {a b : Acc}, powfPromise f a → a.le b → powfPromise f b
+  | .cr, .cr, h, _ => h
+  | .cr, .p _, h, hn => ⟨fun x y hd => (h.1 x y hd).close hn, h.2⟩
+  | .p _, .p _, h, hmn => ⟨fun x y hd => (h.1 x y hd).mono hmn, h.2⟩
+  | .p _, .cr, _, h => h.elim
+
+def powf : Family IR.Fn2 where
+  name := "powf"
+  progs := .f32x2
+  promise := powfPromise
+  weaken := powfPromise_weaken
+  doc := "for finite binary32 x != 0 and y with x > 0 or y an integer, mathri_powf_pN(x, y) is
+   within 2^N ulp of x^y, or +-inf where a value within 2^N ulp of x^y is beyond the largest finite
+   binary32, and mathri_powf_cr(x, y) is x^y correctly rounded to nearest-even (+-inf from the
+   overflow threshold up); zeros, infinities, NaN and x < 0 with y not an integer follow ISO C
+   Annex F."
+
+def ofPowf (c : CertifiedPowf) : Impl powf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
+
+/-- The promise of `mathri_powrf_<acc>`. -/
+def powrfPromise (f : IR.Fn2) : Acc → Prop
+  | .cr => PowrSpec32CR f.run
+  | .p n => PowrSpec32 f.run n
+
+theorem powrfPromise_weaken {f : IR.Fn2} :
+    ∀ {a b : Acc}, powrfPromise f a → a.le b → powrfPromise f b
+  | .cr, .cr, h, _ => h
+  | .cr, .p _, h, hn => ⟨fun x y hd => (h.1 x y hd).close hn, h.2⟩
+  | .p _, .p _, h, hmn => ⟨fun x y hd => (h.1 x y hd).mono hmn, h.2⟩
+  | .p _, .cr, _, h => h.elim
+
+def powrf : Family IR.Fn2 where
+  name := "powrf"
+  progs := .f32x2
+  promise := powrfPromise
+  weaken := powrfPromise_weaken
+  doc := "for finite binary32 x > 0 and y, mathri_powrf_pN(x, y) is within 2^N ulp of x^y =
+   e^(y log x), or +inf where a value within 2^N ulp of x^y is beyond the largest finite binary32,
+   and mathri_powrf_cr(x, y) is x^y correctly rounded to nearest-even (+inf from the overflow
+   threshold up); zeros, infinities, NaN and x < 0 follow ISO C Annex F (F.10.4.7)."
+
+def ofPowrf (c : CertifiedPowrf) : Impl powrf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
+
+end Mathri.Pow

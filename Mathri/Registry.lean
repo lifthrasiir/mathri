@@ -86,6 +86,8 @@ import Mathri.Log.Promise
 import Mathri.Hypot.Promise
 import Mathri.Atan2.Promise
 import Mathri.Atan2.F32.Inst
+import Mathri.Pow.Promise
+import Mathri.Pow.F32.Inst
 import Mathri.Hypot.F32.CR.Gen
 import Mathri.Hypot.F32.IN.Gen
 import Mathri.Exp.F32.IN.Gen
@@ -210,6 +212,18 @@ def asinf : Fam where
 def acosf : Fam where
   F := Atan.acosf
   ladder := [sole Atan.ofAcosf Atan.F32.Inst.acosf_p0, sole Atan.ofAcosfCR Atan.F32.Inst.acosf_cr]
+
+/-- `powf` and `powrf`: no correctly rounded program yet, so no public names; the faithful
+programs are work versions. -/
+def powf : Fam where
+  F := Pow.powf
+  ladder := []
+  work := [sole Pow.ofPowf Pow.F32.Inst.powf_p0]
+
+def powrf : Fam where
+  F := Pow.powrf
+  ladder := []
+  work := [sole Pow.ofPowrf Pow.F32.Inst.powrf_p0]
 
 def atan2f : Fam where
   F := Atan2.atan2f
@@ -382,7 +396,7 @@ def atanh : Fam where
 /-- Every family, in the order of the C. -/
 def fams : List Fam :=
   [sinf, cosf, tanf, sinpif, cospif, tanpif, exp2f, expf, log2f, logf, hypotf, atanf, asinf, acosf,
-   atan2f, sinhf, coshf, tanhf, asinhf, acoshf, atanhf,
+   atan2f, sinhf, coshf, tanhf, asinhf, acoshf, atanhf, powf, powrf,
    sin, cos, tan, sinpi, cospi, tanpi, exp2, exp, log2, log, hypot, atan, asin, acos,
    atan2, sinh, cosh, tanh, asinh, acosh, atanh]
 

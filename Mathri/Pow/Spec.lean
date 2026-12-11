@@ -1,0 +1,281 @@
+/-
+The promises of `pow`, `pown` and `powr` (ISO C23 7.12.7.5–7.12.7.7), in binary32 and binary64.
+
+On finite inputs the exact result is a real power: `pow(x, y) = x^y` for `x > 0`, or for `x < 0`
+and an integer `y`, `pown(x, n) = x^n` for `x ≠ 0` and any integer `n` (C's `long long`, the
+two's-complement word of 64 bits), `powr(x, y) = x^y = e^(y·log x)` for `x > 0`. Mathlib's
+`Real.rpow` agrees with all three: for `x < 0` it is `e^(y·log|x|)·cos(πy)`, which is `x^y` at an
+integer `y` (`powR_neg_int`).
+
+Like `hypot`, the powers leave the finite range on finite inputs. A correctly rounded function
+returns `±∞` from the overflow threshold up (the sign of `x^y`), as `RN` does; a function within
+`2^p` ulp returns its result finite, or `±∞` where a value within `2^p` ulp of `x^y` lies beyond
+the largest finite value. The results below the range need nothing special: `RN(x^y)` is a
+subnormal or zero, and a value within `2^p` ulp of `x^y` is finite.
+
+The special values follow Annex F (F.10.4.5–F.10.4.7) (`PowEnds`, `PownEnds`, `PowrEnds`); the
+sign of a zero result on a finite input (`RN(x^y) = 0`) is not stated.
+-/
+import Mathri.F32.Ops
+import Mathri.F64.EFT
+import Mathri.IR
+
+namespace Mathri.Pow
+
+open Mathri.F32 FloatLib.Floats
+
+/-! ## The real functions -/
+
+/-- `x^y`: Mathlib's real power, `e^(y·log x)` for `x > 0`. -/
+noncomputable def powR (x y : ℝ) : ℝ := x ^ y
+
+/-- An integer value. -/
+def IsInt (r : ℝ) : Prop := ∃ n : ℤ, r = n
+
+/-- An odd integer value. -/
+def IsOddInt (r : ℝ) : Prop := ∃ n : ℤ, r = 2 * n + 1
+
+/-- At an integer exponent, Mathlib's real power is the integer power, for any sign of `x`. -/
+theorem powR_int (x : ℝ) (n : ℤ) : powR x n = x ^ n := Real.rpow_intCast x n
+
+/-! ## The special values, for any binary interchange format -/
+
+/-- The words of a format that the special values use: `1`, `+∞` and the sign bit. -/
+structure PWords where
+  one : ℕ
+  inf : ℕ
+  sgn : ℕ
+
+def pw32 : PWords := ⟨0x3f800000, 0x7f800000, 0x80000000⟩
+
+def pw64 : PWords := ⟨0x3ff0000000000000, 0x7ff0000000000000, 0x8000000000000000⟩
+
+section Ends
+
+variable {B : Type} (nan fin : B → Bool) (v : B → ℝ) (bits : B → ℕ) (ofW : ℕ → B) (K : PWords)
+
+/-- The sign bit. -/
+def PNeg (x : B) : Prop := K.sgn ≤ bits x
+
+/-- An infinity. -/
+def PInf (x : B) : Prop := fin x = false ∧ nan x = false
+
+/-- A finite zero. -/
+def PZero (x : B) : Prop := fin x = true ∧ v x = 0
+
+open Classical in
+/-- The word `w` with the sign of `x`. -/
+noncomputable def PSg (x : B) (w : ℕ) : B := ofW (if PNeg bits K x then w + K.sgn else w)
+
+open Classical in
+/-- `pow` on the inputs of Annex F, F.10.4.5: `y = ±0`, `x = +1`, a NaN, `x = ±0`, `y = ±∞`,
+`x = ±∞` and finite `x < 0` with finite non-integer `y`. -/
+def PowEnds (f : B → B → B) : Prop :=
+  let neg := PNeg bits K
+  let inf := PInf nan fin
+  let zero := PZero fin v
+  let sg := PSg bits ofW K
+  -- `pow(x, ±0) = 1` for any `x`, even a NaN; `pow(+1, y) = 1` for any `y`, even a NaN
+  (∀ x y, zero y → f x y = ofW K.one) ∧
+  (∀ y, f (ofW K.one) y = ofW K.one) ∧
+  -- otherwise a NaN in, a NaN out
+  (∀ x y, (nan x = true ∨ nan y = true) → ¬zero y → bits x ≠ K.one → nan (f x y) = true) ∧
+  -- `x = ±0`: `±∞` or `+∞` below 0, `±0` or `+0` above, by whether `y` is an odd integer
+  (∀ x y, zero x → nan y = false → ¬zero y →
+    f x y = if fin y = true ∧ IsOddInt (v y) then (if neg y then sg x K.inf else x)
+      else (if neg y then ofW K.inf else ofW 0)) ∧
+  -- `y = ±∞` and finite `x ≠ 0`: `1` at `x = -1`, else `+∞` or `+0` by `|x| < 1` and the sign of `y`
+  (∀ x y, inf y → fin x = true → v x ≠ 0 →
+    f x y = if |v x| = 1 then ofW K.one
+      else if (|v x| < 1 ↔ neg y) then ofW K.inf else ofW 0) ∧
+  -- `x = ±∞` and `y` neither a NaN nor a zero: `±∞` above 0, `±0` below; the sign of `x` only for
+  -- an odd integer `y`
+  (∀ x y, inf x → nan y = false → ¬zero y →
+    f x y = if neg x ∧ fin y = true ∧ IsOddInt (v y) then (if neg y then ofW K.sgn else ofW (K.inf + K.sgn))
+      else (if neg y then ofW 0 else ofW K.inf)) ∧
+  -- finite `x < 0` and finite non-integer `y`
+  (∀ x y, fin x = true → v x < 0 → fin y = true → ¬IsInt (v y) → nan (f x y) = true)
+
+open Classical in
+/-- `pown` on the inputs of Annex F, F.10.4.6: `n = 0`, a NaN, `x = ±0` and `x = ±∞`. -/
+def PownEnds (f : B → BitVec 64 → B) : Prop :=
+  let inf := PInf nan fin
+  let zero := PZero fin v
+  let sg := PSg bits ofW K
+  let odd (n : BitVec 64) : Prop := n.toInt % 2 = 1
+  -- `pown(x, 0) = 1` for any `x`, even a NaN
+  (∀ x, f x 0 = ofW K.one) ∧
+  (∀ x n, nan x = true → n ≠ 0 → nan (f x n) = true) ∧
+  -- `x = ±0`: `±∞` (odd `n < 0`), `+∞` (even `n < 0`), `+0` (even `n > 0`), `±0` (odd `n > 0`)
+  (∀ x n, zero x → n ≠ 0 →
+    f x n = if n.toInt < 0 then (if odd n then sg x K.inf else ofW K.inf)
+      else (if odd n then x else ofW 0)) ∧
+  -- `x = ±∞`: as `pown(±0, -n)`
+  (∀ x n, inf x → n ≠ 0 →
+    f x n = if 0 < n.toInt then (if odd n then x else ofW K.inf)
+      else (if odd n then sg x 0 else ofW 0))
+
+open Classical in
+/-- `powr` on the inputs of Annex F, F.10.4.7, and NaN: `x < 0` (`-∞` included, `-0` not), the
+zeros and `+∞` with `y = ±0`, `+1` with `y = ±∞` and a NaN give a NaN; `y = ±0` gives `1` on finite
+`x > 0`; `x = ±0` gives `+∞` or `+0` by the sign of `y`, `x = +∞` the opposite; finite `x > 0`, `≠ 1`,
+with `y = ±∞` gives `+∞` or `+0` by `x < 1` and the sign of `y`; `x = +1` gives `1` on finite `y`. -/
+def PowrEnds (f : B → B → B) : Prop :=
+  let neg := PNeg bits K
+  let inf := PInf nan fin
+  let zero := PZero fin v
+  (∀ x y, (nan x = true ∨ nan y = true) → nan (f x y) = true) ∧
+  (∀ x y, nan y = false → ((fin x = true ∧ v x < 0) ∨ (inf x ∧ neg x)) → nan (f x y) = true) ∧
+  (∀ x y, (zero x ∨ (inf x ∧ ¬neg x)) → zero y → nan (f x y) = true) ∧
+  (∀ x y, fin x = true → 0 < v x → zero y → f x y = ofW K.one) ∧
+  (∀ x y, zero x → nan y = false → ¬zero y → f x y = if neg y then ofW K.inf else ofW 0) ∧
+  (∀ x y, inf x → ¬neg x → nan y = false → ¬zero y → f x y = if neg y then ofW 0 else ofW K.inf) ∧
+  (∀ y, inf y → nan (f (ofW K.one) y) = true) ∧
+  (∀ y, fin y = true → f (ofW K.one) y = ofW K.one) ∧
+  (∀ x y, inf y → fin x = true → 0 < v x → v x ≠ 1 →
+    f x y = if (v x < 1 ↔ neg y) then ofW K.inf else ofW 0)
+
+end Ends
+
+/-! ## binary32 -/
+
+/-- The binary32 overflow threshold: from it up, `RN` gives `+∞`. -/
+irreducible_def ovf32 : ℝ := 2 ^ 128 - 2 ^ 103
+
+/-- The largest finite binary32 value. -/
+irreducible_def max32 : ℝ := 2 ^ 128 - 2 ^ 104
+
+/-- `±∞` in binary32, with the sign of `r`. -/
+noncomputable def infOf32 (r : ℝ) : Binary32 :=
+  ExecFloat.Binary.ofNatBits (if r < 0 then 0xff800000 else 0x7f800000)
+
+/-- Correct rounding of a real result: `RN(r)` below the overflow threshold, `±∞` from it up. -/
+def RN32 (z : Binary32) (r : ℝ) : Prop :=
+  (|r| < ovf32 → Fin32 z ∧ val z = Formats.BinaryInterchange.Model.roundAt fmt r) ∧
+  (ovf32 ≤ |r| → z = infOf32 r)
+
+/-- Within `2^p` ulp of a real result, or `±∞` where a value within `2^p` ulp of it lies beyond
+the largest finite value. -/
+def Close32 (z : Binary32) (r : ℝ) (p : ℤ) : Prop :=
+  (Fin32 z ∧ |val z - r| ≤ 2 ^ p * ulp r) ∨ (z = infOf32 r ∧ max32 < |r| + 2 ^ p * ulp r)
+
+/-- `pow`'s special values in binary32. -/
+def PowEnds32 (f : Binary32 → Binary32 → Binary32) : Prop :=
+  PowEnds ExecFloat.Binary.isNaN ExecFloat.Binary.isFinite val ExecFloat.Binary.toNatBits
+    ExecFloat.Binary.ofNatBits pw32 f
+
+/-- The inputs where `pow` is a real power: finite `x ≠ 0` and `y`, with `x > 0` or `y` an
+integer. -/
+def PowDom32 (x y : Binary32) : Prop :=
+  Fin32 x ∧ Fin32 y ∧ val x ≠ 0 ∧ (0 < val x ∨ IsInt (val y))
+
+/-- `powf` within `2^p` ulp. -/
+def PowSpec32 (f : Binary32 → Binary32 → Binary32) (p : ℤ) : Prop :=
+  (∀ x y, PowDom32 x y → Close32 (f x y) (powR (val x) (val y)) p) ∧ PowEnds32 f
+
+/-- `powf` correctly rounded. -/
+def PowSpec32CR (f : Binary32 → Binary32 → Binary32) : Prop :=
+  (∀ x y, PowDom32 x y → RN32 (f x y) (powR (val x) (val y))) ∧ PowEnds32 f
+
+/-- `powr`'s special values in binary32. -/
+def PowrEnds32 (f : Binary32 → Binary32 → Binary32) : Prop :=
+  PowrEnds ExecFloat.Binary.isNaN ExecFloat.Binary.isFinite val ExecFloat.Binary.toNatBits
+    ExecFloat.Binary.ofNatBits pw32 f
+
+/-- The inputs where `powr` is a real power: finite `x > 0` and `y`. -/
+def PowrDom32 (x y : Binary32) : Prop := Fin32 x ∧ Fin32 y ∧ 0 < val x
+
+/-- `powrf` within `2^p` ulp. -/
+def PowrSpec32 (f : Binary32 → Binary32 → Binary32) (p : ℤ) : Prop :=
+  (∀ x y, PowrDom32 x y → Close32 (f x y) (powR (val x) (val y)) p) ∧ PowrEnds32 f
+
+/-- `powrf` correctly rounded. -/
+def PowrSpec32CR (f : Binary32 → Binary32 → Binary32) : Prop :=
+  (∀ x y, PowrDom32 x y → RN32 (f x y) (powR (val x) (val y))) ∧ PowrEnds32 f
+
+/-- `pown`'s special values in binary32. -/
+def PownEnds32 (f : Binary32 → BitVec 64 → Binary32) : Prop :=
+  PownEnds ExecFloat.Binary.isNaN ExecFloat.Binary.isFinite val ExecFloat.Binary.toNatBits
+    ExecFloat.Binary.ofNatBits pw32 f
+
+/-- `pownf` within `2^p` ulp, on finite `x ≠ 0` and every `n`. -/
+def PownSpec32 (f : Binary32 → BitVec 64 → Binary32) (p : ℤ) : Prop :=
+  (∀ x n, Fin32 x → val x ≠ 0 → Close32 (f x n) (val x ^ n.toInt) p) ∧ PownEnds32 f
+
+/-- `pownf` correctly rounded. -/
+def PownSpec32CR (f : Binary32 → BitVec 64 → Binary32) : Prop :=
+  (∀ x n, Fin32 x → val x ≠ 0 → RN32 (f x n) (val x ^ n.toInt)) ∧ PownEnds32 f
+
+/-- A binary32 `pow` with its `PowSpec32`. -/
+structure CertifiedPowf where
+  fn : Mathri.IR.Fn2
+  p : ℤ
+  theorem_ : String
+  sound : PowSpec32 fn.run p
+
+/-- A binary32 `powr` with its `PowrSpec32`. -/
+structure CertifiedPowrf where
+  fn : Mathri.IR.Fn2
+  p : ℤ
+  theorem_ : String
+  sound : PowrSpec32 fn.run p
+
+/-! ## binary64 -/
+
+/-- The binary64 overflow threshold: from it up, `RN` gives `+∞`. -/
+irreducible_def ovf64 : ℝ := 2 ^ 1024 - 2 ^ 970
+
+/-- The largest finite binary64 value. -/
+irreducible_def max64 : ℝ := 2 ^ 1024 - 2 ^ 971
+
+/-- `±∞` in binary64, with the sign of `r`. -/
+noncomputable def infOf64 (r : ℝ) : Binary64 :=
+  ExecFloat.Binary.ofNatBits (if r < 0 then 0xfff0000000000000 else 0x7ff0000000000000)
+
+/-- Correct rounding of a real result: `RN(r)` below the overflow threshold, `±∞` from it up. -/
+def RN64 (z : Binary64) (r : ℝ) : Prop :=
+  (|r| < ovf64 → F64.Fin64 z ∧ F64.val z = Formats.BinaryInterchange.Model.roundAt F64.fmt r) ∧
+  (ovf64 ≤ |r| → z = infOf64 r)
+
+/-- Within `2^p` ulp of a real result, or `±∞` where a value within `2^p` ulp of it lies beyond
+the largest finite value. -/
+def Close64 (z : Binary64) (r : ℝ) (p : ℤ) : Prop :=
+  (F64.Fin64 z ∧ |F64.val z - r| ≤ 2 ^ p * F64.ulp r) ∨
+    (z = infOf64 r ∧ max64 < |r| + 2 ^ p * F64.ulp r)
+
+def PowEnds64 (f : Binary64 → Binary64 → Binary64) : Prop :=
+  PowEnds ExecFloat.Binary.isNaN ExecFloat.Binary.isFinite F64.val ExecFloat.Binary.toNatBits
+    ExecFloat.Binary.ofNatBits pw64 f
+
+def PowDom64 (x y : Binary64) : Prop :=
+  F64.Fin64 x ∧ F64.Fin64 y ∧ F64.val x ≠ 0 ∧ (0 < F64.val x ∨ IsInt (F64.val y))
+
+def PowSpec64 (f : Binary64 → Binary64 → Binary64) (p : ℤ) : Prop :=
+  (∀ x y, PowDom64 x y → Close64 (f x y) (powR (F64.val x) (F64.val y)) p) ∧ PowEnds64 f
+
+def PowSpec64CR (f : Binary64 → Binary64 → Binary64) : Prop :=
+  (∀ x y, PowDom64 x y → RN64 (f x y) (powR (F64.val x) (F64.val y))) ∧ PowEnds64 f
+
+def PowrEnds64 (f : Binary64 → Binary64 → Binary64) : Prop :=
+  PowrEnds ExecFloat.Binary.isNaN ExecFloat.Binary.isFinite F64.val ExecFloat.Binary.toNatBits
+    ExecFloat.Binary.ofNatBits pw64 f
+
+def PowrDom64 (x y : Binary64) : Prop := F64.Fin64 x ∧ F64.Fin64 y ∧ 0 < F64.val x
+
+def PowrSpec64 (f : Binary64 → Binary64 → Binary64) (p : ℤ) : Prop :=
+  (∀ x y, PowrDom64 x y → Close64 (f x y) (powR (F64.val x) (F64.val y)) p) ∧ PowrEnds64 f
+
+def PowrSpec64CR (f : Binary64 → Binary64 → Binary64) : Prop :=
+  (∀ x y, PowrDom64 x y → RN64 (f x y) (powR (F64.val x) (F64.val y))) ∧ PowrEnds64 f
+
+def PownEnds64 (f : Binary64 → BitVec 64 → Binary64) : Prop :=
+  PownEnds ExecFloat.Binary.isNaN ExecFloat.Binary.isFinite F64.val ExecFloat.Binary.toNatBits
+    ExecFloat.Binary.ofNatBits pw64 f
+
+def PownSpec64 (f : Binary64 → BitVec 64 → Binary64) (p : ℤ) : Prop :=
+  (∀ x n, F64.Fin64 x → F64.val x ≠ 0 → Close64 (f x n) (F64.val x ^ n.toInt) p) ∧ PownEnds64 f
+
+def PownSpec64CR (f : Binary64 → BitVec 64 → Binary64) : Prop :=
+  (∀ x n, F64.Fin64 x → F64.val x ≠ 0 → RN64 (f x n) (F64.val x ^ n.toInt)) ∧ PownEnds64 f
+
+end Mathri.Pow

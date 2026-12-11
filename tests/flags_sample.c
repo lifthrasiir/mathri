@@ -13,9 +13,12 @@
  * zero is below the least subnormal; atan2(y, x), whose y/x is). Inexact is not checked, and
  * neither are signaling NaNs.
  *
- * POLE: 0 none, 1 at +-0 (log), 2 at +-1 (atanh), 3 at the odd multiples of 1/2 (tanpi).
+ * POLE: 0 none, 1 at +-0 (log), 2 at +-1 (atanh), 3 at the odd multiples of 1/2 (tanpi), 4 at
+ * (+-0, y) for finite y < 0 (pow, powr; two arguments). A tiny nonzero result of pow and powr
+ * (-DPOW) is exact where x^y computed in binary64 (binary32) or binary80 (binary64) is.
  *
  * Usage: flags_sample N   Build: -DFN=name [-DF64] [-DARGS2] [-DPOLE=k] [-DZERO_UF] [-DHYPOT] [-DEXP2]
+ * [-DPOW]
  * (tools/check_c64.py, tools/checklib.py).
  */
 #include <fenv.h>
@@ -95,9 +98,10 @@ static void add(double x) {
   sp[nsp++] = -(T)x;
 }
 
-static int pole(T x) {
-  double a = fabs((double)x);
+static int pole(const T *args) {
+  double a = fabs((double)args[0]);
   switch (POLE) {
+  case 4: return NARG == 2 && a == 0 && isfinite(args[NARG - 1]) && args[NARG - 1] < 0;
   case 1: return a == 0;
   case 2: return a == 1;
   case 3: return a < 0x1p60 && a - floor(a) == 0.5;
@@ -117,6 +121,9 @@ static int tiny_inexact(const T *a, T y) {
 #elif defined EXP2
   (void)y;
   return a[0] != floor(a[0]);
+#elif defined POW && NARG == 2
+  long double r = powl((long double)a[0], (long double)a[1]);
+  return r != (long double)y;
 #else
   (void)a;
   (void)y;
@@ -156,7 +163,7 @@ static void check(const T *a) {
     return;
   }
   int inv = isnan(y) != 0;
-  int dz = !inv && isinf(y) && fin && NARG == 1 && pole(a[0]);
+  int dz = !inv && isinf(y) && fin && (NARG == 1 || POLE == 4) && pole(a);
   int of = !inv && isinf(y) && fin && !dz;
   if (inv && !(fl & F_INV)) note(MISS_INV, a);
   if (dz && !(fl & F_DZ)) note(MISS_DZ, a);

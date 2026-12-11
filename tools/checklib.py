@@ -394,15 +394,16 @@ class Check:
 # The MPFR test of each family of two arguments: the first matching prefix.
 RANDOM2 = [('mathri_hypotf_in', 'random_hypotf_in.c'), ('mathri_hypotf_', 'random_hypotf.c'),
            ('mathri_hypot_in', 'random_hypot_in.c'), ('mathri_hypot_', 'random_hypot.c'),
-           ('mathri_atan2f_', 'random_atan2f.c'), ('mathri_atan2_', 'random_atan2.c')]
+           ('mathri_atan2f_', 'random_atan2f.c'), ('mathri_atan2_', 'random_atan2.c'),
+           ('mathri_powf_', 'random_powf.c'), ('mathri_powrf_', 'random_powf.c')]
 LAYERS = [('mathri', None), ('mathri_ref', '-DMATHRI_VEC_REFERENCE'),
           ('mathri_nb', '-DMATHRI_VEC_NO_BUILTINS'), ('mathri_fb', '-DMATHRI_VEC_FALLBACK')]
 
 
 # The poles of the functions (tests/flags32.c, tests/flags_sample.c: POLE), and those whose zero
 # result from a nonzero first argument is an underflow (ZERO_UF).
-POLES = {'log': 1, 'log2': 1, 'atanh': 2, 'tanpi': 3}
-ZERO_UF = ('exp', 'exp2', 'atan2')
+POLES = {'log': 1, 'log2': 1, 'atanh': 2, 'tanpi': 3, 'pow': 4, 'powr': 4}
+ZERO_UF = ('exp', 'exp2', 'atan2', 'pow', 'powr')
 
 
 def family(name):
@@ -414,7 +415,8 @@ def flag_defs(name):
     """The definitions tests/flags_sample.c takes for a function."""
     f = family(name)
     return ([f'-DPOLE={POLES.get(f, 0)}'] + ['-DZERO_UF'] * (f in ZERO_UF) +
-            ['-DHYPOT'] * (f == 'hypot') + ['-DEXP2'] * (f == 'exp2'))
+            ['-DHYPOT'] * (f == 'hypot') + ['-DEXP2'] * (f == 'exp2') +
+            ['-DPOW'] * (f in ('pow', 'powr')))
 
 
 def check2(c, bits, lanes, scripts):
@@ -443,7 +445,8 @@ def check2(c, bits, lanes, scripts):
         # Against MPFR: bit for bit (p = cr), else within 2^p ulp; an interval version, both ends.
         say(f'{name}: ', end='')
         ival = ['-DMATHRI_TEST_IN'] if p == 'in' else []
-        c.link(f'random_{name}', f'-DFN={c.impl(name)}', f'-DP={-1 if p in ("cr", "in") else p}', c.mpfr_inc,
+        c.link(f'random_{name}', f'-DFN={c.impl(name)}', f'-DP={-1 if p in ("cr", "in") else p}',
+               ['-DPOWR'] * (family(name) == 'powr'), c.mpfr_inc,
                f'tests/{harness}', c.lib(), c.mpfr_lib, '-lm')
         c.run_exe(f'random_{name}', npairs)
 
