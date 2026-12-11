@@ -12,6 +12,8 @@ difference. The scalars may exceed `2^(P+2)`, up to `2^Q`, when the difference c
 * `laneH_sound`: one lane checked alone (`laneH`), with a margin of its own: the excepted lanes.
   Alone, a lane is checked only against the grids of the binades it meets.
 * `hardH`: a hard case, one lane checked with no margin, rounding to a given word.
+* `nearH`: in a check of points (`pt`), an excepted lane with exactly one binary32 number within
+  its margin.
 
 The real enclosures are in `Mathri.F32.HypReal`.
 -/
@@ -150,6 +152,21 @@ def hardH (C : HCfg) (cLo cHi dLo dHi : List Nat) (st0 : HSt) (rLo rHi sLo sHi :
     Nat.blt hi (pow2 (C.P + dd)) && decide (Sep (gridS C.P E dd) lo hi 0) &&
     sepN (gridS C.P E dd) hi 0 == N
 
+/-- Lane `j` of a check of points (`pt`), near one point: within the margin `⌈hi·K / 2^M⌉`, the only
+point of the grid of binade `dd` (block exponent `E`) is `N·2^s`, `N < 2^24`, with `2^23 ≤ N` when
+the binade is normal (`25 ≤ E + dd`). Its binary32 word is `nearWord E dd N`. -/
+def nearH (C : HCfg) (cLo cHi dLo dHi : List Nat) (st0 : HSt) (rLo rHi sLo sHi : Nat)
+    (j dd N E : Nat) : Bool :=
+  let st := chainH C.P C.sg rLo rHi sLo sHi (j / 2 ^ cLo.length) st0
+  let lo := lnLo C.P C.sg cLo dLo dHi st (j % 2 ^ cLo.length)
+  let hi := lnHi C.P C.sg cHi dLo dHi st (j % 2 ^ cLo.length)
+  let mg := cl C.M hi C.K
+  let s := gridS C.P E dd
+  Nat.beq st.E E && Nat.ble dd 2 && Nat.ble (pow2 (C.P + dd - 1) + mg) lo &&
+    Nat.blt (hi + mg) (pow2 (C.P + dd)) &&
+    (Nat.blt (E + dd) 25 || Nat.ble (pow2 23) N) && Nat.blt N (pow2 24) &&
+    Nat.blt ((N - 1) * pow2 s + mg) lo && Nat.blt (hi + mg) ((N + 1) * pow2 s)
+
 /-! ## Regions -/
 
 /-- A check of two sequences over `nb` blocks of `2^L` lanes (`L = cLo.length`), cut into `parts`
@@ -182,6 +199,10 @@ def RegionH.excOK (R : RegionH) : Bool :=
   R.exc.all fun p => R.hard.contains (p.1 * 2 ^ R.cLo.length + p.2) ||
     laneH R.C R.Kx R.Mx R.cLo R.cHi R.dLo R.dHi R.st0 R.rLo R.rHi R.sLo R.sHi
       (p.1 * 2 ^ R.cLo.length + p.2)
+
+/-- An excepted lane of a region of points, near the one point `N·2^s` (`nearH`). -/
+def RegionH.nearOK (R : RegionH) (j dd N E : Nat) : Bool :=
+  nearH R.C R.cLo R.cHi R.dLo R.dHi R.st0 R.rLo R.rHi R.sLo R.sHi j dd N E
 
 /-- A hard case of a region: lane `j`, in binade `dd` of block exponent `E`, rounds to `N`. -/
 def RegionH.hardOK (R : RegionH) (j dd N E : Nat) : Bool :=
