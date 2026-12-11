@@ -55,6 +55,46 @@ theorem RegionH.far {R : RegionH} (h : R.OK) (hpt : R.C.pt = true) (hp : R.parts
     rw [Nat.add_sub_cancel' hp1, hpt] at hok
     exact go hok hm
 
+/-- A lane enclosing `V`, whose margin meets only the point `N·2^s` of the grid of binade `dd`:
+the only binary32 number within `m` of `V` is `N·2^ulpE(KB)`, `KB = E - 151 + dd`. -/
+theorem near_of_enc {P E dd N lo hi mg : ℕ} (hP : 26 ≤ P) {V m : ℝ}
+    (e1 : (lo : ℝ) ≤ 2 ^ P * (V / 2 ^ ((E : ℤ) - 150)))
+    (e2 : 2 ^ P * (V / 2 ^ ((E : ℤ) - 150)) ≤ hi)
+    (hmg : 2 ^ P * (m / 2 ^ ((E : ℤ) - 150)) ≤ mg)
+    (hlo : 2 ^ (P + dd - 1) + mg ≤ lo) (hhi : hi + mg < 2 ^ (P + dd))
+    (hk1 : (N - 1) * 2 ^ gridS P E dd + mg < lo) (hk2 : hi + mg < (N + 1) * 2 ^ gridS P E dd)
+    {n : ℕ} {e : ℤ} (he : -149 ≤ e) (hn : n < 2 ^ 24) (hx : |(n : ℝ) * 2 ^ e - V| ≤ m) :
+    (n : ℝ) * 2 ^ e = N * 2 ^ ulpE ((E : ℤ) - 151 + dd) := by
+  set KB : ℤ := (E : ℤ) - 151 + dd
+  set D : ℝ := 2 ^ ((E : ℤ) - 150)
+  have hD : 0 < D := two_zpow_pos' _
+  have hx' := abs_le.1 hx
+  -- the binade of `x`
+  have hb1 : (2 : ℝ) ^ KB ≤ n * 2 ^ e := by
+    have l : (2 : ℝ) ^ (P + dd - 1) ≤ 2 ^ P * ((n * 2 ^ e) / D) := by
+      have : ((2 ^ (P + dd - 1) + mg : ℕ) : ℝ) ≤ lo := by exact_mod_cast hlo
+      push_cast at this
+      have : 2 ^ P * (V / D) ≤ 2 ^ P * ((n * 2 ^ e) / D) + 2 ^ P * (m / D) := by
+        rw [← mul_add, ← add_div]; gcongr; linarith only [hx'.1]
+      linarith
+    have hp1 : (2 : ℝ) ^ P * ((n * 2 ^ e) / D) < 2 ^ (P + dd) := by
+      have : ((hi + mg : ℕ) : ℝ) < 2 ^ (P + dd) := by exact_mod_cast hhi
+      push_cast at this
+      have : 2 ^ P * ((n * 2 ^ e) / D) ≤ 2 ^ P * (V / D) + 2 ^ P * (m / D) := by
+        rw [← mul_add, ← add_div]; gcongr; linarith only [hx'.2]
+      linarith
+    exact (binade_of dd l hp1 (by omega)).1
+  obtain ⟨k, hk⟩ := mult_of_ge he hn hb1
+  rw [hk] at hx ⊢
+  obtain ⟨l1, l2⟩ := lane_of_mult hP e1 e2 hmg hx
+  have hk' : k = N := by
+    have a : (N - 1) * 2 ^ gridS P E dd < k * 2 ^ gridS P E dd := by omega
+    have b : k * 2 ^ gridS P E dd < (N + 1) * 2 ^ gridS P E dd := by omega
+    have a' := Nat.lt_of_mul_lt_mul_right a
+    have b' := Nat.lt_of_mul_lt_mul_right b
+    omega
+  rw [hk']
+
 /-- **An excepted lane of a region of points**, checked by `nearH`: the only binary32 number within
 its margin is `N·2^ulpE(KB)`, `KB = E - 151 + dd`, normal unless `E + dd < 25`. -/
 theorem RegionH.near {R : RegionH} (h : R.OK) (hp : R.parts ≠ []) {A B ρ τ : ℝ}
@@ -69,7 +109,7 @@ theorem RegionH.near {R : RegionH} (h : R.OK) (hp : R.parts ≠ []) {A B ρ τ :
   obtain ⟨hP, hl1, hl2, hl3⟩ := checkH_facts (h.parts p0 hp0)
   unfold RegionH.nearOK nearH at hh
   simp only [Bool.and_eq_true, Nat.ble_eq, Nat.blt_eq, Nat.beq_eq, pow2_eq] at hh
-  obtain ⟨⟨⟨⟨⟨⟨⟨hE, hd2⟩, hlo⟩, hhi⟩, hN1⟩, hN2⟩, hk1⟩, hk2⟩ := hh
+  obtain ⟨⟨⟨⟨⟨⟨⟨hE, -⟩, hlo⟩, hhi⟩, hN1⟩, hN2⟩, hk1⟩, hk2⟩ := hh
   simp only [Bool.or_eq_true, Nat.blt_eq, Nat.ble_eq] at hN1
   have hj : J % 2 ^ L < 2 ^ L := Nat.mod_lt _ (Nat.two_pow_pos _)
   obtain ⟨e1, e2⟩ := laneH_enc (sg := R.C.sg) hc hl1 hl2 hl3 (J / 2 ^ L) hj
@@ -78,37 +118,7 @@ theorem RegionH.near {R : RegionH} (h : R.OK) (hp : R.parts ≠ []) {A B ρ τ :
     (chainH R.C.P R.C.sg R.rLo R.rHi R.sLo R.sHi (J / 2 ^ L) R.st0) (J % 2 ^ L)
   set hi := lnHi R.C.P R.C.sg R.cHi R.dLo R.dHi
     (chainH R.C.P R.C.sg R.rLo R.rHi R.sLo R.sHi (J / 2 ^ L) R.st0) (J % 2 ^ L)
-  set mg := cl R.C.M hi R.C.K
   have e1 := e1 (by have := Nat.two_pow_pos (R.C.P + dd - 1); omega)
-  have hmg := margin_le (P := R.C.P) (E := E) hm e2
-  set KB : ℤ := (E : ℤ) - 151 + dd
-  set D : ℝ := 2 ^ ((E : ℤ) - 150)
-  have hD : 0 < D := two_zpow_pos' _
-  have hx' := abs_le.1 hx
-  -- the binade of `x`
-  have hb1 : (2 : ℝ) ^ KB ≤ n * 2 ^ e := by
-    have l : (2 : ℝ) ^ (R.C.P + dd - 1) ≤ 2 ^ R.C.P * ((n * 2 ^ e) / D) := by
-      have : ((2 ^ (R.C.P + dd - 1) + mg : ℕ) : ℝ) ≤ lo := by exact_mod_cast hlo
-      push_cast at this
-      have : 2 ^ R.C.P * (V / D) ≤ 2 ^ R.C.P * ((n * 2 ^ e) / D) + 2 ^ R.C.P * (m / D) := by
-        rw [← mul_add, ← add_div]; gcongr; linarith only [hx'.1]
-      linarith
-    have hp1 : (2 : ℝ) ^ R.C.P * ((n * 2 ^ e) / D) < 2 ^ (R.C.P + dd) := by
-      have : ((hi + mg : ℕ) : ℝ) < 2 ^ (R.C.P + dd) := by exact_mod_cast hhi
-      push_cast at this
-      have : 2 ^ R.C.P * ((n * 2 ^ e) / D) ≤ 2 ^ R.C.P * (V / D) + 2 ^ R.C.P * (m / D) := by
-        rw [← mul_add, ← add_div]; gcongr; linarith only [hx'.2]
-      linarith
-    exact (binade_of dd l hp1 (by omega)).1
-  obtain ⟨k, hk⟩ := mult_of_ge he hn hb1
-  rw [hk] at hx ⊢
-  obtain ⟨l1, l2⟩ := lane_of_mult hP e1 e2 hmg hx
-  have hk' : k = N := by
-    have a : (N - 1) * 2 ^ gridS R.C.P E dd < k * 2 ^ gridS R.C.P E dd := by omega
-    have b : k * 2 ^ gridS R.C.P E dd < (N + 1) * 2 ^ gridS R.C.P E dd := by omega
-    have a' := Nat.lt_of_mul_lt_mul_right a
-    have b' := Nat.lt_of_mul_lt_mul_right b
-    omega
-  exact ⟨by rw [hk'], hN2, hN1⟩
+  exact ⟨near_of_enc hP e1 e2 (margin_le hm e2) hlo hhi hk1 hk2 he hn hx, hN2, hN1⟩
 
 end Mathri.F32

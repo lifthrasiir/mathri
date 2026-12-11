@@ -323,8 +323,9 @@ theorem le_geo_self {P : Nat} {op : Nat → Nat → Nat} (hop : ∀ x c, 2 ^ P �
     · exact hop x c (h c List.mem_cons_self)
     · exact le_rfl
 
-/-- What a block's base rows hold. -/
-structure BaseRows (W P n cL cH dL dH : Nat) (f₁ g₁ f₂ g₂ : Nat → Nat) : Prop where
+/-- What a block's base rows hold: for a difference (`sg = false`), the first sequence's lanes are
+at least `2^P` and the second's at most. -/
+structure BaseRows (W P n cL cH dL dH : Nat) (sg : Bool) (f₁ g₁ f₂ g₂ : Nat → Nat) : Prop where
   cL : Row W n f₁ cL
   cH : Row W n g₁ cH
   dL : Row W n f₂ dL
@@ -333,15 +334,15 @@ structure BaseRows (W P n cL cH dL dH : Nat) (f₁ g₁ f₂ g₂ : Nat → Nat)
   g₁lt : ∀ k < n, g₁ k < 2 ^ (P + 2)
   f₂lt : ∀ k < n, f₂ k < 2 ^ (P + 2)
   g₂lt : ∀ k < n, g₂ k < 2 ^ (P + 2)
-  f₁ge : ∀ k < n, 2 ^ P ≤ f₁ k
-  g₁ge : ∀ k < n, 2 ^ P ≤ g₁ k
-  f₂le : ∀ k < n, f₂ k ≤ 2 ^ P
-  g₂le : ∀ k < n, g₂ k ≤ 2 ^ P
+  f₁ge : sg = false → ∀ k < n, 2 ^ P ≤ f₁ k
+  g₁ge : sg = false → ∀ k < n, 2 ^ P ≤ g₁ k
+  f₂le : sg = false → ∀ k < n, f₂ k ≤ 2 ^ P
+  g₂le : sg = false → ∀ k < n, g₂ k ≤ 2 ^ P
 
 theorem blockH_sound {C : HCfg} (hW1 : 2 * (C.P + 2) + 1 ≤ C.W) (hWQ : C.P + C.Q + 4 ≤ C.W)
     (hP : 26 ≤ C.P) (hMB : C.M ≤ C.P + 2) (hK : C.K < 2 ^ (C.P + 2)) {n cL cH dL dH : Nat}
     {ks : List Nat} {st : HSt} {f₁ g₁ f₂ g₂ : Nat → Nat}
-    (hr : BaseRows C.W C.P n cL cH dL dH f₁ g₁ f₂ g₂)
+    (hr : BaseRows C.W C.P n cL cH dL dH C.sg f₁ g₁ f₂ g₂)
     (h : blockH C n cL cH dL dH ks st = true) {j : Nat} (hj : j < n) (hks : j ∉ ks) :
     LaneOK C.pt C.P st.E (hLo C.P C.sg (f₁ j) (f₂ j) (g₂ j) st)
       (hHi C.P C.sg (g₁ j) (f₂ j) (g₂ j) st)
@@ -399,8 +400,8 @@ theorem blockH_sound {C : HCfg} (hW1 : 2 * (C.P + 2) + 1 ≤ C.W) (hWQ : C.P + C
       simp only [Bool.false_eq_true, ↓reduceIte]
       simp only [hsg, Bool.false_eq_true, false_or] at hord
       exact row_sub hW r1 r4 fun k hk =>
-        le_trans (by rw [cl_comm]; exact cl_le_self (hr.g₂le k hk))
-          (le_trans hord.1 (by rw [fl_comm]; exact le_fl_self (hr.f₁ge k hk)))
+        le_trans (by rw [cl_comm]; exact cl_le_self (hr.g₂le hsg k hk))
+          (le_trans hord.1 (by rw [fl_comm]; exact le_fl_self (hr.f₁ge hsg k hk)))
   have rhi : Row C.W n (fun k => hHi C.P C.sg (g₁ k) (f₂ k) (g₂ k) st)
       (rowHiH C.W C.P n C.sg cH dL dH st) := by
     unfold rowHiH hHi
@@ -413,8 +414,8 @@ theorem blockH_sound {C : HCfg} (hW1 : 2 * (C.P + 2) + 1 ≤ C.W) (hWQ : C.P + C
       simp only [Bool.false_eq_true, ↓reduceIte]
       simp only [hsg, Bool.false_eq_true, false_or] at hord
       exact row_sub hW r2 r3 fun k hk =>
-        le_trans (by rw [fl_comm]; exact fl_le_self (hr.f₂le k hk))
-          (le_trans hord.2 (by rw [cl_comm]; exact le_cl_self (hr.g₁ge k hk)))
+        le_trans (by rw [fl_comm]; exact fl_le_self (hr.f₂le hsg k hk))
+          (le_trans hord.2 (by rw [cl_comm]; exact le_cl_self (hr.g₁ge hsg k hk)))
   have hlB := small_sound hW (by omega) hsl
   have hhB := small_sound hW (by omega) hsh
   have hlo' : ∀ k < n, hLo C.P C.sg (f₁ k) (f₂ k) (g₂ k) st < 2 ^ B := fun k hk => by
@@ -449,7 +450,7 @@ theorem blockH_sound {C : HCfg} (hW1 : 2 * (C.P + 2) + 1 ≤ C.W) (hWQ : C.P + C
 theorem blocksH_spec {C : HCfg} (hW1 : 2 * (C.P + 2) + 1 ≤ C.W) (hWQ : C.P + C.Q + 4 ≤ C.W)
     (hP : 26 ≤ C.P) (hMB : C.M ≤ C.P + 2) (hK : C.K < 2 ^ (C.P + 2))
     {n cL cH dL dH rLo rHi sLo sHi : Nat} {exc : List (Nat × Nat)} {f₁ g₁ f₂ g₂ : Nat → Nat}
-    (hr : BaseRows C.W C.P n cL cH dL dH f₁ g₁ f₂ g₂) :
+    (hr : BaseRows C.W C.P n cL cH dL dH C.sg f₁ g₁ f₂ g₂) :
     ∀ (k b : Nat) (st : HSt), blocksH C n cL cH dL dH rLo rHi sLo sHi exc k b st = true →
       ∀ i < k, ∀ j < n, j ∉ excAt exc (b + i) →
         LaneOK C.pt C.P (chainH C.P C.sg rLo rHi sLo sHi i st).E
@@ -505,26 +506,26 @@ theorem checkH_sound {C : HCfg} {cLo cHi dLo dHi : List Nat} {st0 : HSt} {rLo rH
     fun op cs hcs j hj => by
       rw [G_eq _ _ _ 1 j Nat.one_pos (by simpa [hcs] using hj)]; simp
   have hP2 : (pow2 C.P : Nat) = 2 ^ C.P := pow2_eq _
-  have hr : BaseRows C.W C.P (2 ^ cLo.length) _ _ _ _ (G (fl C.P) cLo (fun _ => pow2 C.P) 1)
+  have hr : BaseRows C.W C.P (2 ^ cLo.length) _ _ _ _ C.sg (G (fl C.P) cLo (fun _ => pow2 C.P) 1)
       (G (cl C.P) cHi (fun _ => pow2 C.P) 1) (G (fl C.P) dLo (fun _ => pow2 C.P) 1)
       (G (cl C.P) dHi (fun _ => pow2 C.P) 1) :=
     { cL := rl, cH := rh, dL := dl, dH := dh, f₁lt := hf, g₁lt := hg, f₂lt := hf', g₂lt := hg'
-      f₁ge := fun k hk => by
+      f₁ge := fun _ k hk => by
         rw [eG _ _ rfl k hk]
         exact le_geo_self (fun x c hc => le_fl_self hc) cLo _ k
           (fun c hc => by have := List.all_eq_true.1 hc1 c hc; simpa [pow2_eq] using this)
           |> le_trans (by rw [hP2])
-      g₁ge := fun k hk => by
+      g₁ge := fun _ k hk => by
         rw [eG _ _ hl1'.symm k hk]
         exact le_geo_self (fun x c hc => le_cl_self hc) cHi _ k
           (fun c hc => by have := List.all_eq_true.1 hc2 c hc; simpa [pow2_eq] using this)
           |> le_trans (by rw [hP2])
-      f₂le := fun k hk => by
+      f₂le := fun _ k hk => by
         rw [eG _ _ hl2'.symm k hk]
         refine le_trans (geo_le_self (fun x c hc => fl_le_self hc) dLo _ k
           (fun c hc => by have := List.all_eq_true.1 hd1 c hc; simpa [pow2_eq] using this)) ?_
         rw [hP2]
-      g₂le := fun k hk => by
+      g₂le := fun _ k hk => by
         rw [eG _ _ hl3'.symm k hk]
         refine le_trans (geo_le_self (fun x c hc => cl_le_self hc) dHi _ k
           (fun c hc => by have := List.all_eq_true.1 hd2 c hc; simpa [pow2_eq] using this)) ?_
