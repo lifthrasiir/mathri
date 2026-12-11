@@ -307,7 +307,7 @@ theorem lfMain {W : L2Words} {c1 c2 c3 c4 c5 c6 c7 : ℚ} (hI : L2Inst W c1 c2 c
 /-- **Faithful** without exceptions, with no axiom. -/
 theorem lfFn_faithful {W : L2Words} {c1 c2 c3 c4 c5 c6 c7 : ℚ} (hI : L2Inst W c1 c2 c3 c4 c5 c6 c7)
     (name : String) : LogSpec32 (lfFn W [] name).run 0 := by
-  have hrun : (lfFn W [] name).run = lfF W [] := funext (lfFn_run W [] name)
+  have hrun : (lfFn W [] name).run = lfF W [] := funext (lfFn_run W [] name _)
   rw [hrun]
   refine ⟨fun x hx hpos => ?_, l2Shell_ends _ []⟩
   rw [show lfF W [] x = l2Shell (lfKerF W) [] x from rfl, l2Shell_pos _ [] hx hpos, zpow_zero,
@@ -336,11 +336,11 @@ def lfHardOK (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) (hard : List (�
 
 /-- **Correctly rounded** with the hard cases as exceptions, given the axiom. -/
 theorem lfFn_cr {W : L2Words} {c1 c2 c3 c4 c5 c6 c7 : ℚ} (hI : L2Inst W c1 c2 c3 c4 c5 c6 c7)
-    (ex : List (BitVec 32 × BitVec 32)) (name : String) {hard : List (ℕ × ℕ)}
+    (ex : List (BitVec 32 × BitVec 32)) (name : String) {H : Mathri.IR.ExHash} {hard : List (ℕ × ℕ)}
     (hex : ex.all (fun p => (hard.lookup p.1.toNat).isSome) = true)
     (htmd : Mathri.TMD.LogfTMD hard) (hhard : lfHardOK W ex hard = true) :
-    LogSpec32CR (lfFn W ex name).run := by
-  have hrun : (lfFn W ex name).run = lfF W ex := funext (lfFn_run W ex name)
+    LogSpec32CR (lfFn W ex name H).run := by
+  have hrun : (lfFn W ex name H).run = lfF W ex := funext (lfFn_run W ex name H)
   rw [hrun]
   refine ⟨fun x hx hpos => ?_, l2Shell_ends _ ex⟩
   have h := htmd x hx hpos

@@ -48,12 +48,12 @@ static __attribute__((noinline, cold, unused)) double mathri_asin_accurate(uint6
   const uint64_t v5 = v127;
   const uint64_t v6 = UINT64_C(1) << (v5 & 31);
   const uint64_t v7 = v5 >> 5;
-  const uint64_t v8 = v7 < 1 ? v6 : 0;
-  const uint64_t v9 = (v7 ^ 1) < 1 ? v6 : 0;
-  const uint64_t v10 = (v7 ^ 2) < 1 ? v6 : 0;
-  const uint64_t v11 = (v7 ^ 3) < 1 ? v6 : 0;
-  const uint64_t v12 = (v7 ^ 4) < 1 ? v6 : 0;
-  const uint64_t v13 = (v7 ^ 5) < 1 ? v6 : 0;
+  const uint64_t v8 = v7 == 0 ? v6 : 0;
+  const uint64_t v9 = v7 == 1 ? v6 : 0;
+  const uint64_t v10 = v7 == 2 ? v6 : 0;
+  const uint64_t v11 = v7 == 3 ? v6 : 0;
+  const uint64_t v12 = v7 == 4 ? v6 : 0;
+  const uint64_t v13 = v7 == 5 ? v6 : 0;
   const uint64_t v14 = v3 * v8;
   const uint64_t v15 = v14 & 0xffffffff;
   const uint64_t v16 = v3 * v9;

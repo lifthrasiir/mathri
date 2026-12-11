@@ -48,7 +48,7 @@ theorem l2qKerIR_eval (W : L2Words) (q1 q2 q3 : Nat) (ux : BitVec 32) (x : Binar
 
 theorem l2qFn_run (W : L2Words) (q1 q2 q3 : Nat) (name : String) (x : Binary32) :
     (l2qFn W q1 q2 q3 name).run x = l2Shell (l2qKerF W q1 q2 q3) [] x :=
-  l2ShellIR_run (l2qKerIR_eval W q1 q2 q3) [] x
+  l2ShellIR_run (l2qKerIR_eval W q1 q2 q3) [] _ x
 
 /-! ## The coefficients -/
 

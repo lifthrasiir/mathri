@@ -17,11 +17,11 @@ MATHRI_IMPL float mathri_impl_atan2f_p0(float x, float y) {
         uint32_t v33;
         if (v3 < 0x7f800000) {
           uint32_t v32;
-          if (v2 < 1) {
+          if (v2 == 0) {
             v32 = v1 < 0x80000000 ? 0 : 0x40490fdb;
           } else {
             uint32_t v31;
-            if (v3 < 1) {
+            if (v3 == 0) {
               v31 = 0x3fc90fdb;
             } else {
               const uint32_t v4 = v2;

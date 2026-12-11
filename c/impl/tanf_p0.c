@@ -41,10 +41,10 @@ MATHRI_IMPL float mathri_impl_tanf_p0(float x) {
       } else {
         const uint64_t v20 = (v0 & 0x7fffff) + 0x800000;
         const uint32_t v21 = (v0 >> 23) & 0xff;
-        const uint64_t v22 = v20 * mathri_tab_f31c0cf6[v21 & 0xff];
-        const uint64_t v23 = v20 * mathri_tab_7c582cbd[v21 & 0xff] + (v22 >> 32);
-        const uint64_t v24 = v20 * mathri_tab_dc9f77ea[v21 & 0xff] + (v23 >> 32);
-        const uint64_t v25 = v20 * mathri_tab_0731cafd[v21 & 0xff] + (v24 >> 32);
+        const uint64_t v22 = v20 * mathri_tab_f31c0cf6[v21];
+        const uint64_t v23 = v20 * mathri_tab_7c582cbd[v21] + (v22 >> 32);
+        const uint64_t v24 = v20 * mathri_tab_dc9f77ea[v21] + (v23 >> 32);
+        const uint64_t v25 = v20 * mathri_tab_0731cafd[v21] + (v24 >> 32);
         const uint64_t v26 = (v25 << 32) + (v24 & 0xffffffff);
         const uint64_t v27 = ((v23 & 0xffffffff) << 32) + (v22 & 0xffffffff);
         const uint64_t v28 = v26 + UINT64_C(0x80000000000000);
@@ -52,8 +52,8 @@ MATHRI_IMPL float mathri_impl_tanf_p0(float x) {
         const uint64_t v30 = v26 & 0xff;
         const double v31 = (double)mathri_i64(v29 - v30) * 0x1p-56 + (double)mathri_i64((v30 << 45) + (v27 >> 19)) * 0x1p-101;
         const uint32_t v32 = (uint32_t)(v28 >> 56);
-        const double v34 = mathri_double(mathri_tab_25606f28[v32 & 0xff]);
-        const double v35 = mathri_double(mathri_tab_b18a7adc[v32 & 0xff]);
+        const double v34 = mathri_double(mathri_tab_25606f28[v32]);
+        const double v35 = mathri_double(mathri_tab_b18a7adc[v32]);
         const double v36 = v31 * v31;
         const double v37 = v35 * v31;
         const double v38 = -0x1.3bd3cc9bb44c3p-12 + 0x1.03c1705264214p-26 * v36;

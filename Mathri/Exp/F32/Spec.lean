@@ -200,7 +200,7 @@ theorem efFn_faithful {E : EfWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il : ℚ}
     (hI : EfInst E c1 c2 c3 c4 c5 n il) (name : String) : ExpSpec32 (efFn E [] name).run 0 := by
   obtain ⟨hHf, -⟩ := wHiE_spec
   obtain ⟨hLf, -⟩ := wLoE_spec
-  have hrun : (efFn E [] name).run = efF E [] := funext (efFn_run E [] name)
+  have hrun : (efFn E [] name).run = efF E [] := funext (efFn_run E [] name _)
   rw [hrun]
   refine ⟨?_, efF_ends E []⟩
   intro x hx hhi
@@ -229,13 +229,13 @@ def efHardOK (E : EfWords) (ex : List (BitVec 32 × BitVec 32)) (hard : List (�
 /-- **Correctly rounded** with the hard cases as exceptions, given the axiom. -/
 theorem efFn_cr {E : EfWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il : ℚ}
     (hI : EfInst E c1 c2 c3 c4 c5 n il)
-    (ex : List (BitVec 32 × BitVec 32)) (name : String) {hard : List (ℕ × ℕ)}
+    (ex : List (BitVec 32 × BitVec 32)) (name : String) {H : ExHash} {hard : List (ℕ × ℕ)}
     (hex : ex.all (fun p => (hard.lookup p.1.toNat).isSome) = true)
     (htmd : Mathri.TMD.ExpfTMD hard) (hhard : efHardOK E ex hard = true) :
-    ExpSpec32CR (efFn E ex name).run := by
+    ExpSpec32CR (efFn E ex name H).run := by
   obtain ⟨hHf, -⟩ := wHiE_spec
   obtain ⟨hLf, -⟩ := wLoE_spec
-  have hrun : (efFn E ex name).run = efF E ex := funext (efFn_run E ex name)
+  have hrun : (efFn E ex name H).run = efF E ex := funext (efFn_run E ex name H)
   rw [hrun]
   refine ⟨?_, efF_ends E ex⟩
   intro x hx hhi

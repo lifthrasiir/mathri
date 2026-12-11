@@ -45,24 +45,25 @@ theorem lfKer_fin {W : L2Words} {c1 c2 c3 c4 c5 c6 c7 : ℚ} (hI : L2Inst W c1 c
     exact this.trans (by norm_num))
 
 /-- The interval program around the kernel of `W`. -/
-def lfInFn (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) (name : String) : Fn1I :=
-  ⟨name, l2InShellIR (lfKerIR W) ex⟩
+def lfInFn (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) (name : String)
+    (H : ExHash := .empty) : Fn1I :=
+  ⟨name, l2InShellIR (lfKerIR W) ex H⟩
 
-theorem lfInFn_run (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) (name : String)
-    (x : Binary32) : (lfInFn W ex name).run x =
+theorem lfInFn_run (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) (name : String) (H : ExHash)
+    (x : Binary32) : (lfInFn W ex name H).run x =
       ((l2InShell (lfKerF W) ex x).1, (l2InShell (lfKerF W) ex x).2.1) := by
-  rw [Fn1I.run, show (lfInFn W ex name).body = l2InShellIR (lfKerIR W) ex from rfl,
-    l2InShellIR_eval (lfKerIR_eval W) ex x]
+  rw [Fn1I.run, show (lfInFn W ex name H).body = l2InShellIR (lfKerIR W) ex H from rfl,
+    l2InShellIR_eval (lfKerIR_eval W) ex H x]
 
 /-- **The enclosure of `log x`**, given the punctured axiom, with its hard cases as exceptions. -/
 theorem lfInFn_spec {W : L2Words} {c1 c2 c3 c4 c5 c6 c7 : ℚ} (hI : L2Inst W c1 c2 c3 c4 c5 c6 c7)
-    (ex : List (BitVec 32 × BitVec 32)) (name : String) {hard : List (ℕ × ℕ × ℕ)}
+    (ex : List (BitVec 32 × BitVec 32)) (name : String) {H : ExHash} {hard : List (ℕ × ℕ × ℕ)}
     (hex : ex.all (fun p => (hard.lookup p.1.toNat).isSome) = true)
     (htmd : Mathri.TMD.LogfInTMD hard)
     (hhard : l2InHardOK (lfKerF W) ex hard = true)
     (hone : l2InHardOK (lfKerF W) ex [(0x3f800000, 0, 0)] = true) :
-    LogSpec32In (lfInFn W ex name).run := by
-  refine ⟨fun x hx hpos => ?_, l2InShell_ends (lfInFn_run W ex name)⟩
+    LogSpec32In (lfInFn W ex name H).run := by
+  refine ⟨fun x hx hpos => ?_, l2InShell_ends (lfInFn_run W ex name H)⟩
   rw [lfInFn_run]
   refine l2InShell_encl (F := Real.log) (B := Mathri.TMD.logfB) Real.log_one
     (fun x hx hpos h1 => ?_) htmd hex hhard hone x hx hpos

@@ -29,9 +29,9 @@ def hShell (ker : Binary64 → Binary64 → Binary64) (x y : Binary64) : Binary6
   if decide (((wAbs x + 0x10000000000000#64) ||| (wAbs y + 0x10000000000000#64)).toNat <
       (0x8000000000000000#64).toNat) then
     ker x y
-  else if decide ((wAbs x ^^^ 0x7ff0000000000000#64).toNat < (1#64).toNat) then
+  else if decide (wAbs x = 0x7ff0000000000000#64) then
     ExecFloat.Binary.ofNatBits (0x7ff0000000000000#64).toNat
-  else if decide ((wAbs y ^^^ 0x7ff0000000000000#64).toNat < (1#64).toNat) then
+  else if decide (wAbs y = 0x7ff0000000000000#64) then
     ExecFloat.Binary.ofNatBits (0x7ff0000000000000#64).toNat
   else ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat
 
@@ -49,9 +49,9 @@ def hShellIR (ker : Exp KCtx .f64) : Exp [.f64, .f64] .f64 :=
     (.ite (.ult (.or (.iadd (v# 1) (.word 0x10000000000000#64))
         (.iadd (v# 0) (.word 0x10000000000000#64))) (.word 0x8000000000000000#64))
       ker
-      (.ite (.ult (.xor (v# 1) (.word 0x7ff0000000000000#64)) (.word 1#64))
+      (.ite (.eq (v# 1) (.word 0x7ff0000000000000#64))
         (.ofBits64 (.word 0x7ff0000000000000#64))
-        (.ite (.ult (.xor (v# 0) (.word 0x7ff0000000000000#64)) (.word 1#64))
+        (.ite (.eq (v# 0) (.word 0x7ff0000000000000#64))
           (.ofBits64 (.word 0x7ff0000000000000#64))
           (.ofBits64 (.word 0x7ff8000000000000#64))))))
 
@@ -80,9 +80,9 @@ def hShellI (ker : Binary64 → Binary64 → Binary64 × Binary64 × Unit) (x y 
   if decide (((wAbs x + 0x10000000000000#64) ||| (wAbs y + 0x10000000000000#64)).toNat <
       (0x8000000000000000#64).toNat) then
     ker x y
-  else if decide ((wAbs x ^^^ 0x7ff0000000000000#64).toNat < (1#64).toNat) then
+  else if decide (wAbs x = 0x7ff0000000000000#64) then
     both 0x7ff0000000000000#64
-  else if decide ((wAbs y ^^^ 0x7ff0000000000000#64).toNat < (1#64).toNat) then
+  else if decide (wAbs y = 0x7ff0000000000000#64) then
     both 0x7ff0000000000000#64
   else both 0x7ff8000000000000#64
 
@@ -104,9 +104,9 @@ def hShellIRI (ker : Exp KCtx (.tup [.f64, .f64])) : Exp [.f64, .f64] (.tup [.f6
     (.ite (.ult (.or (.iadd (v# 1) (.word 0x10000000000000#64))
         (.iadd (v# 0) (.word 0x10000000000000#64))) (.word 0x8000000000000000#64))
       ker
-      (.ite (.ult (.xor (v# 1) (.word 0x7ff0000000000000#64)) (.word 1#64))
+      (.ite (.eq (v# 1) (.word 0x7ff0000000000000#64))
         (bothIR 0x7ff0000000000000#64)
-        (.ite (.ult (.xor (v# 0) (.word 0x7ff0000000000000#64)) (.word 1#64))
+        (.ite (.eq (v# 0) (.word 0x7ff0000000000000#64))
           (bothIR 0x7ff0000000000000#64)
           (bothIR 0x7ff8000000000000#64)))))
 
@@ -177,11 +177,6 @@ theorem main_iff (x y : Binary64) :
   · intro ⟨h1, h2⟩
     exact Nat.or_lt_two_pow (by omega) (by omega)
 
-theorem xor_lt_one {a c : BitVec 64} (h : (a ^^^ c).toNat < (1#64).toNat) : a = c := by
-  have h0 : a ^^^ c = 0#64 := BitVec.eq_of_toNat_eq (by simp at h ⊢; omega)
-  have := congrArg (· ^^^ c) h0
-  simpa [BitVec.xor_assoc] using this
-
 /-- The word of `|x|` is that of `+∞` exactly at the infinities. -/
 theorem inf_iff_wAbs (x : Binary64) : IsInf64 x ↔ wAbs x = 0x7ff0000000000000#64 := by
   have hx := wAbs_toNat x
@@ -199,12 +194,8 @@ theorem inf_iff_wAbs (x : Binary64) : IsInf64 x ↔ wAbs x = 0x7ff0000000000000#
     · left; rw [← ExecFloat.Binary.ofNatBits_toNatBits x, h1]; rfl
     · right; rw [← ExecFloat.Binary.ofNatBits_toNatBits x, h1]; rfl
 
-theorem xor_inf_iff (x : Binary64) :
-    (wAbs x ^^^ 0x7ff0000000000000#64).toNat < (1#64).toNat ↔ IsInf64 x := by
-  rw [inf_iff_wAbs]
-  constructor
-  · exact xor_lt_one
-  · intro h; rw [h]; decide
+theorem wAbs_inf_iff (x : Binary64) : wAbs x = 0x7ff0000000000000#64 ↔ IsInf64 x :=
+  (inf_iff_wAbs x).symm
 
 theorem not_fin_of_inf {x : Binary64} (h : IsInf64 x) : ¬ Fin64 x := by
   rcases h with h | h <;> subst h <;> decide
@@ -229,10 +220,10 @@ theorem hShell_ends {kerF : Binary64 → Binary64 → Binary64}
     unfold hShell
     rw [ite_eq_right (fun h' => hm ((main_iff x y).1 (of_decide_eq_true h')))]
     by_cases hx : IsInf64 x
-    · rw [ite_eq_left (decide_eq_true ((xor_inf_iff x).2 hx))]; rfl
-    · rw [ite_eq_right (fun h' => hx ((xor_inf_iff x).1 (of_decide_eq_true h')))]
+    · rw [ite_eq_left (decide_eq_true ((wAbs_inf_iff x).2 hx))]; rfl
+    · rw [ite_eq_right (fun h' => hx ((wAbs_inf_iff x).1 (of_decide_eq_true h')))]
       have hy : IsInf64 y := h.resolve_left hx
-      rw [ite_eq_left (decide_eq_true ((xor_inf_iff y).2 hy))]; rfl
+      rw [ite_eq_left (decide_eq_true ((wAbs_inf_iff y).2 hy))]; rfl
   · intro x y hn hi
     have hm : ¬ (Fin64 x ∧ Fin64 y) := by
       rintro ⟨fx, fy⟩
@@ -241,8 +232,8 @@ theorem hShell_ends {kerF : Binary64 → Binary64 → Binary64}
       · exact not_fin_of_nan h fy
     unfold hShell
     rw [ite_eq_right (fun h' => hm ((main_iff x y).1 (of_decide_eq_true h'))),
-      ite_eq_right (fun h' => hi (.inl ((xor_inf_iff x).1 (of_decide_eq_true h')))),
-      ite_eq_right (fun h' => hi (.inr ((xor_inf_iff y).1 (of_decide_eq_true h'))))]
+      ite_eq_right (fun h' => hi (.inl ((wAbs_inf_iff x).1 (of_decide_eq_true h')))),
+      ite_eq_right (fun h' => hi (.inr ((wAbs_inf_iff y).1 (of_decide_eq_true h'))))]
     decide
   · intro x y fx fy hx hy
     unfold hShell

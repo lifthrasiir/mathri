@@ -22,10 +22,10 @@ MATHRI_IMPL mathri_f32_in mathri_impl_log2f_in(float x) {
     const uint32_t v7 = 0 - (v4 >> 31);
     return (struct mathri_f32_in){ mathri_float(v4 - (((uint32_t)v6 ^ v7) - v7)), mathri_float(v4 + (((uint32_t)(v5 - v6) ^ v7) - v7)) };
   } else {
-    if ((v0 & 0x7fffffff) < 1) {
+    if ((v0 & 0x7fffffff) == 0) {
       return (struct mathri_f32_in){ mathri_float(0xff800000), mathri_float(0xff800000) };
     } else {
-      if ((v0 ^ 0x7f800000) < 1) {
+      if (v0 == 0x7f800000) {
         return (struct mathri_f32_in){ mathri_float(0x7f800000), mathri_float(0x7f800000) };
       } else {
         return (struct mathri_f32_in){ mathri_float(0x7fc00000), mathri_float(0x7fc00000) };
@@ -78,7 +78,7 @@ MATHRI_IMPL mathri_f32x4_in mathri_impl_log2f_in_x4(mathri_f32x4 x) {
     v22 = mv_ofbits_u32x4(k_u32x4[4]);
     v23 = mv_ofbits_u32x4(k_u32x4[4]);
     if (mv_any_mx4(v18)) {
-      const mv_mx4 v19 = mv_ult_u32x4(mv_xor_u32x4(v0, k_u32x4[5]), k_u32x4[0]);
+      const mv_mx4 v19 = mv_eq_u32x4(v0, k_u32x4[5]);
       v22 = mv_sel_f32x4(v16, v22, mv_sel_f32x4(v19, mv_ofbits_u32x4(k_u32x4[5]), mv_ofbits_u32x4(k_u32x4[6])));
       v23 = mv_sel_f32x4(v16, v23, mv_sel_f32x4(v19, mv_ofbits_u32x4(k_u32x4[5]), mv_ofbits_u32x4(k_u32x4[6])));
     }
@@ -133,7 +133,7 @@ MATHRI_IMPL mathri_f32x8_in mathri_impl_log2f_in_x8(mathri_f32x8 x) {
     v22 = mv_ofbits_u32x8(k_u32x8[4]);
     v23 = mv_ofbits_u32x8(k_u32x8[4]);
     if (mv_any_mx8(v18)) {
-      const mv_mx8 v19 = mv_ult_u32x8(mv_xor_u32x8(v0, k_u32x8[5]), k_u32x8[0]);
+      const mv_mx8 v19 = mv_eq_u32x8(v0, k_u32x8[5]);
       v22 = mv_sel_f32x8(v16, v22, mv_sel_f32x8(v19, mv_ofbits_u32x8(k_u32x8[5]), mv_ofbits_u32x8(k_u32x8[6])));
       v23 = mv_sel_f32x8(v16, v23, mv_sel_f32x8(v19, mv_ofbits_u32x8(k_u32x8[5]), mv_ofbits_u32x8(k_u32x8[6])));
     }
@@ -189,7 +189,7 @@ MATHRI_IMPL mathri_f32x16_in mathri_impl_log2f_in_x16(mathri_f32x16 x) {
     v22 = mv_ofbits_u32x16(k_u32x16[4]);
     v23 = mv_ofbits_u32x16(k_u32x16[4]);
     if (mv_any_mx16(v18)) {
-      const mv_mx16 v19 = mv_ult_u32x16(mv_xor_u32x16(v0, k_u32x16[5]), k_u32x16[0]);
+      const mv_mx16 v19 = mv_eq_u32x16(v0, k_u32x16[5]);
       v22 = mv_sel_f32x16(v16, v22, mv_sel_f32x16(v19, mv_ofbits_u32x16(k_u32x16[5]), mv_ofbits_u32x16(k_u32x16[6])));
       v23 = mv_sel_f32x16(v16, v23, mv_sel_f32x16(v19, mv_ofbits_u32x16(k_u32x16[5]), mv_ofbits_u32x16(k_u32x16[6])));
     }

@@ -44,7 +44,7 @@ MATHRI_IMPL float mathri_impl_sinf_p0_m32768(float x) {
     const float v12 = __builtin_fmaf(v8, -0x1p-1f, 0x1p0f);
     const float v13 = v8;
     const float v10 = v12 + __builtin_fmaf(v8 * v8, __builtin_fmaf(v13, __builtin_fmaf(v13, kf1, kf2), kf3), __builtin_fmaf(-v5, v6, __builtin_fmaf(v8, -0x1p-1f, 0x1p0f - v12)));
-    const float v11 = (v7 & 1) < 1 ? v9 : v10;
+    const float v11 = (v7 & 1) == 0 ? v9 : v10;
     return mathri_float(mathri_bits(v11) ^ ((v7 >> 1) << 31));
   }
 }

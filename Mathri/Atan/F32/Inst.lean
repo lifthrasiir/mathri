@@ -38,8 +38,13 @@ def atanf_p0 : CertifiedAtanf where
   theorem_ := "Mathri.Atan.F32.Inst.atanf_p0"
   sound := atanfFn_faithful inst _ atanf_zero0
 
+/-- The hash of the exceptions of `atanf_cr` (`tools/exhash.py --list atanfHard`). -/
+def atanfH : Mathri.IR.ExHash := ⟨0x3f063c8d#32, 5⟩
+
+theorem atanfH_ok : atanfH.use (exOf Mathri.TMD.atanfHard) = true := by decide +kernel
+
 def atanf_cr : CertifiedAtanfCR where
-  fn := atanfFn W (exOf Mathri.TMD.atanfHard) "mathri_atanf_cr"
+  fn := atanfFn W (exOf Mathri.TMD.atanfHard) "mathri_atanf_cr" atanfH
   theorem_ := "Mathri.Atan.F32.Inst.atanf_cr"
   sound := atanfFn_cr inst _ atanf_hard Mathri.TMD.atanf_tmd atanf_zero
 
@@ -60,8 +65,13 @@ def acosf_p0 : CertifiedAcosf where
   theorem_ := "Mathri.Atan.F32.Inst.acosf_p0"
   sound := acosfFn_faithful inst _
 
+/-- The hash of the exceptions of `acosf_cr` (`tools/exhash.py --list acosfHard`). -/
+def acosfH : Mathri.IR.ExHash := ⟨0x5073621d#32, 4⟩
+
+theorem acosfH_ok : acosfH.use (exOf Mathri.TMD.acosfHard) = true := by decide +kernel
+
 def acosf_cr : CertifiedAcosfCR where
-  fn := acosfFn W (exOf Mathri.TMD.acosfHard) "mathri_acosf_cr"
+  fn := acosfFn W (exOf Mathri.TMD.acosfHard) "mathri_acosf_cr" acosfH
   theorem_ := "Mathri.Atan.F32.Inst.acosf_cr"
   sound := acosfFn_cr inst _ acosf_hard Mathri.TMD.acosf_tmd
 

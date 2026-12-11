@@ -103,20 +103,7 @@ theorem tiny_encl {x : Binary32} (hx : F32.Fin32 x) {f : ℝ}
 
 theorem e2InExF_skip (l : List (BitVec 32 × BitVec 32)) (ux : BitVec 32) (d : Ends32)
     (h : ∀ p ∈ l, p.1 ≠ ux) : e2InExF l ux d = d := by
-  have hw : exWordF l ux = exNone := by
-    induction l with
-    | nil => rfl
-    | cons p l ih =>
-      obtain ⟨w, y⟩ := p
-      have : ¬ (ux ^^^ w).toNat < (1#32).toNat := by
-        intro hlt
-        have h0 : ux ^^^ w = 0#32 := BitVec.eq_of_toNat_eq (by simp at hlt ⊢; omega)
-        have : ux = w := by
-          have := congrArg (· ^^^ w) h0
-          simpa [BitVec.xor_assoc] using this
-        exact h (w, y) (by simp) this.symm
-      simp only [exWordF, this, ite_false]
-      exact ih (fun p hp => h p (by simp [hp]))
+  have hw : exWordF l ux = exNone := by rw [exWordF_look, exLook_none h]; rfl
   unfold e2InExF
   rw [hw]
   simp
@@ -251,13 +238,8 @@ theorem e2InFG_special (hi lo : ℕ) (ker : Binary32 → Binary64)
         by_contra h; exact hnf ((F32.fin_iff_word x).2 h)
       rw [Mathri.Sin.word_abs_toNat _ (hw x), hinf]; have := hw x; omega
     have hne : ∀ c : BitVec 32, (ExecFloat.Binary.ofNatBits c.toNat : Binary32).isNaN = false →
-        ¬ (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) ^^^ c).toNat < (1#32).toNat := by
-      intro c hc hlt'
-      have h0 : BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) ^^^ c = 0#32 :=
-        BitVec.eq_of_toNat_eq (by simp at hlt' ⊢; omega)
-      have hxc : BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) = c := by
-        have := congrArg (· ^^^ c) h0
-        simpa [BitVec.xor_assoc] using this
+        ¬ BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) = c := by
+      intro c hc hxc
       have : x = ExecFloat.Binary.ofNatBits c.toNat := by
         rw [← hxc, word32_toNat, ExecFloat.Binary.ofNatBits_toNatBits]
       rw [this, hc] at hx; exact Bool.false_ne_true hx
@@ -349,14 +331,15 @@ theorem f32_le_m149 {x : Binary32} (hx : F32.Fin32 x) (h : F32.val x < -9764863 
   linarith
 
 /-- The interval program around the kernel of `W`. -/
-def e2InFn (W : E2Words) (ex : List (BitVec 32 × BitVec 32)) (name : String) : Fn1I :=
-  ⟨name, e2InIRG wHi32 wLoI32 (e2KerIR W) ex⟩
+def e2InFn (W : E2Words) (ex : List (BitVec 32 × BitVec 32)) (name : String)
+    (H : ExHash := .empty) : Fn1I :=
+  ⟨name, e2InIRG wHi32 wLoI32 (e2KerIR W) ex H⟩
 
-theorem e2InFn_run (W : E2Words) (ex : List (BitVec 32 × BitVec 32)) (name : String)
-    (x : Binary32) : (e2InFn W ex name).run x =
+theorem e2InFn_run (W : E2Words) (ex : List (BitVec 32 × BitVec 32)) (name : String) (H : ExHash)
+    (x : Binary32) : (e2InFn W ex name H).run x =
       ((e2InFG wHi32 wLoI32 (e2KerF W) ex x).1, (e2InFG wHi32 wLoI32 (e2KerF W) ex x).2.1) := by
-  rw [Fn1I.run, show (e2InFn W ex name).body = e2InIRG wHi32 wLoI32 (e2KerIR W) ex from rfl,
-    e2InIRG_eval wHi32 wLoI32 (e2KerIR_eval W) ex x]
+  rw [Fn1I.run, show (e2InFn W ex name H).body = e2InIRG wHi32 wLoI32 (e2KerIR W) ex H from rfl,
+    e2InIRG_eval wHi32 wLoI32 (e2KerIR_eval W) ex H x]
 
 /-- The special inputs, for any shell run as `f`. -/
 theorem in_special {f : Binary32 → Binary32 × Binary32} {hi lo : ℕ} {ker : Binary32 → Binary64}
@@ -372,14 +355,14 @@ theorem in_special {f : Binary32 → Binary32 × Binary32} {hi lo : ℕ} {ker : 
 
 /-- **The enclosure of `2^x`**, given the punctured axiom, with its hard cases as exceptions. -/
 theorem e2InFn_spec {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hI : E2Inst W c1 c2 c3 c4 c5)
-    (ex : List (BitVec 32 × BitVec 32)) (name : String) {hard : List (ℕ × ℕ × ℕ)}
+    (ex : List (BitVec 32 × BitVec 32)) (name : String) {H : ExHash} {hard : List (ℕ × ℕ × ℕ)}
     (hex : ex.all (fun p => (hard.lookup p.1.toNat).isSome) = true)
     (htmd : Mathri.TMD.Exp2fInTMD hard)
     (hhard : e2InHardOK wHi32 wLoI32 (e2KerF W) ex hard = true) :
-    Exp2Spec32In (e2InFn W ex name).run := by
+    Exp2Spec32In (e2InFn W ex name H).run := by
   obtain ⟨hHf, hHv⟩ := wHi_spec
   obtain ⟨hLf, hLv⟩ := wLoI_spec
-  refine ⟨fun x hx => ?_, in_special (e2InFn_run W ex name)⟩
+  refine ⟨fun x hx => ?_, in_special (e2InFn_run W ex name H)⟩
   rw [e2InFn_run]
   refine e2InFG_encl (F := fun X => (2 : ℝ) ^ X) (B := Mathri.TMD.exp2fB) hHf hLf
     (fun x _ h => max_le_two_rpow (by rw [hHv] at h; exact h))

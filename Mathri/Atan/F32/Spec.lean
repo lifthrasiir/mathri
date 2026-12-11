@@ -91,25 +91,15 @@ theorem atExF_exOf (hard : List (ℕ × ℕ)) (hok : HardOK hard = true) (k : Bi
     simp only [HardOK, List.all_cons, Bool.and_eq_true, decide_eq_true_eq] at hok
     obtain ⟨⟨⟨hw, hy⟩, -⟩, hl⟩ := hok
     simp only [exOf, List.map_cons, atExF]
-    have e : ((k ^^^ BitVec.ofNat 32 w).toNat < (1#32).toNat) ↔ k.toNat = w := by
+    have e : k = BitVec.ofNat 32 w ↔ k.toNat = w := by
       constructor
-      · intro h
-        have h0 : k ^^^ BitVec.ofNat 32 w = 0#32 := BitVec.eq_of_toNat_eq (by simp at h ⊢; omega)
-        have : k = BitVec.ofNat 32 w := by
-          have := congrArg (· ^^^ BitVec.ofNat 32 w) h0
-          simpa [BitVec.xor_assoc] using this
-        rw [this, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hw]
-      · intro h
-        have : k = BitVec.ofNat 32 w := by
-          apply BitVec.eq_of_toNat_eq; rw [h, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hw]
-        rw [this, BitVec.xor_self]; decide
+      · intro h; rw [h, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hw]
+      · intro h; apply BitVec.eq_of_toNat_eq; rw [h, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hw]
     by_cases hk : k.toNat = w
-    · have hc : (k ^^^ BitVec.ofNat 32 w).toNat < (1#32).toNat := e.2 hk
-      rw [ite_eq_left_of_eq_true _ _ (eq_true hc)]
+    · rw [ite_eq_left_of_eq_true _ _ (eq_true (e.2 hk))]
       simp only [List.lookup_cons, hk, beq_self_eq_true, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hy]
-    · have hc : ¬ (k ^^^ BitVec.ofNat 32 w).toNat < (1#32).toNat := fun h => hk (e.1 h)
-      have hb : (k.toNat == w) = false := by simpa using hk
-      rw [ite_eq_right_of_eq_false _ _ (eq_false hc)]
+    · have hb : (k.toNat == w) = false := by simpa using hk
+      rw [ite_eq_right_of_eq_false _ _ (eq_false (fun h => hk (e.1 h)))]
       simp only [List.lookup_cons, hb]
       exact ih hl
 
@@ -307,7 +297,7 @@ theorem zeros_of_ok {f : Binary32 → Binary32} (h : ZeroOK f = true) :
 theorem atanfFn_faithful {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 c2 c3 d)
     (name : String) (hz : ZeroOK (atanfF W []) = true) :
     AtanSpec32 (atanfFn W [] name).run 0 := by
-  have hrun : (atanfFn W [] name).run = atanfF W [] := funext (atanfFn_run W [] name)
+  have hrun : (atanfFn W [] name).run = atanfF W [] := funext (atanfFn_run W [] name _)
   rw [hrun]
   obtain ⟨hn, hi, hni⟩ := atanfG_ends (atanKerF W) []
   refine ⟨fun x hx => ?_, hn, hi, hni, zeros_of_ok hz⟩
@@ -318,12 +308,12 @@ theorem atanfFn_faithful {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W
 
 /-- **`atanf`, correctly rounded** with the hard cases as exceptions, given the axiom. -/
 theorem atanfFn_cr {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 c2 c3 d) (name : String)
-    {hard : List (ℕ × ℕ)} (hok : HardOK hard = true)
+    {H : Mathri.IR.ExHash} {hard : List (ℕ × ℕ)} (hok : HardOK hard = true)
     (htmd : Mathri.TMD.ArcTMD Real.arctan (· < 2 ^ 31) hard)
     (hz : ZeroOK (atanfF W (exOf hard)) = true) :
-    AtanSpec32CR (atanfFn W (exOf hard) name).run := by
-  have hrun : (atanfFn W (exOf hard) name).run = atanfF W (exOf hard) :=
-    funext (atanfFn_run W (exOf hard) name)
+    AtanSpec32CR (atanfFn W (exOf hard) name H).run := by
+  have hrun : (atanfFn W (exOf hard) name H).run = atanfF W (exOf hard) :=
+    funext (atanfFn_run W (exOf hard) name H)
   rw [hrun]
   obtain ⟨hn, hi, hni⟩ := atanfG_ends (atanKerF W) (exOf hard)
   refine ⟨fun x hx => ?_, hn, hi, hni, zeros_of_ok hz⟩
@@ -381,7 +371,7 @@ theorem acosfG_nan (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVe
 theorem asinfFn_faithful {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 c2 c3 d)
     (name : String) (hz : ZeroOK (asinfF W []) = true) :
     AsinSpec32 (asinfFn W [] name).run 0 := by
-  have hrun : (asinfFn W [] name).run = asinfF W [] := funext (asinfFn_run W [] name)
+  have hrun : (asinfFn W [] name).run = asinfF W [] := funext (asinfFn_run W [] name _)
   rw [hrun]
   refine ⟨fun x hx h1 => ?_, asinfG_nan _ _, zeros_of_ok hz⟩
   rw [asinfF, asinfG_dom _ _ hx h1]
@@ -391,12 +381,12 @@ theorem asinfFn_faithful {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W
 
 /-- **`asinf`, correctly rounded** with the hard cases as exceptions, given the axiom. -/
 theorem asinfFn_cr {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 c2 c3 d) (name : String)
-    {hard : List (ℕ × ℕ)} (hok : HardOK hard = true)
+    {H : Mathri.IR.ExHash} {hard : List (ℕ × ℕ)} (hok : HardOK hard = true)
     (htmd : Mathri.TMD.ArcTMD Real.arcsin (· < 0x3f800001) hard)
     (hz : ZeroOK (asinfF W (exOf hard)) = true) :
-    AsinSpec32CR (asinfFn W (exOf hard) name).run := by
-  have hrun : (asinfFn W (exOf hard) name).run = asinfF W (exOf hard) :=
-    funext (asinfFn_run W (exOf hard) name)
+    AsinSpec32CR (asinfFn W (exOf hard) name H).run := by
+  have hrun : (asinfFn W (exOf hard) name H).run = asinfF W (exOf hard) :=
+    funext (asinfFn_run W (exOf hard) name H)
   rw [hrun]
   refine ⟨fun x hx h1 => ?_, asinfG_nan _ _, zeros_of_ok hz⟩
   rw [asinfF, asinfG_dom _ _ hx h1]
@@ -407,7 +397,7 @@ theorem asinfFn_cr {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 c2
 /-- **`acosf`, faithful** without exceptions, with no axiom. -/
 theorem acosfFn_faithful {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 c2 c3 d)
     (name : String) : AcosSpec32 (acosfFn W [] name).run 0 := by
-  have hrun : (acosfFn W [] name).run = acosfF W [] := funext (acosfFn_run W [] name)
+  have hrun : (acosfFn W [] name).run = acosfF W [] := funext (acosfFn_run W [] name _)
   rw [hrun]
   refine ⟨fun x hx h1 => ?_, acosfG_nan _ _⟩
   rw [acosfF, acosfG_dom _ _ hx h1, zpow_zero, one_mul]
@@ -417,11 +407,11 @@ theorem acosfFn_faithful {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W
 
 /-- **`acosf`, correctly rounded** with the hard cases as exceptions, given the axiom. -/
 theorem acosfFn_cr {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 c2 c3 d) (name : String)
-    {hard : List (ℕ × ℕ)} (hok : HardOK hard = true)
+    {H : Mathri.IR.ExHash} {hard : List (ℕ × ℕ)} (hok : HardOK hard = true)
     (htmd : Mathri.TMD.ArcTMD Real.arccos (fun w => w % 2 ^ 31 < 0x3f800001) hard) :
-    AcosSpec32CR (acosfFn W (exOf hard) name).run := by
-  have hrun : (acosfFn W (exOf hard) name).run = acosfF W (exOf hard) :=
-    funext (acosfFn_run W (exOf hard) name)
+    AcosSpec32CR (acosfFn W (exOf hard) name H).run := by
+  have hrun : (acosfFn W (exOf hard) name H).run = acosfF W (exOf hard) :=
+    funext (acosfFn_run W (exOf hard) name H)
   rw [hrun]
   refine ⟨fun x hx h1 => ?_, acosfG_nan _ _⟩
   rw [acosfF, acosfG_dom _ _ hx h1]

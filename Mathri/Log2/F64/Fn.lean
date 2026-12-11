@@ -121,7 +121,7 @@ def l64Shell (main : Binary64 → Binary64) (x : Binary64) : Binary64 :=
   if (ux - 1#64).toNat < (0x7fefffffffffffff#64).toNat then main x
   else if (ux &&& 0x7fffffffffffffff#64).toNat < (1#64).toNat then
     ExecFloat.Binary.ofNatBits (0xfff0000000000000#64).toNat
-  else if (ux ^^^ 0x7ff0000000000000#64).toNat < (1#64).toNat then
+  else if ux = 0x7ff0000000000000#64 then
     ExecFloat.Binary.ofNatBits (0x7ff0000000000000#64).toNat
   else ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat
 
@@ -232,7 +232,7 @@ def l64ShellIR (main : Exp [.u64, .f64] .f64) : Exp [.f64] .f64 :=
     main
     (.ite (.ult (.and (v# 0) (.word 0x7fffffffffffffff#64)) (.word 1#64))
       (.ofBits64 (.word 0xfff0000000000000#64))
-      (.ite (.ult (.xor (v# 0) (.word 0x7ff0000000000000#64)) (.word 1#64))
+      (.ite (.eq (v# 0) (.word 0x7ff0000000000000#64))
         (.ofBits64 (.word 0x7ff0000000000000#64))
         (.ofBits64 (.word 0x7ff8000000000000#64)))))
 

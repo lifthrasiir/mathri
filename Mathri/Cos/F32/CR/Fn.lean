@@ -35,8 +35,18 @@ def crCosMainF (W : CRWords) (x : Binary32) (ux : BitVec 32) : Binary32 :=
 def crCosExF : List (BitVec 32 × BitVec 32) → BitVec 32 → Binary32 → Binary32
   | [], _, d => d
   | (w, y) :: l, ax, d =>
-    if (ax ^^^ w).toNat < (1#32).toNat then ExecFloat.Binary.ofNatBits y.toNat
+    if ax = w then ExecFloat.Binary.ofNatBits y.toNat
     else crCosExF l ax d
+
+theorem crCosExF_look (l : List (BitVec 32 × BitVec 32)) (ax : BitVec 32) (d : Binary32) :
+    crCosExF l ax d = match exLook l ax with
+      | some y => ExecFloat.Binary.ofNatBits y.toNat
+      | none => d := by
+  induction l with
+  | nil => rfl
+  | cons p l ih =>
+    obtain ⟨w, y⟩ := p
+    by_cases h : ax = w <;> simp [crCosExF, exLook, h, ih]
 
 /-- The whole function. -/
 def crCosF (W : CRWords) (x : Binary32) : Binary32 :=
@@ -86,12 +96,17 @@ def crCosSlowIR (W : CRWords) : Exp [.u32, .u32, .f32] .f32 :=
   (.let_ (.iadd (.trunc (.shr (v# 3) 56)) (.word 64#32))
     (.rnd (crKerIR W))))))))))))))
 
-/-- The exceptions in front of `d`, in the context `[ax, ux, x]`. -/
-def crCosExIR : List (BitVec 32 × BitVec 32) → Exp [.u32, .u32, .f32] .f32 →
+/-- The exceptions one after another in front of `d`, in the context `[ax, ux, x]`. -/
+def crCosExChainIR : List (BitVec 32 × BitVec 32) → Exp [.u32, .u32, .f32] .f32 →
     Exp [.u32, .u32, .f32] .f32
   | [], d => d
-  | (w, y) :: l, d =>
-    .ite (.ult (.xor (v# 0) (.word w)) (.word 1#32)) (.ofBits (.word y)) (crCosExIR l d)
+  | (w, y) :: l, d => .ite (.eq (v# 0) (.word w)) (.ofBits (.word y)) (crCosExChainIR l d)
+
+/-- The exceptions in front of `d`, in the context `[ax, ux, x]`: by the hash `H` where it serves
+(`ExHash.use`). -/
+def crCosExIR (l : List (BitVec 32 × BitVec 32)) (H : ExHash) (d : Exp [.u32, .u32, .f32] .f32) :
+    Exp [.u32, .u32, .f32] .f32 :=
+  if H.use l then exHashIR H l Var.zero (.ofBits (v# 0)) d else crCosExChainIR l d
 
 /-- The whole program. -/
 def crCosIR (W : CRWords) : Exp [.f32] .f32 :=
@@ -99,19 +114,27 @@ def crCosIR (W : CRWords) : Exp [.f32] .f32 :=
   (.let_ (.and (v# 0) (.word 0x7fffffff#32))
     (.ite (.ult (v# 0) (.word 0x7f800000#32))
       (.ite (.lt (.abs (v# 2)) (.f32 0x39800000)) (.f32 0x3f800000)
-        (crCosExIR W.ex (.ite (.lt (.abs (v# 2)) (.f32 0x49800000))
+        (crCosExIR W.ex .empty (.ite (.lt (.abs (v# 2)) (.f32 0x49800000))
           (crCosFastIR W) (crCosSlowIR W))))
       (.ofBits (.word 0x7fc00000#32))))
 
-theorem crCosExIR_eval (pool : Nat → Binary32) (l : List (BitVec 32 × BitVec 32))
+theorem crCosExIR_eval (pool : Nat → Binary32) (l : List (BitVec 32 × BitVec 32)) (H : ExHash)
     (d : Exp [.u32, .u32, .f32] .f32) (ax ux : BitVec 32) (x : Binary32) :
-    (crCosExIR l d).evalP pool (.cons ax (.cons ux (.cons x .nil))) =
+    (crCosExIR l H d).evalP pool (.cons ax (.cons ux (.cons x .nil))) =
       crCosExF l ax (d.evalP pool (.cons ax (.cons ux (.cons x .nil)))) := by
-  induction l with
-  | nil => rfl
-  | cons p l ih =>
-    obtain ⟨w, y⟩ := p
-    simp only [crCosExIR, crCosExF, Exp.evalP, Env.get, decide_eq_true_eq, ih]
+  unfold crCosExIR
+  split
+  · rename_i h
+    rw [exHashIR_evalP pool (ExHash.use_ok h), crCosExF_look]
+    simp only [Env.get]
+    cases exLook l ax <;> rfl
+  · rename_i h
+    clear h
+    induction l with
+    | nil => rfl
+    | cons p l ih =>
+      obtain ⟨w, y⟩ := p
+      simp only [crCosExChainIR, crCosExF, Exp.evalP, Env.get, decide_eq_true_eq, ih]
 
 theorem crCosFastIR_eval (W : CRWords) (ax ux : BitVec 32) (x : Binary32) :
     (crCosFastIR W).evalP (fun w => ExecFloat.Binary.ofNatBits w)
@@ -297,24 +320,7 @@ theorem crCosMain_spec {P : CRTab} {W : CRWords} {hard : List (ℕ × ℕ)} (hP 
 
 theorem crCosExF_skip (l : List (BitVec 32 × BitVec 32)) (ax : BitVec 32) (d : Binary32)
     (h : ∀ p ∈ l, p.1 ≠ ax) : crCosExF l ax d = d := by
-  induction l with
-  | nil => rfl
-  | cons p l ih =>
-    obtain ⟨w, y⟩ := p
-    have hne : ax ^^^ w ≠ 0#32 := by
-      intro h0
-      have : ax = w := by
-        have := congrArg (· ^^^ w) h0
-        simpa [BitVec.xor_assoc] using this
-      exact h (w, y) (by simp) this.symm
-    have : ¬ (ax ^^^ w).toNat < (1#32).toNat := by
-      intro hlt
-      apply hne
-      apply BitVec.eq_of_toNat_eq
-      simp only [BitVec.toNat_ofNat] at hlt ⊢
-      omega
-    simp only [crCosExF, this, ite_false]
-    exact ih (fun p hp => h p (List.mem_cons_of_mem _ hp))
+  rw [crCosExF_look, exLook_none h]
 
 /-- **The program is the correctly rounded `cos`**, under the TMD axiom for a list of hard cases on
 which it is checked. -/

@@ -16,7 +16,7 @@ def lfnFn (W : L2Words) (q1 q2 q3 : Nat) (name : String) : Fn1 :=
 
 theorem lfnFn_run (W : L2Words) (q1 q2 q3 : Nat) (name : String) (x : Binary32) :
     (lfnFn W q1 q2 q3 name).run x = l2Shell (fun x => l2nKerF W q1 q2 q3 x * f64w wLn2) [] x := by
-  refine l2ShellIR_run (fun ux x => ?_) [] x
+  refine l2ShellIR_run (fun ux x => ?_) [] _ x
   simp only [Exp.evalP, l2nKerIR_eval]
 
 /-- **Faithful**, with no axiom. -/

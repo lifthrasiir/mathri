@@ -38,6 +38,15 @@ theorem tan_hard_ok : pfHardOK tanpifHard = true := by
 theorem ok_p0 (fn : PiFn) : PfOK P W fn [] (some 0) :=
   ⟨inst, sn, cs, zero_ok, rfl, ⟨rfl, rfl⟩⟩
 
+/-- The hashes of the exceptions (`tools/exhash.py --list sinpifHard`, and so on). -/
+def sinH : Mathri.IR.ExHash := ⟨0x995975b5#32, 3⟩
+def cosH : Mathri.IR.ExHash := ⟨0xf53f8385#32, 4⟩
+def tanH : Mathri.IR.ExHash := ⟨0xc94bdd21#32, 5⟩
+
+theorem sinH_ok : sinH.use (pfEx sinpifHard) = true := by decide +kernel
+theorem cosH_ok : cosH.use (pfEx cospifHard) = true := by decide +kernel
+theorem tanH_ok : tanH.use (pfEx tanpifHard) = true := by decide +kernel
+
 /-- The faithful functions. -/
 def sinpif_p0 : CertifiedPi32 where
   which := .sin
@@ -63,7 +72,7 @@ def tanpif_p0 : CertifiedPi32 where
 /-- The correctly rounded functions. -/
 def sinpif_cr : CertifiedPi32 where
   which := .sin
-  fn := pfFn W .sin (pfEx sinpifHard) "mathri_sinpif_cr"
+  fn := pfFn W .sin (pfEx sinpifHard) "mathri_sinpif_cr" sinH
   p := none
   theorem_ := "Mathri.Pi.F32.Inst.sinpif_cr"
   axiom_ := some "Mathri.TMD.sinpif_tmd"
@@ -71,7 +80,7 @@ def sinpif_cr : CertifiedPi32 where
 
 def cospif_cr : CertifiedPi32 where
   which := .cos
-  fn := pfFn W .cos (pfEx cospifHard) "mathri_cospif_cr"
+  fn := pfFn W .cos (pfEx cospifHard) "mathri_cospif_cr" cosH
   p := none
   theorem_ := "Mathri.Pi.F32.Inst.cospif_cr"
   axiom_ := some "Mathri.TMD.cospif_tmd"
@@ -79,7 +88,7 @@ def cospif_cr : CertifiedPi32 where
 
 def tanpif_cr : CertifiedPi32 where
   which := .tan
-  fn := pfFn W .tan (pfEx tanpifHard) "mathri_tanpif_cr"
+  fn := pfFn W .tan (pfEx tanpifHard) "mathri_tanpif_cr" tanH
   p := none
   theorem_ := "Mathri.Pi.F32.Inst.tanpif_cr"
   axiom_ := some "Mathri.TMD.tanpif_tmd"

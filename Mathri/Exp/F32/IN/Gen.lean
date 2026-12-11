@@ -19,6 +19,11 @@ def ex : List (BitVec 32 × BitVec 32) :=
 theorem ex_ok : ex.all (fun p => (Mathri.TMD.expfInHard.lookup p.1.toNat).isSome) = true := by
   decide +kernel
 
+/-- The hash of the exceptions (`tools/exhash.py --list expfInHard`). -/
+def exH : Mathri.IR.ExHash := ⟨0x40fb6ea7#32, 6⟩
+
+theorem exH_ok : exH.use ex = true := by decide +kernel
+
 set_option maxRecDepth 100000 in
 theorem hard_ok : e2InHardOK wHiE32 wLoEI32 (efKerF E) ex Mathri.TMD.expfInHard = true := by
   float_decide [e2InHardOK, e2InFG, inTailF, m63, k46, e2InExF, exWordF, exEnds, exNone, e2TinyF, endsW, Mathri.F32.tailF, efKerF, e2CoreF,
@@ -27,7 +32,7 @@ theorem hard_ok : e2InHardOK wHiE32 wLoEI32 (efKerF E) ex Mathri.TMD.expfInHard 
 
 /-- The enclosure. -/
 def certified : CertifiedExpfIn where
-  fn := efInFn E ex "mathri_expf_in"
+  fn := efInFn E ex "mathri_expf_in" exH
   theorem_ := "Mathri.Exp.F32.IN.Gen.certified"
   sound := efInFn_spec inst ex _ ex_ok Mathri.TMD.expf_in_tmd hard_ok
 

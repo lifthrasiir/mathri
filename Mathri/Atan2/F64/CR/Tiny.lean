@@ -47,8 +47,7 @@ def a2Tie (aw bw k : BitVec 64) : Bool :=
   let c := (k <<< 1) - 1#64
   if (k - 1#64).toNat < (0x10000000000000#64).toNat then
     if s.toNat < (53#64).toNat then
-      if ((ma <<< (s.toNat % 64)) ^^^ (c * mb)).toNat <
-          (1#64).toNat then
+      if ma <<< (s.toNat % 64) = c * mb then
         (if cvt64F c * cvt64F mb < cvt64F ma * d64 ((s + 1023#64) <<< 52).toNat then false
           else if cvt64F ma * d64 ((s + 1023#64) <<< 52).toNat < cvt64F c * cvt64F mb then false
           else true)
@@ -145,15 +144,6 @@ theorem pow_word {S : ℕ} (hS : S < 53) :
   push_cast
   linear_combination (2 : ℝ) ^ S * this
 
-theorem xor_lt_one {x y : BitVec 64} : (x ^^^ y).toNat < (1#64).toNat ↔ x = y := by
-  constructor
-  · intro h
-    have h0 : x ^^^ y = 0#64 := BitVec.eq_of_toNat_eq (by simp at h ⊢; omega)
-    calc x = x ^^^ (y ^^^ y) := by simp
-      _ = (x ^^^ y) ^^^ y := by rw [BitVec.xor_assoc]
-      _ = y := by rw [h0]; simp
-  · rintro rfl; simp
-
 /-! ## The tie test -/
 
 /-- The tie in exponents and significands. -/
@@ -227,8 +217,7 @@ theorem cmp_eq (x y : ℝ) :
 /-- **The two checks** hold exactly at `Ma·2^S = C·Mb`. -/
 theorem tie_check {Ma Mb S C : ℕ} (hMa : Ma < 2 ^ 53) (hMb : Mb < 2 ^ 53) (hS : S < 53)
     (hC : C < 2 ^ 53) :
-    ((BitVec.ofNat 64 Ma * BitVec.ofNat 64 (2 ^ S)) ^^^
-        (BitVec.ofNat 64 C * BitVec.ofNat 64 Mb)).toNat < (1#64).toNat ∧
+    BitVec.ofNat 64 Ma * BitVec.ofNat 64 (2 ^ S) = BitVec.ofNat 64 C * BitVec.ofNat 64 Mb ∧
       (if cvt64F (BitVec.ofNat 64 C) * cvt64F (BitVec.ofNat 64 Mb) <
           cvt64F (BitVec.ofNat 64 Ma) * d64 ((S + 1023) * 2 ^ 52) then false
         else if cvt64F (BitVec.ofNat 64 Ma) * d64 ((S + 1023) * 2 ^ 52) <
@@ -264,7 +253,7 @@ theorem tie_check {Ma Mb S C : ℕ} (hMa : Ma < 2 ^ 53) (hMb : Mb < 2 ^ 53) (hS 
     rw [zpow_natCast] at this; exact_mod_cast this
   rw [roundAt_of_onGrid gR] at vR
   simp only [lt_iff fP fR, lt_iff fR fP, vP, vR]
-  rw [cmp_eq, xor_lt_one]
+  rw [cmp_eq]
   have hlo : (BitVec.ofNat 64 Ma * BitVec.ofNat 64 (2 ^ S) =
       BitVec.ofNat 64 C * BitVec.ofNat 64 Mb) ↔ Ma * 2 ^ S % 2 ^ 64 = C * Mb % 2 ^ 64 := by
     constructor

@@ -40,8 +40,7 @@ def a2TinyIR {Γ : List Ty} : Exp (Tiny64Ctx Γ) .f64 :=
       (.let_ (.isub (v# 4) (.shl (.isub (v# 2) (.word 1#64)) 52))
       -- [c, mb, ma, s, eB, eA, bw', aw', k, q, …]
       (.let_ (.isub (.shl (v# 7) 1) (.word 1#64))
-      (.ite (.ult (.xor (.shlv (v# 2) (v# 3)) (.imul (v# 0) (v# 1)))
-          (.word 1#64))
+      (.ite (.eq (.shlv (v# 2) (v# 3)) (.imul (v# 0) (v# 1)))
         -- [p, c, mb, ma, s, …]
         (.let_ (.mul64 (.cvt64 (v# 0)) (.cvt64 (v# 1)))
         -- [r, p, c, mb, ma, s, eB, eA, bw', aw', k, q, …]

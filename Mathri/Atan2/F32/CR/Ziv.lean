@@ -70,17 +70,11 @@ theorem ziv_sand {r : Binary64} (hr : Fin64 r) {G : ℝ} (hG0 : 1 / 2 ^ 60 ≤ G
 
 /-- Equal words, equal values. -/
 theorem val_of_word_eq {p q : Binary32}
-    (h : ((BitVec.ofNat 32 (ExecFloat.Binary.toNatBits p)) ^^^
-      (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits q))).toNat < (1#32).toNat) : p = q := by
+    (h : BitVec.ofNat 32 (ExecFloat.Binary.toNatBits p) =
+      BitVec.ofNat 32 (ExecFloat.Binary.toNatBits q)) : p = q := by
   have hp := Mathri.Atan.bits32_lt p
   have hq := Mathri.Atan.bits32_lt q
-  have h0 : (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits p)) ^^^
-      (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits q)) = 0#32 := by
-    apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_ofNat] at h ⊢; omega
-  have hw : BitVec.ofNat 32 (ExecFloat.Binary.toNatBits p) =
-      BitVec.ofNat 32 (ExecFloat.Binary.toNatBits q) := by
-    rwa [BitVec.xor_eq_zero_iff] at h0
-  have hn := congrArg BitVec.toNat hw
+  have hn := congrArg BitVec.toNat h
   simp only [BitVec.toNat_ofNat] at hn
   rw [Nat.mod_eq_of_lt hp, Nat.mod_eq_of_lt hq] at hn
   rw [← ExecFloat.Binary.ofNatBits_toNatBits p, ← ExecFloat.Binary.ofNatBits_toNatBits q]
@@ -89,8 +83,8 @@ theorem val_of_word_eq {p q : Binary32}
 /-- **Ziv's test passes**: `hi` is `RN(G)`. -/
 theorem ziv_pass {r : Binary64} (hr : Fin64 r) {G : ℝ} (hG0 : 1 / 2 ^ 60 ≤ G) (hG4 : G ≤ 4)
     (he : |val r - G| ≤ atB G)
-    (h : ((BitVec.ofNat 32 (ExecFloat.Binary.toNatBits (rndF (r * f64w wZhi)))) ^^^
-      (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits (rndF (r * f64w wZlo))))).toNat < (1#32).toNat) :
+    (h : BitVec.ofNat 32 (ExecFloat.Binary.toNatBits (rndF (r * f64w wZhi))) =
+      BitVec.ofNat 32 (ExecFloat.Binary.toNatBits (rndF (r * f64w wZlo)))) :
     F32.Fin32 (rndF (r * f64w wZhi)) ∧
       F32.val (rndF (r * f64w wZhi)) = Model.roundAt F32.fmt G := by
   obtain ⟨-, zH, l, u'⟩ := ziv_sand hr hG0 hG4 he

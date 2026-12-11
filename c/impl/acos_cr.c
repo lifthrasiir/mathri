@@ -49,12 +49,12 @@ static __attribute__((noinline, cold, unused)) double mathri_acos_accurate(uint6
   const uint64_t v6 = v161;
   const uint64_t v7 = UINT64_C(1) << (v6 & 31);
   const uint64_t v8 = v6 >> 5;
-  const uint64_t v9 = v8 < 1 ? v7 : 0;
-  const uint64_t v10 = (v8 ^ 1) < 1 ? v7 : 0;
-  const uint64_t v11 = (v8 ^ 2) < 1 ? v7 : 0;
-  const uint64_t v12 = (v8 ^ 3) < 1 ? v7 : 0;
-  const uint64_t v13 = (v8 ^ 4) < 1 ? v7 : 0;
-  const uint64_t v14 = (v8 ^ 5) < 1 ? v7 : 0;
+  const uint64_t v9 = v8 == 0 ? v7 : 0;
+  const uint64_t v10 = v8 == 1 ? v7 : 0;
+  const uint64_t v11 = v8 == 2 ? v7 : 0;
+  const uint64_t v12 = v8 == 3 ? v7 : 0;
+  const uint64_t v13 = v8 == 4 ? v7 : 0;
+  const uint64_t v14 = v8 == 5 ? v7 : 0;
   const uint64_t v15 = v4 * v9;
   const uint64_t v16 = v15 & 0xffffffff;
   const uint64_t v17 = v4 * v10;

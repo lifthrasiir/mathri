@@ -46,7 +46,7 @@ def epFastIR {Γ : List Ty} (cs : List Nat) : Exp (.f32 :: Γ) .f32 :=
 /-- The whole program. -/
 def ep1IR (E : EfWords) (cs : List Nat) : Exp [.f32] .f32 :=
   .ite (.ult (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word 0x42ae0000#32))
-    (epFastIR cs) (e2IRG wHiE32 wLoE32 (efKerIR E) [])
+    (epFastIR cs) (e2IRG wHiE32 wLoE32 (efKerIR E) [] .empty)
 
 /-- The function an instance names. -/
 def ep1Fn (E : EfWords) (cs : List Nat) (name : String) : Fn1 :=
@@ -55,7 +55,7 @@ def ep1Fn (E : EfWords) (cs : List Nat) (name : String) : Fn1 :=
 theorem ep1Fn_run (E : EfWords) (cs : List Nat) (name : String) (x : Binary32) :
     (ep1Fn E cs name).run x =
       ep1F E (cs.map fun w => (ExecFloat.Binary.ofNatBits w : Binary32)) x := by
-  have h0 := e2IRG_eval wHiE32 wLoE32 (efKerIR_eval E) [] x
+  have h0 := e2IRG_eval wHiE32 wLoE32 (efKerIR_eval E) [] .empty x
   unfold Exp.eval at h0
   unfold ep1Fn Fn1.run Exp.eval ep1IR epFastIR
   simp only [Exp.evalP, Env.get, hornerIR_eval, decide_eq_true_eq, h0]
@@ -86,7 +86,7 @@ theorem ep1Fn_spec {E : EfWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il : ℚ}
       ep1F E (cs.map fun w => (ExecFloat.Binary.ofNatBits w : Binary32)) :=
     funext (ep1Fn_run E cs name)
   obtain ⟨hp0, hhi, hlo, hnan, hinf, hninf⟩ := efFn_faithful hI name
-  have hrun0 : (efFn E [] name).run = efF E [] := funext (efFn_run E [] name)
+  have hrun0 : (efFn E [] name).run = efF E [] := funext (efFn_run E [] name _)
   rw [hrun0] at hp0 hhi hlo hnan hinf hninf
   rw [hrun]
   set C := cs.map fun w => (ExecFloat.Binary.ofNatBits w : Binary32)

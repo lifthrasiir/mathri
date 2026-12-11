@@ -8,7 +8,7 @@ MATHRI_HIDDEN __attribute__((noinline, cold)) double mathri_hypot_hard(double p0
   const uint64_t v3 = (v2 & UINT64_C(0xfffffffffffff)) + UINT64_C(0x10000000000000);
   const uint64_t v4 = (v3 + v3 + 1) * ((v2 >> 52) - (v0 >> 52) + 1);
   const uint64_t v5 = ((4 * ((v0 & UINT64_C(0xfffffffffffff)) + UINT64_C(0x10000000000000)) * ((v0 & UINT64_C(0xfffffffffffff)) + UINT64_C(0x10000000000000)) - v4 * v4) << ((((v0 >> 52) - (v1 >> 52)) & 31) << 1)) + 4 * ((v1 & UINT64_C(0xfffffffffffff)) + UINT64_C(0x10000000000000)) * ((v1 & UINT64_C(0xfffffffffffff)) + UINT64_C(0x10000000000000));
-  if (v5 < 1) {
+  if (v5 == 0) {
     return p2 + mathri_double(((v2 >> 52) - 53) << 52);
   } else {
     if (v5 < UINT64_C(0x8000000000000000)) {

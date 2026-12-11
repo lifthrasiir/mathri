@@ -344,11 +344,6 @@ theorem l64Test (ux : ℕ) (hw : ux < 2 ^ 64) :
     have e : (2 ^ 64 - 1 % 2 ^ 64 + ux) % 2 ^ 64 = ux - 1 := by omega
     rw [e]; omega
 
-theorem xor_lt_one64 {a c : BitVec 64} (h : (a ^^^ c).toNat < (1#64).toNat) : a = c := by
-  have h0 : a ^^^ c = 0#64 := BitVec.eq_of_toNat_eq (by simp at h ⊢; omega)
-  have := congrArg (· ^^^ c) h0
-  simpa [BitVec.xor_assoc] using this
-
 /-- The shell on a positive finite input: the main path. -/
 theorem l64Shell_pos (main : Binary64 → Binary64) {x : Binary64} (hx : Fin64 x)
     (hpos : 0 < val x) : l64Shell main x = main x := by
@@ -366,9 +361,8 @@ theorem l64Shell_ends (main : Binary64 → Binary64) : Log2SpecEnds64 (l64Shell 
     fun x h h' => h ((l64Test _ (hw x)).1 h')
   have hne : ∀ x : Binary64, ExecFloat.Binary.isNaN x = true → ∀ c : BitVec 64,
       (ExecFloat.Binary.ofNatBits c.toNat : Binary64).isNaN = false →
-      ¬ (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) ^^^ c).toNat < (1#64).toNat := by
-    intro x hx c hc hlt
-    have hxc := xor_lt_one64 hlt
+      ¬ BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) = c := by
+    intro x hx c hc hxc
     have : x = ExecFloat.Binary.ofNatBits c.toNat := by
       rw [← hxc, Mathri.Exp2.word64_toNat, ExecFloat.Binary.ofNatBits_toNatBits]
     rw [this, hc] at hx; exact Bool.false_ne_true hx
@@ -392,10 +386,9 @@ theorem l64Shell_ends (main : Binary64 → Binary64) : Log2SpecEnds64 (l64Shell 
     have ha : ¬ (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat <
         (1#64).toNat := by
       rw [Mathri.Exp2.word64_abs_toNat]; simp only [BitVec.toNat_ofNat]; omega
-    have hi : ¬ (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) ^^^ 0x7ff0000000000000#64).toNat <
-        (1#64).toNat := by
+    have hi : ¬ BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) = 0x7ff0000000000000#64 := by
       intro h
-      have := congrArg BitVec.toNat (xor_lt_one64 h)
+      have := congrArg BitVec.toNat h
       rw [Mathri.Exp2.word64_toNat] at this
       simp only [BitVec.toNat_ofNat] at this; omega
     unfold l64Shell; simp only [ht, ha, hi, ite_false]; decide

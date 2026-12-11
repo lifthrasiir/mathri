@@ -33,7 +33,15 @@ def exNone : BitVec 32 := 0xffffffff#32
 /-- The lower end listed for `ux`, or `exNone`. -/
 def exWordF : List (BitVec 32 × BitVec 32) → BitVec 32 → BitVec 32
   | [], _ => exNone
-  | (w, l) :: rest, ux => if (ux ^^^ w).toNat < (1#32).toNat then l else exWordF rest ux
+  | (w, l) :: rest, ux => if ux = w then l else exWordF rest ux
+
+theorem exWordF_look (l : List (BitVec 32 × BitVec 32)) (ux : BitVec 32) :
+    exWordF l ux = (exLook l ux).getD exNone := by
+  induction l with
+  | nil => rfl
+  | cons p l ih =>
+    obtain ⟨w, y⟩ := p
+    by_cases h : ux = w <;> simp [exWordF, exLook, h, ih]
 
 /-- The ends from the lower one, at a hard case (never exact): the next binary32 above it, whose
 word is one more for a positive lower end and one less for a negative one. -/
@@ -42,7 +50,7 @@ def exEnds (l : BitVec 32) : Ends32 :=
 
 /-- The exceptions, in front of `d`: the listed ends, or `d`. -/
 def e2InExF (ex : List (BitVec 32 × BitVec 32)) (ux : BitVec 32) (d : Ends32) : Ends32 :=
-  if (exWordF ex ux ^^^ exNone).toNat < (1#32).toNat then d else exEnds (exWordF ex ux)
+  if exWordF ex ux = exNone then d else exEnds (exWordF ex ux)
 
 /-- The magnitude mask of a binary64 word, and `46·2^52`: subtracting it from a normal word without
 its sign divides the value by `2^46`. -/
@@ -78,10 +86,9 @@ def e2InFG (hi lo : Nat) (ker : Binary32 → Binary64)
       else inTailF ex (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (ker x)
     else endsW 0x7f7fffff#32 0x7f800000#32
   else
-    if (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) ^^^ 0x7f800000#32).toNat < (1#32).toNat then
+    if BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) = 0x7f800000#32 then
       endsW 0x7f800000#32 0x7f800000#32
-    else if (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) ^^^ 0xff800000#32).toNat <
-        (1#32).toNat then endsW 0#32 0#32
+    else if BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) = 0xff800000#32 then endsW 0#32 0#32
     else endsW 0x7fc00000#32 0x7fc00000#32
 
 /-! ## The program -/
@@ -90,29 +97,35 @@ def e2InFG (hi lo : Nat) (ker : Binary32 → Binary64)
 def endsWIR {Γ : List Ty} (l h : BitVec 32) : Exp Γ (.tup [.f32, .f32]) :=
   .tcons (.ofBits (.word l)) (.tcons (.ofBits (.word h)) .tnil)
 
-/-- The lower end listed for the word `u`, or `exNone`. -/
-def exWordIR {Γ : List Ty} (u : Exp Γ .u32) : List (BitVec 32 × BitVec 32) → Exp Γ .u32
+/-- The lower end listed for the word at `u`, or `exNone`, one key after another. -/
+def exWordChainIR {Γ : List Ty} (u : Var Γ .u32) : List (BitVec 32 × BitVec 32) → Exp Γ .u32
   | [] => .word exNone
-  | (w, l) :: rest => .ite (.ult (.xor u (.word w)) (.word 1#32)) (.word l) (exWordIR u rest)
+  | (w, l) :: rest => .ite (.eq (.var u) (.word w)) (.word l) (exWordChainIR u rest)
+
+/-- The lower end listed for the word at `u`, or `exNone`: by the hash `H` where it serves
+(`ExHash.use`). -/
+def exWordIR {Γ : List Ty} (u : Var Γ .u32) (l : List (BitVec 32 × BitVec 32)) (H : ExHash) :
+    Exp Γ .u32 :=
+  if H.use l then exHashIR H l u (v# 0) (.word exNone) else exWordChainIR u l
 
 /-- The exceptions, in front of `d`, for the word at `u`. -/
-def e2InExIR {Γ : List Ty} (u : Var Γ .u32) (ex : List (BitVec 32 × BitVec 32))
+def e2InExIR {Γ : List Ty} (u : Var Γ .u32) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
     (d : Exp Γ (.tup [.f32, .f32])) : Exp Γ (.tup [.f32, .f32]) :=
   .unpack d
   -- [l, hi, lo, ...]
-  (.let_ (exWordIR (.var u.succ.succ) ex)
-    (.ite (.ult (.xor (v# 0) (.word exNone)) (.word 1#32))
+  (.let_ (exWordIR u.succ.succ ex H)
+    (.ite (.eq (v# 0) (.word exNone))
       (.tcons (v# 2) (.tcons (v# 1) .tnil))
       (.tcons (.ofBits (v# 0)) (.tcons (.ofBits (.isub (.iadd (v# 0) (.word 1#32))
         (.iadd (.shr (v# 0) 31) (.shr (v# 0) 31)))) .tnil))))
 
 /-- `inTailF`, with the kernel value at variable 0 and the word at `u`. -/
-def inTailIR {Γ : List Ty} (u : Var Γ .u32) :
+def inTailIR {Γ : List Ty} (u : Var Γ .u32) (H : ExHash) :
     List (BitVec 32 × BitVec 32) → Exp (.f64 :: Γ) (.tup [.f32, .f32])
   | [] => F32.tailIR
   | ex@(_ :: _) => .ite (.ult (.isub (.and (.bits64 (v# 0)) (.word m63)) (.word k46))
       (.and (.bits64 (.sub64 (v# 0) (.ext (.rnd (v# 0))))) (.word m63)))
-    F32.tailIR (e2InExIR u.succ ex F32.tailIR)
+    F32.tailIR (e2InExIR u.succ ex H F32.tailIR)
 
 /-- The ends near 0, in the context `[ux, x]`. -/
 def e2TinyIR : Exp [.u32, .f32] (.tup [.f32, .f32]) :=
@@ -122,50 +135,56 @@ def e2TinyIR : Exp [.u32, .f32] (.tup [.f32, .f32]) :=
 
 /-- The whole program around a kernel `ker` (in the context `[ux, x]`), as `e2InFG`. -/
 def e2InIRG (hi lo : Nat) (ker : Exp [.u32, .f32] .f64)
-    (ex : List (BitVec 32 × BitVec 32)) : Exp [.f32] (.tup [.f32, .f32]) :=
+    (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) : Exp [.f32] (.tup [.f32, .f32]) :=
   .let_ (.bits (v# 0))
   (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
     (.ite (.lt (v# 1) (.f32 hi))
       (.ite (.lt (v# 1) (.f32 lo)) (endsWIR 0#32 1#32)
         (.ite (.lt (.abs (v# 1)) (.f32 0x33800000)) e2TinyIR
-          (.let_ ker (inTailIR .zero ex))))
+          (.let_ ker (inTailIR .zero H ex))))
       (endsWIR 0x7f7fffff#32 0x7f800000#32))
-    (.ite (.ult (.xor (v# 0) (.word 0x7f800000#32)) (.word 1#32))
+    (.ite (.eq (v# 0) (.word 0x7f800000#32))
       (endsWIR 0x7f800000#32 0x7f800000#32)
-      (.ite (.ult (.xor (v# 0) (.word 0xff800000#32)) (.word 1#32)) (endsWIR 0#32 0#32)
+      (.ite (.eq (v# 0) (.word 0xff800000#32)) (endsWIR 0#32 0#32)
         (endsWIR 0x7fc00000#32 0x7fc00000#32))))
 
-theorem exWordIR_eval {Γ : List Ty} (u : Exp Γ .u32) (l : List (BitVec 32 × BitVec 32))
-    (ρ : Env Γ) :
-    (exWordIR u l).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ =
-      exWordF l (u.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ) := by
-  induction l with
-  | nil => rfl
-  | cons p l ih =>
-    obtain ⟨w, lw⟩ := p
-    simp only [exWordIR, exWordF, Exp.evalP, ih]
-    split_ifs <;> simp_all
+theorem exWordIR_eval {Γ : List Ty} (u : Var Γ .u32) (l : List (BitVec 32 × BitVec 32))
+    (H : ExHash) (ρ : Env Γ) :
+    (exWordIR u l H).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ = exWordF l (ρ.get u) := by
+  unfold exWordIR
+  split
+  · rename_i h
+    rw [exHashIR_evalP _ (ExHash.use_ok h), exWordF_look]
+    cases exLook l (ρ.get u) <;> rfl
+  · rename_i h
+    clear h
+    induction l with
+    | nil => rfl
+    | cons p l ih =>
+      obtain ⟨w, lw⟩ := p
+      simp only [exWordChainIR, exWordF, Exp.evalP, ih]
+      split_ifs <;> simp_all
 
 theorem e2InExIR_eval {Γ : List Ty} (u : Var Γ .u32) (l : List (BitVec 32 × BitVec 32))
-    (d : Exp Γ (.tup [.f32, .f32])) (ρ : Env Γ) :
-    (e2InExIR u l d).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ =
+    (H : ExHash) (d : Exp Γ (.tup [.f32, .f32])) (ρ : Env Γ) :
+    (e2InExIR u l H d).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ =
       e2InExF l (ρ.get u) (d.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ) := by
   simp only [e2InExIR, Exp.evalP]
   generalize d.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ = r
   obtain ⟨lo, hi, ⟨⟩⟩ := r
-  rw [exWordIR_eval]
+  erw [exWordIR_eval]
   unfold e2InExF exEnds endsW
-  show (if decide ((exWordF l (ρ.get u) ^^^ exNone).toNat < (1#32).toNat) = true then (lo, hi, ())
+  show (if decide (exWordF l (ρ.get u) = exNone) = true then (lo, hi, ())
     else (ExecFloat.Binary.ofNatBits (exWordF l (ρ.get u)).toNat, ExecFloat.Binary.ofNatBits
       (exWordF l (ρ.get u) + 1#32 - ((exWordF l (ρ.get u) >>> 31) +
         (exWordF l (ρ.get u) >>> 31))).toNat, ())) = _
-  by_cases h : (exWordF l (ρ.get u) ^^^ exNone).toNat < (1#32).toNat
+  by_cases h : exWordF l (ρ.get u) = exNone
   · simp only [h, decide_true, ↓reduceIte]
   · simp only [h, decide_false, Bool.false_eq_true, ↓reduceIte]
 
-theorem inTailIR_eval {Γ : List Ty} (u : Var Γ .u32) (l : List (BitVec 32 × BitVec 32))
+theorem inTailIR_eval {Γ : List Ty} (u : Var Γ .u32) (H : ExHash) (l : List (BitVec 32 × BitVec 32))
     (v : Binary64) (ρ : Env Γ) :
-    (inTailIR u l).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons v ρ) =
+    (inTailIR u H l).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons v ρ) =
       inTailF l (ρ.get u) v := by
   cases l with
   | nil =>
@@ -186,8 +205,8 @@ theorem e2TinyIR_eval (ux : BitVec 32) (x : Binary32) :
 theorem e2InIRG_eval (hi lo : Nat) {ker : Exp [.u32, .f32] .f64} {kerF : Binary32 → Binary64}
     (hk : ∀ (ux : BitVec 32) (x : Binary32),
       ker.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) = kerF x)
-    (ex : List (BitVec 32 × BitVec 32)) (x : Binary32) :
-    (e2InIRG hi lo ker ex).eval (.cons x .nil) = e2InFG hi lo kerF ex x := by
+    (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) (x : Binary32) :
+    (e2InIRG hi lo ker ex H).eval (.cons x .nil) = e2InFG hi lo kerF ex x := by
   unfold Exp.eval e2InIRG
   simp only [Exp.evalP, Env.get, inTailIR_eval, e2TinyIR_eval, decide_eq_true_eq, hk]
   rfl

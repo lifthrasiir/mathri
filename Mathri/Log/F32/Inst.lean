@@ -22,6 +22,11 @@ def ex : List (BitVec 32 × BitVec 32) :=
 theorem ex_ok : ex.all (fun p => (Mathri.TMD.logfHard.lookup p.1.toNat).isSome) = true := by
   decide +kernel
 
+/-- The hash of the exceptions (`tools/exhash.py --list logfHard`). -/
+def exH : Mathri.IR.ExHash := ⟨0x8b4e5a09#32, 6⟩
+
+theorem exH_ok : exH.use ex = true := by decide +kernel
+
 set_option maxRecDepth 100000 in
 theorem hard_ok : lfHardOK W ex Mathri.TMD.logfHard = true := by
   float_decide [lfHardOK, l2Shell, Mathri.Exp2.e2ExF, lfKerF, l2KerF, l2KerG, l2PolyTail, l2PolyF,
@@ -46,7 +51,7 @@ def p0NoFma : CertifiedLogf where
 
 /-- The correctly rounded function. -/
 def cr : CertifiedLogfCR where
-  fn := lfFn W ex "mathri_logf_cr"
+  fn := lfFn W ex "mathri_logf_cr" exH
   theorem_ := "Mathri.Log.F32.Inst.cr"
   sound := lfFn_cr Mathri.Log2.F32.Inst.inst ex _ ex_ok Mathri.TMD.logf_tmd hard_ok
 

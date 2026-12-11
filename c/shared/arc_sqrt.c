@@ -165,8 +165,8 @@ MATHRI_HIDDEN struct mathri_arc_sqrt_r mathri_arc_sqrt(uint64_t p0, uint64_t p1,
   const uint64_t v88 = v87 << 1;
   const uint64_t v89 = UINT64_C(1) << (v88 & 31);
   const uint64_t v90 = v88 >> 5;
-  const uint64_t v91 = v90 < 1 ? v89 : 0;
-  const uint64_t v92 = (v90 ^ 1) < 1 ? v89 : 0;
+  const uint64_t v91 = v90 == 0 ? v89 : 0;
+  const uint64_t v92 = v90 == 1 ? v89 : 0;
   const uint64_t v93 = v60 * v91;
   const uint64_t v94 = v93 & 0xffffffff;
   const uint64_t v95 = v60 * v92;
@@ -213,7 +213,7 @@ MATHRI_HIDDEN struct mathri_arc_sqrt_r mathri_arc_sqrt(uint64_t p0, uint64_t p1,
   const uint64_t v138 = (((v130 << 32) | v128) >> 30) & 0xffffffff;
   const uint64_t v139 = (((v132 << 32) | v130) >> 30) & 0xffffffff;
   const uint64_t v140 = ((((v133 & 0xffffffff) << 32) | v132) >> 30) & 0xffffffff;
-  const uint64_t v141 = (uint64_t)mathri_tab_550e407e[(v140 >> 20) & 0x3ff & 0x3ff] << 18;
+  const uint64_t v141 = (uint64_t)mathri_tab_550e407e[(uint32_t)((v140 >> 20) & 0x3ff)] << 18;
   const uint64_t v142 = 0 * v141;
   const uint64_t v143 = 0 * v141;
   const uint64_t v144 = 0 * v141;

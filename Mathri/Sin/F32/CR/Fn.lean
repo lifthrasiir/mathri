@@ -16,6 +16,7 @@ import Mathri.Sin.F32.CR.Slow
 import Mathri.Sin.F32.CR.Tiny
 import Mathri.F64.Cvt
 import Mathri.IR
+import Mathri.IR.ExHash
 
 namespace Mathri.Sin
 
@@ -65,9 +66,18 @@ def crMainF (W : CRWords) (x : Binary32) (ux : BitVec 32) : Binary32 :=
 def crExF : List (BitVec 32 × BitVec 32) → BitVec 32 → BitVec 32 → Binary32 → Binary32
   | [], _, _, d => d
   | (w, y) :: l, ux, ax, d =>
-    if (ax ^^^ w).toNat < (1#32).toNat then
-      ExecFloat.Binary.ofNatBits ((ux &&& 0x80000000#32) ^^^ y).toNat
+    if ax = w then ExecFloat.Binary.ofNatBits ((ux &&& 0x80000000#32) ^^^ y).toNat
     else crExF l ux ax d
+
+theorem crExF_look (l : List (BitVec 32 × BitVec 32)) (ux ax : BitVec 32) (d : Binary32) :
+    crExF l ux ax d = match exLook l ax with
+      | some y => ExecFloat.Binary.ofNatBits ((ux &&& 0x80000000#32) ^^^ y).toNat
+      | none => d := by
+  induction l with
+  | nil => rfl
+  | cons p l ih =>
+    obtain ⟨w, y⟩ := p
+    by_cases h : ax = w <;> simp [crExF, exLook, h, ih]
 
 /-- The whole function. -/
 def crSinF (W : CRWords) (x : Binary32) : Binary32 :=
@@ -146,14 +156,22 @@ def crSlowIR (W : CRWords) : Exp [.u32, .u32, .f32] .f32 :=
         (.f32 0))
       (.neg (v# 0)) (v# 0)))))))))))))))
 
-/-- The exceptions in front of `d`, in the context `[ax, ux, x]`. -/
-def crExIR : List (BitVec 32 × BitVec 32) → Exp [.u32, .u32, .f32] .f32 →
+/-- The exceptions one after another in front of `d`, in the context `[ax, ux, x]`. -/
+def crExChainIR : List (BitVec 32 × BitVec 32) → Exp [.u32, .u32, .f32] .f32 →
     Exp [.u32, .u32, .f32] .f32
   | [], d => d
   | (w, y) :: l, d =>
-    .ite (.ult (.xor (v# 0) (.word w)) (.word 1#32))
+    .ite (.eq (v# 0) (.word w))
       (.ofBits (.xor (.and (v# 1) (.word 0x80000000#32)) (.word y)))
-      (crExIR l d)
+      (crExChainIR l d)
+
+/-- The exceptions in front of `d`, in the context `[ax, ux, x]`: by the hash `H` where it serves
+(`ExHash.use`). -/
+def crExIR (l : List (BitVec 32 × BitVec 32)) (H : ExHash) (d : Exp [.u32, .u32, .f32] .f32) :
+    Exp [.u32, .u32, .f32] .f32 :=
+  if H.use l then
+    exHashIR H l Var.zero (.ofBits (.xor (.and (v# 2) (.word 0x80000000#32)) (v# 0))) d
+  else crExChainIR l d
 
 /-- The whole program. -/
 def crIR (W : CRWords) : Exp [.f32] .f32 :=
@@ -161,19 +179,27 @@ def crIR (W : CRWords) : Exp [.f32] .f32 :=
   (.let_ (.and (v# 0) (.word 0x7fffffff#32))
     (.ite (.ult (v# 0) (.word 0x7f800000#32))
       (.ite (.lt (.abs (v# 2)) (.f32 0x39800000)) (v# 2)
-        (crExIR W.ex (.ite (.lt (.abs (v# 2)) (.f32 0x49800000))
+        (crExIR W.ex .empty (.ite (.lt (.abs (v# 2)) (.f32 0x49800000))
           (crFastIR W) (crSlowIR W))))
       (.ofBits (.word 0x7fc00000#32))))
 
-theorem crExIR_eval (pool : Nat → Binary32) (l : List (BitVec 32 × BitVec 32))
+theorem crExIR_eval (pool : Nat → Binary32) (l : List (BitVec 32 × BitVec 32)) (H : ExHash)
     (d : Exp [.u32, .u32, .f32] .f32) (ax ux : BitVec 32) (x : Binary32) :
-    (crExIR l d).evalP pool (.cons ax (.cons ux (.cons x .nil))) =
+    (crExIR l H d).evalP pool (.cons ax (.cons ux (.cons x .nil))) =
       crExF l ux ax (d.evalP pool (.cons ax (.cons ux (.cons x .nil)))) := by
-  induction l with
-  | nil => rfl
-  | cons p l ih =>
-    obtain ⟨w, y⟩ := p
-    simp only [crExIR, crExF, Exp.evalP, Env.get, decide_eq_true_eq, ih]
+  unfold crExIR
+  split
+  · rename_i h
+    rw [exHashIR_evalP pool (ExHash.use_ok h), crExF_look]
+    simp only [Env.get]
+    cases exLook l ax <;> rfl
+  · rename_i h
+    clear h
+    induction l with
+    | nil => rfl
+    | cons p l ih =>
+      obtain ⟨w, y⟩ := p
+      simp only [crExChainIR, crExF, Exp.evalP, Env.get, decide_eq_true_eq, ih]
 
 theorem crFastIR_eval (W : CRWords) (ax ux : BitVec 32) (x : Binary32) :
     (crFastIR W).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons ax (.cons ux (.cons x .nil))) =

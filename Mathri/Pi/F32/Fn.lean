@@ -99,22 +99,24 @@ def pfBigIR : PiFn → Exp [.u32, .u32, .f32] .f32
   | .sin => .ofBits (.and (v# 1) (.word 0x80000000#32))
   | .tan => .ofBits (.and (v# 1) (.word 0x80000000#32))
 
-/-- The whole program, with the exceptions `ex`. -/
-def pfIR (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVec 32)) : Exp [.f32] .f32 :=
+/-- The whole program, with the exceptions `ex` (by the hash `H` where it serves). -/
+def pfIR (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
+    Exp [.f32] .f32 :=
   .let_ (.bits (v# 0))
   (.let_ (.and (v# 0) (.word 0x7fffffff#32))
     (.ite (.ult (v# 0) (.word 0x7f800000#32))
       (.ite (.lt (.abs (v# 2)) (.f32 0x4b800000))
-        (pfSignIR fn (crCosExIR ex (pfMainIR W fn)))
+        (pfSignIR fn (crCosExIR ex H (pfMainIR W fn)))
         (pfBigIR fn))
       (.ofBits (.word 0x7fc00000#32))))
 
 /-- The function an instance names. -/
-def pfFn (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVec 32)) (name : String) : Fn1 :=
-  ⟨name, pfIR W fn ex⟩
+def pfFn (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVec 32)) (name : String)
+    (H : ExHash := .empty) : Fn1 :=
+  ⟨name, pfIR W fn ex H⟩
 
 theorem pfFn_run (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVec 32)) (name : String)
-    (x : Binary32) : (pfFn W fn ex name).run x = pfF W fn ex x := by
+    (H : ExHash) (x : Binary32) : (pfFn W fn ex name H).run x = pfF W fn ex x := by
   cases fn <;>
   · unfold pfFn Fn1.run Exp.eval pfIR
     simp only [pfSignIR, pfBigIR, Exp.evalP, Env.get, crCosExIR_eval, decide_eq_true_eq,

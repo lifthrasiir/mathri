@@ -146,27 +146,30 @@ def atanhKerIR (W : L64Words) {Γ : List Ty} : Exp (.u32 :: Γ) .f64 :=
     (lpIR W)) (.f64 wHalf))
 
 /-- `asinhf`. -/
-def asinhfIR (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) : Exp [.f32] .f32 :=
-  oddIR 0x7f800000#32 0x7f800000#32 (asinhKerIR W) ex
+def asinhfIR (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
+    Exp [.f32] .f32 :=
+  oddIR 0x7f800000#32 0x7f800000#32 (asinhKerIR W) ex H
 
 /-- `atanhf`. -/
-def atanhfIR (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) : Exp [.f32] .f32 :=
+def atanhfIR (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
+    Exp [.f32] .f32 :=
   -- [ux, x], then [ax, ux, x]
   .let_ (.bits (.var .zero))
   (.let_ (.and (.var .zero) (.word 0x7fffffff#32))
   (.ite (.ult (.var .zero) (.word 0x3f800000#32))
-    (.ofBits (.xor (.bits (atExIR ex (.rnd (atanhKerIR W))))
+    (.ofBits (.xor (.bits (atExIR ex H (.rnd (atanhKerIR W))))
       (.and (.var (.succ .zero)) (.word 0x80000000#32))))
     (.ite (.ult (.var .zero) (.word 0x3f800001#32))
       (.ofBits (.xor (.word 0x7f800000#32) (.and (.var (.succ .zero)) (.word 0x80000000#32))))
       (.ofBits (.word 0x7fc00000#32)))))
 
 /-- `acoshf`. -/
-def acoshfIR (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) : Exp [.f32] .f32 :=
+def acoshfIR (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
+    Exp [.f32] .f32 :=
   -- [ux, x]
   .let_ (.bits (.var .zero))
   (.ite (.ult (.isub (.var .zero) (.word 0x3f800000#32)) (.word 0x40000000#32))
-    (atExIR ex (.rnd (acoshKerIR W)))
+    (atExIR ex H (.rnd (acoshKerIR W)))
     (.ite (.ult (.isub (.var .zero) (.word 0x3f800000#32)) (.word 0x40000001#32))
       (.ofBits (.word 0x7f800000#32))
       (.ofBits (.word 0x7fc00000#32))))
@@ -200,41 +203,47 @@ theorem atanhKerIR_eval (W : L64Words) {Γ : List Ty} (ax : BitVec 32) (ρ : Env
 
 end
 
-theorem asinhfIR_eval (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) (x : Binary32) :
-    (asinhfIR W ex).eval (.cons x .nil) = asinhfF W ex x := by
+theorem asinhfIR_eval (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
+    (x : Binary32) : (asinhfIR W ex H).eval (.cons x .nil) = asinhfF W ex x := by
   unfold Exp.eval asinhfIR oddIR
   simp only [Exp.evalP, Env.get, atExIR_eval, asinhKerIR_eval, decide_eq_true_eq]
   rfl
 
-theorem atanhfIR_eval (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) (x : Binary32) :
-    (atanhfIR W ex).eval (.cons x .nil) = atanhfF W ex x := by
+theorem atanhfIR_eval (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
+    (x : Binary32) : (atanhfIR W ex H).eval (.cons x .nil) = atanhfF W ex x := by
   unfold Exp.eval atanhfIR
   simp only [Exp.evalP, Env.get, atExIR_eval, atanhKerIR_eval, decide_eq_true_eq]
   rfl
 
-theorem acoshfIR_eval (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) (x : Binary32) :
-    (acoshfIR W ex).eval (.cons x .nil) = acoshfF W ex x := by
+theorem acoshfIR_eval (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
+    (x : Binary32) : (acoshfIR W ex H).eval (.cons x .nil) = acoshfF W ex x := by
   unfold Exp.eval acoshfIR
   simp only [Exp.evalP, Env.get, atExIR_eval, acoshKerIR_eval, decide_eq_true_eq]
   rfl
 
 /-- The functions an instance names. -/
-def asinhfFn (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) (name : String) : Fn1 :=
-  ⟨name, asinhfIR W ex⟩
+def asinhfFn (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) (name : String)
+    (H : ExHash := .empty) : Fn1 :=
+  ⟨name, asinhfIR W ex H⟩
 
-def acoshfFn (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) (name : String) : Fn1 :=
-  ⟨name, acoshfIR W ex⟩
+def acoshfFn (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) (name : String)
+    (H : ExHash := .empty) : Fn1 :=
+  ⟨name, acoshfIR W ex H⟩
 
-def atanhfFn (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) (name : String) : Fn1 :=
-  ⟨name, atanhfIR W ex⟩
+def atanhfFn (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) (name : String)
+    (H : ExHash := .empty) : Fn1 :=
+  ⟨name, atanhfIR W ex H⟩
 
 theorem asinhfFn_run (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) (name : String)
-    (x : Binary32) : (asinhfFn W ex name).run x = asinhfF W ex x := asinhfIR_eval W ex x
+    (H : ExHash) (x : Binary32) : (asinhfFn W ex name H).run x = asinhfF W ex x :=
+  asinhfIR_eval W ex H x
 
 theorem acoshfFn_run (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) (name : String)
-    (x : Binary32) : (acoshfFn W ex name).run x = acoshfF W ex x := acoshfIR_eval W ex x
+    (H : ExHash) (x : Binary32) : (acoshfFn W ex name H).run x = acoshfF W ex x :=
+  acoshfIR_eval W ex H x
 
 theorem atanhfFn_run (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) (name : String)
-    (x : Binary32) : (atanhfFn W ex name).run x = atanhfF W ex x := atanhfIR_eval W ex x
+    (H : ExHash) (x : Binary32) : (atanhfFn W ex name H).run x = atanhfF W ex x :=
+  atanhfIR_eval W ex H x
 
 end Mathri.Asinh

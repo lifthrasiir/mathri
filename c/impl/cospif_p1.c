@@ -36,7 +36,7 @@ MATHRI_IMPL float mathri_impl_cospif_p1(float x) {
         const float v9 = v8 * v8;
         const float v6 = __builtin_fmaf(v9, __builtin_fmaf(v9, __builtin_fmaf(v9, __builtin_fmaf(v9, kf1, kf2), kf3), kf4), 0x1p0f);
         const uint32_t v7 = mathri_bits(v3);
-        return mathri_float(mathri_bits((v7 & 1) < 1 ? v6 : v5) ^ (((v7 + 1) << 30) & 0x80000000)) + 0.0f;
+        return mathri_float(mathri_bits((v7 & 1) == 0 ? v6 : v5) ^ (((v7 + 1) << 30) & 0x80000000)) + 0.0f;
       } else {
         if (v2 < 0x1p23f) {
           const float v11 = v2 - (v2 + 0x1p25f - 0x1p25f);
@@ -48,7 +48,7 @@ MATHRI_IMPL float mathri_impl_cospif_p1(float x) {
           const float v18 = v17 * v17;
           const float v15 = __builtin_fmaf(v18, __builtin_fmaf(v18, __builtin_fmaf(v18, __builtin_fmaf(v18, kf1, kf2), kf3), kf4), 0x1p0f);
           const uint32_t v16 = mathri_bits(v12);
-          return mathri_float(mathri_bits((v16 & 1) < 1 ? v15 : v14) ^ (((v16 + 1) << 30) & 0x80000000)) + 0.0f;
+          return mathri_float(mathri_bits((v16 & 1) == 0 ? v15 : v14) ^ (((v16 + 1) << 30) & 0x80000000)) + 0.0f;
         } else {
           return mathri_float(0x3f800000 ^ ((v1 & 1) << 31));
         }

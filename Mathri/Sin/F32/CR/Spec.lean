@@ -71,24 +71,7 @@ theorem lookup_mem {hard : List (ℕ × ℕ)} {w y : ℕ} (h : hard.lookup w = s
 
 theorem crExF_skip (l : List (BitVec 32 × BitVec 32)) (ux ax : BitVec 32) (d : Binary32)
     (h : ∀ p ∈ l, p.1 ≠ ax) : crExF l ux ax d = d := by
-  induction l with
-  | nil => rfl
-  | cons p l ih =>
-    obtain ⟨w, y⟩ := p
-    have hne : ax ^^^ w ≠ 0#32 := by
-      intro h0
-      have : ax = w := by
-        have := congrArg (· ^^^ w) h0
-        simpa [BitVec.xor_assoc] using this
-      exact h (w, y) (by simp) this.symm
-    have : ¬ (ax ^^^ w).toNat < (1#32).toNat := by
-      intro hlt
-      apply hne
-      apply BitVec.eq_of_toNat_eq
-      simp only [BitVec.toNat_ofNat] at hlt ⊢
-      omega
-    simp only [crExF, this, ite_false]
-    exact ih (fun p hp => h p (List.mem_cons_of_mem _ hp))
+  rw [crExF_look, exLook_none h]
 
 theorem toNat_xor_sign {w : ℕ} (hw : w < 2 ^ 31) :
     (BitVec.ofNat 32 w ^^^ 0x80000000#32).toNat = w + 2 ^ 31 := by

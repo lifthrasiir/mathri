@@ -19,6 +19,11 @@ def ex : List (BitVec 32 × BitVec 32) :=
 theorem ex_ok : ex.all (fun p => (Mathri.TMD.logfInHard.lookup p.1.toNat).isSome) = true := by
   decide +kernel
 
+/-- The hash of the exceptions (`tools/exhash.py --list logfInHard`). -/
+def exH : Mathri.IR.ExHash := ⟨0x4fd67027#32, 5⟩
+
+theorem exH_ok : exH.use ex = true := by decide +kernel
+
 set_option maxRecDepth 100000 in
 theorem hard_ok : l2InHardOK (lfKerF W) ex Mathri.TMD.logfInHard = true := by
   float_decide [l2InHardOK, l2InShell, inTailF, m63, k46, e2InExF, exWordF, exEnds, exNone, endsW, Mathri.F32.tailF, lfKerF, l2KerF, l2KerG, wLn2, Mathri.Log2.F32.Inst.W, l2PolyTail, l2PolyF,
@@ -32,7 +37,7 @@ theorem one_ok : l2InHardOK (lfKerF W) ex [(0x3f800000, 0, 0)] = true := by
 
 /-- The enclosure. -/
 def certified : CertifiedLogfIn where
-  fn := lfInFn W ex "mathri_logf_in"
+  fn := lfInFn W ex "mathri_logf_in" exH
   theorem_ := "Mathri.Log.F32.IN.Gen.certified"
   sound := lfInFn_spec Mathri.Log2.F32.Inst.inst ex _ ex_ok Mathri.TMD.logf_in_tmd hard_ok one_ok
 

@@ -27,8 +27,8 @@ MATHRI_IMPL double mathri_impl_sinpi_p9(double x) {
         const double v7 = v6 + 0x1.8p52;
         const double v8 = v6 - (v7 - 0x1.8p52);
         const uint32_t v9 = (uint32_t)mathri_bits64(v7);
-        if (((mathri_bits64(v8) & UINT64_C(0x7fffffffffffffff)) | (v9 & 63)) < 1) {
-          return mathri_double(mathri_tab_deef1162[(v9 >> 6) & 3 & 3] ^ (v0 & UINT64_C(0x8000000000000000)));
+        if (((mathri_bits64(v8) & UINT64_C(0x7fffffffffffffff)) | (v9 & 63)) == 0) {
+          return mathri_double(mathri_tab_deef1162[(v9 >> 6) & 3] ^ (v0 & UINT64_C(0x8000000000000000)));
         } else {
           const double v10 = v8 * 0x1.921fb54442d18p-6;
           const double v11 = __builtin_fma(v8, 0x1.1a62633145c07p-60, __builtin_fma(v8, 0x1.921fb54442d18p-6, -v10));

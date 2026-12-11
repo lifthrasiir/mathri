@@ -42,7 +42,7 @@ MATHRI_IMPL float mathri_impl_sinpif_p1(float x) {
           const float v9 = v8 * v8;
           const float v6 = __builtin_fmaf(v9, __builtin_fmaf(v9, __builtin_fmaf(v9, __builtin_fmaf(v9, kf3, kf4), kf5), kf6), 0x1p0f);
           const uint32_t v7 = mathri_bits(v3);
-          v11 = mathri_float(mathri_bits((v7 & 1) < 1 ? v5 : v6) ^ ((v7 << 30) & 0x80000000)) + 0.0f;
+          v11 = mathri_float(mathri_bits((v7 & 1) == 0 ? v5 : v6) ^ ((v7 << 30) & 0x80000000)) + 0.0f;
         }
         v22 = v11;
       } else {
@@ -57,7 +57,7 @@ MATHRI_IMPL float mathri_impl_sinpif_p1(float x) {
           const float v19 = v18 * v18;
           const float v16 = __builtin_fmaf(v19, __builtin_fmaf(v19, __builtin_fmaf(v19, __builtin_fmaf(v19, kf3, kf4), kf5), kf6), 0x1p0f);
           const uint32_t v17 = mathri_bits(v13);
-          v21 = mathri_float(mathri_bits((v17 & 1) < 1 ? v15 : v16) ^ ((v17 << 30) & 0x80000000)) + 0.0f;
+          v21 = mathri_float(mathri_bits((v17 & 1) == 0 ? v15 : v16) ^ ((v17 << 30) & 0x80000000)) + 0.0f;
         } else {
           v21 = 0.0f;
         }

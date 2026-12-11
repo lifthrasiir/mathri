@@ -70,11 +70,12 @@ theorem efKerIR_eval (E : EfWords) (ux : BitVec 32) (x : Binary32) :
   rfl
 
 /-- The function an instance names. -/
-def efFn (E : EfWords) (ex : List (BitVec 32 × BitVec 32)) (name : String) : Fn1 :=
-  ⟨name, e2IRG wHiE32 wLoE32 (efKerIR E) ex⟩
+def efFn (E : EfWords) (ex : List (BitVec 32 × BitVec 32)) (name : String)
+    (H : ExHash := .empty) : Fn1 :=
+  ⟨name, e2IRG wHiE32 wLoE32 (efKerIR E) ex H⟩
 
-theorem efFn_run (E : EfWords) (ex : List (BitVec 32 × BitVec 32)) (name : String)
-    (x : Binary32) : (efFn E ex name).run x = efF E ex x :=
-  e2IRG_eval wHiE32 wLoE32 (efKerIR_eval E) ex x
+theorem efFn_run (E : EfWords) (ex : List (BitVec 32 × BitVec 32)) (name : String) (H : ExHash)
+    (x : Binary32) : (efFn E ex name H).run x = efF E ex x :=
+  e2IRG_eval wHiE32 wLoE32 (efKerIR_eval E) ex H x
 
 end Mathri.Exp

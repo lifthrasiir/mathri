@@ -169,31 +169,34 @@ def tanhKerIR (S : ShWords) {Γ : List Ty} : Exp (.u32 :: Γ) .f64 :=
 /-- An odd shell: below the word `lim`, the rounded kernel on `ax` with the exceptions and the sign
 of `x`; up to `∞`, the word `big` with that sign; NaN otherwise. -/
 def oddIR (lim big : BitVec 32) (ker : Exp [.u32, .u32, .f32] .f64)
-    (ex : List (BitVec 32 × BitVec 32)) : Exp [.f32] .f32 :=
+    (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) : Exp [.f32] .f32 :=
   -- [ux, x], then [ax, ux, x]
   .let_ (.bits (.var .zero))
   (.let_ (.and (.var .zero) (.word 0x7fffffff#32))
   (.ite (.ult (.var .zero) (.word lim))
-    (.ofBits (.xor (.bits (atExIR ex (.rnd ker)))
+    (.ofBits (.xor (.bits (atExIR ex H (.rnd ker)))
       (.and (.var (.succ .zero)) (.word 0x80000000#32))))
     (.ite (.ult (.var .zero) (.word 0x7f800001#32))
       (.ofBits (.xor (.word big) (.and (.var (.succ .zero)) (.word 0x80000000#32))))
       (.ofBits (.word 0x7fc00000#32)))))
 
 /-- `sinhf`. -/
-def sinhfIR (S : ShWords) (ex : List (BitVec 32 × BitVec 32)) : Exp [.f32] .f32 :=
-  oddIR 0x42b2d4fd#32 0x7f800000#32 (sinhKerIR S) ex
+def sinhfIR (S : ShWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
+    Exp [.f32] .f32 :=
+  oddIR 0x42b2d4fd#32 0x7f800000#32 (sinhKerIR S) ex H
 
 /-- `tanhf`. -/
-def tanhfIR (S : ShWords) (ex : List (BitVec 32 × BitVec 32)) : Exp [.f32] .f32 :=
-  oddIR 0x41200000#32 0x3f800000#32 (tanhKerIR S) ex
+def tanhfIR (S : ShWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
+    Exp [.f32] .f32 :=
+  oddIR 0x41200000#32 0x3f800000#32 (tanhKerIR S) ex H
 
 /-- `coshf`. -/
-def coshfIR (S : ShWords) (ex : List (BitVec 32 × BitVec 32)) : Exp [.f32] .f32 :=
+def coshfIR (S : ShWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
+    Exp [.f32] .f32 :=
   .let_ (.bits (.var .zero))
   (.let_ (.and (.var .zero) (.word 0x7fffffff#32))
   (.ite (.ult (.var .zero) (.word 0x42b2d4fd#32))
-    (atExIR ex (.rnd (coshKerIR S)))
+    (atExIR ex H (.rnd (coshKerIR S)))
     (.ite (.ult (.var .zero) (.word 0x7f800001#32))
       (.ofBits (.word 0x7f800000#32))
       (.ofBits (.word 0x7fc00000#32)))))
@@ -238,41 +241,47 @@ theorem tanhKerIR_eval (S : ShWords) {Γ : List Ty} (ax : BitVec 32) (ρ : Env �
 
 end
 
-theorem sinhfIR_eval (S : ShWords) (ex : List (BitVec 32 × BitVec 32)) (x : Binary32) :
-    (sinhfIR S ex).eval (.cons x .nil) = sinhfF S ex x := by
+theorem sinhfIR_eval (S : ShWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
+    (x : Binary32) : (sinhfIR S ex H).eval (.cons x .nil) = sinhfF S ex x := by
   unfold Exp.eval sinhfIR oddIR
   simp only [Exp.evalP, Env.get, atExIR_eval, sinhKerIR_eval, decide_eq_true_eq]
   rfl
 
-theorem tanhfIR_eval (S : ShWords) (ex : List (BitVec 32 × BitVec 32)) (x : Binary32) :
-    (tanhfIR S ex).eval (.cons x .nil) = tanhfF S ex x := by
+theorem tanhfIR_eval (S : ShWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
+    (x : Binary32) : (tanhfIR S ex H).eval (.cons x .nil) = tanhfF S ex x := by
   unfold Exp.eval tanhfIR oddIR
   simp only [Exp.evalP, Env.get, atExIR_eval, tanhKerIR_eval, decide_eq_true_eq]
   rfl
 
-theorem coshfIR_eval (S : ShWords) (ex : List (BitVec 32 × BitVec 32)) (x : Binary32) :
-    (coshfIR S ex).eval (.cons x .nil) = coshfF S ex x := by
+theorem coshfIR_eval (S : ShWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
+    (x : Binary32) : (coshfIR S ex H).eval (.cons x .nil) = coshfF S ex x := by
   unfold Exp.eval coshfIR
   simp only [Exp.evalP, Env.get, atExIR_eval, coshKerIR_eval, decide_eq_true_eq]
   rfl
 
 /-- The functions an instance names. -/
-def sinhfFn (S : ShWords) (ex : List (BitVec 32 × BitVec 32)) (name : String) : Fn1 :=
-  ⟨name, sinhfIR S ex⟩
+def sinhfFn (S : ShWords) (ex : List (BitVec 32 × BitVec 32)) (name : String)
+    (H : ExHash := .empty) : Fn1 :=
+  ⟨name, sinhfIR S ex H⟩
 
-def coshfFn (S : ShWords) (ex : List (BitVec 32 × BitVec 32)) (name : String) : Fn1 :=
-  ⟨name, coshfIR S ex⟩
+def coshfFn (S : ShWords) (ex : List (BitVec 32 × BitVec 32)) (name : String)
+    (H : ExHash := .empty) : Fn1 :=
+  ⟨name, coshfIR S ex H⟩
 
-def tanhfFn (S : ShWords) (ex : List (BitVec 32 × BitVec 32)) (name : String) : Fn1 :=
-  ⟨name, tanhfIR S ex⟩
+def tanhfFn (S : ShWords) (ex : List (BitVec 32 × BitVec 32)) (name : String)
+    (H : ExHash := .empty) : Fn1 :=
+  ⟨name, tanhfIR S ex H⟩
 
 theorem sinhfFn_run (S : ShWords) (ex : List (BitVec 32 × BitVec 32)) (name : String)
-    (x : Binary32) : (sinhfFn S ex name).run x = sinhfF S ex x := sinhfIR_eval S ex x
+    (H : ExHash) (x : Binary32) : (sinhfFn S ex name H).run x = sinhfF S ex x :=
+  sinhfIR_eval S ex H x
 
 theorem coshfFn_run (S : ShWords) (ex : List (BitVec 32 × BitVec 32)) (name : String)
-    (x : Binary32) : (coshfFn S ex name).run x = coshfF S ex x := coshfIR_eval S ex x
+    (H : ExHash) (x : Binary32) : (coshfFn S ex name H).run x = coshfF S ex x :=
+  coshfIR_eval S ex H x
 
 theorem tanhfFn_run (S : ShWords) (ex : List (BitVec 32 × BitVec 32)) (name : String)
-    (x : Binary32) : (tanhfFn S ex name).run x = tanhfF S ex x := tanhfIR_eval S ex x
+    (H : ExHash) (x : Binary32) : (tanhfFn S ex name H).run x = tanhfF S ex x :=
+  tanhfIR_eval S ex H x
 
 end Mathri.Sinh

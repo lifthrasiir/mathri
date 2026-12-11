@@ -18,8 +18,8 @@ set_option exponentiation.threshold 2000
 
 /-- Whether Ziv's test passes on `r`. -/
 def zivPass (r : Binary64) : Bool :=
-  decide (((BitVec.ofNat 32 (ExecFloat.Binary.toNatBits (rndF (r * f64w wZhi)))) ^^^
-      (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits (rndF (r * f64w wZlo))))).toNat < (1#32).toNat)
+  decide (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits (rndF (r * f64w wZhi))) =
+      BitVec.ofNat 32 (ExecFloat.Binary.toNatBits (rndF (r * f64w wZlo))))
 
 /-- The range of `G`. -/
 theorem a2fG_bnd {xpos inv : Bool} {Q : ℝ} (h0 : 0 < Q) (h1 : Q ≤ 1)

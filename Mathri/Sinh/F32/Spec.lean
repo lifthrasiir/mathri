@@ -238,7 +238,7 @@ theorem sinhfG_fin (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVe
 theorem sinhfFn_faithful {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il d3 d5 d7 d9 : ℚ}
     (hI : ShInst S c1 c2 c3 c4 c5 n il d3 d5 d7 d9) (name : String)
     (hz : ZeroOK (sinhfF S []) = true) : SinhSpec32 (sinhfFn S [] name).run 0 := by
-  have hrun : (sinhfFn S [] name).run = sinhfF S [] := funext (sinhfFn_run S [] name)
+  have hrun : (sinhfFn S [] name).run = sinhfF S [] := funext (sinhfFn_run S [] name _)
   rw [hrun]
   obtain ⟨hn, hi, hni, ho, hno⟩ := sinhfG_ends (sinhKerF S) []
   refine ⟨fun x hx hs => ?_, ho, hno, hi, hni, hn, zeros_of_ok hz⟩
@@ -253,12 +253,13 @@ theorem sinhfFn_faithful {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il d3 d
 
 /-- **`sinhf`, correctly rounded** with the hard cases as exceptions, given the axiom. -/
 theorem sinhfFn_cr {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il d3 d5 d7 d9 : ℚ}
-    (hI : ShInst S c1 c2 c3 c4 c5 n il d3 d5 d7 d9) (name : String) {hard : List (ℕ × ℕ)}
+    (hI : ShInst S c1 c2 c3 c4 c5 n il d3 d5 d7 d9) (name : String)
+    {H : Mathri.IR.ExHash} {hard : List (ℕ × ℕ)}
     (hok : HardOK hard = true) (htmd : Mathri.TMD.HypTMD 28 Real.sinh (· < 0x42b2d4fd) hard)
     (hz : ZeroOK (sinhfF S (exOf hard)) = true) :
-    SinhSpec32CR (sinhfFn S (exOf hard) name).run := by
-  have hrun : (sinhfFn S (exOf hard) name).run = sinhfF S (exOf hard) :=
-    funext (sinhfFn_run S (exOf hard) name)
+    SinhSpec32CR (sinhfFn S (exOf hard) name H).run := by
+  have hrun : (sinhfFn S (exOf hard) name H).run = sinhfF S (exOf hard) :=
+    funext (sinhfFn_run S (exOf hard) name H)
   rw [hrun]
   obtain ⟨hn, hi, hni, ho, hno⟩ := sinhfG_ends (sinhKerF S) (exOf hard)
   refine ⟨fun x hx hs => ?_, ho, hno, hi, hni, hn, zeros_of_ok hz⟩
@@ -304,7 +305,7 @@ theorem coshfG_fin (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVe
 theorem coshfFn_faithful {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il : ℚ}
     (hI : Mathri.Exp.EfInst S.E c1 c2 c3 c4 c5 n il) (name : String) :
     CoshSpec32 (coshfFn S [] name).run 0 := by
-  have hrun : (coshfFn S [] name).run = coshfF S [] := funext (coshfFn_run S [] name)
+  have hrun : (coshfFn S [] name).run = coshfF S [] := funext (coshfFn_run S [] name _)
   rw [hrun]
   refine ⟨fun x hx hs => ?_, coshfG_ends (coshKerF S) []⟩
   have hb := below_thr hx hs
@@ -316,11 +317,12 @@ theorem coshfFn_faithful {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il : �
 
 /-- **`coshf`, correctly rounded** with the hard cases as exceptions, given the axiom. -/
 theorem coshfFn_cr {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il : ℚ}
-    (hI : Mathri.Exp.EfInst S.E c1 c2 c3 c4 c5 n il) (name : String) {hard : List (ℕ × ℕ)}
+    (hI : Mathri.Exp.EfInst S.E c1 c2 c3 c4 c5 n il) (name : String)
+    {H : Mathri.IR.ExHash} {hard : List (ℕ × ℕ)}
     (hok : HardOK hard = true) (htmd : Mathri.TMD.HypTMD 6 Real.cosh (· < 0x42b2d4fd) hard) :
-    CoshSpec32CR (coshfFn S (exOf hard) name).run := by
-  have hrun : (coshfFn S (exOf hard) name).run = coshfF S (exOf hard) :=
-    funext (coshfFn_run S (exOf hard) name)
+    CoshSpec32CR (coshfFn S (exOf hard) name H).run := by
+  have hrun : (coshfFn S (exOf hard) name H).run = coshfF S (exOf hard) :=
+    funext (coshfFn_run S (exOf hard) name H)
   rw [hrun]
   refine ⟨fun x hx hs => ?_, coshfG_ends (coshKerF S) (exOf hard)⟩
   have hb := below_thr hx hs
@@ -424,7 +426,7 @@ theorem tanhfG_val {S : ShWords} {ex : List (BitVec 32 × BitVec 32)} {x : Binar
 theorem tanhfFn_faithful {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il d3 d5 d7 d9 : ℚ}
     (hI : ShInst S c1 c2 c3 c4 c5 n il d3 d5 d7 d9) (name : String)
     (hz : ZeroOK (tanhfF S []) = true) : TanhSpec32 (tanhfFn S [] name).run 0 := by
-  have hrun : (tanhfFn S [] name).run = tanhfF S [] := funext (tanhfFn_run S [] name)
+  have hrun : (tanhfFn S [] name).run = tanhfF S [] := funext (tanhfFn_run S [] name _)
   rw [hrun]
   obtain ⟨hn, hi, hni⟩ := tanhfG_ends (tanhKerF S) []
   refine ⟨fun x hx => ?_, hi, hni, hn, zeros_of_ok hz⟩
@@ -450,12 +452,13 @@ theorem tanhfFn_faithful {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il d3 d
 
 /-- **`tanhf`, correctly rounded** with the hard cases as exceptions, given the axiom. -/
 theorem tanhfFn_cr {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il d3 d5 d7 d9 : ℚ}
-    (hI : ShInst S c1 c2 c3 c4 c5 n il d3 d5 d7 d9) (name : String) {hard : List (ℕ × ℕ)}
+    (hI : ShInst S c1 c2 c3 c4 c5 n il d3 d5 d7 d9) (name : String)
+    {H : Mathri.IR.ExHash} {hard : List (ℕ × ℕ)}
     (hok : HardOK hard = true) (htmd : Mathri.TMD.HypTMD 36 Real.tanh (· < 0x41200000) hard)
     (hz : ZeroOK (tanhfF S (exOf hard)) = true) :
-    TanhSpec32CR (tanhfFn S (exOf hard) name).run := by
-  have hrun : (tanhfFn S (exOf hard) name).run = tanhfF S (exOf hard) :=
-    funext (tanhfFn_run S (exOf hard) name)
+    TanhSpec32CR (tanhfFn S (exOf hard) name H).run := by
+  have hrun : (tanhfFn S (exOf hard) name H).run = tanhfF S (exOf hard) :=
+    funext (tanhfFn_run S (exOf hard) name H)
   rw [hrun]
   obtain ⟨hn, hi, hni⟩ := tanhfG_ends (tanhKerF S) (exOf hard)
   refine ⟨fun x hx => ?_, hi, hni, hn, zeros_of_ok hz⟩

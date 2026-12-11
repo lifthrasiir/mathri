@@ -31,7 +31,7 @@ def a2fTailCR (pool : Nat → Binary32) (D : ArcAccData) (r a b : Binary64) (xpo
     BitVec 32 :=
   let lo := BitVec.ofNat 32 (ExecFloat.Binary.toNatBits (rndF (r * f64w wZlo)))
   let hi := BitVec.ofNat 32 (ExecFloat.Binary.toNatBits (rndF (r * f64w wZhi)))
-  if decide ((hi ^^^ lo).toNat < (1#32).toNat) then hi
+  if decide (hi = lo) then hi
   else (a2fAccIR D [.u64, .u64, .u64, .u64]).evalP pool (accEnv a b xpos inv)
 
 /-- Ziv's test on `r` in the context `[r, a, b, xpos, inv, …]`, with `acc` (in the context
@@ -41,7 +41,7 @@ def zivIR {Γ : List Ty} (acc : Exp (.u32 :: .u32 :: TailCtx Γ) .u32) : Exp (Ta
   .let_ (.bits (.rnd (.mul64 (v# 0) (.f64 wZlo))))
   -- [hi, lo, r, a, b, xpos, inv, …]
   (.let_ (.bits (.rnd (.mul64 (v# 1) (.f64 wZhi))))
-  (.ite (.ult (.xor (v# 0) (v# 1)) (.word 1#32)) (v# 0) acc))
+  (.ite (.eq (v# 0) (v# 1)) (v# 0) acc))
 
 /-- The tail of `atan2f_cr`, in the context `[r, a, b, xpos, inv, …]`. -/
 def a2fTailCRIR (D : ArcAccData) {Γ : List Ty} : Exp (TailCtx Γ) .u32 :=
@@ -53,7 +53,7 @@ theorem zivIR_eval (pool : Nat → Binary32) {Γ : List Ty} (acc : Exp (.u32 :: 
     (zivIR acc).evalP pool (.cons r (.cons a (.cons b (.cons xp (.cons iv ρ))))) =
       let lo := BitVec.ofNat 32 (ExecFloat.Binary.toNatBits (rndF (r * f64w wZlo)))
       let hi := BitVec.ofNat 32 (ExecFloat.Binary.toNatBits (rndF (r * f64w wZhi)))
-      if decide ((hi ^^^ lo).toNat < (1#32).toNat) then hi
+      if decide (hi = lo) then hi
       else acc.evalP pool (.cons hi (.cons lo (.cons r (.cons a (.cons b (.cons xp (.cons iv ρ))))))) :=
   rfl
 

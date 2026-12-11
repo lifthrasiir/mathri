@@ -60,8 +60,13 @@ def sinhf_p0 : CertifiedSinhf where
   theorem_ := "Mathri.Sinh.F32.Inst.sinhf_p0"
   sound := sinhfFn_faithful inst _ sinhf_zero0
 
+/-- The hash of the exceptions of `sinhf_cr` (`tools/exhash.py --list sinhfHard`). -/
+def sinhfH : Mathri.IR.ExHash := ⟨0x6a661d0d#32, 4⟩
+
+theorem sinhfH_ok : sinhfH.use (exOf Mathri.TMD.sinhfHard) = true := by decide +kernel
+
 def sinhf_cr : CertifiedSinhfCR where
-  fn := sinhfFn S (exOf Mathri.TMD.sinhfHard) "mathri_sinhf_cr"
+  fn := sinhfFn S (exOf Mathri.TMD.sinhfHard) "mathri_sinhf_cr" sinhfH
   theorem_ := "Mathri.Sinh.F32.Inst.sinhf_cr"
   sound := sinhfFn_cr inst _ sinhf_hard Mathri.TMD.sinhf_tmd sinhf_zero
 
@@ -82,8 +87,13 @@ def tanhf_p0 : CertifiedTanhf where
   theorem_ := "Mathri.Sinh.F32.Inst.tanhf_p0"
   sound := tanhfFn_faithful inst _ tanhf_zero0
 
+/-- The hash of the exceptions of `tanhf_cr` (`tools/exhash.py --list tanhfHard`). -/
+def tanhfH : Mathri.IR.ExHash := ⟨0xa4fd5d0d#32, 4⟩
+
+theorem tanhfH_ok : tanhfH.use (exOf Mathri.TMD.tanhfHard) = true := by decide +kernel
+
 def tanhf_cr : CertifiedTanhfCR where
-  fn := tanhfFn S (exOf Mathri.TMD.tanhfHard) "mathri_tanhf_cr"
+  fn := tanhfFn S (exOf Mathri.TMD.tanhfHard) "mathri_tanhf_cr" tanhfH
   theorem_ := "Mathri.Sinh.F32.Inst.tanhf_cr"
   sound := tanhfFn_cr inst _ tanhf_hard Mathri.TMD.tanhf_tmd tanhf_zero
 

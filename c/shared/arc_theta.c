@@ -2,7 +2,7 @@
 #include "../internal.h"
 
 MATHRI_HIDDEN struct mathri_arc_theta_r mathri_arc_theta(uint64_t p0, uint64_t p1, uint64_t p2, uint64_t p3, uint64_t p4, uint64_t p5, uint64_t p6, uint64_t p7, uint64_t p8, uint64_t p9, uint64_t p10, uint64_t p11) {
-  const uint64_t v0 = ((p11 >> 20) * mathri_tab_24ca4895[(p5 >> 20) & 0x3ff & 0x3ff]) >> 17;
+  const uint64_t v0 = ((p11 >> 20) * mathri_tab_24ca4895[(uint32_t)((p5 >> 20) & 0x3ff)]) >> 17;
   const uint64_t v1 = v0 * 6;
   const uint64_t v2 = 128 * p0;
   const uint64_t v3 = v2 & 0xffffffff;
@@ -127,7 +127,7 @@ MATHRI_HIDDEN struct mathri_arc_theta_r mathri_arc_theta(uint64_t p0, uint64_t p
   const uint64_t v80 = (((v34 << 32) | v32) >> 9) & 0xffffffff;
   const uint64_t v81 = (((v36 << 32) | v34) >> 9) & 0xffffffff;
   const uint64_t v82 = ((((v37 & 0xffffffff) << 32) | v36) >> 9) & 0xffffffff;
-  const uint64_t v83 = (uint64_t)mathri_tab_925e9a51[(v82 >> 20) & 0x3ff & 0x3ff] << 18;
+  const uint64_t v83 = (uint64_t)mathri_tab_925e9a51[(uint32_t)((v82 >> 20) & 0x3ff)] << 18;
   const uint64_t v84 = v77 * 0;
   const uint64_t v85 = v84 & 0xffffffff;
   const uint64_t v86 = v77 * 0;

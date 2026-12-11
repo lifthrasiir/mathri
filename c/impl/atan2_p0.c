@@ -31,11 +31,11 @@ MATHRI_IMPL double mathri_impl_atan2_p0(double x, double y) {
         double v37;
         if (v3 < UINT64_C(0x7ff0000000000000)) {
           double v36;
-          if (v2 < 1) {
+          if (v2 == 0) {
             v36 = v1 < UINT64_C(0x8000000000000000) ? 0.0 : 0x1.921fb54442d18p1;
           } else {
             double v35;
-            if (v3 < 1) {
+            if (v3 == 0) {
               v35 = 0x1.921fb54442d18p0;
             } else {
               const uint64_t v4 = v2;
@@ -148,11 +148,11 @@ MATHRI_IMPL double mathri_impl_atan2_p0(double x, double y) {
         double v37;
         if (v3 < UINT64_C(0x7ff0000000000000)) {
           double v36;
-          if (v2 < 1) {
+          if (v2 == 0) {
             v36 = v1 < UINT64_C(0x8000000000000000) ? 0.0 : 0x1.921fb54442d18p1;
           } else {
             double v35;
-            if (v3 < 1) {
+            if (v3 == 0) {
               v35 = 0x1.921fb54442d18p0;
             } else {
               const uint64_t v4 = v2;

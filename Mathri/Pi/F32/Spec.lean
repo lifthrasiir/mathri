@@ -286,7 +286,7 @@ theorem pfEx_lookup {hard : List (ℕ × ℕ)} (hok : pfHardOK hard = true) {w :
     obtain ⟨w', y'⟩ := p
     simp only [pfHardOK, List.all_cons, Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true'] at hok
     obtain ⟨⟨⟨⟨hw', hy'⟩, -⟩, -⟩, hl⟩ := hok
-    change (if (BitVec.ofNat 32 w ^^^ BitVec.ofNat 32 w').toNat < (1#32).toNat then
+    change (if BitVec.ofNat 32 w = BitVec.ofNat 32 w' then
         ExecFloat.Binary.ofNatBits (BitVec.ofNat 32 y').toNat else crCosExF (pfEx l) (BitVec.ofNat 32 w) d) =
       match ((w', y') :: l).lookup w with
       | some y => ExecFloat.Binary.ofNatBits y
@@ -294,23 +294,17 @@ theorem pfEx_lookup {hard : List (ℕ × ℕ)} (hok : pfHardOK hard = true) {w :
     rw [List.lookup_cons]
     by_cases he : w = w'
     · subst he
-      have hc : (BitVec.ofNat 32 w ^^^ BitVec.ofNat 32 w).toNat < (1#32).toNat := by simp
-      simp only [hc, ↓reduceIte]
+      rw [ite_eq_left_of_eq_true _ _ (eq_true rfl)]
       simp only [beq_self_eq_true, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hy']
-    · have hne : (BitVec.ofNat 32 w ^^^ BitVec.ofNat 32 w').toNat ≠ 0 := by
-        intro h0
-        have h1 : BitVec.ofNat 32 w ^^^ BitVec.ofNat 32 w' = 0#32 := BitVec.eq_of_toNat_eq h0
-        have h2 : BitVec.ofNat 32 w = BitVec.ofNat 32 w' := by
-          have := congrArg (· ^^^ BitVec.ofNat 32 w') h1
-          simpa [BitVec.xor_assoc] using this
+    · have hne : BitVec.ofNat 32 w ≠ BitVec.ofNat 32 w' := by
+        intro h2
         have := congrArg BitVec.toNat h2
         simp only [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hw, Nat.mod_eq_of_lt (by omega : w' < 2 ^ 32)]
           at this
         exact he this
       have hb : (w == w') = false := by simpa using he
-      have hc : ¬ (BitVec.ofNat 32 w ^^^ BitVec.ofNat 32 w').toNat < (1#32).toNat := by
-        simp only [show (1#32).toNat = 1 from rfl]; omega
-      simp only [hc, ↓reduceIte, hb]
+      rw [ite_eq_right_of_eq_false _ _ (eq_false hne)]
+      simp only [hb]
       exact ih hl
 
 theorem pfHard_not_exact {hard : List (ℕ × ℕ)} (hok : pfHardOK hard = true) {w : ℕ}
@@ -760,12 +754,12 @@ theorem pfF_tan_half {P : CRTab} {W : CRWords} {hard : List (ℕ × ℕ)} {p : O
 
 /-- **The promise of the binary32 `sinpi`, `cospi`, `tanpi`** (`PiSpec32`). -/
 theorem pfFn_spec {P : CRTab} {W : CRWords} {fn : PiFn} {hard : List (ℕ × ℕ)} {p : Option ℤ}
-    (h : PfOK P W fn hard p) (name : String) :
-    PiSpec32 fn (pfFn W fn (pfEx hard) name).run p := by
-  have hrun : ∀ x, (pfFn W fn (pfEx hard) name).run x = pfF W fn (pfEx hard) x :=
-    pfFn_run W fn _ name
+    {H : ExHash} (h : PfOK P W fn hard p) (name : String) :
+    PiSpec32 fn (pfFn W fn (pfEx hard) name H).run p := by
+  have hrun : ∀ x, (pfFn W fn (pfEx hard) name H).run x = pfF W fn (pfEx hard) x :=
+    pfFn_run W fn _ name H
   have hnan : ∀ x : Binary32, ¬ F32.Fin32 x →
-      ExecFloat.Binary.isNaN ((pfFn W fn (pfEx hard) name).run x) = true := fun x hx => by
+      ExecFloat.Binary.isNaN ((pfFn W fn (pfEx hard) name H).run x) = true := fun x hx => by
     rw [hrun]; exact pfF_nan W fn _ hx
   cases fn with
   | sin =>

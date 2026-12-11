@@ -82,13 +82,13 @@ def tfSlowIR (W : CRWords) : Exp [.u32, .u32, .f32] .f64 :=
         (.f32 0))
       (.neg64 (v# 0)) (v# 0)))))))))))))))
 
-/-- The whole program, with the exceptions `ex`. -/
-def tfIR (W : CRWords) (ex : List (BitVec 32 × BitVec 32)) : Exp [.f32] .f32 :=
+/-- The whole program, with the exceptions `ex` (by the hash `H` where it serves). -/
+def tfIR (W : CRWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) : Exp [.f32] .f32 :=
   .let_ (.bits (v# 0))
   (.let_ (.and (v# 0) (.word 0x7fffffff#32))
     (.ite (.ult (v# 0) (.word 0x7f800000#32))
       (.ite (.lt (.abs (v# 2)) (.f32 0x39800000)) (v# 2)
-        (crExIR ex (.rnd (.ite (.lt (.abs (v# 2)) (.f32 0x49800000))
+        (crExIR ex H (.rnd (.ite (.lt (.abs (v# 2)) (.f32 0x49800000))
           (tfFastIR W) (tfSlowIR W)))))
       (.ofBits (.word 0x7fc00000#32))))
 
@@ -107,10 +107,11 @@ theorem tfSlowIR_eval (W : CRWords) (ax ux : BitVec 32) (x : Binary32) :
   rfl
 
 /-- The function an instance names. -/
-def tfFn (W : CRWords) (ex : List (BitVec 32 × BitVec 32)) (name : String) : Fn1 := ⟨name, tfIR W ex⟩
+def tfFn (W : CRWords) (ex : List (BitVec 32 × BitVec 32)) (name : String) (H : ExHash := .empty) :
+    Fn1 := ⟨name, tfIR W ex H⟩
 
-theorem tfFn_run (W : CRWords) (ex : List (BitVec 32 × BitVec 32)) (name : String) (x : Binary32) :
-    (tfFn W ex name).run x = tfF W ex x := by
+theorem tfFn_run (W : CRWords) (ex : List (BitVec 32 × BitVec 32)) (name : String) (H : ExHash)
+    (x : Binary32) : (tfFn W ex name H).run x = tfF W ex x := by
   unfold tfFn Fn1.run Exp.eval tfIR
   simp only [Exp.evalP, Env.get, crExIR_eval, decide_eq_true_eq, tfFastIR_eval, tfSlowIR_eval]
   unfold tfF tfMainQ
@@ -283,7 +284,7 @@ theorem tfFn_faithful {P : CRTab} {W : CRWords} (hI : CRInst P W) (name : String
     (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
   have hinf : (0x7f800000#32).toNat = 255 * 2 ^ 23 := rfl
   obtain ⟨htf, htv⟩ := Mathri.Sin.of_decodes (w := 0x39800000) (q := 1 / 4096) (by decide +kernel)
-  have hrun : (tfFn W [] name).run = tfF W [] := funext (tfFn_run W [] name)
+  have hrun : (tfFn W [] name).run = tfF W [] := funext (tfFn_run W [] name _)
   rw [hrun]
   refine ⟨?_, (tfF_special W []).1, (tfF_special W []).2⟩
   intro x hx
@@ -315,15 +316,15 @@ theorem tfFn_faithful {P : CRTab} {W : CRWords} (hI : CRInst P W) (name : String
 
 /-- **Correctly rounded** with the hard cases as exceptions, given the axiom. -/
 theorem tfFn_cr {P : CRTab} {W : CRWords} (hI : CRInst P W) (ex : List (BitVec 32 × BitVec 32))
-    (name : String) {hard : List (ℕ × ℕ)}
+    (name : String) {H : ExHash} {hard : List (ℕ × ℕ)}
     (hex : ex.all (fun p => (hard.lookup p.1.toNat).isSome) = true)
     (htmd : Mathri.TMD.TanfTMD hard) (hhard : tfHardOK W ex hard = true) :
-    TanSpecCR (tfFn W ex name).run := by
+    TanSpecCR (tfFn W ex name H).run := by
   have hw : ∀ x : Binary32, ExecFloat.Binary.toNatBits x < 2 ^ 32 := fun x =>
     (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
   have hinf : (0x7f800000#32).toNat = 255 * 2 ^ 23 := rfl
   obtain ⟨htf, htv⟩ := Mathri.Sin.of_decodes (w := 0x39800000) (q := 1 / 4096) (by decide +kernel)
-  have hrun : (tfFn W ex name).run = tfF W ex := funext (tfFn_run W ex name)
+  have hrun : (tfFn W ex name H).run = tfF W ex := funext (tfFn_run W ex name H)
   rw [hrun]
   refine ⟨?_, (tfF_special W ex).1, (tfF_special W ex).2⟩
   intro x hx

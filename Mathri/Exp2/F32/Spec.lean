@@ -149,19 +149,7 @@ theorem e2_faithful_of {X y : ℝ} (hy : |y - (2 : ℝ) ^ X| ≤ Mathri.TMD.exp2
 
 theorem e2ExF_skip (l : List (BitVec 32 × BitVec 32)) (ux : BitVec 32) (d : Binary32)
     (h : ∀ p ∈ l, p.1 ≠ ux) : e2ExF l ux d = d := by
-  induction l with
-  | nil => rfl
-  | cons p l ih =>
-    obtain ⟨w, y⟩ := p
-    have : ¬ (ux ^^^ w).toNat < (1#32).toNat := by
-      intro hlt
-      have h0 : ux ^^^ w = 0#32 := BitVec.eq_of_toNat_eq (by simp at hlt ⊢; omega)
-      have : ux = w := by
-        have := congrArg (· ^^^ w) h0
-        simpa [BitVec.xor_assoc] using this
-      exact h (w, y) (by simp) this.symm
-    simp only [e2ExF, this, ite_false]
-    exact ih (fun p hp => h p (by simp [hp]))
+  rw [e2ExF_look, exLook_none h]
 
 theorem word32_toNat (x : Binary32) :
     (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)).toNat = ExecFloat.Binary.toNatBits x := by
@@ -226,13 +214,8 @@ theorem e2FG_special (hi lo : ℕ) (ker : Binary32 → Binary64) (ex : List (Bit
         by_contra h; exact hnf ((F32.fin_iff_word x).2 h)
       rw [word_abs_toNat _ (hw x), hinf]; have := hw x; omega
     have hne : ∀ c : BitVec 32, (ExecFloat.Binary.ofNatBits c.toNat : Binary32).isNaN = false →
-        ¬ (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) ^^^ c).toNat < (1#32).toNat := by
-      intro c hc hlt'
-      have h0 : BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) ^^^ c = 0#32 :=
-        BitVec.eq_of_toNat_eq (by simp at hlt' ⊢; omega)
-      have hxc : BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) = c := by
-        have := congrArg (· ^^^ c) h0
-        simpa [BitVec.xor_assoc] using this
+        ¬ BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) = c := by
+      intro c hc hxc
       have : x = ExecFloat.Binary.ofNatBits c.toNat := by
         rw [← hxc, word32_toNat, ExecFloat.Binary.ofNatBits_toNatBits]
       rw [this, hc] at hx; exact Bool.false_ne_true hx
@@ -255,7 +238,7 @@ theorem e2Fn_faithful {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hI : E2Inst W c1 c2 
     (name : String) : Exp2Spec32 (e2Fn W [] name).run 0 := by
   obtain ⟨hHf, hHv⟩ := wHi_spec
   obtain ⟨hLf, hLv⟩ := wLo_spec
-  have hrun : (e2Fn W [] name).run = e2F W [] := funext (e2Fn_run W [] name)
+  have hrun : (e2Fn W [] name).run = e2F W [] := funext (e2Fn_run W [] name _)
   rw [hrun]
   refine ⟨?_, e2F_ends W []⟩
   intro x hx hhi
@@ -285,13 +268,13 @@ def e2HardOK (W : E2Words) (ex : List (BitVec 32 × BitVec 32)) (hard : List (�
 
 /-- **Correctly rounded** with the hard cases as exceptions, given the axiom. -/
 theorem e2Fn_cr {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hI : E2Inst W c1 c2 c3 c4 c5)
-    (ex : List (BitVec 32 × BitVec 32)) (name : String) {hard : List (ℕ × ℕ)}
+    (ex : List (BitVec 32 × BitVec 32)) (name : String) {H : ExHash} {hard : List (ℕ × ℕ)}
     (hex : ex.all (fun p => (hard.lookup p.1.toNat).isSome) = true)
     (htmd : Mathri.TMD.Exp2fTMD hard) (hhard : e2HardOK W ex hard = true) :
-    Exp2Spec32CR (e2Fn W ex name).run := by
+    Exp2Spec32CR (e2Fn W ex name H).run := by
   obtain ⟨hHf, hHv⟩ := wHi_spec
   obtain ⟨hLf, hLv⟩ := wLo_spec
-  have hrun : (e2Fn W ex name).run = e2F W ex := funext (e2Fn_run W ex name)
+  have hrun : (e2Fn W ex name H).run = e2F W ex := funext (e2Fn_run W ex name H)
   rw [hrun]
   refine ⟨?_, e2F_ends W ex⟩
   intro x hx hhi

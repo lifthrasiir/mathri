@@ -183,11 +183,6 @@ theorem l2Test (ux : ℕ) (hw : ux < 2 ^ 32) :
     have e : (2 ^ 32 - 1 % 2 ^ 32 + ux) % 2 ^ 32 = ux - 1 := by omega
     rw [e]; omega
 
-theorem xor_lt_one {a c : BitVec 32} (h : (a ^^^ c).toNat < (1#32).toNat) : a = c := by
-  have h0 : a ^^^ c = 0#32 := BitVec.eq_of_toNat_eq (by simp at h ⊢; omega)
-  have := congrArg (· ^^^ c) h0
-  simpa [BitVec.xor_assoc] using this
-
 /-- The ends and the non-finite inputs, for any kernel and exceptions. -/
 theorem l2Shell_ends (ker : Binary32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) :
     Log2SpecEnds32 (l2Shell ker ex) := by
@@ -201,9 +196,8 @@ theorem l2Shell_ends (ker : Binary32 → Binary64) (ex : List (BitVec 32 × BitV
   -- a word equal to that of a non-NaN constant is not a NaN
   have hne : ∀ x : Binary32, ExecFloat.Binary.isNaN x = true → ∀ c : BitVec 32,
       (ExecFloat.Binary.ofNatBits c.toNat : Binary32).isNaN = false →
-      ¬ (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) ^^^ c).toNat < (1#32).toNat := by
-    intro x hx c hc hlt
-    have hxc := xor_lt_one hlt
+      ¬ BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) = c := by
+    intro x hx c hc hxc
     have : x = ExecFloat.Binary.ofNatBits c.toNat := by
       rw [← hxc, Mathri.Exp2.word32_toNat, ExecFloat.Binary.ofNatBits_toNatBits]
     rw [this, hc] at hx; exact Bool.false_ne_true hx
@@ -227,10 +221,9 @@ theorem l2Shell_ends (ker : Binary32 → Binary64) (ex : List (BitVec 32 × BitV
     have ha : ¬ (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat <
         (1#32).toNat := by
       rw [word_abs_toNat _ (hw x)]; simp only [BitVec.toNat_ofNat]; omega
-    have hi : ¬ (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) ^^^ 0x7f800000#32).toNat <
-        (1#32).toNat := by
+    have hi : ¬ BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) = 0x7f800000#32 := by
       intro h
-      have := congrArg BitVec.toNat (xor_lt_one h)
+      have := congrArg BitVec.toNat h
       rw [Mathri.Exp2.word32_toNat] at this
       simp only [BitVec.toNat_ofNat] at this; omega
     unfold l2Shell; simp only [ht, ha, hi, ite_false]; decide
@@ -337,7 +330,7 @@ theorem logb2_ok (x : Binary32) (hx : F32.Fin32 x) (hpos : 0 < F32.val x) :
 /-- **Faithful** without exceptions, with no axiom. -/
 theorem l2Fn_faithful {W : L2Words} {c1 c2 c3 c4 c5 c6 c7 : ℚ} (hI : L2Inst W c1 c2 c3 c4 c5 c6 c7)
     (name : String) : Log2Spec32 (l2Fn W [] name).run 0 := by
-  have hrun : (l2Fn W [] name).run = l2F W [] := funext (l2Fn_run W [] name)
+  have hrun : (l2Fn W [] name).run = l2F W [] := funext (l2Fn_run W [] name _)
   rw [hrun]
   refine ⟨fun x hx hpos => ?_, l2F_ends W []⟩
   rw [l2F_pos W [] hx hpos, zpow_zero, one_mul]
@@ -365,11 +358,11 @@ def l2HardOK (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) (hard : List (�
 
 /-- **Correctly rounded** with the hard cases as exceptions, given the axiom. -/
 theorem l2Fn_cr {W : L2Words} {c1 c2 c3 c4 c5 c6 c7 : ℚ} (hI : L2Inst W c1 c2 c3 c4 c5 c6 c7)
-    (ex : List (BitVec 32 × BitVec 32)) (name : String) {hard : List (ℕ × ℕ)}
+    (ex : List (BitVec 32 × BitVec 32)) (name : String) {H : Mathri.IR.ExHash} {hard : List (ℕ × ℕ)}
     (hex : ex.all (fun p => (hard.lookup p.1.toNat).isSome) = true)
     (htmd : Mathri.TMD.Log2fTMD hard) (hhard : l2HardOK W ex hard = true) :
-    Log2Spec32CR (l2Fn W ex name).run := by
-  have hrun : (l2Fn W ex name).run = l2F W ex := funext (l2Fn_run W ex name)
+    Log2Spec32CR (l2Fn W ex name H).run := by
+  have hrun : (l2Fn W ex name H).run = l2F W ex := funext (l2Fn_run W ex name H)
   rw [hrun]
   refine ⟨fun x hx hpos => ?_, l2F_ends W ex⟩
   have h := htmd x hx hpos

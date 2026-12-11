@@ -43,7 +43,7 @@ MATHRI_IMPL float mathri_impl_sinf_p3(float x) {
       const uint32_t v5 = mathri_bits(x);
       const uint64_t v11 = (v5 & 0x7fffff) + 0x800000;
       const uint32_t v12 = (v5 >> 23) & 0xff;
-      const uint64_t v6 = v11 * mathri_tab_36ec5a7a[v12 & 0xff] + ((v11 * mathri_tab_14244b46[v12 & 0xff]) >> 32) + UINT64_C(0x4000000000000000);
+      const uint64_t v6 = v11 * mathri_tab_36ec5a7a[v12] + ((v11 * mathri_tab_14244b46[v12]) >> 32) + UINT64_C(0x4000000000000000);
       const float v7 = (float)mathri_i64((v6 & UINT64_C(0x7fffffffffffffff)) - UINT64_C(0x4000000000000000));
       const float v8 = __builtin_fmaf(v7, kf10, v7 * kf11);
       const float v10 = v8 * v8;

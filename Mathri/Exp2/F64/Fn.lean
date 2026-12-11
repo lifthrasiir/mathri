@@ -140,9 +140,9 @@ def e64ShellG (hi lo : BitVec 64) (main : Binary64 → Binary64) (x : Binary64) 
     else if ux.toNat < lo.toNat then tm
     else d64 0
   else
-    if (ux ^^^ 0x7ff0000000000000#64).toNat < (1#64).toNat then
+    if ux = 0x7ff0000000000000#64 then
       ExecFloat.Binary.ofNatBits (0x7ff0000000000000#64).toNat
-    else if (ux ^^^ 0xfff0000000000000#64).toNat < (1#64).toNat then d64 0
+    else if ux = 0xfff0000000000000#64 then d64 0
     else ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat
 
 /-- The whole function around a main path, on `-1075 < x < 1024` and `|x| ≥ 2^-56`. -/
@@ -303,9 +303,9 @@ def e64ShellIRG (hi lo : BitVec 64) (main : Exp MainCtx .f64) : Exp [.f64] .f64 
         (.ite (.ult (v# 2) (.word 0x8000000000000000#64))
           (.ofBits64 (.word 0x7ff0000000000000#64))
           (.ite (.ult (v# 2) (.word lo)) (v# 0) (.f64 0)))))
-    (.ite (.ult (.xor (v# 1) (.word 0x7ff0000000000000#64)) (.word 1#64))
+    (.ite (.eq (v# 1) (.word 0x7ff0000000000000#64))
       (.ofBits64 (.word 0x7ff0000000000000#64))
-      (.ite (.ult (.xor (v# 1) (.word 0xfff0000000000000#64)) (.word 1#64))
+      (.ite (.eq (v# 1) (.word 0xfff0000000000000#64))
         (.f64 0)
         (.ofBits64 (.word 0x7ff8000000000000#64))))))
 

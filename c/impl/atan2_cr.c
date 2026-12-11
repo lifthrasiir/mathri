@@ -39,13 +39,13 @@ static __attribute__((unused)) uint64_t mathri_atan2_accurate_word(uint64_t p0, 
   const uint64_t v10 = v4138;
   const uint64_t v11 = UINT64_C(1) << (v10 & 31);
   const uint64_t v12 = v10 >> 5;
-  const uint64_t v13 = v12 < 1 ? v11 : 0;
-  const uint64_t v14 = (v12 ^ 1) < 1 ? v11 : 0;
-  const uint64_t v15 = (v12 ^ 2) < 1 ? v11 : 0;
-  const uint64_t v16 = (v12 ^ 3) < 1 ? v11 : 0;
-  const uint64_t v17 = (v12 ^ 4) < 1 ? v11 : 0;
-  const uint64_t v18 = (v12 ^ 5) < 1 ? v11 : 0;
-  const uint64_t v19 = (v12 ^ 6) < 1 ? v11 : 0;
+  const uint64_t v13 = v12 == 0 ? v11 : 0;
+  const uint64_t v14 = v12 == 1 ? v11 : 0;
+  const uint64_t v15 = v12 == 2 ? v11 : 0;
+  const uint64_t v16 = v12 == 3 ? v11 : 0;
+  const uint64_t v17 = v12 == 4 ? v11 : 0;
+  const uint64_t v18 = v12 == 5 ? v11 : 0;
+  const uint64_t v19 = v12 == 6 ? v11 : 0;
   const uint64_t v20 = v2 * v13;
   const uint64_t v21 = v20 & 0xffffffff;
   const uint64_t v22 = v2 * v14;
@@ -76,7 +76,7 @@ static __attribute__((unused)) uint64_t mathri_atan2_accurate_word(uint64_t p0, 
   const uint64_t v47 = v46 & 0xffffffff;
   const uint64_t v48 = (v27 >> 32) + (v33 >> 32) + (v34 & 0xffffffff) + (v46 >> 32);
   const uint64_t v49 = v48 & 0xffffffff;
-  const uint64_t v50 = ((v49 >> 20) * mathri_tab_24ca4895[(v9 >> 20) & 0x3ff & 0x3ff]) >> 17;
+  const uint64_t v50 = ((v49 >> 20) * mathri_tab_24ca4895[(uint32_t)((v9 >> 20) & 0x3ff)]) >> 17;
   const uint64_t v51 = v50 * 8;
   const uint64_t v52 = mathri_tab_16af029d[v51 & 0x7ff];
   const uint64_t v53 = mathri_tab_16af029d[(v51 + 1) & 0x7ff];
@@ -235,7 +235,7 @@ static __attribute__((unused)) uint64_t mathri_atan2_accurate_word(uint64_t p0, 
   const uint64_t v152 = (((v92 << 32) | v90) >> 9) & 0xffffffff;
   const uint64_t v153 = (((v94 << 32) | v92) >> 9) & 0xffffffff;
   const uint64_t v154 = ((((v95 & 0xffffffff) << 32) | v94) >> 9) & 0xffffffff;
-  const uint64_t v155 = (uint64_t)mathri_tab_925e9a51[(v154 >> 20) & 0x3ff & 0x3ff] << 18;
+  const uint64_t v155 = (uint64_t)mathri_tab_925e9a51[(uint32_t)((v154 >> 20) & 0x3ff)] << 18;
   const uint64_t v156 = v147 * 0;
   const uint64_t v157 = v156 & 0xffffffff;
   const uint64_t v158 = v147 * 0;
@@ -1623,8 +1623,8 @@ static __attribute__((unused)) uint64_t mathri_atan2_accurate_word(uint64_t p0, 
   const uint64_t v1300 = (((((v1263 >> 32) + (v1290 >> 32)) << 32) | v1291) >> 30) & 0xffffffff;
   const uint64_t v1301 = UINT64_C(1) << (v6 & 31);
   const uint64_t v1302 = v6 >> 5;
-  const uint64_t v1303 = v1302 < 1 ? v1301 : 0;
-  const uint64_t v1304 = (v1302 ^ 1) < 1 ? v1301 : 0;
+  const uint64_t v1303 = v1302 == 0 ? v1301 : 0;
+  const uint64_t v1304 = v1302 == 1 ? v1301 : 0;
   const uint64_t v1305 = v138 * v1303;
   const uint64_t v1306 = v1305 & 0xffffffff;
   const uint64_t v1307 = v138 * v1304;
@@ -1788,8 +1788,8 @@ static __attribute__((unused)) uint64_t mathri_atan2_accurate_word(uint64_t p0, 
   const uint64_t v1461 = v4088;
   const uint64_t v1462 = UINT64_C(1) << (v1461 & 31);
   const uint64_t v1463 = v1461 >> 5;
-  const uint64_t v1464 = v1463 < 1 ? v1462 : 0;
-  const uint64_t v1465 = (v1463 ^ 1) < 1 ? v1462 : 0;
+  const uint64_t v1464 = v1463 == 0 ? v1462 : 0;
+  const uint64_t v1465 = v1463 == 1 ? v1462 : 0;
   const uint64_t v1466 = v1453 * v1464;
   const uint64_t v1467 = v1466 & 0xffffffff;
   const uint64_t v1468 = v1453 * v1465;
@@ -4946,8 +4946,8 @@ static __attribute__((unused)) uint64_t mathri_atan2_accurate_word(uint64_t p0, 
   const uint64_t v3801 = v3951;
   const uint64_t v3802 = UINT64_C(1) << (v3801 & 31);
   const uint64_t v3803 = v3801 >> 5;
-  const uint64_t v3804 = v3803 < 1 ? v3802 : 0;
-  const uint64_t v3805 = (v3803 ^ 1) < 1 ? v3802 : 0;
+  const uint64_t v3804 = v3803 == 0 ? v3802 : 0;
+  const uint64_t v3805 = v3803 == 1 ? v3802 : 0;
   const uint64_t v3806 = v3784 * v3804;
   const uint64_t v3807 = v3806 & 0xffffffff;
   const uint64_t v3808 = v3784 * v3805;
@@ -5332,11 +5332,11 @@ static __attribute__((noinline, unused)) double mathri_impl_atan2_cr__n(const ch
         double v65;
         if (v3 < UINT64_C(0x7ff0000000000000)) {
           double v64;
-          if (v2 < 1) {
+          if (v2 == 0) {
             v64 = v1 < UINT64_C(0x8000000000000000) ? 0.0 : 0x1.921fb54442d18p1;
           } else {
             double v63;
-            if (v3 < 1) {
+            if (v3 == 0) {
               v63 = 0x1.921fb54442d18p0;
             } else {
               const uint64_t v4 = v2;
@@ -5434,14 +5434,14 @@ static __attribute__((noinline, unused)) double mathri_impl_atan2_cr__n(const ch
                       const uint64_t v41 = v14 & UINT64_C(0x7fffffffffffffff);
                       const uint64_t v42 = v15 & UINT64_C(0x7fffffffffffffff);
                       uint64_t v56;
-                      if ((v41 >> 52) < 1) {
+                      if ((v41 >> 52) == 0) {
                         v56 = 1;
                       } else {
                         v56 = v41 >> 52;
                       }
                       const uint64_t v43 = v56;
                       uint64_t v55;
-                      if ((v42 >> 52) < 1) {
+                      if ((v42 >> 52) == 0) {
                         v55 = 1;
                       } else {
                         v55 = v42 >> 52;
@@ -5454,7 +5454,7 @@ static __attribute__((noinline, unused)) double mathri_impl_atan2_cr__n(const ch
                         const uint64_t v47 = v42 - ((v44 - 1) << 52);
                         const uint64_t v48 = (v40 << 1) - 1;
                         double v53;
-                        if (((v46 << (v45 & 63)) ^ (v48 * v47)) < 1) {
+                        if ((v46 << (v45 & 63)) == v48 * v47) {
                           const double v49 = (double)mathri_i64(v48) * (double)mathri_i64(v47);
                           const double v50 = (double)mathri_i64(v46) * mathri_double((v45 + 0x3ff) << 52);
                           double v52;
@@ -5533,11 +5533,11 @@ static __attribute__((noinline, unused)) double mathri_impl_atan2_cr__n(const ch
         double v65;
         if (v3 < UINT64_C(0x7ff0000000000000)) {
           double v64;
-          if (v2 < 1) {
+          if (v2 == 0) {
             v64 = v1 < UINT64_C(0x8000000000000000) ? 0.0 : 0x1.921fb54442d18p1;
           } else {
             double v63;
-            if (v3 < 1) {
+            if (v3 == 0) {
               v63 = 0x1.921fb54442d18p0;
             } else {
               const uint64_t v4 = v2;
@@ -5635,14 +5635,14 @@ static __attribute__((noinline, unused)) double mathri_impl_atan2_cr__n(const ch
                       const uint64_t v41 = v14 & UINT64_C(0x7fffffffffffffff);
                       const uint64_t v42 = v15 & UINT64_C(0x7fffffffffffffff);
                       uint64_t v56;
-                      if ((v41 >> 52) < 1) {
+                      if ((v41 >> 52) == 0) {
                         v56 = 1;
                       } else {
                         v56 = v41 >> 52;
                       }
                       const uint64_t v43 = v56;
                       uint64_t v55;
-                      if ((v42 >> 52) < 1) {
+                      if ((v42 >> 52) == 0) {
                         v55 = 1;
                       } else {
                         v55 = v42 >> 52;
@@ -5655,7 +5655,7 @@ static __attribute__((noinline, unused)) double mathri_impl_atan2_cr__n(const ch
                         const uint64_t v47 = v42 - ((v44 - 1) << 52);
                         const uint64_t v48 = (v40 << 1) - 1;
                         double v53;
-                        if (((v46 << (v45 & 63)) ^ (v48 * v47)) < 1) {
+                        if ((v46 << (v45 & 63)) == v48 * v47) {
                           const double v49 = (double)mathri_i64(v48) * (double)mathri_i64(v47);
                           const double v50 = (double)mathri_i64(v46) * mathri_double((v45 + 0x3ff) << 52);
                           double v52;
@@ -5892,7 +5892,7 @@ static __attribute__((noinline, unused)) mathri_f64x2 mathri_impl_atan2_cr_x2__n
                         const mv_u64x2 v103 = mv_sub_u64x2(v95, mv_shl_u64x2(mv_sub_u64x2(v97, k_u64x2[2]), 52));
                         const mv_u64x2 v104 = mv_sub_u64x2(v96, mv_shl_u64x2(mv_sub_u64x2(v98, k_u64x2[2]), 52));
                         const mv_u64x2 v105 = mv_sub_u64x2(mv_shl_u64x2(v91, 1), k_u64x2[2]);
-                        const mv_mdx2 v106 = mv_ult_u64x2(mv_xor_u64x2(mv_shlv_u64x2(v103, mv_and_u64x2(v99, k_u64x2[11])), mv_mul_u64x2(v105, v104)), k_u64x2[2]);
+                        const mv_mdx2 v106 = mv_eq_u64x2(mv_shlv_u64x2(v103, mv_and_u64x2(v99, k_u64x2[11])), mv_mul_u64x2(v105, v104));
                         const mv_mdx2 v107 = mv_and_mdx2(v101, v106);
                         mv_f64x2 v118 = mv_zero_f64x2();
                         if (mv_any_mdx2(v107)) {
@@ -6126,7 +6126,7 @@ static __attribute__((noinline, unused)) mathri_f64x2 mathri_impl_atan2_cr_x2__n
                         const mv_u64x2 v103 = mv_sub_u64x2(v95, mv_shl_u64x2(mv_sub_u64x2(v97, k_u64x2[2]), 52));
                         const mv_u64x2 v104 = mv_sub_u64x2(v96, mv_shl_u64x2(mv_sub_u64x2(v98, k_u64x2[2]), 52));
                         const mv_u64x2 v105 = mv_sub_u64x2(mv_shl_u64x2(v91, 1), k_u64x2[2]);
-                        const mv_mdx2 v106 = mv_ult_u64x2(mv_xor_u64x2(mv_shlv_u64x2(v103, mv_and_u64x2(v99, k_u64x2[11])), mv_mul_u64x2(v105, v104)), k_u64x2[2]);
+                        const mv_mdx2 v106 = mv_eq_u64x2(mv_shlv_u64x2(v103, mv_and_u64x2(v99, k_u64x2[11])), mv_mul_u64x2(v105, v104));
                         const mv_mdx2 v107 = mv_and_mdx2(v101, v106);
                         mv_f64x2 v118 = mv_zero_f64x2();
                         if (mv_any_mdx2(v107)) {
@@ -6364,7 +6364,7 @@ static __attribute__((noinline, unused)) mathri_f64x4 mathri_impl_atan2_cr_x4__n
                         const mv_u64x4 v103 = mv_sub_u64x4(v95, mv_shl_u64x4(mv_sub_u64x4(v97, k_u64x4[2]), 52));
                         const mv_u64x4 v104 = mv_sub_u64x4(v96, mv_shl_u64x4(mv_sub_u64x4(v98, k_u64x4[2]), 52));
                         const mv_u64x4 v105 = mv_sub_u64x4(mv_shl_u64x4(v91, 1), k_u64x4[2]);
-                        const mv_mdx4 v106 = mv_ult_u64x4(mv_xor_u64x4(mv_shlv_u64x4(v103, mv_and_u64x4(v99, k_u64x4[11])), mv_mul_u64x4(v105, v104)), k_u64x4[2]);
+                        const mv_mdx4 v106 = mv_eq_u64x4(mv_shlv_u64x4(v103, mv_and_u64x4(v99, k_u64x4[11])), mv_mul_u64x4(v105, v104));
                         const mv_mdx4 v107 = mv_and_mdx4(v101, v106);
                         mv_f64x4 v118 = mv_zero_f64x4();
                         if (mv_any_mdx4(v107)) {
@@ -6598,7 +6598,7 @@ static __attribute__((noinline, unused)) mathri_f64x4 mathri_impl_atan2_cr_x4__n
                         const mv_u64x4 v103 = mv_sub_u64x4(v95, mv_shl_u64x4(mv_sub_u64x4(v97, k_u64x4[2]), 52));
                         const mv_u64x4 v104 = mv_sub_u64x4(v96, mv_shl_u64x4(mv_sub_u64x4(v98, k_u64x4[2]), 52));
                         const mv_u64x4 v105 = mv_sub_u64x4(mv_shl_u64x4(v91, 1), k_u64x4[2]);
-                        const mv_mdx4 v106 = mv_ult_u64x4(mv_xor_u64x4(mv_shlv_u64x4(v103, mv_and_u64x4(v99, k_u64x4[11])), mv_mul_u64x4(v105, v104)), k_u64x4[2]);
+                        const mv_mdx4 v106 = mv_eq_u64x4(mv_shlv_u64x4(v103, mv_and_u64x4(v99, k_u64x4[11])), mv_mul_u64x4(v105, v104));
                         const mv_mdx4 v107 = mv_and_mdx4(v101, v106);
                         mv_f64x4 v118 = mv_zero_f64x4();
                         if (mv_any_mdx4(v107)) {
@@ -6837,7 +6837,7 @@ static __attribute__((noinline, unused)) mathri_f64x8 mathri_impl_atan2_cr_x8__n
                         const mv_u64x8 v103 = mv_sub_u64x8(v95, mv_shl_u64x8(mv_sub_u64x8(v97, k_u64x8[2]), 52));
                         const mv_u64x8 v104 = mv_sub_u64x8(v96, mv_shl_u64x8(mv_sub_u64x8(v98, k_u64x8[2]), 52));
                         const mv_u64x8 v105 = mv_sub_u64x8(mv_shl_u64x8(v91, 1), k_u64x8[2]);
-                        const mv_mdx8 v106 = mv_ult_u64x8(mv_xor_u64x8(mv_shlv_u64x8(v103, mv_and_u64x8(v99, k_u64x8[11])), mv_mul_u64x8(v105, v104)), k_u64x8[2]);
+                        const mv_mdx8 v106 = mv_eq_u64x8(mv_shlv_u64x8(v103, mv_and_u64x8(v99, k_u64x8[11])), mv_mul_u64x8(v105, v104));
                         const mv_mdx8 v107 = mv_and_mdx8(v101, v106);
                         mv_f64x8 v118 = mv_zero_f64x8();
                         if (mv_any_mdx8(v107)) {
@@ -7071,7 +7071,7 @@ static __attribute__((noinline, unused)) mathri_f64x8 mathri_impl_atan2_cr_x8__n
                         const mv_u64x8 v103 = mv_sub_u64x8(v95, mv_shl_u64x8(mv_sub_u64x8(v97, k_u64x8[2]), 52));
                         const mv_u64x8 v104 = mv_sub_u64x8(v96, mv_shl_u64x8(mv_sub_u64x8(v98, k_u64x8[2]), 52));
                         const mv_u64x8 v105 = mv_sub_u64x8(mv_shl_u64x8(v91, 1), k_u64x8[2]);
-                        const mv_mdx8 v106 = mv_ult_u64x8(mv_xor_u64x8(mv_shlv_u64x8(v103, mv_and_u64x8(v99, k_u64x8[11])), mv_mul_u64x8(v105, v104)), k_u64x8[2]);
+                        const mv_mdx8 v106 = mv_eq_u64x8(mv_shlv_u64x8(v103, mv_and_u64x8(v99, k_u64x8[11])), mv_mul_u64x8(v105, v104));
                         const mv_mdx8 v107 = mv_and_mdx8(v101, v106);
                         mv_f64x8 v118 = mv_zero_f64x8();
                         if (mv_any_mdx8(v107)) {

@@ -4,7 +4,7 @@
 MATHRI_HIDDEN __attribute__((noinline, cold)) double mathri_c64_pix_tiny(uint64_t p0) {
   const uint64_t v0 = (p0 << 1) >> 1;
   const uint64_t v1 = v0 >> 52;
-  const uint64_t v2 = v1 < 1 ? 1 : 0;
+  const uint64_t v2 = v1 == 0 ? 1 : 0;
   const uint64_t v3 = ((v0 << 12) >> 12) + (0 < v2 ? 0 : UINT64_C(0x10000000000000));
   const uint64_t v4 = 0 < v2 ? 1 : v1;
   const uint64_t v5 = (v3 << 32) >> 32;

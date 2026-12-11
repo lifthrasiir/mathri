@@ -60,26 +60,27 @@ theorem efI_hi {x : Binary32}
   linarith
 
 /-- The interval program around the kernel of `E`. -/
-def efInFn (E : EfWords) (ex : List (BitVec 32 × BitVec 32)) (name : String) : Fn1I :=
-  ⟨name, e2InIRG wHiE32 wLoEI32 (efKerIR E) ex⟩
+def efInFn (E : EfWords) (ex : List (BitVec 32 × BitVec 32)) (name : String)
+    (H : ExHash := .empty) : Fn1I :=
+  ⟨name, e2InIRG wHiE32 wLoEI32 (efKerIR E) ex H⟩
 
-theorem efInFn_run (E : EfWords) (ex : List (BitVec 32 × BitVec 32)) (name : String)
-    (x : Binary32) : (efInFn E ex name).run x =
+theorem efInFn_run (E : EfWords) (ex : List (BitVec 32 × BitVec 32)) (name : String) (H : ExHash)
+    (x : Binary32) : (efInFn E ex name H).run x =
       ((e2InFG wHiE32 wLoEI32 (efKerF E) ex x).1, (e2InFG wHiE32 wLoEI32 (efKerF E) ex x).2.1) := by
-  rw [Fn1I.run, show (efInFn E ex name).body = e2InIRG wHiE32 wLoEI32 (efKerIR E) ex from rfl,
-    e2InIRG_eval wHiE32 wLoEI32 (efKerIR_eval E) ex x]
+  rw [Fn1I.run, show (efInFn E ex name H).body = e2InIRG wHiE32 wLoEI32 (efKerIR E) ex H from rfl,
+    e2InIRG_eval wHiE32 wLoEI32 (efKerIR_eval E) ex H x]
 
 /-- **The enclosure of `e^x`**, given the punctured axiom, with its hard cases as exceptions. -/
 theorem efInFn_spec {E : EfWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il : ℚ}
     (hI : EfInst E c1 c2 c3 c4 c5 n il)
-    (ex : List (BitVec 32 × BitVec 32)) (name : String) {hard : List (ℕ × ℕ × ℕ)}
+    (ex : List (BitVec 32 × BitVec 32)) (name : String) {H : ExHash} {hard : List (ℕ × ℕ × ℕ)}
     (hex : ex.all (fun p => (hard.lookup p.1.toNat).isSome) = true)
     (htmd : Mathri.TMD.ExpfInTMD hard)
     (hhard : e2InHardOK wHiE32 wLoEI32 (efKerF E) ex hard = true) :
-    ExpSpec32In (efInFn E ex name).run := by
+    ExpSpec32In (efInFn E ex name H).run := by
   obtain ⟨hHf, -⟩ := wHiE_spec
   obtain ⟨hLf, -⟩ := wLoEI_spec
-  refine ⟨fun x hx => ?_, in_special (efInFn_run E ex name)⟩
+  refine ⟨fun x hx => ?_, in_special (efInFn_run E ex name H)⟩
   rw [efInFn_run]
   refine e2InFG_encl (F := Real.exp) (B := Mathri.TMD.expfB) hHf hLf
     (fun x _ h => by rw [Mathri.Real.exp_eq_two_rpow]; exact max_le_two_rpow (efI_hi h))

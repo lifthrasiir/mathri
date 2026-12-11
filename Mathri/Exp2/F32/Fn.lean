@@ -20,6 +20,7 @@ so `y ≈ 2^(k/64)·2^r = 2^x`. It uses no FMA, and it is the same program on ev
 import Mathri.Exp2.Spec
 import Mathri.F64.Cvt
 import Mathri.IR
+import Mathri.IR.ExHash
 
 namespace Mathri.Exp2
 
@@ -74,7 +75,17 @@ def e2KerF (W : E2Words) (x : Binary32) : Binary64 :=
 def e2ExF : List (BitVec 32 × BitVec 32) → BitVec 32 → Binary32 → Binary32
   | [], _, d => d
   | (w, y) :: l, ux, d =>
-    if (ux ^^^ w).toNat < (1#32).toNat then ExecFloat.Binary.ofNatBits y.toNat else e2ExF l ux d
+    if ux = w then ExecFloat.Binary.ofNatBits y.toNat else e2ExF l ux d
+
+theorem e2ExF_look (l : List (BitVec 32 × BitVec 32)) (ux : BitVec 32) (d : Binary32) :
+    e2ExF l ux d = match exLook l ux with
+      | some y => ExecFloat.Binary.ofNatBits y.toNat
+      | none => d := by
+  induction l with
+  | nil => rfl
+  | cons p l ih =>
+    obtain ⟨w, y⟩ := p
+    by_cases h : ux = w <;> simp [e2ExF, exLook, h, ih]
 
 /-- `-0x1.2bfffep7`, the binary32 value next to `-150`: `x < cLo` is `x ≤ -150`. -/
 def wLo32 : Nat := 0xc315ffff
@@ -93,10 +104,10 @@ def e2FG (hi lo : Nat) (ker : Binary32 → Binary64) (ex : List (BitVec 32 × Bi
       else e2ExF ex (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (rndF (ker x))
     else ExecFloat.Binary.ofNatBits (0x7f800000#32).toNat
   else
-    if (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) ^^^ 0x7f800000#32).toNat < (1#32).toNat then
+    if BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) = 0x7f800000#32 then
       ExecFloat.Binary.ofNatBits (0x7f800000#32).toNat
-    else if (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) ^^^ 0xff800000#32).toNat <
-        (1#32).toNat then ExecFloat.Binary.ofNatBits 0
+    else if BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) = 0xff800000#32 then
+      ExecFloat.Binary.ofNatBits 0
     else ExecFloat.Binary.ofNatBits (0x7fc00000#32).toNat
 
 /-- The whole function, with the exceptions `ex`. -/
@@ -133,29 +144,34 @@ def e2KerIR (W : E2Words) : Exp [.u32, .f32] .f64 :=
   (.let_ (.sub64 (v# 1) (.sub64 (v# 0) (.f64 wSH)))
   (.let_ (.bits64 (v# 1)) (e2CoreIR W))))
 
-/-- The exceptions, in front of `d`, in the context `[ux, x]`. -/
-def e2ExIR : List (BitVec 32 × BitVec 32) → Exp [.u32, .f32] .f32 → Exp [.u32, .f32] .f32
+/-- The exceptions one after another in front of `d`, in the context `[ux, x]`. -/
+def e2ExChainIR : List (BitVec 32 × BitVec 32) → Exp [.u32, .f32] .f32 → Exp [.u32, .f32] .f32
   | [], d => d
-  | (w, y) :: l, d =>
-    .ite (.ult (.xor (v# 0) (.word w)) (.word 1#32)) (.ofBits (.word y)) (e2ExIR l d)
+  | (w, y) :: l, d => .ite (.eq (v# 0) (.word w)) (.ofBits (.word y)) (e2ExChainIR l d)
+
+/-- The exceptions in front of `d`, in the context `[ux, x]`: by the hash `H` where it serves
+(`ExHash.use`). -/
+def e2ExIR (l : List (BitVec 32 × BitVec 32)) (H : ExHash) (d : Exp [.u32, .f32] .f32) :
+    Exp [.u32, .f32] .f32 :=
+  if H.use l then exHashIR H l Var.zero (.ofBits (v# 0)) d else e2ExChainIR l d
 
 /-- The whole program around a kernel `ker` (in the context `[ux, x]`), as `e2FG`. -/
-def e2IRG (hi lo : Nat) (ker : Exp [.u32, .f32] .f64) (ex : List (BitVec 32 × BitVec 32)) :
-    Exp [.f32] .f32 :=
+def e2IRG (hi lo : Nat) (ker : Exp [.u32, .f32] .f64) (ex : List (BitVec 32 × BitVec 32))
+    (H : ExHash) : Exp [.f32] .f32 :=
   .let_ (.bits (v# 0))
   (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
     (.ite (.lt (v# 1) (.f32 hi))
       (.ite (.lt (v# 1) (.f32 lo)) (.f32 0)
-        (e2ExIR ex (.rnd ker)))
+        (e2ExIR ex H (.rnd ker)))
       (.ofBits (.word 0x7f800000#32)))
-    (.ite (.ult (.xor (v# 0) (.word 0x7f800000#32)) (.word 1#32))
+    (.ite (.eq (v# 0) (.word 0x7f800000#32))
       (.ofBits (.word 0x7f800000#32))
-      (.ite (.ult (.xor (v# 0) (.word 0xff800000#32)) (.word 1#32)) (.f32 0)
+      (.ite (.eq (v# 0) (.word 0xff800000#32)) (.f32 0)
         (.ofBits (.word 0x7fc00000#32)))))
 
 /-- The whole program. -/
-abbrev e2IR (W : E2Words) (ex : List (BitVec 32 × BitVec 32)) : Exp [.f32] .f32 :=
-  e2IRG wHi32 wLo32 (e2KerIR W) ex
+abbrev e2IR (W : E2Words) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) : Exp [.f32] .f32 :=
+  e2IRG wHi32 wLo32 (e2KerIR W) ex H
 
 theorem e2KerIR_eval (W : E2Words) (ux : BitVec 32) (x : Binary32) :
     (e2KerIR W).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) =
@@ -163,31 +179,40 @@ theorem e2KerIR_eval (W : E2Words) (ux : BitVec 32) (x : Binary32) :
   simp only [e2KerIR, Exp.evalP, Env.get, e2CoreIR_eval]
   rfl
 
-theorem e2ExIR_eval (l : List (BitVec 32 × BitVec 32)) (d : Exp [.u32, .f32] .f32)
+theorem e2ExIR_eval (l : List (BitVec 32 × BitVec 32)) (H : ExHash) (d : Exp [.u32, .f32] .f32)
     (ux : BitVec 32) (x : Binary32) :
-    (e2ExIR l d).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) =
+    (e2ExIR l H d).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) =
       e2ExF l ux (d.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil))) := by
-  induction l with
-  | nil => rfl
-  | cons p l ih =>
-    obtain ⟨w, y⟩ := p
-    simp only [e2ExIR, e2ExF, Exp.evalP, Env.get, decide_eq_true_eq, ih]
+  unfold e2ExIR
+  split
+  · rename_i h
+    rw [exHashIR_evalP _ (ExHash.use_ok h), e2ExF_look]
+    simp only [Env.get]
+    cases exLook l ux <;> rfl
+  · rename_i h
+    clear h
+    induction l with
+    | nil => rfl
+    | cons p l ih =>
+      obtain ⟨w, y⟩ := p
+      simp only [e2ExChainIR, e2ExF, Exp.evalP, Env.get, decide_eq_true_eq, ih]
 
 theorem e2IRG_eval (hi lo : Nat) {ker : Exp [.u32, .f32] .f64} {kerF : Binary32 → Binary64}
     (hk : ∀ (ux : BitVec 32) (x : Binary32),
       ker.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) = kerF x)
-    (ex : List (BitVec 32 × BitVec 32)) (x : Binary32) :
-    (e2IRG hi lo ker ex).eval (.cons x .nil) = e2FG hi lo kerF ex x := by
+    (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) (x : Binary32) :
+    (e2IRG hi lo ker ex H).eval (.cons x .nil) = e2FG hi lo kerF ex x := by
   unfold Exp.eval e2IRG
   simp only [Exp.evalP, Env.get, e2ExIR_eval, decide_eq_true_eq, hk]
   rfl
 
 /-- The function an instance names. -/
-def e2Fn (W : E2Words) (ex : List (BitVec 32 × BitVec 32)) (name : String) : Fn1 :=
-  ⟨name, e2IR W ex⟩
+def e2Fn (W : E2Words) (ex : List (BitVec 32 × BitVec 32)) (name : String)
+    (H : ExHash := .empty) : Fn1 :=
+  ⟨name, e2IR W ex H⟩
 
-theorem e2Fn_run (W : E2Words) (ex : List (BitVec 32 × BitVec 32)) (name : String)
-    (x : Binary32) : (e2Fn W ex name).run x = e2F W ex x :=
-  e2IRG_eval wHi32 wLo32 (e2KerIR_eval W) ex x
+theorem e2Fn_run (W : E2Words) (ex : List (BitVec 32 × BitVec 32)) (name : String) (H : ExHash)
+    (x : Binary32) : (e2Fn W ex name H).run x = e2F W ex x :=
+  e2IRG_eval wHi32 wLo32 (e2KerIR_eval W) ex H x
 
 end Mathri.Exp2

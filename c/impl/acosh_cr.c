@@ -18,12 +18,12 @@ static __attribute__((noinline, cold, unused)) double mathri_acosh_accurate(uint
   const uint64_t v7 = v1365;
   const uint64_t v8 = UINT64_C(1) << (v7 & 31);
   const uint64_t v9 = v7 >> 5;
-  const uint64_t v10 = v9 < 1 ? v8 : 0;
-  const uint64_t v11 = (v9 ^ 1) < 1 ? v8 : 0;
-  const uint64_t v12 = (v9 ^ 2) < 1 ? v8 : 0;
-  const uint64_t v13 = (v9 ^ 3) < 1 ? v8 : 0;
-  const uint64_t v14 = (v9 ^ 4) < 1 ? v8 : 0;
-  const uint64_t v15 = (v9 ^ 5) < 1 ? v8 : 0;
+  const uint64_t v10 = v9 == 0 ? v8 : 0;
+  const uint64_t v11 = v9 == 1 ? v8 : 0;
+  const uint64_t v12 = v9 == 2 ? v8 : 0;
+  const uint64_t v13 = v9 == 3 ? v8 : 0;
+  const uint64_t v14 = v9 == 4 ? v8 : 0;
+  const uint64_t v15 = v9 == 5 ? v8 : 0;
   const uint64_t v16 = v2 * v10;
   const uint64_t v17 = v16 & 0xffffffff;
   const uint64_t v18 = v2 * v11;
@@ -57,18 +57,18 @@ static __attribute__((noinline, cold, unused)) double mathri_acosh_accurate(uint
   const uint64_t v42 = v1364;
   const uint64_t v43 = UINT64_C(1) << (v42 & 31);
   const uint64_t v44 = v42 >> 5;
-  const uint64_t v45 = v44 < 1 ? v43 : 0;
-  const uint64_t v46 = (v44 ^ 1) < 1 ? v43 : 0;
-  const uint64_t v47 = (v44 ^ 2) < 1 ? v43 : 0;
-  const uint64_t v48 = (v44 ^ 3) < 1 ? v43 : 0;
-  const uint64_t v49 = (v44 ^ 4) < 1 ? v43 : 0;
-  const uint64_t v50 = (v44 ^ 5) < 1 ? v43 : 0;
-  const uint64_t v51 = (v44 ^ 6) < 1 ? v43 : 0;
-  const uint64_t v52 = (v44 ^ 7) < 1 ? v43 : 0;
-  const uint64_t v53 = (v44 ^ 8) < 1 ? v43 : 0;
-  const uint64_t v54 = (v44 ^ 9) < 1 ? v43 : 0;
-  const uint64_t v55 = (v44 ^ 10) < 1 ? v43 : 0;
-  const uint64_t v56 = (v44 ^ 11) < 1 ? v43 : 0;
+  const uint64_t v45 = v44 == 0 ? v43 : 0;
+  const uint64_t v46 = v44 == 1 ? v43 : 0;
+  const uint64_t v47 = v44 == 2 ? v43 : 0;
+  const uint64_t v48 = v44 == 3 ? v43 : 0;
+  const uint64_t v49 = v44 == 4 ? v43 : 0;
+  const uint64_t v50 = v44 == 5 ? v43 : 0;
+  const uint64_t v51 = v44 == 6 ? v43 : 0;
+  const uint64_t v52 = v44 == 7 ? v43 : 0;
+  const uint64_t v53 = v44 == 8 ? v43 : 0;
+  const uint64_t v54 = v44 == 9 ? v43 : 0;
+  const uint64_t v55 = v44 == 10 ? v43 : 0;
+  const uint64_t v56 = v44 == 11 ? v43 : 0;
   const uint64_t v57 = v29 * v29;
   const uint64_t v58 = v57 & 0xffffffff;
   const uint64_t v59 = v29 * v31;
@@ -343,7 +343,7 @@ static __attribute__((noinline, cold, unused)) double mathri_acosh_accurate(uint
   const uint64_t v256 = (v254 >> 45) & 127;
   const uint64_t v257 = 1029 - v255;
   uint64_t v1361;
-  if ((v257 >> 5) < 1) {
+  if ((v257 >> 5) == 0) {
     v1361 = UINT64_C(1) << (v257 & 31);
   } else {
     v1361 = 0;
@@ -447,8 +447,8 @@ static __attribute__((noinline, cold, unused)) double mathri_acosh_accurate(uint
   const uint64_t v294 = v293 & 0xffffffff;
   const uint64_t v295 = (v271 >> 32) + (v293 >> 32);
   const uint64_t v296 = v256 * 2;
-  const uint64_t v297 = mathri_tab_e19cba68[v296 & 0xff];
-  const uint64_t v298 = mathri_tab_e19cba68[(v296 + 1) & 0xff];
+  const uint64_t v297 = mathri_tab_e19cba68[(uint32_t)v296];
+  const uint64_t v298 = mathri_tab_e19cba68[(uint32_t)(v296 + 1)];
   const uint64_t v299 = v272 * v297;
   const uint64_t v300 = v299 & 0xffffffff;
   const uint64_t v301 = v272 * v298;
@@ -533,7 +533,7 @@ static __attribute__((noinline, cold, unused)) double mathri_acosh_accurate(uint
   const uint64_t v380 = 0xffffffff - v348 + (v379 >> 32);
   const uint64_t v381 = 0xffffffff - v350 + (v380 >> 32);
   const uint64_t v382 = 256 + (0xffffffff - v352) + (v381 >> 32);
-  const uint64_t v384 = (v368 >> 32) < 1 ? 1 : 0;
+  const uint64_t v384 = (v368 >> 32) == 0 ? 1 : 0;
   uint64_t v1350;
   if (0 < v384) {
     v1350 = v377 & 0xffffffff;
@@ -1591,15 +1591,15 @@ static __attribute__((noinline, cold, unused)) double mathri_acosh_accurate(uint
   const uint64_t v1037 = v1036 & 0xffffffff;
   const uint64_t v1038 = v1036 >> 32;
   const uint64_t v1039 = v256 * 9;
-  const uint64_t v1040 = mathri_tab_644cb775[v1039 & 0x7ff];
-  const uint64_t v1041 = mathri_tab_644cb775[(v1039 + 1) & 0x7ff] + (v1040 >> 32);
-  const uint64_t v1042 = mathri_tab_644cb775[(v1039 + 2) & 0x7ff] + (v1041 >> 32);
-  const uint64_t v1043 = mathri_tab_644cb775[(v1039 + 3) & 0x7ff] + (v1042 >> 32);
-  const uint64_t v1044 = mathri_tab_644cb775[(v1039 + 4) & 0x7ff] + (v1043 >> 32);
-  const uint64_t v1045 = mathri_tab_644cb775[(v1039 + 5) & 0x7ff] + (v1044 >> 32);
-  const uint64_t v1046 = mathri_tab_644cb775[(v1039 + 6) & 0x7ff] + (v1045 >> 32);
-  const uint64_t v1047 = mathri_tab_644cb775[(v1039 + 7) & 0x7ff] + (v1046 >> 32);
-  const uint64_t v1048 = mathri_tab_644cb775[(v1039 + 8) & 0x7ff] + (v41 + v255 + 1024) + (v1047 >> 32);
+  const uint64_t v1040 = mathri_tab_644cb775[(uint32_t)v1039];
+  const uint64_t v1041 = mathri_tab_644cb775[(uint32_t)(v1039 + 1)] + (v1040 >> 32);
+  const uint64_t v1042 = mathri_tab_644cb775[(uint32_t)(v1039 + 2)] + (v1041 >> 32);
+  const uint64_t v1043 = mathri_tab_644cb775[(uint32_t)(v1039 + 3)] + (v1042 >> 32);
+  const uint64_t v1044 = mathri_tab_644cb775[(uint32_t)(v1039 + 4)] + (v1043 >> 32);
+  const uint64_t v1045 = mathri_tab_644cb775[(uint32_t)(v1039 + 5)] + (v1044 >> 32);
+  const uint64_t v1046 = mathri_tab_644cb775[(uint32_t)(v1039 + 6)] + (v1045 >> 32);
+  const uint64_t v1047 = mathri_tab_644cb775[(uint32_t)(v1039 + 7)] + (v1046 >> 32);
+  const uint64_t v1048 = mathri_tab_644cb775[(uint32_t)(v1039 + 8)] + (v41 + v255 + 1024) + (v1047 >> 32);
   const uint64_t v1049 = (v1040 & 0xffffffff) + (0 < v384 ? 0 : v1023);
   const uint64_t v1050 = v1049 & 0xffffffff;
   const uint64_t v1051 = (v1041 & 0xffffffff) + (0 < v384 ? 0 : v1025) + (v1049 >> 32);
@@ -1654,7 +1654,7 @@ static __attribute__((noinline, cold, unused)) double mathri_acosh_accurate(uint
   const uint64_t v1100 = v1080 + (0xffffffff - v1062) + (v1099 >> 32);
   const uint64_t v1101 = v1082 + (0xffffffff - v1064) + (v1100 >> 32);
   const uint64_t v1102 = v1084 + (0xffffffff - v1066) + (v1101 >> 32);
-  const uint64_t v1103 = (v1093 >> 32) < 1 ? 1 : 0;
+  const uint64_t v1103 = (v1093 >> 32) == 0 ? 1 : 0;
   uint64_t v1283;
   if (0 < v1103) {
     v1283 = v1094 & 0xffffffff;

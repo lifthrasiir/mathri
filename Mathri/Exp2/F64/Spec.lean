@@ -314,13 +314,8 @@ theorem e64ShellG_special (hi lo : BitVec 64) (main : Binary64 → Binary64) :
       intro h
       exact hnf ((fin_iff_word64 x).2 (by omega))
     have hne : ∀ c : BitVec 64, (ExecFloat.Binary.ofNatBits c.toNat : Binary64).isNaN = false →
-        ¬ (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) ^^^ c).toNat < (1#64).toNat := by
-      intro c hc hlt'
-      have h0 : BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) ^^^ c = 0#64 :=
-        BitVec.eq_of_toNat_eq (by simp at hlt' ⊢; omega)
-      have hxc : BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) = c := by
-        have := congrArg (· ^^^ c) h0
-        simpa [BitVec.xor_assoc] using this
+        ¬ BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) = c := by
+      intro c hc hxc
       have : x = ExecFloat.Binary.ofNatBits c.toNat := by
         rw [← hxc, word64_toNat, ExecFloat.Binary.ofNatBits_toNatBits]
       rw [this, hc] at hx; exact Bool.false_ne_true hx

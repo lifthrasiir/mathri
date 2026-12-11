@@ -82,7 +82,7 @@ def l2Shell (ker : Binary32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) (
     Mathri.Exp2.e2ExF ex (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (rndF (ker x))
   else if (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat < (1#32).toNat then
     ExecFloat.Binary.ofNatBits (0xff800000#32).toNat
-  else if (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) ^^^ 0x7f800000#32).toNat < (1#32).toNat then
+  else if BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) = 0x7f800000#32 then
     ExecFloat.Binary.ofNatBits (0x7f800000#32).toNat
   else ExecFloat.Binary.ofNatBits (0x7fc00000#32).toNat
 
@@ -134,20 +134,22 @@ def l2PolyTailIR (W : L2Words) (ll : Exp L2Ctx .f64) : Exp L2Ctx .f64 := .add64 
 /-- The kernel, in the context `[ux, x]`. -/
 abbrev l2KerIR (W : L2Words) : Exp [.u32, .f32] .f64 := l2KerIRG W (l2PolyTailIR W)
 
-/-- The whole program around a kernel in the context `[ux, x]`. -/
-def l2ShellIR (ker : Exp [.u32, .f32] .f64) (ex : List (BitVec 32 × BitVec 32)) : Exp [.f32] .f32 :=
+/-- The whole program around a kernel in the context `[ux, x]`, with the exceptions `ex` (by the
+hash `H` where it serves). -/
+def l2ShellIR (ker : Exp [.u32, .f32] .f64) (ex : List (BitVec 32 × BitVec 32))
+    (H : ExHash := .empty) : Exp [.f32] .f32 :=
   .let_ (.bits (v# 0))
   (.ite (.ult (.isub (v# 0) (.word 1#32)) (.word 0x7f7fffff#32))
-    (Mathri.Exp2.e2ExIR ex (.rnd ker))
+    (Mathri.Exp2.e2ExIR ex H (.rnd ker))
     (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 1#32))
       (.ofBits (.word 0xff800000#32))
-      (.ite (.ult (.xor (v# 0) (.word 0x7f800000#32)) (.word 1#32))
+      (.ite (.eq (v# 0) (.word 0x7f800000#32))
         (.ofBits (.word 0x7f800000#32))
         (.ofBits (.word 0x7fc00000#32)))))
 
 /-- The whole program. -/
-abbrev l2IR (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) : Exp [.f32] .f32 :=
-  l2ShellIR (l2KerIR W) ex
+abbrev l2IR (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) : Exp [.f32] .f32 :=
+  l2ShellIR (l2KerIR W) ex H
 
 /-- The program of a kernel computes its model, given that of the tail. -/
 theorem l2KerIRG_eval (W : L2Words) {tl : Exp L2Ctx .f64 → Exp L2Ctx .f64}
@@ -170,21 +172,22 @@ theorem l2KerIR_eval (W : L2Words) (ux : BitVec 32) (x : Binary32) :
     rfl) ux x
 
 /-- The function an instance names. -/
-def l2Fn (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) (name : String) : Fn1 :=
-  ⟨name, l2IR W ex⟩
+def l2Fn (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) (name : String)
+    (H : ExHash := .empty) : Fn1 :=
+  ⟨name, l2IR W ex H⟩
 
 /-- The program around a kernel computes the function around its model. -/
 theorem l2ShellIR_run {ker : Exp [.u32, .f32] .f64} {kerF : Binary32 → Binary64}
     (hk : ∀ (ux : BitVec 32) (x : Binary32),
       ker.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) = kerF x)
-    (ex : List (BitVec 32 × BitVec 32)) (x : Binary32) :
-    (l2ShellIR ker ex).eval (.cons x .nil) = l2Shell kerF ex x := by
+    (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) (x : Binary32) :
+    (l2ShellIR ker ex H).eval (.cons x .nil) = l2Shell kerF ex x := by
   unfold Exp.eval l2ShellIR
   simp only [Exp.evalP, Env.get, Mathri.Exp2.e2ExIR_eval, decide_eq_true_eq, hk]
   rfl
 
-theorem l2Fn_run (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) (name : String)
-    (x : Binary32) : (l2Fn W ex name).run x = l2F W ex x :=
-  l2ShellIR_run (l2KerIR_eval W) ex x
+theorem l2Fn_run (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) (name : String) (H : ExHash)
+    (x : Binary32) : (l2Fn W ex name H).run x = l2F W ex x :=
+  l2ShellIR_run (l2KerIR_eval W) ex H x
 
 end Mathri.Log2

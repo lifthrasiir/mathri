@@ -19,6 +19,11 @@ theorem inst : CRInst P W :=
 def ex : List (BitVec 32 × BitVec 32) :=
   Mathri.TMD.tanfHard.map fun p => (BitVec.ofNat 32 p.1, BitVec.ofNat 32 p.2)
 
+/-- The hash of the exceptions (`tools/exhash.py --list tanfHard`). -/
+def exH : Mathri.IR.ExHash := ⟨0xd7d6e077#32, 9⟩
+
+theorem exH_ok : exH.use ex = true := by decide +kernel
+
 theorem ex_ok : ex.all (fun p => (Mathri.TMD.tanfHard.lookup p.1.toNat).isSome) = true := by
   decide +kernel
 
@@ -36,7 +41,7 @@ def p0 : CertifiedTanFull where
 
 /-- The correctly rounded function. -/
 def cr : CertifiedTanCR where
-  fn := tfFn W ex "mathri_tanf_cr"
+  fn := tfFn W ex "mathri_tanf_cr" exH
   theorem_ := "Mathri.Tan.F32.Inst.cr"
   sound := tfFn_cr inst ex _ ex_ok Mathri.TMD.tanf_tmd hard_ok
 

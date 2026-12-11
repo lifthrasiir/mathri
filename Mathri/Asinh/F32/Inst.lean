@@ -41,16 +41,21 @@ def asinhf_p0 : CertifiedAsinhf where
   theorem_ := "Mathri.Asinh.F32.Inst.asinhf_p0"
   sound := by
     rw [show (asinhfFn W [] "mathri_asinhf_p0").run = asinhfF W [] from
-      funext (asinhfFn_run W [] _)]
+      funext (asinhfFn_run W [] _ _)]
     exact asinhfG_faithful (asinhKer_ok Mathri.Log2.F64.Inst.inst Mathri.Log2.F64.Inst.pinst)
       asinhf_zero0
 
+/-- The hash of the exceptions of `asinhf_cr` (`tools/exhash.py --list asinhfHard`). -/
+def asinhfH : Mathri.IR.ExHash := ⟨0x767d8aa5#32, 8⟩
+
+theorem asinhfH_ok : asinhfH.use (exOf Mathri.TMD.asinhfHard) = true := by decide +kernel
+
 def asinhf_cr : CertifiedAsinhfCR where
-  fn := asinhfFn W (exOf Mathri.TMD.asinhfHard) "mathri_asinhf_cr"
+  fn := asinhfFn W (exOf Mathri.TMD.asinhfHard) "mathri_asinhf_cr" asinhfH
   theorem_ := "Mathri.Asinh.F32.Inst.asinhf_cr"
   sound := by
-    rw [show (asinhfFn W (exOf Mathri.TMD.asinhfHard) "mathri_asinhf_cr").run =
-      asinhfF W (exOf Mathri.TMD.asinhfHard) from funext (asinhfFn_run W _ _)]
+    rw [show (asinhfFn W (exOf Mathri.TMD.asinhfHard) "mathri_asinhf_cr" asinhfH).run =
+      asinhfF W (exOf Mathri.TMD.asinhfHard) from funext (asinhfFn_run W _ _ _)]
     exact asinhfG_cr (asinhKer_ok Mathri.Log2.F64.Inst.inst Mathri.Log2.F64.Inst.pinst)
       asinhf_hard Mathri.TMD.asinhf_tmd asinhf_zero
 
@@ -60,15 +65,20 @@ def acoshf_p0 : CertifiedAcoshf where
   theorem_ := "Mathri.Asinh.F32.Inst.acoshf_p0"
   sound := by
     rw [show (acoshfFn W [] "mathri_acoshf_p0").run = acoshfF W [] from
-      funext (acoshfFn_run W [] _)]
+      funext (acoshfFn_run W [] _ _)]
     exact acoshfG_faithful (acoshKer_ok Mathri.Log2.F64.Inst.inst Mathri.Log2.F64.Inst.pinst)
 
+/-- The hash of the exceptions of `acoshf_cr` (`tools/exhash.py --list acoshfHard`). -/
+def acoshfH : Mathri.IR.ExHash := ⟨0x9120d259#32, 7⟩
+
+theorem acoshfH_ok : acoshfH.use (exOf Mathri.TMD.acoshfHard) = true := by decide +kernel
+
 def acoshf_cr : CertifiedAcoshfCR where
-  fn := acoshfFn W (exOf Mathri.TMD.acoshfHard) "mathri_acoshf_cr"
+  fn := acoshfFn W (exOf Mathri.TMD.acoshfHard) "mathri_acoshf_cr" acoshfH
   theorem_ := "Mathri.Asinh.F32.Inst.acoshf_cr"
   sound := by
-    rw [show (acoshfFn W (exOf Mathri.TMD.acoshfHard) "mathri_acoshf_cr").run =
-      acoshfF W (exOf Mathri.TMD.acoshfHard) from funext (acoshfFn_run W _ _)]
+    rw [show (acoshfFn W (exOf Mathri.TMD.acoshfHard) "mathri_acoshf_cr" acoshfH).run =
+      acoshfF W (exOf Mathri.TMD.acoshfHard) from funext (acoshfFn_run W _ _ _)]
     exact acoshfG_cr (acoshKer_ok Mathri.Log2.F64.Inst.inst Mathri.Log2.F64.Inst.pinst)
       acoshf_hard Mathri.TMD.acoshf_tmd
 
@@ -78,7 +88,7 @@ def atanhf_p0 : CertifiedAtanhf where
   theorem_ := "Mathri.Asinh.F32.Inst.atanhf_p0"
   sound := by
     rw [show (atanhfFn W [] "mathri_atanhf_p0").run = atanhfF W [] from
-      funext (atanhfFn_run W [] _)]
+      funext (atanhfFn_run W [] _ _)]
     exact atanhfG_faithful (atanhKer_ok Mathri.Log2.F64.Inst.inst Mathri.Log2.F64.Inst.pinst)
       atanhf_zero0
 
@@ -87,7 +97,7 @@ def atanhf_cr : CertifiedAtanhfCR where
   theorem_ := "Mathri.Asinh.F32.Inst.atanhf_cr"
   sound := by
     rw [show (atanhfFn W (exOf Mathri.TMD.atanhfHard) "mathri_atanhf_cr").run =
-      atanhfF W (exOf Mathri.TMD.atanhfHard) from funext (atanhfFn_run W _ _)]
+      atanhfF W (exOf Mathri.TMD.atanhfHard) from funext (atanhfFn_run W _ _ _)]
     exact atanhfG_cr (atanhKer_ok Mathri.Log2.F64.Inst.inst Mathri.Log2.F64.Inst.pinst)
       atanhf_hard Mathri.TMD.atanhf_tmd atanhf_zero
 

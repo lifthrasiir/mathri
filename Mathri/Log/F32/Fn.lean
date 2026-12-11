@@ -34,11 +34,12 @@ abbrev lfF (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) : Binary32 → Bin
   l2Shell (lfKerF W) ex
 
 /-- The function an instance names. -/
-def lfFn (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) (name : String) : Fn1 :=
-  ⟨name, l2ShellIR (lfKerIR W) ex⟩
+def lfFn (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) (name : String)
+    (H : ExHash := .empty) : Fn1 :=
+  ⟨name, l2ShellIR (lfKerIR W) ex H⟩
 
-theorem lfFn_run (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) (name : String)
-    (x : Binary32) : (lfFn W ex name).run x = lfF W ex x :=
-  l2ShellIR_run (lfKerIR_eval W) ex x
+theorem lfFn_run (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) (name : String) (H : ExHash)
+    (x : Binary32) : (lfFn W ex name H).run x = lfF W ex x :=
+  l2ShellIR_run (lfKerIR_eval W) ex H x
 
 end Mathri.Log
