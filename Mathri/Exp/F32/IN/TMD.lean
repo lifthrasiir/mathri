@@ -60,7 +60,8 @@ def ExpfInTMD (hard : List (Nat × Nat × Nat)) : Prop :=
     | some (l, h) => Encl (ExecFloat.Binary.ofNatBits l) (ExecFloat.Binary.ofNatBits h) (Real.exp (val x))
     | none => ∀ y : Binary32, Fin32 y → |val y - Real.exp (val x)| ≤ expfB (val x) → val y = Real.exp (val x)
 
-/-- **The axiom**, decided by `tools/tmd_expf.c in`. -/
+/-- **The axiom**, decided by `tools/tmd_expf.c in`. Its statement is also proved, in the kernel, by
+`Mathri.TMD.expf_in_tmd_proved` (`Mathri.Exp.F32.IN.TMDProof`, in the optional target `MathriTMD`). -/
 axiom expf_in_tmd : ExpfInTMD expfInHard
 
 end Mathri.TMD

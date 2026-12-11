@@ -8,7 +8,7 @@ The table-maker's dilemma of the binary32 `exp`, input by input: what each regio
 * `good_tiny`: `|v| ≤ 2^-25 - 2^-49`, in closed form.
 -/
 import Mathri.F32.ScaleReal
-import Mathri.F32.ExpEncReal
+import Mathri.Exp.F32.Lanes
 import Mathri.Exp.F32.CR.Cert
 
 namespace Mathri.Exp.F32.CR
@@ -22,39 +22,15 @@ def Good (v : ℝ) : Prop :=
 /-- The constants of a region enclose `A = e^(±M0·2^(k-48))·2^kn/2^kp` and `ρ = e^(2^(k-48))`. -/
 theorem constEnc {R : RegionS} {neg : Bool} {k M0 kp kn : ℕ} (h : Cert.ExpOK R neg k M0 kp kn) :
     ConstEnc 96 R.cLo R.cHi R.aLo R.aHi R.rLo R.rHi
-      (Real.exp (expArg neg (M0 * 2 ^ k)) * 2 ^ kn / 2 ^ kp) (Real.exp (2 ^ k / 2 ^ 48)) := by
-  obtain ⟨hl, hc⟩ := expListOK_sound _ _ _ h.cs
-  have hr := expOK_sound h.r
-  have ha := expOK_sound h.a
-  have hk : ((2 ^ k : ℕ) : ℝ) = 2 ^ k := by push_cast; ring
-  have er : Real.exp (expArg false (2 ^ (k + 16))) = Real.exp (2 ^ k / 2 ^ 48) ^ 2 ^ 16 := by
-    rw [← Real.exp_nat_mul]; unfold expArg; congr 1; push_cast; ring
-  simp only [pow_zero, mul_one, div_one, er] at hr
-  refine ⟨(Real.exp_pos _).le, by positivity, fun i hi => ?_, fun i hi => ?_, ?_, ?_, ?_, ?_⟩
-  · have := (hc i hi (hl ▸ hi)).1; rwa [hk] at this
-  · have := (hc i (hl ▸ hi) hi).2; rwa [hk] at this
-  · calc _ ≤ _ := ha.1
-      _ = _ := by ring
-  · calc _ = _ := by ring
-      _ ≤ _ := ha.2
-  · rw [h.len]; exact hr.1
-  · rw [h.len]; exact hr.2
+      (Real.exp (expArg neg (M0 * 2 ^ k)) * 2 ^ kn / 2 ^ kp) (Real.exp (2 ^ k / 2 ^ 48)) :=
+  lanesEnc h.len h.cs h.r h.a
 
 /-- The lane `J` of a region holds `e^v`. -/
 theorem region_val {R : RegionS} {neg : Bool} {k M0 kp kn : ℕ} (h : Cert.ExpOK R neg k M0 kp kn)
     {J : ℕ} {v : ℝ} (hv : v = ((J : ℝ) + (if neg then -1 else 1) * M0) * 2 ^ k / 2 ^ 48) :
     Real.exp v = Real.exp (expArg neg (M0 * 2 ^ k)) * 2 ^ kn / 2 ^ kp *
-      Real.exp (2 ^ k / 2 ^ 48) ^ J * 2 ^ ((R.E0 : ℤ) - 150) := by
-  have hE : (2 : ℝ) ^ kn * 2 ^ ((R.E0 : ℤ) - 150) / 2 ^ kp = 1 := by
-    rw [← zpow_natCast, ← zpow_natCast, ← zpow_add₀ (by norm_num), ← zpow_sub₀ (by norm_num)]
-    have : (kn : ℤ) + ((R.E0 : ℤ) - 150) - kp = 0 := by have := h.E0; omega
-    rw [this, zpow_zero]
-  have hx : Real.exp v = Real.exp (expArg neg (M0 * 2 ^ k)) * Real.exp (2 ^ k / 2 ^ 48) ^ J := by
-    rw [← Real.exp_nat_mul, ← Real.exp_add, hv]; unfold expArg; congr 1; push_cast; ring
-  rw [hx]
-  calc _ = Real.exp (expArg neg (M0 * 2 ^ k)) * Real.exp (2 ^ k / 2 ^ 48) ^ J *
-        (2 ^ kn * 2 ^ ((R.E0 : ℤ) - 150) / 2 ^ kp) := by rw [hE, mul_one]
-    _ = _ := by ring
+      Real.exp (2 ^ k / 2 ^ 48) ^ J * 2 ^ ((R.E0 : ℤ) - 150) :=
+  lanes_val h.E0 hv
 
 /-- **A lane of a region decides its input.** -/
 theorem good_region {R : RegionS} {neg : Bool} {k M0 kp kn : ℕ} (h : Cert.ExpOK R neg k M0 kp kn)
