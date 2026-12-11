@@ -108,10 +108,18 @@ def PKerIR (kIR : {Γ : List Ty} → Exp (.f32 :: Γ) .f32) (k : Binary32 → Bi
   ∀ {Γ : List Ty} (r : Binary32) (ρ : Env Γ),
     (kIR (Γ := Γ)).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons r ρ) = k r
 
+/-- `q + j`, without the addition when `j = 0`. -/
+def qAddIR {Γ : List Ty} (j : BitVec 32) : Exp (.u32 :: Γ) .u32 :=
+  if j = 0 then v# 0 else .iadd (v# 0) (.word j)
+
+theorem qAddIR_eval {Γ : List Ty} (pool : Nat → Binary32) (j q : BitVec 32) (ρ : Env Γ) :
+    (qAddIR (Γ := Γ) j).evalP pool (.cons q ρ) = q + j := by
+  unfold qAddIR; split <;> simp_all [Exp.evalP, Env.get]
+
 /-- `pqSel` on `u`, `v` with `q` at variable 0. -/
 def pqSelIR {Γ : List Ty} (u v : Exp (.u32 :: Γ) .f32) (j : BitVec 32) : Exp (.u32 :: Γ) .f32 :=
   .add (.ofBits (.xor (.bits (.ite (.ult (.and (v# 0) (.word 1#32)) (.word 1#32)) u v))
-    (.and (.shl (.iadd (v# 0) (.word j)) 30) (.word 0x80000000#32)))) (.f32 0)
+    (.and (.shl (qAddIR j) 30) (.word 0x80000000#32)))) (.f32 0)
 
 /-- `MAIN`, with `a1` at variable 0. -/
 def pqMainIR {Γ : List Ty} (ksIR kcIR : {Γ : List Ty} → Exp (.f32 :: Γ) .f32) (fn : PiFn) :
@@ -131,7 +139,7 @@ theorem pqSelIR_eval {Γ : List Ty} (u v : Exp (.u32 :: Γ) .f32) (j q : BitVec 
     (pqSelIR u v j).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons q ρ) =
       pqSel q (u.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons q ρ))
         (v.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons q ρ)) j := by
-  simp only [pqSelIR, Exp.evalP, Env.get, pqSel, decide_eq_true_eq]
+  simp only [pqSelIR, Exp.evalP, Env.get, pqSel, decide_eq_true_eq, qAddIR_eval]
 
 theorem pqMainIR_eval {Γ : List Ty} {ksIR kcIR : {Γ : List Ty} → Exp (.f32 :: Γ) .f32}
     {ks kc : Binary32 → Binary32} (hs : PKerIR ksIR ks) (hc : PKerIR kcIR kc) (fn : PiFn)
