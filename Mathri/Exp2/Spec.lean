@@ -10,6 +10,7 @@ binary32, which rounds to the even `+0`), and the functions return `+0` there. N
 `-1075` (`2^-1075 = (0 + 2^-1074)/2`).
 -/
 import Mathri.F32.Ops
+import Mathri.F32.Interval
 import Mathri.F64.EFT
 import Mathri.IR
 
@@ -57,6 +58,20 @@ structure CertifiedExp2fCR where
   fn : Mathri.IR.Fn1
   theorem_ : String
   sound : Exp2Spec32CR fn.run
+
+/-- The interval version: on every finite input an enclosure of `2^x` (`Mathri.F32.Encl`), and at
+the special inputs both ends are the result: NaN for NaN, `+∞` for `+∞`, `+0` for `-∞`. -/
+def Exp2Spec32In (f : Binary32 → Binary32 × Binary32) : Prop :=
+  (∀ x : Binary32, Fin32 x → Encl (f x).1 (f x).2 ((2 : ℝ) ^ val x)) ∧
+  (∀ x : Binary32, ExecFloat.Binary.isNaN x = true →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true) ∧
+  f inf32 = (inf32, inf32) ∧ f ninf32 = (zero32, zero32)
+
+/-- A binary32 MathriIR interval function together with its `Exp2Spec32In`. -/
+structure CertifiedExp2fIn where
+  fn : Mathri.IR.Fn1I
+  theorem_ : String
+  sound : Exp2Spec32In fn.run
 
 /-! ## binary64 -/
 

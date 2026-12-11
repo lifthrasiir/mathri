@@ -28,7 +28,9 @@ The programs keep their own names, `mathri_<func>_<prec>` with `<prec>` the prov
 ### Interval versions
 
 ```
-mathri_f32_in mathri_hypotf_in(float x, float y);   /* typedef struct { float lo, hi; } mathri_f32_in; */
+mathri_f32_in mathri_expf_in(float x);              /* typedef struct { float lo, hi; } mathri_f32_in; */
+mathri_f32_in mathri_exp2f_in(float x);
+mathri_f32_in mathri_hypotf_in(float x, float y);
 mathri_f64_in mathri_hypot_in(double x, double y);  /* typedef struct { double lo, hi; } mathri_f64_in; */
 ```
 

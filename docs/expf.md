@@ -19,6 +19,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_expf_p1_x4` | 9.7 / 0.40 |
 | `mathri_expf_p1_x8` | 15.3 / 0.50 |
 | `mathri_expf_p1_x16` | 16.2 / 0.43 |
+| `mathri_expf_in` | 18.8 / 3.5 |
+| `mathri_expf_in_x4` | 21.1 / 2.5 |
+| `mathri_expf_in_x8` | 28.5 / 2.3 |
+| `mathri_expf_in_x16` | 41.6 / 2.3 |
 
 Against `mathri_exp2f_*` the reduction costs two multiplications and an addition more; the two exceptions of `mathri_expf_cr` are nested selects in its vector versions.
 
@@ -57,3 +61,8 @@ It uses FMA, and has no FMA-free variant yet: without `MATHRI_FMA` it is not com
 The axiom is also proved, in the optional target `MathriTMD` (`python tools/buildpar.py --root MathriTMD`): `Mathri.TMD.expf_tmd_proved` in [`Mathri/Exp/F32/CR/TMDProof.lean`](../Mathri/Exp/F32/CR/TMDProof.lean) has the axiom's statement and rests on Lean's standard axioms alone, and `MathriTMD.expf_cr` restates `mathri_expf_cr` with it. The default build keeps the axiom, because the proof costs about 13 minutes of kernel time.
 
 The proof is that of `exp2f` ([`exp2f.md`](exp2f.md#correct-rounding)), with one change. Each binade of `x` and sign, `x = m·2^(e-23)` with `2^23 ≤ |m| < 2^24` and `-25 ≤ e ≤ 6`, is one region where `e^x = e^(m0·h)·ρ^J`, `ρ = e^h`, `h = 2^(e-23)`, `J = m - m0`; `|x| < 2^-25` is done in closed form. Since `e^x` crosses up to 92 binades in one region, [`Mathri.LaneGeo.checkS`](../Mathri/F32/LaneScale.lean) renormalizes its block scalars (halving them and counting the exponent when they reach 2), and checks each lane against the grid of its own binade: the grid of `[1, 2)` relative to the block for every lane, and the grids of `[1/2, 1)` and `[2, 4)` only in a block whose scalars say that some lane may lie there. A lane may also straddle a power of two, where both ends round to it ([`Mathri/F32/ScaleReal.lean`](../Mathri/F32/ScaleReal.lean)). The constants `e^(n·2^-48)` are enclosed by the kernel from the Taylor series of `e^(2^-48)` and repeated squaring at 176 bits ([`Mathri/F32/ExpEnc.lean`](../Mathri/F32/ExpEnc.lean)). [`tools/gen_expf_cert.py`](../tools/gen_expf_cert.py) writes the 64 modules of [`Mathri/Exp/F32/CR/Cert/`](../Mathri/Exp/F32/CR/Cert), each 9–14 s and 4–5 GB; the only lanes excepted are the 2 hard cases.
+
+## Interval version
+
+`mathri_expf_in` returns an enclosure `[lo, hi]` of `e^x` (`ExpSpec32In`, theorem `Mathri.Exp.efInFn_spec`): the kernel of `mathri_expf_cr` inside the interval shell of `mathri_exp2f_in` ([exp2f.md](exp2f.md#interval-version)), with the thresholds `x ≥ 0x1.62e43p6` (`[0x1.fffffep127, +∞]`) and `x ≤ -0x1.9d1da0p6` (the binary32 values at or below `-149·log 2`: `[+0, 2^-149]`). Its punctured axiom `Mathri.TMD.expf_in_tmd` ([`Mathri/Exp/F32/IN/TMD.lean`](../Mathri/Exp/F32/IN/TMD.lean), `tools/tmd_expf.c in`) lists 27 hard inputs, most of them just above `2^-24` in magnitude, where `e^x ≈ 1 + x` comes within the bound `13·2^-55·e^x` of a binary32. The only exact result is `e^0 = 1`.
+

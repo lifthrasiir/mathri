@@ -1,0 +1,34 @@
+/-
+`mathri_expf_in`, the enclosure of `e^x` under the punctured axiom `Mathri.TMD.expf_in_tmd`
+(`Mathri.Exp.efInFn_spec`): the kernel of `mathri_expf_cr` (`Mathri.Exp.F32.Inst`) inside the
+interval shell of `Mathri.Exp2.F32.IN.Fn`, with the axiom's hard cases as exceptions.
+-/
+import Mathri.Exp.F32.IN.Spec
+import Mathri.Exp.F32.Inst
+import Mathri.Exp.Promise
+
+namespace Mathri.Exp.F32.IN.Gen
+
+open Mathri.Exp Mathri.Exp2 Mathri.F64 Mathri.Exp.F32.Inst
+
+/-- The hard cases of the axiom with their ends, as words. -/
+def ex : List (BitVec 32 × BitVec 32) :=
+  Mathri.TMD.expfInHard.map fun p =>
+    (BitVec.ofNat 32 p.1, BitVec.ofNat 32 p.2.1)
+
+theorem ex_ok : ex.all (fun p => (Mathri.TMD.expfInHard.lookup p.1.toNat).isSome) = true := by
+  decide +kernel
+
+set_option maxRecDepth 100000 in
+theorem hard_ok : e2InHardOK wHiE32 wLoEI32 (efKerF E) ex Mathri.TMD.expfInHard = true := by
+  float_decide [e2InHardOK, e2InFG, inTailF, m63, k46, e2InExF, exWordF, exEnds, exNone, e2TinyF, endsW, Mathri.F32.tailF, efKerF, e2CoreF,
+    e2PolyF, e2TabF, e2ScaleF, extF, rndF, f64w, wSH, wBias, wHiE32, wLoEI32, E,
+    Mathri.Exp2.F32.Inst.W, ex, Mathri.TMD.expfInHard]
+
+/-- The enclosure. -/
+def certified : CertifiedExpfIn where
+  fn := efInFn E ex "mathri_expf_in"
+  theorem_ := "Mathri.Exp.F32.IN.Gen.certified"
+  sound := efInFn_spec inst ex _ ex_ok Mathri.TMD.expf_in_tmd hard_ok
+
+end Mathri.Exp.F32.IN.Gen

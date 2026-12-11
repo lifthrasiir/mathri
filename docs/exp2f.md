@@ -19,6 +19,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_exp2f_p1_x4` | 8.5 / 0.37 |
 | `mathri_exp2f_p1_x8` | 14.2 / 0.43 |
 | `mathri_exp2f_p1_x16` | 14.9 / 0.39 |
+| `mathri_exp2f_in` | 17.6 / 3.2 |
+| `mathri_exp2f_in_x4` | 19.7 / 2.2 |
+| `mathri_exp2f_in_x8` | 29.4 / 2.2 |
+| `mathri_exp2f_in_x16` | 37.2 / 2.0 |
 
 The six exceptions of `mathri_exp2f_cr` are printed as nested selects, which is what its vector versions pay over `mathri_exp2f_p0`.
 
@@ -66,3 +70,18 @@ The proof splits the inputs so that `2^x` runs along a geometric sequence `A·ρ
 For each part, [`tools/gen_exp2f_cert.py`](../tools/gen_exp2f_cert.py) writes a module of [`Mathri/Exp2/F32/CR/Cert/`](../Mathri/Exp2/F32/CR/Cert) with outward-rounded 96-bit bounds on `A` and on `ρ^(2^i)`, which the kernel checks by repeated squaring. Its `decide +kernel` theorems then run `Mathri.LaneGeo.check` ([`Mathri/F32/LaneGeo.lean`](../Mathri/F32/LaneGeo.lean)): 2<sup>16</sup> lanes of 197 bits in one natural number, so every big-number operation of the kernel encloses 2<sup>16</sup> values of `2^x` at once. The rows of lanes are built by doubling from the bounds on `ρ^(2^i)`, and each block of rows is scaled by the bound on `ρ^(2^16)`. Each lane checks that the interval `2^x ± 3·2^-53·2^x`, widened by the rounding of the lanes, contains no midpoint of the output grid. The only lanes excepted are the 6 hard cases, which are proved to round to their listed words with no margin. [`Mathri/F32/GeoReal.lean`](../Mathri/F32/GeoReal.lean) turns a passing check into a statement about real numbers and binary32 rounding, and `TMDNear` and `TMDProof` decode each word into its part.
 
 Each of the 52 certificate modules takes 10–14 s and 4–5.5 GB. A search with fewer cases, Lefèvre's or SLZ, would cost more here: the kernel interprets each step about a thousand times slower than it runs one operation on a row of lanes, and at 24 bits those methods save only a factor of about 2<sup>7</sup>.
+
+## Interval version
+
+`mathri_exp2f_in` returns an enclosure `[lo, hi]` of `2^x` (`Exp2Spec32In`, theorem `Mathri.Exp2.e2InFn_spec`). It runs the kernel of `mathri_exp2f_cr` inside a shell with both ends (`e2InFG` in `Mathri/Exp2/F32/IN/Fn.lean`, shared with `mathri_expf_in`):
+
+    x ≥ 128                  [0x1.fffffep127, +∞]
+    x ≤ -149                 [+0, 2^-149]
+    |x| < 2^-24              [1, 1] at ±0, [1, 1 + 2^-23] above, [1 - 2^-24, 1] below
+    a hard input             the listed ends
+    otherwise                the ends from the kernel's y
+
+The ends from `y` (`tailF` in `Mathri/F32/Ends.lean`, common to the binary32 interval versions): `c = RN(y)`, `e = y - c` (exact in binary64), and `c`'s word stepped by one away from `c` on the side of `e`'s sign, computed from `e`'s word in integer arithmetic, without a branch (`[c, c]` for `e = 0`). It encloses `2^x` when no binary32 other than `2^x` lies within the kernel's bound `3·2^-53·2^x` of `2^x` (`tail_encl`): then `y` lies on the same side of `c` as `2^x`, and no binary32 lies strictly between `c` and `2^x`.
+
+That is the punctured axiom `Mathri.TMD.exp2f_in_tmd` in [`Mathri/Exp2/F32/IN/TMD.lean`](../Mathri/Exp2/F32/IN/TMD.lean), decided by `tools/tmd_exp2f.c in` on every binary32 input with `|x| ≥ 2^-24` in `(-150, 128)`: 2 hard inputs, which the program takes as exceptions. An exception stores only the lower end's word: `2^x` is not a binary32 there, so the upper end is the next binary32 (`exEnds`), and each exception costs one word per lane, which keeps the SPMD versions' frames small. The chain runs only when `y` lies within `2^-46·|y|` of `RN(y)` (`inTailF`), as it does at every hard input: both `y` and a binary32 lie within the bound of `2^x` there. Elsewhere the ends from `y` are right without the list, and the proof needs nothing new: an unlisted input rests on the axiom either way, and the listed ones are checked by running the program. In the SPMD versions the chain runs only when some lane needs it. That brought `mathri_expf_in` (27 exceptions) from 5.9 to 3.5 ns of throughput; with no exceptions, as in `mathri_log2f_in`, the program has no gate. Below `2^-24` it fails by design: `2^x` lies within the bound of 1 there. The shell's own threshold sits at `-149` rather than `-150`, so that from it up `2^x ≥ 2^-149` and `RN(y)` is nonzero. On the integers `x > -149` the result is exact and the program returns `[2^x, 2^x]`; `x = -149` falls under the shell's threshold and gets `[+0, 2^-149]`.
+

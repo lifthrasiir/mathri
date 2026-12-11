@@ -88,6 +88,8 @@ import Mathri.Atan2.Promise
 import Mathri.Atan2.F32.Inst
 import Mathri.Hypot.F32.CR.Gen
 import Mathri.Hypot.F32.IN.Gen
+import Mathri.Exp.F32.IN.Gen
+import Mathri.Exp2.F32.IN.Gen
 import Mathri.Hypot.F32.P20.Gen
 import Mathri.Hypot.F64.CR.Gen
 import Mathri.Hypot.F64.IN.Gen
@@ -390,7 +392,9 @@ structure InFam where
 
 /-- Every interval version, in the order of the C. -/
 def inFams : List InFam :=
-  [⟨Hypot.hypotfIn, Hypot.ofHypotfIn Hypot.F32.IN.Gen.certified⟩,
+  [⟨Exp2.exp2fIn, Exp2.ofExp2fIn Exp2.F32.IN.Gen.certified⟩,
+   ⟨Exp.expfIn, Exp.ofExpfIn Exp.F32.IN.Gen.certified⟩,
+   ⟨Hypot.hypotfIn, Hypot.ofHypotfIn Hypot.F32.IN.Gen.certified⟩,
    ⟨Hypot.hypotIn, Hypot.ofHypotIn Hypot.F64.IN.Gen.certified Hypot.F64.IN.Gen.inNoFma⟩]
 
 /-- The binary32 `sin` programs on a domain `|x| ≤ M`: work versions. -/

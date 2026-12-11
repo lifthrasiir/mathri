@@ -56,4 +56,16 @@ def ofExp (c : CertifiedExp) : Impl exp := ⟨c.fn, .p c.p, c.theorem_, none, c.
 def ofExpCR (c : CertifiedExpCR) : Impl exp :=
   ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.exp_tmd", c.sound, none⟩
 
+/-- The interval version of `expf`. -/
+def expfIn : InFamily IR.Fn1I where
+  name := "expf"
+  progs := .f32
+  promise f := ExpSpec32In f.run
+  doc := "for every finite binary32 x, mathri_expf_in(x) is [lo, hi] with lo <= e^x <= hi and no
+   finite binary32 strictly between lo and hi (lo == hi when e^x is a binary32; hi = +inf above the
+   largest finite value); +inf gives [+inf, +inf], -inf gives [+0, +0], NaN gives [NaN, NaN]."
+
+def ofExpfIn (c : CertifiedExpfIn) : InImpl expfIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.expf_in_tmd", c.sound, none⟩
+
 end Mathri.Exp
