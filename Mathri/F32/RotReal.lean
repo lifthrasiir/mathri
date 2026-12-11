@@ -252,6 +252,26 @@ theorem RegionR.far {R : RegionR} (h : R.OK) (hpt : R.C.pt = true) (hp : R.parts
     rw [Nat.add_sub_cancel' hp1, hpt] at hok
     exact go hok hm
 
+/-- **A lane of a region of rotations checked alone** (`laneR`) with a margin of its own `K/2^M`:
+no binary32 number within `m ≤ K/2^M·V`; and its lower scalar is below `2^P·V/2^(E_b - 150)`. -/
+theorem RegionR.alone {R : RegionR} (h : R.OK) (hpt : R.C.pt = true) (hp : R.parts ≠ [])
+    {A μ0 d : ℝ} (hc : ConstEncR R.C.P R.cs R.st0 R.c A μ0 d) {J : ℕ} (hμ : μ0 + J * d ≤ π / 2)
+    {V : ℝ} (hV : V = A * sin (μ0 + J * d) * 2 ^ ((R.st0.E : ℤ) - 150)) :
+    (lnLoR R.C.P R.cs (chainR R.C.P R.c (J / 2 ^ R.cs.length) R.st0) (J % 2 ^ R.cs.length) : ℝ) ≤
+        2 ^ R.C.P * (V / 2 ^ (((chainR R.C.P R.c (J / 2 ^ R.cs.length) R.st0).E : ℤ) - 150)) ∧
+      ∀ {K M : ℕ}, laneR R.C K M R.cs R.st0 R.c J = true → ∀ {m : ℝ}, m ≤ K / 2 ^ M * V →
+        ∀ {n : ℕ} {e : ℤ}, -149 ≤ e → n < 2 ^ 24 → |(n : ℝ) * 2 ^ e - V| ≤ m → False := by
+  set L := R.cs.length
+  obtain ⟨p0, hp0⟩ := List.exists_mem_of_ne_nil _ hp
+  obtain ⟨hP, -⟩ := checkR_facts (h.parts p0 hp0)
+  have hj : J % 2 ^ L < 2 ^ L := Nat.mod_lt _ (Nat.two_pow_pos _)
+  obtain ⟨e1, e2⟩ := laneR_enc hc (J / 2 ^ L) hj (by rw [Nat.div_add_mod']; exact hμ)
+  rw [Nat.div_add_mod', ← hV] at e1 e2
+  refine ⟨e1, fun {K M} hl {m} hm {n e} he hn hx => ?_⟩
+  have hok := laneR_sound hl
+  rw [hpt] at hok
+  exact far_of_lane hok hP e1 e2 (margin_le hm e2) he hn hx
+
 /-- **An excepted lane of a region of rotations**, checked by `nearR`: the only binary32 number
 within its margin is `N·2^ulpE(KB)`, `KB = E - 151 + dd`, normal unless `E + dd < 25`. -/
 theorem RegionR.near {R : RegionR} (h : R.OK) (hp : R.parts ≠ []) {A μ0 d : ℝ}

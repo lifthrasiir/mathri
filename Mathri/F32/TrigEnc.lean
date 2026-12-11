@@ -36,6 +36,17 @@ def trigOK (P n kp kn clo chi slo shi : ℕ) : Bool :=
     Nat.ble (slo * den + num * (tpart n 3 + R)) (num * tpart n 1) &&
     Nat.ble (num * (tpart n 1 + R)) (shi * den + num * tpart n 3)
 
+/-- `trigOK` with `-cos θ` in place of `cos θ`: `clo ≤ -2^P·cos θ·2^kn/2^kp ≤ chi`. -/
+def trigNOK (P n kp kn clo chi slo shi : ℕ) : Bool :=
+  let num := 2 ^ (P + kn)
+  let den := tden * 2 ^ kp
+  let R := 2 * n ^ trigK
+  Nat.ble (2 * n) ((trigK + 1) * 2 ^ 48) &&
+    Nat.ble (clo * den + num * (tpart n 0 + R)) (num * tpart n 2) &&
+    Nat.ble (num * (tpart n 2 + R)) (chi * den + num * tpart n 0) &&
+    Nat.ble (slo * den + num * (tpart n 3 + R)) (num * tpart n 1) &&
+    Nat.ble (num * (tpart n 1 + R)) (shi * den + num * tpart n 3)
+
 /-- `trigOK` of the enclosures `q`. -/
 def trigQ (P n kp kn : ℕ) (q : Mathri.LaneGeo.RQ) : Bool := trigOK P n kp kn q.cLo q.cHi q.sLo q.sHi
 
