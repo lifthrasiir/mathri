@@ -5,6 +5,7 @@ What a passing `Mathri.LaneGeo.checkR` says about real numbers.
 * `chainR_enc`, `laneR_enc`: block `b`'s scalars enclose `sin μ_b` and `cos μ_b`, and its lanes
   `2^P·V / 2^(E_b - 150)`, `V = A·sin(μ0 + J·d)·2^(E0-150)`, while `μ0 + J·d ≤ π/2`.
 * `RegionR.far`, `RegionR.near`: as `RegionH.far` and `RegionH.near`.
+* `RegionR.good`, `RegionR.goodAlone`: as `RegionH.good`, for a check of midpoints.
 -/
 import Mathri.F32.HypPt
 import Mathri.F32.LaneRot
@@ -251,6 +252,57 @@ theorem RegionR.far {R : RegionR} (h : R.OK) (hpt : R.C.pt = true) (hp : R.parts
       (by rw [Nat.add_sub_cancel' hp1, mem_excAt]; exact hexc)
     rw [Nat.add_sub_cancel' hp1, hpt] at hok
     exact go hok hm
+
+/-- **A lane of a region of rotations decides its input** (a check of midpoints): `V ± b` round
+alike, `V = A·sin(μ0 + J·d)·2^(E0-150)`, for a margin below both the check's and the excepted
+lanes'. -/
+theorem RegionR.good {R : RegionR} (h : R.OK) (hpt : R.C.pt = false) (hp : R.parts ≠ [])
+    {A μ0 d : ℝ} (hc : ConstEncR R.C.P R.cs R.st0 R.c A μ0 d) {J : ℕ}
+    (hJ : J < R.nb * 2 ^ R.cs.length) (hJh : J ∉ R.hard) (hμ : μ0 + J * d ≤ π / 2) {V b : ℝ}
+    (hV : V = A * sin (μ0 + J * d) * 2 ^ ((R.st0.E : ℤ) - 150)) (hb0 : 0 ≤ b)
+    (hbK : b ≤ R.C.K / 2 ^ R.C.M * V) (hbKx : b ≤ R.Kx / 2 ^ R.Mx * V) (hbV : b ≤ V / 2 ^ 30) :
+    Model.roundAt fmt (V - b) = Model.roundAt fmt (V + b) := by
+  set L := R.cs.length
+  obtain ⟨p0, hp0⟩ := List.exists_mem_of_ne_nil _ hp
+  obtain ⟨hP, -⟩ := checkR_facts (h.parts p0 hp0)
+  have hj : J % 2 ^ L < 2 ^ L := Nat.mod_lt _ (Nat.two_pow_pos _)
+  obtain ⟨e1, e2⟩ := laneR_enc hc (J / 2 ^ L) hj (by rw [Nat.div_add_mod']; exact hμ)
+  rw [Nat.div_add_mod', ← hV] at e1 e2
+  by_cases hexc : (J / 2 ^ L, J % 2 ^ L) ∈ R.exc
+  · have hx := List.all_eq_true.1 h.exc _ hexc
+    rw [show J / 2 ^ L * 2 ^ R.cs.length + J % 2 ^ L = J from Nat.div_add_mod' J _] at hx
+    simp only [Bool.or_eq_true, List.contains_iff_mem, hJh, false_or] at hx
+    have hok := laneR_sound hx
+    rw [hpt] at hok
+    exact good_of_laneH hok hP (fun _ => e1) e2 hb0 hbKx hbV
+  · have hblk : J / 2 ^ L < R.nb := Nat.div_lt_of_lt_mul (by rwa [Nat.mul_comm])
+    have hcov := h.cover
+    unfold RegionR.covers at hcov
+    simp only [List.all_eq_true, List.mem_range, List.any_eq_true, Bool.and_eq_true, Nat.ble_eq,
+      Nat.blt_eq] at hcov
+    obtain ⟨p, hp, hp1, hp2⟩ := hcov _ hblk
+    have hok := checkR_sound (h.parts p hp) (J / 2 ^ L - p.1) (by omega) (J % 2 ^ L) hj
+      (by rw [Nat.add_sub_cancel' hp1, mem_excAt]; exact hexc)
+    rw [Nat.add_sub_cancel' hp1, hpt] at hok
+    exact good_of_laneH hok hP (fun _ => e1) e2 hb0 hbK hbV
+
+/-- A lane of a region of rotations checked alone (`laneR`, a check of midpoints) with a margin
+of its own `K/2^M`: `V ± b` round alike. -/
+theorem RegionR.goodAlone {R : RegionR} (h : R.OK) (hpt : R.C.pt = false) (hp : R.parts ≠ [])
+    {A μ0 d : ℝ} (hc : ConstEncR R.C.P R.cs R.st0 R.c A μ0 d) {J : ℕ} (hμ : μ0 + J * d ≤ π / 2)
+    {K M : ℕ} (hl : laneR R.C K M R.cs R.st0 R.c J = true) {V b : ℝ}
+    (hV : V = A * sin (μ0 + J * d) * 2 ^ ((R.st0.E : ℤ) - 150)) (hb0 : 0 ≤ b)
+    (hbK : b ≤ K / 2 ^ M * V) (hbV : b ≤ V / 2 ^ 30) :
+    Model.roundAt fmt (V - b) = Model.roundAt fmt (V + b) := by
+  set L := R.cs.length
+  obtain ⟨p0, hp0⟩ := List.exists_mem_of_ne_nil _ hp
+  obtain ⟨hP, -⟩ := checkR_facts (h.parts p0 hp0)
+  have hj : J % 2 ^ L < 2 ^ L := Nat.mod_lt _ (Nat.two_pow_pos _)
+  obtain ⟨e1, e2⟩ := laneR_enc hc (J / 2 ^ L) hj (by rw [Nat.div_add_mod']; exact hμ)
+  rw [Nat.div_add_mod', ← hV] at e1 e2
+  have hok := laneR_sound hl
+  rw [hpt] at hok
+  exact good_of_laneH hok hP (fun _ => e1) e2 hb0 hbK hbV
 
 /-- **A lane of a region of rotations checked alone** (`laneR`) with a margin of its own `K/2^M`:
 no binary32 number within `m ≤ K/2^M·V`; and its lower scalar is below `2^P·V/2^(E_b - 150)`. -/
