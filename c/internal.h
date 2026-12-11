@@ -241,7 +241,9 @@ static inline __attribute__((always_inline)) double mathri_sqrt(double a) {
 
 /* GCC warns (-Wpsabi) when a vector wider than the target's registers is passed by value. Only
    static functions here take such vectors (the public ones of a width exist only where the target
-   has its registers), so the calling convention is the compiler's own business. */
+   has its registers), so the calling convention is the compiler's own business. The pragma does
+   not silence the note that the ABI of such a vector changed in GCC 4.6 (an x86 SysV target):
+   only -Wno-psabi on the command line does. */
 #if defined(__GNUC__) && !defined(__clang__)
 #pragma GCC diagnostic ignored "-Wpsabi"
 #endif

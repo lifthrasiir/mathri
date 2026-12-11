@@ -103,8 +103,9 @@ class Check:
         self.libs = {}
         self.cc = shlex.split(os.environ.get('CC') or 'cc')
         # The tests call the programs under their own names (mathri_impl_*), and enumerate them.
+        # -Wno-psabi: GCC's note on the calling convention of wide vectors (c/internal.h).
         self.cflags = ['-std=c99', '-O2', '-ffp-contract=off', '-Wall', '-Wextra', '-Werror',
-                       '-DMATHRI_IMPLS=1']
+                       '-Wno-psabi', '-DMATHRI_IMPLS=1']
         if self.nofma:
             self.cflags.append('-DMATHRI_NO_FMA')
         # NTHREADS, or the CPUs the process may run on (its affinity: taskset, start /affinity).
