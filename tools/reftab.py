@@ -1,24 +1,63 @@
 #!/usr/bin/env python3
-"""Make the reference tables of the binary32 functions (tests/reftab.h) that are missing or stale.
+"""Fetch or make the reference tables of the binary32 functions (tests/reftab.h) that are missing
+or stale.
 
-Usage: tools/reftab.py [FUNC ...]   (default: every function of tests/reftab.h)
+Usage: tools/reftab.py [--generate] [FUNC ...]   (default: every function of tests/reftab.h)
+       tools/reftab.py --pack DIR                (the release files of every table, into DIR)
 
-The tables go to $MATHRI_REFTAB (default build/reftab), FUNC.rt each: one pass of MPFR over the
-function's domain (tools/gen_reftab.c, on every CPU), a few minutes per function.  A table is stale
-when its header names another format or approximation version than tests/reftab.h.  The exhaustive
-tests of tools/check_c.py read them and fail without them.  CC and MPFR_PREFIX as for check_c.py.
+The tables go to $MATHRI_REFTAB (default build/reftab), FUNC.rt each.  A missing table is
+downloaded from the release `reftab-v<format>.<approximation>` of the repository (FUNC.rt.xz, a few
+minutes for all) and checked against the SHA-256 listed below.  With --generate, or when this
+version has no release, it is made here: one pass of MPFR over the function's domain
+(tools/gen_reftab.c, on every CPU), about 5 minutes per function on 16 cores; a table made here must
+have the listed SHA-256 too, as MPFR and the approximation give the same bits everywhere.  A table
+is stale when its header names another format or approximation version than tests/reftab.h.  The
+exhaustive tests of tools/check_c.py read them and fail without them.  CC and MPFR_PREFIX as for
+check_c.py.
+
+A new format or approximation version needs a new release: --pack writes the .xz files and prints
+the hashes to list here; upload them with `gh release create reftab-vF.A DIR/*.xz`.
 """
+import hashlib
+import lzma
 import os
 import re
 import shlex
 import struct
 import sys
+import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from checklib import EXE, ROOT, mpfr_prefix, run, say  # noqa: E402
+from checklib import EXE, ROOT, fail, mpfr_prefix, run, say  # noqa: E402
 
 HEADER = ROOT / 'tests' / 'reftab.h'
+URL = 'https://github.com/lifthrasiir/mathri/releases/download/{tag}/{name}'
+
+# The SHA-256 of each table (uncompressed), by release.
+SHA256 = {
+    'reftab-v4.2': {
+        'sinf': 'aaf375436d71eb1cc4cd64d72d7b2e480469f5e50611f2d7dcb16eec6fbb60c9',
+        'cosf': 'fcb01a179bdbf79dc3b34a99aa100881b554c15a37c0313beffc47c6aea40340',
+        'tanf': '714cd6eec4581ea24868881ea67f2e82cf45b5ae5b00e42eb53d44bd66bde8fd',
+        'expf': 'ddfe7c07e58a6face4a653244d17cfbb0b45153f5403c63b9d5123e22cfdf9ea',
+        'exp2f': '97c49a6abc9fac8e9f73798435258a767c8a3fb5b0f6e14c0da909a7de03c563',
+        'logf': '6d624a2d68b8a9d243456b23b5172dedb00caf3f05968df9f6877daf80a80bd2',
+        'log2f': 'f9090ed93e9933afd969499c743de34314776d9fa2b9be242291a093f3c6d10b',
+        'atanf': '136c1207fb65c22aa1b40885790f90080a4bf1fb549da00195eb5aa8a160fa48',
+        'asinf': '33ee61c0b075a83373fb7bb30dc91c3a45d9579d3342e73586850571d45dddb8',
+        'acosf': '3549c6ef6ec637b0f9caf4534bc276ef1558b3aa9155a26596b74add22ae62ee',
+        'sinhf': '1742d6ff588b6c3cf57f25fc93e778729219c24e976ae4f914913e97c8a7dbb1',
+        'coshf': '6d3d4ba0475ed9729a04a4705b9dd20f0e48ef8e9eaeaf5a9d4352b90fe19378',
+        'tanhf': 'fa4c13009b72302120f20b82899c8355974a6b57f74ec11e9dea90048b1e5fb0',
+        'asinhf': '68d413d2687c7a9b9aba7e981f334e02d5818a1471a910c5885bace66f6c8ffb',
+        'acoshf': '94cabf88dce144c9cdd82737aa529cf553643ae1eb83239be84ad143e8dc35f1',
+        'atanhf': '484d93b6d5297b2d7048a1d18e94a6b6f786481f0547eacd3bfaae84d6661c1f',
+        'sinpif': 'd46447af8b09fcd9ea8acc7003674398d80e065b22d7cdc23370145b10f14741',
+        'cospif': 'f649b0ef947b44b4dec281913cc82cac7e4399ef09c64be50cee73fdc4da79be',
+        'tanpif': '91099eb476f290110647bb8b73bb2bd5585d692b7d6227c3ec5461af2877e3a6',
+    },
+}
 
 
 def versions():
@@ -27,6 +66,11 @@ def versions():
     approx = int(re.search(r'#define REFTAB_APPROX_VERSION (\d+)', src).group(1))
     funcs = re.findall(r'^\s*\{"(\w+)", REFTAB_', src, re.M)
     return ver, approx, funcs
+
+
+def release_tag():
+    ver, approx, _ = versions()
+    return f'reftab-v{ver}.{approx}'
 
 
 def table_dir():
@@ -54,9 +98,68 @@ def fresh(path, func):
     return h is not None and h[:3] == (ver, approx, func)
 
 
+def sha256(path):
+    h = hashlib.sha256()
+    with open(path, 'rb') as f:
+        while chunk := f.read(1 << 24):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def fetch(tag, func, dest):
+    """Download and unpack FUNC.rt.xz of the release TAG into dest; False if it is not there."""
+    url = URL.format(tag=tag, name=f'{func}.rt.xz')
+    req = urllib.request.Request(url, headers={'User-Agent': 'mathri-reftab'})
+    try:
+        resp = urllib.request.urlopen(req, timeout=60)
+    except OSError as e:
+        say(f'{func}: cannot download {url} ({e})')
+        return False
+    dec = lzma.LZMADecompressor()
+    with resp, open(dest, 'wb') as out:
+        while chunk := resp.read(1 << 20):
+            out.write(dec.decompress(chunk))
+    if not dec.eof:
+        fail(f'{func}: {url} is truncated')
+    return True
+
+
+def generator(d):
+    gen = d / ('gen_reftab' + EXE)
+    mpfr = mpfr_prefix()
+    run(shlex.split(os.environ.get('CC') or 'cc'), '-std=c99', '-O2', '-ffp-contract=off', '-Wall',
+        '-Wextra', '-Werror', '-Itests', f'-I{mpfr}/include', 'tools/gen_reftab.c', f'-L{mpfr}/lib',
+        '-lmpfr', '-lgmp', '-lpthread', '-o', gen)
+    return gen
+
+
+def pack(out):
+    _, _, funcs = versions()
+    d = table_dir()
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    for f in funcs:
+        src = d / f'{f}.rt'
+        if not fresh(src, f):
+            fail(f'{src}: missing or stale; make it first')
+        say(f'    \'{f}\': \'{sha256(src)}\',')
+        if not (out / f'{f}.rt.xz').exists():
+            with open(out / f'{f}.rt.xz.part', 'wb') as o:
+                run('xz', '-9', '-T0', '-c', src, stdout=o)
+            os.replace(out / f'{f}.rt.xz.part', out / f'{f}.rt.xz')
+
+
 def main():
-    ver, approx, funcs = versions()
-    want = sys.argv[1:] or funcs
+    os.chdir(ROOT)
+    args = sys.argv[1:]
+    if args[:1] == ['--pack']:
+        pack(args[1])
+        return
+    generate = args[:1] == ['--generate']
+    if generate:
+        args = args[1:]
+    _, _, funcs = versions()
+    want = args or funcs
     bad = [f for f in want if f not in funcs]
     if bad:
         sys.exit(f'no table of {", ".join(bad)} in tests/reftab.h')
@@ -66,17 +169,22 @@ def main():
     if not todo:
         say('every table is there')
         return
-    os.chdir(ROOT)
-    gen = d / ('gen_reftab' + EXE)
-    mpfr = mpfr_prefix()
-    run(shlex.split(os.environ.get('CC') or 'cc'), '-std=c99', '-O2', '-ffp-contract=off', '-Wall',
-        '-Wextra', '-Werror', '-Itests', f'-I{mpfr}/include', 'tools/gen_reftab.c', f'-L{mpfr}/lib',
-        '-lmpfr', '-lgmp', '-lpthread', '-o', gen)
+    tag = release_tag()
+    sums = SHA256.get(tag, {})
+    gen = None
     for f in todo:
-        say(f'{f}: ', end='')
         tmp = d / f'{f}.rt.part'
-        run(gen, f, tmp, os.cpu_count() or 1)
+        how = 'downloaded'
+        if generate or f not in sums or not fetch(tag, f, tmp):
+            gen = gen or generator(d)
+            say(f'{f}: ', end='')
+            run(gen, f, tmp, os.cpu_count() or 1)
+            how = 'made'
+        got = sha256(tmp)
+        if f in sums and got != sums[f]:
+            fail(f'{f}: the table {how} here has SHA-256 {got}, not {sums[f]} ({tmp})')
         os.replace(tmp, d / f'{f}.rt')
+        say(f'{f}: {how}' + (', SHA-256 as listed' if f in sums else ''))
 
 
 if __name__ == '__main__':
