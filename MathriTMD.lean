@@ -35,6 +35,7 @@ import Mathri.Atan.F32.CR.TMDAcos
 import Mathri.Atan.F32.CR.TMDAtan
 import Mathri.Atan.F32.Inst
 import Mathri.Pi.F32.CR.TMDPi
+import Mathri.Pi.F32.CR.TMDTan
 import Mathri.Pi.F32.Inst
 
 namespace MathriTMD
@@ -232,5 +233,15 @@ theorem cospif_cr : Mathri.Pi.PiSpec32 .cos
       "mathri_cospif_cr").run none :=
   Mathri.Pi.pfFn_spec (p := none) ⟨Mathri.Pi.F32.Inst.inst, Mathri.Pi.F32.Inst.sn, Mathri.Pi.F32.Inst.cs,
     Mathri.Pi.F32.Inst.zero_ok, Mathri.Pi.F32.Inst.cos_hard_ok, cospif_tmd⟩ _
+
+/-- `Mathri.TMD.tanpif_tmd`, proved (`Mathri.Pi.F32.CR.TMDTan`). -/
+theorem tanpif_tmd : type_of% Mathri.TMD.tanpif_tmd := Mathri.TMD.tanpif_tmd_proved
+
+/-- `mathri_tanpif_cr` is correctly rounded, with no axiom beyond Lean's. -/
+theorem tanpif_cr : Mathri.Pi.PiSpec32 .tan
+    (Mathri.Pi.pfFn Mathri.Sin.F32.CR.Gen.W .tan (Mathri.Pi.pfEx Mathri.TMD.tanpifHard)
+      "mathri_tanpif_cr").run none :=
+  Mathri.Pi.pfFn_spec (p := none) ⟨Mathri.Pi.F32.Inst.inst, Mathri.Pi.F32.Inst.sn, Mathri.Pi.F32.Inst.cs,
+    Mathri.Pi.F32.Inst.zero_ok, Mathri.Pi.F32.Inst.tan_hard_ok, tanpif_tmd⟩ _
 
 end MathriTMD

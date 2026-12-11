@@ -115,7 +115,9 @@ the kernel, by `Mathri.TMD.cospif_tmd_proved` (`Mathri.Pi.F32.CR.TMDPi`, in the 
 `MathriTMD`). -/
 axiom cospif_tmd : PifTMD .cos cospifHard
 
-/-- **The axiom of `tanpi`**, decided by `tools/tmd_pif.c tanpif`. -/
+/-- **The axiom of `tanpi`**, decided by `tools/tmd_pif.c tanpif`. Its statement is also proved, in
+the kernel, by `Mathri.TMD.tanpif_tmd_proved` (`Mathri.Pi.F32.CR.TMDTan`, in the optional target
+`MathriTMD`). -/
 axiom tanpif_tmd : PifTMD .tan tanpifHard
 
 end Mathri.TMD

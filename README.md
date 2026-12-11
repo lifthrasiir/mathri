@@ -85,7 +85,7 @@ An `_in` name returns an enclosure `[lo, hi]` of the exact result: `lo ≤ f(x) 
 | **[`tanh`](docs/sinh.md)** | 13.1 / 3.1 | 59.2 / 42.5 | 21.0 / 3.7 |  | [`tanh_tmd`](Mathri/Sinh/F64/CR/TanhTMD.lean#L40) |
 | **[`tanhf`](docs/sinhf.md)** | 15.6 / 3.8 | 20.0 / 4.6 | 19.7 / 4.5 |  | ([`tanhf_tmd`](Mathri/Sinh/F32/CR/TMD.lean#L97)) |
 | **[`tanpi`](docs/pi.md)** | 13.1 / 3.8 | 34.5 / 19.6 | 23.4 / 8.1 |  | [`tanpi_tmd`](Mathri/Pi/F64/CR/TMD.lean#L61), [`pix_tmd`](Mathri/Pi/F64/CR/TMD.lean#L70) |
-| **[`tanpif`](docs/pif.md)** | 11.8 / 3.8 | 16.9 / 2.1 | 16.8 / 2.0 |  | [`tanpif_tmd`](Mathri/Pi/F32/CR/TMD.lean#L119) |
+| **[`tanpif`](docs/pif.md)** | 11.8 / 3.8 | 16.9 / 2.1 | 16.8 / 2.0 |  | ([`tanpif_tmd`](Mathri/Pi/F32/CR/TMD.lean#L121)) |
 
 Each timing reads <small>latency / throughput</small> on an Apple M4, `|x| ≤ π/2` (`|x| ≤ 1` for `asinf`, `acosf`, `atanhf`, `asin`, `acos` and `atanh`, `1 ≤ x ≤ 1 + π/2` for `acoshf` and `acosh`, `|x|` for the logarithms, `|x|, |y| ≤ 1` for `hypotf`, `hypot`, `atan2f` and `atan2`, with the latency chained through the first argument), measured with `tests/bench_table.c`: latency is ns per call with each input depending on the previous result, throughput ns per element. The system libm's column is the system's function (`__sinpif` and the like for the π functions); the faithfully rounded column is `_p0`. How each family is built and proved, and the timings of every function, SPMD versions and FMA-free programs included, are in its notes, linked from its name.
 
