@@ -237,6 +237,8 @@ class Job:
                 os.killpg(self.p.pid, signal.SIGKILL)
             except ProcessLookupError:
                 pass
+            except PermissionError:  # macOS, when the group is down to zombies
+                memtree.kill_tree(self.p.pid, grace=0)
         self.p.wait()
 
 
