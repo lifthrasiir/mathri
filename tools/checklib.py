@@ -15,6 +15,7 @@ from buildpar import BACKSTOP as BUILDPAR_BACKSTOP  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 EXE = '.exe' if sys.platform == 'win32' else ''
+LIB = '.lib' if sys.platform == 'win32' else '.a'
 
 
 def say(*args, end='\n'):
@@ -194,15 +195,15 @@ class Check:
                 *(f for d in ('impl', 'shared', 'table') for f in sorted((s / d).glob('*.c')))]
 
     def objects(self, *pairs):
-        """objects((NAME, FLAG), ...): compile the C to the objects of NAME (self.lib(NAME)) with
-        FLAG (None for none), every file in parallel. An object is kept when it is newer than its
-        source and every header, and was compiled with the same command."""
+        """objects((NAME, FLAG), ...): compile the C to the objects of NAME with FLAG (None for
+        none), every file in parallel, and archive them (self.lib(NAME)). An object is kept when it
+        is newer than its source and every header, and was compiled with the same command."""
         srcs = self.sources()
         s = self.src
         headers = [s / 'mathri.h', s / 'internal.h', *(s / 'inline').glob('*.h')]
         newest = max(h.stat().st_mtime for h in headers)
         version = run(self.cc, '--version', capture=True)
-        jobs, stamps = [], []
+        jobs, stamps, archives = [], [], []
         for name, flag in pairs:
             d = self.o(f'obj/{name}')
             d.mkdir(parents=True, exist_ok=True)
@@ -216,10 +217,15 @@ class Check:
                 fresh = obj.exists() and obj.stat().st_mtime > max(src.stat().st_mtime, newest)
                 if not (same and fresh):
                     jobs.append(cmd + ['-c', str(src), '-o', str(obj)])
+            stale = len(jobs)
             for obj in d.glob('*.o'):
                 if obj not in objs:
                     obj.unlink()
-            self.libs[name] = objs
+                    stale += 1
+            lib = self.o(f'obj/{name}{LIB}')
+            if stale or not lib.exists() or not same:
+                archives.append((lib, objs))
+            self.libs[name] = lib
             stamps.append((stamp, sig))
         say(f'compiling {len(jobs)} file(s)')
         sys.stdout.flush()
@@ -227,11 +233,15 @@ class Check:
             for cmd, p in zip(jobs, ex.map(subprocess.run, jobs)):
                 if p.returncode != 0:
                     fail(f'{shlex.join(cmd)}: exit {p.returncode}')
+        ar = os.environ.get('AR') or ('llvm-ar' if sys.platform == 'win32' else 'ar')
+        for lib, objs in archives:
+            lib.unlink(missing_ok=True)
+            run(ar, 'rcs', lib, *objs)
         for stamp, sig in stamps:
             stamp.write_text(sig, encoding='utf-8')
 
     def lib(self, name='mathri'):
-        """The objects compiled by objects() under NAME."""
+        """The archive of the objects compiled by objects() under NAME."""
         return self.libs[name]
 
     @staticmethod
@@ -259,7 +269,13 @@ class Check:
         allowed = self.undefined(self.o('fail_ref.o'))
         nm = os.environ.get('NM') or 'nm'
         undef = self.symbols(run(nm, '-u', self.lib(), capture=True))
-        undef -= self.symbols(run(nm, '-g', '--defined-only', self.lib(), capture=True))
+        defined = [line.split()[-1] for line in
+                   run(nm, '-g', '--defined-only', self.lib(), capture=True).splitlines()
+                   if line.strip() and not line.endswith(':')]
+        dup = {d for d in defined if defined.count(d) > 1}
+        if dup:  # the archive links one of them silently
+            fail('symbols defined twice: ' + ' '.join(sorted(dup)))
+        undef -= set(defined)
         undef -= allowed
         if undef:
             fail('symbols from outside: ' + ' '.join(sorted(undef)))
