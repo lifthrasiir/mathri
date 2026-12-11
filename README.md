@@ -57,7 +57,7 @@ An `_in` name returns an enclosure `[lo, hi]` of the exact result: `lo ≤ f(x) 
 | **[`atan2f`](docs/atan2f.md)** | 14.9 / 5.5 | 25.9 / 7.8 | 24.9 / 6.7 |  | [`atan2f_tmd`](Mathri/Atan2/F32/CR/TMD.lean#L36) |
 | **[`atanf`](docs/atanf.md)** | 11.9 / 3.8 | 21.2 / 4.0 | 19.9 / 3.4 |  | [`atanf_tmd`](Mathri/Atan/F32/CR/TMD.lean#L96) |
 | **[`atanh`](docs/asinh.md)** | 17.9 / 5.1 | 25.5 / 6.5 | 25.0 / 5.7 |  | [`atanh_tmd`](Mathri/Asinh/F64/CR/AtanhTMD.lean#L40) |
-| **[`atanhf`](docs/asinhf.md)** | 12.5 / 3.3 | 26.8 / 6.1 | 26.3 / 6.0 |  | [`atanhf_tmd`](Mathri/Asinh/F32/CR/TMD.lean#L167) |
+| **[`atanhf`](docs/asinhf.md)** | 12.5 / 3.3 | 26.8 / 6.1 | 26.3 / 6.0 |  | ([`atanhf_tmd`](Mathri/Asinh/F32/CR/TMD.lean#L169)) |
 | **[`cos`](docs/cos.md)** | 15.9 / 4.5 | 16.6 / 5.4 | 10.8 / 2.9 |  | [`cos_tmd`](Mathri/Cos/F64/CR/TMD.lean#L39) |
 | **[`cosf`](docs/cosf.md)** | 11.0 / 3.7 | 11.3 / 2.0 | 11.7 / 2.1 |  | [`cosf_tmd`](Mathri/Cos/F32/CR/TMD.lean#L93) |
 | **[`cosh`](docs/sinh.md)** | 12.8 / 3.2 | 37.3 / 27.4 | 13.1 / 3.5 |  | [`cosh_tmd`](Mathri/Sinh/F64/CR/TMD.lean#L36) |

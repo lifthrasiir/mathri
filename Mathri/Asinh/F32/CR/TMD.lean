@@ -163,7 +163,9 @@ def atanhfHard : List (Nat × Nat) := [
 -- END atanhfHard
 ]
 
-/-- **The axiom of `atanhf`**, decided by `tools/tmd_asinhf.c atanh`: the words `0 … 0x3f7fffff`. -/
+/-- **The axiom of `atanhf`**, decided by `tools/tmd_asinhf.c atanh`: the words `0 … 0x3f7fffff`.
+Its statement is also proved, in the kernel, by `Mathri.TMD.atanhf_tmd_proved`
+(`Mathri.Asinh.F32.CR.TMDProof`, in the optional target `MathriTMD`). -/
 axiom atanhf_tmd : HypTMD 16 Real.artanh (· < 0x3f800000) atanhfHard
 
 end Mathri.TMD

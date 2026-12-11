@@ -1,15 +1,17 @@
 /-
-The statements of the axioms `Mathri.TMD.asinhf_tmd` and `acoshf_tmd`, proved in the kernel
-(`asinhf_tmd_proved`, `acoshf_tmd_proved`): every finite binary32 `x` of the domain is a hard case
-checked directly (`Mathri.Asinh.F32.CR.Cells`), another input checked directly, kept from the
-midpoints of the output by the lanes of `Mathri.Asinh.F32.CR.Cert` (`good_lanes`), or one of the
-small inputs: `asinh` up to `2^-13` (`good_small`), `acosh 1 = 0`.
+The statements of the axioms `Mathri.TMD.asinhf_tmd`, `acoshf_tmd` and `atanhf_tmd`, proved in the
+kernel (`asinhf_tmd_proved`, `acoshf_tmd_proved`, `atanhf_tmd_proved`): every finite binary32 `x` of
+the domain is a hard case checked directly (`Mathri.Asinh.F32.CR.Cells`, `AtanhCells`), another
+input checked directly, kept from the midpoints of the output by the lanes of
+`Mathri.Asinh.F32.CR.Cert` (`good_lanes`) or `AtanhCert` (`good_lanes_atanh`), or one of the small
+inputs: `asinh` and `atanh` up to `2^-13` (`good_small`, `atanh_small_normal`), `acosh 1 = 0`.
 
 The default build keeps the axioms: the certificates take minutes of kernel time. The optional
 target `MathriTMD` builds this module and checks it against the axioms.
 -/
 import Mathri.Asinh.F32.CR.TMDNear
 import Mathri.Asinh.F32.CR.TMDSmall
+import Mathri.Asinh.F32.CR.AtanhTMDNear
 import Mathri.F32.Cmp
 
 namespace Mathri.Asinh.F32.CR
@@ -158,6 +160,84 @@ theorem acosh_good (x : Binary32) (hx : Fin32 x)
     have := arcosh_lt hy1 (hyhi.trans (two_pow_lt_sinh.trans (Real.sinh_lt_cosh _)))
     rwa [abs_of_pos (by norm_num)] at this
 
+/-! ## `atanh` -/
+
+/-- The hard cases of `atanh`, each checked directly. -/
+theorem hard_word_atanh (x : Binary32) {y : ℕ}
+    (hl : atanhfHard.lookup (ExecFloat.Binary.toNatBits x) = some y) :
+    Model.roundAt fmt (Real.artanh (val x)) = val (ExecFloat.Binary.ofNatBits y : Binary32) := by
+  have hm := List.all_eq_true.1 AtanhCells.hard_cover _ (lookup_mem hl)
+  obtain ⟨c, hc, hcw⟩ := List.any_eq_true.1 hm
+  have hcw : c.w = ExecFloat.Binary.toNatBits x := by simpa using hcw
+  have hx : x = ExecFloat.Binary.ofNatBits c.w := by
+    rw [hcw, ExecFloat.Binary.ofNatBits_toNatBits]
+  rw [hx]
+  exact hard_tcell (List.all_eq_true.1 AtanhCells.hard_ok c hc) (by rw [hcw]; exact hl)
+
+/-- `1 - 2^-24 < tanh 8.6644`: `e^17.3288 > 2^25`. -/
+theorem tanh_top : (1 : ℝ) - 1 / 2 ^ 24 < Real.tanh (86644 / 10000) := by
+  have l2 := Real.log_two_lt_d9
+  have e25 : Real.exp (25 * Real.log 2) = 2 ^ 25 := by
+    rw [show (25 : ℝ) * Real.log 2 = ((25 : ℕ) : ℝ) * Real.log 2 by norm_num, Real.exp_nat_mul,
+      Real.exp_log two_pos]
+  have hca : 0 ≤ 2 * (86644 / 10000) - 25 * Real.log 2 := by linarith only [l2]
+  have h1 := Real.add_one_le_exp (2 * (86644 / 10000) - 25 * Real.log 2)
+  have hexp : Real.exp (2 * (86644 / 10000)) =
+      2 ^ 25 * Real.exp (2 * (86644 / 10000) - 25 * Real.log 2) := by
+    rw [← e25, ← Real.exp_add, add_sub_cancel]
+  have hE : (2 : ℝ) ^ 25 ≤ Real.exp (2 * (86644 / 10000)) := by
+    rw [hexp]; nlinarith only [hca, h1]
+  rw [tanh_eq_exp]
+  have : 2 / (Real.exp (2 * (86644 / 10000)) + 1) < 1 / 2 ^ 24 := by
+    rw [div_lt_div_iff₀ (by positivity) (by norm_num)]; nlinarith only [hE]
+  linarith only [this]
+
+/-- Every input of `atanh` outside the hard cases. -/
+theorem atanh_good (x : Binary32) (hx : Fin32 x) (hdom : ExecFloat.Binary.toNatBits x < 0x3f800000)
+    (hl : atanhfHard.lookup (ExecFloat.Binary.toNatBits x) = none) : GoodA (val x) := by
+  by_cases hg : AtanhCells.good.any (·.w == ExecFloat.Binary.toNatBits x) = true
+  · obtain ⟨c, hc, hcw⟩ := List.any_eq_true.1 hg
+    have hcw : c.w = ExecFloat.Binary.toNatBits x := by simpa using hcw
+    have hx' : x = ExecFloat.Binary.ofNatBits c.w := by
+      rw [hcw, ExecFloat.Binary.ofNatBits_toNatBits]
+    rw [hx']; exact good_tcell (List.all_eq_true.1 AtanhCells.good_ok c hc)
+  by_cases hs : ExecFloat.Binary.toNatBits x ≤ 114 * 2 ^ 23
+  · rcases small_word x hx hs with ⟨F, hF, K, hK, hv⟩ | ⟨M, KB, hM1, hM2, hKB, hle, hv⟩
+    · rw [hv]; exact atanh_small_sub hF hK
+    · rw [hv]; exact atanh_small_normal hM1 hM2 hKB hle
+  have hylo := val_ge_word hx (c := 0x39000001) (by norm_num) (by omega) (by omega)
+  have hw0 : wordAbs32 0x39000001 = (2 ^ 23 + 1) / 2 ^ 36 := by unfold wordAbs32; norm_num
+  rw [hw0] at hylo
+  have hpos : 0 < val x := lt_of_lt_of_le (by norm_num) hylo
+  have hyhi : val x ≤ 1 - 1 / 2 ^ 24 := by
+    have hc := word_cmp32 hx (c := 0x3f7fffff) (by norm_num)
+    have hs := (val_word_sign x hx).1 (by omega)
+    rw [Nat.mod_eq_of_lt (by omega), abs_of_nonneg hs] at hc
+    have hw1 : wordAbs32 0x3f7fffff = 1 - 1 / 2 ^ 24 := by unfold wordAbs32; norm_num
+    rw [hw1] at hc
+    rcases Nat.lt_or_ge (ExecFloat.Binary.toNatBits x) 0x3f7fffff with h | h
+    · exact (hc.1 h).le
+    · exact (hc.2.1 (by omega)).le
+  have hy1 : val x < 1 := by linarith only [hyhi]
+  refine good_lanes_atanh (onGrid_val hx) hy1 ?_ ?_ ?_ ?_
+  · refine (lt_artanh ?_ hy1).le
+    have ht := Mathri.Sinh.tanh_tiny_nonneg (a := 1 / 2 ^ 13) (by norm_num) (by norm_num)
+    have := (abs_le.1 ht).2
+    norm_num at this ⊢; linarith only [this, hylo]
+  · exact artanh_lt (by linarith only [hpos]) (lt_of_le_of_lt hyhi tanh_top)
+  · intro i hi
+    have e : (AtanhCert.atanh 16).nb * 2 ^ (AtanhCert.atanh 16).cs.length = 704512 := by decide
+    rw [e]
+    rw [div_lt_iff₀ (by norm_num)] at hi
+    push_cast at hi
+    have : (i : ℝ) < 696779 := by norm_num at hi; linarith only [hi]
+    have : i < 696779 := by exact_mod_cast this
+    omega
+  · intro N E dd hv hN2 hN1
+    rw [← Mathri.Log.F32.CR.word_of_near x hx hpos hv hN2 hN1, AtanhCells.listed, hl,
+      Option.isSome_none, Bool.false_or]
+    exact Bool.eq_false_of_ne_true hg
+
 end Mathri.Asinh.F32.CR
 
 namespace Mathri.TMD
@@ -182,5 +262,14 @@ theorem acoshf_tmd_proved :
     simpa [finv] using hard_word Cells.acoshHard_ok Cells.acoshHard_cover x hy
   · rename_i hy
     simpa [Good, finv] using acosh_good x hx hdom hy
+
+/-- **The statement of the axiom `atanhf_tmd`, proved**, with no axiom beyond Lean's. -/
+theorem atanhf_tmd_proved : HypTMD 16 Real.artanh (· < 0x3f800000) atanhfHard := by
+  intro x hx hdom
+  split
+  · rename_i y hy
+    exact hard_word_atanh x hy
+  · rename_i hy
+    simpa [GoodA] using atanh_good x hx hdom hy
 
 end Mathri.TMD
