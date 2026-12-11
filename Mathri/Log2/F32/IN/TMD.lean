@@ -32,7 +32,8 @@ def Log2fInTMD (hard : List (Nat × Nat × Nat)) : Prop :=
     | some (l, h) => Encl (ExecFloat.Binary.ofNatBits l) (ExecFloat.Binary.ofNatBits h) (Real.logb 2 (val x))
     | none => ∀ y : Binary32, Fin32 y → |val y - Real.logb 2 (val x)| ≤ log2fB (val x) → val y = Real.logb 2 (val x)
 
-/-- **The axiom**, decided by `tools/tmd_log2f.c in`. -/
+/-- **The axiom**, decided by `tools/tmd_log2f.c in`. Its statement is also proved, in the kernel, by
+`Mathri.TMD.log2f_in_tmd_proved` (`Mathri.Log2.F32.IN.TMDProof`, in the optional target `MathriTMD`). -/
 axiom log2f_in_tmd : Log2fInTMD log2fInHard
 
 end Mathri.TMD

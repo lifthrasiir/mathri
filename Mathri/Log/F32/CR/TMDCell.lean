@@ -105,18 +105,17 @@ theorem lam_le_one (two : Bool) : lam two ≤ 1 := by
   · have := Real.log_two_lt_d9; linarith only [this]
   · exact le_rfl
 
-/-- **The direct check of one input**: `log x ± t` (or `log2 x ± t`), `0 ≤ t ≤ bn/bd`, lie strictly
-between the midpoints of its cell. -/
-theorem cellOK_sound {two neg : Bool} {Ng kk xn xd bn bd : ℕ}
-    (h : cellOK two neg Ng kk xn xd bn bd = true) {t : ℝ} (ht0 : 0 ≤ t) (ht : t ≤ (bn : ℝ) / bd) :
-    expArg neg (if neg then cellHi Ng kk else cellLo Ng kk) <
-        Real.log ((xn : ℝ) / xd) / lam two - t ∧
-      Real.log ((xn : ℝ) / xd) / lam two + t <
-        expArg neg (if neg then cellLo Ng kk else cellHi Ng kk) := by
-  simp only [cellOK, Bool.and_eq_true, Nat.ble_eq, Nat.blt_eq] at h
-  obtain ⟨⟨⟨⟨⟨⟨-, -⟩, -⟩, hb⟩, hxd⟩, hlt⟩, hgt⟩ := h
-  set lo' := expArg neg (if neg then cellHi Ng kk else cellLo Ng kk)
-  set hi' := expArg neg (if neg then cellLo Ng kk else cellHi Ng kk)
+/-- **The enclosures of `e^lo` and `e^hi`** (or `2^lo`, `2^hi`) put `log x ± t` (or `log2 x ± t`),
+`0 ≤ t ≤ bn/bd`, strictly between `lo` and `hi`. -/
+theorem bounds_sound {two neg : Bool} {lo hi xn xd bn bd : ℕ} (hb : 2 * bn ≤ bd) (hxd : 0 < xd)
+    (hlt : (if two then exp2Lt else expLt) neg lo (xn * (bd * bd))
+      (xd * (bd * bd + bn * bd + bn * bn)) = true)
+    (hgt : (if two then exp2Gt else expGt) neg hi (xn * bd) (xd * (bd - bn)) = true)
+    {t : ℝ} (ht0 : 0 ≤ t) (ht : t ≤ (bn : ℝ) / bd) :
+    expArg neg lo < Real.log ((xn : ℝ) / xd) / lam two - t ∧
+      Real.log ((xn : ℝ) / xd) / lam two + t < expArg neg hi := by
+  set lo' := expArg neg lo
+  set hi' := expArg neg hi
   have hl0 := lam_pos two
   have hl1 := lam_le_one two
   have l : Real.exp (lam two * lo') <
@@ -184,6 +183,18 @@ theorem cellOK_sound {two neg : Bool} {Ng kk xn xd bn bd : ℕ}
       _ ≤ Real.exp hi * (1 - t') := by gcongr; linarith only [ht, ht']
       _ ≤ Real.exp hi * Real.exp (-t') := by
           gcongr; linarith only [Real.add_one_le_exp (-t')]
+
+/-- **The direct check of one input**: `log x ± t` (or `log2 x ± t`), `0 ≤ t ≤ bn/bd`, lie strictly
+between the midpoints of its cell. -/
+theorem cellOK_sound {two neg : Bool} {Ng kk xn xd bn bd : ℕ}
+    (h : cellOK two neg Ng kk xn xd bn bd = true) {t : ℝ} (ht0 : 0 ≤ t) (ht : t ≤ (bn : ℝ) / bd) :
+    expArg neg (if neg then cellHi Ng kk else cellLo Ng kk) <
+        Real.log ((xn : ℝ) / xd) / lam two - t ∧
+      Real.log ((xn : ℝ) / xd) / lam two + t <
+        expArg neg (if neg then cellLo Ng kk else cellHi Ng kk) := by
+  simp only [cellOK, Bool.and_eq_true, Nat.ble_eq, Nat.blt_eq] at h
+  obtain ⟨⟨⟨⟨⟨⟨-, -⟩, -⟩, hb⟩, hxd⟩, hlt⟩, hgt⟩ := h
+  exact bounds_sound hb hxd hlt hgt ht0 ht
 
 /-- `log x` lies in the cell of `±Ng·2^(kk-47)`, with room `t`: both ends round to it. -/
 theorem round_of_cell {two neg : Bool} {Ng kk xn xd bn bd : ℕ}

@@ -9,10 +9,11 @@ The table-maker's dilemma of the binary32 `log2`, from the output side: what the
 import Mathri.Log.F32.CR.TMDMid
 import Mathri.Log2.F32.CR.TMDCell
 import Mathri.Log2.F32.CR.Cert
+import Mathri.Log2.F32.Lanes
 
 namespace Mathri.Log2.F32.CR
 
-open Mathri.F32 Mathri.LaneGeo Mathri.TMD Mathri.Log.F32.CR FloatLib.Floats
+open Mathri.F32 Mathri.LaneGeo Mathri.TMD Mathri.Log.F32.CR Mathri.Log2.F32 FloatLib.Floats
   FloatLib.Floats.Formats.BinaryInterchange
 
 /-! ## The regions -/
@@ -34,44 +35,16 @@ theorem neg_facts : ∀ k, k ≤ 31 → Cert.negq0 k % 2 = 1 ∧ 2 ^ 24 + 1 ≤ 
 theorem constEnc {R : RegionS} {neg : Bool} {k q0 kp kn : ℕ} (h : Cert.Log2OK R neg k q0 kp kn) :
     ConstEnc 96 R.cLo R.cHi R.aLo R.aHi R.rLo R.rHi
       (Real.exp (Real.log 2 * expArg neg (q0 * 2 ^ k)) * 2 ^ kn / 2 ^ kp)
-      (Real.exp (Real.log 2 * (2 ^ (k + 1) / 2 ^ 48))) := by
-  obtain ⟨hl, hc⟩ := exp2ListOK_sound _ _ _ h.cs
-  have hr := exp2OK_sound h.r
-  have ha := exp2OK_sound h.a
-  have hk : ((2 ^ (k + 1) : ℕ) : ℝ) = 2 ^ (k + 1) := by push_cast; ring
-  have er : Real.exp (Real.log 2 * expArg false (2 ^ (k + 17))) =
-      Real.exp (Real.log 2 * (2 ^ (k + 1) / 2 ^ 48)) ^ 2 ^ 16 := by
-    rw [← Real.exp_nat_mul]; unfold expArg; congr 1; push_cast; ring
-  simp only [pow_zero, mul_one, div_one, er] at hr
-  refine ⟨(Real.exp_pos _).le, by positivity, fun i hi => ?_, fun i hi => ?_, ?_, ?_, ?_, ?_⟩
-  · have := (hc i hi (hl ▸ hi)).1; rwa [hk] at this
-  · have := (hc i (hl ▸ hi) hi).2; rwa [hk] at this
-  · calc _ ≤ _ := ha.1
-      _ = _ := by ring
-  · calc _ = _ := by ring
-      _ ≤ _ := ha.2
-  · rw [h.len]; exact hr.1
-  · rw [h.len]; exact hr.2
+      (Real.exp (Real.log 2 * (2 ^ (k + 1) / 2 ^ 48))) :=
+  lanesEnc h.len h.cs h.r h.a
 
 /-- Lane `J` of a region holds `2^((±q0 + 2J)·2^(k-48))`. -/
 theorem region_val {R : RegionS} {neg : Bool} {k q0 kp kn : ℕ} (h : Cert.Log2OK R neg k q0 kp kn)
     (J : ℕ) :
     Real.exp (Real.log 2 * (((if neg then -1 else 1) * (q0 : ℝ) + 2 * J) * 2 ^ k / 2 ^ 48)) =
       Real.exp (Real.log 2 * expArg neg (q0 * 2 ^ k)) * 2 ^ kn / 2 ^ kp *
-        Real.exp (Real.log 2 * (2 ^ (k + 1) / 2 ^ 48)) ^ J * 2 ^ ((R.E0 : ℤ) - 150) := by
-  have hE : (2 : ℝ) ^ kn * 2 ^ ((R.E0 : ℤ) - 150) / 2 ^ kp = 1 := by
-    rw [← zpow_natCast, ← zpow_natCast, ← zpow_add₀ (by norm_num), ← zpow_sub₀ (by norm_num)]
-    have : (kn : ℤ) + ((R.E0 : ℤ) - 150) - kp = 0 := by have := h.E0; omega
-    rw [this, zpow_zero]
-  have hx : Real.exp (Real.log 2 * (((if neg then -1 else 1) * (q0 : ℝ) + 2 * J) * 2 ^ k / 2 ^ 48)) =
-      Real.exp (Real.log 2 * expArg neg (q0 * 2 ^ k)) *
-        Real.exp (Real.log 2 * (2 ^ (k + 1) / 2 ^ 48)) ^ J := by
-    rw [← Real.exp_nat_mul, ← Real.exp_add]; unfold expArg; congr 1; push_cast; ring
-  rw [hx]
-  calc _ = Real.exp (Real.log 2 * expArg neg (q0 * 2 ^ k)) *
-        Real.exp (Real.log 2 * (2 ^ (k + 1) / 2 ^ 48)) ^ J *
-        (2 ^ kn * 2 ^ ((R.E0 : ℤ) - 150) / 2 ^ kp) := by rw [hE, mul_one]
-    _ = _ := by ring
+        Real.exp (Real.log 2 * (2 ^ (k + 1) / 2 ^ 48)) ^ J * 2 ^ ((R.E0 : ℤ) - 150) :=
+  lanes_val h.E0 J
 
 /-- **A lane of a region keeps `v` away**: if `v = n·2^e` lies within `2^μ·β` of the lane `J`,
 `β ≤ (logK k)/2^(82-k)`, then an excepted lane is near `v` and `v` is listed. -/
