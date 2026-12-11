@@ -1,13 +1,15 @@
 /-
-The statements of the axioms `Mathri.TMD.sinhf_tmd` and `coshf_tmd`, proved in the kernel
-(`sinhf_tmd_proved`, `coshf_tmd_proved`): every finite binary32 `x` of the domain, `+0 ≤ x` below
-the overflow threshold, is a hard case of `Mathri.TMD.sinhfHard` (`coshfHard`), lies in a region of
-`Mathri.Sinh.F32.CR.Cert`, or is below `2^-13` (`Mathri.Sinh.F32.CR.TMDNear`).
+The statements of the axioms `Mathri.TMD.sinhf_tmd`, `coshf_tmd` and `tanhf_tmd`, proved in the
+kernel (`sinhf_tmd_proved`, `coshf_tmd_proved`, `tanhf_tmd_proved`): every finite binary32 `x` of the
+domain, `+0 ≤ x` below the overflow threshold (below `10` for `tanh`), is a hard case of
+`Mathri.TMD.sinhfHard` (`coshfHard`, `tanhfHard`), lies in a region of `Mathri.Sinh.F32.CR.Cert`
+(`TanhCert`), or is below `2^-13` (`Mathri.Sinh.F32.CR.TMDNear`, `TanhTMDNear`).
 
 The default build keeps the axioms: the certificates take several minutes of kernel time. The
 optional target `MathriTMD` builds this module and checks it against the axioms.
 -/
 import Mathri.Sinh.F32.CR.TMDNear
+import Mathri.Sinh.F32.CR.TanhTMDNear
 import Mathri.Sinh.F32.CR.TMD
 import Mathri.F32.Cmp
 import Mathri.Sin.F32.CWFn
@@ -151,6 +153,63 @@ theorem good_word {sg : Bool} {c : ℕ} {hard : List (ℕ × ℕ)} (F : Family s
     rw [show (k + 114) * 2 ^ 23 + w % 2 ^ 23 = w by omega, hl] at this
     simp at this
 
+/-! ## `tanh` -/
+
+theorem small_tanh (x : Binary32) (hx : Fin32 x) (hw : ExecFloat.Binary.toNatBits x < 114 * 2 ^ 23) :
+    GoodT (val x) := by
+  rcases small_word x hx hw with ⟨F, hF, K, hK, hv⟩ | ⟨M, KB, hM1, hM2, hKB, hle, hv⟩
+  · rw [hv]; exact tanh_small_sub hF hK
+  · rw [hv]; exact tanh_small_normal hM1 hM2 hKB hle
+
+/-- The hard cases of `tanh`, each from its lane checked with no margin. -/
+theorem hard_word_tanh (x : Binary32) {y : ℕ}
+    (hl : tanhfHard.lookup (ExecFloat.Binary.toNatBits x) = some y) :
+    Model.roundAt fmt (Real.tanh (val x)) = val (ExecFloat.Binary.ofNatBits y : Binary32) := by
+  have hm := List.all_eq_true.1 TanhCert.tanhCells_cover _ (lookup_mem hl)
+  obtain ⟨cc, hc, hcw⟩ := List.any_eq_true.1 hm
+  simp only [Bool.and_eq_true, beq_iff_eq] at hcw
+  obtain ⟨hw, hy⟩ := hcw
+  have hok := List.all_eq_true.1 TanhCert.tanhCells_ok cc hc
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at hok
+  obtain ⟨⟨⟨hk, hh⟩, hdw⟩, hdy⟩ := hok
+  have hx : x = ExecFloat.Binary.ofNatBits cc.w := by
+    rw [hw, ExecFloat.Binary.ofNatBits_toNatBits]
+  rw [hx, (Mathri.Sin.of_decodes hdw).2, ← hy, (Mathri.Sin.of_decodes hdy).2]
+  have := round_tanh_region (TanhCert.tanh_spec cc.k hk).1 hh
+  push_cast at this ⊢
+  exact this
+
+theorem tanh_lanes : ∀ k ≤ 16, [8388608, 8388608, 8388608, 8388608, 8388608, 8388608, 8388608,
+    8388608, 8388608, 8388608, 8388608, 8388608, 8388608, 8388608, 8388608, 8388608,
+    2097152].getD k 0 = if k < 16 then 2 ^ 23 else 2 ^ 21 := by decide
+
+/-- Every input of the domain of `tanh` outside the hard cases. -/
+theorem good_word_tanh (x : Binary32) (hx : Fin32 x)
+    (hdom : ExecFloat.Binary.toNatBits x < 0x41200000)
+    (hl : tanhfHard.lookup (ExecFloat.Binary.toNatBits x) = none) : GoodT (val x) := by
+  by_cases hs : ExecFloat.Binary.toNatBits x < 114 * 2 ^ 23
+  · exact small_tanh x hx hs
+  have hE0 : ExecFloat.Binary.toNatBits x / 2 ^ 23 % 256 ≠ 0 := by omega
+  have hv := val_of_word x hx hE0
+  have hS : ExecFloat.Binary.toNatBits x / 2 ^ 31 ≠ 1 := by omega
+  simp only [hS, ↓reduceIte, one_mul] at hv
+  generalize ExecFloat.Binary.toNatBits x = w at hs hE0 hv hdom hl
+  set k := w / 2 ^ 23 % 256 - 114 with hkdef
+  have hk : k ≤ 16 := by omega
+  have hz : (2 : ℝ) ^ (((w / 2 ^ 23 % 256 : ℕ) : ℤ) - 150) = 2 ^ k / 2 ^ 36 := by
+    rw [show ((w / 2 ^ 23 % 256 : ℕ) : ℤ) - 150 = (k : ℤ) - 36 by omega, zpow_sub₀ (by norm_num)]
+    norm_num
+  rw [hz, ← mul_div_assoc] at hv
+  obtain ⟨hok, hnb, hhard⟩ := TanhCert.tanh_spec k hk
+  rw [hv]
+  apply good_tanh_region hok (J := w % 2 ^ 23)
+  · rw [hnb, tanh_lanes k hk]
+    split <;> omega
+  · intro hm
+    have := hhard _ hm
+    rw [show (k + 114) * 2 ^ 23 + w % 2 ^ 23 = w by omega, hl] at this
+    simp at this
+
 end Mathri.Sinh.F32.CR
 
 namespace Mathri.TMD
@@ -174,5 +233,14 @@ theorem coshf_tmd_proved : HypTMD 6 Real.cosh (· < 0x42b2d4fd) coshfHard := by
     simpa [hyp] using hard_word coshFam x hy
   · rename_i hy
     simpa [Good, hyp] using good_word coshFam (by norm_num) (small_cosh (by norm_num)) x hx hdom hy
+
+/-- **The statement of the axiom `tanhf_tmd`, proved**, with no axiom beyond Lean's. -/
+theorem tanhf_tmd_proved : HypTMD 36 Real.tanh (· < 0x41200000) tanhfHard := by
+  intro x hx hdom
+  split
+  · rename_i y hy
+    exact hard_word_tanh x hy
+  · rename_i hy
+    simpa [GoodT] using good_word_tanh x hx hdom hy
 
 end Mathri.TMD

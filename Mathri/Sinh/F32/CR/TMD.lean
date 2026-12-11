@@ -91,7 +91,9 @@ statement is also proved, in the kernel, by `Mathri.TMD.coshf_tmd_proved`
 (`Mathri.Sinh.F32.CR.TMDProof`, in the optional target `MathriTMD`). -/
 axiom coshf_tmd : HypTMD 6 Real.cosh (· < 0x42b2d4fd) coshfHard
 
-/-- **The axiom of `tanhf`**, decided by `tools/tmd_sinhf.c tanh`: the words `0 … 0x411fffff`. -/
+/-- **The axiom of `tanhf`**, decided by `tools/tmd_sinhf.c tanh`: the words `0 … 0x411fffff`. Its
+statement is also proved, in the kernel, by `Mathri.TMD.tanhf_tmd_proved`
+(`Mathri.Sinh.F32.CR.TMDProof`, in the optional target `MathriTMD`). -/
 axiom tanhf_tmd : HypTMD 36 Real.tanh (· < 0x41200000) tanhfHard
 
 end Mathri.TMD

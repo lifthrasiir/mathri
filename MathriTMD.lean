@@ -131,6 +131,16 @@ theorem coshf_cr : Mathri.Sinh.CoshSpec32CR
       "mathri_coshf_cr").run :=
   Mathri.Sinh.coshfFn_cr Mathri.Sinh.F32.Inst.inst.exp _ Mathri.Sinh.F32.Inst.coshf_hard coshf_tmd
 
+/-- `Mathri.TMD.tanhf_tmd`, proved (`Mathri.Sinh.F32.CR.TMDProof`). -/
+theorem tanhf_tmd : type_of% Mathri.TMD.tanhf_tmd := Mathri.TMD.tanhf_tmd_proved
+
+/-- `mathri_tanhf_cr` is correctly rounded, with no axiom beyond Lean's. -/
+theorem tanhf_cr : Mathri.Sinh.TanhSpec32CR
+    (Mathri.Sinh.tanhfFn Mathri.Sinh.F32.Inst.S (Mathri.Atan.exOf Mathri.TMD.tanhfHard)
+      "mathri_tanhf_cr").run :=
+  Mathri.Sinh.tanhfFn_cr Mathri.Sinh.F32.Inst.inst _ Mathri.Sinh.F32.Inst.tanhf_hard tanhf_tmd
+    Mathri.Sinh.F32.Inst.tanhf_zero
+
 /-- `Mathri.TMD.asinhf_tmd`, proved (`Mathri.Asinh.F32.CR.TMDProof`). -/
 theorem asinhf_tmd : type_of% Mathri.TMD.asinhf_tmd := Mathri.TMD.asinhf_tmd_proved
 
