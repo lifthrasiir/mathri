@@ -90,6 +90,8 @@ import Mathri.Hypot.F32.CR.Gen
 import Mathri.Hypot.F32.IN.Gen
 import Mathri.Exp.F32.IN.Gen
 import Mathri.Exp2.F32.IN.Gen
+import Mathri.Log2.F32.IN.Gen
+import Mathri.Log.F32.IN.Gen
 import Mathri.Hypot.F32.P20.Gen
 import Mathri.Hypot.F64.CR.Gen
 import Mathri.Hypot.F64.IN.Gen
@@ -394,6 +396,8 @@ structure InFam where
 def inFams : List InFam :=
   [⟨Exp2.exp2fIn, Exp2.ofExp2fIn Exp2.F32.IN.Gen.certified⟩,
    ⟨Exp.expfIn, Exp.ofExpfIn Exp.F32.IN.Gen.certified⟩,
+   ⟨Log2.log2fIn, Log2.ofLog2fIn Log2.F32.IN.Gen.certified⟩,
+   ⟨Log.logfIn, Log.ofLogfIn Log.F32.IN.Gen.certified⟩,
    ⟨Hypot.hypotfIn, Hypot.ofHypotfIn Hypot.F32.IN.Gen.certified⟩,
    ⟨Hypot.hypotIn, Hypot.ofHypotIn Hypot.F64.IN.Gen.certified Hypot.F64.IN.Gen.inNoFma⟩]
 

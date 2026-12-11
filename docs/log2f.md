@@ -19,6 +19,10 @@ On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for
 | `mathri_log2f_p1_x4` | 12.0 / 0.8 |
 | `mathri_log2f_p1_x8` | 18.2 / 0.9 |
 | `mathri_log2f_p1_x16` | 22.8 / 1.1 |
+| `mathri_log2f_in` | 24.6 / 3.4 |
+| `mathri_log2f_in_x4` | 25.9 / 2.3 |
+| `mathri_log2f_in_x8` | 33.5 / 2.1 |
+| `mathri_log2f_in_x16` | 39.8 / 2.0 |
 
 ## Programs
 
@@ -87,3 +91,10 @@ It needs FMA, and has no FMA-free variant: without FMA, `mathri_log2f_p1` and th
 The axiom is also proved, in the optional target `MathriTMD` (`python tools/buildpar.py --root MathriTMD`): `Mathri.TMD.log2f_tmd_proved` in [`Mathri/Log2/F32/CR/TMDProof.lean`](../Mathri/Log2/F32/CR/TMDProof.lean) has the axiom's statement and rests on Lean's standard axioms alone, and `MathriTMD.log2f_cr` restates `mathri_log2f_cr` with it. The default build keeps the axiom, because the proof costs minutes of kernel time.
 
 The proof is that of `logf` ([logf.md](logf.md#correct-rounding)) with the lanes `2^μ = e^(μ·log 2)`, enclosed from `2^(2^-48)` by squaring (`Mathri.F32.exp2Base_ok`). If `log2 x ± b` round apart, a midpoint `μ` lies within `b` of `log2 x`, so `log x` lies within `b·log 2` of `μ·log 2` and the margins of `logf` cover it. The output binades run up to `2^7`, for `log2 x ≥ -149`. Two of the inputs near an excepted lane are subnormal, and the regions name their words as well (`Mathri.LaneGeo.nearWord`). There is no hard case. The 130 inputs near an excepted lane are checked directly, `log2 x` between the midpoints of its rounding cell ([`Mathri/Log2/F32/CR/Cell.lean`](../Mathri/Log2/F32/CR/Cell.lean)). [`tools/gen_log2f_cert.py`](../tools/gen_log2f_cert.py) writes the 64 modules of [`Mathri/Log2/F32/CR/Cert/`](../Mathri/Log2/F32/CR/Cert) and the direct checks.
+
+## Interval version
+
+`mathri_log2f_in` returns an enclosure `[lo, hi]` of `log2 x` (`Log2Spec32In`, theorem `Mathri.Log2.l2InFn_spec`). It runs the kernel of `mathri_log2f_cr` inside a shell with both ends (`l2InShell` in `Mathri/Log2/F32/IN/Fn.lean`, shared with `mathri_logf_in`): on a positive finite `x`, the ends from the kernel's value (`tailF`, as in [exp2f.md](exp2f.md#interval-version)); `±0` give `[-∞, -∞]`, `+∞` gives `[+∞, +∞]`, negative inputs and NaN give `[NaN, NaN]`.
+
+The ends enclose `log2 x` when no binary32 other than `log2 x` lies within the kernel's bound of it: the punctured axiom `Mathri.TMD.log2f_in_tmd` in [`Mathri/Log2/F32/IN/TMD.lean`](../Mathri/Log2/F32/IN/TMD.lean), decided by `tools/tmd_log2f.c in` on every positive binary32. Its list is empty. The bound is relative to `|log2 x|`, so unlike `exp2f` no input needs a path of its own: away from `x = 1`, `|log2 x| ≥ 2^-26`, so the kernel's value rounds to a nonzero binary32; at `x = 1` the program returns `[+0, +0]`, which the kernel checks by running it (`one_ok` in `Mathri/Log2/F32/IN/Gen.lean`). On the powers of two the result is exact, `[k, k]`.
+

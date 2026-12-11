@@ -58,4 +58,16 @@ def ofLog (c : CertifiedLog) : Impl log := ⟨c.fn, .p c.p, c.theorem_, none, c.
 def ofLogCR (c : CertifiedLogCR) : Impl log :=
   ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.log_tmd", c.sound, none⟩
 
+/-- The interval version of `logf`. -/
+def logfIn : InFamily IR.Fn1I where
+  name := "logf"
+  progs := .f32
+  promise f := LogSpec32In f.run
+  doc := "for every finite binary32 x > 0, mathri_logf_in(x) is [lo, hi] with lo <= log x <= hi and
+   no finite binary32 strictly between lo and hi (lo == hi when log x is a binary32); ±0 give
+   [-inf, -inf], +inf gives [+inf, +inf], x < 0, -inf and NaN give [NaN, NaN]."
+
+def ofLogfIn (c : CertifiedLogfIn) : InImpl logfIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.logf_in_tmd", c.sound, none⟩
+
 end Mathri.Log

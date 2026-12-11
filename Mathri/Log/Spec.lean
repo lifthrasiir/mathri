@@ -38,6 +38,18 @@ structure CertifiedLogfCR where
   theorem_ : String
   sound : LogSpec32CR fn.run
 
+/-- The interval version: on every finite positive input an enclosure of `log x`
+(`Mathri.F32.Encl`), and the special inputs as `log2f_in`'s. -/
+def LogSpec32In (f : Binary32 → Binary32 × Binary32) : Prop :=
+  (∀ x : Binary32, Fin32 x → 0 < val x → Encl (f x).1 (f x).2 (Real.log (val x))) ∧
+  Log2SpecEnds32In f
+
+/-- A binary32 MathriIR interval function together with its `LogSpec32In`. -/
+structure CertifiedLogfIn where
+  fn : Mathri.IR.Fn1I
+  theorem_ : String
+  sound : LogSpec32In fn.run
+
 /-! ## binary64 -/
 
 /-- Within `2^p` binary64 ulp of `log x` on every finite positive input, and the special inputs. -/

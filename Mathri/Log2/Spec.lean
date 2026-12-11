@@ -7,6 +7,7 @@ ulps, or correctly rounded. The other inputs follow ISO C: `±0` give `-∞`, ne
 included) give NaN, `+∞` gives `+∞`, and NaN gives NaN.
 -/
 import Mathri.F32.Ops
+import Mathri.F32.Interval
 import Mathri.F64.EFT
 import Mathri.IR
 
@@ -51,6 +52,28 @@ structure CertifiedLog2fCR where
   fn : Mathri.IR.Fn1
   theorem_ : String
   sound : Log2Spec32CR fn.run
+
+/-- The special inputs of an interval version: both ends are the result. -/
+def Log2SpecEnds32In (f : Binary32 → Binary32 × Binary32) : Prop :=
+  (∀ x : Binary32, Fin32 x → val x = 0 → f x = (ninf32, ninf32)) ∧
+  (∀ x : Binary32, Fin32 x → val x < 0 →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true) ∧
+  (∀ x : Binary32, ExecFloat.Binary.isNaN x = true →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true) ∧
+  f inf32 = (inf32, inf32) ∧
+  ExecFloat.Binary.isNaN (f ninf32).1 = true ∧ ExecFloat.Binary.isNaN (f ninf32).2 = true
+
+/-- The interval version: on every finite positive input an enclosure of `log2 x`
+(`Mathri.F32.Encl`), and the special inputs. -/
+def Log2Spec32In (f : Binary32 → Binary32 × Binary32) : Prop :=
+  (∀ x : Binary32, Fin32 x → 0 < val x → Encl (f x).1 (f x).2 (Real.logb 2 (val x))) ∧
+  Log2SpecEnds32In f
+
+/-- A binary32 MathriIR interval function together with its `Log2Spec32In`. -/
+structure CertifiedLog2fIn where
+  fn : Mathri.IR.Fn1I
+  theorem_ : String
+  sound : Log2Spec32In fn.run
 
 /-! ## binary64 -/
 

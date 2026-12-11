@@ -19,6 +19,10 @@ On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for
 | `mathri_logf_p1_x4` | 12.0 / 0.8 |
 | `mathri_logf_p1_x8` | 18.4 / 0.9 |
 | `mathri_logf_p1_x16` | 22.7 / 1.1 |
+| `mathri_logf_in` | 23.8 / 3.7 |
+| `mathri_logf_in_x4` | 26.0 / 2.7 |
+| `mathri_logf_in_x8` | 34.4 / 2.3 |
+| `mathri_logf_in_x16` | 42.4 / 2.3 |
 
 Against `mathri_log2f_cr` and `_p0` each costs one multiplication more; `mathri_logf_p1` runs the same program as `mathri_log2f_p1`, with other constants. The 27 exceptions of `mathri_logf_cr` are a chain of compares and selects, which its vector versions run in full on every lane.
 
@@ -53,3 +57,8 @@ Without FMA:
 The axiom is also proved, in the optional target `MathriTMD` (`python tools/buildpar.py --root MathriTMD`): `Mathri.TMD.logf_tmd_proved` in [`Mathri/Log/F32/CR/TMDProof.lean`](../Mathri/Log/F32/CR/TMDProof.lean) has the axiom's statement and rests on Lean's standard axioms alone, and `MathriTMD.logf_cr` restates `mathri_logf_cr` with it. The default build keeps the axiom, because the proof costs about 7 minutes of kernel time.
 
 The proof runs the lanes of `expf` ([expf.md](expf.md#correct-rounding)) on the output side. If `log x - b` and `log x + b` round apart, some midpoint `μ` between binary32 numbers lies within `b` of `log x` (`mid_of_ne`), so `x` lies within `e^μ·(b + b²)` of `e^μ`. For each sign and output binade `2^KB`, `-24 ≤ KB ≤ 6`, the midpoints are `±(2^24 + 2i + 1)·2^(KB-24)` and their exponentials a geometric sequence, which one region checks against the binary32 grid as `expf` does, with grid points in place of midpoints: no binary32 number lies within `(64c + 1)·2^(KB-58)·e^μ` of a lane (`c = 9`, or `c = 4` from `KB = -4` up, where `|x - 1| ≥ 1/32`). `|log x| < 2^-24` only for `x = 1`. The lanes excepted are those near a binary32 number: the 27 hard cases, whose cells the kernel checks directly (`log x` between the midpoints around the listed result, with the same enclosures of `e^μ`), and 8 other inputs, checked the same way with their margin ([`Mathri/Log/F32/CR/Cell.lean`](../Mathri/Log/F32/CR/Cell.lean)). [`tools/gen_logf_cert.py`](../tools/gen_logf_cert.py) writes the 62 modules of [`Mathri/Log/F32/CR/Cert/`](../Mathri/Log/F32/CR/Cert) and the direct checks, each 9–15 s and 4–6 GB.
+
+## Interval version
+
+`mathri_logf_in` returns an enclosure `[lo, hi]` of `log x` (`LogSpec32In`, theorem `Mathri.Log.lfInFn_spec`): the kernel of `mathri_logf_cr` inside the interval shell of `mathri_log2f_in` ([log2f.md](log2f.md#interval-version)). Its punctured axiom `Mathri.TMD.logf_in_tmd` ([`Mathri/Log/F32/IN/TMD.lean`](../Mathri/Log/F32/IN/TMD.lean), `tools/tmd_logf.c in`) lists 17 hard inputs, which the program takes as exceptions. As in every binary32 interval version, an exception stores only the lower end: the exact result is not a binary32 there, so the upper end is the next binary32 (`exEnds` in `Mathri/Exp2/F32/IN/Fn.lean`). The only exact result is `log 1 = 0`.
+

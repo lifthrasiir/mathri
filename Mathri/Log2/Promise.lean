@@ -58,4 +58,16 @@ def ofLog2 (c : CertifiedLog2) : Impl log2 := ⟨c.fn, .p c.p, c.theorem_, none,
 def ofLog2CR (c : CertifiedLog2CR) : Impl log2 :=
   ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.log2_tmd", c.sound, none⟩
 
+/-- The interval version of `log2f`. -/
+def log2fIn : InFamily IR.Fn1I where
+  name := "log2f"
+  progs := .f32
+  promise f := Log2Spec32In f.run
+  doc := "for every finite binary32 x > 0, mathri_log2f_in(x) is [lo, hi] with lo <= log2 x <= hi and
+   no finite binary32 strictly between lo and hi (lo == hi when log2 x is a binary32); ±0 give
+   [-inf, -inf], +inf gives [+inf, +inf], x < 0, -inf and NaN give [NaN, NaN]."
+
+def ofLog2fIn (c : CertifiedLog2fIn) : InImpl log2fIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.log2f_in_tmd", c.sound, none⟩
+
 end Mathri.Log2
