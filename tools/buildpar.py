@@ -29,7 +29,14 @@ at the start and 8 GB.
 --root M builds M and its Mathri imports instead of the default target `Mathri`: e.g. `MathriTMD`, the
 optional proofs of axioms that are too costly for the default build.
 
-Usage: tools/buildpar.py [--budget GB] [--root M] [--dry-run]
+--jobs N (else BUILDPAR_JOBS) builds at most N modules at once, each `lean` on one thread, and runs
+Lake's own work on N threads: about N threads in all, for a machine that must stay responsive. The
+`lean` threads are set through Lake's configuration (`lake -R -K leanThreads=1`, lakefile.lean), which
+Lake keeps for later runs: the run sets it at the start and elaborates the configuration again without
+it at the end. A run killed in between leaves it set until the next `lake -R` (or edit of
+lakefile.lean).
+
+Usage: tools/buildpar.py [--budget GB] [--jobs N] [--root M] [--dry-run]
 """
 import argparse
 import json
@@ -233,7 +240,7 @@ class Job:
         self.p.wait()
 
 
-def schedule(deps, order, todo, costs, budget, dry):
+def schedule(deps, order, todo, costs, budget, jobs, dry):
     users = {m: [u for u in deps if m in deps[u]] for m in deps}
     prio = {}  # time along the longest path from the module to the end
     for m in reversed(order):
@@ -291,7 +298,7 @@ def schedule(deps, order, todo, costs, budget, dry):
                        key=lambda m: -prio[m])
         for m in ready:
             c = cost(costs, m)['mem'] + LAKE
-            if running and est + c > budget:
+            if running and (est + c > budget or jobs and len(running) >= jobs):
                 break
             print(f'buildpar: start {m} (est. {est + c:.1f} GB)', flush=True)
             running[m] = None if dry else Job(m)
@@ -303,10 +310,17 @@ def schedule(deps, order, todo, costs, budget, dry):
     return 0
 
 
+def reconfigure(*opts):
+    """Elaborate Lake's configuration again, with the options OPTS (`-K key=value`)."""
+    subprocess.run(['lake', '-R', *opts, 'env', 'true'], cwd=ROOT, check=True)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--budget', type=float, metavar='GB',
                     default=float(os.environ.get('BUILDPAR_BUDGET') or 0) or None)
+    ap.add_argument('--jobs', type=int, metavar='N',
+                    default=int(os.environ.get('BUILDPAR_JOBS') or 0) or None)
     ap.add_argument('--root', default='Mathri', metavar='M')
     ap.add_argument('--dry-run', action='store_true')
     args = ap.parse_args()
@@ -329,10 +343,19 @@ def main():
     costs = load_costs()
     print(f'buildpar: {len(todo)} of {len(deps)} modules to build', flush=True)
     t0 = time.time()
-    rc = schedule(deps, order, todo, costs, args.budget - MARGIN, args.dry_run)
-    if rc == 0 and not args.dry_run:
-        target = [] if args.root == 'Mathri' else [args.root]
-        rc = subprocess.run(['lake', 'build', *target], cwd=ROOT).returncode
+    limited = args.jobs and not args.dry_run
+    if limited:
+        print(f'buildpar: at most {args.jobs} modules at once, one thread each', flush=True)
+        os.environ['LEAN_NUM_THREADS'] = str(args.jobs)  # Lake's own threads
+        reconfigure('-K', 'leanThreads=1')
+    try:
+        rc = schedule(deps, order, todo, costs, args.budget - MARGIN, args.jobs, args.dry_run)
+        if rc == 0 and not args.dry_run:
+            target = [] if args.root == 'Mathri' else [args.root]
+            rc = subprocess.run(['lake', 'build', *target], cwd=ROOT).returncode
+    finally:
+        if limited:
+            reconfigure()
     print(f'buildpar: done in {time.time() - t0:.0f}s, exit {rc}', flush=True)
     sys.exit(rc)
 

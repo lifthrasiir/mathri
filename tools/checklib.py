@@ -10,6 +10,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from buildpar import BACKSTOP as BUILDPAR_BACKSTOP  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 EXE = '.exe' if sys.platform == 'win32' else ''
 
@@ -33,14 +36,14 @@ def flat(args):
     return out
 
 
-def run(*args, stdin=None, stdout=None, capture=False):
+def run(*args, stdin=None, stdout=None, capture=False, env=None):
     """Run a command (nested lists flattened, empty and None arguments dropped); exit with its status
-    if it fails. With `capture`, return its standard output."""
+    if it fails. With `capture`, return its standard output. `env`: its environment, if not ours."""
     cmd = flat(args)
     sys.stdout.flush()
     with open(stdin, 'rb') if stdin else open(os.devnull, 'rb') as fin:
         p = subprocess.run(cmd, stdin=fin, stdout=subprocess.PIPE if capture else stdout,
-                           text=capture or None)
+                           text=capture or None, env=env)
     if p.returncode != 0:
         fail(f'{shlex.join(cmd)}: exit {p.returncode}')
     return p.stdout if capture else None
@@ -103,7 +106,9 @@ class Check:
                        '-DMATHRI_IMPLS=1']
         if self.nofma:
             self.cflags.append('-DMATHRI_NO_FMA')
-        self.ncpu = os.cpu_count() or 1
+        # NTHREADS, or the CPUs the process may run on (its affinity: taskset, start /affinity).
+        self.ncpu = (int(os.environ.get('NTHREADS') or 0)
+                     or getattr(os, 'process_cpu_count', os.cpu_count)() or 1)
         self.mpfr = mpfr_prefix()
         self.check_all = os.environ.get('CHECK_ALL', '0') == '1'
 
@@ -157,8 +162,17 @@ class Check:
         if not self.lean:
             say('c/: as it is (LEAN=0)')
             return
-        run('lake', 'build')
-        run('lake', 'build', 'mathri-emit', 'diff-eval', 'diff-eval64', 'diff-eval2')
+        # The modules by tools/buildpar.py: under a watchdog (tools/leanw.py), within its cap, its
+        # own backstop left out; on NTHREADS threads if set. Then the programs, Lake on as many.
+        build, env = [sys.executable, ROOT / 'tools' / 'buildpar.py'], dict(os.environ)
+        if cap := os.environ.get('LEANW_CAP_GB'):
+            build += ['--budget', f'{float(cap) / BUILDPAR_BACKSTOP:.1f}']
+            env['BUILDPAR_UNDER_LEANW'] = '1'
+        if n := os.environ.get('NTHREADS'):
+            build += ['--jobs', n]
+            env['LEAN_NUM_THREADS'] = n
+        run(*build, env=env)
+        run('lake', 'build', 'mathri-emit', 'diff-eval', 'diff-eval64', 'diff-eval2', env=env)
         h = self.src / 'internal.h'
         if (os.environ.get('FORCE_EMIT', '0') == '1' or not h.exists()
                 or self.lean_exe('mathri-emit').stat().st_mtime > h.stat().st_mtime):

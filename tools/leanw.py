@@ -5,7 +5,8 @@ Every LEANW_INTERVAL seconds (default 1) the physical memory of the whole proces
 (tools/memtree.py: each process's own memory, plus the shared, memory-mapped .olean pages once);
 above LEANW_MAX_GB (default 8) or past LEANW_TIMEOUT seconds (default 1500) the tree is killed and
 the exit status is 137. Prints a status line to stderr every LEANW_REPORT seconds (default 60) and
-the peak at the end.
+the peak at the end. The command sees the cap in LEANW_CAP_GB (tools/checklib.py fits
+tools/buildpar.py's budget under it).
 
     tools/leanw.py lake env lean -M 8000 Foo.lean
 """
@@ -36,7 +37,7 @@ def main():
     maxgb, timeout = setting('LEANW_MAX_GB', 8), setting('LEANW_TIMEOUT', 1500)
     start = last = time.monotonic()
     try:
-        p = subprocess.Popen(sys.argv[1:])
+        p = subprocess.Popen(sys.argv[1:], env={**os.environ, 'LEANW_CAP_GB': str(maxgb)})
     except OSError as e:
         say(f'{sys.argv[1]}: {e.strerror}')
         sys.exit(127)

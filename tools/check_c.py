@@ -32,8 +32,11 @@ With NOFMA=1 (default OUTDIR build/c-nofma) the C is compiled with -DMATHRI_NO_F
 without FMA: the functions that exist only with FMA (manifest field `fma`) are skipped, the objects
 are checked to have no FMA instruction, and the differential test runs the FMA-free variants.
 CC, MPFR_PREFIX, NRANDOM, NPAIRS, NM and OBJDUMP override the compiler, MPFR's prefix, the random
-SPMD sample, the pairs per class of the two-argument tests and the tools. ONLY=REGEX checks only the
-binary32 functions whose name matches REGEX from the start, and skips the two-argument tests. Run
+SPMD sample, the pairs per class of the two-argument tests and the tools. NTHREADS sets the threads
+of the compiler and the tests (default: the CPUs the process may run on), and of the Lean build:
+at most NTHREADS modules at once, each on one thread (tools/buildpar.py --jobs). ONLY=REGEX checks
+only the binary32 functions whose name matches REGEX from the start, and skips the two-argument
+tests. Run
 under tools/leanw.py: it builds and runs Lean (unless LEAN=0).
 """
 import os

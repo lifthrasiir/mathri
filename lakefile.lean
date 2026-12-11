@@ -1,8 +1,13 @@
 import Lake
 open Lake DSL
 
+/-- `lake -K leanThreads=N build …` runs each `lean` on N threads (`tools/buildpar.py --jobs`).
+Weak arguments are not part of the trace: a change of N rebuilds nothing. -/
 package mathri where
   leanOptions := #[⟨`autoImplicit, false⟩]
+  weakLeanArgs := match get_config? leanThreads with
+    | some n => #["-j", n]
+    | none => #[]
 
 require floatlib from git
   "https://github.com/lean-dojo/FloatLib.git" @ "cae852a3ad458573386ec4574c0a46960fb5ac30"
