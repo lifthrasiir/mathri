@@ -32,6 +32,7 @@ import Mathri.Sinh.F32.CR.TMDProof
 import Mathri.Sinh.F32.Inst
 import Mathri.Atan.F32.CR.TMDProof
 import Mathri.Atan.F32.CR.TMDAcos
+import Mathri.Atan.F32.CR.TMDAtan
 import Mathri.Atan.F32.Inst
 import Mathri.Pi.F32.CR.TMDPi
 import Mathri.Pi.F32.Inst
@@ -182,6 +183,16 @@ theorem atanhf_cr : Mathri.Asinh.AtanhSpec32CR
   exact Mathri.Asinh.atanhfG_cr
     (Mathri.Asinh.atanhKer_ok Mathri.Log2.F64.Inst.inst Mathri.Log2.F64.Inst.pinst)
     Mathri.Asinh.F32.Inst.atanhf_hard atanhf_tmd Mathri.Asinh.F32.Inst.atanhf_zero
+
+/-- `Mathri.TMD.atanf_tmd`, proved (`Mathri.Atan.F32.CR.TMDAtan`). -/
+theorem atanf_tmd : type_of% Mathri.TMD.atanf_tmd := Mathri.TMD.atanf_tmd_proved
+
+/-- `mathri_atanf_cr` is correctly rounded, with no axiom beyond Lean's. -/
+theorem atanf_cr : Mathri.Atan.AtanSpec32CR
+    (Mathri.Atan.atanfFn Mathri.Atan.F32.Data.W (Mathri.Atan.exOf Mathri.TMD.atanfHard)
+      "mathri_atanf_cr").run :=
+  Mathri.Atan.atanfFn_cr Mathri.Atan.F32.Data.inst _ Mathri.Atan.F32.Inst.atanf_hard atanf_tmd
+    Mathri.Atan.F32.Inst.atanf_zero
 
 /-- `Mathri.TMD.asinf_tmd`, proved (`Mathri.Atan.F32.CR.TMDProof`). -/
 theorem asinf_tmd : type_of% Mathri.TMD.asinf_tmd := Mathri.TMD.asinf_tmd_proved

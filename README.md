@@ -45,17 +45,17 @@ An `_in` name returns an enclosure `[lo, hi]` of the exact result: `lo ≤ f(x) 
 | Function | System libm | `_cr` | `_p0` | `_in` | Assumptions for `_cr` |
 |----------|-------------|-------|-------|-------|-----------------------|
 | **[`acos`](docs/atan.md)** | 18.6 / 6.0 | 32.4 / 9.7 | 27.5 / 6.2 |  | [`acos_tmd`](Mathri/Atan/F64/CR/TMD.lean#L44) |
-| **[`acosf`](docs/atanf.md)** | 10.8 / 4.4 | 23.2 / 3.7 | 22.8 / 3.2 |  | ([`acosf_tmd`](Mathri/Atan/F32/CR/TMD.lean#L106)) |
+| **[`acosf`](docs/atanf.md)** | 10.8 / 4.4 | 23.2 / 3.7 | 22.8 / 3.2 |  | ([`acosf_tmd`](Mathri/Atan/F32/CR/TMD.lean#L108)) |
 | **[`acosh`](docs/asinh.md)** | 19.1 / 4.1 | 24.6 / 7.0 | 24.0 / 6.0 |  | [`acosh_tmd`](Mathri/Asinh/F64/CR/AcoshTMD.lean#L35) |
 | **[`acoshf`](docs/asinhf.md)** | 10.2 / 1.5 | 25.1 / 6.0 | 25.2 / 6.0 |  | ([`acoshf_tmd`](Mathri/Asinh/F32/CR/TMD.lean#L152)) |
 | **[`asin`](docs/atan.md)** | 17.1 / 3.8 | 32.9 / 8.9 | 29.1 / 5.2 |  | [`asin_tmd`](Mathri/Atan/F64/CR/TMD.lean#L41) |
-| **[`asinf`](docs/atanf.md)** | 10.9 / 3.8 | 26.6 / 4.8 | 24.1 / 3.6 |  | ([`asinf_tmd`](Mathri/Atan/F32/CR/TMD.lean#L101)) |
+| **[`asinf`](docs/atanf.md)** | 10.9 / 3.8 | 26.6 / 4.8 | 24.1 / 3.6 |  | ([`asinf_tmd`](Mathri/Atan/F32/CR/TMD.lean#L103)) |
 | **[`asinh`](docs/asinh.md)** | 24.5 / 7.7 | 26.3 / 7.1 | 25.8 / 6.0 |  | [`asinh_tmd`](Mathri/Asinh/F64/CR/TMD.lean#L36) |
 | **[`asinhf`](docs/asinhf.md)** | 11.2 / 2.5 | 30.7 / 6.7 | 30.5 / 6.7 |  | ([`asinhf_tmd`](Mathri/Asinh/F32/CR/TMD.lean#L90)) |
 | **[`atan`](docs/atan.md)** | 18.4 / 8.3 | 26.1 / 6.4 | 21.5 / 3.8 |  | [`atan_tmd`](Mathri/Atan/F64/CR/TMD.lean#L38) |
 | **[`atan2`](docs/atan2.md)** | 24.6 / 14.0 | 31.6 / 8.9 | 26.2 / 6.7 |  | [`atan2_tmd`](Mathri/Atan2/F64/CR/TMD.lean#L39) |
 | **[`atan2f`](docs/atan2f.md)** | 14.9 / 5.5 | 25.9 / 7.8 | 24.9 / 6.7 |  | [`atan2f_tmd`](Mathri/Atan2/F32/CR/TMD.lean#L36) |
-| **[`atanf`](docs/atanf.md)** | 11.9 / 3.8 | 21.2 / 4.0 | 19.9 / 3.4 |  | [`atanf_tmd`](Mathri/Atan/F32/CR/TMD.lean#L96) |
+| **[`atanf`](docs/atanf.md)** | 11.9 / 3.8 | 21.2 / 4.0 | 19.9 / 3.4 |  | ([`atanf_tmd`](Mathri/Atan/F32/CR/TMD.lean#L98)) |
 | **[`atanh`](docs/asinh.md)** | 17.9 / 5.1 | 25.5 / 6.5 | 25.0 / 5.7 |  | [`atanh_tmd`](Mathri/Asinh/F64/CR/AtanhTMD.lean#L40) |
 | **[`atanhf`](docs/asinhf.md)** | 12.5 / 3.3 | 26.8 / 6.1 | 26.3 / 6.0 |  | ([`atanhf_tmd`](Mathri/Asinh/F32/CR/TMD.lean#L169)) |
 | **[`cos`](docs/cos.md)** | 15.9 / 4.5 | 16.6 / 5.4 | 10.8 / 2.9 |  | [`cos_tmd`](Mathri/Cos/F64/CR/TMD.lean#L39) |
