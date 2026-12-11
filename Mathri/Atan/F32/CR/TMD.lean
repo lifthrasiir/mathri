@@ -101,7 +101,8 @@ Its statement is also proved, in the kernel, by `Mathri.TMD.asinf_tmd_proved`
 axiom asinf_tmd : ArcTMD Real.arcsin (· < 0x3f800001) asinfHard
 
 /-- **The axiom of `acosf`**, decided by `tools/tmd_atanf.c acos`: the words `0 … 0x3f800000` and
-`0x80000000 … 0xbf800000`. -/
+`0x80000000 … 0xbf800000`. Its statement is also proved, in the kernel, by
+`Mathri.TMD.acosf_tmd_proved` (`Mathri.Atan.F32.CR.TMDAcos`, in the optional target `MathriTMD`). -/
 axiom acosf_tmd : ArcTMD Real.arccos (fun w => w % 2 ^ 31 < 0x3f800001) acosfHard
 
 end Mathri.TMD
