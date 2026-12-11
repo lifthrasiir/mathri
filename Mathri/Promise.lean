@@ -228,29 +228,39 @@ strictly between `lo` and `hi` (`Mathri.F32.Encl`): the faithful result together
 exact result lies on, so that a caller need not change the rounding mode. It neither implies nor
 follows from correct rounding, so it is a separate program, with a promise of its own. -/
 
-/-- The interval programs: binary32 of two arguments so far. -/
+/-- The interval programs: of two arguments so far. -/
 inductive InKind : Type → Type where
   | f32x2 : InKind IR.Fn2I
+  | f64x2 : InKind IR.Fn2DI
 
 namespace InKind
 
 def name : {Fn : Type} → InKind Fn → Fn → String
   | _, .f32x2, f => f.name
+  | _, .f64x2, f => f.name
 
 def hasFma : {Fn : Type} → InKind Fn → Fn → Bool
   | _, .f32x2, f => f.body.hasFma
+  | _, .f64x2, f => f.body.hasFma
 
 def hasFail : {Fn : Type} → InKind Fn → Fn → Bool
   | _, .f32x2, f => f.body.hasFail
+  | _, .f64x2, f => f.body.hasFail
 
 def is64 : {Fn : Type} → InKind Fn → Bool
   | _, .f32x2 => false
+  | _, .f64x2 => true
 
 def arity : {Fn : Type} → InKind Fn → Nat
-  | _, .f32x2 => 2
+  | _, .f32x2 | _, .f64x2 => 2
 
 def asFn2I : {Fn : Type} → InKind Fn → Fn → Option IR.Fn2I
   | _, .f32x2, f => some f
+  | _, .f64x2, _ => none
+
+def asFn2DI : {Fn : Type} → InKind Fn → Fn → Option IR.Fn2DI
+  | _, .f32x2, _ => none
+  | _, .f64x2, f => some f
 
 end InKind
 
@@ -262,12 +272,20 @@ structure InFamily (Fn : Type) where
   /-- The promise in words, for the C header. -/
   doc : String
 
-/-- The program of an interval version, with its promise. -/
+/-- An FMA-free program of an interval version, with its promise. -/
+structure InNf {Fn : Type} (F : InFamily Fn) where
+  fn : Fn
+  theorem_ : String
+  sound : F.promise fn
+
+/-- The program of an interval version, with its promise, and its FMA-free variant if it uses
+FMA. -/
 structure InImpl {Fn : Type} (F : InFamily Fn) where
   fn : Fn
   theorem_ : String
   axiom_ : Option String := none
   sound : F.promise fn
+  nf : Option (InNf F) := none
 
 /-- The accuracies every family exports: `cr`, and `2^N` ulp while a relative error of `2^(N-p+1)`
 (`p` the precision) leaves at least one correct bit, `N ≤ p - 2`. -/

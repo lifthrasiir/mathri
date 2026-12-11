@@ -1,6 +1,6 @@
 # `mathri_hypot_*`: binary64 Euclidean norm
 
-`hypot(x, y)` is `√(x² + y²)`, without overflow or underflow in between. The promise (`Mathri/Hypot/Spec.lean`): for finite `x` and `y`, `mathri_hypot_cr` returns `RN(√(x² + y²))`, which is `+∞` from the overflow threshold `2^1024 - 2^970` up; `mathri_hypot_pN` returns a finite value within 2<sup>N</sup> ulp of the norm, or `+∞` where a value within that bound lies past the largest finite value. An infinity gives `+∞` even with a NaN, otherwise a NaN gives NaN, and two zeros give `+0`.
+`hypot(x, y)` is `√(x² + y²)`, without overflow or underflow in between. The promise (`Mathri/Hypot/Spec.lean`): for finite `x` and `y`, `mathri_hypot_cr` returns `RN(√(x² + y²))`, which is `+∞` from the overflow threshold `2^1024 - 2^970` up; `mathri_hypot_pN` returns a finite value within 2<sup>N</sup> ulp of the norm, or `+∞` where a value within that bound lies past the largest finite value. An infinity gives `+∞` even with a NaN, otherwise a NaN gives NaN, and two zeros give `+0`. `mathri_hypot_in` returns an enclosure `[lo, hi]` of the norm with no finite binary64 strictly inside (`HypotSpec64In`): here always `lo = RD(h)` and `hi = RU(h)`, so `lo = hi` exactly when the norm is a binary64, and `[0x1.fffffffffffffp1023, +∞]` above the largest finite value; the special cases give `[+∞, +∞]`, `[NaN, NaN]` and `[+0, +0]`.
 
 ## Timings
 
@@ -13,6 +13,10 @@ On an Apple M4, `|x|, |y| ≤ 1`, measured as in the [README](../README.md#funct
 | `mathri_hypot_cr_x2` | 17.0 / 2.7 |
 | `mathri_hypot_cr_x4` | 26.8 / 2.7 |
 | `mathri_hypot_cr_x8` | 31.8 / 3.4 |
+| `mathri_hypot_in` | 19.5 / 2.9 |
+| `mathri_hypot_in_x2` | 20.9 / 3.9 |
+| `mathri_hypot_in_x4` | 37.2 / 4.7 |
+| `mathri_hypot_in_x8` | 45.1 / 5.3 |
 | `mathri_hypot_p45` | 6.3 / 1.6 |
 | `mathri_hypot_p45_x2` | 7.7 / 1.0 |
 | `mathri_hypot_p45_x4` | 13.0 / 1.1 |
@@ -22,11 +26,11 @@ On an Apple M4, `|x|, |y| ≤ 1`, measured as in the [README](../README.md#funct
 | `mathri_hypot_p49_x4` | 9.4 / 0.6 |
 | `mathri_hypot_p49_x8` | 10.2 / 0.7 |
 
-Without FMA (`-DMATHRI_NO_FMA`), `mathri_hypot_cr` takes 18.9 / 3.1 ns, and its vector versions 19.4 / 3.7 (`_x2`), 29.0 / 3.7 (`_x4`) and 40.5 / 4.5 (`_x8`); the other two are unchanged.
+Without FMA (`-DMATHRI_NO_FMA`), `mathri_hypot_cr` takes 18.9 / 3.1 ns, and its vector versions 19.4 / 3.7 (`_x2`), 29.0 / 3.7 (`_x4`) and 40.5 / 4.5 (`_x8`); `mathri_hypot_in` takes 25.4 / 4.1 ns, and its vector versions 24.4 / 5.0 (`_x2`), 33.6 / 5.1 (`_x4`) and 50.4 / 6.1 (`_x8`); the other two are unchanged.
 
 ## Programs
 
-Three programs (`Mathri.Registry.hypot`):
+Three programs (`Mathri.Registry.hypot`), and the interval version `mathri_hypot_in` (`Mathri.Registry.inFams`, theorem `Mathri.Hypot.F64.hypotIn_spec`):
 
 | Names | Program | Theorem |
 |---|---|---|
@@ -85,6 +89,25 @@ The FMA-free variant replaces the two FMAs of the kernel and nothing else (`nf` 
 
 Both give the same values as the FMAs, so the variant returns the same bits, and the kernel's proof is shared.
 
+### Interval version
+
+`mathri_hypot_in` (`Mathri/Hypot/F64/IN/`) runs the cases of `mathri_hypot_cr`, each returning its result `c = RN(h)` together with a word `e` whose sign is that of `h - c` (`inCore` in `IN/Core.lean`), inside the same shell with both ends (`hShellI`):
+
+    wm = 0               → c = X, e = 0
+    wM < 2^52            → c = the subnormal path, e = 4wM² + 4wm² - 4wc² modulo 2^64
+    clamps               → c = X, e = 1 (h > X)
+    kernel paths         → (c, e) of the kernel on the scaled inputs; c scaled back
+
+Then the ends (`endsF` in `Mathri/F64/Interval.lean`): `[c, c]` for `e = 0`, `[c, w + 1]` for a positive `e`, `[w - 1, c]` for a negative one, with `w` the word of `c` (which may step onto `+∞`), and `[largest finite, +∞]` for `c = +∞`. Since `c = RN(h)`, no binary64 lies strictly between `c` and `h`, so the neighbouring word is the other end (`ends_encl`). As in `mathri_hypotf_in`, the step is computed from the sign word in integer arithmetic, without a branch.
+
+The kernel (`hkSgn` in `IN/Sign.lean`) shares its first steps with `hk` (`hkPre` in `CR/KernelFn.lean`) and reuses its `th` and `tl`:
+
+    δ = (th - c) + tl              th - c exact (Sterbenz); th + tl within 10·2^-106·h of h
+    |δ| > c·2^-100                 → e = bits(δ)
+    otherwise (cold, hypot_sgn)    → e = D at c: (4xi² - (2ci·2^(fc-fx))²)·4^(fx-fy) + 4yi²
+
+Past the threshold, `δ` has the sign of `h - c` (`fast_sign`). Below it, `|h - c| ≤ 75·2^-106·h` (`slow_close`), so `|X² + Y² - c²| ≤ 362·2^-106·X²` and the midpoint test's integer `D`, at `c` instead of the midpoint (`hardDk` with `k = 0` in `CR/Test.lean`), is again below `2^63` and exact. On the scaled paths `RN(h·2^k) = RN(h)·2^k`, so the scaled kernel's sign is the sign of `h - c` (`sign_scaled`). In the subnormal path `c = K·2^-1074` with `K` within 2 of `H`, and `4(a² + b²) - 4K² = 4(H - K)(H + K)` is below `2^57` (`den_sign`). `inCore_encl` puts the cases together, and `hypotIn_spec` (`IN/Spec.lean`) adds the shell. The FMA-free variant (`inNoFma`) swaps the same two FMAs as `mathri_hypot_cr`'s. No table-maker's-dilemma axiom.
+
 ### Within 2<sup>49</sup> ulp: α·max + β·min
 
 `mathri_hypot_p49` (`Mathri/Hypot/F64/P49/`) is the alpha-max-plus-beta-min approximation of `mathri_hypotf_p20` ([`hypotf.md`](hypotf.md)) in binary64:
@@ -116,6 +139,7 @@ Each line passes through `opq64`, the identity, which the scalar C prints as an 
   - pairs aimed at binary64 midpoints: `y` near `√(m² - x²)`, exact midpoints from Pythagorean triples, and `y` much smaller than `x`, aimed at `x + (k + 1/2)·ulp(x)`;
   - near the overflow threshold, among subnormals, and around the clamp's exponent gaps;
   - every pair of special words.
+- `tests/random_hypot_in.c` for `mathri_hypot_in`: `lo = RD(h)` and `hi = RU(h)` against MPFR, bit for bit, on the same kinds of pairs aimed at binary64 values as well as midpoints, and exact norms in the normal and the subnormal range.
 - `tests/vec2.c` (`-DMATHRI_TEST_F64`): every SPMD version against the scalar function, bit for bit, with every layer.
 - `tests/rmode.c` (`-DMATHRI_TEST_ARGS2 -DMATHRI_TEST_F64`) for the rounding-mode guard.
 - The differential test `tests/diff2.c` (`-DMATHRI_TEST_F64`) against `tests/DiffEval2.lean`.

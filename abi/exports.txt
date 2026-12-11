@@ -6470,3 +6470,7 @@ mathri_hypotf_in any
 mathri_hypotf_in_x4 any
 mathri_hypotf_in_x8 any
 mathri_hypotf_in_x16 any
+mathri_hypot_in any
+mathri_hypot_in_x2 any
+mathri_hypot_in_x4 any
+mathri_hypot_in_x8 any

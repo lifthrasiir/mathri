@@ -36,7 +36,11 @@ static void line(W w, W v) {
   memcpy(&x, &w, sizeof x);
   memcpy(&y, &v, sizeof y);
 #ifdef MATHRI_TEST_IN
+#ifdef MATHRI_TEST_F64
+  mathri_f64_in z = FN(x, y);
+#else
   mathri_f32_in z = FN(x, y);
+#endif
   W u2;
   memcpy(&u, &z.lo, sizeof u);
   memcpy(&u2, &z.hi, sizeof u2);

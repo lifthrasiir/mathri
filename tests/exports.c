@@ -66,7 +66,20 @@ static uint64_t w64(long k) { return k < 10 ? special64[k] : rnd(); }
 
 static int check2(const mathri_export *e, const mathri_impl *p, long n) {
   if (p->acc == -2) {
-    if (p->bits != 32) { fprintf(stderr, "%s: a binary64 interval version?\n", e->name); return 1; }
+    if (p->bits == 64) {
+      switch (e->lanes) {
+      case 1: RUN2R(double, mathri_f64_in, uint64_t, 1, w64); break;
+      case 2: RUN2R(mathri_f64x2, mathri_f64x2_in, uint64_t, 2, w64); break;
+#ifdef MATHRI_VEC256
+      case 4: RUN2R(mathri_f64x4, mathri_f64x4_in, uint64_t, 4, w64); break;
+#endif
+#ifdef MATHRI_VEC512
+      case 8: RUN2R(mathri_f64x8, mathri_f64x8_in, uint64_t, 8, w64); break;
+#endif
+      default: fprintf(stderr, "%s: %d lanes?\n", e->name, e->lanes); return 1;
+      }
+      return 0;
+    }
     switch (e->lanes) {
     case 1: RUN2R(float, mathri_f32_in, uint32_t, 1, w32); break;
     case 4: RUN2R(mathri_f32x4, mathri_f32x4_in, uint32_t, 4, w32); break;

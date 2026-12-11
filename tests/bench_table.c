@@ -15,7 +15,7 @@
 #include "mathri.h"
 static double now(void){struct timespec t;clock_gettime(CLOCK_MONOTONIC,&t);return t.tv_sec+1e-9*t.tv_nsec;}
 #define N (1<<16)
-static float fi[N], fj[N], fo[N], fp[N]; static double di[N], dj[N], dO[N];
+static float fi[N], fj[N], fo[N], fp[N]; static double di[N], dj[N], dO[N], dp[N];
 volatile double sink;
 static const char *filt;
 static int skip(const char *name){ return filt && !strstr(name, filt); }
@@ -33,9 +33,11 @@ static int skip(const char *name){ return filt && !strstr(name, filt); }
 #define V32N2(f,VT,L,nm) do{const char*name=nm; if(skip(name)) break; VT y={0}; LOOP(float,fi,fo, {VT v; VT w; memcpy(&v,fi+i,sizeof v); memcpy(&w,fj+i,sizeof w); v=f(v,w); memcpy(fo+i,&v,sizeof v);}, {VT v; VT w; memcpy(&v,fi+i,sizeof v); memcpy(&w,fj+i,sizeof w); y=f(v+y*0x1p-100f,w);}, L); sink+=y[0];}while(0)
 #define S64N2(f,nm) do{const char*name=nm; if(skip(name)) break; double y=0; LOOP(double,di,dO, dO[i]=f(di[i],dj[i]), y=f(di[i]+y*0x1p-200,dj[i]), 1); sink+=y;}while(0)
 #define V64N2(f,VT,L,nm) do{const char*name=nm; if(skip(name)) break; VT y={0}; LOOP(double,di,dO, {VT v; VT w; memcpy(&v,di+i,sizeof v); memcpy(&w,dj+i,sizeof w); v=f(v,w); memcpy(dO+i,&v,sizeof v);}, {VT v; VT w; memcpy(&v,di+i,sizeof v); memcpy(&w,dj+i,sizeof w); y=f(v+y*0x1p-200,w);}, L); sink+=y[0];}while(0)
-/* The interval versions of two binary32 arguments: lo into fo, hi into fp. */
+/* The interval versions of two arguments: lo into fo or dO, hi into fp or dp. */
 #define S32I2(f,nm) do{const char*name=nm; if(skip(name)) break; float y=0; LOOP(float,fi,fo, {mathri_f32_in r=f(fi[i],fj[i]); fo[i]=r.lo; fp[i]=r.hi;}, y=f(fi[i]+y*0x1p-100f,fj[i]).lo, 1); sink+=y+fp[0];}while(0)
 #define V32I2(f,VT,L,nm) do{const char*name=nm; if(skip(name)) break; VT y={0}; LOOP(float,fi,fo, {VT v; VT w; memcpy(&v,fi+i,sizeof v); memcpy(&w,fj+i,sizeof w); VT##_in r=f(v,w); memcpy(fo+i,&r.lo,sizeof v); memcpy(fp+i,&r.hi,sizeof v);}, {VT v; VT w; memcpy(&v,fi+i,sizeof v); memcpy(&w,fj+i,sizeof w); y=f(v+y*0x1p-100f,w).lo;}, L); sink+=y[0]+fp[0];}while(0)
+#define S64I2(f,nm) do{const char*name=nm; if(skip(name)) break; double y=0; LOOP(double,di,dO, {mathri_f64_in r=f(di[i],dj[i]); dO[i]=r.lo; dp[i]=r.hi;}, y=f(di[i]+y*0x1p-200,dj[i]).lo, 1); sink+=y+dp[0];}while(0)
+#define V64I2(f,VT,L,nm) do{const char*name=nm; if(skip(name)) break; VT y={0}; LOOP(double,di,dO, {VT v; VT w; memcpy(&v,di+i,sizeof v); memcpy(&w,dj+i,sizeof w); VT##_in r=f(v,w); memcpy(dO+i,&r.lo,sizeof v); memcpy(dp+i,&r.hi,sizeof v);}, {VT v; VT w; memcpy(&v,di+i,sizeof v); memcpy(&w,dj+i,sizeof w); y=f(v+y*0x1p-200,w).lo;}, L); sink+=y[0]+dp[0];}while(0)
 #define S32(f) S32N(f,#f)
 #define S64(f) S64N(f,#f)
 /* The inputs of a family: 0 |x| <= pi/2, 1 |x| (the logarithms), 2 |x| <= 1 (asin, acos, atanh), 3 |x|,
@@ -59,6 +61,11 @@ static void impls(int c){
         case 4: { mathri_f32x4_in (*f)(mathri_f32x4,mathri_f32x4)=(mathri_f32x4_in (*)(mathri_f32x4,mathri_f32x4))p->fn; V32I2(f,mathri_f32x4,4,label); break; }
         case 8: { mathri_f32x8_in (*f)(mathri_f32x8,mathri_f32x8)=(mathri_f32x8_in (*)(mathri_f32x8,mathri_f32x8))p->fn; V32I2(f,mathri_f32x8,8,label); break; }
         case 16: { mathri_f32x16_in (*f)(mathri_f32x16,mathri_f32x16)=(mathri_f32x16_in (*)(mathri_f32x16,mathri_f32x16))p->fn; V32I2(f,mathri_f32x16,16,label); break; }
+      } else switch(p->lanes){
+        case 1: { mathri_f64_in (*f)(double,double)=(mathri_f64_in (*)(double,double))p->fn; S64I2(f,label); break; }
+        case 2: { mathri_f64x2_in (*f)(mathri_f64x2,mathri_f64x2)=(mathri_f64x2_in (*)(mathri_f64x2,mathri_f64x2))p->fn; V64I2(f,mathri_f64x2,2,label); break; }
+        case 4: { mathri_f64x4_in (*f)(mathri_f64x4,mathri_f64x4)=(mathri_f64x4_in (*)(mathri_f64x4,mathri_f64x4))p->fn; V64I2(f,mathri_f64x4,4,label); break; }
+        case 8: { mathri_f64x8_in (*f)(mathri_f64x8,mathri_f64x8)=(mathri_f64x8_in (*)(mathri_f64x8,mathri_f64x8))p->fn; V64I2(f,mathri_f64x8,8,label); break; }
       }
       continue;
     }

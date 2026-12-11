@@ -149,9 +149,11 @@ def progOf {Fn : Type} (F : Family Fn) (work : Bool) (m : Member F) : Except Str
 
 def printInFn : {Fn : Type} → InKind Fn → Fn → Code
   | _, .f32x2, f => fun fs => fn2i { f with name := implName f.name } fs
+  | _, .f64x2, f => fun fs => fn2di { f with name := implName f.name } fs
 
 def printInVec : {Fn : Type} → InKind Fn → Fn → Nat → Code
   | _, .f32x2, f, L => fun fs => Vec.fn2i L { f with name := implName f.name } fs
+  | _, .f64x2, f, L => fun fs => Vec.fn2di L { f with name := implName f.name } fs
 
 /-- The program of an interval version, checked to have its name and no `fail` node. -/
 def progOfIn {Fn : Type} (F : InFamily Fn) (i : InImpl F) : Except String Prog := do
@@ -159,9 +161,15 @@ def progOfIn {Fn : Type} (F : InFamily Fn) (i : InImpl F) : Except String Prog :
   let name := k.name i.fn
   if name != s!"mathri_{F.name}_in" then throw s!"{name}: not the interval version of {F.name}"
   if k.hasFail i.fn then throw s!"{name}: an interval version that can fail"
+  if let some v := i.nf then
+    if k.name v.fn != name then throw s!"{name}: its FMA-free variant is named {k.name v.fn}"
+    if k.hasFma v.fn then throw s!"{name}: its FMA-free variant uses FMA"
+    if k.hasFail v.fn then throw s!"{name}: an interval version that can fail"
+    if !k.hasFma i.fn then throw s!"{name}: an FMA-free variant of a program without FMA"
   return { name, func := F.name, is64 := k.is64, acc := .cr, work := false, arity := k.arity,
            theorem_ := i.theorem_, axiom_ := i.axiom_, fma := k.hasFma i.fn,
-           code := printInFn k i.fn, vcode := printInVec k i.fn, nf := none, ival := true }
+           code := printInFn k i.fn, vcode := printInVec k i.fn,
+           nf := i.nf.map fun v => (printInFn k v.fn, printInVec k v.fn, v.theorem_), ival := true }
 
 /-- A work version of `sinf` on a domain. -/
 def progSinM (c : Mathri.Sin.CertifiedSin) : Prog :=
@@ -472,7 +480,7 @@ def emitIn (p : Prog) (doc : String) : Array (String × When × String) × Strin
   let pub := s!"mathri_{p.func}_in"
   let impl := implName p.name
   let aty := rtyOf p.is64
-  let only := p.fma
+  let only := p.fma && p.nf.isNone
   let mut defs := s!"{resOf p none} {pub}({paramDecl p.arity aty}) \{ return {impl}({paramArgs p.arity}); }\n"
   let mut decls := s!"{resOf p none} {pub}({paramDecl p.arity aty});\n"
   let mut rows := s!"  \{\"{pub}\", \"{p.name}\", 1, (mathri_fnptr){pub}},\n"

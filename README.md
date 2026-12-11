@@ -29,9 +29,10 @@ The programs keep their own names, `mathri_<func>_<prec>` with `<prec>` the prov
 
 ```
 mathri_f32_in mathri_hypotf_in(float x, float y);   /* typedef struct { float lo, hi; } mathri_f32_in; */
+mathri_f64_in mathri_hypot_in(double x, double y);  /* typedef struct { double lo, hi; } mathri_f64_in; */
 ```
 
-An `_in` name returns an enclosure `[lo, hi]` of the exact result: `lo ≤ f(x) ≤ hi`, with no finite value of the format strictly between `lo` and `hi`, so `lo` and `hi` are the two faithful roundings (`hi = +∞` above the largest finite value, `lo = -∞` below the smallest). `lo = hi` when `f(x)` is exactly representable is best effort: the promise allows the one-ulp interval there. A NaN result is `[NaN, NaN]`; the other IEEE 754 special cases give `[v, v]` for the special value `v`. The SPMD versions `_in_xN` return a struct of two vectors, `{lo, hi}` (`mathri_f32x4_in` and so on). Interval arithmetic gets both directed roundings from one call, in round-to-nearest, without changing the rounding mode. The promise is neither stronger nor weaker than `_cr`, so an `_in` name runs a program of its own (`Mathri.InFamily` in [`Mathri/Promise.lean`](Mathri/Promise.lean)); `F32.Encl` in [`Mathri/F32/Interval.lean`](Mathri/F32/Interval.lean) states it.
+An `_in` name returns an enclosure `[lo, hi]` of the exact result: `lo ≤ f(x) ≤ hi`, with no finite value of the format strictly between `lo` and `hi`, so `lo` and `hi` are the two faithful roundings (`hi = +∞` above the largest finite value, `lo = -∞` below the smallest). `lo = hi` when `f(x)` is exactly representable is best effort: the promise allows the one-ulp interval there. A NaN result is `[NaN, NaN]`; the other IEEE 754 special cases give `[v, v]` for the special value `v`. The SPMD versions `_in_xN` return a struct of two vectors, `{lo, hi}` (`mathri_f32x4_in` and so on). Interval arithmetic gets both directed roundings from one call, in round-to-nearest, without changing the rounding mode. The promise is neither stronger nor weaker than `_cr`, so an `_in` name runs a program of its own (`Mathri.InFamily` in [`Mathri/Promise.lean`](Mathri/Promise.lean)); `F32.Encl` in [`Mathri/F32/Interval.lean`](Mathri/F32/Interval.lean) and `F64.Encl` in [`Mathri/F64/Interval.lean`](Mathri/F64/Interval.lean) state it.
 
 ## Functions
 

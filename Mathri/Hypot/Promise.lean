@@ -112,6 +112,20 @@ def hypotfIn : InFamily IR.Fn2I where
    sqrt(x^2 + y^2) is a binary32; hi = +inf above the largest finite value); an infinite input
    gives [+inf, +inf] (with a NaN too), else a NaN gives [NaN, NaN]; two zeros give [+0, +0]."
 
-def ofHypotfIn (c : CertifiedHypotfIn) : InImpl hypotfIn := ⟨c.fn, c.theorem_, none, c.sound⟩
+def ofHypotfIn (c : CertifiedHypotfIn) : InImpl hypotfIn := ⟨c.fn, c.theorem_, none, c.sound, none⟩
+
+/-- The interval version of `hypot`. -/
+def hypotIn : InFamily IR.Fn2DI where
+  name := "hypot"
+  progs := .f64x2
+  promise f := HypotSpec64In f.run
+  doc := "for every pair of finite binary64 x, y, mathri_hypot_in(x, y) is [lo, hi] with
+   lo <= sqrt(x^2 + y^2) <= hi and no finite binary64 strictly between lo and hi (lo == hi when
+   sqrt(x^2 + y^2) is a binary64; hi = +inf above the largest finite value); an infinite input
+   gives [+inf, +inf] (with a NaN too), else a NaN gives [NaN, NaN]; two zeros give [+0, +0]."
+
+/-- The interval `hypot` with FMA, and its FMA-free variant. -/
+def ofHypotIn (c n : CertifiedHypotIn) : InImpl hypotIn :=
+  ⟨c.fn, c.theorem_, none, c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
 
 end Mathri.Hypot
