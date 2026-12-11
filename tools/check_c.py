@@ -141,8 +141,8 @@ def main():
     if not only:
         check2(c, 32, lanes, ['tools/check_c.py', 'tools/checklib.py'])
 
-    # Differential: the C against FloatLib's semantics, bit for bit (NaN payloads included, which
-    # match on AArch64; x86 produces a different default NaN for out-of-domain inputs).
+    # Differential: the C against FloatLib's semantics, bit for bit (NaN payloads included on
+    # AArch64; elsewhere any NaN for a NaN: x86 produces a different default NaN).
     if not diffs:
         say('differential test: passed before')
         return

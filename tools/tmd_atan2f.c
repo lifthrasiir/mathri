@@ -23,10 +23,10 @@
  *
  * Output: one line per hard ratio `p q d side log2(dist/m) RN-word`, then the summary.
  */
+#include <stdint.h> /* before mpfr.h: mpfr_get_uj */
 #include <mpfr.h>
 #include <math.h>
 #include <pthread.h>
-#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -122,10 +122,10 @@ static void *run(void *arg) {
           mpfr_t hi; mpfr_init2(hi, 256);
           mpfr_div_2si(hi, t, 64, MPFR_RNDZ);
           mpfr_rint(hi, hi, MPFR_RNDZ);
-          uint64_t h = mpfr_get_ui(hi, MPFR_RNDZ);
+          uint64_t h = (uint64_t)mpfr_get_uj(hi, MPFR_RNDZ); /* unsigned long: 32 bits on Windows */
           mpfr_mul_2si(hi, hi, 64, MPFR_RNDN);
           mpfr_sub(hi, t, hi, MPFR_RNDN);
-          uint64_t l = mpfr_get_ui(hi, MPFR_RNDZ);
+          uint64_t l = (uint64_t)mpfr_get_uj(hi, MPFR_RNDZ);
           B = ((u128)h << 64) | l;
           mpfr_clear(hi);
         }

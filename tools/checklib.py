@@ -3,6 +3,7 @@ certified C, and the cache of passed tests."""
 import concurrent.futures
 import hashlib
 import os
+import platform
 import re
 import shlex
 import subprocess
@@ -53,6 +54,26 @@ def mpfr_prefix():
                               check=True).stdout.strip()
     except (OSError, subprocess.CalledProcessError):
         return '/usr/local'
+
+
+def is_nan_word(t):
+    """Whether a hex word of 8 (binary32) or 16 (binary64) digits is a NaN."""
+    try:
+        v = int(t, 16)
+    except ValueError:
+        return False
+    if len(t) == 8:
+        return (v >> 23) & 0xff == 0xff and v & 0x7fffff != 0
+    if len(t) == 16:
+        return (v >> 52) & 0x7ff == 0x7ff and v & 0xfffffffffffff != 0
+    return False
+
+
+def same_but_nan(x, y):
+    """Whether two result lines differ only in words that are NaNs on both sides."""
+    tx, ty = x.split(), y.split()
+    return len(tx) == len(ty) and all(
+        u == v or (is_nan_word(u.decode()) and is_nan_word(v.decode())) for u, v in zip(tx, ty))
 
 
 def sha(data):
@@ -122,7 +143,7 @@ class Check:
     @staticmethod
     def lean_exe(name):
         """A native program of the lakefile (`mathri-emit`, `diff-eval`, ...)."""
-        return Path('.lake/build/bin') / (name + EXE)
+        return (Path('.lake/build/bin') / (name + EXE)).resolve()
 
     @property
     def inc(self):
@@ -313,12 +334,27 @@ class Check:
             run(self.lean_exe(lean_args[0]), lean_args[1:], stdout=f)
         # CRLF from a C runtime that writes text mode (Windows) is the same line
         a, b = (self.o(t).read_bytes().replace(b'\r\n', b'\n') for t in (txt_c, txt_lean))
+        nans = 0
         if a != b:
             la, lb = a.split(b'\n'), b.split(b'\n')
-            i = next((i for i, (x, y) in enumerate(zip(la, lb)) if x != y), min(len(la), len(lb)))
-            fail(f'{self.o(txt_c)} {self.o(txt_lean)} differ: line {i + 1}')
+            # Off AArch64 the hardware's default NaN differs from FloatLib's (x86: sign set), so
+            # there two NaNs are the same result; on AArch64 the payloads must match too.
+            loose = not re.match(r'(arm64|aarch64)', platform.machine().lower())
+            bad = len(la) != len(lb)
+            i = min(len(la), len(lb)) - 1
+            for i, (x, y) in enumerate(zip(la, lb)):
+                if x == y:
+                    continue
+                if loose and same_but_nan(x, y):
+                    nans += 1
+                    continue
+                bad = True
+                break
+            if bad:
+                fail(f'{self.o(txt_c)} {self.o(txt_lean)} differ: line {i + 1}')
         n = a.count(b'\n')
-        say(f'differential test: {n} results identical')
+        say(f'differential test: {n} results identical' +
+            (f' ({nans} with NaNs of different bits, as the hardware makes them)' if nans else ''))
         return True
 
 

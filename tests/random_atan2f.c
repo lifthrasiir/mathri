@@ -12,8 +12,8 @@
 
    cc -O2 -DFN=mathri_atan2f_cr -DP=-1 random_atan2f.c mathri.o -lmpfr -lgmp; ./a.out [N] */
 #include <math.h>
+#include <stdint.h> /* before mpfr.h: mpfr_get_uj */
 #include <mpfr.h>
-#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -106,10 +106,10 @@ static void hard(mpfr_t m, mpfr_t b, mpfr_t t, mpfr_t pi2) {
   mpfr_init2(hi, 256);
   mpfr_div_2si(hi, t, 64, MPFR_RNDZ);
   mpfr_rint(hi, hi, MPFR_RNDZ);
-  uint64_t h = mpfr_get_ui(hi, MPFR_RNDZ);
+  uint64_t h = (uint64_t)mpfr_get_uj(hi, MPFR_RNDZ); /* unsigned long has 32 bits on Windows */
   mpfr_mul_2si(hi, hi, 64, MPFR_RNDN);
   mpfr_sub(hi, t, hi, MPFR_RNDN);
-  uint64_t l = mpfr_get_ui(hi, MPFR_RNDZ);
+  uint64_t l = (uint64_t)mpfr_get_uj(hi, MPFR_RNDZ);
   mpfr_clear(hi);
   u128 num = ((u128)h << 64) | l, den = (u128)1 << 100;
   uint64_t p0 = 0, q0 = 1, p1 = 1, q1 = 0;
@@ -120,7 +120,8 @@ static void hard(mpfr_t m, mpfr_t b, mpfr_t t, mpfr_t pi2) {
     if (q2 >= (1u << 24) || p2 >= (1u << 25)) break;
     uint64_t p = (uint64_t)p2, q = (uint64_t)q2;
     uint64_t mx_ = p > q ? p : q, mn = p < q ? p : q;
-    uint64_t klo = ((1u << 23) + mn - 1) / mn, khi = ((1u << 24) - 1) / mx_;
+    /* p = 0 (the first convergent when β·2^-d < 1) gives y = 0, no hard case: skipped */
+    uint64_t klo = mn ? ((1u << 23) + mn - 1) / mn : UINT64_MAX, khi = ((1u << 24) - 1) / mx_;
     if (klo <= khi) {
       uint64_t k = klo + rnd64() % (khi - klo + 1);
       int s = (int)(rnd64() % 200) - 100 - 24;
