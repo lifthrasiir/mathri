@@ -2885,18 +2885,18 @@ MV_INLINE mathri_f64x16 mv_out_f64x16(mv_f64x16 a) { return a; }
 #else
 #define MATHRI_HIDDEN
 #endif
-MATHRI_HIDDEN extern const uint64_t mathri_tab_172b5637[256];
-MATHRI_HIDDEN extern const uint32_t mathri_tab_92fd7a86[256];
+MATHRI_HIDDEN extern const uint64_t mathri_tab_36ec5a7a[256];
+MATHRI_HIDDEN extern const uint32_t mathri_tab_14244b46[256];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_b18a7adc[256];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_25606f28[256];
-MATHRI_HIDDEN extern const uint32_t mathri_tab_001177b3[256];
-MATHRI_HIDDEN extern const uint32_t mathri_tab_66039667[256];
-MATHRI_HIDDEN extern const uint32_t mathri_tab_13df3797[256];
-MATHRI_HIDDEN extern const uint32_t mathri_tab_ff705d96[256];
-MATHRI_HIDDEN extern const uint64_t mathri_tab_7b6282a7[256];
-MATHRI_HIDDEN extern const uint32_t mathri_tab_c0cf1ab7[256];
-MATHRI_HIDDEN extern const uint64_t mathri_tab_370e455b[256];
-MATHRI_HIDDEN extern const uint32_t mathri_tab_16edcbb6[256];
+MATHRI_HIDDEN extern const uint32_t mathri_tab_0731cafd[256];
+MATHRI_HIDDEN extern const uint32_t mathri_tab_dc9f77ea[256];
+MATHRI_HIDDEN extern const uint32_t mathri_tab_7c582cbd[256];
+MATHRI_HIDDEN extern const uint32_t mathri_tab_f31c0cf6[256];
+MATHRI_HIDDEN extern const uint64_t mathri_tab_18a94818[256];
+MATHRI_HIDDEN extern const uint32_t mathri_tab_d26d8abb[256];
+MATHRI_HIDDEN extern const uint64_t mathri_tab_335a0dfb[256];
+MATHRI_HIDDEN extern const uint32_t mathri_tab_8522a60b[256];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_15f6866a[64];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_8be0faac[128];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_23150a45[128];
@@ -2908,7 +2908,7 @@ MATHRI_HIDDEN extern const uint32_t mathri_tab_798ab13c[128];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_2f6fe9aa[128];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_d1173608[128];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_f23ccae3[2048];
-MATHRI_HIDDEN extern const uint16_t mathri_tab_faee9f01[1024];
+MATHRI_HIDDEN extern const uint16_t mathri_tab_925e9a51[1024];
 MATHRI_HIDDEN extern const uint16_t mathri_tab_24ca4895[1024];
 struct mathri_arc_theta_r { uint64_t r0; uint64_t r1; uint64_t r2; uint64_t r3; uint64_t r4; uint64_t r5; uint64_t r6; };
 MATHRI_HIDDEN struct mathri_arc_theta_r mathri_arc_theta(uint64_t p0, uint64_t p1, uint64_t p2, uint64_t p3, uint64_t p4, uint64_t p5, uint64_t p6, uint64_t p7, uint64_t p8, uint64_t p9, uint64_t p10, uint64_t p11);
@@ -2928,7 +2928,7 @@ MATHRI_HIDDEN struct mathri_c64_tan_div8_r mathri_c64_tan_div8(uint64_t p0, uint
 MATHRI_HIDDEN __attribute__((noinline, cold)) double mathri_c64_tan_accurate(uint64_t p0);
 MATHRI_HIDDEN extern const uint64_t mathri_tab_deef1162[4];
 MATHRI_HIDDEN __attribute__((noinline, cold)) double mathri_c64_pix_tiny(uint64_t p0);
-MATHRI_HIDDEN extern const uint16_t mathri_tab_24aa0880[64];
+MATHRI_HIDDEN extern const uint16_t mathri_tab_2aceea74[64];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_500f41cc[4];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_4d80deb4[4];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_0803c3cb[256];
@@ -2949,7 +2949,7 @@ MATHRI_HIDDEN extern const uint64_t mathri_tab_d1c37e52[256];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_a89de12e[256];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_e8c25b45[512];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_75c3677f[512];
-MATHRI_HIDDEN extern const uint16_t mathri_tab_609a56c8[1024];
+MATHRI_HIDDEN extern const uint16_t mathri_tab_550e407e[1024];
 struct mathri_arc_sqrt_r { uint64_t r0; uint64_t r1; uint64_t r2; uint64_t r3; uint64_t r4; uint64_t r5; };
 MATHRI_HIDDEN struct mathri_arc_sqrt_r mathri_arc_sqrt(uint64_t p0, uint64_t p1, uint64_t p2, uint64_t p3, uint64_t p4, uint64_t p5);
 struct mathri_asinh_sqrt_r { uint64_t r0; uint64_t r1; uint64_t r2; uint64_t r3; uint64_t r4; uint64_t r5; };

@@ -30,10 +30,10 @@ static inline __attribute__((always_inline, unused)) float mathri_sinf_nofma(flo
       } else {
         const uint64_t v12 = (v0 & 0x7fffff) + 0x800000;
         const uint32_t v13 = (v0 >> 23) & 0xff;
-        const uint64_t v14 = v12 * mathri_tab_ff705d96[v13 & 0xff];
-        const uint64_t v15 = v12 * mathri_tab_13df3797[v13 & 0xff] + (v14 >> 32);
-        const uint64_t v16 = v12 * mathri_tab_66039667[v13 & 0xff] + (v15 >> 32);
-        const uint64_t v17 = v12 * mathri_tab_001177b3[v13 & 0xff] + (v16 >> 32);
+        const uint64_t v14 = v12 * mathri_tab_f31c0cf6[v13 & 0xff];
+        const uint64_t v15 = v12 * mathri_tab_7c582cbd[v13 & 0xff] + (v14 >> 32);
+        const uint64_t v16 = v12 * mathri_tab_dc9f77ea[v13 & 0xff] + (v15 >> 32);
+        const uint64_t v17 = v12 * mathri_tab_0731cafd[v13 & 0xff] + (v16 >> 32);
         const uint64_t v18 = (v17 << 32) + (v16 & 0xffffffff);
         const uint64_t v19 = ((v15 & 0xffffffff) << 32) + (v14 & 0xffffffff);
         const uint64_t v20 = v18 + UINT64_C(0x80000000000000);

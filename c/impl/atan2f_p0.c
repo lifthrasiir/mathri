@@ -49,7 +49,7 @@ MATHRI_IMPL float mathri_impl_atan2f_p0(float x, float y) {
                 const double v27 = (v26 - 0x1.8p52) * 0x1p-6;
                 const double v28 = (v15 - v27) / (0x1p0 + v15 * v27);
                 const double v29 = v28 * v28;
-                const double v16 = mathri_double(mathri_tab_d1173608[(uint32_t)mathri_bits64(v26) & 127]) + (v28 + v28 * v29 * (-0x1.5555555555555p-2 + v29 * (0x1.999999999999ap-3 + v29 * (-0x1.2492492492492p-3))));
+                const double v16 = mathri_double(mathri_tab_d1173608[mathri_bits64(v26) & 127]) + (v28 + v28 * v29 * (-0x1.5555555555555p-2 + v29 * (0x1.999999999999ap-3 + v29 * (-0x1.2492492492492p-3))));
                 double v25;
                 if (v13) {
                   double v23;

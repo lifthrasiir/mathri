@@ -196,12 +196,18 @@ def tabWidth (n : Nat) (ws : List Nat) (small : Bool) : Nat :=
   if small && m < 2 ^ 8 then 8 else if small && m < 2 ^ 16 then 16 else if m < 2 ^ 32 then min 32 n else n
 
 /-- The initializer of a table: every entry in decimal when all are below 4096, in hexadecimal
-otherwise; the trailing zeros left out (C fills them in); lines of at most 100 columns. -/
+otherwise; the trailing zeros left out (C fills them in), and a run of at least 16 leading ones
+too, the first entry after it designated (`[k] = …`); lines of at most 100 columns. -/
 def tabInit (ws : List Nat) : String := Id.run do
   let ws := (ws.reverse.dropWhile (· == 0)).reverse
   if ws.isEmpty then return "{0}"
+  let z := (ws.takeWhile (· == 0)).length
+  let (z, ws) := if z ≥ 16 then (z, ws.drop z) else (0, ws)
   let dec := ws.all (· < 4096)
   let lits := ws.map fun v => if dec || v = 0 then toString v else "0x" ++ String.ofList (Nat.toDigits 16 v)
+  let lits := match lits with
+    | x :: xs => if z = 0 then x :: xs else s!"[{z}] = {x}" :: xs
+    | [] => []
   let mut lines : Array String := #[]
   let mut cur := " "
   for x in lits do
@@ -630,7 +636,10 @@ def exprE (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List CE) �
     -- entries in the narrowest type that holds them: then of a type below the word's (`CE.typed`)
     let vs := ws.map (·.toNat)
     let w := tabWidth n vs true
-    let (s1, i) ← exprE none i ns
+    -- the mask keeps less than 32 bits, so a 64-bit word's low word goes without its cast
+    let (s1, i) ← match i with
+      | .trunc a => exprE none a ns
+      | i => exprE none i ns
     let i ← one i
     let v ← table w len vs
     return (s1, [{ s := s!"{v}[{paren "&" false false i} & {natLit (len - 1)}]", typed := w = n }])

@@ -20,20 +20,20 @@ static __attribute__((noinline, cold, unused)) double mathri_atan_accurate(uint6
   const uint64_t v3 = v2 & 0xffffffff;
   const uint64_t v4 = v2 >> 32;
   uint64_t v109;
-  if (0 < (v1 < 885 ? 1 : 0)) {
+  if (v1 < 885) {
     v109 = 0;
   } else {
     v109 = v1 - 885;
   }
   const uint64_t v5 = v109;
-  const uint64_t v6 = mathri_tab_1d25671a[(uint32_t)v5 & 31];
+  const uint64_t v6 = mathri_tab_1d25671a[v5 & 31];
   const uint64_t v7 = v5 >> 5;
-  const uint64_t v8 = 0 < ((v7 ^ 0) < 1 ? 1 : 0) ? v6 : 0;
-  const uint64_t v9 = 0 < ((v7 ^ 1) < 1 ? 1 : 0) ? v6 : 0;
-  const uint64_t v10 = 0 < ((v7 ^ 2) < 1 ? 1 : 0) ? v6 : 0;
-  const uint64_t v11 = 0 < ((v7 ^ 3) < 1 ? 1 : 0) ? v6 : 0;
-  const uint64_t v12 = 0 < ((v7 ^ 4) < 1 ? 1 : 0) ? v6 : 0;
-  const uint64_t v13 = 0 < ((v7 ^ 5) < 1 ? 1 : 0) ? v6 : 0;
+  const uint64_t v8 = v7 < 1 ? v6 : 0;
+  const uint64_t v9 = (v7 ^ 1) < 1 ? v6 : 0;
+  const uint64_t v10 = (v7 ^ 2) < 1 ? v6 : 0;
+  const uint64_t v11 = (v7 ^ 3) < 1 ? v6 : 0;
+  const uint64_t v12 = (v7 ^ 4) < 1 ? v6 : 0;
+  const uint64_t v13 = (v7 ^ 5) < 1 ? v6 : 0;
   const uint64_t v14 = v3 * v8;
   const uint64_t v15 = v14 & 0xffffffff;
   const uint64_t v16 = v3 * v9;
@@ -53,13 +53,13 @@ static __attribute__((noinline, cold, unused)) double mathri_atan_accurate(uint6
   const uint64_t v31 = (v19 >> 32) + (v20 & 0xffffffff) + (v24 >> 32) + (v25 & 0xffffffff) + (v30 >> 32);
   const uint64_t v33 = v2 << 10;
   uint64_t v108;
-  if (0 < (1213 < v1 ? 1 : 0)) {
+  if (1213 < v1) {
     v108 = 0;
   } else {
     v108 = 1213 - v1;
   }
   const uint64_t v34 = v108;
-  const uint64_t v35 = mathri_tab_1d25671a[(uint32_t)v34 & 31];
+  const uint64_t v35 = mathri_tab_1d25671a[v34 & 31];
   const uint64_t v36 = v34 >> 5;
   const uint64_t v37 = UINT64_C(0x3ff0000000000000) < v0 ? 1 : 0;
   uint64_t v38;
@@ -76,37 +76,37 @@ static __attribute__((noinline, cold, unused)) double mathri_atan_accurate(uint6
   }
   uint64_t v40;
   if (0 < v37) {
-    v40 = 0 < ((v36 ^ 0) < 1 ? 1 : 0) ? v35 : 0;
+    v40 = v36 < 1 ? v35 : 0;
   } else {
     v40 = v15 & 0xffffffff;
   }
   uint64_t v41;
   if (0 < v37) {
-    v41 = 0 < ((v36 ^ 1) < 1 ? 1 : 0) ? v35 : 0;
+    v41 = (v36 ^ 1) < 1 ? v35 : 0;
   } else {
     v41 = v27 & 0xffffffff;
   }
   uint64_t v42;
   if (0 < v37) {
-    v42 = 0 < ((v36 ^ 2) < 1 ? 1 : 0) ? v35 : 0;
+    v42 = (v36 ^ 2) < 1 ? v35 : 0;
   } else {
     v42 = v28 & 0xffffffff;
   }
   uint64_t v43;
   if (0 < v37) {
-    v43 = 0 < ((v36 ^ 3) < 1 ? 1 : 0) ? v35 : 0;
+    v43 = (v36 ^ 3) < 1 ? v35 : 0;
   } else {
     v43 = v29 & 0xffffffff;
   }
   uint64_t v44;
   if (0 < v37) {
-    v44 = 0 < ((v36 ^ 4) < 1 ? 1 : 0) ? v35 : 0;
+    v44 = (v36 ^ 4) < 1 ? v35 : 0;
   } else {
     v44 = v30 & 0xffffffff;
   }
   uint64_t v45;
   if (0 < v37) {
-    v45 = 0 < ((v36 ^ 5) < 1 ? 1 : 0) ? v35 : 0;
+    v45 = (v36 ^ 5) < 1 ? v35 : 0;
   } else {
     v45 = v31 & 0xffffffff;
   }
@@ -117,7 +117,7 @@ static __attribute__((noinline, cold, unused)) double mathri_atan_accurate(uint6
   const uint64_t v50 = 0x62633145 + (0xffffffff - v46.r3) + (v49 >> 32);
   const uint64_t v51 = 0x10b4611a + (0xffffffff - v46.r4) + (v50 >> 32);
   const uint64_t v52 = 0x6487ed51 + (0xffffffff - v46.r5) + (v51 >> 32);
-  const uint64_t v53 = 0 + (0xffffffff - v46.r6) + (v52 >> 32);
+  const uint64_t v53 = 0xffffffff - v46.r6 + (v52 >> 32);
   const uint64_t v54 = v53 >> 32;
   uint64_t v107;
   if (0 < v37) {
@@ -241,8 +241,8 @@ static __attribute__((noinline, cold, unused)) double mathri_atan_accurate(uint6
   const uint64_t v84 = 0 < v83 ? v82 : v81;
   const uint64_t v85 = v84 >> 1;
   const uint64_t v86 = 0 < v85 ? 1 : 0;
-  const uint64_t v87 = UINT64_C(0) + (0 < v74 ? 16 : 0) + (0 < v77 ? 8 : 0) + (0 < v80 ? 4 : 0) + (0 < v83 ? 2 : 0) + (0 < v86 ? 1 : 0);
-  const uint64_t v88 = mathri_tab_41ac47fe[(uint32_t)v87 & 31];
+  const uint64_t v87 = (uint64_t)(0 < v74 ? 16 : 0) + (0 < v77 ? 8 : 0) + (0 < v80 ? 4 : 0) + (0 < v83 ? 2 : 0) + (0 < v86 ? 1 : 0);
+  const uint64_t v88 = mathri_tab_41ac47fe[v87 & 31];
   uint64_t v92;
   if (0 < v67) {
     v92 = v72 | v64;

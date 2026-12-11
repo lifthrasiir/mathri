@@ -36,7 +36,7 @@ MATHRI_IMPL double mathri_impl_sin_p0(double x) {
       } else {
         const uint64_t v11 = 2046 - (v1 >> 52);
         const uint32_t v12 = (uint32_t)(v11 >> 5);
-        const uint64_t v13 = mathri_tab_31f683de[(uint32_t)(v11 & 31) & 31];
+        const uint64_t v13 = mathri_tab_31f683de[v11 & 31 & 31];
         const uint64_t v14 = mathri_tab_e80d928a[v12 & 63] * v13;
         const uint64_t v15 = mathri_tab_e80d928a[(v12 + 1) & 63] * v13;
         const uint64_t v16 = mathri_tab_e80d928a[(v12 + 2) & 63] * v13;
@@ -109,7 +109,7 @@ MATHRI_IMPL double mathri_impl_sin_p0(double x) {
     } else {
       const uint64_t v2 = 2046 - (v1 >> 52);
       const uint32_t v3 = (uint32_t)(v2 >> 5);
-      const uint64_t v4 = mathri_tab_31f683de[(uint32_t)(v2 & 31) & 31];
+      const uint64_t v4 = mathri_tab_31f683de[v2 & 31 & 31];
       const uint64_t v5 = mathri_tab_e80d928a[v3 & 63] * v4;
       const uint64_t v6 = mathri_tab_e80d928a[(v3 + 1) & 63] * v4;
       const uint64_t v7 = mathri_tab_e80d928a[(v3 + 2) & 63] * v4;

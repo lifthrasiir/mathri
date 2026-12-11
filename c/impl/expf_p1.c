@@ -39,7 +39,7 @@ MATHRI_IMPL float mathri_impl_expf_p1(float x) {
           const double v6 = v5 + 0x1.8p46;
           const double v7 = v5 - (v6 - 0x1.8p46) + v4 * 0x1.5c17f0bbbe88p-31;
           const uint64_t v8 = mathri_bits64(v6);
-          const double v9 = mathri_double(mathri_tab_15f6866a[(uint32_t)v8 & 63]) * mathri_double(((v8 >> 6) << 52) + UINT64_C(0x3ff0000000000000));
+          const double v9 = mathri_double(mathri_tab_15f6866a[v8 & 63]) * mathri_double(((v8 >> 6) << 52) + UINT64_C(0x3ff0000000000000));
           const double v10 = v7 * (0x1.62e42fefa39efp-1 + v7 * (0x1.ebfbdff82c58fp-3 + v7 * (0x1.c6b08d704a0cp-5 + v7 * (0x1.3b2ab6fba4e77p-7 + v7 * 0x1.5d87fe78a6731p-10))));
           return (float)(v9 + v9 * v10);
         }

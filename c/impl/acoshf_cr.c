@@ -176,9 +176,9 @@ MATHRI_IMPL float mathri_impl_acoshf_cr(float x) {
                                                                                                         const uint64_t v10 = v9 >> 52;
                                                                                                         const uint64_t v11 = v9 >> 45;
                                                                                                         const double v12 = mathri_double(v8 - (v10 << 52) + UINT64_C(0x4000000000000000));
-                                                                                                        const double v13 = mathri_double(mathri_tab_7f37d3e7[(uint32_t)v11 & 127]);
-                                                                                                        const double v14 = (double)mathri_i64(v10) - v6 + mathri_double(mathri_tab_da1f9fba[(uint32_t)v11 & 127]);
-                                                                                                        const double v15 = mathri_double(mathri_tab_dab3b037[(uint32_t)v11 & 127]);
+                                                                                                        const double v13 = mathri_double(mathri_tab_7f37d3e7[v11 & 127]);
+                                                                                                        const double v14 = (double)mathri_i64(v10) - v6 + mathri_double(mathri_tab_da1f9fba[v11 & 127]);
+                                                                                                        const double v15 = mathri_double(mathri_tab_dab3b037[v11 & 127]);
                                                                                                         const double v16 = mathri_double((mathri_bits64(v12) >> 29) << 29);
                                                                                                         const double v17 = v12 - v16;
                                                                                                         const double v18 = mathri_double((mathri_bits64(v13) >> 31) << 31);

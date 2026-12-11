@@ -33,7 +33,7 @@ MATHRI_IMPL double mathri_impl_tan_cr(double x) {
       } else {
         const uint64_t v14 = 2046 - (v1 >> 52);
         const uint32_t v15 = (uint32_t)(v14 >> 5);
-        const uint64_t v16 = mathri_tab_31f683de[(uint32_t)(v14 & 31) & 31];
+        const uint64_t v16 = mathri_tab_31f683de[v14 & 31 & 31];
         const uint64_t v17 = mathri_tab_e80d928a[v15 & 63] * v16;
         const uint64_t v18 = mathri_tab_e80d928a[(v15 + 1) & 63] * v16;
         const uint64_t v19 = mathri_tab_e80d928a[(v15 + 2) & 63] * v16;

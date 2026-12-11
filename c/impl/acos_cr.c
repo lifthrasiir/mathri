@@ -41,20 +41,20 @@ static __attribute__((noinline, cold, unused)) double mathri_acos_accurate(uint6
   const uint64_t v4 = v3 & 0xffffffff;
   const uint64_t v5 = v3 >> 32;
   uint64_t v161;
-  if (0 < (v2 < 885 ? 1 : 0)) {
+  if (v2 < 885) {
     v161 = 0;
   } else {
     v161 = v2 - 885;
   }
   const uint64_t v6 = v161;
-  const uint64_t v7 = mathri_tab_1d25671a[(uint32_t)v6 & 31];
+  const uint64_t v7 = mathri_tab_1d25671a[v6 & 31];
   const uint64_t v8 = v6 >> 5;
-  const uint64_t v9 = 0 < ((v8 ^ 0) < 1 ? 1 : 0) ? v7 : 0;
-  const uint64_t v10 = 0 < ((v8 ^ 1) < 1 ? 1 : 0) ? v7 : 0;
-  const uint64_t v11 = 0 < ((v8 ^ 2) < 1 ? 1 : 0) ? v7 : 0;
-  const uint64_t v12 = 0 < ((v8 ^ 3) < 1 ? 1 : 0) ? v7 : 0;
-  const uint64_t v13 = 0 < ((v8 ^ 4) < 1 ? 1 : 0) ? v7 : 0;
-  const uint64_t v14 = 0 < ((v8 ^ 5) < 1 ? 1 : 0) ? v7 : 0;
+  const uint64_t v9 = v8 < 1 ? v7 : 0;
+  const uint64_t v10 = (v8 ^ 1) < 1 ? v7 : 0;
+  const uint64_t v11 = (v8 ^ 2) < 1 ? v7 : 0;
+  const uint64_t v12 = (v8 ^ 3) < 1 ? v7 : 0;
+  const uint64_t v13 = (v8 ^ 4) < 1 ? v7 : 0;
+  const uint64_t v14 = (v8 ^ 5) < 1 ? v7 : 0;
   const uint64_t v15 = v4 * v9;
   const uint64_t v16 = v15 & 0xffffffff;
   const uint64_t v17 = v4 * v10;
@@ -117,7 +117,7 @@ static __attribute__((noinline, cold, unused)) double mathri_acos_accurate(uint6
   const uint64_t v77 = 0xc4c6628b + (0xffffffff - v66.r3) + (v76 >> 32);
   const uint64_t v78 = 0x2168c234 + (0xffffffff - v66.r4) + (v77 >> 32);
   const uint64_t v79 = 0xc90fdaa2 + (0xffffffff - v66.r5) + (v78 >> 32);
-  const uint64_t v80 = 0 + (0xffffffff - v66.r6) + (v79 >> 32);
+  const uint64_t v80 = 0xffffffff - v66.r6 + (v79 >> 32);
   const uint64_t v81 = v80 >> 32;
   const uint64_t v82 = 0x4533e63a + (0xffffffff - v66.r0) + 1;
   const uint64_t v83 = 0x94812704 + (0xffffffff - v66.r1) + (v82 >> 32);
@@ -125,7 +125,7 @@ static __attribute__((noinline, cold, unused)) double mathri_acos_accurate(uint6
   const uint64_t v85 = 0x62633145 + (0xffffffff - v66.r3) + (v84 >> 32);
   const uint64_t v86 = 0x10b4611a + (0xffffffff - v66.r4) + (v85 >> 32);
   const uint64_t v87 = 0x6487ed51 + (0xffffffff - v66.r5) + (v86 >> 32);
-  const uint64_t v88 = 0 + (0xffffffff - v66.r6) + (v87 >> 32);
+  const uint64_t v88 = 0xffffffff - v66.r6 + (v87 >> 32);
   const uint64_t v89 = v88 >> 32;
   uint64_t v160;
   if (0 < v1) {
@@ -357,8 +357,8 @@ static __attribute__((noinline, cold, unused)) double mathri_acos_accurate(uint6
   const uint64_t v119 = 0 < v118 ? v117 : v116;
   const uint64_t v120 = v119 >> 1;
   const uint64_t v121 = 0 < v120 ? 1 : 0;
-  const uint64_t v122 = UINT64_C(0) + (0 < v109 ? 16 : 0) + (0 < v112 ? 8 : 0) + (0 < v115 ? 4 : 0) + (0 < v118 ? 2 : 0) + (0 < v121 ? 1 : 0);
-  const uint64_t v123 = mathri_tab_41ac47fe[(uint32_t)v122 & 31];
+  const uint64_t v122 = (uint64_t)(0 < v109 ? 16 : 0) + (0 < v112 ? 8 : 0) + (0 < v115 ? 4 : 0) + (0 < v118 ? 2 : 0) + (0 < v121 ? 1 : 0);
+  const uint64_t v123 = mathri_tab_41ac47fe[v122 & 31];
   uint64_t v127;
   if (0 < v102) {
     v127 = v107 | v99;
@@ -373,7 +373,7 @@ static __attribute__((noinline, cold, unused)) double mathri_acos_accurate(uint6
   } else {
     v126 = 0 < v101 ? 128 : 96;
   }
-  return mathri_double((UINT64_C(0) << 63) + ((v126 + v122 + 862) << 52) + v125 + ((v124 >> 10) & 1 & ((0 < (v124 & 0x3ff) ? 1 : 0) | (v125 & 1))) + (0 < v96 ? UINT64_C(0x10000000000000) : 0));
+  return mathri_double(((v126 + v122 + 862) << 52) + v125 + ((v124 >> 10) & 1 & ((0 < (v124 & 0x3ff) ? 1 : 0) | (v125 & 1))) + (0 < v96 ? UINT64_C(0x10000000000000) : 0));
 }
 
 /* mathri_impl_acos_cr: mathri_acos_cr, correctly rounded.

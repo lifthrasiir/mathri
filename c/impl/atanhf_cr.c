@@ -47,9 +47,9 @@ MATHRI_IMPL float mathri_impl_atanhf_cr(float x) {
               const uint64_t v11 = v10 >> 52;
               const uint64_t v12 = v10 >> 45;
               const double v13 = mathri_double(v9 - (v11 << 52) + UINT64_C(0x4000000000000000));
-              const double v14 = mathri_double(mathri_tab_7f37d3e7[(uint32_t)v12 & 127]);
-              const double v15 = (double)mathri_i64(v11) - v7 + mathri_double(mathri_tab_da1f9fba[(uint32_t)v12 & 127]);
-              const double v16 = mathri_double(mathri_tab_dab3b037[(uint32_t)v12 & 127]);
+              const double v14 = mathri_double(mathri_tab_7f37d3e7[v12 & 127]);
+              const double v15 = (double)mathri_i64(v11) - v7 + mathri_double(mathri_tab_da1f9fba[v12 & 127]);
+              const double v16 = mathri_double(mathri_tab_dab3b037[v12 & 127]);
               const double v17 = mathri_double((mathri_bits64(v13) >> 29) << 29);
               const double v18 = v13 - v17;
               const double v19 = mathri_double((mathri_bits64(v14) >> 31) << 31);

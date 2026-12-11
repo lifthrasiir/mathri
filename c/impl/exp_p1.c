@@ -14,7 +14,7 @@ MATHRI_IMPL double mathri_impl_exp_p1(double x) {
     const double v2 = __builtin_fma(-v1, 0x1.62e42fefa39efp-9, x);
     const double v3 = __builtin_fma(-v1, 0x1.abc9e3b39803fp-64, v2);
     const uint64_t v4 = mathri_bits64(v0);
-    const double v5 = mathri_double(mathri_tab_0803c3cb[(uint32_t)v4 & 0xff] + ((v4 >> 8) << 52));
+    const double v5 = mathri_double(mathri_tab_0803c3cb[v4 & 0xff] + ((v4 >> 8) << 52));
     const double v6 = __builtin_fma(v3, __builtin_fma(v3, __builtin_fma(v3, 0x1.5555555555555p-5, 0x1.5555555555555p-3), 0x1p-1), 0x1p0);
     return __builtin_fma(v5, v3 * v6, v5);
   } else {
@@ -31,10 +31,10 @@ MATHRI_IMPL double mathri_impl_exp_p1(double x) {
         const double v13 = __builtin_fma(-v12, 0x1.62e42fefa39efp-13, v10);
         const double v14 = __builtin_fma(-v12, 0x1.abc9e3b39803fp-68, v13);
         const uint64_t v15 = mathri_bits64(v11);
-        const double v16 = mathri_double(mathri_tab_15f6866a[(uint32_t)(v15 >> 6) & 63]);
-        const double v17 = mathri_double(mathri_tab_c5a0945a[(uint32_t)(v15 >> 6) & 63]);
-        const double v18 = mathri_double(mathri_tab_70f67dfb[(uint32_t)v15 & 63]);
-        const double v19 = mathri_double(mathri_tab_0ede6b24[(uint32_t)v15 & 63]);
+        const double v16 = mathri_double(mathri_tab_15f6866a[(v15 >> 6) & 63]);
+        const double v17 = mathri_double(mathri_tab_c5a0945a[(v15 >> 6) & 63]);
+        const double v18 = mathri_double(mathri_tab_70f67dfb[v15 & 63]);
+        const double v19 = mathri_double(mathri_tab_0ede6b24[v15 & 63]);
         const double v20 = v16 * v18;
         const double v21 = __builtin_fma(v16, v18, -v20) + (v16 * v19 + v17 * v18);
         const double v22 = v14 * (0x1p-1 + v14 * (0x1.5555555555555p-3 + v14 * 0x1.5555555555555p-5));

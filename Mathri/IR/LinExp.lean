@@ -80,7 +80,8 @@ variable {ρ₀ : Env Γ₀} {vs : List (BitVec 64)} {a b : WE}
 
 end SemLemmas
 
-/-- The expression at depth `m` of a chain in `Γ`. -/
+/-- The expression at depth `m` of a chain in `Γ`. A selection on a comparison tests the
+comparison itself (`a < b ? x : y`). -/
 def exp (Γ : List Ty) (m : ℕ) : WE → Exp Γ .u64
   | .ref i => Lin.ref Γ m i
   | .inp k => wordAt Γ (m + k)
@@ -94,20 +95,64 @@ def exp (Γ : List Ty) (m : ℕ) : WE → Exp Γ .u64
   | .shl a s => .shl (a.exp Γ m) s
   | .shr a s => .shr (a.exp Γ m) s
   | .ltu a b => .ite (.ult (a.exp Γ m) (b.exp Γ m)) (.word 1) (.word 0)
+  | .sel (.ltu a b) x y => .ite (.ult (a.exp Γ m) (b.exp Γ m)) (x.exp Γ m) (y.exp Γ m)
   | .sel c a b => .ite (.ult (.word 0) (c.exp Γ m)) (a.exp Γ m) (b.exp Γ m)
   | .tab ws i => .table ws (.trunc (i.exp Γ m))
 
+theorem exp_sel {Γ : List Ty} {m : ℕ} (c x y : WE) (hc : ∀ a b, c ≠ .ltu a b) :
+    (WE.sel c x y).exp Γ m = .ite (.ult (.word 0) (c.exp Γ m)) (x.exp Γ m) (y.exp Γ m) := by
+  cases c <;> first | rfl | exact absurd rfl (hc _ _)
+
+theorem sel_eval (pool : Nat → FloatLib.Floats.Binary32) {ρ₀ : Env Γ₀} {m : ℕ} {Γ : List Ty}
+    {ρ : Env Γ} {vs : List (BitVec 64)} (c x y : WE) (hc' : (c.exp Γ m).evalP pool ρ = c.sem ρ₀ vs)
+    (hx : (x.exp Γ m).evalP pool ρ = x.sem ρ₀ vs) (hy : (y.exp Γ m).evalP pool ρ = y.sem ρ₀ vs)
+    (hc : ∀ a b, c ≠ .ltu a b) : ((WE.sel c x y).exp Γ m).evalP pool ρ = (WE.sel c x y).sem ρ₀ vs := by
+  rw [exp_sel c x y hc]
+  simp only [Exp.evalP, hc', hx, hy, sem, decide_eq_true_eq]
+  rfl
+
 theorem exp_eval (pool : Nat → FloatLib.Floats.Binary32) {ρ₀ : Env Γ₀} {m : ℕ} {Γ : List Ty}
-    {ρ : Env Γ} {vs : List (BitVec 64)} (h : Rel ρ₀ m ρ vs) (e : WE) :
-    (e.exp Γ m).evalP pool ρ = e.sem ρ₀ vs := by
-  induction e with
-  | ref i => exact ref_eval pool h i
-  | inp k => simp only [exp, sem, wordAt_eval, h.2.2]
-  | const w => rfl
-  | ltu a b iha ihb => simp [exp, sem, Exp.evalP, iha, ihb]
-  | sel c a b ihc iha ihb => simp [exp, sem, Exp.evalP, ihc, iha, ihb]
-  | tab ws i ih => simp only [exp, sem, Exp.evalP, ih]
-  | _ => simp_all only [exp, sem, Exp.evalP]
+    {ρ : Env Γ} {vs : List (BitVec 64)} (h : Rel ρ₀ m ρ vs) :
+    ∀ e : WE, (e.exp Γ m).evalP pool ρ = e.sem ρ₀ vs
+  | .ref i => ref_eval pool h i
+  | .inp k => by simp only [exp, sem, wordAt_eval, h.2.2]
+  | .const w => rfl
+  | .add a b | .sub a b | .mul a b | .and a b | .or a b | .xor a b => by
+      simp only [exp, sem, Exp.evalP, exp_eval pool h a, exp_eval pool h b]
+  | .shl a s | .shr a s => by simp only [exp, sem, Exp.evalP, exp_eval pool h a]
+  | .ltu a b => by
+      simp only [exp, sem, Exp.evalP, exp_eval pool h a, exp_eval pool h b, decide_eq_true_eq]
+  | .sel (.ltu a b) x y => by
+      simp only [exp, sem, Exp.evalP, exp_eval pool h a, exp_eval pool h b, exp_eval pool h x,
+        exp_eval pool h y]
+      by_cases hab : (sem ρ₀ vs a).toNat < (sem ρ₀ vs b).toNat <;> simp only [hab, decide_true, decide_false, ite_true, ite_false, Bool.false_eq_true] <;> rfl
+  | .sel (.ref i) x y =>
+      sel_eval pool (.ref i) x y (exp_eval pool h _) (exp_eval pool h x) (exp_eval pool h y) nofun
+  | .sel (.inp k) x y =>
+      sel_eval pool (.inp k) x y (exp_eval pool h _) (exp_eval pool h x) (exp_eval pool h y) nofun
+  | .sel (.const w) x y =>
+      sel_eval pool (.const w) x y (exp_eval pool h _) (exp_eval pool h x) (exp_eval pool h y) nofun
+  | .sel (.add p q) x y =>
+      sel_eval pool (.add p q) x y (exp_eval pool h _) (exp_eval pool h x) (exp_eval pool h y) nofun
+  | .sel (.sub p q) x y =>
+      sel_eval pool (.sub p q) x y (exp_eval pool h _) (exp_eval pool h x) (exp_eval pool h y) nofun
+  | .sel (.mul p q) x y =>
+      sel_eval pool (.mul p q) x y (exp_eval pool h _) (exp_eval pool h x) (exp_eval pool h y) nofun
+  | .sel (.and p q) x y =>
+      sel_eval pool (.and p q) x y (exp_eval pool h _) (exp_eval pool h x) (exp_eval pool h y) nofun
+  | .sel (.or p q) x y =>
+      sel_eval pool (.or p q) x y (exp_eval pool h _) (exp_eval pool h x) (exp_eval pool h y) nofun
+  | .sel (.xor p q) x y =>
+      sel_eval pool (.xor p q) x y (exp_eval pool h _) (exp_eval pool h x) (exp_eval pool h y) nofun
+  | .sel (.shl p s) x y =>
+      sel_eval pool (.shl p s) x y (exp_eval pool h _) (exp_eval pool h x) (exp_eval pool h y) nofun
+  | .sel (.shr p s) x y =>
+      sel_eval pool (.shr p s) x y (exp_eval pool h _) (exp_eval pool h x) (exp_eval pool h y) nofun
+  | .sel (.sel p q r) x y =>
+      sel_eval pool (.sel p q r) x y (exp_eval pool h _) (exp_eval pool h x) (exp_eval pool h y) nofun
+  | .sel (.tab ws p) x y =>
+      sel_eval pool (.tab ws p) x y (exp_eval pool h _) (exp_eval pool h x) (exp_eval pool h y) nofun
+  | .tab ws i => by simp only [exp, sem, Exp.evalP, exp_eval pool h i]
 
 end WE
 

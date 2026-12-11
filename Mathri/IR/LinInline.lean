@@ -106,6 +106,186 @@ def refs : WE → List ℕ
   | .shl a _ | .shr a _ | .tab _ a => a.refs
   | .sel c a b => c.refs ++ a.refs ++ b.refs
 
+/-! ### Simplification
+
+`norm` folds constants and drops the operations that leave a word as it is (`x + 0`, `x ^ 0`,
+`x << 0`, a selection on a constant, …), as a human writes the expression. -/
+
+/-- The constant an expression is, if it is one. -/
+def isC : WE → Option (BitVec 64)
+  | .const w => some w
+  | _ => none
+
+theorem isC_sem {e : WE} {w : BitVec 64} (h : e.isC = some w) (ρ₀ : Env Γ₀) (vs : List (BitVec 64)) :
+    e.sem ρ₀ vs = w := by
+  cases e <;> simp_all [isC, sem]
+
+/-- `a + b`. -/
+def addS (a b : WE) : WE :=
+  match a.isC, b.isC with
+  | some x, some y => .const (x + y)
+  | some x, none => if x = 0 then b else .add a b
+  | none, some y => if y = 0 then a else .add a b
+  | none, none => .add a b
+
+/-- `a - b`. -/
+def subS (a b : WE) : WE :=
+  match a.isC, b.isC with
+  | some x, some y => .const (x - y)
+  | _, some y => if y = 0 then a else .sub a b
+  | _, none => .sub a b
+
+/-- `a * b`. -/
+def mulS (a b : WE) : WE :=
+  match a.isC, b.isC with
+  | some x, some y => .const (x * y)
+  | some x, none => if x = 1 then b else .mul a b
+  | none, some y => if y = 1 then a else .mul a b
+  | none, none => .mul a b
+
+/-- `a & b`. -/
+def andS (a b : WE) : WE :=
+  match a.isC, b.isC with
+  | some x, some y => .const (x &&& y)
+  | _, _ => .and a b
+
+/-- `a | b`. -/
+def orS (a b : WE) : WE :=
+  match a.isC, b.isC with
+  | some x, some y => .const (x ||| y)
+  | some x, none => if x = 0 then b else .or a b
+  | none, some y => if y = 0 then a else .or a b
+  | none, none => .or a b
+
+/-- `a ^ b`. -/
+def xorS (a b : WE) : WE :=
+  match a.isC, b.isC with
+  | some x, some y => .const (x ^^^ y)
+  | some x, none => if x = 0 then b else .xor a b
+  | none, some y => if y = 0 then a else .xor a b
+  | none, none => .xor a b
+
+/-- `a << s`. -/
+def shlS (a : WE) (s : ℕ) : WE :=
+  match a.isC with
+  | some x => .const (x <<< s)
+  | none => if s = 0 then a else .shl a s
+
+/-- `a >> s`. -/
+def shrS (a : WE) (s : ℕ) : WE :=
+  match a.isC with
+  | some x => .const (x >>> s)
+  | none => if s = 0 then a else .shr a s
+
+/-- `a < b`. -/
+def ltuS (a b : WE) : WE :=
+  match a.isC, b.isC with
+  | some x, some y => .const (if x.toNat < y.toNat then 1 else 0)
+  | _, _ => .ltu a b
+
+/-- `c ? a : b`. -/
+def selS (c a b : WE) : WE :=
+  match c.isC with
+  | some z => if 0 < z.toNat then a else b
+  | none => .sel c a b
+
+/-- `ws[i]`. -/
+def tabS (ws : List (BitVec 64)) (i : WE) : WE :=
+  match i.isC with
+  | some x => .const (ws.getD ((x.setWidth 32).toNat % ws.length) 0)
+  | none => .tab ws i
+
+/-- The expression simplified, bottom up. -/
+def norm : WE → WE
+  | .ref i => .ref i
+  | .inp k => .inp k
+  | .const w => .const w
+  | .add a b => addS a.norm b.norm
+  | .sub a b => subS a.norm b.norm
+  | .mul a b => mulS a.norm b.norm
+  | .and a b => andS a.norm b.norm
+  | .or a b => orS a.norm b.norm
+  | .xor a b => xorS a.norm b.norm
+  | .shl a s => shlS a.norm s
+  | .shr a s => shrS a.norm s
+  | .ltu a b => ltuS a.norm b.norm
+  | .sel c a b => selS c.norm a.norm b.norm
+  | .tab ws i => tabS ws i.norm
+
+section NormSem
+
+variable {ρ₀ : Env Γ₀} {vs : List (BitVec 64)}
+
+/-- Close a goal about a simplifying constructor: each case of its `match` and `if`. -/
+local macro "norm_cases" : tactic =>
+  `(tactic| (repeat' split) <;> simp_all [isC_sem, sem])
+
+theorem addS_sem (a b : WE) : (addS a b).sem ρ₀ vs = a.sem ρ₀ vs + b.sem ρ₀ vs := by
+  unfold addS; norm_cases
+theorem subS_sem (a b : WE) : (subS a b).sem ρ₀ vs = a.sem ρ₀ vs - b.sem ρ₀ vs := by
+  unfold subS; norm_cases
+theorem mulS_sem (a b : WE) : (mulS a b).sem ρ₀ vs = a.sem ρ₀ vs * b.sem ρ₀ vs := by
+  unfold mulS; norm_cases
+theorem andS_sem (a b : WE) : (andS a b).sem ρ₀ vs = a.sem ρ₀ vs &&& b.sem ρ₀ vs := by
+  unfold andS; norm_cases
+theorem orS_sem (a b : WE) : (orS a b).sem ρ₀ vs = a.sem ρ₀ vs ||| b.sem ρ₀ vs := by
+  unfold orS; norm_cases
+theorem xorS_sem (a b : WE) : (xorS a b).sem ρ₀ vs = a.sem ρ₀ vs ^^^ b.sem ρ₀ vs := by
+  unfold xorS; norm_cases
+theorem shlS_sem (a : WE) (s : ℕ) : (shlS a s).sem ρ₀ vs = a.sem ρ₀ vs <<< s := by
+  unfold shlS; norm_cases
+theorem shrS_sem (a : WE) (s : ℕ) : (shrS a s).sem ρ₀ vs = a.sem ρ₀ vs >>> s := by
+  unfold shrS; norm_cases
+theorem ltuS_sem (a b : WE) : (ltuS a b).sem ρ₀ vs = (WE.ltu a b).sem ρ₀ vs := by
+  unfold ltuS; norm_cases
+theorem selS_sem (c a b : WE) : (selS c a b).sem ρ₀ vs = (WE.sel c a b).sem ρ₀ vs := by
+  unfold selS; norm_cases
+theorem tabS_sem (ws : List (BitVec 64)) (i : WE) : (tabS ws i).sem ρ₀ vs = (WE.tab ws i).sem ρ₀ vs := by
+  unfold tabS; norm_cases
+
+theorem norm_sem : ∀ e : WE, e.norm.sem ρ₀ vs = e.sem ρ₀ vs
+  | .ref _ | .inp _ | .const _ => rfl
+  | .add a b => by rw [norm, addS_sem, norm_sem a, norm_sem b]; rfl
+  | .sub a b => by rw [norm, subS_sem, norm_sem a, norm_sem b]; rfl
+  | .mul a b => by rw [norm, mulS_sem, norm_sem a, norm_sem b]; rfl
+  | .and a b => by rw [norm, andS_sem, norm_sem a, norm_sem b]; rfl
+  | .or a b => by rw [norm, orS_sem, norm_sem a, norm_sem b]; rfl
+  | .xor a b => by rw [norm, xorS_sem, norm_sem a, norm_sem b]; rfl
+  | .shl a s => by rw [norm, shlS_sem, norm_sem a]; rfl
+  | .shr a s => by rw [norm, shrS_sem, norm_sem a]; rfl
+  | .ltu a b => by rw [norm, ltuS_sem]; simp only [sem, norm_sem a, norm_sem b]
+  | .sel c a b => by rw [norm, selS_sem]; simp only [sem, norm_sem c, norm_sem a, norm_sem b]
+  | .tab ws i => by rw [norm, tabS_sem]; simp only [sem, norm_sem i]
+
+end NormSem
+
+/-- Close a goal about the references of a simplifying constructor. -/
+local macro "refs_cases" : tactic =>
+  `(tactic| (repeat' split) <;> first | trivial | assumption | exact ⟨‹_›, ‹_›⟩ | exact ⟨‹_›, ‹_›, ‹_›⟩)
+
+theorem norm_refsLt {m : ℕ} : ∀ {e : WE}, e.RefsLt m → e.norm.RefsLt m
+  | .ref _, h | .inp _, h | .const _, h => h
+  | .add a b, h => by
+      have := norm_refsLt (e := a) h.1; have := norm_refsLt (e := b) h.2; rw [norm]; unfold addS; refs_cases
+  | .sub a b, h => by
+      have := norm_refsLt (e := a) h.1; have := norm_refsLt (e := b) h.2; rw [norm]; unfold subS; refs_cases
+  | .mul a b, h => by
+      have := norm_refsLt (e := a) h.1; have := norm_refsLt (e := b) h.2; rw [norm]; unfold mulS; refs_cases
+  | .and a b, h => by
+      have := norm_refsLt (e := a) h.1; have := norm_refsLt (e := b) h.2; rw [norm]; unfold andS; refs_cases
+  | .or a b, h => by
+      have := norm_refsLt (e := a) h.1; have := norm_refsLt (e := b) h.2; rw [norm]; unfold orS; refs_cases
+  | .xor a b, h => by
+      have := norm_refsLt (e := a) h.1; have := norm_refsLt (e := b) h.2; rw [norm]; unfold xorS; refs_cases
+  | .ltu a b, h => by
+      have := norm_refsLt (e := a) h.1; have := norm_refsLt (e := b) h.2; rw [norm]; unfold ltuS; refs_cases
+  | .shl a _, h => by have := norm_refsLt (e := a) h; rw [norm]; unfold shlS; refs_cases
+  | .shr a _, h => by have := norm_refsLt (e := a) h; rw [norm]; unfold shrS; refs_cases
+  | .tab _ i, h => by have := norm_refsLt (e := i) h; rw [norm]; unfold tabS; refs_cases
+  | .sel c a b, h => by
+      have := norm_refsLt (e := c) h.1; have := norm_refsLt (e := a) h.2.1
+      have := norm_refsLt (e := b) h.2.2; rw [norm]; unfold selS; refs_cases
+
 end WE
 
 /-- An instruction as an expression. -/
@@ -154,8 +334,8 @@ def compileI {t : Ty} (pol : List Step → ℕ → WE → Bool) (inl : ℕ → W
     (Γ : List Ty) → (m n : ℕ) → (σ : ℕ → WE) → List Step → Exp Γ t
   | Γ, m, _, σ, [] => k Γ m σ
   | Γ, m, n, σ, .ins i :: p =>
-      if inl n (i.toWE.subst σ) then compileI pol inl k Γ m (n + 1) (upd σ n (i.toWE.subst σ)) p
-      else .let_ ((i.toWE.subst σ).exp Γ m)
+      if inl n (i.toWE.subst σ).norm then compileI pol inl k Γ m (n + 1) (upd σ n (i.toWE.subst σ).norm) p
+      else .let_ ((i.toWE.subst σ).norm.exp Γ m)
         (compileI pol inl k (.u64 :: Γ) (m + 1) (n + 1) (upd σ n (.ref m)) p)
   | Γ, m, n, σ, .call name hint body outs args :: p =>
       .unpack (.call name hint
@@ -182,17 +362,17 @@ theorem getD_snoc_ne {vs : List (BitVec 64)} {x : BitVec 64} {i : ℕ} (h : i �
 theorem inv_nil (ρ₀ : Env Γ₀) : Inv ρ₀ 0 0 (fun _ => .const 0) [] [] :=
   ⟨rfl, fun _ => trivial, fun _ => by simp [WE.sem]⟩
 
-/-- A word inlined: its expression joins `σ`. -/
+/-- A word inlined: its expression, simplified, joins `σ`. -/
 theorem inv_inl {ρ₀ : Env Γ₀} {m n : ℕ} {σ : ℕ → WE} {bs vs : List (BitVec 64)}
     (h : Inv ρ₀ m n σ bs vs) (e : WE) :
-    Inv ρ₀ m (n + 1) (upd σ n (e.subst σ)) bs (vs ++ [e.sem ρ₀ vs]) := by
+    Inv ρ₀ m (n + 1) (upd σ n (e.subst σ).norm) bs (vs ++ [e.sem ρ₀ vs]) := by
   obtain ⟨hl, hr, hs⟩ := h
   refine ⟨by simp [hl], fun i => ?_, fun i => ?_⟩
   · unfold upd; split
-    · exact WE.subst_refsLt hr e
+    · exact WE.norm_refsLt (WE.subst_refsLt hr e)
     · exact hr i
   · unfold upd; split
-    · subst i; rw [WE.subst_sem hs, ← hl]; simp
+    · subst i; rw [WE.norm_sem, WE.subst_sem hs, ← hl]; simp
     · rw [hs i, getD_snoc_ne (by omega)]
 
 /-- A word bound at level `m`. -/
@@ -269,7 +449,7 @@ theorem compileI_spec (pool : Nat → FloatLib.Floats.Binary32) (pol : List Step
         rw [Ins.toWE_sem] at hi'
         exact compileI_spec pool pol p ρ₀ Q inl k Γ m (n + 1) _ ρ bs _ hr hi' hk
       · simp only [Exp.evalP]
-        rw [WE.exp_eval pool hr, WE.subst_sem hi.2.2, Ins.toWE_sem]
+        rw [WE.exp_eval pool hr, WE.norm_sem, WE.subst_sem hi.2.2, Ins.toWE_sem]
         have hb : bs.length = m := hr.1
         exact compileI_spec pool pol p ρ₀ Q inl k _ (m + 1) (n + 1) _ _ _ _ (rel_cons hr _)
           (inv_bind hb hi _) hk

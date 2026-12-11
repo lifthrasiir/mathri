@@ -24,11 +24,11 @@ MATHRI_HIDDEN __attribute__((noinline, cold)) double mathri_c64_pix_tiny(uint64_
   const uint64_t v19 = (v11 >> 32) + (v14 >> 32) + (v15 & 0xffffffff) + (v18 >> 32);
   const uint64_t v20 = ((v18 & 0xffffffff) >> 29) + ((v19 & 0xffffffff) << 3) + (((v15 >> 32) + (v19 >> 32)) << 35);
   uint64_t v22;
-  if (0 < (v20 < UINT64_C(0x40000000000000) ? 1 : 0)) {
+  if (v20 < UINT64_C(0x40000000000000)) {
     v22 = ((v4 - 1) << 52) + ((v20 + 1) >> 1);
   } else {
     uint64_t v21;
-    if (0 < (v20 < UINT64_C(0x80000000000000) ? 1 : 0)) {
+    if (v20 < UINT64_C(0x80000000000000)) {
       v21 = (v4 << 52) + ((v20 + 2) >> 2);
     } else {
       v21 = ((v4 + 1) << 52) + ((v20 + 4) >> 3);
