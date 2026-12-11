@@ -136,6 +136,8 @@ def x86Regs (isa : Isa) (R : Nat) : String := Id.run do
       o := o ++ s!"{fn} {t} mr_andn_{e.n}_{R}({t} a, {t} b) \{ return ({t}){p}andnot_{si}(({I})b, ({I})a); }\n"
       o := o ++ s!"#define mr_shl_{e.n}_{R}(a, k) (({t}){p}slli_{s}(({I})(a), k))\n"
       o := o ++ s!"#define mr_shr_{e.n}_{R}(a, k) (({t}){p}srli_{s}(({I})(a), k))\n"
+      o := o ++ s!"{fn} {t} mr_shlv_{e.n}_{R}({t} a, {t} b) \{ return ({t}){p}sllv_{s}(({I})a, ({I})b); }\n"
+      o := o ++ s!"{fn} {t} mr_shrv_{e.n}_{R}({t} a, {t} b) \{ return ({t}){p}srlv_{s}(({I})a, ({I})b); }\n"
   -- comparisons, blends, lane tests
   let u32 := rt .u32 R
   let u64 := rt .u64 R
@@ -291,6 +293,10 @@ def neonRegs (isa : Isa) (R : Nat) : String := Id.run do
       o := o ++ s!"{fn} {t} mr_andn_{e.n}_{R}({t} a, {t} b) \{ return ({t})vbic{q}_{e.n}({A "a"}, {A "b"}); }\n"
       o := o ++ s!"#define mr_shl_{e.n}_{R}(a, k) (({t})vshl{q}_n_{e.n}(({N})(a), k))\n"
       o := o ++ s!"#define mr_shr_{e.n}_{R}(a, k) (({t})vshr{q}_n_{e.n}(({N})(a), k))\n"
+      -- by a vector: `vshl` shifts right by a negative amount
+      let S := s!"int{e.sz * 8}x{R / e.sz}_t"
+      o := o ++ s!"{fn} {t} mr_shlv_{e.n}_{R}({t} a, {t} b) \{ return ({t})vshl{q}_{e.n}({A "a"}, ({S})(b)); }\n"
+      o := o ++ s!"{fn} {t} mr_shrv_{e.n}_{R}({t} a, {t} b) \{ return ({t})vshl{q}_{e.n}({A "a"}, vneg{q}_s{e.sz * 8}(({S})(b))); }\n"
   if (regs isa .u32).contains R then
     let u := rt .u32 R
     let U := nt .u32 R
@@ -358,7 +364,8 @@ def typeLevel (isa : Isa) (L : Nat) : String := Id.run do
     let (R, P) := rep isa e L
     let t := vt e L
     let ops2 : List String := if e.isF then ["add", "sub", "mul", "div"]
-      else ["add", "sub", "mul", "and", "or", "xor"] ++ (if e == .u64 then ["mulw", "mulh"] else [])
+      else ["add", "sub", "mul", "and", "or", "xor", "shlv", "shrv"] ++
+        (if e == .u64 then ["mulw", "mulh"] else [])
     for n in ops2 do
       o := o ++ s!"{fn} {t} mv_{n}_{e.n}x{L}({t} a, {t} b) \{ {perReg t P fun i => s!"mr_{n}_{e.n}_{R}({reg P i "a"}, {reg P i "b"})"} }\n"
     if e.isF then

@@ -19,6 +19,7 @@ Every value of type `t` becomes a vector of the layer, `mv_f32xL`, `mv_f64xL`, `
 | `imul` of words   | `mulw` where both factors are below `2^32`, `mulh` where the first is (by `bound`), else `mul` |
 | `bits`, `ofBits`… | `bits`, `ofbits`: the same bits                                        |
 | `shl`, `shr`      | `shl`, `shr` by the constant                                           |
+| `shlv`, `shrv`    | `shlv`, `shrv` by the lanes of the amount, masked unless below the width |
 | `ult`, `lt`, `lt64` | `ult`, `lt`: a mask (of 64-bit lanes for 64-bit operands)           |
 | `zext`, `trunc`, `ext`, `rnd`, `cvt`, `cvt64` | `zext`, `trunc`, `ext`, `rnd`, `cvtf`, `cvtd` |
 | `table`           | `gather`: lane `k` reads entry `i[k] & (len - 1)` of the `static const` array (a 64-bit table whose entries fit in 32 bits is stored as 32-bit words and zero-extended) |
@@ -138,31 +139,8 @@ def named (L : Nat) (t : Ty) (x : String) : M (Array String × String) := do
     return (#[s!"const {mty L w} {v} = {x};"], v)
   return (#[s!"const {← vty L t} {v} = {x};"], v)
 
-/-- The bit length of a natural number. -/
-def bitLen (n : Nat) : Nat := if n = 0 then 0 else Nat.log2 n + 1
-
-/-- A bound on a word: its value is below `2 ^ b` (on every lane), from the operations (the names
-of `ns` by the bounds recorded for them, `St.bnd`). Only for choosing a cheaper operation that
-gives the same value (`mulw`), so a weak bound is safe: `b` is at most the width. -/
-partial def bound {Γ : List Ty} {t : Ty} : Exp Γ t → List (List String) → M Nat
-  | .var i, ns => do
-    let w := match t with | .bv n => n | _ => 64
-    match ns.getD (Var.idx i) [] with
-    | [v] => return min w (((← get).bnd.get? v).getD w)
-    | _ => return w
-  | @Exp.word _ n w, _ => return min n (bitLen w.toNat)
-  | @Exp.and _ n a b, ns => return min n (min (← bound a ns) (← bound b ns))
-  | @Exp.or _ n a b, ns => return min n (max (← bound a ns) (← bound b ns))
-  | @Exp.xor _ n a b, ns => return min n (max (← bound a ns) (← bound b ns))
-  | @Exp.iadd _ n a b, ns => return min n (max (← bound a ns) (← bound b ns) + 1)
-  | @Exp.imul _ n a b, ns => return min n ((← bound a ns) + (← bound b ns))
-  | @Exp.shl _ n a k, ns => return min n ((← bound a ns) + k)
-  | @Exp.shr _ n a k, ns => return min n ((← bound a ns) - k)
-  | .zext a, ns => return min 32 (← bound a ns)
-  | .trunc a, ns => return min 32 (← bound a ns)
-  | @Exp.table _ n ws _, _ => return min n (ws.foldl (fun m w => max m (bitLen w.toNat)) 0)
-  | @Exp.ite _ _ _ a b, ns => return max (← bound a ns) (← bound b ns)
-  | _, _ => return match t with | .bv n => n | _ => 64
+/-- `boundBy` on the vector printer's names. -/
+abbrev bound {Γ : List Ty} {t : Ty} (e : Exp Γ t) (ns : List (List String)) : M Nat := boundBy id e ns
 
 /-- Bounds on the components of a tuple, where it is written out (`tcons`); none otherwise. -/
 partial def tupBounds {Γ : List Ty} {t : Ty} : Exp Γ t → List (List String) → M (Array Nat)
@@ -171,10 +149,6 @@ partial def tupBounds {Γ : List Ty} {t : Ty} : Exp Γ t → List (List String) 
     | .tup (.bv _ :: _) => return #[← bound a ns] ++ (← tupBounds b ns)
     | _ => return #[]
   | _, _ => return #[]
-
-/-- Record a bound for a named word. -/
-def noteBound (v : String) (b : Nat) : M Unit :=
-  modify fun st => { st with bnd := st.bnd.insert v b }
 
 /-- `const T v = x;`, a mask converted to the layout recorded for `v`. -/
 def decl (L : Nat) (ty : Ty) (v x : String) : M String := do
@@ -266,6 +240,13 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
     if k ≥ n then throw s!"shift by {k} of a {n}-bit word"
     let (s1, a) ← one' a ns
     return (s1, [s!"{← op "shr" L (.bv n)}({a}, {k})"])
+  | @Exp.shlv _ n a k, ns => do
+    -- the amount modulo `n`: masked unless its bound puts it below `n`
+    let k : Exp Γ (.bv n) := if (← maxBy id k ns) < n then k else .and k (.word (BitVec.ofNat n (n - 1)))
+    bin "shlv" (.bv n) a k ns
+  | @Exp.shrv _ n a k, ns => do
+    let k : Exp Γ (.bv n) := if (← maxBy id k ns) < n then k else .and k (.word (BitVec.ofNat n (n - 1)))
+    bin "shrv" (.bv n) a k ns
   | @Exp.ult _ n a b, ns => do
     let (s1, r) ← bin "ult" (.bv n) a b ns
     if n = 64 then markW (r.headD "") 64
@@ -415,6 +396,7 @@ partial def expr (L : Nat) (act : Option String) {Γ : List Ty} {t : Ty} :
     let vs ← s.leaves.mapM fun _ => fresh
     if let [v] := vs then
       noteBound v (← bound e ns)
+      if s matches .bv _ then noteMax v (← maxBy id e ns)
       if s matches .bool then markW v (← mwidth e ns)
     let (s2, r) ← expr L act body (vs :: ns)
     let used := (← get).used
@@ -818,6 +800,9 @@ static inline __attribute__((unused, always_inline)) {t} mv_gather_u{w}x{L}(cons
         o := o ++ s!"{f} {t} mv_{n}_{e}x{L}({t} a, {t} b) \{ return a {opr} b; }\n"
       o := o ++ s!"{f} {t} mv_shl_{e}x{L}({t} a, int k) \{ return a << k; }\n"
       o := o ++ s!"{f} {t} mv_shr_{e}x{L}({t} a, int k) \{ return a >> k; }\n"
+      -- by the lanes of `k`, each below the width (`expr` masks it otherwise)
+      o := o ++ s!"{f} {t} mv_shlv_{e}x{L}({t} a, {t} k) \{ return a << k; }\n"
+      o := o ++ s!"{f} {t} mv_shrv_{e}x{L}({t} a, {t} k) \{ return a >> k; }\n"
     -- products where the printer's bounds put both factors (`mulw`) or the first (`mulh`) below 2^32
     o := o ++ s!"{f} mv_u64x{L} mv_mulw_u64x{L}(mv_u64x{L} a, mv_u64x{L} b) \{ return a * b; }\n"
     o := o ++ s!"{f} mv_u64x{L} mv_mulh_u64x{L}(mv_u64x{L} a, mv_u64x{L} b) \{ return a * b; }\n"

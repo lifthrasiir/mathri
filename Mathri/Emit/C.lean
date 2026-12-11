@@ -166,6 +166,8 @@ structure St where
   vk : Array (String × Array String) := #[]
   /-- The vector printer's bounds on its named words: the value is below `2 ^ b`. -/
   bnd : Std.HashMap String Nat := {}
+  /-- The largest values of the named words (`maxBy`). -/
+  vmax : Std.HashMap String Nat := {}
   /-- The vector printer's masks of 64-bit lanes (`mv_mdxL`), by name or expression; every other
   mask is of 32-bit lanes (`mv_mxL`). -/
   md : Std.HashSet String := {}
@@ -361,6 +363,84 @@ def shift (n : Nat) (o : String) (a : CE) (k : Nat) : M CE := do
   if o == ">>" && k < 32 && !a.typed then return binE o a { s := toString k } (typed := false)
   return binE o (typedAs n a) { s := toString k }
 
+/-- The bit length of a natural number. -/
+def bitLen (n : Nat) : Nat := if n = 0 then 0 else Nat.log2 n + 1
+
+/-- A bound on a word: its value is below `2 ^ b` (on every lane), from the operations (the names
+`nm x` of `ns` by the bounds recorded for them, `St.bnd`), at most the width. The vector printer
+chooses cheaper operations by it (`mulw`). -/
+partial def boundBy {α : Type} (nm : α → String) {Γ : List Ty} {t : Ty} :
+    Exp Γ t → List (List α) → M Nat
+  | .var i, ns => do
+    let w := match t with | .bv n => n | _ => 64
+    match ns.getD (Var.idx i) [] with
+    | [v] => return min w (((← get).bnd.get? (nm v)).getD w)
+    | _ => return w
+  | @Exp.word _ n w, _ => return min n (bitLen w.toNat)
+  | @Exp.and _ n a b, ns => return min n (min (← boundBy nm a ns) (← boundBy nm b ns))
+  | @Exp.or _ n a b, ns => return min n (max (← boundBy nm a ns) (← boundBy nm b ns))
+  | @Exp.xor _ n a b, ns => return min n (max (← boundBy nm a ns) (← boundBy nm b ns))
+  | @Exp.iadd _ n a b, ns => return min n (max (← boundBy nm a ns) (← boundBy nm b ns) + 1)
+  | @Exp.imul _ n a b, ns => return min n ((← boundBy nm a ns) + (← boundBy nm b ns))
+  | @Exp.shl _ n a k, ns => return min n ((← boundBy nm a ns) + k)
+  | @Exp.shr _ n a k, ns => return min n ((← boundBy nm a ns) - k)
+  | @Exp.shrv _ n a _, ns => return min n (← boundBy nm a ns)
+  | .zext a, ns => return min 32 (← boundBy nm a ns)
+  | .trunc a, ns => return min 32 (← boundBy nm a ns)
+  | @Exp.table _ n ws _, _ => return min n (ws.foldl (fun m w => max m (bitLen w.toNat)) 0)
+  | @Exp.ite _ _ _ a b, ns => return max (← boundBy nm a ns) (← boundBy nm b ns)
+  | _, _ => return match t with | .bv n => n | _ => 64
+
+/-- Record a bound for a named word. -/
+def noteBound (v : String) (b : Nat) : M Unit :=
+  modify fun st => { st with bnd := st.bnd.insert v b }
+
+/-- The value of a constant word. -/
+def wordVal? {Γ : List Ty} {t : Ty} : Exp Γ t → Option Nat
+  | .word w => some w.toNat
+  | _ => none
+
+/-- The largest value a word takes (on every lane), from the operations (the names `nm x` of `ns`
+by the values recorded for them, `St.vmax`), at most `2^n - 1`. A shift by a word below the width
+needs no mask. -/
+partial def maxBy {α : Type} (nm : α → String) {Γ : List Ty} {t : Ty} :
+    Exp Γ t → List (List α) → M Nat
+  | .var i, ns => do
+    let top := match t with | .bv n => 2 ^ n - 1 | _ => 0
+    match ns.getD (Var.idx i) [] with
+    | [v] => return min top (((← get).vmax.get? (nm v)).getD top)
+    | _ => return top
+  | .word w, _ => return w.toNat
+  | .and a b, ns => return min (← maxBy nm a ns) (← maxBy nm b ns)
+  | .or a b, ns | .xor a b, ns => return 2 ^ bitLen (max (← maxBy nm a ns) (← maxBy nm b ns)) - 1
+  | @Exp.iadd _ n a b, ns => return min (2 ^ n - 1) ((← maxBy nm a ns) + (← maxBy nm b ns))
+  | @Exp.isub _ n a b, ns => do
+    -- `c - b` with `b ≤ c` does not wrap
+    match wordVal? a with
+    | some c => return if (← maxBy nm b ns) ≤ c then c else 2 ^ n - 1
+    | none => return 2 ^ n - 1
+  | @Exp.imul _ n a b, ns => return min (2 ^ n - 1) ((← maxBy nm a ns) * (← maxBy nm b ns))
+  | @Exp.shl _ n a k, ns => return min (2 ^ n - 1) ((← maxBy nm a ns) * 2 ^ k)
+  | .shr a k, ns => return (← maxBy nm a ns) / 2 ^ k
+  | .shrv a _, ns => maxBy nm a ns
+  | .zext a, ns => maxBy nm a ns
+  | .trunc a, ns => return min (2 ^ 32 - 1) (← maxBy nm a ns)
+  | .table ws _, _ => return ws.foldl (fun m w => max m w.toNat) 0
+  | .ite _ a b, ns => return max (← maxBy nm a ns) (← maxBy nm b ns)
+  | _, _ => return match t with | .bv n => 2 ^ n - 1 | _ => 0
+
+/-- Record the largest value of a named word. -/
+def noteMax (v : String) (m : Nat) : M Unit :=
+  modify fun st => { st with vmax := st.vmax.insert v m }
+
+/-- A shift of a word of `n` bits by the word `k`, modulo `n`: `k` goes unmasked when its largest
+value `m` (`maxBy`) is below `n`. -/
+def shiftV (n : Nat) (o : String) (a k : CE) (m : Nat) : M CE := do
+  liftM (m := Except String) (wordC n)
+  if n &&& (n - 1) ≠ 0 then throw s!"variable shift of a {n}-bit word"
+  let k := if m < n then k else binE "&" k { s := toString (n - 1), typed := false, lit := some (n - 1) } (typed := k.typed)
+  return binE o (typedAs n a) k
+
 def indent (xs : Array String) : Array String := xs.map ("  " ++ ·)
 
 /-- Whether the variable `n` (de Bruijn) occurs in the expression. -/
@@ -368,8 +448,8 @@ def uses {Γ : List Ty} {t : Ty} : Exp Γ t → Nat → Bool
   | .var i, n => Var.idx i == n
   | .f32 _, _ | .word _, _ | .f64 _, _ => false
   | .add a b, n | .sub a b, n | .mul a b, n | .div a b, n | .xor a b, n | .and a b, n | .or a b, n
-  | .iadd a b, n | .isub a b, n | .imul a b, n | .ult a b, n | .lt a b, n | .lt64 a b, n
-  | .add64 a b, n | .sub64 a b, n | .mul64 a b, n | .div64 a b, n => uses a n || uses b n
+  | .iadd a b, n | .isub a b, n | .imul a b, n | .shlv a b, n | .shrv a b, n | .ult a b, n
+  | .lt a b, n | .lt64 a b, n | .add64 a b, n | .sub64 a b, n | .mul64 a b, n | .div64 a b, n => uses a n || uses b n
   | .fma a b c, n | .fma64 a b c, n | .ite a b c, n => uses a n || uses b n || uses c n
   | .neg a, n | .abs a, n | .bits a, n | .ofBits a, n | .shl a _, n | .shr a _, n | .zext a, n
   | .trunc a, n | .table _ a, n | .cvt a, n | .ext a, n | .rnd a, n | .bits64 a, n
@@ -617,6 +697,16 @@ def exprE (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List CE) �
     let (s1, a) ← exprE none a ns
     let a ← one a
     return (s1, [← shift n ">>" a k])
+  | @Exp.shlv _ n a k, ns => do
+    let (s1, a) ← exprE none a ns
+    let a ← one a
+    let (s2, k') ← exprE none k ns
+    return (s1 ++ s2, [← shiftV n "<<" a (← one k') (← maxBy (·.s) k ns)])
+  | @Exp.shrv _ n a k, ns => do
+    let (s1, a) ← exprE none a ns
+    let a ← one a
+    let (s2, k') ← exprE none k ns
+    return (s1 ++ s2, [← shiftV n ">>" a (← one k') (← maxBy (·.s) k ns)])
   | .zext a, ns => do
     -- the 32-bit word's value, in its own type (`CE.typed`)
     let (s1, a) ← exprE none a ns
@@ -667,6 +757,7 @@ def exprE (mode : Mode) {Γ : List Ty} {t : Ty} : Exp Γ t → List (List CE) �
     -- A binding the body does not read is dropped below, once the body is printed: testing first
     -- with `uses` costs a walk of the body at every `let`, quadratic in a long program.
     let vs ← s.leaves.mapM fun _ => fresh
+    if let (.bv _, [v]) := (s, vs) then noteMax v (← maxBy (·.s) e ns)
     let (s2, r) ← finE mode (← exprE mode body (vs.map ({ s := · }) :: ns))
     let used := (← get).used
     if !vs.any used.contains then return (s2, r)

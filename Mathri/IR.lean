@@ -21,6 +21,7 @@ What the printer must keep in step with `eval` (the C side of each node):
 | `word w`  | the constant `w : BitVec n`          | an unsigned literal                               |
 | `xor` …   | `BitVec n` operations, modulo `2^n`  | the same operators on `uint{n}_t`                 |
 | `shl` …   | shift by a constant below `n`        | `<<`, `>>` on `uint{n}_t`                         |
+| `shlv` …  | shift by a word, modulo `n`          | `<<`, `>>` on `uint{n}_t`, the amount masked unless below `n` by its operations |
 | `ult`     | unsigned `<` on `BitVec n`           | `<` on `uint{n}_t`                                |
 | `zext`    | `BitVec 32` to `BitVec 64`, zero-extended | a cast to `uint64_t`                         |
 | `trunc`   | the low 32 bits of a `BitVec 64`     | a cast to `uint32_t`                              |
@@ -177,6 +178,10 @@ inductive Exp : List Ty → Ty → Type where
   | shl {Γ : List Ty} {n : Nat} (a : Exp Γ (.bv n)) (s : Nat) : Exp Γ (.bv n)
   /-- Logical shift right by a constant amount (the printer requires it below `n`). -/
   | shr {Γ : List Ty} {n : Nat} (a : Exp Γ (.bv n)) (s : Nat) : Exp Γ (.bv n)
+  /-- Shift left by the word `s`, modulo `n`. -/
+  | shlv {Γ : List Ty} {n : Nat} (a s : Exp Γ (.bv n)) : Exp Γ (.bv n)
+  /-- Logical shift right by the word `s`, modulo `n`. -/
+  | shrv {Γ : List Ty} {n : Nat} (a s : Exp Γ (.bv n)) : Exp Γ (.bv n)
   | ult {Γ : List Ty} {n : Nat} (a b : Exp Γ (.bv n)) : Exp Γ .bool
   | zext {Γ : List Ty} (a : Exp Γ .u32) : Exp Γ .u64
   | trunc {Γ : List Ty} (a : Exp Γ .u64) : Exp Γ .u32
@@ -248,8 +253,8 @@ def Exp.hasFma {Γ : List Ty} {t : Ty} : Exp Γ t → Bool
   | .fma _ _ _ | .fma64 _ _ _ => true
   | .var _ | .f32 _ | .word _ | .f64 _ | .tnil => false
   | .add a b | .sub a b | .mul a b | .div a b | .xor a b | .and a b | .or a b | .iadd a b | .isub a b
-  | .imul a b | .ult a b | .lt a b | .lt64 a b | .add64 a b | .sub64 a b | .mul64 a b | .div64 a b | .tcons a b
-  | .let_ a b | .unpack a b | .call _ _ a b => a.hasFma || b.hasFma
+  | .imul a b | .shlv a b | .shrv a b | .ult a b | .lt a b | .lt64 a b | .add64 a b | .sub64 a b
+  | .mul64 a b | .div64 a b | .tcons a b | .let_ a b | .unpack a b | .call _ _ a b => a.hasFma || b.hasFma
   | .ite c a b => c.hasFma || a.hasFma || b.hasFma
   | .neg a | .abs a | .bits a | .ofBits a | .shl a _ | .shr a _ | .zext a | .trunc a | .table _ a
   | .cvt a | .ext a | .rnd a | .bits64 a | .ofBits64 a | .cvt64 a | .neg64 a | .sqrt a
@@ -260,8 +265,8 @@ def Exp.hasFail {Γ : List Ty} {t : Ty} : Exp Γ t → Bool
   | .fail _ => true
   | .var _ | .f32 _ | .word _ | .f64 _ | .tnil => false
   | .add a b | .sub a b | .mul a b | .div a b | .xor a b | .and a b | .or a b | .iadd a b | .isub a b
-  | .imul a b | .ult a b | .lt a b | .lt64 a b | .add64 a b | .sub64 a b | .mul64 a b | .div64 a b | .tcons a b
-  | .let_ a b | .unpack a b | .call _ _ a b => a.hasFail || b.hasFail
+  | .imul a b | .shlv a b | .shrv a b | .ult a b | .lt a b | .lt64 a b | .add64 a b | .sub64 a b
+  | .mul64 a b | .div64 a b | .tcons a b | .let_ a b | .unpack a b | .call _ _ a b => a.hasFail || b.hasFail
   | .fma a b c | .fma64 a b c | .ite a b c => a.hasFail || b.hasFail || c.hasFail
   | .neg a | .abs a | .bits a | .ofBits a | .shl a _ | .shr a _ | .zext a | .trunc a | .table _ a
   | .cvt a | .ext a | .rnd a | .bits64 a | .ofBits64 a | .cvt64 a | .neg64 a | .sqrt a
@@ -303,6 +308,8 @@ def Exp.evalP (pool : Nat → Binary32) {Γ : List Ty} {t : Ty} : Exp Γ t → E
   | .imul a b, ρ => a.evalP pool ρ * b.evalP pool ρ
   | .shl a s, ρ => a.evalP pool ρ <<< s
   | .shr a s, ρ => a.evalP pool ρ >>> s
+  | @Exp.shlv _ n a s, ρ => a.evalP pool ρ <<< ((s.evalP pool ρ : BitVec n).toNat % n)
+  | @Exp.shrv _ n a s, ρ => a.evalP pool ρ >>> ((s.evalP pool ρ : BitVec n).toNat % n)
   | .ult a b, ρ => decide ((a.evalP pool ρ).toNat < (b.evalP pool ρ).toNat)
   | .zext a, ρ => (a.evalP pool ρ : BitVec 32).setWidth 64
   | .trunc a, ρ => (a.evalP pool ρ : BitVec 64).setWidth 32
@@ -350,8 +357,8 @@ def Exp.failsP (pool : Nat → Binary32) {Γ : List Ty} {t : Ty} : Exp Γ t → 
   | .fail _, _ => true
   | .var _, _ | .f32 _, _ | .word _, _ | .f64 _, _ | .tnil, _ => false
   | .add a b, ρ | .sub a b, ρ | .mul a b, ρ | .div a b, ρ | .xor a b, ρ | .and a b, ρ | .or a b, ρ
-  | .iadd a b, ρ | .isub a b, ρ | .imul a b, ρ | .ult a b, ρ | .lt a b, ρ | .lt64 a b, ρ
-  | .add64 a b, ρ | .sub64 a b, ρ | .mul64 a b, ρ | .div64 a b, ρ | .tcons a b, ρ =>
+  | .iadd a b, ρ | .isub a b, ρ | .imul a b, ρ | .shlv a b, ρ | .shrv a b, ρ | .ult a b, ρ
+  | .lt a b, ρ | .lt64 a b, ρ | .add64 a b, ρ | .sub64 a b, ρ | .mul64 a b, ρ | .div64 a b, ρ | .tcons a b, ρ =>
       a.failsP pool ρ || b.failsP pool ρ
   | .fma a b c, ρ | .fma64 a b c, ρ => a.failsP pool ρ || b.failsP pool ρ || c.failsP pool ρ
   | .ite c a b, ρ => c.failsP pool ρ || (if c.evalP pool ρ then a.failsP pool ρ else b.failsP pool ρ)

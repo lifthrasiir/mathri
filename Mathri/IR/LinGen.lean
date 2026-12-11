@@ -243,6 +243,12 @@ theorem sem_shr (hx : Has vs i x) (s : ℕ) : (Ins.shr i s).sem ρ₀ vs = x >>>
   simp only [Ins.sem]; rw [hx.2]
 theorem sem_shl (hx : Has vs i x) (s : ℕ) : (Ins.shl i s).sem ρ₀ vs = x <<< s := by
   simp only [Ins.sem]; rw [hx.2]
+theorem sem_shrv (hx : Has vs i x) (hy : Has vs j y) :
+    (Ins.shrv i j).sem ρ₀ vs = x >>> (y.toNat % 64) := by
+  simp only [Ins.sem]; rw [hx.2, hy.2]
+theorem sem_shlv (hx : Has vs i x) (hy : Has vs j y) :
+    (Ins.shlv i j).sem ρ₀ vs = x <<< (y.toNat % 64) := by
+  simp only [Ins.sem]; rw [hx.2, hy.2]
 theorem sem_xor (hx : Has vs i x) (hy : Has vs j y) : (Ins.xor i j).sem ρ₀ vs = x ^^^ y := by
   simp only [Ins.sem]; rw [hx.2, hy.2]
 theorem sem_ltu (hx : Has vs i x) (hy : Has vs j y) :

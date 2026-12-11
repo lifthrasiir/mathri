@@ -26,8 +26,8 @@ namespace WE
 def RefsLt (m : ℕ) : WE → Prop
   | .ref i => i < m
   | .inp _ | .const _ => True
-  | .add a b | .sub a b | .mul a b | .and a b | .or a b | .xor a b | .ltu a b =>
-      a.RefsLt m ∧ b.RefsLt m
+  | .add a b | .sub a b | .mul a b | .and a b | .or a b | .xor a b | .shlv a b | .shrv a b
+  | .ltu a b => a.RefsLt m ∧ b.RefsLt m
   | .shl a _ | .shr a _ | .tab _ a => a.RefsLt m
   | .sel c a b => c.RefsLt m ∧ a.RefsLt m ∧ b.RefsLt m
 
@@ -44,7 +44,8 @@ theorem sem_append (ρ₀ : Env Γ₀) {bs : List (BitVec 64)} (ws : List (BitVe
     ∀ {e : WE}, e.RefsLt bs.length → e.sem ρ₀ (bs ++ ws) = e.sem ρ₀ bs
   | .ref _, h => List.getD_append _ _ _ _ h
   | .inp _, _ | .const _, _ => rfl
-  | .add a b, h | .sub a b, h | .mul a b, h | .and a b, h | .or a b, h | .xor a b, h => by
+  | .add a b, h | .sub a b, h | .mul a b, h | .and a b, h | .or a b, h | .xor a b, h
+  | .shlv a b, h | .shrv a b, h => by
       simp only [sem, sem_append ρ₀ ws h.1, sem_append ρ₀ ws h.2]
   | .ltu a b, h => by simp only [sem, sem_append ρ₀ ws h.1, sem_append ρ₀ ws h.2]
   | .shl a _, h | .shr a _, h => by simp only [sem, sem_append ρ₀ ws (e := a) h]
@@ -65,6 +66,8 @@ def subst (σ : ℕ → WE) : WE → WE
   | .xor a b => .xor (a.subst σ) (b.subst σ)
   | .shl a s => .shl (a.subst σ) s
   | .shr a s => .shr (a.subst σ) s
+  | .shlv a b => .shlv (a.subst σ) (b.subst σ)
+  | .shrv a b => .shrv (a.subst σ) (b.subst σ)
   | .ltu a b => .ltu (a.subst σ) (b.subst σ)
   | .sel c a b => .sel (c.subst σ) (a.subst σ) (b.subst σ)
   | .tab ws i => .tab ws (i.subst σ)
@@ -72,8 +75,8 @@ def subst (σ : ℕ → WE) : WE → WE
 theorem subst_refsLt {σ : ℕ → WE} {m : ℕ} (hσ : ∀ i, (σ i).RefsLt m) : ∀ e : WE, (e.subst σ).RefsLt m
   | .ref i => hσ i
   | .inp _ | .const _ => trivial
-  | .add a b | .sub a b | .mul a b | .and a b | .or a b | .xor a b | .ltu a b =>
-      ⟨subst_refsLt hσ a, subst_refsLt hσ b⟩
+  | .add a b | .sub a b | .mul a b | .and a b | .or a b | .xor a b | .shlv a b | .shrv a b
+  | .ltu a b => ⟨subst_refsLt hσ a, subst_refsLt hσ b⟩
   | .shl a _ | .shr a _ | .tab _ a => subst_refsLt hσ a
   | .sel c a b => ⟨subst_refsLt hσ c, subst_refsLt hσ a, subst_refsLt hσ b⟩
 
@@ -81,8 +84,8 @@ theorem subst_sem {ρ₀ : Env Γ₀} {σ : ℕ → WE} {bs vs : List (BitVec 64
     (hσ : ∀ i, (σ i).sem ρ₀ bs = vs.getD i 0) : ∀ e : WE, (e.subst σ).sem ρ₀ bs = e.sem ρ₀ vs
   | .ref i => hσ i
   | .inp _ | .const _ => rfl
-  | .add a b | .sub a b | .mul a b | .and a b | .or a b | .xor a b | .ltu a b => by
-      simp only [subst, sem, subst_sem hσ a, subst_sem hσ b]
+  | .add a b | .sub a b | .mul a b | .and a b | .or a b | .xor a b | .shlv a b | .shrv a b
+  | .ltu a b => by simp only [subst, sem, subst_sem hσ a, subst_sem hσ b]
   | .shl a _ | .shr a _ | .tab _ a => by simp only [subst, sem, subst_sem hσ a]
   | .sel c a b => by simp only [subst, sem, subst_sem hσ c, subst_sem hσ a, subst_sem hσ b]
 
@@ -94,7 +97,8 @@ def leaf : WE → Bool
 /-- The number of nodes. -/
 def size : WE → ℕ
   | .ref _ | .inp _ | .const _ => 1
-  | .add a b | .sub a b | .mul a b | .and a b | .or a b | .xor a b | .ltu a b => a.size + b.size + 1
+  | .add a b | .sub a b | .mul a b | .and a b | .or a b | .xor a b | .shlv a b | .shrv a b
+  | .ltu a b => a.size + b.size + 1
   | .shl a _ | .shr a _ | .tab _ a => a.size + 1
   | .sel c a b => c.size + a.size + b.size + 1
 
@@ -102,7 +106,8 @@ def size : WE → ℕ
 def refs : WE → List ℕ
   | .ref i => [i]
   | .inp _ | .const _ => []
-  | .add a b | .sub a b | .mul a b | .and a b | .or a b | .xor a b | .ltu a b => a.refs ++ b.refs
+  | .add a b | .sub a b | .mul a b | .and a b | .or a b | .xor a b | .shlv a b | .shrv a b
+  | .ltu a b => a.refs ++ b.refs
   | .shl a _ | .shr a _ | .tab _ a => a.refs
   | .sel c a b => c.refs ++ a.refs ++ b.refs
 
@@ -177,6 +182,18 @@ def shrS (a : WE) (s : ℕ) : WE :=
   | some x => .const (x >>> s)
   | none => if s = 0 then a else .shr a s
 
+/-- `a << b`: by a constant, a constant shift. -/
+def shlvS (a b : WE) : WE :=
+  match b.isC with
+  | some y => shlS a (y.toNat % 64)
+  | none => .shlv a b
+
+/-- `a >> b`: by a constant, a constant shift. -/
+def shrvS (a b : WE) : WE :=
+  match b.isC with
+  | some y => shrS a (y.toNat % 64)
+  | none => .shrv a b
+
 /-- `a < b`. -/
 def ltuS (a b : WE) : WE :=
   match a.isC, b.isC with
@@ -208,6 +225,8 @@ def norm : WE → WE
   | .xor a b => xorS a.norm b.norm
   | .shl a s => shlS a.norm s
   | .shr a s => shrS a.norm s
+  | .shlv a b => shlvS a.norm b.norm
+  | .shrv a b => shrvS a.norm b.norm
   | .ltu a b => ltuS a.norm b.norm
   | .sel c a b => selS c.norm a.norm b.norm
   | .tab ws i => tabS ws i.norm
@@ -236,6 +255,10 @@ theorem shlS_sem (a : WE) (s : ℕ) : (shlS a s).sem ρ₀ vs = a.sem ρ₀ vs <
   unfold shlS; norm_cases
 theorem shrS_sem (a : WE) (s : ℕ) : (shrS a s).sem ρ₀ vs = a.sem ρ₀ vs >>> s := by
   unfold shrS; norm_cases
+theorem shlvS_sem (a b : WE) : (shlvS a b).sem ρ₀ vs = (WE.shlv a b).sem ρ₀ vs := by
+  unfold shlvS; split <;> simp_all [isC_sem, sem, shlS_sem]
+theorem shrvS_sem (a b : WE) : (shrvS a b).sem ρ₀ vs = (WE.shrv a b).sem ρ₀ vs := by
+  unfold shrvS; split <;> simp_all [isC_sem, sem, shrS_sem]
 theorem ltuS_sem (a b : WE) : (ltuS a b).sem ρ₀ vs = (WE.ltu a b).sem ρ₀ vs := by
   unfold ltuS; norm_cases
 theorem selS_sem (c a b : WE) : (selS c a b).sem ρ₀ vs = (WE.sel c a b).sem ρ₀ vs := by
@@ -253,6 +276,8 @@ theorem norm_sem : ∀ e : WE, e.norm.sem ρ₀ vs = e.sem ρ₀ vs
   | .xor a b => by rw [norm, xorS_sem, norm_sem a, norm_sem b]; rfl
   | .shl a s => by rw [norm, shlS_sem, norm_sem a]; rfl
   | .shr a s => by rw [norm, shrS_sem, norm_sem a]; rfl
+  | .shlv a b => by rw [norm, shlvS_sem]; simp only [sem, norm_sem a, norm_sem b]
+  | .shrv a b => by rw [norm, shrvS_sem]; simp only [sem, norm_sem a, norm_sem b]
   | .ltu a b => by rw [norm, ltuS_sem]; simp only [sem, norm_sem a, norm_sem b]
   | .sel c a b => by rw [norm, selS_sem]; simp only [sem, norm_sem c, norm_sem a, norm_sem b]
   | .tab ws i => by rw [norm, tabS_sem]; simp only [sem, norm_sem i]
@@ -279,6 +304,12 @@ theorem norm_refsLt {m : ℕ} : ∀ {e : WE}, e.RefsLt m → e.norm.RefsLt m
       have := norm_refsLt (e := a) h.1; have := norm_refsLt (e := b) h.2; rw [norm]; unfold xorS; refs_cases
   | .ltu a b, h => by
       have := norm_refsLt (e := a) h.1; have := norm_refsLt (e := b) h.2; rw [norm]; unfold ltuS; refs_cases
+  | .shlv a b, h => by
+      have := norm_refsLt (e := a) h.1; have := norm_refsLt (e := b) h.2; rw [norm]
+      unfold shlvS shlS; refs_cases
+  | .shrv a b, h => by
+      have := norm_refsLt (e := a) h.1; have := norm_refsLt (e := b) h.2; rw [norm]
+      unfold shrvS shrS; refs_cases
   | .shl a _, h => by have := norm_refsLt (e := a) h; rw [norm]; unfold shlS; refs_cases
   | .shr a _, h => by have := norm_refsLt (e := a) h; rw [norm]; unfold shrS; refs_cases
   | .tab _ i, h => by have := norm_refsLt (e := i) h; rw [norm]; unfold tabS; refs_cases
@@ -299,6 +330,8 @@ def Ins.toWE : Ins → WE
   | .xor i j => .xor (.ref i) (.ref j)
   | .shl i s => .shl (.ref i) s
   | .shr i s => .shr (.ref i) s
+  | .shlv i j => .shlv (.ref i) (.ref j)
+  | .shrv i j => .shrv (.ref i) (.ref j)
   | .ltu i j => .ltu (.ref i) (.ref j)
   | .sel c i j => .sel (.ref c) (.ref i) (.ref j)
   | .tab ws i => .tab ws (.ref i)

@@ -33,6 +33,10 @@ inductive Ins where
   | xor (i j : ℕ)
   | shl (i s : ℕ)
   | shr (i s : ℕ)
+  /-- `wᵢ` shifted left by `wⱼ mod 64`. -/
+  | shlv (i j : ℕ)
+  /-- `wᵢ` shifted right by `wⱼ mod 64`. -/
+  | shrv (i j : ℕ)
   /-- `1` if `wᵢ < wⱼ`, else `0`. -/
   | ltu (i j : ℕ)
   /-- `wᵢ` if `w_c ≠ 0`, else `wⱼ`. -/
@@ -66,6 +70,8 @@ def Ins.sem (ρ₀ : Env Γ₀) (vs : List (BitVec 64)) : Ins → BitVec 64
   | .xor i j => vs.getD i 0 ^^^ vs.getD j 0
   | .shl i s => vs.getD i 0 <<< s
   | .shr i s => vs.getD i 0 >>> s
+  | .shlv i j => vs.getD i 0 <<< ((vs.getD j 0).toNat % 64)
+  | .shrv i j => vs.getD i 0 >>> ((vs.getD j 0).toNat % 64)
   | .ltu i j => if (vs.getD i 0).toNat < (vs.getD j 0).toNat then 1 else 0
   | .sel c i j => if 0 < (vs.getD c 0).toNat then vs.getD i 0 else vs.getD j 0
   | .tab ws i => ws.getD (((vs.getD i 0).setWidth 32).toNat % ws.length) 0

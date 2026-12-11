@@ -27,6 +27,10 @@ inductive WE where
   | xor (a b : WE)
   | shl (a : WE) (s : ℕ)
   | shr (a : WE) (s : ℕ)
+  /-- `a` shifted left by `b mod 64`. -/
+  | shlv (a b : WE)
+  /-- `a` shifted right by `b mod 64`. -/
+  | shrv (a b : WE)
   /-- `1` if `a < b`, else `0`. -/
   | ltu (a b : WE)
   /-- `a` if `c ≠ 0`, else `b`. -/
@@ -60,6 +64,8 @@ def sem (ρ₀ : Env Γ₀) (vs : List (BitVec 64)) : WE → BitVec 64
   | .xor a b => a.sem ρ₀ vs ^^^ b.sem ρ₀ vs
   | .shl a s => a.sem ρ₀ vs <<< s
   | .shr a s => a.sem ρ₀ vs >>> s
+  | .shlv a b => a.sem ρ₀ vs <<< ((b.sem ρ₀ vs).toNat % 64)
+  | .shrv a b => a.sem ρ₀ vs >>> ((b.sem ρ₀ vs).toNat % 64)
   | .ltu a b => if (a.sem ρ₀ vs).toNat < (b.sem ρ₀ vs).toNat then 1 else 0
   | .sel c a b => if 0 < (c.sem ρ₀ vs).toNat then a.sem ρ₀ vs else b.sem ρ₀ vs
   | .tab ws i => ws.getD (((i.sem ρ₀ vs).setWidth 32).toNat % ws.length) 0
@@ -94,6 +100,8 @@ def exp (Γ : List Ty) (m : ℕ) : WE → Exp Γ .u64
   | .xor a b => .xor (a.exp Γ m) (b.exp Γ m)
   | .shl a s => .shl (a.exp Γ m) s
   | .shr a s => .shr (a.exp Γ m) s
+  | .shlv a b => .shlv (a.exp Γ m) (b.exp Γ m)
+  | .shrv a b => .shrv (a.exp Γ m) (b.exp Γ m)
   | .ltu a b => .ite (.ult (a.exp Γ m) (b.exp Γ m)) (.word 1) (.word 0)
   | .sel (.ltu a b) x y => .ite (.ult (a.exp Γ m) (b.exp Γ m)) (x.exp Γ m) (y.exp Γ m)
   | .sel c a b => .ite (.ult (.word 0) (c.exp Γ m)) (a.exp Γ m) (b.exp Γ m)
@@ -117,7 +125,7 @@ theorem exp_eval (pool : Nat → FloatLib.Floats.Binary32) {ρ₀ : Env Γ₀} {
   | .ref i => ref_eval pool h i
   | .inp k => by simp only [exp, sem, wordAt_eval, h.2.2]
   | .const w => rfl
-  | .add a b | .sub a b | .mul a b | .and a b | .or a b | .xor a b => by
+  | .add a b | .sub a b | .mul a b | .and a b | .or a b | .xor a b | .shlv a b | .shrv a b => by
       simp only [exp, sem, Exp.evalP, exp_eval pool h a, exp_eval pool h b]
   | .shl a s | .shr a s => by simp only [exp, sem, Exp.evalP, exp_eval pool h a]
   | .ltu a b => by
@@ -148,6 +156,10 @@ theorem exp_eval (pool : Nat → FloatLib.Floats.Binary32) {ρ₀ : Env Γ₀} {
       sel_eval pool (.shl p s) x y (exp_eval pool h _) (exp_eval pool h x) (exp_eval pool h y) nofun
   | .sel (.shr p s) x y =>
       sel_eval pool (.shr p s) x y (exp_eval pool h _) (exp_eval pool h x) (exp_eval pool h y) nofun
+  | .sel (.shlv p q) x y =>
+      sel_eval pool (.shlv p q) x y (exp_eval pool h _) (exp_eval pool h x) (exp_eval pool h y) nofun
+  | .sel (.shrv p q) x y =>
+      sel_eval pool (.shrv p q) x y (exp_eval pool h _) (exp_eval pool h x) (exp_eval pool h y) nofun
   | .sel (.sel p q r) x y =>
       sel_eval pool (.sel p q r) x y (exp_eval pool h _) (exp_eval pool h x) (exp_eval pool h y) nofun
   | .sel (.tab ws p) x y =>
