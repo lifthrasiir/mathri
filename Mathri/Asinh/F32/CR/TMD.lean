@@ -84,7 +84,9 @@ def asinhfHard : List (Nat × Nat) := [
 -- END asinhfHard
 ]
 
-/-- **The axiom of `asinhf`**, decided by `tools/tmd_asinhf.c asinh`: the words `0 … 0x7f7fffff`. -/
+/-- **The axiom of `asinhf`**, decided by `tools/tmd_asinhf.c asinh`: the words `0 … 0x7f7fffff`.
+Its statement is also proved, in the kernel, by `Mathri.TMD.asinhf_tmd_proved`
+(`Mathri.Asinh.F32.CR.TMDProof`, in the optional target `MathriTMD`). -/
 axiom asinhf_tmd : HypTMD 16 Real.arsinh (· < 0x7f800000) asinhfHard
 
 /-- The inputs whose `acosh x` lies too close to a rounding boundary, with the word of
@@ -144,7 +146,9 @@ def acoshfHard : List (Nat × Nat) := [
 -- END acoshfHard
 ]
 
-/-- **The axiom of `acoshf`**, decided by `tools/tmd_asinhf.c acosh`: the words `0x3f800000 … 0x7f7fffff`. -/
+/-- **The axiom of `acoshf`**, decided by `tools/tmd_asinhf.c acosh`: the words
+`0x3f800000 … 0x7f7fffff`. Its statement is also proved, in the kernel, by
+`Mathri.TMD.acoshf_tmd_proved` (`Mathri.Asinh.F32.CR.TMDProof`, in the optional target `MathriTMD`). -/
 axiom acoshf_tmd : HypTMD 16 Real.arcosh (fun w => 0x3f800000 ≤ w ∧ w < 0x7f800000) acoshfHard
 
 /-- The inputs whose `atanh x` lies too close to a rounding boundary, with the word of

@@ -46,9 +46,9 @@ The programs keep their own names, `mathri_<func>_<prec>` with `<prec>` the prov
 | **[`sinhf`](docs/sinhf.md)** |  |  |  | ([`sinhf_tmd`](Mathri/Sinh/F32/CR/TMD.lean#L87)) |
 | **[`coshf`](docs/sinhf.md)** |  |  |  | ([`coshf_tmd`](Mathri/Sinh/F32/CR/TMD.lean#L92)) |
 | **[`tanhf`](docs/sinhf.md)** |  |  |  | [`tanhf_tmd`](Mathri/Sinh/F32/CR/TMD.lean#L95) |
-| **[`asinhf`](docs/asinhf.md)** |  |  |  | [`asinhf_tmd`](Mathri/Asinh/F32/CR/TMD.lean#L88) |
-| **[`acoshf`](docs/asinhf.md)** |  |  |  | [`acoshf_tmd`](Mathri/Asinh/F32/CR/TMD.lean#L148) |
-| **[`atanhf`](docs/asinhf.md)** |  |  |  | [`atanhf_tmd`](Mathri/Asinh/F32/CR/TMD.lean#L163) |
+| **[`asinhf`](docs/asinhf.md)** |  |  |  | ([`asinhf_tmd`](Mathri/Asinh/F32/CR/TMD.lean#L90)) |
+| **[`acoshf`](docs/asinhf.md)** |  |  |  | ([`acoshf_tmd`](Mathri/Asinh/F32/CR/TMD.lean#L152)) |
+| **[`atanhf`](docs/asinhf.md)** |  |  |  | [`atanhf_tmd`](Mathri/Asinh/F32/CR/TMD.lean#L167) |
 | **[`sin`](docs/sin.md)** | 16.1 / 4.2 | 16.7 / 5.4 | 10.2 / 2.7 | [`sin_tmd`](Mathri/Sin/F64/CR/TMD.lean#L39) |
 | **[`cos`](docs/cos.md)** | 16.5 / 4.4 | 16.9 / 5.5 | 10.9 / 3.5 | [`cos_tmd`](Mathri/Cos/F64/CR/TMD.lean#L39) |
 | **[`tan`](docs/tan.md)** | 18.4 / 4.4 | 31.7 / 17.9 | 17.7 / 7.0 | [`tan_tmd`](Mathri/Tan/F64/CR/TMD.lean#L51) |

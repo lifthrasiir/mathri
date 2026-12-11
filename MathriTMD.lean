@@ -18,6 +18,8 @@ import Mathri.Log.F32.CR.TMDProof
 import Mathri.Log.F32.Inst
 import Mathri.Log2.F32.CR.TMDProof
 import Mathri.Log2.F32.Inst
+import Mathri.Asinh.F32.CR.TMDProof
+import Mathri.Asinh.F32.Inst
 import Mathri.Sinh.F32.CR.TMDProof
 import Mathri.Sinh.F32.Inst
 
@@ -77,5 +79,33 @@ theorem coshf_cr : Mathri.Sinh.CoshSpec32CR
     (Mathri.Sinh.coshfFn Mathri.Sinh.F32.Inst.S (Mathri.Atan.exOf Mathri.TMD.coshfHard)
       "mathri_coshf_cr").run :=
   Mathri.Sinh.coshfFn_cr Mathri.Sinh.F32.Inst.inst.exp _ Mathri.Sinh.F32.Inst.coshf_hard coshf_tmd
+
+/-- `Mathri.TMD.asinhf_tmd`, proved (`Mathri.Asinh.F32.CR.TMDProof`). -/
+theorem asinhf_tmd : type_of% Mathri.TMD.asinhf_tmd := Mathri.TMD.asinhf_tmd_proved
+
+/-- `mathri_asinhf_cr` is correctly rounded, with no axiom beyond Lean's. -/
+theorem asinhf_cr : Mathri.Asinh.AsinhSpec32CR
+    (Mathri.Asinh.asinhfFn Mathri.Log2.F64.Data.W (Mathri.Atan.exOf Mathri.TMD.asinhfHard)
+      "mathri_asinhf_cr").run := by
+  rw [show (Mathri.Asinh.asinhfFn Mathri.Log2.F64.Data.W (Mathri.Atan.exOf Mathri.TMD.asinhfHard)
+      "mathri_asinhf_cr").run = Mathri.Asinh.asinhfF Mathri.Log2.F64.Data.W
+        (Mathri.Atan.exOf Mathri.TMD.asinhfHard) from funext (Mathri.Asinh.asinhfFn_run _ _ _)]
+  exact Mathri.Asinh.asinhfG_cr
+    (Mathri.Asinh.asinhKer_ok Mathri.Log2.F64.Inst.inst Mathri.Log2.F64.Inst.pinst)
+    Mathri.Asinh.F32.Inst.asinhf_hard asinhf_tmd Mathri.Asinh.F32.Inst.asinhf_zero
+
+/-- `Mathri.TMD.acoshf_tmd`, proved (`Mathri.Asinh.F32.CR.TMDProof`). -/
+theorem acoshf_tmd : type_of% Mathri.TMD.acoshf_tmd := Mathri.TMD.acoshf_tmd_proved
+
+/-- `mathri_acoshf_cr` is correctly rounded, with no axiom beyond Lean's. -/
+theorem acoshf_cr : Mathri.Asinh.AcoshSpec32CR
+    (Mathri.Asinh.acoshfFn Mathri.Log2.F64.Data.W (Mathri.Atan.exOf Mathri.TMD.acoshfHard)
+      "mathri_acoshf_cr").run := by
+  rw [show (Mathri.Asinh.acoshfFn Mathri.Log2.F64.Data.W (Mathri.Atan.exOf Mathri.TMD.acoshfHard)
+      "mathri_acoshf_cr").run = Mathri.Asinh.acoshfF Mathri.Log2.F64.Data.W
+        (Mathri.Atan.exOf Mathri.TMD.acoshfHard) from funext (Mathri.Asinh.acoshfFn_run _ _ _)]
+  exact Mathri.Asinh.acoshfG_cr
+    (Mathri.Asinh.acoshKer_ok Mathri.Log2.F64.Inst.inst Mathri.Log2.F64.Inst.pinst)
+    Mathri.Asinh.F32.Inst.acoshf_hard acoshf_tmd
 
 end MathriTMD
