@@ -31,11 +31,11 @@ set_option exponentiation.threshold 2000
 
 /-- The accurate path as a word program on `[wa, wb, code]`. -/
 def a2AccWIR (D : A2AccData) : Exp [.u64, .u64, .u64] .u64 :=
-  LinE.compileL (fun _ e => e) _ (gA2X D 0).1 (gA2X D 0).2
+  Lin.compile (fun _ e => e) _ (gA2X D 0).1 (gA2X D 0).2
 
 theorem a2AccWIR_nf (pool : Nat → Binary32) (D : A2AccData) (ρ : Env [.u64, .u64, .u64]) :
     (a2AccWIR D).failsP pool ρ = false :=
-  Exp.failsP_of_hasFail pool _ (LinE.compileL_nf _ (fun _ _ h => h) _ _ _) ρ
+  Exp.failsP_of_hasFail pool _ (Lin.compile_nf _ (fun _ _ h => h) _ _ _) ρ
 
 /-- Its word: `a2Acc` where the program's precondition holds. -/
 theorem a2AccWIR_eval (pool : Nat → Binary32) {D : A2AccData} (hL : A2LinOK D = true)
@@ -43,7 +43,7 @@ theorem a2AccWIR_eval (pool : Nat → Binary32) {D : A2AccData} (hL : A2LinOK D 
     a2WordF pool (a2AccWIR D) wa wb (BitVec.ofNat 64 (a2Code xpos inv)) =
       BitVec.ofNat 64 (a2Acc D wa.toNat wb.toNat xpos inv) := by
   unfold a2WordF a2AccWIR
-  refine LinE.compileL_spec pool _ (fun _ e => e) _ _ (· = BitVec.ofNat 64 (a2Acc D wa.toNat wb.toNat xpos inv))
+  refine Lin.compile_spec pool _ (fun _ e => e) _ _ (· = BitVec.ofNat 64 (a2Acc D wa.toNat wb.toNat xpos inv))
     fun _ _ e he => ?_
   rw [he]
   exact gA2X_run _ hL (word_cons_zero _ _) (by rw [word_cons_succ, word_cons_zero])
