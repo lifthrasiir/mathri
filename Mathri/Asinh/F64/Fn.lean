@@ -61,7 +61,7 @@ def asinh64IR (W : L64Words) : Exp [.f64] .f64 :=
   .let_ (.bits64 (v# 0))
   (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
-    (.ite (.ult (v# 0) (.word wTiny)) (v# 2)
+    (.ite (.ult (v# 0) (.word wTiny)) (.flag .underflow (v# 2) (v# 2))
       (.ofBits64 (.xor (.bits64 (.let_ (.ofBits64 (v# 0)) (asinhKIR W)))
         (.and (v# 1) (.word 0x8000000000000000#64)))))
     (v# 2)))

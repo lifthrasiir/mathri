@@ -41,11 +41,13 @@ MATHRI_IMPL double mathri_impl_log_p0(double x) {
     return v21 + __builtin_fma(v20, 0x1.62e42fefa39efp-1, v22);
   } else {
     if ((v0 & UINT64_C(0x7fffffffffffffff)) == 0) {
+      mathri_flag_divbyzero_d(x);
       return mathri_double(UINT64_C(0xfff0000000000000));
     } else {
       if (v0 == UINT64_C(0x7ff0000000000000)) {
         return mathri_double(UINT64_C(0x7ff0000000000000));
       } else {
+        mathri_flag_invalid_d(x);
         return mathri_double(UINT64_C(0x7ff8000000000000));
       }
     }
@@ -94,11 +96,13 @@ MATHRI_IMPL double mathri_impl_log_p0(double x) {
     return v28 * 0x1.62e42cp-1 + (v27 * 0x1.62e42fefa39efp-1 + (v25 * 0x1.f7d1cf79abc9ep-24 + (v25 - v28) * 0x1.62e42cp-1));
   } else {
     if ((v0 & UINT64_C(0x7fffffffffffffff)) == 0) {
+      mathri_flag_divbyzero_d(x);
       return mathri_double(UINT64_C(0xfff0000000000000));
     } else {
       if (v0 == UINT64_C(0x7ff0000000000000)) {
         return mathri_double(UINT64_C(0x7ff0000000000000));
       } else {
+        mathri_flag_invalid_d(x);
         return mathri_double(UINT64_C(0x7ff8000000000000));
       }
     }

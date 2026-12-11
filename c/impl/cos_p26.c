@@ -94,6 +94,7 @@ MATHRI_IMPL double mathri_impl_cos_p26(double x) {
       }
     }
   } else {
+    mathri_flag_invalid_d(x);
     return mathri_double(UINT64_C(0x7ff8000000000000));
   }
 }
@@ -169,6 +170,7 @@ MATHRI_IMPL double mathri_impl_cos_p26(double x) {
       }
     }
   } else {
+    mathri_flag_invalid_d(x);
     return mathri_double(UINT64_C(0x7ff8000000000000));
   }
 }

@@ -109,7 +109,10 @@ theorem nfPHIR_eval {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ)
 def nfIR (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) : Exp [.f64] .f64 :=
   .let_ (.bits64 (v# 0))
   (.let_ (.and (v# 0) (.word (0x7fffffffffffffff#64)))
-    (.ite (.ult (v# 0) (.word (0x7ff0000000000000#64))) (.ite (.ult (v# 0) (.word (0x3e50000000000000#64))) (v# 2) (nfPHIR kerIR)) (.ofBits64 (.word (0x7ff8000000000000#64)))))
+    (.ite (.ult (v# 0) (.word (0x7ff0000000000000#64))) (.ite (.ult (v# 0) (.word (0x3e50000000000000#64)))
+      (.flag .underflow (v# 2) (v# 2))
+      (nfPHIR kerIR))
+      (.flag .invalid (v# 2) (.ofBits64 (.word (0x7ff8000000000000#64))))))
 
 /-- The function of a kernel program. -/
 def nfFn (name : String) (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) : Fn1D :=

@@ -82,14 +82,15 @@ def atanhCRIR (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) : 
   .let_ (.bits64 (v# 0))
   (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 0) (.word 0x3ff0000000000000#64))
-    (.ite (.ult (v# 0) (.word atCRwTiny)) (v# 2)
+    (.ite (.ult (v# 0) (.word atCRwTiny)) (.flag .underflow (v# 2) (v# 2))
       (.ite (.ult (v# 0) (.word wTiny))
         (.let_ (v# 1) (acc _))
         -- [a, ax, ux, x], then [X, c, a, ax, ux, x]
         (.let_ (.ofBits64 (v# 0)) (.unpack atCRArgIR (atCRSelIR W acc)))))
     (.ite (.ult (v# 0) (.word 0x3ff0000000000001#64))
-      (.ofBits64 (.xor (.word 0x7ff0000000000000#64) (.and (v# 1) (.word 0x8000000000000000#64))))
-      (.ofBits64 (.word 0x7ff8000000000000#64)))))
+      (.flag .divByZero (.f64 0)
+        (.ofBits64 (.xor (.word 0x7ff0000000000000#64) (.and (v# 1) (.word 0x8000000000000000#64)))))
+      (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64))))))
 
 /-! ## The program computes the model -/
 

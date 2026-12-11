@@ -157,7 +157,11 @@ def coshIRG (mid big : Exp [.f64, .u64, .u64, .f64] .f64) : Exp [.f64] .f64 :=
   -- [ax, ux, x]
   (.ite (.ult (.var .zero) (.word wMidCh64)) (.let_ (.ofBits64 (.var .zero)) mid)
     (.ite (.ult (.var .zero) (.word wHiCh64)) (.let_ (.ofBits64 (.var .zero)) big)
-      (.ite (.ult (.var .zero) (.word wInf1)) (.ofBits64 (.word 0x7ff0000000000000#64))
+      (.ite (.ult (.var .zero) (.word wInf1))
+        -- overflow unless x is infinite: x·2^1000, or its square,
+        -- overflows for a finite |x| > 709
+        (.flag .overflow (.mul64 (.var (.succ (.succ .zero))) (.f64 0x7e70000000000000))
+          (.ofBits64 (.word 0x7ff0000000000000#64)))
         (.ofBits64 (.word 0x7ff8000000000000#64))))))
 
 theorem chMidIR_eval (E : E64eWords) (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64)

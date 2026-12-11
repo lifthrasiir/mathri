@@ -2074,9 +2074,10 @@ MATHRI_IMPL double mathri_impl_sinh_cr(double x) {
   const uint64_t v0 = mathri_bits64(x);
   const uint64_t v1 = v0 & UINT64_C(0x7fffffffffffffff);
   if (v1 < UINT64_C(0x3e50000000000000)) {
+    mathri_flag_underflow_d(x);
     return x;
   } else {
-    double v84;
+    double v85;
     if (v1 < UINT64_C(0x3fb0000000000000)) {
       const double v3 = mathri_double(v1);
       const double v4 = v3 * v3;
@@ -2092,9 +2093,9 @@ MATHRI_IMPL double mathri_impl_sinh_cr(double x) {
       } else {
         v11 = v7;
       }
-      v84 = v11;
+      v85 = v11;
     } else {
-      double v83;
+      double v84;
       if (v1 < UINT64_C(0x403a000000000000)) {
         const double v12 = mathri_double(v1);
         const double v13 = v12 * 0x1.71547652b82fep12 + 0x1.8p52;
@@ -2144,9 +2145,9 @@ MATHRI_IMPL double mathri_impl_sinh_cr(double x) {
         } else {
           v54 = v50;
         }
-        v83 = v54;
+        v84 = v54;
       } else {
-        double v82;
+        double v83;
         if (v1 < UINT64_C(0x408633ce8fb9f87e)) {
           const double v55 = mathri_double(v1);
           const double v56 = v55 * 0x1p-1;
@@ -2180,15 +2181,22 @@ MATHRI_IMPL double mathri_impl_sinh_cr(double x) {
           } else {
             v81 = mathri_double(mathri_bits64(v77) + v74 + v74 + UINT64_C(0xfff0000000000000));
           }
-          v82 = v81;
+          v83 = v81;
         } else {
-          v82 = v1 < UINT64_C(0x7ff0000000000001) ? mathri_double(UINT64_C(0x7ff0000000000000)) : mathri_double(UINT64_C(0x7ff8000000000000));
+          double v82;
+          if (v1 < UINT64_C(0x7ff0000000000001)) {
+            mathri_flag_overflow_d(x * 0x1p1000);
+            v82 = mathri_double(UINT64_C(0x7ff0000000000000));
+          } else {
+            v82 = mathri_double(UINT64_C(0x7ff8000000000000));
+          }
+          v83 = v82;
         }
-        v83 = v82;
+        v84 = v83;
       }
-      v84 = v83;
+      v85 = v84;
     }
-    const double v2 = v84;
+    const double v2 = v85;
     if (v0 < UINT64_C(0x8000000000000000)) {
       return v2;
     } else {
@@ -2203,9 +2211,10 @@ MATHRI_IMPL double mathri_impl_sinh_cr(double x) {
   const uint64_t v0 = mathri_bits64(x);
   const uint64_t v1 = v0 & UINT64_C(0x7fffffffffffffff);
   if (v1 < UINT64_C(0x3e50000000000000)) {
+    mathri_flag_underflow_d(x);
     return x;
   } else {
-    double v98;
+    double v99;
     if (v1 < UINT64_C(0x3fb0000000000000)) {
       const double v3 = mathri_double(v1);
       const double v4 = v3 * v3;
@@ -2221,9 +2230,9 @@ MATHRI_IMPL double mathri_impl_sinh_cr(double x) {
       } else {
         v11 = v7;
       }
-      v98 = v11;
+      v99 = v11;
     } else {
-      double v97;
+      double v98;
       if (v1 < UINT64_C(0x403a000000000000)) {
         const double v12 = mathri_double(v1);
         const double v13 = v12 * 0x1.71547652b82fep12 + 0x1.8p52;
@@ -2281,9 +2290,9 @@ MATHRI_IMPL double mathri_impl_sinh_cr(double x) {
         } else {
           v62 = v58;
         }
-        v97 = v62;
+        v98 = v62;
       } else {
-        double v96;
+        double v97;
         if (v1 < UINT64_C(0x408633ce8fb9f87e)) {
           const double v63 = mathri_double(v1);
           const double v64 = v63 * 0x1p-1;
@@ -2323,15 +2332,22 @@ MATHRI_IMPL double mathri_impl_sinh_cr(double x) {
           } else {
             v93 = mathri_double(mathri_bits64(v89) + v86 + v86 + UINT64_C(0xfff0000000000000));
           }
-          v96 = v93;
+          v97 = v93;
         } else {
-          v96 = v1 < UINT64_C(0x7ff0000000000001) ? mathri_double(UINT64_C(0x7ff0000000000000)) : mathri_double(UINT64_C(0x7ff8000000000000));
+          double v96;
+          if (v1 < UINT64_C(0x7ff0000000000001)) {
+            mathri_flag_overflow_d(x * 0x1p1000);
+            v96 = mathri_double(UINT64_C(0x7ff0000000000000));
+          } else {
+            v96 = mathri_double(UINT64_C(0x7ff8000000000000));
+          }
+          v97 = v96;
         }
-        v97 = v96;
+        v98 = v97;
       }
-      v98 = v97;
+      v99 = v98;
     }
-    const double v2 = v98;
+    const double v2 = v99;
     if (v0 < UINT64_C(0x8000000000000000)) {
       return v2;
     } else {

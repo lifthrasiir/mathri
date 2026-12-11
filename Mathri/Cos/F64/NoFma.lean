@@ -98,7 +98,7 @@ def nfCosIR (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) :
   (.let_ (v# 0)
     (.ite (.ult (v# 0) (.word (0x7ff0000000000000#64)))
       (.ite (.ult (v# 0) (.word (0x3e50000000000000#64))) (.f64 wONE) (nfPHIR kerIR))
-      (.ofBits64 (.word (0x7ff8000000000000#64)))))
+      (.flag .invalid (v# 2) (.ofBits64 (.word (0x7ff8000000000000#64))))))
 
 theorem nfCosIR_run {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
     {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hk : D1KerIR kerIR (fun i => ker (i + 64#32)))

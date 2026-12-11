@@ -40,7 +40,7 @@ def nfAsIR (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) : Exp [.f64] .f64 :=
   .let_ (.bits64 (v# 0))
   (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
-    (.ite (.ult (v# 0) (.word wTiny)) (v# 2) (.let_ (v# 1) (acc _)))
+    (.ite (.ult (v# 0) (.word wTiny)) (.flag .underflow (v# 2) (v# 2)) (.let_ (v# 1) (acc _)))
     (v# 2)))
 
 theorem nfAsIR_eval {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64} {accF : BitVec 64 → Binary64}
@@ -112,11 +112,11 @@ def nfAcIR (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) : Exp [.f64] .f64 :=
   .let_ (.bits64 (v# 0))
   (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
     (.ite (.ult (v# 0) (.word 0x3ff0000000000001#64))
-      (.ite (.ult (v# 0) (.word 0x3ff0000000000000#64)) (.ofBits64 (.word 0x7ff8000000000000#64))
+      (.ite (.ult (v# 0) (.word 0x3ff0000000000000#64)) (.flag .invalid (v# 1) (.ofBits64 (.word 0x7ff8000000000000#64)))
         (.f64 0))
       (acc _))
     (.ite (.ult (v# 0) (.word 0x7ff0000000000001#64)) (v# 1)
-      (.ofBits64 (.word 0x7ff8000000000000#64))))
+      (.flag .invalid (v# 1) (.ofBits64 (.word 0x7ff8000000000000#64)))))
 
 theorem nfAcIR_eval {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64} {accF : BitVec 64 → Binary64}
     (hacc : AccIR64 acc accF) (x : Binary64) :
@@ -213,10 +213,12 @@ def nfAtIR (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) : Exp [.f64] .f64 :=
   .let_ (.bits64 (v# 0))
   (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 0) (.word 0x3ff0000000000000#64))
-    (.ite (.ult (v# 0) (.word atCRwTiny)) (v# 2) (.let_ (v# 1) (acc _)))
+    (.ite (.ult (v# 0) (.word atCRwTiny)) (.flag .underflow (v# 2) (v# 2))
+      (.let_ (v# 1) (acc _)))
     (.ite (.ult (v# 0) (.word 0x3ff0000000000001#64))
-      (.ofBits64 (.xor (.word 0x7ff0000000000000#64) (.and (v# 1) (.word 0x8000000000000000#64))))
-      (.ofBits64 (.word 0x7ff8000000000000#64)))))
+      (.flag .divByZero (.f64 0)
+        (.ofBits64 (.xor (.word 0x7ff0000000000000#64) (.and (v# 1) (.word 0x8000000000000000#64)))))
+      (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64))))))
 
 theorem nfAtIR_eval {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64} {accF : BitVec 64 → Binary64}
     (hacc : AccIR64 acc accF) (x : Binary64) :

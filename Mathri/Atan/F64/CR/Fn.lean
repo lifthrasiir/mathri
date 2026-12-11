@@ -208,7 +208,7 @@ def atan64CRIR (fm : Bool) (W : A64CRWords) (acc : (Γ : List Ty) → Exp (.u64 
   (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 0) (.word 0x7ff0000000000001#64))
     (.ite (.ult (v# 0) (.word 0x4350000000000000#64))
-      (.ite (.ult (v# 0) (.word 0x3e40000000000000#64)) (v# 2)
+      (.ite (.ult (v# 0) (.word 0x3e40000000000000#64)) (.flag .underflow (v# 2) (v# 2))
         -- [ux, ax, ux, x], then [a, ux, ax, ux, x]
         (.let_ (v# 1) (a64SelIR true acc (.let_ (.ofBits64 (v# 1)) (if spmd then a64AtanFVIR fm W else a64AtanFIR fm W)))))
       (a64SgnIR (.f64 wPI2h) (v# 1)))
@@ -220,10 +220,10 @@ def asin64CRIR (fm : Bool) (W : A64CRWords) (acc : (Γ : List Ty) → Exp (.u64 
   .let_ (.bits64 (v# 0))
   (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 0) (.word 0x3ff0000000000000#64))
-    (.ite (.ult (v# 0) (.word 0x3e50000000000000#64)) (v# 2)
+    (.ite (.ult (v# 0) (.word 0x3e50000000000000#64)) (.flag .underflow (v# 2) (v# 2))
       (.let_ (v# 1) (a64SelIR true acc (.let_ (.ofBits64 (v# 1)) (if spmd then a64AsinFVIR fm W else a64AsinFIR fm W)))))
     (.ite (.ult (v# 0) (.word 0x3ff0000000000001#64)) (a64SgnIR (.f64 wPI2h) (v# 1))
-      (.ofBits64 (.word 0x7ff8000000000000#64)))))
+      (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64))))))
 
 /-- `acos` `cr`: the scalar program, or with `spmd` the SPMD one. -/
 def acos64CRIR (fm : Bool) (W : A64CRWords) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) (spmd : Bool := false) :
@@ -235,6 +235,6 @@ def acos64CRIR (fm : Bool) (W : A64CRWords) (acc : (Γ : List Ty) → Exp (.u64 
       (.let_ (v# 1) (a64SelIR false acc (.let_ (.ofBits64 (v# 1)) (if spmd then a64AcosFVIR fm W else a64AcosFIR fm W)))))
     (.ite (.ult (v# 0) (.word 0x3ff0000000000001#64))
       (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.f64 wZero64) (.f64 wPIh))
-      (.ofBits64 (.word 0x7ff8000000000000#64)))))
+      (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64))))))
 
 end Mathri.Atan

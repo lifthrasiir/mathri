@@ -19,9 +19,9 @@ def c64IRG (acc : Exp [.u64, .u64, .f64] .f64) : Exp [.f64] .f64 :=
   (.let_ (.bits64 (v# 1))
     (.ite (.ult (v# 1) (.word (0x7ff0000000000000#64)))
       (.ite (.ult (v# 1) (.word (0x3e50000000000000#64)))
-        (v# 2)
+        (.flag .underflow (v# 2) (v# 2))
         acc)
-      (.ofBits64 (.word (0x7ff8000000000000#64)))))
+      (.flag .invalid (v# 2) (.ofBits64 (.word (0x7ff8000000000000#64))))))
 
 /-- The function around an accurate path. -/
 def c64FnG (name : String) (acc : Exp [.u64, .u64, .f64] .f64) : Fn1D := ⟨name, c64IRG acc⟩

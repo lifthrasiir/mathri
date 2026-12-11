@@ -43,6 +43,14 @@ def ppTab : PiFn → List (BitVec 64)
   | .cos => [0x3ff0000000000000#64, 0#64, 0xbff0000000000000#64, 0#64]
   | .tan => [0#64, 0x7ff0000000000000#64, 0x8000000000000000#64, 0xfff0000000000000#64]
 
+/-- An exact value `e` (`ppTab`) in a context with the table index `i` on top, with
+divide-by-zero (`Flag`) at a pole of `tan`: `1/c`, where `c` is `0` at the entries `64` and `192`
+(the infinities) and `1` at the others. -/
+def ppPoleIR {Γ : List Ty} : PiFn → Exp (.u32 :: Γ) .f64 → Exp (.u32 :: Γ) .f64
+  | .tan, e => .flag .divByZero (.ofBits64 (.table
+      [0x3ff0000000000000#64, 0#64, 0x3ff0000000000000#64, 0#64] (.and (.shr (v# 0) 6) (.word 3#32)))) e
+  | _, e => e
+
 /-! ## The Lean model -/
 
 /-- The sign put on the result: that of `x` for the odd functions. -/
@@ -238,8 +246,8 @@ def ppMainIRG (fn : PiFn) (restIR : Exp RestCtx .f64) : Exp [.u64, .u64, .f64] .
   .let_ (.trunc (.bits64 (v# 1))) <|
   .ite (.ult (.or (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))
       (.zext (.and (v# 0) (.word 63#32)))) (.word 1#64))
-    (.ofBits64 (.xor (.table (ppTab fn) (.and (.shr (v# 0) 6) (.word 3#32)))
-      (ppSgnIR fn (v# 9))))
+    (ppPoleIR fn (.ofBits64 (.xor (.table (ppTab fn) (.and (.shr (v# 0) 6) (.word 3#32)))
+      (ppSgnIR fn (v# 9)))))
     restIR
 
 /-- The result on an integer `|x| ≥ 2^52`, in the context `[ax, ux, x]`. -/
@@ -263,17 +271,18 @@ def ppTinyIR : PiFn → Exp [.u64, .u64, .f64] .f64
 theorem ppTinyIR_ok (fn : PiFn) : TinyIROK (ppTinyIR fn) (ppTiny fn) := by
   intro x; cases fn <;> rfl
 
-/-- The whole program, on a main path and a path below `2^-60`. -/
+/-- The whole program, on a main path and a path below `2^-60`; underflow (`Flag`) where the latter
+gives a subnormal (`sinpi` and `tanpi` of a nonzero `x` are never exact there). -/
 def ppIRG (fn : PiFn) (mainIR tinyIR : Exp [.u64, .u64, .f64] .f64) : Exp [.f64] .f64 :=
   .let_ (.bits64 (v# 0))
   (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
     (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
       (.ite (.ult (v# 0) (.word 0x4330000000000000#64))
         (.ite (.ult (v# 0) (.word 0x3c30000000000000#64))
-          tinyIR
+          (.let_ tinyIR (.flag .underflow (v# 0) (v# 0)))
           mainIR)
         (ppBigIR fn))
-      (.ofBits64 (.word 0x7ff8000000000000#64))))
+      (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64)))))
 
 set_option maxRecDepth 10000 in
 /-- **The program computes `ppFG`**, for a rest and a tiny path that mean `rest` and `tiny`. -/
@@ -283,7 +292,7 @@ theorem ppIRG_run (fn : PiFn) {restIR : Exp RestCtx .f64} {rest : BitVec 64 → 
     Fn1D.run ⟨name, ppIRG fn (ppMainIRG fn restIR) tinyIR⟩ x = ppFG fn (ppMainG fn rest) tiny x := by
   cases fn <;>
   · unfold Fn1D.run Exp.eval ppIRG
-    simp only [ppMainIRG, ppBigIR, ppSgnIR, Exp.evalP, Env.get, decide_eq_true_eq]
+    simp only [ppMainIRG, ppPoleIR, ppBigIR, ppSgnIR, Exp.evalP, Env.get, decide_eq_true_eq]
     rw [ht, hr]
     unfold ppFG ppMainG ppRed ppIdx ppExact ppBig ppPar ppSgn
     rfl

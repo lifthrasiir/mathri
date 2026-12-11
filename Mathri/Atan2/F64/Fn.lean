@@ -123,8 +123,10 @@ abbrev Tail64Ctx (Γ : List Ty) : List Ty := .f64 :: .f64 :: .bool :: .bool :: .
 /-- The context of a tiny branch: `[word(b), word(a), b, a, …]`. -/
 abbrev Tiny64Ctx (Γ : List Ty) : List Ty := .u64 :: .u64 :: .f64 :: .f64 :: Γ
 
-/-- The tiny branch of `p0`: `RN(a/b)`. -/
-def a2DivIR {Γ : List Ty} : Exp (Tiny64Ctx Γ) .f64 := .div64 (v# 3) (v# 2)
+/-- The tiny branch of `p0`: `RN(a/b)`, with underflow (`Flag`) when it is subnormal, where the
+quotient may be exact but `atan2` is not. -/
+def a2DivIR {Γ : List Ty} : Exp (Tiny64Ctx Γ) .f64 :=
+  .let_ (.div64 (v# 3) (v# 2)) (.flag .underflow (v# 0) (v# 0))
 
 /-- The faithful tail. -/
 def a2TailP0IR (fm : Bool) (W : A64Words) {Γ : List Ty} : Exp (Tail64Ctx Γ) .f64 :=

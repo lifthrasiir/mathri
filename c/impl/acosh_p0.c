@@ -12,6 +12,7 @@ MATHRI_IMPL double mathri_impl_acosh_p0(double x) {
   if (v0 < UINT64_C(0x7ff0000000000000)) {
     if (v0 < UINT64_C(0x3ff0000000000001)) {
       if (v0 < UINT64_C(0x3ff0000000000000)) {
+        mathri_flag_invalid_d(x);
         return mathri_double(UINT64_C(0x7ff8000000000000));
       } else {
         return 0.0;
@@ -70,6 +71,7 @@ MATHRI_IMPL double mathri_impl_acosh_p0(double x) {
     if (v0 < UINT64_C(0x7ff0000000000001)) {
       return x;
     } else {
+      mathri_flag_invalid_d(x);
       return mathri_double(UINT64_C(0x7ff8000000000000));
     }
   }

@@ -87,13 +87,14 @@ def acCRIR (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) : Exp
   .let_ (.bits64 (v# 0))
   (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
     (.ite (.ult (v# 0) (.word 0x3ff0000000000001#64))
-      (.ite (.ult (v# 0) (.word 0x3ff0000000000000#64)) (.ofBits64 (.word 0x7ff8000000000000#64))
+      (.ite (.ult (v# 0) (.word 0x3ff0000000000000#64)) (.flag .invalid (v# 1) (.ofBits64 (.word 0x7ff8000000000000#64)))
         (.f64 0))
       (.ite (.ult (v# 0) (.word wHuge))
         -- [x, ux, x], then [X, c, x, ux, x]
         (.let_ (v# 1) (.unpack acCRArgIR (acCRZivSelIR W acc)))
         (acc _)))
-    (.ite (.ult (v# 0) (.word 0x7ff0000000000001#64)) (v# 1) (.ofBits64 (.word 0x7ff8000000000000#64))))
+    (.ite (.ult (v# 0) (.word 0x7ff0000000000001#64)) (v# 1)
+      (.flag .invalid (v# 1) (.ofBits64 (.word 0x7ff8000000000000#64)))))
 
 /-! ## The program computes the model -/
 

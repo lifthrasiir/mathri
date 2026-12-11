@@ -422,13 +422,13 @@ def tanCRIRG (fast : Exp [.u64, .u64, .f64] .f64) (acc : Exp [.u64, .f64, .u64, 
   (.let_ (.and (v# 0) (.word (0x7fffffffffffffff#64)))
     (.ite (.ult (v# 0) (.word (0x7ff0000000000000#64)))
       (.ite (.ult (v# 0) (.word (0x3e40000000000000#64)))
-        (v# 2)
+        (.flag .underflow (v# 2) (v# 2))
         (.let_ fast
           (.ite (.ult (.and (.bits64 (v# 0)) (.word (0x7fffffffffffffff#64)))
               (.word (0x7ff0000000000000#64)))
             (v# 0)
             (.let_ (v# 2) acc))))
-      (.ofBits64 (.word (0x7ff8000000000000#64)))))
+      (.flag .invalid (v# 2) (.ofBits64 (.word (0x7ff8000000000000#64))))))
 
 /-- The function of a fast path and an accurate path. -/
 def tanCRFnG (name : String) (fast : Exp [.u64, .u64, .f64] .f64)

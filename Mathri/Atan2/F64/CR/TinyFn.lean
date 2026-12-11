@@ -16,12 +16,13 @@ open Mathri.Atan (d64 bits64)
 def wExpIR {Γ : List Ty} (w : Exp Γ .u64) : Exp Γ .u64 :=
   .ite (.ult (.shr w 52) (.word 1#64)) (.word 1#64) (.shr w 52)
 
-/-- **The tiny branch**: `RN(a/b)`, or its predecessor at a subnormal tie. -/
+/-- **The tiny branch**: `RN(a/b)`, or its predecessor at a subnormal tie; underflow (`Flag`) when
+`RN(a/b)` is subnormal, where the quotient may be exact but `atan2` is not. -/
 def a2TinyIR {Γ : List Ty} : Exp (Tiny64Ctx Γ) .f64 :=
   -- [q, bw, aw, b, a]
   .let_ (.div64 (v# 3) (v# 2))
   -- [k, q, bw, aw, b, a]
-  (.let_ (.and (.bits64 (v# 0)) (.word mask63))
+  (.flag .underflow (v# 0) (.let_ (.and (.bits64 (v# 0)) (.word mask63))
   (.ite (.ult (.isub (v# 0) (.word 1#64)) (.word 0x10000000000000#64))
     -- [aw', k, q, bw, aw, …]
     (.let_ (.and (v# 3) (.word mask63))
@@ -50,7 +51,7 @@ def a2TinyIR {Γ : List Ty} : Exp (Tiny64Ctx Γ) .f64 :=
             (.ofBits64 (.isub (v# 10) (.word 1#64)))))))
         (v# 9)))))
       (v# 6)))))))
-    (v# 1)))
+    (v# 1))))
 
 theorem a2TinyIR_ok (pool : Nat → Binary32) : Tiny64OK pool a2TinyIR a2TinyCR := by
   intro Γ' a b ρ

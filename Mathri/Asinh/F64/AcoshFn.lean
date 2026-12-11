@@ -58,9 +58,10 @@ def acosh64IR (W : L64Words) : Exp [.f64] .f64 :=
   .let_ (.bits64 (v# 0))
   (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
     (.ite (.ult (v# 0) (.word 0x3ff0000000000001#64))
-      (.ite (.ult (v# 0) (.word 0x3ff0000000000000#64)) (.ofBits64 (.word 0x7ff8000000000000#64)) (.f64 0))
+      (.ite (.ult (v# 0) (.word 0x3ff0000000000000#64)) (.flag .invalid (v# 1) (.ofBits64 (.word 0x7ff8000000000000#64))) (.f64 0))
       (.let_ (v# 1) (acoshKIR W)))
-    (.ite (.ult (v# 0) (.word 0x7ff0000000000001#64)) (v# 1) (.ofBits64 (.word 0x7ff8000000000000#64))))
+    (.ite (.ult (v# 0) (.word 0x7ff0000000000001#64)) (v# 1)
+      (.flag .invalid (v# 1) (.ofBits64 (.word 0x7ff8000000000000#64)))))
 
 /-! ## The program computes the model -/
 

@@ -41,7 +41,7 @@ def c64CosCRIRG (fast : Exp [.u64, .u64, .f64] .f64) (acc : Exp [.u64, .f64, .u6
               (.word (0x7ff0000000000000#64)))
             (v# 0)
             (.let_ (.bits64 (v# 3)) acc))))
-      (.ofBits64 (.word (0x7ff8000000000000#64)))))
+      (.flag .invalid (v# 2) (.ofBits64 (.word (0x7ff8000000000000#64))))))
 
 /-- The function of a fast path and an accurate path. -/
 def c64CosCRFnG (name : String) (fast : Exp [.u64, .u64, .f64] .f64)

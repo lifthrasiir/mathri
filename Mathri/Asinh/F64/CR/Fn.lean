@@ -88,7 +88,7 @@ def asinhCRIR (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) : 
   .let_ (.bits64 (v# 0))
   (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
-    (.ite (.ult (v# 0) (.word wTiny)) (v# 2)
+    (.ite (.ult (v# 0) (.word wTiny)) (.flag .underflow (v# 2) (v# 2))
       (.ite (.ult (v# 0) (.word wHuge))
         -- [a, ax, ux, x], then [X, c, a, ax, ux, x]
         (.let_ (.ofBits64 (v# 0)) (.unpack asArgCRIR (asZivSelIR W acc)))

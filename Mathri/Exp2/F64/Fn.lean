@@ -290,19 +290,22 @@ theorem e64FastIRG_eval {kerIR : Ker64IR} {ker : Ker64} (hk : kerIR.Eval ker)
     decide_eq_true_eq]
   rfl
 
-/-- The whole program around a main path (on `x` on top of `[ax, ux, x]`), as `e64ShellG`. -/
+/-- The whole program around a main path (on `x` on top of `[ax, ux, x]`), as `e64ShellG`. The main
+path runs only where the result is its own: below `hi`, or for a negative `x` below `lo` (on a
+larger `x` its operations would raise invalid or overflow). Beyond, the infinity and the zero raise
+overflow and underflow (`Flag`). -/
 def e64ShellIRG (hi lo : BitVec 64) (main : Exp MainCtx .f64) : Exp [.f64] .f64 :=
   .let_ (.bits64 (v# 0))
   (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
   -- [ax, ux, x]
   (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
-    (.let_ (.ite (.ult (v# 0) (.word wTiny64)) (.f64 wOne64)
-        (.let_ (v# 2) main))
-    -- [tm, ax, ux, x]
-      (.ite (.ult (v# 1) (.word hi)) (v# 0)
-        (.ite (.ult (v# 2) (.word 0x8000000000000000#64))
-          (.ofBits64 (.word 0x7ff0000000000000#64))
-          (.ite (.ult (v# 2) (.word lo)) (v# 0) (.f64 0)))))
+    -- `ax < hi`, or `ax < hi ∨ ux < lo` for a negative `x`
+    (.ite (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.ult (v# 0) (.word hi))
+        (.ite (.ult (v# 0) (.word hi)) (.ult (v# 0) (.word hi)) (.ult (v# 1) (.word lo))))
+      (.ite (.ult (v# 0) (.word wTiny64)) (.f64 wOne64) (.let_ (v# 2) main))
+      (.ite (.ult (v# 1) (.word 0x8000000000000000#64))
+        (.flag .overflow (.f64 0x7fe0000000000000) (.ofBits64 (.word 0x7ff0000000000000#64)))
+        (.flag .underflow (.f64 1) (.f64 0))))
     (.ite (.eq (v# 1) (.word 0x7ff0000000000000#64))
       (.ofBits64 (.word 0x7ff0000000000000#64))
       (.ite (.eq (v# 1) (.word 0xfff0000000000000#64))
@@ -318,6 +321,11 @@ theorem e64ShellIRG_eval (hi lo : BitVec 64) {main : Exp MainCtx .f64}
     (e64ShellIRG hi lo main).eval (.cons x .nil) = e64ShellG hi lo mainF x := by
   unfold e64ShellIRG e64ShellG Exp.eval
   simp only [Exp.evalP, Env.get, decide_eq_true_eq, hm]
+  generalize BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) = ux
+  by_cases h1 : (ux &&& 0x7fffffffffffffff#64).toNat < hi.toNat <;>
+  by_cases h2 : ux.toNat < (0x8000000000000000#64).toNat <;>
+  by_cases h3 : ux.toNat < lo.toNat <;>
+  simp only [h1, h2, h3, ↓reduceIte, decide_true, decide_false, Bool.false_eq_true]
 
 /-- `p0` as a function. -/
 def e64Fn (W : E64Words) (name : String) : Fn1D :=

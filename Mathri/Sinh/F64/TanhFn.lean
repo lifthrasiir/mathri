@@ -160,7 +160,7 @@ def tanhIRG (poly ex : Exp [.f64, .u64, .u64, .f64] .f64) : Exp [.f64] .f64 :=
   (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
   -- [ax, ux, x]
   (.ite (.ult (v# 0) (.word (BitVec.ofNat 64 wPolyTh64)))
-    (.ite (.ult (v# 0) (.word (BitVec.ofNat 64 wTinyTh64))) (v# 2)
+    (.ite (.ult (v# 0) (.word (BitVec.ofNat 64 wTinyTh64))) (.flag .underflow (v# 2) (v# 2))
       (thSgnIR (.let_ (.ofBits64 (v# 0)) poly) (v# 1)))
     (.ite (.ult (v# 0) (.word (BitVec.ofNat 64 wOneTh64)))
       (thSgnIR (.let_ (.ofBits64 (v# 0)) ex) (v# 1))

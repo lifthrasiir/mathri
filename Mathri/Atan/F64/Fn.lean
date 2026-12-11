@@ -284,7 +284,7 @@ def atan64IRk (K : (Γ : List Ty) → Exp (.f64 :: Γ) .f64) : Exp [.f64] .f64 :
   (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 0) (.word 0x7ff0000000000001#64))
     (.ite (.ult (v# 0) (.word 0x4350000000000000#64))
-      (.ite (.ult (v# 0) (.word 0x3e40000000000000#64)) (v# 2)
+      (.ite (.ult (v# 0) (.word 0x3e40000000000000#64)) (.flag .underflow (v# 2) (v# 2))
         (a64SgnIR (.let_ (.ofBits64 (v# 0)) (K _)) (v# 1)))
       (a64SgnIR (.f64 wPI2h) (v# 1)))
     (.ofBits64 (.word 0x7ff8000000000000#64))))
@@ -294,10 +294,10 @@ def asin64IRk (K : (Γ : List Ty) → Exp (.f64 :: Γ) .f64) : Exp [.f64] .f64 :
   .let_ (.bits64 (v# 0))
   (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 0) (.word 0x3ff0000000000000#64))
-    (.ite (.ult (v# 0) (.word 0x3e50000000000000#64)) (v# 2)
+    (.ite (.ult (v# 0) (.word 0x3e50000000000000#64)) (.flag .underflow (v# 2) (v# 2))
       (a64SgnIR (.let_ (.ofBits64 (v# 0)) (K _)) (v# 1)))
     (.ite (.ult (v# 0) (.word 0x3ff0000000000001#64)) (a64SgnIR (.f64 wPI2h) (v# 1))
-      (.ofBits64 (.word 0x7ff8000000000000#64)))))
+      (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64))))))
 
 /-- `acos` around the function `K` on `a = |x|` and `x`'s word. -/
 def acos64IRk (K : (Γ : List Ty) → Exp (.f64 :: .u64 :: Γ) .f64) : Exp [.f64] .f64 :=
@@ -308,7 +308,7 @@ def acos64IRk (K : (Γ : List Ty) → Exp (.f64 :: .u64 :: Γ) .f64) : Exp [.f64
       (.let_ (.ofBits64 (v# 0)) (.let_ (v# 2) (.let_ (v# 1) (K _)))))
     (.ite (.ult (v# 0) (.word 0x3ff0000000000001#64))
       (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (.f64 wZero64) (.f64 wPIh))
-      (.ofBits64 (.word 0x7ff8000000000000#64)))))
+      (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64))))))
 
 /-- `atan`, the scalar program. -/
 def atan64IR (fm : Bool) (W : A64Words) : Exp [.f64] .f64 := atan64IRk fun _ => a64AtanKIR fm W

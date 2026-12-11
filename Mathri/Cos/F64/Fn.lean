@@ -187,7 +187,7 @@ def d1CosIR (cwIR : Exp [.u64, .u64, .f64] .f64)
     (.ite (.ult (v# 0) (.word (0x7ff0000000000000#64)))
       (.ite (.ult (v# 0) (.word (0x3e40000000000000#64))) (.f64 wONE)
         (.ite (.ult (v# 0) (.word (0x41d0000000000000#64))) cwIR (d1PHIR kerIR)))
-      (.ofBits64 (.word (0x7ff8000000000000#64)))))
+      (.flag .invalid (v# 2) (.ofBits64 (.word (0x7ff8000000000000#64))))))
 
 /-- The function of a Cody–Waite program and a kernel program. -/
 def d1CosFn (name : String) (cwIR : Exp [.u64, .u64, .f64] .f64)

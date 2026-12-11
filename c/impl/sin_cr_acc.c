@@ -11,12 +11,14 @@ MATHRI_IMPL double mathri_impl_sin_cr_acc(double x) {
   const uint64_t v1 = mathri_bits64(x);
   if (v0 < UINT64_C(0x7ff0000000000000)) {
     if (v0 < UINT64_C(0x3e50000000000000)) {
+      mathri_flag_underflow_d(x);
       return x;
     } else {
       const double v2 = mathri_c64_accurate(v1);
       return v2;
     }
   } else {
+    mathri_flag_invalid_d(x);
     return mathri_double(UINT64_C(0x7ff8000000000000));
   }
 }

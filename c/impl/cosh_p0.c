@@ -79,6 +79,7 @@ MATHRI_IMPL double mathri_impl_cosh_p0(double x) {
       return mathri_double(mathri_bits64(v55 + (v56 + v57)) + v58 + v58 + UINT64_C(0xfff0000000000000));
     } else {
       if (v1 < UINT64_C(0x7ff0000000000001)) {
+        mathri_flag_overflow_d(x * 0x1p1000);
         return mathri_double(UINT64_C(0x7ff0000000000000));
       } else {
         return mathri_double(UINT64_C(0x7ff8000000000000));
@@ -175,6 +176,7 @@ MATHRI_IMPL double mathri_impl_cosh_p0(double x) {
       return mathri_double(mathri_bits64(v67 + (v68 + v69)) + v70 + v70 + UINT64_C(0xfff0000000000000));
     } else {
       if (v1 < UINT64_C(0x7ff0000000000001)) {
+        mathri_flag_overflow_d(x * 0x1p1000);
         return mathri_double(UINT64_C(0x7ff0000000000000));
       } else {
         return mathri_double(UINT64_C(0x7ff8000000000000));

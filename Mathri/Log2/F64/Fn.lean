@@ -231,10 +231,10 @@ def l64ShellIR (main : Exp [.u64, .f64] .f64) : Exp [.f64] .f64 :=
   (.ite (.ult (.isub (v# 0) (.word 1#64)) (.word 0x7fefffffffffffff#64))
     main
     (.ite (.ult (.and (v# 0) (.word 0x7fffffffffffffff#64)) (.word 1#64))
-      (.ofBits64 (.word 0xfff0000000000000#64))
+      (.flag .divByZero (v# 1) (.ofBits64 (.word 0xfff0000000000000#64)))
       (.ite (.eq (v# 0) (.word 0x7ff0000000000000#64))
         (.ofBits64 (.word 0x7ff0000000000000#64))
-        (.ofBits64 (.word 0x7ff8000000000000#64)))))
+        (.flag .invalid (v# 1) (.ofBits64 (.word 0x7ff8000000000000#64))))))
 
 theorem l64ShellIR_eval {main : Exp [.u64, .f64] .f64} {mainF : Binary64 → Binary64}
     (hm : ∀ x : Binary64, main.evalP (fun w => ExecFloat.Binary.ofNatBits w)

@@ -272,6 +272,7 @@ MATHRI_IMPL double mathri_impl_atan_cr(double x) {
   if (v1 < UINT64_C(0x7ff0000000000001)) {
     if (v1 < UINT64_C(0x4350000000000000)) {
       if (v1 < UINT64_C(0x3e40000000000000)) {
+        mathri_flag_underflow_d(x);
         return x;
       } else {
         const uint64_t v2 = v0;
@@ -316,6 +317,7 @@ MATHRI_IMPL double mathri_impl_atan_cr(double x) {
   if (v1 < UINT64_C(0x7ff0000000000001)) {
     if (v1 < UINT64_C(0x4350000000000000)) {
       if (v1 < UINT64_C(0x3e40000000000000)) {
+        mathri_flag_underflow_d(x);
         return x;
       } else {
         const uint64_t v2 = v0;

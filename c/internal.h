@@ -3136,6 +3136,7 @@ MATHRI_HIDDEN extern const uint64_t mathri_tab_deef1162[4];
 MATHRI_HIDDEN __attribute__((noinline, cold)) double mathri_c64_pix_tiny(uint64_t p0);
 MATHRI_HIDDEN extern const uint16_t mathri_tab_2aceea74[64];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_500f41cc[4];
+MATHRI_HIDDEN extern const uint64_t mathri_tab_f01ca0eb[4];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_4d80deb4[4];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_0803c3cb[256];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_0ede6b24[64];

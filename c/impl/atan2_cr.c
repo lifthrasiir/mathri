@@ -5428,6 +5428,7 @@ static __attribute__((noinline, unused)) double mathri_impl_atan2_cr__n(const ch
                     v58 = 0x1.921fb54442d18p0;
                   } else {
                     const double v39 = v12 / v13;
+                    mathri_flag_underflow_d(v39);
                     const uint64_t v40 = mathri_bits64(v39) & UINT64_C(0x7fffffffffffffff);
                     double v57;
                     if (v40 - 1 < UINT64_C(0x10000000000000)) {
@@ -5629,6 +5630,7 @@ static __attribute__((noinline, unused)) double mathri_impl_atan2_cr__n(const ch
                     v58 = 0x1.921fb54442d18p0;
                   } else {
                     const double v39 = v12 / v13;
+                    mathri_flag_underflow_d(v39);
                     const uint64_t v40 = mathri_bits64(v39) & UINT64_C(0x7fffffffffffffff);
                     double v57;
                     if (v40 - 1 < UINT64_C(0x10000000000000)) {

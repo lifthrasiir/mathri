@@ -122,13 +122,18 @@ def sinhIRG (poly mid big : Exp [.f64, .u64, .u64, .f64] .f64) : Exp [.f64] .f64
   .let_ (.bits64 (.var .zero))
   (.let_ (.and (.var .zero) (.word 0x7fffffffffffffff#64))
   -- [ax, ux, x]
-  (.ite (.ult (.var .zero) (.word wTinySh64)) (.var (.succ (.succ .zero)))
+  (.ite (.ult (.var .zero) (.word wTinySh64))
+    (.flag .underflow (.var (.succ (.succ .zero))) (.var (.succ (.succ .zero))))
     -- [r, ax, ux, x]
     (.let_
       (.ite (.ult (.var .zero) (.word wPolySh64)) (.let_ (.ofBits64 (.var .zero)) poly)
         (.ite (.ult (.var .zero) (.word wMidCh64)) (.let_ (.ofBits64 (.var .zero)) mid)
           (.ite (.ult (.var .zero) (.word wHiCh64)) (.let_ (.ofBits64 (.var .zero)) big)
-            (.ite (.ult (.var .zero) (.word wInf1)) (.ofBits64 (.word 0x7ff0000000000000#64))
+            (.ite (.ult (.var .zero) (.word wInf1))
+              -- overflow unless x is infinite: x·2^1000, or its square,
+              -- overflows for a finite |x| > 709
+              (.flag .overflow (.mul64 (.var (.succ (.succ .zero))) (.f64 0x7e70000000000000))
+                (.ofBits64 (.word 0x7ff0000000000000#64)))
               (.ofBits64 (.word 0x7ff8000000000000#64))))))
       (.ite (.ult (.var (.succ (.succ .zero))) (.word 0x8000000000000000#64)) (.var .zero)
         (.neg64 (.var .zero))))))

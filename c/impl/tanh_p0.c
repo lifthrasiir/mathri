@@ -12,6 +12,7 @@ MATHRI_IMPL double mathri_impl_tanh_p0(double x) {
   const uint64_t v1 = v0 & UINT64_C(0x7fffffffffffffff);
   if (v1 < UINT64_C(0x3fc0000000000000)) {
     if (v1 < UINT64_C(0x3e40000000000000)) {
+      mathri_flag_underflow_d(x);
       return x;
     } else {
       const double v2 = mathri_double(v1);
@@ -65,6 +66,7 @@ MATHRI_IMPL double mathri_impl_tanh_p0(double x) {
   const uint64_t v1 = v0 & UINT64_C(0x7fffffffffffffff);
   if (v1 < UINT64_C(0x3fc0000000000000)) {
     if (v1 < UINT64_C(0x3e40000000000000)) {
+      mathri_flag_underflow_d(x);
       return x;
     } else {
       const double v2 = mathri_double(v1);

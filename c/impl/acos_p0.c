@@ -90,6 +90,7 @@ MATHRI_IMPL double mathri_impl_acos_p0(double x) {
         return 0x1.921fb54442d18p1;
       }
     } else {
+      mathri_flag_invalid_d(x);
       return mathri_double(UINT64_C(0x7ff8000000000000));
     }
   }
@@ -148,6 +149,7 @@ MATHRI_IMPL double mathri_impl_acos_p0(double x) {
         return 0x1.921fb54442d18p1;
       }
     } else {
+      mathri_flag_invalid_d(x);
       return mathri_double(UINT64_C(0x7ff8000000000000));
     }
   }
