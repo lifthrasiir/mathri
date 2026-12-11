@@ -95,7 +95,9 @@ def acosfHard : List (Nat × Nat) := [
 (every finite one has a clear sign bit there). -/
 axiom atanf_tmd : ArcTMD Real.arctan (· < 2 ^ 31) atanfHard
 
-/-- **The axiom of `asinf`**, decided by `tools/tmd_atanf.c asin`: the words `0 … 0x3f800000`. -/
+/-- **The axiom of `asinf`**, decided by `tools/tmd_atanf.c asin`: the words `0 … 0x3f800000`.
+Its statement is also proved, in the kernel, by `Mathri.TMD.asinf_tmd_proved`
+(`Mathri.Atan.F32.CR.TMDProof`, in the optional target `MathriTMD`). -/
 axiom asinf_tmd : ArcTMD Real.arcsin (· < 0x3f800001) asinfHard
 
 /-- **The axiom of `acosf`**, decided by `tools/tmd_atanf.c acos`: the words `0 … 0x3f800000` and

@@ -40,8 +40,8 @@ The programs keep their own names, `mathri_<func>_<prec>` with `<prec>` the prov
 | **[`logf`](docs/logf.md)** | 7.9 / 1.5 | 17.3 / 3.2 | 10.8 / 2.0 | ([`logf_tmd`](Mathri/Log/F32/CR/TMD.lean#L70)) |
 | **[`hypotf`](docs/hypotf.md)** | 7.0 / 1.0 | 7.9 / 1.0 | 7.9 / 1.0 | — |
 | **[`atanf`](docs/atanf.md)** | 11.9 / 3.9 | 21.0 / 4.2 | 21.3 / 3.6 | [`atanf_tmd`](Mathri/Atan/F32/CR/TMD.lean#L96) |
-| **[`asinf`](docs/atanf.md)** | 10.8 / 3.8 | 26.9 / 5.2 | 24.0 / 3.5 | [`asinf_tmd`](Mathri/Atan/F32/CR/TMD.lean#L99) |
-| **[`acosf`](docs/atanf.md)** | 10.9 / 4.0 | 26.7 / 5.6 | 23.6 / 3.2 | [`acosf_tmd`](Mathri/Atan/F32/CR/TMD.lean#L103) |
+| **[`asinf`](docs/atanf.md)** | 10.8 / 3.8 | 26.9 / 5.2 | 24.0 / 3.5 | ([`asinf_tmd`](Mathri/Atan/F32/CR/TMD.lean#L101)) |
+| **[`acosf`](docs/atanf.md)** | 10.9 / 4.0 | 26.7 / 5.6 | 23.6 / 3.2 | [`acosf_tmd`](Mathri/Atan/F32/CR/TMD.lean#L105) |
 | **[`atan2f`](docs/atan2f.md)** | 16.2 / 5.5 | 27.7 / 7.3 | 26.3 / 6.9 | [`atan2f_tmd`](Mathri/Atan2/F32/CR/TMD.lean#L36) |
 | **[`sinhf`](docs/sinhf.md)** |  |  |  | ([`sinhf_tmd`](Mathri/Sinh/F32/CR/TMD.lean#L87)) |
 | **[`coshf`](docs/sinhf.md)** |  |  |  | ([`coshf_tmd`](Mathri/Sinh/F32/CR/TMD.lean#L92)) |

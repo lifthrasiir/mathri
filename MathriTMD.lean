@@ -22,6 +22,8 @@ import Mathri.Asinh.F32.CR.TMDProof
 import Mathri.Asinh.F32.Inst
 import Mathri.Sinh.F32.CR.TMDProof
 import Mathri.Sinh.F32.Inst
+import Mathri.Atan.F32.CR.TMDProof
+import Mathri.Atan.F32.Inst
 
 namespace MathriTMD
 
@@ -107,5 +109,15 @@ theorem acoshf_cr : Mathri.Asinh.AcoshSpec32CR
   exact Mathri.Asinh.acoshfG_cr
     (Mathri.Asinh.acoshKer_ok Mathri.Log2.F64.Inst.inst Mathri.Log2.F64.Inst.pinst)
     Mathri.Asinh.F32.Inst.acoshf_hard acoshf_tmd
+
+/-- `Mathri.TMD.asinf_tmd`, proved (`Mathri.Atan.F32.CR.TMDProof`). -/
+theorem asinf_tmd : type_of% Mathri.TMD.asinf_tmd := Mathri.TMD.asinf_tmd_proved
+
+/-- `mathri_asinf_cr` is correctly rounded, with no axiom beyond Lean's. -/
+theorem asinf_cr : Mathri.Atan.AsinSpec32CR
+    (Mathri.Atan.asinfFn Mathri.Atan.F32.Data.W (Mathri.Atan.exOf Mathri.TMD.asinfHard)
+      "mathri_asinf_cr").run :=
+  Mathri.Atan.asinfFn_cr Mathri.Atan.F32.Data.inst _ Mathri.Atan.F32.Inst.asinf_hard asinf_tmd
+    Mathri.Atan.F32.Inst.asinf_zero
 
 end MathriTMD
