@@ -27,8 +27,7 @@ def gAsRed (D : L64AccData) (c : ℕ × ℕ × ℕ) (V : List ℕ) : Gen (ℕ ×
   let L ← gLogW c V
   let c372 ← Gen.emit (.const (ow 372))
   let r ← Gen.emit (.sub L c372)
-  let p ← Gen.emit (.tab Mathri.Sin.c64Pow r)
-  let N ← shrWin c.1 p (V.drop 10 ++ [c.2.2])
+  let N ← shrWin c.1 r (V.drop 10 ++ [c.2.2])
   let hi ← Gen.emit (.shl (N.getD 1 0) 32)
   let n ← Gen.emit (.add (N.getD 0 0) hi)
   let c646 ← Gen.emit (.const (ow 646))
@@ -87,19 +86,14 @@ theorem gAsRed_spec (ρ₀ : Env Γ₀) {D : L64AccData} (hD : L64LinOK D = true
     (fun vs hv => by rw [sem_sub (hL.mono (by ext_tac)) (hc372.mono hv), ow_sub (by omega) (by omega)])
     fun rw' vs3 e3 hr => ?_
   have hr32 : r < 32 := by omega
-  refine Spec.emit_step (w := Mathri.Sin.c64Pow.getD r 0) (fun vs hv => by
-      simp only [Ins.sem]
-      rw [(hr.mono hv).2, BitVec.toNat_setWidth, ow_toNat (by omega),
-        show Mathri.Sin.c64Pow.length = 32 by simp [Mathri.Sin.c64Pow],
-        Nat.mod_eq_of_lt (a := r) (b := 2 ^ 32) (by omega), Nat.mod_eq_of_lt hr32]) fun p vs4 e4 hp => ?_
-  have hVd : LV vs4 (V.drop 10 ++ [c.2.2]) 3 (Vv / 2 ^ 320) := by
-    have h1 : LV vs4 (V.drop 10) 2 (Vv / 2 ^ 320) :=
+  have hVd : LV vs3 (V.drop 10 ++ [c.2.2]) 3 (Vv / 2 ^ 320) := by
+    have h1 : LV vs3 (V.drop 10) 2 (Vv / 2 ^ 320) :=
       ⟨Limbs.drop (hV.mono (by ext_tac)).1 10, by simp [hV.2.1], by
         rw [lval_drop (hV.mono (by ext_tac)).1, (hV.mono (by ext_tac)).2.2]⟩
     exact h1.pad (hc.2.2.mono (by ext_tac)) 1
-  refine Spec.gen_step (shrWin_spec ρ₀ (mask := c.1) (p := p) (Mathri.Sin.c64Pow_getD hr32)
+  refine Spec.gen_step (shrWin_spec ρ₀ (mask := c.1) (k := rw') (ow_toNat (by omega)) (by omega)
       (V.drop 10 ++ [c.2.2]))
-    (fun vs hv => ⟨hc.1.mono (by ext_tac), hp.mono hv, Limbs.mono hVd.1 hv⟩)
+    (fun vs hv => ⟨hc.1.mono (by ext_tac), hr.mono hv, Limbs.mono hVd.1 hv⟩)
     fun N vs5 e5 ⟨hN1, hN2, hN3⟩ => ?_
   rw [hVd.2.1] at hN2
   rw [lval_mono hVd.1 e5, hVd.2.2, hVd.2.1, Nat.mod_eq_of_lt (lt_trans hN53 (by norm_num))] at hN3

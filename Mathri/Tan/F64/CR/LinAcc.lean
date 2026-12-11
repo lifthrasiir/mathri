@@ -382,16 +382,12 @@ theorem lval_digits {vs : List (BitVec 64)} {N : ℕ} : ∀ (r : List ℕ) (s : 
       · rw [Nat.add_mul_div_left _ _ (by positivity), Nat.div_eq_of_lt (Nat.mod_lt _ (by positivity)),
           zero_add]
 
-/-- `2^(32-i)` for `i < 32`. -/
-def c64PowS : List (BitVec 64) := (List.range 32).map fun i => BitVec.ofNat 64 (2 ^ (32 - i))
-
 /-- **Normalization**: from the eight limbs of `N ∈ [2^162, 2^225)`, its top 161 bits `tNm N` in
 six limbs and the shift `tSh N`. `zr` holds `0`. -/
 def gNorm (mask zr : ℕ) (Nl : List ℕ) : Gen (List ℕ × ℕ) := do
   let w ← gWin Nl 0 6
   let lg ← gLog zr (w.getD 5 0)
-  let p ← Gen.emit (.tab c64PowS lg)
-  let M ← shrWin mask p (w ++ [zr])
+  let M ← shrWin mask lg (w ++ [zr])
   let c32 ← Gen.emit (.const 32)
   let c64 ← Gen.emit (.const 64)
   let y ← Gen.emit (.sel (Nl.getD 6 0) c32 zr)
@@ -437,28 +433,20 @@ theorem gNorm_spec (ρ₀ : Env Γ₀) {mask zr : ℕ} {Nl : List ℕ} {N : ℕ}
     (fun vs hv => ⟨hzr.mono (e1.trans hv), htop.mono hv⟩) fun lg vs2 e2 hlg => ?_
   rw [hG64] at hlg
   have vlg : (BitVec.ofNat 64 g).toNat = g := by rw [BitVec.toNat_ofNat]; omega
-  refine Spec.emit_step (w := BitVec.ofNat 64 (2 ^ (32 - g))) (fun vs hv => by
-      simp only [Ins.sem]
-      rw [(hlg.mono hv).2, BitVec.toNat_setWidth, vlg, Nat.mod_eq_of_lt (show g < 2 ^ 32 by omega)]
-      simp [c64PowS, Nat.mod_eq_of_lt hg32, hg32]) fun p vs3 e3 hp => ?_
-  have vP : (BitVec.ofNat 64 (2 ^ (32 - g))).toNat = 2 ^ (32 - g) := by
-    rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (Nat.pow_lt_pow_right (by norm_num) (by omega))
-  have hPB : (BitVec.ofNat 64 (2 ^ (32 - g))).toNat * 2 ^ g = 2 ^ 32 := by
-    rw [vP, ← Nat.pow_add]; congr 1; omega
-  have hsrc : Limbs vs3 (w ++ [zr]) :=
-    (hwL.mono (e2.trans e3)).append (Limbs.of_has (hzr.mono (e1.trans (e2.trans e3))) (by decide))
-  refine Spec.gen_step (shrWin_spec ρ₀ (mask := mask) (p := p) (r := g) hPB (w ++ [zr]))
-    (fun vs hv => ⟨hmask.mono (e1.trans (e2.trans (e3.trans hv))), hp.mono hv, hsrc.mono hv⟩)
+  have hsrc : Limbs vs2 (w ++ [zr]) :=
+    (hwL.mono e2).append (Limbs.of_has (hzr.mono (e1.trans e2)) (by decide))
+  refine Spec.gen_step (shrWin_spec ρ₀ (mask := mask) (k := lg) (r := g) vlg (by omega) (w ++ [zr]))
+    (fun vs hv => ⟨hmask.mono (e1.trans (e2.trans hv)), hlg.mono hv, hsrc.mono hv⟩)
     fun M vs4 e4 ⟨hM1, hM2, hM3⟩ => ?_
-  have hzv : lval vs3 [zr] = 0 := by
-    simp only [lval, (hzr.mono (e1.trans (e2.trans e3))).2]; rfl
-  rw [lval_mono hsrc e4, lval_append, hzv, mul_zero, add_zero, lval_mono hwL (e2.trans e3), hwV,
+  have hzv : lval vs2 [zr] = 0 := by
+    simp only [lval, (hzr.mono (e1.trans e2)).2]; rfl
+  rw [lval_mono hsrc e4, lval_append, hzv, mul_zero, add_zero, lval_mono hwL e2, hwV,
     List.length_append, hwl] at hM3
   simp only [List.length_singleton] at hM3
   have hM2' : M.length = 6 := by rw [hM2, List.length_append, hwl]; rfl
   refine Spec.emit_step (w := 32) (fun _ _ => rfl) fun c32 vs5 e5 hc32 => ?_
   refine Spec.emit_step (w := 64) (fun _ _ => rfl) fun c64 vs6 e6 hc64 => ?_
-  have e06 : Ext vs0 vs6 := e1.trans (e2.trans (e3.trans (e4.trans (e5.trans e6))))
+  have e06 : Ext vs0 vs6 := e1.trans (e2.trans (e4.trans (e5.trans e6)))
   refine Spec.emit_step (w := if dg N 6 ≠ 0 then 32 else 0) (fun vs hv => by
       rw [sem_sel ((hD 6 (by norm_num)).mono (e06.trans hv)) (hc32.mono (e6.trans hv))
         (hzr.mono (e06.trans hv)), sel_ofNat (hDl 6)]) fun y vs7 e7 hy => ?_
@@ -467,8 +455,8 @@ theorem gNorm_spec (ρ₀ : Env Γ₀) {mask zr : ℕ} {Nl : List ℕ} {N : ℕ}
         (hy.mono hv), sel_ofNat (hDl 7), hsb, pick]
       split_ifs <;> rfl) fun b vs8 e8 hb => ?_
   refine Spec.emit_step (w := BitVec.ofNat 64 (32 * sb + g)) (fun vs hv => by
-      rw [sem_add (hb.mono hv) (hlg.mono (e3.trans (e4.trans (e5.trans (e6.trans (e7.trans
-        (e8.trans hv))))))), BitVec.ofNat_add]) fun sh vs9 e9 hsh => ?_
+      rw [sem_add (hb.mono hv) (hlg.mono (e4.trans (e5.trans (e6.trans (e7.trans
+        (e8.trans hv)))))), BitVec.ofNat_add]) fun sh vs9 e9 hsh => ?_
   refine Spec.ret fun vs hv => ?_
   have e4v : Ext vs4 vs := e5.trans (e6.trans (e7.trans (e8.trans (e9.trans hv))))
   -- the arithmetic

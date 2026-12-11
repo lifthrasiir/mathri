@@ -1377,14 +1377,14 @@ static __attribute__((noinline, cold, unused)) double mathri_log_accurate(uint64
   const uint64_t v870 = v869 >> 1;
   const uint64_t v871 = 0 < v870 ? 1 : 0;
   const uint64_t v872 = (uint64_t)(0 < v859 ? 16 : 0) + (0 < v862 ? 8 : 0) + (0 < v865 ? 4 : 0) + (0 < v868 ? 2 : 0) + (0 < v871 ? 1 : 0);
-  const uint64_t v873 = mathri_tab_41ac47fe[v872 & 31];
+  const uint64_t v873 = v872 + 1;
   uint64_t v878;
   if (0 < v852) {
     v878 = v857 | v849;
   } else {
     v878 = 0 < v851 ? v857 : v856;
   }
-  const uint64_t v874 = (((v854 * v873 + ((v855 * v873) >> 32)) & 0xffffffff) + (((v853 * v873 + ((v854 * v873) >> 32)) & 0xffffffff) << 32)) | (0 < (v878 | ((v855 * v873) & 0xffffffff)) ? 1 : 0);
+  const uint64_t v874 = (((((v854 << 32) | v855) >> v873) & 0xffffffff) + (((((v853 << 32) | v854) >> v873) & 0xffffffff) << 32)) | (0 < (v878 | ((v855 << (31 - v872)) & 0xffffffff)) ? 1 : 0);
   const uint64_t v875 = v874 >> 11;
   uint64_t v877;
   if (0 < v847) {

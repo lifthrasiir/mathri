@@ -6,7 +6,7 @@ the C function `arc_sqrt` (`gSqrt`), from the 6 limbs of `A` with `0 < A ≤ F -
 `log₂ W` (`gLogW`, by `Mathri.Sin.gLog`), hence `k`. `wt = ⌊W·4^k/F⌋ ∈ [2^188, 2^190)` comes from
 the product of `W` by the 2 limbs of `4^k`; the four Newton steps of `1/√z` run on 6 limbs (their
 squares and products in 7), each landing below `2^192` (`Mathri.Atan.rsq_lt`); `⌊S'/2^k⌋` is a
-shift by the word `2^(32-k)` (`Mathri.Sin.c64Pow`).
+shift by the word `k` (`Mathri.IR.Lin.shrWin`).
 -/
 import Mathri.Atan.F64.CR.LinThetaFn
 

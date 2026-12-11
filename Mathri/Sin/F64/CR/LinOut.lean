@@ -297,9 +297,6 @@ set_option maxRecDepth 20000
 
 variable {Γ₀ : List Ty}
 
-/-- `2^(31-i)` for `i < 32`. -/
-def c64Pow31 : List (BitVec 64) := (List.range 32).map fun i => BitVec.ofNat 64 (2 ^ (31 - i))
-
 theorem or_ofNat {a b : ℕ} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) :
     BitVec.ofNat 64 a ||| BitVec.ofNat 64 b = BitVec.ofNat 64 (a ||| b) := by
   refine BitVec.eq_of_toNat_eq ?_
@@ -340,9 +337,11 @@ def gTop (Nl : List ℕ) : Gen (ℕ × ℕ × ℕ × ℕ) := do
   let yb ← Gen.emit (.sel (Nl.getD 6 0) c128 c96)
   let bw ← Gen.emit (.sel (Nl.getD 7 0) c160 yb)
   let lg ← gLog zr a2
-  let p ← Gen.emit (.tab c64Pow31 lg)
-  let W ← shrWin mask p [a0, a1, a2]
-  let m0 ← Gen.emit (.mul a0 p)
+  let k ← Gen.emit (.add lg one)
+  let W ← shrWin mask k [a0, a1, a2]
+  let c31 ← Gen.emit (.const 31)
+  let j ← Gen.emit (.sub c31 lg)
+  let m0 ← Gen.emit (.shlv a0 j)
   let lowA ← Gen.emit (.and m0 mask)
   let st ← Gen.emit (.or ls lowA)
   let stb ← Gen.emit (.ltu zr st)
@@ -469,14 +468,13 @@ theorem gTop_spec (ρ₀ : Env Γ₀) {Nl : List ℕ} {N : ℕ} (hl : Nl.length 
     fun lg vs21 e21 hlg => ?_
   rw [hG64] at hlg
   have vlg : (BitVec.ofNat 64 g).toNat = g := by rw [BitVec.toNat_ofNat]; omega
-  refine Spec.emit_step (w := BitVec.ofNat 64 (2 ^ (31 - g))) (fun vs hv => by
-      simp only [Ins.sem]
-      rw [(hlg.mono hv).2, BitVec.toNat_setWidth, vlg, Nat.mod_eq_of_lt (show g < 2 ^ 32 by omega)]
-      simp [c64Pow31, Nat.mod_eq_of_lt hg32, hg32]) fun p vs22 e22 hp => ?_
-  have vP : (BitVec.ofNat 64 (2 ^ (31 - g))).toNat = 2 ^ (31 - g) := by
-    rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (Nat.pow_lt_pow_right (by norm_num) (by omega))
-  have hPB : (BitVec.ofNat 64 (2 ^ (31 - g))).toNat * 2 ^ (g + 1) = 2 ^ 32 := by
-    rw [vP, ← Nat.pow_add]; congr 1; omega
+  refine Spec.emit_step (w := BitVec.ofNat 64 (g + 1))
+    (fun vs hv => by
+      rw [sem_add (hlg.mono hv) (hone.mono (by ext_tac))]
+      refine BitVec.eq_of_toNat_eq ?_
+      rw [BitVec.toNat_add, vlg, BitVec.toNat_ofNat]; simp)
+    fun k vs22 e22 hk => ?_
+  have vk : (BitVec.ofNat 64 (g + 1)).toNat = g + 1 := by rw [BitVec.toNat_ofNat]; omega
   have vD : ∀ i, (BitVec.ofNat 64 (dg N i)).toNat = dg N i := fun i => by
     rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (hDl i)
   have hwin : Limbs vs22 [a0, a1, a2] := by
@@ -491,8 +489,8 @@ theorem gTop_spec (ρ₀ : Env Γ₀) {Nl : List ℕ} {N : ℕ} (hl : Nl.length 
     simp only [lval]
     rw [(ha0.mono (by ext_tac)).2, (ha1.mono (by ext_tac)).2, (ha2.mono (by ext_tac)).2, vD, vD, hG64]
     simp [hX]
-  refine Spec.gen_step (shrWin_spec ρ₀ (mask := mask) (p := p) (r := g + 1) hPB [a0, a1, a2])
-    (fun vs hv => ⟨hmask.mono (by ext_tac), hp.mono hv, Limbs.mono hwin hv⟩)
+  refine Spec.gen_step (shrWin_spec ρ₀ (mask := mask) (k := k) (r := g + 1) vk (by omega) [a0, a1, a2])
+    (fun vs hv => ⟨hmask.mono (by ext_tac), hk.mono hv, Limbs.mono hwin hv⟩)
     fun W vs23 e23 ⟨hW1, hW2, hW3⟩ => ?_
   simp only [List.length_cons, List.length_nil] at hW2 hW3
   rw [lval_mono hwin e23, vX] at hW3
@@ -513,10 +511,18 @@ theorem gTop_spec (ρ₀ : Env Γ₀) {Nl : List ℕ} {N : ℕ} (hl : Nl.length 
     calc A0 * 2 ^ (31 - g) < 2 ^ 32 * 2 ^ 32 :=
           Nat.mul_lt_mul_of_lt_of_le hA0b (Nat.pow_le_pow_right (by norm_num) (by omega)) (by positivity)
       _ = 2 ^ 64 := by norm_num
-  refine Spec.emit_step (w := BitVec.ofNat 64 (A0 * 2 ^ (31 - g))) (fun vs hv => by
-      rw [sem_mul (ha0.mono (by ext_tac)) (hp.mono (by ext_tac))]
+  refine Spec.emit_step (w := 31) (fun _ _ => rfl) fun c31 vs23' e23' hc31 => ?_
+  refine Spec.emit_step (w := BitVec.ofNat 64 (31 - g))
+    (fun vs hv => by
+      rw [sem_sub (hc31.mono hv) (hlg.mono (by ext_tac))]
       refine BitVec.eq_of_toNat_eq ?_
-      rw [BitVec.toNat_mul, vD, vP, BitVec.toNat_ofNat]) fun m0 vs24 e24 hm0w => ?_
+      rw [BitVec.toNat_sub, vlg, BitVec.toNat_ofNat]; simp; omega) fun j vs23'' e23'' hj => ?_
+  refine Spec.emit_step (w := BitVec.ofNat 64 (A0 * 2 ^ (31 - g))) (fun vs hv => by
+      rw [sem_shlv (ha0.mono (by ext_tac)) (hj.mono hv)]
+      refine BitVec.eq_of_toNat_eq ?_
+      rw [BitVec.toNat_shiftLeft, vD, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.shiftLeft_eq,
+        Nat.mod_eq_of_lt (a := 31 - g) (by omega), Nat.mod_eq_of_lt (a := 31 - g) (by omega)])
+    fun m0 vs24 e24 hm0w => ?_
   have hlowb : (A0 % 2 ^ (g + 1)) * 2 ^ (31 - g) < 2 ^ 32 := by
     rw [show (2 : ℕ) ^ 32 = 2 ^ (g + 1) * 2 ^ (31 - g) by rw [← Nat.pow_add]; congr 1; omega]
     exact Nat.mul_lt_mul_of_pos_right (Nat.mod_lt _ (by positivity)) (by positivity)

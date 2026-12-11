@@ -31,8 +31,7 @@ def gSqrtBody (D : ArcAccData) : Gen (List ℕ) := do
   let y0 ← gSeed c D.SD wt 6
   let y ← gRsqIter c wt 4 y0
   let Sp ← gMulShr c wt y 5 30 6
-  let p ← Gen.emit (.tab Mathri.Sin.c64Pow k)
-  shrWin c.1 p (Sp ++ [c.2.2])
+  shrWin c.1 k (Sp ++ [c.2.2])
 
 theorem sqrt_W {Av : ℕ} (h0 : 0 < Av) (h1 : Av + 2 ^ 137 ≤ aF) :
     2 ^ 320 ≤ aF * aF - Av * Av ∧ aF * aF - Av * Av < 2 ^ 380 := by
@@ -99,15 +98,12 @@ theorem gSqrtBody_spec {D : ArcAccData} (hD : ArcLinOK D = true) {Av : ℕ} (h0 
   refine Spec.gen_step (gMulShr_spec .nil (c := c) (by norm_num) 5 (by norm_num) 6 hSp)
     (fun vs hv => ⟨hc.mono (by ext_tac), hwt.mono (by ext_tac), hy.mono hv⟩) fun Sp vs15 e15 hS => ?_
   have hk32 : k < 32 := by omega
-  refine Spec.emit_step (w := Mathri.Sin.c64Pow.getD k 0) (fun vs hv => by
-      simp only [Ins.sem]
-      rw [(hkw.mono (by ext_tac)).2, BitVec.toNat_setWidth, ow_toNat (by omega),
-        show Mathri.Sin.c64Pow.length = 32 by simp [Mathri.Sin.c64Pow],
-        Nat.mod_eq_of_lt (a := k) (b := 2 ^ 32) (by omega), Nat.mod_eq_of_lt hk32]) fun p vs16 e16 hp => ?_
-  have hS7 : LV vs16 (Sp ++ [c.2.2]) 7 (Wt * Yv / 2 ^ (32 * 5 + 30)) :=
-    (hS.pad (hc.2.2.mono (by ext_tac)) 1).mono e16
-  refine Spec.last (shrWin_spec .nil (mask := c.1) (p := p) (Mathri.Sin.c64Pow_getD hk32) (Sp ++ [c.2.2]))
-    (fun vs hv => ⟨hc.1.mono (by ext_tac), hp.mono hv, Limbs.mono hS7.1 hv⟩) fun o vs hv ⟨h1, h2, h3⟩ => ?_
+  have hS7 : LV vs15 (Sp ++ [c.2.2]) 7 (Wt * Yv / 2 ^ (32 * 5 + 30)) :=
+    hS.pad (hc.2.2.mono (by ext_tac)) 1
+  refine Spec.last (shrWin_spec .nil (mask := c.1) (k := kw) (ow_toNat (by omega)) (by omega)
+      (Sp ++ [c.2.2]))
+    (fun vs hv => ⟨hc.1.mono (by ext_tac), hkw.mono (by ext_tac), Limbs.mono hS7.1 hv⟩)
+    fun o vs hv ⟨h1, h2, h3⟩ => ?_
   rw [hS7.2.1] at h2
   refine ⟨h1, h2, ?_⟩
   rw [h3, hS7.2.1, lval_mono hS7.1 hv, hS7.2.2, Nat.mod_eq_of_lt (lt_of_le_of_lt (Nat.div_le_self _ _) hSp)]

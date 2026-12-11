@@ -28,10 +28,10 @@ def hardIR : Exp [.f64, .f64, .f64, .f64] .f64 :=
       (.iadd (.isub (.shr (v# 1) 52) (.shr (v# 3) 52)) (.word 1#64)))
   -- D: [D, N, sc, wc, wY, wX, hi, lo, Y, X]
   (.let_ (.iadd
-      (.imul
+      (.shlv
         (.isub (.imul (.imul (.word 4#64) (sigIR (v# 4))) (sigIR (v# 4)))
           (.imul (v# 0) (v# 0)))
-        (.table T4 (.trunc (.isub (.shr (v# 4) 52) (.shr (v# 3) 52)))))
+        (.shl (.and (.isub (.shr (v# 4) 52) (.shr (v# 3) 52)) (.word 31#64)) 1))
       (.imul (.imul (.word 4#64) (sigIR (v# 3))) (sigIR (v# 3))))
     (.ite (.ult (v# 0) (.word 1#64))
       (.add64 (v# 7) (.ofBits64 (.shl (.isub (.shr (v# 3) 52) (.word 53#64)) 52)))
@@ -40,7 +40,7 @@ def hardIR : Exp [.f64, .f64, .f64, .f64] .f64 :=
 theorem hardIR_eval (X Y lo hi : Binary64) :
     hardIR.evalP (fun w => ExecFloat.Binary.ofNatBits w)
       (.cons hi (.cons lo (.cons Y (.cons X .nil)))) = hkHard X Y lo hi := by
-  simp only [hardIR, sigIR, hkHard, hardD, hardDk, sigW, halfUlpW, Exp.evalP, Env.get, decide_eq_true_eq]
+  simp only [hardIR, sigIR, hkHard, hardD, hardDk, hardSh, sigW, halfUlpW, Exp.evalP, Env.get, decide_eq_true_eq]
   rfl
 
 end Mathri.Hypot.F64

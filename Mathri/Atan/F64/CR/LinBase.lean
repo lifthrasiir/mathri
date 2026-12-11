@@ -170,7 +170,7 @@ theorem gSubSat_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {x y : List ℕ
 
 /-- `⌊X/2^(32k + r)⌋ mod 2^(32n)` in `n` limbs, for `r ≤ 32`. -/
 def gShr (c : ℕ × ℕ × ℕ) (X : List ℕ) (k r n : ℕ) : Gen (List ℕ) := do
-  let p ← Gen.emit (.const (ow (2 ^ (32 - r))))
+  let p ← Gen.emit (.const (ow r))
   shrWin c.1 p ((X.drop k ++ List.replicate (n + 1) c.2.2).take (n + 1))
 
 theorem shr_mod (a n r : ℕ) (hr : r ≤ 32) :
@@ -184,14 +184,12 @@ theorem gShr_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {X : List ℕ} {nx
       (fun o vs => LV vs o n (vx / 2 ^ (32 * k + r) % 2 ^ (32 * n))) := by
   unfold gShr
   refine Spec.start fun vs0 ⟨hc, hX⟩ => ?_
-  refine Spec.emit_step (w := ow (2 ^ (32 - r))) (fun _ _ => rfl) fun p vs1 e1 hp => ?_
-  have hPB : (ow (2 ^ (32 - r))).toNat * 2 ^ r = 2 ^ 32 := by
-    rw [ow_toNat (Nat.pow_lt_pow_right (by norm_num) (by omega)), ← Nat.pow_add]; congr 1; omega
+  refine Spec.emit_step (w := ow r) (fun _ _ => rfl) fun p vs1 e1 hp => ?_
   have hD : LV vs1 (X.drop k ++ List.replicate (n + 1) c.2.2) (nx - k + (n + 1)) (vx / 2 ^ (32 * k)) :=
     (LV.pad ⟨Limbs.drop hX.1 k, by simp [hX.2.1], by rw [lval_drop hX.1, hX.2.2]⟩
       hc.2.2 (n + 1)).mono e1
   have hS := hD.take (n + 1) (by omega)
-  refine Spec.last (shrWin_spec ρ₀ (mask := c.1) (p := p) hPB _)
+  refine Spec.last (shrWin_spec ρ₀ (mask := c.1) (k := p) (ow_toNat (by omega)) hr _)
     (fun vs hv => ⟨hc.1.mono (by ext_tac), hp.mono hv,
       Limbs.mono (Limbs.take hD.1 (n + 1)) hv⟩)
     fun o vs hv ⟨h1, h2, h3⟩ => ⟨h1, ?_, ?_⟩
@@ -256,9 +254,6 @@ theorem gSubW_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {a b A B : ℕ} (
     exact ow_sub (by omega) hA
 
 /-! ## Powers of two -/
-
-/-- `2^i` for `i < 32`. -/
-def pow32 : List (BitVec 64) := (List.range 32).map fun i => ow (2 ^ i)
 
 /-- The limbs `i, …, i + n - 1` of `P·2^(32q)` (`P` the word `p`, `q` the word `q`). -/
 def gPowLimbs (c : ℕ × ℕ × ℕ) (p q : ℕ) : ℕ → ℕ → Gen (List ℕ)
@@ -337,7 +332,9 @@ theorem gPowLimbs_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {p q Pv Q : �
 
 /-- `2^s mod 2^(32n)` in `n` limbs, from the word of `s < 2^32`. -/
 def gPow2 (c : ℕ × ℕ × ℕ) (s n : ℕ) : Gen (List ℕ) := do
-  let p ← Gen.emit (.tab pow32 s)
+  let c31 ← Gen.emit (.const (ow 31))
+  let r ← Gen.emit (.and s c31)
+  let p ← Gen.emit (.shlv c.2.1 r)
   let q ← Gen.emit (.shr s 5)
   gPowLimbs c p q 0 n
 
@@ -356,10 +353,19 @@ theorem gPow2_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {s S : ℕ} (hS :
       (fun o vs => LV vs o n (2 ^ S % 2 ^ (32 * n))) := by
   unfold gPow2
   refine Spec.start fun vs0 ⟨hc, hs⟩ => ?_
+  refine Spec.emit_step (w := ow 31) (fun _ _ => rfl) fun c31 vs1' e1' hc31 => ?_
+  refine Spec.emit_step (w := ow (S % 32)) (fun vs hv => by
+      rw [sem_and (hs.mono (by ext_tac)) (hc31.mono hv)]
+      refine BitVec.eq_of_toNat_eq ?_
+      rw [show ow 31 = BitVec.ofNat 64 (2 ^ 5 - 1) from rfl, Mathri.Exp2.bv_and_mask _ _ (by norm_num),
+        ow_toNat (by omega), ow_toNat (by omega)]; rfl) fun r vs1'' e1'' hr => ?_
   refine Spec.emit_step (w := ow (2 ^ (S % 32))) (fun vs hv => by
-      simp only [Ins.sem]
-      rw [(hs.mono hv).2, BitVec.toNat_setWidth, ow_toNat (by omega), Nat.mod_eq_of_lt hS]
-      simp [pow32, show S % 32 < 32 by omega]) fun p vs1 e1 hp => ?_
+      rw [sem_shlv (hc.2.1.mono (by ext_tac)) (hr.mono hv)]
+      refine BitVec.eq_of_toNat_eq ?_
+      rw [BitVec.toNat_shiftLeft, ow_toNat (by omega), ow_toNat (Nat.pow_lt_pow_right (by norm_num) (by omega)),
+        Nat.mod_eq_of_lt (a := S % 32) (by omega), show (1 : BitVec 64).toNat = 1 from rfl,
+        Nat.shiftLeft_eq, Nat.one_mul, Nat.mod_eq_of_lt (Nat.pow_lt_pow_right (by norm_num) (by omega))])
+    fun p vs1 e1 hp => ?_
   refine Spec.emit_step (w := ow (S / 32))
     (fun vs hv => by rw [sem_shr (hs.mono (by ext_tac)), ow_shr (by omega)]; rfl) fun q vs2 e2 hq => ?_
   refine Spec.last (gPowLimbs_spec ρ₀ (Pv := 2 ^ (S % 32)) (Q := S / 32)

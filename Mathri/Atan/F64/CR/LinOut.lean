@@ -2,7 +2,7 @@
 The output of the binary64 `atan`/`asin`/`acos` accurate path as a word program (`gArcOut`): from
 the 6 limbs of `V ∈ [2^134, 2^192)` and the word of the sign, the word `arcOut V s`. The bit 191
 of `V` picks the shift: `N = V·2^33` (then the exponent goes up by one) or `V·2^34`, shifted in
-one pass through the word `2` or `4` (`shrWin`); `Mathri.Sin.gOut` rounds `N ∈ [2^162, 2^225)`.
+one pass by the word `31` or `30` (`shrWin`); `Mathri.Sin.gOut` rounds `N ∈ [2^162, 2^225)`.
 -/
 import Mathri.Atan.F64.CR.LinBase
 
@@ -19,10 +19,10 @@ set_option exponentiation.threshold 2000
 /-- The output word, from the 6 limbs of `V` and the word `sg` of the sign. -/
 def gArcOut (c : ℕ × ℕ × ℕ) (V : List ℕ) (sg : ℕ) : Gen ℕ := do
   let big ← Gen.emit (.shr (V.getD 5 0) 31)
-  let c2 ← Gen.emit (.const (ow 2))
-  let c4 ← Gen.emit (.const (ow 4))
-  let p ← Gen.emit (.sel big c2 c4)
-  let N ← shrWin c.1 p ([c.2.2, c.2.2] ++ V ++ [c.2.2])
+  let c31 ← Gen.emit (.const (ow 31))
+  let c30 ← Gen.emit (.const (ow 30))
+  let r ← Gen.emit (.sel big c31 c30)
+  let N ← shrWin c.1 r ([c.2.2, c.2.2] ++ V ++ [c.2.2])
   let bits ← Mathri.Sin.gOut N sg
   let c52 ← Gen.emit (.const (ow (2 ^ 52)))
   let inc ← Gen.emit (.sel big c52 c.2.2)
@@ -58,21 +58,20 @@ theorem gArcOut_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {V : List ℕ} 
     (fun vs hv => by
       rw [sem_shr ((hV.limb (by norm_num)).mono hv), ow_shr (by omega), out_big hhi, hb]
       by_cases h : 2 * aF ≤ Vv <;> simp [h]) fun big vs1 e1 hbig => ?_
-  refine Spec.emit_step (w := ow 2) (fun _ _ => rfl) fun c2 vs2 e2 hc2 => ?_
-  refine Spec.emit_step (w := ow 4) (fun _ _ => rfl) fun c4 vs3 e3 hc4 => ?_
-  refine Spec.emit_step (w := ow (if b then 2 else 4))
+  refine Spec.emit_step (w := ow 31) (fun _ _ => rfl) fun c31 vs2 e2 hc31 => ?_
+  refine Spec.emit_step (w := ow 30) (fun _ _ => rfl) fun c30 vs3 e3 hc30 => ?_
+  refine Spec.emit_step (w := ow (if b then 31 else 30))
     (fun vs hv => by
-      rw [sem_sel (hbig.mono (by ext_tac)) (hc2.mono (by ext_tac)) (hc4.mono hv), sel01]
-      cases b <;> rfl) fun p vs4 e4 hp => ?_
+      rw [sem_sel (hbig.mono (by ext_tac)) (hc31.mono (by ext_tac)) (hc30.mono hv), sel01]
+      cases b <;> rfl) fun r vs4 e4 hr => ?_
   have hz := hc.2.2.mono (show Ext vs0 vs4 by ext_tac)
   have hsrc : LV vs4 ([c.2.2, c.2.2] ++ V ++ [c.2.2]) (2 + 6 + 1) (Vv * 2 ^ 64) := by
     have h1 : LV vs4 [c.2.2, c.2.2] 2 0 := LV.zeros hz 2
     refine ((h1.append (hV.mono (by ext_tac))).pad hz 1).eq ?_
     ring
-  have hPB : (ow (if b then 2 else 4)).toNat * 2 ^ (if b then 31 else 30) = 2 ^ 32 := by
-    cases b <;> rfl
-  refine Spec.gen_step (shrWin_spec ρ₀ (mask := c.1) (p := p) hPB _)
-    (fun vs hv => ⟨hc.1.mono (by ext_tac), hp.mono hv, Limbs.mono hsrc.1 hv⟩) fun N vs5 e5 hN => ?_
+  have hK : (ow (if b then 31 else 30)).toNat = if b then 31 else 30 := by cases b <;> rfl
+  refine Spec.gen_step (shrWin_spec ρ₀ (mask := c.1) (k := r) hK (by split <;> omega) _)
+    (fun vs hv => ⟨hc.1.mono (by ext_tac), hr.mono hv, Limbs.mono hsrc.1 hv⟩) fun N vs5 e5 hN => ?_
   obtain ⟨hN1, hN2, hN3⟩ := hN
   rw [hsrc.2.1, lval_mono hsrc.1 e5, hsrc.2.2] at hN3
   rw [hsrc.2.1] at hN2

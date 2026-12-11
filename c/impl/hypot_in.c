@@ -6,7 +6,7 @@ static __attribute__((noinline, cold, unused)) uint64_t mathri_hypot_sgn(double 
   const uint64_t v1 = mathri_bits64(p1);
   const uint64_t v2 = mathri_bits64(p2);
   const uint64_t v3 = ((v2 & UINT64_C(0xfffffffffffff)) + UINT64_C(0x10000000000000) + (v2 & UINT64_C(0xfffffffffffff)) + UINT64_C(0x10000000000000)) * ((v2 >> 52) - (v0 >> 52) + 1);
-  return (4 * ((v0 & UINT64_C(0xfffffffffffff)) + UINT64_C(0x10000000000000)) * ((v0 & UINT64_C(0xfffffffffffff)) + UINT64_C(0x10000000000000)) - v3 * v3) * mathri_tab_4a16a49c[((v0 >> 52) - (v1 >> 52)) & 31] + 4 * ((v1 & UINT64_C(0xfffffffffffff)) + UINT64_C(0x10000000000000)) * ((v1 & UINT64_C(0xfffffffffffff)) + UINT64_C(0x10000000000000));
+  return ((4 * ((v0 & UINT64_C(0xfffffffffffff)) + UINT64_C(0x10000000000000)) * ((v0 & UINT64_C(0xfffffffffffff)) + UINT64_C(0x10000000000000)) - v3 * v3) << ((((v0 >> 52) - (v1 >> 52)) & 31) << 1)) + 4 * ((v1 & UINT64_C(0xfffffffffffff)) + UINT64_C(0x10000000000000)) * ((v1 & UINT64_C(0xfffffffffffff)) + UINT64_C(0x10000000000000));
 }
 
 /* mathri_impl_hypot_in: mathri_hypot_in, an enclosure.

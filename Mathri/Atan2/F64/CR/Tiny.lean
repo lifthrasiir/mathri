@@ -29,9 +29,6 @@ set_option maxRecDepth 100000
 
 /-! ## The model -/
 
-/-- `2^i`, `i < 64`. -/
-def tPow2 : List (BitVec 64) := (List.range 64).map fun i => BitVec.ofNat 64 (2 ^ i)
-
 /-- The sign mask. -/
 def mask63 : BitVec 64 := 0x7fffffffffffffff#64
 
@@ -50,7 +47,7 @@ def a2Tie (aw bw k : BitVec 64) : Bool :=
   let c := (k <<< 1) - 1#64
   if (k - 1#64).toNat < (0x10000000000000#64).toNat then
     if s.toNat < (53#64).toNat then
-      if ((ma * tPow2.getD ((s.setWidth 32).toNat % tPow2.length) 0) ^^^ (c * mb)).toNat <
+      if ((ma <<< (s.toNat % 64)) ^^^ (c * mb)).toNat <
           (1#64).toNat then
         (if cvt64F c * cvt64F mb < cvt64F ma * d64 ((s + 1023#64) <<< 52).toNat then false
           else if cvt64F ma * d64 ((s + 1023#64) <<< 52).toNat < cvt64F c * cvt64F mb then false
@@ -156,9 +153,6 @@ theorem xor_lt_one {x y : BitVec 64} : (x ^^^ y).toNat < (1#64).toNat ↔ x = y 
       _ = (x ^^^ y) ^^^ y := by rw [BitVec.xor_assoc]
       _ = y := by rw [h0]; simp
   · rintro rfl; simp
-
-theorem tPow2_get {S : ℕ} (hS : S < 64) : tPow2.getD S 0 = BitVec.ofNat 64 (2 ^ S) := by
-  simp [tPow2, List.getD_eq_getElem?_getD, hS]
 
 /-! ## The tie test -/
 
@@ -371,12 +365,13 @@ theorem a2Tie_iff {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b) (ha : 0 < val a
     rw [wMan_toNat haw, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)])
   have e2 : wMan bw = BitVec.ofNat 64 (wM bw.toNat) := BitVec.eq_of_toNat_eq (by
     rw [wMan_toNat hbw.2, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)])
-  have e3 : tPow2.getD (((wExp aw + 1075#64 - wExp bw).setWidth 32).toNat % tPow2.length) 0 =
-      BitVec.ofNat 64 (2 ^ (wE aw.toNat + 1075 - wE bw.toNat)) := by
-    rw [BitVec.toNat_setWidth, hsn, show tPow2.length = 64 by simp [tPow2],
-      Nat.mod_eq_of_lt (show wE aw.toNat + 1075 - wE bw.toNat < 2 ^ 32 by omega),
-      Nat.mod_eq_of_lt (show wE aw.toNat + 1075 - wE bw.toNat < 64 by omega)]
-    exact tPow2_get (by omega)
+  have e3 : ∀ x : BitVec 64, x <<< ((wExp aw + 1075#64 - wExp bw).toNat % 64) =
+      x * BitVec.ofNat 64 (2 ^ (wE aw.toNat + 1075 - wE bw.toNat)) := fun x => by
+    have h64 : wE aw.toNat + 1075 - wE bw.toNat < 64 := by omega
+    rw [hsn, Nat.mod_eq_of_lt h64]
+    refine BitVec.eq_of_toNat_eq ?_
+    rw [BitVec.toNat_shiftLeft, BitVec.toNat_mul, BitVec.toNat_ofNat, Nat.shiftLeft_eq,
+      Nat.mod_eq_of_lt (a := 2 ^ _) (Nat.pow_lt_pow_right (by norm_num) h64)]
   have e4 : (k <<< 1) - 1#64 = BitVec.ofNat 64 (2 * k.toNat - 1) := BitVec.eq_of_toNat_eq (by
     rw [BitVec.toNat_sub, BitVec.toNat_shiftLeft]
     simp only [BitVec.toNat_ofNat, Nat.shiftLeft_eq]; omega)

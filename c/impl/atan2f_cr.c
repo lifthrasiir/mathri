@@ -22,7 +22,7 @@ static __attribute__((noinline, cold, unused)) uint32_t mathri_atan2f_accurate(u
     v131 = v6 - 885;
   }
   const uint64_t v7 = v131;
-  const uint64_t v8 = mathri_tab_1d25671a[v7 & 31];
+  const uint64_t v8 = UINT64_C(1) << (v7 & 31);
   const uint64_t v9 = v7 >> 5;
   const uint64_t v10 = v9 < 1 ? v8 : 0;
   const uint64_t v11 = (v9 ^ 1) < 1 ? v8 : 0;
@@ -258,12 +258,12 @@ static __attribute__((noinline, cold, unused)) uint32_t mathri_atan2f_accurate(u
   }
   const uint64_t v65 = v105;
   const uint64_t v66 = v65 >> 31;
-  const uint64_t v67 = 0 < v66 ? 2 : 4;
-  const uint64_t v68 = (v62 * v67 + ((v61 * v67) >> 32)) & 0xffffffff;
-  const uint64_t v69 = (v63 * v67 + ((v62 * v67) >> 32)) & 0xffffffff;
-  const uint64_t v70 = (v64 * v67 + ((v63 * v67) >> 32)) & 0xffffffff;
-  const uint64_t v71 = (v65 * v67 + ((v64 * v67) >> 32)) & 0xffffffff;
-  const uint64_t v72 = (0 * v67 + ((v65 * v67) >> 32)) & 0xffffffff;
+  const uint64_t v67 = 0 < v66 ? 31 : 30;
+  const uint64_t v68 = (((v62 << 32) | v61) >> v67) & 0xffffffff;
+  const uint64_t v69 = (((v63 << 32) | v62) >> v67) & 0xffffffff;
+  const uint64_t v70 = (((v64 << 32) | v63) >> v67) & 0xffffffff;
+  const uint64_t v71 = (((v65 << 32) | v64) >> v67) & 0xffffffff;
+  const uint64_t v72 = (v65 >> v67) & 0xffffffff;
   uint64_t v100;
   if (0 < v72) {
     v100 = v72;
@@ -285,7 +285,7 @@ static __attribute__((noinline, cold, unused)) uint32_t mathri_atan2f_accurate(u
     v98 = 0 < v71 ? v69 : v68;
   }
   const uint64_t v75 = v98;
-  const uint64_t v76 = ((0 * v67 + ((0 * v67) >> 32)) & 0xffffffff) | ((v60 * v67 + ((0 * v67) >> 32)) & 0xffffffff) | ((v61 * v67 + ((v60 * v67) >> 32)) & 0xffffffff);
+  const uint64_t v76 = ((UINT64_C(0) >> v67) & 0xffffffff) | (((v60 << 32) >> v67) & 0xffffffff) | ((((v61 << 32) | v60) >> v67) & 0xffffffff);
   const uint64_t v77 = v76 | v68;
   const uint64_t v78 = v73 >> 16;
   const uint64_t v79 = 0 < v78 ? 1 : 0;
@@ -302,14 +302,14 @@ static __attribute__((noinline, cold, unused)) uint32_t mathri_atan2f_accurate(u
   const uint64_t v90 = v89 >> 1;
   const uint64_t v91 = 0 < v90 ? 1 : 0;
   const uint64_t v92 = (uint64_t)(0 < v79 ? 16 : 0) + (0 < v82 ? 8 : 0) + (0 < v85 ? 4 : 0) + (0 < v88 ? 2 : 0) + (0 < v91 ? 1 : 0);
-  const uint64_t v93 = mathri_tab_41ac47fe[v92 & 31];
+  const uint64_t v93 = v92 + 1;
   uint64_t v97;
   if (0 < v72) {
     v97 = v77 | v69;
   } else {
     v97 = 0 < v71 ? v77 : v76;
   }
-  const uint64_t v94 = (((v74 * v93 + ((v75 * v93) >> 32)) & 0xffffffff) + (((v73 * v93 + ((v74 * v93) >> 32)) & 0xffffffff) << 32)) | (0 < (v97 | ((v75 * v93) & 0xffffffff)) ? 1 : 0);
+  const uint64_t v94 = (((((v74 << 32) | v75) >> v93) & 0xffffffff) + (((((v73 << 32) | v74) >> v93) & 0xffffffff) << 32)) | (0 < (v97 | ((v75 << (31 - v92)) & 0xffffffff)) ? 1 : 0);
   const uint64_t v95 = v94 >> 40;
   uint64_t v96;
   if (0 < v72) {

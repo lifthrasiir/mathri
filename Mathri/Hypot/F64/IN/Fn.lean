@@ -25,10 +25,10 @@ def sgnIR : Exp [.f64, .f64, .f64] .u64 :=
   (.let_ (.imul (.iadd (sigIR (v# 0)) (sigIR (v# 0)))
       (.iadd (.isub (.shr (v# 0) 52) (.shr (v# 2) 52)) (.word 1#64)))
     (.iadd
-      (.imul
+      (.shlv
         (.isub (.imul (.imul (.word 4#64) (sigIR (v# 3))) (sigIR (v# 3)))
           (.imul (v# 0) (v# 0)))
-        (.table T4 (.trunc (.isub (.shr (v# 3) 52) (.shr (v# 2) 52)))))
+        (.shl (.and (.isub (.shr (v# 3) 52) (.shr (v# 2) 52)) (.word 31#64)) 1))
       (.imul (.imul (.word 4#64) (sigIR (v# 2))) (sigIR (v# 2)))))))
 
 set_option maxRecDepth 8000 in
@@ -36,7 +36,7 @@ theorem sgnIR_eval (X Y c : Binary64) :
     sgnIR.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons c (.cons Y (.cons X .nil))) =
       hardDk 0#64 (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits X))
         (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits Y)) (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits c)) := by
-  simp only [sgnIR, sigIR, hardDk, sigW, Exp.evalP, Env.get, BitVec.add_zero]
+  simp only [sgnIR, sigIR, hardDk, hardSh, sigW, Exp.evalP, Env.get, BitVec.add_zero]
 
 /-- The word of `2^-100`. -/
 def wT : Nat := 0x39B0000000000000

@@ -1114,7 +1114,7 @@ static __attribute__((noinline, cold, unused)) double mathri_cosh_accurate(uint6
     v1139 = 160 - v1038;
   }
   const uint64_t v1039 = v1139;
-  const uint64_t v1040 = mathri_tab_1d25671a[v1039 & 31];
+  const uint64_t v1040 = UINT64_C(1) << (v1039 & 31);
   const uint64_t v1041 = v1039 >> 5;
   const uint64_t v1042 = v1041 < 1 ? v1040 : 0;
   const uint64_t v1043 = (v1041 ^ 1) < 1 ? v1040 : 0;
@@ -1180,25 +1180,25 @@ static __attribute__((noinline, cold, unused)) double mathri_cosh_accurate(uint6
   const uint64_t v1104 = v1103 & 0xffffffff;
   const uint64_t v1105 = (v1078 >> 32) + (v1083 >> 32) + (v1084 & 0xffffffff) + (v1088 >> 32) + (v1089 & 0xffffffff) + (v1103 >> 32);
   const uint64_t v1106 = v1105 & 0xffffffff;
-  const uint64_t v1108 = (v583 & 0xffffffff) + ((v1098 * UINT64_C(0x100000000) + (((v1096 & 0xffffffff) * UINT64_C(0x100000000)) >> 32)) & 0xffffffff);
-  const uint64_t v1110 = (v584 & 0xffffffff) + ((v1100 * UINT64_C(0x100000000) + ((v1098 * UINT64_C(0x100000000)) >> 32)) & 0xffffffff) + (v1108 >> 32);
-  const uint64_t v1112 = (v585 & 0xffffffff) + ((v1102 * UINT64_C(0x100000000) + ((v1100 * UINT64_C(0x100000000)) >> 32)) & 0xffffffff) + (v1110 >> 32);
+  const uint64_t v1108 = (v583 & 0xffffffff) + (((v1098 << 32) | (v1096 & 0xffffffff)) & 0xffffffff);
+  const uint64_t v1110 = (v584 & 0xffffffff) + (((v1100 << 32) | v1098) & 0xffffffff) + (v1108 >> 32);
+  const uint64_t v1112 = (v585 & 0xffffffff) + (((v1102 << 32) | v1100) & 0xffffffff) + (v1110 >> 32);
   const uint64_t v1113 = v1112 & 0xffffffff;
-  const uint64_t v1114 = (v586 & 0xffffffff) + ((v1104 * UINT64_C(0x100000000) + ((v1102 * UINT64_C(0x100000000)) >> 32)) & 0xffffffff) + (v1112 >> 32);
+  const uint64_t v1114 = (v586 & 0xffffffff) + (((v1104 << 32) | v1102) & 0xffffffff) + (v1112 >> 32);
   const uint64_t v1115 = v1114 & 0xffffffff;
-  const uint64_t v1116 = (v587 & 0xffffffff) + ((v1106 * UINT64_C(0x100000000) + ((v1104 * UINT64_C(0x100000000)) >> 32)) & 0xffffffff) + (v1114 >> 32);
+  const uint64_t v1116 = (v587 & 0xffffffff) + (((v1106 << 32) | v1104) & 0xffffffff) + (v1114 >> 32);
   const uint64_t v1117 = v1116 & 0xffffffff;
   const uint64_t v1119 = 0 < v1117 ? 1 : 0;
   const uint64_t v1120 = v74 - 1 + v1119;
   uint64_t v1137;
   if (0 < v1119) {
-    v1137 = (v1115 * 0x80000000 + ((v1113 * 0x80000000) >> 32)) & 0xffffffff;
+    v1137 = (((v1115 << 32) | v1113) >> 1) & 0xffffffff;
   } else {
     v1137 = v1113;
   }
   uint64_t v1138;
   if (0 < v1119) {
-    v1138 = ((v1115 * 0x80000000) >> 32) & 0xffffffff;
+    v1138 = (v1115 >> 1) & 0xffffffff;
   } else {
     v1138 = v1115;
   }

@@ -6,7 +6,7 @@ part.
 the integer part holds down to `e = 997`, `|x| ≥ 2^-26`, for `Mathri.NoFma`).
 The window `W_e = ⌊B / 2^(2046-e)⌋ mod 2^192`, `B = ⌊2^1162/π⌋`, is cut at run time from the
 32-bit limbs of `B` (`d1PB`, least significant first): with `sft = 2046 - e`, `q = sft >> 5`,
-`pw = 2^(32 - (sft & 31))` (`d1PW`), `D_j = PB[q+j]·pw` and `w_i = (D_i >> 32) + (D_(i+1) & M)`.
+`r = sft & 31` and `w_i = ((PB[q+i+1] << 32 | PB[q+i]) >> r) & M`.
 The kernel checks the cut for every `e` (`d1Win_ok`).
 
 The product `F = m·W_e mod 2^192` is exact in 64-bit arithmetic with 32-bit limbs: `m = mh·2^32 + ml`,
@@ -37,30 +37,23 @@ def d1PB : List (BitVec 64) := [
   0x00000000#64, 0x00000000#64, 0x00000000#64, 0x00000000#64,
   0x00000000#64, 0x00000000#64, 0x00000000#64, 0x00000000#64]
 
-/-- `2^(32 - s)`, `s < 32`. -/
-def d1PW : List (BitVec 64) := [
-  0x100000000#64, 0x80000000#64, 0x40000000#64, 0x20000000#64, 0x10000000#64, 0x8000000#64, 0x4000000#64, 0x2000000#64,
-  0x1000000#64, 0x800000#64, 0x400000#64, 0x200000#64, 0x100000#64, 0x80000#64, 0x40000#64, 0x20000#64,
-  0x10000#64, 0x8000#64, 0x4000#64, 0x2000#64, 0x1000#64, 0x800#64, 0x400#64, 0x200#64,
-  0x100#64, 0x80#64, 0x40#64, 0x20#64, 0x10#64, 0x8#64, 0x4#64, 0x2#64]
-
 /-- The value of `B`. -/
 def d1Bn : ℕ := 19939078760290016920079680811807982216395860045469566323179246489262601524328468905490081268697087249175186335717102840833361301307087426624394065748971020043969376653161970231517312612283928184097737299405646073185239073755912921881715497423607492303244379611818623371230588940975958298197258981729706001788378950359025974038187844344087915253076140
 
 /-- The six limbs of the window, least significant first, from `sft = 2046 - e`. -/
 def d1Win (sft : BitVec 64) : BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 :=
   let q : BitVec 32 := (sft >>> 5).setWidth 32
-  let pw := d1PW.getD (((sft &&& 31#64).setWidth 32).toNat % 32) 0
-  let D0 := d1PB.getD (q.toNat % 64) 0 * pw
-  let D1 := d1PB.getD ((q + 1#32).toNat % 64) 0 * pw
-  let D2 := d1PB.getD ((q + 2#32).toNat % 64) 0 * pw
-  let D3 := d1PB.getD ((q + 3#32).toNat % 64) 0 * pw
-  let D4 := d1PB.getD ((q + 4#32).toNat % 64) 0 * pw
-  let D5 := d1PB.getD ((q + 5#32).toNat % 64) 0 * pw
-  let D6 := d1PB.getD ((q + 6#32).toNat % 64) 0 * pw
-  ((D0 >>> 32) + (D1 &&& 0xffffffff#64), (D1 >>> 32) + (D2 &&& 0xffffffff#64),
-    (D2 >>> 32) + (D3 &&& 0xffffffff#64), (D3 >>> 32) + (D4 &&& 0xffffffff#64),
-    (D4 >>> 32) + (D5 &&& 0xffffffff#64), (D5 >>> 32) + (D6 &&& 0xffffffff#64))
+  let r := (sft &&& 0x1f#64).toNat % 64
+  let P0 := d1PB.getD (q.toNat % 64) 0
+  let P1 := d1PB.getD ((q + 1#32).toNat % 64) 0
+  let P2 := d1PB.getD ((q + 2#32).toNat % 64) 0
+  let P3 := d1PB.getD ((q + 3#32).toNat % 64) 0
+  let P4 := d1PB.getD ((q + 4#32).toNat % 64) 0
+  let P5 := d1PB.getD ((q + 5#32).toNat % 64) 0
+  let P6 := d1PB.getD ((q + 6#32).toNat % 64) 0
+  (((P1 <<< 32 ||| P0) >>> r) &&& 0xffffffff#64, ((P2 <<< 32 ||| P1) >>> r) &&& 0xffffffff#64,
+    ((P3 <<< 32 ||| P2) >>> r) &&& 0xffffffff#64, ((P4 <<< 32 ||| P3) >>> r) &&& 0xffffffff#64,
+    ((P5 <<< 32 ||| P4) >>> r) &&& 0xffffffff#64, ((P6 <<< 32 ||| P5) >>> r) &&& 0xffffffff#64)
 
 /-- The cut is right for one `sft`: limbs below `2^32` holding `⌊B/2^sft⌋ mod 2^192`. -/
 def d1WinOK (s : ℕ) : Bool :=

@@ -19,15 +19,15 @@ open Mathri.F64 FloatLib.Floats
 /-- The significand of a normal word, its hidden bit included. -/
 def sigW (w : BitVec 64) : BitVec 64 := (w &&& 0x000fffffffffffff#64) + 0x0010000000000000#64
 
-/-- `4^i`, `i < 32`. -/
-def T4 : List (BitVec 64) := (List.range 32).map fun i => BitVec.ofNat 64 (4 ^ i)
+/-- The shift of `D` by `4^(fx - fy)`: `2·((fx - fy) mod 32)`. -/
+def hardSh (wX wY : BitVec 64) : BitVec 64 := (((wX >>> 52) - (wY >>> 52)) &&& 31#64) <<< 1
 
 /-- `D` modulo `2^64` at `c + k·ulp(c)/2`, from the words of `X`, `Y` and `c`. -/
 def hardDk (k wX wY wc : BitVec 64) : BitVec 64 :=
-  (4#64 * sigW wX * sigW wX -
+  ((4#64 * sigW wX * sigW wX -
       (sigW wc + sigW wc + k) * ((wc >>> 52) - (wX >>> 52) + 1#64) *
-        ((sigW wc + sigW wc + k) * ((wc >>> 52) - (wX >>> 52) + 1#64))) *
-    T4.getD ((((wX >>> 52) - (wY >>> 52)).setWidth 32).toNat % T4.length) 0 +
+        ((sigW wc + sigW wc + k) * ((wc >>> 52) - (wX >>> 52) + 1#64))) <<<
+      ((hardSh wX wY).toNat % 64)) +
   4#64 * sigW wY * sigW wY
 
 /-- `D` modulo `2^64` at the midpoint. -/
@@ -44,9 +44,6 @@ theorem sigW_toNat (w : ℕ) (hw : w < 2 ^ 64) :
 
 theorem fld_toNat (w : ℕ) (hw : w < 2 ^ 64) : (BitVec.ofNat 64 w >>> 52).toNat = w / 2 ^ 52 := by
   rw [BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hw, Nat.shiftRight_eq_div_pow]
-
-theorem t4_get {i : ℕ} (hi : i < 32) : T4.getD i 0 = BitVec.ofNat 64 (4 ^ i) := by
-  simp [T4, List.getD_eq_getElem?_getD, hi]
 
 /-- **The words compute `D` modulo `2^64`.** -/
 theorem hardDk_eq {k wX wY wc : BitVec 64} {kk fx fy fc xi yi ci : ℕ} (hk : k.toNat = kk)
@@ -71,19 +68,22 @@ theorem hardDk_eq {k wX wY wc : BitVec 64} {kk fx fy fc xi yi ci : ℕ} (hk : k.
     apply cast_of
     rw [BitVec.toNat_sub, gx, gc]
     omega
-  have e5 : ((((wX >>> 52) - (wY >>> 52)).setWidth 32).toNat % T4.length) = fx - fy := by
-    rw [BitVec.toNat_setWidth, BitVec.toNat_sub, gx, gy]
-    simp only [T4, List.length_map, List.length_range]
+  have h4 : 4 ^ (fx - fy) < 2 ^ 64 :=
+    calc 4 ^ (fx - fy) < 4 ^ 32 := Nat.pow_lt_pow_right (by norm_num) hde
+      _ = 2 ^ 64 := by norm_num
+  have hsh : (hardSh wX wY).toNat % 64 = 2 * (fx - fy) := by
+    rw [hardSh, BitVec.toNat_shiftLeft, BitVec.toNat_and, show (31#64).toNat = 2 ^ 5 - 1 from rfl,
+      Nat.and_two_pow_sub_one_eq_mod, BitVec.toNat_sub, gx, gy, Nat.shiftLeft_eq]
     omega
-  have e6 : T4.getD (fx - fy) 0 = ((((4 : ℕ) ^ (fx - fy) : ℕ) : ℤ) : BitVec 64) := by
-    rw [t4_get hde]
-    apply cast_of
-    rw [BitVec.toNat_ofNat]
-    exact Nat.mod_eq_of_lt (by
-      calc 4 ^ (fx - fy) < 4 ^ 32 := Nat.pow_lt_pow_right (by norm_num) hde
-        _ = 2 ^ 64 := by norm_num)
+  have e5 : ∀ x : BitVec 64, x <<< ((hardSh wX wY).toNat % 64) =
+      x * ((((4 : ℕ) ^ (fx - fy) : ℕ) : ℤ) : BitVec 64) := fun x => by
+    rw [← cast_of (BitVec.ofNat 64 (4 ^ (fx - fy))) _ (by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt h4]), hsh]
+    refine BitVec.eq_of_toNat_eq ?_
+    rw [BitVec.toNat_shiftLeft, BitVec.toNat_mul, BitVec.toNat_ofNat, Nat.mod_eq_of_lt h4,
+      Nat.shiftLeft_eq, pow_mul]
+    norm_num
   unfold hardDk
-  rw [e5, e6, e4, e1, e2, e3, e0]
+  rw [e5, e4, e1, e2, e3, e0]
   push_cast
   simp only [show (1#64) = (1 : BitVec 64) from rfl, show (2#64) = (2 : BitVec 64) from rfl,
     show (4#64) = (4 : BitVec 64) from rfl]

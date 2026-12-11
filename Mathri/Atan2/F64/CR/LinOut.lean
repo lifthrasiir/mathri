@@ -12,7 +12,7 @@ import Mathri.Atan2.F64.CR.LinTheta
 namespace Mathri.Atan2
 
 open Mathri.IR Mathri.IR.Lin
-open Mathri.Atan (LV Cst gConst_spec gAdd gAdd_spec gMul_spec pow32 LV.single)
+open Mathri.Atan (LV Cst gConst_spec gAdd gAdd_spec gMul_spec LV.single)
 open Mathri.Log2 (ow ow_toNat ow_add ow_sub ow_shr ow_shl ow_and ow_ltu)
 
 variable {Γ₀ : List Ty}
@@ -86,7 +86,7 @@ def gA2Out (c : ℕ × ℕ × ℕ) (N : List ℕ) (ew : ℕ) : Gen ℕ := do
   let b3 ← Gen.emit (.ltu (N.getD 7 0) c29)
   let k1 ← Gen.emit (.add b1 b2)
   let k ← Gen.emit (.add k1 b3)
-  let p ← Gen.emit (.tab pow32 k)
+  let p ← Gen.emit (.shlv c.2.1 k)
   let Np ← mulLimbs c.1 [p] N
   let CK ← constLimbs (2 ^ 202 + 2 ^ 27) 8
   let v ← gAdd c (Np.take 8) CK
@@ -142,10 +142,12 @@ theorem gA2Out_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {N : List ℕ} {
     (fun vs hv => by rw [sem_add (hk1.mono hv) (hb3.mono (by ext_tac)), ow_add, hK])
     fun k vs8 e8 hk => ?_
   refine Spec.emit_step (w := ow (2 ^ a2K Nv)) (fun vs hv => by
-      simp only [Ins.sem]
-      rw [(hk.mono hv).2, BitVec.toNat_setWidth, ow_toNat (by omega),
-        Nat.mod_eq_of_lt (show a2K Nv < 2 ^ 32 by omega)]
-      simp [pow32, show a2K Nv % 32 = a2K Nv by omega, show a2K Nv < 32 by omega])
+      rw [sem_shlv (hc.2.1.mono (by ext_tac)) (hk.mono hv)]
+      refine BitVec.eq_of_toNat_eq ?_
+      rw [BitVec.toNat_shiftLeft, ow_toNat (by omega),
+        ow_toNat (Nat.pow_lt_pow_right (by norm_num) (by omega)),
+        Nat.mod_eq_of_lt (a := a2K Nv) (by omega), show (1 : BitVec 64).toNat = 1 from rfl,
+        Nat.shiftLeft_eq, Nat.one_mul, Nat.mod_eq_of_lt (Nat.pow_lt_pow_right (by norm_num) (by omega))])
     fun p vs9 e9 hp => ?_
   have hpv : LV vs9 [p] 1 (2 ^ a2K Nv) :=
     LV.single hp (lt_of_le_of_lt (Nat.pow_le_pow_right (by norm_num) hKle) (by norm_num))

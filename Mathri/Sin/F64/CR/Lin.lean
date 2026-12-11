@@ -16,15 +16,6 @@ set_option exponentiation.threshold 2000
 
 /-! ## Tables -/
 
-/-- `2^(32-r)` for `r < 32`. -/
-def c64Pow : List (BitVec 64) := (List.range 32).map fun r => BitVec.ofNat 64 (2 ^ (32 - r))
-
-theorem c64Pow_getD {r : ℕ} (hr : r < 32) : (c64Pow.getD r 0).toNat * 2 ^ r = 2 ^ 32 := by
-  simp only [c64Pow, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hr,
-    Option.map_some, Option.getD_some, BitVec.toNat_ofNat]
-  rw [Nat.mod_eq_of_lt (Nat.pow_lt_pow_right (by norm_num) (by omega)), ← Nat.pow_add]
-  congr 1; omega
-
 /-! ## The arithmetic of the reduction -/
 
 /-- The 288-bit window from the 10 limbs from `q` on, shifted right by `r`. -/
@@ -141,9 +132,8 @@ def gRedB (Bn : ℕ) (xb : ℕ) : Gen (ℕ × ℕ × List ℕ) := do
   let q ← Gen.emit (.shr s 5)
   let c31 ← Gen.emit (.const 31)
   let r ← Gen.emit (.and s c31)
-  let p ← Gen.emit (.tab c64Pow r)
   let src ← tabLimbs (digitTab Bn 64) q 0 10
-  let W ← shrWin mask p src
+  let W ← shrWin mask r src
   let prod ← mulLimbs mask [lo, hi] W
   let c23 ← Gen.emit (.const 0x800000)
   let g8a ← Gen.emit (.add (prod.getD 8 0) c23)
@@ -158,8 +148,8 @@ def gRedB (Bn : ℕ) (xb : ℕ) : Gen (ℕ × ℕ × List ℕ) := do
   let h279 ← constLimbs (2 ^ 279) 9
   let dn ← subLimbs mask one h279 (prod.take 8 ++ [gmt])
   let D ← selLimbs bit (prod.take 8 ++ [top]) (dn.take 9)
-  let c256 ← Gen.emit (.const 256)
-  let f ← shrWin mask c256 (D.drop 1)
+  let c24 ← Gen.emit (.const 24)
+  let f ← shrWin mask c24 (D.drop 1)
   return (j, bit, f)
 
 theorem gRedB_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) (Bn : ℕ) {xb e mant : ℕ} {X : BitVec 64}
@@ -204,17 +194,11 @@ theorem gRedB_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) (Bn : ℕ) {xb e mant :
   have vR : ((2046 - (X >>> 52)) &&& 31).toNat = sr % 32 := by
     rw [show (31 : BitVec 64) = BitVec.ofNat 64 (2 ^ 5 - 1) from rfl, bv_and_mask _ _ (by norm_num), vS]
     norm_num
-  refine Spec.emit_step (w := c64Pow.getD (sr % 32) 0) (fun vs hv => ?_) fun p vs16 e16 hp => ?_
-  · simp only [Ins.sem]
-    rw [(hr.mono (by ext_tac)).2, BitVec.toNat_setWidth, vR,
-      Nat.mod_eq_of_lt (show sr % 32 < 2 ^ 32 by omega)]
-    simp [c64Pow]
   refine Spec.gen_step (tabLimbs_spec ρ₀ (ws := digitTab Bn 64) (base := q) (b := (2046 - (X >>> 52)) >>> 5)
     digitTab_lt 0 10 (by rw [vQ]; simp [digitTab]; omega) (by simp [digitTab]))
     (fun vs hv => hq.mono (by ext_tac)) fun src vs17 e17 ⟨hsrc1, hsrc2, hsrc3⟩ => ?_
-  refine Spec.gen_step (shrWin_spec ρ₀ (mask := mask) (p := p) (r := sr % 32)
-    (P := c64Pow.getD (sr % 32) 0) (c64Pow_getD (by omega)) src)
-    (fun vs hv => ⟨hmask.mono (by ext_tac), hp.mono (by ext_tac), Limbs.mono hsrc1 hv⟩)
+  refine Spec.gen_step (shrWin_spec ρ₀ (mask := mask) (k := rI) (r := sr % 32) vR (by omega) src)
+    (fun vs hv => ⟨hmask.mono (by ext_tac), hr.mono (by ext_tac), Limbs.mono hsrc1 hv⟩)
     fun W vs18 e18 ⟨hW1, hW2, hW3⟩ => ?_
   have vL : (X &&& 0xffffffff).toNat = X.toNat % 2 ^ 32 :=
     bv_and_mask X 32 (by norm_num)
@@ -274,10 +258,10 @@ theorem gRedB_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) (Bn : ℕ) {xb e mant :
     (dn.take 9) (by simp [hp2, hd2, hc2]))
     (fun vs hv => ⟨hbit.mono (by ext_tac), hdp.mono (by ext_tac), Limbs.mono (Limbs.take hd1 9) hv⟩)
     fun D vs32 e32 ⟨hD1, hD2, hD3⟩ => ?_
-  refine Spec.emit_step (w := 256) (fun _ _ => rfl) fun c256 vs33 e33 hc256 => ?_
-  refine Spec.gen_step (shrWin_spec ρ₀ (mask := mask) (p := c256) (r := 24) (P := 256) (by norm_num)
+  refine Spec.emit_step (w := 24) (fun _ _ => rfl) fun c24 vs33 e33 hc24 => ?_
+  refine Spec.gen_step (shrWin_spec ρ₀ (mask := mask) (k := c24) (r := 24) (K := 24) rfl (by norm_num)
     (D.drop 1))
-    (fun vs hv => ⟨hmask.mono (by ext_tac), hc256.mono hv, Limbs.mono (Limbs.drop hD1 1) (by ext_tac)⟩)
+    (fun vs hv => ⟨hmask.mono (by ext_tac), hc24.mono hv, Limbs.mono (Limbs.drop hD1 1) (by ext_tac)⟩)
     fun f vs34 e34 ⟨hf1, hf2, hf3⟩ => ?_
   refine Spec.ret fun vs hv => ?_
   -- `m` from its two limbs

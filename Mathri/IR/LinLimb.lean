@@ -229,7 +229,7 @@ theorem args_getD_right {vs : List (BitVec 64)} {a b : List ℕ} {k : ℕ} (hk :
     List.getElem_append_right (by omega), List.getD_eq_getElem _ _ hk]
   simp
 
-/-! ## Shifting right by `r ≤ 32` bits, through a multiplier `P = 2^(32-r)` -/
+/-! ## Shifting right by `r ≤ 32` bits -/
 
 /-- The arithmetic of one output limb, with `P·2^r = 2^32`: `⌊(s₀ + 2^32·X)/2^r⌋ = P·X + ⌊s₀·P/2^32⌋`. -/
 theorem shr_limb {r P s0 X : ℕ} (hPB : P * 2 ^ r = 2 ^ 32) :
@@ -270,91 +270,80 @@ theorem shr_window {r P : ℕ} (hPB : P * 2 ^ r = 2 ^ 32) (s0 s1 X' : ℕ) (n : 
       _ ≤ P * 2 ^ r := Nat.mul_le_mul_left _ hmod
       _ = 2 ^ 32 := hPB
 
-/-- `⌊X/2^r⌋ mod 2^(32n)` from the `n + 1` limbs `src` of `X`; the word `p` holds `P = 2^(32-r)`. -/
-def shrWin (mask p : ℕ) : List ℕ → Gen (List ℕ)
+/-- `⌊X/2^r⌋ mod 2^(32n)` from the `n + 1` limbs `src` of `X`; the word `k` holds `r`. Each limb is
+`((s₁ << 32 | s₀) >> r) & mask`. -/
+def shrWin (mask k : ℕ) : List ℕ → Gen (List ℕ)
   | s0 :: s1 :: rest => do
-      let m0 ← Gen.emit (.mul s0 p)
-      let h ← Gen.emit (.shr m0 32)
-      let m1 ← Gen.emit (.mul s1 p)
-      let t ← Gen.emit (.add m1 h)
-      let o ← Gen.emit (.and t mask)
-      let r ← shrWin mask p (s1 :: rest)
+      let h ← Gen.emit (.shl s1 32)
+      let t ← Gen.emit (.or h s0)
+      let u ← Gen.emit (.shrv t k)
+      let o ← Gen.emit (.and u mask)
+      let r ← shrWin mask k (s1 :: rest)
       return o :: r
   | _ => return []
 
-theorem shrWin_spec (ρ₀ : Env Γ₀) {mask p r : ℕ} {P : BitVec 64} (hPB : P.toNat * 2 ^ r = 2 ^ 32) :
+/-- Two limbs as one word: `s₁ << 32 | s₀ = s₀ + 2^32·s₁`. -/
+theorem pair_toNat {S0 S1 : BitVec 64} (h0 : S0.toNat < 2 ^ 32) (h1 : S1.toNat < 2 ^ 32) :
+    (S1 <<< 32 ||| S0).toNat = S0.toNat + 2 ^ 32 * S1.toNat := by
+  rw [BitVec.toNat_or, BitVec.toNat_shiftLeft, Nat.mod_eq_of_lt (by rw [Nat.shiftLeft_eq]; omega),
+    ← Nat.shiftLeft_add_eq_or_of_lt h0, Nat.shiftLeft_eq]
+  ring
+
+theorem shrWin_spec (ρ₀ : Env Γ₀) {mask k r : ℕ} {K : BitVec 64} (hK : K.toNat = r) (hr : r ≤ 32) :
     ∀ (src : List ℕ),
-      Spec ρ₀ (shrWin mask p src) (fun vs => Has vs mask 0xffffffff ∧ Has vs p P ∧ Limbs vs src)
+      Spec ρ₀ (shrWin mask k src) (fun vs => Has vs mask 0xffffffff ∧ Has vs k K ∧ Limbs vs src)
         (fun o vs => Limbs vs o ∧ o.length = src.length - 1 ∧
           lval vs o = lval vs src / 2 ^ r % 2 ^ (32 * (src.length - 1)))
   | s0 :: s1 :: rest => by
       unfold shrWin
-      refine Spec.intro fun vs0 ⟨hm, hp, hs⟩ => ?_
+      refine Spec.intro fun vs0 ⟨hm, hk, hs⟩ => ?_
       obtain ⟨⟨hs0, hs01⟩, hs'⟩ := Limbs.cons.1 hs
       obtain ⟨⟨hs1, hs11⟩, hs''⟩ := Limbs.cons.1 hs'
-      have hP32 : P.toNat ≤ 2 ^ 32 := by
-        rw [← hPB]; exact Nat.le_mul_of_pos_right _ (by positivity)
       set S0 := vs0.getD s0 0
       set S1 := vs0.getD s1 0
-      have hm0 : (S0 * P).toNat = S0.toNat * P.toNat := by
-        rw [BitVec.toNat_mul, Nat.mod_eq_of_lt]
-        calc S0.toNat * P.toNat ≤ (2 ^ 32 - 1) * 2 ^ 32 := Nat.mul_le_mul (by omega) hP32
-          _ < 2 ^ 64 := by norm_num
-      have hm1 : (S1 * P).toNat = S1.toNat * P.toNat := by
-        rw [BitVec.toNat_mul, Nat.mod_eq_of_lt]
-        calc S1.toNat * P.toNat ≤ (2 ^ 32 - 1) * 2 ^ 32 := Nat.mul_le_mul (by omega) hP32
-          _ < 2 ^ 64 := by norm_num
-      have hh : ((S0 * P) >>> 32).toNat = S0.toNat * P.toNat / 2 ^ 32 := by
-        rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, hm0]
-      have hh32 : S0.toNat * P.toNat / 2 ^ 32 < 2 ^ 32 := by
-        rw [Nat.div_lt_iff_lt_mul (by positivity)]
-        calc S0.toNat * P.toNat < 2 ^ 32 * 2 ^ 32 := Nat.mul_lt_mul_of_lt_of_le hs01 hP32 (by positivity)
-          _ = _ := rfl
-      set T := S1 * P + ((S0 * P) >>> 32) with hTdef
-      have hT : T.toNat = S1.toNat * P.toNat + S0.toNat * P.toNat / 2 ^ 32 := by
-        rw [hTdef, BitVec.toNat_add, hm1, hh, Nat.mod_eq_of_lt]
-        calc S1.toNat * P.toNat + S0.toNat * P.toNat / 2 ^ 32 < (2 ^ 32 - 1) * 2 ^ 32 + 2 ^ 32 :=
-              Nat.add_lt_add_of_le_of_lt (Nat.mul_le_mul (by omega) hP32) hh32
-          _ ≤ 2 ^ 64 := by norm_num
-      have hO : (T &&& 0xffffffff).toNat = T.toNat % 2 ^ 32 := by
+      set T := S1 <<< 32 ||| S0 with hTdef
+      set U := T >>> (K.toNat % 64) with hUdef
+      have hU : U.toNat = (S0.toNat + 2 ^ 32 * S1.toNat) / 2 ^ r := by
+        rw [hUdef, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, hTdef, pair_toNat hs01 hs11,
+          hK, Nat.mod_eq_of_lt (by omega)]
+      have hO : (U &&& 0xffffffff).toNat = U.toNat % 2 ^ 32 := by
         rw [BitVec.toNat_and, show (0xffffffff : BitVec 64).toNat = 2 ^ 32 - 1 from rfl,
           Nat.and_two_pow_sub_one_eq_mod]
       have st0 := ext_stable vs0
-      have hpx : ∀ vs, (∃ us, vs = vs0 ++ us) → Has vs p P := fun vs ⟨us, h⟩ => by rw [h]; exact hp.ext us
+      have hkx : ∀ vs, (∃ us, vs = vs0 ++ us) → Has vs k K := fun vs ⟨us, h⟩ => by rw [h]; exact hk.ext us
       have hmx : ∀ vs, (∃ us, vs = vs0 ++ us) → Has vs mask 0xffffffff := fun vs ⟨us, h⟩ => by
         rw [h]; exact hm.ext us
       refine Spec.conseq (P := fun vs => ∃ us, vs = vs0 ++ us) ?_ (fun vs h => ⟨[], by simp [h]⟩)
         (fun _ _ h => h)
-      refine Spec.emit_bind_has (w := S0 * P) st0
-        (fun vs hv => sem_mul (Has.of_ext hs0 hv) (hpx vs hv)) fun m0 => ?_
-      have st1 := has_stable st0 m0 (S0 * P)
-      refine Spec.emit_bind_has (w := (S0 * P) >>> 32) st1 (fun vs hv => sem_shr hv.2 32) fun h => ?_
-      have st2 := has_stable st1 h ((S0 * P) >>> 32)
-      refine Spec.emit_bind_has (w := S1 * P) st2
-        (fun vs hv => sem_mul (Has.of_ext hs1 hv.1.1) (hpx vs hv.1.1)) fun m1 => ?_
-      have st3 := has_stable st2 m1 (S1 * P)
-      refine Spec.emit_bind_has (w := T) st3 (fun vs hv => sem_add hv.2 hv.1.2) fun t => ?_
-      have st4 := has_stable st3 t T
-      refine Spec.emit_bind_has (w := T &&& 0xffffffff) st4
-        (fun vs hv => sem_and hv.2 (hmx vs hv.1.1.1.1)) fun o => ?_
-      have st5 := has_stable st4 o (T &&& 0xffffffff)
-      refine Spec.bind ((shrWin_spec ρ₀ hPB (s1 :: rest)).frame st5 |>.conseq ?_ (fun _ _ h => h)) ?_
-      · intro vs hP5
-        refine ⟨?_, hP5⟩
-        obtain ⟨⟨⟨⟨⟨hv, -⟩, -⟩, -⟩, -⟩, -⟩ := hP5
+      refine Spec.emit_bind_has (w := S1 <<< 32) st0
+        (fun vs hv => sem_shl (Has.of_ext hs1 hv) 32) fun h => ?_
+      have st1 := has_stable st0 h (S1 <<< 32)
+      refine Spec.emit_bind_has (w := T) st1
+        (fun vs hv => sem_or hv.2 (Has.of_ext hs0 hv.1)) fun t => ?_
+      have st2 := has_stable st1 t T
+      refine Spec.emit_bind_has (w := U) st2 (fun vs hv => sem_shrv hv.2 (hkx vs hv.1.1)) fun u => ?_
+      have st3 := has_stable st2 u U
+      refine Spec.emit_bind_has (w := U &&& 0xffffffff) st3
+        (fun vs hv => sem_and hv.2 (hmx vs hv.1.1.1)) fun o => ?_
+      have st4 := has_stable st3 o (U &&& 0xffffffff)
+      refine Spec.bind ((shrWin_spec ρ₀ hK hr (s1 :: rest)).frame st4 |>.conseq ?_ (fun _ _ h => h)) ?_
+      · intro vs hP4
+        refine ⟨?_, hP4⟩
+        obtain ⟨⟨⟨⟨hv, -⟩, -⟩, -⟩, -⟩ := hP4
         obtain ⟨us, rfl⟩ := hv
-        exact ⟨hm.ext us, hp.ext us, hs'.ext us⟩
+        exact ⟨hm.ext us, hk.ext us, hs'.ext us⟩
       · intro out
         refine Spec.pure fun vs hq => ?_
-        obtain ⟨⟨hr1, hr2, hr3⟩, ⟨⟨⟨⟨⟨hv, -⟩, -⟩, -⟩, -⟩, ho⟩⟩ := hq
+        obtain ⟨⟨hr1, hr2, hr3⟩, ⟨⟨⟨⟨hv, -⟩, -⟩, -⟩, ho⟩⟩ := hq
         obtain ⟨us, rfl⟩ := hv
         refine ⟨Limbs.cons.2 ⟨⟨ho.1, ?_⟩, hr1⟩, by simp [hr2], ?_⟩
         · rw [ho.2, hO]; omega
         · simp only [List.length_cons, Nat.add_sub_cancel] at hr2 hr3 ⊢
           simp only [lval] at hr3 ⊢
-          rw [hr3, ho.2, hO, hT, lval_ext (fun ix h => (hs'' ix h).1), List.getD_append _ _ _ _ hs0,
-            List.getD_append _ _ _ _ hs1]
-          exact (shr_window hPB _ _ _ _ hs01).symm
+          have hPB : 2 ^ (32 - r) * 2 ^ r = 2 ^ 32 := by rw [← Nat.pow_add]; congr 1; omega
+          rw [hr3, ho.2, hO, hU, lval_ext (fun ix h => (hs'' ix h).1), List.getD_append _ _ _ _ hs0,
+            List.getD_append _ _ _ _ hs1, shr_window hPB _ _ _ _ hs01, shr_limb hPB]
+          congr 2; ring
   | [_] => by
       unfold shrWin
       exact Spec.pure fun vs _ => ⟨by simp [Limbs], rfl, by simp [lval, Nat.mod_one]⟩
