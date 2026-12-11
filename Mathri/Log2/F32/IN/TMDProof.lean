@@ -15,11 +15,14 @@ import Mathri.Log2.F32.IN.Cert
 import Mathri.Log2.F32.IN.TMD
 import Mathri.Log2.F32.Lanes
 import Mathri.Log.F32.CR.TMDMid
+import Mathri.Log.F32.IN.TMDPoint
 import Mathri.Log2.F32.CR.TMDCell
 import Mathri.F32.EFT
 import Mathri.F32.Interval
 
 namespace Mathri.Log2.F32.IN
+
+open Mathri.Log.F32.IN (eq_of_near decomp ptOK ptOK_abs pt_far)
 
 open Mathri.F32 Mathri.LaneGeo Mathri.TMD Mathri.Log.F32.CR Mathri.Log2.F32 Mathri.Log2.F32.CR
   FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
@@ -31,28 +34,6 @@ def Near (v : ℝ) : Prop :=
     (E + dd < 25 ∨ 2 ^ 23 ≤ N) ∧ Cert.listed (nearWord E dd N) = true
 
 /-! ## Neighbours -/
-
-/-- Two binary32 numbers within `2^-25·|c|` of each other are equal. -/
-theorem eq_of_near_pos {a c : ℝ} (ha : OnGrid a) (hc : OnGrid c) (hc0 : 0 < c)
-    (h : |a - c| ≤ c / 2 ^ 25) : a = c := by
-  have h' := abs_le.1 h
-  have ha0 : 0 < a := by linarith only [h'.1, hc0]
-  have z : (2 : ℝ) ^ (-24 : ℤ) = 1 / 2 ^ 24 := by norm_num
-  rcases lt_trichotomy a c with hlt | heq | hgt
-  · have := gap ha hc ha0 hlt
-    rw [z] at this; linarith only [this, h'.1, hc0]
-  · exact heq
-  · have := gap hc ha hc0 hgt
-    rw [z] at this; linarith only [this, h'.2, hc0]
-
-theorem eq_of_near {a c : ℝ} (ha : OnGrid a) (hc : OnGrid c) (h : |a - c| ≤ |c| / 2 ^ 25) :
-    a = c := by
-  rcases lt_trichotomy c 0 with hc0 | rfl | hc0
-  · have := eq_of_near_pos (onGrid_neg ha) (onGrid_neg hc) (by linarith only [hc0])
-      (by rw [show -a - -c = -(a - c) by ring, abs_neg, ← abs_of_neg hc0]; exact h)
-    linarith only [this]
-  · simp only [abs_zero, zero_div, sub_zero] at h; exact abs_nonpos_iff.1 h
-  · exact eq_of_near_pos ha hc hc0 (by rwa [abs_of_pos hc0] at h)
 
 /-- **An integer lane**: the only binary32 within its margin is `2^y`. -/
 theorem int_lane {neg : Bool} {k q0 J : ℕ} (h : intLane neg k q0 J = true) (hk : k ≤ 31) {β : ℝ}
@@ -168,55 +149,6 @@ theorem near_neg {k i : ℕ} (hk : k ≤ 31)
     simp only [↓reduceIte]; push_cast at e3 ⊢; linarith only [e3]
   rw [e, neg_mul, neg_div]; exact hx
 
-/-! ## The output points -/
-
-/-- A binary32 `W ≥ 2^-24·(1 - 2^-29)`, `W < 256`, is a point `(2^24 + 2i)·2^(k-48)` of the binade
-`2^(k-24)`. -/
-theorem decomp {W : ℝ} (hW : OnGrid W) (hlo : (1 - 1 / 2 ^ 29) / 2 ^ 24 ≤ W) (hhi : W < 256) :
-    ∃ k i : ℕ, k ≤ 31 ∧ i < 2 ^ 23 ∧ W = (2 ^ 24 + 2 * i) * 2 ^ k / 2 ^ 48 ∧
-      (2 : ℝ) ^ ((k : ℤ) - 24) ≤ W := by
-  have hW0 : 0 < W := lt_of_lt_of_le (by norm_num) hlo
-  set KB := Int.log 2 W
-  have h1 : (2 : ℝ) ^ KB ≤ W := Int.zpow_log_le_self (by norm_num) hW0
-  have h2 : W < (2 : ℝ) ^ (KB + 1) := Int.lt_zpow_succ_log_self (by norm_num) W
-  obtain ⟨n, hn⟩ := exists_int_of_le hW KB (by rwa [abs_of_pos hW0])
-  have hp : (0 : ℝ) < 2 ^ (KB - 23) := zpow_pos (by norm_num) _
-  have e1 : (2 : ℝ) ^ KB = 2 ^ 23 * 2 ^ (KB - 23) := by
-    rw [← zpow_natCast, ← zpow_add₀ two_ne_zero]; congr 1; push_cast; ring
-  have e2 : (2 : ℝ) ^ (KB + 1) = 2 ^ 24 * 2 ^ (KB - 23) := by
-    rw [← zpow_natCast, ← zpow_add₀ two_ne_zero]; congr 1; push_cast; ring
-  have hn1 : (2 : ℝ) ^ 23 ≤ n := by
-    rw [e1, hn] at h1; exact le_of_mul_le_mul_right h1 hp
-  have hn2 : (n : ℝ) < 2 ^ 24 := by
-    rw [e2, hn] at h2; exact lt_of_mul_lt_mul_right h2 hp.le
-  have hn1' : (2 : ℤ) ^ 23 ≤ n := by exact_mod_cast hn1
-  have hn2' : n < (2 : ℤ) ^ 24 := by exact_mod_cast hn2
-  have hKlo : -24 ≤ KB := by
-    by_contra hK
-    have hn3 : (n : ℝ) ≤ 2 ^ 24 - 1 := by
-      have : n ≤ (2 : ℤ) ^ 24 - 1 := by omega
-      exact_mod_cast this
-    have : (2 : ℝ) ^ (KB + 1) ≤ 2 ^ (-24 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by omega)
-    rw [e2] at this
-    have h3 : W ≤ (2 ^ 24 - 1) * 2 ^ (KB - 23) := by
-      rw [hn]; exact mul_le_mul_of_nonneg_right hn3 hp.le
-    norm_num at this h3 hlo
-    nlinarith only [this, h3, hlo, hp]
-  have hKhi : KB ≤ 7 := by
-    by_contra hK
-    have : (2 : ℝ) ^ (8 : ℤ) ≤ 2 ^ KB := zpow_le_zpow_right₀ (by norm_num) (by omega)
-    norm_num at this; linarith only [this, h1, hhi]
-  refine ⟨(KB + 24).toNat, (n - 2 ^ 23).toNat, by omega, by omega, ?_, ?_⟩
-  · have ei : (((n - 2 ^ 23).toNat : ℕ) : ℝ) = n - 2 ^ 23 := by
-      have : ((n - 2 ^ 23).toNat : ℤ) = n - 2 ^ 23 := Int.toNat_of_nonneg (by omega)
-      exact_mod_cast this
-    have ek : (2 : ℝ) ^ (KB + 24).toNat / 2 ^ 48 = 2 ^ (KB - 23) / 2 := by
-      have h1' : (2 : ℝ) ^ (KB + 24).toNat = 2 ^ (KB + 24) := by
-        rw [← zpow_natCast, Int.toNat_of_nonneg (by omega)]
-      rw [h1', zpow_add₀ two_ne_zero, zpow_sub₀ two_ne_zero]; norm_num; ring
-    rw [ei, mul_div_assoc, ek, hn]; ring
-  · rw [Int.toNat_of_nonneg (by omega)]; simpa using h1
-
 /-! ## Every input -/
 
 /-- **An input within reach of a binary32 `Y`** is `Near`. -/
@@ -321,44 +253,27 @@ theorem pt_cell_far {c : ℕ × Bool × ℕ × ℕ × ℕ} (h : ptCellOK c = tru
     (hb : |Y - Real.logb 2 (val (ExecFloat.Binary.ofNatBits c.1 : Binary32))| ≤
       log2fB (val (ExecFloat.Binary.ofNatBits c.1 : Binary32))) : False := by
   obtain ⟨w, neg, Ng, kk, cc⟩ := c
-  simp only [ptCellOK, boundsOK, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, Nat.ble_eq,
-    Nat.blt_eq, and_assoc] at h
-  obtain ⟨hw, hk31, hk1, hN1, hN2, hcc, hbb, hxd, hlt, hgt⟩ := h
+  simp only [ptCellOK, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, Nat.ble_eq, and_assoc] at h
+  obtain ⟨hw, hk31, hcc, hp⟩ := h
   dsimp only at hb
   rw [(val_wordOK hw).2] at hb
   set x : ℝ := ((wordQ w).1 : ℝ) / (wordQ w).2 with hxdef
   have hx : 0 < x := by
     obtain ⟨a, b⟩ := wordQ_pos hw
     exact div_pos (by exact_mod_cast a) (by exact_mod_cast b)
-  set lo := 2 * Ng * 2 ^ kk
-  set hi := (2 * Ng + 2) * 2 ^ kk
-  have hs := fun {t : ℝ} (ht0 : 0 ≤ t) (ht : t ≤ (((cc * (Ng + 1) : ℕ) : ℝ) / ((2 ^ (100 - kk) : ℕ) : ℝ))) =>
-    bounds_sound (two := true) (neg := neg) (lo := if neg then hi else lo)
-      (hi := if neg then lo else hi) hbb hxd hlt hgt ht0 ht
-  have h0 := hs le_rfl (by positivity)
-  simp only [sub_zero, add_zero] at h0
-  rw [← logb_eq] at h0
+  have hN1 : (2 : ℝ) ^ 23 ≤ Ng := by
+    have := hp; simp only [ptOK, Bool.and_eq_true, Nat.ble_eq] at this; exact_mod_cast this.1.1
+  have hA := ptOK_abs hp le_rfl (by positivity)
+  simp only [sub_zero, add_zero] at hA
+  rw [← logb_eq] at hA
   set L := Real.logb 2 x
-  have hp : (0 : ℝ) < 2 ^ kk := by positivity
-  have hNg : (2 : ℝ) ^ 23 ≤ Ng := by exact_mod_cast hN1
-  -- `|L|` between the two numbers
-  have hA : 2 * (Ng : ℝ) * 2 ^ kk / 2 ^ 48 < |L| ∧ |L| < (2 * (Ng : ℝ) + 2) * 2 ^ kk / 2 ^ 48 := by
-    cases neg
-    · simp only [Bool.false_eq_true, ↓reduceIte, expArg, one_mul, lo, hi] at h0
-      push_cast at h0
-      have : 0 < L := lt_trans (by positivity) h0.1
-      rw [abs_of_pos this]; exact h0
-    · simp only [↓reduceIte, expArg, neg_mul, one_mul, lo, hi] at h0
-      push_cast at h0
-      have : L < 0 := lt_trans h0.2 (by rw [neg_lt_zero]; positivity)
-      rw [abs_of_neg this]; constructor <;> linarith only [h0.1, h0.2]
   have hbB : log2fB x ≤ ((cc * (Ng + 1) : ℕ) : ℝ) / ((2 ^ (100 - kk) : ℕ) : ℝ) := by
     have hc' : (cc : ℝ) = 8 ∨ ((cc : ℝ) = 2 ∧ 1 / 20 ≤ |L|) := by
       rcases hcc with rfl | ⟨rfl, h20⟩
       · left; norm_num
       · right; refine ⟨by norm_num, le_trans ?_ hA.1.le⟩
         have e3 : (2 : ℝ) ^ 20 ≤ 2 ^ kk := pow_le_pow_right₀ (by norm_num) (by omega)
-        rw [le_div_iff₀ (by norm_num)]; nlinarith only [e3, hNg]
+        rw [le_div_iff₀ (by norm_num)]; nlinarith only [e3, hN1]
     refine (log2fB_le hx hc').trans ?_
     have e : ((2 ^ (100 - kk) : ℕ) : ℝ) * 2 ^ kk = 2 ^ 100 := by
       push_cast; rw [← pow_add]; congr 1; omega
@@ -368,51 +283,7 @@ theorem pt_cell_far {c : ℕ × Bool × ℕ × ℕ × ℕ} (h : ptCellOK c = tru
       _ = (cc * ((Ng : ℝ) + 1)) * 2 ^ kk / 2 ^ 100 := by ring
       _ = _ := by rw [← e]; push_cast; field_simp
   have hb0 : 0 ≤ log2fB x := by unfold log2fB; positivity
-  have h1 := hs hb0 hbB
-  rw [← logb_eq] at h1
-  have hY' := abs_le.1 hb
-  -- `|Y|` strictly between `Ng·2^(kk-47)` and `(Ng+1)·2^(kk-47)`
-  have hB : 2 * (Ng : ℝ) * 2 ^ kk / 2 ^ 48 < |Y| ∧ |Y| < (2 * (Ng : ℝ) + 2) * 2 ^ kk / 2 ^ 48 := by
-    cases neg
-    · simp only [Bool.false_eq_true, ↓reduceIte, expArg, one_mul, lo, hi] at h1
-      push_cast at h1
-      have : 0 < Y := by
-        have : (0 : ℝ) < 2 * Ng * 2 ^ kk / 2 ^ 48 := by positivity
-        linarith only [this, h1.1, hY'.1]
-      rw [abs_of_pos this]; constructor <;> linarith only [h1.1, h1.2, hY'.1, hY'.2]
-    · simp only [↓reduceIte, expArg, neg_mul, one_mul, lo, hi] at h1
-      push_cast at h1
-      have : Y < 0 := by
-        have : (0 : ℝ) < 2 * Ng * 2 ^ kk / 2 ^ 48 := by positivity
-        linarith only [this, h1.2, hY'.2]
-      rw [abs_of_neg this]; constructor <;> linarith only [h1.1, h1.2, hY'.1, hY'.2]
-  have hz : (2 : ℝ) ^ kk / 2 ^ 48 = 2 ^ ((kk : ℤ) - 24) / 2 ^ 24 := by
-    rw [zpow_sub₀ two_ne_zero, zpow_natCast]; norm_num; ring
-  have hYg : OnGrid |Y| := by
-    rcases abs_choice Y with h | h <;> rw [h]; exacts [hY, onGrid_neg hY]
-  have hE : (2 : ℝ) ^ ((kk : ℤ) - 24) ≤ |Y| := by
-    have : (2 : ℝ) ^ ((kk : ℤ) - 24) ≤ 2 * Ng * 2 ^ kk / 2 ^ 48 := by
-      rw [mul_div_assoc, hz]
-      have : (0 : ℝ) < 2 ^ ((kk : ℤ) - 24) := zpow_pos (by norm_num) _
-      rw [mul_div_assoc']; rw [le_div_iff₀ (by norm_num)]; nlinarith only [this, hNg]
-    linarith only [this, hB.1]
-  obtain ⟨n, hn⟩ := exists_int_of_le hYg _ (by rwa [abs_abs])
-  have e2 : (2 : ℝ) ^ ((kk : ℤ) - 24 - 23) = 2 * 2 ^ kk / 2 ^ 48 := by
-    rw [show (kk : ℤ) - 24 - 23 = kk - 47 by ring, zpow_sub₀ two_ne_zero, zpow_natCast]; norm_num
-    ring
-  rw [hn, e2] at hB
-  have hq : (0 : ℝ) < 2 * 2 ^ kk / 2 ^ 48 := by positivity
-  have hB1 : (Ng : ℝ) < n := by
-    have : (Ng : ℝ) * (2 * 2 ^ kk / 2 ^ 48) < n * (2 * 2 ^ kk / 2 ^ 48) := by
-      linarith only [hB.1]
-    exact lt_of_mul_lt_mul_right this hq.le
-  have hB2 : (n : ℝ) < Ng + 1 := by
-    have : (n : ℝ) * (2 * 2 ^ kk / 2 ^ 48) < (Ng + 1) * (2 * 2 ^ kk / 2 ^ 48) := by
-      linarith only [hB.2]
-    exact lt_of_mul_lt_mul_right this hq.le
-  have : (Ng : ℤ) < n := by exact_mod_cast hB1
-  have : n < (Ng : ℤ) + 1 := by exact_mod_cast hB2
-  omega
+  exact pt_far hp hb0 hbB hY (by rw [← logb_eq]; exact hb)
 
 set_option maxRecDepth 4000 in
 /-- Every positive input: a binary32 within `b` of `log2 x` is `log2 x`. -/
