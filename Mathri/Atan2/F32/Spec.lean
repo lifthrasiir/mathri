@@ -6,6 +6,7 @@
 import Mathri.Atan2.F32.Kernel
 import Mathri.Atan2.Spec
 import Mathri.Atan.F32.Spec
+import Mathri.F32.Class
 
 namespace Mathri.Atan2
 
@@ -15,53 +16,9 @@ open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 open Mathri.Atan (AtWords AtInst wordOf atB sgnOr sgnOr_eq sign_mask32 bits32_lt nan_ax nan32
   nan32_isNaN rnd_faithful)
 open Mathri.Real (atan2R)
+open Mathri.F32 (nan_of_word word_not_nan word_inf word_fin word_zero word_nonzero not_nan_of_fin)
 
 /-! ## Words -/
-
-/-- Above the word of `∞` (without the sign bit), a NaN. -/
-theorem nan_of_word {x : Binary32} (h : 0x7f800000 < ExecFloat.Binary.toNatBits x % 2 ^ 31) :
-    ExecFloat.Binary.isNaN x = true := by
-  obtain ⟨m, hm⟩ : ∃ m : Model F32.fmt, ExecFloat.Binary.toModel x = m := ⟨_, rfl⟩
-  have hb : ExecFloat.Binary.toNatBits x = m.bits.toNat := by rw [← hm]; rfl
-  have hn : ExecFloat.Binary.isNaN x = m.isNaN := by rw [← hm]; rfl
-  obtain ⟨-, hE, hF⟩ := F32.fields_of_word m
-  have hlt := bits32_lt x
-  have he : m.expField = 255 := by rw [hE, ← hb]; omega
-  have hf : m.fracField ≠ 0 := by rw [hF, ← hb]; omega
-  have henc : F32.fmt.encoding = .ieee := by decide
-  have h255 : F32.fmt.expAllOnesNat = 255 := by decide
-  rw [hn]
-  simp [Model.isNaN, henc, Model.IEEE.isNaN, h255, he, hf]
-
-theorem word_not_nan {x : Binary32} (h : ExecFloat.Binary.isNaN x = false) :
-    ExecFloat.Binary.toNatBits x % 2 ^ 31 ≤ 0x7f800000 := by
-  by_contra hc; push Not at hc
-  rw [nan_of_word hc] at h; exact Bool.noConfusion h
-
-theorem word_inf {x : Binary32} (hf : ExecFloat.Binary.isFinite x = false)
-    (hn : ExecFloat.Binary.isNaN x = false) :
-    ExecFloat.Binary.toNatBits x % 2 ^ 31 = 0x7f800000 := by
-  have h1 := word_not_nan hn
-  have h2 : ExecFloat.Binary.toNatBits x / 2 ^ 23 % 256 = 255 := by
-    by_contra h; rw [(F32.fin_iff_word x).2 h] at hf; exact Bool.noConfusion hf
-  have := bits32_lt x
-  omega
-
-theorem word_fin {x : Binary32} (hf : ExecFloat.Binary.isFinite x = true) :
-    ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x7f800000 := by
-  have h := (F32.fin_iff_word x).1 hf
-  have := bits32_lt x
-  omega
-
-theorem word_zero {x : Binary32} (hf : ExecFloat.Binary.isFinite x = true) (h0 : F32.val x = 0) :
-    ExecFloat.Binary.toNatBits x % 2 ^ 31 = 0 := by
-  obtain ⟨-, -, hnz, -⟩ := F32.val_word_sign x hf
-  by_contra h; exact hnz h h0
-
-theorem word_nonzero {x : Binary32} (hf : ExecFloat.Binary.isFinite x = true) (h0 : F32.val x ≠ 0) :
-    ExecFloat.Binary.toNatBits x % 2 ^ 31 ≠ 0 := by
-  obtain ⟨-, -, -, hz⟩ := F32.val_word_sign x hf
-  exact fun h => h0 (hz h)
 
 theorem ax_nat (x : Binary32) :
     (wordOf x &&& 0x7fffffff#32).toNat = ExecFloat.Binary.toNatBits x % 2 ^ 31 :=
@@ -141,12 +98,6 @@ theorem ends_mag (y x : Binary32) :
     Nat.mod_eq_of_lt (bits32_lt x)
   unfold a2fMag magN
   simp only [ax_nat, BitVec.toNat_ofNat, Nat.reduceMod, Nat.reducePow, h32]
-
-theorem not_nan_of_fin {x : Binary32} (h : ExecFloat.Binary.isFinite x = true) :
-    ExecFloat.Binary.isNaN x = false := by
-  cases hn : ExecFloat.Binary.isNaN x
-  · rfl
-  · exact absurd h (Mathri.Atan.nan_not_fin hn)
 
 theorem atan2fG_ends : Atan2Ends32 (atan2fG gen) := by
   unfold Atan2Ends32 A2Ends

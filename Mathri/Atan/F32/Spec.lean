@@ -12,6 +12,7 @@ import Mathri.Atan.F32.AtanKer
 import Mathri.Atan.F32.AsinKer
 import Mathri.Atan.F32.CR.TMD
 import Mathri.F32.Sign
+import Mathri.F32.Class
 import Mathri.Sin.F32.CR.Spec
 import Mathri.Sin.F32.P0.Faithful
 import Mathri.Sin.F32.P0.CW
@@ -225,15 +226,10 @@ theorem atanfG_fin (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVe
       (rndF (ker (wordOf x &&& 0x7fffffff#32)))) (wordOf x) := by
   unfold atanfG; rw [ite_eq_left_of_eq_true _ _ (eq_true (fin_ax hx))]
 
-theorem nan_not_fin {x : Binary32} (hx : ExecFloat.Binary.isNaN x = true) : ¬ F32.Fin32 x := by
-  intro hf
-  have := Model.isFinite_eq_false_of_isNaN (x := ExecFloat.Binary.toModel x) hx
-  exact Bool.false_ne_true (this.symm.trans hf)
-
 /-- A NaN's word without the sign bit is above that of `∞`. -/
 theorem nan_ax {x : Binary32} (hx : ExecFloat.Binary.isNaN x = true) :
     ¬ (wordOf x &&& 0x7fffffff#32).toNat < (0x7f800001#32).toNat := by
-  have hnf := nan_not_fin hx
+  have hnf := F32.nan_not_fin hx
   have hfw : ExecFloat.Binary.toNatBits x / 2 ^ 23 % 256 = 255 := by
     by_contra h; exact hnf ((F32.fin_iff_word x).2 h)
   rw [ax_toNat, show (0x7f800001#32).toNat = 255 * 2 ^ 23 + 1 from rfl]
