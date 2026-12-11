@@ -272,8 +272,10 @@ class Check:
 
     def check_exports(self):
         """Every public name against the program it runs, bit for bit (tests/exports.c)."""
-        self.link('exports', self.inc, 'tests/exports.c', self.lib())
-        self.run_exe('exports', '2000')
+        # Named after the script: check_c and check_c64 share the output directory and may run at once.
+        exe = 'exports_' + Path(sys.argv[0]).stem
+        self.link(exe, self.inc, 'tests/exports.c', self.lib())
+        self.run_exe(exe, '2000')
 
     def macros(self):
         return run(self.cc, self.cflags, '-E', '-dM', '-x', 'c', self.src / 'internal.h',
