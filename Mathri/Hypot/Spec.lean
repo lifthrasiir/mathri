@@ -12,6 +12,7 @@ gives NaN. Two zeros give `+0`, whatever their signs.
 -/
 import Mathri.F32.Ops
 import Mathri.F32.Interval
+import Mathri.F64.Interval
 import Mathri.F64.EFT
 import Mathri.IR
 
@@ -152,5 +153,17 @@ structure CertifiedHypotCR where
   fn : Mathri.IR.Fn2D
   theorem_ : String
   sound : HypotSpec64CR fn.run
+
+/-- The interval version: on every pair of finite inputs an enclosure of `√(x² + y²)`
+(`Mathri.F64.Encl`); at the special inputs both ends are the result of `HypotSpecEnds64`. -/
+def HypotSpec64In (f : Binary64 → Binary64 → Binary64 × Binary64) : Prop :=
+  (∀ x y : Binary64, F64.Fin64 x → F64.Fin64 y → F64.Encl (f x y).1 (f x y).2 (norm (F64.val x) (F64.val y))) ∧
+  HypotSpecEnds64 (fun x y => (f x y).1) ∧ HypotSpecEnds64 (fun x y => (f x y).2)
+
+/-- A binary64 MathriIR interval function together with its `HypotSpec64In`. -/
+structure CertifiedHypotIn where
+  fn : Mathri.IR.Fn2DI
+  theorem_ : String
+  sound : HypotSpec64In fn.run
 
 end Mathri.Hypot

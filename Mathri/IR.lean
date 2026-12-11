@@ -450,4 +450,19 @@ def Fn2I.run (f : Fn2I) (x y : Binary32) : Binary32 × Binary32 :=
 def Fn2I.fails (f : Fn2I) (x y : Binary32) : Bool :=
   f.body.failsP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil))
 
+/-- A two-argument binary64 interval function `(x, y) ↦ (lo, hi)`. -/
+structure Fn2DI where
+  /-- C identifier of the function. -/
+  name : String
+  body : Exp [.f64, .f64] (.tup [.f64, .f64])
+
+/-- Run a two-argument binary64 interval function: `(lo, hi)`. -/
+def Fn2DI.run (f : Fn2DI) (x y : Binary64) : Binary64 × Binary64 :=
+  let r := f.body.eval (.cons y (.cons x .nil))
+  (r.1, r.2.1)
+
+/-- Whether a run of a two-argument binary64 interval function fails. -/
+def Fn2DI.fails (f : Fn2DI) (x y : Binary64) : Bool :=
+  f.body.failsP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil))
+
 end Mathri.IR

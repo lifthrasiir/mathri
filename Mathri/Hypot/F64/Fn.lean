@@ -65,6 +65,62 @@ theorem hShellIR_run {ker : Exp KCtx .f64} {kerF : Binary64 → Binary64 → Bin
       (.cons (wAbs y) (.cons (wAbs x) (.cons y (.cons x .nil)))) := funext₂ fun x y => (hk x y).symm
   rfl
 
+/-! ## The interval versions
+
+The same shell around a kernel that returns the two ends `(lo, hi)`: at the special inputs both
+ends are the special result. -/
+
+/-- A special result at both ends. -/
+def both (w : BitVec 64) : Binary64 × Binary64 × Unit :=
+  (ExecFloat.Binary.ofNatBits w.toNat, ExecFloat.Binary.ofNatBits w.toNat, ())
+
+/-- The whole interval function around a kernel `ker`. -/
+def hShellI (ker : Binary64 → Binary64 → Binary64 × Binary64 × Unit) (x y : Binary64) :
+    Binary64 × Binary64 × Unit :=
+  if decide (((wAbs x + 0x10000000000000#64) ||| (wAbs y + 0x10000000000000#64)).toNat <
+      (0x8000000000000000#64).toNat) then
+    ker x y
+  else if decide ((wAbs x ^^^ 0x7ff0000000000000#64).toNat < (1#64).toNat) then
+    both 0x7ff0000000000000#64
+  else if decide ((wAbs y ^^^ 0x7ff0000000000000#64).toNat < (1#64).toNat) then
+    both 0x7ff0000000000000#64
+  else both 0x7ff8000000000000#64
+
+/-- Each end of `hShellI` is `hShell` around that end of the kernel. -/
+theorem hShellI_ends (ker : Binary64 → Binary64 → Binary64 × Binary64 × Unit) (x y : Binary64) :
+    (hShellI ker x y).1 = hShell (fun x y => (ker x y).1) x y ∧
+      (hShellI ker x y).2.1 = hShell (fun x y => (ker x y).2.1) x y := by
+  unfold hShellI hShell both
+  split_ifs <;> exact ⟨rfl, rfl⟩
+
+/-- A special result at both ends, as a program. -/
+def bothIR {Γ : List Ty} (w : BitVec 64) : Exp Γ (.tup [.f64, .f64]) :=
+  .tcons (.ofBits64 (.word w)) (.tcons (.ofBits64 (.word w)) .tnil)
+
+/-- The whole interval program around a kernel in the context `[wy, wx, y, x]`. -/
+def hShellIRI (ker : Exp KCtx (.tup [.f64, .f64])) : Exp [.f64, .f64] (.tup [.f64, .f64]) :=
+  .let_ (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))
+  (.let_ (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64))
+    (.ite (.ult (.or (.iadd (v# 1) (.word 0x10000000000000#64))
+        (.iadd (v# 0) (.word 0x10000000000000#64))) (.word 0x8000000000000000#64))
+      ker
+      (.ite (.ult (.xor (v# 1) (.word 0x7ff0000000000000#64)) (.word 1#64))
+        (bothIR 0x7ff0000000000000#64)
+        (.ite (.ult (.xor (v# 0) (.word 0x7ff0000000000000#64)) (.word 1#64))
+          (bothIR 0x7ff0000000000000#64)
+          (bothIR 0x7ff8000000000000#64)))))
+
+/-- The interval program around a kernel computes the function around its model. -/
+theorem hShellIRI_run {ker : Exp KCtx (.tup [.f64, .f64])}
+    {kerF : Binary64 → Binary64 → Binary64 × Binary64 × Unit}
+    (hk : ∀ x y : Binary64, ker.evalP (fun w => ExecFloat.Binary.ofNatBits w)
+      (.cons (wAbs y) (.cons (wAbs x) (.cons y (.cons x .nil)))) = kerF x y)
+    (x y : Binary64) :
+    (hShellIRI ker).eval (.cons y (.cons x .nil)) = hShellI kerF x y := by
+  obtain rfl : kerF = fun x y => ker.evalP (fun w => ExecFloat.Binary.ofNatBits w)
+      (.cons (wAbs y) (.cons (wAbs x) (.cons y (.cons x .nil)))) := funext₂ fun x y => (hk x y).symm
+  rfl
+
 /-! ## The special inputs -/
 
 theorem wAbs_toNat (x : Binary64) : (wAbs x).toNat = ExecFloat.Binary.toNatBits x % 2 ^ 63 := by
