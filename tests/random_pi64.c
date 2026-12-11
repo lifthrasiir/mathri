@@ -8,7 +8,7 @@
  * - 52) for 2^e <= |v| < 2^(e+1)), or with p = cr MPFR's value rounded to nearest-even (with
  * subnormals), bit for bit.
  *
- * Usage: random_pi64 P N THREADS   (P an integer or cr; N inputs per class and thread)
+ * Usage: random_pi64 P N THREADS   (P an integer or cr; N inputs per class)
  * Build: see tools/check_c64.py.
  */
 #include <math.h>
@@ -20,6 +20,7 @@
 #include <string.h>
 
 #include "mathri.h"
+#include "pool.h"
 
 #ifndef FN
 #error "build with -DFN=<function name>"
@@ -169,19 +170,16 @@ int main(int argc, char **argv) {
   int p = cr ? 0 : atoi(argv[1]);
   uint64_t n = strtoull(argv[2], NULL, 10);
   int T = atoi(argv[3]);
-  job *jobs = calloc((size_t)T, sizeof *jobs);
-  pthread_t *th = calloc((size_t)T, sizeof *th);
+  job *jobs = calloc(POOL_JOBS, sizeof *jobs);
   int fail = 0;
   for (int c = 0; c < NCLASS; c++) {
-    for (int i = 0; i < T; i++) {
+    for (int i = 0; i < POOL_JOBS; i++)
       jobs[i] = (job){.cls = c, .cr = cr, .p = p, .seed = 0x5eed0000u + 1000u * (uint64_t)c + (uint64_t)i,
-                      .n = n};
-      pthread_create(&th[i], NULL, run, &jobs[i]);
-    }
+                      .n = pool_share(n, i, POOL_JOBS)};
+    pool_run(jobs, sizeof *jobs, POOL_JOBS, T, run);
     uint64_t bad = 0, sp = 0, tot = 0, wx = 0, fb = 0;
     double worst = 0;
-    for (int i = 0; i < T; i++) {
-      pthread_join(th[i], NULL);
+    for (int i = 0; i < POOL_JOBS; i++) {
       if ((jobs[i].bad || jobs[i].special) && !bad && !sp) fb = jobs[i].first_bad;
       bad += jobs[i].bad; sp += jobs[i].special; tot += jobs[i].n;
       if (jobs[i].worst > worst) { worst = jobs[i].worst; wx = jobs[i].worst_x; }

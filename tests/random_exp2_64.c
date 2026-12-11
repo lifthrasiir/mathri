@@ -7,7 +7,7 @@
  * 1024·log 2 and -1075·log 2, tested as x >= 0x1.62e42fefa39fp9 and x <= -0x1.74910d52d3052p9 (the
  * binary64 numbers nearest to them, on the far side).
  *
- * Usage: random_exp2_64 P N THREADS   (P an integer or cr; N inputs per class and thread)
+ * Usage: random_exp2_64 P N THREADS   (P an integer or cr; N inputs per class)
  * Build: see tools/check_c64.py.
  */
 #include <math.h>
@@ -19,6 +19,7 @@
 #include <string.h>
 
 #include "mathri.h"
+#include "pool.h"
 
 #ifndef FN
 #error "build with -DFN=<function name>"
@@ -151,17 +152,15 @@ int main(int argc, char **argv) {
   int T = atoi(argv[3]);
   int fail = 0;
   for (int c = 0; c < NCLASS; c++) {
-    int TT = c == C_FIXED ? 1 : T;
-    job *jobs = calloc((size_t)TT, sizeof *jobs);
-    pthread_t *th = calloc((size_t)TT, sizeof *th);
-    for (int i = 0; i < TT; i++) {
-      jobs[i] = (job){.cls = c, .p = p, .cr = cr, .seed = 0x6578703200u + (uint64_t)(c * 1000 + i), .n = n};
-      pthread_create(&th[i], NULL, run, &jobs[i]);
-    }
+    int J = c == C_FIXED ? 1 : POOL_JOBS;
+    job *jobs = calloc((size_t)J, sizeof *jobs);
+    for (int i = 0; i < J; i++)
+      jobs[i] = (job){.cls = c, .p = p, .cr = cr, .seed = 0x6578703200u + (uint64_t)(c * 1000 + i),
+                      .n = pool_share(n, i, J)};
+    pool_run(jobs, sizeof *jobs, J, T, run);
     uint64_t cnt = 0, bad = 0, sp = 0, am = 0, fb = 0;
     double mx = 0;
-    for (int i = 0; i < TT; i++) {
-      pthread_join(th[i], NULL);
+    for (int i = 0; i < J; i++) {
       cnt += jobs[i].count; sp += jobs[i].special;
       if (jobs[i].bad && !bad) fb = jobs[i].first_bad;
       bad += jobs[i].bad;
@@ -174,7 +173,7 @@ int main(int argc, char **argv) {
     else if (bad) printf(", %llu over 2^%d ulp (first at %a)", (unsigned long long)bad, p, d_of(fb));
     printf("\n");
     fail |= sp || bad;
-    free(jobs); free(th);
+    free(jobs);
   }
   return fail;
 }

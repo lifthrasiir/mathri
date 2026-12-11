@@ -5,6 +5,8 @@
  * among random words (each lane in turn), and in every lane (with alternating signs), so the rare
  * accurate path runs in one lane or all.
  *
+ * N calls on random words and the hard inputs are split into a fixed set of jobs, whatever THREADS.
+ *
  * Usage: vec_sin64 N THREADS [< sin.wc]   Build: see tools/check_c64.py (-DFN=name [-DLANES=L]).
  */
 #include <math.h>
@@ -16,6 +18,7 @@
 #include <unistd.h>
 
 #include "mathri.h"
+#include "pool.h"
 
 #ifndef FN
 #error "build with -DFN=<function name>"
@@ -110,18 +113,16 @@ int main(int argc, char **argv) {
       hard[nhard++] = x;
     }
   }
-  pthread_t *t = malloc(sizeof *t * (size_t)nt);
-  job *js = calloc((size_t)nt, sizeof *js);
-  for (int i = 0; i < nt; i++) {
+  job *js = calloc(POOL_JOBS, sizeof *js);
+  for (int i = 0; i < POOL_JOBS; i++) {
     js[i].seed = 0x5eed0000u + (uint64_t)i;
-    js[i].n = n;
-    js[i].hlo = nhard * (size_t)i / (size_t)nt;
-    js[i].hhi = nhard * (size_t)(i + 1) / (size_t)nt;
-    pthread_create(&t[i], NULL, run, &js[i]);
+    js[i].n = pool_share(n, i, POOL_JOBS);
+    js[i].hlo = nhard * (size_t)i / POOL_JOBS;
+    js[i].hhi = nhard * (size_t)(i + 1) / POOL_JOBS;
   }
+  pool_run(js, sizeof *js, POOL_JOBS, nt, run);
   uint64_t count = 0, bad = 0;
-  for (int i = 0; i < nt; i++) {
-    pthread_join(t[i], NULL);
+  for (int i = 0; i < POOL_JOBS; i++) {
     if (js[i].bad && !bad) printf("first mismatch at %a\n", js[i].first_bad);
     count += js[i].count;
     bad += js[i].bad;

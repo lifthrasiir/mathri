@@ -12,8 +12,8 @@ against the program it runs (tests/exports.c, both formats); the functions of tw
 (manifest2.txt) as tools/check_c.py checks those of binary32 (tests/random_hypot.c for hypot,
 tests/random_atan2.c for atan2).
 
-Usage: tools/check_c64.py [OUTDIR [N]]   (objects and tests, default build/c; 200000 inputs per
-class and thread)
+Usage: tools/check_c64.py [OUTDIR [N]]   (objects and tests, default build/c; N inputs per class,
+default 3200000, in a fixed set of jobs (tests/pool.h): the same inputs whatever NTHREADS)
 
 With SIN_WC naming CORE-MATH's src/binary64/sin/sin.wc (COS_WC its cos/cos.wc, TAN_WC tan/tan.wc),
 the correctly rounded functions are also run on its hard-to-round inputs (SINPI_WC, COSPI_WC and
@@ -101,7 +101,7 @@ def test_defs(name):
 
 def main():
     c = Check('build/c')
-    n = sys.argv[2] if len(sys.argv) > 2 else '200000'
+    n = sys.argv[2] if len(sys.argv) > 2 else '3200000'
     c.emit()
     c.objects(*LAYERS)
     c.check_object()
