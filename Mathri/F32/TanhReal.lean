@@ -155,6 +155,16 @@ def PowInv (W P B D : ℕ) (w : ℝ) (m : ℕ) (los his : List ℕ) : Prop :=
       (lane W k (los.getD i 0) : ℝ) ≤ 2 ^ P * (w ^ k - 1) ^ (i + 1) ∧
       2 ^ P * (w ^ k - 1) ^ (i + 1) ≤ lane W k (his.getD i 0)
 
+/-- The rows `los, his` of `m` lanes, `D` of each, have their lanes below `2^B`. -/
+def RowsLt (W B D m : ℕ) (los his : List ℕ) : Prop :=
+  ∀ i < D, los.getD i 0 < 2 ^ (W * m) ∧ his.getD i 0 < 2 ^ (W * m) ∧ ∀ k < m,
+    lane W k (los.getD i 0) < 2 ^ B ∧ lane W k (his.getD i 0) < 2 ^ B
+
+theorem PowInv.lt {W P B D : ℕ} {w : ℝ} {m : ℕ} {los his : List ℕ}
+    (h : PowInv W P B D w m los his) : RowsLt W B D m los his := fun i hi =>
+  ⟨(h.2.2 i hi).1, (h.2.2 i hi).2.1, fun k hk => ⟨((h.2.2 i hi).2.2 k hk).1,
+    ((h.2.2 i hi).2.2 k hk).2.1⟩⟩
+
 /-- `(X·ρ + ρ - 1)^n` by the binomial theorem, its terms as the rows add them. -/
 theorem binom_rows (X ρ : ℝ) (n : ℕ) :
     (X * ρ + (ρ - 1)) ^ n = (n.choose 0 : ℝ) * ρ ^ 0 * (ρ - 1) ^ (n - 0) +
@@ -418,8 +428,8 @@ theorem viewOK_facts {C : TCfg} {m : ℕ} {los his : List ℕ} {v : TView}
 
 /-- **The lanes of a block**: the rows `blockLo`, `blockHi` hold the constant plus the terms of odd
 powers minus those of even powers, with nothing cut by the subtraction. -/
-theorem block_rows {C : TCfg} (hc : cfgOK C = true) {m : ℕ} {los his : List ℕ} {w : ℝ}
-    (hI : PowInv C.W C.P (C.P + 1) C.D w m los his) {v : TView}
+theorem block_rows {C : TCfg} (hc : cfgOK C = true) {m : ℕ} {los his : List ℕ}
+    (hI : RowsLt C.W (C.P + 1) C.D m los his) {v : TView}
     (hv : viewOK C m los his v = true) :
     Row C.W m (fun k => (v.tLo - v.eps + parLane C.D 0 (fl C.P) C.W los v.aLo k) -
         parLane C.D 1 (cl C.P) C.W his v.aHi k) (blockLo C m los his v) ∧
@@ -430,18 +440,17 @@ theorem block_rows {C : TCfg} (hc : cfgOK C = true) {m : ℕ} {los his : List �
         2 ^ (C.P - 2) + v.eps ≤ v.tLo ∧ v.tLo ≤ v.tHi := by
   obtain ⟨hP, hW9, hW2, hPQ, -, -, -, -, hD⟩ := cfgOK_facts hc
   obtain ⟨f1, f2, f3, f4, f5, f6, f7⟩ := viewOK_facts hv
-  obtain ⟨-, -, hI⟩ := hI
   have hW : 1 ≤ C.W := by omega
   have ha1 := getD_lt_of_all (Nat.two_pow_pos _) f4
   have ha2 := getD_lt_of_all (Nat.two_pow_pos _) f5
   have pl := parSum_row hW hW9 hD (par := 0) (fun i hi => (hI i hi).1)
     (fun i hi k hk => ((hI i hi).2.2 k hk).1) ha1 true
   have ph := parSum_row hW hW9 hD (par := 0) (fun i hi => (hI i hi).2.1)
-    (fun i hi k hk => ((hI i hi).2.2 k hk).2.1) ha2 false
+    (fun i hi k hk => ((hI i hi).2.2 k hk).2) ha2 false
   have nl := parSum_row hW hW9 hD (par := 1) (fun i hi => (hI i hi).1)
     (fun i hi k hk => ((hI i hi).2.2 k hk).1) ha1 true
   have nh := parSum_row hW hW9 hD (par := 1) (fun i hi => (hI i hi).2.1)
-    (fun i hi k hk => ((hI i hi).2.2 k hk).2.1) ha2 false
+    (fun i hi k hk => ((hI i hi).2.2 k hk).2) ha2 false
   simp only [↓reduceIte, Bool.false_eq_true] at pl ph nl nh
   have hnh : ∀ k < m, parLane C.D 1 (cl C.P) C.W his v.aHi k < 2 ^ (C.P - 2) := fun k hk => by
     have := small_sound hW (by omega) f6 k hk; rwa [nh.1.2 k hk] at this
@@ -467,8 +476,8 @@ theorem block_rows {C : TCfg} (hc : cfgOK C = true) {m : ℕ} {los his : List �
   · have := hnl k hk; omega
 
 /-- **A passing block**, lane by lane. -/
-theorem blockT_sound {C : TCfg} (hc : cfgOK C = true) {m : ℕ} {los his : List ℕ} {w : ℝ}
-    (hI : PowInv C.W C.P (C.P + 1) C.D w m los his) {ks : List ℕ} {v : TView}
+theorem blockT_sound {C : TCfg} (hc : cfgOK C = true) {m : ℕ} {los his : List ℕ}
+    (hI : RowsLt C.W (C.P + 1) C.D m los his) {ks : List ℕ} {v : TView}
     (h : blockT C m los his ks v = true) {j : ℕ} (hj : j < m) (hks : j ∉ ks) :
     viewOK C m los his v = true ∧
     LaneOK C.pt C.P C.E (lane C.W j (blockLo C m los his v)) (lane C.W j (blockHi C m los his v))
@@ -538,7 +547,7 @@ theorem blocksT_spec {C : TCfg} (hc : cfgOK C = true) {m : ℕ} {los his : List 
       simpa only [chainT_succ] using this
     | zero =>
       simp only [chainT, Nat.add_zero] at hexc ⊢
-      exact blockT_sound hc hI h.1 hj hexc
+      exact blockT_sound hc hI.lt h.1 hj hexc
 
 /-- What `tRows` holds, for `w` with `cs` enclosing `2^P·w^(2^i)`. -/
 theorem tRows_inv {C : TCfg} (hc : cfgOK C = true) {cs : List (ℕ × ℕ)} {w : ℝ} (hw : 1 ≤ w)
@@ -842,7 +851,7 @@ theorem laneT_enc {C : TCfg} (hc : cfgOK C = true) {cs : List (ℕ × ℕ)} {e0 
   have hrr' : |rr| ≤ 2 * p * (1 - p) ^ (C.D + 1) * d ^ (C.D + 1) :=
     hrr.trans (by gcongr)
   -- the block's lanes
-  obtain ⟨bl, bh, hf⟩ := block_rows hc hI hv
+  obtain ⟨bl, bh, hf⟩ := block_rows hc hI.lt hv
   obtain ⟨hnh, hnl, hte, htt⟩ := hf j hj
   rw [bl.2 j hj, bh.2 j hj]
   have hS : (2 : ℝ) ^ (150 - C.E) = 1 / 2 ^ ((C.E : ℤ) - 150) := two_pow_sub_eq hE150
