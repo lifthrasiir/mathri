@@ -55,3 +55,7 @@ mathri_cosf_p3_m256 256 3 any
 mathri_cosf_p5_m256 256 5 any
 mathri_cosf_p3_m32768 32768 3 any
 mathri_cosf_p0_m32768 32768 0 any
+mathri_exp2f_in full in any
+mathri_expf_in full in any
+mathri_log2f_in full in any
+mathri_logf_in full in any

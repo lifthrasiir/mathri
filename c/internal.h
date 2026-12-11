@@ -94,8 +94,9 @@ static inline void mathri_rm_restore(mathri_rm_t c) {
 /* MATHRI_RM_RETRY(S, T, f) declares the program `S T f(T x)` and defines the cold f__rn, which runs
    it in round-to-nearest and restores the mode; the empty asm statements keep the computation
    between the two. MATHRI_RM_RETRY2 is for `f(T x, T y)`; MATHRI_RM_RETRYN and MATHRI_RM_RETRYN2
-   for a program that can fail, which takes the public name first. MATHRI_RM_ENTRY(f, args) begins
-   the program: in any mode but round-to-nearest it returns f__rn(args). */
+   for a program that can fail, which takes the public name first; MATHRI_RM_RETRYR and
+   MATHRI_RM_RETRYR2 for a result of another type R (the interval versions). MATHRI_RM_ENTRY(f, args)
+   begins the program: in any mode but round-to-nearest it returns f__rn(args). */
 #if MATHRI_RM_GUARD
 #define MATHRI_RM_RUN(T, call, ...) \
   mathri_rm_t c = mathri_rm_set_rn(); \
@@ -120,12 +121,22 @@ static inline void mathri_rm_restore(mathri_rm_t c) {
   static __attribute__((noinline, cold)) T f##__rn(const char *mathri_fn, T x, T y) { \
     MATHRI_RM_RUN(T, f(mathri_fn, x, y), __asm__ volatile("" : "+m"(x)); __asm__ volatile("" : "+m"(y));) \
   }
+#define MATHRI_RM_RETRYR(S, R, T, f) S R f(T x); \
+  static __attribute__((noinline, cold)) R f##__rn(T x) { \
+    MATHRI_RM_RUN(R, f(x), __asm__ volatile("" : "+m"(x));) \
+  }
+#define MATHRI_RM_RETRYR2(S, R, T, f) S R f(T x, T y); \
+  static __attribute__((noinline, cold)) R f##__rn(T x, T y) { \
+    MATHRI_RM_RUN(R, f(x, y), __asm__ volatile("" : "+m"(x)); __asm__ volatile("" : "+m"(y));) \
+  }
 #define MATHRI_RM_ENTRY(f, ...) if (__builtin_expect(MATHRI_RM_NOT_RN(), 0)) return f##__rn(__VA_ARGS__)
 #else
 #define MATHRI_RM_RETRY(S, T, f)
 #define MATHRI_RM_RETRY2(S, T, f)
 #define MATHRI_RM_RETRYN(S, T, f)
 #define MATHRI_RM_RETRYN2(S, T, f)
+#define MATHRI_RM_RETRYR(S, R, T, f)
+#define MATHRI_RM_RETRYR2(S, R, T, f)
 #define MATHRI_RM_ENTRY(f, ...) (void)0
 #endif
 
@@ -2944,7 +2955,9 @@ MATHRI_HIDDEN extern const uint32_t mathri_tab_644cb775[2048];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_e19cba68[256];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_ac3950aa[128];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_8bb565f3[128];
+MATHRI_HIDDEN __attribute__((noinline, cold)) double mathri_hypot_den(uint64_t p0, uint64_t p1);
 MATHRI_HIDDEN extern const uint64_t mathri_tab_4a16a49c[32];
+MATHRI_HIDDEN __attribute__((noinline, cold)) double mathri_hypot_hard(double p0, double p1, double p2, double p3);
 MATHRI_HIDDEN extern const uint64_t mathri_tab_d1c37e52[256];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_a89de12e[256];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_e8c25b45[512];
@@ -2952,6 +2965,8 @@ MATHRI_HIDDEN extern const uint64_t mathri_tab_75c3677f[512];
 MATHRI_HIDDEN extern const uint16_t mathri_tab_550e407e[1024];
 struct mathri_arc_sqrt_r { uint64_t r0; uint64_t r1; uint64_t r2; uint64_t r3; uint64_t r4; uint64_t r5; };
 MATHRI_HIDDEN struct mathri_arc_sqrt_r mathri_arc_sqrt(uint64_t p0, uint64_t p1, uint64_t p2, uint64_t p3, uint64_t p4, uint64_t p5);
+MATHRI_HIDDEN extern const uint32_t mathri_tab_16af029d[2048];
+MATHRI_HIDDEN extern const uint64_t mathri_tab_1f236332[64];
 struct mathri_asinh_sqrt_r { uint64_t r0; uint64_t r1; uint64_t r2; uint64_t r3; uint64_t r4; uint64_t r5; };
 MATHRI_HIDDEN struct mathri_asinh_sqrt_r mathri_asinh_sqrt(uint64_t p0, uint64_t p1, uint64_t p2, uint64_t p3, uint64_t p4, uint64_t p5, uint64_t p6, uint64_t p7, uint64_t p8, uint64_t p9, uint64_t p10, uint64_t p11);
 
