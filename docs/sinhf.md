@@ -32,7 +32,7 @@ The ends of the range:
 
 `0x42b2d4fd` is `0x1.65a9fap6`, the least binary32 whose `sinh` and `cosh` reach `2^128`, which lies above the largest finite value and half its ulp. No binary32 has `sinh` or `cosh` between `2^128 - 2^103` and `2^128` (`Mathri/Sinh/Spec.lean`). NaN gives NaN, and `sinhf` and `tanhf` return `±0` on `±0`. `ZeroOK` checks by evaluation that `±0` come back, with and without the exceptions of `_cr`.
 
-With the kernels within `28`, `5` and `36·2^-53` of the functions, far below half an ulp, `mathri_sinhf_p0`, `mathri_coshf_p0` and `mathri_tanhf_p0` are faithful with no axiom (`sinhfFn_faithful`, `coshfFn_faithful` and `tanhfFn_faithful` in [`Mathri/Sinh/F32/Spec.lean`](../Mathri/Sinh/F32/Spec.lean); the programs are `Mathri.Sinh.F32.Inst`). The exhaustive test `tests/exhaustive_sinf.c` checks them on all 2<sup>32</sup> words against libm's binary64 function, with the special inputs above.
+With the kernels within `28`, `5` and `36·2^-53` of the functions, far below half an ulp, `mathri_sinhf_p0`, `mathri_coshf_p0` and `mathri_tanhf_p0` are faithful with no axiom (`sinhfFn_faithful`, `coshfFn_faithful` and `tanhfFn_faithful` in [`Mathri/Sinh/F32/Spec.lean`](../Mathri/Sinh/F32/Spec.lean); the programs are `Mathri.Sinh.F32.Inst`). The exhaustive test `tests/exhaustive_sinf.c` checks them on all 2<sup>32</sup> words against MPFR (through the reference table of the function, `tests/reftab.h`), with the special inputs above.
 
 The programs use no FMA, so each is its own FMA-free program and gives the same bits on every target.
 

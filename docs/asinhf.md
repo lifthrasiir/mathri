@@ -30,7 +30,7 @@ The other inputs are fixed, on the words:
 
 `acoshf` tests `ux - 0x3f800000` against `0x40000000` and `0x40000001`, which separates the finite `x ≥ 1` and `+∞` from the rest with one subtraction.
 
-The programs use no FMA (the `log2` kernel is its FMA-free one), so each is its own FMA-free program and gives the same bits on every target. The exhaustive test `tests/exhaustive_sinf.c` checks the `_p0` programs on all 2<sup>32</sup> words against libm's binary64 function, with the special inputs above.
+The programs use no FMA (the `log2` kernel is its FMA-free one), so each is its own FMA-free program and gives the same bits on every target. The exhaustive test `tests/exhaustive_sinf.c` checks the `_p0` programs on all 2<sup>32</sup> words against MPFR (through the reference table of the function, `tests/reftab.h`), with the special inputs above.
 
 ## Correct rounding
 

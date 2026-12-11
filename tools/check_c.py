@@ -3,7 +3,9 @@
 (manifest.txt):
 
 - exhaustive: its widest SPMD version (x16, or the widest the target has) on every word of its
-  domain against the reference (MPFR or libm's double function);
+  domain against the function's reference table: the correctly rounded values and the sides of the
+  exact ones, made once with MPFR (tests/reftab.h; tools/reftab.py makes them in $MATHRI_REFTAB,
+  default build/reftab, and the run fails without them);
 - SPMD: the scalar function and every NAME_xL (L = 4, 8, 16), with the target's layer, the reference
   layer (MATHRI_VEC_REFERENCE), the reference layer without clang's vector builtins
   (MATHRI_VEC_NO_BUILTINS) and per-lane code only (MATHRI_VEC_FALLBACK), against each other on a
@@ -40,7 +42,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from checklib import Check, check2, file_hash, say  # noqa: E402
+from checklib import Check, check2, fail, file_hash, say  # noqa: E402
+from reftab import fresh, header, table_dir  # noqa: E402
 
 LAYERS = [('mathri', None), ('mathri_ref', '-DMATHRI_VEC_REFERENCE'),
           ('mathri_nb', '-DMATHRI_VEC_NO_BUILTINS'), ('mathri_fb', '-DMATHRI_VEC_FALLBACK')]
@@ -53,6 +56,11 @@ TEST_DEF = [('mathri_cosf', '-DMATHRI_TEST_COS'), ('mathri_tanf', '-DMATHRI_TEST
             ('mathri_asinhf', '-DMATHRI_TEST_ASINH'), ('mathri_acoshf', '-DMATHRI_TEST_ACOSH'),
             ('mathri_atanhf', '-DMATHRI_TEST_ATANH')]
 PIF = re.compile(r'mathri_(sin|cos|tan)pif_')
+
+
+def table_of(name):
+    """The reference table of a binary32 function: mathri_sinf_p3_m256 -> sinf."""
+    return name[len('mathri_'):].split('_')[0]
 POSIX = '-D_POSIX_C_SOURCE=200809L'
 
 
@@ -69,12 +77,20 @@ def main():
     lanes = [4] + [8] * ('define MATHRI_VEC256 ' in macros) + [16] * ('define MATHRI_VEC512 ' in macros)
     wide = lanes[-1]
     scripts = ['tools/check_c.py', 'tools/checklib.py']
-    common_c = c.common(*scripts, 'tests/lanes32.h', 'tests/vec_sinf.c', 'tests/rmode.c')
+    common_c = c.common(*scripts, 'tests/lanes32.h', 'tests/vec_sinf.c', 'tests/rmode.c',
+                        'tests/reftab.h')
     common_d = c.common(*scripts, 'tests/diff_sinf.c', 'tests/DiffEval.lean')
     rows = [r for r in c.manifest('manifest.txt', 4) if not (c.nofma and r[3] == 'fma')]
     only = os.environ.get('ONLY')
     if only:
         rows = [r for r in rows if re.match(only, r[0])]
+    tabs = table_dir()
+    os.environ['MATHRI_REFTAB'] = str(tabs)
+    funcs = sorted({table_of(r[0]) for r in rows})
+    missing = [f for f in funcs if not fresh(tabs / f'{f}.rt', f)]
+    if missing:
+        fail(f'no reference table of {" ".join(missing)} in {tabs}: make them with '
+             f'tools/reftab.py {" ".join(missing)}')
     diffs = []
     for name, M, p, req in rows:
         line = f'{name} {M} {p} {req}'
@@ -84,24 +100,24 @@ def main():
         ival = ['-DMATHRI_TEST_IN'] if p == 'in' else []
         harness = ('exhaustive_pif.c' if PIF.match(name) else 'exhaustive_in.c' if ival else
                    'exhaustive_sinf_cr.c' if p == 'cr' else 'exhaustive_sinf.c')
-        k = c.key(common_c, name, f'{line} {file_hash("tests/" + harness)}')
+        tab = table_of(name)
+        k = c.key(common_c, name, f'{line} {file_hash("tests/" + harness)} '
+                  f'{header(tabs / f"{tab}.rt")[3]:016x}')
         if c.cached(name, 'c', k):
             say(f'{name}: passed before')
             continue
 
-        # Exhaustive: NAME_x<wide> on every finite float with |x| <= M, against libm's double sin
-        # (cos for mathri_cosf*, tan for mathri_tanf*, exp2 for mathri_exp2f*, exp for mathri_expf*,
-        # log2 for mathri_log2f*, log for mathri_logf*, atan, asin and acos for mathri_atanf*, …,
-        # sinh, cosh, tanh, asinh, acosh and atanh for mathri_sinhf*, …); for a correctly rounded
-        # function (p = cr), every word against MPFR, bit for bit; sinpif, cospif and tanpif on
-        # every word against MPFR (tests/exhaustive_pif.c), the zeros and poles against IEEE 754.
+        # Exhaustive: NAME_x<wide> on every finite float with |x| <= M, against the table of its
+        # function (sinf for mathri_sinf*, cosf for mathri_cosf*, …); for a correctly rounded
+        # function (p = cr), every word, bit for bit; sinpif, cospif and tanpif on every word
+        # (tests/exhaustive_pif.c), the zeros and poles against IEEE 754.
         say(f'{name} (x{wide}): ', end='')
         exe = f'exhaustive_{name}'
-        common = [POSIX, f'-DFN={c.impl(name)}']
+        common = [POSIX, f'-DFN={c.impl(name)}', f'-DREFTAB="{tab}"', '-Itests']
         if mt := PIF.match(name):
             kind = ['sin', 'cos', 'tan'].index(mt.group(1))
-            c.link(exe, common, f'-DKIND={kind}', f'-DLANES={wide}', c.inc, '-Itests',
-                   c.mpfr_inc, 'tests/exhaustive_pif.c', c.lib(), c.mpfr_lib, '-lm', '-lpthread')
+            c.link(exe, common, f'-DKIND={kind}', f'-DLANES={wide}', c.inc,
+                   'tests/exhaustive_pif.c', c.lib(), '-lm', '-lpthread')
             c.run_exe(exe, p, c.ncpu)
         else:
             fdef = next((d for pre, d in TEST_DEF if name.startswith(pre)), None)
@@ -110,11 +126,11 @@ def main():
                        'tests/exhaustive_in.c', c.lib(), c.mpfr_lib, '-lm', '-lpthread')
                 c.run_exe(exe, c.ncpu)
             elif p == 'cr':
-                c.link(exe, common, fdef, f'-DLANES={wide}', c.inc, '-Itests', c.mpfr_inc,
-                       'tests/exhaustive_sinf_cr.c', c.lib(), c.mpfr_lib, '-lm', '-lpthread')
+                c.link(exe, common, fdef, f'-DLANES={wide}', c.inc,
+                       'tests/exhaustive_sinf_cr.c', c.lib(), '-lm', '-lpthread')
                 c.run_exe(exe, c.ncpu)
             else:
-                c.link(exe, common, fdef, f'-DLANES={wide}', c.inc, '-Itests',
+                c.link(exe, common, fdef, f'-DLANES={wide}', c.inc,
                        'tests/exhaustive_sinf.c', c.lib(), '-lm', '-lpthread')
                 c.run_exe(exe, M, p, c.ncpu)
 

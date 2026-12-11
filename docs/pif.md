@@ -119,4 +119,4 @@ The `p0` programs give the correctly rounded result on all 2^32 inputs too, as t
 
 ## Tests
 
-[`tests/exhaustive_pif.c`](../tests/exhaustive_pif.c) checks all 2^32 words against `sinpi`, `cospi` and `tanpi`, computed in double after an exact reduction to `sin(πr)`, `|r| ≤ 1/2`. For `cr`, the inputs where that value is too close to a rounding boundary to settle the result (a few thousand) go to MPFR. It checks the zeros and poles against the rules above, computed apart from both.
+[`tests/exhaustive_pif.c`](../tests/exhaustive_pif.c) checks all 2^32 words against MPFR's `sinpi`, `cospi` and `tanpi`, through the reference table of each function (`tests/reftab.h`). It checks the zeros and poles against the rules above, computed apart from MPFR.

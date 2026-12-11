@@ -1,26 +1,27 @@
-/* Exhaustive check of a generated binary32 sin against the libm double sin, over every finite
- * float with |x| <= M, or over all 2^32 words when M is "full": then NaN and infinities must give
- * NaN, and ±0 must come back bit for bit.  With -DMATHRI_TEST_COS, of a cos against the double cos
- * (no clause on ±0: cos(±0) = 1 is checked like any other value); with -DMATHRI_TEST_TAN, of a tan
- * against the double tan; with -DMATHRI_TEST_EXP2, of an exp2 against the double exp2, where +inf
- * gives +inf, -inf gives +0 and every x >= 128 must give +inf; with -DMATHRI_TEST_EXP, likewise of an exp
- * against the double exp, with every x >= 0x1.62e43p6 (the least float above 128 log 2) giving +inf;
- * with -DMATHRI_TEST_LOG2, of a log2 against the double log2, where ±0 give -inf, x < 0 and -inf give
- * NaN and +inf gives +inf; with -DMATHRI_TEST_LOG, likewise of a log against the double log; with -DMATHRI_TEST_ATAN, of an atan
- * against the double atan, where ±inf give ±RN(π/2) and ±0 come back; with -DMATHRI_TEST_ASIN, of an
- * asin, where every input but the finite ones of [-1, 1] gives NaN and ±0 come back; with
- * -DMATHRI_TEST_ACOS, likewise of an acos, with no clause on ±0; with -DMATHRI_TEST_SINH,
- * -DMATHRI_TEST_COSH and -DMATHRI_TEST_TANH, of a sinh, cosh and tanh, where NaN gives NaN, every
- * |x| >= 0x1.65a9fap6 (sinh, cosh) gives ±inf and +inf, ±inf give ±1 (tanh), and ±0 come back
- * (sinh, tanh); with -DMATHRI_TEST_ASINH, of an asinh, where NaN gives NaN, ±inf give ±inf and
- * ±0 come back; with -DMATHRI_TEST_ACOSH, of an acosh, where every input below 1 (-inf included)
- * gives NaN and +inf gives +inf; with -DMATHRI_TEST_ATANH, of an atanh, where every input outside
- * [-1, 1] gives NaN, ±1 give ±inf and ±0 come back.  Reports the largest error in ulp of the true value
- * (Flocq's ulp: the grid spacing at sin(x), 2^-149 below the normal range) and fails if it exceeds
- * 2^p.
+/* Exhaustive check of a generated binary32 sin against MPFR, over every finite float with |x| <= M,
+ * or over all 2^32 words when M is "full": then NaN and infinities must give NaN, and ±0 must come
+ * back bit for bit.  With -DMATHRI_TEST_COS, of a cos (no clause on ±0: cos(±0) = 1 is checked like
+ * any other value); with -DMATHRI_TEST_TAN, of a tan; with -DMATHRI_TEST_EXP2, of an exp2, where
+ * +inf gives +inf, -inf gives +0 and every x >= 128 must give +inf; with -DMATHRI_TEST_EXP, likewise
+ * of an exp, with every x >= 0x1.62e43p6 (the least float above 128 log 2) giving +inf; with
+ * -DMATHRI_TEST_LOG2, of a log2, where ±0 give -inf, x < 0 and -inf give NaN and +inf gives +inf;
+ * with -DMATHRI_TEST_LOG, likewise of a log; with -DMATHRI_TEST_ATAN, of an atan, where ±inf give
+ * ±RN(π/2) and ±0 come back; with -DMATHRI_TEST_ASIN, of an asin, where every input but the finite
+ * ones of [-1, 1] gives NaN and ±0 come back; with -DMATHRI_TEST_ACOS, likewise of an acos, with no
+ * clause on ±0; with -DMATHRI_TEST_SINH, -DMATHRI_TEST_COSH and -DMATHRI_TEST_TANH, of a sinh, cosh
+ * and tanh, where NaN gives NaN, every |x| >= 0x1.65a9fap6 (sinh, cosh) gives ±inf and +inf, ±inf
+ * give ±1 (tanh), and ±0 come back (sinh, tanh); with -DMATHRI_TEST_ASINH, of an asinh, where NaN
+ * gives NaN, ±inf give ±inf and ±0 come back; with -DMATHRI_TEST_ACOSH, of an acosh, where every
+ * input below 1 (-inf included) gives NaN and +inf gives +inf; with -DMATHRI_TEST_ATANH, of an
+ * atanh, where every input outside [-1, 1] gives NaN, ±1 give ±inf and ±0 come back.  Reports the
+ * largest error in ulp of the true value (Flocq's ulp: the grid spacing at sin(x), 2^-149 below the
+ * normal range) and fails if it exceeds 2^p.
  *
- * The double reference is within ~2^-52 relative of sin, i.e. ~2^-28 ulp of binary32: far below
- * what is measured here.  With -DLANES=L, the same of the SPMD FN_xL (tests/lanes32.h).
+ * The reference is the function's table (tests/reftab.h, -DREFTAB=\"sinf\" and so on, in the
+ * directory $MATHRI_REFTAB), made with MPFR: RN(f(x)) and the side of f(x), which tell the error to
+ * within half an ulp.  A word whose error they do not place on one side of 2^p counts as undecided
+ * and fails the run; the largest error is reported as its upper bound.
+ * With -DLANES=L, the same of the SPMD FN_xL (tests/lanes32.h).
  * Build: see tools/check_c.py.
  */
 #include <math.h>
@@ -31,93 +32,76 @@
 #include <string.h>
 
 #include "mathri.h"
+#include "reftab.h"
+
+#ifndef REFTAB
+#error "build with -DREFTAB=<the table name, quoted>"
+#endif
+static reftab tab;
+static int P;
 
 #ifndef FN
 #error "build with -DFN=<function name>"
 #endif
 
 #if defined MATHRI_TEST_COS
-#define REF cos
 #define ZERO_KEPT 0
 #elif defined MATHRI_TEST_TAN
-#define REF tan
 #define ZERO_KEPT 1
 #elif defined MATHRI_TEST_EXP2
-#define REF exp2
 #define ZERO_KEPT 0
 #define OVF 128.0f
 #elif defined MATHRI_TEST_EXP
-#define REF exp
 #define ZERO_KEPT 0
 #define OVF 0x1.62e43p6f
 #elif defined MATHRI_TEST_LOG2
-#define REF log2
 #define ZERO_KEPT 0
 #define LOG_SPECIALS 1
 #elif defined MATHRI_TEST_LOG
-#define REF log
 #define ZERO_KEPT 0
 #define LOG_SPECIALS 1
 #elif defined MATHRI_TEST_ATAN
-#define REF atan
 #define ZERO_KEPT 1
 #define ATAN_SPECIALS 1
 #elif defined MATHRI_TEST_ASIN
-#define REF asin
 #define ZERO_KEPT 1
 #define ARC_SPECIALS 1
 #elif defined MATHRI_TEST_ACOS
-#define REF acos
 #define ZERO_KEPT 0
 #define ARC_SPECIALS 1
 #elif defined MATHRI_TEST_SINH
-#define REF sinh
 #define ZERO_KEPT 1
 #define HYP_SPECIALS 1
 #define HYP_POS 0x7f800000u
 #define HYP_NEG 0xff800000u
 #define HYP_OVF 0x1.65a9fap6f
 #elif defined MATHRI_TEST_COSH
-#define REF cosh
 #define ZERO_KEPT 0
 #define HYP_SPECIALS 1
 #define HYP_POS 0x7f800000u
 #define HYP_NEG 0x7f800000u
 #define HYP_OVF 0x1.65a9fap6f
 #elif defined MATHRI_TEST_TANH
-#define REF tanh
 #define ZERO_KEPT 1
 #define HYP_SPECIALS 1
 #define HYP_POS 0x3f800000u
 #define HYP_NEG 0xbf800000u
 #elif defined MATHRI_TEST_ASINH
-#define REF asinh
 #define ZERO_KEPT 1
 #define HYP_SPECIALS 1
 #define HYP_POS 0x7f800000u
 #define HYP_NEG 0xff800000u
 #elif defined MATHRI_TEST_ACOSH
-#define REF acosh
 #define ZERO_KEPT 0
 #define ACOSH_SPECIALS 1
 #elif defined MATHRI_TEST_ATANH
-#define REF atanh
 #define ZERO_KEPT 1
 #define ATANH_SPECIALS 1
 #else
-#define REF sin
 #define ZERO_KEPT 1
 #endif
 
 static float f_of(uint32_t u) { float f; memcpy(&f, &u, 4); return f; }
-
-static double ulp32(double v) {
-  double a = fabs(v);
-  if (a < 0x1p-126) return 0x1p-149;
-  int e;
-  frexp(a, &e); /* a = m 2^e, m in [0.5, 1) */
-  return ldexp(1.0, e - 1 - 23);
-}
 
 static uint32_t u_of(float f) { uint32_t u; memcpy(&u, &f, 4); return u; }
 
@@ -130,7 +114,12 @@ static uint32_t word_of(uint64_t v) {
 }
 #include "lanes32.h"
 
-typedef struct { uint64_t lo, hi; double worst; uint32_t worst_x; uint64_t n, nonfinite, special; } job;
+typedef struct {
+  uint64_t lo, hi;
+  double worst;
+  uint32_t worst_x;
+  uint64_t n, nonfinite, special, undecided;
+} job;
 
 static void *run(void *arg) {
   job *j = arg;
@@ -176,8 +165,13 @@ static void *run(void *arg) {
 #endif
     if (ZERO_KEPT && x == 0 && u_of(y) != w) { j->special++; continue; }
     if (!isfinite(y)) { j->nonfinite++; continue; }
-    double r = REF((double)x);
-    double e = fabs((double)y - r) / ulp32(r);
+    float rn;
+    int side;
+    double e;
+    if (!reftab_get(&tab, x, &rn, &side)) { j->undecided++; continue; }
+    int verdict = reftab_within(rn, side, y, P, &e);
+    if (verdict == 0) j->undecided++;
+    if (verdict < 0 && e <= ldexp(1.0, P)) e = nextafter(ldexp(1.0, P), INFINITY); /* surely over */
     if (e > j->worst) { j->worst = e; j->worst_x = w; }
   }
   return NULL;
@@ -189,6 +183,8 @@ int main(int argc, char **argv) {
   float M = full ? 0 : strtof(argv[1], NULL);
   int p = atoi(argv[2]);
   int T = argc > 3 ? atoi(argv[3]) : 8;
+  P = p;
+  reftab_load(&tab, REFTAB);
   top = full ? 0x80000000u : (uint64_t)u_of(M) + 1; /* words 0 .. bits(M) inclusive */
   nv = (2 * top + LANES - 1) / LANES * LANES;
   job *jobs = calloc(T, sizeof *jobs);
@@ -198,15 +194,17 @@ int main(int argc, char **argv) {
     jobs[i].hi = nv * (uint64_t)(i + 1) / (uint64_t)T;
     pthread_create(&th[i], NULL, run, &jobs[i]);
   }
-  double worst = 0; uint32_t wx = 0; uint64_t n = 0, nf = 0, sp = 0;
+  double worst = 0; uint32_t wx = 0; uint64_t n = 0, nf = 0, sp = 0, und = 0;
   for (int i = 0; i < T; i++) {
     pthread_join(th[i], NULL);
-    n += jobs[i].n; nf += jobs[i].nonfinite; sp += jobs[i].special;
+    n += jobs[i].n; nf += jobs[i].nonfinite; sp += jobs[i].special; und += jobs[i].undecided;
     if (jobs[i].worst > worst) { worst = jobs[i].worst; wx = jobs[i].worst_x; }
   }
   float xw = f_of(wx);
   printf("%llu inputs, %llu non-finite results, %llu wrong specials, max error %.4f ulp at x = %a "
          "(0x%08x); bound 2^%d = %g\n", (unsigned long long)n, (unsigned long long)nf,
          (unsigned long long)sp, worst, xw, wx, p, ldexp(1.0, p));
-  return (nf == 0 && sp == 0 && worst <= ldexp(1.0, p)) ? 0 : 1;
+  printf("reference: table %s (MPFR %s), %llu undecided\n", REFTAB, tab.h.mpfr,
+         (unsigned long long)und);
+  return (nf == 0 && sp == 0 && und == 0 && worst <= ldexp(1.0, p)) ? 0 : 1;
 }

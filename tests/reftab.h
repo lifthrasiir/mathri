@@ -1,0 +1,593 @@
+/* Reference tables of binary32 functions: for every input word of a function's domain, the
+ * correctly rounded result and the side of the exact value, made once with MPFR
+ * (tools/gen_reftab.c) and read by the exhaustive harnesses, which take no reference from libm.
+ *
+ * A word's entry is against a portable approximation A (reftab_approx_*): with RN the exact value
+ * f(x) rounded to nearest-even binary32 (with subnormals and overflow) and s = +1 if f(x) > RN,
+ * -1 if f(x) < RN, 0 if f(x) = RN,
+ *
+ *     c = 3·d + s,  d = ord(RN) - ord(A),
+ *
+ * ord the binary32 grid as consecutive integers (ord(±0) = 0, so a zero RN is stored as +0: the
+ * harnesses check the signed zeros of sinpi, cospi and tanpi apart).  A is accurate enough that
+ * d = 0 almost everywhere, and f(x) is exact (s = 0) only at a few words, or at words a rule of the
+ * function tells (sinpi and cospi: where 2x is an integer, tanpi: where 4x is; by Niven's theorem
+ * these are all, and the generator checks it word by word).  So a word with d = 0 and s = 0 exactly
+ * where the rule says stores one bit, s > 0, eight to a byte (word index 8·i + k in bit k of byte
+ * i); the others are listed as exceptions (word, c), sorted (their bit is 0 and unused).  A needs no
+ * proof of accuracy, only to give the same bits
+ * on every machine: it uses integer arithmetic and the IEEE 754 operations +, -, *, / and sqrt of
+ * binary64 (build with -ffp-contract=off), no other libm function.  It is within a few 2^-53
+ * relative of f (Payne-Hanek reduction with 384 bits of 2/pi for sin, cos and tan, exact reduction
+ * mod 2 for sinpi, cospi and tanpi, Taylor series).
+ *
+ * A table covers the words of one to four segments [lo, lo + n), indexed in order.  For an odd
+ * function (f(-x) = -f(x)) or an even one, they are the words of |x|.
+ *
+ * File (little-endian): a header (reftab_hdr), the exceptions (reftab_exc[nexc]), then the
+ * ceil(N/8) bytes of bits, N the words of all segments.
+ */
+#ifndef MATHRI_REFTAB_H
+#define MATHRI_REFTAB_H
+
+#include <math.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define REFTAB_VERSION 4
+#define REFTAB_APPROX_VERSION 2
+
+enum { REFTAB_NONE, REFTAB_ODD, REFTAB_EVEN };
+
+typedef struct {
+  char magic[8]; /* "MATHRIRT" */
+  uint32_t version, approx_version;
+  char func[16];
+  uint32_t sym, nseg;
+  uint32_t seg_lo[4], seg_n[4];
+  uint32_t nexc, pad;
+  uint64_t hash; /* FNV-1a of the exceptions, then of the packed bytes */
+  char mpfr[24]; /* the MPFR version that made it */
+} reftab_hdr;
+
+typedef struct { uint32_t w; int32_t c; } reftab_exc;
+
+static uint64_t reftab_fnv(uint64_t h, const void *p, uint64_t n) {
+  const uint8_t *b = p;
+  for (uint64_t i = 0; i < n; i++) {
+    h ^= b[i];
+    h *= 0x100000001b3u;
+  }
+  return h;
+}
+#define REFTAB_FNV0 0xcbf29ce484222325u
+
+static float reftab_f(uint32_t u) { float f; memcpy(&f, &u, 4); return f; }
+static uint32_t reftab_u(float f) { uint32_t u; memcpy(&u, &f, 4); return u; }
+
+/* The binary32 grid as consecutive integers. */
+static int64_t reftab_ord(float x) {
+  uint32_t u = reftab_u(x);
+  return (u >> 31) ? -(int64_t)(u & 0x7fffffffu) : (int64_t)u;
+}
+static float reftab_of_ord(int64_t o) {
+  return o < 0 ? reftab_f(0x80000000u | (uint32_t)(-o)) : reftab_f((uint32_t)o);
+}
+
+/* ---- 2/pi, 384 bits: 0.A2F9836E... (checked against MPFR by the generator) ---- */
+
+static const uint32_t reftab_2pi[16] = {
+    0xA2F983, 0x6E4E44, 0x1529FC, 0x2757D1, 0xF534DD, 0xC0DB62, 0x95993C, 0x439041,
+    0xFE5163, 0xABDEBB, 0xC561B7, 0x246E3A, 0x424DD2, 0xE00649, 0x2EEA09, 0xD1921C};
+
+/* Bit i of 2/pi after the point (i = 0: 2^-1). */
+static int reftab_bit(int i) { return (reftab_2pi[i / 24] >> (23 - i % 24)) & 1; }
+
+/* W[i0] = the 192 bits i0 .. i0 + 191 of 2/pi, most significant limb first, for i0 <= 102. */
+static uint64_t reftab_W[103][3];
+static int reftab_W_ready;
+
+static void reftab_init(void) {
+  if (reftab_W_ready) return;
+  for (int i0 = 0; i0 < 103; i0++)
+    for (int l = 0; l < 3; l++) {
+      uint64_t v = 0;
+      for (int b = 0; b < 64; b++) v = (v << 1) | (uint64_t)reftab_bit(i0 + 64 * l + b);
+      reftab_W[i0][l] = v;
+    }
+  reftab_W_ready = 1;
+}
+
+/* 256-bit integers, limb 0 least significant. */
+typedef struct { uint64_t l[4]; } reftab_u256;
+
+static int reftab_getbit(const reftab_u256 *a, int i) {
+  return i < 256 ? (int)((a->l[i / 64] >> (i % 64)) & 1) : 0;
+}
+
+static int reftab_top(const reftab_u256 *a) {
+  for (int k = 3; k >= 0; k--)
+    if (a->l[k]) return 64 * k + 63 - __builtin_clzll(a->l[k]);
+  return -1;
+}
+
+/* The 64 bits of a from bit lo up (bits below 0 read as 0). */
+static uint64_t reftab_bits64(const reftab_u256 *a, int lo) {
+  uint64_t v = 0;
+  for (int b = 63; b >= 0; b--) {
+    int i = lo + b;
+    v = (v << 1) | (uint64_t)(i >= 0 ? reftab_getbit(a, i) : 0);
+  }
+  return v;
+}
+
+/* a mod 2^s (s < 256). */
+static void reftab_mask(reftab_u256 *a, int s) {
+  for (int k = 0; k < 4; k++) {
+    int lo = 64 * k;
+    if (s <= lo) a->l[k] = 0;
+    else if (s < lo + 64) a->l[k] &= (((uint64_t)1 << (s - lo)) - 1);
+  }
+}
+
+/* 2^s - a, for 0 < a < 2^s, s < 256. */
+static void reftab_neg(reftab_u256 *a, int s) {
+  uint64_t borrow = 0;
+  for (int k = 0; k < 4; k++) {
+    uint64_t pk = (s / 64 == k) ? ((uint64_t)1 << (s % 64)) : 0;
+    unsigned __int128 d = (unsigned __int128)pk - a->l[k] - borrow;
+    a->l[k] = (uint64_t)d;
+    borrow = (uint64_t)(d >> 64) ? 1 : 0;
+  }
+}
+
+/* F·2^-s as a double (F < 2^256), within 2^-52 relative. */
+static double reftab_scaled(const reftab_u256 *F, int s) {
+  int h = reftab_top(F);
+  if (h < 0) return 0;
+  int lo = h >= 63 ? h - 63 : 0;
+  double d = (double)reftab_bits64(F, lo);
+  /* d·2^(lo - s), by exact multiplications by powers of two */
+  int e = lo - s;
+  while (e <= -512) { d *= 0x1p-512; e += 512; }
+  while (e >= 512) { d *= 0x1p512; e -= 512; }
+  union { uint64_t u; double d; } p;
+  p.u = (uint64_t)(e + 1023) << 52;
+  return d * p.d;
+}
+
+static double reftab_sin_poly(double t) { /* sin t, 0 <= t <= pi/4 */
+  double t2 = t * t;
+  double p = 1.0 / 1307674368000.0;            /* 1/15! */
+  p = p * t2 - 1.0 / 6227020800.0;             /* 1/13! */
+  p = p * t2 + 1.0 / 39916800.0;               /* 1/11! */
+  p = p * t2 - 1.0 / 362880.0;                 /* 1/9! */
+  p = p * t2 + 1.0 / 5040.0;                   /* 1/7! */
+  p = p * t2 - 1.0 / 120.0;
+  p = p * t2 + 1.0 / 6.0;
+  return t - t * t2 * p;
+}
+
+static double reftab_cos_poly(double t) { /* cos t, 0 <= t <= pi/4 */
+  double t2 = t * t;
+  double p = 1.0 / 20922789888000.0;           /* 1/16! */
+  p = p * t2 - 1.0 / 87178291200.0;            /* 1/14! */
+  p = p * t2 + 1.0 / 479001600.0;              /* 1/12! */
+  p = p * t2 - 1.0 / 3628800.0;                /* 1/10! */
+  p = p * t2 + 1.0 / 40320.0;                  /* 1/8! */
+  p = p * t2 - 1.0 / 720.0;
+  p = p * t2 + 1.0 / 24.0;
+  p = p * t2 - 1.0 / 2.0;
+  return 1.0 + t2 * p;
+}
+
+/* sin(|x| + shift·pi/2) in double, for finite x. */
+static double reftab_sin_shift(float x, int shift) {
+  uint32_t u = reftab_u(x) & 0x7fffffffu;
+  if (u == 0) return shift & 1 ? (shift & 2 ? -1.0 : 1.0) : 0.0;
+  int ex = (int)(u >> 23);
+  uint64_t m = ex ? (u & 0x7fffffu) | 0x800000u : u;
+  int E = (ex ? ex : 1) - 150; /* |x| = m·2^E */
+  int i0 = E >= 2 ? E - 2 : 0;
+  const uint64_t *W = reftab_W[i0];
+  /* P = m·W, 216 bits */
+  reftab_u256 P = {{0, 0, 0, 0}};
+  unsigned __int128 c = 0;
+  for (int k = 0; k < 3; k++) {
+    c += (unsigned __int128)m * W[2 - k];
+    P.l[k] = (uint64_t)c;
+    c >>= 64;
+  }
+  P.l[3] = (uint64_t)c;
+  int s = 192 - (E - i0); /* |x|·2/pi mod 4 = P·2^-s mod 4 */
+  int q = reftab_getbit(&P, s) | (reftab_getbit(&P, s + 1) << 1);
+  q = (q + shift) & 3;
+  int flip = 0;
+  if (s < 256) {
+    reftab_mask(&P, s);
+    if (reftab_getbit(&P, s - 1)) { /* fraction >= 1/2: take 1 - fraction */
+      reftab_neg(&P, s);
+      flip = 1;
+    }
+  }
+  double t = reftab_scaled(&P, s) * 0x1.921fb54442d18p0; /* pi/2 */
+  /* angle q·pi/2 + t, or (q+1)·pi/2 - t when flipped */
+  int useCos, neg;
+  if (!flip) { /* sin(q·pi/2 + t): sin t, cos t, -sin t, -cos t */
+    useCos = q & 1;
+    neg = q >= 2;
+  } else { /* sin(r·pi/2 - t), r = q + 1: -sin t, cos t, sin t, -cos t */
+    int r = (q + 1) & 3;
+    useCos = r & 1;
+    neg = r == 0 || r == 3;
+  }
+  double v = useCos ? reftab_cos_poly(t) : reftab_sin_poly(t);
+  return neg ? -v : v;
+}
+
+/* ---- binary64 building blocks ---- */
+
+#define RT_PIO2 0x1.921fb54442d18p0
+#define RT_PIO4 0x1.921fb54442d18p-1
+#define RT_PI 0x1.921fb54442d18p1
+#define RT_LN2 0x1.62e42fefa39efp-1
+#define RT_LN2HI 0x1.62e42feep-1 /* 32 bits: k·RT_LN2HI is exact for |k| < 2^21 */
+#define RT_LN2LO 0x1.a39ef35793c76p-33
+#define RT_INVLN2 0x1.71547652b82fep0
+
+static double rt_bits(uint64_t u) { double d; memcpy(&d, &u, 8); return d; }
+
+/* d·2^k */
+static double rt_scale(double d, int k) {
+  while (k > 1000) { d *= 0x1p1000; k -= 1000; }
+  while (k < -1000) { d *= 0x1p-1000; k += 1000; }
+  return d * rt_bits((uint64_t)(k + 1023) << 52);
+}
+
+static int64_t rt_round(double v) { return (int64_t)(v < 0 ? v - 0.5 : v + 0.5); }
+
+/* e^r for |r| <= 0.36 */
+static double rt_expr(double r) {
+  double q = 1;
+  for (int k = 16; k >= 1; k--) q = 1 + q * r / k;
+  return q;
+}
+
+static double rt_exp(double t) {
+  if (t > 710) return __builtin_inf();
+  if (t < -750) return 0;
+  int64_t k = rt_round(t * RT_INVLN2);
+  double r = t - (double)k * RT_LN2HI - (double)k * RT_LN2LO;
+  return rt_scale(rt_expr(r), (int)k);
+}
+
+/* 2 atanh s = log((1 + s)/(1 - s)) for |s| <= 0.18 */
+static double rt_atanh2(double s) {
+  double s2 = s * s, p = 1.0 / 31;
+  for (int k = 14; k >= 0; k--) p = 1.0 / (2 * k + 1) + s2 * p;
+  return 2 * s * p;
+}
+
+/* x = 2^e·m, log m, for a positive normal x */
+static double rt_logparts(double x, int *e) {
+  uint64_t u;
+  memcpy(&u, &x, 8);
+  int ex = (int)(u >> 52) - 1023;
+  double m = rt_bits((u & 0xfffffffffffffu) | 0x3ff0000000000000u);
+  if (m > 0x1.6a09e667f3bcdp0) { m /= 2; ex++; }
+  *e = ex;
+  return rt_atanh2((m - 1) / (m + 1));
+}
+
+static double rt_log(double x) {
+  if (x == 0) return -__builtin_inf();
+  int e;
+  double lm = rt_logparts(x, &e);
+  return e * RT_LN2HI + (e * RT_LN2LO + lm);
+}
+
+/* log(1 + u), u > -1 */
+static double rt_log1p(double u) {
+  if (u > -0.25 && u < 0.25) return rt_atanh2(u / (2 + u));
+  return rt_log(1 + u);
+}
+
+/* atan t, |t| <= 0.42 */
+static double rt_atans(double t) {
+  double t2 = t * t, p = 0;
+  for (int k = 24; k >= 0; k--) p = ((k & 1) ? -1.0 : 1.0) / (2 * k + 1) + t2 * p;
+  return t * p;
+}
+
+/* atan x, x >= 0 (+inf included) */
+static double rt_atan(double x) {
+  int big = x > 1;
+  if (big) x = 1 / x;
+  double a = x > 0.4142 ? RT_PIO4 + rt_atans((x - 1) / (x + 1)) : rt_atans(x);
+  return big ? RT_PIO2 - a : a;
+}
+
+/* sinh x by its Taylor series, 0 <= x < 1 */
+static double rt_sinhs(double x) {
+  double x2 = x * x, p = 1;
+  for (int k = 12; k >= 1; k--) p = 1 + p * x2 / ((2 * k) * (2 * k + 1));
+  return x * p;
+}
+
+/* sin(pi r), cos(pi r) for 0 <= r < 2, exact r */
+static double rt_sinpi(double r) {
+  double sg = 1;
+  if (r >= 1) { r -= 1; sg = -1; }
+  double v = r <= 0.25 ? reftab_sin_poly(RT_PI * r)
+           : r <= 0.75 ? reftab_cos_poly(RT_PI * (0.5 - r)) : reftab_sin_poly(RT_PI * (1 - r));
+  return sg * v;
+}
+static double rt_cospi(double r) {
+  double sg = 1;
+  if (r >= 1) { r -= 1; sg = -1; }
+  double v = r <= 0.25 ? reftab_cos_poly(RT_PI * r)
+           : r <= 0.75 ? reftab_sin_poly(RT_PI * (0.5 - r)) : -reftab_cos_poly(RT_PI * (1 - r));
+  return sg * v;
+}
+
+/* |x| mod 2, exactly, for finite x */
+static double rt_mod2(float x) {
+  uint32_t u = reftab_u(x) & 0x7fffffffu;
+  int ex = (int)(u >> 23);
+  uint64_t m = ex ? (u & 0x7fffffu) | 0x800000u : u;
+  int E = (ex ? ex : 1) - 150; /* |x| = m·2^E */
+  if (E >= 1) return 0;
+  if (1 - E >= 63) return (double)reftab_f(u);
+  uint64_t r = m & (((uint64_t)1 << (1 - E)) - 1);
+  return rt_scale((double)r, E);
+}
+
+/* ---- the approximations: of |x| for the odd and even functions ---- */
+
+static float reftab_approx_sinf(float a) { return (float)reftab_sin_shift(a, 0); }
+static float reftab_approx_cosf(float a) { return (float)reftab_sin_shift(a, 1); }
+static float reftab_approx_tanf(float a) {
+  return (float)(reftab_sin_shift(a, 0) / reftab_sin_shift(a, 1));
+}
+static float reftab_approx_expf(float x) { return (float)rt_exp(x); }
+static float reftab_approx_exp2f(float x) {
+  if (x >= 129) return __builtin_inff();
+  if (x <= -200) return 0;
+  int64_t n = rt_round(x);
+  return (float)rt_scale(rt_expr(((double)x - (double)n) * RT_LN2), (int)n);
+}
+static float reftab_approx_logf(float x) { return (float)rt_log(x); }
+static float reftab_approx_log2f(float x) {
+  if (x == 0) return -__builtin_inff();
+  int e;
+  double lm = rt_logparts(x, &e);
+  return (float)(e + lm / RT_LN2);
+}
+static float reftab_approx_atanf(float a) { return (float)rt_atan(a); }
+static float reftab_approx_asinf(float a) {
+  if (a == 1) return (float)RT_PIO2;
+  return (float)rt_atan(a / sqrt((1 - (double)a) * (1 + (double)a)));
+}
+static float reftab_approx_acosf(float x) {
+  if (x == -1) return (float)RT_PI;
+  return (float)(2 * rt_atan(sqrt((1 - (double)x) / (1 + (double)x))));
+}
+static float reftab_approx_sinhf(float a) {
+  if (a < 1) return (float)rt_sinhs(a);
+  double e = rt_exp(a);
+  return (float)((e - 1 / e) / 2);
+}
+static float reftab_approx_coshf(float a) {
+  double e = rt_exp(a);
+  return (float)((e + 1 / e) / 2);
+}
+static float reftab_approx_tanhf(float a) {
+  if (a < 0.55f) {
+    double e = rt_exp(a);
+    return (float)(rt_sinhs(a) / ((e + 1 / e) / 2));
+  }
+  return (float)(1 - 2 / (rt_exp(2 * (double)a) + 1));
+}
+static float reftab_approx_asinhf(float a) {
+  double x = a;
+  return (float)rt_log1p(x + x * x / (1 + sqrt(1 + x * x)));
+}
+static float reftab_approx_acoshf(float x) {
+  double u = (double)x - 1;
+  return (float)rt_log1p(u + sqrt(u * (u + 2)));
+}
+static float reftab_approx_atanhf(float a) {
+  double x = a;
+  return (float)(rt_log1p(2 * x / (1 - x)) / 2);
+}
+static float reftab_approx_sinpif(float a) { return (float)rt_sinpi(rt_mod2(a)); }
+static float reftab_approx_cospif(float a) { return (float)rt_cospi(rt_mod2(a)); }
+static float reftab_approx_tanpif(float a) {
+  double r = rt_mod2(a), s = rt_sinpi(r), c = rt_cospi(r);
+  if (c == 0) return s > 0 ? __builtin_inff() : -__builtin_inff(); /* tanpi(n + 1/2), IEEE 754 */
+  return (float)(s / c);
+}
+
+/* ---- the functions ---- */
+
+typedef struct {
+  const char *func;
+  int sym, nseg;
+  uint32_t lo[4], n[4];
+  float (*approx)(float);
+  int exact_k; /* f(x) is exact where x·2^k is an integer (|x| here); -1: no rule */
+} reftab_spec;
+
+#define RT_FULL {0}, {0x7f800000u}
+static const reftab_spec reftab_specs[] = {
+    {"sinf", REFTAB_ODD, 1, RT_FULL, reftab_approx_sinf, -1},
+    {"cosf", REFTAB_EVEN, 1, RT_FULL, reftab_approx_cosf, -1},
+    {"tanf", REFTAB_ODD, 1, RT_FULL, reftab_approx_tanf, -1},
+    {"expf", REFTAB_NONE, 2, {0, 0x80000000u}, {0x7f800000u, 0x7f800000u}, reftab_approx_expf, -1},
+    {"exp2f", REFTAB_NONE, 2, {0, 0x80000000u}, {0x7f800000u, 0x7f800000u}, reftab_approx_exp2f, -1},
+    {"logf", REFTAB_NONE, 1, RT_FULL, reftab_approx_logf, -1},
+    {"log2f", REFTAB_NONE, 1, RT_FULL, reftab_approx_log2f, -1},
+    {"atanf", REFTAB_ODD, 1, RT_FULL, reftab_approx_atanf, -1},
+    {"asinf", REFTAB_ODD, 1, {0}, {0x3f800001u}, reftab_approx_asinf, -1},
+    {"acosf", REFTAB_NONE, 2, {0, 0x80000000u}, {0x3f800001u, 0x3f800001u}, reftab_approx_acosf, -1},
+    {"sinhf", REFTAB_ODD, 1, RT_FULL, reftab_approx_sinhf, -1},
+    {"coshf", REFTAB_EVEN, 1, RT_FULL, reftab_approx_coshf, -1},
+    {"tanhf", REFTAB_ODD, 1, RT_FULL, reftab_approx_tanhf, -1},
+    {"asinhf", REFTAB_ODD, 1, RT_FULL, reftab_approx_asinhf, -1},
+    {"acoshf", REFTAB_NONE, 1, {0x3f800000u}, {0x7f800000u - 0x3f800000u}, reftab_approx_acoshf, -1},
+    {"atanhf", REFTAB_ODD, 1, {0}, {0x3f800000u}, reftab_approx_atanhf, -1},
+    {"sinpif", REFTAB_ODD, 1, RT_FULL, reftab_approx_sinpif, 1},
+    {"cospif", REFTAB_EVEN, 1, RT_FULL, reftab_approx_cospif, 1},
+    {"tanpif", REFTAB_ODD, 1, RT_FULL, reftab_approx_tanpif, 2},
+};
+#undef RT_FULL
+
+static const reftab_spec *reftab_find(const char *func) {
+  for (size_t k = 0; k < sizeof reftab_specs / sizeof *reftab_specs; k++)
+    if (!strcmp(reftab_specs[k].func, func)) return &reftab_specs[k];
+  return NULL;
+}
+
+/* The index of word a among the words of the segments, or -1. */
+static int64_t reftab_index(const reftab_hdr *h, uint32_t a) {
+  uint64_t base = 0;
+  for (uint32_t k = 0; k < h->nseg; k++) {
+    if (a - h->seg_lo[k] < h->seg_n[k]) return (int64_t)(base + (a - h->seg_lo[k]));
+    base += h->seg_n[k];
+  }
+  return -1;
+}
+
+static uint64_t reftab_words(const reftab_hdr *h) {
+  uint64_t n = 0;
+  for (uint32_t k = 0; k < h->nseg; k++) n += h->seg_n[k];
+  return n;
+}
+
+/* Whether a·2^k is an integer, for a finite a >= 0. */
+static int reftab_int_scaled(float a, int k) {
+  uint32_t u = reftab_u(a);
+  if (u == 0) return 1;
+  int ex = (int)(u >> 23);
+  uint32_t m = ex ? (u & 0x7fffffu) | 0x800000u : u;
+  int E = (ex ? ex : 1) - 150; /* a = m·2^E */
+  return __builtin_ctz(m) + E + k >= 0;
+}
+
+/* Whether the rule of the function says f(x) is exact, for the word a of the table. */
+static int reftab_exact(const reftab_spec *sp, uint32_t a) {
+  return sp->exact_k >= 0 && reftab_int_scaled(reftab_f(a & 0x7fffffffu), sp->exact_k);
+}
+
+/* ---- reading ---- */
+
+typedef struct {
+  reftab_hdr h;
+  reftab_exc *exc;
+  uint8_t *pk;
+  const reftab_spec *spec;
+} reftab;
+
+/* Load the table of FUNC from DIR/FUNC.rt (DIR: $MATHRI_REFTAB); exits on any failure. */
+static inline void reftab_load(reftab *t, const char *func) {
+  reftab_init();
+  const char *dir = getenv("MATHRI_REFTAB");
+  if (!dir) { fprintf(stderr, "reftab: set MATHRI_REFTAB to the directory of the tables\n"); exit(2); }
+  char path[4096];
+  snprintf(path, sizeof path, "%s/%s.rt", dir, func);
+  t->spec = reftab_find(func);
+  FILE *f = fopen(path, "rb");
+  if (!t->spec || !f) { fprintf(stderr, "reftab: no table %s\n", path); exit(2); }
+  if (fread(&t->h, sizeof t->h, 1, f) != 1 || memcmp(t->h.magic, "MATHRIRT", 8) ||
+      t->h.version != REFTAB_VERSION || t->h.approx_version != REFTAB_APPROX_VERSION ||
+      strcmp(t->h.func, func) || t->h.nseg > 4 || t->h.sym != (uint32_t)t->spec->sym) {
+    fprintf(stderr, "reftab: %s is not a version-%d/%d table of %s\n", path, REFTAB_VERSION,
+            REFTAB_APPROX_VERSION, func);
+    exit(2);
+  }
+  uint64_t np = (reftab_words(&t->h) + 7) / 8;
+  t->exc = malloc(sizeof *t->exc * (t->h.nexc + 1));
+  t->pk = malloc(np);
+  if (!t->exc || !t->pk || fread(t->exc, sizeof *t->exc, t->h.nexc, f) != t->h.nexc ||
+      fread(t->pk, 1, np, f) != np) {
+    fprintf(stderr, "reftab: %s: short read\n", path);
+    exit(2);
+  }
+  fclose(f);
+  uint64_t h = reftab_fnv(REFTAB_FNV0, t->exc, sizeof *t->exc * t->h.nexc);
+  if (reftab_fnv(h, t->pk, np) != t->h.hash) {
+    fprintf(stderr, "reftab: %s: hash mismatch\n", path);
+    exit(2);
+  }
+}
+
+/* The entry c of word a, at index i. */
+static inline int reftab_c(const reftab *t, uint32_t a, uint64_t i) {
+  uint32_t lo = 0, hi = t->h.nexc;
+  while (lo < hi) {
+    uint32_t mid = (lo + hi) / 2;
+    if (t->exc[mid].w < a) lo = mid + 1; else hi = mid;
+  }
+  if (lo < t->h.nexc && t->exc[lo].w == a) return t->exc[lo].c;
+  if (reftab_exact(t->spec, a)) return 0;
+  return (t->pk[i / 8] >> (i % 8)) & 1 ? 1 : -1;
+}
+
+/* RN(f(x)) and the side s of f(x) against it (+1: f(x) above RN). Returns 0 if x is not in the
+   table. */
+static inline int reftab_get(const reftab *t, float x, float *rn, int *side) {
+  uint32_t u = reftab_u(x), a = t->h.sym ? (u & 0x7fffffffu) : u;
+  int64_t i = reftab_index(&t->h, a);
+  if (i < 0) return 0;
+  int c = reftab_c(t, a, (uint64_t)i);
+  int s = ((c % 3) + 3) % 3; /* 0, 1, 2 */
+  if (s == 2) s = -1;
+  int d = (c - s) / 3;
+  float r = reftab_of_ord(reftab_ord(t->spec->approx(reftab_f(a))) + d);
+  if (t->h.sym == REFTAB_ODD && (u >> 31)) { r = -r; s = -s; }
+  *rn = r;
+  *side = s;
+  return 1;
+}
+
+/* RD and RU of f(x): with s = 0 both RN; a zero below a positive value is +0, above a negative one
+   -0. */
+static inline void reftab_dir(float rn, int side, float *rd, float *ru) {
+  if (side == 0) { *rd = *ru = rn; return; }
+  float o = reftab_of_ord(reftab_ord(rn) + side);
+  *rd = side > 0 ? rn : o;
+  *ru = side > 0 ? o : rn;
+  if (*rd == 0) *rd = 0.0f;
+  if (*ru == 0) *ru = -0.0f;
+}
+
+/* Whether y is within 2^p ulp of f(x) (Flocq's ulp: the grid spacing at f(x), 2^-149 below the
+   normal range): 1 surely, -1 surely not, 0 if RN and the side do not tell.  *err: an upper bound
+   of the error in ulp. */
+static inline int reftab_within(float rn, int side, float y, int p, double *err) {
+  if (isinf(rn)) { *err = y == rn ? 0 : INFINITY; return y == rn ? 1 : 0; }
+  if (!isfinite(y)) { *err = INFINITY; return -1; }
+  double ar = fabs((double)rn), u;
+  if (ar < 0x1p-126) u = 0x1p-149;
+  else {
+    int e;
+    frexp(ar, &e);
+    u = ldexp(1.0, e - 24);
+    if ((reftab_u(rn) & 0x7fffffu) == 0 && ar > 0x1p-126 && side != 0 && (side > 0) != (rn > 0))
+      u /= 2; /* f(x) lies below the power of two |RN|, in the binade below */
+  }
+  double half = side ? fabs((double)reftab_of_ord(reftab_ord(rn) + side) - (double)rn) / 2 : 0;
+  double D = fabs((double)y - (double)rn), B = ldexp(u, p), hi;
+  int ok, bad;
+  /* |f(x) - RN| lies in (0, half] (0 if side = 0) */
+  if (side == 0) { hi = D; ok = D <= B; bad = !ok; }
+  else if (D == 0) { hi = half; ok = half <= B; bad = 0; }
+  else if (((double)y > (double)rn) == (side > 0)) { hi = D; ok = D <= B; bad = D - half > B; }
+  else { hi = D + half; ok = hi <= B; bad = D >= B; }
+  *err = hi / u;
+  return ok ? 1 : bad ? -1 : 0;
+}
+
+#endif

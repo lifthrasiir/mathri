@@ -112,9 +112,12 @@ Compile every `.c` file under `c/` (e.g. into a static library, from which a pro
 lake build                           # checks every proof
 lake build mathri-emit               # the C printer, compiled (the first time, with what it imports)
 .lake/build/bin/mathri-emit c        # writes c/
+tools/reftab.py                      # the reference tables of the exhaustive tests (needs MPFR)
 tools/check_c.py                     # the above, plus exhaustive, SPMD and differential tests (needs MPFR)
 tools/check_c64.py                   # the same for binary64: random, SPMD and differential tests
 ```
+
+The exhaustive tests take the exact values from a reference table per function (`tests/reftab.h`), never from libm: for every input word, the correctly rounded result and the side of the exact value, computed once with MPFR, which give the error to within half an ulp. `tools/reftab.py` makes the missing tables in `build/reftab` (`MATHRI_REFTAB`), about 5 minutes per function on 16 cores and 0.13 to 0.53 GB each (4.9 GB for all); `tools/check_c.py` fails without them.
 
 Both scripts skip a function whose C, tests and compiler have not changed since it passed (`CHECK_ALL=1` checks every one), and the emitter when `c/` is newer than it. With `LEAN=0` they test `c/` as it is, without Lean, and skip the differential tests.
 

@@ -3,18 +3,17 @@
  * overflow: RU above the largest finite value is +inf).
  *
  * An inexact f(x) must give exactly lo = RD(f(x)) and hi = RU(f(x)), bit for bit.  An exact f(x)
- * (MPFR's result in both directions exact; the special inputs among them) should give
+ * (the table's side 0, or MPFR's result in both directions exact) should give
  * lo = hi = f(x) bit for bit; [f(x)⁻, f(x)] and [f(x), f(x)⁺] keep the promise too and are only
  * counted.  A NaN f(x) must give NaN at both ends.
  *
- * libm's double function settles most words: it is within 2^-48 relative of f(x), far inside the
- * margin of 2^-20 binary32 ulp taken around it, so when no binary32 lies within the margin, the
- * binary32 values around it are RD and RU.  MPFR decides the rest.
+ * RD and RU come from the function's table (tests/reftab.h, -DREFTAB=\"sinf\" and so on, in the
+ * directory $MATHRI_REFTAB, made with MPFR): RN(f(x)) and the side of f(x).  MPFR decides the words
+ * outside the table (non-finite x, and x outside the function's domain), where it is immediate.
  *
  * Build: -DFN=name, the family as in tests/exhaustive_sinf_cr.c (-DMATHRI_TEST_EXP, ...; sin by
  * default), -DLANES=L for the SPMD FN_xL.  Usage: exhaustive_in THREADS
  */
-#include <float.h>
 #include <math.h>
 #include <mpfr.h>
 #include <pthread.h>
@@ -24,6 +23,12 @@
 #include <string.h>
 
 #include "mathri.h"
+#include "reftab.h"
+
+#ifndef REFTAB
+#error "build with -DREFTAB=<the table name, quoted>"
+#endif
+static reftab tab;
 
 #ifndef FN
 #error "build with -DFN=<function name>"
@@ -34,52 +39,36 @@
 
 #if defined MATHRI_TEST_COS
 #define MPFR_REF mpfr_cos
-#define REF_D cos
 #elif defined MATHRI_TEST_TAN
 #define MPFR_REF mpfr_tan
-#define REF_D tan
 #elif defined MATHRI_TEST_EXP2
 #define MPFR_REF mpfr_exp2
-#define REF_D exp2
 #elif defined MATHRI_TEST_EXP
 #define MPFR_REF mpfr_exp
-#define REF_D exp
 #elif defined MATHRI_TEST_LOG2
 #define MPFR_REF mpfr_log2
-#define REF_D log2
 #elif defined MATHRI_TEST_LOG
 #define MPFR_REF mpfr_log
-#define REF_D log
 #elif defined MATHRI_TEST_ATAN
 #define MPFR_REF mpfr_atan
-#define REF_D atan
 #elif defined MATHRI_TEST_ASIN
 #define MPFR_REF mpfr_asin
-#define REF_D asin
 #elif defined MATHRI_TEST_ACOS
 #define MPFR_REF mpfr_acos
-#define REF_D acos
 #elif defined MATHRI_TEST_SINH
 #define MPFR_REF mpfr_sinh
-#define REF_D sinh
 #elif defined MATHRI_TEST_COSH
 #define MPFR_REF mpfr_cosh
-#define REF_D cosh
 #elif defined MATHRI_TEST_TANH
 #define MPFR_REF mpfr_tanh
-#define REF_D tanh
 #elif defined MATHRI_TEST_ASINH
 #define MPFR_REF mpfr_asinh
-#define REF_D asinh
 #elif defined MATHRI_TEST_ACOSH
 #define MPFR_REF mpfr_acosh
-#define REF_D acosh
 #elif defined MATHRI_TEST_ATANH
 #define MPFR_REF mpfr_atanh
-#define REF_D atanh
 #else
 #define MPFR_REF mpfr_sin
-#define REF_D sin
 #endif
 
 #define CAT2(a, b) a##b
@@ -87,31 +76,6 @@
 
 static float f_of(uint32_t u) { float f; memcpy(&f, &u, 4); return f; }
 static uint32_t u_of(float f) { uint32_t u; memcpy(&u, &f, 4); return u; }
-
-static double ulp32(double v) {
-  double a = fabs(v);
-  if (a < 0x1p-126) return 0x1p-149;
-  int e;
-  frexp(a, &e);
-  return ldexp(1.0, e - 1 - 23);
-}
-
-/* RD and RU of f(x) from libm's r, if no binary32 lies within the margin around r (then f(x) is
- * inexact). */
-static int settled(double r, float *rd, float *ru) {
-  if (isnan(r) || isinf(r)) return 0; /* exact infinities (log of ±0) through MPFR */
-  if (r > FLT_MAX) { *rd = FLT_MAX; *ru = INFINITY; return 1; }
-  if (r < -FLT_MAX) { *rd = -INFINITY; *ru = -FLT_MAX; return 1; }
-  double m = 0x1p-20 * ulp32(r);
-  float c = (float)r;
-  if ((double)c < r - m) { *rd = c; *ru = nextafterf(c, INFINITY); }
-  else if ((double)c > r + m) { *ru = c; *rd = nextafterf(c, -INFINITY); }
-  else return 0;
-  /* a zero below a positive value is +0, above a negative one -0 */
-  if (*rd == 0) *rd = 0.0f;
-  if (*ru == 0) *ru = -0.0f;
-  return 1;
-}
 
 /* The result on lane l of the call at k0 (LANES consecutive words). */
 typedef struct { uint32_t w0; int ok; float lo[LANES], hi[LANES]; } evalbuf;
@@ -154,7 +118,12 @@ static void *run(void *arg) {
     j->n++;
     float rd, ru;
     int exact = 0, nan = 0;
-    if (!isfinite(xf) || !settled(REF_D((double)xf), &rd, &ru)) {
+    float rn;
+    int side;
+    if (reftab_get(&tab, xf, &rn, &side)) {
+      reftab_dir(rn, side, &rd, &ru);
+      exact = side == 0;
+    } else {
       j->mpfr++;
       mpfr_set_flt(x, xf, MPFR_RNDN); /* exact */
       int i1 = MPFR_REF(y, x, MPFR_RNDD);
@@ -189,6 +158,7 @@ static void *run(void *arg) {
 
 int main(int argc, char **argv) {
   int T = argc > 1 ? atoi(argv[1]) : 8;
+  reftab_load(&tab, REFTAB);
   int C = 64 * T; /* chunks, interleaved over the threads for balance */
   job *jobs = calloc(C, sizeof *jobs);
   pthread_t *th = calloc(T, sizeof *th);
@@ -212,7 +182,7 @@ int main(int argc, char **argv) {
   printf("%s (x%d): %llu inputs, %llu wrong", STR(FN), LANES, (unsigned long long)n,
          (unsigned long long)wrong);
   if (wrong) printf(" (first at 0x%08x)", fw);
-  printf(", %llu exact results not tight; %llu through MPFR\n", (unsigned long long)loose,
-         (unsigned long long)mp);
+  printf(", %llu exact results not tight; %llu through MPFR, the rest by the table %s (MPFR %s)\n",
+         (unsigned long long)loose, (unsigned long long)mp, REFTAB, tab.h.mpfr);
   return wrong == 0 ? 0 : 1;
 }
