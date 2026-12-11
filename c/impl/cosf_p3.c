@@ -48,6 +48,7 @@ MATHRI_IMPL float mathri_impl_cosf_p3(float x) {
       return mathri_float(mathri_bits(v11) ^ ((uint32_t)(v8 >> 63) << 31));
     }
   } else {
+    mathri_flag_invalid_f(x);
     return mathri_float(0x7fc00000);
   }
 }

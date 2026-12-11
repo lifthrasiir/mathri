@@ -24,7 +24,7 @@ open FloatLib.Floats.Formats.BinaryInterchange
       ofBits(bits(y) ^ (bits(t) << 31))
 -/
 def sinCWIR (wT wIP wSH wP1 wP2 wP3 c : Nat) (cs : List Nat) : Exp [.f32] .f32 :=
-  .ite (.lt (.abs (v# 0)) (.f32 wT)) (v# 0)
+  .ite (.lt (.abs (v# 0)) (.f32 wT)) (.flag .underflow (v# 0) (v# 0))
     (.let_ (.fma (v# 0) (.f32 wIP) (.f32 wSH))
     (.let_ (.sub (v# 0) (.f32 wSH))
     (.let_ (.fma (v# 0) (.f32 wP3)

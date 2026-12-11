@@ -207,7 +207,7 @@ def pqIR (ksIR kcIR : {Γ : List Ty} → Exp (.f32 :: Γ) .f32) (wPI : Nat) (fn 
       (.ite (.lt (.abs (v# 2)) (.f32 0x4b800000))
         (pfSignIR fn (pqPosIR ksIR kcIR wPI fn))
         (pfBigIR fn))
-      (.ofBits (.word 0x7fc00000#32))))
+      (.flag .invalid (v# 2) (.ofBits (.word 0x7fc00000#32)))))
 
 /-- The function an instance names. -/
 def pqFn (ksIR kcIR : {Γ : List Ty} → Exp (.f32 :: Γ) .f32) (wPI : Nat) (fn : PiFn)

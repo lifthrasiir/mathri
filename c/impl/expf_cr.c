@@ -6,15 +6,17 @@
 MATHRI_RM_RETRY(MATHRI_IMPL, float, mathri_impl_expf_cr)
 MATHRI_IMPL float mathri_impl_expf_cr(float x) {
   MATHRI_RM_ENTRY(mathri_impl_expf_cr, x);
-  static const float k_f32_tab[2] = {0x1.62e43p6f, -0x1.9fe368p6f};
+  static const float k_f32_tab[3] = {0x1.62e43p6f, -0x1.9fe368p6f, 0x0.000002p-126f};
   const float *k_f32 = k_f32_tab;
   __asm__("" : "+r"(k_f32));
   const float kf0 = k_f32[0];
   const float kf1 = k_f32[1];
+  const float kf2 = k_f32[2];
   const uint32_t v0 = mathri_bits(x);
   if ((v0 & 0x7fffffff) < 0x7f800000) {
     if (x < kf0) {
       if (x < kf1) {
+        mathri_flag_underflow_f(kf2);
         return 0.0f;
       } else {
         if (v0 == 0xbbf0edf1) {
@@ -35,6 +37,7 @@ MATHRI_IMPL float mathri_impl_expf_cr(float x) {
         }
       }
     } else {
+      mathri_flag_overflow_f(0x1p127f);
       return mathri_float(0x7f800000);
     }
   } else {

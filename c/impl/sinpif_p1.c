@@ -68,6 +68,7 @@ MATHRI_IMPL float mathri_impl_sinpif_p1(float x) {
       return mathri_float(v0 & 0x80000000);
     }
   } else {
+    mathri_flag_invalid_f(x);
     return mathri_float(0x7fc00000);
   }
 }

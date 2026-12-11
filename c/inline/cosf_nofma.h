@@ -51,6 +51,7 @@ static inline __attribute__((always_inline, unused)) float mathri_cosf_nofma(flo
       }
     }
   } else {
+    mathri_flag_invalid_f(p0);
     return mathri_float(0x7fc00000);
   }
 }

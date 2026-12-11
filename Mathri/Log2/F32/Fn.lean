@@ -142,10 +142,10 @@ def l2ShellIR (ker : Exp [.u32, .f32] .f64) (ex : List (BitVec 32 × BitVec 32))
   (.ite (.ult (.isub (v# 0) (.word 1#32)) (.word 0x7f7fffff#32))
     (Mathri.Exp2.e2ExIR ex H (.rnd ker))
     (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 1#32))
-      (.ofBits (.word 0xff800000#32))
+      (.flag .divByZero (v# 1) (.ofBits (.word 0xff800000#32)))
       (.ite (.eq (v# 0) (.word 0x7f800000#32))
         (.ofBits (.word 0x7f800000#32))
-        (.ofBits (.word 0x7fc00000#32)))))
+        (.flag .invalid (v# 1) (.ofBits (.word 0x7fc00000#32))))))
 
 /-- The whole program. -/
 abbrev l2IR (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) : Exp [.f32] .f32 :=

@@ -41,11 +41,13 @@ MATHRI_IMPL float mathri_impl_log2f_p1(float x) {
       return (float)((double)mathri_i64(v16) - 0x1p10 + mathri_double(mathri_tab_a3766973[v17 & 127]) + __builtin_fma(v18, __builtin_fma(v18, __builtin_fma(v18, 0x1.ec71c53b2b2a5p-2, -0x1.715500d2b180bp-1), 0x1.71547652aef42p0), mathri_double(mathri_tab_e94b3e09[v17 & 127])));
     } else {
       if ((v13 & 0x7fffffff) == 0) {
+        mathri_flag_divbyzero_f(x);
         return mathri_float(0xff800000);
       } else {
         if (v13 == 0x7f800000) {
           return mathri_float(0x7f800000);
         } else {
+          mathri_flag_invalid_f(x);
           return mathri_float(0x7fc00000);
         }
       }

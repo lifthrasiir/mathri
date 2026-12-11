@@ -167,23 +167,31 @@ def tanhKerIR (S : ShWords) {Γ : List Ty} : Exp (.u32 :: Γ) .f64 :=
   shExpsIR S (.div64 (shSinIR S) shCosIR)
 
 /-- An odd shell: below the word `lim`, the rounded kernel on `ax` with the exceptions and the sign
-of `x`; up to `∞`, the word `big` with that sign; NaN otherwise. -/
+of `x`; up to `∞`, the word `big` with that sign; NaN otherwise. The flags (`Flag`): underflow on a
+subnormal `x`, whose result is `x` rounded; `big` through `fl` (`ovfIR` where it overflows). -/
 def oddIR (lim big : BitVec 32) (ker : Exp [.u32, .u32, .f32] .f64)
-    (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) : Exp [.f32] .f32 :=
+    (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
+    (fl : Exp [.u32, .u32, .f32] .f32 → Exp [.u32, .u32, .f32] .f32 := id) : Exp [.f32] .f32 :=
   -- [ux, x], then [ax, ux, x]
   .let_ (.bits (.var .zero))
   (.let_ (.and (.var .zero) (.word 0x7fffffff#32))
   (.ite (.ult (.var .zero) (.word lim))
-    (.ofBits (.xor (.bits (atExIR ex H (.rnd ker)))
-      (.and (.var (.succ .zero)) (.word 0x80000000#32))))
+    (.flag .underflow (v# 2) (.ofBits (.xor (.bits (atExIR ex H (.rnd ker)))
+      (.and (.var (.succ .zero)) (.word 0x80000000#32)))))
     (.ite (.ult (.var .zero) (.word 0x7f800001#32))
-      (.ofBits (.xor (.word big) (.and (.var (.succ .zero)) (.word 0x80000000#32))))
+      (fl (.ofBits (.xor (.word big) (.and (.var (.succ .zero)) (.word 0x80000000#32)))))
       (.ofBits (.word 0x7fc00000#32)))))
+
+/-- `e`, raising overflow unless `x` (in the context `[ax, ux, x]`) is infinite: `x · 2^100` is
+finite and its square overflows for a finite `|x| ≥ 2^-14` (the shells call it from `|x| > 89`), and
+`∞ · ∞` raises nothing. -/
+def ovfIR (e : Exp [.u32, .u32, .f32] .f32) : Exp [.u32, .u32, .f32] .f32 :=
+  .flag .overflow (.mul (v# 2) (.f32 0x71800000)) e
 
 /-- `sinhf`. -/
 def sinhfIR (S : ShWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
     Exp [.f32] .f32 :=
-  oddIR 0x42b2d4fd#32 0x7f800000#32 (sinhKerIR S) ex H
+  oddIR 0x42b2d4fd#32 0x7f800000#32 (sinhKerIR S) ex H ovfIR
 
 /-- `tanhf`. -/
 def tanhfIR (S : ShWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
@@ -198,7 +206,7 @@ def coshfIR (S : ShWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
   (.ite (.ult (.var .zero) (.word 0x42b2d4fd#32))
     (atExIR ex H (.rnd (coshKerIR S)))
     (.ite (.ult (.var .zero) (.word 0x7f800001#32))
-      (.ofBits (.word 0x7f800000#32))
+      (ovfIR (.ofBits (.word 0x7f800000#32)))
       (.ofBits (.word 0x7fc00000#32)))))
 
 /-! ## The programs compute the models -/

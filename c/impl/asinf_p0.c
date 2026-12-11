@@ -9,6 +9,7 @@ MATHRI_IMPL float mathri_impl_asinf_p0(float x) {
   const uint32_t v0 = mathri_bits(x);
   const uint32_t v1 = v0 & 0x7fffffff;
   if (v1 < 0x3f800001) {
+    mathri_flag_underflow_f(x);
     const double v2 = (double)mathri_float(v1);
     const double v3 = mathri_sqrt(0x1p0 - v2 * v2);
     double v14;
@@ -29,6 +30,7 @@ MATHRI_IMPL float mathri_impl_asinf_p0(float x) {
     }
     return mathri_float(mathri_bits((float)v14) ^ (v0 & 0x80000000));
   } else {
+    mathri_flag_invalid_f(x);
     return mathri_float(0x7fc00000);
   }
 }

@@ -9,6 +9,7 @@ MATHRI_IMPL float mathri_impl_atanf_p0(float x) {
   const uint32_t v0 = mathri_bits(x);
   const uint32_t v1 = v0 & 0x7fffffff;
   if (v1 < 0x7f800000) {
+    mathri_flag_underflow_f(x);
     const double v2 = (double)mathri_float(v1);
     double v13;
     if (v1 < 0x3f800001) {

@@ -45,6 +45,7 @@ MATHRI_IMPL float mathri_impl_acosf_p0(float x) {
     }
     return (float)v20;
   } else {
+    mathri_flag_invalid_f(x);
     return mathri_float(0x7fc00000);
   }
 }

@@ -47,7 +47,7 @@ theorem sinQKIR_eval {Γ : List Ty} (pool : Nat → Binary32) (wMH wONE sc : Nat
 -/
 def sinQIR (wT wIP wSH wP1 wP2 wP3 wMH wONE sc : Nat) (scs : List Nat) (cc : Nat)
     (ccs : List Nat) : Exp [.f32] .f32 :=
-  .ite (.lt (.abs (v# 0)) (.f32 wT)) (v# 0)
+  .ite (.lt (.abs (v# 0)) (.f32 wT)) (.flag .underflow (v# 0) (v# 0))
     (.let_ (.fma (v# 0) (.f32 wIP) (.f32 wSH))
     (.let_ (.sub (v# 0) (.f32 wSH))
     (.let_ (.fma (v# 0) (.f32 wP1) (v# 2))

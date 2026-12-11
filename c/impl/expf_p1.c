@@ -8,7 +8,7 @@
 MATHRI_RM_RETRY(MATHRI_IMPL, float, mathri_impl_expf_p1)
 MATHRI_IMPL float mathri_impl_expf_p1(float x) {
   MATHRI_RM_ENTRY(mathri_impl_expf_p1, x);
-  static const float k_f32_tab[11] = {0x1.6878aep-10f, 0x1.123ccp-7f, 0x1.555b64p-5f, 0x1.55548cp-3f, 0x1.fffff8p-2f, 0x1.05c61p-29f, -0x1.62e43p-1f, 0x1.8p23f, 0x1.715476p0f, 0x1.62e43p6f, -0x1.9fe368p6f};
+  static const float k_f32_tab[12] = {0x1.6878aep-10f, 0x1.123ccp-7f, 0x1.555b64p-5f, 0x1.55548cp-3f, 0x1.fffff8p-2f, 0x1.05c61p-29f, -0x1.62e43p-1f, 0x1.8p23f, 0x1.715476p0f, 0x1.62e43p6f, -0x1.9fe368p6f, 0x0.000002p-126f};
   const float *k_f32 = k_f32_tab;
   __asm__("" : "+r"(k_f32));
   const float kf0 = k_f32[0];
@@ -22,6 +22,7 @@ MATHRI_IMPL float mathri_impl_expf_p1(float x) {
   const float kf8 = k_f32[8];
   const float kf9 = k_f32[9];
   const float kf10 = k_f32[10];
+  const float kf11 = k_f32[11];
   if ((mathri_bits(x) & 0x7fffffff) < 0x42ae0000) {
     const float v0 = __builtin_fmaf(x, kf8, kf7);
     const float v1 = v0 - kf7;
@@ -32,6 +33,7 @@ MATHRI_IMPL float mathri_impl_expf_p1(float x) {
     if ((v3 & 0x7fffffff) < 0x7f800000) {
       if (x < kf9) {
         if (x < kf10) {
+          mathri_flag_underflow_f(kf11);
           return 0.0f;
         } else {
           const double v4 = (double)x;
@@ -44,6 +46,7 @@ MATHRI_IMPL float mathri_impl_expf_p1(float x) {
           return (float)(v9 + v9 * v10);
         }
       } else {
+        mathri_flag_overflow_f(0x1p127f);
         return mathri_float(0x7f800000);
       }
     } else {

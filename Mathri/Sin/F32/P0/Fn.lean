@@ -95,7 +95,7 @@ def sinQFullIR (P : QParams) (R : QPHParams) : Exp [.f32] .f32 :=
       (sinQIR P.wT P.wIP P.wSH P.wP1 P.wP2 P.wP3 P.wMH P.wONE P.sc P.scs P.cc P.ccs)
       (sinQPHIR (phHI P.lo R.bmin) (phMID P.lo R.bmin) R.wCh R.wCl P.wMH P.wONE P.sc P.scs P.cc
         P.ccs))
-    (.ofBits (.word 0x7fc00000#32))
+    (.flag .invalid (v# 0) (.ofBits (.word 0x7fc00000#32)))
 
 /-- The function an instance names. -/
 def sinQFullFn (P : QParams) (R : QPHParams) (name : String) : Fn1 :=

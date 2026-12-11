@@ -63,7 +63,7 @@ def sinFullIR (P : CWParams) (K : KParams) (Q : PHParams) (lo : ℚ) : Exp [.f32
     (.ite (.lt (.abs (v# 0)) (.f32 Q.wM))
       (sinCWIR P.wT P.wIP P.wSH P.wP1 P.wP2 P.wP3 K.c K.cs)
       (sinPHIR (phHI lo Q.bmin) (phMID lo Q.bmin) Q.wCh Q.wCl K.c K.cs))
-    (.ofBits (.word 0x7fc00000#32))
+    (.flag .invalid (v# 0) (.ofBits (.word 0x7fc00000#32)))
 
 /-- The function an instance names. -/
 def sinFullFn (P : CWParams) (K : KParams) (Q : PHParams) (name : String) : Fn1 :=

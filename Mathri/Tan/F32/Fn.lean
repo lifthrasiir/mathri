@@ -87,10 +87,10 @@ def tfIR (W : CRWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) : Exp [
   .let_ (.bits (v# 0))
   (.let_ (.and (v# 0) (.word 0x7fffffff#32))
     (.ite (.ult (v# 0) (.word 0x7f800000#32))
-      (.ite (.lt (.abs (v# 2)) (.f32 0x39800000)) (v# 2)
+      (.ite (.lt (.abs (v# 2)) (.f32 0x39800000)) (.flag .underflow (v# 2) (v# 2))
         (crExIR ex H (.rnd (.ite (.lt (.abs (v# 2)) (.f32 0x49800000))
           (tfFastIR W) (tfSlowIR W)))))
-      (.ofBits (.word 0x7fc00000#32))))
+      (.flag .invalid (v# 2) (.ofBits (.word 0x7fc00000#32)))))
 
 theorem tfFastIR_eval (W : CRWords) (ax ux : BitVec 32) (x : Binary32) :
     (tfFastIR W).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons ax (.cons ux (.cons x .nil))) =

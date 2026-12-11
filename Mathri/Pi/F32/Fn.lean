@@ -108,7 +108,7 @@ def pfIR (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVec 32)) (H : ExH
       (.ite (.lt (.abs (v# 2)) (.f32 0x4b800000))
         (pfSignIR fn (crCosExIR ex H (pfMainIR W fn)))
         (pfBigIR fn))
-      (.ofBits (.word 0x7fc00000#32))))
+      (.flag .invalid (v# 2) (.ofBits (.word 0x7fc00000#32)))))
 
 /-- The function an instance names. -/
 def pfFn (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVec 32)) (name : String)

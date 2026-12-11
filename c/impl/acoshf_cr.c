@@ -57,6 +57,7 @@ MATHRI_IMPL float mathri_impl_acoshf_cr(float x) {
     if (v0 - 0x3f800000 < 0x40000001) {
       return mathri_float(0x7f800000);
     } else {
+      mathri_flag_invalid_f(x);
       return mathri_float(0x7fc00000);
     }
   }

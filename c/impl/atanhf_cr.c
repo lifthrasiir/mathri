@@ -9,6 +9,7 @@ MATHRI_IMPL float mathri_impl_atanhf_cr(float x) {
   const uint32_t v0 = mathri_bits(x);
   const uint32_t v1 = v0 & 0x7fffffff;
   if (v1 < 0x3f800000) {
+    mathri_flag_underflow_f(x);
     float v39;
     if (v1 == 0x39b89ba2) {
       v39 = mathri_float(0x39b89ba3);
@@ -80,8 +81,10 @@ MATHRI_IMPL float mathri_impl_atanhf_cr(float x) {
     return mathri_float(mathri_bits(v39) ^ (v0 & 0x80000000));
   } else {
     if (v1 < 0x3f800001) {
+      mathri_flag_divbyzero_f(0.0f);
       return mathri_float(0x7f800000 ^ (v0 & 0x80000000));
     } else {
+      mathri_flag_invalid_f(x);
       return mathri_float(0x7fc00000);
     }
   }

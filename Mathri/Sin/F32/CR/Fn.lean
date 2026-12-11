@@ -178,10 +178,10 @@ def crIR (W : CRWords) : Exp [.f32] .f32 :=
   .let_ (.bits (v# 0))
   (.let_ (.and (v# 0) (.word 0x7fffffff#32))
     (.ite (.ult (v# 0) (.word 0x7f800000#32))
-      (.ite (.lt (.abs (v# 2)) (.f32 0x39800000)) (v# 2)
+      (.ite (.lt (.abs (v# 2)) (.f32 0x39800000)) (.flag .underflow (v# 2) (v# 2))
         (crExIR W.ex .empty (.ite (.lt (.abs (v# 2)) (.f32 0x49800000))
           (crFastIR W) (crSlowIR W))))
-      (.ofBits (.word 0x7fc00000#32))))
+      (.flag .invalid (v# 2) (.ofBits (.word 0x7fc00000#32)))))
 
 theorem crExIR_eval (pool : Nat → Binary32) (l : List (BitVec 32 × BitVec 32)) (H : ExHash)
     (d : Exp [.u32, .u32, .f32] .f32) (ax ux : BitVec 32) (x : Binary32) :

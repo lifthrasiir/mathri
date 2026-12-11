@@ -187,8 +187,8 @@ def atanfIR (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
   .let_ (.bits (v# 0))
   (.let_ (.and (v# 0) (.word 0x7fffffff#32))
   (.ite (.ult (v# 0) (.word 0x7f800000#32))
-    (.ofBits (.xor (.bits (atExIR ex H (.rnd (atanKerIR W))))
-      (.and (v# 1) (.word 0x80000000#32))))
+    (.flag .underflow (v# 2) (.ofBits (.xor (.bits (atExIR ex H (.rnd (atanKerIR W))))
+      (.and (v# 1) (.word 0x80000000#32)))))
     (.ite (.ult (v# 0) (.word 0x7f800001#32))
       (.ofBits (.xor (.word wPI2f) (.and (v# 1) (.word 0x80000000#32))))
       (.ofBits (.word 0x7fc00000#32)))))
@@ -199,9 +199,9 @@ def asinfIR (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
   .let_ (.bits (v# 0))
   (.let_ (.and (v# 0) (.word 0x7fffffff#32))
   (.ite (.ult (v# 0) (.word 0x3f800001#32))
-    (.ofBits (.xor (.bits (atExIR ex H (.rnd (asinKerIR W))))
-      (.and (v# 1) (.word 0x80000000#32))))
-    (.ofBits (.word 0x7fc00000#32))))
+    (.flag .underflow (v# 2) (.ofBits (.xor (.bits (atExIR ex H (.rnd (asinKerIR W))))
+      (.and (v# 1) (.word 0x80000000#32)))))
+    (.flag .invalid (v# 2) (.ofBits (.word 0x7fc00000#32)))))
 
 /-- `acosf`. -/
 def acosfIR (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
@@ -210,7 +210,7 @@ def acosfIR (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
   (.let_ (.and (v# 0) (.word 0x7fffffff#32))
   (.ite (.ult (v# 0) (.word 0x3f800001#32))
     (.let_ (v# 1) (atExIR ex H (.rnd (.let_ (v# 1) (acosKerIR W)))))
-    (.ofBits (.word 0x7fc00000#32))))
+    (.flag .invalid (v# 2) (.ofBits (.word 0x7fc00000#32)))))
 
 /-! ## The programs compute the models -/
 

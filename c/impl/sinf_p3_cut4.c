@@ -31,6 +31,7 @@ MATHRI_IMPL float mathri_impl_sinf_p3_cut4(float x) {
   if ((mathri_bits(x) & 0x7fffffff) < 0x7f800000) {
     if (mathri_float(mathri_bits(x) & 0x7fffffff) < 0x1p2f) {
       if (mathri_float(mathri_bits(x) & 0x7fffffff) < kf0) {
+        mathri_flag_underflow_f(x);
         return x;
       } else {
         const float v0 = __builtin_fmaf(x, kf9, kf8);
@@ -52,6 +53,7 @@ MATHRI_IMPL float mathri_impl_sinf_p3_cut4(float x) {
       return mathri_float(mathri_bits(v9) ^ (((uint32_t)(v6 >> 63) ^ (v5 >> 31)) << 31));
     }
   } else {
+    mathri_flag_invalid_f(x);
     return mathri_float(0x7fc00000);
   }
 }

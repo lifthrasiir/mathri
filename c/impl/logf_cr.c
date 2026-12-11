@@ -22,11 +22,13 @@ MATHRI_IMPL float mathri_impl_logf_cr(float x) {
     }
   } else {
     if ((v0 & 0x7fffffff) == 0) {
+      mathri_flag_divbyzero_f(x);
       return mathri_float(0xff800000);
     } else {
       if (v0 == 0x7f800000) {
         return mathri_float(0x7f800000);
       } else {
+        mathri_flag_invalid_f(x);
         return mathri_float(0x7fc00000);
       }
     }

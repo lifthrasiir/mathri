@@ -39,7 +39,7 @@ def cosFullIR (P : CosCWParams) (K : KParams) (Q : PHParams) (lo : ℚ) : Exp [.
     (.ite (.lt (.abs (v# 0)) (.f32 Q.wM))
       (cosCWIR P.wIP P.wH P.wSH P.wTWO P.wNONE P.wQ1 P.wQ2 P.wQ3 K.c K.cs)
       (cosPHIR (phHI lo Q.bmin) (phMID lo Q.bmin) Q.wCh Q.wCl K.c K.cs))
-    (.ofBits (.word 0x7fc00000#32))
+    (.flag .invalid (v# 0) (.ofBits (.word 0x7fc00000#32)))
 
 /-- The function an instance names. -/
 def cosFullFn (P : CosCWParams) (K : KParams) (Q : PHParams) (name : String) : Fn1 :=

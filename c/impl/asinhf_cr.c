@@ -9,6 +9,7 @@ MATHRI_IMPL float mathri_impl_asinhf_cr(float x) {
   const uint32_t v0 = mathri_bits(x);
   const uint32_t v1 = v0 & 0x7fffffff;
   if (v1 < 0x7f800000) {
+    mathri_flag_underflow_f(x);
     const uint32_t v2 = (v1 * 0x767d8aa5) >> 24;
     float v38;
     if (mathri_tab_891815ed[v2] == v1) {

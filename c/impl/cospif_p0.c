@@ -31,6 +31,7 @@ MATHRI_IMPL float mathri_impl_cospif_p0(float x) {
       return 0x1p0f;
     }
   } else {
+    mathri_flag_invalid_f(x);
     return mathri_float(0x7fc00000);
   }
 }

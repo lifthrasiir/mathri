@@ -13,6 +13,7 @@ static inline __attribute__((always_inline, unused)) float mathri_sinf_nofma(flo
   const uint32_t v1 = v0 & 0x7fffffff;
   if (v1 < 0x7f800000) {
     if (mathri_float(mathri_bits(p0) & 0x7fffffff) < kf0) {
+      mathri_flag_underflow_f(p0);
       return p0;
     } else {
       if (mathri_float(mathri_bits(p0) & 0x7fffffff) < kf1) {
@@ -56,6 +57,7 @@ static inline __attribute__((always_inline, unused)) float mathri_sinf_nofma(flo
       }
     }
   } else {
+    mathri_flag_invalid_f(p0);
     return mathri_float(0x7fc00000);
   }
 }

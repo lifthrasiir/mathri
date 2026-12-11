@@ -157,11 +157,12 @@ def atanhfIR (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
   .let_ (.bits (.var .zero))
   (.let_ (.and (.var .zero) (.word 0x7fffffff#32))
   (.ite (.ult (.var .zero) (.word 0x3f800000#32))
-    (.ofBits (.xor (.bits (atExIR ex H (.rnd (atanhKerIR W))))
-      (.and (.var (.succ .zero)) (.word 0x80000000#32))))
+    (.flag .underflow (v# 2) (.ofBits (.xor (.bits (atExIR ex H (.rnd (atanhKerIR W))))
+      (.and (.var (.succ .zero)) (.word 0x80000000#32)))))
     (.ite (.ult (.var .zero) (.word 0x3f800001#32))
-      (.ofBits (.xor (.word 0x7f800000#32) (.and (.var (.succ .zero)) (.word 0x80000000#32))))
-      (.ofBits (.word 0x7fc00000#32)))))
+      (.flag .divByZero (.f32 0)
+        (.ofBits (.xor (.word 0x7f800000#32) (.and (.var (.succ .zero)) (.word 0x80000000#32)))))
+      (.flag .invalid (v# 2) (.ofBits (.word 0x7fc00000#32))))))
 
 /-- `acoshf`. -/
 def acoshfIR (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
@@ -172,7 +173,7 @@ def acoshfIR (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
     (atExIR ex H (.rnd (acoshKerIR W)))
     (.ite (.ult (.isub (.var .zero) (.word 0x3f800000#32)) (.word 0x40000001#32))
       (.ofBits (.word 0x7f800000#32))
-      (.ofBits (.word 0x7fc00000#32))))
+      (.flag .invalid (v# 1) (.ofBits (.word 0x7fc00000#32)))))
 
 /-! ## The programs compute the models -/
 

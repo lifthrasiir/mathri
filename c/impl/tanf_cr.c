@@ -15,6 +15,7 @@ MATHRI_IMPL float mathri_impl_tanf_cr(float x) {
   const uint32_t v1 = v0 & 0x7fffffff;
   if (v1 < 0x7f800000) {
     if (mathri_float(mathri_bits(x) & 0x7fffffff) < kf0) {
+      mathri_flag_underflow_f(x);
       return x;
     } else {
       const uint32_t v2 = (v1 * 0xd7d6e077) >> 23;
@@ -78,6 +79,7 @@ MATHRI_IMPL float mathri_impl_tanf_cr(float x) {
       }
     }
   } else {
+    mathri_flag_invalid_f(x);
     return mathri_float(0x7fc00000);
   }
 }

@@ -70,6 +70,7 @@ MATHRI_IMPL float mathri_impl_cosf_p0(float x) {
       return mathri_float(mathri_bits(v30) ^ ((v26 >> 1) << 31));
     }
   } else {
+    mathri_flag_invalid_f(x);
     return mathri_float(0x7fc00000);
   }
 }

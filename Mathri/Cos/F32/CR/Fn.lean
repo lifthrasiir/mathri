@@ -116,7 +116,7 @@ def crCosIR (W : CRWords) : Exp [.f32] .f32 :=
       (.ite (.lt (.abs (v# 2)) (.f32 0x39800000)) (.f32 0x3f800000)
         (crCosExIR W.ex .empty (.ite (.lt (.abs (v# 2)) (.f32 0x49800000))
           (crCosFastIR W) (crCosSlowIR W))))
-      (.ofBits (.word 0x7fc00000#32))))
+      (.flag .invalid (v# 2) (.ofBits (.word 0x7fc00000#32)))))
 
 theorem crCosExIR_eval (pool : Nat → Binary32) (l : List (BitVec 32 × BitVec 32)) (H : ExHash)
     (d : Exp [.u32, .u32, .f32] .f32) (ax ux : BitVec 32) (x : Binary32) :
