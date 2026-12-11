@@ -35,7 +35,8 @@ def Exp2fInTMD (hard : List (Nat × Nat × Nat)) : Prop :=
     | some (l, h) => Encl (ExecFloat.Binary.ofNatBits l) (ExecFloat.Binary.ofNatBits h) ((2 : ℝ) ^ val x)
     | none => ∀ y : Binary32, Fin32 y → |val y - (2 : ℝ) ^ val x| ≤ exp2fB (val x) → val y = (2 : ℝ) ^ val x
 
-/-- **The axiom**, decided by `tools/tmd_exp2f.c in`. -/
+/-- **The axiom**, decided by `tools/tmd_exp2f.c in`. Its statement is also proved, in the kernel, by
+`Mathri.TMD.exp2f_in_tmd_proved` (`Mathri.Exp2.F32.IN.TMDProof`, in the optional target `MathriTMD`). -/
 axiom exp2f_in_tmd : Exp2fInTMD exp2fInHard
 
 end Mathri.TMD

@@ -103,7 +103,12 @@ def constants(h, q0):
         if A[0] >= 1 << P and A[1] < 1 << (P + 1):
             break
     else:
-        raise ValueError(q0)
+        # e^q0 next to a power of two (exactly one, for 2^n): its bounds straddle it, which the
+        # scalars allow, from 2^(P-1) up
+        t = math.floor(float(q0 / LN2) + 0.5)
+        A = enc(q0, -t)
+        if not (A[0] >= 1 << (P - 1) and A[1] < 1 << (P + 1)):
+            raise ValueError(q0)
     E0 = t + 150
     assert E0 >= 0
     return cs, R, A, E0
