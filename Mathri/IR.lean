@@ -434,6 +434,22 @@ def Fn2D.run (f : Fn2D) (x y : Binary64) : Binary64 := f.body.eval (.cons y (.co
 def Fn2D.fails (f : Fn2D) (x y : Binary64) : Bool :=
   f.body.failsP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil))
 
+/-- A function of one binary32 argument returning a pair of binary32, `(lo, hi)`: the shape of an
+interval version such as `expf_in`. -/
+structure Fn1I where
+  /-- C identifier of the function. -/
+  name : String
+  body : Exp [.f32] (.tup [.f32, .f32])
+
+/-- Run a one-argument interval function: `(lo, hi)`. -/
+def Fn1I.run (f : Fn1I) (x : Binary32) : Binary32 × Binary32 :=
+  let r := f.body.eval (.cons x .nil)
+  (r.1, r.2.1)
+
+/-- Whether a run of a one-argument interval function fails. -/
+def Fn1I.fails (f : Fn1I) (x : Binary32) : Bool :=
+  f.body.failsP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil)
+
 /-- A function of two binary32 arguments returning a pair of binary32, `(lo, hi)`: the shape of an
 interval version such as `hypotf_in`. The body sees `y` as `v# 0` and `x` as `v# 1`, as for `Fn2`. -/
 structure Fn2I where

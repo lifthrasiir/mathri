@@ -228,39 +228,36 @@ strictly between `lo` and `hi` (`Mathri.F32.Encl`): the faithful result together
 exact result lies on, so that a caller need not change the rounding mode. It neither implies nor
 follows from correct rounding, so it is a separate program, with a promise of its own. -/
 
-/-- The interval programs: of two arguments so far. -/
+/-- The interval programs. -/
 inductive InKind : Type → Type where
+  | f32 : InKind IR.Fn1I
   | f32x2 : InKind IR.Fn2I
   | f64x2 : InKind IR.Fn2DI
 
 namespace InKind
 
 def name : {Fn : Type} → InKind Fn → Fn → String
+  | _, .f32, f => f.name
   | _, .f32x2, f => f.name
   | _, .f64x2, f => f.name
 
 def hasFma : {Fn : Type} → InKind Fn → Fn → Bool
+  | _, .f32, f => f.body.hasFma
   | _, .f32x2, f => f.body.hasFma
   | _, .f64x2, f => f.body.hasFma
 
 def hasFail : {Fn : Type} → InKind Fn → Fn → Bool
+  | _, .f32, f => f.body.hasFail
   | _, .f32x2, f => f.body.hasFail
   | _, .f64x2, f => f.body.hasFail
 
 def is64 : {Fn : Type} → InKind Fn → Bool
-  | _, .f32x2 => false
+  | _, .f32 | _, .f32x2 => false
   | _, .f64x2 => true
 
 def arity : {Fn : Type} → InKind Fn → Nat
+  | _, .f32 => 1
   | _, .f32x2 | _, .f64x2 => 2
-
-def asFn2I : {Fn : Type} → InKind Fn → Fn → Option IR.Fn2I
-  | _, .f32x2, f => some f
-  | _, .f64x2, _ => none
-
-def asFn2DI : {Fn : Type} → InKind Fn → Fn → Option IR.Fn2DI
-  | _, .f32x2, _ => none
-  | _, .f64x2, f => some f
 
 end InKind
 

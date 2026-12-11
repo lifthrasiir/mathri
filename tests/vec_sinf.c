@@ -9,7 +9,8 @@
  * lane among neighbouring words (the aligned block of L words around it) and as a lane among random
  * words.
  *
- * Usage: vec_sinf THREADS [WORDS NRANDOM]   Build: see tools/check_c.py (-DFN=name [-DLANES=L]).
+ * Usage: vec_sinf THREADS [WORDS NRANDOM]   Build: see tools/check_c.py (-DFN=name [-DLANES=L];
+ * -DMATHRI_TEST_IN for an interval version, both ends compared).
  */
 #include <pthread.h>
 #include <stdint.h>
@@ -43,6 +44,18 @@ typedef struct {
 static uint32_t bits(float f) { uint32_t u; memcpy(&u, &f, 4); return u; }
 static float flt(uint32_t u) { float f; memcpy(&f, &u, 4); return f; }
 
+/* whether lane l of the vector result y differs from the scalar function on x */
+#ifdef MATHRI_TEST_IN
+typedef CAT(VT, _in) VR;
+static int differ(const VR *y, int l, float x) {
+  mathri_f32_in s = FN(x);
+  return bits(y->lo[l]) != bits(s.lo) || bits(y->hi[l]) != bits(s.hi);
+}
+#else
+typedef VT VR;
+static int differ(const VR *y, int l, float x) { return bits((*y)[l]) != bits(FN(x)); }
+#endif
+
 static void *run(void *arg) {
   job *j = arg;
   for (uint32_t w = j->lo; w < j->hi; w++) {
@@ -52,9 +65,9 @@ static void *run(void *arg) {
       in[l] = j->spread ? w + (uint32_t)l * SPAN : w * LANES + (uint32_t)l;
       x[l] = flt(in[l]);
     }
-    VT y = FNV(x);
+    VR y = FNV(x);
     for (int l = 0; l < LANES; l++)
-      if (bits(y[l]) != bits(FN(flt(in[l])))) {
+      if (differ(&y, l, flt(in[l]))) {
         if (j->bad++ == 0) j->first_bad = in[l];
       }
   }
@@ -77,10 +90,10 @@ static uint32_t rnd(uint64_t *s) {
 static void check(sjob *j, const uint32_t *in) {
   VT x;
   for (int l = 0; l < LANES; l++) x[l] = flt(in[l]);
-  VT y = FNV(x);
+  VR y = FNV(x);
   for (int l = 0; l < LANES; l++) {
     j->n++;
-    if (bits(y[l]) != bits(FN(flt(in[l])))) {
+    if (differ(&y, l, flt(in[l]))) {
       if (j->bad++ == 0) j->first_bad = in[l];
     }
   }

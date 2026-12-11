@@ -1,5 +1,6 @@
 /* C side of tests/DiffEval.lean: the same sample through one generated function (FN), the same
- * lines.  Build once per function with -DFN=name. */
+ * lines.  Build once per function with -DFN=name; -DMATHRI_TEST_IN for an interval version, whose
+ * line ends with lo and hi. */
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -11,12 +12,20 @@
 #define STR(x) STR2(x)
 
 static void line(uint32_t w) {
-  float x, y;
+  float x;
   uint32_t u;
   memcpy(&x, &w, 4);
-  y = FN(x);
+#ifdef MATHRI_TEST_IN
+  mathri_f32_in y = FN(x);
+  uint32_t u2;
+  memcpy(&u, &y.lo, 4);
+  memcpy(&u2, &y.hi, 4);
+  printf("%s %08x %08x %08x\n", STR(FN), w, u, u2);
+#else
+  float y = FN(x);
   memcpy(&u, &y, 4);
   printf("%s %08x %08x\n", STR(FN), w, u);
+#endif
 }
 
 int main(int argc, char **argv) {

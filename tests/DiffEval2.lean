@@ -38,6 +38,16 @@ def sample (k n : Nat) (fixed : Array Nat) (exp : Nat) : Array (Nat × Nat) := I
     out := out.push (w, if s % 2 = 0 then v else (w &&& exp) ||| (v &&& (all ^^^ exp)))
   return out
 
+/-- The interval programs of two binary32 arguments. -/
+def asFn2I : {Fn : Type} → Mathri.InKind Fn → Fn → Option Mathri.IR.Fn2I
+  | _, .f32x2, f => some f
+  | _, .f32, _ | _, .f64x2, _ => none
+
+/-- The interval programs of two binary64 arguments. -/
+def asFn2DI : {Fn : Type} → Mathri.InKind Fn → Fn → Option Mathri.IR.Fn2DI
+  | _, .f64x2, f => some f
+  | _, .f32, _ | _, .f32x2, _ => none
+
 /-- The program of an interval version: with FMA, or its FMA-free variant if it has one. -/
 def inProg (fma : Bool) (φ : Mathri.Registry.InFam) : φ.Fn :=
   if fma then φ.impl.fn else (φ.impl.nf.map (·.fn)).getD φ.impl.fn
@@ -59,7 +69,7 @@ def main (args : List String) : IO Unit := do
       IO.println
         s!"{Mathri.Emit.implName f.name} {hex 8 w} {hex 8 v} {hex 8 (ExecFloat.Binary.toNatBits z)}"
   for φ in Mathri.Registry.inFams do
-    let some f := φ.F.progs.asFn2I (inProg fma φ) | continue
+    let some f := asFn2I φ.F.progs (inProg fma φ) | continue
     if !names.isEmpty && !names.contains f.name then continue
     for (w, v) in s32 do
       let z := f.run (ExecFloat.Binary.ofNatBits w) (ExecFloat.Binary.ofNatBits v)
@@ -74,7 +84,7 @@ def main (args : List String) : IO Unit := do
       IO.println
         s!"{Mathri.Emit.implName f.name} {hex 16 w} {hex 16 v} {hex 16 (ExecFloat.Binary.toNatBits z)}"
   for φ in Mathri.Registry.inFams do
-    let some f := φ.F.progs.asFn2DI (inProg fma φ) | continue
+    let some f := asFn2DI φ.F.progs (inProg fma φ) | continue
     if !names.isEmpty && !names.contains f.name then continue
     for (w, v) in s64 do
       let z := f.run (ExecFloat.Binary.ofNatBits w) (ExecFloat.Binary.ofNatBits v)

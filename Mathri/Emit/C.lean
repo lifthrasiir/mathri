@@ -1043,6 +1043,10 @@ def fn2 (f : Fn2) (funs : Funs := #[]) : Except String (Printed × Funs) :=
 def fn2d (f : Fn2D) (funs : Funs := #[]) : Except String (Printed × Funs) :=
   defn "double" f.name (params 2) f.body funs
 
+/-- One `mathri_f32_in name(float x)` definition: the interval `[lo, hi]`. -/
+def fn1i (f : Fn1I) (funs : Funs := #[]) : Except String (Printed × Funs) :=
+  defn "mathri_f32_in" f.name (params 1) f.body funs "float"
+
 /-- One `mathri_f32_in name(float x, float y)` definition: the interval `[lo, hi]`. -/
 def fn2i (f : Fn2I) (funs : Funs := #[]) : Except String (Printed × Funs) :=
   defn "mathri_f32_in" f.name (params 2) f.body funs "float"

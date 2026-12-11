@@ -10,6 +10,8 @@
   sample: every 32-bit constant of the function's C plus and minus 1 (its exception words and
   thresholds), the special words and random words, each among neighbouring and among random words;
 - the rounding-mode guard, and the differential test of the printer;
+- an interval version (p = in): both ends on every word against RD and RU (tests/exhaustive_in.c),
+  and both ends in the SPMD, rounding-mode and differential tests (-DMATHRI_TEST_IN);
 - every public name against the program it runs (tests/exports.c, both formats);
 - the functions of two binary32 arguments (manifest2.txt): against MPFR on random and hard pairs
   (tests/random_hypotf.c for hypotf, tests/random_atan2f.c for atan2f), the SPMD versions against
@@ -79,7 +81,8 @@ def main():
         if not c.cached(name, 'diff', c.key(common_d, name, line)):
             diffs.append(name)
         # the key covers the one exhaustive test the function runs
-        harness = ('exhaustive_pif.c' if PIF.match(name) else
+        ival = ['-DMATHRI_TEST_IN'] if p == 'in' else []
+        harness = ('exhaustive_pif.c' if PIF.match(name) else 'exhaustive_in.c' if ival else
                    'exhaustive_sinf_cr.c' if p == 'cr' else 'exhaustive_sinf.c')
         k = c.key(common_c, name, f'{line} {file_hash("tests/" + harness)}')
         if c.cached(name, 'c', k):
@@ -102,7 +105,11 @@ def main():
             c.run_exe(exe, p, c.ncpu)
         else:
             fdef = next((d for pre, d in TEST_DEF if name.startswith(pre)), None)
-            if p == 'cr':
+            if ival:
+                c.link(exe, common, fdef, f'-DLANES={wide}', c.inc, c.mpfr_inc,
+                       'tests/exhaustive_in.c', c.lib(), c.mpfr_lib, '-lm', '-lpthread')
+                c.run_exe(exe, c.ncpu)
+            elif p == 'cr':
                 c.link(exe, common, fdef, f'-DLANES={wide}', c.inc, '-Itests', c.mpfr_inc,
                        'tests/exhaustive_sinf_cr.c', c.lib(), c.mpfr_lib, '-lm', '-lpthread')
                 c.run_exe(exe, c.ncpu)
@@ -116,14 +123,14 @@ def main():
         words.write_text(c.words(name), encoding='utf-8')
         for o, _ in LAYERS:
             for L in lanes:
-                c.link(f'vec_{name}', POSIX, f'-DFN={c.impl(name)}', f'-DLANES={L}', c.inc,
+                c.link(f'vec_{name}', POSIX, f'-DFN={c.impl(name)}', f'-DLANES={L}', ival, c.inc,
                        'tests/vec_sinf.c', c.lib(o), '-lpthread')
                 say(f'{o}: ', end='')
                 c.run_exe(f'vec_{name}', c.ncpu, words, nrandom)
 
         # Rounding modes: in RU, RD and RZ the function and its SPMD versions give the RN bits.
         # A function without its guard differs on most inexact results, so a few thousand words would show it.
-        c.link(f'rmode_{name}', '-frounding-math', f'-DFN={c.impl(name)}', c.inc, 'tests/rmode.c',
+        c.link(f'rmode_{name}', '-frounding-math', f'-DFN={c.impl(name)}', ival, c.inc, 'tests/rmode.c',
                c.lib())
         c.run_exe(f'rmode_{name}', 65536)
         c.passed(name, 'c', k)
@@ -142,7 +149,9 @@ def main():
     n = 20000
     with open(c.o('diff_c.txt'), 'wb') as f:
         for name in diffs:
-            c.link(f'diff_{name}', f'-DFN={c.impl(name)}', c.inc, 'tests/diff_sinf.c', c.lib())
+            ival = ['-DMATHRI_TEST_IN'] * any(r[0] == name and r[2] == 'in' for r in rows)
+            c.link(f'diff_{name}', f'-DFN={c.impl(name)}', ival, c.inc, 'tests/diff_sinf.c',
+                   c.lib())
             c.run_exe(f'diff_{name}', n, stdout=f)
     if not c.differential('diff_c.txt', 'diff_lean.txt',
                           ['diff-eval', n, 'nofma' if c.nofma else 'all', diffs]):

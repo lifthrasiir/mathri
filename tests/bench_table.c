@@ -38,6 +38,9 @@ static int skip(const char *name){ return filt && !strstr(name, filt); }
 #define V32I2(f,VT,L,nm) do{const char*name=nm; if(skip(name)) break; VT y={0}; LOOP(float,fi,fo, {VT v; VT w; memcpy(&v,fi+i,sizeof v); memcpy(&w,fj+i,sizeof w); VT##_in r=f(v,w); memcpy(fo+i,&r.lo,sizeof v); memcpy(fp+i,&r.hi,sizeof v);}, {VT v; VT w; memcpy(&v,fi+i,sizeof v); memcpy(&w,fj+i,sizeof w); y=f(v+y*0x1p-100f,w).lo;}, L); sink+=y[0]+fp[0];}while(0)
 #define S64I2(f,nm) do{const char*name=nm; if(skip(name)) break; double y=0; LOOP(double,di,dO, {mathri_f64_in r=f(di[i],dj[i]); dO[i]=r.lo; dp[i]=r.hi;}, y=f(di[i]+y*0x1p-200,dj[i]).lo, 1); sink+=y+dp[0];}while(0)
 #define V64I2(f,VT,L,nm) do{const char*name=nm; if(skip(name)) break; VT y={0}; LOOP(double,di,dO, {VT v; VT w; memcpy(&v,di+i,sizeof v); memcpy(&w,dj+i,sizeof w); VT##_in r=f(v,w); memcpy(dO+i,&r.lo,sizeof v); memcpy(dp+i,&r.hi,sizeof v);}, {VT v; VT w; memcpy(&v,di+i,sizeof v); memcpy(&w,dj+i,sizeof w); y=f(v+y*0x1p-200,w).lo;}, L); sink+=y[0]+dp[0];}while(0)
+/* The interval versions of one binary32 argument. */
+#define S32I(f,nm) do{const char*name=nm; if(skip(name)) break; float y=0; LOOP(float,fi,fo, {mathri_f32_in r=f(fi[i]); fo[i]=r.lo; fp[i]=r.hi;}, y=f(fi[i]+y*0x1p-100f).lo, 1); sink+=y+fp[0];}while(0)
+#define V32I(f,VT,L,nm) do{const char*name=nm; if(skip(name)) break; VT y={0}; LOOP(float,fi,fo, {VT v; memcpy(&v,fi+i,sizeof v); VT##_in r=f(v); memcpy(fo+i,&r.lo,sizeof v); memcpy(fp+i,&r.hi,sizeof v);}, {VT v; memcpy(&v,fi+i,sizeof v); y=f(v+y*0x1p-100f).lo;}, L); sink+=y[0]+fp[0];}while(0)
 #define S32(f) S32N(f,#f)
 #define S64(f) S64N(f,#f)
 /* The inputs of a family: 0 |x| <= pi/2, 1 |x| (the logarithms), 2 |x| <= 1 (asin, acos, atanh), 3 |x|,
@@ -55,6 +58,15 @@ static void impls(int c){
     const mathri_impl *p=&mathri_impls[k];
     if(cls(p->func)!=c) continue;
     char label[64]; snprintf(label,sizeof label,p->lanes==1?"%s":"%s_x%d",p->name,p->lanes);
+    if(p->args==1 && p->acc==-2 && p->bits==32){
+      switch(p->lanes){
+        case 1: { mathri_f32_in (*f)(float)=(mathri_f32_in (*)(float))p->fn; S32I(f,label); break; }
+        case 4: { mathri_f32x4_in (*f)(mathri_f32x4)=(mathri_f32x4_in (*)(mathri_f32x4))p->fn; V32I(f,mathri_f32x4,4,label); break; }
+        case 8: { mathri_f32x8_in (*f)(mathri_f32x8)=(mathri_f32x8_in (*)(mathri_f32x8))p->fn; V32I(f,mathri_f32x8,8,label); break; }
+        case 16: { mathri_f32x16_in (*f)(mathri_f32x16)=(mathri_f32x16_in (*)(mathri_f32x16))p->fn; V32I(f,mathri_f32x16,16,label); break; }
+      }
+      continue;
+    }
     if(p->args==2 && p->acc==-2){
       if(p->bits==32) switch(p->lanes){
         case 1: { mathri_f32_in (*f)(float,float)=(mathri_f32_in (*)(float,float))p->fn; S32I2(f,label); break; }

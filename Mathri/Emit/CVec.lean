@@ -943,6 +943,10 @@ def fn2 (L : Nat) (f : Fn2) (funs : Funs := #[]) : Except String (Printed × Fun
 def fn2d (L : Nat) (f : Fn2D) (funs : Funs := #[]) : Except String (Printed × Funs) :=
   defn L s!"mathri_f64x{L}" s!"{f.name}_x{L}" (params 2) f.body funs
 
+/-- `mathri_f32xL_in NAME_xL(mathri_f32xL x)`: the interval `[lo, hi]` lane by lane. -/
+def fn1i (L : Nat) (f : Fn1I) (funs : Funs := #[]) : Except String (Printed × Funs) :=
+  defn L s!"mathri_f32x{L}_in" s!"{f.name}_x{L}" (params 1) f.body funs s!"mathri_f32x{L}"
+
 /-- `mathri_f32xL_in NAME_xL(mathri_f32xL x, mathri_f32xL y)`: the interval `[lo, hi]` lane by
 lane, as a vector of the `lo` and one of the `hi`. -/
 def fn2i (L : Nat) (f : Fn2I) (funs : Funs := #[]) : Except String (Printed × Funs) :=

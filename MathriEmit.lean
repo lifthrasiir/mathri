@@ -148,10 +148,12 @@ def progOf {Fn : Type} (F : Family Fn) (work : Bool) (m : Member F) : Except Str
            vcode := printVec k vfn, vtheorem, nvtheorem, nf }
 
 def printInFn : {Fn : Type} → InKind Fn → Fn → Code
+  | _, .f32, f => fun fs => fn1i { f with name := implName f.name } fs
   | _, .f32x2, f => fun fs => fn2i { f with name := implName f.name } fs
   | _, .f64x2, f => fun fs => fn2di { f with name := implName f.name } fs
 
 def printInVec : {Fn : Type} → InKind Fn → Fn → Nat → Code
+  | _, .f32, f, L => fun fs => Vec.fn1i L { f with name := implName f.name } fs
   | _, .f32x2, f, L => fun fs => Vec.fn2i L { f with name := implName f.name } fs
   | _, .f64x2, f, L => fun fs => Vec.fn2di L { f with name := implName f.name } fs
 
