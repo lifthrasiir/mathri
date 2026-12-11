@@ -399,14 +399,33 @@ LAYERS = [('mathri', None), ('mathri_ref', '-DMATHRI_VEC_REFERENCE'),
           ('mathri_nb', '-DMATHRI_VEC_NO_BUILTINS'), ('mathri_fb', '-DMATHRI_VEC_FALLBACK')]
 
 
+# The poles of the functions (tests/flags32.c, tests/flags_sample.c: POLE), and those whose zero
+# result from a nonzero first argument is an underflow (ZERO_UF).
+POLES = {'log': 1, 'log2': 1, 'atanh': 2, 'tanpi': 3}
+ZERO_UF = ('exp', 'exp2', 'atan2')
+
+
+def family(name):
+    """A function's family, either format: mathri_log2_p0 and mathri_log2f_cr -> log2."""
+    return name.removeprefix('mathri_').split('_')[0].removesuffix('f')
+
+
+def flag_defs(name):
+    """The definitions tests/flags_sample.c takes for a function."""
+    f = family(name)
+    return ([f'-DPOLE={POLES.get(f, 0)}'] + ['-DZERO_UF'] * (f in ZERO_UF) +
+            ['-DHYPOT'] * (f == 'hypot') + ['-DEXP2'] * (f == 'exp2'))
+
+
 def check2(c, bits, lanes, scripts):
     """The functions of two arguments of one format (manifest2.txt, bits 32 or 64): against MPFR on
     random and hard pairs, the SPMD versions against the scalar function on pairs (tests/vec2.c),
-    the rounding-mode guard, and the differential test (tests/DiffEval2.lean). An interval version
+    the rounding-mode guard, the exception flags (tests/flags_sample.c), and the differential test
+    (tests/DiffEval2.lean). An interval version
     (p = in) gets its own harness (lo = RD, hi = RU against MPFR) and -DMATHRI_TEST_IN elsewhere."""
     npairs = os.environ.get('NPAIRS') or '1000000'
     f64 = ['-DMATHRI_TEST_F64'] if bits == 64 else []
-    common_c = c.common(*scripts, 'tests/vec2.c', 'tests/rmode.c')
+    common_c = c.common(*scripts, 'tests/vec2.c', 'tests/rmode.c', 'tests/flags_sample.c')
     common_d = c.common(*scripts, 'tests/diff2.c', 'tests/DiffEval2.lean')
     rows = [r for r in c.manifest('manifest2.txt', 4)
             if r[1] == str(bits) and not (c.nofma and r[3] == 'fma')]
@@ -440,6 +459,14 @@ def check2(c, bits, lanes, scripts):
         c.link(f'rmode_{name}', '-frounding-math', '-DMATHRI_TEST_ARGS2', f64, ival, f'-DFN={c.impl(name)}',
                c.inc, 'tests/rmode.c', c.lib())
         c.run_exe(f'rmode_{name}', 65536)
+        # Exception flags (C's Annex F, all but inexact), on sampled pairs; not of an interval
+        # version, which is no C function.
+        if p != 'in':
+            c.link(f'flags2_{name}', '-DARGS2', *(['-DF64'] if bits == 64 else []),
+                   *flag_defs(name), f'-DFN={c.impl(name)}', c.inc, 'tests/flags_sample.c',
+                   c.lib(), '-lm')
+            say('flags: ', end='')
+            c.run_exe(f'flags2_{name}', 1000000)
         c.passed(name, 'c', k)
 
     if not diffs:

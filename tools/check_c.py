@@ -47,7 +47,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from checklib import Check, check2, fail, file_hash, say  # noqa: E402
+from checklib import POLES, Check, check2, fail, family, file_hash, say  # noqa: E402
 from reftab import fresh, header, table_dir  # noqa: E402
 
 LAYERS = [('mathri', None), ('mathri_ref', '-DMATHRI_VEC_REFERENCE'),
@@ -61,9 +61,6 @@ TEST_DEF = [('mathri_cosf', '-DMATHRI_TEST_COS'), ('mathri_tanf', '-DMATHRI_TEST
             ('mathri_asinhf', '-DMATHRI_TEST_ASINH'), ('mathri_acoshf', '-DMATHRI_TEST_ACOSH'),
             ('mathri_atanhf', '-DMATHRI_TEST_ATANH')]
 PIF = re.compile(r'mathri_(sin|cos|tan)pif_')
-# The poles of the binary32 functions (tests/flags32.c, POLE): log at ±0, atanh at ±1, tanpi at the
-# odd multiples of 1/2.
-POLES = [('mathri_logf', 1), ('mathri_log2f', 1), ('mathri_atanhf', 2), ('mathri_tanpif', 3)]
 
 
 def table_of(name):
@@ -155,9 +152,8 @@ def main():
         # Exception flags (C's Annex F, all but inexact): the scalar function on every word of its
         # domain (an interval version has none: it is not a C function).
         if not ival:
-            pole = next((k for pre, k in POLES if name.startswith(pre)), 0)
             c.link(f'flags_{name}', POSIX, f'-DFN={c.impl(name)}', f'-DREFTAB="{tab}"',
-                   f'-DPOLE={pole}', f'-DM={0 if M == "full" else M}', '-Itests', c.inc,
+                   f'-DPOLE={POLES.get(family(name), 0)}', f'-DM={0 if M == "full" else M}', '-Itests', c.inc,
                    'tests/flags32.c', c.lib(), '-lm', '-lpthread')
             say('flags: ', end='')
             c.run_exe(f'flags_{name}', c.ncpu)

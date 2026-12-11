@@ -7,7 +7,8 @@ tests/random_exp2_64.c; its log2 and log for mathri_log2_* and mathri_log_*, by
 tests/random_log2_64.c; its atan, asin and acos for mathri_atan_*, mathri_asin_* and
 mathri_acos_*, by tests/random_atan64.c; sinh, cosh, tanh, asinh, acosh and atanh for
 mathri_sinh_* … mathri_atanh_*, by tests/random_hyp64.c), its SPMD versions
-against it, the rounding-mode guard, and the differential test of the printer; every public name
+against it, the rounding-mode guard, the exception flags against C's Annex F on sampled inputs
+(tests/flags_sample.c), and the differential test of the printer; every public name
 against the program it runs (tests/exports.c, both formats); the functions of two binary64 arguments
 (manifest2.txt) as tools/check_c.py checks those of binary32 (tests/random_hypot.c for hypot,
 tests/random_atan2.c for atan2).
@@ -33,7 +34,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from checklib import Check, check2, file_hash, say  # noqa: E402
+from checklib import Check, check2, file_hash, flag_defs, say  # noqa: E402
 
 LAYERS = [('mathri', None), ('mathri_ref', '-DMATHRI_VEC_REFERENCE'),
           ('mathri_nb', '-DMATHRI_VEC_NO_BUILTINS'), ('mathri_fb', '-DMATHRI_VEC_FALLBACK')]
@@ -110,7 +111,8 @@ def main():
     macros = c.macros()
     lanes = [2] + [4] * ('define MATHRI_VEC256 ' in macros) + [8] * ('define MATHRI_VEC512 ' in macros)
     scripts = ['tools/check_c64.py', 'tools/checklib.py']
-    common_c = c.common(*scripts, 'tests/hard_sin64.c', 'tests/vec_sin64.c', 'tests/rmode.c')
+    common_c = c.common(*scripts, 'tests/hard_sin64.c', 'tests/vec_sin64.c', 'tests/rmode.c',
+                        'tests/flags_sample.c')
     common_d = c.common(*scripts, 'tests/diff_sin64.c', 'tests/DiffEval64.lean')
 
     def key64(name, p, req):
@@ -168,6 +170,11 @@ def main():
         c.link(f'rmode_{name}', '-frounding-math', '-DMATHRI_TEST_F64', f'-DFN={c.impl(name)}', c.inc,
                'tests/rmode.c', mathri_o)
         c.run_exe(f'rmode_{name}', 16384 if name.endswith('cr_acc') else 65536)
+        # Exception flags (C's Annex F, all but inexact), on sampled inputs.
+        c.link(f'flags64_{name}', '-DF64', *flag_defs(name), f'-DFN={c.impl(name)}', c.inc,
+               'tests/flags_sample.c', mathri_o, '-lm')
+        say('flags: ', end='')
+        c.run_exe(f'flags64_{name}', 1000000)
         c.passed(name, 'c64', key64(name, p, req))
 
     if not only:
