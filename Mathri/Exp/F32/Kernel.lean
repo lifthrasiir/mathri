@@ -43,7 +43,7 @@ theorem efKer_spec {E : EfWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il : ℚ}
     Fin64 (efKerF E x) ∧
       |val (efKerF E x) - Real.exp (F32.val x)| ≤ 13 / 2 ^ 55 * Real.exp (F32.val x) := by
   obtain ⟨k, hk1, hk2, hrf, hra, hrd, hbits⟩ := ef_red hI.red hx hlo hhi
-  obtain ⟨hf, hc⟩ := e2Core_spec hI.base (toNatBits_lt64 _) hk1 hk2 hbits hrf hra
+  obtain ⟨hf, hc⟩ := e2Core_spec hI.base (toNatBits_lt64 _) (by omega) hk2 hbits hrf hra
   refine ⟨hf, ?_⟩
   set y := val (efKerF E x)
   set r := val (extF x * f64w E.wIH - (extF x * f64w E.wIH + f64w wSH - f64w wSH) +

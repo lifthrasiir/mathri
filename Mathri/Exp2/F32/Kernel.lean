@@ -139,7 +139,7 @@ structure E2Inst (W : E2Words) (c1 c2 c3 c4 c5 : ℚ) : Prop where
 
 /-! ## The power of two -/
 
-theorem e2Scale_spec (e : ℤ) (he1 : -150 ≤ e) (he2 : e ≤ 130) :
+theorem e2Scale_spec (e : ℤ) (he1 : -160 ≤ e) (he2 : e ≤ 130) :
     Fin64 (ExecFloat.Binary.ofNatBits ((e + 1023).toNat * 2 ^ 52) : Binary64) ∧
       val (ExecFloat.Binary.ofNatBits ((e + 1023).toNat * 2 ^ 52) : Binary64) = 2 ^ e := by
   have hlt : (e + 1023).toNat * 2 ^ 52 < 2 ^ 64 := by omega
@@ -160,8 +160,8 @@ theorem e2Scale_spec (e : ℤ) (he1 : -150 ≤ e) (he2 : e ≤ 130) :
   field_simp
   norm_num
 
-/-- A grid value at least `1` times `2^e`, `e ≥ -150`, is on the grid. -/
-theorem onGrid_mul_pow {y : ℝ} (hy : OnGrid y) (h1 : 1 ≤ |y|) {e : ℤ} (he : -150 ≤ e) :
+/-- A grid value at least `1` times `2^e`, `e ≥ -160`, is on the grid. -/
+theorem onGrid_mul_pow {y : ℝ} (hy : OnGrid y) (h1 : 1 ≤ |y|) {e : ℤ} (he : -160 ≤ e) :
     OnGrid (y * 2 ^ e) := by
   obtain ⟨m, e', hy', hm, he'⟩ := hy
   have he'' : -52 ≤ e' := by
@@ -205,7 +205,7 @@ set_option maxHeartbeats 4000000 in
 /-- **The core** of the kernel: from a word `w` holding `k` (as the word of `SH + k/64`) and a
 finite `r` with `|r| ≤ 1/127`, the result is within `3·2^-53·2^(k/64 + r)` of `2^(k/64 + r)`. -/
 theorem e2Core_spec {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hI : E2Inst W c1 c2 c3 c4 c5)
-    {w : ℕ} (hw : w < 2 ^ 64) {k : ℤ} (hk1 : -9600 ≤ k) (hk2 : k ≤ 8320)
+    {w : ℕ} (hw : w < 2 ^ 64) {k : ℤ} (hk1 : -10240 ≤ k) (hk2 : k ≤ 8320)
     (hbits : (w : ℤ) % 4503599627370496 = 2251799813685248 + k)
     {r : Binary64} (hrf : Fin64 r) (hra : |val r| ≤ 1 / 127) :
     Fin64 (e2CoreF W (BitVec.ofNat 64 w) r) ∧
@@ -228,7 +228,7 @@ theorem e2Core_spec {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hI : E2Inst W c1 c2 c3
   -- te = t·2^e, exactly
   have h2e : (0 : ℝ) < 2 ^ e := zpow_pos (by norm_num) e
   have h2e1 : (2 : ℝ) ^ e ≤ 2 ^ (130 : ℤ) := zpow_le_zpow_right₀ (by norm_num) he2
-  have h2e0 : (2 : ℝ) ^ (-150 : ℤ) ≤ 2 ^ e := zpow_le_zpow_right₀ (by norm_num) he1
+  have h2e0 : (2 : ℝ) ^ (-160 : ℤ) ≤ 2 ^ e := zpow_le_zpow_right₀ (by norm_num) he1
   set sc : Binary64 := ExecFloat.Binary.ofNatBits ((e + 1023).toNat * 2 ^ 52) with hscd
   have htef : Fin64 (t * sc) := mul_fin htf hscf (by
     rw [hscv, abs_mul, abs_of_pos h2e, abs_of_pos (by linarith)]
@@ -245,8 +245,8 @@ theorem e2Core_spec {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hI : E2Inst W c1 c2 c3
     rw [hAd]
     calc v * 2 ^ e ≤ 2 * 2 ^ (130 : ℤ) := mul_le_mul ht2.le h2e1 h2e.le (by norm_num)
       _ = 2 ^ (131 : ℤ) := by norm_num
-  have hA2 : 2 ^ (-150 : ℤ) ≤ A := by
-    rw [hAd]; calc (2 : ℝ) ^ (-150 : ℤ) = 1 * 2 ^ (-150 : ℤ) := by ring
+  have hA2 : 2 ^ (-160 : ℤ) ≤ A := by
+    rw [hAd]; calc (2 : ℝ) ^ (-160 : ℤ) = 1 * 2 ^ (-160 : ℤ) := by ring
       _ ≤ v * 2 ^ e := mul_le_mul ht1 h2e0 (by positivity) (by linarith)
   -- the polynomial
   obtain ⟨hc1, hc2, hc3, hc4, hc5⟩ := hI.bnd
@@ -326,8 +326,8 @@ theorem e2Core_spec {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hI : E2Inst W c1 c2 c3
       u * |A + val (t * sc * q)| + η := by
     rw [add_val hyf, htev]; exact roundAt_err _
   have hη : η ≤ A / 2 ^ 200 := by
-    have : (2 : ℝ) ^ (-1075 : ℤ) ≤ 2 ^ (-150 : ℤ) / 2 ^ 200 := by norm_num
-    have h2 : (2 : ℝ) ^ (-150 : ℤ) / 2 ^ 200 ≤ A / 2 ^ 200 := by gcongr
+    have : (2 : ℝ) ^ (-1075 : ℤ) ≤ 2 ^ (-160 : ℤ) / 2 ^ 200 := by norm_num
+    have h2 : (2 : ℝ) ^ (-160 : ℤ) / 2 ^ 200 ≤ A / 2 ^ 200 := by gcongr
     exact this.trans h2
   have hfin := e2Final_real hA0 hη hQ hq (by norm_num) etq ey
   -- against 2^x
@@ -360,7 +360,7 @@ theorem e2Ker_spec {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hI : E2Inst W c1 c2 c3 
   have hX : F32.val x = (k : ℝ) / 64 + val (extF x - (extF x + f64w wSH - f64w wSH)) := by
     rw [hrv]; ring
   rw [hX]
-  exact e2Core_spec hI (toNatBits_lt64 _) hk1 (hk2.trans (by norm_num)) hbits hrf
+  exact e2Core_spec hI (toNatBits_lt64 _) (by omega) (hk2.trans (by norm_num)) hbits hrf
     (by rw [hrv]; exact hkX.trans (by norm_num))
 
 end Mathri.Exp2

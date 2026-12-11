@@ -160,9 +160,9 @@ theorem e2_red {x : Binary32} (hx : F32.Fin32 x) (hlo : -150 < F32.val x)
   rw [hbits]; ring
 
 /-- The index and the power of two read off the word `w` of `s`: `k = 64·e + j`. -/
-theorem e2_bits (w : ℕ) (hw : w < 2 ^ 64) (k : ℤ) (hk1 : -9600 ≤ k) (hk2 : k ≤ 8320)
+theorem e2_bits (w : ℕ) (hw : w < 2 ^ 64) (k : ℤ) (hk1 : -10240 ≤ k) (hk2 : k ≤ 8320)
     (hmod : (w : ℤ) % 4503599627370496 = 2251799813685248 + k) :
-    ∃ e : ℤ, k = 64 * e + (w % 64 : ℕ) ∧ -150 ≤ e ∧ e ≤ 130 ∧
+    ∃ e : ℤ, k = 64 * e + (w % 64 : ℕ) ∧ -160 ≤ e ∧ e ≤ 130 ∧
       ((((BitVec.ofNat 64 w) >>> 6) <<< 52) + wBias).toNat = (e + 1023).toNat * 2 ^ 52 ∧
       ((BitVec.ofNat 64 w).setWidth 32).toNat % 64 = w % 64 := by
   have ha : (((BitVec.ofNat 64 w) >>> 6) <<< 52).toNat = (w / 64 % 4096) * 2 ^ 52 := by
@@ -177,7 +177,7 @@ theorem e2_bits (w : ℕ) (hw : w < 2 ^ 64) (k : ℤ) (hk1 : -9600 ≤ k) (hk2 :
     rw [BitVec.toNat_setWidth, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hw,
       Nat.mod_mod_of_dvd _ (by norm_num : 64 ∣ 2 ^ 32)]
   have h := (show k = 64 * ((k - (w % 64 : ℕ)) / 64) + (w % 64 : ℕ) ∧
-      -150 ≤ (k - (w % 64 : ℕ)) / 64 ∧ (k - (w % 64 : ℕ)) / 64 ≤ 130 ∧
+      -160 ≤ (k - (w % 64 : ℕ)) / 64 ∧ (k - (w % 64 : ℕ)) / 64 ≤ 130 ∧
       (w / 64 % 4096 + 1023) % 4096 = ((k - (w % 64 : ℕ)) / 64 + 1023).toNat by omega)
   exact ⟨_, h.1, h.2.1, h.2.2.1, by rw [hb, h.2.2.2], hj⟩
 
