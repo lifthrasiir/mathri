@@ -15,6 +15,13 @@
  *
  *   cc -O2 -o tmd_exp2f tools/tmd_exp2f.c -lmpfr -lgmp -lpthread
  *   ./tmd_exp2f | diff - <(sed -n '/^-- BEGIN exp2fHard/,/^-- END exp2fHard/p' Mathri/Exp2/F32/CR/TMD.lean)
+ *
+ * With the argument `in` it decides instead the punctured fact behind `mathri_exp2f_in`
+ * (`Mathri.TMD.exp2f_in_tmd`, tools/tmd_in.h): x is listed in `exp2fInHard` with the words of
+ * RD(2^x) and RU(2^x) exactly when some binary32 other than 2^x lies within b of 2^x, for
+ * |x| ≥ 2^-24 (below, 2^x is within b of 1, and `mathri_exp2f_in` takes its own path):
+ *
+ *   ./tmd_exp2f in | diff - <(sed -n '/^-- BEGIN exp2fInHard/,/^-- END exp2fInHard/p' Mathri/Exp2/F32/IN/TMD.lean)
  */
 #include <mpfr.h>
 #include <pthread.h>
@@ -22,6 +29,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "tmd_in.h"
 
 #define NT 16
 #define MAXE 4096
@@ -32,7 +40,9 @@
 #define CHUNK (1u << 16)
 #define NCHUNK ((PHI + CHUNK - 1) / CHUNK + (NHI - NLO + CHUNK - 1) / CHUNK)
 
-typedef struct { uint32_t x, y; } entry;
+typedef struct { uint32_t x, y, z; } entry;
+
+static int in_mode = 0;
 
 static uint32_t next_chunk = 0;
 static pthread_mutex_t mu = PTHREAD_MUTEX_INITIALIZER;
@@ -43,8 +53,8 @@ static uint32_t f2u(float f) { uint32_t u; memcpy(&u, &f, 4); return u; }
 
 static void *run(void *arg) {
   (void)arg;
-  mpfr_t x, lo, hi, b;
-  mpfr_inits2(128, x, lo, hi, b, (mpfr_ptr)0);
+  mpfr_t x, lo, hi, b, t;
+  mpfr_inits2(128, x, lo, hi, b, t, (mpfr_ptr)0);
   for (;;) {
     pthread_mutex_lock(&mu);
     uint32_t ci = next_chunk++;
@@ -57,6 +67,21 @@ static void *run(void *arg) {
     for (uint32_t u = c; u < e; u++) {
       float xf; memcpy(&xf, &u, 4);
       mpfr_set_flt(x, xf, MPFR_RNDN); /* exact */
+      if (in_mode) {
+        if ((u & 0x7fffffffu) < 0x33800000u) continue; /* |x| < 2^-24 */
+        int ex = mpfr_exp2(lo, x, MPFR_RNDD) == 0;
+        if (ex) mpfr_set(hi, lo, MPFR_RNDN); else mpfr_exp2(hi, x, MPFR_RNDU);
+        mpfr_mul_ui(b, hi, 3, MPFR_RNDU);
+        mpfr_mul_2si(b, b, -53, MPFR_RNDU);
+        uint32_t rd, ru;
+        if (in_hard(lo, hi, ex, b, t, u, &rd, &ru)) {
+          pthread_mutex_lock(&mu);
+          if (nfound >= MAXE) { fprintf(stderr, "too many\n"); exit(1); }
+          found[nfound].x = u; found[nfound].y = rd; found[nfound].z = ru; nfound++;
+          pthread_mutex_unlock(&mu);
+        }
+        continue;
+      }
       mpfr_exp2(lo, x, MPFR_RNDD);
       mpfr_exp2(hi, x, MPFR_RNDU);
       /* b = 3·2^-53·hi, rounded up */
@@ -81,7 +106,7 @@ static void *run(void *arg) {
       }
     }
   }
-  mpfr_clears(x, lo, hi, b, (mpfr_ptr)0);
+  mpfr_clears(x, lo, hi, b, t, (mpfr_ptr)0);
   mpfr_free_cache();
   return NULL;
 }
@@ -91,14 +116,20 @@ static int cmp(const void *a, const void *b) {
   return (p > q) - (p < q);
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+  in_mode = argc > 1 && strcmp(argv[1], "in") == 0;
   pthread_t th[NT];
   for (int i = 0; i < NT; i++) pthread_create(&th[i], 0, run, 0);
   for (int i = 0; i < NT; i++) pthread_join(th[i], 0);
   qsort(found, nfound, sizeof found[0], cmp);
-  printf("-- BEGIN exp2fHard\n");
-  for (int i = 0; i < nfound; i++)
-    printf("  (0x%08x, 0x%08x)%s\n", found[i].x, found[i].y, i + 1 < nfound ? "," : "");
-  printf("-- END exp2fHard\n");
+  const char *list = in_mode ? "exp2fInHard" : "exp2fHard";
+  printf("-- BEGIN %s\n", list);
+  for (int i = 0; i < nfound; i++) {
+    if (in_mode)
+      printf("  (0x%08x, 0x%08x, 0x%08x)%s\n", found[i].x, found[i].y, found[i].z, i + 1 < nfound ? "," : "");
+    else
+      printf("  (0x%08x, 0x%08x)%s\n", found[i].x, found[i].y, i + 1 < nfound ? "," : "");
+  }
+  printf("-- END %s\n", list);
   return 0;
 }

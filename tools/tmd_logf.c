@@ -16,6 +16,12 @@
  *
  *   cc -O2 -o tmd_logf tools/tmd_logf.c -lmpfr -lgmp -lpthread
  *   ./tmd_logf | diff - <(sed -n '/^-- BEGIN logfHard/,/^-- END logfHard/p' Mathri/Log/F32/CR/TMD.lean)
+ *
+ * With the argument `in` it decides instead the punctured fact behind `mathri_logf_in`
+ * (`Mathri.TMD.logf_in_tmd`, tools/tmd_in.h): x is listed in `logfInHard` with the words of
+ * RD(log x) and RU(log x) exactly when some binary32 other than log x lies within b of log x:
+ *
+ *   ./tmd_logf in | diff - <(sed -n '/^-- BEGIN logfInHard/,/^-- END logfInHard/p' Mathri/Log/F32/IN/TMD.lean)
  */
 #include <mpfr.h>
 #include <pthread.h>
@@ -23,6 +29,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "tmd_in.h"
 
 #define NT 16
 #define MAXE 4096
@@ -30,7 +37,9 @@
 #define CHUNK (1u << 16)
 #define NCHUNK (PHI / CHUNK)
 
-typedef struct { uint32_t x, y; } entry;
+typedef struct { uint32_t x, y, z; } entry;
+
+static int in_mode = 0;
 
 static uint32_t next_chunk = 0;
 static pthread_mutex_t mu = PTHREAD_MUTEX_INITIALIZER;
@@ -63,6 +72,16 @@ static void *run(void *arg) {
       int near = mpfr_cmp_d(t, 0x1p-5) < 0;
       mpfr_mul_ui(b, b, near ? 9 : 4, MPFR_RNDU);
       mpfr_mul_2si(b, b, -53, MPFR_RNDU);
+      if (in_mode) {
+        uint32_t rd, ru;
+        if (in_hard(lo, hi, mpfr_equal_p(lo, hi), b, t, u, &rd, &ru)) {
+          pthread_mutex_lock(&mu);
+          if (nfound >= MAXE) { fprintf(stderr, "too many\n"); exit(1); }
+          found[nfound].x = u; found[nfound].y = rd; found[nfound].z = ru; nfound++;
+          pthread_mutex_unlock(&mu);
+        }
+        continue;
+      }
       mpfr_sub(t, lo, b, MPFR_RNDD);
       mpfr_add(b, hi, b, MPFR_RNDU);
       /* mpfr_get_flt rounds correctly to binary32; compare values, not words: at x = 1 the ends
@@ -90,14 +109,20 @@ static int cmp(const void *a, const void *b) {
   return (p > q) - (p < q);
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+  in_mode = argc > 1 && strcmp(argv[1], "in") == 0;
   pthread_t th[NT];
   for (int i = 0; i < NT; i++) pthread_create(&th[i], 0, run, 0);
   for (int i = 0; i < NT; i++) pthread_join(th[i], 0);
   qsort(found, nfound, sizeof found[0], cmp);
-  printf("-- BEGIN logfHard\n");
-  for (int i = 0; i < nfound; i++)
-    printf("  (0x%08x, 0x%08x)%s\n", found[i].x, found[i].y, i + 1 < nfound ? "," : "");
-  printf("-- END logfHard\n");
+  const char *list = in_mode ? "logfInHard" : "logfHard";
+  printf("-- BEGIN %s\n", list);
+  for (int i = 0; i < nfound; i++) {
+    if (in_mode)
+      printf("  (0x%08x, 0x%08x, 0x%08x)%s\n", found[i].x, found[i].y, found[i].z, i + 1 < nfound ? "," : "");
+    else
+      printf("  (0x%08x, 0x%08x)%s\n", found[i].x, found[i].y, i + 1 < nfound ? "," : "");
+  }
+  printf("-- END %s\n", list);
   return 0;
 }
