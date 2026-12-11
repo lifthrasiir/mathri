@@ -246,11 +246,12 @@ theorem sepRow_sound (hW : 1 ≤ W) {pt : Bool} {s n lo hi mg B : Nat} {f g m : 
       (fun k hk => by have := hm k hk; omega) (fun k hk => by have := hf k hk; omega)
       (fun k hk => by have := hg k hk; have := hm k hk; omega) hfl hk hks⟩
 
-/-- What one block's check says about lane `j`. -/
+/-- What one block's check says about lane `j`: it is separated against the grid of each binade
+`[2^(P+dd-1), 2^(P+dd))` that it meets. -/
 structure LaneOK (pt : Bool) (P E lo hi mg : Nat) : Prop where
   lo_ge : 2 ^ (P - 1) ≤ lo
   hi_lt : hi < 2 ^ (P + 2)
-  sep1 : SepG pt (gridS P E 1) lo hi mg
+  sep1 : lo < 2 ^ (P + 1) → SepG pt (gridS P E 1) lo hi mg
   sep0 : lo < 2 ^ P → SepG pt (gridS P E 0) lo hi mg
   sep2 : 2 ^ (P + 1) ≤ hi → SepG pt (gridS P E 2) lo hi mg
 
@@ -298,7 +299,7 @@ theorem blockOK_sound {C : SCfg} (hW1 : 2 * (C.P + 2) + 1 ≤ C.W) (hP : 26 ≤ 
     exact this
   have sep := fun {s : Nat} (hs : s ≤ C.P + 1) (hr : sepRow C.W C.pt s n _ _ _ ks = true) =>
     sepRow_sound hW (by omega) (B := B) (by omega) (by omega) (by omega) rl rh rm hlo' hhi' hr hj hks
-  refine ⟨le_trans ha1 hge, hhi' j hj, sep (gridS_le _ _ _ (by decide) hP) hs1,
+  refine ⟨le_trans ha1 hge, hhi' j hj, fun _ => sep (gridS_le _ _ _ (by decide) hP) hs1,
     fun h0 => ?_, fun h2 => ?_⟩
   · rcases hs0 with h | h
     · omega

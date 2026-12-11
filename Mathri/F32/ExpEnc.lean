@@ -71,6 +71,12 @@ def expListOK (P : ℕ) (n : ℕ) : List ℕ → List ℕ → Bool
   | [], [] => true
   | _, _ => false
 
+/-- `expOK` for the list of `e^(-2^i·n·2^-48)`, `i = 0, 1, …`. -/
+def expNListOK (P : ℕ) (n : ℕ) : List ℕ → List ℕ → Bool
+  | c :: cs, d :: ds => expOK P true n 0 0 c d && expNListOK P (2 * n) cs ds
+  | [], [] => true
+  | _, _ => false
+
 /-! ## Base 2 -/
 
 /-- `2^176·2^(2^-48)` lies in `[exp2BaseLo, exp2BaseLo + 2]` (`exp2Base_ok`). -/

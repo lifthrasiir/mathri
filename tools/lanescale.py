@@ -88,7 +88,7 @@ def enc(q, sh=0):
     """Outward bounds of 2^P e^q 2^sh."""
     v = q.exp() * Decimal(2) ** (P + sh)
     f = int(v.to_integral_value(rounding="ROUND_FLOOR"))
-    return f - 1, f + 2
+    return max(f - 1, 0), f + 2
 
 
 def constants(h, q0):

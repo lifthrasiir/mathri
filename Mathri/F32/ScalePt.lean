@@ -121,7 +121,9 @@ theorem far_of_lane {P E lo hi mg : ℕ} (hok : LaneOK true P E lo hi mg) (hP : 
     have : (lo : ℝ) < 2 ^ P := lt_of_le_of_lt hlo h
     exact_mod_cast this
   rcases lt_or_ge y (2 ^ (P + 1)) with h' | h'
-  · exact go 1 (by simpa using h) h' hok.sep1
+  · refine go 1 (by simpa using h) h' (hok.sep1 ?_)
+    have : (lo : ℝ) < 2 ^ (P + 1) := lt_of_le_of_lt hlo h'
+    exact_mod_cast this
   · refine go 2 (by rwa [show P + 2 - 1 = P + 1 by omega]) hyh (hok.sep2 ?_)
     have : (2 : ℝ) ^ (P + 1) ≤ hi := h'.trans hhi
     exact_mod_cast this

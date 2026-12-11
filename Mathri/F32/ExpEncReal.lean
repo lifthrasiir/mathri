@@ -264,6 +264,30 @@ theorem expListOK_sound {P : ℕ} : ∀ (n : ℕ) (cs ds : List ℕ), expListOK 
   | _, [], _ :: _, h => by simp [expListOK] at h
   | _, _ :: _, [], h => by simp [expListOK] at h
 
+theorem expNListOK_sound {P : ℕ} : ∀ (n : ℕ) (cs ds : List ℕ), expNListOK P n cs ds = true →
+    cs.length = ds.length ∧ ∀ i (h : i < cs.length) (h' : i < ds.length),
+      (cs[i] : ℝ) ≤ 2 ^ P * Real.exp (-(n / 2 ^ 48)) ^ 2 ^ i ∧
+      2 ^ P * Real.exp (-(n / 2 ^ 48)) ^ 2 ^ i ≤ (ds[i] : ℝ)
+  | n, c :: cs, d :: ds, h => by
+    simp only [expNListOK, Bool.and_eq_true] at h
+    obtain ⟨he, hr⟩ := h
+    obtain ⟨hl, hrest⟩ := expNListOK_sound (2 * n) cs ds hr
+    refine ⟨by simp [hl], fun i h h' => ?_⟩
+    cases i with
+    | zero =>
+      have := expOK_sound he
+      simpa [expArg] using this
+    | succ i =>
+      simp only [List.getElem_cons_succ]
+      have := hrest i (by simpa using h) (by simpa using h')
+      have e : Real.exp (-((2 * n : ℕ) / 2 ^ 48)) ^ 2 ^ i =
+          Real.exp (-(n / 2 ^ 48)) ^ 2 ^ (i + 1) := by
+        rw [← Real.exp_nat_mul, ← Real.exp_nat_mul]; congr 1; push_cast; ring
+      rwa [e] at this
+  | _, [], [], _ => ⟨rfl, fun i h => absurd h (by simp)⟩
+  | _, [], _ :: _, h => by simp [expNListOK] at h
+  | _, _ :: _, [], h => by simp [expNListOK] at h
+
 
 /-! ## Base 2 -/
 
