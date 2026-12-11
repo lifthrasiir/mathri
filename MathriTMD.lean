@@ -18,6 +18,8 @@ import Mathri.Log.F32.CR.TMDProof
 import Mathri.Log.F32.Inst
 import Mathri.Log2.F32.CR.TMDProof
 import Mathri.Log2.F32.Inst
+import Mathri.Sinh.F32.CR.TMDProof
+import Mathri.Sinh.F32.Inst
 
 namespace MathriTMD
 
@@ -56,5 +58,24 @@ theorem log2f_cr : Mathri.Log2.Log2Spec32CR
     (Mathri.Log2.l2Fn Mathri.Log2.F32.Inst.W Mathri.Log2.F32.Inst.ex "mathri_log2f_cr").run :=
   Mathri.Log2.l2Fn_cr Mathri.Log2.F32.Inst.inst Mathri.Log2.F32.Inst.ex _
     Mathri.Log2.F32.Inst.ex_ok log2f_tmd Mathri.Log2.F32.Inst.hard_ok
+
+/-- `Mathri.TMD.sinhf_tmd`, proved (`Mathri.Sinh.F32.CR.TMDProof`). -/
+theorem sinhf_tmd : type_of% Mathri.TMD.sinhf_tmd := Mathri.TMD.sinhf_tmd_proved
+
+/-- `mathri_sinhf_cr` is correctly rounded, with no axiom beyond Lean's. -/
+theorem sinhf_cr : Mathri.Sinh.SinhSpec32CR
+    (Mathri.Sinh.sinhfFn Mathri.Sinh.F32.Inst.S (Mathri.Atan.exOf Mathri.TMD.sinhfHard)
+      "mathri_sinhf_cr").run :=
+  Mathri.Sinh.sinhfFn_cr Mathri.Sinh.F32.Inst.inst _ Mathri.Sinh.F32.Inst.sinhf_hard sinhf_tmd
+    Mathri.Sinh.F32.Inst.sinhf_zero
+
+/-- `Mathri.TMD.coshf_tmd`, proved (`Mathri.Sinh.F32.CR.TMDProof`). -/
+theorem coshf_tmd : type_of% Mathri.TMD.coshf_tmd := Mathri.TMD.coshf_tmd_proved
+
+/-- `mathri_coshf_cr` is correctly rounded, with no axiom beyond Lean's. -/
+theorem coshf_cr : Mathri.Sinh.CoshSpec32CR
+    (Mathri.Sinh.coshfFn Mathri.Sinh.F32.Inst.S (Mathri.Atan.exOf Mathri.TMD.coshfHard)
+      "mathri_coshf_cr").run :=
+  Mathri.Sinh.coshfFn_cr Mathri.Sinh.F32.Inst.inst.exp _ Mathri.Sinh.F32.Inst.coshf_hard coshf_tmd
 
 end MathriTMD

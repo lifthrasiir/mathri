@@ -81,10 +81,14 @@ def tanhfHard : List (Nat × Nat) := [
 -- END tanhfHard
 ]
 
-/-- **The axiom of `sinhf`**, decided by `tools/tmd_sinhf.c sinh`: the words `0 … 0x42b2d4fc`. -/
+/-- **The axiom of `sinhf`**, decided by `tools/tmd_sinhf.c sinh`: the words `0 … 0x42b2d4fc`. Its
+statement is also proved, in the kernel, by `Mathri.TMD.sinhf_tmd_proved`
+(`Mathri.Sinh.F32.CR.TMDProof`, in the optional target `MathriTMD`). -/
 axiom sinhf_tmd : HypTMD 28 Real.sinh (· < 0x42b2d4fd) sinhfHard
 
-/-- **The axiom of `coshf`**, decided by `tools/tmd_sinhf.c cosh`: the words `0 … 0x42b2d4fc`. -/
+/-- **The axiom of `coshf`**, decided by `tools/tmd_sinhf.c cosh`: the words `0 … 0x42b2d4fc`. Its
+statement is also proved, in the kernel, by `Mathri.TMD.coshf_tmd_proved`
+(`Mathri.Sinh.F32.CR.TMDProof`, in the optional target `MathriTMD`). -/
 axiom coshf_tmd : HypTMD 6 Real.cosh (· < 0x42b2d4fd) coshfHard
 
 /-- **The axiom of `tanhf`**, decided by `tools/tmd_sinhf.c tanh`: the words `0 … 0x411fffff`. -/
