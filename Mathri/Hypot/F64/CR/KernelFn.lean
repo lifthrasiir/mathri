@@ -34,8 +34,12 @@ def rhoIR {Γ : List Ty} : Bool → Exp Γ .f64 → Exp Γ .f64 → Exp Γ .f64
   | false, a, r => .fma64 a a (.neg64 r)
   | true, a, r => .add64 (.sub64 (.mul64 a a) r) (dkCall a (.mul64 a a))
 
-/-- The kernel, in a context `[Y, X, …]`. -/
-def hkIR (nf : Bool) {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) .f64 :=
+/-- The context after the steps of the kernel: `[hi, lo, eps, tl, th, e, r, Q, P, Y, X, …]`. -/
+abbrev PreCtx (Γ : List Ty) : List Ty :=
+  .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: .f64 :: Γ
+
+/-- The steps of the kernel up to its two ends, in a context `[Y, X, …]`, then `k`. -/
+def hkPre (nf : Bool) {Γ : List Ty} {t : Ty} (k : Exp (PreCtx Γ) t) : Exp (.f64 :: .f64 :: Γ) t :=
   -- [Y, X]; P: [P, Y, X]
   .let_ (.mul64 (v# 1) (v# 1))
   -- Q: [Q, P, Y, X]
@@ -59,12 +63,19 @@ def hkIR (nf : Bool) {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) .f64 :=
   -- hi: [hi, lo, eps, tl, th, e, r, Q, P, Y, X]
   (.let_ (.add64 (v# 3)
       (.add64 (v# 2) (v# 1)))
-    (.ite (.lt64 (v# 1) (v# 0))
-      (.call (ps := [.f64, .f64, .f64, .f64]) "hypot_hard" .cold hardIR
-        (.tcons (v# 10)
-          (.tcons (v# 9)
-            (.tcons (v# 1) (.tcons (v# 0) .tnil)))))
-      (v# 1))))))))))
+    k))))))))
+
+/-- The rounding of the kernel from its two ends. -/
+def hkTail {Γ : List Ty} : Exp (PreCtx Γ) .f64 :=
+  .ite (.lt64 (v# 1) (v# 0))
+    (.call (ps := [.f64, .f64, .f64, .f64]) "hypot_hard" .cold hardIR
+      (.tcons (v# 10)
+        (.tcons (v# 9)
+          (.tcons (v# 1) (.tcons (v# 0) .tnil)))))
+    (v# 1)
+
+/-- The kernel, in a context `[Y, X, …]`. -/
+def hkIR (nf : Bool) {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) .f64 := hkPre nf hkTail
 
 /-- The kernel at `X`, `Y`, inline: its FMAs belong to the program that uses it. -/
 def hkCall (nf : Bool) {Γ : List Ty} (X Y : Exp Γ .f64) : Exp Γ .f64 :=
@@ -79,34 +90,27 @@ theorem dkCall_eval {Γ : List Ty} (a p : Exp Γ .f64) (ρ : Env Γ)
   rfl
 
 set_option maxRecDepth 100000 in
-theorem hkIR_eval_fma {Γ : List Ty} (X Y : Binary64) (ρ : Env Γ) :
-    (hkIR false).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons Y (.cons X ρ)) =
-      hkF false X Y := by
-  simp only [hkIR, hkF, rLo, rHi, rTh, rTl, rEps, sqR, sqE, sqEW, sqErrIR, sqErr, rhoIR, rhoF,
-    Exp.evalP, Env.get, Env.pushT]
-  split <;> split
-  · exact hardIR_eval _ _ _ _
-  · next h1 h2 => exact absurd h1 h2
-  · next h1 h2 => exact absurd h2 h1
-  · rfl
-
-set_option maxRecDepth 100000 in
-theorem hkIR_eval_nofma {Γ : List Ty} (X Y : Binary64) (ρ : Env Γ) :
-    (hkIR true).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons Y (.cons X ρ)) =
-      hkF true X Y := by
-  simp only [hkIR, hkF, rLo, rHi, rTh, rTl, rEps, sqR, sqE, sqEW, sqErrIR, sqErr, rhoIR, rhoF,
-    dkCall_eval, Exp.evalP, Env.get, Env.pushT]
-  split <;> split
-  · exact hardIR_eval _ _ _ _
-  · next h1 h2 => exact absurd h1 h2
-  · next h1 h2 => exact absurd h2 h1
-  · rfl
+/-- The steps of the kernel leave `rHi`, `rLo`, `rEps`, `rTl` and `rTh` at the top. -/
+theorem hkPre_eval (nf : Bool) {Γ : List Ty} {t : Ty} (k : Exp (PreCtx Γ) t) (X Y : Binary64)
+    (ρ : Env Γ) :
+    (hkPre nf k).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons Y (.cons X ρ)) =
+      k.evalP (fun w => ExecFloat.Binary.ofNatBits w)
+        (.cons (rHi nf X Y) (.cons (rLo nf X Y) (.cons (rEps X Y) (.cons (rTl nf X Y)
+          (.cons (rTh X Y) (.cons (sqE nf X Y) (.cons (sqR X Y) (.cons (Y * Y) (.cons (X * X)
+            (.cons Y (.cons X ρ))))))))))) := by
+  cases nf
+  · simp only [hkPre, rLo, rHi, rTh, rTl, rEps, sqR, sqE, sqEW, sqErrIR, sqErr, rhoIR, rhoF,
+      Exp.evalP, Env.get]
+  · simp only [hkPre, rLo, rHi, rTh, rTl, rEps, sqR, sqE, sqEW, sqErrIR, sqErr, rhoIR, rhoF,
+      dkCall_eval, Exp.evalP, Env.get]
 
 theorem hkIR_eval (nf : Bool) {Γ : List Ty} (X Y : Binary64) (ρ : Env Γ) :
     (hkIR nf).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons Y (.cons X ρ)) = hkF nf X Y := by
-  cases nf
-  · exact hkIR_eval_fma X Y ρ
-  · exact hkIR_eval_nofma X Y ρ
+  rw [hkIR, hkPre_eval]
+  simp only [hkTail, hkF, Exp.evalP, Env.get, Env.pushT]
+  split
+  · exact hardIR_eval _ _ _ _
+  · rfl
 
 theorem hkCall_eval (nf : Bool) {Γ : List Ty} (X Y : Exp Γ .f64) (ρ : Env Γ) :
     (hkCall nf X Y).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ =

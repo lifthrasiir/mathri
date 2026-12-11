@@ -6,7 +6,9 @@ included) `xi`, `yi`, `ci`, the midpoint `m = c + ulp(c)/2` satisfies
     X² + Y² - m² = D·2^(2fy - 2152),   D = (4xi² - ((2ci + 1)·2^(fc-fx))²)·4^(fx-fy) + 4yi²
 
 (`d_real`). The kernel computes `D` modulo `2^64` from the words (`hardD`, `hardD_eq`); when
-`|D| < 2^63` its zero test and sign test read off `D` (`dsign`).
+`|D| < 2^63` its zero test and sign test read off `D` (`dsign`). With `2ci + k` for `2ci + 1`, the
+same holds for `c + k·ulp(c)/2` (`hardDk`, `d_realk`): the interval version takes `k = 0`, `c`
+itself.
 -/
 import Mathri.F64.Scale
 
@@ -20,13 +22,16 @@ def sigW (w : BitVec 64) : BitVec 64 := (w &&& 0x000fffffffffffff#64) + 0x001000
 /-- `4^i`, `i < 32`. -/
 def T4 : List (BitVec 64) := (List.range 32).map fun i => BitVec.ofNat 64 (4 ^ i)
 
-/-- `D` modulo `2^64`, from the words of `X`, `Y` and `c`. -/
-def hardD (wX wY wc : BitVec 64) : BitVec 64 :=
+/-- `D` modulo `2^64` at `c + k·ulp(c)/2`, from the words of `X`, `Y` and `c`. -/
+def hardDk (k wX wY wc : BitVec 64) : BitVec 64 :=
   (4#64 * sigW wX * sigW wX -
-      (sigW wc + sigW wc + 1#64) * ((wc >>> 52) - (wX >>> 52) + 1#64) *
-        ((sigW wc + sigW wc + 1#64) * ((wc >>> 52) - (wX >>> 52) + 1#64))) *
+      (sigW wc + sigW wc + k) * ((wc >>> 52) - (wX >>> 52) + 1#64) *
+        ((sigW wc + sigW wc + k) * ((wc >>> 52) - (wX >>> 52) + 1#64))) *
     T4.getD ((((wX >>> 52) - (wY >>> 52)).setWidth 32).toNat % T4.length) 0 +
   4#64 * sigW wY * sigW wY
+
+/-- `D` modulo `2^64` at the midpoint. -/
+def hardD (wX wY wc : BitVec 64) : BitVec 64 := hardDk 1#64 wX wY wc
 
 theorem sigW_toNat (w : ℕ) (hw : w < 2 ^ 64) :
     (sigW (BitVec.ofNat 64 w)).toNat = w % 2 ^ 52 + 2 ^ 52 := by
@@ -44,11 +49,11 @@ theorem t4_get {i : ℕ} (hi : i < 32) : T4.getD i 0 = BitVec.ofNat 64 (4 ^ i) :
   simp [T4, List.getD_eq_getElem?_getD, hi]
 
 /-- **The words compute `D` modulo `2^64`.** -/
-theorem hardD_eq {wX wY wc : BitVec 64} {fx fy fc xi yi ci : ℕ}
+theorem hardDk_eq {k wX wY wc : BitVec 64} {kk fx fy fc xi yi ci : ℕ} (hk : k.toNat = kk)
     (hx : (sigW wX).toNat = xi) (hy : (sigW wY).toNat = yi) (hc : (sigW wc).toNat = ci)
     (gx : (wX >>> 52).toNat = fx) (gy : (wY >>> 52).toNat = fy) (gc : (wc >>> 52).toNat = fc)
     (hyx : fy ≤ fx) (hde : fx - fy < 32) (hxc : fx ≤ fc) :
-    hardD wX wY wc = ((((4 * (xi : ℤ) ^ 2 - ((2 * ci + 1) * ((fc - fx : ℕ) + 1)) ^ 2) *
+    hardDk k wX wY wc = ((((4 * (xi : ℤ) ^ 2 - ((2 * ci + kk) * ((fc - fx : ℕ) + 1)) ^ 2) *
       4 ^ (fx - fy) + 4 * (yi : ℤ) ^ 2 : ℤ)) : BitVec 64) := by
   have cast_of : ∀ (b : BitVec 64) (n : ℕ), b.toNat = n → b = ((n : ℤ) : BitVec 64) := by
     intro b n h
@@ -61,6 +66,7 @@ theorem hardD_eq {wX wY wc : BitVec 64} {fx fy fc xi yi ci : ℕ}
   have e1 := cast_of _ _ hx
   have e2 := cast_of _ _ hy
   have e3 := cast_of _ _ hc
+  have e0 := cast_of _ _ hk
   have e4 : (wc >>> 52) - (wX >>> 52) = (((fc - fx : ℕ) : ℤ) : BitVec 64) := by
     apply cast_of
     rw [BitVec.toNat_sub, gx, gc]
@@ -76,12 +82,22 @@ theorem hardD_eq {wX wY wc : BitVec 64} {fx fy fc xi yi ci : ℕ}
     exact Nat.mod_eq_of_lt (by
       calc 4 ^ (fx - fy) < 4 ^ 32 := Nat.pow_lt_pow_right (by norm_num) hde
         _ = 2 ^ 64 := by norm_num)
-  unfold hardD
-  rw [e5, e6, e4, e1, e2, e3]
+  unfold hardDk
+  rw [e5, e6, e4, e1, e2, e3, e0]
   push_cast
   simp only [show (1#64) = (1 : BitVec 64) from rfl, show (2#64) = (2 : BitVec 64) from rfl,
     show (4#64) = (4 : BitVec 64) from rfl]
   ring
+
+/-- **The words compute `D` modulo `2^64`**, at the midpoint. -/
+theorem hardD_eq {wX wY wc : BitVec 64} {fx fy fc xi yi ci : ℕ}
+    (hx : (sigW wX).toNat = xi) (hy : (sigW wY).toNat = yi) (hc : (sigW wc).toNat = ci)
+    (gx : (wX >>> 52).toNat = fx) (gy : (wY >>> 52).toNat = fy) (gc : (wc >>> 52).toNat = fc)
+    (hyx : fy ≤ fx) (hde : fx - fy < 32) (hxc : fx ≤ fc) :
+    hardD wX wY wc = ((((4 * (xi : ℤ) ^ 2 - ((2 * ci + 1) * ((fc - fx : ℕ) + 1)) ^ 2) *
+      4 ^ (fx - fy) + 4 * (yi : ℤ) ^ 2 : ℤ)) : BitVec 64) := by
+  have := hardDk_eq (k := 1#64) (kk := 1) rfl hx hy hc gx gy gc hyx hde hxc
+  rwa [Nat.cast_one] at this
 
 /-- **The sign of `D`**, from its residue modulo `2^64`. -/
 theorem dsign {D : ℤ} (hD : |D| < 2 ^ 63) :
@@ -93,11 +109,11 @@ theorem dsign {D : ℤ} (hD : |D| < 2 ^ 63) :
   rw [BitVec.toNat_intCast, h1, h2]
   constructor <;> omega
 
-/-- **The identity.** `m = c + 2^(fc - 1076)` with `c = ci·2^(fc - 1075)`. -/
-theorem d_real (xi yi ci fx fy fc : ℕ) (hyx : fy ≤ fx) (hxc : fx ≤ fc) (hc1 : fc ≤ fx + 1) :
+/-- **The identity.** `m = c + k·2^(fc - 1076)` with `c = ci·2^(fc - 1075)`. -/
+theorem d_realk (k xi yi ci fx fy fc : ℕ) (hyx : fy ≤ fx) (hxc : fx ≤ fc) (hc1 : fc ≤ fx + 1) :
     ((xi : ℝ) * 2 ^ ((fx : ℤ) - 1075)) ^ 2 + ((yi : ℝ) * 2 ^ ((fy : ℤ) - 1075)) ^ 2 -
-        ((ci : ℝ) * 2 ^ ((fc : ℤ) - 1075) + 2 ^ ((fc : ℤ) - 1076)) ^ 2 =
-      (((4 * (xi : ℤ) ^ 2 - ((2 * ci + 1) * ((fc - fx : ℕ) + 1)) ^ 2) * 4 ^ (fx - fy) +
+        ((ci : ℝ) * 2 ^ ((fc : ℤ) - 1075) + k * 2 ^ ((fc : ℤ) - 1076)) ^ 2 =
+      (((4 * (xi : ℤ) ^ 2 - ((2 * ci + k) * ((fc - fx : ℕ) + 1)) ^ 2) * 4 ^ (fx - fy) +
         4 * (yi : ℤ) ^ 2 : ℤ) : ℝ) * 2 ^ (2 * (fy : ℤ) - 2152) := by
   obtain ⟨de, rfl⟩ := Nat.exists_eq_add_of_le hyx
   set P := (2 : ℝ) ^ ((fy : ℤ) - 1076) with hPdef
@@ -121,5 +137,14 @@ theorem d_real (xi yi ci fx fy fc : ℕ) (hyx : fy ≤ fx) (hxc : fx ≤ fc) (hc
       show fy + de + 1 - (fy + de) = 1 by omega]
     push_cast
     rw [h4]; ring
+
+/-- **The identity** at the midpoint `m = c + 2^(fc - 1076)`. -/
+theorem d_real (xi yi ci fx fy fc : ℕ) (hyx : fy ≤ fx) (hxc : fx ≤ fc) (hc1 : fc ≤ fx + 1) :
+    ((xi : ℝ) * 2 ^ ((fx : ℤ) - 1075)) ^ 2 + ((yi : ℝ) * 2 ^ ((fy : ℤ) - 1075)) ^ 2 -
+        ((ci : ℝ) * 2 ^ ((fc : ℤ) - 1075) + 2 ^ ((fc : ℤ) - 1076)) ^ 2 =
+      (((4 * (xi : ℤ) ^ 2 - ((2 * ci + 1) * ((fc - fx : ℕ) + 1)) ^ 2) * 4 ^ (fx - fy) +
+        4 * (yi : ℤ) ^ 2 : ℤ) : ℝ) * 2 ^ (2 * (fy : ℤ) - 2152) := by
+  have := d_realk 1 xi yi ci fx fy fc hyx hxc hc1
+  simpa only [Nat.cast_one, one_mul] using this
 
 end Mathri.Hypot.F64

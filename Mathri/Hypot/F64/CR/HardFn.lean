@@ -40,7 +40,7 @@ def hardIR : Exp [.f64, .f64, .f64, .f64] .f64 :=
 theorem hardIR_eval (X Y lo hi : Binary64) :
     hardIR.evalP (fun w => ExecFloat.Binary.ofNatBits w)
       (.cons hi (.cons lo (.cons Y (.cons X .nil)))) = hkHard X Y lo hi := by
-  simp only [hardIR, sigIR, hkHard, hardD, sigW, halfUlpW, Exp.evalP, Env.get, decide_eq_true_eq]
+  simp only [hardIR, sigIR, hkHard, hardD, hardDk, sigW, halfUlpW, Exp.evalP, Env.get, decide_eq_true_eq]
   rfl
 
 end Mathri.Hypot.F64
