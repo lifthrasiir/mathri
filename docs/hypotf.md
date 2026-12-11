@@ -8,19 +8,19 @@ On an Apple M4, `|x|, |y| ≤ 1`, measured as in the [README](../README.md#funct
 
 | Function | Latency / throughput (ns) |
 |---|---|
-| libm `hypotf` | 7.0 / 1.0 |
-| `mathri_hypotf_cr` | 7.9 / 1.0 |
-| `mathri_hypotf_cr_x4` | 11.5 / 0.8 |
-| `mathri_hypotf_cr_x8` | 17.1 / 0.9 |
-| `mathri_hypotf_cr_x16` | 21.3 / 1.2 |
-| `mathri_hypotf_p20` | 5.7 / 1.0 |
-| `mathri_hypotf_p20_x4` | 6.5 / 0.4 |
-| `mathri_hypotf_p20_x8` | 11.7 / 0.4 |
-| `mathri_hypotf_p20_x16` | 14.5 / 0.6 |
-| `mathri_hypotf_in` | 14.8 / 1.6 |
-| `mathri_hypotf_in_x4` | 15.5 / 1.2 |
-| `mathri_hypotf_in_x8` | 21.9 / 1.2 |
-| `mathri_hypotf_in_x16` | 25.6 / 1.2 |
+| libm `hypotf` | 7.0 / 0.92 |
+| `mathri_hypotf_cr` | 7.6 / 0.94 |
+| `mathri_hypotf_cr_x4` | 11.0 / 0.77 |
+| `mathri_hypotf_cr_x8` | 17.2 / 0.90 |
+| `mathri_hypotf_cr_x16` | 21.1 / 1.2 |
+| `mathri_hypotf_p20` | 5.5 / 0.94 |
+| `mathri_hypotf_p20_x4` | 6.4 / 0.45 |
+| `mathri_hypotf_p20_x8` | 10.8 / 0.43 |
+| `mathri_hypotf_p20_x16` | 15.0 / 0.61 |
+| `mathri_hypotf_in` | 13.4 / 1.6 |
+| `mathri_hypotf_in_x4` | 15.1 / 1.3 |
+| `mathri_hypotf_in_x8` | 20.7 / 1.3 |
+| `mathri_hypotf_in_x16` | 26.4 / 1.2 |
 
 The latency of `_in` is chained through `lo`, and its throughput includes storing both ends.
 

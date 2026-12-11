@@ -6,19 +6,19 @@ On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for
 
 | Function | Latency / throughput (ns) |
 |---|---|
-| libm `log` | 11.6 / 3.7 |
-| `mathri_log_cr` | 21.4 / 5.3 |
-| `mathri_log_cr_x2` | 23.0 / 3.9 |
-| `mathri_log_cr_x4` | 29.4 / 3.9 |
-| `mathri_log_cr_x8` | 34.7 / 3.3 |
-| `mathri_log_p0` | 14.8 / 3.3 |
-| `mathri_log_p0_x2` | 14.7 / 2.1 |
-| `mathri_log_p0_x4` | 20.5 / 2.2 |
-| `mathri_log_p0_x8` | 24.8 / 1.9 |
-| `mathri_log_p1` | 9.4 / 2.5 |
-| `mathri_log_p1_x2` | 11.9 / 1.2 |
-| `mathri_log_p1_x4` | 17.2 / 1.5 |
-| `mathri_log_p1_x8` | 18.5 / 1.4 |
+| libm `log` | 11.8 / 3.4 |
+| `mathri_log_cr` | 21.6 / 5.3 |
+| `mathri_log_cr_x2` | 23.9 / 4.1 |
+| `mathri_log_cr_x4` | 32.2 / 4.0 |
+| `mathri_log_cr_x8` | 36.5 / 3.4 |
+| `mathri_log_p0` | 15.1 / 3.3 |
+| `mathri_log_p0_x2` | 15.3 / 2.2 |
+| `mathri_log_p0_x4` | 22.1 / 2.2 |
+| `mathri_log_p0_x8` | 25.1 / 1.9 |
+| `mathri_log_p1` | 9.5 / 2.5 |
+| `mathri_log_p1_x2` | 12.1 / 1.3 |
+| `mathri_log_p1_x4` | 16.8 / 1.4 |
+| `mathri_log_p1_x8` | 19.2 / 1.4 |
 
 Against `mathri_log2_p0` and `_cr` the product by `log 2` costs about 1 ns of latency; `mathri_log_p1` runs the same program as `mathri_log2_p1`, with other constants.
 

@@ -6,19 +6,19 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 
 | Function | Latency / throughput (ns) |
 |---|---|
-| libm `sinf` | 10.1 / 3.4 |
-| `mathri_sinf_cr` | 11.5 / 2.0 |
-| `mathri_sinf_cr_x4` | 15.0 / 1.4 |
-| `mathri_sinf_cr_x8` | 22.2 / 1.5 |
-| `mathri_sinf_cr_x16` | 30.0 / 1.5 |
+| libm `sinf` | 10.4 / 3.5 |
+| `mathri_sinf_cr` | 11.1 / 2.0 |
+| `mathri_sinf_cr_x4` | 14.7 / 1.4 |
+| `mathri_sinf_cr_x8` | 22.8 / 1.5 |
+| `mathri_sinf_cr_x16` | 28.7 / 1.5 |
 | `mathri_sinf_p0` | 11.6 / 2.3 |
-| `mathri_sinf_p0_x4` | 12.0 / 0.83 |
+| `mathri_sinf_p0_x4` | 11.2 / 0.82 |
 | `mathri_sinf_p0_x8` | 18.2 / 0.84 |
-| `mathri_sinf_p0_x16` | 20.8 / 0.83 |
-| `mathri_sinf_p3` | 10.6 / 1.5 |
-| `mathri_sinf_p3_x4` | 10.0 / 0.49 |
-| `mathri_sinf_p3_x8` | 16.7 / 0.56 |
-| `mathri_sinf_p3_x16` | 17.6 / 0.56 |
+| `mathri_sinf_p0_x16` | 20.9 / 0.84 |
+| `mathri_sinf_p3` | 10.5 / 1.4 |
+| `mathri_sinf_p3_x4` | 9.7 / 0.49 |
+| `mathri_sinf_p3_x8` | 15.4 / 0.54 |
+| `mathri_sinf_p3_x16` | 17.9 / 0.57 |
 
 ## Programs
 
@@ -36,7 +36,7 @@ The program of `mathri_sinf_cr` uses no FMA. Without its hard cases it is faithf
 
 | Function | Latency / throughput (ns) |
 |---|---|
-| `mathri_sinf_p0` | 11.0 / 1.7 |
-| `mathri_sinf_p0_x4` | 14.7 / 1.2 |
-| `mathri_sinf_p0_x8` | 20.3 / 1.2 |
-| `mathri_sinf_p0_x16` | 25.8 / 1.2 |
+| `mathri_sinf_p0` | 10.9 / 1.7 |
+| `mathri_sinf_p0_x4` | 14.2 / 1.2 |
+| `mathri_sinf_p0_x8` | 20.9 / 1.3 |
+| `mathri_sinf_p0_x16` | 26.3 / 1.2 |

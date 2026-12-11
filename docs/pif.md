@@ -6,45 +6,45 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 
 | Function | Latency / throughput (ns) |
 |---|---|
-| libm `__sinpif` | 10.4 / 3.9 |
-| libm `__cospif` | 10.5 / 3.9 |
-| libm `__tanpif` | 11.6 / 3.8 |
-| `mathri_sinpif_cr` | 14.9 / 2.7 |
-| `mathri_sinpif_cr_x4` | 19.7 / 1.9 |
-| `mathri_sinpif_cr_x8` | 27.5 / 1.9 |
-| `mathri_sinpif_cr_x16` | 37.9 / 2.0 |
-| `mathri_sinpif_p0` | 14.3 / 1.5 |
-| `mathri_sinpif_p0_x4` | 14.2 / 1.0 |
-| `mathri_sinpif_p0_x8` | 21.3 / 1.1 |
-| `mathri_sinpif_p0_x16` | 24.6 / 0.99 |
-| `mathri_sinpif_p1` | 13.8 / 1.7 |
-| `mathri_sinpif_p1_x4` | 12.9 / 0.81 |
-| `mathri_sinpif_p1_x8` | 17.7 / 0.84 |
-| `mathri_sinpif_p1_x16` | 24.7 / 0.94 |
-| `mathri_cospif_cr` | 13.5 / 2.8 |
-| `mathri_cospif_cr_x4` | 19.9 / 2.1 |
-| `mathri_cospif_cr_x8` | 28.4 / 2.0 |
-| `mathri_cospif_cr_x16` | 39.8 / 2.0 |
-| `mathri_cospif_p0` | 12.1 / 1.5 |
-| `mathri_cospif_p0_x4` | 15.5 / 1.0 |
-| `mathri_cospif_p0_x8` | 20.2 / 1.1 |
-| `mathri_cospif_p0_x16` | 24.3 / 0.98 |
-| `mathri_cospif_p1` | 11.7 / 1.7 |
-| `mathri_cospif_p1_x4` | 12.0 / 0.69 |
-| `mathri_cospif_p1_x8` | 17.7 / 0.70 |
-| `mathri_cospif_p1_x16` | 18.8 / 0.72 |
-| `mathri_tanpif_cr` | 17.9 / 2.7 |
-| `mathri_tanpif_cr_x4` | 40.7 / 5.0 |
-| `mathri_tanpif_cr_x8` | 50.8 / 4.9 |
-| `mathri_tanpif_cr_x16` | 68.3 / 3.9 |
-| `mathri_tanpif_p0` | 17.6 / 2.0 |
-| `mathri_tanpif_p0_x4` | 18.6 / 1.6 |
+| libm `__sinpif` | 10.5 / 3.8 |
+| libm `__cospif` | 10.4 / 3.9 |
+| libm `__tanpif` | 11.8 / 3.8 |
+| `mathri_sinpif_cr` | 13.8 / 1.7 |
+| `mathri_sinpif_cr_x4` | 16.6 / 1.4 |
+| `mathri_sinpif_cr_x8` | 21.7 / 1.3 |
+| `mathri_sinpif_cr_x16` | 29.3 / 1.3 |
+| `mathri_sinpif_p0` | 13.7 / 1.5 |
+| `mathri_sinpif_p0_x4` | 15.1 / 1.1 |
+| `mathri_sinpif_p0_x8` | 20.6 / 1.1 |
+| `mathri_sinpif_p0_x16` | 25.8 / 1.1 |
+| `mathri_sinpif_p1` | 13.9 / 1.7 |
+| `mathri_sinpif_p1_x4` | 13.4 / 0.87 |
+| `mathri_sinpif_p1_x8` | 18.5 / 0.90 |
+| `mathri_sinpif_p1_x16` | 22.6 / 0.91 |
+| `mathri_cospif_cr` | 11.7 / 1.7 |
+| `mathri_cospif_cr_x4` | 15.5 / 1.3 |
+| `mathri_cospif_cr_x8` | 23.1 / 1.3 |
+| `mathri_cospif_cr_x16` | 28.8 / 1.3 |
+| `mathri_cospif_p0` | 11.7 / 1.5 |
+| `mathri_cospif_p0_x4` | 16.3 / 1.1 |
+| `mathri_cospif_p0_x8` | 21.5 / 1.2 |
+| `mathri_cospif_p0_x16` | 24.6 / 1.1 |
+| `mathri_cospif_p1` | 11.4 / 1.6 |
+| `mathri_cospif_p1_x4` | 11.4 / 0.72 |
+| `mathri_cospif_p1_x8` | 18.2 / 0.75 |
+| `mathri_cospif_p1_x16` | 19.4 / 0.75 |
+| `mathri_tanpif_cr` | 16.9 / 2.1 |
+| `mathri_tanpif_cr_x4` | 20.1 / 2.0 |
+| `mathri_tanpif_cr_x8` | 27.2 / 1.9 |
+| `mathri_tanpif_cr_x16` | 38.2 / 1.9 |
+| `mathri_tanpif_p0` | 16.8 / 2.0 |
+| `mathri_tanpif_p0_x4` | 18.6 / 1.7 |
 | `mathri_tanpif_p0_x8` | 26.7 / 1.6 |
-| `mathri_tanpif_p0_x16` | 35.7 / 1.7 |
-| `mathri_tanpif_p3` | 16.0 / 2.1 |
-| `mathri_tanpif_p3_x4` | 14.8 / 0.94 |
-| `mathri_tanpif_p3_x8` | 20.8 / 0.98 |
-| `mathri_tanpif_p3_x16` | 23.3 / 0.92 |
+| `mathri_tanpif_p0_x16` | 36.5 / 1.8 |
+| `mathri_tanpif_p3` | 15.9 / 2.1 |
+| `mathri_tanpif_p3_x4` | 14.7 / 0.98 |
+| `mathri_tanpif_p3_x8` | 20.4 / 1.0 |
+| `mathri_tanpif_p3_x16` | 24.1 / 0.98 |
 
 ## What is promised
 

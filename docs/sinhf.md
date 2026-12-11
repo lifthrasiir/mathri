@@ -1,5 +1,39 @@
 # `mathri_sinhf_*`, `mathri_coshf_*`, `mathri_tanhf_*`: binary32 hyperbolic functions
 
+## Timings
+
+On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions). Latency is ns per call with each input depending on the previous result, throughput ns per element. The first column runs the programs with FMA, the second the FMA-free ones (`-DMATHRI_NO_FMA`).
+
+| Function | With FMA (ns) | Without FMA (ns) |
+|---|---|---|
+| libm `sinhf` | 9.4 / 2.4 | |
+| `mathri_sinhf_cr` | 18.6 / 3.7 | 18.9 / 3.7 |
+| `mathri_sinhf_cr_x4` | 22.3 / 2.9 | 22.0 / 3.1 |
+| `mathri_sinhf_cr_x8` | 33.3 / 2.8 | 34.3 / 2.8 |
+| `mathri_sinhf_cr_x16` | 51.9 / 2.8 | 51.8 / 2.9 |
+| `mathri_sinhf_p0` | 18.6 / 3.5 | 18.5 / 3.5 |
+| `mathri_sinhf_p0_x4` | 19.1 / 2.5 | 20.6 / 2.5 |
+| `mathri_sinhf_p0_x8` | 29.7 / 2.4 | 29.7 / 2.4 |
+| `mathri_sinhf_p0_x16` | 49.3 / 2.7 | 45.6 / 2.5 |
+| libm `coshf` | 8.7 / 1.8 | |
+| `mathri_coshf_cr` | 15.8 / 3.0 | 15.9 / 3.0 |
+| `mathri_coshf_cr_x4` | 18.6 / 2.4 | 18.9 / 2.4 |
+| `mathri_coshf_cr_x8` | 30.3 / 2.2 | 30.4 / 2.2 |
+| `mathri_coshf_cr_x16` | 48.7 / 2.5 | 48.8 / 2.5 |
+| `mathri_coshf_p0` | 15.7 / 2.9 | 15.7 / 2.9 |
+| `mathri_coshf_p0_x4` | 16.8 / 2.1 | 16.9 / 2.1 |
+| `mathri_coshf_p0_x8` | 27.4 / 2.0 | 28.4 / 2.0 |
+| `mathri_coshf_p0_x16` | 38.4 / 2.1 | 38.8 / 2.1 |
+| libm `tanhf` | 15.6 / 3.8 | |
+| `mathri_tanhf_cr` | 20.0 / 4.6 | 19.6 / 4.6 |
+| `mathri_tanhf_cr_x4` | 22.8 / 2.9 | 22.5 / 2.9 |
+| `mathri_tanhf_cr_x8` | 34.6 / 2.7 | 35.2 / 2.7 |
+| `mathri_tanhf_cr_x16` | 58.8 / 3.0 | 58.8 / 3.0 |
+| `mathri_tanhf_p0` | 19.7 / 4.5 | 19.6 / 4.5 |
+| `mathri_tanhf_p0_x4` | 20.5 / 2.6 | 20.6 / 2.6 |
+| `mathri_tanhf_p0_x8` | 32.5 / 2.4 | 32.2 / 2.4 |
+| `mathri_tanhf_p0_x16` | 52.0 / 2.8 | 52.6 / 2.9 |
+
 ## Programs
 
 The three functions share the binary64 kernel of [`expf`](expf.md) (`efKerF` in `Mathri/Exp/F32/Fn.lean`), run at `a = |x|` and at `-a`, and round once to binary32 (`Mathri/Sinh/F32/Fn.lean`). With `E⁺ ≈ e^a` and `E⁻ ≈ e^-a` the two results, each within `13·2^-55` of its exponential relatively, and `ux` the word of `x`, `ax = ux & 0x7fffffff`:

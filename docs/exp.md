@@ -6,19 +6,19 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 
 | Function | Latency / throughput (ns) |
 |---|---|
-| libm `exp` | 15.4 / 3.6 |
-| `mathri_exp_cr` | 13.6 / 3.2 |
-| `mathri_exp_cr_x2` | 14.9 / 2.5 |
-| `mathri_exp_cr_x4` | 20.5 / 2.5 |
-| `mathri_exp_cr_x8` | 25.9 / 2.5 |
-| `mathri_exp_p0` | 13.4 / 2.9 |
-| `mathri_exp_p0_x2` | 14.5 / 1.8 |
-| `mathri_exp_p0_x4` | 20.8 / 1.8 |
-| `mathri_exp_p0_x8` | 23.1 / 1.8 |
-| `mathri_exp_p1` | 8.0 / 1.5 |
-| `mathri_exp_p1_x2` | 8.4 / 0.86 |
-| `mathri_exp_p1_x4` | 13.6 / 0.97 |
-| `mathri_exp_p1_x8` | 16.3 / 0.97 |
+| libm `exp` | 14.6 / 3.6 |
+| `mathri_exp_cr` | 13.2 / 3.2 |
+| `mathri_exp_cr_x2` | 14.0 / 2.5 |
+| `mathri_exp_cr_x4` | 20.1 / 2.5 |
+| `mathri_exp_cr_x8` | 26.3 / 2.5 |
+| `mathri_exp_p0` | 13.6 / 2.9 |
+| `mathri_exp_p0_x2` | 14.0 / 1.8 |
+| `mathri_exp_p0_x4` | 19.2 / 1.8 |
+| `mathri_exp_p0_x8` | 23.2 / 1.8 |
+| `mathri_exp_p1` | 7.7 / 1.5 |
+| `mathri_exp_p1_x2` | 7.8 / 0.86 |
+| `mathri_exp_p1_x4` | 12.5 / 0.98 |
+| `mathri_exp_p1_x8` | 16.6 / 1.0 |
 
 Against `mathri_exp2_*` the reduction takes five operations (a multiplication, an addition, a subtraction and two FMAs) where `exp2`'s takes three.
 

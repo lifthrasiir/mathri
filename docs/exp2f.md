@@ -7,22 +7,22 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | Function | Latency / throughput (ns) |
 |---|---|
 | libm `exp2f` | 7.9 / 1.1 |
-| `mathri_exp2f_cr` | 12.5 / 2.3 |
-| `mathri_exp2f_cr_x4` | 17.9 / 1.8 |
-| `mathri_exp2f_cr_x8` | 28.2 / 1.8 |
-| `mathri_exp2f_cr_x16` | 37.4 / 1.9 |
-| `mathri_exp2f_p0` | 11.9 / 2.0 |
-| `mathri_exp2f_p0_x4` | 13.3 / 1.1 |
-| `mathri_exp2f_p0_x8` | 21.2 / 1.1 |
-| `mathri_exp2f_p0_x16` | 25.4 / 1.1 |
-| `mathri_exp2f_p1` | 8.2 / 0.98 |
-| `mathri_exp2f_p1_x4` | 8.5 / 0.37 |
-| `mathri_exp2f_p1_x8` | 14.2 / 0.43 |
-| `mathri_exp2f_p1_x16` | 14.9 / 0.39 |
-| `mathri_exp2f_in` | 17.6 / 3.2 |
-| `mathri_exp2f_in_x4` | 19.7 / 2.2 |
-| `mathri_exp2f_in_x8` | 29.4 / 2.2 |
-| `mathri_exp2f_in_x16` | 37.2 / 2.0 |
+| `mathri_exp2f_cr` | 11.3 / 2.5 |
+| `mathri_exp2f_cr_x4` | 16.6 / 1.7 |
+| `mathri_exp2f_cr_x8` | 26.1 / 1.7 |
+| `mathri_exp2f_cr_x16` | 37.6 / 2.1 |
+| `mathri_exp2f_p0` | 11.2 / 1.9 |
+| `mathri_exp2f_p0_x4` | 13.6 / 1.1 |
+| `mathri_exp2f_p0_x8` | 20.4 / 1.1 |
+| `mathri_exp2f_p0_x16` | 25.7 / 1.1 |
+| `mathri_exp2f_p1` | 7.6 / 0.98 |
+| `mathri_exp2f_p1_x4` | 8.1 / 0.37 |
+| `mathri_exp2f_p1_x8` | 14.1 / 0.45 |
+| `mathri_exp2f_p1_x16` | 16.4 / 0.43 |
+| `mathri_exp2f_in` | 16.1 / 3.0 |
+| `mathri_exp2f_in_x4` | 18.0 / 2.2 |
+| `mathri_exp2f_in_x8` | 28.5 / 2.2 |
+| `mathri_exp2f_in_x16` | 38.8 / 2.1 |
 
 The six exceptions of `mathri_exp2f_cr` are printed as nested selects, which is what its vector versions pay over `mathri_exp2f_p0`.
 

@@ -6,27 +6,27 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 
 | Function | Latency / throughput (ns) |
 |---|---|
-| libm `tan` | 18.4 / 4.4 |
-| `mathri_tan_cr` | 31.7 / 17.9 |
-| `mathri_tan_cr_x2` | 44.5 / 16.7 |
-| `mathri_tan_cr_x4` | 78.6 / 16.6 |
-| `mathri_tan_cr_x8` | 139 / 16.8 |
-| `mathri_tan_p0` | 17.7 / 7.0 |
-| `mathri_tan_p0_x2` | 22.1 / 5.6 |
-| `mathri_tan_p0_x4` | 36.1 / 5.3 |
-| `mathri_tan_p0_x8` | 54.2 / 5.7 |
-| `mathri_tan_p2` | 15.3 / 2.9 |
-| `mathri_tan_p2_x2` | 18.3 / 3.2 |
-| `mathri_tan_p2_x4` | 27.5 / 3.2 |
-| `mathri_tan_p2_x8` | 34.8 / 3.1 |
-| `mathri_tan_p10` | 12.7 / 2.3 |
-| `mathri_tan_p10_x2` | 14.1 / 2.0 |
-| `mathri_tan_p10_x4` | 22.4 / 2.1 |
-| `mathri_tan_p10_x8` | 27.7 / 2.1 |
-| `mathri_tan_p27` | 12.6 / 2.1 |
-| `mathri_tan_p27_x2` | 14.2 / 1.8 |
-| `mathri_tan_p27_x4` | 22.3 / 1.8 |
-| `mathri_tan_p27_x8` | 25.9 / 1.9 |
+| libm `tan` | 18.6 / 4.6 |
+| `mathri_tan_cr` | 30.9 / 17.5 |
+| `mathri_tan_cr_x2` | 45.0 / 16.6 |
+| `mathri_tan_cr_x4` | 77.6 / 16.4 |
+| `mathri_tan_cr_x8` | 136.3 / 16.6 |
+| `mathri_tan_p0` | 17.3 / 6.9 |
+| `mathri_tan_p0_x2` | 23.0 / 6.0 |
+| `mathri_tan_p0_x4` | 37.5 / 5.7 |
+| `mathri_tan_p0_x8` | 56.4 / 6.0 |
+| `mathri_tan_p2` | 15.0 / 2.9 |
+| `mathri_tan_p2_x2` | 18.2 / 3.4 |
+| `mathri_tan_p2_x4` | 27.7 / 3.5 |
+| `mathri_tan_p2_x8` | 36.2 / 3.3 |
+| `mathri_tan_p10` | 12.2 / 2.3 |
+| `mathri_tan_p10_x2` | 14.5 / 2.1 |
+| `mathri_tan_p10_x4` | 22.4 / 2.2 |
+| `mathri_tan_p10_x8` | 28.4 / 2.2 |
+| `mathri_tan_p27` | 12.3 / 2.0 |
+| `mathri_tan_p27_x2` | 13.9 / 1.9 |
+| `mathri_tan_p27_x4` | 21.1 / 2.0 |
+| `mathri_tan_p27_x8` | 27.9 / 2.1 |
 
 ## Programs
 
@@ -77,11 +77,11 @@ Its quotient is within only 2<sup>-56</sup>, too loose for a useful Ziv test, so
 
 | Function | Latency / throughput (ns) |
 |---|---|
-| `mathri_tan_cr` | 928 / 916 |
-| `mathri_tan_cr_x2` | 1838 / 913 |
-| `mathri_tan_cr_x4` | 3651 / 912 |
-| `mathri_tan_cr_x8` | 7270 / 913 |
-| `mathri_tan_p0` | 33.9 / 9.4 |
-| `mathri_tan_p0_x2` | 42.4 / 12.0 |
-| `mathri_tan_p0_x4` | 61.3 / 11.1 |
-| `mathri_tan_p0_x8` | 92.7 / 10.1 |
+| `mathri_tan_cr` | 905.4 / 898.9 |
+| `mathri_tan_cr_x2` | 1801.1 / 893.4 |
+| `mathri_tan_cr_x4` | 3579.6 / 893.1 |
+| `mathri_tan_cr_x8` | 7130.8 / 889.9 |
+| `mathri_tan_p0` | 33.6 / 9.4 |
+| `mathri_tan_p0_x2` | 44.2 / 11.4 |
+| `mathri_tan_p0_x4` | 56.7 / 10.1 |
+| `mathri_tan_p0_x8` | 84.2 / 9.2 |

@@ -6,33 +6,33 @@ On an Apple M4, measured as in the [README](../README.md#functions): `atanf` on 
 
 | Function | Latency / throughput (ns) |
 |---|---|
-| libm `atanf` | 11.9 / 3.9 |
-| `mathri_atanf_cr` | 21.0 / 4.2 |
-| `mathri_atanf_cr_x4` | 23.6 / 3.2 |
-| `mathri_atanf_cr_x8` | 36.9 / 3.2 |
-| `mathri_atanf_cr_x16` | 61.4 / 3.4 |
-| `mathri_atanf_p0` | 21.3 / 3.6 |
-| `mathri_atanf_p0_x4` | 20.4 / 2.0 |
-| `mathri_atanf_p0_x8` | 29.0 / 2.1 |
-| `mathri_atanf_p0_x16` | 43.2 / 2.2 |
-| libm `asinf` | 10.8 / 3.8 |
-| `mathri_asinf_cr` | 26.9 / 5.2 |
-| `mathri_asinf_cr_x4` | 30.4 / 3.4 |
-| `mathri_asinf_cr_x8` | 42.9 / 3.5 |
-| `mathri_asinf_cr_x16` | 69.2 / 4.1 |
-| `mathri_asinf_p0` | 24.0 / 3.5 |
-| `mathri_asinf_p0_x4` | 26.1 / 2.4 |
-| `mathri_asinf_p0_x8` | 35.2 / 2.4 |
-| `mathri_asinf_p0_x16` | 46.4 / 2.4 |
-| libm `acosf` | 10.9 / 4.0 |
-| `mathri_acosf_cr` | 26.7 / 5.6 |
-| `mathri_acosf_cr_x4` | 27.5 / 3.6 |
-| `mathri_acosf_cr_x8` | 40.4 / 3.7 |
-| `mathri_acosf_cr_x16` | 64.4 / 3.8 |
-| `mathri_acosf_p0` | 23.6 / 3.2 |
-| `mathri_acosf_p0_x4` | 25.1 / 2.6 |
-| `mathri_acosf_p0_x8` | 35.4 / 2.6 |
-| `mathri_acosf_p0_x16` | 54.3 / 2.7 |
+| libm `atanf` | 11.9 / 3.8 |
+| `mathri_atanf_cr` | 21.2 / 4.0 |
+| `mathri_atanf_cr_x4` | 21.6 / 2.5 |
+| `mathri_atanf_cr_x8` | 33.6 / 2.4 |
+| `mathri_atanf_cr_x16` | 49.8 / 2.6 |
+| `mathri_atanf_p0` | 19.9 / 3.4 |
+| `mathri_atanf_p0_x4` | 19.3 / 2.0 |
+| `mathri_atanf_p0_x8` | 28.6 / 2.1 |
+| `mathri_atanf_p0_x16` | 42.5 / 2.2 |
+| libm `asinf` | 10.9 / 3.8 |
+| `mathri_asinf_cr` | 26.6 / 4.8 |
+| `mathri_asinf_cr_x4` | 29.8 / 3.4 |
+| `mathri_asinf_cr_x8` | 42.0 / 3.5 |
+| `mathri_asinf_cr_x16` | 74.1 / 4.3 |
+| `mathri_asinf_p0` | 24.1 / 3.6 |
+| `mathri_asinf_p0_x4` | 24.9 / 2.4 |
+| `mathri_asinf_p0_x8` | 34.9 / 2.5 |
+| `mathri_asinf_p0_x16` | 47.3 / 2.5 |
+| libm `acosf` | 10.8 / 4.4 |
+| `mathri_acosf_cr` | 23.2 / 3.7 |
+| `mathri_acosf_cr_x4` | 26.0 / 2.9 |
+| `mathri_acosf_cr_x8` | 36.7 / 2.9 |
+| `mathri_acosf_cr_x16` | 56.4 / 2.9 |
+| `mathri_acosf_p0` | 22.8 / 3.2 |
+| `mathri_acosf_p0_x4` | 25.6 / 2.6 |
+| `mathri_acosf_p0_x8` | 35.4 / 2.7 |
+| `mathri_acosf_p0_x16` | 52.5 / 2.7 |
 
 The latency is mostly the two binary64 divisions in series (the quotient, then `h`), with the square root before them for `asinf` and `acosf`.
 

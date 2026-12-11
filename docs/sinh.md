@@ -2,6 +2,40 @@
 
 Each function has its public names: `mathri_<f>_p0` (faithful, no axiom) and `mathri_<f>_cr` (correctly rounded under `Mathri.TMD.<f>_tmd`), the ladders in [`Mathri/Registry.lean`](../Mathri/Registry.lean). The programs use FMA; without it each runs its own FMA-free program ([Without FMA](#without-fma)).
 
+## Timings
+
+On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions). Latency is ns per call with each input depending on the previous result, throughput ns per element. The first column runs the programs with FMA, the second the FMA-free ones (`-DMATHRI_NO_FMA`).
+
+| Function | With FMA (ns) | Without FMA (ns) |
+|---|---|---|
+| libm `sinh` | 13.3 / 3.2 | |
+| `mathri_sinh_cr` | 43.6 / 32.5 | 45.8 / 33.0 |
+| `mathri_sinh_cr_x2` | 74.1 / 31.2 | 75.0 / 31.8 |
+| `mathri_sinh_cr_x4` | 128.1 / 29.2 | 128.8 / 30.1 |
+| `mathri_sinh_cr_x8` | 248.5 / 29.8 | 250.8 / 30.4 |
+| `mathri_sinh_p0` | 14.9 / 3.9 | 17.3 / 4.8 |
+| `mathri_sinh_p0_x2` | 17.4 / 3.7 | 20.3 / 4.5 |
+| `mathri_sinh_p0_x4` | 27.8 / 3.6 | 30.9 / 4.3 |
+| `mathri_sinh_p0_x8` | 37.1 / 3.4 | 43.2 / 4.1 |
+| libm `cosh` | 12.8 / 3.2 | |
+| `mathri_cosh_cr` | 37.3 / 27.4 | 40.0 / 29.1 |
+| `mathri_cosh_cr_x2` | 64.4 / 27.2 | 65.7 / 27.3 |
+| `mathri_cosh_cr_x4` | 113.3 / 25.8 | 114.8 / 26.5 |
+| `mathri_cosh_cr_x8` | 216.7 / 26.1 | 217.6 / 27.0 |
+| `mathri_cosh_p0` | 13.1 / 3.5 | 16.4 / 4.6 |
+| `mathri_cosh_p0_x2` | 13.8 / 2.9 | 17.0 / 3.7 |
+| `mathri_cosh_p0_x4` | 22.5 / 2.9 | 25.7 / 3.7 |
+| `mathri_cosh_p0_x8` | 35.3 / 3.1 | 38.7 / 3.8 |
+| libm `tanh` | 13.1 / 3.1 | |
+| `mathri_tanh_cr` | 59.2 / 42.5 | 65.7 / 44.7 |
+| `mathri_tanh_cr_x2` | 97.6 / 41.2 | 98.7 / 41.0 |
+| `mathri_tanh_cr_x4` | 166.7 / 40.2 | 169.9 / 39.4 |
+| `mathri_tanh_cr_x8` | 312.9 / 38.4 | 324.5 / 39.6 |
+| `mathri_tanh_p0` | 21.0 / 3.7 | 28.7 / 5.5 |
+| `mathri_tanh_p0_x2` | 22.2 / 3.0 | 26.5 / 4.1 |
+| `mathri_tanh_p0_x4` | 28.5 / 3.0 | 33.5 / 4.0 |
+| `mathri_tanh_p0_x8` | 34.5 / 2.9 | 40.6 / 3.7 |
+
 ## Programs
 
 The three functions work on `a = |x|` from its word `ax = bits(x) & 0x7fff…`, with the sign of `x` put back at the end for `sinh` and `tanh` (`Mathri.Atan.a64Sgn`), and run the kernel of the binary64 `exp` (`efKer64`, [exp.md](exp.md)): `(th, fl, sb)` with `th + fl` within `44·2^-69` of `2^(x/log 2 - ie)`, relatively, and `ie` in the word `sb`. Its output scaled by `q = 2^(ie - 1)` costs nothing: `q` is the word of 0.5 plus `ie·2^52`, and `th·q` is exact. The promises are `SinhSpec64`, `CoshSpec64` and `TanhSpec64` of [`Mathri/Sinh/Spec.lean`](../Mathri/Sinh/Spec.lean), with `p = 0`.

@@ -6,19 +6,19 @@ On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for
 
 | Function | Latency / throughput (ns) |
 |---|---|
-| libm `log2` | 11.8 / 4.0 |
-| `mathri_log2_cr` | 21.3 / 5.0 |
-| `mathri_log2_cr_x2` | 22.3 / 3.6 |
-| `mathri_log2_cr_x4` | 28.8 / 3.8 |
-| `mathri_log2_cr_x8` | 33.7 / 3.2 |
-| `mathri_log2_p0` | 13.7 / 3.2 |
-| `mathri_log2_p0_x2` | 15.0 / 1.9 |
-| `mathri_log2_p0_x4` | 20.8 / 2.0 |
-| `mathri_log2_p0_x8` | 23.3 / 1.8 |
-| `mathri_log2_p1` | 10.0 / 2.5 |
-| `mathri_log2_p1_x2` | 11.4 / 1.2 |
-| `mathri_log2_p1_x4` | 17.2 / 1.4 |
-| `mathri_log2_p1_x8` | 18.4 / 1.4 |
+| libm `log2` | 11.9 / 3.6 |
+| `mathri_log2_cr` | 21.1 / 5.0 |
+| `mathri_log2_cr_x2` | 23.5 / 3.8 |
+| `mathri_log2_cr_x4` | 29.6 / 3.7 |
+| `mathri_log2_cr_x8` | 35.6 / 3.2 |
+| `mathri_log2_p0` | 14.2 / 3.2 |
+| `mathri_log2_p0_x2` | 14.4 / 1.9 |
+| `mathri_log2_p0_x4` | 20.2 / 2.0 |
+| `mathri_log2_p0_x8` | 24.0 / 1.8 |
+| `mathri_log2_p1` | 10.0 / 2.4 |
+| `mathri_log2_p1_x2` | 11.7 / 1.2 |
+| `mathri_log2_p1_x4` | 16.9 / 1.5 |
+| `mathri_log2_p1_x8` | 19.2 / 1.3 |
 
 ## Programs
 

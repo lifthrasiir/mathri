@@ -2,6 +2,40 @@
 
 Each function has its public names: `mathri_<f>_p0` (faithful, no axiom) and `mathri_<f>_cr` (correctly rounded under `Mathri.TMD.<f>_tmd`), the ladders in [`Mathri/Registry.lean`](../Mathri/Registry.lean). The `p0` and `cr` programs need an FMA; see [Without FMA](#without-fma).
 
+## Timings
+
+On an Apple M4, measured as in the [README](../README.md#functions): `asinh` on `|x| ≤ π/2`, `atanh` on `|x| ≤ 1`, `acosh` on `1 ≤ x ≤ 1 + π/2`. Latency is ns per call with each input depending on the previous result, throughput ns per element. The first column runs the programs with FMA, the second the FMA-free ones (`-DMATHRI_NO_FMA`).
+
+| Function | With FMA (ns) | Without FMA (ns) |
+|---|---|---|
+| libm `asinh` | 24.5 / 7.7 | |
+| `mathri_asinh_cr` | 26.3 / 7.1 | 310.0 / 302.4 |
+| `mathri_asinh_cr_x2` | 30.9 / 6.2 | 612.8 / 302.4 |
+| `mathri_asinh_cr_x4` | 38.9 / 5.9 | 1210.2 / 302.4 |
+| `mathri_asinh_cr_x8` | 48.6 / 5.0 | 2416.2 / 302.4 |
+| `mathri_asinh_p0` | 25.8 / 6.0 |  |
+| `mathri_asinh_p0_x2` | 28.2 / 4.5 |  |
+| `mathri_asinh_p0_x4` | 35.5 / 4.5 |  |
+| `mathri_asinh_p0_x8` | 40.8 / 3.8 |  |
+| libm `atanh` | 17.9 / 5.1 | |
+| `mathri_atanh_cr` | 25.5 / 6.5 | 237.8 / 228.7 |
+| `mathri_atanh_cr_x2` | 27.5 / 5.0 | 465.0 / 228.3 |
+| `mathri_atanh_cr_x4` | 35.4 / 4.9 | 917.7 / 228.9 |
+| `mathri_atanh_cr_x8` | 42.1 / 4.2 | 1832.3 / 229.2 |
+| `mathri_atanh_p0` | 25.0 / 5.7 |  |
+| `mathri_atanh_p0_x2` | 25.5 / 4.0 |  |
+| `mathri_atanh_p0_x4` | 32.4 / 3.9 |  |
+| `mathri_atanh_p0_x8` | 36.1 / 3.2 |  |
+| libm `acosh` | 19.1 / 4.1 | |
+| `mathri_acosh_cr` | 24.6 / 7.0 | 310.7 / 301.5 |
+| `mathri_acosh_cr_x2` | 30.1 / 6.3 | 611.3 / 301.1 |
+| `mathri_acosh_cr_x4` | 39.5 / 5.8 | 1204.6 / 301.0 |
+| `mathri_acosh_cr_x8` | 48.9 / 5.1 | 2408.2 / 300.8 |
+| `mathri_acosh_p0` | 24.0 / 6.0 |  |
+| `mathri_acosh_p0_x2` | 27.6 / 4.8 |  |
+| `mathri_acosh_p0_x4` | 34.1 / 4.4 |  |
+| `mathri_acosh_p0_x8` | 40.5 / 3.8 |  |
+
 ## Programs
 
 The three functions share one kernel, the logarithm of a double-double, and differ in the double-double they take it of. The result is faithful with no axiom (`asinh64F_faithful`, `acosh64F_faithful` and `atanh64F_faithful` in `Mathri/Asinh/F64/Spec.lean`, `AcoshSpec.lean` and `AtanhSpec.lean`, given the kernel data of the binary64 `log2`; the programs are `Mathri.Asinh.F64.Inst`). The promises are `AsinhSpec64`, `AcoshSpec64` and `AtanhSpec64` with `p = 0`.

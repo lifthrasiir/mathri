@@ -7,18 +7,18 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | Function | Latency / throughput (ns) |
 |---|---|
 | libm `cosf` | 11.0 / 3.7 |
-| `mathri_cosf_cr` | 11.5 / 2.2 |
-| `mathri_cosf_cr_x4` | 14.9 / 1.3 |
-| `mathri_cosf_cr_x8` | 21.4 / 1.4 |
-| `mathri_cosf_cr_x16` | 27.2 / 1.3 |
-| `mathri_cosf_p0` | 11.6 / 2.2 |
-| `mathri_cosf_p0_x4` | 11.3 / 0.76 |
-| `mathri_cosf_p0_x8` | 17.6 / 0.76 |
-| `mathri_cosf_p0_x16` | 19.7 / 0.76 |
-| `mathri_cosf_p3` | 11.8 / 1.4 |
-| `mathri_cosf_p3_x4` | 10.6 / 0.46 |
-| `mathri_cosf_p3_x8` | 17.4 / 0.58 |
-| `mathri_cosf_p3_x16` | 18.7 / 0.56 |
+| `mathri_cosf_cr` | 11.3 / 2.0 |
+| `mathri_cosf_cr_x4` | 15.2 / 1.3 |
+| `mathri_cosf_cr_x8` | 22.1 / 1.4 |
+| `mathri_cosf_cr_x16` | 26.8 / 1.3 |
+| `mathri_cosf_p0` | 11.7 / 2.1 |
+| `mathri_cosf_p0_x4` | 10.7 / 0.75 |
+| `mathri_cosf_p0_x8` | 16.3 / 0.74 |
+| `mathri_cosf_p0_x16` | 19.5 / 0.78 |
+| `mathri_cosf_p3` | 11.7 / 1.4 |
+| `mathri_cosf_p3_x4` | 10.9 / 0.48 |
+| `mathri_cosf_p3_x8` | 16.0 / 0.54 |
+| `mathri_cosf_p3_x16` | 18.6 / 0.57 |
 
 ## Programs
 
@@ -42,6 +42,6 @@ The program of `mathri_cosf_cr` uses no FMA. Without its exception it is faithfu
 | Function | Latency / throughput (ns) |
 |---|---|
 | `mathri_cosf_p0` | 11.3 / 2.0 |
-| `mathri_cosf_p0_x4` | 15.4 / 1.2 |
-| `mathri_cosf_p0_x8` | 21.7 / 1.2 |
-| `mathri_cosf_p0_x16` | 26.1 / 1.2 |
+| `mathri_cosf_p0_x4` | 14.6 / 1.2 |
+| `mathri_cosf_p0_x8` | 20.9 / 1.3 |
+| `mathri_cosf_p0_x16` | 26.2 / 1.2 |

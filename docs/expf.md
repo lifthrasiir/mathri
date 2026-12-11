@@ -7,22 +7,22 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | Function | Latency / throughput (ns) |
 |---|---|
 | libm `expf` | 8.1 / 1.1 |
-| `mathri_expf_cr` | 13.5 / 2.5 |
-| `mathri_expf_cr_x4` | 16.7 / 1.5 |
-| `mathri_expf_cr_x8` | 25.8 / 1.5 |
-| `mathri_expf_cr_x16` | 32.2 / 1.6 |
-| `mathri_expf_p0` | 13.2 / 2.2 |
-| `mathri_expf_p0_x4` | 15.7 / 1.2 |
-| `mathri_expf_p0_x8` | 22.2 / 1.2 |
-| `mathri_expf_p0_x16` | 26.7 / 1.2 |
-| `mathri_expf_p1` | 9.6 / 1.0 |
-| `mathri_expf_p1_x4` | 9.7 / 0.40 |
-| `mathri_expf_p1_x8` | 15.3 / 0.50 |
-| `mathri_expf_p1_x16` | 16.2 / 0.43 |
-| `mathri_expf_in` | 18.8 / 3.5 |
-| `mathri_expf_in_x4` | 21.1 / 2.5 |
-| `mathri_expf_in_x8` | 28.5 / 2.3 |
-| `mathri_expf_in_x16` | 41.6 / 2.3 |
+| `mathri_expf_cr` | 12.6 / 2.5 |
+| `mathri_expf_cr_x4` | 16.5 / 1.5 |
+| `mathri_expf_cr_x8` | 23.6 / 1.4 |
+| `mathri_expf_cr_x16` | 30.4 / 1.5 |
+| `mathri_expf_p0` | 12.4 / 2.2 |
+| `mathri_expf_p0_x4` | 14.3 / 1.2 |
+| `mathri_expf_p0_x8` | 22.1 / 1.2 |
+| `mathri_expf_p0_x16` | 27.6 / 1.2 |
+| `mathri_expf_p1` | 8.8 / 1.2 |
+| `mathri_expf_p1_x4` | 9.1 / 0.40 |
+| `mathri_expf_p1_x8` | 14.7 / 0.51 |
+| `mathri_expf_p1_x16` | 16.2 / 0.44 |
+| `mathri_expf_in` | 17.5 / 3.1 |
+| `mathri_expf_in_x4` | 20.3 / 2.4 |
+| `mathri_expf_in_x8` | 30.8 / 2.3 |
+| `mathri_expf_in_x16` | 40.4 / 2.2 |
 
 Against `mathri_exp2f_*` the reduction costs two multiplications and an addition more; the two exceptions of `mathri_expf_cr` are nested selects in its vector versions.
 

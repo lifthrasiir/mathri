@@ -6,27 +6,27 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 
 | Function | Latency / throughput (ns) |
 |---|---|
-| libm `cos` | 16.5 / 4.4 |
-| `mathri_cos_cr` | 16.9 / 5.5 |
-| `mathri_cos_cr_x2` | 20.0 / 4.5 |
-| `mathri_cos_cr_x4` | 30.4 / 4.3 |
-| `mathri_cos_cr_x8` | 41.7 / 4.3 |
-| `mathri_cos_p0` | 10.9 / 3.5 |
-| `mathri_cos_p0_x2` | 14.4 / 2.2 |
-| `mathri_cos_p0_x4` | 23.6 / 2.3 |
-| `mathri_cos_p0_x8` | 26.9 / 2.2 |
-| `mathri_cos_p2` | 10.6 / 2.7 |
-| `mathri_cos_p2_x2` | 12.8 / 1.9 |
-| `mathri_cos_p2_x4` | 20.8 / 2.0 |
-| `mathri_cos_p2_x8` | 24.7 / 2.1 |
-| `mathri_cos_p9` | 9.8 / 2.2 |
-| `mathri_cos_p9_x2` | 11.3 / 1.6 |
-| `mathri_cos_p9_x4` | 18.4 / 1.6 |
-| `mathri_cos_p9_x8` | 22.4 / 1.7 |
-| `mathri_cos_p26` | 9.3 / 2.0 |
-| `mathri_cos_p26_x2` | 11.6 / 1.4 |
+| libm `cos` | 15.9 / 4.5 |
+| `mathri_cos_cr` | 16.6 / 5.4 |
+| `mathri_cos_cr_x2` | 20.6 / 4.7 |
+| `mathri_cos_cr_x4` | 30.5 / 4.4 |
+| `mathri_cos_cr_x8` | 42.6 / 4.5 |
+| `mathri_cos_p0` | 10.8 / 2.9 |
+| `mathri_cos_p0_x2` | 15.2 / 2.3 |
+| `mathri_cos_p0_x4` | 21.5 / 2.3 |
+| `mathri_cos_p0_x8` | 27.6 / 2.3 |
+| `mathri_cos_p2` | 10.4 / 2.4 |
+| `mathri_cos_p2_x2` | 13.0 / 2.0 |
+| `mathri_cos_p2_x4` | 20.0 / 2.1 |
+| `mathri_cos_p2_x8` | 25.4 / 2.1 |
+| `mathri_cos_p9` | 9.5 / 2.2 |
+| `mathri_cos_p9_x2` | 12.2 / 1.6 |
+| `mathri_cos_p9_x4` | 18.1 / 1.6 |
+| `mathri_cos_p9_x8` | 23.0 / 1.7 |
+| `mathri_cos_p26` | 9.0 / 2.0 |
+| `mathri_cos_p26_x2` | 11.2 / 1.4 |
 | `mathri_cos_p26_x4` | 16.9 / 1.4 |
-| `mathri_cos_p26_x8` | 20.2 / 1.5 |
+| `mathri_cos_p26_x8` | 20.0 / 1.5 |
 
 ## Programs
 
@@ -48,11 +48,11 @@ The FMA-free programs of [`mathri_sin_*`](sin.md) run at the entry `k + 64`. For
 
 | Function | Latency / throughput (ns) |
 |---|---|
-| `mathri_cos_cr` | 38.3 / 16.7 |
-| `mathri_cos_cr_x2` | 56.1 / 19.0 |
-| `mathri_cos_cr_x4` | 85.6 / 17.7 |
-| `mathri_cos_cr_x8` | 139 / 16.5 |
-| `mathri_cos_p0` | 26.4 / 7.0 |
-| `mathri_cos_p0_x2` | 36.2 / 9.9 |
-| `mathri_cos_p0_x4` | 51.8 / 9.4 |
-| `mathri_cos_p0_x8` | 77.1 / 8.3 |
+| `mathri_cos_cr` | 36.9 / 16.6 |
+| `mathri_cos_cr_x2` | 52.6 / 17.9 |
+| `mathri_cos_cr_x4` | 78.8 / 16.3 |
+| `mathri_cos_cr_x8` | 129.9 / 15.3 |
+| `mathri_cos_p0` | 26.0 / 7.1 |
+| `mathri_cos_p0_x2` | 33.8 / 9.2 |
+| `mathri_cos_p0_x4` | 46.3 / 8.0 |
+| `mathri_cos_p0_x8` | 68.7 / 7.1 |

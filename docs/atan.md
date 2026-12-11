@@ -6,33 +6,33 @@ On an Apple M4, measured as in the [README](../README.md#functions): `atan` on `
 
 | Function | With FMA (ns) | Without FMA (ns) |
 |---|---|---|
-| libm `atan` | 18.6 / 8.3 | |
-| `mathri_atan_cr` | 28.0 / 6.7 | 28.3 / 6.7 |
-| `mathri_atan_cr_x2` | 32.4 / 6.1 | 34.3 / 6.3 |
-| `mathri_atan_cr_x4` | 41.6 / 5.7 | 41.8 / 5.9 |
-| `mathri_atan_cr_x8` | 54.0 / 5.2 | 53.2 / 5.3 |
-| `mathri_atan_p0` | 22.7 / 3.9 | 23.5 / 4.1 |
-| `mathri_atan_p0_x2` | 24.1 / 3.1 | 24.1 / 3.3 |
-| `mathri_atan_p0_x4` | 32.5 / 3.4 | 33.0 / 3.5 |
-| `mathri_atan_p0_x8` | 39.4 / 3.4 | 37.7 / 3.4 |
-| libm `asin` | 17.9 / 4.8 | |
-| `mathri_asin_cr` | 35.5 / 9.2 | 41.5 / 11.0 |
-| `mathri_asin_cr_x2` | 40.1 / 8.1 | 42.4 / 8.8 |
-| `mathri_asin_cr_x4` | 50.9 / 7.5 | 51.3 / 8.2 |
-| `mathri_asin_cr_x8` | 60.5 / 6.3 | 64.2 / 6.9 |
-| `mathri_asin_p0` | 30.9 / 5.3 | 36.5 / 6.8 |
-| `mathri_asin_p0_x2` | 34.3 / 5.2 | 35.8 / 6.1 |
-| `mathri_asin_p0_x4` | 42.0 / 5.0 | 43.8 / 5.6 |
-| `mathri_asin_p0_x8` | 49.2 / 4.6 | 51.6 / 4.7 |
-| libm `acos` | 19.0 / 5.7 | |
-| `mathri_acos_cr` | 35.3 / 10.1 | 40.3 / 11.4 |
-| `mathri_acos_cr_x2` | 42.0 / 8.5 | 43.4 / 9.4 |
-| `mathri_acos_cr_x4` | 50.8 / 8.1 | 51.7 / 8.7 |
-| `mathri_acos_cr_x8` | 63.6 / 6.8 | 66.7 / 7.3 |
-| `mathri_acos_p0` | 30.7 / 6.9 | 35.0 / 7.1 |
-| `mathri_acos_p0_x2` | 35.0 / 6.3 | 36.6 / 6.7 |
-| `mathri_acos_p0_x4` | 42.5 / 5.3 | 44.5 / 6.0 |
-| `mathri_acos_p0_x8` | 49.7 / 4.7 | 53.8 / 5.5 |
+| libm `atan` | 18.4 / 8.3 |  |
+| `mathri_atan_cr` | 26.1 / 6.4 | 26.2 / 6.6 |
+| `mathri_atan_cr_x2` | 30.1 / 6.0 | 30.4 / 6.2 |
+| `mathri_atan_cr_x4` | 39.2 / 5.6 | 39.5 / 5.7 |
+| `mathri_atan_cr_x8` | 51.8 / 5.1 | 51.8 / 5.3 |
+| `mathri_atan_p0` | 21.5 / 3.8 | 22.3 / 3.9 |
+| `mathri_atan_p0_x2` | 21.9 / 3.0 | 22.5 / 3.4 |
+| `mathri_atan_p0_x4` | 29.3 / 3.3 | 30.1 / 3.5 |
+| `mathri_atan_p0_x8` | 38.6 / 3.3 | 35.7 / 3.2 |
+| libm `asin` | 17.1 / 3.8 |  |
+| `mathri_asin_cr` | 32.9 / 8.9 | 38.4 / 10.4 |
+| `mathri_asin_cr_x2` | 37.8 / 7.7 | 39.0 / 8.4 |
+| `mathri_asin_cr_x4` | 46.8 / 7.1 | 48.2 / 7.9 |
+| `mathri_asin_cr_x8` | 58.8 / 6.1 | 62.0 / 6.8 |
+| `mathri_asin_p0` | 29.1 / 5.2 | 33.8 / 6.2 |
+| `mathri_asin_p0_x2` | 31.7 / 5.0 | 33.0 / 5.8 |
+| `mathri_asin_p0_x4` | 38.6 / 4.8 | 40.1 / 5.4 |
+| `mathri_asin_p0_x8` | 47.9 / 4.5 | 51.0 / 4.7 |
+| libm `acos` | 18.6 / 6.0 |  |
+| `mathri_acos_cr` | 32.4 / 9.7 | 36.5 / 11.0 |
+| `mathri_acos_cr_x2` | 38.0 / 8.1 | 39.7 / 9.1 |
+| `mathri_acos_cr_x4` | 47.7 / 7.8 | 48.8 / 8.5 |
+| `mathri_acos_cr_x8` | 62.1 / 6.7 | 66.5 / 7.3 |
+| `mathri_acos_p0` | 27.5 / 6.2 | 32.8 / 7.6 |
+| `mathri_acos_p0_x2` | 31.7 / 5.4 | 33.0 / 6.2 |
+| `mathri_acos_p0_x4` | 39.4 / 5.2 | 40.8 / 5.8 |
+| `mathri_acos_p0_x8` | 48.2 / 4.6 | 52.6 / 5.5 |
 
 ## Programs
 

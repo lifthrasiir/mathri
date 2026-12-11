@@ -1,5 +1,39 @@
 # `mathri_asinhf_*`, `mathri_acoshf_*`, `mathri_atanhf_*`: binary32 inverse hyperbolic functions
 
+## Timings
+
+On an Apple M4, measured as in the [README](../README.md#functions): `asinh` on `|x| ≤ π/2`, `atanh` on `|x| ≤ 1`, `acosh` on `1 ≤ x ≤ 1 + π/2`. Latency is ns per call with each input depending on the previous result, throughput ns per element. The first column runs the programs with FMA, the second the FMA-free ones (`-DMATHRI_NO_FMA`).
+
+| Function | With FMA (ns) | Without FMA (ns) |
+|---|---|---|
+| libm `asinhf` | 11.2 / 2.5 | |
+| `mathri_asinhf_cr` | 30.7 / 6.7 | 30.6 / 6.8 |
+| `mathri_asinhf_cr_x4` | 31.5 / 4.1 | 31.6 / 4.0 |
+| `mathri_asinhf_cr_x8` | 42.7 / 3.7 | 42.7 / 3.7 |
+| `mathri_asinhf_cr_x16` | 58.1 / 3.2 | 57.5 / 3.2 |
+| `mathri_asinhf_p0` | 30.5 / 6.7 | 30.5 / 6.6 |
+| `mathri_asinhf_p0_x4` | 30.7 / 3.7 | 32.1 / 3.8 |
+| `mathri_asinhf_p0_x8` | 41.7 / 3.4 | 41.2 / 3.5 |
+| `mathri_asinhf_p0_x16` | 58.1 / 3.0 | 57.8 / 3.0 |
+| libm `atanhf` | 12.5 / 3.3 | |
+| `mathri_atanhf_cr` | 26.8 / 6.1 | 26.7 / 6.0 |
+| `mathri_atanhf_cr_x4` | 29.0 / 4.0 | 29.3 / 4.0 |
+| `mathri_atanhf_cr_x8` | 40.2 / 3.4 | 40.4 / 3.4 |
+| `mathri_atanhf_cr_x16` | 56.8 / 3.1 | 56.8 / 3.1 |
+| `mathri_atanhf_p0` | 26.3 / 6.0 | 26.3 / 5.9 |
+| `mathri_atanhf_p0_x4` | 26.9 / 3.4 | 26.1 / 3.4 |
+| `mathri_atanhf_p0_x8` | 37.0 / 3.1 | 39.2 / 3.1 |
+| `mathri_atanhf_p0_x16` | 52.4 / 2.7 | 51.9 / 2.7 |
+| libm `acoshf` | 10.2 / 1.5 | |
+| `mathri_acoshf_cr` | 25.1 / 6.0 | 25.2 / 6.0 |
+| `mathri_acoshf_cr_x4` | 28.0 / 3.7 | 28.3 / 3.7 |
+| `mathri_acoshf_cr_x8` | 40.6 / 3.4 | 38.6 / 3.4 |
+| `mathri_acoshf_cr_x16` | 53.6 / 3.0 | 54.7 / 3.0 |
+| `mathri_acoshf_p0` | 25.2 / 6.0 | 25.2 / 5.9 |
+| `mathri_acoshf_p0_x4` | 27.8 / 3.3 | 27.2 / 3.4 |
+| `mathri_acoshf_p0_x8` | 37.4 / 3.1 | 39.2 / 3.2 |
+| `mathri_acoshf_p0_x16` | 53.3 / 2.7 | 53.5 / 2.7 |
+
 ## Programs
 
 The three functions share one kernel, `L(u) ≈ log(1 + u)` in binary64 for an argument `u ≥ 0`, and round once to binary32 (`Mathri/Asinh/F32/Fn.lean`). The kernel is the FMA-free binary64 `log2_p0` ([log2.md](log2.md#without-fma), `l64nKer`, with the data `Mathri.Log2.F64.Data.W`) on `vh = RN(1 + u)`, with a correction for the part of `1 + u` that `vh` loses:

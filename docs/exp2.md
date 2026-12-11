@@ -6,19 +6,19 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 
 | Function | Latency / throughput (ns) |
 |---|---|
-| libm `exp2` | 11.2 / 1.5 |
-| `mathri_exp2_cr` | 11.9 / 3.1 |
-| `mathri_exp2_cr_x2` | 14.2 / 2.4 |
-| `mathri_exp2_cr_x4` | 20.5 / 2.4 |
-| `mathri_exp2_cr_x8` | 24.1 / 2.4 |
-| `mathri_exp2_p0` | 12.4 / 2.5 |
-| `mathri_exp2_p0_x2` | 13.7 / 1.8 |
-| `mathri_exp2_p0_x4` | 18.8 / 1.8 |
-| `mathri_exp2_p0_x8` | 22.6 / 1.8 |
-| `mathri_exp2_p1` | 6.7 / 1.5 |
-| `mathri_exp2_p1_x2` | 7.3 / 0.74 |
-| `mathri_exp2_p1_x4` | 13.0 / 0.90 |
-| `mathri_exp2_p1_x8` | 14.9 / 0.80 |
+| libm `exp2` | 10.1 / 1.5 |
+| `mathri_exp2_cr` | 11.7 / 3.1 |
+| `mathri_exp2_cr_x2` | 13.2 / 2.5 |
+| `mathri_exp2_cr_x4` | 19.5 / 2.4 |
+| `mathri_exp2_cr_x8` | 24.2 / 2.4 |
+| `mathri_exp2_p0` | 12.1 / 2.5 |
+| `mathri_exp2_p0_x2` | 13.0 / 1.8 |
+| `mathri_exp2_p0_x4` | 18.6 / 1.8 |
+| `mathri_exp2_p0_x8` | 22.5 / 1.8 |
+| `mathri_exp2_p1` | 6.6 / 1.5 |
+| `mathri_exp2_p1_x2` | 7.0 / 0.74 |
+| `mathri_exp2_p1_x4` | 12.3 / 0.92 |
+| `mathri_exp2_p1_x8` | 17.0 / 0.99 |
 
 ## Programs
 

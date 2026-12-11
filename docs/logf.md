@@ -6,23 +6,23 @@ On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for
 
 | Function | Latency / throughput (ns) |
 |---|---|
-| libm `logf` | 7.9 / 1.5 |
-| `mathri_logf_cr` | 17.3 / 3.2 |
-| `mathri_logf_cr_x4` | 25.5 / 3.6 |
-| `mathri_logf_cr_x8` | 39.2 / 3.4 |
-| `mathri_logf_cr_x16` | 57.2 / 3.3 |
-| `mathri_logf_p0` | 10.8 / 2.0 |
-| `mathri_logf_p0_x4` | 14.4 / 0.9 |
-| `mathri_logf_p0_x8` | 18.5 / 1.0 |
-| `mathri_logf_p0_x16` | 21.2 / 1.0 |
-| `mathri_logf_p1` | 8.4 / 1.3 |
-| `mathri_logf_p1_x4` | 12.0 / 0.8 |
-| `mathri_logf_p1_x8` | 18.4 / 0.9 |
-| `mathri_logf_p1_x16` | 22.7 / 1.1 |
-| `mathri_logf_in` | 23.8 / 3.7 |
-| `mathri_logf_in_x4` | 26.0 / 2.7 |
-| `mathri_logf_in_x8` | 34.4 / 2.3 |
-| `mathri_logf_in_x16` | 42.4 / 2.3 |
+| libm `logf` | 8.2 / 1.5 |
+| `mathri_logf_cr` | 16.9 / 2.7 |
+| `mathri_logf_cr_x4` | 20.3 / 1.8 |
+| `mathri_logf_cr_x8` | 27.9 / 1.8 |
+| `mathri_logf_cr_x16` | 33.1 / 1.8 |
+| `mathri_logf_p0` | 10.8 / 1.7 |
+| `mathri_logf_p0_x4` | 13.2 / 0.91 |
+| `mathri_logf_p0_x8` | 19.3 / 1.0 |
+| `mathri_logf_p0_x16` | 22.3 / 0.96 |
+| `mathri_logf_p1` | 8.5 / 1.3 |
+| `mathri_logf_p1_x4` | 11.4 / 0.80 |
+| `mathri_logf_p1_x8` | 18.7 / 0.90 |
+| `mathri_logf_p1_x16` | 23.3 / 1.1 |
+| `mathri_logf_in` | 22.0 / 3.6 |
+| `mathri_logf_in_x4` | 23.8 / 2.6 |
+| `mathri_logf_in_x8` | 31.9 / 2.3 |
+| `mathri_logf_in_x16` | 41.1 / 2.2 |
 
 Against `mathri_log2f_cr` and `_p0` each costs one multiplication more; `mathri_logf_p1` runs the same program as `mathri_log2f_p1`, with other constants. The 27 exceptions of `mathri_logf_cr` are a chain of compares and selects, which its vector versions run in full on every lane.
 
@@ -45,10 +45,10 @@ Without FMA:
 
 | Function | Latency / throughput (ns) |
 |---|---|
-| `mathri_logf_p0` | 12.5 / 2.0 |
-| `mathri_logf_p0_x4` | 15.7 / 1.1 |
-| `mathri_logf_p0_x8` | 22.0 / 1.1 |
-| `mathri_logf_p0_x16` | 24.1 / 1.1 |
+| `mathri_logf_p0` | 12.2 / 1.9 |
+| `mathri_logf_p0_x4` | 14.9 / 1.1 |
+| `mathri_logf_p0_x8` | 20.4 / 1.1 |
+| `mathri_logf_p0_x16` | 24.5 / 1.1 |
 
 ## Correct rounding
 

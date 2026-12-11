@@ -10,21 +10,21 @@ On an Apple M4, `|x|, |y| ≤ 1`, measured as in the [README](../README.md#funct
 |---|---|
 | libm `hypot` | 9.9 / 1.2 |
 | `mathri_hypot_cr` | 13.6 / 1.8 |
-| `mathri_hypot_cr_x2` | 17.0 / 2.7 |
-| `mathri_hypot_cr_x4` | 26.8 / 2.7 |
-| `mathri_hypot_cr_x8` | 31.8 / 3.4 |
-| `mathri_hypot_in` | 19.5 / 2.9 |
-| `mathri_hypot_in_x2` | 20.9 / 3.9 |
-| `mathri_hypot_in_x4` | 37.2 / 4.7 |
-| `mathri_hypot_in_x8` | 45.1 / 5.3 |
-| `mathri_hypot_p45` | 6.3 / 1.6 |
-| `mathri_hypot_p45_x2` | 7.7 / 1.0 |
-| `mathri_hypot_p45_x4` | 13.0 / 1.1 |
-| `mathri_hypot_p45_x8` | 15.8 / 1.1 |
-| `mathri_hypot_p49` | 4.5 / 1.0 |
-| `mathri_hypot_p49_x2` | 4.6 / 0.7 |
-| `mathri_hypot_p49_x4` | 9.4 / 0.6 |
-| `mathri_hypot_p49_x8` | 10.2 / 0.7 |
+| `mathri_hypot_cr_x2` | 15.8 / 2.7 |
+| `mathri_hypot_cr_x4` | 25.1 / 2.7 |
+| `mathri_hypot_cr_x8` | 32.1 / 3.4 |
+| `mathri_hypot_in` | 18.0 / 2.9 |
+| `mathri_hypot_in_x2` | 19.9 / 4.1 |
+| `mathri_hypot_in_x4` | 33.7 / 4.6 |
+| `mathri_hypot_in_x8` | 39.3 / 4.8 |
+| `mathri_hypot_p45` | 6.1 / 1.6 |
+| `mathri_hypot_p45_x2` | 7.1 / 1.0 |
+| `mathri_hypot_p45_x4` | 12.1 / 1.1 |
+| `mathri_hypot_p45_x8` | 15.7 / 1.2 |
+| `mathri_hypot_p49` | 4.0 / 0.95 |
+| `mathri_hypot_p49_x2` | 4.2 / 0.72 |
+| `mathri_hypot_p49_x4` | 9.8 / 0.63 |
+| `mathri_hypot_p49_x8` | 10.2 / 0.70 |
 
 Without FMA (`-DMATHRI_NO_FMA`), `mathri_hypot_cr` takes 18.9 / 3.1 ns, and its vector versions 19.4 / 3.7 (`_x2`), 29.0 / 3.7 (`_x4`) and 40.5 / 4.5 (`_x8`); `mathri_hypot_in` takes 25.4 / 4.1 ns, and its vector versions 24.4 / 5.0 (`_x2`), 33.6 / 5.1 (`_x4`) and 50.4 / 6.1 (`_x8`); the other two are unchanged.
 

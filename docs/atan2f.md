@@ -6,15 +6,15 @@ On an Apple M4, `|x|, |y| ≤ 1`, measured as in the [README](../README.md#funct
 
 | Function | Latency / throughput (ns) |
 |---|---|
-| libm `atan2f` | 16.2 / 5.5 |
-| `mathri_atan2f_cr` | 27.7 / 7.3 |
-| `mathri_atan2f_cr_x4` | 27.2 / 3.2 |
-| `mathri_atan2f_cr_x8` | 38.2 / 3.1 |
-| `mathri_atan2f_cr_x16` | 51.0 / 2.9 |
-| `mathri_atan2f_p0` | 26.3 / 6.9 |
-| `mathri_atan2f_p0_x4` | 26.1 / 2.9 |
-| `mathri_atan2f_p0_x8` | 35.0 / 2.8 |
-| `mathri_atan2f_p0_x16` | 49.5 / 2.8 |
+| libm `atan2f` | 14.9 / 5.5 |
+| `mathri_atan2f_cr` | 25.9 / 7.8 |
+| `mathri_atan2f_cr_x4` | 26.3 / 3.2 |
+| `mathri_atan2f_cr_x8` | 36.7 / 3.1 |
+| `mathri_atan2f_cr_x16` | 51.5 / 2.9 |
+| `mathri_atan2f_p0` | 24.9 / 6.7 |
+| `mathri_atan2f_p0_x4` | 24.9 / 2.7 |
+| `mathri_atan2f_p0_x8` | 34.8 / 2.9 |
+| `mathri_atan2f_p0_x16` | 55.2 / 3.1 |
 
 ## Programs
 

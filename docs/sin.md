@@ -6,27 +6,27 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 
 | Function | Latency / throughput (ns) |
 |---|---|
-| libm `sin` | 16.1 / 4.2 |
-| `mathri_sin_cr` | 16.7 / 5.4 |
-| `mathri_sin_cr_x2` | 20.0 / 4.4 |
-| `mathri_sin_cr_x4` | 29.5 / 4.2 |
-| `mathri_sin_cr_x8` | 41.5 / 4.3 |
-| `mathri_sin_p0` | 10.2 / 2.7 |
-| `mathri_sin_p0_x2` | 13.9 / 2.1 |
-| `mathri_sin_p0_x4` | 22.1 / 2.2 |
-| `mathri_sin_p0_x8` | 26.5 / 2.1 |
-| `mathri_sin_p2` | 10.6 / 2.5 |
-| `mathri_sin_p2_x2` | 12.9 / 1.9 |
-| `mathri_sin_p2_x4` | 20.4 / 1.9 |
-| `mathri_sin_p2_x8` | 24.3 / 2.0 |
-| `mathri_sin_p9` | 9.8 / 2.1 |
-| `mathri_sin_p9_x2` | 11.0 / 1.5 |
-| `mathri_sin_p9_x4` | 18.3 / 1.6 |
-| `mathri_sin_p9_x8` | 21.7 / 1.6 |
-| `mathri_sin_p26` | 9.0 / 2.0 |
-| `mathri_sin_p26_x2` | 11.0 / 1.3 |
-| `mathri_sin_p26_x4` | 17.3 / 1.3 |
-| `mathri_sin_p26_x8` | 20.1 / 1.4 |
+| libm `sin` | 15.9 / 4.2 |
+| `mathri_sin_cr` | 16.6 / 5.4 |
+| `mathri_sin_cr_x2` | 21.0 / 4.6 |
+| `mathri_sin_cr_x4` | 29.9 / 4.4 |
+| `mathri_sin_cr_x8` | 42.8 / 4.4 |
+| `mathri_sin_p0` | 10.0 / 2.5 |
+| `mathri_sin_p0_x2` | 15.6 / 2.3 |
+| `mathri_sin_p0_x4` | 22.2 / 2.3 |
+| `mathri_sin_p0_x8` | 28.2 / 2.3 |
+| `mathri_sin_p2` | 10.1 / 2.5 |
+| `mathri_sin_p2_x2` | 12.4 / 2.0 |
+| `mathri_sin_p2_x4` | 21.1 / 2.1 |
+| `mathri_sin_p2_x8` | 25.6 / 2.1 |
+| `mathri_sin_p9` | 9.7 / 2.2 |
+| `mathri_sin_p9_x2` | 11.4 / 1.6 |
+| `mathri_sin_p9_x4` | 18.3 / 1.7 |
+| `mathri_sin_p9_x8` | 22.9 / 1.7 |
+| `mathri_sin_p26` | 8.9 / 1.7 |
+| `mathri_sin_p26_x2` | 10.9 / 1.3 |
+| `mathri_sin_p26_x4` | 18.0 / 1.5 |
+| `mathri_sin_p26_x8` | 20.5 / 1.5 |
 
 ## Programs
 
@@ -51,11 +51,11 @@ The code is in [`Mathri/Sin/F64/NoFma/`](../Mathri/Sin/F64/NoFma/) and [`Mathri/
 
 | Function | Latency / throughput (ns) |
 |---|---|
-| `mathri_sin_cr` | 39.4 / 16.9 |
-| `mathri_sin_cr_x2` | 55.8 / 18.8 |
-| `mathri_sin_cr_x4` | 85.3 / 17.7 |
-| `mathri_sin_cr_x8` | 139 / 16.3 |
-| `mathri_sin_p0` | 27.6 / 7.3 |
-| `mathri_sin_p0_x2` | 37.0 / 9.8 |
-| `mathri_sin_p0_x4` | 52.9 / 9.6 |
-| `mathri_sin_p0_x8` | 77.2 / 8.3 |
+| `mathri_sin_cr` | 38.3 / 16.8 |
+| `mathri_sin_cr_x2` | 51.1 / 17.9 |
+| `mathri_sin_cr_x4` | 77.2 / 16.1 |
+| `mathri_sin_cr_x8` | 129.1 / 15.1 |
+| `mathri_sin_p0` | 27.2 / 7.3 |
+| `mathri_sin_p0_x2` | 33.6 / 9.2 |
+| `mathri_sin_p0_x4` | 46.1 / 8.1 |
+| `mathri_sin_p0_x8` | 68.2 / 7.2 |

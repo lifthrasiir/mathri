@@ -1,5 +1,21 @@
 # `mathri_atan2_*`: binary64 two-argument arctangent
 
+## Timings
+
+On an Apple M4, `|x|, |y| ≤ 1`, measured as in the [README](../README.md#functions) with the latency chained through `y`. Latency is ns per call with each input depending on the previous result, throughput ns per element. The first column runs the programs with FMA, the second the FMA-free ones (`-DMATHRI_NO_FMA`).
+
+| Function | With FMA (ns) | Without FMA (ns) |
+|---|---|---|
+| libm `atan2` | 24.6 / 14.0 | |
+| `mathri_atan2_cr` | 31.6 / 8.9 | 34.4 / 9.7 |
+| `mathri_atan2_cr_x2` | 36.8 / 9.5 | 37.7 / 9.8 |
+| `mathri_atan2_cr_x4` | 51.5 / 9.0 | 52.5 / 9.2 |
+| `mathri_atan2_cr_x8` | 70.0 / 8.2 | 73.4 / 8.6 |
+| `mathri_atan2_p0` | 26.2 / 6.7 | 29.0 / 6.9 |
+| `mathri_atan2_p0_x2` | 30.4 / 6.4 | 31.1 / 6.2 |
+| `mathri_atan2_p0_x4` | 45.1 / 6.6 | 42.3 / 6.4 |
+| `mathri_atan2_p0_x8` | 51.8 / 5.7 | 53.0 / 5.9 |
+
 ## Programs
 
 `atan2(y, x)` (`Mathri/Atan2/F64/Fn.lean`) works on the magnitude and puts the sign of `y` back at the end, as a mask on the word. The special values follow C99 Annex F as for [`atan2f`](atan2f.md) (`Mathri.Atan2.Atan2Ends64` in `Mathri/Atan2/Spec.lean`, `atan2G_ends`).
