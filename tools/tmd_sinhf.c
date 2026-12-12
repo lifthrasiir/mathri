@@ -23,6 +23,17 @@
  *       Mathri/Sinh/F32/CR/TMD.lean)
  *   done
  *
+ * With a second argument `in` it decides instead the strict fact behind `mathri_<f>f_in`
+ * (`Mathri.TMD.<f>f_in_tmd`, tools/tmd_in.h): x is listed in `<f>fInHard` with the words of RD(F)
+ * and RU(F) exactly when some binary32 lies within b + 2^-150 of F. The words below 2^-12 are left
+ * out (0x39800000 up): there the programs take their own paths, F lying strictly between 1 or x
+ * and a neighbour:
+ *
+ *   for f in sinh cosh tanh; do
+ *     ./tmd_sinhf $f in | diff - <(sed -n "/^-- BEGIN ${f}fInHard/,/^-- END ${f}fInHard/p" \
+ *       Mathri/Sinh/F32/IN/TMD.lean)
+ *   done
+ *
  * -DNT=n sets the number of threads (default 10).
  */
 #include <mpfr.h>
@@ -32,17 +43,20 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "tmd_in.h"
+
 #ifndef NT
 #define NT 10
 #endif
 #define MAXE 100000
 #define CHUNK (1u << 16)
 
-typedef struct { uint32_t x, y; } entry;
+typedef struct { uint32_t x, y, z; } entry;
 typedef int (*mfun)(mpfr_ptr, mpfr_srcptr, mpfr_rnd_t);
 
 static mfun fun;
 static unsigned margin; /* b = margin·2^-53·|F| */
+static int in_mode;
 /* the enumerated words: [s0, n0) */
 static uint32_t s0, n0, nchunk;
 static uint32_t next_chunk = 0;
@@ -62,6 +76,18 @@ static void one(uint32_t u, mpfr_t x, mpfr_t lo, mpfr_t hi, mpfr_t b, mpfr_t t) 
   if (mpfr_cmp(t, b) > 0) mpfr_set(b, t, MPFR_RNDU);
   mpfr_mul_ui(b, b, margin, MPFR_RNDU);
   mpfr_mul_2si(b, b, -53, MPFR_RNDU);
+  if (in_mode) {
+    uint32_t rd, ru;
+    mpfr_set_ui_2exp(t, 1, -150, MPFR_RNDN);
+    mpfr_add(b, b, t, MPFR_RNDU);
+    if (in_hard(lo, hi, 0, b, t, u, &rd, &ru)) {
+      pthread_mutex_lock(&mu);
+      if (nfound >= MAXE) { fprintf(stderr, "too many\n"); exit(1); }
+      found[nfound].x = u; found[nfound].y = rd; found[nfound].z = ru; nfound++;
+      pthread_mutex_unlock(&mu);
+    }
+    return;
+  }
   mpfr_sub(t, lo, b, MPFR_RNDD);
   mpfr_add(b, hi, b, MPFR_RNDU);
   /* compare values, not words: the ends may be -0 and +0 (the axiom is about reals) */
@@ -106,15 +132,23 @@ int main(int argc, char **argv) {
   if (!strcmp(name, "sinh")) { fun = mpfr_sinh; margin = 28; s0 = 0; n0 = 0x42b2d4fdu; }
   else if (!strcmp(name, "cosh")) { fun = mpfr_cosh; margin = 6; s0 = 0; n0 = 0x42b2d4fdu; }
   else if (!strcmp(name, "tanh")) { fun = mpfr_tanh; margin = 36; s0 = 0; n0 = 0x41200000u; }
-  else { fprintf(stderr, "usage: %s sinh|cosh|tanh\n", argv[0]); return 2; }
+  else { fprintf(stderr, "usage: %s sinh|cosh|tanh [in]\n", argv[0]); return 2; }
+  in_mode = argc > 2 && !strcmp(argv[2], "in");
+  if (in_mode) s0 = 0x39800000u;
   nchunk = (uint32_t)(((uint64_t)(n0 - s0) + CHUNK - 1) / CHUNK);
   pthread_t th[NT];
   for (int i = 0; i < NT; i++) pthread_create(&th[i], 0, run, 0);
   for (int i = 0; i < NT; i++) pthread_join(th[i], 0);
   qsort(found, nfound, sizeof found[0], cmp);
-  printf("-- BEGIN %sfHard\n", name);
-  for (int i = 0; i < nfound; i++)
-    printf("  (0x%08x, 0x%08x)%s\n", found[i].x, found[i].y, i + 1 < nfound ? "," : "");
-  printf("-- END %sfHard\n", name);
+  const char *tag = in_mode ? "In" : "";
+  printf("-- BEGIN %sf%sHard\n", name, tag);
+  for (int i = 0; i < nfound; i++) {
+    if (in_mode)
+      printf("  (0x%08x, 0x%08x, 0x%08x)", found[i].x, found[i].y, found[i].z);
+    else
+      printf("  (0x%08x, 0x%08x)", found[i].x, found[i].y);
+    printf("%s\n", i + 1 < nfound ? "," : "");
+  }
+  printf("-- END %sf%sHard\n", name, tag);
   return 0;
 }
