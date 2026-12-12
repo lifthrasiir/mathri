@@ -1,6 +1,6 @@
 # `mathri_pow_*`, `mathri_pown_*`, `mathri_powr_*`: binary64 powers
 
-`pow(x, y)`, `pown(x, n)` and `powr(x, y)` of C23 (F.10.4.5–F.10.4.7). `mathri_pow_cr`, `mathri_pown_cr` and `mathri_powr_cr` are correctly rounded; `mathri_pow_p0`, `mathri_pown_p0` and `mathri_powr_p0` are within an ulp. `mathri_pown_cr` may fail for `|n| > 2^53` ([below](#pown)).
+`pow(x, y)`, `pown(x, n)` and `powr(x, y)` of C23 (F.10.4.5–F.10.4.7). `mathri_pow_cr`, `mathri_pown_cr` and `mathri_powr_cr` are correctly rounded; `mathri_pow_p0`, `mathri_pown_p0` and `mathri_powr_p0` are within an ulp. `mathri_pown_cr` may fail for `|n| > 2^53` ([below](#pown)). The programs use FMA; without it each runs its own FMA-free program ([Without FMA](#without-fma)).
 
 ## What is proved
 
@@ -89,6 +89,27 @@ The theorems split as for `atan2_cr`: `powCR_exact` (`Spec.lean`): a run that do
 * otherwise: `th`, `tl` from the split as in `p0`, then `pow`'s steps from `th`, `tl` on (`pcBody_cr` in `CR/Core.lean`, which takes any `th`, `tl` within `pow`'s bounds), and the cold `pown_accurate(W, n, ax, nh, nl)`, which runs `pow_accurate_word` on `Y = |n|`, `E = 1075` (`+2048` for `n < 0`), so `y = ±Y·2^(E mod 2048 - 1075)` (`paAccYE_spec`).
 
 For `|n| > 2^53` and `x ≠ ±1`, `|log2 |x|| > 2^-53`, so `x^n` is far out of range unless `|x|` is within about `2^11·2^-53` of 1; no search of hard cases covers those pairs, and `pow_tmd` does not reach them (`y` would not be a binary64). Instead of an unbacked axiom, `pown_accurate` fails when the accurate path cannot decide, reporting `(|x|, nh, nl)`, so that `n = nh + nl` exactly. `pownCR_exact` (`CR/SpecN.lean`): a run that does not fail returns `RN(x^n)`, with no axiom; `pownCR_noFail`: no run with `|n| ≤ 2^53` fails, by `pow_tmd`. The family's promise (`PownSpec64CR`, `PownSpec64F` in `Pow/Spec.lean`) states both, and `Family.mayFail` lets the printer accept a program that can fail without a proof that no run fails.
+
+## Without FMA
+
+Without FMA (`-DMATHRI_NO_FMA`, or a target without the instruction), the six functions run the same programs with each FMA replaced (`Mathri/Pow/F64/Ops.lean`; the definitions take `nf`, `true` for these variants, and `P0/Inst.lean`, `CR/Inst.lean` certify both, the cores `pow_core_nofma`, `pow_core_cr_nofma`, `pown_core_nofma` and `pown_core_cr_nofma`):
+
+* the three exact products of log2's kernel (`zl`, `ul`, `tl`) and `y·hn - th` (`pown`: `nh·hn - th0`) by Dekker's product (`Mathri/F64/TwoProd.lean`, `dkP`): the factors split into halves of 26 bits by rounding their words, `((ah·bh - p) + (ah·bl + al·bh)) + al·bl`. It is exact for factors from `2^-484` to `2^500` (`dkP_spec`), so log2's kernel keeps its proof (`Mathri.Log2.l64BodyP_ok`, for any product error that is exact there) and its bound `37·2^-69`; with a factor below `2^-484`, `y·hn - th` is off by less than `2^-300` (`dkP_near`), inside the `2^-94` the proof of `pd_tl` allows for the FMA's rounding;
+* exp2's kernel is its FMA-free one ([exp2.md](exp2.md#without-fma), `e64nKer`), which keeps `37·2^-69`;
+* `fl' = RN(RN(k·c) + fl)` and Ziv's width `E = RN(RN(|th|·2^-63) + 2^-62)` round twice (`pdMA_spec`: within `u·|ab + c| + 2u·|ab| + 2^-199`). The second rounding adds less than `2^-87` relatively to `fl'`, inside the margin of `pd_real` (`54·2^-69`, against `55·2^-69` taken), and lowers `E` by at most `2u·E`, inside the margin of the test (`pcFast_gen`).
+
+The proofs are the FMA programs', on `nf` (`pdLK_main`, `pdEK_spec`, `pdTP_spec`, `pdMA_spec` state each operation's bound for both). The accurate and exact paths are integer programs, shared.
+
+The FMA-free programs passed the same tests as with FMA (`tests/random_pow64.c` with CORE-MATH's `pow.wc`, 13,466,190 pairs each for `pow` and `powr`, `p0` and `cr`; `tests/random_pown64.c`, 14,000,304 pairs each for `pown`), with 0 bad and no run failing. Apple M4, as below, scalar latency / throughput in ns, without FMA against with FMA on the same run:
+
+| | without FMA | with FMA |
+|-|-|-|
+| `mathri_pow_cr` | 41.2 / 17.8 | 36.5 / 14.5 |
+| `mathri_pow_p0` | 37.2 / 13.3 | 32.3 / 10.0 |
+| `mathri_pown_cr` | 33.1 / 15.5 | 28.5 / 12.5 |
+| `mathri_pown_p0` | 29.5 / 11.4 | 24.5 / 8.3 |
+| `mathri_powr_cr` | 40.8 / 16.6 | 37.3 / 13.2 |
+| `mathri_powr_p0` | 36.8 / 12.1 | 32.4 / 8.6 |
 
 ## Tests and timings
 
