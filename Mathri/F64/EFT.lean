@@ -313,6 +313,19 @@ theorem ulp_ge_pow {v : ℝ} {E : ℤ} (h : (2 : ℝ) ^ E ≤ |v|) : (2 : ℝ) ^
   obtain ⟨c, -, hc, -, hE⟩ := ulp_spec v
   rw [hc]; exact zpow_le_zpow_right₀ (by norm_num) (hE E h)
 
+/-- `ulp v ≤ 2^(E-53)` for a nonzero `v` below `2^E`, `E ≥ -1021`. -/
+theorem ulp_le_of_lt {v : ℝ} {E : ℤ} (hv : v ≠ 0) (hE : -1021 ≤ E) (h : |v| < 2 ^ E) : ulp v ≤ 2 ^ (E - 53) := by
+  set M := magnitude binaryRadix v
+  have hME : M ≤ E := magnitude_le_of_abs_lt_bpow binaryRadix v E hv (by rw [bpow_two]; exact h)
+  have : ulp v = 2 ^ (max (M - 53) (-1074)) := by
+    unfold ulp Model.ulpAt
+    rw [ulp.of_ne_zero _ _ _ hv]
+    unfold cexp Model.fexpOf fltExp
+    simp only [bpow, binaryRadix, Radix.toReal, fmt_frac, fmt_minSub]
+    push_cast; rfl
+  rw [this]
+  exact zpow_le_zpow_right₀ (by norm_num) (by omega)
+
 /-- **Faithful rounding.** A real within half an ulp of `s` rounds to within one ulp of `s`. -/
 theorem faithful {z s : ℝ} (h : |z - s| ≤ ulp s / 2) : |Model.roundAt fmt z - s| ≤ ulp s := by
   obtain ⟨c, hc, hu, hs, -⟩ := ulp_spec s
