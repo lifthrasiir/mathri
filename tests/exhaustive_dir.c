@@ -6,7 +6,8 @@
  *
  * RD and RU come from the function's table (tests/reftab.h, -DREFTAB=\"expf\" and so on, in the
  * directory $MATHRI_REFTAB, made with MPFR): RN(f(x)) and the side of f(x); RZ is RD above zero and
- * RU below. MPFR decides the words outside the table, as in tests/exhaustive_in.c.
+ * RU below. MPFR decides the words outside the table, as in tests/exhaustive_in.c. At the zeros and
+ * poles of sinpi, cospi and tanpi, every mode gives the IEEE word (tests/pif_ieee.h).
  *
  * Build: -DFN=name, the family as in tests/exhaustive_in.c (-DMATHRI_TEST_EXP, ...), -DLANES=L for
  * the SPMD FN_xL, and -frounding-math.  Usage: exhaustive_dir THREADS
@@ -36,6 +37,7 @@ static reftab tab;
 #endif
 
 #include "mpfr_ref.h"
+#include "pif_ieee.h"
 
 #define CAT2(a, b) a##b
 #define CAT(a, b) CAT2(a, b)
@@ -104,6 +106,11 @@ static void *run(void *arg) {
         i2 = mpfr_subnormalize(y, i2, MPFR_RNDU);
         ru = mpfr_get_flt(y, MPFR_RNDN);
       }
+#ifdef PIF_KIND
+      /* the zeros and poles of sinpi, cospi and tanpi: their IEEE words in every mode */
+      int64_t sw = isfinite(xf) ? pif_special(PIF_KIND, xf) : -1;
+      if (sw >= 0) rd = ru = f_of((uint32_t)sw);
+#endif
       /* toward zero: down above zero, up below (the zeros of reftab_dir carry the side) */
       float want = m == 0 ? rd : m == 1 ? ru : (signbit(rd) ? ru : rd);
       int ok = nan || isnan(want) ? isnan(r) : u_of(r) == u_of(want);

@@ -10,6 +10,7 @@
  * RD and RU come from the function's table (tests/reftab.h, -DREFTAB=\"sinf\" and so on, in the
  * directory $MATHRI_REFTAB, made with MPFR): RN(f(x)) and the side of f(x).  MPFR decides the words
  * outside the table (non-finite x, and x outside the function's domain), where it is immediate.
+ * At the zeros and poles of sinpi, cospi and tanpi, [r, r] with r the IEEE word (tests/pif_ieee.h).
  *
  * Build: -DFN=name, the family as in tests/exhaustive_sinf_cr.c (-DMATHRI_TEST_EXP, ...; sin by
  * default), -DLANES=L for the SPMD FN_xL.  Usage: exhaustive_in THREADS
@@ -38,6 +39,7 @@ static reftab tab;
 #endif
 
 #include "mpfr_ref.h"
+#include "pif_ieee.h"
 
 #define CAT2(a, b) a##b
 #define CAT(a, b) CAT2(a, b)
@@ -103,6 +105,11 @@ static void *run(void *arg) {
       ru = mpfr_get_flt(y, MPFR_RNDN);
       exact = i1 == 0 && i2 == 0;
     }
+#ifdef PIF_KIND
+    /* the zeros and poles of sinpi, cospi and tanpi: [r, r] with r their IEEE word */
+    int64_t sw = isfinite(xf) ? pif_special(PIF_KIND, xf) : -1;
+    if (sw >= 0) { rd = ru = f_of((uint32_t)sw); nan = 0; exact = 1; }
+#endif
     int ok;
     if (nan) ok = isnan(lo) && isnan(hi);
     else if (u_of(lo) == u_of(rd) && u_of(hi) == u_of(ru)) ok = 1;

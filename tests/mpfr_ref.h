@@ -32,6 +32,12 @@
 #define MPFR_REF mpfr_acosh
 #elif defined MATHRI_TEST_ATANH
 #define MPFR_REF mpfr_atanh
+#elif defined MATHRI_TEST_SINPI
+#define MPFR_REF mpfr_sinpi
+#elif defined MATHRI_TEST_COSPI
+#define MPFR_REF mpfr_cospi
+#elif defined MATHRI_TEST_TANPI
+#define MPFR_REF mpfr_tanpi
 #else
 #define MPFR_REF mpfr_sin
 #endif

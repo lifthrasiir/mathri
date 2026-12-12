@@ -63,7 +63,8 @@ TEST_DEF = [('mathri_cosf', '-DMATHRI_TEST_COS'), ('mathri_tanf', '-DMATHRI_TEST
             ('mathri_acosf', '-DMATHRI_TEST_ACOS'), ('mathri_sinhf', '-DMATHRI_TEST_SINH'),
             ('mathri_coshf', '-DMATHRI_TEST_COSH'), ('mathri_tanhf', '-DMATHRI_TEST_TANH'),
             ('mathri_asinhf', '-DMATHRI_TEST_ASINH'), ('mathri_acoshf', '-DMATHRI_TEST_ACOSH'),
-            ('mathri_atanhf', '-DMATHRI_TEST_ATANH')]
+            ('mathri_atanhf', '-DMATHRI_TEST_ATANH'), ('mathri_sinpif', '-DMATHRI_TEST_SINPI'),
+            ('mathri_cospif', '-DMATHRI_TEST_COSPI'), ('mathri_tanpif', '-DMATHRI_TEST_TANPI')]
 PIF = re.compile(r'mathri_(sin|cos|tan)pif_')
 
 
@@ -88,7 +89,7 @@ def main():
     scripts = ['tools/check_c.py', 'tools/checklib.py']
     common_c = c.common(*scripts, 'tests/lanes32.h', 'tests/vec_sinf.c', 'tests/rmode.c',
                         'tests/reftab.h', 'tests/flags32.c', 'tests/pool.h', 'tests/mpfr_ref.h',
-                        'tests/exhaustive_dir.c')
+                        'tests/exhaustive_dir.c', 'tests/pif_ieee.h')
     common_d = c.common(*scripts, 'tests/diff_sinf.c', 'tests/DiffEval.lean')
     rows = [r for r in c.manifest('manifest.txt', 4) if not (c.nofma and r[3] == 'fma')]
     only = os.environ.get('ONLY')
@@ -108,7 +109,7 @@ def main():
             diffs.append(name)
         # the key covers the one exhaustive test the function runs
         ival = ['-DMATHRI_TEST_IN'] if p == 'in' else []
-        harness = ('exhaustive_pif.c' if PIF.match(name) else 'exhaustive_in.c' if ival else
+        harness = ('exhaustive_in.c' if ival else 'exhaustive_pif.c' if PIF.match(name) else
                    'exhaustive_sinf_cr.c' if p == 'cr' else 'exhaustive_sinf.c')
         tab = table_of(name)
         # a correctly rounded function in every mode: its C takes the directed modes from an
@@ -128,13 +129,13 @@ def main():
         say(f'{name} (x{wide}): ', end='')
         exe = f'exhaustive_{name}'
         common = [POSIX, f'-DFN={c.impl(name)}', f'-DREFTAB="{tab}"', '-Itests']
-        if mt := PIF.match(name):
+        fdef = next((d for pre, d in TEST_DEF if name.startswith(pre)), None)
+        if (mt := PIF.match(name)) and not ival:
             kind = ['sin', 'cos', 'tan'].index(mt.group(1))
             c.link(exe, common, f'-DKIND={kind}', f'-DLANES={wide}', c.inc,
                    'tests/exhaustive_pif.c', c.lib(), '-lm', '-lpthread')
             c.run_exe(exe, p, c.ncpu)
         else:
-            fdef = next((d for pre, d in TEST_DEF if name.startswith(pre)), None)
             if ival:
                 c.link(exe, common, fdef, f'-DLANES={wide}', c.inc, c.mpfr_inc,
                        'tests/exhaustive_in.c', c.lib(), c.mpfr_lib, '-lm', '-lpthread')
@@ -143,18 +144,17 @@ def main():
                 c.link(exe, common, fdef, f'-DLANES={wide}', c.inc,
                        'tests/exhaustive_sinf_cr.c', c.lib(), '-lm', '-lpthread')
                 c.run_exe(exe, c.ncpu)
-                if dirm:
-                    # the directed modes, the scalar function and the widest SPMD version
-                    for L in (1, wide):
-                        c.link(f'dir_{name}', common, fdef, f'-DLANES={L}', '-frounding-math', c.inc,
-                               c.mpfr_inc, 'tests/exhaustive_dir.c', c.lib(), c.mpfr_lib, '-lm',
-                               '-lpthread')
-                        say(f'{name} (x{L}): ', end='')
-                        c.run_exe(f'dir_{name}', c.ncpu)
             else:
                 c.link(exe, common, fdef, f'-DLANES={wide}', c.inc,
                        'tests/exhaustive_sinf.c', c.lib(), '-lm', '-lpthread')
                 c.run_exe(exe, M, p, c.ncpu)
+        if dirm:
+            # the directed modes, the scalar function and the widest SPMD version
+            for L in (1, wide):
+                c.link(f'dir_{name}', common, fdef, f'-DLANES={L}', '-frounding-math', c.inc,
+                       c.mpfr_inc, 'tests/exhaustive_dir.c', c.lib(), c.mpfr_lib, '-lm', '-lpthread')
+                say(f'{name} (x{L}): ', end='')
+                c.run_exe(f'dir_{name}', c.ncpu)
 
         # SPMD: the scalar function and every version against each other on the sample.
         words = c.o(f'words_{name}.txt')

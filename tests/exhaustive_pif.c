@@ -1,9 +1,6 @@
 /* Exhaustive check of a binary32 sinpi (-DKIND=0), cospi (1) or tanpi (2): every one of the 2^32
  * words.  NaN and infinities must give NaN; at the zeros and poles the word must be the one IEEE
- * 754-2019 9.2.1 gives (independently of MPFR):
- *   sinpi(n) = ±0 with the sign of x;  cospi(n + 1/2) = +0;
- *   tanpi(+n) = +0 (n even), -0 (n odd), tanpi(-n) = -tanpi(n);  tanpi(n + 1/2) = +inf (n even),
- *   -inf (n odd).
+ * 754-2019 9.2.1 gives (tests/pif_ieee.h, independently of MPFR).
  * Elsewhere, against the function's table (tests/reftab.h, -DREFTAB=\"sinpif\" and so on, in the
  * directory $MATHRI_REFTAB, made with MPFR): RN(f(x)) and the side of f(x).  With p = "cr", the
  * result must be RN bit for bit; with an integer p, within 2^p ulp (Flocq's ulp: the grid spacing at
@@ -20,6 +17,7 @@
 #include <string.h>
 
 #include "mathri.h"
+#include "pif_ieee.h"
 #include "reftab.h"
 
 #ifndef REFTAB
@@ -42,25 +40,7 @@ static uint32_t word_of(uint64_t v) { return (uint32_t)v; }
 #include "lanes32.h"
 
 /* The IEEE word at a zero or pole of x (finite), or -1 if x is neither. */
-static int64_t special(float x) {
-  uint32_t sign = u_of(x) & 0x80000000u;
-  float a = fabsf(x);
-  int integer = floorf(a) == a;
-  int half = !integer && floorf(2 * a) == 2 * a;
-  /* the parity of n = floor(a); a < 2^24 when it is odd */
-  int odd = a < 0x1p24f && ((uint32_t)a & 1);
-#if KIND == 0
-  if (integer) return sign;
-#elif KIND == 1
-  if (half) return 0;
-#else
-  if (integer) return sign ^ (odd ? 0x80000000u : 0);
-  /* x = ±(m + 1/2), m = floor(a): n = m for x > 0, n = -m - 1 for x < 0 */
-  if (half) return 0x7f800000u | ((odd ^ (sign != 0)) ? 0x80000000u : 0);
-#endif
-  (void)integer; (void)half; (void)odd; (void)sign;
-  return -1;
-}
+static int64_t special(float x) { return pif_special(KIND, x); }
 
 typedef struct { uint64_t lo, hi, n, wrong, special, undecided; double worst; uint32_t first_wrong, worst_x; } job;
 static int cr, P;
