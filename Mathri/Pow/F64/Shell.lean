@@ -374,14 +374,19 @@ section
 variable (mag : BitVec 64 → Binary64 → BitVec 64)
 
 open Classical in
-/-- **The shell on the domain**: for a property `Q` of a result and a real value, that holds of
-`1` and the core's words, and passes to the negation, `Q` holds of `pow`. -/
-theorem powG_domD (Q : Binary64 → ℝ → Prop) (hQ1 : Q (ExecFloat.Binary.ofNatBits 0x3ff0000000000000) 1)
+/-- **The shell on the domain**, from the core's word on `x`, `y` alone (`|x| ≠ 1`): for a property
+`Q` of a result and a real value, that holds of `1` and the core's word, and passes to the
+negation, `Q` holds of `pow`. -/
+theorem powG_domD_at (Q : Binary64 → ℝ → Prop) (hQ1 : Q (ExecFloat.Binary.ofNatBits 0x3ff0000000000000) 1)
     (hQneg : ∀ m r, m.toNat < 2 ^ 63 → Q (ofW64 m) r → Q (ofW64 (m ||| 0x8000000000000000#64)) (-r))
-    (hmag : ∀ ax (y : Binary64), Fin64 (ofW64 ax) → 0 < val (ofW64 ax) → Fin64 y →
-      val y ≠ 0 →
-        (mag ax y).toNat < 2 ^ 63 ∧ Q (ofW64 (mag ax y)) (val (ofW64 ax) ^ val y))
-    {x y : Binary64} (hd : PowDom64 x y) : Q (powG mag x y) (powR (val x) (val y)) := by
+    {x y : Binary64}
+    (hmag : Fin64 (ofW64 (word64 x &&& 0x7fffffffffffffff#64)) →
+      0 < val (ofW64 (word64 x &&& 0x7fffffffffffffff#64)) → Fin64 y → val y ≠ 0 →
+      ExecFloat.Binary.toNatBits x ≠ 0x3ff0000000000000 →
+        (mag (word64 x &&& 0x7fffffffffffffff#64) y).toNat < 2 ^ 63 ∧
+          Q (ofW64 (mag (word64 x &&& 0x7fffffffffffffff#64) y))
+            (val (ofW64 (word64 x &&& 0x7fffffffffffffff#64)) ^ val y))
+    (hd : PowDom64 x y) : Q (powG mag x y) (powR (val x) (val y)) := by
   obtain ⟨hxf, hyf, hx0, hdom⟩ := hd
   rw [powG_eqD]
   by_cases hy0 : val y = 0
@@ -411,7 +416,7 @@ theorem powG_domD (Q : Binary64 → ℝ → Prop) (hQ1 : Q (ExecFloat.Binary.ofN
   have haf : Fin64 (ofW64 (word64 x &&& 0x7fffffffffffffff#64)) := by rw [hax]; exact abs_fin hxf
   have hav : val (ofW64 (word64 x &&& 0x7fffffffffffffff#64)) = |val x| := by
     rw [hax]; exact val_abs hxf
-  obtain ⟨hm, hQ⟩ := hmag (word64 x &&& 0x7fffffffffffffff#64) y haf (by rw [hav]; exact abs_pos.2 hx0) hyf hy0
+  obtain ⟨hm, hQ⟩ := hmag haf (by rw [hav]; exact abs_pos.2 hx0) hyf hy0 hx1
   rw [hav] at hQ
   rw [powR_sign hx0 hdom]
   simp only [powND, hz', hx1, hXn, hYn, hX0, hXi, hfy, decide_false, decide_true, Bool.false_eq_true,
@@ -435,6 +440,16 @@ theorem powG_domD (Q : Binary64 → ℝ → Prop) (hQ1 : Q (ExecFloat.Binary.ofN
     simp only [hs, decide_false, Bool.false_eq_true, ite_false, BitVec.or_zero,
       ite_eq_right (fun h : val x < 0 ∧ IsOddInt (val y) => hxp h.1), one_mul]
     exact hQ
+
+/-- **The shell on the domain**: for a property `Q` of a result and a real value, that holds of
+`1` and the core's words, and passes to the negation, `Q` holds of `pow`. -/
+theorem powG_domD (Q : Binary64 → ℝ → Prop) (hQ1 : Q (ExecFloat.Binary.ofNatBits 0x3ff0000000000000) 1)
+    (hQneg : ∀ m r, m.toNat < 2 ^ 63 → Q (ofW64 m) r → Q (ofW64 (m ||| 0x8000000000000000#64)) (-r))
+    (hmag : ∀ ax (y : Binary64), Fin64 (ofW64 ax) → 0 < val (ofW64 ax) → Fin64 y →
+      val y ≠ 0 →
+        (mag ax y).toNat < 2 ^ 63 ∧ Q (ofW64 (mag ax y)) (val (ofW64 ax) ^ val y))
+    {x y : Binary64} (hd : PowDom64 x y) : Q (powG mag x y) (powR (val x) (val y)) :=
+  powG_domD_at mag Q hQ1 hQneg (fun h1 h2 h3 h4 _ => hmag _ y h1 h2 h3 h4) hd
 
 end
 
