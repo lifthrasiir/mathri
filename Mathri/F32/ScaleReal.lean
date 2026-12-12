@@ -33,10 +33,10 @@ theorem roundAt_mul_ulp {z : ℝ} {KB : ℤ} (h2 : z < 2 ^ (KB + 2)) (h1 : (2 : 
 
 theorem two_zpow_pos' (K : ℤ) : (0 : ℝ) < 2 ^ K := zpow_pos (by norm_num) K
 
-/-- **Both ends round alike**: `V` in the binade `2^KB`, `b ≤ V/2^30`, and `V ± b` within less
+/-- **Both ends round alike**: `V` in the binade `2^KB`, `b ≤ V/2^27`, and `V ± b` within less
 than half of one ulp of one multiple `N` of it. -/
-theorem good_of_near {V b : ℝ} {KB : ℤ} (hKB : -151 ≤ KB) (h1 : (2 : ℝ) ^ KB ≤ V)
-    (h2 : V < 2 ^ (KB + 1)) (hb0 : 0 ≤ b) (hb : b ≤ V / 2 ^ 30) {N : ℕ}
+theorem good_of_near27 {V b : ℝ} {KB : ℤ} (hKB : -151 ≤ KB) (h1 : (2 : ℝ) ^ KB ≤ V)
+    (h2 : V < 2 ^ (KB + 1)) (hb0 : 0 ≤ b) (hb : b ≤ V / 2 ^ 27) {N : ℕ}
     (hn : ∀ z, (z = V - b ∨ z = V + b) → |z - N * 2 ^ ulpE KB| < 2 ^ ulpE KB / 2) :
     Model.roundAt fmt (V - b) = Model.roundAt fmt (V + b) := by
   have hV : 0 < V := lt_of_lt_of_le (two_zpow_pos' KB) h1
@@ -49,10 +49,10 @@ theorem good_of_near {V b : ℝ} {KB : ℤ} (hKB : -151 ≤ KB) (h1 : (2 : ℝ) 
     have e : (2 : ℝ) ^ (KB - 24) = 2 ^ KB / 2 ^ 24 := by
       rw [zpow_sub₀ (by norm_num)]; norm_num
     rw [e]
-    have : b ≤ 2 * 2 ^ KB / 2 ^ 30 := hb.trans (by rw [← hp1]; gcongr)
-    have h30 : (2 : ℝ) ^ 30 = 2 ^ 24 * 64 := by norm_num
-    rw [h30] at this
-    have : b * (2 ^ 24 * 64) ≤ 2 * 2 ^ KB := by rwa [le_div_iff₀ (by positivity)] at this
+    have : b < 2 * 2 ^ KB / 2 ^ 27 := lt_of_le_of_lt hb (by rw [← hp1]; gcongr)
+    have h27 : (2 : ℝ) ^ 27 = 2 ^ 24 * 8 := by norm_num
+    rw [h27] at this
+    have : b * (2 ^ 24 * 8) < 2 * 2 ^ KB := by rwa [lt_div_iff₀ (by positivity)] at this
     rw [lt_div_iff₀ (by positivity)]; nlinarith
   have hulp : (2 : ℝ) ^ (KB - 24) ≤ 2 ^ ulpE KB := by
     apply zpow_le_zpow_right₀ (by norm_num); unfold ulpE; omega
@@ -137,6 +137,15 @@ theorem good_of_near {V b : ℝ} {KB : ℤ} (hKB : -151 ≤ KB) (h1 : (2 : ℝ) 
   rw [roundAt_eq_of_near (hm _ (Or.inl rfl)) hg (by push_cast; exact hn _ (Or.inl rfl)),
     roundAt_eq_of_near (hm _ (Or.inr rfl)) hg (by push_cast; exact hn _ (Or.inr rfl))]
 
+/-- **Both ends round alike**: `V` in the binade `2^KB`, `b ≤ V/2^30`, and `V ± b` within less
+than half of one ulp of one multiple `N` of it. -/
+theorem good_of_near {V b : ℝ} {KB : ℤ} (hKB : -151 ≤ KB) (h1 : (2 : ℝ) ^ KB ≤ V)
+    (h2 : V < 2 ^ (KB + 1)) (hb0 : 0 ≤ b) (hb : b ≤ V / 2 ^ 30) {N : ℕ}
+    (hn : ∀ z, (z = V - b ∨ z = V + b) → |z - N * 2 ^ ulpE KB| < 2 ^ ulpE KB / 2) :
+    Model.roundAt fmt (V - b) = Model.roundAt fmt (V + b) :=
+  good_of_near27 hKB h1 h2 hb0 (hb.trans (div_le_div_of_nonneg_left
+    (le_trans (two_zpow_pos' KB).le h1) (by positivity) (by norm_num))) hn
+
 /-! ## From a lane to the reals -/
 
 theorem gridS_eq {P E dd : ℕ} (hP : 26 ≤ P) :
@@ -192,10 +201,10 @@ theorem binade_of {P E : ℕ} {V : ℝ} (dd : ℕ)
       _ = _ := by congr 1; ring
 
 /-- **A checked lane decides its input**: `V` with a margin `b`. -/
-theorem good_of_lane {P E lo hi mg : ℕ} (hok : LaneOK false P E lo hi mg) (hP : 26 ≤ P) {V b : ℝ}
+theorem good_of_lane27 {P E lo hi mg : ℕ} (hok : LaneOK false P E lo hi mg) (hP : 26 ≤ P) {V b : ℝ}
     (hlo : (lo : ℝ) ≤ 2 ^ P * (V / 2 ^ ((E : ℤ) - 150)))
     (hhi : 2 ^ P * (V / 2 ^ ((E : ℤ) - 150)) ≤ hi)
-    (hb0 : 0 ≤ b) (hbm : 2 ^ P * (b / 2 ^ ((E : ℤ) - 150)) ≤ mg) (hbV : b ≤ V / 2 ^ 30) :
+    (hb0 : 0 ≤ b) (hbm : 2 ^ P * (b / 2 ^ ((E : ℤ) - 150)) ≤ mg) (hbV : b ≤ V / 2 ^ 27) :
     Model.roundAt fmt (V - b) = Model.roundAt fmt (V + b) := by
   have hlo1 : (2 : ℝ) ^ (P - 1) ≤ lo := by exact_mod_cast hok.lo_ge
   have hhi1 : (hi : ℝ) < 2 ^ (P + 2) := by exact_mod_cast hok.hi_lt
@@ -204,7 +213,7 @@ theorem good_of_lane {P E lo hi mg : ℕ} (hok : LaneOK false P E lo hi mg) (hP 
       Sep (gridS P E dd) lo hi mg →
       Model.roundAt fmt (V - b) = Model.roundAt fmt (V + b) := fun dd h1 h2 hs => by
     obtain ⟨b1, b2⟩ := binade_of dd h1 h2 (by omega)
-    exact good_of_near (by omega) b1 b2 hb0 hbV
+    exact good_of_near27 (by omega) b1 b2 hb0 hbV
       (near_of_sep hP (gridS_pos hP) hs hlo hhi hb0 hbm)
   have hly : (2 : ℝ) ^ (P - 1) ≤ y := hlo1.trans hlo
   have hyh : y < 2 ^ (P + 2) := lt_of_le_of_lt hhi hhi1
@@ -219,6 +228,19 @@ theorem good_of_lane {P E lo hi mg : ℕ} (hok : LaneOK false P E lo hi mg) (hP 
   · refine go 2 (by rwa [show P + 2 - 1 = P + 1 by omega]) hyh (hok.sep2 ?_)
     have : (2 : ℝ) ^ (P + 1) ≤ hi := h'.trans hhi
     exact_mod_cast this
+
+/-- **A checked lane decides its input**: `V` with a margin `b`. -/
+theorem good_of_lane {P E lo hi mg : ℕ} (hok : LaneOK false P E lo hi mg) (hP : 26 ≤ P) {V b : ℝ}
+    (hlo : (lo : ℝ) ≤ 2 ^ P * (V / 2 ^ ((E : ℤ) - 150)))
+    (hhi : 2 ^ P * (V / 2 ^ ((E : ℤ) - 150)) ≤ hi)
+    (hb0 : 0 ≤ b) (hbm : 2 ^ P * (b / 2 ^ ((E : ℤ) - 150)) ≤ mg) (hbV : b ≤ V / 2 ^ 30) :
+    Model.roundAt fmt (V - b) = Model.roundAt fmt (V + b) := by
+  refine good_of_lane27 hok hP hlo hhi hb0 hbm (hbV.trans ?_)
+  have hV : 0 ≤ V := by
+    by_contra hc
+    have : V / 2 ^ 30 < 0 := div_neg_of_neg_of_pos (not_le.1 hc) (by positivity)
+    linarith only [this, hb0, hbV]
+  exact div_le_div_of_nonneg_left hV (by positivity) (by norm_num)
 
 /-! ## Enclosures of the scalars and lanes -/
 
