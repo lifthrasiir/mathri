@@ -15,6 +15,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_sinhf_p0_x4` | 19.1 / 2.5 | 20.6 / 2.5 |
 | `mathri_sinhf_p0_x8` | 29.7 / 2.4 | 29.7 / 2.4 |
 | `mathri_sinhf_p0_x16` | 49.3 / 2.7 | 45.6 / 2.5 |
+| `mathri_sinhf_in` | 22.5 / 4.8 | |
+| `mathri_sinhf_in_x4` | 28.9 / 4.1 | |
+| `mathri_sinhf_in_x8` | 39.5 / 3.9 | |
+| `mathri_sinhf_in_x16` | 67.7 / 3.9 | |
 | libm `coshf` | 8.7 / 1.8 | |
 | `mathri_coshf_cr` | 15.8 / 3.0 | 15.9 / 3.0 |
 | `mathri_coshf_cr_x4` | 18.6 / 2.4 | 18.9 / 2.4 |
@@ -24,6 +28,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_coshf_p0_x4` | 16.8 / 2.1 | 16.9 / 2.1 |
 | `mathri_coshf_p0_x8` | 27.4 / 2.0 | 28.4 / 2.0 |
 | `mathri_coshf_p0_x16` | 38.4 / 2.1 | 38.8 / 2.1 |
+| `mathri_coshf_in` | 21.5 / 4.4 | |
+| `mathri_coshf_in_x4` | 24.3 / 3.5 | |
+| `mathri_coshf_in_x8` | 35.8 / 3.2 | |
+| `mathri_coshf_in_x16` | 56.5 / 3.1 | |
 | libm `tanhf` | 15.6 / 3.8 | |
 | `mathri_tanhf_cr` | 20.0 / 4.6 | 19.6 / 4.6 |
 | `mathri_tanhf_cr_x4` | 22.8 / 2.9 | 22.5 / 2.9 |
@@ -33,6 +41,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_tanhf_p0_x4` | 20.5 / 2.6 | 20.6 / 2.6 |
 | `mathri_tanhf_p0_x8` | 32.5 / 2.4 | 32.2 / 2.4 |
 | `mathri_tanhf_p0_x16` | 52.0 / 2.8 | 52.6 / 2.9 |
+| `mathri_tanhf_in` | 25.0 / 5.2 | |
+| `mathri_tanhf_in_x4` | 29.5 / 4.2 | |
+| `mathri_tanhf_in_x8` | 42.0 / 3.9 | |
+| `mathri_tanhf_in_x16` | 69.9 / 3.9 | |
 
 ## Programs
 
@@ -100,3 +112,14 @@ The strict axioms `Mathri.TMD.sinhf_in_tmd`, `coshf_in_tmd` and `tanhf_in_tmd` (
 ## Directed rounding modes
 
 In round-down, round-up and round-toward-zero, `mathri_<f>_cr` and its SPMD versions return the end of `mathri_<f>_in` that the mode selects (`Mathri.Dir32.isRound`, see the [README](../README.md#building)). Past the overflow threshold that end is the largest finite binary32 or `±∞`, as IEEE 754 rounds in those modes. They run `mathri_<f>_cr`'s own program first in round-to-nearest, for its exception flags.
+
+On an Apple M4, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` and `-frounding-math`, latency / throughput in ns (round-up and round-toward-zero within 7% of round-down):
+
+| Function | RN | RD |
+|---|---|---|
+| `mathri_sinhf_cr` | 18.8 / 3.9 | 50.0 / 50.6 |
+| `mathri_sinhf_cr_x16` | 53.3 / 2.9 | 151.9 / 9.3 |
+| `mathri_coshf_cr` | 16.0 / 3.4 | 50.0 / 50.8 |
+| `mathri_coshf_cr_x16` | 49.2 / 2.5 | 129.7 / 7.9 |
+| `mathri_tanhf_cr` | 21.1 / 4.1 | 53.6 / 54.4 |
+| `mathri_tanhf_cr_x16` | 59.0 / 3.0 | 156.0 / 9.6 |

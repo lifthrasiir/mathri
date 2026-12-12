@@ -15,6 +15,10 @@ On an Apple M4, measured as in the [README](../README.md#functions): `atanf` on 
 | `mathri_atanf_p0_x4` | 19.3 / 2.0 |
 | `mathri_atanf_p0_x8` | 28.6 / 2.1 |
 | `mathri_atanf_p0_x16` | 42.5 / 2.2 |
+| `mathri_atanf_in` | 26.2 / 5.3 |
+| `mathri_atanf_in_x4` | 27.6 / 3.5 |
+| `mathri_atanf_in_x8` | 39.2 / 3.6 |
+| `mathri_atanf_in_x16` | 57.5 / 3.3 |
 | libm `asinf` | 10.9 / 3.8 |
 | `mathri_asinf_cr` | 26.6 / 4.8 |
 | `mathri_asinf_cr_x4` | 29.8 / 3.4 |
@@ -24,6 +28,10 @@ On an Apple M4, measured as in the [README](../README.md#functions): `atanf` on 
 | `mathri_asinf_p0_x4` | 24.9 / 2.4 |
 | `mathri_asinf_p0_x8` | 34.9 / 2.5 |
 | `mathri_asinf_p0_x16` | 47.3 / 2.5 |
+| `mathri_asinf_in` | 29.8 / 4.9 |
+| `mathri_asinf_in_x4` | 33.3 / 4.1 |
+| `mathri_asinf_in_x8` | 44.3 / 3.8 |
+| `mathri_asinf_in_x16` | 62.1 / 3.6 |
 | libm `acosf` | 10.8 / 4.4 |
 | `mathri_acosf_cr` | 23.2 / 3.7 |
 | `mathri_acosf_cr_x4` | 26.0 / 2.9 |
@@ -33,6 +41,10 @@ On an Apple M4, measured as in the [README](../README.md#functions): `atanf` on 
 | `mathri_acosf_p0_x4` | 25.6 / 2.6 |
 | `mathri_acosf_p0_x8` | 35.4 / 2.7 |
 | `mathri_acosf_p0_x16` | 52.5 / 2.7 |
+| `mathri_acosf_in` | 29.2 / 5.9 |
+| `mathri_acosf_in_x4` | 32.3 / 3.9 |
+| `mathri_acosf_in_x8` | 43.2 / 3.7 |
+| `mathri_acosf_in_x16` | 62.3 / 3.6 |
 
 The latency is mostly the two binary64 divisions in series (the quotient, then `h`), with the square root before them for `asinf` and `acosf`.
 
@@ -92,3 +104,14 @@ The 2<sup>-150</sup> keeps `+0` out of reach of the kernels' values. `arccos x` 
 ## Directed rounding modes
 
 In round-down, round-up and round-toward-zero, `mathri_<f>_cr` and its SPMD versions return the end of `mathri_<f>_in` that the mode selects (`Mathri.Dir32.isRound`, see the [README](../README.md#building)), on `|x| ≤ 1` for `asinf` and `acosf`. They run `mathri_<f>_cr`'s own program first in round-to-nearest, for its exception flags.
+
+On an Apple M4, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` and `-frounding-math`, latency / throughput in ns (round-up and round-toward-zero within 7% of round-down):
+
+| Function | RN | RD |
+|---|---|---|
+| `mathri_atanf_cr` | 22.9 / 4.3 | 52.4 / 52.3 |
+| `mathri_atanf_cr_x16` | 49.7 / 2.6 | 146.5 / 9.0 |
+| `mathri_asinf_cr` | 29.2 / 6.0 | 59.6 / 59.6 |
+| `mathri_asinf_cr_x16` | 64.7 / 3.8 | 155.2 / 9.5 |
+| `mathri_acosf_cr` | 23.9 / 5.1 | 58.5 / 58.3 |
+| `mathri_acosf_cr_x16` | 58.3 / 3.0 | 149.7 / 9.2 |

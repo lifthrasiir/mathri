@@ -21,6 +21,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_sinpif_p1_x4` | 13.4 / 0.87 |
 | `mathri_sinpif_p1_x8` | 18.5 / 0.90 |
 | `mathri_sinpif_p1_x16` | 22.6 / 0.91 |
+| `mathri_sinpif_in` | 18.1 / 2.9 |
+| `mathri_sinpif_in_x4` | 21.2 / 2.5 |
+| `mathri_sinpif_in_x8` | 29.1 / 2.4 |
+| `mathri_sinpif_in_x16` | 43.1 / 2.4 |
 | `mathri_cospif_cr` | 11.7 / 1.7 |
 | `mathri_cospif_cr_x4` | 15.5 / 1.3 |
 | `mathri_cospif_cr_x8` | 23.1 / 1.3 |
@@ -33,6 +37,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_cospif_p1_x4` | 11.4 / 0.72 |
 | `mathri_cospif_p1_x8` | 18.2 / 0.75 |
 | `mathri_cospif_p1_x16` | 19.4 / 0.75 |
+| `mathri_cospif_in` | 17.3 / 2.9 |
+| `mathri_cospif_in_x4` | 21.4 / 2.6 |
+| `mathri_cospif_in_x8` | 31.7 / 2.6 |
+| `mathri_cospif_in_x16` | 44.7 / 2.5 |
 | `mathri_tanpif_cr` | 16.9 / 2.1 |
 | `mathri_tanpif_cr_x4` | 20.1 / 2.0 |
 | `mathri_tanpif_cr_x8` | 27.2 / 1.9 |
@@ -45,6 +53,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_tanpif_p3_x4` | 14.7 / 0.98 |
 | `mathri_tanpif_p3_x8` | 20.4 / 1.0 |
 | `mathri_tanpif_p3_x16` | 24.1 / 0.98 |
+| `mathri_tanpif_in` | 20.5 / 3.4 |
+| `mathri_tanpif_in_x4` | 24.6 / 3.1 |
+| `mathri_tanpif_in_x8` | 35.0 / 3.0 |
+| `mathri_tanpif_in_x16` | 51.3 / 3.0 |
 
 ## What is promised
 
@@ -139,6 +151,17 @@ Their strict axioms `Mathri.TMD.{sin,cos,tan}pif_in_tmd` ([`Mathri/Pi/F32/IN/TMD
 ## Directed rounding modes
 
 In round-down, round-up and round-toward-zero, `mathri_{sin,cos,tan}pif_cr` and their SPMD versions return the end of `mathri_{sin,cos,tan}pif_in` that the mode selects (`Mathri.Dir32.isRound` off the zeros and poles, see the [README](../README.md#building)); at the zeros and poles both ends are the IEEE word. They run their own program first in round-to-nearest, for its exception flags.
+
+On an Apple M4, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` and `-frounding-math`, latency / throughput in ns (round-up and round-toward-zero within 7% of round-down):
+
+| Function | RN | RD |
+|---|---|---|
+| `mathri_sinpif_cr` | 14.2 / 2.1 | 43.1 / 43.3 |
+| `mathri_sinpif_cr_x16` | 28.7 / 1.3 | 100.6 / 6.1 |
+| `mathri_cospif_cr` | 11.8 / 2.1 | 41.9 / 42.1 |
+| `mathri_cospif_cr_x16` | 28.4 / 1.3 | 99.2 / 6.0 |
+| `mathri_tanpif_cr` | 17.0 / 2.6 | 46.8 / 46.8 |
+| `mathri_tanpif_cr_x16` | 36.4 / 1.9 | 118.7 / 7.3 |
 
 ## Tests
 

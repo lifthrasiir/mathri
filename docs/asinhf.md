@@ -15,6 +15,10 @@ On an Apple M4, measured as in the [README](../README.md#functions): `asinh` on 
 | `mathri_asinhf_p0_x4` | 30.7 / 3.7 | 32.1 / 3.8 |
 | `mathri_asinhf_p0_x8` | 41.7 / 3.4 | 41.2 / 3.5 |
 | `mathri_asinhf_p0_x16` | 58.1 / 3.0 | 57.8 / 3.0 |
+| `mathri_asinhf_in` | 34.6 / 7.7 | |
+| `mathri_asinhf_in_x4` | 40.1 / 5.4 | |
+| `mathri_asinhf_in_x8` | 51.0 / 4.6 | |
+| `mathri_asinhf_in_x16` | 73.7 / 3.9 | |
 | libm `atanhf` | 12.5 / 3.3 | |
 | `mathri_atanhf_cr` | 26.8 / 6.1 | 26.7 / 6.0 |
 | `mathri_atanhf_cr_x4` | 29.0 / 4.0 | 29.3 / 4.0 |
@@ -24,6 +28,10 @@ On an Apple M4, measured as in the [README](../README.md#functions): `asinh` on 
 | `mathri_atanhf_p0_x4` | 26.9 / 3.4 | 26.1 / 3.4 |
 | `mathri_atanhf_p0_x8` | 37.0 / 3.1 | 39.2 / 3.1 |
 | `mathri_atanhf_p0_x16` | 52.4 / 2.7 | 51.9 / 2.7 |
+| `mathri_atanhf_in` | 30.2 / 7.0 | |
+| `mathri_atanhf_in_x4` | 35.5 / 5.0 | |
+| `mathri_atanhf_in_x8` | 49.6 / 4.4 | |
+| `mathri_atanhf_in_x16` | 68.1 / 3.8 | |
 | libm `acoshf` | 10.2 / 1.5 | |
 | `mathri_acoshf_cr` | 25.1 / 6.0 | 25.2 / 6.0 |
 | `mathri_acoshf_cr_x4` | 28.0 / 3.7 | 28.3 / 3.7 |
@@ -33,6 +41,10 @@ On an Apple M4, measured as in the [README](../README.md#functions): `asinh` on 
 | `mathri_acoshf_p0_x4` | 27.8 / 3.3 | 27.2 / 3.4 |
 | `mathri_acoshf_p0_x8` | 37.4 / 3.1 | 39.2 / 3.2 |
 | `mathri_acoshf_p0_x16` | 53.3 / 2.7 | 53.5 / 2.7 |
+| `mathri_acoshf_in` | 30.3 / 7.0 | |
+| `mathri_acoshf_in_x4` | 34.9 / 4.8 | |
+| `mathri_acoshf_in_x8` | 46.6 / 4.0 | |
+| `mathri_acoshf_in_x16` | 63.5 / 3.6 | |
 
 ## Programs
 
@@ -94,3 +106,14 @@ The 2<sup>-150</sup> keeps `+0` out of reach of the kernels' values. The kernel 
 ## Directed rounding modes
 
 In round-down, round-up and round-toward-zero, `mathri_<f>_cr` and its SPMD versions return the end of `mathri_<f>_in` that the mode selects (`Mathri.Dir32.isRound`, see the [README](../README.md#building)), on the domain of the function. They run `mathri_<f>_cr`'s own program first in round-to-nearest, for its exception flags.
+
+On an Apple M4, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` and `-frounding-math`, latency / throughput in ns (round-up and round-toward-zero within 7% of round-down):
+
+| Function | RN | RD |
+|---|---|---|
+| `mathri_asinhf_cr` | 30.7 / 6.4 | 62.0 / 62.9 |
+| `mathri_asinhf_cr_x16` | 58.9 / 3.2 | 155.0 / 9.5 |
+| `mathri_atanhf_cr` | 26.0 / 5.7 | 58.0 / 58.7 |
+| `mathri_atanhf_cr_x16` | 59.3 / 3.2 | 152.8 / 9.4 |
+| `mathri_acoshf_cr` | 24.9 / 5.7 | 57.8 / 58.3 |
+| `mathri_acoshf_cr_x16` | 55.2 / 3.0 | 145.3 / 8.9 |
