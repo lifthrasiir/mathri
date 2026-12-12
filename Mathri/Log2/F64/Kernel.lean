@@ -30,13 +30,15 @@ structure L64Inst (W : L64Words) (c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ) : 
   tab : l64TabOK W.R W.Lh W.Ll = true
   poly : l64PolyOK [c1h + c1l, c2h + c2l, c3, c4, c5, c6, c7, c8, c9] = true
 
-/-- The kernel after the table reads. -/
-def l64Body (W : L64Words) (z r s0 ll : Binary64) : Binary64 × Binary64 :=
+/-- The kernel after the table reads, with `P a b p` for the error `ab - p` of a product
+`p = RN(ab)`. -/
+def l64BodyP (P : Binary64 → Binary64 → Binary64 → Binary64) (W : L64Words) (z r s0 ll : Binary64) :
+    Binary64 × Binary64 :=
   let zr := z * r
-  let zl := ExecFloat.Binary.fma z r (-zr)
+  let zl := P z r zr
   let wh := zr - d64 wOne64
   let uu := d64 W.wC2h * wh
-  let ul := ExecFloat.Binary.fma (d64 W.wC2h) wh (-uu)
+  let ul := P (d64 W.wC2h) wh uu
   let p1h := d64 W.wC1h + uu
   let p1e := (d64 W.wC1h - p1h) + uu
   let q := d64 W.wC3 + wh * (d64 W.wC4 + wh * (d64 W.wC5 + wh * (d64 W.wC6 +
@@ -44,10 +46,14 @@ def l64Body (W : L64Words) (z r s0 ll : Binary64) : Binary64 × Binary64 :=
   let lo := (((p1e + ul) + d64 W.wC1l) + ((d64 W.wC2l * wh) + (d64 W.wC2h * zl))) +
     ((wh * (wh + (zl + zl))) * q)
   let th := wh * p1h
-  let tl := ExecFloat.Binary.fma wh p1h (-th) + (((wh + zl) * lo) + (zl * p1h))
+  let tl := P wh p1h th + (((wh + zl) * lo) + (zl * p1h))
   let h := s0 + th
   let e := (s0 - h) + th
   (h, (e + tl) + ll)
+
+/-- The kernel after the table reads: the errors of the products by FMA. -/
+def l64Body (W : L64Words) : Binary64 → Binary64 → Binary64 → Binary64 → Binary64 × Binary64 :=
+  l64BodyP (fun a b p => ExecFloat.Binary.fma a b (-p)) W
 
 theorem l64Ker_eq (W : L64Words) (x a : Binary64) :
     l64Ker W x a = l64Body W
@@ -91,6 +97,16 @@ theorem l64_twoProd {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b) (hab : |val a
     linarith only [hab, hR, this])
   refine ⟨hf, hff, ?_⟩
   rw [fma_exact hff hg, hn]; ring
+
+/-- What the kernel's proof needs of `P`: `P a b RN(ab) = ab - RN(ab)`, exactly, for factors
+of at most `8` and a product of at most `4`, zero or with both factors at least `2^-60`. -/
+def L64TP (P : Binary64 → Binary64 → Binary64 → Binary64) : Prop :=
+  ∀ {a b : Binary64}, Fin64 a → Fin64 b → |val a| ≤ 8 → |val b| ≤ 8 → |val a * val b| ≤ 4 →
+    (val a * val b = 0 ∨ (1 / 2 ^ 60 ≤ |val a| ∧ 1 / 2 ^ 60 ≤ |val b|)) →
+    Fin64 (a * b) ∧ Fin64 (P a b (a * b)) ∧ val (P a b (a * b)) = val a * val b - val (a * b)
+
+theorem l64_fmaTP : L64TP (fun a b p => ExecFloat.Binary.fma a b (-p)) :=
+  fun fa fb _ _ hab h0 => l64_twoProd fa fb hab h0
 
 /-- Sterbenz near `1`: `v - 1` is exact, and nonzero only from `2^-53` up. -/
 theorem l64_sub1 {v one : Binary64} (fv : Fin64 v) (fone : Fin64 one) (vone : val one = 1)
@@ -353,22 +369,24 @@ set_option maxRecDepth 8000 in
 /-- The body of the kernel on named steps. -/
 theorem l64Core {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
+    {P : Binary64 → Binary64 → Binary64 → Binary64} (hP : L64TP P)
     {z r s0 ll zr zl wh uu ul p1h p1e q zz g m1 b a1 a2 a3 a4 a5 a6 lo th t1 g2 m2 m3 s3 tl h e f
       l : Binary64}
     (fz : Fin64 z) (fr : Fin64 r) (fs0 : Fin64 s0) (fll : Fin64 ll)
-    (hz7 : 7 / 10 ≤ val z) (hr0 : 0 < val r) (hnr : ∃ n : ℤ, val r = n / 2 ^ 28)
+    (hz7 : 7 / 10 ≤ val z) (hz15 : val z ≤ 3 / 2) (hr0 : 0 < val r)
+    (hnr : ∃ n : ℤ, val r = n / 2 ^ 28)
     (hwb : |val z * val r - 1| ≤ 1 / 256)
     (hsg : ∃ n : ℤ, val s0 = n * 2 ^ (-42 : ℤ)) (hsb : |val s0| ≤ 1100)
     (hll : |val ll| ≤ 1 / 2 ^ 43)
-    (dzr : z * r = zr) (dzl : ExecFloat.Binary.fma z r (-zr) = zl) (dwh : zr - d64 wOne64 = wh)
-    (duu : d64 W.wC2h * wh = uu) (dul : ExecFloat.Binary.fma (d64 W.wC2h) wh (-uu) = ul)
+    (dzr : z * r = zr) (dzl : P z r zr = zl) (dwh : zr - d64 wOne64 = wh)
+    (duu : d64 W.wC2h * wh = uu) (dul : P (d64 W.wC2h) wh uu = ul)
     (dp1h : d64 W.wC1h + uu = p1h) (dp1e : (d64 W.wC1h - p1h) + uu = p1e)
     (dq : d64 W.wC3 + wh * (d64 W.wC4 + wh * (d64 W.wC5 + wh * (d64 W.wC6 +
       wh * (d64 W.wC7 + wh * (d64 W.wC8 + wh * d64 W.wC9))))) = q)
     (dzz : zl + zl = zz) (dg : wh + zz = g) (dm1 : wh * g = m1) (db : m1 * q = b)
     (da1 : p1e + ul = a1) (da2 : a1 + d64 W.wC1l = a2) (da3 : d64 W.wC2l * wh = a3)
     (da4 : d64 W.wC2h * zl = a4) (da5 : a3 + a4 = a5) (da6 : a2 + a5 = a6) (dlo : a6 + b = lo)
-    (dth : wh * p1h = th) (dt1 : ExecFloat.Binary.fma wh p1h (-th) = t1) (dg2 : wh + zl = g2)
+    (dth : wh * p1h = th) (dt1 : P wh p1h th = t1) (dg2 : wh + zl = g2)
     (dm2 : g2 * lo = m2) (dm3 : zl * p1h = m3) (ds3 : m2 + m3 = s3) (dtl : t1 + s3 = tl)
     (dh : s0 + th = h) (de : (s0 - h) + th = e) (df : e + tl = f) (dl : f + ll = l) :
     Fin64 h ∧ Fin64 l ∧
@@ -431,7 +449,12 @@ theorem l64Core {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
       exact_mod_cast this
     rw [le_div_iff₀ (by norm_num)]
     linarith only [h1]
-  obtain ⟨fzr, fzl, vzl⟩ := l64_twoProd fz fr (hzr2.trans (by norm_num))
+  have hz8 : |val z| ≤ 8 := by rw [abs_of_pos (by linarith only [hz7])]; linarith only [hz15]
+  have hr8 : |val r| ≤ 8 := by
+    have h1 := mul_le_mul_of_nonneg_left hz7 hr0.le
+    have h2 := le_abs_self (val z * val r)
+    rw [abs_of_pos hr0]; linarith only [h1, h2, hzr2]
+  obtain ⟨fzr, fzl, vzl⟩ := hP fz fr hz8 hr8 (hzr2.trans (by norm_num))
     (Or.inr ⟨by rw [abs_of_pos (by linarith)]; linarith, hr28⟩)
   have vzr := mul_val fzr
   rw [dzr] at fzr fzl vzl vzr
@@ -462,7 +485,7 @@ theorem l64Core {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
   have hwp1 : |val wh| ≤ 1 := hwhb.trans (by norm_num)
   have hzl1 : |val zl| ≤ 1 := hzl.trans (by norm_num)
   -- `uu + ul = C2h·wh`
-  obtain ⟨fuu, ful, vul⟩ := l64_twoProd f2h fwh (by
+  obtain ⟨fuu, ful, vul⟩ := hP f2h fwh (b2h.trans (by norm_num)) (hwp1.trans (by norm_num)) (by
       rw [abs_mul]
       exact (mul_le_mul b2h hwp1 (abs_nonneg _) (by norm_num)).trans (by norm_num))
     (by
@@ -537,7 +560,7 @@ theorem l64Core {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
   obtain ⟨flo, alo, eg, em1, eb, ea1, ea2, ea3, ea4, ea5, ea6, elo⟩ := l64Lo fwh fzl fq fp1e ful f1l
     f2l f2h hwp1 hzl hqb hp1eb hulb b1l b2l b2h dzz dg dm1 db da1 da2 da3 da4 da5 da6 dlo
   -- `th + t1 = wh·p1h`
-  obtain ⟨fth, ft1, vt1⟩ := l64_twoProd fwh fp1h (by
+  obtain ⟨fth, ft1, vt1⟩ := hP fwh fp1h (hwp1.trans (by norm_num)) (hp1b.1.trans (by norm_num)) (by
       rw [abs_mul]
       exact (mul_le_mul hwp1 hp1b.1 (abs_nonneg _) (by norm_num)).trans (by norm_num))
     (by
@@ -634,23 +657,24 @@ theorem l64Core {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
 /-- **The body of the kernel**, on real numbers. -/
 theorem l64Body_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
+    {P : Binary64 → Binary64 → Binary64 → Binary64} (hP : L64TP P)
     {z r s0 ll : Binary64} (fz : Fin64 z) (fr : Fin64 r) (fs0 : Fin64 s0) (fll : Fin64 ll)
-    (hz7 : 7 / 10 ≤ val z) (hr0 : 0 < val r) (hnr : ∃ n : ℤ, val r = n / 2 ^ 28)
+    (hz7 : 7 / 10 ≤ val z) (hz15 : val z ≤ 3 / 2) (hr0 : 0 < val r) (hnr : ∃ n : ℤ, val r = n / 2 ^ 28)
     (hwb : |val z * val r - 1| ≤ 1 / 256)
     (hsg : ∃ n : ℤ, val s0 = n * 2 ^ (-42 : ℤ)) (hsb : |val s0| ≤ 1100)
     (hll : |val ll| ≤ 1 / 2 ^ 43) :
-    Fin64 (l64Body W z r s0 ll).1 ∧ Fin64 (l64Body W z r s0 ll).2 ∧
+    Fin64 (l64BodyP P W z r s0 ll).1 ∧ Fin64 (l64BodyP P W z r s0 ll).2 ∧
       ∃ zl th : ℝ, |zl| ≤ 1 / 2 ^ 52 ∧ (val r = 1 → zl = 0) ∧
         |th| ≤ 29 / 20 * (|val z * val r - 1| + |zl|) + 1 / 2 ^ 200 ∧
-        |val (l64Body W z r s0 ll).1 + val (l64Body W z r s0 ll).2 -
+        |val (l64BodyP P W z r s0 ll).1 + val (l64BodyP P W z r s0 ll).2 -
             (val s0 + val ll + Real.logb 2 (val z * val r))| ≤
           25 * |val z * val r - 1| / 2 ^ 69 + |zl| / 2 ^ 48 + |val s0 + th| / 2 ^ 104 +
             |val ll| / 2 ^ 52 + 1 / 2 ^ 188 ∧
-        |val (l64Body W z r s0 ll).2| ≤ |val s0 + th| / 2 ^ 52 + |val z * val r - 1| / 2 ^ 14 +
+        |val (l64BodyP P W z r s0 ll).2| ≤ |val s0 + th| / 2 ^ 52 + |val z * val r - 1| / 2 ^ 14 +
           7 * |zl| + 2 * |val ll| + 1 / 2 ^ 180 ∧
         (val z * val r = 1 →
-          val (l64Body W z r s0 ll).1 = val s0 ∧ val (l64Body W z r s0 ll).2 = val ll) := by
-  exact l64Core hI fz fr fs0 fll hz7 hr0 hnr hwb hsg hsb hll rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl
+          val (l64BodyP P W z r s0 ll).1 = val s0 ∧ val (l64BodyP P W z r s0 ll).2 = val ll) := by
+  exact l64Core hI hP fz fr fs0 fll hz7 hz15 hr0 hnr hwb hsg hsb hll rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl
     rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl
 
 /-! ## Any body -/
@@ -674,15 +698,22 @@ def L64BodyOK (body : Binary64 → Binary64 → Binary64 → Binary64 → Binary
         (val z = 1 → val r = 1 →
           val (body z r s0 ll).1 = val s0 ∧ val (body z r s0 ll).2 = val ll)
 
-theorem l64Body_ok {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
-    (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) :
-    L64BodyOK (l64Body W) (25 / 2 ^ 69) (1 / 2 ^ 14) := by
-  intro z r s0 ll fz fr fs0 fll hz7 _ hr0 hnr hwb hsg hsb hll
+/-- The body with any exact product error `P` keeps `L64BodyOK`. -/
+theorem l64BodyP_ok {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+    (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
+    {P : Binary64 → Binary64 → Binary64 → Binary64} (hP : L64TP P) :
+    L64BodyOK (l64BodyP P W) (25 / 2 ^ 69) (1 / 2 ^ 14) := by
+  intro z r s0 ll fz fr fs0 fll hz7 hz15 hr0 hnr hwb hsg hsb hll
   obtain ⟨g1, g2, zl, th, a, b, c, E1, E2, d⟩ :=
-    l64Body_spec hI fz fr fs0 fll hz7 hr0 hnr hwb hsg hsb hll
+    l64Body_spec hI hP fz fr fs0 fll hz7 hz15 hr0 hnr hwb hsg hsb hll
   refine ⟨g1, g2, zl, th, a, b, c, ?_, ?_, fun hz hr => d (by rw [hz, hr, mul_one])⟩
   · linarith only [E1]
   · linarith only [E2]
+
+theorem l64Body_ok {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+    (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) :
+    L64BodyOK (l64Body W) (25 / 2 ^ 69) (1 / 2 ^ 14) := by
+  unfold l64Body; exact l64BodyP_ok (P := fun a b p => ExecFloat.Binary.fma a b (-p)) hI l64_fmaTP
 
 /-- The kernel around a body, with the reduction and the table reads of `l64Ker`. -/
 def l64KerB (body : Binary64 → Binary64 → Binary64 → Binary64 → Binary64 × Binary64)
@@ -697,6 +728,18 @@ def l64KerB (body : Binary64 → Binary64 → Binary64 → Binary64 → Binary64
     (l64Tab W.Ll ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) + wAdd) >>> 45))
 
 theorem l64Ker_eqB (W : L64Words) (x a : Binary64) : l64Ker W x a = l64KerB (l64Body W) W x a :=
+  rfl
+
+open Mathri.IR in
+/-- The kernel's program around `tp` computes `l64KerB` around `l64BodyP P`, if `tp` computes `P`. -/
+theorem l64KerIRP_eval (tp : ∀ {Γ : List Ty}, Exp Γ .f64 → Exp Γ .f64 → Exp Γ .f64 → Exp Γ .f64)
+    (P : Binary64 → Binary64 → Binary64 → Binary64) {pool : Nat → Binary32}
+    (htp : ∀ {Γ : List Ty} (a b p : Exp Γ .f64) (ρ : Env Γ),
+      (tp a b p).evalP pool ρ = P (a.evalP pool ρ) (b.evalP pool ρ) (p.evalP pool ρ))
+    (W : L64Words) {Γ : List Ty} (x a : Binary64) (ρ : Env Γ) :
+    (l64KerIRP tp W).evalP pool (.cons x (.cons a ρ)) =
+      ((l64KerB (l64BodyP P W) W x a).1, (l64KerB (l64BodyP P W) W x a).2, ()) := by
+  simp only [l64KerIRP, l64TabIR, Exp.evalP, Env.get, htp]
   rfl
 
 end Mathri.Log2

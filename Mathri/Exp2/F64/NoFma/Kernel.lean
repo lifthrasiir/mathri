@@ -263,14 +263,14 @@ theorem e64nTab_prod {W : E64Words} {c1 c2 c3 c4 : ℚ} (hI : E64Inst W c1 c2 c3
 
 /-- **The kernel without FMA** keeps the promise of `e64Ker` (`E64KerSpec`). -/
 theorem e64nKer_spec {W : E64Words} {c1 c2 c3 c4 : ℚ} (hI : E64Inst W c1 c2 c3 c4) {x : Binary64}
-    (hx : Fin64 x) (hlo : -1075 < val x) (hhi : val x < 1024) :
+    (hx : Fin64 x) (hlo : -1075 < val x) (hhi : val x < 1024 + 1 / 8192) :
     ∃ ie : ℤ, val x - 1 + 1 / 8192 ≤ ie ∧ ie ≤ val x + 1 / 8192 ∧
       ((e64nKer W x).2.2 >>> 12) <<< 52 = BitVec.ofInt 64 (ie * 2 ^ 52) ∧
       Fin64 (e64nKer W x).1 ∧ Fin64 (e64nKer W x).2.1 ∧
       |val (e64nKer W x).1 + val (e64nKer W x).2.1 - (2 : ℝ) ^ (val x - ie)| ≤
         37 / 2 ^ 69 * (2 : ℝ) ^ (val x - ie) ∧
       |val (e64nKer W x).2.1| ≤ (2 : ℝ) ^ (val x - ie) / 2 ^ 12 := by
-  obtain ⟨k, hk1, hk2, hzf, hzv, hkX, hmod⟩ := e64_red hx hlo (by linarith only [hhi])
+  obtain ⟨k, hk1, hk2, hzf, hzv, hkX, hmod⟩ := e64_red hx hlo hhi
   obtain ⟨ie, i0, i1, hi0, hi1, hk, hx0, hx1, hsc⟩ :=
     e64_bits _ (toNatBits_lt64 (x + d64 wSH64)) k hk1 hk2 hmod
   obtain ⟨hl0, hl1, -⟩ := e64Tab_spec (by norm_num) hI.tab0
@@ -312,7 +312,7 @@ theorem e64nKer_spec {W : E64Words} {c1 c2 c3 c4 : ℚ} (hI : E64Inst W c1 c2 c3
 theorem e64nKer_ok {W : E64Words} {c1 c2 c3 c4 : ℚ} (hI : E64Inst W c1 c2 c3 c4) {x : Binary64}
     (hx : Fin64 x) (hlo : -1075 < val x) (hhi : val x < 1024) :
     E64KerOK (val x) (e64nKer W x) := by
-  obtain ⟨ie, h1, h2, h3, h4, h5, h6, h7⟩ := e64nKer_spec hI hx hlo hhi
+  obtain ⟨ie, h1, h2, h3, h4, h5, h6, h7⟩ := e64nKer_spec hI hx hlo (by linarith only [hhi])
   have := Mathri.Real.two_rpow_pos (val x - ie)
   exact ⟨ie, by linarith only [h1], by linarith only [h2], h3, h4, h5,
     h6.trans (by linarith only [this]), h7⟩
