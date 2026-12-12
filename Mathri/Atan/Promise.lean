@@ -84,6 +84,42 @@ def ofAcosf (c : CertifiedAcosf) : Impl acosf := ⟨c.fn, .p c.p, c.theorem_, no
 def ofAcosfCR (c : CertifiedAcosfCR) : Impl acosf :=
   ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.acosf_tmd", c.sound, none⟩
 
+/-- The interval version of `atanf`. -/
+def atanfIn : InFamily IR.Fn1I where
+  name := "atanf"
+  progs := .f32
+  promise f := AtanSpec32In f.run
+  doc := "for every finite binary32 x, mathri_atanf_in(x) is [lo, hi] with lo <= atan(x) <= hi and no
+   finite binary32 strictly between lo and hi (lo == hi only at x = ±0, which gives [x, x]); ±inf give
+   the binary32 numbers around ±pi/2; NaN gives [NaN, NaN]."
+
+def ofAtanfIn (c : CertifiedAtanfIn) : InImpl atanfIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.atanf_in_tmd", c.sound, none⟩
+
+/-- The interval version of `asinf`. -/
+def asinfIn : InFamily IR.Fn1I where
+  name := "asinf"
+  progs := .f32
+  promise f := AsinSpec32In f.run
+  doc := "for every finite binary32 x in [-1, 1], mathri_asinf_in(x) is [lo, hi] with
+   lo <= asin(x) <= hi and no finite binary32 strictly between lo and hi (lo == hi only at x = ±0,
+   which gives [x, x]); every other input gives [NaN, NaN]."
+
+def ofAsinfIn (c : CertifiedAsinfIn) : InImpl asinfIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.asinf_in_tmd", c.sound, none⟩
+
+/-- The interval version of `acosf`. -/
+def acosfIn : InFamily IR.Fn1I where
+  name := "acosf"
+  progs := .f32
+  promise f := AcosSpec32In f.run
+  doc := "for every finite binary32 x in [-1, 1], mathri_acosf_in(x) is [lo, hi] with
+   lo <= acos(x) <= hi and no finite binary32 strictly between lo and hi (lo == hi only at x = 1,
+   which gives [+0, +0]); every other input gives [NaN, NaN]."
+
+def ofAcosfIn (c : CertifiedAcosfIn) : InImpl acosfIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.acosf_in_tmd", c.sound, none⟩
+
 /-- The promise of `mathri_atan_<acc>`. -/
 def atanPromise (f : IR.Fn1D) : Acc → Prop
   | .cr => AtanSpec64CR f.run

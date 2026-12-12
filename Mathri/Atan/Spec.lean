@@ -6,6 +6,7 @@ defined on `[-1, 1]`; outside it, and on `±∞`, they return a NaN, as in ISO C
 returns a NaN on a NaN, and the odd ones (`atan`, `asin`) return `±0` on `±0`.
 -/
 import Mathri.F32.Ops
+import Mathri.F32.Directed
 import Mathri.F64.EFT
 import Mathri.IR
 
@@ -98,6 +99,53 @@ structure CertifiedAcosfCR where
   fn : Mathri.IR.Fn1
   theorem_ : String
   sound : AcosSpec32CR fn.run
+
+/-- The interval version of `atanf`: on every finite input a strict enclosure of `arctan x`
+(`Mathri.F32.EnclX`: no binary32 strictly between the ends, which differ only when `arctan x` is no
+binary32), `[x, x]` at the signed zeros, the ends `[RD(±π/2), RU(±π/2)]` at `±∞` (the binary32
+words around `π/2`), NaN for NaN. -/
+def AtanSpec32In (f : Binary32 → Binary32 × Binary32) : Prop :=
+  (∀ x : Binary32, Fin32 x → EnclX (f x).1 (f x).2 (Real.arctan (val x))) ∧
+  f (ExecFloat.Binary.ofNatBits 0x7f800000) =
+    (ExecFloat.Binary.ofNatBits 0x3fc90fda, ExecFloat.Binary.ofNatBits 0x3fc90fdb) ∧
+  f (ExecFloat.Binary.ofNatBits 0xff800000) =
+    (ExecFloat.Binary.ofNatBits 0xbfc90fdb, ExecFloat.Binary.ofNatBits 0xbfc90fda) ∧
+  (∀ x : Binary32, ExecFloat.Binary.isNaN x = true →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true) ∧
+  (∀ x : Binary32, Fin32 x → val x = 0 → f x = (x, x))
+
+/-- The interval version of `asinf`: on every finite input of `[-1, 1]` a strict enclosure of
+`arcsin x`, `[x, x]` at the signed zeros, `[NaN, NaN]` on every other input. -/
+def AsinSpec32In (f : Binary32 → Binary32 × Binary32) : Prop :=
+  (∀ x : Binary32, Fin32 x → |val x| ≤ 1 → EnclX (f x).1 (f x).2 (Real.arcsin (val x))) ∧
+  (∀ x : Binary32, ¬ (Fin32 x ∧ |val x| ≤ 1) →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true) ∧
+  (∀ x : Binary32, Fin32 x → val x = 0 → f x = (x, x))
+
+/-- The interval version of `acosf`: on every finite input of `[-1, 1]` a strict enclosure of
+`arccos x` (`[+0, +0]` at `1`), `[NaN, NaN]` on every other input. -/
+def AcosSpec32In (f : Binary32 → Binary32 × Binary32) : Prop :=
+  (∀ x : Binary32, Fin32 x → |val x| ≤ 1 → EnclX (f x).1 (f x).2 (Real.arccos (val x))) ∧
+  (∀ x : Binary32, ¬ (Fin32 x ∧ |val x| ≤ 1) →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true)
+
+/-- A binary32 MathriIR interval function together with its `AtanSpec32In`. -/
+structure CertifiedAtanfIn where
+  fn : Mathri.IR.Fn1I
+  theorem_ : String
+  sound : AtanSpec32In fn.run
+
+/-- A binary32 MathriIR interval function together with its `AsinSpec32In`. -/
+structure CertifiedAsinfIn where
+  fn : Mathri.IR.Fn1I
+  theorem_ : String
+  sound : AsinSpec32In fn.run
+
+/-- A binary32 MathriIR interval function together with its `AcosSpec32In`. -/
+structure CertifiedAcosfIn where
+  fn : Mathri.IR.Fn1I
+  theorem_ : String
+  sound : AcosSpec32In fn.run
 
 /-! ## binary64 -/
 
