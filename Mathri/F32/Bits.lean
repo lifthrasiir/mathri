@@ -391,4 +391,30 @@ theorem xor_sign_eq_add (M : BitVec 32) (hM : M.toNat < 2 ^ 31) :
     · subst h; simp [m31]
     · simp [h]
 
+/-! ## Words from fields -/
+
+theorem toNatBits_ofNatBits32 (w : ℕ) (hw : w < 2 ^ 32) :
+    ExecFloat.Binary.toNatBits (ExecFloat.Binary.ofNatBits w : Binary32) = w :=
+  ExecFloat.Binary.toNatBits_ofNatBits_of_lt (format := fmt) w hw
+
+/-- The value of a normal word `s·2^31 + E·2^23 + F` (`0 < E < 255`, `F < 2^23`). -/
+theorem val32_ofNatBits_normal (s : Bool) (E F : ℕ) (hE0 : 0 < E) (hE : E < 255) (hF : F < 2 ^ 23) :
+    ExecFloat.Binary.isFinite (ExecFloat.Binary.ofNatBits ((if s then 2 ^ 31 else 0) + E * 2 ^ 23 + F) : Binary32) = true ∧
+      val (ExecFloat.Binary.ofNatBits ((if s then 2 ^ 31 else 0) + E * 2 ^ 23 + F) : Binary32) =
+        (if s then -1 else 1) * ((2 ^ 23 + F : ℕ) : ℝ) * (2 : ℝ) ^ ((E : ℤ) - 150) := by
+  set w := (if s then 2 ^ 31 else 0) + E * 2 ^ 23 + F with hw
+  have hlt : w < 2 ^ 32 := by rw [hw]; split_ifs <;> omega
+  have e : w = F + 2 ^ 23 * ((if s then 256 else 0) + E) := by rw [hw]; split_ifs <;> ring
+  have hexp : w / 2 ^ 23 % 256 = E := by
+    rw [e, Nat.add_mul_div_left _ _ (by positivity), Nat.div_eq_of_lt hF, Nat.zero_add]
+    split_ifs <;> omega
+  have hfrac : w % 2 ^ 23 = F := by rw [e, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hF]
+  have hsgn : (w / 2 ^ 31 = 1) ↔ s = true := by rw [hw]; cases s <;> simp <;> omega
+  have hb := toNatBits_ofNatBits32 w hlt
+  have hfin : ExecFloat.Binary.isFinite (ExecFloat.Binary.ofNatBits w : Binary32) = true :=
+    (fin_iff_word _).2 (by rw [hb, hexp]; omega)
+  refine ⟨hfin, ?_⟩
+  rw [val_of_word _ hfin (by rw [hb, hexp]; omega), hb, hexp, hfrac]
+  simp only [show (w / 2 ^ 31 = 1) = (s = true) from propext hsgn]
+
 end Mathri.F32

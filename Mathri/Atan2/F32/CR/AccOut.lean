@@ -18,30 +18,6 @@ namespace Mathri.Atan2
 
 open Mathri.F32 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange FloatLib.Numerics
 
-theorem toNatBits_ofNatBits32 (w : ℕ) (hw : w < 2 ^ 32) :
-    ExecFloat.Binary.toNatBits (ExecFloat.Binary.ofNatBits w : Binary32) = w :=
-  ExecFloat.Binary.toNatBits_ofNatBits_of_lt (format := fmt) w hw
-
-/-- The value of a normal word `s·2^31 + E·2^23 + F` (`0 < E < 255`, `F < 2^23`). -/
-theorem val32_ofNatBits_normal (s : Bool) (E F : ℕ) (hE0 : 0 < E) (hE : E < 255) (hF : F < 2 ^ 23) :
-    Fin32 (ExecFloat.Binary.ofNatBits ((if s then 2 ^ 31 else 0) + E * 2 ^ 23 + F) : Binary32) ∧
-      val (ExecFloat.Binary.ofNatBits ((if s then 2 ^ 31 else 0) + E * 2 ^ 23 + F) : Binary32) =
-        (if s then -1 else 1) * ((2 ^ 23 + F : ℕ) : ℝ) * (2 : ℝ) ^ ((E : ℤ) - 150) := by
-  set w := (if s then 2 ^ 31 else 0) + E * 2 ^ 23 + F with hw
-  have hlt : w < 2 ^ 32 := by rw [hw]; split_ifs <;> omega
-  have e : w = F + 2 ^ 23 * ((if s then 256 else 0) + E) := by rw [hw]; split_ifs <;> ring
-  have hexp : w / 2 ^ 23 % 256 = E := by
-    rw [e, Nat.add_mul_div_left _ _ (by positivity), Nat.div_eq_of_lt hF, Nat.zero_add]
-    split_ifs <;> omega
-  have hfrac : w % 2 ^ 23 = F := by rw [e, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hF]
-  have hsgn : (w / 2 ^ 31 = 1) ↔ s = true := by rw [hw]; cases s <;> simp <;> omega
-  have hb := toNatBits_ofNatBits32 w hlt
-  have hfin : Fin32 (ExecFloat.Binary.ofNatBits w : Binary32) :=
-    (fin_iff_word _).2 (by rw [hb, hexp]; omega)
-  refine ⟨hfin, ?_⟩
-  rw [val_of_word _ hfin (by rw [hb, hexp]; omega), hb, hexp, hfrac]
-  simp only [show (w / 2 ^ 31 = 1) = (s = true) from propext hsgn]
-
 /-- Rounding a fixed-point magnitude to binary32: `RN(N/2^k) = roundMantissaToLeadingBitEven N 23 ·
 2^(log₂N - k - 23)`, in the normal range. -/
 theorem c32_round_fixed (N k : ℕ) (h : (k : ℤ) - 126 ≤ N.log2) :

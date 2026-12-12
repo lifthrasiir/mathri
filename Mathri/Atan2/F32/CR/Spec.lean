@@ -135,7 +135,7 @@ theorem a2fTailCR_spec (pool : Nat → Binary32) {W : AtWords} {D : ArcAccData} 
     rw [ea, eb] at hev
     rw [hev]
     refine ⟨_, f, by rw [v, hG], ?_⟩
-    rw [toNatBits_ofNatBits32 _ (a2fAcc_lt hpre)]
+    rw [Mathri.F32.toNatBits_ofNatBits32 _ (a2fAcc_lt hpre)]
 
 /-- **`atan2f` correctly rounded** (axiom `Mathri.TMD.atan2f_tmd`). -/
 theorem atan2fG_cr (pool : Nat → Binary32) {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ}
