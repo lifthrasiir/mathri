@@ -21,6 +21,14 @@
  *
  *   cc -O2 -o tmd_pif tools/tmd_pif.c -lmpfr -lgmp -lpthread
  *   ./tmd_pif FN | diff - <(sed -n '/^-- BEGIN FNHard/,/^-- END FNHard/p' Mathri/Pi/F32/CR/TMD.lean)
+ *
+ * With a second argument `in` it decides instead the strict fact behind `mathri_FN_in`
+ * (`Mathri.TMD.FN_in_tmd`, tools/tmd_in.h): a is listed in `FNInHard` with the words of RD(f(a))
+ * and RU(f(a)) exactly when some binary32 lies within the same b of f(a). The exact points are left
+ * out, where the program's kernel is exact: 2a an integer (sinpi, cospi) or 4a an integer (tanpi);
+ * so are a < 2^-14 for cospi, where cos(πa) lies within b of 1 and the program takes its own path:
+ *
+ *   ./tmd_pif FN in | diff - <(sed -n '/^-- BEGIN FNInHard/,/^-- END FNInHard/p' Mathri/Pi/F32/IN/TMD.lean)
  */
 #include <mpfr.h>
 #include <pthread.h>
@@ -29,15 +37,17 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "tmd_in.h"
+
 #define LO 0x00000001u /* the least positive subnormal */
 #define HI 0x4b800000u /* 2^24 */
 #define NT 16
 #define MAXE 4096
 
-typedef struct { uint32_t x, y; } entry;
+typedef struct { uint32_t x, y, z; } entry;
 enum { SIN, COS, TAN };
 
-static int fn;
+static int fn, in_mode;
 static uint32_t next_chunk = LO;
 static pthread_mutex_t mu = PTHREAD_MUTEX_INITIALIZER;
 static entry found[MAXE];
@@ -79,7 +89,12 @@ static void *run(void *arg) {
     uint32_t e = (HI - c > (1u << 16)) ? c + (1u << 16) : HI;
     for (uint32_t u = c; u < e; u++) {
       float af; memcpy(&af, &u, 4);
-      if ((fn != COS && on_grid(af, 0)) || (fn != SIN && on_grid(af, 1))) continue;
+      if (in_mode) {
+        /* the exact points, and cospi's tiny path below 2^-14 */
+        if (on_grid(af, 0) || on_grid(af, 1)) continue;
+        if (fn == TAN && on_grid(2.0f * af, 1)) continue;
+        if (fn == COS && u < 0x38800000u) continue;
+      } else if ((fn != COS && on_grid(af, 0)) || (fn != SIN && on_grid(af, 1))) continue;
       mpfr_set_flt(x, af, MPFR_RNDN); /* exact */
       if (fn == SIN) {
         mpfr_sinpi(lo, x, MPFR_RNDD);
@@ -118,6 +133,16 @@ static void *run(void *arg) {
         mpfr_div(t, t, m, MPFR_RNDU);
         mpfr_add(b, b, t, MPFR_RNDU);
       }
+      if (in_mode) {
+        uint32_t rd, ru;
+        if (in_hard(lo, hi, 0, b, t, u, &rd, &ru)) {
+          pthread_mutex_lock(&mu);
+          if (nfound >= MAXE) { fprintf(stderr, "too many\n"); exit(1); }
+          found[nfound].x = u; found[nfound].y = rd; found[nfound].z = ru; nfound++;
+          pthread_mutex_unlock(&mu);
+        }
+        continue;
+      }
       mpfr_sub(lo, lo, b, MPFR_RNDD);
       mpfr_add(hi, hi, b, MPFR_RNDU);
       float rl = rn32(r, lo), rh = rn32(r, hi);
@@ -149,14 +174,21 @@ int main(int argc, char **argv) {
   if (!strcmp(name, "sinpif")) fn = SIN;
   else if (!strcmp(name, "cospif")) fn = COS;
   else if (!strcmp(name, "tanpif")) fn = TAN;
-  else { fprintf(stderr, "usage: %s sinpif|cospif|tanpif\n", argv[0]); return 2; }
+  else { fprintf(stderr, "usage: %s sinpif|cospif|tanpif [in]\n", argv[0]); return 2; }
+  in_mode = argc > 2 && !strcmp(argv[2], "in");
   pthread_t th[NT];
   for (int i = 0; i < NT; i++) pthread_create(&th[i], 0, run, 0);
   for (int i = 0; i < NT; i++) pthread_join(th[i], 0);
   qsort(found, nfound, sizeof found[0], cmp);
-  printf("-- BEGIN %sHard\n", name);
-  for (int i = 0; i < nfound; i++)
-    printf("  (0x%08x, 0x%08x)%s\n", found[i].x, found[i].y, i + 1 < nfound ? "," : "");
-  printf("-- END %sHard\n", name);
+  const char *kind = in_mode ? "InHard" : "Hard";
+  printf("-- BEGIN %s%s\n", name, kind);
+  for (int i = 0; i < nfound; i++) {
+    if (in_mode)
+      printf("  (0x%08x, 0x%08x, 0x%08x)%s\n", found[i].x, found[i].y, found[i].z,
+             i + 1 < nfound ? "," : "");
+    else
+      printf("  (0x%08x, 0x%08x)%s\n", found[i].x, found[i].y, i + 1 < nfound ? "," : "");
+  }
+  printf("-- END %s%s\n", name, kind);
   return 0;
 }
