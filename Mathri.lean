@@ -577,6 +577,7 @@ import Mathri.Pow.F64.CR.LinOut
 import Mathri.Pow.F64.CR.LinT
 import Mathri.Pow.F64.CR.Shell
 import Mathri.Pow.F64.CR.Spec
+import Mathri.Pow.F64.CR.TMD
 import Mathri.Pow.F64.CR.Ziv
 import Mathri.Pow.F64.Core
 import Mathri.Pow.F64.Err
