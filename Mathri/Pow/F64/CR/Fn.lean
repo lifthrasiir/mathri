@@ -41,12 +41,16 @@ def wUnd : BitVec 64 := 0xffffffffffffffff#64
 
 /-! ## The program -/
 
-/-- The accurate path's function, on `[y, ax, wy, W]`: the word of `acc` on `W`, `wy`, or, when
-it is `paUnd`, the exact path's word on `ax`, `y`; with the exception flags of its result. -/
-def pcAccBodyIR (acc : Exp [.u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) :
+/-- The accurate path's function, on `[y, ax, wy, W]`: the word of `acc` on `W` and `y`'s
+significand `Y` and top bits `E` (`paYw`, `paEw`), or, when it is `paUnd`, the exact path's word on
+`ax`, `y`; with the exception flags of its result. -/
+def pcAccBodyIR (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) :
     Exp [.f64, .u64, .u64, .u64] .u64 :=
   -- aw: [y, ax, wy, W]
-  .let_ (.call (ps := [.u64, .u64]) "pow_accurate_word" .dontCare acc (.tcons (v# 2) (.tcons (v# 3) .tnil)))
+  .let_ (.call (ps := [.u64, .u64, .u64]) "pow_accurate_word" .dontCare acc
+    (.tcons (.shr (v# 2) 52)
+      (.tcons (.or (.and (v# 2) (.word 0xfffffffffffff#64)) (.word 0x10000000000000#64))
+      (.tcons (v# 3) .tnil))))
   -- r: [aw, y, ax, wy, W]
   (.let_ (.ite (.eq (v# 0) (.word wUnd))
       (.call (ps := [.u64, .f64]) "pow_exact" .dontCare ex (.tcons (v# 2) (.tcons (v# 1) .tnil)))
@@ -57,7 +61,7 @@ def pcAccBodyIR (acc : Exp [.u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) :
     (.ite (.ult (v# 0) (.word wMinN)) (.flag .underflow (.f64 1) (v# 0)) (v# 0))))
 
 /-- The call of the accurate path on `W`, `wy`, `ax`, `y`. -/
-def pcAccIR (acc : Exp [.u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) {Γ : List Ty}
+def pcAccIR (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) {Γ : List Ty}
     (W wy ax : Exp Γ .u64) (y : Exp Γ .f64) : Exp Γ .u64 :=
   .call (ps := [.u64, .u64, .u64, .f64]) "pow_accurate" .cold (pcAccBodyIR acc ex)
     (.tcons W (.tcons wy (.tcons ax (.tcons y .tnil))))
@@ -67,7 +71,7 @@ def pcWIR {Γ : List Ty} (x' : Exp Γ .f64) (ax : Exp Γ .u64) : Exp Γ .u64 :=
   .or (.bits64 x') (.ite (.ult ax (.word wMinN)) (.word 0x8000000000000000#64) (.word 0#64))
 
 /-- The fast path and Ziv's test, on `[tl, th, ln, hn, l, h, x', a, y, ax]`. -/
-def pcFastIR (acc : Exp [.u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) (E : E64Words) :
+def pcFastIR (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) (E : E64Words) :
     Exp [.f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .u64] .u64 :=
   -- [th, tl, th, …], then the kernel: [sb, fl, th', th, tl, th, …]
   .let_ (v# 1)
@@ -87,7 +91,7 @@ def pcFastIR (acc : Exp [.u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) (E : E64
     (pcAccIR acc ex (pcWIR (v# 14) (v# 17)) (.bits64 (v# 16)) (v# 17) (v# 16))))))))
 
 /-- The core from `th`, `tl` on, context `[tl, th, ln, hn, l, h, x', a, y, ax]`. -/
-def pcBodyIR (acc : Exp [.u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) (E : E64Words) :
+def pcBodyIR (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) (E : E64Words) :
     Exp [.f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .u64] .u64 :=
   .ite (.lt64 (v# 1) (.f64 w1025))
     (.ite (.lt64 (.f64 wM1076) (v# 1))
@@ -99,7 +103,7 @@ def pcBodyIR (acc : Exp [.u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) (E : E64
     (.flag .overflow (.f64 0x7fe0000000000000) (.word 0x7ff0000000000000#64))
 
 /-- The core on `|y| < 2^64`, context `[y, ax]`. -/
-def pcCoreIR (acc : Exp [.u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) (L : L64Words)
+def pcCoreIR (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) (L : L64Words)
     (E : E64Words) : Exp [.f64, .u64] .u64 :=
   .ite (.ult (.and (.shr (.bits64 (v# 0)) 52) (.word 2047#64)) (.word 953#64)) (.word 0x3ff0000000000000#64)
   -- a: [y, ax]
@@ -119,7 +123,7 @@ def pcCoreIR (acc : Exp [.u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) (L : L64
   (pcBodyIR acc ex E))))))))
 
 /-- The whole core, context `[y, ax]`: `|y| ≥ 2^64` first, as `p0`. -/
-def pcMagWIR (acc : Exp [.u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) (L : L64Words)
+def pcMagWIR (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) (L : L64Words)
     (E : E64Words) : Exp [.f64, .u64] .u64 :=
   .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word wBig64))
     (.and (pcCoreIR acc ex L E) (.word 0x7fffffffffffffff#64))
@@ -130,7 +134,7 @@ def pcMagWIR (acc : Exp [.u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) (L : L64
       (.flag .underflow (.f64 1) (.word 0#64))))
 
 /-- The call of the core on `(ax, y)`, as the C function `name`. -/
-def pcCallIR (name : String) (acc : Exp [.u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64)
+def pcCallIR (name : String) (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64)
     (L : L64Words) (E : E64Words) {Γ : List Ty} (ax : Exp Γ .u64) (y : Exp Γ .f64) : Exp Γ .u64 :=
   .call (ps := [.u64, .f64]) name .hot (pcMagWIR acc ex L E) (.tcons ax (.tcons y .tnil))
 

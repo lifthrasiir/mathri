@@ -21,9 +21,10 @@ open Mathri.Log2 (L64Words l64Ker l64KerIR l64KerIR_eval wMinN w1076 w1024 w2p52
 section
 variable (pool : Nat → Binary32)
 
-/-- The accurate path's word program on `W`, `wy`. -/
-def pcAccF (acc : Exp [.u64, .u64] .u64) (W wy : BitVec 64) : BitVec 64 :=
-  acc.evalP pool (.cons W (.cons wy .nil))
+/-- The accurate path's word program on `W` and the words `Y`, `E` of `wy`. -/
+def pcAccF (acc : Exp [.u64, .u64, .u64] .u64) (W wy : BitVec 64) : BitVec 64 :=
+  acc.evalP pool (.cons W (.cons ((wy &&& 0xfffffffffffff#64) ||| 0x10000000000000#64)
+    (.cons (wy >>> 52) .nil)))
 
 /-- The exact path's word on `ax`, `y`. -/
 def pcExF (ex : Exp [.f64, .u64] .u64) (ax : BitVec 64) (y : Binary64) : BitVec 64 :=
@@ -34,12 +35,12 @@ def pcExFails (ex : Exp [.f64, .u64] .u64) (ax : BitVec 64) (y : Binary64) : Boo
   ex.failsP pool (.cons y (.cons ax .nil))
 
 /-- The accurate path's model on `ax`, `y`. -/
-def pcAcW (acc : Exp [.u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) (ax : BitVec 64)
+def pcAcW (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) (ax : BitVec 64)
     (y : Binary64) : BitVec 64 :=
   pcAccM (pcAccF pool acc) (pcExF pool ex) (pcWW ax) (word64 y) ax y
 
 /-- The accurate path's failures on `ax`, `y`. -/
-def pcAcFails (acc : Exp [.u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) (ax : BitVec 64)
+def pcAcFails (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) (ax : BitVec 64)
     (y : Binary64) : Bool :=
   pcAccFails (pcAccF pool acc) (pcExFails pool ex) (pcWW ax) (word64 y) ax y
 
@@ -61,7 +62,7 @@ theorem pdLog_eq (L : L64Words) (ax : BitVec 64) : pdLog L ax = l64Ker L (pcX ax
   · simp only [hc, ite_false, decide_false, Bool.false_eq_true]
 
 set_option maxRecDepth 100000 in
-theorem pcBodyIR_eval (acc : Exp [.u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) (E : E64Words)
+theorem pcBodyIR_eval (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) (E : E64Words)
     (tl th ln hn l h x' a y : Binary64) (ax : BitVec 64) :
     (pcBodyIR acc ex E).evalP pool (.cons tl (.cons th (.cons ln (.cons hn (.cons l (.cons h
       (.cons x' (.cons a (.cons y (.cons ax .nil)))))))))) =
@@ -73,7 +74,7 @@ theorem pcBodyIR_eval (acc : Exp [.u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64)
     Env.pushT, List.reverseAux, e64KerIR_eval, ite_self, ofBits_abs]
 
 set_option maxRecDepth 100000 in
-theorem pcCoreIR_eval (acc : Exp [.u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) (L : L64Words)
+theorem pcCoreIR_eval (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) (L : L64Words)
     (E : E64Words) (ax : BitVec 64) (y : Binary64) :
     (pcCoreIR acc ex L E).evalP pool (.cons y (.cons ax .nil)) =
       pcCoreW L E (pcAcW pool acc ex) ax y := by
@@ -88,7 +89,7 @@ theorem pcCoreIR_eval (acc : Exp [.u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64)
   unfold pdTh pdHn
   rw [pdLog_eq]
 
-theorem pcMagWIR_eval (acc : Exp [.u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) (L : L64Words)
+theorem pcMagWIR_eval (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) (L : L64Words)
     (E : E64Words) (ax : BitVec 64) (y : Binary64) :
     (pcMagWIR acc ex L E).evalP pool (.cons y (.cons ax .nil)) =
       pcMagW L E (pcAcW pool acc ex) ax y := by
@@ -104,7 +105,7 @@ theorem e64KerIR_nf (E : E64Words) {Γ : List Ty} (ρ : Env (.f64 :: Γ)) :
   Exp.failsP_of_hasFail pool _ rfl ρ
 
 set_option maxRecDepth 100000 in
-theorem pcBodyIR_fails {acc : Exp [.u64, .u64] .u64} (hacc : ∀ ρ, acc.failsP pool ρ = false)
+theorem pcBodyIR_fails {acc : Exp [.u64, .u64, .u64] .u64} (hacc : ∀ ρ, acc.failsP pool ρ = false)
     (ex : Exp [.f64, .u64] .u64) (E : E64Words) (tl th ln hn l h x' a y : Binary64) (ax : BitVec 64) :
     (pcBodyIR acc ex E).failsP pool (.cons tl (.cons th (.cons ln (.cons hn (.cons l (.cons h
       (.cons x' (.cons a (.cons y (.cons ax .nil)))))))))) =
@@ -117,7 +118,7 @@ theorem pcBodyIR_fails {acc : Exp [.u64, .u64] .u64} (hacc : ∀ ρ, acc.failsP 
     Bool.false_or, Bool.or_false]
 
 set_option maxRecDepth 100000 in
-theorem pcCoreIR_fails {acc : Exp [.u64, .u64] .u64} (hacc : ∀ ρ, acc.failsP pool ρ = false)
+theorem pcCoreIR_fails {acc : Exp [.u64, .u64, .u64] .u64} (hacc : ∀ ρ, acc.failsP pool ρ = false)
     (ex : Exp [.f64, .u64] .u64) (L : L64Words) (E : E64Words) (ax : BitVec 64) (y : Binary64) :
     (pcCoreIR acc ex L E).failsP pool (.cons y (.cons ax .nil)) =
       pcCoreFails L E (pcAcFails pool acc ex) ax y := by
@@ -134,7 +135,7 @@ theorem pcCoreIR_fails {acc : Exp [.u64, .u64] .u64} (hacc : ∀ ρ, acc.failsP 
   rw [pdLog_eq]
   simp only [ite_self, Bool.false_or]
 
-theorem pcMagWIR_fails {acc : Exp [.u64, .u64] .u64} (hacc : ∀ ρ, acc.failsP pool ρ = false)
+theorem pcMagWIR_fails {acc : Exp [.u64, .u64, .u64] .u64} (hacc : ∀ ρ, acc.failsP pool ρ = false)
     (ex : Exp [.f64, .u64] .u64) (L : L64Words) (E : E64Words) (ax : BitVec 64) (y : Binary64) :
     (pcMagWIR acc ex L E).failsP pool (.cons y (.cons ax .nil)) =
       pcMagFails L E (pcAcFails pool acc ex) ax y := by

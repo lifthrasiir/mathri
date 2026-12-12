@@ -1,7 +1,7 @@
 /-
 The exponent of the accurate path of the correctly rounded binary64 `pow` as a straight-line word
-program (`gPT`), proved to compute `Mathri.Pow.paToff` from the 11 limbs of `S1` and `S2` and the word
-of `y`.
+program (`gPT`), proved to compute `Mathri.Pow.paToff` from the 11 limbs of `S1` and `S2` and the
+words `Y` and `E` of `y`.
 
 `|S1 - S2|` is one of the two differences, by the top limb of `S1 - S2 + 2^352`. The variable shift
 `⌊Y·S/2^(1139 - e)⌋` (`953 ≤ e ≤ 1086`) is a product: `Y·S·2^r·2^(32q)`, `e - 953 = 32q + r`, with
@@ -34,20 +34,15 @@ theorem mul_pow_div186 (x d : ℕ) (hd : d ≤ 186) : x * 2 ^ d / 2 ^ 186 = x / 
   rw [show (2 : ℕ) ^ 186 = 2 ^ (186 - d) * 2 ^ d by rw [← Nat.pow_add]; congr 1; omega,
     Nat.mul_div_mul_right _ _ (by positivity)]
 
-/-- `Toff` from the 11 limbs of `S1`, `S2` and the word `wy` of `y`. -/
-def gPT (mask one : ℕ) (S1 S2 : List ℕ) (wy : ℕ) : Gen (List ℕ) := do
+/-- `Toff` from the 11 limbs of `S1`, `S2` and the words `Y`, `E` of `y`. -/
+def gPT (mask one : ℕ) (S1 S2 : List ℕ) (Y E : ℕ) : Gen (List ℕ) := do
   let d1 ← subLimbs mask one S1 S2
   let d2 ← subLimbs mask one S2 S1
   let S ← selLimbs (d1.getD 11 0) (d1.take 11) (d2.take 11)
-  let cM ← Gen.emit (.const (ow (2 ^ 52 - 1)))
-  let fr ← Gen.emit (.and wy cM)
-  let c52 ← Gen.emit (.const (ow (2 ^ 52)))
-  let Y ← Gen.emit (.add fr c52)
   let y0 ← Gen.emit (.and Y mask)
   let y1 ← Gen.emit (.shr Y 32)
-  let e1 ← Gen.emit (.shr wy 52)
   let cE ← Gen.emit (.const (ow (2 ^ 11 - 1)))
-  let be ← Gen.emit (.and e1 cE)
+  let be ← Gen.emit (.and E cE)
   let c953 ← Gen.emit (.const (ow 953))
   let d ← Gen.emit (.sub be c953)
   let c31 ← Gen.emit (.const (ow (2 ^ 5 - 1)))
@@ -62,7 +57,7 @@ def gPT (mask one : ℕ) (S1 S2 : List ℕ) (wy : ℕ) : Gen (List ℕ) := do
   let P3 ← mulLimbs mask Q P2
   let k26 ← Gen.emit (.const (ow 26))
   let U ← shrWin mask k26 (P3.drop 5)
-  let sg ← Gen.emit (.shr wy 63)
+  let sg ← Gen.emit (.shr E 11)
   let ng ← Gen.emit (.xor (d1.getD 11 0) one)
   let tn ← Gen.emit (.xor ng sg)
   let C ← constLimbs (2048 * 2 ^ 256) 9
@@ -71,15 +66,15 @@ def gPT (mask one : ℕ) (S1 S2 : List ℕ) (wy : ℕ) : Gen (List ℕ) := do
   selLimbs tn (B.take 9) (A.take 9)
 
 /-- **The exponent as a word program.** -/
-theorem gPT_spec (ρ₀ : Env Γ₀) {mask one wy : ℕ} {S1 S2 : List ℕ} {Wy : ℕ} (hWy : Wy < 2 ^ 64)
-    (hS1 : S1.length = 11) (hS2 : S2.length = 11)
-    (hbe1 : 953 ≤ Wy / 2 ^ 52 % 2048) (hbe2 : Wy / 2 ^ 52 % 2048 ≤ 1086) :
-    Spec ρ₀ (gPT mask one S1 S2 wy)
-      (fun vs => Has vs mask 0xffffffff ∧ Has vs one 1 ∧ Limbs vs S1 ∧ Limbs vs S2 ∧ Has vs wy (ow Wy) ∧
-        paTAbs (lval vs S1) (lval vs S2) Wy ≤ 2 ^ 267)
-      (fun o vs => Limbs vs o ∧ o.length = 9 ∧ lval vs o = paToff (lval vs S1) (lval vs S2) Wy) := by
+theorem gPT_spec (ρ₀ : Env Γ₀) {mask one yb eb : ℕ} {S1 S2 : List ℕ} {Yv Ev : ℕ} (hYv : Yv < 2 ^ 64)
+    (hEv : Ev < 2 ^ 12) (hS1 : S1.length = 11) (hS2 : S2.length = 11)
+    (hbe1 : 953 ≤ Ev % 2048) (hbe2 : Ev % 2048 ≤ 1086) :
+    Spec ρ₀ (gPT mask one S1 S2 yb eb)
+      (fun vs => Has vs mask 0xffffffff ∧ Has vs one 1 ∧ Limbs vs S1 ∧ Limbs vs S2 ∧ Has vs yb (ow Yv) ∧
+        Has vs eb (ow Ev) ∧ paTAbs (lval vs S1) (lval vs S2) Yv Ev ≤ 2 ^ 267)
+      (fun o vs => Limbs vs o ∧ o.length = 9 ∧ lval vs o = paToff (lval vs S1) (lval vs S2) Yv Ev) := by
   unfold gPT
-  refine Spec.start fun vs0 ⟨hm, hone, hs1, hs2, hwy, hTle⟩ => ?_
+  refine Spec.start fun vs0 ⟨hm, hone, hs1, hs2, hY, hE, hTle⟩ => ?_
   set V1 := lval vs0 S1 with hV1
   set V2 := lval vs0 S2 with hV2
   have hV1lt : V1 < 2 ^ 352 := by have := lval_lt hs1; rwa [hS1] at this
@@ -127,18 +122,8 @@ theorem gPT_spec (ρ₀ : Env Γ₀) {mask one wy : ℕ} {S1 S2 : List ℕ} {Wy 
         Nat.mod_eq_of_lt (by omega)]
   have hSn : S.length = 11 := by rw [hS2']; simp [hd12]
   -- `Y` in two limbs
-  set Yv := 2 ^ 52 + Wy % 2 ^ 52 with hYv
-  refine Spec.emit_step (w := ow (2 ^ 52 - 1)) (fun _ _ => rfl) fun cM vs4 e4 hcM => ?_
-  refine Spec.emit_step (w := ow (Wy % 2 ^ 52))
-    (fun vs hv => by rw [sem_and (hwy.mono (by ext_tac)) (hcM.mono hv), ow_and hWy (by norm_num)])
-    fun fr vs5 e5 hfr => ?_
-  refine Spec.emit_step (w := ow (2 ^ 52)) (fun _ _ => rfl) fun c52 vs6 e6 hc52 => ?_
-  refine Spec.emit_step (w := ow Yv)
-    (fun vs hv => by rw [sem_add (hfr.mono (by ext_tac)) (hc52.mono hv), ow_add, hYv, Nat.add_comm])
-    fun Y vs7 e7 hY => ?_
-  have hYlt : Yv < 2 ^ 53 := by omega
   refine Spec.emit_step (w := ow (Yv % 2 ^ 32))
-    (fun vs hv => by rw [sem_and (hY.mono hv) (hm.mono (by ext_tac)), ow_and32 (by omega)])
+    (fun vs hv => by rw [sem_and (hY.mono (by ext_tac)) (hm.mono (by ext_tac)), ow_and32 hYv])
     fun y0 vs8 e8 hy0 => ?_
   refine Spec.emit_step (w := ow (Yv / 2 ^ 32))
     (fun vs hv => by rw [sem_shr (hY.mono (by ext_tac)), ow_shr (by omega)]) fun y1 vs9 e9 hy1 => ?_
@@ -149,13 +134,11 @@ theorem gPT_spec (ρ₀ : Env Γ₀) {mask one wy : ℕ} {S1 S2 : List ℕ} {Wy 
     rw [lval_cons, lval_single, (hy0.mono (by ext_tac)).2, hy1.2, ow_toNat (by omega), ow_toNat (by omega)]
     omega
   -- the exponent field and `e - 953 = 32q + r`
-  set be := Wy / 2 ^ 52 % 2048 with hbe
-  refine Spec.emit_step (w := ow (Wy / 2 ^ 52))
-    (fun vs hv => by rw [sem_shr (hwy.mono (by ext_tac)), ow_shr hWy]) fun e1w vs10 e10 he1 => ?_
+  set be := Ev % 2048 with hbe
   refine Spec.emit_step (w := ow (2 ^ 11 - 1)) (fun _ _ => rfl) fun cE vs11 e11 hcE => ?_
   refine Spec.emit_step (w := ow be)
     (fun vs hv => by
-      rw [sem_and (he1.mono (by ext_tac)) (hcE.mono hv), ow_and (by omega) (by norm_num), hbe]; norm_num)
+      rw [sem_and (hE.mono (by ext_tac)) (hcE.mono hv), ow_and (by omega) (by norm_num), hbe]; norm_num)
     fun bw vs12 e12 hbw => ?_
   refine Spec.emit_step (w := ow 953) (fun _ _ => rfl) fun c953 vs13 e13 hc953 => ?_
   set dv := be - 953 with hdv
@@ -212,22 +195,22 @@ theorem gPT_spec (ρ₀ : Env Γ₀) {mask one wy : ℕ} {S1 S2 : List ℕ} {Wy 
   rw [lval_mono (Limbs.drop hP31 5) (by ext_tac), lval_drop hP31] at hU3
   simp only [List.length_drop, hP32] at hU2 hU3
   -- `T`
-  set TV := paTAbs V1 V2 Wy with hTV
+  set TV := paTAbs V1 V2 Yv Ev with hTV
   have hT : lval vs26 (U.take 9) = TV := by
     have e : 2 ^ (32 * (dv / 2 ^ 5)) * (2 ^ (dv % 2 ^ 5) * (Yv * SV)) = Yv * SV * 2 ^ dv := by
       rw [← Nat.mul_assoc, ← Nat.pow_add, show 32 * (dv / 2 ^ 5) + dv % 2 ^ 5 = dv by omega]; ring
     have hTv : lval vs26 U = TV % 2 ^ (32 * 13) := by
       rw [hU3, hP33, e, Nat.div_div_eq_div_mul, ← Nat.pow_add, mul_pow_div186 _ _ (by omega), hTV]
-      simp only [paTAbs, ← hSV, ← hYv, ← hbe, show 186 - dv = 1139 - be by omega, List.length_cons,
+      simp only [paTAbs, ← hSV, ← hbe, show 186 - dv = 1139 - be by omega, List.length_cons,
         List.length_nil]
     rw [lval_take hU1, hTv, Nat.mod_eq_of_lt (lt_of_le_of_lt hTle (by norm_num)),
       Nat.mod_eq_of_lt (lt_of_le_of_lt hTle (by norm_num))]
   have hTl : Limbs vs26 (U.take 9) := Limbs.take hU1 9
   have hTn : (U.take 9).length = 9 := by simp [hU2]
   -- the sign
-  have hsgv : Wy / 2 ^ 63 = if Wy / 2 ^ 63 % 2 = 1 then 1 else 0 := by split_ifs <;> omega
-  refine Spec.emit_step (w := ow (if Wy / 2 ^ 63 % 2 = 1 then 1 else 0))
-    (fun vs hv => by rw [sem_shr (hwy.mono (by ext_tac)), ow_shr hWy, ← hsgv]) fun sg vs27 e27 hsg => ?_
+  have hsgv : Ev / 2 ^ 11 = if Ev / 2048 % 2 = 1 then 1 else 0 := by split_ifs <;> omega
+  refine Spec.emit_step (w := ow (if Ev / 2048 % 2 = 1 then 1 else 0))
+    (fun vs hv => by rw [sem_shr (hE.mono (by ext_tac)), ow_shr (by omega), ← hsgv]) fun sg vs27 e27 hsg => ?_
   refine Spec.emit_step (w := ow (if decide (V1 < V2) then 1 else 0))
     (fun vs hv => by
       rw [sem_xor (hgeH.mono (by ext_tac)) (hone.mono (by ext_tac)), hge]
@@ -235,10 +218,10 @@ theorem gPT_spec (ρ₀ : Env Γ₀) {mask one wy : ℕ} {S1 S2 : List ℕ} {Wy 
       rw [this, show (if V2 ≤ V1 then 1 else 0 : ℕ) = if decide (V2 ≤ V1) then 1 else 0 by simp, ow_xor01]
       congr 2; by_cases h : V1 < V2 <;> simp [h, Nat.not_le.2, Nat.le_of_not_lt])
     fun ng vs28 e28 hng => ?_
-  refine Spec.emit_step (w := ow (if paTNeg V1 V2 Wy then 1 else 0))
+  refine Spec.emit_step (w := ow (if paTNeg V1 V2 Ev then 1 else 0))
     (fun vs hv => by
       rw [sem_xor (hng.mono (by ext_tac)) (hsg.mono (by ext_tac)),
-        show (if Wy / 2 ^ 63 % 2 = 1 then 1 else 0 : ℕ) = if decide (Wy / 2 ^ 63 % 2 = 1) then 1 else 0 by simp,
+        show (if Ev / 2048 % 2 = 1 then 1 else 0 : ℕ) = if decide (Ev / 2048 % 2 = 1) then 1 else 0 by simp,
         ow_xor01]; rfl)
     fun tn vs29 e29 htn => ?_
   -- `Toff`
@@ -255,7 +238,7 @@ theorem gPT_spec (ρ₀ : Env Γ₀) {mask one wy : ℕ} {S1 S2 : List ℕ} {Wy 
       Limbs.mono hTl (by ext_tac)⟩)
     fun B vs32 e32 ⟨hB1, hB2, hB3⟩ => ?_
   rw [lval_mono hC1 (by ext_tac), hC3, lval_mono hTl (by ext_tac), hT, hC2] at hB3
-  refine Spec.last (selLimbs_spec ρ₀ (c := tn) (w := ow (if paTNeg V1 V2 Wy then 1 else 0)) (B.take 9) (A.take 9)
+  refine Spec.last (selLimbs_spec ρ₀ (c := tn) (w := ow (if paTNeg V1 V2 Ev then 1 else 0)) (B.take 9) (A.take 9)
       (by simp [hB2, hA2, hC2]))
     (fun vs hv => ⟨htn.mono (by ext_tac), Limbs.mono (Limbs.take hB1 9) (by ext_tac),
       Limbs.mono (Limbs.take hA1 9) (by ext_tac)⟩)

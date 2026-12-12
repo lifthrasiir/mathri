@@ -25,19 +25,19 @@ as a `fun`, not a named definition: unifying a definition with its body under `E
 the program. -/
 def pow_cr : CertifiedPowCR where
   fn := ⟨"mathri_pow_cr", powIR fun ax y =>
-    pcCallIR "pow_core_cr" (paAccIR AccData.D [.u64, .u64]) pxIR Log2.F64.Data.W Exp2.F64.Data.W ax y⟩
+    pcCallIR "pow_core_cr" (paAccIR AccData.D [.u64, .u64, .u64]) pxIR Log2.F64.Data.W Exp2.F64.Data.W ax y⟩
   theorem_ := "Mathri.Pow.F64.CR.Inst.pow_cr"
   sound := by
     refine ⟨fun x y hd => ?_, ?_⟩
     · exact powCR_exact Log2.F64.Inst.inst Exp2.F64.Inst.inst Log2.F64.Inst.accOK AccData.ok rn lin
         "pow_core_cr" (powCR_noFail Log2.F64.Inst.inst _ Log2.F64.Inst.accOK AccData.ok rn lin _ x y) hd
     · have h : ∀ x y, Fn2D.run ⟨"mathri_pow_cr", powIR fun ax y => pcCallIR "pow_core_cr"
-            (paAccIR AccData.D [.u64, .u64]) pxIR Log2.F64.Data.W Exp2.F64.Data.W ax y⟩ x y =
+            (paAccIR AccData.D [.u64, .u64, .u64]) pxIR Log2.F64.Data.W Exp2.F64.Data.W ax y⟩ x y =
           powG (pcMagW Log2.F64.Data.W Exp2.F64.Data.W
-            (pcAcW (fun w => ExecFloat.Binary.ofNatBits w) (paAccIR AccData.D [.u64, .u64]) pxIR)) x y :=
+            (pcAcW (fun w => ExecFloat.Binary.ofNatBits w) (paAccIR AccData.D [.u64, .u64, .u64]) pxIR)) x y :=
         fun x y => by
           unfold Fn2D.run Exp.eval
-          exact powIR_eval (pcCallIR_ok "pow_core_cr" (paAccIR AccData.D [.u64, .u64]) pxIR
+          exact powIR_eval (pcCallIR_ok "pow_core_cr" (paAccIR AccData.D [.u64, .u64, .u64]) pxIR
             Log2.F64.Data.W Exp2.F64.Data.W) x y
       rw [funext₂ h]
       exact powG_endsD _
@@ -50,7 +50,7 @@ def pow_cr : CertifiedPowCR where
 /-- `mathri_powr_cr`, around the same core as `mathri_pow_cr`. -/
 def powr_cr : CertifiedPowrCR where
   fn := ⟨"mathri_powr_cr", powrIR fun ax y =>
-    pcCallIR "pow_core_cr" (paAccIR AccData.D [.u64, .u64]) pxIR Log2.F64.Data.W Exp2.F64.Data.W ax y⟩
+    pcCallIR "pow_core_cr" (paAccIR AccData.D [.u64, .u64, .u64]) pxIR Log2.F64.Data.W Exp2.F64.Data.W ax y⟩
   theorem_ := "Mathri.Pow.F64.CR.Inst.powr_cr"
   sound := by
     refine ⟨fun x y hd => ?_, ?_⟩
@@ -58,12 +58,12 @@ def powr_cr : CertifiedPowrCR where
         "pow_core_cr" (powrCR_noFail Log2.F64.Inst.inst _ Log2.F64.Inst.accOK AccData.ok rn lin _ x y)
         hd
     · have h : ∀ x y, Fn2D.run ⟨"mathri_powr_cr", powrIR fun ax y => pcCallIR "pow_core_cr"
-            (paAccIR AccData.D [.u64, .u64]) pxIR Log2.F64.Data.W Exp2.F64.Data.W ax y⟩ x y =
+            (paAccIR AccData.D [.u64, .u64, .u64]) pxIR Log2.F64.Data.W Exp2.F64.Data.W ax y⟩ x y =
           powrG (pcMagW Log2.F64.Data.W Exp2.F64.Data.W
-            (pcAcW (fun w => ExecFloat.Binary.ofNatBits w) (paAccIR AccData.D [.u64, .u64]) pxIR)) x y :=
+            (pcAcW (fun w => ExecFloat.Binary.ofNatBits w) (paAccIR AccData.D [.u64, .u64, .u64]) pxIR)) x y :=
         fun x y => by
           unfold Fn2D.run Exp.eval
-          exact powrIR_eval (pcCallIR_ok "pow_core_cr" (paAccIR AccData.D [.u64, .u64]) pxIR
+          exact powrIR_eval (pcCallIR_ok "pow_core_cr" (paAccIR AccData.D [.u64, .u64, .u64]) pxIR
             Log2.F64.Data.W Exp2.F64.Data.W) x y
       rw [funext₂ h]
       exact powrG_endsD _

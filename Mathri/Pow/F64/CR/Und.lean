@@ -129,7 +129,7 @@ theorem paAcc_und {W : Mathri.Log2.L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 
     (hyL : |val y * Real.logb 2 (val x)| ≤ 1100)
     (hu : paAcc D (Mathri.Log2.l64AccW x) (ExecFloat.Binary.toNatBits y) = paUnd) :
     ∃ m, IsMid64 m ∧ |val x ^ val y - m| < val x ^ val y / 2 ^ 248 :=
-  have h := paAcc_near hI hDL hD hRn hx hpos hy hbe1 hbe2 hyL
+  have h := paAcc_nearW hI hDL hD hRn hx hpos hy hbe1 hbe2 hyL
   paOut_und h.1 h.2 hu
 
 end Mathri.Pow

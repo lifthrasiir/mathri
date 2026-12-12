@@ -41,24 +41,14 @@ theorem val_of_word' {y : Binary64} (hy : Fin64 y) (he : ExecFloat.Binary.toNatB
   have : ExecFloat.Binary.toNatBits y / 2 ^ 63 % 2 = ExecFloat.Binary.toNatBits y / 2 ^ 63 := by omega
   rw [this]
 
-/-- **The accurate path's sum**: `x^y` within `64·c` of `(2^256 + R)·c`, `R = paExp D Toff < 2^256`,
-`c = 2^(ie' - 2304)`, `ie' = ⌊Toff/2^256⌋`. -/
-theorem paAcc_near {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
-    (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {DL : L64AccData}
-    (hDL : L64AccOK W DL = true) {D : PAccData} (hD : PAccOK D) (hRn : D.Rn = DL.Rn)
-    {x y : Binary64} (hx : Fin64 x) (hpos : 0 < val x) (hy : Fin64 y)
-    (hbe1 : 953 ≤ ExecFloat.Binary.toNatBits y / 2 ^ 52 % 2048)
-    (hbe2 : ExecFloat.Binary.toNatBits y / 2 ^ 52 % 2048 ≤ 1086)
-    (hyL : |val y * Real.logb 2 (val x)| ≤ 1100) :
-    paExp D (paT D (l64AccW x) (ExecFloat.Binary.toNatBits y)) < 2 ^ 256 ∧
-      |val x ^ val y - (2 ^ 256 + paExp D (paT D (l64AccW x) (ExecFloat.Binary.toNatBits y)) : ℕ) *
-        (2 : ℝ) ^ (((paT D (l64AccW x) (ExecFloat.Binary.toNatBits y) / 2 ^ 256 : ℕ) : ℤ) - 2304)| <
-      64 * (2 : ℝ) ^ (((paT D (l64AccW x) (ExecFloat.Binary.toNatBits y) / 2 ^ 256 : ℕ) : ℤ) - 2304) := by
+/-- **The accurate path's sum**: from `Toff` within `3` units of `(2048 + y·L)·2^256`, `x^y` within
+`64·c` of `(2^256 + R)·c`, `R = paExp D Toff < 2^256`, `c = 2^(ie' - 2304)`, `ie' = ⌊Toff/2^256⌋`. -/
+theorem paAcc_near {D : PAccData} (hD : PAccOK D) {x : Binary64} (hpos : 0 < val x) {yv : ℝ}
+    {Toff : ℕ} (hT : |(Toff : ℝ) - (2048 + yv * Real.logb 2 (val x)) * 2 ^ 256| ≤ 3) :
+    paExp D Toff < 2 ^ 256 ∧
+      |val x ^ yv - (2 ^ 256 + paExp D Toff : ℕ) * (2 : ℝ) ^ (((Toff / 2 ^ 256 : ℕ) : ℤ) - 2304)| <
+      64 * (2 : ℝ) ^ (((Toff / 2 ^ 256 : ℕ) : ℤ) - 2304) := by
   set L := Real.logb 2 (val x) with hL
-  set yv := val y with hyvd
-  have hT := paToff_err hbe1 hbe2 (val_of_word' hy (by omega)) hyL (paLog_err hI hDL hD hRn hx hpos) |>.1
-  rw [← paT] at hT
-  set Toff := paT D (l64AccW x) (ExecFloat.Binary.toNatBits y)
   set ie' := Toff / 2 ^ 256
   set F := Toff % 2 ^ 256 with hFd
   have hTd : (Toff : ℝ) = ie' * 2 ^ 256 + F := by exact_mod_cast (Nat.div_add_mod' Toff (2 ^ 256)).symm
@@ -123,6 +113,70 @@ theorem paAcc_near {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
   rw [e, abs_mul, abs_of_pos hc0, mul_comm 64 c]
   exact mul_lt_mul_of_pos_left hk hc0
 
+/-- **The accurate path** on `Y`, `E`: unless `paAccYE` returns `paUnd`, its word holds `RN64(x^y)`,
+for `y = ±Y·2^(E mod 2048 - 1075)`, `|y| < 2^64`. -/
+theorem paAccYE_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+    (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {DL : L64AccData}
+    (hDL : L64AccOK W DL = true) {D : PAccData} (hD : PAccOK D) (hRn : D.Rn = DL.Rn)
+    {x : Binary64} (hx : Fin64 x) (hpos : 0 < val x) {Y E : ℕ} {yv : ℝ} (hbe2 : E % 2048 ≤ 1086)
+    (hyv : yv = (if E / 2048 % 2 = 1 then -1 else 1) * (Y : ℝ) *
+      (2 : ℝ) ^ (((E % 2048 : ℕ) : ℤ) - 1075))
+    (hy64 : |yv| < 2 ^ 64) (hyL : |yv * Real.logb 2 (val x)| ≤ 1100)
+    (hne : paAccYE D (l64AccW x) Y E ≠ paUnd) :
+    paAccYE D (l64AccW x) Y E < 2 ^ 64 ∧
+      RN64 (ExecFloat.Binary.ofNatBits (paAccYE D (l64AccW x) Y E)) (val x ^ yv) :=
+  have hT := (paToff_err hbe2 hyv hy64 hyL (paLog_err hI hDL hD hRn hx hpos)).1
+  have h := paAcc_near hD hpos (Toff := paT D (l64AccW x) Y E) hT
+  paOut_spec h.1 h.2 hne
+
+/-- A normal `y` below `2^64` as `paAccYE` reads its word. -/
+theorem paYE_of_word {y : Binary64} (hy : Fin64 y)
+    (hbe1 : 953 ≤ ExecFloat.Binary.toNatBits y / 2 ^ 52 % 2048)
+    (hbe2 : ExecFloat.Binary.toNatBits y / 2 ^ 52 % 2048 ≤ 1086) :
+    paEw (ExecFloat.Binary.toNatBits y) % 2048 ≤ 1086 ∧
+      val y = (if paEw (ExecFloat.Binary.toNatBits y) / 2048 % 2 = 1 then -1 else 1) *
+        (paYw (ExecFloat.Binary.toNatBits y) : ℝ) *
+        (2 : ℝ) ^ (((paEw (ExecFloat.Binary.toNatBits y) % 2048 : ℕ) : ℤ) - 1075) ∧
+      |val y| < 2 ^ 64 := by
+  have hv := val_of_word' hy (by omega)
+  have e1 : paEw (ExecFloat.Binary.toNatBits y) / 2048 % 2 = ExecFloat.Binary.toNatBits y / 2 ^ 63 % 2 := by
+    unfold paEw; rw [Nat.div_div_eq_div_mul]; norm_num
+  have e2 : paEw (ExecFloat.Binary.toNatBits y) % 2048 = ExecFloat.Binary.toNatBits y / 2 ^ 52 % 2048 := rfl
+  rw [e1, e2]
+  refine ⟨hbe2, hv, ?_⟩
+  rw [hv]
+  have hY : ((2 ^ 52 + ExecFloat.Binary.toNatBits y % 2 ^ 52 : ℕ) : ℝ) < 2 ^ 53 := by
+    have : 2 ^ 52 + ExecFloat.Binary.toNatBits y % 2 ^ 52 < 2 ^ 53 := by omega
+    exact_mod_cast this
+  have hP : (2 : ℝ) ^ (((ExecFloat.Binary.toNatBits y / 2 ^ 52 % 2048 : ℕ) : ℤ) - 1075) ≤ 2 ^ 11 := by
+    rw [show (2 : ℝ) ^ 11 = 2 ^ (11 : ℤ) by norm_num]
+    exact zpow_le_zpow_right₀ (by norm_num) (by push_cast; omega)
+  have hP0 : (0 : ℝ) < (2 : ℝ) ^ (((ExecFloat.Binary.toNatBits y / 2 ^ 52 % 2048 : ℕ) : ℤ) - 1075) := by
+    positivity
+  rw [abs_mul, abs_mul, abs_of_pos hP0, Nat.abs_cast]
+  have hs : |(if ExecFloat.Binary.toNatBits y / 2 ^ 63 % 2 = 1 then (-1 : ℝ) else 1)| = 1 := by
+    split_ifs <;> norm_num
+  rw [hs, one_mul]
+  calc _ ≤ ((2 ^ 52 + ExecFloat.Binary.toNatBits y % 2 ^ 52 : ℕ) : ℝ) * 2 ^ 11 :=
+        mul_le_mul_of_nonneg_left hP (Nat.cast_nonneg _)
+    _ < 2 ^ 53 * 2 ^ 11 := mul_lt_mul_of_pos_right hY (by norm_num)
+    _ = 2 ^ 64 := by norm_num
+
+/-- **The accurate path's sum** on the word of `y`. -/
+theorem paAcc_nearW {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+    (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {DL : L64AccData}
+    (hDL : L64AccOK W DL = true) {D : PAccData} (hD : PAccOK D) (hRn : D.Rn = DL.Rn)
+    {x y : Binary64} (hx : Fin64 x) (hpos : 0 < val x) (hy : Fin64 y)
+    (hbe1 : 953 ≤ ExecFloat.Binary.toNatBits y / 2 ^ 52 % 2048)
+    (hbe2 : ExecFloat.Binary.toNatBits y / 2 ^ 52 % 2048 ≤ 1086)
+    (hyL : |val y * Real.logb 2 (val x)| ≤ 1100) :
+    let Toff := paT D (l64AccW x) (paYw (ExecFloat.Binary.toNatBits y)) (paEw (ExecFloat.Binary.toNatBits y))
+    paExp D Toff < 2 ^ 256 ∧
+      |val x ^ val y - (2 ^ 256 + paExp D Toff : ℕ) * (2 : ℝ) ^ (((Toff / 2 ^ 256 : ℕ) : ℤ) - 2304)| <
+      64 * (2 : ℝ) ^ (((Toff / 2 ^ 256 : ℕ) : ℤ) - 2304) :=
+  have h := paYE_of_word hy hbe1 hbe2
+  paAcc_near hD hpos (paToff_err h.1 h.2.1 h.2.2 hyL (paLog_err hI hDL hD hRn hx hpos)).1
+
 /-- **The accurate path**: unless `paAcc` returns `paUnd`, its word holds `RN64(x^y)`. -/
 theorem paAcc_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {DL : L64AccData}
@@ -135,7 +189,7 @@ theorem paAcc_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     paAcc D (l64AccW x) (ExecFloat.Binary.toNatBits y) < 2 ^ 64 ∧
       RN64 (ExecFloat.Binary.ofNatBits (paAcc D (l64AccW x) (ExecFloat.Binary.toNatBits y)))
         (val x ^ val y) :=
-  have h := paAcc_near hI hDL hD hRn hx hpos hy hbe1 hbe2 hyL
-  paOut_spec h.1 h.2 hne
+  have h := paYE_of_word hy hbe1 hbe2
+  paAccYE_spec hI hDL hD hRn hx hpos h.1 h.2.1 h.2.2 hyL hne
 
 end Mathri.Pow

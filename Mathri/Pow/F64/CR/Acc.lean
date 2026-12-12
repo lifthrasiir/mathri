@@ -3,7 +3,8 @@ The accurate path of the correctly rounded binary64 `pow`, as a model on natural
 
 Its inputs are the word `W` of `x'`, the positive normal binary64 that the `log2` reduction runs
 on (`x` itself, or a subnormal `x` scaled by `2^52`, with the sign bit set: `Mathri.Log2.l64AccW`),
-and the word `wy` of `y`, finite and normal with `2^-70 ≤ |y| < 2^64`.
+and `y` as two words: `Y < 2^64` and `E`, with `y = ±Y·2^(E mod 2048 - 1075)`, `2^-70 ≤ |y| < 2^64`
+(from the word of a normal `y`, or from `pown`'s `n`).
 
 **The logarithm**, in fixed point `2^320`, on the reduction of the binary64 `log2`
 (`Mathri.Log2.l64AccRed`, `Mathri.Log2.l64W`): `x = 2^k·z`, `w = z·R[j] - 1`, `a = |w|·2^128`,
@@ -16,9 +17,9 @@ and the word `wy` of `y`, finite and normal with `2^-70 ≤ |y| < 2^64`.
 with `Λ[j] ≈ (1 - log2 R[j])·2^320`, so that `log2 x ≈ (S1 - S2)/2^320`. At the interval of `1`
 (`R = 1`, `Λ = 2^320`) and `k = 0`, `S1 - S2 = ±M` is relative to `log2 x`.
 
-**The exponent**: with `|y| = Y·2^(e - 1075)` (`Y` the significand, `e` the exponent field) and
-`S = |S1 - S2|`, `T = ⌊Y·S/2^(1139 - e)⌋ ≈ |y·log2 x|·2^256`, and `Toff = 2048·2^256 ± T` with the
-sign of `y·log2 x`. Then `Toff = (ie + 2048)·2^256 + f·2^256`, `0 ≤ f < 1`.
+**The exponent**: with `|y| = Y·2^(e - 1075)` (for `pow`, `Y` the significand and `e` the exponent
+field; for `pown`, `Y = |n|` and `e = 1075`) and `S = |S1 - S2|`, `T = ⌊Y·S/2^(1139 - e)⌋ ≈
+|y·log2 x|·2^256`, and `Toff = 2048·2^256 ± T` with the sign of `y·log2 x`. Then `Toff = (ie + 2048)·2^256 + f·2^256`, `0 ≤ f < 1`.
 
 **The exponential**, in fixed point `2^256`: `f = i0/64 + i1/4096 + v`, `v < 2^-12`, and
 
@@ -71,19 +72,27 @@ def paLog (D : PAccData) (W : ℕ) : ℕ × ℕ :=
   (r.1 * 2 ^ 320 + D.Lam.getD r.2.1 0 + (if aw.2 then 0 else M),
     2049 * 2 ^ 320 + (if aw.2 then M else 0))
 
-/-- `|y·log2 x|·2^256` from `S1`, `S2` and the word `wy` of `y`. -/
-def paTAbs (S1 S2 wy : ℕ) : ℕ :=
-  (2 ^ 52 + wy % 2 ^ 52) * (if S1 < S2 then S2 - S1 else S1 - S2) / 2 ^ (1139 - wy / 2 ^ 52 % 2048)
+/-- `|y·log2 x|·2^256` from `S1`, `S2`, and `Y`, `E` with `y = ±Y·2^(E mod 2048 - 1075)`, the sign
+`E/2048 mod 2` (`paYw`, `paEw` from the word of `y`; `|n|` and `1075`, the sign of `n` at `2048`, for
+`pown`). -/
+def paTAbs (S1 S2 Y E : ℕ) : ℕ :=
+  Y * (if S1 < S2 then S2 - S1 else S1 - S2) / 2 ^ (1139 - E % 2048)
 
 /-- The sign of `y·log2 x`. -/
-def paTNeg (S1 S2 wy : ℕ) : Bool := decide (S1 < S2) != decide (wy / 2 ^ 63 % 2 = 1)
+def paTNeg (S1 S2 E : ℕ) : Bool := decide (S1 < S2) != decide (E / 2048 % 2 = 1)
 
-/-- `Toff ≈ (y·log2 x + 2048)·2^256` from `S1`, `S2` and `wy`. -/
-def paToff (S1 S2 wy : ℕ) : ℕ :=
-  if paTNeg S1 S2 wy then 2048 * 2 ^ 256 - paTAbs S1 S2 wy else 2048 * 2 ^ 256 + paTAbs S1 S2 wy
+/-- `Toff ≈ (y·log2 x + 2048)·2^256` from `S1`, `S2`, `Y` and `E`. -/
+def paToff (S1 S2 Y E : ℕ) : ℕ :=
+  if paTNeg S1 S2 E then 2048 * 2 ^ 256 - paTAbs S1 S2 Y E else 2048 * 2 ^ 256 + paTAbs S1 S2 Y E
 
 /-- `Toff ≈ (y·log2 x + 2048)·2^256`. -/
-def paT (D : PAccData) (W wy : ℕ) : ℕ := paToff (paLog D W).1 (paLog D W).2 wy
+def paT (D : PAccData) (W Y E : ℕ) : ℕ := paToff (paLog D W).1 (paLog D W).2 Y E
+
+/-- `Y` from the word `wy` of a normal `y`: its significand. -/
+def paYw (wy : ℕ) : ℕ := 2 ^ 52 + wy % 2 ^ 52
+
+/-- `E` from the word `wy` of `y`: its sign and exponent field. -/
+def paEw (wy : ℕ) : ℕ := wy / 2 ^ 52
 
 /-- `R`, with `2^256 + R ≈ 2^f·2^256`, `f = (Toff mod 2^256)/2^256`. -/
 def paExp (D : PAccData) (Toff : ℕ) : ℕ :=
@@ -114,9 +123,12 @@ def paOut (R ie' : ℕ) : ℕ :=
     if Jp ≠ Jm ∧ Jp % 2 = 1 then paUnd
     else (Jp + 1) / 2 + (if 1026 ≤ ie' then ie' - 1026 else 0) * 2 ^ 52
 
-/-- **The accurate path**: the word of `RN(x^y)`, or `paUnd`. -/
-def paAcc (D : PAccData) (W wy : ℕ) : ℕ :=
-  let Toff := paT D W wy
+/-- **The accurate path** on `Y`, `E`: the word of `RN(x^y)`, or `paUnd`. -/
+def paAccYE (D : PAccData) (W Y E : ℕ) : ℕ :=
+  let Toff := paT D W Y E
   paOut (paExp D Toff) (Toff / 2 ^ 256)
+
+/-- **The accurate path** on the word `wy` of `y`. -/
+def paAcc (D : PAccData) (W wy : ℕ) : ℕ := paAccYE D W (paYw wy) (paEw wy)
 
 end Mathri.Pow

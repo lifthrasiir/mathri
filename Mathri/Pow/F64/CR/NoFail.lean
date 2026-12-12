@@ -80,7 +80,7 @@ theorem pcAc_nf (pool : ℕ → Binary32) {W : Mathri.Log2.L64Words}
     (hLin : paLinOK D = true) {ex : Mathri.IR.Exp [.f64, .u64] .u64}
     (hEx : ∀ ax y, Fin64 (ofW64 ax) → 0 < val (ofW64 ax) → Fin64 y → val y ≠ 0 →
       IsMid64 (val (ofW64 ax) ^ val y) → pcExFails pool ex ax y = false) :
-    PcAcNF (pcAcFails pool (paAccIR D [.u64, .u64]) ex) := by
+    PcAcNF (pcAcFails pool (paAccIR D [.u64, .u64, .u64]) ex) := by
   intro ax y hx hpos fy hbe1 hbe2 hyL
   have hA := pcAccF_eq pool hI hDL hD hRn hLin hx hpos fy hbe1 hbe2 hyL
   unfold pcAcFails pcAccFails
@@ -149,7 +149,7 @@ theorem powCR_noFail {L : Mathri.Log2.L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 
     {DL : Mathri.Log2.L64AccData} (hDL : Mathri.Log2.L64AccOK L DL = true) {D : PAccData}
     (hD : PAccOK D) (hRn : D.Rn = DL.Rn) (hLin : paLinOK D = true) (name : String)
     (x y : Binary64) :
-    (powIR (fun ax y => pcCallIR name (paAccIR D [.u64, .u64]) pxIR L E ax y)).failsP
+    (powIR (fun ax y => pcCallIR name (paAccIR D [.u64, .u64, .u64]) pxIR L E ax y)).failsP
       (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil)) = false := by
   rw [powIR_fails (pcCallIR_fok name (paAccIR_nf D) _ L E)]
   exact powGF_nf (fun ax y hx hpos fy => pcMag_nf hI E
