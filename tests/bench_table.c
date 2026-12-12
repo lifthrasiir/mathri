@@ -6,12 +6,16 @@
  * vector width: AArch64, or x86 with AVX-512F. With -DMATHRI_NO_FMA it times the FMA-free programs,
  * leaving out the functions that need FMA. An argument times only the functions whose names contain
  * it (e.g. `bench_table hypot`). An interval version (`_in`) stores both ends, its latency chained
- * through lo. */
+ * through lo. With -DMATHRI_BENCH_RM=FE_DOWNWARD (or FE_UPWARD, FE_TOWARDZERO) and -frounding-math it
+ * times every function in that rounding mode. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
 #include <math.h>
+#ifdef MATHRI_BENCH_RM
+#include <fenv.h>
+#endif
 #define MATHRI_IMPLS 1 /* every program, under its own name (mathri_impls) */
 #include "mathri.h"
 static double now(void){struct timespec t;clock_gettime(CLOCK_MONOTONIC,&t);return t.tv_sec+1e-9*t.tv_nsec;}
@@ -131,6 +135,9 @@ static void impls(int c){
 }
 int main(int argc, char **argv){
   if(argc>1) filt=argv[1];
+#ifdef MATHRI_BENCH_RM
+  if(fesetround(MATHRI_BENCH_RM)) return 1;
+#endif
   srand(1); for(int i=0;i<N;i++){ fi[i]=0x1.921fb6p0f*(2.0f*rand()/(float)RAND_MAX-1.0f); di[i]=0x1.921fb54442d18p0*(2.0*rand()/(double)RAND_MAX-1.0);}
   S32(sinf); S32(cosf); S32(tanf); S32(exp2f); S32(expf); S32(atanf); S64(atan); S64(sin); S64(cos); S64(tan); S64(exp2); S64(exp);
   S32(sinhf); S32(coshf); S32(tanhf); S32(asinhf); S64(sinh); S64(cosh); S64(tanh); S64(asinh);

@@ -87,3 +87,18 @@ That is the strict axiom `Mathri.TMD.exp2f_in_tmd` in [`Mathri/Exp2/F32/IN/TMD.l
 
 The strict axiom is also proved, in `MathriTMD`: `Mathri.TMD.exp2f_in_tmd_proved` in [`Mathri/Exp2/F32/IN/TMDProof.lean`](../Mathri/Exp2/F32/IN/TMDProof.lean), restated with `mathri_exp2f_in` by `MathriTMD.exp2f_in`. Its regions are those of `expf` ([expf.md](expf.md#interval-version)): one per binade of `x` and sign, `2^x = 2^(m0·h)·ρ^J`, `ρ = 2^h`, with the constants enclosed as `e^(log 2·n·2^-48)` (`Mathri.F32.exp2OK`), checked against the binary32 numbers. [`tools/gen_exp2f_in_cert.py`](../tools/gen_exp2f_in_cert.py) writes them ([`Mathri/Exp2/F32/IN/Cert/`](../Mathri/Exp2/F32/IN/Cert)). The lanes flagged are all listed: the 2 hard cases, each checked to lie strictly between its two ends (`hard_case`), and the integers, each checked to be the integer `n` its word decodes to, listed with the word of `2^n` as both ends (`exact_ok`).
 
+## Directed rounding modes
+
+In round-down, round-up and round-toward-zero, `mathri_exp2f_cr` and its SPMD versions return the end of `mathri_exp2f_in` that the mode selects (`Mathri.Dir32.isRound`, see the [README](../README.md#building)); they run `mathri_exp2f_cr`'s own program first in round-to-nearest, for its exception flags. `tools/check_c.py` tests them on every input in each mode, the scalar function and the widest SPMD version, against MPFR (`tests/exhaustive_dir.c`), and their flags (`tests/flags32.c`).
+
+On an AMD Zen 5 (x86-64, AVX-512), with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (or `FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, latency / throughput in ns, the minimum of two alternating runs:
+
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| `mathri_exp2f_cr` | 9.3 / 1.7 | 21.7 / 21.7 | 21.7 / 21.6 | 21.4 / 21.5 |
+| `mathri_exp2f_cr_x16` | 24.7 / 0.8 | 54.6 / 2.5 | 55.1 / 2.5 | 55.1 / 2.4 |
+| `mathri_exp2f_in` | 13.0 / 3.8 | 16.0 / 15.8 | ≈ RD | ≈ RD |
+| libm `exp2f` | 25.0 / 6.9 | 25.0 / 6.9 | ≈ RD | ≈ RD |
+
+Most of the cost is the mode switch: each write of MXCSR serializes, so in a directed mode the throughput falls to the latency. `mathri_exp2f_in` shows it alone: it only switches to round-to-nearest and back, and costs about 16 ns of throughput there. The program and the interval version add about 5 ns on top. The round-to-nearest path is unchanged.
+

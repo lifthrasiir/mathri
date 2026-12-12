@@ -64,3 +64,18 @@ The proof runs the lanes of `expf` ([expf.md](expf.md#correct-rounding)) on the 
 
 The strict axiom is also proved, in `MathriTMD`: `Mathri.TMD.logf_in_tmd_proved` in [`Mathri/Log/F32/IN/TMDProof.lean`](../Mathri/Log/F32/IN/TMDProof.lean), restated with `mathri_logf_in` by `MathriTMD.logf_in`. As for `log2f` ([log2f.md](log2f.md#interval-version)), the lanes sit at the binary32 numbers `y` of the output, and the regions check `e^y` against the input grid (`tools/gen_logf_cert.py in`, [`Mathri/Log/F32/IN/Cert/`](../Mathri/Log/F32/IN/Cert)). The lanes flagged are the 17 hard inputs, checked directly to have `log x` strictly between their two listed ends (`hardPtOK`; `x = 1`, the one exact entry, is checked apart, `exact_ok`), 12 inputs checked directly to lie between two binary32 numbers with room `b` on both sides (`ptCellOK`, in [`Mathri/Log/F32/IN/Cell.lean`](../Mathri/Log/F32/IN/Cell.lean)), and lanes past the largest binary32 input.
 
+## Directed rounding modes
+
+In round-down, round-up and round-toward-zero, `mathri_logf_cr` and its SPMD versions return the end of `mathri_logf_in` that the mode selects (`Mathri.Dir32.isRound`, see the [README](../README.md#building)); they run `mathri_logf_cr`'s own program first in round-to-nearest, for its exception flags. `tools/check_c.py` tests them on every input in each mode, the scalar function and the widest SPMD version, against MPFR (`tests/exhaustive_dir.c`), and their flags (`tests/flags32.c`).
+
+On an AMD Zen 5 (x86-64, AVX-512), with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (or `FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, latency / throughput in ns, the minimum of two alternating runs:
+
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| `mathri_logf_cr` | 13.7 / 2.7 | 21.5 / 21.4 | 21.5 / 21.6 | 24.6 / 22.1 |
+| `mathri_logf_cr_x16` | 29.3 / 1.2 | 65 / 3.2 | ≈ RD | ≈ RD |
+| `mathri_logf_in` | 17.2 / 4.3 | 20.3 / 15.3 | ≈ RD | ≈ RD |
+| libm `logf` | 41.7 / 28.3 | 41.7 / 28.3 | ≈ RD | ≈ RD |
+
+Most of the cost is the mode switch: each write of MXCSR serializes, so in a directed mode the throughput falls to the latency. `mathri_logf_in` shows it alone: it only switches to round-to-nearest and back, and costs about 16 ns of throughput there. The program and the interval version add about 5 ns on top. The round-to-nearest path is unchanged.
+

@@ -100,3 +100,18 @@ The ends enclose `log2 x` strictly when no binary32 lies within the kernel's bou
 
 The strict axiom is also proved, in `MathriTMD`: `Mathri.TMD.log2f_in_tmd_proved` in [`Mathri/Log2/F32/IN/TMDProof.lean`](../Mathri/Log2/F32/IN/TMDProof.lean), restated with `mathri_log2f_in` by `MathriTMD.log2f_in`. If a binary32 `y` lies within `b` of `log2 x`, then `x` lies within the lanes' margin of `2^y`, so the regions are those of `_cr` with the lanes at the binary32 numbers `y` of the output instead of its midpoints (`tools/gen_log2f_cert.py in`, [`Mathri/Log2/F32/IN/Cert/`](../Mathri/Log2/F32/IN/Cert)). The lanes flagged are the integers `y` (`intLane`), where the only binary32 within the margin is `2^y` itself, which is listed (`pow2_listed`, `exact_ok`), one input checked directly to lie between two binary32 numbers with room `b` on both sides (`ptCellOK`, in [`Mathri/Log2/F32/IN/Cell.lean`](../Mathri/Log2/F32/IN/Cell.lean)), and one lane past 128 whose neighbour is no finite binary32.
 
+## Directed rounding modes
+
+In round-down, round-up and round-toward-zero, `mathri_log2f_cr` and its SPMD versions return the end of `mathri_log2f_in` that the mode selects (`Mathri.Dir32.isRound`, see the [README](../README.md#building)); they run `mathri_log2f_cr`'s own program first in round-to-nearest, for its exception flags. `tools/check_c.py` tests them on every input in each mode, the scalar function and the widest SPMD version, against MPFR (`tests/exhaustive_dir.c`), and their flags (`tests/flags32.c`).
+
+On an AMD Zen 5 (x86-64, AVX-512), with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (or `FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, latency / throughput in ns, the minimum of two alternating runs:
+
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| `mathri_log2f_cr` | 13.2 / 2.5 | 21.4 / 43.4 | 21.2 / 43.3 | 25.1 / 47.2 |
+| `mathri_log2f_cr_x16` | 26.5 / 1.0 | 62 / 2.8 | ≈ RD | ≈ RD |
+| `mathri_log2f_in` | 17.4 / 4.5 | 20.3 / 15.3 | ≈ RD | ≈ RD |
+| libm `log2f` | 32 / 24.6 | 32 / 24.6 | ≈ RD | ≈ RD |
+
+Most of the cost is the mode switch: each write of MXCSR serializes, so in a directed mode the throughput falls to the latency. `mathri_log2f_in` shows it alone: it only switches to round-to-nearest and back, and costs about 16 ns of throughput there. The program and the interval version add about 5 ns on top. The round-to-nearest path is unchanged. The throughput of the scalar function in the directed modes, about twice its latency, is not understood: `mathri_logf_cr`, built the same way, has equal latency and throughput, and repeated runs of `mathri_log2f_cr` gave 43–60 ns.
+

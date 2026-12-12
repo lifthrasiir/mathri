@@ -68,3 +68,18 @@ The proof is that of `exp2f` ([`exp2f.md`](exp2f.md#correct-rounding)), with one
 
 The strict axiom is also proved, in `MathriTMD`: `Mathri.TMD.expf_in_tmd_proved` in [`Mathri/Exp/F32/IN/TMDProof.lean`](../Mathri/Exp/F32/IN/TMDProof.lean), restated with `mathri_expf_in` by `MathriTMD.expf_in`. The regions are those of `_cr` from `|x| ≥ 2^-24` up, written by `tools/gen_expf_cert.py in` ([`Mathri/Exp/F32/IN/Cert/`](../Mathri/Exp/F32/IN/Cert)), and checked against the binary32 numbers instead of the midpoints (`SCfg.pt`, as for `logf`): a lane that passes has no binary32 within its margin (`Mathri.F32.RegionS.farVal` in [`Mathri/F32/ScaleIn.lean`](../Mathri/F32/ScaleIn.lean)). The lanes flagged are exactly the 27 hard cases; each is checked with no margin to lie strictly between the two listed ends (`Mathri.LaneGeo.betweenS`), which are neighbours, so they enclose `e^x` strictly.
 
+## Directed rounding modes
+
+In round-down, round-up and round-toward-zero, `mathri_expf_cr` and its SPMD versions return the end of `mathri_expf_in` that the mode selects (`Mathri.Dir32.isRound`, see the [README](../README.md#building)); they run `mathri_expf_cr`'s own program first in round-to-nearest, for its exception flags. `tools/check_c.py` tests them on every input in each mode, the scalar function and the widest SPMD version, against MPFR (`tests/exhaustive_dir.c`), and their flags (`tests/flags32.c`).
+
+On an AMD Zen 5 (x86-64, AVX-512), with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (or `FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, latency / throughput in ns, the minimum of two alternating runs:
+
+| Function | RN | RD, RU, RZ |
+|---|---|---|
+| `mathri_expf_cr` | 10.1 / 1.9 | 21.4 / 21.4 |
+| `mathri_expf_cr_x16` | 21.8 / 0.7 | 52.0 / 2.4 |
+| `mathri_expf_in` | 13.7 / 3.9 | 16.8 / 15.8 |
+| libm `expf` | 30.3 / 9.1 | 30.3 / 9.1 |
+
+Most of the cost is the mode switch: each write of MXCSR serializes, so in a directed mode the throughput falls to the latency. `mathri_expf_in` shows it alone: it only switches to round-to-nearest and back, and costs about 16 ns of throughput there. The program and the interval version add about 5 ns on top. The round-to-nearest path is unchanged.
+
