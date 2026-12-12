@@ -94,13 +94,32 @@ theorem px_sound {ax : BitVec 64} {y : Binary64} (hx : Fin64 (ofW64 ax)) (hpos :
     simp only [hA, decide_true, ite_true] at hok ⊢
     unfold pxOKA at hok
     simp only [Bool.and_eq_true, decide_eq_true_eq] at hok
-    obtain ⟨h1, h2, h3, h4⟩ := hok
-    have hey : ey.toNat = 1075 := by rw [h1]; rfl
+    obtain ⟨h1, h2, h3, h4, h5, h6⟩ := hok
     rw [hA] at hxv
-    rw [hey] at hyv
-    simp only [show (1#64 : BitVec 64).toNat = 1 from rfl, Nat.cast_one, one_mul, Nat.cast_ofNat,
-      sub_self, zpow_zero, mul_one] at hxv hyv
+    simp only [show (1#64 : BitVec 64).toNat = 1 from rfl, Nat.cast_one, one_mul] at hxv
     have hex : ex.toNat ≤ 2110 := X2
+    -- `k = 1075 - ey`, `y = ±my·2^-k`
+    have hk : (1075#64 - ey).toNat = 1075 - ey.toNat := bv_rsub_small (by norm_num) (by omega)
+    rw [hk] at h2 h5 h6
+    set k := 1075 - ey.toNat with hkd
+    have hk64 : k % 64 = k := Nat.mod_eq_of_lt (by omega)
+    rw [hk64] at h5 h6
+    have hyk : |yv| = (my.toNat : ℝ) * 2 ^ (-(k : ℤ)) := by
+      rw [hyv]; congr 2; push_cast [hkd, Nat.cast_sub (show ey.toNat ≤ 1075 by omega)]; ring
+    -- `d = |ex - 1075| = q·2^k`, `my·q = 1075`
+    have hd : (pxD ex).toNat ≤ 2110 := by
+      unfold pxD; split_ifs with h
+      · rw [bv_rsub_small (by norm_num) (by simp only [decide_eq_true_eq] at h; exact h.le)]; omega
+      · rw [bv_sub_small (by norm_num) (by simp at h; omega)]; omega
+    have hq : ((pxD ex >>> k).toNat : ℕ) = (pxD ex).toNat / 2 ^ k := bv_shr _ k
+    have hqk : (pxD ex).toNat / 2 ^ k * 2 ^ k = (pxD ex).toNat := by
+      have := congrArg BitVec.toNat h5
+      rwa [bv_shl_small (by rw [hq]; exact lt_of_le_of_lt (Nat.div_mul_le_self _ _) (by omega)),
+        hq] at this
+    have hmq : my.toNat * ((pxD ex).toNat / 2 ^ k) = 1075 := by
+      have := congrArg BitVec.toNat h6
+      rwa [bv_mul_small (by rw [hq]; exact lt_of_le_of_lt (Nat.mul_le_mul h3.le
+        ((Nat.div_le_self _ _).trans hd)) (by norm_num)), hq] at this
     -- the sign of `y` against that of `ex - 1075`
     have hsy01 : wy >>> 63 = 0#64 ∨ wy >>> 63 = 1#64 := by
       have : (wy >>> 63).toNat ≤ 1 := by rw [hsy]; omega
@@ -109,36 +128,36 @@ theorem px_sound {ax : BitVec 64} {y : Binary64} (hx : Fin64 (ofW64 ax)) (hpos :
       · right; exact BitVec.eq_of_toNat_eq h
     refine px_caseA (e := (ex.toNat : ℝ) - 1075) ?_ ?_
     · rw [hxv, ← Real.rpow_intCast]; push_cast; ring_nf
+    have hreal : ((pxD ex).toNat : ℝ) * |yv| = 1075 := by
+      rw [hyk, ← hqk]
+      have h := congrArg (Nat.cast (R := ℝ)) hmq
+      push_cast at h ⊢
+      rw [zpow_neg, zpow_natCast]
+      field_simp
+      linarith only [h]
     by_cases hlt : ex.toNat < 1075
-    · simp only [hlt, ite_true] at h3 h4
+    · simp only [hlt, ite_true] at h4
       have hs0 : wy >>> 63 = 0#64 := by
         rcases hsy01 with h | h
         · exact h
-        · rw [h] at h3; exact absurd h3 (by decide)
+        · rw [h] at h4; exact absurd h4 (by decide)
       have hyp : 0 ≤ yv := hys (by have := congrArg BitVec.toNat hs0; rw [hsy] at this; simp at this; omega)
-      have hd : (1075#64 - ex).toNat = 1075 - ex.toNat := bv_rsub_small (by norm_num) hlt.le
-      have hp := congrArg BitVec.toNat h4
-      rw [bv_mul_small (by rw [hd]; exact lt_of_le_of_lt (Nat.mul_le_mul h2.le (Nat.sub_le 1075 _)) (by norm_num)), hd] at hp
-      have hp' : (my.toNat : ℝ) * (1075 - ex.toNat) = 1075 := by
-        have h := congrArg (Nat.cast (R := ℝ)) hp
-        push_cast [Nat.cast_sub hlt.le] at h; linarith only [h]
-      rw [abs_of_nonneg hyp] at hyv
-      rw [hyv]; linarith only [hp']
-    · simp only [hlt, ite_false] at h3 h4
+      have hdv : ((pxD ex).toNat : ℝ) = 1075 - ex.toNat := by
+        unfold pxD; rw [ite_eq_left (by simpa using hlt), bv_rsub_small (by norm_num) hlt.le]
+        push_cast [Nat.cast_sub hlt.le]; ring
+      rw [abs_of_nonneg hyp, hdv] at hreal
+      linarith only [hreal]
+    · simp only [hlt, ite_false] at h4
       have hs1 : wy >>> 63 = 1#64 := by
         rcases hsy01 with h | h
-        · rw [h] at h3; exact absurd h3 (by decide)
+        · rw [h] at h4; exact absurd h4 (by decide)
         · exact h
       have hyn : yv ≤ 0 := hyneg (by have := congrArg BitVec.toNat hs1; rw [hsy] at this; simp at this; omega)
-      have hd : (ex - 1075#64).toNat = ex.toNat - 1075 := bv_sub_small (by norm_num) (by omega)
-      have hp := congrArg BitVec.toNat h4
-      rw [bv_mul_small (by rw [hd]; exact lt_of_le_of_lt (Nat.mul_le_mul h2.le (show ex.toNat - 1075 ≤ 2110 by omega)) (by norm_num)), hd] at hp
-      have hp' : (my.toNat : ℝ) * (ex.toNat - 1075) = 1075 := by
-        have h := congrArg (Nat.cast (R := ℝ)) hp
-        push_cast [Nat.cast_sub (not_lt.1 hlt)] at h; linarith only [h]
-      rw [abs_of_nonpos hyn] at hyv
-      have : yv = -my.toNat := by linarith only [hyv]
-      rw [this]; linarith only [hp']
+      have hdv : ((pxD ex).toNat : ℝ) = ex.toNat - 1075 := by
+        unfold pxD; rw [ite_eq_right (by simpa using hlt), bv_sub_small (by norm_num) (by omega)]
+        push_cast [Nat.cast_sub (not_lt.1 hlt)]; ring
+      rw [abs_of_nonpos hyn, hdv] at hreal
+      linarith only [hreal]
   · simp only [hA, decide_false, Bool.false_eq_true, ite_false] at hok ⊢
     set Q := pxQ mx ex my ey with hQ
     have qn : Q.n = if decide (ey.toNat < 1075) then my else my <<< ((ey - 1075#64).toNat % 64) := rfl

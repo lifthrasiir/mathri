@@ -7,7 +7,8 @@ With `x = mx·2^(ex-1075)` and `|y| = my·2^(ey-1075)`, both stripped of trailin
 (`pow_strip`):
 
 * `mx = 1`: `x^y = 2^((ex-1075)·y)` is a midpoint only at `2^-1075` (which rounds to `+0`): when
-  `y` is an odd integer and `my·|ex - 1075| = 1075` with `y·(ex - 1075) < 0`;
+  `y = ±my/2^k` (`k = 1075 - ey ≤ 10`), `2^k` divides `|ex - 1075|`, `my·|ex - 1075|/2^k = 1075`
+  and `y·(ex - 1075) < 0` (as `x = 1/4`, `y = 1075/2`);
 * otherwise `y > 0`, with `y = n` an integer up to `34` (`k = 0`), or `y = n/2^k` with `n ≤ 34`
   odd and `1 ≤ k ≤ 5`: `r` is the `2^k`-th root of `mx` (`k` integer square roots, `pow_isqrt`,
   each checked by squaring), `2^k` divides `ex - 1075`, `r ≤ pxRT[n]` (so `r^n < 2^54`), and
@@ -137,11 +138,16 @@ def pxOKB (sy ey my : BitVec 64) (Q : PxQ) (mx : BitVec 64) : Bool :=
   (decide (Q.A - Q.B = 0#64) ||
     (decide ((0x0020000000000000#64).toNat < Q.m.toNat) && decide ((Q.A - Q.B).toNat < 2046)))))))))))))
 
+/-- `|ex - 1075|`, the exponent of `x = 2^(ex-1075)` in magnitude. -/
+def pxD (ex : BitVec 64) : BitVec 64 :=
+  if decide (ex.toNat < 1075) then 1075#64 - ex else ex - 1075#64
+
 /-- The checks of the case `mx = 1`. -/
 def pxOKA (sy ey my ex : BitVec 64) : Bool :=
-  decide (ey = 1075#64) && (decide (my.toNat < 1076) &&
+  decide (ey.toNat < 1076) && (decide ((1075#64 - ey).toNat < 11) && (decide (my.toNat < 1076) &&
   (decide (((if decide (ex.toNat < 1075) then 1#64 else 0#64) ^^^ sy) = 1#64) &&
-  decide (my * (if decide (ex.toNat < 1075) then 1075#64 - ex else ex - 1075#64) = 1075#64)))
+  (decide ((pxD ex >>> ((1075#64 - ey).toNat % 64)) <<< ((1075#64 - ey).toNat % 64) = pxD ex) &&
+    decide (my * (pxD ex >>> ((1075#64 - ey).toNat % 64)) = 1075#64)))))
 
 /-- **The test** of the exact path. -/
 def pxOK (ax : BitVec 64) (y : Binary64) : Bool :=
@@ -285,11 +291,15 @@ def pxBodyB : Exp [.u64, .u64, .u64, .u64, .u64, .u64, .f64, .u64] .u64 := pxLet
 
 /-- The test of the case `mx = 1`, context `[sy, ey, my, ex, mx, wy, y, ax]`. -/
 def pxCondA : Exp [.u64, .u64, .u64, .u64, .u64, .u64, .f64, .u64] .bool :=
-    (pxAnd (.eq (v# 1) (.word 1075#64))
-    (pxAnd (.ult (v# 2) (.word 1076#64))
-    (pxAnd (.eq (.xor (.ite (.ult (v# 3) (.word 1075#64)) (.word 1#64) (.word 0#64)) (v# 0)) (.word 1#64))
-      (.eq (.imul (v# 2) (.ite (.ult (v# 3) (.word 1075#64)) (.isub (.word 1075#64) (v# 3))
-        (.isub (v# 3) (.word 1075#64)))) (.word 1075#64)))))
+  let d : Exp [.u64, .u64, .u64, .u64, .u64, .u64, .f64, .u64] .u64 :=
+    .ite (.ult (v# 3) (.word 1075#64)) (.isub (.word 1075#64) (v# 3)) (.isub (v# 3) (.word 1075#64))
+  let k : Exp [.u64, .u64, .u64, .u64, .u64, .u64, .f64, .u64] .u64 := .isub (.word 1075#64) (v# 1)
+  pxAnd (.ult (v# 1) (.word 1076#64))
+  (pxAnd (.ult k (.word 11#64))
+  (pxAnd (.ult (v# 2) (.word 1076#64))
+  (pxAnd (.eq (.xor (.ite (.ult (v# 3) (.word 1075#64)) (.word 1#64) (.word 0#64)) (v# 0)) (.word 1#64))
+  (pxAnd (.eq (.shlv (.shrv d k) k) d)
+    (.eq (.imul (v# 2) (.shrv d k)) (.word 1075#64))))))
 
 /-- The case `mx = 1`, context `[sy, ey, my, ex, mx, wy, y, ax]`. -/
 def pxBodyA : Exp [.u64, .u64, .u64, .u64, .u64, .u64, .f64, .u64] .u64 :=
