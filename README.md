@@ -84,7 +84,7 @@ An `_in` name returns an enclosure `[lo, hi]` of the exact result: `lo ≤ f(x) 
 | **[`sinpi`](docs/pi.md)** | 11.4 / 3.9 | 20.0 / 6.1 | 16.0 / 2.9 |  | [`sinpi_tmd`](Mathri/Pi/F64/CR/TMD.lean#L55), [`cospi_tmd`](Mathri/Pi/F64/CR/TMD.lean#L58), [`pix_tmd`](Mathri/Pi/F64/CR/TMD.lean#L70) |
 | **[`sinpif`](docs/pif.md)** | 10.5 / 3.8 | 13.8 / 1.7 | 13.7 / 1.5 |  | ([`sinpif_tmd`](Mathri/Pi/F32/CR/TMD.lean#L111)) |
 | **[`tan`](docs/tan.md)** | 18.6 / 4.6 | 30.9 / 17.5 | 17.3 / 6.9 |  | [`tan_tmd`](Mathri/Tan/F64/CR/TMD.lean#L51) |
-| **[`tanf`](docs/tanf.md)** | 13.3 / 3.7 | 14.0 / 2.7 | 14.0 / 2.5 | 17.9 / 3.6 | [`tanf_tmd`](Mathri/Tan/F32/CR/TMD.lean#L124) |
+| **[`tanf`](docs/tanf.md)** | 13.3 / 3.7 | 14.0 / 2.7 | 14.0 / 2.5 | 17.9 / 3.6 | ([`tanf_tmd`](Mathri/Tan/F32/CR/TMD.lean#L124)) |
 | **[`tanh`](docs/sinh.md)** | 13.1 / 3.1 | 59.2 / 42.5 | 21.0 / 3.7 |  | [`tanh_tmd`](Mathri/Sinh/F64/CR/TanhTMD.lean#L40) |
 | **[`tanhf`](docs/sinhf.md)** | 15.6 / 3.8 | 20.0 / 4.6 | 19.7 / 4.5 |  | ([`tanhf_tmd`](Mathri/Sinh/F32/CR/TMD.lean#L97)) |
 | **[`tanpi`](docs/pi.md)** | 13.1 / 3.8 | 34.5 / 19.6 | 23.4 / 8.1 |  | [`tanpi_tmd`](Mathri/Pi/F64/CR/TMD.lean#L61), [`pix_tmd`](Mathri/Pi/F64/CR/TMD.lean#L70) |

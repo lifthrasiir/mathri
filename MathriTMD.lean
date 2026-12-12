@@ -41,6 +41,8 @@ import Mathri.Sin.F32.CR.TMDProof
 import Mathri.Sin.F32.CR.Gen
 import Mathri.Cos.F32.CR.TMDProof
 import Mathri.Cos.F32.CR.Gen
+import Mathri.Tan.F32.CR.TMDProof
+import Mathri.Tan.F32.Inst
 
 namespace MathriTMD
 
@@ -269,5 +271,15 @@ theorem cosf_cr : Mathri.Cos.CosSpecCR
   Mathri.Cos.crCosFn_spec Mathri.Sin.F32.CR.Gen.P Mathri.Cos.F32.CR.Gen.W "mathri_cosf_cr"
     Mathri.Sin.F32.CR.Gen.P_ok Mathri.Cos.F32.CR.Gen.W_ok Mathri.Sin.TableEncl.encl
     Mathri.Sin.F32.CR.Gen.hoc Mathri.Sin.F32.CR.Gen.hos cosf_tmd Mathri.Cos.F32.CR.Gen.hard_ok
+
+/-- `Mathri.TMD.tanf_tmd`, proved (`Mathri.Tan.F32.CR.TMDProof`). -/
+theorem tanf_tmd : type_of% Mathri.TMD.tanf_tmd := Mathri.TMD.tanf_tmd_proved
+
+/-- `mathri_tanf_cr` is correctly rounded, with no axiom beyond Lean's. -/
+theorem tanf_cr : Mathri.Tan.TanSpecCR
+    (Mathri.Tan.tfFn Mathri.Sin.F32.CR.Gen.W Mathri.Tan.F32.Inst.ex "mathri_tanf_cr"
+      Mathri.Tan.F32.Inst.exH).run :=
+  Mathri.Tan.tfFn_cr Mathri.Tan.F32.Inst.inst Mathri.Tan.F32.Inst.ex _ Mathri.Tan.F32.Inst.ex_ok
+    tanf_tmd Mathri.Tan.F32.Inst.hard_ok
 
 end MathriTMD
