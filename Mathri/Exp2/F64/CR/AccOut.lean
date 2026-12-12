@@ -7,7 +7,7 @@ approximation `z` within `2^-124` below `s`, rounded half up on a grid of spacin
 gives `RN(s)` when `s` is not within `2^-118·s` of a breakpoint (the TMD axiom).
 -/
 import Mathri.Exp2.F64.CR.Acc
-import Mathri.Pi.F64.CR.Tiny
+import Mathri.Sin.F64.CR.AccOut
 import Mathri.F64.EFT
 
 namespace Mathri.Exp2
@@ -101,7 +101,7 @@ theorem a64Out_spec {R ie' : ℕ} (hR : R < 2 ^ 128) (h1 : 973 ≤ ie') (h2 : ie
       have hX1 : 2 ^ 76 ≤ X := by rw [hX]; exact Nat.pow_le_pow_right (by norm_num) (by omega)
       rw [hX2, ← hX]
       omega
-    obtain ⟨hf, hv⟩ := Mathri.Pi.val_ofNatBits_grid false 0 Q (by omega) (by norm_num) (Or.inl rfl)
+    obtain ⟨hf, hv⟩ := Mathri.F64.val_ofNatBits_grid false 0 Q (by omega) (by norm_num) (Or.inl rfl)
     rw [show (if false = true then 2 ^ 63 else 0) + 0 * 2 ^ 52 + Q = Q by
       simp only [Bool.false_eq_true, ite_false]; omega] at hf hv
     have he : (k : ℤ) + ((ie' : ℤ) - 2048) - 128 = -1074 := by

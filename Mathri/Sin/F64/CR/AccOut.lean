@@ -8,51 +8,6 @@ import Mathri.F64.Bits
 
 set_option maxRecDepth 20000
 
-namespace Mathri.F64
-
-open FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-
-theorem toNatBits_ofNatBits64 (w : ℕ) (hw : w < 2 ^ 64) :
-    ExecFloat.Binary.toNatBits (ExecFloat.Binary.ofNatBits w : Binary64) = w :=
-  ExecFloat.Binary.toNatBits_ofNatBits_of_lt (format := fmt) w hw
-
-/-- A word whose exponent field is not all ones is finite. -/
-theorem fin_ofNatBits (w : ℕ) (hw : w < 2 ^ 64) (he : w / 2 ^ 52 % 2048 ≠ 2047) :
-    Fin64 (ExecFloat.Binary.ofNatBits w : Binary64) := by
-  obtain ⟨m, hm⟩ : ∃ m : Model fmt, ExecFloat.Binary.toModel (ExecFloat.Binary.ofNatBits w : Binary64) = m :=
-    ⟨_, rfl⟩
-  have hb : m.bits.toNat = w := by
-    rw [← toNatBits_ofNatBits64 w hw, ← hm]; rfl
-  obtain ⟨-, hE, -⟩ := fields_of_word m
-  rw [hb] at hE
-  change Model.isFinite (ExecFloat.Binary.toModel (ExecFloat.Binary.ofNatBits w : Binary64)) = true
-  rw [hm]
-  simp [Model.isFinite, Model.IEEE.isFinite, FloatFormat.expAllOnesNat]
-  exact fun h => he (hE.symm.trans h)
-
-/-- The value of a normal word `s·2^63 + E·2^52 + F` (`0 < E < 2047`, `F < 2^52`). -/
-theorem val_ofNatBits_normal (s : Bool) (E F : ℕ) (hE0 : 0 < E) (hE : E < 2047) (hF : F < 2 ^ 52) :
-    Fin64 (ExecFloat.Binary.ofNatBits ((if s then 2 ^ 63 else 0) + E * 2 ^ 52 + F) : Binary64) ∧
-      val (ExecFloat.Binary.ofNatBits ((if s then 2 ^ 63 else 0) + E * 2 ^ 52 + F) : Binary64) =
-        (if s then -1 else 1) * ((2 ^ 52 + F : ℕ) : ℝ) * (2 : ℝ) ^ ((E : ℤ) - 1075) := by
-  set w := (if s then 2 ^ 63 else 0) + E * 2 ^ 52 + F with hw
-  have hlt : w < 2 ^ 64 := by rw [hw]; split_ifs <;> omega
-  have hexp : w / 2 ^ 52 % 2048 = E := by
-    rw [hw, show (if s then 2 ^ 63 else 0) + E * 2 ^ 52 + F = F + 2 ^ 52 * ((if s then 2048 else 0) + E) by
-      split_ifs <;> ring, Nat.add_mul_div_left _ _ (by positivity), Nat.div_eq_of_lt hF, Nat.zero_add]
-    split_ifs <;> omega
-  have hfrac : w % 2 ^ 52 = F := by
-    rw [hw, show (if s then 2 ^ 63 else 0) + E * 2 ^ 52 + F = F + 2 ^ 52 * ((if s then 2048 else 0) + E) by
-      split_ifs <;> ring, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hF]
-  have hsgn : (w / 2 ^ 63 = 1) ↔ s = true := by rw [hw]; cases s <;> simp <;> omega
-  have hfin := fin_ofNatBits w hlt (by omega)
-  refine ⟨hfin, ?_⟩
-  rw [val_of_word _ hfin (by rw [toNatBits_ofNatBits64 w hlt]; omega), toNatBits_ofNatBits64 w hlt,
-    hexp, hfrac]
-  simp only [show (w / 2 ^ 63 = 1) = (s = true) from propext hsgn]
-
-end Mathri.F64
-
 namespace Mathri.Sin
 
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange FloatLib.Numerics

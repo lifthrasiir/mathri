@@ -1,7 +1,8 @@
 /-
 Decoding a binary64 word, as `Mathri.F32.Bits` does for binary32: the real value of a finite word
 from its fields, and the low bits of a word that holds an integer of the binade `[2^52, 2^53)`;
-a word below `2^52` is `n·2^-1074` (`val_sub_word`).
+a word below `2^52` is `n·2^-1074` (`val_sub_word`). Conversely, the value of the word built
+from a sign, an exponent field and a significand, normal or not (`val_ofNatBits_grid`).
 -/
 import Mathri.F64.Ops
 
@@ -284,9 +285,9 @@ theorem toNatBits_mod_normal (t : Binary64) (hfin : ExecFloat.Binary.isFinite t 
   push_cast
   omega
 
-/-- A nonnegative word with a zero exponent field: `n·2^-1074`. -/
-theorem model_toReal_sub (x : Model fmt) (he : x.expField = 0) (hs : x.signBit = false) :
-    x.toReal = (x.fracField : ℝ) * 2 ^ (-1074 : ℤ) := by
+/-- A finite word with a zero exponent field is a subnormal or a zero. -/
+theorem model_toReal_sub (x : Model fmt) (he : x.expField = 0) :
+    x.toReal = (if x.signBit then -1 else 1) * (x.fracField : ℝ) * (2 : ℝ) ^ (-1074 : ℤ) := by
   have h2047 : fmt.expAllOnesNat = 2047 := by decide
   have hms : FloatFormat.ieeeMinSubnormalExponent fmt = -1074 := by decide
   rw [Model.toReal_eq, Model.toDyadic?, if_pos fmt_ieee, Model.ieeeToDyadic?]
@@ -297,12 +298,11 @@ theorem model_toReal_sub (x : Model fmt) (he : x.expField = 0) (hs : x.signBit =
   cases hz : (x.fracField == 0)
   · simp only [Bool.false_eq_true, ite_false]
     rw [Model.Dyadic.toReal_mk]
-    simp only [bpow, binaryRadix, Radix.toReal, hs, Bool.false_eq_true, ite_false, one_mul]
-    norm_num
-  · simp only [ite_true]
+    simp [bpow, binaryRadix, Radix.toReal]
+  · have : x.fracField = 0 := by simpa using hz
+    simp only [ite_true, this]
     rw [Model.Dyadic.toReal_mk]
-    have : x.fracField = 0 := by simpa using hz
-    simp [this]
+    simp
 
 /-- The word `n < 2^52`, zero or subnormal: `n·2^-1074`. -/
 theorem val_sub_word {n : ℕ} (hn : n < 2 ^ 52) :
@@ -319,7 +319,99 @@ theorem val_sub_word {n : ℕ} (hn : n < 2 ^ 52) :
   have hb : n = m.bits.toNat := by rw [← ht, ← hm]; rfl
   have hv : val (ExecFloat.Binary.ofNatBits n : Binary64) = m.toReal := by rw [← hm]; rfl
   obtain ⟨hs, hE, hF⟩ := fields_of_word m
-  rw [hv, model_toReal_sub m (by rw [hE, ← hb]; omega) (by rw [hs, ← hb]; simp; omega), hF, ← hb,
-    Nat.mod_eq_of_lt hn]
+  rw [hv, model_toReal_sub m (by rw [hE, ← hb]; omega), hs, hF, ← hb,
+    Nat.mod_eq_of_lt hn, Nat.div_eq_of_lt (by omega : n < 2 ^ 63)]
+  norm_num
+
+theorem toNatBits_ofNatBits64 (w : ℕ) (hw : w < 2 ^ 64) :
+    ExecFloat.Binary.toNatBits (ExecFloat.Binary.ofNatBits w : Binary64) = w :=
+  ExecFloat.Binary.toNatBits_ofNatBits_of_lt (format := fmt) w hw
+
+/-- A word whose exponent field is not all ones is finite. -/
+theorem fin_ofNatBits (w : ℕ) (hw : w < 2 ^ 64) (he : w / 2 ^ 52 % 2048 ≠ 2047) :
+    Fin64 (ExecFloat.Binary.ofNatBits w : Binary64) := by
+  obtain ⟨m, hm⟩ : ∃ m : Model fmt, ExecFloat.Binary.toModel (ExecFloat.Binary.ofNatBits w : Binary64) = m :=
+    ⟨_, rfl⟩
+  have hb : m.bits.toNat = w := by
+    rw [← toNatBits_ofNatBits64 w hw, ← hm]; rfl
+  obtain ⟨-, hE, -⟩ := fields_of_word m
+  rw [hb] at hE
+  change Model.isFinite (ExecFloat.Binary.toModel (ExecFloat.Binary.ofNatBits w : Binary64)) = true
+  rw [hm]
+  simp [Model.isFinite, Model.IEEE.isFinite, FloatFormat.expAllOnesNat]
+  exact fun h => he (hE.symm.trans h)
+
+/-- The value of a normal word `s·2^63 + E·2^52 + F` (`0 < E < 2047`, `F < 2^52`). -/
+theorem val_ofNatBits_normal (s : Bool) (E F : ℕ) (hE0 : 0 < E) (hE : E < 2047) (hF : F < 2 ^ 52) :
+    Fin64 (ExecFloat.Binary.ofNatBits ((if s then 2 ^ 63 else 0) + E * 2 ^ 52 + F) : Binary64) ∧
+      val (ExecFloat.Binary.ofNatBits ((if s then 2 ^ 63 else 0) + E * 2 ^ 52 + F) : Binary64) =
+        (if s then -1 else 1) * ((2 ^ 52 + F : ℕ) : ℝ) * (2 : ℝ) ^ ((E : ℤ) - 1075) := by
+  set w := (if s then 2 ^ 63 else 0) + E * 2 ^ 52 + F with hw
+  have hlt : w < 2 ^ 64 := by rw [hw]; split_ifs <;> omega
+  have hexp : w / 2 ^ 52 % 2048 = E := by
+    rw [hw, show (if s then 2 ^ 63 else 0) + E * 2 ^ 52 + F = F + 2 ^ 52 * ((if s then 2048 else 0) + E) by
+      split_ifs <;> ring, Nat.add_mul_div_left _ _ (by positivity), Nat.div_eq_of_lt hF, Nat.zero_add]
+    split_ifs <;> omega
+  have hfrac : w % 2 ^ 52 = F := by
+    rw [hw, show (if s then 2 ^ 63 else 0) + E * 2 ^ 52 + F = F + 2 ^ 52 * ((if s then 2048 else 0) + E) by
+      split_ifs <;> ring, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hF]
+  have hsgn : (w / 2 ^ 63 = 1) ↔ s = true := by rw [hw]; cases s <;> simp <;> omega
+  have hfin := fin_ofNatBits w hlt (by omega)
+  refine ⟨hfin, ?_⟩
+  rw [val_of_word _ hfin (by rw [toNatBits_ofNatBits64 w hlt]; omega), toNatBits_ofNatBits64 w hlt,
+    hexp, hfrac]
+  simp only [show (w / 2 ^ 63 = 1) = (s = true) from propext hsgn]
+
+/-- The value of a word with a zero exponent field. -/
+theorem val_of_word_sub (x : Binary64) (he : ExecFloat.Binary.toNatBits x / 2 ^ 52 % 2048 = 0) :
+    val x = (if ExecFloat.Binary.toNatBits x / 2 ^ 63 = 1 then -1 else 1) *
+      ((ExecFloat.Binary.toNatBits x % 2 ^ 52 : ℕ) : ℝ) * (2 : ℝ) ^ (-1074 : ℤ) := by
+  obtain ⟨m, hm⟩ : ∃ m : Model fmt, ExecFloat.Binary.toModel x = m := ⟨_, rfl⟩
+  have hb : ExecFloat.Binary.toNatBits x = m.bits.toNat := by rw [← hm]; rfl
+  have hv : val x = m.toReal := by rw [← hm]; rfl
+  obtain ⟨hs, hE, hF⟩ := fields_of_word m
+  rw [hb] at he ⊢
+  rw [hv, model_toReal_sub m (by rw [hE]; exact he), hs, hF]
+  by_cases h : m.bits.toNat / 2 ^ 63 = 1 <;> simp only [h, decide_true, decide_false, ite_true, ite_false, Bool.false_eq_true]
+
+/-- The value of the word `s·2^63 + F·2^52 + M` for a significand `M ≤ 2^53` that is normal
+(`M ≥ 2^52`) unless `F = 0`: `±M·2^(F-1074)`. -/
+theorem val_ofNatBits_grid (s : Bool) (F M : ℕ) (hM : M ≤ 2 ^ 53) (hF : F + 2 < 2047)
+    (hFM : F = 0 ∨ 2 ^ 52 ≤ M) :
+    Fin64 (ExecFloat.Binary.ofNatBits ((if s then 2 ^ 63 else 0) + F * 2 ^ 52 + M) : Binary64) ∧
+      val (ExecFloat.Binary.ofNatBits ((if s then 2 ^ 63 else 0) + F * 2 ^ 52 + M) : Binary64) =
+        (if s then -1 else 1) * (M : ℝ) * (2 : ℝ) ^ ((F : ℤ) - 1074) := by
+  rcases Nat.lt_or_ge M (2 ^ 52) with h1 | h1
+  · -- subnormal
+    have hF0 : F = 0 := by omega
+    subst hF0
+    set w := (if s then 2 ^ 63 else 0) + 0 * 2 ^ 52 + M with hw
+    have hlt : w < 2 ^ 64 := by rw [hw]; split_ifs <;> omega
+    have hexp : w / 2 ^ 52 % 2048 = 0 := by rw [hw]; split_ifs <;> omega
+    have hfin := fin_ofNatBits w hlt (by omega)
+    refine ⟨hfin, ?_⟩
+    rw [val_of_word_sub _ (by rw [toNatBits_ofNatBits64 w hlt]; exact hexp), toNatBits_ofNatBits64 w hlt]
+    have hfr : w % 2 ^ 52 = M := by rw [hw]; split_ifs <;> omega
+    have hsg : (w / 2 ^ 63 = 1) ↔ s = true := by rw [hw]; cases s <;> simp <;> omega
+    rw [hfr]
+    simp only [show (w / 2 ^ 63 = 1) = (s = true) from propext hsg]
+    norm_num
+  rcases Nat.lt_or_ge M (2 ^ 53) with h2 | h2
+  · obtain ⟨hf, hv⟩ := val_ofNatBits_normal s (F + 1) (M - 2 ^ 52) (by omega) (by omega) (by omega)
+    rw [show (if s then 2 ^ 63 else 0) + F * 2 ^ 52 + M =
+      (if s then 2 ^ 63 else 0) + (F + 1) * 2 ^ 52 + (M - 2 ^ 52) by split_ifs <;> omega]
+    refine ⟨hf, ?_⟩
+    rw [hv, show 2 ^ 52 + (M - 2 ^ 52) = M by omega]
+    congr 2; push_cast; ring
+  · have hM' : M = 2 ^ 53 := by omega
+    subst hM'
+    obtain ⟨hf, hv⟩ := val_ofNatBits_normal s (F + 2) 0 (by omega) (by omega) (by norm_num)
+    rw [show (if s then 2 ^ 63 else 0) + F * 2 ^ 52 + 2 ^ 53 =
+      (if s then 2 ^ 63 else 0) + (F + 2) * 2 ^ 52 + 0 by split_ifs <;> omega]
+    refine ⟨hf, ?_⟩
+    rw [hv]
+    have e : ((F + 2 : ℕ) : ℤ) - 1075 = ((F : ℤ) - 1074) + 1 := by push_cast; ring
+    rw [e, zpow_add₀ (by norm_num)]
+    push_cast; ring
 
 end Mathri.F64

@@ -8,7 +8,6 @@ What the exact path of the correctly rounded binary64 `pow` rounds, and from wha
   path reads them.
 -/
 import Mathri.Pow.F64.CR.AccOut
-import Mathri.Pi.F64.CR.Tiny
 
 namespace Mathri.Pow
 
@@ -98,7 +97,7 @@ theorem px_round {P eb : ℕ} (hP : P < 2 ^ 53) (heb : eb ≤ 2045) (hn : 2 ^ 52
   -- the finite word
   have hPe : P + P % 2 ≤ 2 ^ 53 := by omega
   rcases Nat.lt_or_ge eb 2045 with heb' | heb'
-  · obtain ⟨hf, hv⟩ := Mathri.Pi.val_ofNatBits_grid false eb (P + P % 2) hPe (by omega)
+  · obtain ⟨hf, hv⟩ := Mathri.F64.val_ofNatBits_grid false eb (P + P % 2) hPe (by omega)
       (by rcases hn with h | h; right; omega; left; exact h)
     simp only [Bool.false_eq_true, ite_false, zero_add, one_mul] at hf hv
     refine rn64_fin hr0 hlt hf ?_

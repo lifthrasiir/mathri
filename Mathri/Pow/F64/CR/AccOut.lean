@@ -296,7 +296,7 @@ theorem paOut_spec {R ie' : ℕ} {s : ℝ} (hR : R < 2 ^ 256)
         have : 2 ^ 1 ≤ 2 ^ sh := Nat.pow_le_pow_right (by norm_num) (by omega)
         nlinarith only [this]
       rw [hQd]; omega
-    obtain ⟨hf, hv⟩ := Pi.val_ofNatBits_grid false 0 Q (by omega) (by norm_num) (Or.inl rfl)
+    obtain ⟨hf, hv⟩ := Mathri.F64.val_ofNatBits_grid false 0 Q (by omega) (by norm_num) (Or.inl rfl)
     have hw : (if false then 2 ^ 63 else 0) + 0 * 2 ^ 52 + Q = Q := by simp
     rw [hw] at hf hv
     refine ⟨by omega, rn64_fin hs0.le ?_ hf ?_⟩

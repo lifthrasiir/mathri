@@ -39,7 +39,7 @@ theorem px_word (x : Binary64) (hx : Fin64 x) :
   unfold pxMn pxEn
   by_cases he : w / 2 ^ 52 % 2048 = 0
   · rw [ite_eq_left he, ite_eq_left he]
-    have hv := Mathri.Pi.val_of_word_sub x he
+    have hv := Mathri.F64.val_of_word_sub x he
     rw [← hwd] at hv
     have e1 : (2 : ℝ) ^ (((1 : ℕ) : ℤ) - 1075) = 2 ^ (-1074 : ℤ) := by norm_num
     rw [e1]
