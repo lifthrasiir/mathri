@@ -557,6 +557,11 @@ import Mathri.Pow.F64.CR.AccLog
 import Mathri.Pow.F64.CR.AccOut
 import Mathri.Pow.F64.CR.AccSpec
 import Mathri.Pow.F64.CR.AccT
+import Mathri.Pow.F64.CR.LinAcc
+import Mathri.Pow.F64.CR.LinExp
+import Mathri.Pow.F64.CR.LinLog
+import Mathri.Pow.F64.CR.LinOut
+import Mathri.Pow.F64.CR.LinT
 import Mathri.Pow.F64.Core
 import Mathri.Pow.F64.Err
 import Mathri.Pow.F64.Fn
