@@ -7,6 +7,7 @@ on `(-1, 1)`: `±1` give `±∞`, the poles, and every input outside `[-1, 1]`, 
 NaN. NaN gives NaN, and the odd functions (`asinh`, `atanh`) return `±0` on `±0`, as in ISO C.
 -/
 import Mathri.Sinh.Spec
+import Mathri.F32.Directed
 
 namespace Mathri.Asinh
 
@@ -100,6 +101,51 @@ structure CertifiedAtanhfCR where
   fn : Mathri.IR.Fn1
   theorem_ : String
   sound : AtanhSpec32CR fn.run
+
+/-- The interval version of `asinhf`: on every finite input a strict enclosure of `arsinh x`
+(`Mathri.F32.EnclX`), `[x, x]` at the signed zeros and at `±∞`, NaN for NaN. -/
+def AsinhSpec32In (f : Binary32 → Binary32 × Binary32) : Prop :=
+  (∀ x : Binary32, Fin32 x → EnclX (f x).1 (f x).2 (Real.arsinh (val x))) ∧
+  f inf32 = (inf32, inf32) ∧ f ninf32 = (ninf32, ninf32) ∧
+  (∀ x : Binary32, ExecFloat.Binary.isNaN x = true →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true) ∧
+  (∀ x : Binary32, Fin32 x → val x = 0 → f x = (x, x))
+
+/-- The interval version of `acoshf`: on every finite input at least `1` a strict enclosure of
+`arcosh x`, `[+∞, +∞]` at `+∞`, NaN elsewhere. -/
+def AcoshSpec32In (f : Binary32 → Binary32 × Binary32) : Prop :=
+  (∀ x : Binary32, Fin32 x → 1 ≤ val x → EnclX (f x).1 (f x).2 (Real.arcosh (val x))) ∧
+  f inf32 = (inf32, inf32) ∧
+  (∀ x : Binary32, ¬ (Fin32 x ∧ 1 ≤ val x) → x ≠ inf32 →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true)
+
+/-- The interval version of `atanhf`: on every finite input of `(-1, 1)` a strict enclosure of
+`artanh x`, `[x, x]` at the signed zeros, `[±∞, ±∞]` at `±1`, NaN outside `[-1, 1]`. -/
+def AtanhSpec32In (f : Binary32 → Binary32 × Binary32) : Prop :=
+  (∀ x : Binary32, Fin32 x → |val x| < 1 → EnclX (f x).1 (f x).2 (Real.artanh (val x))) ∧
+  f (ExecFloat.Binary.ofNatBits 0x3f800000) = (inf32, inf32) ∧
+  f (ExecFloat.Binary.ofNatBits 0xbf800000) = (ninf32, ninf32) ∧
+  (∀ x : Binary32, ¬ (Fin32 x ∧ |val x| ≤ 1) →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true) ∧
+  (∀ x : Binary32, Fin32 x → val x = 0 → f x = (x, x))
+
+/-- A binary32 MathriIR interval function together with its `AsinhSpec32In`. -/
+structure CertifiedAsinhfIn where
+  fn : Mathri.IR.Fn1I
+  theorem_ : String
+  sound : AsinhSpec32In fn.run
+
+/-- A binary32 MathriIR interval function together with its `AcoshSpec32In`. -/
+structure CertifiedAcoshfIn where
+  fn : Mathri.IR.Fn1I
+  theorem_ : String
+  sound : AcoshSpec32In fn.run
+
+/-- A binary32 MathriIR interval function together with its `AtanhSpec32In`. -/
+structure CertifiedAtanhfIn where
+  fn : Mathri.IR.Fn1I
+  theorem_ : String
+  sound : AtanhSpec32In fn.run
 
 /-! ## binary64 -/
 

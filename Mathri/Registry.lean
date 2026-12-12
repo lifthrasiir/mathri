@@ -50,6 +50,7 @@ import Mathri.Pi.F32.Inst
 import Mathri.Pi.F32.IN.Inst
 import Mathri.Atan.F32.IN.Inst
 import Mathri.Sinh.F32.IN.Inst
+import Mathri.Asinh.F32.IN.Inst
 import Mathri.Pi.F64.Inst
 import Mathri.Exp.F32.Inst
 import Mathri.Exp2.F32.Inst
@@ -431,6 +432,9 @@ def inFams : List InFam :=
    ⟨Sinh.sinhfIn, Sinh.ofSinhfIn Sinh.F32.IN.Inst.sinhf_in⟩,
    ⟨Sinh.coshfIn, Sinh.ofCoshfIn Sinh.F32.IN.Inst.coshf_in⟩,
    ⟨Sinh.tanhfIn, Sinh.ofTanhfIn Sinh.F32.IN.Inst.tanhf_in⟩,
+   ⟨Asinh.asinhfIn, Asinh.ofAsinhfIn Asinh.F32.IN.Inst.asinhf_in⟩,
+   ⟨Asinh.acoshfIn, Asinh.ofAcoshfIn Asinh.F32.IN.Inst.acoshf_in⟩,
+   ⟨Asinh.atanhfIn, Asinh.ofAtanhfIn Asinh.F32.IN.Inst.atanhf_in⟩,
    ⟨Hypot.hypotIn, Hypot.ofHypotIn Hypot.F64.IN.Gen.certified Hypot.F64.IN.Gen.inNoFma⟩]
 
 /-- The families whose `mathri_<func>_cr` takes the directed rounding modes from a strict interval

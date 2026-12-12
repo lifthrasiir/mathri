@@ -1,0 +1,15 @@
+/-
+Chunk 2 of the hard cases of `mathri_asinhf_in` (`Mathri.Asinh.F32.IN.Hard`).
+-/
+import Mathri.Asinh.F32.IN.Hard
+
+namespace Mathri.Asinh
+
+open Mathri.Sin
+
+set_option maxRecDepth 100000 in
+theorem asinhHard2 : (chunk 27 2 (signHard true Mathri.TMD.asinhfInHard)).all
+    (hardAt asinhHardF) = true := by
+  decide +kernel
+
+end Mathri.Asinh

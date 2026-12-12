@@ -86,6 +86,42 @@ def ofAtanhf (c : CertifiedAtanhf) : Impl atanhf := ⟨c.fn, .p c.p, c.theorem_,
 def ofAtanhfCR (c : CertifiedAtanhfCR) : Impl atanhf :=
   ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.atanhf_tmd", c.sound, none⟩
 
+/-- The interval version of `asinhf`. -/
+def asinhfIn : InFamily IR.Fn1I where
+  name := "asinhf"
+  progs := .f32
+  promise f := AsinhSpec32In f.run
+  doc := "for every finite binary32 x, mathri_asinhf_in(x) is [lo, hi] with lo <= asinh(x) <= hi and
+   no finite binary32 strictly between lo and hi (lo == hi only at x = ±0, which gives [x, x]); ±inf
+   give [x, x]; NaN gives [NaN, NaN]."
+
+def ofAsinhfIn (c : CertifiedAsinhfIn) : InImpl asinhfIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.asinhf_in_tmd", c.sound, none⟩
+
+/-- The interval version of `acoshf`. -/
+def acoshfIn : InFamily IR.Fn1I where
+  name := "acoshf"
+  progs := .f32
+  promise f := AcoshSpec32In f.run
+  doc := "for every finite binary32 x >= 1, mathri_acoshf_in(x) is [lo, hi] with
+   lo <= acosh(x) <= hi and no finite binary32 strictly between lo and hi (lo == hi only at x = 1,
+   which gives [+0, +0]); +inf gives [+inf, +inf]; every other input gives [NaN, NaN]."
+
+def ofAcoshfIn (c : CertifiedAcoshfIn) : InImpl acoshfIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.acoshf_in_tmd", c.sound, none⟩
+
+/-- The interval version of `atanhf`. -/
+def atanhfIn : InFamily IR.Fn1I where
+  name := "atanhf"
+  progs := .f32
+  promise f := AtanhSpec32In f.run
+  doc := "for every finite binary32 x with |x| < 1, mathri_atanhf_in(x) is [lo, hi] with
+   lo <= atanh(x) <= hi and no finite binary32 strictly between lo and hi (lo == hi only at x = ±0,
+   which gives [x, x]); ±1 give [±inf, ±inf]; |x| > 1 and NaN give [NaN, NaN]."
+
+def ofAtanhfIn (c : CertifiedAtanhfIn) : InImpl atanhfIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.atanhf_in_tmd", c.sound, none⟩
+
 /-- The promise of `mathri_asinh_<acc>`. -/
 def asinhPromise (f : IR.Fn1D) : Acc → Prop
   | .cr => AsinhSpec64CR f.run

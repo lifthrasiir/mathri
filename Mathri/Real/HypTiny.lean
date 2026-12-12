@@ -1,9 +1,11 @@
 /-
 `sinh`, `cosh` and `tanh` near zero, for the tiny paths of the interval versions: for
-`0 < t < 2^-12`, `t < sinh t ≤ t + t³/2`, `t - t³/2 ≤ tanh t < t`, and `1 < cosh t < 1 + 2^-23`.
+`0 < t < 2^-12`, `t < sinh t ≤ t + t³/2`, `t - t³/2 ≤ tanh t < t`, and `1 < cosh t < 1 + 2^-23`;
+and their inverses, `t - t³/2 ≤ arsinh t < t` and `t < artanh t ≤ t + t³/2`.
 -/
 import Mathri.Real.Sinh
 import Mathri.Real.Tanh
+import FloatLib.Numerics.Exact.Hyperbolic.Proof
 
 namespace Mathri.Real
 
@@ -102,5 +104,82 @@ theorem cosh_tiny {t : ℝ} (h0 : t ≠ 0) (h1 : |t| < 1 / 4096) :
     have : |t| ^ 4 = |t| ^ 2 * |t| ^ 2 := by ring
     rw [this]; nlinarith only [hp2, ht2]
   constructor <;> linarith only [hc.1, hc.2, ht2, ht4, hp2]
+
+/-- `s + s³/6 ≤ sinh s` for `0 ≤ s ≤ 1`. -/
+theorem sinh_ge3 {s : ℝ} (h0 : 0 ≤ s) (h1 : s ≤ 1) : s + s ^ 3 / 6 ≤ Real.sinh s := by
+  have e := (abs_le.1 (sinh_taylor9 h0 h1)).1
+  have ht2 : s ^ 2 ≤ 1 := by nlinarith only [h0, h1]
+  have h5 : 0 ≤ s ^ 5 := by positivity
+  have p : s ^ 11 ≤ s ^ 5 := by
+    have : s ^ 11 = s ^ 5 * (s ^ 2) ^ 3 := by ring
+    rw [this]; exact mul_le_of_le_one_right h5 (pow_le_one₀ (by positivity) ht2)
+  have : 0 ≤ s ^ 7 / 5040 + s ^ 9 / 362880 := by positivity
+  linarith only [e, p, h5, this]
+
+/-- `s - s³/3 < tanh s` for `0 < s ≤ 1/2`. -/
+theorem tanh_gt3 {s : ℝ} (h0 : 0 < s) (h1 : s ≤ 1 / 2) : s - s ^ 3 / 3 < Real.tanh s := by
+  have hs := sinh_ge3 h0.le (by linarith only [h1])
+  have hc := (abs_le.1 (cosh_taylor2 h0.le (by linarith only [h1]))).2
+  have hq : s ^ 3 ≤ s / 4 := by
+    have e3 : s ^ 3 = s * s ^ 2 := by ring
+    have : s ^ 2 ≤ 1 / 4 := by nlinarith only [h0, h1]
+    rw [e3]; nlinarith only [h0, this]
+  have h3 : 0 < s - s ^ 3 / 3 := by linarith only [hq, h0]
+  have hp : (s - s ^ 3 / 3) * Real.cosh s ≤ (s - s ^ 3 / 3) * (1 + s ^ 2 / 2 + 5 * s ^ 4 / 96) :=
+    mul_le_mul_of_nonneg_left (by linarith only [hc]) h3.le
+  have e : (s - s ^ 3 / 3) * (1 + s ^ 2 / 2 + 5 * s ^ 4 / 96) =
+      s + s ^ 3 / 6 - (11 / 96 * s ^ 5 + 5 / 288 * s ^ 7) := by ring
+  have h57 : 0 < 11 / 96 * s ^ 5 + 5 / 288 * s ^ 7 := by positivity
+  rw [Real.tanh_eq_sinh_div_cosh, lt_div_iff₀ (Real.cosh_pos s)]
+  linarith only [hp, e, h57, hs]
+
+/-- `t - t³/2 ≤ arsinh t < t` for `0 < t < 2^-12`. -/
+theorem arsinh_tiny {t : ℝ} (h0 : 0 < t) (h1 : t < 1 / 4096) :
+    t - t ^ 3 / 2 ≤ Real.arsinh t ∧ Real.arsinh t < t := by
+  have h3 : 0 < t ^ 3 := by positivity
+  have ht2 : t ^ 2 < 1 := by nlinarith only [h0, h1]
+  have hs0 : 0 < t - t ^ 3 / 2 := by nlinarith only [h0, ht2]
+  constructor
+  · have := (sinh_tiny hs0 (by linarith only [h1, h3])).2
+    have hc : (t - t ^ 3 / 2) ^ 3 ≤ t ^ 3 := pow_le_pow_left₀ hs0.le (by linarith only [h3]) 3
+    have hle := Real.arsinh_le_arsinh.2 (show Real.sinh (t - t ^ 3 / 2) ≤ t by
+      linarith only [this, hc])
+    rwa [Real.arsinh_sinh] at hle
+  · have hlt := Real.arsinh_lt_arsinh.2 (sinh_tiny h0 h1).1
+    rwa [Real.arsinh_sinh] at hlt
+
+/-- `t < artanh t ≤ t + t³/2` for `0 < t < 2^-12`. -/
+theorem artanh_tiny {t : ℝ} (h0 : 0 < t) (h1 : t < 1 / 4096) :
+    t < Real.artanh t ∧ Real.artanh t ≤ t + t ^ 3 / 2 := by
+  have h3 : 0 < t ^ 3 := by positivity
+  have ht1 : t < 1 := by linarith only [h1]
+  constructor
+  · have hlt := Real.artanh_lt_artanh (Real.neg_one_lt_tanh t) ht1 (tanh_tiny_pos h0 h1).2
+    rwa [Real.artanh_tanh] at hlt
+  · set s := t + t ^ 3 / 2 with hsd
+    have hs0 : 0 < s := by positivity
+    have hc1 : t ^ 3 ≤ t := by
+      have e3 : t ^ 3 = t * t ^ 2 := by ring
+      have : t ^ 2 ≤ 1 := by nlinarith only [h0, h1]
+      rw [e3]; exact mul_le_of_le_one_right h0.le this
+    have hs1 : s ≤ 1 / 2 := by linarith only [hsd, hc1, h1]
+    -- `s³ ≤ (3/2)·t³`, so `s - s³/3 ≥ t`
+    have hst : s ≤ t * (1 + 1 / 2 ^ 24) := by
+      have : t ^ 3 / 2 ≤ t / 2 ^ 24 := by
+        have : t ^ 3 = t * t ^ 2 := by ring
+        have h2 : t ^ 2 ≤ 1 / 2 ^ 23 := by nlinarith only [h0, h1]
+        rw [this]
+        have := mul_le_mul_of_nonneg_left h2 h0.le
+        linarith only [this]
+      linarith only [this, hsd]
+    have hc3 : s ^ 3 ≤ (t * (1 + 1 / 2 ^ 24)) ^ 3 := pow_le_pow_left₀ hs0.le hst 3
+    have e : (t * (1 + 1 / 2 ^ 24)) ^ 3 = t ^ 3 * (1 + 1 / 2 ^ 24) ^ 3 := by ring
+    have hk : (1 + 1 / 2 ^ 24 : ℝ) ^ 3 ≤ 3 / 2 := by norm_num
+    have hk' : t ^ 3 * (1 + 1 / 2 ^ 24) ^ 3 ≤ t ^ 3 * (3 / 2) := mul_le_mul_of_nonneg_left hk h3.le
+    have ht := tanh_gt3 hs0 hs1
+    have hlt : t < Real.tanh s := by linarith only [ht, hc3, e, hk', hsd]
+    have hlt' := Real.artanh_lt_artanh (by linarith only [h0]) (Real.tanh_lt_one s) hlt
+    rw [Real.artanh_tanh] at hlt'
+    exact hlt'.le
 
 end Mathri.Real
