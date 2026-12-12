@@ -112,4 +112,76 @@ def ofPownf (c : CertifiedPownf) : Impl pownf := ⟨c.fn, .p c.p, c.theorem_, no
 def ofPownfCR (c : CertifiedPownfCR) : Impl pownf :=
   ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.powf_tmd, Mathri.TMD.pownf_tmd", c.sound, none⟩
 
+/-- Within `2^m` ulp is within `2^n` ulp for `m ≤ n`, `±∞` included. -/
+theorem Close64.mono {z : Binary64} {r : ℝ} {m n : ℤ} (h : Close64 z r m) (hmn : m ≤ n) :
+    Close64 z r n := by
+  have hu : 0 ≤ F64.ulp r := by
+    obtain ⟨c, -, hc, -⟩ := F64.ulp_spec r
+    exact hc ▸ (zpow_pos (by norm_num) c).le
+  have hp : (2 : ℝ) ^ m * F64.ulp r ≤ 2 ^ n * F64.ulp r :=
+    mul_le_mul_of_nonneg_right (zpow_le_zpow_right₀ (by norm_num) hmn) hu
+  rcases h with h | ⟨hz, hb⟩
+  · exact Or.inl (F64.close_mono h hmn)
+  · exact Or.inr ⟨hz, by linarith⟩
+
+set_option maxRecDepth 10000 in
+/-- Correct rounding is within `2^n` ulp for `n ≥ 0`, `±∞` included. -/
+theorem RN64.close {z : Binary64} {r : ℝ} (h : RN64 z r) {n : ℤ} (hn : 0 ≤ n) : Close64 z r n := by
+  by_cases hr : |r| < ovf64
+  · exact Or.inl (F64.close_of_rn (h.1 hr) hn)
+  · refine Or.inr ⟨h.2 (not_lt.1 hr), ?_⟩
+    have hu : 0 ≤ 2 ^ n * F64.ulp r := by
+      obtain ⟨c, -, hc, -⟩ := F64.ulp_spec r
+      exact mul_nonneg (by positivity) (hc ▸ (zpow_pos (by norm_num) c).le)
+    have : max64 < ovf64 := by
+      rw [max64_def, ovf64_def]
+      exact sub_lt_sub_left (pow_lt_pow_right₀ (by norm_num) (by norm_num)) _
+    linarith [not_lt.1 hr]
+
+/-- The promise of `mathri_pow_<acc>`. -/
+def powPromise (f : IR.Fn2D) : Acc → Prop
+  | .cr => PowSpec64CR f.run
+  | .p n => PowSpec64 f.run n
+
+theorem powPromise_weaken {f : IR.Fn2D} :
+    ∀ {a b : Acc}, powPromise f a → a.le b → powPromise f b
+  | .cr, .cr, h, _ => h
+  | .cr, .p _, h, hn => ⟨fun x y hd => (h.1 x y hd).close hn, h.2⟩
+  | .p _, .p _, h, hmn => ⟨fun x y hd => (h.1 x y hd).mono hmn, h.2⟩
+  | .p _, .cr, _, h => h.elim
+
+def pow : Family IR.Fn2D where
+  name := "pow"
+  progs := .f64x2
+  promise := powPromise
+  weaken := powPromise_weaken
+  doc := "for finite binary64 x != 0 and y with x > 0 or y an integer, mathri_pow_pN(x, y) is
+   within 2^N ulp of x^y, or +-inf where a value within 2^N ulp of x^y is beyond the largest finite
+   binary64; zeros, infinities, NaN and x < 0 with y not an integer follow ISO C Annex F."
+
+def ofPow (c : CertifiedPow) : Impl pow := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
+
+/-- The promise of `mathri_powr_<acc>`. -/
+def powrPromise (f : IR.Fn2D) : Acc → Prop
+  | .cr => PowrSpec64CR f.run
+  | .p n => PowrSpec64 f.run n
+
+theorem powrPromise_weaken {f : IR.Fn2D} :
+    ∀ {a b : Acc}, powrPromise f a → a.le b → powrPromise f b
+  | .cr, .cr, h, _ => h
+  | .cr, .p _, h, hn => ⟨fun x y hd => (h.1 x y hd).close hn, h.2⟩
+  | .p _, .p _, h, hmn => ⟨fun x y hd => (h.1 x y hd).mono hmn, h.2⟩
+  | .p _, .cr, _, h => h.elim
+
+def powr : Family IR.Fn2D where
+  name := "powr"
+  progs := .f64x2
+  promise := powrPromise
+  weaken := powrPromise_weaken
+  doc := "for finite binary64 x > 0 and y, mathri_powr_pN(x, y) is within 2^N ulp of x^y =
+   e^(y log x), or +inf where a value within 2^N ulp of x^y is beyond the largest finite binary64;
+   zeros, infinities, NaN and x < 0 follow ISO C Annex F (F.10.4.7)."
+
+def ofPowr (c : CertifiedPowr) : Impl powr := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
+
 end Mathri.Pow

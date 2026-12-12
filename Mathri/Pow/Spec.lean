@@ -303,4 +303,18 @@ def PownSpec64 (f : Binary64 → BitVec 64 → Binary64) (p : ℤ) : Prop :=
 def PownSpec64CR (f : Binary64 → BitVec 64 → Binary64) : Prop :=
   (∀ x n, F64.Fin64 x → F64.val x ≠ 0 → RN64 (f x n) (F64.val x ^ n.toInt)) ∧ PownEnds64 f
 
+/-- A binary64 `pow` with its `PowSpec64`. -/
+structure CertifiedPow where
+  fn : Mathri.IR.Fn2D
+  p : ℤ
+  theorem_ : String
+  sound : PowSpec64 fn.run p
+
+/-- A binary64 `powr` with its `PowrSpec64`. -/
+structure CertifiedPowr where
+  fn : Mathri.IR.Fn2D
+  p : ℤ
+  theorem_ : String
+  sound : PowrSpec64 fn.run p
+
 end Mathri.Pow
