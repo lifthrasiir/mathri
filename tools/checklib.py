@@ -8,6 +8,7 @@ import re
 import shlex
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -132,8 +133,17 @@ class Check:
         run(self.cc, self.cflags, *args)
 
     def link(self, exe, *args):
-        """Compile and link a test program EXE into the output directory."""
-        run(self.cc, self.cflags, *args, '-o', self.exe(exe))
+        """Compile and link a test program EXE into the output directory. On Windows a program just
+        run can stay open for a moment (the scanner), and ld then fails with status 5 rewriting it:
+        it is removed first, waiting for it if need be."""
+        out = Path(self.exe(exe))
+        for _ in range(50 if sys.platform == 'win32' else 0):
+            try:
+                out.unlink(missing_ok=True)
+                break
+            except PermissionError:
+                time.sleep(0.1)
+        run(self.cc, self.cflags, *args, '-o', out)
 
     def run_exe(self, exe, *args, stdin=None, stdout=None):
         """Run a test program of the output directory (standard input empty unless `stdin`)."""
@@ -273,7 +283,9 @@ class Check:
         defined = [line.split()[-1] for line in
                    run(nm, '-g', '--defined-only', self.lib(), capture=True).splitlines()
                    if line.strip() and not line.endswith(':')]
-        dup = {d for d in defined if defined.count(d) > 1}
+        # MinGW's `.refptr.X`, the address of X for code that may find it in a DLL, sits in a
+        # link-once section of every object that reads X: the linker keeps one
+        dup = {d for d in defined if defined.count(d) > 1 and not d.startswith('.refptr.')}
         if dup:  # the archive links one of them silently
             fail('symbols defined twice: ' + ' '.join(sorted(dup)))
         undef -= set(defined)
