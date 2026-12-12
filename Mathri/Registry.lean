@@ -458,7 +458,19 @@ def dirs32 : List Dir32 :=
    ⟨"log2f", .mk (Real.logb 2), (0 < ·), Log2.log2fIn, Log2.ofLog2fIn Log2.F32.IN.Gen.certified,
      fun _ h x hx hp => by rw [Erased.out_mk]; exact h.1 x hx hp⟩,
    ⟨"logf", .mk Real.log, (0 < ·), Log.logfIn, Log.ofLogfIn Log.F32.IN.Gen.certified,
-     fun _ h x hx hp => by rw [Erased.out_mk]; exact h.1 x hx hp⟩]
+     fun _ h x hx hp => by rw [Erased.out_mk]; exact h.1 x hx hp⟩,
+   ⟨"atanf", .mk Real.arctan, fun _ => True, Atan.atanfIn, Atan.ofAtanfIn Atan.F32.IN.Inst.atanf_in,
+     fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
+   ⟨"asinf", .mk Real.arcsin, (|·| ≤ 1), Atan.asinfIn, Atan.ofAsinfIn Atan.F32.IN.Inst.asinf_in,
+     fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx hd⟩,
+   ⟨"acosf", .mk Real.arccos, (|·| ≤ 1), Atan.acosfIn, Atan.ofAcosfIn Atan.F32.IN.Inst.acosf_in,
+     fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx hd⟩,
+   ⟨"sinhf", .mk Real.sinh, fun _ => True, Sinh.sinhfIn, Sinh.ofSinhfIn Sinh.F32.IN.Inst.sinhf_in,
+     fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
+   ⟨"coshf", .mk Real.cosh, fun _ => True, Sinh.coshfIn, Sinh.ofCoshfIn Sinh.F32.IN.Inst.coshf_in,
+     fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
+   ⟨"tanhf", .mk Real.tanh, fun _ => True, Sinh.tanhfIn, Sinh.ofTanhfIn Sinh.F32.IN.Inst.tanhf_in,
+     fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩]
 
 /-- The binary32 `sin` programs on a domain `|x| ≤ M`: work versions. -/
 def sinfDomain : List Sin.CertifiedSin := [

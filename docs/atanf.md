@@ -88,3 +88,7 @@ The strict axioms `Mathri.TMD.atanf_in_tmd`, `asinf_in_tmd` and `acosf_in_tmd` (
 - keyed on the word of `x` for `acos`.
 
 The 2<sup>-150</sup> keeps `+0` out of reach of the kernels' values. `arccos x` is 0 only at 1, and `arctan x` and `arcsin x` are 0 only at 0.
+
+## Directed rounding modes
+
+In round-down, round-up and round-toward-zero, `mathri_<f>_cr` and its SPMD versions return the end of `mathri_<f>_in` that the mode selects (`Mathri.Dir32.isRound`, see the [README](../README.md#building)), on `|x| ≤ 1` for `asinf` and `acosf`. They run `mathri_<f>_cr`'s own program first in round-to-nearest, for its exception flags.

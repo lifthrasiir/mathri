@@ -96,3 +96,7 @@ The exhaustive test `tests/exhaustive_sinf_cr.c` checks each function against MP
 `±∞` give `[x, x]`, `[+∞, +∞]` and `[±1, ±1]`.
 
 The strict axioms `Mathri.TMD.sinhf_in_tmd`, `coshf_in_tmd` and `tanhf_in_tmd` ([`Mathri/Sinh/F32/IN/TMD.lean`](../Mathri/Sinh/F32/IN/TMD.lean), `tools/tmd_sinhf.c <f> in`) take the margins of the `_cr` axioms (28, 6 and 36 times 2<sup>-53</sup>·|F|) plus 2<sup>-150</sup>, on the words from 2<sup>-12</sup> up to the main paths' limits. They list 14, 3 and 15 positive hard inputs with their ends, which the programs take as exceptions for both signs. The 2<sup>-150</sup> keeps `+0` out of reach of the kernels' values (`kerMain`), and `sinh x` and `tanh x` are nonzero on a nonzero `x`.
+
+## Directed rounding modes
+
+In round-down, round-up and round-toward-zero, `mathri_<f>_cr` and its SPMD versions return the end of `mathri_<f>_in` that the mode selects (`Mathri.Dir32.isRound`, see the [README](../README.md#building)). Past the overflow threshold that end is the largest finite binary32 or `±∞`, as IEEE 754 rounds in those modes. They run `mathri_<f>_cr`'s own program first in round-to-nearest, for its exception flags.
