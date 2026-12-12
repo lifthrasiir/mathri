@@ -86,7 +86,8 @@ def SinfTMD (hard : List (Nat × Nat)) : Prop :=
     | none => Model.roundAt fmt (Real.sin (val x) - sinfB (val x)) =
         Model.roundAt fmt (Real.sin (val x) + sinfB (val x))
 
-/-- **The axiom**, decided by `tools/tmd_sinf.c`. -/
+/-- **The axiom**, decided by `tools/tmd_sinf.c`. Its statement is also proved, in the kernel, by
+`Mathri.TMD.sinf_tmd_proved` (`Mathri.Sin.F32.CR.TMDProof`, in the optional target `MathriTMD`). -/
 axiom sinf_tmd : SinfTMD sinfHard
 
 end Mathri.TMD

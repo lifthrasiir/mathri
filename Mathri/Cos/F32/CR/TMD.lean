@@ -89,7 +89,8 @@ def CosfTMD (hard : List (Nat × Nat)) : Prop :=
     | none => Model.roundAt fmt (Real.cos (val x) - cosfB (val x)) =
         Model.roundAt fmt (Real.cos (val x) + cosfB (val x))
 
-/-- **The axiom**, decided by `tools/tmd_cosf.c`. -/
+/-- **The axiom**, decided by `tools/tmd_cosf.c`. Its statement is also proved, in the kernel, by
+`Mathri.TMD.cosf_tmd_proved` (`Mathri.Cos.F32.CR.TMDProof`, in the optional target `MathriTMD`). -/
 axiom cosf_tmd : CosfTMD cosfHard
 
 end Mathri.TMD

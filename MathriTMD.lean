@@ -37,6 +37,10 @@ import Mathri.Atan.F32.Inst
 import Mathri.Pi.F32.CR.TMDPi
 import Mathri.Pi.F32.CR.TMDTan
 import Mathri.Pi.F32.Inst
+import Mathri.Sin.F32.CR.TMDProof
+import Mathri.Sin.F32.CR.Gen
+import Mathri.Cos.F32.CR.TMDProof
+import Mathri.Cos.F32.CR.Gen
 
 namespace MathriTMD
 
@@ -243,5 +247,25 @@ theorem tanpif_cr : Mathri.Pi.PiSpec32 .tan
       "mathri_tanpif_cr").run none :=
   Mathri.Pi.pfFn_spec (p := none) ⟨Mathri.Pi.F32.Inst.inst, Mathri.Pi.F32.Inst.sn, Mathri.Pi.F32.Inst.cs,
     Mathri.Pi.F32.Inst.zero_ok, Mathri.Pi.F32.Inst.tan_hard_ok, tanpif_tmd⟩ _
+
+/-- `Mathri.TMD.sinf_tmd`, proved (`Mathri.Sin.F32.CR.TMDProof`). -/
+theorem sinf_tmd : type_of% Mathri.TMD.sinf_tmd := Mathri.TMD.sinf_tmd_proved
+
+/-- `mathri_sinf_cr` is correctly rounded, with no axiom beyond Lean's. -/
+theorem sinf_cr : Mathri.Sin.SinSpecCR
+    (Mathri.Sin.crFn Mathri.Sin.F32.CR.Gen.W "mathri_sinf_cr").run :=
+  Mathri.Sin.crFn_spec Mathri.Sin.F32.CR.Gen.P Mathri.Sin.F32.CR.Gen.W "mathri_sinf_cr"
+    Mathri.Sin.F32.CR.Gen.P_ok Mathri.Sin.F32.CR.Gen.W_ok Mathri.Sin.TableEncl.encl
+    Mathri.Sin.F32.CR.Gen.hoc Mathri.Sin.F32.CR.Gen.hos sinf_tmd Mathri.Sin.F32.CR.Gen.hard_ok
+
+/-- `Mathri.TMD.cosf_tmd`, proved (`Mathri.Cos.F32.CR.TMDProof`). -/
+theorem cosf_tmd : type_of% Mathri.TMD.cosf_tmd := Mathri.TMD.cosf_tmd_proved
+
+/-- `mathri_cosf_cr` is correctly rounded, with no axiom beyond Lean's. -/
+theorem cosf_cr : Mathri.Cos.CosSpecCR
+    (Mathri.Cos.crCosFn Mathri.Cos.F32.CR.Gen.W "mathri_cosf_cr").run :=
+  Mathri.Cos.crCosFn_spec Mathri.Sin.F32.CR.Gen.P Mathri.Cos.F32.CR.Gen.W "mathri_cosf_cr"
+    Mathri.Sin.F32.CR.Gen.P_ok Mathri.Cos.F32.CR.Gen.W_ok Mathri.Sin.TableEncl.encl
+    Mathri.Sin.F32.CR.Gen.hoc Mathri.Sin.F32.CR.Gen.hos cosf_tmd Mathri.Cos.F32.CR.Gen.hard_ok
 
 end MathriTMD
