@@ -2,8 +2,9 @@
 #include "../internal.h"
 
 /* mathri_impl_asinf_cr: mathri_asinf_cr, correctly rounded.
-   Lean: Mathri.Atan.F32.Inst.asinf_cr (axiom: Mathri.TMD.asinf_tmd) */
-MATHRI_RM_RETRY(MATHRI_IMPL, float, mathri_impl_asinf_cr)
+   Lean: Mathri.Atan.F32.Inst.asinf_cr (axiom: Mathri.TMD.asinf_tmd)
+   In the directed rounding modes: the end of mathri_asinf_in the mode selects, Lean: Mathri.Dir32.isRound (asinf in Mathri.Registry.dirs32) */
+MATHRI_RM_DIR(MATHRI_IMPL, float, mathri_impl_asinf_cr, mathri_asinf_in, mathri_f32_in)
 MATHRI_IMPL float mathri_impl_asinf_cr(float x) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_asinf_cr, x);
@@ -79,7 +80,7 @@ MATHRI_IMPL float mathri_impl_asinf_cr(float x) {
 }
 
 /* mathri_impl_asinf_cr, lane by lane on 4 lanes. */
-MATHRI_RM_RETRY(MATHRI_IMPL, mathri_f32x4, mathri_impl_asinf_cr_x4)
+MATHRI_RM_DIRV(MATHRI_IMPL, mathri_f32x4, mathri_m32x4, mathri_impl_asinf_cr_x4, mathri_asinf_in_x4, mathri_f32x4_in)
 MATHRI_IMPL mathri_f32x4 mathri_impl_asinf_cr_x4(mathri_f32x4 x) {
   MATHRI_RM_ENTRY(mathri_impl_asinf_cr_x4, x);
   const mv_f32x4 xv = mv_in_f32x4(x);
@@ -174,7 +175,7 @@ MATHRI_IMPL mathri_f32x4 mathri_impl_asinf_cr_x4(mathri_f32x4 x) {
 
 /* mathri_impl_asinf_cr, lane by lane on 8 lanes. */
 #ifdef MATHRI_VEC256
-MATHRI_RM_RETRY(MATHRI_IMPL, mathri_f32x8, mathri_impl_asinf_cr_x8)
+MATHRI_RM_DIRV(MATHRI_IMPL, mathri_f32x8, mathri_m32x8, mathri_impl_asinf_cr_x8, mathri_asinf_in_x8, mathri_f32x8_in)
 MATHRI_IMPL mathri_f32x8 mathri_impl_asinf_cr_x8(mathri_f32x8 x) {
   MATHRI_RM_ENTRY(mathri_impl_asinf_cr_x8, x);
   const mv_f32x8 xv = mv_in_f32x8(x);
@@ -270,7 +271,7 @@ MATHRI_IMPL mathri_f32x8 mathri_impl_asinf_cr_x8(mathri_f32x8 x) {
 
 /* mathri_impl_asinf_cr, lane by lane on 16 lanes. */
 #ifdef MATHRI_VEC512
-MATHRI_RM_RETRY(MATHRI_IMPL, mathri_f32x16, mathri_impl_asinf_cr_x16)
+MATHRI_RM_DIRV(MATHRI_IMPL, mathri_f32x16, mathri_m32x16, mathri_impl_asinf_cr_x16, mathri_asinf_in_x16, mathri_f32x16_in)
 MATHRI_IMPL mathri_f32x16 mathri_impl_asinf_cr_x16(mathri_f32x16 x) {
   MATHRI_RM_ENTRY(mathri_impl_asinf_cr_x16, x);
   const mv_f32x16 xv = mv_in_f32x16(x);

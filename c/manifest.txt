@@ -65,3 +65,9 @@ mathri_tanf_in full in any
 mathri_sinpif_in full in any
 mathri_cospif_in full in any
 mathri_tanpif_in full in any
+mathri_atanf_in full in any
+mathri_asinf_in full in any
+mathri_acosf_in full in any
+mathri_sinhf_in full in any
+mathri_coshf_in full in any
+mathri_tanhf_in full in any
