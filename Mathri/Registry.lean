@@ -47,6 +47,7 @@ import Mathri.Tan.F64.CR.Gen
 import Mathri.Tan.F64.CR.GenAcc
 import Mathri.Tan.F32.Inst
 import Mathri.Pi.F32.Inst
+import Mathri.Pi.F32.IN.Inst
 import Mathri.Pi.F64.Inst
 import Mathri.Exp.F32.Inst
 import Mathri.Exp2.F32.Inst
@@ -418,6 +419,9 @@ def inFams : List InFam :=
    ⟨Sin.sinfIn, Sin.ofSinfIn Sin.F32.IN.Gen.certified⟩,
    ⟨Cos.cosfIn, Cos.ofCosfIn Cos.F32.IN.Gen.certified⟩,
    ⟨Tan.tanfIn, Tan.ofTanfIn Tan.F32.IN.Gen.certified⟩,
+   ⟨Pi.pi32In .sin, Pi.ofPi32In Pi.F32.IN.Inst.sinpif_in⟩,
+   ⟨Pi.pi32In .cos, Pi.ofPi32In Pi.F32.IN.Inst.cospif_in⟩,
+   ⟨Pi.pi32In .tan, Pi.ofPi32In Pi.F32.IN.Inst.tanpif_in⟩,
    ⟨Hypot.hypotfIn, Hypot.ofHypotfIn Hypot.F32.IN.Gen.certified⟩,
    ⟨Hypot.hypotIn, Hypot.ofHypotIn Hypot.F64.IN.Gen.certified Hypot.F64.IN.Gen.inNoFma⟩]
 
@@ -430,6 +434,15 @@ def dirs32 : List Dir32 :=
      fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
    ⟨"tanf", .mk Real.tan, fun _ => True, Tan.tanfIn, Tan.ofTanfIn Tan.F32.IN.Gen.certified,
      fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
+   ⟨"sinpif", .mk fun x => Real.sin (Real.pi * x), (¬ TMD.pifSpecial .sin ·), Pi.pi32In .sin,
+     Pi.ofPi32In Pi.F32.IN.Inst.sinpif_in,
+     fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx fun n e => hd ⟨n, e⟩⟩,
+   ⟨"cospif", .mk fun x => Real.cos (Real.pi * x), (¬ TMD.pifSpecial .cos ·), Pi.pi32In .cos,
+     Pi.ofPi32In Pi.F32.IN.Inst.cospif_in,
+     fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx fun n e => hd ⟨n, e⟩⟩,
+   ⟨"tanpif", .mk fun x => Real.tan (Real.pi * x), (¬ TMD.pifSpecial .tan ·), Pi.pi32In .tan,
+     Pi.ofPi32In Pi.F32.IN.Inst.tanpif_in,
+     fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx fun n e => hd ⟨n, e⟩⟩,
    ⟨"exp2f", .mk fun x => 2 ^ x, fun _ => True, Exp2.exp2fIn,
      Exp2.ofExp2fIn Exp2.F32.IN.Gen.certified, fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
    ⟨"expf", .mk Real.exp, fun _ => True, Exp.expfIn, Exp.ofExpfIn Exp.F32.IN.Gen.certified,

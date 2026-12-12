@@ -664,6 +664,54 @@ mathri_f32x8_in mathri_tanf_in_x8(mathri_f32x8 x);
 mathri_f32x16_in mathri_tanf_in_x16(mathri_f32x16 x);
 #endif
 
+/* sinpif_in: for every finite binary32 x off the zeros and poles, mathri_sinpif_in(x) is
+   [lo, hi] with lo <= sin(pi x) <= hi and no finite binary32 strictly between lo and hi
+   (lo == hi only where sin(pi x) is a binary32);
+   [+-0, +-0] with the sign of x at every integer;
+   NaN and infinities give [NaN, NaN].
+   mathri_sinpif_in runs mathri_sinpif_in (Lean: Mathri.Pi.F32.IN.Inst.sinpif_in (axiom: Mathri.TMD.sinpif_in_tmd)).
+   The versions _x4/_x8/_x16 run the same program lane by lane. */
+mathri_f32_in mathri_sinpif_in(float x);
+mathri_f32x4_in mathri_sinpif_in_x4(mathri_f32x4 x);
+#ifdef MATHRI_VEC256
+mathri_f32x8_in mathri_sinpif_in_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16_in mathri_sinpif_in_x16(mathri_f32x16 x);
+#endif
+
+/* cospif_in: for every finite binary32 x off the zeros and poles, mathri_cospif_in(x) is
+   [lo, hi] with lo <= cos(pi x) <= hi and no finite binary32 strictly between lo and hi
+   (lo == hi only where cos(pi x) is a binary32);
+   [+0, +0] at every half-integer;
+   NaN and infinities give [NaN, NaN].
+   mathri_cospif_in runs mathri_cospif_in (Lean: Mathri.Pi.F32.IN.Inst.cospif_in (axiom: Mathri.TMD.cospif_in_tmd)).
+   The versions _x4/_x8/_x16 run the same program lane by lane. */
+mathri_f32_in mathri_cospif_in(float x);
+mathri_f32x4_in mathri_cospif_in_x4(mathri_f32x4 x);
+#ifdef MATHRI_VEC256
+mathri_f32x8_in mathri_cospif_in_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16_in mathri_cospif_in_x16(mathri_f32x16 x);
+#endif
+
+/* tanpif_in: for every finite binary32 x off the zeros and poles, mathri_tanpif_in(x) is
+   [lo, hi] with lo <= tan(pi x) <= hi and no finite binary32 strictly between lo and hi
+   (lo == hi only where tan(pi x) is a binary32);
+   [r, r] at the zeros and poles, with r the value of mathri_tanpif_cr;
+   NaN and infinities give [NaN, NaN].
+   mathri_tanpif_in runs mathri_tanpif_in (Lean: Mathri.Pi.F32.IN.Inst.tanpif_in (axiom: Mathri.TMD.tanpif_in_tmd)).
+   The versions _x4/_x8/_x16 run the same program lane by lane. */
+mathri_f32_in mathri_tanpif_in(float x);
+mathri_f32x4_in mathri_tanpif_in_x4(mathri_f32x4 x);
+#ifdef MATHRI_VEC256
+mathri_f32x8_in mathri_tanpif_in_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16_in mathri_tanpif_in_x16(mathri_f32x16 x);
+#endif
+
 /* hypotf_in: for every pair of finite binary32 x, y, mathri_hypotf_in(x, y) is [lo, hi] with
    lo <= sqrt(x^2 + y^2) <= hi and no finite binary32 strictly between lo and hi (lo == hi when
    sqrt(x^2 + y^2) is a binary32; hi = +inf above the largest finite value); an infinite input
@@ -2007,6 +2055,30 @@ mathri_f32x8_in mathri_impl_tanf_in_x8(mathri_f32x8 x);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f32x16_in mathri_impl_tanf_in_x16(mathri_f32x16 x);
+#endif
+mathri_f32_in mathri_impl_sinpif_in(float x);
+mathri_f32x4_in mathri_impl_sinpif_in_x4(mathri_f32x4 x);
+#ifdef MATHRI_VEC256
+mathri_f32x8_in mathri_impl_sinpif_in_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16_in mathri_impl_sinpif_in_x16(mathri_f32x16 x);
+#endif
+mathri_f32_in mathri_impl_cospif_in(float x);
+mathri_f32x4_in mathri_impl_cospif_in_x4(mathri_f32x4 x);
+#ifdef MATHRI_VEC256
+mathri_f32x8_in mathri_impl_cospif_in_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16_in mathri_impl_cospif_in_x16(mathri_f32x16 x);
+#endif
+mathri_f32_in mathri_impl_tanpif_in(float x);
+mathri_f32x4_in mathri_impl_tanpif_in_x4(mathri_f32x4 x);
+#ifdef MATHRI_VEC256
+mathri_f32x8_in mathri_impl_tanpif_in_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16_in mathri_impl_tanpif_in_x16(mathri_f32x16 x);
 #endif
 mathri_f32_in mathri_impl_hypotf_in(float x, float y);
 mathri_f32x4_in mathri_impl_hypotf_in_x4(mathri_f32x4 x, mathri_f32x4 y);

@@ -67,6 +67,26 @@ def ofPi32 (c : CertifiedPi32) : Impl (pi32 c.which) :=
       show PiSpec32 c.which c.fn.run (Acc.ofOpt c.p).opt
       rw [Acc.opt_ofOpt]; exact c.sound }
 
+/-- The IEEE ends at the zeros and poles of the interval versions, for the documentation. -/
+def piSpecialIn : PiFn → String
+  | .sin => "[+-0, +-0] with the sign of x at every integer"
+  | .cos => "[+0, +0] at every half-integer"
+  | .tan => "[r, r] at the zeros and poles, with r the value of mathri_tanpif_cr"
+
+/-- The interval version of `sinpif`, `cospif` or `tanpif`. -/
+def pi32In (w : PiFn) : InFamily IR.Fn1I where
+  name := piName w ++ "pif"
+  progs := .f32
+  promise f := PiSpec32In w f.run
+  doc := s!"for every finite binary32 x off the zeros and poles, mathri_{piName w}pif_in(x) is
+   [lo, hi] with lo <= {piName w}(pi x) <= hi and no finite binary32 strictly between lo and hi
+   (lo == hi only where {piName w}(pi x) is a binary32);
+   {piSpecialIn w};
+   NaN and infinities give [NaN, NaN]."
+
+def ofPi32In (c : CertifiedPi32In) : InImpl (pi32In c.which) :=
+  ⟨c.fn, c.theorem_, some c.axiom_, c.sound, none⟩
+
 /-- The binary64 family of `w`: `sinpi`, `cospi` or `tanpi`. -/
 def pi64 (w : PiFn) : Family IR.Fn1D where
   name := piName w ++ "pi"

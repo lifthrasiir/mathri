@@ -109,10 +109,13 @@ theorem pfSign_word {fn : PiFn} (hfn : fn ≠ .cos) (x d : Binary32) :
 
 /-! ## The exact points -/
 
-/-- The word of the positive path at the exact points, by function and table entry. -/
+/-- The word of the positive path at the exact points, by function and table entry: every entry
+`0 mod 64`, the zeros, the poles and `±1`, and `tanpi`'s `±1` on the entries `32 mod 64`. -/
 def pfExact : List (PiFn × Nat × Nat) :=
   [(.sin, 0, 0), (.sin, 128, 0), (.cos, 64, 0), (.cos, 192, 0), (.cos, 0, 0x3f800000),
-    (.tan, 0, 0), (.tan, 128, 0x80000000), (.tan, 64, 0x7f800000), (.tan, 192, 0xff800000)]
+    (.tan, 0, 0), (.tan, 128, 0x80000000), (.tan, 64, 0x7f800000), (.tan, 192, 0xff800000),
+    (.sin, 64, 0x3f800000), (.sin, 192, 0xbf800000), (.cos, 128, 0xbf800000),
+    (.tan, 32, 0x3f800000), (.tan, 96, 0xbf800000), (.tan, 160, 0x3f800000), (.tan, 224, 0xbf800000)]
 
 /-- The positive path at `t = ±0` on the table entries of `pfExact`, by evaluation. -/
 def pfZeroOK (W : CRWords) : Bool :=
@@ -184,12 +187,11 @@ theorem bnd_sc {R : ℝ} (hR : R ≠ 0) (h1 : |R| ≤ 1) :
   refine ⟨by positivity, ?_, by linarith, by linarith⟩
   linarith
 
-/-- The interval of `tanpi` is within half an ulp, where `|S·C| ≥ 2^-148` and `|C| ≥ 2^-24`. -/
-theorem bnd_tan {S C T : ℝ} (hT : T = S / C) (hSC : 1 / 2 ^ 148 ≤ |S| * |C|)
-    (hC : 1 / 2 ^ 24 ≤ |C|) (hS1 : |S| ≤ 1) (hC1 : |C| ≤ 1) :
-    0 ≤ 1 / 2 ^ 48 * |T| + 2 * (1 / 2 ^ 190 * (1 + |T|) / |C|) ∧
-      1 / 2 ^ 48 * |T| + 2 * (1 / 2 ^ 190 * (1 + |T|) / |C|) ≤ F32.ulp T / 2 ∧
-      |T| ≤ 2 ^ 24 ∧ 1 / 2 ^ 48 * |T| + 2 * (1 / 2 ^ 190 * (1 + |T|) / |C|) ≤ 1 := by
+/-- The interval of `tanpi` relative to `tan`, where `|S·C| ≥ 2^-148` and `|C| ≥ 2^-24`. -/
+theorem bnd_tan_rel {S C T : ℝ} (hT : T = S / C) (hSC : 1 / 2 ^ 148 ≤ |S| * |C|)
+    (hC : 1 / 2 ^ 24 ≤ |C|) (hC1 : |C| ≤ 1) :
+    1 / 2 ^ 48 * |T| + 2 * (1 / 2 ^ 190 * (1 + |T|) / |C|) ≤ 1 / 2 ^ 25 * |T| ∧
+      1 / 2 ^ 148 ≤ |T| := by
   have hc0 : 0 < |C| := lt_of_lt_of_le (by norm_num) hC
   have hs0 := abs_nonneg S
   have hslo : 1 / 2 ^ 148 ≤ |S| := by nlinarith
@@ -201,26 +203,39 @@ theorem bnd_tan {S C T : ℝ} (hT : T = S / C) (hSC : 1 / 2 ^ 148 ≤ |S| * |C|)
     rw [div_le_iff₀ hc0]; nlinarith
   have h2 : |T| / |C| ≤ 2 ^ 24 * |T| := by
     rw [div_le_iff₀ hc0]; nlinarith
-  have hTb : |T| ≤ 2 ^ 24 := by nlinarith
   have hrel : 1 / 2 ^ 48 * |T| + 2 * (1 / 2 ^ 190 * (1 + |T|) / |C|) ≤ 1 / 2 ^ 25 * |T| := by
     rw [e]; nlinarith
+  have hTS : |S| ≤ |T| := by nlinarith [mul_le_mul_of_nonneg_left hC1 hT0]
+  exact ⟨hrel, hslo.trans hTS⟩
+
+/-- The interval of `tanpi` is within half an ulp, where `|S·C| ≥ 2^-148` and `|C| ≥ 2^-24`. -/
+theorem bnd_tan {S C T : ℝ} (hT : T = S / C) (hSC : 1 / 2 ^ 148 ≤ |S| * |C|)
+    (hC : 1 / 2 ^ 24 ≤ |C|) (hS1 : |S| ≤ 1) (hC1 : |C| ≤ 1) :
+    0 ≤ 1 / 2 ^ 48 * |T| + 2 * (1 / 2 ^ 190 * (1 + |T|) / |C|) ∧
+      1 / 2 ^ 48 * |T| + 2 * (1 / 2 ^ 190 * (1 + |T|) / |C|) ≤ F32.ulp T / 2 ∧
+      |T| ≤ 2 ^ 24 ∧ 1 / 2 ^ 48 * |T| + 2 * (1 / 2 ^ 190 * (1 + |T|) / |C|) ≤ 1 := by
+  obtain ⟨hrel, -⟩ := bnd_tan_rel hT hSC hC hC1
+  have hc0 : 0 < |C| := lt_of_lt_of_le (by norm_num) hC
+  have hs0 := abs_nonneg S
+  have hslo : 1 / 2 ^ 148 ≤ |S| := by nlinarith
+  have eT : |T| * |C| = |S| := by rw [hT, abs_div]; field_simp
+  have hT0 : 0 ≤ |T| := abs_nonneg _
+  have hTb : |T| ≤ 2 ^ 24 := by nlinarith
   have u := half_ulp_rel T
   rw [show (2 : ℝ) ^ (-25 : ℤ) = 1 / 2 ^ 25 by norm_num] at u
   refine ⟨by positivity, hrel.trans u, hTb, by nlinarith⟩
 
 set_option maxHeartbeats 2000000 in
-/-- **The positive path before the exceptions**, at `0 ≤ a < 2^24` off the exact points: finite,
-faithful, and `RN` of the exact value where the axiom's interval rounds one way. -/
-theorem pfMain_acc {P : CRTab} {W : CRWords} (hI : CRInst P W) (fn : PiFn) {a : Binary32}
+/-- **The kernel's value** at `0 ≤ a < 2^24` off the exact points: finite, within `pifB` of the
+function, below half an ulp of it, and its `RN` a finite binary32. -/
+theorem pfKer_spec {P : CRTab} {W : CRWords} (hI : CRInst P W) (fn : PiFn) {a : Binary32}
     (ha : F32.Fin32 a) (h0 : 0 ≤ F32.val a) (h24 : F32.val a < 2 ^ 24)
     (hns : ¬ pifSpecial fn (F32.val a)) :
-    F32.Fin32 (rndF (pfVal W fn (pfRed a).1 (pfIdx (pfRed a).2))) ∧
-      |F32.val (rndF (pfVal W fn (pfRed a).1 (pfIdx (pfRed a).2))) - pifR fn (F32.val a)| ≤
-        F32.ulp (pifR fn (F32.val a)) ∧
-      (Model.roundAt F32.fmt (pifR fn (F32.val a) - pifB fn (F32.val a)) =
-          Model.roundAt F32.fmt (pifR fn (F32.val a) + pifB fn (F32.val a)) →
-        F32.val (rndF (pfVal W fn (pfRed a).1 (pfIdx (pfRed a).2))) =
-          Model.roundAt F32.fmt (pifR fn (F32.val a))) := by
+    Fin64 (pfVal W fn (pfRed a).1 (pfIdx (pfRed a).2)) ∧
+      |val (pfVal W fn (pfRed a).1 (pfIdx (pfRed a).2)) - pifR fn (F32.val a)| ≤
+        pifB fn (F32.val a) ∧
+      0 ≤ pifB fn (F32.val a) ∧ pifB fn (F32.val a) ≤ F32.ulp (pifR fn (F32.val a)) / 2 ∧
+      |val (pfVal W fn (pfRed a).1 (pfIdx (pfRed a).2))| ≤ 2 ^ (127 : ℤ) := by
   set A := F32.val a with hA
   obtain ⟨K, -, hidx, hft, htv, hT⟩ := pfRed_spec ha h0 h24
   have hg := F32.onGrid_val ha
@@ -256,6 +271,21 @@ theorem pfMain_acc {P : CRTab} {W : CRWords} (hI : CRInst P W) (fn : PiFn) {a : 
       rw [show (2 : ℝ) ^ 26 = 2 ^ (26 : ℤ) by norm_num]
       exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
     linarith
+  exact ⟨hvf, hvb, hB0, hBu, hv2⟩
+
+/-- **The positive path before the exceptions**, at `0 ≤ a < 2^24` off the exact points: finite,
+faithful, and `RN` of the exact value where the axiom's interval rounds one way. -/
+theorem pfMain_acc {P : CRTab} {W : CRWords} (hI : CRInst P W) (fn : PiFn) {a : Binary32}
+    (ha : F32.Fin32 a) (h0 : 0 ≤ F32.val a) (h24 : F32.val a < 2 ^ 24)
+    (hns : ¬ pifSpecial fn (F32.val a)) :
+    F32.Fin32 (rndF (pfVal W fn (pfRed a).1 (pfIdx (pfRed a).2))) ∧
+      |F32.val (rndF (pfVal W fn (pfRed a).1 (pfIdx (pfRed a).2))) - pifR fn (F32.val a)| ≤
+        F32.ulp (pifR fn (F32.val a)) ∧
+      (Model.roundAt F32.fmt (pifR fn (F32.val a) - pifB fn (F32.val a)) =
+          Model.roundAt F32.fmt (pifR fn (F32.val a) + pifB fn (F32.val a)) →
+        F32.val (rndF (pfVal W fn (pfRed a).1 (pfIdx (pfRed a).2))) =
+          Model.roundAt F32.fmt (pifR fn (F32.val a))) := by
+  obtain ⟨hvf, hvb, hB0, hBu, hv2⟩ := pfKer_spec hI fn ha h0 h24 hns
   obtain ⟨hdf, hdv⟩ := rnd_spec hvf hv2
   refine ⟨hdf, ?_, ?_⟩
   · rw [hdv]; exact F32.faithful (hvb.trans hBu)

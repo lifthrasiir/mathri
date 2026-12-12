@@ -57,6 +57,42 @@ def TanPiSpec32 (f : Binary32 → Binary32) (p : Option ℤ) : Prop :=
     ExecFloat.Binary.toNatBits (f x) = 0x7f800000 + n.natAbs % 2 * 2 ^ 31) ∧
   (∀ x : Binary32, ¬ F32.Fin32 x → ExecFloat.Binary.isNaN (f x) = true)
 
+/-- The interval version of `sinpi`: a strict enclosure (`Mathri.F32.EnclX`) off the integers,
+`[r, r]` at an integer with `r` the IEEE zero of `SinPiSpec32`, `[NaN, NaN]` for NaN and the
+infinities. -/
+def SinPiSpec32In (f : Binary32 → Binary32 × Binary32) : Prop :=
+  (∀ x : Binary32, F32.Fin32 x → (∀ n : ℤ, F32.val x ≠ n) →
+    F32.EnclX (f x).1 (f x).2 (Real.sin (Real.pi * F32.val x))) ∧
+  (∀ x : Binary32, F32.Fin32 x → ∀ n : ℤ, F32.val x = n →
+    ExecFloat.Binary.toNatBits (f x).1 = zeroOf32 x ∧ ExecFloat.Binary.toNatBits (f x).2 = zeroOf32 x) ∧
+  (∀ x : Binary32, ¬ F32.Fin32 x →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true)
+
+/-- The interval version of `cospi`, as `SinPiSpec32In`: `[+0, +0]` at the half-integers. -/
+def CosPiSpec32In (f : Binary32 → Binary32 × Binary32) : Prop :=
+  (∀ x : Binary32, F32.Fin32 x → (∀ n : ℤ, F32.val x ≠ n + 1 / 2) →
+    F32.EnclX (f x).1 (f x).2 (Real.cos (Real.pi * F32.val x))) ∧
+  (∀ x : Binary32, F32.Fin32 x → ∀ n : ℤ, F32.val x = n + 1 / 2 →
+    ExecFloat.Binary.toNatBits (f x).1 = 0 ∧ ExecFloat.Binary.toNatBits (f x).2 = 0) ∧
+  (∀ x : Binary32, ¬ F32.Fin32 x →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true)
+
+/-- The interval version of `tanpi`, as `SinPiSpec32In`: `[r, r]` at the zeros and poles, with `r`
+the IEEE value of `TanPiSpec32`. -/
+def TanPiSpec32In (f : Binary32 → Binary32 × Binary32) : Prop :=
+  (∀ x : Binary32, F32.Fin32 x → (∀ n : ℤ, 2 * F32.val x ≠ n) →
+    F32.EnclX (f x).1 (f x).2 (Real.tan (Real.pi * F32.val x))) ∧
+  (∀ x : Binary32, F32.Fin32 x → ∀ n : ℤ, F32.val x = n →
+    ExecFloat.Binary.toNatBits (f x).1 =
+        (ExecFloat.Binary.toNatBits x / 2 ^ 31 + n.natAbs) % 2 * 2 ^ 31 ∧
+      ExecFloat.Binary.toNatBits (f x).2 =
+        (ExecFloat.Binary.toNatBits x / 2 ^ 31 + n.natAbs) % 2 * 2 ^ 31) ∧
+  (∀ x : Binary32, F32.Fin32 x → ∀ n : ℤ, F32.val x = n + 1 / 2 →
+    ExecFloat.Binary.toNatBits (f x).1 = 0x7f800000 + n.natAbs % 2 * 2 ^ 31 ∧
+      ExecFloat.Binary.toNatBits (f x).2 = 0x7f800000 + n.natAbs % 2 * 2 ^ 31) ∧
+  (∀ x : Binary32, ¬ F32.Fin32 x →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true)
+
 /-- Which of the three functions. -/
 inductive PiFn where
   | sin
@@ -69,6 +105,20 @@ def PiSpec32 : PiFn → (Binary32 → Binary32) → Option ℤ → Prop
   | .sin => SinPiSpec32
   | .cos => CosPiSpec32
   | .tan => TanPiSpec32
+
+/-- The interval version of `fn` in binary32. -/
+def PiSpec32In : PiFn → (Binary32 → Binary32 × Binary32) → Prop
+  | .sin => SinPiSpec32In
+  | .cos => CosPiSpec32In
+  | .tan => TanPiSpec32In
+
+/-- A binary32 MathriIR interval function together with its promise. -/
+structure CertifiedPi32In where
+  which : PiFn
+  fn : Mathri.IR.Fn1I
+  theorem_ : String
+  axiom_ : String
+  sound : PiSpec32In which fn.run
 
 /-- A binary32 MathriIR function together with its promise: the only thing the C printer accepts. -/
 structure CertifiedPi32 where

@@ -62,3 +62,6 @@ mathri_logf_in full in any
 mathri_sinf_in full in any
 mathri_cosf_in full in any
 mathri_tanf_in full in any
+mathri_sinpif_in full in any
+mathri_cospif_in full in any
+mathri_tanpif_in full in any

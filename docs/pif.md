@@ -126,6 +126,20 @@ Below `2^-26`, a normal `tan(πr)` scales by a power of two `τ ≤ 1/2` to a la
 
 The `p0` programs give the correctly rounded result on all 2^32 inputs too, as the exhaustive test shows. Only the bound of the proof cannot tell this at the hard cases.
 
+## Interval versions
+
+`mathri_{sin,cos,tan}pif_in` return a strict enclosure `[lo, hi]` of `f(x)` off the zeros and poles (`Mathri.Pi.PiSpec32In`, theorem `Mathri.Pi.pfInFn_spec`, [`Mathri/Pi/F32/IN/Spec.lean`](../Mathri/Pi/F32/IN/Spec.lean); `Mathri.F32.EnclX`: `lo = hi` exactly when `f(x)` is a binary32, so `lo` and `hi` are its directed roundings), and `[r, r]` at the zeros and poles, with `r` the IEEE word above. The program (`pfInF`, [`Mathri/Pi/F32/IN/Fn.lean`](../Mathri/Pi/F32/IN/Fn.lean)) runs the kernel of `mathri_{sin,cos,tan}pif_cr`:
+
+* where the reduction is exact on a table entry of a multiple of `1/2` (of `1/4` for `tanpi`), and from 2<sup>24</sup> on, both ends are the result of the `p0` program: the zeros and poles, or `±1`, which is `f(x)` itself (`pfF_exact_val`). The kernel's value is not exact there: `1 - 2^-53` for `sinpi(1/2)` and `cospi(0)`, `±∞` at the poles of `tanpi`;
+* `cospi` below 2<sup>-14</sup> gives `[1⁻, 1]` (`[1, 1]` at `±0`), as `mathri_cosf_in`;
+* elsewhere the ends come from the kernel's binary64 value, negated for a negative `x` when the function is odd, as in every binary32 interval version (`trigTailF`; the proof is `Mathri.Sin.trigTail_enclX`, shared with `mathri_sinf_in`).
+
+Their strict axioms `Mathri.TMD.{sin,cos,tan}pif_in_tmd` ([`Mathri/Pi/F32/IN/TMD.lean`](../Mathri/Pi/F32/IN/TMD.lean), `tools/tmd_pif.c FN in`) say that no binary32 lies within the kernel's bound `pifB` of `f(a)`, for `0 < a < 2^24` off those exact points (and `a ≥ 2^-14` for `cospi`), except at 4, 5 and 22 inputs, listed with their ends and taken as exceptions keyed by the word of `|x|`. There `|f(a)| ≥ 2^-148` and the bound is at most `|f(a)|/2` (`pifB_half`), so the kernel's value never rounds to zero: unlike `sinf`, the axioms need no margin of 2<sup>-150</sup>, which `sinpi` and `tanpi` could not afford, since their values reach the subnormals.
+
+## Directed rounding modes
+
+In round-down, round-up and round-toward-zero, `mathri_{sin,cos,tan}pif_cr` and their SPMD versions return the end of `mathri_{sin,cos,tan}pif_in` that the mode selects (`Mathri.Dir32.isRound` off the zeros and poles, see the [README](../README.md#building)); at the zeros and poles both ends are the IEEE word. They run their own program first in round-to-nearest, for its exception flags.
+
 ## Tests
 
-[`tests/exhaustive_pif.c`](../tests/exhaustive_pif.c) checks all 2^32 words against MPFR's `sinpi`, `cospi` and `tanpi`, through the reference table of each function (`tests/reftab.h`). It checks the zeros and poles against the rules above, computed apart from MPFR.
+[`tests/exhaustive_pif.c`](../tests/exhaustive_pif.c) checks all 2^32 words against MPFR's `sinpi`, `cospi` and `tanpi`, through the reference table of each function (`tests/reftab.h`). It checks the zeros and poles against the rules above, computed apart from MPFR ([`tests/pif_ieee.h`](../tests/pif_ieee.h)). `tools/check_c.py` checks `mathri_{sin,cos,tan}pif_in` with [`tests/exhaustive_in.c`](../tests/exhaustive_in.c) and the `cr` functions in the directed modes with [`tests/exhaustive_dir.c`](../tests/exhaustive_dir.c), both against the same tables and those IEEE words.
