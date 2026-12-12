@@ -2,9 +2,10 @@
 The fast path of the correctly rounded binary64 `pow`: `p0`'s core up to `th' + fl'`, then Ziv's
 test with a width that grows with `|th|` (the exponent's error is relative to it).
 
-* `pcFast_spec`: for `-1021 ≤ th ≤ 1023`, with `E = RN(|th|·2^-63 + 2^-62)` (the exponent is within
-  `37·2^-69·|th| + 2^-90` of `y·log2 x`, `Mathri.Pow.pd_t`), when the test passes, the word of `lb`
-  plus `ie·2^52` is `RN(x^y)` (`Mathri.Exp2.cr_scale`).
+* `pcFast_gen`: for `-1021 ≤ th ≤ 1023`, with `E = RN(|th|·2^-63 + 2^-62)`, for `th + tl` within
+  `37·2^-69·|X| + 2^-80` of the exponent `X`, when the test passes, the word of `lb` plus `ie·2^52`
+  is `RN(2^X)` (`Mathri.Exp2.cr_scale`);
+* `pcFast_spec`: so for `pow`'s `th`, `tl` (within `37·2^-69·|th| + 2^-90`, `Mathri.Pow.pd_t`).
 -/
 import Mathri.Pow.F64.CR.Ziv
 import Mathri.F64.Abs
@@ -73,32 +74,21 @@ theorem pcWid_spec {th : Binary64} (fth : Fin64 th) (hth : |val th| ≤ 1024) :
   · linarith only [e2, hb, hη, abs_nonneg (val th)]
 
 set_option maxRecDepth 100000 in
-/-- **The fast path is correctly rounded when its test passes**, for `-1021 ≤ th ≤ 1023`. -/
-theorem pcFast_spec {L : Mathri.Log2.L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
-    (hL : Mathri.Log2.L64Inst L c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
-    {E : E64Words} {c1 c2 c3 c4 : ℚ} (hE : E64Inst E c1 c2 c3 c4) {ax : BitVec 64} {y : Binary64}
-    (hx : Fin64 (ofW64 ax)) (hpos : 0 < val (ofW64 ax)) (fy : Fin64 y) (hy : |val y| ≤ 2 ^ 64)
-    (hlo : -1021 ≤ val (pdTh L ax y)) (hhi : val (pdTh L ax y) ≤ 1023)
-    (heq : val (pcLo E (pdTh L ax y) (pdTl L ax y)) = val (pcHi E (pdTh L ax y) (pdTl L ax y))) :
-    RN64 (ofW64 (pcW E (pdTh L ax y) (pdTl L ax y))) (val (ofW64 ax) ^ val y) := by
-  rw [pd_rpow hpos]
-  have hth : |val (pdTh L ax y)| ≤ 1023 := abs_le.2 ⟨by linarith only [hlo], hhi⟩
-  obtain ⟨fth, hcr⟩ := pd_crude hL hx hpos fy hy
-  obtain ⟨-, ftl, htl, het⟩ := pd_t hL hx hpos fy hy (hth.trans (by norm_num))
-  set X := val y * Real.logb 2 (val (ofW64 ax)) with hXd
-  set th := pdTh L ax y with hthd
-  set tl := pdTl L ax y with htld
-  clear_value X th tl
+/-- **The fast path is correctly rounded when its test passes**, for `-1021 ≤ th ≤ 1023`, on any
+`th`, `tl` within `2^-39` and `37·2^-69·|X| + 2^-80` of the exponent `X`. -/
+theorem pcFast_gen {E : E64Words} {c1 c2 c3 c4 : ℚ} (hE : E64Inst E c1 c2 c3 c4) {th tl : Binary64}
+    {X : ℝ} (fth : Fin64 th) (ftl : Fin64 tl) (hlo : -1021 ≤ val th) (hhi : val th ≤ 1023)
+    (hthX : |X - val th| ≤ 1 / 2 ^ 39) (htl : |val tl| ≤ 4208 / 2 ^ 53)
+    (het : |val th + val tl - X| ≤ 37 / 2 ^ 69 * |X| + 1 / 2 ^ 80)
+    (heq : val (pcLo E th tl) = val (pcHi E th tl)) :
+    RN64 (ofW64 (pcW E th tl)) ((2 : ℝ) ^ X) := by
+  have hth : |val th| ≤ 1023 := abs_le.2 ⟨by linarith only [hlo], hhi⟩
   obtain ⟨ie, hi1, hi2, hsc, fk, ffl, hK, hfl⟩ := pdKer_spec hE fth (by linarith only [hlo])
     (by linarith only [hhi]) ftl (htl.trans (by norm_num))
-  -- `X` next to `th`
-  have hthX : |X - val th| ≤ 1 / 2 ^ 39 := by
-    have : 1 / 2 ^ 50 * |val th| ≤ 1 / 2 ^ 50 * 1023 := mul_le_mul_of_nonneg_left hth (by norm_num)
-    linarith only [hcr, this]
   obtain ⟨hX1, hX2⟩ := abs_le.1 hthX
   have hXa : |X| ≤ 1024 := abs_le.2 ⟨by linarith only [hX1, hlo], by linarith only [hX2, hhi]⟩
   -- the exponent's error `d`
-  set d := 37 / 2 ^ 69 * |X| + 1 / 2 ^ 90 with hdd
+  set d := 37 / 2 ^ 69 * |X| + 1 / 2 ^ 80 with hdd
   have hd1 : d ≤ 1 / 2 ^ 40 := by
     have : 37 / 2 ^ 69 * |X| ≤ 37 / 2 ^ 69 * 1024 := mul_le_mul_of_nonneg_left hXa (by norm_num)
     linarith only [this, hdd]
@@ -130,9 +120,9 @@ theorem pcFast_spec {L : Mathri.Log2.L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c
   have hE1 : 1 / 2 ^ 62 - 1 / 2 ^ 110 ≤ val (pcWid th) := by
     have : 0 ≤ |val th| / 2 ^ 63 * (1 - 1 / 2 ^ 53) := by positivity
     linarith only [hW1, this]
-  have hXth : |X| ≤ |val th| * (1 + 1 / 2 ^ 50) + 1 / 2 ^ 100 := by
+  have hXth : |X| ≤ |val th| + 1 / 2 ^ 39 := by
     have := abs_sub_abs_le_abs_sub X (val th)
-    linarith only [this, hcr]
+    linarith only [this, hthX]
   have hδ : (56 / 2 ^ 69 + 7 / 10 * d) * T ≤ val (pcWid th) * T / 2 := by
     have h1 : 56 / 2 ^ 69 + 7 / 10 * d ≤ val (pcWid th) / 2 := by
       rw [hdd]; linarith only [hW1, hXth, abs_nonneg (val th)]
@@ -151,5 +141,23 @@ theorem pcFast_spec {L : Mathri.Log2.L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c
   have hpos2 : 0 < (2 : ℝ) ^ X := Mathri.Real.two_rpow_pos X
   refine ⟨fun _ => ⟨fr, vr⟩, fun h => absurd h (not_le.2 ?_)⟩
   rw [abs_of_pos hpos2]; linarith only [h2X, hov]
+
+
+set_option maxRecDepth 100000 in
+/-- **The fast path is correctly rounded when its test passes**, for `-1021 ≤ th ≤ 1023`. -/
+theorem pcFast_spec {L : Mathri.Log2.L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+    (hL : Mathri.Log2.L64Inst L c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
+    {E : E64Words} {c1 c2 c3 c4 : ℚ} (hE : E64Inst E c1 c2 c3 c4) {ax : BitVec 64} {y : Binary64}
+    (hx : Fin64 (ofW64 ax)) (hpos : 0 < val (ofW64 ax)) (fy : Fin64 y) (hy : |val y| ≤ 2 ^ 64)
+    (hlo : -1021 ≤ val (pdTh L ax y)) (hhi : val (pdTh L ax y) ≤ 1023)
+    (heq : val (pcLo E (pdTh L ax y) (pdTl L ax y)) = val (pcHi E (pdTh L ax y) (pdTl L ax y))) :
+    RN64 (ofW64 (pcW E (pdTh L ax y) (pdTl L ax y))) (val (ofW64 ax) ^ val y) := by
+  rw [pd_rpow hpos]
+  have hth : |val (pdTh L ax y)| ≤ 1023 := abs_le.2 ⟨by linarith only [hlo], hhi⟩
+  obtain ⟨fth, hcr⟩ := pd_crude hL hx hpos fy hy
+  obtain ⟨-, ftl, htl, het⟩ := pd_t hL hx hpos fy hy (hth.trans (by norm_num))
+  refine pcFast_gen hE fth ftl hlo hhi ?_ (htl.trans (by norm_num)) (het.trans (by norm_num)) heq
+  have : 1 / 2 ^ 50 * |val (pdTh L ax y)| ≤ 1 / 2 ^ 50 * 1023 := mul_le_mul_of_nonneg_left hth (by norm_num)
+  linarith only [hcr, this]
 
 end Mathri.Pow

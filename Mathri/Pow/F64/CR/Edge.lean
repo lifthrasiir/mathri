@@ -57,14 +57,14 @@ theorem pc_one {x y : Binary64} (hx : Fin64 x) (hpos : 0 < val x) (fy : Fin64 y)
   linarith only [this, hov]
 
 /-- `y·log2 x` next to `th`. -/
-theorem pc_X_near {th X : ℝ} (h : |X - th| ≤ 1 / 2 ^ 50 * |th| + 1 / 2 ^ 100) :
-    th - |th| / 2 ^ 50 - 1 / 2 ^ 100 ≤ X ∧ X ≤ th + |th| / 2 ^ 50 + 1 / 2 ^ 100 := by
+theorem pc_X_near {th X : ℝ} (h : |X - th| ≤ 1 / 2 ^ 40 * |th| + 1 / 2 ^ 90) :
+    th - |th| / 2 ^ 40 - 1 / 2 ^ 90 ≤ X ∧ X ≤ th + |th| / 2 ^ 40 + 1 / 2 ^ 90 := by
   obtain ⟨h1, h2⟩ := abs_le.1 h
   constructor <;> linarith only [h1, h2]
 
 set_option maxRecDepth 100000 in
 /-- **`x^y` overflows** from `th ≥ 1025`. -/
-theorem pc_inf {X th : ℝ} (h : |X - th| ≤ 1 / 2 ^ 50 * |th| + 1 / 2 ^ 100) (hth : 1025 ≤ th) :
+theorem pc_inf {X th : ℝ} (h : |X - th| ≤ 1 / 2 ^ 40 * |th| + 1 / 2 ^ 90) (hth : 1025 ≤ th) :
     RN64 (ExecFloat.Binary.ofNatBits 0x7ff0000000000000) ((2 : ℝ) ^ X) := by
   obtain ⟨h1, -⟩ := pc_X_near h
   rw [abs_of_pos (by linarith only [hth])] at h1
@@ -76,7 +76,7 @@ theorem pc_inf {X th : ℝ} (h : |X - th| ≤ 1 / 2 ^ 50 * |th| + 1 / 2 ^ 100) (
 
 set_option maxRecDepth 100000 in
 /-- **`x^y` rounds to `+0`** from `th ≤ -1076`. -/
-theorem pc_zero {X th : ℝ} (h : |X - th| ≤ 1 / 2 ^ 50 * |th| + 1 / 2 ^ 100) (hth : th ≤ -1076) :
+theorem pc_zero {X th : ℝ} (h : |X - th| ≤ 1 / 2 ^ 40 * |th| + 1 / 2 ^ 90) (hth : th ≤ -1076) :
     RN64 (ExecFloat.Binary.ofNatBits 0) ((2 : ℝ) ^ X) := by
   obtain ⟨-, h2⟩ := pc_X_near h
   rw [abs_of_neg (by linarith only [hth])] at h2

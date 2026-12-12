@@ -5,8 +5,10 @@ where it does not fail (`PcAcOK`) on `953 ≤ be(y) ≤ 1086` and `|y·log2 x| �
 
 * `be(y) < 953`: `1` (`pc_one`);
 * `th ≥ 1025`: `+∞`, `th ≤ -1076`: `+0` (`pc_inf`, `pc_zero`);
-* `-1021 < th < 1023` and Ziv's bounds agree: the fast word (`pcFast_spec`);
+* `-1021 < th < 1023` and Ziv's bounds agree: the fast word (`pcFast_gen`);
 * otherwise the accurate path.
+
+The part from `th`, `tl` on (`pcBody_cr`) takes any `th`, `tl` near the exponent: `pown`'s too.
 -/
 import Mathri.Pow.F64.CR.Fn
 import Mathri.Pow.F64.CR.Fast
@@ -30,6 +32,12 @@ theorem pcConst_spec : (Fin64 (d64 w1025) ∧ val (d64 w1025) = 1025) ∧
   exact ⟨⟨h1.1, by rw [h1.2]; norm_num⟩, ⟨h2.1, by rw [h2.2]; norm_num⟩,
     ⟨h3.1, by rw [h3.2]; norm_num⟩, ⟨h4.1, by rw [h4.2]; norm_num⟩⟩
 
+/-- `pow`'s crude bound on the exponent implies the edges' bound. -/
+theorem pc_weak {X th : ℝ} (h : |X - th| ≤ 1 / 2 ^ 50 * |th| + 1 / 2 ^ 100) :
+    |X - th| ≤ 1 / 2 ^ 40 * |th| + 1 / 2 ^ 90 := by
+  have : 1 / 2 ^ 50 * |th| ≤ 1 / 2 ^ 40 * |th| := mul_le_mul_of_nonneg_right (by norm_num) (abs_nonneg _)
+  linarith only [h, this]
+
 /-- A word below `2^64` in magnitude has `be ≤ 1086`. -/
 theorem be_le_1086 {n : ℕ} (h : n % 2 ^ 63 < 0x43f0000000000000) : n / 2 ^ 52 % 2048 ≤ 1086 := by
   have e : n % 2 ^ 63 = n % 2 ^ 52 + 2 ^ 52 * (n / 2 ^ 52 % 2048) := by
@@ -52,6 +60,73 @@ def PcAcOK (acW : BitVec 64 → Binary64 → BitVec 64) (acF : BitVec 64 → Bin
     ExecFloat.Binary.toNatBits y / 2 ^ 52 % 2048 ≤ 1086 →
     |val y * Real.logb 2 (val (ofW64 ax))| ≤ 1100 → acF ax y = false →
     RN64 (ofW64 (acW ax y)) (val (ofW64 ax) ^ val y)
+
+set_option maxRecDepth 100000 in
+/-- **The core rounds to nearest from `th`, `tl` on**, unless it fails: for `th` within
+`2^-40·|th| + 2^-90` of the exponent `X`, and where `|th| ≤ 1023`, `tl` with the fast path's bounds;
+for an accurate path that rounds `2^X` where it does not fail, on `-1076 < th < 1025`. -/
+theorem pcBody_cr {E : E64Words} {c1 c2 c3 c4 : ℚ} (hE : E64Inst E c1 c2 c3 c4) {th tl : Binary64}
+    {X : ℝ} {acW : BitVec 64} {acF : Bool} (fth : Fin64 th)
+    (hcr : |X - val th| ≤ 1 / 2 ^ 40 * |val th| + 1 / 2 ^ 90)
+    (ht : |val th| ≤ 1023 → Fin64 tl ∧ |val tl| ≤ 4208 / 2 ^ 53 ∧
+      |val th + val tl - X| ≤ 37 / 2 ^ 69 * |X| + 1 / 2 ^ 80)
+    (hacc : -1076 < val th → val th < 1025 → acF = false → RN64 (ofW64 acW) ((2 : ℝ) ^ X))
+    (hf : pcBodyFails E acF th tl = false) :
+    RN64 (ofW64 (pcBodyW E acW th tl)) ((2 : ℝ) ^ X) := by
+  obtain ⟨⟨fa, va⟩, ⟨fb, vb⟩, ⟨fc, vc⟩, ⟨fd, vd⟩⟩ := pcConst_spec
+  unfold pcBodyW
+  unfold pcBodyFails at hf
+  by_cases c1 : val th < 1025
+  · have e1 := (lt_dec fth fa).2 (by rw [va]; exact c1)
+    rw [ite_eq_left e1] at hf ⊢
+    by_cases c2 : -1076 < val th
+    · have e2 := (lt_dec fb fth).2 (by rw [vb]; exact c2)
+      rw [ite_eq_left e2] at hf ⊢
+      by_cases c3 : -1021 < val th
+      · have e3 := (lt_dec fc fth).2 (by rw [vc]; exact c3)
+        rw [ite_eq_left e3] at hf ⊢
+        by_cases c4 : val th < 1023
+        · have e4 := (lt_dec fth fd).2 (by rw [vd]; exact c4)
+          rw [ite_eq_left e4] at hf ⊢
+          by_cases c5 : decide (word64 (pcLo E th tl) = word64 (pcHi E th tl)) = true
+          · rw [ite_eq_left c5]
+            have hw := of_decide_eq_true c5
+            have heq : pcLo E th tl = pcHi E th tl := by
+              rw [← ofW64_word64 (pcLo E _ _), hw, ofW64_word64]
+            have hth : |val th| ≤ 1023 := abs_le.2 ⟨by linarith only [c3], c4.le⟩
+            obtain ⟨ftl, htl, het⟩ := ht hth
+            have hX : |X| ≤ 1024 := by
+              have h1 : 1 / 2 ^ 40 * |val th| ≤ 1 / 2 ^ 40 * 1023 :=
+                mul_le_mul_of_nonneg_left hth (by norm_num)
+              have := abs_sub_abs_le_abs_sub X (val th)
+              linarith only [this, hcr, h1, hth]
+            have hthX : |X - val th| ≤ 1 / 2 ^ 39 := by
+              have h1 : 37 / 2 ^ 69 * |X| ≤ 37 / 2 ^ 69 * 1024 := mul_le_mul_of_nonneg_left hX (by norm_num)
+              have h2 : |X - val th| ≤ |val tl| + |val th + val tl - X| := by
+                have := abs_add_le (val tl) (-(val th + val tl - X))
+                rw [abs_neg] at this
+                have e : val tl + -(val th + val tl - X) = X - val th := by ring
+                rwa [e] at this
+              linarith only [h1, h2, htl, het]
+            exact pcFast_gen hE fth ftl c3.le c4.le hthX htl het (by rw [heq])
+          · rw [ite_eq_right c5] at hf ⊢
+            exact hacc c2 c1 hf
+        · have e4 : ¬ decide (th < d64 w1023) = true :=
+            fun h => c4 (by have := (lt_dec fth fd).1 h; rwa [vd] at this)
+          rw [ite_eq_right e4] at hf ⊢
+          exact hacc c2 c1 hf
+      · have e3 : ¬ decide (d64 wM1021 < th) = true :=
+          fun h => c3 (by have := (lt_dec fc fth).1 h; rwa [vc] at this)
+        rw [ite_eq_right e3] at hf ⊢
+        exact hacc c2 c1 hf
+    · have e2 : ¬ decide (d64 wM1076 < th) = true :=
+        fun h => c2 (by have := (lt_dec fb fth).1 h; rwa [vb] at this)
+      rw [ite_eq_right e2]
+      exact pc_zero hcr (by linarith only [not_lt.1 c2])
+  · have e1 : ¬ decide (th < d64 w1025) = true :=
+      fun h => c1 (by have := (lt_dec fth fa).1 h; rwa [va] at this)
+    rw [ite_eq_right e1]
+    exact pc_inf hcr (not_lt.1 c1)
 
 set_option maxRecDepth 100000 in
 /-- **The core rounds to nearest** on `|y| < 2^64`, unless it fails. -/
@@ -78,55 +153,14 @@ theorem pcCoreW_cr {L : Mathri.Log2.L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8
     have h2 : wordAbs 0x43f0000000000000 = 2 ^ 64 := by unfold wordAbs; norm_num
     rw [h2] at h1; exact h1.le
   obtain ⟨fth, hcr⟩ := pd_crude hL hx hpos fy hy
-  obtain ⟨⟨fa, va⟩, ⟨fb, vb⟩, ⟨fc, vc⟩, ⟨fd, vd⟩⟩ := pcConst_spec
-  have hacc : -1076 < val (pdTh L ax y) → val (pdTh L ax y) < 1025 →
-      acF ax y = false →
-      RN64 (ofW64 (acW ax y)) (val (ofW64 ax) ^ val y) := by
-    intro h1 h2 hF
+  rw [pd_rpow hpos]
+  refine pcBody_cr hE fth (pc_weak hcr) (fun hth => ?_) (fun h1 h2 hF => ?_) hf
+  · obtain ⟨-, ftl, htl, het⟩ := pd_t hL hx hpos fy hy (hth.trans (by norm_num))
+    exact ⟨ftl, htl.trans (by norm_num), het.trans (by norm_num)⟩
+  · rw [← pd_rpow hpos]
     refine hAc ax y hx hpos fy hbe1 hbe2 ?_ hF
     have h3 : |val (pdTh L ax y)| ≤ 1076 := abs_le.2 ⟨by linarith only [h1], by linarith only [h2]⟩
     obtain ⟨h4, h5⟩ := abs_le.1 hcr
     rw [abs_le]; constructor <;> linarith only [h1, h2, h3, h4, h5]
-  unfold pcBodyW
-  unfold pcBodyFails at hf
-  by_cases c1 : val (pdTh L ax y) < 1025
-  · have e1 := (lt_dec fth fa).2 (by rw [va]; exact c1)
-    rw [ite_eq_left e1] at hf ⊢
-    by_cases c2 : -1076 < val (pdTh L ax y)
-    · have e2 := (lt_dec fb fth).2 (by rw [vb]; exact c2)
-      rw [ite_eq_left e2] at hf ⊢
-      by_cases c3 : -1021 < val (pdTh L ax y)
-      · have e3 := (lt_dec fc fth).2 (by rw [vc]; exact c3)
-        rw [ite_eq_left e3] at hf ⊢
-        by_cases c4 : val (pdTh L ax y) < 1023
-        · have e4 := (lt_dec fth fd).2 (by rw [vd]; exact c4)
-          rw [ite_eq_left e4] at hf ⊢
-          by_cases c5 : decide (word64 (pcLo E (pdTh L ax y) (pdTl L ax y)) =
-              word64 (pcHi E (pdTh L ax y) (pdTl L ax y))) = true
-          · rw [ite_eq_left c5]
-            have hw := of_decide_eq_true c5
-            have heq : pcLo E (pdTh L ax y) (pdTl L ax y) = pcHi E (pdTh L ax y) (pdTl L ax y) := by
-              rw [← ofW64_word64 (pcLo E _ _), hw, ofW64_word64]
-            exact pcFast_spec hL hE hx hpos fy hy c3.le c4.le (by rw [heq])
-          · rw [ite_eq_right c5] at hf ⊢
-            exact hacc c2 c1 hf
-        · have e4 : ¬ decide (pdTh L ax y < d64 w1023) = true :=
-            fun h => c4 (by have := (lt_dec fth fd).1 h; rwa [vd] at this)
-          rw [ite_eq_right e4] at hf ⊢
-          exact hacc c2 c1 hf
-      · have e3 : ¬ decide (d64 wM1021 < pdTh L ax y) = true :=
-          fun h => c3 (by have := (lt_dec fc fth).1 h; rwa [vc] at this)
-        rw [ite_eq_right e3] at hf ⊢
-        exact hacc c2 c1 hf
-    · have e2 : ¬ decide (d64 wM1076 < pdTh L ax y) = true :=
-        fun h => c2 (by have := (lt_dec fb fth).1 h; rwa [vb] at this)
-      rw [ite_eq_right e2]
-      rw [pd_rpow hpos]
-      exact pc_zero hcr (by linarith only [not_lt.1 c2])
-  · have e1 : ¬ decide (pdTh L ax y < d64 w1025) = true :=
-      fun h => c1 (by have := (lt_dec fth fa).1 h; rwa [va] at this)
-    rw [ite_eq_right e1]
-    rw [pd_rpow hpos]
-    exact pc_inf hcr (not_lt.1 c1)
 
 end Mathri.Pow
