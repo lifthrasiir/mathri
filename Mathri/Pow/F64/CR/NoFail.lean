@@ -13,6 +13,8 @@ namespace Mathri.Pow
 
 open Mathri.F64 Mathri.Exp2 Mathri.Log2 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
+variable {nf : Bool}
+
 set_option exponentiation.threshold 2000
 
 /-- What the core needs of the accurate path for no run to fail: it does not fail on its domain. -/
@@ -29,7 +31,7 @@ theorem pcCore_nf {L : Mathri.Log2.L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 
     {acF : BitVec 64 → Binary64 → Bool} (hAc : PcAcNF acF) {ax : BitVec 64} {y : Binary64}
     (hx : Fin64 (ofW64 ax)) (hpos : 0 < val (ofW64 ax)) (fy : Fin64 y)
     (hyw : ExecFloat.Binary.toNatBits y % 2 ^ 63 < 0x43f0000000000000) :
-    pcCoreFails L E acF ax y = false := by
+    pcCoreFails nf L E acF ax y = false := by
   unfold pcCoreFails
   by_cases ht : pcTiny y = true
   · rw [ite_eq_left ht]
@@ -44,13 +46,13 @@ theorem pcCore_nf {L : Mathri.Log2.L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 
   obtain ⟨fth, hcr⟩ := pd_crude hL hx hpos fy hy
   obtain ⟨⟨fa, va⟩, ⟨fb, vb⟩, -, -⟩ := pcConst_spec
   unfold pcBodyFails
-  by_cases c1 : val (pdTh L ax y) < 1025
+  by_cases c1 : val (pdTh nf L ax y) < 1025
   · rw [ite_eq_left ((lt_dec fth fa).2 (by rw [va]; exact c1))]
-    by_cases c2 : -1076 < val (pdTh L ax y)
+    by_cases c2 : -1076 < val (pdTh nf L ax y)
     · rw [ite_eq_left ((lt_dec fb fth).2 (by rw [vb]; exact c2))]
       have hF : acF ax y = false := by
         refine hAc ax y hx hpos fy hbe1 hbe2 ?_
-        have h3 : |val (pdTh L ax y)| ≤ 1076 :=
+        have h3 : |val (pdTh nf L ax y)| ≤ 1076 :=
           abs_le.2 ⟨by linarith only [c2], by linarith only [c1]⟩
         obtain ⟨h4, h5⟩ := abs_le.1 hcr
         rw [abs_le]; constructor <;> linarith only [c1, c2, h3, h4, h5]
@@ -63,7 +65,7 @@ theorem pcMag_nf {L : Mathri.Log2.L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c
     (hL : Mathri.Log2.L64Inst L c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) (E : E64Words)
     {acF : BitVec 64 → Binary64 → Bool} (hAc : PcAcNF acF) {ax : BitVec 64} {y : Binary64}
     (hx : Fin64 (ofW64 ax)) (hpos : 0 < val (ofW64 ax)) (fy : Fin64 y) :
-    pcMagFails L E acF ax y = false := by
+    pcMagFails nf L E acF ax y = false := by
   unfold pcMagFails
   by_cases hs : (word64 y &&& 0x7fffffffffffffff#64).toNat < wBig64.toNat
   · rw [ite_eq_left (decide_eq_true hs)]
@@ -149,7 +151,7 @@ theorem powCR_noFail {L : Mathri.Log2.L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 
     {DL : Mathri.Log2.L64AccData} (hDL : Mathri.Log2.L64AccOK L DL = true) {D : PAccData}
     (hD : PAccOK D) (hRn : D.Rn = DL.Rn) (hLin : paLinOK D = true) (name : String)
     (x y : Binary64) :
-    (powIR (fun ax y => pcCallIR name (paAccIR D [.u64, .u64, .u64]) pxIR L E ax y)).failsP
+    (powIR (fun ax y => pcCallIR nf name (paAccIR D [.u64, .u64, .u64]) pxIR L E ax y)).failsP
       (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil)) = false := by
   rw [powIR_fails (pcCallIR_fok name (paAccIR_nf D) _ L E)]
   exact powGF_nf (fun ax y hx hpos fy => pcMag_nf hI E

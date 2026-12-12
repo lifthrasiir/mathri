@@ -15,6 +15,8 @@ namespace Mathri.Pow
 
 open Mathri.F64 Mathri.Sin Mathri.Exp2 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
+variable {nf : Bool}
+
 set_option exponentiation.threshold 2000
 
 /-! ## Words -/
@@ -101,7 +103,7 @@ set_option maxRecDepth 100000 in
 theorem pd_main {E : E64Words} {c1 c2 c3 c4 : ℚ} (hE : E64Inst E c1 c2 c3 c4) {th tl : Binary64}
     (fth : Fin64 th) (ftl : Fin64 tl) (hlo : -1075 < val th) (hhi : val th < 1024 + 1 / 2 ^ 40)
     (htl : |val tl| ≤ 1 / 2 ^ 40) {X : ℝ} (hX : |val th + val tl - X| ≤ 39850 / 2 ^ 69) :
-    Close64 (pdScale E th tl) ((2 : ℝ) ^ X) 0 := by
+    Close64 (pdScale nf E th tl) ((2 : ℝ) ^ X) 0 := by
   obtain ⟨ie, h1, h2, hsc, fth', ffl', hK, -⟩ := pdKer_spec hE fth hlo (by linarith only [hhi])
     ftl htl
   have hA := pd_comp rfl rfl hK hX
@@ -112,15 +114,15 @@ theorem pd_main {E : E64Words} {c1 c2 c3 c4 : ℚ} (hE : E64Inst E c1 c2 c3 c4) 
   obtain ⟨hT1, hT2, hXT⟩ := e64T hi1 hi2
   set T := (2 : ℝ) ^ (X - ie) with hTd
   obtain ⟨fY, vY, hv1, hv2, -, -, hf⟩ := e64Y hT1 hT2 (ε := 7 / 2 ^ 57) (by norm_num) le_rfl fth' ffl' hA
-  set A := val (e64Ker E th).1 + val (pdFl E th tl) with hAd
-  have hY1 : 1 / 2 ≤ val ((e64Ker E th).1 + pdFl E th tl) := by
+  set A := val (pdEK nf E th).1 + val (pdFl nf E th tl) with hAd
+  have hY1 : 1 / 2 ≤ val ((pdEK nf E th).1 + pdFl nf E th tl) := by
     rw [vY]
     have := roundAt_ge_pow' (w := A) (j := -1) (by norm_num) (by
       have : T * (1 - 7 / 2 ^ 57) ≥ 1 / 2 * (1 - 7 / 2 ^ 57) := by
         have := mul_le_mul_of_nonneg_right hT1 (by norm_num : (0 : ℝ) ≤ 1 - 7 / 2 ^ 57); linarith only [this]
       norm_num at this ⊢; linarith only [this, hv1])
     norm_num at this ⊢; exact this
-  have hY2 : val ((e64Ker E th).1 + pdFl E th tl) < 2 := by
+  have hY2 : val ((pdEK nf E th).1 + pdFl nf E th tl) < 2 := by
     rw [vY]
     have hAg : A ≤ 2 - 1 / 2 ^ 17 := by
       have := mul_le_mul_of_nonneg_right hT2 (by norm_num : (0 : ℝ) ≤ 1 + 7 / 2 ^ 57)
@@ -128,7 +130,7 @@ theorem pd_main {E : E64Words} {c1 c2 c3 c4 : ℚ} (hE : E64Inst E c1 c2 c3 c4) 
     have := Model.roundAt_mono fmt hAg
     rw [roundAt_of_onGrid onGrid_two_sub] at this
     linarith only [this]
-  have hYT1 : 1 ≤ T → 1 ≤ val ((e64Ker E th).1 + pdFl E th tl) := by
+  have hYT1 : 1 ≤ T → 1 ≤ val ((pdEK nf E th).1 + pdFl nf E th tl) := by
     intro hT
     rw [vY]
     have := roundAt_ge_pow' (w := A) (j := 0) (by norm_num) (by
@@ -136,7 +138,7 @@ theorem pd_main {E : E64Words} {c1 c2 c3 c4 : ℚ} (hE : E64Inst E c1 c2 c3 c4) 
         have := mul_le_mul_of_nonneg_right hT (by norm_num : (0 : ℝ) ≤ 1 - 7 / 2 ^ 57); linarith only [this]
       norm_num at this ⊢; linarith only [this, hv1])
     norm_num at this ⊢; exact this
-  have hYT : |val ((e64Ker E th).1 + pdFl E th tl) - T| ≤ ulp T := by rw [vY]; exact hf
+  have hYT : |val ((pdEK nf E th).1 + pdFl nf E th tl) - T| ≤ ulp T := by rw [vY]; exact hf
   rw [hXT]
   obtain ⟨fa, va⟩ := wM1020_spec
   obtain ⟨fb, vb⟩ := w1022_spec
@@ -184,7 +186,7 @@ theorem pdMag_spec {L : Mathri.Log2.L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8
     (hL : Mathri.Log2.L64Inst L c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
     {E : E64Words} {c1 c2 c3 c4 : ℚ} (hE : E64Inst E c1 c2 c3 c4) {ax : BitVec 64} {y : Binary64}
     (hx : Fin64 (ofW64 ax)) (hpos : 0 < val (ofW64 ax)) (fy : Fin64 y) (hy : |val y| ≤ 2 ^ 64) :
-    Close64 (pdMag L E ax y) (val (ofW64 ax) ^ val y) 0 := by
+    Close64 (pdMag nf L E ax y) (val (ofW64 ax) ^ val y) 0 := by
   rw [pd_rpow hpos]
   obtain ⟨fth, hcr⟩ := pd_crude hL hx hpos fy hy
   set X := val y * Real.logb 2 (val (ofW64 ax)) with hXd
@@ -192,23 +194,23 @@ theorem pdMag_spec {L : Mathri.Log2.L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8
   obtain ⟨fd, vd⟩ := wM1075_spec
   have hr0 := Mathri.Real.two_rpow_pos X
   unfold pdMag
-  by_cases c1 : val (pdTh L ax y) < 1024 + 1 / 2 ^ 41
+  by_cases c1 : val (pdTh nf L ax y) < 1024 + 1 / 2 ^ 41
   · rw [ite_eq_left ((lt_dec fth fc).2 (by rw [vc]; exact c1))]
-    by_cases c2 : -1075 < val (pdTh L ax y)
+    by_cases c2 : -1075 < val (pdTh nf L ax y)
     · rw [ite_eq_left ((lt_dec fd fth).2 (by rw [vd]; exact c2))]
       obtain ⟨-, ftl, htl, het⟩ := pd_t hL hx hpos fy hy (by rw [abs_le]; constructor <;> linarith only [c1, c2])
       rw [← hXd] at het
       have hXb : |X| ≤ 1077 := by
-        have := abs_le_of_sub (show |X - (val (pdTh L ax y) + val (pdTl L ax y))| ≤
+        have := abs_le_of_sub (show |X - (val (pdTh nf L ax y) + val (pdTl nf L ax y))| ≤
           37 / 2 ^ 69 * |X| + 1 / 2 ^ 90 by rwa [abs_sub_comm])
-        have h2 : |val (pdTh L ax y) + val (pdTl L ax y)| ≤ 1076 := by
+        have h2 : |val (pdTh nf L ax y) + val (pdTl nf L ax y)| ≤ 1076 := by
           rw [abs_le]; obtain ⟨a, b⟩ := abs_le.1 htl; constructor <;> linarith only [a, b, c1, c2]
         linarith only [this, h2]
       exact pd_main hE fth ftl c2 (by linarith only [c1]) (htl.trans (by norm_num)) (het.trans (by linarith only [hXb]))
     · rw [ite_eq_right (fun h => c2 (by have := (lt_dec fd fth).1 h; rwa [vd] at this))]
       -- `X < -1074`
       have hX : X ≤ -1074 := by
-        have h1 : |val (pdTh L ax y)| = -val (pdTh L ax y) := abs_of_neg (by linarith only [c2])
+        have h1 : |val (pdTh nf L ax y)| = -val (pdTh nf L ax y) := abs_of_neg (by linarith only [c2])
         rw [h1] at hcr
         have := (abs_le.1 hcr).2
         linarith only [this, c2]
@@ -220,8 +222,8 @@ theorem pdMag_spec {L : Mathri.Log2.L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8
     push Not at c1
     -- `X ≥ 1024`
     have hX : 1024 ≤ X := by
-      by_cases c3 : 1025 ≤ val (pdTh L ax y)
-      · have h1 : |val (pdTh L ax y)| = val (pdTh L ax y) := abs_of_pos (by linarith only [c3])
+      by_cases c3 : 1025 ≤ val (pdTh nf L ax y)
+      · have h1 : |val (pdTh nf L ax y)| = val (pdTh nf L ax y) := abs_of_pos (by linarith only [c3])
         rw [h1] at hcr
         have := (abs_le.1 hcr).1
         linarith only [this, c3]
@@ -229,9 +231,9 @@ theorem pdMag_spec {L : Mathri.Log2.L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8
         obtain ⟨-, -, htl, het⟩ := pd_t hL hx hpos fy hy (by rw [abs_le]; constructor <;> linarith only [c1, c3])
         rw [← hXd] at het
         have hXb : |X| ≤ 1026 := by
-          have := abs_le_of_sub (show |X - (val (pdTh L ax y) + val (pdTl L ax y))| ≤
+          have := abs_le_of_sub (show |X - (val (pdTh nf L ax y) + val (pdTl nf L ax y))| ≤
             37 / 2 ^ 69 * |X| + 1 / 2 ^ 90 by rwa [abs_sub_comm])
-          have h2 : |val (pdTh L ax y) + val (pdTl L ax y)| ≤ 1025.5 := by
+          have h2 : |val (pdTh nf L ax y) + val (pdTl nf L ax y)| ≤ 1025.5 := by
             rw [abs_le]; obtain ⟨a, b⟩ := abs_le.1 htl; constructor <;> linarith only [a, b, c1, c3]
           linarith only [this, h2]
         obtain ⟨a, -⟩ := abs_le.1 htl

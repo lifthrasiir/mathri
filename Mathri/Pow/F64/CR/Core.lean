@@ -18,6 +18,8 @@ namespace Mathri.Pow
 
 open Mathri.F64 Mathri.Exp2 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
+variable {nf : Bool}
+
 set_option exponentiation.threshold 2000
 
 set_option maxRecDepth 100000 in
@@ -71,8 +73,8 @@ theorem pcBody_cr {E : E64Words} {c1 c2 c3 c4 : ℚ} (hE : E64Inst E c1 c2 c3 c4
     (ht : |val th| ≤ 1023 → Fin64 tl ∧ |val tl| ≤ 4208 / 2 ^ 53 ∧
       |val th + val tl - X| ≤ 37 / 2 ^ 69 * |X| + 1 / 2 ^ 80)
     (hacc : -1076 < val th → val th < 1025 → acF = false → RN64 (ofW64 acW) ((2 : ℝ) ^ X))
-    (hf : pcBodyFails E acF th tl = false) :
-    RN64 (ofW64 (pcBodyW E acW th tl)) ((2 : ℝ) ^ X) := by
+    (hf : pcBodyFails nf E acF th tl = false) :
+    RN64 (ofW64 (pcBodyW nf E acW th tl)) ((2 : ℝ) ^ X) := by
   obtain ⟨⟨fa, va⟩, ⟨fb, vb⟩, ⟨fc, vc⟩, ⟨fd, vd⟩⟩ := pcConst_spec
   unfold pcBodyW
   unfold pcBodyFails at hf
@@ -88,11 +90,11 @@ theorem pcBody_cr {E : E64Words} {c1 c2 c3 c4 : ℚ} (hE : E64Inst E c1 c2 c3 c4
         by_cases c4 : val th < 1023
         · have e4 := (lt_dec fth fd).2 (by rw [vd]; exact c4)
           rw [ite_eq_left e4] at hf ⊢
-          by_cases c5 : decide (word64 (pcLo E th tl) = word64 (pcHi E th tl)) = true
+          by_cases c5 : decide (word64 (pcLo nf E th tl) = word64 (pcHi nf E th tl)) = true
           · rw [ite_eq_left c5]
             have hw := of_decide_eq_true c5
-            have heq : pcLo E th tl = pcHi E th tl := by
-              rw [← ofW64_word64 (pcLo E _ _), hw, ofW64_word64]
+            have heq : pcLo nf E th tl = pcHi nf E th tl := by
+              rw [← ofW64_word64 (pcLo nf E _ _), hw, ofW64_word64]
             have hth : |val th| ≤ 1023 := abs_le.2 ⟨by linarith only [c3], c4.le⟩
             obtain ⟨ftl, htl, het⟩ := ht hth
             have hX : |X| ≤ 1024 := by
@@ -137,8 +139,8 @@ theorem pcCoreW_cr {L : Mathri.Log2.L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8
     (hAc : PcAcOK acW acF) {ax : BitVec 64} {y : Binary64}
     (hx : Fin64 (ofW64 ax)) (hpos : 0 < val (ofW64 ax)) (fy : Fin64 y)
     (hyw : ExecFloat.Binary.toNatBits y % 2 ^ 63 < 0x43f0000000000000)
-    (hf : pcCoreFails L E acF ax y = false) :
-    RN64 (ofW64 (pcCoreW L E acW ax y)) (val (ofW64 ax) ^ val y) := by
+    (hf : pcCoreFails nf L E acF ax y = false) :
+    RN64 (ofW64 (pcCoreW nf L E acW ax y)) (val (ofW64 ax) ^ val y) := by
   unfold pcCoreW
   unfold pcCoreFails at hf
   by_cases ht : pcTiny y = true
@@ -159,7 +161,7 @@ theorem pcCoreW_cr {L : Mathri.Log2.L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8
     exact ⟨ftl, htl.trans (by norm_num), het.trans (by norm_num)⟩
   · rw [← pd_rpow hpos]
     refine hAc ax y hx hpos fy hbe1 hbe2 ?_ hF
-    have h3 : |val (pdTh L ax y)| ≤ 1076 := abs_le.2 ⟨by linarith only [h1], by linarith only [h2]⟩
+    have h3 : |val (pdTh nf L ax y)| ≤ 1076 := abs_le.2 ⟨by linarith only [h1], by linarith only [h2]⟩
     obtain ⟨h4, h5⟩ := abs_le.1 hcr
     rw [abs_le]; constructor <;> linarith only [h1, h2, h3, h4, h5]
 

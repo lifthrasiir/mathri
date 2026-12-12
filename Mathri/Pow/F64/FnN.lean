@@ -13,13 +13,15 @@ open Mathri.IR Mathri.F64 FloatLib.Floats
 open Mathri.Exp2 (E64Words e64Ker d64 wM64 e64KerIR e64KerIR_eval)
 open Mathri.Log2 (L64Words l64Ker l64Pre l64KerIR l64KerIR_eval wMinN w1076 w1024 w2p52)
 
+variable {nf : Bool}
+
 /-! ## The models -/
 
 /-- `pnMag` on words, step by step as its program (`pnMagIR`). -/
-def pnMagWord (L : L64Words) (E : E64Words) (ax n : BitVec 64) : BitVec 64 :=
+def pnMagWord (nf : Bool) (L : L64Words) (E : E64Words) (ax n : BitVec 64) : BitVec 64 :=
   let a := if decide (ax.toNat < wMinN.toNat) then d64 w1076 else d64 w1024
   let x' := if decide (ax.toNat < wMinN.toNat) then ofW64 ax * d64 w2p52 else ofW64 ax
-  let r := l64Ker L x' a
+  let r := pdLK nf L x' a
   let hn := r.1 + r.2
   let ln := (r.1 - hn) + r.2
   let nh := cvt64F n
@@ -27,11 +29,11 @@ def pnMagWord (L : L64Words) (E : E64Words) (ax n : BitVec 64) : BitVec 64 :=
   let th0 := nh * hn
   let c := nl * hn
   let th := th0 + c
-  let tl := (ExecFloat.Binary.fma nh hn (-th0) + nh * ln) + ((th0 - th) + c)
+  let tl := (pdTP nf nh hn th0 + nh * ln) + ((th0 - th) + c)
   if decide (th < d64 w1024q) then
     (if decide (d64 wM1075 < th) then
-      let k := e64Ker E th
-      let fl' := ExecFloat.Binary.fma (k.1 + k.2.1) (tl * d64 E.wC1) k.2.1
+      let k := pdEK nf E th
+      let fl' := pdMA nf (k.1 + k.2.1) (tl * d64 E.wC1) k.2.1
       let W := word64 (k.1 + fl') + ((k.2.2 >>> 12) <<< 52)
       if decide (th < d64 wM1020) then word64 (ofW64 (W + 0x0400000000000000#64) * d64 wM64)
       else if decide (th < d64 w1022) then W
@@ -41,8 +43,8 @@ def pnMagWord (L : L64Words) (E : E64Words) (ax n : BitVec 64) : BitVec 64 :=
 
 /-- **The core's word**: `|x|^n` for the magnitude word `ax` of a finite nonzero `x`, below `2^63`
 (the mask clears the sign of a zero the scaling may round to). -/
-def pnMagW (L : L64Words) (E : E64Words) (ax n : BitVec 64) : BitVec 64 :=
-  pnMagWord L E ax n &&& 0x7fffffffffffffff#64
+def pnMagW (nf : Bool) (L : L64Words) (E : E64Words) (ax n : BitVec 64) : BitVec 64 :=
+  pnMagWord nf L E ax n &&& 0x7fffffffffffffff#64
 
 /-- `pown(x, n)` around the core `mag ax n`. -/
 def pownG (mag : BitVec 64 → BitVec 64 → BitVec 64) (x : Binary64) (n : BitVec 64) : Binary64 :=
@@ -65,13 +67,13 @@ def pownG (mag : BitVec 64 → BitVec 64 → BitVec 64) (x : Binary64) (n : BitV
 /-! ## The programs -/
 
 /-- The core, context `[n, ax]`. -/
-def pnMagIR (L : L64Words) (E : E64Words) : Exp [.u64, .u64] .u64 :=
+def pnMagIR (nf : Bool) (L : L64Words) (E : E64Words) : Exp [.u64, .u64] .u64 :=
   -- a: [n, ax]
   .let_ (.ite (.ult (v# 1) (.word wMinN)) (.f64 w1076) (.f64 w1024))
   -- x': [a, n, ax]
   (.let_ (.ite (.ult (v# 2) (.word wMinN)) (.mul64 (.ofBits64 (v# 2)) (.f64 w2p52)) (.ofBits64 (v# 2)))
   -- [x', a, n, ax]
-  (.unpack (l64KerIR L)
+  (.unpack (pdLKIR nf L)
   -- hn: [l, h, x', a, n, ax]
   (.let_ (.add64 (v# 1) (v# 0))
   -- ln: [hn, l, h, x', a, n, ax]
@@ -98,16 +100,16 @@ def pnMagIR (L : L64Words) (E : E64Words) : Exp [.u64, .u64] .u64 :=
   -- th: [c, th0, nl, be, u, nh, ln, hn, …]
   (.let_ (.add64 (v# 1) (v# 0))
   -- tl: [th, c, th0, nl, be, u, nh, ln, hn, …]
-  (.let_ (.add64 (.add64 (.fma64 (v# 6) (v# 8) (.neg64 (v# 2))) (.mul64 (v# 6) (v# 7)))
+  (.let_ (.add64 (.add64 (pdTPIR nf (v# 6) (v# 8) (v# 2)) (.mul64 (v# 6) (v# 7)))
     (.add64 (.sub64 (v# 2) (v# 0)) (v# 1)))
   -- [tl, th, …]
   (.ite (.lt64 (v# 1) (.f64 w1024q))
     (.ite (.lt64 (.f64 wM1075) (v# 1))
       -- [th, tl, th, …], then the kernel: [sb, fl, th', th, tl, th, …]
       (.let_ (v# 1)
-      (.unpack (e64KerIR E)
+      (.unpack (pdEKIR nf E)
       -- fl': [sb, fl, th', th, tl, …]
-      (.let_ (.fma64 (.add64 (v# 2) (v# 1)) (.mul64 (v# 4) (.f64 E.wC1)) (v# 1))
+      (.let_ (pdMAIR nf (.add64 (v# 2) (v# 1)) (.mul64 (v# 4) (.f64 E.wC1)) (v# 1))
       -- W: [fl', sb, fl, th', th, tl, …]
       (.let_ (.iadd (.bits64 (.add64 (v# 3) (v# 0))) (.shl (.shr (v# 1) 12) 52))
       -- [W, fl', sb, fl, th', th, tl, …]
@@ -123,13 +125,13 @@ def pnMagIR (L : L64Words) (E : E64Words) : Exp [.u64, .u64] .u64 :=
     (.flag .overflow (.f64 0x7fe0000000000000) (.word 0x7ff0000000000000#64)))))))))))))))
 
 /-- The whole core, context `[n, ax]`. -/
-def pnMagWIR (L : L64Words) (E : E64Words) : Exp [.u64, .u64] .u64 :=
-  .and (pnMagIR L E) (.word 0x7fffffffffffffff#64)
+def pnMagWIR (nf : Bool) (L : L64Words) (E : E64Words) : Exp [.u64, .u64] .u64 :=
+  .and (pnMagIR nf L E) (.word 0x7fffffffffffffff#64)
 
 /-- The call of the core on `(ax, n)`, as the C function `name`. -/
-def pnCallIR (name : String) (L : L64Words) (E : E64Words) {Γ : List Ty} (ax : Exp Γ .u64)
+def pnCallIR (nf : Bool) (name : String) (L : L64Words) (E : E64Words) {Γ : List Ty} (ax : Exp Γ .u64)
     (n : Exp Γ .u64) : Exp Γ .u64 :=
-  .call (ps := [.u64, .u64]) name .hot (pnMagWIR L E) (.tcons ax (.tcons n .tnil))
+  .call (ps := [.u64, .u64]) name .hot (pnMagWIR nf L E) (.tcons ax (.tcons n .tnil))
 
 /-- `pown`, in the context `[n, x]`, with the core `mag` on `(ax, n)`. -/
 def pownIR (mag : ∀ {Γ' : List Ty}, Exp Γ' .u64 → Exp Γ' .u64 → Exp Γ' .u64) :
@@ -169,20 +171,20 @@ abbrev PnMagOK (mag : ∀ {Γ' : List Ty}, Exp Γ' .u64 → Exp Γ' .u64 → Exp
 
 set_option maxRecDepth 100000 in
 theorem pnMagIR_eval (L : L64Words) (E : E64Words) (ax n : BitVec 64) :
-    (pnMagIR L E).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons n (.cons ax .nil)) =
-      pnMagWord L E ax n := by
-  simp only [pnMagIR, Exp.evalP, Env.get, Env.pushT, List.reverseAux, l64KerIR_eval,
-    e64KerIR_eval, ite_self]
+    (pnMagIR nf L E).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons n (.cons ax .nil)) =
+      pnMagWord nf L E ax n := by
+  simp only [pnMagIR, Exp.evalP, Env.get, Env.pushT, List.reverseAux, pdLKIR_eval,
+    pdEKIR_eval, ite_self, pdTPIR_eval, pdMAIR_eval]
   rfl
 
 theorem pnMagWIR_eval (L : L64Words) (E : E64Words) (ax n : BitVec 64) :
-    (pnMagWIR L E).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons n (.cons ax .nil)) =
-      pnMagW L E ax n := by
+    (pnMagWIR nf L E).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons n (.cons ax .nil)) =
+      pnMagW nf L E ax n := by
   simp only [pnMagWIR, Exp.evalP, pnMagIR_eval]
   rfl
 
 theorem pnCallIR_ok (name : String) (L : L64Words) (E : E64Words) :
-    PnMagOK (fun ax n => pnCallIR name L E ax n) (pnMagW L E) := by
+    PnMagOK (fun ax n => pnCallIR nf name L E ax n) (pnMagW nf L E) := by
   intro Γ' ax n ρ
   unfold pnCallIR
   rw [show ∀ (B : Exp [.u64, .u64] .u64),

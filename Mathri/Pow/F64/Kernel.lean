@@ -12,18 +12,19 @@ and less than `2^-80` from the rest (`pd_real`).
 (A definition returning the triple `(th', fl', sb)` made the kernel's check of `pdKer_spec` time out:
 it compared projections of the triple with those of `e64Ker` by evaluating `e64Ker`.)
 -/
-import Mathri.Exp2.F64.Kernel
-import Mathri.Exp2.F64.Spec
+import Mathri.Pow.F64.Ops
 
 namespace Mathri.Pow
 
 open Mathri.F64 Mathri.Sin Mathri.Exp2 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
+variable {nf : Bool}
+
 set_option exponentiation.threshold 2000
 
 /-- The corrected low part `fl'` of the kernel on `th + tl`; `th'` and `sb` are the kernel's. -/
-def pdFl (W : E64Words) (th tl : Binary64) : Binary64 :=
-  ExecFloat.Binary.fma ((e64Ker W th).1 + (e64Ker W th).2.1) (tl * d64 W.wC1) (e64Ker W th).2.1
+def pdFl (nf : Bool) (W : E64Words) (th tl : Binary64) : Binary64 :=
+  pdMA nf ((pdEK nf W th).1 + (pdEK nf W th).2.1) (tl * d64 W.wC1) (pdEK nf W th).2.1
 
 set_option maxRecDepth 10000 in
 /-- `C1` is within `7·2^-58` of `log 2`. -/
@@ -72,7 +73,8 @@ theorem pd_real {Th fl k c f tl C1 T0 E L : ℝ} (hT1 : 1 / 2 ≤ T0) (hT2 : T0 
     (htl : |tl| ≤ 1 / 2 ^ 40) (hC1 : |C1 - L| ≤ 7 / 2 ^ 58) (hL1 : 69 / 100 ≤ L) (hL2 : L ≤ 7 / 10)
     (ec : |c - tl * C1| ≤ 1 / 9007199254740992 * |tl * C1| + 1 / 2 ^ 200)
     (ek : |k - (Th + fl)| ≤ 1 / 9007199254740992 * |Th + fl| + 1 / 2 ^ 200)
-    (ef : |f - (k * c + fl)| ≤ 1 / 9007199254740992 * |k * c + fl| + 1 / 2 ^ 200)
+    (ef : |f - (k * c + fl)| ≤ 1 / 9007199254740992 * |k * c + fl| +
+      2 / 9007199254740992 * |k * c| + 1 / 2 ^ 199)
     (hE : |E - T0 * (1 + tl * L)| ≤ T0 * (tl * L) ^ 2) :
     |Th + f - E| ≤ 54 / 2 ^ 69 * T0 := by
   have hC1a : |C1| ≤ 1 := by
@@ -90,9 +92,10 @@ theorem pd_real {Th fl k c f tl C1 T0 E L : ℝ} (hT1 : 1 / 2 ≤ T0) (hT2 : T0 
   have hkc : |k * c| ≤ 4 * (2 / 2 ^ 40) := pm hk hc
   have hS : |k * c + fl| ≤ 8 / 2 ^ 40 + T0 / 2 ^ 12 := by
     have := pd_abs_add hkc hfl; linarith only [this]
-  have e1 : |f - (k * c + fl)| ≤ T0 * (1 / 2 ^ 65 + 1 / 2 ^ 88) := by
+  have e1 : |f - (k * c + fl)| ≤ T0 * (1 / 2 ^ 65 + 1 / 2 ^ 87) := by
     have h := mul_le_mul_of_nonneg_left hS (by norm_num : (0 : ℝ) ≤ 1 / 9007199254740992)
-    linarith only [ef, h, hT1]
+    have h2 := mul_le_mul_of_nonneg_left hkc (by norm_num : (0 : ℝ) ≤ 2 / 9007199254740992)
+    linarith only [ef, h, h2, hT1]
   have e2 : |(k - (Th + fl)) * c| ≤ T0 / 2 ^ 89 := by
     have h1 : |k - (Th + fl)| ≤ 1 / 2 ^ 51 := by linarith only [ek, hKa]
     have := pm h1 hc; linarith only [this, hT1]
@@ -131,10 +134,10 @@ theorem pd_words {a b tl C : Binary64} {c1 : ℚ} {T0 : ℝ} (fth : Fin64 a) (ff
     (htf : Fin64 tl) (fC : Fin64 C) (vC : val C = c1) (hC : |(c1 : ℝ) - Real.log 2| ≤ 7 / 2 ^ 58)
     (hT1 : 1 / 2 ≤ T0) (hT2 : T0 ≤ 2) (hK : |val a + val b - T0| ≤ 37 / 2 ^ 69 * T0)
     (hfl : |val b| ≤ T0 / 2 ^ 12) (htl : |val tl| ≤ 1 / 2 ^ 40) :
-    Fin64 (ExecFloat.Binary.fma (a + b) (tl * C) b) ∧
-      |val a + val (ExecFloat.Binary.fma (a + b) (tl * C) b) - T0 * 2 ^ val tl| ≤
+    Fin64 (pdMA nf (a + b) (tl * C) b) ∧
+      |val a + val (pdMA nf (a + b) (tl * C) b) - T0 * 2 ^ val tl| ≤
         55 / 2 ^ 69 * (T0 * 2 ^ val tl) ∧
-      |val (ExecFloat.Binary.fma (a + b) (tl * C) b)| ≤ 3 * (T0 * 2 ^ val tl) / 2 ^ 13 := by
+      |val (pdMA nf (a + b) (tl * C) b)| ≤ 3 * (T0 * 2 ^ val tl) / 2 ^ 13 := by
   have hL := Mathri.Real.ln2_mem
   have hL1 : 69 / 100 ≤ Real.log 2 := by
     have : (69 / 100 : ℝ) ≤ Mathri.Real.ln2Lo := by unfold Mathri.Real.ln2Lo; norm_num
@@ -165,7 +168,7 @@ theorem pd_words {a b tl C : Binary64} {c1 : ℚ} {T0 : ℝ} (fth : Fin64 a) (ff
     have := abs_le_of_sub (weaken_η ec)
     have h2 := pm htl hCa
     linarith only [this, h2]
-  obtain ⟨gf, ef, -⟩ := rn_fma gk gc ffl hka hca hfla (by norm_num)
+  obtain ⟨gf, ef⟩ := pdMA_spec nf gk gc ffl (hka.trans (by norm_num)) hca hfla
   have h40 : |val tl * Real.log 2| ≤ 1 / 2 ^ 40 := by
     have := pm htl (show |Real.log 2| ≤ 1 by
       rw [abs_of_pos (by linarith only [hL1])]; linarith only [hL2])
@@ -175,7 +178,7 @@ theorem pd_words {a b tl C : Binary64} {c1 : ℚ} {T0 : ℝ} (fth : Fin64 a) (ff
     rw [← mul_sub, abs_mul, abs_of_pos (by linarith only [hT1] : 0 < T0)]
     exact mul_le_mul_of_nonneg_left (two_rpow_small htl) (by linarith only [hT1])
   rw [vC] at ec
-  have key := pd_real hT1 hT2 hK hfl htl hC hL1 hL2 (weaken_η ec) (weaken_η ek) (weaken_η ef) hE'
+  have key := pd_real hT1 hT2 hK hfl htl hC hL1 hL2 (weaken_η ec) (weaken_η ek) ef hE'
   refine ⟨gf, ?_, ?_⟩
   -- relative to `T0·2^tl ≥ T0·(1 - 2^-39)`
   have hq : T0 * (val tl * Real.log 2) ^ 2 ≤ T0 / 2 ^ 80 := by
@@ -197,7 +200,7 @@ theorem pd_words {a b tl C : Binary64} {c1 : ℚ} {T0 : ℝ} (fth : Fin64 a) (ff
   · exact key.trans hfin
   -- `|f| ≤ |b| + 2^-35 ≤ T0/2^12 + 2^-35`, and `T0·2^tl ≥ T0·(1 - 2^-39)`
   · have hp1 := pm hka hca
-    have hfb := abs_le_of_sub (weaken_η ef)
+    have hfb := abs_le_of_sub ef
     have h2 := pd_abs_add hp1 hfla
     have hca' : |val (tl * C)| ≤ 2 / 2 ^ 40 + 1 / 2 ^ 200 := by
       have hc1 : |(c1 : ℝ)| ≤ 1 := vC ▸ hCa
@@ -205,7 +208,7 @@ theorem pd_words {a b tl C : Binary64} {c1 : ℚ} {T0 : ℝ} (fth : Fin64 a) (ff
       have h4 := abs_le_of_sub (weaken_η ec)
       linarith only [h3, h4, abs_nonneg (val tl * (c1 : ℝ))]
     have hp2 := pm hka hca'
-    have hfa : |val (ExecFloat.Binary.fma (a + b) (tl * C) b)| ≤ T0 / 2 ^ 12 + 1 / 2 ^ 34 := by
+    have hfa : |val (pdMA nf (a + b) (tl * C) b)| ≤ T0 / 2 ^ 12 + 1 / 2 ^ 34 := by
       have := abs_add_le (val (a + b) * val (tl * C)) (val b)
       linarith only [hfb, this, hp2, hfl, hT2, abs_nonneg (val (a + b) * val (tl * C) + val b)]
     have hlin : |T0 * (val tl * Real.log 2)| ≤ T0 / 2 ^ 40 := by
@@ -228,12 +231,12 @@ theorem pdKer_spec {W : E64Words} {c1 c2 c3 c4 : ℚ} (hI : E64Inst W c1 c2 c3 c
     (hth : Fin64 th) (hlo : -1075 < val th) (hhi : val th < 1024 + 1 / 8192) (htf : Fin64 tl)
     (htl : |val tl| ≤ 1 / 2 ^ 40) :
     ∃ ie : ℤ, val th - 1 + 1 / 8192 ≤ ie ∧ ie ≤ val th + 1 / 8192 ∧
-      ((e64Ker W th).2.2 >>> 12) <<< 52 = BitVec.ofInt 64 (ie * 2 ^ 52) ∧
-      Fin64 (e64Ker W th).1 ∧ Fin64 (pdFl W th tl) ∧
-      |val (e64Ker W th).1 + val (pdFl W th tl) - (2 : ℝ) ^ (val th + val tl - ie)| ≤
+      ((pdEK nf W th).2.2 >>> 12) <<< 52 = BitVec.ofInt 64 (ie * 2 ^ 52) ∧
+      Fin64 (pdEK nf W th).1 ∧ Fin64 (pdFl nf W th tl) ∧
+      |val (pdEK nf W th).1 + val (pdFl nf W th tl) - (2 : ℝ) ^ (val th + val tl - ie)| ≤
         55 / 2 ^ 69 * (2 : ℝ) ^ (val th + val tl - ie) ∧
-      |val (pdFl W th tl)| ≤ 3 * (2 : ℝ) ^ (val th + val tl - ie) / 2 ^ 13 := by
-  obtain ⟨ie, h1, h2, hsc, fth, ffl, hK, hfl⟩ := e64Ker_spec hI hth hlo hhi
+      |val (pdFl nf W th tl)| ≤ 3 * (2 : ℝ) ^ (val th + val tl - ie) / 2 ^ 13 := by
+  obtain ⟨ie, h1, h2, hsc, fth, ffl, hK, hfl⟩ := pdEK_spec nf hI hth hlo hhi
   obtain ⟨fC, vC, hC⟩ := e64_c1 hI
   obtain ⟨hT1, hT2, -⟩ := e64T (X := val th) (ie := ie) (by linarith only [h1]) (by linarith only [h2])
   obtain ⟨gf, hf, hfb⟩ := pd_words fth ffl htf fC vC hC hT1 (by linarith only [hT2]) hK hfl htl

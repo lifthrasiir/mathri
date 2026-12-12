@@ -29,6 +29,8 @@ open Mathri.IR Mathri.F64 FloatLib.Floats
 open Mathri.Exp2 (E64Words e64Ker d64 e64KerIR e64KerIR_eval)
 open Mathri.Log2 (L64Words l64Ker l64KerIR l64KerIR_eval wMinN w1076 w1024 w2p52)
 
+variable {nf : Bool}
+
 /-! ## Constants -/
 
 def w1025 : Nat := 0x4090040000000000
@@ -71,16 +73,16 @@ def pcWIR {Γ : List Ty} (x' : Exp Γ .f64) (ax : Exp Γ .u64) : Exp Γ .u64 :=
   .or (.bits64 x') (.ite (.ult ax (.word wMinN)) (.word 0x8000000000000000#64) (.word 0#64))
 
 /-- The fast path and Ziv's test, on `[tl, th, ln, hn, l, h, x', a, y, ax]`. -/
-def pcFastIR (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) (E : E64Words) :
+def pcFastIR (nf : Bool) (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) (E : E64Words) :
     Exp [.f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .u64] .u64 :=
   -- [th, tl, th, …], then the kernel: [sb, fl, th', th, tl, th, …]
   .let_ (v# 1)
-  (.unpack (e64KerIR E)
+  (.unpack (pdEKIR nf E)
   -- fl': [sb, fl, th', th, tl, …]
-  (.let_ (.fma64 (.add64 (v# 2) (v# 1)) (.mul64 (v# 4) (.f64 E.wC1)) (v# 1))
+  (.let_ (pdMAIR nf (.add64 (v# 2) (v# 1)) (.mul64 (v# 4) (.f64 E.wC1)) (v# 1))
   -- e = th'·E: [fl', sb, fl, th', th, …]
   (.let_ (.mul64 (v# 3)
-      (.fma64 (.ofBits64 (.and (.bits64 (v# 4)) (.word 0x7fffffffffffffff#64))) (.f64 wZ63) (.f64 wZ62)))
+      (pdMAIR nf (.ofBits64 (.and (.bits64 (v# 4)) (.word 0x7fffffffffffffff#64))) (.f64 wZ63) (.f64 wZ62)))
   -- lb: [e, fl', sb, fl, th', …]
   (.let_ (.add64 (v# 4) (.sub64 (v# 1) (v# 0)))
   -- ub: [lb, e, fl', sb, fl, th', …]
@@ -91,19 +93,19 @@ def pcFastIR (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) (E
     (pcAccIR acc ex (pcWIR (v# 14) (v# 17)) (.bits64 (v# 16)) (v# 17) (v# 16))))))))
 
 /-- The core from `th`, `tl` on, context `[tl, th, ln, hn, l, h, x', a, y, ax]`. -/
-def pcBodyIR (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) (E : E64Words) :
+def pcBodyIR (nf : Bool) (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) (E : E64Words) :
     Exp [.f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .u64] .u64 :=
   .ite (.lt64 (v# 1) (.f64 w1025))
     (.ite (.lt64 (.f64 wM1076) (v# 1))
       (.ite (.lt64 (.f64 wM1021) (v# 1))
-        (.ite (.lt64 (v# 1) (.f64 w1023)) (pcFastIR acc ex E)
+        (.ite (.lt64 (v# 1) (.f64 w1023)) (pcFastIR nf acc ex E)
           (pcAccIR acc ex (pcWIR (v# 6) (v# 9)) (.bits64 (v# 8)) (v# 9) (v# 8)))
         (pcAccIR acc ex (pcWIR (v# 6) (v# 9)) (.bits64 (v# 8)) (v# 9) (v# 8)))
       (.flag .underflow (.f64 1) (.word 0#64)))
     (.flag .overflow (.f64 0x7fe0000000000000) (.word 0x7ff0000000000000#64))
 
 /-- The core on `|y| < 2^64`, context `[y, ax]`. -/
-def pcCoreIR (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) (L : L64Words)
+def pcCoreIR (nf : Bool) (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) (L : L64Words)
     (E : E64Words) : Exp [.f64, .u64] .u64 :=
   .ite (.ult (.and (.shr (.bits64 (v# 0)) 52) (.word 2047#64)) (.word 953#64)) (.word 0x3ff0000000000000#64)
   -- a: [y, ax]
@@ -111,7 +113,7 @@ def pcCoreIR (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) (L
   -- x': [a, y, ax]
   (.let_ (.ite (.ult (v# 2) (.word wMinN)) (.mul64 (.ofBits64 (v# 2)) (.f64 w2p52)) (.ofBits64 (v# 2)))
   -- [x', a, y, ax]
-  (.unpack (l64KerIR L)
+  (.unpack (pdLKIR nf L)
   -- hn: [l, h, x', a, y, ax]
   (.let_ (.add64 (v# 1) (v# 0))
   -- ln: [hn, l, h, x', a, y, ax]
@@ -119,14 +121,14 @@ def pcCoreIR (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) (L
   -- th: [ln, hn, l, h, x', a, y, ax]
   (.let_ (.mul64 (v# 6) (v# 1))
   -- tl: [th, ln, hn, l, h, x', a, y, ax]
-  (.let_ (.add64 (.fma64 (v# 7) (v# 2) (.neg64 (v# 0))) (.mul64 (v# 7) (v# 1)))
-  (pcBodyIR acc ex E))))))))
+  (.let_ (.add64 (pdTPIR nf (v# 7) (v# 2) (v# 0)) (.mul64 (v# 7) (v# 1)))
+  (pcBodyIR nf acc ex E))))))))
 
 /-- The whole core, context `[y, ax]`: `|y| ≥ 2^64` first, as `p0`. -/
-def pcMagWIR (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) (L : L64Words)
+def pcMagWIR (nf : Bool) (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) (L : L64Words)
     (E : E64Words) : Exp [.f64, .u64] .u64 :=
   .ite (.ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word wBig64))
-    (.and (pcCoreIR acc ex L E) (.word 0x7fffffffffffffff#64))
+    (.and (pcCoreIR nf acc ex L E) (.word 0x7fffffffffffffff#64))
     (.ite (.eq (v# 1) (.word 0x3ff0000000000000#64)) (.word 0x3ff0000000000000#64)
     (.ite (.eq (.ite (.ult (v# 1) (.word 0x3ff0000000000000#64)) (.word 1#64) (.word 0#64))
         (.ite (.ult (.word 0x7fffffffffffffff#64) (.bits64 (v# 0))) (.word 1#64) (.word 0#64)))
@@ -134,9 +136,9 @@ def pcMagWIR (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) (L
       (.flag .underflow (.f64 1) (.word 0#64))))
 
 /-- The call of the core on `(ax, y)`, as the C function `name`. -/
-def pcCallIR (name : String) (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64)
+def pcCallIR (nf : Bool) (name : String) (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64)
     (L : L64Words) (E : E64Words) {Γ : List Ty} (ax : Exp Γ .u64) (y : Exp Γ .f64) : Exp Γ .u64 :=
-  .call (ps := [.u64, .f64]) name .hot (pcMagWIR acc ex L E) (.tcons ax (.tcons y .tnil))
+  .call (ps := [.u64, .f64]) name .hot (pcMagWIR nf acc ex L E) (.tcons ax (.tcons y .tnil))
 
 /-! ## The models -/
 
@@ -168,44 +170,44 @@ def pcTiny (y : Binary64) : Bool :=
   decide (((word64 y >>> 52) &&& 2047#64).toNat < (953#64).toNat)
 
 /-- The core's word on `|y| < 2^64` from `th`, `tl`, around the accurate path's word `acW`. -/
-def pcBodyW (E : E64Words) (acW : BitVec 64) (th tl : Binary64) : BitVec 64 :=
+def pcBodyW (nf : Bool) (E : E64Words) (acW : BitVec 64) (th tl : Binary64) : BitVec 64 :=
   if decide (th < d64 w1025) then
     (if decide (d64 wM1076 < th) then
       (if decide (d64 wM1021 < th) then
         (if decide (th < d64 w1023) then
-          (if decide (word64 (pcLo E th tl) = word64 (pcHi E th tl)) then pcW E th tl else acW)
+          (if decide (word64 (pcLo nf E th tl) = word64 (pcHi nf E th tl)) then pcW nf E th tl else acW)
         else acW)
       else acW)
     else 0#64)
   else 0x7ff0000000000000#64
 
 /-- Where the core fails on `|y| < 2^64`, from `th`, `tl`, around the accurate path's `acF`. -/
-def pcBodyFails (E : E64Words) (acF : Bool) (th tl : Binary64) : Bool :=
+def pcBodyFails (nf : Bool) (E : E64Words) (acF : Bool) (th tl : Binary64) : Bool :=
   if decide (th < d64 w1025) then
     (if decide (d64 wM1076 < th) then
       (if decide (d64 wM1021 < th) then
         (if decide (th < d64 w1023) then
-          (if decide (word64 (pcLo E th tl) = word64 (pcHi E th tl)) then false else acF)
+          (if decide (word64 (pcLo nf E th tl) = word64 (pcHi nf E th tl)) then false else acF)
         else acF)
       else acF)
     else false)
   else false
 
 /-- The core's word on `|y| < 2^64`, around the accurate path's word `acW` on `ax`, `y`. -/
-def pcCoreW (L : L64Words) (E : E64Words) (acW : BitVec 64 → Binary64 → BitVec 64)
+def pcCoreW (nf : Bool) (L : L64Words) (E : E64Words) (acW : BitVec 64 → Binary64 → BitVec 64)
     (ax : BitVec 64) (y : Binary64) : BitVec 64 :=
-  if pcTiny y then 0x3ff0000000000000#64 else pcBodyW E (acW ax y) (pdTh L ax y) (pdTl L ax y)
+  if pcTiny y then 0x3ff0000000000000#64 else pcBodyW nf E (acW ax y) (pdTh nf L ax y) (pdTl nf L ax y)
 
 /-- Where the core fails on `|y| < 2^64`, around the accurate path's failures `acF`. -/
-def pcCoreFails (L : L64Words) (E : E64Words) (acF : BitVec 64 → Binary64 → Bool)
+def pcCoreFails (nf : Bool) (L : L64Words) (E : E64Words) (acF : BitVec 64 → Binary64 → Bool)
     (ax : BitVec 64) (y : Binary64) : Bool :=
-  if pcTiny y then false else pcBodyFails E (acF ax y) (pdTh L ax y) (pdTl L ax y)
+  if pcTiny y then false else pcBodyFails nf E (acF ax y) (pdTh nf L ax y) (pdTl nf L ax y)
 
 /-- The whole core's word, as `p0`'s around `pcCoreW`. -/
-def pcMagW (L : L64Words) (E : E64Words) (acW : BitVec 64 → Binary64 → BitVec 64)
+def pcMagW (nf : Bool) (L : L64Words) (E : E64Words) (acW : BitVec 64 → Binary64 → BitVec 64)
     (ax : BitVec 64) (y : Binary64) : BitVec 64 :=
   if decide ((word64 y &&& 0x7fffffffffffffff#64).toNat < wBig64.toNat) then
-    pcCoreW L E acW ax y &&& 0x7fffffffffffffff#64
+    pcCoreW nf L E acW ax y &&& 0x7fffffffffffffff#64
   else if decide (ax = 0x3ff0000000000000#64) then 0x3ff0000000000000#64
   else if decide ((if decide (ax.toNat < (0x3ff0000000000000#64).toNat) then 1#64 else 0#64) =
       (if decide ((0x7fffffffffffffff#64).toNat < (word64 y).toNat) then 1#64 else 0#64)) then
@@ -213,9 +215,9 @@ def pcMagW (L : L64Words) (E : E64Words) (acW : BitVec 64 → Binary64 → BitVe
   else 0#64
 
 /-- Where the whole core fails. -/
-def pcMagFails (L : L64Words) (E : E64Words) (acF : BitVec 64 → Binary64 → Bool)
+def pcMagFails (nf : Bool) (L : L64Words) (E : E64Words) (acF : BitVec 64 → Binary64 → Bool)
     (ax : BitVec 64) (y : Binary64) : Bool :=
-  if decide ((word64 y &&& 0x7fffffffffffffff#64).toNat < wBig64.toNat) then pcCoreFails L E acF ax y
+  if decide ((word64 y &&& 0x7fffffffffffffff#64).toNat < wBig64.toNat) then pcCoreFails nf L E acF ax y
   else false
 
 end Mathri.Pow

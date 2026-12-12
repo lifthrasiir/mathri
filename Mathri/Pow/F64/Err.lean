@@ -16,6 +16,8 @@ namespace Mathri.Pow
 
 open Mathri.F64 Mathri.Sin FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
+variable {nf : Bool}
+
 set_option exponentiation.threshold 2000
 
 /-- **Renormalization**: `hn + ln = h + l`, for `|l| ≤ |h|/4` and `h` zero or not tiny. -/
@@ -89,11 +91,11 @@ theorem pd_renorm {h l : Binary64} (fh : Fin64 h) (fl : Fin64 l) (hl : |val l| �
 /-- **`th + tl`**: within `2^-90` of `y·hn + y·ln`, and `|tl| ≤ 3129·2^-53`, for `|th| ≤ 1076`,
 `|y·ln| ≤ 2^-42` and `|y| ≤ 2^64`. -/
 theorem pd_tl {y hn ln : Binary64} (fy : Fin64 y) (fhn : Fin64 hn) (fln : Fin64 ln)
-    (hy : |val y| ≤ 2 ^ 64) (hlnb : |val ln| ≤ 1) (hyl : |val y * val ln| ≤ 1 / 2 ^ 42)
-    (fth : Fin64 (y * hn)) (hth : |val (y * hn)| ≤ 1076) :
-    Fin64 (ExecFloat.Binary.fma y hn (-(y * hn)) + y * ln) ∧
-      |val (ExecFloat.Binary.fma y hn (-(y * hn)) + y * ln)| ≤ 3129 / 2 ^ 53 ∧
-      |val (y * hn) + val (ExecFloat.Binary.fma y hn (-(y * hn)) + y * ln) -
+    (hy : |val y| ≤ 2 ^ 64) (hhn : |val hn| ≤ 2 ^ 64) (hlnb : |val ln| ≤ 1)
+    (hyl : |val y * val ln| ≤ 1 / 2 ^ 42) (fth : Fin64 (y * hn)) (hth : |val (y * hn)| ≤ 1076) :
+    Fin64 (pdTP nf y hn (y * hn) + y * ln) ∧
+      |val (pdTP nf y hn (y * hn) + y * ln)| ≤ 3129 / 2 ^ 53 ∧
+      |val (y * hn) + val (pdTP nf y hn (y * hn) + y * ln) -
         (val y * val hn + val y * val ln)| ≤ 1 / 2 ^ 90 := by
   have hu := u_eq
   have hη := η_le
@@ -113,17 +115,10 @@ theorem pd_tl {y hn ln : Binary64} (fy : Fin64 y) (fhn : Fin64 hn) (fln : Fin64 
       have := mul_le_mul_of_nonneg_left hZ (by norm_num : (0 : ℝ) ≤ 1 / 9007199254740992)
       linarith only [this]
     linarith only [eth, h2, hη]
-  -- `a = RN(y·hn - th)`
-  have fnth := neg_fin fth
-  have hza : val y * val hn + val (-(y * hn)) = Z - val (y * hn) := by rw [val_neg fth, hZd]; ring
-  have fa : Fin64 (ExecFloat.Binary.fma y hn (-(y * hn))) := fma_fin fy fhn fnth (by
-    rw [hza]; exact hd.trans (by norm_num))
-  have ea : |val (ExecFloat.Binary.fma y hn (-(y * hn))) - (Z - val (y * hn))| ≤
-      u * |Z - val (y * hn)| + η := by rw [fma_val fa, hza]; exact roundAt_err _
-  set a := ExecFloat.Binary.fma y hn (-(y * hn))
-  have ea' : |val a - (Z - val (y * hn))| ≤ 1 / 2 ^ 94 := by
-    have := mul_le_mul_of_nonneg_left hd (show (0 : ℝ) ≤ u by rw [hu]; norm_num)
-    rw [hu] at this ea; linarith only [this, ea, hη]
+  -- `a ≈ y·hn - th`
+  obtain ⟨-, fa, ea'⟩ := pdTP_spec nf fy fhn hy hhn (by rw [← hZd]; linarith only [hZ])
+  rw [← hZd] at ea'
+  set a := pdTP nf y hn (y * hn)
   have haa : |val a| ≤ 1079 / 2 ^ 53 := by
     have := abs_le_of_sub ea'; linarith only [this, hd]
   -- `b = RN(y·ln)`
@@ -158,17 +153,17 @@ set_option maxRecDepth 10000 in
 theorem pd_hn {L : Mathri.Log2.L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : Mathri.Log2.L64Inst L c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {ax : BitVec 64}
     (hx : Fin64 (ofW64 ax)) (hpos : 0 < val (ofW64 ax)) :
-    Fin64 (pdHn L ax) ∧ Fin64 (pdLn L ax) ∧
-      |val (pdHn L ax) + val (pdLn L ax) - Real.logb 2 (val (ofW64 ax))| ≤
+    Fin64 (pdHn nf L ax) ∧ Fin64 (pdLn nf L ax) ∧
+      |val (pdHn nf L ax) + val (pdLn nf L ax) - Real.logb 2 (val (ofW64 ax))| ≤
         37 / 2 ^ 69 * |Real.logb 2 (val (ofW64 ax))| ∧
-      |val (pdLn L ax)| ≤ 1 / 9007199254740992 * |val (pdHn L ax) + val (pdLn L ax)| + η ∧
-      |val (pdHn L ax) + val (pdLn L ax)| ≤ 1100 ∧ |val (pdLn L ax)| ≤ 1 ∧ |val (pdHn L ax)| ≤ 1101 := by
-  obtain ⟨fh, fl, hK, hl, hL0⟩ := Mathri.Log2.l64Main_spec hI hx hpos
+      |val (pdLn nf L ax)| ≤ 1 / 9007199254740992 * |val (pdHn nf L ax) + val (pdLn nf L ax)| + η ∧
+      |val (pdHn nf L ax) + val (pdLn nf L ax)| ≤ 1100 ∧ |val (pdLn nf L ax)| ≤ 1 ∧ |val (pdHn nf L ax)| ≤ 1101 := by
+  obtain ⟨fh, fl, hK, hl, hL0⟩ := pdLK_main nf hI hx hpos
   have hLb := Mathri.Log2.abs_logb2_le64 hx hpos
   set Lg := Real.logb 2 (val (ofW64 ax)) with hLgd
   clear_value Lg
-  set h := (pdLog L ax).1 with hhd
-  set l := (pdLog L ax).2 with hld
+  set h := (pdLog nf L ax).1 with hhd
+  set l := (pdLog nf L ax).2 with hld
   have hu := u_eq
   have hη := η_le
   -- `h` against `L`
@@ -193,8 +188,8 @@ theorem pd_hn {L : Mathri.Log2.L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 :
   have hhb : |val h| ≤ 2 ^ 20 := by
     have := abs_le_of_sub hhL; linarith only [this, hLb]
   obtain ⟨fhn, fln, hsum, vhn⟩ := pd_renorm fh fl hl4 hh0 hhb
-  have ehn : pdHn L ax = h + l := rfl
-  have eln : pdLn L ax = (h - (h + l)) + l := rfl
+  have ehn : pdHn nf L ax = h + l := rfl
+  have eln : pdLn nf L ax = (h - (h + l)) + l := rfl
   rw [ehn, eln, hsum]
   set H := val h + val l with hHd
   clear_value H
@@ -211,9 +206,9 @@ theorem pd_hn {L : Mathri.Log2.L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 :
 
 /-- `th = RN(y·hn)` is finite, for `|y| ≤ 2^64`. -/
 theorem pd_th_fin {L : Mathri.Log2.L64Words} {ax : BitVec 64} {y : Binary64} (fy : Fin64 y)
-    (hy : |val y| ≤ 2 ^ 64) (fhn : Fin64 (pdHn L ax)) (hhnb : |val (pdHn L ax)| ≤ 1101) :
-    Fin64 (pdTh L ax y) := by
-  have hp : |val y * val (pdHn L ax)| ≤ 2 ^ 64 * 1101 := by
+    (hy : |val y| ≤ 2 ^ 64) (fhn : Fin64 (pdHn nf L ax)) (hhnb : |val (pdHn nf L ax)| ≤ 1101) :
+    Fin64 (pdTh nf L ax y) := by
+  have hp : |val y * val (pdHn nf L ax)| ≤ 2 ^ 64 * 1101 := by
     rw [abs_mul]; exact mul_le_mul hy hhnb (abs_nonneg _) (by positivity)
   exact mul_fin fy fhn (hp.trans (by norm_num))
 
@@ -222,17 +217,17 @@ set_option maxRecDepth 10000 in
 theorem pd_crude {L : Mathri.Log2.L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : Mathri.Log2.L64Inst L c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {ax : BitVec 64} {y : Binary64}
     (hx : Fin64 (ofW64 ax)) (hpos : 0 < val (ofW64 ax)) (fy : Fin64 y) (hy : |val y| ≤ 2 ^ 64) :
-    Fin64 (pdTh L ax y) ∧
-      |val y * Real.logb 2 (val (ofW64 ax)) - val (pdTh L ax y)| ≤ 1 / 2 ^ 50 * |val (pdTh L ax y)| + 1 / 2 ^ 100 := by
+    Fin64 (pdTh nf L ax y) ∧
+      |val y * Real.logb 2 (val (ofW64 ax)) - val (pdTh nf L ax y)| ≤ 1 / 2 ^ 50 * |val (pdTh nf L ax y)| + 1 / 2 ^ 100 := by
   obtain ⟨fhn, fln, hK, hln, hHb, hlnb, hhnb⟩ := pd_hn hI hx hpos
   have fth := pd_th_fin fy hy fhn hhnb
   refine ⟨fth, ?_⟩
-  have ethd : pdTh L ax y = y * pdHn L ax := rfl
+  have ethd : pdTh nf L ax y = y * pdHn nf L ax := rfl
   rw [ethd] at fth ⊢
   set Lg := Real.logb 2 (val (ofW64 ax))
   clear_value Lg
-  set hn := pdHn L ax
-  set ln := pdLn L ax
+  set hn := pdHn nf L ax
+  set ln := pdLn nf L ax
   set H := val hn + val ln with hHd
   clear_value H
   have hu := u_eq
@@ -282,20 +277,20 @@ set_option maxRecDepth 10000 in
 theorem pd_t {L : Mathri.Log2.L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : Mathri.Log2.L64Inst L c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {ax : BitVec 64} {y : Binary64}
     (hx : Fin64 (ofW64 ax)) (hpos : 0 < val (ofW64 ax)) (fy : Fin64 y) (hy : |val y| ≤ 2 ^ 64)
-    (hth : |val (pdTh L ax y)| ≤ 1076) :
-    Fin64 (pdTh L ax y) ∧ Fin64 (pdTl L ax y) ∧ |val (pdTl L ax y)| ≤ 3129 / 2 ^ 53 ∧
-      |val (pdTh L ax y) + val (pdTl L ax y) - val y * Real.logb 2 (val (ofW64 ax))| ≤
+    (hth : |val (pdTh nf L ax y)| ≤ 1076) :
+    Fin64 (pdTh nf L ax y) ∧ Fin64 (pdTl nf L ax y) ∧ |val (pdTl nf L ax y)| ≤ 3129 / 2 ^ 53 ∧
+      |val (pdTh nf L ax y) + val (pdTl nf L ax y) - val y * Real.logb 2 (val (ofW64 ax))| ≤
         37 / 2 ^ 69 * |val y * Real.logb 2 (val (ofW64 ax))| + 1 / 2 ^ 90 := by
   obtain ⟨fhn, fln, hK, hln, hHb, hlnb, hhnb⟩ := pd_hn hI hx hpos
   have fth := pd_th_fin fy hy fhn hhnb
-  have ethd : pdTh L ax y = y * pdHn L ax := rfl
-  have etld : pdTl L ax y = ExecFloat.Binary.fma y (pdHn L ax) (-(y * pdHn L ax)) + y * pdLn L ax := rfl
+  have ethd : pdTh nf L ax y = y * pdHn nf L ax := rfl
+  have etld : pdTl nf L ax y = pdTP nf y (pdHn nf L ax) (y * pdHn nf L ax) + y * pdLn nf L ax := rfl
   rw [etld, ethd]
   rw [ethd] at hth fth
   set Lg := Real.logb 2 (val (ofW64 ax))
   clear_value Lg
-  set hn := pdHn L ax
-  set ln := pdLn L ax
+  set hn := pdHn nf L ax
+  set ln := pdLn nf L ax
   set H := val hn + val ln with hHd
   clear_value H
   have hu := u_eq
@@ -322,15 +317,15 @@ theorem pd_t {L : Mathri.Log2.L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : 
         1 / 9007199254740992 * (|val y| * |H|) + |val y| * η := by ring
     rw [h4] at h1
     linarith only [h1, h2, h3, hZ']
-  obtain ⟨ftl, htl, etl⟩ := pd_tl fy fhn fln hy hlnb hyln fth hth
+  obtain ⟨ftl, htl, etl⟩ := pd_tl fy fhn fln hy (hhnb.trans (by norm_num)) hlnb hyln fth hth
   refine ⟨fth, ftl, htl, ?_⟩
   -- `y·(hn + ln) = y·H`, within `37·2^-69·|y·L|` of `y·L`
-  have e : val (y * hn) + val (ExecFloat.Binary.fma y hn (-(y * hn)) + y * ln) -
-      val y * Lg = (val (y * hn) + val (ExecFloat.Binary.fma y hn (-(y * hn)) + y * ln) -
+  have e : val (y * hn) + val (pdTP nf y hn (y * hn) + y * ln) -
+      val y * Lg = (val (y * hn) + val (pdTP nf y hn (y * hn) + y * ln) -
         (val y * val hn + val y * val ln)) + val y * (H - Lg) := by
     rw [hHd]; ring
   rw [e]
-  have h1 := abs_add_le (val (y * hn) + val (ExecFloat.Binary.fma y hn (-(y * hn)) + y * ln) -
+  have h1 := abs_add_le (val (y * hn) + val (pdTP nf y hn (y * hn) + y * ln) -
         (val y * val hn + val y * val ln)) (val y * (H - Lg))
   have h2 : |val y * (H - Lg)| ≤ 37 / 2 ^ 69 * |val y * Lg| := by
     rw [abs_mul, abs_mul, ← mul_assoc, mul_comm (37 / 2 ^ 69 : ℝ), mul_assoc]

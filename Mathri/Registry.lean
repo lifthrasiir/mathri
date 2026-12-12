@@ -377,15 +377,18 @@ def atan2 : Fam where
 
 def pow : Fam where
   F := Pow.pow
-  ladder := [sole Pow.ofPow Pow.F64.P0.Inst.pow_p0, sole Pow.ofPowCR Pow.F64.CR.Inst.pow_cr]
+  ladder := [memN Pow.ofPow Pow.F64.P0.Inst.pow_p0 Pow.F64.P0.Inst.pow_p0NoFma,
+    memN Pow.ofPowCR Pow.F64.CR.Inst.pow_cr Pow.F64.CR.Inst.pow_crNoFma]
 
 def powr : Fam where
   F := Pow.powr
-  ladder := [sole Pow.ofPowr Pow.F64.P0.Inst.powr_p0, sole Pow.ofPowrCR Pow.F64.CR.Inst.powr_cr]
+  ladder := [memN Pow.ofPowr Pow.F64.P0.Inst.powr_p0 Pow.F64.P0.Inst.powr_p0NoFma,
+    memN Pow.ofPowrCR Pow.F64.CR.Inst.powr_cr Pow.F64.CR.Inst.powr_crNoFma]
 
 def pown : Fam where
   F := Pow.pown
-  ladder := [sole Pow.ofPown Pow.F64.P0.Inst.pown_p0, sole Pow.ofPownCR Pow.F64.CR.Inst.pown_cr]
+  ladder := [memN Pow.ofPown Pow.F64.P0.Inst.pown_p0 Pow.F64.P0.Inst.pown_p0NoFma,
+    memN Pow.ofPownCR Pow.F64.CR.Inst.pown_cr Pow.F64.CR.Inst.pown_crNoFma]
 
 def sinh : Fam where
   F := Sinh.sinh

@@ -11,6 +11,9 @@ And `mathri_pown_cr` (`Mathri.Pow.pownIR` around `pncCallIR`, the C function `po
 on, with the accurate path on `Y = |n|`. A run that does not fail is correctly rounded with no
 axiom; that no run with `|n| ≤ 2^53` fails rests on `Mathri.TMD.pow_tmd`. For `|n| > 2^53` a run
 may fail.
+
+The FMA-free variants (`pow_crNoFma`, …) run the same steps with the operations of
+`Mathri.Pow.F64.Ops` without FMA, in the cores `pow_core_cr_nofma` and `pown_core_cr_nofma`.
 -/
 import Mathri.Pow.F64.CR.SpecR
 import Mathri.Pow.F64.CR.SpecN
@@ -28,24 +31,31 @@ theorem lin : paLinOK AccData.D = true := by decide +kernel
 
 theorem rn : AccData.D.Rn = Log2.F64.Data.D.Rn := rfl
 
-/-- `mathri_pow_cr`, around the core as the C function `pow_core_cr`. The certificate states the core
-as a `fun`, not a named definition: unifying a definition with its body under `Exp.evalP` unfolds
-the program. -/
-def pow_cr : CertifiedPowCR where
+/-- The name of `pow`'s core: `pow_core_cr`, or `pow_core_cr_nofma`. -/
+def coreName (nf : Bool) : String := if nf then "pow_core_cr_nofma" else "pow_core_cr"
+
+/-- The name of `pown`'s core: `pown_core_cr`, or `pown_core_cr_nofma`. -/
+def coreNameN (nf : Bool) : String := if nf then "pown_core_cr_nofma" else "pown_core_cr"
+
+/-- `mathri_pow_cr`, around the core as the C function `coreName nf`. The certificate states the
+core as a `fun`, not a named definition: unifying a definition with its body under `Exp.evalP`
+unfolds the program. -/
+def powCR (nf : Bool) (thm : String) : CertifiedPowCR where
   fn := ⟨"mathri_pow_cr", powIR fun ax y =>
-    pcCallIR "pow_core_cr" (paAccIR AccData.D [.u64, .u64, .u64]) pxIR Log2.F64.Data.W Exp2.F64.Data.W ax y⟩
-  theorem_ := "Mathri.Pow.F64.CR.Inst.pow_cr"
+    pcCallIR nf (coreName nf) (paAccIR AccData.D [.u64, .u64, .u64]) pxIR Log2.F64.Data.W
+      Exp2.F64.Data.W ax y⟩
+  theorem_ := thm
   sound := by
     refine ⟨fun x y hd => ?_, ?_⟩
     · exact powCR_exact Log2.F64.Inst.inst Exp2.F64.Inst.inst Log2.F64.Inst.accOK AccData.ok rn lin
-        "pow_core_cr" (powCR_noFail Log2.F64.Inst.inst _ Log2.F64.Inst.accOK AccData.ok rn lin _ x y) hd
-    · have h : ∀ x y, Fn2D.run ⟨"mathri_pow_cr", powIR fun ax y => pcCallIR "pow_core_cr"
+        (coreName nf) (powCR_noFail Log2.F64.Inst.inst _ Log2.F64.Inst.accOK AccData.ok rn lin _ x y) hd
+    · have h : ∀ x y, Fn2D.run ⟨"mathri_pow_cr", powIR fun ax y => pcCallIR nf (coreName nf)
             (paAccIR AccData.D [.u64, .u64, .u64]) pxIR Log2.F64.Data.W Exp2.F64.Data.W ax y⟩ x y =
-          powG (pcMagW Log2.F64.Data.W Exp2.F64.Data.W
+          powG (pcMagW nf Log2.F64.Data.W Exp2.F64.Data.W
             (pcAcW (fun w => ExecFloat.Binary.ofNatBits w) (paAccIR AccData.D [.u64, .u64, .u64]) pxIR)) x y :=
         fun x y => by
           unfold Fn2D.run Exp.eval
-          exact powIR_eval (pcCallIR_ok "pow_core_cr" (paAccIR AccData.D [.u64, .u64, .u64]) pxIR
+          exact powIR_eval (pcCallIR_ok (coreName nf) (paAccIR AccData.D [.u64, .u64, .u64]) pxIR
             Log2.F64.Data.W Exp2.F64.Data.W) x y
       rw [funext₂ h]
       exact powG_endsD _
@@ -53,25 +63,26 @@ def pow_cr : CertifiedPowCR where
     powCR_noFail Log2.F64.Inst.inst _ Log2.F64.Inst.accOK AccData.ok rn lin _ x y
   exact := fun _ _ hf hd =>
     powCR_exact Log2.F64.Inst.inst Exp2.F64.Inst.inst Log2.F64.Inst.accOK AccData.ok rn lin
-      "pow_core_cr" hf hd
+      (coreName nf) hf hd
 
 /-- `mathri_powr_cr`, around the same core as `mathri_pow_cr`. -/
-def powr_cr : CertifiedPowrCR where
+def powrCR (nf : Bool) (thm : String) : CertifiedPowrCR where
   fn := ⟨"mathri_powr_cr", powrIR fun ax y =>
-    pcCallIR "pow_core_cr" (paAccIR AccData.D [.u64, .u64, .u64]) pxIR Log2.F64.Data.W Exp2.F64.Data.W ax y⟩
-  theorem_ := "Mathri.Pow.F64.CR.Inst.powr_cr"
+    pcCallIR nf (coreName nf) (paAccIR AccData.D [.u64, .u64, .u64]) pxIR Log2.F64.Data.W
+      Exp2.F64.Data.W ax y⟩
+  theorem_ := thm
   sound := by
     refine ⟨fun x y hd => ?_, ?_⟩
     · exact powrCR_exact Log2.F64.Inst.inst Exp2.F64.Inst.inst Log2.F64.Inst.accOK AccData.ok rn lin
-        "pow_core_cr" (powrCR_noFail Log2.F64.Inst.inst _ Log2.F64.Inst.accOK AccData.ok rn lin _ x y)
+        (coreName nf) (powrCR_noFail Log2.F64.Inst.inst _ Log2.F64.Inst.accOK AccData.ok rn lin _ x y)
         hd
-    · have h : ∀ x y, Fn2D.run ⟨"mathri_powr_cr", powrIR fun ax y => pcCallIR "pow_core_cr"
+    · have h : ∀ x y, Fn2D.run ⟨"mathri_powr_cr", powrIR fun ax y => pcCallIR nf (coreName nf)
             (paAccIR AccData.D [.u64, .u64, .u64]) pxIR Log2.F64.Data.W Exp2.F64.Data.W ax y⟩ x y =
-          powrG (pcMagW Log2.F64.Data.W Exp2.F64.Data.W
+          powrG (pcMagW nf Log2.F64.Data.W Exp2.F64.Data.W
             (pcAcW (fun w => ExecFloat.Binary.ofNatBits w) (paAccIR AccData.D [.u64, .u64, .u64]) pxIR)) x y :=
         fun x y => by
           unfold Fn2D.run Exp.eval
-          exact powrIR_eval (pcCallIR_ok "pow_core_cr" (paAccIR AccData.D [.u64, .u64, .u64]) pxIR
+          exact powrIR_eval (pcCallIR_ok (coreName nf) (paAccIR AccData.D [.u64, .u64, .u64]) pxIR
             Log2.F64.Data.W Exp2.F64.Data.W) x y
       rw [funext₂ h]
       exact powrG_endsD _
@@ -79,32 +90,43 @@ def powr_cr : CertifiedPowrCR where
     powrCR_noFail Log2.F64.Inst.inst _ Log2.F64.Inst.accOK AccData.ok rn lin _ x y
   exact := fun _ _ hf hd =>
     powrCR_exact Log2.F64.Inst.inst Exp2.F64.Inst.inst Log2.F64.Inst.accOK AccData.ok rn lin
-      "pow_core_cr" hf hd
+      (coreName nf) hf hd
 
-/-- `mathri_pown_cr`, around the core as the C function `pown_core_cr`, which calls `pow_core_cr`
-for `|n| ≤ 2^53`. -/
-def pown_cr : CertifiedPownCR where
+/-- `mathri_pown_cr`, around the core as the C function `coreNameN nf`, which calls `pow`'s core
+`coreName nf` for `|n| ≤ 2^53`. -/
+def pownCR (nf : Bool) (thm : String) : CertifiedPownCR where
   fn := ⟨"mathri_pown_cr", pownIR fun ax n =>
-    pncCallIR "pown_core_cr" "pow_core_cr" (paAccIR AccData.D [.u64, .u64, .u64]) pxIR
+    pncCallIR nf (coreNameN nf) (coreName nf) (paAccIR AccData.D [.u64, .u64, .u64]) pxIR
       (paAccIR AccData.D [.u64, .u64, .u64]) Log2.F64.Data.W Exp2.F64.Data.W ax n⟩
-  theorem_ := "Mathri.Pow.F64.CR.Inst.pown_cr"
+  theorem_ := thm
   sound := by
     refine ⟨fun x n hxf hx0 hf => ?_, ?_, fun x n hn => ?_⟩
     · exact pownCR_exact Log2.F64.Inst.inst Exp2.F64.Inst.inst Log2.F64.Inst.accOK AccData.ok rn lin
-        "pown_core_cr" "pow_core_cr" hf hxf hx0
-    · have h : ∀ x n, Fn2ND.run ⟨"mathri_pown_cr", pownIR fun ax n => pncCallIR "pown_core_cr"
-            "pow_core_cr" (paAccIR AccData.D [.u64, .u64, .u64]) pxIR
+        (coreNameN nf) (coreName nf) hf hxf hx0
+    · have h : ∀ x n, Fn2ND.run ⟨"mathri_pown_cr", pownIR fun ax n => pncCallIR nf (coreNameN nf)
+            (coreName nf) (paAccIR AccData.D [.u64, .u64, .u64]) pxIR
             (paAccIR AccData.D [.u64, .u64, .u64]) Log2.F64.Data.W Exp2.F64.Data.W ax n⟩ x n =
-          pownG (pncMagW Log2.F64.Data.W Exp2.F64.Data.W (pcMagW Log2.F64.Data.W Exp2.F64.Data.W
+          pownG (pncMagW nf Log2.F64.Data.W Exp2.F64.Data.W (pcMagW nf Log2.F64.Data.W Exp2.F64.Data.W
             (pcAcW (fun w => ExecFloat.Binary.ofNatBits w) (paAccIR AccData.D [.u64, .u64, .u64]) pxIR))
             (pncAcW (fun w => ExecFloat.Binary.ofNatBits w) (paAccIR AccData.D [.u64, .u64, .u64])))
             x n :=
         fun x n => by
           unfold Fn2ND.run Exp.eval
-          exact pownIR_eval (pncCallIR_ok "pown_core_cr" "pow_core_cr" _ pxIR _
+          exact pownIR_eval (pncCallIR_ok (coreNameN nf) (coreName nf) _ pxIR _
             Log2.F64.Data.W Exp2.F64.Data.W) x n
       rw [funext₂ h]
       exact pownG_ends _
     · exact pownCR_noFail Log2.F64.Inst.inst _ Log2.F64.Inst.accOK AccData.ok rn lin _ _ x hn
+
+def pow_cr : CertifiedPowCR := powCR false "Mathri.Pow.F64.CR.Inst.pow_cr"
+def powr_cr : CertifiedPowrCR := powrCR false "Mathri.Pow.F64.CR.Inst.powr_cr"
+def pown_cr : CertifiedPownCR := pownCR false "Mathri.Pow.F64.CR.Inst.pown_cr"
+
+/-- `mathri_pow_cr` without FMA. -/
+def pow_crNoFma : CertifiedPowCR := powCR true "Mathri.Pow.F64.CR.Inst.pow_crNoFma"
+/-- `mathri_powr_cr` without FMA. -/
+def powr_crNoFma : CertifiedPowrCR := powrCR true "Mathri.Pow.F64.CR.Inst.powr_crNoFma"
+/-- `mathri_pown_cr` without FMA. -/
+def pown_crNoFma : CertifiedPownCR := pownCR true "Mathri.Pow.F64.CR.Inst.pown_crNoFma"
 
 end Mathri.Pow.F64.CR.Inst

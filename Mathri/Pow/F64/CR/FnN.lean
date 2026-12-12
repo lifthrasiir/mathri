@@ -24,6 +24,8 @@ open Mathri.IR Mathri.F64 FloatLib.Floats
 open Mathri.Exp2 (E64Words e64Ker d64 e64KerIR e64KerIR_eval)
 open Mathri.Log2 (L64Words l64Ker l64KerIR l64KerIR_eval wMinN w1076 w1024 w2p52)
 
+variable {nf : Bool}
+
 /-! ## The program -/
 
 /-- The accurate path's function for `pown`, on `[nl, nh, ax, n, W]`: the word of `acc` on `W`,
@@ -50,7 +52,7 @@ def pncAccIR (acc : Exp [.u64, .u64, .u64] .u64) {Γ : List Ty} (W n ax : Exp Γ
 
 /-- The steps from `th`, `tl` on, as `pow`'s (`pcBodyIR`), on
 `[tl, th, c, th0, nl, be, u, nh, ln, hn, l, h, x', a, n, ax]`. -/
-def pncBodyIR (acc : Exp [.u64, .u64, .u64] .u64) (E : E64Words) :
+def pncBodyIR (nf : Bool) (acc : Exp [.u64, .u64, .u64] .u64) (E : E64Words) :
     Exp [.f64, .f64, .f64, .f64, .f64, .u64, .u64, .f64, .f64, .f64, .f64, .f64, .f64, .f64, .u64,
       .u64] .u64 :=
   .ite (.lt64 (v# 1) (.f64 w1025))
@@ -59,12 +61,12 @@ def pncBodyIR (acc : Exp [.u64, .u64, .u64] .u64) (E : E64Words) :
         (.ite (.lt64 (v# 1) (.f64 w1023))
           -- [th, tl, th, …], then the kernel: [sb, fl, th', th, tl, th, …]
           (.let_ (v# 1)
-          (.unpack (e64KerIR E)
+          (.unpack (pdEKIR nf E)
           -- fl': [sb, fl, th', th, tl, …]
-          (.let_ (.fma64 (.add64 (v# 2) (v# 1)) (.mul64 (v# 4) (.f64 E.wC1)) (v# 1))
+          (.let_ (pdMAIR nf (.add64 (v# 2) (v# 1)) (.mul64 (v# 4) (.f64 E.wC1)) (v# 1))
           -- e = th'·E: [fl', sb, fl, th', th, …]
           (.let_ (.mul64 (v# 3)
-              (.fma64 (.ofBits64 (.and (.bits64 (v# 4)) (.word 0x7fffffffffffffff#64))) (.f64 wZ63)
+              (pdMAIR nf (.ofBits64 (.and (.bits64 (v# 4)) (.word 0x7fffffffffffffff#64))) (.f64 wZ63)
                 (.f64 wZ62)))
           -- lb: [e, fl', sb, fl, th', …]
           (.let_ (.add64 (v# 4) (.sub64 (v# 1) (v# 0)))
@@ -80,14 +82,14 @@ def pncBodyIR (acc : Exp [.u64, .u64, .u64] .u64) (E : E64Words) :
     (.flag .overflow (.f64 0x7fe0000000000000) (.word 0x7ff0000000000000#64))
 
 /-- The core for `|n| > 2^53`, context `[n, ax]`: `th`, `tl` as `p0`'s, then `pncBodyIR`. -/
-def pncBigIR (acc : Exp [.u64, .u64, .u64] .u64) (L : L64Words) (E : E64Words) :
+def pncBigIR (nf : Bool) (acc : Exp [.u64, .u64, .u64] .u64) (L : L64Words) (E : E64Words) :
     Exp [.u64, .u64] .u64 :=
   -- a: [n, ax]
   .let_ (.ite (.ult (v# 1) (.word wMinN)) (.f64 w1076) (.f64 w1024))
   -- x': [a, n, ax]
   (.let_ (.ite (.ult (v# 2) (.word wMinN)) (.mul64 (.ofBits64 (v# 2)) (.f64 w2p52)) (.ofBits64 (v# 2)))
   -- [x', a, n, ax]
-  (.unpack (l64KerIR L)
+  (.unpack (pdLKIR nf L)
   -- hn: [l, h, x', a, n, ax]
   (.let_ (.add64 (v# 1) (v# 0))
   -- ln: [hn, l, h, x', a, n, ax]
@@ -114,23 +116,23 @@ def pncBigIR (acc : Exp [.u64, .u64, .u64] .u64) (L : L64Words) (E : E64Words) :
   -- th: [c, th0, nl, be, u, nh, ln, hn, …]
   (.let_ (.add64 (v# 1) (v# 0))
   -- tl: [th, c, th0, nl, be, u, nh, ln, hn, …]
-  (.let_ (.add64 (.add64 (.fma64 (v# 6) (v# 8) (.neg64 (v# 2))) (.mul64 (v# 6) (v# 7)))
+  (.let_ (.add64 (.add64 (pdTPIR nf (v# 6) (v# 8) (v# 2)) (.mul64 (v# 6) (v# 7)))
     (.add64 (.sub64 (v# 2) (v# 0)) (v# 1)))
-  (pncBodyIR acc E)))))))))))))
+  (pncBodyIR nf acc E)))))))))))))
 
 /-- The whole core, context `[n, ax]`: `pow`'s core (the C function `powName`, with `pow`'s
 accurate and exact paths `accP`, `ex`) for `|n| ≤ 2^53`, else `pncBigIR`. -/
-def pncMagWIR (powName : String) (accP : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64)
+def pncMagWIR (nf : Bool) (powName : String) (accP : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64)
     (acc : Exp [.u64, .u64, .u64] .u64) (L : L64Words) (E : E64Words) : Exp [.u64, .u64] .u64 :=
   .ite (.ult (.iadd (v# 0) (.word 0x20000000000000#64)) (.word 0x40000000000001#64))
-    (pcCallIR powName accP ex L E (v# 1) (.cvt64 (v# 0)))
-    (.and (pncBigIR acc L E) (.word 0x7fffffffffffffff#64))
+    (pcCallIR nf powName accP ex L E (v# 1) (.cvt64 (v# 0)))
+    (.and (pncBigIR nf acc L E) (.word 0x7fffffffffffffff#64))
 
 /-- The call of the core on `(ax, n)`, as the C function `name`. -/
-def pncCallIR (name powName : String) (accP : Exp [.u64, .u64, .u64] .u64)
+def pncCallIR (nf : Bool) (name powName : String) (accP : Exp [.u64, .u64, .u64] .u64)
     (ex : Exp [.f64, .u64] .u64) (acc : Exp [.u64, .u64, .u64] .u64) (L : L64Words) (E : E64Words)
     {Γ : List Ty} (ax : Exp Γ .u64) (n : Exp Γ .u64) : Exp Γ .u64 :=
-  .call (ps := [.u64, .u64]) name .hot (pncMagWIR powName accP ex acc L E) (.tcons ax (.tcons n .tnil))
+  .call (ps := [.u64, .u64]) name .hot (pncMagWIR nf powName accP ex acc L E) (.tcons ax (.tcons n .tnil))
 
 /-! ## The models -/
 
@@ -164,24 +166,24 @@ def pncAcFails (acc : Exp [.u64, .u64, .u64] .u64) (W n : BitVec 64) : Bool :=
 end
 
 /-- The core's word for `|n| > 2^53`. -/
-def pncBigW (L : L64Words) (E : E64Words) (acW : BitVec 64 → BitVec 64 → BitVec 64)
+def pncBigW (nf : Bool) (L : L64Words) (E : E64Words) (acW : BitVec 64 → BitVec 64 → BitVec 64)
     (ax n : BitVec 64) : BitVec 64 :=
-  pcBodyW E (acW (pcWW ax) n) (pnTh L ax (cvt64F n) (pnNl n)) (pnTl L ax (cvt64F n) (pnNl n))
+  pcBodyW nf E (acW (pcWW ax) n) (pnTh nf L ax (cvt64F n) (pnNl n)) (pnTl nf L ax (cvt64F n) (pnNl n))
 
 /-- Where the core fails for `|n| > 2^53`. -/
-def pncBigFails (L : L64Words) (E : E64Words) (acF : BitVec 64 → BitVec 64 → Bool)
+def pncBigFails (nf : Bool) (L : L64Words) (E : E64Words) (acF : BitVec 64 → BitVec 64 → Bool)
     (ax n : BitVec 64) : Bool :=
-  pcBodyFails E (acF (pcWW ax) n) (pnTh L ax (cvt64F n) (pnNl n)) (pnTl L ax (cvt64F n) (pnNl n))
+  pcBodyFails nf E (acF (pcWW ax) n) (pnTh nf L ax (cvt64F n) (pnNl n)) (pnTl nf L ax (cvt64F n) (pnNl n))
 
 /-- The whole core's word, around `pow`'s core `powW`. -/
-def pncMagW (L : L64Words) (E : E64Words) (powW : BitVec 64 → Binary64 → BitVec 64)
+def pncMagW (nf : Bool) (L : L64Words) (E : E64Words) (powW : BitVec 64 → Binary64 → BitVec 64)
     (acW : BitVec 64 → BitVec 64 → BitVec 64) (ax n : BitVec 64) : BitVec 64 :=
-  if pncSmall n then powW ax (cvt64F n) else pncBigW L E acW ax n &&& 0x7fffffffffffffff#64
+  if pncSmall n then powW ax (cvt64F n) else pncBigW nf L E acW ax n &&& 0x7fffffffffffffff#64
 
 /-- Where the whole core fails, around `pow`'s core's failures `powF`. -/
-def pncMagFails (L : L64Words) (E : E64Words) (powF : BitVec 64 → Binary64 → Bool)
+def pncMagFails (nf : Bool) (L : L64Words) (E : E64Words) (powF : BitVec 64 → Binary64 → Bool)
     (acF : BitVec 64 → BitVec 64 → Bool) (ax n : BitVec 64) : Bool :=
-  if pncSmall n then powF ax (cvt64F n) else pncBigFails L E acF ax n
+  if pncSmall n then powF ax (cvt64F n) else pncBigFails nf L E acF ax n
 
 /-! ## The program computes the models -/
 
@@ -194,43 +196,43 @@ variable (pool : Nat → Binary32)
 set_option maxRecDepth 100000 in
 theorem pncBodyIR_eval (acc : Exp [.u64, .u64, .u64] .u64) (E : E64Words)
     (tl th c th0 nl : Binary64) (be u : BitVec 64) (nh ln hn l h x' a : Binary64) (n ax : BitVec 64) :
-    (pncBodyIR acc E).evalP pool (.cons tl (.cons th (.cons c (.cons th0 (.cons nl (.cons be
+    (pncBodyIR nf acc E).evalP pool (.cons tl (.cons th (.cons c (.cons th0 (.cons nl (.cons be
       (.cons u (.cons nh (.cons ln (.cons hn (.cons l (.cons h (.cons x' (.cons a (.cons n
       (.cons ax .nil)))))))))))))))) =
-      pcBodyW E (pncAcW pool acc
+      pcBodyW nf E (pncAcW pool acc
         (word64 x' ||| (if decide (ax.toNat < wMinN.toNat) then 0x8000000000000000#64 else 0#64)) n)
         th tl := by
   unfold pcBodyW pcW pcLo pcHi pcWid pdFl pncAcW pncAccF pncY pncE
   simp only [pncBodyIR, pncAccIR, pncAccBodyIR, pcWIR, Exp.evalP, Env.get, Env.pushT,
-    List.reverseAux, e64KerIR_eval, ite_self, ofBits_abs]
+    List.reverseAux, pdEKIR_eval, ite_self, ofBits_abs, pdMAIR_eval]
   rfl
 
 set_option maxRecDepth 100000 in
 theorem pncBodyIR_fails {acc : Exp [.u64, .u64, .u64] .u64} (hacc : ∀ ρ, acc.failsP pool ρ = false)
     (E : E64Words) (tl th c th0 nl : Binary64) (be u : BitVec 64) (nh ln hn l h x' a : Binary64)
     (n ax : BitVec 64) :
-    (pncBodyIR acc E).failsP pool (.cons tl (.cons th (.cons c (.cons th0 (.cons nl (.cons be
+    (pncBodyIR nf acc E).failsP pool (.cons tl (.cons th (.cons c (.cons th0 (.cons nl (.cons be
       (.cons u (.cons nh (.cons ln (.cons hn (.cons l (.cons h (.cons x' (.cons a (.cons n
       (.cons ax .nil)))))))))))))))) =
-      pcBodyFails E (pncAcFails pool acc
+      pcBodyFails nf E (pncAcFails pool acc
         (word64 x' ||| (if decide (ax.toNat < wMinN.toNat) then 0x8000000000000000#64 else 0#64)) n)
         th tl := by
   unfold pcBodyFails pcLo pcHi pcWid pdFl pncAcFails pncAccF pncY pncE
   simp only [pncBodyIR, pncAccIR, pncAccBodyIR, pcWIR, Exp.failsP, Exp.evalP, Env.get, Env.pushT,
-    List.reverseAux, e64KerIR_eval, e64KerIR_nf, hacc, ite_self, ofBits_abs, Bool.false_or,
-    Bool.or_false]
+    List.reverseAux, pdEKIR_eval, pdEKIR_nf, hacc, ite_self, ofBits_abs, Bool.false_or,
+    Bool.or_false, pdMAIR_eval, pdMAIR_fails]
   simp only [ite_tf, Bool.decide_eq_true]
 
 set_option maxRecDepth 100000 in
 theorem pncBigIR_eval (acc : Exp [.u64, .u64, .u64] .u64) (L : L64Words) (E : E64Words)
     (ax n : BitVec 64) :
-    (pncBigIR acc L E).evalP pool (.cons n (.cons ax .nil)) = pncBigW L E (pncAcW pool acc) ax n := by
+    (pncBigIR nf acc L E).evalP pool (.cons n (.cons ax .nil)) = pncBigW nf L E (pncAcW pool acc) ax n := by
   have hX : (if decide (ax.toNat < wMinN.toNat) = true then
       ExecFloat.Binary.ofNatBits ax.toNat * ExecFloat.Binary.ofNatBits w2p52
       else ExecFloat.Binary.ofNatBits ax.toNat : Binary64) = pcX ax := rfl
   have hA : (if decide (ax.toNat < wMinN.toNat) = true then ExecFloat.Binary.ofNatBits w1076
       else ExecFloat.Binary.ofNatBits w1024 : Binary64) = pcA ax := rfl
-  simp only [pncBigIR, Exp.evalP, Env.get, Env.pushT, List.reverseAux, l64KerIR_eval]
+  simp only [pncBigIR, Exp.evalP, Env.get, Env.pushT, List.reverseAux, pdLKIR_eval, pdTPIR_eval]
   rw [pncBodyIR_eval, hX, hA]
   unfold pncBigW pnTl pnTh pnC pdTl pdLn pcWW pdTh pdHn
   rw [pdLog_eq]
@@ -239,15 +241,15 @@ theorem pncBigIR_eval (acc : Exp [.u64, .u64, .u64] .u64) (L : L64Words) (E : E6
 set_option maxRecDepth 100000 in
 theorem pncBigIR_fails {acc : Exp [.u64, .u64, .u64] .u64} (hacc : ∀ ρ, acc.failsP pool ρ = false)
     (L : L64Words) (E : E64Words) (ax n : BitVec 64) :
-    (pncBigIR acc L E).failsP pool (.cons n (.cons ax .nil)) =
-      pncBigFails L E (pncAcFails pool acc) ax n := by
+    (pncBigIR nf acc L E).failsP pool (.cons n (.cons ax .nil)) =
+      pncBigFails nf L E (pncAcFails pool acc) ax n := by
   have hX : (if decide (ax.toNat < wMinN.toNat) = true then
       ExecFloat.Binary.ofNatBits ax.toNat * ExecFloat.Binary.ofNatBits w2p52
       else ExecFloat.Binary.ofNatBits ax.toNat : Binary64) = pcX ax := rfl
   have hA : (if decide (ax.toNat < wMinN.toNat) = true then ExecFloat.Binary.ofNatBits w1076
       else ExecFloat.Binary.ofNatBits w1024 : Binary64) = pcA ax := rfl
-  simp only [pncBigIR, Exp.failsP, Exp.evalP, Env.get, Env.pushT, List.reverseAux, l64KerIR_eval,
-    l64KerIR_nf, Bool.false_or, Bool.or_false, ite_self]
+  simp only [pncBigIR, Exp.failsP, Exp.evalP, Env.get, Env.pushT, List.reverseAux, pdLKIR_eval,
+    pdLKIR_nf, Bool.false_or, Bool.or_false, ite_self, pdTPIR_eval, pdTPIR_fails]
   rw [pncBodyIR_fails pool hacc, hX, hA]
   unfold pncBigFails pnTl pnTh pnC pdTl pdLn pcWW pdTh pdHn
   rw [pdLog_eq]

@@ -16,6 +16,8 @@ open Mathri.Exp2 (E64Words E64Inst e64KerIR_eval)
 open Mathri.Log2 (L64Words L64Inst l64KerIR_eval)
 open Mathri.IR
 
+variable {nf : Bool}
+
 set_option exponentiation.threshold 2000
 
 /-! ## Words -/
@@ -95,7 +97,7 @@ theorem close64_neg {m : BitVec 64} {r : ℝ} {p : ℤ} (hm : m.toNat < 2 ^ 63) 
 set_option maxRecDepth 100000 in
 /-- The word model is the core's. -/
 theorem pdMagWord_eq (L : L64Words) (E : E64Words) (ax : BitVec 64) (y : Binary64) :
-    ofW64 (pdMagWord L E ax y) = pdMag L E ax y := by
+    ofW64 (pdMagWord nf L E ax y) = pdMag nf L E ax y := by
   have hw : BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (ofW64 ax)) = ax := word64_ofW64 ax
   unfold pdMagWord pdMag pdScale pdW pdY pdFl pdTl pdTh pdLn pdHn pdLog Mathri.Log2.l64Pre
   simp only [hw]
@@ -128,8 +130,8 @@ theorem pdMagW_p0 {L : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hL : L64Inst L c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
     {E : E64Words} {c1 c2 c3 c4 : ℚ} (hE : E64Inst E c1 c2 c3 c4) {ax : BitVec 64} {y : Binary64}
     (hx : Fin64 (ofW64 ax)) (hpos : 0 < val (ofW64 ax)) (fy : Fin64 y) :
-    (pdMagW L E ax y).toNat < 2 ^ 63 ∧
-      Close64 (ofW64 (pdMagW L E ax y)) (val (ofW64 ax) ^ val y) 0 := by
+    (pdMagW nf L E ax y).toNat < 2 ^ 63 ∧
+      Close64 (ofW64 (pdMagW nf L E ax y)) (val (ofW64 ax) ^ val y) 0 := by
   have hr0 : 0 < val (ofW64 ax) ^ val y := Real.rpow_pos_of_pos hpos _
   have hay := ax_toNatD y
   unfold pdMagW
@@ -140,7 +142,7 @@ theorem pdMagW_p0 {L : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
       have h1 := (word_cmp fy (c := 0x43f0000000000000) (by norm_num)).1 hs
       have h2 : wordAbs 0x43f0000000000000 = 2 ^ 64 := by unfold wordAbs; norm_num
       rw [h2] at h1; exact h1.le
-    have hc := close64_abs hr0 (pdMag_spec hL hE hx hpos fy hy)
+    have hc := close64_abs hr0 (pdMag_spec (nf := nf) hL hE hx hpos fy hy)
     rw [← pdMagWord_eq, word64_ofW64] at hc
     refine ⟨?_, hc⟩
     rw [BitVec.toNat_and]
@@ -230,7 +232,7 @@ theorem pdMagW_p0 {L : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
 theorem pow_p0 {L : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hL : L64Inst L c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
     {E : E64Words} {c1 c2 c3 c4 : ℚ} (hE : E64Inst E c1 c2 c3 c4) :
-    PowSpec64 (powG (pdMagW L E)) 0 := by
+    PowSpec64 (powG (pdMagW nf L E)) 0 := by
   refine ⟨fun x y hd => ?_, powG_endsD _⟩
   refine (powG_domD _ (fun z r => r ≠ 0 ∧ Close64 z r 0) ⟨one_ne_zero, close64_one⟩
     (fun m r hm h => ⟨neg_ne_zero.2 h.1, close64_neg hm h.1 h.2⟩)
@@ -242,7 +244,7 @@ theorem pow_p0 {L : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
 theorem powr_p0 {L : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hL : L64Inst L c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
     {E : E64Words} {c1 c2 c3 c4 : ℚ} (hE : E64Inst E c1 c2 c3 c4) :
-    PowrSpec64 (powrG (pdMagW L E)) 0 :=
+    PowrSpec64 (powrG (pdMagW nf L E)) 0 :=
   ⟨fun _ _ hd => powrG_domD _ (fun z r => Close64 z r 0) close64_one
     (fun _ _ h1 h2 h3 _ => (pdMagW_p0 hL hE h1 h2 h3).2) hd, powrG_endsD _⟩
 
@@ -250,20 +252,20 @@ theorem powr_p0 {L : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
 
 set_option maxRecDepth 100000 in
 theorem pdMagIR_eval (L : L64Words) (E : E64Words) (ax : BitVec 64) (y : Binary64) :
-    (pdMagIR L E).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons ax .nil)) =
-      pdMagWord L E ax y := by
-  simp only [pdMagIR, Exp.evalP, Env.get, Env.pushT, List.reverseAux, l64KerIR_eval,
-    e64KerIR_eval, ite_self]
+    (pdMagIR nf L E).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons ax .nil)) =
+      pdMagWord nf L E ax y := by
+  simp only [pdMagIR, Exp.evalP, Env.get, Env.pushT, List.reverseAux, pdLKIR_eval,
+    pdEKIR_eval, ite_self, pdTPIR_eval, pdMAIR_eval]
   rfl
 
 theorem pdMagWIR_eval (L : L64Words) (E : E64Words) (ax : BitVec 64) (y : Binary64) :
-    (pdMagWIR L E).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons ax .nil)) =
-      pdMagW L E ax y := by
+    (pdMagWIR nf L E).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons ax .nil)) =
+      pdMagW nf L E ax y := by
   simp only [pdMagWIR, Exp.evalP, Env.get, pdMagIR_eval]
   rfl
 
 theorem pdCallIR_ok (name : String) (L : L64Words) (E : E64Words) :
-    PdMagOK (fun ax y => pdCallIR name L E ax y) (pdMagW L E) := by
+    PdMagOK (fun ax y => pdCallIR nf name L E ax y) (pdMagW nf L E) := by
   intro Γ' ax y ρ
   unfold pdCallIR
   rw [pdCall_eval, pdMagWIR_eval]

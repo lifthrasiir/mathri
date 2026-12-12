@@ -21,6 +21,8 @@ namespace Mathri.Pow
 open Mathri.F64 Mathri.Sin Mathri.Exp2 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 open Mathri.Log2 (L64Words)
 
+variable {nf : Bool}
+
 set_option exponentiation.threshold 2000
 
 /-- `1024 + 2^-40`: `pown`'s tail reaches `2^-41`. -/
@@ -32,20 +34,20 @@ theorem w1024q_spec : Fin64 (d64 w1024q) ∧ val (d64 w1024q) = 1024 + 1 / 2 ^ 4
   exact ⟨this.1, by rw [this.2]; norm_num⟩
 
 /-- `c = nl·hn`. -/
-def pnC (L : L64Words) (ax : BitVec 64) (nl : Binary64) : Binary64 := nl * pdHn L ax
+def pnC (nf : Bool) (L : L64Words) (ax : BitVec 64) (nl : Binary64) : Binary64 := nl * pdHn nf L ax
 
 /-- `th = th0 + c`. -/
-def pnTh (L : L64Words) (ax : BitVec 64) (nh nl : Binary64) : Binary64 :=
-  pdTh L ax nh + pnC L ax nl
+def pnTh (nf : Bool) (L : L64Words) (ax : BitVec 64) (nh nl : Binary64) : Binary64 :=
+  pdTh nf L ax nh + pnC nf L ax nl
 
 /-- `tl = tl0 + ((th0 - th) + c)`. -/
-def pnTl (L : L64Words) (ax : BitVec 64) (nh nl : Binary64) : Binary64 :=
-  pdTl L ax nh + ((pdTh L ax nh - pnTh L ax nh nl) + pnC L ax nl)
+def pnTl (nf : Bool) (L : L64Words) (ax : BitVec 64) (nh nl : Binary64) : Binary64 :=
+  pdTl nf L ax nh + ((pdTh nf L ax nh - pnTh nf L ax nh nl) + pnC nf L ax nl)
 
 /-- **The core of `pown`**: `|x|^(nh + nl)`, for the magnitude word `ax` of a finite nonzero `x`. -/
-def pnMag (L : L64Words) (E : E64Words) (ax : BitVec 64) (nh nl : Binary64) : Binary64 :=
-  if decide (pnTh L ax nh nl < d64 w1024q) then
-    (if decide (d64 wM1075 < pnTh L ax nh nl) then pdScale E (pnTh L ax nh nl) (pnTl L ax nh nl)
+def pnMag (nf : Bool) (L : L64Words) (E : E64Words) (ax : BitVec 64) (nh nl : Binary64) : Binary64 :=
+  if decide (pnTh nf L ax nh nl < d64 w1024q) then
+    (if decide (d64 wM1075 < pnTh nf L ax nh nl) then pdScale nf E (pnTh nf L ax nh nl) (pnTl nf L ax nh nl)
       else ofW64 0#64)
   else ofW64 0x7ff0000000000000#64
 
@@ -192,55 +194,55 @@ include hI hx hpos fh fl hnh hnl
 
 /-- `th0`, `c` and `th` are finite, with their rounding errors. -/
 theorem pn_th :
-    Fin64 (pdTh L ax nh) ∧ Fin64 (pnC L ax nl) ∧ Fin64 (pnTh L ax nh nl) ∧
-      |val (pdTh L ax nh) - val nh * val (pdHn L ax)| ≤
-        1 / 9007199254740992 * |val nh * val (pdHn L ax)| + η ∧
-      |val (pnC L ax nl) - val nl * val (pdHn L ax)| ≤
-        1 / 9007199254740992 * |val nl * val (pdHn L ax)| + η ∧
-      |val (pnTh L ax nh nl) - (val (pdTh L ax nh) + val (pnC L ax nl))| ≤
-        1 / 9007199254740992 * |val (pdTh L ax nh) + val (pnC L ax nl)| + η := by
+    Fin64 (pdTh nf L ax nh) ∧ Fin64 (pnC nf L ax nl) ∧ Fin64 (pnTh nf L ax nh nl) ∧
+      |val (pdTh nf L ax nh) - val nh * val (pdHn nf L ax)| ≤
+        1 / 9007199254740992 * |val nh * val (pdHn nf L ax)| + η ∧
+      |val (pnC nf L ax nl) - val nl * val (pdHn nf L ax)| ≤
+        1 / 9007199254740992 * |val nl * val (pdHn nf L ax)| + η ∧
+      |val (pnTh nf L ax nh nl) - (val (pdTh nf L ax nh) + val (pnC nf L ax nl))| ≤
+        1 / 9007199254740992 * |val (pdTh nf L ax nh) + val (pnC nf L ax nl)| + η := by
   obtain ⟨fhn, -, -, -, -, -, hhnb⟩ := pd_hn hI hx hpos
   have hu := u_eq
   have hη := η_le
   have fth0 := pd_th_fin fh (hnh.trans (by norm_num)) fhn hhnb
-  have hP : |val nh * val (pdHn L ax)| ≤ 2 ^ 63 * 1101 := by
+  have hP : |val nh * val (pdHn nf L ax)| ≤ 2 ^ 63 * 1101 := by
     rw [abs_mul]; exact mul_le_mul hnh hhnb (abs_nonneg _) (by positivity)
-  have hQ : |val nl * val (pdHn L ax)| ≤ 2 ^ 10 * 1101 := by
+  have hQ : |val nl * val (pdHn nf L ax)| ≤ 2 ^ 10 * 1101 := by
     rw [abs_mul]; exact mul_le_mul hnl hhnb (abs_nonneg _) (by positivity)
-  have fc : Fin64 (pnC L ax nl) := mul_fin fl fhn (hQ.trans (by norm_num))
-  have e0 : |val (pdTh L ax nh) - val nh * val (pdHn L ax)| ≤
-      1 / 9007199254740992 * |val nh * val (pdHn L ax)| + η := by
-    have := roundAt_err (val nh * val (pdHn L ax))
-    rw [← mul_val (show Fin64 (nh * pdHn L ax) from fth0), hu] at this; exact this
-  have ec : |val (pnC L ax nl) - val nl * val (pdHn L ax)| ≤
-      1 / 9007199254740992 * |val nl * val (pdHn L ax)| + η := by
-    have := roundAt_err (val nl * val (pdHn L ax))
-    rw [← mul_val (show Fin64 (nl * pdHn L ax) from fc), hu] at this; exact this
-  have b0 : |val (pdTh L ax nh)| ≤ 2 ^ 75 := by
-    have := abs_sub_abs_le_abs_sub (val (pdTh L ax nh)) (val nh * val (pdHn L ax))
+  have fc : Fin64 (pnC nf L ax nl) := mul_fin fl fhn (hQ.trans (by norm_num))
+  have e0 : |val (pdTh nf L ax nh) - val nh * val (pdHn nf L ax)| ≤
+      1 / 9007199254740992 * |val nh * val (pdHn nf L ax)| + η := by
+    have := roundAt_err (val nh * val (pdHn nf L ax))
+    rw [← mul_val (show Fin64 (nh * pdHn nf L ax) from fth0), hu] at this; exact this
+  have ec : |val (pnC nf L ax nl) - val nl * val (pdHn nf L ax)| ≤
+      1 / 9007199254740992 * |val nl * val (pdHn nf L ax)| + η := by
+    have := roundAt_err (val nl * val (pdHn nf L ax))
+    rw [← mul_val (show Fin64 (nl * pdHn nf L ax) from fc), hu] at this; exact this
+  have b0 : |val (pdTh nf L ax nh)| ≤ 2 ^ 75 := by
+    have := abs_sub_abs_le_abs_sub (val (pdTh nf L ax nh)) (val nh * val (pdHn nf L ax))
     linarith only [this, e0, hP, hη]
-  have bc : |val (pnC L ax nl)| ≤ 2 ^ 22 := by
-    have := abs_sub_abs_le_abs_sub (val (pnC L ax nl)) (val nl * val (pdHn L ax))
+  have bc : |val (pnC nf L ax nl)| ≤ 2 ^ 22 := by
+    have := abs_sub_abs_le_abs_sub (val (pnC nf L ax nl)) (val nl * val (pdHn nf L ax))
     linarith only [this, ec, hQ, hη]
-  have fth : Fin64 (pnTh L ax nh nl) := add_fin fth0 fc (by
-    have := abs_add_le (val (pdTh L ax nh)) (val (pnC L ax nl))
+  have fth : Fin64 (pnTh nf L ax nh nl) := add_fin fth0 fc (by
+    have := abs_add_le (val (pdTh nf L ax nh)) (val (pnC nf L ax nl))
     exact this.trans (by linarith only [b0, bc]))
   refine ⟨fth0, fc, fth, e0, ec, ?_⟩
-  have := roundAt_err (val (pdTh L ax nh) + val (pnC L ax nl))
-  rw [← add_val (show Fin64 (pdTh L ax nh + pnC L ax nl) from fth), hu] at this; exact this
+  have := roundAt_err (val (pdTh nf L ax nh) + val (pnC nf L ax nl))
+  rw [← add_val (show Fin64 (pdTh nf L ax nh + pnC nf L ax nl) from fth), hu] at this; exact this
 
 set_option maxRecDepth 10000 in
 /-- **The exponent, coarsely**: `th` within `2^-40·|th| + 2^-90` of `n·log2 a`, for any `th`. -/
 theorem pn_crude (hrel : |val nl| ≤ 1 / 2 ^ 43 * |val nh|) :
-    Fin64 (pnTh L ax nh nl) ∧
-      |(val nh + val nl) * Real.logb 2 (val (ofW64 ax)) - val (pnTh L ax nh nl)| ≤
-        1 / 2 ^ 40 * |val (pnTh L ax nh nl)| + 1 / 2 ^ 90 := by
+    Fin64 (pnTh nf L ax nh nl) ∧
+      |(val nh + val nl) * Real.logb 2 (val (ofW64 ax)) - val (pnTh nf L ax nh nl)| ≤
+        1 / 2 ^ 40 * |val (pnTh nf L ax nh nl)| + 1 / 2 ^ 90 := by
   obtain ⟨-, -, fth, e0, ec, eth⟩ := pn_th hI hx hpos fh fl hnh hnl
   obtain ⟨-, h0⟩ := pd_crude hI hx hpos fh (hnh.trans (by norm_num))
   refine ⟨fth, ?_⟩
   have hη := η_le
   have hη0 : (0 : ℝ) ≤ η := by positivity
-  have hQ : |val nl * val (pdHn L ax)| ≤ 1 / 2 ^ 43 * |val nh * val (pdHn L ax)| := by
+  have hQ : |val nl * val (pdHn nf L ax)| ≤ 1 / 2 ^ 43 * |val nh * val (pdHn nf L ax)| := by
     rw [abs_mul, abs_mul, ← mul_assoc]; exact mul_le_mul_of_nonneg_right hrel (abs_nonneg _)
   have h1 : |val nl * Real.logb 2 (val (ofW64 ax))| ≤
       1 / 2 ^ 43 * |val nh * Real.logb 2 (val (ofW64 ax))| := by
@@ -250,9 +252,9 @@ theorem pn_crude (hrel : |val nl| ≤ 1 / 2 ^ 43 * |val nh|) :
 
 set_option maxRecDepth 10000 in
 /-- **The exponent**: `th + tl` near `n·log2 a`, for `a = |x|` and `|th| ≤ 1075`. -/
-theorem pn_t (hrel : |val nl| ≤ 1 / 2 ^ 43 * |val nh|) (hth : |val (pnTh L ax nh nl)| ≤ 1075) :
-    Fin64 (pnTh L ax nh nl) ∧ Fin64 (pnTl L ax nh nl) ∧ |val (pnTl L ax nh nl)| ≤ 4208 / 2 ^ 53 ∧
-      |val (pnTh L ax nh nl) + val (pnTl L ax nh nl) -
+theorem pn_t (hrel : |val nl| ≤ 1 / 2 ^ 43 * |val nh|) (hth : |val (pnTh nf L ax nh nl)| ≤ 1075) :
+    Fin64 (pnTh nf L ax nh nl) ∧ Fin64 (pnTl nf L ax nh nl) ∧ |val (pnTl nf L ax nh nl)| ≤ 4208 / 2 ^ 53 ∧
+      |val (pnTh nf L ax nh nl) + val (pnTl nf L ax nh nl) -
           (val nh + val nl) * Real.logb 2 (val (ofW64 ax))| ≤
         37 / 2 ^ 69 * |(val nh + val nl) * Real.logb 2 (val (ofW64 ax))| + 1 / 2 ^ 80 := by
   obtain ⟨fhn, fln, hK, hln, -, -, -⟩ := pd_hn hI hx hpos
@@ -260,54 +262,54 @@ theorem pn_t (hrel : |val nl| ≤ 1 / 2 ^ 43 * |val nh|) (hth : |val (pnTh L ax 
   have hu := u_eq
   have hη := η_le
   have hη0 : (0 : ℝ) ≤ η := by positivity
-  have hQ : |val nl * val (pdHn L ax)| ≤ 1 / 2 ^ 43 * |val nh * val (pdHn L ax)| := by
+  have hQ : |val nl * val (pdHn nf L ax)| ≤ 1 / 2 ^ 43 * |val nh * val (pdHn nf L ax)| := by
     rw [abs_mul, abs_mul, ← mul_assoc]; exact mul_le_mul_of_nonneg_right hrel (abs_nonneg _)
   obtain ⟨-, hth0, hQb, hd0, heth⟩ := pn_real_a hη hQ e0 ec eth hth
   obtain ⟨-, ftl0, htl0, het0⟩ := pd_t hI hx hpos fh (hnh.trans (by norm_num)) hth0
   -- `d = th0 - th`, `e2 = d + c`, `tl = tl0 + e2`
-  have fd : Fin64 (pdTh L ax nh - pnTh L ax nh nl) := sub_fin fth0 fth (by
-    have := abs_sub (val (pdTh L ax nh)) (val (pnTh L ax nh nl))
+  have fd : Fin64 (pdTh nf L ax nh - pnTh nf L ax nh nl) := sub_fin fth0 fth (by
+    have := abs_sub (val (pdTh nf L ax nh)) (val (pnTh nf L ax nh nl))
     exact this.trans (by linarith only [hth0, hth]))
-  have ed : |val (pdTh L ax nh - pnTh L ax nh nl) - (val (pdTh L ax nh) - val (pnTh L ax nh nl))| ≤
-      1 / 9007199254740992 * |val (pdTh L ax nh) - val (pnTh L ax nh nl)| + η := by
+  have ed : |val (pdTh nf L ax nh - pnTh nf L ax nh nl) - (val (pdTh nf L ax nh) - val (pnTh nf L ax nh nl))| ≤
+      1 / 9007199254740992 * |val (pdTh nf L ax nh) - val (pnTh nf L ax nh nl)| + η := by
     rw [sub_val fd, ← hu]; exact roundAt_err _
-  have bd : |val (pdTh L ax nh - pnTh L ax nh nl)| ≤ 1 := by
-    have := abs_sub_abs_le_abs_sub (val (pdTh L ax nh - pnTh L ax nh nl))
-      (val (pdTh L ax nh) - val (pnTh L ax nh nl))
+  have bd : |val (pdTh nf L ax nh - pnTh nf L ax nh nl)| ≤ 1 := by
+    have := abs_sub_abs_le_abs_sub (val (pdTh nf L ax nh - pnTh nf L ax nh nl))
+      (val (pdTh nf L ax nh) - val (pnTh nf L ax nh nl))
     linarith only [this, ed, hd0, hη]
-  have bc : |val (pnC L ax nl)| ≤ 1 := by
-    have := abs_sub_abs_le_abs_sub (val (pnC L ax nl)) (val nl * val (pdHn L ax))
+  have bc : |val (pnC nf L ax nl)| ≤ 1 := by
+    have := abs_sub_abs_le_abs_sub (val (pnC nf L ax nl)) (val nl * val (pdHn nf L ax))
     linarith only [this, ec, hQb, hη]
-  have fe : Fin64 ((pdTh L ax nh - pnTh L ax nh nl) + pnC L ax nl) := add_fin fd fc (by
-    have := abs_add_le (val (pdTh L ax nh - pnTh L ax nh nl)) (val (pnC L ax nl))
+  have fe : Fin64 ((pdTh nf L ax nh - pnTh nf L ax nh nl) + pnC nf L ax nl) := add_fin fd fc (by
+    have := abs_add_le (val (pdTh nf L ax nh - pnTh nf L ax nh nl)) (val (pnC nf L ax nl))
     exact this.trans (by linarith only [bd, bc]))
-  have ee : |val ((pdTh L ax nh - pnTh L ax nh nl) + pnC L ax nl) -
-      (val (pdTh L ax nh - pnTh L ax nh nl) + val (pnC L ax nl))| ≤
-      1 / 9007199254740992 * |val (pdTh L ax nh - pnTh L ax nh nl) + val (pnC L ax nl)| + η := by
+  have ee : |val ((pdTh nf L ax nh - pnTh nf L ax nh nl) + pnC nf L ax nl) -
+      (val (pdTh nf L ax nh - pnTh nf L ax nh nl) + val (pnC nf L ax nl))| ≤
+      1 / 9007199254740992 * |val (pdTh nf L ax nh - pnTh nf L ax nh nl) + val (pnC nf L ax nl)| + η := by
     rw [add_val fe, ← hu]; exact roundAt_err _
-  have be : |val ((pdTh L ax nh - pnTh L ax nh nl) + pnC L ax nl)| ≤ 3 := by
-    have g1 := abs_sub_abs_le_abs_sub (val ((pdTh L ax nh - pnTh L ax nh nl) + pnC L ax nl))
-      (val (pdTh L ax nh - pnTh L ax nh nl) + val (pnC L ax nl))
-    have g2 := abs_add_le (val (pdTh L ax nh - pnTh L ax nh nl)) (val (pnC L ax nl))
+  have be : |val ((pdTh nf L ax nh - pnTh nf L ax nh nl) + pnC nf L ax nl)| ≤ 3 := by
+    have g1 := abs_sub_abs_le_abs_sub (val ((pdTh nf L ax nh - pnTh nf L ax nh nl) + pnC nf L ax nl))
+      (val (pdTh nf L ax nh - pnTh nf L ax nh nl) + val (pnC nf L ax nl))
+    have g2 := abs_add_le (val (pdTh nf L ax nh - pnTh nf L ax nh nl)) (val (pnC nf L ax nl))
     linarith only [g1, g2, ee, bd, bc, hη]
-  have ftl : Fin64 (pnTl L ax nh nl) := add_fin ftl0 fe (by
-    have := abs_add_le (val (pdTl L ax nh)) (val ((pdTh L ax nh - pnTh L ax nh nl) + pnC L ax nl))
+  have ftl : Fin64 (pnTl nf L ax nh nl) := add_fin ftl0 fe (by
+    have := abs_add_le (val (pdTl nf L ax nh)) (val ((pdTh nf L ax nh - pnTh nf L ax nh nl) + pnC nf L ax nl))
     exact this.trans (by linarith only [htl0, be]))
-  have et : |val (pnTl L ax nh nl) - (val (pdTl L ax nh) +
-      val ((pdTh L ax nh - pnTh L ax nh nl) + pnC L ax nl))| ≤
-      1 / 9007199254740992 * |val (pdTl L ax nh) +
-        val ((pdTh L ax nh - pnTh L ax nh nl) + pnC L ax nl)| + η := by
-    have := roundAt_err (val (pdTl L ax nh) + val ((pdTh L ax nh - pnTh L ax nh nl) + pnC L ax nl))
-    rw [← add_val (show Fin64 (pdTl L ax nh + ((pdTh L ax nh - pnTh L ax nh nl) + pnC L ax nl))
+  have et : |val (pnTl nf L ax nh nl) - (val (pdTl nf L ax nh) +
+      val ((pdTh nf L ax nh - pnTh nf L ax nh nl) + pnC nf L ax nl))| ≤
+      1 / 9007199254740992 * |val (pdTl nf L ax nh) +
+        val ((pdTh nf L ax nh - pnTh nf L ax nh nl) + pnC nf L ax nl)| + η := by
+    have := roundAt_err (val (pdTl nf L ax nh) + val ((pdTh nf L ax nh - pnTh nf L ax nh nl) + pnC nf L ax nl))
+    rw [← add_val (show Fin64 (pdTl nf L ax nh + ((pdTh nf L ax nh - pnTh nf L ax nh nl) + pnC nf L ax nl))
       from ftl), hu] at this; exact this
   obtain ⟨htl, hsum⟩ := pn_real_b hη hd0 heth ed ee htl0 et
   refine ⟨fth, ftl, htl, ?_⟩
   -- `c` against `nl·L`, then the sum
   set Lg := Real.logb 2 (val (ofW64 ax))
   have hX0 : |val nh * Lg| ≤ 1078 := by
-    have g1 := abs_sub_abs_le_abs_sub (val nh * Lg) (val (pdTh L ax nh) + val (pdTl L ax nh))
+    have g1 := abs_sub_abs_le_abs_sub (val nh * Lg) (val (pdTh nf L ax nh) + val (pdTl nf L ax nh))
     rw [abs_sub_comm] at g1
-    have g2 := abs_add_le (val (pdTh L ax nh)) (val (pdTl L ax nh))
+    have g2 := abs_add_le (val (pdTh nf L ax nh)) (val (pdTl nf L ax nh))
     have g3 : 37 / 2 ^ 69 * |val nh * Lg| ≤ 1 / 2 ^ 50 * |val nh * Lg| :=
       mul_le_mul_of_nonneg_right (by norm_num) (abs_nonneg _)
     linarith only [g1, g2, g3, het0, hth0, htl0]
@@ -320,18 +322,18 @@ theorem pn_t (hrel : |val nl| ≤ 1 / 2 ^ 43 * |val nh|) (hth : |val (pnTh L ax 
   have hXX : |val nh * Lg| ≤ |(val nh + val nl) * Lg| + |val nl * Lg| := by
     have e : val nh * Lg = (val nh + val nl) * Lg - val nl * Lg := by ring
     rw [e]; exact abs_sub _ _
-  have e : val (pnTh L ax nh nl) + val (pnTl L ax nh nl) - (val nh + val nl) * Lg =
-      (val (pnTh L ax nh nl) + val (pnTl L ax nh nl) -
-        (val (pdTh L ax nh) + val (pdTl L ax nh) + val (pnC L ax nl))) +
-      (val (pdTh L ax nh) + val (pdTl L ax nh) - val nh * Lg) + (val (pnC L ax nl) - val nl * Lg) := by
+  have e : val (pnTh nf L ax nh nl) + val (pnTl nf L ax nh nl) - (val nh + val nl) * Lg =
+      (val (pnTh nf L ax nh nl) + val (pnTl nf L ax nh nl) -
+        (val (pdTh nf L ax nh) + val (pdTl nf L ax nh) + val (pnC nf L ax nl))) +
+      (val (pdTh nf L ax nh) + val (pdTl nf L ax nh) - val nh * Lg) + (val (pnC nf L ax nl) - val nl * Lg) := by
     ring
   rw [e]
-  have g1 := abs_add_le ((val (pnTh L ax nh nl) + val (pnTl L ax nh nl) -
-        (val (pdTh L ax nh) + val (pdTl L ax nh) + val (pnC L ax nl))) +
-      (val (pdTh L ax nh) + val (pdTl L ax nh) - val nh * Lg)) (val (pnC L ax nl) - val nl * Lg)
-  have g2 := abs_add_le (val (pnTh L ax nh nl) + val (pnTl L ax nh nl) -
-        (val (pdTh L ax nh) + val (pdTl L ax nh) + val (pnC L ax nl)))
-      (val (pdTh L ax nh) + val (pdTl L ax nh) - val nh * Lg)
+  have g1 := abs_add_le ((val (pnTh nf L ax nh nl) + val (pnTl nf L ax nh nl) -
+        (val (pdTh nf L ax nh) + val (pdTl nf L ax nh) + val (pnC nf L ax nl))) +
+      (val (pdTh nf L ax nh) + val (pdTl nf L ax nh) - val nh * Lg)) (val (pnC nf L ax nl) - val nl * Lg)
+  have g2 := abs_add_le (val (pnTh nf L ax nh nl) + val (pnTl nf L ax nh nl) -
+        (val (pdTh nf L ax nh) + val (pdTl nf L ax nh) + val (pnC nf L ax nl)))
+      (val (pdTh nf L ax nh) + val (pdTl nf L ax nh) - val nh * Lg)
   linarith only [g1, g2, hsum, het0, hc, hXX, h1]
 
 end
@@ -345,7 +347,7 @@ theorem pnMag_spec {L : Mathri.Log2.L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8
     (hx : Fin64 (ofW64 ax)) (hpos : 0 < val (ofW64 ax)) {nh nl : Binary64} (fh : Fin64 nh)
     (fl : Fin64 nl) (hnh : |val nh| ≤ 2 ^ 63) (hnl : |val nl| ≤ 2 ^ 10)
     (hrel : |val nl| ≤ 1 / 2 ^ 43 * |val nh|) :
-    Close64 (pnMag L E ax nh nl) (val (ofW64 ax) ^ (val nh + val nl)) 0 := by
+    Close64 (pnMag nf L E ax nh nl) (val (ofW64 ax) ^ (val nh + val nl)) 0 := by
   rw [pd_rpow hpos]
   obtain ⟨fth, hcr⟩ := pn_crude hL hx hpos fh fl hnh hnl hrel
   set X := (val nh + val nl) * Real.logb 2 (val (ofW64 ax)) with hXd
@@ -353,23 +355,23 @@ theorem pnMag_spec {L : Mathri.Log2.L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8
   obtain ⟨fd, vd⟩ := wM1075_spec
   have hr0 := Mathri.Real.two_rpow_pos X
   unfold pnMag
-  by_cases c1 : val (pnTh L ax nh nl) < 1024 + 1 / 2 ^ 40
+  by_cases c1 : val (pnTh nf L ax nh nl) < 1024 + 1 / 2 ^ 40
   · rw [ite_eq_left ((lt_dec fth fc).2 (by rw [vc]; exact c1))]
-    by_cases c2 : -1075 < val (pnTh L ax nh nl)
+    by_cases c2 : -1075 < val (pnTh nf L ax nh nl)
     · rw [ite_eq_left ((lt_dec fd fth).2 (by rw [vd]; exact c2))]
       obtain ⟨-, ftl, htl, het⟩ := pn_t hL hx hpos fh fl hnh hnl hrel (by rw [abs_le]; constructor <;> linarith only [c1, c2])
       rw [← hXd] at het
       have hXb : |X| ≤ 1077 := by
-        have := abs_le_of_sub (show |X - (val (pnTh L ax nh nl) + val (pnTl L ax nh nl))| ≤
+        have := abs_le_of_sub (show |X - (val (pnTh nf L ax nh nl) + val (pnTl nf L ax nh nl))| ≤
           37 / 2 ^ 69 * |X| + 1 / 2 ^ 80 by rwa [abs_sub_comm])
-        have h2 : |val (pnTh L ax nh nl) + val (pnTl L ax nh nl)| ≤ 1076 := by
+        have h2 : |val (pnTh nf L ax nh nl) + val (pnTl nf L ax nh nl)| ≤ 1076 := by
           rw [abs_le]; obtain ⟨a, b⟩ := abs_le.1 htl; constructor <;> linarith only [a, b, c1, c2]
         linarith only [this, h2]
       exact pd_main hE fth ftl c2 c1 (htl.trans (by norm_num)) (het.trans (by linarith only [hXb]))
     · rw [ite_eq_right (fun h => c2 (by have := (lt_dec fd fth).1 h; rwa [vd] at this))]
       -- `X < -1074`
       have hX : X ≤ -1074 := by
-        have h1 : |val (pnTh L ax nh nl)| = -val (pnTh L ax nh nl) := abs_of_neg (by linarith only [c2])
+        have h1 : |val (pnTh nf L ax nh nl)| = -val (pnTh nf L ax nh nl) := abs_of_neg (by linarith only [c2])
         rw [h1] at hcr
         have := (abs_le.1 hcr).2
         linarith only [this, c2]
@@ -381,8 +383,8 @@ theorem pnMag_spec {L : Mathri.Log2.L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8
     push Not at c1
     -- `X ≥ 1024`
     have hX : 1024 ≤ X := by
-      by_cases c3 : 1025 ≤ val (pnTh L ax nh nl)
-      · have h1 : |val (pnTh L ax nh nl)| = val (pnTh L ax nh nl) := abs_of_pos (by linarith only [c3])
+      by_cases c3 : 1025 ≤ val (pnTh nf L ax nh nl)
+      · have h1 : |val (pnTh nf L ax nh nl)| = val (pnTh nf L ax nh nl) := abs_of_pos (by linarith only [c3])
         rw [h1] at hcr
         have := (abs_le.1 hcr).1
         linarith only [this, c3]
@@ -390,9 +392,9 @@ theorem pnMag_spec {L : Mathri.Log2.L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8
         obtain ⟨-, -, htl, het⟩ := pn_t hL hx hpos fh fl hnh hnl hrel (by rw [abs_le]; constructor <;> linarith only [c1, c3])
         rw [← hXd] at het
         have hXb : |X| ≤ 1026 := by
-          have := abs_le_of_sub (show |X - (val (pnTh L ax nh nl) + val (pnTl L ax nh nl))| ≤
+          have := abs_le_of_sub (show |X - (val (pnTh nf L ax nh nl) + val (pnTl nf L ax nh nl))| ≤
             37 / 2 ^ 69 * |X| + 1 / 2 ^ 80 by rwa [abs_sub_comm])
-          have h2 : |val (pnTh L ax nh nl) + val (pnTl L ax nh nl)| ≤ 1025.5 := by
+          have h2 : |val (pnTh nf L ax nh nl) + val (pnTl nf L ax nh nl)| ≤ 1025.5 := by
             rw [abs_le]; obtain ⟨a, b⟩ := abs_le.1 htl; constructor <;> linarith only [a, b, c1, c3]
           linarith only [this, h2]
         obtain ⟨a, -⟩ := abs_le.1 htl

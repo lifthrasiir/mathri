@@ -18,6 +18,8 @@ namespace Mathri.Pow
 
 open Mathri.F64 Mathri.Exp2 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
+variable {nf : Bool}
+
 set_option exponentiation.threshold 2000
 
 set_option maxRecDepth 100000 in
@@ -90,9 +92,9 @@ theorem pcMagW_cr {L : Mathri.Log2.L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 
     {acW : BitVec 64 → Binary64 → BitVec 64} {acF : BitVec 64 → Binary64 → Bool}
     (hAc : PcAcOK acW acF) {ax : BitVec 64} {y : Binary64}
     (hx : Fin64 (ofW64 ax)) (hpos : 0 < val (ofW64 ax)) (fy : Fin64 y)
-    (hf : pcMagFails L E acF ax y = false) :
-    (pcMagW L E acW ax y).toNat < 2 ^ 63 ∧
-      RN64 (ofW64 (pcMagW L E acW ax y)) (val (ofW64 ax) ^ val y) := by
+    (hf : pcMagFails nf L E acF ax y = false) :
+    (pcMagW nf L E acW ax y).toNat < 2 ^ 63 ∧
+      RN64 (ofW64 (pcMagW nf L E acW ax y)) (val (ofW64 ax) ^ val y) := by
   have hr0 : 0 < val (ofW64 ax) ^ val y := Real.rpow_pos_of_pos hpos _
   have hay := ax_toNatD y
   unfold pcMagW
@@ -185,8 +187,8 @@ theorem pow_cr_exact {L : Mathri.Log2.L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 
     (hL : Mathri.Log2.L64Inst L c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
     {E : E64Words} {c1 c2 c3 c4 : ℚ} (hE : E64Inst E c1 c2 c3 c4)
     {acW : BitVec 64 → Binary64 → BitVec 64} {acF : BitVec 64 → Binary64 → Bool}
-    (hAc : PcAcOK acW acF) {x y : Binary64} (hf : powGF (pcMagFails L E acF) x y = false)
-    (hd : PowDom64 x y) : RN64 (powG (pcMagW L E acW) x y) (powR (val x) (val y)) := by
+    (hAc : PcAcOK acW acF) {x y : Binary64} (hf : powGF (pcMagFails nf L E acF) x y = false)
+    (hd : PowDom64 x y) : RN64 (powG (pcMagW nf L E acW) x y) (powR (val x) (val y)) := by
   obtain ⟨hxf, hyf, hx0, hdom⟩ := hd
   refine (powG_domD_at _ (fun z r => r ≠ 0 ∧ RN64 z r) ⟨one_ne_zero, rn64_one⟩
     (fun m r hm h => ⟨neg_ne_zero.2 h.1, rn64_neg hm h.1 h.2⟩)
@@ -199,8 +201,8 @@ theorem pow_cr_exact {L : Mathri.Log2.L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 
 /-- The core's call computes `pcMagW`. -/
 theorem pcCallIR_ok (name : String) (acc : Mathri.IR.Exp [.u64, .u64, .u64] .u64)
     (ex : Mathri.IR.Exp [.f64, .u64] .u64) (L : Mathri.Log2.L64Words) (E : E64Words) :
-    PdMagOK (fun ax y => pcCallIR name acc ex L E ax y)
-      (pcMagW L E (pcAcW (fun w => ExecFloat.Binary.ofNatBits w) acc ex)) := by
+    PdMagOK (fun ax y => pcCallIR nf name acc ex L E ax y)
+      (pcMagW nf L E (pcAcW (fun w => ExecFloat.Binary.ofNatBits w) acc ex)) := by
   intro Γ' ax y ρ
   unfold pcCallIR
   rw [pdCall_eval, pcMagWIR_eval]
@@ -209,8 +211,8 @@ theorem pcCallIR_ok (name : String) (acc : Mathri.IR.Exp [.u64, .u64, .u64] .u64
 theorem pcCallIR_fok (name : String) {acc : Mathri.IR.Exp [.u64, .u64, .u64] .u64}
     (hacc : ∀ ρ, acc.failsP (fun w => ExecFloat.Binary.ofNatBits w) ρ = false)
     (ex : Mathri.IR.Exp [.f64, .u64] .u64) (L : Mathri.Log2.L64Words) (E : E64Words) :
-    PdMagFOK (fun ax y => pcCallIR name acc ex L E ax y)
-      (pcMagFails L E (pcAcFails (fun w => ExecFloat.Binary.ofNatBits w) acc ex)) := by
+    PdMagFOK (fun ax y => pcCallIR nf name acc ex L E ax y)
+      (pcMagFails nf L E (pcAcFails (fun w => ExecFloat.Binary.ofNatBits w) acc ex)) := by
   intro Γ' ax y ρ
   unfold pcCallIR
   rw [pdCall_fails, pcMagWIR_fails _ hacc]
@@ -227,10 +229,10 @@ theorem powCR_exact {L : Mathri.Log2.L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c
     {E : E64Words} {c1 c2 c3 c4 : ℚ} (hE : E64Inst E c1 c2 c3 c4) {DL : Mathri.Log2.L64AccData}
     (hDL : Mathri.Log2.L64AccOK L DL = true) {D : PAccData} (hD : PAccOK D) (hRn : D.Rn = DL.Rn)
     (hLin : paLinOK D = true) (name : String) {x y : Binary64}
-    (hf : (powIR (fun ax y => pcCallIR name (paAccIR D [.u64, .u64, .u64]) pxIR L E ax y)).failsP
+    (hf : (powIR (fun ax y => pcCallIR nf name (paAccIR D [.u64, .u64, .u64]) pxIR L E ax y)).failsP
       (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil)) = false)
     (hd : PowDom64 x y) :
-    RN64 ((powIR (fun ax y => pcCallIR name (paAccIR D [.u64, .u64, .u64]) pxIR L E ax y)).evalP
+    RN64 ((powIR (fun ax y => pcCallIR nf name (paAccIR D [.u64, .u64, .u64]) pxIR L E ax y)).evalP
       (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil))) (powR (val x) (val y)) := by
   rw [powIR_fails (pcCallIR_fok name (paAccIR_nf D) _ L E)] at hf
   rw [powIR_eval (pcCallIR_ok name _ _ L E)]
