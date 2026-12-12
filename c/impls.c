@@ -2124,6 +2124,38 @@ const mathri_impl mathri_impls[] = {
 #endif
 #endif
 #if MATHRI_FMA
+  {"mathri_pow_p0", "pow", 64, 0, 0.0, 1, 2, 0u, "Mathri.Pow.F64.P0.Inst.pow_p0", 0, (mathri_fnptr)mathri_impl_pow_p0},
+#endif
+#if MATHRI_FMA
+  {"mathri_pow_p0", "pow", 64, 0, 0.0, 2, 2, 0u, "Mathri.Pow.F64.P0.Inst.pow_p0", 0, (mathri_fnptr)mathri_impl_pow_p0_x2},
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+  {"mathri_pow_p0", "pow", 64, 0, 0.0, 4, 2, 0u, "Mathri.Pow.F64.P0.Inst.pow_p0", 0, (mathri_fnptr)mathri_impl_pow_p0_x4},
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+  {"mathri_pow_p0", "pow", 64, 0, 0.0, 8, 2, 0u, "Mathri.Pow.F64.P0.Inst.pow_p0", 0, (mathri_fnptr)mathri_impl_pow_p0_x8},
+#endif
+#endif
+#if MATHRI_FMA
+  {"mathri_pow_cr", "pow", 64, -1, 0.0, 1, 2, 0u, "Mathri.Pow.F64.CR.Inst.pow_cr", "Mathri.TMD.pow_tmd", (mathri_fnptr)mathri_impl_pow_cr},
+#endif
+#if MATHRI_FMA
+  {"mathri_pow_cr", "pow", 64, -1, 0.0, 2, 2, 0u, "Mathri.Pow.F64.CR.Inst.pow_cr", "Mathri.TMD.pow_tmd", (mathri_fnptr)mathri_impl_pow_cr_x2},
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+  {"mathri_pow_cr", "pow", 64, -1, 0.0, 4, 2, 0u, "Mathri.Pow.F64.CR.Inst.pow_cr", "Mathri.TMD.pow_tmd", (mathri_fnptr)mathri_impl_pow_cr_x4},
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+  {"mathri_pow_cr", "pow", 64, -1, 0.0, 8, 2, 0u, "Mathri.Pow.F64.CR.Inst.pow_cr", "Mathri.TMD.pow_tmd", (mathri_fnptr)mathri_impl_pow_cr_x8},
+#endif
+#endif
+#if MATHRI_FMA
   {"mathri_sinf_p3_m256", "sinf", 32, 3, 256.0, 1, 1, MATHRI_IMPL_WORK, "Mathri.Sin.F32.P3.GenM256.sin_spec", 0, (mathri_fnptr)mathri_impl_sinf_p3_m256},
 #else
   {"mathri_sinf_p3_m256", "sinf", 32, 3, 256.0, 1, 1, MATHRI_IMPL_WORK | MATHRI_IMPL_NOFMA, "Mathri.NoFma.sinf_spec", 0, (mathri_fnptr)mathri_impl_sinf_p3_m256},
@@ -6430,6 +6462,61 @@ MATHRI_EXPORT64(atanh, p50, atanh_cr)
 MATHRI_EXPORT64(atanh, p51, atanh_p0)
 #else
 MATHRI_EXPORT64(atanh, p51, atanh_cr)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(pow, cr, pow_cr)
+MATHRI_EXPORT64(pow, p0, pow_p0)
+MATHRI_EXPORT64(pow, p1, pow_p0)
+MATHRI_EXPORT64(pow, p2, pow_p0)
+MATHRI_EXPORT64(pow, p3, pow_p0)
+MATHRI_EXPORT64(pow, p4, pow_p0)
+MATHRI_EXPORT64(pow, p5, pow_p0)
+MATHRI_EXPORT64(pow, p6, pow_p0)
+MATHRI_EXPORT64(pow, p7, pow_p0)
+MATHRI_EXPORT64(pow, p8, pow_p0)
+MATHRI_EXPORT64(pow, p9, pow_p0)
+MATHRI_EXPORT64(pow, p10, pow_p0)
+MATHRI_EXPORT64(pow, p11, pow_p0)
+MATHRI_EXPORT64(pow, p12, pow_p0)
+MATHRI_EXPORT64(pow, p13, pow_p0)
+MATHRI_EXPORT64(pow, p14, pow_p0)
+MATHRI_EXPORT64(pow, p15, pow_p0)
+MATHRI_EXPORT64(pow, p16, pow_p0)
+MATHRI_EXPORT64(pow, p17, pow_p0)
+MATHRI_EXPORT64(pow, p18, pow_p0)
+MATHRI_EXPORT64(pow, p19, pow_p0)
+MATHRI_EXPORT64(pow, p20, pow_p0)
+MATHRI_EXPORT64(pow, p21, pow_p0)
+MATHRI_EXPORT64(pow, p22, pow_p0)
+MATHRI_EXPORT64(pow, p23, pow_p0)
+MATHRI_EXPORT64(pow, p24, pow_p0)
+MATHRI_EXPORT64(pow, p25, pow_p0)
+MATHRI_EXPORT64(pow, p26, pow_p0)
+MATHRI_EXPORT64(pow, p27, pow_p0)
+MATHRI_EXPORT64(pow, p28, pow_p0)
+MATHRI_EXPORT64(pow, p29, pow_p0)
+MATHRI_EXPORT64(pow, p30, pow_p0)
+MATHRI_EXPORT64(pow, p31, pow_p0)
+MATHRI_EXPORT64(pow, p32, pow_p0)
+MATHRI_EXPORT64(pow, p33, pow_p0)
+MATHRI_EXPORT64(pow, p34, pow_p0)
+MATHRI_EXPORT64(pow, p35, pow_p0)
+MATHRI_EXPORT64(pow, p36, pow_p0)
+MATHRI_EXPORT64(pow, p37, pow_p0)
+MATHRI_EXPORT64(pow, p38, pow_p0)
+MATHRI_EXPORT64(pow, p39, pow_p0)
+MATHRI_EXPORT64(pow, p40, pow_p0)
+MATHRI_EXPORT64(pow, p41, pow_p0)
+MATHRI_EXPORT64(pow, p42, pow_p0)
+MATHRI_EXPORT64(pow, p43, pow_p0)
+MATHRI_EXPORT64(pow, p44, pow_p0)
+MATHRI_EXPORT64(pow, p45, pow_p0)
+MATHRI_EXPORT64(pow, p46, pow_p0)
+MATHRI_EXPORT64(pow, p47, pow_p0)
+MATHRI_EXPORT64(pow, p48, pow_p0)
+MATHRI_EXPORT64(pow, p49, pow_p0)
+MATHRI_EXPORT64(pow, p50, pow_p0)
+MATHRI_EXPORT64(pow, p51, pow_p0)
 #endif
   {"mathri_exp2f_in", "mathri_exp2f_in", 1, (mathri_fnptr)mathri_exp2f_in},
   {"mathri_exp2f_in", "mathri_exp2f_in", 4, (mathri_fnptr)mathri_exp2f_in_x4},

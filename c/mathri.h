@@ -566,6 +566,19 @@ MATHRI_GRID64(MATHRI_DECL64, acosh)
    The versions _x2/_x4/_x8 run the same programs lane by lane. */
 MATHRI_GRID64(MATHRI_DECL64, atanh)
 
+/* pow: for finite binary64 x != 0 and y with x > 0 or y an integer, mathri_pow_pN(x, y) is
+   within 2^N ulp of x^y, or +-inf where a value within 2^N ulp of x^y is beyond the largest finite
+   binary64, and mathri_pow_cr(x, y) is x^y correctly rounded to nearest-even (+-inf from the
+   overflow threshold up); zeros, infinities, NaN and x < 0 with y not an integer follow ISO C
+   Annex F.
+   mathri_pow_cr runs mathri_pow_cr (Lean: Mathri.Pow.F64.CR.Inst.pow_cr (axiom: Mathri.TMD.pow_tmd)),
+   mathri_pow_p0..p51 run mathri_pow_p0 (Lean: Mathri.Pow.F64.P0.Inst.pow_p0).
+   Only with hardware FMA (MATHRI_FMA).
+   The versions _x2/_x4/_x8 run the same programs lane by lane. */
+#if MATHRI_FMA
+MATHRI_GRID64(MATHRI_DECL64_2, pow)
+#endif
+
 /* exp2f_in: for every finite binary32 x, mathri_exp2f_in(x) is [lo, hi] with lo <= 2^x <= hi and no
    finite binary32 strictly between lo and hi (lo == hi when 2^x is a binary32; hi = +inf above the
    largest finite value); +inf gives [+inf, +inf], -inf gives [+0, +0], NaN gives [NaN, NaN].
@@ -2062,6 +2075,38 @@ mathri_f64x4 mathri_impl_atanh_cr_x4(mathri_f64x4 x);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f64x8 mathri_impl_atanh_cr_x8(mathri_f64x8 x);
+#endif
+#if MATHRI_FMA
+double mathri_impl_pow_p0(double x, double y);
+#endif
+#if MATHRI_FMA
+mathri_f64x2 mathri_impl_pow_p0_x2(mathri_f64x2 x, mathri_f64x2 y);
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+mathri_f64x4 mathri_impl_pow_p0_x4(mathri_f64x4 x, mathri_f64x4 y);
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+mathri_f64x8 mathri_impl_pow_p0_x8(mathri_f64x8 x, mathri_f64x8 y);
+#endif
+#endif
+#if MATHRI_FMA
+double mathri_impl_pow_cr(double x, double y);
+#endif
+#if MATHRI_FMA
+mathri_f64x2 mathri_impl_pow_cr_x2(mathri_f64x2 x, mathri_f64x2 y);
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+mathri_f64x4 mathri_impl_pow_cr_x4(mathri_f64x4 x, mathri_f64x4 y);
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+mathri_f64x8 mathri_impl_pow_cr_x8(mathri_f64x8 x, mathri_f64x8 y);
+#endif
 #endif
 float mathri_impl_sinf_p3_m256(float x);
 mathri_f32x4 mathri_impl_sinf_p3_m256_x4(mathri_f32x4 x);
