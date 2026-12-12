@@ -474,7 +474,16 @@ def dirs32 : List Dir32 :=
    ⟨"coshf", .mk Real.cosh, fun _ => True, Sinh.coshfIn, Sinh.ofCoshfIn Sinh.F32.IN.Inst.coshf_in,
      fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
    ⟨"tanhf", .mk Real.tanh, fun _ => True, Sinh.tanhfIn, Sinh.ofTanhfIn Sinh.F32.IN.Inst.tanhf_in,
-     fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩]
+     fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
+   ⟨"asinhf", .mk Real.arsinh, fun _ => True, Asinh.asinhfIn,
+     Asinh.ofAsinhfIn Asinh.F32.IN.Inst.asinhf_in,
+     fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
+   ⟨"acoshf", .mk Real.arcosh, (1 ≤ ·), Asinh.acoshfIn,
+     Asinh.ofAcoshfIn Asinh.F32.IN.Inst.acoshf_in,
+     fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx hd⟩,
+   ⟨"atanhf", .mk Real.artanh, (|·| < 1), Asinh.atanhfIn,
+     Asinh.ofAtanhfIn Asinh.F32.IN.Inst.atanhf_in,
+     fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx hd⟩]
 
 /-- The binary32 `sin` programs on a domain `|x| ≤ M`: work versions. -/
 def sinfDomain : List Sin.CertifiedSin := [

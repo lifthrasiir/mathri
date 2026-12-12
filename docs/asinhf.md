@@ -90,3 +90,7 @@ The strict axioms `Mathri.TMD.asinhf_in_tmd`, `acoshf_in_tmd` and `atanhf_in_tmd
 - for `acosh`, keyed on the word of `x`.
 
 The 2<sup>-150</sup> keeps `+0` out of reach of the kernels' values. The kernel runs the programs on the hard inputs, about 0.13 s each; those of `asinh` (both signs) and `acosh` are split into chunks, one module each (`Mathri.Asinh.F32.IN.HardAsinh<k>`, `HardAcosh<k>`, joined by `Mathri.Asinh.all_of_chunks`), so that they are checked in parallel.
+
+## Directed rounding modes
+
+In round-down, round-up and round-toward-zero, `mathri_<f>_cr` and its SPMD versions return the end of `mathri_<f>_in` that the mode selects (`Mathri.Dir32.isRound`, see the [README](../README.md#building)), on the domain of the function. They run `mathri_<f>_cr`'s own program first in round-to-nearest, for its exception flags.
