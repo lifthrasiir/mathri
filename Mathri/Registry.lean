@@ -421,6 +421,18 @@ def inFams : List InFam :=
    ⟨Hypot.hypotfIn, Hypot.ofHypotfIn Hypot.F32.IN.Gen.certified⟩,
    ⟨Hypot.hypotIn, Hypot.ofHypotIn Hypot.F64.IN.Gen.certified Hypot.F64.IN.Gen.inNoFma⟩]
 
+/-- The families whose `mathri_<func>_cr` takes the directed rounding modes from a strict interval
+version (`Mathri.Dir32`), in the order of the C. -/
+def dirs32 : List Dir32 :=
+  [⟨"exp2f", .mk fun x => 2 ^ x, fun _ => True, Exp2.exp2fIn,
+     Exp2.ofExp2fIn Exp2.F32.IN.Gen.certified, fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
+   ⟨"expf", .mk Real.exp, fun _ => True, Exp.expfIn, Exp.ofExpfIn Exp.F32.IN.Gen.certified,
+     fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
+   ⟨"log2f", .mk (Real.logb 2), (0 < ·), Log2.log2fIn, Log2.ofLog2fIn Log2.F32.IN.Gen.certified,
+     fun _ h x hx hp => by rw [Erased.out_mk]; exact h.1 x hx hp⟩,
+   ⟨"logf", .mk Real.log, (0 < ·), Log.logfIn, Log.ofLogfIn Log.F32.IN.Gen.certified,
+     fun _ h x hx hp => by rw [Erased.out_mk]; exact h.1 x hx hp⟩]
+
 /-- The binary32 `sin` programs on a domain `|x| ≤ M`: work versions. -/
 def sinfDomain : List Sin.CertifiedSin := [
   Sin.F32.P3.GenM256.certified,

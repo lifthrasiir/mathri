@@ -3,7 +3,9 @@
  * Build with -DFN=name (-DMATHRI_TEST_F64 for binary64, -DMATHRI_TEST_ARGS2 for a function of two
  * arguments, which gets a second such word; -DMATHRI_TEST_INT with it for a float or double and a
  * long long, which gets an integer; -DMATHRI_TEST_IN for an interval version, both ends compared)
- * and -frounding-math.
+ * and -frounding-math. With -DMATHRI_TEST_DIR (a function correctly rounded in every mode,
+ * tests/exhaustive_dir.c) every FN_xL gives in each mode the bits of FN in that mode, and FN differs
+ * from RN on some words of each directed mode.
  * Usage: rmode N */
 #include <fenv.h>
 #include <stdint.h>
@@ -133,15 +135,37 @@ int main(int argc, char **argv) {
                                sizeof(VT3) / sizeof(T)};
   int bad = 0;
   run(0, x, x2, r, n);
+#ifdef MATHRI_TEST_DIR
+  /* the scalar results in each mode, which the SPMD versions must match */
+  T *rm[3];
+  for (int m = 0; m < 3; m++) {
+    rm[m] = malloc(NE * n * sizeof(T));
+    fesetround(modes[m]);
+    run(0, x, x2, rm[m], n);
+    fesetround(FE_TONEAREST);
+    long d = 0;
+    for (long i = 0; i < NE * n; i++) d += memcmp(&rm[m][i], &r[i], sizeof(T)) != 0;
+    if (d == 0) {
+      bad = 1;
+      printf("%s in %s: every result as in RN\n", STR(FN), mname[m]);
+    }
+  }
+#endif
   for (int v = 0; v < 4; v++)
     for (int m = 0; m < 3; m++) {
+#ifdef MATHRI_TEST_DIR
+      const T *ref = rm[m];
+      if (v == 0) continue;
+#else
+      const T *ref = r;
+#endif
       fesetround(modes[m]);
       run(v, x, x2, y, n);
       int kept = fegetround() == modes[m];
       fesetround(FE_TONEAREST);
       long d = 0, first = -1;
       for (long i = 0; i < NE * n; i++)
-        if (memcmp(&y[i], &r[i], sizeof(T)) != 0 && !(y[i] != y[i] && r[i] != r[i])) {
+        if (memcmp(&y[i], &ref[i], sizeof(T)) != 0 && !(y[i] != y[i] && ref[i] != ref[i])) {
           if (first < 0) first = i % n;
           d++;
         }
@@ -150,11 +174,21 @@ int main(int argc, char **argv) {
         printf("%s", STR(FN));
         if (v) printf("_x%d", lanes[v]);
         if (!kept) printf(" in %s: the rounding mode was not restored\n", mname[m]);
-        else printf(" in %s: %ld of %ld results differ from RN, first at %a\n", mname[m], d, n,
+        else printf(" in %s: %ld of %ld results differ from %s, first at %a\n", mname[m], d, n,
+#ifdef MATHRI_TEST_DIR
+                    "the scalar function's",
+#else
+                    "RN",
+#endif
                     (double)x[first]);
       }
     }
+#ifdef MATHRI_TEST_DIR
+  if (!bad) printf("%s: RU, RD, RZ directed on %ld words, x%d/x%d/x%d as the scalar\n", STR(FN), n,
+                   lanes[1], lanes[2], lanes[3]);
+#else
   if (!bad) printf("%s: RU, RD, RZ as RN on %ld words, scalar and x%d/x%d/x%d\n", STR(FN), n,
                    lanes[1], lanes[2], lanes[3]);
+#endif
   return bad;
 }

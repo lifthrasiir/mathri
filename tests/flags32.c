@@ -10,8 +10,16 @@
  * POLE: 0 none, 1 at +-0 (log), 2 at +-1 (atanh), 3 at the odd multiples of 1/2 (tanpi).
  * M: the words with |x| <= M only (a function of a bounded domain), 0 for all.
  *
+ * With -DMATHRI_TEST_DIR (a function correctly rounded in every mode) FN is called in RD, RU and RZ
+ * too, and overflow is required exactly where f(x) rounded in the mode with an unbounded exponent
+ * exceeds the largest finite value: always where the result is infinite (correct in its mode, as
+ * tests/exhaustive_dir.c checks: RN and RU give infinity only past the largest finite value, RD and
+ * RZ never), and where it is that value as MPFR decides (MPFR_REF of tests/mpfr_ref.h: in RD and RZ,
+ * whether f(x) reaches 2^128); underflow is required where the result in the mode is below 2^-126
+ * and inexact.
+ *
  * Usage: flags32 THREADS   Build: -DFN=name -DREFTAB=\"func\" [-DPOLE=k] [-DM=bound]
- * (tools/check_c.py).
+ * [-DMATHRI_TEST_DIR -DMATHRI_TEST_<FAMILY> -frounding-math, with MPFR] (tools/check_c.py).
  */
 #include <fenv.h>
 #include <math.h>
@@ -23,6 +31,16 @@
 #include "mathri.h"
 #include "pool.h"
 #include "reftab.h"
+#ifdef MATHRI_TEST_DIR
+#include <float.h>
+#include <mpfr.h>
+#include "mpfr_ref.h"
+static const int modes[4] = {FE_TONEAREST, FE_DOWNWARD, FE_UPWARD, FE_TOWARDZERO};
+static const mpfr_rnd_t rnds[4] = {MPFR_RNDN, MPFR_RNDD, MPFR_RNDU, MPFR_RNDZ};
+#define NMODES 4
+#else
+#define NMODES 1
+#endif
 
 #ifndef FN
 #error "build with -DFN=<function name>"
@@ -73,41 +91,71 @@ typedef struct {
   uint64_t lo, hi;
   uint64_t n[NKIND];
   uint32_t first[NKIND];
+  int first_mode[NKIND];
 } job;
 
-static void note(job *j, int k, uint32_t w) {
-  if (j->n[k]++ == 0) j->first[k] = w;
+/* A fault of kind k at the word w in mode m (0 RN, then RD, RU, RZ). */
+static void note(job *j, int k, uint32_t w, int m) {
+  if (j->n[k]++ == 0) { j->first[k] = w; j->first_mode[k] = m; }
 }
+
+#ifdef MATHRI_TEST_DIR
+/* Whether f(x), rounded in mode m to 24 bits with an unbounded exponent, exceeds the largest
+   finite binary32 in magnitude. */
+static int overflows(float x, int m) {
+  mpfr_t a, b;
+  mpfr_init2(a, 24);
+  mpfr_init2(b, 24);
+  mpfr_set_flt(a, x, MPFR_RNDN);
+  MPFR_REF(b, a, rnds[m]);
+  int r = mpfr_cmpabs_ui(b, 0) > 0 && mpfr_number_p(b) &&
+          mpfr_cmp_d(b, FLT_MAX) * (mpfr_sgn(b) > 0 ? 1 : -1) > 0;
+  mpfr_clears(a, b, (mpfr_ptr)0);
+  return r;
+}
+#endif
 
 static void *run(void *arg) {
   job *j = arg;
+  for (int m = 0; m < NMODES; m++)
   for (uint64_t i = j->lo; i < j->hi; i++) {
     uint32_t w = (uint32_t)i;
     float x = f_of(w);
     int qnan = isnan(x) && (w & 0x400000u);
     if (isnan(x) && !qnan) continue; /* signaling NaN */
     if (M && !(fabsf(x) <= (float)M)) continue;
+#ifdef MATHRI_TEST_DIR
+    if (m) fesetround(modes[m]);
+#endif
     FL_CLEAR();
     float y = FN(x);
     int fl = FL_TEST();
+#ifdef MATHRI_TEST_DIR
+    if (m) fesetround(FE_TONEAREST);
+#endif
     if (qnan) {
-      if (fl & (F_INV | F_DZ | F_OF | F_UF)) note(j, NAN_FLAG, w);
+      if (fl & (F_INV | F_DZ | F_OF | F_UF)) note(j, NAN_FLAG, w, m);
       continue;
     }
     int inv = isnan(y);
     int dz = !inv && isinf(y) && !isinf(x) && pole(x);
+#ifdef MATHRI_TEST_DIR
+    int of = !inv && !isinf(x) && !pole(x) &&
+             (isinf(y) || (fabsf(y) == FLT_MAX && overflows(x, m)));
+#else
     int of = !inv && isinf(y) && !isinf(x) && !pole(x);
-    if (inv && !(fl & F_INV)) note(j, MISS_INV, w);
-    if (dz && !(fl & F_DZ)) note(j, MISS_DZ, w);
-    if (of && !(fl & F_OF)) note(j, MISS_OF, w);
-    if (!inv && (fl & F_INV)) note(j, SPUR_INV, w);
-    if (!dz && (fl & F_DZ)) note(j, SPUR_DZ, w);
-    if (!of && (fl & F_OF)) note(j, SPUR_OF, w);
+#endif
+    if (inv && !(fl & F_INV)) note(j, MISS_INV, w, m);
+    if (dz && !(fl & F_DZ)) note(j, MISS_DZ, w, m);
+    if (of && !(fl & F_OF)) note(j, MISS_OF, w, m);
+    if (!inv && (fl & F_INV)) note(j, SPUR_INV, w, m);
+    if (!dz && (fl & F_DZ)) note(j, SPUR_DZ, w, m);
+    if (!of && (fl & F_OF)) note(j, SPUR_OF, w, m);
     float rn;
     int side;
     if (!(fl & F_UF) && !inv && fabsf(y) < 0x1p-126f && reftab_get(&tab, x, &rn, &side) &&
         side != 0)
-      note(j, MISS_UF, w);
+      note(j, MISS_UF, w, m);
   }
   return NULL;
 }
@@ -126,14 +174,16 @@ int main(int argc, char **argv) {
   for (int k = 0; k < NKIND; k++) {
     uint64_t n = 0;
     uint32_t first = 0;
+    int fm = 0;
     for (int i = 0; i < POOL_JOBS; i++)
       if (jobs[i].n[k]) {
-        if (!n) first = jobs[i].first[k];
+        if (!n) { first = jobs[i].first[k]; fm = jobs[i].first_mode[k]; }
         n += jobs[i].n[k];
       }
     if (!n) continue;
-    printf(" %llu %s (first %08x, %a);", (unsigned long long)n, kind_name[k], first,
-           (double)f_of(first));
+    static const char *const mode_name[4] = {"RN", "RD", "RU", "RZ"};
+    printf(" %llu %s (first %08x, %a, in %s);", (unsigned long long)n, kind_name[k], first,
+           (double)f_of(first), mode_name[fm]);
     bad = 1;
   }
   printf(bad ? "\n" : " ok\n");

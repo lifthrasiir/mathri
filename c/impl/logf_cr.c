@@ -2,8 +2,9 @@
 #include "../internal.h"
 
 /* mathri_impl_logf_cr: mathri_logf_cr, correctly rounded.
-   Lean: Mathri.Log.F32.Inst.cr (axiom: Mathri.TMD.logf_tmd) */
-MATHRI_RM_RETRY(MATHRI_IMPL, float, mathri_impl_logf_cr)
+   Lean: Mathri.Log.F32.Inst.cr (axiom: Mathri.TMD.logf_tmd)
+   In the directed rounding modes: the end of mathri_logf_in the mode selects, Lean: Mathri.Dir32.isRound (logf in Mathri.Registry.dirs32) */
+MATHRI_RM_DIR(MATHRI_IMPL, float, mathri_impl_logf_cr, mathri_logf_in, mathri_f32_in)
 MATHRI_IMPL float mathri_impl_logf_cr(float x) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_logf_cr, x);
@@ -37,7 +38,7 @@ MATHRI_IMPL float mathri_impl_logf_cr(float x) {
 }
 
 /* mathri_impl_logf_cr, lane by lane on 4 lanes. */
-MATHRI_RM_RETRY(MATHRI_IMPL, mathri_f32x4, mathri_impl_logf_cr_x4)
+MATHRI_RM_DIRV(MATHRI_IMPL, mathri_f32x4, mathri_m32x4, mathri_impl_logf_cr_x4, mathri_logf_in_x4, mathri_f32x4_in)
 MATHRI_IMPL mathri_f32x4 mathri_impl_logf_cr_x4(mathri_f32x4 x) {
   MATHRI_RM_ENTRY(mathri_impl_logf_cr_x4, x);
   const mv_f32x4 xv = mv_in_f32x4(x);
@@ -91,7 +92,7 @@ MATHRI_IMPL mathri_f32x4 mathri_impl_logf_cr_x4(mathri_f32x4 x) {
 
 /* mathri_impl_logf_cr, lane by lane on 8 lanes. */
 #ifdef MATHRI_VEC256
-MATHRI_RM_RETRY(MATHRI_IMPL, mathri_f32x8, mathri_impl_logf_cr_x8)
+MATHRI_RM_DIRV(MATHRI_IMPL, mathri_f32x8, mathri_m32x8, mathri_impl_logf_cr_x8, mathri_logf_in_x8, mathri_f32x8_in)
 MATHRI_IMPL mathri_f32x8 mathri_impl_logf_cr_x8(mathri_f32x8 x) {
   MATHRI_RM_ENTRY(mathri_impl_logf_cr_x8, x);
   const mv_f32x8 xv = mv_in_f32x8(x);
@@ -146,7 +147,7 @@ MATHRI_IMPL mathri_f32x8 mathri_impl_logf_cr_x8(mathri_f32x8 x) {
 
 /* mathri_impl_logf_cr, lane by lane on 16 lanes. */
 #ifdef MATHRI_VEC512
-MATHRI_RM_RETRY(MATHRI_IMPL, mathri_f32x16, mathri_impl_logf_cr_x16)
+MATHRI_RM_DIRV(MATHRI_IMPL, mathri_f32x16, mathri_m32x16, mathri_impl_logf_cr_x16, mathri_logf_in_x16, mathri_f32x16_in)
 MATHRI_IMPL mathri_f32x16 mathri_impl_logf_cr_x16(mathri_f32x16 x) {
   MATHRI_RM_ENTRY(mathri_impl_logf_cr_x16, x);
   const mv_f32x16 xv = mv_in_f32x16(x);

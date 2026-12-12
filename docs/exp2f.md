@@ -73,7 +73,7 @@ Each of the 52 certificate modules takes 10–14 s and 4–5.5 GB. A search with
 
 ## Interval version
 
-`mathri_exp2f_in` returns a strict enclosure `[lo, hi]` of `2^x` (`Exp2Spec32In`, theorem `Mathri.Exp2.e2InFn_spec`): `lo = hi` exactly when `2^x` is a binary32, so `lo` and `hi` are `RD(2^x)` and `RU(2^x)` (`Mathri.F32.EnclX` in [`Mathri/F32/Directed.lean`](../Mathri/F32/Directed.lean)). It runs the kernel of `mathri_exp2f_cr` inside a shell with both ends (`e2InFG` in `Mathri/Exp2/F32/IN/Fn.lean`, shared with `mathri_expf_in`):
+`mathri_exp2f_in` returns a strict enclosure `[lo, hi]` of `2^x` (`Exp2Spec32In`, theorem `Mathri.Exp2.e2InFn_spec`): `lo = hi` exactly when `2^x` is a binary32, so `lo` and `hi` are `RD(2^x)` and `RU(2^x)` (`Mathri.F32.EnclX` in [`Mathri/F32/Directed.lean`](../Mathri/F32/Directed.lean)), which `mathri_exp2f_cr` returns in the directed rounding modes. It runs the kernel of `mathri_exp2f_cr` inside a shell with both ends (`e2InFG` in `Mathri/Exp2/F32/IN/Fn.lean`, shared with `mathri_expf_in`):
 
     x ≥ 128                  [0x1.fffffep127, +∞]
     x < -149                 [+0, 2^-149]

@@ -342,6 +342,7 @@ import Mathri.F64.Abs
 import Mathri.F64.Bits
 import Mathri.F64.Cvt
 import Mathri.F64.Dekker
+import Mathri.F64.Directed
 import Mathri.F64.EFT
 import Mathri.F64.FastSum
 import Mathri.F64.Next

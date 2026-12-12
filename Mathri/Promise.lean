@@ -10,6 +10,7 @@ promise.
 -/
 import Mathri.F32.EFT
 import Mathri.F64.EFT
+import Mathri.F32.Directed
 import Mathri.IR
 
 namespace Mathri
@@ -307,6 +308,47 @@ structure InImpl {Fn : Type} (F : InFamily Fn) where
   axiom_ : Option String := none
   sound : F.promise fn
   nf : Option (InNf F) := none
+
+/-! ## The directed roundings
+
+For a family listed in `Mathri.Registry.dirs32`, `mathri_<func>_cr` is correctly rounded in every
+rounding mode. Round-to-nearest runs the program of the name; the directed modes (down, up, toward
+zero) take a cold path that runs, in round-to-nearest, the interval version of a family whose
+promise implies a strict enclosure (`Mathri.F32.EnclX`) of the same function, and returns the end
+the mode selects (`Mathri.F32.sel`, `Mathri.F32.sel_spec`). A zero result is exact, and the
+interval version returns it as both ends. -/
+
+/-- The directed roundings of a binary32 family of one argument: an interval family whose promise
+implies a strict enclosure of `F`, the function of the family `func`, on the finite inputs of its
+domain `dom` (elsewhere both programs give the same special values, NaN or an infinity). -/
+structure Dir32 where
+  /-- The family whose `mathri_<func>_cr` takes the directed modes from the interval version. -/
+  func : String
+  /-- The function (erased: it is not computed, only stated). -/
+  F : Erased (ℝ → ℝ)
+  dom : ℝ → Prop
+  inF : InFamily IR.Fn1I
+  impl : InImpl inF
+  strict : ∀ f, inF.promise f → ∀ x : Binary32, F32.Fin32 x → dom (F32.val x) →
+    F32.EnclX (f.run x).1 (f.run x).2 (F.out (F32.val x))
+
+namespace Dir32
+
+/-- **The directed roundings**: on a finite input with a nonzero result, the end that the mode
+selects is the result rounded in that mode (`Mathri.F32.IsRound`). -/
+theorem isRound (d : Dir32) {m : F32.Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero)
+    {x : Binary32} (hx : F32.Fin32 x) (hd : d.dom (F32.val x)) (h0 : d.F.out (F32.val x) ≠ 0) :
+    F32.IsRound m (d.F.out (F32.val x)) (F32.sel m (d.impl.fn.run x).1 (d.impl.fn.run x).2) :=
+  F32.sel_spec hm (d.strict _ d.impl.sound x hx hd) h0
+
+/-- The same for the FMA-free variant of the interval version. -/
+theorem isRound_nf (d : Dir32) {v : InNf d.inF} (_ : d.impl.nf = some v) {m : F32.Mode}
+    (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x : Binary32} (hx : F32.Fin32 x)
+    (hd : d.dom (F32.val x)) (h0 : d.F.out (F32.val x) ≠ 0) :
+    F32.IsRound m (d.F.out (F32.val x)) (F32.sel m (v.fn.run x).1 (v.fn.run x).2) :=
+  F32.sel_spec hm (d.strict _ v.sound x hx hd) h0
+
+end Dir32
 
 /-- The accuracies every family exports: `cr`, and `2^N` ulp while a relative error of `2^(N-p+1)`
 (`p` the precision) leaves at least one correct bit, `N ≤ p - 2`. -/

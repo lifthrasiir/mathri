@@ -16,6 +16,10 @@
 - the rounding-mode guard, and the differential test of the printer;
 - an interval version (p = in): both ends on every word against RD and RU (tests/exhaustive_in.c),
   and both ends in the SPMD, rounding-mode and differential tests (-DMATHRI_TEST_IN);
+- a correctly rounded function that takes the directed modes from an interval version (its C has
+  MATHRI_RM_DIR): the scalar function and its widest SPMD version on every word in RD, RU and RZ
+  (tests/exhaustive_dir.c), its flags in every mode, and its SPMD versions against it in each mode
+  (-DMATHRI_TEST_DIR);
 - every public name against the program it runs (tests/exports.c, both formats);
 - the functions of two binary32 arguments (manifest2.txt): against MPFR on random and hard pairs
   (tests/random_hypotf.c for hypotf, tests/random_atan2f.c for atan2f), the SPMD versions against
@@ -83,7 +87,8 @@ def main():
     wide = lanes[-1]
     scripts = ['tools/check_c.py', 'tools/checklib.py']
     common_c = c.common(*scripts, 'tests/lanes32.h', 'tests/vec_sinf.c', 'tests/rmode.c',
-                        'tests/reftab.h', 'tests/flags32.c', 'tests/pool.h')
+                        'tests/reftab.h', 'tests/flags32.c', 'tests/pool.h', 'tests/mpfr_ref.h',
+                        'tests/exhaustive_dir.c')
     common_d = c.common(*scripts, 'tests/diff_sinf.c', 'tests/DiffEval.lean')
     rows = [r for r in c.manifest('manifest.txt', 4) if not (c.nofma and r[3] == 'fma')]
     only = os.environ.get('ONLY')
@@ -106,6 +111,10 @@ def main():
         harness = ('exhaustive_pif.c' if PIF.match(name) else 'exhaustive_in.c' if ival else
                    'exhaustive_sinf_cr.c' if p == 'cr' else 'exhaustive_sinf.c')
         tab = table_of(name)
+        # a correctly rounded function in every mode: its C takes the directed modes from an
+        # interval version (MATHRI_RM_DIR)
+        dirm = p == 'cr' and 'MATHRI_RM_DIR(' in (Path(c.src) / 'impl' / f'{name[len("mathri_"):]}.c').read_text(
+            encoding='utf-8')
         k = c.key(common_c, name, f'{line} {file_hash("tests/" + harness)} '
                   f'{header(tabs / f"{tab}.rt")[3]:016x}')
         if c.cached(name, 'c', k):
@@ -134,6 +143,14 @@ def main():
                 c.link(exe, common, fdef, f'-DLANES={wide}', c.inc,
                        'tests/exhaustive_sinf_cr.c', c.lib(), '-lm', '-lpthread')
                 c.run_exe(exe, c.ncpu)
+                if dirm:
+                    # the directed modes, the scalar function and the widest SPMD version
+                    for L in (1, wide):
+                        c.link(f'dir_{name}', common, fdef, f'-DLANES={L}', '-frounding-math', c.inc,
+                               c.mpfr_inc, 'tests/exhaustive_dir.c', c.lib(), c.mpfr_lib, '-lm',
+                               '-lpthread')
+                        say(f'{name} (x{L}): ', end='')
+                        c.run_exe(f'dir_{name}', c.ncpu)
             else:
                 c.link(exe, common, fdef, f'-DLANES={wide}', c.inc,
                        'tests/exhaustive_sinf.c', c.lib(), '-lm', '-lpthread')
@@ -152,16 +169,17 @@ def main():
         # Exception flags (C's Annex F, all but inexact): the scalar function on every word of its
         # domain (an interval version has none: it is not a C function).
         if not ival:
+            dflags = (['-DMATHRI_TEST_DIR', fdef, '-frounding-math', c.mpfr_inc] if dirm else [])
             c.link(f'flags_{name}', POSIX, f'-DFN={c.impl(name)}', f'-DREFTAB="{tab}"',
                    f'-DPOLE={POLES.get(family(name), 0)}', f'-DM={0 if M == "full" else M}', '-Itests', c.inc,
-                   'tests/flags32.c', c.lib(), '-lm', '-lpthread')
+                   dflags, 'tests/flags32.c', c.lib(), *([c.mpfr_lib] if dirm else []), '-lm', '-lpthread')
             say('flags: ', end='')
             c.run_exe(f'flags_{name}', c.ncpu)
 
         # Rounding modes: in RU, RD and RZ the function and its SPMD versions give the RN bits.
         # A function without its guard differs on most inexact results, so a few thousand words would show it.
-        c.link(f'rmode_{name}', '-frounding-math', f'-DFN={c.impl(name)}', ival, c.inc, 'tests/rmode.c',
-               c.lib())
+        c.link(f'rmode_{name}', '-frounding-math', f'-DFN={c.impl(name)}', ival,
+               ['-DMATHRI_TEST_DIR'] if dirm else [], c.inc, 'tests/rmode.c', c.lib())
         c.run_exe(f'rmode_{name}', 65536)
         c.passed(name, 'c', k)
 

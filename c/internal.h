@@ -69,6 +69,21 @@ static inline mathri_rm_t mathri_rm_set_rn(void) {
 static inline void mathri_rm_restore(mathri_rm_t c) {
   __asm__ volatile("msr fpcr, %0" : : "r"(c) : "memory");
 }
+/* The exception flags (FPSR). */
+typedef uint64_t mathri_fl_t;
+static inline mathri_fl_t mathri_fl_get(void) {
+  uint64_t s;
+  __asm__ volatile("mrs %0, fpsr" : "=r"(s));
+  return s;
+}
+static inline void mathri_fl_set(mathri_fl_t s) {
+  __asm__ volatile("msr fpsr, %0" : : "r"(s) : "memory");
+}
+/* The directed mode of a saved FPCR: 1 down, 2 up, 3 toward zero (RMode 2, 1, 3). */
+static inline int mathri_rm_dir(mathri_rm_t c) {
+  int r = (int)(c >> 22) & 3;
+  return r == 1 ? 2 : r == 2 ? 1 : r;
+}
 #elif defined(__x86_64__) || defined(__i386__)
 /* Reading MXCSR costs about 4.7 ns per call in throughput on Zen 5; one addition tells the mode
    instead: {1, -1} + {1.5*2^-24, -1.5*2^-24} is {1+u, -(1+u)} (u = 2^-23) in round-to-nearest
@@ -97,6 +112,14 @@ static inline void mathri_rm_restore(mathri_rm_t c) {
   uint32_t n = (mathri_rm_get() & ~0x6000u) | (c & 0x6000u);
   __asm__ volatile("ldmxcsr %0" : : "m"(n) : "memory");
 }
+/* The exception flags, with the rest of MXCSR: set back in the same rounding mode. */
+typedef uint32_t mathri_fl_t;
+#define mathri_fl_get mathri_rm_get
+static inline void mathri_fl_set(mathri_fl_t s) {
+  __asm__ volatile("ldmxcsr %0" : : "m"(s) : "memory");
+}
+/* The directed mode of a saved MXCSR: 1 down, 2 up, 3 toward zero (its RC field). */
+static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
 #else
 #error "mathri: no rounding-mode guard for this target; define MATHRI_RM_GUARD=0 and call in round-to-nearest only"
 #endif
@@ -108,7 +131,15 @@ static inline void mathri_rm_restore(mathri_rm_t c) {
    MATHRI_RM_RETRYNI2 for a program that can fail, which takes the public name first;
    MATHRI_RM_RETRYR and MATHRI_RM_RETRYR2 for a result of another type R (the interval versions).
    MATHRI_RM_ENTRY(f, args) begins the program: in any mode but round-to-nearest it returns
-   f__rn(args). */
+   f__rn(args).
+   MATHRI_RM_DIR(S, T, f, g, R) declares `S T f(T x)` too, but its cold f__rn returns the result
+   rounded in the caller's mode: in round-to-nearest it runs f, for the exception flags, and g, a
+   strict interval version of the same function (result R), whose ends are the directed roundings
+   (its flags, which no promise states, are dropped: mathri_fl_get, mathri_fl_set), and returns
+   the end the mode selects (Mathri.F32.sel): lo down, hi up, toward zero lo when its sign bit is
+   clear and hi otherwise, with overflow and underflow as that mode has them
+   (mathri_rm_dir_flags_f). MATHRI_RM_DIRV does the same on vectors, I the signed integer vectors
+   of the lanes' width, with the flags of the round-to-nearest program. */
 #if MATHRI_RM_GUARD
 #define MATHRI_RM_RUN(T, call, ...) \
   mathri_rm_t c = mathri_rm_set_rn(); \
@@ -149,6 +180,32 @@ static inline void mathri_rm_restore(mathri_rm_t c) {
   static __attribute__((noinline, cold)) R f##__rn(T x, T y) { \
     MATHRI_RM_RUN(R, f(x, y), __asm__ volatile("" : "+m"(x)); __asm__ volatile("" : "+m"(y));) \
   }
+#define MATHRI_RM_DIR_RUN(T, f, g, R) \
+  mathri_rm_t c = mathri_rm_set_rn(); \
+  __asm__ volatile("" : "+m"(x)); \
+  T r = f(x); \
+  __asm__ volatile("" : "+m"(r)); \
+  mathri_fl_t k = mathri_fl_get(); \
+  R e = g(x); \
+  __asm__ volatile("" : "+m"(e)); \
+  mathri_fl_set(k); \
+  mathri_rm_restore(c); \
+  int d = mathri_rm_dir(c);
+#define MATHRI_RM_DIR(S, T, f, g, R) S T f(T x); \
+  static __attribute__((noinline, cold)) T f##__rn(T x) { \
+    MATHRI_RM_DIR_RUN(T, f, g, R) \
+    T y = d == 2 || (d == 3 && __builtin_signbit(e.lo)) ? e.hi : e.lo; \
+    _Generic(y, float: mathri_rm_dir_flags_f, double: mathri_rm_dir_flags_d)(y, e.lo, e.hi); \
+    return y; \
+  }
+#define MATHRI_RM_DIRV(S, T, I, f, g, R) S T f(T x); \
+  static __attribute__((noinline, cold)) T f##__rn(T x) { \
+    MATHRI_RM_DIR_RUN(T, f, g, R) \
+    if (d == 1) return e.lo; \
+    if (d == 2) return e.hi; \
+    I m = (I)e.lo < 0; \
+    return (T)(((I)e.hi & m) | ((I)e.lo & ~m)); \
+  }
 #define MATHRI_RM_ENTRY(f, ...) if (__builtin_expect(MATHRI_RM_NOT_RN(), 0)) return f##__rn(__VA_ARGS__)
 #else
 #define MATHRI_RM_RETRY(S, T, f)
@@ -159,6 +216,8 @@ static inline void mathri_rm_restore(mathri_rm_t c) {
 #define MATHRI_RM_RETRYNI2(S, T, I, f)
 #define MATHRI_RM_RETRYR(S, R, T, f)
 #define MATHRI_RM_RETRYR2(S, R, T, f)
+#define MATHRI_RM_DIR(S, T, f, g, R)
+#define MATHRI_RM_DIRV(S, T, I, f, g, R)
 #define MATHRI_RM_ENTRY(f, ...) (void)0
 #endif
 
@@ -257,6 +316,20 @@ MATHRI_FLAG(mathri_flag_invalid_d, double, (b - b) * __builtin_inf())
 MATHRI_FLAG(mathri_flag_divbyzero_d, double, 1.0 / b)
 MATHRI_FLAG(mathri_flag_overflow_d, double, b * b)
 MATHRI_FLAG(mathri_flag_underflow_d, double, b * 0x1.fffffffffffffp-1)
+/* The flags of a result y rounded in a directed mode from the ends [lo, hi] of an exact result
+   (MATHRI_RM_DIR): over the round-to-nearest program's, overflow on an infinite y and underflow on
+   a y below the least normal value, when the result is inexact (lo != hi); none on a NaN (the
+   comparisons are quiet). */
+static inline __attribute__((unused)) void mathri_rm_dir_flags_f(float y, float lo, float hi) {
+  if (lo == hi) return;
+  if (__builtin_isinf(y)) mathri_flag_overflow_f(0x1.fffffep127f);
+  else if (__builtin_isless(__builtin_fabsf(y), 0x1p-126f)) mathri_flag_underflow_f(0x1p-149f);
+}
+static inline __attribute__((unused)) void mathri_rm_dir_flags_d(double y, double lo, double hi) {
+  if (lo == hi) return;
+  if (__builtin_isinf(y)) mathri_flag_overflow_d(0x1.fffffffffffffp1023);
+  else if (__builtin_isless(__builtin_fabs(y), 0x1p-1022)) mathri_flag_underflow_d(0x1p-1074);
+}
 
 /* The square root, IEEE 754 squareRoot: one instruction, never a call of the library's sqrt, which
    __builtin_sqrt keeps for negative inputs unless errno is off. */

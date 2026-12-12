@@ -83,6 +83,9 @@ structure Prog where
   nf : Option (Code × (Nat → Code) × String)
   /-- An interval version (`mathri_<func>_in`, `Mathri.InFamily`): `acc` is not its promise. -/
   ival : Bool := false
+  /-- The strict interval version whose ends the directed modes return (`Mathri.Dir32`): its
+  public name and the theorem. -/
+  dir : Option (String × String) := none
 
 def lanesOf (is64 : Bool) : List Nat := if is64 then Vec.lanes64 else Vec.lanes32
 
@@ -162,6 +165,40 @@ def printInVec : {Fn : Type} → InKind Fn → Fn → Nat → Code
   | _, .f32, f, L => fun fs => Vec.fn1i L { f with name := implName f.name } fs
   | _, .f32x2, f, L => fun fs => Vec.fn2i L { f with name := implName f.name } fs
   | _, .f64x2, f, L => fun fs => Vec.fn2di L { f with name := implName f.name } fs
+
+/-- `c` with the cold path of the directed modes (`MATHRI_RM_DIR`, `MATHRI_RM_DIRV` on `L` lanes) in
+place of the rounding-mode guard's (`MATHRI_RM_RETRY`): it returns the end of `g`, the public name
+of a strict interval version, that the mode selects. -/
+def dirCode (g : String) (is64 : Bool) (L : Option Nat) (c : Code) : Code := fun fs => do
+  let (p, fs') ← c fs
+  let pre := "MATHRI_RM_RETRY("
+  let (first, rest) := match p.defn.splitOn "\n" with
+    | f :: r => (f, r)
+    | [] => ("", [])
+  if !first.startsWith pre || !first.endsWith ")" then
+    throw s!"{g}: the directed modes of a program without the plain guard: {first}"
+  let (st, ty, f) ← match ((first.drop pre.length).dropEnd 1).toString.splitOn ", " with
+    | [st, ty, f] => pure (st, ty, f)
+    | _ => throw s!"{g}: an unexpected guard: {first}"
+  let line := match L with
+    | none => s!"MATHRI_RM_DIR({st}, {ty}, {f}, {g}, mathri_f{if is64 then 64 else 32}_in)"
+    | some L =>
+      let I := if is64 then s!"mathri_i64x{L}" else s!"mathri_m32x{L}"
+      s!"MATHRI_RM_DIRV({st}, {ty}, {I}, {f}, {g}_x{L}, {ty}_in)"
+  return ({ p with defn := "\n".intercalate (line :: rest) }, fs')
+
+/-- `p` with the directed modes of `d`, when it is the correctly rounded program of `d`'s family. -/
+def withDir (p : Prog) (d : Option Dir32) : Except String Prog := do
+  let some d := d | return p
+  if p.acc != .cr || p.work || p.ival then return p
+  if p.is64 || p.sig != .one then throw s!"{p.name}: Dir32 for a program that is not binary32 of one argument"
+  if p.fails then throw s!"{p.name}: directed modes for a program that can fail"
+  let g := d.inF.progs.name d.impl.fn
+  if g != s!"mathri_{d.inF.name}_in" then throw s!"{g}: not the interval version of {d.inF.name}"
+  let wrap (c : Code) (L : Option Nat) : Code := dirCode g false L c
+  return { p with code := wrap p.code none, vcode := fun L => wrap (p.vcode L) (some L),
+                  nf := p.nf.map fun (c, v, t) => (wrap c none, fun L => wrap (v L) (some L), t),
+                  dir := some (g, s!"Mathri.Dir32.isRound ({d.func} in Mathri.Registry.dirs32)") }
 
 /-- The program of an interval version, checked to have its name and no `fail` node. -/
 def progOfIn {Fn : Type} (F : InFamily Fn) (i : InImpl F) : Except String Prog := do
@@ -605,10 +642,19 @@ def main (args : List String) : IO UInt32 := do
       match disp φ with
       | .ok d => disps := disps.push d
       | .error e => IO.eprintln e; return 1
+    let d := Registry.dirs32.find? (·.func == φ.F.name)
     for (work, m) in φ.ladder.map (false, ·) ++ φ.work.map (true, ·) do
-      match progOf φ.F work m with
+      match progOf φ.F work m >>= (withDir · d) with
       | .ok p => progs := progs.push p
       | .error e => IO.eprintln e; return 1
+  -- every directed-mode entry pairs a family with its own interval version, and reaches a program
+  for d in Registry.dirs32 do
+    if d.inF.name != d.func then
+      IO.eprintln s!"Registry.dirs32: {d.func} with the interval version of {d.inF.name}"; return 1
+    if (Registry.dirs32.filter (·.func == d.func)).length > 1 then
+      IO.eprintln s!"Registry.dirs32: {d.func} twice"; return 1
+    if !progs.any (·.dir.map (·.1) == some s!"mathri_{d.func}_in") then
+      IO.eprintln s!"Registry.dirs32: {d.func} reaches no correctly rounded program"; return 1
   progs := progs ++ (Registry.sinfDomain.map progSinM).toArray ++ (Registry.cosfDomain.map progCosM).toArray
   -- the interval versions
   let mut ins : Array (Prog × String) := #[]
@@ -639,7 +685,10 @@ def main (args : List String) : IO UInt32 := do
       s!"{if p.work then " (work version)" else ""}.\n   {lean p.theorem_ p.axiom_}" ++
       (match p.nf with
        | some (_, _, t) => s!"\n   Without hardware FMA: an FMA-free program, Lean: {t}"
-       | none => if p.fma then "\n   Only with hardware FMA (MATHRI_FMA)." else "") ++ " */\n"
+       | none => if p.fma then "\n   Only with hardware FMA (MATHRI_FMA)." else "") ++
+      (match p.dir with
+       | some (g, t) => s!"\n   In the directed rounding modes: the end of {g} the mode selects, Lean: {t}"
+       | none => "") ++ " */\n"
     let mut refs : Array String := #[]
     match emitOne p.name p.fma p.code (p.nf.map (·.1)) funs with
     | .ok (_, s, r, fs) =>
