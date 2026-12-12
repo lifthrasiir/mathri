@@ -395,15 +395,16 @@ class Check:
 RANDOM2 = [('mathri_hypotf_in', 'random_hypotf_in.c'), ('mathri_hypotf_', 'random_hypotf.c'),
            ('mathri_hypot_in', 'random_hypot_in.c'), ('mathri_hypot_', 'random_hypot.c'),
            ('mathri_atan2f_', 'random_atan2f.c'), ('mathri_atan2_', 'random_atan2.c'),
-           ('mathri_powf_', 'random_powf.c'), ('mathri_powrf_', 'random_powf.c')]
+           ('mathri_powf_', 'random_powf.c'), ('mathri_powrf_', 'random_powf.c'),
+           ('mathri_pownf_', 'random_pownf.c')]
 LAYERS = [('mathri', None), ('mathri_ref', '-DMATHRI_VEC_REFERENCE'),
           ('mathri_nb', '-DMATHRI_VEC_NO_BUILTINS'), ('mathri_fb', '-DMATHRI_VEC_FALLBACK')]
 
 
 # The poles of the functions (tests/flags32.c, tests/flags_sample.c: POLE), and those whose zero
 # result from a nonzero first argument is an underflow (ZERO_UF).
-POLES = {'log': 1, 'log2': 1, 'atanh': 2, 'tanpi': 3, 'pow': 4, 'powr': 4}
-ZERO_UF = ('exp', 'exp2', 'atan2', 'pow', 'powr')
+POLES = {'log': 1, 'log2': 1, 'atanh': 2, 'tanpi': 3, 'pow': 4, 'pown': 4, 'powr': 4}
+ZERO_UF = ('exp', 'exp2', 'atan2', 'pow', 'pown', 'powr')
 
 
 def family(name):
@@ -416,7 +417,7 @@ def flag_defs(name):
     f = family(name)
     return ([f'-DPOLE={POLES.get(f, 0)}'] + ['-DZERO_UF'] * (f in ZERO_UF) +
             ['-DHYPOT'] * (f == 'hypot') + ['-DEXP2'] * (f == 'exp2') +
-            ['-DPOW'] * (f in ('pow', 'powr')))
+            ['-DPOW'] * (f in ('pow', 'pown', 'powr')))
 
 
 def check2(c, bits, lanes, scripts):
@@ -424,13 +425,15 @@ def check2(c, bits, lanes, scripts):
     random and hard pairs, the SPMD versions against the scalar function on pairs (tests/vec2.c),
     the rounding-mode guard, the exception flags (tests/flags_sample.c), and the differential test
     (tests/DiffEval2.lean). An interval version
-    (p = in) gets its own harness (lo = RD, hi = RU against MPFR) and -DMATHRI_TEST_IN elsewhere."""
+    (p = in) gets its own harness (lo = RD, hi = RU against MPFR) and -DMATHRI_TEST_IN elsewhere; a
+    function of a float or double and a long long (manifestn.txt, pown) -DMATHRI_TEST_INT."""
     npairs = os.environ.get('NPAIRS') or '1000000'
     f64 = ['-DMATHRI_TEST_F64'] if bits == 64 else []
     common_c = c.common(*scripts, 'tests/vec2.c', 'tests/rmode.c', 'tests/flags_sample.c')
     common_d = c.common(*scripts, 'tests/diff2.c', 'tests/DiffEval2.lean')
-    rows = [r for r in c.manifest('manifest2.txt', 4)
+    rows = [r for r in c.manifest('manifest2.txt', 4) + c.manifest('manifestn.txt', 4)
             if r[1] == str(bits) and not (c.nofma and r[3] == 'fma')]
+    intargs = {r[0] for r in c.manifest('manifestn.txt', 4)}
     diffs = []
     for name, b, p, req in rows:
         line = f'{name} {b} {p} {req}'
@@ -445,6 +448,7 @@ def check2(c, bits, lanes, scripts):
         # Against MPFR: bit for bit (p = cr), else within 2^p ulp; an interval version, both ends.
         say(f'{name}: ', end='')
         ival = ['-DMATHRI_TEST_IN'] if p == 'in' else []
+        ival += ['-DMATHRI_TEST_INT'] * (name in intargs)
         c.link(f'random_{name}', f'-DFN={c.impl(name)}', f'-DP={-1 if p in ("cr", "in") else p}',
                ['-DPOWR'] * (family(name) == 'powr'), c.mpfr_inc,
                f'tests/{harness}', c.lib(), c.mpfr_lib, '-lm')
@@ -465,7 +469,8 @@ def check2(c, bits, lanes, scripts):
         # Exception flags (C's Annex F, all but inexact), on sampled pairs; not of an interval
         # version, which is no C function.
         if p != 'in':
-            c.link(f'flags2_{name}', '-DARGS2', *(['-DF64'] if bits == 64 else []),
+            c.link(f'flags2_{name}', '-DARGS2', *(['-DINTARG'] if name in intargs else []),
+                   *(['-DF64'] if bits == 64 else []),
                    *flag_defs(name), f'-DFN={c.impl(name)}', c.inc, 'tests/flags_sample.c',
                    c.lib(), '-lm')
             say('flags: ', end='')
@@ -480,7 +485,8 @@ def check2(c, bits, lanes, scripts):
     with open(c.o(f'{txt}_c.txt'), 'wb') as f:
         for name in diffs:
             c.link(f'diff2_{name}', f'-DFN={c.impl(name)}', f64,
-                   ['-DMATHRI_TEST_IN'] * any(r[0] == name and r[2] == 'in' for r in rows), c.inc,
+                   ['-DMATHRI_TEST_IN'] * any(r[0] == name and r[2] == 'in' for r in rows),
+                   ['-DMATHRI_TEST_INT'] * (name in intargs), c.inc,
                    'tests/diff2.c', c.lib())
             c.run_exe(f'diff2_{name}', n, stdout=f)
     if not c.differential(f'{txt}_c.txt', f'{txt}_lean.txt',

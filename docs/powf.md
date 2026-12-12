@@ -1,6 +1,6 @@
 # `mathri_powf_*`, `mathri_pownf_*`, `mathri_powrf_*`: binary32 powers
 
-`powf(x, y)`, `pownf(x, n)` (`n` a `long long`) and `powrf(x, y)` of C23 (F.10.4.5–F.10.4.7). No public names yet: `mathri_powf_p0` and `mathri_powrf_p0` exist as work versions, and the public names will come with the correctly rounded programs.
+`powf(x, y)`, `pownf(x, n)` (`n` a `long long`) and `powrf(x, y)` of C23 (F.10.4.5–F.10.4.7). No public names yet: `mathri_powf_p0`, `mathri_pownf_p0` and `mathri_powrf_p0` exist as work versions, and the public names will come with the correctly rounded programs.
 
 ## What is proved
 
@@ -26,7 +26,9 @@ The faithful tail is `RN32(E)`. For `|yd| ≤ 2^128`, `|t - y·log2|x|| ≤ 2^-4
 
 The shells (`Shell.lean`, `ShellN.lean`, `ShellR.lean`) handle the special values, the sign, and whether `y` is an integer and odd, from its word (`Word.lean`). `pownf` converts `n` to binary64. That conversion is exact for `|n| < 2^53`. Above it, the result is `0` or `±∞` whatever the rounding (`pwMag_big`).
 
-`mathri_powf_p0` and `mathri_powrf_p0` are faithful with no axiom (`Mathri/Pow/F32/P0/Spec.lean`, `Inst.lean`). They use the tables and coefficients of `log2f` and `exp2f` (`Mathri.Log2.F32.Inst`, `Mathri.Exp2.F32.Inst`). `pownf_p0` is proved too, but it waits for a C signature `(float, long long)`.
+`mathri_powf_p0`, `mathri_pownf_p0` and `mathri_powrf_p0` are faithful with no axiom (`Mathri/Pow/F32/P0/Spec.lean`, `Inst.lean`). They use the tables and coefficients of `log2f` and `exp2f` (`Mathri.Log2.F32.Inst`, `Mathri.Exp2.F32.Inst`).
+
+`pownf` is the only function of a float and a `long long` (`IR.Fn2N`, `Kind.f32n`). Its body reads `n` as a 64-bit word, which the C function copies from its `long long` parameter. Its SPMD versions take `n` as `mathri_i64xL`, the vector of `L` `int64_t`, whatever the lanes of the float.
 
 ## Correct rounding (planned)
 

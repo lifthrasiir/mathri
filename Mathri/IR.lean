@@ -471,6 +471,35 @@ def Fn2D.run (f : Fn2D) (x y : Binary64) : Binary64 := f.body.eval (.cons y (.co
 def Fn2D.fails (f : Fn2D) (x y : Binary64) : Bool :=
   f.body.failsP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil))
 
+/-- A function of a binary32 and a 64-bit integer returning binary32: the shape of a `pownf`. The
+body sees the integer's word as `v# 0` and `x` as `v# 1`; C passes it as a `long long`. -/
+structure Fn2N where
+  /-- C identifier of the function. -/
+  name : String
+  body : Exp [.u64, .f32] .f32
+
+/-- Run a function of a binary32 and an integer (its two's complement word). -/
+def Fn2N.run (f : Fn2N) (x : Binary32) (n : BitVec 64) : Binary32 :=
+  f.body.eval (.cons n (.cons x .nil))
+
+/-- Whether a run of a function of a binary32 and an integer fails. -/
+def Fn2N.fails (f : Fn2N) (x : Binary32) (n : BitVec 64) : Bool :=
+  f.body.failsP (fun w => ExecFloat.Binary.ofNatBits w) (.cons n (.cons x .nil))
+
+/-- A function of a binary64 and a 64-bit integer returning binary64: the shape of a `pown`. -/
+structure Fn2ND where
+  /-- C identifier of the function. -/
+  name : String
+  body : Exp [.u64, .f64] .f64
+
+/-- Run a function of a binary64 and an integer (its two's complement word). -/
+def Fn2ND.run (f : Fn2ND) (x : Binary64) (n : BitVec 64) : Binary64 :=
+  f.body.eval (.cons n (.cons x .nil))
+
+/-- Whether a run of a function of a binary64 and an integer fails. -/
+def Fn2ND.fails (f : Fn2ND) (x : Binary64) (n : BitVec 64) : Bool :=
+  f.body.failsP (fun w => ExecFloat.Binary.ofNatBits w) (.cons n (.cons x .nil))
+
 /-- A function of one binary32 argument returning a pair of binary32, `(lo, hi)`: the shape of an
 interval version such as `expf_in`. -/
 structure Fn1I where

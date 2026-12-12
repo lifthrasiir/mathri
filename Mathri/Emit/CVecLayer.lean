@@ -546,6 +546,9 @@ def typeLevel (isa : Isa) (L : Nat) : String := Id.run do
     else
       o := o ++ s!"{fn} {t} mv_in_{e.n}x{L}(mathri_{e.n}x{L} a) \{ {t} r; __builtin_memcpy(&r, &a, sizeof r); return r; }\n"
       o := o ++ s!"{fn} mathri_{e.n}x{L} mv_out_{e.n}x{L}({t} a) \{ mathri_{e.n}x{L} r; __builtin_memcpy(&r, &a, sizeof r); return r; }\n"
+  -- the integer argument of `pown`, as words
+  let t := vt E.u64 L
+  o := o ++ s!"{fn} {t} mv_in_i64x{L}(mathri_i64x{L} a) \{ {t} r; __builtin_memset(&r, 0, sizeof r); __builtin_memcpy(&r, &a, sizeof a); return r; }\n"
   return o
 
 /-- The whole layer of an ISA: register types, register-level operations, then every lane count. -/

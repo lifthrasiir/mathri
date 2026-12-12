@@ -1,5 +1,5 @@
 /-
-The `powf`, `powrf` families (`Mathri.Promise`).
+The `powf`, `pownf`, `powrf` families (`Mathri.Promise`).
 -/
 import Mathri.Pow.Spec
 import Mathri.Promise
@@ -79,5 +79,28 @@ def powrf : Family IR.Fn2 where
    threshold up); zeros, infinities, NaN and x < 0 follow ISO C Annex F (F.10.4.7)."
 
 def ofPowrf (c : CertifiedPowrf) : Impl powrf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
+
+def pownfPromise (f : IR.Fn2N) : Acc → Prop
+  | .cr => PownSpec32CR f.run
+  | .p n => PownSpec32 f.run n
+
+theorem pownfPromise_weaken {f : IR.Fn2N} :
+    ∀ {a b : Acc}, pownfPromise f a → a.le b → pownfPromise f b
+  | .cr, .cr, h, _ => h
+  | .cr, .p _, h, hn => ⟨fun x n hf h0 => (h.1 x n hf h0).close hn, h.2⟩
+  | .p _, .p _, h, hmn => ⟨fun x n hf h0 => (h.1 x n hf h0).mono hmn, h.2⟩
+  | .p _, .cr, _, h => h.elim
+
+def pownf : Family IR.Fn2N where
+  name := "pownf"
+  progs := .f32n
+  promise := pownfPromise
+  weaken := pownfPromise_weaken
+  doc := "for finite binary32 x != 0 and any long long n, mathri_pownf_pN(x, n) is within 2^N ulp
+   of x^n, or +-inf where a value within 2^N ulp of x^n is beyond the largest finite binary32, and
+   mathri_pownf_cr(x, n) is x^n correctly rounded to nearest-even (+-inf from the overflow
+   threshold up); n = 0, zeros, infinities and NaN follow ISO C Annex F (F.10.4.6)."
+
+def ofPownf (c : CertifiedPownf) : Impl pownf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
 end Mathri.Pow

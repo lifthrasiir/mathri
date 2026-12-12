@@ -213,12 +213,17 @@ def acosf : Fam where
   F := Atan.acosf
   ladder := [sole Atan.ofAcosf Atan.F32.Inst.acosf_p0, sole Atan.ofAcosfCR Atan.F32.Inst.acosf_cr]
 
-/-- `powf` and `powrf`: no correctly rounded program yet, so no public names; the faithful
+/-- `powf`, `pownf` and `powrf`: no correctly rounded program yet, so no public names; the faithful
 programs are work versions. -/
 def powf : Fam where
   F := Pow.powf
   ladder := []
   work := [sole Pow.ofPowf Pow.F32.Inst.powf_p0]
+
+def pownf : Fam where
+  F := Pow.pownf
+  ladder := []
+  work := [sole Pow.ofPownf Pow.F32.Inst.pownf_p0]
 
 def powrf : Fam where
   F := Pow.powrf
@@ -396,7 +401,7 @@ def atanh : Fam where
 /-- Every family, in the order of the C. -/
 def fams : List Fam :=
   [sinf, cosf, tanf, sinpif, cospif, tanpif, exp2f, expf, log2f, logf, hypotf, atanf, asinf, acosf,
-   atan2f, sinhf, coshf, tanhf, asinhf, acoshf, atanhf, powf, powrf,
+   atan2f, sinhf, coshf, tanhf, asinhf, acoshf, atanhf, powf, pownf, powrf,
    sin, cos, tan, sinpi, cospi, tanpi, exp2, exp, log2, log, hypot, atan, asin, acos,
    atan2, sinh, cosh, tanh, asinh, acosh, atanh]
 
@@ -461,5 +466,15 @@ def progs32x2 (fma : Bool) : List (IR.Fn2 × Acc) :=
 def progs64x2 (fma : Bool) : List (IR.Fn2D × Acc) :=
   fams.flatMap fun φ => (φ.ladder ++ φ.work).filterMap fun m =>
     (m.run fma).bind fun i => (φ.F.progs.asFn2D i.fn).map (·, i.acc)
+
+/-- Every program of a binary32 and an integer `mathri-emit` prints, as `progs32`. -/
+def progs32n (fma : Bool) : List (IR.Fn2N × Acc) :=
+  fams.flatMap fun φ => (φ.ladder ++ φ.work).filterMap fun m =>
+    (m.run fma).bind fun i => (φ.F.progs.asFn2N i.fn).map (·, i.acc)
+
+/-- Every program of a binary64 and an integer `mathri-emit` prints, as `progs64`. -/
+def progs64n (fma : Bool) : List (IR.Fn2ND × Acc) :=
+  fams.flatMap fun φ => (φ.ladder ++ φ.work).filterMap fun m =>
+    (m.run fma).bind fun i => (φ.F.progs.asFn2ND i.fn).map (·, i.acc)
 
 end Mathri.Registry

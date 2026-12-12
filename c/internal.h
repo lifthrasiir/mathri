@@ -103,10 +103,12 @@ static inline void mathri_rm_restore(mathri_rm_t c) {
 #endif
 /* MATHRI_RM_RETRY(S, T, f) declares the program `S T f(T x)` and defines the cold f__rn, which runs
    it in round-to-nearest and restores the mode; the empty asm statements keep the computation
-   between the two. MATHRI_RM_RETRY2 is for `f(T x, T y)`; MATHRI_RM_RETRYN and MATHRI_RM_RETRYN2
-   for a program that can fail, which takes the public name first; MATHRI_RM_RETRYR and
-   MATHRI_RM_RETRYR2 for a result of another type R (the interval versions). MATHRI_RM_ENTRY(f, args)
-   begins the program: in any mode but round-to-nearest it returns f__rn(args). */
+   between the two. MATHRI_RM_RETRY2 is for `f(T x, T y)`, MATHRI_RM_RETRYI2(S, T, I, f) for
+   `f(T x, I n)` (I a long long or a vector of them); MATHRI_RM_RETRYN, MATHRI_RM_RETRYN2 and
+   MATHRI_RM_RETRYNI2 for a program that can fail, which takes the public name first;
+   MATHRI_RM_RETRYR and MATHRI_RM_RETRYR2 for a result of another type R (the interval versions).
+   MATHRI_RM_ENTRY(f, args) begins the program: in any mode but round-to-nearest it returns
+   f__rn(args). */
 #if MATHRI_RM_GUARD
 #define MATHRI_RM_RUN(T, call, ...) \
   mathri_rm_t c = mathri_rm_set_rn(); \
@@ -131,6 +133,14 @@ static inline void mathri_rm_restore(mathri_rm_t c) {
   static __attribute__((noinline, cold)) T f##__rn(const char *mathri_fn, T x, T y) { \
     MATHRI_RM_RUN(T, f(mathri_fn, x, y), __asm__ volatile("" : "+m"(x)); __asm__ volatile("" : "+m"(y));) \
   }
+#define MATHRI_RM_RETRYI2(S, T, I, f) S T f(T x, I n); \
+  static __attribute__((noinline, cold)) T f##__rn(T x, I n) { \
+    MATHRI_RM_RUN(T, f(x, n), __asm__ volatile("" : "+m"(x)); __asm__ volatile("" : "+m"(n));) \
+  }
+#define MATHRI_RM_RETRYNI2(S, T, I, f) S T f(const char *mathri_fn, T x, I n); \
+  static __attribute__((noinline, cold)) T f##__rn(const char *mathri_fn, T x, I n) { \
+    MATHRI_RM_RUN(T, f(mathri_fn, x, n), __asm__ volatile("" : "+m"(x)); __asm__ volatile("" : "+m"(n));) \
+  }
 #define MATHRI_RM_RETRYR(S, R, T, f) S R f(T x); \
   static __attribute__((noinline, cold)) R f##__rn(T x) { \
     MATHRI_RM_RUN(R, f(x), __asm__ volatile("" : "+m"(x));) \
@@ -145,6 +155,8 @@ static inline void mathri_rm_restore(mathri_rm_t c) {
 #define MATHRI_RM_RETRY2(S, T, f)
 #define MATHRI_RM_RETRYN(S, T, f)
 #define MATHRI_RM_RETRYN2(S, T, f)
+#define MATHRI_RM_RETRYI2(S, T, I, f)
+#define MATHRI_RM_RETRYNI2(S, T, I, f)
 #define MATHRI_RM_RETRYR(S, R, T, f)
 #define MATHRI_RM_RETRYR2(S, R, T, f)
 #define MATHRI_RM_ENTRY(f, ...) (void)0
@@ -330,20 +342,16 @@ typedef float mathri_f32x2 __attribute__((vector_size(8)));
 typedef uint32_t mathri_u32x2 __attribute__((vector_size(8)));
 typedef uint64_t mathri_u64x2 __attribute__((vector_size(16)));
 typedef int32_t mathri_m32x2 __attribute__((vector_size(8)));
-typedef int64_t mathri_i64x2 __attribute__((vector_size(16)));
 typedef uint32_t mathri_u32x4 __attribute__((vector_size(16)));
 typedef uint64_t mathri_u64x4 __attribute__((vector_size(32)));
 typedef int32_t mathri_m32x4 __attribute__((vector_size(16)));
-typedef int64_t mathri_i64x4 __attribute__((vector_size(32)));
 typedef uint32_t mathri_u32x8 __attribute__((vector_size(32)));
 typedef uint64_t mathri_u64x8 __attribute__((vector_size(64)));
 typedef int32_t mathri_m32x8 __attribute__((vector_size(32)));
-typedef int64_t mathri_i64x8 __attribute__((vector_size(64)));
 typedef double mathri_f64x16 __attribute__((vector_size(128)));
 typedef uint32_t mathri_u32x16 __attribute__((vector_size(64)));
 typedef uint64_t mathri_u64x16 __attribute__((vector_size(128)));
 typedef int32_t mathri_m32x16 __attribute__((vector_size(64)));
-typedef int64_t mathri_i64x16 __attribute__((vector_size(128)));
 
 #ifndef MATHRI_GATHER_MIN
 #if defined(__GNUC__) && !defined(__clang__) && !defined(__AVX512F__)
@@ -675,6 +683,7 @@ MV_INLINE mv_f32x2 mv_in_f32x2(mathri_f32x2 a) { mv_f32x2 r; __builtin_memcpy(&r
 MV_INLINE mathri_f32x2 mv_out_f32x2(mv_f32x2 a) { mathri_f32x2 r; __builtin_memcpy(&r, &a, sizeof r); return r; }
 MV_INLINE mv_f64x2 mv_in_f64x2(mathri_f64x2 a) { return (mv_f64x2)a; }
 MV_INLINE mathri_f64x2 mv_out_f64x2(mv_f64x2 a) { return (mathri_f64x2)a; }
+MV_INLINE mv_u64x2 mv_in_i64x2(mathri_i64x2 a) { mv_u64x2 r; __builtin_memset(&r, 0, sizeof r); __builtin_memcpy(&r, &a, sizeof a); return r; }
 typedef mr_f32_16 mv_f32x4;
 #define MV_K_f32x4(x) {x, x, x, x}
 typedef mr_f64_32 mv_f64x4;
@@ -793,6 +802,7 @@ MV_INLINE mv_f32x4 mv_in_f32x4(mathri_f32x4 a) { return (mv_f32x4)a; }
 MV_INLINE mathri_f32x4 mv_out_f32x4(mv_f32x4 a) { return (mathri_f32x4)a; }
 MV_INLINE mv_f64x4 mv_in_f64x4(mathri_f64x4 a) { return (mv_f64x4)a; }
 MV_INLINE mathri_f64x4 mv_out_f64x4(mv_f64x4 a) { return (mathri_f64x4)a; }
+MV_INLINE mv_u64x4 mv_in_i64x4(mathri_i64x4 a) { mv_u64x4 r; __builtin_memset(&r, 0, sizeof r); __builtin_memcpy(&r, &a, sizeof a); return r; }
 typedef mr_f32_32 mv_f32x8;
 #define MV_K_f32x8(x) {x, x, x, x, x, x, x, x}
 typedef mr_f64_64 mv_f64x8;
@@ -911,6 +921,7 @@ MV_INLINE mv_f32x8 mv_in_f32x8(mathri_f32x8 a) { return (mv_f32x8)a; }
 MV_INLINE mathri_f32x8 mv_out_f32x8(mv_f32x8 a) { return (mathri_f32x8)a; }
 MV_INLINE mv_f64x8 mv_in_f64x8(mathri_f64x8 a) { return (mv_f64x8)a; }
 MV_INLINE mathri_f64x8 mv_out_f64x8(mv_f64x8 a) { return (mathri_f64x8)a; }
+MV_INLINE mv_u64x8 mv_in_i64x8(mathri_i64x8 a) { mv_u64x8 r; __builtin_memset(&r, 0, sizeof r); __builtin_memcpy(&r, &a, sizeof a); return r; }
 typedef mr_f32_64 mv_f32x16;
 #define MV_K_f32x16(x) {x, x, x, x, x, x, x, x, x, x, x, x, x, x, x, x}
 typedef struct { mr_f64_64 p[2]; } mv_f64x16;
@@ -1029,6 +1040,7 @@ MV_INLINE mv_f32x16 mv_in_f32x16(mathri_f32x16 a) { return (mv_f32x16)a; }
 MV_INLINE mathri_f32x16 mv_out_f32x16(mv_f32x16 a) { return (mathri_f32x16)a; }
 MV_INLINE mv_f64x16 mv_in_f64x16(mathri_f64x16 a) { mv_f64x16 r; __builtin_memcpy(&r, &a, sizeof r); return r; }
 MV_INLINE mathri_f64x16 mv_out_f64x16(mv_f64x16 a) { mathri_f64x16 r; __builtin_memcpy(&r, &a, sizeof r); return r; }
+MV_INLINE mv_u64x16 mv_in_i64x16(mathri_i64x16 a) { mv_u64x16 r; __builtin_memset(&r, 0, sizeof r); __builtin_memcpy(&r, &a, sizeof a); return r; }
 
 #elif defined(MATHRI_LAYER_AVX2)
 typedef float mr_f32_16 __attribute__((vector_size(16)));
@@ -1330,6 +1342,7 @@ MV_INLINE mv_f32x2 mv_in_f32x2(mathri_f32x2 a) { mv_f32x2 r; __builtin_memcpy(&r
 MV_INLINE mathri_f32x2 mv_out_f32x2(mv_f32x2 a) { mathri_f32x2 r; __builtin_memcpy(&r, &a, sizeof r); return r; }
 MV_INLINE mv_f64x2 mv_in_f64x2(mathri_f64x2 a) { return (mv_f64x2)a; }
 MV_INLINE mathri_f64x2 mv_out_f64x2(mv_f64x2 a) { return (mathri_f64x2)a; }
+MV_INLINE mv_u64x2 mv_in_i64x2(mathri_i64x2 a) { mv_u64x2 r; __builtin_memset(&r, 0, sizeof r); __builtin_memcpy(&r, &a, sizeof a); return r; }
 typedef mr_f32_16 mv_f32x4;
 #define MV_K_f32x4(x) {x, x, x, x}
 typedef mr_f64_32 mv_f64x4;
@@ -1448,6 +1461,7 @@ MV_INLINE mv_f32x4 mv_in_f32x4(mathri_f32x4 a) { return (mv_f32x4)a; }
 MV_INLINE mathri_f32x4 mv_out_f32x4(mv_f32x4 a) { return (mathri_f32x4)a; }
 MV_INLINE mv_f64x4 mv_in_f64x4(mathri_f64x4 a) { return (mv_f64x4)a; }
 MV_INLINE mathri_f64x4 mv_out_f64x4(mv_f64x4 a) { return (mathri_f64x4)a; }
+MV_INLINE mv_u64x4 mv_in_i64x4(mathri_i64x4 a) { mv_u64x4 r; __builtin_memset(&r, 0, sizeof r); __builtin_memcpy(&r, &a, sizeof a); return r; }
 typedef mr_f32_32 mv_f32x8;
 #define MV_K_f32x8(x) {x, x, x, x, x, x, x, x}
 typedef struct { mr_f64_32 p[2]; } mv_f64x8;
@@ -1566,6 +1580,7 @@ MV_INLINE mv_f32x8 mv_in_f32x8(mathri_f32x8 a) { return (mv_f32x8)a; }
 MV_INLINE mathri_f32x8 mv_out_f32x8(mv_f32x8 a) { return (mathri_f32x8)a; }
 MV_INLINE mv_f64x8 mv_in_f64x8(mathri_f64x8 a) { mv_f64x8 r; __builtin_memcpy(&r, &a, sizeof r); return r; }
 MV_INLINE mathri_f64x8 mv_out_f64x8(mv_f64x8 a) { mathri_f64x8 r; __builtin_memcpy(&r, &a, sizeof r); return r; }
+MV_INLINE mv_u64x8 mv_in_i64x8(mathri_i64x8 a) { mv_u64x8 r; __builtin_memset(&r, 0, sizeof r); __builtin_memcpy(&r, &a, sizeof a); return r; }
 typedef struct { mr_f32_32 p[2]; } mv_f32x16;
 #define MV_K_f32x16(x) {{{x, x, x, x, x, x, x, x}, {x, x, x, x, x, x, x, x}}}
 typedef struct { mr_f64_32 p[4]; } mv_f64x16;
@@ -1684,6 +1699,7 @@ MV_INLINE mv_f32x16 mv_in_f32x16(mathri_f32x16 a) { mv_f32x16 r; __builtin_memcp
 MV_INLINE mathri_f32x16 mv_out_f32x16(mv_f32x16 a) { mathri_f32x16 r; __builtin_memcpy(&r, &a, sizeof r); return r; }
 MV_INLINE mv_f64x16 mv_in_f64x16(mathri_f64x16 a) { mv_f64x16 r; __builtin_memcpy(&r, &a, sizeof r); return r; }
 MV_INLINE mathri_f64x16 mv_out_f64x16(mv_f64x16 a) { mathri_f64x16 r; __builtin_memcpy(&r, &a, sizeof r); return r; }
+MV_INLINE mv_u64x16 mv_in_i64x16(mathri_i64x16 a) { mv_u64x16 r; __builtin_memset(&r, 0, sizeof r); __builtin_memcpy(&r, &a, sizeof a); return r; }
 
 #elif defined(MATHRI_LAYER_NEON)
 typedef float mr_f32_8 __attribute__((vector_size(8)));
@@ -1908,6 +1924,7 @@ MV_INLINE mv_f32x2 mv_in_f32x2(mathri_f32x2 a) { return (mv_f32x2)a; }
 MV_INLINE mathri_f32x2 mv_out_f32x2(mv_f32x2 a) { return (mathri_f32x2)a; }
 MV_INLINE mv_f64x2 mv_in_f64x2(mathri_f64x2 a) { return (mv_f64x2)a; }
 MV_INLINE mathri_f64x2 mv_out_f64x2(mv_f64x2 a) { return (mathri_f64x2)a; }
+MV_INLINE mv_u64x2 mv_in_i64x2(mathri_i64x2 a) { mv_u64x2 r; __builtin_memset(&r, 0, sizeof r); __builtin_memcpy(&r, &a, sizeof a); return r; }
 typedef mr_f32_16 mv_f32x4;
 #define MV_K_f32x4(x) {x, x, x, x}
 typedef struct { mr_f64_16 p[2]; } mv_f64x4;
@@ -2026,6 +2043,7 @@ MV_INLINE mv_f32x4 mv_in_f32x4(mathri_f32x4 a) { return (mv_f32x4)a; }
 MV_INLINE mathri_f32x4 mv_out_f32x4(mv_f32x4 a) { return (mathri_f32x4)a; }
 MV_INLINE mv_f64x4 mv_in_f64x4(mathri_f64x4 a) { mv_f64x4 r; __builtin_memcpy(&r, &a, sizeof r); return r; }
 MV_INLINE mathri_f64x4 mv_out_f64x4(mv_f64x4 a) { mathri_f64x4 r; __builtin_memcpy(&r, &a, sizeof r); return r; }
+MV_INLINE mv_u64x4 mv_in_i64x4(mathri_i64x4 a) { mv_u64x4 r; __builtin_memset(&r, 0, sizeof r); __builtin_memcpy(&r, &a, sizeof a); return r; }
 typedef struct { mr_f32_16 p[2]; } mv_f32x8;
 #define MV_K_f32x8(x) {{{x, x, x, x}, {x, x, x, x}}}
 typedef struct { mr_f64_16 p[4]; } mv_f64x8;
@@ -2144,6 +2162,7 @@ MV_INLINE mv_f32x8 mv_in_f32x8(mathri_f32x8 a) { mv_f32x8 r; __builtin_memcpy(&r
 MV_INLINE mathri_f32x8 mv_out_f32x8(mv_f32x8 a) { mathri_f32x8 r; __builtin_memcpy(&r, &a, sizeof r); return r; }
 MV_INLINE mv_f64x8 mv_in_f64x8(mathri_f64x8 a) { mv_f64x8 r; __builtin_memcpy(&r, &a, sizeof r); return r; }
 MV_INLINE mathri_f64x8 mv_out_f64x8(mv_f64x8 a) { mathri_f64x8 r; __builtin_memcpy(&r, &a, sizeof r); return r; }
+MV_INLINE mv_u64x8 mv_in_i64x8(mathri_i64x8 a) { mv_u64x8 r; __builtin_memset(&r, 0, sizeof r); __builtin_memcpy(&r, &a, sizeof a); return r; }
 typedef struct { mr_f32_16 p[4]; } mv_f32x16;
 #define MV_K_f32x16(x) {{{x, x, x, x}, {x, x, x, x}, {x, x, x, x}, {x, x, x, x}}}
 typedef struct { mr_f64_16 p[8]; } mv_f64x16;
@@ -2262,6 +2281,7 @@ MV_INLINE mv_f32x16 mv_in_f32x16(mathri_f32x16 a) { mv_f32x16 r; __builtin_memcp
 MV_INLINE mathri_f32x16 mv_out_f32x16(mv_f32x16 a) { mathri_f32x16 r; __builtin_memcpy(&r, &a, sizeof r); return r; }
 MV_INLINE mv_f64x16 mv_in_f64x16(mathri_f64x16 a) { mv_f64x16 r; __builtin_memcpy(&r, &a, sizeof r); return r; }
 MV_INLINE mathri_f64x16 mv_out_f64x16(mv_f64x16 a) { mathri_f64x16 r; __builtin_memcpy(&r, &a, sizeof r); return r; }
+MV_INLINE mv_u64x16 mv_in_i64x16(mathri_i64x16 a) { mv_u64x16 r; __builtin_memset(&r, 0, sizeof r); __builtin_memcpy(&r, &a, sizeof a); return r; }
 
 #else
 typedef mathri_f32x2 mv_f32x2;
@@ -2683,6 +2703,7 @@ MV_INLINE mv_f32x2 mv_in_f32x2(mathri_f32x2 a) { return a; }
 MV_INLINE mathri_f32x2 mv_out_f32x2(mv_f32x2 a) { return a; }
 MV_INLINE mv_f64x2 mv_in_f64x2(mathri_f64x2 a) { return a; }
 MV_INLINE mathri_f64x2 mv_out_f64x2(mv_f64x2 a) { return a; }
+MV_INLINE mv_u64x2 mv_in_i64x2(mathri_i64x2 a) { return (mv_u64x2)a; }
 
 MV_INLINE mv_f32x4 mv_add_f32x4(mv_f32x4 a, mv_f32x4 b) { return a + b; }
 MV_INLINE mv_f32x4 mv_sub_f32x4(mv_f32x4 a, mv_f32x4 b) { return a - b; }
@@ -2813,6 +2834,7 @@ MV_INLINE mv_f32x4 mv_in_f32x4(mathri_f32x4 a) { return a; }
 MV_INLINE mathri_f32x4 mv_out_f32x4(mv_f32x4 a) { return a; }
 MV_INLINE mv_f64x4 mv_in_f64x4(mathri_f64x4 a) { return a; }
 MV_INLINE mathri_f64x4 mv_out_f64x4(mv_f64x4 a) { return a; }
+MV_INLINE mv_u64x4 mv_in_i64x4(mathri_i64x4 a) { return (mv_u64x4)a; }
 
 MV_INLINE mv_f32x8 mv_add_f32x8(mv_f32x8 a, mv_f32x8 b) { return a + b; }
 MV_INLINE mv_f32x8 mv_sub_f32x8(mv_f32x8 a, mv_f32x8 b) { return a - b; }
@@ -2943,6 +2965,7 @@ MV_INLINE mv_f32x8 mv_in_f32x8(mathri_f32x8 a) { return a; }
 MV_INLINE mathri_f32x8 mv_out_f32x8(mv_f32x8 a) { return a; }
 MV_INLINE mv_f64x8 mv_in_f64x8(mathri_f64x8 a) { return a; }
 MV_INLINE mathri_f64x8 mv_out_f64x8(mv_f64x8 a) { return a; }
+MV_INLINE mv_u64x8 mv_in_i64x8(mathri_i64x8 a) { return (mv_u64x8)a; }
 
 MV_INLINE mv_f32x16 mv_add_f32x16(mv_f32x16 a, mv_f32x16 b) { return a + b; }
 MV_INLINE mv_f32x16 mv_sub_f32x16(mv_f32x16 a, mv_f32x16 b) { return a - b; }
@@ -3073,6 +3096,7 @@ MV_INLINE mv_f32x16 mv_in_f32x16(mathri_f32x16 a) { return a; }
 MV_INLINE mathri_f32x16 mv_out_f32x16(mv_f32x16 a) { return a; }
 MV_INLINE mv_f64x16 mv_in_f64x16(mathri_f64x16 a) { return a; }
 MV_INLINE mathri_f64x16 mv_out_f64x16(mv_f64x16 a) { return a; }
+MV_INLINE mv_u64x16 mv_in_i64x16(mathri_i64x16 a) { return (mv_u64x16)a; }
 #endif
 
 /* The tables, and the functions several files call: external, so that each is compiled once, but
@@ -3236,6 +3260,34 @@ MATHRI_HIDDEN extern const uint32_t mathri_tab_13fd8a47[32];
   MATHRI_THUNKN32_2_8(f, a, t) \
   MATHRI_THUNKN32_2_16(f, a, t)
 #ifdef MATHRI_VEC256
+#define MATHRI_THUNK32_n_8(f, a, t) mathri_f32x8 mathri_##f##_##a##_x8(mathri_f32x8 x, mathri_i64x8 n) { return mathri_impl_##t##_x8(x, n); }
+#else
+#define MATHRI_THUNK32_n_8(f, a, t)
+#endif
+#ifdef MATHRI_VEC512
+#define MATHRI_THUNK32_n_16(f, a, t) mathri_f32x16 mathri_##f##_##a##_x16(mathri_f32x16 x, mathri_i64x16 n) { return mathri_impl_##t##_x16(x, n); }
+#else
+#define MATHRI_THUNK32_n_16(f, a, t)
+#endif
+#define MATHRI_THUNK32_n(f, a, t) float mathri_##f##_##a(float x, long long n) { return mathri_impl_##t(x, n); } \
+  mathri_f32x4 mathri_##f##_##a##_x4(mathri_f32x4 x, mathri_i64x4 n) { return mathri_impl_##t##_x4(x, n); } \
+  MATHRI_THUNK32_n_8(f, a, t) \
+  MATHRI_THUNK32_n_16(f, a, t)
+#ifdef MATHRI_VEC256
+#define MATHRI_THUNKN32_n_8(f, a, t) mathri_f32x8 mathri_##f##_##a##_x8(mathri_f32x8 x, mathri_i64x8 n) { return mathri_impl_##t##_x8__n("mathri_" #f "_" #a "_x8", x, n); }
+#else
+#define MATHRI_THUNKN32_n_8(f, a, t)
+#endif
+#ifdef MATHRI_VEC512
+#define MATHRI_THUNKN32_n_16(f, a, t) mathri_f32x16 mathri_##f##_##a##_x16(mathri_f32x16 x, mathri_i64x16 n) { return mathri_impl_##t##_x16__n("mathri_" #f "_" #a "_x16", x, n); }
+#else
+#define MATHRI_THUNKN32_n_16(f, a, t)
+#endif
+#define MATHRI_THUNKN32_n(f, a, t) float mathri_##f##_##a(float x, long long n) { return mathri_impl_##t##__n("mathri_" #f "_" #a, x, n); } \
+  mathri_f32x4 mathri_##f##_##a##_x4(mathri_f32x4 x, mathri_i64x4 n) { return mathri_impl_##t##_x4__n("mathri_" #f "_" #a "_x4", x, n); } \
+  MATHRI_THUNKN32_n_8(f, a, t) \
+  MATHRI_THUNKN32_n_16(f, a, t)
+#ifdef MATHRI_VEC256
 #define MATHRI_EXPORT32_8(f, a, t) {"mathri_" #f "_" #a, "mathri_" #t, 8, (mathri_fnptr)mathri_##f##_##a##_x8},
 #else
 #define MATHRI_EXPORT32_8(f, a, t)
@@ -3305,6 +3357,34 @@ MATHRI_HIDDEN extern const uint32_t mathri_tab_13fd8a47[32];
   mathri_f64x2 mathri_##f##_##a##_x2(mathri_f64x2 x, mathri_f64x2 y) { return mathri_impl_##t##_x2__n("mathri_" #f "_" #a "_x2", x, y); } \
   MATHRI_THUNKN64_2_4(f, a, t) \
   MATHRI_THUNKN64_2_8(f, a, t)
+#ifdef MATHRI_VEC256
+#define MATHRI_THUNK64_n_4(f, a, t) mathri_f64x4 mathri_##f##_##a##_x4(mathri_f64x4 x, mathri_i64x4 n) { return mathri_impl_##t##_x4(x, n); }
+#else
+#define MATHRI_THUNK64_n_4(f, a, t)
+#endif
+#ifdef MATHRI_VEC512
+#define MATHRI_THUNK64_n_8(f, a, t) mathri_f64x8 mathri_##f##_##a##_x8(mathri_f64x8 x, mathri_i64x8 n) { return mathri_impl_##t##_x8(x, n); }
+#else
+#define MATHRI_THUNK64_n_8(f, a, t)
+#endif
+#define MATHRI_THUNK64_n(f, a, t) double mathri_##f##_##a(double x, long long n) { return mathri_impl_##t(x, n); } \
+  mathri_f64x2 mathri_##f##_##a##_x2(mathri_f64x2 x, mathri_i64x2 n) { return mathri_impl_##t##_x2(x, n); } \
+  MATHRI_THUNK64_n_4(f, a, t) \
+  MATHRI_THUNK64_n_8(f, a, t)
+#ifdef MATHRI_VEC256
+#define MATHRI_THUNKN64_n_4(f, a, t) mathri_f64x4 mathri_##f##_##a##_x4(mathri_f64x4 x, mathri_i64x4 n) { return mathri_impl_##t##_x4__n("mathri_" #f "_" #a "_x4", x, n); }
+#else
+#define MATHRI_THUNKN64_n_4(f, a, t)
+#endif
+#ifdef MATHRI_VEC512
+#define MATHRI_THUNKN64_n_8(f, a, t) mathri_f64x8 mathri_##f##_##a##_x8(mathri_f64x8 x, mathri_i64x8 n) { return mathri_impl_##t##_x8__n("mathri_" #f "_" #a "_x8", x, n); }
+#else
+#define MATHRI_THUNKN64_n_8(f, a, t)
+#endif
+#define MATHRI_THUNKN64_n(f, a, t) double mathri_##f##_##a(double x, long long n) { return mathri_impl_##t##__n("mathri_" #f "_" #a, x, n); } \
+  mathri_f64x2 mathri_##f##_##a##_x2(mathri_f64x2 x, mathri_i64x2 n) { return mathri_impl_##t##_x2__n("mathri_" #f "_" #a "_x2", x, n); } \
+  MATHRI_THUNKN64_n_4(f, a, t) \
+  MATHRI_THUNKN64_n_8(f, a, t)
 #ifdef MATHRI_VEC256
 #define MATHRI_EXPORT64_4(f, a, t) {"mathri_" #f "_" #a, "mathri_" #t, 4, (mathri_fnptr)mathri_##f##_##a##_x4},
 #else

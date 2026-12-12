@@ -110,12 +110,15 @@ theorem F64.close_mono {y : Binary64} {v : ℝ} {m n : ℤ}
 
 /-! ## Families and their programs -/
 
-/-- The programs of a family: binary32 or binary64, of one argument or two. -/
+/-- The programs of a family: binary32 or binary64, of one argument, two, or one and an integer
+(`f32n`, `f64n`: `pown`'s `long long`). -/
 inductive Kind : Type → Type where
   | f32 : Kind IR.Fn1
   | f64 : Kind IR.Fn1D
   | f32x2 : Kind IR.Fn2
   | f64x2 : Kind IR.Fn2D
+  | f32n : Kind IR.Fn2N
+  | f64n : Kind IR.Fn2ND
 
 namespace Kind
 
@@ -124,18 +127,24 @@ def name : {Fn : Type} → Kind Fn → Fn → String
   | _, .f64, f => f.name
   | _, .f32x2, f => f.name
   | _, .f64x2, f => f.name
+  | _, .f32n, f => f.name
+  | _, .f64n, f => f.name
 
 def hasFma : {Fn : Type} → Kind Fn → Fn → Bool
   | _, .f32, f => f.body.hasFma
   | _, .f64, f => f.body.hasFma
   | _, .f32x2, f => f.body.hasFma
   | _, .f64x2, f => f.body.hasFma
+  | _, .f32n, f => f.body.hasFma
+  | _, .f64n, f => f.body.hasFma
 
 def hasFail : {Fn : Type} → Kind Fn → Fn → Bool
   | _, .f32, f => f.body.hasFail
   | _, .f64, f => f.body.hasFail
   | _, .f32x2, f => f.body.hasFail
   | _, .f64x2, f => f.body.hasFail
+  | _, .f32n, f => f.body.hasFail
+  | _, .f64n, f => f.body.hasFail
 
 /-- No run of the program fails (`IR.Exp.failsP`). -/
 def NoFail : {Fn : Type} → Kind Fn → Fn → Prop
@@ -143,15 +152,22 @@ def NoFail : {Fn : Type} → Kind Fn → Fn → Prop
   | _, .f64, f => ∀ x, f.fails x = false
   | _, .f32x2, f => ∀ x y, f.fails x y = false
   | _, .f64x2, f => ∀ x y, f.fails x y = false
+  | _, .f32n, f => ∀ x n, f.fails x n = false
+  | _, .f64n, f => ∀ x n, f.fails x n = false
 
 def is64 : {Fn : Type} → Kind Fn → Bool
-  | _, .f32 | _, .f32x2 => false
-  | _, .f64 | _, .f64x2 => true
+  | _, .f32 | _, .f32x2 | _, .f32n => false
+  | _, .f64 | _, .f64x2 | _, .f64n => true
 
 /-- The number of arguments. -/
 def arity : {Fn : Type} → Kind Fn → Nat
   | _, .f32 | _, .f64 => 1
-  | _, .f32x2 | _, .f64x2 => 2
+  | _, .f32x2 | _, .f64x2 | _, .f32n | _, .f64n => 2
+
+/-- Whether the second argument is an integer (`long long`). -/
+def intArg : {Fn : Type} → Kind Fn → Bool
+  | _, .f32n | _, .f64n => true
+  | _, _ => false
 
 def asFn1 : {Fn : Type} → Kind Fn → Fn → Option IR.Fn1
   | _, .f32, f => some f
@@ -167,6 +183,14 @@ def asFn2 : {Fn : Type} → Kind Fn → Fn → Option IR.Fn2
 
 def asFn2D : {Fn : Type} → Kind Fn → Fn → Option IR.Fn2D
   | _, .f64x2, f => some f
+  | _, _, _ => none
+
+def asFn2N : {Fn : Type} → Kind Fn → Fn → Option IR.Fn2N
+  | _, .f32n, f => some f
+  | _, _, _ => none
+
+def asFn2ND : {Fn : Type} → Kind Fn → Fn → Option IR.Fn2ND
+  | _, .f64n, f => some f
   | _, _, _ => none
 
 end Kind

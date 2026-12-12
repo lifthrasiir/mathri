@@ -24,6 +24,10 @@ typedef float mathri_f32x16 __attribute__((vector_size(64)));
 typedef double mathri_f64x2 __attribute__((vector_size(16)));
 typedef double mathri_f64x4 __attribute__((vector_size(32)));
 typedef double mathri_f64x8 __attribute__((vector_size(64)));
+typedef int64_t mathri_i64x2 __attribute__((vector_size(16)));
+typedef int64_t mathri_i64x4 __attribute__((vector_size(32)));
+typedef int64_t mathri_i64x8 __attribute__((vector_size(64)));
+typedef int64_t mathri_i64x16 __attribute__((vector_size(128)));
 #ifndef MATHRI_IN_TYPES
 #define MATHRI_IN_TYPES 1
 /* The interval versions mathri_<f>_in return lo <= f(x) <= hi with no finite value of the format
@@ -73,6 +77,20 @@ typedef struct mathri_f64x8_in { mathri_f64x8 lo, hi; } mathri_f64x8_in;
   mathri_f32x4 mathri_##f##_##a##_x4(mathri_f32x4 x, mathri_f32x4 y); \
   MATHRI_DECL32_2_8(f, a) \
   MATHRI_DECL32_2_16(f, a)
+#ifdef MATHRI_VEC256
+#define MATHRI_DECL32_n_8(f, a) mathri_f32x8 mathri_##f##_##a##_x8(mathri_f32x8 x, mathri_i64x8 n);
+#else
+#define MATHRI_DECL32_n_8(f, a)
+#endif
+#ifdef MATHRI_VEC512
+#define MATHRI_DECL32_n_16(f, a) mathri_f32x16 mathri_##f##_##a##_x16(mathri_f32x16 x, mathri_i64x16 n);
+#else
+#define MATHRI_DECL32_n_16(f, a)
+#endif
+#define MATHRI_DECL32_n(f, a) float mathri_##f##_##a(float x, long long n); \
+  mathri_f32x4 mathri_##f##_##a##_x4(mathri_f32x4 x, mathri_i64x4 n); \
+  MATHRI_DECL32_n_8(f, a) \
+  MATHRI_DECL32_n_16(f, a)
 #define MATHRI_GRID64(D, f) \
   D(f, cr) D(f, p0) D(f, p1) D(f, p2) D(f, p3) D(f, p4) D(f, p5) D(f, p6) D(f, p7) D(f, p8) D(f, p9) D(f, p10) \
   D(f, p11) D(f, p12) D(f, p13) D(f, p14) D(f, p15) D(f, p16) D(f, p17) D(f, p18) D(f, p19) D(f, p20) D(f, p21) D(f, p22) \
@@ -107,6 +125,20 @@ typedef struct mathri_f64x8_in { mathri_f64x8 lo, hi; } mathri_f64x8_in;
   mathri_f64x2 mathri_##f##_##a##_x2(mathri_f64x2 x, mathri_f64x2 y); \
   MATHRI_DECL64_2_4(f, a) \
   MATHRI_DECL64_2_8(f, a)
+#ifdef MATHRI_VEC256
+#define MATHRI_DECL64_n_4(f, a) mathri_f64x4 mathri_##f##_##a##_x4(mathri_f64x4 x, mathri_i64x4 n);
+#else
+#define MATHRI_DECL64_n_4(f, a)
+#endif
+#ifdef MATHRI_VEC512
+#define MATHRI_DECL64_n_8(f, a) mathri_f64x8 mathri_##f##_##a##_x8(mathri_f64x8 x, mathri_i64x8 n);
+#else
+#define MATHRI_DECL64_n_8(f, a)
+#endif
+#define MATHRI_DECL64_n(f, a) double mathri_##f##_##a(double x, long long n); \
+  mathri_f64x2 mathri_##f##_##a##_x2(mathri_f64x2 x, mathri_i64x2 n); \
+  MATHRI_DECL64_n_4(f, a) \
+  MATHRI_DECL64_n_8(f, a)
 
 /* sinf: for every finite binary32 x, mathri_sinf_pN(x) is finite and within 2^N ulp of sin(x), and
    mathri_sinf_cr(x) is sin(x) correctly rounded to nearest-even; NaN and infinities give NaN; +-0
@@ -1082,6 +1114,14 @@ mathri_f32x8 mathri_impl_powf_p0_x8(mathri_f32x8 x, mathri_f32x8 y);
 #ifdef MATHRI_VEC512
 mathri_f32x16 mathri_impl_powf_p0_x16(mathri_f32x16 x, mathri_f32x16 y);
 #endif
+float mathri_impl_pownf_p0(float x, long long n);
+mathri_f32x4 mathri_impl_pownf_p0_x4(mathri_f32x4 x, mathri_i64x4 n);
+#ifdef MATHRI_VEC256
+mathri_f32x8 mathri_impl_pownf_p0_x8(mathri_f32x8 x, mathri_i64x8 n);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16 mathri_impl_pownf_p0_x16(mathri_f32x16 x, mathri_i64x16 n);
+#endif
 float mathri_impl_powrf_p0(float x, float y);
 mathri_f32x4 mathri_impl_powrf_p0_x4(mathri_f32x4 x, mathri_f32x4 y);
 #ifdef MATHRI_VEC256
@@ -1878,7 +1918,9 @@ typedef struct {
   int acc;              /* within 2^acc ulp, -1 for correct rounding, -2 for an enclosure */
   double max_abs;       /* the promise holds for |x| <= max_abs, 0 for every input */
   int lanes;            /* 1 for the scalar program, else the SPMD version on that many lanes */
-  int args;             /* the number of arguments, 1 or 2 (float (*)(float, float), ...) */
+  int args;             /* 1 or 2 arguments (float (*)(float, float), ...), or 3 for a float or double
+                           and a long long (float (*)(float, long long), mathri_f32x4 (*)(mathri_f32x4,
+                           mathri_i64x4), ...) */
   unsigned flags;       /* MATHRI_IMPL_WORK, MATHRI_IMPL_NOFMA */
   const char *theorem;  /* the Lean theorem */
   const char *axiom;    /* the axiom it rests on, or 0 */

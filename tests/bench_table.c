@@ -58,6 +58,7 @@ static void impls(int c){
     const mathri_impl *p=&mathri_impls[k];
     if(cls(p->func)!=c) continue;
     char label[64]; snprintf(label,sizeof label,p->lanes==1?"%s":"%s_x%d",p->name,p->lanes);
+    if(p->args==3) continue; /* a float or double and a long long (pown): not timed here */
     if(p->args==1 && p->acc==-2 && p->bits==32){
       switch(p->lanes){
         case 1: { mathri_f32_in (*f)(float)=(mathri_f32_in (*)(float))p->fn; S32I(f,label); break; }

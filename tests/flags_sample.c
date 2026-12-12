@@ -17,8 +17,11 @@
  * (+-0, y) for finite y < 0 (pow, powr; two arguments). A tiny nonzero result of pow and powr
  * (-DPOW) is exact where x^y computed in binary64 (binary32) or binary80 (binary64) is.
  *
- * Usage: flags_sample N   Build: -DFN=name [-DF64] [-DARGS2] [-DPOLE=k] [-DZERO_UF] [-DHYPOT] [-DEXP2]
- * [-DPOW]
+ * With -DINTARG (and -DARGS2) the second argument is a long long (pown): the sampled values are
+ * rounded to integers below 2^62 in magnitude, infinities and NaN dropped.
+ *
+ * Usage: flags_sample N   Build: -DFN=name [-DF64] [-DARGS2 [-DINTARG]] [-DPOLE=k] [-DZERO_UF]
+ * [-DHYPOT] [-DEXP2] [-DPOW]
  * (tools/check_c64.py, tools/checklib.py).
  */
 #include <fenv.h>
@@ -73,7 +76,9 @@ typedef uint32_t U;
 #define MANT ((UINT32_C(1) << 23) - 1)
 #endif
 
-#ifdef ARGS2
+#ifdef INTARG
+T FN(T, long long);
+#elif defined ARGS2
 T FN(T, T);
 #else
 T FN(T);
@@ -142,7 +147,14 @@ static void note(int k, const T *a) {
   if (count[k]++ == 0) memcpy(first[k], a, sizeof first[k]);
 }
 
-static void check(const T *a) {
+static void check(const T *a0) {
+  T a[NARG];
+  memcpy(a, a0, sizeof a);
+#ifdef INTARG
+  /* the integer: a T of an integer value, so that the tests below read it as they read y */
+  if (!isfinite(a[1])) return;
+  a[1] = (T)fmax(-0x1p62, fmin(0x1p62, rint((double)a[1])));
+#endif
   int nan = 0, snan = 0, fin = 1;
   for (int i = 0; i < NARG; i++) {
     nan |= isnan(a[i]) != 0;
@@ -151,7 +163,9 @@ static void check(const T *a) {
   }
   if (snan) return;
   FL_CLEAR();
-#ifdef ARGS2
+#ifdef INTARG
+  T y = FN(a[0], (long long)a[1]);
+#elif defined ARGS2
   T y = FN(a[0], a[1]);
 #else
   T y = FN(a[0]);

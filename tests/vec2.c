@@ -1,7 +1,8 @@
 /* The SPMD versions of a function of two arguments (FN_xLANES) against the scalar FN, bit for bit
  * (any NaN matching any NaN), on pairs of words: every pair of special words, random pairs, pairs of
  * close exponents and pairs of small words. Build with -DFN=name -DLANES=L (-DMATHRI_TEST_F64 for
- * binary64, -DMATHRI_TEST_IN for an interval version, both ends compared). Usage: vec2 [N] */
+ * binary64, -DMATHRI_TEST_IN for an interval version, both ends compared; -DMATHRI_TEST_INT for a
+ * float or double and a long long, whose integers are special, random or small). Usage: vec2 [N] */
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -34,6 +35,21 @@ static const W special[] = {0, 0x80000000u, 1, 0x007fffffu, 0x00800000u, 0x3f800
                             0x1f800000u};
 #endif
 #define NSP (sizeof special / sizeof *special)
+#ifdef MATHRI_TEST_INT
+/* the second argument: a long long, IVT the vector of LANES of them; B its word */
+typedef long long T2;
+typedef uint64_t B;
+typedef CAT3(mathri_i64x, LANES, ) IVT;
+static const B special2[] = {0, 1, (B)-1, 2, (B)-2, 3, (B)-3, 0x1000001, 0x20000000000001u,
+                             0x7fffffffffffffffu, 0x8000000000000000u, 127, (B)-150};
+#define NSP2 (sizeof special2 / sizeof *special2)
+#else
+typedef T T2;
+typedef W B;
+typedef VT IVT;
+#define special2 special
+#define NSP2 NSP
+#endif
 #ifdef MATHRI_TEST_IN
 /* the results of an interval version */
 #ifdef MATHRI_TEST_F64
@@ -55,21 +71,29 @@ static uint64_t rng(void) {
 }
 static W word(void) { return (W)(rng() >> (64 - 8 * sizeof(W))); }
 static T val(W w) { T t; memcpy(&t, &w, sizeof t); return t; }
+static T2 val2(B w) { T2 t; memcpy(&t, &w, sizeof t); return t; }
 static W bits(T t) { W w; memcpy(&w, &t, sizeof w); return w; }
 
 static long nbad, ntest;
 
-static void cmp(T s, T r, T x, T y, int i, const char *end) {
+static void cmp(T s, T r, T x, T2 y, int i, const char *end) {
   if (bits(s) != bits(r) && !(s != s && r != r) && nbad++ < 10)
+#ifdef MATHRI_TEST_INT
+    printf("%s_x%d(%a, %lld) lane %d%s: %a, scalar %a\n", STR(FN), LANES, (double)x, y, i,
+           end, (double)r, (double)s);
+#else
     printf("%s_x%d(%a, %a) lane %d%s: %a, scalar %a\n", STR(FN), LANES, (double)x, (double)y, i,
            end, (double)r, (double)s);
+#endif
 }
 
 /* one vector of pairs (a[i], b[i]) */
-static void check(const W *a, const W *b) {
-  T x[LANES], y[LANES], r[LANES];
-  for (int i = 0; i < LANES; i++) x[i] = val(a[i]), y[i] = val(b[i]);
-  VT vx, vy;
+static void check(const W *a, const B *b) {
+  T x[LANES], r[LANES];
+  T2 y[LANES];
+  for (int i = 0; i < LANES; i++) x[i] = val(a[i]), y[i] = val2(b[i]);
+  VT vx;
+  IVT vy;
   memcpy(&vx, x, sizeof vx);
   memcpy(&vy, y, sizeof vy);
 #ifdef MATHRI_TEST_IN
@@ -96,15 +120,33 @@ static void check(const W *a, const W *b) {
 
 int main(int argc, char **argv) {
   long n = argc > 1 ? atol(argv[1]) : 1 << 20;
-  W a[LANES], b[LANES];
+  W a[LANES];
+  B b[LANES];
   int k = 0;
   for (unsigned i = 0; i < NSP; i++)
-    for (unsigned j = 0; j < NSP; j++) {
-      a[k] = special[i], b[k] = special[j];
+    for (unsigned j = 0; j < NSP2; j++) {
+      a[k] = special[i], b[k] = special2[j];
       if (++k == LANES) check(a, b), k = 0;
     }
   for (long m = 0; m < n; m++) {
     for (int i = 0; i < LANES; i++) {
+#ifdef MATHRI_TEST_INT
+      /* x random, the same exponent as 1, or subnormal; n random, small, or around 2^k */
+      W u = word();
+      B v = rng();
+      switch (rng() % 3) {
+      case 0: break;
+      case 1: u = (u & ~EXP) | (bits(1) & EXP); break;
+      default: u &= SMALL; break;
+      }
+      switch (rng() % 4) {
+      case 0: break;
+      case 1: v = (B)((int64_t)(v % 601) - 300); break;
+      case 2: v = (B)1 << (v % 63); break;
+      default: v = (B)((int64_t)(int32_t)(uint32_t)v); break;
+      }
+      a[i] = u, b[i] = v;
+#else
       W u = word(), v = word();
       switch (rng() % 4) {
       case 0: break;                                      /* random */
@@ -113,6 +155,7 @@ int main(int argc, char **argv) {
       default: u &= SMALL, v &= SMALL; break;             /* subnormal and tiny */
       }
       a[i] = u, b[i] = v;
+#endif
     }
     check(a, b);
   }

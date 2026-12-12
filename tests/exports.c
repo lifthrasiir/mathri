@@ -126,6 +126,11 @@ static int check2(const mathri_export *e, const mathri_impl *p, long n) {
 
 static int check(const mathri_export *e, const mathri_impl *p, long n) {
   if (p->args == 2) return check2(e, p, n);
+  if (p->args == 3) {
+    /* no public name takes a long long yet (pown has work versions only) */
+    fprintf(stderr, "%s: a float or double and a long long: not checked here yet\n", e->name);
+    return 1;
+  }
   if (p->acc == -2) {
     if (p->bits == 64) {
       switch (e->lanes) {

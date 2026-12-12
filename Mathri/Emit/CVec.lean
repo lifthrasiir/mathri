@@ -627,7 +627,7 @@ def prelude : String := Id.run do
     for (e, c, w) in [("f32", "float", 4), ("f64", "double", 8), ("u32", "uint32_t", 4),
         ("u64", "uint64_t", 8), ("m32", "int32_t", 4), ("i64", "int64_t", 8)] do
       -- the public types are `mathri.h`'s (`headerTypes`)
-      if !(e == "f32" && lanes32.contains L || e == "f64" && lanes64.contains L) then
+      if !(e == "f32" && lanes32.contains L || e == "f64" && lanes64.contains L || e == "i64") then
         out := out ++ s!"typedef {c} mathri_{e}x{L} __attribute__((vector_size({w * L})));\n"
   -- the gather policy (all layers): see the reference layer's table reads below
   out := out ++ "
@@ -868,6 +868,7 @@ static inline __attribute__((unused, always_inline)) {t} mv_gather_u{w}x{L}(cons
     for e in ["f32", "f64"] do
       o := o ++ s!"{f} mv_{e}x{L} mv_in_{e}x{L}(mathri_{e}x{L} a) \{ return a; }\n"
       o := o ++ s!"{f} mathri_{e}x{L} mv_out_{e}x{L}(mv_{e}x{L} a) \{ return a; }\n"
+    o := o ++ s!"{f} mv_u64x{L} mv_in_i64x{L}(mathri_i64x{L} a) \{ return (mv_u64x{L})a; }\n"
     out := out ++ "\n" ++ o
   out := out ++ "#endif\n"
   return out
@@ -896,6 +897,9 @@ def headerTypes : String := Id.run do
     out := out ++ s!"typedef float mathri_f32x{L} __attribute__((vector_size({4 * L})));\n"
   for L in lanes64 do
     out := out ++ s!"typedef double mathri_f64x{L} __attribute__((vector_size({8 * L})));\n"
+  -- the integer argument of `pown` on any lane count
+  for L in [2, 4, 8, 16] do
+    out := out ++ s!"typedef int64_t mathri_i64x{L} __attribute__((vector_size({8 * L})));\n"
   return out
 
 /-- The expression without its `flag` nodes, outside the bodies of the functions it calls (which
@@ -962,17 +966,22 @@ parameters `ps`, behind the rounding-mode guard (`guarded`), whose arguments and
 context holds the parameters last to first, as in `Mathri.Emit.defn`. A result that is a pair of
 `t` (an interval version) is returned as the struct `rty` of two vectors, `aty` the arguments'. -/
 def defn {Γ : List Ty} {t : Ty} (L : Nat) (rty name : String) (ps : List String) (body : Exp Γ t)
-    (funs : Funs) (aty : String := rty) : Except String (Printed × Funs) := do
+    (funs : Funs) (aty : String := rty) (intArg : Bool := false) : Except String (Printed × Funs) := do
   let et := match t with | .tup (u :: _) => u | u => u
   let e ← elem et
   let ((lines, r), st) ← (expr L none (dropFlags body) (ps.reverse.map fun p => [p ++ "v"])).run { funs }
   let ret ← match t with
     | .tup _ => pure s!"return ({rty})\{ {", ".intercalate (r.map (s!"mv_out_{e}x{L}(" ++ · ++ ")"))} };"
     | _ => do let x ← (one r).run' st; pure s!"return mv_out_{e}x{L}({x});"
-  let lines := (ps.map fun p => s!"const mv_{e}x{L} {p}v = mv_in_{e}x{L}({p});").toArray ++
+  -- an integer parameter (the last, with `intArg`) comes as `mathri_i64xL`, read as words
+  let input (p : String) (i : Nat) : String :=
+    if intArg && i + 1 == ps.length then s!"const mv_u64x{L} {p}v = mv_in_i64x{L}({p});"
+    else s!"const mv_{e}x{L} {p}v = mv_in_{e}x{L}({p});"
+  let lines := ((ps.zip (List.range ps.length)).map fun (p, i) => input p i).toArray ++
     pool st.vk ++ lines.push ret
   if rty != aty && body.hasFail then throw s!"{name}: an interval version that can fail"
-  return (⟨newFuns st.funs funs.size, guarded rty name aty ps lines body.hasFail (scalar := false), st.refs⟩, st.funs)
+  return (⟨newFuns st.funs funs.size, guarded rty name aty ps lines body.hasFail (scalar := false)
+    (ity := if intArg then some s!"mathri_i64x{L}" else none), st.refs⟩, st.funs)
 
 /-- The declaration of `NAME_xL` on binary32 lanes. -/
 def proto1 (name : String) (L : Nat) : String := s!"mathri_f32x{L} {name}_x{L}(mathri_f32x{L} x)"
@@ -995,6 +1004,14 @@ def fn2 (L : Nat) (f : Fn2) (funs : Funs := #[]) : Except String (Printed × Fun
 /-- `mathri_f64xL NAME_xL(mathri_f64xL x, mathri_f64xL y)`. -/
 def fn2d (L : Nat) (f : Fn2D) (funs : Funs := #[]) : Except String (Printed × Funs) :=
   defn L s!"mathri_f64x{L}" s!"{f.name}_x{L}" (params 2) f.body funs
+
+/-- `mathri_f32xL NAME_xL(mathri_f32xL x, mathri_i64xL n)`. -/
+def fn2n (L : Nat) (f : Fn2N) (funs : Funs := #[]) : Except String (Printed × Funs) :=
+  defn L s!"mathri_f32x{L}" s!"{f.name}_x{L}" Sig.int.params f.body funs (intArg := true)
+
+/-- `mathri_f64xL NAME_xL(mathri_f64xL x, mathri_i64xL n)`. -/
+def fn2nd (L : Nat) (f : Fn2ND) (funs : Funs := #[]) : Except String (Printed × Funs) :=
+  defn L s!"mathri_f64x{L}" s!"{f.name}_x{L}" Sig.int.params f.body funs (intArg := true)
 
 /-- `mathri_f32xL_in NAME_xL(mathri_f32xL x)`: the interval `[lo, hi]` lane by lane. -/
 def fn1i (L : Nat) (f : Fn1I) (funs : Funs := #[]) : Except String (Printed × Funs) :=

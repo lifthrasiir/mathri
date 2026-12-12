@@ -1,6 +1,7 @@
 /* C side of tests/DiffEval2.lean: the same pairs through one generated function of two binary32
  * arguments (FN), or binary64 with -DMATHRI_TEST_F64, the same lines. Build once per function with
- * -DFN=name; -DMATHRI_TEST_IN for an interval version, whose line ends with lo and hi. */
+ * -DFN=name; -DMATHRI_TEST_IN for an interval version, whose line ends with lo and hi;
+ * -DMATHRI_TEST_INT for a function of a float or double and a long long (pown). */
 #include <inttypes.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -29,6 +30,21 @@ static const W fixed[] = {0x00000000, 0x80000000, 0x7F800000, 0xFF800000, 0x7FC0
   0x00000001, 0x007FFFFF, 0x3F800000, 0x7F7FFFFF};
 #endif
 enum { NF = sizeof fixed / sizeof fixed[0] };
+
+#ifdef MATHRI_TEST_INT
+static const uint64_t fixedn[] = {0, 1, (uint64_t)-1, 2, (uint64_t)-2, 3, (uint64_t)-3, 0x1000001,
+  0x20000000000001u, 0x7FFFFFFFFFFFFFFFu, 0x8000000000000000u};
+enum { NN = sizeof fixedn / sizeof fixedn[0] };
+
+static void linen(W w, uint64_t v) {
+  T x, z;
+  W u;
+  memcpy(&x, &w, sizeof x);
+  z = FN(x, (long long)v);
+  memcpy(&u, &z, sizeof u);
+  printf("%s " FMT " %016" PRIx64 " " FMT "\n", STR(FN), w, v, u);
+}
+#endif
 
 static void line(W w, W v) {
   T x, y;
@@ -63,8 +79,32 @@ static W next(void) {
   return w;
 }
 
+#ifdef MATHRI_TEST_INT
+static uint32_t step(void) {
+  s = (s * 1103515245 + 12345) % 4294967296u;
+  return (uint32_t)s;
+}
+#endif
+
 int main(int argc, char **argv) {
   unsigned long n = argc > 1 ? strtoul(argv[1], NULL, 10) : 1000;
+#ifdef MATHRI_TEST_INT
+  /* every special word with every special integer, then x from the LCG and an integer of 64 random
+     bits, of 32, or in [-300, 300] */
+  for (int i = 0; i < NF; i++)
+    for (int j = 0; j < NN; j++) linen(fixed[i], fixedn[j]);
+  for (unsigned long i = 0; i < n; i++) {
+    W w = next();
+    uint64_t hi = step(), lo = step(), v = hi << 32 | lo;
+    switch (step() % 4) {
+    case 0: break;
+    case 1: v = (uint64_t)(int64_t)(int32_t)(uint32_t)lo; break;
+    default: v = (uint64_t)((int64_t)(v % 601) - 300); break;
+    }
+    linen(w, v);
+  }
+  return 0;
+#endif
   for (int i = 0; i < NF; i++)
     for (int j = 0; j < NF; j++) line(fixed[i], fixed[j]);
   for (unsigned long i = 0; i < n; i++) {

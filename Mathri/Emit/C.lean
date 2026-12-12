@@ -996,10 +996,12 @@ static inline void mathri_rm_restore(mathri_rm_t c) {
 #endif
 /* MATHRI_RM_RETRY(S, T, f) declares the program `S T f(T x)` and defines the cold f__rn, which runs
    it in round-to-nearest and restores the mode; the empty asm statements keep the computation
-   between the two. MATHRI_RM_RETRY2 is for `f(T x, T y)`; MATHRI_RM_RETRYN and MATHRI_RM_RETRYN2
-   for a program that can fail, which takes the public name first; MATHRI_RM_RETRYR and
-   MATHRI_RM_RETRYR2 for a result of another type R (the interval versions). MATHRI_RM_ENTRY(f, args)
-   begins the program: in any mode but round-to-nearest it returns f__rn(args). */
+   between the two. MATHRI_RM_RETRY2 is for `f(T x, T y)`, MATHRI_RM_RETRYI2(S, T, I, f) for
+   `f(T x, I n)` (I a long long or a vector of them); MATHRI_RM_RETRYN, MATHRI_RM_RETRYN2 and
+   MATHRI_RM_RETRYNI2 for a program that can fail, which takes the public name first;
+   MATHRI_RM_RETRYR and MATHRI_RM_RETRYR2 for a result of another type R (the interval versions).
+   MATHRI_RM_ENTRY(f, args) begins the program: in any mode but round-to-nearest it returns
+   f__rn(args). */
 #if MATHRI_RM_GUARD
 #define MATHRI_RM_RUN(T, call, ...) \\
   mathri_rm_t c = mathri_rm_set_rn(); \\
@@ -1024,6 +1026,14 @@ static inline void mathri_rm_restore(mathri_rm_t c) {
   static __attribute__((noinline, cold)) T f##__rn(const char *mathri_fn, T x, T y) { \\
     MATHRI_RM_RUN(T, f(mathri_fn, x, y), __asm__ volatile(\"\" : \"+m\"(x)); __asm__ volatile(\"\" : \"+m\"(y));) \\
   }
+#define MATHRI_RM_RETRYI2(S, T, I, f) S T f(T x, I n); \\
+  static __attribute__((noinline, cold)) T f##__rn(T x, I n) { \\
+    MATHRI_RM_RUN(T, f(x, n), __asm__ volatile(\"\" : \"+m\"(x)); __asm__ volatile(\"\" : \"+m\"(n));) \\
+  }
+#define MATHRI_RM_RETRYNI2(S, T, I, f) S T f(const char *mathri_fn, T x, I n); \\
+  static __attribute__((noinline, cold)) T f##__rn(const char *mathri_fn, T x, I n) { \\
+    MATHRI_RM_RUN(T, f(mathri_fn, x, n), __asm__ volatile(\"\" : \"+m\"(x)); __asm__ volatile(\"\" : \"+m\"(n));) \\
+  }
 #define MATHRI_RM_RETRYR(S, R, T, f) S R f(T x); \\
   static __attribute__((noinline, cold)) R f##__rn(T x) { \\
     MATHRI_RM_RUN(R, f(x), __asm__ volatile(\"\" : \"+m\"(x));) \\
@@ -1038,6 +1048,8 @@ static inline void mathri_rm_restore(mathri_rm_t c) {
 #define MATHRI_RM_RETRY2(S, T, f)
 #define MATHRI_RM_RETRYN(S, T, f)
 #define MATHRI_RM_RETRYN2(S, T, f)
+#define MATHRI_RM_RETRYI2(S, T, I, f)
+#define MATHRI_RM_RETRYNI2(S, T, I, f)
 #define MATHRI_RM_RETRYR(S, R, T, f)
 #define MATHRI_RM_RETRYR2(S, R, T, f)
 #define MATHRI_RM_ENTRY(f, ...) (void)0
@@ -1174,22 +1186,60 @@ static inline __attribute__((always_inline)) double mathri_sqrt(double a) {
 /-- The parameter names of a program of `n` arguments: `x`, or `x`, `y`. -/
 def params (n : Nat) : List String := if n = 1 then ["x"] else ["x", "y"]
 
+/-- A program's C signature: one argument, two of one type, or one and a `long long` (`pown`). -/
+inductive Sig | one | two | int
+  deriving BEq, Inhabited
+
+/-- The signature of a program of `n` arguments, the second an integer when `intArg`. -/
+def Sig.of (n : Nat) (intArg : Bool) : Sig := if intArg then .int else if n = 1 then .one else .two
+
+def Sig.params : Sig → List String
+  | .one => ["x"]
+  | .two => ["x", "y"]
+  | .int => ["x", "n"]
+
+/-- `T x`, `T x, T y` or `T x, I n`. -/
+def Sig.decl (s : Sig) (T I : String) : String :=
+  ", ".intercalate <| match s with
+    | .one => [s!"{T} x"]
+    | .two => [s!"{T} x", s!"{T} y"]
+    | .int => [s!"{T} x", s!"{I} n"]
+
+/-- `x`, `x, y` or `x, n`. -/
+def Sig.args (s : Sig) : String := ", ".intercalate s.params
+
+/-- Its code in `mathri_impl.args`: 1, 2, or 3 for an integer second argument. -/
+def Sig.code : Sig → Nat
+  | .one => 1
+  | .two => 2
+  | .int => 3
+
+/-- The suffix of the macros of a signature: none, `_2`, `_n`. -/
+def Sig.sfx : Sig → String
+  | .one => ""
+  | .two => "_2"
+  | .int => "_n"
+
 /-- A program `rty name(aty x, …)` of the parameters `ps` (one or two) with body `lines`
 (`MATHRI_IMPL`: static unless the tests ask for it), behind the rounding-mode guard
 (`MATHRI_RM_RETRY`, `MATHRI_RM_ENTRY`; `MATHRI_RM_RETRYR` when `rty` is not `aty`), and for a scalar
 program `MATHRI_FP_EXCEPT` first. -/
 def guarded (rty name aty : String) (ps : List String) (lines : Array String)
-    (fails : Bool := false) (scalar : Bool := true) : String :=
-  let decl := ", ".intercalate ((if fails then ["const char *mathri_fn"] else []) ++ ps.map (s!"{aty} " ++ ·))
+    (fails : Bool := false) (scalar : Bool := true) (ity : Option String := none) : String :=
+  -- the last parameter is of type `ity`, if given
+  let pdecl := (ps.zip (List.range ps.length)).map fun (p, i) =>
+    s!"{if i + 1 == ps.length then ity.getD aty else aty} {p}"
+  let decl := ", ".intercalate ((if fails then ["const char *mathri_fn"] else []) ++ pdecl)
   let args := ", ".intercalate ((if fails then ["mathri_fn"] else []) ++ ps)
   -- a program that can fail: `name__n` takes the name, and `name` passes its own
   let (st, name, wrap) := if fails then
       ("static __attribute__((noinline, unused))", name ++ "__n",
-        s!"MATHRI_IMPL {rty} {name}({", ".intercalate (ps.map (s!"{aty} " ++ ·))}) \{\n" ++
+        s!"MATHRI_IMPL {rty} {name}({", ".intercalate pdecl}) \{\n" ++
         s!"  return {name}__n(\"{name}\", {", ".intercalate ps});\n}\n")
     else ("MATHRI_IMPL", name, "")
-  let two := if ps.length = 2 then "2" else ""
-  let retry := if rty == aty then s!"MATHRI_RM_RETRY{if fails then "N" else ""}{two}({st}, {rty}, {name})"
+  let two := if ps.length = 2 then (if ity.isSome then "I2" else "2") else ""
+  let ity' := match ity with | some i => s!"{i}, " | none => ""
+  let retry := if rty == aty then s!"MATHRI_RM_RETRY{if fails then "N" else ""}{two}({st}, {rty}, {ity'}{name})"
     else s!"MATHRI_RM_RETRYR{two}({st}, {rty}, {aty}, {name})"
   s!"{retry}\n" ++
   s!"{st} {rty} {name}({decl}) \{\n{if scalar then "  MATHRI_FP_EXCEPT\n" else ""}  MATHRI_RM_ENTRY({name}, {args});\n" ++
@@ -1213,12 +1263,18 @@ rounding-mode guard (`guarded`), and the functions it calls that `funs` does not
 body's context holds the parameters last to first (`v# 0` is the last, as `call` binds them). A
 tuple result is returned as `struct rty` (`rty` the tag of a typedef'd struct). -/
 def defn {Γ : List Ty} {t : Ty} (rty name : String) (ps : List String) (body : Exp Γ t)
-    (funs : Funs) (aty : String := rty) : Except String (Printed × Funs) := do
+    (funs : Funs) (aty : String := rty) (intArg : Bool := false) : Except String (Printed × Funs) := do
   let m : Mode := some (match t with | .tup _ => rty | _ => "")
-  let (lines, st) ← (tail body (ps.reverse.map ([·])) m).run { funs }
-  let lines := skPool st.sk ++ lines
+  -- an integer parameter `n` (a `long long`) is read as the word `n_u`
+  let names := if intArg then ps.dropLast ++ ps.getLast?.toList.map (· ++ "_u") else ps
+  let (lines, st) ← (tail body (names.reverse.map ([·])) m).run { funs }
+  let conv := if intArg then ps.getLast?.toList.map fun n => s!"const uint64_t {n}_u = (uint64_t){n};"
+    else []
+  let lines := skPool st.sk ++ conv.toArray ++ lines
   if rty != aty && body.hasFail then throw s!"{name}: an interval version that can fail"
-  return (⟨newFuns st.funs funs.size, guarded rty name aty ps lines body.hasFail, st.refs⟩, st.funs)
+  return (⟨newFuns st.funs funs.size,
+    guarded rty name aty ps lines body.hasFail (ity := if intArg then some "long long" else none),
+    st.refs⟩, st.funs)
 
 /-- One `float name(float x)` definition. -/
 def fn1 (f : Fn1) (funs : Funs := #[]) : Except String (Printed × Funs) :=
@@ -1235,6 +1291,14 @@ def fn2 (f : Fn2) (funs : Funs := #[]) : Except String (Printed × Funs) :=
 /-- One `double name(double x, double y)` definition. -/
 def fn2d (f : Fn2D) (funs : Funs := #[]) : Except String (Printed × Funs) :=
   defn "double" f.name (params 2) f.body funs
+
+/-- One `float name(float x, long long n)` definition. -/
+def fn2n (f : Fn2N) (funs : Funs := #[]) : Except String (Printed × Funs) :=
+  defn "float" f.name Sig.int.params f.body funs (intArg := true)
+
+/-- One `double name(double x, long long n)` definition. -/
+def fn2nd (f : Fn2ND) (funs : Funs := #[]) : Except String (Printed × Funs) :=
+  defn "double" f.name Sig.int.params f.body funs (intArg := true)
 
 /-- One `mathri_f32_in name(float x)` definition: the interval `[lo, hi]`. -/
 def fn1i (f : Fn1I) (funs : Funs := #[]) : Except String (Printed × Funs) :=
