@@ -1,6 +1,6 @@
 /* The public names against the programs they run (mathri_exports, mathri_impls): every name and
  * SPMD version gives the bits of its program on special and random words (pairs of them for the
- * functions of two arguments). Also: every program a
+ * functions of two arguments, and of a float or double and a long long). Also: every program a
  * name runs is enumerated, and every program that is not a work version is run by some name.
  * Build with -DMATHRI_IMPLS=1. Usage: exports [WORDS] */
 #include <stdio.h>
@@ -67,6 +67,63 @@ static uint64_t w64(long k) { return k < 10 ? special64[k] : rnd(); }
     }                                                                                        \
   } while (0)
 
+/* A float or double and a long long (pown): the exponents are small and special integers, then
+   random words. I is long long or the vector of L int64_t. */
+static const int64_t specialn[] = {0, 1, -1, 2, -2, 3, -3, 1LL << 53, INT64_MAX, INT64_MIN};
+static int64_t wn(long k) { return k < 10 ? specialn[k] : (int64_t)rnd(); }
+#define RUNN(T, I, W, L, wf)                                                                 \
+  do {                                                                                       \
+    T (*f)(T, I) = (T (*)(T, I))e->fn, (*g)(T, I) = (T (*)(T, I))p->fn;                      \
+    for (long k = 0; k < n; k++) {                                                           \
+      W w[L];                                                                                \
+      int64_t v[L];                                                                          \
+      T x, y, z;                                                                             \
+      I m;                                                                                   \
+      for (int i = 0; i < L; i++) {                                                          \
+        long j = k * L + i;                                                                  \
+        w[i] = wf(j < 100 ? j / 10 : 10);                                                    \
+        v[i] = wn(j < 100 ? j % 10 : 10);                                                    \
+      }                                                                                      \
+      memcpy(&x, w, sizeof x);                                                               \
+      memcpy(&m, v, sizeof m);                                                               \
+      y = f(x, m);                                                                           \
+      z = g(x, m);                                                                           \
+      if (memcmp(&y, &z, sizeof y) != 0) {                                                   \
+        fprintf(stderr, "%s (x%d) differs from %s\n", e->name, e->lanes, p->name);          \
+        return 1;                                                                            \
+      }                                                                                      \
+    }                                                                                        \
+  } while (0)
+
+static int checkn(const mathri_export *e, const mathri_impl *p, long n) {
+  if (p->bits == 32) {
+    switch (e->lanes) {
+    case 1: RUNN(float, long long, uint32_t, 1, w32); break;
+    case 4: RUNN(mathri_f32x4, mathri_i64x4, uint32_t, 4, w32); break;
+#ifdef MATHRI_VEC256
+    case 8: RUNN(mathri_f32x8, mathri_i64x8, uint32_t, 8, w32); break;
+#endif
+#ifdef MATHRI_VEC512
+    case 16: RUNN(mathri_f32x16, mathri_i64x16, uint32_t, 16, w32); break;
+#endif
+    default: fprintf(stderr, "%s: %d lanes?\n", e->name, e->lanes); return 1;
+    }
+  } else {
+    switch (e->lanes) {
+    case 1: RUNN(double, long long, uint64_t, 1, w64); break;
+    case 2: RUNN(mathri_f64x2, mathri_i64x2, uint64_t, 2, w64); break;
+#ifdef MATHRI_VEC256
+    case 4: RUNN(mathri_f64x4, mathri_i64x4, uint64_t, 4, w64); break;
+#endif
+#ifdef MATHRI_VEC512
+    case 8: RUNN(mathri_f64x8, mathri_i64x8, uint64_t, 8, w64); break;
+#endif
+    default: fprintf(stderr, "%s: %d lanes?\n", e->name, e->lanes); return 1;
+    }
+  }
+  return 0;
+}
+
 static int check2(const mathri_export *e, const mathri_impl *p, long n) {
   if (p->acc == -2) {
     if (p->bits == 64) {
@@ -126,11 +183,7 @@ static int check2(const mathri_export *e, const mathri_impl *p, long n) {
 
 static int check(const mathri_export *e, const mathri_impl *p, long n) {
   if (p->args == 2) return check2(e, p, n);
-  if (p->args == 3) {
-    /* no public name takes a long long yet (pown has work versions only) */
-    fprintf(stderr, "%s: a float or double and a long long: not checked here yet\n", e->name);
-    return 1;
-  }
+  if (p->args == 3) return checkn(e, p, n);
   if (p->acc == -2) {
     if (p->bits == 64) {
       switch (e->lanes) {
