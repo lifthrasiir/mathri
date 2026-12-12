@@ -65,6 +65,19 @@ structure CertifiedCosCR where
   theorem_ : String
   sound : CosSpecCR fn.run
 
+/-- The interval version: on every finite input an enclosure of `cos x` (`Mathri.F32.Encl`), NaN for
+NaN and the infinities. -/
+def CosSpec32In (f : Binary32 → Binary32 × Binary32) : Prop :=
+  (∀ x : Binary32, F32.Fin32 x → F32.Encl (f x).1 (f x).2 (Real.cos (F32.val x))) ∧
+  (∀ x : Binary32, ¬ F32.Fin32 x →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true)
+
+/-- A binary32 MathriIR interval function together with its `CosSpec32In`. -/
+structure CertifiedCosfIn where
+  fn : Mathri.IR.Fn1I
+  theorem_ : String
+  sound : CosSpec32In fn.run
+
 /-- The binary64 `Full` promise: within `2^p` binary64 ulp of `cos` on every finite input, NaN on
 NaN and infinities. -/
 def CosSpec64 (f : Binary64 → Binary64) (p : ℤ) : Prop :=

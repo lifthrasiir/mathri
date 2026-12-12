@@ -19,6 +19,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_cosf_p3_x4` | 10.9 / 0.48 |
 | `mathri_cosf_p3_x8` | 16.0 / 0.54 |
 | `mathri_cosf_p3_x16` | 18.6 / 0.57 |
+| `mathri_cosf_in` | 15.6 / 3.0 |
+| `mathri_cosf_in_x4` | 19.4 / 2.2 |
+| `mathri_cosf_in_x8` | 27.3 / 2.1 |
+| `mathri_cosf_in_x16` | 38.6 / 2.1 |
 
 ## Programs
 
@@ -45,3 +49,7 @@ The program of `mathri_cosf_cr` uses no FMA. Without its exception it is faithfu
 | `mathri_cosf_p0_x4` | 14.6 / 1.2 |
 | `mathri_cosf_p0_x8` | 20.9 / 1.3 |
 | `mathri_cosf_p0_x16` | 26.2 / 1.2 |
+
+## Interval version
+
+`mathri_cosf_in` returns an enclosure `[lo, hi]` of `cos x` (`CosSpec32In`, theorem `Mathri.Cos.cosInFn_spec`, [`Mathri/Cos/F32/IN/Spec.lean`](../Mathri/Cos/F32/IN/Spec.lean)): the kernel of `mathri_cosf_cr` without its final rounding, in the interval shell of `mathri_sinf_in` ([sinf.md](sinf.md#interval-version)). Below 2<sup>-12</sup>, `cos x` lies strictly between `1 - 2^-24` and `1`, the ends; `±0` gives `[1, 1]`. Its punctured axiom `Mathri.TMD.cosf_in_tmd` ([`Mathri/Cos/F32/IN/TMD.lean`](../Mathri/Cos/F32/IN/TMD.lean), `tools/tmd_cosf.c in`) lists 97 positive hard inputs, taken as exceptions for both signs since `cos` is even; 35 of them have `cos x` within the bound of `±1`. `cos x ≠ 0` on a binary32 because π is irrational.

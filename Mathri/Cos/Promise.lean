@@ -54,4 +54,15 @@ def ofCos (c : CertifiedCos64) : Impl cos := ⟨c.fn, .p c.p, c.theorem_, none, 
 def ofCosCR (c : CertifiedCos64CR) : Impl cos :=
   ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.cos_tmd", c.sound, none⟩
 
+/-- The interval version of `cosf`. -/
+def cosfIn : InFamily IR.Fn1I where
+  name := "cosf"
+  progs := .f32
+  promise f := CosSpec32In f.run
+  doc := "for every finite binary32 x, mathri_cosf_in(x) is [lo, hi] with lo <= cos x <= hi and no
+   finite binary32 strictly between lo and hi; NaN and infinities give [NaN, NaN]."
+
+def ofCosfIn (c : CertifiedCosfIn) : InImpl cosfIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.cosf_in_tmd", c.sound, none⟩
+
 end Mathri.Cos
