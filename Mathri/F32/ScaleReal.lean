@@ -31,18 +31,6 @@ theorem roundAt_mul_ulp {z : ℝ} {KB : ℤ} (h2 : z < 2 ^ (KB + 2)) (h1 : (2 : 
     exact roundAt_mul_of_binade (by omega) (by rwa [show KB - 23 + 23 = KB by ring])
       (by rwa [show KB - 23 + 25 = KB + 2 by ring])
 
-/-- A real within less than half of `2^K` of `2^T`, `T ≥ K ≥ -149`, rounds to `2^T` when its
-rounding is a multiple of `2^K`. -/
-theorem roundAt_eq_pow {z : ℝ} {K T : ℤ} (hK : -149 ≤ K) (hKT : K ≤ T)
-    (hmul : ∃ m : ℤ, Model.roundAt fmt z = m * 2 ^ K) (h : |z - 2 ^ T| < 2 ^ K / 2) :
-    Model.roundAt fmt z = 2 ^ T := by
-  have e : (2 : ℝ) ^ T = ((2 ^ (T - K).toNat : ℕ) : ℤ) * 2 ^ K := by
-    push_cast; rw [← zpow_natCast, ← zpow_add₀ (by norm_num)]; congr 1; omega
-  have hg : OnGrid ((2 : ℝ) ^ T) := by
-    refine ⟨1, T, by simp, by norm_num, by omega⟩
-  rw [e] at hg h ⊢
-  exact roundAt_eq_of_near hmul hg h
-
 theorem two_zpow_pos' (K : ℤ) : (0 : ℝ) < 2 ^ K := zpow_pos (by norm_num) K
 
 /-- **Both ends round alike**: `V` in the binade `2^KB`, `b ≤ V/2^30`, and `V ± b` within less
