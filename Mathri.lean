@@ -312,6 +312,7 @@ import Mathri.Exp2.F64.CR.LinOut
 import Mathri.Exp2.F64.CR.LinRed
 import Mathri.Exp2.F64.CR.Spec
 import Mathri.Exp2.F64.CR.TMD
+import Mathri.Exp2.F64.IN.TMD
 import Mathri.Exp2.F64.Data
 import Mathri.Exp2.F64.Err
 import Mathri.Exp2.F64.Fn
