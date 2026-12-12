@@ -412,6 +412,15 @@ theorem Exp.failsP_of_hasFail (pool : Nat → Binary32) {Γ : List Ty} {t : Ty} 
       simp only [failsP, ihc h.1.1, iha h.1.2, ihb h.2, Bool.false_or, ite_self]
   | _ => intro h ρ; simp_all [hasFail, failsP]
 
+/-- Generates the equation lemmas of `Exp.evalP` here, once, into this module's `.olean`. Lean
+generates them on first use, so otherwise the first `simp [Exp.evalP]` of each module that imports
+no theorem using them generates them again, about 9 s each time. (`failsP`'s come from the
+theorem above.) -/
+theorem Exp.evalP_eqns : True := by
+  have _h1 := @Exp.evalP.eq_1
+  have _h2 := @Exp.evalP.eq_def
+  trivial
+
 /-- The meaning of an expression, with each constant word read as its binary32 value. Proofs work
 with `evalP` at an abstract `pool`, since FloatLib's `roundoff` reads abstract constants but not
 decoded words. -/
