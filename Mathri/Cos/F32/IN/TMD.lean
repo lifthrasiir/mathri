@@ -1,10 +1,10 @@
 /-
-The one axiom of `mathri_cosf_in`: the punctured table-maker's dilemma, decided for every binary32
+The one axiom of `mathri_cosf_in`: the strict table-maker's dilemma, decided for every binary32
 input by `tools/tmd_cosf.c in` with MPFR (`tools/tmd_in.h`), as `Mathri.Sin.F32.IN.TMD` for `sin`.
 
 For a finite binary32 `x ≥ 2^-12`, either `x` is listed in `cosfInHard` together with the
-words of `RD(cos x)` and `RU(cos x)`, or no binary32 other than `cos x` itself lies within
-`b(x) = cosfB |x| + 2^-150` of `cos x` (`cosfB` is the error bound of the binary64 kernel, as for
+words of `RD(cos x)` and `RU(cos x)`, which differ only when `cos x` is no binary32, or no binary32
+at all lies within `b(x) = cosfB |x| + 2^-150` of `cos x` (`cosfB` is the error bound of the binary64 kernel, as for
 `mathri_cosf_cr`, `Mathri.TMD.cosf_tmd`). The list is 97 long. Negative inputs follow by parity
 (`Mathri.Sin.tmdIn_signed`). Below `2^-12`, `cos x` lies within `b` of `1` and the program takes its own
 path.
@@ -21,7 +21,7 @@ namespace Mathri.TMD
 
 open Mathri.F32 FloatLib.Floats Formats.BinaryInterchange
 
-/-- The inputs with a binary32 other than `cos x` within `b` of `cos x`, with the words of the ends. -/
+/-- The inputs with a binary32 within `b` of `cos x`, with the words of the ends. -/
 def cosfInHard : List (Nat × Nat × Nat) := [
 -- BEGIN cosfInHard
   (0x3aeb26ab, 0x3f7fffe5, 0x3f7fffe6),
@@ -124,16 +124,16 @@ def cosfInHard : List (Nat × Nat × Nat) := [
 -- END cosfInHard
 ]
 
-/-- The half-width of the punctured interval. -/
+/-- The half-width of the interval free of binary32 values. -/
 noncomputable def cosfInB (x : ℝ) : ℝ := cosfB |x| + 1 / 2 ^ 150
 
 /-- The statement of the axiom, for a list of hard cases. -/
 def CosfInTMD (hard : List (Nat × Nat × Nat)) : Prop :=
   ∀ x : Binary32, Fin32 x → 1 / 4096 ≤ val x →
     match hard.lookup (ExecFloat.Binary.toNatBits x) with
-    | some (l, h) => Encl (ExecFloat.Binary.ofNatBits l) (ExecFloat.Binary.ofNatBits h) (Real.cos (val x))
-    | none => ∀ y : Binary32, Fin32 y → |val y - Real.cos (val x)| ≤ cosfInB (val x) →
-        val y = Real.cos (val x)
+    | some (l, h) => Encl (ExecFloat.Binary.ofNatBits l) (ExecFloat.Binary.ofNatBits h) (Real.cos (val x)) ∧
+        (l ≠ h → ∀ z : Binary32, Fin32 z → val z ≠ Real.cos (val x))
+    | none => ∀ y : Binary32, Fin32 y → cosfInB (val x) < |val y - Real.cos (val x)|
 
 /-- **The axiom**, decided by `tools/tmd_cosf.c in`. -/
 axiom cosf_in_tmd : CosfInTMD cosfInHard

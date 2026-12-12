@@ -1,5 +1,5 @@
 /-
-`mathri_cosf_in`, the enclosure of `cos x` under the punctured axiom `Mathri.TMD.cosf_in_tmd`
+`mathri_cosf_in`, the strict enclosure of `cos x` under the strict axiom `Mathri.TMD.cosf_in_tmd`
 (`Mathri.Cos.cosInFn_spec`): the kernel of `mathri_cosf_cr` (`Mathri.Cos.F32.CR.Gen`) inside the
 interval shell of `Mathri.Sin.F32.IN.Fn`, with the axiom's hard cases as exceptions.
 -/

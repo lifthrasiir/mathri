@@ -1,5 +1,5 @@
 /-
-`mathri_tanf_in`, the enclosure of `tan x` under the punctured axiom `Mathri.TMD.tanf_in_tmd`
+`mathri_tanf_in`, the strict enclosure of `tan x` under the strict axiom `Mathri.TMD.tanf_in_tmd`
 (`Mathri.Tan.tanInFn_spec`): the binary64 quotient of `mathri_tanf_cr` (`Mathri.Tan.F32.Inst`) inside
 the interval shell of `Mathri.Sin.F32.IN.Fn`, with the axiom's hard cases as exceptions.
 -/

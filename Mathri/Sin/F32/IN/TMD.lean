@@ -1,10 +1,10 @@
 /-
-The one axiom of `mathri_sinf_in`: the punctured table-maker's dilemma, decided for every binary32
+The one axiom of `mathri_sinf_in`: the strict table-maker's dilemma, decided for every binary32
 input by `tools/tmd_sinf.c in` with MPFR (`tools/tmd_in.h`).
 
 For a finite binary32 `x ≥ 2^-12`, either `x` is listed in `sinfInHard` together with the
-words of `RD(sin x)` and `RU(sin x)`, or no binary32 other than `sin x` itself lies within
-`b(x) = sinfB |x| + 2^-150` of `sin x` (`sinfB` is the error bound of the binary64 kernel, as for
+words of `RD(sin x)` and `RU(sin x)`, which differ only when `sin x` is no binary32, or no binary32
+at all lies within `b(x) = sinfB |x| + 2^-150` of `sin x` (`sinfB` is the error bound of the binary64 kernel, as for
 `mathri_sinf_cr`, `Mathri.TMD.sinf_tmd`; the `2^-150` keeps `+0` out of reach, so the kernel's
 value never rounds to zero). The list is 70 long. Negative inputs follow by parity
 (`Mathri.Sin.tmdIn_signed`). Below `2^-12`, `sin x` lies within `b` of `x` and the program takes its own path.
@@ -21,7 +21,7 @@ namespace Mathri.TMD
 
 open Mathri.F32 FloatLib.Floats Formats.BinaryInterchange
 
-/-- The inputs with a binary32 other than `sin x` within `b` of `sin x`, with the words of the ends. -/
+/-- The inputs with a binary32 within `b` of `sin x`, with the words of the ends. -/
 def sinfInHard : List (Nat × Nat × Nat) := [
 -- BEGIN sinfInHard
   (0x3afa8d32, 0x3afa8d28, 0x3afa8d29),
@@ -97,16 +97,16 @@ def sinfInHard : List (Nat × Nat × Nat) := [
 -- END sinfInHard
 ]
 
-/-- The half-width of the punctured interval. -/
+/-- The half-width of the interval free of binary32 values. -/
 noncomputable def sinfInB (x : ℝ) : ℝ := sinfB |x| + 1 / 2 ^ 150
 
 /-- The statement of the axiom, for a list of hard cases. -/
 def SinfInTMD (hard : List (Nat × Nat × Nat)) : Prop :=
   ∀ x : Binary32, Fin32 x → 1 / 4096 ≤ val x →
     match hard.lookup (ExecFloat.Binary.toNatBits x) with
-    | some (l, h) => Encl (ExecFloat.Binary.ofNatBits l) (ExecFloat.Binary.ofNatBits h) (Real.sin (val x))
-    | none => ∀ y : Binary32, Fin32 y → |val y - Real.sin (val x)| ≤ sinfInB (val x) →
-        val y = Real.sin (val x)
+    | some (l, h) => Encl (ExecFloat.Binary.ofNatBits l) (ExecFloat.Binary.ofNatBits h) (Real.sin (val x)) ∧
+        (l ≠ h → ∀ z : Binary32, Fin32 z → val z ≠ Real.sin (val x))
+    | none => ∀ y : Binary32, Fin32 y → sinfInB (val x) < |val y - Real.sin (val x)|
 
 /-- **The axiom**, decided by `tools/tmd_sinf.c in`. -/
 axiom sinf_in_tmd : SinfInTMD sinfInHard

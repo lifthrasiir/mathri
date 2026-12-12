@@ -1,5 +1,5 @@
 /-
-`mathri_sinf_in`, the enclosure of `sin x` under the punctured axiom `Mathri.TMD.sinf_in_tmd`
+`mathri_sinf_in`, the strict enclosure of `sin x` under the strict axiom `Mathri.TMD.sinf_in_tmd`
 (`Mathri.Sin.sinInFn_spec`): the kernel of `mathri_sinf_cr` (`Mathri.Sin.F32.CR.Gen`) inside the
 interval shell of `Mathri.Sin.F32.IN.Fn`, with the axiom's hard cases as exceptions.
 -/

@@ -72,10 +72,11 @@ structure CertifiedTanCR where
   theorem_ : String
   sound : TanSpecCR fn.run
 
-/-- The interval version: on every finite input an enclosure of `tan x` (`Mathri.F32.Encl`), NaN for
+/-- The interval version: on every finite input a strict enclosure of `tan x` (`Mathri.F32.EnclX`:
+the ends differ only when `tan x` is no binary32, so that they are its directed roundings), NaN for
 NaN and the infinities, and `[x, x]` at the signed zeros. -/
 def TanSpec32In (f : Binary32 → Binary32 × Binary32) : Prop :=
-  (∀ x : Binary32, F32.Fin32 x → F32.Encl (f x).1 (f x).2 (Real.tan (F32.val x))) ∧
+  (∀ x : Binary32, F32.Fin32 x → F32.EnclX (f x).1 (f x).2 (Real.tan (F32.val x))) ∧
   (∀ x : Binary32, ¬ F32.Fin32 x →
     ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true) ∧
   (∀ x : Binary32, F32.Fin32 x → F32.val x = 0 → f x = (x, x))

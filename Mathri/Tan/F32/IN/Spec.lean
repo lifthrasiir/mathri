@@ -1,6 +1,6 @@
 /-
-`tanf_in` meets `TanSpec32In` (`tanInFn_spec`): the shell's enclosure (`Mathri.Sin.trigInShell_encl`)
-with the tiny path `[x, x⁺]` / `[x⁻, x]` (`tanTiny_encl`) and the binary64 quotient within the bound
+`tanf_in` meets `TanSpec32In` (`tanInFn_spec`): the shell's strict enclosure
+(`Mathri.Sin.trigInShell_enclX`) with the tiny path `[x, x⁺]` / `[x⁻, x]` (`tanTiny_enclX`) and the binary64 quotient within the bound
 of `tfMainQ_spec` of `tan x`, `|tan x| ≤ 2^61` (`tf_bound`); `tan x ≠ 0` on a nonzero binary32, as
 `π` is irrational.
 -/
@@ -54,8 +54,50 @@ theorem tanTiny_encl {x : Binary32} (hx : F32.Fin32 x) (ht : |F32.val x| < 1 / 4
     obtain ⟨a1, a2⟩ := F32.prev_neg hx xn
     exact F32.encl_dn hx a1 a2 h1 (rn_side_dn hr)
 
+/-- The ends of `tanTinyF` enclose `tan x` strictly below `2^-12`: `[x, x]` at the zeros, and
+elsewhere `tan x` rounds to nearest to `x ≠ tan x`; the inner end is `x`. -/
+theorem tanTiny_enclX {x : Binary32} (hx : F32.Fin32 x) (ht : |F32.val x| < 1 / 4096) :
+    F32.EnclX (tanTinyF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).1
+      (tanTinyF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).2.1 (Real.tan (F32.val x)) := by
+  have hE := tanTiny_encl hx ht
+  have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
+  have hfw := (F32.fin_iff_word x).1 hx
+  obtain ⟨s1, s2, s3, s4⟩ := F32.val_word_sign x hx
+  have hpi := Real.pi_gt_three
+  unfold tanTinyF at hE ⊢
+  rw [word_and_abs _ hw, word32_toNat x] at hE ⊢
+  by_cases hz : ExecFloat.Binary.toNatBits x % 2 ^ 31 = 0
+  · simp only [hz, show (0 : ℕ) < (1#32).toNat from by decide, ite_true, endsW_eq, word32_toNat,
+      ExecFloat.Binary.ofNatBits_toNatBits]
+    rw [s4 hz, Real.tan_zero, ← s4 hz]
+    exact F32.enclX_self hx
+  have hz' : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 31 < (1#32).toNat := by
+    rw [show (1#32).toNat = 1 from rfl]; omega
+  have hx0 := s3 hz
+  have hr := roundAt_tan_tiny32 (F32.onGrid_val hx) hx0 ht
+  have e1 : (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) + 1#32).toNat =
+      ExecFloat.Binary.toNatBits x + 1 := F32.word32_add_one (by omega)
+  simp only [hz', ite_false, endsW_eq, word32_toNat, ExecFloat.Binary.ofNatBits_toNatBits, e1] at hE ⊢
+  by_cases hs : ExecFloat.Binary.toNatBits x < 2 ^ 31
+  · have hs' : ExecFloat.Binary.toNatBits x < (0x80000000#32).toNat := hs
+    simp only [hs', ite_true] at hE ⊢
+    have xp : 0 < F32.val x := lt_of_le_of_ne (s1 hs) (Ne.symm hx0)
+    have h1 : F32.val x < Real.tan (F32.val x) := Real.lt_tan xp (by
+      have := le_abs_self (F32.val x); linarith)
+    refine F32.enclX_rn hE hr h1.ne' (fun _ _ _ => ?_) (fun hn => absurd hn (not_lt.2 (by linarith)))
+    unfold F32.signBit; simp only [decide_eq_false_iff_not]; omega
+  · have hs' : ¬ ExecFloat.Binary.toNatBits x < (0x80000000#32).toNat := hs
+    simp only [hs', ite_false] at hE ⊢
+    have xn : F32.val x < 0 := lt_of_le_of_ne (s2 (by omega)) hx0
+    have h1 : Real.tan (F32.val x) < F32.val x := by
+      have := Real.lt_tan (x := -F32.val x) (by linarith) (by
+        have := neg_abs_le (F32.val x); linarith)
+      rw [Real.tan_neg] at this; linarith
+    refine F32.enclX_rn hE hr h1.ne (fun hp => absurd hp (not_lt.2 (by linarith))) (fun _ _ _ => ?_)
+    unfold F32.signBit; simp only [decide_eq_true_eq]; omega
+
 set_option maxHeartbeats 1000000 in
-/-- The facts on the quotient that `trigInShell_encl` needs, for `tan`. -/
+/-- The facts on the quotient that `trigInShell_enclX` needs, for `tan`. -/
 theorem tfQV_main {P : CRTab} {W : CRWords} (hI : CRInst P W) (x : Binary32) (hx : F32.Fin32 x)
     (hlo : 1 / 4096 ≤ |F32.val x|)
     (hp : ∀ y : Binary32, F32.Fin32 y → |F32.val y - Real.tan (F32.val x)| ≤
@@ -99,7 +141,7 @@ theorem tanInFn_run (W : CRWords) (ex : List (BitVec 32 × BitVec 32)) (name : S
   rw [Fn1I.run, show (tanInFn W ex name H).body = trigInShellIR true tanTinyIR (tfQVIR W) ex H from rfl,
     trigInShellIR_eval true (fun x => tanTinyIR_eval _ x) (tfQVIR_eval W) ex H x]
 
-/-- **The enclosure of `tan x`**, given the punctured axiom, with its hard cases as exceptions. -/
+/-- **The strict enclosure of `tan x`**, given the strict axiom, with its hard cases as exceptions. -/
 theorem tanInFn_spec {P : CRTab} {W : CRWords} (hI : CRInst P W)
     (ex : List (BitVec 32 × BitVec 32)) (name : String) {H : ExHash} {hard : List (ℕ × ℕ × ℕ)}
     (hw : hardWords hard = true) (hex : ex.all (fun p => (hard.lookup p.1.toNat).isSome) = true)
@@ -109,9 +151,9 @@ theorem tanInFn_spec {P : CRTab} {W : CRWords} (hI : CRInst P W)
     TanSpec32In (tanInFn W ex name H).run := by
   refine ⟨fun x hx => ?_, fun x hx => ?_, fun x hx h0 => ?_⟩
   · rw [tanInFn_run]
-    exact trigInShell_encl (F := Real.tan) (B := Mathri.TMD.tanfInB)
+    exact trigInShell_enclX (F := Real.tan) (B := Mathri.TMD.tanfInB)
       (fun t => by simp [Real.tan_neg]) (fun t => by simp [Mathri.TMD.tanfInB, Real.tan_neg, Real.cos_neg, abs_neg])
-      (fun x hx ht => tanTiny_encl hx ht) (fun x hx hlo hp => tfQV_main hI x hx hlo hp) htmd hw hex
+      (fun x hx ht => tanTiny_enclX hx ht) (fun x hx hlo hp => tfQV_main hI x hx hlo hp) htmd hw hex
       hhard x hx
   · rw [tanInFn_run]; exact trigInShell_nan _ _ _ _ hx
   · rw [tanInFn_run]

@@ -60,7 +60,8 @@ def cosfIn : InFamily IR.Fn1I where
   progs := .f32
   promise f := CosSpec32In f.run
   doc := "for every finite binary32 x, mathri_cosf_in(x) is [lo, hi] with lo <= cos x <= hi and no
-   finite binary32 strictly between lo and hi; NaN and infinities give [NaN, NaN]."
+   finite binary32 strictly between lo and hi (lo == hi only at x = ±0, which gives [1, 1]); NaN and
+   infinities give [NaN, NaN]."
 
 def ofCosfIn (c : CertifiedCosfIn) : InImpl cosfIn :=
   ⟨c.fn, c.theorem_, some "Mathri.TMD.cosf_in_tmd", c.sound, none⟩

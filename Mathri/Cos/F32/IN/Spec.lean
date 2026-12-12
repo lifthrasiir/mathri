@@ -1,6 +1,6 @@
 /-
-`cosf_in` meets `CosSpec32In` (`cosInFn_spec`): the shell's enclosure (`Mathri.Sin.trigInShell_encl`)
-with the tiny path `[1⁻, 1]` (`cosTiny_encl`) and the kernel's value within `cosfB |x|` of `cos x`
+`cosf_in` meets `CosSpec32In` (`cosInFn_spec`): the shell's strict enclosure
+(`Mathri.Sin.trigInShell_enclX`) with the tiny path `[1⁻, 1]` (`cosTiny_enclX`) and the kernel's value within `cosfB |x|` of `cos x`
 (`crCosV_spec`, the binary64 half of `crCosMain_spec`); `cos x ≠ 0` on a binary32, as `π` is
 irrational.
 -/
@@ -43,6 +43,39 @@ theorem cosTiny_encl {x : Binary32} (hx : F32.Fin32 x) (ht : |F32.val x| < 1 / 4
     (by rw [hov]; push_cast; exact Real.cos_le_one _)
     (by rw [word32_lit _ (by norm_num), hpv]; push_cast; linarith)
   rwa [word32_lit _ (by norm_num)] at this
+
+/-- The ends of `cosTinyF` enclose `cos x` strictly below `2^-12`: `[1, 1]` at the zeros, and
+elsewhere `1 - 2^-24 < cos x < 1`. -/
+theorem cosTiny_enclX {x : Binary32} (hx : F32.Fin32 x) (ht : |F32.val x| < 1 / 4096) :
+    F32.EnclX (cosTinyF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).1
+      (cosTinyF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).2.1 (Real.cos (F32.val x)) := by
+  have hE := cosTiny_encl hx ht
+  have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
+  obtain ⟨-, -, s3, s4⟩ := F32.val_word_sign x hx
+  obtain ⟨hof, hov⟩ := Mathri.Sin.of_decodes (w := 0x3f800000) (q := 1) (by decide +kernel)
+  have hone : (0x3f800000#32).toNat = 0x3f800000 := rfl
+  by_cases hz : ExecFloat.Binary.toNatBits x % 2 ^ 31 = 0
+  · unfold cosTinyF
+    rw [word_and_abs _ hw]
+    simp only [hz, show (0 : ℕ) < (1#32).toNat from by decide, ite_true, endsW_eq, hone]
+    rw [s4 hz, Real.cos_zero]
+    have := F32.enclX_self hof
+    rwa [hov, Rat.cast_one] at this
+  have hx0 := s3 hz
+  have hpi := Real.pi_gt_three
+  have hax : 0 < |F32.val x| := abs_pos.2 hx0
+  have h1 : Real.cos (F32.val x) < 1 := by
+    rw [← Real.cos_abs, ← Real.cos_zero]
+    exact Real.cos_lt_cos_of_nonneg_of_le_pi_div_two le_rfl (by linarith) hax
+  have h2 := Real.one_sub_sq_div_two_lt_cos hx0
+  have hx2 : F32.val x ^ 2 < 1 / 2 ^ 24 := by
+    rw [← sq_abs]
+    calc |F32.val x| ^ 2 < (1 / 4096) ^ 2 := pow_lt_pow_left₀ ht (abs_nonneg _) (by norm_num)
+      _ = 1 / 2 ^ 24 := by norm_num
+  have e24 : (2 : ℝ) ^ (-24 : ℤ) = 1 / 2 ^ 24 := by norm_num
+  have h149 : (2 : ℝ) ^ (-149 : ℤ) < 1 / 2 := by norm_num
+  refine F32.enclX_pos hE (h149.trans (by linarith only [h2, hx2]))
+    fun _ => ne_near_one (.inr ⟨by rw [e24]; linarith only [h2, hx2], h1⟩)
 
 theorem cosfB_le_one (x : ℝ) : Mathri.TMD.cosfB |x| ≤ 1 := by
   unfold Mathri.TMD.cosfB
@@ -134,7 +167,7 @@ theorem cosInFn_run (W : CRWords) (ex : List (BitVec 32 × BitVec 32)) (name : S
   rw [Fn1I.run, show (cosInFn W ex name H).body = trigInShellIR false cosTinyIR (crCosVIR W) ex H from rfl,
     trigInShellIR_eval false (fun x => cosTinyIR_eval _ x) (crCosVIR_eval W) ex H x]
 
-/-- **The enclosure of `cos x`**, given the punctured axiom, with its hard cases as exceptions. -/
+/-- **The strict enclosure of `cos x`**, given the strict axiom, with its hard cases as exceptions. -/
 theorem cosInFn_spec {P : CRTab} {W : CRWords} {hard0 : List (ℕ × ℕ)} (hP : P.ok = true)
     (hW : W.ok P hard0 = true)
     (hencl : ∀ j < 65, ((P.sLo.getD j 0 : ℚ) : ℝ) ≤ Real.sin (j * Real.pi / 128) ∧
@@ -154,9 +187,9 @@ theorem cosInFn_spec {P : CRTab} {W : CRWords} {hard0 : List (ℕ × ℕ)} (hP :
     CosSpec32In (cosInFn W ex name H).run := by
   refine ⟨fun x hx => ?_, fun x hx => ?_⟩
   · rw [cosInFn_run]
-    refine trigInShell_encl (F := Real.cos) (B := Mathri.TMD.cosfInB)
+    refine trigInShell_enclX (F := Real.cos) (B := Mathri.TMD.cosfInB)
       (fun t => by simp [Real.cos_neg]) (fun t => by simp [Mathri.TMD.cosfInB, abs_neg])
-      (fun x hx ht => cosTiny_encl hx ht) (fun x hx hlo hp => ?_) htmd hw hex hhard x hx
+      (fun x hx ht => cosTiny_enclX hx ht) (fun x hx hlo hp => ?_) htmd hw hex hhard x hx
     obtain ⟨kf, kb⟩ := crCosV_spec hP hW hencl hoc hos x hx hlo
     exact inMain kf kb (cosfB_le_one _) (Real.abs_cos_le_one _)
       (cos_ne_zero_of_grid (F32.onGrid_val hx)) hp

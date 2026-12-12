@@ -1,10 +1,10 @@
 /-
-The one axiom of `mathri_tanf_in`: the punctured table-maker's dilemma, decided for every binary32
+The one axiom of `mathri_tanf_in`: the strict table-maker's dilemma, decided for every binary32
 input by `tools/tmd_tanf.c in` with MPFR (`tools/tmd_in.h`), as `Mathri.Sin.F32.IN.TMD` for `sin`.
 
 For a finite binary32 `x ≥ 2^-12`, either `x` is listed in `tanfInHard` together with the
-words of `RD(tan x)` and `RU(tan x)`, or no binary32 other than `tan x` itself lies within
-`b(x) = 2^-48·|tan x| + 2·h(|x|)·(1 + |tan x|)/|cos x| + 2^-150` of `tan x` (the error bound of the
+words of `RD(tan x)` and `RU(tan x)`, which differ only when `tan x` is no binary32, or no binary32
+at all lies within `b(x) = 2^-48·|tan x| + 2·h(|x|)·(1 + |tan x|)/|cos x| + 2^-150` of `tan x` (the error bound of the
 binary64 quotient, as for `mathri_tanf_cr`, `Mathri.TMD.tanf_tmd`). The list is 117 long. Negative inputs follow by parity
 (`Mathri.Sin.tmdIn_signed`). Below `2^-12`, `tan x` lies within `b` of `x` and
 the program takes its own path.
@@ -21,7 +21,7 @@ namespace Mathri.TMD
 
 open Mathri.F32 FloatLib.Floats Formats.BinaryInterchange
 
-/-- The inputs with a binary32 other than `tan x` within `b` of `tan x`, with the words of the ends. -/
+/-- The inputs with a binary32 within `b` of `tan x`, with the words of the ends. -/
 def tanfInHard : List (Nat × Nat × Nat) := [
 -- BEGIN tanfInHard
   (0x39e89768, 0x39e89769, 0x39e8976a),
@@ -144,7 +144,7 @@ def tanfInHard : List (Nat × Nat × Nat) := [
 -- END tanfInHard
 ]
 
-/-- The half-width of the punctured interval. -/
+/-- The half-width of the interval free of binary32 values. -/
 noncomputable def tanfInB (x : ℝ) : ℝ :=
   1 / 2 ^ 48 * |Real.tan x| + 2 * (tanfH |x| * (1 + |Real.tan x|) / |Real.cos x|) + 1 / 2 ^ 150
 
@@ -152,9 +152,9 @@ noncomputable def tanfInB (x : ℝ) : ℝ :=
 def TanfInTMD (hard : List (Nat × Nat × Nat)) : Prop :=
   ∀ x : Binary32, Fin32 x → 1 / 4096 ≤ val x →
     match hard.lookup (ExecFloat.Binary.toNatBits x) with
-    | some (l, h) => Encl (ExecFloat.Binary.ofNatBits l) (ExecFloat.Binary.ofNatBits h) (Real.tan (val x))
-    | none => ∀ y : Binary32, Fin32 y → |val y - Real.tan (val x)| ≤ tanfInB (val x) →
-        val y = Real.tan (val x)
+    | some (l, h) => Encl (ExecFloat.Binary.ofNatBits l) (ExecFloat.Binary.ofNatBits h) (Real.tan (val x)) ∧
+        (l ≠ h → ∀ z : Binary32, Fin32 z → val z ≠ Real.tan (val x))
+    | none => ∀ y : Binary32, Fin32 y → tanfInB (val x) < |val y - Real.tan (val x)|
 
 /-- **The axiom**, decided by `tools/tmd_tanf.c in`. -/
 axiom tanf_in_tmd : TanfInTMD tanfInHard

@@ -1,7 +1,8 @@
 /-
 Strict enclosures (`Mathri.F32.EnclX`) from the ends of a binary32 interval program.
 
-* `enclX_of`: an enclosure of a value that is no binary32, with zero ends of its sign, is strict.
+* `enclX_of`: an enclosure of a value that is no binary32, with zero ends of its sign, is strict;
+  `enclX_rn`: so is one of a value that rounds to nearest to another binary32.
 * `tail_enclX`: the ends from a binary64 kernel value (`tailF`) enclose `f` strictly when no binary32
   at all lies within the kernel's bound `b` of `f` (the strict form of a table-maker's-dilemma axiom):
   then `f` is no binary32, and a zero end has the sign of `c = RN32(v)`, which is that of `f`
@@ -22,6 +23,14 @@ theorem enclX_of {lo hi : Binary32} {v : ℝ} (h : Encl lo hi v)
     (h0 : 0 < v → Fin32 lo → val lo = 0 → signBit lo = false)
     (h1 : v < 0 → Fin32 hi → val hi = 0 → signBit hi = true) : EnclX lo hi v :=
   ⟨h, fun _ => hn, h0, h1⟩
+
+/-- **An enclosure of a value that rounds to nearest to another binary32 is strict**, when its zero
+ends have its sign: a binary32 value rounds to itself. -/
+theorem enclX_rn {lo hi c : Binary32} {v : ℝ} (h : Encl lo hi v)
+    (hr : Model.roundAt fmt v = val c) (hne : v ≠ val c)
+    (h0 : 0 < v → Fin32 lo → val lo = 0 → signBit lo = false)
+    (h1 : v < 0 → Fin32 hi → val hi = 0 → signBit hi = true) : EnclX lo hi v :=
+  enclX_of h (fun z hz e => hne (by rw [← hr, ← e, roundAt_of_onGrid (onGrid_val hz)])) h0 h1
 
 /-- Strictly inside an enclosure, `v` is no binary32. -/
 theorem encl_ne {lo hi : Binary32} {v : ℝ} (h : Encl lo hi v) (hl : LtR lo v) (hh : GtR hi v) :
