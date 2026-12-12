@@ -315,7 +315,8 @@ structure InImpl {Fn : Type} (F : InFamily Fn) where
 
 /-! ## The directed roundings
 
-For a family listed in `Mathri.Registry.dirs32`, `mathri_<func>_cr` is correctly rounded in every
+For a family listed in `Mathri.Registry.dirs32` (`Mathri.Registry.dirs32Of2` for two arguments),
+`mathri_<func>_cr` is correctly rounded in every
 rounding mode. Round-to-nearest runs the program of the name; the directed modes (down, up, toward
 zero) take a cold path that runs, in round-to-nearest, the interval version of a family whose
 promise implies a strict enclosure (`Mathri.F32.EnclX`) of the same function, and returns the end
@@ -353,6 +354,36 @@ theorem isRound_nf (d : Dir32) {v : InNf d.inF} (_ : d.impl.nf = some v) {m : F3
   F32.sel_spec hm (d.strict _ v.sound x hx hd) h0
 
 end Dir32
+
+/-- The directed roundings of a binary32 family of two arguments, as `Dir32` for one: an interval
+family whose promise implies a strict enclosure of `F` on the pairs of finite inputs of `dom`. -/
+structure Dir32Of2 where
+  func : String
+  F : Erased (ℝ → ℝ → ℝ)
+  dom : ℝ → ℝ → Prop
+  inF : InFamily IR.Fn2I
+  impl : InImpl inF
+  strict : ∀ f, inF.promise f → ∀ x y : Binary32, F32.Fin32 x → F32.Fin32 y →
+    dom (F32.val x) (F32.val y) → F32.EnclX (f.run x y).1 (f.run x y).2 (F.out (F32.val x) (F32.val y))
+
+namespace Dir32Of2
+
+/-- **The directed roundings** of a function of two arguments (`Dir32.isRound`). -/
+theorem isRound (d : Dir32Of2) {m : F32.Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero)
+    {x y : Binary32} (hx : F32.Fin32 x) (hy : F32.Fin32 y) (hd : d.dom (F32.val x) (F32.val y))
+    (h0 : d.F.out (F32.val x) (F32.val y) ≠ 0) :
+    F32.IsRound m (d.F.out (F32.val x) (F32.val y))
+      (F32.sel m (d.impl.fn.run x y).1 (d.impl.fn.run x y).2) :=
+  F32.sel_spec hm (d.strict _ d.impl.sound x y hx hy hd) h0
+
+/-- The same for the FMA-free variant of the interval version. -/
+theorem isRound_nf (d : Dir32Of2) {v : InNf d.inF} (_ : d.impl.nf = some v) {m : F32.Mode}
+    (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x y : Binary32} (hx : F32.Fin32 x)
+    (hy : F32.Fin32 y) (hd : d.dom (F32.val x) (F32.val y)) (h0 : d.F.out (F32.val x) (F32.val y) ≠ 0) :
+    F32.IsRound m (d.F.out (F32.val x) (F32.val y)) (F32.sel m (v.fn.run x y).1 (v.fn.run x y).2) :=
+  F32.sel_spec hm (d.strict _ v.sound x y hx hy hd) h0
+
+end Dir32Of2
 
 /-- The accuracies every family exports: `cr`, and `2^N` ulp while a relative error of `2^(N-p+1)`
 (`p` the precision) leaves at least one correct bit, `N ≤ p - 2`. -/

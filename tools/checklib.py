@@ -440,7 +440,10 @@ def check2(c, bits, lanes, scripts):
     the rounding-mode guard, the exception flags (tests/flags_sample.c), and the differential test
     (tests/DiffEval2.lean). An interval version
     (p = in) gets its own harness (lo = RD, hi = RU against MPFR) and -DMATHRI_TEST_IN elsewhere; a
-    function of a float or double and a long long (manifestn.txt, pown) -DMATHRI_TEST_INT."""
+    function of a float or double and a long long (manifestn.txt, pown) -DMATHRI_TEST_INT. A function
+    correctly rounded in every mode (MATHRI_RM_DIR2, Mathri.Dir32Of2) gets -DMATHRI_TEST_DIR in its
+    harness (each directed mode against MPFR) and in tests/rmode.c (the SPMD versions as the scalar
+    function in each mode)."""
     npairs = os.environ.get('NPAIRS') or '1000000'
     f64 = ['-DMATHRI_TEST_F64'] if bits == 64 else []
     common_c = c.common(*scripts, 'tests/vec2.c', 'tests/rmode.c', 'tests/flags_sample.c')
@@ -463,8 +466,11 @@ def check2(c, bits, lanes, scripts):
         say(f'{name}: ', end='')
         ival = ['-DMATHRI_TEST_IN'] if p == 'in' else []
         ival += ['-DMATHRI_TEST_INT'] * (name in intargs)
+        dirm = p == 'cr' and 'MATHRI_RM_DIR2(' in (Path(c.src) / 'impl' / f'{name[len("mathri_"):]}.c').read_text(
+            encoding='utf-8')
+        dflags = ['-DMATHRI_TEST_DIR', '-frounding-math'] if dirm else []
         c.link(f'random_{name}', f'-DFN={c.impl(name)}', f'-DP={-1 if p in ("cr", "in") else p}',
-               ['-DPOWR'] * (family(name) == 'powr'), c.mpfr_inc,
+               ['-DPOWR'] * (family(name) == 'powr'), dflags, c.mpfr_inc,
                f'tests/{harness}', c.lib(), c.mpfr_lib, '-lm')
         c.run_exe(f'random_{name}', npairs)
 
@@ -477,8 +483,9 @@ def check2(c, bits, lanes, scripts):
                 c.run_exe(f'vec2_{name}', npairs)
 
         # Rounding modes, as for one argument.
-        c.link(f'rmode_{name}', '-frounding-math', '-DMATHRI_TEST_ARGS2', f64, ival, f'-DFN={c.impl(name)}',
-               c.inc, 'tests/rmode.c', c.lib())
+        c.link(f'rmode_{name}', '-frounding-math', '-DMATHRI_TEST_ARGS2', f64, ival,
+               ['-DMATHRI_TEST_DIR'] if dirm else [], f'-DFN={c.impl(name)}', c.inc, 'tests/rmode.c',
+               c.lib())
         c.run_exe(f'rmode_{name}', 65536)
         # Exception flags (C's Annex F, all but inexact), on sampled pairs; not of an interval
         # version, which is no C function.

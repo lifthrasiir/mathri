@@ -752,8 +752,8 @@ mathri_f32x16_in mathri_tanpif_in_x16(mathri_f32x16 x);
 #endif
 
 /* hypotf_in: for every pair of finite binary32 x, y, mathri_hypotf_in(x, y) is [lo, hi] with
-   lo <= sqrt(x^2 + y^2) <= hi and no finite binary32 strictly between lo and hi (lo == hi when
-   sqrt(x^2 + y^2) is a binary32; hi = +inf above the largest finite value); an infinite input
+   lo <= sqrt(x^2 + y^2) <= hi and no finite binary32 strictly between lo and hi (lo == hi exactly
+   when sqrt(x^2 + y^2) is a binary32; hi = +inf above the largest finite value); an infinite input
    gives [+inf, +inf] (with a NaN too), else a NaN gives [NaN, NaN]; two zeros give [+0, +0].
    mathri_hypotf_in runs mathri_hypotf_in (Lean: Mathri.Hypot.F32.hypotfIn_spec).
    The versions _x4/_x8/_x16 run the same program lane by lane. */

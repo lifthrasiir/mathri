@@ -499,6 +499,12 @@ def dirs32 : List Dir32 :=
      Asinh.ofAtanhfIn Asinh.F32.IN.Inst.atanhf_in,
      fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx hd⟩]
 
+/-- The families of two arguments whose `mathri_<func>_cr` takes the directed rounding modes from a
+strict interval version (`Mathri.Dir32Of2`), in the order of the C. -/
+def dirs32Of2 : List Dir32Of2 :=
+  [⟨"hypotf", .mk Hypot.norm, fun _ _ => True, Hypot.hypotfIn, Hypot.ofHypotfIn Hypot.F32.IN.Gen.certified,
+     fun _ h x y hx hy _ => by rw [Erased.out_mk]; exact h.1 x y hx hy⟩]
+
 /-- The binary32 `sin` programs on a domain `|x| ≤ M`: work versions. -/
 def sinfDomain : List Sin.CertifiedSin := [
   Sin.F32.P3.GenM256.certified,

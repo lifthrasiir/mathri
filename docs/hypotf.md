@@ -1,6 +1,6 @@
 # `mathri_hypotf_*`: binary32 Euclidean norm
 
-`hypotf(x, y)` is `√(x² + y²)`, without overflow or underflow in between. The promise (`Mathri/Hypot/Spec.lean`): for finite `x` and `y`, `mathri_hypotf_cr` returns `RN(√(x² + y²))`, which is `+∞` from the overflow threshold `2^128 - 2^103` up; `mathri_hypotf_pN` returns a finite value within 2<sup>N</sup> ulp of the norm, or `+∞` where a value within that bound lies past the largest finite value. An infinity gives `+∞` even with a NaN, otherwise a NaN gives NaN, and two zeros give `+0`. `mathri_hypotf_in` returns an enclosure `[lo, hi]` of the norm with no finite binary32 strictly inside (`HypotSpec32In`): here always `lo = RD(h)` and `hi = RU(h)`, so `lo = hi` exactly when the norm is a binary32, and `[0x1.fffffep127, +∞]` above the largest finite value; the special cases give `[+∞, +∞]`, `[NaN, NaN]` and `[+0, +0]`.
+`hypotf(x, y)` is `√(x² + y²)`, without overflow or underflow in between. The promise (`Mathri/Hypot/Spec.lean`): for finite `x` and `y`, `mathri_hypotf_cr` returns `RN(√(x² + y²))`, which is `+∞` from the overflow threshold `2^128 - 2^103` up; `mathri_hypotf_pN` returns a finite value within 2<sup>N</sup> ulp of the norm, or `+∞` where a value within that bound lies past the largest finite value. An infinity gives `+∞` even with a NaN, otherwise a NaN gives NaN, and two zeros give `+0`. `mathri_hypotf_in` returns a strict enclosure `[lo, hi]` of the norm (`HypotSpec32In`, `Mathri.F32.EnclX`): `lo = RD(h)` and `hi = RU(h)`, so `lo = hi` exactly when the norm is a binary32, and `[0x1.fffffep127, +∞]` above the largest finite value; the special cases give `[+∞, +∞]`, `[NaN, NaN]` and `[+0, +0]`.
 
 ## Timings
 
@@ -23,6 +23,10 @@ On an Apple M4, `|x|, |y| ≤ 1`, measured as in the [README](../README.md#funct
 | `mathri_hypotf_in_x16` | 26.4 / 1.2 |
 
 The latency of `_in` is chained through `lo`, and its throughput includes storing both ends.
+
+## Directed rounding modes
+
+In round-down, round-up and round-toward-zero, `mathri_hypotf_cr` and its SPMD versions return the end of `mathri_hypotf_in` that the mode selects (`Mathri.Dir32Of2.isRound`, `hypotf` in `Mathri.Registry.dirs32Of2`); they run `mathri_hypotf_cr`'s own program first in round-to-nearest, for its exception flags. Strictness costs nothing new in the proof: every end of `mathri_hypotf_in` was already a rounding of a value on the right side of the norm (`ik_enclX` in [`Mathri/Hypot/F32/IN/Spec.lean`](../Mathri/Hypot/F32/IN/Spec.lean)), and `Mathri.F32.rn_above`/`rn_below` now say so strictly.
 
 ## Programs
 
@@ -103,6 +107,7 @@ There is no faithful program of its own: `coarse_spec`'s bound is at least 1.5 u
   - near the overflow threshold and among subnormals;
   - every pair of special words.
 - `tests/random_hypotf_in.c` for `mathri_hypotf_in`: `lo = RD(h)` and `hi = RU(h)` against MPFR, bit for bit, on the same kinds of pairs aimed at binary32 values instead of midpoints, and exact norms in the normal and the subnormal range.
+- `tests/random_hypotf.c -DMATHRI_TEST_DIR` (built with `-frounding-math`) for `mathri_hypotf_cr` in each directed mode against MPFR's directed `hypot`, on the same pairs and the special words.
 - `tests/vec2.c`: every SPMD version against the scalar function, bit for bit, with every layer (`-DMATHRI_TEST_IN`: both ends).
-- `tests/rmode.c` (`-DMATHRI_TEST_ARGS2`) for the rounding-mode guard. `mathri_hypotf_in` gives its RN bits in every mode even without the guard on every sample tried (its error terms are exact in any mode, and the binary64 square root does not cross a binary32), so this test does not show its guard; the guard stays, as the proof is for RN only.
+- `tests/rmode.c` (`-DMATHRI_TEST_ARGS2`) for the rounding-mode guard, and with `-DMATHRI_TEST_DIR` for `mathri_hypotf_cr`: its SPMD versions as the scalar function in each directed mode. `mathri_hypotf_in` gives its RN bits in every mode even without the guard on every sample tried (its error terms are exact in any mode, and the binary64 square root does not cross a binary32), so this test does not show its guard; the guard stays, as the proof is for RN only.
 - The differential test `tests/diff2.c` against `tests/DiffEval2.lean`.
