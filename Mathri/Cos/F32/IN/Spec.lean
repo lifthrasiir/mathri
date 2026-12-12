@@ -14,10 +14,11 @@ open Mathri.Sin Mathri.IR Mathri.F64 Mathri.Exp2 FloatLib.Floats FloatLib.Floats
 
 set_option maxRecDepth 8000
 
-/-- The ends of `cosTinyF` enclose `cos x` below `2^-12`. -/
-theorem cosTiny_encl {x : Binary32} (hx : F32.Fin32 x) (ht : |F32.val x| < 1 / 4096) :
+/-- The ends of `cosTinyF` at `x` enclose `cos t` for `|t| < 2^-12`, `t` zero exactly when `x` is. -/
+theorem cosTiny_encl_at {x : Binary32} (hx : F32.Fin32 x) {t : ℝ} (ht : |t| < 1 / 4096)
+    (h0 : F32.val x = 0 ↔ t = 0) :
     F32.Encl (cosTinyF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).1
-      (cosTinyF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).2.1 (Real.cos (F32.val x)) := by
+      (cosTinyF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).2.1 (Real.cos t) := by
   have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
   obtain ⟨-, -, -, s4⟩ := F32.val_word_sign x hx
   obtain ⟨hof, hov⟩ := Mathri.Sin.of_decodes (w := 0x3f800000) (q := 1) (by decide +kernel)
@@ -26,7 +27,7 @@ theorem cosTiny_encl {x : Binary32} (hx : F32.Fin32 x) (ht : |F32.val x| < 1 / 4
   rw [word_and_abs _ hw]
   by_cases hz : ExecFloat.Binary.toNatBits x % 2 ^ 31 = 0
   · simp only [hz, show (0 : ℕ) < (1#32).toNat from by decide, ite_true, endsW_eq, hone]
-    rw [s4 hz, Real.cos_zero]
+    rw [h0.1 (s4 hz), Real.cos_zero]
     have := F32.encl_self hof
     rwa [hov, Rat.cast_one] at this
   have hz' : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 31 < (1#32).toNat := by
@@ -34,22 +35,23 @@ theorem cosTiny_encl {x : Binary32} (hx : F32.Fin32 x) (ht : |F32.val x| < 1 / 4
   simp only [hz', ite_false, endsW_eq, hone]
   obtain ⟨hpf, hpv⟩ := Mathri.Sin.of_decodes (w := 0x3f7fffff) (q := 1 - 1 / 2 ^ 24)
     (by decide +kernel)
-  have h1 := Real.one_sub_sq_div_two_le_cos (x := F32.val x)
-  have hx2 : F32.val x ^ 2 < 1 / 2 ^ 24 := by
+  have h1 := Real.one_sub_sq_div_two_le_cos (x := t)
+  have hx2 : t ^ 2 < 1 / 2 ^ 24 := by
     rw [← sq_abs]
-    calc |F32.val x| ^ 2 < (1 / 4096) ^ 2 := pow_lt_pow_left₀ ht (abs_nonneg _) (by norm_num)
+    calc |t| ^ 2 < (1 / 4096) ^ 2 := pow_lt_pow_left₀ ht (abs_nonneg _) (by norm_num)
       _ = 1 / 2 ^ 24 := by norm_num
-  have := F32.encl_prev (f := Real.cos (F32.val x)) hof (by rw [hov]; norm_num)
+  have := F32.encl_prev (f := Real.cos t) hof (by rw [hov]; norm_num)
     (by rw [hov]; push_cast; exact Real.cos_le_one _)
     (by rw [word32_lit _ (by norm_num), hpv]; push_cast; linarith)
   rwa [word32_lit _ (by norm_num)] at this
 
-/-- The ends of `cosTinyF` enclose `cos x` strictly below `2^-12`: `[1, 1]` at the zeros, and
-elsewhere `1 - 2^-24 < cos x < 1`. -/
-theorem cosTiny_enclX {x : Binary32} (hx : F32.Fin32 x) (ht : |F32.val x| < 1 / 4096) :
+/-- The ends of `cosTinyF` at `x` enclose `cos t` strictly, as `cosTiny_encl_at`: `[1, 1]` at the
+zeros, and elsewhere `1 - 2^-24 < cos t < 1`. -/
+theorem cosTiny_enclX_at {x : Binary32} (hx : F32.Fin32 x) {t : ℝ} (ht : |t| < 1 / 4096)
+    (h0 : F32.val x = 0 ↔ t = 0) :
     F32.EnclX (cosTinyF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).1
-      (cosTinyF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).2.1 (Real.cos (F32.val x)) := by
-  have hE := cosTiny_encl hx ht
+      (cosTinyF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).2.1 (Real.cos t) := by
+  have hE := cosTiny_encl_at hx ht h0
   have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
   obtain ⟨-, -, s3, s4⟩ := F32.val_word_sign x hx
   obtain ⟨hof, hov⟩ := Mathri.Sin.of_decodes (w := 0x3f800000) (q := 1) (by decide +kernel)
@@ -58,24 +60,36 @@ theorem cosTiny_enclX {x : Binary32} (hx : F32.Fin32 x) (ht : |F32.val x| < 1 / 
   · unfold cosTinyF
     rw [word_and_abs _ hw]
     simp only [hz, show (0 : ℕ) < (1#32).toNat from by decide, ite_true, endsW_eq, hone]
-    rw [s4 hz, Real.cos_zero]
+    rw [h0.1 (s4 hz), Real.cos_zero]
     have := F32.enclX_self hof
     rwa [hov, Rat.cast_one] at this
-  have hx0 := s3 hz
+  have hx0 : t ≠ 0 := fun e => s3 hz (h0.2 e)
   have hpi := Real.pi_gt_three
-  have hax : 0 < |F32.val x| := abs_pos.2 hx0
-  have h1 : Real.cos (F32.val x) < 1 := by
+  have hax : 0 < |t| := abs_pos.2 hx0
+  have h1 : Real.cos t < 1 := by
     rw [← Real.cos_abs, ← Real.cos_zero]
     exact Real.cos_lt_cos_of_nonneg_of_le_pi_div_two le_rfl (by linarith) hax
   have h2 := Real.one_sub_sq_div_two_lt_cos hx0
-  have hx2 : F32.val x ^ 2 < 1 / 2 ^ 24 := by
+  have hx2 : t ^ 2 < 1 / 2 ^ 24 := by
     rw [← sq_abs]
-    calc |F32.val x| ^ 2 < (1 / 4096) ^ 2 := pow_lt_pow_left₀ ht (abs_nonneg _) (by norm_num)
+    calc |t| ^ 2 < (1 / 4096) ^ 2 := pow_lt_pow_left₀ ht (abs_nonneg _) (by norm_num)
       _ = 1 / 2 ^ 24 := by norm_num
   have e24 : (2 : ℝ) ^ (-24 : ℤ) = 1 / 2 ^ 24 := by norm_num
   have h149 : (2 : ℝ) ^ (-149 : ℤ) < 1 / 2 := by norm_num
   refine F32.enclX_pos hE (h149.trans (by linarith only [h2, hx2]))
     fun _ => ne_near_one (.inr ⟨by rw [e24]; linarith only [h2, hx2], h1⟩)
+
+/-- The ends of `cosTinyF` enclose `cos x` below `2^-12`. -/
+theorem cosTiny_encl {x : Binary32} (hx : F32.Fin32 x) (ht : |F32.val x| < 1 / 4096) :
+    F32.Encl (cosTinyF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).1
+      (cosTinyF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).2.1 (Real.cos (F32.val x)) :=
+  cosTiny_encl_at hx ht Iff.rfl
+
+/-- The ends of `cosTinyF` enclose `cos x` strictly below `2^-12`. -/
+theorem cosTiny_enclX {x : Binary32} (hx : F32.Fin32 x) (ht : |F32.val x| < 1 / 4096) :
+    F32.EnclX (cosTinyF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).1
+      (cosTinyF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).2.1 (Real.cos (F32.val x)) :=
+  cosTiny_enclX_at hx ht Iff.rfl
 
 theorem cosfB_le_one (x : ℝ) : Mathri.TMD.cosfB |x| ≤ 1 := by
   unfold Mathri.TMD.cosfB

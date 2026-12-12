@@ -1,7 +1,9 @@
 /-
 The interval shell `trigInShell` against a strict enclosure (`Mathri.F32.EnclX`) of a function `F`,
 given what the family proves about its kernel and its tiny path (`trigInShell_enclX`), and at the
-special inputs (`trigInShell_nan`); and `sinf_in` (`sinInFn_spec`).
+special inputs (`trigInShell_nan`); and `sinf_in` (`sinInFn_spec`). The part past the tiny path,
+`trigTail_enclX`, holds for any program `S` whose ends at `x` come from the kernel (`trigTailF`), with
+its hard cases checked by `inHardOK`: the binary32 `sinpi`, `cospi` and `tanpi` use it too.
 
 * Below `2^-12` the tiny path's ends enclose `F` strictly (the family's own lemma).
 * Elsewhere the kernel's value `v` is within `B` of `F`, `RN(v)` is a finite nonzero binary32, and the
@@ -45,12 +47,16 @@ theorem endsIs_eq {r : Ends32} {l h : ℕ} (e : endsIs r l h = true) :
   simp only [endsIs, Bool.and_eq_true, beq_iff_eq] at e
   rw [← e.1, ← e.2, ExecFloat.Binary.ofNatBits_toNatBits, ExecFloat.Binary.ofNatBits_toNatBits]
 
-/-- The program on the hard cases of both signs: the listed ends, neither of them a zero. -/
+/-- A program `S` on the hard cases of both signs: the listed ends, neither of them a zero. -/
+def inHardOK (odd : Bool) (S : Binary32 → Ends32) (hard : List (ℕ × ℕ × ℕ)) : Bool :=
+  (signHard odd hard).all fun p =>
+    endsIs (S (ExecFloat.Binary.ofNatBits p.1)) p.2.1 p.2.2 &&
+      p.2.1 % 2 ^ 31 != 0 && p.2.2 % 2 ^ 31 != 0
+
+/-- `inHardOK` for `trigInShell`. -/
 def trigInHardOK (odd : Bool) (tiny : BitVec 32 → Ends32) (ker : Binary32 → Binary64)
     (ex : List (BitVec 32 × BitVec 32)) (hard : List (ℕ × ℕ × ℕ)) : Bool :=
-  (signHard odd hard).all fun p =>
-    endsIs (trigInShell odd tiny ker ex (ExecFloat.Binary.ofNatBits p.1)) p.2.1 p.2.2 &&
-      p.2.1 % 2 ^ 31 != 0 && p.2.2 % 2 ^ 31 != 0
+  inHardOK odd (trigInShell odd tiny ker ex) hard
 
 /-- The words of a list of hard cases: keys of positive binary32 numbers, ends binary32 words. -/
 def hardWords (hard : List (ℕ × ℕ × ℕ)) : Bool :=
@@ -169,51 +175,38 @@ theorem val_ne_zero_of_word {n : ℕ} (hn : n < 2 ^ 32) (h0 : n % 2 ^ 31 ≠ 0)
     F32.val (ExecFloat.Binary.ofNatBits n : Binary32) ≠ 0 :=
   (F32.val_word_sign _ hf).2.2.1 (by rw [F32.bits_lt32 n hn]; exact h0)
 
-/-- **The strict enclosure on finite inputs**, from the family's facts: the parity of `F`, the strict
-axiom on positive inputs, the tiny path, and the kernel. -/
-theorem trigInShell_enclX {odd : Bool} {tiny : BitVec 32 → Ends32} {ker : Binary32 → Binary64}
-    {ex : List (BitVec 32 × BitVec 32)} {hard : List (ℕ × ℕ × ℕ)} {F B : ℝ → ℝ}
+/-- **The strict enclosure from the tail** of a program `S` at `x`: `S x` takes the ends from the
+kernel value `v` (`trigTailF`), with the facts on `v` given the strict axiom at `|x|`. -/
+theorem trigTail_enclX {odd : Bool} {S : Binary32 → Ends32} {ex : List (BitVec 32 × BitVec 32)}
+    {hard : List (ℕ × ℕ × ℕ)} {F B : ℝ → ℝ}
     (hF : ∀ t, F (-t) = if odd then -F t else F t) (hB : ∀ t, B (-t) = B t)
-    (hTiny : ∀ x : Binary32, F32.Fin32 x → |F32.val x| < 1 / 4096 →
-      F32.EnclX (tiny (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).1
-        (tiny (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).2.1 (F (F32.val x)))
-    (hMain : ∀ x : Binary32, F32.Fin32 x → 1 / 4096 ≤ |F32.val x| →
-      (∀ y : Binary32, F32.Fin32 y → |F32.val y - F (F32.val x)| ≤ B (F32.val x) →
-        F32.val y = F (F32.val x)) →
-      Fin64 (ker x) ∧ F32.Fin32 (rndF (ker x)) ∧
-        F32.val (rndF (ker x)) = Model.roundAt F32.fmt (val (ker x)) ∧
-        |val (ker x) - F (F32.val x)| ≤ B (F32.val x) ∧ 2 ^ (-150 : ℤ) < |val (ker x)|)
-    (htmd : ∀ x : Binary32, F32.Fin32 x → 1 / 4096 ≤ F32.val x →
-      match hard.lookup (ExecFloat.Binary.toNatBits x) with
+    {x : Binary32} (hx : F32.Fin32 x) {v : Binary64}
+    (hSx : S x = trigTailF odd ex (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))
+      (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32) v)
+    (hT : match hard.lookup (ExecFloat.Binary.toNatBits (ExecFloat.Binary.abs x)) with
       | some (l, h) => F32.Encl (ExecFloat.Binary.ofNatBits l) (ExecFloat.Binary.ofNatBits h)
-          (F (F32.val x)) ∧ (l ≠ h → ∀ z : Binary32, F32.Fin32 z → F32.val z ≠ F (F32.val x))
-      | none => ∀ y : Binary32, F32.Fin32 y → B (F32.val x) < |F32.val y - F (F32.val x)|)
+          (F (F32.val (ExecFloat.Binary.abs x))) ∧
+          (l ≠ h → ∀ z : Binary32, F32.Fin32 z → F32.val z ≠ F (F32.val (ExecFloat.Binary.abs x)))
+      | none => ∀ y : Binary32, F32.Fin32 y →
+          B (F32.val (ExecFloat.Binary.abs x)) < |F32.val y - F (F32.val (ExecFloat.Binary.abs x))|)
+    (hMain : (∀ y : Binary32, F32.Fin32 y → |F32.val y - F (F32.val x)| ≤ B (F32.val x) →
+        F32.val y = F (F32.val x)) →
+      Fin64 v ∧ F32.Fin32 (rndF v) ∧ F32.val (rndF v) = Model.roundAt F32.fmt (val v) ∧
+        |val v - F (F32.val x)| ≤ B (F32.val x) ∧ (val v = 0 ∨ F32.val (rndF v) ≠ 0))
     (hw : hardWords hard = true)
     (hex : ex.all (fun p => (hard.lookup p.1.toNat).isSome) = true)
-    (hhard : trigInHardOK odd tiny ker ex hard = true)
-    (x : Binary32) (hx : F32.Fin32 x) :
-    F32.EnclX (trigInShell odd tiny ker ex x).1 (trigInShell odd tiny ker ex x).2.1
-      (F (F32.val x)) := by
-  have hf := word_lt_fin hx
-  by_cases ht : |F32.val x| < 1 / 4096
-  · have ht' := (tiny_test hx).2 ht
-    unfold trigInShell
-    simp only [hf, ht', ite_true]
-    exact hTiny x hx ht
-  have hlo : 1 / 4096 ≤ |F32.val x| := not_lt.1 ht
-  have ht' : ¬ (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat <
-      (0x39800000#32).toNat := fun h => ht ((tiny_test hx).1 h)
+    (hhard : inHardOK odd S hard = true) :
+    F32.EnclX (S x).1 (S x).2.1 (F (F32.val x)) := by
   set xa := ExecFloat.Binary.abs x with hxa
   have fa : F32.Fin32 xa := F32.abs_fin hx
   have va : F32.val xa = |F32.val x| := F32.val_abs hx
-  have hT := htmd xa fa (by rw [va]; exact hlo)
   have hwx : ExecFloat.Binary.toNatBits x < 2 ^ 32 := (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
   have hax : (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat =
       ExecFloat.Binary.toNatBits xa := by
     rw [word_and_abs _ hwx, F32.toNatBits_abs32 x]
   -- a listed case runs to its ends, two nonzero words
   have hrun : ∀ p ∈ signHard odd hard, ExecFloat.Binary.ofNatBits p.1 = x →
-      trigInShell odd tiny ker ex x = (ExecFloat.Binary.ofNatBits p.2.1, ExecFloat.Binary.ofNatBits p.2.2, ()) ∧
+      S x = (ExecFloat.Binary.ofNatBits p.2.1, ExecFloat.Binary.ofNatBits p.2.2, ()) ∧
         p.2.1 < 2 ^ 32 ∧ p.2.1 % 2 ^ 31 ≠ 0 ∧ p.2.2 < 2 ^ 32 ∧ p.2.2 % 2 ^ 31 ≠ 0 := by
     intro p hp hpx
     have hm := List.all_eq_true.1 hhard p hp
@@ -280,10 +273,9 @@ theorem trigInShell_enclX {odd : Bool} {tiny : BitVec 32 → Ends32} {ker : Bina
     rw [hl] at hT
     rw [va] at hT
     have hS := tmdIn_signed odd hF hB hT
-    obtain ⟨kf, rf, rv, kb, kz⟩ := hMain x hx hlo fun y fy hy => absurd hy (not_le.2 (hS y fy))
-    have hc := F32.tail_enclX kf rf rv (.inr (rv ▸ F32.rn_ne_zero kz)) kb hS
-    unfold trigInShell
-    simp only [hf, ht', ite_true, ite_false]
+    obtain ⟨kf, rf, rv, kb, kz⟩ := hMain fun y fy hy => absurd hy (not_le.2 (hS y fy))
+    have hc := F32.tail_enclX kf rf rv kz kb hS
+    rw [hSx]
     unfold trigTailF
     split_ifs
     · exact hc
@@ -298,6 +290,47 @@ theorem trigInShell_enclX {odd : Bool} {tiny : BitVec 32 → Ends32} {ker : Bina
     unfold trigExF
     simp only [hskip, ↓reduceIte]
     exact hc
+
+
+/-- **The strict enclosure on finite inputs**, from the family's facts: the parity of `F`, the strict
+axiom on positive inputs, the tiny path, and the kernel. -/
+theorem trigInShell_enclX {odd : Bool} {tiny : BitVec 32 → Ends32} {ker : Binary32 → Binary64}
+    {ex : List (BitVec 32 × BitVec 32)} {hard : List (ℕ × ℕ × ℕ)} {F B : ℝ → ℝ}
+    (hF : ∀ t, F (-t) = if odd then -F t else F t) (hB : ∀ t, B (-t) = B t)
+    (hTiny : ∀ x : Binary32, F32.Fin32 x → |F32.val x| < 1 / 4096 →
+      F32.EnclX (tiny (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).1
+        (tiny (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).2.1 (F (F32.val x)))
+    (hMain : ∀ x : Binary32, F32.Fin32 x → 1 / 4096 ≤ |F32.val x| →
+      (∀ y : Binary32, F32.Fin32 y → |F32.val y - F (F32.val x)| ≤ B (F32.val x) →
+        F32.val y = F (F32.val x)) →
+      Fin64 (ker x) ∧ F32.Fin32 (rndF (ker x)) ∧
+        F32.val (rndF (ker x)) = Model.roundAt F32.fmt (val (ker x)) ∧
+        |val (ker x) - F (F32.val x)| ≤ B (F32.val x) ∧ 2 ^ (-150 : ℤ) < |val (ker x)|)
+    (htmd : ∀ x : Binary32, F32.Fin32 x → 1 / 4096 ≤ F32.val x →
+      match hard.lookup (ExecFloat.Binary.toNatBits x) with
+      | some (l, h) => F32.Encl (ExecFloat.Binary.ofNatBits l) (ExecFloat.Binary.ofNatBits h)
+          (F (F32.val x)) ∧ (l ≠ h → ∀ z : Binary32, F32.Fin32 z → F32.val z ≠ F (F32.val x))
+      | none => ∀ y : Binary32, F32.Fin32 y → B (F32.val x) < |F32.val y - F (F32.val x)|)
+    (hw : hardWords hard = true)
+    (hex : ex.all (fun p => (hard.lookup p.1.toNat).isSome) = true)
+    (hhard : trigInHardOK odd tiny ker ex hard = true)
+    (x : Binary32) (hx : F32.Fin32 x) :
+    F32.EnclX (trigInShell odd tiny ker ex x).1 (trigInShell odd tiny ker ex x).2.1
+      (F (F32.val x)) := by
+  have hf := word_lt_fin hx
+  by_cases ht : |F32.val x| < 1 / 4096
+  · have ht' := (tiny_test hx).2 ht
+    unfold trigInShell
+    simp only [hf, ht', ite_true]
+    exact hTiny x hx ht
+  have hlo : 1 / 4096 ≤ |F32.val x| := not_lt.1 ht
+  have ht' : ¬ (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat <
+      (0x39800000#32).toNat := fun h => ht ((tiny_test hx).1 h)
+  have va : F32.val (ExecFloat.Binary.abs x) = |F32.val x| := F32.val_abs hx
+  refine trigTail_enclX hF hB hx (v := ker x) (by unfold trigInShell; simp only [hf, ht', ite_true, ite_false])
+    (htmd _ (F32.abs_fin hx) (by rw [va]; exact hlo)) (fun hp => ?_) hw hex hhard
+  obtain ⟨kf, rf, rv, kb, kz⟩ := hMain x hx hlo hp
+  exact ⟨kf, rf, rv, kb, .inr (rv ▸ F32.rn_ne_zero kz)⟩
 
 /-- NaN and the infinities give `[NaN, NaN]`. -/
 theorem trigInShell_nan (odd : Bool) (tiny : BitVec 32 → Ends32) (ker : Binary32 → Binary64)

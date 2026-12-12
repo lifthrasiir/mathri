@@ -29,7 +29,7 @@ set_option maxRecDepth 100000 in
 theorem hard_ok : trigInHardOK true tanTinyF
     (fun x => tfMainQ W x (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))) ex
     Mathri.TMD.tanfInHard = true := by
-  float_decide [trigInHardOK, signHard, endsIs, trigInShell, trigTailF, trigExF, m63, k46, e2InExF, exWordF, exEnds, exNone, endsW,
+  float_decide [trigInHardOK, inHardOK, signHard, endsIs, trigInShell, trigTailF, trigExF, m63, k46, e2InExF, exWordF, exEnds, exNone, endsW,
     tanTinyF, Mathri.F32.tailF, tfMainQ, tfQ, crKerF, crKF, crRedF, crPHF, crPHW, extF, rndF, cvt64F,
     W, ex, Mathri.TMD.tanfInHard]
 
