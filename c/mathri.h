@@ -579,6 +579,20 @@ MATHRI_GRID64(MATHRI_DECL64, atanh)
 MATHRI_GRID64(MATHRI_DECL64_2, pow)
 #endif
 
+/* pown: for finite binary64 x != 0 and any long long n, mathri_pown_pN(x, n) is within 2^N ulp
+   of x^n, or +-inf where a value within 2^N ulp of x^n is beyond the largest finite binary64, and
+   mathri_pown_cr(x, n) is x^n correctly rounded to nearest-even (+-inf from the overflow
+   threshold up); n = 0, zeros, infinities and NaN follow ISO C Annex F (F.10.4.6). For
+   |n| > 2^53, where no search of the hardest cases exists, mathri_pown_cr may find that it cannot
+   round x^n (|x| near 1): it then reports the call on stderr and exits.
+   mathri_pown_cr runs mathri_pown_cr (Lean: Mathri.Pow.F64.CR.Inst.pown_cr (axiom: Mathri.TMD.pow_tmd)),
+   mathri_pown_p0..p51 run mathri_pown_p0 (Lean: Mathri.Pow.F64.P0.Inst.pown_p0).
+   Only with hardware FMA (MATHRI_FMA).
+   The versions _x2/_x4/_x8 run the same programs lane by lane. */
+#if MATHRI_FMA
+MATHRI_GRID64(MATHRI_DECL64_n, pown)
+#endif
+
 /* powr: for finite binary64 x > 0 and y, mathri_powr_pN(x, y) is within 2^N ulp of x^y =
    e^(y log x), or +inf where a value within 2^N ulp of x^y is beyond the largest finite binary64,
    and mathri_powr_cr(x, y) is x^y correctly rounded to nearest-even (+inf from the overflow
@@ -2118,6 +2132,38 @@ mathri_f64x4 mathri_impl_pow_cr_x4(mathri_f64x4 x, mathri_f64x4 y);
 #ifdef MATHRI_VEC512
 #if MATHRI_FMA
 mathri_f64x8 mathri_impl_pow_cr_x8(mathri_f64x8 x, mathri_f64x8 y);
+#endif
+#endif
+#if MATHRI_FMA
+double mathri_impl_pown_p0(double x, long long n);
+#endif
+#if MATHRI_FMA
+mathri_f64x2 mathri_impl_pown_p0_x2(mathri_f64x2 x, mathri_i64x2 n);
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+mathri_f64x4 mathri_impl_pown_p0_x4(mathri_f64x4 x, mathri_i64x4 n);
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+mathri_f64x8 mathri_impl_pown_p0_x8(mathri_f64x8 x, mathri_i64x8 n);
+#endif
+#endif
+#if MATHRI_FMA
+double mathri_impl_pown_cr(double x, long long n);
+#endif
+#if MATHRI_FMA
+mathri_f64x2 mathri_impl_pown_cr_x2(mathri_f64x2 x, mathri_i64x2 n);
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+mathri_f64x4 mathri_impl_pown_cr_x4(mathri_f64x4 x, mathri_i64x4 n);
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+mathri_f64x8 mathri_impl_pown_cr_x8(mathri_f64x8 x, mathri_i64x8 n);
 #endif
 #endif
 #if MATHRI_FMA

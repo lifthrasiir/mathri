@@ -1,2 +1,4 @@
 mathri_pownf_p0 32 0 any
 mathri_pownf_cr 32 cr any
+mathri_pown_p0 64 0 fma
+mathri_pown_cr 64 cr fma
