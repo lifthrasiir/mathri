@@ -206,6 +206,10 @@ structure Family (Fn : Type) where
   weaken : ∀ {f : Fn} {a b : Acc}, promise f a → a.le b → promise f b
   /-- The promise in words, for the C header: of `mathri_<name>_pN` and `mathri_<name>_cr`. -/
   doc : String
+  /-- For a family whose promise says where a run may fail (binary64 `pown` for `|n| > 2^53`):
+  those inputs, in words. The printer then accepts a program with a `fail` node without
+  `Impl.noFail`. -/
+  mayFail : Option String := none
 
 /-- A program of the family with its promise. -/
 structure Impl {Fn : Type} (F : Family Fn) where

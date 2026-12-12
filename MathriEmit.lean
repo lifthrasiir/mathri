@@ -136,12 +136,14 @@ def progOf {Fn : Type} (F : Family Fn) (work : Bool) (m : Member F) : Except Str
         if w.acc != m.impl.acc then throw s!"{name}: its FMA-free SPMD program promises something else"
         if k.hasFma w.fn then throw s!"{name}: its FMA-free SPMD program has an FMA"
         pure (some (printFn k v.fn, printVec k w.fn, v.theorem_), some w.theorem_)
-  -- a program that can fail carries the proof that no run fails, and so do all its variants,
-  -- which fail alike (the public names call them the same way)
+  -- a program that can fail carries the proof that no run fails (or its family's promise says
+  -- where a run may fail, `Family.mayFail`), and so do all its variants, which fail alike (the public
+  -- names call them the same way)
   let fails := k.hasFail m.impl.fn
   for i in [some m.impl, m.nofma, m.spmd, m.nofmaSpmd].filterMap id do
     if k.hasFail i.fn != fails then throw s!"{name}: its variants differ in whether they can fail"
-    if fails && i.noFail.isNone then throw s!"{name}: can fail, without the proof that no run fails"
+    if fails && i.noFail.isNone && F.mayFail.isNone then
+      throw s!"{name}: can fail, without the proof that no run fails"
   -- the SPMD versions' program: the member's own, or one with the same name, promise and FMA
   let (vfn, vtheorem) ← match m.spmd with
     | none => pure (m.impl.fn, none)
