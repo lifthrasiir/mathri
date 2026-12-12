@@ -424,7 +424,13 @@ def inFams : List InFam :=
 /-- The families whose `mathri_<func>_cr` takes the directed rounding modes from a strict interval
 version (`Mathri.Dir32`), in the order of the C. -/
 def dirs32 : List Dir32 :=
-  [⟨"exp2f", .mk fun x => 2 ^ x, fun _ => True, Exp2.exp2fIn,
+  [⟨"sinf", .mk Real.sin, fun _ => True, Sin.sinfIn, Sin.ofSinfIn Sin.F32.IN.Gen.certified,
+     fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
+   ⟨"cosf", .mk Real.cos, fun _ => True, Cos.cosfIn, Cos.ofCosfIn Cos.F32.IN.Gen.certified,
+     fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
+   ⟨"tanf", .mk Real.tan, fun _ => True, Tan.tanfIn, Tan.ofTanfIn Tan.F32.IN.Gen.certified,
+     fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
+   ⟨"exp2f", .mk fun x => 2 ^ x, fun _ => True, Exp2.exp2fIn,
      Exp2.ofExp2fIn Exp2.F32.IN.Gen.certified, fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
    ⟨"expf", .mk Real.exp, fun _ => True, Exp.expfIn, Exp.ofExpfIn Exp.F32.IN.Gen.certified,
      fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
