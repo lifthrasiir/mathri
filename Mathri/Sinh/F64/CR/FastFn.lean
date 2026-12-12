@@ -1,6 +1,7 @@
 /-
 The fast paths of the correctly rounded binary64 `cosh`: those of `p0` (`Mathri.Sinh.chMidF`,
-`chBigF`) kept as a pair `(h, l)`, then Ziv's test (`Mathri.Sinh.ch_ziv`) with `e = h·2^-56`:
+`chBigF`) kept as a pair `(h, l)`, then Ziv's test (`Mathri.Sinh.ch_zivG`) with `e = h·2^-62` on the
+middle path and `e = h·2^-61` on the big path (`chZivWF`):
 
     lb = h + (l - e);  ub = h + (l + e)
     lb = ub  → lb (middle path), or lb·2^(2·ie - 1) by the word (big path)
@@ -24,6 +25,16 @@ def chZivF (fin : Binary64 → Binary64) (acc : BitVec 64 → Binary64) (w : Bit
   if 0 < (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits lb) ^^^
       BitVec.ofNat 64 (ExecFloat.Binary.toNatBits ub)).toNat then acc w else fin lb
 
+/-- Ziv's test on `(h, l)` with `e = h·d64 wE`: `lb` when `lb = ub`, else the accurate path on `w`.
+`chZivF` is the test with `wE56`, of `sinh` and `tanh`. -/
+def chZivWF (wE : Nat) (fin : Binary64 → Binary64) (acc : BitVec 64 → Binary64) (w : BitVec 64)
+    (h l : Binary64) : Binary64 :=
+  let e := h * d64 wE
+  let lb := h + (l - e)
+  let ub := h + (l + e)
+  if 0 < (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits lb) ^^^
+      BitVec.ofNat 64 (ExecFloat.Binary.toNatBits ub)).toNat then acc w else fin lb
+
 /-- The middle path, `a < 26`. -/
 def chMidCRF (E : E64eWords) (acc : BitVec 64 → Binary64) (a : Binary64) : Binary64 :=
   let rp := efKer64 E a
@@ -33,7 +44,7 @@ def chMidCRF (E : E64eWords) (acc : BitVec 64 → Binary64) (a : Binary64) : Bin
   let P := rp.1 * qp
   let N := rn.1 * qn
   let s := P + N
-  chZivF id acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits a)) s
+  chZivWF wE62 id acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits a)) s
     (chErr P N s + (rp.2.1 * qp + rn.2.1 * qn))
 
 /-- The scaling of the big path by the word `K = ie·2^52`. -/
@@ -47,7 +58,7 @@ def chBigCRF (E : E64eWords) (acc : BitVec 64 → Binary64) (a : Binary64) : Bin
   let hi := r.1 * r.1
   let lo := ExecFloat.Binary.fma r.1 r.1 (-hi)
   let m := r.2.1 * (r.1 + r.1 + r.2.1)
-  chZivF (chScaleK ((r.2.2 >>> 12) <<< 52)) acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits a))
+  chZivWF wE61 (chScaleK ((r.2.2 >>> 12) <<< 52)) acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits a))
     hi (lo + m)
 
 /-- The middle path around any kernel: `chMidCRF E` is `chMidCRK (efKer64 E)`. -/
@@ -59,7 +70,7 @@ def chMidCRK (ker : Ker64) (acc : BitVec 64 → Binary64) (a : Binary64) : Binar
   let P := rp.1 * qp
   let N := rn.1 * qn
   let s := P + N
-  chZivF id acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits a)) s
+  chZivWF wE62 id acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits a)) s
     (chErr P N s + (rp.2.1 * qp + rn.2.1 * qn))
 
 /-- The big path around any kernel and any `sq t = t² - RN(t²)`: `chBigCRF E` is
@@ -70,7 +81,7 @@ def chBigCRK (ker : Ker64) (sq : Binary64 → Binary64) (acc : BitVec 64 → Bin
   let hi := r.1 * r.1
   let lo := sq r.1
   let m := r.2.1 * (r.1 + r.1 + r.2.1)
-  chZivF (chScaleK ((r.2.2 >>> 12) <<< 52)) acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits a))
+  chZivWF wE61 (chScaleK ((r.2.2 >>> 12) <<< 52)) acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits a))
     hi (lo + m)
 
 theorem chMidCRF_eq (E : E64eWords) : chMidCRF E = chMidCRK (efKer64 E) := rfl
@@ -104,7 +115,7 @@ def chMidCRIR (E : E64eWords) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) {
   -- [l, e, s, N, P, qn, qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
   (.let_ (.add64 (.var .zero) (.add64 (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))) (.var (.succ (.succ (.succ (.succ (.succ .zero))))))) (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))) (.var (.succ (.succ (.succ (.succ .zero))))))))
   -- [ee, l, e, s, …]
-  (.let_ (.mul64 (.var (.succ (.succ .zero))) (.f64 wE56))
+  (.let_ (.mul64 (.var (.succ (.succ .zero))) (.f64 wE62))
   -- [lb, ee, l, e, s, …]
   (.let_ (.add64 (.var (.succ (.succ (.succ .zero)))) (.sub64 (.var (.succ .zero)) (.var .zero)))
   -- [ub, lb, ee, l, e, s, N, P, qn, qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
@@ -132,7 +143,7 @@ def chBigCRIR (E : E64eWords) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) {
   -- [t, K, m, lo, hi, sb, fl, th, h, a, …]
   (.let_ (.add64 (.var (.succ (.succ .zero))) (.var (.succ .zero)))
   -- [ee, t, K, m, lo, hi, …]
-  (.let_ (.mul64 (.var (.succ (.succ (.succ (.succ .zero))))) (.f64 wE56))
+  (.let_ (.mul64 (.var (.succ (.succ (.succ (.succ .zero))))) (.f64 wE61))
   -- [lb, ee, t, K, m, lo, hi, …]
   (.let_ (.add64 (.var (.succ (.succ (.succ (.succ (.succ .zero)))))) (.sub64 (.var (.succ .zero)) (.var .zero)))
   -- [ub, lb, ee, t, K, m, lo, hi, sb, fl, th, h, a, …]
@@ -149,7 +160,7 @@ theorem chMidCRIR_eval (E : E64eWords) {acc : (Γ : List Ty) → Exp (.u64 :: Γ
   have hk := efKer64IR_Eval E
   unfold Ker64IR.Eval at hk
   unfold AccIR at hacc
-  simp only [chMidCRIR, chMidCRF, chZivF, scaleIR, Exp.evalP, hk, hacc, Env.pushT, List.reverseAux,
+  simp only [chMidCRIR, chMidCRF, chZivWF, scaleIR, Exp.evalP, hk, hacc, Env.pushT, List.reverseAux,
     Env.get, decide_eq_true_eq]
   rfl
 
@@ -160,7 +171,7 @@ theorem chBigCRIR_eval (E : E64eWords) {acc : (Γ : List Ty) → Exp (.u64 :: Γ
   have hk := efKer64IR_Eval E
   unfold Ker64IR.Eval at hk
   unfold AccIR at hacc
-  simp only [chBigCRIR, chBigCRF, chZivF, chScaleK, Exp.evalP, hk, hacc, Env.pushT, List.reverseAux,
+  simp only [chBigCRIR, chBigCRF, chZivWF, chScaleK, Exp.evalP, hk, hacc, Env.pushT, List.reverseAux,
     Env.get, decide_eq_true_eq]
   rfl
 

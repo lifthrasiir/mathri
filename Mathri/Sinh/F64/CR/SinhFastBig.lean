@@ -1,8 +1,9 @@
 /-
 The big fast path of the correctly rounded binary64 `sinh`, which is `cosh`'s
-(`Mathri.Sinh.chBigCRF`): its pair `(hi, t)` is within `2^-58` of `T²` (`Mathri.Sinh.chSq_real`),
-and `T²` within `2^-74` above `T' = c/2^(2·ie - 1)`, `c = 2^X/2 - 2^-X/2`, with `|t| ≤ 2^-6·T²`
-(`chSq_t`); Ziv's test (`Mathri.Sinh.shCR_ziv`) passes only on `RN(T')`, and the word scales it to
+(`Mathri.Sinh.chBigCRF`): its pair `(hi, t)` is within `0.85·2^-61` of `T²`, with
+`|t| ≤ (2^-11 + 2^-18)·T²` (`Mathri.Sinh.chSq_real61`), and `T²` within `2^-74` above
+`T' = c/2^(2·ie - 1)`, `c = 2^X/2 - 2^-X/2`; Ziv's test with the width `2^-61`
+(`Mathri.Sinh.ch_zivG`) passes only on `RN(T')`, and the word scales it to
 `RN(c)` (`shCR_scaleRN`: `chScaleRN` from `T' ≥ 1/32`, since `T'` may lie just below `1/4`)
 (`shBigCR_spec`).
 -/
@@ -71,7 +72,7 @@ theorem shBigCRK_spec {ker : Ker64} {sq : Binary64 → Binary64} (hsq : SqGood s
     chBigCRK ker sq acc a = acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits a)) ∨
       (Fin64 (chBigCRK ker sq acc a) ∧
         val (chBigCRK ker sq acc a) = Model.roundAt fmt ((2 : ℝ) ^ X / 2 - (2 : ℝ) ^ (-X) / 2)) := by
-  unfold chBigCRK chZivF chScaleK
+  unfold chBigCRK chZivWF chScaleK
   simp only
   generalize ker (a * d64 wHalf64) = r at hp ⊢
   split_ifs with hb
@@ -101,10 +102,8 @@ theorem shBigCRK_spec {ker : Ker64} {sq : Binary64 → Binary64} (hsq : SqGood s
   obtain ⟨fw, ew, aw⟩ := rn_add fd ffl ad afl (by norm_num)
   obtain ⟨fm, em, am⟩ := rn_mul ffl fw afl aw (by norm_num)
   obtain ⟨ft, et, -⟩ := rn_add flo fm alo am (by norm_num)
-  have hz := chSq_real hT1 (by linarith only [hT2]) herr hfl vlo ehi' (weaken_η ed) (weaken_η ew)
-    (weaken_η em) (weaken_η et)
-  have hzt := chSq_t hT1 (by linarith only [hT2]) herr hfl vlo ehi' (weaken_η ed) (weaken_η ew)
-    (weaken_η em) (weaken_η et)
+  obtain ⟨hz, hzt⟩ := chSq_real61 hT1 (by linarith only [hT2]) herr hfl vlo ehi' (weaken_η ed)
+    (weaken_η ew) (weaken_η em) (weaken_η et)
   rw [hsb, chWord]
   have hQ := two_zpow_pos (2 * ie)
   have hD0 := Mathri.Real.two_rpow_pos (-X)
@@ -127,13 +126,15 @@ theorem shBigCRK_spec {ker : Ker64} {sq : Binary64 → Binary64} (hsq : SqGood s
   have hT16 : T ^ 2 ≤ 4 := by nlinarith only [hT1, hT2]
   set T' := c / 2 ^ (2 * ie - 1) with hT'd
   have hy : |val (r.1 * r.1) + val (sq r.1 +
-      r.2.1 * (r.1 + r.1 + r.2.1)) - T'| ≤ T ^ 2 / 2 ^ 58 + T ^ 2 / 2 ^ 74 := by
+      r.2.1 * (r.1 + r.1 + r.2.1)) - T'| ≤ T ^ 2 * (17 / 20) / 2 ^ 61 + T ^ 2 / 2 ^ 74 := by
     rw [hT']
     have := abs_le.1 hz
     rw [abs_le]; constructor <;> linarith only [this.1, this.2, htail, htail0]
-  obtain ⟨fE, vE⟩ := wE56_spec
-  obtain ⟨flb, vlb⟩ := shCR_ziv fhi ft fE vE hy
+  obtain ⟨fE, vE⟩ := wE61_spec
+  obtain ⟨flb, vlb⟩ := ch_zivG fhi ft fE vE (by norm_num) (by norm_num) hy
     (by rw [hT']; linarith only [htail, hT4]) (by rw [hT']; linarith only [hzt, htail, hT4])
+    (by rw [hT']; linarith only [hzt, htail, hT4, abs_nonneg (val (sq r.1 +
+      r.2.1 * (r.1 + r.1 + r.2.1)))])
     (by rw [hT']; linarith only [htail, hT4]) (by rw [hT']; linarith only [htail0, hT16])
     (by rw [eq_of_xor hb])
   exact shCR_scaleRN flb vlb (by rw [hT']; linarith only [htail, hT4]) (by omega) hcT (hc1.trans (by norm_num))

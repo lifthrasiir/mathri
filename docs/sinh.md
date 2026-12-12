@@ -98,7 +98,7 @@ The exp path runs the kernel at `-2a = -(a + a)` (exact): `(th, fl, sb)`, `th + 
 
 `mathri_cosh_cr` (`Mathri.Sinh.F64.CR.Inst`) runs `p0`'s shell with one more branch, `|x| < 2^-26` giving `1` (`roundAt_cosh_tiny`), and on `a = |x|` a fast path, Ziv's test, and on failure an accurate path on integers (`Mathri/Sinh/F64/CR/`).
 
-The fast paths are `p0`'s middle and big paths with their last addition left out, a pair `(h, l)` within `2^-59·cosh a` (middle, `chMidCR_spec`) or `(2^-58 + 2^-74)·cosh a` (big, `chBigCR_spec`, the word scaling `chScaleRN`). Ziv's test is `exp2`'s with a wider margin (`ch_ziv` in `Ziv.lean`): `e = RN(h·2^-56)`, and when the words of `RN(h + RN(l - e))` and `RN(h + RN(l + e))` agree they are `RN(cosh a)`.
+The fast paths are `p0`'s middle and big paths with their last addition left out, a pair `(h, l)` within `3·2^-64·cosh a` with `|l| ≤ (2^-12 + 2^-20)·cosh a` (middle, `chMid_real62`, `chMidCR_spec`), or within `(0.85·2^-61 + 2^-74)·cosh a` with `|l| ≤ (2^-11 + 2^-18)·cosh a` (big, `chSq_real61`, `chBigCR_spec`, the word scaling `chScaleRN`). Ziv's test is `exp2`'s with the width `κ = 2^-62` (middle) or `2^-61` (big) (`ch_zivG` in `Ziv.lean`): `e = RN(h·κ)`, and when the words of `RN(h + RN(l - e))` and `RN(h + RN(l + e))` agree they are `RN(cosh a)`, as long as the error, plus `2^-53·|l|` for the roundings of `l ± e`, stays below `(1 - 2^-9)·κ·cosh a`. The accurate path then runs on about 0.25% of `|x| ≤ π/2` and 0.56% of `[26, 700]`, against 14–19% with the earlier `2^-56`.
 
 The accurate path (`Acc.lean`, the straight-line word program `LinAcc.lean`, the cold C function `cosh_accurate`) runs `exp`'s integer reduction on `a` and on `-a`, `Y± ≈ (±a/log 2 + 2048)·2^128` from below (`ae64Red_spec_abs`), and `exp2`'s integer kernel on both, `N± = 2^128 + R± ≈ 2^(±X - ie±)·2^128`. With `d = ie⁺ - ie⁻`,
 
@@ -110,7 +110,7 @@ and `exp2`'s output rounds `2^128 + T` (halved when it reaches `2^129`) straight
 
 ### `sinh`: correct rounding
 
-`mathri_sinh_cr` (`Mathri.Sinh.F64.CR.Inst`, the files `Mathri/Sinh/F64/CR/Sinh*.lean`) returns `x` below `2^-26` (`roundAt_sinh_tiny`) and otherwise runs `p0`'s paths with their last addition left out and Ziv's test (`shCR_ziv`, `e = RN(h·2^-56)`): the polynomial now below `1/16` (`shPolyCR_spec`), the difference of the two `exp` kernels below `26` (`shMidCR_spec`) and `cosh`'s big path up to the overflow word (`shBigCR_spec`). The shell takes the three paths' specifications (`sinhCRG_spec`).
+`mathri_sinh_cr` (`Mathri.Sinh.F64.CR.Inst`, the files `Mathri/Sinh/F64/CR/Sinh*.lean`) returns `x` below `2^-26` (`roundAt_sinh_tiny`) and otherwise runs `p0`'s paths with their last addition left out and Ziv's test (`shCR_ziv`, `e = RN(h·2^-56)`): the polynomial now below `1/16` (`shPolyCR_spec`), the difference of the two `exp` kernels below `26` (`shMidCR_spec`) and `cosh`'s big path, with its width `2^-61` and `ch_zivG`, up to the overflow word (`shBigCR_spec`). The shell takes the three paths' specifications (`sinhCRG_spec`).
 
 On failure it runs one of two accurate paths on integers, both cold C functions:
 
