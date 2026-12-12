@@ -1,0 +1,90 @@
+# `mathri_pow_*`, `mathri_powr_*`: binary64 powers
+
+`pow(x, y)` and `powr(x, y)` of C23 (F.10.4.5, F.10.4.7). `mathri_pow_cr` is correctly rounded; `mathri_pow_p0` and `mathri_powr_p0` are within an ulp. There is no correctly rounded binary64 `powr` yet, so `mathri_powr_p0` is proved (`Mathri.Pow.F64.P0.Inst.powr_p0`) but not printed: every family exports a `_cr`. There is no binary64 `pown` yet.
+
+## What is proved
+
+`Mathri/Pow/Spec.lean`, as for binary32 ([`powf.md`](powf.md)). The real value is `powR x y`: `|x|^y`, negated for `x < 0` and `y` an odd integer. On its domain, `mathri_pow_cr` returns `RN(powR x y)`, or `±∞` from the overflow threshold up (`RN64`, `PowSpec64CR`), and `mathri_pow_p0` and `mathri_powr_p0` are within an ulp of `powR x y` (`Close64` at `p = 0`, `PowSpec64` and `PowrSpec64`), or return `±∞` where a value within an ulp lies beyond the largest finite binary64. The domain is:
+
+* `pow`: finite `x ≠ 0` and `y`, with `x > 0` or `y` an integer (`PowDom64`);
+* `powr`: finite `x > 0` and `y` (`PowrDom64`).
+
+Every other input gets the value Annex F gives (`PowEnds64`, `PowrEnds64`), and the flags are checked by `tests/flags_sample.c`.
+
+## Program
+
+`Mathri/Pow/F64/Fn.lean`. The core, `pdMag`, takes the word `ax` of `|x|` (finite, nonzero) and `y`:
+
+    (h, l) = log2 a               the kernel of log2_cr (Mathri.Log2.l64Ker), 37·2^-69 relatively;
+                                  subnormal a scaled by 2^52 first
+    hn = h + l, ln = (h - hn) + l exact renormalization (pd_renorm)
+    th = y·hn
+    tl = fma(y, hn, -th) + y·ln   th + tl ≈ y·log2 a (pd_t)
+    th ≥ 1024 + 2^-41             → +∞, raising overflow
+    th ≤ -1075                    → +0, raising underflow
+    (th', fl, sb) = the kernel of exp2 on th (Mathri.Exp2.e64Ker)
+    fl' = fma(th' + fl, tl·C1, fl)        first order in tl (pdFl, C1 ≈ ln 2)
+    Y = RN(th' + fl') ∈ [1/2, 2); W = word(Y) + ie·2^52 (from sb), the word of Y·2^ie
+    th < -1020   → (W + 64·2^52)·2^-64    (raising underflow if subnormal)
+    th < 1022    → W
+    otherwise    → (W - 2^52)·2           (may overflow)
+
+The errors (`Err.lean`, `Core.lean`: `pd_comp`) add up to less than `7·2^-57` relatively, below half an ulp, so `Y` is within an ulp of `2^(y·log2 a - ie)` and the result within an ulp of `a^y` (`pdMag_spec`, for `|y| ≤ 2^64`). The main path of `exp2` (`Mathri.Exp2.F64`, `p0_normal`, `p0_sub`) takes that error as a parameter. From `|y| = 2^64` on, `a^y` is `1` (`a = 1`) or beyond `2^±2048` (`pd_big` in `Big.lean`: a binary64 `a ≠ 1` has `|log2 a| > 2^-53`), and the core's word (`pdMagW`) returns `1`, `+∞` or `+0` directly. That word is masked with `0x7fff…`: one AND in the C, where a proof that the core's result has no sign bit would need one per branch.
+
+The shells (`Shell.lean`, `ShellR.lean`, `Word.lean`) are those of `powf` and `powrf` on binary64 words: special values, the sign, and whether `y` is an integer and odd, from its word. `pow_p0` and `powr_p0` (`P0/Spec.lean`) prove the promise with no axiom, and `P0/Inst.lean` certifies `mathri_pow_p0` and `mathri_powr_p0` with the tables and coefficients of the binary64 `log2` and `exp2`.
+
+## Correct rounding
+
+`mathri_pow_cr` (`Mathri/Pow/F64/CR/`, axiom `Mathri.TMD.pow_tmd`) runs the shell of `pow_p0` around another core (`Fn.lean`):
+
+    |y| ≥ 2^64                → as p0 (+∞, +0 or 1, exactly)
+    |y| < 2^-70               → 1
+    th, tl as p0's
+    th ≥ 1025                 → +∞
+    th ≤ -1076                → +0
+    -1021 < th < 1023         → the fast path: its word when Ziv's test passes
+    otherwise                 → pow_accurate(W, wy, ax, y)
+
+The fast path (`Fast.lean`, `Ziv.lean`) is `p0`'s core up to `th' + fl'`, rounded twice, as `RN(th' + RN(fl' ∓ RN(th'·E)))`, with a width `E = RN(|th|·2^-63 + 2^-62)` that grows with `|th|`, since the exponent's error is relative to it. When the two agree, they are `RN(2^(y·log2 a - ie))` (`pc_ziv`), and the word plus `ie·2^52` is `RN(a^y)` (`pcFast_spec`).
+
+### The accurate path
+
+`pow_accurate` is cold. It runs the straight-line word program `pow_accurate_word` (`LinAcc.lean`, `LinLog.lean`, `LinT.lean`, `LinExp.lean`, `LinOut.lean`), modelled on naturals in `Acc.lean`:
+
+1. `log2`: the reduction of the binary64 `log2` (`Mathri.Log2.l64AccRed`) on the word `W` of `x` (scaled by `2^52` if subnormal), then a Horner scheme of 34 terms in fixed point `2^320`, give `S1`, `S2` with `(S1 - S2)/2^320 ≈ log2 x` (`paLog_err`).
+2. `T = ⌊Y·|S1 - S2|/2^(1139 - e)⌋ ≈ |y·log2 x|·2^256`, with `Y` the significand of `y` and `e` its exponent field; `Toff = 2048·2^256 ± T` is within 3 units of `(2048 + y·log2 x)·2^256` (`paToff_err`).
+3. `exp2` in fixed point `2^256`: two tables of `2^(i/64)` and `2^(i/4096)` and a polynomial of degree 17 give `N = 2^256 + R` within 19 units below `2^f·2^256`, `f` the fraction of `Toff/2^256` (`paExp_spec`).
+4. The output (`paOut`, `AccOut.lean`): `N` is rounded at bit `203 + a` (`a` the subnormal shift) from both ends of `N ± 64`. When the two agree, or the upper is even, that is `RN(x^y)` (`paOut_spec`); otherwise the word program returns `paUnd`.
+
+`paAcc_spec` (`AccSpec.lean`) puts the steps together, for finite `x > 0` and `y` with `953 ≤ be(y) ≤ 1086` and `|y·log2 x| ≤ 1100`, the inputs that reach it. The data (`AccData.lean`) are checked by `decide` (`PAccOK`, `paLinOK`).
+
+### The exact path
+
+On `paUnd`, `pow_accurate` runs `pow_exact` (`Exact.lean`), which decides `x^y` when it is a midpoint of binary64, by integer arithmetic, and fails (`Mathri.IR.Exp.fail`) otherwise. With `x = mx·2^(ex-1075)` and `|y| = my·2^(ey-1075)` stripped of trailing zeros:
+
+* `mx = 1`: `x^y = 2^((ex-1075)·y)` is a midpoint only at `2^-1075`, which rounds to `+0` (as `0.25^537.5`);
+* otherwise `y = n/2^k` with `n ≤ 34`, `k ≤ 5`: `r`, the `2^k`-th root of `mx` (`k` integer square roots, each checked by squaring), and `m = r^n < 2^54`, give `x^y = m·2^(eb-1075)`, a midpoint when `m` is odd and `eb = 0` or `2^53 < m`.
+
+Where it does not fail, its word is `RN(x^y)` with no axiom (`px_sound`, `ExactSound.lean`). It takes every midpoint (`px_mid`, `Mid.lean`): `x^y = M·2^f` with `M` odd gives, by unique factorization, `mx = r^(2^k)`, `M = r^N` and `d·N = f·2^k` for `y > 0`, and `mx = M = 1` for `y < 0` (`MidReal.lean`). Then `r ≥ 3` bounds `k` and `n`, and the checks pass (`MidWord.lean`).
+
+### The axiom
+
+Where `pow_accurate_word` returns `paUnd`, `x^y` lies within `2^-248·x^y` of a midpoint (`paAcc_und`, `Und.lean`). `pow_tmd` (`CR/TMD.lean`) states that on the inputs of the accurate path, no midpoint lies that close to `x^y` unless `x^y` is that midpoint, which the exact path takes. So no run fails (`powCR_noFail`, `NoFail.lean`).
+
+No search covers every pair of binary64. The axiom rests on the published searches for hard cases of `pow` (Lauter and Lefèvre, 2009; the searches behind CORE-MATH's `pow`), listed in CORE-MATH's `pow.wc`: `tools/tmd_pow64.c` checks its 1,003,594 pairs with `|x|` and both signs of `y`. Of the 806,296 inputs in the domain, 10,722 are exact midpoints; the closest of the others is `pow(0x1.234687b59d4f7p-782, 0x1.101a6c819d38dp-60)`, at `2^-171.79·x^y`, 76 bits from the axiom's bound.
+
+The theorems split as for `atan2_cr`: `powCR_exact` (`Spec.lean`): a run that does not fail returns `RN(x^y)`, with no axiom; `powCR_noFail`: no run fails, by the axiom; `CertifiedPowCR` in `Inst.lean` holds both. A run that met an input against the axiom would stop in `mathri_fail`, never return a wrong result.
+
+## Tests and timings
+
+`tests/random_pow64.c` (`-DPOWR` for `powr`) checks a program against MPFR on random and aimed pairs: `x < 0` with integer `y`, `x` near 1 with huge `y`, exact results, subnormal and overflowing results, and special words.
+
+`mathri_pow_cr` returned `RN(x^y)` bit for bit on each of 10,455,408 pairs (`tools/check_c64.py`), and on the 1,003,594 pairs of CORE-MATH's `pow.wc` with `x`, `-x` and `-y` (`./random_pow64 N pow.wc`), with no run failing; `mathri_pow_p0` stayed within an ulp on the same pairs. Both pass the SPMD, rounding-mode and flag tests.
+
+Apple M4, `0 < x ≤ π/2`, `|y| ≤ 4`, latency / throughput in ns (`tests/bench_table.c pow`):
+
+| | scalar | `_x2` | `_x4` | `_x8` |
+|-|-|-|-|-|
+| `mathri_pow_cr` | 35.3 / 14.4 | 48.7 / 15.1 | 71.9 / 14.6 | 104.9 / 12.9 |
+| `mathri_pow_p0` | 30.5 / 9.9 | 41.0 / 10.6 | 53.0 / 9.9 | 69.9 / 8.4 |
+| system `pow` | 20.8 / 7.0 | | | |

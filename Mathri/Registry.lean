@@ -92,6 +92,8 @@ import Mathri.Atan2.Promise
 import Mathri.Atan2.F32.Inst
 import Mathri.Pow.Promise
 import Mathri.Pow.F32.Inst
+import Mathri.Pow.F64.P0.Inst
+import Mathri.Pow.F64.CR.Inst
 import Mathri.Hypot.F32.CR.Gen
 import Mathri.Hypot.F32.IN.Gen
 import Mathri.Exp.F32.IN.Gen
@@ -373,6 +375,10 @@ def atan2 : Fam where
   ladder := [memN Atan2.ofAtan2 Atan2.F64.P0.Inst.atan2_p0 Atan2.F64.P0.Inst.atan2_p0NoFma,
     memN Atan2.ofAtan2CR Atan2.F64.CR.Inst.atan2_cr Atan2.F64.CR.Inst.atan2_crNoFma]
 
+def pow : Fam where
+  F := Pow.pow
+  ladder := [sole Pow.ofPow Pow.F64.P0.Inst.pow_p0, sole Pow.ofPowCR Pow.F64.CR.Inst.pow_cr]
+
 def sinh : Fam where
   F := Sinh.sinh
   ladder := [mem Sinh.ofSinh NoFma.forSinhP0 Sinh.F64.Inst.sinh_p0, mem Sinh.ofSinhCR NoFma.forSinhCR Sinh.F64.CR.Inst.sinh_cr]
@@ -405,7 +411,7 @@ def fams : List Fam :=
   [sinf, cosf, tanf, sinpif, cospif, tanpif, exp2f, expf, log2f, logf, hypotf, atanf, asinf, acosf,
    atan2f, sinhf, coshf, tanhf, asinhf, acoshf, atanhf, powf, pownf, powrf,
    sin, cos, tan, sinpi, cospi, tanpi, exp2, exp, log2, log, hypot, atan, asin, acos,
-   atan2, sinh, cosh, tanh, asinh, acosh, atanh]
+   atan2, sinh, cosh, tanh, asinh, acosh, atanh, pow]
 
 /-- An interval version and its program (`mathri_<func>_in`). -/
 structure InFam where

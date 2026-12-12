@@ -157,9 +157,14 @@ def pow : Family IR.Fn2D where
   weaken := powPromise_weaken
   doc := "for finite binary64 x != 0 and y with x > 0 or y an integer, mathri_pow_pN(x, y) is
    within 2^N ulp of x^y, or +-inf where a value within 2^N ulp of x^y is beyond the largest finite
-   binary64; zeros, infinities, NaN and x < 0 with y not an integer follow ISO C Annex F."
+   binary64, and mathri_pow_cr(x, y) is x^y correctly rounded to nearest-even (+-inf from the
+   overflow threshold up); zeros, infinities, NaN and x < 0 with y not an integer follow ISO C
+   Annex F."
 
 def ofPow (c : CertifiedPow) : Impl pow := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
+
+def ofPowCR (c : CertifiedPowCR) : Impl pow :=
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.pow_tmd", c.sound, some ⟨c.noFail⟩⟩
 
 /-- The promise of `mathri_powr_<acc>`. -/
 def powrPromise (f : IR.Fn2D) : Acc → Prop

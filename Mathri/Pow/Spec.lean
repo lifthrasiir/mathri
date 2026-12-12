@@ -310,6 +310,16 @@ structure CertifiedPow where
   theorem_ : String
   sound : PowSpec64 fn.run p
 
+/-- A correctly rounded binary64 `pow`. It can fail (`Mathri.IR.Exp.fail`): `sound` and `noFail`
+rest on a TMD axiom; `exact`, that a run that does not fail is correctly rounded, on none. -/
+structure CertifiedPowCR where
+  fn : Mathri.IR.Fn2D
+  theorem_ : String
+  sound : PowSpec64CR fn.run
+  noFail : ∀ x y, fn.fails x y = false
+  exact : ∀ x y, fn.fails x y = false → PowDom64 x y →
+    RN64 (fn.run x y) (powR (F64.val x) (F64.val y))
+
 /-- A binary64 `powr` with its `PowrSpec64`. -/
 structure CertifiedPowr where
   fn : Mathri.IR.Fn2D

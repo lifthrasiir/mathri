@@ -570,6 +570,7 @@ import Mathri.Pow.F64.CR.ExactSpec
 import Mathri.Pow.F64.CR.Fast
 import Mathri.Pow.F64.CR.Fn
 import Mathri.Pow.F64.CR.FnEval
+import Mathri.Pow.F64.CR.Inst
 import Mathri.Pow.F64.CR.LinAcc
 import Mathri.Pow.F64.CR.LinExp
 import Mathri.Pow.F64.CR.LinLog
