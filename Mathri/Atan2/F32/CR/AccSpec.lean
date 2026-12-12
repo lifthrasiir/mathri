@@ -121,21 +121,17 @@ theorem atan_half {Q : ℝ} (h0 : 0 ≤ Q) (h1 : Q ≤ 1) : Q / 2 ≤ arctan Q :
     div_le_div_of_nonneg_left h0 (by positivity) (by nlinarith only [h0, h1])
   linarith only [this, h]
 
-/-- **The accurate path of `atan2f`**, on the words of `0 < a ≤ b` with `Q = a/b ≥ 2^-61` (and
-`Q ≥ 2^-27` for `x > 0`, `|y| ≤ |x|`): `A2Pre` holds, and the word is that of `RN(G)` under the
-bound `2^-k` of the table-maker's dilemma. -/
-theorem a2fAcc_spec {D : ArcAccData} (hD : ArcAccInst D) {a b : Binary64} (haf : Fin64 a)
+/-- **The value of the accurate path of `atan2f`**, on the words of `0 < a ≤ b` with
+`Q = a/b ≥ 2^-61` (and `Q ≥ 2^-27` for `x > 0`, `|y| ≤ |x|`): `A2Pre` holds, and `V` is within
+`2^-130·G·2^190` of `G·2^190`, `2^-50 ≤ G ≤ 3.9`. -/
+theorem a2fV_spec {D : ArcAccData} (hD : ArcAccInst D) {a b : Binary64} (haf : Fin64 a)
     (hbf : Fin64 b) (ha : (2 : ℝ) ^ (-1022 : ℤ) ≤ val a) (hab : val a ≤ val b)
     (hQ : 1 / 2 ^ 61 ≤ val a / val b) (xpos inv : Bool)
-    (hQ27 : xpos = true → inv = false → 1 / 2 ^ 27 ≤ val a / val b) {k : ℕ} (hk : k ≤ 130)
-    (hT : Model.roundAt F32.fmt (a2fG xpos inv (val a / val b) - |a2fG xpos inv (val a / val b)| / 2 ^ k) =
-      Model.roundAt F32.fmt (a2fG xpos inv (val a / val b) + |a2fG xpos inv (val a / val b)| / 2 ^ k)) :
+    (hQ27 : xpos = true → inv = false → 1 / 2 ^ 27 ≤ val a / val b) :
     A2Pre D (ExecFloat.Binary.toNatBits a) (ExecFloat.Binary.toNatBits b) (!xpos) inv ∧
-      F32.Fin32 (ExecFloat.Binary.ofNatBits
-        (a2fAcc D (ExecFloat.Binary.toNatBits a) (ExecFloat.Binary.toNatBits b) (!xpos) inv) : Binary32) ∧
-      F32.val (ExecFloat.Binary.ofNatBits
-        (a2fAcc D (ExecFloat.Binary.toNatBits a) (ExecFloat.Binary.toNatBits b) (!xpos) inv) : Binary32) =
-        Model.roundAt F32.fmt (a2fG xpos inv (val a / val b)) := by
+      1 / 2 ^ 50 ≤ a2fG xpos inv (val a / val b) ∧ a2fG xpos inv (val a / val b) ≤ 39 / 10 ∧
+      |(a2fV D (ExecFloat.Binary.toNatBits a) (ExecFloat.Binary.toNatBits b) (!xpos) inv : ℝ) -
+        a2fG xpos inv (val a / val b) * 2 ^ 190| ≤ a2fG xpos inv (val a / val b) * 2 ^ 190 / 2 ^ 130 := by
   obtain ⟨hle, hYX, hY192, hY0, hratio⟩ := a2_ratio haf hbf ha hab hQ
   set wa := ExecFloat.Binary.toNatBits a
   set wb := ExecFloat.Binary.toNatBits b
@@ -192,8 +188,25 @@ theorem a2fAcc_spec {D : ArcAccData} (hD : ArcAccInst D) {a b : Binary64} (haf :
   have hhi : a2fV D wa wb (!xpos) inv < 2 ^ 192 := by
     have : (a2fV D wa wb (!xpos) inv : ℝ) < 2 ^ 192 := by linarith only [hV'.2, hf1]
     exact_mod_cast this
-  refine ⟨⟨hle, hYX, hY192, hlo, hhi⟩, ?_⟩
-  rw [hfG] at hT ⊢
-  exact arcOut32_round hk hf0 hf1 hV (by simp) hT
+  rw [hfG]
+  exact ⟨⟨hle, hYX, hY192, hlo, hhi⟩, hf0, hf1, hV⟩
+
+/-- **The accurate path of `atan2f`**, on the words of `0 < a ≤ b` with `Q = a/b ≥ 2^-61` (and
+`Q ≥ 2^-27` for `x > 0`, `|y| ≤ |x|`): `A2Pre` holds, and the word is that of `RN(G)` under the
+bound `2^-k` of the table-maker's dilemma. -/
+theorem a2fAcc_spec {D : ArcAccData} (hD : ArcAccInst D) {a b : Binary64} (haf : Fin64 a)
+    (hbf : Fin64 b) (ha : (2 : ℝ) ^ (-1022 : ℤ) ≤ val a) (hab : val a ≤ val b)
+    (hQ : 1 / 2 ^ 61 ≤ val a / val b) (xpos inv : Bool)
+    (hQ27 : xpos = true → inv = false → 1 / 2 ^ 27 ≤ val a / val b) {k : ℕ} (hk : k ≤ 130)
+    (hT : Model.roundAt F32.fmt (a2fG xpos inv (val a / val b) - |a2fG xpos inv (val a / val b)| / 2 ^ k) =
+      Model.roundAt F32.fmt (a2fG xpos inv (val a / val b) + |a2fG xpos inv (val a / val b)| / 2 ^ k)) :
+    A2Pre D (ExecFloat.Binary.toNatBits a) (ExecFloat.Binary.toNatBits b) (!xpos) inv ∧
+      F32.Fin32 (ExecFloat.Binary.ofNatBits
+        (a2fAcc D (ExecFloat.Binary.toNatBits a) (ExecFloat.Binary.toNatBits b) (!xpos) inv) : Binary32) ∧
+      F32.val (ExecFloat.Binary.ofNatBits
+        (a2fAcc D (ExecFloat.Binary.toNatBits a) (ExecFloat.Binary.toNatBits b) (!xpos) inv) : Binary32) =
+        Model.roundAt F32.fmt (a2fG xpos inv (val a / val b)) := by
+  obtain ⟨hP, hf0, hf1, hV⟩ := a2fV_spec hD haf hbf ha hab hQ xpos inv hQ27
+  exact ⟨hP, arcOut32_round hk hf0 hf1 hV (by simp) hT⟩
 
 end Mathri.Atan2

@@ -135,8 +135,9 @@ theorem gOut32_spec (ρ₀ : Env Γ₀) {Nl : List ℕ} {kk sg N k : ℕ} {sb : 
       rw [sem_add (hb1.mono hv) (hH.mono (by ext_tac)), ← BitVec.ofNat_add, ← BitVec.ofNat_add,
         c32Bits], trivial⟩) fun bits vs _ h => h.1
 
-/-- The binary32 output word, from the 6 limbs of `V` and the word `sg` of the sign. -/
-def gArcOut32 (c : ℕ × ℕ × ℕ) (V : List ℕ) (sg : ℕ) : Gen ℕ := do
+/-- The binary32 output, from the 6 limbs of `V`, by `o32` on the limbs of `N` and the word `k - 190`:
+`N = V·2^33`, `k = 223` or `N = V·2^34`, `k = 224` by the bit 191 of `V`. -/
+def gArcOut32G (o32 : List ℕ → ℕ → Gen ℕ) (c : ℕ × ℕ × ℕ) (V : List ℕ) : Gen ℕ := do
   let big ← Gen.emit (.shr (V.getD 5 0) 31)
   let c31 ← Gen.emit (.const (ow 31))
   let c30 ← Gen.emit (.const (ow 30))
@@ -145,14 +146,25 @@ def gArcOut32 (c : ℕ × ℕ × ℕ) (V : List ℕ) (sg : ℕ) : Gen ℕ := do
   let c33 ← Gen.emit (.const (ow 33))
   let c34 ← Gen.emit (.const (ow 34))
   let kk ← Gen.emit (.sel big c33 c34)
-  gOut32 N kk sg
+  o32 N kk
 
-/-- **The binary32 output as a word program.** -/
-theorem gArcOut32_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {V : List ℕ} {sg Vv : ℕ} (s : Bool)
-    (hlo : 2 ^ 130 ≤ Vv) (hhi : Vv < 2 ^ 192) :
-    Spec ρ₀ (gArcOut32 c V sg) (fun vs => Cst vs c ∧ LV vs V 6 Vv ∧ Has vs sg (if s then 1 else 0))
-      (fun o vs => Has vs o (ow (arcOut32 Vv s))) := by
-  unfold gArcOut32
+/-- The binary32 output word, from the 6 limbs of `V` and the word `sg` of the sign. -/
+def gArcOut32 (c : ℕ × ℕ × ℕ) (V : List ℕ) (sg : ℕ) : Gen ℕ :=
+  gArcOut32G (fun N kk => gOut32 N kk sg) c V
+
+/-- **The binary32 output as a word program**, for an `o32` that computes `F N k` from the limbs of
+`N` and the word `k - 190` (and what `X` says, which longer lists keep). -/
+theorem gArcOut32G_spec (ρ₀ : Env Γ₀) {o32 : List ℕ → ℕ → Gen ℕ} {F : ℕ → ℕ → ℕ}
+    {X : List (BitVec 64) → Prop} (hX : ∀ vs vs', Ext vs vs' → X vs → X vs')
+    (ho : ∀ (Nl : List ℕ) (kk N k : ℕ), Nl.length = 8 → 2 ^ 162 ≤ N → N < 2 ^ 225 → 223 ≤ k →
+      k ≤ 224 → Spec ρ₀ (o32 Nl kk)
+        (fun vs => Limbs vs Nl ∧ lval vs Nl = N ∧ Has vs kk (BitVec.ofNat 64 (k - 190)) ∧ X vs)
+        (fun o vs => Has vs o (ow (F N k))))
+    {c : ℕ × ℕ × ℕ} {V : List ℕ} {Vv : ℕ} (hlo : 2 ^ 130 ≤ Vv) (hhi : Vv < 2 ^ 192) :
+    Spec ρ₀ (gArcOut32G o32 c V) (fun vs => Cst vs c ∧ LV vs V 6 Vv ∧ X vs)
+      (fun o vs => Has vs o
+        (ow (if 2 * Mathri.Atan.aF ≤ Vv then F (Vv * 2 ^ 33) 223 else F (Vv * 2 ^ 34) 224))) := by
+  unfold gArcOut32G
   refine Spec.start fun vs0 ⟨hc, hV, hsg⟩ => ?_
   set b := decide (2 * Mathri.Atan.aF ≤ Vv) with hb
   refine Spec.emit_step (w := ow (if b then 1 else 0))
@@ -202,15 +214,22 @@ theorem gArcOut32_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {V : List ℕ
       rw [sem_sel (hbig.mono (by ext_tac)) (hc33.mono (by ext_tac)) (hc34.mono hv), Mathri.Atan.sel01,
         hkv]
       cases b <;> rfl) fun kk vs8 e8 hkk => ?_
-  refine Spec.last (gOut32_spec ρ₀ (by simpa using hN2) hNlo hNhi (k := kv) (sb := s)
+  refine Spec.last (ho _ _ Nv kv (by simpa using hN2) hNlo hNhi
       (by rw [hkv]; split_ifs <;> norm_num) (by rw [hkv]; split_ifs <;> norm_num))
     (fun vs hv => ⟨Limbs.mono hN1 (by ext_tac), by rw [lval_mono hN1 (by ext_tac), hN3],
-      hkk.mono hv, hsg.mono (by ext_tac)⟩) fun o vs _ h => ?_
-  refine ⟨h.1, h.2.trans ?_⟩
-  unfold arcOut32
-  rw [hNv, hkv, hb]
-  by_cases h : 2 * Mathri.Atan.aF ≤ Vv
-  · simp only [h, decide_true, ↓reduceIte]
-  · simp only [h, decide_false, Bool.false_eq_true, ↓reduceIte]
+      hkk.mono hv, hX _ _ (by ext_tac) hsg⟩) fun o vs _ h => ?_
+  rw [hNv, hkv, hb] at h
+  by_cases h' : 2 * Mathri.Atan.aF ≤ Vv
+  · simpa only [h', decide_true, ↓reduceIte] using h
+  · simpa only [h', decide_false, Bool.false_eq_true, ↓reduceIte] using h
+
+/-- **The binary32 output as a word program.** -/
+theorem gArcOut32_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {V : List ℕ} {sg Vv : ℕ} (s : Bool)
+    (hlo : 2 ^ 130 ≤ Vv) (hhi : Vv < 2 ^ 192) :
+    Spec ρ₀ (gArcOut32 c V sg) (fun vs => Cst vs c ∧ LV vs V 6 Vv ∧ Has vs sg (if s then 1 else 0))
+      (fun o vs => Has vs o (ow (arcOut32 Vv s))) :=
+  gArcOut32G_spec ρ₀ (F := fun N k => c32Bits N k s) (fun _ _ e h => h.mono e)
+    (fun _ _ _ _ hl hlo hhi hk1 hk2 => Spec.conseq (gOut32_spec ρ₀ (sb := s) hl hlo hhi hk1 hk2)
+      (fun _ h => h) (fun _ _ h => h)) hlo hhi
 
 end Mathri.Atan2

@@ -207,18 +207,18 @@ noncomputable def a2fG (xpos inv : Bool) (Q : ℝ) : ℝ :=
   else (if inv then Real.pi / 2 + Real.arctan Q else Real.pi - Real.arctan Q)
 
 /-- The general case after the choice of `a`, `b`. -/
-def a2fBody (W : AtWords) (tl : Binary64 → Binary64 → Binary64 → Bool → Bool → BitVec 32)
-    (a b : Binary64) (xpos inv : Bool) : BitVec 32 :=
+def a2fBodyA {α : Type} (W : AtWords) (tiny : Binary64 → α)
+    (tl : Binary64 → Binary64 → Binary64 → Bool → Bool → α) (a b : Binary64) (xpos inv : Bool) : α :=
   let q0 := a / b
   if decide ((if xpos then (if inv then f64w wOne else q0) else f64w wOne) < f64w w2m26) then
-    a2fTiny q0
+    tiny q0
   else
     let q := if decide (q0 < f64w w2m60) then f64w 0 else q0
     tl (a2fR W xpos inv q) a b xpos inv
 
-theorem a2fGen_body (W : AtWords) (tl : Binary64 → Binary64 → Binary64 → Bool → Bool → BitVec 32)
-    (ux ax ay : BitVec 32) :
-    a2fGen W tl ux ax ay = a2fBody W tl
+theorem a2fGen_body {α : Type} (W : AtWords) (tiny : Binary64 → α)
+    (tl : Binary64 → Binary64 → Binary64 → Bool → Bool → α) (ux ax ay : BitVec 32) :
+    a2fGenA W tiny tl ux ax ay = a2fBodyA W tiny tl
       (ofW (if decide (ax.toNat < ay.toNat) then ax else ay))
       (ofW (if decide (ax.toNat < ay.toNat) then ay else ax))
       (decide (ux.toNat < (0x80000000#32).toNat)) (decide (ax.toNat < ay.toNat)) := rfl
@@ -233,20 +233,20 @@ theorem pred_word {q : Binary64} (h : 1 ≤ ExecFloat.Binary.toNatBits q) :
   rw [Nat.mod_eq_of_lt this]
   omega
 
-/-- **The general case on `0 < a ≤ b`**: the tiny branch (`x > 0`, `|y| ≤ |x|`) rounds `G`, every
-other branch calls the tail on `r` within `atB G` of `G`. -/
-theorem a2fBody_cases {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 c2 c3 d)
-    (tl : Binary64 → Binary64 → Binary64 → Bool → Bool → BitVec 32) {a b : Binary64}
-    (haf : Fin64 a) (hbf : Fin64 b) (hag : F32.OnGrid (val a)) (hbg : F32.OnGrid (val b))
+/-- **The general case on `0 < a ≤ b`**: the tiny branch (`x > 0`, `|y| ≤ |x|`, `q0 = RN64(a/b)`
+below `2^-26`) calls `tiny q0`, every other branch calls the tail on `r` within `atB G` of `G`. -/
+theorem a2fBodyA_cases {α : Type} {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 c2 c3 d)
+    (tiny : Binary64 → α) (tl : Binary64 → Binary64 → Binary64 → Bool → Bool → α) {a b : Binary64}
+    (haf : Fin64 a) (hbf : Fin64 b) (hag : F32.OnGrid (val a))
     (ha0 : 0 < val a) (hb1 : val b < 2 ^ (128 : ℤ)) (hab : val a ≤ val b) (xpos inv : Bool) :
-    (xpos = true ∧ inv = false ∧ ∃ z : Binary32, F32.Fin32 z ∧
-      F32.val z = Model.roundAt F32.fmt (a2fG xpos inv (val a / val b)) ∧
-      a2fBody W tl a b xpos inv = BitVec.ofNat 32 (ExecFloat.Binary.toNatBits z)) ∨
+    (xpos = true ∧ inv = false ∧ val a / val b < 1 / 2 ^ 26 ∧ (2 : ℝ) ^ (-300 : ℤ) ≤ val a / val b ∧
+      Fin64 (a / b) ∧ val (a / b) = Model.roundAt fmt (val a / val b) ∧
+      1 ≤ ExecFloat.Binary.toNatBits (a / b) ∧ a2fBodyA W tiny tl a b xpos inv = tiny (a / b)) ∨
     ∃ r : Binary64, Fin64 r ∧
       |val r - a2fG xpos inv (val a / val b)| ≤ atB (a2fG xpos inv (val a / val b)) ∧
       (1 / 2 ^ 61 ≤ val a / val b ∨ r = a2fR W xpos inv (f64w 0)) ∧
       (xpos = true → inv = false → 1 / 2 ^ 27 ≤ val a / val b) ∧
-      a2fBody W tl a b xpos inv = tl r a b xpos inv := by
+      a2fBodyA W tiny tl a b xpos inv = tl r a b xpos inv := by
   have hb0 : 0 < val b := lt_of_lt_of_le ha0 hab
   obtain ⟨hqf, hqv, hqe, hq1, hQlo, hQ1⟩ := quot_spec haf hbf hag ha0 hb0 hb1 hab
   set Q := val a / val b with hQd
@@ -256,31 +256,24 @@ theorem a2fBody_cases {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1
   obtain ⟨fOne, vOne⟩ := wOne_spec
   have hone : decide (f64w wOne < f64w w2m26) = false := by
     rw [decide_eq_false_iff_not, lt_iff fOne f26, vOne, v26]; norm_num
-  unfold a2fBody
+  unfold a2fBodyA
   -- the tiny branch
   by_cases ht : xpos = true ∧ inv = false ∧ val (a / b) < 1 / 2 ^ 26
   · obtain ⟨hx, hi, hlt⟩ := ht
     subst hx hi
     left
-    refine ⟨rfl, rfl, ?_⟩
     have hdec : decide ((a / b) < f64w w2m26) = true := by
       rw [decide_eq_true_iff, lt_iff hqf f26, v26]; exact hlt
-    simp only [ite_true, Bool.false_eq_true, ite_false, hdec]
     have hQ26 : Q < 1 / 2 ^ 26 := by
       by_contra hc; push Not at hc
       have := rn_ge_pow 26 (by norm_num) hc
       rw [← hqv] at this; linarith only [this, hlt]
-    obtain ⟨hpf, hp0, hpq, hpr⟩ := tiny_round hag hbg ha0 hb0 hQ26
-      (le_trans (by norm_num) hQlo) hqf hqv
     have hw : 1 ≤ ExecFloat.Binary.toNatBits (a / b) := by
       have := (word_pos hqf (le_trans (by norm_num) (le_trans (rn_ge_pow 277 (by norm_num) hQlo)
         (le_of_eq hqv.symm)))).2.1
       omega
-    obtain ⟨zf, zv⟩ := rnd_spec hpf (by
-      rw [abs_of_nonneg hp0]; linarith only [hpq, hq1, show (1 : ℝ) ≤ 2 ^ (127 : ℤ) by norm_num])
-    refine ⟨_, zf, ?_, ?_⟩
-    · rw [zv, hpr]; simp only [a2fG, ite_true, Bool.false_eq_true, ite_false]; rfl
-    · unfold a2fTiny; rw [pred_word hw]
+    exact ⟨rfl, rfl, hQ26, le_trans (by norm_num) hQlo, hqf, hqv, hw,
+      by simp only [Bool.false_eq_true, hdec, ↓reduceIte]⟩
   · -- not tiny
     have hdec : decide ((if xpos then (if inv then f64w wOne else a / b) else f64w wOne) <
         f64w w2m26) = false := by
@@ -343,6 +336,35 @@ theorem a2fBody_cases {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1
             | exact (out_sub hI hok fP2 vP2 (le_refl _) (by linarith only [hp3])).1
             | exact (out_sub hI hok fP2 vP2 (le_refl _) (by linarith only [hp3])).2
 
+/-- **The general case of `atan2f` on `0 < a ≤ b`**: the tiny branch (`x > 0`, `|y| ≤ |x|`)
+rounds `G`, every other branch calls the tail on `r` within `atB G` of `G`. -/
+theorem a2fBody_cases {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 c2 c3 d)
+    (tl : Binary64 → Binary64 → Binary64 → Bool → Bool → BitVec 32) {a b : Binary64}
+    (haf : Fin64 a) (hbf : Fin64 b) (hag : F32.OnGrid (val a)) (hbg : F32.OnGrid (val b))
+    (ha0 : 0 < val a) (hb1 : val b < 2 ^ (128 : ℤ)) (hab : val a ≤ val b) (xpos inv : Bool) :
+    (xpos = true ∧ inv = false ∧ ∃ z : Binary32, F32.Fin32 z ∧
+      F32.val z = Model.roundAt F32.fmt (a2fG xpos inv (val a / val b)) ∧
+      a2fBodyA W a2fTiny tl a b xpos inv = BitVec.ofNat 32 (ExecFloat.Binary.toNatBits z)) ∨
+    ∃ r : Binary64, Fin64 r ∧
+      |val r - a2fG xpos inv (val a / val b)| ≤ atB (a2fG xpos inv (val a / val b)) ∧
+      (1 / 2 ^ 61 ≤ val a / val b ∨ r = a2fR W xpos inv (f64w 0)) ∧
+      (xpos = true → inv = false → 1 / 2 ^ 27 ≤ val a / val b) ∧
+      a2fBodyA W a2fTiny tl a b xpos inv = tl r a b xpos inv := by
+  rcases a2fBodyA_cases hI a2fTiny tl haf hbf hag ha0 hb1 hab xpos inv with
+    ⟨hx, hi, hQ26, hQlo, hqf, hqv, hw, he⟩ | h
+  · subst hx hi
+    left
+    refine ⟨rfl, rfl, ?_⟩
+    have hb0 : 0 < val b := lt_of_lt_of_le ha0 hab
+    obtain ⟨hpf, hp0, hpq, hpr⟩ := tiny_round hag hbg ha0 hb0 hQ26 hQlo hqf hqv
+    have hq1 := (quot_spec haf hbf hag ha0 hb0 hb1 hab).2.2.2.1
+    obtain ⟨zf, zv⟩ := rnd_spec hpf (by
+      rw [abs_of_nonneg hp0]; linarith only [hpq, hq1, show (1 : ℝ) ≤ 2 ^ (127 : ℤ) by norm_num])
+    refine ⟨_, zf, ?_, ?_⟩
+    · rw [zv, hpr]; simp only [a2fG, ite_true, Bool.false_eq_true, ite_false]
+    · rw [he]; unfold a2fTiny; rw [pred_word hw]
+  · exact .inr h
+
 /-! ## On the words of `x`, `y` -/
 
 /-- The magnitude of `atan2(y, x)`: `atan(|y|/|x|)` for `x > 0`, `π - atan(|y|/|x|)` otherwise. -/
@@ -365,24 +387,18 @@ theorem a2fG_eq {vy vx : ℝ} (hx0 : vx ≠ 0) (hy0 : vy ≠ 0) (xpos inv : Bool
   · simp only [hxpos.1 rfl, Bool.false_eq_true, ite_false, ite_true]
   · simp only [hxpos.1 rfl, ite_true, hinv]
 
-/-- **The general case of `atan2f`** on finite `x ≠ 0`, `y ≠ 0`. -/
-theorem a2fGen_cases {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 c2 c3 d)
-    (tl : Binary64 → Binary64 → Binary64 → Bool → Bool → BitVec 32) {x y : Binary32}
+/-- **The general case of `atan2f`** on finite `x ≠ 0`, `y ≠ 0`, after the choice of `a`, `b`:
+`a` the smaller of `|x|`, `|y|`, `b` the larger, `xpos` whether `x > 0`, `inv` whether `|y| > |x|`. -/
+theorem a2fGen_setup {α : Type} (W : AtWords) (tiny : Binary64 → α)
+    (tl : Binary64 → Binary64 → Binary64 → Bool → Bool → α) {x y : Binary32}
     (hx : F32.Fin32 x) (hy : F32.Fin32 y) (hx0 : F32.val x ≠ 0) (hy0 : F32.val y ≠ 0) :
-    (∃ z : Binary32, F32.Fin32 z ∧
-      F32.val z = Model.roundAt F32.fmt (a2fF (F32.val y) (F32.val x)) ∧
-      a2fGen W tl (wordOf x) (wordOf x &&& 0x7fffffff#32) (wordOf y &&& 0x7fffffff#32) =
-        BitVec.ofNat 32 (ExecFloat.Binary.toNatBits z)) ∨
-    ∃ (r a b : Binary64) (xpos inv : Bool), Fin64 r ∧
-      |val r - a2fF (F32.val y) (F32.val x)| ≤ atB (a2fF (F32.val y) (F32.val x)) ∧
-      (xpos = true ↔ 0 < F32.val x) ∧
+    ∃ (a b : Binary64) (xpos inv : Bool), (xpos = true ↔ 0 < F32.val x) ∧
       val a = (if inv then |F32.val x| else |F32.val y|) ∧
       val b = (if inv then |F32.val y| else |F32.val x|) ∧
       Fin64 a ∧ Fin64 b ∧ F32.OnGrid (val a) ∧ F32.OnGrid (val b) ∧ 0 < val a ∧ val a ≤ val b ∧
-      (1 / 2 ^ 61 ≤ val a / val b ∨ r = a2fR W xpos inv (f64w 0)) ∧
-      (xpos = true → inv = false → 1 / 2 ^ 27 ≤ val a / val b) ∧
-      a2fGen W tl (wordOf x) (wordOf x &&& 0x7fffffff#32) (wordOf y &&& 0x7fffffff#32) =
-        tl r a b xpos inv := by
+      val b < 2 ^ (128 : ℤ) ∧ a2fG xpos inv (val a / val b) = a2fF (F32.val y) (F32.val x) ∧
+      a2fGenA W tiny tl (wordOf x) (wordOf x &&& 0x7fffffff#32) (wordOf y &&& 0x7fffffff#32) =
+        a2fBodyA W tiny tl a b xpos inv := by
   rw [a2fGen_body]
   set ax := wordOf x &&& 0x7fffffff#32 with hax
   set ay := wordOf y &&& 0x7fffffff#32 with hay
@@ -423,6 +439,29 @@ theorem a2fGen_cases {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 
   have hB1 : val B < 2 ^ (128 : ℤ) := by rw [vB]; split_ifs <;> assumption
   have hG := a2fG_eq hx0 hy0 xpos inv hxpos
   rw [← vA, ← vB] at hG
+  exact ⟨A, B, xpos, inv, hxpos, vA, vB, fA, fB, gA, gB, hA0, hAB, hB1, hG, rfl⟩
+
+/-- **The general case of `atan2f`** on finite `x ≠ 0`, `y ≠ 0`. -/
+theorem a2fGen_cases {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 c2 c3 d)
+    (tl : Binary64 → Binary64 → Binary64 → Bool → Bool → BitVec 32) {x y : Binary32}
+    (hx : F32.Fin32 x) (hy : F32.Fin32 y) (hx0 : F32.val x ≠ 0) (hy0 : F32.val y ≠ 0) :
+    (∃ z : Binary32, F32.Fin32 z ∧
+      F32.val z = Model.roundAt F32.fmt (a2fF (F32.val y) (F32.val x)) ∧
+      a2fGen W tl (wordOf x) (wordOf x &&& 0x7fffffff#32) (wordOf y &&& 0x7fffffff#32) =
+        BitVec.ofNat 32 (ExecFloat.Binary.toNatBits z)) ∨
+    ∃ (r a b : Binary64) (xpos inv : Bool), Fin64 r ∧
+      |val r - a2fF (F32.val y) (F32.val x)| ≤ atB (a2fF (F32.val y) (F32.val x)) ∧
+      (xpos = true ↔ 0 < F32.val x) ∧
+      val a = (if inv then |F32.val x| else |F32.val y|) ∧
+      val b = (if inv then |F32.val y| else |F32.val x|) ∧
+      Fin64 a ∧ Fin64 b ∧ F32.OnGrid (val a) ∧ F32.OnGrid (val b) ∧ 0 < val a ∧ val a ≤ val b ∧
+      (1 / 2 ^ 61 ≤ val a / val b ∨ r = a2fR W xpos inv (f64w 0)) ∧
+      (xpos = true → inv = false → 1 / 2 ^ 27 ≤ val a / val b) ∧
+      a2fGen W tl (wordOf x) (wordOf x &&& 0x7fffffff#32) (wordOf y &&& 0x7fffffff#32) =
+        tl r a b xpos inv := by
+  obtain ⟨A, B, xpos, inv, hxpos, vA, vB, fA, fB, gA, gB, hA0, hAB, hB1, hG, he⟩ :=
+    a2fGen_setup W a2fTiny tl hx hy hx0 hy0
+  rw [a2fGen, he]
   rcases a2fBody_cases hI tl fA fB gA gB hA0 hB1 hAB xpos inv with
     ⟨-, -, z, zf, zv, ze⟩ | ⟨r, rf, re, rq, r27, rt⟩
   · left; exact ⟨z, zf, by rw [zv, hG], ze⟩

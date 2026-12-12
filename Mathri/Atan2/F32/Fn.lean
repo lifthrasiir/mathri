@@ -51,9 +51,10 @@ def a2fTiny (q0 : Binary64) : BitVec 32 :=
   BitVec.ofNat 32 (ExecFloat.Binary.toNatBits
     (rndF (ExecFloat.Binary.ofNatBits (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits q0) - 1#64).toNat)))
 
-/-- The general case on `ux`, `ax`, `ay` (finite, nonzero), with the tail `tl r a b xpos inv`. -/
-def a2fGen (W : AtWords) (tl : Binary64 → Binary64 → Binary64 → Bool → Bool → BitVec 32)
-    (ux ax ay : BitVec 32) : BitVec 32 :=
+/-- The general case on `ux`, `ax`, `ay` (finite, nonzero), with the tiny branch `tiny q0` and the
+tail `tl r a b xpos inv`, of any result type (a word for `atan2f`, the ends for `atan2f_in`). -/
+def a2fGenA {α : Type} (W : AtWords) (tiny : Binary64 → α)
+    (tl : Binary64 → Binary64 → Binary64 → Bool → Bool → α) (ux ax ay : BitVec 32) : α :=
   let inv := decide (ax.toNat < ay.toNat)
   let mn := if inv then ax else ay
   let mx := if inv then ay else ax
@@ -62,10 +63,15 @@ def a2fGen (W : AtWords) (tl : Binary64 → Binary64 → Binary64 → Bool → B
   let q0 := a / b
   let xpos := decide (ux.toNat < (0x80000000#32).toNat)
   if decide ((if xpos then (if inv then f64w wOne else q0) else f64w wOne) < f64w w2m26) then
-    a2fTiny q0
+    tiny q0
   else
     let q := if decide (q0 < f64w w2m60) then f64w 0 else q0
     tl (a2fR W xpos inv q) a b xpos inv
+
+/-- The general case of `atan2f`, with the tail `tl r a b xpos inv`. -/
+abbrev a2fGen (W : AtWords) (tl : Binary64 → Binary64 → Binary64 → Bool → Bool → BitVec 32) :
+    BitVec 32 → BitVec 32 → BitVec 32 → BitVec 32 :=
+  a2fGenA W a2fTiny tl
 
 /-- The magnitude word on `ux`, `ax`, `ay` (no NaN), around the general case `gen ux ax ay`. -/
 def a2fMag (gen : BitVec 32 → BitVec 32 → BitVec 32 → BitVec 32) (ux ax ay : BitVec 32) :
@@ -104,8 +110,14 @@ abbrev TailCtx (Γ : List Ty) : List Ty := .f64 :: .f64 :: .f64 :: .bool :: .boo
 def a2fTailP0IR {Γ : List Ty} : Exp (TailCtx Γ) .u32 :=
   .bits (.rnd (v# 0))
 
-/-- The general case, in a context `[ux, ax, ay, …]`, with the tail `tl r a b xpos inv`. -/
-def a2fGenIR (W : AtWords) (tl : ∀ {Γ' : List Ty}, Exp (TailCtx Γ') .u32) {Γ : List Ty} : Exp (.u32 :: .u32 :: .u32 :: Γ) .u32 :=
+/-- The tiny branch of `atan2f`, in a context `[xpos, q0, …]`. -/
+def a2fTinyIR {Γ : List Ty} : Exp (.bool :: .f64 :: Γ) .u32 :=
+  .bits (.rnd (.ofBits64 (.isub (.bits64 (v# 1)) (.word 1#64))))
+
+/-- The general case, in a context `[ux, ax, ay, …]`, with the tiny branch `tiny` (in a context
+`[xpos, q0, …]`) and the tail `tl r a b xpos inv`. -/
+def a2fGenIRA {τ : Ty} (W : AtWords) (tiny : ∀ {Γ' : List Ty}, Exp (.bool :: .f64 :: Γ') τ)
+    (tl : ∀ {Γ' : List Ty}, Exp (TailCtx Γ') τ) {Γ : List Ty} : Exp (.u32 :: .u32 :: .u32 :: Γ) τ :=
   -- [inv, ux, ax, ay]
   .let_ (.ult (v# 1) (v# 2))
   -- [mn, inv, ux, ax, ay]
@@ -121,7 +133,7 @@ def a2fGenIR (W : AtWords) (tl : ∀ {Γ' : List Ty}, Exp (TailCtx Γ') .u32) {�
   -- [xpos, q0, b, a, mx, mn, inv, ux, ax, ay]
   (.let_ (.ult (v# 6) (.word 0x80000000#32))
   (.ite (.lt64 (.ite (v# 0) (.ite (v# 6) (.f64 wOne) (v# 1)) (.f64 wOne)) (.f64 w2m26))
-    (.bits (.rnd (.ofBits64 (.isub (.bits64 (v# 1)) (.word 1#64)))))
+    tiny
     -- [q, xpos, q0, b, a, mx, mn, inv, ux, ax, ay]
     (.let_ (.ite (.lt64 (v# 1) (.f64 w2m60)) (.f64 0) (v# 1))
     -- [k, q, xpos, q0, b, a, mx, mn, inv, ux, ax, ay]
@@ -132,6 +144,11 @@ def a2fGenIR (W : AtWords) (tl : ∀ {Γ' : List Ty}, Exp (TailCtx Γ') .u32) {�
         (.ite (v# 8) (.add64 (.f64 wPI2) (v# 0)) (.sub64 (.f64 wPI) (v# 0))))
     -- [inv, …], [xpos, inv, …], [b, xpos, inv, …], [a, b, xpos, inv, …], [r, a, b, xpos, inv, …]
     (.let_ (v# 9) (.let_ (v# 4) (.let_ (v# 7) (.let_ (v# 9) (.let_ (v# 4) tl)))))))))))))))
+
+/-- The general case of `atan2f`, with the tail `tl`. -/
+abbrev a2fGenIR (W : AtWords) (tl : ∀ {Γ' : List Ty}, Exp (TailCtx Γ') .u32) {Γ : List Ty} :
+    Exp (.u32 :: .u32 :: .u32 :: Γ) .u32 :=
+  a2fGenIRA W a2fTinyIR tl
 
 /-- The magnitude word, in a context `[ax, ay, ux, …]`, around the general case `gen` (in a context
 `[ux, ax, ay, …]`). -/
@@ -176,13 +193,25 @@ theorem a2fTailP0_ok : TailOK pool a2fTailP0IR a2fTailP0 := by
   intro Γ' r a b xp iv ρ
   rfl
 
+theorem a2fGenIRA_eval {τ : Ty} (W : AtWords) {tiny : ∀ {Γ' : List Ty}, Exp (.bool :: .f64 :: Γ') τ}
+    {tinyF : Binary64 → τ.denote}
+    (hti : ∀ {Γ' : List Ty} (xp : Bool) (q0 : Binary64) (ρ : Env Γ'),
+      tiny.evalP pool (.cons xp (.cons q0 ρ)) = tinyF q0)
+    {tl : ∀ {Γ' : List Ty}, Exp (TailCtx Γ') τ}
+    {tF : Binary64 → Binary64 → Binary64 → Bool → Bool → τ.denote}
+    (htl : ∀ {Γ' : List Ty} (r a b : Binary64) (xp iv : Bool) (ρ : Env Γ'),
+      tl.evalP pool (.cons r (.cons a (.cons b (.cons xp (.cons iv ρ))))) = tF r a b xp iv)
+    {Γ : List Ty} (ux ax ay : BitVec 32) (ρ : Env Γ) :
+    (a2fGenIRA W tiny tl).evalP pool (.cons ux (.cons ax (.cons ay ρ))) =
+      a2fGenA W tinyF tF ux ax ay := by
+  simp only [a2fGenIRA, Exp.evalP, Env.get, htl, hti, atKIR_eval]
+  rfl
+
 theorem a2fGenIR_eval (W : AtWords) {tl : ∀ {Γ' : List Ty}, Exp (TailCtx Γ') .u32}
     {tF : Binary64 → Binary64 → Binary64 → Bool → Bool → BitVec 32} (htl : TailOK pool tl tF)
     {Γ : List Ty} (ux ax ay : BitVec 32) (ρ : Env Γ) :
-    (a2fGenIR W tl).evalP pool (.cons ux (.cons ax (.cons ay ρ))) = a2fGen W tF ux ax ay := by
-  unfold TailOK at htl
-  simp only [a2fGenIR, Exp.evalP, Env.get, htl, atKIR_eval]
-  rfl
+    (a2fGenIR W tl).evalP pool (.cons ux (.cons ax (.cons ay ρ))) = a2fGen W tF ux ax ay :=
+  a2fGenIRA_eval pool W (tinyF := a2fTiny) (fun _ _ _ => rfl) htl ux ax ay ρ
 
 theorem a2fMagIR_eval {Γ : List Ty} {gen : ∀ {Γ' : List Ty}, Exp (.u32 :: .u32 :: .u32 :: Γ') .u32}
     {genF : BitVec 32 → BitVec 32 → BitVec 32 → BitVec 32}
