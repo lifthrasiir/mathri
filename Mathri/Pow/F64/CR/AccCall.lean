@@ -4,8 +4,8 @@ keeps what the core needs of it (`PcAcOK`), for an exact path `ex` that rounds `
 where it does not fail:
 
 * `pcWW_toNat`: the word the core passes is `l64AccW x`;
-* `pcAc_ok`: the program's word is `paAcc`'s (`PPre` from `l64AccLin_pre` and `paToff_err`); where
-  that is `paUnd` the exact path decides.
+* `pcAccF_eq`: the program's word is `paAcc`'s (`PPre` from `l64AccLin_pre` and `paToff_err`);
+* `pcAc_ok`: where that is `paUnd` the exact path decides.
 -/
 import Mathri.Pow.F64.CR.FnEval
 import Mathri.Pow.F64.CR.Core
@@ -34,6 +34,27 @@ theorem ow_und {n : ℕ} (h : n < 2 ^ 64) : ow n = wUnd ↔ n = paUnd := by
     rw [this]; rfl
   · intro e; rw [e]; rfl
 
+/-- **The accurate path's word program** computes `paAcc` on the domain of the accurate path. -/
+theorem pcAccF_eq (pool : ℕ → Binary32) {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+    (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {DL : L64AccData}
+    (hDL : L64AccOK W DL = true) {D : PAccData} (hD : PAccOK D) (hRn : D.Rn = DL.Rn)
+    (hLin : paLinOK D = true) {ax : BitVec 64} {y : Binary64} (hx : Fin64 (ofW64 ax))
+    (hpos : 0 < val (ofW64 ax)) (fy : Fin64 y)
+    (hbe1 : 953 ≤ ExecFloat.Binary.toNatBits y / 2 ^ 52 % 2048)
+    (hbe2 : ExecFloat.Binary.toNatBits y / 2 ^ 52 % 2048 ≤ 1086)
+    (hyL : |val y * Real.logb 2 (val (ofW64 ax))| ≤ 1100) :
+    pcAccF pool (paAccIR D [.u64, .u64]) (pcWW ax) (word64 y) =
+      ow (paAcc D (l64AccW (ofW64 ax)) (ExecFloat.Binary.toNatBits y)) := by
+  have hW : (pcWW ax).toNat = l64AccW (ofW64 ax) := pcWW_toNat ax
+  have hY : (word64 y).toNat = ExecFloat.Binary.toNatBits y := ux_toNatD y
+  have hP : PPre D (pcWW ax).toNat (word64 y).toNat := by
+    rw [hW, hY]
+    refine ⟨by rw [hRn]; exact (l64AccLin_pre hI hDL hx hpos).1, hbe1, hbe2, ?_⟩
+    exact (paToff_err hbe1 hbe2 (val_of_word' fy (by omega)) hyL
+      (paLog_err hI hDL hD hRn hx hpos)).2
+  rw [← hW, ← hY]
+  exact paAccIR_eval pool hLin _ rfl rfl hP
+
 /-- **The accurate path keeps what the core needs**, for an exact path that rounds to nearest where
 it does not fail. -/
 theorem pcAc_ok (pool : ℕ → Binary32) {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
@@ -44,17 +65,7 @@ theorem pcAc_ok (pool : ℕ → Binary32) {W : L64Words} {c1h c1l c2h c2l c3 c4 
       pcExFails pool ex ax y = false → RN64 (ofW64 (pcExF pool ex ax y)) (val (ofW64 ax) ^ val y)) :
     PcAcOK (pcAcW pool (paAccIR D [.u64, .u64]) ex) (pcAcFails pool (paAccIR D [.u64, .u64]) ex) := by
   intro ax y hx hpos fy hbe1 hbe2 hyL hf
-  have hW : (pcWW ax).toNat = l64AccW (ofW64 ax) := pcWW_toNat ax
-  have hY : (word64 y).toNat = ExecFloat.Binary.toNatBits y := ux_toNatD y
-  have hP : PPre D (pcWW ax).toNat (word64 y).toNat := by
-    rw [hW, hY]
-    refine ⟨by rw [hRn]; exact (l64AccLin_pre hI hDL hx hpos).1, hbe1, hbe2, ?_⟩
-    exact (paToff_err hbe1 hbe2 (val_of_word' fy (by omega)) hyL
-      (paLog_err hI hDL hD hRn hx hpos)).2
-  have hA : pcAccF pool (paAccIR D [.u64, .u64]) (pcWW ax) (word64 y) =
-      ow (paAcc D (l64AccW (ofW64 ax)) (ExecFloat.Binary.toNatBits y)) := by
-    rw [← hW, ← hY]
-    exact paAccIR_eval pool hLin _ rfl rfl hP
+  have hA := pcAccF_eq pool hI hDL hD hRn hLin hx hpos fy hbe1 hbe2 hyL
   unfold pcAcW pcAccM
   unfold pcAcFails pcAccFails at hf
   rw [hA] at hf ⊢

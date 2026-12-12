@@ -575,9 +575,15 @@ import Mathri.Pow.F64.CR.LinExp
 import Mathri.Pow.F64.CR.LinLog
 import Mathri.Pow.F64.CR.LinOut
 import Mathri.Pow.F64.CR.LinT
+import Mathri.Pow.F64.CR.Mid
+import Mathri.Pow.F64.CR.MidArith
+import Mathri.Pow.F64.CR.MidReal
+import Mathri.Pow.F64.CR.MidWord
+import Mathri.Pow.F64.CR.NoFail
 import Mathri.Pow.F64.CR.Shell
 import Mathri.Pow.F64.CR.Spec
 import Mathri.Pow.F64.CR.TMD
+import Mathri.Pow.F64.CR.Und
 import Mathri.Pow.F64.CR.Ziv
 import Mathri.Pow.F64.Core
 import Mathri.Pow.F64.Err
