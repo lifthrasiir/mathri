@@ -156,7 +156,7 @@ theorem asinhf_cr : Mathri.Asinh.AsinhSpec32CR
       "mathri_asinhf_cr").run := by
   rw [show (Mathri.Asinh.asinhfFn Mathri.Log2.F64.Data.W (Mathri.Atan.exOf Mathri.TMD.asinhfHard)
       "mathri_asinhf_cr").run = Mathri.Asinh.asinhfF Mathri.Log2.F64.Data.W
-        (Mathri.Atan.exOf Mathri.TMD.asinhfHard) from funext (Mathri.Asinh.asinhfFn_run _ _ _)]
+        (Mathri.Atan.exOf Mathri.TMD.asinhfHard) from funext (Mathri.Asinh.asinhfFn_run _ _ _ _)]
   exact Mathri.Asinh.asinhfG_cr
     (Mathri.Asinh.asinhKer_ok Mathri.Log2.F64.Inst.inst Mathri.Log2.F64.Inst.pinst)
     Mathri.Asinh.F32.Inst.asinhf_hard asinhf_tmd Mathri.Asinh.F32.Inst.asinhf_zero
@@ -170,7 +170,7 @@ theorem acoshf_cr : Mathri.Asinh.AcoshSpec32CR
       "mathri_acoshf_cr").run := by
   rw [show (Mathri.Asinh.acoshfFn Mathri.Log2.F64.Data.W (Mathri.Atan.exOf Mathri.TMD.acoshfHard)
       "mathri_acoshf_cr").run = Mathri.Asinh.acoshfF Mathri.Log2.F64.Data.W
-        (Mathri.Atan.exOf Mathri.TMD.acoshfHard) from funext (Mathri.Asinh.acoshfFn_run _ _ _)]
+        (Mathri.Atan.exOf Mathri.TMD.acoshfHard) from funext (Mathri.Asinh.acoshfFn_run _ _ _ _)]
   exact Mathri.Asinh.acoshfG_cr
     (Mathri.Asinh.acoshKer_ok Mathri.Log2.F64.Inst.inst Mathri.Log2.F64.Inst.pinst)
     Mathri.Asinh.F32.Inst.acoshf_hard acoshf_tmd
@@ -184,7 +184,7 @@ theorem atanhf_cr : Mathri.Asinh.AtanhSpec32CR
       "mathri_atanhf_cr").run := by
   rw [show (Mathri.Asinh.atanhfFn Mathri.Log2.F64.Data.W (Mathri.Atan.exOf Mathri.TMD.atanhfHard)
       "mathri_atanhf_cr").run = Mathri.Asinh.atanhfF Mathri.Log2.F64.Data.W
-        (Mathri.Atan.exOf Mathri.TMD.atanhfHard) from funext (Mathri.Asinh.atanhfFn_run _ _ _)]
+        (Mathri.Atan.exOf Mathri.TMD.atanhfHard) from funext (Mathri.Asinh.atanhfFn_run _ _ _ _)]
   exact Mathri.Asinh.atanhfG_cr
     (Mathri.Asinh.atanhKer_ok Mathri.Log2.F64.Inst.inst Mathri.Log2.F64.Inst.pinst)
     Mathri.Asinh.F32.Inst.atanhf_hard atanhf_tmd Mathri.Asinh.F32.Inst.atanhf_zero
