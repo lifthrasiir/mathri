@@ -1,6 +1,8 @@
 /-
-The axiom of the correctly rounded binary32 `pow`: the table-maker's dilemma, decided by CORE-MATH's
-search for the hard cases of `powf` and, at the edges of its range, by `tools/tmd_powf_edge.c`.
+The axioms of the correctly rounded binary32 powers: the table-maker's dilemma, decided by
+CORE-MATH's search for the hard cases of `powf` and, at the edges of its range, by
+`tools/tmd_powf_edge.c` (`powf_tmd`); for `pownf` with `|n| ≥ 2^24`, by `tools/tmd_pownf.c`
+(`pownf_tmd`).
 
 For positive finite binary32 `x` and finite binary32 `y` in the searched ranges, with `x^y` between
 `2^-151` and `2^128`, either everything within `2^-100·x^y` of `x^y` rounds one way, or `x^y` is
@@ -31,11 +33,23 @@ What decides it:
   claim for small `|y|` cover, against every positive finite `x`: no `x^y` within `2^-90` of a
   midpoint (the closest, `2^-59.62`, at `x = 0x1.ffff5ep+127`).
 
+`pownf_tmd`: for `|n| < 2^24`, `n` is a binary32 and `powf_tmd` covers `x^n`. For `|n| ≥ 2^24`,
+`x^n` lies in `[2^-151, 2^128]` only for `x` next to `1` (`x = 1 + k·2^-23` with `k ≤ 52` or
+`x = 1 - k·2^-24` with `k ≤ 105`, beyond which `x^(±2^24)` is out of range and `x^n` farther still)
+and `|n|` below about `2^30/k`. `tools/tmd_pownf.c` runs through all 19116767980 such pairs, with
+`x^n` in double-double, filters at `2^-64` and checks what passes with MPFR: none is within `2^-64`
+of a midpoint (the closest, `2^-61.40`, at `x = 0x1.00001p+0`, `n = 19339151`). No `x^n` with
+`x ≠ 1` and `|n| ≥ 2^24` is exact on 25 bits, so the axiom states only the first case. Widened to
+`2^-40` (`./tmd_pownf 100 10 40`), the filter's distances agree with MPFR's within `2^-40.9`
+relatively on all 375581 pairs that pass.
+
 Audit:
 
     tools/powf_wc.py ~/Works/git/core-math/src/binary32/pow/powf.wc
     cc -O2 -o tmd_powf_edge tools/tmd_powf_edge.c -lmpfr -lgmp -lpthread
     ./tmd_powf_edge 90 10     # 10 threads: about 55 min
+    cc -O2 -o tmd_pownf tools/tmd_pownf.c -lmpfr -lgmp -lpthread
+    ./tmd_pownf 100 10        # 10 threads: about 30 s
 
 -/
 import Mathri.Pow.Spec
@@ -60,5 +74,11 @@ axiom powf_tmd : ∀ x y : Binary32, Fin32 x → 0 < val x → Fin32 y →
     2 * Mathri.Pow.powR (val x) (val y) =
       Model.roundAt fmt (Mathri.Pow.powR (val x) (val y) - Mathri.Pow.powR (val x) (val y) / 2 ^ 100) +
       Model.roundAt fmt (Mathri.Pow.powR (val x) (val y) + Mathri.Pow.powR (val x) (val y) / 2 ^ 100)
+
+/-- **The axiom of `pownf`**: for `|n| ≥ 2^24`, `x^n` rounds as everything within `2^-100·x^n` of
+it. -/
+axiom pownf_tmd : ∀ (x : Binary32) (n : ℤ), Fin32 x → 0 < val x → 2 ^ 24 ≤ |n| →
+  1 / 2 ^ 151 ≤ val x ^ n → val x ^ n ≤ 2 ^ 128 →
+  Model.roundAt fmt (val x ^ n - val x ^ n / 2 ^ 100) = Model.roundAt fmt (val x ^ n + val x ^ n / 2 ^ 100)
 
 end Mathri.TMD
