@@ -692,7 +692,6 @@ import Mathri.Sinh.F64.CR.SinhLinAccB
 import Mathri.Sinh.F64.CR.SinhLinAccS
 import Mathri.Sinh.F64.CR.SinhSpec
 import Mathri.Sinh.F64.CR.SinhTMD
-import Mathri.Sinh.F64.CR.SinhZiv
 import Mathri.Sinh.F64.CR.TMD
 import Mathri.Sinh.F64.CR.TanhAcc
 import Mathri.Sinh.F64.CR.TanhAccExp

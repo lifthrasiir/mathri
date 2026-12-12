@@ -100,8 +100,8 @@ def nfShMidCRIR (En : E64enWords) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f6
   (.let_ (.sub64 (.sub64 (.var (.succ (.succ .zero))) (.var .zero)) (.var (.succ .zero)))
   -- [l, e, s, N, P, qn, qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
   (.let_ (.add64 (.var .zero) (.sub64 (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))) (.var (.succ (.succ (.succ (.succ (.succ .zero))))))) (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))) (.var (.succ (.succ (.succ (.succ .zero))))))))
-  -- [ee, l, e, s, …]
-  (.let_ (.mul64 (.var (.succ (.succ .zero))) (.f64 wE56))
+  -- [ee, l, e, s, N, P, …]
+  (.let_ (.mul64 (.var (.succ (.succ (.succ (.succ .zero))))) (.f64 wE61))
   -- [lb, ee, l, e, s, …]
   (.let_ (.add64 (.var (.succ (.succ (.succ .zero)))) (.sub64 (.var (.succ .zero)) (.var .zero)))
   -- [ub, lb, ee, l, e, s, N, P, qn, qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
@@ -204,7 +204,7 @@ theorem nfShMidCRIR_eval (En : E64enWords) {acc : (Γ : List Ty) → Exp (.u64 :
   have hk := efnKer64IR_Eval En
   unfold Ker64IR.Eval at hk
   unfold AccIR at hacc
-  simp only [nfShMidCRIR, shMidCRK, chZivF, scaleIR, Exp.evalP, hk, hacc, Env.pushT,
+  simp only [nfShMidCRIR, shMidCRK, zivEF, scaleIR, Exp.evalP, hk, hacc, Env.pushT,
     List.reverseAux, Env.get, decide_eq_true_eq]
   rfl
 

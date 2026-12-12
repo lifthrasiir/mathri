@@ -26,10 +26,19 @@ def chZivF (fin : Binary64 → Binary64) (acc : BitVec 64 → Binary64) (w : Bit
       BitVec.ofNat 64 (ExecFloat.Binary.toNatBits ub)).toNat then acc w else fin lb
 
 /-- Ziv's test on `(h, l)` with `e = h·d64 wE`: `lb` when `lb = ub`, else the accurate path on `w`.
-`chZivF` is the test with `wE56`, of `sinh` and `tanh`. -/
+`chZivF` is the test with `wE56`, of `tanh`. -/
 def chZivWF (wE : Nat) (fin : Binary64 → Binary64) (acc : BitVec 64 → Binary64) (w : BitVec 64)
     (h l : Binary64) : Binary64 :=
   let e := h * d64 wE
+  let lb := h + (l - e)
+  let ub := h + (l + e)
+  if 0 < (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits lb) ^^^
+      BitVec.ofNat 64 (ExecFloat.Binary.toNatBits ub)).toNat then acc w else fin lb
+
+/-- Ziv's test on `(h, l)` with the width `e` given: `lb` when `lb = ub`, else the accurate path on
+`w` (`sinh`'s polynomial and middle paths, whose widths follow `n` and `P`). -/
+def zivEF (fin : Binary64 → Binary64) (acc : BitVec 64 → Binary64) (w : BitVec 64)
+    (h l e : Binary64) : Binary64 :=
   let lb := h + (l - e)
   let ub := h + (l + e)
   if 0 < (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits lb) ^^^

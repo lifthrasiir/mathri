@@ -1,10 +1,12 @@
 /-
-Ziv's rounding test of the fast paths of the correctly rounded binary64 `cosh`, as
-`Mathri.Exp2.e64_ziv` on a wider range: for a positive `y ∈ [1/8, 2^40]` and `e = RN(h·κ)`, the
+Ziv's rounding test of the fast paths of the correctly rounded binary64 `cosh`, `sinh` and `tanh`,
+as `Mathri.Exp2.e64_ziv` on a wider range: for a positive `y ∈ [1/8, 2^40]` and `e = RN(h·κ)`, the
 roundings `RN(h + RN(l - e))` and `RN(h + RN(l + e))` bracket `RN(y)` when `h + l` is within `δ`
 of `y`, `δ + |l|·2^-53 ≤ (1 - 2^-9)·κ·y` and `|l| ≤ 2^-10·y` (`ch_zivG`, for `2^-64 ≤ κ ≤ 2^-56`);
-when they agree they are `RN(y)`. `ch_ziv` is the test of `sinh` and `tanh`, with `κ = 2^-56`,
-`δ ≤ 2^-57·y` and `|l| ≤ 2^-6·y`.
+when they agree they are `RN(y)`. `ch_ziv` is the test of `tanh`, with `κ = 2^-56`,
+`δ ≤ 2^-57·y` and `|l| ≤ 2^-6·y`. `ziv_e`, the test of `sinh`'s polynomial and middle paths, takes
+any width `e ≥ 0` with `δ + (|l| + e)·2^-53 + 2^-200 ≤ e`, for a width that follows the error
+rather than `h`.
 -/
 import Mathri.Exp2.F64.CR.Fast
 
@@ -187,6 +189,63 @@ theorem ch_zivG {h l E : Binary64} {y δ κ : ℝ} (fh : Fin64 h) (fl : Fin64 l)
     linarith only [h1b2, a1, hyb2, hey1, hHκ1, hδκ, hLκ, hm, hyκ, hη, hev0]
   have c2 : y ≤ H + d2 := by
     linarith only [h2b1, a2, hyb1, hey1, hHκ1, hδκ, hLκ, hm, hyκ, hη, hev0]
+  have m1 := Model.roundAt_mono fmt c1
+  have m2 := Model.roundAt_mono fmt c2
+  rw [← add_val g1] at m1
+  rw [← add_val g2, ← heq] at m2
+  exact le_antisymm m1 m2
+
+/-- `2^-50`, the width of the test of `sinh`'s polynomial path, relative to `n ≈ a³/6`. -/
+def wE50 : Nat := 0x3cd0000000000000
+
+set_option maxRecDepth 10000 in
+theorem wE50_spec : Fin64 (d64 wE50) ∧ val (d64 wE50) = 1 / 2 ^ 50 := by
+  have := of_decodes (w := wE50) (q := 1 / 2 ^ 50) (by decide +kernel)
+  exact ⟨this.1, by rw [this.2]; norm_num⟩
+
+set_option maxHeartbeats 1000000 in
+/-- **Ziv's rounding test** with any width `e ≥ 0` that covers the error `δ` of `h + l` and the
+roundings of `l ± e`: `RN(h + RN(l - e))` and `RN(h + RN(l + e))` bracket `RN(y)`. -/
+theorem ziv_e {h l e : Binary64} {y δ : ℝ} (fh : Fin64 h) (fl : Fin64 l) (fe : Fin64 e)
+    (hy : |val h + val l - y| ≤ δ) (he0 : 0 ≤ val e) (he1 : val e ≤ 1) (hl : |val l| ≤ 2 ^ 34)
+    (hH : |val h| ≤ 2 ^ 41) (hm : δ + (|val l| + val e) / 2 ^ 53 + 1 / 2 ^ 200 ≤ val e)
+    (heq : val (h + (l - e)) = val (h + (l + e))) :
+    Fin64 (h + (l - e)) ∧ val (h + (l - e)) = Model.roundAt fmt y := by
+  have hu := u_val
+  have hη := η_small
+  set H := val h with hHd
+  set L := val l with hLd
+  set ev := val e with hev
+  obtain ⟨hyb1, hyb2⟩ := abs_le.1 hy
+  have f1 : Fin64 (l - e) := sub_fin fl fe (le_2_1023' (by
+    have := abs_sub L ev; rw [abs_of_nonneg he0] at this; linarith only [this, hl, he1]))
+  have f2 : Fin64 (l + e) := add_fin fl fe (le_2_1023' (by
+    have := abs_add_le L ev; rw [abs_of_nonneg he0] at this; linarith only [this, hl, he1]))
+  have e1 : |val (l - e) - (L - ev)| ≤ u * |L - ev| + η := by
+    rw [sub_val f1]; exact roundAt_err _
+  have e2 : |val (l + e) - (L + ev)| ≤ u * |L + ev| + η := by
+    rw [add_val f2]; exact roundAt_err _
+  rw [hu] at e1 e2
+  have a1 := abs_sub L ev
+  have a2 := abs_add_le L ev
+  rw [abs_of_nonneg he0] at a1 a2
+  have b1 : |val (l - e)| ≤ 2 ^ 36 := by
+    have := abs_sub_abs_le_abs_sub (val (l - e)) (L - ev)
+    linarith only [this, e1, a1, hl, he1, hη]
+  have b2 : |val (l + e)| ≤ 2 ^ 36 := by
+    have := abs_sub_abs_le_abs_sub (val (l + e)) (L + ev)
+    linarith only [this, e2, a2, hl, he1, hη]
+  have g1 : Fin64 (h + (l - e)) := add_fin fh f1 (le_2_1023' (by
+    have := abs_add_le H (val (l - e)); linarith only [this, b1, hH]))
+  have g2 : Fin64 (h + (l + e)) := add_fin fh f2 (le_2_1023' (by
+    have := abs_add_le H (val (l + e)); linarith only [this, b2, hH]))
+  refine ⟨g1, ?_⟩
+  obtain ⟨h1b1, h1b2⟩ := abs_le.1 e1
+  obtain ⟨h2b1, h2b2⟩ := abs_le.1 e2
+  have c1 : H + val (l - e) ≤ y := by
+    linarith only [h1b2, a1, hyb2, hm, hη, he0, abs_nonneg (L - ev)]
+  have c2 : y ≤ H + val (l + e) := by
+    linarith only [h2b1, a2, hyb1, hm, hη, he0, abs_nonneg (L + ev)]
   have m1 := Model.roundAt_mono fmt c1
   have m2 := Model.roundAt_mono fmt c2
   rw [← add_val g1] at m1

@@ -12,9 +12,10 @@ accurate paths (any `acc` words → binary64, `Mathri.Exp2.AccIR`). The shell is
       otherwise                             → NaN
 
 The fast paths are `p0`'s kept as a pair `(h, l)` before their last addition, then Ziv's test
-(`Mathri.Sinh.chZivF`): the polynomial's `(a, n)`, `n = (a·a²)·q`; the middle path's
-`(s, e + (fl⁺·q⁺ - fl⁻·q⁻))` with `s = P - N`, `e = (P - s) - N`; the big path is `cosh`'s, whose
-pair approximates `sinh a` as well as `cosh a` there. On failure the polynomial path calls the
+(`Mathri.Sinh.zivEF`) with a width that follows the error: the polynomial's `(a, n)`,
+`n = (a·a²)·q`, with `n·2^-50`; the middle path's `(s, e + (fl⁺·q⁺ - fl⁻·q⁻))` with `s = P - N`,
+`e = (P - s) - N`, with `P·2^-61`; the big path is `cosh`'s, whose pair approximates `sinh a` as well
+as `cosh a` there. On failure the polynomial path calls the
 accurate path `accS` on the word of `a`, the others `accB`.
 -/
 import Mathri.Sinh.F64.CR.FastFn
@@ -80,7 +81,7 @@ theorem sinhCRIRG_eval {poly mid big : Exp [.f64, .u64, .u64, .f64] .f64}
 def shPolyCRF (acc : BitVec 64 → Binary64) (a : Binary64) : Binary64 :=
   let a2 := a * a
   let n := a * a2 * (d64 wS3d + a2 * (d64 wS5d + a2 * (d64 wS7d + a2 * d64 wS9d)))
-  chZivF id acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits a)) a n
+  zivEF id acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits a)) a n (n * d64 wE50)
 
 /-- The middle path, `1/16 ≤ a < 26`. -/
 def shMidCRF (E : E64eWords) (acc : BitVec 64 → Binary64) (a : Binary64) : Binary64 :=
@@ -91,8 +92,8 @@ def shMidCRF (E : E64eWords) (acc : BitVec 64 → Binary64) (a : Binary64) : Bin
   let P := rp.1 * qp
   let N := rn.1 * qn
   let s := P - N
-  chZivF id acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits a)) s
-    (P - s - N + (rp.2.1 * qp - rn.2.1 * qn))
+  zivEF id acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits a)) s
+    (P - s - N + (rp.2.1 * qp - rn.2.1 * qn)) (P * d64 wE61)
 
 /-- The middle path around any kernel: `shMidCRF E` is `shMidCRK (efKer64 E)`. -/
 def shMidCRK (ker : Ker64) (acc : BitVec 64 → Binary64) (a : Binary64) : Binary64 :=
@@ -103,8 +104,8 @@ def shMidCRK (ker : Ker64) (acc : BitVec 64 → Binary64) (a : Binary64) : Binar
   let P := rp.1 * qp
   let N := rn.1 * qn
   let s := P - N
-  chZivF id acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits a)) s
-    (P - s - N + (rp.2.1 * qp - rn.2.1 * qn))
+  zivEF id acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits a)) s
+    (P - s - N + (rp.2.1 * qp - rn.2.1 * qn)) (P * d64 wE61)
 
 theorem shMidCRF_eq (E : E64eWords) : shMidCRF E = shMidCRK (efKer64 E) := rfl
 
@@ -117,7 +118,7 @@ def shPolyCRIR (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) {Γ : List Ty} :
       (.add64 (.f64 wS3d) (.mul64 (.var .zero) (.add64 (.f64 wS5d) (.mul64 (.var .zero)
         (.add64 (.f64 wS7d) (.mul64 (.var .zero) (.f64 wS9d))))))))
   -- [e, n, a2, a, …]
-  (.let_ (.mul64 (.var (.succ (.succ .zero))) (.f64 wE56))
+  (.let_ (.mul64 (.var .zero) (.f64 wE50))
   -- [lb, e, n, a2, a, …]
   (.let_ (.add64 (.var (.succ (.succ (.succ .zero)))) (.sub64 (.var (.succ .zero)) (.var .zero)))
   -- [ub, lb, e, n, a2, a, …]
@@ -149,8 +150,8 @@ def shMidCRIR (E : E64eWords) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) {
   (.let_ (.sub64 (.sub64 (.var (.succ (.succ .zero))) (.var .zero)) (.var (.succ .zero)))
   -- [l, e, s, N, P, qn, qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
   (.let_ (.add64 (.var .zero) (.sub64 (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))))))) (.var (.succ (.succ (.succ (.succ (.succ .zero))))))) (.mul64 (.var (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))) (.var (.succ (.succ (.succ (.succ .zero))))))))
-  -- [ee, l, e, s, …]
-  (.let_ (.mul64 (.var (.succ (.succ .zero))) (.f64 wE56))
+  -- [ee, l, e, s, N, P, …]
+  (.let_ (.mul64 (.var (.succ (.succ (.succ (.succ .zero))))) (.f64 wE61))
   -- [lb, ee, l, e, s, …]
   (.let_ (.add64 (.var (.succ (.succ (.succ .zero)))) (.sub64 (.var (.succ .zero)) (.var .zero)))
   -- [ub, lb, ee, l, e, s, N, P, qn, qp, sbn, fln, thn, na, sbp, flp, thp, a, …]
@@ -165,7 +166,7 @@ theorem shPolyCRIR_eval {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
     (ρ : Env Γ) :
     (shPolyCRIR acc).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons a ρ) = shPolyCRF accF a := by
   unfold AccIR at hacc
-  simp only [shPolyCRIR, shPolyCRF, chZivF, Exp.evalP, hacc, Env.get, decide_eq_true_eq]
+  simp only [shPolyCRIR, shPolyCRF, zivEF, Exp.evalP, hacc, Env.get, decide_eq_true_eq]
   rfl
 
 theorem shMidCRIR_eval (E : E64eWords) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
@@ -175,7 +176,7 @@ theorem shMidCRIR_eval (E : E64eWords) {acc : (Γ : List Ty) → Exp (.u64 :: Γ
   have hk := efKer64IR_Eval E
   unfold Ker64IR.Eval at hk
   unfold AccIR at hacc
-  simp only [shMidCRIR, shMidCRF, chZivF, scaleIR, Exp.evalP, hk, hacc, Env.pushT, List.reverseAux,
+  simp only [shMidCRIR, shMidCRF, zivEF, scaleIR, Exp.evalP, hk, hacc, Env.pushT, List.reverseAux,
     Env.get, decide_eq_true_eq]
   rfl
 

@@ -8,7 +8,6 @@ The big fast path of the correctly rounded binary64 `sinh`, which is `cosh`'s
 (`shBigCR_spec`).
 -/
 import Mathri.Sinh.F64.CR.FastBig
-import Mathri.Sinh.F64.CR.SinhZiv
 
 namespace Mathri.Sinh
 

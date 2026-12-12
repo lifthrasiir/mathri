@@ -9,10 +9,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | Function | With FMA (ns) | Without FMA (ns) |
 |---|---|---|
 | libm `sinh` | 13.3 / 3.2 | |
-| `mathri_sinh_cr` | 43.6 / 32.5 | 45.8 / 33.0 |
-| `mathri_sinh_cr_x2` | 74.1 / 31.2 | 75.0 / 31.8 |
-| `mathri_sinh_cr_x4` | 128.1 / 29.2 | 128.8 / 30.1 |
-| `mathri_sinh_cr_x8` | 248.5 / 29.8 | 250.8 / 30.4 |
+| `mathri_sinh_cr` | 17.4 / 5.9 | 20.0 / 7.2 |
+| `mathri_sinh_cr_x2` | 23.5 / 5.6 | 26.4 / 6.4 |
+| `mathri_sinh_cr_x4` | 35.9 / 5.6 | 39.8 / 6.3 |
+| `mathri_sinh_cr_x8` | 51.2 / 5.4 | 57.2 / 6.0 |
 | `mathri_sinh_p0` | 14.9 / 3.9 | 17.3 / 4.8 |
 | `mathri_sinh_p0_x2` | 17.4 / 3.7 | 20.3 / 4.5 |
 | `mathri_sinh_p0_x4` | 27.8 / 3.6 | 30.9 / 4.3 |
@@ -110,7 +110,14 @@ and `exp2`'s output rounds `2^128 + T` (halved when it reaches `2^129`) straight
 
 ### `sinh`: correct rounding
 
-`mathri_sinh_cr` (`Mathri.Sinh.F64.CR.Inst`, the files `Mathri/Sinh/F64/CR/Sinh*.lean`) returns `x` below `2^-26` (`roundAt_sinh_tiny`) and otherwise runs `p0`'s paths with their last addition left out and Ziv's test (`shCR_ziv`, `e = RN(h·2^-56)`): the polynomial now below `1/16` (`shPolyCR_spec`), the difference of the two `exp` kernels below `26` (`shMidCR_spec`) and `cosh`'s big path, with its width `2^-61` and `ch_zivG`, up to the overflow word (`shBigCR_spec`). The shell takes the three paths' specifications (`sinhCRG_spec`).
+`mathri_sinh_cr` (`Mathri.Sinh.F64.CR.Inst`, the files `Mathri/Sinh/F64/CR/Sinh*.lean`) returns `x` below `2^-26` (`roundAt_sinh_tiny`) and otherwise runs `p0`'s paths with their last addition left out and Ziv's test: the polynomial now below `1/16` (`shPolyCR_spec`), the difference of the two `exp` kernels below `26` (`shMidCR_spec`) and `cosh`'s big path, with its width `2^-61` and `ch_zivG`, up to the overflow word (`shBigCR_spec`). The shell takes the three paths' specifications (`sinhCRG_spec`).
+
+On the first two paths the error does not follow `sinh a`, so neither does the width of the test, `e` in `RN(h + RN(l ± e))` (`ziv_e` in `Ziv.lean`: the words agree only on `RN(y)` when `e` covers the error and `2^-53·(|l| + e)`):
+
+* the polynomial's error is that of `n ≈ a³/6`, within `(2^-53 + 2^-57)·a³` (`shCR_outer`), so `e = RN(n·2^-50)`, about `2^-52.6·a²·sinh a`;
+* the middle path's error is `3·2^-64·(A + B)` with `A = e^a/2` and `B = e^-a/2` (`shMidCR_real`), which does not shrink with `A - B`, so `e = RN(P·2^-61)` with `P ≈ A`, about `2^-61/(1 - e^(-2a))·sinh a`: `2^-57.9` at `a = 1/16`, `2^-60.8` at `a = 1`.
+
+The accurate path then runs on 0.92% of `|x| ≤ π/2` (0.03% of `[2^-26, 1/16]` log-uniform, 3.4% of `[1/16, 1/8]`, 0.65% of `[1/2, 2]`), against about 18% with the earlier width `h·2^-56`.
 
 On failure it runs one of two accurate paths on integers, both cold C functions:
 
