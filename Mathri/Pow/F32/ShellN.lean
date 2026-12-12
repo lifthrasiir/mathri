@@ -4,6 +4,7 @@ of Annex F (`pownfG_ends`), and on finite `x ≠ 0`, `1` at `n = 0`, else the co
 with the sign of `x^n` (`pownfG_dom`).
 -/
 import Mathri.Pow.F32.Shell
+import Mathri.Pow.ShellN
 
 namespace Mathri.Pow
 
@@ -12,26 +13,6 @@ open Mathri.F32 (word_not_nan word_inf word_fin word_zero word_nonzero fin_of_ma
   inf_of_magword nan_not_fin)
 
 set_option exponentiation.threshold 2000
-
-/-! ## The exponent's word -/
-
-theorem nneg_iff (n : BitVec 64) : 0x7fffffffffffffff < n.toNat ↔ n.toInt < 0 := by
-  rw [BitVec.toInt_eq_toNat_cond]
-  have := n.isLt
-  split_ifs with h <;> omega
-
-theorem odd_dec (n : BitVec 64) :
-    decide ((n &&& 1#64) = 1#64) = decide (n.toInt % 2 = 1) := by
-  apply decide_eq_decide.2
-  have h1 : (n &&& 1#64).toNat = n.toNat % 2 := by
-    rw [BitVec.toNat_and, show (1#64).toNat = 2 ^ 1 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]
-  have h2 : n.toInt % 2 = (n.toNat % 2 : ℕ) := by
-    rw [BitVec.toInt_eq_toNat_cond]
-    split_ifs <;> omega
-  rw [← BitVec.toNat_inj, h1, h2, show (1#64).toNat = 1 from rfl]
-  omega
-
-theorem n_ne_dec (n : BitVec 64) (h : n ≠ 0) : decide (n = 0#64) = false := by simpa using h
 
 /-! ## The shell in numbers -/
 
@@ -143,19 +124,6 @@ theorem pownfG_ends : PownEnds32 (pownfG mag) := by
     convert pownfN_xinf mag hxf hxn hn using 6 <;> simp only [pw32, PSg]
 
 /-! ## The domain -/
-
-open Classical in
-/-- The sign of `x^n`: `-|x|^n` for `x < 0` and an odd `n`. -/
-theorem zpow_sign {x : ℝ} (hx : x ≠ 0) (n : ℤ) :
-    x ^ n = (if x < 0 ∧ n % 2 = 1 then -1 else 1) * |x| ^ n := by
-  rcases lt_or_gt_of_ne hx with hn | hp
-  · obtain ⟨a, ha, rfl⟩ : ∃ a, 0 < a ∧ x = -a := ⟨-x, by linarith, by ring⟩
-    rw [abs_neg, abs_of_pos ha]
-    rcases Int.even_or_odd n with he | ho
-    · rw [ite_eq_right (fun h => by obtain ⟨j, hj⟩ := he; omega), one_mul, he.neg_zpow]
-    · rw [ite_eq_left ⟨hn, by obtain ⟨j, hj⟩ := ho; omega⟩, ho.neg_zpow]
-      ring
-  · rw [ite_eq_right (fun h => absurd h.1 (not_lt.2 hp.le)), one_mul, abs_of_pos hp]
 
 open Classical in
 /-- **The shell on finite `x ≠ 0`**, for a property `Q` that holds of `1` and the core's words and

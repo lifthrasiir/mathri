@@ -598,6 +598,7 @@ import Mathri.Pow.F64.Shell
 import Mathri.Pow.F64.ShellR
 import Mathri.Pow.F64.Word
 import Mathri.Pow.Promise
+import Mathri.Pow.ShellN
 import Mathri.Pow.Spec
 import Mathri.Promise
 import Mathri.Real.Atan
