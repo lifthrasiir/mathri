@@ -308,8 +308,9 @@ theorem grid_eq_pow {g : ℝ} (hg : OnGrid g) {j : ℤ}
     have : (2 : ℤ) ^ 53 - 1 < n := by exact_mod_cast a2
     omega
 
-/-- Rounding a real at most `2^-60` relatively below `2^j` gives at least `2^j`. -/
-theorem roundAt_ge_pow {w : ℝ} {j : ℤ} (hj : -1022 ≤ j) (hw : (2 : ℝ) ^ j * (1 - 1 / 2 ^ 60) ≤ w) :
+/-- Rounding a real less than `2^-54` relatively below `2^j` (above the midpoint under `2^j`) gives
+at least `2^j`. -/
+theorem roundAt_ge_pow' {w : ℝ} {j : ℤ} (hj : -1022 ≤ j) (hw : (2 : ℝ) ^ j * (1 - 1 / 2 ^ 54) < w) :
     (2 : ℝ) ^ j ≤ Model.roundAt fmt w := by
   have hp := two_zpow_pos j
   have gj : OnGrid ((2 : ℝ) ^ j) := by
@@ -322,13 +323,17 @@ theorem roundAt_ge_pow {w : ℝ} {j : ℤ} (hj : -1022 ≤ j) (hw : (2 : ℝ) ^ 
     rwa [roundAt_of_onGrid gj] at this
   · have d := round_nearest gj w
     rw [abs_of_pos (by linarith : 0 < (2 : ℝ) ^ j - w)] at d
-    have d' := (abs_le.1 (le_of_eq (rfl : |Model.roundAt fmt w - w| = _))).1
     have hlo : (2 : ℝ) ^ j * (1 - 1 / 2 ^ 53) < Model.roundAt fmt w := by
       have := neg_abs_le (Model.roundAt fmt w - w); nlinarith
     by_contra hc
     push Not at hc
     have := grid_eq_pow (onGrid_roundAt w) hlo (by nlinarith)
     linarith
+
+/-- Rounding a real at most `2^-60` relatively below `2^j` gives at least `2^j`. -/
+theorem roundAt_ge_pow {w : ℝ} {j : ℤ} (hj : -1022 ≤ j) (hw : (2 : ℝ) ^ j * (1 - 1 / 2 ^ 60) ≤ w) :
+    (2 : ℝ) ^ j ≤ Model.roundAt fmt w :=
+  roundAt_ge_pow' hj (lt_of_lt_of_le (by have := two_zpow_pos j; nlinarith) hw)
 
 set_option exponentiation.threshold 2000 in
 /-- The largest finite binary64 value is on the grid. -/

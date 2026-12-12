@@ -67,7 +67,7 @@ theorem e64_red_onGrid {X : ℝ} (hX : OnGrid X) (k : ℤ) (hkX : |X - k / 4096|
 
 set_option maxHeartbeats 1000000 in
 /-- **The reduction.** -/
-theorem e64_red {x : Binary64} (hx : Fin64 x) (hlo : -1075 < val x) (hhi : val x < 1024) :
+theorem e64_red {x : Binary64} (hx : Fin64 x) (hlo : -1075 < val x) (hhi : val x < 1024 + 1 / 8192) :
     ∃ k : ℤ, -4403200 ≤ k ∧ k ≤ 4194304 ∧
       Fin64 (x - (x + d64 wSH64 - d64 wSH64)) ∧
       val (x - (x + d64 wSH64 - d64 wSH64)) = val x - k / 4096 ∧

@@ -154,10 +154,10 @@ theorem le_2_1023 {v : ℝ} (h : |v| ≤ 4) : |v| ≤ 2 ^ (1023 : ℤ) :=
   h.trans (le_of_eq_of_le (by norm_num : (4 : ℝ) = 2 ^ (2 : ℤ))
     (zpow_le_zpow_right₀ (by norm_num) (by norm_num)))
 
-/-- Rounding in `[1/4, 2)`: within `2^-53`, and within `2^-54` up to `1 + 2^-60`. -/
+/-- Rounding in `[1/4, 2)`: within `2^-53`, and within `2^-54` up to `1 + 2^-54`. -/
 theorem rn_err_small {v : ℝ} (h1 : 1 / 4 ≤ v) (h2 : v < 2) :
     |Model.roundAt fmt v - v| ≤ 1 / 2 ^ 53 ∧
-      (v ≤ 1 + 1 / 2 ^ 60 → |Model.roundAt fmt v - v| ≤ 1 / 2 ^ 54) := by
+      (v ≤ 1 + 1 / 2 ^ 54 → |Model.roundAt fmt v - v| ≤ 1 / 2 ^ 54) := by
   rcases lt_or_ge v (1 / 2) with hv | hv
   · obtain ⟨hd, -⟩ := round_near v (-2) (by norm_num)
       (by rw [abs_of_pos (by linarith)]; norm_num; linarith)
@@ -409,34 +409,38 @@ theorem e64Shell_ends (main : Binary64 → Binary64) : Exp2SpecEnds64 (e64Shell 
 /-! ## `p0`'s main path -/
 
 set_option maxRecDepth 100000 in
-/-- The first steps of the main path: `y = RN(th + fl)` near `T = 2^(x - ie)`. -/
-theorem e64Y {th fl : Binary64} {T : ℝ} (hT1 : 1 / 2 ≤ T) (hT2 : T ≤ 2 * (1 - 1 / 2 ^ 17))
-    (fth : Fin64 th) (ffl : Fin64 fl) (herr : |val th + val fl - T| ≤ 44 / 2 ^ 69 * T) :
+/-- The first steps of the main path: `y = RN(th + fl)` near `T = 2^(x - ie)`, for `th + fl` within
+`ε·T` of `T`, `ε ≤ 7·2^-57` (less than half an ulp of `T`). -/
+theorem e64Y {th fl : Binary64} {T ε : ℝ} (hT1 : 1 / 2 ≤ T) (hT2 : T ≤ 2 * (1 - 1 / 2 ^ 17))
+    (hε0 : 0 ≤ ε) (hε : ε ≤ 7 / 2 ^ 57)
+    (fth : Fin64 th) (ffl : Fin64 fl) (herr : |val th + val fl - T| ≤ ε * T) :
     Fin64 (th + fl) ∧ val (th + fl) = Model.roundAt fmt (val th + val fl) ∧
-      T * (1 - 44 / 2 ^ 69) ≤ val th + val fl ∧ val th + val fl ≤ T * (1 + 44 / 2 ^ 69) ∧
+      T * (1 - ε) ≤ val th + val fl ∧ val th + val fl ≤ T * (1 + ε) ∧
       1 / 4 ≤ Model.roundAt fmt (val th + val fl) ∧ Model.roundAt fmt (val th + val fl) ≤ 3 ∧
       |Model.roundAt fmt (val th + val fl) - T| ≤ ulp T := by
   obtain ⟨hv1, hv2⟩ := abs_le.1 herr
+  have hεT : ε * T ≤ 7 / 2 ^ 57 * T := mul_le_mul_of_nonneg_right hε (by linarith only [hT1])
+  have hεT0 : 0 ≤ ε * T := mul_nonneg hε0 (by linarith only [hT1])
   have fy : Fin64 (th + fl) := add_fin fth ffl (le_2_1023 (by
-    rw [abs_le]; constructor <;> linarith only [hv1, hv2, hT1, hT2]))
+    rw [abs_le]; constructor <;> linarith only [hv1, hv2, hT1, hT2, hεT, hεT0]))
   set v := val th + val fl
   have ey := roundAt_err v
-  rw [u_val, abs_of_pos (show 0 < v by linarith only [hv1, hT1])] at ey
+  rw [u_val, abs_of_pos (show 0 < v by linarith only [hv1, hT1, hεT])] at ey
   have hη := η_small
   have hη0 : (0 : ℝ) ≤ η := by positivity
   obtain ⟨e1, e2⟩ := abs_le.1 ey
   have hu := ulp_ge T
   rw [abs_of_pos (by linarith only [hT1])] at hu
   norm_num at hu
-  refine ⟨fy, add_val fy, by linarith only [hv1], by linarith only [hv2], by linarith only [e1, hv1, hT1, hη],
-    by linarith only [e2, hv2, hT2, hη], faithful ?_⟩
-  linarith only [herr, hu, hT1]
+  refine ⟨fy, add_val fy, by linarith only [hv1], by linarith only [hv2],
+    by linarith only [e1, hv1, hT1, hη, hεT], by linarith only [e2, hv2, hT2, hη, hεT], faithful ?_⟩
+  linarith only [herr, hu, hT1, hεT]
 
 set_option maxRecDepth 100000 in
 /-- `RN(v)·2^ie` is normal and finite when `x ≥ -1022`. -/
-theorem p0_range {X v T : ℝ} {ie : ℤ} (hX : (2 : ℝ) ^ X = T * 2 ^ ie) (hhi : X ≤ 1024 - 1 / 2 ^ 45)
-    (hlo : -1022 ≤ X) (h1 : X - 1 + 1 / 16384 ≤ ie) (hT1 : 1 / 2 ≤ T)
-    (hv1 : T * (1 - 44 / 2 ^ 69) ≤ v) (hv2 : v ≤ T * (1 + 44 / 2 ^ 69))
+theorem p0_range {X v T ε : ℝ} {ie : ℤ} (hX : (2 : ℝ) ^ X = T * 2 ^ ie) (hhi : X ≤ 1024 - 1 / 2 ^ 45)
+    (hlo : -1022 ≤ X) (h1 : X - 1 + 1 / 16384 ≤ ie) (hT1 : 1 / 2 ≤ T) (hε : ε ≤ 7 / 2 ^ 57)
+    (hv1 : T * (1 - ε) ≤ v) (hv2 : v ≤ T * (1 + ε))
     (hy1 : 1 / 4 ≤ Model.roundAt fmt v) (hy2 : Model.roundAt fmt v ≤ 3) :
     2 ^ (-1022 : ℤ) ≤ Model.roundAt fmt v * 2 ^ ie ∧ Model.roundAt fmt v * 2 ^ ie < 2 ^ (1024 : ℤ) := by
   have hP := two_zpow_pos ie
@@ -453,12 +457,14 @@ theorem p0_range {X v T : ℝ} {ie : ℤ} (hX : (2 : ℝ) ^ X = T * 2 ^ ie) (hhi
         by_contra hc; push Not at hc
         have := mul_lt_mul_of_pos_right hc (two_zpow_pos (-1022))
         linarith only [this, h2x]
-      have h0 := roundAt_ge_pow (j := 0) (w := v) (by norm_num)
-        (by rw [zpow_zero]; linarith only [hv1, hT])
+      have hTe : 1 - ε ≤ T * (1 - ε) := by nlinarith
+      have h0 := roundAt_ge_pow' (j := 0) (w := v) (by norm_num)
+        (by rw [zpow_zero]; linarith only [hv1, hTe, hε])
       rw [zpow_zero] at h0
       exact le_mul_of_one_le_left (two_zpow_pos _).le h0
     · have e1 : (2 : ℝ) ^ (-1 : ℤ) = 1 / 2 := by norm_num
-      have := roundAt_ge_pow (j := -1) (w := v) (by norm_num) (by rw [e1]; linarith only [hv1, hT1])
+      have hTe : 1 / 2 * (1 - ε) ≤ T * (1 - ε) := by nlinarith
+      have := roundAt_ge_pow' (j := -1) (w := v) (by norm_num) (by rw [e1]; linarith only [hv1, hTe, hε])
       have hp : (2 : ℝ) ^ (-1021 : ℤ) ≤ 2 ^ ie := zpow_le_zpow_right₀ (by norm_num) (by omega)
       have e : (2 : ℝ) ^ (-1022 : ℤ) = 2 ^ (-1 : ℤ) * 2 ^ (-1021 : ℤ) := by
         rw [← zpow_add₀ (by norm_num)]; norm_num
@@ -475,23 +481,28 @@ theorem p0_range {X v T : ℝ} {ie : ℤ} (hX : (2 : ℝ) ^ X = T * 2 ^ ie) (hhi
       linarith only [h3, h0]
     · push Not at hie2
       have hp1 : (1 : ℝ) ≤ 2 ^ ie := one_le_zpow₀ (by norm_num) (by omega)
-      have hv0 : 0 < v := by linarith only [hv1, hT1]
+      have hTe : 1 / 2 * (1 - ε) ≤ T * (1 - ε) := by nlinarith
+      have hv0 : 0 < v := by linarith only [hv1, hTe, hε]
       have hs := roundAt_mul_two_zpow ie (v := v)
-        (by rw [abs_of_pos hv0]; exact le_trans m1022_le (by linarith only [hv1, hT1]))
+        (by rw [abs_of_pos hv0]; exact le_trans m1022_le (by linarith only [hv1, hTe, hε]))
         (by rw [abs_of_pos (by positivity)]
-            exact le_trans m1022_le (le_trans (by linarith only [hv1, hT1]) (le_mul_of_one_le_right hv0.le hp1)))
+            exact le_trans m1022_le (le_trans (by linarith only [hv1, hTe, hε])
+              (le_mul_of_one_le_right hv0.le hp1)))
       rw [← hs]
       have h2x := two_rpow_hi hhi
       rw [hX] at h2x
-      have hm : v * 2 ^ ie ≤ (T * 2 ^ ie) * (1 + 44 / 2 ^ 69) := by
-        have := mul_le_mul_of_nonneg_right hv2 hP.le; linarith only [this]
+      have hm : v * 2 ^ ie ≤ (T * 2 ^ ie) * (1 + 7 / 2 ^ 57) := by
+        have := mul_le_mul_of_nonneg_right hv2 hP.le
+        have h2 : (T * 2 ^ ie) * (1 + ε) ≤ (T * 2 ^ ie) * (1 + 7 / 2 ^ 57) :=
+          mul_le_mul_of_nonneg_left (by linarith only [hε]) (by positivity)
+        linarith only [this, h2]
       have hpm := posMax_eq
       have e : (2 : ℝ) ^ (1024 : ℤ) = 2 ^ 53 * 2 ^ (971 : ℤ) := by
         rw [← zpow_natCast, ← zpow_add₀ (by norm_num)]; norm_num
       rw [e] at h2x ⊢
       have h971 := two_zpow_pos 971
-      have h3 : (T * 2 ^ ie) * (1 + 44 / 2 ^ 69) ≤ (2 ^ 53 * 2 ^ (971 : ℤ) * (1 - 1 / 2 ^ 48)) *
-          (1 + 44 / 2 ^ 69) := mul_le_mul_of_nonneg_right h2x (by norm_num)
+      have h3 : (T * 2 ^ ie) * (1 + 7 / 2 ^ 57) ≤ (2 ^ 53 * 2 ^ (971 : ℤ) * (1 - 1 / 2 ^ 48)) *
+          (1 + 7 / 2 ^ 57) := mul_le_mul_of_nonneg_right h2x (by norm_num)
       have hle : v * 2 ^ ie ≤ (Model.posMaxFinite fmt).toReal := by
         rw [hpm]
         generalize (2 : ℝ) ^ (971 : ℤ) = c at h3 h971 ⊢
@@ -503,18 +514,18 @@ theorem p0_range {X v T : ℝ} {ie : ℤ} (hX : (2 : ℝ) ^ X = T * 2 ^ ie) (hhi
 
 set_option maxRecDepth 100000 in
 /-- **`p0` from `-1022` up**: `RN(th + fl)` scaled by the word. -/
-theorem p0_normal {X : ℝ} {th fl : Binary64} {ie : ℤ} (hhi : X ≤ 1024 - 1 / 2 ^ 45)
+theorem p0_normal {X ε : ℝ} {th fl : Binary64} {ie : ℤ} (hhi : X ≤ 1024 - 1 / 2 ^ 45)
     (hlo : -1022 ≤ X) (h1 : X - 1 + 1 / 16384 ≤ ie) (h2 : ie ≤ X + 1 / 4096)
-    (fth : Fin64 th) (ffl : Fin64 fl)
-    (herr : |val th + val fl - (2 : ℝ) ^ (X - ie)| ≤ 44 / 2 ^ 69 * (2 : ℝ) ^ (X - ie)) :
+    (hε0 : 0 ≤ ε) (hε : ε ≤ 7 / 2 ^ 57) (fth : Fin64 th) (ffl : Fin64 fl)
+    (herr : |val th + val fl - (2 : ℝ) ^ (X - ie)| ≤ ε * (2 : ℝ) ^ (X - ie)) :
     Fin64 (ExecFloat.Binary.ofNatBits (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (th + fl)) +
         BitVec.ofInt 64 (ie * 2 ^ 52)).toNat : Binary64) ∧
       |val (ExecFloat.Binary.ofNatBits (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (th + fl)) +
         BitVec.ofInt 64 (ie * 2 ^ 52)).toNat : Binary64) - (2 : ℝ) ^ X| ≤
         ulp ((2 : ℝ) ^ X) := by
   obtain ⟨hT1, hT2, hX⟩ := e64T h1 h2
-  obtain ⟨fy, vy, hv1, hv2, hy1, hy2, hf⟩ := e64Y hT1 hT2 fth ffl herr
-  obtain ⟨hlow, hhigh⟩ := p0_range hX hhi hlo h1 hT1 hv1 hv2 hy1 hy2
+  obtain ⟨fy, vy, hv1, hv2, hy1, hy2, hf⟩ := e64Y hT1 hT2 hε0 hε fth ffl herr
+  obtain ⟨hlow, hhigh⟩ := p0_range hX hhi hlo h1 hT1 hε hv1 hv2 hy1 hy2
   set T := (2 : ℝ) ^ (X - ie)
   have hP := two_zpow_pos ie
   have hT0 : (2 : ℝ) ^ (-1022 : ℤ) ≤ |T| := by
@@ -536,17 +547,17 @@ theorem wM64_spec : Fin64 (d64 wM64) ∧ val (d64 wM64) = 1 / 2 ^ 64 := by
 
 set_option maxRecDepth 100000 in
 /-- **`p0` below `-1022`**: `RN(th + fl)·2^(ie+64)` by the word, then rounded once by `·2^-64`. -/
-theorem p0_sub {X : ℝ} {th fl : Binary64} {ie : ℤ} (hlo : -1075 < X) (hhi : X < -1022)
+theorem p0_sub {X ε : ℝ} {th fl : Binary64} {ie : ℤ} (hlo : -1075 < X) (hhi : X < -1022)
     (h1 : X - 1 + 1 / 16384 ≤ ie) (h2 : ie ≤ X + 1 / 4096)
-    (fth : Fin64 th) (ffl : Fin64 fl)
-    (herr : |val th + val fl - (2 : ℝ) ^ (X - ie)| ≤ 44 / 2 ^ 69 * (2 : ℝ) ^ (X - ie)) :
+    (hε0 : 0 ≤ ε) (hε : ε ≤ 7 / 2 ^ 57) (fth : Fin64 th) (ffl : Fin64 fl)
+    (herr : |val th + val fl - (2 : ℝ) ^ (X - ie)| ≤ ε * (2 : ℝ) ^ (X - ie)) :
     Fin64 ((ExecFloat.Binary.ofNatBits (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (th + fl)) +
         BitVec.ofInt 64 (ie * 2 ^ 52) + 0x0400000000000000#64).toNat : Binary64) * d64 wM64) ∧
       |val ((ExecFloat.Binary.ofNatBits (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (th + fl)) +
         BitVec.ofInt 64 (ie * 2 ^ 52) + 0x0400000000000000#64).toNat : Binary64) * d64 wM64) -
           (2 : ℝ) ^ X| ≤ ulp ((2 : ℝ) ^ X) := by
   obtain ⟨hT1, hT2, hX⟩ := e64T h1 h2
-  obtain ⟨fy, vy, hv1, hv2, hy1, hy2, -⟩ := e64Y hT1 hT2 fth ffl herr
+  obtain ⟨fy, vy, hv1, hv2, hy1, hy2, -⟩ := e64Y hT1 hT2 hε0 hε fth ffl herr
   set T := (2 : ℝ) ^ (X - ie) with hTd
   set v := val th + val fl
   have hie1 : ie ≤ -1022 := by
@@ -609,19 +620,28 @@ theorem p0_sub {X : ℝ} {th fl : Binary64} {ie : ℤ} (hlo : -1075 < X) (hhi : 
         rw [hTd, he]
         have := Mathri.Real.two_rpow_lt (show X - ((-1022 : ℤ) : ℝ) < 0 by push_cast; linarith only [hhi])
         rwa [Real.rpow_zero] at this
-      have hv : v ≤ 1 + 1 / 2 ^ 60 := by linarith only [hv2, hT]
-      have hd := (rn_err_small (v := v) (by linarith only [hv1, hT1]) (by linarith only [hv2, hT2])).2 hv
+      have hεT : ε * T ≤ 7 / 2 ^ 57 := by
+        have := mul_le_mul hε hT.le (by linarith only [hT1]) (by norm_num); linarith only [this]
+      have hεT0 : 0 ≤ ε * T := mul_nonneg hε0 (by linarith only [hT1])
+      have hv : v ≤ 1 + 1 / 2 ^ 54 := by linarith only [hv2, hT, hεT]
+      have hd := (rn_err_small (v := v) (by linarith only [hv1, hT1, hεT])
+        (by linarith only [hv2, hT2, hεT])).2 hv
       have : |Model.roundAt fmt v - T| ≤ 1 / 2 ^ 53 := by
         have := abs_sub_le (Model.roundAt fmt v) v T
-        linarith only [this, hd, herr, hT]
+        linarith only [this, hd, herr, hεT]
       rw [he]
       calc _ ≤ 1 / 2 ^ 53 * (2 : ℝ) ^ (-1022 : ℤ) := mul_le_mul_of_nonneg_right this (by positivity)
         _ = 2 ^ (-1075 : ℤ) := by
             rw [show (1 : ℝ) / 2 ^ 53 = 2 ^ (-53 : ℤ) by norm_num, ← zpow_add₀ (by norm_num)]; norm_num
-    · have hd := (rn_err_small (v := v) (by linarith only [hv1, hT1]) (by linarith only [hv2, hT2])).1
+    · have hεT : ε * T ≤ 7 / 2 ^ 57 * 2 := by
+        have := mul_le_mul hε (show T ≤ 2 by linarith only [hT2]) (by linarith only [hT1]) (by norm_num)
+        linarith only [this]
+      have hεT0 : 0 ≤ ε * T := mul_nonneg hε0 (by linarith only [hT1])
+      have hd := (rn_err_small (v := v) (by linarith only [hv1, hT1, hεT])
+        (by linarith only [hv2, hT2, hεT])).1
       have : |Model.roundAt fmt v - T| ≤ 1 / 2 ^ 52 := by
         have := abs_sub_le (Model.roundAt fmt v) v T
-        linarith only [this, hd, herr, hT2]
+        linarith only [this, hd, herr, hεT]
       have hp : (2 : ℝ) ^ ie ≤ 2 ^ (-1023 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by omega)
       calc _ ≤ 1 / 2 ^ 52 * (2 : ℝ) ^ (-1023 : ℤ) := mul_le_mul this hp hP.le (by norm_num)
         _ = 2 ^ (-1075 : ℤ) := by
@@ -669,9 +689,9 @@ theorem e64MainG_spec {sub : BitVec 64} {ker : Ker64} {x : Binary64} {X : ℝ}
   simp only [word64_toNat, hsb]
   by_cases hs : ExecFloat.Binary.toNatBits x < sub.toNat
   · simp only [hs, ite_true]
-    exact p0_normal hhi (hsub.1 hs) h1 h2 fth ffl herr
+    exact p0_normal hhi (hsub.1 hs) h1 h2 (by norm_num) (by norm_num) fth ffl herr
   · simp only [hs, ite_false]
-    exact p0_sub hlo (lt_of_not_ge (mt hsub.2 hs)) h1 h2 fth ffl herr
+    exact p0_sub hlo (lt_of_not_ge (mt hsub.2 hs)) h1 h2 (by norm_num) (by norm_num) fth ffl herr
 
 /-- **`p0`'s main path is faithful.** -/
 theorem e64MainF_spec {ker : Ker64} (hK : E64KerGood ker) {x : Binary64} (hx : Fin64 x)

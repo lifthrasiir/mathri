@@ -32,7 +32,7 @@ theorem dataOK : A64DataOK D = true := by decide +kernel
 
 theorem linOK : A64LinOK D = true := by decide +kernel
 
-theorem ker : E64KerSpec W := fun _ hx hlo hhi _ => e64Ker_spec inst hx hlo hhi
+theorem ker : E64KerSpec W := fun _ hx hlo hhi _ => e64Ker_spec inst hx hlo (by linarith only [hhi])
 
 /-- The accurate path, as a function of the word. -/
 def accF (w : BitVec 64) : Binary64 :=

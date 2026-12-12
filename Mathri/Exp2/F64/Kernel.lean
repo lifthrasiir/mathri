@@ -217,7 +217,7 @@ theorem e64Fl {th tl z P : Binary64} {T Pex Ez : ℝ} (fth : Fin64 th) (ftl : Fi
 set_option maxHeartbeats 1000000 in
 /-- **The kernel** is within `37·2^-69·2^(x - ie)` of `2^(x - ie)`. -/
 theorem e64Ker_spec {W : E64Words} {c1 c2 c3 c4 : ℚ} (hI : E64Inst W c1 c2 c3 c4) {x : Binary64}
-    (hx : Fin64 x) (hlo : -1075 < val x) (hhi : val x < 1024) :
+    (hx : Fin64 x) (hlo : -1075 < val x) (hhi : val x < 1024 + 1 / 8192) :
     ∃ ie : ℤ, val x - 1 + 1 / 8192 ≤ ie ∧ ie ≤ val x + 1 / 8192 ∧
       ((e64Ker W x).2.2 >>> 12) <<< 52 = BitVec.ofInt 64 (ie * 2 ^ 52) ∧
       Fin64 (e64Ker W x).1 ∧ Fin64 (e64Ker W x).2.1 ∧

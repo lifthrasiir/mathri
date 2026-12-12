@@ -270,7 +270,7 @@ theorem e64nKer_spec {W : E64Words} {c1 c2 c3 c4 : ℚ} (hI : E64Inst W c1 c2 c3
       |val (e64nKer W x).1 + val (e64nKer W x).2.1 - (2 : ℝ) ^ (val x - ie)| ≤
         37 / 2 ^ 69 * (2 : ℝ) ^ (val x - ie) ∧
       |val (e64nKer W x).2.1| ≤ (2 : ℝ) ^ (val x - ie) / 2 ^ 12 := by
-  obtain ⟨k, hk1, hk2, hzf, hzv, hkX, hmod⟩ := e64_red hx hlo hhi
+  obtain ⟨k, hk1, hk2, hzf, hzv, hkX, hmod⟩ := e64_red hx hlo (by linarith only [hhi])
   obtain ⟨ie, i0, i1, hi0, hi1, hk, hx0, hx1, hsc⟩ :=
     e64_bits _ (toNatBits_lt64 (x + d64 wSH64)) k hk1 hk2 hmod
   obtain ⟨hl0, hl1, -⟩ := e64Tab_spec (by norm_num) hI.tab0
