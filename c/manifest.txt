@@ -59,3 +59,6 @@ mathri_exp2f_in full in any
 mathri_expf_in full in any
 mathri_log2f_in full in any
 mathri_logf_in full in any
+mathri_sinf_in full in any
+mathri_cosf_in full in any
+mathri_tanf_in full in any
