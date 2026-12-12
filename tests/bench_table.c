@@ -1,8 +1,8 @@
 /* The tables of README.md and docs/: latency (ns per call, each input depending on the previous
  * result) and throughput (ns per element) of every scalar and SPMD function and of the system libm,
  * on |x| <= pi/2 (log2 and log: on |x|; asin, acos and atanh: on |x| <= 1; acosh: on 1 + |x|; hypotf,
- * hypot, atan2f and atan2: on |x|, |y| <= 1, the powers: on 0 < x <= pi/2, |y| <= 4, the latency chained
- * through the first argument). Needs every
+ * hypot, atan2f and atan2: on |x|, |y| <= 1, the powers: on 0 < x <= pi/2, |y| <= 4, pown on the
+ * integers |n| <= 4, the latency chained through the first argument). Needs every
  * vector width: AArch64, or x86 with AVX-512F. With -DMATHRI_NO_FMA it times the FMA-free programs,
  * leaving out the functions that need FMA. An argument times only the functions whose names contain
  * it (e.g. `bench_table hypot`). An interval version (`_in`) stores both ends, its latency chained
@@ -16,7 +16,7 @@
 #include "mathri.h"
 static double now(void){struct timespec t;clock_gettime(CLOCK_MONOTONIC,&t);return t.tv_sec+1e-9*t.tv_nsec;}
 #define N (1<<16)
-static float fi[N], fj[N], fo[N], fp[N]; static double di[N], dj[N], dO[N], dp[N];
+static float fi[N], fj[N], fo[N], fp[N]; static double di[N], dj[N], dO[N], dp[N]; static long long nj[N];
 volatile double sink;
 static const char *filt;
 static int skip(const char *name){ return filt && !strstr(name, filt); }
@@ -34,6 +34,11 @@ static int skip(const char *name){ return filt && !strstr(name, filt); }
 #define V32N2(f,VT,L,nm) do{const char*name=nm; if(skip(name)) break; VT y={0}; LOOP(float,fi,fo, {VT v; VT w; memcpy(&v,fi+i,sizeof v); memcpy(&w,fj+i,sizeof w); v=f(v,w); memcpy(fo+i,&v,sizeof v);}, {VT v; VT w; memcpy(&v,fi+i,sizeof v); memcpy(&w,fj+i,sizeof w); y=f(v+y*0x1p-100f,w);}, L); sink+=y[0];}while(0)
 #define S64N2(f,nm) do{const char*name=nm; if(skip(name)) break; double y=0; LOOP(double,di,dO, dO[i]=f(di[i],dj[i]), y=f(di[i]+y*0x1p-200,dj[i]), 1); sink+=y;}while(0)
 #define V64N2(f,VT,L,nm) do{const char*name=nm; if(skip(name)) break; VT y={0}; LOOP(double,di,dO, {VT v; VT w; memcpy(&v,di+i,sizeof v); memcpy(&w,dj+i,sizeof w); v=f(v,w); memcpy(dO+i,&v,sizeof v);}, {VT v; VT w; memcpy(&v,di+i,sizeof v); memcpy(&w,dj+i,sizeof w); y=f(v+y*0x1p-200,w);}, L); sink+=y[0];}while(0)
+/* pown: the integer from nj, IT the vector of L of them. */
+#define S32N3(f,nm) do{const char*name=nm; if(skip(name)) break; float y=0; LOOP(float,fi,fo, fo[i]=f(fi[i],nj[i]), y=f(fi[i]+y*0x1p-100f,nj[i]), 1); sink+=y;}while(0)
+#define V32N3(f,VT,IT,L,nm) do{const char*name=nm; if(skip(name)) break; VT y={0}; LOOP(float,fi,fo, {VT v; IT w; memcpy(&v,fi+i,sizeof v); memcpy(&w,nj+i,sizeof w); v=f(v,w); memcpy(fo+i,&v,sizeof v);}, {VT v; IT w; memcpy(&v,fi+i,sizeof v); memcpy(&w,nj+i,sizeof w); y=f(v+y*0x1p-100f,w);}, L); sink+=y[0];}while(0)
+#define S64N3(f,nm) do{const char*name=nm; if(skip(name)) break; double y=0; LOOP(double,di,dO, dO[i]=f(di[i],nj[i]), y=f(di[i]+y*0x1p-200,nj[i]), 1); sink+=y;}while(0)
+#define V64N3(f,VT,IT,L,nm) do{const char*name=nm; if(skip(name)) break; VT y={0}; LOOP(double,di,dO, {VT v; IT w; memcpy(&v,di+i,sizeof v); memcpy(&w,nj+i,sizeof w); v=f(v,w); memcpy(dO+i,&v,sizeof v);}, {VT v; IT w; memcpy(&v,di+i,sizeof v); memcpy(&w,nj+i,sizeof w); y=f(v+y*0x1p-200,w);}, L); sink+=y[0];}while(0)
 /* The interval versions of two arguments: lo into fo or dO, hi into fp or dp. */
 #define S32I2(f,nm) do{const char*name=nm; if(skip(name)) break; float y=0; LOOP(float,fi,fo, {mathri_f32_in r=f(fi[i],fj[i]); fo[i]=r.lo; fp[i]=r.hi;}, y=f(fi[i]+y*0x1p-100f,fj[i]).lo, 1); sink+=y+fp[0];}while(0)
 #define V32I2(f,VT,L,nm) do{const char*name=nm; if(skip(name)) break; VT y={0}; LOOP(float,fi,fo, {VT v; VT w; memcpy(&v,fi+i,sizeof v); memcpy(&w,fj+i,sizeof w); VT##_in r=f(v,w); memcpy(fo+i,&r.lo,sizeof v); memcpy(fp+i,&r.hi,sizeof v);}, {VT v; VT w; memcpy(&v,fi+i,sizeof v); memcpy(&w,fj+i,sizeof w); y=f(v+y*0x1p-100f,w).lo;}, L); sink+=y[0]+fp[0];}while(0)
@@ -60,7 +65,20 @@ static void impls(int c){
     const mathri_impl *p=&mathri_impls[k];
     if(cls(p->func)!=c) continue;
     char label[64]; snprintf(label,sizeof label,p->lanes==1?"%s":"%s_x%d",p->name,p->lanes);
-    if(p->args==3) continue; /* a float or double and a long long (pown): not timed here */
+    if(p->args==3){ /* a float or double and a long long (pown) */
+      if(p->bits==32) switch(p->lanes){
+        case 1: { float (*f)(float,long long)=(float (*)(float,long long))p->fn; S32N3(f,label); break; }
+        case 4: { mathri_f32x4 (*f)(mathri_f32x4,mathri_i64x4)=(mathri_f32x4 (*)(mathri_f32x4,mathri_i64x4))p->fn; V32N3(f,mathri_f32x4,mathri_i64x4,4,label); break; }
+        case 8: { mathri_f32x8 (*f)(mathri_f32x8,mathri_i64x8)=(mathri_f32x8 (*)(mathri_f32x8,mathri_i64x8))p->fn; V32N3(f,mathri_f32x8,mathri_i64x8,8,label); break; }
+        case 16: { mathri_f32x16 (*f)(mathri_f32x16,mathri_i64x16)=(mathri_f32x16 (*)(mathri_f32x16,mathri_i64x16))p->fn; V32N3(f,mathri_f32x16,mathri_i64x16,16,label); break; }
+      } else switch(p->lanes){
+        case 1: { double (*f)(double,long long)=(double (*)(double,long long))p->fn; S64N3(f,label); break; }
+        case 2: { mathri_f64x2 (*f)(mathri_f64x2,mathri_i64x2)=(mathri_f64x2 (*)(mathri_f64x2,mathri_i64x2))p->fn; V64N3(f,mathri_f64x2,mathri_i64x2,2,label); break; }
+        case 4: { mathri_f64x4 (*f)(mathri_f64x4,mathri_i64x4)=(mathri_f64x4 (*)(mathri_f64x4,mathri_i64x4))p->fn; V64N3(f,mathri_f64x4,mathri_i64x4,4,label); break; }
+        case 8: { mathri_f64x8 (*f)(mathri_f64x8,mathri_i64x8)=(mathri_f64x8 (*)(mathri_f64x8,mathri_i64x8))p->fn; V64N3(f,mathri_f64x8,mathri_i64x8,8,label); break; }
+      }
+      continue;
+    }
     if(p->args==1 && p->acc==-2 && p->bits==32){
       switch(p->lanes){
         case 1: { mathri_f32_in (*f)(float)=(mathri_f32_in (*)(float))p->fn; S32I(f,label); break; }
@@ -133,7 +151,7 @@ int main(int argc, char **argv){
   S32(acoshf); S64(acosh);
   impls(4);
   srand(3); for(int i=0;i<N;i++){ fi[i]=0x1.921fb6p0f*((rand()+1.0f)/((float)RAND_MAX+1.0f)); di[i]=0x1.921fb54442d18p0*((rand()+1.0)/((double)RAND_MAX+1.0));
-    fj[i]=4.0f*(2.0f*rand()/(float)RAND_MAX-1.0f); dj[i]=4.0*(2.0*rand()/(double)RAND_MAX-1.0);}
+    fj[i]=4.0f*(2.0f*rand()/(float)RAND_MAX-1.0f); dj[i]=4.0*(2.0*rand()/(double)RAND_MAX-1.0); nj[i]=rand()%9-4;}
   S32N2(powf,"powf"); S64N2(pow,"pow");
   impls(5);
 }

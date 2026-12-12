@@ -8,7 +8,8 @@
 
    The pairs: random words with small n, with n of 32 and of 64 random bits; x a random word and n
    aimed at a result anywhere in 2^-152 .. 2^130 (overflow and underflow included); x near +-1
-   with large n; small integers and powers of two to integer powers (exact results, also
+   with large n, and with 2^24 <= |n| aimed inside the range (pownf_tmd's pairs, and the closest
+   one tools/tmd_pownf.c found); small integers and powers of two to integer powers (exact results, also
    subnormal); subnormal x; the special words with the special integers.
 
    cc -O2 -DFN=mathri_pownf_p0 -DP=0 random_pownf.c mathri.o -lmpfr -lgmp; ./a.out [N] */
@@ -130,6 +131,19 @@ int main(int argc, char **argv) {
     if (rnd64() & 1) n = -n;
     check(x, n);
   }
+  /* x = 1 + k 2^-23 or 1 - k 2^-24, k <= 160, 2^24 <= |n| with x^n in 2^-152 .. 2^129 */
+  for (long i = 0; i < N; i++) {
+    int k = 1 + (int)(rnd64() % 160);
+    float x = (rnd64() & 1) ? 1.0f + (float)k * 0x1p-23f : 1.0f - (float)k * 0x1p-24f;
+    double L = log2((double)x), t = -152 + 281 * unif();
+    long long n = llround(t / L);
+    if (llabs(n) < 0x1000000) n = n < 0 ? -0x1000000 - (long long)(rnd64() % 1000) : 0x1000000 + (long long)(rnd64() % 1000);
+    if (rnd64() & 1) x = -x;
+    check(x, n);
+    check(x, n + 1);
+  }
+  check(0x1.00001p+0f, 19339151);
+  check(-0x1.00001p+0f, 19339151);
   /* small integers and powers of two to integer powers */
   for (long i = 0; i < N; i++) {
     int m = (int)(rnd64() % 40) - 20;

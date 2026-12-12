@@ -2,14 +2,16 @@
 **`powf` and `powrf` correctly rounded** (axiom `Mathri.TMD.powf_tmd`).
 
 The core with the correctly rounded tail (`Mathri.Pow.pwTailCR`) returns the word of `RN(X^y)` for
-finite `X = |x| > 0` and finite `y ≠ 0` (`pwMag_cr`):
+finite `X = |x| > 0` and a finite binary64 exponent `2^-149 ≤ |yd| ≤ 2^128` with `X^yd` far from the
+rounding boundaries (`pwMag_crG`, which `pownf` uses too), so for every finite binary32 `y ≠ 0`
+(`pwMag_cr`):
 
 * `t < -151`: `X^y < 2^-150`, which rounds to `+0`; `t ≥ 128`: `X^y ≥ ovf32`, which gives `+∞`;
 * otherwise `E` is within `2^-41·X^y` of `X^y ∈ [2^-152, 2^129]`. When Ziv's test passes, `hi` is
   `RN(X^y)` (`pw_ziv`). Otherwise the accurate path runs on `(double)X` (a normal binary64, so
   `log2`'s word is its own, `l64AccW_normal`) and `yd = (double)y`, with `|y·log2 X| ≤ 152`: what
   its word program needs holds (`pf_pre`, `l64AccLin_pre`), and its word is `RN(X^y)`
-  (`pfAcc_spec`, with `PowFar` from `powf_far`).
+  (`pfAcc_spec`, with `PowFar` from `powf_far` for binary32 `y`).
 
 The shells pass `RN` through the sign (`rn32_neg`).
 -/
@@ -72,83 +74,84 @@ theorem pwTail_acc {WL : L64Words} {d1h d1l d2h d2l d3 d4 d5 d6 d7 d8 d9 : ℚ}
     (hDL : L64AccOK WL DL = true) (hLL : L64LinOK DL = true) {DE : A64Data}
     (hDE : A64DataOK DE = true) (hEL : A64LinOK DE = true)
     {ax : BitVec 32} (hxf : F32.Fin32 (ofW32 ax)) (hx0 : 0 < F32.val (ofW32 ax))
-    {y : Binary32} (hyf : F32.Fin32 y) (hy0 : F32.val y ≠ 0)
-    (ht1 : -152 ≤ F32.val y * Real.logb 2 (F32.val (ofW32 ax)))
-    (ht2 : F32.val y * Real.logb 2 (F32.val (ofW32 ax)) ≤ 1289 / 10) :
-    let z := (pfAccIR DL DE [.u64, .u64]).evalP (fun w => ExecFloat.Binary.ofNatBits w) (pfEnv ax (extF y))
-    z.toNat < 2 ^ 31 ∧ RN32 (ofW32 z) (F32.val (ofW32 ax) ^ F32.val y) := by
+    {yd : Binary64} (hyd : Fin64 yd) (hy149 : (2 : ℝ) ^ (-149 : ℤ) ≤ |val yd|)
+    (hy128 : |val yd| ≤ 2 ^ (128 : ℤ))
+    (hfar : 1 / 2 ^ 151 ≤ F32.val (ofW32 ax) ^ val yd → F32.val (ofW32 ax) ^ val yd ≤ 2 ^ 128 →
+      PowFar (F32.val (ofW32 ax) ^ val yd))
+    (ht1 : -152 ≤ val yd * Real.logb 2 (F32.val (ofW32 ax)))
+    (ht2 : val yd * Real.logb 2 (F32.val (ofW32 ax)) ≤ 1289 / 10) :
+    let z := (pfAccIR DL DE [.u64, .u64]).evalP (fun w => ExecFloat.Binary.ofNatBits w) (pfEnv ax yd)
+    z.toNat < 2 ^ 31 ∧ RN32 (ofW32 z) (F32.val (ofW32 ax) ^ val yd) := by
   intro z
-  obtain ⟨hyd, hydv⟩ := ext_spec hyf
   obtain ⟨hxdf, hxdv⟩ := ext_spec hxf
   set xd := extF (ofW32 ax)
   have hxd0 : 0 < val xd := hxdv ▸ hx0
   have hXb := (val_pos_bounds hxf hx0).1
   have hW : l64AccW xd = ExecFloat.Binary.toNatBits xd :=
     l64AccW_normal hxdf (by rw [hxdv]; exact le_trans (by norm_num) hXb)
-  have hy149 : (2 : ℝ) ^ (-149 : ℤ) ≤ |val (extF y)| := by rw [hydv]; exact abs_ge_149 hyf hy0
-  have hy128 : |val (extF y)| ≤ 2 ^ (128 : ℤ) := by rw [hydv]; exact abs_le_128 hyf
-  have hlt : |Real.logb 2 (val xd) * val (extF y)| ≤ 256 := by
-    rw [hxdv, hydv, mul_comm, abs_le]; constructor <;> linarith only [ht1, ht2]
+  have hlt : |Real.logb 2 (val xd) * val yd| ≤ 256 := by
+    rw [hxdv, mul_comm, abs_le]; constructor <;> linarith only [ht1, ht2]
   obtain ⟨q1, q2, q3⟩ := pf_pre hI hDL hxdf hxd0 hyd hy149 hy128 hlt
   have ha := (l64AccLin_pre hI hDL hxdf hxd0).1
   rw [hW] at ha q3
-  have hpre : PfPre DL (ExecFloat.Binary.toNatBits xd) (ExecFloat.Binary.toNatBits (extF y)) :=
+  have hpre : PfPre DL (ExecFloat.Binary.toNatBits xd) (ExecFloat.Binary.toNatBits yd) :=
     ⟨ha, q1, q2, q3⟩
   have ex : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits xd)).toNat = ExecFloat.Binary.toNatBits xd := by
     rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (toNatBits_lt64 _)]
-  have ey : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (extF y))).toNat =
-      ExecFloat.Binary.toNatBits (extF y) := by
+  have ey : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits yd)).toNat =
+      ExecFloat.Binary.toNatBits yd := by
     rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (toNatBits_lt64 _)]
   have hev := pfAccIR_eval (fun w => ExecFloat.Binary.ofNatBits w) hLL (L64AccOK_spec hDL).2.2.2.2.2.2
-    hEL (pfEnv ax (extF y)) (wx := BitVec.ofNat 64 (ExecFloat.Binary.toNatBits xd))
-    (wy := BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (extF y))) rfl rfl (by rw [ex, ey]; exact hpre)
+    hEL (pfEnv ax yd) (wx := BitVec.ofNat 64 (ExecFloat.Binary.toNatBits xd))
+    (wy := BitVec.ofNat 64 (ExecFloat.Binary.toNatBits yd)) rfl rfl (by rw [ex, ey]; exact hpre)
   rw [ex, ey] at hev
   obtain ⟨hb, hrn⟩ := pfAcc_spec hI hDL hDE hxdf hxd0 hyd hy149
-    (by rw [hxdv, hydv, mul_comm]; linarith only [ht1]) (by rw [hxdv, hydv, mul_comm]; exact ht2)
-    (fun a b => by rw [hxdv, hydv] at a b ⊢; exact powf_far hxf hx0 hyf a b)
+    (by rw [hxdv, mul_comm]; linarith only [ht1]) (by rw [hxdv, mul_comm]; exact ht2)
+    (fun a b => by rw [hxdv] at a b ⊢; exact hfar a b)
   rw [hW] at hb hrn
-  rw [hxdv, hydv] at hrn
-  have hz : z.toNat = pfAcc DL DE (ExecFloat.Binary.toNatBits xd) (ExecFloat.Binary.toNatBits (extF y)) := by
-    show ((pfAccIR DL DE [.u64, .u64]).evalP _ (pfEnv ax (extF y))).toNat = _
+  rw [hxdv] at hrn
+  have hz : z.toNat = pfAcc DL DE (ExecFloat.Binary.toNatBits xd) (ExecFloat.Binary.toNatBits yd) := by
+    show ((pfAccIR DL DE [.u64, .u64]).evalP _ (pfEnv ax yd)).toNat = _
     rw [hev, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
   refine ⟨by rw [hz]; exact hb, ?_⟩
   show RN32 (ExecFloat.Binary.ofNatBits z.toNat) _
   rw [hz]
   exact hrn
 
-/-- **The correctly rounded magnitude.** On finite `X = |x| > 0` and finite `y ≠ 0`, the core with
-the correctly rounded tail returns the word of `RN(X^y)`, below `2^31`. -/
-theorem pwMag_cr {W : L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ} (hL : L2Inst W a1 a2 a3 a4 a5 a6 a7)
+/-- **The correctly rounded magnitude.** On finite `X = |x| > 0` and a finite exponent `yd` with
+`2^-149 ≤ |yd| ≤ 2^128`, where `X^yd` is far from the rounding boundaries, the core with the
+correctly rounded tail returns the word of `RN(X^yd)`, below `2^31`. -/
+theorem pwMag_crG {W : L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ} (hL : L2Inst W a1 a2 a3 a4 a5 a6 a7)
     {E : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hE : E2Inst E c1 c2 c3 c4 c5)
     {WL : L64Words} {d1h d1l d2h d2l d3 d4 d5 d6 d7 d8 d9 : ℚ}
     (hI : L64Inst WL d1h d1l d2h d2l d3 d4 d5 d6 d7 d8 d9) {DL : L64AccData}
     (hDL : L64AccOK WL DL = true) (hLL : L64LinOK DL = true) {DE : A64Data}
     (hDE : A64DataOK DE = true) (hEL : A64LinOK DE = true)
     {ax : BitVec 32} (hxf : F32.Fin32 (ofW32 ax)) (hx0 : 0 < F32.val (ofW32 ax))
-    {y : Binary32} (hyf : F32.Fin32 y) (hy0 : F32.val y ≠ 0) :
-    (pwMag (l2KerF W) E (pwTailCR DL DE) ax (extF y)).toNat < 2 ^ 31 ∧
-      RN32 (ofW32 (pwMag (l2KerF W) E (pwTailCR DL DE) ax (extF y)))
-        (F32.val (ofW32 ax) ^ F32.val y) := by
-  obtain ⟨hyd, hydv⟩ := ext_spec hyf
-  have hy128 : |val (extF y)| ≤ 2 ^ (128 : ℤ) := by rw [hydv]; exact abs_le_128 hyf
+    {yd : Binary64} (hyd : Fin64 yd) (hy149 : (2 : ℝ) ^ (-149 : ℤ) ≤ |val yd|)
+    (hy128 : |val yd| ≤ 2 ^ (128 : ℤ))
+    (hfar : 1 / 2 ^ 151 ≤ F32.val (ofW32 ax) ^ val yd → F32.val (ofW32 ax) ^ val yd ≤ 2 ^ 128 →
+      PowFar (F32.val (ofW32 ax) ^ val yd)) :
+    (pwMag (l2KerF W) E (pwTailCR DL DE) ax yd).toNat < 2 ^ 31 ∧
+      RN32 (ofW32 (pwMag (l2KerF W) E (pwTailCR DL DE) ax yd))
+        (F32.val (ofW32 ax) ^ val yd) := by
   obtain ⟨htf, hmid, -, -⟩ := pwT_spec hL hxf hx0 hyd hy128
   obtain ⟨-, hlo, hhi, hcore⟩ := pwCore_spec hL hE hxf hx0 hyd hy128
-  have hXY := rpow_eq_two_rpow hx0 (F32.val y)
-  simp only [hydv] at hmid hlo hhi hcore
-  have hR0 : 0 < F32.val (ofW32 ax) ^ F32.val y := Real.rpow_pos_of_pos hx0 _
-  have hinf : infOf32 (F32.val (ofW32 ax) ^ F32.val y) = ofW32 0x7f800000#32 := by
+  have hXY := rpow_eq_two_rpow hx0 (val yd)
+  have hR0 : 0 < F32.val (ofW32 ax) ^ val yd := Real.rpow_pos_of_pos hx0 _
+  have hinf : infOf32 (F32.val (ofW32 ax) ^ val yd) = ofW32 0x7f800000#32 := by
     unfold infOf32; rw [ite_eq_right (not_lt.2 hR0.le)]; rfl
   obtain ⟨hM151f, hM151⟩ := wM151_spec
   obtain ⟨h128f, h128⟩ := w128_spec
   unfold pwMag
   simp only []
-  generalize pwT (l2KerF W) ax (extF y) = t at htf hmid hlo hhi hcore ⊢
+  generalize pwT (l2KerF W) ax yd = t at htf hmid hlo hhi hcore ⊢
   by_cases h1 : t < f64w wM151
   · -- `+0`
     have h1' : val t < -151 := by rw [lt_iff htf hM151f, hM151] at h1; exact h1
     simp only [decide_eq_true h1, ite_true, BitVec.toNat_ofNat]
     have hR := hlo h1'
-    have hR' : F32.val (ofW32 ax) ^ F32.val y < 1 / 2 ^ 150 := by
+    have hR' : F32.val (ofW32 ax) ^ val yd < 1 / 2 ^ 150 := by
       rw [show (1 : ℝ) / 2 ^ 150 = 2 ^ (-150 : ℤ) by norm_num]; exact hR
     refine ⟨by norm_num, fun _ => ⟨zero_w32.1, ?_⟩, fun h => ?_⟩
     · rw [zero_w32.2, roundAt_tiny (by rw [abs_of_pos hR0]; exact hR')]
@@ -161,9 +164,9 @@ theorem pwMag_cr {W : L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ} (hL : L2Inst W a1 a2
       simp only [decide_eq_true h2, ite_true]
       obtain ⟨hEf, hEb⟩ := hcore h1' h2'
       have hd := abs_le.1 (hmid h1' h2')
-      have ht1 : -152 ≤ F32.val y * Real.logb 2 (F32.val (ofW32 ax)) := by
+      have ht1 : -152 ≤ val yd * Real.logb 2 (F32.val (ofW32 ax)) := by
         linarith only [hd.2, h1']
-      have ht2 : F32.val y * Real.logb 2 (F32.val (ofW32 ax)) ≤ 1289 / 10 := by
+      have ht2 : val yd * Real.logb 2 (F32.val (ofW32 ax)) ≤ 1289 / 10 := by
         linarith only [hd.1, h2']
       obtain ⟨hRlo, hRhi⟩ := pw_R_bounds ht1 (by linarith only [ht2])
       rw [← hXY] at hRlo hRhi
@@ -182,13 +185,30 @@ theorem pwMag_cr {W : L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ} (hL : L2Inst W a1 a2
         rw [hofw, hw]
         exact ⟨hb, hrn⟩
       · rw [ite_eq_right (by simpa using hp)]
-        exact pwTail_acc hI hDL hLL hDE hEL hxf hx0 hyf hy0 ht1 ht2
+        exact pwTail_acc hI hDL hLL hDE hEL hxf hx0 hyd hy149 hy128 hfar ht1 ht2
     · -- `+∞`
       have h2' : 128 ≤ val t := by rw [lt_iff htf h128f, h128] at h2; exact not_lt.1 h2
       simp only [decide_eq_false h2, Bool.false_eq_true, ite_false, BitVec.toNat_ofNat]
       have hR := hhi h2'
       refine ⟨by norm_num, fun h => ?_, fun _ => hinf.symm⟩
       rw [abs_of_pos hR0] at h; linarith only [h, hR]
+
+/-- The magnitude on the binary64 of a finite binary32 `y ≠ 0`. -/
+theorem pwMag_cr {W : L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ} (hL : L2Inst W a1 a2 a3 a4 a5 a6 a7)
+    {E : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hE : E2Inst E c1 c2 c3 c4 c5)
+    {WL : L64Words} {d1h d1l d2h d2l d3 d4 d5 d6 d7 d8 d9 : ℚ}
+    (hI : L64Inst WL d1h d1l d2h d2l d3 d4 d5 d6 d7 d8 d9) {DL : L64AccData}
+    (hDL : L64AccOK WL DL = true) (hLL : L64LinOK DL = true) {DE : A64Data}
+    (hDE : A64DataOK DE = true) (hEL : A64LinOK DE = true)
+    {ax : BitVec 32} (hxf : F32.Fin32 (ofW32 ax)) (hx0 : 0 < F32.val (ofW32 ax))
+    {y : Binary32} (hyf : F32.Fin32 y) (hy0 : F32.val y ≠ 0) :
+    (pwMag (l2KerF W) E (pwTailCR DL DE) ax (extF y)).toNat < 2 ^ 31 ∧
+      RN32 (ofW32 (pwMag (l2KerF W) E (pwTailCR DL DE) ax (extF y)))
+        (F32.val (ofW32 ax) ^ F32.val y) := by
+  obtain ⟨hyd, hydv⟩ := ext_spec hyf
+  have := pwMag_crG hL hE hI hDL hLL hDE hEL hxf hx0 hyd (by rw [hydv]; exact abs_ge_149 hyf hy0)
+    (by rw [hydv]; exact abs_le_128 hyf) (fun a b => by rw [hydv] at a b ⊢; exact powf_far hxf hx0 hyf a b)
+  rwa [hydv] at this
 
 /-! ## The shells -/
 

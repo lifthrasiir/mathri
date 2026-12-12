@@ -344,6 +344,15 @@ MATHRI_GRID32(MATHRI_DECL32, atanhf)
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32_2, powf)
 
+/* pownf: for finite binary32 x != 0 and any long long n, mathri_pownf_pN(x, n) is within 2^N ulp
+   of x^n, or +-inf where a value within 2^N ulp of x^n is beyond the largest finite binary32, and
+   mathri_pownf_cr(x, n) is x^n correctly rounded to nearest-even (+-inf from the overflow
+   threshold up); n = 0, zeros, infinities and NaN follow ISO C Annex F (F.10.4.6).
+   mathri_pownf_cr runs mathri_pownf_cr (Lean: Mathri.Pow.F32.Inst.pownf_cr (axiom: Mathri.TMD.powf_tmd, Mathri.TMD.pownf_tmd)),
+   mathri_pownf_p0..p22 run mathri_pownf_p0 (Lean: Mathri.Pow.F32.Inst.pownf_p0).
+   The versions _x4/_x8/_x16 run the same programs lane by lane. */
+MATHRI_GRID32(MATHRI_DECL32_n, pownf)
+
 /* powrf: for finite binary32 x > 0 and y, mathri_powrf_pN(x, y) is within 2^N ulp of x^y =
    e^(y log x), or +inf where a value within 2^N ulp of x^y is beyond the largest finite binary32,
    and mathri_powrf_cr(x, y) is x^y correctly rounded to nearest-even (+inf from the overflow
@@ -1148,6 +1157,14 @@ mathri_f32x8 mathri_impl_pownf_p0_x8(mathri_f32x8 x, mathri_i64x8 n);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f32x16 mathri_impl_pownf_p0_x16(mathri_f32x16 x, mathri_i64x16 n);
+#endif
+float mathri_impl_pownf_cr(float x, long long n);
+mathri_f32x4 mathri_impl_pownf_cr_x4(mathri_f32x4 x, mathri_i64x4 n);
+#ifdef MATHRI_VEC256
+mathri_f32x8 mathri_impl_pownf_cr_x8(mathri_f32x8 x, mathri_i64x8 n);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16 mathri_impl_pownf_cr_x16(mathri_f32x16 x, mathri_i64x16 n);
 #endif
 float mathri_impl_powrf_p0(float x, float y);
 mathri_f32x4 mathri_impl_powrf_p0_x4(mathri_f32x4 x, mathri_f32x4 y);

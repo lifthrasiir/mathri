@@ -239,6 +239,12 @@ structure CertifiedPownf where
   theorem_ : String
   sound : PownSpec32 fn.run p
 
+/-- A correctly rounded binary32 `pown`. -/
+structure CertifiedPownfCR where
+  fn : Mathri.IR.Fn2N
+  theorem_ : String
+  sound : PownSpec32CR fn.run
+
 /-! ## binary64 -/
 
 /-- The binary64 overflow threshold: from it up, `RN` gives `+∞`. -/

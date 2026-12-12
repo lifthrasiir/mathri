@@ -163,7 +163,7 @@ passes to the negation. -/
 theorem pownfG_dom (Q : Binary32 → ℝ → Prop) (hQ1 : Q (ExecFloat.Binary.ofNatBits 0x3f800000) 1)
     (hQneg : ∀ m r, m.toNat < 2 ^ 31 → Q (ofW32 m) r → Q (ofW32 (m ||| 0x80000000#32)) (-r))
     {n : BitVec 64}
-    (hmag : ∀ ax, F32.Fin32 (ofW32 ax) → 0 < F32.val (ofW32 ax) →
+    (hmag : n ≠ 0 → ∀ ax, F32.Fin32 (ofW32 ax) → 0 < F32.val (ofW32 ax) →
         (mag ax (cvt64F n)).toNat < 2 ^ 31 ∧ Q (ofW32 (mag ax (cvt64F n))) (F32.val (ofW32 ax) ^ n.toInt))
     {x : Binary32} (hxf : F32.Fin32 x) (hx0 : F32.val x ≠ 0) : Q (pownfG mag x n) (F32.val x ^ n.toInt) := by
   rw [pownfG_eq]
@@ -180,7 +180,7 @@ theorem pownfG_dom (Q : Binary32 → ℝ → Prop) (hQ1 : Q (ExecFloat.Binary.of
   have haf : F32.Fin32 (ofW32 (wordOf x &&& 0x7fffffff#32)) := by rw [hax]; exact F32.abs_fin hxf
   have hav : F32.val (ofW32 (wordOf x &&& 0x7fffffff#32)) = |F32.val x| := by
     rw [hax]; exact F32.val_abs hxf
-  obtain ⟨hm, hQ⟩ := hmag _ haf (by rw [hav]; exact abs_pos.2 hx0)
+  obtain ⟨hm, hQ⟩ := hmag hn _ haf (by rw [hav]; exact abs_pos.2 hx0)
   rw [hav] at hQ
   rw [zpow_sign hx0]
   simp only [pownfN, n_ne_dec n hn, hXn, hX0, hXi, decide_false, Bool.false_eq_true, ite_false]

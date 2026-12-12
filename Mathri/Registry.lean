@@ -217,12 +217,9 @@ def powf : Fam where
   F := Pow.powf
   ladder := [sole Pow.ofPowf Pow.F32.Inst.powf_p0, sole Pow.ofPowfCR Pow.F32.Inst.powf_cr]
 
-/-- `pownf`: no correctly rounded program yet, so no public names; the faithful program is a work
-version. -/
 def pownf : Fam where
   F := Pow.pownf
-  ladder := []
-  work := [sole Pow.ofPownf Pow.F32.Inst.pownf_p0]
+  ladder := [sole Pow.ofPownf Pow.F32.Inst.pownf_p0, sole Pow.ofPownfCR Pow.F32.Inst.pownf_cr]
 
 def powrf : Fam where
   F := Pow.powrf

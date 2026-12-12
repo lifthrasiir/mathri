@@ -534,6 +534,7 @@ import Mathri.Pow.F32.CR.LinOut
 import Mathri.Pow.F32.CR.LinQ
 import Mathri.Pow.F32.CR.Round
 import Mathri.Pow.F32.CR.Spec
+import Mathri.Pow.F32.CR.SpecN
 import Mathri.Pow.F32.CR.TMD
 import Mathri.Pow.F32.CR.Ziv
 import Mathri.Pow.F32.Fn

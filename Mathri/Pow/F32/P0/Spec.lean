@@ -231,7 +231,7 @@ theorem pownf_p0 {W : Mathri.Log2.L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ}
   refine ⟨fun x n hxf hx0 => ?_, pownfG_ends _⟩
   refine (pownfG_dom _ (fun z r => r ≠ 0 ∧ Close32 z r 0) ⟨one_ne_zero, close32_one⟩
     (fun m r hm h => ⟨neg_ne_zero.2 h.1, close32_neg hm h.1 h.2⟩)
-    (fun ax h1 h2 => ?_) hxf hx0).2
+    (fun _ ax h1 h2 => ?_) hxf hx0).2
   obtain ⟨hm, hc⟩ := pwnMag_p0 hL hE h1 h2 n
   exact ⟨hm, (zpow_pos h2 _).ne', hc⟩
 

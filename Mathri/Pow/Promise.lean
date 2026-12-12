@@ -109,4 +109,7 @@ def pownf : Family IR.Fn2N where
 
 def ofPownf (c : CertifiedPownf) : Impl pownf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
+def ofPownfCR (c : CertifiedPownfCR) : Impl pownf :=
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.powf_tmd, Mathri.TMD.pownf_tmd", c.sound, none⟩
+
 end Mathri.Pow

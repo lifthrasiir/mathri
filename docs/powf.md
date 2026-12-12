@@ -1,6 +1,6 @@
 # `mathri_powf_*`, `mathri_pownf_*`, `mathri_powrf_*`: binary32 powers
 
-`powf(x, y)`, `pownf(x, n)` (`n` a `long long`) and `powrf(x, y)` of C23 (F.10.4.5–F.10.4.7). `powf` and `powrf` have their public names: `_cr` runs the correctly rounded program, `_pN` the faithful one. `pownf` has none yet: `mathri_pownf_p0` exists as a work version, and the public names will come with a correctly rounded program.
+`powf(x, y)`, `pownf(x, n)` (`n` a `long long`) and `powrf(x, y)` of C23 (F.10.4.5–F.10.4.7). Each has its public names: `_cr` runs the correctly rounded program, `_pN` the faithful one.
 
 ## What is proved
 
@@ -32,7 +32,7 @@ The shells (`Shell.lean`, `ShellN.lean`, `ShellR.lean`) handle the special value
 
 ## Correct rounding
 
-`mathri_powf_cr` and `mathri_powrf_cr` (`Mathri/Pow/F32/CR/`, axiom `Mathri.TMD.powf_tmd`) run the same core and shells with another tail:
+`mathri_powf_cr`, `mathri_pownf_cr` and `mathri_powrf_cr` (`Mathri/Pow/F32/CR/`, axiom `Mathri.TMD.powf_tmd`, and `Mathri.TMD.pownf_tmd` for `pownf`) run the same core and shells with another tail:
 
     lo = RN32(E·(1 - 2^-40)),  hi = RN32(E·(1 + 2^-40))      (products in binary64)
     lo = hi     → hi
@@ -50,7 +50,7 @@ The shells (`Shell.lean`, `ShellN.lean`, `ShellR.lean`) handle the special value
 4. `exp2`: the split and kernel of the binary64 `exp2` (`Mathri.Exp2.gSplit`, `gKer`) on `Y` give `N = 2^128 + R` within `2^23` units of `2^t`, a unit being `2^(ie - 2176)`, `ie = ⌊Y/2^128⌋` (`pf_expY`).
 5. The output (`pfOut`): `N` is rounded at `s = 105 + a` bits, `a` the extra shift of subnormal results, from both ends of its interval, `N - 2^24` and `N + 2^24`. When the two agree, that is the rounding of `2^t`. Otherwise `2^t` lies within the error of a midpoint, which by `PowFar` makes it that midpoint, and the result is the even neighbour (`pf_round`). The word is the significand plus the exponent field, `+∞` at the top (`pfOut_spec`).
 
-Where the accurate path is reached, `|t| ≤ 152`, `y`'s exponent field lies in `[851, 1171)` and `Q < 2^139`, which the word program needs (`pf_pre`). On these inputs `(double)|x|` is normal, so the word `log2` takes is the word of `(double)|x|` itself (`l64AccW_normal`). `pfAcc_spec` (`AccSpec.lean`) puts the steps together, and `pwMag_cr` (`Spec.lean`) the core.
+Where the accurate path is reached, `|t| ≤ 152`, `y`'s exponent field lies in `[851, 1171)` and `Q < 2^139`, which the word program needs (`pf_pre`). On these inputs `(double)|x|` is normal, so the word `log2` takes is the word of `(double)|x|` itself (`l64AccW_normal`). `pfAcc_spec` (`AccSpec.lean`) puts the steps together, and `pwMag_crG` (`Spec.lean`) the core, on any binary64 exponent `yd` with `2^-149 ≤ |yd| ≤ 2^128` where `|x|^yd` satisfies `PowFar`.
 
 ### The axiom
 
@@ -58,18 +58,22 @@ Where the accurate path is reached, `|t| ≤ 152`, `y`'s exponent field lies in 
 
 The axiom covers `powrf` too: on its domain (`x > 0`), `powrf(x, y)` is `powf(x, y)`.
 
-`pownf` with `n` not a binary32, between `2^24` and about `2^31` in magnitude, lies outside the search, so a correctly rounded `pownf` needs a search of its own.
+### `pownf`
+
+`pownf` runs the same core on `(double)n` (`SpecN.lean`). For `|n| < 2^24`, `n` is a binary32 and `powf_far` gives `PowFar`. For `|n| ≥ 2^53`, `x^n` is `1` (for `|x| = 1`) or out of range, and the core says so (`pwMag_big`). In between, `PowFar` comes from the axiom `pownf_tmd`, decided by `tools/tmd_pownf.c`: for `|n| ≥ 2^24`, `x^n` lies in `[2^-151, 2^128]` only for `x = 1 + k·2^-23` with `k ≤ 52` or `x = 1 - k·2^-24` with `k ≤ 105`, and `|n|` below about `2^30/k`. That makes 19,116,767,980 pairs. The tool computes each `x^n` in double-double, multiplying by `x` from one `n` to the next and restarting from MPFR every `2^16` steps, and checks with MPFR whatever its filter puts within `2^-64` of a midpoint. None is that close: the closest, `2^-61.40`, is `x = 0x1.00001p+0`, `n = 19339151`. It runs in 30 s on 10 threads. Widened to `2^-40`, the filter agrees with MPFR within `2^-40.9` relatively on the 375,581 pairs that pass. None of these `x^n` is exact, so `pownf_tmd` states only the first case of `PowFar`.
 
 ## Tests and timings
 
-`tests/random_powf.c` (`-DP=-1` for `_cr`, `-DPOWR` for `powrf`) checks a program against MPFR on random and aimed pairs, exact results, subnormals and special words, and, given CORE-MATH's `powf.wc`, its 460,475 hard pairs. `mathri_powf_cr` and `mathri_powrf_cr` returned `RN(x^y)` bit for bit on each of 3,682,817 pairs. Their SPMD versions agree with the scalar functions (`tests/vec2.c`), and the flags (`tests/flags_sample.c`) and the rounding-mode guard (`tests/rmode.c`) pass.
+`tests/random_powf.c` (`-DP=-1` for `_cr`, `-DPOWR` for `powrf`) checks a program against MPFR on random and aimed pairs, exact results, subnormals and special words, and, given CORE-MATH's `powf.wc`, its 460,475 hard pairs. `mathri_powf_cr` and `mathri_powrf_cr` returned `RN(x^y)` bit for bit on each of 3,682,817 pairs. Their SPMD versions agree with the scalar functions (`tests/vec2.c`), and the flags (`tests/flags_sample.c`) and the rounding-mode guard (`tests/rmode.c`) pass. `tests/random_pownf.c` does the same for `pownf`, with pairs aimed at `pownf_tmd`'s range and the closest pair of `tools/tmd_pownf.c`: `mathri_pownf_cr` returned `RN(x^n)` on each of 3,600,257 pairs (`mathri_pownf_p0` misses that closest pair).
 
-Apple M4, `0 < x ≤ π/2`, `|y| ≤ 4`, latency / throughput in ns (`tests/bench_table.c pow`):
+Apple M4, `0 < x ≤ π/2`, `|y| ≤ 4` (for `pownf`, the integers `|n| ≤ 4`), latency / throughput in ns (`tests/bench_table.c pow`):
 
 | | scalar | `_x4` | `_x8` | `_x16` |
 |-|-|-|-|-|
 | `mathri_powf_cr` | 31.7 / 8.4 | 38.9 / 5.3 | 50.1 / 4.7 | 66.3 / 4.1 |
 | `mathri_powf_p0` | 30.7 / 7.4 | 37.3 / 5.0 | 51.2 / 4.5 | 66.5 / 4.0 |
+| `mathri_pownf_cr` | 20.6 / 5.9 | 35.9 / 4.7 | 47.7 / 4.1 | 58.8 / 3.7 |
+| `mathri_pownf_p0` | 19.8 / 5.3 | 35.2 / 4.5 | 43.8 / 3.9 | 58.0 / 3.5 |
 | `mathri_powrf_cr` | 28.6 / 6.0 | 37.3 / 4.8 | 47.6 / 4.2 | 59.3 / 3.5 |
 | `mathri_powrf_p0` | 27.8 / 5.4 | 36.3 / 4.5 | 48.5 / 4.2 | 59.2 / 3.5 |
 | system `powf` | 17.9 / 2.3 | | | |
