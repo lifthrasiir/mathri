@@ -560,6 +560,13 @@ import Mathri.Pow.F64.CR.AccSpec
 import Mathri.Pow.F64.CR.AccT
 import Mathri.Pow.F64.CR.Core
 import Mathri.Pow.F64.CR.Edge
+import Mathri.Pow.F64.CR.Exact
+import Mathri.Pow.F64.CR.ExactArith
+import Mathri.Pow.F64.CR.ExactEval
+import Mathri.Pow.F64.CR.ExactOK
+import Mathri.Pow.F64.CR.ExactRound
+import Mathri.Pow.F64.CR.ExactSound
+import Mathri.Pow.F64.CR.ExactSpec
 import Mathri.Pow.F64.CR.Fast
 import Mathri.Pow.F64.CR.Fn
 import Mathri.Pow.F64.CR.FnEval
