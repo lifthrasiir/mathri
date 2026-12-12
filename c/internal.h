@@ -3289,6 +3289,10 @@ MATHRI_HIDDEN extern const uint32_t mathri_tab_d0cc218c[16];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_27a4ac35[16];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_8f826293[16];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_c57962f2[16];
+MATHRI_HIDDEN extern const uint32_t mathri_tab_708b7b8d[128];
+MATHRI_HIDDEN extern const uint32_t mathri_tab_9348c999[128];
+MATHRI_HIDDEN extern const uint32_t mathri_tab_6b03e053[128];
+MATHRI_HIDDEN extern const uint32_t mathri_tab_0b93a2dc[128];
 
 /* The public names: each calls the program its promise picks (one jump). */
 #ifdef MATHRI_VEC256

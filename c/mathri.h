@@ -812,6 +812,48 @@ mathri_f32x8_in mathri_tanhf_in_x8(mathri_f32x8 x);
 mathri_f32x16_in mathri_tanhf_in_x16(mathri_f32x16 x);
 #endif
 
+/* asinhf_in: for every finite binary32 x, mathri_asinhf_in(x) is [lo, hi] with lo <= asinh(x) <= hi and
+   no finite binary32 strictly between lo and hi (lo == hi only at x = ±0, which gives [x, x]); ±inf
+   give [x, x]; NaN gives [NaN, NaN].
+   mathri_asinhf_in runs mathri_asinhf_in (Lean: Mathri.Asinh.F32.IN.Inst.asinhf_in (axiom: Mathri.TMD.asinhf_in_tmd)).
+   The versions _x4/_x8/_x16 run the same program lane by lane. */
+mathri_f32_in mathri_asinhf_in(float x);
+mathri_f32x4_in mathri_asinhf_in_x4(mathri_f32x4 x);
+#ifdef MATHRI_VEC256
+mathri_f32x8_in mathri_asinhf_in_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16_in mathri_asinhf_in_x16(mathri_f32x16 x);
+#endif
+
+/* acoshf_in: for every finite binary32 x >= 1, mathri_acoshf_in(x) is [lo, hi] with
+   lo <= acosh(x) <= hi and no finite binary32 strictly between lo and hi (lo == hi only at x = 1,
+   which gives [+0, +0]); +inf gives [+inf, +inf]; every other input gives [NaN, NaN].
+   mathri_acoshf_in runs mathri_acoshf_in (Lean: Mathri.Asinh.F32.IN.Inst.acoshf_in (axiom: Mathri.TMD.acoshf_in_tmd)).
+   The versions _x4/_x8/_x16 run the same program lane by lane. */
+mathri_f32_in mathri_acoshf_in(float x);
+mathri_f32x4_in mathri_acoshf_in_x4(mathri_f32x4 x);
+#ifdef MATHRI_VEC256
+mathri_f32x8_in mathri_acoshf_in_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16_in mathri_acoshf_in_x16(mathri_f32x16 x);
+#endif
+
+/* atanhf_in: for every finite binary32 x with |x| < 1, mathri_atanhf_in(x) is [lo, hi] with
+   lo <= atanh(x) <= hi and no finite binary32 strictly between lo and hi (lo == hi only at x = ±0,
+   which gives [x, x]); ±1 give [±inf, ±inf]; |x| > 1 and NaN give [NaN, NaN].
+   mathri_atanhf_in runs mathri_atanhf_in (Lean: Mathri.Asinh.F32.IN.Inst.atanhf_in (axiom: Mathri.TMD.atanhf_in_tmd)).
+   The versions _x4/_x8/_x16 run the same program lane by lane. */
+mathri_f32_in mathri_atanhf_in(float x);
+mathri_f32x4_in mathri_atanhf_in_x4(mathri_f32x4 x);
+#ifdef MATHRI_VEC256
+mathri_f32x8_in mathri_atanhf_in_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16_in mathri_atanhf_in_x16(mathri_f32x16 x);
+#endif
+
 /* hypot_in: for every pair of finite binary64 x, y, mathri_hypot_in(x, y) is [lo, hi] with
    lo <= sqrt(x^2 + y^2) <= hi and no finite binary64 strictly between lo and hi (lo == hi when
    sqrt(x^2 + y^2) is a binary64; hi = +inf above the largest finite value); an infinite input
@@ -2220,6 +2262,30 @@ mathri_f32x8_in mathri_impl_tanhf_in_x8(mathri_f32x8 x);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f32x16_in mathri_impl_tanhf_in_x16(mathri_f32x16 x);
+#endif
+mathri_f32_in mathri_impl_asinhf_in(float x);
+mathri_f32x4_in mathri_impl_asinhf_in_x4(mathri_f32x4 x);
+#ifdef MATHRI_VEC256
+mathri_f32x8_in mathri_impl_asinhf_in_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16_in mathri_impl_asinhf_in_x16(mathri_f32x16 x);
+#endif
+mathri_f32_in mathri_impl_acoshf_in(float x);
+mathri_f32x4_in mathri_impl_acoshf_in_x4(mathri_f32x4 x);
+#ifdef MATHRI_VEC256
+mathri_f32x8_in mathri_impl_acoshf_in_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16_in mathri_impl_acoshf_in_x16(mathri_f32x16 x);
+#endif
+mathri_f32_in mathri_impl_atanhf_in(float x);
+mathri_f32x4_in mathri_impl_atanhf_in_x4(mathri_f32x4 x);
+#ifdef MATHRI_VEC256
+mathri_f32x8_in mathri_impl_atanhf_in_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16_in mathri_impl_atanhf_in_x16(mathri_f32x16 x);
 #endif
 mathri_f64_in mathri_impl_hypot_in(double x, double y);
 mathri_f64x2_in mathri_impl_hypot_in_x2(mathri_f64x2 x, mathri_f64x2 y);

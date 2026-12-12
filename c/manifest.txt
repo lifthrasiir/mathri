@@ -71,3 +71,6 @@ mathri_acosf_in full in any
 mathri_sinhf_in full in any
 mathri_coshf_in full in any
 mathri_tanhf_in full in any
+mathri_asinhf_in full in any
+mathri_acoshf_in full in any
+mathri_atanhf_in full in any
