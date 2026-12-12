@@ -1,11 +1,11 @@
 /-
-The correctly rounded binary64 `pow`: `mathri_pow_cr` (`Mathri.Pow.powIR` around the core
-`pcCallIR`) on the kernel of `log2_cr` (`Mathri.Log2.F64.Inst`), the kernel of `exp2`
+The correctly rounded binary64 `pow` and `powr`: `mathri_pow_cr` and `mathri_powr_cr`
+(`Mathri.Pow.powIR` and `Mathri.Pow.powrIR` around the one core `pcCallIR`) on the kernel of `log2_cr` (`Mathri.Log2.F64.Inst`), the kernel of `exp2`
 (`Mathri.Exp2.F64.Inst`), the accurate path of `Mathri.Pow.F64.CR.AccData` and the exact path
 `pxIR`. It can fail (`Mathri.IR.Exp.fail`): `sound` and `noFail` rest on the axiom
 `Mathri.TMD.pow_tmd`; `exact`, that a run that does not fail is correctly rounded, on none.
 -/
-import Mathri.Pow.F64.CR.NoFail
+import Mathri.Pow.F64.CR.SpecR
 import Mathri.Pow.F64.CR.AccData
 import Mathri.Pow.Promise
 import Mathri.Log2.F64.Inst
@@ -45,6 +45,32 @@ def pow_cr : CertifiedPowCR where
     powCR_noFail Log2.F64.Inst.inst _ Log2.F64.Inst.accOK AccData.ok rn lin _ x y
   exact := fun _ _ hf hd =>
     powCR_exact Log2.F64.Inst.inst Exp2.F64.Inst.inst Log2.F64.Inst.accOK AccData.ok rn lin
+      "pow_core_cr" hf hd
+
+/-- `mathri_powr_cr`, around the same core as `mathri_pow_cr`. -/
+def powr_cr : CertifiedPowrCR where
+  fn := ⟨"mathri_powr_cr", powrIR fun ax y =>
+    pcCallIR "pow_core_cr" (paAccIR AccData.D [.u64, .u64]) pxIR Log2.F64.Data.W Exp2.F64.Data.W ax y⟩
+  theorem_ := "Mathri.Pow.F64.CR.Inst.powr_cr"
+  sound := by
+    refine ⟨fun x y hd => ?_, ?_⟩
+    · exact powrCR_exact Log2.F64.Inst.inst Exp2.F64.Inst.inst Log2.F64.Inst.accOK AccData.ok rn lin
+        "pow_core_cr" (powrCR_noFail Log2.F64.Inst.inst _ Log2.F64.Inst.accOK AccData.ok rn lin _ x y)
+        hd
+    · have h : ∀ x y, Fn2D.run ⟨"mathri_powr_cr", powrIR fun ax y => pcCallIR "pow_core_cr"
+            (paAccIR AccData.D [.u64, .u64]) pxIR Log2.F64.Data.W Exp2.F64.Data.W ax y⟩ x y =
+          powrG (pcMagW Log2.F64.Data.W Exp2.F64.Data.W
+            (pcAcW (fun w => ExecFloat.Binary.ofNatBits w) (paAccIR AccData.D [.u64, .u64]) pxIR)) x y :=
+        fun x y => by
+          unfold Fn2D.run Exp.eval
+          exact powrIR_eval (pcCallIR_ok "pow_core_cr" (paAccIR AccData.D [.u64, .u64]) pxIR
+            Log2.F64.Data.W Exp2.F64.Data.W) x y
+      rw [funext₂ h]
+      exact powrG_endsD _
+  noFail := fun x y =>
+    powrCR_noFail Log2.F64.Inst.inst _ Log2.F64.Inst.accOK AccData.ok rn lin _ x y
+  exact := fun _ _ hf hd =>
+    powrCR_exact Log2.F64.Inst.inst Exp2.F64.Inst.inst Log2.F64.Inst.accOK AccData.ok rn lin
       "pow_core_cr" hf hd
 
 end Mathri.Pow.F64.CR.Inst

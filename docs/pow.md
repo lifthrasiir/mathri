@@ -1,10 +1,10 @@
 # `mathri_pow_*`, `mathri_powr_*`: binary64 powers
 
-`pow(x, y)` and `powr(x, y)` of C23 (F.10.4.5, F.10.4.7). `mathri_pow_cr` is correctly rounded; `mathri_pow_p0` and `mathri_powr_p0` are within an ulp. There is no correctly rounded binary64 `powr` yet, so `mathri_powr_p0` is proved (`Mathri.Pow.F64.P0.Inst.powr_p0`) but not printed: every family exports a `_cr`. There is no binary64 `pown` yet.
+`pow(x, y)` and `powr(x, y)` of C23 (F.10.4.5, F.10.4.7). `mathri_pow_cr` and `mathri_powr_cr` are correctly rounded; `mathri_pow_p0` and `mathri_powr_p0` are within an ulp. There is no binary64 `pown` yet.
 
 ## What is proved
 
-`Mathri/Pow/Spec.lean`, as for binary32 ([`powf.md`](powf.md)). The real value is `powR x y`: `|x|^y`, negated for `x < 0` and `y` an odd integer. On its domain, `mathri_pow_cr` returns `RN(powR x y)`, or `±∞` from the overflow threshold up (`RN64`, `PowSpec64CR`), and `mathri_pow_p0` and `mathri_powr_p0` are within an ulp of `powR x y` (`Close64` at `p = 0`, `PowSpec64` and `PowrSpec64`), or return `±∞` where a value within an ulp lies beyond the largest finite binary64. The domain is:
+`Mathri/Pow/Spec.lean`, as for binary32 ([`powf.md`](powf.md)). The real value is `powR x y`: `|x|^y`, negated for `x < 0` and `y` an odd integer. On its domain, `mathri_pow_cr` and `mathri_powr_cr` return `RN(powR x y)`, or `±∞` from the overflow threshold up (`RN64`, `PowSpec64CR` and `PowrSpec64CR`), and `mathri_pow_p0` and `mathri_powr_p0` are within an ulp of `powR x y` (`Close64` at `p = 0`, `PowSpec64` and `PowrSpec64`), or return `±∞` where a value within an ulp lies beyond the largest finite binary64. The domain is:
 
 * `pow`: finite `x ≠ 0` and `y`, with `x > 0` or `y` an integer (`PowDom64`);
 * `powr`: finite `x > 0` and `y` (`PowrDom64`).
@@ -75,11 +75,13 @@ No search covers every pair of binary64. The axiom rests on the published search
 
 The theorems split as for `atan2_cr`: `powCR_exact` (`Spec.lean`): a run that does not fail returns `RN(x^y)`, with no axiom; `powCR_noFail`: no run fails, by the axiom; `CertifiedPowCR` in `Inst.lean` holds both. A run that met an input against the axiom would stop in `mathri_fail`, never return a wrong result.
 
+`mathri_powr_cr` runs the shell of `powr_p0` around the same core, which the C shares (`pow_core_cr`, `pow_accurate`). The shell consults the core only on finite `x > 0`, `x ≠ 1`, and finite `y ≠ 0` (`powrGF`, `SpecR.lean`), so `powrCR_exact` and `powrCR_noFail` follow from the core's theorems, with the same axiom.
+
 ## Tests and timings
 
 `tests/random_pow64.c` (`-DPOWR` for `powr`) checks a program against MPFR on random and aimed pairs: `x < 0` with integer `y`, `x` near 1 with huge `y`, exact results, subnormal and overflowing results, and special words.
 
-`mathri_pow_cr` returned `RN(x^y)` bit for bit on each of 10,455,408 pairs (`tools/check_c64.py`), and on the 1,003,594 pairs of CORE-MATH's `pow.wc` with `x`, `-x` and `-y` (`./random_pow64 N pow.wc`), with no run failing; `mathri_pow_p0` stayed within an ulp on the same pairs. Both pass the SPMD, rounding-mode and flag tests.
+`mathri_pow_cr` and `mathri_powr_cr` returned `RN(x^y)` bit for bit on each of 10,455,408 pairs (`tools/check_c64.py`), and on the 1,003,594 pairs of CORE-MATH's `pow.wc` with `x`, `-x` and `-y` (`./random_pow64 N pow.wc`), with no run failing; `mathri_pow_p0` and `mathri_powr_p0` stayed within an ulp on the same pairs. All four pass the SPMD, rounding-mode and flag tests.
 
 Apple M4, `0 < x ≤ π/2`, `|y| ≤ 4`, latency / throughput in ns (`tests/bench_table.c pow`):
 
@@ -87,4 +89,6 @@ Apple M4, `0 < x ≤ π/2`, `|y| ≤ 4`, latency / throughput in ns (`tests/benc
 |-|-|-|-|-|
 | `mathri_pow_cr` | 35.3 / 14.4 | 48.7 / 15.1 | 71.9 / 14.6 | 104.9 / 12.9 |
 | `mathri_pow_p0` | 30.5 / 9.9 | 41.0 / 10.6 | 53.0 / 9.9 | 69.9 / 8.4 |
+| `mathri_powr_cr` | 35.5 / 12.7 | 47.2 / 13.6 | 68.4 / 13.1 | 98.6 / 11.9 |
+| `mathri_powr_p0` | 30.2 / 8.4 | 39.8 / 9.4 | 55.2 / 9.3 | 63.8 / 7.4 |
 | system `pow` | 20.8 / 7.0 | | | |

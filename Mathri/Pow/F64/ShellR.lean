@@ -211,12 +211,16 @@ theorem powrG_endsD : PowrEnds64 (powrG mag) := by
 
 /-! ## The domain -/
 
-/-- **The shell on finite `x > 0` and finite `y`**, for a property `Q` that holds of `1` and the
-core's words. -/
-theorem powrG_domD (Q : Binary64 → ℝ → Prop) (hQ1 : Q (ExecFloat.Binary.ofNatBits 0x3ff0000000000000) 1)
-    (hmag : ∀ ax (y : Binary64), Fin64 (ofW64 ax) → 0 < val (ofW64 ax) → Fin64 y →
-      val y ≠ 0 → Q (ofW64 (mag ax y)) (val (ofW64 ax) ^ val y))
-    {x y : Binary64} (hd : PowrDom64 x y) : Q (powrG mag x y) (powR (val x) (val y)) := by
+/-- **The shell on finite `x > 0` and finite `y`**, from the core's word on `x`, `y` alone
+(`x ≠ 1`): for a property `Q` that holds of `1` and the core's word. -/
+theorem powrG_domD_at (Q : Binary64 → ℝ → Prop)
+    (hQ1 : Q (ExecFloat.Binary.ofNatBits 0x3ff0000000000000) 1) {x y : Binary64}
+    (hmag : Fin64 (ofW64 (word64 x &&& 0x7fffffffffffffff#64)) →
+      0 < val (ofW64 (word64 x &&& 0x7fffffffffffffff#64)) → Fin64 y → val y ≠ 0 →
+      ExecFloat.Binary.toNatBits x % 2 ^ 63 ≠ 0x3ff0000000000000 →
+        Q (ofW64 (mag (word64 x &&& 0x7fffffffffffffff#64) y))
+          (val (ofW64 (word64 x &&& 0x7fffffffffffffff#64)) ^ val y))
+    (hd : PowrDom64 x y) : Q (powrG mag x y) (powR (val x) (val y)) := by
   obtain ⟨hxf, hyf, hx0⟩ := hd
   rw [powrG_eqD]
   have hX1 := word_fin hxf
@@ -244,8 +248,16 @@ theorem powrG_domD (Q : Binary64 → ℝ → Prop) (hQ1 : Q (ExecFloat.Binary.of
   have haf : Fin64 (ofW64 (word64 x &&& 0x7fffffffffffffff#64)) := by rw [hax]; exact abs_fin hxf
   have hav : val (ofW64 (word64 x &&& 0x7fffffffffffffff#64)) = val x := by
     rw [hax, val_abs hxf, abs_of_pos hx0]
-  have := hmag _ y haf (by rw [hav]; exact hx0) hyf hy0
+  have := hmag haf (by rw [hav]; exact hx0) hyf hy0 h1
   rwa [hav] at this
+
+/-- **The shell on finite `x > 0` and finite `y`**, for a property `Q` that holds of `1` and the
+core's words. -/
+theorem powrG_domD (Q : Binary64 → ℝ → Prop) (hQ1 : Q (ExecFloat.Binary.ofNatBits 0x3ff0000000000000) 1)
+    (hmag : ∀ ax (y : Binary64), Fin64 (ofW64 ax) → 0 < val (ofW64 ax) → Fin64 y →
+      val y ≠ 0 → Q (ofW64 (mag ax y)) (val (ofW64 ax) ^ val y))
+    {x y : Binary64} (hd : PowrDom64 x y) : Q (powrG mag x y) (powR (val x) (val y)) :=
+  powrG_domD_at mag Q hQ1 (fun h1 h2 h3 h4 _ => hmag _ y h1 h2 h3 h4) hd
 
 end
 
