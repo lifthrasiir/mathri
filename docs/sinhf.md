@@ -79,3 +79,20 @@ The axioms of `sinhf` and `coshf` are also proved, in the optional target `Mathr
 The axiom of `tanhf` is proved there as well (`Mathri.TMD.tanhf_tmd_proved`, restated as `MathriTMD.tanhf_cr`). `tanh` is no sum of geometric sequences, but in a block of lanes `z = c + jh`, with `E = e^(2c)`, `p = 1/(1 + E)`, `q = 1 - p` and `X = e^(2jh) - 1 ≥ 0`, `tanh z = 1 - 2p/(1 + qX)`: a series in the powers of `X`, whose remainder after `D` terms is at most `2p·(qX)^(D+1)`. The rows of `X^n` are built once per region by doubling, as sums of nonnegative terms, and each block needs only its scalars `1 - 2p` and `2p·q^n`, from its `E`, which the check carries from block to block (`Mathri.LaneGeo.checkT` in [`Mathri/F32/LaneTanh.lean`](../Mathri/F32/LaneTanh.lean), proved sound in [`Mathri/F32/TanhReal.lean`](../Mathri/F32/TanhReal.lean)). [`tools/gen_tanhf_cert.py`](../tools/gen_tanhf_cert.py) writes one region per binade from `2^-13` to `10` (`Mathri.Sinh.F32.CR.TanhCert`), with blocks of 2<sup>13</sup> to 2<sup>16</sup> lanes and 3 to 7 powers of `X`. Below `2^-13`, `tanh x` rounds to `x`, with both ends of the margin.
 
 The exhaustive test `tests/exhaustive_sinf_cr.c` checks each function against MPFR on all 2<sup>32</sup> words, bit for bit (`tools/check_c.py`, with `ONLY` to select the function).
+
+## Interval version
+
+`mathri_sinhf_in`, `mathri_coshf_in` and `mathri_tanhf_in` return strict enclosures `[lo, hi]` of their functions (`SinhSpec32In`, `CoshSpec32In`, `TanhSpec32In` in `Mathri/Sinh/Spec.lean`; theorems `Mathri.Sinh.sinhInFn_spec`, `coshInFn_spec`, `tanhInFn_spec` in [`Mathri/Sinh/F32/IN/Spec.lean`](../Mathri/Sinh/F32/IN/Spec.lean)). They are the binary64 kernels of `mathri_<f>_cr` without the final rounding, run on `|x|` (and negated for a negative `x` in the odd `sinh` and `tanh`), inside the interval shell of [`mathri_sinf_in`](sinf.md#interval-version) (`trigInShell`, [`Mathri/Sinh/F32/IN/Fn.lean`](../Mathri/Sinh/F32/IN/Fn.lean)). Below 2<sup>-12</sup> the ends need no kernel ([`Mathri/Real/HypTiny.lean`](../Mathri/Real/HypTiny.lean)):
+
+- `sinh x` lies strictly between `x` and its neighbour away from zero (`x < sinh x ≤ x + x³/2` for `x > 0`);
+- `tanh x` lies strictly between `x` and its neighbour towards zero (`x - x³/2 ≤ tanh x < x`);
+- `cosh x` lies strictly between `1` and its successor (`1 < cosh x < 1 + 2^-23` for `x ≠ 0`).
+
+`±0` gives `[x, x]` for `sinh` and `tanh` and `[1, 1]` for `cosh`. Past the main paths:
+
+- where `|sinh x|` or `cosh x` reach 2<sup>128</sup> (from the word `0x42b2d4fd` up), the ends are the largest finite binary32 and `+∞`, negated and swapped for a negative `x` in `sinh`;
+- from `|x| ≥ 10` up, `1 - 2^-27 ≤ tanh |x| < 1` lies between `1` and its predecessor.
+
+`±∞` give `[x, x]`, `[+∞, +∞]` and `[±1, ±1]`.
+
+The strict axioms `Mathri.TMD.sinhf_in_tmd`, `coshf_in_tmd` and `tanhf_in_tmd` ([`Mathri/Sinh/F32/IN/TMD.lean`](../Mathri/Sinh/F32/IN/TMD.lean), `tools/tmd_sinhf.c <f> in`) take the margins of the `_cr` axioms (28, 6 and 36 times 2<sup>-53</sup>·|F|) plus 2<sup>-150</sup>, on the words from 2<sup>-12</sup> up to the main paths' limits. They list 14, 3 and 15 positive hard inputs with their ends, which the programs take as exceptions for both signs. The 2<sup>-150</sup> keeps `+0` out of reach of the kernels' values (`kerMain`), and `sinh x` and `tanh x` are nonzero on a nonzero `x`.

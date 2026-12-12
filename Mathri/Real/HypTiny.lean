@@ -1,0 +1,106 @@
+/-
+`sinh`, `cosh` and `tanh` near zero, for the tiny paths of the interval versions: for
+`0 < t < 2^-12`, `t < sinh t ≤ t + t³/2`, `t - t³/2 ≤ tanh t < t`, and `1 < cosh t < 1 + 2^-23`.
+-/
+import Mathri.Real.Sinh
+import Mathri.Real.Tanh
+
+namespace Mathri.Real
+
+open Finset
+
+/-- `cosh a` within `5a⁴/96` of `1 + a²/2` on `[0, 1]`. -/
+theorem cosh_taylor2 {a : ℝ} (h0 : 0 ≤ a) (h1 : a ≤ 1) :
+    |Real.cosh a - (1 + a ^ 2 / 2)| ≤ 5 * a ^ 4 / 96 := by
+  have e1 := Real.exp_bound (x := a) (by rw [abs_of_nonneg h0]; exact h1) (n := 4) (by norm_num)
+  have e2 := Real.exp_bound (x := -a) (by rw [abs_neg, abs_of_nonneg h0]; exact h1) (n := 4)
+    (by norm_num)
+  have s1 : ∑ i ∈ range 4, a ^ i / (i.factorial : ℝ) = 1 + a + a ^ 2 / 2 + a ^ 3 / 6 := by
+    simp only [sum_range_succ, sum_range_zero, Nat.factorial]; push_cast; ring
+  have s2 : ∑ i ∈ range 4, (-a) ^ i / (i.factorial : ℝ) = 1 - a + a ^ 2 / 2 - a ^ 3 / 6 := by
+    simp only [sum_range_succ, sum_range_zero, Nat.factorial]; push_cast; ring
+  rw [s1] at e1
+  rw [s2, abs_neg] at e2
+  rw [abs_of_nonneg h0] at e1 e2
+  have hr : a ^ 4 * ((Nat.succ 4 : ℕ) / ((Nat.factorial 4 : ℕ) * (4 : ℕ)) : ℝ) = 5 * a ^ 4 / 96 := by
+    simp only [Nat.factorial, Nat.succ_eq_add_one]; push_cast; ring
+  rw [hr] at e1 e2
+  rw [Real.cosh_eq]
+  obtain ⟨l1, r1⟩ := abs_le.1 e1
+  obtain ⟨l2, r2⟩ := abs_le.1 e2
+  rw [abs_le]; constructor <;> linarith
+
+/-- `t < sinh t ≤ t + t³/2` for `0 < t < 2^-12`. -/
+theorem sinh_tiny {t : ℝ} (h0 : 0 < t) (h1 : t < 1 / 4096) :
+    t < Real.sinh t ∧ Real.sinh t ≤ t + t ^ 3 / 2 := by
+  have e' := abs_le.1 (sinh_taylor9 h0.le (by linarith only [h1]))
+  have e := e'.2
+  have h3 : 0 < t ^ 3 := by positivity
+  have ht2 : t ^ 2 ≤ 1 := by nlinarith only [h0, h1]
+  -- every term past `t³/6` is at most `t³` times a small factor
+  have p5 : t ^ 5 ≤ t ^ 3 := by
+    have : t ^ 5 = t ^ 3 * t ^ 2 := by ring
+    rw [this]; exact mul_le_of_le_one_right h3.le ht2
+  have p7 : t ^ 7 ≤ t ^ 3 := by
+    have : t ^ 7 = t ^ 5 * t ^ 2 := by ring
+    rw [this]; exact (mul_le_of_le_one_right (by positivity) ht2).trans p5
+  have p9 : t ^ 9 ≤ t ^ 3 := by
+    have : t ^ 9 = t ^ 7 * t ^ 2 := by ring
+    rw [this]; exact (mul_le_of_le_one_right (by positivity) ht2).trans p7
+  have p11 : t ^ 11 ≤ t ^ 3 := by
+    have : t ^ 11 = t ^ 9 * t ^ 2 := by ring
+    rw [this]; exact (mul_le_of_le_one_right (by positivity) ht2).trans p9
+  have p11' : t ^ 11 / 2 ^ 25 < t ^ 3 / 6 := by linarith only [p11, h3]
+  refine ⟨?_, ?_⟩
+  · have : 0 ≤ t ^ 5 / 120 + t ^ 7 / 5040 + t ^ 9 / 362880 := by positivity
+    linarith only [e'.1, p11', this]
+  · linarith only [e, p5, p7, p9, p11, h3]
+
+/-- `t - t³/2 ≤ tanh t < t` for `0 < t < 2^-12`. -/
+theorem tanh_tiny_pos {t : ℝ} (h0 : 0 < t) (h1 : t < 1 / 4096) :
+    t - t ^ 3 / 2 ≤ Real.tanh t ∧ Real.tanh t < t := by
+  constructor
+  · have := (abs_le.1 (Mathri.Sinh.tanh_tiny_nonneg h0.le (by linarith only [h1]))).1
+    linarith only [this]
+  · have hs := (abs_le.1 (sinh_taylor9 h0.le (by linarith only [h1]))).2
+    have hc := (abs_le.1 (cosh_taylor2 h0.le (by linarith only [h1]))).1
+    have h3 : 0 < t ^ 3 := by positivity
+    have ht2 : t ^ 2 ≤ 1 / 2 ^ 24 := by nlinarith only [h0, h1]
+    have p5 : t ^ 5 ≤ t ^ 3 / 2 ^ 24 := by
+      have : t ^ 5 = t ^ 3 * t ^ 2 := by ring
+      rw [this]; nlinarith only [h3, ht2]
+    have p7 : t ^ 7 ≤ t ^ 3 / 2 ^ 24 := by
+      have : t ^ 7 = t ^ 5 * t ^ 2 := by ring
+      have : t ^ 5 * t ^ 2 ≤ t ^ 5 := mul_le_of_le_one_right (by positivity) (by linarith only [ht2])
+      linarith
+    have p9 : t ^ 9 ≤ t ^ 3 / 2 ^ 24 := by
+      have : t ^ 9 = t ^ 7 * t ^ 2 := by ring
+      have : t ^ 7 * t ^ 2 ≤ t ^ 7 := mul_le_of_le_one_right (by positivity) (by linarith only [ht2])
+      linarith
+    have p11 : t ^ 11 ≤ t ^ 3 / 2 ^ 24 := by
+      have : t ^ 11 = t ^ 9 * t ^ 2 := by ring
+      have : t ^ 9 * t ^ 2 ≤ t ^ 9 := mul_le_of_le_one_right (by positivity) (by linarith only [ht2])
+      linarith
+    -- `t·cosh t ≥ t + t³/2 - 5t⁵/96 > sinh t`
+    have htc : t * (1 + t ^ 2 / 2 - 5 * t ^ 4 / 96) ≤ t * Real.cosh t :=
+      mul_le_mul_of_nonneg_left (by linarith only [hc]) h0.le
+    have e : t * (1 + t ^ 2 / 2 - 5 * t ^ 4 / 96) = t + t ^ 3 / 2 - 5 * t ^ 5 / 96 := by ring
+    have hlt : Real.sinh t < t * Real.cosh t := by
+      linarith only [hs, htc, e, p5, p7, p9, p11, h3]
+    rw [Real.tanh_eq_sinh_div_cosh, div_lt_iff₀ (Real.cosh_pos t)]
+    exact hlt
+
+/-- `1 < cosh t < 1 + 2^-23` for `0 < |t| < 2^-12`. -/
+theorem cosh_tiny {t : ℝ} (h0 : t ≠ 0) (h1 : |t| < 1 / 4096) :
+    1 < Real.cosh t ∧ Real.cosh t < 1 + 1 / 2 ^ 23 := by
+  rw [← Real.cosh_abs]
+  have ha := abs_pos.2 h0
+  have hc := abs_le.1 (cosh_taylor2 ha.le (by linarith only [h1]))
+  have ht2 : |t| ^ 2 < 1 / 2 ^ 24 := by nlinarith only [ha, h1]
+  have hp2 : 0 < |t| ^ 2 := by positivity
+  have ht4 : |t| ^ 4 ≤ |t| ^ 2 / 2 ^ 24 := by
+    have : |t| ^ 4 = |t| ^ 2 * |t| ^ 2 := by ring
+    rw [this]; nlinarith only [hp2, ht2]
+  constructor <;> linarith only [hc.1, hc.2, ht2, ht4, hp2]
+
+end Mathri.Real

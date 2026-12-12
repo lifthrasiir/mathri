@@ -12,6 +12,7 @@ The binary64 `sinh`, `cosh` and `tanh` have the same promises, with `2^1024` for
 (`SinhSpec64`, `CoshSpec64`, `TanhSpec64`).
 -/
 import Mathri.Exp2.Spec
+import Mathri.F32.Directed
 
 namespace Mathri.Sinh
 
@@ -114,6 +115,51 @@ structure CertifiedTanhfCR where
   fn : Mathri.IR.Fn1
   theorem_ : String
   sound : TanhSpec32CR fn.run
+
+/-- The interval version of `sinhf`: on every finite input a strict enclosure of `sinh x`
+(`Mathri.F32.EnclX`; `[largest finite, +∞]` where `sinh x ≥ 2^128`, negated and swapped for the
+negative ones), `[x, x]` at the signed zeros and at `±∞`, NaN for NaN. -/
+def SinhSpec32In (f : Binary32 → Binary32 × Binary32) : Prop :=
+  (∀ x : Binary32, Fin32 x → EnclX (f x).1 (f x).2 (Real.sinh (val x))) ∧
+  f inf32 = (inf32, inf32) ∧ f ninf32 = (ninf32, ninf32) ∧
+  (∀ x : Binary32, ExecFloat.Binary.isNaN x = true →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true) ∧
+  (∀ x : Binary32, Fin32 x → val x = 0 → f x = (x, x))
+
+/-- The interval version of `coshf`: on every finite input a strict enclosure of `cosh x`
+(`[largest finite, +∞]` where `cosh x ≥ 2^128`), `[+∞, +∞]` at `±∞`, NaN for NaN. -/
+def CoshSpec32In (f : Binary32 → Binary32 × Binary32) : Prop :=
+  (∀ x : Binary32, Fin32 x → EnclX (f x).1 (f x).2 (Real.cosh (val x))) ∧
+  f inf32 = (inf32, inf32) ∧ f ninf32 = (inf32, inf32) ∧
+  (∀ x : Binary32, ExecFloat.Binary.isNaN x = true →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true)
+
+/-- The interval version of `tanhf`: on every finite input a strict enclosure of `tanh x`, `[x, x]`
+at the signed zeros, `[±1, ±1]` at `±∞`, NaN for NaN. -/
+def TanhSpec32In (f : Binary32 → Binary32 × Binary32) : Prop :=
+  (∀ x : Binary32, Fin32 x → EnclX (f x).1 (f x).2 (Real.tanh (val x))) ∧
+  f inf32 = (one32, one32) ∧ f ninf32 = (none32, none32) ∧
+  (∀ x : Binary32, ExecFloat.Binary.isNaN x = true →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true) ∧
+  (∀ x : Binary32, Fin32 x → val x = 0 → f x = (x, x))
+
+/-- A binary32 MathriIR interval function together with its `SinhSpec32In`. -/
+structure CertifiedSinhfIn where
+  fn : Mathri.IR.Fn1I
+  theorem_ : String
+  sound : SinhSpec32In fn.run
+
+/-- A binary32 MathriIR interval function together with its `CoshSpec32In`. -/
+structure CertifiedCoshfIn where
+  fn : Mathri.IR.Fn1I
+  theorem_ : String
+  sound : CoshSpec32In fn.run
+
+/-- A binary32 MathriIR interval function together with its `TanhSpec32In`. -/
+structure CertifiedTanhfIn where
+  fn : Mathri.IR.Fn1I
+  theorem_ : String
+  sound : TanhSpec32In fn.run
 
 /-! ## binary64 -/
 

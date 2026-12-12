@@ -86,6 +86,43 @@ def ofTanhf (c : CertifiedTanhf) : Impl tanhf := ⟨c.fn, .p c.p, c.theorem_, no
 def ofTanhfCR (c : CertifiedTanhfCR) : Impl tanhf :=
   ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.tanhf_tmd", c.sound, none⟩
 
+/-- The interval version of `sinhf`. -/
+def sinhfIn : InFamily IR.Fn1I where
+  name := "sinhf"
+  progs := .f32
+  promise f := SinhSpec32In f.run
+  doc := "for every finite binary32 x, mathri_sinhf_in(x) is [lo, hi] with lo <= sinh(x) <= hi and no
+   finite binary32 strictly between lo and hi (lo == hi only at x = ±0, which gives [x, x]);
+   [largest finite, +inf] where sinh(x) >= 2^128, negated for the negative ones; ±inf give [x, x];
+   NaN gives [NaN, NaN]."
+
+def ofSinhfIn (c : CertifiedSinhfIn) : InImpl sinhfIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.sinhf_in_tmd", c.sound, none⟩
+
+/-- The interval version of `coshf`. -/
+def coshfIn : InFamily IR.Fn1I where
+  name := "coshf"
+  progs := .f32
+  promise f := CoshSpec32In f.run
+  doc := "for every finite binary32 x, mathri_coshf_in(x) is [lo, hi] with lo <= cosh(x) <= hi and no
+   finite binary32 strictly between lo and hi (lo == hi only at x = ±0, which gives [1, 1]);
+   [largest finite, +inf] where cosh(x) >= 2^128; ±inf give [+inf, +inf]; NaN gives [NaN, NaN]."
+
+def ofCoshfIn (c : CertifiedCoshfIn) : InImpl coshfIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.coshf_in_tmd", c.sound, none⟩
+
+/-- The interval version of `tanhf`. -/
+def tanhfIn : InFamily IR.Fn1I where
+  name := "tanhf"
+  progs := .f32
+  promise f := TanhSpec32In f.run
+  doc := "for every finite binary32 x, mathri_tanhf_in(x) is [lo, hi] with lo <= tanh(x) <= hi and no
+   finite binary32 strictly between lo and hi (lo == hi only at x = ±0, which gives [x, x]); ±inf
+   give [±1, ±1]; NaN gives [NaN, NaN]."
+
+def ofTanhfIn (c : CertifiedTanhfIn) : InImpl tanhfIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.tanhf_in_tmd", c.sound, none⟩
+
 /-- The promise of `mathri_cosh_<acc>`. -/
 def coshPromise (f : IR.Fn1D) : Acc → Prop
   | .cr => CoshSpec64CR f.run
