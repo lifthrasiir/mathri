@@ -39,7 +39,16 @@ theorem toNatBits_ofW64 (m : BitVec 64) : ExecFloat.Binary.toNatBits (ofW64 m) =
 theorem ofW64_or_sign {m : BitVec 64} (hm : m.toNat < 2 ^ 63) :
     ofW64 (m ||| 0x8000000000000000#64) = -ofW64 m := by
   have hm' : m < 0x8000000000000000#64 := by rw [BitVec.lt_def]; exact hm
-  have e : m ||| 0x8000000000000000#64 = m ^^^ 0x8000000000000000#64 := by bv_decide
+  have e : m ||| 0x8000000000000000#64 = m ^^^ 0x8000000000000000#64 := by
+    apply BitVec.eq_of_toNat_eq
+    rw [BitVec.toNat_or, BitVec.toNat_xor, show (0x8000000000000000#64).toNat = 2 ^ 63 from rfl]
+    apply Nat.eq_of_testBit_eq
+    intro i
+    rw [Nat.testBit_or, Nat.testBit_xor, Nat.testBit_two_pow]
+    by_cases h : i = 63
+    · subst h; rw [Nat.testBit_lt_two_pow hm]; rfl
+    · have : decide (63 = i) = false := by simp; omega
+      rw [this, Bool.or_false, Bool.xor_false]
   rw [e, ← Mathri.Atan.sp64_xor_neg, show BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (ofW64 m)) = m
     from word64_ofW64 m]
 
