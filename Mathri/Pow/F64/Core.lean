@@ -99,11 +99,11 @@ theorem onGrid_two_sub : OnGrid ((2 : ℝ) - 1 / 2 ^ 17) := by
 set_option maxRecDepth 100000 in
 /-- **The main path**: `Y·2^ie` within one ulp of `2^X`, for `th + tl` within `39850·2^-69` of `X`. -/
 theorem pd_main {E : E64Words} {c1 c2 c3 c4 : ℚ} (hE : E64Inst E c1 c2 c3 c4) {th tl : Binary64}
-    (fth : Fin64 th) (ftl : Fin64 tl) (hlo : -1075 < val th) (hhi : val th < 1024 + 1 / 2 ^ 41)
-    (htl : |val tl| ≤ 3129 / 2 ^ 53) {X : ℝ} (hX : |val th + val tl - X| ≤ 39850 / 2 ^ 69) :
+    (fth : Fin64 th) (ftl : Fin64 tl) (hlo : -1075 < val th) (hhi : val th < 1024 + 1 / 2 ^ 40)
+    (htl : |val tl| ≤ 1 / 2 ^ 40) {X : ℝ} (hX : |val th + val tl - X| ≤ 39850 / 2 ^ 69) :
     Close64 (pdScale E th tl) ((2 : ℝ) ^ X) 0 := by
   obtain ⟨ie, h1, h2, hsc, fth', ffl', hK, -⟩ := pdKer_spec hE fth hlo (by linarith only [hhi])
-    ftl (htl.trans (by norm_num))
+    ftl htl
   have hA := pd_comp rfl rfl hK hX
   obtain ⟨hX1, hX2⟩ := abs_le.1 hX
   obtain ⟨ht1, ht2⟩ := abs_le.1 htl
@@ -204,7 +204,7 @@ theorem pdMag_spec {L : Mathri.Log2.L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8
         have h2 : |val (pdTh L ax y) + val (pdTl L ax y)| ≤ 1076 := by
           rw [abs_le]; obtain ⟨a, b⟩ := abs_le.1 htl; constructor <;> linarith only [a, b, c1, c2]
         linarith only [this, h2]
-      exact pd_main hE fth ftl c2 c1 htl (het.trans (by linarith only [hXb]))
+      exact pd_main hE fth ftl c2 (by linarith only [c1]) (htl.trans (by norm_num)) (het.trans (by linarith only [hXb]))
     · rw [ite_eq_right (fun h => c2 (by have := (lt_dec fd fth).1 h; rwa [vd] at this))]
       -- `X < -1074`
       have hX : X ≤ -1074 := by
