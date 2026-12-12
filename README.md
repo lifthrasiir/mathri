@@ -78,7 +78,7 @@ An `_in` name returns an enclosure `[lo, hi]` of the exact result: `lo ≤ f(x) 
 | **[`pownf`](docs/powf.md)** | — | 20.6 / 5.9 | 19.8 / 5.3 |  | [`powf_tmd`](Mathri/Pow/F32/CR/TMD.lean#L69), [`pownf_tmd`](Mathri/Pow/F32/CR/TMD.lean#L80) |
 | **[`powrf`](docs/powf.md)** | — | 28.6 / 6.0 | 27.8 / 5.4 |  | [`powf_tmd`](Mathri/Pow/F32/CR/TMD.lean#L69) |
 | **[`sin`](docs/sin.md)** | 15.9 / 4.2 | 16.6 / 5.4 | 10.0 / 2.5 |  | [`sin_tmd`](Mathri/Sin/F64/CR/TMD.lean#L39) |
-| **[`sinf`](docs/sinf.md)** | 10.4 / 3.5 | 11.1 / 2.0 | 11.6 / 2.3 |  | [`sinf_tmd`](Mathri/Sin/F32/CR/TMD.lean#L90) |
+| **[`sinf`](docs/sinf.md)** | 10.4 / 3.5 | 11.1 / 2.0 | 11.6 / 2.3 | 14.9 / 3.0 | [`sinf_tmd`](Mathri/Sin/F32/CR/TMD.lean#L90) |
 | **[`sinh`](docs/sinh.md)** | 13.3 / 3.2 | 43.6 / 32.5 | 14.9 / 3.9 |  | [`sinh_tmd`](Mathri/Sinh/F64/CR/SinhTMD.lean#L36) |
 | **[`sinhf`](docs/sinhf.md)** | 9.4 / 2.4 | 18.6 / 3.7 | 18.6 / 3.5 |  | ([`sinhf_tmd`](Mathri/Sinh/F32/CR/TMD.lean#L87)) |
 | **[`sinpi`](docs/pi.md)** | 11.4 / 3.9 | 20.0 / 6.1 | 16.0 / 2.9 |  | [`sinpi_tmd`](Mathri/Pi/F64/CR/TMD.lean#L55), [`cospi_tmd`](Mathri/Pi/F64/CR/TMD.lean#L58), [`pix_tmd`](Mathri/Pi/F64/CR/TMD.lean#L70) |

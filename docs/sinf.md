@@ -19,6 +19,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_sinf_p3_x4` | 9.7 / 0.49 |
 | `mathri_sinf_p3_x8` | 15.4 / 0.54 |
 | `mathri_sinf_p3_x16` | 17.9 / 0.57 |
+| `mathri_sinf_in` | 14.9 / 3.0 |
+| `mathri_sinf_in_x4` | 17.8 / 2.1 |
+| `mathri_sinf_in_x8` | 25.7 / 2.0 |
+| `mathri_sinf_in_x16` | 38.9 / 2.1 |
 
 ## Programs
 
@@ -40,3 +44,9 @@ The program of `mathri_sinf_cr` uses no FMA. Without its hard cases it is faithf
 | `mathri_sinf_p0_x4` | 14.2 / 1.2 |
 | `mathri_sinf_p0_x8` | 20.9 / 1.3 |
 | `mathri_sinf_p0_x16` | 26.3 / 1.2 |
+
+## Interval version
+
+`mathri_sinf_in` returns an enclosure `[lo, hi]` of `sin x` (`SinSpec32In`, theorem `Mathri.Sin.sinInFn_spec`, [`Mathri/Sin/F32/IN/Spec.lean`](../Mathri/Sin/F32/IN/Spec.lean)): the kernel of `mathri_sinf_cr` without its final rounding, its binary64 value negated on the Payne–Hanek path for a negative `x`, then the ends from that value as in every binary32 interval version (`Mathri.F32.tailF`). Below 2<sup>-12</sup>, `sin x` lies strictly between `x` and its neighbour towards zero, which are the ends; `±0` gives `[x, x]`. The shell (`trigInShell`, [`Mathri/Sin/F32/IN/Fn.lean`](../Mathri/Sin/F32/IN/Fn.lean)) is shared with `mathri_cosf_in` and `mathri_tanf_in`.
+
+Its punctured axiom `Mathri.TMD.sinf_in_tmd` ([`Mathri/Sin/F32/IN/TMD.lean`](../Mathri/Sin/F32/IN/TMD.lean), `tools/tmd_sinf.c in`) says that no binary32 other than `sin x` lies within the kernel's bound plus 2<sup>-150</sup> of `sin x`, for positive `x` except at 70 inputs, listed with their ends; a negative `x` follows by oddness (`Mathri.Sin.tmdIn_signed`). The program takes them as exceptions keyed by the word of `|x|`, negating and swapping the ends for a negative `x` (`trigExF`); the shell runs every listed input of both signs (`trigInHardOK`). The exception table is a perfect hash, checked through the distinct slots of its keys (`Mathri.IR.ExHash.ok_of_nodup`) rather than by building it in the kernel. The 2<sup>-150</sup> keeps `+0` out of reach, so the kernel's value never rounds to zero; `sin x ≠ 0` on a nonzero binary32 because π is irrational. 33 of the 70 have `sin x` within the bound of `±1`.

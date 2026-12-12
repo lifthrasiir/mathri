@@ -57,4 +57,16 @@ def ofSin (c : CertifiedSin64) : Impl sin := ⟨c.fn, .p c.p, c.theorem_, none, 
 def ofSinCR (c : CertifiedSin64CR) : Impl sin :=
   ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.sin_tmd", c.sound, none⟩
 
+/-- The interval version of `sinf`. -/
+def sinfIn : InFamily IR.Fn1I where
+  name := "sinf"
+  progs := .f32
+  promise f := SinSpec32In f.run
+  doc := "for every finite binary32 x, mathri_sinf_in(x) is [lo, hi] with lo <= sin x <= hi and no
+   finite binary32 strictly between lo and hi (lo == hi only at x = ±0, which gives [x, x]); NaN and
+   infinities give [NaN, NaN]."
+
+def ofSinfIn (c : CertifiedSinfIn) : InImpl sinfIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.sinf_in_tmd", c.sound, none⟩
+
 end Mathri.Sin
