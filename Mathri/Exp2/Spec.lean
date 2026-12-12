@@ -14,6 +14,7 @@ import Mathri.F64.Special
 import Mathri.F32.Interval
 import Mathri.F32.Directed
 import Mathri.F64.EFT
+import Mathri.F64.Interval
 import Mathri.IR
 
 namespace Mathri.Exp2
@@ -102,5 +103,20 @@ structure CertifiedExp2CR where
   fn : Mathri.IR.Fn1D
   theorem_ : String
   sound : Exp2Spec64CR fn.run
+
+/-- The binary64 interval version: on every finite input an enclosure of `2^x`
+(`Mathri.F64.Encl`), and at the special inputs both ends are the result: NaN for NaN, `+∞` for
+`+∞`, `+0` for `-∞`. -/
+def Exp2Spec64In (f : Binary64 → Binary64 × Binary64) : Prop :=
+  (∀ x : Binary64, F64.Fin64 x → F64.Encl (f x).1 (f x).2 ((2 : ℝ) ^ F64.val x)) ∧
+  (∀ x : Binary64, ExecFloat.Binary.isNaN x = true →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true) ∧
+  f inf64 = (inf64, inf64) ∧ f ninf64 = (zero64, zero64)
+
+/-- A binary64 MathriIR interval function together with its `Exp2Spec64In`. -/
+structure CertifiedExp2In where
+  fn : Mathri.IR.Fn1DI
+  theorem_ : String
+  sound : Exp2Spec64In fn.run
 
 end Mathri.Exp2
