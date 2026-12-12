@@ -15,6 +15,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_tanf_p0_x4` | 17.7 / 1.7 |
 | `mathri_tanf_p0_x8` | 27.0 / 1.7 |
 | `mathri_tanf_p0_x16` | 36.9 / 1.9 |
+| `mathri_tanf_in` | 17.9 / 3.6 |
+| `mathri_tanf_in_x4` | 22.4 / 2.8 |
+| `mathri_tanf_in_x8` | 32.1 / 2.6 |
+| `mathri_tanf_in_x16` | 47.0 / 2.7 |
 
 The 79 exceptions of `mathri_tanf_cr` are printed as nested selects, which cost its vector versions much more than the scalar one.
 
@@ -32,3 +36,7 @@ So `mathri_tanf_p0` is faithful with no axiom (0.5000 ulp at most, exhaustively)
 ## Correct rounding
 
 `mathri_tanf_cr` rests on `Mathri.TMD.tanf_tmd` in [`Mathri/Tan/F32/CR/TMD.lean`](../Mathri/Tan/F32/CR/TMD.lean): its 79 hard inputs and the margin around every other input were decided for all binary32 inputs with MPFR by [`tools/tmd_tanf.c`](../tools/tmd_tanf.c).
+
+## Interval version
+
+`mathri_tanf_in` returns an enclosure `[lo, hi]` of `tan x` (`TanSpec32In`, theorem `Mathri.Tan.tanInFn_spec`, [`Mathri/Tan/F32/IN/Spec.lean`](../Mathri/Tan/F32/IN/Spec.lean)): the binary64 quotient of `mathri_tanf_cr` without its final rounding (`tfMainQ`), in the interval shell of `mathri_sinf_in` ([sinf.md](sinf.md#interval-version)). Below 2<sup>-12</sup>, `tan x` lies strictly between `x` and its neighbour away from zero, the ends; `±0` gives `[x, x]`. Its punctured axiom `Mathri.TMD.tanf_in_tmd` ([`Mathri/Tan/F32/IN/TMD.lean`](../Mathri/Tan/F32/IN/TMD.lean), `tools/tmd_tanf.c in`) has the quotient's bound plus 2<sup>-150</sup> and lists 117 positive hard inputs, taken as exceptions for both signs since `tan` is odd. `tan x ≠ 0` on a nonzero binary32 because π is irrational.

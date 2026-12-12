@@ -72,4 +72,18 @@ structure CertifiedTanCR where
   theorem_ : String
   sound : TanSpecCR fn.run
 
+/-- The interval version: on every finite input an enclosure of `tan x` (`Mathri.F32.Encl`), NaN for
+NaN and the infinities, and `[x, x]` at the signed zeros. -/
+def TanSpec32In (f : Binary32 → Binary32 × Binary32) : Prop :=
+  (∀ x : Binary32, F32.Fin32 x → F32.Encl (f x).1 (f x).2 (Real.tan (F32.val x))) ∧
+  (∀ x : Binary32, ¬ F32.Fin32 x →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true) ∧
+  (∀ x : Binary32, F32.Fin32 x → F32.val x = 0 → f x = (x, x))
+
+/-- A binary32 MathriIR interval function together with its `TanSpec32In`. -/
+structure CertifiedTanfIn where
+  fn : Mathri.IR.Fn1I
+  theorem_ : String
+  sound : TanSpec32In fn.run
+
 end Mathri.Tan

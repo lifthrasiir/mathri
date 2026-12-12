@@ -56,4 +56,16 @@ def ofTan (c : CertifiedTan64) : Impl tan := ⟨c.fn, .p c.p, c.theorem_, none, 
 def ofTanCR (c : CertifiedTan64CR) : Impl tan :=
   ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.tan_tmd", c.sound, none⟩
 
+/-- The interval version of `tanf`. -/
+def tanfIn : InFamily IR.Fn1I where
+  name := "tanf"
+  progs := .f32
+  promise f := TanSpec32In f.run
+  doc := "for every finite binary32 x, mathri_tanf_in(x) is [lo, hi] with lo <= tan x <= hi and no
+   finite binary32 strictly between lo and hi (lo == hi only at x = ±0, which gives [x, x]); NaN and
+   infinities give [NaN, NaN]."
+
+def ofTanfIn (c : CertifiedTanfIn) : InImpl tanfIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.tanf_in_tmd", c.sound, none⟩
+
 end Mathri.Tan

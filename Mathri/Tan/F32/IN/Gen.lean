@@ -1,0 +1,42 @@
+/-
+`mathri_tanf_in`, the enclosure of `tan x` under the punctured axiom `Mathri.TMD.tanf_in_tmd`
+(`Mathri.Tan.tanInFn_spec`): the binary64 quotient of `mathri_tanf_cr` (`Mathri.Tan.F32.Inst`) inside
+the interval shell of `Mathri.Sin.F32.IN.Fn`, with the axiom's hard cases as exceptions.
+-/
+import Mathri.Tan.F32.IN.Spec
+import Mathri.Tan.F32.Inst
+
+namespace Mathri.Tan.F32.IN.Gen
+
+open FloatLib.Floats Mathri.Sin Mathri.Tan Mathri.Exp2 Mathri.F64 Mathri.Sin.F32.CR.Gen
+
+/-- The hard cases of the axiom (positive inputs) with their lower ends, as words. -/
+def ex : List (BitVec 32 × BitVec 32) :=
+  Mathri.TMD.tanfInHard.map fun p => (BitVec.ofNat 32 p.1, BitVec.ofNat 32 p.2.1)
+
+theorem hw_ok : hardWords Mathri.TMD.tanfInHard = true := by decide +kernel
+
+theorem ex_ok : ex.all (fun p => (Mathri.TMD.tanfInHard.lookup p.1.toNat).isSome) = true := by
+  decide +kernel
+
+/-- The hash of the exceptions (`tools/exhash.py --list tanfInHard`). -/
+def exH : Mathri.IR.ExHash := ⟨0x75b8dd19#32, 10⟩
+
+theorem exH_ok : exH.use ex = true :=
+  Mathri.IR.ExHash.use_of_nodup (by decide +kernel) (by decide +kernel)
+
+set_option maxRecDepth 100000 in
+theorem hard_ok : trigInHardOK true tanTinyF
+    (fun x => tfMainQ W x (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))) ex
+    Mathri.TMD.tanfInHard = true := by
+  float_decide [trigInHardOK, signHard, endsIs, trigInShell, trigTailF, trigExF, m63, k46, e2InExF, exWordF, exEnds, exNone, endsW,
+    tanTinyF, Mathri.F32.tailF, tfMainQ, tfQ, crKerF, crKF, crRedF, crPHF, crPHW, extF, rndF, cvt64F,
+    W, ex, Mathri.TMD.tanfInHard]
+
+/-- The enclosure. -/
+def certified : CertifiedTanfIn where
+  fn := tanInFn W ex "mathri_tanf_in" exH
+  theorem_ := "Mathri.Tan.F32.IN.Gen.certified"
+  sound := tanInFn_spec Mathri.Tan.F32.Inst.inst ex _ hw_ok ex_ok Mathri.TMD.tanf_in_tmd hard_ok
+
+end Mathri.Tan.F32.IN.Gen

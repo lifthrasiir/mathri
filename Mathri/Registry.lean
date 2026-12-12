@@ -96,6 +96,7 @@ import Mathri.Log2.F32.IN.Gen
 import Mathri.Log.F32.IN.Gen
 import Mathri.Sin.F32.IN.Gen
 import Mathri.Cos.F32.IN.Gen
+import Mathri.Tan.F32.IN.Gen
 import Mathri.Hypot.F32.P20.Gen
 import Mathri.Hypot.F64.CR.Gen
 import Mathri.Hypot.F64.IN.Gen
@@ -416,6 +417,7 @@ def inFams : List InFam :=
    ⟨Log.logfIn, Log.ofLogfIn Log.F32.IN.Gen.certified⟩,
    ⟨Sin.sinfIn, Sin.ofSinfIn Sin.F32.IN.Gen.certified⟩,
    ⟨Cos.cosfIn, Cos.ofCosfIn Cos.F32.IN.Gen.certified⟩,
+   ⟨Tan.tanfIn, Tan.ofTanfIn Tan.F32.IN.Gen.certified⟩,
    ⟨Hypot.hypotfIn, Hypot.ofHypotfIn Hypot.F32.IN.Gen.certified⟩,
    ⟨Hypot.hypotIn, Hypot.ofHypotIn Hypot.F64.IN.Gen.certified Hypot.F64.IN.Gen.inNoFma⟩]
 

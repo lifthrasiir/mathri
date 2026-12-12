@@ -6778,6 +6778,10 @@ mathri_cosf_in any
 mathri_cosf_in_x4 any
 mathri_cosf_in_x8 any
 mathri_cosf_in_x16 any
+mathri_tanf_in any
+mathri_tanf_in_x4 any
+mathri_tanf_in_x8 any
+mathri_tanf_in_x16 any
 mathri_hypotf_in any
 mathri_hypotf_in_x4 any
 mathri_hypotf_in_x8 any
