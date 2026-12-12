@@ -1,6 +1,6 @@
 /-
-`logf_in`: the interval shell of `Mathri.Log2.F32.IN.Fn` around the binary32 `log` kernel, an
-enclosure of `log x` under the punctured axiom `Mathri.TMD.logf_in_tmd` (`lfInFn_spec`).
+`logf_in`: the interval shell of `Mathri.Log2.F32.IN.Fn` around the binary32 `log` kernel, a
+strict enclosure of `log x` under the strict axiom `Mathri.TMD.logf_in_tmd` (`lfInFn_spec`).
 -/
 import Mathri.Log2.F32.IN.Spec
 import Mathri.Log.F32.Spec
@@ -55,7 +55,8 @@ theorem lfInFn_run (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) (name : St
   rw [Fn1I.run, show (lfInFn W ex name H).body = l2InShellIR (lfKerIR W) ex H from rfl,
     l2InShellIR_eval (lfKerIR_eval W) ex H x]
 
-/-- **The enclosure of `log x`**, given the punctured axiom, with its hard cases as exceptions. -/
+/-- **The strict enclosure of `log x`**, given the strict axiom, with its inexact hard cases as
+exceptions. -/
 theorem lfInFn_spec {W : L2Words} {c1 c2 c3 c4 c5 c6 c7 : ℚ} (hI : L2Inst W c1 c2 c3 c4 c5 c6 c7)
     (ex : List (BitVec 32 × BitVec 32)) (name : String) {H : ExHash} {hard : List (ℕ × ℕ × ℕ)}
     (hex : ex.all (fun p => (hard.lookup p.1.toNat).isSome) = true)
@@ -65,13 +66,13 @@ theorem lfInFn_spec {W : L2Words} {c1 c2 c3 c4 c5 c6 c7 : ℚ} (hI : L2Inst W c1
     LogSpec32In (lfInFn W ex name H).run := by
   refine ⟨fun x hx hpos => ?_, l2InShell_ends (lfInFn_run W ex name H)⟩
   rw [lfInFn_run]
-  refine l2InShell_encl (F := Real.log) (B := Mathri.TMD.logfB) Real.log_one
+  refine l2InShell_enclX (F := Real.log) (B := Mathri.TMD.logfB) Real.log_one
     (fun x hx hpos h1 => ?_) htmd hex hhard hone x hx hpos
   obtain ⟨rf, rv, -, kb⟩ := lfMain hI hx hpos
   obtain ⟨-, -, hl⟩ := log_ok x hx hpos
   refine ⟨lfKer_fin hI hx hpos, rf, rv, kb h1, gt_m150_of_abs
     (c := (if |F32.val x - 1| < 1 / 32 then (9 : ℝ) else 4) / 2 ^ 53)
     ((show (2 : ℝ) ^ (-149 : ℤ) ≤ 1 / 2 ^ 26 by norm_num).trans (hl h1)) (kb h1)
-    (by split_ifs <;> norm_num)⟩
+    (by split_ifs <;> norm_num), lt_of_lt_of_le (by norm_num) (hl h1)⟩
 
 end Mathri.Log

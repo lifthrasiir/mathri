@@ -1,5 +1,5 @@
 /-
-`mathri_expf_in`, the enclosure of `e^x` under the punctured axiom `Mathri.TMD.expf_in_tmd`
+`mathri_expf_in`, the strict enclosure of `e^x` under the strict axiom `Mathri.TMD.expf_in_tmd`
 (`Mathri.Exp.efInFn_spec`): the kernel of `mathri_expf_cr` (`Mathri.Exp.F32.Inst`) inside the
 interval shell of `Mathri.Exp2.F32.IN.Fn`, with the axiom's hard cases as exceptions.
 -/
@@ -30,10 +30,14 @@ theorem hard_ok : e2InHardOK wHiE32 wLoEI32 (efKerF E) ex Mathri.TMD.expfInHard 
     e2PolyF, e2TabF, e2ScaleF, extF, rndF, f64w, wSH, wBias, wHiE32, wLoEI32, E,
     Mathri.Exp2.F32.Inst.W, ex, Mathri.TMD.expfInHard]
 
+/-- The lower ends of the hard cases are positive words. -/
+theorem sgn_ok : Mathri.TMD.expfInHard.all (fun p => decide (p.2.1 < 2 ^ 31)) = true := by
+  decide +kernel
+
 /-- The enclosure. -/
 def certified : CertifiedExpfIn where
   fn := efInFn E ex "mathri_expf_in" exH
   theorem_ := "Mathri.Exp.F32.IN.Gen.certified"
-  sound := efInFn_spec inst ex _ ex_ok Mathri.TMD.expf_in_tmd hard_ok
+  sound := efInFn_spec inst ex _ ex_ok Mathri.TMD.expf_in_tmd hard_ok sgn_ok
 
 end Mathri.Exp.F32.IN.Gen

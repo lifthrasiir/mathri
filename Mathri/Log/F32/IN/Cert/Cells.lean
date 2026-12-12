@@ -53,7 +53,8 @@ def listed (w : ℕ) : Bool :=
 theorem hard_ok : hardCells.all hardPtOK = true := by
   decide +kernel
 
-theorem hard_cover : logfInHard.all (fun p => hardCells.any (·.1 == p.1)) = true := by
+theorem hard_cover : logfInHard.all (fun p => p.2.1 == p.2.2 || hardCells.any (·.1 == p.1)) =
+    true := by
   decide +kernel
 
 theorem cells_ok : ptCells.all ptCellOK = true := by

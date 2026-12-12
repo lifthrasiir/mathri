@@ -1,9 +1,10 @@
 /-
-`expf_in`: the interval shell of `Mathri.Exp2.F32.IN.Fn` around the binary32 `exp` kernel, an
-enclosure of `e^x` under the punctured axiom `Mathri.TMD.expf_in_tmd` (`efInFn_spec`).
+`expf_in`: the interval shell of `Mathri.Exp2.F32.IN.Fn` around the binary32 `exp` kernel, a
+strict enclosure of `e^x` (`Mathri.F32.EnclX`) under the strict axiom `Mathri.TMD.expf_in_tmd`
+(`efInFn_spec`).
 
 The thresholds: from `0x1.62e430p6` up (above `128·log 2`) `[largest finite, +∞]`; below
-`-0x1.9d1d9ep6` (`x ≤ -0x1.9d1da0p6 ≤ -149·log 2`) `[+0, 2^-149]`. From the lower threshold up
+`-0x1.9d1d9ep6` (`x ≤ -0x1.9d1da0p6 < -149·log 2`) `[+0, 2^-149]`, strictly inside. From the lower threshold up
 `e^x ≥ 2^-149`, so the kernel's value rounds to a nonzero binary32.
 -/
 import Mathri.Exp2.F32.IN.Spec
@@ -24,17 +25,17 @@ theorem wLoEI_spec : F32.Fin32 (ExecFloat.Binary.ofNatBits wLoEI32 : Binary32) �
   have := Mathri.Sin.of_decodes (w := wLoEI32) (q := -13536975 / 2 ^ 17) (by decide +kernel)
   exact ⟨this.1, by rw [this.2]; norm_num⟩
 
-/-- Below the lower threshold, `x/log 2 ≤ -149`. -/
+/-- Below the lower threshold, `x/log 2 < -149`. -/
 theorem efI_lo {x : Binary32} (hx : F32.Fin32 x)
     (h : F32.val x < F32.val (ExecFloat.Binary.ofNatBits wLoEI32 : Binary32)) :
-    F32.val x / Real.log 2 ≤ -149 := by
+    F32.val x / Real.log 2 < -149 := by
   rw [wLoEI_spec.2] at h
   have h1 := f32_succ17 hx (m := 13536975) (by norm_num) (by push_cast; linarith)
   have := log2_hi
-  have : -149 * (Mathri.Real.ln2Hi : ℝ) ≥ -(13536975 + 1) / 2 ^ 17 := by
+  have : -149 * (Mathri.Real.ln2Hi : ℝ) > -(13536975 + 1) / 2 ^ 17 := by
     unfold Mathri.Real.ln2Hi; norm_num
   push_cast at h1
-  rw [div_le_iff₀ Mathri.Real.log2_pos]
+  rw [div_lt_iff₀ Mathri.Real.log2_pos]
   linarith
 
 /-- From the lower threshold up, `x/log 2 ≥ -149`. -/
@@ -70,29 +71,31 @@ theorem efInFn_run (E : EfWords) (ex : List (BitVec 32 × BitVec 32)) (name : St
   rw [Fn1I.run, show (efInFn E ex name H).body = e2InIRG wHiE32 wLoEI32 (efKerIR E) ex H from rfl,
     e2InIRG_eval wHiE32 wLoEI32 (efKerIR_eval E) ex H x]
 
-/-- **The enclosure of `e^x`**, given the punctured axiom, with its hard cases as exceptions. -/
+/-- **The strict enclosure of `e^x`**, given the strict axiom, with its hard cases as exceptions. -/
 theorem efInFn_spec {E : EfWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il : ℚ}
     (hI : EfInst E c1 c2 c3 c4 c5 n il)
     (ex : List (BitVec 32 × BitVec 32)) (name : String) {H : ExHash} {hard : List (ℕ × ℕ × ℕ)}
     (hex : ex.all (fun p => (hard.lookup p.1.toNat).isSome) = true)
     (htmd : Mathri.TMD.ExpfInTMD hard)
-    (hhard : e2InHardOK wHiE32 wLoEI32 (efKerF E) ex hard = true) :
+    (hhard : e2InHardOK wHiE32 wLoEI32 (efKerF E) ex hard = true)
+    (hsgn : hard.all (fun p => decide (p.2.1 < 2 ^ 31)) = true) :
     ExpSpec32In (efInFn E ex name H).run := by
   obtain ⟨hHf, -⟩ := wHiE_spec
   obtain ⟨hLf, -⟩ := wLoEI_spec
   refine ⟨fun x hx => ?_, in_special (efInFn_run E ex name H)⟩
   rw [efInFn_run]
-  refine e2InFG_encl (F := Real.exp) (B := Mathri.TMD.expfB) hHf hLf
-    (fun x _ h => by rw [Mathri.Real.exp_eq_two_rpow]; exact max_le_two_rpow (efI_hi h))
-    (fun x hx h => by rw [Mathri.Real.exp_eq_two_rpow]; exact two_rpow_le_m149 (efI_lo hx h))
-    (fun x _ h => exp_tiny h) (fun x hx h2 h1 _ => ?_) (fun x hx h2 h1 h3 => ?_) hex hhard x hx
+  refine e2InFG_enclX (F := Real.exp) (B := Mathri.TMD.expfB) hHf hLf
+    (fun x _ h => by rw [Mathri.Real.exp_eq_two_rpow]; exact max_lt_two_rpow (efI_hi h))
+    (fun x hx h => by rw [Mathri.Real.exp_eq_two_rpow]; exact two_rpow_lt_m149 (efI_lo hx h))
+    (fun x _ h => exp_tiny_lt h) (fun x hx h2 h1 _ => ?_) (fun x hx h2 h1 h3 => ?_) hex hhard hsgn
+    x hx
   · have hlo : -150 < F32.val x / Real.log 2 := by linarith [efI_lo' h2]
     have hhi := ef_hi hx h1
     obtain ⟨kf, -⟩ := efKer_spec hI hx hlo (by linarith)
     obtain ⟨rf, rv, kb⟩ := efMain hI hx hlo hhi
     have hf : (2 : ℝ) ^ (-149 : ℤ) ≤ Real.exp (F32.val x) := by
       rw [Mathri.Real.exp_eq_two_rpow]; exact two_rpow_ge_m149 (efI_lo' h2)
-    exact ⟨kf, rf, rv, kb, gt_m150_of_rel (c := 13 / 2 ^ 55) hf kb (by norm_num)⟩
+    exact ⟨kf, rf, rv, kb, gt_m150_of_rel (c := 13 / 2 ^ 55) hf kb (by norm_num), hf⟩
   · have l0 := Mathri.Real.log2_pos
     have hlo := efI_lo' h2
     have hhi := ef_hi hx h1

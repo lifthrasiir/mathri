@@ -16,9 +16,10 @@
  *   cc -O2 -o tmd_exp2f tools/tmd_exp2f.c -lmpfr -lgmp -lpthread
  *   ./tmd_exp2f | diff - <(sed -n '/^-- BEGIN exp2fHard/,/^-- END exp2fHard/p' Mathri/Exp2/F32/CR/TMD.lean)
  *
- * With the argument `in` it decides instead the punctured fact behind `mathri_exp2f_in`
+ * With the argument `in` it decides instead the strict fact behind `mathri_exp2f_in`
  * (`Mathri.TMD.exp2f_in_tmd`, tools/tmd_in.h): x is listed in `exp2fInHard` with the words of
- * RD(2^x) and RU(2^x) exactly when some binary32 other than 2^x lies within b of 2^x, for
+ * RD(2^x) and RU(2^x) exactly when some binary32 lies within b of 2^x
+ * (2^x itself, where it is one: then RD = RU), for
  * |x| ≥ 2^-24 (below, 2^x is within b of 1, and `mathri_exp2f_in` takes its own path):
  *
  *   ./tmd_exp2f in | diff - <(sed -n '/^-- BEGIN exp2fInHard/,/^-- END exp2fInHard/p' Mathri/Exp2/F32/IN/TMD.lean)

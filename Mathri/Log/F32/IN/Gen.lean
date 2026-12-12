@@ -1,7 +1,7 @@
 /-
-`mathri_logf_in`, the enclosure of `log x` under the punctured axiom `Mathri.TMD.logf_in_tmd`
+`mathri_logf_in`, the strict enclosure of `log x` under the strict axiom `Mathri.TMD.logf_in_tmd`
 (`Mathri.Log.lfInFn_spec`): the kernel of `mathri_logf_cr` (`Mathri.Log.F32.Inst`) inside the
-interval shell of `Mathri.Log2.F32.IN.Fn`, with the axiom's hard cases as exceptions.
+interval shell of `Mathri.Log2.F32.IN.Fn`, with the axiom's inexact hard cases as exceptions.
 -/
 import Mathri.Log.F32.IN.Spec
 import Mathri.Log.F32.Inst
@@ -11,9 +11,9 @@ namespace Mathri.Log.F32.IN.Gen
 
 open Mathri.Log2 Mathri.Exp2 Mathri.F64 Mathri.Log.F32.Inst
 
-/-- The hard cases of the axiom with their ends, as words. -/
+/-- The inexact hard cases of the axiom with their lower ends, as words. -/
 def ex : List (BitVec 32 × BitVec 32) :=
-  Mathri.TMD.logfInHard.map fun p =>
+  (Mathri.TMD.logfInHard.filter fun p => p.2.1 != p.2.2).map fun p =>
     (BitVec.ofNat 32 p.1, BitVec.ofNat 32 p.2.1)
 
 theorem ex_ok : ex.all (fun p => (Mathri.TMD.logfInHard.lookup p.1.toNat).isSome) = true := by

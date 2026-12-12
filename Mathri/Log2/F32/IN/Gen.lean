@@ -1,7 +1,8 @@
 /-
-`mathri_log2f_in`, the enclosure of `log2 x` under the punctured axiom `Mathri.TMD.log2f_in_tmd`
-(`Mathri.Log2.l2InFn_spec`): the kernel of `mathri_log2f_cr` (`Mathri.Log2.F32.Inst`) inside the
-interval shell of `Mathri.Log2.F32.IN.Fn`, with the axiom's hard cases as exceptions.
+`mathri_log2f_in`, the strict enclosure of `log2 x` under the strict axiom
+`Mathri.TMD.log2f_in_tmd` (`Mathri.Log2.l2InFn_spec`): the kernel of `mathri_log2f_cr`
+(`Mathri.Log2.F32.Inst`) inside the interval shell of `Mathri.Log2.F32.IN.Fn`. The axiom lists only
+the powers of two, whose `log2` the kernel computes exactly: no exceptions.
 -/
 import Mathri.Log2.F32.IN.Spec
 import Mathri.Log2.F32.Inst
@@ -11,9 +12,9 @@ namespace Mathri.Log2.F32.IN.Gen
 
 open Mathri.Log2 Mathri.Exp2 Mathri.F64 Mathri.Log2.F32.Inst
 
-/-- The hard cases of the axiom with their ends, as words. -/
+/-- The inexact hard cases of the axiom with their lower ends, as words. -/
 def ex : List (BitVec 32 × BitVec 32) :=
-  Mathri.TMD.log2fInHard.map fun p =>
+  (Mathri.TMD.log2fInHard.filter fun p => p.2.1 != p.2.2).map fun p =>
     (BitVec.ofNat 32 p.1, BitVec.ofNat 32 p.2.1)
 
 theorem ex_ok : ex.all (fun p => (Mathri.TMD.log2fInHard.lookup p.1.toNat).isSome) = true := by

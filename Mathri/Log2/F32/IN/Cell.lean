@@ -1,5 +1,5 @@
 /-
-The direct check of one input of the binary32 `log2` for its punctured axiom, for the inputs near an
+The direct check of one input of the binary32 `log2` for its strict axiom, for the inputs near an
 excepted lane of `Mathri.Log2.F32.IN.Cert` that are not powers of two: `log2 x` lies strictly
 between two neighbouring binary32 numbers, with room `b(x)` on both sides, by enclosures of `2^y` at
 both (`Mathri.Log.F32.IN.ptOK`).

@@ -1,10 +1,10 @@
 /-
-The one axiom of `mathri_expf_in`: the punctured table-maker's dilemma, decided for every binary32
+The one axiom of `mathri_expf_in`: the strict table-maker's dilemma, decided for every binary32
 input by `tools/tmd_expf.c in` with MPFR (`tools/tmd_in.h`).
 
 For a finite binary32 `x` with `-150·log 2 < x < 128·log 2` and `|x| ≥ 2^-24`, either `x` is listed in
-`expfInHard` together with the words of `RD(e^x)` and `RU(e^x)`, or no binary32 other than `e^x`
-itself lies within `b(x) = 13·2^-55·e^x` of `e^x` (`b` is the error bound of the binary64 kernel, as for
+`expfInHard` together with the words of `RD(e^x)` and `RU(e^x)`, which differ only when `e^x` is no
+binary32, or no binary32 at all lies within `b(x) = 13·2^-55·e^x` of `e^x` (`b` is the error bound of the binary64 kernel, as for
 `mathri_expf_cr`, `Mathri.TMD.expf_tmd`). Below `2^-24`, `e^x` lies within `b` of `1` and the
 program takes its own path; outside the range the result is beyond the finite binary32 values.
 
@@ -20,7 +20,7 @@ namespace Mathri.TMD
 
 open Mathri.F32 FloatLib.Floats Formats.BinaryInterchange
 
-/-- The inputs with a binary32 other than `e^x` within `b` of `e^x`, with the words of the ends. -/
+/-- The inputs with a binary32 within `b` of `e^x`, with the words of the ends. -/
 def expfInHard : List (Nat × Nat × Nat) := [
 -- BEGIN expfInHard
   (0x33ffffff, 0x3f800000, 0x3f800001),
@@ -57,8 +57,9 @@ def expfInHard : List (Nat × Nat × Nat) := [
 def ExpfInTMD (hard : List (Nat × Nat × Nat)) : Prop :=
   ∀ x : Binary32, Fin32 x → -150 * Real.log 2 < val x → val x < 128 * Real.log 2 → 2 ^ (-24 : ℤ) ≤ |val x| →
     match hard.lookup (ExecFloat.Binary.toNatBits x) with
-    | some (l, h) => Encl (ExecFloat.Binary.ofNatBits l) (ExecFloat.Binary.ofNatBits h) (Real.exp (val x))
-    | none => ∀ y : Binary32, Fin32 y → |val y - Real.exp (val x)| ≤ expfB (val x) → val y = Real.exp (val x)
+    | some (l, h) => Encl (ExecFloat.Binary.ofNatBits l) (ExecFloat.Binary.ofNatBits h) (Real.exp (val x)) ∧
+        (l ≠ h → ∀ z : Binary32, Fin32 z → val z ≠ Real.exp (val x))
+    | none => ∀ y : Binary32, Fin32 y → expfB (val x) < |val y - Real.exp (val x)|
 
 /-- **The axiom**, decided by `tools/tmd_expf.c in`. Its statement is also proved, in the kernel, by
 `Mathri.TMD.expf_in_tmd_proved` (`Mathri.Exp.F32.IN.TMDProof`, in the optional target `MathriTMD`). -/

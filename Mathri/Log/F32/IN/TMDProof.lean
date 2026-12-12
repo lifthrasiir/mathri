@@ -7,6 +7,7 @@ If a binary32 `y` lies within `b` of `log x`, then `x` lies within the margin of
 checked against the binary32 grid: an input that close to a lane is listed (`lane_listed`), either a
 hard case, or a word past the finite ones, or an input checked one by one (`pt_cell_far`). The hard
 cases are checked one by one too: `log x` lies strictly between the two listed ends (`hard_encl`).
+The list's one exact entry is `x = 1`, where `log x = 0` (`one_word`).
 
 The default build keeps the axiom: the certificates take minutes of kernel time. The optional
 target `MathriTMD` builds this module and checks it against the axiom.
@@ -15,6 +16,7 @@ import Mathri.Log.F32.IN.Cert
 import Mathri.Log.F32.IN.TMDPoint
 import Mathri.Log.F32.Lanes
 import Mathri.Log.F32.CR.TMDMid
+import Mathri.F32.EndsX
 
 namespace Mathri.Log.F32.IN
 
@@ -251,11 +253,13 @@ theorem encl_between {lo hi : Binary32} (flo : Fin32 lo) (fhi : Fin32 hi) {v : �
   · exact not_fin_pinf (hg ▸ fhi)
   exact hb _ (onGrid_val fz) hl hg
 
-/-- **A hard case**, checked directly: its listed ends enclose `log x`. -/
+/-- **A hard case**, checked directly: `log x` lies strictly between its listed ends. -/
 theorem hard_encl {c : ℕ × Bool × ℕ × ℕ} (h : hardPtOK c = true) {l u : ℕ}
     (hl : logfInHard.lookup c.1 = some (l, u)) :
     Encl (ExecFloat.Binary.ofNatBits l) (ExecFloat.Binary.ofNatBits u)
-      (Real.log (val (ExecFloat.Binary.ofNatBits c.1 : Binary32))) := by
+      (Real.log (val (ExecFloat.Binary.ofNatBits c.1 : Binary32))) ∧
+      (l ≠ u → ∀ z : Binary32, Fin32 z →
+        val z ≠ Real.log (val (ExecFloat.Binary.ofNatBits c.1 : Binary32))) := by
   obtain ⟨w, neg, Ng, kk⟩ := c
   simp only [hardPtOK, Bool.and_eq_true, beq_iff_eq, and_assoc] at h
   obtain ⟨hw, hp, hlk, hdA, hdB⟩ := h
@@ -284,8 +288,10 @@ theorem hard_encl {c : ℕ × Bool × ℕ × ℕ} (h : hardPtOK c = true) {l u :
     simp only [Bool.false_eq_true, ↓reduceIte, one_mul] at vA vB
     simp only [expArg, Bool.false_eq_true, ↓reduceIte, one_mul] at h0
     push_cast at vB h0
-    refine encl_between fA fB (by rw [vA]; linarith only [h0.1]) (by rw [vB]; linarith only [h0.2])
-      fun z hz h1 h2 => hbt z hz ?_ ?_
+    have s1 : val (ExecFloat.Binary.ofNatBits (cellWord false Ng kk) : Binary32) < L := by rw [vA]; linarith only [h0.1]
+    have s2 : L < val (ExecFloat.Binary.ofNatBits (cellWord false (Ng + 1) kk) : Binary32) := by rw [vB]; linarith only [h0.2]
+    refine (fun E => ⟨E, fun _ => encl_ne E (.inr ⟨fA, s1⟩) (.inr ⟨fB, s2⟩)⟩)
+      (encl_between fA fB s1.le s2.le fun z hz h1 h2 => hbt z hz ?_ ?_)
     · rw [vA] at h1
       have : (0 : ℝ) < 2 * Ng * 2 ^ kk / 2 ^ 48 := by positivity
       rw [abs_of_pos (by linarith only [this, h1])]; exact h1
@@ -299,8 +305,10 @@ theorem hard_encl {c : ℕ × Bool × ℕ × ℕ} (h : hardPtOK c = true) {l u :
     simp only [↓reduceIte, neg_mul, one_mul] at vA vB
     simp only [expArg, ↓reduceIte, neg_mul, one_mul] at h0
     push_cast at vB h0
-    refine encl_between fB fA (by rw [vB]; linarith only [h0.1]) (by rw [vA]; linarith only [h0.2])
-      fun z hz h1 h2 => hbt z hz ?_ ?_
+    have s1 : val (ExecFloat.Binary.ofNatBits (cellWord true (Ng + 1) kk) : Binary32) < L := by rw [vB]; linarith only [h0.1]
+    have s2 : L < val (ExecFloat.Binary.ofNatBits (cellWord true Ng kk) : Binary32) := by rw [vA]; linarith only [h0.2]
+    refine (fun E => ⟨E, fun _ => encl_ne E (.inr ⟨fB, s1⟩) (.inr ⟨fA, s2⟩)⟩)
+      (encl_between fB fA s1.le s2.le fun z hz h1 h2 => hbt z hz ?_ ?_)
     · rw [vA] at h2
       have : (0 : ℝ) < 2 * Ng * 2 ^ kk / 2 ^ 48 := by positivity
       rw [abs_of_neg (by linarith only [this, h2])]; linarith only [h2]
@@ -321,17 +329,33 @@ theorem lookup_mem {hard : List (ℕ × ℕ × ℕ)} {w : ℕ} {y : ℕ × ℕ} 
       simp [List.lookup, this] at h
       exact List.mem_cons_of_mem _ (ih h)
 
+/-- The exact entry: `1`, with `+0` as both ends. -/
+theorem one_word : logfInHard.lookup 0x3f800000 = some (0, 0) ∧
+    Mathri.Sin.decodes 0x3f800000 1 = true ∧ Mathri.Sin.decodes 0 0 = true := by
+  decide +kernel
+
+/-- The only exact entry is `1`, with `+0` as both ends. -/
+theorem exact_ok : logfInHard.all (fun p => p.2.1 != p.2.2 || (p.1 == 0x3f800000 && p.2.1 == 0)) =
+    true := by
+  decide +kernel
+
+/-- The word of `1`. -/
+theorem bits_one {x : Binary32} (h1 : val x = 1) : ExecFloat.Binary.toNatBits x = 0x3f800000 := by
+  obtain ⟨-, v1⟩ := Mathri.Sin.of_decodes one_word.2.1
+  rw [bits_of_val (y := ExecFloat.Binary.ofNatBits 0x3f800000) (by rw [h1, v1]; norm_num)
+    (by rw [v1]; norm_num)]
+  exact bits_lt32 _ (by norm_num)
+
 set_option maxRecDepth 4000 in
-/-- Every positive input outside the hard cases: a binary32 within `b` of `log x` is `log x`. -/
+/-- Every positive input outside the list: no binary32 lies within `b` of `log x`. -/
 theorem in_word (x : Binary32) (hx : Fin32 x) (hpos : 0 < val x)
     (hl : logfInHard.lookup (ExecFloat.Binary.toNatBits x) = none) (y : Binary32) (hy : Fin32 y)
-    (h : |val y - Real.log (val x)| ≤ logfB (val x)) : val y = Real.log (val x) := by
+    (h : |val y - Real.log (val x)| ≤ logfB (val x)) : False := by
   set v := val x with hvdef
   have hv1 : v < 2 ^ 128 := val_lt_128 x hx
   by_cases h1 : v = 1
-  · rw [h1] at h ⊢
-    simp only [Real.log_one, logfB, abs_zero, mul_zero, sub_zero] at h ⊢
-    exact abs_nonpos_iff.1 h
+  · rw [bits_one h1, one_word.1] at hl
+    exact absurd hl (by simp)
   obtain ⟨m, e, hv, hm, he⟩ := onGrid_val hx
   rw [← hvdef] at hv
   have l2 := Real.log_two_lt_d9
@@ -356,7 +380,6 @@ theorem in_word (x : Binary32) (hx : Fin32 x) (hpos : 0 < val x)
   have hb0 : 0 ≤ logfB v := by unfold logfB; positivity
   obtain ⟨N, E, dd, h1, h2, h3, h4⟩ := near_of_close (onGrid_val hx) hpos (onGrid_val hy) h hb0
     (logfB_le hpos (Or.inl rfl)) (fun h31 => logfB_le hpos (Or.inr ⟨rfl, h31⟩)) hV24 hLlo hLhi
-  exfalso
   have hw := word_of_near x hx hpos h1 h2 h3
   simp only [Cert.listed, Bool.or_eq_true, Nat.ble_eq] at h4
   rcases h4 with (h4 | h4) | h4
@@ -374,15 +397,30 @@ end Mathri.Log.F32.IN
 
 namespace Mathri.TMD
 
-open FloatLib.Floats
+open FloatLib.Floats Mathri.F32
 
 /-- **The statement of the axiom `logf_in_tmd`, proved**, with no axiom beyond Lean's. -/
 theorem logf_in_tmd_proved : LogfInTMD logfInHard := by
   intro x hx hpos
   split
   · rename_i l u hl
-    obtain ⟨c, hc, hcw⟩ := List.any_eq_true.1
-      (List.all_eq_true.1 Mathri.Log.F32.IN.Cert.hard_cover _ (Mathri.Log.F32.IN.lookup_mem hl))
+    have hm := List.all_eq_true.1 Mathri.Log.F32.IN.Cert.hard_cover _ (Mathri.Log.F32.IN.lookup_mem hl)
+    simp only [Bool.or_eq_true, beq_iff_eq] at hm
+    rcases hm with hlu | hm
+    · -- the exact entry, `x = 1`
+      subst hlu
+      have he := List.all_eq_true.1 Mathri.Log.F32.IN.exact_ok _ (Mathri.Log.F32.IN.lookup_mem hl)
+      simp only [bne_self_eq_false, Bool.false_or, Bool.and_eq_true, beq_iff_eq] at he
+      obtain ⟨hw, rfl⟩ := he
+      obtain ⟨-, v1⟩ := Mathri.Sin.of_decodes Mathri.Log.F32.IN.one_word.2.1
+      obtain ⟨f0, v0⟩ := Mathri.Sin.of_decodes Mathri.Log.F32.IN.one_word.2.2
+      have hx1 : val x = 1 := by
+        rw [← ExecFloat.Binary.ofNatBits_toNatBits x, hw, v1]; norm_num
+      refine ⟨?_, fun h => (h rfl).elim⟩
+      rw [hx1, Real.log_one]
+      have := encl_self f0
+      rwa [v0, Rat.cast_zero] at this
+    obtain ⟨c, hc, hcw⟩ := List.any_eq_true.1 hm
     have hcw : c.1 = ExecFloat.Binary.toNatBits x := by simpa using hcw
     have hx' : x = ExecFloat.Binary.ofNatBits c.1 := by
       rw [hcw, ExecFloat.Binary.ofNatBits_toNatBits]
@@ -390,6 +428,8 @@ theorem logf_in_tmd_proved : LogfInTMD logfInHard := by
     rw [hx']
     exact Mathri.Log.F32.IN.hard_encl (List.all_eq_true.1 Mathri.Log.F32.IN.Cert.hard_ok c hc) hl
   · rename_i hl
-    exact fun y hy h => Mathri.Log.F32.IN.in_word x hx hpos hl y hy h
+    intro y hy
+    by_contra h
+    exact Mathri.Log.F32.IN.in_word x hx hpos hl y hy (not_lt.1 h)
 
 end Mathri.TMD

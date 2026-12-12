@@ -11,7 +11,8 @@ computed without a branch: the steps come from the sign word of `e`, as in `math
 negated for a negative `c`.
 
 `tailIR` is the program (`tailIR_eval`). `tail_encl`: when `v` is within `b` of the exact result `f`, and no binary32 other than `f` itself
-lies within `b` of `f` (the punctured form of a table-maker's-dilemma axiom), the ends enclose `f`.
+lies within `b` of `f`, the ends enclose `f`; with no binary32 at all within `b` of `f` (the strict
+form of a table-maker's-dilemma axiom), they enclose it strictly (`Mathri.F32.tail_enclX`).
 -/
 import Mathri.F32.Interval
 import Mathri.F64.Cvt

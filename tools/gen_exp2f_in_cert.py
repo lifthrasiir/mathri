@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write the kernel certificates of the punctured axiom of the binary32 exp2 interval version
+"""Write the kernel certificates of the strict axiom of the binary32 exp2 interval version
 (Mathri.Exp2.F32.IN.Cert, see `Mathri.Exp2.F32.IN.TMDProof`).
 
 Every finite binary32 x with -150 < x < 128 and |x| >= 2^-24 is x = m 2^(e-23) with
@@ -11,8 +11,9 @@ by `Mathri.LaneGeo.checkS` against the binary32 points (`SCfg.pt`):
   Neg<e>  m0 = -(2^24 - 1), or the first m above -150 for e = 7
 
 The constants are 2^P 2^(n 2^-48) (times a power of two for A), checked by `Mathri.F32.exp2OK`. The
-excepted lanes are the hard cases of `Mathri.TMD.exp2fInHard`, each checked with no margin to lie
-between its two ends, and the integers, where 2^x is a binary32 (proved apart).
+excepted lanes are listed in `Mathri.TMD.exp2fInHard`: the inexact hard cases, each checked with no
+margin to lie strictly between its two ends, and the integers, where 2^x is a binary32 (proved
+apart).
 
 Usage: python tools/gen_exp2f_in_cert.py   (writes Mathri/Exp2/F32/IN/Cert/*.lean and Cert.lean;
 checks every region with the kernel's arithmetic first, which takes a few minutes)
@@ -39,23 +40,26 @@ def region_data(e, neg, M0, nb):
 
 
 def hard_list():
+    """The listed words, and the inexact ones with their lower ends."""
     src = open(os.path.join(ROOT, "Mathri", "Exp2", "F32", "IN", "TMD.lean"), encoding="utf-8").read()
     body = re.search(r"^-- BEGIN exp2fInHard$(.*?)^-- END exp2fInHard$", src, re.M | re.S).group(1)
-    out = []
+    words, out = set(), []
     for a, b, c in re.findall(r"\((0x[0-9a-f]+), (0x[0-9a-f]+), (0x[0-9a-f]+)\)", body):
-        assert int(c, 16) == int(b, 16) + 1, a
-        out.append((int(a, 16), int(b, 16)))
-    return out
+        words.add(int(a, 16))
+        if b != c:
+            assert int(c, 16) == int(b, 16) + 1, a
+            out.append((int(a, 16), int(b, 16)))
+    return words, out
 
 
 def between_params(d, J, y):
-    """(s, N, E) of lane J lying between N 2^s and (N + 1) 2^s in lane units (`betweenS`), where
+    """(s, N, E) of lane J lying strictly between N 2^s and (N + 1) 2^s in lane units (`betweenS`), where
     N 2^s is the binary32 value of the word y."""
     lo, hi, E = lane(d, J)
     for dd in (0, 1, 2):
         s = grid(E, dd)
         n = lo >> s
-        if n << s <= lo and hi <= (n + 1) << s and 1 << (P + dd - 1) <= lo and hi < 1 << (P + dd):
+        if n << s < lo and hi < (n + 1) << s and 1 << (P + dd - 1) <= lo and hi < 1 << (P + dd):
             KB = E - 151 + dd
             if KB >= -126:
                 assert y >> 23 == KB + 127 and n == (1 << 23) + (y & 0x7fffff), hex(y)
@@ -69,12 +73,6 @@ def word_of(d, J):
     m = (-d["M0"] if d["neg"] else d["M0"]) + J
     F = abs(m) - (1 << 23)
     return (1 << 31 if d["neg"] else 0) + (d["k"] + 102 << 23) + F
-
-
-def is_int(d, J):
-    """Whether lane J is an integer x."""
-    m = (-d["M0"] if d["neg"] else d["M0"]) + J
-    return d["e"] >= 0 and m % (1 << (23 - d["e"])) == 0
 
 
 def regions():
@@ -158,15 +156,14 @@ def region : RegionS where
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    hard = hard_list()
-    hard_words = {w for w, _ in hard}
+    hard_words, hard = hard_list()
     names = {}
     for fam, d in regions():
         exc = simulate(d, K, M, pt=True)
         flagged = {word_of(d, b * N + l): (b, l) for b, l in exc}
-        odd = [hex(w) for w, (b, l) in flagged.items() if w not in hard_words and not is_int(d, b * N + l)]
+        odd = [hex(w) for w in flagged if w not in hard_words]
         if odd:
-            sys.exit(f"{fam}{d['e']}: lanes flagged outside the hard cases and the integers: {odd}")
+            sys.exit(f"{fam}{d['e']}: lanes flagged outside the listed inputs: {odd}")
         hs = []
         for w, y in hard:
             if w in flagged:
@@ -200,12 +197,6 @@ structure Exp2OK (R : RegionS) (neg : Bool) (k M0 kp kn : ℕ) : Prop where
   r : exp2OK {P} false (2 ^ (k + {L})) 0 0 R.rLo R.rHi = true
   a : exp2OK {P} neg (M0 * 2 ^ k) kp kn R.aLo R.aHi = true
   E0 : R.E0 + kn = 150 + kp
-
-/-- Whether the word `w` is an integer: exponent field `127 + e`, `0 ≤ e ≤ 23`, and its low
-`23 - e` bits clear. -/
-def isInt (w : ℕ) : Bool :=
-  Nat.ble 127 (w / 2 ^ 23 % 256) && Nat.ble (w / 2 ^ 23 % 256) 150 &&
-    w % 2 ^ (150 - w / 2 ^ 23 % 256) == 0
 """)
     for fam, neg, top in (("Pos", False, 6), ("Neg", True, 7)):
         low = fam.lower()
@@ -227,11 +218,11 @@ def isInt (w : ℕ) : Bool :=
             wexpr = f"(k + 102) * 2 ^ 23 + (p.1 * 2 ^ {L} + p.2)"
         nbs = lst([0] + [d["nb"] for _, d in ds])
         out.append(f"""/-- The regions of {doc}: their checks, their blocks, and their excepted lanes, which are
-hard cases or integers. -/
+listed inputs. -/
 theorem {low}_spec : ∀ k, 1 ≤ k → k ≤ {kmax} →
     Exp2OK ({low} k) {'true' if neg else 'false'} k ({low}M0 k) ({low}kp k) ({low}kn k) ∧
     ({low} k).nb = {nbs}.getD k 0 ∧
-    ∀ p ∈ ({low} k).exc, (exp2fInHard.lookup ({wexpr})).isSome || isInt ({wexpr})""")
+    ∀ p ∈ ({low} k).exc, (exp2fInHard.lookup ({wexpr})).isSome""")
         for i, (n, d) in enumerate(ds):
             out.append(f"  | {1 + i}, _, _ => ⟨⟨{n}.ok, by decide, rfl, rfl, {n}.cs_ok, {n}.r_ok, {n}.a_ok, rfl⟩, rfl,\n"
                        f"      by decide +kernel⟩")

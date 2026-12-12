@@ -56,11 +56,12 @@ theorem exp2f_cr : Mathri.Exp2.Exp2Spec32CR
 /-- `Mathri.TMD.exp2f_in_tmd`, proved (`Mathri.Exp2.F32.IN.TMDProof`). -/
 theorem exp2f_in_tmd : type_of% Mathri.TMD.exp2f_in_tmd := Mathri.TMD.exp2f_in_tmd_proved
 
-/-- `mathri_exp2f_in` encloses `2^x`, with no axiom beyond Lean's. -/
+/-- `mathri_exp2f_in` encloses `2^x` strictly, with no axiom beyond Lean's. -/
 theorem exp2f_in : Mathri.Exp2.Exp2Spec32In
     (Mathri.Exp2.e2InFn Mathri.Exp2.F32.Inst.W Mathri.Exp2.F32.IN.Gen.ex "mathri_exp2f_in").run :=
   Mathri.Exp2.e2InFn_spec Mathri.Exp2.F32.Inst.inst Mathri.Exp2.F32.IN.Gen.ex _
     Mathri.Exp2.F32.IN.Gen.ex_ok exp2f_in_tmd Mathri.Exp2.F32.IN.Gen.hard_ok
+    Mathri.Exp2.F32.IN.Gen.sgn_ok
 
 /-- `Mathri.TMD.expf_tmd`, proved (`Mathri.Exp.F32.CR.TMDProof`). -/
 theorem expf_tmd : type_of% Mathri.TMD.expf_tmd := Mathri.TMD.expf_tmd_proved
@@ -74,11 +75,12 @@ theorem expf_cr : Mathri.Exp.ExpSpec32CR
 /-- `Mathri.TMD.expf_in_tmd`, proved (`Mathri.Exp.F32.IN.TMDProof`). -/
 theorem expf_in_tmd : type_of% Mathri.TMD.expf_in_tmd := Mathri.TMD.expf_in_tmd_proved
 
-/-- `mathri_expf_in` encloses `e^x`, with no axiom beyond Lean's. -/
+/-- `mathri_expf_in` encloses `e^x` strictly, with no axiom beyond Lean's. -/
 theorem expf_in : Mathri.Exp.ExpSpec32In
     (Mathri.Exp.efInFn Mathri.Exp.F32.Inst.E Mathri.Exp.F32.IN.Gen.ex "mathri_expf_in").run :=
   Mathri.Exp.efInFn_spec Mathri.Exp.F32.Inst.inst Mathri.Exp.F32.IN.Gen.ex _
     Mathri.Exp.F32.IN.Gen.ex_ok expf_in_tmd Mathri.Exp.F32.IN.Gen.hard_ok
+    Mathri.Exp.F32.IN.Gen.sgn_ok
 
 /-- `Mathri.TMD.logf_tmd`, proved (`Mathri.Log.F32.CR.TMDProof`). -/
 theorem logf_tmd : type_of% Mathri.TMD.logf_tmd := Mathri.TMD.logf_tmd_proved
@@ -92,7 +94,7 @@ theorem logf_cr : Mathri.Log.LogSpec32CR
 /-- `Mathri.TMD.logf_in_tmd`, proved (`Mathri.Log.F32.IN.TMDProof`). -/
 theorem logf_in_tmd : type_of% Mathri.TMD.logf_in_tmd := Mathri.TMD.logf_in_tmd_proved
 
-/-- `mathri_logf_in` encloses `log x`, with no axiom beyond Lean's. -/
+/-- `mathri_logf_in` encloses `log x` strictly, with no axiom beyond Lean's. -/
 theorem logf_in : Mathri.Log.LogSpec32In
     (Mathri.Log.lfInFn Mathri.Log.F32.Inst.W Mathri.Log.F32.IN.Gen.ex "mathri_logf_in").run :=
   Mathri.Log.lfInFn_spec Mathri.Log2.F32.Inst.inst Mathri.Log.F32.IN.Gen.ex _
@@ -111,7 +113,7 @@ theorem log2f_cr : Mathri.Log2.Log2Spec32CR
 /-- `Mathri.TMD.log2f_in_tmd`, proved (`Mathri.Log2.F32.IN.TMDProof`). -/
 theorem log2f_in_tmd : type_of% Mathri.TMD.log2f_in_tmd := Mathri.TMD.log2f_in_tmd_proved
 
-/-- `mathri_log2f_in` encloses `log2 x`, with no axiom beyond Lean's. -/
+/-- `mathri_log2f_in` encloses `log2 x` strictly, with no axiom beyond Lean's. -/
 theorem log2f_in : Mathri.Log2.Log2Spec32In
     (Mathri.Log2.l2InFn Mathri.Log2.F32.Inst.W Mathri.Log2.F32.IN.Gen.ex "mathri_log2f_in").run :=
   Mathri.Log2.l2InFn_spec Mathri.Log2.F32.Inst.inst Mathri.Log2.F32.IN.Gen.ex _

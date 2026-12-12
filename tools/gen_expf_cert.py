@@ -15,9 +15,9 @@ by `Mathri.F32.expOK`. The listed hard cases of `Mathri.TMD.expfHard` are the on
 each module states the rounding of its hard cases with no margin.
 
 With the argument `in`, the same regions for |x| >= 2^-24 are checked against the binary32 points
-instead of the midpoints (`SCfg.pt`), for the punctured axiom `Mathri.TMD.expf_in_tmd` of the interval
+instead of the midpoints (`SCfg.pt`), for the strict axiom `Mathri.TMD.expf_in_tmd` of the interval
 version (Mathri.Exp.F32.IN.Cert, see `Mathri.Exp.F32.IN.TMDProof`): the excepted lanes are the hard
-cases of `Mathri.TMD.expfInHard`, each checked with no margin to lie between its two ends.
+cases of `Mathri.TMD.expfInHard`, each checked with no margin to lie strictly between its two ends.
 
 Usage: python tools/gen_expf_cert.py [in]   (writes Mathri/Exp/F32/{CR,IN}/Cert/*.lean and Cert.lean;
 checks every region with the kernel's arithmetic first, which takes a few minutes)
@@ -75,13 +75,13 @@ def hard_list():
 
 
 def between_params(d, J, y):
-    """(s, N, E) of lane J lying between N 2^s and (N + 1) 2^s in lane units, as
+    """(s, N, E) of lane J lying strictly between N 2^s and (N + 1) 2^s in lane units, as
     `Mathri.LaneGeo.betweenS` checks it, where N 2^s is the binary32 value of the word y."""
     lo, hi, E = lane(d, J)
     for dd in (0, 1, 2):
         s = grid(E, dd)
         n = lo >> s
-        if n << s <= lo and hi <= (n + 1) << s and 1 << (P + dd - 1) <= lo and hi < 1 << (P + dd):
+        if n << s < lo and hi < (n + 1) << s and 1 << (P + dd - 1) <= lo and hi < 1 << (P + dd):
             # the word y is n * 2^ulpE(E - 151 + dd)
             KB = E - 151 + dd
             if KB >= -126:

@@ -17,9 +17,10 @@
  *   cc -O2 -o tmd_logf tools/tmd_logf.c -lmpfr -lgmp -lpthread
  *   ./tmd_logf | diff - <(sed -n '/^-- BEGIN logfHard/,/^-- END logfHard/p' Mathri/Log/F32/CR/TMD.lean)
  *
- * With the argument `in` it decides instead the punctured fact behind `mathri_logf_in`
+ * With the argument `in` it decides instead the strict fact behind `mathri_logf_in`
  * (`Mathri.TMD.logf_in_tmd`, tools/tmd_in.h): x is listed in `logfInHard` with the words of
- * RD(log x) and RU(log x) exactly when some binary32 other than log x lies within b of log x:
+ * RD(log x) and RU(log x) exactly when some binary32 lies within b of log x
+ * (log x itself, where it is one: then RD = RU):
  *
  *   ./tmd_logf in | diff - <(sed -n '/^-- BEGIN logfInHard/,/^-- END logfInHard/p' Mathri/Log/F32/IN/TMD.lean)
  */

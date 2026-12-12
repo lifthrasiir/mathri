@@ -50,10 +50,11 @@ structure CertifiedExpfCR where
   theorem_ : String
   sound : ExpSpec32CR fn.run
 
-/-- The interval version: on every finite input an enclosure of `e^x` (`Mathri.F32.Encl`), and at
+/-- The interval version: on every finite input a strict enclosure of `e^x` (`Mathri.F32.EnclX`:
+the ends differ only when `e^x` is no binary32, so that they are its directed roundings), and at
 the special inputs both ends are the result: NaN for NaN, `+∞` for `+∞`, `+0` for `-∞`. -/
 def ExpSpec32In (f : Binary32 → Binary32 × Binary32) : Prop :=
-  (∀ x : Binary32, Fin32 x → Encl (f x).1 (f x).2 (Real.exp (val x))) ∧
+  (∀ x : Binary32, Fin32 x → EnclX (f x).1 (f x).2 (Real.exp (val x))) ∧
   (∀ x : Binary32, ExecFloat.Binary.isNaN x = true →
     ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true) ∧
   f inf32 = (inf32, inf32) ∧ f ninf32 = (zero32, zero32)

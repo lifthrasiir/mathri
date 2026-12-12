@@ -11,6 +11,7 @@ binary32, which rounds to the even `+0`), and the functions return `+0` there. N
 -/
 import Mathri.F32.Ops
 import Mathri.F32.Interval
+import Mathri.F32.Directed
 import Mathri.F64.EFT
 import Mathri.IR
 
@@ -59,10 +60,11 @@ structure CertifiedExp2fCR where
   theorem_ : String
   sound : Exp2Spec32CR fn.run
 
-/-- The interval version: on every finite input an enclosure of `2^x` (`Mathri.F32.Encl`), and at
+/-- The interval version: on every finite input a strict enclosure of `2^x` (`Mathri.F32.EnclX`:
+the ends differ only when `2^x` is no binary32, so that they are its directed roundings), and at
 the special inputs both ends are the result: NaN for NaN, `+∞` for `+∞`, `+0` for `-∞`. -/
 def Exp2Spec32In (f : Binary32 → Binary32 × Binary32) : Prop :=
-  (∀ x : Binary32, Fin32 x → Encl (f x).1 (f x).2 ((2 : ℝ) ^ val x)) ∧
+  (∀ x : Binary32, Fin32 x → EnclX (f x).1 (f x).2 ((2 : ℝ) ^ val x)) ∧
   (∀ x : Binary32, ExecFloat.Binary.isNaN x = true →
     ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true) ∧
   f inf32 = (inf32, inf32) ∧ f ninf32 = (zero32, zero32)

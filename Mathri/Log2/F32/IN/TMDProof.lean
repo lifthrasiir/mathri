@@ -5,8 +5,9 @@ If a binary32 `y` lies within `b` of `log2 x`, then `x` lies within the margin o
 `2^y` (`Mathri.Log.F32.CR.exp_near`, `Mathri.Log.F32.CR.margin_of`). The regions of
 `Mathri.Log2.F32.IN.Cert` hold `2^y` for every binary32 `y` with `2^-24 ≤ |y| ≤ 149`, checked against
 the binary32 grid: an input that close to a lane is `Near` (`lane_near`): a power of two, so `log2 x` is an
-integer, a binary32, and the only one within `b` of itself (`eq_of_near`), or an input checked one by
-one (`pt_cell_far`). The list of hard cases is empty.
+integer, a binary32 (`in_word`), or an input checked one by one (`pt_cell_far`). The list holds
+every power of two from `2^-149` to `2^127` (`pow2_listed`), each with the word of its `log2` as both
+ends (`exact_ok`, `hard_word`).
 
 The default build keeps the axiom: the certificates take minutes of kernel time. The optional
 target `MathriTMD` builds this module and checks it against the axiom.
@@ -22,7 +23,7 @@ import Mathri.F32.Interval
 
 namespace Mathri.Log2.F32.IN
 
-open Mathri.Log.F32.IN (eq_of_near decomp ptOK ptOK_abs pt_far)
+open Mathri.Log.F32.IN (eq_of_near decomp ptOK ptOK_abs pt_far bits_of_val)
 
 open Mathri.F32 Mathri.LaneGeo Mathri.TMD Mathri.Log.F32.CR Mathri.Log2.F32 Mathri.Log2.F32.CR
   FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
@@ -286,16 +287,15 @@ theorem pt_cell_far {c : ℕ × Bool × ℕ × ℕ × ℕ} (h : ptCellOK c = tru
   exact pt_far hp hb0 hbB hY (by rw [← logb_eq]; exact hb)
 
 set_option maxRecDepth 4000 in
-/-- Every positive input: a binary32 within `b` of `log2 x` is `log2 x`. -/
+/-- Every positive input with a binary32 within `b` of `log2 x` is a power of two. -/
 theorem in_word (x : Binary32) (hx : Fin32 x) (hpos : 0 < val x) (y : Binary32) (hy : Fin32 y)
-    (h : |val y - Real.logb 2 (val x)| ≤ log2fB (val x)) : val y = Real.logb 2 (val x) := by
+    (h : |val y - Real.logb 2 (val x)| ≤ log2fB (val x)) :
+    ∃ t : ℤ, val x = 2 ^ t ∧ -149 ≤ t ∧ t < 128 := by
   set v := val x with hvdef
   have hg := onGrid_val hx
   have hv1 : v < 2 ^ 128 := val_lt_128 x hx
   by_cases h1 : v = 1
-  · rw [h1] at h ⊢
-    simp only [Real.logb_one, log2fB, abs_zero, mul_zero, sub_zero] at h ⊢
-    exact abs_nonpos_iff.1 h
+  · exact ⟨0, by rw [h1]; norm_num, by norm_num, by norm_num⟩
   obtain ⟨m, e, hv, hm, he⟩ := hg
   rw [← hvdef] at hv
   have l20 : 0 < Real.log 2 := Real.log_pos one_lt_two
@@ -344,19 +344,78 @@ theorem in_word (x : Binary32) (hx : Fin32 x) (hpos : 0 < val x) (y : Binary32) 
   rw [← hvdef] at ht
   have hLt : Real.logb 2 v = t := by
     rw [ht, Real.logb, Real.log_zpow]; field_simp
-  rw [hLt] at h hLlo hLhi hb8 ⊢
-  have ht1 : |t| ≤ 149 := by
-    have : (-149 : ℝ) ≤ t ∧ (t : ℝ) < 128 := ⟨hLlo, hLhi⟩
-    have : -149 ≤ t ∧ t < 128 := ⟨by exact_mod_cast this.1, by exact_mod_cast this.2⟩
-    exact abs_le.2 ⟨by omega, by omega⟩
-  have hgt : OnGrid (t : ℝ) := by
-    have := onGrid_of_int t 0 (by omega) (by norm_num)
-    simpa using this
-  apply eq_of_near (onGrid_val hy) hgt
-  have ha : 0 ≤ |(t : ℝ)| := abs_nonneg _
-  calc _ ≤ _ := h
-    _ ≤ _ := hb8
-    _ ≤ _ := by linarith only [ha]
+  rw [hLt] at hLlo hLhi
+  exact ⟨t, ht, by exact_mod_cast hLlo, by exact_mod_cast hLhi⟩
+
+/-! ## The listed inputs -/
+
+/-- `⌊log2 w⌋` for `0 < w < 2^f`. -/
+def lg : ℕ → ℕ → ℕ
+  | _, 0 => 0
+  | w, f + 1 => if w < 2 then 0 else lg (w / 2) f + 1
+
+/-- The exponent `n` of the word of `2^n`. -/
+def pow2Exp (w : ℕ) : ℤ := if w < 2 ^ 23 then (lg w 32 : ℤ) - 149 else ((w / 2 ^ 23 : ℕ) : ℤ) - 127
+
+/-- **The listed inputs**: `x = 2^n`, with the word of `n` as both ends. -/
+theorem exact_ok : log2fInHard.all (fun p => p.2.1 == p.2.2 &&
+    Mathri.Sin.decodes p.1 ((2 : ℚ) ^ pow2Exp p.1) && Mathri.Sin.decodes p.2.1 (pow2Exp p.1 : ℚ)) =
+    true := by
+  decide +kernel
+
+/-- The word of `2^(i-149)`, `i < 277`. -/
+def pw (i : ℕ) : ℕ := if i < 23 then 2 ^ i else (i - 22) * 2 ^ 23
+
+/-- **Every power of two is listed**, from `2^-149` to `2^127`. -/
+theorem pow2_listed : (List.range 277).all (fun i => decide (pw i < 2 ^ 32) &&
+    Mathri.Sin.decodes (pw i) ((2 : ℚ) ^ ((i : ℤ) - 149)) && (log2fInHard.lookup (pw i)).isSome) =
+    true := by
+  decide +kernel
+
+/-- An input outside the list is no power of two. -/
+theorem not_pow2 (x : Binary32) (hl : log2fInHard.lookup (ExecFloat.Binary.toNatBits x) = none) :
+    ¬ ∃ t : ℤ, val x = 2 ^ t ∧ -149 ≤ t ∧ t < 128 := by
+  rintro ⟨t, ht, h1, h2⟩
+  have hi := List.all_eq_true.1 pow2_listed (t + 149).toNat (List.mem_range.2 (by omega))
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at hi
+  obtain ⟨⟨hw32, hd⟩, hs⟩ := hi
+  obtain ⟨-, vw⟩ := Mathri.Sin.of_decodes hd
+  rw [show (((t + 149).toNat : ℕ) : ℤ) - 149 = t by omega] at vw
+  have hb := bits_of_val (x := x) (y := ExecFloat.Binary.ofNatBits (pw (t + 149).toNat))
+    (by rw [ht, vw]; push_cast; rfl)
+    (by rw [vw]; push_cast; positivity)
+  rw [bits_lt32 _ hw32] at hb
+  rw [hb] at hl; rw [hl] at hs
+  exact absurd hs (by simp)
+
+theorem lookup_mem {hard : List (ℕ × ℕ × ℕ)} {w : ℕ} {y : ℕ × ℕ} (h : hard.lookup w = some y) :
+    (w, y) ∈ hard := by
+  induction hard with
+  | nil => simp at h
+  | cons p l ih =>
+    obtain ⟨a, b⟩ := p
+    by_cases hw : w = a
+    · subst hw; simp [List.lookup] at h; subst h; simp
+    · have : (w == a) = false := by simpa using hw
+      simp [List.lookup, this] at h
+      exact List.mem_cons_of_mem _ (ih h)
+
+/-- The listed inputs: `log2 x` is the binary32 of both ends. -/
+theorem hard_word (x : Binary32) {l h : ℕ}
+    (hl : log2fInHard.lookup (ExecFloat.Binary.toNatBits x) = some (l, h)) :
+    Encl (ExecFloat.Binary.ofNatBits l) (ExecFloat.Binary.ofNatBits h) (Real.logb 2 (val x)) ∧
+      (l ≠ h → ∀ z : Binary32, Fin32 z → val z ≠ Real.logb 2 (val x)) := by
+  have hc := List.all_eq_true.1 exact_ok _ (lookup_mem hl)
+  simp only [Bool.and_eq_true, beq_iff_eq] at hc
+  obtain ⟨⟨rfl, hw⟩, hd⟩ := hc
+  obtain ⟨-, vw⟩ := Mathri.Sin.of_decodes hw
+  obtain ⟨fl, vl⟩ := Mathri.Sin.of_decodes hd
+  rw [ExecFloat.Binary.ofNatBits_toNatBits] at vw
+  have e : Real.logb 2 (val x) = val (ExecFloat.Binary.ofNatBits l : Binary32) := by
+    rw [vw, vl]; push_cast
+    rw [← Real.rpow_intCast, Real.logb_rpow (by norm_num) (by norm_num)]
+  refine ⟨?_, fun h => (h rfl).elim⟩
+  rw [e]; exact encl_self fl
 
 end Mathri.Log2.F32.IN
 
@@ -365,7 +424,11 @@ namespace Mathri.TMD
 /-- **The statement of the axiom `log2f_in_tmd`, proved**, with no axiom beyond Lean's. -/
 theorem log2f_in_tmd_proved : Log2fInTMD log2fInHard := by
   intro x hx hpos
-  simp only [log2fInHard, List.lookup]
-  exact fun y hy h => Mathri.Log2.F32.IN.in_word x hx hpos y hy h
+  split
+  · rename_i l hi hy; exact Mathri.Log2.F32.IN.hard_word x hy
+  · rename_i hy
+    intro y hy'
+    by_contra h
+    exact Mathri.Log2.F32.IN.not_pow2 x hy (Mathri.Log2.F32.IN.in_word x hx hpos y hy' (not_lt.1 h))
 
 end Mathri.TMD

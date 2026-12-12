@@ -1,5 +1,5 @@
 /-
-The binary32 numbers of the output of `log` and `log2`, for the proofs of their punctured axioms
+The binary32 numbers of the output of `log` and `log2`, for the proofs of their strict axioms
 (`Mathri.Log.F32.IN.TMDProof`, `Mathri.Log2.F32.IN.TMDProof`).
 
 * `eq_of_near`: two binary32 numbers within `2^-25` of each other, relatively, are equal.
@@ -14,6 +14,15 @@ import Mathri.F32.Interval
 namespace Mathri.Log.F32.IN
 
 open Mathri.F32 Mathri.Log.F32.CR
+
+open FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange in
+/-- A nonzero value has one word. -/
+theorem bits_of_val {x y : Binary32} (hv : val x = val y) (h0 : val y ≠ 0) :
+    ExecFloat.Binary.toNatBits x = ExecFloat.Binary.toNatBits y := by
+  have := Model.eq_of_toReal_eq_of_nonzero (x := ExecFloat.Binary.toModel x)
+    (y := ExecFloat.Binary.toModel y) hv (fun h => h0 (by rw [← hv]; exact h))
+  show (ExecFloat.Binary.toModel x).bits.toNat = (ExecFloat.Binary.toModel y).bits.toNat
+  rw [this]
 
 /-- Two binary32 numbers within `2^-25·|c|` of each other are equal. -/
 theorem eq_of_near_pos {a c : ℝ} (ha : OnGrid a) (hc : OnGrid c) (hc0 : 0 < c)

@@ -1,17 +1,20 @@
 /-
-The interval shell `e2InFG` against an enclosure of a positive function `F`, given what the family
-proves about its kernel and range (`e2InFG_encl`), and at the special inputs (`e2InFG_special`).
+The interval shell `e2InFG` against a strict enclosure (`Mathri.F32.EnclX`) of a positive function
+`F`, given what the family proves about its kernel and range (`e2InFG_enclX`), and at the special
+inputs (`e2InFG_special`).
 
-* From `hi` up `F ≥` the largest finite binary32, so `[largest finite, +∞]` encloses it.
-* Below `lo`, `0 ≤ F ≤ 2^-149`: `[+0, 2^-149]`.
-* Below `2^-24` in magnitude `F` lies between `1` and its neighbour on the side of `x`.
+* From `hi` up `F >` the largest finite binary32, so `[largest finite, +∞]` encloses it strictly.
+* Below `lo`, `0 < F < 2^-149`: `[+0, 2^-149]`.
+* Below `2^-24` in magnitude `F` lies strictly between `1` and its neighbour on the side of `x`.
 * Elsewhere the kernel's value `v` is within `B` of `F`, `RN(v)` is a finite nonzero binary32, and
-  the punctured table-maker's dilemma either lists the ends (the exceptions, checked by running the
-  program, `e2InHardOK`) or leaves no binary32 but `F` within `B` of `F`: then `Mathri.F32.tail_encl`.
+  the strict table-maker's dilemma either lists the ends (the exceptions and the exact values,
+  checked by running the program, `e2InHardOK`) or leaves no binary32 within `B` of `F`: then
+  `Mathri.F32.tail_enclX`.
 -/
 import Mathri.Exp2.F32.IN.Fn
 import Mathri.Exp2.F32.Spec
 import Mathri.Exp2.F32.IN.TMD
+import Mathri.F32.EndsX
 
 namespace Mathri.Exp2
 
@@ -129,53 +132,136 @@ theorem lookup_mem3 {hard : List (ℕ × ℕ × ℕ)} {w : ℕ} {y : ℕ × ℕ}
 
 /-! ## The finite inputs -/
 
-/-- **The enclosure on finite inputs**, from the family's facts. -/
-theorem e2InFG_encl {hi lo : ℕ} {ker : Binary32 → Binary64}
+/-! ## Strict enclosures
+
+`EnclX`: the ends differ only around a value that is no binary32, and a zero lower end is `+0`.
+The facts of the family are then strict: above the largest finite binary32, strictly between `0`
+and `2^-149`, strictly between `1` and its neighbour, and the strict table-maker's dilemma. -/
+
+/-- `[largest finite, +∞]` encloses strictly what lies above the largest finite binary32. -/
+theorem enclX_max {f : ℝ}
+    (h : F32.val (ExecFloat.Binary.ofNatBits 0x7f7fffff : Binary32) < f) :
+    F32.EnclX (ExecFloat.Binary.ofNatBits 0x7f7fffff) (ExecFloat.Binary.ofNatBits 0x7f800000) f := by
+  obtain ⟨hMf, hMv⟩ := Mathri.Sin.of_decodes (w := 0x7f7fffff) (q := (2 ^ 24 - 1) * 2 ^ 104)
+    (by decide +kernel)
+  have hE := encl_max h.le
+  refine F32.enclX_pos hE (lt_trans ?_ h) fun _ => F32.encl_ne hE (.inr ⟨hMf, h⟩) (.inl rfl)
+  rw [hMv]; push_cast
+  exact lt_of_le_of_lt (zpow_le_one_of_nonpos₀ (by norm_num) (by norm_num)) (by norm_num)
+
+/-- `[+0, 2^-149]` encloses strictly what lies strictly between them. -/
+theorem enclX_zero {f : ℝ} (h0 : 0 < f) (h1 : f < 2 ^ (-149 : ℤ)) :
+    F32.EnclX (ExecFloat.Binary.ofNatBits 0) (ExecFloat.Binary.ofNatBits 1) f := by
+  obtain ⟨hf, hv⟩ := Mathri.Sin.of_decodes (w := 1) (q := 1 / 2 ^ 149) (by decide +kernel)
+  obtain ⟨hzf, hzv⟩ := Mathri.Sin.of_decodes (w := 0) (q := 0) (by decide +kernel)
+  have e : (2 : ℝ) ^ (-149 : ℤ) = 1 / 2 ^ 149 := by norm_num
+  have hE := encl_zero h0.le h1.le
+  refine F32.enclX_of hE (F32.encl_ne hE (.inr ⟨hzf, by rw [hzv]; push_cast; exact h0⟩)
+    (.inr ⟨hf, by rw [hv]; push_cast; rw [← e]; exact h1⟩)) (fun _ _ _ => by decide)
+    (fun h => absurd h (not_lt.2 h0.le))
+
+/-- `1` is strictly between its binary32 neighbours: what lies strictly between `1` and `1⁺`, or
+`1⁻` and `1`, is no binary32. -/
+theorem ne_near_one {f : ℝ}
+    (h : (1 < f ∧ f < 1 + 2 ^ (-23 : ℤ)) ∨ (1 - 2 ^ (-24 : ℤ) < f ∧ f < 1)) :
+    ∀ z : Binary32, F32.Fin32 z → F32.val z ≠ f := by
+  obtain ⟨hof, hov⟩ := Mathri.Sin.of_decodes (w := 0x3f800000) (q := 1) (by decide +kernel)
+  rcases h with ⟨b1, b2⟩ | ⟨b1, b2⟩
+  · obtain ⟨hnf, hnv⟩ := Mathri.Sin.of_decodes (w := 0x3f800001) (q := 1 + 1 / 2 ^ 23)
+      (by decide +kernel)
+    have := F32.encl_next (f := f) hof (by rw [hov]; norm_num) (by rw [hov]; push_cast; exact b1.le)
+      (by rw [word32_lit _ (by norm_num), hnv]; push_cast
+          exact b2.le.trans_eq (by norm_num))
+    rw [word32_lit _ (by norm_num)] at this
+    exact F32.encl_ne this (.inr ⟨hof, by rw [hov]; push_cast; exact b1⟩)
+      (.inr ⟨hnf, by rw [hnv]; push_cast; exact b2.trans_eq (by norm_num)⟩)
+  · obtain ⟨hpf, hpv⟩ := Mathri.Sin.of_decodes (w := 0x3f7fffff) (q := 1 - 1 / 2 ^ 24)
+      (by decide +kernel)
+    have := F32.encl_prev (f := f) hof (by rw [hov]; norm_num) (by rw [hov]; push_cast; exact b2.le)
+      (by rw [word32_lit _ (by norm_num), hpv]; push_cast
+          exact (le_of_eq (by norm_num)).trans b1.le)
+    rw [word32_lit _ (by norm_num)] at this
+    exact F32.encl_ne this (.inr ⟨hpf, by rw [hpv]; push_cast; exact (le_of_eq (by norm_num)).trans_lt b1⟩)
+      (.inr ⟨hof, by rw [hov]; push_cast; exact b2⟩)
+
+/-- The ends near zero enclose strictly: `[1, 1]` at `±0`. -/
+theorem tiny_enclX {x : Binary32} (hx : F32.Fin32 x) {f : ℝ}
+    (h0 : F32.val x = 0 → f = 1)
+    (hp : 0 < F32.val x → 1 < f ∧ f < 1 + 2 ^ (-23 : ℤ))
+    (hn : F32.val x < 0 → 1 - 2 ^ (-24 : ℤ) < f ∧ f < 1) :
+    F32.EnclX (e2TinyF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).1
+      (e2TinyF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).2.1 f := by
+  have hE := tiny_encl hx h0 (fun h => ⟨(hp h).1.le, (hp h).2.le⟩)
+    (fun h => ⟨(hn h).1.le, (hn h).2.le⟩)
+  have h149 : (2 : ℝ) ^ (-149 : ℤ) < 1 / 2 := by norm_num
+  have hf : 2 ^ (-149 : ℤ) < f := by
+    refine lt_trans h149 ?_
+    rcases lt_trichotomy (F32.val x) 0 with h | h | h
+    · exact lt_trans (by norm_num) (hn h).1
+    · rw [h0 h]; norm_num
+    · linarith only [(hp h).1]
+  refine F32.enclX_pos hE hf fun hne => ?_
+  rcases lt_trichotomy (F32.val x) 0 with h | h | h
+  · exact ne_near_one (.inr (hn h))
+  · exfalso; apply hne
+    have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
+    have hz : ExecFloat.Binary.toNatBits x % 2 ^ 31 = 0 := by
+      by_contra hz; exact (F32.val_word_sign x hx).2.2.1 hz h
+    unfold e2TinyF
+    rw [word_and_abs _ hw, word32_toNat x]
+    simp only [hz, show (0 : ℕ) < (1#32).toNat from by decide, ite_true]
+    rfl
+  · exact ne_near_one (.inl (hp h))
+
+/-- **The strict enclosure on finite inputs**, from the family's strict facts, for a positive `F`. -/
+theorem e2InFG_enclX {hi lo : ℕ} {ker : Binary32 → Binary64}
     {ex : List (BitVec 32 × BitVec 32)} {hard : List (ℕ × ℕ × ℕ)} {F B : ℝ → ℝ}
     (hHf : F32.Fin32 (ExecFloat.Binary.ofNatBits hi : Binary32))
     (hLf : F32.Fin32 (ExecFloat.Binary.ofNatBits lo : Binary32))
     (hFhi : ∀ x : Binary32, F32.Fin32 x →
       F32.val (ExecFloat.Binary.ofNatBits hi : Binary32) ≤ F32.val x →
-      F32.val (ExecFloat.Binary.ofNatBits 0x7f7fffff : Binary32) ≤ F (F32.val x))
+      F32.val (ExecFloat.Binary.ofNatBits 0x7f7fffff : Binary32) < F (F32.val x))
     (hFlo : ∀ x : Binary32, F32.Fin32 x →
       F32.val x < F32.val (ExecFloat.Binary.ofNatBits lo : Binary32) →
-      0 ≤ F (F32.val x) ∧ F (F32.val x) ≤ 2 ^ (-149 : ℤ))
+      0 < F (F32.val x) ∧ F (F32.val x) < 2 ^ (-149 : ℤ))
     (hTiny : ∀ x : Binary32, F32.Fin32 x → |F32.val x| < 2 ^ (-24 : ℤ) →
       (F32.val x = 0 → F (F32.val x) = 1) ∧
-      (0 < F32.val x → 1 ≤ F (F32.val x) ∧ F (F32.val x) ≤ 1 + 2 ^ (-23 : ℤ)) ∧
-      (F32.val x < 0 → 1 - 2 ^ (-24 : ℤ) ≤ F (F32.val x) ∧ F (F32.val x) ≤ 1))
+      (0 < F32.val x → 1 < F (F32.val x) ∧ F (F32.val x) < 1 + 2 ^ (-23 : ℤ)) ∧
+      (F32.val x < 0 → 1 - 2 ^ (-24 : ℤ) < F (F32.val x) ∧ F (F32.val x) < 1))
     (hMain : ∀ x : Binary32, F32.Fin32 x →
       F32.val (ExecFloat.Binary.ofNatBits lo : Binary32) ≤ F32.val x →
       F32.val x < F32.val (ExecFloat.Binary.ofNatBits hi : Binary32) →
       2 ^ (-24 : ℤ) ≤ |F32.val x| →
       Fin64 (ker x) ∧ F32.Fin32 (rndF (ker x)) ∧
         F32.val (rndF (ker x)) = Model.roundAt F32.fmt (val (ker x)) ∧
-        |val (ker x) - F (F32.val x)| ≤ B (F32.val x) ∧ 2 ^ (-150 : ℤ) < |val (ker x)|)
+        |val (ker x) - F (F32.val x)| ≤ B (F32.val x) ∧ 2 ^ (-150 : ℤ) < |val (ker x)| ∧
+        2 ^ (-149 : ℤ) ≤ F (F32.val x))
     (htmd : ∀ x : Binary32, F32.Fin32 x →
       F32.val (ExecFloat.Binary.ofNatBits lo : Binary32) ≤ F32.val x →
       F32.val x < F32.val (ExecFloat.Binary.ofNatBits hi : Binary32) →
       2 ^ (-24 : ℤ) ≤ |F32.val x| →
       match hard.lookup (ExecFloat.Binary.toNatBits x) with
       | some (l, h) => F32.Encl (ExecFloat.Binary.ofNatBits l) (ExecFloat.Binary.ofNatBits h)
-          (F (F32.val x))
-      | none => ∀ y : Binary32, F32.Fin32 y → |F32.val y - F (F32.val x)| ≤ B (F32.val x) →
-          F32.val y = F (F32.val x))
+          (F (F32.val x)) ∧
+          (l ≠ h → ∀ z : Binary32, F32.Fin32 z → F32.val z ≠ F (F32.val x))
+      | none => ∀ y : Binary32, F32.Fin32 y → B (F32.val x) < |F32.val y - F (F32.val x)|)
     (hex : ex.all (fun p => (hard.lookup p.1.toNat).isSome) = true)
     (hhard : e2InHardOK hi lo ker ex hard = true)
+    (hsgn : hard.all (fun p => decide (p.2.1 < 2 ^ 31)) = true)
     (x : Binary32) (hx : F32.Fin32 x) :
-    F32.Encl (e2InFG hi lo ker ex x).1 (e2InFG hi lo ker ex x).2.1 (F (F32.val x)) := by
+    F32.EnclX (e2InFG hi lo ker ex x).1 (e2InFG hi lo ker ex x).2.1 (F (F32.val x)) := by
   by_cases h1 : F32.val x < F32.val (ExecFloat.Binary.ofNatBits hi : Binary32)
   swap
   · have : ¬ x < (ExecFloat.Binary.ofNatBits hi : Binary32) := by rwa [F32.lt_iff hx hHf]
     unfold e2InFG
     simp only [e2_finlt hx, this, ite_true, ite_false, endsW_eq]
-    exact encl_max (hFhi x hx (not_lt.1 h1))
+    exact enclX_max (hFhi x hx (not_lt.1 h1))
   have h1' : x < (ExecFloat.Binary.ofNatBits hi : Binary32) := (F32.lt_iff hx hHf).2 h1
   by_cases h2 : F32.val x < F32.val (ExecFloat.Binary.ofNatBits lo : Binary32)
   · unfold e2InFG
     simp only [e2_finlt hx, h1', (F32.lt_iff hx hLf).2 h2, ite_true, endsW_eq]
     obtain ⟨a, b⟩ := hFlo x hx h2
-    exact encl_zero a b
+    exact enclX_zero a b
   have h2' : ¬ x < (ExecFloat.Binary.ofNatBits lo : Binary32) := by rwa [F32.lt_iff hx hLf]
   obtain ⟨htf, htv⟩ := Mathri.Sin.of_decodes (w := 0x33800000) (q := 1 / 2 ^ 24) (by decide +kernel)
   have e24 : (2 : ℝ) ^ (-24 : ℤ) = ((1 / 2 ^ 24 : ℚ) : ℝ) := by norm_num
@@ -185,26 +271,36 @@ theorem e2InFG_encl {hi lo : ℕ} {ker : Binary32 → Binary64}
     unfold e2InFG
     simp only [e2_finlt hx, h1', h2', h3', ite_true, ite_false]
     obtain ⟨t0, tp, tn⟩ := hTiny x hx h3
-    exact tiny_encl hx t0 tp tn
+    exact tiny_enclX hx t0 tp tn
   have h3' : ¬ ExecFloat.Binary.abs x < (ExecFloat.Binary.ofNatBits 0x33800000 : Binary32) := by
     rw [F32.lt_iff (F32.abs_fin hx) htf, F32.val_abs hx, htv, ← e24]; exact h3
   push Not at h2 h3
   have hT := htmd x hx h2 h1 h3
+  obtain ⟨kf, rf, rv, kb, kz, hF⟩ := hMain x hx h2 h1 h3
+  have hF0 : 0 < F (F32.val x) := lt_of_lt_of_le (by positivity) hF
   cases hl : hard.lookup (ExecFloat.Binary.toNatBits x) with
   | some y =>
     obtain ⟨l, h⟩ := y
     simp only [hl] at hT
-    have hm := List.all_eq_true.1 hhard _ (lookup_mem3 hl)
+    have hmem := lookup_mem3 hl
+    have hm := List.all_eq_true.1 hhard _ hmem
+    have hs := List.all_eq_true.1 hsgn _ hmem
+    simp only [decide_eq_true_eq] at hs
     simp only [Bool.and_eq_true, beq_iff_eq, ExecFloat.Binary.ofNatBits_toNatBits] at hm
     obtain ⟨e1, e2⟩ := hm
     rw [← e1, ← e2, ExecFloat.Binary.ofNatBits_toNatBits, ExecFloat.Binary.ofNatBits_toNatBits] at hT
-    exact hT
+    obtain ⟨hE, hn⟩ := hT
+    have inj : ∀ a b : Binary32, ExecFloat.Binary.toNatBits a = ExecFloat.Binary.toNatBits b →
+        a = b := fun a b h => by
+      rw [← ExecFloat.Binary.ofNatBits_toNatBits a, h, ExecFloat.Binary.ofNatBits_toNatBits]
+    refine ⟨hE, fun hne => hn (fun heq => hne (inj _ _ heq)), fun _ _ _ => ?_,
+      fun h => absurd h (not_lt.2 hF0.le)⟩
+    · unfold F32.signBit; rw [e1]; simp only [decide_eq_false_iff_not]; omega
   | none =>
     rw [hl] at hT
     unfold e2InFG
     simp only [e2_finlt hx, h1', h2', h3', ite_true, ite_false]
-    obtain ⟨kf, rf, rv, kb, kz⟩ := hMain x hx h2 h1 h3
-    have ht := F32.tail_encl kf rf rv (.inr (rv ▸ F32.rn_ne_zero kz)) kb hT
+    have ht := F32.tail_enclX kf rf rv (.inr (rv ▸ F32.rn_ne_zero kz)) kb hT
     unfold inTailF
     split_ifs
     · exact ht
@@ -251,39 +347,39 @@ theorem e2InFG_special (hi lo : ℕ) (ker : Binary32 → Binary64)
 
 /-! ## Facts about the real functions -/
 
-/-- `e^t` near zero: between `1` and its binary32 neighbour on the side of `t`. -/
-theorem exp_tiny {t : ℝ} (ht : |t| < 2 ^ (-24 : ℤ)) :
-    (t = 0 → Real.exp t = 1) ∧ (0 < t → 1 ≤ Real.exp t ∧ Real.exp t ≤ 1 + 2 ^ (-23 : ℤ)) ∧
-      (t < 0 → 1 - 2 ^ (-24 : ℤ) ≤ Real.exp t ∧ Real.exp t ≤ 1) := by
+/-- `e^t` near zero, strictly between `1` and its binary32 neighbour on the side of `t ≠ 0`. -/
+theorem exp_tiny_lt {t : ℝ} (ht : |t| < 2 ^ (-24 : ℤ)) :
+    (t = 0 → Real.exp t = 1) ∧ (0 < t → 1 < Real.exp t ∧ Real.exp t < 1 + 2 ^ (-23 : ℤ)) ∧
+      (t < 0 → 1 - 2 ^ (-24 : ℤ) < Real.exp t ∧ Real.exp t < 1) := by
   have e24 : (2 : ℝ) ^ (-24 : ℤ) = 1 / 2 ^ 24 := by norm_num
   have e23 : (2 : ℝ) ^ (-23 : ℤ) = 1 / 2 ^ 23 := by norm_num
   rw [e24] at ht ⊢
   rw [e23]
   have ha := abs_lt.1 ht
-  refine ⟨fun h => by rw [h, Real.exp_zero], fun h => ⟨(Real.one_lt_exp_iff.2 h).le, ?_⟩,
-    fun h => ⟨by linarith only [Real.add_one_le_exp t, ha.1], (Real.exp_lt_one_iff.2 h).le⟩⟩
+  refine ⟨fun h => by rw [h, Real.exp_zero], fun h => ⟨Real.one_lt_exp_iff.2 h, ?_⟩,
+    fun h => ⟨by linarith only [Real.add_one_le_exp t, ha.1], Real.exp_lt_one_iff.2 h⟩⟩
   have hb := Real.exp_bound_div_one_sub_of_interval' h (by linarith only [ha.2])
   have h1 : 0 < 1 - t := by linarith only [ha.2]
-  refine hb.le.trans ?_
+  refine hb.trans_le ?_
   rw [div_le_iff₀ h1]
   nlinarith [ha.2, h]
 
-/-- The largest finite binary32 is below `2^X` from `X = 128` up. -/
-theorem max_le_two_rpow {X : ℝ} (h : 128 ≤ X) :
-    F32.val (ExecFloat.Binary.ofNatBits 0x7f7fffff : Binary32) ≤ (2 : ℝ) ^ X := by
+/-- The largest finite binary32 is strictly below `2^X` from `X = 128` up. -/
+theorem max_lt_two_rpow {X : ℝ} (h : 128 ≤ X) :
+    F32.val (ExecFloat.Binary.ofNatBits 0x7f7fffff : Binary32) < (2 : ℝ) ^ X := by
   obtain ⟨-, hMv⟩ := Mathri.Sin.of_decodes (w := 0x7f7fffff) (q := (2 ^ 24 - 1) * 2 ^ 104)
     (by decide +kernel)
   have := Real.rpow_le_rpow_of_exponent_le (x := 2) (by norm_num) h
   rw [show (128 : ℝ) = ((128 : ℕ) : ℝ) by norm_num, Real.rpow_natCast] at this
   rw [hMv]; push_cast
-  refine le_trans ?_ this
+  refine lt_of_lt_of_le ?_ this
   norm_num
 
-/-- `2^X` from `X = -149` down. -/
-theorem two_rpow_le_m149 {X : ℝ} (h : X ≤ -149) :
-    0 ≤ (2 : ℝ) ^ X ∧ (2 : ℝ) ^ X ≤ 2 ^ (-149 : ℤ) := by
-  refine ⟨(Mathri.Real.two_rpow_pos X).le, ?_⟩
-  have := Real.rpow_le_rpow_of_exponent_le (x := 2) (by norm_num) h
+/-- `2^X` strictly below `X = -149`. -/
+theorem two_rpow_lt_m149 {X : ℝ} (h : X < -149) :
+    0 < (2 : ℝ) ^ X ∧ (2 : ℝ) ^ X < 2 ^ (-149 : ℤ) := by
+  refine ⟨Mathri.Real.two_rpow_pos X, ?_⟩
+  have := Real.rpow_lt_rpow_of_exponent_lt (x := 2) (by norm_num) h
   rwa [show (-149 : ℝ) = ((-149 : ℤ) : ℝ) by norm_num, Real.rpow_intCast] at this
 
 /-- `2^X` from `X = -149` up. -/
@@ -306,29 +402,14 @@ theorem gt_m150_of_rel {v f c : ℝ} (hf : 2 ^ (-149 : ℤ) ≤ f) (hb : |v - f|
 
 /-! ## `exp2f_in` -/
 
-/-- The lower threshold of `exp2f_in`, `-149 + 2^-16`: below it, `x ≤ -149`. -/
-def wLoI32 : Nat := 0xc314ffff
+/-- The lower threshold of `exp2f_in`, `-149`: below it `0 < 2^x < 2^-149`, and at it `2^x = 2^-149`
+takes the kernel's path. -/
+def wLoI32 : Nat := 0xc3150000
 
 theorem wLoI_spec : F32.Fin32 (ExecFloat.Binary.ofNatBits wLoI32 : Binary32) ∧
-    F32.val (ExecFloat.Binary.ofNatBits wLoI32 : Binary32) = -9764863 / 65536 := by
-  have := Mathri.Sin.of_decodes (w := wLoI32) (q := -9764863 / 65536) (by decide +kernel)
+    F32.val (ExecFloat.Binary.ofNatBits wLoI32 : Binary32) = -149 := by
+  have := Mathri.Sin.of_decodes (w := wLoI32) (q := -149) (by decide +kernel)
   exact ⟨this.1, by rw [this.2]; norm_num⟩
-
-/-- A binary32 below `-149 + 2^-16` is at most `-149`. -/
-theorem f32_le_m149 {x : Binary32} (hx : F32.Fin32 x) (h : F32.val x < -9764863 / 65536) :
-    F32.val x ≤ -149 := by
-  have h7 : (2 : ℝ) ^ (7 : ℤ) ≤ |F32.val x| := by
-    rw [abs_of_neg (by linarith)]; norm_num; linarith
-  obtain ⟨n, hn⟩ := F32.exists_int_of_le (F32.onGrid_val hx) 7 h7
-  rw [hn] at h ⊢
-  have e : (2 : ℝ) ^ ((7 : ℤ) - 23) = 1 / 65536 := by norm_num
-  rw [e] at h ⊢
-  have : (n : ℝ) < -9764863 := by linarith
-  have : (n : ℝ) ≤ -9764864 := by
-    have : n < -9764863 := by exact_mod_cast this
-    have : n ≤ -9764864 := by omega
-    exact_mod_cast this
-  linarith
 
 /-- The interval program around the kernel of `W`. -/
 def e2InFn (W : E2Words) (ex : List (BitVec 32 × BitVec 32)) (name : String)
@@ -353,21 +434,23 @@ theorem in_special {f : Binary32 → Binary32 × Binary32} {hi lo : ℕ} {ker : 
   · rw [hf, hi']; rfl
   · rw [hf, hni]; rfl
 
-/-- **The enclosure of `2^x`**, given the punctured axiom, with its hard cases as exceptions. -/
+/-- **The strict enclosure of `2^x`**, given the strict axiom, with its inexact hard cases as
+exceptions. -/
 theorem e2InFn_spec {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hI : E2Inst W c1 c2 c3 c4 c5)
     (ex : List (BitVec 32 × BitVec 32)) (name : String) {H : ExHash} {hard : List (ℕ × ℕ × ℕ)}
     (hex : ex.all (fun p => (hard.lookup p.1.toNat).isSome) = true)
     (htmd : Mathri.TMD.Exp2fInTMD hard)
-    (hhard : e2InHardOK wHi32 wLoI32 (e2KerF W) ex hard = true) :
+    (hhard : e2InHardOK wHi32 wLoI32 (e2KerF W) ex hard = true)
+    (hsgn : hard.all (fun p => decide (p.2.1 < 2 ^ 31)) = true) :
     Exp2Spec32In (e2InFn W ex name H).run := by
   obtain ⟨hHf, hHv⟩ := wHi_spec
   obtain ⟨hLf, hLv⟩ := wLoI_spec
   refine ⟨fun x hx => ?_, in_special (e2InFn_run W ex name H)⟩
   rw [e2InFn_run]
-  refine e2InFG_encl (F := fun X => (2 : ℝ) ^ X) (B := Mathri.TMD.exp2fB) hHf hLf
-    (fun x _ h => max_le_two_rpow (by rw [hHv] at h; exact h))
-    (fun x hx h => two_rpow_le_m149 (f32_le_m149 hx (by rw [hLv] at h; exact h)))
-    (fun x _ h => ?_) (fun x hx h2 h1 _ => ?_) (fun x hx h2 h1 h3 => ?_) hex hhard x hx
+  refine e2InFG_enclX (F := fun X => (2 : ℝ) ^ X) (B := Mathri.TMD.exp2fB) hHf hLf
+    (fun x _ h => max_lt_two_rpow (by rw [hHv] at h; exact h))
+    (fun x _ h => two_rpow_lt_m149 (by rw [hLv] at h; exact h))
+    (fun x _ h => ?_) (fun x hx h2 h1 _ => ?_) (fun x hx h2 h1 h3 => ?_) hex hhard hsgn x hx
   · have hX := Mathri.Real.two_rpow_pos (F32.val x)
     simp only [Real.rpow_def_of_pos (by norm_num : (0 : ℝ) < 2)]
     have l0 : 0 < Real.log 2 := Real.log_pos (by norm_num)
@@ -376,15 +459,15 @@ theorem e2InFn_spec {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hI : E2Inst W c1 c2 c3
     have ht : |Real.log 2 * F32.val x| < 2 ^ (-24 : ℤ) := by
       rw [abs_mul, abs_of_pos l0]
       nlinarith [abs_nonneg (F32.val x)]
-    obtain ⟨t0, tp, tn⟩ := exp_tiny ht
+    obtain ⟨t0, tp, tn⟩ := exp_tiny_lt ht
     exact ⟨fun h => t0 (by rw [h, mul_zero]), fun h => tp (mul_pos l0 h),
       fun h => tn (mul_neg_of_pos_of_neg l0 h)⟩
   · rw [hLv] at h2; rw [hHv] at h1
     have hlo : -150 < F32.val x := by linarith
     obtain ⟨kf, -⟩ := e2Ker_spec hI hx hlo h1
     obtain ⟨rf, rv, kb⟩ := e2Main hI hx hlo h1
-    refine ⟨kf, rf, rv, kb, gt_m150_of_rel (two_rpow_ge_m149 (by linarith)) kb ?_⟩
-    norm_num
+    have hf := two_rpow_ge_m149 (X := F32.val x) h2
+    exact ⟨kf, rf, rv, kb, gt_m150_of_rel hf kb (by norm_num), hf⟩
   · rw [hLv] at h2; rw [hHv] at h1
     exact htmd x hx (by linarith) h1 h3
 

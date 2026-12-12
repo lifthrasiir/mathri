@@ -1,5 +1,5 @@
 /-
-The direct checks of one input for the punctured axioms of the binary32 `log` and `log2`
+The direct checks of one input for the strict axioms of the binary32 `log` and `log2`
 (`Mathri.TMD.logf_in_tmd`, `Mathri.TMD.log2f_in_tmd`), for the inputs near an excepted lane of
 their certificates: `log x` (or `log2 x`) lies strictly between two neighbouring binary32 numbers,
 with room on both sides, by enclosures of `e^y` (or `2^y`) at both (`Mathri.F32.expLt`, `expGt`, as

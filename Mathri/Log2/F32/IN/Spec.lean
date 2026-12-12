@@ -1,12 +1,13 @@
 /-
 The interval shell `l2InShell` against an enclosure of a function `F` with `F 1 = 0`, given what the
-family proves about its kernel (`l2InShell_encl`), and at the special inputs (`l2InShell_ends`); and
+family proves about its kernel (`l2InShell_enclX`), and at the special inputs (`l2InShell_ends`); and
 `log2f_in` (`l2InFn_spec`).
 
 * At `x = 1` the program's result is checked by running it: `[+0, +0]` (`l2InHardOK` on `1`).
 * Elsewhere the kernel's value `v` is within `B` of `F`, `RN(v)` is a finite nonzero binary32, and the
-  punctured table-maker's dilemma either lists the ends (the exceptions, checked by running the
-  program) or leaves no binary32 but `F` within `B` of `F`: then `Mathri.F32.tail_encl`.
+  strict table-maker's dilemma either lists the ends (the exceptions and the exact values, checked
+  by running the program) or leaves no binary32 within `B` of `F`: then `Mathri.F32.tail_enclX`.
+  The ends are strict (`Mathri.F32.EnclX`).
 -/
 import Mathri.Log2.F32.IN.Fn
 import Mathri.Log2.F32.Spec
@@ -65,25 +66,26 @@ theorem l2InShell_pos (ker : Binary32 → Binary64) (ex : List (BitVec 32 × Bit
   have ht := (l2Test _ hw).2 (word_pos hx hpos)
   unfold l2InShell; simp only [ht, ite_true]
 
-/-- **The enclosure on finite positive inputs**, from the family's facts. -/
-theorem l2InShell_encl {ker : Binary32 → Binary64}
+/-- **The strict enclosure on finite positive inputs**, from the family's facts. -/
+theorem l2InShell_enclX {ker : Binary32 → Binary64}
     {ex : List (BitVec 32 × BitVec 32)} {hard : List (ℕ × ℕ × ℕ)} {F B : ℝ → ℝ}
     (hF1 : F 1 = 0)
     (hMain : ∀ x : Binary32, F32.Fin32 x → 0 < F32.val x → F32.val x ≠ 1 →
       Fin64 (ker x) ∧ F32.Fin32 (rndF (ker x)) ∧
         F32.val (rndF (ker x)) = Model.roundAt F32.fmt (val (ker x)) ∧
-        |val (ker x) - F (F32.val x)| ≤ B (F32.val x) ∧ 2 ^ (-150 : ℤ) < |val (ker x)|)
+        |val (ker x) - F (F32.val x)| ≤ B (F32.val x) ∧ 2 ^ (-150 : ℤ) < |val (ker x)| ∧
+        2 ^ (-149 : ℤ) < |F (F32.val x)|)
     (htmd : ∀ x : Binary32, F32.Fin32 x → 0 < F32.val x →
       match hard.lookup (ExecFloat.Binary.toNatBits x) with
       | some (l, h) => F32.Encl (ExecFloat.Binary.ofNatBits l) (ExecFloat.Binary.ofNatBits h)
-          (F (F32.val x))
-      | none => ∀ y : Binary32, F32.Fin32 y → |F32.val y - F (F32.val x)| ≤ B (F32.val x) →
-          F32.val y = F (F32.val x))
+          (F (F32.val x)) ∧
+          (l ≠ h → ∀ z : Binary32, F32.Fin32 z → F32.val z ≠ F (F32.val x))
+      | none => ∀ y : Binary32, F32.Fin32 y → B (F32.val x) < |F32.val y - F (F32.val x)|)
     (hex : ex.all (fun p => (hard.lookup p.1.toNat).isSome) = true)
     (hhard : l2InHardOK ker ex hard = true)
     (hone : l2InHardOK ker ex [(0x3f800000, 0, 0)] = true)
     (x : Binary32) (hx : F32.Fin32 x) (hpos : 0 < F32.val x) :
-    F32.Encl (l2InShell ker ex x).1 (l2InShell ker ex x).2.1 (F (F32.val x)) := by
+    F32.EnclX (l2InShell ker ex x).1 (l2InShell ker ex x).2.1 (F (F32.val x)) := by
   by_cases h1 : F32.val x = 1
   · rw [h1, hF1, val_one_eq hx h1]
     simp only [l2InHardOK, List.all_cons, List.all_nil, Bool.and_true, Bool.and_eq_true,
@@ -92,9 +94,10 @@ theorem l2InShell_encl {ker : Binary32 → Binary64}
     obtain ⟨hzf, hzv⟩ := Mathri.Sin.of_decodes (w := 0) (q := 0) (by decide +kernel)
     rw [← ExecFloat.Binary.ofNatBits_toNatBits (l2InShell ker ex _).1, e1,
       ← ExecFloat.Binary.ofNatBits_toNatBits (l2InShell ker ex _).2.1, e2]
-    have := F32.encl_self hzf
+    have := F32.enclX_self hzf
     rwa [hzv, Rat.cast_zero] at this
   have hT := htmd x hx hpos
+  obtain ⟨kf, rf, rv, kb, kz, hF⟩ := hMain x hx hpos h1
   cases hl : hard.lookup (ExecFloat.Binary.toNatBits x) with
   | some y =>
     obtain ⟨l, h⟩ := y
@@ -103,11 +106,14 @@ theorem l2InShell_encl {ker : Binary32 → Binary64}
     simp only [Bool.and_eq_true, beq_iff_eq, ExecFloat.Binary.ofNatBits_toNatBits] at hm
     obtain ⟨e1, e2⟩ := hm
     rw [← e1, ← e2, ExecFloat.Binary.ofNatBits_toNatBits, ExecFloat.Binary.ofNatBits_toNatBits] at hT
-    exact hT
+    obtain ⟨hE, hn⟩ := hT
+    have inj : ∀ a b : Binary32, ExecFloat.Binary.toNatBits a = ExecFloat.Binary.toNatBits b →
+        a = b := fun a b h => by
+      rw [← ExecFloat.Binary.ofNatBits_toNatBits a, h, ExecFloat.Binary.ofNatBits_toNatBits]
+    exact F32.enclX_abs hE hF fun hne => hn fun heq => hne (inj _ _ heq)
   | none =>
     rw [hl] at hT
-    obtain ⟨kf, rf, rv, kb, kz⟩ := hMain x hx hpos h1
-    have ht := F32.tail_encl kf rf rv (.inr (rv ▸ F32.rn_ne_zero kz)) kb hT
+    have ht := F32.tail_enclX kf rf rv (.inr (rv ▸ F32.rn_ne_zero kz)) kb hT
     rw [l2InShell_pos ker ex hx hpos]
     unfold inTailF
     split_ifs
@@ -193,7 +199,8 @@ theorem l2InFn_run (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) (name : St
   rw [Fn1I.run, show (l2InFn W ex name H).body = l2InShellIR (l2KerIR W) ex H from rfl,
     l2InShellIR_eval (l2KerIR_eval W) ex H x]
 
-/-- **The enclosure of `log2 x`**, given the punctured axiom, with its hard cases as exceptions. -/
+/-- **The strict enclosure of `log2 x`**, given the strict axiom, with its inexact hard cases as
+exceptions. -/
 theorem l2InFn_spec {W : L2Words} {c1 c2 c3 c4 c5 c6 c7 : ℚ} (hI : L2Inst W c1 c2 c3 c4 c5 c6 c7)
     (ex : List (BitVec 32 × BitVec 32)) (name : String) {H : ExHash} {hard : List (ℕ × ℕ × ℕ)}
     (hex : ex.all (fun p => (hard.lookup p.1.toNat).isSome) = true)
@@ -203,7 +210,7 @@ theorem l2InFn_spec {W : L2Words} {c1 c2 c3 c4 c5 c6 c7 : ℚ} (hI : L2Inst W c1
     Log2Spec32In (l2InFn W ex name H).run := by
   refine ⟨fun x hx hpos => ?_, l2InShell_ends (l2InFn_run W ex name H)⟩
   rw [l2InFn_run]
-  refine l2InShell_encl (F := Real.logb 2) (B := Mathri.TMD.log2fB) Real.logb_one
+  refine l2InShell_enclX (F := Real.logb 2) (B := Mathri.TMD.log2fB) Real.logb_one
     (fun x hx hpos h1 => ?_) htmd hex hhard hone x hx hpos
   obtain ⟨kf, -⟩ := l2Ker_spec hI hx hpos
   obtain ⟨rf, rv, -, kb⟩ := l2Main hI hx hpos
@@ -211,6 +218,6 @@ theorem l2InFn_spec {W : L2Words} {c1 c2 c3 c4 c5 c6 c7 : ℚ} (hI : L2Inst W c1
   refine ⟨kf, rf, rv, kb h1, gt_m150_of_abs
     (c := (if |F32.val x - 1| < 1 / 32 then (8 : ℝ) else 2) / 2 ^ 53)
     ((show (2 : ℝ) ^ (-149 : ℤ) ≤ 1 / 2 ^ 26 by norm_num).trans (hl h1)) (kb h1)
-    (by split_ifs <;> norm_num)⟩
+    (by split_ifs <;> norm_num), lt_of_lt_of_le (by norm_num) (hl h1)⟩
 
 end Mathri.Log2

@@ -1,11 +1,12 @@
 /-
-The one axiom of `mathri_logf_in`: the punctured table-maker's dilemma, decided for every binary32
+The one axiom of `mathri_logf_in`: the strict table-maker's dilemma, decided for every binary32
 input by `tools/tmd_logf.c in` with MPFR (`tools/tmd_in.h`).
 
 For a finite binary32 `x > 0`, either `x` is listed in `logfInHard` together with the words of
-`RD(log x)` and `RU(log x)`, or no binary32 other than `log x` itself lies within b(x) = c·2^-53·|log x| (c = 9 near 1, else 4) of
-`log x` (`b` is the error bound of the binary64 kernel, as for `mathri_logf_cr`,
-`Mathri.TMD.logf_tmd`). The list is 17 long.
+`RD(log x)` and `RU(log x)`, which differ only when `log x` is no binary32, or no binary32 at all
+lies within b(x) = c·2^-53·|log x| (c = 9 near 1, else 4) of `log x` (`b` is the error bound of the
+binary64 kernel, as for `mathri_logf_cr`, `Mathri.TMD.logf_tmd`). The list is 18 long: 17 inputs
+near a binary32, and `1`, where `log x = 0`.
 
 Audit: the list between the markers is the tool's output, byte for byte,
 
@@ -31,6 +32,7 @@ def logfInHard : List (Nat × Nat × Nat) := [
   (0x22c096e2, 0xc21f2d10, 0xc21f2d0f),
   (0x277a8e47, 0xc2052b95, 0xc2052b94),
   (0x2a1bdf74, 0xc1ecddd6, 0xc1ecddd5),
+  (0x3f800000, 0x00000000, 0x00000000),
   (0x4d003f2c, 0x4195bc35, 0x4195bc36),
   (0x500ffb03, 0x41b7ee9a, 0x41b7ee9b),
   (0x58f19e31, 0x420d2bb5, 0x420d2bb6),
@@ -46,8 +48,9 @@ def logfInHard : List (Nat × Nat × Nat) := [
 def LogfInTMD (hard : List (Nat × Nat × Nat)) : Prop :=
   ∀ x : Binary32, Fin32 x → 0 < val x →
     match hard.lookup (ExecFloat.Binary.toNatBits x) with
-    | some (l, h) => Encl (ExecFloat.Binary.ofNatBits l) (ExecFloat.Binary.ofNatBits h) (Real.log (val x))
-    | none => ∀ y : Binary32, Fin32 y → |val y - Real.log (val x)| ≤ logfB (val x) → val y = Real.log (val x)
+    | some (l, h) => Encl (ExecFloat.Binary.ofNatBits l) (ExecFloat.Binary.ofNatBits h) (Real.log (val x)) ∧
+        (l ≠ h → ∀ z : Binary32, Fin32 z → val z ≠ Real.log (val x))
+    | none => ∀ y : Binary32, Fin32 y → logfB (val x) < |val y - Real.log (val x)|
 
 /-- **The axiom**, decided by `tools/tmd_logf.c in`. Its statement is also proved, in the kernel, by
 `Mathri.TMD.logf_in_tmd_proved` (`Mathri.Log.F32.IN.TMDProof`, in the optional target `MathriTMD`). -/

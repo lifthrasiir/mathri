@@ -1,7 +1,7 @@
 /-
 The statement of the axiom `Mathri.TMD.expf_in_tmd`, proved in the kernel (`expf_in_tmd_proved`):
 every finite binary32 `x` with `-150·log 2 < x < 128·log 2` and `|x| ≥ 2^-24` is a hard case of
-`Mathri.TMD.expfInHard`, whose lane lies between the two listed ends (`hard_word`), or lies in a
+`Mathri.TMD.expfInHard`, whose lane lies strictly between the two listed ends (`hard_word`), or lies in a
 region of `Mathri.Exp.F32.IN.Cert`, whose lane has no binary32 within the margin `b(x)`
 (`far_word`). The regions are those of `Mathri.Exp.F32.CR.Cert` from `|x| ≥ 2^-24` up, checked
 against the binary32 points instead of the midpoints.
@@ -12,7 +12,7 @@ target `MathriTMD` builds this module and checks it against the axiom.
 import Mathri.Exp.F32.Lanes
 import Mathri.Exp.F32.IN.Cert
 import Mathri.F32.ScaleIn
-import Mathri.F32.Ends
+import Mathri.F32.EndsX
 import Mathri.F32.Cmp
 import Mathri.Sin.F32.CWFn
 
@@ -22,7 +22,7 @@ open Mathri.F32 Mathri.LaneGeo Mathri.TMD FloatLib.Floats FloatLib.Floats.Format
 
 /-- The claim of `Mathri.TMD.ExpfInTMD` for an input `v` outside the hard cases. -/
 def Far (v : ℝ) : Prop :=
-  ∀ y : Binary32, Fin32 y → |val y - Real.exp v| ≤ expfB v → val y = Real.exp v
+  ∀ y : Binary32, Fin32 y → expfB v < |val y - Real.exp v|
 
 /-- **A lane of a region keeps every binary32 away** from `e^v`. -/
 theorem far_region {R : RegionS} {neg : Bool} {k M0 kp kn : ℕ} (h : Cert.ExpOK R neg k M0 kp kn)
@@ -33,12 +33,13 @@ theorem far_region {R : RegionS} {neg : Bool} {k M0 kp kn : ℕ} (h : Cert.ExpOK
   have hval := lanes_val (R := R) h.E0 hv
   have hb : expfB v = 13 / 2 ^ 55 * Real.exp v := rfl
   have hp := Real.exp_pos v
-  intro y hy hx
+  intro y hy
+  by_contra hx
   exact (RegionS.farVal h.ok (by rw [h.C]) hc (by rwa [h.len]) (by rwa [h.len]) hval
-    (by rw [hb, h.C]; norm_num) (by rw [hb]; linarith only [hp]) hy hx).elim
+    (by rw [hb, h.C]; norm_num) (by rw [hb]; linarith only [hp]) hy (not_lt.1 hx)).elim
 
-/-- **A hard case**, from its lane checked with no margin: `e^x` lies between the binary32 of the
-word `l`, `N·2^U`, and the next one, `(N+1)·2^U`. -/
+/-- **A hard case**, from its lane checked with no margin: `e^x` lies strictly between the binary32
+of the word `l`, `N·2^U`, and the next one, `(N+1)·2^U`, and so is no binary32. -/
 theorem hard_case {R : RegionS} {neg : Bool} {k M0 kp kn : ℕ} (h : Cert.ExpOK R neg k M0 kp kn)
     {J s N E : ℕ} (hh : R.betweenOK J s N E = true) {w l : ℕ}
     (hw : Mathri.Sin.decodes w ((((J : ℚ) + (if neg then -1 else 1) * M0) * 2 ^ k / 2 ^ 48)) = true)
@@ -46,7 +47,9 @@ theorem hard_case {R : RegionS} {neg : Bool} {k M0 kp kn : ℕ} (h : Cert.ExpOK 
     (hlo : Mathri.Sin.decodes l ((N : ℚ) * 2 ^ ((s : ℤ) + E - 150 - 96)) = true)
     (hhi : Mathri.Sin.decodes (l + 1) (((N : ℚ) + 1) * 2 ^ ((s : ℤ) + E - 150 - 96)) = true) :
     Encl (ExecFloat.Binary.ofNatBits l) (ExecFloat.Binary.ofNatBits (l + 1))
-      (Real.exp (val (ExecFloat.Binary.ofNatBits w : Binary32))) := by
+      (Real.exp (val (ExecFloat.Binary.ofNatBits w : Binary32))) ∧
+      (l ≠ l + 1 → ∀ z : Binary32, Fin32 z →
+        val z ≠ Real.exp (val (ExecFloat.Binary.ofNatBits w : Binary32))) := by
   have hc := lanesEnc h.len h.cs h.r h.a
   rw [show (96 : ℕ) = R.C.P by rw [h.C]] at hc
   obtain ⟨-, vx⟩ := Mathri.Sin.of_decodes hw
@@ -55,15 +58,22 @@ theorem hard_case {R : RegionS} {neg : Bool} {k M0 kp kn : ℕ} (h : Cert.ExpOK 
   obtain ⟨b1, b2⟩ := RegionS.between h.ok h.parts hc hh hval
   rw [h.C] at b1 b2
   obtain ⟨fl, vl⟩ := Mathri.Sin.of_decodes hlo
-  obtain ⟨-, vh⟩ := Mathri.Sin.of_decodes hhi
+  obtain ⟨fh, vh⟩ := Mathri.Sin.of_decodes hhi
   have hb : ExecFloat.Binary.toNatBits (ExecFloat.Binary.ofNatBits l : Binary32) = l :=
     bits_lt32 l (by omega)
   have hpos : (0 : ℝ) < val (ExecFloat.Binary.ofNatBits l : Binary32) := by
     rw [vl]; push_cast
     exact mul_pos (by exact_mod_cast hN) (zpow_pos (by norm_num) _)
+  have s1 : val (ExecFloat.Binary.ofNatBits l : Binary32) <
+      Real.exp (val (ExecFloat.Binary.ofNatBits w : Binary32)) := by
+    rw [vl]; push_cast; simpa using b1
+  have s2 : Real.exp (val (ExecFloat.Binary.ofNatBits w : Binary32)) <
+      val (ExecFloat.Binary.ofNatBits (l + 1) : Binary32) := by
+    rw [vh]; push_cast; simpa using b2
   have := encl_next fl hpos (f := Real.exp (val (ExecFloat.Binary.ofNatBits w : Binary32)))
-    (by rw [vl]; push_cast; simpa using b1) (by rw [hb, vh]; push_cast; simpa using b2)
-  rwa [hb] at this
+    s1.le (by rw [hb]; exact s2.le)
+  rw [hb] at this
+  exact ⟨this, fun _ => encl_ne this (.inr ⟨fl, s1⟩) (.inr ⟨fh, s2⟩)⟩
 
 /-- The words `x = (2^23 + F)·2^(k-48)`, `1 ≤ k ≤ 31`. -/
 theorem far_pos {k F : ℕ} (hk1 : 1 ≤ k) (hk : k ≤ 31) (hF : F < 2 ^ 23)
@@ -199,10 +209,11 @@ theorem lookup_mem {hard : List (ℕ × ℕ × ℕ)} {w : ℕ} {y : ℕ × ℕ} 
       exact List.mem_cons_of_mem _ (ih h)
 
 set_option maxRecDepth 100000 in
-/-- The hard cases, each from its lane checked with no margin. -/
+/-- The hard cases, each from its lane checked with no margin, strictly. -/
 theorem hard_word (x : Binary32) {l h : ℕ}
     (hl : expfInHard.lookup (ExecFloat.Binary.toNatBits x) = some (l, h)) :
-    Encl (ExecFloat.Binary.ofNatBits l) (ExecFloat.Binary.ofNatBits h) (Real.exp (val x)) := by
+    Encl (ExecFloat.Binary.ofNatBits l) (ExecFloat.Binary.ofNatBits h) (Real.exp (val x)) ∧
+      (l ≠ h → ∀ z : Binary32, Fin32 z → val z ≠ Real.exp (val x)) := by
   have hm := lookup_mem hl
   have hx : x = ExecFloat.Binary.ofNatBits (ExecFloat.Binary.toNatBits x) :=
     (ExecFloat.Binary.ofNatBits_toNatBits x).symm

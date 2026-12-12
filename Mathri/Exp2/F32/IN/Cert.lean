@@ -82,12 +82,6 @@ structure Exp2OK (R : RegionS) (neg : Bool) (k M0 kp kn : ℕ) : Prop where
   a : exp2OK 96 neg (M0 * 2 ^ k) kp kn R.aLo R.aHi = true
   E0 : R.E0 + kn = 150 + kp
 
-/-- Whether the word `w` is an integer: exponent field `127 + e`, `0 ≤ e ≤ 23`, and its low
-`23 - e` bits clear. -/
-def isInt (w : ℕ) : Bool :=
-  Nat.ble 127 (w / 2 ^ 23 % 256) && Nat.ble (w / 2 ^ 23 % 256) 150 &&
-    w % 2 ^ (150 - w / 2 ^ 23 % 256) == 0
-
 /-- The region of the region of `x = (2^23 + J)·2^(k-48)`, `1 ≤ k = e + 25 ≤ 31`. -/
 def pos : ℕ → RegionS
   | 1 => PosM24.region
@@ -229,11 +223,11 @@ def poskn : ℕ → ℕ
   | _ => 0
 
 /-- The regions of `x = (2^23 + J)·2^(k-48)`: their checks, their blocks, and their excepted lanes, which are
-hard cases or integers. -/
+listed inputs. -/
 theorem pos_spec : ∀ k, 1 ≤ k → k ≤ 31 →
     Exp2OK (pos k) false k (posM0 k) (poskp k) (poskn k) ∧
     (pos k).nb = [0, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128].getD k 0 ∧
-    ∀ p ∈ (pos k).exc, (exp2fInHard.lookup ((k + 102) * 2 ^ 23 + (p.1 * 2 ^ 16 + p.2))).isSome || isInt ((k + 102) * 2 ^ 23 + (p.1 * 2 ^ 16 + p.2))
+    ∀ p ∈ (pos k).exc, (exp2fInHard.lookup ((k + 102) * 2 ^ 23 + (p.1 * 2 ^ 16 + p.2))).isSome
   | 1, _, _ => ⟨⟨PosM24.ok, by decide, rfl, rfl, PosM24.cs_ok, PosM24.r_ok, PosM24.a_ok, rfl⟩, rfl,
       by decide +kernel⟩
   | 2, _, _ => ⟨⟨PosM23.ok, by decide, rfl, rfl, PosM23.cs_ok, PosM23.r_ok, PosM23.a_ok, rfl⟩, rfl,
@@ -444,11 +438,11 @@ def negkn : ℕ → ℕ
   | _ => 1
 
 /-- The regions of `x = (J - M0)·2^(k-48)`: their checks, their blocks, and their excepted lanes, which are
-hard cases or integers. -/
+listed inputs. -/
 theorem neg_spec : ∀ k, 1 ≤ k → k ≤ 32 →
     Exp2OK (neg k) true k (negM0 k) (negkp k) (negkn k) ∧
     (neg k).nb = [0, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 22].getD k 0 ∧
-    ∀ p ∈ (neg k).exc, (exp2fInHard.lookup (2147483648 + (k + 102) * 2 ^ 23 + (negM0 k - 2 ^ 23 - (p.1 * 2 ^ 16 + p.2)))).isSome || isInt (2147483648 + (k + 102) * 2 ^ 23 + (negM0 k - 2 ^ 23 - (p.1 * 2 ^ 16 + p.2)))
+    ∀ p ∈ (neg k).exc, (exp2fInHard.lookup (2147483648 + (k + 102) * 2 ^ 23 + (negM0 k - 2 ^ 23 - (p.1 * 2 ^ 16 + p.2)))).isSome
   | 1, _, _ => ⟨⟨NegM24.ok, by decide, rfl, rfl, NegM24.cs_ok, NegM24.r_ok, NegM24.a_ok, rfl⟩, rfl,
       by decide +kernel⟩
   | 2, _, _ => ⟨⟨NegM23.ok, by decide, rfl, rfl, NegM23.cs_ok, NegM23.r_ok, NegM23.a_ok, rfl⟩, rfl,

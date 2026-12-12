@@ -1,7 +1,7 @@
 /-
-A passing `Mathri.LaneGeo.checkS` of points (`SCfg.pt`) and the punctured axioms of the binary32
+A passing `Mathri.LaneGeo.checkS` of points (`SCfg.pt`) and the strict axioms of the binary32
 interval versions: a checked lane `V` has no binary32 value within its margin (`RegionS.farVal`),
-and an excepted lane checked by `betweenS` lies between two neighbours `N·2^U` and `(N+1)·2^U` of
+and an excepted lane checked by `betweenS` lies strictly between two neighbours `N·2^U` and `(N+1)·2^U` of
 one grid (`RegionS.between`).
 -/
 import Mathri.F32.ScalePt
@@ -10,12 +10,12 @@ namespace Mathri.LaneGeo
 
 open FloatLib.Numerics.Packed
 
-/-- Lane `j` lies between `N·2^s` and `(N+1)·2^s` in lane units, block exponent `E`: with no
-margin, the proof of a hard case of an interval version. -/
+/-- Lane `j` lies strictly between `N·2^s` and `(N+1)·2^s` in lane units, block exponent `E`: with
+no margin, the proof of a hard case of an interval version (strictly, so that it is no binary32). -/
 def betweenS (P L : Nat) (cLo cHi : List Nat) (aLo aHi E0 rLo rHi : Nat) (j s N E : Nat) : Bool :=
   let st := chainS P rLo rHi (j / 2 ^ L) (aLo, aHi, E0)
-  Nat.beq st.2.2 E && Nat.ble (N * pow2 s) (laneLo P cLo st (j % 2 ^ L)) &&
-    Nat.ble (laneHi P cHi st (j % 2 ^ L)) ((N + 1) * pow2 s)
+  Nat.beq st.2.2 E && Nat.blt (N * pow2 s) (laneLo P cLo st (j % 2 ^ L)) &&
+    Nat.blt (laneHi P cHi st (j % 2 ^ L)) ((N + 1) * pow2 s)
 
 /-- `betweenS` of a region. -/
 def RegionS.betweenOK (R : RegionS) (j s N E : Nat) : Bool :=
@@ -28,16 +28,17 @@ namespace Mathri.F32
 open FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange FloatLib.Numerics.Packed
 open Mathri.LaneGeo
 
-/-- **A lane checked by `betweenS`** lies between `N·2^U` and `(N+1)·2^U`, `U = s + E - 150 - P`. -/
+/-- **A lane checked by `betweenS`** lies strictly between `N·2^U` and `(N+1)·2^U`,
+`U = s + E - 150 - P`. -/
 theorem RegionS.between {R : RegionS} (h : R.OK) (hp : R.parts ≠ []) {A ρ : ℝ}
     (hc : ConstEnc R.C.P R.cLo R.cHi R.aLo R.aHi R.rLo R.rHi A ρ) {J s N E : ℕ}
     (hh : R.betweenOK J s N E = true) {V : ℝ} (hV : V = A * ρ ^ J * 2 ^ ((R.E0 : ℤ) - 150)) :
-    (N : ℝ) * 2 ^ ((s : ℤ) + E - 150 - R.C.P) ≤ V ∧
-      V ≤ ((N : ℝ) + 1) * 2 ^ ((s : ℤ) + E - 150 - R.C.P) := by
+    (N : ℝ) * 2 ^ ((s : ℤ) + E - 150 - R.C.P) < V ∧
+      V < ((N : ℝ) + 1) * 2 ^ ((s : ℤ) + E - 150 - R.C.P) := by
   obtain ⟨p, hpm⟩ := List.exists_mem_of_ne_nil _ hp
   obtain ⟨-, hlen⟩ := checkS_facts (h.parts p hpm)
   unfold RegionS.betweenOK betweenS at hh
-  simp only [Bool.and_eq_true, Nat.ble_eq, Nat.beq_eq, pow2_eq] at hh
+  simp only [Bool.and_eq_true, Nat.blt_eq, Nat.beq_eq, pow2_eq] at hh
   obtain ⟨⟨hE, hlo⟩, hhi⟩ := hh
   set L := R.cLo.length
   have hj : J % 2 ^ L < 2 ^ L := Nat.mod_lt _ (Nat.two_pow_pos _)
@@ -49,20 +50,20 @@ theorem RegionS.between {R : RegionS} (h : R.OK) (hp : R.parts ≠ []) {A ρ : �
     rw [show (s : ℤ) + E - 150 - R.C.P = (s : ℤ) + ((E : ℤ) - 150) - R.C.P by ring,
       zpow_sub₀ two_ne_zero, zpow_add₀ two_ne_zero, zpow_natCast, zpow_natCast]
   rw [e]
-  have l1 : ((N * 2 ^ s : ℕ) : ℝ) ≤ 2 ^ R.C.P * (V / 2 ^ ((E : ℤ) - 150)) :=
-    le_trans (by exact_mod_cast hlo) e1
-  have l2 : 2 ^ R.C.P * (V / 2 ^ ((E : ℤ) - 150)) ≤ (((N + 1) * 2 ^ s : ℕ) : ℝ) :=
-    le_trans e2 (by exact_mod_cast hhi)
+  have l1 : ((N * 2 ^ s : ℕ) : ℝ) < 2 ^ R.C.P * (V / 2 ^ ((E : ℤ) - 150)) :=
+    lt_of_lt_of_le (by exact_mod_cast hlo) e1
+  have l2 : 2 ^ R.C.P * (V / 2 ^ ((E : ℤ) - 150)) < (((N + 1) * 2 ^ s : ℕ) : ℝ) :=
+    lt_of_le_of_lt e2 (by exact_mod_cast hhi)
   push_cast at l1 l2
   have eV : 2 ^ R.C.P * (V / 2 ^ ((E : ℤ) - 150)) * 2 ^ ((E : ℤ) - 150) / 2 ^ R.C.P = V := by
     field_simp
   constructor
   · calc (N : ℝ) * (2 ^ s * 2 ^ ((E : ℤ) - 150) / 2 ^ R.C.P)
           = (N * 2 ^ s) * 2 ^ ((E : ℤ) - 150) / 2 ^ R.C.P := by ring
-      _ ≤ 2 ^ R.C.P * (V / 2 ^ ((E : ℤ) - 150)) * 2 ^ ((E : ℤ) - 150) / 2 ^ R.C.P := by gcongr
+      _ < 2 ^ R.C.P * (V / 2 ^ ((E : ℤ) - 150)) * 2 ^ ((E : ℤ) - 150) / 2 ^ R.C.P := by gcongr
       _ = V := eV
   · calc V = 2 ^ R.C.P * (V / 2 ^ ((E : ℤ) - 150)) * 2 ^ ((E : ℤ) - 150) / 2 ^ R.C.P := eV.symm
-      _ ≤ ((N : ℝ) + 1) * 2 ^ s * 2 ^ ((E : ℤ) - 150) / 2 ^ R.C.P := by gcongr
+      _ < ((N : ℝ) + 1) * 2 ^ s * 2 ^ ((E : ℤ) - 150) / 2 ^ R.C.P := by gcongr
       _ = _ := by ring
 
 /-- A positive binary32 value is `n·2^e`, `n < 2^24`, `e ≥ -149`. -/

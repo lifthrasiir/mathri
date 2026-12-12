@@ -9,7 +9,7 @@ The shell of the binary32 interval versions `exp2f_in` and `expf_in` around a bi
     ux listed in `ex`        → the listed ends
     otherwise                → the ends from the kernel value (`Mathri.F32.tailF`)
 
-Near 0 the result lies within the kernel's error bound of 1, which the punctured
+Near 0 the result lies within the kernel's error bound of 1, which the strict
 table-maker's-dilemma axioms exclude (`Mathri.TMD.ExpfInTMD`); it lies strictly between 1 and its
 neighbour on the side of `x`.
 -/
