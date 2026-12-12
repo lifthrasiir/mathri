@@ -1,6 +1,6 @@
-# `mathri_pow_*`, `mathri_powr_*`: binary64 powers
+# `mathri_pow_*`, `mathri_pown_*`, `mathri_powr_*`: binary64 powers
 
-`pow(x, y)` and `powr(x, y)` of C23 (F.10.4.5, F.10.4.7). `mathri_pow_cr` and `mathri_powr_cr` are correctly rounded; `mathri_pow_p0` and `mathri_powr_p0` are within an ulp. There is no binary64 `pown` yet.
+`pow(x, y)`, `pown(x, n)` and `powr(x, y)` of C23 (F.10.4.5–F.10.4.7). `mathri_pow_cr`, `mathri_pown_cr` and `mathri_powr_cr` are correctly rounded; `mathri_pow_p0`, `mathri_pown_p0` and `mathri_powr_p0` are within an ulp. `mathri_pown_cr` may fail for `|n| > 2^53` ([below](#pown)).
 
 ## What is proved
 
@@ -77,18 +77,33 @@ The theorems split as for `atan2_cr`: `powCR_exact` (`Spec.lean`): a run that do
 
 `mathri_powr_cr` runs the shell of `powr_p0` around the same core, which the C shares (`pow_core_cr`, `pow_accurate`). The shell consults the core only on finite `x > 0`, `x ≠ 1`, and finite `y ≠ 0` (`powrGF`, `SpecR.lean`), so `powrCR_exact` and `powrCR_noFail` follow from the core's theorems, with the same axiom.
 
+## `pown`
+
+`n` is a `long long`, which a binary64 holds exactly only for `|n| ≤ 2^53`.
+
+`mathri_pown_p0` (`FnN.lean`, `CoreN.lean`, `Split.lean`) splits `n = nh + nl` exactly: `nh = RN(n)`, `nl = n - nh` as an integer, then converted, `|nl| ≤ 2^10` (`pn_split`). The core takes `p0`'s `th0`, `tl0` on `nh`, then `c = nl·hn`, `th = th0 + c` and `tl = tl0 + ((th0 - th) + c)` (`pnTh`, `pnTl`), which keep `pow`'s bounds (`pn_crude`, `pn_t`), and goes on as `pow`'s core; the overflow test is `th ≥ 1024 + 2^-40` (`w1024q`), since `|tl|` can now reach `2^-41`. The shell (`ShellN.lean`, the format-free part in `Mathri/Pow/ShellN.lean`) gives `n = 0`, NaN, zeros and infinities their Annex F values, and the sign of odd `n` for `x < 0`.
+
+`mathri_pown_cr` (`CR/FnN.lean`, the C function `pown_core_cr`):
+
+* `|n| ≤ 2^53`: `pow`'s core `pow_core_cr` on `(|x|, (double)n)`, exact, so the theorems of `pow` apply (`pcMagW_cr`), with `pow_tmd`;
+* otherwise: `th`, `tl` from the split as in `p0`, then `pow`'s steps from `th`, `tl` on (`pcBody_cr` in `CR/Core.lean`, which takes any `th`, `tl` within `pow`'s bounds), and the cold `pown_accurate(W, n, ax, nh, nl)`, which runs `pow_accurate_word` on `Y = |n|`, `E = 1075` (`+2048` for `n < 0`), so `y = ±Y·2^(E mod 2048 - 1075)` (`paAccYE_spec`).
+
+For `|n| > 2^53` and `x ≠ ±1`, `|log2 |x|| > 2^-53`, so `x^n` is far out of range unless `|x|` is within about `2^11·2^-53` of 1; no search of hard cases covers those pairs, and `pow_tmd` does not reach them (`y` would not be a binary64). Instead of an unbacked axiom, `pown_accurate` fails when the accurate path cannot decide, reporting `(|x|, nh, nl)`, so that `n = nh + nl` exactly. `pownCR_exact` (`CR/SpecN.lean`): a run that does not fail returns `RN(x^n)`, with no axiom; `pownCR_noFail`: no run with `|n| ≤ 2^53` fails, by `pow_tmd`. The family's promise (`PownSpec64CR`, `PownSpec64F` in `Pow/Spec.lean`) states both, and `Family.mayFail` lets the printer accept a program that can fail without a proof that no run fails.
+
 ## Tests and timings
 
-`tests/random_pow64.c` (`-DPOWR` for `powr`) checks a program against MPFR on random and aimed pairs: `x < 0` with integer `y`, `x` near 1 with huge `y`, exact results, subnormal and overflowing results, and special words.
+`tests/random_pow64.c` (`-DPOWR` for `powr`) checks a program against MPFR on random and aimed pairs: `x < 0` with integer `y`, `x` near 1 with huge `y`, exact results, subnormal and overflowing results, and special words. `tests/random_pown64.c` does the same for `pown`, with `n` of 64 random bits, `n` aimed inside the range for `x` near 1 and `|n| > 2^53`, and `n` near `±2^53`.
 
-`mathri_pow_cr` and `mathri_powr_cr` returned `RN(x^y)` bit for bit on each of 10,455,408 pairs (`tools/check_c64.py`), and on the 1,003,594 pairs of CORE-MATH's `pow.wc` with `x`, `-x` and `-y` (`./random_pow64 N pow.wc`), with no run failing; `mathri_pow_p0` and `mathri_powr_p0` stayed within an ulp on the same pairs. All four pass the SPMD, rounding-mode and flag tests.
+`mathri_pow_cr` and `mathri_powr_cr` returned `RN(x^y)` bit for bit on each of 10,455,408 pairs (`tools/check_c64.py`), and on the 1,003,594 pairs of CORE-MATH's `pow.wc` with `x`, `-x` and `-y` (`./random_pow64 N pow.wc`), with no run failing; `mathri_pow_p0` and `mathri_powr_p0` stayed within an ulp on the same pairs. `mathri_pown_cr` returned `RN(x^n)` bit for bit on 14,000,304 pairs of `tests/random_pown64.c` (2,000,000 of them with `|n| > 2^53` and `x^n` inside the range), with no run failing, and `mathri_pown_p0` stayed within an ulp on them. All six pass the SPMD, rounding-mode and flag tests.
 
-Apple M4, `0 < x ≤ π/2`, `|y| ≤ 4`, latency / throughput in ns (`tests/bench_table.c pow`):
+Apple M4, `0 < x ≤ π/2`, `|y| ≤ 4` (for `pown`, the integers `|n| ≤ 4`), latency / throughput in ns (`tests/bench_table.c pow`):
 
 | | scalar | `_x2` | `_x4` | `_x8` |
 |-|-|-|-|-|
 | `mathri_pow_cr` | 35.3 / 14.4 | 48.7 / 15.1 | 71.9 / 14.6 | 104.9 / 12.9 |
 | `mathri_pow_p0` | 30.5 / 9.9 | 41.0 / 10.6 | 53.0 / 9.9 | 69.9 / 8.4 |
+| `mathri_pown_cr` | 27.5 / 12.3 | 44.5 / 13.0 | 70.7 / 13.0 | 91.3 / 10.9 |
+| `mathri_pown_p0` | 23.2 / 8.2 | 39.3 / 8.8 | 49.1 / 8.3 | 60.2 / 6.3 |
 | `mathri_powr_cr` | 35.5 / 12.7 | 47.2 / 13.6 | 68.4 / 13.1 | 98.6 / 11.9 |
 | `mathri_powr_p0` | 30.2 / 8.4 | 39.8 / 9.4 | 55.2 / 9.3 | 63.8 / 7.4 |
 | system `pow` | 20.8 / 7.0 | | | |

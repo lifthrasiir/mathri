@@ -76,6 +76,7 @@ An `_in` name returns an enclosure `[lo, hi]` of the exact result: `lo ≤ f(x) 
 | **[`logf`](docs/logf.md)** | 8.2 / 1.5 | 16.9 / 2.7 | 10.8 / 1.7 | 22.0 / 3.6 | ([`logf_tmd`](Mathri/Log/F32/CR/TMD.lean#L70)) |
 | **[`pow`](docs/pow.md)** | 20.8 / 7.0 | 35.3 / 14.4 | 30.5 / 9.9 |  | [`pow_tmd`](Mathri/Pow/F64/CR/TMD.lean#L50) |
 | **[`powf`](docs/powf.md)** | 17.9 / 2.3 | 31.7 / 8.4 | 30.7 / 7.4 |  | [`powf_tmd`](Mathri/Pow/F32/CR/TMD.lean#L69) |
+| **[`pown`](docs/pow.md)** | — | 27.5 / 12.3 | 23.2 / 8.2 |  | [`pow_tmd`](Mathri/Pow/F64/CR/TMD.lean#L50) (`\|n\| ≤ 2^53`) |
 | **[`powr`](docs/pow.md)** | — | 35.5 / 12.7 | 30.2 / 8.4 |  | [`pow_tmd`](Mathri/Pow/F64/CR/TMD.lean#L50) |
 | **[`pownf`](docs/powf.md)** | — | 20.6 / 5.9 | 19.8 / 5.3 |  | [`powf_tmd`](Mathri/Pow/F32/CR/TMD.lean#L69), [`pownf_tmd`](Mathri/Pow/F32/CR/TMD.lean#L80) |
 | **[`powrf`](docs/powf.md)** | — | 28.6 / 6.0 | 27.8 / 5.4 |  | [`powf_tmd`](Mathri/Pow/F32/CR/TMD.lean#L69) |
@@ -92,7 +93,7 @@ An `_in` name returns an enclosure `[lo, hi]` of the exact result: `lo ≤ f(x) 
 | **[`tanpi`](docs/pi.md)** | 13.1 / 3.8 | 34.5 / 19.6 | 23.4 / 8.1 |  | [`tanpi_tmd`](Mathri/Pi/F64/CR/TMD.lean#L61), [`pix_tmd`](Mathri/Pi/F64/CR/TMD.lean#L70) |
 | **[`tanpif`](docs/pif.md)** | 11.8 / 3.8 | 16.9 / 2.1 | 16.8 / 2.0 | 20.5 / 3.4 | ([`tanpif_tmd`](Mathri/Pi/F32/CR/TMD.lean#L121)) |
 
-Each timing reads <small>latency / throughput</small> on an Apple M4, `|x| ≤ π/2` (`|x| ≤ 1` for `asinf`, `acosf`, `atanhf`, `asin`, `acos` and `atanh`, `1 ≤ x ≤ 1 + π/2` for `acoshf` and `acosh`, `|x|` for the logarithms, `|x|, |y| ≤ 1` for `hypotf`, `hypot`, `atan2f` and `atan2`, `0 < x ≤ π/2`, `|y| ≤ 4` for `pow`, `powr`, `powf` and `powrf` and the integers `|n| ≤ 4` for `pownf`, with the latency chained through the first argument; `pownf`, `powrf` and `powr` have no system libm), measured with `tests/bench_table.c`: latency is ns per call with each input depending on the previous result, throughput ns per element. The system libm's column is the system's function (`__sinpif` and the like for the π functions); the faithfully rounded column is `_p0`. How each family is built and proved, and the timings of every function, SPMD versions and FMA-free programs included, are in its notes, linked from its name.
+Each timing reads <small>latency / throughput</small> on an Apple M4, `|x| ≤ π/2` (`|x| ≤ 1` for `asinf`, `acosf`, `atanhf`, `asin`, `acos` and `atanh`, `1 ≤ x ≤ 1 + π/2` for `acoshf` and `acosh`, `|x|` for the logarithms, `|x|, |y| ≤ 1` for `hypotf`, `hypot`, `atan2f` and `atan2`, `0 < x ≤ π/2`, `|y| ≤ 4` for `pow`, `powr`, `powf` and `powrf` and the integers `|n| ≤ 4` for `pownf` and `pown`, with the latency chained through the first argument; `pownf`, `pown`, `powrf` and `powr` have no system libm), measured with `tests/bench_table.c`: latency is ns per call with each input depending on the previous result, throughput ns per element. The system libm's column is the system's function (`__sinpif` and the like for the π functions); the faithfully rounded column is `_p0`. How each family is built and proved, and the timings of every function, SPMD versions and FMA-free programs included, are in its notes, linked from its name.
 
 The last column lists the axioms that `_cr` needs beyond Lean's standard three (see below); the `_pN` programs need none. An axiom in parentheses is also proved, but by kernel computation too costly for the default build: the default build uses the axiom, and the optional target `MathriTMD` ([`MathriTMD.lean`](MathriTMD.lean)) checks the proof against the axiom's statement and restates the function with the proof in its place, with no axiom beyond Lean's (see Building).
 
@@ -132,7 +133,7 @@ A plain `lake build` starts every ready module at once and can go past that limi
 
 `python tools/buildpar.py --root MathriTMD` builds the optional target `MathriTMD`, the proofs of the axioms in parentheses in the table above (around 10 minutes of kernel time on one core per axiom, at most about 6 GB per module); `lake build` alone never builds it.
 
-The emitter only prints functions whose proofs have been checked. The generated C is plain C99 with no dependencies (not even libm) beyond `fprintf` and `exit`, with which a correctly rounded program that may fail (`mathri_atan2_cr`, `mathri_pow_cr`, `mathri_powr_cr`) reports an input harder to round than its axiom allows. But the proofs rely on IEEE 754 binary32 and binary64 semantics, so the C has to be compiled with:
+The emitter only prints functions whose proofs have been checked. The generated C is plain C99 with no dependencies (not even libm) beyond `fprintf` and `exit`, with which a correctly rounded program that may fail (`mathri_atan2_cr`, `mathri_pow_cr`, `mathri_powr_cr`, and `mathri_pown_cr` for `|n| > 2^53`, where it has no axiom) reports an input harder to round than its proof allows. But the proofs rely on IEEE 754 binary32 and binary64 semantics, so the C has to be compiled with:
 
 * `-ffp-contract=off`, and no `-ffast-math`,
 * `FLT_EVAL_METHOD == 0`.

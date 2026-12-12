@@ -57,5 +57,6 @@ def pown_p0 : CertifiedPown where
       funext fun x => funext fun n => pownIR_eval magN_ok x n
     rw [h]
     exact Mathri.Pow.pown_p0 Log2.F64.Inst.inst Exp2.F64.Inst.inst
+  noFail _ _ := Exp.failsP_of_hasFail _ _ (by decide +kernel) _
 
 end Mathri.Pow.F64.P0.Inst

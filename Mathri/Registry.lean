@@ -383,6 +383,10 @@ def powr : Fam where
   F := Pow.powr
   ladder := [sole Pow.ofPowr Pow.F64.P0.Inst.powr_p0, sole Pow.ofPowrCR Pow.F64.CR.Inst.powr_cr]
 
+def pown : Fam where
+  F := Pow.pown
+  ladder := [sole Pow.ofPown Pow.F64.P0.Inst.pown_p0, sole Pow.ofPownCR Pow.F64.CR.Inst.pown_cr]
+
 def sinh : Fam where
   F := Sinh.sinh
   ladder := [mem Sinh.ofSinh NoFma.forSinhP0 Sinh.F64.Inst.sinh_p0, mem Sinh.ofSinhCR NoFma.forSinhCR Sinh.F64.CR.Inst.sinh_cr]
@@ -415,7 +419,7 @@ def fams : List Fam :=
   [sinf, cosf, tanf, sinpif, cospif, tanpif, exp2f, expf, log2f, logf, hypotf, atanf, asinf, acosf,
    atan2f, sinhf, coshf, tanhf, asinhf, acoshf, atanhf, powf, pownf, powrf,
    sin, cos, tan, sinpi, cospi, tanpi, exp2, exp, log2, log, hypot, atan, asin, acos,
-   atan2, sinh, cosh, tanh, asinh, acosh, atanh, pow, powr]
+   atan2, sinh, cosh, tanh, asinh, acosh, atanh, pow, pown, powr]
 
 /-- An interval version and its program (`mathri_<func>_in`). -/
 structure InFam where

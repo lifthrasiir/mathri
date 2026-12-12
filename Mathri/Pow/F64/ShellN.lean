@@ -125,14 +125,17 @@ theorem pownG_ends : PownEnds64 (pownG mag) := by
 /-! ## The domain -/
 
 open Classical in
-/-- **The shell on finite `x ≠ 0`**, for a property `Q` that holds of `1` and the core's words and
-passes to the negation. -/
-theorem pownG_dom (Q : Binary64 → ℝ → Prop) (hQ1 : Q (ExecFloat.Binary.ofNatBits 0x3ff0000000000000) 1)
+/-- **The shell on finite `x ≠ 0`**, for a property `Q` that holds of `1` and the core's word at
+`(|x|, n)` and passes to the negation. -/
+theorem pownG_dom_at (Q : Binary64 → ℝ → Prop) (hQ1 : Q (ExecFloat.Binary.ofNatBits 0x3ff0000000000000) 1)
     (hQneg : ∀ m r, m.toNat < 2 ^ 63 → Q (ofW64 m) r → Q (ofW64 (m ||| 0x8000000000000000#64)) (-r))
-    {n : BitVec 64}
-    (hmag : n ≠ 0 → ∀ ax, Fin64 (ofW64 ax) → 0 < val (ofW64 ax) →
-        (mag ax n).toNat < 2 ^ 63 ∧ Q (ofW64 (mag ax n)) (val (ofW64 ax) ^ n.toInt))
-    {x : Binary64} (hxf : Fin64 x) (hx0 : val x ≠ 0) : Q (pownG mag x n) (val x ^ n.toInt) := by
+    {n : BitVec 64} {x : Binary64}
+    (hmag : n ≠ 0 → Fin64 (ofW64 (word64 x &&& 0x7fffffffffffffff#64)) →
+        0 < val (ofW64 (word64 x &&& 0x7fffffffffffffff#64)) →
+        (mag (word64 x &&& 0x7fffffffffffffff#64) n).toNat < 2 ^ 63 ∧
+          Q (ofW64 (mag (word64 x &&& 0x7fffffffffffffff#64) n))
+            (val (ofW64 (word64 x &&& 0x7fffffffffffffff#64)) ^ n.toInt))
+    (hxf : Fin64 x) (hx0 : val x ≠ 0) : Q (pownG mag x n) (val x ^ n.toInt) := by
   rw [pownG_eq]
   by_cases hn : n = 0
   · subst hn
@@ -147,7 +150,7 @@ theorem pownG_dom (Q : Binary64 → ℝ → Prop) (hQ1 : Q (ExecFloat.Binary.ofN
   have haf : Fin64 (ofW64 (word64 x &&& 0x7fffffffffffffff#64)) := by rw [hax]; exact abs_fin hxf
   have hav : val (ofW64 (word64 x &&& 0x7fffffffffffffff#64)) = |val x| := by
     rw [hax]; exact val_abs hxf
-  obtain ⟨hm, hQ⟩ := hmag hn _ haf (by rw [hav]; exact abs_pos.2 hx0)
+  obtain ⟨hm, hQ⟩ := hmag hn haf (by rw [hav]; exact abs_pos.2 hx0)
   rw [hav] at hQ
   rw [zpow_sign hx0]
   simp only [pownN, n_ne_dec n hn, hXn, hX0, hXi, decide_false, Bool.false_eq_true, ite_false]
@@ -172,6 +175,17 @@ theorem pownG_dom (Q : Binary64 → ℝ → Prop) (hQ1 : Q (ExecFloat.Binary.ofN
         ite_eq_right_iff.2 (fun h => absurd h.2 ho), one_mul]
       simp only [ho, decide_false, Bool.false_eq_true, ite_false, BitVec.or_zero]
       exact hQ
+
+open Classical in
+/-- **The shell on finite `x ≠ 0`**, for a property `Q` that holds of `1` and the core's words and
+passes to the negation. -/
+theorem pownG_dom (Q : Binary64 → ℝ → Prop) (hQ1 : Q (ExecFloat.Binary.ofNatBits 0x3ff0000000000000) 1)
+    (hQneg : ∀ m r, m.toNat < 2 ^ 63 → Q (ofW64 m) r → Q (ofW64 (m ||| 0x8000000000000000#64)) (-r))
+    {n : BitVec 64}
+    (hmag : n ≠ 0 → ∀ ax, Fin64 (ofW64 ax) → 0 < val (ofW64 ax) →
+        (mag ax n).toNat < 2 ^ 63 ∧ Q (ofW64 (mag ax n)) (val (ofW64 ax) ^ n.toInt))
+    {x : Binary64} (hxf : Fin64 x) (hx0 : val x ≠ 0) : Q (pownG mag x n) (val x ^ n.toInt) :=
+  pownG_dom_at mag Q hQ1 hQneg (fun hn => hmag hn _) hxf hx0
 
 end
 

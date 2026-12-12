@@ -569,6 +569,7 @@ import Mathri.Pow.F64.CR.ExactSound
 import Mathri.Pow.F64.CR.ExactSpec
 import Mathri.Pow.F64.CR.Fast
 import Mathri.Pow.F64.CR.Fn
+import Mathri.Pow.F64.CR.FnN
 import Mathri.Pow.F64.CR.FnEval
 import Mathri.Pow.F64.CR.Inst
 import Mathri.Pow.F64.CR.LinAcc
@@ -582,7 +583,9 @@ import Mathri.Pow.F64.CR.MidReal
 import Mathri.Pow.F64.CR.MidWord
 import Mathri.Pow.F64.CR.NoFail
 import Mathri.Pow.F64.CR.Shell
+import Mathri.Pow.F64.CR.ShellN
 import Mathri.Pow.F64.CR.Spec
+import Mathri.Pow.F64.CR.SpecN
 import Mathri.Pow.F64.CR.SpecR
 import Mathri.Pow.F64.CR.TMD
 import Mathri.Pow.F64.CR.Und

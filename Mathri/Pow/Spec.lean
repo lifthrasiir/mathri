@@ -300,8 +300,22 @@ def PownEnds64 (f : Binary64 → BitVec 64 → Binary64) : Prop :=
 def PownSpec64 (f : Binary64 → BitVec 64 → Binary64) (p : ℤ) : Prop :=
   (∀ x n, F64.Fin64 x → F64.val x ≠ 0 → Close64 (f x n) (F64.val x ^ n.toInt) p) ∧ PownEnds64 f
 
-def PownSpec64CR (f : Binary64 → BitVec 64 → Binary64) : Prop :=
-  (∀ x n, F64.Fin64 x → F64.val x ≠ 0 → RN64 (f x n) (F64.val x ^ n.toInt)) ∧ PownEnds64 f
+/-- No run of a binary64 `pown` with `|n| ≤ 2^53` fails. -/
+def PownNF64 (fails : Binary64 → BitVec 64 → Bool) : Prop :=
+  ∀ x n, |n.toInt| ≤ 2 ^ 53 → fails x n = false
+
+/-- A binary64 `pown` that may fail for `|n| > 2^53`: within `2^p` ulp where a run does not fail. -/
+def PownSpec64F (f : Binary64 → BitVec 64 → Binary64) (fails : Binary64 → BitVec 64 → Bool)
+    (p : ℤ) : Prop :=
+  (∀ x n, F64.Fin64 x → F64.val x ≠ 0 → fails x n = false → Close64 (f x n) (F64.val x ^ n.toInt) p) ∧
+    PownEnds64 f ∧ PownNF64 fails
+
+/-- A correctly rounded binary64 `pown` that may fail for `|n| > 2^53`: correctly rounded where a
+run does not fail. -/
+def PownSpec64CR (f : Binary64 → BitVec 64 → Binary64) (fails : Binary64 → BitVec 64 → Bool) :
+    Prop :=
+  (∀ x n, F64.Fin64 x → F64.val x ≠ 0 → fails x n = false → RN64 (f x n) (F64.val x ^ n.toInt)) ∧
+    PownEnds64 f ∧ PownNF64 fails
 
 /-- A binary64 `pow` with its `PowSpec64`. -/
 structure CertifiedPow where
@@ -327,12 +341,21 @@ structure CertifiedPowr where
   theorem_ : String
   sound : PowrSpec64 fn.run p
 
-/-- A binary64 `pown` with its `PownSpec64`. -/
+/-- A binary64 `pown` with its `PownSpec64`, that never fails. -/
 structure CertifiedPown where
   fn : Mathri.IR.Fn2ND
   p : ℤ
   theorem_ : String
   sound : PownSpec64 fn.run p
+  noFail : ∀ x n, fn.fails x n = false
+
+/-- A correctly rounded binary64 `pown`. It can fail (`Mathri.IR.Exp.fail`), only for
+`|n| > 2^53`, where no search backs a TMD axiom: `sound` says that a run that does not fail is
+correctly rounded (with no axiom), and that no run with `|n| ≤ 2^53` fails (on `pow`'s). -/
+structure CertifiedPownCR where
+  fn : Mathri.IR.Fn2ND
+  theorem_ : String
+  sound : PownSpec64CR fn.run fn.fails
 
 /-- A correctly rounded binary64 `powr`. It can fail (`Mathri.IR.Exp.fail`): `sound` and `noFail`
 rest on a TMD axiom; `exact`, that a run that does not fail is correctly rounded, on none. -/
