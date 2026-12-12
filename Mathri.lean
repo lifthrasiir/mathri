@@ -550,6 +550,7 @@ import Mathri.Pow.F32.ShellR
 import Mathri.Pow.F32.Word
 import Mathri.Pow.F64.Big
 import Mathri.Pow.F64.CR.Acc
+import Mathri.Pow.F64.CR.AccCall
 import Mathri.Pow.F64.CR.AccCheck
 import Mathri.Pow.F64.CR.AccData
 import Mathri.Pow.F64.CR.AccExp
@@ -557,11 +558,17 @@ import Mathri.Pow.F64.CR.AccLog
 import Mathri.Pow.F64.CR.AccOut
 import Mathri.Pow.F64.CR.AccSpec
 import Mathri.Pow.F64.CR.AccT
+import Mathri.Pow.F64.CR.Core
+import Mathri.Pow.F64.CR.Edge
+import Mathri.Pow.F64.CR.Fast
+import Mathri.Pow.F64.CR.Fn
+import Mathri.Pow.F64.CR.FnEval
 import Mathri.Pow.F64.CR.LinAcc
 import Mathri.Pow.F64.CR.LinExp
 import Mathri.Pow.F64.CR.LinLog
 import Mathri.Pow.F64.CR.LinOut
 import Mathri.Pow.F64.CR.LinT
+import Mathri.Pow.F64.CR.Ziv
 import Mathri.Pow.F64.Core
 import Mathri.Pow.F64.Err
 import Mathri.Pow.F64.Fn

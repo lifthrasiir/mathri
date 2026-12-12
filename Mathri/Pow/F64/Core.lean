@@ -102,7 +102,7 @@ theorem pd_main {E : E64Words} {c1 c2 c3 c4 : ℚ} (hE : E64Inst E c1 c2 c3 c4) 
     (fth : Fin64 th) (ftl : Fin64 tl) (hlo : -1075 < val th) (hhi : val th < 1024 + 1 / 2 ^ 41)
     (htl : |val tl| ≤ 3129 / 2 ^ 53) {X : ℝ} (hX : |val th + val tl - X| ≤ 39850 / 2 ^ 69) :
     Close64 (pdScale E th tl) ((2 : ℝ) ^ X) 0 := by
-  obtain ⟨ie, h1, h2, hsc, fth', ffl', hK⟩ := pdKer_spec hE fth hlo (by linarith only [hhi])
+  obtain ⟨ie, h1, h2, hsc, fth', ffl', hK, -⟩ := pdKer_spec hE fth hlo (by linarith only [hhi])
     ftl (htl.trans (by norm_num))
   have hA := pd_comp rfl rfl hK hX
   obtain ⟨hX1, hX2⟩ := abs_le.1 hX

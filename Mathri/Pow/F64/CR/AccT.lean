@@ -16,7 +16,7 @@ namespace Mathri.Pow
 set_option exponentiation.threshold 2000
 set_option maxRecDepth 20000
 
-/-- **The exponent**: `Toff` within `3` units of `(2048 + y·L)·2^256`. -/
+/-- **The exponent**: `Toff` within `3` units of `(2048 + y·L)·2^256`, and `T < 2^267`. -/
 theorem paToff_err {S1 S2 wy : ℕ} {L yv : ℝ} (hbe1 : 953 ≤ wy / 2 ^ 52 % 2048)
     (hbe2 : wy / 2 ^ 52 % 2048 ≤ 1086)
     (hyv : yv = (if wy / 2 ^ 63 % 2 = 1 then -1 else 1) * ((2 ^ 52 + wy % 2 ^ 52 : ℕ) : ℝ) *
@@ -24,7 +24,7 @@ theorem paToff_err {S1 S2 wy : ℕ} {L yv : ℝ} (hbe1 : 953 ≤ wy / 2 ^ 52 % 2
     (hyL : |yv * L| ≤ 1100)
     (hS : (|(S1 : ℝ) - S2 - L * 2 ^ 320| ≤ |L| * 2 ^ 320 / 2 ^ 270 + 1) ∨
       (1 / 512 ≤ |L| ∧ |(S1 : ℝ) - S2 - L * 2 ^ 320| ≤ 2 ^ 43)) :
-    |(paToff S1 S2 wy : ℝ) - (2048 + yv * L) * 2 ^ 256| ≤ 3 := by
+    |(paToff S1 S2 wy : ℝ) - (2048 + yv * L) * 2 ^ 256| ≤ 3 ∧ paTAbs S1 S2 wy < 2 ^ 267 := by
   set be := wy / 2 ^ 52 % 2048 with hbed
   set Y := 2 ^ 52 + wy % 2 ^ 52 with hYd
   set S := if S1 < S2 then S2 - S1 else S1 - S2 with hSd
@@ -101,7 +101,7 @@ theorem paToff_err {S1 S2 wy : ℕ} {L yv : ℝ} (hbe1 : 953 ≤ wy / 2 ^ 52 % 2
       have h1 := mul_le_mul h hy5 (abs_nonneg _) (by norm_num)
       nlinarith only [h1]
   -- the signed value: `Toff = 2048·2^256 + ε·T` and `y·D = ε·|y|·S`
-  have hTle : (T : ℝ) ≤ 2048 * 2 ^ 256 := by
+  have hTle0 : (T : ℝ) ≤ 1102 * 2 ^ 256 := by
     have h1 : |yv| * S / 2 ^ 64 ≤ |yv * L| * 2 ^ 256 + 2 := by
       have e : |yv| * S / 2 ^ 64 = |yv| * |D| / 2 ^ 64 := by rw [hSD]
       have h2 : |D| ≤ |L * 2 ^ 320| + |D - L * 2 ^ 320| := by
@@ -114,7 +114,12 @@ theorem paToff_err {S1 S2 wy : ℕ} {L yv : ℝ} (hbe1 : 953 ≤ wy / 2 ^ 52 % 2
       linarith only [e, h3, e2, hE]
     have h2 : |yv * L| * 2 ^ 256 ≤ 1100 * 2 ^ 256 := mul_le_mul_of_nonneg_right hyL (by positivity)
     linarith only [hT1, h1, h2]
+  have hTle : (T : ℝ) ≤ 2048 * 2 ^ 256 := by linarith only [hTle0]
   have hTle' : T ≤ 2048 * 2 ^ 256 := by exact_mod_cast hTle
+  have hT267 : T < 2 ^ 267 := by
+    have : (T : ℝ) < 2 ^ 267 := by linarith only [hTle0]
+    exact_mod_cast this
+  refine ⟨?_, hT267⟩
   obtain ⟨ε, hε, hTo, hyD⟩ : ∃ ε : ℝ, (ε = 1 ∨ ε = -1) ∧
       (paToff S1 S2 wy : ℝ) = 2048 * 2 ^ 256 + ε * T ∧ yv * D = ε * (|yv| * S) := by
     set A := |yv| with hA

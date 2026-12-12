@@ -133,7 +133,8 @@ theorem pd_words {a b tl C : Binary64} {c1 : ℚ} {T0 : ℝ} (fth : Fin64 a) (ff
     (hfl : |val b| ≤ T0 / 2 ^ 12) (htl : |val tl| ≤ 1 / 2 ^ 40) :
     Fin64 (ExecFloat.Binary.fma (a + b) (tl * C) b) ∧
       |val a + val (ExecFloat.Binary.fma (a + b) (tl * C) b) - T0 * 2 ^ val tl| ≤
-        55 / 2 ^ 69 * (T0 * 2 ^ val tl) := by
+        55 / 2 ^ 69 * (T0 * 2 ^ val tl) ∧
+      |val (ExecFloat.Binary.fma (a + b) (tl * C) b)| ≤ 3 * (T0 * 2 ^ val tl) / 2 ^ 13 := by
   have hL := Mathri.Real.ln2_mem
   have hL1 : 69 / 100 ≤ Real.log 2 := by
     have : (69 / 100 : ℝ) ≤ Mathri.Real.ln2Lo := by unfold Mathri.Real.ln2Lo; norm_num
@@ -175,7 +176,7 @@ theorem pd_words {a b tl C : Binary64} {c1 : ℚ} {T0 : ℝ} (fth : Fin64 a) (ff
     exact mul_le_mul_of_nonneg_left (two_rpow_small htl) (by linarith only [hT1])
   rw [vC] at ec
   have key := pd_real hT1 hT2 hK hfl htl hC hL1 hL2 (weaken_η ec) (weaken_η ek) (weaken_η ef) hE'
-  refine ⟨gf, ?_⟩
+  refine ⟨gf, ?_, ?_⟩
   -- relative to `T0·2^tl ≥ T0·(1 - 2^-39)`
   have hq : T0 * (val tl * Real.log 2) ^ 2 ≤ T0 / 2 ^ 80 := by
     have h2 : (val tl * Real.log 2) ^ 2 ≤ 1 / 2 ^ 80 := by
@@ -193,7 +194,34 @@ theorem pd_words {a b tl C : Binary64} {c1 : ℚ} {T0 : ℝ} (fth : Fin64 a) (ff
   have hfin : 54 / 2 ^ 69 * T0 ≤ 55 / 2 ^ 69 * (T0 * 2 ^ val tl) := by
     have := mul_le_mul_of_nonneg_left hEl (by norm_num : (0 : ℝ) ≤ 55 / 2 ^ 69)
     linarith only [this, hT1]
-  exact key.trans hfin
+  · exact key.trans hfin
+  -- `|f| ≤ |b| + 2^-35 ≤ T0/2^12 + 2^-35`, and `T0·2^tl ≥ T0·(1 - 2^-39)`
+  · have hp1 := pm hka hca
+    have hfb := abs_le_of_sub (weaken_η ef)
+    have h2 := pd_abs_add hp1 hfla
+    have hca' : |val (tl * C)| ≤ 2 / 2 ^ 40 + 1 / 2 ^ 200 := by
+      have hc1 : |(c1 : ℝ)| ≤ 1 := vC ▸ hCa
+      have h3 := pm htl hc1
+      have h4 := abs_le_of_sub (weaken_η ec)
+      linarith only [h3, h4, abs_nonneg (val tl * (c1 : ℝ))]
+    have hp2 := pm hka hca'
+    have hfa : |val (ExecFloat.Binary.fma (a + b) (tl * C) b)| ≤ T0 / 2 ^ 12 + 1 / 2 ^ 34 := by
+      have := abs_add_le (val (a + b) * val (tl * C)) (val b)
+      linarith only [hfb, this, hp2, hfl, hT2, abs_nonneg (val (a + b) * val (tl * C) + val b)]
+    have hlin : |T0 * (val tl * Real.log 2)| ≤ T0 / 2 ^ 40 := by
+      rw [abs_mul, abs_of_pos (by linarith only [hT1] : 0 < T0)]
+      have := mul_le_mul_of_nonneg_left h40 (by linarith only [hT1] : (0 : ℝ) ≤ T0)
+      linarith only [this]
+    have hq : T0 * (val tl * Real.log 2) ^ 2 ≤ T0 / 2 ^ 80 := by
+      have h2 : (val tl * Real.log 2) ^ 2 ≤ 1 / 2 ^ 80 := by
+        rw [← sq_abs]; have := pow_le_pow_left₀ (abs_nonneg _) h40 2; norm_num at this ⊢
+        linarith only [this]
+      have := mul_le_mul_of_nonneg_left h2 (by linarith only [hT1] : (0 : ℝ) ≤ T0)
+      linarith only [this]
+    have e : T0 * (1 + val tl * Real.log 2) = T0 + T0 * (val tl * Real.log 2) := by ring
+    have hEl : T0 * (1 - 1 / 2 ^ 39) ≤ T0 * 2 ^ val tl := by
+      linarith only [(abs_le.1 hlin).1, hq, (abs_le.1 hE').1, e, hT1]
+    linarith only [hfa, hEl, hT1]
 
 /-- **The kernel on `th + tl`** is within `55·2^-69` of `2^(th + tl - ie)`, relatively. -/
 theorem pdKer_spec {W : E64Words} {c1 c2 c3 c4 : ℚ} (hI : E64Inst W c1 c2 c3 c4) {th tl : Binary64}
@@ -203,14 +231,16 @@ theorem pdKer_spec {W : E64Words} {c1 c2 c3 c4 : ℚ} (hI : E64Inst W c1 c2 c3 c
       ((e64Ker W th).2.2 >>> 12) <<< 52 = BitVec.ofInt 64 (ie * 2 ^ 52) ∧
       Fin64 (e64Ker W th).1 ∧ Fin64 (pdFl W th tl) ∧
       |val (e64Ker W th).1 + val (pdFl W th tl) - (2 : ℝ) ^ (val th + val tl - ie)| ≤
-        55 / 2 ^ 69 * (2 : ℝ) ^ (val th + val tl - ie) := by
+        55 / 2 ^ 69 * (2 : ℝ) ^ (val th + val tl - ie) ∧
+      |val (pdFl W th tl)| ≤ 3 * (2 : ℝ) ^ (val th + val tl - ie) / 2 ^ 13 := by
   obtain ⟨ie, h1, h2, hsc, fth, ffl, hK, hfl⟩ := e64Ker_spec hI hth hlo hhi
   obtain ⟨fC, vC, hC⟩ := e64_c1 hI
   obtain ⟨hT1, hT2, -⟩ := e64T (X := val th) (ie := ie) (by linarith only [h1]) (by linarith only [h2])
-  obtain ⟨gf, hf⟩ := pd_words fth ffl htf fC vC hC hT1 (by linarith only [hT2]) hK hfl htl
+  obtain ⟨gf, hf, hfb⟩ := pd_words fth ffl htf fC vC hC hT1 (by linarith only [hT2]) hK hfl htl
   have hE : (2 : ℝ) ^ (val th + val tl - ie) = 2 ^ (val th - ie) * 2 ^ val tl := by
     rw [← Mathri.Real.two_rpow_add]; congr 1; ring
-  refine ⟨ie, h1, h2, hsc, fth, gf, ?_⟩
-  rw [hE]; exact hf
+  refine ⟨ie, h1, h2, hsc, fth, gf, ?_, ?_⟩
+  · rw [hE]; exact hf
+  · rw [hE]; exact hfb
 
 end Mathri.Pow

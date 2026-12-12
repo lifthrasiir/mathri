@@ -55,7 +55,7 @@ theorem paAcc_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
         (val x ^ val y) := by
   set L := Real.logb 2 (val x) with hL
   set yv := val y with hyvd
-  have hT := paToff_err hbe1 hbe2 (val_of_word' hy (by omega)) hyL (paLog_err hI hDL hD hRn hx hpos)
+  have hT := paToff_err hbe1 hbe2 (val_of_word' hy (by omega)) hyL (paLog_err hI hDL hD hRn hx hpos) |>.1
   unfold paAcc at hne ⊢
   rw [← paT] at hT
   set Toff := paT D (l64AccW x) (ExecFloat.Binary.toNatBits y)
