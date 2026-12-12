@@ -56,6 +56,9 @@ def powf : Family IR.Fn2 where
 
 def ofPowf (c : CertifiedPowf) : Impl powf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
+def ofPowfCR (c : CertifiedPowfCR) : Impl powf :=
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.powf_tmd", c.sound, none⟩
+
 /-- The promise of `mathri_powrf_<acc>`. -/
 def powrfPromise (f : IR.Fn2) : Acc → Prop
   | .cr => PowrSpec32CR f.run
@@ -79,6 +82,9 @@ def powrf : Family IR.Fn2 where
    threshold up); zeros, infinities, NaN and x < 0 follow ISO C Annex F (F.10.4.7)."
 
 def ofPowrf (c : CertifiedPowrf) : Impl powrf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
+
+def ofPowrfCR (c : CertifiedPowrfCR) : Impl powrf :=
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.powf_tmd", c.sound, none⟩
 
 def pownfPromise (f : IR.Fn2N) : Acc → Prop
   | .cr => PownSpec32CR f.run

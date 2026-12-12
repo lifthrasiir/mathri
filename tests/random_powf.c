@@ -11,9 +11,10 @@
    The pairs: random words; x a random word and y aimed at a result anywhere in 2^-152 .. 2^130
    (overflow and underflow included); x < 0 with integer y, odd and even; x near 1 with large y;
    small integers to integer powers (exact results); powers of two to half-integer and integer
-   powers (exact, also subnormal); subnormal x; the special words.
+   powers (exact, also subnormal); subnormal x; the special words; and, given a file in the
+   format of CORE-MATH's powf.wc (lines `x,y # k`), its hard pairs, also with -x for integer y.
 
-   cc -O2 -DFN=mathri_powf_p0 -DP=0 random_powf.c mathri.o -lmpfr -lgmp; ./a.out [N] */
+   cc -O2 -DFN=mathri_powf_p0 -DP=0 random_powf.c mathri.o -lmpfr -lgmp; ./a.out [N [powf.wc]] */
 #include <math.h>
 #include <stdint.h>
 #include <mpfr.h>
@@ -166,6 +167,24 @@ int main(int argc, char **argv) {
                                 0x7fc00000, 0xffc00000, 0x7f800001, 0x7fbfffff};
   for (unsigned i = 0; i < sizeof sp / sizeof *sp; i++)
     for (unsigned j = 0; j < sizeof sp / sizeof *sp; j++) check(f32(sp[i]), f32(sp[j]));
+  if (argc > 2) {
+    FILE *f = fopen(argv[2], "r");
+    if (!f) {
+      perror(argv[2]);
+      return 2;
+    }
+    char line[256];
+    long nh = 0;
+    while (fgets(line, sizeof line, f)) {
+      double x, y;
+      if (line[0] == '#' || sscanf(line, "%la,%la", &x, &y) != 2) continue;
+      nh++;
+      check((float)x, (float)y);
+      if (rint(y) == y) check((float)-x, (float)y);
+    }
+    fclose(f);
+    printf("%ld hard pairs\n", nh);
+  }
   printf("%ld tests, %ld bad\n", ntest, nbad);
   return nbad != 0;
 }

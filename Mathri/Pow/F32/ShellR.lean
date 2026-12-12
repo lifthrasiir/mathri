@@ -216,8 +216,8 @@ theorem powrfG_ends : PowrEnds32 (powrfG mag) := by
 /-- **The shell on finite `x > 0` and finite `y`**, for a property `Q` that holds of `1` and the
 core's words. -/
 theorem powrfG_dom (Q : Binary32 → ℝ → Prop) (hQ1 : Q (ExecFloat.Binary.ofNatBits 0x3f800000) 1)
-    (hmag : ∀ ax yd, F32.Fin32 (ofW32 ax) → 0 < F32.val (ofW32 ax) → Fin64 yd →
-      |val yd| ≤ 2 ^ (128 : ℤ) → Q (ofW32 (mag ax yd)) (F32.val (ofW32 ax) ^ val yd))
+    (hmag : ∀ ax (y : Binary32), F32.Fin32 (ofW32 ax) → 0 < F32.val (ofW32 ax) → F32.Fin32 y →
+      F32.val y ≠ 0 → Q (ofW32 (mag ax (extF y))) (F32.val (ofW32 ax) ^ F32.val y))
     {x y : Binary32} (hd : PowrDom32 x y) : Q (powrfG mag x y) (powR (F32.val x) (F32.val y)) := by
   obtain ⟨hxf, hyf, hx0⟩ := hd
   rw [powrfG_eq]
@@ -246,9 +246,8 @@ theorem powrfG_dom (Q : Binary32 → ℝ → Prop) (hQ1 : Q (ExecFloat.Binary.of
   have haf : F32.Fin32 (ofW32 (wordOf x &&& 0x7fffffff#32)) := by rw [hax]; exact F32.abs_fin hxf
   have hav : F32.val (ofW32 (wordOf x &&& 0x7fffffff#32)) = F32.val x := by
     rw [hax, F32.val_abs hxf, abs_of_pos hx0]
-  obtain ⟨hyd, hydv⟩ := ext_spec hyf
-  have := hmag _ (extF y) haf (by rw [hav]; exact hx0) hyd (by rw [hydv]; exact abs_le_128 hyf)
-  rwa [hav, hydv] at this
+  have := hmag _ y haf (by rw [hav]; exact hx0) hyf hy0
+  rwa [hav] at this
 
 end
 

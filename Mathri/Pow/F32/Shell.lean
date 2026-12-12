@@ -407,9 +407,9 @@ open Classical in
 `1` and the core's words, and passes to the negation, `Q` holds of `powf`. -/
 theorem powfG_dom (Q : Binary32 → ℝ → Prop) (hQ1 : Q (ExecFloat.Binary.ofNatBits 0x3f800000) 1)
     (hQneg : ∀ m r, m.toNat < 2 ^ 31 → Q (ofW32 m) r → Q (ofW32 (m ||| 0x80000000#32)) (-r))
-    (hmag : ∀ ax yd, F32.Fin32 (ofW32 ax) → 0 < F32.val (ofW32 ax) → Fin64 yd →
-      |val yd| ≤ 2 ^ (128 : ℤ) →
-        (mag ax yd).toNat < 2 ^ 31 ∧ Q (ofW32 (mag ax yd)) (F32.val (ofW32 ax) ^ val yd))
+    (hmag : ∀ ax (y : Binary32), F32.Fin32 (ofW32 ax) → 0 < F32.val (ofW32 ax) → F32.Fin32 y →
+      F32.val y ≠ 0 →
+        (mag ax (extF y)).toNat < 2 ^ 31 ∧ Q (ofW32 (mag ax (extF y))) (F32.val (ofW32 ax) ^ F32.val y))
     {x y : Binary32} (hd : PowDom32 x y) : Q (powfG mag x y) (powR (F32.val x) (F32.val y)) := by
   obtain ⟨hxf, hyf, hx0, hdom⟩ := hd
   rw [powfG_eq]
@@ -440,10 +440,8 @@ theorem powfG_dom (Q : Binary32 → ℝ → Prop) (hQ1 : Q (ExecFloat.Binary.ofN
   have haf : F32.Fin32 (ofW32 (wordOf x &&& 0x7fffffff#32)) := by rw [hax]; exact F32.abs_fin hxf
   have hav : F32.val (ofW32 (wordOf x &&& 0x7fffffff#32)) = |F32.val x| := by
     rw [hax]; exact F32.val_abs hxf
-  obtain ⟨hyd, hydv⟩ := ext_spec hyf
-  obtain ⟨hm, hQ⟩ := hmag (wordOf x &&& 0x7fffffff#32) (extF y) haf (by rw [hav]; exact abs_pos.2 hx0)
-    hyd (by rw [hydv]; exact abs_le_128 hyf)
-  rw [hav, hydv] at hQ
+  obtain ⟨hm, hQ⟩ := hmag (wordOf x &&& 0x7fffffff#32) y haf (by rw [hav]; exact abs_pos.2 hx0) hyf hy0
+  rw [hav] at hQ
   rw [powR_sign hx0 hdom]
   simp only [powfN, hz', hx1, hXn, hYn, hX0, hXi, hfy, decide_false, decide_true, Bool.false_eq_true,
     ite_false, ite_true]

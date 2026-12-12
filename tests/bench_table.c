@@ -1,7 +1,8 @@
 /* The tables of README.md and docs/: latency (ns per call, each input depending on the previous
  * result) and throughput (ns per element) of every scalar and SPMD function and of the system libm,
  * on |x| <= pi/2 (log2 and log: on |x|; asin, acos and atanh: on |x| <= 1; acosh: on 1 + |x|; hypotf,
- * hypot, atan2f and atan2: on |x|, |y| <= 1, the latency chained through the first argument). Needs every
+ * hypot, atan2f and atan2: on |x|, |y| <= 1, the powers: on 0 < x <= pi/2, |y| <= 4, the latency chained
+ * through the first argument). Needs every
  * vector width: AArch64, or x86 with AVX-512F. With -DMATHRI_NO_FMA it times the FMA-free programs,
  * leaving out the functions that need FMA. An argument times only the functions whose names contain
  * it (e.g. `bench_table hypot`). An interval version (`_in`) stores both ends, its latency chained
@@ -44,8 +45,9 @@ static int skip(const char *name){ return filt && !strstr(name, filt); }
 #define S32(f) S32N(f,#f)
 #define S64(f) S64N(f,#f)
 /* The inputs of a family: 0 |x| <= pi/2, 1 |x| (the logarithms), 2 |x| <= 1 (asin, acos, atanh), 3 |x|,
-   |y| <= 1 (hypotf, hypot, atan2f), 4 1 + |x| (acosh). */
+   |y| <= 1 (hypotf, hypot, atan2f), 4 1 + |x| (acosh), 5 0 < x <= pi/2, |y| <= 4 (the powers). */
 static int cls(const char *func){
+  if(strncmp(func,"pow",3)==0) return 5;
   if(strncmp(func,"hypot",5)==0 || strncmp(func,"atan2",5)==0) return 3;
   if(strncmp(func,"acosh",5)==0) return 4;
   if(strncmp(func,"atanh",5)==0) return 2;
@@ -130,4 +132,8 @@ int main(int argc, char **argv){
   for(int i=0;i<N;i++){ fi[i]=1.0f+0x1.921fb6p0f*fabsf(fi[i]); di[i]=1.0+0x1.921fb54442d18p0*fabs(di[i]); }
   S32(acoshf); S64(acosh);
   impls(4);
+  srand(3); for(int i=0;i<N;i++){ fi[i]=0x1.921fb6p0f*((rand()+1.0f)/((float)RAND_MAX+1.0f)); di[i]=0x1.921fb54442d18p0*((rand()+1.0)/((double)RAND_MAX+1.0));
+    fj[i]=4.0f*(2.0f*rand()/(float)RAND_MAX-1.0f); dj[i]=4.0*(2.0*rand()/(double)RAND_MAX-1.0);}
+  S32N2(powf,"powf"); S64N2(pow,"pow");
+  impls(5);
 }

@@ -167,8 +167,10 @@ theorem powf_p0 {W : Mathri.Log2.L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ}
   refine ⟨fun x y hd => ?_, powfG_ends _⟩
   refine (powfG_dom _ (fun z r => r ≠ 0 ∧ Close32 z r 0) ⟨one_ne_zero, close32_one⟩
     (fun m r hm h => ⟨neg_ne_zero.2 h.1, close32_neg hm h.1 h.2⟩)
-    (fun ax yd h1 h2 h3 h4 => ?_) hd).2
-  obtain ⟨hm, hc⟩ := pwMag_p0 hL hE h1 h2 h3 h4
+    (fun ax y h1 h2 h3 _ => ?_) hd).2
+  obtain ⟨hyd, hydv⟩ := ext_spec h3
+  obtain ⟨hm, hc⟩ := pwMag_p0 hL hE h1 h2 hyd (by rw [hydv]; exact abs_le_128 h3)
+  rw [hydv] at hc
   exact ⟨hm, (Real.rpow_pos_of_pos h2 _).ne', hc⟩
 
 /-! ## `pownf` -/
@@ -239,6 +241,9 @@ theorem powrf_p0 {W : Mathri.Log2.L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ}
     (hE : E2Inst E c1 c2 c3 c4 c5) :
     PowrSpec32 (powrfG (pwMag (Mathri.Log2.l2KerF W) E pwTailP0)) 0 :=
   ⟨fun _ _ hd => powrfG_dom _ (fun z r => Close32 z r 0) close32_one
-    (fun _ _ h1 h2 h3 h4 => (pwMag_p0 hL hE h1 h2 h3 h4).2) hd, powrfG_ends _⟩
+    (fun _ y h1 h2 h3 _ => by
+      obtain ⟨hyd, hydv⟩ := ext_spec h3
+      have := (pwMag_p0 hL hE h1 h2 hyd (by rw [hydv]; exact abs_le_128 h3)).2
+      rwa [hydv] at this) hd, powrfG_ends _⟩
 
 end Mathri.Pow

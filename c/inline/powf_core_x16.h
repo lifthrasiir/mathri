@@ -2,23 +2,7 @@
 #ifndef MATHRI_INLINE_POWF_CORE_X16_H
 #define MATHRI_INLINE_POWF_CORE_X16_H
 #include "../internal.h"
-
-static inline __attribute__((always_inline, unused)) mv_f64x16 mathri_powf_log2_x16(mv_f32x16 p0, mv_u32x16 p1, mv_mx16 act) {
-  static const mv_f64x16 mv_f64x16_k[9] = {MV_K_f64x16(0x1p10), MV_K_f64x16(0x1.71547652b82fep0), MV_K_f64x16(-0x1.71547652b82fep-1), MV_K_f64x16(0x1.ec709dc3a03fdp-2), MV_K_f64x16(-0x1.71547652b82fep-2), MV_K_f64x16(0x1.2776c50ef9bfep-2), MV_K_f64x16(-0x1.ec709dc3a03fdp-3), MV_K_f64x16(0x1.a61762a7aded9p-3), MV_K_f64x16(0x1p0)};
-  const mv_f64x16 *k_f64x16 = mv_f64x16_k;
-  __asm__("" : "+r"(k_f64x16));
-  static const mv_u64x16 mv_u64x16_k[2] = {MV_K_u64x16(UINT64_C(0x4000000000000000)), MV_K_u64x16(UINT64_C(0x19955555555555))};
-  const mv_u64x16 *k_u64x16 = mv_u64x16_k;
-  __asm__("" : "+r"(k_u64x16));
-  (void)p1;
-  (void)act;
-  const mv_u64x16 v0 = mv_bits_f64x16(mv_ext_f32x16(p0));
-  const mv_u64x16 v1 = mv_add_u64x16(v0, k_u64x16[1]);
-  const mv_u64x16 v2 = mv_shr_u64x16(v1, 52);
-  const mv_u64x16 v3 = mv_shr_u64x16(v1, 45);
-  const mv_f64x16 v4 = mv_sub_f64x16(mv_mul_f64x16(mv_ofbits_u64x16(mv_add_u64x16(mv_sub_u64x16(v0, mv_shl_u64x16(v2, 52)), k_u64x16[0])), mv_ofbits_u64x16(mv_gather_u64x16(mathri_tab_7f37d3e7, mv_trunc_u64x16(v3), 127u))), k_f64x16[8]);
-  return mv_add_f64x16(mv_add_f64x16(mv_sub_f64x16(mv_cvtd_u64x16(v2), k_f64x16[0]), mv_ofbits_u64x16(mv_gather_u64x16(mathri_tab_a3766973, mv_trunc_u64x16(v3), 127u))), mv_add_f64x16(mv_mul_f64x16(v4, mv_add_f64x16(k_f64x16[1], mv_mul_f64x16(v4, mv_add_f64x16(k_f64x16[2], mv_mul_f64x16(v4, mv_add_f64x16(k_f64x16[3], mv_mul_f64x16(v4, mv_add_f64x16(k_f64x16[4], mv_mul_f64x16(v4, mv_add_f64x16(k_f64x16[5], mv_mul_f64x16(v4, mv_add_f64x16(k_f64x16[6], mv_mul_f64x16(v4, k_f64x16[7]))))))))))))), mv_ofbits_u64x16(mv_gather_u64x16(mathri_tab_e94b3e09, mv_trunc_u64x16(v3), 127u))));
-}
+#include "../inline/powf_log2_x16.h"
 
 static inline __attribute__((always_inline, unused)) mv_u32x16 mathri_powf_core_x16(mv_u32x16 p0, mv_f64x16 p1, mv_mx16 act) {
   static const mv_f64x16 mv_f64x16_k[8] = {MV_K_f64x16(-0x1.2ep7), MV_K_f64x16(0x1p7), MV_K_f64x16(0x1.62e42fefa39efp-1), MV_K_f64x16(0x1.ebfbdff82c58fp-3), MV_K_f64x16(0x1.c6b08d704a0cp-5), MV_K_f64x16(0x1.3b2ab6fba4e77p-7), MV_K_f64x16(0x1.5d87fe78a6731p-10), MV_K_f64x16(0x1.8p46)};

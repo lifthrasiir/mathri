@@ -213,13 +213,12 @@ def acosf : Fam where
   F := Atan.acosf
   ladder := [sole Atan.ofAcosf Atan.F32.Inst.acosf_p0, sole Atan.ofAcosfCR Atan.F32.Inst.acosf_cr]
 
-/-- `powf`, `pownf` and `powrf`: no correctly rounded program yet, so no public names; the faithful
-programs are work versions. -/
 def powf : Fam where
   F := Pow.powf
-  ladder := []
-  work := [sole Pow.ofPowf Pow.F32.Inst.powf_p0]
+  ladder := [sole Pow.ofPowf Pow.F32.Inst.powf_p0, sole Pow.ofPowfCR Pow.F32.Inst.powf_cr]
 
+/-- `pownf`: no correctly rounded program yet, so no public names; the faithful program is a work
+version. -/
 def pownf : Fam where
   F := Pow.pownf
   ladder := []
@@ -227,8 +226,7 @@ def pownf : Fam where
 
 def powrf : Fam where
   F := Pow.powrf
-  ladder := []
-  work := [sole Pow.ofPowrf Pow.F32.Inst.powrf_p0]
+  ladder := [sole Pow.ofPowrf Pow.F32.Inst.powrf_p0, sole Pow.ofPowrfCR Pow.F32.Inst.powrf_cr]
 
 def atan2f : Fam where
   F := Atan2.atan2f

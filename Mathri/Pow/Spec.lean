@@ -213,12 +213,24 @@ structure CertifiedPowf where
   theorem_ : String
   sound : PowSpec32 fn.run p
 
+/-- A correctly rounded binary32 `pow`. -/
+structure CertifiedPowfCR where
+  fn : Mathri.IR.Fn2
+  theorem_ : String
+  sound : PowSpec32CR fn.run
+
 /-- A binary32 `powr` with its `PowrSpec32`. -/
 structure CertifiedPowrf where
   fn : Mathri.IR.Fn2
   p : ℤ
   theorem_ : String
   sound : PowrSpec32 fn.run p
+
+/-- A correctly rounded binary32 `powr`. -/
+structure CertifiedPowrfCR where
+  fn : Mathri.IR.Fn2
+  theorem_ : String
+  sound : PowrSpec32CR fn.run
 
 /-- A binary32 `pown` with its `PownSpec32`. -/
 structure CertifiedPownf where

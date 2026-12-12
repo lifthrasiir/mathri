@@ -334,6 +334,25 @@ MATHRI_GRID32(MATHRI_DECL32, acoshf)
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, atanhf)
 
+/* powf: for finite binary32 x != 0 and y with x > 0 or y an integer, mathri_powf_pN(x, y) is
+   within 2^N ulp of x^y, or +-inf where a value within 2^N ulp of x^y is beyond the largest finite
+   binary32, and mathri_powf_cr(x, y) is x^y correctly rounded to nearest-even (+-inf from the
+   overflow threshold up); zeros, infinities, NaN and x < 0 with y not an integer follow ISO C
+   Annex F.
+   mathri_powf_cr runs mathri_powf_cr (Lean: Mathri.Pow.F32.Inst.powf_cr (axiom: Mathri.TMD.powf_tmd)),
+   mathri_powf_p0..p22 run mathri_powf_p0 (Lean: Mathri.Pow.F32.Inst.powf_p0).
+   The versions _x4/_x8/_x16 run the same programs lane by lane. */
+MATHRI_GRID32(MATHRI_DECL32_2, powf)
+
+/* powrf: for finite binary32 x > 0 and y, mathri_powrf_pN(x, y) is within 2^N ulp of x^y =
+   e^(y log x), or +inf where a value within 2^N ulp of x^y is beyond the largest finite binary32,
+   and mathri_powrf_cr(x, y) is x^y correctly rounded to nearest-even (+inf from the overflow
+   threshold up); zeros, infinities, NaN and x < 0 follow ISO C Annex F (F.10.4.7).
+   mathri_powrf_cr runs mathri_powrf_cr (Lean: Mathri.Pow.F32.Inst.powrf_cr (axiom: Mathri.TMD.powf_tmd)),
+   mathri_powrf_p0..p22 run mathri_powrf_p0 (Lean: Mathri.Pow.F32.Inst.powrf_p0).
+   The versions _x4/_x8/_x16 run the same programs lane by lane. */
+MATHRI_GRID32(MATHRI_DECL32_2, powrf)
+
 /* sin: for every finite binary64 x, mathri_sin_pN(x) is finite and within 2^N ulp of sin(x), and
    mathri_sin_cr(x) is sin(x) correctly rounded to nearest-even; NaN and infinities give NaN; +-0
    give +-0.
@@ -1114,6 +1133,14 @@ mathri_f32x8 mathri_impl_powf_p0_x8(mathri_f32x8 x, mathri_f32x8 y);
 #ifdef MATHRI_VEC512
 mathri_f32x16 mathri_impl_powf_p0_x16(mathri_f32x16 x, mathri_f32x16 y);
 #endif
+float mathri_impl_powf_cr(float x, float y);
+mathri_f32x4 mathri_impl_powf_cr_x4(mathri_f32x4 x, mathri_f32x4 y);
+#ifdef MATHRI_VEC256
+mathri_f32x8 mathri_impl_powf_cr_x8(mathri_f32x8 x, mathri_f32x8 y);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16 mathri_impl_powf_cr_x16(mathri_f32x16 x, mathri_f32x16 y);
+#endif
 float mathri_impl_pownf_p0(float x, long long n);
 mathri_f32x4 mathri_impl_pownf_p0_x4(mathri_f32x4 x, mathri_i64x4 n);
 #ifdef MATHRI_VEC256
@@ -1129,6 +1156,14 @@ mathri_f32x8 mathri_impl_powrf_p0_x8(mathri_f32x8 x, mathri_f32x8 y);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f32x16 mathri_impl_powrf_p0_x16(mathri_f32x16 x, mathri_f32x16 y);
+#endif
+float mathri_impl_powrf_cr(float x, float y);
+mathri_f32x4 mathri_impl_powrf_cr_x4(mathri_f32x4 x, mathri_f32x4 y);
+#ifdef MATHRI_VEC256
+mathri_f32x8 mathri_impl_powrf_cr_x8(mathri_f32x8 x, mathri_f32x8 y);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16 mathri_impl_powrf_cr_x16(mathri_f32x16 x, mathri_f32x16 y);
 #endif
 double mathri_impl_sin_p26(double x);
 mathri_f64x2 mathri_impl_sin_p26_x2(mathri_f64x2 x);

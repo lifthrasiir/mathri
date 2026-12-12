@@ -240,11 +240,11 @@ def pwMagIR (lg : Exp [.u32, .f32] .f64) (E : E2Words)
       (.let_ (v# 7) (.let_ (v# 7) (.let_ (v# 2) tl)))))))
       (.flag .overflow (.f32 0x7f000000) (.word 0x7f800000#32)))))
 
-/-- The call of the core on `(ax, yd)`. -/
-def pwCallIR (lg : Exp [.u32, .f32] .f64) (E : E2Words)
+/-- The call of the core on `(ax, yd)`, as the C function `name` (one per tail). -/
+def pwCallIR (name : String) (lg : Exp [.u32, .f32] .f64) (E : E2Words)
     (tl : ∀ {Γ' : List Ty}, Exp (PwTailCtx Γ') .u32) {Γ : List Ty} (ax : Exp Γ .u32)
     (yd : Exp Γ .f64) : Exp Γ .u32 :=
-  .call (ps := [.u32, .f64]) "powf_core" .hot (pwMagIR lg E tl) (.tcons ax (.tcons yd .tnil))
+  .call (ps := [.u32, .f64]) name .hot (pwMagIR lg E tl) (.tcons ax (.tcons yd .tnil))
 
 /-- `powf`, in the context `[y, x]` of `Mathri.IR.Fn2` (`x` is the first argument), with the core
 `mag` in a context `[ux, uy, ax, ay, y, x]` taking `(ax, yd)` as `v# 2`, `yd`. -/
@@ -412,11 +412,11 @@ abbrev PwMagOK (mag : ∀ {Γ' : List Ty}, Exp Γ' .u32 → Exp Γ' .f64 → Exp
       magF (ax.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ)
         (yd.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ)
 
-theorem pwCallIR_ok {lg : Exp [.u32, .f32] .f64} {lgF : Binary32 → Binary64}
+theorem pwCallIR_ok (name : String) {lg : Exp [.u32, .f32] .f64} {lgF : Binary32 → Binary64}
     (hlg : PwLogOK lg lgF) (E : E2Words) {tl : ∀ {Γ' : List Ty}, Exp (PwTailCtx Γ') .u32}
     {tF : Binary64 → Binary64 → BitVec 32 → BitVec 32}
     (htl : PwTailOK (fun w => ExecFloat.Binary.ofNatBits w) tl tF) :
-    PwMagOK (fun ax yd => pwCallIR lg E tl ax yd) (pwMag lgF E tF) := by
+    PwMagOK (fun ax yd => pwCallIR name lg E tl ax yd) (pwMag lgF E tF) := by
   intro Γ' ax yd ρ
   unfold pwCallIR
   rw [pwCall_eval, pwMagIR_eval hlg E htl]
