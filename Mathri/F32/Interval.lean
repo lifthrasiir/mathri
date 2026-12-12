@@ -244,14 +244,14 @@ theorem gap {a b : ℝ} (ha : OnGrid a) (hb : OnGrid b) (h0 : 0 < a) (hab : a < 
     _ ≤ ((nb : ℝ) - na) * 2 ^ (E - 23) := mul_le_mul_of_nonneg_right hn1 hp.le
     _ = b - a := by rw [hna, hnb]; ring
 
-/-- **Above `RN(r)`**: when `h` is within `2^-50·h` of `r`, every binary32 above `c = RN(r)` is at
-least `h`. -/
+/-- **Above `RN(r)`**: when `h` is within `2^-50·h` of `r`, every binary32 above `c = RN(r)` is
+above `h`. -/
 theorem rn_above {r h : ℝ} {c : Binary32} (hc : Fin32 c) (hcr : val c = Model.roundAt fmt r)
     (c0 : 0 < val c) (hr : |r - h| ≤ 2 ^ (-50 : ℤ) * h) :
-    ∀ z : Binary32, Fin32 z → val c < val z → h ≤ val z := by
+    ∀ z : Binary32, Fin32 z → val c < val z → h < val z := by
   intro z hz hcz
   by_contra hzh
-  rw [not_le] at hzh
+  rw [not_lt] at hzh
   have hn := round_nearest (onGrid_val hz) r
   rw [← hcr] at hn
   rw [show (2 : ℝ) ^ (-50 : ℤ) = 1 / 2 ^ 50 by norm_num] at hr
@@ -268,14 +268,14 @@ theorem rn_above {r h : ℝ} {c : Binary32} (hc : Fin32 c) (hcr : val c = Model.
   -- `z - c < 2·2^-50·h` against `z - c ≥ 2^-24·c`, `c > h - 2·2^-50·h`
   linarith only [hn'.1, hr'.1, hg, hzh, c0]
 
-/-- **Below `RN(r)`**: when `h` is within `2^-50·h` of `r`, every binary32 below `c = RN(r)` is at
-most `h`. -/
+/-- **Below `RN(r)`**: when `h` is within `2^-50·h` of `r`, every binary32 below `c = RN(r)` is
+below `h`. -/
 theorem rn_below {r h : ℝ} {c : Binary32} (hc : Fin32 c) (hcr : val c = Model.roundAt fmt r)
     (hh0 : 0 < h) (hr : |r - h| ≤ 2 ^ (-50 : ℤ) * h) :
-    ∀ z : Binary32, Fin32 z → val z < val c → val z ≤ h := by
+    ∀ z : Binary32, Fin32 z → val z < val c → val z < h := by
   intro z hz hzc
   by_contra hzh
-  rw [not_le] at hzh
+  rw [not_lt] at hzh
   have hn := round_nearest (onGrid_val hz) r
   rw [← hcr] at hn
   rw [show (2 : ℝ) ^ (-50 : ℤ) = 1 / 2 ^ 50 by norm_num] at hr
@@ -287,7 +287,7 @@ theorem rn_below {r h : ℝ} {c : Binary32} (hc : Fin32 c) (hcr : val c = Model.
     rw [abs_of_nonneg (by linarith only [hzc, h']), abs_of_nonneg (by linarith only [h'])] at hn
     linarith only [hn, hzc]
   have hn' := abs_le.1 (hn.trans_eq (abs_of_neg (by linarith only [hrz])))
-  have hg := gap (onGrid_val hz) (onGrid_val hc) (hh0.trans hzh) hzc
+  have hg := gap (onGrid_val hz) (onGrid_val hc) (hh0.trans_le hzh) hzc
   rw [show (2 : ℝ) ^ (-24 : ℤ) = 1 / 2 ^ 24 by norm_num] at hg
   linarith only [hn'.2, hr'.2, hg, hzh, hh0]
 

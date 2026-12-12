@@ -1,17 +1,17 @@
 /-
 **The enclosure of `hypotf_in`.** The kernel `ikF` returns `[lo, hi]` around `h = √(x² + y²)` with
-no binary32 strictly between (`ik_encl`), and the whole function keeps `HypotSpec32In`
-(`hypotfIn_spec`).
+no binary32 strictly between, and `lo = hi` exactly when `h` is a binary32 (`ik_enclX`); the whole
+function keeps `HypotSpec32In` (`hypotfIn_spec`).
 
 With `r = RN(√RN(x² + y²))` within `2^-50·h` of `h` and `c = RN32(r)`, no binary32 lies strictly
-between `h` and `c` (`Mathri.F32.rn_above`, `rn_below`); the sign of `x² + y² - c²` is that of
+between `h` and `c`, nor at `h` unless it is `c` (`Mathri.F32.rn_above`, `rn_below`); the sign of `x² + y² - c²` is that of
 `RN(sl - d)`, `sl = x² + y² - s` and `d = c² - s` both exact: above `2^-126` as in the slow path
 of `mathri_hypotf_cr` (`e_spec`, `c` within `√s/8` of `√s`), below it because `x² + y²` and `c²`
 are multiples of `2^-298` below `2^-250` (`mm_tiny`).
 -/
 import Mathri.Hypot.F32.IN.Kernel
 import Mathri.Hypot.F32.CR.Spec
-import Mathri.F32.Interval
+import Mathri.F32.EndsX
 
 namespace Mathri.Hypot.F32
 
@@ -155,10 +155,10 @@ def inKer (x y : Binary32) : Binary32 × Binary32 × Unit := ikF (X64 x) (X64 y)
 
 set_option maxHeartbeats 400000 in
 set_option maxRecDepth 8000 in
-/-- **The kernel encloses `h`** on finite inputs not both zero. -/
-theorem ik_encl {x y : Binary32} (hx : F32.Fin32 x) (hy : F32.Fin32 y)
+/-- **The kernel encloses `h` strictly** on finite inputs not both zero. -/
+theorem ik_enclX {x y : Binary32} (hx : F32.Fin32 x) (hy : F32.Fin32 y)
     (h0 : 0 < F32.val x ^ 2 + F32.val y ^ 2) :
-    F32.Encl (inKer x y).1 (inKer x y).2.1 (norm (F32.val x) (F32.val y)) := by
+    F32.EnclX (inKer x y).1 (inKer x y).2.1 (norm (F32.val x) (F32.val y)) := by
   set h := norm (F32.val x) (F32.val y) with hh
   set N := F32.val x ^ 2 + F32.val y ^ 2 with hNd
   have hh0 : 0 < h := Real.sqrt_pos.2 h0
@@ -281,19 +281,25 @@ theorem ik_encl {x y : Binary32} (hx : F32.Fin32 x) (hy : F32.Fin32 y)
       have hhc : h < F32.val c := by
         rw [← abs_of_pos hh0, ← abs_of_pos c0]; exact sq_lt_sq.1 (by rw [hhN]; linarith only [hv0, hv])
       obtain ⟨fp, -, pc, pz⟩ := F32.prev_spec (.inl ⟨fc, c0⟩)
-      have below := F32.rn_below fc hcr hh0 hr50
-      refine ⟨.inr ⟨fp, below _ fp (pc fc)⟩, .inr ⟨fc, hhc.le⟩, fun z hz hlo hhi => ?_⟩
-      rcases hlo with hlo | ⟨-, hlo⟩
-      · exact ninf_ne_of_fin fp hlo
-      rcases hhi with hhi | ⟨-, hhi⟩
-      · exact pinf_ne_of_fin fc hhi
-      exact absurd (pz z hz (.inr hhi)) (not_le.2 hlo)
+      have below := F32.rn_below fc hcr hh0 hr50 _ fp (pc fc)
+      have he : F32.Encl (ExecFloat.Binary.ofNatBits (ExecFloat.Binary.toNatBits c - 1)) c h := by
+        refine ⟨.inr ⟨fp, below.le⟩, .inr ⟨fc, hhc.le⟩, fun z hz hlo hhi => ?_⟩
+        rcases hlo with hlo | ⟨-, hlo⟩
+        · exact ninf_ne_of_fin fp hlo
+        rcases hhi with hhi | ⟨-, hhi⟩
+        · exact pinf_ne_of_fin fc hhi
+        exact absurd (pz z hz (.inr hhi)) (not_le.2 hlo)
+      refine F32.enclX_of he (F32.encl_ne he (.inr ⟨fp, below⟩) (.inr ⟨fc, hhc⟩))
+        (fun _ _ _ => ?_) (fun hn => absurd hn (not_lt.2 hh0.le))
+      rw [F32.signBit_word _ (by omega)]
+      simp only [decide_eq_false_iff_not]
+      omega
     · -- `h = c`: `[c, c]`
       rw [ite_eq_left (st.1.2 hv0)]
       have : h = F32.val c := by
         rw [hh, Mathri.Hypot.norm, ← hNd, show N = F32.val c ^ 2 by linarith only [hv0, hv],
           Real.sqrt_sq c0.le]
-      rw [this]; exact F32.encl_self fc
+      rw [this]; exact F32.enclX_self fc
     · -- `h > c`: `[c, w + 1]`
       rw [ite_eq_right (fun h' => hv0.ne' (st.1.1 h')), ite_eq_left ((st.2 hv0.ne').2 hv0)]
       dsimp only
@@ -302,16 +308,23 @@ theorem ik_encl {x y : Binary32} (hx : F32.Fin32 x) (hy : F32.Fin32 y)
         rw [← abs_of_pos hh0, ← abs_of_pos c0]; exact sq_lt_sq.1 (by rw [hhN]; linarith only [hv0, hv])
       obtain ⟨nx, nz⟩ := F32.next_spec fc c0
       have above := F32.rn_above fc hcr c0 hr50
-      refine ⟨.inr ⟨fc, hch.le⟩, ?_, fun z hz hlo hhi => ?_⟩
-      · rcases nx with nx | ⟨fn, cn⟩
+      have hgt : F32.GtR (ExecFloat.Binary.ofNatBits (ExecFloat.Binary.toNatBits c + 1)) h := by
+        rcases nx with nx | ⟨fn, cn⟩
         · exact .inl nx
         · exact .inr ⟨fn, above _ fn cn⟩
-      · rcases hlo with hlo | ⟨-, hlo⟩
-        · exact ninf_ne_of_fin fc hlo
-        obtain ⟨fn, nle⟩ := nz z hz hlo
-        rcases hhi with hhi | ⟨-, hhi⟩
-        · exact pinf_ne_of_fin fn hhi
-        exact absurd nle (not_le.2 hhi)
+      have he : F32.Encl c (ExecFloat.Binary.ofNatBits (ExecFloat.Binary.toNatBits c + 1)) h := by
+        refine ⟨.inr ⟨fc, hch.le⟩, ?_, fun z hz hlo hhi => ?_⟩
+        · rcases hgt with g | ⟨fn, g⟩
+          · exact .inl g
+          · exact .inr ⟨fn, g.le⟩
+        · rcases hlo with hlo | ⟨-, hlo⟩
+          · exact ninf_ne_of_fin fc hlo
+          obtain ⟨fn, nle⟩ := nz z hz hlo
+          rcases hhi with hhi | ⟨-, hhi⟩
+          · exact pinf_ne_of_fin fn hhi
+          exact absurd nle (not_le.2 hhi)
+      exact F32.enclX_of he (F32.encl_ne he (.inr ⟨fc, hch⟩) hgt) (fun _ _ e => absurd e c0.ne')
+        (fun hn => absurd hn (not_lt.2 hh0.le))
   · -- `c = +∞`: `[largest finite, +∞]`
     have hc : c = F32.pinf := rnd_inf fr hov
     have hW : ¬ (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits c)).toNat < (0x7f800000#32).toNat := by
@@ -325,14 +338,20 @@ theorem ik_encl {x y : Binary32} (hx : F32.Fin32 x) (hy : F32.Fin32 y)
     have hmax : (ExecFloat.Binary.ofNatBits (ExecFloat.Binary.toNatBits c - 1) : Binary32) =
         ExecFloat.Binary.ofNatBits 0x7f7fffff := by rw [hc]; decide
     obtain ⟨-, vmax⟩ := max_word
-    refine ⟨.inr ⟨fp, ?_⟩, .inl hc, fun z hz hlo hhi => ?_⟩
-    · rw [hmax, vmax]
+    have hlt : F32.val (ExecFloat.Binary.ofNatBits (ExecFloat.Binary.toNatBits c - 1) : Binary32) < h := by
+      rw [hmax, vmax]
       have : (16777215 : ℝ) * 2 ^ (104 : ℤ) = 340282346638528859811704183484516925440 := by norm_num
       rw [this]
       linarith only [hr'.2, hov, hh0]
-    · rcases hlo with hlo | ⟨-, hlo⟩
+    have he : F32.Encl (ExecFloat.Binary.ofNatBits (ExecFloat.Binary.toNatBits c - 1)) c h := by
+      refine ⟨.inr ⟨fp, hlt.le⟩, .inl hc, fun z hz hlo hhi => ?_⟩
+      rcases hlo with hlo | ⟨-, hlo⟩
       · exact ninf_ne_of_fin fp hlo
       exact absurd (pz z hz (.inl hc)) (not_le.2 hlo)
+    refine F32.enclX_of he (F32.encl_ne he (.inr ⟨fp, hlt⟩) (.inl hc)) (fun _ _ e => ?_)
+      (fun hn => absurd hn (not_lt.2 hh0.le))
+    rw [hmax, vmax] at e
+    norm_num at e
 
 set_option maxRecDepth 8000 in
 /-- The kernel at two zeros: `[+0, +0]`. -/
@@ -356,7 +375,7 @@ theorem hypotfIn_spec : HypotSpec32In hypotfIn := by
   refine ⟨fun x y hx hy => ?_, ?_, ?_⟩
   · simp only [hypotfIn, (hShellI_ends inKer x y).1, (hShellI_ends inKer x y).2, hShell_fin _ hx hy]
     by_cases h0 : 0 < F32.val x ^ 2 + F32.val y ^ 2
-    · exact ik_encl hx hy h0
+    · exact ik_enclX hx hy h0
     · have hx0 : F32.val x = 0 := by nlinarith only [h0, sq_nonneg (F32.val x), sq_nonneg (F32.val y)]
       have hy0 : F32.val y = 0 := by nlinarith only [h0, sq_nonneg (F32.val x), sq_nonneg (F32.val y)]
       obtain ⟨z1, z2⟩ := zero_ends x y hx hy hx0 hy0
@@ -366,7 +385,7 @@ theorem hypotfIn_spec : HypotSpec32In hypotfIn := by
       have fz : F32.Fin32 (zero32 : Binary32) := by decide
       have vz : F32.val (zero32 : Binary32) = Real.sqrt (0 ^ 2 + 0 ^ 2) := by
         norm_num; simpa using hz
-      rw [← vz]; exact F32.encl_self fz
+      rw [← vz]; exact F32.enclX_self fz
   · have := hShell_ends (kerF := fun x y => (inKer x y).1) fun x y hx hy hx0 hy0 =>
       (zero_ends x y hx hy hx0 hy0).1
     simpa only [hypotfIn, (hShellI_ends inKer _ _).1] using this
