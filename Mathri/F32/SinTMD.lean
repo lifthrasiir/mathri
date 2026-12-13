@@ -6,22 +6,11 @@ of its exponent field, `x = (2^23 + J)·2^(E-150)`, `115 ≤ E ≤ 254`.
 import Mathri.F32.SinCover
 import Mathri.F32.Interval
 import Mathri.F32.Cmp
+import Mathri.F32.Hard
 
 namespace Mathri.F32
 
 open Mathri.LaneGeo FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-
-theorem lookup_mem_hard {hard : List (ℕ × ℕ)} {w y : ℕ} (h : hard.lookup w = some y) :
-    (w, y) ∈ hard := by
-  induction hard with
-  | nil => simp at h
-  | cons p l ih =>
-    obtain ⟨a, b⟩ := p
-    by_cases hw : w = a
-    · subst hw; simp [List.lookup] at h; subst h; simp
-    · have : (w == a) = false := by simpa using hw
-      simp [List.lookup, this] at h
-      exact List.mem_cons_of_mem _ (ih h)
 
 theorem lookup_none_hard {hard : List (ℕ × ℕ)} {w : ℕ} (h : hard.lookup w = none) :
     ∀ p ∈ hard, p.1 ≠ w := by
@@ -92,7 +81,7 @@ theorem tmd_of_regions {cos : Bool} {f : ℝ → ℝ} (hf : ∀ t, f t = fnB cos
   intro x hx h1
   split
   · rename_i y hy
-    have := hH _ (lookup_mem_hard hy)
+    have := hH _ (lookup_mem hy)
     rwa [ExecFloat.Binary.ofNatBits_toNatBits] at this
   · rename_i hy
     have h0 : 0 < val x := lt_of_lt_of_le (by norm_num) h1

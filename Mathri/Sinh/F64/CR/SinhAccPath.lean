@@ -98,7 +98,7 @@ theorem shAccSPath_spec {x : Binary64} (hx : Fin64 x)
   refine ⟨fo, ?_⟩
   rw [show shAccSW w = Mathri.Atan.arcOut (shAccSV w) false from rfl, vo]
   have hs0 : 0 ≤ Real.sinh |val x| := Real.sinh_nonneg_iff.2 (abs_nonneg _)
-  exact round_eq_of_tmd (by positivity) (shCR_tmd hx ha1 (by omega))
+  exact round_eq_of_tmd64 (by positivity) (shCR_tmd hx ha1 (by omega))
     (herr.trans (div_le_div_of_nonneg_left hs0 (by norm_num) (by norm_num)))
 
 set_option maxRecDepth 100000 in

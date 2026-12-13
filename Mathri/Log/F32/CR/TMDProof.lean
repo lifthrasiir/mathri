@@ -8,24 +8,13 @@ The default build keeps the axiom: the certificates take minutes of kernel time.
 target `MathriTMD` builds this module and checks it against the axiom.
 -/
 import Mathri.Log.F32.CR.TMDNear
+import Mathri.F32.Hard
 
 namespace Mathri.Log.F32.CR
 
 open Mathri.F32 Mathri.TMD FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 set_option maxRecDepth 4000
-
-theorem lookup_mem {hard : List (ℕ × ℕ)} {w y : ℕ} (h : hard.lookup w = some y) :
-    (w, y) ∈ hard := by
-  induction hard with
-  | nil => simp at h
-  | cons p l ih =>
-    obtain ⟨a, b⟩ := p
-    by_cases hw : w = a
-    · subst hw; simp [List.lookup] at h; subst h; simp
-    · have : (w == a) = false := by simpa using hw
-      simp [List.lookup, this] at h
-      exact List.mem_cons_of_mem _ (ih h)
 
 /-- The hard cases, each checked directly. -/
 theorem hard_word (x : Binary32) {y : ℕ}

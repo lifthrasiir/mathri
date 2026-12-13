@@ -13,22 +13,11 @@ import Mathri.Sinh.F32.CR.TanhTMDNear
 import Mathri.Sinh.F32.CR.TMD
 import Mathri.F32.Cmp
 import Mathri.Sin.F32.CWFn
+import Mathri.F32.Hard
 
 namespace Mathri.Sinh.F32.CR
 
 open Mathri.F32 Mathri.LaneGeo Mathri.TMD FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-
-theorem lookup_mem {hard : List (ℕ × ℕ)} {w y : ℕ} (h : hard.lookup w = some y) :
-    (w, y) ∈ hard := by
-  induction hard with
-  | nil => simp at h
-  | cons p l ih =>
-    obtain ⟨a, b⟩ := p
-    by_cases hw : w = a
-    · subst hw; simp [List.lookup] at h; subst h; simp
-    · have : (w == a) = false := by simpa using hw
-      simp [List.lookup, this] at h
-      exact List.mem_cons_of_mem _ (ih h)
 
 /-- The blocks of the regions `k = 0 … 19`. -/
 def nbList : List ℕ := List.replicate 19 128 ++ [51]

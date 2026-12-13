@@ -10,6 +10,7 @@ import Mathri.Sin.F64.CR.Acc
 import Mathri.Sin.F64.Core
 import Mathri.Sin.F64.PHR
 import Mathri.Sin.F64.CR.TMD
+import Mathri.F64.Exact
 
 namespace Mathri.Sin
 
@@ -17,17 +18,6 @@ open Mathri.F64 FloatLib.Floats Formats.BinaryInterchange Formats.Flocq
 
 set_option maxRecDepth 20000
 set_option exponentiation.threshold 2000
-
-/-- If `a ± B` round the same way in binary64, so does everything within `B` of `a`. -/
-theorem round_eq_of_tmd64 {a B v : ℝ} (hB : 0 ≤ B)
-    (h : Model.roundAt fmt (a - B) = Model.roundAt fmt (a + B)) (hv : |v - a| ≤ B) :
-    Model.roundAt fmt v = Model.roundAt fmt a := by
-  have h1 := Model.roundAt_mono fmt (show a - B ≤ v by linarith [(abs_le.1 hv).1])
-  have h2 := Model.roundAt_mono fmt (show v ≤ a + B by linarith [(abs_le.1 hv).2])
-  have h3 := Model.roundAt_mono fmt (show a - B ≤ a by linarith)
-  have h4 := Model.roundAt_mono fmt (show a ≤ a + B by linarith)
-  rw [h] at h1 h3
-  linarith
 
 /-- **The accurate path rounds right**: on a finite `x ≥ 2^-26`, `x = m·2^(e-1075)`, rounding the
 accurate value to nearest gives `RN(sin x)`. -/

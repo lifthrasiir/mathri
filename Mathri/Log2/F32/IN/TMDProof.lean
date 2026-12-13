@@ -20,6 +20,7 @@ import Mathri.Log.F32.IN.TMDPoint
 import Mathri.Log2.F32.CR.TMDCell
 import Mathri.F32.EFT
 import Mathri.F32.Interval
+import Mathri.F32.Hard
 
 namespace Mathri.Log2.F32.IN
 
@@ -387,18 +388,6 @@ theorem not_pow2 (x : Binary32) (hl : log2fInHard.lookup (ExecFloat.Binary.toNat
   rw [bits_lt32 _ hw32] at hb
   rw [hb] at hl; rw [hl] at hs
   exact absurd hs (by simp)
-
-theorem lookup_mem {hard : List (ℕ × ℕ × ℕ)} {w : ℕ} {y : ℕ × ℕ} (h : hard.lookup w = some y) :
-    (w, y) ∈ hard := by
-  induction hard with
-  | nil => simp at h
-  | cons p l ih =>
-    obtain ⟨a, b⟩ := p
-    by_cases hw : w = a
-    · subst hw; simp [List.lookup] at h; subst h; simp
-    · have : (w == a) = false := by simpa using hw
-      simp [List.lookup, this] at h
-      exact List.mem_cons_of_mem _ (ih h)
 
 /-- The listed inputs: `log2 x` is the binary32 of both ends. -/
 theorem hard_word (x : Binary32) {l h : ℕ}

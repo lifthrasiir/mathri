@@ -5,16 +5,18 @@ hypothesis `SinfTMD hard`) and the evaluation of the program on the hard cases.
 
 On an input `x` with `|x| ≥ 2^-12` that is not hard, the binary64 result `r` is within
 `(u + G)|sin x| + h ≤ b(|x|)` of `sin x` (`crCore`), and the axiom says all of `sin x ± b` round the
-same way, so `rnd(r) = RN(sin x)` (`round_eq_of_tmd`).
+same way, so `rnd(r) = RN(sin x)` (`round_eq_of_tmd32`).
 -/
 import Mathri.Sin.F32.CR.Fn
 import Mathri.Sin.F32.Fn
 import Mathri.Sin.Spec
 import Mathri.Sin.F32.CR.TMD
+import Mathri.F32.Hard
 
 namespace Mathri.Sin
 
 open Mathri.IR Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.F32 (lookup_mem round_eq_of_tmd32)
 open Mathri.F32 (word_abs_toNat)
 
 /-- The checks on the words of an instance. -/
@@ -41,34 +43,12 @@ def crHardOK (W : CRWords) (hard : List (ℕ × ℕ)) : Bool :=
 
 /-! ## Helpers -/
 
-/-- If `a ± B` round the same way, so does everything within `B` of `a`. -/
-theorem round_eq_of_tmd {a B v : ℝ} (hB : 0 ≤ B)
-    (h : Model.roundAt F32.fmt (a - B) = Model.roundAt F32.fmt (a + B)) (hv : |v - a| ≤ B) :
-    Model.roundAt F32.fmt v = Model.roundAt F32.fmt a := by
-  have h1 := Model.roundAt_mono F32.fmt (show a - B ≤ v by linarith [(abs_le.1 hv).1])
-  have h2 := Model.roundAt_mono F32.fmt (show v ≤ a + B by linarith [(abs_le.1 hv).2])
-  have h3 := Model.roundAt_mono F32.fmt (show a - B ≤ a by linarith)
-  have h4 := Model.roundAt_mono F32.fmt (show a ≤ a + B by linarith)
-  rw [h] at h1 h3
-  linarith
-
 /-- The axiom's conclusion at `-a`. -/
 theorem tmd_neg {a B : ℝ}
     (h : Model.roundAt F32.fmt (a - B) = Model.roundAt F32.fmt (a + B)) :
     Model.roundAt F32.fmt (-a - B) = Model.roundAt F32.fmt (-a + B) := by
   rw [show -a - B = -(a + B) by ring, show -a + B = -(a - B) by ring,
     Model.roundAt_neg_nearest, Model.roundAt_neg_nearest, h]
-
-theorem lookup_mem {hard : List (ℕ × ℕ)} {w y : ℕ} (h : hard.lookup w = some y) : (w, y) ∈ hard := by
-  induction hard with
-  | nil => simp at h
-  | cons p l ih =>
-    obtain ⟨a, b⟩ := p
-    by_cases hw : w = a
-    · subst hw; simp [List.lookup] at h; subst h; simp
-    · have : (w == a) = false := by simpa using hw
-      simp [List.lookup, this] at h
-      exact List.mem_cons_of_mem _ (ih h)
 
 theorem crExF_skip (l : List (BitVec 32 × BitVec 32)) (ux ax : BitVec 32) (d : Binary32)
     (h : ∀ p ∈ l, p.1 ≠ ax) : crExF l ux ax d = d := by
@@ -187,7 +167,7 @@ theorem crRnd_spec {r : Binary64} (hr : Fin64 r) {a B : ℝ} (ha : |a| ≤ 1) (h
         _ ≤ 2 ^ (127 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
     linarith
   obtain ⟨f, v⟩ := rnd_spec hr hr2
-  exact ⟨f, v.trans (round_eq_of_tmd hB0 htmd h)⟩
+  exact ⟨f, v.trans (round_eq_of_tmd32 hB0 htmd h)⟩
 
 theorem sinfB_nonneg {x : ℝ} (hx : 0 ≤ x) : 0 ≤ Mathri.TMD.sinfB x := by
   unfold Mathri.TMD.sinfB; split_ifs <;> positivity

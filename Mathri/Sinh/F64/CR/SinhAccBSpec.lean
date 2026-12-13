@@ -4,7 +4,7 @@
 `shAccBW D Y⁺ Y⁻` is that of `RN(s)`, `s = 2^X/2 - 2^-X/2` (`sinh a` for `X = a/log 2`), when
 `s ± 2^-118·s` round the same way.
 
-`D·c⁺/2` lies within `2^-118·s` of `s` (`shBD_real`), so it rounds as `s` (`round_eq_of_tmd`).
+`D·c⁺/2` lies within `2^-118·s` of `s` (`shBD_real`), so it rounds as `s` (`round_eq_of_tmd64`).
 `atan`'s output gives `RN(D/2^129)` with `D/2^129 ≥ 2^-5`, and adding `ie⁺` to the exponent field
 scales it to `RN(D·c⁺/2)` (`shCR_scaleRN`), below the largest finite value since `s < 2^1024·(1 -
 2^-47)`.
@@ -85,6 +85,6 @@ theorem shAccB_spec {D : A64Data} (hD : A64DataOK D = true) {Yp Yn : ℕ} {X : �
   have hw : shAccBW D Yp Yn = (Mathri.Atan.arcOut (Dv * 2 ^ 61) false + (ip - 2048) * 2 ^ 52) % 2 ^ 64 :=
     rfl
   rw [hw]
-  exact ⟨fr, by rw [vr]; exact round_eq_of_tmd (by positivity) htmd herr⟩
+  exact ⟨fr, by rw [vr]; exact round_eq_of_tmd64 (by positivity) htmd herr⟩
 
 end Mathri.Sinh

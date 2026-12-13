@@ -19,6 +19,7 @@ import Mathri.Sinh.F32.IN.Spec
 namespace Mathri.Asinh
 
 open Mathri.IR Mathri.F64 Mathri.Exp2 Mathri.Log2 Mathri.Sin Mathri.Tan FloatLib.Floats
+open Mathri.F32 (lookup_mem)
 open Mathri.F32 (ax_toNat fin_ax nan_ax word32_toNat wordOf wordOf_toNat)
 open FloatLib.Floats.Formats.BinaryInterchange
 open Mathri.Atan (signedKerF signedKer_close dom_ax acosInHardOK val_one_iff)
@@ -281,7 +282,7 @@ theorem acoshIn_enclX {ker : BitVec 32 → Binary64}
     obtain ⟨l, h⟩ := y
     rw [hl] at hT
     obtain ⟨hE, hN⟩ := hT
-    have hmem := lookup_mem3 hl
+    have hmem := lookup_mem hl
     have hm := List.all_eq_true.1 hhard _ hmem
     simp only [Bool.and_eq_true, bne_iff_ne, ne_eq, ExecFloat.Binary.ofNatBits_toNatBits] at hm
     obtain ⟨⟨he, n1⟩, n2⟩ := hm

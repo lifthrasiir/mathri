@@ -17,6 +17,7 @@ import Mathri.Log.F32.IN.TMDPoint
 import Mathri.Log.F32.Lanes
 import Mathri.Log.F32.CR.TMDMid
 import Mathri.F32.EndsX
+import Mathri.F32.Hard
 
 namespace Mathri.Log.F32.IN
 
@@ -317,18 +318,6 @@ theorem hard_encl {c : ℕ × Bool × ℕ × ℕ} (h : hardPtOK c = true) {l u :
       rw [vA] at h2
       rw [abs_of_neg (by linarith only [this, h2])]; linarith only [h1]
 
-theorem lookup_mem {hard : List (ℕ × ℕ × ℕ)} {w : ℕ} {y : ℕ × ℕ} (h : hard.lookup w = some y) :
-    (w, y) ∈ hard := by
-  induction hard with
-  | nil => simp at h
-  | cons p l ih =>
-    obtain ⟨a, b⟩ := p
-    by_cases hw : w = a
-    · subst hw; simp [List.lookup] at h; subst h; simp
-    · have : (w == a) = false := by simpa using hw
-      simp [List.lookup, this] at h
-      exact List.mem_cons_of_mem _ (ih h)
-
 /-- The exact entry: `1`, with `+0` as both ends. -/
 theorem one_word : logfInHard.lookup 0x3f800000 = some (0, 0) ∧
     Mathri.F32.decodes 0x3f800000 1 = true ∧ Mathri.F32.decodes 0 0 = true := by
@@ -404,12 +393,12 @@ theorem logf_in_tmd_proved : LogfInTMD logfInHard := by
   intro x hx hpos
   split
   · rename_i l u hl
-    have hm := List.all_eq_true.1 Mathri.Log.F32.IN.Cert.hard_cover _ (Mathri.Log.F32.IN.lookup_mem hl)
+    have hm := List.all_eq_true.1 Mathri.Log.F32.IN.Cert.hard_cover _ (Mathri.F32.lookup_mem hl)
     simp only [Bool.or_eq_true, beq_iff_eq] at hm
     rcases hm with hlu | hm
     · -- the exact entry, `x = 1`
       subst hlu
-      have he := List.all_eq_true.1 Mathri.Log.F32.IN.exact_ok _ (Mathri.Log.F32.IN.lookup_mem hl)
+      have he := List.all_eq_true.1 Mathri.Log.F32.IN.exact_ok _ (Mathri.F32.lookup_mem hl)
       simp only [bne_self_eq_false, Bool.false_or, Bool.and_eq_true, beq_iff_eq] at he
       obtain ⟨hw, rfl⟩ := he
       obtain ⟨-, v1⟩ := Mathri.F32.of_decodes Mathri.Log.F32.IN.one_word.2.1

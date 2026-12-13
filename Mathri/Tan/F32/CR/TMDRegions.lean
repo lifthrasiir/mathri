@@ -111,7 +111,7 @@ theorem tanf_of_regions {hard : List (ℕ × ℕ)}
   intro x hx h1
   split
   · rename_i y hy
-    have := hH _ (lookup_mem_hard hy)
+    have := hH _ (lookup_mem hy)
     rwa [ExecFloat.Binary.ofNatBits_toNatBits] at this
   · rename_i hy
     have h0 : 0 < val x := lt_of_lt_of_le (by norm_num) h1

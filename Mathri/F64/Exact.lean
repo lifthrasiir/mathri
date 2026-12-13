@@ -106,4 +106,15 @@ theorem le_2_1023 {v : ℝ} (h : |v| ≤ 4) : |v| ≤ 2 ^ (1023 : ℤ) :=
   h.trans (le_of_eq_of_le (by norm_num : (4 : ℝ) = 2 ^ (2 : ℤ))
     (zpow_le_zpow_right₀ (by norm_num) (by norm_num)))
 
+/-- **A value near `a` rounds as `a`** when `a ± B` round alike. -/
+theorem round_eq_of_tmd64 {a B v : ℝ} (hB : 0 ≤ B)
+    (h : Model.roundAt fmt (a - B) = Model.roundAt fmt (a + B)) (hv : |v - a| ≤ B) :
+    Model.roundAt fmt v = Model.roundAt fmt a := by
+  have h1 := Model.roundAt_mono fmt (show a - B ≤ v by linarith only [(abs_le.1 hv).1])
+  have h2 := Model.roundAt_mono fmt (show v ≤ a + B by linarith only [(abs_le.1 hv).2])
+  have h3 := Model.roundAt_mono fmt (show a - B ≤ a by linarith only [hB])
+  have h4 := Model.roundAt_mono fmt (show a ≤ a + B by linarith only [hB])
+  rw [h] at h1 h3
+  linarith only [h1, h2, h3, h4]
+
 end Mathri.F64

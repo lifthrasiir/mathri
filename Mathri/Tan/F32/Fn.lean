@@ -17,6 +17,7 @@ namespace Mathri.Tan
 set_option exponentiation.threshold 2000
 
 open Mathri.IR Mathri.Sin Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.F32 (lookup_mem round_eq_of_tmd32)
 open Mathri.F32 (word_abs_toNat)
 
 /-! ## The Lean model -/
@@ -241,7 +242,7 @@ theorem tfMain_cr {P : CRTab} {W : CRWords} (hI : CRInst P W) (x : Binary32)
       exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
     nlinarith [abs_nonneg (Real.tan (F32.val x))]
   obtain ⟨f', v⟩ := rnd_spec fq hr2
-  exact ⟨f', v.trans (round_eq_of_tmd hB0 h1 (by rw [eB]; exact eq))⟩
+  exact ⟨f', v.trans (round_eq_of_tmd32 hB0 h1 (by rw [eB]; exact eq))⟩
 
 /-! ## The whole function -/
 

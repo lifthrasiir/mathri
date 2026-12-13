@@ -17,6 +17,7 @@ import Mathri.Exp2.F32.IN.Spec
 namespace Mathri.Log2
 
 open Mathri.IR Mathri.F64 Mathri.Exp2 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.F32 (lookup_mem)
 open Mathri.F32 (word32_toNat inf32 ninf32)
 
 set_option maxRecDepth 8000
@@ -103,7 +104,7 @@ theorem l2InShell_enclX {ker : Binary32 → Binary64}
   | some y =>
     obtain ⟨l, h⟩ := y
     simp only [hl] at hT
-    have hm := List.all_eq_true.1 hhard _ (lookup_mem3 hl)
+    have hm := List.all_eq_true.1 hhard _ (lookup_mem hl)
     simp only [Bool.and_eq_true, beq_iff_eq, ExecFloat.Binary.ofNatBits_toNatBits] at hm
     obtain ⟨e1, e2⟩ := hm
     rw [← e1, ← e2, ExecFloat.Binary.ofNatBits_toNatBits, ExecFloat.Binary.ofNatBits_toNatBits] at hT

@@ -13,6 +13,7 @@ import Mathri.Asinh.F32.CR.TMDNear
 import Mathri.Asinh.F32.CR.TMDSmall
 import Mathri.Asinh.F32.CR.AtanhTMDNear
 import Mathri.F32.Cmp
+import Mathri.F32.Hard
 
 namespace Mathri.Asinh.F32.CR
 
@@ -20,18 +21,6 @@ open Mathri.F32 Mathri.TMD FloatLib.Floats FloatLib.Floats.Formats.BinaryInterch
 open Mathri.Sinh.F32.CR (hyp hyp_taylor)
 
 set_option maxRecDepth 4000
-
-theorem lookup_mem {hard : List (ℕ × ℕ)} {w y : ℕ} (h : hard.lookup w = some y) :
-    (w, y) ∈ hard := by
-  induction hard with
-  | nil => simp at h
-  | cons p l ih =>
-    obtain ⟨a, b⟩ := p
-    by_cases hw : w = a
-    · subst hw; simp [List.lookup] at h; subst h; simp
-    · have : (w == a) = false := by simpa using hw
-      simp [List.lookup, this] at h
-      exact List.mem_cons_of_mem _ (ih h)
 
 def asinhFam : Family false :=
   ⟨Cert.asinh, Cert.asinhkp, Cert.asinhkn, Cert.asinhK, 0, Cells.asinhListed, Cert.asinh_spec,

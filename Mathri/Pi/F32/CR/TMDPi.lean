@@ -20,25 +20,13 @@ target `MathriTMD` builds this module and checks it against the axioms.
 import Mathri.Pi.F32.CR.TMDPiCore
 import Mathri.Pi.F32.CR.TMDPiCell
 import Mathri.Log.F32.CR.TMDMid
+import Mathri.F32.Hard
 
 namespace Mathri.Pi.F32.CR
 
 open _root_.Real Mathri.F32 Mathri.TMD FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 /-! ## The hard cases -/
-
-theorem lookup_mem {hard : List (ℕ × ℕ)} {w y : ℕ} (h : hard.lookup w = some y) :
-    (w, y) ∈ hard := by
-  induction hard with
-  | nil => simp at h
-  | cons p l ih =>
-    obtain ⟨a, b⟩ := p
-    by_cases hw : w = a
-    · subst hw; simp only [List.lookup, beq_self_eq_true, Option.some.injEq] at h
-      subst h; exact List.mem_cons_self
-    · have : (w == a) = false := by simpa using hw
-      simp only [List.lookup, this] at h
-      exact List.mem_cons_of_mem _ (ih h)
 
 /-- The hard cases, each checked directly. -/
 theorem hard_word {fn : PiFn} (hfn : fn = .sin ∨ fn = .cos) {hard : List (ℕ × ℕ)}

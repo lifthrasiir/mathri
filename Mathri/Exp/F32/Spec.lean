@@ -20,6 +20,7 @@ set_option exponentiation.threshold 2000
 
 open Mathri.IR Mathri.Sin Mathri.F64 Mathri.Exp2 FloatLib.Floats
   FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.F32 (lookup_mem round_eq_of_tmd32)
 open Mathri.F32 (word32_toNat zero32)
 
 /-! ## The ends of the range -/
@@ -258,7 +259,7 @@ theorem efFn_cr {E : EfWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il : ℚ}
     · obtain ⟨f', v', hb⟩ := efMain hI hx hlo (ef_hi hx h1)
       have hB0 : 0 ≤ Mathri.TMD.expfB (F32.val x) := by
         unfold Mathri.TMD.expfB; have := Real.exp_pos (F32.val x); positivity
-      exact ⟨f', v'.trans (round_eq_of_tmd hB0 h hb)⟩
+      exact ⟨f', v'.trans (round_eq_of_tmd32 hB0 h hb)⟩
     · intro p hp he
       have := List.all_eq_true.1 hex p hp
       rw [he, word32_toNat, hl] at this

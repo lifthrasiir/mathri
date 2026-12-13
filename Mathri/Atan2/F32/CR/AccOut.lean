@@ -10,6 +10,7 @@ below `2^191` and `N = V·2^33`, `k = 223` above, so that `N < 2^225` as the wor
 -/
 import Mathri.Atan.F64.CR.AccOut
 import Mathri.F32.Bits
+import Mathri.F32.Hard
 
 set_option maxRecDepth 20000
 set_option exponentiation.threshold 2000
@@ -135,17 +136,6 @@ theorem arcOut32_lt {V : ℕ} (hlo : 2 ^ 130 ≤ V) (hhi : V < 2 ^ 192) (s : Boo
   · have h1 : V < 2 ^ 191 := by unfold aF at h; omega
     exact c32Bits_lt le_rfl (le_trans (by norm_num) (Nat.mul_le_mul_right (2 ^ 34) hlo))
       (lt_of_lt_of_le (Nat.mul_lt_mul_of_pos_right h1 (by norm_num)) (by norm_num)) (by norm_num) s
-
-/-- If `a ± B` round the same way, so does everything within `B` of `a`. -/
-theorem round_eq_of_tmd32 {a B v : ℝ} (hB : 0 ≤ B)
-    (h : Model.roundAt fmt (a - B) = Model.roundAt fmt (a + B)) (hv : |v - a| ≤ B) :
-    Model.roundAt fmt v = Model.roundAt fmt a := by
-  have h1 := Model.roundAt_mono fmt (show a - B ≤ v by linarith only [(abs_le.1 hv).1])
-  have h2 := Model.roundAt_mono fmt (show v ≤ a + B by linarith only [(abs_le.1 hv).2])
-  have h3 := Model.roundAt_mono fmt (show a - B ≤ a by linarith only [hB])
-  have h4 := Model.roundAt_mono fmt (show a ≤ a + B by linarith only [hB])
-  rw [h] at h1 h3
-  linarith only [h1, h2, h3, h4]
 
 /-- **The output rounds right**: if `V` is within `2^-130·f·F` of `f·F`, `2^-50 ≤ f ≤ 3.9`, and
 `g = ±f` satisfies the table-maker's-dilemma bound `2^-k`, `k ≤ 130`, then `arcOut32 V s` is the

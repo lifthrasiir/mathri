@@ -23,6 +23,7 @@ import Mathri.IR.ExHashNodup
 namespace Mathri.Sin
 
 open Mathri.IR Mathri.F64 Mathri.Exp2 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.F32 (lookup_mem)
 open Mathri.F32 (word32_toNat)
 
 set_option maxRecDepth 8000
@@ -237,7 +238,7 @@ theorem trigTail_enclX {odd : Bool} {S : Binary32 → Ends32} {ex : List (BitVec
     obtain ⟨l, h⟩ := y
     simp only [hl] at hT
     obtain ⟨hE, hN⟩ := hT
-    have hmem := lookup_mem3 hl
+    have hmem := lookup_mem hl
     rcases abs_or_neg x with ⟨-, hxx⟩ | ⟨-, hxw, hxn⟩
     · obtain ⟨e, w1, n1, w2, n2⟩ := hrun _ (List.mem_append_left _ hmem)
         (by rw [ExecFloat.Binary.ofNatBits_toNatBits, hxa, hxx])

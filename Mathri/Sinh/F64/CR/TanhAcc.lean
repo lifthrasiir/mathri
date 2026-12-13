@@ -121,7 +121,7 @@ theorem thCR_out {V : ℕ} {T : ℝ} (hT0 : 1 / 2 ^ 28 ≤ T) (hT1 : T ≤ 1)
   obtain ⟨hfin, hval⟩ := Mathri.Atan.arcOut_spec hlo hhi false
   refine ⟨hfin, ?_, hlo, hhi⟩
   rw [hval]; simp only [Bool.false_eq_true, ite_false, one_mul]
-  refine Mathri.Sin.round_eq_of_tmd64 (by positivity) hR ?_
+  refine Mathri.F64.round_eq_of_tmd64 (by positivity) hR ?_
   have e : (V : ℝ) / 2 ^ 190 - T = ((V : ℝ) - T * 2 ^ 190) / 2 ^ 190 := by field_simp
   rw [e, abs_div, abs_of_pos (by positivity : (0 : ℝ) < 2 ^ 190), div_le_iff₀ (by positivity)]
   have : T * 2 ^ 190 / 2 ^ 119 ≤ T / 2 ^ 118 * 2 ^ 190 := by

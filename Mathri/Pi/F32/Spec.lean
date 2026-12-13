@@ -10,6 +10,7 @@ namespace Mathri.Pi
 set_option exponentiation.threshold 2000
 
 open Mathri.IR Mathri.Sin Mathri.Tan Mathri.Cos Mathri.TMD Mathri.F64 FloatLib.Floats
+open Mathri.F32 (lookup_mem round_eq_of_tmd32)
 open Mathri.F32 (word_abs_toNat)
 open FloatLib.Floats.Formats.BinaryInterchange FloatLib.Floats.Formats.Flocq FloatLib.Numerics
 
@@ -292,7 +293,7 @@ theorem pfMain_acc {P : CRTab} {W : CRWords} (hI : CRInst P W) (fn : PiFn) {a : 
   · rw [hdv]; exact F32.faithful (hvb.trans hBu)
   · intro htmd
     rw [hdv]
-    exact round_eq_of_tmd hB0 htmd hvb
+    exact round_eq_of_tmd32 hB0 htmd hvb
 
 /-! ## The exceptions -/
 

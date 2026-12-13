@@ -22,6 +22,7 @@ namespace Mathri.Atan
 set_option exponentiation.threshold 2000
 
 open Mathri.IR Mathri.Sin Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.F32 (lookup_mem round_eq_of_tmd32)
 open Mathri.F32 (ax_toNat bits32_lt fin_ax nan32 nan32_isNaN nan_ax sgnOr sgnOr_eq toNatBits_abs
   wordOf wordOf_toNat)
 
@@ -112,7 +113,7 @@ theorem rnd_cr {K : Binary64} {F : ℝ} (hK : Fin64 K) (hF0 : 0 ≤ F) (hF2 : F 
     have hB : Mathri.TMD.atanfB F = atB F := by
       unfold Mathri.TMD.atanfB atB; rw [abs_of_nonneg hF0]
     rw [hB] at htmd
-    exact ⟨f, v.trans (round_eq_of_tmd (by unfold atB; positivity) htmd hb)⟩
+    exact ⟨f, v.trans (round_eq_of_tmd32 (by unfold atB; positivity) htmd hb)⟩
   | some y =>
     rw [hl] at htmd
     exact ⟨hard_fin hok hl, htmd.symm⟩

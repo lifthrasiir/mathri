@@ -15,10 +15,12 @@ import Mathri.Exp2.F32.IN.Fn
 import Mathri.Exp2.F32.Spec
 import Mathri.Exp2.F32.IN.TMD
 import Mathri.F32.EndsX
+import Mathri.F32.Hard
 
 namespace Mathri.Exp2
 
 open Mathri.IR Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.F32 (lookup_mem)
 open Mathri.F32 (word32_toNat inf32 ninf32 zero32)
 
 set_option maxRecDepth 8000
@@ -118,18 +120,6 @@ def e2InHardOK (hi lo : ℕ) (ker : Binary32 → Binary64)
   hard.all fun p =>
     ExecFloat.Binary.toNatBits (e2InFG hi lo ker ex (ExecFloat.Binary.ofNatBits p.1)).1 == p.2.1 &&
     ExecFloat.Binary.toNatBits (e2InFG hi lo ker ex (ExecFloat.Binary.ofNatBits p.1)).2.1 == p.2.2
-
-theorem lookup_mem3 {hard : List (ℕ × ℕ × ℕ)} {w : ℕ} {y : ℕ × ℕ} (h : hard.lookup w = some y) :
-    (w, y) ∈ hard := by
-  induction hard with
-  | nil => simp at h
-  | cons p l ih =>
-    obtain ⟨a, b⟩ := p
-    by_cases hw : w = a
-    · subst hw; simp [List.lookup] at h; subst h; simp
-    · have : (w == a) = false := by simpa using hw
-      simp [List.lookup, this] at h
-      exact List.mem_cons_of_mem _ (ih h)
 
 /-! ## The finite inputs -/
 
@@ -283,7 +273,7 @@ theorem e2InFG_enclX {hi lo : ℕ} {ker : Binary32 → Binary64}
   | some y =>
     obtain ⟨l, h⟩ := y
     simp only [hl] at hT
-    have hmem := lookup_mem3 hl
+    have hmem := lookup_mem hl
     have hm := List.all_eq_true.1 hhard _ hmem
     have hs := List.all_eq_true.1 hsgn _ hmem
     simp only [decide_eq_true_eq] at hs

@@ -9,6 +9,7 @@ gives `RN(s)` when `s` is not within `2^-118·s` of a breakpoint (the TMD axiom)
 import Mathri.Exp2.F64.CR.Acc
 import Mathri.Sin.F64.CR.AccOut
 import Mathri.F64.EFT
+import Mathri.F64.Exact
 
 namespace Mathri.Exp2
 
@@ -112,17 +113,6 @@ theorem a64Out_spec {R ie' : ℕ} (hR : R < 2 ^ 128) (h1 : 973 ≤ ie') (h2 : ie
 
 /-! ## Rounding half up on the grid -/
 
-/-- If `a ± B` round the same way in binary64, so does everything within `B` of `a`. -/
-theorem round_eq_of_tmd {a B v : ℝ} (hB : 0 ≤ B)
-    (h : Model.roundAt fmt (a - B) = Model.roundAt fmt (a + B)) (hv : |v - a| ≤ B) :
-    Model.roundAt fmt v = Model.roundAt fmt a := by
-  have h1 := Model.roundAt_mono fmt (show a - B ≤ v by linarith only [(abs_le.1 hv).1])
-  have h2 := Model.roundAt_mono fmt (show v ≤ a + B by linarith only [(abs_le.1 hv).2])
-  have h3 := Model.roundAt_mono fmt (show a - B ≤ a by linarith only [hB])
-  have h4 := Model.roundAt_mono fmt (show a ≤ a + B by linarith only [hB])
-  rw [h] at h1 h3
-  linarith only [h1, h2, h3, h4]
-
 /-- Near a real `y` that is subnormal (`e = -1074`) or at least `2^(e+52)`, `RN(y)` is a multiple
 of `2^e`. -/
 theorem roundAt_mul_of_step {y : ℝ} {e : ℤ} (he : -1074 ≤ e) (h : e = -1074 ∨ (2 : ℝ) ^ (e + 52) ≤ y) :
@@ -193,7 +183,7 @@ theorem rn_of_halfUp {s : ℝ} {N k Q : ℕ} {e : ℤ} (hs0 : 0 < s) (hk : 1 ≤
         · exact lt_of_le_of_ne (by linarith only [hd1]) (fun h => ht (by linarith only [h]))
         · linarith only [hd2]
       · rw [abs_le]; constructor <;> linarith only [hz1, hz2, hB1]
-  have hrs := round_eq_of_tmd (by positivity) htmd hy2
+  have hrs := round_eq_of_tmd64 (by positivity) htmd hy2
   rw [← hrs]
   obtain ⟨n, hn⟩ := roundAt_mul_of_step he (by
     rcases hstep with h | h

@@ -21,6 +21,7 @@ import Mathri.Real.ArcTiny
 namespace Mathri.Atan
 
 open Mathri.IR Mathri.F64 Mathri.Exp2 Mathri.Sin Mathri.Tan FloatLib.Floats
+open Mathri.F32 (lookup_mem)
 open Mathri.F32 (fin_ax nan_ax word32_toNat wordOf wordOf_toNat)
 open FloatLib.Floats.Formats.BinaryInterchange
 
@@ -291,7 +292,7 @@ theorem acosIn_enclX {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 
     obtain ⟨l, h⟩ := y
     rw [hl] at hT
     obtain ⟨hE, hN⟩ := hT
-    have hmem := lookup_mem3 hl
+    have hmem := lookup_mem hl
     have hm := List.all_eq_true.1 hhard _ hmem
     simp only [Bool.and_eq_true, bne_iff_ne, ne_eq, ExecFloat.Binary.ofNatBits_toNatBits] at hm
     obtain ⟨⟨he, n1⟩, n2⟩ := hm

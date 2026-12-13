@@ -138,7 +138,7 @@ theorem rn_of_halfUp123 {s : ℝ} {N k Q : ℕ} {e : ℤ} (hs0 : 0 < s) (hk : 1 
         · exact lt_of_le_of_ne (by linarith only [hd1]) (fun h => ht (by linarith only [h]))
         · linarith only [hd2]
       · rw [abs_le]; constructor <;> linarith only [hz1, hz2, hB1]
-  have hrs := round_eq_of_tmd (by positivity) htmd hy2
+  have hrs := round_eq_of_tmd64 (by positivity) htmd hy2
   rw [← hrs]
   obtain ⟨n, hn⟩ := roundAt_mul_of_step he (by
     rcases hstep with h | h

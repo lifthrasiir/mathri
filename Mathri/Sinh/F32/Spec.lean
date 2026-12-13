@@ -20,6 +20,7 @@ set_option exponentiation.threshold 2000
 set_option maxRecDepth 10000
 
 open Mathri.IR Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.F32 (round_eq_of_tmd32)
 open Mathri.F32 (ax_toNat bits32_lt fin_ax nan32_isNaN nan_ax sgnOr sgnOr_eq sign_mask32
   toNatBits_abs wordOf inf32 ninf32)
 open Mathri.Atan (atExF exOf HardOK atExF_exOf hard_fin odd_sign ZeroOK zeros_of_ok)
@@ -60,7 +61,7 @@ theorem rnd_cr2 {K : Binary64} {F c : ℝ} (hK : Fin64 K) (hF0 : 0 ≤ F) (hc : 
   | none =>
     rw [hl, abs_of_nonneg hF0] at htmd
     obtain ⟨f, v⟩ := rnd_ker2 hK hF0 hb hB hhi
-    exact ⟨f, v.trans (Mathri.Sin.round_eq_of_tmd (by positivity) htmd hb)⟩
+    exact ⟨f, v.trans (round_eq_of_tmd32 (by positivity) htmd hb)⟩
   | some y =>
     rw [hl] at htmd
     exact ⟨hard_fin hok hl, htmd.symm⟩

@@ -14,6 +14,7 @@ import Mathri.F32.ScaleIn
 import Mathri.F32.EndsX
 import Mathri.F32.Cmp
 import Mathri.Sin.F32.CWFn
+import Mathri.F32.Hard
 
 namespace Mathri.Exp2.F32.IN
 
@@ -236,18 +237,6 @@ theorem far_word (x : Binary32) (hx : Fin32 x) (h1 : -150 < val x) (h2 : val x <
       rw [hv] at h2; linarith only [h2, hbig]
     · simp only [hS1, ↓reduceIte, neg_mul, one_mul] at hv
       rw [hv] at h1; linarith only [h1, hbig]
-
-theorem lookup_mem {hard : List (ℕ × ℕ × ℕ)} {w : ℕ} {y : ℕ × ℕ} (h : hard.lookup w = some y) :
-    (w, y) ∈ hard := by
-  induction hard with
-  | nil => simp at h
-  | cons p l ih =>
-    obtain ⟨a, b⟩ := p
-    by_cases hw : w = a
-    · subst hw; simp [List.lookup] at h; subst h; simp
-    · have : (w == a) = false := by simpa using hw
-      simp [List.lookup, this] at h
-      exact List.mem_cons_of_mem _ (ih h)
 
 /-- The value of the word `w` of an integer: its significand shifted right by `150 - E`. -/
 def intOf (w : ℕ) : ℤ :=

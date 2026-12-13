@@ -14,6 +14,7 @@ import Mathri.Exp2.F32.Spec
 namespace Mathri.Log2
 
 open Mathri.F64 Mathri.Sin FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.F32 (lookup_mem round_eq_of_tmd32)
 open Mathri.F32 (word_abs_toNat inf32 ninf32)
 
 set_option exponentiation.threshold 2000
@@ -378,7 +379,7 @@ theorem l2Fn_cr {W : L2Words} {c1 c2 c3 c4 c5 c6 c7 : ℚ} (hI : L2Inst W c1 c2 
         exact (Model.roundAt_zero F32.fmt).symm
       · have hB0 : 0 ≤ Mathri.TMD.log2fB (F32.val x) := by
           unfold Mathri.TMD.log2fB; split_ifs <;> positivity
-        exact round_eq_of_tmd hB0 h (hb hx1)
+        exact round_eq_of_tmd32 hB0 h (hb hx1)
     · intro p hp he
       have := List.all_eq_true.1 hex p hp
       rw [he, Mathri.F32.word32_toNat, hl] at this
