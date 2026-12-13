@@ -32,6 +32,16 @@ def ofAtanf (c : CertifiedAtanf) : Impl atanf := ⟨c.fn, .p c.p, c.theorem_, no
 def ofAtanfCR (c : CertifiedAtanfCR) : Impl atanf :=
   ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.atanf_tmd", c.sound, none⟩
 
+/-- The promise of `mathri_atanf_<acc>`, of the function a program computes. -/
+def atanfOn (g : FloatLib.Floats.Binary32 → FloatLib.Floats.Binary32) : Acc → Prop
+  | .cr => AtanSpec32CR g
+  | .p n => AtanSpec32 g n
+
+/-- A faithful program of `atanf` proved in every rounding mode. -/
+def anyAtanf (c : CertifiedAtanf) (h : ∀ m : IR.Mode, AtanSpec32 (c.fn.runM m) c.p)
+    (thm : String) : AnyMode32 :=
+  ⟨atanf, atanfOn, fun _ a => by cases a <;> exact Iff.rfl, ofAtanf c, h, thm⟩
+
 /-- The promise of `mathri_asinf_<acc>`. -/
 def asinfPromise (f : IR.Fn1) : Acc → Prop
   | .cr => AsinSpec32CR f.run
@@ -58,6 +68,16 @@ def ofAsinf (c : CertifiedAsinf) : Impl asinf := ⟨c.fn, .p c.p, c.theorem_, no
 def ofAsinfCR (c : CertifiedAsinfCR) : Impl asinf :=
   ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.asinf_tmd", c.sound, none⟩
 
+/-- The promise of `mathri_asinf_<acc>`, of the function a program computes. -/
+def asinfOn (g : FloatLib.Floats.Binary32 → FloatLib.Floats.Binary32) : Acc → Prop
+  | .cr => AsinSpec32CR g
+  | .p n => AsinSpec32 g n
+
+/-- A faithful program of `asinf` proved in every rounding mode. -/
+def anyAsinf (c : CertifiedAsinf) (h : ∀ m : IR.Mode, AsinSpec32 (c.fn.runM m) c.p)
+    (thm : String) : AnyMode32 :=
+  ⟨asinf, asinfOn, fun _ a => by cases a <;> exact Iff.rfl, ofAsinf c, h, thm⟩
+
 /-- The promise of `mathri_acosf_<acc>`. -/
 def acosfPromise (f : IR.Fn1) : Acc → Prop
   | .cr => AcosSpec32CR f.run
@@ -83,6 +103,16 @@ def ofAcosf (c : CertifiedAcosf) : Impl acosf := ⟨c.fn, .p c.p, c.theorem_, no
 
 def ofAcosfCR (c : CertifiedAcosfCR) : Impl acosf :=
   ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.acosf_tmd", c.sound, none⟩
+
+/-- The promise of `mathri_acosf_<acc>`, of the function a program computes. -/
+def acosfOn (g : FloatLib.Floats.Binary32 → FloatLib.Floats.Binary32) : Acc → Prop
+  | .cr => AcosSpec32CR g
+  | .p n => AcosSpec32 g n
+
+/-- A faithful program of `acosf` proved in every rounding mode. -/
+def anyAcosf (c : CertifiedAcosf) (h : ∀ m : IR.Mode, AcosSpec32 (c.fn.runM m) c.p)
+    (thm : String) : AnyMode32 :=
+  ⟨acosf, acosfOn, fun _ a => by cases a <;> exact Iff.rfl, ofAcosf c, h, thm⟩
 
 /-- The interval version of `atanf`. -/
 def atanfIn : InFamily IR.Fn1I where

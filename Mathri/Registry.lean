@@ -526,7 +526,13 @@ def anyModes32 : List AnyMode32 :=
      "Mathri.Sinh.F32.Inst.coshf_p0_any",
    Sinh.anyTanhf Sinh.F32.Inst.tanhf_p0 Sinh.F32.Inst.tanhf_p0_any
      "Mathri.Sinh.F32.Inst.tanhf_p0_any",
-   Tan.anyTanf Tan.F32.Inst.p0 Tan.F32.Inst.p0_any "Mathri.Tan.F32.Inst.p0_any"]
+   Tan.anyTanf Tan.F32.Inst.p0 Tan.F32.Inst.p0_any "Mathri.Tan.F32.Inst.p0_any",
+   Atan.anyAtanf Atan.F32.Inst.atanf_p0 Atan.F32.Inst.atanf_p0_any
+     "Mathri.Atan.F32.Inst.atanf_p0_any",
+   Atan.anyAsinf Atan.F32.Inst.asinf_p0 Atan.F32.Inst.asinf_p0_any
+     "Mathri.Atan.F32.Inst.asinf_p0_any",
+   Atan.anyAcosf Atan.F32.Inst.acosf_p0 Atan.F32.Inst.acosf_p0_any
+     "Mathri.Atan.F32.Inst.acosf_p0_any"]
 
 /-- `mathri_exp2f_p1` keeps its promise in every rounding mode: `mathri_exp2f_p0` outside
 round-to-nearest. -/

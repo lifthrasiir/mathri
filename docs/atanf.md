@@ -11,10 +11,10 @@ On an Apple M4, measured as in the [README](../README.md#functions): `atanf` on 
 | `mathri_atanf_cr_x4` | 21.6 / 2.5 |
 | `mathri_atanf_cr_x8` | 33.6 / 2.4 |
 | `mathri_atanf_cr_x16` | 49.8 / 2.6 |
-| `mathri_atanf_p0` | 19.9 / 3.4 |
-| `mathri_atanf_p0_x4` | 19.3 / 2.0 |
-| `mathri_atanf_p0_x8` | 28.6 / 2.1 |
-| `mathri_atanf_p0_x16` | 42.5 / 2.2 |
+| `mathri_atanf_p0` | 21.7 / 4.1 |
+| `mathri_atanf_p0_x4` | 24.0 / 2.9 |
+| `mathri_atanf_p0_x8` | 33.2 / 2.9 |
+| `mathri_atanf_p0_x16` | 48.5 / 2.8 |
 | `mathri_atanf_in` | 26.2 / 5.3 |
 | `mathri_atanf_in_x4` | 27.6 / 3.5 |
 | `mathri_atanf_in_x8` | 39.2 / 3.6 |
@@ -24,10 +24,10 @@ On an Apple M4, measured as in the [README](../README.md#functions): `atanf` on 
 | `mathri_asinf_cr_x4` | 29.8 / 3.4 |
 | `mathri_asinf_cr_x8` | 42.0 / 3.5 |
 | `mathri_asinf_cr_x16` | 74.1 / 4.3 |
-| `mathri_asinf_p0` | 24.1 / 3.6 |
-| `mathri_asinf_p0_x4` | 24.9 / 2.4 |
-| `mathri_asinf_p0_x8` | 34.9 / 2.5 |
-| `mathri_asinf_p0_x16` | 47.3 / 2.5 |
+| `mathri_asinf_p0` | 24.9 / 4.0 |
+| `mathri_asinf_p0_x4` | 28.5 / 3.2 |
+| `mathri_asinf_p0_x8` | 39.6 / 3.2 |
+| `mathri_asinf_p0_x16` | 55.4 / 3.0 |
 | `mathri_asinf_in` | 29.8 / 4.9 |
 | `mathri_asinf_in_x4` | 33.3 / 4.1 |
 | `mathri_asinf_in_x8` | 44.3 / 3.8 |
@@ -37,10 +37,10 @@ On an Apple M4, measured as in the [README](../README.md#functions): `atanf` on 
 | `mathri_acosf_cr_x4` | 26.0 / 2.9 |
 | `mathri_acosf_cr_x8` | 36.7 / 2.9 |
 | `mathri_acosf_cr_x16` | 56.4 / 2.9 |
-| `mathri_acosf_p0` | 22.8 / 3.2 |
-| `mathri_acosf_p0_x4` | 25.6 / 2.6 |
-| `mathri_acosf_p0_x8` | 35.4 / 2.7 |
-| `mathri_acosf_p0_x16` | 52.5 / 2.7 |
+| `mathri_acosf_p0` | 24.9 / 4.5 |
+| `mathri_acosf_p0_x4` | 28.6 / 3.2 |
+| `mathri_acosf_p0_x8` | 40.2 / 3.3 |
+| `mathri_acosf_p0_x16` | 58.2 / 3.2 |
 | `mathri_acosf_in` | 29.2 / 5.9 |
 | `mathri_acosf_in_x4` | 32.3 / 3.9 |
 | `mathri_acosf_in_x8` | 43.2 / 3.7 |
@@ -102,6 +102,22 @@ The strict axioms `Mathri.TMD.atanf_in_tmd`, `asinf_in_tmd` and `acosf_in_tmd` (
 The 2<sup>-150</sup> keeps `+0` out of reach of the kernels' values. `arccos x` is 0 only at 1, and `arctan x` and `arcsin x` are 0 only at 0.
 
 ## Directed rounding modes
+
+`mathri_atanf_p0`, `mathri_asinf_p0`, `mathri_acosf_p0` and their SPMD versions have no rounding-mode guard: they are faithful in every rounding mode (theorems `Mathri.Atan.F32.Inst.{atanf,asinf,acosf}_p0_any`; proofs in `Mathri/Atan/F32/AnyMode/`). Each binary64 operation rounds in the caller's mode and is bounded by twice its round-to-nearest error. Division and square root are bounded by `Mathri.F64.divM_spec` ([`Mathri/F64/ModeDiv.lean`](../Mathri/F64/ModeDiv.lean)) and `Mathri.Atan.sqrtM_err'`. The last rounding, to binary32, is on the words (`Mathri.F32.rndWF`, see [expf.md](expf.md#directed-rounding-modes)).
+
+Two changes to the programs come from the directed modes:
+- **Tiny inputs.** In a directed mode, `s = RM(64q + SH)` takes `i = ⌊64q⌋` or `⌈64q⌉`. For a tiny `q`, round-up gives `i = 1`, and `arctan Q` becomes a difference of two terms near 1/64. So `atanf_p0` and `asinf_p0` return `x` itself below `2^-12`, which is what round-to-nearest returned there. This branch alone raises underflow.
+- **Signed zeros.** In round-down, `+0 + -0 = -0`. So the programs clear the sign of the kernel's result before they apply that of `x`, and `acosf(1)` is `+0` in every mode.
+
+Every kernel is within `2^-30` relative. Round-to-nearest results are those of before.
+
+On the M4, in round-to-nearest:
+- `atanf`: 19.7 / 3.4 with the guard, 21.7 / 4.1 without.
+- `asinf`: 23.8 / 3.6 with the guard, 24.9 / 4.0 without.
+- `acosf`: 21.6 / 3.7 with the guard, 24.9 / 4.5 without.
+- The x16 versions go from about 2.2–2.7 to 2.8–3.2 ns per element.
+
+In round-down the scalar functions are 21.3 / 4.0, 24.9 / 4.1 and 24.7 / 4.4, where the guard's mode switch cost 37.4 / 37.1, 41.1 / 41.4 and 40.0 / 39.8.
 
 In round-down, round-up and round-toward-zero, `mathri_<f>_cr` and its SPMD versions return the end of `mathri_<f>_in` that the mode selects (`Mathri.Dir32.isRound`, see the [README](../README.md#building)), on `|x| ≤ 1` for `asinf` and `acosf`. They run `mathri_<f>_cr`'s own program first in round-to-nearest, for its exception flags.
 
