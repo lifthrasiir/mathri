@@ -25,7 +25,7 @@ local macro "iteT " h:term : tactic =>
 local macro "iteF " h:term : tactic =>
   `(tactic| (refine (a64ite_F _ ?_).trans ?_; exact decide_eq_false $h))
 
-theorem a64AtanKIR_eval (W : A64Words) (a : Binary64) (ρ : Env Γ) :
+private theorem a64AtanKIR_eval (W : A64Words) (a : Binary64) (ρ : Env Γ) :
     (a64AtanKIR fm W).evalP pool (.cons a ρ) = a64AtanK fm W a := by
   unfold a64AtanKIR a64AtanK
   by_cases h : (bits64 a).toNat < wOne64 + 1
@@ -36,7 +36,7 @@ theorem a64AtanKIR_eval (W : A64Words) (a : Binary64) (ρ : Env Γ) :
     rw [a64DivSIR_eval (fm := fm)]
     exact a64CombSubIR_eval pool _ _ _ _ (a64KerIR_eval pool W _ _ _)
 
-theorem a64KLoIR_eval (W : A64Words) (a : Binary64) (ρ : Env Γ) :
+private theorem a64KLoIR_eval (W : A64Words) (a : Binary64) (ρ : Env Γ) :
     (a64KLoIR fm W).evalP pool (.cons a ρ) = ((a64KLo fm W a).1, (a64KLo fm W a).2, ()) := by
   change (Exp.unpack _ _).evalP pool (Env.pushT ((a64WLoIR fm _).evalP pool _) _) = _
   rw [a64WLoIR_eval (fm := fm)]
@@ -46,7 +46,7 @@ theorem a64KLoIR_eval (W : A64Words) (a : Binary64) (ρ : Env Γ) :
   rw [a64DivAIR_eval (fm := fm), a64KerIR_eval]
   rfl
 
-theorem a64KHiIR_eval (W : A64Words) (a : Binary64) (ρ : Env Γ) :
+private theorem a64KHiIR_eval (W : A64Words) (a : Binary64) (ρ : Env Γ) :
     (a64KHiIR fm W).evalP pool (.cons a ρ) = ((a64KHi fm W a).1, (a64KHi fm W a).2, ()) := by
   change (Exp.unpack _ _).evalP pool (Env.pushT ((a64WHiIR fm _).evalP pool _) _) = _
   rw [a64WHiIR_eval (fm := fm)]
@@ -56,7 +56,7 @@ theorem a64KHiIR_eval (W : A64Words) (a : Binary64) (ρ : Env Γ) :
   rw [a64DivSIR_eval (fm := fm), a64KerIR_eval]
   rfl
 
-theorem a64AsinKIR_eval (W : A64Words) (a : Binary64) (ρ : Env Γ) :
+private theorem a64AsinKIR_eval (W : A64Words) (a : Binary64) (ρ : Env Γ) :
     (a64AsinKIR fm W).evalP pool (.cons a ρ) = a64AsinK fm W a := by
   unfold a64AsinKIR a64AsinK
   by_cases h : (bits64 a).toNat < wISq2
@@ -65,7 +65,7 @@ theorem a64AsinKIR_eval (W : A64Words) (a : Binary64) (ρ : Env Γ) :
   · iteF h; rw [ite_eq_right h]
     exact a64CombSubIR_eval pool _ _ _ _ (a64KHiIR_eval (fm := fm) pool W a ρ)
 
-theorem a64AcosKIR_eval (W : A64Words) (a : Binary64) (ux : BitVec 64) (ρ : Env Γ) :
+private theorem a64AcosKIR_eval (W : A64Words) (a : Binary64) (ux : BitVec 64) (ρ : Env Γ) :
     (a64AcosKIR fm W).evalP pool (.cons a (.cons ux ρ)) =
       a64AcosK fm W a (!decide (ux.toNat < 2 ^ 63)) := by
   unfold a64AcosKIR a64AcosK
@@ -83,7 +83,7 @@ theorem a64AcosKIR_eval (W : A64Words) (a : Binary64) (ux : BitVec 64) (ρ : Env
     · iteF h; rw [ite_eq_right h]; iteF hs
       exact a64CombSubIR_eval pool _ _ _ _ (a64KHiIR_eval (fm := fm) pool W a _)
 
-theorem a64AtanKVIR_eval (W : A64Words) (a : Binary64) (ρ : Env Γ) :
+private theorem a64AtanKVIR_eval (W : A64Words) (a : Binary64) (ρ : Env Γ) :
     (a64AtanKVIR fm W).evalP pool (.cons a ρ) = a64AtanK fm W a := by
   unfold a64AtanKVIR a64AtanK
   rw [a64unpack_eval, a64unpack_eval]
@@ -101,19 +101,19 @@ theorem a64AtanKVIR_eval (W : A64Words) (a : Binary64) (ρ : Env Γ) :
     iteF h
     exact a64CombSubIR_eval pool _ _ _ _ rfl
 
-theorem a64KRedIR_lo (W : A64Words) (a : Binary64) (ρ : Env Γ) (h : (bits64 a).toNat < wISq2) :
+private theorem a64KRedIR_lo (W : A64Words) (a : Binary64) (ρ : Env Γ) (h : (bits64 a).toNat < wISq2) :
     (a64KRedIR fm W).evalP pool (.cons a ρ) = ((a64KLo fm W a).1, (a64KLo fm W a).2, ()) := by
   unfold a64KRedIR
   rw [a64unpack_eval, a64RedIR_lo (fm := fm) pool a ρ h, a64KerIR_eval]
   rfl
 
-theorem a64KRedIR_hi (W : A64Words) (a : Binary64) (ρ : Env Γ) (h : ¬(bits64 a).toNat < wISq2) :
+private theorem a64KRedIR_hi (W : A64Words) (a : Binary64) (ρ : Env Γ) (h : ¬(bits64 a).toNat < wISq2) :
     (a64KRedIR fm W).evalP pool (.cons a ρ) = ((a64KHi fm W a).1, (a64KHi fm W a).2, ()) := by
   unfold a64KRedIR
   rw [a64unpack_eval, a64RedIR_hi (fm := fm) pool a ρ h, a64KerIR_eval]
   rfl
 
-theorem a64AsinKVIR_eval (W : A64Words) (a : Binary64) (ρ : Env Γ) :
+private theorem a64AsinKVIR_eval (W : A64Words) (a : Binary64) (ρ : Env Γ) :
     (a64AsinKVIR fm W).evalP pool (.cons a ρ) = a64AsinK fm W a := by
   unfold a64AsinKVIR a64AsinK
   rw [a64unpack_eval]
@@ -125,7 +125,7 @@ theorem a64AsinKVIR_eval (W : A64Words) (a : Binary64) (ρ : Env Γ) :
     iteF h
     exact a64CombSubIR_eval pool _ _ _ _ rfl
 
-theorem a64AcosKVIR_eval (W : A64Words) (a : Binary64) (ux : BitVec 64) (ρ : Env Γ) :
+private theorem a64AcosKVIR_eval (W : A64Words) (a : Binary64) (ux : BitVec 64) (ρ : Env Γ) :
     (a64AcosKVIR fm W).evalP pool (.cons a (.cons ux ρ)) =
       a64AcosK fm W a (!decide (ux.toNat < 2 ^ 63)) := by
   unfold a64AcosKVIR a64AcosK
@@ -152,7 +152,7 @@ theorem a64AcosKVIR_eval (W : A64Words) (a : Binary64) (ux : BitVec 64) (ρ : En
       iteF h; iteF hs
       exact a64CombSubIR_eval pool _ _ _ _ rfl
 
-theorem atan64IRk_evalP (W : A64Words) {K : (Γ : List Ty) → Exp (.f64 :: Γ) .f64}
+private theorem atan64IRk_evalP (W : A64Words) {K : (Γ : List Ty) → Exp (.f64 :: Γ) .f64}
     (hK : ∀ (Γ : List Ty) (a : Binary64) (ρ : Env Γ), (K Γ).evalP pool (.cons a ρ) = a64AtanK fm W a)
     (x : Binary64) : (atan64IRk K).evalP pool (.cons x .nil) = atan64F fm W x := by
   unfold atan64IRk atan64F
@@ -169,7 +169,7 @@ theorem atan64IRk_evalP (W : A64Words) {K : (Γ : List Ty) → Exp (.f64 :: Γ) 
     · iteF h2; rw [ite_eq_right h2]; rfl
   · iteF h1; rw [ite_eq_right h1]; rfl
 
-theorem asin64IRk_evalP (W : A64Words) {K : (Γ : List Ty) → Exp (.f64 :: Γ) .f64}
+private theorem asin64IRk_evalP (W : A64Words) {K : (Γ : List Ty) → Exp (.f64 :: Γ) .f64}
     (hK : ∀ (Γ : List Ty) (a : Binary64) (ρ : Env Γ), (K Γ).evalP pool (.cons a ρ) = a64AsinK fm W a)
     (x : Binary64) : (asin64IRk K).evalP pool (.cons x .nil) = asin64F fm W x := by
   unfold asin64IRk asin64F
@@ -186,7 +186,7 @@ theorem asin64IRk_evalP (W : A64Words) {K : (Γ : List Ty) → Exp (.f64 :: Γ) 
     · iteT h2; rw [ite_eq_left h2]; rfl
     · iteF h2; rw [ite_eq_right h2]; rfl
 
-theorem acos64IRk_evalP (W : A64Words) {K : (Γ : List Ty) → Exp (.f64 :: .u64 :: Γ) .f64}
+private theorem acos64IRk_evalP (W : A64Words) {K : (Γ : List Ty) → Exp (.f64 :: .u64 :: Γ) .f64}
     (hK : ∀ (Γ : List Ty) (a : Binary64) (ux : BitVec 64) (ρ : Env Γ),
       (K Γ).evalP pool (.cons a (.cons ux ρ)) = a64AcosK fm W a (!decide (ux.toNat < 2 ^ 63)))
     (x : Binary64) : (acos64IRk K).evalP pool (.cons x .nil) = acos64F fm W x := by

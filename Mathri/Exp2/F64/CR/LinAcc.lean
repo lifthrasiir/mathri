@@ -32,7 +32,7 @@ def gAccG (red : ℕ → Gen (List ℕ)) (D : A64Data) (xb : ℕ) : Gen ℕ := d
 
 /-- **The accurate path as a word program**: with `ie' = ⌊Y/2^128⌋` in `[973, 3071]`, `gAccG`
 computes `a64AccY D Y`. -/
-theorem gAccG_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {red : ℕ → Gen (List ℕ)} {D : A64Data}
+private theorem gAccG_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {red : ℕ → Gen (List ℕ)} {D : A64Data}
     (hD : A64LinOK D = true) {xb : ℕ} {W : BitVec 64} {YV : ℕ} (hred : RedOK red W YV)
     (hie : 973 ≤ YV / 2 ^ 128) (hie' : YV / 2 ^ 128 ≤ 3071) :
     Spec ρ₀ (gAccG red D xb) (fun vs => Has vs xb W)
@@ -72,7 +72,7 @@ def accIRG (red : ℕ → Gen (List ℕ)) (D : A64Data) (Γ : List Ty) : Exp Γ 
 
 /-- **The accurate path in MathriIR**: with the word `W` on top of the context, the chain evaluates
 to the binary64 of word `a64AccY D YV`. -/
-theorem accIRG_eval (pool : ℕ → FloatLib.Floats.Binary32) {red : ℕ → Gen (List ℕ)} {D : A64Data}
+private theorem accIRG_eval (pool : ℕ → FloatLib.Floats.Binary32) {red : ℕ → Gen (List ℕ)} {D : A64Data}
     (hD : A64LinOK D = true) {Γ : List Ty} (ρ : Env Γ) {W : BitVec 64} (hw : ρ.word 0 = W) {YV : ℕ}
     (hred : RedOK red W YV) (hie : 973 ≤ YV / 2 ^ 128) (hie' : YV / 2 ^ 128 ≤ 3071) :
     (accIRG red D Γ).evalP pool ρ = ExecFloat.Binary.ofNatBits (a64AccY D YV) := by

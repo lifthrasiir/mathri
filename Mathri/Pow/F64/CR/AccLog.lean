@@ -25,7 +25,7 @@ set_option maxRecDepth 20000
 
 /-- **`±M` against the logarithm**: for `|w| ≤ 1/256`, `a = |w|·2^128` and `neg` the sign of `w`,
 `M = ⌊a·q/2^96⌋` with the sign of `w` is within `2^50·|w| + 1` of `2^320·log2(1 + w)`. -/
-theorem paM_spec {D : PAccData} (hD : paCoefOK D = true) {w : ℝ}
+private theorem paM_spec {D : PAccData} (hD : paCoefOK D = true) {w : ℝ}
     (hw : |w| ≤ 1 / 256) {a : ℕ} (ha : (a : ℝ) = |w| * 2 ^ 128) (neg : Bool)
     (hneg : neg = true ↔ w < 0) :
     |(if neg then -((a * l64Hor neg a D.C / 2 ^ 96 : ℕ) : ℝ) else ((a * l64Hor neg a D.C / 2 ^ 96 : ℕ) : ℝ)) -
@@ -146,7 +146,7 @@ set_option exponentiation.threshold 2000
 set_option maxRecDepth 20000
 
 /-- `S1 - S2` from the outputs of the reduction. -/
-theorem paLog_val (D : PAccData) {Wd K j Zn : ℕ} (h : l64AccRed Wd = (K, j, Zn)) :
+private theorem paLog_val (D : PAccData) {Wd K j Zn : ℕ} (h : l64AccRed Wd = (K, j, Zn)) :
     ((paLog D Wd).1 : ℝ) - (paLog D Wd).2 =
       ((K : ℝ) - 2049) * 2 ^ 320 + D.Lam.getD j 0 +
         (if (l64W (Zn * D.Rn.getD j 0)).2 then

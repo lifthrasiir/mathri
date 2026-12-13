@@ -122,7 +122,7 @@ theorem exWordIR_eval {Γ : List Ty} (u : Var Γ .u32) (l : List (BitVec 32 × B
       simp only [exWordChainIR, exWordF, Exp.evalP, ih]
       split_ifs <;> simp_all
 
-theorem inExIR_eval {Γ : List Ty} (u : Var Γ .u32) (l : List (BitVec 32 × BitVec 32))
+private theorem inExIR_eval {Γ : List Ty} (u : Var Γ .u32) (l : List (BitVec 32 × BitVec 32))
     (H : ExHash) (d : Exp Γ (.tup [.f32, .f32])) (ρ : Env Γ) :
     (inExIR u l H d).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ =
       inExF l (ρ.get u) (d.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ) := by

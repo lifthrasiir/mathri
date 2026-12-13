@@ -69,14 +69,14 @@ def d1WinOK (s : ℕ) : Bool :=
     w.2.2.2.2.1.toNat * 2 ^ 128 + w.2.2.2.2.2.toNat * 2 ^ 160 = d1Bn / 2 ^ s % 2 ^ 192)
 
 set_option maxRecDepth 100000 in
-theorem d1Win_all : (List.range 994).all d1WinOK = true := by decide +kernel
+private theorem d1Win_all : (List.range 994).all d1WinOK = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
 /-- The cut for `994 ≤ sft < 1050` too, down to `e = 997` (`|x| ≥ 2^-26`), for the reduction
 without Cody–Waite (`Mathri.NoFma`). -/
-theorem d1Win_ext : ((List.range 56).map (· + 994)).all d1WinOK = true := by decide +kernel
+private theorem d1Win_ext : ((List.range 56).map (· + 994)).all d1WinOK = true := by decide +kernel
 
-theorem d1WinOK_of {s : ℕ} (hs : s < 1050) : d1WinOK s = true := by
+private theorem d1WinOK_of {s : ℕ} (hs : s < 1050) : d1WinOK s = true := by
   by_cases h : s < 994
   · exact List.all_eq_true.1 d1Win_all _ (List.mem_range.2 h)
   · exact List.all_eq_true.1 d1Win_ext _ (List.mem_map.2 ⟨s - 994, List.mem_range.2 (by omega), by omega⟩)
@@ -141,7 +141,7 @@ def d1PHI (ax : BitVec 64) : BitVec 32 × BitVec 64 × BitVec 64 × BitVec 64 :=
   d1Chunks P.1 P.2.1 P.2.2
 
 /-- The carry chains, on natural numbers. -/
-theorem d1_limbs (ml mh w0 w1 w2 w3 w4 w5 : ℕ) :
+private theorem d1_limbs (ml mh w0 w1 w2 w3 w4 w5 : ℕ) :
     let t0 := ml * w0
     let t1 := ml * w1 + t0 / 2 ^ 32
     let t2 := ml * w2 + t1 / 2 ^ 32
@@ -203,7 +203,7 @@ private theorem d1_words (t0 c1 c2 c3 c4 c5 : ℕ) :
   omega
 
 /-- The product, on natural numbers. -/
-theorem d1Prod_spec (m w0 w1 w2 w3 w4 w5 : BitVec 64) (hm : m.toNat < 2 ^ 53)
+private theorem d1Prod_spec (m w0 w1 w2 w3 w4 w5 : BitVec 64) (hm : m.toNat < 2 ^ 53)
     (h0 : w0.toNat < 2 ^ 32) (h1 : w1.toNat < 2 ^ 32) (h2 : w2.toNat < 2 ^ 32)
     (h3 : w3.toNat < 2 ^ 32) (h4 : w4.toNat < 2 ^ 32) (h5 : w5.toNat < 2 ^ 32) :
     ((d1Prod m w0 w1 w2 w3 w4 w5).1.toNat + (d1Prod m w0 w1 w2 w3 w4 w5).2.1.toNat * 2 ^ 64 +
@@ -306,7 +306,7 @@ private theorem d1_chunks_nat (a b c : ℕ) (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) 
   refine ⟨?_, ?_, ?_, ?_⟩ <;> omega
 
 /-- The index and the chunks, on natural numbers: `G = F + 2^183 mod 2^192`. -/
-theorem d1Chunks_spec (P0 P1 P2 : BitVec 64) :
+private theorem d1Chunks_spec (P0 P1 P2 : BitVec 64) :
     let G := (P2.toNat * 2 ^ 128 + P1.toNat * 2 ^ 64 + P0.toNat + 2 ^ 183) % 2 ^ 192
     (d1Chunks P0 P1 P2).1.toNat = G / 2 ^ 184 ∧
       (d1Chunks P0 P1 P2).2.1.toNat = G % 2 ^ 184 / 2 ^ 131 ∧

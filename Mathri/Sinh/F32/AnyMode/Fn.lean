@@ -116,34 +116,34 @@ def tanhfFnW (S : ShWords) (name : String) : Fn1 :=
 section
 variable (m : Mode) (pool : Nat → Binary32)
 
-theorem shExpIR_evalM (E : EfWords) {Γ : List Ty} (x : Binary32) (ρ : Env Γ) :
+private theorem shExpIR_evalM (E : EfWords) {Γ : List Ty} (x : Binary32) (ρ : Env Γ) :
     (shExpIR E).evalM m pool (.cons x ρ) = efKerM m E x := by
   simp only [shExpIR, Exp.evalM, Env.get, e2CoreIR_evalM]
   rfl
 
-theorem shPolyIR_evalM (S : ShWords) {Γ : List Ty} (a : Binary64) (ρ : Env Γ) :
+private theorem shPolyIR_evalM (S : ShWords) {Γ : List Ty} (a : Binary64) (ρ : Env Γ) :
     (shPolyIR S).evalM m pool (.cons a ρ) = shPolyM m S a := by
   simp only [shPolyIR, Exp.evalM, Env.get]
   rfl
 
-theorem shExpsIR_evalM (S : ShWords) {Γ : List Ty} {t : Ty}
+private theorem shExpsIR_evalM (S : ShWords) {Γ : List Ty} {t : Ty}
     (body : Exp (.f64 :: .f64 :: .u32 :: Γ) t) (ax : BitVec 32) (ρ : Env Γ) :
     (shExpsIR S body).evalM m pool (.cons ax ρ) =
       body.evalM m pool (.cons (shENM m S ax) (.cons (shEPM m S ax) (.cons ax ρ))) := by
   simp only [shExpsIR, Exp.evalM, Env.get, shExpIR_evalM]
   rfl
 
-theorem sinhKerIR_evalM (S : ShWords) {Γ : List Ty} (ax : BitVec 32) (ρ : Env Γ) :
+private theorem sinhKerIR_evalM (S : ShWords) {Γ : List Ty} (ax : BitVec 32) (ρ : Env Γ) :
     (sinhKerIR S).evalM m pool (.cons ax ρ) = sinhKerM m S ax := by
   simp only [sinhKerIR, Exp.evalM, Env.get, shPolyIR_evalM, shExpsIR_evalM, decide_eq_true_eq]
   rfl
 
-theorem coshKerIR_evalM (S : ShWords) {Γ : List Ty} (ax : BitVec 32) (ρ : Env Γ) :
+private theorem coshKerIR_evalM (S : ShWords) {Γ : List Ty} (ax : BitVec 32) (ρ : Env Γ) :
     (coshKerIR S).evalM m pool (.cons ax ρ) = coshKerM m S ax := by
   simp only [coshKerIR, shCosIR, Exp.evalM, Env.get, shExpsIR_evalM]
   rfl
 
-theorem tanhKerIR_evalM (S : ShWords) {Γ : List Ty} (ax : BitVec 32) (ρ : Env Γ) :
+private theorem tanhKerIR_evalM (S : ShWords) {Γ : List Ty} (ax : BitVec 32) (ρ : Env Γ) :
     (tanhKerIR S).evalM m pool (.cons ax ρ) = tanhKerM m S ax := by
   simp only [tanhKerIR, shSinIR, shCosIR, Exp.evalM, Env.get, shPolyIR_evalM, shExpsIR_evalM,
     decide_eq_true_eq]

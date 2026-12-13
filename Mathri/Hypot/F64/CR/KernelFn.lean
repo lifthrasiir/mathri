@@ -85,7 +85,7 @@ def hkIR (nf : Bool) {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) .f64 := hkPre nf 
 def hkCall (nf : Bool) {Γ : List Ty} (X Y : Exp Γ .f64) : Exp Γ .f64 :=
   .unpack (ts := [.f64, .f64]) (.tcons X (.tcons Y .tnil)) (hkIR nf)
 
-theorem dkCall_eval {Γ : List Ty} (a p : Exp Γ .f64) (ρ : Env Γ)
+private theorem dkCall_eval {Γ : List Ty} (a p : Exp Γ .f64) (ρ : Env Γ)
     (hp : p.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ =
       a.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ * a.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ) :
     (dkCall a p).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ =
@@ -108,7 +108,7 @@ theorem hkPre_eval (nf : Bool) {Γ : List Ty} {t : Ty} (k : Exp (PreCtx Γ) t) (
   · simp only [hkPre, rLo, rHi, rTh, rTl, rEps, sqR, sqE, sqEW, sqErrIR, sqErr, rhoIR, rhoF,
       dkCall_eval, Exp.evalP, Env.get]
 
-theorem hkIR_eval (nf : Bool) {Γ : List Ty} (X Y : Binary64) (ρ : Env Γ) :
+private theorem hkIR_eval (nf : Bool) {Γ : List Ty} (X Y : Binary64) (ρ : Env Γ) :
     (hkIR nf).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons Y (.cons X ρ)) = hkF nf X Y := by
   rw [hkIR, hkPre_eval]
   simp only [hkTail, hkF, Exp.evalP, Env.get, Env.pushT]

@@ -27,7 +27,7 @@ open Mathri.F64 Mathri.Real FloatLib.Floats
 
 /-! ## The polynomials, on real numbers -/
 
-theorem η_le' : η ≤ 1 / 2 ^ 200 := η_le
+private theorem η_le' : η ≤ 1 / 2 ^ 200 := η_le
 
 /-- `cos h - 1` from `z ≈ h²` and an FMA Horner scheme in `z`. -/
 theorem d1_cos_poly {h z c2 c1 pc C2 C3 εc : ℝ} (hh : |h| ≤ 1 / 80) (hC2 : |C2| ≤ 1 / 16)
@@ -259,7 +259,7 @@ theorem d1_add_small (h l : ℝ) :
     · rw [abs_mul]; exact mul_le_mul hch1 hsl (abs_nonneg _) (by positivity)
 
 /-- The correction of a small `l` to `sin(h + l)` and `cos(h + l)`, in the sizes the kernel needs. -/
-theorem d1_small_l {h l : ℝ} (hh : |h| ≤ 1 / 80) (hl : |l| ≤ 1 / 2 ^ 50 * |h| + 1 / 2 ^ 70) :
+private theorem d1_small_l {h l : ℝ} (hh : |h| ≤ 1 / 80) (hl : |l| ≤ 1 / 2 ^ 50 * |h| + 1 / 2 ^ 70) :
     |l| ≤ 1 / 2 ^ 56 ∧ |Real.cos (h + l) - Real.cos h| ≤ 1 / 79 * |l| ∧
       |Real.sin (h + l) - Real.sin h - l| ≤ 1 / 2 ^ 62 * |h| + 1 / 2 ^ 168 := by
   obtain ⟨hΔc, hΔs⟩ := d1_add_small h l
@@ -305,7 +305,7 @@ theorem d1_small_l {h l : ℝ} (hh : |h| ≤ 1 / 80) (hl : |l| ≤ 1 / 2 ^ 50 * 
 
 /-- The rounding of the tail `t` of the kernel: within `2^-64·(|SH| + |h|) + 2^-189` of the exact
 tail `SL + se + (CL·h + pe) + SH·pc + CH·(l + ps)`; the hypotheses are one operation each. -/
-theorem d1_tail_round {SH SL CH CL h l pc ps p pe s0 se a1 a2 a3 a4 a5 t : ℝ}
+private theorem d1_tail_round {SH SL CH CL h l pc ps p pe s0 se a1 a2 a3 a4 a5 t : ℝ}
     (hCH : |CH| ≤ 1) (hSL : |SL| ≤ 1 / 2 ^ 52 * |SH|) (hCL : |CL| ≤ 1 / 2 ^ 52)
     (hl : |l| ≤ 1 / 2 ^ 50 * |h| + 1 / 2 ^ 70) (hpc1 : |pc| ≤ 1 / 12000)
     (hps1 : |ps| ≤ 1 / 30000 * |h| + 1 / 2 ^ 190)

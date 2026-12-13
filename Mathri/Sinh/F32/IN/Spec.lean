@@ -72,7 +72,7 @@ theorem signedKer_abs {ker : BitVec 32 → Binary64} {x : Binary32}
   · rw [F64.val_neg kf, abs_neg]
 
 /-- A nonnegative-ish kernel value below the threshold, from its bound against `F ≥ 0`. -/
-theorem ker_abs_le {K F B : ℝ} (_hF : 0 ≤ F) (hb : |K - F| ≤ B) (hBF : B ≤ F)
+private theorem ker_abs_le {K F B : ℝ} (_hF : 0 ≤ F) (hb : |K - F| ≤ B) (hBF : B ≤ F)
     (hK : K ≤ 2 ^ 128 * (1 - 1 / 2 ^ 21)) : |K| ≤ 2 ^ 128 * (1 - 1 / 2 ^ 21) := by
   have := (abs_le.1 hb).1
   rw [abs_of_nonneg (by linarith only [this, hBF])]; exact hK
@@ -81,7 +81,7 @@ theorem ker_abs_le {K F B : ℝ} (_hF : 0 ≤ F) (hb : |K - F| ≤ B) (hBF : B �
 
 /-- **A strict enclosure by two nonzero neighbours**: `v` strictly between `lo` and `hi`, with no
 binary32 strictly between them. -/
-theorem enclX_open {lo hi : Binary32} {v : ℝ} (fl : F32.Fin32 lo) (fh : F32.Fin32 hi)
+private theorem enclX_open {lo hi : Binary32} {v : ℝ} (fl : F32.Fin32 lo) (fh : F32.Fin32 hi)
     (h1 : F32.val lo < v) (h2 : v < F32.val hi)
     (hgap : ∀ z : Binary32, F32.Fin32 z → F32.val lo < F32.val z → F32.val hi ≤ F32.val z)
     (hl0 : F32.val lo ≠ 0) (hh0 : F32.val hi ≠ 0) : F32.EnclX lo hi v := by
@@ -95,7 +95,7 @@ theorem enclX_open {lo hi : Binary32} {v : ℝ} (fl : F32.Fin32 lo) (fh : F32.Fi
   · have := hgap z hz (e ▸ h1); linarith only [this, e, h2]
 
 /-- `[M, +∞]` encloses strictly every value from `2^128` up. -/
-theorem enclX_big {f : ℝ} (h : 2 ^ 128 ≤ f) :
+private theorem enclX_big {f : ℝ} (h : 2 ^ 128 ≤ f) :
     F32.EnclX (ExecFloat.Binary.ofNatBits 0x7f7fffff) (ExecFloat.Binary.ofNatBits 0x7f800000) f := by
   obtain ⟨hMf, hMv⟩ := F32.of_decodes (w := 0x7f7fffff) (q := (2 ^ 24 - 1) * 2 ^ 104)
     (by decide +kernel)
@@ -110,7 +110,7 @@ theorem enclX_big {f : ℝ} (h : 2 ^ 128 ≤ f) :
   · rw [hMv] at e; norm_num at e
 
 /-- `[-∞, -M]` encloses strictly every value from `-2^128` down. -/
-theorem enclX_nbig {f : ℝ} (h : f ≤ -2 ^ 128) :
+private theorem enclX_nbig {f : ℝ} (h : f ≤ -2 ^ 128) :
     F32.EnclX (ExecFloat.Binary.ofNatBits 0xff800000) (ExecFloat.Binary.ofNatBits 0xff7fffff) f := by
   obtain ⟨hMf, hMv⟩ := F32.of_decodes (w := 0xff7fffff) (q := -((2 ^ 24 - 1) * 2 ^ 104))
     (by decide +kernel)
@@ -136,14 +136,14 @@ theorem enclX_nbig {f : ℝ} (h : f ≤ -2 ^ 128) :
 /-! ## Shared facts on the shells -/
 
 /-- On a finite `x` below the word `lim`, a shell on `lim` is the trig shell. -/
-theorem lim_main {lim : BitVec 32} {x : Binary32} {A B : Ends32}
+private theorem lim_main {lim : BitVec 32} {x : Binary32} {A B : Ends32}
     (h : (wordOf x &&& 0x7fffffff#32).toNat < lim.toNat) :
     (if (wordOf x &&& 0x7fffffff#32).toNat < lim.toNat then A else B) = A := ite_eq_left h
 
 /-! ## `sinhf_in` -/
 
 /-- **The strict enclosure of `sinh x`** on finite inputs. -/
-theorem sinhIn_enclX {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il d3 d5 d7 d9 : ℚ}
+private theorem sinhIn_enclX {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il d3 d5 d7 d9 : ℚ}
     (hI : ShInst S c1 c2 c3 c4 c5 n il d3 d5 d7 d9)
     {ex : List (BitVec 32 × BitVec 32)} {hard : List (ℕ × ℕ × ℕ)} (hw : hardWords hard = true)
     (hex : ex.all (fun p => (hard.lookup p.1.toNat).isSome) = true)
@@ -235,7 +235,7 @@ theorem sinhInFn_spec {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il d3 d5 d
 /-! ## `coshf_in` -/
 
 /-- The tiny path of `cosh`: `[1, 1⁺]` encloses `cosh x` strictly, `[1, 1]` at `±0`. -/
-theorem coshTiny_enclX {x : Binary32} (hx : F32.Fin32 x) (ht : |F32.val x| < 1 / 4096) :
+private theorem coshTiny_enclX {x : Binary32} (hx : F32.Fin32 x) (ht : |F32.val x| < 1 / 4096) :
     F32.EnclX (coshTinyF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).1
       (coshTinyF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).2.1 (Real.cosh (F32.val x)) := by
   have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
@@ -260,7 +260,7 @@ theorem coshTiny_enclX {x : Binary32} (hx : F32.Fin32 x) (ht : |F32.val x| < 1 /
     (fun z hz hzl => (hN.2 z hz hzl).2) (by rw [o2]; norm_num) (by rw [n2]; norm_num)
 
 /-- **The strict enclosure of `cosh x`** on finite inputs. -/
-theorem coshIn_enclX {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il : ℚ}
+private theorem coshIn_enclX {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il : ℚ}
     (hI : Mathri.Exp.EfInst S.E c1 c2 c3 c4 c5 n il)
     {ex : List (BitVec 32 × BitVec 32)} {hard : List (ℕ × ℕ × ℕ)} (hw : hardWords hard = true)
     (hex : ex.all (fun p => (hard.lookup p.1.toNat).isSome) = true)
@@ -328,7 +328,7 @@ theorem coshInFn_spec {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il : ℚ}
 /-! ## `tanhf_in` -/
 
 /-- From `10` up, `[1⁻, 1]` encloses `tanh |x|` strictly, and `[-1, -1⁺]` its negation. -/
-theorem tanhBig_enclX {t : ℝ} (h : 10 ≤ t) :
+private theorem tanhBig_enclX {t : ℝ} (h : 10 ≤ t) :
     F32.EnclX (ExecFloat.Binary.ofNatBits 0x3f7fffff) (ExecFloat.Binary.ofNatBits 0x3f800000)
       (Real.tanh t) ∧
     F32.EnclX (ExecFloat.Binary.ofNatBits 0xbf800000) (ExecFloat.Binary.ofNatBits 0xbf7fffff)
@@ -357,7 +357,7 @@ theorem tanhBig_enclX {t : ℝ} (h : 10 ≤ t) :
       (fun z hz hzl => hN.2.2 z hz hzl) (by rw [m2]; norm_num) (by rw [q2]; norm_num)
 
 /-- `|x| < 10` below the word of `10`. -/
-theorem lt_ten {x : Binary32} (hx : F32.Fin32 x)
+private theorem lt_ten {x : Binary32} (hx : F32.Fin32 x)
     (h : (wordOf x &&& 0x7fffffff#32).toNat < (0x41200000#32).toNat) : |F32.val x| < 10 := by
   rw [ax_toNat] at h
   have := F32.word_lt_le32 hx (c := 0x41200000) (by norm_num) h
@@ -367,7 +367,7 @@ theorem lt_ten {x : Binary32} (hx : F32.Fin32 x)
   linarith only [this]
 
 /-- `|x| ≥ 10` from the word of `10` up. -/
-theorem ge_ten {x : Binary32} (hx : F32.Fin32 x)
+private theorem ge_ten {x : Binary32} (hx : F32.Fin32 x)
     (h : ¬ (wordOf x &&& 0x7fffffff#32).toNat < (0x41200000#32).toNat) : 10 ≤ |F32.val x| := by
   have hw : F32.wordAbs32 0x41200000 = 10 := by unfold F32.wordAbs32; norm_num
   have hc := F32.word_cmp32 hx (c := 0x41200000) (by norm_num)
@@ -380,7 +380,7 @@ theorem ge_ten {x : Binary32} (hx : F32.Fin32 x)
   · exact (hc.2.1 (by omega)).ge
 
 /-- **The strict enclosure of `tanh x`** on finite inputs. -/
-theorem tanhIn_enclX {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il d3 d5 d7 d9 : ℚ}
+private theorem tanhIn_enclX {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il d3 d5 d7 d9 : ℚ}
     (hI : ShInst S c1 c2 c3 c4 c5 n il d3 d5 d7 d9)
     {ex : List (BitVec 32 × BitVec 32)} {hard : List (ℕ × ℕ × ℕ)} (hw : hardWords hard = true)
     (hex : ex.all (fun p => (hard.lookup p.1.toNat).isSome) = true)

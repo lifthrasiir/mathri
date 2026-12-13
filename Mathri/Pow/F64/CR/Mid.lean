@@ -19,7 +19,7 @@ open Mathri.IR.Lin (bv_shr)
 
 set_option exponentiation.threshold 2000
 
-theorem pxStripW_zero : ∀ (ss : List ℕ) (e : BitVec 64), (pxStripW ss 0#64 e).1 = 0#64
+private theorem pxStripW_zero : ∀ (ss : List ℕ) (e : BitVec 64), (pxStripW ss 0#64 e).1 = 0#64
   | [], _ => rfl
   | s :: ss, e => by
     unfold pxStripW
@@ -29,7 +29,7 @@ theorem pxStripW_zero : ∀ (ss : List ℕ) (e : BitVec 64), (pxStripW ss 0#64 e
     exact pxStripW_zero ss _
 
 /-- A nonzero stripped significand is odd. -/
-theorem pxStripW_odd_of_ne {m e : BitVec 64} (h : (pxStripW pxShifts m e).1.toNat ≠ 0) :
+private theorem pxStripW_odd_of_ne {m e : BitVec 64} (h : (pxStripW pxShifts m e).1.toNat ≠ 0) :
     (pxStripW pxShifts m e).1.toNat % 2 = 1 := by
   refine pxStrip_odd e fun h0 => h ?_
   rw [show m = 0#64 from BitVec.eq_of_toNat_eq h0, pxStripW_zero]; rfl
@@ -40,7 +40,7 @@ def pxK (ey : ℕ) : ℕ := if ey < 1075 then 1075 - ey else 0
 /-- `N` of `|y| = N/2^k`. -/
 def pxN (my ey : ℕ) : ℕ := if ey < 1075 then my else my * 2 ^ (ey - 1075)
 
-theorem pxKN_shape (my ey : ℕ) :
+private theorem pxKN_shape (my ey : ℕ) :
     (ey < 1075 ∧ pxK ey = 1075 - ey ∧ pxN my ey = my) ∨
       (1075 ≤ ey ∧ pxK ey = 0 ∧ pxN my ey = my * 2 ^ (ey - 1075)) := by
   unfold pxK pxN
@@ -48,7 +48,7 @@ theorem pxKN_shape (my ey : ℕ) :
   · left; simp [h]
   · right; simp [h]; omega
 
-theorem pxKN_real (my ey : ℕ) :
+private theorem pxKN_real (my ey : ℕ) :
     (my : ℝ) * (2 : ℝ) ^ ((ey : ℤ) - 1075) = (pxN my ey : ℝ) / 2 ^ pxK ey := by
   rcases pxKN_shape my ey with ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩
   · rw [h2, h3, show ((ey : ℤ) - 1075) = -((1075 - ey : ℕ) : ℤ) by push_cast [h1.le]; ring,
@@ -56,7 +56,7 @@ theorem pxKN_real (my ey : ℕ) :
   · rw [h2, h3, show ((ey : ℤ) - 1075) = ((ey - 1075 : ℕ) : ℤ) by push_cast [h1]; ring, zpow_natCast]
     push_cast; ring
 
-theorem pxKN_cop {my ey : ℕ} (hmy : my % 2 = 1) : (pxN my ey).Coprime (2 ^ pxK ey) := by
+private theorem pxKN_cop {my ey : ℕ} (hmy : my % 2 = 1) : (pxN my ey).Coprime (2 ^ pxK ey) := by
   rcases pxKN_shape my ey with ⟨-, -, h3⟩ | ⟨-, h2, -⟩
   · rw [h3]; exact Nat.Coprime.pow_right _ (Nat.coprime_two_right.2 (Nat.odd_iff.2 hmy))
   · rw [h2]; exact Nat.coprime_one_right _

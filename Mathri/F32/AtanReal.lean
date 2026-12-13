@@ -22,7 +22,7 @@ open Mathri.F32 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange FloatL
 
 /-! ## Exact Gaussian powers -/
 
-theorem gpow_spec (x y : ℤ) (n : ℕ) :
+private theorem gpow_spec (x y : ℤ) (n : ℕ) :
     ((gpow x y n).1 : ℂ) + (gpow x y n).2 * Complex.I = ((x : ℂ) + y * Complex.I) ^ n := by
   induction n with
   | zero => simp [gpow]
@@ -35,7 +35,7 @@ theorem gpow_spec (x y : ℤ) (n : ℕ) :
     ring
 
 /-- `Im((Cn + i·A)^n) = A^n·Im((c + i)^n)`, `c = Cn/A`. -/
-theorem gpow_im (Cn A : ℕ) (hA : 0 < A) (n : ℕ) :
+private theorem gpow_im (Cn A : ℕ) (hA : 0 < A) (n : ℕ) :
     ((gpow Cn A n).2 : ℝ) = A ^ n * (((Cn / A : ℝ) + Complex.I) ^ n).im := by
   have hA' : (A : ℂ) ≠ 0 := by exact_mod_cast hA.ne'
   have e : ((Cn : ℂ) + (A : ℂ) * Complex.I) = (A : ℂ) * (((Cn / A : ℝ) : ℂ) + Complex.I) := by
@@ -47,7 +47,7 @@ theorem gpow_im (Cn A : ℕ) (hA : 0 < A) (n : ℕ) :
 
 /-! ## Lists -/
 
-theorem getD_dup : ∀ (l : List ℕ) (k : ℕ), (dup l).getD k 0 = l.getD (k / 2) 0
+private theorem getD_dup : ∀ (l : List ℕ) (k : ℕ), (dup l).getD k 0 = l.getD (k / 2) 0
   | [], k => by simp [dup]
   | a :: l, 0 => by simp [dup]
   | a :: l, 1 => by simp [dup]
@@ -77,14 +77,14 @@ variable {W : ℕ}
 def JInv (W D m : ℕ) (rs : List ℕ) : Prop :=
   rs.length = D ∧ ∀ i < D, Row W m (fun j => j ^ (i + 1)) (rs.getD i 0)
 
-theorem choose_le_two_pow (n k : ℕ) : n.choose k ≤ 2 ^ n := by
+private theorem choose_le_two_pow (n k : ℕ) : n.choose k ≤ 2 ^ n := by
   rw [← Nat.sum_range_choose n]
   rcases Nat.lt_or_ge n k with h | h
   · rw [Nat.choose_eq_zero_of_lt h]; exact Nat.zero_le _
   · exact Finset.single_le_sum (fun i _ => Nat.zero_le _) (Finset.mem_range.2 (by omega))
 
 /-- `(j + m)^n` by the binomial theorem, as `jUp` adds its terms. -/
-theorem binom_up (j m n : ℕ) :
+private theorem binom_up (j m n : ℕ) :
     (j + m) ^ n = m ^ n + ∑ k ∈ Finset.range n, j ^ (k + 1) * (n.choose (k + 1) * m ^ (n - (k + 1))) := by
   rw [add_pow, Finset.sum_range_succ', add_comm]
   congr 1
@@ -93,7 +93,7 @@ theorem binom_up (j m n : ℕ) :
     rw [Nat.cast_id]; ring
 
 /-- One doubling of the rows of `j^n`. -/
-theorem jUp_row (hW : 1 ≤ W) {D m : ℕ} {rs : List ℕ} (hI : JInv W D m rs) (hm : 1 ≤ m) (hD : D ≤ 16)
+private theorem jUp_row (hW : 1 ≤ W) {D m : ℕ} {rs : List ℕ} (hI : JInv W D m rs) (hm : 1 ≤ m) (hD : D ≤ 16)
     (hB : 2 ^ D * (2 * m) ^ D * 2 ^ 5 ≤ 2 ^ W) {n : ℕ} (hn1 : 1 ≤ n) (hn : n ≤ D) :
     Row W m (fun j => (j + m) ^ n) (jUp W m rs n) := by
   set T := W - 5
@@ -177,7 +177,7 @@ theorem jRows_inv (hW : 1 ≤ W) {D : ℕ} (hD1 : 1 ≤ D) (hD : D ≤ 16) :
 end Rows
 
 /-- The rows of a block: `2^P·(j/2^L)^n` at `2n - 2` and `2n - 1`, exactly. -/
-theorem aRows_row {W P L D : ℕ} (hW : P + D + 5 ≤ W) (hD1 : 1 ≤ D) (hD : D ≤ 16) (hLD : L * D ≤ P)
+private theorem aRows_row {W P L D : ℕ} (hW : P + D + 5 ≤ W) (hD1 : 1 ≤ D) (hD : D ≤ 16) (hLD : L * D ≤ P)
     {i : ℕ} (hi : i < 2 * D) :
     Row W (2 ^ L) (fun j => j ^ (i / 2 + 1) * 2 ^ (P - L * (i / 2 + 1))) ((aRows W P L D).getD i 0) := by
   have hW1 : 1 ≤ W := by omega
@@ -206,7 +206,7 @@ theorem aRows_row {W P L D : ℕ} (hW : P + D + 5 ≤ W) (hD1 : 1 ≤ D) (hD : D
     _ ≤ 2 ^ W := Nat.pow_le_pow_right (by decide) (by omega)
 
 /-- The value of a lane of `aRows`. -/
-theorem aRows_lane_real {P L n j : ℕ} (hn : L * n ≤ P) :
+private theorem aRows_lane_real {P L n j : ℕ} (hn : L * n ≤ P) :
     ((j ^ n * 2 ^ (P - L * n) : ℕ) : ℝ) = 2 ^ P * ((j : ℝ) / 2 ^ L) ^ n := by
   push_cast
   rw [div_pow, ← pow_mul, show (2 : ℝ) ^ P = 2 ^ (P - L * n) * 2 ^ (L * n) by
@@ -216,7 +216,7 @@ theorem aRows_lane_real {P L n j : ℕ} (hn : L * n ≤ P) :
 /-! ## The scalars of a block -/
 
 /-- `2^S·atanCoef(c, n)·U^n`, `c = Cn/A`, `U = Un/A`, as the quotient `aview` rounds. -/
-theorem aNum_div {S Cn A Un n : ℕ} (hA : 0 < A) (hn : 1 ≤ n) :
+private theorem aNum_div {S Cn A Un n : ℕ} (hA : 0 < A) (hn : 1 ≤ n) :
     ((aNum S Cn A Un n : ℤ) : ℝ) / (aDen Cn A n : ℝ) =
       2 ^ S * (Mathri.Real.atanCoef (Cn / A) n * ((Un : ℝ) / A) ^ n) := by
   have hA' : (0 : ℝ) < A := by exact_mod_cast hA
@@ -233,13 +233,13 @@ theorem aNum_div {S Cn A Un n : ℕ} (hA : 0 < A) (hn : 1 ≤ n) :
   field_simp
   ring
 
-theorem toNat_real (z : ℤ) : ((z.toNat : ℕ) : ℝ) = max (z : ℝ) 0 := by
+private theorem toNat_real (z : ℤ) : ((z.toNat : ℕ) : ℝ) = max (z : ℝ) 0 := by
   rcases le_total 0 z with h | h
   · have e : ((z.toNat : ℕ) : ℝ) = ((z.toNat : ℤ) : ℝ) := by norm_cast
     rw [e, Int.toNat_of_nonneg h, max_eq_left (by exact_mod_cast h)]
   · rw [Int.toNat_of_nonpos h, max_eq_right (by exact_mod_cast h)]; simp
 
-theorem div_le_real (a b : ℕ) : ((a / b : ℕ) : ℝ) ≤ (a : ℝ) / b := Nat.cast_div_le
+private theorem div_le_real (a b : ℕ) : ((a / b : ℕ) : ℝ) ≤ (a : ℝ) / b := Nat.cast_div_le
 
 theorem le_cdiv_real (a b : ℕ) (hb : 0 < b) : (a : ℝ) / b ≤ (cdiv a b : ℕ) := by
   unfold cdiv
@@ -259,11 +259,11 @@ part at `2n - 1`. -/
 noncomputable def cfA (sh Cn A Un : ℕ) (k : ℕ) : ℝ :=
   2 ^ sh * (if k % 2 = 0 then max (alpha Cn A Un (k / 2 + 1)) 0 else max (-alpha Cn A Un (k / 2 + 1)) 0)
 
-theorem cfA_nonneg (sh Cn A Un k : ℕ) : 0 ≤ cfA sh Cn A Un k := by
+private theorem cfA_nonneg (sh Cn A Un k : ℕ) : 0 ≤ cfA sh Cn A Un k := by
   unfold cfA; split <;> positivity
 
 /-- **The scalars of a block** enclose the coefficients and bound the remainder. -/
-theorem aview_enc {D P sh Cn A Un tLo tHi : ℕ} (hA : 0 < A) {k : ℕ} (hk : k < 2 * D) :
+private theorem aview_enc {D P sh Cn A Un tLo tHi : ℕ} (hA : 0 < A) {k : ℕ} (hk : k < 2 * D) :
     let v := aview D (P + sh) Cn A Un tLo tHi
     (v.aLo.getD k 0 : ℝ) ≤ 2 ^ P * cfA sh Cn A Un k ∧ 2 ^ P * cfA sh Cn A Un k ≤ v.aHi.getD k 0 := by
   intro v
@@ -302,7 +302,7 @@ theorem aview_enc {D P sh Cn A Un tLo tHi : ℕ} (hA : 0 < A) {k : ℕ} (hk : k 
     exact ⟨div_le_real _ _, le_cdiv_real _ _ hden⟩
 
 /-- The bound on the remainder: `2^P·2^sh·2·ρ²^H ≤ eps`, `ρ² = U²/(1 + c²)`. -/
-theorem aview_eps {D P sh Cn A Un tLo tHi : ℕ} (hA : 0 < A) :
+private theorem aview_eps {D P sh Cn A Un tLo tHi : ℕ} (hA : 0 < A) :
     2 ^ P * (2 ^ sh * (2 * (((Un : ℝ) / A) ^ 2 / (1 + ((Cn : ℝ) / A) ^ 2)) ^ ((D + 1) / 2))) ≤
       ((aview D (P + sh) Cn A Un tLo tHi).eps : ℝ) := by
   have hA' : (0 : ℝ) < A := by exact_mod_cast hA
@@ -328,7 +328,7 @@ theorem sum_pairs (f : ℕ → ℝ) : ∀ D : ℕ,
 
 /-- **`arctan(c + x·U)` as the block's sum**, `x = j/2^L ∈ [0, 1]`, with the parts of each `α_n`
 on their own rows. -/
-theorem atan_block {Cn A Un D : ℕ} (hA : 0 < A) (hconv : 4 * Un * Un ≤ A * A + Cn * Cn) {x : ℝ}
+private theorem atan_block {Cn A Un D : ℕ} (hA : 0 < A) (hconv : 4 * Un * Un ≤ A * A + Cn * Cn) {x : ℝ}
     (hx0 : 0 ≤ x) (hx1 : x ≤ 1) (sh : ℕ) :
     ∃ r : ℝ, |r| ≤ 2 ^ sh * (2 * (((Un : ℝ) / A) ^ 2 / (1 + ((Cn : ℝ) / A) ^ 2)) ^ ((D + 1) / 2)) ∧
       2 ^ sh * Real.arctan (Cn / A + x * (Un / A)) = 2 ^ sh * Real.arctan (Cn / A) +
@@ -390,7 +390,7 @@ theorem atan_block {Cn A Un D : ℕ} (hA : 0 < A) (hconv : 4 * Un * Un ≤ A * A
 
 /-! ## The lanes of a block -/
 
-theorem cast_ite_zero (c : Prop) [Decidable c] (a : ℕ) :
+private theorem cast_ite_zero (c : Prop) [Decidable c] (a : ℕ) :
     (((if c then a else 0 : ℕ)) : ℝ) = if c then (a : ℝ) else 0 := by split <;> simp
 
 /-- **The lanes of a block**, for any rows and scalars: if the rows hold `2^P·X_i` and the scalars
@@ -506,7 +506,7 @@ theorem stepA_enc {P K : ℕ} {v : TView} {Cf : ℕ → ℝ}
 /-! ## The blocks of `arctan` -/
 
 /-- The facts of `acfgOK`. -/
-theorem acfgOK_facts {C : TCfg} {G : ACfg} (h : acfgOK C G = true) :
+private theorem acfgOK_facts {C : TCfg} {G : ACfg} (h : acfgOK C G = true) :
     cfgOK C = true ∧ C.D = 2 * G.Dn ∧ G.L * G.Dn ≤ C.P ∧ 1 ≤ G.Dn ∧ G.Dn ≤ 16 ∧ G.L ≤ 20 ∧
       1 ≤ G.A ∧ 4 * G.Un * G.Un ≤ G.A * G.A + G.Cn0 * G.Cn0 := by
   simp only [acfgOK, Bool.and_eq_true, Nat.ble_eq, beq_iff_eq] at h
@@ -521,7 +521,7 @@ def TEnc (C : TCfg) (G : ACfg) (b : ℕ) (t : ℕ × ℕ) : Prop :=
   (t.1 : ℝ) ≤ 2 ^ C.P * (2 ^ (150 - C.E) * Real.arctan (xb G b)) ∧
     2 ^ C.P * (2 ^ (150 - C.E) * Real.arctan (xb G b)) ≤ t.2
 
-theorem conv_at {G : ACfg} (h : 4 * G.Un * G.Un ≤ G.A * G.A + G.Cn0 * G.Cn0) (b : ℕ) :
+private theorem conv_at {G : ACfg} (h : 4 * G.Un * G.Un ≤ G.A * G.A + G.Cn0 * G.Cn0) (b : ℕ) :
     4 * G.Un * G.Un ≤ G.A * G.A + (G.Cn0 + b * G.Un) * (G.Cn0 + b * G.Un) :=
   le_trans h (Nat.add_le_add_left (Nat.mul_le_mul (by omega) (by omega)) _)
 
@@ -553,7 +553,7 @@ theorem aRows_facts {C : TCfg} {G : ACfg} (h : acfgOK C G = true) :
     exact aRows_lane_real (hle i hi)
 
 /-- **The lanes of block `b`** enclose `2^P·2^sh·arctan x`, `x = xb b + (j/2^L)·Un/A`. -/
-theorem lane_atan {C : TCfg} {G : ACfg} (h : acfgOK C G = true) {b : ℕ} {t : ℕ × ℕ}
+private theorem lane_atan {C : TCfg} {G : ACfg} (h : acfgOK C G = true) {b : ℕ} {t : ℕ × ℕ}
     (ht : TEnc C G b t)
     (hv : viewOK C (2 ^ G.L) (aRows C.W C.P G.L G.Dn) (aRows C.W C.P G.L G.Dn) (aviewAt C G b t) = true)
     {j : ℕ} (hj : j < 2 ^ G.L) :
@@ -582,7 +582,7 @@ theorem lane_atan {C : TCfg} {G : ACfg} (h : acfgOK C G = true) {b : ℕ} {t : �
   simpa only [mul_comm (cfA _ _ _ _ _)] using e
 
 /-- **The enclosure at the next block.** -/
-theorem stepA_atan {C : TCfg} {G : ACfg} (h : acfgOK C G = true) {b : ℕ} {t : ℕ × ℕ}
+private theorem stepA_atan {C : TCfg} {G : ACfg} (h : acfgOK C G = true) {b : ℕ} {t : ℕ × ℕ}
     (ht : TEnc C G b t) : TEnc C G (b + 1) (stepA C.D (aviewAt C G b t)) := by
   obtain ⟨hc, hD, -, -, -, -, hA, hconv⟩ := acfgOK_facts h
   set sh := 150 - C.E
@@ -609,7 +609,7 @@ theorem stepA_atan {C : TCfg} {G : ACfg} (h : acfgOK C G = true) {b : ℕ} {t : 
 
 /-! ## Chains of blocks -/
 
-theorem chainA_enc {C : TCfg} {G : ACfg} (h : acfgOK C G = true) :
+private theorem chainA_enc {C : TCfg} {G : ACfg} (h : acfgOK C G = true) :
     ∀ (i b : ℕ) (t : ℕ × ℕ), TEnc C G b t → TEnc C G (b + i) (chainA C G i b t)
   | 0, b, t, ht => by simpa [chainA] using ht
   | i + 1, b, t, ht => by
@@ -617,7 +617,7 @@ theorem chainA_enc {C : TCfg} {G : ACfg} (h : acfgOK C G = true) :
     rwa [show b + 1 + i = b + (i + 1) by ring] at this
 
 /-- **Passing blocks**: every lane they check passes, and their end lies in `tEnd`. -/
-theorem blocksA_spec {C : TCfg} {G : ACfg} (h : acfgOK C G = true) {exc : List (ℕ × ℕ)}
+private theorem blocksA_spec {C : TCfg} {G : ACfg} (h : acfgOK C G = true) {exc : List (ℕ × ℕ)}
     {tEnd : ℕ × ℕ} :
     ∀ (k b : ℕ) (t : ℕ × ℕ), blocksA C G (aRows C.W C.P G.L G.Dn) exc tEnd k b t = true →
       TEnc C G b t →
@@ -654,13 +654,13 @@ theorem blocksA_spec {C : TCfg} {G : ACfg} (h : acfgOK C G = true) {exc : List (
 
 /-! ## Regions -/
 
-theorem checkA_facts {C : TCfg} {G : ACfg} {exc : List (ℕ × ℕ)} {b0 nb : ℕ} {t0 tEnd : ℕ × ℕ}
+private theorem checkA_facts {C : TCfg} {G : ACfg} {exc : List (ℕ × ℕ)} {b0 nb : ℕ} {t0 tEnd : ℕ × ℕ}
     (h : checkA C G exc b0 nb t0 tEnd = true) :
     acfgOK C G = true ∧ blocksA C G (aRows C.W C.P G.L G.Dn) exc tEnd nb b0 t0 = true := by
   simpa [checkA] using h
 
 /-- The parts of a region follow each other. -/
-theorem RegionA.cover_facts {R : RegionA} (h : R.covers = true) :
+private theorem RegionA.cover_facts {R : RegionA} (h : R.covers = true) :
     0 < R.parts.length ∧ (R.parts.getD 0 (0, 0, (0, 0))).1 = 0 ∧
       ∀ i < R.parts.length,
         (i + 1 < R.parts.length → (R.parts.getD (i + 1) (0, 0, (0, 0))).1 =
@@ -674,14 +674,14 @@ theorem RegionA.cover_facts {R : RegionA} (h : R.covers = true) :
   · have := h3 i hi; simpa [hn] using this
   · have := h3 i hi; simpa [hn] using this
 
-theorem RegionA.acfg {R : RegionA} (h : R.OK) : acfgOK R.C R.G = true :=
+private theorem RegionA.acfg {R : RegionA} (h : R.OK) : acfgOK R.C R.G = true :=
   (checkA_facts (h.parts 0 (RegionA.cover_facts h.cover).1)).1
 
-theorem RegionA.P26 {R : RegionA} (h : R.OK) : 26 ≤ R.C.P :=
+private theorem RegionA.P26 {R : RegionA} (h : R.OK) : 26 ≤ R.C.P :=
   (cfgOK_facts (acfgOK_facts (RegionA.acfg h)).1).1
 
 /-- The enclosure at the start of every part, and at the end. -/
-theorem RegionA.part_enc {R : RegionA} (h : R.OK)
+private theorem RegionA.part_enc {R : RegionA} (h : R.OK)
     (h0 : TEnc R.C R.G 0 (R.parts.getD 0 (0, 0, (0, 0))).2.2) :
     ∀ i < R.parts.length, TEnc R.C R.G (R.parts.getD i (0, 0, (0, 0))).1 (R.parts.getD i (0, 0, (0, 0))).2.2 ∧
       TEnc R.C R.G ((R.parts.getD i (0, 0, (0, 0))).1 + (R.parts.getD i (0, 0, (0, 0))).2.1) (R.target i) := by
@@ -719,7 +719,7 @@ theorem RegionA.end_enc {R : RegionA} (h : R.OK)
   rwa [ht] at this
 
 /-- Every block below `nb` is in a part. -/
-theorem RegionA.exists_part {R : RegionA} (h : R.covers = true) {b : ℕ} (hb : b < R.nb) :
+private theorem RegionA.exists_part {R : RegionA} (h : R.covers = true) {b : ℕ} (hb : b < R.nb) :
     ∃ i < R.parts.length, (R.parts.getD i (0, 0, (0, 0))).1 ≤ b ∧
       b < (R.parts.getD i (0, 0, (0, 0))).1 + (R.parts.getD i (0, 0, (0, 0))).2.1 := by
   obtain ⟨hlen, hz, hnext⟩ := RegionA.cover_facts h
@@ -740,7 +740,7 @@ theorem RegionA.exists_part {R : RegionA} (h : R.covers = true) {b : ℕ} (hb : 
   exact key (R.parts.length - 1) 0 (by omega) (by rw [hz]; exact Nat.zero_le _)
 
 /-- The enclosure `tAt` of block `b`, from the part that holds it. -/
-theorem RegionA.tAt_spec {R : RegionA} (h : R.OK) {b : ℕ} (hb : b < R.nb) :
+private theorem RegionA.tAt_spec {R : RegionA} (h : R.OK) {b : ℕ} (hb : b < R.nb) :
     ∃ i < R.parts.length, (R.parts.getD i (0, 0, (0, 0))).1 ≤ b ∧
       b < (R.parts.getD i (0, 0, (0, 0))).1 + (R.parts.getD i (0, 0, (0, 0))).2.1 ∧
       R.tAt b = chainA R.C R.G (b - (R.parts.getD i (0, 0, (0, 0))).1)
@@ -767,7 +767,7 @@ theorem RegionA.tAt_spec {R : RegionA} (h : R.OK) {b : ℕ} (hb : b < R.nb) :
   rw [hp, hgd]
 
 /-- One lane checked alone. -/
-theorem laneA_sound {C : TCfg} {G : ACfg} {K M b : ℕ} {t : ℕ × ℕ} {j : ℕ}
+private theorem laneA_sound {C : TCfg} {G : ACfg} {K M b : ℕ} {t : ℕ × ℕ} {j : ℕ}
     (h : laneA C G K M b t j = true) :
     viewOK C (2 ^ G.L) (aRows C.W C.P G.L G.Dn) (aRows C.W C.P G.L G.Dn) (aviewAt C G b t) = true ∧
     LaneOK C.pt C.P C.E
@@ -790,7 +790,7 @@ theorem laneA_sound {C : TCfg} {G : ACfg} {K M b : ℕ} {t : ℕ × ℕ} {j : �
     · exact h
 
 /-- The lanes of a region: every lane of a block it checks, or that it excepts, passes. -/
-theorem RegionA.lane_ok {R : RegionA} (h : R.OK)
+private theorem RegionA.lane_ok {R : RegionA} (h : R.OK)
     (h0 : TEnc R.C R.G 0 (R.parts.getD 0 (0, 0, (0, 0))).2.2) {J : ℕ}
     (hJ : J < R.nb * 2 ^ R.G.L) (hJh : J ∉ R.hard) :
     ∃ K M : ℕ, (R.C.K = K ∧ R.C.M = M ∨ R.Kx = K ∧ R.Mx = M) ∧
@@ -822,7 +822,7 @@ theorem RegionA.lane_ok {R : RegionA} (h : R.OK)
     exact ⟨R.C.K, R.C.M, Or.inl ⟨rfl, rfl⟩, hok⟩
 
 /-- The enclosure of the lane `J` of a region: `x = Cn0/A + J·Un/(A·2^L)`. -/
-theorem RegionA.enc {R : RegionA} (h : R.OK)
+private theorem RegionA.enc {R : RegionA} (h : R.OK)
     (h0 : TEnc R.C R.G 0 (R.parts.getD 0 (0, 0, (0, 0))).2.2) {J : ℕ} (hJ : J < R.nb * 2 ^ R.G.L)
     (hv : viewOK R.C (2 ^ R.G.L) (aRows R.C.W R.C.P R.G.L R.G.Dn) (aRows R.C.W R.C.P R.G.L R.G.Dn)
         (aviewAt R.C R.G (J / 2 ^ R.G.L) (R.tAt (J / 2 ^ R.G.L))) = true) :

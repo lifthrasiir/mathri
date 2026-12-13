@@ -24,7 +24,7 @@ set_option exponentiation.threshold 2000
 
 /-- The rest: `m ≈ A³`, `n ≈ A³·Q`, against `s`; `A + n` within `(2^-53 + 2^-57)·A³ + 3E` of `s`,
 and `n` from `(1/6 - 2^-53)·A³ - 3E` to `A³/4 + 3E`. -/
-theorem shCR_outer {U E A p2 m n q Q s : ℝ} (hU : U = 1 / 9007199254740992)
+private theorem shCR_outer {U E A p2 m n q Q s : ℝ} (hU : U = 1 / 9007199254740992)
     (hA0 : 0 < A) (hA1 : A ≤ 1 / 16) (hE0 : 0 ≤ E)
     (ep : |p2 - A * A| ≤ U * |A * A| + E)
     (hQ : Q = 1 / 6 + A * A / 120 + (A * A) ^ 2 / 5040 + (A * A) ^ 3 / 362880)

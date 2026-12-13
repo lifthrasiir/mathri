@@ -39,7 +39,7 @@ theorem f32_pos_ge {x : Binary32} (hx : F32.Fin32 x) (hpos : 0 < F32.val x) :
 set_option maxRecDepth 8000 in
 /-- The binary64 word of a positive finite binary32: normal, positive, with exponent field in
 `[874, 1150]`, and worth `x`. -/
-theorem l2_word {x : Binary32} (hx : F32.Fin32 x) (hpos : 0 < F32.val x) :
+private theorem l2_word {x : Binary32} (hx : F32.Fin32 x) (hpos : 0 < F32.val x) :
     874 * 2 ^ 52 ≤ ExecFloat.Binary.toNatBits (extF x) ∧
       ExecFloat.Binary.toNatBits (extF x) < 1151 * 2 ^ 52 ∧
       wordAbs (ExecFloat.Binary.toNatBits (extF x)) = F32.val x := by

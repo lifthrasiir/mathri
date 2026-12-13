@@ -28,7 +28,7 @@ open Mathri.F64 Mathri.Exp2 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterc
 set_option exponentiation.threshold 2000
 
 /-- The real part of the bound on `t`. -/
-theorem pw_t_real {u η Y ℓ L tv : ℝ} (hu : u = 1 / 2 ^ 53) (hη0 : 0 ≤ η) (hη : η ≤ 1 / 2 ^ 200)
+private theorem pw_t_real {u η Y ℓ L tv : ℝ} (hu : u = 1 / 2 ^ 53) (hη0 : 0 ≤ η) (hη : η ≤ 1 / 2 ^ 200)
     (hL : |L - ℓ| ≤ 7 * u * |ℓ| + 8 * η) (hY : |Y| ≤ 2 ^ 128)
     (ht : |tv - Y * L| ≤ u * |Y * L| + η) :
     (-151 ≤ tv → tv < 128 → |tv - Y * ℓ| ≤ 1 / 2 ^ 42) ∧
@@ -99,7 +99,7 @@ theorem rpow_eq_two_rpow {X : ℝ} (hX : 0 < X) (Y : ℝ) :
   field_simp [(Mathri.Real.log2_pos).ne']
 
 /-- `|2^d - 1| ≤ 2^-42·1.4` for `|d| ≤ 2^-42`. -/
-theorem two_rpow_sub_one_42 {d : ℝ} (hd : |d| ≤ 1 / 2 ^ 42) :
+private theorem two_rpow_sub_one_42 {d : ℝ} (hd : |d| ≤ 1 / 2 ^ 42) :
     |(2 : ℝ) ^ d - 1| ≤ 14 / 10 / 2 ^ 42 := by
   obtain ⟨-, l2⟩ := Mathri.Real.ln2_mem
   have hL0 := Mathri.Real.log2_pos

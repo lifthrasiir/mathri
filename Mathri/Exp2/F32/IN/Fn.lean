@@ -72,7 +72,7 @@ def e2InIRG (hi lo : Nat) (ker : Exp [.u32, .f32] .f64)
       (.ite (.eq (v# 0) (.word 0xff800000#32)) (endsWIR 0#32 0#32)
         (endsWIR 0x7fc00000#32 0x7fc00000#32))))
 
-theorem e2TinyIR_eval (ux : BitVec 32) (x : Binary32) :
+private theorem e2TinyIR_eval (ux : BitVec 32) (x : Binary32) :
     e2TinyIR.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) =
       e2TinyF ux := by
   simp only [e2TinyIR, e2TinyF, Exp.evalP, Env.get, decide_eq_true_eq]

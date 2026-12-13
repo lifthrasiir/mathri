@@ -62,7 +62,7 @@ theorem c64_acc_word_near {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 26 ≤ |v
 
 /-- **The accurate path, from the word of `x`, rounds right** (axiom `Mathri.TMD.sin_tmd`): as
 `c64_acc_word_near`, and the word is `RN(sin x)`. -/
-theorem c64_acc_word {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 26 ≤ |val x|) :
+private theorem c64_acc_word {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 26 ≤ |val x|) :
     let w := ExecFloat.Binary.toNatBits x
     let E := w / 2 ^ 52 % 2048
     let A := c64Acc E (w % 2 ^ 52 + 2 ^ 52)

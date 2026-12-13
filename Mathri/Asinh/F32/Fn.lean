@@ -185,7 +185,7 @@ def acoshfIR (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
 section
 variable (pool : Nat → Binary32)
 
-theorem lpIR_eval (W : L64Words) {Γ : List Ty} (u : Binary64) (ρ : Env Γ) :
+private theorem lpIR_eval (W : L64Words) {Γ : List Ty} (u : Binary64) (ρ : Env Γ) :
     (lpIR W).evalP pool (.cons u ρ) = lpF W u := by
   simp only [lpIR, lpF, l64Pre, Exp.evalP, l64nKerIR_eval, Env.pushT, List.reverseAux, Env.get,
     decide_eq_true_eq]
@@ -209,19 +209,19 @@ theorem atanhKerIR_eval (W : L64Words) {Γ : List Ty} (ax : BitVec 32) (ρ : Env
 
 end
 
-theorem asinhfIR_eval (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
+private theorem asinhfIR_eval (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
     (x : Binary32) : (asinhfIR W ex H).eval (.cons x .nil) = asinhfF W ex x := by
   unfold Exp.eval asinhfIR oddIR
   simp only [Exp.evalP, Env.get, atExIR_eval, asinhKerIR_eval, decide_eq_true_eq]
   rfl
 
-theorem atanhfIR_eval (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
+private theorem atanhfIR_eval (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
     (x : Binary32) : (atanhfIR W ex H).eval (.cons x .nil) = atanhfF W ex x := by
   unfold Exp.eval atanhfIR
   simp only [Exp.evalP, Env.get, atExIR_eval, atanhKerIR_eval, decide_eq_true_eq]
   rfl
 
-theorem acoshfIR_eval (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
+private theorem acoshfIR_eval (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
     (x : Binary32) : (acoshfIR W ex H).eval (.cons x .nil) = acoshfF W ex x := by
   unfold Exp.eval acoshfIR
   simp only [Exp.evalP, Env.get, atExIR_eval, acoshKerIR_eval, decide_eq_true_eq]

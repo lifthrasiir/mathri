@@ -33,13 +33,13 @@ def pnNl (n : BitVec 64) : Binary64 :=
     cvt64F (n - pnNw (word64 (cvt64F n)))
   else ofW64 0#64
 
-theorem pnBe_toNat (B : ℕ) (hB : B < 2 ^ 64) : (pnBe (BitVec.ofNat 64 B)).toNat = B / 2 ^ 52 % 2048 := by
+private theorem pnBe_toNat (B : ℕ) (hB : B < 2 ^ 64) : (pnBe (BitVec.ofNat 64 B)).toNat = B / 2 ^ 52 % 2048 := by
   unfold pnBe
   rw [BitVec.toNat_and, BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hB,
     show (0x7ff#64).toNat = 2 ^ 11 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod, Nat.shiftRight_eq_div_pow]
 
 /-- The difference of two words as integers, when it is small. -/
-theorem toInt_sub_small (n N : BitVec 64) (a : ℤ) (hN : (N.toNat : ℤ) % 2 ^ 64 = a % 2 ^ 64)
+private theorem toInt_sub_small (n N : BitVec 64) (a : ℤ) (hN : (N.toNat : ℤ) % 2 ^ 64 = a % 2 ^ 64)
     (hd : |n.toInt - a| ≤ 2 ^ 62) : (n - N).toInt = n.toInt - a := by
   have h1 := n.isLt
   have h2 := N.isLt
@@ -48,12 +48,12 @@ theorem toInt_sub_small (n N : BitVec 64) (a : ℤ) (hN : (N.toNat : ℤ) % 2 ^ 
   rw [abs_le] at hd
   split_ifs at hd ⊢ <;> omega
 
-theorem onGrid_two_pow (k : ℕ) (hk : k ≤ 1000) : OnGrid ((2 : ℝ) ^ k) :=
+private theorem onGrid_two_pow (k : ℕ) (hk : k ≤ 1000) : OnGrid ((2 : ℝ) ^ k) :=
   ⟨1, k, by rw [zpow_natCast]; ring, by norm_num, by omega⟩
 
 set_option maxRecDepth 10000 in
 /-- `RN(t)` for an integer `|t| ≤ 2^63`: at most `2^63` in magnitude, within `2^10` of `t`. -/
-theorem pn_round (t : ℤ) (ht : |t| ≤ 2 ^ 63) :
+private theorem pn_round (t : ℤ) (ht : |t| ≤ 2 ^ 63) :
     |Model.roundAt fmt (t : ℝ)| ≤ 2 ^ 63 ∧ |Model.roundAt fmt (t : ℝ) - t| < 1025 := by
   have hu := u_eq
   have hη := η_le
@@ -73,7 +73,7 @@ theorem pn_round (t : ℤ) (ht : |t| ≤ 2 ^ 63) :
   have : (0 : ℝ) < 1 := one_pos
   linarith only [this, h3, hη, ‹|Model.roundAt fmt (t : ℝ) - t| ≤ _›]
 
-theorem zero_w64 : Fin64 (ofW64 0#64) ∧ val (ofW64 0#64) = 0 := Mathri.F64.zero64_spec
+private theorem zero_w64 : Fin64 (ofW64 0#64) ∧ val (ofW64 0#64) = 0 := Mathri.F64.zero64_spec
 
 set_option maxRecDepth 10000 in
 /-- **The split of `n`**: `nh + nl = n` exactly, with `|nl| ≤ 2^10` and `|nl| ≤ 2^-43·|nh|`. -/

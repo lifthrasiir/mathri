@@ -20,7 +20,7 @@ open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 set_option exponentiation.threshold 2000
 
 /-- `arccos (±a)`, `2^-55 ≤ a < 1`, the sign by `neg`. -/
-theorem sp64_acosK {W : A64Words} (hK : A64KerOK W) {a : Binary64} (fa : Fin64 a)
+private theorem sp64_acosK {W : A64Words} (hK : A64KerOK W) {a : Binary64} (fa : Fin64 a)
     (ha0 : 1 / 2 ^ 55 ≤ val a) (ha1 : val a < 1)
     (ht : (bits64 a).toNat < wISq2 → val a ≤ 1592262918131443 / 2 ^ 51)
     (hf : ¬ (bits64 a).toNat < wISq2 → 6369051672525773 / 2 ^ 53 ≤ val a) (neg : Bool) :
@@ -50,7 +50,7 @@ theorem sp64_acosK {W : A64Words} (hK : A64KerOK W) {a : Binary64} (fa : Fin64 a
     exact sp64_out_sum k
 
 /-- Below `2^-55`: `RN(π/2)`. -/
-theorem sp64_acos_tiny {x : ℝ} (h : |x| ≤ 1 / 2 ^ 55) :
+private theorem sp64_acos_tiny {x : ℝ} (h : |x| ≤ 1 / 2 ^ 55) :
     |val (d64 wPI2h) - Real.arccos x| ≤ 2 ^ (0 : ℤ) * ulp (Real.arccos x) := by
   have hs := sp64_asin_small (h.trans (by norm_num))
   have hs' := abs_le.1 hs
@@ -63,7 +63,7 @@ theorem sp64_acos_tiny {x : ℝ} (h : |x| ≤ 1 / 2 ^ 55) :
   rw [zpow_zero, one_mul, abs_le]; constructor <;> linarith only [hp.1, hp.2, hs'.1, hs'.2, hu, h]
 
 /-- At `-1`: `RN(π)`. -/
-theorem sp64_PIh_ulp : |val (d64 wPIh) - Real.pi| ≤ ulp Real.pi := by
+private theorem sp64_PIh_ulp : |val (d64 wPIh) - Real.pi| ≤ ulp Real.pi := by
   have hp := sp64_pi.2
   have hpi := Real.pi_gt_three
   have hu := ulp_ge_pow (v := Real.pi) (E := 1)
@@ -72,7 +72,7 @@ theorem sp64_PIh_ulp : |val (d64 wPIh) - Real.pi| ≤ ulp Real.pi := by
   linarith only [hp, hu]
 
 /-- Off `[-1, 1]` and on NaNs, a NaN. -/
-theorem acos64F_nan (W : A64Words) : ArcNaN64 (acos64F fm W) := by
+private theorem acos64F_nan (W : A64Words) : ArcNaN64 (acos64F fm W) := by
   intro x hx
   unfold acos64F
   rw [sp64_absW]

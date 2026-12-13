@@ -25,13 +25,13 @@ def RotEnc (P : ℕ) (q : RQ) (t : ℝ) : Prop :=
   (q.cLo : ℝ) ≤ 2 ^ P * cos t ∧ 2 ^ P * cos t ≤ q.cHi ∧
     (q.sLo : ℝ) ≤ 2 ^ P * sin t ∧ 2 ^ P * sin t ≤ q.sHi
 
-theorem cos_nonneg_of {t : ℝ} (h0 : 0 ≤ t) (h1 : t ≤ π / 2) : 0 ≤ cos t :=
+private theorem cos_nonneg_of {t : ℝ} (h0 : 0 ≤ t) (h1 : t ≤ π / 2) : 0 ≤ cos t :=
   cos_nonneg_of_neg_pi_div_two_le_of_le (by linarith [pi_pos]) h1
 
-theorem sin_nonneg_of {t : ℝ} (h0 : 0 ≤ t) (h1 : t ≤ π / 2) : 0 ≤ sin t :=
+private theorem sin_nonneg_of {t : ℝ} (h0 : 0 ≤ t) (h1 : t ≤ π / 2) : 0 ≤ sin t :=
   sin_nonneg_of_nonneg_of_le_pi h0 (by linarith [pi_pos])
 
-theorem rotQ_enc {P : ℕ} {x c : RQ} {t u : ℝ} (ht : 0 ≤ t) (hu : 0 ≤ u) (htu : t + u ≤ π / 2)
+private theorem rotQ_enc {P : ℕ} {x c : RQ} {t u : ℝ} (ht : 0 ≤ t) (hu : 0 ≤ u) (htu : t + u ≤ π / 2)
     (hx : RotEnc P x t) (hc : RotEnc P c u) : RotEnc P (rotQ P x c) (t + u) := by
   have hct := cos_nonneg_of ht (by linarith)
   have hst := sin_nonneg_of ht (by linarith)
@@ -65,7 +65,7 @@ theorem rotQ_enc {P : ℕ} {x c : RQ} {t u : ℝ} (ht : 0 ≤ t) (hu : 0 ≤ u) 
   · push_cast; rw [mul_add]; linarith only [a7, a8]
 
 /-- **The base enclosures**: `rgeo` from `x` at `t` encloses `t + j·d`. -/
-theorem rgeo_enc {P : ℕ} : ∀ (cs : List RQ) (x : RQ) (t d : ℝ) (j : ℕ), 0 ≤ t → 0 ≤ d →
+private theorem rgeo_enc {P : ℕ} : ∀ (cs : List RQ) (x : RQ) (t d : ℝ) (j : ℕ), 0 ≤ t → 0 ≤ d →
     j < 2 ^ cs.length → t + j * d ≤ π / 2 → RotEnc P x t →
     (∀ i (h : i < cs.length), RotEnc P cs[i] (2 ^ i * d)) → RotEnc P (rgeo P x cs j) (t + j * d)
   | [], x, t, d, j, _, _, hj, _, hx, _ => by
@@ -99,13 +99,13 @@ theorem rgeo_enc {P : ℕ} : ∀ (cs : List RQ) (x : RQ) (t d : ℝ) (j : ℕ), 
     · rename_i h1
       rw [show j % 2 = 0 by omega, Nat.cast_zero, zero_mul, add_zero]; exact hx
 
-theorem enc_add {P l1 h1 l2 h2 E : ℕ} {X Y : ℝ} (a : Enc P l1 h1 E X) (b : Enc P l2 h2 E Y) :
+private theorem enc_add {P l1 h1 l2 h2 E : ℕ} {X Y : ℝ} (a : Enc P l1 h1 E X) (b : Enc P l2 h2 E Y) :
     Enc P (l1 + l2) (h1 + h2) E (X + Y) := by
   unfold Enc at *
   push_cast; rw [add_div, mul_add]
   exact ⟨by linarith only [a.1, b.1], by linarith only [a.2, b.2]⟩
 
-theorem enc_sub {P l1 h1 l2 h2 E : ℕ} {X Y : ℝ} (a : Enc P l1 h1 E X) (b : Enc P l2 h2 E Y)
+private theorem enc_sub {P l1 h1 l2 h2 E : ℕ} {X Y : ℝ} (a : Enc P l1 h1 E X) (b : Enc P l2 h2 E Y)
     (hXY : Y ≤ X) : Enc P (l1 - h2) (h1 - l2) E (X - Y) := by
   unfold Enc at *
   rw [sub_div, mul_sub]
@@ -120,7 +120,7 @@ theorem enc_sub {P l1 h1 l2 h2 E : ℕ} {X Y : ℝ} (a : Enc P l1 h1 E X) (b : E
     linarith only [a.2, b.1, this]
 
 /-- **The block scalars** enclose `T·sin(μ + b·D)` and `T·cos(μ + b·D)`, while `μ + b·D ≤ π/2`. -/
-theorem chainR_enc {P : ℕ} {c : RQ} {D : ℝ} (hD0 : 0 ≤ D) (hc : RotEnc P c D) (T : ℝ)
+private theorem chainR_enc {P : ℕ} {c : RQ} {D : ℝ} (hD0 : 0 ≤ D) (hc : RotEnc P c D) (T : ℝ)
     (hT : 0 ≤ T) : ∀ (b : ℕ) (st : HSt) (μ : ℝ), 0 ≤ μ → μ + b * D ≤ π / 2 →
       Enc P st.aLo st.aHi st.E (T * sin μ) → Enc P st.bLo st.bHi st.E (T * cos μ) →
       Enc P (chainR P c b st).aLo (chainR P c b st).aHi (chainR P c b st).E (T * sin (μ + b * D)) ∧
@@ -173,7 +173,7 @@ structure ConstEncR (P : ℕ) (cs : List RQ) (st0 : HSt) (c : RQ) (A μ0 d : ℝ
 
 /-- **The lanes of block `b`** enclose `2^P·V / 2^(E_b - 150)`, `V = A·sin(μ0 + J·d)·2^(E0-150)` at
 `J = b·2^L + j`, while `μ0 + J·d ≤ π/2`. -/
-theorem laneR_enc {P : ℕ} {cs : List RQ} {st0 : HSt} {c : RQ} {A μ0 d : ℝ}
+private theorem laneR_enc {P : ℕ} {cs : List RQ} {st0 : HSt} {c : RQ} {A μ0 d : ℝ}
     (hc : ConstEncR P cs st0 c A μ0 d) (b : ℕ) {j : ℕ} (hj : j < 2 ^ cs.length)
     (hle : μ0 + ((b * 2 ^ cs.length + j : ℕ) : ℝ) * d ≤ π / 2) :
     (lnLoR P cs (chainR P c b st0) j : ℝ) ≤
@@ -292,7 +292,7 @@ theorem RegionR.good {R : RegionR} (h : R.OK) (hpt : R.C.pt = false) (hp : R.par
 
 /-- A lane of a region of rotations checked alone (`laneR`, a check of midpoints) with a margin
 of its own `K/2^M`: `V ± b` round alike. -/
-theorem RegionR.goodAlone {R : RegionR} (h : R.OK) (hpt : R.C.pt = false) (hp : R.parts ≠ [])
+private theorem RegionR.goodAlone {R : RegionR} (h : R.OK) (hpt : R.C.pt = false) (hp : R.parts ≠ [])
     {A μ0 d : ℝ} (hc : ConstEncR R.C.P R.cs R.st0 R.c A μ0 d) {J : ℕ} (hμ : μ0 + J * d ≤ π / 2)
     {K M : ℕ} (hl : laneR R.C K M R.cs R.st0 R.c J = true) {V b : ℝ}
     (hV : V = A * sin (μ0 + J * d) * 2 ^ ((R.st0.E : ℤ) - 150)) (hb0 : 0 ≤ b)

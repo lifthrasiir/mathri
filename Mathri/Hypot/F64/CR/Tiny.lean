@@ -27,7 +27,7 @@ theorem bv_cast {b : BitVec 64} {n : ℕ} (h : b.toNat = n) : b = ((n : ℤ) : B
   omega
 
 /-- `4a² + 4b² - (2K ± 1)²` modulo `2^64`. -/
-theorem den_res {wM wm k : BitVec 64} {a b K : ℕ} (ha : wM.toNat = a) (hb : wm.toNat = b)
+private theorem den_res {wM wm k : BitVec 64} {a b K : ℕ} (ha : wM.toNat = a) (hb : wm.toNat = b)
     (hk : k.toNat = K) :
     4#64 * wM * wM + 4#64 * wm * wm - (k + k + 1#64) * (k + k + 1#64) =
         ((4 * (a : ℤ) ^ 2 + 4 * (b : ℤ) ^ 2 - (2 * K + 1) ^ 2 : ℤ) : BitVec 64) ∧
@@ -41,7 +41,7 @@ theorem den_res {wM wm k : BitVec 64} {a b K : ℕ} (ha : wM.toNat = a) (hb : wm
     ring
 
 /-- The residues are odd. -/
-theorem den_odd (a b K : ℤ) (s : ℤ) (hs : s = 1 ∨ s = -1) :
+private theorem den_odd (a b K : ℤ) (s : ℤ) (hs : s = 1 ∨ s = -1) :
     4 * a ^ 2 + 4 * b ^ 2 - (2 * K + s) ^ 2 ≠ 0 := by
   have : 4 * a ^ 2 + 4 * b ^ 2 - (2 * K + s) ^ 2 =
       2 * (2 * a ^ 2 + 2 * b ^ 2 - 2 * K ^ 2 - 2 * K * s) - s ^ 2 := by ring
@@ -50,7 +50,7 @@ theorem den_odd (a b K : ℤ) (s : ℤ) (hs : s = 1 ∨ s = -1) :
   rcases hs with rfl | rfl <;> omega
 
 /-- **The correction**: from the signs of `4H² - (2K ± 1)²`, the integer nearest `H`. -/
-theorem den_fix {H : ℝ} {K : ℕ} (hH1 : 1 ≤ H) (hK : |(K : ℝ) - H| ≤ 146 / 100) :
+private theorem den_fix {H : ℝ} {K : ℕ} (hH1 : 1 ≤ H) (hK : |(K : ℝ) - H| ≤ 146 / 100) :
     (0 < 4 * H ^ 2 - (2 * K + 1) ^ 2 → |((K + 1 : ℕ) : ℝ) - H| < 1 / 2) ∧
       (4 * H ^ 2 - (2 * K + 1) ^ 2 < 0 → 0 < 4 * H ^ 2 - (2 * K - 1) ^ 2 →
         |(K : ℝ) - H| < 1 / 2) ∧

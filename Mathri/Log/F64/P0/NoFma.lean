@@ -49,7 +49,7 @@ set_option maxRecDepth 8000 in
 set_option maxHeartbeats 1000000 in
 /-- `p0`'s main path without FMA, given the kernel's facts: faithful when
 `K + Lr/2^51 + 2^-65 ≤ 2^-54`. -/
-theorem lnP0N {h l : Binary64} {y K Lr : ℝ} (hLr0 : 0 ≤ Lr) (hLr : Lr ≤ 1 / 64)
+private theorem lnP0N {h l : Binary64} {y K Lr : ℝ} (hLr0 : 0 ≤ Lr) (hLr : Lr ≤ 1 / 64)
     (hKL : K + Lr / 2 ^ 51 + 1 / 2 ^ 65 ≤ 1 / 2 ^ 54) (fh : Fin64 h) (fl : Fin64 l)
     (hk : |val h + val l - y| ≤ K * |y|) (hl : |val l| ≤ Lr * |y|)
     (hy : y = 0 ∨ 1 / 2 ^ 54 ≤ |y|) (hy1 : |y| ≤ 1074) :
@@ -163,7 +163,7 @@ def lnnMainIR (W : L64Words) : Exp [.u64, .f64] .f64 :=
       (.add64 (.mul64 (v# 2) (.f64 wLnHb))
         (.mul64 (.sub64 (v# 2) (v# 0)) (.f64 wLnHa))))))))
 
-theorem lnnMainIR_eval (W : L64Words) (pool : Nat → Binary32) (x : Binary64) :
+private theorem lnnMainIR_eval (W : L64Words) (pool : Nat → Binary32) (x : Binary64) :
     (lnnMainIR W).evalP pool (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) (.cons x .nil)) =
       lnnMainF W x := by
   simp only [lnnMainIR, lnnMainF, lnHeadN, hiIR, l64Pre, Exp.evalP, l64nKerIR_eval, Env.pushT,
@@ -174,7 +174,7 @@ theorem lnnMainIR_eval (W : L64Words) (pool : Nat → Binary32) (x : Binary64) :
 /-- The function an instance names. -/
 def lnnFn (W : L64Words) (name : String) : Fn1D := ⟨name, l64ShellIR (lnnMainIR W)⟩
 
-theorem lnnFn_run (W : L64Words) (name : String) (x : Binary64) :
+private theorem lnnFn_run (W : L64Words) (name : String) (x : Binary64) :
     (lnnFn W name).run x = l64Shell (lnnMainF W) x :=
   l64ShellIR_eval (fun x => lnnMainIR_eval W _ x) x
 

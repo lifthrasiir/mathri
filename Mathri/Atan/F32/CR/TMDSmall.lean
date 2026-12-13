@@ -57,7 +57,7 @@ theorem arcsin_near {v : ℝ} (h0 : 0 ≤ v) (h1 : v ≤ 1 / 2 ^ 12) :
   exact ⟨hvt, by linarith only [h3, hc3, hv3]⟩
 
 /-- A normal binary32 `v = M·s ≤ 2^-12`, `2^23 ≤ M < 2^24`: `arcsin v ± b` round to `v`. -/
-theorem asin_small_normal {M : ℕ} (hM1 : 2 ^ 23 ≤ M) (hM2 : M < 2 ^ 24)
+private theorem asin_small_normal {M : ℕ} (hM1 : 2 ^ 23 ≤ M) (hM2 : M < 2 ^ 24)
     {KB : ℤ} (hKB : -126 ≤ KB) (hv : (M : ℝ) * 2 ^ ulpE KB ≤ 1 / 2 ^ 12) :
     Good (M * 2 ^ ulpE KB) := by
   set s : ℝ := 2 ^ ulpE KB with hs
@@ -103,7 +103,7 @@ theorem asin_small_normal {M : ℕ} (hM1 : 2 ^ 23 ≤ M) (hM2 : M < 2 ^ 24)
   rcases hz with rfl | rfl <;> constructor <;> linarith only [a1, a2, hv3, hvs, hb, hb0, hs20, hs0]
 
 /-- A subnormal binary32 `v = F·2^-149`: `arcsin v ± b` round to `v`. -/
-theorem asin_small_sub {F : ℕ} (hF : F < 2 ^ 23) {K : ℤ} (hK : K = -149) :
+private theorem asin_small_sub {F : ℕ} (hF : F < 2 ^ 23) {K : ℤ} (hK : K = -149) :
     Good (F * 2 ^ K) := by
   set s : ℝ := 2 ^ K with hs
   have hs0 : 0 < s := two_zpow_pos' _

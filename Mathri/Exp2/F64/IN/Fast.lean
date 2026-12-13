@@ -37,7 +37,7 @@ theorem absF_spec {v : Binary64} (hv : Fin64 v) : Fin64 (absF v) ∧ val (absF v
   exact ⟨abs_fin hv, val_abs hv⟩
 
 /-- `2^-1021 ≤ 2^X` from `-1021` up. -/
-theorem two_rpow_m1021 {X : ℝ} (h : -1021 ≤ X) : (2 : ℝ) ^ (-1021 : ℤ) ≤ 2 ^ X :=
+private theorem two_rpow_m1021 {X : ℝ} (h : -1021 ≤ X) : (2 : ℝ) ^ (-1021 : ℤ) ≤ 2 ^ X :=
   zpow_two_rpow (by push_cast; exact h)
 
 set_option maxHeartbeats 1000000 in

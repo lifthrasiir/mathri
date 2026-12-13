@@ -22,7 +22,7 @@ open Mathri.IR.Lin (ite_f ite_t)
 set_option exponentiation.threshold 2000
 
 /-- **`RN(cosh y) = 1`** for `|y| ≤ 2^-26 - 2^-79`. -/
-theorem roundAt_cosh_tiny {y : ℝ} (h : |y| ≤ 1 / 2 ^ 26 - 1 / 2 ^ 79) :
+private theorem roundAt_cosh_tiny {y : ℝ} (h : |y| ≤ 1 / 2 ^ 26 - 1 / 2 ^ 79) :
     Model.roundAt fmt (Real.cosh y) = 1 := by
   have hc1 := Real.one_le_cosh y
   have hy1 : |y| ≤ 1 := by linarith only [h]
@@ -63,7 +63,7 @@ def ChPathOK (p : Binary64 → Binary64) (lo hi : ℕ) : Prop :=
     Fin64 (p (ExecFloat.Binary.abs x)) ∧
       val (p (ExecFloat.Binary.abs x)) = Model.roundAt fmt (Real.cosh (val x))
 
-theorem wordAbs_tinyC'' : wordAbs 0x3e4fffffffffffff = 1 / 2 ^ 26 - 1 / 2 ^ 79 := by
+private theorem wordAbs_tinyC'' : wordAbs 0x3e4fffffffffffff = 1 / 2 ^ 26 - 1 / 2 ^ 79 := by
   unfold wordAbs; norm_num
 
 set_option maxRecDepth 100000 in

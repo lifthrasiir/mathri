@@ -142,7 +142,7 @@ theorem e2Main {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hI : E2Inst W c1 c2 c3 c4 c
     (mul_le_mul_of_nonneg_right (by norm_num) (Mathri.Real.two_rpow_pos _).le)))
   exact ⟨f', v', hb⟩
 
-theorem e2_faithful_of {X y : ℝ} (hy : |y - (2 : ℝ) ^ X| ≤ Mathri.TMD.exp2fB X) :
+private theorem e2_faithful_of {X y : ℝ} (hy : |y - (2 : ℝ) ^ X| ≤ Mathri.TMD.exp2fB X) :
     |Model.roundAt F32.fmt y - (2 : ℝ) ^ X| ≤ F32.ulp ((2 : ℝ) ^ X) := by
   refine F32.faithful (hy.trans ?_)
   have h := F32.half_ulp_rel ((2 : ℝ) ^ X)
@@ -228,7 +228,7 @@ theorem e2FG_special (hi lo : ℕ) (ker : Binary32 → Binary64) (ex : List (Bit
   · unfold e2FG ninf32 zero32; simp +decide only [ite_true, ite_false]
 
 /-- The ends and the non-finite inputs, for any exceptions. -/
-theorem e2F_ends (W : E2Words) (ex : List (BitVec 32 × BitVec 32)) : Exp2SpecEnds32 (e2F W ex) := by
+private theorem e2F_ends (W : E2Words) (ex : List (BitVec 32 × BitVec 32)) : Exp2SpecEnds32 (e2F W ex) := by
   obtain ⟨hHf, hHv⟩ := wHi_spec
   obtain ⟨hLf, hLv⟩ := wLo_spec
   obtain ⟨hn, hi, hni⟩ := e2FG_special wHi32 wLo32 (e2KerF W) ex

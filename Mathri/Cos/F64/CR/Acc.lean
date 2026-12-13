@@ -78,7 +78,7 @@ theorem roundAt_cos_tiny64 {x : ℝ} (hx : |x| < 1 / 2 ^ 27) : Model.roundAt fmt
 /-! ## The rounding -/
 
 /-- The axiom for either sign of `x`: `cos` is even. -/
-theorem cos_tmd_abs {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|) :
+private theorem cos_tmd_abs {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|) :
     Model.roundAt fmt (Real.cos (val x) - Mathri.TMD.cosB (val x)) =
       Model.roundAt fmt (Real.cos (val x) + Mathri.TMD.cosB (val x)) := by
   rcases le_or_gt 0 (val x) with h0 | h0
@@ -89,7 +89,7 @@ theorem cos_tmd_abs {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|)
 
 /-- **A value near `cos x` rounds right** (axiom `Mathri.TMD.cos_tmd`): on a finite `x` with
 `|x| ≥ 2^-27`, every `v` within `2^-126·|cos x|` of `cos x` rounds to `RN(cos x)`. -/
-theorem rn_of_near_cos {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|) {v : ℝ}
+private theorem rn_of_near_cos {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|) {v : ℝ}
     (hv : |v - Real.cos (val x)| ≤ |Real.cos (val x)| / 2 ^ 126) :
     Model.roundAt fmt v = Model.roundAt fmt (Real.cos (val x)) := by
   refine round_eq_of_tmd64 (by unfold Mathri.TMD.cosB; positivity) (cos_tmd_abs hx hlo) (hv.trans ?_)
@@ -101,7 +101,7 @@ theorem rn_of_near_cos {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val 
 biased exponent `E` and the fraction `F` of its word and `(N, s) = c64AccC E (F + 2^52)`, the word
 `c64Bits N s` is finite and is `RN(v)` for a `v` within `2^-126·|cos x|` of `cos x`; `N` lies in
 `[2^162, 2^225)`. No axiom. -/
-theorem c64C_acc_word_near {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|) :
+private theorem c64C_acc_word_near {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|) :
     let w := ExecFloat.Binary.toNatBits x
     let E := w / 2 ^ 52 % 2048
     let A := c64AccC E (w % 2 ^ 52 + 2 ^ 52)
@@ -138,7 +138,7 @@ def gAccC (xb : ℕ) : Gen ℕ := do
 /-- **The accurate path as a word program**: from the word `X` with exponent field `E` in
 `[996, 2046]`, with `(N, s) = c64AccC E (F + 2^52)` and `N ∈ [2^162, 2^225)`, `gAccC` computes the
 word `c64Bits N s`. -/
-theorem gAccC_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {xb : ℕ} {X : BitVec 64}
+private theorem gAccC_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {xb : ℕ} {X : BitVec 64}
     (he : 996 ≤ X.toNat / 2 ^ 52 % 2048) (he' : X.toNat / 2 ^ 52 % 2048 ≤ 2046)
     (hlo : 2 ^ 162 ≤ (c64AccC (X.toNat / 2 ^ 52 % 2048) (X.toNat % 2 ^ 52 + 2 ^ 52)).1)
     (hhi : (c64AccC (X.toNat / 2 ^ 52 % 2048) (X.toNat % 2 ^ 52 + 2 ^ 52)).1 < 2 ^ 225) :
@@ -198,7 +198,7 @@ def AccNearC (x r : Binary64) : Prop :=
 
 /-- **The accurate path in MathriIR**: with the word of a finite `x`, `|x| ≥ 2^-27`, on top of
 the context, the chain evaluates to `RN(v)` for a `v` near `cos x` (`AccNearC`), with no axiom. -/
-theorem accIRC_near (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} (ρ : Env Γ) {x : Binary64}
+private theorem accIRC_near (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} (ρ : Env Γ) {x : Binary64}
     (hw : ρ.word 0 = BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) (hx : Fin64 x)
     (hlo : 1 / 2 ^ 27 ≤ |val x|) :
     AccNearC x ((accIRC Γ).evalP pool ρ) := by

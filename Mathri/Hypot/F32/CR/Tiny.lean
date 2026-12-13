@@ -17,7 +17,7 @@ namespace Mathri.Hypot.F32
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 /-- A square root of `4M` steps `g²` is at least `g/2^26` away from an odd multiple of `g`. -/
-theorem odd_gap {h g : ℝ} {M k : ℤ} (hg : 0 < g) (h0 : 0 ≤ h) (hh : h ^ 2 = 4 * M * g ^ 2)
+private theorem odd_gap {h g : ℝ} {M k : ℤ} (hg : 0 < g) (h0 : 0 ≤ h) (hh : h ^ 2 = 4 * M * g ^ 2)
     (hk0 : 0 < k) (hk1 : k ≤ 2 ^ 25) (hk : k % 2 = 1) (hh1 : h ≤ 2 ^ 25 * g) :
     g / 2 ^ 26 ≤ |h - k * g| := by
   have hodd : (1 : ℝ) ≤ |((4 * M - k ^ 2 : ℤ) : ℝ)| := by
@@ -45,7 +45,7 @@ theorem odd_gap {h g : ℝ} {M k : ℤ} (hg : 0 < g) (h0 : 0 ≤ h) (hh : h ^ 2 
   nlinarith only [h1, hg]
 
 /-- The core of `round_tiny`, in steps `g = 2^-150`: `R = n·2g` is within `g` of `h`. -/
-theorem tiny_core {h r R g : ℝ} {a b n : ℤ} (hp : 0 < g) (hh0 : 0 ≤ h)
+private theorem tiny_core {h r R g : ℝ} {a b n : ℤ} (hp : 0 < g) (hh0 : 0 ≤ h)
     (hN : h ^ 2 = 4 * (a ^ 2 + b ^ 2 : ℤ) * g ^ 2) (hr : r < 2 ^ 24 * g) (hrh : |r - h| ≤ h / 2 ^ 52)
     (hRr : |R - r| ≤ g) (hn : R = n * (2 * g)) (hR0 : 0 ≤ R) (hR1 : R ≤ 2 ^ 24 * g) :
     0 ≤ n ∧ n ≤ 2 ^ 23 ∧ |h - n * (2 * g)| < g := by

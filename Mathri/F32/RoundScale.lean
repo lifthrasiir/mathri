@@ -14,13 +14,13 @@ open FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange FloatLib.Floats.F
 open FloatLib.Numerics
 
 set_option maxRecDepth 8000 in
-theorem mag_ge {v : ℝ} (h : (2 : ℝ) ^ (-126 : ℤ) ≤ |v|) : -125 ≤ magnitude binaryRadix v := by
+private theorem mag_ge {v : ℝ} (h : (2 : ℝ) ^ (-126 : ℤ) ≤ |v|) : -125 ≤ magnitude binaryRadix v := by
   have hm := abs_lt_bpow_magnitude binaryRadix v
   rw [bpow_two] at hm
   have := (zpow_lt_zpow_iff_right₀ (by norm_num : (1 : ℝ) < 2)).1 (h.trans_lt hm)
   omega
 
-theorem cexp_normal {v : ℝ} (h : (2 : ℝ) ^ (-126 : ℤ) ≤ |v|) :
+private theorem cexp_normal {v : ℝ} (h : (2 : ℝ) ^ (-126 : ℤ) ≤ |v|) :
     cexp binaryRadix (Model.fexpOf fmt) v = magnitude binaryRadix v - 24 := by
   have := mag_ge h
   unfold cexp Model.fexpOf fltExp
@@ -28,7 +28,7 @@ theorem cexp_normal {v : ℝ} (h : (2 : ℝ) ^ (-126 : ℤ) ≤ |v|) :
   push_cast
   exact max_eq_left (by omega)
 
-theorem cexp_mul_two_zpow {v : ℝ} (k : ℤ) (h1 : (2 : ℝ) ^ (-126 : ℤ) ≤ |v|)
+private theorem cexp_mul_two_zpow {v : ℝ} (k : ℤ) (h1 : (2 : ℝ) ^ (-126 : ℤ) ≤ |v|)
     (h2 : (2 : ℝ) ^ (-126 : ℤ) ≤ |v * 2 ^ k|) :
     cexp binaryRadix (Model.fexpOf fmt) (v * 2 ^ k) = cexp binaryRadix (Model.fexpOf fmt) v + k := by
   have hv : v ≠ 0 := by

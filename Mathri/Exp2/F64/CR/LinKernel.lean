@@ -32,7 +32,7 @@ def a64HorOK : List ℕ → Bool
   | [] => true
   | c :: cs => decide (a64HorB (c :: cs) < 2 ^ 128) && a64HorOK cs
 
-theorem a64HorOK_cons {c : ℕ} {cs : List ℕ} :
+private theorem a64HorOK_cons {c : ℕ} {cs : List ℕ} :
     a64HorOK (c :: cs) = true ↔ a64HorB (c :: cs) < 2 ^ 128 ∧ a64HorOK cs = true := by
   simp [a64HorOK]
 
@@ -41,20 +41,20 @@ so are the partial sums of Horner's scheme (`a64HorOK`). -/
 def A64LinOK (D : A64Data) : Bool :=
   (List.range 64).all (fun i => decide (D.A.getD i 0 < 2 ^ 128)) && a64HorOK D.K
 
-theorem A64LinOK.A {D : A64Data} (h : A64LinOK D = true) {i : ℕ} (hi : i < 64) : D.A.getD i 0 < 2 ^ 128 := by
+private theorem A64LinOK.A {D : A64Data} (h : A64LinOK D = true) {i : ℕ} (hi : i < 64) : D.A.getD i 0 < 2 ^ 128 := by
   simp only [A64LinOK, Bool.and_eq_true, List.all_eq_true, List.mem_range, decide_eq_true_eq] at h
   exact h.1 i hi
 
-theorem A64LinOK.K {D : A64Data} (h : A64LinOK D = true) : a64HorOK D.K = true := by
+private theorem A64LinOK.K {D : A64Data} (h : A64LinOK D = true) : a64HorOK D.K = true := by
   simp only [A64LinOK, Bool.and_eq_true] at h
   exact h.2
 
-theorem a64Mul_le64 {U : ℕ} (h : ℕ) (hU : U < 2 ^ 122) : a64Mul U h ≤ h / 64 := by
+private theorem a64Mul_le64 {U : ℕ} (h : ℕ) (hU : U < 2 ^ 122) : a64Mul U h ≤ h / 64 := by
   unfold a64Mul
   calc U * h / 2 ^ 128 ≤ 2 ^ 122 * h / 2 ^ 128 := Nat.div_le_div_right (Nat.mul_le_mul_right _ hU.le)
     _ = h / 64 := by rw [show (2 : ℕ) ^ 128 = 2 ^ 122 * 64 by norm_num, Nat.mul_div_mul_left _ _ (by positivity)]
 
-theorem a64Hor_le {U : ℕ} (hU : U < 2 ^ 122) : ∀ cs : List ℕ, a64Hor U cs ≤ a64HorB cs
+private theorem a64Hor_le {U : ℕ} (hU : U < 2 ^ 122) : ∀ cs : List ℕ, a64Hor U cs ≤ a64HorB cs
   | [] => le_refl _
   | [_] => le_refl _
   | c :: c' :: cs => by
@@ -64,7 +64,7 @@ theorem a64Hor_le {U : ℕ} (hU : U < 2 ^ 122) : ∀ cs : List ℕ, a64Hor U cs 
       have h3 := Nat.div_le_div_right (c := 64) h1
       omega
 
-theorem a64Mul_lt {a b : ℕ} (ha : a < 2 ^ 128) (hb : b < 2 ^ 128) : a64Mul a b < 2 ^ 128 := by
+private theorem a64Mul_lt {a b : ℕ} (ha : a < 2 ^ 128) (hb : b < 2 ^ 128) : a64Mul a b < 2 ^ 128 := by
   unfold a64Mul
   rw [Nat.div_lt_iff_lt_mul (by positivity)]
   calc a * b < 2 ^ 128 * 2 ^ 128 := Nat.mul_lt_mul'' ha hb
@@ -152,15 +152,15 @@ theorem gHor_spec (ρ₀ : Env Γ₀) {mask : ℕ} (U : List ℕ) (hU4 : U.lengt
 def aTab (A : List ℕ) : List (BitVec 64) :=
   (List.range 256).map fun k => BitVec.ofNat 64 (A.getD (k / 4) 0 / 2 ^ (32 * (k % 4)) % 2 ^ 32)
 
-theorem aTab_length (A : List ℕ) : (aTab A).length = 256 := by simp [aTab]
+private theorem aTab_length (A : List ℕ) : (aTab A).length = 256 := by simp [aTab]
 
-theorem aTab_lt (A : List ℕ) : ∀ w ∈ aTab A, w.toNat < 2 ^ 32 := by
+private theorem aTab_lt (A : List ℕ) : ∀ w ∈ aTab A, w.toNat < 2 ^ 32 := by
   intro w hw
   simp only [aTab, List.mem_map, List.mem_range] at hw
   obtain ⟨k, -, rfl⟩ := hw
   rw [BitVec.toNat_ofNat]; omega
 
-theorem aTab_val (A : List ℕ) {i : ℕ} (hi : i < 64) : wsVal (aTab A) (4 * i) 4 = A.getD i 0 % 2 ^ 128 :=
+private theorem aTab_val (A : List ℕ) {i : ℕ} (hi : i < 64) : wsVal (aTab A) (4 * i) 4 = A.getD i 0 % 2 ^ 128 :=
   wsVal_digits fun l hl => by
     rw [aTab, List.getD_eq_getElem _ _ (by simp; omega), List.getElem_map, List.getElem_range,
       show (4 * i + l) / 4 = i by omega, show (4 * i + l) % 4 = l by omega]

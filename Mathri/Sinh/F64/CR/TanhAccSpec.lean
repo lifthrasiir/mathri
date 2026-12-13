@@ -32,7 +32,7 @@ set_option maxRecDepth 20000
 set_option exponentiation.threshold 2000
 
 /-- The series and the output, on a positive `a ∈ [2^-27, 1/8)` whose bracket rounds one way. -/
-theorem thAccSer_ok {D : ArcAccData} (hD : ArcAccInst D) {a : Binary64} (fa : Fin64 a)
+private theorem thAccSer_ok {D : ArcAccData} (hD : ArcAccInst D) {a : Binary64} (fa : Fin64 a)
     (h0 : 1 / 2 ^ 27 ≤ val a) (h1 : val a < 1 / 8)
     (hR : Model.roundAt fmt (Real.tanh (val a) - Real.tanh (val a) / 2 ^ 118) =
       Model.roundAt fmt (Real.tanh (val a) + Real.tanh (val a) / 2 ^ 118)) :
@@ -59,14 +59,14 @@ theorem thAccSer_ok {D : ArcAccData} (hD : ArcAccInst D) {a : Binary64} (fa : Fi
     exact_mod_cast this
   exact ⟨⟨ha8, hx1, hx2, hyx, hv1, hv2⟩, hf, hv⟩
 
-theorem thCR_tanh_ninth {a : ℝ} (h0 : 1 / 8 ≤ a) : 1 / 9 ≤ Real.tanh a := by
+private theorem thCR_tanh_ninth {a : ℝ} (h0 : 1 / 8 ≤ a) : 1 / 9 ≤ Real.tanh a := by
   have hE := exp_m2a_le h0
   have hE0 := Real.exp_pos (-2 * a)
   rw [tanh_exp, le_div_iff₀ (by linarith only [hE0])]
   linarith only [hE]
 
 /-- The exponential and the output, on `m = -2a`, `a ∈ [1/8, 20]`, whose bracket rounds one way. -/
-theorem thAccExp_ok {I : ℕ} (hI : AE64Inst I) {E : A64Data} (hE : A64DataOK E = true)
+private theorem thAccExp_ok {I : ℕ} (hI : AE64Inst I) {E : A64Data} (hE : A64DataOK E = true)
     {D : ArcAccData} (hD : ArcAccInst D) {m : Binary64} (fm : Fin64 m) {a : ℝ}
     (hm : val m = -(2 * a)) (ha0 : 1 / 8 ≤ a) (ha1 : a ≤ 20)
     (hR : Model.roundAt fmt (Real.tanh a - Real.tanh a / 2 ^ 118) =
@@ -91,7 +91,7 @@ theorem thAccExp_ok {I : ℕ} (hI : AE64Inst I) {E : A64Data} (hE : A64DataOK E 
   obtain ⟨hf, hv, hv1, hv2⟩ := thCR_out hT0 hT1 hV hR
   exact ⟨⟨he1, he2, hy, le_trans (by norm_num) hie1, hie2, hr, hp, hx1, hx2, hyx, hv1, hv2⟩, hf, hv⟩
 
-theorem thCR_hardR : Fin64 (ExecFloat.Binary.ofNatBits wThHardR : Binary64) := by
+private theorem thCR_hardR : Fin64 (ExecFloat.Binary.ofNatBits wThHardR : Binary64) := by
   refine (fin_iff_word64 _).2 ?_
   rw [toNatBits_ofNatBits_lt _ (by norm_num)]; norm_num
 

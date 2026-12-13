@@ -128,7 +128,7 @@ def l64InMainIR (nf : Bool) (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 :
         (.tcons (v# 1) (.tcons (.bits64 (v# 0)) .tnil))
         (withBitsIR (v# 6))))))))))))))
 
-theorem l64InMainIR_eval (nf : Bool) (W : L64Words) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
+private theorem l64InMainIR_eval (nf : Bool) (W : L64Words) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
     {accF : BitVec 64 → Binary64} (hacc : AccIR64 acc accF) (x : Binary64) :
     (l64InMainIR nf W acc).evalP (fun w => ExecFloat.Binary.ofNatBits w)
       (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) (.cons x .nil)) =

@@ -112,7 +112,7 @@ theorem exp_near {y μ b : ℝ} (h : |y - μ| ≤ b) (hb : b ≤ 1) :
 
 /-- The relative distance `b + b²` is within the lanes' margin `(64c + 1)·w/2^58` when
 `b ≤ c·2^-53·V`, `V ≤ 2w + b`, `c ≤ 9` and `w ≤ 128`. -/
-theorem margin_bound {b V c w : ℝ} (hc0 : 0 ≤ c) (hc9 : c ≤ 9) (hw : 0 < w) (hw6 : w ≤ 128)
+private theorem margin_bound {b V c w : ℝ} (hc0 : 0 ≤ c) (hc9 : c ≤ 9) (hw : 0 < w) (hw6 : w ≤ 128)
     (hb0 : 0 ≤ b) (hbV : b ≤ c / 2 ^ 53 * V) (hV : V ≤ 2 * w + b) :
     b + b ^ 2 ≤ (64 * c + 1) * w / 2 ^ 58 := by
   have hB : b * (2 ^ 53 - 9) ≤ 2 * c * w := by
@@ -138,7 +138,7 @@ theorem margin_bound {b V c w : ℝ} (hc0 : 0 ≤ c) (hc9 : c ≤ 9) (hw : 0 < w
   nlinarith only [this, key, hw]
 
 /-- `m·2^e = (m·2^(e-s))·2^s` for `s ≤ e`. -/
-theorem grid_int {m e s : ℤ} (h : s ≤ e) :
+private theorem grid_int {m e s : ℤ} (h : s ≤ e) :
     (m : ℝ) * 2 ^ e = ((m * 2 ^ (e - s).toNat : ℤ) : ℝ) * 2 ^ s := by
   push_cast
   rw [mul_assoc, ← zpow_natCast, Int.toNat_of_nonneg (by omega), ← zpow_add₀ (by norm_num)]
@@ -215,7 +215,7 @@ theorem log_lt_two_pow {v : ℝ} {n : ℕ} (h0 : 0 < v) (h : v < 2 ^ n) :
   have := Real.log_lt_log h0 h; rwa [Real.log_pow] at this
 
 /-- Two normal significands with their scales: `A·2^a = B·2^b` only for `a = b`, `A = B`. -/
-theorem mant_eq {A B : ℕ} {a b : ℤ} (hA1 : 2 ^ 23 ≤ A) (hA2 : A < 2 ^ 24) (hB1 : 2 ^ 23 ≤ B)
+private theorem mant_eq {A B : ℕ} {a b : ℤ} (hA1 : 2 ^ 23 ≤ A) (hA2 : A < 2 ^ 24) (hB1 : 2 ^ 23 ≤ B)
     (hB2 : B < 2 ^ 24) (h : (A : ℝ) * 2 ^ a = B * 2 ^ b) : a = b ∧ A = B := by
   have key : ∀ {A B : ℕ} {a b : ℤ}, A < 2 ^ 24 → 2 ^ 23 ≤ B → a < b →
       (A : ℝ) * 2 ^ a < B * 2 ^ b := by

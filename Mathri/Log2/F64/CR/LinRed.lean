@@ -77,7 +77,7 @@ theorem l64AccRed_bounds (W : ℕ) :
   · have : (ix : ℕ) → ix % 2 ^ 52 < 2 ^ 52 := fun _ => Nat.mod_lt _ (by positivity)
     split_ifs <;> omega
 
-theorem gRedA_spec (ρ₀ : Env Γ₀) {xb Wn : ℕ} (hW : Wn < 2 ^ 64) :
+private theorem gRedA_spec (ρ₀ : Env Γ₀) {xb Wn : ℕ} (hW : Wn < 2 ^ 64) :
     Spec ρ₀ (gRedA xb) (fun vs => Has vs xb (ow Wn))
       (fun o vs => Has vs o.1 (ow (Wn % 2 ^ 63)) ∧
         Has vs o.2.1 (ow ((Wn % 2 ^ 63 + 7201068154180949) / 2 ^ 52)) ∧
@@ -125,7 +125,7 @@ theorem gRedA_spec (ρ₀ : Env Γ₀) {xb Wn : ℕ} (hW : Wn < 2 ^ 64) :
   exact Spec.ret fun vs hv =>
     ⟨hix.mono (by ext_tac), hkk.mono (by ext_tac), hK.mono (by ext_tac), hj.mono hv⟩
 
-theorem gRedB_spec (ρ₀ : Env Γ₀) {ix kk IX KK : ℕ} (hIX : IX < 2 ^ 63) (hKK : KK * 2 ^ 52 ≤ IX + 2 ^ 62) :
+private theorem gRedB_spec (ρ₀ : Env Γ₀) {ix kk IX KK : ℕ} (hIX : IX < 2 ^ 63) (hKK : KK * 2 ^ 52 ≤ IX + 2 ^ 62) :
     Spec ρ₀ (gRedB ix kk) (fun vs => Has vs ix (ow IX) ∧ Has vs kk (ow KK))
       (fun o vs => Has vs o (ow ((2 ^ 52 + (IX + 2 ^ 62 - KK * 2 ^ 52) % 2 ^ 52) *
         (if (IX + 2 ^ 62 - KK * 2 ^ 52) / 2 ^ 52 % 2 = 1 then 2 else 1)))) := by
@@ -208,15 +208,15 @@ def gW (mask one : ℕ) (Rn : List ℕ) (j Z : ℕ) : Gen (List ℕ × ℕ) := d
   let zr ← Gen.emit (.const 0)
   return (zr :: d.take 3, neg)
 
-theorem l64W_snd (P : ℕ) : (l64W P).2 = decide (P < 2 ^ 96) := by
+private theorem l64W_snd (P : ℕ) : (l64W P).2 = decide (P < 2 ^ 96) := by
   unfold l64W; split <;> simp_all
 
-theorem l64W_bounds {P : ℕ} (h : (l64W P).1 ≤ 2 ^ 120) : P < 2 ^ 97 := by
+private theorem l64W_bounds {P : ℕ} (h : (l64W P).1 ≤ 2 ^ 120) : P < 2 ^ 97 := by
   unfold l64W at h
   split_ifs at h with hp <;> omega
 
 /-- `|P - 2^96|·2^32` from the two differences. -/
-theorem w_sel {PV Ldn Ldp : ℕ} (hP : PV < 2 ^ 97)
+private theorem w_sel {PV Ldn Ldp : ℕ} (hP : PV < 2 ^ 97)
     (hdn : Ldn + PV = 79228162514264337593543950336 + 2 ^ (32 * 4))
     (hdp : Ldp + 79228162514264337593543950336 = PV + 2 ^ (32 * (0 + 1 + 1 + 2))) :
     (if PV / 2 ^ 96 < 1 then Ldn % 2 ^ (32 * 4) else Ldp % 2 ^ (32 * 4)) * 2 ^ 32 = (l64W PV).1 := by

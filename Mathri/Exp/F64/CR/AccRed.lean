@@ -64,7 +64,7 @@ structure AE64Inst (I : ℕ) : Prop where
   /-- So that `Y` stays below `2^140` (`gRedEY`). -/
   lt : I < 3 * 2 ^ 147
 
-theorem AE64Inst.real {I : ℕ} (h : AE64Inst I) :
+private theorem AE64Inst.real {I : ℕ} (h : AE64Inst I) :
     (I : ℝ) ≤ 2 ^ 148 / Real.log 2 ∧ 2 ^ 148 / Real.log 2 ≤ (I : ℝ) + 2 := by
   obtain ⟨l1, l2⟩ := ln2_mem192
   have hl0 : (0 : ℝ) < ln2Lo192 := by unfold ln2Lo192; norm_num
@@ -79,7 +79,7 @@ theorem AE64Inst.real {I : ℕ} (h : AE64Inst I) :
   exact ⟨i1.trans a1, a2.trans i2⟩
 
 /-- `P` against `A·(2^148/log 2)/2^128`, for `A < 2^118`. -/
-theorem ae64P {I A : ℕ} (hI : AE64Inst I) (hA : A < 2 ^ 118) :
+private theorem ae64P {I A : ℕ} (hI : AE64Inst I) (hA : A < 2 ^ 118) :
     ((A * I / 2 ^ 128 : ℕ) : ℝ) ≤ A * (2 ^ 148 / Real.log 2) / 2 ^ 128 ∧
       (A : ℝ) * (2 ^ 148 / Real.log 2) / 2 ^ 128 ≤ ((A * I / 2 ^ 128 : ℕ) : ℝ) + 2 := by
   obtain ⟨i1, i2⟩ := hI.real

@@ -126,7 +126,7 @@ def gAcosIn (D : ArcAccData) (xb : ℕ) : Gen ℕ := do
   let V ← selLimbs r.2.2.1 ng ps
   gArcOutZ c (V.take 6) c.2.2
 
-theorem gAcosIn_spec (ρ₀ : Env Γ₀) {D : ArcAccData} (hD : ArcLinOK D = true) {xb w : ℕ}
+private theorem gAcosIn_spec (ρ₀ : Env Γ₀) {D : ArcAccData} (hD : ArcLinOK D = true) {xb w : ℕ}
     (hw : w < 2 ^ 64) (hP : ArcPreAcos D w) :
     Spec ρ₀ (gAcosIn D xb) (fun vs => Has vs xb (ow w)) (fun o vs => Has vs o (ow (acosAccIn D w))) := by
   unfold gAcosIn
@@ -172,7 +172,7 @@ def gAcosInX (D : ArcAccData) : Gen ℕ := do
 def acosAccInIR (D : ArcAccData) (Γ : List Ty) : Exp Γ .f64 :=
   Lin.compile (fun _ e => .ofBits64 e) Γ (gAcosInX D 0).1 (gAcosInX D 0).2
 
-theorem acosAccInIR_eval (pool : ℕ → FloatLib.Floats.Binary32) {D : ArcAccData} (hD : ArcLinOK D = true)
+private theorem acosAccInIR_eval (pool : ℕ → FloatLib.Floats.Binary32) {D : ArcAccData} (hD : ArcLinOK D = true)
     {Γ : List Ty} (ρ : Env Γ) {w : BitVec 64} (hw : ρ.word 0 = w) (hP : ArcPreAcos D w.toNat) :
     (acosAccInIR D Γ).evalP pool ρ = ExecFloat.Binary.ofNatBits (acosAccIn D w.toNat) :=
   prog_eval pool ρ hw (arcOutZ_lt hP.2.1 hP.2.2 _) fun _ => gAcosIn_spec ρ hD w.isLt hP

@@ -18,7 +18,7 @@ namespace Mathri.F32
 open FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 /-- Two grid points `a ≠ b` with `0 < |b| < 2^-12` lie more than `|b|³/2` apart. -/
-theorem grid_gap {a b : ℝ} (ha : OnGrid a) (hb : OnGrid b) (hb0 : b ≠ 0) (hb1 : |b| < 1 / 4096)
+private theorem grid_gap {a b : ℝ} (ha : OnGrid a) (hb : OnGrid b) (hb0 : b ≠ 0) (hb1 : |b| < 1 / 4096)
     (hab : a ≠ b) : |b| ^ 3 / 2 < |a - b| := by
   by_contra hlt
   push Not at hlt
@@ -60,7 +60,7 @@ theorem mone32_spec : F32.Fin32 (ExecFloat.Binary.ofNatBits 0xbf800000 : Binary3
   exact ⟨f, by rw [v]; norm_num⟩
 
 /-- A value strictly between two binary32 numbers with none between them is no binary32. -/
-theorem between_ne {lo hi : Binary32} {f : ℝ} (hlo : F32.val lo < f) (hhi : f < F32.val hi)
+private theorem between_ne {lo hi : Binary32} {f : ℝ} (hlo : F32.val lo < f) (hhi : f < F32.val hi)
     (hgap : ∀ z : Binary32, F32.Fin32 z → F32.val z < F32.val hi → F32.val z ≤ F32.val lo) :
     ∀ z : Binary32, F32.Fin32 z → F32.val z ≠ f := fun z hz e => by
   have := hgap z hz (e ▸ hhi); linarith

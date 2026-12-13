@@ -92,7 +92,7 @@ def Exp.lift {Γ : List Ty} {s t : Ty} (e : Exp Γ t) : Exp (s :: Γ) t := e.ren
 def Ren.Agree {Γ Δ : List Ty} (r : Ren Γ Δ) (ρ : Env Γ) (σ : Env Δ) : Prop :=
   ∀ {t : Ty} (v : Var Γ t), σ.get (r v) = ρ.get v
 
-theorem Ren.Agree.ext {Γ Δ : List Ty} {s : Ty} {r : Ren Γ Δ} {ρ : Env Γ} {σ : Env Δ}
+private theorem Ren.Agree.ext {Γ Δ : List Ty} {s : Ty} {r : Ren Γ Δ} {ρ : Env Γ} {σ : Env Δ}
     (h : Ren.Agree r ρ σ) (x : s.denote) :
     Ren.Agree (Ren.ext (s := s) r) (.cons x ρ) (.cons x σ) := by
   intro t v
@@ -100,7 +100,7 @@ theorem Ren.Agree.ext {Γ Δ : List Ty} {s : Ty} {r : Ren Γ Δ} {ρ : Env Γ} {
   | zero => rfl
   | succ v => exact h v
 
-theorem Ren.Agree.extL {Γ Δ : List Ty} {r : Ren Γ Δ} {ρ : Env Γ} {σ : Env Δ} (h : Ren.Agree r ρ σ) :
+private theorem Ren.Agree.extL {Γ Δ : List Ty} {r : Ren Γ Δ} {ρ : Env Γ} {σ : Env Δ} (h : Ren.Agree r ρ σ) :
     ∀ (ts : List Ty) (xs : Ty.denoteL ts),
       Ren.Agree (Ren.extL r ts) (Env.pushT xs ρ) (Env.pushT xs σ)
   | [], _ => h

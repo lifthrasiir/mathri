@@ -79,7 +79,7 @@ def atExF : List (BitVec 32 × BitVec 32) → BitVec 32 → Binary32 → Binary3
   | (w, y) :: l, k, d =>
     if k = w then ExecFloat.Binary.ofNatBits y.toNat else atExF l k d
 
-theorem atExF_look (l : List (BitVec 32 × BitVec 32)) (k : BitVec 32) (d : Binary32) :
+private theorem atExF_look (l : List (BitVec 32 × BitVec 32)) (k : BitVec 32) (d : Binary32) :
     atExF l k d = match exLook l k with
       | some y => ExecFloat.Binary.ofNatBits y.toNat
       | none => d := by
@@ -244,19 +244,19 @@ theorem atExIR_eval {Γ : List Ty} (l : List (BitVec 32 × BitVec 32)) (H : ExHa
 
 end
 
-theorem atanfIR_eval (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
+private theorem atanfIR_eval (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
     (x : Binary32) : (atanfIR W ex H).eval (.cons x .nil) = atanfF W ex x := by
   unfold Exp.eval atanfIR
   simp only [Exp.evalP, Env.get, atExIR_eval, atanKerIR_eval, decide_eq_true_eq]
   rfl
 
-theorem asinfIR_eval (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
+private theorem asinfIR_eval (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
     (x : Binary32) : (asinfIR W ex H).eval (.cons x .nil) = asinfF W ex x := by
   unfold Exp.eval asinfIR
   simp only [Exp.evalP, Env.get, atExIR_eval, asinKerIR_eval, decide_eq_true_eq]
   rfl
 
-theorem acosfIR_eval (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
+private theorem acosfIR_eval (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
     (x : Binary32) : (acosfIR W ex H).eval (.cons x .nil) = acosfF W ex x := by
   unfold Exp.eval acosfIR
   simp only [Exp.evalP, Env.get, atExIR_eval, decide_eq_true_eq]

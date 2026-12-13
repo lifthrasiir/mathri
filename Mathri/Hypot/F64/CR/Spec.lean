@@ -116,7 +116,7 @@ theorem crCore_good (nf : Bool) {wM wm : BitVec 64} (hM : wM.toNat < 0x7ff000000
 
 set_option maxRecDepth 8000 in
 /-- **The kernel** keeps `Good` on finite inputs. -/
-theorem crK_good (nf : Bool) {x y : Binary64} (hx : Fin64 x) (hy : Fin64 y) :
+private theorem crK_good (nf : Bool) {x y : Binary64} (hx : Fin64 x) (hy : Fin64 y) :
     Good (crK nf x y) (norm (val x) (val y)) := by
   obtain ⟨-, va⟩ := absW_spec hx
   obtain ⟨-, vb⟩ := absW_spec hy
@@ -132,7 +132,7 @@ theorem crK_good (nf : Bool) {x y : Binary64} (hx : Fin64 x) (hy : Fin64 y) :
 
 set_option maxRecDepth 8000 in
 /-- The kernel at two zeros. -/
-theorem crK_zero (nf : Bool) {x y : Binary64} (hx : Fin64 x) (hy : Fin64 y) (hx0 : val x = 0)
+private theorem crK_zero (nf : Bool) {x y : Binary64} (hx : Fin64 x) (hy : Fin64 y) (hx0 : val x = 0)
     (hy0 : val y = 0) : crK nf x y = zero64 := by
   have ex := absW_zero hx hx0
   have ey := absW_zero hy hy0

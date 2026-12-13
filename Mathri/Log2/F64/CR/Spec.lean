@@ -27,7 +27,7 @@ def L64AccSpec (acc : BitVec 64 → Binary64) : Prop :=
         Model.roundAt fmt (Real.logb 2 (val x))
 
 /-- **The accurate path as a model keeps its promise**, for checked data. -/
-theorem l64Acc_model {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+private theorem l64Acc_model {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {D : L64AccData}
     (hD : L64AccOK W D = true) :
     L64AccSpec (fun w => ExecFloat.Binary.ofNatBits (l64Acc D w.toNat)) :=
@@ -39,7 +39,7 @@ theorem e63_spec : Fin64 (d64 wE63) ∧ val (d64 wE63) = 1 / 2 ^ 63 := by
   exact ⟨f, by rw [show d64 wE63 = ExecFloat.Binary.ofNatBits wE63 from rfl, v]; push_cast; ring⟩
 
 /-- Ziv's test at `h = l = 0`: the result is `0`. -/
-theorem zero_ziv {h l E : Binary64} (fh : Fin64 h) (fl : Fin64 l) (fE : Fin64 E)
+private theorem zero_ziv {h l E : Binary64} (fh : Fin64 h) (fl : Fin64 l) (fE : Fin64 E)
     (h0 : val h = 0) (l0 : val l = 0) :
     Fin64 (h + (l - h * E)) ∧ val (h + (l - h * E)) = 0 := by
   have g0 : Model.roundAt fmt 0 = 0 := roundAt_of_onGrid onGrid_zero
@@ -53,7 +53,7 @@ theorem zero_ziv {h l E : Binary64} (fh : Fin64 h) (fl : Fin64 l) (fE : Fin64 E)
 
 set_option maxRecDepth 20000 in
 /-- **`cr`'s main path is correctly rounded.** -/
-theorem l64CRMainF_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+private theorem l64CRMainF_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {acc : BitVec 64 → Binary64}
     (hA : L64AccSpec acc) {x : Binary64} (hx : Fin64 x) (hpos : 0 < val x) :
     Fin64 (l64CRMainF W acc x) ∧ val (l64CRMainF W acc x) = Model.roundAt fmt (Real.logb 2 (val x)) := by
@@ -97,7 +97,7 @@ theorem l64CRMainF_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : �
         ((abs_logb2_le64 hx hpos).trans (by norm_num)) (by rw [heq])
 
 /-- **`cr` is correctly rounded.** -/
-theorem l64CRF_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+private theorem l64CRF_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {acc : BitVec 64 → Binary64}
     (hA : L64AccSpec acc) : Log2Spec64CR (l64CRF W acc) := by
   refine ⟨fun x hx hpos => ?_, l64Shell_ends _⟩

@@ -47,7 +47,7 @@ theorem abs_log_sub_le {a b e : ℝ} (ha : 0 < a) (hb : 0 < b) (h1 : |a - b| ≤
   rw [abs_le]; constructor <;> linarith only [k1, k2, e1, e2]
 
 /-- `log(1 + D)` to second order. -/
-theorem log1p_quad {D : ℝ} (h : |D| ≤ 1 / 2) :
+private theorem log1p_quad {D : ℝ} (h : |D| ≤ 1 / 2) :
     |Real.log (1 + D) - D| ≤ D ^ 2 / 2 + 2 * |D| ^ 3 := by
   have k := Real.abs_log_sub_add_sum_range_le (x := -D) (by rw [abs_neg]; linarith only [h]) 2
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, abs_neg, sub_neg_eq_add] at k
@@ -71,7 +71,7 @@ theorem log1p_ge {U : ℝ} (hU : 0 ≤ U) : U ≤ (1 + U) * Real.log (1 + U) := 
   linarith only [this]
 
 /-- `log V ≤ 2·log(1 + U)` for `V ≤ 1 + 2U`. -/
-theorem log_le_two_log1p {U V : ℝ} (hU : 0 ≤ U) (hV : 0 < V) (h : V ≤ 1 + 2 * U) :
+private theorem log_le_two_log1p {U V : ℝ} (hU : 0 ≤ U) (hV : 0 < V) (h : V ≤ 1 + 2 * U) :
     Real.log V ≤ 2 * Real.log (1 + U) := by
   have e := Real.log_pow (1 + U) 2
   push_cast at e
@@ -79,7 +79,7 @@ theorem log_le_two_log1p {U V : ℝ} (hU : 0 ≤ U) (hV : 0 < V) (h : V ≤ 1 + 
   exact Real.log_le_log hV (by nlinarith only [h, hU])
 
 /-- `V - 1` is a binary64 value for a binary64 `1 ≤ V < 2^53`. -/
-theorem sub_one_onGrid {V : ℝ} (hV : OnGrid V) (h1 : 1 ≤ V) (h2 : V < 2 ^ 53) :
+private theorem sub_one_onGrid {V : ℝ} (hV : OnGrid V) (h1 : 1 ≤ V) (h2 : V < 2 ^ 53) :
     OnGrid (V - 1) := by
   obtain ⟨E, hE1, hE2⟩ := exists_binade (show V ≠ 0 by linarith only [h1])
   rw [abs_of_pos (by linarith only [h1])] at hE1 hE2
@@ -111,7 +111,7 @@ theorem sub_one_onGrid {V : ℝ} (hV : OnGrid V) (h1 : 1 ≤ V) (h2 : V < 2 ^ 53
   rw [← Int.cast_abs] at this; exact_mod_cast this
 
 /-- `1 + U - V` within `2^-53·(1 + 2^-50)` of both `1 + U` and `V`. -/
-theorem lp_rel {U V : ℝ} (hU : 0 ≤ U)
+private theorem lp_rel {U V : ℝ} (hU : 0 ≤ U)
     (h2 : |V - (1 + U)| ≤ uN * (1 + U) + 1 / 2 ^ 200) :
     |1 + U - V| ≤ uN * (1 + 1 / 2 ^ 50) * (1 + U) ∧ |1 + U - V| ≤ uN * (1 + 1 / 2 ^ 50) * V := by
   rw [abs_sub_comm] at h2
@@ -119,7 +119,7 @@ theorem lp_rel {U V : ℝ} (hU : 0 ≤ U)
   constructor <;> linarith only [h2, a1, a2, hU]
 
 /-- `log 2 > 0.6931` and `|L2 - log 2| ≤ 2^-55`. -/
-theorem ln2_near : 6931 / 10000 ≤ Real.log 2 ∧ |L2c - Real.log 2| ≤ 1 / 2 ^ 55 := by
+private theorem ln2_near : 6931 / 10000 ≤ Real.log 2 ∧ |L2c - Real.log 2| ≤ 1 / 2 ^ 55 := by
   obtain ⟨h1, h2⟩ := Mathri.Real.ln2_mem
   have c1 : (6931 / 10000 : ℝ) ≤ ((Mathri.Real.ln2Lo : ℚ) : ℝ) := by
     unfold Mathri.Real.ln2Lo; norm_num
@@ -147,7 +147,7 @@ theorem lp_Y {V : ℝ} (hV : 1 ≤ V) :
 /-! ## The two cases -/
 
 /-- **`u ≤ 2^52`**, on reals: `D = (1 + U - V)/V`. -/
-theorem lpA {U V Q : ℝ} (hU : 1 / 2 ^ 200 ≤ U) (hV : 1 ≤ V) (h1 : |V - (1 + U)| ≤ U)
+private theorem lpA {U V Q : ℝ} (hU : 1 / 2 ^ 200 ≤ U) (hV : 1 ≤ V) (h1 : |V - (1 + U)| ≤ U)
     (h2 : |V - (1 + U)| ≤ uN * (1 + U) + 1 / 2 ^ 200)
     (hQ : |Q - (1 + U - V) / V| ≤ uN * |(1 + U - V) / V| + η) :
     ∃ D, |Q - D| ≤ uN * |D| + η ∧
@@ -190,7 +190,7 @@ theorem lpA {U V Q : ℝ} (hU : 1 / 2 ^ 200 ≤ U) (hV : 1 ≤ V) (h1 : |V - (1 
   linarith only [hq, p1, p2, hDF, hDn]
 
 /-- **`u > 2^52`**, on reals: `D = Q`, as `log(1 + U) > 36`. -/
-theorem lpB {U V T W Q : ℝ} (hU : 2 ^ 52 < U) (hV : 1 ≤ V)
+private theorem lpB {U V T W Q : ℝ} (hU : 2 ^ 52 < U) (hV : 1 ≤ V)
     (h2 : |V - (1 + U)| ≤ uN * (1 + U) + 1 / 2 ^ 200)
     (hT : |T - (V - 1)| ≤ uN * |V - 1| + 1 / 2 ^ 200)
     (hW : |W - (U - T)| ≤ uN * |U - T| + 1 / 2 ^ 200)
@@ -234,23 +234,23 @@ theorem ln2_spec : Fin64 (f64w wLn2) ∧ val (f64w wLn2) = L2c := by
   have := of_decodes (w := wLn2) (q := 6243314768165359 / 9007199254740992) (by decide +kernel)
   push_cast at this; exact this
 
-theorem rnE (z : ℝ) : |Model.roundAt fmt z - z| ≤ uN * |z| + η := by
+private theorem rnE (z : ℝ) : |Model.roundAt fmt z - z| ≤ uN * |z| + η := by
   have := roundAt_err z; rwa [u_eq] at this
 
-theorem rn_le (z : ℝ) : |Model.roundAt fmt z| ≤ 2 * |z| + 1 := by
+private theorem rn_le (z : ℝ) : |Model.roundAt fmt z| ≤ 2 * |z| + 1 := by
   have k := rnE z
   have l := abs_sub_abs_le_abs_sub (Model.roundAt fmt z) z
   have m : η ≤ 1 := η_le.trans (by norm_num)
   linarith only [k, l, m, abs_nonneg z]
 
-theorem big1023 : (2 : ℝ) ^ 140 ≤ 2 ^ (1023 : ℤ) := by
+private theorem big1023 : (2 : ℝ) ^ 140 ≤ 2 ^ (1023 : ℤ) := by
   rw [show (2 : ℝ) ^ 140 = 2 ^ (140 : ℤ) by norm_num]
   exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
 
 theorem one_onGrid : OnGrid (1 : ℝ) := by exact_mod_cast onGrid_int 1 (by norm_num)
 
 /-- **The correction `q`**, against `vh = RN(1 + u)`. -/
-theorem lpQ {u : Binary64} (hu : Fin64 u) (hu0 : 1 / 2 ^ 200 ≤ val u) (hu1 : val u ≤ 2 ^ 130) :
+private theorem lpQ {u : Binary64} (hu : Fin64 u) (hu0 : 1 / 2 ^ 200 ≤ val u) (hu1 : val u ≤ 2 ^ 130) :
     Fin64 (f64w wOne + u) ∧ 1 ≤ val (f64w wOne + u) ∧ val (f64w wOne + u) ≤ 1 + 2 * val u ∧
       Fin64 ((u - (f64w wOne + u - f64w wOne)) / (f64w wOne + u)) ∧
       ∃ D, |val ((u - (f64w wOne + u - f64w wOne)) / (f64w wOne + u)) - D| ≤ uN * |D| + η ∧
@@ -323,7 +323,7 @@ theorem log1p_tiny {U : ℝ} (hU : 1 / 2 ^ 200 ≤ U) : 1 / 2 ^ 201 ≤ Real.log
     (show 1 + 1 / 2 ^ 200 ≤ 1 + U by linarith only [hU])
   linarith only [k, m]
 
-theorem η_le1000 : η ≤ 1 / 2 ^ 1000 := by
+private theorem η_le1000 : η ≤ 1 / 2 ^ 1000 := by
   rw [show (1 : ℝ) / 2 ^ 1000 = 2 ^ (-1000 : ℤ) by norm_num]
   exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
 

@@ -50,14 +50,14 @@ def l64AccIn (D : L64AccData) (W : ℕ) : ℕ :=
 
 /-! ## The word -/
 
-theorem or_one_div (x : ℕ) : (x ||| 1) / 2 ^ 11 = x / 2 ^ 11 := by
+private theorem or_one_div (x : ℕ) : (x ||| 1) / 2 ^ 11 = x / 2 ^ 11 := by
   apply Nat.eq_of_testBit_eq
   intro i
   rw [Nat.testBit_div_two_pow, Nat.testBit_div_two_pow, Nat.testBit_or,
     Nat.testBit_lt_two_pow (Nat.one_lt_two_pow (by omega)), Bool.or_false]
 
 /-- The jammed bits shifted by 11 are the truncation. -/
-theorem jam_div (N k : ℕ) : shiftRightJam N k / 2 ^ 11 = N / 2 ^ (k + 11) := by
+private theorem jam_div (N k : ℕ) : shiftRightJam N k / 2 ^ 11 = N / 2 ^ (k + 11) := by
   rw [Mathri.F64.jam_eq]
   split_ifs
   · rw [Nat.div_div_eq_div_mul, ← pow_add]
@@ -105,7 +105,7 @@ theorem c64BitsZ_spec {N : ℕ} (hlo : 2 ^ 162 ≤ N) (hhi : N < 2 ^ 225) (s : B
 
 /-- **Truncation on the grid, positive**: `c = Q·2^g` (`Q ≥ 2^52`) is `⌊z⌋` on the binary64 grid, `z`
 within `B` of `A`, and no binary64 within `B` of `A`: `c < A`, with no binary64 between them. -/
-theorem trunc_pos {c : Binary64} {Q : ℕ} {g : ℤ} {z A B : ℝ} (fc : Fin64 c)
+private theorem trunc_pos {c : Binary64} {Q : ℕ} {g : ℤ} {z A B : ℝ} (fc : Fin64 c)
     (hv : val c = Q * 2 ^ g) (hQ : 2 ^ 52 ≤ Q) (hg : -1074 ≤ g)
     (hz1 : (Q : ℝ) * 2 ^ g ≤ z) (hz2 : z < (Q + 1) * 2 ^ g) (hzA : |z - A| ≤ B)
     (hax : ∀ f : Binary64, Fin64 f → B < |val f - A|) :
@@ -145,7 +145,7 @@ theorem trunc_pos {c : Binary64} {Q : ℕ} {g : ℤ} {z A B : ℝ} (fc : Fin64 c
 
 /-- **Truncation on the grid, either sign**: `c = σ·Q·2^g` and `σ·z` within `B` of `Y`, with no
 binary64 within `B` of `Y`: `endsSF c (bits c)` encloses `Y`. -/
-theorem trunc_encl {c : Binary64} {Q : ℕ} {g : ℤ} {z Y B : ℝ} (s : Bool) (fc : Fin64 c)
+private theorem trunc_encl {c : Binary64} {Q : ℕ} {g : ℤ} {z Y B : ℝ} (s : Bool) (fc : Fin64 c)
     (hv : val c = (if s then -1 else 1) * (Q * 2 ^ g)) (hQ : 2 ^ 52 ≤ Q) (hg : -1074 ≤ g)
     (hz1 : (Q : ℝ) * 2 ^ g ≤ z) (hz2 : z < (Q + 1) * 2 ^ g)
     (hzY : |(if s then -1 else 1) * z - Y| ≤ B)

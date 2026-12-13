@@ -13,7 +13,7 @@ namespace Mathri.Pow
 open FloatLib.Floats
 
 /-- Within `2^m` ulp is within `2^n` ulp for `m ≤ n`, `±∞` included. -/
-theorem Close32.mono {z : Binary32} {r : ℝ} {m n : ℤ} (h : Close32 z r m) (hmn : m ≤ n) :
+private theorem Close32.mono {z : Binary32} {r : ℝ} {m n : ℤ} (h : Close32 z r m) (hmn : m ≤ n) :
     Close32 z r n := by
   have hu : 0 ≤ F32.ulp r := by
     obtain ⟨c, -, hc, -⟩ := F32.ulp_spec r
@@ -25,7 +25,7 @@ theorem Close32.mono {z : Binary32} {r : ℝ} {m n : ℤ} (h : Close32 z r m) (h
   · exact Or.inr ⟨hz, by linarith⟩
 
 /-- Correct rounding is within `2^n` ulp for `n ≥ 0`, `±∞` included. -/
-theorem RN32.close {z : Binary32} {r : ℝ} (h : RN32 z r) {n : ℤ} (hn : 0 ≤ n) : Close32 z r n := by
+private theorem RN32.close {z : Binary32} {r : ℝ} (h : RN32 z r) {n : ℤ} (hn : 0 ≤ n) : Close32 z r n := by
   by_cases hr : |r| < ovf32
   · exact Or.inl (F32.close_of_rn (h.1 hr) hn)
   · refine Or.inr ⟨h.2 (not_lt.1 hr), ?_⟩
@@ -117,7 +117,7 @@ def ofPownfCR (c : CertifiedPownfCR) : Impl pownf :=
   ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.powf_tmd, Mathri.TMD.pownf_tmd", c.sound, none⟩
 
 /-- Within `2^m` ulp is within `2^n` ulp for `m ≤ n`, `±∞` included. -/
-theorem Close64.mono {z : Binary64} {r : ℝ} {m n : ℤ} (h : Close64 z r m) (hmn : m ≤ n) :
+private theorem Close64.mono {z : Binary64} {r : ℝ} {m n : ℤ} (h : Close64 z r m) (hmn : m ≤ n) :
     Close64 z r n := by
   have hu : 0 ≤ F64.ulp r := by
     obtain ⟨c, -, hc, -⟩ := F64.ulp_spec r
@@ -130,7 +130,7 @@ theorem Close64.mono {z : Binary64} {r : ℝ} {m n : ℤ} (h : Close64 z r m) (h
 
 set_option maxRecDepth 10000 in
 /-- Correct rounding is within `2^n` ulp for `n ≥ 0`, `±∞` included. -/
-theorem RN64.close {z : Binary64} {r : ℝ} (h : RN64 z r) {n : ℤ} (hn : 0 ≤ n) : Close64 z r n := by
+private theorem RN64.close {z : Binary64} {r : ℝ} (h : RN64 z r) {n : ℤ} (hn : 0 ≤ n) : Close64 z r n := by
   by_cases hr : |r| < ovf64
   · exact Or.inl (F64.close_of_rn (h.1 hr) hn)
   · refine Or.inr ⟨h.2 (not_lt.1 hr), ?_⟩

@@ -14,24 +14,24 @@ namespace Mathri.IR.Lin
 
 open Mathri.IR
 
-theorem wordAt_nf (Γ : List Ty) (j : ℕ) : (wordAt Γ j).hasFail = false := by
+private theorem wordAt_nf (Γ : List Ty) (j : ℕ) : (wordAt Γ j).hasFail = false := by
   unfold wordAt; split <;> rfl
 
-theorem ref_nf (Γ : List Ty) (m i : ℕ) : (Lin.ref Γ m i).hasFail = false := by
+private theorem ref_nf (Γ : List Ty) (m i : ℕ) : (Lin.ref Γ m i).hasFail = false := by
   unfold Lin.ref; split
   · exact wordAt_nf _ _
   · rfl
 
-theorem WE.exp_nf (Γ : List Ty) (m : ℕ) (e : WE) : (e.exp Γ m).hasFail = false := by
+private theorem WE.exp_nf (Γ : List Ty) (m : ℕ) (e : WE) : (e.exp Γ m).hasFail = false := by
   induction e with
   | sel c a b ihc iha ihb => cases c <;> simp_all [WE.exp, Exp.hasFail, ref_nf, wordAt_nf]
   | _ => simp_all [WE.exp, Exp.hasFail, ref_nf, wordAt_nf]
 
-theorem tupE_nf (Γ : List Ty) (m : ℕ) (σ : ℕ → WE) (idxs : List ℕ) :
+private theorem tupE_nf (Γ : List Ty) (m : ℕ) (σ : ℕ → WE) (idxs : List ℕ) :
     (tupE Γ m σ idxs).hasFail = false := by
   induction idxs <;> simp_all [tupE, Exp.hasFail, WE.exp_nf]
 
-theorem compileI_nf (pol : List Step → ℕ → WE → Bool) :
+private theorem compileI_nf (pol : List Step → ℕ → WE → Bool) :
     ∀ (p : List Step) {t : Ty} (inl : ℕ → WE → Bool) (k : (Γ' : List Ty) → ℕ → (ℕ → WE) → Exp Γ' t),
       (∀ Γ' m' σ', (k Γ' m' σ').hasFail = false) →
       ∀ (Γ : List Ty) (m n : ℕ) (σ : ℕ → WE), (compileI pol inl k Γ m n σ p).hasFail = false

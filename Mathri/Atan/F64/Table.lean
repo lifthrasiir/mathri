@@ -53,12 +53,12 @@ def a64TabOK (d : ℕ) (Th Tl : List (BitVec 64)) : Bool :=
     a64TabRange d Th Tl 96 32 && a64TabRange d Th Tl 128 32 && a64TabRange d Th Tl 160 32 &&
     a64TabRange d Th Tl 192 32 && a64TabRange d Th Tl 224 32
 
-theorem a64TabRange_slot {d : ℕ} {Th Tl : List (BitVec 64)} {s n k : ℕ}
+private theorem a64TabRange_slot {d : ℕ} {Th Tl : List (BitVec 64)} {s n k : ℕ}
     (h : a64TabRange d Th Tl s n = true) (h0 : s ≤ k) (h1 : k < s + n) :
     a64SlotOK d Th Tl k = true :=
   List.all_eq_true.1 h k (List.mem_range'_1.2 ⟨h0, h1⟩)
 
-theorem a64TabOK_slot {d : ℕ} {Th Tl : List (BitVec 64)} (h : a64TabOK d Th Tl = true) {k : ℕ}
+private theorem a64TabOK_slot {d : ℕ} {Th Tl : List (BitVec 64)} (h : a64TabOK d Th Tl = true) {k : ℕ}
     (hk : k < 256) : a64SlotOK d Th Tl k = true := by
   simp only [a64TabOK, Bool.and_eq_true] at h
   obtain ⟨⟨⟨⟨⟨⟨⟨h0, h1⟩, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩ := h

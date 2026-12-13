@@ -72,7 +72,7 @@ def asinh64IR (W : L64Words) : Exp [.f64] .f64 :=
 
 /-! ## The program computes the model -/
 
-theorem asinhArgIR_eval (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64) (ρ : Env Γ) :
+private theorem asinhArgIR_eval (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64) (ρ : Env Γ) :
     asinhArgIR.evalP pool (.cons a ρ) = ((asinhArg a).1, (asinhArg a).2, ()) := by
   unfold asinhArgIR asinhArg
   by_cases h : (F64.bits64 a).toNat < wBig.toNat
@@ -80,12 +80,12 @@ theorem asinhArgIR_eval (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64) 
       List.reverseAux]
   · simp only [Exp.evalP, Env.get, decide_eq_true_eq, h, ↓reduceIte]
 
-theorem asinhKIR_eval (W : L64Words) (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64)
+private theorem asinhKIR_eval (W : L64Words) (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64)
     (ρ : Env Γ) : (asinhKIR W).evalP pool (.cons a ρ) = asinhKF W a := by
   simp only [asinhKIR, Exp.evalP, asinhArgIR_eval, Env.pushT, List.reverseAux, lnAddIR_eval,
     asinhKF]
 
-theorem asinh64IR_eval (W : L64Words) (x : Binary64) :
+private theorem asinh64IR_eval (W : L64Words) (x : Binary64) :
     (asinh64IR W).eval (.cons x .nil) = asinh64F W x := by
   unfold Exp.eval asinh64IR asinh64F
   simp only [Exp.evalP, Env.get, decide_eq_true_eq, asinhKIR_eval]

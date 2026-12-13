@@ -17,7 +17,7 @@ open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 set_option exponentiation.threshold 2000
 
 /-- `|log2 a| > 2^-53` for a grid point `a > 0` other than `1`, with its sign. -/
-theorem logb_far64 {a : ℝ} (hg : OnGrid a) (ha : 0 < a) (h1 : a ≠ 1) :
+private theorem logb_far64 {a : ℝ} (hg : OnGrid a) (ha : 0 < a) (h1 : a ≠ 1) :
     (1 < a → 1 / 2 ^ 53 < Real.logb 2 a) ∧ (a < 1 → Real.logb 2 a < -(1 / 2 ^ 53)) := by
   have hL0 : 0 < Real.log 2 := Real.log_pos (by norm_num)
   have hL1 : Real.log 2 < 1 := by have := Real.log_two_lt_d9; linarith only [this]

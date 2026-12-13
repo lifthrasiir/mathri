@@ -26,7 +26,7 @@ def Good (v : ℝ) : Prop :=
 
 /-! ## One cell -/
 
-theorem two_pow_kk (kk : ℕ) : (2 : ℝ) ^ kk / 2 ^ 48 = 2 ^ ((kk : ℤ) - 47) / 2 := by
+private theorem two_pow_kk (kk : ℕ) : (2 : ℝ) ^ kk / 2 ^ 48 = 2 ^ ((kk : ℤ) - 47) / 2 := by
   rw [zpow_sub₀ (by norm_num), zpow_natCast]; ring
 
 /-- Between the midpoints around `Ng·2^(kk-47)`, everything rounds to it. -/
@@ -99,12 +99,12 @@ theorem exp_le_sq (t : ℝ) (h0 : 0 ≤ t) (h1 : t ≤ 1) : Real.exp t ≤ 1 + t
 /-- The scale of the logarithm of a cell check: `log x / lam two` is `log x` or `log2 x`. -/
 noncomputable def lam (two : Bool) : ℝ := if two then Real.log 2 else 1
 
-theorem lam_pos (two : Bool) : 0 < lam two := by
+private theorem lam_pos (two : Bool) : 0 < lam two := by
   unfold lam; split
   · exact Real.log_pos one_lt_two
   · exact one_pos
 
-theorem lam_le_one (two : Bool) : lam two ≤ 1 := by
+private theorem lam_le_one (two : Bool) : lam two ≤ 1 := by
   unfold lam; split
   · have := Real.log_two_lt_d9; linarith only [this]
   · exact le_rfl

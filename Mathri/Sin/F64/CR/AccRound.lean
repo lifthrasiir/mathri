@@ -25,7 +25,7 @@ set_option exponentiation.threshold 2000
 
 /-- **The accurate path rounds right**: on a finite `x ≥ 2^-26`, `x = m·2^(e-1075)`, rounding the
 accurate value to nearest gives `RN(sin x)`. -/
-theorem c64Acc_round {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 26 ≤ val x) {e m : ℕ}
+private theorem c64Acc_round {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 26 ≤ val x) {e m : ℕ}
     (hm : m < 2 ^ 53) (hX : val x * 128 * 2 ^ (2046 - e) * 2 ^ 280 = m * 2 ^ 1258) :
     Model.roundAt fmt (c64Val (c64Acc e m)) = Model.roundAt fmt (Real.sin (val x)) := by
   have hx0 : 0 ≤ val x := le_trans (by positivity) hlo
@@ -38,7 +38,7 @@ theorem c64Acc_round {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 26 ≤ val x) 
   gcongr <;> norm_num
 
 /-- The axiom for either sign of `x`: `sin` is odd and rounding to nearest is symmetric. -/
-theorem sin_tmd_abs {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 26 ≤ |val x|) :
+private theorem sin_tmd_abs {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 26 ≤ |val x|) :
     Model.roundAt fmt (Real.sin (val x) - Mathri.TMD.sinB (val x)) =
       Model.roundAt fmt (Real.sin (val x) + Mathri.TMD.sinB (val x)) := by
   rcases le_or_gt 0 (val x) with h0 | h0
@@ -65,7 +65,7 @@ theorem rn_of_near {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 26 ≤ |val x|) 
 
 /-- **A value near `sin x` rounds faithfully**, with no axiom: every `v` within `2^-126·|sin x|`
 of `sin x` rounds to within one ulp of `sin x`. -/
-theorem faithful_of_near {s v : ℝ} (hv : |v - s| ≤ |s| / 2 ^ 126) :
+private theorem faithful_of_near {s v : ℝ} (hv : |v - s| ≤ |s| / 2 ^ 126) :
     |Model.roundAt fmt v - s| ≤ ulp s := by
   refine faithful (hv.trans ?_)
   have h0 := abs_nonneg s

@@ -31,7 +31,7 @@ set_option maxRecDepth 8000
 /-! ## Near zero -/
 
 /-- The ends of `tinyBelowF` enclose `sin x` below `2^-12`. -/
-theorem sinTiny_encl {x : Binary32} (hx : F32.Fin32 x) (ht : |F32.val x| < 1 / 4096) :
+private theorem sinTiny_encl {x : Binary32} (hx : F32.Fin32 x) (ht : |F32.val x| < 1 / 4096) :
     F32.Encl (tinyBelowF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).1
       (tinyBelowF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).2.1 (Real.sin (F32.val x)) := by
   have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
@@ -69,7 +69,7 @@ theorem sinTiny_encl {x : Binary32} (hx : F32.Fin32 x) (ht : |F32.val x| < 1 / 4
 
 /-- The ends of `tinyBelowF` enclose `sin x` strictly below `2^-12`: `[x, x]` at the zeros, and
 elsewhere `sin x` rounds to nearest to `x ≠ sin x`; the inner end has the sign of `x`. -/
-theorem sinTiny_enclX {x : Binary32} (hx : F32.Fin32 x) (ht : |F32.val x| < 1 / 4096) :
+private theorem sinTiny_enclX {x : Binary32} (hx : F32.Fin32 x) (ht : |F32.val x| < 1 / 4096) :
     F32.EnclX (tinyBelowF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).1
       (tinyBelowF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).2.1 (Real.sin (F32.val x)) := by
   have hE := sinTiny_encl hx ht
@@ -133,7 +133,7 @@ theorem cos_ne_zero_of_grid {x : ℝ} (hg : F32.OnGrid x) : Real.cos x ≠ 0 := 
   exact irrational_pi ⟨2 * (m : ℚ) * 2 ^ e / (2 * k + 1), by push_cast; field_simp; linarith⟩
 
 /-- The binary64 value of the kernel, on an input `|x| ≥ 2^-12`: within `sinfB |x|` of `sin x`. -/
-theorem crSinV_spec {P : CRTab} {W : CRWords} {hard : List (ℕ × ℕ)} (hP : P.ok = true)
+private theorem crSinV_spec {P : CRTab} {W : CRWords} {hard : List (ℕ × ℕ)} (hP : P.ok = true)
     (hW : W.ok P hard = true)
     (hencl : ∀ j < 65, ((P.sLo.getD j 0 : ℚ) : ℝ) ≤ Real.sin (j * Real.pi / 128) ∧
       Real.sin (j * Real.pi / 128) ≤ ((P.sHi.getD j 0 : ℚ) : ℝ))
@@ -227,7 +227,7 @@ theorem crSinV_spec {P : CRTab} {W : CRWords} {hard : List (ℕ × ℕ)} (hP : P
       rw [abs_of_nonneg hpos] at hb ⊢
       exact ⟨hkf, hb⟩
 
-theorem sinfB_le_one (x : ℝ) : Mathri.TMD.sinfB |x| ≤ 1 := by
+private theorem sinfB_le_one (x : ℝ) : Mathri.TMD.sinfB |x| ≤ 1 := by
   unfold Mathri.TMD.sinfB
   have := Real.abs_sin_le_one |x|
   split_ifs with h
@@ -238,7 +238,7 @@ theorem sinfB_le_one (x : ℝ) : Mathri.TMD.sinfB |x| ≤ 1 := by
 
 /-! ## `sinf_in` -/
 
-theorem sinInFn_run (W : CRWords) (ex : List (BitVec 32 × BitVec 32)) (name : String) (H : ExHash)
+private theorem sinInFn_run (W : CRWords) (ex : List (BitVec 32 × BitVec 32)) (name : String) (H : ExHash)
     (x : Binary32) : (sinInFn W ex name H).run x =
       ((absInShell true tinyBelowF (crSinVF W) ex x).1,
         (absInShell true tinyBelowF (crSinVF W) ex x).2.1) := by

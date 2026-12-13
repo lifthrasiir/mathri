@@ -21,7 +21,7 @@ def gAccInG (red : ℕ → Gen (List ℕ)) (D : A64Data) (xb : ℕ) : Gen ℕ :=
   let R ← gKer D o.1 o.2.1
   gOutIn R o.2.2
 
-theorem gAccInG_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {red : ℕ → Gen (List ℕ)} {D : A64Data}
+private theorem gAccInG_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {red : ℕ → Gen (List ℕ)} {D : A64Data}
     (hD : A64LinOK D = true) (hD' : A64DataOK D = true) {xb : ℕ} {W : BitVec 64} {YV : ℕ}
     (hred : RedOK red W YV) (hie : 973 ≤ YV / 2 ^ 128) (hie' : YV / 2 ^ 128 ≤ 3071) :
     Spec ρ₀ (gAccInG red D xb) (fun vs => Has vs xb W)
@@ -60,7 +60,7 @@ def gAccInXG (red : ℕ → Gen (List ℕ)) (D : A64Data) : Gen ℕ := do
 def accInIRG (red : ℕ → Gen (List ℕ)) (D : A64Data) (Γ : List Ty) : Exp Γ .f64 :=
   Lin.compile (fun _ e => .ofBits64 e) Γ (gAccInXG red D 0).1 (gAccInXG red D 0).2
 
-theorem accInIRG_eval (pool : ℕ → FloatLib.Floats.Binary32) {red : ℕ → Gen (List ℕ)} {D : A64Data}
+private theorem accInIRG_eval (pool : ℕ → FloatLib.Floats.Binary32) {red : ℕ → Gen (List ℕ)} {D : A64Data}
     (hD : A64LinOK D = true) (hD' : A64DataOK D = true) {Γ : List Ty} (ρ : Env Γ) {W : BitVec 64}
     (hw : ρ.word 0 = W) {YV : ℕ} (hred : RedOK red W YV) (hie : 973 ≤ YV / 2 ^ 128)
     (hie' : YV / 2 ^ 128 ≤ 3071) :

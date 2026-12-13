@@ -36,7 +36,7 @@ def efnKer64 (En : E64enWords) (x : Binary64) : Binary64 × Binary64 × BitVec 6
 set_option maxHeartbeats 1000000 in
 /-- The last operations without FMA: `tz = th·z`, `m = tz + RN(tz·q)`, `fl = m + tl`, and the
 kernel's error. -/
-theorem ef64nFl {th tl z q : Binary64} {T sex Ez : ℝ} (fth : Fin64 th) (ftl : Fin64 tl)
+private theorem ef64nFl {th tl z q : Binary64} {T sex Ez : ℝ} (fth : Fin64 th) (ftl : Fin64 tl)
     (fz : Fin64 z) (fq : Fin64 q) (h1 : 1 ≤ val th) (h2 : val th ≤ 2)
     (htl : |val tl| ≤ (1 + 2 * val th) / 2 ^ 53 + 1 / 2 ^ 100)
     (hH : |val th + val tl - T| ≤ 1 / 2 ^ 70) (hz : |val z| ≤ 7 / 81920)

@@ -49,16 +49,16 @@ def tanQ : ℕ → List ℕ
   | 0 => [0, 1]
   | n + 1 => qMul (qDer (tanQ n))
 
-theorem qEval_add : ∀ (l m : List ℕ) (t : ℝ), qEval (qAdd l m) t = qEval l t + qEval m t
+private theorem qEval_add : ∀ (l m : List ℕ) (t : ℝ), qEval (qAdd l m) t = qEval l t + qEval m t
   | [], m, t => by simp [qAdd, qEval]
   | a :: l, [], t => by simp [qAdd, qEval]
   | a :: l, b :: m, t => by
     simp only [qAdd, qEval, qEval_add l m t]; push_cast; ring
 
-theorem qEval_cons_zero (l : List ℕ) (t : ℝ) : qEval (0 :: l) t = t * qEval l t := by
+private theorem qEval_cons_zero (l : List ℕ) (t : ℝ) : qEval (0 :: l) t = t * qEval l t := by
   simp [qEval]
 
-theorem hasDerivAt_qEval : ∀ (l : List ℕ) (t : ℝ), HasDerivAt (qEval l) (qEval (qDer l) t) t
+private theorem hasDerivAt_qEval : ∀ (l : List ℕ) (t : ℝ), HasDerivAt (qEval l) (qEval (qDer l) t) t
   | [], t => by
     have : qEval [] = fun _ => 0 := funext fun _ => rfl
     rw [this]; exact hasDerivAt_const t 0
@@ -75,7 +75,7 @@ theorem hasDerivAt_qEval : ∀ (l : List ℕ) (t : ℝ), HasDerivAt (qEval l) (q
       simp only [qDer]; rw [qEval_add, qEval_cons_zero]
     rw [e2]; exact h
 
-theorem qEval_mul (l : List ℕ) (t : ℝ) : qEval (qMul l) t = (1 + t ^ 2) * qEval l t := by
+private theorem qEval_mul (l : List ℕ) (t : ℝ) : qEval (qMul l) t = (1 + t ^ 2) * qEval l t := by
   simp only [qMul]; rw [qEval_add, qEval_cons_zero, qEval_cons_zero]; ring
 
 theorem qEval_nonneg : ∀ (l : List ℕ) {t : ℝ}, 0 ≤ t → 0 ≤ qEval l t
@@ -96,7 +96,7 @@ theorem qEval_mono : ∀ (l : List ℕ) {s t : ℝ}, 0 ≤ s → s ≤ t → qEv
 
 /-! ## The derivatives of `tan` -/
 
-theorem iteratedDeriv_tan : ∀ (n : ℕ) {x : ℝ}, cos x ≠ 0 →
+private theorem iteratedDeriv_tan : ∀ (n : ℕ) {x : ℝ}, cos x ≠ 0 →
     iteratedDeriv n tan x = qEval (tanQ n) (tan x)
   | 0, x, _ => by simp [tanQ, qEval]
   | n + 1, x, hx => by
@@ -113,7 +113,7 @@ theorem iteratedDeriv_tan : ∀ (n : ℕ) {x : ℝ}, cos x ≠ 0 →
       rw [tan_eq_sin_div_cos, div_pow]; field_simp; rw [add_comm, sin_sq_add_cos_sq]
     rw [this]; ring
 
-theorem cos_pos_of_mem {x : ℝ} (h0 : 0 ≤ x) (h1 : x < π / 2) : 0 < cos x :=
+private theorem cos_pos_of_mem {x : ℝ} (h0 : 0 ≤ x) (h1 : x < π / 2) : 0 < cos x :=
   cos_pos_of_mem_Ioo ⟨by linarith only [h0, pi_pos], h1⟩
 
 /-- **The Taylor series of `tan`** at `c ≥ 0`, for `0 ≤ u`, `c + u < π/2`. -/
@@ -157,7 +157,7 @@ theorem tan_taylor {c u : ℝ} (hc : 0 ≤ c) (hu : 0 ≤ u) (hcu : c + u < π /
 /-! ## A bound on `tan(c + U)` -/
 
 /-- `tan U ≤ 2U` for `0 ≤ U ≤ 1`. -/
-theorem tan_le_two_mul {U : ℝ} (h0 : 0 ≤ U) (h1 : U ≤ 1) : tan U ≤ 2 * U := by
+private theorem tan_le_two_mul {U : ℝ} (h0 : 0 ≤ U) (h1 : U ≤ 1) : tan U ≤ 2 * U := by
   have hc : 1 / 2 ≤ cos U := by
     have := one_sub_sq_div_two_le_cos (x := U)
     nlinarith only [this, h0, h1]

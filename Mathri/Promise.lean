@@ -358,7 +358,7 @@ theorem isRound (d : Dir32) {m : F32.Mode} (hm : m = .down ∨ m = .up ∨ m = .
   F32.sel_spec hm (d.strict _ d.impl.sound x hx hd) h0
 
 /-- The same for the FMA-free variant of the interval version. -/
-theorem isRound_nf (d : Dir32) {v : InNf d.inF} (_ : d.impl.nf = some v) {m : F32.Mode}
+private theorem isRound_nf (d : Dir32) {v : InNf d.inF} (_ : d.impl.nf = some v) {m : F32.Mode}
     (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x : Binary32} (hx : F32.Fin32 x)
     (hd : d.dom (F32.val x)) (h0 : d.F.out (F32.val x) ≠ 0) :
     F32.IsRound m (d.F.out (F32.val x)) (F32.sel m (v.fn.run x).1 (v.fn.run x).2) :=
@@ -388,7 +388,7 @@ theorem isRound (d : Dir32Of2) {m : F32.Mode} (hm : m = .down ∨ m = .up ∨ m 
   F32.sel_spec hm (d.strict _ d.impl.sound x y hx hy hd) h0
 
 /-- The same for the FMA-free variant of the interval version. -/
-theorem isRound_nf (d : Dir32Of2) {v : InNf d.inF} (_ : d.impl.nf = some v) {m : F32.Mode}
+private theorem isRound_nf (d : Dir32Of2) {v : InNf d.inF} (_ : d.impl.nf = some v) {m : F32.Mode}
     (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x y : Binary32} (hx : F32.Fin32 x)
     (hy : F32.Fin32 y) (hd : d.dom (F32.val x) (F32.val y)) (h0 : d.F.out (F32.val x) (F32.val y) ≠ 0) :
     F32.IsRound m (d.F.out (F32.val x) (F32.val y)) (F32.sel m (v.fn.run x y).1 (v.fn.run x y).2) :=

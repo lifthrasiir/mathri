@@ -126,7 +126,7 @@ theorem d1_sin_ge (k : ℤ) {r : ℝ} (hr : |r| ≤ Real.pi / 256 * (1 + 1 / 2 ^
 
 /-- **The per-entry budget, for every entry**: `|sin(kπ/128)|` is at most
 `|sin(kπ/128 + r)| + |r|`, and `|r|` at most `|sin(kπ/128 + r)|/0.6`. -/
-theorem d1_budget (k : ℤ) {r : ℝ} (hr : |r| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10)) :
+private theorem d1_budget (k : ℤ) {r : ℝ} (hr : |r| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10)) :
     1 / 2 ^ 58 * |Real.sin (k * Real.pi / 128)| + 1 / 2 ^ 57 * |r| ≤
       1 / 2 ^ 55 * |Real.sin (k * Real.pi / 128 + r)| := by
   have hS := d1_sin_ge k hr

@@ -27,7 +27,7 @@ open FloatLib.Floats.Formats.BinaryInterchange
 /-! ## The margin -/
 
 /-- `|cos F - cos μ| ≤ |F - μ|·(sin μ + |F - μ|/2)`, for `sin μ ≥ 0`. -/
-theorem margin_cos {F μ : ℝ} (hs : 0 ≤ sin μ) :
+private theorem margin_cos {F μ : ℝ} (hs : 0 ≤ sin μ) :
     |cos F - cos μ| ≤ |F - μ| * (sin μ + |F - μ| / 2) := by
   rw [cos_sub_cos]
   have h1 : |sin ((F - μ) / 2)| ≤ |F - μ| / 2 := by
@@ -47,7 +47,7 @@ theorem margin_cos {F μ : ℝ} (hs : 0 ≤ sin μ) :
 
 /-- **The margin of a lane**: if `F` lies within `12·2^-53·F` of `μ ∈ [0, π]`, `μ ≤ μm` and
 `sin μ ≤ S`, then `|cos F - cos μ| ≤ 12·2^-53·μm·(1 + 2^-48)·(S + 2^-40)`. -/
-theorem acos_margin {F μ μm S : ℝ} (hμ0 : 0 ≤ μ) (hμπ : μ ≤ π)
+private theorem acos_margin {F μ μm S : ℝ} (hμ0 : 0 ≤ μ) (hμπ : μ ≤ π)
     (hd : |F - μ| ≤ 12 / 2 ^ 53 * F) (hS : sin μ ≤ S) (hμm : μ ≤ μm) :
     |cos F - cos μ| ≤ 12 / 2 ^ 53 * μm * ((2 ^ 48 + 1) / 2 ^ 48) * (S + 1 / 2 ^ 40) := by
   have hs0 : 0 ≤ sin μ := sin_nonneg_of_nonneg_of_le_pi hμ0 hμπ
@@ -72,7 +72,7 @@ theorem acos_margin {F μ μm S : ℝ} (hμ0 : 0 ≤ μ) (hμπ : μ ≤ π)
 
 /-- `marginN` is the bound of `acos_margin` at `μ_J`, `S = bHi·2^kp/2^(96+kn)`, times
 `2^(177+96+kn)`. -/
-theorem marginN_eq (k J kp kn bHi : ℕ) :
+private theorem marginN_eq (k J kp kn bHi : ℕ) :
     (marginN k J kp kn bHi : ℝ) / (2 ^ 177 * 2 ^ (96 + kn)) =
       12 / 2 ^ 53 * (((2 ^ 24 + 2 * J + 1 : ℕ) : ℝ) * 2 ^ k / 2 ^ 36) * ((2 ^ 48 + 1) / 2 ^ 48) *
         (bHi * 2 ^ kp / 2 ^ (96 + kn) + 1 / 2 ^ 40) := by
@@ -86,7 +86,7 @@ theorem marginN_eq (k J kp kn bHi : ℕ) :
 /-- The midpoint `μ_J = (2^24 + 2J + 1)·2^(k-36)`. -/
 noncomputable def muR (k J : ℕ) : ℝ := ((2 ^ 24 + 2 * J + 1 : ℕ) : ℝ) * 2 ^ k / 2 ^ 36
 
-theorem mun_val (k J : ℕ) : ((mun k J : ℕ) : ℝ) / 2 ^ 48 = muR k J := by
+private theorem mun_val (k J : ℕ) : ((mun k J : ℕ) : ℝ) / 2 ^ 48 = muR k J := by
   unfold mun muR; push_cast; rw [pow_add]; field_simp
 
 /-- The angle of a region's first lane. -/
@@ -95,7 +95,7 @@ noncomputable def phi0 (neg : Bool) (k Jst : ℕ) : ℝ :=
 
 /-- The constants of a region enclose the steps `2^i·d`, `d = 2^(k-35)`, and `A·sin φ0`,
 `A·cos φ0`, `A = 2^kn/2^kp`. -/
-theorem constEncA {R : RegionR} {listed : Bool → ℕ → Bool} {neg : Bool} {k Jst Jmax kp kn : ℕ}
+private theorem constEncA {R : RegionR} {listed : Bool → ℕ → Bool} {neg : Bool} {k Jst Jmax kp kn : ℕ}
     (h : AcosOK R listed neg k Jst Jmax kp kn) (hφ : 0 ≤ phi0 neg k Jst) :
     ConstEncR 96 R.cs R.st0 R.c (2 ^ kn / 2 ^ kp) (phi0 neg k Jst) (2 ^ k / 2 ^ 35) := by
   have hl := trigListOK_sound h.cs

@@ -35,7 +35,7 @@ def endsSF (c : Binary64) (e : BitVec 64) : Binary64 × Binary64 :=
 
 /-- **A word with the sign bit** is finite with the word without it, and its value is the
 negation. -/
-theorem neg_word {w : ℕ} (h1 : 2 ^ 63 ≤ w) (h2 : w < 2 ^ 64) :
+private theorem neg_word {w : ℕ} (h1 : 2 ^ 63 ≤ w) (h2 : w < 2 ^ 64) :
     (Fin64 (ExecFloat.Binary.ofNatBits w : Binary64) ↔
       Fin64 (ExecFloat.Binary.ofNatBits (w - 2 ^ 63) : Binary64)) ∧
     (Fin64 (ExecFloat.Binary.ofNatBits w : Binary64) →
@@ -55,7 +55,7 @@ theorem neg_word {w : ℕ} (h1 : 2 ^ 63 ≤ w) (h2 : w < 2 ^ 64) :
     rw [hv, abs_of_nonpos hs, neg_neg]
 
 /-- `+∞` and `-∞` by their words. -/
-theorem eq_pinf_iff {b : ℕ} (hb : b < 2 ^ 64) :
+private theorem eq_pinf_iff {b : ℕ} (hb : b < 2 ^ 64) :
     (ExecFloat.Binary.ofNatBits b : Binary64) = pinf ↔ b = 0x7ff0000000000000 := by
   constructor
   · intro h
@@ -63,7 +63,7 @@ theorem eq_pinf_iff {b : ℕ} (hb : b < 2 ^ 64) :
     rw [bits_lt64 b hb, pinf_bits] at this; exact this
   · rintro rfl; rfl
 
-theorem eq_ninf_iff {b : ℕ} (hb : b < 2 ^ 64) :
+private theorem eq_ninf_iff {b : ℕ} (hb : b < 2 ^ 64) :
     (ExecFloat.Binary.ofNatBits b : Binary64) = ninf ↔ b = 0xfff0000000000000 := by
   constructor
   · intro h
@@ -74,7 +74,7 @@ theorem eq_ninf_iff {b : ℕ} (hb : b < 2 ^ 64) :
   · rintro rfl; rfl
 
 /-- The word `a + 2^63` (`a` without the sign bit) against `-v`: `v < a` gives `-a < -v`. -/
-theorem ltR_neg_word {a : ℕ} (ha : a < 2 ^ 63) {v : ℝ}
+private theorem ltR_neg_word {a : ℕ} (ha : a < 2 ^ 63) {v : ℝ}
     (h : GtR (ExecFloat.Binary.ofNatBits a : Binary64) v) :
     LtR (ExecFloat.Binary.ofNatBits (a + 2 ^ 63) : Binary64) (-v) := by
   obtain ⟨n1, n2⟩ := neg_word (w := a + 2 ^ 63) (by omega) (by omega)
@@ -86,7 +86,7 @@ theorem ltR_neg_word {a : ℕ} (ha : a < 2 ^ 63) {v : ℝ}
   · have f := n1.2 fa
     exact .inr ⟨f, by rw [n2 f]; linarith only [h]⟩
 
-theorem gtR_neg_word {a : ℕ} (ha : a < 2 ^ 63) {v : ℝ}
+private theorem gtR_neg_word {a : ℕ} (ha : a < 2 ^ 63) {v : ℝ}
     (h : LtR (ExecFloat.Binary.ofNatBits a : Binary64) v) :
     GtR (ExecFloat.Binary.ofNatBits (a + 2 ^ 63) : Binary64) (-v) := by
   obtain ⟨n1, n2⟩ := neg_word (w := a + 2 ^ 63) (by omega) (by omega)
@@ -98,7 +98,7 @@ theorem gtR_neg_word {a : ℕ} (ha : a < 2 ^ 63) {v : ℝ}
     exact .inr ⟨f, by rw [n2 f]; linarith only [h]⟩
 
 /-- The converse directions. -/
-theorem gtR_of_neg_word {a : ℕ} (ha : a < 2 ^ 63) {v : ℝ}
+private theorem gtR_of_neg_word {a : ℕ} (ha : a < 2 ^ 63) {v : ℝ}
     (h : LtR (ExecFloat.Binary.ofNatBits (a + 2 ^ 63) : Binary64) v) :
     GtR (ExecFloat.Binary.ofNatBits a : Binary64) (-v) := by
   obtain ⟨n1, n2⟩ := neg_word (w := a + 2 ^ 63) (by omega) (by omega)
@@ -109,7 +109,7 @@ theorem gtR_of_neg_word {a : ℕ} (ha : a < 2 ^ 63) {v : ℝ}
     rw [eq_pinf_iff (by omega)]; omega
   · exact .inr ⟨n1.1 fa, by rw [n2 fa] at h; linarith only [h]⟩
 
-theorem ltR_of_neg_word {a : ℕ} (ha : a < 2 ^ 63) {v : ℝ}
+private theorem ltR_of_neg_word {a : ℕ} (ha : a < 2 ^ 63) {v : ℝ}
     (h : GtR (ExecFloat.Binary.ofNatBits (a + 2 ^ 63) : Binary64) v) :
     LtR (ExecFloat.Binary.ofNatBits a : Binary64) (-v) := by
   obtain ⟨n1, n2⟩ := neg_word (w := a + 2 ^ 63) (by omega) (by omega)
@@ -151,7 +151,7 @@ theorem gap_neg {c c' : Binary64} {h : ℝ} (hg : Gap c h) (hv : val c' = -val c
     fun a => by linarith only [g1 (by linarith only [a, hv])]⟩
 
 /-- Flipping the sign bit of a sign word flips its sign. -/
-theorem signW_flip {e : BitVec 64} {r : ℝ} (h : SignW e r) :
+private theorem signW_flip {e : BitVec 64} {r : ℝ} (h : SignW e r) :
     SignW (e ^^^ 0x8000000000000000#64) (-r) := by
   have hm : (e ^^^ 0x8000000000000000#64) &&& 0x7fffffffffffffff#64 = e &&& 0x7fffffffffffffff#64 := by
     bv_decide
@@ -166,12 +166,12 @@ theorem signW_flip {e : BitVec 64} {r : ℝ} (h : SignW e r) :
 /-! ## The enclosure -/
 
 /-- The words of `endsSF` for a word without the sign bit (`d = dn` and `nz - dn`). -/
-theorem steps_pos (wc d : BitVec 64) (hw : wc.toNat < 2 ^ 63) :
+private theorem steps_pos (wc d : BitVec 64) (hw : wc.toNat < 2 ^ 63) :
     (d ^^^ (0#64 - (wc >>> 63))) - (0#64 - (wc >>> 63)) = d := by
   have : wc >>> 63 = 0 := by bv_omega
   rw [this]; simp
 
-theorem steps_neg (wc d : BitVec 64) (hw : 2 ^ 63 ≤ wc.toNat) :
+private theorem steps_neg (wc d : BitVec 64) (hw : 2 ^ 63 ≤ wc.toNat) :
     (d ^^^ (0#64 - (wc >>> 63))) - (0#64 - (wc >>> 63)) = 0 - d := by
   have : wc >>> 63 = 1 := by bv_omega
   rw [this]; bv_decide

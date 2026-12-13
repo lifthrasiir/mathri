@@ -91,7 +91,7 @@ def sqErrIR {Γ : List Ty} : Bool → Exp (.f64 :: .f64 :: Γ) .f64
   | false => .fma64 (v# 1) (v# 1) (.neg64 (v# 0))
   | true => dkIR
 
-theorem sqErrIR_eval {Γ : List Ty} (nf : Bool) (a : Binary64) (ρ : Env Γ) :
+private theorem sqErrIR_eval {Γ : List Ty} (nf : Bool) (a : Binary64) (ρ : Env Γ) :
     (sqErrIR nf).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons (a * a) (.cons a ρ)) =
       sqErrF nf a (a * a) := by
   cases nf
@@ -117,7 +117,7 @@ def tinyIR (nf : Bool) : Exp MainCtx (.tup [.f64, .u64]) :=
             (.mul64 (v# 5) (.mul64 (v# 1) (.add64 (.f64 wC3t) (.mul64 (v# 5) (.f64 wC4t))))))))
         .tnil))))))
 
-theorem tinyIR_eval (nf : Bool) (x : Binary64) (ax : BitVec 64) :
+private theorem tinyIR_eval (nf : Bool) (x : Binary64) (ax : BitVec 64) :
     (tinyIR nf).evalP (fun w => ExecFloat.Binary.ofNatBits w)
       (.cons x (.cons ax (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) (.cons x .nil)))) =
       ((tinyF nf x).1, (tinyF nf x).2, ()) := by
@@ -133,7 +133,7 @@ def expInMainIR (nf : Bool) (kerIR : Ker64IR) (acc : (Γ : List Ty) → Exp (.u6
   .ite (.ult (.and (v# 2) (.word 0x7fffffffffffffff#64)) (.word wT38)) (tinyIR nf)
     (e64InMainIRG wSubInE kerIR acc)
 
-theorem expInMainIR_eval (nf : Bool) {kerIR : Ker64IR} {ker : Ker64} (hk : kerIR.Eval ker)
+private theorem expInMainIR_eval (nf : Bool) {kerIR : Ker64IR} {ker : Ker64} (hk : kerIR.Eval ker)
     {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64} {accF : BitVec 64 → Binary64} (hacc : AccIR acc accF)
     (x : Binary64) (ax : BitVec 64) :
     (expInMainIR nf kerIR acc).evalP (fun w => ExecFloat.Binary.ofNatBits w)

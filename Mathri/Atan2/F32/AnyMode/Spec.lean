@@ -18,7 +18,7 @@ open Mathri.IR Mathri.F64 FloatLib.Floats
 open Mathri.Atan (AtWords AtInst)
 
 /-- **`atan2f` within an ulp in the mode `m`**, with no axiom. -/
-theorem atan2fGM_p0 (m : Mode) {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 c2 c3 d) :
+private theorem atan2fGM_p0 (m : Mode) {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 c2 c3 d) :
     Atan2Spec32 (atan2fG (a2fGenM m W)) 0 := by
   refine ⟨fun y x hy hx hy0 hx0 => ?_, atan2fG_ends _⟩
   obtain ⟨z, zf, ze, hz⟩ := a2fGenM_cases m hI hx hy hx0 hy0

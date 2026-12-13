@@ -30,7 +30,7 @@ theorem arg_eq (k j : ℕ) (hj : j ≤ 48) :
 
 /-- The constants of a region enclose the steps `2^i·d`, `d = 2^(k-35)`, and
 `A·sin μ0`, `A·cos μ0`, `A = 2^kn/2^kp`, `μ0 = (2^24 + 1)·2^(k-36)`. -/
-theorem constEnc {R : RegionR} {listed : ℕ → Bool} {k kp kn : ℕ}
+private theorem constEnc {R : RegionR} {listed : ℕ → Bool} {k kp kn : ℕ}
     (h : Cert.AsinOK R listed k kp kn) :
     ConstEncR 96 R.cs R.st0 R.c (2 ^ kn / 2 ^ kp) ((2 ^ 24 + 1) * 2 ^ k / 2 ^ 36) (2 ^ k / 2 ^ 35) := by
   have hl := trigListOK_sound h.cs
@@ -60,7 +60,7 @@ theorem constEnc {R : RegionR} {listed : ℕ → Bool} {k kp kn : ℕ}
       _ ≤ _ := s2
 
 /-- The lane `J` of a region holds `sin μ`, `μ = (2^24 + 2J + 1)·2^(k-36)`. -/
-theorem region_val {R : RegionR} {listed : ℕ → Bool} {k kp kn : ℕ}
+private theorem region_val {R : RegionR} {listed : ℕ → Bool} {k kp kn : ℕ}
     (h : Cert.AsinOK R listed k kp kn) (J : ℕ) :
     ((2 ^ 24 + 1) * 2 ^ k / 2 ^ 36 + J * (2 ^ k / 2 ^ 35) : ℝ) =
         ((2 ^ 24 + 2 * J + 1 : ℕ) : ℝ) * 2 ^ k / 2 ^ 36 ∧
@@ -81,7 +81,7 @@ theorem region_val {R : RegionR} {listed : ℕ → Bool} {k kp kn : ℕ}
 
 /-- **The margin of a lane**: if `F` lies within `12·2^-53·F` of `μ ∈ [0, π/2]`, then
 `|sin F - sin μ| ≤ 2414·2^-60·sin μ`. -/
-theorem margin_lane {μ F : ℝ} (hμ0 : 0 ≤ μ) (hμ : μ ≤ π / 2)
+private theorem margin_lane {μ F : ℝ} (hμ0 : 0 ≤ μ) (hμ : μ ≤ π / 2)
     (hd : |F - μ| ≤ 12 / 2 ^ 53 * F) : |sin F - sin μ| ≤ (2414 : ℝ) / 2 ^ 60 * sin μ := by
   have hs := abs_sin_sub_sin_le F μ
   have hs0 : 0 ≤ sin μ := sin_nonneg_of_nonneg_of_le_pi hμ0 (by linarith [pi_pos])

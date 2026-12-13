@@ -21,7 +21,7 @@ open Mathri.F32 Mathri.TMD Mathri.Log.F32.CR FloatLib.Floats
 set_option maxRecDepth 4000
 
 /-- Every positive input. -/
-theorem good_word (x : Binary32) (hx : Fin32 x) (hpos : 0 < val x) : Good (val x) := by
+private theorem good_word (x : Binary32) (hx : Fin32 x) (hpos : 0 < val x) : Good (val x) := by
   by_cases hg : Cert.goodCells.any (·.1 == ExecFloat.Binary.toNatBits x) = true
   · obtain ⟨c, hc, hcw⟩ := List.any_eq_true.1 hg
     have hcw : c.1 = ExecFloat.Binary.toNatBits x := by simpa using hcw

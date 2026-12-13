@@ -31,7 +31,7 @@ open Model
 variable (F : FloatFormat)
 
 /-- The integer square-root bracket of a positive dyadic of at most `p` bits. -/
-theorem bracket (d : Numerics.Dyadic) (hneg : d.negative = false) (hs0 : d.significand ≠ 0)
+private theorem bracket (d : Numerics.Dyadic) (hneg : d.negative = false) (hs0 : d.significand ≠ 0)
     (hs : d.significand < 2 ^ (F.fracWidth + 1)) :
     ∃ (sc lo : ℕ) (c : ℤ),
       sqrtDyadicBracket F d = ⟨⟨false, lo, c⟩, ⟨false, if sc - lo * lo == 0 then lo else lo + 1, c⟩⟩ ∧
@@ -99,7 +99,7 @@ theorem bracket (d : Numerics.Dyadic) (hneg : d.negative = false) (hs0 : d.signi
 
 /-- With `lo = ⌊√s⌋` of exactly `p` bits, `2^c` is the spacing of the grid at `√s·2^c`: its
 roundings down and up are `lo·2^c` and `⌈√s⌉·2^c`, and it is never a tie. -/
-theorem sqrt_grid (sc lo : ℕ) (c : ℤ) (hlo : lo = Nat.sqrt sc) (h1 : 2 ^ F.fracWidth ≤ lo)
+private theorem sqrt_grid (sc lo : ℕ) (c : ℤ) (hlo : lo = Nat.sqrt sc) (h1 : 2 ^ F.fracWidth ≤ lo)
     (h2 : lo < 2 ^ (F.fracWidth + 1)) (hc : F.minSubnormalExponent ≤ c) :
     roundAt F (Real.sqrt sc * (2 : ℝ) ^ c) .down = (lo : ℝ) * (2 : ℝ) ^ c ∧
       roundAt F (Real.sqrt sc * (2 : ℝ) ^ c) .up =
@@ -167,7 +167,7 @@ theorem sqrt_grid (sc lo : ℕ) (c : ℤ) (hlo : lo = Nat.sqrt sc) (h1 : 2 ^ F.f
     have : 4 * sc = 4 * (lo * lo + lo) + 1 := by exact_mod_cast this
     omega
 
-theorem roundAt_idem (z : ℝ) (m : IEEERoundingMode) :
+private theorem roundAt_idem (z : ℝ) (m : IEEERoundingMode) :
     roundAt F (roundAt F z m) m = roundAt F z m := by
   apply roundAt_of_genericFormat
   rw [roundAt_eq_round]
@@ -176,7 +176,7 @@ theorem roundAt_idem (z : ℝ) (m : IEEERoundingMode) :
 /-- Square root of a finite nonnegative value, with a root at most the largest finite value, is
 finite and is the grid rounding of the root, in every mode (formats whose subnormal range reaches
 below the root of the least subnormal, as binary64). -/
-theorem sqrt_finite_roundAtM (hF : F.isIEEE = true)
+private theorem sqrt_finite_roundAtM (hF : F.isIEEE = true)
     (hsub : F.minSubnormalExponent ≤ (F.minSubnormalExponent - 1) / 2 - F.fracWidth)
     {x : Model F} (m : IEEERoundingMode) (hx : isFinite x = true) (h0 : 0 ≤ toReal x)
     (hb : Real.sqrt (toReal x) ≤ toReal (posMaxFinite F)) :
@@ -267,7 +267,7 @@ end Bracket
 
 section
 
-theorem sqrt_le_of_le {v P : ℝ} (h1 : 1 ≤ P) (h0 : 0 ≤ v) (hv : v ≤ P) : Real.sqrt v ≤ P := by
+private theorem sqrt_le_of_le {v P : ℝ} (h1 : 1 ≤ P) (h0 : 0 ≤ v) (hv : v ≤ P) : Real.sqrt v ≤ P := by
   have hs := Real.sq_sqrt h0
   have hq := sq_nonneg (Real.sqrt v - 1)
   have : Real.sqrt v ≤ (v + 1) / 2 := by nlinarith only [hs, hq]

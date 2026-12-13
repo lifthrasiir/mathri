@@ -26,7 +26,7 @@ open Mathri.Sinh.F32.CR (hyp_taylor)
 
 /-- The constants of a region enclose `e^(2h·2^i)`, `e^(2h·2^L)` and `e^(2·z0)`, with
 `z0 = (2^24 + 1)·2^(k-37)` and `h = 2^(k-36)`. -/
-theorem constEncA {R : RegionT} {listed : ℕ → Bool} {Km k : ℕ} (h : AtanhCert.AtanhOK R listed Km k) :
+private theorem constEncA {R : RegionT} {listed : ℕ → Bool} {Km k : ℕ} (h : AtanhCert.AtanhOK R listed Km k) :
     ConstEncT 96 R.cs R.e0 R.r ((2 ^ 24 + 1) * 2 ^ k / 2 ^ 37) (2 ^ k / 2 ^ 36) := by
   have := constEncT_of h.cs h.r h.e0
   rwa [show (((2 ^ 24 + 1) * 2 ^ (k + 12) : ℕ) : ℝ) / 2 ^ 48 / 2 = (2 ^ 24 + 1) * 2 ^ k / 2 ^ 37 by
@@ -35,7 +35,7 @@ theorem constEncA {R : RegionT} {listed : ℕ → Bool} {Km k : ℕ} (h : AtanhC
 /-! ## The margin of a lane -/
 
 /-- `|tanh a - tanh b| ≤ |a - b|·(1 + 2^-40)` for `|a - b| ≤ 2^-41`. -/
-theorem tanh_sub_le {a b : ℝ} (hd : |a - b| ≤ 1 / 2 ^ 41) :
+private theorem tanh_sub_le {a b : ℝ} (hd : |a - b| ≤ 1 / 2 ^ 41) :
     |Real.tanh a - Real.tanh b| ≤ |a - b| * (1 + 1 / 2 ^ 40) := by
   have hca := Real.cosh_pos a
   have hcb := Real.cosh_pos b
@@ -64,7 +64,7 @@ theorem tanh_sub_le {a b : ℝ} (hd : |a - b| ≤ 1 / 2 ^ 41) :
     _ ≤ _ := by linarith only [hs, hd3]
 
 /-- `μ ≤ (1 + μ)·tanh μ`, from `μ·cosh μ ≤ (1 + μ)·sinh μ`. -/
-theorem le_mul_tanh (μ : ℝ) : μ ≤ (1 + μ) * Real.tanh μ := by
+private theorem le_mul_tanh (μ : ℝ) : μ ≤ (1 + μ) * Real.tanh μ := by
   have hc := Real.cosh_pos μ
   have := mul_cosh_le μ
   rw [Real.tanh_eq_sinh_div_cosh, ← mul_div_assoc, le_div_iff₀ hc]
@@ -72,7 +72,7 @@ theorem le_mul_tanh (μ : ℝ) : μ ≤ (1 + μ) * Real.tanh μ := by
 
 /-- **The margin of a lane**: if `F` lies within `16·2^-53·F` of `μ < 2^(k-12)`, then
 `|tanh F - tanh μ| ≤ Km·2^-60·tanh μ` when `Km` meets the bound of the generator. -/
-theorem margin_lane_tanh {μ F : ℝ} {k Km : ℕ}
+private theorem margin_lane_tanh {μ F : ℝ} {k Km : ℕ}
     (hK : 2 ^ 11 * (2 ^ 12 + 2 ^ k) * (2 ^ 20 + 1) ≤ Km * 2 ^ 32)
     (hk : k ≤ 16) (hμ0 : 0 < μ) (hμk : μ < 2 ^ k / 2 ^ 12)
     (hd : |F - μ| ≤ 16 / 2 ^ 53 * F) :
@@ -116,7 +116,7 @@ theorem margin_lane_tanh {μ F : ℝ} {k Km : ℕ}
 /-! ## The lanes -/
 
 /-- The lanes of the regions `k < 16` and of the last. -/
-theorem atanh_lanes (k : ℕ) (hk : k ≤ 16) :
+private theorem atanh_lanes (k : ℕ) (hk : k ≤ 16) :
     (AtanhCert.atanh k).nb * 2 ^ (AtanhCert.atanh k).cs.length = (if k < 16 then 2 ^ 23 else
       (AtanhCert.atanh 16).nb * 2 ^ (AtanhCert.atanh 16).cs.length) := by
   rw [(AtanhCert.atanh_spec k hk).2]
@@ -225,7 +225,7 @@ theorem good_lanes_atanh {y : ℝ} (hg : OnGrid y) (hy1 : y < 1) (hF1 : 1 / 2 ^ 
 /-! ## Small inputs -/
 
 /-- `|artanh y - y| ≤ y³` for `0 ≤ y ≤ 2^-13`. -/
-theorem artanh_near {y : ℝ} (h0 : 0 ≤ y) (h1 : y ≤ 1 / 2 ^ 13) : |Real.artanh y - y| ≤ y ^ 3 := by
+private theorem artanh_near {y : ℝ} (h0 : 0 ≤ y) (h1 : y ≤ 1 / 2 ^ 13) : |Real.artanh y - y| ≤ y ^ 3 := by
   set F := Real.artanh y
   have hF0 : 0 ≤ F := Real.artanh_nonneg h0
   have hy1 : y < 1 := by linarith only [h1]

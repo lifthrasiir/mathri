@@ -247,7 +247,7 @@ theorem ones_mul (W n : Nat) : ones W n * (2 ^ W - 1) = 2 ^ (W * n) - 1 := by
     (Nat.pow_sub_one_dvd_pow_sub_one_iff (by decide)).2 (Dvd.intro n rfl)
   exact Nat.div_mul_cancel h
 
-theorem two_pow_sub_one_lt {b : Nat} (hb : b ≤ W) : 2 ^ b - 1 < 2 ^ W :=
+private theorem two_pow_sub_one_lt {b : Nat} (hb : b ≤ W) : 2 ^ b - 1 < 2 ^ W :=
   lt_of_lt_of_le (Nat.sub_lt (Nat.two_pow_pos b) Nat.one_pos) (Nat.pow_le_pow_right (by decide) hb)
 
 theorem mask_lt {n b : Nat} (hb : b ≤ W) : mask W n b < 2 ^ (W * n) := by
@@ -363,13 +363,13 @@ theorem G_eq (op : Nat → Nat → Nat) : ∀ (cs : List Nat) (f : Nat → Nat) 
     · rw [hmod, h, Nat.mul_zero, Nat.add_zero, ite_pos' hr, ite_neg' (by omega)]
     · rw [hmod, h, Nat.mul_one, ite_neg' (by omega), ite_pos' rfl, Nat.add_sub_cancel]
 
-theorem geoRows_false (P B : Nat) : ∀ (cs ds : List Nat) (n lo hi : Nat),
+private theorem geoRows_false (P B : Nat) : ∀ (cs ds : List Nat) (n lo hi : Nat),
     (geoRows W P B cs ds n lo hi false).2.2 = false
   | c :: cs, d :: ds, n, lo, hi => by simp [geoRows, geoRows_false P B cs ds]
   | [], _, _, _, _ => by simp [geoRows]
   | _ :: _, [], _, _, _ => by simp [geoRows]
 
-theorem geoRows_ok {P B : Nat} {cs ds : List Nat} {n lo hi : Nat} {ok : Bool}
+private theorem geoRows_ok {P B : Nat} {cs ds : List Nat} {n lo hi : Nat} {ok : Bool}
     (h : (geoRows W P B cs ds n lo hi ok).2.2 = true) : ok = true := by
   cases ok
   · rw [geoRows_false] at h; exact h
@@ -417,7 +417,7 @@ theorem geoRows_spec (hW : 1 ≤ W) {P B : Nat} (hPB : P + 1 ≤ B) (hBW : 2 * B
   | [], _ :: _, _, _, _, _, _, _, _, hlen, _, _, _ => by simp at hlen
   | _ :: _, [], _, _, _, _, _, _, _, hlen, _, _, _ => by simp at hlen
 
-theorem lane_single_ne {k m : Nat} (h : k ≠ m) : lane W k ((pow2 W - 1) <<< (W * m)) = 0 := by
+private theorem lane_single_ne {k m : Nat} (h : k ≠ m) : lane W k ((pow2 W - 1) <<< (W * m)) = 0 := by
   rw [lane_eq, Nat.shiftLeft_eq, pow2_eq]
   rcases Nat.lt_or_gt_of_ne h with hk | hk
   · obtain ⟨d, rfl⟩ : ∃ d, m = k + 1 + d := ⟨m - k - 1, by omega⟩
@@ -430,7 +430,7 @@ theorem lane_single_ne {k m : Nat} (h : k ≠ m) : lane W k ((pow2 W - 1) <<< (W
       _ = 2 ^ (W * (m + 1)) := by rw [← Nat.pow_add]; ring_nf
       _ ≤ 2 ^ (W * k) := Nat.pow_le_pow_right (by decide) (Nat.mul_le_mul_left W hk)
 
-theorem lane_foldl_single {k : Nat} : ∀ (ks : List Nat) (acc : Nat), k ∉ ks → lane W k acc = 0 →
+private theorem lane_foldl_single {k : Nat} : ∀ (ks : List Nat) (acc : Nat), k ∉ ks → lane W k acc = 0 →
     lane W k (ks.foldl (fun acc m => acc ||| ((pow2 W - 1) <<< (W * m))) acc) = 0
   | [], _, _, h => h
   | m :: ms, acc, hk, h => by
@@ -512,7 +512,7 @@ theorem flagsC_sound (hW : 1 ≤ W) {s n lo hi mg c₁ c₂ : Nat} {f g m : Nat 
   have := eq_of_xor_eq_zero h0
   simpa [Nat.shiftRight_eq_div_pow] using this
 
-theorem flags_sound (hW : 1 ≤ W) {s n lo hi mg : Nat} {f g m : Nat → Nat} {ks : List Nat}
+private theorem flags_sound (hW : 1 ≤ W) {s n lo hi mg : Nat} {f g m : Nat → Nat} {ks : List Nat}
     (hs : s ≤ W) (hlo : Row W n f lo) (hhi : Row W n g hi) (hmg : Row W n m mg)
     (hm : ∀ k < n, m k < 2 ^ (s - 1)) (hf : ∀ k < n, f k + 2 ^ (s - 1) < 2 ^ W)
     (hg : ∀ k < n, g k + 2 ^ (s - 1) + 2 ^ (s - 1) < 2 ^ W)
@@ -530,7 +530,7 @@ theorem flags_sound (hW : 1 ≤ W) {s n lo hi mg : Nat} {f g m : Nat → Nat} {k
 theorem chain_succ (op : Nat → Nat → Nat) (r i a : Nat) :
     chain op r (i + 1) a = chain op r i (op a r) := rfl
 
-theorem chain_add (op : Nat → Nat → Nat) (r : Nat) :
+private theorem chain_add (op : Nat → Nat → Nat) (r : Nat) :
     ∀ b i a, chain op r i (chain op r b a) = chain op r (b + i) a
   | 0, i, a => by simp [chain]
   | b + 1, i, a => by
@@ -546,10 +546,10 @@ structure Room (C : Cfg) : Prop where
   hMB : C.M ≤ C.B
   hK : C.K < 2 ^ C.B
 
-theorem Room.sq {C : Cfg} (R : Room C) : 2 ^ C.B * 2 ^ C.B * 2 ≤ 2 ^ C.W := by
+private theorem Room.sq {C : Cfg} (R : Room C) : 2 ^ C.B * 2 ^ C.B * 2 ≤ 2 ^ C.W := by
   rw [← Nat.pow_add, ← pow_succ]; exact Nat.pow_le_pow_right (by decide) (by have := R.hBW; omega)
 
-theorem Room.lt {C : Cfg} (R : Room C) {x y : Nat} (hx : x < 2 ^ C.B) (hy : y < 2 ^ C.B) :
+private theorem Room.lt {C : Cfg} (R : Room C) {x y : Nat} (hx : x < 2 ^ C.B) (hy : y < 2 ^ C.B) :
     x * y + 2 ^ C.B < 2 ^ C.W := by
   have h1 := Nat.mul_lt_mul'' hx hy
   have h2 := R.sq
@@ -557,7 +557,7 @@ theorem Room.lt {C : Cfg} (R : Room C) {x y : Nat} (hx : x < 2 ^ C.B) (hy : y < 
   have h4 : 2 ^ C.B ≤ 2 ^ C.B * 2 ^ C.B := Nat.le_mul_of_pos_left _ (Nat.two_pow_pos _)
   omega
 
-theorem blocks_spec {C : Cfg} (R : Room C) {n bLo bHi rLo rHi : Nat} {exc : List (Nat × Nat)}
+private theorem blocks_spec {C : Cfg} (R : Room C) {n bLo bHi rLo rHi : Nat} {exc : List (Nat × Nat)}
     {f g : Nat → Nat} (hlo : Row C.W n f bLo) (hhi : Row C.W n g bHi) (hf : ∀ k < n, f k < 2 ^ C.B)
     (hg : ∀ k < n, g k < 2 ^ C.B) :
     ∀ (k b aLo aHi : Nat), blocks C n bLo bHi rLo rHi exc k b aLo aHi = true →

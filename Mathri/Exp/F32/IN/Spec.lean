@@ -24,13 +24,13 @@ set_option maxRecDepth 8000
 /-- The lower threshold of `expf_in`: below it, `x ≤ -149·log 2`. -/
 def wLoEI32 : Nat := 0xc2ce8ecf
 
-theorem wLoEI_spec : F32.Fin32 (ExecFloat.Binary.ofNatBits wLoEI32 : Binary32) ∧
+private theorem wLoEI_spec : F32.Fin32 (ExecFloat.Binary.ofNatBits wLoEI32 : Binary32) ∧
     F32.val (ExecFloat.Binary.ofNatBits wLoEI32 : Binary32) = -13536975 / 2 ^ 17 := by
   have := Mathri.F32.of_decodes (w := wLoEI32) (q := -13536975 / 2 ^ 17) (by decide +kernel)
   exact ⟨this.1, by rw [this.2]; norm_num⟩
 
 /-- Below the lower threshold, `x/log 2 < -149`. -/
-theorem efI_lo {x : Binary32} (hx : F32.Fin32 x)
+private theorem efI_lo {x : Binary32} (hx : F32.Fin32 x)
     (h : F32.val x < F32.val (ExecFloat.Binary.ofNatBits wLoEI32 : Binary32)) :
     F32.val x / Real.log 2 < -149 := by
   rw [wLoEI_spec.2] at h
@@ -43,7 +43,7 @@ theorem efI_lo {x : Binary32} (hx : F32.Fin32 x)
   linarith
 
 /-- From the lower threshold up, `x/log 2 ≥ -149`. -/
-theorem efI_lo' {x : Binary32}
+private theorem efI_lo' {x : Binary32}
     (h : F32.val (ExecFloat.Binary.ofNatBits wLoEI32 : Binary32) ≤ F32.val x) :
     -149 ≤ F32.val x / Real.log 2 := by
   rw [wLoEI_spec.2] at h
@@ -54,7 +54,7 @@ theorem efI_lo' {x : Binary32}
   linarith
 
 /-- From the upper threshold up, `x/log 2 ≥ 128`. -/
-theorem efI_hi {x : Binary32}
+private theorem efI_hi {x : Binary32}
     (h : F32.val (ExecFloat.Binary.ofNatBits wHiE32 : Binary32) ≤ F32.val x) :
     128 ≤ F32.val x / Real.log 2 := by
   rw [wHiE_spec.2] at h
@@ -69,7 +69,7 @@ def efInFn (E : EfWords) (ex : List (BitVec 32 × BitVec 32)) (name : String)
     (H : ExHash := .empty) : Fn1I :=
   ⟨name, e2InIRG wHiE32 wLoEI32 (efKerIR E) ex H⟩
 
-theorem efInFn_run (E : EfWords) (ex : List (BitVec 32 × BitVec 32)) (name : String) (H : ExHash)
+private theorem efInFn_run (E : EfWords) (ex : List (BitVec 32 × BitVec 32)) (name : String) (H : ExHash)
     (x : Binary32) : (efInFn E ex name H).run x =
       ((e2InFG wHiE32 wLoEI32 (efKerF E) ex x).1, (e2InFG wHiE32 wLoEI32 (efKerF E) ex x).2.1) := by
   rw [Fn1I.run, show (efInFn E ex name H).body = e2InIRG wHiE32 wLoEI32 (efKerIR E) ex H from rfl,

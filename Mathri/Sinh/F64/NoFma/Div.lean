@@ -43,7 +43,7 @@ def nfThDivCRF (acc : BitVec 64 → Binary64) (w : BitVec 64) (nh nl dh dl : Bin
 
 /-- The quotient on reals without FMA: each hypothesis is one operation, `p + pe` the split
 product. -/
-theorem nfThDiv_real {nh nl dh dl q0 p pe a1 rr m k s2 ql : ℝ} (hdh1 : 1 / 2 ≤ dh)
+private theorem nfThDiv_real {nh nl dh dl q0 p pe a1 rr m k s2 ql : ℝ} (hdh1 : 1 / 2 ≤ dh)
     (hdh2 : dh ≤ 1) (hnh0 : 0 ≤ nh) (hnh1 : nh ≤ 1 / 2) (hnl : |nl| ≤ 1 / 2 ^ 52)
     (hdl : |dl| ≤ 1 / 2 ^ 52)
     (hq0 : |q0 - nh / dh| ≤ 1 / 9007199254740992 * |nh / dh| + 1 / 2 ^ 200)
@@ -151,7 +151,7 @@ theorem nfThDiv_real {nh nl dh dl q0 p pe a1 rr m k s2 ql : ℝ} (hdh1 : 1 / 2 �
     linarith only [this, aqS, aS]
 
 /-- The operations of the quotient: each rounding, and the bounds of the pair. -/
-theorem nfThDiv_ops {nh nl dh dl : Binary64} (fnh : Fin64 nh) (fnl : Fin64 nl) (fdh : Fin64 dh)
+private theorem nfThDiv_ops {nh nl dh dl : Binary64} (fnh : Fin64 nh) (fnl : Fin64 nl) (fdh : Fin64 dh)
     (fdl : Fin64 dl) (hdh1 : 1 / 2 ≤ val dh) (hdh2 : val dh ≤ 1) (hnh0 : 1 / 32 ≤ val nh)
     (hnh1 : val nh ≤ 1 / 2) (hnl : |val nl| ≤ 1 / 2 ^ 52) (hdl : |val dl| ≤ 1 / 2 ^ 52) :
     Fin64 (nh / dh) ∧ |val (nh / dh)| ≤ 3 ∧

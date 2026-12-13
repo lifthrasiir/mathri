@@ -26,7 +26,7 @@ theorem abs_cos_sub_one_le (x : ℝ) : |Real.cos x - 1| ≤ x ^ 2 / 2 := by
 theorem abs_sin_le_abs' (x : ℝ) : |Real.sin x| ≤ |x| := by
   simpa using Real.abs_sin_sub_sin_le x 0
 
-theorem sin_add_err (h l : ℝ) :
+private theorem sin_add_err (h l : ℝ) :
     |Real.sin (h + l) - Real.sin h - l * Real.cos h| ≤ |Real.sin h| * (l ^ 2 / 2) + |l| ^ 3 / 6 := by
   have e : Real.sin (h + l) - Real.sin h - l * Real.cos h =
       Real.sin h * (Real.cos l - 1) + Real.cos h * (Real.sin l - l) := by
@@ -39,7 +39,7 @@ theorem sin_add_err (h l : ℝ) :
           mul_le_mul (Real.abs_cos_le_one h) (abs_sin_sub_self_le l) (abs_nonneg _) zero_le_one
       _ = _ := one_mul _
 
-theorem cos_add_err (h l : ℝ) :
+private theorem cos_add_err (h l : ℝ) :
     |Real.cos (h + l) - Real.cos h + l * Real.sin h| ≤ l ^ 2 / 2 + |Real.sin h| * (|l| ^ 3 / 6) := by
   have e : Real.cos (h + l) - Real.cos h + l * Real.sin h =
       Real.cos h * (Real.cos l - 1) - Real.sin h * (Real.sin l - l) := by
@@ -53,7 +53,7 @@ theorem cos_add_err (h l : ℝ) :
   · rw [abs_mul]; exact mul_le_mul_of_nonneg_left (abs_sin_sub_self_le l) (abs_nonneg _)
 
 /-- Half an ulp is at least `2^-25` once `|v| ≥ 1/2`. -/
-theorem half_ulp_abs {v : ℝ} (h : 1 / 2 ≤ |v|) : 2 ^ (-25 : ℤ) ≤ ulp v / 2 := by
+private theorem half_ulp_abs {v : ℝ} (h : 1 / 2 ≤ |v|) : 2 ^ (-25 : ℤ) ≤ ulp v / 2 := by
   have := ulp_ge_pow (v := v) (E := -1) (by norm_num; linarith)
   rw [show (2 : ℝ) ^ (-25 : ℤ) = 2 ^ ((-1 : ℤ) - 23) / 2 by norm_num]
   generalize (2 : ℝ) ^ ((-1 : ℤ) - 23) = a at this ⊢

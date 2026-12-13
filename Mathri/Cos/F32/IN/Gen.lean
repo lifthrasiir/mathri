@@ -28,7 +28,7 @@ theorem ex_ok : ex.all (fun p => (Mathri.TMD.cosfInHard.lookup p.1.toNat).isSome
 /-- The hash of the exceptions (`tools/exhash.py --list cosfInHard`). -/
 def exH : Mathri.IR.ExHash := ⟨0xd23c1e2b#32, 9⟩
 
-theorem exH_ok : exH.use ex = true :=
+private theorem exH_ok : exH.use ex = true :=
   Mathri.IR.ExHash.use_of_nodup (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 100000 in

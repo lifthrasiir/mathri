@@ -26,13 +26,13 @@ theorem zero_w32 : F32.Fin32 (ofW32 0#32) ∧ F32.val (ofW32 0#32) = 0 := by
 
 theorem ovf32_eq : ovf32 = 340282356779733661637539395458142568448 := by rw [ovf32_def]; norm_num
 
-theorem max32_eq : max32 = 340282346638528859811704183484516925440 := by rw [max32_def]; norm_num
+private theorem max32_eq : max32 = 340282346638528859811704183484516925440 := by rw [max32_def]; norm_num
 
 set_option maxRecDepth 8000 in
 /-- **The faithful magnitude.** On finite `X = |x| > 0` and `|Y| ≤ 2^128`, the core with the tail
 `RN32(E)` returns a word below `2^31` within an ulp of `X^Y`, or `+∞` past the largest finite
 value. -/
-theorem pwMag_p0 {W : Mathri.Log2.L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ}
+private theorem pwMag_p0 {W : Mathri.Log2.L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ}
     (hL : Mathri.Log2.L2Inst W a1 a2 a3 a4 a5 a6 a7) {E : E2Words} {c1 c2 c3 c4 c5 : ℚ}
     (hE : E2Inst E c1 c2 c3 c4 c5) {ax : BitVec 32} (hxf : F32.Fin32 (ofW32 ax))
     (hx0 : 0 < F32.val (ofW32 ax)) {yd : Binary64} (hyf : Fin64 yd)
@@ -127,11 +127,11 @@ theorem ofW32_or_sign {m : BitVec 32} (hm : m.toNat < 2 ^ 31) :
     Nat.testBit_lt_two_pow hm]
   rfl
 
-theorem ulp32_neg (v : ℝ) : F32.ulp (-v) = F32.ulp v := by
+private theorem ulp32_neg (v : ℝ) : F32.ulp (-v) = F32.ulp v := by
   unfold F32.ulp Model.ulpAt
   rw [← FloatLib.Floats.Formats.Flocq.ulp_abs, abs_neg, FloatLib.Floats.Formats.Flocq.ulp_abs]
 
-theorem close32_one : Close32 (ExecFloat.Binary.ofNatBits 0x3f800000) 1 0 := by
+private theorem close32_one : Close32 (ExecFloat.Binary.ofNatBits 0x3f800000) 1 0 := by
   have h := of_toRat32' (v := (ExecFloat.Binary.ofNatBits 0x3f800000 : Binary32)) (q := 1)
     (by decide +kernel)
   refine Or.inl ⟨h.1, ?_⟩
@@ -139,7 +139,7 @@ theorem close32_one : Close32 (ExecFloat.Binary.ofNatBits 0x3f800000) 1 0 := by
   have := F32.ulp_ge 1
   positivity
 
-theorem close32_neg {m : BitVec 32} {r : ℝ} {p : ℤ} (hm : m.toNat < 2 ^ 31) (hr0 : r ≠ 0)
+private theorem close32_neg {m : BitVec 32} {r : ℝ} {p : ℤ} (hm : m.toNat < 2 ^ 31) (hr0 : r ≠ 0)
     (h : Close32 (ofW32 m) r p) : Close32 (ofW32 (m ||| 0x80000000#32)) (-r) p := by
   rw [ofW32_or_sign hm]
   rcases h with ⟨hf, hb⟩ | ⟨hi, hb⟩
@@ -181,7 +181,7 @@ theorem powf_p0 {W : Mathri.Log2.L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ}
 /-! ## `pownf` -/
 
 set_option maxRecDepth 8000 in
-theorem close32_zero {R : ℝ} (h0 : 0 < R) (h : R < 2 ^ (-150 : ℤ)) : Close32 (ofW32 0#32) R 0 := by
+private theorem close32_zero {R : ℝ} (h0 : 0 < R) (h : R < 2 ^ (-150 : ℤ)) : Close32 (ofW32 0#32) R 0 := by
   refine Or.inl ⟨zero_w32.1, ?_⟩
   obtain ⟨c, hc, huc, -, -⟩ := F32.ulp_spec R
   rw [zero_w32.2, zero_sub, abs_neg, abs_of_pos h0, zpow_zero, one_mul, huc]
@@ -190,7 +190,7 @@ theorem close32_zero {R : ℝ} (h0 : 0 < R) (h : R < 2 ^ (-150 : ℤ)) : Close32
     _ ≤ 2 ^ c := zpow_le_zpow_right₀ (by norm_num) hc
 
 set_option maxRecDepth 8000 in
-theorem close32_inf {R : ℝ} (h : 2 ^ (128 : ℤ) ≤ R) : Close32 (ofW32 0x7f800000#32) R 0 := by
+private theorem close32_inf {R : ℝ} (h : 2 ^ (128 : ℤ) ≤ R) : Close32 (ofW32 0x7f800000#32) R 0 := by
   have h0 : 0 < R := lt_of_lt_of_le (by positivity) h
   refine Or.inr ⟨by unfold infOf32; rw [ite_eq_right (not_lt.2 h0.le)]; rfl, ?_⟩
   have hu := F32.ulp_ge R
@@ -202,7 +202,7 @@ theorem close32_inf {R : ℝ} (h : 2 ^ (128 : ℤ) ≤ R) : Close32 (ofW32 0x7f8
 
 set_option maxRecDepth 8000 in
 /-- The faithful core on the exponent `(double)n`, against `|x|^n`. -/
-theorem pwnMag_p0 {W : Mathri.Log2.L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ}
+private theorem pwnMag_p0 {W : Mathri.Log2.L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ}
     (hL : Mathri.Log2.L2Inst W a1 a2 a3 a4 a5 a6 a7) {E : E2Words} {c1 c2 c3 c4 c5 : ℚ}
     (hE : E2Inst E c1 c2 c3 c4 c5) {ax : BitVec 32} (hxf : F32.Fin32 (ofW32 ax))
     (hx0 : 0 < F32.val (ofW32 ax)) (n : BitVec 64) :

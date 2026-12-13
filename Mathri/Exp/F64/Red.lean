@@ -40,7 +40,7 @@ theorem wSH52_spec : Fin64 (d64 wSH52) ∧ val (d64 wSH52) = 6755399441055744 :=
   exact_mod_cast this
 
 /-- The constants against `log 2`. -/
-theorem ef64_consts {inv : ℚ} {M : ℕ} {l2l : ℚ}
+private theorem ef64_consts {inv : ℚ} {M : ℕ} {l2l : ℚ}
     (hinv : 4096 / Mathri.Real.ln2Lo - 1 / 2 ^ 43 ≤ inv ∧
       inv ≤ 4096 / Mathri.Real.ln2Hi + 1 / 2 ^ 43)
     (hl2 : Mathri.Real.ln2Hi / 4096 - 1 / 2 ^ 120 ≤ (M : ℚ) / 2 ^ 65 + l2l ∧
@@ -71,7 +71,7 @@ theorem ef64_consts {inv : ℚ} {M : ℕ} {l2l : ℚ}
 
 set_option maxHeartbeats 1000000 in
 /-- `s = RN(RN(x·INV) + SH)` is `SH + k` with `k` the integer nearest to `RN(x·INV)`. -/
-theorem ef64_s {x c : Binary64} {X C : ℝ} (hx : Fin64 x) (hc : Fin64 (c)) (hXv : val x = X)
+private theorem ef64_s {x c : Binary64} {X C : ℝ} (hx : Fin64 x) (hc : Fin64 (c)) (hXv : val x = X)
     (hCv : val c = C) (hX : |X| ≤ 746) (hC : |C| ≤ 5910) :
     ∃ k : ℤ, |(k : ℝ)| ≤ 4408863 ∧ |(k : ℝ) - X * C| ≤ 1 / 2 + 1 / 2 ^ 30 ∧
       Fin64 (x * c + d64 wSH52 - d64 wSH52) ∧ val (x * c + d64 wSH52 - d64 wSH52) = k ∧
@@ -178,7 +178,7 @@ theorem ef64_zh_grid {X : ℝ} (hX : OnGrid X) (k : ℤ) (M : ℕ)
   rw [← Int.cast_abs] at hN53; exact_mod_cast hN53
 
 /-- The real part of the reduction: `z = x - k·log 2/4096` and the bounds on it. -/
-theorem ef64_zt {X L Y : ℝ} {k : ℤ} (hL1 : 6931 / 10000 < L) (hL2 : L < 6932 / 10000)
+private theorem ef64_zt {X L Y : ℝ} {k : ℤ} (hL1 : 6931 / 10000 < L) (hL2 : L < 6932 / 10000)
     (hY : X = L * Y) (hk : |(k : ℝ) - 4096 * Y| ≤ 1 / 2 + 1 / 2 ^ 29) :
     |X - k * L / 4096| ≤ 6932 / 10000 / 4096 * (1 / 2 + 1 / 2 ^ 29) ∧
       (k ≠ 0 → 1 / 16384 ≤ |X|) := by

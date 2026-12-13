@@ -19,7 +19,7 @@ set_option maxRecDepth 20000
 set_option exponentiation.threshold 2000
 
 /-- A Newton step: `|R'·D/F² - 1| ≤ ε'` from `|R·D/F² - 1| ≤ ε`, `ε² + 2/F ≤ ε'`. -/
-theorem b_rec_step {Dd R : ℕ} (hD : Dd ≤ 2 ^ 254) {ε ε' : ℝ} (hε1 : ε ≤ 1 / 2)
+private theorem b_rec_step {Dd R : ℕ} (hD : Dd ≤ 2 ^ 254) {ε ε' : ℝ} (hε1 : ε ≤ 1 / 2)
     (hε' : ε ^ 2 + 2 / 2 ^ 254 ≤ ε')
     (h : |(R : ℝ) * Dd / ((2 : ℝ) ^ 254) ^ 2 - 1| ≤ ε) :
     |(bRecStep Dd R : ℝ) * Dd / ((2 : ℝ) ^ 254) ^ 2 - 1| ≤ ε' := by
@@ -46,7 +46,7 @@ theorem b_rec_step {Dd R : ℕ} (hD : Dd ≤ 2 ^ 254) {ε ε' : ℝ} (hε1 : ε 
     (by exact_mod_cast hD) ha1 ha2 hc1 hc2 h hε1) hε'
 
 /-- The seed `RD[i]·2^242` of `D ∈ [2^252, 2^254)`, `i = D/2^244`, is within `1/500`. -/
-theorem b_rec_seed {D : A2AccData} (hD : A2AccInst D) {Dd : ℕ} (h1 : 2 ^ 252 ≤ Dd)
+private theorem b_rec_seed {D : A2AccData} (hD : A2AccInst D) {Dd : ℕ} (h1 : 2 ^ 252 ≤ Dd)
     (h2 : Dd < 2 ^ 254) :
     |((D.RD.getD (Dd / 2 ^ 244 % 1024) 0 * 2 ^ 242 : ℕ) : ℝ) * Dd / ((2 : ℝ) ^ 254) ^ 2 - 1| ≤
       1 / 500 := by
@@ -75,7 +75,7 @@ theorem b_rec_seed {D : A2AccData} (hD : A2AccInst D) {Dd : ℕ} (h1 : 2 ^ 252 �
   constructor <;> linarith only [m1, m2, hr.1, hr.2]
 
 /-- Five Newton steps: `R·D/F²` within `2^-252` of `1`. -/
-theorem bRec_iter {D : A2AccData} (hD : A2AccInst D) {Dd : ℕ} (h1 : 2 ^ 252 ≤ Dd)
+private theorem bRec_iter {D : A2AccData} (hD : A2AccInst D) {Dd : ℕ} (h1 : 2 ^ 252 ≤ Dd)
     (h2 : Dd < 2 ^ 254) :
     |((bRec D Dd : ℕ) : ℝ) * Dd / ((2 : ℝ) ^ 254) ^ 2 - 1| ≤ 1 / 2 ^ 252 := by
   have h0 := b_rec_seed hD h1 h2

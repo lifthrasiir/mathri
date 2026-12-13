@@ -20,24 +20,24 @@ namespace Mathri.Exp
 
 open Mathri.F64 Mathri.Exp2 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
-theorem wC3t_spec : Fin64 (d64 wC3t) ∧ |val (d64 wC3t) - 1 / 6| ≤ 1 / 2 ^ 56 := by
+private theorem wC3t_spec : Fin64 (d64 wC3t) ∧ |val (d64 wC3t) - 1 / 6| ≤ 1 / 2 ^ 56 := by
   have := of_decodes (w := wC3t) (q := 6004799503160661 / 2 ^ 55) (by decide +kernel)
   refine ⟨this.1, ?_⟩
   rw [this.2, abs_le]; constructor <;> norm_num
 
-theorem wC4t_spec : Fin64 (d64 wC4t) ∧ |val (d64 wC4t) - 1 / 24| ≤ 1 / 2 ^ 58 := by
+private theorem wC4t_spec : Fin64 (d64 wC4t) ∧ |val (d64 wC4t) - 1 / 24| ≤ 1 / 2 ^ 58 := by
   have := of_decodes (w := wC4t) (q := 6004799503160661 / 2 ^ 57) (by decide +kernel)
   refine ⟨this.1, ?_⟩
   rw [this.2, abs_le]; constructor <;> norm_num
 
-theorem wHalf_spec : Fin64 (d64 wHalf) ∧ val (d64 wHalf) = 1 / 2 := by
+private theorem wHalf_spec : Fin64 (d64 wHalf) ∧ val (d64 wHalf) = 1 / 2 := by
   have := of_decodes (w := wHalf) (q := 1 / 2) (by decide +kernel)
   exact ⟨this.1, by rw [this.2]; norm_num⟩
 
 /-! ## Rounding -/
 
 /-- The error of a rounding, relative. -/
-theorem rn_err {r : Binary64} {z : ℝ} (h : val r = Model.roundAt fmt z) :
+private theorem rn_err {r : Binary64} {z : ℝ} (h : val r = Model.roundAt fmt z) :
     |val r - z| ≤ |z| / 2 ^ 53 + η := by
   rw [h]
   have := roundAt_err z
@@ -45,24 +45,24 @@ theorem rn_err {r : Binary64} {z : ℝ} (h : val r = Model.roundAt fmt z) :
   linarith only [this]
 
 /-- A rounding at most doubles a bound from `1` up. -/
-theorem rn_abs {r : Binary64} {z B : ℝ} (h : val r = Model.roundAt fmt z) (hz : |z| ≤ B)
+private theorem rn_abs {r : Binary64} {z B : ℝ} (h : val r = Model.roundAt fmt z) (hz : |z| ≤ B)
     (hB : 1 ≤ B) : |val r| ≤ 2 * B := by
   have e := rn_err h
   have d := abs_sub_abs_le_abs_sub (val r) z
   have hη := η_le
   linarith only [e, d, hz, hB, hη]
 
-theorem mul_le_one_le {a b : ℝ} (ha : a ≤ 1) (hb0 : 0 ≤ b) (hb : b ≤ 1) : a * b ≤ 1 :=
+private theorem mul_le_one_le {a b : ℝ} (ha : a ≤ 1) (hb0 : 0 ≤ b) (hb : b ≤ 1) : a * b ≤ 1 :=
   (mul_le_mul ha hb hb0 zero_le_one).trans_eq (one_mul 1)
 
-theorem big {v : ℝ} (h : |v| ≤ 2 ^ 100) : |v| ≤ 2 ^ (1023 : ℤ) :=
+private theorem big {v : ℝ} (h : |v| ≤ 2 ^ 100) : |v| ≤ 2 ^ (1023 : ℤ) :=
   h.trans (by
     rw [show (2 : ℝ) ^ (1023 : ℤ) = 2 ^ (1023 : ℕ) by norm_num]
     exact pow_le_pow_right₀ (by norm_num) (by norm_num))
 
 set_option maxRecDepth 8000 in
 /-- `v/2` is a grid point with `v`, from `2^-1021` up. -/
-theorem onGrid_half {v : ℝ} (h : OnGrid v) (hv : (2 : ℝ) ^ (-1021 : ℤ) ≤ |v|) : OnGrid (v * (1 / 2)) := by
+private theorem onGrid_half {v : ℝ} (h : OnGrid v) (hv : (2 : ℝ) ^ (-1021 : ℤ) ≤ |v|) : OnGrid (v * (1 / 2)) := by
   obtain ⟨m, e, rfl, hm, he⟩ := h
   rcases eq_or_lt_of_le he with he' | he'
   · exfalso
@@ -80,14 +80,14 @@ theorem onGrid_half {v : ℝ} (h : OnGrid v) (hv : (2 : ℝ) ^ (-1021 : ℤ) ≤
 /-! ## The binary64 numbers around `1` -/
 
 /-- A binary64 at least `1/4` is a multiple of `2^-54`. -/
-theorem grid54 {z : Binary64} (hz : Fin64 z) (h : 1 / 4 ≤ val z) : ∃ n : ℤ, val z = n / 2 ^ 54 := by
+private theorem grid54 {z : Binary64} (hz : Fin64 z) (h : 1 / 4 ≤ val z) : ∃ n : ℤ, val z = n / 2 ^ 54 := by
   obtain ⟨n, hn⟩ := exists_int_of_le (onGrid_val hz) (-2)
     (by rw [abs_of_pos (by linarith only [h])]; norm_num; linarith only [h])
   refine ⟨n, ?_⟩
   rw [hn, show (2 : ℝ) ^ ((-2 : ℤ) - 52) = 1 / 2 ^ 54 by norm_num]; ring
 
 /-- Two binary64 numbers from `1/4` up, `n` and `m` units of `2^-54`. -/
-theorem step54 {n m : ℤ} (h : (n : ℝ) / 2 ^ 54 < m / 2 ^ 54) : (n : ℝ) / 2 ^ 54 + 1 / 2 ^ 54 ≤ m / 2 ^ 54 := by
+private theorem step54 {n m : ℤ} (h : (n : ℝ) / 2 ^ 54 < m / 2 ^ 54) : (n : ℝ) / 2 ^ 54 + 1 / 2 ^ 54 ≤ m / 2 ^ 54 := by
   have h' : (n : ℝ) < m := by
     have := (div_lt_div_iff_of_pos_right (by norm_num : (0 : ℝ) < 2 ^ 54)).1 h; exact this
   have : n + 1 ≤ m := by exact_mod_cast h'
@@ -97,7 +97,7 @@ theorem step54 {n m : ℤ} (h : (n : ℝ) / 2 ^ 54 < m / 2 ^ 54) : (n : ℝ) / 2
 
 /-- **No binary64 between `c` and `h`**, for a nearest binary64 `c ≥ 1/2` to `v` and `h` within
 `2^-60` of `v`: the binary64 numbers around `c` are `2^-54` apart. -/
-theorem gap_tiny {c : Binary64} {v h : ℝ} (fc : Fin64 c) (hc : 1 / 2 ≤ val c) (hn : Nearest c v)
+private theorem gap_tiny {c : Binary64} {v h : ℝ} (fc : Fin64 c) (hc : 1 / 2 ≤ val c) (hn : Nearest c v)
     (hv : |h - v| ≤ 1 / 2 ^ 60) : Gap c h := by
   obtain ⟨nc, hnc⟩ := grid54 fc (by linarith only [hc])
   have up : ∀ z : Binary64, Fin64 z → val c < val z → val c + 1 / 2 ^ 54 ≤ val z := by
@@ -153,7 +153,7 @@ theorem below_one {z : Binary64} (hz : Fin64 z) (h1 : 1 / 2 ≤ val z) (h2 : val
     _ = 1 - 1 / 2 ^ 53 := by norm_num
 
 /-- A binary64 above `1` is at least `1 + 2^-52`. -/
-theorem above_one {z : Binary64} (hz : Fin64 z) (h : 1 < val z) : 1 + 1 / 2 ^ 52 ≤ val z := by
+private theorem above_one {z : Binary64} (hz : Fin64 z) (h : 1 < val z) : 1 + 1 / 2 ^ 52 ≤ val z := by
   obtain ⟨n, hn⟩ := exists_int_of_le (onGrid_val hz) 0
     (by rw [abs_of_pos (by linarith only [h])]; norm_num; linarith only [h])
   rw [hn, show (2 : ℝ) ^ ((0 : ℤ) - 52) = 1 / 2 ^ 52 by norm_num] at h ⊢
@@ -231,7 +231,7 @@ theorem tiny_far {X : ℝ} (h1 : 1 / 2 ^ 56 ≤ |X|) (h2 : |X| < 1 / 2 ^ 53) (z 
 
 set_option maxRecDepth 8000 in
 /-- `a² - a·a` is exact, by FMA or by Dekker's square, for `2^-57 ≤ a ≤ 1`. -/
-theorem sqErr_spec (nf : Bool) {a : Binary64} (fa : Fin64 a) (h1 : 1 / 2 ^ 57 ≤ val a)
+private theorem sqErr_spec (nf : Bool) {a : Binary64} (fa : Fin64 a) (h1 : 1 / 2 ^ 57 ≤ val a)
     (h2 : val a ≤ 1) :
     Fin64 (a * a) ∧ val (a * a) = Model.roundAt fmt (val a ^ 2) ∧
       Fin64 (sqErrF nf a (a * a)) ∧ val (sqErrF nf a (a * a)) = val a ^ 2 - val (a * a) := by

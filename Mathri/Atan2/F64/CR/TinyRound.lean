@@ -30,7 +30,7 @@ set_option exponentiation.threshold 2000
 set_option maxRecDepth 100000
 
 /-- Below `2^-54`, `arctan Q` lies in `[Q - Q/2^109, Q)`. -/
-theorem atan_tiny109 {Q : ℝ} (h0 : 0 < Q) (h : Q ≤ 1 / 2 ^ 54) :
+private theorem atan_tiny109 {Q : ℝ} (h0 : 0 < Q) (h : Q ≤ 1 / 2 ^ 54) :
     Real.arctan Q < Q ∧ Q - Q / 2 ^ 109 ≤ Real.arctan Q := by
   have hs : Q ^ 2 ≤ 1 / 2 ^ 108 := by
     calc Q ^ 2 ≤ (1 / 2 ^ 54) ^ 2 := pow_le_pow_left₀ h0.le h 2
@@ -60,13 +60,13 @@ theorem atan_tiny109 {Q : ℝ} (h0 : 0 < Q) (h : Q ≤ 1 / 2 ^ 54) :
   · linarith only [hab.1, hws, hw, hw0]
 
 /-- A positive real lies in a binade. -/
-theorem binade {x : ℝ} (hx : 0 < x) : ∃ E : ℤ, (2 : ℝ) ^ E ≤ x ∧ x < 2 ^ (E + 1) := by
+private theorem binade {x : ℝ} (hx : 0 < x) : ∃ E : ℤ, (2 : ℝ) ^ E ≤ x ∧ x < 2 ^ (E + 1) := by
   refine ⟨Int.log 2 x, ?_, ?_⟩
   · have := Int.zpow_log_le_self (R := ℝ) (b := 2) (by norm_num) hx; exact_mod_cast this
   · have := Int.lt_zpow_succ_log_self (R := ℝ) (b := 2) (by norm_num) x; exact_mod_cast this
 
 /-- Every grid point is an integer multiple of `2^-1074`. -/
-theorem grid_int {x : ℝ} (h : OnGrid x) : ∃ n : ℤ, x = n * 2 ^ (-1074 : ℤ) := by
+private theorem grid_int {x : ℝ} (h : OnGrid x) : ∃ n : ℤ, x = n * 2 ^ (-1074 : ℤ) := by
   obtain ⟨m, e, rfl, -, he⟩ := h
   refine ⟨m * 2 ^ (e + 1074).toNat, ?_⟩
   push_cast
@@ -75,7 +75,7 @@ theorem grid_int {x : ℝ} (h : OnGrid x) : ∃ n : ℤ, x = n * 2 ^ (-1074 : �
   omega
 
 /-- `n·2^e - m·2^f` is an integer multiple of `2^c`, `c` below both exponents. -/
-theorem lat_sub (n m : ℤ) {e f c : ℤ} (h1 : c ≤ e) (h2 : c ≤ f) :
+private theorem lat_sub (n m : ℤ) {e f c : ℤ} (h1 : c ≤ e) (h2 : c ≤ f) :
     ∃ K : ℤ, (n : ℝ) * 2 ^ e - m * 2 ^ f = K * 2 ^ c := by
   refine ⟨n * 2 ^ (e - c).toNat - m * 2 ^ (f - c).toNat, ?_⟩
   have he : (2 : ℝ) ^ e = 2 ^ (e - c).toNat * 2 ^ c := by
@@ -85,14 +85,14 @@ theorem lat_sub (n m : ℤ) {e f c : ℤ} (h1 : c ≤ e) (h2 : c ≤ f) :
   rw [he, hf]; push_cast; ring
 
 /-- A nonzero integer multiple of `2^c` is at least `2^c` in absolute value. -/
-theorem int_gap {x : ℝ} {c : ℤ} (K : ℤ) (hx : x = K * 2 ^ c) (hne : x ≠ 0) : 2 ^ c ≤ |x| := by
+private theorem int_gap {x : ℝ} {c : ℤ} (K : ℤ) (hx : x = K * 2 ^ c) (hne : x ≠ 0) : 2 ^ c ≤ |x| := by
   have hK : K ≠ 0 := by rintro rfl; simp at hx; exact hne hx
   have : (1 : ℝ) ≤ |(K : ℝ)| := by exact_mod_cast Int.one_le_abs hK
   rw [hx, abs_mul, abs_of_pos (two_zpow_pos c)]
   exact le_mul_of_one_le_left (two_zpow_pos c).le this
 
 /-- If `RN(v) < RN(Q)`, their midpoint lies in `[v, Q]`. -/
-theorem mid_mem {v Q : ℝ} (hlt : Model.roundAt fmt v < Model.roundAt fmt Q) :
+private theorem mid_mem {v Q : ℝ} (hlt : Model.roundAt fmt v < Model.roundAt fmt Q) :
     v ≤ (Model.roundAt fmt v + Model.roundAt fmt Q) / 2 ∧
       (Model.roundAt fmt v + Model.roundAt fmt Q) / 2 ≤ Q := by
   have h1 : |Model.roundAt fmt v - v| ≤ |Model.roundAt fmt Q - v| :=
@@ -118,7 +118,7 @@ theorem mid_mem {v Q : ℝ} (hlt : Model.roundAt fmt v < Model.roundAt fmt Q) :
 
 /-- **No boundary in `[Q - Q/2^109, Q]`** but `Q` itself: if `RN(v) < RN(Q)`, `Q` is their
 midpoint. -/
-theorem mid_eq {a b Q v : ℝ} (ga : OnGrid a) (gb : OnGrid b) (hb : 0 < b) (hQ : Q = a / b)
+private theorem mid_eq {a b Q v : ℝ} (ga : OnGrid a) (gb : OnGrid b) (hb : 0 < b) (hQ : Q = a / b)
     (hQ0 : 0 < Q) (hv1 : Q - Q / 2 ^ 109 ≤ v)
     (hlt : Model.roundAt fmt v < Model.roundAt fmt Q) :
     Q = (Model.roundAt fmt v + Model.roundAt fmt Q) / 2 := by
@@ -197,13 +197,13 @@ theorem mid_eq {a b Q v : ℝ} (ga : OnGrid a) (gb : OnGrid b) (hb : 0 < b) (hQ 
     linarith only [h1, hup, h2, h3, e]
 
 /-- An odd divisor of `n·2^m`, `n > 0`, is at most `n`. -/
-theorem odd_dvd_le {o n : ℤ} {m : ℕ} (ho : o % 2 = 1) (hd : o ∣ n * 2 ^ m) (hn : 0 < n) :
+private theorem odd_dvd_le {o n : ℤ} {m : ℕ} (ho : o % 2 = 1) (hd : o ∣ n * 2 ^ m) (hn : 0 < n) :
     o ≤ n := by
   have hc : IsCoprime o 2 := ⟨1, -(o / 2), by omega⟩
   exact Int.le_of_dvd hn ((hc.pow_right (n := m)).dvd_of_dvd_mul_right hd)
 
 /-- **No tie at or above `2^-1022`**: there `a/b` is not the midpoint of two neighbours. -/
-theorem no_tie_normal {a b v Q : ℝ} (ga : OnGrid a) (gb : OnGrid b) (hb : 0 < b)
+private theorem no_tie_normal {a b v Q : ℝ} (ga : OnGrid a) (gb : OnGrid b) (hb : 0 < b)
     (hQ : Q = a / b) (hQ1 : (2 : ℝ) ^ (-1022 : ℤ) ≤ Q)
     (hlt : Model.roundAt fmt v < Model.roundAt fmt Q)
     (hm : Q = (Model.roundAt fmt v + Model.roundAt fmt Q) / 2) : False := by
@@ -308,7 +308,7 @@ theorem no_tie_normal {a b v Q : ℝ} (ga : OnGrid a) (gb : OnGrid b) (hb : 0 < 
 
 /-- **The subnormal tie**: below `2^-1022`, the midpoint `Q` of `RN(v) < RN(Q)` is
 `(2k-1)·2^-1075` with `RN(Q) = k·2^-1074`, `1 ≤ k ≤ 2^52`. -/
-theorem tie_sub {v Q : ℝ} (hQ0 : 0 < Q) (hQ1 : Q < 2 ^ (-1022 : ℤ))
+private theorem tie_sub {v Q : ℝ} (hQ0 : 0 < Q) (hQ1 : Q < 2 ^ (-1022 : ℤ))
     (hlt : Model.roundAt fmt v < Model.roundAt fmt Q)
     (hm : Q = (Model.roundAt fmt v + Model.roundAt fmt Q) / 2) :
     ∃ k : ℕ, 1 ≤ k ∧ k ≤ 2 ^ 52 ∧ Model.roundAt fmt Q = k * 2 ^ (-1074 : ℤ) ∧

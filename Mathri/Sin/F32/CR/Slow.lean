@@ -51,7 +51,7 @@ def crPHF (T0 T1 T2 T3 : List (BitVec 64)) (ux : BitVec 32) : Binary64 × BitVec
     (r >>> 56).setWidth 32)
 
 /-- The limbs of a 128-bit word. -/
-def crLimbs (W : ℕ) : List ℕ := [W / 2 ^ 96 % 2 ^ 32, W / 2 ^ 64 % 2 ^ 32, W / 2 ^ 32 % 2 ^ 32, W % 2 ^ 32]
+private def crLimbs (W : ℕ) : List ℕ := [W / 2 ^ 96 % 2 ^ 32, W / 2 ^ 64 % 2 ^ 32, W / 2 ^ 32 % 2 ^ 32, W % 2 ^ 32]
 
 /-- A row of the tables: the limbs of `Q_b mod 2^128` (`Q_b = phQ lo (b + 32)`), and `Q_b` within 1
 of `2^(b-23)/π` (`phRowOK`). -/

@@ -24,7 +24,7 @@ open Mathri.IR (Mode)
 set_option exponentiation.threshold 2000
 
 /-- Below the threshold, `|x| / log 2 < 129`. -/
-theorem thr_div_log2 {a : ℝ} (hr : a ≤ 11719932 / 131072) : a / Real.log 2 < 129 := by
+private theorem thr_div_log2 {a : ℝ} (hr : a ≤ 11719932 / 131072) : a / Real.log 2 < 129 := by
   obtain ⟨l1, -⟩ := Mathri.Real.ln2_mem
   have hL : (Mathri.Real.ln2Lo : ℝ) = 235865763225513294137944142764154484399 / 2 ^ 128 := by
     unfold Mathri.Real.ln2Lo; push_cast; ring
@@ -33,7 +33,7 @@ theorem thr_div_log2 {a : ℝ} (hr : a ≤ 11719932 / 131072) : a / Real.log 2 <
   rw [div_lt_iff₀ hL0]; linarith only [hr, l1]
 
 /-- `E⁺` and `E⁻` in the mode `m`, within `2^-45` of `e^a` and `e^-a`. -/
-theorem shEM_spec (m : Mode) {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il : ℚ}
+private theorem shEM_spec (m : Mode) {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il : ℚ}
     (hI : EfInst S.E c1 c2 c3 c4 c5 n il) (hP : e2PolyOK63 c1 c2 c3 c4 c5 (1 / 2 ^ 50) = true)
     {x : Binary32} (hx : F32.Fin32 x) (hr : |F32.val x| ≤ 11719932 / 131072) :
     (Fin64 (shEPM m S (wordOf x &&& 0x7fffffff#32)) ∧
@@ -61,7 +61,7 @@ theorem shEM_spec (m : Mode) {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il 
     rwa [hvn] at this
 
 /-- `s·0.5` is exact in every mode for `2^-100 ≤ |s| ≤ 2^200`. -/
-theorem half_exactM (m : Mode) {s : Binary64} (hs : Fin64 s) (h1 : 1 / 2 ^ 100 ≤ |val s|)
+private theorem half_exactM (m : Mode) {s : Binary64} (hs : Fin64 s) (h1 : 1 / 2 ^ 100 ≤ |val s|)
     (h2 : |val s| ≤ 2 ^ 200) :
     Fin64 (mul64M m s (f64w wHalf)) ∧ val (mul64M m s (f64w wHalf)) = val s / 2 := by
   obtain ⟨hf, hv⟩ := half_spec
@@ -77,7 +77,7 @@ theorem half_exactM (m : Mode) {s : Binary64} (hs : Fin64 s) (h1 : 1 / 2 ^ 100 �
   exact ⟨f, by rw [e, hv]; ring⟩
 
 /-- `cosh` in any mode: `(E⁺ + E⁻)/2` with one rounding. -/
-theorem cosh_errM {P N s A B E : ℝ} (hE : E ≤ 1 / 2 ^ 199) (hA : 1 ≤ A)
+private theorem cosh_errM {P N s A B E : ℝ} (hE : E ≤ 1 / 2 ^ 199) (hA : 1 ≤ A)
     (hB : 0 < B) (eP : |P - A| ≤ 1 / 2 ^ 45 * A) (eN : |N - B| ≤ 1 / 2 ^ 45 * B)
     (es : |s - (P + N)| ≤ 1 / 4503599627370496 * |P + N| + E) :
     |s / 2 - (A + B) / 2| ≤ 1 / 2 ^ 44 * ((A + B) / 2) ∧ s ≤ (1 + 1 / 2 ^ 44) * (A + B) ∧
@@ -93,7 +93,7 @@ theorem cosh_errM {P N s A B E : ℝ} (hE : E ≤ 1 / 2 ^ 199) (hA : 1 ≤ A)
   · linarith only [p1, p2, n1, n2, s1, s2, hE, hA, hB]
 
 /-- `sinh` in any mode: `(E⁺ - E⁻)/2` with one rounding, where `E⁺ + E⁻ ≤ 8.2·(E⁺ - E⁻)`. -/
-theorem sinh_errM {P N s A B E : ℝ} (hE : E ≤ 1 / 2 ^ 199) (hAB : 1 / 4 ≤ A - B)
+private theorem sinh_errM {P N s A B E : ℝ} (hE : E ≤ 1 / 2 ^ 199) (hAB : 1 / 4 ≤ A - B)
     (hc : A + B ≤ 41 / 5 * (A - B)) (eP : |P - A| ≤ 1 / 2 ^ 45 * A)
     (eN : |N - B| ≤ 1 / 2 ^ 45 * B)
     (es : |s - (P - N)| ≤ 1 / 4503599627370496 * |P - N| + E) :
@@ -151,7 +151,7 @@ theorem coshKerM_spec (m : Mode) {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} 
   · rw [vh]; linarith only [e2, hAhi, hB1]
 
 /-- **`sinh`'s kernel in any mode from `1/8` up**, below the overflow threshold. -/
-theorem sinhBigM_spec (m : Mode) {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il : ℚ}
+private theorem sinhBigM_spec (m : Mode) {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il : ℚ}
     (hI : EfInst S.E c1 c2 c3 c4 c5 n il) (hP : e2PolyOK63 c1 c2 c3 c4 c5 (1 / 2 ^ 50) = true)
     {x : Binary32} (hx : F32.Fin32 x)
     (hr : |F32.val x| ≤ 11719932 / 131072) (h8 : 1 / 8 ≤ |F32.val x|) :

@@ -43,21 +43,21 @@ theorem dist_half_of_binades {lo hi δ : ℚ} (hlo : (lo : ℝ) < Real.pi) (hhi 
   linarith
 
 /-- `cos` in the quadrant `k` is `sin` in the quadrant `k + 1`. -/
-theorem cos_eq_sin_quad (ρ : ℝ) (k : ℤ) :
+private theorem cos_eq_sin_quad (ρ : ℝ) (k : ℤ) :
     Real.cos (ρ + k * (Real.pi / 2)) = Real.sin (ρ + ((k + 1 : ℤ) : ℝ) * (Real.pi / 2)) := by
   push_cast
   rw [show ρ + (k + 1) * (Real.pi / 2) = (ρ + k * (Real.pi / 2)) + Real.pi / 2 by ring,
     Real.sin_add_pi_div_two]
 
 /-- The quadrant word plus one is that of `k + 1`. -/
-theorem add_one_mod4 (q : BitVec 32) {k : ℤ} (h : (q.toNat : ℤ) % 4 = k % 4) :
+private theorem add_one_mod4 (q : BitVec 32) {k : ℤ} (h : (q.toNat : ℤ) % 4 = k % 4) :
     ((q + 1#32).toNat : ℤ) % 4 = (k + 1) % 4 := by
   rw [BitVec.toNat_add, show (1#32).toNat = 1 from rfl]
   have := q.isLt
   omega
 
 /-- The algebra shared by both paths: `|hi| ≥ h0` from `|ρ| ≥ δ` and the reduction's error. -/
-theorem hi_ge_of_rho {h0 δ cA cL A0 L0 ρ : ℝ} {hi lo : Binary32} (hcA0 : 0 ≤ cA) (hcL0 : 0 ≤ cL)
+private theorem hi_ge_of_rho {h0 δ cA cL A0 L0 ρ : ℝ} {hi lo : Binary32} (hcA0 : 0 ≤ cA) (hcL0 : 0 ≤ cL)
     (hh0δ : h0 * (1 + cA + cL) + A0 + L0 ≤ δ) (hδρ : δ ≤ |ρ|)
     (hA : |val hi + val lo - ρ| ≤ A0 + cA * |val hi|) (hL : |val lo| ≤ L0 + cL * |val hi|) :
     h0 ≤ |val hi| := by

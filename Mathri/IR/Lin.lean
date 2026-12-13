@@ -111,7 +111,7 @@ def run {Γ₀ : List Ty} (ρ₀ : Env Γ₀) : List Step → List (BitVec 64) �
   | s :: p, vs => run ρ₀ p (vs ++ s.out ρ₀ vs)
 end
 
-theorem Step.out_length (ρ₀ : Env Γ₀) (s : Step) (vs : List (BitVec 64)) :
+private theorem Step.out_length (ρ₀ : Env Γ₀) (s : Step) (vs : List (BitVec 64)) :
     (s.out ρ₀ vs).length = s.width := by
   cases s <;> simp [Step.out, Step.width]
 
@@ -202,7 +202,7 @@ theorem run_append (ρ₀ : Env Γ₀) (p q : List Step) (vs : List (BitVec 64))
   | nil => rfl
   | cons i p ih => simp only [List.cons_append, run]; exact ih _
 
-theorem width_append (p q : List Step) : width (p ++ q) = width p + width q := by
+private theorem width_append (p q : List Step) : width (p ++ q) = width p + width q := by
   simp [width]
 
 theorem run_length (ρ₀ : Env Γ₀) (p : List Step) (vs : List (BitVec 64)) :
@@ -214,7 +214,7 @@ theorem run_length (ρ₀ : Env Γ₀) (p : List Step) (vs : List (BitVec 64)) :
       omega
 
 /-- A run keeps the words it started with. -/
-theorem run_prefix (ρ₀ : Env Γ₀) (p : List Step) (vs : List (BitVec 64)) :
+private theorem run_prefix (ρ₀ : Env Γ₀) (p : List Step) (vs : List (BitVec 64)) :
     ∃ ws, run ρ₀ p vs = vs ++ ws := by
   induction p generalizing vs with
   | nil => exact ⟨[], by simp [run]⟩
@@ -222,7 +222,7 @@ theorem run_prefix (ρ₀ : Env Γ₀) (p : List Step) (vs : List (BitVec 64)) :
       obtain ⟨ws, h⟩ := ih (vs ++ i.out ρ₀ vs)
       exact ⟨i.out ρ₀ vs ++ ws, by simp [run, h]⟩
 
-theorem run_getD (ρ₀ : Env Γ₀) (p : List Step) (vs : List (BitVec 64)) {idx : ℕ}
+private theorem run_getD (ρ₀ : Env Γ₀) (p : List Step) (vs : List (BitVec 64)) {idx : ℕ}
     (h : idx < vs.length) : (run ρ₀ p vs).getD idx 0 = vs.getD idx 0 := by
   obtain ⟨ws, e⟩ := run_prefix ρ₀ p vs
   rw [e, List.getD_append _ _ _ _ h]

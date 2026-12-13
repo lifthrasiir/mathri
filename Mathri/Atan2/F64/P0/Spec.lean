@@ -30,7 +30,7 @@ open Mathri.Atan (A64Words A64KerOK wPI2h wPI2l wPIh wPIl sp64_ker sp64_out_sum 
 set_option exponentiation.threshold 2000
 
 /-- Below `2^-54`, `Q` is within `2^-54` relative of `arctan Q`. -/
-theorem atan_tiny54 {Q : ℝ} (h0 : 0 ≤ Q) (h : Q ≤ 1 / 2 ^ 54) :
+private theorem atan_tiny54 {Q : ℝ} (h0 : 0 ≤ Q) (h : Q ≤ 1 / 2 ^ 54) :
     |Q - Real.arctan Q| ≤ Real.arctan Q / 2 ^ 54 := by
   have hQ : |Q| = Q := abs_of_nonneg h0
   have hs : Q ^ 2 ≤ 1 / 2 ^ 108 := by
@@ -53,7 +53,7 @@ theorem atan_tiny54 {Q : ℝ} (h0 : 0 ≤ Q) (h : Q ≤ 1 / 2 ^ 54) :
   linarith only [he', h1, h2, h3, abs_nonneg (Real.arctan Q - Q), hQ]
 
 /-- **The clamp**: `RN(π/2)` or `RN(π)` within an ulp of `a2G xpos inv t`, `0 ≤ t ≤ 2^-54`. -/
-theorem clamp_faith (xpos inv : Bool) (himp : xpos = true → inv = true) {t : ℝ} (h0 : 0 ≤ t)
+private theorem clamp_faith (xpos inv : Bool) (himp : xpos = true → inv = true) {t : ℝ} (h0 : 0 ≤ t)
     (h1 : t ≤ 1 / 2 ^ 54) :
     Fin64 (if xpos then d64 wPI2h else if inv then d64 wPI2h else d64 wPIh) ∧
       |val (if xpos then d64 wPI2h else if inv then d64 wPI2h else d64 wPIh) - a2G xpos inv t| ≤
@@ -97,7 +97,7 @@ def TailFaith (tF : Binary64 → Binary64 → Bool → Bool → Binary64) : Prop
         ulp (a2G xpos inv (Real.arctan (val A / val B)))
 
 /-- **The faithful tail** keeps the contract. -/
-theorem a2TailP0_faith {W : A64Words} (hK : A64KerOK W) : TailFaith (a2TailP0 fm W) := by
+private theorem a2TailP0_faith {W : A64Words} (hK : A64KerOK W) : TailFaith (a2TailP0 fm W) := by
   intro A B xpos inv fA fB hB1 hB2 hAB hQ
   have hBp : 0 < val B := by linarith only [hB1]
   have hQp : 0 < val A / val B := lt_of_lt_of_le (by norm_num) hQ
@@ -121,7 +121,7 @@ theorem a2TailP0_faith {W : A64Words} (hK : A64KerOK W) : TailFaith (a2TailP0 fm
   · exact sp64_out_sub k g1 g2 g3 g4 g5 g6 sp64_pi_ge
 
 /-- **`atan2` within an ulp** for a tail within an ulp, with no axiom. -/
-theorem atan2G_faith {tF : Binary64 → Binary64 → Bool → Bool → Binary64} (hT : TailFaith tF) :
+private theorem atan2G_faith {tF : Binary64 → Binary64 → Bool → Bool → Binary64} (hT : TailFaith tF) :
     Atan2Spec64 (atan2G (a2Gen (fun a b => a / b) tF)) 0 := by
   refine ⟨fun y x hy hx hy0 hx0 => ?_, atan2G_ends _⟩
   obtain ⟨a, b, xpos, inv, fa, fb, ha, hab, -, -, hF, hout⟩ :=

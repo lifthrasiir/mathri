@@ -32,10 +32,10 @@ def KerOK (ker : BitVec 32 → Binary64) (wd : Binary32 → BitVec 32) (F : Bina
     Fin64 (ker (wd x)) ∧ 0 ≤ F x ∧ |val (ker (wd x)) - F x| ≤ 16 / 2 ^ 53 * F x ∧
       val (ker (wd x)) ≤ 2 ^ 7
 
-theorem hi_ok {v : ℝ} (h : v ≤ 2 ^ 7) : v ≤ 2 ^ 128 * (1 - 1 / 2 ^ 21) := by
+private theorem hi_ok {v : ℝ} (h : v ≤ 2 ^ 7) : v ≤ 2 ^ 128 * (1 - 1 / 2 ^ 21) := by
   linarith only [h]
 
-theorem b_ok {F : ℝ} (h : 0 ≤ F) : 16 / 2 ^ 53 * F ≤ F / 2 ^ 26 := by linarith only [h]
+private theorem b_ok {F : ℝ} (h : 0 ≤ F) : 16 / 2 ^ 53 * F ≤ F / 2 ^ 26 := by linarith only [h]
 
 /-- The words of the finite `x` with `|x| < 1`. -/
 theorem lt_one_ax {x : Binary32} (hx : F32.Fin32 x) (h1 : |F32.val x| < 1) :
@@ -50,7 +50,7 @@ theorem lt_one_ax {x : Binary32} (hx : F32.Fin32 x) (h1 : |F32.val x| < 1) :
 
 /-! ## asinhf -/
 
-theorem asinhfG_ends (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32))
+private theorem asinhfG_ends (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32))
     (hz : ZeroOK (asinhfG ker ex) = true) : AsinhEnds32 (asinhfG ker ex) := by
   refine ⟨?_, ?_, fun x hx => ?_, zeros_of_ok hz⟩
   · unfold asinhfG; simp +decide only [ite_true, ite_false]
@@ -60,14 +60,14 @@ theorem asinhfG_ends (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × Bit
       ite_eq_right_of_eq_false _ _ (eq_false (nan_ge hx (by decide)))]
     exact nan32_isNaN
 
-theorem asinhfG_fin (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32))
+private theorem asinhfG_fin (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32))
     {x : Binary32} (hx : F32.Fin32 x) :
     asinhfG ker ex x = sgnOr (atExF ex (wordOf x &&& 0x7fffffff#32)
       (rndF (ker (wordOf x &&& 0x7fffffff#32)))) (wordOf x) := by
   unfold asinhfG; rw [ite_eq_left_of_eq_true _ _ (eq_true (fin_ax hx))]
 
 /-- **`asinhf`, faithful** without exceptions, with no axiom. -/
-theorem asinhfG_faithful {ker : BitVec 32 → Binary64}
+private theorem asinhfG_faithful {ker : BitVec 32 → Binary64}
     (hk : KerOK ker (fun x => wordOf x &&& 0x7fffffff#32) (fun x => Real.arsinh |F32.val x|)
       (fun x => F32.val x ≠ 0))
     (hz : ZeroOK (asinhfG ker []) = true) : AsinhSpec32 (asinhfG ker []) 0 := by
@@ -96,7 +96,7 @@ theorem asinhfG_cr {ker : BitVec 32 → Binary64}
 
 /-! ## atanhf -/
 
-theorem atanhfG_ends (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32))
+private theorem atanhfG_ends (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32))
     (hz : ZeroOK (atanhfG ker ex) = true) : AtanhEnds32 (atanhfG ker ex) := by
   refine ⟨?_, ?_, fun x hx => ?_, fun x hx => ?_, zeros_of_ok hz⟩
   · unfold atanhfG; simp +decide only [ite_true, ite_false]
@@ -113,14 +113,14 @@ theorem atanhfG_ends (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × Bit
       ite_eq_right_of_eq_false _ _ (eq_false (nan_ge hx (by decide)))]
     exact nan32_isNaN
 
-theorem atanhfG_fin (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32))
+private theorem atanhfG_fin (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32))
     {x : Binary32} (hx : F32.Fin32 x) (h1 : |F32.val x| < 1) :
     atanhfG ker ex x = sgnOr (atExF ex (wordOf x &&& 0x7fffffff#32)
       (rndF (ker (wordOf x &&& 0x7fffffff#32)))) (wordOf x) := by
   unfold atanhfG; rw [ite_eq_left_of_eq_true _ _ (eq_true (lt_one_ax hx h1))]
 
 /-- **`atanhf`, faithful** without exceptions, with no axiom. -/
-theorem atanhfG_faithful {ker : BitVec 32 → Binary64}
+private theorem atanhfG_faithful {ker : BitVec 32 → Binary64}
     (hk : KerOK ker (fun x => wordOf x &&& 0x7fffffff#32) (fun x => Real.artanh |F32.val x|)
       (fun x => F32.val x ≠ 0 ∧ |F32.val x| < 1))
     (hz : ZeroOK (atanhfG ker []) = true) : AtanhSpec32 (atanhfG ker []) 0 := by
@@ -182,7 +182,7 @@ theorem acosh_dom {x : Binary32} :
       have := le_abs_self (F32.val x); linarith
     omega
 
-theorem acoshfG_ends (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) :
+private theorem acoshfG_ends (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) :
     AcoshEnds32 (acoshfG ker ex) := by
   refine ⟨?_, fun x hx hi => ?_⟩
   · unfold acoshfG; simp +decide only [ite_true, ite_false]
@@ -202,13 +202,13 @@ theorem acoshfG_ends (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × Bit
   rw [ite_eq_right_of_eq_false _ _ (eq_false h1), ite_eq_right_of_eq_false _ _ (eq_false h2)]
   exact nan32_isNaN
 
-theorem acoshfG_fin (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32))
+private theorem acoshfG_fin (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32))
     {x : Binary32} (hx : F32.Fin32 x) (h1 : 1 ≤ F32.val x) :
     acoshfG ker ex x = atExF ex (wordOf x) (rndF (ker (wordOf x))) := by
   unfold acoshfG; rw [ite_eq_left_of_eq_true _ _ (eq_true (acosh_dom.2 ⟨hx, h1⟩))]
 
 /-- **`acoshf`, faithful** without exceptions, with no axiom. -/
-theorem acoshfG_faithful {ker : BitVec 32 → Binary64}
+private theorem acoshfG_faithful {ker : BitVec 32 → Binary64}
     (hk : KerOK ker wordOf (fun x => Real.arcosh (F32.val x)) (fun x => 1 ≤ F32.val x)) :
     AcoshSpec32 (acoshfG ker []) 0 := by
   refine ⟨fun x hx h1 => ?_, acoshfG_ends ker []⟩

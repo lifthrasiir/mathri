@@ -20,7 +20,7 @@ open Mathri.IR (Mode)
 set_option exponentiation.threshold 2000
 
 /-- One rounding in any mode of a value of magnitude at most `M`. -/
-theorem rM (m : Mode) {X M : ℝ} (hX : |X| ≤ M) :
+private theorem rM (m : Mode) {X M : ℝ} (hX : |X| ≤ M) :
     |Model.roundAt fmt X m - X| ≤ M / 2 ^ 52 + 1 / 2 ^ 1000 ∧
       |Model.roundAt fmt X m| ≤ M + M / 2 ^ 52 + 1 / 2 ^ 1000 := by
   have h := roundAtM_err m X
@@ -34,13 +34,13 @@ theorem rM (m : Mode) {X M : ℝ} (hX : |X| ≤ M) :
   have := abs_le_of_sub e1
   linarith only [this, hX]
 
-theorem h64_1023 {B : ℝ} (h : B ≤ 2 ^ 1000) : B ≤ 2 ^ (1023 : ℤ) :=
+private theorem h64_1023 {B : ℝ} (h : B ≤ 2 ^ 1000) : B ≤ 2 ^ (1023 : ℤ) :=
   h.trans (by norm_num)
 
 section
 variable (m : Mode) {a b : Binary64} {A B : ℝ}
 
-theorem mulB (fa : Fin64 a) (fb : Fin64 b) (hA : |val a| ≤ A) (hB : |val b| ≤ B)
+private theorem mulB (fa : Fin64 a) (fb : Fin64 b) (hA : |val a| ≤ A) (hB : |val b| ≤ B)
     (hAB : A * B ≤ 2 ^ 1000) :
     Fin64 (ExecFloat.Binary.mul a b m) ∧
       |val (ExecFloat.Binary.mul a b m) - val a * val b| ≤ A * B / 2 ^ 52 + 1 / 2 ^ 1000 ∧
@@ -49,7 +49,7 @@ theorem mulB (fa : Fin64 a) (fb : Fin64 b) (hA : |val a| ≤ A) (hB : |val b| �
   obtain ⟨f, v⟩ := mulM_spec m fa fb (hp.trans (h64_1023 hAB))
   rw [v]; exact ⟨f, rM m hp⟩
 
-theorem addB (fa : Fin64 a) (fb : Fin64 b) (hA : |val a| ≤ A) (hB : |val b| ≤ B)
+private theorem addB (fa : Fin64 a) (fb : Fin64 b) (hA : |val a| ≤ A) (hB : |val b| ≤ B)
     (hAB : A + B ≤ 2 ^ 1000) :
     Fin64 (ExecFloat.Binary.add a b m) ∧
       |val (ExecFloat.Binary.add a b m) - (val a + val b)| ≤ (A + B) / 2 ^ 52 + 1 / 2 ^ 1000 ∧
@@ -58,7 +58,7 @@ theorem addB (fa : Fin64 a) (fb : Fin64 b) (hA : |val a| ≤ A) (hB : |val b| �
   obtain ⟨f, v⟩ := addM_spec m fa fb (hp.trans (h64_1023 hAB))
   rw [v]; exact ⟨f, rM m hp⟩
 
-theorem subB (fa : Fin64 a) (fb : Fin64 b) (hA : |val a| ≤ A) (hB : |val b| ≤ B)
+private theorem subB (fa : Fin64 a) (fb : Fin64 b) (hA : |val a| ≤ A) (hB : |val b| ≤ B)
     (hAB : A + B ≤ 2 ^ 1000) :
     Fin64 (ExecFloat.Binary.sub a b m) ∧
       |val (ExecFloat.Binary.sub a b m) - (val a - val b)| ≤ (A + B) / 2 ^ 52 + 1 / 2 ^ 1000 ∧
@@ -97,7 +97,7 @@ theorem divS (fa : Fin64 a) (fb : Fin64 b) (hb : val b ≠ 0) {S : ℝ}
   obtain ⟨f, v⟩ := divM_spec m fa fb hb (hS.trans (h64_1023 h64))
   rw [v]; exact ⟨f, rM m hS⟩
 
-theorem sqrtS (fa : Fin64 a) (ha : 0 ≤ val a) {S : ℝ}
+private theorem sqrtS (fa : Fin64 a) (ha : 0 ≤ val a) {S : ℝ}
     (hS : Real.sqrt (val a) ≤ S) :
     Fin64 (ExecFloat.Binary.sqrt a m) ∧
       |val (ExecFloat.Binary.sqrt a m) - Real.sqrt (val a)| ≤ S / 2 ^ 52 + 1 / 2 ^ 1000 := by
@@ -118,7 +118,7 @@ theorem subE (fa : Fin64 a) (fb : Fin64 b) (hr : |val a - val b| ≤ 2 ^ 1000)
   obtain ⟨f, v⟩ := subM_spec m fa fb (hr.trans (h64_1023 le_rfl))
   exact ⟨f, by rw [v]; exact roundAtM_of_onGrid m hg⟩
 
-theorem mulE (fa : Fin64 a) (fb : Fin64 b) (hr : |val a * val b| ≤ 2 ^ 1000)
+private theorem mulE (fa : Fin64 a) (fb : Fin64 b) (hr : |val a * val b| ≤ 2 ^ 1000)
     (hg : OnGrid (val a * val b)) :
     Fin64 (ExecFloat.Binary.mul a b m) ∧ val (ExecFloat.Binary.mul a b m) = val a * val b := by
   obtain ⟨f, v⟩ := mulM_spec m fa fb (hr.trans (h64_1023 le_rfl))
@@ -145,7 +145,7 @@ theorem addA (fa : Fin64 a) (fb : Fin64 b) {ea eb S : ℝ} (ha : |val a - A| ≤
     val (ExecFloat.Binary.add a b m) - (A + B) by ring] at k
   linarith only [k, k2, e, ha, hb]
 
-theorem subA (fa : Fin64 a) (fb : Fin64 b) {ea eb S : ℝ} (ha : |val a - A| ≤ ea)
+private theorem subA (fa : Fin64 a) (fb : Fin64 b) {ea eb S : ℝ} (ha : |val a - A| ≤ ea)
     (hb : |val b - B| ≤ eb) (hS : |A| + |B| + ea + eb ≤ S) (h64 : S ≤ 2 ^ 1000) :
     Fin64 (ExecFloat.Binary.sub a b m) ∧
       |val (ExecFloat.Binary.sub a b m) - (A - B)| ≤ ea + eb + S / 2 ^ 52 + 1 / 2 ^ 1000 := by

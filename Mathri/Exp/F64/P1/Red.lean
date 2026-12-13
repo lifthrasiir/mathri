@@ -34,7 +34,7 @@ structure Ef64P1RedInst (V : Ef64P1Words) (inv : ℚ) (M : ℕ) (l2l : ℚ) : Pr
   l2l_le : |l2l| ≤ 1 / 2 ^ 63
 
 /-- The constants against `log 2`. -/
-theorem efP1_consts {inv : ℚ} {M : ℕ} {l2l : ℚ}
+private theorem efP1_consts {inv : ℚ} {M : ℕ} {l2l : ℚ}
     (hinv : 256 / Mathri.Real.ln2Lo - 1 / 2 ^ 47 ≤ inv ∧ inv ≤ 256 / Mathri.Real.ln2Hi + 1 / 2 ^ 47)
     (hl2 : Mathri.Real.ln2Hi / 256 - 1 / 2 ^ 116 ≤ (M : ℚ) / 2 ^ 61 + l2l ∧
       (M : ℚ) / 2 ^ 61 + l2l ≤ Mathri.Real.ln2Lo / 256 + 1 / 2 ^ 116) :
@@ -64,7 +64,7 @@ theorem efP1_consts {inv : ℚ} {M : ℕ} {l2l : ℚ}
 
 set_option maxHeartbeats 1000000 in
 /-- `s = RN(x·c + SH)` is `SH + n` with `n` an integer nearest to `x·c`. -/
-theorem efP1_s {x c : Binary64} {X C : ℝ} (hx : Fin64 x) (hc : Fin64 c) (hXv : val x = X)
+private theorem efP1_s {x c : Binary64} {X C : ℝ} (hx : Fin64 x) (hc : Fin64 c) (hXv : val x = X)
     (hCv : val c = C) (hX : |X| ≤ 700) (hC : |C| ≤ 370) :
     ∃ n : ℤ, -259072 ≤ n ∧ n ≤ 259072 ∧ |(n : ℝ) - X * C| ≤ 1 / 2 ∧
       Fin64 (ExecFloat.Binary.fma x c (d64 wSH52) - d64 wSH52) ∧
@@ -145,7 +145,7 @@ theorem efP1_s {x c : Binary64} {X C : ℝ} (hx : Fin64 x) (hc : Fin64 c) (hXv :
 set_option maxRecDepth 20000 in
 /-- `x - n·L2H` is a binary64 value: `L2H` is a multiple of `2^-61`, and `x` one of `2^-62`
 unless `n = 0`. -/
-theorem efP1_zh_grid {X : ℝ} (hX : OnGrid X) (n : ℤ) (M : ℕ)
+private theorem efP1_zh_grid {X : ℝ} (hX : OnGrid X) (n : ℤ) (M : ℕ)
     (hlt : |-(n : ℝ) * ((M : ℝ) / 2 ^ 61) + X| < 1 / 512)
     (hbig : n ≠ 0 → 1 / 1024 ≤ |X|) :
     OnGrid (-(n : ℝ) * ((M : ℝ) / 2 ^ 61) + X) := by
@@ -168,7 +168,7 @@ theorem efP1_zh_grid {X : ℝ} (hX : OnGrid X) (n : ℤ) (M : ℕ)
   rw [← Int.cast_abs] at hN53; exact_mod_cast hN53
 
 /-- The real part of the reduction: `zt = x - n·log 2/256` and the bounds on it. -/
-theorem efP1_zt {X L Y : ℝ} {n : ℤ} (hL1 : 6931 / 10000 < L) (hL2 : L < 6932 / 10000)
+private theorem efP1_zt {X L Y : ℝ} {n : ℤ} (hL1 : 6931 / 10000 < L) (hL2 : L < 6932 / 10000)
     (hY : X = L * Y) (hn : |(n : ℝ) - 256 * Y| ≤ 1 / 2 + 1 / 2 ^ 37) :
     |X - n * L / 256| ≤ 13540 / 10 ^ 7 ∧ (n ≠ 0 → 1 / 1024 ≤ |X|) := by
   have e : X - n * L / 256 = L / 256 * (256 * Y - n) := by rw [hY]; ring

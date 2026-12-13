@@ -223,14 +223,14 @@ theorem acc_N_bounds {s : ℝ} {A : ℕ × Bool} (hsl : 1 / 2 ^ 61 ≤ |s|) (hs1
 
 /-! ## The arithmetic -/
 
-theorem log2_eq_of {n m : ℕ} (h1 : 2 ^ m ≤ n) (h2 : n < 2 ^ (m + 1)) : n.log2 = m := by
+private theorem log2_eq_of {n m : ℕ} (h1 : 2 ^ m ≤ n) (h2 : n < 2 ^ (m + 1)) : n.log2 = m := by
   have hn : n ≠ 0 := by have := Nat.one_le_two_pow (n := m); omega
   have a := (Nat.le_log2 hn).2 h1
   have b := (Nat.log2_lt hn).2 h2
   omega
 
 /-- The quotient and the remainder of `low + 2^K·X` (`low < 2^K`) by `2^(K+r)`. -/
-theorem win_split {low X K r : ℕ} (hl : low < 2 ^ K) :
+private theorem win_split {low X K r : ℕ} (hl : low < 2 ^ K) :
     (low + 2 ^ K * X) / 2 ^ (K + r) = X / 2 ^ r ∧
       ((low + 2 ^ K * X) % 2 ^ (K + r) = 0 ↔ low = 0 ∧ X % 2 ^ r = 0) := by
   constructor
@@ -253,7 +253,7 @@ theorem jam_eq (N s : ℕ) : shiftRightJam N s = if N % 2 ^ s = 0 then N / 2 ^ s
 
 /-- Rounding by 11 bits to nearest-even: the quotient, plus one when the guard bit is set and the
 sticky bits or the last kept bit are. -/
-theorem round11 (M : ℕ) : roundShiftRightEven M 11 = M / 2 ^ 11 +
+private theorem round11 (M : ℕ) : roundShiftRightEven M 11 = M / 2 ^ 11 +
     if M / 2 ^ 10 % 2 = 1 ∧ (M % 2 ^ 10 ≠ 0 ∨ M / 2 ^ 11 % 2 = 1) then 1 else 0 := by
   rw [← roundShiftRight_nearestEven, roundShiftRight_eq_guard_sticky _ _ _ (by norm_num)]
   simp only [MagnitudeRounding.increment, Nat.testBit_eq_decide_div_mod_eq, show 11 - 1 = 10 from rfl]
@@ -281,11 +281,11 @@ theorem div_digit (N k : ℕ) : N / 2 ^ (32 * k) = dg N k + 2 ^ 32 * (N / 2 ^ (3
   rw [dg, show 32 * (k + 1) = 32 * k + 32 by ring, Nat.pow_add, ← Nat.div_div_eq_div_mul]
   exact (Nat.mod_add_div _ _).symm
 
-theorem mod_digit (N k : ℕ) : N % 2 ^ (32 * (k + 1)) = N % 2 ^ (32 * k) + 2 ^ (32 * k) * dg N k := by
+private theorem mod_digit (N k : ℕ) : N % 2 ^ (32 * (k + 1)) = N % 2 ^ (32 * k) + 2 ^ (32 * k) * dg N k := by
   rw [dg, show 32 * (k + 1) = 32 * k + 32 by ring, Nat.pow_add, Nat.mod_mul]
 
 /-- The window of the top three digits: `N = low + 2^(32(t-2))·X`, and `log₂ N = 32t + log₂ dₜ`. -/
-theorem top_window {N t : ℕ} (ht : 2 ≤ t) (hd : dg N t ≠ 0) (hN : N < 2 ^ (32 * (t + 1))) :
+private theorem top_window {N t : ℕ} (ht : 2 ≤ t) (hd : dg N t ≠ 0) (hN : N < 2 ^ (32 * (t + 1))) :
     N = N % 2 ^ (32 * (t - 2)) +
         2 ^ (32 * (t - 2)) * (dg N (t - 2) + 2 ^ 32 * (dg N (t - 1) + 2 ^ 32 * dg N t)) ∧
       N.log2 = 32 * t + (dg N t).log2 := by
@@ -310,7 +310,7 @@ theorem top_window {N t : ℕ} (ht : 2 ≤ t) (hd : dg N t ≠ 0) (hN : N < 2 ^ 
   · rw [show 32 * t + g + 1 = (g + 1) + 32 * t by ring, Nat.pow_add]
     exact (Nat.div_lt_iff_lt_mul (by positivity)).1 (hNt ▸ hg2)
 
-theorem mod_zero_succ (N k : ℕ) : N % 2 ^ (32 * (k + 1)) = 0 ↔ N % 2 ^ (32 * k) = 0 ∧ dg N k = 0 := by
+private theorem mod_zero_succ (N k : ℕ) : N % 2 ^ (32 * (k + 1)) = 0 ↔ N % 2 ^ (32 * k) = 0 ∧ dg N k = 0 := by
   rw [mod_digit]
   constructor
   · intro h
@@ -323,7 +323,7 @@ theorem mod_zero_succ (N k : ℕ) : N % 2 ^ (32 * (k + 1)) = 0 ↔ N % 2 ^ (32 *
 /-- Choose by the position of the top digit of `N`: `a` if it is digit 7, `b` if 6, `c` if 5. -/
 def dgPick (N : ℕ) {α : Type} (a b c : α) : α := if dg N 7 ≠ 0 then a else if dg N 6 ≠ 0 then b else c
 
-theorem dgPick_cases (N : ℕ) {α : Type} (a b c : α) :
+private theorem dgPick_cases (N : ℕ) {α : Type} (a b c : α) :
     (dg N 7 ≠ 0 ∧ dgPick N a b c = a) ∨ (dg N 7 = 0 ∧ dg N 6 ≠ 0 ∧ dgPick N a b c = b) ∨
       (dg N 7 = 0 ∧ dg N 6 = 0 ∧ dgPick N a b c = c) := by
   unfold dgPick
@@ -414,7 +414,7 @@ def gLogStep (zr k cur acc : ℕ) : Gen (ℕ × ℕ) := do
   let acc' ← Gen.emit (.add acc ka)
   return (cur', acc')
 
-theorem gLogStep_spec (ρ₀ : Env Γ₀) {zr k cur acc : ℕ} {C A : BitVec 64} (hk : k ≤ 16)
+private theorem gLogStep_spec (ρ₀ : Env Γ₀) {zr k cur acc : ℕ} {C A : BitVec 64} (hk : k ≤ 16)
     (hC1 : 1 ≤ C.toNat) (hC2 : C.toNat < 2 ^ (2 * k)) (hA : A.toNat < 64) :
     Spec ρ₀ (gLogStep zr k cur acc) (fun vs => Has vs zr 0 ∧ Has vs cur C ∧ Has vs acc A)
       (fun o vs => ∃ C' A' : BitVec 64, Has vs o.1 C' ∧ Has vs o.2 A' ∧ 1 ≤ C'.toNat ∧
@@ -502,7 +502,7 @@ set_option maxRecDepth 20000
 
 variable {Γ₀ : List Ty}
 
-theorem or_ofNat {a b : ℕ} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) :
+private theorem or_ofNat {a b : ℕ} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) :
     BitVec.ofNat 64 a ||| BitVec.ofNat 64 b = BitVec.ofNat 64 (a ||| b) := by
   refine BitVec.eq_of_toNat_eq ?_
   rw [BitVec.toNat_or, BitVec.toNat_ofNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt ha,

@@ -33,7 +33,7 @@ set_option exponentiation.threshold 2000
 /-! ## `n` -/
 
 /-- The test `pncSmall`: `|n| ≤ 2^53`. -/
-theorem pncSmall_iff (n : BitVec 64) : pncSmall n = true ↔ |n.toInt| ≤ 2 ^ 53 := by
+private theorem pncSmall_iff (n : BitVec 64) : pncSmall n = true ↔ |n.toInt| ≤ 2 ^ 53 := by
   unfold pncSmall
   rw [decide_eq_true_iff, BitVec.toNat_add, BitVec.toInt_eq_toNat_cond, abs_le,
     show (0x20000000000000#64).toNat = 2 ^ 53 from rfl, show (0x40000000000001#64).toNat = 2 ^ 54 + 1 from rfl]
@@ -41,7 +41,7 @@ theorem pncSmall_iff (n : BitVec 64) : pncSmall n = true ↔ |n.toInt| ≤ 2 ^ 5
   split_ifs <;> constructor <;> intro h <;> omega
 
 /-- `RN(n) = n` for `|n| ≤ 2^53`. -/
-theorem cvt64_small {n : BitVec 64} (h : |n.toInt| ≤ 2 ^ 53) :
+private theorem cvt64_small {n : BitVec 64} (h : |n.toInt| ≤ 2 ^ 53) :
     Fin64 (cvt64F n) ∧ val (cvt64F n) = n.toInt := by
   obtain ⟨f, v⟩ := cvt64_spec n
   refine ⟨f, v.trans (roundAt_of_onGrid ?_)⟩
@@ -52,7 +52,7 @@ theorem cvt64_small {n : BitVec 64} (h : |n.toInt| ≤ 2 ^ 53) :
     · exact ⟨-2 ^ 52, 1, by rw [e]; push_cast; norm_num, by norm_num, by norm_num⟩
 
 /-- `Y` and `E` of `n`: `n = ±Y·2^(E mod 2048 - 1075)` with the exponent `1075`. -/
-theorem pncYE (n : BitVec 64) :
+private theorem pncYE (n : BitVec 64) :
     (pncE n).toNat % 2048 ≤ 1086 ∧ 953 ≤ (pncE n).toNat % 2048 ∧ (pncE n).toNat < 2 ^ 12 ∧
       (n.toInt : ℝ) = (if (pncE n).toNat / 2048 % 2 = 1 then -1 else 1) * ((pncY n).toNat : ℝ) *
         (2 : ℝ) ^ ((((pncE n).toNat % 2048 : ℕ) : ℤ) - 1075) := by
@@ -84,7 +84,7 @@ theorem pncYE (n : BitVec 64) :
 
 set_option maxRecDepth 100000 in
 /-- **`pown`'s accurate path's word program** computes `paAccYE` on `|n|` and `E`. -/
-theorem pncAccF_eq (pool : ℕ → Binary32) {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+private theorem pncAccF_eq (pool : ℕ → Binary32) {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {DL : L64AccData}
     (hDL : L64AccOK W DL = true) {D : PAccData} (hD : PAccOK D) (hRn : D.Rn = DL.Rn)
     (hLin : paLinOK D = true) {ax : BitVec 64} (n : BitVec 64) (hx : Fin64 (ofW64 ax))
@@ -111,7 +111,7 @@ theorem pncAccF_eq (pool : ℕ → Binary32) {W : L64Words} {c1h c1l c2h c2l c3 
 
 set_option maxRecDepth 100000 in
 /-- **`pown`'s accurate path rounds `x^n`** where it does not fail. -/
-theorem pncAc_ok (pool : ℕ → Binary32) {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+private theorem pncAc_ok (pool : ℕ → Binary32) {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {DL : L64AccData}
     (hDL : L64AccOK W DL = true) {D : PAccData} (hD : PAccOK D) (hRn : D.Rn = DL.Rn)
     (hLin : paLinOK D = true) {ax : BitVec 64} (n : BitVec 64) (hx : Fin64 (ofW64 ax))
@@ -143,7 +143,7 @@ theorem pncAc_ok (pool : ℕ → Binary32) {W : L64Words} {c1h c1l c2h c2l c3 c4
 set_option maxRecDepth 100000 in
 /-- **The core's word rounds `|x|^n` to nearest** unless it fails, below `2^63`: `pow`'s core for
 `|n| ≤ 2^53`, else `pow`'s steps from the split exponent's `th`, `tl` on. -/
-theorem pncMagW_cr (pool : ℕ → Binary32) {L : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+private theorem pncMagW_cr (pool : ℕ → Binary32) {L : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hL : L64Inst L c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
     {E : E64Words} {c1 c2 c3 c4 : ℚ} (hE : E64Inst E c1 c2 c3 c4) {DL : L64AccData}
     (hDL : L64AccOK L DL = true) {D : PAccData} (hD : PAccOK D) (hRn : D.Rn = DL.Rn)
@@ -195,7 +195,7 @@ section
 variable (pool : ℕ → Binary32)
 
 set_option maxRecDepth 100000 in
-theorem pncMagWIR_eval (powName : String) (accP : Exp [.u64, .u64, .u64] .u64)
+private theorem pncMagWIR_eval (powName : String) (accP : Exp [.u64, .u64, .u64] .u64)
     (ex : Exp [.f64, .u64] .u64) (acc : Exp [.u64, .u64, .u64] .u64) (L : L64Words) (E : E64Words)
     (ax n : BitVec 64) :
     (pncMagWIR nf powName accP ex acc L E).evalP (fun w => ExecFloat.Binary.ofNatBits w)
@@ -206,7 +206,7 @@ theorem pncMagWIR_eval (powName : String) (accP : Exp [.u64, .u64, .u64] .u64)
   rfl
 
 set_option maxRecDepth 100000 in
-theorem pncMagWIR_fails (powName : String) {accP : Exp [.u64, .u64, .u64] .u64}
+private theorem pncMagWIR_fails (powName : String) {accP : Exp [.u64, .u64, .u64] .u64}
     (haccP : ∀ ρ, accP.failsP (fun w => ExecFloat.Binary.ofNatBits w) ρ = false)
     (ex : Exp [.f64, .u64] .u64) {acc : Exp [.u64, .u64, .u64] .u64}
     (hacc : ∀ ρ, acc.failsP (fun w => ExecFloat.Binary.ofNatBits w) ρ = false) (L : L64Words)
@@ -230,7 +230,7 @@ theorem pncCallIR_ok (name powName : String) (accP : Exp [.u64, .u64, .u64] .u64
   unfold pncCallIR
   exact pncMagWIR_eval powName accP ex acc L E _ _
 
-theorem pncCallIR_fok (name powName : String) {accP : Exp [.u64, .u64, .u64] .u64}
+private theorem pncCallIR_fok (name powName : String) {accP : Exp [.u64, .u64, .u64] .u64}
     (haccP : ∀ ρ, accP.failsP (fun w => ExecFloat.Binary.ofNatBits w) ρ = false)
     (ex : Exp [.f64, .u64] .u64) {acc : Exp [.u64, .u64, .u64] .u64}
     (hacc : ∀ ρ, acc.failsP (fun w => ExecFloat.Binary.ofNatBits w) ρ = false) (L : L64Words)

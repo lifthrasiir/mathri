@@ -45,7 +45,7 @@ def hypotP45 : Binary64 → Binary64 → Binary64 := hShell k4K
 
 set_option maxRecDepth 8000 in
 /-- A halved line of decoded words, with `qa + qb ≤ 3/4`: it does not overflow. -/
-theorem line_words {M m : Binary64} {wa wb : Nat} {qa qb : ℚ} (fM : Fin64 M) (fm : Fin64 m)
+private theorem line_words {M m : Binary64} {wa wb : Nat} {qa qb : ℚ} (fM : Fin64 M) (fm : Fin64 m)
     (hm0 : 0 ≤ val m) (hmM : val m ≤ val M) (ha : decodes wa qa = true)
     (hb : decodes wb qb = true) (ha0 : (0 : ℝ) ≤ qa) (hb0 : (0 : ℝ) ≤ qb)
     (hab : (qa : ℝ) + qb ≤ 3 / 4) :
@@ -77,13 +77,13 @@ theorem line_words {M m : Binary64} {wa wb : Nat} {qa qb : ℚ} (fM : Fin64 M) (
   linarith only [hgt, hMP, hP1, hη, h3]
 
 /-- One halved line against `h/2`: above. -/
-theorem k4_up {L S h : ℝ} (e : |L - S| ≤ S / 2 ^ 51 + 4 * η) (hS : S ≤ 401 / 800 * h)
+private theorem k4_up {L S h : ℝ} (e : |L - S| ≤ S / 2 ^ 51 + 4 * η) (hS : S ≤ 401 / 800 * h)
     (h0 : 0 ≤ h) : L - h / 2 ≤ (1 / 800 + 1 / 2 ^ 51) * h + 4 * η := by
   have := (abs_le.1 e).2
   linarith only [this, hS, h0]
 
 /-- One halved line against `h/2`: below. -/
-theorem k4_lo {L S h : ℝ} (e : |L - S| ≤ S / 2 ^ 51 + 4 * η) (hS : S ≤ 401 / 800 * h)
+private theorem k4_lo {L S h : ℝ} (e : |L - S| ≤ S / 2 ^ 51 + 4 * η) (hS : S ≤ 401 / 800 * h)
     (hS' : 399 / 800 * h ≤ S) :
     -((1 / 800 + 1 / 2 ^ 51) * h + 4 * η) ≤ L - h / 2 := by
   have := (abs_le.1 e).1

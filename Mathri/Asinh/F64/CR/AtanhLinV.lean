@@ -35,7 +35,7 @@ def gAtLog3 (c : ℕ × ℕ × ℕ) (d : List ℕ) : Gen ℕ := do
   let lg ← Mathri.F64.gLog c.2.2 cur
   Gen.emit (.add base lg)
 
-theorem atCR_log3 {v : ℕ} (h1 : 1 ≤ v) (h2 : v < 2 ^ (32 * 3)) :
+private theorem atCR_log3 {v : ℕ} (h1 : 1 ≤ v) (h2 : v < 2 ^ (32 * 3)) :
     let t2 := v / 2 ^ (32 * 2) % 2 ^ 32
     let t1 := v / 2 ^ (32 * 1) % 2 ^ 32
     let t0 := v / 2 ^ (32 * 0) % 2 ^ 32
@@ -71,7 +71,7 @@ theorem atCR_log3 {v : ℕ} (h1 : 1 ≤ v) (h2 : v < 2 ^ (32 * 3)) :
       rw [ht0]
       exact ⟨h1, hlt', by omega⟩
 
-theorem gAtLog3_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {d : List ℕ} {dv : ℕ} (h1 : 1 ≤ dv) :
+private theorem gAtLog3_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {d : List ℕ} {dv : ℕ} (h1 : 1 ≤ dv) :
     Spec ρ₀ (gAtLog3 c d) (fun vs => Cst vs c ∧ LV vs d 3 dv) (fun o vs => Has vs o (ow dv.log2)) := by
   unfold gAtLog3
   refine Spec.start fun vs0 ⟨hc, hd⟩ => ?_

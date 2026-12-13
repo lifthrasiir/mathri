@@ -32,7 +32,7 @@ def dkH (a : Binary64) : Binary64 := ExecFloat.Binary.ofNatBits (dkW a).toNat
 def dkE (a : Binary64) : Binary64 :=
   ((dkH a * dkH a - a * a) + (dkH a + dkH a) * (a - dkH a)) + (a - dkH a) * (a - dkH a)
 
-theorem dkW_toNat {w : ℕ} (hw : w < 2 ^ 63) :
+private theorem dkW_toNat {w : ℕ} (hw : w < 2 ^ 63) :
     (((BitVec.ofNat 64 w + 0x4000000#64) >>> 27) <<< 27).toNat = (w + 2 ^ 26) / 2 ^ 27 * 2 ^ 27 := by
   rw [BitVec.toNat_shiftLeft, BitVec.toNat_ushiftRight, BitVec.toNat_add, BitVec.toNat_ofNat,
     Nat.shiftRight_eq_div_pow, Nat.shiftLeft_eq, show (0x4000000#64).toNat = 2 ^ 26 from rfl]
@@ -40,12 +40,12 @@ theorem dkW_toNat {w : ℕ} (hw : w < 2 ^ 63) :
 
 theorem z1 (E c : ℤ) : (2 : ℝ) ^ (E + c) = 2 ^ E * 2 ^ c := zpow_add₀ two_ne_zero _ _
 
-theorem z2 (E c : ℤ) : (2 : ℝ) ^ (2 * E + c) = 2 ^ E * 2 ^ E * 2 ^ c := by
+private theorem z2 (E c : ℤ) : (2 : ℝ) ^ (2 * E + c) = 2 ^ E * 2 ^ E * 2 ^ c := by
   rw [zpow_add₀ two_ne_zero, two_mul, zpow_add₀ two_ne_zero]
 
 set_option maxRecDepth 8000 in
 /-- The word of a value `2^-484 ≤ a ≤ 2^500` and of its high half. -/
-theorem dkH_val {a : Binary64} (fa : Fin64 a) (ha0 : (2 : ℝ) ^ (-484 : ℤ) ≤ val a)
+private theorem dkH_val {a : Binary64} (fa : Fin64 a) (ha0 : (2 : ℝ) ^ (-484 : ℤ) ≤ val a)
     (ha1 : val a ≤ 2 ^ (500 : ℤ)) :
     ∃ M K : ℕ, ∃ E : ℤ, val a = (M : ℝ) * 2 ^ E ∧ Fin64 (dkH a) ∧
       val (dkH a) = (K : ℝ) * 2 ^ (E + 27) ∧ 2 ^ 52 ≤ M ∧ M < 2 ^ 53 ∧
@@ -87,7 +87,7 @@ theorem dkH_val {a : Binary64} (fa : Fin64 a) (ha0 : (2 : ℝ) ^ (-484 : ℤ) �
     push_cast; simp only [zpow_one]; ring
 
 /-- An integer of at most 53 bits times `2^k`, `-1074 ≤ k ≤ 970`: finite and its own rounding. -/
-theorem int_ok {v : ℝ} (n k : ℤ) (hv : v = n * 2 ^ k) (hn : |n| ≤ 2 ^ 53) (hk1 : -1074 ≤ k)
+private theorem int_ok {v : ℝ} (n k : ℤ) (hv : v = n * 2 ^ k) (hn : |n| ≤ 2 ^ 53) (hk1 : -1074 ≤ k)
     (hk2 : k ≤ 970) : |v| ≤ 2 ^ (1023 : ℤ) ∧ Model.roundAt fmt v = v := by
   subst hv
   refine ⟨?_, roundAt_of_onGrid (onGrid_of_int_le n k hn hk1)⟩
@@ -119,7 +119,7 @@ theorem mul_int {x y : Binary64} (fx : Fin64 x) (fy : Fin64 y) (n k : ℤ)
   exact ⟨f, by rw [mul_val f, r, hv]⟩
 
 /-- `|a² - RN(a²)| ≤ 2^53·2^(2E)` for `a = M·2^E`, `M < 2^53`, `2E ≥ -1072`, as an integer. -/
-theorem sq_err_int {M P : ℤ} {E : ℤ} {p : ℝ} (hM0 : 0 ≤ M) (hM : M < 2 ^ 53) (hE : -536 ≤ E)
+private theorem sq_err_int {M P : ℤ} {E : ℤ} {p : ℝ} (hM0 : 0 ≤ M) (hM : M < 2 ^ 53) (hE : -536 ≤ E)
     (hp : p = Model.roundAt fmt ((M : ℝ) * 2 ^ E * ((M : ℝ) * 2 ^ E)))
     (hP : p = P * 2 ^ (2 * E + 52)) : |M * M - P * 2 ^ 52| ≤ 2 ^ 53 := by
   have r := round_err ((M : ℝ) * 2 ^ E * ((M : ℝ) * 2 ^ E))

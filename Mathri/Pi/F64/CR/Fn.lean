@@ -49,7 +49,7 @@ def crKerIR (ws : List (BitVec 64)) (cos : Bool) {Γ : List Ty} : Exp (.f64 :: .
         (.tcons (v# 1) (.tcons (v# 0) .tnil)))
   else kerCall "sin_cr_kernel" (c64FKerIR ws)
 
-theorem crKerIR_eval (ws : List (BitVec 64)) (cos : Bool) : D1KerIR (crKerIR ws cos) (crKer ws cos) := by
+private theorem crKerIR_eval (ws : List (BitVec 64)) (cos : Bool) : D1KerIR (crKerIR ws cos) (crKer ws cos) := by
   intro Γ i rh rl ρ
   cases cos
   · exact kerCall_eval _ (c64FKerIR_eval ws) i rh rl ρ
@@ -101,7 +101,7 @@ theorem accCallP_top (cos : Bool) (pool : ℕ → FloatLib.Floats.Binary32) {Γ 
   rw [accCallP, accCallP, call_top, call_top]
 
 set_option maxRecDepth 10000 in
-theorem ppRestCRIRK_ok {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
+private theorem ppRestCRIRK_ok {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
     {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hk : D1KerIR kerIR ker) (fn : PiFn)
     {accIR : Exp AccCtx .f64} {acc : BitVec 64 → Binary64}
     (hacc : ∀ (w : BitVec 64) (ρ : Env (.f64 :: .f64 :: .f64 :: RestCtx)),
@@ -114,7 +114,7 @@ theorem ppRestCRIRK_ok {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: 
     unfold ppRestCRK ppKt ppRL ppRH ppSgn
     rfl
 
-theorem ppRestCRIR_ok (ws : List (BitVec 64)) (cos : Bool) : RestIROK (ppRestCRIR ws cos) (ppRestCR ws cos) :=
+private theorem ppRestCRIR_ok (ws : List (BitVec 64)) (cos : Bool) : RestIROK (ppRestCRIR ws cos) (ppRestCR ws cos) :=
   ppRestCRIRK_ok (crKerIR_eval ws cos) _ fun w ρ => accCallP_top cos _ w ρ
 
 /-- The path below `2^-60`, on the word `ux` of `x`. -/
@@ -164,7 +164,7 @@ the C function `tan_cr_kernel`. -/
 def ppTanRestCRIR (ws : List (BitVec 64)) : Exp RestCtx .f64 :=
   ppRestCRIRK (kerCall "tan_cr_kernel" (Mathri.Tan.tanKerZIR ws)) .tan (accCallTP _)
 
-theorem ppTanRestCRIR_ok (ws : List (BitVec 64)) : RestIROK (ppTanRestCRIR ws) (ppTanRestCR ws) :=
+private theorem ppTanRestCRIR_ok (ws : List (BitVec 64)) : RestIROK (ppTanRestCRIR ws) (ppTanRestCR ws) :=
   ppRestCRIRK_ok (kerCall_eval _ (Mathri.Tan.tanKerZIR_eval ws)) _ fun w ρ => accCallTP_top _ w ρ
 
 /-- The correctly rounded program of `tanpi`. -/

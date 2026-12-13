@@ -161,7 +161,7 @@ theorem crRnd_spec {r : Binary64} (hr : Fin64 r) {a B : ℝ} (ha : |a| ≤ 1) (h
   obtain ⟨f, v⟩ := rnd_spec hr hr2
   exact ⟨f, v.trans (round_eq_of_tmd32 hB0 htmd h)⟩
 
-theorem sinfB_nonneg {x : ℝ} (hx : 0 ≤ x) : 0 ≤ Mathri.TMD.sinfB x := by
+private theorem sinfB_nonneg {x : ℝ} (hx : 0 ≤ x) : 0 ≤ Mathri.TMD.sinfB x := by
   unfold Mathri.TMD.sinfB; split_ifs <;> positivity
 
 /-- The axiom at `sin x` from the axiom at `sin |x|`. -/

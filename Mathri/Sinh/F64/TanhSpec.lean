@@ -35,7 +35,7 @@ set_option maxRecDepth 10000 in
 theorem th_one64 : Fin64 (F64.d64 F64.wOne64) ∧ val (F64.d64 F64.wOne64) = 1 := F64.wOne64_spec
 
 set_option maxRecDepth 10000 in
-theorem th_neg_one : -(F64.d64 F64.wOne64) = none64 := by
+private theorem th_neg_one : -(F64.d64 F64.wOne64) = none64 := by
   rw [← F64.sp64_xor_neg, toNatBits_ofNatBits_lt _ (by unfold F64.wOne64; norm_num)]
   rfl
 
@@ -63,13 +63,13 @@ theorem tanhG_ends (poly ex : Binary64 → Binary64) : TanhEnds64 (tanhG poly ex
 /-! ## The paths -/
 
 /-- Within `2^-53` relative: within an ulp. -/
-theorem th_rel_ulp {z f : ℝ} (h : |z - f| ≤ |f| / 2 ^ 53) : |z - f| ≤ 2 ^ (0 : ℤ) * ulp f := by
+private theorem th_rel_ulp {z f : ℝ} (h : |z - f| ≤ |f| / 2 ^ 53) : |z - f| ≤ 2 ^ (0 : ℤ) * ulp f := by
   have := ulp_ge f
   rw [show (2 : ℝ) ^ (-53 : ℤ) = 1 / 2 ^ 53 by norm_num] at this
   rw [zpow_zero, one_mul]; linarith only [this, h]
 
 /-- Below `2^-27`, `x` is within `2^-53` relative of `tanh x`. -/
-theorem th_tiny {x : ℝ} (h : |x| ≤ 1 / 2 ^ 27) : |x - Real.tanh x| ≤ |Real.tanh x| / 2 ^ 53 := by
+private theorem th_tiny {x : ℝ} (h : |x| ≤ 1 / 2 ^ 27) : |x - Real.tanh x| ≤ |Real.tanh x| / 2 ^ 53 := by
   have ht := tanh_tiny (h.trans (by norm_num))
   have h2 : |x| ^ 2 ≤ 1 / 2 ^ 54 := by
     calc |x| ^ 2 ≤ (1 / 2 ^ 27) ^ 2 := pow_le_pow_left₀ (abs_nonneg x) h 2
@@ -81,7 +81,7 @@ theorem th_tiny {x : ℝ} (h : |x| ≤ 1 / 2 ^ 27) : |x - Real.tanh x| ≤ |Real
   linarith only [ht', h3, tri, abs_nonneg x]
 
 /-- From `19` up, `1` is within an ulp of `tanh a`. -/
-theorem th_one {a : ℝ} (h : 19 ≤ a) : |1 - Real.tanh a| ≤ ulp (Real.tanh a) := by
+private theorem th_one {a : ℝ} (h : 19 ≤ a) : |1 - Real.tanh a| ≤ ulp (Real.tanh a) := by
   obtain ⟨h1, h2⟩ := tanh_big h
   have hu := ulp_ge_pow (v := Real.tanh a) (E := -1)
     (by rw [abs_of_pos (by linarith only [h1])]; norm_num; linarith only [h1])
@@ -89,7 +89,7 @@ theorem th_one {a : ℝ} (h : 19 ≤ a) : |1 - Real.tanh a| ≤ ulp (Real.tanh a
   rw [abs_le]; constructor <;> linarith only [h1, h2, hu]
 
 /-- The tiny branch: `x`. -/
-theorem th_tiny_br {x : Binary64} (hx : Fin64 x)
+private theorem th_tiny_br {x : Binary64} (hx : Fin64 x)
     (h2 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3e40000000000000) :
     Fin64 x ∧ |val x - Real.tanh (val x)| ≤ 2 ^ (0 : ℤ) * ulp (Real.tanh (val x)) := by
   refine ⟨hx, th_rel_ulp (th_tiny ?_)⟩
@@ -103,7 +103,7 @@ def ThPolyGood (poly : Binary64 → Binary64) : Prop :=
     Fin64 (poly a) ∧ |val (poly a) - Real.tanh (val a)| ≤ ulp (Real.tanh (val a))
 
 /-- The polynomial branch, around any faithful path. -/
-theorem th_poly_brK {poly : Binary64 → Binary64} (hp : ThPolyGood poly) {x : Binary64} (hx : Fin64 x)
+private theorem th_poly_brK {poly : Binary64 → Binary64} (hp : ThPolyGood poly) {x : Binary64} (hx : Fin64 x)
     (h1 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3fc0000000000000)
     (h2 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3e40000000000000) :
     Fin64 (F64.a64Sgn (poly (F64.d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))) x) ∧
@@ -119,7 +119,7 @@ theorem th_poly_brK {poly : Binary64 → Binary64} (hp : ThPolyGood poly) {x : B
   exact F64.sp64_odd Real.tanh_neg hx hn hm.1 hm.2
 
 /-- The polynomial branch. -/
-theorem th_poly_br {x : Binary64} (hx : Fin64 x)
+private theorem th_poly_br {x : Binary64} (hx : Fin64 x)
     (h1 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3fc0000000000000)
     (h2 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3e40000000000000) :
     Fin64 (F64.a64Sgn (thPolyF (F64.d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))) x) ∧
@@ -134,7 +134,7 @@ theorem th_kb {v : ℝ} (h0 : 1 / 8 ≤ v) (h1 : v ≤ 20) :
   constructor <;> nlinarith only [h0, h1, hL]
 
 /-- The exp branch, around any kernel and quotient. -/
-theorem th_exp_brK {ker : Ker64} {dv : Binary64 → Binary64 → Binary64 → Binary64 → Binary64}
+private theorem th_exp_brK {ker : Ker64} {dv : Binary64 → Binary64 → Binary64 → Binary64 → Binary64}
     (hK : ChKerGood ker) (hdv : ThDivGood dv) {x : Binary64} (hx : Fin64 x)
     (h1 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3fc0000000000000)
     (h3 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x40330fc1931f09ca) :
@@ -159,7 +159,7 @@ theorem th_exp_brK {ker : Ker64} {dv : Binary64 → Binary64 → Binary64 → Bi
   exact F64.sp64_odd Real.tanh_neg hx hn hm.1 hm.2
 
 /-- The exp branch. -/
-theorem th_exp_br {E : E64eWords} (hK : ChKerGood (efKer64 E)) {x : Binary64} (hx : Fin64 x)
+private theorem th_exp_br {E : E64eWords} (hK : ChKerGood (efKer64 E)) {x : Binary64} (hx : Fin64 x)
     (h1 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3fc0000000000000)
     (h3 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x40330fc1931f09ca) :
     Fin64 (F64.a64Sgn (thExpF E (F64.d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))) x) ∧
@@ -169,7 +169,7 @@ theorem th_exp_br {E : E64eWords} (hK : ChKerGood (efKer64 E)) {x : Binary64} (h
   exact th_exp_brK hK thDivF_good hx h1 h3
 
 /-- The branch of `±1`. -/
-theorem th_one_br {x : Binary64} (hx : Fin64 x)
+private theorem th_one_br {x : Binary64} (hx : Fin64 x)
     (h3 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x40330fc1931f09ca) :
     Fin64 (F64.a64Sgn (F64.d64 F64.wOne64) x) ∧
       |val (F64.a64Sgn (F64.d64 F64.wOne64) x) - Real.tanh (val x)| ≤
@@ -209,13 +209,13 @@ theorem tanhK_spec {poly : Binary64 → Binary64} {ker : Ker64}
       exact th_one_br hx h3
 
 /-- **`p0` is faithful**, around a kernel that keeps `E64KerOK`. -/
-theorem tanhF64_spec' {E : E64eWords} (hK : ChKerGood (efKer64 E)) : TanhSpec64 (tanhF64 E) 0 := by
+private theorem tanhF64_spec' {E : E64eWords} (hK : ChKerGood (efKer64 E)) : TanhSpec64 (tanhF64 E) 0 := by
   show TanhSpec64 (tanhG thPolyF (thExpF E)) 0
   rw [thExpF_eq]
   exact tanhK_spec (fun _ fa h0 h1 => thPoly_spec fa h0 h1) hK thDivF_good
 
 /-- **`p0` is faithful.** -/
-theorem tanhF64_spec {E : E64eWords} {inv : ℚ} {M : ℕ} {l2l c3 c4 : ℚ}
+private theorem tanhF64_spec {E : E64eWords} {inv : ℚ} {M : ℕ} {l2l c3 c4 : ℚ}
     (hI : Ef64Inst E inv M l2l c3 c4) : TanhSpec64 (tanhF64 E) 0 :=
   tanhF64_spec' fun _ hx hl hhi => efKer64_spec hI hx hl hhi
 

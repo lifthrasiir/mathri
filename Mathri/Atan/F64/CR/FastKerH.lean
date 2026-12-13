@@ -20,20 +20,20 @@ section
 
 variable {a b : Binary64}
 
-theorem a64_add_e (fa : Fin64 a) (fb : Fin64 b) (h : |val a + val b| ≤ 2 ^ 64) :
+private theorem a64_add_e (fa : Fin64 a) (fb : Fin64 b) (h : |val a + val b| ≤ 2 ^ 64) :
     Fin64 (a + b) ∧ |val (a + b) - (val a + val b)| ≤ u * |val a + val b| + η := by
   obtain ⟨f, v⟩ := add_ok fa fb h; exact ⟨f, by rw [v]; exact roundAt_err _⟩
 
-theorem a64_sub_e (fa : Fin64 a) (fb : Fin64 b) (h : |val a - val b| ≤ 2 ^ 64) :
+private theorem a64_sub_e (fa : Fin64 a) (fb : Fin64 b) (h : |val a - val b| ≤ 2 ^ 64) :
     Fin64 (a - b) ∧ |val (a - b) - (val a - val b)| ≤ u * |val a - val b| + η := by
   obtain ⟨f, v⟩ := sub_ok fa fb h; exact ⟨f, by rw [v]; exact roundAt_err _⟩
 
-theorem a64_mul_e (fa : Fin64 a) (fb : Fin64 b) (h : |val a * val b| ≤ 2 ^ 64) :
+private theorem a64_mul_e (fa : Fin64 a) (fb : Fin64 b) (h : |val a * val b| ≤ 2 ^ 64) :
     Fin64 (a * b) ∧ |val (a * b) - val a * val b| ≤ u * |val a * val b| + η := by
   obtain ⟨f, v⟩ := mul_ok fa fb h; exact ⟨f, by rw [v]; exact roundAt_err _⟩
 
 /-- A rounded quotient by `b ∈ [1/2, 4]`: finite, `b·RN(a/b)` within `|a|/2^53 + b/2^200` of `a`. -/
-theorem a64_div_e (fa : Fin64 a) (fb : Fin64 b) (hb0 : 1 / 2 ≤ val b) (ha : |val a| ≤ 16) :
+private theorem a64_div_e (fa : Fin64 a) (fb : Fin64 b) (hb0 : 1 / 2 ≤ val b) (ha : |val a| ≤ 16) :
     Fin64 (a / b) ∧ |val b * val (a / b) - val a| ≤ |val a| / 2 ^ 53 + val b / 2 ^ 200 := by
   have hb : 0 < val b := by linarith only [hb0]
   obtain ⟨f, v⟩ := div_ok fa fb hb.ne' (by
@@ -42,12 +42,12 @@ theorem a64_div_e (fa : Fin64 a) (fb : Fin64 b) (hb0 : 1 / 2 ≤ val b) (ha : |v
 
 end
 
-theorem a64_abs1 {v B : ℝ} (h : |v| ≤ B) (hB : B ≤ 1) : |v| ≤ 2 ^ 64 := by
+private theorem a64_abs1 {v B : ℝ} (h : |v| ≤ B) (hB : B ≤ 1) : |v| ≤ 2 ^ 64 := by
   linarith only [h, hB, show (1 : ℝ) ≤ 2 ^ 64 by norm_num]
 
 set_option maxHeartbeats 400000 in
 /-- The quotient on the values of its steps. -/
-theorem a64K2H_core {n ql dh dl N1 hh pp pe b1 b2 b3 b4 b5 hl : Binary64} {x D : ℝ}
+private theorem a64K2H_core {n ql dh dl N1 hh pp pe b1 b2 b3 b4 b5 hl : Binary64} {x D : ℝ}
     (fn : Fin64 n) (fql : Fin64 ql) (fdh : Fin64 dh) (fdl : Fin64 dl) (hx1 : x ≤ 1)
     (hn : |val n| ≤ x / 2 ^ 7) (hql : |val ql| ≤ x / 2 ^ 50) (hdh0 : 1 - 1 / 2 ^ 20 ≤ val dh)
     (hdh1 : val dh ≤ 3) (hdl : |val dl| ≤ 21 / 2 ^ 54) (hD1 : 1 ≤ D)

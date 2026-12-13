@@ -32,7 +32,7 @@ theorem row_const (hW : 1 ≤ W) {c : ℕ} (hc : c < 2 ^ W) (n : ℕ) :
   have := Nat.two_pow_pos (W * n)
   omega
 
-theorem row_zero (n : ℕ) : Row W n (fun _ => 0) 0 :=
+private theorem row_zero (n : ℕ) : Row W n (fun _ => 0) 0 :=
   ⟨Nat.two_pow_pos _, fun k _ => lane_zero' k⟩
 
 theorem row_rsum (hW : 1 ≤ W) {n T : ℕ} {F : ℕ → ℕ} {f : ℕ → ℕ → ℕ} :
@@ -60,7 +60,7 @@ end Packed
 
 /-! ## Scalars -/
 
-theorem iter_fl_le {P c : ℕ} {C : ℝ} (hC : 0 ≤ C) (hc : (c : ℝ) ≤ 2 ^ P * C) :
+private theorem iter_fl_le {P c : ℕ} {C : ℝ} (hC : 0 ≤ C) (hc : (c : ℝ) ≤ 2 ^ P * C) :
     ∀ (m x : ℕ) (X : ℝ), 0 ≤ X → (x : ℝ) ≤ 2 ^ P * X →
       (iter (fl P) c m x : ℝ) ≤ 2 ^ P * (X * C ^ m)
   | 0, x, X, _, hx => by simpa [iter] using hx
@@ -70,7 +70,7 @@ theorem iter_fl_le {P c : ℕ} {C : ℝ} (hC : 0 ≤ C) (hc : (c : ℝ) ≤ 2 ^ 
     calc _ ≤ _ := h
       _ = _ := by ring
 
-theorem le_iter_cl {P c : ℕ} {C : ℝ} (hC : 0 ≤ C) (hc : 2 ^ P * C ≤ (c : ℝ)) :
+private theorem le_iter_cl {P c : ℕ} {C : ℝ} (hC : 0 ≤ C) (hc : 2 ^ P * C ≤ (c : ℝ)) :
     ∀ (m x : ℕ) (X : ℝ), 2 ^ P * X ≤ (x : ℝ) →
       2 ^ P * (X * C ^ m) ≤ (iter (cl P) c m x : ℝ)
   | 0, x, X, hx => by simpa [iter] using hx
@@ -80,7 +80,7 @@ theorem le_iter_cl {P c : ℕ} {C : ℝ} (hC : 0 ≤ C) (hc : 2 ^ P * C ≤ (c :
     calc _ = _ := by ring
       _ ≤ _ := h
 
-theorem iter_mono {P : ℕ} {c d : ℕ} (hcd : c ≤ d) :
+private theorem iter_mono {P : ℕ} {c d : ℕ} (hcd : c ≤ d) :
     ∀ (m x y : ℕ), x ≤ y → iter (fl P) c m x ≤ iter (cl P) d m y
   | 0, x, y, h => h
   | m + 1, x, y, h => by
@@ -95,7 +95,7 @@ theorem iter_mono {P : ℕ} {c d : ℕ} (hcd : c ≤ d) :
     omega
 
 /-- The coefficients of the rows: `2^P·C(n,k)·ρ^k·(ρ - 1)^(n-k)`. -/
-theorem pcoef_enc {P rl rh : ℕ} {ρ : ℝ} (h1 : 2 ^ P ≤ rl) (hl : (rl : ℝ) ≤ 2 ^ P * ρ)
+private theorem pcoef_enc {P rl rh : ℕ} {ρ : ℝ} (h1 : 2 ^ P ≤ rl) (hl : (rl : ℝ) ≤ 2 ^ P * ρ)
     (hh : 2 ^ P * ρ ≤ (rh : ℝ)) (n k : ℕ) :
     (pcoef (fl P) P rl n k : ℝ) ≤ 2 ^ P * ((n.choose k : ℝ) * ρ ^ k * (ρ - 1) ^ (n - k)) ∧
       2 ^ P * ((n.choose k : ℝ) * ρ ^ k * (ρ - 1) ^ (n - k)) ≤ (pcoef (cl P) P rh n k : ℝ) := by
@@ -128,7 +128,7 @@ theorem pcoef_enc {P rl rh : ℕ} {ρ : ℝ} (h1 : 2 ^ P ≤ rl) (hl : (rl : ℝ
     calc _ = _ := by ring
       _ ≤ _ := b
 
-theorem pcoef_le {P rl rh : ℕ} (hr : rl ≤ rh) (n k : ℕ) :
+private theorem pcoef_le {P rl rh : ℕ} (hr : rl ≤ rh) (n k : ℕ) :
     pcoef (fl P) P rl n k ≤ pcoef (cl P) P rh n k :=
   iter_mono (Nat.sub_le_sub_right hr _) _ _ _ (iter_mono hr _ _ _ le_rfl)
 
@@ -164,13 +164,13 @@ def RowsLt (W B D m : ℕ) (los his : List ℕ) : Prop :=
   ∀ i < D, los.getD i 0 < 2 ^ (W * m) ∧ his.getD i 0 < 2 ^ (W * m) ∧ ∀ k < m,
     lane W k (los.getD i 0) < 2 ^ B ∧ lane W k (his.getD i 0) < 2 ^ B
 
-theorem PowInv.lt {W P B D : ℕ} {w : ℝ} {m : ℕ} {los his : List ℕ}
+private theorem PowInv.lt {W P B D : ℕ} {w : ℝ} {m : ℕ} {los his : List ℕ}
     (h : PowInv W P B D w m los his) : RowsLt W B D m los his := fun i hi =>
   ⟨(h.2.2 i hi).1, (h.2.2 i hi).2.1, fun k hk => ⟨((h.2.2 i hi).2.2 k hk).1,
     ((h.2.2 i hi).2.2 k hk).2.1⟩⟩
 
 /-- `(X·ρ + ρ - 1)^n` by the binomial theorem, its terms as the rows add them. -/
-theorem binom_rows (X ρ : ℝ) (n : ℕ) :
+private theorem binom_rows (X ρ : ℝ) (n : ℕ) :
     (X * ρ + (ρ - 1)) ^ n = (n.choose 0 : ℝ) * ρ ^ 0 * (ρ - 1) ^ (n - 0) +
       ∑ t ∈ Finset.range n, X ^ (t + 1) * ((n.choose (t + 1) : ℝ) * ρ ^ (t + 1) * (ρ - 1) ^ (n - (t + 1))) := by
   rw [add_pow, Finset.sum_range_succ', add_comm]
@@ -180,7 +180,7 @@ theorem binom_rows (X ρ : ℝ) (n : ℕ) :
     rw [mul_pow]; ring
 
 /-- The upper half of a row of powers: its lanes and their enclosure. -/
-theorem upRow_spec {W P B Q D m : ℕ} (hW1 : 1 ≤ W) (hBQ : B + Q + 9 ≤ W) (hPB : P + 1 ≤ B)
+private theorem upRow_spec {W P B Q D m : ℕ} (hW1 : 1 ≤ W) (hBQ : B + Q + 9 ≤ W) (hPB : P + 1 ≤ B)
     (hD : D ≤ 200) {w : ℝ} (hw : 1 ≤ w) {los his : List ℕ} (hI : PowInv W P B D w m los his)
     {rl rh : ℕ} (h1 : 2 ^ P ≤ rl) (hl : (rl : ℝ) ≤ 2 ^ P * w ^ m) (hh : 2 ^ P * w ^ m ≤ (rh : ℝ))
     (hcq : ∀ i < D, ∀ k < i + 2, pcoef (cl P) P rh (i + 1) k < 2 ^ Q) {n : ℕ} (hn1 : 1 ≤ n)
@@ -271,13 +271,13 @@ theorem upRow_spec {W P B Q D m : ℕ} (hW1 : 1 ≤ W) (hBQ : B + Q + 9 ≤ W) (
       positivity
     exact mul_le_cl hc0 ((hI t (by omega)).2.2 k hk).2.2.2 (hc n (t + 1)).2
 
-theorem powRows_false (W P B Q D : ℕ) : ∀ (cs : List (ℕ × ℕ)) (m : ℕ) (los his : List ℕ),
+private theorem powRows_false (W P B Q D : ℕ) : ∀ (cs : List (ℕ × ℕ)) (m : ℕ) (los his : List ℕ),
     (powRows W P B Q D cs m los his false).2.2 = false
   | (rl, rh) :: cs, m, los, his => by simp [powRows, powRows_false W P B Q D cs]
   | [], _, _, _ => by simp [powRows]
 
 /-- **The rows of `powRows`**: from `m` lanes, with `cs` enclosing `2^P·w^(m·2^i)`. -/
-theorem powRows_inv {W P B Q D : ℕ} (hW1 : 1 ≤ W) (hBQ : B + Q + 9 ≤ W) (hPB : P + 1 ≤ B)
+private theorem powRows_inv {W P B Q D : ℕ} (hW1 : 1 ≤ W) (hBQ : B + Q + 9 ≤ W) (hPB : P + 1 ≤ B)
     (hD : D ≤ 200) {w : ℝ} (hw : 1 ≤ w) :
     ∀ (cs : List (ℕ × ℕ)) (m : ℕ) (los his : List ℕ) (ok : Bool),
       (∀ i < cs.length, ((cs.getD i (0, 0)).1 : ℝ) ≤ 2 ^ P * w ^ (m * 2 ^ i) ∧
@@ -353,10 +353,10 @@ variable {W : ℕ}
 def parLane (D par : ℕ) (op : ℕ → ℕ → ℕ) (W : ℕ) (rs cf : List ℕ) (k : ℕ) : ℕ :=
   rsum (fun i => if i % 2 = par then op (lane W k (rs.getD i 0)) (cf.getD i 0) else 0) D
 
-theorem fl_le_prod (P a c : ℕ) : fl P a c ≤ a * c := by
+private theorem fl_le_prod (P a c : ℕ) : fl P a c ≤ a * c := by
   unfold fl; rw [Nat.shiftRight_eq_div_pow]; exact Nat.div_le_self _ _
 
-theorem cl_le_prod (P a c : ℕ) : cl P a c ≤ a * c := by
+private theorem cl_le_prod (P a c : ℕ) : cl P a c ≤ a * c := by
   unfold cl; rw [Nat.shiftRight_eq_div_pow, pow2_eq]
   have h3 : a * c + (2 ^ P - 1) < (a * c + 1) * 2 ^ P := by
     rw [Nat.add_mul, one_mul]
@@ -366,7 +366,7 @@ theorem cl_le_prod (P a c : ℕ) : cl P a c ≤ a * c := by
   have := (Nat.div_lt_iff_lt_mul (Nat.two_pow_pos _)).2 h3
   omega
 
-theorem getD_lt_of_all {l : List ℕ} {b : ℕ} (hb : 0 < b) (h : l.all (Nat.blt · b) = true)
+private theorem getD_lt_of_all {l : List ℕ} {b : ℕ} (hb : 0 < b) (h : l.all (Nat.blt · b) = true)
     (i : ℕ) : l.getD i 0 < b := by
   rw [List.getD_eq_getElem?_getD]
   rcases Nat.lt_or_ge i l.length with hi | hi
@@ -375,7 +375,7 @@ theorem getD_lt_of_all {l : List ℕ} {b : ℕ} (hb : 0 < b) (h : l.all (Nat.blt
     simpa using this
   · rw [List.getElem?_eq_none hi]; exact hb
 
-theorem parSum_row (hW : 1 ≤ W) {P Q D m par : ℕ} (hW9 : P + 1 + Q + 9 ≤ W) (hD : D ≤ 200)
+private theorem parSum_row (hW : 1 ≤ W) {P Q D m par : ℕ} (hW9 : P + 1 + Q + 9 ≤ W) (hD : D ≤ 200)
     {rs cf : List ℕ} (hrs : ∀ i < D, rs.getD i 0 < 2 ^ (W * m))
     (hrb : ∀ i < D, ∀ k < m, lane W k (rs.getD i 0) < 2 ^ (P + 1))
     (has : ∀ i, cf.getD i 0 < 2 ^ Q) (lo : Bool) :
@@ -420,7 +420,7 @@ theorem cfgOK_facts {C : TCfg} (h : cfgOK C = true) :
   exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9⟩
 
 /-- The facts of `viewOK`. -/
-theorem viewOK_facts {C : TCfg} {m : ℕ} {los his : List ℕ} {v : TView}
+private theorem viewOK_facts {C : TCfg} {m : ℕ} {los his : List ℕ} {v : TView}
     (h : viewOK C m los his v = true) :
     2 ^ (C.P - 2) + v.eps ≤ v.tLo ∧ v.tLo ≤ v.tHi ∧ v.tHi + v.eps < 2 ^ C.Q ∧
       v.aLo.all (Nat.blt · (2 ^ C.Q)) = true ∧ v.aHi.all (Nat.blt · (2 ^ C.Q)) = true ∧
@@ -523,16 +523,16 @@ theorem blockT_sound {C : TCfg} (hc : cfgOK C = true) {m : ℕ} {los his : List 
     · have := small_sound hW (by omega) h j hj; omega
     · exact sep (gridS_le _ _ _ (by decide) hP) h
 
-theorem chainT_succ (P : ℕ) (r : ℕ × ℕ) (b : ℕ) (e : ℕ × ℕ) :
+private theorem chainT_succ (P : ℕ) (r : ℕ × ℕ) (b : ℕ) (e : ℕ × ℕ) :
     chainT P r (b + 1) e = chainT P r b (stepT P r e) := rfl
 
-theorem chainT_add (P : ℕ) (r : ℕ × ℕ) :
+private theorem chainT_add (P : ℕ) (r : ℕ × ℕ) :
     ∀ b i e, chainT P r i (chainT P r b e) = chainT P r (b + i) e
   | 0, i, e => by simp [chainT]
   | b + 1, i, e => by
     rw [show b + 1 + i = b + i + 1 by omega]; exact chainT_add P r b i _
 
-theorem blocksT_spec {C : TCfg} (hc : cfgOK C = true) {m : ℕ} {los his : List ℕ} {w : ℝ}
+private theorem blocksT_spec {C : TCfg} (hc : cfgOK C = true) {m : ℕ} {los his : List ℕ} {w : ℝ}
     (hI : PowInv C.W C.P (C.P + 1) C.D w m los his) {r : ℕ × ℕ} {exc : List (ℕ × ℕ)} :
     ∀ (k b : ℕ) (e : ℕ × ℕ), blocksT C m los his r exc k b e = true →
       ∀ i < k, ∀ j < m, j ∉ excAt exc (b + i) →
@@ -554,7 +554,7 @@ theorem blocksT_spec {C : TCfg} (hc : cfgOK C = true) {m : ℕ} {los his : List 
       exact blockT_sound hc hI.lt h.1 hj hexc
 
 /-- What `tRows` holds, for `w` with `cs` enclosing `2^P·w^(2^i)`. -/
-theorem tRows_inv {C : TCfg} (hc : cfgOK C = true) {cs : List (ℕ × ℕ)} {w : ℝ} (hw : 1 ≤ w)
+private theorem tRows_inv {C : TCfg} (hc : cfgOK C = true) {cs : List (ℕ × ℕ)} {w : ℝ} (hw : 1 ≤ w)
     (hcs : ∀ i < cs.length, ((cs.getD i (0, 0)).1 : ℝ) ≤ 2 ^ C.P * w ^ (2 ^ i) ∧
       2 ^ C.P * w ^ (2 ^ i) ≤ (cs.getD i (0, 0)).2) (h : (tRows C cs).2.2 = true) :
     PowInv C.W C.P (C.P + 1) C.D w (2 ^ cs.length) (tRows C cs).1 (tRows C cs).2.1 := by
@@ -570,7 +570,7 @@ theorem tRows_inv {C : TCfg} (hc : cfgOK C = true) {cs : List (ℕ × ℕ)} {w :
     simp
 
 /-- **A passing check of `tanh`**, lane by lane. -/
-theorem checkT_sound {C : TCfg} {cs : List (ℕ × ℕ)} {e0 r : ℕ × ℕ} {exc : List (ℕ × ℕ)}
+private theorem checkT_sound {C : TCfg} {cs : List (ℕ × ℕ)} {e0 r : ℕ × ℕ} {exc : List (ℕ × ℕ)}
     {b0 nb : ℕ} (h : checkT C cs e0 r exc b0 nb = true) {w : ℝ} (hw : 1 ≤ w)
     (hcs : ∀ i < cs.length, ((cs.getD i (0, 0)).1 : ℝ) ≤ 2 ^ C.P * w ^ (2 ^ i) ∧
       2 ^ C.P * w ^ (2 ^ i) ≤ (cs.getD i (0, 0)).2) :
@@ -603,7 +603,7 @@ theorem cast_sub_le {a b : ℕ} {x : ℝ} (hx : 0 ≤ x) (h : (a : ℝ) - b ≤ 
 
 /-- **The scalars of a block** enclose `S·(1 - 2p)`, `S·2p·q^(i+1)` and `S·2p·(q·d)^(D+1)`, with
 `p = 1/(1 + E)`, `q = 1 - p`, `S = 2^sh`, from enclosures of `E ≥ 1` and of `d ≥ 0`. -/
-theorem tview_enc {P D sh eLo eHi dHi : ℕ} {E d : ℝ} (hE : 1 ≤ E) (hd : 0 ≤ d)
+private theorem tview_enc {P D sh eLo eHi dHi : ℕ} {E d : ℝ} (hE : 1 ≤ E) (hd : 0 ≤ d)
     (hel : (eLo : ℝ) ≤ 2 ^ P * E) (heh : 2 ^ P * E ≤ (eHi : ℝ)) (hdh : 2 ^ P * d ≤ (dHi : ℝ)) :
     let v := tview P D sh eLo eHi dHi
     let p := 1 / (1 + E)
@@ -694,7 +694,7 @@ theorem tview_enc {P D sh eLo eHi dHi : ℕ} {E d : ℝ} (hE : 1 ≤ E) (hd : 0 
 /-! ## The series of `tanh` -/
 
 /-- `(-1)^i·a` by the parity of `i`. -/
-theorem neg_one_pow_split (i : ℕ) (a : ℝ) :
+private theorem neg_one_pow_split (i : ℕ) (a : ℝ) :
     (-1) ^ i * a = (if i % 2 = 0 then a else 0) - (if i % 2 = 1 then a else 0) := by
   rcases Nat.mod_two_eq_zero_or_one i with h | h
   · rw [h]; simp only [↓reduceIte, zero_ne_one, sub_zero]
@@ -703,7 +703,7 @@ theorem neg_one_pow_split (i : ℕ) (a : ℝ) :
     rw [(Nat.odd_iff.2 h).neg_one_pow]; ring
 
 /-- `1/(1 + x)` as `D + 1` terms of the geometric series and a remainder. -/
-theorem inv_one_add_geom {x : ℝ} (hx : 0 ≤ x) (n : ℕ) :
+private theorem inv_one_add_geom {x : ℝ} (hx : 0 ≤ x) (n : ℕ) :
     1 / (1 + x) = ∑ i ∈ Finset.range n, (-x) ^ i + (-x) ^ n / (1 + x) := by
   have h1 : (1 : ℝ) + x ≠ 0 := by linarith only [hx]
   have hne : -x - 1 ≠ 0 := by linarith only [hx]
@@ -712,7 +712,7 @@ theorem inv_one_add_geom {x : ℝ} (hx : 0 ≤ x) (n : ℕ) :
   ring
 
 /-- **`tanh(c + u)` as a series** in `X = e^(2u) - 1`, with `E = e^(2c)`, `p = 1/(1 + E)`. -/
-theorem tanh_ser {c u : ℝ} (hu : 0 ≤ u) (D : ℕ) :
+private theorem tanh_ser {c u : ℝ} (hu : 0 ≤ u) (D : ℕ) :
     ∃ r : ℝ, |r| ≤ 2 * (1 / (1 + Real.exp (2 * c))) * (1 - 1 / (1 + Real.exp (2 * c))) ^ (D + 1) *
         (Real.exp (2 * u) - 1) ^ (D + 1) ∧
       Real.tanh (c + u) = (1 - 2 * (1 / (1 + Real.exp (2 * c)))) +
@@ -784,7 +784,7 @@ structure ConstEncT (P : ℕ) (cs : List (ℕ × ℕ)) (e0 r : ℕ × ℕ) (z0 h
   rh : 2 ^ P * Real.exp (2 * h) ^ (2 ^ cs.length) ≤ r.2
 
 /-- The enclosure of block `b`'s `E = e^(2·z0)·R^b`. -/
-theorem chainT_enc {P : ℕ} {r : ℕ × ℕ} {R : ℝ} (hR : 0 ≤ R) (hrl : (r.1 : ℝ) ≤ 2 ^ P * R)
+private theorem chainT_enc {P : ℕ} {r : ℕ × ℕ} {R : ℝ} (hR : 0 ≤ R) (hrl : (r.1 : ℝ) ≤ 2 ^ P * R)
     (hrh : 2 ^ P * R ≤ r.2) :
     ∀ (b : ℕ) (e : ℕ × ℕ) (X : ℝ), 0 ≤ X → (e.1 : ℝ) ≤ 2 ^ P * X → 2 ^ P * X ≤ e.2 →
       ((chainT P r b e).1 : ℝ) ≤ 2 ^ P * (X * R ^ b) ∧ 2 ^ P * (X * R ^ b) ≤ (chainT P r b e).2
@@ -802,7 +802,7 @@ theorem two_pow_sub_eq {E : ℕ} (hE : E ≤ 150) :
   congr 1; push_cast [Nat.cast_sub hE]; ring
 
 /-- **The lanes of block `b` enclose `2^P·tanh z / 2^(E-150)`**, `z = z0 + (b·2^L + j)·h`. -/
-theorem laneT_enc {C : TCfg} (hc : cfgOK C = true) {cs : List (ℕ × ℕ)} {e0 r : ℕ × ℕ}
+private theorem laneT_enc {C : TCfg} (hc : cfgOK C = true) {cs : List (ℕ × ℕ)} {e0 r : ℕ × ℕ}
     {z0 h : ℝ} (hk : ConstEncT C.P cs e0 r z0 h) (hrows : (tRows C cs).2.2 = true) (b : ℕ)
     {j : ℕ} (hj : j < 2 ^ cs.length)
     (hv : viewOK C (2 ^ cs.length) (tRows C cs).1 (tRows C cs).2.1
@@ -943,14 +943,14 @@ theorem laneT_enc {C : TCfg} (hc : cfgOK C = true) {cs : List (ℕ × ℕ)} {e0 
 
 /-! ## Regions -/
 
-theorem checkT_facts {C : TCfg} {cs : List (ℕ × ℕ)} {e0 r : ℕ × ℕ} {exc : List (ℕ × ℕ)}
+private theorem checkT_facts {C : TCfg} {cs : List (ℕ × ℕ)} {e0 r : ℕ × ℕ} {exc : List (ℕ × ℕ)}
     {b0 nb : ℕ} (h : checkT C cs e0 r exc b0 nb = true) :
     (tRows C cs).2.2 = true ∧ cfgOK C = true := by
   simp only [checkT, Bool.and_eq_true] at h
   exact ⟨h.1.1.1, h.1.1.2⟩
 
 /-- One lane checked alone. -/
-theorem laneT_sound {C : TCfg} {K M L : ℕ} {rows : List ℕ × List ℕ × Bool} {e0 r : ℕ × ℕ} {j : ℕ}
+private theorem laneT_sound {C : TCfg} {K M L : ℕ} {rows : List ℕ × List ℕ × Bool} {e0 r : ℕ × ℕ} {j : ℕ}
     (h : laneT C K M L rows e0 r j = true) :
     viewOK C (2 ^ L) rows.1 rows.2.1 (tviewOf C r.2 (chainT C.P r (j / 2 ^ L) e0)) = true ∧
     LaneOK C.pt C.P C.E
@@ -973,7 +973,7 @@ theorem laneT_sound {C : TCfg} {K M L : ℕ} {rows : List ℕ × List ℕ × Boo
     · exact h
 
 /-- The lanes of a region: every lane of a block it checks, or that it excepts, passes. -/
-theorem RegionT.lane_ok {R : RegionT} (h : R.OK) (hp : R.parts ≠ []) {z0 h' : ℝ}
+private theorem RegionT.lane_ok {R : RegionT} (h : R.OK) (hp : R.parts ≠ []) {z0 h' : ℝ}
     (hk : ConstEncT R.C.P R.cs R.e0 R.r z0 h') {J : ℕ}
     (hJ : J < R.nb * 2 ^ R.cs.length) (hJh : J ∉ R.hard) :
     ∃ K M : ℕ, (R.C.K = K ∧ R.C.M = M ∨ R.Kx = K ∧ R.Mx = M) ∧
@@ -1011,7 +1011,7 @@ theorem RegionT.lane_ok {R : RegionT} (h : R.OK) (hp : R.parts ≠ []) {z0 h' : 
     exact ⟨R.C.K, R.C.M, Or.inl ⟨rfl, rfl⟩, hok⟩
 
 /-- Lane `J` of a region, as block and lane: `z = z0 + J·h`. -/
-theorem RegionT.enc {R : RegionT} (h : R.OK) (hp : R.parts ≠ []) {z0 h' : ℝ}
+private theorem RegionT.enc {R : RegionT} (h : R.OK) (hp : R.parts ≠ []) {z0 h' : ℝ}
     (hk : ConstEncT R.C.P R.cs R.e0 R.r z0 h') (J : ℕ)
     (hv : viewOK R.C (2 ^ R.cs.length) (tRows R.C R.cs).1 (tRows R.C R.cs).2.1
       (tviewOf R.C R.r.2 (chainT R.C.P R.r (J / 2 ^ R.cs.length) R.e0)) = true) :
@@ -1029,7 +1029,7 @@ theorem RegionT.enc {R : RegionT} (h : R.OK) (hp : R.parts ≠ []) {z0 h' : ℝ}
     exact_mod_cast this
   rwa [hJ] at e
 
-theorem RegionT.P26 {R : RegionT} (h : R.OK) (hp : R.parts ≠ []) : 26 ≤ R.C.P := by
+private theorem RegionT.P26 {R : RegionT} (h : R.OK) (hp : R.parts ≠ []) : 26 ≤ R.C.P := by
   obtain ⟨p0, hp0⟩ := List.exists_mem_of_ne_nil _ hp
   exact (cfgOK_facts (checkT_facts (h.parts p0 hp0)).2).1
 

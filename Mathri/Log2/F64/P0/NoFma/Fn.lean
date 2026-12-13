@@ -109,7 +109,7 @@ def l64nMainIR (W : L64Words) : Exp [.u64, .f64] .f64 :=
   -- [l, h, x', a, ux, x]
   (.add64 (v# 1) (v# 0))))
 
-theorem l64nMainIR_eval (W : L64Words) (pool : Nat → Binary32) (x : Binary64) :
+private theorem l64nMainIR_eval (W : L64Words) (pool : Nat → Binary32) (x : Binary64) :
     (l64nMainIR W).evalP pool (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) (.cons x .nil)) =
       l64nMainF W x := by
   simp only [l64nMainIR, l64nMainF, l64Pre, Exp.evalP, l64nKerIR_eval, Env.pushT, List.reverseAux,

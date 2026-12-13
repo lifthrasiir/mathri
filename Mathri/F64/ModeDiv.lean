@@ -39,7 +39,7 @@ local notation "sc" => Numerics.RationalBinary.scaleByPowerOfTwo
 
 /-- Rounding a positive scaled rational down or up on the grid of `F`: the floor or ceiling of
 its scaled mantissa at the canonical exponent. -/
-theorem roundAt_ratMag (up : Bool) (n d : ℕ) (e : ℤ) (hn : n ≠ 0) (hd : d ≠ 0) :
+private theorem roundAt_ratMag (up : Bool) (n d : ℕ) (e : ℤ) (hn : n ≠ 0) (hd : d ≠ 0) :
     roundAt F (scaledRatToReal n d e) (if up then .up else .down) =
       (roundQuotDirected up (sc n d (e - fexpOf F (fl n d + e + 1))).1
           (sc n d (e - fexpOf F (fl n d + e + 1))).2 : ℝ) *
@@ -66,14 +66,14 @@ theorem roundAt_ratMag (up : Bool) (n d : ℕ) (e : ℤ) (hn : n ≠ 0) (hd : d 
     rw [round_eq_toReal_of_scaled_round_eq ceilRound _ _ hm, hc]
     simp [roundQuotDirected, FloatLib.Floats.Formats.Flocq.toReal, Model.bpow]
 
-theorem fexpOf_sub (n d : ℕ) (e : ℤ) (h : fl n d + e < F.minNormalExponent) :
+private theorem fexpOf_sub (n d : ℕ) (e : ℤ) (h : fl n d + e < F.minNormalExponent) :
     fexpOf F (fl n d + e + 1) = F.minSubnormalExponent ∧
       e - fexpOf F (fl n d + e + 1) = e + Int.ofNat (FloatFormat.subnormalAlignExp F) := by
   have h1 := fexpOf_total_eq_minSubnormal F _ h
   have h2 := subnormalAlignExp_add_minSubnormalExponent F
   exact ⟨h1, by rw [h1]; omega⟩
 
-theorem fexpOf_norm (n d : ℕ) (e : ℤ) (h : F.minNormalExponent ≤ fl n d + e) :
+private theorem fexpOf_norm (n d : ℕ) (e : ℤ) (h : F.minNormalExponent ≤ fl n d + e) :
     fexpOf F (fl n d + e + 1) = fl n d + e - Int.ofNat F.fracWidth ∧
       e - fexpOf F (fl n d + e + 1) = Int.ofNat F.fracWidth - fl n d := by
   have h1 := fexpOf_total_eq_normal F _ h
@@ -81,7 +81,7 @@ theorem fexpOf_norm (n d : ℕ) (e : ℤ) (h : F.minNormalExponent ≤ fl n d + 
 
 /-- Below the least subnormal exponent, the scaled quotient at the subnormal spacing is in
 `(0, 1)`. -/
-theorem tiny_scaled (n d : ℕ) (e : ℤ) (hn : n ≠ 0) (hd : d ≠ 0)
+private theorem tiny_scaled (n d : ℕ) (e : ℤ) (hn : n ≠ 0) (hd : d ≠ 0)
     (h : fl n d + e < F.minSubnormalExponent) :
     (sc n d (e - F.minSubnormalExponent)).1 ≠ 0 ∧
       (sc n d (e - F.minSubnormalExponent)).1 < (sc n d (e - F.minSubnormalExponent)).2 := by
@@ -106,7 +106,7 @@ theorem tiny_scaled (n d : ℕ) (e : ℤ) (hn : n ≠ 0) (hd : d ≠ 0)
   exact ⟨by exact_mod_cast h1.ne', by exact_mod_cast hlt⟩
 
 /-- Positive rounding toward zero is finite and is the grid rounding down. -/
-theorem ratMag_down (hF : F.isIEEE = true) (n d : ℕ) (e : ℤ) (hn : n ≠ 0) (hd : d ≠ 0)
+private theorem ratMag_down (hF : F.isIEEE = true) (n d : ℕ) (e : ℤ) (hn : n ≠ 0) (hd : d ≠ 0)
     (hmax : fl n d + e ≤ F.maxNormalExponent) :
     isFinite (roundRatMagnitudeDirectedScaled F false false n d e) = true ∧
       toReal (roundRatMagnitudeDirectedScaled F false false n d e) =
@@ -146,7 +146,7 @@ theorem ratMag_down (hF : F.isIEEE = true) (n d : ℕ) (e : ℤ) (hn : n ≠ 0) 
 
 /-- Positive rounding away from zero of a magnitude at most the largest finite value is finite
 and is the grid rounding up. -/
-theorem ratMag_up (hF : F.isIEEE = true) (n d : ℕ) (e : ℤ) (hn : n ≠ 0) (hd : d ≠ 0)
+private theorem ratMag_up (hF : F.isIEEE = true) (n d : ℕ) (e : ℤ) (hn : n ≠ 0) (hd : d ≠ 0)
     (hq : scaledRatToReal n d e ≤ toReal (posMaxFinite F)) :
     isFinite (roundRatMagnitudeDirectedScaled F true false n d e) = true ∧
       toReal (roundRatMagnitudeDirectedScaled F true false n d e) =
@@ -219,7 +219,7 @@ theorem ratMag_up (hF : F.isIEEE = true) (n d : ℕ) (e : ℤ) (hn : n ≠ 0) (h
     exact toReal_ofFields_normalized F _ _ hbounds.1 hlt hs hmax
       (Directed.Internal.isFinite_ofFields_normalized F hF _ _ hmax)
 
-theorem ratMag (hF : F.isIEEE = true) (b : Bool) (n d : ℕ) (e : ℤ) (hn : n ≠ 0) (hd : d ≠ 0)
+private theorem ratMag (hF : F.isIEEE = true) (b : Bool) (n d : ℕ) (e : ℤ) (hn : n ≠ 0) (hd : d ≠ 0)
     (hq : scaledRatToReal n d e ≤ toReal (posMaxFinite F)) :
     isFinite (roundRatMagnitudeDirectedScaled F b false n d e) = true ∧
       toReal (roundRatMagnitudeDirectedScaled F b false n d e) =
@@ -234,7 +234,7 @@ theorem ratMag (hF : F.isIEEE = true) (b : Bool) (n d : ℕ) (e : ℤ) (hn : n �
     exact ratMag_down F hF n d e hn hd hmax
   · exact ratMag_up F hF n d e hn hd hq
 
-theorem smant (n d : ℕ) (e : ℤ) :
+private theorem smant (n d : ℕ) (e : ℤ) :
     scaledMantissa Numerics.binaryRadix (fexpOf F) (scaledRatToReal n d e) =
       ((sc n d (e - fexpOf F (fl n d + e + 1))).1 : ℝ) /
         (sc n d (e - fexpOf F (fl n d + e + 1))).2 := by
@@ -243,7 +243,7 @@ theorem smant (n d : ℕ) (e : ℤ) :
   have hs := scaledMantissa_signedScaledRatToReal F false n d e
   simpa only [Bool.false_eq_true, ite_false, hsign] using hs
 
-theorem half_iff (a b : ℕ) (hb : 0 < b) :
+private theorem half_iff (a b : ℕ) (hb : 0 < b) :
     (2 * (a % b) == b) = true ↔ Int.fract ((a : ℝ) / b) = 1 / 2 := by
   rw [Int.fract_div_natCast_eq_div_natCast_mod, beq_iff_eq]
   have hb' : (0 : ℝ) < b := by exact_mod_cast hb
@@ -257,7 +257,7 @@ theorem half_iff (a b : ℕ) (hb : 0 < b) :
     exact_mod_cast h2
 
 /-- The rational tie test is the tie of the scaled mantissa. -/
-theorem tie_iff (n d : ℕ) (e : ℤ) (hn : n ≠ 0) (hd : d ≠ 0) :
+private theorem tie_iff (n d : ℕ) (e : ℤ) (hn : n ≠ 0) (hd : d ≠ 0) :
     rationalIsGridTieScaled F n d e = true ↔
       Int.fract (scaledMantissa Numerics.binaryRadix (fexpOf F) (scaledRatToReal n d e)) =
         1 / 2 := by
@@ -302,7 +302,7 @@ theorem tie_iff (n d : ℕ) (e : ℤ) (hn : n ≠ 0) (hd : d ≠ 0) :
 
 /-- Directed rational rounding of a positive magnitude at most the largest finite value is
 finite and is its grid rounding, in every mode. -/
-theorem ratPos (hF : F.isIEEE = true) (m : IEEERoundingMode) (n d : ℕ) (e : ℤ) (hn : n ≠ 0)
+private theorem ratPos (hF : F.isIEEE = true) (m : IEEERoundingMode) (n d : ℕ) (e : ℤ) (hn : n ≠ 0)
     (hd : d ≠ 0) (hq : scaledRatToReal n d e ≤ toReal (posMaxFinite F)) :
     isFinite (Internal.Directed.roundRatScaled F m false n d e) = true ∧
       toReal (Internal.Directed.roundRatScaled F m false n d e) =
@@ -356,7 +356,7 @@ theorem ratPos (hF : F.isIEEE = true) (m : IEEERoundingMode) (n d : ℕ) (e : �
         exact nearestChoice_eq_of_fract_ne_half _ _ (fun h => ht ((tie_iff F n d e hn hd).mpr h))
       rw [hr]; exact hnear
 
-theorem ratNeg (hF : F.isIEEE = true) (m : IEEERoundingMode) (n d : ℕ) (e : ℤ) (hd : d ≠ 0) :
+private theorem ratNeg (hF : F.isIEEE = true) (m : IEEERoundingMode) (n d : ℕ) (e : ℤ) (hd : d ≠ 0) :
     Internal.Directed.roundRatScaled F m true n d e =
       neg (Internal.Directed.roundRatScaled F m.negate false n d e) := by
   cases m with
@@ -374,7 +374,7 @@ theorem ratNeg (hF : F.isIEEE = true) (m : IEEERoundingMode) (n d : ℕ) (e : �
 
 /-- Directed rational rounding of a signed rational of magnitude at most the largest finite
 value is finite and is its grid rounding, in every mode. -/
-theorem ratSigned (hF : F.isIEEE = true) (m : IEEERoundingMode) (sign : Bool) (n d : ℕ) (e : ℤ)
+private theorem ratSigned (hF : F.isIEEE = true) (m : IEEERoundingMode) (sign : Bool) (n d : ℕ) (e : ℤ)
     (hd : d ≠ 0) (hq : scaledRatToReal n d e ≤ toReal (posMaxFinite F)) :
     isFinite (Internal.Directed.roundRatScaled F m sign n d e) = true ∧
       toReal (Internal.Directed.roundRatScaled F m sign n d e) =
@@ -400,7 +400,7 @@ theorem ratSigned (hF : F.isIEEE = true) (m : IEEERoundingMode) (sign : Bool) (n
 
 /-- Division of finite values by a nonzero value, with a quotient of magnitude at most the
 largest finite value, is finite and is the grid rounding of the quotient, in every mode. -/
-theorem div_finite_roundAtM (hF : F.isIEEE = true) {x y : Model F} (m : IEEERoundingMode)
+private theorem div_finite_roundAtM (hF : F.isIEEE = true) {x y : Model F} (m : IEEERoundingMode)
     (hx : isFinite x = true) (hy : isFinite y = true) (hy0 : toReal y ≠ 0)
     (hbound : |toReal x / toReal y| ≤ toReal (posMaxFinite F)) :
     isFinite (div x y (mode := m)) = true ∧

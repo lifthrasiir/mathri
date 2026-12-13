@@ -20,7 +20,7 @@ open Mathri.IR.Lin (bv_shr)
 set_option exponentiation.threshold 2000
 
 /-- `r^n` with no step taken, for `n = 0`. -/
-theorem pxMulW_zero {n r : BitVec 64} (hn : n.toNat = 0) :
+private theorem pxMulW_zero {n r : BitVec 64} (hn : n.toNat = 0) :
     ∀ (js : List ℕ) (m : BitVec 64), pxMulW n r js m = m
   | [], m => rfl
   | j :: js, m => by

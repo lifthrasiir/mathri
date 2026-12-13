@@ -438,7 +438,7 @@ theorem Exp.failsP_of_hasFail (pool : Nat → Binary32) {Γ : List Ty} {t : Ty} 
 generates them on first use, so otherwise the first `simp [Exp.evalP]` of each module that imports
 no theorem using them generates them again, about 9 s each time. (`failsP`'s come from the
 theorem above.) -/
-theorem Exp.evalP_eqns : True := by
+private theorem Exp.evalP_eqns : True := by
   have _h1 := @Exp.evalP.eq_1
   have _h2 := @Exp.evalP.eq_def
   trivial
@@ -544,7 +544,7 @@ def Fn1I.run (f : Fn1I) (x : Binary32) : Binary32 × Binary32 :=
   (r.1, r.2.1)
 
 /-- Whether a run of a one-argument interval function fails. -/
-def Fn1I.fails (f : Fn1I) (x : Binary32) : Bool :=
+private def Fn1I.fails (f : Fn1I) (x : Binary32) : Bool :=
   f.body.failsP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil)
 
 /-- A function of two binary32 arguments returning a pair of binary32, `(lo, hi)`: the shape of an
@@ -560,7 +560,7 @@ def Fn2I.run (f : Fn2I) (x y : Binary32) : Binary32 × Binary32 :=
   (r.1, r.2.1)
 
 /-- Whether a run of a two-argument interval function fails. -/
-def Fn2I.fails (f : Fn2I) (x y : Binary32) : Bool :=
+private def Fn2I.fails (f : Fn2I) (x y : Binary32) : Bool :=
   f.body.failsP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil))
 
 /-- A one-argument binary64 interval function `x ↦ (lo, hi)`: the shape of an interval version
@@ -576,7 +576,7 @@ def Fn1DI.run (f : Fn1DI) (x : Binary64) : Binary64 × Binary64 :=
   (r.1, r.2.1)
 
 /-- Whether a run of a one-argument binary64 interval function fails. -/
-def Fn1DI.fails (f : Fn1DI) (x : Binary64) : Bool :=
+private def Fn1DI.fails (f : Fn1DI) (x : Binary64) : Bool :=
   f.body.failsP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil)
 
 /-- A two-argument binary64 interval function `(x, y) ↦ (lo, hi)`. -/
@@ -591,7 +591,7 @@ def Fn2DI.run (f : Fn2DI) (x y : Binary64) : Binary64 × Binary64 :=
   (r.1, r.2.1)
 
 /-- Whether a run of a two-argument binary64 interval function fails. -/
-def Fn2DI.fails (f : Fn2DI) (x y : Binary64) : Bool :=
+private def Fn2DI.fails (f : Fn2DI) (x y : Binary64) : Bool :=
   f.body.failsP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil))
 
 end Mathri.IR

@@ -84,7 +84,7 @@ def SinOK (sh sl s : ℝ) : Prop :=
 def CosOK (ch cl c : ℝ) : Prop :=
   |ch| ≤ 1 ∧ |cl| ≤ 1 / 2 ^ 52 ∧ (ch = 0 ∨ 1 / 256 ≤ |ch|) ∧ |ch + cl - c| ≤ 1 / 2 ^ 60
 
-theorem SinOK.sign {sh sl s σ : ℝ} (h : SinOK sh sl s) (hσ : |σ| = 1) :
+private theorem SinOK.sign {sh sl s σ : ℝ} (h : SinOK sh sl s) (hσ : |σ| = 1) :
     SinOK (σ * sh) (σ * sl) (σ * s) := by
   obtain ⟨h1, h2, h3, h4⟩ := h
   refine ⟨by rw [abs_mul, hσ, one_mul]; exact h1, by rw [abs_mul, abs_mul, hσ, one_mul, one_mul]; exact h2,
@@ -96,7 +96,7 @@ theorem SinOK.sign {sh sl s σ : ℝ} (h : SinOK sh sl s) (hσ : |σ| = 1) :
       one_mul]
     exact h4
 
-theorem CosOK.sign {ch cl c τ : ℝ} (h : CosOK ch cl c) (hτ : |τ| = 1) :
+private theorem CosOK.sign {ch cl c τ : ℝ} (h : CosOK ch cl c) (hτ : |τ| = 1) :
     CosOK (τ * ch) (τ * cl) (τ * c) := by
   obtain ⟨h1, h2, h3, h4⟩ := h
   refine ⟨by rw [abs_mul, hτ, one_mul]; exact h1, by rw [abs_mul, hτ, one_mul]; exact h2, ?_, ?_⟩
@@ -122,7 +122,7 @@ theorem D1Tab.decodes_all {T : D1Tab} (hok : T.ok = true) {n : ℕ} (hn : n < 10
   dsimp only at h2
   exact of_decodes h2
 
-theorem D1Tab.entries {T : D1Tab} (hok : T.ok = true) {i : ℕ} (hi : i < 256) :
+private theorem D1Tab.entries {T : D1Tab} (hok : T.ok = true) {i : ℕ} (hi : i < 256) :
     SinOK (T.v (4 * i)) (T.v (4 * i + 1)) (Real.sin (i * Real.pi / 128)) ∧
       CosOK (T.v (4 * i + 2)) (T.v (4 * i + 3)) (Real.cos (i * Real.pi / 128)) := by
   simp only [D1Tab.ok, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range,

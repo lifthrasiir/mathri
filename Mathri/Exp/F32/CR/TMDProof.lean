@@ -21,7 +21,7 @@ namespace Mathri.Exp.F32.CR
 open Mathri.F32 Mathri.LaneGeo Mathri.TMD FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 /-- The hard cases, each from its lane checked with no margin. -/
-theorem hard_word (x : Binary32) {y : ℕ}
+private theorem hard_word (x : Binary32) {y : ℕ}
     (hl : expfHard.lookup (ExecFloat.Binary.toNatBits x) = some y) :
     Model.roundAt fmt (Real.exp (val x)) = val (ExecFloat.Binary.ofNatBits y : Binary32) := by
   have hm := lookup_mem hl
@@ -44,13 +44,13 @@ theorem hard_word (x : Binary32) {y : ℕ}
         (by simp only [Cert.negM0, ↓reduceIte]; push_cast; norm_num)]
     unfold ulpE; push_cast; norm_num
 
-theorem pos_nb : ∀ k < 31, (Cert.pos k).nb = 128 := by decide
-theorem neg_nb : ∀ k < 31, (Cert.neg k).nb = 128 := by decide
-theorem neg_M0 : ∀ k < 31, Cert.negM0 k = 2 ^ 24 - 1 := by decide
-theorem pos_M0 : ∀ k ≤ 31, Cert.posM0 k = 2 ^ 23 := by decide
+private theorem pos_nb : ∀ k < 31, (Cert.pos k).nb = 128 := by decide
+private theorem neg_nb : ∀ k < 31, (Cert.neg k).nb = 128 := by decide
+private theorem neg_M0 : ∀ k < 31, Cert.negM0 k = 2 ^ 24 - 1 := by decide
+private theorem pos_M0 : ∀ k ≤ 31, Cert.posM0 k = 2 ^ 23 := by decide
 
 /-- The words `x = (2^23 + F)·2^(k-48)`, `0 ≤ k ≤ 31`. -/
-theorem good_pos {k F : ℕ} (hk : k ≤ 31) (hF : F < 2 ^ 23) (hdom : k = 31 → F ≤ 3240472)
+private theorem good_pos {k F : ℕ} (hk : k ≤ 31) (hF : F < 2 ^ 23) (hdom : k = 31 → F ≤ 3240472)
     (hl : expfHard.lookup ((k + 102) * 2 ^ 23 + F) = none) {v : ℝ}
     (hv : v = ((2 ^ 23 + F : ℕ) : ℝ) * 2 ^ k / 2 ^ 48) : Good v := by
   obtain ⟨hok, hnb, hexc⟩ := Cert.pos_spec k hk
@@ -67,7 +67,7 @@ theorem good_pos {k F : ℕ} (hk : k ≤ 31) (hF : F < 2 ^ 23) (hdom : k = 31 �
   · rw [hv, pos_M0 k hk]; simp only [Bool.false_eq_true, ↓reduceIte]; push_cast; ring
 
 /-- The words `x = -(2^23 + F)·2^(k-48)`, `0 ≤ k ≤ 31`. -/
-theorem good_neg {k F : ℕ} (hk : k ≤ 31) (hF : F < 2 ^ 23)
+private theorem good_neg {k F : ℕ} (hk : k ≤ 31) (hF : F < 2 ^ 23)
     (hdom : k = 31 → 2 ^ 23 + F ≤ 13627828)
     (hl : expfHard.lookup (2147483648 + (k + 102) * 2 ^ 23 + F) = none) {v : ℝ}
     (hv : v = -(((2 ^ 23 + F : ℕ) : ℝ) * 2 ^ k / 2 ^ 48)) : Good v := by
@@ -92,7 +92,7 @@ theorem good_neg {k F : ℕ} (hk : k ≤ 31) (hF : F < 2 ^ 23)
 
 set_option maxRecDepth 4000 in
 /-- Every input outside the hard cases. -/
-theorem good_word (x : Binary32) (hx : Fin32 x) (h1 : -150 * Real.log 2 < val x)
+private theorem good_word (x : Binary32) (hx : Fin32 x) (h1 : -150 * Real.log 2 < val x)
     (h2 : val x < 128 * Real.log 2)
     (hl : expfHard.lookup (ExecFloat.Binary.toNatBits x) = none) : Good (val x) := by
   have hw := bits32_lt x

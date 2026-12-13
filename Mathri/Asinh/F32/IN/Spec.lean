@@ -37,7 +37,7 @@ set_option maxRecDepth 8000
 /-! ## Kernels -/
 
 /-- The facts the shells need, from `KerOK`'s bound against `F ≥ 0`, `F ≠ 0`. -/
-theorem kerOK_main {v : Binary64} {F : ℝ} (kf : Fin64 v) (hF0 : 0 ≤ F)
+private theorem kerOK_main {v : Binary64} {F : ℝ} (kf : Fin64 v) (hF0 : 0 ≤ F)
     (kb : |val v - F| ≤ 16 / 2 ^ 53 * F) (kh : val v ≤ 2 ^ 7) (hF : F ≠ 0)
     (hp : ∀ y : Binary32, F32.Fin32 y → |F32.val y - F| ≤ Mathri.TMD.hypInB 16 F → F32.val y = F) :
     Fin64 v ∧ F32.Fin32 (rndF v) ∧ F32.val (rndF v) = Model.roundAt F32.fmt (val v) ∧
@@ -50,7 +50,7 @@ theorem kerOK_main {v : Binary64} {F : ℝ} (kf : Fin64 v) (hF0 : 0 ≤ F)
   rw [abs_of_nonneg hv0]; linarith only [kh]
 
 /-- A signed kernel against an odd `g` with `|g x| = g |x|`, from `KerOK` at `|x|`. -/
-theorem signed_main {ker : BitVec 32 → Binary64} {g : ℝ → ℝ} (hodd : ∀ t, g (-t) = -g t)
+private theorem signed_main {ker : BitVec 32 → Binary64} {g : ℝ → ℝ} (hodd : ∀ t, g (-t) = -g t)
     (habs : ∀ t, |g t| = g (|t|)) {x : Binary32} (hx : F32.Fin32 x)
     (kf : Fin64 (ker (wordOf x &&& 0x7fffffff#32))) (hF0 : 0 ≤ g (|F32.val x|))
     (kb : |val (ker (wordOf x &&& 0x7fffffff#32)) - g (|F32.val x|)| ≤ 16 / 2 ^ 53 * g (|F32.val x|))
@@ -70,18 +70,18 @@ theorem signed_main {ker : BitVec 32 → Binary64} {g : ℝ → ℝ} (hodd : ∀
   refine kerMain sf sb ?_ hF hp
   rw [signedKer_abs kf, abs_of_nonneg hv0]; linarith only [kh]
 
-theorem arsinh_abs (t : ℝ) : |Real.arsinh t| = Real.arsinh (|t|) := by
+private theorem arsinh_abs (t : ℝ) : |Real.arsinh t| = Real.arsinh (|t|) := by
   rcases le_total 0 t with h | h
   · rw [abs_of_nonneg h, abs_of_nonneg (Real.arsinh_nonneg_iff.2 h)]
   · rw [abs_of_nonpos h, abs_of_nonpos (Real.arsinh_nonpos_iff.2 h), Real.arsinh_neg]
 
-theorem artanh_nonneg' {t : ℝ} (h0 : 0 ≤ t) (h1 : t < 1) : 0 ≤ Real.artanh t := by
+private theorem artanh_nonneg' {t : ℝ} (h0 : 0 ≤ t) (h1 : t < 1) : 0 ≤ Real.artanh t := by
   have := Real.artanh_lt_artanh (x := 0) (y := t) (by norm_num) h1
   rcases eq_or_lt_of_le h0 with e | e
   · rw [← e, Real.artanh_zero]
   · have := this e; rw [Real.artanh_zero] at this; exact this.le
 
-theorem artanh_abs {t : ℝ} (h1 : |t| < 1) : |Real.artanh t| = Real.artanh (|t|) := by
+private theorem artanh_abs {t : ℝ} (h1 : |t| < 1) : |Real.artanh t| = Real.artanh (|t|) := by
   obtain ⟨l, r⟩ := abs_lt.1 h1
   rcases le_total 0 t with h | h
   · rw [abs_of_nonneg h, abs_of_nonneg (artanh_nonneg' h r)]
@@ -91,12 +91,12 @@ theorem artanh_abs {t : ℝ} (h1 : |t| < 1) : |Real.artanh t| = Real.artanh (|t|
 
 /-! ## `asinhf_in` -/
 
-theorem asinhInG_fin (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) {x : Binary32}
+private theorem asinhInG_fin (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) {x : Binary32}
     (hx : F32.Fin32 x) : asinhInG ker ex x = absInShell true tinyBelowF (signedKerF ker) ex x := by
   unfold asinhInG; rw [ite_eq_left (fin_ax hx)]
 
 /-- **The strict enclosure of `arsinh x`** on finite inputs. -/
-theorem asinhIn_enclX {ker : BitVec 32 → Binary64}
+private theorem asinhIn_enclX {ker : BitVec 32 → Binary64}
     (hk : KerOK ker (fun x => wordOf x &&& 0x7fffffff#32) (fun x => Real.arsinh (|F32.val x|))
       (fun x => F32.val x ≠ 0))
     {ex : List (BitVec 32 × BitVec 32)} {hard : List (ℕ × ℕ × ℕ)} (hw : hardWords hard = true)
@@ -162,7 +162,7 @@ theorem asinhInFn_spec {W : L64Words} {ker : BitVec 32 → Binary64} (hker : ker
 /-! ## `atanhf_in` -/
 
 /-- `|x| < 1` below the word of `1`. -/
-theorem lt_one_of_ax {x : Binary32} (hx : F32.Fin32 x)
+private theorem lt_one_of_ax {x : Binary32} (hx : F32.Fin32 x)
     (h : (wordOf x &&& 0x7fffffff#32).toNat < (0x3f800000#32).toNat) : |F32.val x| < 1 := by
   rw [ax_toNat] at h
   have := F32.word_lt_le32 hx (c := 0x3f800000) (by norm_num) h
@@ -171,13 +171,13 @@ theorem lt_one_of_ax {x : Binary32} (hx : F32.Fin32 x)
   rw [hw] at this
   linarith only [this]
 
-theorem atanhInG_dom (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) {x : Binary32}
+private theorem atanhInG_dom (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) {x : Binary32}
     (hx : F32.Fin32 x) (h1 : |F32.val x| < 1) :
     atanhInG ker ex x = absInShell true tinyAboveF (signedKerF ker) ex x := by
   unfold atanhInG; rw [ite_eq_left (lt_one_ax hx h1)]
 
 /-- **The strict enclosure of `artanh x`** on finite inputs of `(-1, 1)`. -/
-theorem atanhIn_enclX {ker : BitVec 32 → Binary64}
+private theorem atanhIn_enclX {ker : BitVec 32 → Binary64}
     (hk : KerOK ker (fun x => wordOf x &&& 0x7fffffff#32) (fun x => Real.artanh (|F32.val x|))
       (fun x => F32.val x ≠ 0 ∧ |F32.val x| < 1))
     {ex : List (BitVec 32 × BitVec 32)} {hard : List (ℕ × ℕ × ℕ)} (hw : hardWords hard = true)
@@ -262,7 +262,7 @@ theorem atanhInFn_spec {W : L64Words} {ker : BitVec 32 → Binary64} (hker : ker
 /-! ## `acoshf_in` -/
 
 /-- **The strict enclosure of `arcosh x`** on finite inputs at least `1`. -/
-theorem acoshIn_enclX {ker : BitVec 32 → Binary64}
+private theorem acoshIn_enclX {ker : BitVec 32 → Binary64}
     (hk : KerOK ker wordOf (fun x => Real.arcosh (F32.val x)) (fun x => 1 ≤ F32.val x))
     {ex : List (BitVec 32 × BitVec 32)} {hard : List (ℕ × ℕ × ℕ)}
     (hex : ex.all (fun p => (hard.lookup p.1.toNat).isSome) = true)

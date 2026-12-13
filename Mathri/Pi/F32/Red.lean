@@ -171,7 +171,7 @@ theorem pfRed_spec {a : Binary32} (ha : F32.Fin32 a) (h0 : 0 ≤ F32.val a)
 open FloatLib.Floats.Formats.Flocq FloatLib.Numerics in
 set_option linter.deprecated false in
 /-- A word with a zero exponent field is `±fraction·2^-1074`. -/
-theorem model_abs_toReal_sub64 (x : Model fmt) (he : x.expField = 0) :
+private theorem model_abs_toReal_sub64 (x : Model fmt) (he : x.expField = 0) :
     |x.toReal| = x.fracField * 2 ^ (-1074 : ℤ) := by
   have h2047 : fmt.expAllOnesNat = 2047 := by decide
   have hms : FloatFormat.ieeeMinSubnormalExponent fmt = -1074 := by decide
@@ -245,7 +245,7 @@ theorem sin_pi_ge {r : ℝ} (h : |r| ≤ 1 / 2) : 2 * |r| ≤ |Real.sin (Real.pi
     exact this.trans (neg_le_abs _)
 
 /-- A binary32 point is an integer multiple of `2^-149`. -/
-theorem grid149 {A : ℝ} (h : F32.OnGrid A) : ∃ z : ℤ, A = z * 2 ^ (-149 : ℤ) := by
+private theorem grid149 {A : ℝ} (h : F32.OnGrid A) : ∃ z : ℤ, A = z * 2 ^ (-149 : ℤ) := by
   obtain ⟨n, e, rfl, -, he⟩ := h
   refine ⟨n * 2 ^ (e + 149).toNat, ?_⟩
   push_cast

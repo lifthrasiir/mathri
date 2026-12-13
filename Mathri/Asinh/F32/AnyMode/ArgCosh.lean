@@ -21,7 +21,7 @@ set_option maxRecDepth 8000
 local notation "vM" => (1 / 2 ^ 52 + 1 / 2 ^ 500 : ℝ)
 
 /-- `t = x - 1` within `vM` (exact up to `x = 2`). -/
-theorem acoshM_t (m : Mode) {x : Binary64} (hx : Fin64 x) (hx1 : 1 < val x)
+private theorem acoshM_t (m : Mode) {x : Binary64} (hx : Fin64 x) (hx1 : 1 < val x)
     (hx2 : val x < 2 ^ 128) :
     Fin64 (ExecFloat.Binary.sub x (f64w wOne) m) ∧
       |val (ExecFloat.Binary.sub x (f64w wOne) m) - (val x - 1)| ≤ 1 * vM * (val x - 1) := by
@@ -39,7 +39,7 @@ theorem acoshM_t (m : Mode) {x : Binary64} (hx : Fin64 x) (hx1 : 1 < val x)
     linarith only [this]
 
 /-- `m = t·(t + 2)` within `4.03·vM`. -/
-theorem acoshM_m (m : Mode) {t : Binary64} {T : ℝ} (ft : Fin64 t) (ht : |val t - T| ≤ 1 * vM * T)
+private theorem acoshM_m (m : Mode) {t : Binary64} {T : ℝ} (ft : Fin64 t) (ht : |val t - T| ≤ 1 * vM * T)
     (hT0 : 1 / 2 ^ 52 ≤ T) (hT1 : T < 2 ^ 128) :
     Fin64 (ExecFloat.Binary.mul t (ExecFloat.Binary.add t (f64w wTwo) m) m) ∧
       |val (ExecFloat.Binary.mul t (ExecFloat.Binary.add t (f64w wTwo) m) m) - T * (T + 2)| ≤

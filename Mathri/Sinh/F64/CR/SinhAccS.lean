@@ -119,7 +119,7 @@ theorem shCRc_err (k : ℕ) : |(shCRc k : ℝ) - 2 ^ 190 / ((2 * k + 3).factoria
   rw [abs_le]
   constructor <;> linarith only [l1, l2]
 
-theorem shCRHor_cons2 (u c c' : ℕ) (cs : List ℕ) :
+private theorem shCRHor_cons2 (u c c' : ℕ) (cs : List ℕ) :
     shCRHor u (c :: c' :: cs) = c + u * shCRHor u (c' :: cs) / aF := rfl
 
 /-- **Horner's scheme**, for `U ≤ F/256`: within `2` of `F·P(U/F)`, and at most `F/5`. -/

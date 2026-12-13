@@ -158,18 +158,18 @@ end
 
 /-! ## Runs -/
 
-theorem nfDkCall_eval (pool : Nat → Binary32) {Γ : List Ty} (a p : Exp Γ .f64) (ρ : Env Γ)
+private theorem nfDkCall_eval (pool : Nat → Binary32) {Γ : List Ty} (a p : Exp Γ .f64) (ρ : Env Γ)
     (hp : p.evalP pool ρ = a.evalP pool ρ * a.evalP pool ρ) :
     (nfDkCall a p).evalP pool ρ = dkE (a.evalP pool ρ) := by
   simp only [nfDkCall, nfDkIR, Exp.evalP, Env.pushT, hp]
   rfl
 
-theorem nfThPolyIR_eval (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64) (ρ : Env Γ) :
+private theorem nfThPolyIR_eval (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64) (ρ : Env Γ) :
     (nfThPolyIR (Γ := Γ)).evalP pool (.cons a ρ) = nfThPolyF a := by
   simp only [nfThPolyIR, nfThH3IR, Exp.evalP, Env.get]
   rfl
 
-theorem nfChMidIR_eval (En : E64enWords) (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64)
+private theorem nfChMidIR_eval (En : E64enWords) (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64)
     (ρ : Env Γ) : (nfChMidIR En).evalP pool (.cons a ρ) = chMidK (efnKer64 En) a := by
   have hk := efnKer64IR_Eval En
   unfold Ker64IR.Eval at hk
@@ -177,21 +177,21 @@ theorem nfChMidIR_eval (En : E64enWords) (pool : Nat → Binary32) {Γ : List Ty
     decide_eq_true_eq]
   rfl
 
-theorem nfChBigIR_eval (En : E64enWords) (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64)
+private theorem nfChBigIR_eval (En : E64enWords) (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64)
     (ρ : Env Γ) : (nfChBigIR En).evalP pool (.cons a ρ) = chBigK (efnKer64 En) dkE a := by
   have hk := efnKer64IR_Eval En
   unfold Ker64IR.Eval at hk
   simp only [nfChBigIR, nfDkCall, nfDkIR, Exp.evalP, hk, Env.pushT, List.reverseAux, Env.get]
   rfl
 
-theorem nfShMidIR_eval (En : E64enWords) (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64)
+private theorem nfShMidIR_eval (En : E64enWords) (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64)
     (ρ : Env Γ) : (nfShMidIR En).evalP pool (.cons a ρ) = shMidK (efnKer64 En) a := by
   have hk := efnKer64IR_Eval En
   unfold Ker64IR.Eval at hk
   simp only [nfShMidIR, scaleIR, Exp.evalP, hk, Env.pushT, List.reverseAux, Env.get]
   rfl
 
-theorem nfThExpIR_eval (En : E64enWords) (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64)
+private theorem nfThExpIR_eval (En : E64enWords) (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64)
     (ρ : Env Γ) : (nfThExpIR En).evalP pool (.cons a ρ) = thExpK (efnKer64 En) nfThDivF a := by
   have hk := efnKer64IR_Eval En
   unfold Ker64IR.Eval at hk

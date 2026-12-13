@@ -31,7 +31,7 @@ open Mathri.Sin Mathri.NoFma Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.
 set_option maxHeartbeats 1000000 in
 /-- **The quotient's error without FMA**, on real numbers: each rounding is within
 `u·|·| + 2^-200`, the split product `p` and its error `pe` as `nf_prod2` gives them. -/
-theorem tqn_real {S C sh sl ch cl q p pe t0 t w m t2 d ql : ℝ}
+private theorem tqn_real {S C sh sl ch cl q p pe t0 t w m t2 d ql : ℝ}
     (hSlo : 1 / 2 ^ 61 ≤ |S|) (hClo : 1 / 2 ^ 61 ≤ |C|) (hC1 : |C| ≤ 1)
     (hs : |sh + sl - S| ≤ 41 / 2 ^ 64 * |S|) (hsl : |sl| ≤ 1 / 2 ^ 10 * |S|)
     (hc : |ch + cl - C| ≤ 41 / 2 ^ 64 * |C|) (hcl : |cl| ≤ 1 / 2 ^ 10 * |C|)

@@ -110,7 +110,7 @@ theorem sh_horner {U X p2 t9 s7 t7 s5 t5 q c3 c5 c7 c9 E : ℝ} (hU : U = 1 / 90
       hz3, h5, hX0, hX1, hE]⟩
 
 /-- The rest: `m ≈ A³`, `n ≈ A³·Q`, `y ≈ A + n`, against the Taylor polynomial of `s`. -/
-theorem sh_outer {U E A p2 m n y q Q s : ℝ} (hU : U = 1 / 9007199254740992)
+private theorem sh_outer {U E A p2 m n y q Q s : ℝ} (hU : U = 1 / 9007199254740992)
     (hA0 : 0 < A) (hA1 : A ≤ 1 / 8) (hE0 : 0 ≤ E) (hE : E ≤ A / 2 ^ 800)
     (ep : |p2 - A * A| ≤ U * |A * A| + E)
     (hQ : Q = 1 / 6 + A * A / 120 + (A * A) ^ 2 / 5040 + (A * A) ^ 3 / 362880)

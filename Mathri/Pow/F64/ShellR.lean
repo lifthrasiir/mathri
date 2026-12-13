@@ -42,7 +42,7 @@ def powrND (x y : Binary64) : Binary64 :=
     else if decide (decide (B % 2 ^ 63 < 0x3ff0000000000000) = yneg) then ExecFloat.Binary.ofNatBits 0x7ff0000000000000
     else ExecFloat.Binary.ofNatBits 0
 
-theorem powrG_eqD (x y : Binary64) : powrG mag x y = powrND mag x y := by
+private theorem powrG_eqD (x y : Binary64) : powrG mag x y = powrND mag x y := by
   have hB : ExecFloat.Binary.toNatBits x % 18446744073709551616 = ExecFloat.Binary.toNatBits x :=
     Nat.mod_eq_of_lt (toNatBits_lt64 x)
   have hC : ExecFloat.Binary.toNatBits y % 18446744073709551616 = ExecFloat.Binary.toNatBits y :=
@@ -56,18 +56,18 @@ theorem powrG_eqD (x y : Binary64) : powrG mag x y = powrND mag x y := by
 
 /-! ## The special values -/
 
-theorem nan_wordD {x : Binary64} (hn : ExecFloat.Binary.isNaN x = true) :
+private theorem nan_wordD {x : Binary64} (hn : ExecFloat.Binary.isNaN x = true) :
     0x7ff0000000000000 < ExecFloat.Binary.toNatBits x % 2 ^ 63 := by
   by_contra hc
   rcases Nat.lt_or_eq_of_le (not_lt.1 hc) with h | h
   · exact nan_not_fin hn (fin_of_magword h)
   · rw [(inf_of_magword h).2] at hn; exact Bool.noConfusion hn
 
-theorem nan_cD : ExecFloat.Binary.isNaN (ExecFloat.Binary.ofNatBits 0x7ff8000000000000 : Binary64) = true := by
+private theorem nan_cD : ExecFloat.Binary.isNaN (ExecFloat.Binary.ofNatBits 0x7ff8000000000000 : Binary64) = true := by
   decide
 
 /-- Every result of `powrND` past the NaN tests on a word without NaN is that of the rest. -/
-theorem powrN_numD {x y : Binary64} (hx : ExecFloat.Binary.isNaN x = false)
+private theorem powrN_numD {x y : Binary64} (hx : ExecFloat.Binary.isNaN x = false)
     (hy : ExecFloat.Binary.isNaN y = false) (hs : ¬ 0x8000000000000000 < ExecFloat.Binary.toNatBits x) :
     powrND mag x y =
       if decide (ExecFloat.Binary.toNatBits x % 2 ^ 63 < 1) then

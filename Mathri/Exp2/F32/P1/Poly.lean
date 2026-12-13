@@ -35,7 +35,7 @@ noncomputable def e2T (N : ℕ) (r : ℝ) : ℝ :=
   ∑ i ∈ range N, (r * Real.log 2) ^ i / (i.factorial : ℝ)
 
 /-- `e2T 10` is within `2^-36` of `2^r` on `|r| ≤ 1/2`. -/
-theorem e2T_near {r : ℝ} (hr : |r| ≤ 1 / 2) : |(2 : ℝ) ^ r - e2T 10 r| ≤ 1 / 2 ^ 36 := by
+private theorem e2T_near {r : ℝ} (hr : |r| ≤ 1 / 2) : |(2 : ℝ) ^ r - e2T 10 r| ≤ 1 / 2 ^ 36 := by
   obtain ⟨-, hL⟩ := Mathri.Real.ln2_mem
   have hL0 : 0 < Real.log 2 := Real.log_pos (by norm_num)
   have hLh : Real.log 2 ≤ 7 / 10 := by

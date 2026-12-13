@@ -99,7 +99,7 @@ theorem mulM_spec (ha : Fin64 a) (hb : Fin64 b) (hr : |val a * val b| ≤ 2 ^ (1
   rw [ExecFloat.Binary.toModel_mul]
   exact Model.mul_finite_roundAt fmt_ieee ha hb (hr.trans big_le_posMax)
 
-theorem fmaM_spec (ha : Fin64 a) (hb : Fin64 b) (hc : Fin64 c)
+private theorem fmaM_spec (ha : Fin64 a) (hb : Fin64 b) (hc : Fin64 c)
     (hr : |val a * val b + val c| ≤ 2 ^ (1023 : ℤ)) :
     Fin64 (ExecFloat.Binary.fma a b c m) ∧
       val (ExecFloat.Binary.fma a b c m) = Model.roundAt fmt (val a * val b + val c) m := by
@@ -236,7 +236,7 @@ theorem extM_spec (m : Mode) {a : Binary32} (ha : F32.Fin32 a) :
   exact (ExecFloat.Binary.toReal_ofModel _).trans (h2.trans (roundAtM_of_onGrid m hg))
 
 /-- binary64 holds every binary32. -/
-theorem b32_extends_b64 : FloatFormat.binary32.Extends FloatFormat.binary64 := by
+private theorem b32_extends_b64 : FloatFormat.binary32.Extends FloatFormat.binary64 := by
   refine ⟨by decide, by decide, ?_⟩
   have h1 := F32.posMax_eq
   have h2 := posMax_eq
@@ -249,7 +249,7 @@ theorem extM_eq (m : Mode) {x : Binary32} (hx : F32.Fin32 x) : extM m x = extF x
   exact congrArg _ (Model.cast_eq_cast_nearest_of_extends b32_extends_b64 fmt_ieee m hx)
 
 /-- `rnd` in any mode is the binary32 rounding in that mode, up to the largest finite binary32. -/
-theorem rndM_spec (m : Mode) {a : Binary64} (ha : Fin64 a)
+private theorem rndM_spec (m : Mode) {a : Binary64} (ha : Fin64 a)
     (hr : |val a| ≤ (Model.posMaxFinite F32.fmt).toReal) :
     F32.Fin32 (rndM m a) ∧ F32.val (rndM m a) = Model.roundAt F32.fmt (val a) m := by
   obtain ⟨h1, h2⟩ := Model.cast_finite_roundAt F32.fmt_ieee m ha hr

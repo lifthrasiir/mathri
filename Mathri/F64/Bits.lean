@@ -216,7 +216,7 @@ theorem fin_iff_word64 (x : Binary64) :
   simp [Model.isFinite, henc, Model.IEEE.isFinite, FloatFormat.expAllOnesNat, h2047]
 
 /-- Two normalized significands times powers of two are equal only with equal exponents. -/
-theorem exp_eq_of_normalized {a b : ℝ} {D E : ℤ} (ha : 4503599627370496 ≤ a) (ha' : a < 9007199254740992)
+private theorem exp_eq_of_normalized {a b : ℝ} {D E : ℤ} (ha : 4503599627370496 ≤ a) (ha' : a < 9007199254740992)
     (hb : 4503599627370496 ≤ b) (hb' : b < 9007199254740992) (h : a * 2 ^ D = b * 2 ^ E) : D = E := by
   have key : ∀ {a b : ℝ} {D E : ℤ}, 4503599627370496 ≤ a → a < 9007199254740992 →
       4503599627370496 ≤ b → b < 9007199254740992 → a * 2 ^ D = b * 2 ^ E → ¬ D < E := by
@@ -290,7 +290,7 @@ theorem toNatBits_mod_normal (t : Binary64) (hfin : ExecFloat.Binary.isFinite t 
   omega
 
 /-- A finite word with a zero exponent field is a subnormal or a zero. -/
-theorem model_toReal_sub (x : Model fmt) (he : x.expField = 0) :
+private theorem model_toReal_sub (x : Model fmt) (he : x.expField = 0) :
     x.toReal = (if x.signBit then -1 else 1) * (x.fracField : ℝ) * (2 : ℝ) ^ (-1074 : ℤ) := by
   have h2047 : fmt.expAllOnesNat = 2047 := by decide
   have hms : FloatFormat.ieeeMinSubnormalExponent fmt = -1074 := by decide

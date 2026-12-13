@@ -59,7 +59,7 @@ def l64BodyP (P : Binary64 → Binary64 → Binary64 → Binary64) (W : L64Words
 def l64Body (W : L64Words) : Binary64 → Binary64 → Binary64 → Binary64 → Binary64 × Binary64 :=
   l64BodyP (fun a b p => ExecFloat.Binary.fma a b (-p)) W
 
-theorem l64Ker_eq (W : L64Words) (x a : Binary64) :
+private theorem l64Ker_eq (W : L64Words) (x a : Binary64) :
     l64Ker W x a = l64Body W
       (ExecFloat.Binary.ofNatBits (((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) -
         (((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) + wAdd) >>> 52 <<< 52)) +
@@ -109,7 +109,7 @@ def L64TP (P : Binary64 → Binary64 → Binary64 → Binary64) : Prop :=
     (val a * val b = 0 ∨ (1 / 2 ^ 60 ≤ |val a| ∧ 1 / 2 ^ 60 ≤ |val b|)) →
     Fin64 (a * b) ∧ Fin64 (P a b (a * b)) ∧ val (P a b (a * b)) = val a * val b - val (a * b)
 
-theorem l64_fmaTP : L64TP (fun a b p => ExecFloat.Binary.fma a b (-p)) :=
+private theorem l64_fmaTP : L64TP (fun a b p => ExecFloat.Binary.fma a b (-p)) :=
   fun fa fb _ _ hab h0 => l64_twoProd fa fb hab h0
 
 /-- Sterbenz near `1`: `v - 1` is exact, and nonzero only from `2^-53` up. -/
@@ -205,7 +205,7 @@ theorem l64_f2s {s t : Binary64} (fs : Fin64 s) (ft : Fin64 t)
 
 /-! ## Horner's scheme -/
 
-theorem l64_hstep_real {w c a A m s : ℝ} (hw : |w| ≤ 1 / 255) (hc : |c| ≤ 1 / 2)
+private theorem l64_hstep_real {w c a A m s : ℝ} (hw : |w| ≤ 1 / 255) (hc : |c| ≤ 1 / 2)
     (hA : |A| ≤ 51 / 100) (ha : |a - A| ≤ 1 / 2 ^ 53) (em : RE m (w * a)) (es : RE s (c + m)) :
     |s - (c + w * A)| ≤ 1 / 2 ^ 53 ∧ |c + w * A| ≤ 51 / 100 := by
   have hab : |a| ≤ 52 / 100 := by have := abs_le_of_sub ha; linarith only [hA, this]
@@ -224,7 +224,7 @@ theorem l64_hstep_real {w c a A m s : ℝ} (hw : |w| ≤ 1 / 255) (hc : |c| ≤ 
     linarith
   · have := fk_abs_add hc hwA'; linarith only [this]
 
-theorem l64_hstep {w c a : Binary64} {A : ℝ} (fw : Fin64 w) (fc : Fin64 c) (fa : Fin64 a)
+private theorem l64_hstep {w c a : Binary64} {A : ℝ} (fw : Fin64 w) (fc : Fin64 c) (fa : Fin64 a)
     (hw : |val w| ≤ 1 / 255) (hc : |val c| ≤ 1 / 2) (hA : |A| ≤ 51 / 100)
     (ha : |val a - A| ≤ 1 / 2 ^ 53) :
     Fin64 (c + w * a) ∧ |val (c + w * a) - (val c + val w * A)| ≤ 1 / 2 ^ 53 ∧
@@ -235,7 +235,7 @@ theorem l64_hstep {w c a : Binary64} {A : ℝ} (fw : Fin64 w) (fc : Fin64 c) (fa
   exact ⟨g2, l64_hstep_real hw hc hA ha (weaken_η e1) (weaken_η e2)⟩
 
 /-- **Horner's scheme** of `q`, within `2^-53` of the exact one at `wh`. -/
-theorem l64_horner {w c3 c4 c5 c6 c7 c8 c9 : Binary64} (fw : Fin64 w) (hw : |val w| ≤ 1 / 255)
+private theorem l64_horner {w c3 c4 c5 c6 c7 c8 c9 : Binary64} (fw : Fin64 w) (hw : |val w| ≤ 1 / 255)
     (f3 : Fin64 c3) (f4 : Fin64 c4) (f5 : Fin64 c5) (f6 : Fin64 c6) (f7 : Fin64 c7)
     (f8 : Fin64 c8) (f9 : Fin64 c9) (b3 : |val c3| ≤ 1 / 2) (b4 : |val c4| ≤ 1 / 2)
     (b5 : |val c5| ≤ 1 / 2) (b6 : |val c6| ≤ 1 / 2) (b7 : |val c7| ≤ 1 / 2) (b8 : |val c8| ≤ 1 / 2)
@@ -255,11 +255,11 @@ theorem l64_horner {w c3 c4 c5 c6 c7 c8 c9 : Binary64} (fw : Fin64 w) (hw : |val
 
 /-! ## The body -/
 
-theorem re_add {a b : Binary64} (h : Fin64 (a + b)) :
+private theorem re_add {a b : Binary64} (h : Fin64 (a + b)) :
     |val (a + b) - (val a + val b)| ≤ 1 / 9007199254740992 * |val a + val b| + 1 / 2 ^ 200 :=
   weaken_η (by rw [add_val h]; exact roundAt_err _)
 
-theorem re_mul {a b : Binary64} (h : Fin64 (a * b)) :
+private theorem re_mul {a b : Binary64} (h : Fin64 (a * b)) :
     |val (a * b) - val a * val b| ≤ 1 / 9007199254740992 * |val a * val b| + 1 / 2 ^ 200 :=
   weaken_η (by rw [mul_val h]; exact roundAt_err _)
 
@@ -268,10 +268,10 @@ theorem re_of {x X : ℝ} (h : x = Model.roundAt fmt X) :
   weaken_η (by rw [h]; exact roundAt_err _)
 
 /-- A rounding of an exact grid value. -/
-theorem rn_add_exact {a b : Binary64} (h : Fin64 (a + b)) {c : ℝ} (hc : val a + val b = c)
+private theorem rn_add_exact {a b : Binary64} (h : Fin64 (a + b)) {c : ℝ} (hc : val a + val b = c)
     (hg : OnGrid c) : val (a + b) = c := by rw [add_val h, hc, roundAt_of_onGrid hg]
 
-theorem rn_mul_exact {a b : Binary64} (h : Fin64 (a * b)) {c : ℝ} (hc : val a * val b = c)
+private theorem rn_mul_exact {a b : Binary64} (h : Fin64 (a * b)) {c : ℝ} (hc : val a * val b = c)
     (hg : OnGrid c) : val (a * b) = c := by rw [mul_val h, hc, roundAt_of_onGrid hg]
 
 theorem cast_abs_le' {q c : ℚ} (h : |q| ≤ c) : |(q : ℝ)| ≤ c := by
@@ -279,7 +279,7 @@ theorem cast_abs_le' {q c : ℚ} (h : |q| ≤ c) : |(q : ℝ)| ≤ c := by
 
 set_option maxRecDepth 8000 in
 /-- The low part `lo` of `P1`, on named steps. -/
-theorem l64Lo {wh zl q p1e ul c1l c2l c2h zz g m1 b a1 a2 a3 a4 a5 a6 lo : Binary64}
+private theorem l64Lo {wh zl q p1e ul c1l c2l c2h zz g m1 b a1 a2 a3 a4 a5 a6 lo : Binary64}
     (fwh : Fin64 wh) (fzl : Fin64 zl) (fq : Fin64 q) (fp1e : Fin64 p1e) (ful : Fin64 ul)
     (f1l : Fin64 c1l) (f2l : Fin64 c2l) (f2h : Fin64 c2h) (hwp1 : |val wh| ≤ 1)
     (hzl : |val zl| ≤ 1 / 2 ^ 52) (hqb : |val q| ≤ 1) (hp1eb : |val p1e| ≤ 1) (hulb : |val ul| ≤ 1)
@@ -341,7 +341,7 @@ theorem l64Lo {wh zl q p1e ul c1l c2l c2h zz g m1 b a1 a2 a3 a4 a5 a6 lo : Binar
 
 set_option maxRecDepth 8000 in
 /-- The low part `tl` of `w·P1`, on named steps. -/
-theorem l64Tl {wh zl lo p1h t1 g2 m2 m3 s3 tl : Binary64} (fwh : Fin64 wh) (fzl : Fin64 zl)
+private theorem l64Tl {wh zl lo p1h t1 g2 m2 m3 s3 tl : Binary64} (fwh : Fin64 wh) (fzl : Fin64 zl)
     (flo : Fin64 lo) (fp1h : Fin64 p1h) (ft1 : Fin64 t1) (hwp1 : |val wh| ≤ 1)
     (hzl : |val zl| ≤ 1 / 2 ^ 52) (alo : |val lo| ≤ 2 ^ 20) (hp1b : |val p1h| ≤ 1447 / 1000)
     (ht1b : |val t1| ≤ 1) (dg2 : wh + zl = g2) (dm2 : g2 * lo = m2) (dm3 : zl * p1h = m3)
@@ -371,7 +371,7 @@ theorem l64Tl {wh zl lo p1h t1 g2 m2 m3 s3 tl : Binary64} (fwh : Fin64 wh) (fzl 
 set_option maxHeartbeats 1000000 in
 set_option maxRecDepth 8000 in
 /-- The body of the kernel on named steps. -/
-theorem l64Core {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+private theorem l64Core {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
     {P : Binary64 → Binary64 → Binary64 → Binary64} (hP : L64TP P)
     {z r s0 ll zr zl wh uu ul p1h p1e q zz g m1 b a1 a2 a3 a4 a5 a6 lo th t1 g2 m2 m3 s3 tl h e f
@@ -659,7 +659,7 @@ theorem l64Core {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
   · linarith only [E2]
 
 /-- **The body of the kernel**, on real numbers. -/
-theorem l64Body_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+private theorem l64Body_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
     {P : Binary64 → Binary64 → Binary64 → Binary64} (hP : L64TP P)
     {z r s0 ll : Binary64} (fz : Fin64 z) (fr : Fin64 r) (fs0 : Fin64 s0) (fll : Fin64 ll)

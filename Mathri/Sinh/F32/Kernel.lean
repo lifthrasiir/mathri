@@ -43,13 +43,13 @@ theorem abs_le_thr {x : Binary32} (hx : F32.Fin32 x)
     unfold F32.wordAbs32; norm_num
   rwa [hw] at this
 
-theorem log2_gt : 6879 / 10000 < Real.log 2 := by
+private theorem log2_gt : 6879 / 10000 < Real.log 2 := by
   obtain ⟨l1, -⟩ := Mathri.Real.ln2_mem
   have : (6879 / 10000 : ℝ) < Mathri.Real.ln2Lo := by unfold Mathri.Real.ln2Lo; norm_num
   linarith
 
 /-- `E⁺` and `E⁻`, within `13·2^-55` of `e^a` and `e^-a`. -/
-theorem shE_spec {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il : ℚ}
+private theorem shE_spec {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il : ℚ}
     (hI : EfInst S.E c1 c2 c3 c4 c5 n il) {x : Binary32} (hx : F32.Fin32 x)
     (hr : |F32.val x| ≤ 11719932 / 131072) :
     (Fin64 (shEP S (wordOf x &&& 0x7fffffff#32)) ∧
@@ -104,7 +104,7 @@ theorem half_spec : Fin64 (f64w wHalf) ∧ val (f64w wHalf) = 1 / 2 := by
   push_cast at this; exact this
 
 /-- `s·0.5` is exact for `2^-100 ≤ |s| ≤ 2^200`. -/
-theorem half_exact {s : Binary64} (hs : Fin64 s) (h1 : 1 / 2 ^ 100 ≤ |val s|)
+private theorem half_exact {s : Binary64} (hs : Fin64 s) (h1 : 1 / 2 ^ 100 ≤ |val s|)
     (h2 : |val s| ≤ 2 ^ 200) : Fin64 (s * f64w wHalf) ∧ val (s * f64w wHalf) = val s / 2 := by
   obtain ⟨hf, hv⟩ := half_spec
   have hm : Fin64 (s * f64w wHalf) := mul_fin hs hf (by
@@ -123,7 +123,7 @@ theorem half_exact {s : Binary64} (hs : Fin64 s) (h1 : 1 / 2 ^ 100 ≤ |val s|)
 theorem η_tiny : η ≤ 1 / 2 ^ 200 := Mathri.F64.η_le
 
 /-- `cosh`: `(E⁺ + E⁻)/2` with one rounding. -/
-theorem cosh_err {P N s A B E : ℝ} (hE : E ≤ 1 / 2 ^ 200) (hA : 1 ≤ A)
+private theorem cosh_err {P N s A B E : ℝ} (hE : E ≤ 1 / 2 ^ 200) (hA : 1 ≤ A)
     (hB : 0 < B) (eP : |P - A| ≤ 13 / 2 ^ 55 * A) (eN : |N - B| ≤ 13 / 2 ^ 55 * B)
     (es : |s - (P + N)| ≤ 1 / 9007199254740992 * |P + N| + E) :
     |s / 2 - (A + B) / 2| ≤ 5 / 2 ^ 53 * ((A + B) / 2) ∧ s ≤ (1 + 5 / 2 ^ 53) * (A + B) ∧
@@ -139,7 +139,7 @@ theorem cosh_err {P N s A B E : ℝ} (hE : E ≤ 1 / 2 ^ 200) (hA : 1 ≤ A)
   · linarith only [p1, p2, n1, n2, s1, s2, hE, hA, hB]
 
 /-- `sinh`: `(E⁺ - E⁻)/2` with one rounding, where `E⁺ + E⁻ ≤ 8.2·(E⁺ - E⁻)`. -/
-theorem sinh_err {P N s A B E : ℝ} (hE : E ≤ 1 / 2 ^ 200) (hAB : 1 / 4 ≤ A - B)
+private theorem sinh_err {P N s A B E : ℝ} (hE : E ≤ 1 / 2 ^ 200) (hAB : 1 / 4 ≤ A - B)
     (hc : A + B ≤ 41 / 5 * (A - B)) (eP : |P - A| ≤ 13 / 2 ^ 55 * A)
     (eN : |N - B| ≤ 13 / 2 ^ 55 * B) (es : |s - (P - N)| ≤ 1 / 9007199254740992 * |P - N| + E) :
     |s / 2 - (A - B) / 2| ≤ 28 / 2 ^ 53 * ((A - B) / 2) ∧
@@ -194,7 +194,7 @@ theorem coshKer_spec {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il : ℚ}
   · rw [vh]; linarith only [e2, hAhi, hB1]
 
 /-- **`sinh`'s kernel from `1/8` up**, below the overflow threshold. -/
-theorem sinhBig_spec {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il : ℚ}
+private theorem sinhBig_spec {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il : ℚ}
     (hI : EfInst S.E c1 c2 c3 c4 c5 n il) {x : Binary32} (hx : F32.Fin32 x)
     (hr : |F32.val x| ≤ 11719932 / 131072) (h8 : 1 / 8 ≤ |F32.val x|) :
     Fin64 ((shEP S (wordOf x &&& 0x7fffffff#32) - shEN S (wordOf x &&& 0x7fffffff#32)) *
@@ -298,7 +298,7 @@ theorem exp_ten_le : Real.exp 10 ≤ 2 ^ 15 := by
     _ ≤ 2 ^ 15 := by norm_num
 
 /-- `tanh` as `S / C` with one rounding. -/
-theorem tanh_err {S C T sh ch th E : ℝ} (hsh : 0 < sh) (hch : 1 ≤ ch) (hth : th = sh / ch)
+private theorem tanh_err {S C T sh ch th E : ℝ} (hsh : 0 < sh) (hch : 1 ≤ ch) (hth : th = sh / ch)
     (eS : |S - sh| ≤ 28 / 2 ^ 53 * sh) (eC : |C - ch| ≤ 5 / 2 ^ 53 * ch)
     (eT : |T - S / C| ≤ 1 / 9007199254740992 * |S / C| + E) (hE : E ≤ th / 2 ^ 700) :
     |T - th| ≤ 36 / 2 ^ 53 * th ∧ 0 < C ∧ |S / C| ≤ 2 * th := by

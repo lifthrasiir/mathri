@@ -26,13 +26,13 @@ def GoodT (v : ℝ) : Prop :=
 
 /-- The constants of a region enclose `e^(2h·2^i)`, `e^(2h·2^L)` and `e^(2·z0)`, with
 `z0 = 2^(k-13)` and `h = 2^(k-36)`. -/
-theorem constEncT {R : RegionT} {k : ℕ} (h : TanhCert.TanhOK R k) :
+private theorem constEncT {R : RegionT} {k : ℕ} (h : TanhCert.TanhOK R k) :
     ConstEncT 96 R.cs R.e0 R.r (2 ^ k / 2 ^ 13) (2 ^ k / 2 ^ 36) := by
   have := constEncT_of h.cs h.r h.e0
   rwa [arg_eq k 36 (by norm_num), show (2 : ℝ) ^ k / 2 ^ (48 - 36) / 2 = 2 ^ k / 2 ^ 13 by
     norm_num; ring] at this
 
-theorem tanh_val (k J : ℕ) :
+private theorem tanh_val (k J : ℕ) :
     ((2 ^ 23 + J : ℕ) : ℝ) * 2 ^ k / 2 ^ 36 = 2 ^ k / 2 ^ 13 + J * (2 ^ k / 2 ^ 36) := by
   push_cast; ring
 
@@ -62,7 +62,7 @@ theorem round_tanh_region {R : RegionT} {k : ℕ} (h : TanhCert.TanhOK R k) {J d
 /-! ## Small inputs -/
 
 /-- `v - 0.6·v³ ≤ tanh v ≤ v` for `0 ≤ v ≤ 2^-13`, strictly below `v` for `0 < v`. -/
-theorem tanh_small {v : ℝ} (h0 : 0 ≤ v) (h1 : v ≤ 1 / 2 ^ 13) :
+private theorem tanh_small {v : ℝ} (h0 : 0 ≤ v) (h1 : v ≤ 1 / 2 ^ 13) :
     v - v ^ 3 * (6 / 10) ≤ Real.tanh v ∧ (0 < v → Real.tanh v < v) := by
   obtain ⟨hs, hc⟩ := hyp_taylor (v := v) (by rw [abs_of_nonneg h0]; linarith only [h1])
   rw [abs_of_nonneg h0] at hs hc

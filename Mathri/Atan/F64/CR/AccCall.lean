@@ -33,13 +33,13 @@ def asinAccF (D : ArcAccData) (w : BitVec 64) : Binary64 := (asinAccIR D [.u64])
 /-- What `acosAccCall` computes. -/
 def acosAccF (D : ArcAccData) (w : BitVec 64) : Binary64 := (acosAccIR D [.u64]).evalP a64Pool (.cons w .nil)
 
-theorem atanAccCall_ir (D : ArcAccData) : ArcAccIR (atanAccCall D) (atanAccF D) :=
+private theorem atanAccCall_ir (D : ArcAccData) : ArcAccIR (atanAccCall D) (atanAccF D) :=
   arc_call_ir _ _ _
 
-theorem asinAccCall_ir (D : ArcAccData) : ArcAccIR (asinAccCall D) (asinAccF D) :=
+private theorem asinAccCall_ir (D : ArcAccData) : ArcAccIR (asinAccCall D) (asinAccF D) :=
   arc_call_ir _ _ _
 
-theorem acosAccCall_ir (D : ArcAccData) : ArcAccIR (acosAccCall D) (acosAccF D) :=
+private theorem acosAccCall_ir (D : ArcAccData) : ArcAccIR (acosAccCall D) (acosAccF D) :=
   arc_call_ir _ _ _
 
 theorem atanAccF_spec {D : ArcAccData} (hI : ArcAccInst D) (hL : ArcLinOK D = true) (x : Binary64)

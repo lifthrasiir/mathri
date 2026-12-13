@@ -52,7 +52,7 @@ def c64CosCRFnG (name : String) (fast : Exp [.u64, .u64, .f64] .f64)
     (acc : Exp [.u64, .f64, .u64, .u64, .f64] .f64) : Fn1D :=
   ⟨name, c64CosCRIRG fast acc⟩
 
-theorem c64CosCRFnG_run {fast : Exp [.u64, .u64, .f64] .f64} {F : Binary64 → Binary64}
+private theorem c64CosCRFnG_run {fast : Exp [.u64, .u64, .f64] .f64} {F : Binary64 → Binary64}
     (hf : CosFastIR fast F) (name : String) (acc : Exp [.u64, .f64, .u64, .u64, .f64] .f64)
     (x : Binary64) :
     (c64CosCRFnG name fast acc).run x =
@@ -129,7 +129,7 @@ theorem c64CosCRFnG_spec {fast : Exp [.u64, .u64, .f64] .f64} {F : Binary64 → 
 /-! ## The fast path with FMA -/
 
 /-- **A correctly rounded `sin` kernel at `K + 64` is a correctly rounded `cos` kernel.** -/
-theorem cosKerCR {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hk : C64KerOK ker)
+private theorem cosKerCR {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hk : C64KerOK ker)
     {i : BitVec 32} {K : ℤ} {rh rl : Binary64} {x : ℝ}
     (hi : (i.toNat : ℤ) % 256 = K % 256) (frh : Fin64 rh) (frl : Fin64 rl) (hh : |val rh| ≤ 1 / 80)
     (hl : |val rl| ≤ 1 / 2 ^ 51 * |val rh| + 1 / 2 ^ 76) (hrh0 : val rh = 0 ∨ 1 / 2 ^ 200 ≤ |val rh|)
@@ -154,7 +154,7 @@ def c64CosFast (cw : Binary64 → Binary64 × Binary64 × Binary64)
 
 set_option maxRecDepth 10000 in
 /-- **The fast path is correctly rounded or not finite.** -/
-theorem c64CosFast_ok {cw : Binary64 → Binary64 × Binary64 × Binary64}
+private theorem c64CosFast_ok {cw : Binary64 → Binary64 × Binary64 × Binary64}
     {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hcw : C64CWOK cw) (hk : C64KerOK ker) :
     CosFastOK (c64CosFast cw ker) := by
   intro x hx hlo
@@ -188,7 +188,7 @@ def c64CosFastIR (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f
     Exp [.u64, .u64, .f64] .f64 :=
   .ite (.ult (v# 0) (.word (0x41d0000000000000#64))) (d1CWIR kerIR) (d1PHIR kerIR)
 
-theorem c64CosFastIR_eval {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
+private theorem c64CosFastIR_eval {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
     {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hk : D1KerIR kerIR (fun i => ker (i + 64#32))) :
     CosFastIR (c64CosFastIR kerIR) (c64CosFast d1CWF ker) := by
   intro x
@@ -219,11 +219,11 @@ theorem c64CosCRFn_spec (name : String) : CosSpec64CR (c64CosCRFn name).run :=
 /-- No fast path: a NaN, so that every input goes to the accurate path. -/
 def noFastIR : Exp [.u64, .u64, .f64] .f64 := .ofBits64 (.word (0x7ff8000000000000#64))
 
-theorem noFastIR_eval :
+private theorem noFastIR_eval :
     CosFastIR noFastIR (fun _ => ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat) :=
   fun _ => rfl
 
-theorem noFast_ok : CosFastOK (fun _ => ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat) :=
+private theorem noFast_ok : CosFastOK (fun _ => ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat) :=
   fun _ _ => Or.inl (show ¬ Fin64 (ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat : Binary64)
     by decide)
 

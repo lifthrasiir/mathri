@@ -46,13 +46,13 @@ theorem mant_of {r : ℝ} (hg : OnGrid r) {E : ℤ} (h1 : (2 : ℝ) ^ E ≤ r) (
   have : ((n.toNat : ℤ) : ℝ) = n := by rw [Int.toNat_of_nonneg (by omega)]
   rw [← this]; rfl
 
-theorem sin_ge (r : ℝ) (h0 : 0 ≤ r) (h2 : r ≤ 1 / 2) : 2 * r ≤ sin (π * r) := by
+private theorem sin_ge (r : ℝ) (h0 : 0 ≤ r) (h2 : r ≤ 1 / 2) : 2 * r ≤ sin (π * r) := by
   have := mul_le_sin (x := π * r) (by positivity) (by nlinarith only [h2, pi_pos])
   have e : 2 / π * (π * r) = 2 * r := by field_simp
   linarith only [this, e]
 
 /-- `b ≤ K·2^-60·V` and `b ≤ V/2^30`, for `V ≥ 2^-60` and `K ≥ 1601`. -/
-theorem b_le {V : ℝ} (hV : 1 / 2 ^ 60 ≤ V) {K : ℕ} (hK : 1601 ≤ K) :
+private theorem b_le {V : ℝ} (hV : 1 / 2 ^ 60 ≤ V) {K : ℕ} (hK : 1601 ≤ K) :
     25 / 2 ^ 54 * |V| + 1 / 2 ^ 190 ≤ K / 2 ^ 60 * V ∧
       25 / 2 ^ 54 * |V| + 1 / 2 ^ 190 ≤ V / 2 ^ 30 := by
   have hV0 : 0 ≤ V := le_trans (by positivity) hV
@@ -64,7 +64,7 @@ theorem b_le {V : ℝ} (hV : 1 / 2 ^ 60 ≤ V) {K : ℕ} (hK : 1601 ≤ K) :
   · nlinarith only [hV]
 
 /-- **`sin(πr)`, `2^-26 ≤ r < 1/2`**, through a lane of `S k`. -/
-theorem goodSin_lane {r : ℝ} (hg : OnGrid r) (h1 : 1 / 2 ^ 26 ≤ r) (h2 : r < 1 / 2)
+private theorem goodSin_lane {r : ℝ} (hg : OnGrid r) (h1 : 1 / 2 ^ 26 ≤ r) (h2 : r < 1 / 2)
     (hnh : ∀ p ∈ PiCells.sinHardR, r ≠ p.1 / 2 ^ p.2) : GoodP .sin r := by
   have hr : 0 < r := lt_of_lt_of_le (by positivity) h1
   obtain ⟨E, hE1, hE2⟩ := exists_mem_Ico_zpow hr (by norm_num : (1 : ℝ) < 2)

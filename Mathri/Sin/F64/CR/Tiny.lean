@@ -30,7 +30,7 @@ theorem grid_eq_of_close64 {a b : ℝ} (ha : OnGrid a) (hb : OnGrid b) (E : ℤ)
   rw [this]
 
 /-- `|sin x - x| < |x|³/4` for `0 < |x| ≤ 1`. -/
-theorem sin_sub_self_lt {x : ℝ} (hx0 : x ≠ 0) (hx : |x| ≤ 1) : |Real.sin x - x| < |x| ^ 3 / 4 := by
+private theorem sin_sub_self_lt {x : ℝ} (hx0 : x ≠ 0) (hx : |x| ≤ 1) : |Real.sin x - x| < |x| ^ 3 / 4 := by
   have pos : ∀ y : ℝ, 0 < y → y ≤ 1 → |Real.sin y - y| < y ^ 3 / 4 := fun y hy hy1 => by
     have h1 := Real.sin_le hy.le
     have h2 := Real.sin_gt_sub_cube hy

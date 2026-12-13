@@ -20,7 +20,7 @@ namespace Mathri.Atan.F32.CR
 open _root_.Real Mathri.F32 Mathri.TMD FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 /-- The hard cases, each checked directly. -/
-theorem hard_word_acos (x : Binary32) {y : ℕ}
+private theorem hard_word_acos (x : Binary32) {y : ℕ}
     (hl : acosfHard.lookup (ExecFloat.Binary.toNatBits x) = some y) :
     Model.roundAt fmt (arccos (val x)) = val (ExecFloat.Binary.ofNatBits y : Binary32) := by
   have hm := List.all_eq_true.1 AcosCells.acosHard_cover _ (lookup_mem hl)
@@ -32,7 +32,7 @@ theorem hard_word_acos (x : Binary32) {y : ℕ}
   exact hard_ccell (List.all_eq_true.1 AcosCells.acosHard_ok c hc) (by rw [hcw]; exact hl)
 
 /-- `2^-12 ≤ arccos z ≤ π - 2^-12` for `|z| ≤ 1 - 2^-24`. -/
-theorem arccos_bounds {z : ℝ} (h1 : z ≤ 1 - 1 / 2 ^ 24) (h2 : -z ≤ 1 - 1 / 2 ^ 24) :
+private theorem arccos_bounds {z : ℝ} (h1 : z ≤ 1 - 1 / 2 ^ 24) (h2 : -z ≤ 1 - 1 / 2 ^ 24) :
     1 / 2 ^ 12 ≤ arccos z ∧ arccos z ≤ π - 1 / 2 ^ 12 := by
   have a1 := arcsin_le_top h1
   have a2 := arcsin_le_top h2
@@ -41,13 +41,13 @@ theorem arccos_bounds {z : ℝ} (h1 : z ≤ 1 - 1 / 2 ^ 24) (h2 : -z ≤ 1 - 1 /
   constructor <;> linarith only [a1, a2]
 
 /-- `y ≤ arcsin y` for `0 ≤ y ≤ 1`. -/
-theorem le_arcsin {y : ℝ} (h0 : 0 ≤ y) (h1 : y ≤ 1) : y ≤ arcsin y := by
+private theorem le_arcsin {y : ℝ} (h0 : 0 ≤ y) (h1 : y ≤ 1) : y ≤ arcsin y := by
   have := sin_le (arcsin_nonneg.2 h0)
   rwa [sin_arcsin (by linarith only [h0]) h1] at this
 
 set_option maxRecDepth 4000 in
 /-- Every input of `acos` outside the hard cases. -/
-theorem acos_good (x : Binary32) (hx : Fin32 x)
+private theorem acos_good (x : Binary32) (hx : Fin32 x)
     (hdom : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x3f800001)
     (hl : acosfHard.lookup (ExecFloat.Binary.toNatBits x) = none) : GoodC (val x) := by
   set w := ExecFloat.Binary.toNatBits x with hw

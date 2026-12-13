@@ -93,7 +93,7 @@ theorem e64_ziv {h l E : Binary64} {y δ : ℝ} (fh : Fin64 h) (fl : Fin64 l) (f
   exact le_antisymm m1 m2
 
 set_option maxRecDepth 10000 in
-theorem wE63_spec : Fin64 (d64 wE63) ∧ val (d64 wE63) = 1 / 2 ^ 63 := by
+private theorem wE63_spec : Fin64 (d64 wE63) ∧ val (d64 wE63) = 1 / 2 ^ 63 := by
   have := of_decodes (w := wE63) (q := 1 / 2 ^ 63) (by decide +kernel)
   exact ⟨this.1, by rw [this.2]; norm_num⟩
 

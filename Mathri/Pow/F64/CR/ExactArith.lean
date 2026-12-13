@@ -52,7 +52,7 @@ theorem pxStripW_spec : ∀ (ss : List ℕ) (m e : BitVec 64), (∀ s ∈ ss, s 
       exact ⟨a, by omega, c⟩
 
 /-- The integer square root's steps add at most the sum of their bits. -/
-theorem pxIsqW_le (r : BitVec 64) : ∀ (bs : List ℕ) (s : BitVec 64),
+private theorem pxIsqW_le (r : BitVec 64) : ∀ (bs : List ℕ) (s : BitVec 64),
     s.toNat + (bs.map (2 ^ ·)).sum < 2 ^ 64 →
     (pxIsqW r bs s).toNat ≤ s.toNat + (bs.map (2 ^ ·)).sum
   | [], s, _ => by simp [pxIsqW]
@@ -71,13 +71,13 @@ theorem pxIsqW_le (r : BitVec 64) : ∀ (bs : List ℕ) (s : BitVec 64),
     · have := pxIsqW_le r bs (s + BitVec.ofNat 64 c) (by rw [hadd]; omega)
       rw [hadd] at this; omega
 
-theorem pxIsq_lt (r : BitVec 64) : (pxIsq r).toNat < 2 ^ 27 := by
+private theorem pxIsq_lt (r : BitVec 64) : (pxIsq r).toNat < 2 ^ 27 := by
   have hs : (pxBits.map (2 ^ ·)).sum = 2 ^ 27 - 1 := by decide
   have := pxIsqW_le r pxBits 0#64 (by rw [hs]; decide)
   unfold pxIsq; rw [hs] at this; simp at this; omega
 
 /-- A square checked in words, below `2^27`, holds as naturals. -/
-theorem sq_word {r s : BitVec 64} (hs : s.toNat < 2 ^ 27) (h : s * s = r) :
+private theorem sq_word {r s : BitVec 64} (hs : s.toNat < 2 ^ 27) (h : s * s = r) :
     s.toNat * s.toNat = r.toNat := by
   rw [← h, BitVec.toNat_mul, Nat.mod_eq_of_lt]
   calc s.toNat * s.toNat < 2 ^ 27 * 2 ^ 27 := Nat.mul_lt_mul'' hs hs
@@ -85,7 +85,7 @@ theorem sq_word {r s : BitVec 64} (hs : s.toNat < 2 ^ 27) (h : s * s = r) :
 
 set_option maxRecDepth 10000 in
 /-- One checked root step. -/
-theorem pxRoot_spec {kk r : BitVec 64} {i : ℕ} (hi : i < 64)
+private theorem pxRoot_spec {kk r : BitVec 64} {i : ℕ} (hi : i < 64)
     (h : pxRootOK kk i r (pxRoot kk i r) = true) :
     (i < kk.toNat → (pxRoot kk i r).toNat ^ 2 = r.toNat) ∧
       (¬ i < kk.toNat → pxRoot kk i r = r) := by
@@ -139,7 +139,7 @@ theorem pxRT_spec {n : ℕ} (h1 : 1 ≤ n) (h2 : n ≤ 34) :
   interval_cases n <;> decide
 
 /-- **`r^n`**: the steps from `j` on hold `r^min(j, n)`, without wrapping when `r^n < 2^54`. -/
-theorem pxMulW_go {n r : BitVec 64} (hn : r.toNat ^ n.toNat < 2 ^ 54) :
+private theorem pxMulW_go {n r : BitVec 64} (hn : r.toNat ^ n.toNat < 2 ^ 54) :
     ∀ (k j : ℕ) (m : BitVec 64), j + k ≤ 34 → 1 ≤ j → m.toNat = r.toNat ^ min j n.toNat →
       (pxMulW n r (List.range' j k) m).toNat = r.toNat ^ min (j + k) n.toNat
   | 0, j, m, _, _, hm => by simpa [pxMulW] using hm

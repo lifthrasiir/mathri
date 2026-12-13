@@ -69,7 +69,7 @@ theorem tDiv_add (D : ℕ) : ∀ (m n : ℕ) (p : ℕ × ℕ), tDiv D (m + n) p 
 
 /-- **Restoring division**: from `R < 2D`, after `n` steps `R' < 2D` and
 `R' + 2D·Q' = 2^n·(R + 2D·Q)`. -/
-theorem tDiv_spec {D : ℕ} : ∀ (n : ℕ) (p : ℕ × ℕ), p.1 < 2 * D →
+private theorem tDiv_spec {D : ℕ} : ∀ (n : ℕ) (p : ℕ × ℕ), p.1 < 2 * D →
     (tDiv D n p).1 < 2 * D ∧ (tDiv D n p).1 + 2 * D * (tDiv D n p).2 = 2 ^ n * (p.1 + 2 * D * p.2)
   | 0, p, h => by simp [tDiv, h]
   | n + 1, p, h => by
@@ -199,7 +199,7 @@ theorem tanQ_err {Ns Nc : ℕ} (hs1 : 2 ^ 162 ≤ Ns) (hs2 : Ns < 2 ^ 225) (hc1 
 /-! ## The output word -/
 
 /-- Rounding a dyadic: `RN(N·2^k) = roundMantissaToLeadingBitEven N 52 · 2^(log₂N + k - 52)`. -/
-theorem round_dyadic64 (N : ℕ) (k : ℤ) (hk : -800 ≤ k) :
+private theorem round_dyadic64 (N : ℕ) (k : ℤ) (hk : -800 ≤ k) :
     Model.roundAt fmt ((N : ℝ) * (2 : ℝ) ^ k) =
       (Model.roundMantissaToLeadingBitEven N 52 : ℝ) * (2 : ℝ) ^ ((N.log2 : ℤ) + k - 52) := by
   have h := Model.roundAt_dyadic_normal fmt (FloatLib.Numerics.Dyadic.mk false N k) (by

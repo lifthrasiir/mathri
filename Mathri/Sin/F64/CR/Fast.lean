@@ -189,7 +189,7 @@ def wC4 : Nat := 0x3efa01a01a01a01a
 def wE63 : Nat := 0x3c00000000000000
 
 set_option maxRecDepth 10000 in
-theorem c64F_coeffs :
+private theorem c64F_coeffs :
     (Fin64 (ExecFloat.Binary.ofNatBits wS1l : Binary64) ∧
       val (ExecFloat.Binary.ofNatBits wS1l : Binary64) = ((-6004799503160661 / 2 ^ 109 : ℚ) : ℝ)) ∧
     (Fin64 (ExecFloat.Binary.ofNatBits wS4 : Binary64) ∧

@@ -81,7 +81,7 @@ def p1PolyOK (c1 c2 c3 c4 : ℚ) : Bool :=
   decide (1 / 512 * e64D c1 1 1 + (1 / 512) ^ 2 * e64D c2 2 2 + (1 / 512) ^ 3 * e64D c3 3 6 +
     (1 / 512) ^ 4 * e64D c4 4 24 + p1Tb ^ 5 / 120 + p1Tb ^ 6 * (7 / 4320) ≤ 45 / 2 ^ 60)
 
-theorem p1Term {z : ℝ} (hz : |z| ≤ 1 / 512) (c : ℚ) (i k : ℕ) (hk : 0 < k) {L : ℝ}
+private theorem p1Term {z : ℝ} (hz : |z| ≤ 1 / 512) (c : ℚ) (i k : ℕ) (hk : 0 < k) {L : ℝ}
     (hL : L ∈ Set.Icc (Mathri.Real.ln2Lo : ℝ) Mathri.Real.ln2Hi) :
     |z ^ i * ((c : ℝ) - L ^ i / k)| ≤ (1 / 512) ^ i * (e64D c i k : ℝ) := by
   rw [abs_mul, abs_pow]

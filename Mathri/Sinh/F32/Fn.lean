@@ -219,17 +219,17 @@ def coshfIR (S : ShWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
 section
 variable (pool : Nat → Binary32)
 
-theorem shExpIR_eval (E : EfWords) {Γ : List Ty} (x : Binary32) (ρ : Env Γ) :
+private theorem shExpIR_eval (E : EfWords) {Γ : List Ty} (x : Binary32) (ρ : Env Γ) :
     (shExpIR E).evalP pool (.cons x ρ) = efKerF E x := by
   simp only [shExpIR, Exp.evalP, Env.get, e2CoreIR_eval]
   rfl
 
-theorem shPolyIR_eval (S : ShWords) {Γ : List Ty} (a : Binary64) (ρ : Env Γ) :
+private theorem shPolyIR_eval (S : ShWords) {Γ : List Ty} (a : Binary64) (ρ : Env Γ) :
     (shPolyIR S).evalP pool (.cons a ρ) = shPolyF S a := by
   simp only [shPolyIR, Exp.evalP, Env.get]
   rfl
 
-theorem shExpsIR_eval (S : ShWords) {Γ : List Ty} {t : Ty}
+private theorem shExpsIR_eval (S : ShWords) {Γ : List Ty} {t : Ty}
     (body : Exp (.f64 :: .f64 :: .u32 :: Γ) t) (ax : BitVec 32) (ρ : Env Γ) :
     (shExpsIR S body).evalP pool (.cons ax ρ) =
       body.evalP pool (.cons (shEN S ax) (.cons (shEP S ax) (.cons ax ρ))) := by
@@ -254,19 +254,19 @@ theorem tanhKerIR_eval (S : ShWords) {Γ : List Ty} (ax : BitVec 32) (ρ : Env �
 
 end
 
-theorem sinhfIR_eval (S : ShWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
+private theorem sinhfIR_eval (S : ShWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
     (x : Binary32) : (sinhfIR S ex H).eval (.cons x .nil) = sinhfF S ex x := by
   unfold Exp.eval sinhfIR oddIR
   simp only [Exp.evalP, Env.get, atExIR_eval, sinhKerIR_eval, decide_eq_true_eq]
   rfl
 
-theorem tanhfIR_eval (S : ShWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
+private theorem tanhfIR_eval (S : ShWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
     (x : Binary32) : (tanhfIR S ex H).eval (.cons x .nil) = tanhfF S ex x := by
   unfold Exp.eval tanhfIR oddIR
   simp only [Exp.evalP, Env.get, atExIR_eval, tanhKerIR_eval, decide_eq_true_eq]
   rfl
 
-theorem coshfIR_eval (S : ShWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
+private theorem coshfIR_eval (S : ShWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
     (x : Binary32) : (coshfIR S ex H).eval (.cons x .nil) = coshfF S ex x := by
   unfold Exp.eval coshfIR
   simp only [Exp.evalP, Env.get, atExIR_eval, coshKerIR_eval, decide_eq_true_eq]

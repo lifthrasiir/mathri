@@ -98,11 +98,11 @@ def atanhCRIR (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) : 
 
 /-! ## The program computes the model -/
 
-theorem atCRArgIR_eval (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64) (ρ : Env Γ) :
+private theorem atCRArgIR_eval (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64) (ρ : Env Γ) :
     atCRArgIR.evalP pool (.cons a ρ) = ((atCRArg a).1, (atCRArg a).2, ()) := by
   simp only [atCRArgIR, atCRArg, Exp.evalP, Env.get, atanhTIR_eval, Env.pushT, List.reverseAux]
 
-theorem atanhCRIR_eval (W : L64Words) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
+private theorem atanhCRIR_eval (W : L64Words) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
     {accF : BitVec 64 → Binary64} (hacc : AccIR64 acc accF) (x : Binary64) :
     (atanhCRIR W acc).eval (.cons x .nil) = atanhCRF W accF x := by
   unfold AccIR64 at hacc

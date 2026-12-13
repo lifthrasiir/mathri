@@ -26,7 +26,7 @@ set_option exponentiation.threshold 2000
 set_option maxRecDepth 20000
 
 /-- The quotient on reals. -/
-theorem thCR_exp_quot {q e : ℝ} (hq : e - e / 2 ^ 124 ≤ q) (hq2 : q ≤ e) (he0 : 0 ≤ e)
+private theorem thCR_exp_quot {q e : ℝ} (hq : e - e / 2 ^ 124 ≤ q) (hq2 : q ≤ e) (he0 : 0 ≤ e)
     (he : e ≤ 7806 / 10000) :
     |(1 - q) / (1 + q) - (1 - e) / (1 + e)| ≤ (1 - e) / (1 + e) / 2 ^ 120 := by
   have hq0 : 0 ≤ q := by linarith only [hq, he0]

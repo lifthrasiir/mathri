@@ -45,7 +45,7 @@ def nfAsIR (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) : Exp [.f64] .f64 :=
     (.ite (.ult (v# 0) (.word wTiny)) (.flag .underflow (v# 2) (v# 2)) (.let_ (v# 1) (acc _)))
     (v# 2)))
 
-theorem nfAsIR_eval {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64} {accF : BitVec 64 → Binary64}
+private theorem nfAsIR_eval {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64} {accF : BitVec 64 → Binary64}
     (hacc : AccIR64 acc accF) (x : Binary64) :
     (nfAsIR acc).eval (.cons x .nil) = nfAsF accF x := by
   unfold AccIR64 at hacc
@@ -58,7 +58,7 @@ def nfAsFn (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) (name : String) : Fn
   ⟨name, nfAsIR acc⟩
 
 set_option maxRecDepth 8000 in
-theorem nfAsF_ends (acc : BitVec 64 → Binary64) : AsinhEnds64 (nfAsF acc) := by
+private theorem nfAsF_ends (acc : BitVec 64 → Binary64) : AsinhEnds64 (nfAsF acc) := by
   refine ⟨?_, ?_, fun x hx => ?_, fun x hx h0 => ?_⟩
   · unfold nfAsF Mathri.F64.inf64
     rw [sp64_absW, sp64_inf_val]; norm_num
@@ -73,7 +73,7 @@ theorem nfAsF_ends (acc : BitVec 64 → Binary64) : AsinhEnds64 (nfAsF acc) := b
 
 set_option maxRecDepth 8000 in
 /-- **Correctly rounded**, given the accurate path. -/
-theorem nfAsF_spec {acc : BitVec 64 → Binary64} (hA : AsAccSpec acc) :
+private theorem nfAsF_spec {acc : BitVec 64 → Binary64} (hA : AsAccSpec acc) :
     AsinhSpec64CR (nfAsF acc) := by
   refine ⟨fun x hx => ?_, nfAsF_ends acc⟩
   have hfl := sp64_fin_lt hx
@@ -120,7 +120,7 @@ def nfAcIR (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) : Exp [.f64] .f64 :=
     (.ite (.ult (v# 0) (.word 0x7ff0000000000001#64)) (v# 1)
       (.flag .invalid (v# 1) (.ofBits64 (.word 0x7ff8000000000000#64)))))
 
-theorem nfAcIR_eval {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64} {accF : BitVec 64 → Binary64}
+private theorem nfAcIR_eval {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64} {accF : BitVec 64 → Binary64}
     (hacc : AccIR64 acc accF) (x : Binary64) :
     (nfAcIR acc).eval (.cons x .nil) = nfAcF accF x := by
   unfold AccIR64 at hacc
@@ -133,7 +133,7 @@ def nfAcFn (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) (name : String) : Fn
   ⟨name, nfAcIR acc⟩
 
 set_option maxRecDepth 8000 in
-theorem nfAcF_ends (acc : BitVec 64 → Binary64) : AcoshEnds64 (nfAcF acc) := by
+private theorem nfAcF_ends (acc : BitVec 64 → Binary64) : AcoshEnds64 (nfAcF acc) := by
   refine ⟨?_, fun x hx hi => ?_⟩
   · unfold nfAcF Mathri.F64.inf64
     rw [sp64_bits, sp64_inf_val]; norm_num
@@ -157,7 +157,7 @@ theorem nfAcF_ends (acc : BitVec 64 → Binary64) : AcoshEnds64 (nfAcF acc) := b
 
 set_option maxRecDepth 8000 in
 /-- **Correctly rounded**, given the accurate path. -/
-theorem nfAcF_spec {acc : BitVec 64 → Binary64} (hA : AcCRAccSpec acc) :
+private theorem nfAcF_spec {acc : BitVec 64 → Binary64} (hA : AcCRAccSpec acc) :
     AcoshSpec64CR (nfAcF acc) := by
   refine ⟨fun x hx h1 => ?_, nfAcF_ends acc⟩
   have hw := toNatBits_lt64 x
@@ -222,7 +222,7 @@ def nfAtIR (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) : Exp [.f64] .f64 :=
         (.ofBits64 (.xor (.word 0x7ff0000000000000#64) (.and (v# 1) (.word 0x8000000000000000#64)))))
       (.flag .invalid (v# 2) (.ofBits64 (.word 0x7ff8000000000000#64))))))
 
-theorem nfAtIR_eval {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64} {accF : BitVec 64 → Binary64}
+private theorem nfAtIR_eval {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64} {accF : BitVec 64 → Binary64}
     (hacc : AccIR64 acc accF) (x : Binary64) :
     (nfAtIR acc).eval (.cons x .nil) = nfAtF accF x := by
   unfold AccIR64 at hacc
@@ -235,7 +235,7 @@ def nfAtFn (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) (name : String) : Fn
   ⟨name, nfAtIR acc⟩
 
 set_option maxRecDepth 8000 in
-theorem nfAtF_ends (acc : BitVec 64 → Binary64) : AtanhEnds64 (nfAtF acc) := by
+private theorem nfAtF_ends (acc : BitVec 64 → Binary64) : AtanhEnds64 (nfAtF acc) := by
   refine ⟨?_, ?_, fun x hx => ?_, fun x hx h0 => ?_⟩
   · unfold nfAtF; rfl
   · unfold nfAtF; rfl
@@ -252,7 +252,7 @@ theorem nfAtF_ends (acc : BitVec 64 → Binary64) : AtanhEnds64 (nfAtF acc) := b
 
 set_option maxRecDepth 8000 in
 /-- **Correctly rounded**, given the accurate path. -/
-theorem nfAtF_spec {acc : BitVec 64 → Binary64} (hA : AtAccSpec acc) :
+private theorem nfAtF_spec {acc : BitVec 64 → Binary64} (hA : AtAccSpec acc) :
     AtanhSpec64CR (nfAtF acc) := by
   refine ⟨fun x hx hx1 => ?_, nfAtF_ends acc⟩
   have hfl := sp64_fin_lt hx

@@ -21,25 +21,25 @@ open Mathri.F32 Mathri.LaneGeo Mathri.TMD FloatLib.Floats FloatLib.Floats.Format
 /-! ## The regions -/
 
 /-- The regions of `log x > 0` start at the first midpoint and reach `128·log 2`. -/
-theorem pos_facts : ∀ k, k ≤ 30 → Cert.posq0 k = 2 ^ 24 + 1 ∧
+private theorem pos_facts : ∀ k, k ≤ 30 → Cert.posq0 k = 2 ^ 24 + 1 ∧
     (if k < 30 then 2 ^ 23 else 3240473) ≤ (Cert.pos k).nb * 2 ^ 16 := by
   decide +kernel
 
 /-- The regions of `log x < 0` start at the odd `q0` at or above `149·log 2` and reach the first
 midpoint. -/
-theorem neg_facts : ∀ k, k ≤ 30 → Cert.negq0 k % 2 = 1 ∧ 2 ^ 24 + 1 ≤ Cert.negq0 k ∧
+private theorem neg_facts : ∀ k, k ≤ 30 → Cert.negq0 k % 2 = 1 ∧ 2 ^ 24 + 1 ≤ Cert.negq0 k ∧
     (Cert.negq0 k - 2 ^ 24 - 1) / 2 < (Cert.neg k).nb * 2 ^ 16 ∧
     (if k < 30 then 2 ^ 25 - 1 else 27073951) ≤ Cert.negq0 k := by
   decide +kernel
 
 /-- The constants of a region enclose `A = e^(±q0·2^(k-48))·2^kn/2^kp` and `ρ = e^(2^(k+1-48))`. -/
-theorem constEnc {R : RegionS} {neg : Bool} {k q0 kp kn : ℕ} (h : Cert.LogOK R neg k q0 kp kn) :
+private theorem constEnc {R : RegionS} {neg : Bool} {k q0 kp kn : ℕ} (h : Cert.LogOK R neg k q0 kp kn) :
     ConstEnc 96 R.cLo R.cHi R.aLo R.aHi R.rLo R.rHi
       (Real.exp (expArg neg (q0 * 2 ^ k)) * 2 ^ kn / 2 ^ kp) (Real.exp (2 ^ (k + 1) / 2 ^ 48)) :=
   Mathri.Log.F32.lanesEnc h.len h.cs h.r h.a
 
 /-- Lane `J` of a region holds `e^((±q0 + 2J)·2^(k-48))`. -/
-theorem region_val {R : RegionS} {neg : Bool} {k q0 kp kn : ℕ} (h : Cert.LogOK R neg k q0 kp kn)
+private theorem region_val {R : RegionS} {neg : Bool} {k q0 kp kn : ℕ} (h : Cert.LogOK R neg k q0 kp kn)
     (J : ℕ) :
     Real.exp (((if neg then -1 else 1) * (q0 : ℝ) + 2 * J) * 2 ^ k / 2 ^ 48) =
       Real.exp (expArg neg (q0 * 2 ^ k)) * 2 ^ kn / 2 ^ kp *
@@ -48,7 +48,7 @@ theorem region_val {R : RegionS} {neg : Bool} {k q0 kp kn : ℕ} (h : Cert.LogOK
 
 /-- **A lane of a region keeps `v` away**: if `v = n·2^e` lies within `e^μ·(b + b²)` of the lane
 `J`, `b + b² ≤ (logK k)/2^(82-k)`, then an excepted lane is near `v` and `v` is listed. -/
-theorem lane_listed {R : RegionS} {neg : Bool} {k q0 kp kn : ℕ} (h : Cert.LogOK R neg k q0 kp kn)
+private theorem lane_listed {R : RegionS} {neg : Bool} {k q0 kp kn : ℕ} (h : Cert.LogOK R neg k q0 kp kn)
     {J : ℕ} (hJ : J < R.nb * 2 ^ 16) {β : ℝ} (hβ : β ≤ (logK k : ℝ) / 2 ^ (82 - k))
     {v : ℝ} {n : ℕ} {e : ℤ} (hv : v = n * 2 ^ e) (he : -149 ≤ e) (hn : n < 2 ^ 24)
     (hx : |v - Real.exp (((if neg then -1 else 1) * (q0 : ℝ) + 2 * J) * 2 ^ k / 2 ^ 48)| ≤
@@ -76,7 +76,7 @@ theorem lane_listed {R : RegionS} {neg : Bool} {k q0 kp kn : ℕ} (h : Cert.LogO
   · exact (RegionS.far h.ok (by rw [h.C]) hc (by rwa [h.len]) hexc hV hm he hn hx).elim
 
 /-- `lane_listed` for the midpoint `μ = (2^24 + 2i + 1)·2^(k-48)` of `log x > 0`. -/
-theorem listed_pos {k i : ℕ} (hk : k ≤ 30) (hi : i < (if k < 30 then 2 ^ 23 else 3240473))
+private theorem listed_pos {k i : ℕ} (hk : k ≤ 30) (hi : i < (if k < 30 then 2 ^ 23 else 3240473))
     {β : ℝ} (hβ : β ≤ (logK k : ℝ) / 2 ^ (82 - k))
     {v : ℝ} {n : ℕ} {e : ℤ} (hv : v = n * 2 ^ e) (he : -149 ≤ e) (hn : n < 2 ^ 24)
     (hx : |v - Real.exp ((2 ^ 24 + 2 * i + 1) * 2 ^ k / 2 ^ 48)| ≤
@@ -92,7 +92,7 @@ theorem listed_pos {k i : ℕ} (hk : k ≤ 30) (hi : i < (if k < 30 then 2 ^ 23 
   rw [e]; exact hx
 
 /-- `lane_listed` for the midpoint `-μ`, `μ = (2^24 + 2i + 1)·2^(k-48)`, of `log x < 0`. -/
-theorem listed_neg {k i : ℕ} (hk : k ≤ 30)
+private theorem listed_neg {k i : ℕ} (hk : k ≤ 30)
     (hi : 2 ^ 24 + 2 * i + 1 ≤ (if k < 30 then 2 ^ 25 - 1 else 27073951))
     {β : ℝ} (hβ : β ≤ (logK k : ℝ) / 2 ^ (82 - k))
     {v : ℝ} {n : ℕ} {e : ℤ} (hv : v = n * 2 ^ e) (he : -149 ≤ e) (hn : n < 2 ^ 24)

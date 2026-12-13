@@ -24,11 +24,11 @@ set_option exponentiation.threshold 2000
 
 /-! ## Words -/
 
-theorem ow_and01 (a b : Prop) [Decidable a] [Decidable b] :
+private theorem ow_and01 (a b : Prop) [Decidable a] [Decidable b] :
     ow (if a then 1 else 0) &&& ow (if b then 1 else 0) = ow (if a ∧ b then 1 else 0) := by
   by_cases ha : a <;> by_cases hb : b <;> simp [ha, hb]
 
-theorem ow_xor_pos {a b : ℕ} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) :
+private theorem ow_xor_pos {a b : ℕ} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) :
     (if (0 : BitVec 64).toNat < (ow a ^^^ ow b).toNat then (1 : BitVec 64) else 0) =
       ow (if a ≠ b then 1 else 0) := by
   have h : (0 : BitVec 64).toNat < (ow a ^^^ ow b).toNat ↔ a ≠ b := by
@@ -45,12 +45,12 @@ theorem ow_xor_pos {a b : ℕ} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) :
   · rw [ite_eq_left (h.2 hab), ite_eq_left hab]; rfl
   · rw [ite_eq_right (fun x => hab (h.1 x)), ite_eq_right hab]; rfl
 
-theorem ow_odd {a : ℕ} (ha : a < 2 ^ 64) : ow a &&& 1 = ow (if a % 2 = 1 then 1 else 0) := by
+private theorem ow_odd {a : ℕ} (ha : a < 2 ^ 64) : ow a &&& 1 = ow (if a % 2 = 1 then 1 else 0) := by
   rw [show (1 : BitVec 64) = ow (2 ^ 1 - 1) from rfl, ow_and ha (by norm_num)]
   congr 1; split_ifs <;> omega
 
 /-- `⌊X/2^203⌋` from the limbs 6, 7 and 8 of `X < 2^260`. -/
-theorem out_J203 (X : ℕ) (h : X < 2 ^ 260) :
+private theorem out_J203 (X : ℕ) (h : X < 2 ^ 260) :
     X / 2 ^ 192 % 2 ^ 32 / 2 ^ 11 + X / 2 ^ 224 % 2 ^ 32 * 2 ^ 21 + X / 2 ^ 256 % 2 ^ 32 * 2 ^ 53 =
       X / 2 ^ 203 := by
   omega
@@ -67,7 +67,7 @@ theorem limb_has {vs : List (BitVec 64)} {l : List ℕ} {k : ℕ} (h : Limbs vs 
     Has vs (l.getD k 0) (ow (lval vs l / 2 ^ (32 * k) % 2 ^ 32)) :=
   ⟨(limbs_has h hk).1, BitVec.eq_of_toNat_eq (by rw [lval_limb h hk, ow_toNat (by omega)])⟩
 
-theorem gJ_spec (ρ₀ : Env Γ₀) {X : List ℕ} (hX : 9 ≤ X.length) :
+private theorem gJ_spec (ρ₀ : Env Γ₀) {X : List ℕ} (hX : 9 ≤ X.length) :
     Spec ρ₀ (gJ X) (fun vs => Limbs vs X ∧ lval vs X < 2 ^ 260)
       (fun o vs => Has vs o (ow (lval vs X / 2 ^ 203))) := by
   unfold gJ
@@ -139,7 +139,7 @@ def paOutW (Rv IE : ℕ) : ℕ :=
     else (Jp + 1) / 2 + (if 1026 ≤ IE then IE - 1026 else 0) * 2 ^ 52
   else 0x7ff0000000000000
 
-theorem paOutW_eq {Rv IE : ℕ} (hR : Rv < 7 * 2 ^ 256) (hIE : IE < 2 ^ 12) :
+private theorem paOutW_eq {Rv IE : ℕ} (hR : Rv < 7 * 2 ^ 256) (hIE : IE < 2 ^ 12) :
     paOutW Rv IE = paOut Rv IE := by
   unfold paOutW paOut paEU
   simp only

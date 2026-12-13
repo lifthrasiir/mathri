@@ -37,7 +37,7 @@ def wOff : Nat := 0x3fe66aaaaaaaaaab
 def wAdd : BitVec 64 := BitVec.ofNat 64 (2 ^ 62 - wOff)
 
 /-- `2^62 - OFF`. -/
-theorem wAdd_toNat : wAdd.toNat = 7201068154180949 := by decide
+private theorem wAdd_toNat : wAdd.toNat = 7201068154180949 := by decide
 
 /-- **The word arithmetic of the reduction.** -/
 theorem l2_bits (ix : ℕ) (h2 : ix < 2047 * 2 ^ 52) :
@@ -66,7 +66,7 @@ theorem l2_bits (ix : ℕ) (h2 : ix < 2047 * 2 ^ 52) :
     omega
 
 /-- Moving `n·2^52` between words scales `wordAbs` by `2^n`. -/
-theorem wordAbs_shift (a n : ℕ) : wordAbs (a + n * 2 ^ 52) = wordAbs a * 2 ^ (n : ℤ) := by
+private theorem wordAbs_shift (a n : ℕ) : wordAbs (a + n * 2 ^ 52) = wordAbs a * 2 ^ (n : ℤ) := by
   unfold wordAbs
   have e1 : (a + n * 2 ^ 52) % 2 ^ 52 = a % 2 ^ 52 := by omega
   have e2 : (a + n * 2 ^ 52) / 2 ^ 52 = a / 2 ^ 52 + n := by omega

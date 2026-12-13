@@ -20,7 +20,7 @@ set_option exponentiation.threshold 2000
 set_option maxRecDepth 20000
 
 /-- **`N = 2M·2^(376 - K)` against `d`**. -/
-theorem atCR_N_facts {w : ℕ} (hE0 : 996 ≤ arcE w) (hE1 : arcE w ≤ 1022) :
+private theorem atCR_N_facts {w : ℕ} (hE0 : 996 ≤ arcE w) (hE1 : arcE w ≤ 1022) :
     2 * arcM w * 2 ^ (376 - atCRK w) < 2 ^ 379 * atCRd w ∧
       (atCRK w = 0 → 2 ^ 323 * (2 ^ 27 + 1) * atCRd w ≤ 2 * arcM w * 2 ^ (376 - atCRK w)) ∧
       (atCRK w ≠ 0 → 2 ^ 377 * atCRd w ≤ 2 * arcM w * 2 ^ (376 - atCRK w)) := by
@@ -72,7 +72,7 @@ theorem atCR_N_facts {w : ℕ} (hE0 : 996 ≤ arcE w) (hE1 : arcE w ≤ 1022) :
         _ = 2 * M * (2 ^ l * 2 ^ 325) := by ring
 
 /-- `(1 + a)/(1 - a) = 1 + 2M/d` for `a = M·2^(E - 1075)`. -/
-theorem atCR_u_eq {w : ℕ} (hE0 : 996 ≤ arcE w) (hE1 : arcE w ≤ 1022) :
+private theorem atCR_u_eq {w : ℕ} (hE0 : 996 ≤ arcE w) (hE1 : arcE w ≤ 1022) :
     (1 + (arcM w : ℝ) * 2 ^ ((arcE w : ℤ) - 1075)) / (1 - (arcM w : ℝ) * 2 ^ ((arcE w : ℤ) - 1075)) =
       1 + 2 * (arcM w : ℝ) / atCRd w := by
   obtain ⟨hd1, hdM, -⟩ := atCR_d_facts hE0 hE1

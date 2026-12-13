@@ -209,7 +209,7 @@ theorem sp64_zero {x : Binary64} (hx : Fin64 x) (h0 : val x = 0) :
 
 set_option maxRecDepth 8000 in
 /-- Below `2^52` the word is subnormal or zero, below `2^-1022`. -/
-theorem sp64_sub {x : Binary64} (h : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 2 ^ 52) :
+private theorem sp64_sub {x : Binary64} (h : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 2 ^ 52) :
     |val x| ≤ 1 / 2 ^ 55 := by
   have := abs_val_lt_of_word h
   have h2 : (2 : ℝ) ^ (-1022 : ℤ) ≤ 1 / 2 ^ 55 := by
@@ -218,7 +218,7 @@ theorem sp64_sub {x : Binary64} (h : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 2 ^
   exact (this.trans_le h2).le
 
 /-- `|x|` below the value of a normal word `c`, from the words. -/
-theorem sp64_abs_lt {x : Binary64} (hx : Fin64 x) {c : ℕ} (hc : 2 ^ 52 ≤ c)
+private theorem sp64_abs_lt {x : Binary64} (hx : Fin64 x) {c : ℕ} (hc : 2 ^ 52 ≤ c)
     (h : ExecFloat.Binary.toNatBits x % 2 ^ 63 < c) : |val x| < wordAbs c :=
   (word_cmp hx hc).1 h
 
@@ -246,7 +246,7 @@ theorem sp64_nan_word {x : Binary64} (hx : ExecFloat.Binary.isNaN x = true) :
   rcases hinf with h | h <;> rw [h] at hx <;> exact absurd hx (by decide)
 
 /-- A non-finite word is at least that of `∞`. -/
-theorem sp64_inf_word {x : Binary64} (hx : ¬ Fin64 x) :
+private theorem sp64_inf_word {x : Binary64} (hx : ¬ Fin64 x) :
     2047 * 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 := by
   have hfw : ExecFloat.Binary.toNatBits x / 2 ^ 52 % 2048 = 2047 := by
     by_contra h; exact hx ((fin_iff_word64 x).2 h)
@@ -306,7 +306,7 @@ theorem word_normal {x : Binary64} (htiny : 1 / 2 ^ 56 ≤ |val x|) :
   exact lt_irrefl _ (htiny.trans_lt (this.trans_le m1022_le))
 
 /-- `ux < c` bounds `|x|` by the binary64 just below `c`. -/
-theorem abs_le_of_word_lt {x : Binary64} (hx : Fin64 x) {c : ℕ} (hc : 2 ^ 52 < c)
+private theorem abs_le_of_word_lt {x : Binary64} (hx : Fin64 x) {c : ℕ} (hc : 2 ^ 52 < c)
     (h : ExecFloat.Binary.toNatBits x % 2 ^ 63 < c) : |val x| ≤ wordAbs (c - 1) := by
   obtain ⟨h1, h2, -⟩ := word_cmp hx (c := c - 1) (by omega)
   rcases lt_or_eq_of_le (show ExecFloat.Binary.toNatBits x % 2 ^ 63 ≤ c - 1 by omega) with h' | h'

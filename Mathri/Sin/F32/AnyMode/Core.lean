@@ -14,7 +14,7 @@ namespace Mathri.Sin
 open Mathri.IR Mathri.F64 FloatLib.Floats
 
 /-- The core in the mode `m`: reduction, table and kernel. -/
-theorem crCoreM (m : Mode) {P : CRTab} (hok : P.ok = true)
+private theorem crCoreM (m : Mode) {P : CRTab} (hok : P.ok = true)
     (hencl : ∀ j < 65, ((P.sLo.getD j 0 : ℚ) : ℝ) ≤ Real.sin (j * Real.pi / 128) ∧
       Real.sin (j * Real.pi / 128) ≤ ((P.sHi.getD j 0 : ℚ) : ℝ))
     {D0 D1 S0 S1 : Binary64} (hD0 : Fin64 D0) (hD1 : Fin64 D1) (hS0 : Fin64 S0) (hS1 : Fin64 S1)

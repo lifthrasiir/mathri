@@ -31,7 +31,7 @@ def wOff32 : Nat := 0x3f338000
 def wAdd32 : BitVec 32 := 0x00cc8000#32
 
 /-- Moving `n·2^23` between words scales `wordAbs32` by `2^n`. -/
-theorem wordAbs32_shift (a n : ℕ) : wordAbs32 (a + n * 2 ^ 23) = wordAbs32 a * 2 ^ (n : ℤ) := by
+private theorem wordAbs32_shift (a n : ℕ) : wordAbs32 (a + n * 2 ^ 23) = wordAbs32 a * 2 ^ (n : ℤ) := by
   unfold wordAbs32
   have e1 : (a + n * 2 ^ 23) % 2 ^ 23 = a % 2 ^ 23 := by omega
   have e2 : (a + n * 2 ^ 23) / 2 ^ 23 = a / 2 ^ 23 + n := by omega
@@ -63,7 +63,7 @@ theorem wordAbs32_le {a c : ℕ} (h : a ≤ c) : wordAbs32 a ≤ wordAbs32 c := 
     exact_mod_cast (show 2 ^ 23 + a % 2 ^ 23 ≤ 2 ^ 23 + c % 2 ^ 23 by omega)
 
 /-- **The word arithmetic of the reduction.** -/
-theorem lq32_bits (ix : ℕ) (h2 : ix < 0x7f800000) :
+private theorem lq32_bits (ix : ℕ) (h2 : ix < 0x7f800000) :
     ((BitVec.ofNat 32 ix + wAdd32) >>> 23).toNat = (ix + 0xcc8000) / 2 ^ 23 ∧
       ((BitVec.ofNat 32 ix + wAdd32) >>> 16).toNat % 128 = (ix + 0xcc8000) % 2 ^ 23 / 2 ^ 16 ∧
       (BitVec.ofNat 32 ix - (((BitVec.ofNat 32 ix + wAdd32) >>> 23) <<< 23) + 0x40000000#32).toNat =

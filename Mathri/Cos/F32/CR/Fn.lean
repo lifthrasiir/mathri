@@ -46,7 +46,7 @@ def crCosExF : List (BitVec 32 × BitVec 32) → BitVec 32 → Binary32 → Bina
     if ax = w then ExecFloat.Binary.ofNatBits y.toNat
     else crCosExF l ax d
 
-theorem crCosExF_look (l : List (BitVec 32 × BitVec 32)) (ax : BitVec 32) (d : Binary32) :
+private theorem crCosExF_look (l : List (BitVec 32 × BitVec 32)) (ax : BitVec 32) (d : Binary32) :
     crCosExF l ax d = match exLook l ax with
       | some y => ExecFloat.Binary.ofNatBits y.toNat
       | none => d := by
@@ -144,7 +144,7 @@ theorem crCosExIR_eval (pool : Nat → Binary32) (l : List (BitVec 32 × BitVec 
       obtain ⟨w, y⟩ := p
       simp only [crCosExChainIR, crCosExF, Exp.evalP, Env.get, decide_eq_true_eq, ih]
 
-theorem crCosFastIR_eval (W : CRWords) (ax ux : BitVec 32) (x : Binary32) :
+private theorem crCosFastIR_eval (W : CRWords) (ax ux : BitVec 32) (x : Binary32) :
     (crCosFastIR W).evalP (fun w => ExecFloat.Binary.ofNatBits w)
         (.cons ax (.cons ux (.cons x .nil))) =
       rndF (crKerF W (crRedF x).1
@@ -152,7 +152,7 @@ theorem crCosFastIR_eval (W : CRWords) (ax ux : BitVec 32) (x : Binary32) :
   simp only [crCosFastIR, Exp.evalP, Env.get, crKerIR_eval]
   rfl
 
-theorem crCosSlowIR_eval (W : CRWords) (ax ux : BitVec 32) (x : Binary32) :
+private theorem crCosSlowIR_eval (W : CRWords) (ax ux : BitVec 32) (x : Binary32) :
     (crCosSlowIR W).evalP (fun w => ExecFloat.Binary.ofNatBits w)
         (.cons ax (.cons ux (.cons x .nil))) =
       rndF (crKerF W (crPHF W.T0 W.T1 W.T2 W.T3 ux).1 ((crPHF W.T0 W.T1 W.T2 W.T3 ux).2 + 64#32)) := by
@@ -236,7 +236,7 @@ theorem crKer_cos {P : CRTab} {W : CRWords} {hard : List (ℕ × ℕ)} (hP : P.o
     hδ (by rw [e]; exact hT) (by rw [e]; exact htT)
   rwa [Real.sin_add_pi_div_two] at h
 
-theorem cosfB_nonneg {x : ℝ} (hx : 0 ≤ x) : 0 ≤ Mathri.TMD.cosfB x := by
+private theorem cosfB_nonneg {x : ℝ} (hx : 0 ≤ x) : 0 ≤ Mathri.TMD.cosfB x := by
   unfold Mathri.TMD.cosfB; split_ifs <;> positivity
 
 /-- The two reductions, the kernel and the rounding, on an input that is not hard. -/
@@ -326,7 +326,7 @@ theorem crCosMain_spec {P : CRTab} {W : CRWords} {hard : List (ℕ × ℕ)} (hP 
           nlinarith [Real.pi_lt_d2]
         linarith)) htmd
 
-theorem crCosExF_skip (l : List (BitVec 32 × BitVec 32)) (ax : BitVec 32) (d : Binary32)
+private theorem crCosExF_skip (l : List (BitVec 32 × BitVec 32)) (ax : BitVec 32) (d : Binary32)
     (h : ∀ p ∈ l, p.1 ≠ ax) : crCosExF l ax d = d := by
   rw [crCosExF_look, exLook_none h]
 

@@ -27,7 +27,7 @@ set_option exponentiation.threshold 2000
 /-! ## Tiny inputs -/
 
 /-- `roundAt y = x` for a grid point `0 < |x| < 2^-27` and `y` within `|x|³/2` of it. -/
-theorem roundAt_near_tiny64 {x y : ℝ} (hg : OnGrid x) (hx0 : x ≠ 0) (hx : |x| < 1 / 2 ^ 27)
+private theorem roundAt_near_tiny64 {x y : ℝ} (hg : OnGrid x) (hx0 : x ≠ 0) (hx : |x| < 1 / 2 ^ 27)
     (hy : |y - x| ≤ |x| ^ 3 / 2) : Model.roundAt fmt y = x := by
   obtain ⟨E, hE1, hE2⟩ := exists_binade hx0
   have hax : 0 < |x| := abs_pos.2 hx0
@@ -93,7 +93,7 @@ theorem roundAt_near_tiny64 {x y : ℝ} (hg : OnGrid x) (hx0 : x ≠ 0) (hx : |x
     · linarith
 
 /-- **Tiny inputs**: `RN(tan x) = x` for a grid point `0 < |x| < 2^-27`. -/
-theorem roundAt_tan_tiny64 {x : ℝ} (hg : OnGrid x) (hx0 : x ≠ 0) (hx : |x| < 1 / 2 ^ 27) :
+private theorem roundAt_tan_tiny64 {x : ℝ} (hg : OnGrid x) (hx0 : x ≠ 0) (hx : |x| < 1 / 2 ^ 27) :
     Model.roundAt fmt (Real.tan x) = x := by
   refine roundAt_near_tiny64 hg hx0 hx ?_
   have := (tan_sub_le (hx.le.trans (by norm_num))).1
@@ -104,7 +104,7 @@ theorem roundAt_tan_tiny64 {x : ℝ} (hg : OnGrid x) (hx0 : x ≠ 0) (hx : |x| <
 
 def wE60 : ℕ := 0x3c30000000000000
 
-theorem wE60_val :
+private theorem wE60_val :
     Fin64 (ExecFloat.Binary.ofNatBits wE60 : Binary64) ∧
       val (ExecFloat.Binary.ofNatBits wE60 : Binary64) = ((1 / 2 ^ 60 : ℚ) : ℝ) :=
   of_decodes (by decide +kernel)
@@ -113,7 +113,7 @@ set_option maxRecDepth 20000 in
 /-- **Ziv's rounding test for `tan`.** If `h + l` is within `2^-61·|y|` of `y`, `|l| ≤ 2^-10·|y|`
 and `2^-61 ≤ |y| ≤ 2^62`, then `RN(h + RN(l - e))` and `RN(h + RN(l + e))`, `e = RN(h·2^-60)`,
 bracket `RN(y)`: when they agree, they are `RN(y)`. -/
-theorem tan_ziv {h l E : Binary64} {y : ℝ} (fh : Fin64 h) (fl : Fin64 l) (fE : Fin64 E)
+private theorem tan_ziv {h l E : Binary64} {y : ℝ} (fh : Fin64 h) (fl : Fin64 l) (fE : Fin64 E)
     (hE : val E = 1 / 2 ^ 60) (hy : |val h + val l - y| ≤ 1 / 2 ^ 61 * |y|)
     (hl : |val l| ≤ 1 / 2 ^ 10 * |y|) (hlow : 1 / 2 ^ 61 ≤ |y|) (hy1 : |y| ≤ 2 ^ 62)
     (heq : val (h + (l - h * E)) = val (h + (l + h * E))) :
@@ -287,7 +287,7 @@ def TanFastOK (F : Binary64 → Binary64) : Prop :=
 set_option maxRecDepth 10000 in
 /-- **The fast path is correctly rounded or not finite**: the `sin` family's dispatch
 (`c64FastG`) with a correctly rounded `tan` kernel. -/
-theorem tanFast_ok {cw : Binary64 → Binary64 × Binary64 × Binary64}
+private theorem tanFast_ok {cw : Binary64 → Binary64 × Binary64 × Binary64}
     {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hcw : C64CWOK cw) (hk : TanKerCROK ker) :
     TanFastOK (c64FastG cw ker) := by
   intro x hx hlo
@@ -350,12 +350,12 @@ def tanZivIR : Exp [.f64, .f64] .f64 :=
     (.ite (.ult (.word (0x0#64)) (.xor (.bits64 (v# 1)) (.bits64 (v# 0))))
       (.ofBits64 (.word (0x7ff8000000000000#64))) (v# 1))))
 
-theorem tanZivIR_eval (q ql : Binary64) :
+private theorem tanZivIR_eval (q ql : Binary64) :
     tanZivIR.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons ql (.cons q .nil)) = tanZiv q ql := by
   simp only [tanZivIR, Exp.evalP, Env.get, tanZiv, decide_eq_true_eq]
   rfl
 
-theorem tanZivIR_eval' (e : Env [.f64, .f64]) :
+private theorem tanZivIR_eval' (e : Env [.f64, .f64]) :
     tanZivIR.evalP (fun w => ExecFloat.Binary.ofNatBits w) e =
       tanZiv (e.get (.succ .zero)) (e.get .zero) := by
   cases e with
@@ -410,7 +410,7 @@ def tanFastIR (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64)
     Exp [.u64, .u64, .f64] .f64 :=
   .ite (.ult (v# 0) (.word (0x41d0000000000000#64))) (d1CWIR kerIR) (d1PHIR kerIR)
 
-theorem tanFastIR_eval {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
+private theorem tanFastIR_eval {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
     {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hk : D1KerIR kerIR ker) :
     TanFastIR (tanFastIR kerIR) (c64FastG d1CWF ker) := by
   intro x
@@ -439,7 +439,7 @@ def tanCRFnG (name : String) (fast : Exp [.u64, .u64, .f64] .f64)
     (acc : Exp [.u64, .f64, .u64, .u64, .f64] .f64) : Fn1D :=
   ⟨name, tanCRIRG fast acc⟩
 
-theorem tanCRFnG_run {fast : Exp [.u64, .u64, .f64] .f64} {F : Binary64 → Binary64}
+private theorem tanCRFnG_run {fast : Exp [.u64, .u64, .f64] .f64} {F : Binary64 → Binary64}
     (hf : TanFastIR fast F) (name : String) (acc : Exp [.u64, .f64, .u64, .u64, .f64] .f64)
     (x : Binary64) :
     (tanCRFnG name fast acc).run x =
@@ -460,7 +460,7 @@ theorem tanCRFnG_run {fast : Exp [.u64, .u64, .f64] .f64} {F : Binary64 → Bina
 set_option maxRecDepth 10000 in
 /-- **The correctly rounded binary64 `tan`**, for a fast path that is correctly rounded or not
 finite and an accurate path that is `RN(tan x)` on the word of `x`. -/
-theorem tanCRFnG_spec {fast : Exp [.u64, .u64, .f64] .f64} {F : Binary64 → Binary64}
+private theorem tanCRFnG_spec {fast : Exp [.u64, .u64, .f64] .f64} {F : Binary64 → Binary64}
     (hf : TanFastIR fast F) (hF : TanFastOK F) {acc : Exp [.u64, .f64, .u64, .u64, .f64] .f64}
     (hacc : ∀ (ρ : Env [.u64, .f64, .u64, .u64, .f64]) {x : Binary64},
       ρ.word 0 = BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) → Fin64 x → 1 / 2 ^ 27 ≤ |val x| →
@@ -540,7 +540,7 @@ theorem tanCRFn_spec (name : String) : TanSpec64CR (tanCRFn name).run :=
 
 /-! ## The accurate path alone -/
 
-theorem noFastT_ok : TanFastOK (fun _ => ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat) :=
+private theorem noFastT_ok : TanFastOK (fun _ => ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat) :=
   fun _ _ => Or.inl (show ¬ Fin64 (ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat : Binary64)
     by decide)
 

@@ -44,7 +44,7 @@ def cosCWIR (wIP wH wSH wTWO wNONE wQ1 wQ2 wQ3 c : Nat) (cs : List Nat) : Exp [.
     (.ofBits (.xor (.bits (v# 0))
       (.shl (.bits (v# 4)) 31))))))))
 
-theorem cosCWIR_eval (pool : Nat → Binary32) (wIP wH wSH wTWO wNONE wQ1 wQ2 wQ3 c : Nat)
+private theorem cosCWIR_eval (pool : Nat → Binary32) (wIP wH wSH wTWO wNONE wQ1 wQ2 wQ3 c : Nat)
     (cs : List Nat) (x : Binary32) :
     (cosCWIR wIP wH wSH wTWO wNONE wQ1 wQ2 wQ3 c cs).evalP pool (.cons x .nil) =
       cosCWF (pool wIP) (pool wH) (pool wSH) (pool wTWO) (pool wNONE) (pool wQ1) (pool wQ2)

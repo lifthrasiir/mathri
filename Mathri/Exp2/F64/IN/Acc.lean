@@ -43,7 +43,7 @@ def a64AccIn (D : A64Data) (w : ℕ) : ℕ := a64AccInY D (a64Red w)
 /-! ## The word -/
 
 /-- The truncation of `a64OutIn`: `⌊⌊J/2^a⌋/2⌋ = ⌊N/2^(76+a)⌋`. -/
-theorem a64Qin_eq (R a : ℕ) : (2 ^ 53 + R / 2 ^ 75) / 2 ^ a / 2 = (2 ^ 128 + R) / 2 ^ (76 + a) := by
+private theorem a64Qin_eq (R a : ℕ) : (2 ^ 53 + R / 2 ^ 75) / 2 ^ a / 2 = (2 ^ 128 + R) / 2 ^ (76 + a) := by
   have e1 : 2 ^ 53 + R / 2 ^ 75 = (2 ^ 128 + R) / 2 ^ 75 := by
     rw [show 2 ^ 128 + R = R + 2 ^ 53 * 2 ^ 75 by ring, Nat.add_mul_div_right _ _ (by positivity)]
     ring
@@ -52,7 +52,7 @@ theorem a64Qin_eq (R a : ℕ) : (2 ^ 53 + R / 2 ^ 75) / 2 ^ a / 2 = (2 ^ 128 + R
   rw [pow_add]; ring
 
 /-- The split of a word below `2^64`: its low 63 bits and its top bit. -/
-theorem accSplit_word {w : ℕ} (hw : w < 2 ^ 64) :
+private theorem accSplit_word {w : ℕ} (hw : w < 2 ^ 64) :
     (accSplit (d64 w)).1 = d64 (w % 2 ^ 63) ∧ (accSplit (d64 w)).2 = BitVec.ofNat 64 (w / 2 ^ 63) := by
   have hb : ExecFloat.Binary.toNatBits (d64 w) = w := bits_lt64 w hw
   refine ⟨?_, ?_⟩
@@ -67,7 +67,7 @@ theorem accSplit_word {w : ℕ} (hw : w < 2 ^ 64) :
 /-- **The output word of `_in`**: with `k = 76` (`ie' ≥ 1026`) or `k = 1102 - ie'` and
 `ie = ie' - 2048`, the low 63 bits of `a64OutIn R ie'` hold the finite binary64 `Q·2^(k + ie - 128)`,
 `Q = ⌊(2^128 + R)/2^k⌋`, and the top bit is `R ≠ 0`. -/
-theorem a64OutIn_spec {R ie' : ℕ} (hR : R < 2 ^ 128) (h1 : 973 ≤ ie') (h2 : ie' ≤ 3071) :
+private theorem a64OutIn_spec {R ie' : ℕ} (hR : R < 2 ^ 128) (h1 : 973 ≤ ie') (h2 : ie' ≤ 3071) :
     let k : ℕ := if 1026 ≤ ie' then 76 else 1102 - ie'
     let Q : ℕ := (2 ^ 128 + R) / 2 ^ k
     a64OutIn R ie' < 2 ^ 64 ∧
@@ -152,7 +152,7 @@ theorem d64_one_spec : Fin64 (d64 1) ∧ val (d64 1) = 2 ^ (-1074 : ℤ) := by
   exact ⟨hf, by rw [hv]; norm_num⟩
 
 /-- `2^(128-k)·2^(k + ie - 128) = 2^ie`. -/
-theorem pow_mul_zpow_k {k : ℕ} (hk : k ≤ 128) (ie : ℤ) :
+private theorem pow_mul_zpow_k {k : ℕ} (hk : k ≤ 128) (ie : ℤ) :
     ((2 ^ (128 - k) : ℕ) : ℝ) * (2 : ℝ) ^ ((k : ℤ) + ie - 128) = 2 ^ ie := by
   push_cast
   rw [← zpow_natCast, ← zpow_add₀ (by norm_num)]

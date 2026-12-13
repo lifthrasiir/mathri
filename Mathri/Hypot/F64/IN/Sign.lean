@@ -28,7 +28,7 @@ open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 def tW : Binary64 := ExecFloat.Binary.ofNatBits 0x39B0000000000000
 
 set_option exponentiation.threshold 1000 in
-theorem tW_val : Fin64 tW ∧ val tW = 2 ^ (-100 : ℤ) := by
+private theorem tW_val : Fin64 tW ∧ val tW = 2 ^ (-100 : ℤ) := by
   obtain ⟨f, v⟩ := of_decodes (w := 0x39B0000000000000) (q := 1 / 2 ^ 100) (by decide +kernel)
   exact ⟨f, by rw [tW, v, zpow_neg, zpow_ofNat]; push_cast; ring⟩
 
@@ -46,7 +46,7 @@ def hkSgn (nf : Bool) (X Y c : Binary64) : BitVec 64 :=
 
 set_option maxRecDepth 8000 in
 /-- **The fast test**: `|δ| > c·2^-100` gives the sign of `h - c`. -/
-theorem fast_sign {h c v dv η : ℝ} (hh0 : 0 < h) (hc : |c - h| ≤ h / 2 ^ 53 + η)
+private theorem fast_sign {h c v dv η : ℝ} (hh0 : 0 < h) (hc : |c - h| ≤ h / 2 ^ 53 + η)
     (hη : η ≤ h / 2 ^ 200) (hv : |v - (h - c)| ≤ 10 / 2 ^ 106 * h)
     (hδ : |dv - v| ≤ |v| / 2 ^ 53 + η) (hT : c / 2 ^ 100 < |dv|) :
     (0 < dv → 0 < h - c) ∧ (dv < 0 → h - c < 0) := by
@@ -73,7 +73,7 @@ theorem fast_sign {h c v dv η : ℝ} (hh0 : 0 < h) (hc : |c - h| ≤ h / 2 ^ 53
 
 set_option maxRecDepth 8000 in
 /-- **The slow case**: `|δ| ≤ c·2^-100` puts `c` within `75·2^-106·h` of `h`. -/
-theorem slow_close {h c v dv η : ℝ} (hc : |c - h| ≤ h / 2 ^ 53 + η)
+private theorem slow_close {h c v dv η : ℝ} (hc : |c - h| ≤ h / 2 ^ 53 + η)
     (hη : η ≤ h / 2 ^ 200) (hv : |v - (h - c)| ≤ 10 / 2 ^ 106 * h)
     (hδ : |dv - v| ≤ |v| / 2 ^ 53 + η) (hT : |dv| ≤ c / 2 ^ 100) :
     |h - c| ≤ 75 / 2 ^ 106 * h := by
@@ -90,7 +90,7 @@ theorem slow_close {h c v dv η : ℝ} (hc : |c - h| ≤ h / 2 ^ 53 + η)
 
 set_option maxRecDepth 8000 in
 /-- `|h² - c²| ≤ 362·2^-106·X²` for `c` within `75·2^-106·h` of `h ≤ √2·X`. -/
-theorem close_sq {h c X : ℝ} (hh : 0 < h) (hc : |h - c| ≤ 75 / 2 ^ 106 * h)
+private theorem close_sq {h c X : ℝ} (hh : 0 < h) (hc : |h - c| ≤ 75 / 2 ^ 106 * h)
     (hX : h ^ 2 ≤ 2 * X ^ 2) : |h ^ 2 - c ^ 2| ≤ 362 / 2 ^ 106 * X ^ 2 := by
   have hc' := abs_le.1 hc
   have h2 : 0 ≤ h + c := by linarith only [hh, hc'.1, hc'.2]

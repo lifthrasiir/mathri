@@ -16,7 +16,7 @@ namespace Mathri.F32
 open Mathri.LaneGeo FloatLib.Numerics.Packed
 
 /-- The lanes' scale of a tile: `2^(150 - Eo)`. -/
-theorem sigTn_tf (E Eo Dn gU : ℕ) :
+private theorem sigTn_tf (E Eo Dn gU : ℕ) :
     sigTn (tfC E Eo Dn) (tfG Dn gU Eo) = (2 : ℝ) ^ ((150 : ℤ) - Eo) := by
   show (2 : ℝ) ^ (150 - min Eo 150) / 2 ^ (Eo - 150) = _
   rcases le_or_gt Eo 150 with h | h
@@ -26,7 +26,7 @@ theorem sigTn_tf (E Eo Dn gU : ℕ) :
       ← zpow_neg, show ((150 : ℤ) - Eo) = -((Eo - 150 : ℕ) : ℤ) by omega]
 
 /-- The step of a tile's series: `U = 2^-gU`. -/
-theorem uEnc_tf {Dn gU Eo : ℕ} (h : gU ≤ tfGX) : UEnc (tfG Dn gU Eo) (1 / 2 ^ gU) := by
+private theorem uEnc_tf {Dn gU Eo : ℕ} (h : gU ≤ tfGX) : UEnc (tfG Dn gU Eo) (1 / 2 ^ gU) := by
   have e : ((2 ^ (tfGX - gU) : ℕ) : ℝ) / 2 ^ tfGX = 1 / 2 ^ gU := by
     rw [Nat.cast_pow, Nat.cast_ofNat, div_eq_div_iff (by positivity) (by positivity), one_mul,
       ← pow_add, Nat.sub_add_cancel h]
@@ -143,7 +143,7 @@ theorem tfShapeOK_facts {cs : List SQ} {s : TfShape} (h : tfShapeOK cs s = true)
   simpa only [Nat.blt_eq] using this
 
 /-- `u = δ·2^gU` from `dl/2^GX < δ < dh/2^GX`, at the doubling level `lv`. -/
-theorem u_bounds {GX dl dh gU lv : ℕ} {δ : ℝ} (hg : gU + lv ≤ GX) (h1 : (dl : ℝ) / 2 ^ GX < δ)
+private theorem u_bounds {GX dl dh gU lv : ℕ} {δ : ℝ} (hg : gU + lv ≤ GX) (h1 : (dl : ℝ) / 2 ^ GX < δ)
     (h2 : δ < dh / 2 ^ GX) :
     (dl : ℝ) / 2 ^ (GX - gU - lv) ≤ 2 ^ lv * (δ * 2 ^ gU) ∧
       2 ^ lv * (δ * 2 ^ gU) ≤ (dh : ℝ) / 2 ^ (GX - gU - lv) := by

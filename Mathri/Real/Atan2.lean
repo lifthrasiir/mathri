@@ -19,7 +19,7 @@ noncomputable def atan2R (y x : ℝ) : ℝ :=
   else if 0 < y then Real.pi / 2 else if y < 0 then -(Real.pi / 2) else 0
 
 /-- `atan2` is odd in `y`, off the negative real axis. -/
-theorem atan2R_neg {y : ℝ} (x : ℝ) (hy : y ≠ 0) : atan2R (-y) x = -atan2R y x := by
+private theorem atan2R_neg {y : ℝ} (x : ℝ) (hy : y ≠ 0) : atan2R (-y) x = -atan2R y x := by
   unfold atan2R
   rcases lt_trichotomy x 0 with hx | rfl | hx
   · have h1 : ¬ 0 < x := by linarith
@@ -41,7 +41,7 @@ theorem atan2R_neg {y : ℝ} (x : ℝ) (hy : y ≠ 0) : atan2R (-y) x = -atan2R 
   · simp only [hx, ite_true, neg_div, Real.arctan_neg]
 
 /-- `atan2` for `y > 0`, `x ≠ 0`. -/
-theorem atan2R_pos {y x : ℝ} (hy : 0 < y) (hx : x ≠ 0) :
+private theorem atan2R_pos {y x : ℝ} (hy : 0 < y) (hx : x ≠ 0) :
     atan2R y x = if 0 < x then Real.arctan (y / |x|) else Real.pi - Real.arctan (y / |x|) := by
   unfold atan2R
   rcases lt_or_gt_of_ne hx with h | h

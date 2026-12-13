@@ -45,7 +45,7 @@ theorem sinh_hard : inHardOK true (sinhInF S sinhEx) Mathri.TMD.sinhfInHard = tr
 /-- The hash of the exceptions (`tools/exhash.py --list sinhfInHard`). -/
 def sinhH : Mathri.IR.ExHash := ⟨0x17ea3977#32, 4⟩
 
-theorem sinhH_ok : sinhH.use sinhEx = true :=
+private theorem sinhH_ok : sinhH.use sinhEx = true :=
   Mathri.IR.ExHash.use_of_nodup (by decide +kernel) (by decide +kernel)
 
 /-- The enclosure of `sinh x`. -/
@@ -95,7 +95,7 @@ theorem tanh_hard : inHardOK true (tanhInF S tanhEx) Mathri.TMD.tanhfInHard = tr
 /-- The hash of the exceptions (`tools/exhash.py --list tanhfInHard`). -/
 def tanhH : Mathri.IR.ExHash := ⟨0x9b43bf61#32, 4⟩
 
-theorem tanhH_ok : tanhH.use tanhEx = true :=
+private theorem tanhH_ok : tanhH.use tanhEx = true :=
   Mathri.IR.ExHash.use_of_nodup (by decide +kernel) (by decide +kernel)
 
 /-- The enclosure of `tanh x`. -/

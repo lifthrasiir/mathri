@@ -16,7 +16,7 @@ open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 set_option maxRecDepth 8000 in
 /-- The doubling of the halved lines. -/
-theorem double_spec {L : Binary64} {h : ℝ} (fL : Fin64 L) (p0 : 0 ≤ val L) (h0 : 0 ≤ h)
+private theorem double_spec {L : Binary64} {h : ℝ} (fL : Fin64 L) (p0 : 0 ≤ val L) (h0 : 0 ≤ h)
     (e : |val L - h / 2| ≤ (1 / 800 + 1 / 2 ^ 51) * h + 4 * η) :
     (Fin64 (L + L) ∧ |val (L + L) - h| ≤ (1 / 400 + 1 / 2 ^ 49) * h + 5 * 2 ^ (-1074 : ℤ)) ∨
       (L + L = inf64 ∧ max64 < (1 + (1 / 400 + 1 / 2 ^ 49)) * h + 5 * 2 ^ (-1074 : ℤ)) := by
@@ -41,7 +41,7 @@ theorem double_spec {L : Binary64} {h : ℝ} (fL : Fin64 L) (p0 : 0 ≤ val L) (
     generalize (2 : ℝ) ^ (-1074 : ℤ) = a at hη
     linarith only [hgt, e'.2, hη, hη0, h0]
 
-theorem k4K_spec {x y : Binary64} (hx : Fin64 x) (hy : Fin64 y) :
+private theorem k4K_spec {x y : Binary64} (hx : Fin64 x) (hy : Fin64 y) :
     (Fin64 (k4K x y) ∧ |val (k4K x y) - norm (val x) (val y)| ≤
         (1 / 400 + 1 / 2 ^ 49) * norm (val x) (val y) + 5 * 2 ^ (-1074 : ℤ)) ∨
       (k4K x y = inf64 ∧

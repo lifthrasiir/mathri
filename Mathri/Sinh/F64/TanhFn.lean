@@ -173,12 +173,12 @@ def tanhIRG (poly ex : Exp [.f64, .u64, .u64, .f64] .f64) : Exp [.f64] .f64 :=
         (thSgnIR (.f64 F64.wOne64) (v# 1))
         (.ofBits64 (.word 0x7ff8000000000000#64))))))
 
-theorem thPolyIR_eval (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64) (ρ : Env Γ) :
+private theorem thPolyIR_eval (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64) (ρ : Env Γ) :
     (thPolyIR (Γ := Γ)).evalP pool (.cons a ρ) = thPolyF a := by
   simp only [thPolyIR, Exp.evalP, Env.get]
   rfl
 
-theorem thExpIR_eval (E : E64eWords) (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64)
+private theorem thExpIR_eval (E : E64eWords) (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64)
     (ρ : Env Γ) : (thExpIR E).evalP pool (.cons a ρ) = thExpF E a := by
   have hk := efKer64IR_Eval E
   unfold Ker64IR.Eval at hk

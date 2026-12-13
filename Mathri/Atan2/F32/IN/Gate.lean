@@ -28,7 +28,7 @@ def a2fGate (r : Binary64) : Bool :=
     (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (r - F64.extF (F64.rndF r))) &&& m63).toNat)
 
 /-- A normal word less `46·2^52`: the value divided by `2^46`. -/
-theorem wordAbs_sub46 {a : ℕ} (ha : 47 * 2 ^ 52 ≤ a) :
+private theorem wordAbs_sub46 {a : ℕ} (ha : 47 * 2 ^ 52 ≤ a) :
     wordAbs (a - 46 * 2 ^ 52) = wordAbs a / 2 ^ 46 := by
   unfold wordAbs
   have h1 : (a - 46 * 2 ^ 52) % 2 ^ 52 = a % 2 ^ 52 := by omega
@@ -40,7 +40,7 @@ theorem wordAbs_sub46 {a : ℕ} (ha : 47 * 2 ^ 52 ≤ a) :
 
 /-- **The gate**: when it passes on a binary64 `r ≥ 2^-900`, `r` is more than `2^-46·r` from
 `RN32(r)`. -/
-theorem gate_spec {r : Binary64} (rf : Fin64 r) (hr : (2 : ℝ) ^ (-900 : ℤ) ≤ val r)
+private theorem gate_spec {r : Binary64} (rf : Fin64 r) (hr : (2 : ℝ) ^ (-900 : ℤ) ≤ val r)
     (hc : F32.Fin32 (rndF r)) (hcv : F32.val (rndF r) = Model.roundAt F32.fmt (val r))
     (hg : a2fGate r = true) : val r / 2 ^ 46 < |val r - F32.val (rndF r)| := by
   obtain ⟨hs, hE, hv⟩ := word_pos rf (le_trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num)) hr)

@@ -19,7 +19,7 @@ set_option exponentiation.threshold 2000
 
 set_option maxRecDepth 8000 in
 /-- The test of the fast path holds only on positive normal numbers. -/
-theorem lq64_cond {x : Binary64}
+private theorem lq64_cond {x : Binary64}
     (h : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) - wMinN).toNat < wNormW.toNat) :
     Fin64 x ∧ 2 ^ (-1022 : ℤ) ≤ val x := by
   have hw := toNatBits_lt64 x
@@ -99,7 +99,7 @@ theorem lq64F_spec {b2 : Bool} {P : LQ64Words} {ch cl c0 c1 c2 c3 c4 c5 c6 c7 : 
   lq64G_spec (fun _ hx hn => lq64Fast_spec hI hx hn) hs he
 
 /-- **`log2_p1`** around any fast path: within 2 ulp, with no axiom. -/
-theorem lq64G_log2 {fast slow : Binary64 → Binary64} (hf : LQ64FastOK true fast)
+private theorem lq64G_log2 {fast slow : Binary64 → Binary64} (hf : LQ64FastOK true fast)
     (hs : Log2Spec64 slow 0) : Log2Spec64 (lq64G fast slow) 1 := by
   have e : ∀ v : ℝ, Real.log v / baseL true = Real.logb 2 v := fun v => by
     rw [baseL_true]; rfl
@@ -108,7 +108,7 @@ theorem lq64G_log2 {fast slow : Binary64 → Binary64} (hf : LQ64FastOK true fas
   exact ⟨fun x hx hp => by have := h1 x hx hp; rwa [e] at this, h2⟩
 
 /-- **`log2_p1`**: within 2 ulp, with no axiom. -/
-theorem lq64F_log2 {P : LQ64Words} {ch cl c0 c1 c2 c3 c4 c5 c6 c7 : ℚ}
+private theorem lq64F_log2 {P : LQ64Words} {ch cl c0 c1 c2 c3 c4 c5 c6 c7 : ℚ}
     (hI : LQ64Inst true P ch cl c0 c1 c2 c3 c4 c5 c6 c7) {slow : Binary64 → Binary64}
     (hs : Log2Spec64 slow 0) : Log2Spec64 (lq64F P slow) 1 :=
   lq64G_log2 (fun _ hx hn => lq64Fast_spec hI hx hn) hs

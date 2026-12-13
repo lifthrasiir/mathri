@@ -54,7 +54,7 @@ theorem asS_comb {D lv K L : ℝ} (hK0 : 0 ≤ K)
     _ ≤ _ := k2
 
 /-- `log2 u = 2·asinh a/log 2`. -/
-theorem asL_eq (a : ℝ) :
+private theorem asL_eq (a : ℝ) :
     Real.logb 2 ((a + √(1 + a ^ 2)) ^ 2) = 2 * Real.arsinh a / Real.log 2 := by
   rw [Mathri.Real.logb2_eq, Real.log_pow, Real.arsinh]; push_cast; ring
 

@@ -70,7 +70,7 @@ theorem rn_below (v : ℝ) (E : ℤ) (hE : -1021 ≤ E) (h2 : |v| < 2 ^ (E + 1))
 
 set_option maxRecDepth 10000 in
 /-- The high part of a tiny `a` is finite and tiny. -/
-theorem hi_tiny {a : Binary64} (fa : Fin64 a) (ha : |val a| < 1 / 2 ^ 400) :
+private theorem hi_tiny {a : Binary64} (fa : Fin64 a) (ha : |val a| < 1 / 2 ^ 400) :
     Fin64 (hi a 27) ∧ |val (hi a 27)| ≤ 1 / 2 ^ 400 := by
   by_cases hn : val a = 0 ∨ 2 ^ (-1022 : ℤ) ≤ |val a|
   · obtain ⟨f, -, -, -, h⟩ := hi_spec fa hn 27 ⟨by norm_num, by norm_num⟩

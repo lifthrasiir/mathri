@@ -22,7 +22,7 @@ open Mathri.F32 (endsW_eq ne_near_one word32_lit word_and_abs)
 set_option maxRecDepth 8000
 
 /-- The ends of `cosTinyF` at `x` enclose `cos t` for `|t| < 2^-12`, `t` zero exactly when `x` is. -/
-theorem cosTiny_encl_at {x : Binary32} (hx : F32.Fin32 x) {t : ℝ} (ht : |t| < 1 / 4096)
+private theorem cosTiny_encl_at {x : Binary32} (hx : F32.Fin32 x) {t : ℝ} (ht : |t| < 1 / 4096)
     (h0 : F32.val x = 0 ↔ t = 0) :
     F32.Encl (cosTinyF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).1
       (cosTinyF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).2.1 (Real.cos t) := by
@@ -87,18 +87,18 @@ theorem cosTiny_enclX_at {x : Binary32} (hx : F32.Fin32 x) {t : ℝ} (ht : |t| <
     fun _ => ne_near_one (.inr ⟨by rw [e24]; linarith only [h2, hx2], h1⟩)
 
 /-- The ends of `cosTinyF` enclose `cos x` below `2^-12`. -/
-theorem cosTiny_encl {x : Binary32} (hx : F32.Fin32 x) (ht : |F32.val x| < 1 / 4096) :
+private theorem cosTiny_encl {x : Binary32} (hx : F32.Fin32 x) (ht : |F32.val x| < 1 / 4096) :
     F32.Encl (cosTinyF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).1
       (cosTinyF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).2.1 (Real.cos (F32.val x)) :=
   cosTiny_encl_at hx ht Iff.rfl
 
 /-- The ends of `cosTinyF` enclose `cos x` strictly below `2^-12`. -/
-theorem cosTiny_enclX {x : Binary32} (hx : F32.Fin32 x) (ht : |F32.val x| < 1 / 4096) :
+private theorem cosTiny_enclX {x : Binary32} (hx : F32.Fin32 x) (ht : |F32.val x| < 1 / 4096) :
     F32.EnclX (cosTinyF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).1
       (cosTinyF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).2.1 (Real.cos (F32.val x)) :=
   cosTiny_enclX_at hx ht Iff.rfl
 
-theorem cosfB_le_one (x : ℝ) : Mathri.TMD.cosfB |x| ≤ 1 := by
+private theorem cosfB_le_one (x : ℝ) : Mathri.TMD.cosfB |x| ≤ 1 := by
   unfold Mathri.TMD.cosfB
   have := Real.abs_cos_le_one |x|
   split_ifs with h
@@ -108,7 +108,7 @@ theorem cosfB_le_one (x : ℝ) : Mathri.TMD.cosfB |x| ≤ 1 := by
   · nlinarith [abs_nonneg (Real.cos |x|)]
 
 /-- The binary64 value of the kernel, on an input `|x| ≥ 2^-12`: within `cosfB |x|` of `cos x`. -/
-theorem crCosV_spec {P : CRTab} {W : CRWords} {hard : List (ℕ × ℕ)} (hP : P.ok = true)
+private theorem crCosV_spec {P : CRTab} {W : CRWords} {hard : List (ℕ × ℕ)} (hP : P.ok = true)
     (hW : W.ok P hard = true)
     (hencl : ∀ j < 65, ((P.sLo.getD j 0 : ℚ) : ℝ) ≤ Real.sin (j * Real.pi / 128) ∧
       Real.sin (j * Real.pi / 128) ≤ ((P.sHi.getD j 0 : ℚ) : ℝ))
@@ -181,7 +181,7 @@ theorem crCosV_spec {P : CRTab} {W : CRWords} {hard : List (ℕ × ℕ)} (hP : P
       nlinarith [Real.pi_lt_d2]
     linarith
 
-theorem cosInFn_run (W : CRWords) (ex : List (BitVec 32 × BitVec 32)) (name : String) (H : ExHash)
+private theorem cosInFn_run (W : CRWords) (ex : List (BitVec 32 × BitVec 32)) (name : String) (H : ExHash)
     (x : Binary32) : (cosInFn W ex name H).run x =
       ((absInShell false cosTinyF (crCosVF W) ex x).1,
         (absInShell false cosTinyF (crCosVF W) ex x).2.1) := by

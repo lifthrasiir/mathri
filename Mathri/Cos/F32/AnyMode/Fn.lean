@@ -73,7 +73,7 @@ def anyCosIR (W : CRWords) : Exp [.f32] .f32 :=
           (anyCosSlowIR W)))
       (.flag .invalid (v# 2) (.ofBits (.word 0x7fc00000#32)))))
 
-theorem anyCosRedIR_evalM (m : Mode) (W : CRWords) (ax ux : BitVec 32) (x : Binary32) :
+private theorem anyCosRedIR_evalM (m : Mode) (W : CRWords) (ax ux : BitVec 32) (x : Binary32) :
     (anyRedIR (Γ := [.u32, .u32, .f32]) (.succ (.succ .zero))
         (.let_ (v# 1) (.let_ (.iadd (v# 1) (.word 64#32)) (crKerIR W)))).evalM m
         (fun w => ExecFloat.Binary.ofNatBits w) (.cons ax (.cons ux (.cons x .nil))) =
@@ -81,7 +81,7 @@ theorem anyCosRedIR_evalM (m : Mode) (W : CRWords) (ax ux : BitVec 32) (x : Bina
   simp only [anyRedIR, Exp.evalM, Env.get, crKerIR_evalM, decide_eq_true_eq]
   rfl
 
-theorem anyCosSlowIR_evalM (m : Mode) (W : CRWords) (ax ux : BitVec 32) (x : Binary32) :
+private theorem anyCosSlowIR_evalM (m : Mode) (W : CRWords) (ax ux : BitVec 32) (x : Binary32) :
     (anyCosSlowIR W).evalM m (fun w => ExecFloat.Binary.ofNatBits w)
         (.cons ax (.cons ux (.cons x .nil))) =
       F32.rndWF (crKerFM m W (crPHFM m W.T0 W.T1 W.T2 W.T3 ux).1

@@ -17,7 +17,7 @@ open Mathri.LaneGeo
 set_option maxRecDepth 20000
 
 /-- The margin of a lane bounds `2^P·2^(150-Eo)·b`. -/
-theorem tf_margin {E Eo hi : ℕ} {X b : ℝ} (hhi : (hi : ℝ) < 2 ^ (tfP + 2))
+private theorem tf_margin {E Eo hi : ℕ} {X b : ℝ} (hhi : (hi : ℝ) < 2 ^ (tfP + 2))
     (hXhi : 2 ^ tfP * X ≤ hi) (hb : b ≤ X * (tfK E Eo / 2 ^ 60)) :
     2 ^ tfP * b ≤ (cdiv (2 ^ (tfP + 2) * tfK E Eo) (2 ^ tfM) : ℕ) := by
   have hK : (0 : ℝ) ≤ tfK E Eo / 2 ^ 60 := by positivity

@@ -36,19 +36,19 @@ def Near (v : ℝ) : Prop :=
 /-! ## The regions -/
 
 /-- The regions of `log x > 0` start at `2^24` and reach `128·log 2`. -/
-theorem pos_facts : ∀ k, k ≤ 30 → Cert.posq0 k = 2 ^ 24 ∧
+private theorem pos_facts : ∀ k, k ≤ 30 → Cert.posq0 k = 2 ^ 24 ∧
     (if k < 30 then 2 ^ 23 else 3240473) ≤ (Cert.pos k).nb * 2 ^ 16 := by
   decide +kernel
 
 /-- The regions of `log x < 0` start at the even `q0` of the binade's top, or of `149·log 2`. -/
-theorem neg_facts : ∀ k, k ≤ 30 → Cert.negq0 k % 2 = 0 ∧ 2 ^ 24 ≤ Cert.negq0 k ∧
+private theorem neg_facts : ∀ k, k ≤ 30 → Cert.negq0 k % 2 = 0 ∧ 2 ^ 24 ≤ Cert.negq0 k ∧
     (Cert.negq0 k - 2 ^ 24) / 2 < (Cert.neg k).nb * 2 ^ 16 ∧
     Cert.negq0 k = (if k < 30 then 2 ^ 25 - 2 else 27073952) := by
   decide +kernel
 
 /-- **A lane of a region keeps `v` away**: if `v = n·2^e` lies within `e^y·β` of the lane `J`,
 `β ≤ (logK k)/2^(82-k)`, then an excepted lane is near `v` and `v` is listed. -/
-theorem lane_listed {R : RegionS} {neg : Bool} {k q0 kp kn : ℕ} (h : Cert.LogOK R neg k q0 kp kn)
+private theorem lane_listed {R : RegionS} {neg : Bool} {k q0 kp kn : ℕ} (h : Cert.LogOK R neg k q0 kp kn)
     {J : ℕ} (hJ : J < R.nb * 2 ^ 16) {β : ℝ} (hβ : β ≤ (logK k : ℝ) / 2 ^ (82 - k))
     {v : ℝ} {n : ℕ} {e : ℤ} (hv : v = n * 2 ^ e) (he : -149 ≤ e) (hn : n < 2 ^ 24)
     (hx : |v - Real.exp (((if neg then -1 else 1) * (q0 : ℝ) + 2 * J) * 2 ^ k / 2 ^ 48)| ≤
@@ -76,7 +76,7 @@ theorem lane_listed {R : RegionS} {neg : Bool} {k q0 kp kn : ℕ} (h : Cert.LogO
   · exact (RegionS.far h.ok (by rw [h.C]) hc (by rwa [h.len]) hexc hV hm he hn hx).elim
 
 /-- `lane_listed` for the point `y = (2^24 + 2i)·2^(k-48)` of `log x > 0`. -/
-theorem near_pos {k i : ℕ} (hk : k ≤ 30) (hi : i < (if k < 30 then 2 ^ 23 else 3240473))
+private theorem near_pos {k i : ℕ} (hk : k ≤ 30) (hi : i < (if k < 30 then 2 ^ 23 else 3240473))
     {β : ℝ} (hβ : β ≤ (logK k : ℝ) / 2 ^ (82 - k))
     {v : ℝ} {n : ℕ} {e : ℤ} (hv : v = n * 2 ^ e) (he : -149 ≤ e) (hn : n < 2 ^ 24)
     (hx : |v - Real.exp ((2 ^ 24 + 2 * i) * 2 ^ k / 2 ^ 48)| ≤
@@ -91,7 +91,7 @@ theorem near_pos {k i : ℕ} (hk : k ≤ 30) (hi : i < (if k < 30 then 2 ^ 23 el
   rw [e]; exact hx
 
 /-- `lane_listed` for the point `-y`, `y = (2^24 + 2i)·2^(k-48)`, of `log x < 0`. -/
-theorem near_neg {k i : ℕ} (hk : k ≤ 30)
+private theorem near_neg {k i : ℕ} (hk : k ≤ 30)
     (hi : 2 ^ 24 + 2 * i ≤ (if k < 30 then 2 ^ 25 - 2 else 27073952))
     {β : ℝ} (hβ : β ≤ (logK k : ℝ) / 2 ^ (82 - k))
     {v : ℝ} {n : ℕ} {e : ℤ} (hv : v = n * 2 ^ e) (he : -149 ≤ e) (hn : n < 2 ^ 24)
@@ -113,7 +113,7 @@ theorem near_neg {k i : ℕ} (hk : k ≤ 30)
 /-! ## Every input -/
 
 /-- **An input within reach of a binary32 `Y`** is `Near`. -/
-theorem near_of_close {v : ℝ} (hg : OnGrid v) (hv0 : 0 < v) {Y b : ℝ} (hYg : OnGrid Y)
+private theorem near_of_close {v : ℝ} (hg : OnGrid v) (hv0 : 0 < v) {Y b : ℝ} (hYg : OnGrid Y)
     (hY : |Y - Real.log v| ≤ b) (hb0 : 0 ≤ b) (hb9 : b ≤ 9 / 2 ^ 53 * |Real.log v|)
     (hb4 : 1 / 31 ≤ |Real.log v| → b ≤ 4 / 2 ^ 53 * |Real.log v|)
     (hL24 : 1 / 2 ^ 24 ≤ |Real.log v|) (hLlo : -(149 * 0.6931471808) < Real.log v)
@@ -203,7 +203,7 @@ theorem near_of_close {v : ℝ} (hg : OnGrid v) (hv0 : 0 < v) {Y b : ℝ} (hYg :
     exact near_pos hk30 hi' hβ hn he hn24 hx
 
 /-- **An input checked one by one**: no binary32 lies within `b` of its `log`. -/
-theorem pt_cell_far {c : ℕ × Bool × ℕ × ℕ × ℕ} (h : ptCellOK c = true) {Y : ℝ} (hY : OnGrid Y)
+private theorem pt_cell_far {c : ℕ × Bool × ℕ × ℕ × ℕ} (h : ptCellOK c = true) {Y : ℝ} (hY : OnGrid Y)
     (hb : |Y - Real.log (val (ExecFloat.Binary.ofNatBits c.1 : Binary32))| ≤
       logfB (val (ExecFloat.Binary.ofNatBits c.1 : Binary32))) : False := by
   obtain ⟨w, neg, Ng, kk, cc⟩ := c
@@ -240,15 +240,15 @@ theorem pt_cell_far {c : ℕ × Bool × ℕ × ℕ × ℕ} (h : ptCellOK c = tru
   exact pt_far hp hb0 hbB hY (by rw [hl1]; exact hb)
 
 /-- `-∞` is not finite. -/
-theorem not_fin_ninf : ¬ Fin32 ninf := fun h =>
+private theorem not_fin_ninf : ¬ Fin32 ninf := fun h =>
   (fin_iff_word ninf).1 h (by rw [show ExecFloat.Binary.toNatBits ninf = 0xff800000 by decide]; norm_num)
 
 /-- `+∞` is not finite. -/
-theorem not_fin_pinf : ¬ Fin32 pinf := fun h =>
+private theorem not_fin_pinf : ¬ Fin32 pinf := fun h =>
   (fin_iff_word pinf).1 h (by rw [show ExecFloat.Binary.toNatBits pinf = 0x7f800000 by decide]; norm_num)
 
 /-- `v` between two binary32 numbers with none strictly between them: they enclose it. -/
-theorem encl_between {lo hi : Binary32} (flo : Fin32 lo) (fhi : Fin32 hi) {v : ℝ}
+private theorem encl_between {lo hi : Binary32} (flo : Fin32 lo) (fhi : Fin32 hi) {v : ℝ}
     (h1 : val lo ≤ v) (h2 : v ≤ val hi)
     (hb : ∀ z : ℝ, OnGrid z → val lo < z → z < val hi → False) : Encl lo hi v := by
   refine ⟨Or.inr ⟨flo, h1⟩, Or.inr ⟨fhi, h2⟩, fun z fz hl hg => ?_⟩
@@ -259,7 +259,7 @@ theorem encl_between {lo hi : Binary32} (flo : Fin32 lo) (fhi : Fin32 hi) {v : �
   exact hb _ (onGrid_val fz) hl hg
 
 /-- **A hard case**, checked directly: `log x` lies strictly between its listed ends. -/
-theorem hard_encl {c : ℕ × Bool × ℕ × ℕ} (h : hardPtOK c = true) {l u : ℕ}
+private theorem hard_encl {c : ℕ × Bool × ℕ × ℕ} (h : hardPtOK c = true) {l u : ℕ}
     (hl : logfInHard.lookup c.1 = some (l, u)) :
     Encl (ExecFloat.Binary.ofNatBits l) (ExecFloat.Binary.ofNatBits u)
       (Real.log (val (ExecFloat.Binary.ofNatBits c.1 : Binary32))) ∧
@@ -323,17 +323,17 @@ theorem hard_encl {c : ℕ × Bool × ℕ × ℕ} (h : hardPtOK c = true) {l u :
       rw [abs_of_neg (by linarith only [this, h2])]; linarith only [h1]
 
 /-- The exact entry: `1`, with `+0` as both ends. -/
-theorem one_word : logfInHard.lookup 0x3f800000 = some (0, 0) ∧
+private theorem one_word : logfInHard.lookup 0x3f800000 = some (0, 0) ∧
     Mathri.F32.decodes 0x3f800000 1 = true ∧ Mathri.F32.decodes 0 0 = true := by
   decide +kernel
 
 /-- The only exact entry is `1`, with `+0` as both ends. -/
-theorem exact_ok : logfInHard.all (fun p => p.2.1 != p.2.2 || (p.1 == 0x3f800000 && p.2.1 == 0)) =
+private theorem exact_ok : logfInHard.all (fun p => p.2.1 != p.2.2 || (p.1 == 0x3f800000 && p.2.1 == 0)) =
     true := by
   decide +kernel
 
 /-- The word of `1`. -/
-theorem bits_one {x : Binary32} (h1 : val x = 1) : ExecFloat.Binary.toNatBits x = 0x3f800000 := by
+private theorem bits_one {x : Binary32} (h1 : val x = 1) : ExecFloat.Binary.toNatBits x = 0x3f800000 := by
   obtain ⟨-, v1⟩ := Mathri.F32.of_decodes one_word.2.1
   rw [bits_of_val (y := ExecFloat.Binary.ofNatBits 0x3f800000) (by rw [h1, v1]; norm_num)
     (by rw [v1]; norm_num)]
@@ -341,7 +341,7 @@ theorem bits_one {x : Binary32} (h1 : val x = 1) : ExecFloat.Binary.toNatBits x 
 
 set_option maxRecDepth 4000 in
 /-- Every positive input outside the list: no binary32 lies within `b` of `log x`. -/
-theorem in_word (x : Binary32) (hx : Fin32 x) (hpos : 0 < val x)
+private theorem in_word (x : Binary32) (hx : Fin32 x) (hpos : 0 < val x)
     (hl : logfInHard.lookup (ExecFloat.Binary.toNatBits x) = none) (y : Binary32) (hy : Fin32 y)
     (h : |val y - Real.log (val x)| ≤ logfB (val x)) : False := by
   set v := val x with hvdef

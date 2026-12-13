@@ -21,7 +21,7 @@ open _root_.Real Mathri.F32 Mathri.LaneGeo FloatLib.Floats FloatLib.Floats.Forma
 noncomputable def phi0 (sw : Bool) (s n0 : ℕ) : ℝ :=
   if sw then π * (n0 / 2 ^ s) else π / 2 - π * (n0 / 2 ^ s)
 
-theorem trigPiSt_sound {sw : Bool} {P s n kp kn a b c d : ℕ}
+private theorem trigPiSt_sound {sw : Bool} {P s n kp kn a b c d : ℕ}
     (h : trigPiSt sw P s n kp kn a b c d = true) :
     (a : ℝ) ≤ 2 ^ P * 2 ^ kn / 2 ^ kp * sin (phi0 sw s n) ∧
       2 ^ P * 2 ^ kn / 2 ^ kp * sin (phi0 sw s n) ≤ b ∧
@@ -38,7 +38,7 @@ theorem trigPiSt_sound {sw : Bool} {P s n kp kn a b c d : ℕ}
     exact ⟨e3, e4, e1, e2, ht, e5⟩
 
 /-- **The constants of a region.** -/
-theorem piConst {R : RegionR} {pt sw : Bool} {s n0 kp kn : ℕ} (h : PiOK R pt sw s n0 kp kn) :
+private theorem piConst {R : RegionR} {pt sw : Bool} {s n0 kp kn : ℕ} (h : PiOK R pt sw s n0 kp kn) :
     ConstEncR R.C.P R.cs R.st0 R.c (2 ^ kn / 2 ^ kp) (phi0 sw s n0) (π / 2 ^ s) ∧
       phi0 sw s n0 ≤ π / 2 := by
   obtain ⟨a1, a2, a3, a4, a5, a6⟩ := trigPiSt_sound h.st0
@@ -53,7 +53,7 @@ theorem piConst {R : RegionR} {pt sw : Bool} {s n0 kp kn : ℕ} (h : PiOK R pt s
     rw [h.P]
     convert this using 1; push_cast; ring
 
-theorem lane_val {R : RegionR} {pt sw : Bool} {s n0 kp kn : ℕ} (h : PiOK R pt sw s n0 kp kn)
+private theorem lane_val {R : RegionR} {pt sw : Bool} {s n0 kp kn : ℕ} (h : PiOK R pt sw s n0 kp kn)
     (J : ℕ) : (2 ^ kn / 2 ^ kp : ℝ) * sin (phi0 sw s n0 + J * (π / 2 ^ s)) *
       2 ^ ((R.st0.E : ℤ) - 150) = sin (phi0 sw s n0 + J * (π / 2 ^ s)) := by
   have hE := h.E0

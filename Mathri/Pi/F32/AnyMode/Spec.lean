@@ -27,7 +27,7 @@ structure PosOK (pos : Binary32 → Binary32) (fn : PiFn) : Prop where
     128 * F32.val a = L → (fn, (L % 256).toNat, w) ∈ pfExact →
     ExecFloat.Binary.toNatBits (pos a) = w
 
-theorem pfFG_nan (pos : Binary32 → Binary32) (fn : PiFn) {x : Binary32} (hx : ¬ F32.Fin32 x) :
+private theorem pfFG_nan (pos : Binary32 → Binary32) (fn : PiFn) {x : Binary32} (hx : ¬ F32.Fin32 x) :
     ExecFloat.Binary.isNaN (pfFG pos fn x) = true := by
   have hw := F32.bits32_lt x
   have hinf : (0x7f800000#32).toNat = 255 * 2 ^ 23 := rfl
@@ -38,7 +38,7 @@ theorem pfFG_nan (pos : Binary32 → Binary32) (fn : PiFn) {x : Binary32} (hx : 
   rw [word_abs_toNat _ hw, hinf]; simp only [hlt, ite_false]
   decide
 
-theorem pfFG_main (pos : Binary32 → Binary32) (fn : PiFn) {x : Binary32} (hx : F32.Fin32 x)
+private theorem pfFG_main (pos : Binary32 → Binary32) (fn : PiFn) {x : Binary32} (hx : F32.Fin32 x)
     (hs : |F32.val x| < 2 ^ 24) :
     pfFG pos fn x = pfSign fn (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))
       (pos (ExecFloat.Binary.abs x)) := by
@@ -53,7 +53,7 @@ theorem pfFG_main (pos : Binary32 → Binary32) (fn : PiFn) {x : Binary32} (hx :
   rw [word_abs_toNat _ hw, hinf]
   simp only [hfinlt, hlt, ite_true]
 
-theorem pfFG_big (pos : Binary32 → Binary32) (fn : PiFn) {x : Binary32} (hx : F32.Fin32 x)
+private theorem pfFG_big (pos : Binary32 → Binary32) (fn : PiFn) {x : Binary32} (hx : F32.Fin32 x)
     (hs : ¬ |F32.val x| < 2 ^ 24) :
     pfFG pos fn x = pfBig fn (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) := by
   have hw := F32.bits32_lt x
@@ -68,7 +68,7 @@ theorem pfFG_big (pos : Binary32 → Binary32) (fn : PiFn) {x : Binary32} (hx : 
   simp only [hfinlt, hlt, ite_true, ite_false]
 
 /-- **The accuracy off the special points.** -/
-theorem pfFG_acc {pos : Binary32 → Binary32} {fn : PiFn} (h : PosOK pos fn) {x : Binary32}
+private theorem pfFG_acc {pos : Binary32 → Binary32} {fn : PiFn} (h : PosOK pos fn) {x : Binary32}
     (hx : F32.Fin32 x) (hns : ¬ pifSpecial fn (F32.val x)) :
     Acc32 (some 0) (pfFG pos fn x) (pifR fn (F32.val x)) := by
   by_cases hs : |F32.val x| < 2 ^ 24
@@ -102,7 +102,7 @@ theorem pfFG_acc {pos : Binary32 → Binary32} {fn : PiFn} (h : PosOK pos fn) {x
     | cos => exact acc_one _ (by change Real.cos _ = 1; rw [hm]; exact cos_pi_even m)
 
 /-- The word on the main path at a multiple `a = L/128`. -/
-theorem pfFG_grid {pos : Binary32 → Binary32} {fn : PiFn} (h : PosOK pos fn) {x : Binary32}
+private theorem pfFG_grid {pos : Binary32 → Binary32} {fn : PiFn} (h : PosOK pos fn) {x : Binary32}
     (hx : F32.Fin32 x) (hs : |F32.val x| < 2 ^ 24)
     {L : ℤ} (hL : 128 * F32.val (ExecFloat.Binary.abs x) = L) {w : Nat}
     (hmem : (fn, (L % 256).toNat, w) ∈ pfExact) :
@@ -115,7 +115,7 @@ theorem pfFG_grid {pos : Binary32 → Binary32} {fn : PiFn} (h : PosOK pos fn) {
   · subst hc; simp only [↓reduceIte]; exact hw
   · simp only [hc, ↓reduceIte]; rw [pfSign_word hc, hw]
 
-theorem pfFG_sin_int {pos : Binary32 → Binary32} (h : PosOK pos .sin) {x : Binary32}
+private theorem pfFG_sin_int {pos : Binary32 → Binary32} (h : PosOK pos .sin) {x : Binary32}
     (hx : F32.Fin32 x) {n : ℤ} (hn : F32.val x = n) :
     ExecFloat.Binary.toNatBits (pfFG pos .sin x) = zeroOf32 x := by
   by_cases hs : |F32.val x| < 2 ^ 24
@@ -126,7 +126,7 @@ theorem pfFG_sin_int {pos : Binary32 → Binary32} (h : PosOK pos .sin) {x : Bin
     simp [zeroOf32]
   · rw [pfFG_big pos .sin hx hs]; exact pfBig_word (by decide) x
 
-theorem pfFG_cos_half {pos : Binary32 → Binary32} (h : PosOK pos .cos) {x : Binary32}
+private theorem pfFG_cos_half {pos : Binary32 → Binary32} (h : PosOK pos .cos) {x : Binary32}
     (hx : F32.Fin32 x) {n : ℤ} (hn : F32.val x = n + 1 / 2) :
     ExecFloat.Binary.toNatBits (pfFG pos .cos x) = 0 := by
   obtain ⟨hL, hi, -⟩ := half_entry hx hn
@@ -137,7 +137,7 @@ theorem pfFG_cos_half {pos : Binary32 → Binary32} (h : PosOK pos .cos) {x : Bi
   rw [pfFG_grid h hx (half_small hx hn) hL hmem]
   simp
 
-theorem pfFG_tan_int {pos : Binary32 → Binary32} (h : PosOK pos .tan) {x : Binary32}
+private theorem pfFG_tan_int {pos : Binary32 → Binary32} (h : PosOK pos .tan) {x : Binary32}
     (hx : F32.Fin32 x) {n : ℤ} (hn : F32.val x = n) :
     ExecFloat.Binary.toNatBits (pfFG pos .tan x) =
       (ExecFloat.Binary.toNatBits x / 2 ^ 31 + n.natAbs) % 2 * 2 ^ 31 := by
@@ -159,7 +159,7 @@ theorem pfFG_tan_int {pos : Binary32 → Binary32} (h : PosOK pos .tan) {x : Bin
     have : n.natAbs % 2 = 0 := by omega
     omega
 
-theorem pfFG_tan_half {pos : Binary32 → Binary32} (h : PosOK pos .tan) {x : Binary32}
+private theorem pfFG_tan_half {pos : Binary32 → Binary32} (h : PosOK pos .tan) {x : Binary32}
     (hx : F32.Fin32 x) {n : ℤ} (hn : F32.val x = n + 1 / 2) :
     ExecFloat.Binary.toNatBits (pfFG pos .tan x) = 0x7f800000 + n.natAbs % 2 * 2 ^ 31 := by
   obtain ⟨hL, hi, -⟩ := half_entry hx hn
@@ -184,7 +184,7 @@ theorem pfFG_tan_half {pos : Binary32 → Binary32} (h : PosOK pos .tan) {x : Bi
     omega
 
 /-- The promise of the shell around a positive path with `PosOK`. -/
-theorem pfFG_spec {pos : Binary32 → Binary32} {fn : PiFn} (h : PosOK pos fn) :
+private theorem pfFG_spec {pos : Binary32 → Binary32} {fn : PiFn} (h : PosOK pos fn) :
     PiSpec32 fn (pfFG pos fn) (some 0) := by
   have hnan : ∀ x : Binary32, ¬ F32.Fin32 x → ExecFloat.Binary.isNaN (pfFG pos fn x) = true :=
     fun x hx => pfFG_nan pos fn hx

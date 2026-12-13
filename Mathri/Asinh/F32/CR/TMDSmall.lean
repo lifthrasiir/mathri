@@ -15,7 +15,7 @@ open Mathri.F32 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 open Mathri.Sinh.F32.CR (hyp_taylor)
 
 /-- `v - v³/4 ≤ arsinh v ≤ v` for `0 ≤ v ≤ 1`. -/
-theorem arsinh_near {v : ℝ} (h0 : 0 ≤ v) (h1 : v ≤ 1) :
+private theorem arsinh_near {v : ℝ} (h0 : 0 ≤ v) (h1 : v ≤ 1) :
     v - v ^ 3 / 4 ≤ Real.arsinh v ∧ Real.arsinh v ≤ v := by
   have hv3 : v ^ 3 ≤ v := by
     have : v ^ 2 ≤ 1 := by nlinarith only [h0, h1]
@@ -38,7 +38,7 @@ theorem arsinh_near {v : ℝ} (h0 : 0 ≤ v) (h1 : v ≤ 1) :
       _ = v := Real.arsinh_sinh v
 
 /-- A normal binary32 `v = M·s ≤ 2^-13`, `2^23 ≤ M < 2^24`: `arsinh v ± b` round to `v`. -/
-theorem asinh_small_normal {M : ℕ} (hM1 : 2 ^ 23 ≤ M) (hM2 : M < 2 ^ 24)
+private theorem asinh_small_normal {M : ℕ} (hM1 : 2 ^ 23 ≤ M) (hM2 : M < 2 ^ 24)
     {KB : ℤ} (hKB : -126 ≤ KB) (hv : (M : ℝ) * 2 ^ ulpE KB ≤ 1 / 2 ^ 13) :
     Good false (M * 2 ^ ulpE KB) := by
   set s : ℝ := 2 ^ ulpE KB with hs
@@ -106,7 +106,7 @@ theorem asinh_small_normal {M : ℕ} (hM1 : 2 ^ 23 ≤ M) (hM2 : M < 2 ^ 24)
         linarith only [a1, a2, hv3, hvs, hb, hb0, hs20, hs0, hu]
 
 /-- A subnormal binary32 `v = F·2^-149`: `arsinh v ± b` round to `v`. -/
-theorem asinh_small_sub {F : ℕ} (hF : F < 2 ^ 23) {K : ℤ} (hK : K = -149) :
+private theorem asinh_small_sub {F : ℕ} (hF : F < 2 ^ 23) {K : ℤ} (hK : K = -149) :
     Good false (F * 2 ^ K) := by
   set s : ℝ := 2 ^ K with hs
   have hs0 : 0 < s := two_zpow_pos' _

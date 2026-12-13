@@ -29,7 +29,7 @@ theorem bits_of_val {x y : Binary32} (hv : val x = val y) (h0 : val y ≠ 0) :
   rw [this]
 
 /-- Two binary32 numbers within `2^-25·|c|` of each other are equal. -/
-theorem eq_of_near_pos {a c : ℝ} (ha : OnGrid a) (hc : OnGrid c) (hc0 : 0 < c)
+private theorem eq_of_near_pos {a c : ℝ} (ha : OnGrid a) (hc : OnGrid c) (hc0 : 0 < c)
     (h : |a - c| ≤ c / 2 ^ 25) : a = c := by
   have h' := abs_le.1 h
   have ha0 : 0 < a := by linarith only [h'.1, hc0]

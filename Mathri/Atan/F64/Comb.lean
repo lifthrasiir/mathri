@@ -28,7 +28,7 @@ theorem comb_sub_ex {ch s : Binary64} (fch : Fin64 ch) (fs : Fin64 s) (hch : 1 /
     (by linarith only [hd])
 
 /-- The tail `s + ((e + c))` once `e = ch ∓ H - s` exactly: `c = RN(cl ∓ L)`, `f = RN(e + c)`. -/
-theorem comb_tail {S E C F X Y : ℝ} (hE : |E| ≤ 1 / 2 ^ 49)
+private theorem comb_tail {S E C F X Y : ℝ} (hE : |E| ≤ 1 / 2 ^ 49)
     (hX : |X| ≤ 1 / 2 ^ 52 + 1 / 2 ^ 6)
     (hC : |C - X| ≤ |X| / 2 ^ 53 + 1 / 2 ^ 200) (hF : |F - (E + C)| ≤ |E + C| / 2 ^ 53 + 1 / 2 ^ 200)
     (hY : Y = S + E) :

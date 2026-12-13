@@ -68,7 +68,7 @@ theorem pdLog_eq (L : L64Words) (ax : BitVec 64) : pdLog nf L ax = pdLK nf L (pc
   · simp only [hc, ite_false, decide_false, Bool.false_eq_true]
 
 set_option maxRecDepth 100000 in
-theorem pcBodyIR_eval (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) (E : E64Words)
+private theorem pcBodyIR_eval (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) (E : E64Words)
     (tl th ln hn l h x' a y : Binary64) (ax : BitVec 64) :
     (pcBodyIR nf acc ex E).evalP pool (.cons tl (.cons th (.cons ln (.cons hn (.cons l (.cons h
       (.cons x' (.cons a (.cons y (.cons ax .nil)))))))))) =
@@ -80,7 +80,7 @@ theorem pcBodyIR_eval (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64]
     Env.pushT, List.reverseAux, pdEKIR_eval, ite_self, ofBits_abs, pdMAIR_eval]
 
 set_option maxRecDepth 100000 in
-theorem pcCoreIR_eval (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) (L : L64Words)
+private theorem pcCoreIR_eval (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64] .u64) (L : L64Words)
     (E : E64Words) (ax : BitVec 64) (y : Binary64) :
     (pcCoreIR nf acc ex L E).evalP pool (.cons y (.cons ax .nil)) =
       pcCoreW nf L E (pcAcW pool acc ex) ax y := by
@@ -103,7 +103,7 @@ theorem pcMagWIR_eval (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u64]
   rfl
 
 set_option maxRecDepth 100000 in
-theorem pcBodyIR_fails {acc : Exp [.u64, .u64, .u64] .u64} (hacc : ∀ ρ, acc.failsP pool ρ = false)
+private theorem pcBodyIR_fails {acc : Exp [.u64, .u64, .u64] .u64} (hacc : ∀ ρ, acc.failsP pool ρ = false)
     (ex : Exp [.f64, .u64] .u64) (E : E64Words) (tl th ln hn l h x' a y : Binary64) (ax : BitVec 64) :
     (pcBodyIR nf acc ex E).failsP pool (.cons tl (.cons th (.cons ln (.cons hn (.cons l (.cons h
       (.cons x' (.cons a (.cons y (.cons ax .nil)))))))))) =
@@ -116,7 +116,7 @@ theorem pcBodyIR_fails {acc : Exp [.u64, .u64, .u64] .u64} (hacc : ∀ ρ, acc.f
     Bool.false_or, Bool.or_false, pdMAIR_eval, pdMAIR_fails]
 
 set_option maxRecDepth 100000 in
-theorem pcCoreIR_fails {acc : Exp [.u64, .u64, .u64] .u64} (hacc : ∀ ρ, acc.failsP pool ρ = false)
+private theorem pcCoreIR_fails {acc : Exp [.u64, .u64, .u64] .u64} (hacc : ∀ ρ, acc.failsP pool ρ = false)
     (ex : Exp [.f64, .u64] .u64) (L : L64Words) (E : E64Words) (ax : BitVec 64) (y : Binary64) :
     (pcCoreIR nf acc ex L E).failsP pool (.cons y (.cons ax .nil)) =
       pcCoreFails nf L E (pcAcFails pool acc ex) ax y := by

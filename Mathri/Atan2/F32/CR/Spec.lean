@@ -48,7 +48,7 @@ theorem a2fG_bnd {xpos inv : Bool} {Q : ℝ} (h0 : 0 < Q) (h1 : Q ≤ 1)
     constructor <;> linarith only [hφ0, hφ1, hp3, hp4]
 
 /-- The bound of the table-maker's dilemma on `±f` holds on `f`. -/
-theorem tmd_abs {f s : ℝ} {k : ℕ} (hs : s = 1 ∨ s = -1)
+private theorem tmd_abs {f s : ℝ} {k : ℕ} (hs : s = 1 ∨ s = -1)
     (h : Model.roundAt F32.fmt (s * f - |s * f| / 2 ^ k) =
       Model.roundAt F32.fmt (s * f + |s * f| / 2 ^ k)) :
     Model.roundAt F32.fmt (f - |f| / 2 ^ k) = Model.roundAt F32.fmt (f + |f| / 2 ^ k) := by
@@ -60,7 +60,7 @@ theorem tmd_abs {f s : ℝ} {k : ℕ} (hs : s = 1 ∨ s = -1)
     exact h.symm
 
 /-- The axiom, on the magnitude `G`. -/
-theorem tmd_G {y x : Binary32} (hy : F32.Fin32 y) (hx : F32.Fin32 x) (hy0 : F32.val y ≠ 0)
+private theorem tmd_G {y x : Binary32} (hy : F32.Fin32 y) (hx : F32.Fin32 x) (hy0 : F32.val y ≠ 0)
     (hx0 : F32.val x ≠ 0) (h27 : 0 < F32.val x → 1 / 2 ^ 27 ≤ |F32.val y| / |F32.val x|) :
     Model.roundAt F32.fmt (a2fF (F32.val y) (F32.val x) - |a2fF (F32.val y) (F32.val x)| / 2 ^ 90) =
       Model.roundAt F32.fmt (a2fF (F32.val y) (F32.val x) + |a2fF (F32.val y) (F32.val x)| / 2 ^ 90) := by
@@ -77,7 +77,7 @@ theorem accEnv_words (a b : Binary64) (xpos inv : Bool) :
   cases xpos <;> cases inv <;> exact ⟨rfl, rfl, rfl, rfl⟩
 
 /-- **The tail of `atan2f_cr`** on `r` within `atB G` of `G`: the word of `RN(G)`. -/
-theorem a2fTailCR_spec (pool : Nat → Binary32) {W : AtWords} {D : ArcAccData} (hD : ArcAccInst D)
+private theorem a2fTailCR_spec (pool : Nat → Binary32) {W : AtWords} {D : ArcAccData} (hD : ArcAccInst D)
     (hDL : ArcLinOK D = true)
     (hZ : ∀ xpos inv : Bool, (xpos = true → inv = true) → zivPass (a2fR W xpos inv (f64w 0)) = true)
     {y x : Binary32} (hy : F32.Fin32 y) (hx : F32.Fin32 x) (hy0 : F32.val y ≠ 0)

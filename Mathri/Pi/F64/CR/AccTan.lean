@@ -34,7 +34,7 @@ def ppTanBits (w : ℕ) : ℕ :=
     (ppAcc true (w / 2 ^ 52 % 2048) (w % 2 ^ 52 + 2 ^ 52)) (decide (w / 2 ^ 63 = 1))
 
 /-- A rounding that agrees across `a ± B` agrees across `a ± b` for `b ≤ B`. -/
-theorem tmd_narrow {a B b : ℝ} (hb : 0 ≤ b) (hbB : b ≤ B)
+private theorem tmd_narrow {a B b : ℝ} (hb : 0 ≤ b) (hbB : b ≤ B)
     (h : Model.roundAt fmt (a - B) = Model.roundAt fmt (a + B)) :
     Model.roundAt fmt (a - b) = Model.roundAt fmt (a + b) := by
   have hB : 0 ≤ B := hb.trans hbB
@@ -44,7 +44,7 @@ theorem tmd_narrow {a B b : ℝ} (hb : 0 ≤ b) (hbB : b ≤ B)
       (by rw [show a + b - a = b by ring, abs_of_nonneg hb]; exact hbB)]
 
 /-- The axiom of `tanpi` at `|x|`. -/
-theorem tanpi_tmd_abs {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 60 ≤ |val x|)
+private theorem tanpi_tmd_abs {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 60 ≤ |val x|)
     (hhi : |val x| < 2 ^ 52) (hns : ¬ pifSpecial .tan |val x|) :
     Model.roundAt fmt (pifR .tan (|val x|) - |pifR .tan (|val x|)| / 2 ^ 120) =
       Model.roundAt fmt (pifR .tan (|val x|) + |pifR .tan (|val x|)| / 2 ^ 120) := by
@@ -55,7 +55,7 @@ theorem tanpi_tmd_abs {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 60 ≤ |val x
     rwa [val_neg hx] at this
 
 /-- `sin(π|x|)` and `cos(π|x|)` are at least `2^-61` off the multiples of `1/2`. -/
-theorem tanpi_lower {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 60 ≤ |val x|)
+private theorem tanpi_lower {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 60 ≤ |val x|)
     (hns : ¬ pifSpecial .tan |val x|) :
     1 / 2 ^ 61 ≤ |pifR (ppFnOf false) (|val x|)| ∧ 1 / 2 ^ 61 ≤ |pifR (ppFnOf true) (|val x|)| := by
   have hga : OnGrid |val x| := by
@@ -71,7 +71,7 @@ set_option maxHeartbeats 1000000 in
 /-- **The accurate path of `tanpi` rounds right** (axiom `Mathri.TMD.tanpi_tmd`): on a finite `x`
 with `2^-60 ≤ |x| < 2^52` and `2|x|` not an integer, both kernel magnitudes lie in
 `[2^162, 2^225)`, and the word `ppTanBits w` is finite and is `RN(tan(πx))`. -/
-theorem ppTan_word {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 60 ≤ |val x|)
+private theorem ppTan_word {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 60 ≤ |val x|)
     (hhi : |val x| < 2 ^ 52) (hns : ¬ pifSpecial .tan |val x|) :
     let w := ExecFloat.Binary.toNatBits x
     let E := w / 2 ^ 52 % 2048
@@ -118,7 +118,7 @@ theorem ppTan_word {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 60 ≤ |val x|)
 
 /-- The kernels of `tan` after the reduction by `ppBn` are those of `sinpi` and `cospi`. (By `rfl`,
 the elaborator runs out of memory.) -/
-theorem tanKers_pp (e m : ℕ) : tanKers ppBn e m = (ppAcc false e m, ppAcc true e m) := by
+private theorem tanKers_pp (e m : ℕ) : tanKers ppBn e m = (ppAcc false e m, ppAcc true e m) := by
   unfold tanKers ppAcc
   simp only [Bool.false_eq_true, ite_false, ite_true]
 
@@ -131,7 +131,7 @@ def gAccTP (xb : ℕ) : Gen ℕ := do
 
 /-- **The accurate path of `tanpi` as a word program**: from the word `X` with exponent field `E` in
 `[844, 1075]` and both kernel magnitudes in `[2^162, 2^225)`, `gAccTP` computes `ppTanBits X`. -/
-theorem gAccTP_spec (ρ₀ : Env Γ₀) {xb : ℕ} {X : BitVec 64}
+private theorem gAccTP_spec (ρ₀ : Env Γ₀) {xb : ℕ} {X : BitVec 64}
     (he : 844 ≤ X.toNat / 2 ^ 52 % 2048) (he' : X.toNat / 2 ^ 52 % 2048 ≤ 1075)
     (hS1 : 2 ^ 162 ≤ (ppAcc false (X.toNat / 2 ^ 52 % 2048) (X.toNat % 2 ^ 52 + 2 ^ 52)).1)
     (hS2 : (ppAcc false (X.toNat / 2 ^ 52 % 2048) (X.toNat % 2 ^ 52 + 2 ^ 52)).1 < 2 ^ 225)
@@ -164,7 +164,7 @@ def accIRTP (Γ : List Ty) : Exp Γ .f64 :=
 /-- **The accurate path of `tanpi` in MathriIR is `RN(tan(πx))`** (axiom `Mathri.TMD.tanpi_tmd`):
 with the word of a finite `x`, `2^-60 ≤ |x| < 2^52`, `2|x|` not an integer, on top of the
 context. -/
-theorem accIRTP_eval (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} (ρ : Env Γ) {x : Binary64}
+private theorem accIRTP_eval (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} (ρ : Env Γ) {x : Binary64}
     (hw : ρ.word 0 = BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) (hx : Fin64 x)
     (hlo : 1 / 2 ^ 60 ≤ |val x|) (hhi : |val x| < 2 ^ 52) (hns : ¬ pifSpecial .tan |val x|) :
     Fin64 ((accIRTP Γ).evalP pool ρ) ∧

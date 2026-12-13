@@ -71,7 +71,7 @@ theorem RegionS.between {R : RegionS} (h : R.OK) (hp : R.parts ≠ []) {A ρ : �
       _ = _ := by ring
 
 /-- A positive binary32 value is `n·2^e`, `n < 2^24`, `e ≥ -149`. -/
-theorem nat_mul_of_pos {y : Binary32} (hy : Fin32 y) (h0 : 0 < val y) :
+private theorem nat_mul_of_pos {y : Binary32} (hy : Fin32 y) (h0 : 0 < val y) :
     ∃ n : ℕ, ∃ e : ℤ, val y = n * 2 ^ e ∧ n < 2 ^ 24 ∧ -149 ≤ e := by
   obtain ⟨m, e, hv, hm, he⟩ := onGrid_val hy
   have hm0 : 0 < m := by

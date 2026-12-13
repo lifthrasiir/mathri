@@ -72,12 +72,12 @@ def wE (w : ℕ) : ℕ := max (w / 2 ^ 52) 1
 /-- The significand of a word with a clear sign. -/
 def wM (w : ℕ) : ℕ := w - (wE w - 1) * 2 ^ 52
 
-theorem wExp_toNat (w : BitVec 64) : (wExp w).toNat = wE w.toNat := by
+private theorem wExp_toNat (w : BitVec 64) : (wExp w).toNat = wE w.toNat := by
   unfold wExp wE
   split_ifs with h <;> simp only [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow,
     BitVec.toNat_ofNat] at h ⊢ <;> omega
 
-theorem wMan_toNat {w : BitVec 64} (hw : w.toNat < 2 ^ 63) : (wMan w).toNat = wM w.toNat := by
+private theorem wMan_toNat {w : BitVec 64} (hw : w.toNat < 2 ^ 63) : (wMan w).toNat = wM w.toNat := by
   have he := wExp_toNat w
   unfold wMan wM
   rw [BitVec.toNat_sub, BitVec.toNat_shiftLeft, BitVec.toNat_sub, he]
@@ -89,17 +89,17 @@ theorem wMan_toNat {w : BitVec 64} (hw : w.toNat < 2 ^ 63) : (wMan w).toNat = wM
   rw [Nat.mod_eq_of_lt (show (max (w.toNat / 2 ^ 52) 1 - 1) * 2 ^ 52 < 2 ^ 64 by omega)]
   omega
 
-theorem mask_toNat (x : Binary64) :
+private theorem mask_toNat (x : Binary64) :
     (bits64 x &&& mask63).toNat = ExecFloat.Binary.toNatBits x % 2 ^ 63 := by
   have hw := toNatBits_lt64 x
   unfold mask63
   rw [BitVec.toNat_and, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hw,
     show (0x7fffffffffffffff#64).toNat = 2 ^ 63 - 1 by decide, Nat.and_two_pow_sub_one_eq_mod]
 
-theorem wM_lt (w : ℕ) (hw : w < 2 ^ 63) : wM w < 2 ^ 53 := by unfold wM wE; omega
+private theorem wM_lt (w : ℕ) (hw : w < 2 ^ 63) : wM w < 2 ^ 53 := by unfold wM wE; omega
 
 /-- `|x|` from its word: `wM w · 2^(wE w - 1075)`. -/
-theorem abs_val_dec {x : Binary64} (hx : Fin64 x) :
+private theorem abs_val_dec {x : Binary64} (hx : Fin64 x) :
     |val x| = (wM (ExecFloat.Binary.toNatBits x % 2 ^ 63) : ℝ) *
       2 ^ ((wE (ExecFloat.Binary.toNatBits x % 2 ^ 63) : ℤ) - 1075) := by
   generalize hw : ExecFloat.Binary.toNatBits x % 2 ^ 63 = w
@@ -118,7 +118,7 @@ theorem abs_val_dec {x : Binary64} (hx : Fin64 x) :
       show w - (w / 2 ^ 52 - 1) * 2 ^ 52 = 2 ^ 52 + w % 2 ^ 52 by omega]
 
 /-- `cvt64` of a word below `2^53`. -/
-theorem cvt_small' {a : BitVec 64} (h : a.toNat < 2 ^ 53) :
+private theorem cvt_small' {a : BitVec 64} (h : a.toNat < 2 ^ 53) :
     Fin64 (cvt64F a) ∧ val (cvt64F a) = a.toNat := by
   obtain ⟨hf, hv⟩ := cvt64_spec a
   refine ⟨hf, ?_⟩
@@ -129,7 +129,7 @@ theorem cvt_small' {a : BitVec 64} (h : a.toNat < 2 ^ 53) :
   exact roundAt_of_onGrid (by exact_mod_cast this)
 
 /-- The word `(S + 1023)·2^52` is `2^S`. -/
-theorem pow_word {S : ℕ} (hS : S < 53) :
+private theorem pow_word {S : ℕ} (hS : S < 53) :
     Fin64 (d64 ((S + 1023) * 2 ^ 52)) ∧ val (d64 ((S + 1023) * 2 ^ 52)) = 2 ^ S := by
   have ht : ExecFloat.Binary.toNatBits (d64 ((S + 1023) * 2 ^ 52)) = (S + 1023) * 2 ^ 52 :=
     toNatBits_ofNatBits_lt _ (by omega)
@@ -150,7 +150,7 @@ theorem pow_word {S : ℕ} (hS : S < 53) :
 /-! ## The tie test -/
 
 /-- The tie in exponents and significands. -/
-theorem tie_arith {Ma Mb EA EB K : ℕ} (hMa1 : Ma < 2 ^ 53) (hMb : 2 ^ 52 ≤ Mb)
+private theorem tie_arith {Ma Mb EA EB K : ℕ} (hMa1 : Ma < 2 ^ 53) (hMb : 2 ^ 52 ≤ Mb)
     (hMb1 : Mb < 2 ^ 53) (hK1 : 1 ≤ K) :
     (Ma : ℝ) * 2 ^ ((EA : ℤ) - 1075) / ((Mb : ℝ) * 2 ^ ((EB : ℤ) - 1075)) =
         (2 * K - 1) * 2 ^ (-1075 : ℤ) ↔
@@ -209,7 +209,7 @@ theorem tie_arith {Ma Mb EA EB K : ℕ} (hMa1 : Ma < 2 ^ 53) (hMb : 2 ^ 52 ≤ M
     rw [e]; exact_mod_cast hn
 
 /-- A three-way comparison that answers "equal". -/
-theorem cmp_eq (x y : ℝ) :
+private theorem cmp_eq (x y : ℝ) :
     ((if x < y then false else if y < x then false else true) = true) ↔ x = y := by
   by_cases h1 : x < y
   · simp only [h1, ite_true, Bool.false_eq_true, false_iff]; exact h1.ne
@@ -218,7 +218,7 @@ theorem cmp_eq (x y : ℝ) :
     · simp only [h1, h2, ite_false, true_iff]; linarith only [not_lt.1 h1, not_lt.1 h2]
 
 /-- **The two checks** hold exactly at `Ma·2^S = C·Mb`. -/
-theorem tie_check {Ma Mb S C : ℕ} (hMa : Ma < 2 ^ 53) (hMb : Mb < 2 ^ 53) (hS : S < 53)
+private theorem tie_check {Ma Mb S C : ℕ} (hMa : Ma < 2 ^ 53) (hMb : Mb < 2 ^ 53) (hS : S < 53)
     (hC : C < 2 ^ 53) :
     BitVec.ofNat 64 Ma * BitVec.ofNat 64 (2 ^ S) = BitVec.ofNat 64 C * BitVec.ofNat 64 Mb ∧
       (if cvt64F (BitVec.ofNat 64 C) * cvt64F (BitVec.ofNat 64 Mb) <
@@ -298,12 +298,12 @@ theorem tie_check {Ma Mb S C : ℕ} (hMa : Ma < 2 ^ 53) (hMb : Mb < 2 ^ 53) (hS 
     exact ⟨rfl, by rw [← h']; exact roundAt_of_onGrid gR⟩
 
 /-- An `if` whose other arm is `false`. -/
-theorem ite_false_eq {p : Prop} [Decidable p] {b : Bool} :
+private theorem ite_false_eq {p : Prop} [Decidable p] {b : Bool} :
     ((if p then b else false) = true) ↔ p ∧ b = true := by
   by_cases h : p <;> simp [h]
 
 /-- **The tie test** decides the subnormal tie. -/
-theorem a2Tie_iff {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b) (ha : 0 < val a)
+private theorem a2Tie_iff {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b) (ha : 0 < val a)
     (hb : (2 : ℝ) ^ (-1022 : ℤ) ≤ val b) {k : BitVec 64} (hk : k.toNat < 2 ^ 63) :
     a2Tie (bits64 a &&& mask63) (bits64 b &&& mask63) k = true ↔
       1 ≤ k.toNat ∧ k.toNat ≤ 2 ^ 52 ∧

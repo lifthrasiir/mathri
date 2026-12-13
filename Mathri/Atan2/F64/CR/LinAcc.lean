@@ -32,10 +32,10 @@ set_option exponentiation.threshold 2000
 /-- The word of the quadrant: bit 0 `xpos`, bit 1 `inv`. -/
 def a2Code (xpos inv : Bool) : ℕ := (if xpos then 1 else 0) + (if inv then 2 else 0)
 
-theorem a2M_ge (w : ℕ) : 2 ^ 52 ≤ a2M w := by unfold a2M Mathri.Atan.arcM; omega
+private theorem a2M_ge (w : ℕ) : 2 ^ 52 ≤ a2M w := by unfold a2M Mathri.Atan.arcM; omega
 
 /-- The value rounded and its exponent as the program selects them. -/
-theorem a2N_sel (D : A2AccData) (wa wb : ℕ) (xpos inv : Bool) (hP : A2AccPre D wa wb xpos inv) :
+private theorem a2N_sel (D : A2AccData) (wa wb : ℕ) (xpos inv : Bool) (hP : A2AccPre D wa wb xpos inv) :
     (if inv then
         (if xpos then D.PI2 - a2Th D wa wb / 2 ^ (a2E wb - a2E wa)
           else (D.PI2 + a2Th D wa wb / 2 ^ (a2E wb - a2E wa)) % 2 ^ (32 * 8))
@@ -46,14 +46,14 @@ theorem a2N_sel (D : A2AccData) (wa wb : ℕ) (xpos inv : Bool) (hP : A2AccPre D
   cases xpos <;> cases inv <;> simp only [a2N, Bool.false_eq_true, ↓reduceIte] at hN ⊢ <;>
     refine ⟨?_, ?_⟩ <;> first | trivial | exact Nat.mod_eq_of_lt hN
 
-theorem a2Code_lt (xpos inv : Bool) : a2Code xpos inv < 2 ^ 64 := by
+private theorem a2Code_lt (xpos inv : Bool) : a2Code xpos inv < 2 ^ 64 := by
   unfold a2Code; split_ifs <;> norm_num
 
-theorem a2Code_xpos (xpos inv : Bool) :
+private theorem a2Code_xpos (xpos inv : Bool) :
     ow (a2Code xpos inv) &&& 1 = ow (if xpos then 1 else 0) := by
   cases xpos <;> cases inv <;> rfl
 
-theorem a2Code_inv (xpos inv : Bool) :
+private theorem a2Code_inv (xpos inv : Bool) :
     ow (a2Code xpos inv) >>> 1 = ow (if inv then 1 else 0) := by
   cases xpos <;> cases inv <;> rfl
 
@@ -66,7 +66,7 @@ def gX8 (c : ℕ × ℕ × ℕ) (M : ℕ) : Gen (List ℕ) := do
   let l7 ← Gen.emit (.shr t 32)
   return List.replicate 6 c.2.2 ++ ([l6] ++ [l7])
 
-theorem gX8_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {M Mv : ℕ} (hM : Mv < 2 ^ 53) :
+private theorem gX8_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {M Mv : ℕ} (hM : Mv < 2 ^ 53) :
     Spec ρ₀ (gX8 c M) (fun vs => Cst vs c ∧ Has vs M (ow Mv)) (fun o vs => LV vs o 8 (Mv * 2 ^ 202)) := by
   unfold gX8
   refine Spec.start fun vs0 ⟨hc, hMw⟩ => ?_
@@ -123,12 +123,12 @@ def gA2 (D : A2AccData) (wa wb qw : ℕ) : Gen ℕ := do
   gA2Out c V e
 
 /-- `θ'/2^d` by the scale `2^(57-d)`. -/
-theorem b_q_eq (t d : ℕ) (hd : d ≤ 57) : t * 2 ^ (57 - d) / 2 ^ (32 * 1 + 25) = t / 2 ^ d := by
+private theorem b_q_eq (t d : ℕ) (hd : d ≤ 57) : t * 2 ^ (57 - d) / 2 ^ (32 * 1 + 25) = t / 2 ^ d := by
   rw [show (2 : ℕ) ^ (32 * 1 + 25) = 2 ^ d * 2 ^ (57 - d) by rw [← pow_add]; congr 1; omega,
     Nat.mul_div_mul_right _ _ (by positivity)]
 
 /-- **The accurate path of `atan2` as a word program.** -/
-theorem gA2_spec (ρ₀ : Env Γ₀) {D : A2AccData} (hD : A2LinOK D = true) {wa wb qw Wa Wb : ℕ}
+private theorem gA2_spec (ρ₀ : Env Γ₀) {D : A2AccData} (hD : A2LinOK D = true) {wa wb qw Wa Wb : ℕ}
     {xpos inv : Bool} (hWa : Wa < 2 ^ 64) (hWb : Wb < 2 ^ 64) (hP : A2AccPre D Wa Wb xpos inv) :
     Spec ρ₀ (gA2 D wa wb qw)
       (fun vs => Has vs wa (ow Wa) ∧ Has vs wb (ow Wb) ∧ Has vs qw (ow (a2Code xpos inv)))

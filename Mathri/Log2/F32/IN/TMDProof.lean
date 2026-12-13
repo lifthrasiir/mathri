@@ -42,7 +42,7 @@ def Near (v : ℝ) : Prop :=
 /-! ## Neighbours -/
 
 /-- **An integer lane**: the only binary32 within its margin is `2^y`. -/
-theorem int_lane {neg : Bool} {k q0 J : ℕ} (h : intLane neg k q0 J = true) (hk : k ≤ 31) {β : ℝ}
+private theorem int_lane {neg : Bool} {k q0 J : ℕ} (h : intLane neg k q0 J = true) (hk : k ≤ 31) {β : ℝ}
     (hβ : β ≤ (logK k : ℝ) / 2 ^ (82 - k)) {v : ℝ} (hg : OnGrid v)
     (hx : |v - Real.exp (Real.log 2 * (((if neg then -1 else 1) * (q0 : ℝ) + 2 * J) * 2 ^ k /
         2 ^ 48))| ≤
@@ -75,12 +75,12 @@ theorem int_lane {neg : Bool} {k q0 J : ℕ} (h : intLane neg k q0 J = true) (hk
 /-! ## The regions -/
 
 /-- The regions of `log2 x > 0` start at `2^24` and reach `128` (for `k = 31`, one lane). -/
-theorem pos_facts : ∀ k, k ≤ 31 → Cert.posq0 k = 2 ^ 24 ∧
+private theorem pos_facts : ∀ k, k ≤ 31 → Cert.posq0 k = 2 ^ 24 ∧
     (if k < 31 then 2 ^ 23 else 1) ≤ (Cert.pos k).nb * 2 ^ 16 := by
   decide +kernel
 
 /-- The regions of `log2 x < 0` start at the even `q0` of the binade's top, or of `149`. -/
-theorem neg_facts : ∀ k, k ≤ 31 → Cert.negq0 k % 2 = 0 ∧ 2 ^ 24 ≤ Cert.negq0 k ∧
+private theorem neg_facts : ∀ k, k ≤ 31 → Cert.negq0 k % 2 = 0 ∧ 2 ^ 24 ≤ Cert.negq0 k ∧
     (Cert.negq0 k - 2 ^ 24) / 2 < (Cert.neg k).nb * 2 ^ 16 ∧
     Cert.negq0 k = (if k < 31 then 2 ^ 25 - 2 else 19529728) := by
   decide +kernel
@@ -88,7 +88,7 @@ theorem neg_facts : ∀ k, k ≤ 31 → Cert.negq0 k % 2 = 0 ∧ 2 ^ 24 ≤ Cert
 /-- **A lane of a region keeps `v` away**: if `v = n·2^e` lies within `2^y·β` of the lane `J`,
 `β ≤ (logK k)/2^(82-k)`, then `v` is `Near`: an integer lane leaves only `2^y`, any other excepted
 lane only an input checked one by one. -/
-theorem lane_near {R : RegionS} {neg : Bool} {k q0 kp kn : ℕ} (h : Cert.Log2OK R neg k q0 kp kn)
+private theorem lane_near {R : RegionS} {neg : Bool} {k q0 kp kn : ℕ} (h : Cert.Log2OK R neg k q0 kp kn)
     (hk : k ≤ 31) {J : ℕ} (hJ : J < R.nb * 2 ^ 16) {β : ℝ} (hβ : β ≤ (logK k : ℝ) / 2 ^ (82 - k))
     {v : ℝ} {n : ℕ} {e : ℤ} (hv : v = n * 2 ^ e) (he : -149 ≤ e) (hn : n < 2 ^ 24)
     (hx : |v - Real.exp (Real.log 2 * (((if neg then -1 else 1) * (q0 : ℝ) + 2 * J) * 2 ^ k /
@@ -121,7 +121,7 @@ theorem lane_near {R : RegionS} {neg : Bool} {k q0 kp kn : ℕ} (h : Cert.Log2OK
   · exact (RegionS.far h.ok (by rw [h.C]) hc (by rwa [h.len]) hexc hV hm he hn hx).elim
 
 /-- `lane_near` for the point `y = (2^24 + 2i)·2^(k-48)` of `log2 x > 0`. -/
-theorem near_pos {k i : ℕ} (hk : k ≤ 31) (hi : i < (if k < 31 then 2 ^ 23 else 1))
+private theorem near_pos {k i : ℕ} (hk : k ≤ 31) (hi : i < (if k < 31 then 2 ^ 23 else 1))
     {β : ℝ} (hβ : β ≤ (logK k : ℝ) / 2 ^ (82 - k))
     {v : ℝ} {n : ℕ} {e : ℤ} (hv : v = n * 2 ^ e) (he : -149 ≤ e) (hn : n < 2 ^ 24)
     (hx : |v - Real.exp (Real.log 2 * ((2 ^ 24 + 2 * i) * 2 ^ k / 2 ^ 48))| ≤
@@ -136,7 +136,7 @@ theorem near_pos {k i : ℕ} (hk : k ≤ 31) (hi : i < (if k < 31 then 2 ^ 23 el
   rw [e]; exact hx
 
 /-- `lane_near` for the point `-y`, `y = (2^24 + 2i)·2^(k-48)`, of `log2 x < 0`. -/
-theorem near_neg {k i : ℕ} (hk : k ≤ 31)
+private theorem near_neg {k i : ℕ} (hk : k ≤ 31)
     (hi : 2 ^ 24 + 2 * i ≤ (if k < 31 then 2 ^ 25 - 2 else 19529728))
     {β : ℝ} (hβ : β ≤ (logK k : ℝ) / 2 ^ (82 - k))
     {v : ℝ} {n : ℕ} {e : ℤ} (hv : v = n * 2 ^ e) (he : -149 ≤ e) (hn : n < 2 ^ 24)
@@ -158,7 +158,7 @@ theorem near_neg {k i : ℕ} (hk : k ≤ 31)
 /-! ## Every input -/
 
 /-- **An input within reach of a binary32 `Y`** is `Near`. -/
-theorem near_of_close {v : ℝ} (hg : OnGrid v) (hv0 : 0 < v) {Y L b : ℝ} (hYg : OnGrid Y)
+private theorem near_of_close {v : ℝ} (hg : OnGrid v) (hv0 : 0 < v) {Y L b : ℝ} (hYg : OnGrid Y)
     (hL : Real.log v = Real.log 2 * L) (hY : |Y - L| ≤ b) (hb0 : 0 ≤ b)
     (hb8 : b ≤ 8 / 2 ^ 53 * |L|) (hb2 : 1 / 20 ≤ |L| → b ≤ 2 / 2 ^ 53 * |L|)
     (hL24 : 1 / 2 ^ 24 ≤ |L|) (hLlo : -149 ≤ L) (hLhi : L < 128) : Near v := by
@@ -255,7 +255,7 @@ theorem near_of_close {v : ℝ} (hg : OnGrid v) (hv0 : 0 < v) {Y L b : ℝ} (hYg
     exact near_pos hk31 hi' hβ hn he hn24 hx
 
 /-- **An input checked one by one**: no binary32 lies within `b` of its `log2`. -/
-theorem pt_cell_far {c : ℕ × Bool × ℕ × ℕ × ℕ} (h : ptCellOK c = true) {Y : ℝ} (hY : OnGrid Y)
+private theorem pt_cell_far {c : ℕ × Bool × ℕ × ℕ × ℕ} (h : ptCellOK c = true) {Y : ℝ} (hY : OnGrid Y)
     (hb : |Y - Real.logb 2 (val (ExecFloat.Binary.ofNatBits c.1 : Binary32))| ≤
       log2fB (val (ExecFloat.Binary.ofNatBits c.1 : Binary32))) : False := by
   obtain ⟨w, neg, Ng, kk, cc⟩ := c
@@ -293,7 +293,7 @@ theorem pt_cell_far {c : ℕ × Bool × ℕ × ℕ × ℕ} (h : ptCellOK c = tru
 
 set_option maxRecDepth 4000 in
 /-- Every positive input with a binary32 within `b` of `log2 x` is a power of two. -/
-theorem in_word (x : Binary32) (hx : Fin32 x) (hpos : 0 < val x) (y : Binary32) (hy : Fin32 y)
+private theorem in_word (x : Binary32) (hx : Fin32 x) (hpos : 0 < val x) (y : Binary32) (hy : Fin32 y)
     (h : |val y - Real.logb 2 (val x)| ≤ log2fB (val x)) :
     ∃ t : ℤ, val x = 2 ^ t ∧ -149 ≤ t ∧ t < 128 := by
   set v := val x with hvdef
@@ -363,7 +363,7 @@ def lg : ℕ → ℕ → ℕ
 def pow2Exp (w : ℕ) : ℤ := if w < 2 ^ 23 then (lg w 32 : ℤ) - 149 else ((w / 2 ^ 23 : ℕ) : ℤ) - 127
 
 /-- **The listed inputs**: `x = 2^n`, with the word of `n` as both ends. -/
-theorem exact_ok : log2fInHard.all (fun p => p.2.1 == p.2.2 &&
+private theorem exact_ok : log2fInHard.all (fun p => p.2.1 == p.2.2 &&
     Mathri.F32.decodes p.1 ((2 : ℚ) ^ pow2Exp p.1) && Mathri.F32.decodes p.2.1 (pow2Exp p.1 : ℚ)) =
     true := by
   decide +kernel
@@ -372,13 +372,13 @@ theorem exact_ok : log2fInHard.all (fun p => p.2.1 == p.2.2 &&
 def pw (i : ℕ) : ℕ := if i < 23 then 2 ^ i else (i - 22) * 2 ^ 23
 
 /-- **Every power of two is listed**, from `2^-149` to `2^127`. -/
-theorem pow2_listed : (List.range 277).all (fun i => decide (pw i < 2 ^ 32) &&
+private theorem pow2_listed : (List.range 277).all (fun i => decide (pw i < 2 ^ 32) &&
     Mathri.F32.decodes (pw i) ((2 : ℚ) ^ ((i : ℤ) - 149)) && (log2fInHard.lookup (pw i)).isSome) =
     true := by
   decide +kernel
 
 /-- An input outside the list is no power of two. -/
-theorem not_pow2 (x : Binary32) (hl : log2fInHard.lookup (ExecFloat.Binary.toNatBits x) = none) :
+private theorem not_pow2 (x : Binary32) (hl : log2fInHard.lookup (ExecFloat.Binary.toNatBits x) = none) :
     ¬ ∃ t : ℤ, val x = 2 ^ t ∧ -149 ≤ t ∧ t < 128 := by
   rintro ⟨t, ht, h1, h2⟩
   have hi := List.all_eq_true.1 pow2_listed (t + 149).toNat (List.mem_range.2 (by omega))
@@ -394,7 +394,7 @@ theorem not_pow2 (x : Binary32) (hl : log2fInHard.lookup (ExecFloat.Binary.toNat
   exact absurd hs (by simp)
 
 /-- The listed inputs: `log2 x` is the binary32 of both ends. -/
-theorem hard_word (x : Binary32) {l h : ℕ}
+private theorem hard_word (x : Binary32) {l h : ℕ}
     (hl : log2fInHard.lookup (ExecFloat.Binary.toNatBits x) = some (l, h)) :
     Encl (ExecFloat.Binary.ofNatBits l) (ExecFloat.Binary.ofNatBits h) (Real.logb 2 (val x)) ∧
       (l ≠ h → ∀ z : Binary32, Fin32 z → val z ≠ Real.logb 2 (val x)) := by

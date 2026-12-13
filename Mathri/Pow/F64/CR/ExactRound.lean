@@ -21,7 +21,7 @@ set_option exponentiation.threshold 2000
 
 /-- **A midpoint rounds to the even neighbour**: `(2P + 1)·2^(K-1)` rounds to `P·2^K` or
 `(P + 1)·2^K`, the one with an even multiplier, in the normal binades or at the subnormal grid. -/
-theorem pd_tie {P0 : ℕ} {K : ℤ} (hP : P0 < 2 ^ 53) (hK : -1074 ≤ K) (hn : 2 ^ 52 ≤ P0 ∨ K = -1074) :
+private theorem pd_tie {P0 : ℕ} {K : ℤ} (hP : P0 < 2 ^ 53) (hK : -1074 ≤ K) (hn : 2 ^ 52 ≤ P0 ∨ K = -1074) :
     Model.roundAt fmt ((2 * P0 + 1) * (2 ^ K / 2)) =
       ((if P0 % 2 = 1 then P0 + 1 else P0 : ℕ) : ℝ) * 2 ^ K := by
   have hd := Model.roundAt_dyadic_grid fmt (FloatLib.Numerics.Dyadic.mk false (2 * P0 + 1) (K - 1))

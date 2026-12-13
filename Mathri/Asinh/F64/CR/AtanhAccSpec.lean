@@ -27,7 +27,7 @@ set_option exponentiation.threshold 2000
 set_option maxRecDepth 20000
 
 /-- The two errors together: `S1 - S2` within `2^-122·L·2^256` of `L·2^256`. -/
-theorem atCR_S_comb {D lv K L : ℝ} (hK0 : 0 ≤ K)
+private theorem atCR_S_comb {D lv K L : ℝ} (hK0 : 0 ≤ K)
     (h1 : |D - (K + lv) * 2 ^ 256| ≤ lv * 2 ^ 256 / 2 ^ 123) (h2 : |lv + K - L| ≤ L / 2 ^ 142) :
     |D - L * 2 ^ 256| ≤ L * 2 ^ 256 / 2 ^ 122 := by
   obtain ⟨b1, b2⟩ := abs_le.1 h2
@@ -52,7 +52,7 @@ theorem atCR_S_comb {D lv K L : ℝ} (hK0 : 0 ≤ K)
     _ ≤ _ := k2
 
 /-- The word of `x` with `2^-27 ≤ |x| < 1`: `996 ≤ E ≤ 1022`, `|x| = M·2^(E - 1075) ≤ 1 - 2^-53`. -/
-theorem atCR_word {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|) (hhi : |val x| < 1) :
+private theorem atCR_word {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|) (hhi : |val x| < 1) :
     996 ≤ arcE (ExecFloat.Binary.toNatBits x) ∧ arcE (ExecFloat.Binary.toNatBits x) ≤ 1022 ∧
       |val x| = (arcM (ExecFloat.Binary.toNatBits x) : ℝ) *
         2 ^ ((arcE (ExecFloat.Binary.toNatBits x) : ℤ) - 1075) ∧ |val x| ≤ 1 - 1 / 2 ^ 53 := by
@@ -85,12 +85,12 @@ theorem atCR_word {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|) (
     linarith only [h1, h2, hhi]
 
 /-- `log2 u = 2·artanh a/log 2`. -/
-theorem atCR_L_eq {a : ℝ} (h0 : 0 ≤ a) (h1 : a < 1) :
+private theorem atCR_L_eq {a : ℝ} (h0 : 0 ≤ a) (h1 : a < 1) :
     Real.logb 2 ((1 + a) / (1 - a)) = 2 * Real.artanh a / Real.log 2 := by
   rw [Mathri.Real.logb2_eq, artanh_half h0 h1]; ring
 
 /-- `artanh a ≤ 1100` for `0 ≤ a ≤ 1 - 2^-53`. -/
-theorem atCR_Y_le {a : ℝ} (h0 : 0 ≤ a) (h1 : a ≤ 1 - 1 / 2 ^ 53) : Real.artanh a ≤ 1100 := by
+private theorem atCR_Y_le {a : ℝ} (h0 : 0 ≤ a) (h1 : a ≤ 1 - 1 / 2 ^ 53) : Real.artanh a ≤ 1100 := by
   have hD : 0 < 1 - a := by linarith only [h1]
   rw [artanh_half h0 (by linarith only [h1])]
   have hT : (1 + a) / (1 - a) ≤ 2 ^ 54 := by rw [div_le_iff₀ hD]; linarith only [h1]
@@ -102,7 +102,7 @@ theorem atCR_Y_le {a : ℝ} (h0 : 0 ≤ a) (h1 : a ≤ 1 - 1 / 2 ^ 53) : Real.ar
   linarith only [k, hL]
 
 /-- **`T'` against `artanh |x|·2^256`**, with `S2 ≤ S1` and `artanh |x| ≤ 1100`. -/
-theorem atCRTo_core {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+private theorem atCRTo_core {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {D : L64AccData}
     (hD : L64AccOK W D = true) {DA : ArcAccData} (hDA : ArcAccInst DA) {x : Binary64}
     (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|) (hhi : |val x| < 1) :

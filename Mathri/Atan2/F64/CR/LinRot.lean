@@ -43,17 +43,17 @@ private theorem a2LinOK_parts {D : A2AccData} (h : A2LinOK D = true) :
 theorem A2LinOK.rd {D : A2AccData} (h : A2LinOK D = true) (i : ℕ) : D.RD.getD i 0 < 2 ^ 14 :=
   getD_lt_of_all (a2LinOK_parts h).1 (by norm_num) i
 
-theorem A2LinOK.q {D : A2AccData} (h : A2LinOK D = true) (i : ℕ) : D.Q.getD i 0 < 2 ^ 14 :=
+private theorem A2LinOK.q {D : A2AccData} (h : A2LinOK D = true) (i : ℕ) : D.Q.getD i 0 < 2 ^ 14 :=
   getD_lt_of_all (a2LinOK_parts h).2.1 (by norm_num) i
 
-theorem A2LinOK.t {D : A2AccData} (h : A2LinOK D = true) (j : ℕ) : D.T.getD j 0 < 2 ^ 254 :=
+private theorem A2LinOK.t {D : A2AccData} (h : A2LinOK D = true) (j : ℕ) : D.T.getD j 0 < 2 ^ 254 :=
   getD_lt_of_all (a2LinOK_parts h).2.2.1 (by norm_num) j
 
 theorem A2LinOK.pi {D : A2AccData} (h : A2LinOK D = true) : D.PI2 < 2 ^ 255 :=
   (a2LinOK_parts h).2.2.2
 
 /-- The top bits `⌊Z/2^244⌋` of `Z < 2^256`, from its top limb. -/
-theorem b_top {Z : ℕ} (hZ : Z < 2 ^ 256) : Z / 2 ^ (32 * 7) % 2 ^ 32 / 2 ^ 20 = Z / 2 ^ 244 := by
+private theorem b_top {Z : ℕ} (hZ : Z < 2 ^ 256) : Z / 2 ^ (32 * 7) % 2 ^ 32 / 2 ^ 20 = Z / 2 ^ 244 := by
   rw [Nat.mod_eq_of_lt (a := Z / 2 ^ (32 * 7)) (by rw [Nat.div_lt_iff_lt_mul (by positivity)]; omega),
     Nat.div_div_eq_div_mul, ← Nat.pow_add]
 
@@ -83,7 +83,7 @@ def gBRot (D : A2AccData) (c : ℕ × ℕ × ℕ) (X Y : List ℕ) :
   let Dd ← gShr c X1 0 9 8
   return (j, T, Dd, Y1)
 
-theorem b_j_lt {Yv Q : ℕ} (hY : Yv < 2 ^ 255) (hQ : Q < 2 ^ 14) : Yv / 2 ^ 244 * Q / 2 ^ 17 < 256 := by
+private theorem b_j_lt {Yv Q : ℕ} (hY : Yv < 2 ^ 255) (hQ : Q < 2 ^ 14) : Yv / 2 ^ 244 * Q / 2 ^ 17 < 256 := by
   have h1 : Yv / 2 ^ 244 < 2 ^ 11 := by rw [Nat.div_lt_iff_lt_mul (by positivity)]; omega
   rw [Nat.div_lt_iff_lt_mul (by positivity)]
   calc Yv / 2 ^ 244 * Q < 2 ^ 11 * 2 ^ 14 := Nat.mul_lt_mul'' h1 hQ
@@ -185,7 +185,7 @@ theorem b_rec_lt {Dd R : ℕ} (hD : 2 ^ 252 ≤ Dd) : bRecStep Dd R < 2 ^ 257 :=
   omega
 
 /-- The seed index `⌊D/2^244⌋ mod 1024`, from the top limb of `D < 2^256`. -/
-theorem b_seed_idx {Z : ℕ} (hZ : Z < 2 ^ 256) :
+private theorem b_seed_idx {Z : ℕ} (hZ : Z < 2 ^ 256) :
     Z / 2 ^ (32 * 7) % 2 ^ 32 / 2 ^ 20 % 2 ^ 10 = Z / 2 ^ 244 % 1024 := by
   rw [b_top hZ]; rfl
 
@@ -232,7 +232,7 @@ def gBRecStep (c : ℕ × ℕ × ℕ) (Dd R : List ℕ) : Gen (List ℕ) := do
   let d ← gSubSat c k e
   gMulShr c R (d.take 8) 7 30 9
 
-theorem gBRecStep_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {Dd R : List ℕ} {Dv Rv : ℕ}
+private theorem gBRecStep_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {Dd R : List ℕ} {Dv Rv : ℕ}
     (hD : 2 ^ 252 ≤ Dv) (hR : Rv < 2 ^ 257) :
     Spec ρ₀ (gBRecStep c Dd R) (fun vs => Cst vs c ∧ LV vs Dd 8 Dv ∧ LV vs R 9 Rv)
       (fun o vs => LV vs o 9 (bRecStep Dv Rv)) := by

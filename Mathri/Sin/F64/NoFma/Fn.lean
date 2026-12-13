@@ -34,7 +34,7 @@ def nfKer (ws : List (BitVec 64)) (i : BitVec 32) (rh rl : Binary64) : Binary64 
 
 /-- **The kernel at an index**: a reduction `rh + rl ≈ r`, `X ≡ Kπ/128 + r`, and `i ≡ K (mod 256)`
 give a faithful `sin X`. -/
-theorem nfKer_spec {T : D1Tab} (hok : T.ok = true) {i : BitVec 32} {K : ℤ}
+private theorem nfKer_spec {T : D1Tab} (hok : T.ok = true) {i : BitVec 32} {K : ℤ}
     (hi : (i.toNat : ℤ) % 256 = K % 256) {rh rl : Binary64} {X r : ℝ} (frh : Fin64 rh)
     (frl : Fin64 rl) (hh : |val rh| ≤ 1 / 80) (hl : |val rl| ≤ 1 / 2 ^ 50 * |val rh| + 1 / 2 ^ 70)
     (hrh0 : val rh = 0 ∨ 1 / 2 ^ 200 ≤ |val rh|)

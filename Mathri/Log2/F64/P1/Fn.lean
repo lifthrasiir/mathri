@@ -116,7 +116,7 @@ def lq64FastIR (P : LQ64Words) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
   -- [t, m, q, w4, w2, lo, s, kf, w, z, iw, kk, u, ix, x]
   (.add64 (v# 6) (v# 0)))))))))))))))
 
-theorem lq64FastIR_eval (P : LQ64Words) (pool : Nat → Binary32) {Γ : List Ty} (x : Binary64)
+private theorem lq64FastIR_eval (P : LQ64Words) (pool : Nat → Binary32) {Γ : List Ty} (x : Binary64)
     (ρ : Env Γ) : (lq64FastIR P).evalP pool (.cons x ρ) = lq64Fast P x := by
   simp only [lq64FastIR, l64TabIR, Exp.evalP, Env.get]
   rfl

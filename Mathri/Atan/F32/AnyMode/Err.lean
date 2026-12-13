@@ -29,7 +29,7 @@ theorem wM {x z : ℝ} (h : |x - z| ≤ 2 * u * |z| + 2 * η) :
   linarith only [h, h1, h2]
 
 /-- The polynomial in any mode, on `|h| ≤ 1/63`. -/
-theorem atPolyM_real {h c1 c2 c3 S m b3 a2 b2 P mP y : ℝ} (hh : |h| ≤ 1 / 63)
+private theorem atPolyM_real {h c1 c2 c3 S m b3 a2 b2 P mP y : ℝ} (hh : |h| ≤ 1 / 63)
     (hc1 : |c1 + 1 / 3| ≤ 1 / 2 ^ 54) (hc2 : |c2 - 1 / 5| ≤ 1 / 2 ^ 55)
     (hc3 : |c3 + 1 / 7| ≤ 1 / 2 ^ 55)
     (eS : |S - h * h| ≤ |h * h| / 2 ^ 52 + 1 / 2 ^ 100)
@@ -116,7 +116,7 @@ theorem atPolyM_real {h c1 c2 c3 S m b3 a2 b2 P mP y : ℝ} (hh : |h| ≤ 1 / 63
   linarith only [ey, hhmP, hmPE, hser, htail, ha]
 
 /-- `n/dd` against `H = N/D`, with `dd` within `2^-49` of `D ∈ [1, 2]`. -/
-theorem quotM_real {n N dd D H : ℝ} (hD1 : 1 ≤ D) (hD2 : D ≤ 2) (hH : N = H * D)
+private theorem quotM_real {n N dd D H : ℝ} (hD1 : 1 ≤ D) (hD2 : D ≤ 2) (hH : N = H * D)
     (hdd : |dd - D| ≤ 1 / 2 ^ 49) (en : |n - N| ≤ |N| / 2 ^ 52 + 1 / 2 ^ 100) :
     |n / dd - H| ≤ |H| / 2 ^ 47 + 1 / 2 ^ 98 := by
   have hdd1 : 1 / 2 ≤ dd := by have := (abs_le.1 hdd).1; linarith only [this, hD1]
@@ -137,7 +137,7 @@ theorem quotM_real {n N dd D H : ℝ} (hD1 : 1 ≤ D) (hD2 : D ≤ 2) (hH : N = 
   linarith only [h2, h3, hH0]
 
 /-- `|(Q - t)/(1 + Q·t)| ≤ 1/64` for `|Q - t| ≤ 1/64`. -/
-theorem abs_atH_le64 {Q t : ℝ} (hQ0 : 0 ≤ Q) (ht0 : 0 ≤ t) (hQt : |Q - t| ≤ 1 / 64) :
+private theorem abs_atH_le64 {Q t : ℝ} (hQ0 : 0 ≤ Q) (ht0 : 0 ≤ t) (hQt : |Q - t| ≤ 1 / 64) :
     |(Q - t) / (1 + Q * t)| ≤ 1 / 64 := by
   have hD : 1 ≤ 1 + Q * t := le_add_of_nonneg_right (mul_nonneg hQ0 ht0)
   rw [abs_div, abs_of_pos (show (0 : ℝ) < 1 + Q * t by linarith only [hD])]

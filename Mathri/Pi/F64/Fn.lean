@@ -220,7 +220,7 @@ def ppRestIR (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) 
   .ofBits64 (.xor (.bits64 kerIR) (ppSgnIR fn (v# 11)))
 
 set_option maxRecDepth 10000 in
-theorem ppRestIR_ok {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
+private theorem ppRestIR_ok {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
     {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hk : D1KerIR kerIR ker) (fn : PiFn) :
     RestIROK (ppRestIR kerIR fn) (ppRest ker fn) := by
   intro i t kf y a2 n2 h a ax ux x
@@ -320,7 +320,7 @@ theorem ppFnK_run {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .
 def ppFn (ws : List (BitVec 64)) (fn : PiFn) (name : String) : Fn1D :=
   ppFnK (fun {_} => ppKerIR ws fn) fn name
 
-theorem ppFn_run (ws : List (BitVec 64)) (fn : PiFn) (name : String) (x : Binary64) :
+private theorem ppFn_run (ws : List (BitVec 64)) (fn : PiFn) (name : String) (x : Binary64) :
     (ppFn ws fn name).run x = ppF (ppKer ws fn) fn x :=
   ppFnK_run (fun i rh rl ρ => ppKerIR_eval ws fn i rh rl ρ) fn name x
 

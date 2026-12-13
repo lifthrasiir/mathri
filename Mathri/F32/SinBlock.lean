@@ -23,20 +23,20 @@ noncomputable def _root_.Mathri.LaneGeo.SinCfg.A (C : SinCfg) (μ : ℝ) : ℝ :
 
 noncomputable def _root_.Mathri.LaneGeo.SinCfg.B (C : SinCfg) (μ : ℝ) : ℝ := if C.cos then -Real.sin μ else Real.cos μ
 
-theorem _root_.Mathri.LaneGeo.SinCfg.fn_add (C : SinCfg) (μ u : ℝ) :
+private theorem _root_.Mathri.LaneGeo.SinCfg.fn_add (C : SinCfg) (μ u : ℝ) :
     C.fn (μ + u) = C.A μ * Real.cos u + C.B μ * Real.sin u := by
   unfold SinCfg.fn SinCfg.A SinCfg.B
   split
   · rw [Real.cos_add]; ring
   · rw [Real.sin_add]
 
-theorem _root_.Mathri.LaneGeo.SinCfg.abs_fn_le (C : SinCfg) (t : ℝ) : |C.fn t| ≤ 1 := by
+private theorem _root_.Mathri.LaneGeo.SinCfg.abs_fn_le (C : SinCfg) (t : ℝ) : |C.fn t| ≤ 1 := by
   unfold SinCfg.fn; split
   · exact Real.abs_cos_le_one t
   · exact Real.abs_sin_le_one t
 
 /-- `ab` encloses `2^P·A` and `2^P·B`. -/
-theorem _root_.Mathri.LaneGeo.SinCfg.ab_enc (C : SinCfg) {x : SQ} {μ : ℝ} (hx : SEnc C.P x μ) :
+private theorem _root_.Mathri.LaneGeo.SinCfg.ab_enc (C : SinCfg) {x : SQ} {μ : ℝ} (hx : SEnc C.P x μ) :
     ((C.ab x).cLo : ℝ) ≤ 2 ^ C.P * C.A μ ∧ 2 ^ C.P * C.A μ ≤ (C.ab x).cHi ∧
       ((C.ab x).sLo : ℝ) ≤ 2 ^ C.P * C.B μ ∧ 2 ^ C.P * C.B μ ≤ (C.ab x).sHi := by
   obtain ⟨x1, x2, x3, x4⟩ := hx
@@ -46,7 +46,7 @@ theorem _root_.Mathri.LaneGeo.SinCfg.ab_enc (C : SinCfg) {x : SQ} {μ : ℝ} (hx
   · exact ⟨x3, x4, x1, x2⟩
 
 /-- The constant of a block is below `2^(P+5)`. -/
-theorem k0_lt {P : ℕ} {a b : ℤ} (ha : |a| < 2 ^ (P + 1)) (hb : |b| < 2 ^ (P + 1)) :
+private theorem k0_lt {P : ℕ} {a b : ℤ} (ha : |a| < 2 ^ (P + 1)) (hb : |b| < 2 ^ (P + 1)) :
     ((16 * pow2 P : ℕ) - 2 * a - 2 * b : ℤ).natAbs < 2 ^ (P + 5) := by
   obtain ⟨a1, a2⟩ := abs_lt.1 ha
   obtain ⟨b1, b2⟩ := abs_lt.1 hb
@@ -75,7 +75,7 @@ theorem hiMg_ge {P H hi : ℕ} {F h : ℝ} (hF : 2 ^ P * |F| ≤ hi) (hH : 2 ^ P
   nlinarith
 
 /-- The margin of a band holds `2^P·(25·2^-54·|F| + h)`, `2^P·|F| < 2^q'`. -/
-theorem bandMg_ge {P H q' : ℕ} {F h : ℝ} (hF : 2 ^ P * |F| < 2 ^ q') (hH : 2 ^ P * h ≤ H) :
+private theorem bandMg_ge {P H q' : ℕ} {F h : ℝ} (hF : 2 ^ P * |F| < 2 ^ q') (hH : 2 ^ P * h ≤ H) :
     2 ^ P * (25 / 2 ^ 54 * |F| + h) ≤ bandMg H q' := by
   unfold bandMg
   rw [pow2_eq, pow2_eq]

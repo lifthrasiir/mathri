@@ -45,12 +45,12 @@ theorem c21_dec : Fin32 c21 ∧ val c21 = ((2 ^ 21 : ℚ) : ℝ) :=
     F32.of_decodes (by decide +kernel)
 theorem c23_dec : Fin32 c23 ∧ val c23 = ((2 ^ 23 : ℚ) : ℝ) :=
     F32.of_decodes (by decide +kernel)
-theorem c25_dec : Fin32 c25 ∧ val c25 = ((2 ^ 25 : ℚ) : ℝ) :=
+private theorem c25_dec : Fin32 c25 ∧ val c25 = ((2 ^ 25 : ℚ) : ℝ) :=
     F32.of_decodes (by decide +kernel)
 theorem c15_dec : Fin32 c15 ∧ val c15 = ((12582912 : ℚ) : ℝ) :=
     F32.of_decodes (by decide +kernel)
-theorem two_dec : Fin32 two ∧ val two = ((2 : ℚ) : ℝ) := F32.of_decodes (by decide +kernel)
-theorem mhalf_dec : Fin32 mhalf ∧ val mhalf = ((-1 / 2 : ℚ) : ℝ) :=
+private theorem two_dec : Fin32 two ∧ val two = ((2 : ℚ) : ℝ) := F32.of_decodes (by decide +kernel)
+private theorem mhalf_dec : Fin32 mhalf ∧ val mhalf = ((-1 / 2 : ℚ) : ℝ) :=
     F32.of_decodes (by decide +kernel)
 
 /-! ## Rounding to a multiple of `2^e` -/
@@ -120,7 +120,7 @@ theorem bits_eq_of_val {x y : Binary32} (hv : val x = val y) (h0 : val y ≠ 0) 
   rw [this]
 
 /-- The two low bits of `t`'s word, with `val t ∈ [2^23, 2^24]` an integer. -/
-theorem bits_mod_four {t : Binary32} (ht : Fin32 t) {n : ℤ} (hv : val t = n) (hlo : 2 ^ 23 ≤ n)
+private theorem bits_mod_four {t : Binary32} (ht : Fin32 t) {n : ℤ} (hv : val t = n) (hlo : 2 ^ 23 ≤ n)
     (hhi : n ≤ 2 ^ 24) : (ExecFloat.Binary.toNatBits t : ℤ) % 4 = n % 4 ∨ n = 2 ^ 24 ∧
       (ExecFloat.Binary.toNatBits t : ℤ) % 4 = 0 := by
   rcases lt_or_eq_of_le hhi with h | h
@@ -134,13 +134,13 @@ theorem bits_mod_four {t : Binary32} (ht : Fin32 t) {n : ℤ} (hv : val t = n) (
 /-! ## The reduction -/
 
 /-- A grid value `A ≥ 1/4` is an integer multiple of `2^-25`. -/
-theorem grid25 {A : ℝ} (hg : OnGrid A) (h : 1 / 4 ≤ A) : ∃ m : ℤ, A = m * 2 ^ (-25 : ℤ) := by
+private theorem grid25 {A : ℝ} (hg : OnGrid A) (h : 1 / 4 ≤ A) : ∃ m : ℤ, A = m * 2 ^ (-25 : ℤ) := by
   obtain ⟨m, hm⟩ := exists_int_of_le hg (-2) (by
     rw [abs_of_pos (by linarith only [h])]; norm_num; linarith only [h])
   exact ⟨m, by rw [hm]; norm_num⟩
 
 /-- An integer multiple `z·2^-25` with `|z·2^-25| ≤ 1/2` is a grid point. -/
-theorem onGrid25 (z : ℤ) (h : |(z : ℝ) * 2 ^ (-25 : ℤ)| ≤ 1 / 2) : OnGrid ((z : ℝ) * 2 ^ (-25 : ℤ)) := by
+private theorem onGrid25 (z : ℤ) (h : |(z : ℝ) * 2 ^ (-25 : ℤ)| ≤ 1 / 2) : OnGrid ((z : ℝ) * 2 ^ (-25 : ℤ)) := by
   refine onGrid_of_int_le z _ ?_ (by norm_num)
   have h2 : (0 : ℝ) < 2 ^ (-25 : ℤ) := by positivity
   rw [abs_mul, abs_of_pos h2] at h
@@ -152,7 +152,7 @@ theorem onGrid25 (z : ℤ) (h : |(z : ℝ) * 2 ^ (-25 : ℤ)| ≤ 1 / 2) : OnGri
   exact_mod_cast this
 
 /-- `a1 = a - 4M`: `a` itself below `2^21`, otherwise within `2` of `0`. -/
-theorem pqA_spec {a : Binary32} (ha : Fin32 a) (h0 : 0 ≤ val a) (h1 : val a < 2 ^ 23) :
+private theorem pqA_spec {a : Binary32} (ha : Fin32 a) (h0 : 0 ≤ val a) (h1 : val a < 2 ^ 23) :
     Fin32 (pqA a) ∧ ∃ M : ℤ, val (pqA a) = val a - 4 * M ∧ -2 ≤ val (pqA a) ∧
       val (pqA a) < 2 ^ 21 ∧ (val a < 2 ^ 21 → M = 0) := by
   obtain ⟨c21f, c21v⟩ := c21_dec

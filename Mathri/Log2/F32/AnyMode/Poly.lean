@@ -19,7 +19,7 @@ open Mathri.IR (Mode)
 set_option exponentiation.threshold 2000
 
 /-- The error of `c1 + w·(c2 + w·c3)` by two FMAs in any mode, on real numbers. -/
-theorem l2qPolyM_real {w c1 c2 c3 a2 a1 : ℝ} (hw : |w| ≤ 1 / 256) (hc1 : |c1| ≤ 1443 / 1000)
+private theorem l2qPolyM_real {w c1 c2 c3 a2 a1 : ℝ} (hw : |w| ≤ 1 / 256) (hc1 : |c1| ≤ 1443 / 1000)
     (hc2 : |c2| ≤ 73 / 100) (hc3 : |c3| ≤ 49 / 100)
     (e2 : |a2 - (w * c3 + c2)| ≤ 2 * u * |w * c3 + c2| + 2 * η)
     (e1 : |a1 - (w * a2 + c1)| ≤ 2 * u * |w * a2 + c1| + 2 * η) :
@@ -59,7 +59,7 @@ theorem l2qPolyM_real {w c1 c2 c3 a2 a1 : ℝ} (hw : |w| ≤ 1 / 256) (hc1 : |c1
 
 /-- **The tail's promise in any mode**: within `2^-27·|w| + 4η` of `log2 (1 + w)`, before the last
 rounding. -/
-theorem l2qTailM_ok (m : Mode) {q1 q2 q3 : Nat} {c1 c2 c3 : ℚ} (hI : L2QInst q1 q2 q3 c1 c2 c3) :
+private theorem l2qTailM_ok (m : Mode) {q1 q2 q3 : Nat} {c1 c2 c3 : ℚ} (hI : L2QInst q1 q2 q3 c1 c2 c3) :
     L2TailOKM (l2qTailM m q1 q2 q3) (1 / 2 ^ 27) := by
   intro w ll hwf hw hlf hll
   have hdec := hI.dec

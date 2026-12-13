@@ -46,7 +46,7 @@ theorem lnAdd_real {ℓ rh A t c m d E : ℝ} (hS : |rh + A + t - ℓ| ≤ 43 / 
   linarith only [h3, hS, bm, bd, hA, ht, hl, hc, hE, hA0, ht0]
 
 /-- `log(1 + ε)` to first order. -/
-theorem log1p_sq {ε : ℝ} (h : |ε| ≤ 1 / 2) : |Real.log (1 + ε) - ε| ≤ 2 * ε ^ 2 := by
+private theorem log1p_sq {ε : ℝ} (h : |ε| ≤ 1 / 2) : |Real.log (1 + ε) - ε| ≤ 2 * ε ^ 2 := by
   have k := Real.abs_log_sub_add_sum_range_le (x := -ε) (by rw [abs_neg]; linarith only [h]) 1
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, abs_neg, sub_neg_eq_add] at k
   norm_num at k

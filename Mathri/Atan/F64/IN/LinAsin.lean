@@ -29,7 +29,7 @@ def gAsinIn (D : ArcAccData) (xb : ℕ) : Gen ℕ := do
   let V ← selLimbs r.2.1 r.2.2.2 Vi
   gArcOutZ r.1 (V.take 6) r.2.2.1
 
-theorem gAsinIn_spec (ρ₀ : Env Γ₀) {D : ArcAccData} (hD : ArcLinOK D = true) {xb w : ℕ} (hw : w < 2 ^ 64)
+private theorem gAsinIn_spec (ρ₀ : Env Γ₀) {D : ArcAccData} (hD : ArcLinOK D = true) {xb w : ℕ} (hw : w < 2 ^ 64)
     (hP : ArcPreAsin D w) :
     Spec ρ₀ (gAsinIn D xb) (fun vs => Has vs xb (ow w)) (fun o vs => Has vs o (ow (asinAccIn D w))) := by
   unfold gAsinIn
@@ -59,7 +59,7 @@ def gAsinInX (D : ArcAccData) : Gen ℕ := do
 def asinAccInIR (D : ArcAccData) (Γ : List Ty) : Exp Γ .f64 :=
   Lin.compile (fun _ e => .ofBits64 e) Γ (gAsinInX D 0).1 (gAsinInX D 0).2
 
-theorem asinAccInIR_eval (pool : ℕ → FloatLib.Floats.Binary32) {D : ArcAccData} (hD : ArcLinOK D = true)
+private theorem asinAccInIR_eval (pool : ℕ → FloatLib.Floats.Binary32) {D : ArcAccData} (hD : ArcLinOK D = true)
     {Γ : List Ty} (ρ : Env Γ) {w : BitVec 64} (hw : ρ.word 0 = w) (hP : ArcPreAsin D w.toNat) :
     (asinAccInIR D Γ).evalP pool ρ = ExecFloat.Binary.ofNatBits (asinAccIn D w.toNat) :=
   prog_eval pool ρ hw (arcOutZ_lt hP.2.1 hP.2.2 _) fun _ => gAsinIn_spec ρ hD w.isLt hP

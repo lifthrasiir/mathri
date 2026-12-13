@@ -241,7 +241,7 @@ theorem a2TailP0_ok (fm : Bool) (W : A64Words) :
   · exact Mathri.Atan.a64SumIR_eval _ _ _ rfl
   · exact Mathri.Atan.a64CombSubIR_eval _ _ _ _ _ rfl
 
-theorem a2GenIR_eval {tn : ∀ {Γ' : List Ty}, Exp (Tiny64Ctx Γ') .f64}
+private theorem a2GenIR_eval {tn : ∀ {Γ' : List Ty}, Exp (Tiny64Ctx Γ') .f64}
     {tnF : Binary64 → Binary64 → Binary64} (htn : Tiny64OK pool tn tnF)
     {tl : ∀ {Γ' : List Ty}, Exp (Tail64Ctx Γ') .f64}
     {tF : Binary64 → Binary64 → Bool → Bool → Binary64} (htl : Tail64OK pool tl tF)
@@ -252,7 +252,7 @@ theorem a2GenIR_eval {tn : ∀ {Γ' : List Ty}, Exp (Tiny64Ctx Γ') .f64}
   simp only [a2GenIR, a2NormIR, Exp.evalP, Env.get, htl, htn]
   rfl
 
-theorem a2MagIR_eval {Γ : List Ty} {gen : ∀ {Γ' : List Ty}, Exp (.u64 :: .u64 :: .u64 :: Γ') .f64}
+private theorem a2MagIR_eval {Γ : List Ty} {gen : ∀ {Γ' : List Ty}, Exp (.u64 :: .u64 :: .u64 :: Γ') .f64}
     {genF : BitVec 64 → BitVec 64 → BitVec 64 → Binary64}
     (hgen : ∀ {Γ' : List Ty} (ux ax ay : BitVec 64) (ρ : Env Γ'),
       gen.evalP pool (.cons ux (.cons ax (.cons ay ρ))) = genF ux ax ay)
@@ -261,7 +261,7 @@ theorem a2MagIR_eval {Γ : List Ty} {gen : ∀ {Γ' : List Ty}, Exp (.u64 :: .u6
   simp only [a2MagIR, Exp.evalP, Env.get, hgen, decide_eq_true_eq]
   rfl
 
-theorem atan2IR_eval {gen : ∀ {Γ' : List Ty}, Exp (.u64 :: .u64 :: .u64 :: Γ') .f64}
+private theorem atan2IR_eval {gen : ∀ {Γ' : List Ty}, Exp (.u64 :: .u64 :: .u64 :: Γ') .f64}
     {genF : BitVec 64 → BitVec 64 → BitVec 64 → Binary64}
     (hgen : ∀ {Γ' : List Ty} (ux ax ay : BitVec 64) (ρ : Env Γ'),
       gen.evalP pool (.cons ux (.cons ax (.cons ay ρ))) = genF ux ax ay)

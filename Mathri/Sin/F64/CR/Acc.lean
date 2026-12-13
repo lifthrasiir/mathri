@@ -24,7 +24,7 @@ def c64Acc (e m : ℕ) : ℕ × Bool :=
 
 /-- Away from the multiples of `π`, unless the reduced argument is the distance to one:
 either `|θ| ≤ (π/2)·|sin X|` or `|sin X| ≥ 1/129`. -/
-theorem c64_sin_far {X φ : ℝ} {K : ℤ} (hKφ : X * (128 / Real.pi) = K + φ)
+private theorem c64_sin_far {X φ : ℝ} {K : ℤ} (hKφ : X * (128 / Real.pi) = K + φ)
     (hφ : |φ| ≤ 1 / 2 + 1 / 2 ^ 227) :
     |φ * (Real.pi / 128)| ≤ Real.pi / 2 * |Real.sin X| ∨ 1 / 129 ≤ |Real.sin X| := by
   have hp := Real.pi_pos

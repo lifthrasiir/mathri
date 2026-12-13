@@ -51,7 +51,7 @@ open Mathri.LaneGeo FloatLib.Numerics.Packed FloatLib.Floats
   FloatLib.Floats.Formats.BinaryInterchange
 
 /-- **A region, with its listed lanes**: every lane `J` that is no hard case. -/
-theorem region_cover {C : SinCfg} (hP : C.P ≤ 140) {cs ds : List SQ} {x0 : SQ} {μ d : ℝ}
+private theorem region_cover {C : SinCfg} (hP : C.P ≤ 140) {cs ds : List SQ} {x0 : SQ} {μ d : ℝ}
     (hcs : SEncList C.P cs d) (hds : SEncList C.P ds (2 ^ cs.length * d)) (hx0 : SEnc C.P x0 μ)
     {hard : ℕ → Bool} {xs : List (ℕ × ℕ × ℕ)} {QS : List (List (List ℕ))} {G nc : ℕ}
     (hG : nc * G = 2 ^ ds.length)
@@ -121,7 +121,7 @@ theorem le_xOf (E J : ℕ) : (2 : ℝ) ^ ((E : ℤ) - 127) ≤ xOf E J := by
   nlinarith
 
 /-- `2^96·h(x)` is at most `hSin E`. -/
-theorem hB_le (E J : ℕ) (hE : 115 ≤ E) (hJ : J < 2 ^ 23) :
+private theorem hB_le (E J : ℕ) (hE : 115 ≤ E) (hJ : J < 2 ^ 23) :
     2 ^ 96 * hB (xOf E J) ≤ (hSin E : ℝ) ∧ 0 ≤ hB (xOf E J) := by
   have hx0 : 0 < xOf E J := lt_of_lt_of_le (two_zpow_pos' _) (le_xOf E J)
   unfold hB hSin

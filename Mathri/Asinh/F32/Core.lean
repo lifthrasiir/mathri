@@ -22,7 +22,7 @@ open Mathri.F32 (ax_toNat ofW wordOf wordOf_toNat)
 open Mathri.Atan (ofW_spec)
 
 /-- The two errors together. -/
-theorem comb {y L F c : ℝ} (hc : 0 < c) (hc7 : c ≤ 7) (h1 : |y - L| ≤ 8 / 2 ^ 53 * L)
+private theorem comb {y L F c : ℝ} (hc : 0 < c) (hc7 : c ≤ 7) (h1 : |y - L| ≤ 8 / 2 ^ 53 * L)
     (h2 : |L - F| ≤ c / 2 ^ 53 * F) (hL : L ≤ 100) :
     0 ≤ F ∧ |y - F| ≤ 16 / 2 ^ 53 * F ∧ y ≤ 2 ^ 7 := by
   have hF : 0 ≤ F := by
@@ -50,11 +50,11 @@ theorem log_le_100 {w : ℝ} (h0 : 0 ≤ w) (h : w ≤ 2 ^ 130) : Real.log (1 + 
   push_cast at h1; linarith only [h1, this]
 
 /-- `log(1 + w) ≥ 0` for `w ≥ 0`. -/
-theorem log1p_nonneg {w : ℝ} (h0 : 0 ≤ w) : 0 ≤ Real.log (1 + w) :=
+private theorem log1p_nonneg {w : ℝ} (h0 : 0 ≤ w) : 0 ≤ Real.log (1 + w) :=
   Real.log_nonneg (by linarith only [h0])
 
 /-- A binary32 `x ≠ 0` is at least `2^-149` in magnitude, and below `2^128`. -/
-theorem f32_range {x : Binary32} (hx : F32.Fin32 x) (h0 : F32.val x ≠ 0) :
+private theorem f32_range {x : Binary32} (hx : F32.Fin32 x) (h0 : F32.val x ≠ 0) :
     1 / 2 ^ 149 ≤ |F32.val x| ∧ |F32.val x| < 2 ^ 128 := by
   have h1 := Mathri.Sinh.f32_min hx h0
   have h2 := F32.abs_val_lt x hx
@@ -104,7 +104,7 @@ theorem onGrid_half' {v : ℝ} (hv : OnGrid v) (hE : (2 : ℝ) ^ (-1000 : ℤ) �
   rw [zpow_sub₀ (by norm_num), zpow_one]; ring
 
 /-- `s·0.5` is exact for `2^-1000 ≤ |s| ≤ 2^200`. -/
-theorem half_exact' {s : Binary64} (hs : Fin64 s) (h1 : (2 : ℝ) ^ (-1000 : ℤ) ≤ |val s|)
+private theorem half_exact' {s : Binary64} (hs : Fin64 s) (h1 : (2 : ℝ) ^ (-1000 : ℤ) ≤ |val s|)
     (h2 : |val s| ≤ 2 ^ 200) :
     Fin64 (s * f64w Mathri.Sinh.wHalf) ∧ val (s * f64w Mathri.Sinh.wHalf) = val s / 2 := by
   obtain ⟨hf, hv⟩ := Mathri.Sinh.half_spec
@@ -154,7 +154,7 @@ theorem atanhKer_ok {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
 /-! ## acosh -/
 
 /-- The word of a binary32 `x ≥ 0` is its own magnitude's. -/
-theorem word_pos {x : Binary32} (hp : ExecFloat.Binary.toNatBits x < 2 ^ 31) :
+private theorem word_pos {x : Binary32} (hp : ExecFloat.Binary.toNatBits x < 2 ^ 31) :
     wordOf x = wordOf x &&& 0x7fffffff#32 := by
   apply BitVec.eq_of_toNat_eq
   rw [ax_toNat, wordOf_toNat, Nat.mod_eq_of_lt hp]

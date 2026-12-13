@@ -72,7 +72,7 @@ theorem a2Fast_zin {W : A64CRWords} (hK : A64K2OK W) {A B : Binary64} (fA : Fin6
 
 /-- **The tail**: a property of the accurate path's answer and of every finite binary64 of value
 `RN(a2G xpos inv (arctan (A/B)))` holds of `a2TailCR`. -/
-theorem a2TailCR_sel {W : A64CRWords} (hK : A64K2OK W)
+private theorem a2TailCR_sel {W : A64CRWords} (hK : A64K2OK W)
     {acc : Binary64 → Binary64 → Bool → Bool → Binary64} {A B : Binary64} (fA : Fin64 A)
     (fB : Fin64 B) (hB1 : 1 / 2 ≤ val B) (hB2 : val B < 1) (hAB : val A ≤ val B)
     (hq : 1 / 2 ^ 55 ≤ val A / val B) (xpos inv : Bool) {P : Binary64 → Prop}

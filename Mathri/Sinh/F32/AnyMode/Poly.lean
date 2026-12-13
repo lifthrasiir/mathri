@@ -20,7 +20,7 @@ open Mathri.IR (Mode)
 set_option exponentiation.threshold 2000
 
 /-- The Horner part: `q ≈ 1/6 + X/120 + X²/5040 + X³/362880` within `u/3`. -/
-theorem sh_hornerM {U X p2 t9 s7 t7 s5 t5 q c3 c5 c7 c9 E : ℝ} (hU : U = 1 / 4503599627370496)
+private theorem sh_hornerM {U X p2 t9 s7 t7 s5 t5 q c3 c5 c7 c9 E : ℝ} (hU : U = 1 / 4503599627370496)
     (hE : E ≤ 1 / 2 ^ 200) (hX0 : 0 ≤ X) (hX1 : X ≤ 1 / 64)
     (ep : |p2 - X| ≤ U * X + E)
     (r3 : |c3 - 1 / 6| ≤ 1 / 2 ^ 56) (r5 : |c5 - 1 / 120| ≤ 1 / 2 ^ 60)
@@ -105,7 +105,7 @@ theorem sh_hornerM {U X p2 t9 s7 t7 s5 t5 q c3 c5 c7 c9 E : ℝ} (hU : U = 1 / 4
       hz3, h5, hX0, hX1, hE]⟩
 
 /-- The rest: `m ≈ A³`, `n ≈ A³·Q`, `y ≈ A + n`, against the Taylor polynomial of `s`. -/
-theorem sh_outerM {U E A p2 m n y q Q s : ℝ} (hU : U = 1 / 4503599627370496)
+private theorem sh_outerM {U E A p2 m n y q Q s : ℝ} (hU : U = 1 / 4503599627370496)
     (hA0 : 0 < A) (hA1 : A ≤ 1 / 8) (hE0 : 0 ≤ E) (hE : E ≤ A / 2 ^ 800)
     (ep : |p2 - A * A| ≤ U * |A * A| + E)
     (hQ : Q = 1 / 6 + A * A / 120 + (A * A) ^ 2 / 5040 + (A * A) ^ 3 / 362880)

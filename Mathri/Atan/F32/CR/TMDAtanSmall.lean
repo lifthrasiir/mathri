@@ -22,7 +22,7 @@ def GoodAt (v : ℝ) : Prop :=
   Model.roundAt fmt (arctan v - atanfB (arctan v)) = Model.roundAt fmt (arctan v + atanfB (arctan v))
 
 /-- `v - 0.4·v³ ≤ arctan v ≤ v` for `0 ≤ v ≤ 2^-12`. -/
-theorem atan_small {v : ℝ} (h0 : 0 ≤ v) (h1 : v ≤ 1 / 2 ^ 12) :
+private theorem atan_small {v : ℝ} (h0 : 0 ≤ v) (h1 : v ≤ 1 / 2 ^ 12) :
     v - v ^ 3 * (4 / 10) ≤ arctan v ∧ arctan v ≤ v := by
   have hv2 : v ^ 2 ≤ 1 / 2 ^ 24 := by
     calc v ^ 2 ≤ (1 / 2 ^ 12) ^ 2 := by gcongr
@@ -43,7 +43,7 @@ theorem atan_small {v : ℝ} (h0 : 0 ≤ v) (h1 : v ≤ 1 / 2 ^ 12) :
   exact ⟨by linarith only [e1, hr, hv3], arctan_le_self h0⟩
 
 /-- A normal binary32 `v = M·s ≤ 2^-12`, `2^23 ≤ M < 2^24`: `arctan v ± b` round to `v`. -/
-theorem atan_small_normal {M : ℕ} (hM1 : 2 ^ 23 ≤ M) (hM2 : M < 2 ^ 24) {KB : ℤ} (hKB : -126 ≤ KB)
+private theorem atan_small_normal {M : ℕ} (hM1 : 2 ^ 23 ≤ M) (hM2 : M < 2 ^ 24) {KB : ℤ} (hKB : -126 ≤ KB)
     (hv : (M : ℝ) * 2 ^ ulpE KB ≤ 1 / 2 ^ 12) : GoodAt (M * 2 ^ ulpE KB) := by
   set s : ℝ := 2 ^ ulpE KB with hs
   have hs0 : 0 < s := two_zpow_pos' _
@@ -134,7 +134,7 @@ theorem atan_small_normal {M : ℕ} (hM1 : 2 ^ 23 ≤ M) (hM2 : M < 2 ^ 24) {KB 
       linarith only [this, hs0]
 
 /-- A subnormal binary32 `v = F·2^-149`: `arctan v ± b` round to `v`. -/
-theorem atan_small_sub {F : ℕ} (hF : F < 2 ^ 23) {K : ℤ} (hK : K = -149) :
+private theorem atan_small_sub {F : ℕ} (hF : F < 2 ^ 23) {K : ℤ} (hK : K = -149) :
     GoodAt (F * 2 ^ K) := by
   set s : ℝ := 2 ^ K with hs
   have hs0 : 0 < s := two_zpow_pos' _

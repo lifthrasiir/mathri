@@ -109,14 +109,14 @@ def anySinIR (W : CRWords) : Exp [.f32] .f32 :=
           (anySlowIR W)))
       (.flag .invalid (v# 2) (.ofBits (.word 0x7fc00000#32)))))
 
-theorem anyRedIR_evalM (m : Mode) (W : CRWords) (ax ux : BitVec 32) (x : Binary32) :
+private theorem anyRedIR_evalM (m : Mode) (W : CRWords) (ax ux : BitVec 32) (x : Binary32) :
     (anyRedIR (Γ := [.u32, .u32, .f32]) (.succ (.succ .zero)) (crKerIR W)).evalM m
         (fun w => ExecFloat.Binary.ofNatBits w) (.cons ax (.cons ux (.cons x .nil))) =
       crKerFM m W (crRedFM m x).1 (crRedFM m x).2 := by
   simp only [anyRedIR, Exp.evalM, Env.get, crKerIR_evalM, decide_eq_true_eq]
   rfl
 
-theorem anySlowIR_evalM (m : Mode) (W : CRWords) (ax ux : BitVec 32) (x : Binary32) :
+private theorem anySlowIR_evalM (m : Mode) (W : CRWords) (ax ux : BitVec 32) (x : Binary32) :
     (anySlowIR W).evalM m (fun w => ExecFloat.Binary.ofNatBits w)
         (.cons ax (.cons ux (.cons x .nil))) =
       if x < (ExecFloat.Binary.ofNatBits 0 : Binary32) then

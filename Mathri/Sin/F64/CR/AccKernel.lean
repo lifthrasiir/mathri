@@ -45,13 +45,13 @@ noncomputable def c64HorR (ζ : ℝ) : List ℝ → ℝ
 
 /-! ## The product -/
 
-theorem c64Mul_le (a b : ℕ) : (c64Mul a b : ℝ) ≤ (a : ℝ) * b / 2 ^ 224 := by
+private theorem c64Mul_le (a b : ℕ) : (c64Mul a b : ℝ) ≤ (a : ℝ) * b / 2 ^ 224 := by
   unfold c64Mul
   rw [le_div_iff₀ (by positivity)]
   have := Nat.div_mul_le_self (a * b) (2 ^ 224)
   exact_mod_cast this
 
-theorem c64Mul_gt (a b : ℕ) : (a : ℝ) * b / 2 ^ 224 < c64Mul a b + 1 := by
+private theorem c64Mul_gt (a b : ℕ) : (a : ℝ) * b / 2 ^ 224 < c64Mul a b + 1 := by
   unfold c64Mul
   rw [div_lt_iff₀ (by positivity)]
   have := Nat.lt_div_mul_add (a := a * b) (show 0 < 2 ^ 224 by positivity)
@@ -59,7 +59,7 @@ theorem c64Mul_gt (a b : ℕ) : (a : ℝ) * b / 2 ^ 224 < c64Mul a b + 1 := by
   exact_mod_cast h
 
 /-- The truncation error of a product, in fixed point. -/
-theorem c64Mul_err (a b : ℕ) :
+private theorem c64Mul_err (a b : ℕ) :
     |(c64Mul a b : ℝ) / 2 ^ 224 - (a / 2 ^ 224) * (b / 2 ^ 224)| ≤ 1 / 2 ^ 224 := by
   have h1 := c64Mul_le a b
   have h2 := c64Mul_gt a b
@@ -82,7 +82,7 @@ theorem c64Mul_le_right {a b : ℕ} (ha : a ≤ 2 ^ 224) : c64Mul a b ≤ b := b
     _ = b := Nat.mul_div_cancel_left b (by positivity)
 
 /-- The error of a product from the errors of its factors (`|a/S - α| ≤ ea`, `|b/S - β| ≤ eb`). -/
-theorem c64Mul_err2 {a b : ℕ} {α β ea eb : ℝ} (ha : |(a : ℝ) / 2 ^ 224 - α| ≤ ea)
+private theorem c64Mul_err2 {a b : ℕ} {α β ea eb : ℝ} (ha : |(a : ℝ) / 2 ^ 224 - α| ≤ ea)
     (hb : |(b : ℝ) / 2 ^ 224 - β| ≤ eb) :
     |(c64Mul a b : ℝ) / 2 ^ 224 - α * β| ≤ 1 / 2 ^ 224 + (b / 2 ^ 224) * ea + |α| * eb := by
   have h0 := c64Mul_err a b
@@ -106,7 +106,7 @@ def C64Coefs (z : ℕ) : List ℕ → List ℝ → Prop
 
 /-- **Horner in fixed point**: for `z/2^224 ≤ 2^-12` within `δ` of `ζ`, `|ζ| ≤ 2^-12`, the result is
 at most the leading coefficient and within `2^-222 + 4δ` of the real scheme, which is at most 2. -/
-theorem c64Hor_spec {z : ℕ} {ζ δ : ℝ} (hz : (z : ℝ) / 2 ^ 224 ≤ 1 / 2 ^ 12) (hζ : |ζ| ≤ 1 / 2 ^ 12)
+private theorem c64Hor_spec {z : ℕ} {ζ δ : ℝ} (hz : (z : ℝ) / 2 ^ 224 ≤ 1 / 2 ^ 12) (hζ : |ζ| ≤ 1 / 2 ^ 12)
     (hδ : 0 ≤ δ) (hzζ : |(z : ℝ) / 2 ^ 224 - ζ| ≤ δ) :
     ∀ (cs : List ℕ) (γs : List ℝ), C64Coefs z cs γs → cs ≠ [] →
       c64Hor z cs ≤ cs.headD 0 ∧ |c64HorR ζ γs| ≤ 2 ∧
@@ -156,7 +156,7 @@ theorem c64Hor_spec {z : ℕ} {ζ δ : ℝ} (hz : (z : ℝ) / 2 ^ 224 ≤ 1 / 2 
         nlinarith [abs_nonneg ζ]
 
 /-- `C64Coefs` from facts about each entry, by index. -/
-theorem c64Coefs_of (z : ℕ) : ∀ (cs : List ℕ) (γ : ℕ → ℝ), cs ≠ [] →
+private theorem c64Coefs_of (z : ℕ) : ∀ (cs : List ℕ) (γ : ℕ → ℝ), cs ≠ [] →
     (∀ k < cs.length, cs.getD k 0 ≤ 2 ^ 224 ∧ |(cs.getD k 0 : ℝ) / 2 ^ 224 - γ k| ≤ 1 / 2 ^ 225 ∧
       |γ k| ≤ 1) →
     (∀ k, k + 1 < cs.length → cs.getD (k + 1) 0 ≤ cs.getD k 0) →
@@ -177,12 +177,12 @@ theorem c64Coefs_of (z : ℕ) : ∀ (cs : List ℕ) (γ : ℕ → ℝ), cs ≠ [
         List.map_cons, List.map_map]
       exact ⟨h1, hdec, h2, h3, hrest⟩
 
-theorem inv_factorial_le_one (n : ℕ) : |(1 : ℝ) / n.factorial| ≤ 1 := by
+private theorem inv_factorial_le_one (n : ℕ) : |(1 : ℝ) / n.factorial| ≤ 1 := by
   rw [abs_of_nonneg (by positivity), div_le_one (by exact_mod_cast Nat.factorial_pos n)]
   exact_mod_cast Nat.factorial_pos n
 
 /-- The cosine coefficients `1/2!, 1/4!, …, 1/14!`. -/
-theorem c64CC_coefs (z : ℕ) :
+private theorem c64CC_coefs (z : ℕ) :
     C64Coefs z c64CC ((List.range 7).map fun k => 1 / ((2 * k + 2).factorial : ℝ)) := by
   obtain ⟨hl, hc⟩ := c64CC_ok
   rw [List.all_eq_true] at hc
@@ -198,7 +198,7 @@ theorem c64CC_coefs (z : ℕ) :
   rwa [hl] at this
 
 /-- The sine coefficients `1/3!, 1/5!, …, 1/13!`. -/
-theorem c64CS_coefs (z : ℕ) :
+private theorem c64CS_coefs (z : ℕ) :
     C64Coefs z c64CS ((List.range 6).map fun k => 1 / ((2 * k + 3).factorial : ℝ)) := by
   obtain ⟨hl, hc⟩ := c64CS_ok
   rw [List.all_eq_true] at hc
@@ -216,7 +216,7 @@ theorem c64CS_coefs (z : ℕ) :
 /-! ## The polynomials against cosine and sine -/
 
 /-- `1 - cos ρ` by its Taylor polynomial through `ρ^14`, in Horner form in `ρ²`. -/
-theorem c64_cos_tail (ρ : ℝ) :
+private theorem c64_cos_tail (ρ : ℝ) :
     |ρ ^ 2 * c64HorR (ρ ^ 2) ((List.range 7).map fun k => 1 / ((2 * k + 2).factorial : ℝ)) -
       (1 - Real.cos ρ)| ≤ |ρ| ^ 16 / 20922789888000 := by
   have h := Mathri.Real.abs_cos_sub_taylor_le ρ 15
@@ -227,7 +227,7 @@ theorem c64_cos_tail (ρ : ℝ) :
   ring
 
 /-- `sin ρ` by its Taylor polynomial through `ρ^13`, as `ρ·(1 - ρ²·H(ρ²))`. -/
-theorem c64_sin_tail (ρ : ℝ) :
+private theorem c64_sin_tail (ρ : ℝ) :
     |ρ * (1 - ρ ^ 2 * c64HorR (ρ ^ 2) ((List.range 6).map fun k => 1 / ((2 * k + 3).factorial : ℝ))) -
       Real.sin ρ| ≤ |ρ| ^ 15 / 1307674368000 := by
   have h := Mathri.Real.abs_sin_sub_taylor_le ρ 14
@@ -252,7 +252,7 @@ theorem c64T_spec {i : ℕ} (hi : i ≤ 64) :
 
 /-- The table point of `jj < 128`: `sin(jjπ/128) ≥ 0` from entry `jj` or `128 - jj`, and `|cos(jjπ/128)|`
 from entry `64 - jj` or `jj - 64`, with the sign of the cosine. -/
-theorem c64_tab_point {jj : ℕ} (hjj : jj < 128) :
+private theorem c64_tab_point {jj : ℕ} (hjj : jj < 128) :
     let iS := if jj ≤ 64 then jj else 128 - jj
     let iC := if jj ≤ 64 then 64 - jj else jj - 64
     iS ≤ 64 ∧ iC ≤ 64 ∧ 0 ≤ Real.sin (jj * Real.pi / 128) ∧
@@ -310,7 +310,7 @@ def c64Ker (j : ℕ) (neg : Bool) (f : ℕ) : ℕ × Bool :=
 
 /-- The reduced argument in fixed point: `r ≈ ρ`, `z ≈ ρ²`, with `ρ = σ·φπ/128` (`σ` the sign the
 reduction chose), all small. -/
-theorem c64_rz {f : ℕ} {ρ ψ : ℝ} (hψ : |ψ| ≤ 1 / 2 + 1 / 2 ^ 227)
+private theorem c64_rz {f : ℕ} {ρ ψ : ℝ} (hψ : |ψ| ≤ 1 / 2 + 1 / 2 ^ 227)
     (hfψ : |(f : ℝ) / 2 ^ 224 - ψ| ≤ 1 / 2 ^ 223) (hρ : ρ = ψ * (Real.pi / 128)) :
     let r := c64Mul f c64PI
     let z := c64Mul r r
@@ -374,7 +374,7 @@ theorem c64_rz {f : ℕ} {ρ ψ : ℝ} (hψ : |ψ| ≤ 1 / 2 + 1 / 2 ^ 227)
     linarith
 
 /-- The polynomials: `u ≈ 1 - cos ρ`, `sr ≈ sin ρ`. -/
-theorem c64_poly {r z : ℕ} {ρ : ℝ} (hρ1 : |ρ| ≤ 1 / 81) (hrS : r ≤ 2 ^ 224)
+private theorem c64_poly {r z : ℕ} {ρ : ℝ} (hρ1 : |ρ| ≤ 1 / 81) (hrS : r ≤ 2 ^ 224)
     (hr' : |(r : ℝ) / 2 ^ 224 - ρ| ≤ 1 / 2 ^ 222) (hzS : z ≤ 2 ^ 224) (hzle : (z : ℝ) / 2 ^ 224 ≤ 1 / 2 ^ 12)
     (hz' : |(z : ℝ) / 2 ^ 224 - ρ ^ 2| ≤ 1 / 2 ^ 222) :
     let u := c64Mul z (c64Hor z c64CC)
@@ -448,7 +448,7 @@ theorem c64_poly {r z : ℕ} {ρ : ℝ} (hρ1 : |ρ| ≤ 1 / 81) (hrS : r ≤ 2 
           1 / 2 ^ 219 := by norm_num
       linarith [hA, hs]
 
-theorem c64_sign_mul (neg : Bool) (p : Prop) [Decidable p] :
+private theorem c64_sign_mul (neg : Bool) (p : Prop) [Decidable p] :
     (if neg then -1 else 1 : ℝ) * (if p then -1 else 1) = if neg = decide p then 1 else -1 := by
   cases neg <;> by_cases h : p <;> simp [h]
 

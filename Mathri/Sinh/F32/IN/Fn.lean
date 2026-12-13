@@ -141,41 +141,41 @@ def tanhInIR (S : ShWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
 
 /-! ## The programs compute the models -/
 
-theorem bigIR_eval (lo hi inf : BitVec 32) (x : Binary32) :
+private theorem bigIR_eval (lo hi inf : BitVec 32) (x : Binary32) :
     (bigIR lo hi inf).eval (.cons x .nil) = bigF lo hi inf (wordOf x) := by
   unfold Exp.eval bigIR bigF
   simp only [Exp.evalP, Env.get, decide_eq_true_eq, endsWIR, endsW]
 
-theorem bigEvenIR_eval (lo hi : BitVec 32) (x : Binary32) :
+private theorem bigEvenIR_eval (lo hi : BitVec 32) (x : Binary32) :
     (bigEvenIR lo hi).eval (.cons x .nil) = bigEvenF lo hi (wordOf x) := by
   unfold Exp.eval bigEvenIR bigEvenF
   simp only [Exp.evalP, Env.get, decide_eq_true_eq, endsWIR, endsW]
 
-theorem coshTinyIR_eval (ux : BitVec 32) (x : Binary32) :
+private theorem coshTinyIR_eval (ux : BitVec 32) (x : Binary32) :
     coshTinyIR.evalP (fun w => ExecFloat.Binary.ofNatBits w)
       (.cons (ux &&& 0x7fffffff#32) (.cons ux (.cons x .nil))) = coshTinyF ux := by
   simp only [coshTinyIR, coshTinyF, Exp.evalP, Env.get, decide_eq_true_eq, endsWIR, endsW]
 
-theorem limIR_eval (lim : BitVec 32) (main big : Exp [.f32] (.tup [.f32, .f32])) (x : Binary32) :
+private theorem limIR_eval (lim : BitVec 32) (main big : Exp [.f32] (.tup [.f32, .f32])) (x : Binary32) :
     (limIR lim main big).eval (.cons x .nil) =
       if (wordOf x &&& 0x7fffffff#32).toNat < lim.toNat then main.eval (.cons x .nil)
       else big.eval (.cons x .nil) := by
   unfold Exp.eval limIR
   simp only [Exp.evalP, Env.get, decide_eq_true_eq]
 
-theorem sinhInIR_eval (S : ShWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
+private theorem sinhInIR_eval (S : ShWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
     (x : Binary32) : (sinhInIR S ex H).eval (.cons x .nil) = sinhInF S ex x := by
   rw [sinhInIR, limIR_eval, bigIR_eval, absInShellIR_eval true (fun x => tinyAboveIR_eval _ x)
     (signedKerIR_eval (fun ax _ _ => sinhKerIR_eval _ S ax _)) ex H x]
   rfl
 
-theorem coshInIR_eval (S : ShWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
+private theorem coshInIR_eval (S : ShWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
     (x : Binary32) : (coshInIR S ex H).eval (.cons x .nil) = coshInF S ex x := by
   rw [coshInIR, limIR_eval, bigEvenIR_eval, absInShellIR_eval false (fun x => coshTinyIR_eval _ x)
     (kerF := absKerF (coshKerF S)) (fun x => coshKerIR_eval _ S _ _) ex H x]
   rfl
 
-theorem tanhInIR_eval (S : ShWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
+private theorem tanhInIR_eval (S : ShWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
     (x : Binary32) : (tanhInIR S ex H).eval (.cons x .nil) = tanhInF S ex x := by
   rw [tanhInIR, limIR_eval, bigIR_eval, absInShellIR_eval true (fun x => tinyBelowIR_eval _ x)
     (signedKerIR_eval (fun ax _ _ => tanhKerIR_eval _ S ax _)) ex H x]

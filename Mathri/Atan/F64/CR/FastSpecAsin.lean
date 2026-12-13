@@ -38,7 +38,7 @@ theorem fk_asinF {W : A64CRWords} (hK : A64K2OK W) {a : Binary64} (fa : Fin64 a)
     exact fk_zin_sub k f1 f2 h3 h4 h5 h6 sp64_pi_ge (by linarith only [Real.pi_le_four])
 
 /-- Off `[-1, 1]` and on NaNs, a NaN. -/
-theorem asin64CRF_nan (W : A64CRWords) (acc : BitVec 64 → Binary64) :
+private theorem asin64CRF_nan (W : A64CRWords) (acc : BitVec 64 → Binary64) :
     ArcNaN64 (asin64CRF fm W acc) := by
   intro x hx
   unfold asin64CRF

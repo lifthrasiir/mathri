@@ -34,7 +34,7 @@ def lnAcc (D : L64AccData) (W : ℕ) : ℕ :=
   l64OutT (lnT (l64AccKer D W).1 (l64AccKer D W).2) (decide ((l64AccKer D W).1 < (l64AccKer D W).2))
 
 /-- `±T'` against `y·log 2·2^256`, on real numbers. -/
-theorem lnT_real {σ T T' C y Λ : ℝ} (hσ : |σ| = 1) (hT0 : 0 ≤ T)
+private theorem lnT_real {σ T T' C y Λ : ℝ} (hσ : |σ| = 1) (hT0 : 0 ≤ T)
     (hD : |σ * T - y * 2 ^ 256| ≤ |y| * 2 ^ 256 / 2 ^ 120) (hy1 : |y| ≤ 1075)
     (hy : 1 / 2 ^ 54 ≤ |y|) (hΛ : 6931 / 10000 < Λ) (hC : |C / 2 ^ 256 - Λ| ≤ 2 / 2 ^ 256)
     (hT' : |T' - T * C / 2 ^ 256| ≤ 1) :

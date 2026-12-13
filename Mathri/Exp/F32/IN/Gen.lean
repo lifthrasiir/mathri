@@ -27,7 +27,7 @@ theorem ex_ok : ex.all (fun p => (Mathri.TMD.expfInHard.lookup p.1.toNat).isSome
 /-- The hash of the exceptions (`tools/exhash.py --list expfInHard`). -/
 def exH : Mathri.IR.ExHash := ⟨0x40fb6ea7#32, 6⟩
 
-theorem exH_ok : exH.use ex = true := by decide +kernel
+private theorem exH_ok : exH.use ex = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
 theorem hard_ok : e2InHardOK wHiE32 wLoEI32 (efKerF E) ex Mathri.TMD.expfInHard = true := by

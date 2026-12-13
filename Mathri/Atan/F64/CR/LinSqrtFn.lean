@@ -36,7 +36,7 @@ def gSqrtBody (D : ArcAccData) : Gen (List ℕ) := do
   let Sp ← gMulShr c wt y 5 30 6
   shrWin c.1 k (Sp ++ [c.2.2])
 
-theorem sqrt_W {Av : ℕ} (h0 : 0 < Av) (h1 : Av + 2 ^ 137 ≤ aF) :
+private theorem sqrt_W {Av : ℕ} (h0 : 0 < Av) (h1 : Av + 2 ^ 137 ≤ aF) :
     2 ^ 320 ≤ aF * aF - Av * Av ∧ aF * aF - Av * Av < 2 ^ 380 := by
   have hA : Av ≤ 2 ^ 190 - 2 ^ 137 := by norm_num [aF] at h1 ⊢; omega
   have h2 : Av * Av ≤ (2 ^ 190 - 2 ^ 137) * (2 ^ 190 - 2 ^ 137) := Nat.mul_le_mul hA hA
@@ -45,7 +45,7 @@ theorem sqrt_W {Av : ℕ} (h0 : 0 < Av) (h1 : Av + 2 ^ 137 ≤ aF) :
   have h5 : aF * aF = 2 ^ 380 := by norm_num [aF]
   omega
 
-theorem gSqrtBody_spec {D : ArcAccData} (hD : ArcLinOK D = true) {Av : ℕ} (h0 : 0 < Av)
+private theorem gSqrtBody_spec {D : ArcAccData} (hD : ArcLinOK D = true) {Av : ℕ} (h0 : 0 < Av)
     (h1 : Av + 2 ^ 137 ≤ aF) :
     Spec (Γ₀ := []) .nil (gSqrtBody D)
       (fun vs => LV vs (List.range' 0 6) 6 Av ∧ LV vs (List.range' 6 0) 0 0)

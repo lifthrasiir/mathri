@@ -54,7 +54,7 @@ def gAsRed (D : L64AccData) (c : ℕ × ℕ × ℕ) (V : List ℕ) : Gen (ℕ ×
   return (q, j, P)
 
 /-- The pieces of `asWv`. -/
-theorem asWv_facts {V : ℕ} (hV0 : 2 ^ 376 ≤ V) (hV1 : V < 2 ^ 381) :
+private theorem asWv_facts {V : ℕ} (hV0 : 2 ^ 376 ≤ V) (hV1 : V < 2 ^ 381) :
     376 ≤ V.log2 ∧ V.log2 ≤ 380 ∧ asEv V = V.log2 - 376 ∧
       V / 2 ^ 320 / 2 ^ (V.log2 - 372) < 2 ^ 53 ∧
       asWv V = V / 2 ^ 320 / 2 ^ (V.log2 - 372) + (V.log2 + 646) * 2 ^ 52 := by

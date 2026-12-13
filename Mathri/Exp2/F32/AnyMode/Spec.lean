@@ -106,7 +106,7 @@ theorem e2_range45 {X y : ℝ} (hX : X ≤ 128 - 1 / 2 ^ 17)
 
 /-- **The kernel in any mode**: within `2^-45·2^x` of `2^x` for `-150 < x < 128`, from the
 reduction in any mode (`e2RedM`) and the core in any mode (`e2CoreM_spec`, within `2^-46`). -/
-theorem e2KerM_spec (m : Mode) {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hI : E2Inst W c1 c2 c3 c4 c5)
+private theorem e2KerM_spec (m : Mode) {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hI : E2Inst W c1 c2 c3 c4 c5)
     (hP : e2PolyOK63 c1 c2 c3 c4 c5 (1 / 2 ^ 50) = true)
     {x : Binary32} (hx : F32.Fin32 x) (hlo : -150 < F32.val x) (hhi : F32.val x < 128) :
     Fin64 (e2KerM m W x) ∧
@@ -146,7 +146,7 @@ theorem e2KerM_spec (m : Mode) {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hI : E2Inst
   linarith only [h4, hyA, h2, h3, h6]
 
 /-- The ends and the non-finite inputs of `exp2`, for any last step. -/
-theorem e2W_ends (fin : Binary32 → Binary32) : Exp2SpecEnds32 (e2FGW wHi32 wLo32 fin) := by
+private theorem e2W_ends (fin : Binary32 → Binary32) : Exp2SpecEnds32 (e2FGW wHi32 wLo32 fin) := by
   obtain ⟨hHf, hHv⟩ := wHi_spec
   obtain ⟨hLf, hLv⟩ := wLo_spec
   obtain ⟨hn, hi, hni⟩ := e2FGW_special wHi32 wLo32 fin

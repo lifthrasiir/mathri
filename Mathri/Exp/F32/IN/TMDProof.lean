@@ -30,7 +30,7 @@ def Far (v : ℝ) : Prop :=
   ∀ y : Binary32, Fin32 y → expfB v < |val y - Real.exp v|
 
 /-- **A lane of a region keeps every binary32 away** from `e^v`. -/
-theorem far_region {R : RegionS} {neg : Bool} {k M0 kp kn : ℕ} (h : Cert.ExpOK R neg k M0 kp kn)
+private theorem far_region {R : RegionS} {neg : Bool} {k M0 kp kn : ℕ} (h : Cert.ExpOK R neg k M0 kp kn)
     {J : ℕ} (hJ : J < R.nb * 2 ^ 16) (hexc : (J / 2 ^ 16, J % 2 ^ 16) ∉ R.exc) {v : ℝ}
     (hv : v = ((J : ℝ) + (if neg then -1 else 1) * M0) * 2 ^ k / 2 ^ 48) : Far v := by
   have hc := lanesEnc h.len h.cs h.r h.a
@@ -45,7 +45,7 @@ theorem far_region {R : RegionS} {neg : Bool} {k M0 kp kn : ℕ} (h : Cert.ExpOK
 
 /-- **A hard case**, from its lane checked with no margin: `e^x` lies strictly between the binary32
 of the word `l`, `N·2^U`, and the next one, `(N+1)·2^U`, and so is no binary32. -/
-theorem hard_case {R : RegionS} {neg : Bool} {k M0 kp kn : ℕ} (h : Cert.ExpOK R neg k M0 kp kn)
+private theorem hard_case {R : RegionS} {neg : Bool} {k M0 kp kn : ℕ} (h : Cert.ExpOK R neg k M0 kp kn)
     {J s N E : ℕ} (hh : R.betweenOK J s N E = true) {w l : ℕ}
     (hw : Mathri.F32.decodes w ((((J : ℚ) + (if neg then -1 else 1) * M0) * 2 ^ k / 2 ^ 48)) = true)
     (hl : l + 1 < 0x7f800000) (hN : 0 < N)
@@ -81,7 +81,7 @@ theorem hard_case {R : RegionS} {neg : Bool} {k M0 kp kn : ℕ} (h : Cert.ExpOK 
   exact ⟨this, fun _ => encl_ne this (.inr ⟨fl, s1⟩) (.inr ⟨fh, s2⟩)⟩
 
 /-- The words `x = (2^23 + F)·2^(k-48)`, `1 ≤ k ≤ 31`. -/
-theorem far_pos {k F : ℕ} (hk1 : 1 ≤ k) (hk : k ≤ 31) (hF : F < 2 ^ 23)
+private theorem far_pos {k F : ℕ} (hk1 : 1 ≤ k) (hk : k ≤ 31) (hF : F < 2 ^ 23)
     (hdom : k = 31 → F ≤ 3240472)
     (hl : expfInHard.lookup ((k + 102) * 2 ^ 23 + F) = none) {v : ℝ}
     (hv : v = ((2 ^ 23 + F : ℕ) : ℝ) * 2 ^ k / 2 ^ 48) : Far v := by
@@ -100,7 +100,7 @@ theorem far_pos {k F : ℕ} (hk1 : 1 ≤ k) (hk : k ≤ 31) (hF : F < 2 ^ 23)
     simp only [Bool.false_eq_true, ↓reduceIte]; push_cast; ring
 
 /-- The words `x = -(2^23 + F)·2^(k-48)`, `1 ≤ k ≤ 31`. -/
-theorem far_neg {k F : ℕ} (hk1 : 1 ≤ k) (hk : k ≤ 31) (hF : F < 2 ^ 23)
+private theorem far_neg {k F : ℕ} (hk1 : 1 ≤ k) (hk : k ≤ 31) (hF : F < 2 ^ 23)
     (hdom : k = 31 → 2 ^ 23 + F ≤ 13627828)
     (hl : expfInHard.lookup (2147483648 + (k + 102) * 2 ^ 23 + F) = none) {v : ℝ}
     (hv : v = -(((2 ^ 23 + F : ℕ) : ℝ) * 2 ^ k / 2 ^ 48)) : Far v := by
@@ -125,7 +125,7 @@ theorem far_neg {k F : ℕ} (hk1 : 1 ≤ k) (hk : k ≤ 31) (hF : F < 2 ^ 23)
 
 set_option maxRecDepth 4000 in
 /-- Every input outside the hard cases. -/
-theorem far_word (x : Binary32) (hx : Fin32 x) (h1 : -150 * Real.log 2 < val x)
+private theorem far_word (x : Binary32) (hx : Fin32 x) (h1 : -150 * Real.log 2 < val x)
     (h2 : val x < 128 * Real.log 2) (h3 : 2 ^ (-24 : ℤ) ≤ |val x|)
     (hl : expfInHard.lookup (ExecFloat.Binary.toNatBits x) = none) : Far (val x) := by
   have hw := bits32_lt x
@@ -203,7 +203,7 @@ theorem far_word (x : Binary32) (hx : Fin32 x) (h1 : -150 * Real.log 2 < val x)
 
 set_option maxRecDepth 100000 in
 /-- The hard cases, each from its lane checked with no margin, strictly. -/
-theorem hard_word (x : Binary32) {l h : ℕ}
+private theorem hard_word (x : Binary32) {l h : ℕ}
     (hl : expfInHard.lookup (ExecFloat.Binary.toNatBits x) = some (l, h)) :
     Encl (ExecFloat.Binary.ofNatBits l) (ExecFloat.Binary.ofNatBits h) (Real.exp (val x)) ∧
       (l ≠ h → ∀ z : Binary32, Fin32 z → val z ≠ Real.exp (val x)) := by

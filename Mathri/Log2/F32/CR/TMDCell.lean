@@ -24,7 +24,7 @@ theorem logb_eq (v : ℝ) : Real.logb 2 v = Real.log v / lam true := by
   simp [Real.logb, lam]
 
 /-- `|v - 1| < 1/32` only for `|log2 v| < 1/20`. -/
-theorem abs_logb_lt {v : ℝ} (hv : 0 < v) (h : |v - 1| < 1 / 32) : |Real.logb 2 v| < 1 / 20 := by
+private theorem abs_logb_lt {v : ℝ} (hv : 0 < v) (h : |v - 1| < 1 / 32) : |Real.logb 2 v| < 1 / 20 := by
   have h1 := abs_log_lt hv h
   have l2 := Real.log_two_gt_d9
   rw [Real.logb, abs_div, abs_of_pos (Real.log_pos one_lt_two), div_lt_iff₀ (Real.log_pos one_lt_two)]

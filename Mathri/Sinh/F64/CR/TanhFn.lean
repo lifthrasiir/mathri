@@ -87,14 +87,14 @@ def thExpCRIR (E : E64eWords) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) {
     (.let_ (.bits64 (v# 18)) (acc _))
     (v# 1))))))))))))))))))
 
-theorem thPolyCRIR_eval {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64} {accF : BitVec 64 → Binary64}
+private theorem thPolyCRIR_eval {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64} {accF : BitVec 64 → Binary64}
     (hacc : AccIR acc accF) {Γ : List Ty} (a : Binary64) (ρ : Env Γ) :
     (thPolyCRIR acc).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons a ρ) = thPolyCRF accF a := by
   unfold AccIR at hacc
   simp only [thPolyCRIR, thPolyCRF, chZivF, Exp.evalP, hacc, Env.get, decide_eq_true_eq]
   rfl
 
-theorem thExpCRIR_eval (E : E64eWords) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
+private theorem thExpCRIR_eval (E : E64eWords) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
     {accF : BitVec 64 → Binary64} (hacc : AccIR acc accF) {Γ : List Ty} (a : Binary64) (ρ : Env Γ) :
     (thExpCRIR E acc).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons a ρ) = thExpCRF E accF a := by
   have hk := efKer64IR_Eval E

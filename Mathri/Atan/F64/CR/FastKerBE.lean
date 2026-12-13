@@ -21,7 +21,7 @@ set_option exponentiation.threshold 2000
 set_option maxHeartbeats 400000 in
 /-- The quotient's parts against `B ≥ |N|`: the bounds of `hh` and `hl`, adding `hl` unscaled and
 replacing `hh + hl` by `Q` under `arctan`. -/
-theorem k2B_args {x l hh hl N Q B : ℝ} (hx0 : 129 / 32768 ≤ x)
+private theorem k2B_args {x l hh hl N Q B : ℝ} (hx0 : 129 / 32768 ≤ x)
     (hx1 : x ≤ 1) (hlx : |l| ≤ x / 2 ^ 50) (hB : B = (x + l) * ((1 + 1 / 2 ^ 40) / 2 ^ 7))
     (hNB : |N| ≤ B) (hQN : |Q| ≤ |N|)
     (h1 : |hh| ≤ |N| * (1 + 1 / 2 ^ 18) + 1 / 2 ^ 194)

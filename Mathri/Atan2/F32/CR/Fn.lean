@@ -52,7 +52,7 @@ def a2fTailCRIR (D : ArcAccData) {Γ : List Ty} : Exp (TailCtx Γ) .u32 :=
   zivIR (a2fAccCall D (.bits64 (v# 3)) (.bits64 (v# 4)) (.ite (v# 5) (.word 0#64) (.word 1#64))
     (.ite (v# 6) (.word 1#64) (.word 0#64)))
 
-theorem zivIR_eval (pool : Nat → Binary32) {Γ : List Ty} (acc : Exp (.u32 :: .u32 :: TailCtx Γ) .u32)
+private theorem zivIR_eval (pool : Nat → Binary32) {Γ : List Ty} (acc : Exp (.u32 :: .u32 :: TailCtx Γ) .u32)
     (r a b : Binary64) (xp iv : Bool) (ρ : Env Γ) :
     (zivIR acc).evalP pool (.cons r (.cons a (.cons b (.cons xp (.cons iv ρ))))) =
       let lo := BitVec.ofNat 32 (ExecFloat.Binary.toNatBits (rndF (r * f64w wZlo)))
@@ -63,7 +63,7 @@ theorem zivIR_eval (pool : Nat → Binary32) {Γ : List Ty} (acc : Exp (.u32 :: 
 
 /-- The call of the accurate path from `[hi, lo, r, a, b, xpos, inv, …]`, for any body (the kernel
 then never unfolds the body). -/
-theorem call4_eval (pool : Nat → Binary32) (name : String) (B : Exp [.u64, .u64, .u64, .u64] .u32)
+private theorem call4_eval (pool : Nat → Binary32) (name : String) (B : Exp [.u64, .u64, .u64, .u64] .u32)
     {Γ : List Ty} (hi lo : BitVec 32) (r a b : Binary64) (xp iv : Bool) (ρ : Env Γ) :
     (Exp.call (Γ := .u32 :: .u32 :: TailCtx Γ) (ps := [.u64, .u64, .u64, .u64]) name .cold B
       (.tcons (.ite (v# 6) (.word 1#64) (.word 0#64)) (.tcons (.ite (v# 5) (.word 0#64) (.word 1#64))
@@ -73,7 +73,7 @@ theorem call4_eval (pool : Nat → Binary32) (name : String) (B : Exp [.u64, .u6
   unfold accEnv
   cases xp <;> cases iv <;> rfl
 
-theorem accCall_eval (pool : Nat → Binary32) (D : ArcAccData) {Γ : List Ty} (hi lo : BitVec 32)
+private theorem accCall_eval (pool : Nat → Binary32) (D : ArcAccData) {Γ : List Ty} (hi lo : BitVec 32)
     (r a b : Binary64) (xp iv : Bool) (ρ : Env Γ) :
     (a2fAccCall D (Γ := .u32 :: .u32 :: TailCtx Γ) (.bits64 (v# 3)) (.bits64 (v# 4))
         (.ite (v# 5) (.word 0#64) (.word 1#64)) (.ite (v# 6) (.word 1#64) (.word 0#64))).evalP pool

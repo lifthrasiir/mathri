@@ -94,7 +94,7 @@ def ikCall {Γ : List Ty} (X Y : Exp Γ .f64) : Exp Γ (.tup [.f32, .f32]) :=
 `nz = 1` for a nonzero `e` (`a + M` carries into the sign bit), `sg` its sign bit,
 `dn = (nz + sg) >>> 1` is 1 for a negative `e` (lower by one), `nz - dn` 1 for a positive one
 (higher by one). -/
-theorem ends_bits (we a : BitVec 64) (ha : a.toNat = we.toNat % 2 ^ 63) :
+private theorem ends_bits (we a : BitVec 64) (ha : a.toNat = we.toNat % 2 ^ 63) :
     let nz := (a + 0x7fffffffffffffff#64) >>> 63
     let dn := (nz + (we >>> 63)) >>> 1
     (a = 0 → dn.setWidth 32 = 0 ∧ (nz - dn).setWidth 32 = 0) ∧
@@ -106,13 +106,13 @@ theorem ends_bits (we a : BitVec 64) (ha : a.toNat = we.toNat % 2 ^ 63) :
   refine ⟨fun h => ⟨?_, ?_⟩, fun h hw => ⟨?_, ?_⟩, fun h hw => ⟨?_, ?_⟩⟩ <;>
     simp only [nz, dn] at * <;> bv_omega
 
-theorem and_mask (we : BitVec 64) :
+private theorem and_mask (we : BitVec 64) :
     (we &&& 0x7fffffffffffffff#64).toNat = we.toNat % 2 ^ 63 := by
   rw [BitVec.toNat_and, show (0x7fffffffffffffff#64).toNat = 2 ^ 63 - 1 from rfl,
     Nat.and_two_pow_sub_one_eq_mod]
 
 /-- `ikEnds` as the program computes it: each end is the word of `c` plus a step, no branch. -/
-theorem ikEnds_arith (c : Binary32) (we : BitVec 64) :
+private theorem ikEnds_arith (c : Binary32) (we : BitVec 64) :
     ikEnds c (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits c)) we =
       let nz := ((we &&& 0x7fffffffffffffff#64) + 0x7fffffffffffffff#64) >>> 63
       let dn := (nz + (we >>> 63)) >>> 1
@@ -140,7 +140,7 @@ theorem ikEnds_arith (c : Binary32) (we : BitVec 64) :
     obtain ⟨a, b⟩ := hn h1' (fun h => h2 (BitVec.lt_def.1 h))
     rw [a, b, add_zero, hc]; rfl
 
-theorem ikIR_eval (X Y : Binary64) :
+private theorem ikIR_eval (X Y : Binary64) :
     ikIR.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons Y (.cons X .nil)) = ikF X Y := by
   simp only [ikIR, ikF, ikEnds_arith, Exp.evalP, Env.get, decide_eq_true_eq]
   rfl

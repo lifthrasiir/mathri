@@ -218,7 +218,7 @@ def AccIR64 (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) (accF : BitVec 64 �
   ∀ (Γ : List Ty) (ρ : Env Γ) (w : BitVec 64),
     (acc Γ).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons w ρ) = accF w
 
-theorem l64CRMainIR_eval (W : L64Words) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
+private theorem l64CRMainIR_eval (W : L64Words) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
     {accF : BitVec 64 → Binary64} (hacc : AccIR64 acc accF) (x : Binary64) :
     (l64CRMainIR W acc).evalP (fun w => ExecFloat.Binary.ofNatBits w)
       (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) (.cons x .nil)) =

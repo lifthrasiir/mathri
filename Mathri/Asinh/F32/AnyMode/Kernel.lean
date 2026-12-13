@@ -33,7 +33,7 @@ def KerMOK (ker : BitVec 32 → Binary64) (wd : Binary32 → BitVec 32) (F : Bin
       val (ker (wd x)) ≤ 2 ^ 7
 
 /-- `L` within `2^-30` of `log(1 + u)`, itself within `c·2^-52` of `F`. -/
-theorem combM {y L F c : ℝ} (hc : 0 < c) (hc5 : c ≤ 5) (h1 : |y - L| ≤ L / 2 ^ 30)
+private theorem combM {y L F c : ℝ} (hc : 0 < c) (hc5 : c ≤ 5) (h1 : |y - L| ≤ L / 2 ^ 30)
     (h2 : |L - F| ≤ c / 2 ^ 52 * F) (hL : L ≤ 100) :
     0 ≤ F ∧ |y - F| ≤ F / 2 ^ 28 ∧ y ≤ 2 ^ 7 := by
   have hF : 0 ≤ F := by

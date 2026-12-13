@@ -85,7 +85,7 @@ theorem d1_P123 : |Real.pi / 128 - ((qP1 : ℝ) + qP2 + qP3)| ≤ 1 / 2 ^ 169 :=
 
 /-- The first step: `kf0 = SHIFT + k`, `k` the integer nearest `x·INV`, read from the word, and
 `kf0 - SHIFT = k` exactly. -/
-theorem d1CW_index {x : Binary64} (hx : Fin64 x) (hhi : |val x| < 2 ^ 30) :
+private theorem d1CW_index {x : Binary64} (hx : Fin64 x) (hhi : |val x| < 2 ^ 30) :
     ∃ K : ℤ, (ExecFloat.Binary.toNatBits (d1CWF x).1 : ℤ) % 256 = K % 256 ∧
       Fin64 (d1CWF x).1 ∧
       Fin64 ((d1CWF x).1 - ExecFloat.Binary.ofNatBits wC) ∧
@@ -148,7 +148,7 @@ theorem d1CW_index {x : Binary64} (hx : Fin64 x) (hhi : |val x| < 2 ^ 30) :
   · rw [sub_val hkf', hCv, hN, hKN]; exact roundAt_of_onGrid (onGrid_int K hKz)
 
 /-- `P1` alone is `π/128` to `2^-59`. -/
-theorem d1_P1 : |Real.pi / 128 - qP1| ≤ 1 / 2 ^ 59 := by
+private theorem d1_P1 : |Real.pi / 128 - qP1| ≤ 1 / 2 ^ 59 := by
   have := d1_P123
   have h2 : |(qP2 : ℝ)| ≤ 1 / 2 ^ 59 - 1 / 2 ^ 62 := by unfold qP2; push_cast; norm_num [abs_le]
   have h3 : |(qP3 : ℝ)| ≤ 1 / 2 ^ 100 := by unfold qP3; push_cast; norm_num [abs_le]
@@ -156,7 +156,7 @@ theorem d1_P1 : |Real.pi / 128 - qP1| ≤ 1 / 2 ^ 59 := by
 
 /-- The reduced argument `r = x - kπ/128`, from `k` being within `1/2` of `x·INV` (`INV ≈ 128/π`):
 `|k| ≤ 4.59·10^10`, `|r| ≤ π/256·(1 + 2^-17)`, and `|r| ≤ 0.012273`. -/
-theorem d1CW_r_bounds {X : ℝ} {K : ℤ} (hhi : |X| < 2 ^ 30)
+private theorem d1CW_r_bounds {X : ℝ} {K : ℤ} (hhi : |X| < 2 ^ 30)
     (hKp : |(K : ℝ) - X * (5734161139222659 / 140737488355328)| ≤ 1 / 2) :
     |(K : ℝ)| ≤ 45900000000 ∧ |X - K * Real.pi / 128| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 17) ∧
       |X - K * Real.pi / 128| ≤ 12273 / 1000000 := by
@@ -193,7 +193,7 @@ theorem d1CW_r_bounds {X : ℝ} {K : ℤ} (hhi : |X| < 2 ^ 30)
 
 /-- `r1 = x - k·P1` is a grid point of size `≤ 0.012274`, and a multiple of `2^-59` unless `k = 0`
 (for `k ≠ 0`, `|x| ≥ 2^-7`). -/
-theorem d1CW_r1_grid {X : ℝ} {K : ℤ} (hX : OnGrid X) (hKb : |(K : ℝ)| ≤ 2 ^ 36)
+private theorem d1CW_r1_grid {X : ℝ} {K : ℤ} (hX : OnGrid X) (hKb : |(K : ℝ)| ≤ 2 ^ 36)
     (hKp : |(K : ℝ) - X * (5734161139222659 / 140737488355328)| ≤ 1 / 2)
     (hr0 : |X - K * Real.pi / 128| ≤ 12273 / 1000000) :
     |X - K * qP1| ≤ 12274 / 1000000 ∧
@@ -241,7 +241,7 @@ theorem d1CW_r1_grid {X : ℝ} {K : ℤ} (hX : OnGrid X) (hKb : |(K : ℝ)| ≤ 
 
 /-- The products of `k` with the errors of the constants: `|k·P2| ≤ 2^-23`,
 `|k·(π/128 - P1 - P2)| ≤ 2^-77` and `|k·(π/128 - P1 - P2 - P3)| ≤ 2^-133`. -/
-theorem d1CW_KP {K : ℤ} (hKb : |(K : ℝ)| ≤ 2 ^ 36) :
+private theorem d1CW_KP {K : ℤ} (hKb : |(K : ℝ)| ≤ 2 ^ 36) :
     |(K : ℝ) * qP2| ≤ 1 / 2 ^ 23 ∧ |(K : ℝ) * (Real.pi / 128 - qP1 - qP2)| ≤ 1 / 2 ^ 77 ∧
       |(K : ℝ) * (Real.pi / 128 - (qP1 + qP2 + qP3))| ≤ 1 / 2 ^ 133 := by
   have hqP2 : (1 : ℝ) / 2 ^ 60 ≤ qP2 ∧ (qP2 : ℝ) ≤ 1 / 2 ^ 59 := by
@@ -266,7 +266,7 @@ theorem d1CW_KP {K : ℤ} (hKb : |(K : ℝ)| ≤ 2 ^ 36) :
       _ = 1 / 2 ^ 133 := by norm_num
 
 /-- For `k ≠ 0` the product `k·P2` is at least `P2` in absolute value. -/
-theorem d1_KP2_lo {K : ℤ} {q : ℝ} (hK : K ≠ 0) (hq : 1 / 2 ^ 60 ≤ q) :
+private theorem d1_KP2_lo {K : ℤ} {q : ℝ} (hK : K ≠ 0) (hq : 1 / 2 ^ 60 ≤ q) :
     1 / 2 ^ 60 ≤ |(K : ℝ) * q| := by
   have h1 : (1 : ℝ) ≤ |(K : ℝ)| := by exact_mod_cast Int.one_le_abs hK
   rw [abs_mul, abs_of_pos (lt_of_lt_of_le (by norm_num) hq)]
@@ -274,7 +274,7 @@ theorem d1_KP2_lo {K : ℤ} {q : ℝ} (hK : K ≠ 0) (hq : 1 / 2 ^ 60 ≤ q) :
     _ ≤ |(K : ℝ)| * q := mul_le_mul h1 hq (by norm_num) (abs_nonneg _)
 
 /-- For `k ≠ 0`, `w = RN(k·P2)` is at least `2^-61` in absolute value. -/
-theorem d1CW_w_lo {K : ℤ} {q w : ℝ} (hK0 : K ≠ 0) (hq : 1 / 2 ^ 60 ≤ q)
+private theorem d1CW_w_lo {K : ℤ} {q w : ℝ} (hK0 : K ≠ 0) (hq : 1 / 2 ^ 60 ≤ q)
     (hwe : |w - K * q| ≤ 1 / 9007199254740992 * |(K : ℝ) * q| + 1 / 2 ^ 200) :
     1 / 2 ^ 61 ≤ |w| := by
   have hlo := d1_KP2_lo hK0 hq
@@ -285,7 +285,7 @@ theorem d1CW_w_lo {K : ℤ} {q w : ℝ} (hK0 : K ≠ 0) (hq : 1 / 2 ^ 60 ≤ q)
 set_option maxRecDepth 20000 in
 /-- Fast2Sum, the grid step: `r1 - RN(r1 - w)` is again on the grid, where `r1` is a multiple of
 `2^-59` and `w ≈ k·P2` is a nonzero grid point of size between `2^-61` and `2^-22`. -/
-theorem d1CW_sub_grid {K j1 : ℤ} {q a w : ℝ} (hK0 : K ≠ 0) (hq : 1 / 2 ^ 60 ≤ q)
+private theorem d1CW_sub_grid {K j1 : ℤ} {q a w : ℝ} (hK0 : K ≠ 0) (hq : 1 / 2 ^ 60 ≤ q)
     (hj : a = j1 * 2 ^ (-59 : ℤ)) (hwg : OnGrid w)
     (hwe : |w - K * q| ≤ 1 / 9007199254740992 * |(K : ℝ) * q| + 1 / 2 ^ 200)
     (hKq : |(K : ℝ) * q| ≤ 1 / 2 ^ 23) (hz : |a - w| ≤ 12274 / 1000000) :
@@ -313,7 +313,7 @@ theorem d1CW_sub_grid {K j1 : ℤ} {q a w : ℝ} (hK0 : K ≠ 0) (hq : 1 / 2 ^ 6
 
 /-- Fast2Sum, the rounded difference `rh = RN(r1 - w)` is zero or at least `2^-200`: `r1 - w` is a
 multiple of `2^-113` (`r1` a multiple of `2^-59`, `w` of `2^-113`). -/
-theorem d1CW_rh_tiny {K j1 : ℤ} {q a w rh : ℝ} (hK0 : K ≠ 0) (hq : 1 / 2 ^ 60 ≤ q)
+private theorem d1CW_rh_tiny {K j1 : ℤ} {q a w rh : ℝ} (hK0 : K ≠ 0) (hq : 1 / 2 ^ 60 ≤ q)
     (hj : a = j1 * 2 ^ (-59 : ℤ)) (hwg : OnGrid w)
     (hwe : |w - K * q| ≤ 1 / 9007199254740992 * |(K : ℝ) * q| + 1 / 2 ^ 200)
     (hrh : rh = Model.roundAt fmt (a - w)) : rh = 0 ∨ 1 / 2 ^ 200 ≤ |rh| := by

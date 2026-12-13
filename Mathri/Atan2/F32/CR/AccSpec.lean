@@ -29,7 +29,7 @@ set_option maxRecDepth 20000
 /-! ## The words of `a` and `b` -/
 
 /-- A positive normal binary64 from its word: `a = M·2^(E - 1075)`, `E ≥ 1`. -/
-theorem a2_word {a : Binary64} (hf : Fin64 a) (ha : (2 : ℝ) ^ (-1022 : ℤ) ≤ val a) :
+private theorem a2_word {a : Binary64} (hf : Fin64 a) (ha : (2 : ℝ) ^ (-1022 : ℤ) ≤ val a) :
     1 ≤ arcE (ExecFloat.Binary.toNatBits a) ∧ arcE (ExecFloat.Binary.toNatBits a) ≤ 2046 ∧
       val a = (arcM (ExecFloat.Binary.toNatBits a) : ℝ) *
         2 ^ ((arcE (ExecFloat.Binary.toNatBits a) : ℤ) - 1075) := by
@@ -43,7 +43,7 @@ theorem a2_word {a : Binary64} (hf : Fin64 a) (ha : (2 : ℝ) ^ (-1022 : ℤ) �
   rfl
 
 /-- `2^m·M` with `2^52 ≤ M < 2^53` lies in `[2^(m+52), 2^(m+53))`. -/
-theorem a2_bin {M : ℕ} (h1 : 2 ^ 52 ≤ M) (h2 : M < 2 ^ 53) (m : ℤ) :
+private theorem a2_bin {M : ℕ} (h1 : 2 ^ 52 ≤ M) (h2 : M < 2 ^ 53) (m : ℤ) :
     (2 : ℝ) ^ (m + 52) ≤ (M : ℝ) * 2 ^ m ∧ (M : ℝ) * 2 ^ m < 2 ^ (m + 53) := by
   have hp := zpow_pos (by norm_num : (0 : ℝ) < 2) m
   have e1 : (2 : ℝ) ^ (m + 52) = 2 ^ 52 * 2 ^ m := by rw [zpow_add₀ (by norm_num)]; norm_num; ring
@@ -54,7 +54,7 @@ theorem a2_bin {M : ℕ} (h1 : 2 ^ 52 ≤ M) (h2 : M < 2 ^ 53) (m : ℤ) :
   exact ⟨mul_le_mul_of_nonneg_right h1' hp.le, mul_lt_mul_of_pos_right h2' hp⟩
 
 /-- **`Y/X = a/b` exactly**, for `0 < a ≤ b` normal with `a/b ≥ 2^-61`: `E_a ≤ E_b ≤ E_a + 61`. -/
-theorem a2_ratio {a b : Binary64} (haf : Fin64 a) (hbf : Fin64 b) (ha : (2 : ℝ) ^ (-1022 : ℤ) ≤ val a)
+private theorem a2_ratio {a b : Binary64} (haf : Fin64 a) (hbf : Fin64 b) (ha : (2 : ℝ) ^ (-1022 : ℤ) ≤ val a)
     (hab : val a ≤ val b) (hQ : 1 / 2 ^ 61 ≤ val a / val b) :
     arcE (ExecFloat.Binary.toNatBits a) ≤ arcE (ExecFloat.Binary.toNatBits b) ∧
       a2Y (ExecFloat.Binary.toNatBits a) (ExecFloat.Binary.toNatBits b) ≤

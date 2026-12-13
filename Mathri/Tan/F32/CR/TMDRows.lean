@@ -38,7 +38,7 @@ theorem row_shr (hW : 1 ≤ W) {n u s : ℕ} {f : ℕ → ℕ} (hs : s ≤ W) (h
   ⟨lt_of_le_of_lt Nat.and_le_right (mask_lt (Nat.sub_le W s)), fun k hk => by
     rw [lane_shr_mask hW hs, ite_pos' hk, hu.2 k hk]⟩
 
-theorem row_mod {m n u : ℕ} {f : ℕ → ℕ} (hu : Row W m f u) (hn : n ≤ m) :
+private theorem row_mod {m n u : ℕ} {f : ℕ → ℕ} (hu : Row W m f u) (hn : n ≤ m) :
     Row W n f (u % 2 ^ (W * n)) := by
   refine ⟨Nat.mod_lt _ (Nat.two_pow_pos _), fun k hk => ?_⟩
   rw [← hu.2 k (by omega), lane_eq, lane_eq]
@@ -61,7 +61,7 @@ def TfInv (W P D m : ℕ) (w : ℕ → ℝ) (los his : List ℕ) : Prop :=
       (lane W k (los.getD i 0) : ℝ) ≤ 2 ^ P * w k ^ (i + 1) ∧
       2 ^ P * w k ^ (i + 1) ≤ lane W k (his.getD i 0)
 
-theorem le_two_pow_clog2 (A : ℕ) : A ≤ 2 ^ clog2 A := by
+private theorem le_two_pow_clog2 (A : ℕ) : A ≤ 2 ^ clog2 A := by
   unfold clog2
   split
   · rename_i h; interval_cases A <;> simp
@@ -70,7 +70,7 @@ theorem le_two_pow_clog2 (A : ℕ) : A ≤ 2 ^ clog2 A := by
     omega
 
 /-- `2^P·(k·d/2^sh)^n` from below and above, as `tfRowsA` rounds its scalars. -/
-theorem rowsA_real {P KA sh n k dl dh : ℕ} {u : ℝ} (hl : (dl : ℝ) / 2 ^ sh ≤ u)
+private theorem rowsA_real {P KA sh n k dl dh : ℕ} {u : ℝ} (hl : (dl : ℝ) / 2 ^ sh ≤ u)
     (hh : u ≤ (dh : ℝ) / 2 ^ sh) :
     (fl KA (k ^ n) (dl ^ n * 2 ^ (P + KA) / 2 ^ (n * sh)) : ℝ) ≤ 2 ^ P * (k * u) ^ n ∧
       2 ^ P * (k * u) ^ n ≤ (cl KA (k ^ n) (cdiv (dh ^ n * 2 ^ (P + KA)) (2 ^ (n * sh))) : ℝ) := by
@@ -98,13 +98,13 @@ theorem rowsA_real {P KA sh n k dl dh : ℕ} {u : ℝ} (hl : (dl : ℝ) / 2 ^ sh
     calc 2 ^ P * (k * u) ^ n * 2 ^ KA = (k : ℝ) ^ n * (2 ^ KA * (2 ^ P * u ^ n)) := by ring
       _ ≤ _ := by push_cast; exact mul_le_mul_of_nonneg_left h1 (by positivity)
 
-theorem div_le_cdiv (a b : ℕ) : a / b ≤ cdiv a b := by
+private theorem div_le_cdiv (a b : ℕ) : a / b ≤ cdiv a b := by
   rcases Nat.eq_zero_or_pos b with rfl | hb
   · simp
   · unfold cdiv; exact Nat.div_le_div_right (by omega)
 
 /-- The rows over `a < A` from the exact rows of `a^n`, in the general form of `tfRowsA`. -/
-theorem rowsA_inv {W P KA D A L GX dl dh : ℕ} {u : ℝ} (hW : P + 2 ≤ W) (hKA : KA + 1 ≤ W)
+private theorem rowsA_inv {W P KA D A L GX dl dh : ℕ} {u : ℝ} (hW : P + 2 ≤ W) (hKA : KA + 1 ≤ W)
     (hD1 : 1 ≤ D) (hD : D ≤ 16) (hAL : A ≤ 2 ^ L)
     (hB : 2 ^ D * (2 ^ L) ^ D * 2 ^ 5 ≤ 2 ^ W)
     (hc : ∀ i < D, (A - 1) ^ (i + 1) * cdiv (dh ^ (i + 1) * 2 ^ (P + KA)) (2 ^ ((i + 1) * GX)) <
@@ -169,17 +169,17 @@ def upG (W P m : ℕ) (rs : List ℕ) (dl e n : ℕ) (up : Bool) : ℕ :=
     (((rsum (fun i => rs.getD i 0 * coefG P dl n (i + 1) e up) n +
       (if up then ones W m * (2 ^ P - 1) else 0)) >>> P) &&& mask W m (W - P))
 
-theorem tfCoef_eq : tfCoef = fun dl n i e up => coefG tfP dl n i e up := rfl
+private theorem tfCoef_eq : tfCoef = fun dl n i e up => coefG tfP dl n i e up := rfl
 
-theorem tfUp_eq : tfUp = upG tfW tfP := rfl
+private theorem tfUp_eq : tfUp = upG tfW tfP := rfl
 
-theorem coefG_mono {P dl dh n i e : ℕ} (hd : dl ≤ dh) :
+private theorem coefG_mono {P dl dh n i e : ℕ} (hd : dl ≤ dh) :
     coefG P dl n i e false ≤ coefG P dh n i e true := by
   unfold coefG
   exact le_trans (Nat.div_le_div_right (Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _
     (Nat.pow_le_pow_left hd _)))) (div_le_cdiv _ _)
 
-theorem coefG_lo {P dl n i e : ℕ} {c : ℝ} (hc : (dl : ℝ) / 2 ^ e ≤ c) :
+private theorem coefG_lo {P dl n i e : ℕ} {c : ℝ} (hc : (dl : ℝ) / 2 ^ e ≤ c) :
     (coefG P dl n i e false : ℝ) ≤ 2 ^ P * ((n.choose i : ℝ) * c ^ (n - i)) := by
   unfold coefG
   simp only [Bool.false_eq_true, ↓reduceIte]
@@ -190,7 +190,7 @@ theorem coefG_lo {P dl n i e : ℕ} {c : ℝ} (hc : (dl : ℝ) / 2 ^ e ≤ c) :
     push_cast; rw [pow_mul, div_pow]; field_simp
   rw [this]; gcongr
 
-theorem coefG_hi {P dh n i e : ℕ} {c : ℝ} (hc0 : 0 ≤ c) (hc : c ≤ (dh : ℝ) / 2 ^ e) :
+private theorem coefG_hi {P dh n i e : ℕ} {c : ℝ} (hc0 : 0 ≤ c) (hc : c ≤ (dh : ℝ) / 2 ^ e) :
     2 ^ P * ((n.choose i : ℝ) * c ^ (n - i)) ≤ (coefG P dh n i e true : ℝ) := by
   unfold coefG
   simp only [↓reduceIte]
@@ -201,7 +201,7 @@ theorem coefG_hi {P dh n i e : ℕ} {c : ℝ} (hc0 : 0 ≤ c) (hc : c ≤ (dh : 
   rw [this]; gcongr
 
 /-- `(w + c)^n` by the binomial theorem, as `upG` adds its terms. -/
-theorem binom_upR (w c : ℝ) (n : ℕ) :
+private theorem binom_upR (w c : ℝ) (n : ℕ) :
     (w + c) ^ n = (n.choose 0 : ℝ) * c ^ (n - 0) +
       ∑ i ∈ Finset.range n, w ^ (i + 1) * ((n.choose (i + 1) : ℝ) * c ^ (n - (i + 1))) := by
   rw [add_pow, Finset.sum_range_succ', add_comm]
@@ -211,7 +211,7 @@ theorem binom_upR (w c : ℝ) (n : ℕ) :
     ring
 
 /-- A lane of the upper half from below. -/
-theorem up_lo {P n e dl : ℕ} {w c : ℝ} (hw : 0 ≤ w) (hc : (dl : ℝ) / 2 ^ e ≤ c) (L : ℕ → ℕ)
+private theorem up_lo {P n e dl : ℕ} {w c : ℝ} (hw : 0 ≤ w) (hc : (dl : ℝ) / 2 ^ e ≤ c) (L : ℕ → ℕ)
     (hL : ∀ i < n, (L i : ℝ) ≤ 2 ^ P * w ^ (i + 1)) :
     ((coefG P dl n 0 e false + rsum (fun i => L i * coefG P dl n (i + 1) e false) n / 2 ^ P : ℕ) : ℝ)
       ≤ 2 ^ P * (w + c) ^ n := by
@@ -235,7 +235,7 @@ theorem up_lo {P n e dl : ℕ} {w c : ℝ} (hw : 0 ≤ w) (hc : (dl : ℝ) / 2 ^
   linarith only [h0, h1]
 
 /-- A lane of the upper half from above. -/
-theorem up_hi {P n e dh : ℕ} {w c : ℝ} (hc0 : 0 ≤ c) (hc : c ≤ (dh : ℝ) / 2 ^ e)
+private theorem up_hi {P n e dh : ℕ} {w c : ℝ} (hc0 : 0 ≤ c) (hc : c ≤ (dh : ℝ) / 2 ^ e)
     (H : ℕ → ℕ) (hH : ∀ i < n, 2 ^ P * w ^ (i + 1) ≤ (H i : ℝ)) :
     2 ^ P * (w + c) ^ n ≤ ((coefG P dh n 0 e true +
       (rsum (fun i => H i * coefG P dh n (i + 1) e true) n + (2 ^ P - 1)) / 2 ^ P : ℕ) : ℝ) := by
@@ -261,12 +261,12 @@ theorem up_hi {P n e dh : ℕ} {w c : ℝ} (hc0 : 0 ≤ c) (hc : c ≤ (dh : ℝ
   rw [binom_upR, mul_add, Finset.mul_sum]
   linarith only [h0, h1]
 
-theorem ones_mul_ite (W m a : ℕ) (up : Bool) :
+private theorem ones_mul_ite (W m a : ℕ) (up : Bool) :
     (if up then ones W m * a else 0) = ones W m * (if up then a else 0) := by
   cases up <;> simp
 
 /-- The lanes of `upG`, when nothing carries. -/
-theorem upG_row {W P m n e dl : ℕ} {rs : List ℕ} {up : Bool} (hW : 2 * P + 21 ≤ W) (hn : n ≤ 16)
+private theorem upG_row {W P m n e dl : ℕ} {rs : List ℕ} {up : Bool} (hW : 2 * P + 21 ≤ W) (hn : n ≤ 16)
     (hrs : ∀ i < n, rs.getD i 0 < 2 ^ (W * m) ∧ ∀ k < m, lane W k (rs.getD i 0) < 2 ^ (P + 1))
     (hc : ∀ j ≤ n, coefG P dl n j e up < 2 ^ (P + 15)) :
     Row W m (fun k => coefG P dl n 0 e up +
@@ -312,7 +312,7 @@ theorem upG_row {W P m n e dl : ℕ} {rs : List ℕ} {up : Bool} (hW : 2 * P + 2
   simp only [Nat.shiftRight_eq_div_pow]
 
 /-- One doubling: the upper half adds `c` to `w`. -/
-theorem dbl_step {W P D m e dl dh : ℕ} {w : ℕ → ℝ} {c : ℝ} {los his : List ℕ}
+private theorem dbl_step {W P D m e dl dh : ℕ} {w : ℕ → ℝ} {c : ℝ} {los his : List ℕ}
     (hW : 2 * P + 21 ≤ W) (hD : D ≤ 16) (hI : TfInv W P D m w los his) (hw : ∀ k, 0 ≤ w k)
     (hcl : (dl : ℝ) / 2 ^ e ≤ c) (hch : c ≤ (dh : ℝ) / 2 ^ e) (hd : dl ≤ dh)
     (hc : ∀ i < D, ∀ j < i + 2, coefG P dh (i + 1) j e true < 2 ^ (P + 15))
@@ -357,7 +357,7 @@ theorem dbl_step {W P D m e dl dh : ℕ} {w : ℕ → ℝ} {c : ℝ} {los his : 
     · exact up_lo (hw _) hcl _ fun i' hi' => ((hI i' (by omega)).2.2 _ hk').2.2.1
     · exact up_hi hc0 hch _ fun i' hi' => ((hI i' (by omega)).2.2 _ hk').2.2.2
 
-theorem TfInv.congr {W P D m : ℕ} {w w' : ℕ → ℝ} {los his : List ℕ} (h : TfInv W P D m w los his)
+private theorem TfInv.congr {W P D m : ℕ} {w w' : ℕ → ℝ} {los his : List ℕ} (h : TfInv W P D m w los his)
     (hw : ∀ k < m, w k = w' k) : TfInv W P D m w' los his :=
   ⟨h.1, h.2.1, fun i hi => ⟨(h.2.2 i hi).1, (h.2.2 i hi).2.1, fun k hk => by
     rw [← hw k hk]; exact (h.2.2 i hi).2.2 k hk⟩⟩
@@ -365,7 +365,7 @@ theorem TfInv.congr {W P D m : ℕ} {w w' : ℕ → ℝ} {los his : List ℕ} (h
 /-- The value of lane `k = a + b·A` of a shape: `a·u1 + b·u2`. -/
 def tfw (A : ℕ) (u1 u2 : ℝ) (k : ℕ) : ℝ := (k % A : ℕ) * u1 + (k / A : ℕ) * u2
 
-theorem tfw_up {A lv k : ℕ} (hA : 0 < A) (u1 u2 : ℝ) (hk : A * 2 ^ lv ≤ k) :
+private theorem tfw_up {A lv k : ℕ} (hA : 0 < A) (u1 u2 : ℝ) (hk : A * 2 ^ lv ≤ k) :
     tfw A u1 u2 (k - A * 2 ^ lv) + 2 ^ lv * u2 = tfw A u1 u2 k := by
   obtain ⟨j, rfl⟩ : ∃ j, k = j + A * 2 ^ lv := ⟨k - A * 2 ^ lv, by omega⟩
   unfold tfw
@@ -378,7 +378,7 @@ theorem tfw_nonneg {A : ℕ} {u1 u2 : ℝ} (h1 : 0 ≤ u1) (h2 : 0 ≤ u2) (k : 
 theorem all_range {D : ℕ} {p : ℕ → Bool} (h : (List.range D).all p = true) {i : ℕ} (hi : i < D) :
     p i = true := List.all_eq_true.1 h i (List.mem_range.2 hi)
 
-theorem tfDbl_ok (s : TfShape) : ∀ (f lv m : ℕ) (los his : List ℕ) (ok : Bool),
+private theorem tfDbl_ok (s : TfShape) : ∀ (f lv m : ℕ) (los his : List ℕ) (ok : Bool),
     (tfDbl s f lv m los his ok).2.2 = true → ok = true
   | 0, _, _, _, _, _, h => h
   | f + 1, lv, m, los, his, ok, h => by
@@ -387,7 +387,7 @@ theorem tfDbl_ok (s : TfShape) : ∀ (f lv m : ℕ) (los his : List ℕ) (ok : B
     exact this.1.1.1
 
 /-- The doublings of `tfDbl`. -/
-theorem tfDbl_inv (s : TfShape) {u1 u2 : ℝ} (hA : 0 < s.A) (hD : s.Dn ≤ 16)
+private theorem tfDbl_inv (s : TfShape) {u1 u2 : ℝ} (hA : 0 < s.A) (hD : s.Dn ≤ 16)
     (hu1 : 0 ≤ u1) (hu2 : 0 ≤ u2) (hd : s.d2l ≤ s.d2h)
     (hc : ∀ lv < s.LB, (s.d2l : ℝ) / 2 ^ (tfGX - s.gU - lv) ≤ 2 ^ lv * u2 ∧
       2 ^ lv * u2 ≤ (s.d2h : ℝ) / 2 ^ (tfGX - s.gU - lv)) :
@@ -415,7 +415,7 @@ theorem tfDbl_inv (s : TfShape) {u1 u2 : ℝ} (hA : 0 < s.A) (hD : s.Dn ≤ 16)
     exact this
 
 /-- The rows of a shape enclose `2^P·w_k^n` over its lanes. -/
-theorem tfRows_inv (s : TfShape) {u1 u2 : ℝ} (hA : 1 ≤ s.A) (hD1 : 1 ≤ s.Dn) (hD : s.Dn ≤ 16)
+private theorem tfRows_inv (s : TfShape) {u1 u2 : ℝ} (hA : 1 ≤ s.A) (hD1 : 1 ≤ s.Dn) (hD : s.Dn ≤ 16)
     (hB : 2 ^ s.Dn * (2 ^ clog2 s.A) ^ s.Dn * 2 ^ 5 ≤ 2 ^ tfW)
     (hcA : ∀ i < s.Dn, (s.A - 1) ^ (i + 1) *
       cdiv (s.d1h ^ (i + 1) * 2 ^ (tfP + tfKA)) (2 ^ ((i + 1) * (tfGX - s.gU))) < 2 ^ (tfW - 1))
@@ -449,13 +449,13 @@ def TfLo (W P D m : ℕ) (w : ℕ → ℝ) (bw : ℕ) (los : List ℕ) : Prop :=
     lane W k (los.getD i 0) < 2 ^ (P + 1) ∧ (lane W k (los.getD i 0) : ℝ) ≤ 2 ^ P * w k ^ (i + 1) ∧
       2 ^ P * w k ^ (i + 1) < lane W k (los.getD i 0) + 2 ^ bw
 
-theorem all_zipWith {f : ℕ → ℕ → Bool} {l1 l2 : List ℕ} (h : (List.zipWith f l1 l2).all id = true)
+private theorem all_zipWith {f : ℕ → ℕ → Bool} {l1 l2 : List ℕ} (h : (List.zipWith f l1 l2).all id = true)
     {i : ℕ} (h1 : i < l1.length) (h2 : i < l2.length) : f (l1.getD i 0) (l2.getD i 0) = true := by
   have := List.all_eq_true.1 h _ (List.getElem_mem (l := List.zipWith f l1 l2) (n := i)
     (by simp [h1, h2]))
   simpa [List.getD_eq_getElem?_getD, h1, h2] using this
 
-theorem small_sound' {W : ℕ} (hW : 1 ≤ W) {B n u : ℕ} (h : small W B n u = true) :
+private theorem small_sound' {W : ℕ} (hW : 1 ≤ W) {B n u : ℕ} (h : small W B n u = true) :
     ∀ k < n, lane W k u < 2 ^ B := by
   rcases le_or_gt B W with hB | hB
   · exact small_sound hW hB h
@@ -463,7 +463,7 @@ theorem small_sound' {W : ℕ} (hW : 1 ≤ W) {B n u : ℕ} (h : small W B n u =
     rw [lane_eq]
     exact lt_of_lt_of_le (Nat.mod_lt _ (Nat.two_pow_pos _)) (Nat.pow_le_pow_right (by decide) hB.le)
 
-theorem TfInv.lo {W P D m bw : ℕ} {w : ℕ → ℝ} {los his : List ℕ} (hW : 1 ≤ W)
+private theorem TfInv.lo {W P D m bw : ℕ} {w : ℕ → ℝ} {los his : List ℕ} (hW : 1 ≤ W)
     (h : TfInv W P D m w los his)
     (hs : (List.zipWith (fun l h => small W bw m (h - l)) los his).all id = true) :
     TfLo W P D m w bw los := by

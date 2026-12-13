@@ -23,7 +23,7 @@ open Mathri.IR (Mode)
 set_option exponentiation.threshold 2000
 
 /-- `64·q` is exact. -/
-theorem at_mul64M (m : Mode) {q : Binary64} (hq : Fin64 q) (h0 : 0 ≤ val q) (h1 : val q ≤ 1) :
+private theorem at_mul64M (m : Mode) {q : Binary64} (hq : Fin64 q) (h0 : 0 ≤ val q) (h1 : val q ≤ 1) :
     Fin64 (mul64M m q (f64w w64)) ∧ val (mul64M m q (f64w w64)) = 64 * val q := by
   obtain ⟨h64f, h64v⟩ := w64_spec
   have hg : OnGrid (val q * val (f64w w64)) := by

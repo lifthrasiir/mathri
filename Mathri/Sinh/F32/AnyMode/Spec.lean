@@ -26,7 +26,7 @@ open Mathri.Exp2 (e2PolyOK63)
 
 /-! ## sinhf -/
 
-theorem sinhfGW_ends (fin : BitVec 32 → Binary32) :
+private theorem sinhfGW_ends (fin : BitVec 32 → Binary32) :
     (∀ x : Binary32, ExecFloat.Binary.isNaN x = true →
       ExecFloat.Binary.isNaN (sinhfGW fin x) = true) ∧
     sinhfGW fin inf32 = inf32 ∧ sinhfGW fin ninf32 = ninf32 ∧
@@ -59,7 +59,7 @@ theorem sinhfGW_ends (fin : BitVec 32 → Binary32) :
       ite_eq_right_of_eq_false _ _ (eq_false hw)]
 
 /-- `±0` give `±0` once the result at `ax = 0` is `+0`. -/
-theorem sinhfGW_zeros {fin : BitVec 32 → Binary32} (h : fin 0#32 = ExecFloat.Binary.ofNatBits 0) :
+private theorem sinhfGW_zeros {fin : BitVec 32 → Binary32} (h : fin 0#32 = ExecFloat.Binary.ofNatBits 0) :
     ∀ x : Binary32, F32.Fin32 x → F32.val x = 0 → sinhfGW fin x = x := by
   apply zeros_of
   · have e : wordOf (ExecFloat.Binary.ofNatBits 0 : Binary32) &&& 0x7fffffff#32 = 0#32 := by decide
@@ -106,7 +106,7 @@ theorem sinhfFnW_faithful {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il d3 
 
 /-! ## coshf -/
 
-theorem coshfGW_ends (fin : BitVec 32 → Binary32) :
+private theorem coshfGW_ends (fin : BitVec 32 → Binary32) :
     (∀ x : Binary32, F32.Fin32 x → 2 ^ 128 ≤ Real.cosh (F32.val x) → coshfGW fin x = inf32) ∧
     (∀ x : Binary32, ExecFloat.Binary.isNaN x = true →
       ExecFloat.Binary.isNaN (coshfGW fin x) = true) ∧

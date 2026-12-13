@@ -79,7 +79,7 @@ theorem ppConsts :
 
 /-- A grid point minus a near integer is a grid point: `|w - M| ≤ 2^(E+1)` and, for `M ≠ 0`,
 `|w| ≥ 2^E`, with `-1022 ≤ E ≤ 0`. -/
-theorem sub_int_grid {w : ℝ} (hw : OnGrid w) {M : ℤ} {E : ℤ} (hE : -1022 ≤ E) (hE0 : E ≤ 0)
+private theorem sub_int_grid {w : ℝ} (hw : OnGrid w) {M : ℤ} {E : ℤ} (hE : -1022 ≤ E) (hE0 : E ≤ 0)
     (hwE : M ≠ 0 → (2 : ℝ) ^ E ≤ |w|) (h : |w - M| ≤ 2 ^ (E + 1)) : OnGrid (w - M) := by
   by_cases hM : M = 0
   · rw [hM, Int.cast_zero, sub_zero]; exact hw
@@ -102,7 +102,7 @@ theorem sub_int_grid {w : ℝ} (hw : OnGrid w) {M : ℤ} {E : ℤ} (hE : -1022 �
   exact_mod_cast h2
 
 /-- Rounding to an integer by adding and subtracting `1.5·2^52`. -/
-theorem rint_spec {z : Binary64} (hz : Fin64 z) (hb : |val z| ≤ 2 ^ 51) :
+private theorem rint_spec {z : Binary64} (hz : Fin64 z) (hb : |val z| ≤ 2 ^ 51) :
     ∃ M : ℤ, |val z - M| ≤ 1 / 2 ∧
       Fin64 (z + ExecFloat.Binary.ofNatBits wCd) ∧
       val (z + ExecFloat.Binary.ofNatBits wCd) = M + 6755399441055744 ∧
@@ -157,14 +157,14 @@ theorem rint_spec {z : Binary64} (hz : Fin64 z) (hb : |val z| ≤ 2 ^ 51) :
   exact roundAt_of_onGrid (onGrid_int _ (by exact_mod_cast hMb))
 
 /-- A grid point times `2^k`, `k ≥ 0`, is a grid point. -/
-theorem onGrid_mul_pow {v : ℝ} (hv : OnGrid v) (k : ℕ) : OnGrid (v * 2 ^ k) := by
+private theorem onGrid_mul_pow {v : ℝ} (hv : OnGrid v) (k : ℕ) : OnGrid (v * 2 ^ k) := by
   obtain ⟨m, e, rfl, hm, he⟩ := hv
   refine ⟨m, e + k, ?_, hm, by omega⟩
   rw [zpow_add₀ (by norm_num), zpow_natCast]; ring
 
 set_option maxRecDepth 10000 in
 /-- Half a grid point of at least `2^-100` is a grid point. -/
-theorem onGrid_half {v : ℝ} (hv : OnGrid v) (hE : (2 : ℝ) ^ (-100 : ℤ) ≤ |v|) : OnGrid (v * (1 / 2)) := by
+private theorem onGrid_half {v : ℝ} (hv : OnGrid v) (hE : (2 : ℝ) ^ (-100 : ℤ) ≤ |v|) : OnGrid (v * (1 / 2)) := by
   obtain ⟨m, e, rfl, hm, he⟩ := hv
   have he' : -160 ≤ e := by
     by_contra h

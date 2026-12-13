@@ -21,7 +21,7 @@ open Mathri.F64
 set_option maxRecDepth 10000
 
 /-- No grid point below `2^1024` is within `17·2^-65` of an odd multiple of π/2. -/
-theorem half_pi_dist {x : ℝ} (hx : OnGrid x) (hM : |x| < 2 ^ (1024 : ℤ)) (j : ℤ) :
+private theorem half_pi_dist {x : ℝ} (hx : OnGrid x) (hM : |x| < 2 ^ (1024 : ℤ)) (j : ℤ) :
     17 / 2 ^ 65 ≤ |x - (2 * j + 1) * (Real.pi / 2)| := by
   have h2 : OnGrid (2 * x) := by
     obtain ⟨m, e, rfl, hm, he⟩ := hx
@@ -37,7 +37,7 @@ theorem half_pi_dist {x : ℝ} (hx : OnGrid x) (hM : |x| < 2 ^ (1024 : ℤ)) (j 
   linarith
 
 /-- `|cos x| ≥ 2^-61` for every real at least `17·2^-65` from every odd multiple of π/2. -/
-theorem cos_lower {x : ℝ} (hd : ∀ j : ℤ, 17 / 2 ^ 65 ≤ |x - (2 * j + 1) * (Real.pi / 2)|) :
+private theorem cos_lower {x : ℝ} (hd : ∀ j : ℤ, 17 / 2 ^ 65 ≤ |x - (2 * j + 1) * (Real.pi / 2)|) :
     1 / 2 ^ 61 ≤ |Real.cos x| := by
   set k := round ((x + Real.pi / 2) / Real.pi) with hk
   have hpi := Real.pi_pos

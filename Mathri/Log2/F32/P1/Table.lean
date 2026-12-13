@@ -62,7 +62,7 @@ def lq32TabOK (b2 : Bool) (R Lh Ll : List (BitVec 32)) : Bool :=
     | some r, some lh, some ll => lq32EntryOK b2 i r lh ll
     | _, _, _ => false
 
-theorem of_toRat32 {v : Binary32} {q : ℚ} (h : ExecFloat.Binary.toRat? v = some q) :
+private theorem of_toRat32 {v : Binary32} {q : ℚ} (h : ExecFloat.Binary.toRat? v = some q) :
     Fin32 v ∧ val v = q :=
   ⟨Model.Algebraic.isFinite_of_toRat?_eq_some (value := ExecFloat.Binary.toModel v) h,
     ExecFloat.Binary.toReal_of_toRat?_eq_some h⟩

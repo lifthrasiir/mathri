@@ -26,7 +26,7 @@ open Mathri.F32 (zero32)
 
 set_option maxRecDepth 8000 in
 /-- `r ≥ 2^-149`. -/
-theorem r_ge149 {x y : Binary32} (hx : F32.Fin32 x) (hy : F32.Fin32 y)
+private theorem r_ge149 {x y : Binary32} (hx : F32.Fin32 x) (hy : F32.Fin32 y)
     (h0 : 0 < F32.val x ^ 2 + F32.val y ^ 2) : (2 : ℝ) ^ (-149 : ℤ) ≤ val (rF x y) := by
   obtain ⟨-, vs⟩ := sF_spec hx hy
   obtain ⟨-, vr, -⟩ := rF_spec hx hy
@@ -44,7 +44,7 @@ theorem r_ge149 {x y : Binary32} (hx : F32.Fin32 x) (hy : F32.Fin32 y)
   rw [vr, ← roundAt_of_onGrid g2]; exact Model.roundAt_mono fmt hq
 
 /-- `r` is within `2^-50·h` of `h`. -/
-theorem r_close {x y : Binary32} (hx : F32.Fin32 x) (hy : F32.Fin32 y)
+private theorem r_close {x y : Binary32} (hx : F32.Fin32 x) (hy : F32.Fin32 y)
     (h0 : 0 < F32.val x ^ 2 + F32.val y ^ 2) :
     |val (rF x y) - norm (F32.val x) (F32.val y)| ≤ 2 ^ (-50 : ℤ) * norm (F32.val x) (F32.val y) := by
   refine (rF_err hx hy h0).trans (mul_le_mul_of_nonneg_right ?_ (Real.sqrt_nonneg _))
@@ -52,20 +52,20 @@ theorem r_close {x y : Binary32} (hx : F32.Fin32 x) (hy : F32.Fin32 y)
 
 set_option maxRecDepth 8000 in
 /-- `c = RN32(r)` is at least `2^-149`. -/
-theorem c_ge {r : ℝ} (hr : (2 : ℝ) ^ (-149 : ℤ) ≤ r) : (2 : ℝ) ^ (-149 : ℤ) ≤ Model.roundAt F32.fmt r := by
+private theorem c_ge {r : ℝ} (hr : (2 : ℝ) ^ (-149 : ℤ) ≤ r) : (2 : ℝ) ^ (-149 : ℤ) ≤ Model.roundAt F32.fmt r := by
   have g : F32.OnGrid ((2 : ℝ) ^ (-149 : ℤ)) := by
     simpa using F32.onGrid_of_int 1 (-149) (by norm_num) (by norm_num)
   rw [← F32.roundAt_of_onGrid g]; exact Model.roundAt_mono F32.fmt hr
 
 /-! ## The exact test below `2^-126` -/
 
-theorem sq149 : ((2 : ℝ) ^ (-149 : ℤ)) ^ 2 = 2 ^ (-298 : ℤ) := by
+private theorem sq149 : ((2 : ℝ) ^ (-149 : ℤ)) ^ 2 = 2 ^ (-298 : ℤ) := by
   rw [← zpow_natCast, ← zpow_mul]; norm_num
 
 set_option maxRecDepth 8000 in
 /-- Below `2^-126`, `s = x² + y²` and `c·c - s = c² - s`, exactly: both are multiples of
 `2^-298` below `2^-250`. -/
-theorem mm_tiny {x y : Binary32} (hx : F32.Fin32 x) (hy : F32.Fin32 y) {c : Binary32}
+private theorem mm_tiny {x y : Binary32} (hx : F32.Fin32 x) (hy : F32.Fin32 y) {c : Binary32}
     (fc : F32.Fin32 c) (c0 : 0 ≤ F32.val c) (hc : F32.val c ≤ 2 ^ (-126 : ℤ))
     (hN : F32.val x ^ 2 + F32.val y ^ 2 ≤ 2 ^ (-250 : ℤ)) :
     Fin64 (extF c * extF c - sF x y) ∧
@@ -131,14 +131,14 @@ theorem mm_tiny {x y : Binary32} (hx : F32.Fin32 x) (hy : F32.Fin32 y) {c : Bina
 /-! ## The kernel -/
 
 /-- The words of `w ± 1` for a word strictly between `0` and `2^32 - 1`. -/
-theorem w_pm (n : ℕ) (h0 : 0 < n) (h1 : n < 2 ^ 32 - 1) :
+private theorem w_pm (n : ℕ) (h0 : 0 < n) (h1 : n < 2 ^ 32 - 1) :
     (BitVec.ofNat 32 n + 1#32).toNat = n + 1 ∧ (BitVec.ofNat 32 n - 1#32).toNat = n - 1 := by
   constructor
   · rw [BitVec.toNat_add, BitVec.toNat_ofNat]; simp only [BitVec.toNat_ofNat]; omega
   · rw [BitVec.toNat_sub, BitVec.toNat_ofNat]; simp only [BitVec.toNat_ofNat]; omega
 
 /-- The value of the largest finite binary32. -/
-theorem max_word : F32.Fin32 (ExecFloat.Binary.ofNatBits 0x7f7fffff : Binary32) ∧
+private theorem max_word : F32.Fin32 (ExecFloat.Binary.ofNatBits 0x7f7fffff : Binary32) ∧
     F32.val (ExecFloat.Binary.ofNatBits 0x7f7fffff : Binary32) = 16777215 * 2 ^ (104 : ℤ) := by
   have f : F32.Fin32 (ExecFloat.Binary.ofNatBits 0x7f7fffff : Binary32) := F32.fin_of_word (by norm_num)
   refine ⟨f, ?_⟩
@@ -147,10 +147,10 @@ theorem max_word : F32.Fin32 (ExecFloat.Binary.ofNatBits 0x7f7fffff : Binary32) 
   unfold F32.wordVal F32.wordAbs32
   norm_num
 
-theorem ninf_ne_of_fin {a : Binary32} (ha : F32.Fin32 a) : a ≠ F32.ninf := by
+private theorem ninf_ne_of_fin {a : Binary32} (ha : F32.Fin32 a) : a ≠ F32.ninf := by
   rintro rfl; exact absurd ha (by decide)
 
-theorem pinf_ne_of_fin {a : Binary32} (ha : F32.Fin32 a) : a ≠ F32.pinf := by
+private theorem pinf_ne_of_fin {a : Binary32} (ha : F32.Fin32 a) : a ≠ F32.pinf := by
   rintro rfl; exact absurd ha (by decide)
 
 /-- The kernel on `X = |x|`, `Y = |y|`, as the program computes it. -/
@@ -159,7 +159,7 @@ def inKer (x y : Binary32) : Binary32 × Binary32 × Unit := ikF (X64 x) (X64 y)
 set_option maxHeartbeats 400000 in
 set_option maxRecDepth 8000 in
 /-- **The kernel encloses `h` strictly** on finite inputs not both zero. -/
-theorem ik_enclX {x y : Binary32} (hx : F32.Fin32 x) (hy : F32.Fin32 y)
+private theorem ik_enclX {x y : Binary32} (hx : F32.Fin32 x) (hy : F32.Fin32 y)
     (h0 : 0 < F32.val x ^ 2 + F32.val y ^ 2) :
     F32.EnclX (inKer x y).1 (inKer x y).2.1 (norm (F32.val x) (F32.val y)) := by
   set h := norm (F32.val x) (F32.val y) with hh
@@ -358,7 +358,7 @@ theorem ik_enclX {x y : Binary32} (hx : F32.Fin32 x) (hy : F32.Fin32 y)
 
 set_option maxRecDepth 8000 in
 /-- The kernel at two zeros: `[+0, +0]`. -/
-theorem inKer_zero {x y : Binary32} (hx : F32.Fin32 x) (hy : F32.Fin32 y) (hx0 : F32.val x = 0)
+private theorem inKer_zero {x y : Binary32} (hx : F32.Fin32 x) (hy : F32.Fin32 y) (hx0 : F32.val x = 0)
     (hy0 : F32.val y = 0) : inKer x y = (zero32, zero32, ()) := by
   unfold inKer X64
   rw [abs_zero_word hx hx0, abs_zero_word hy hy0]

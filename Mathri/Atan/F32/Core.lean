@@ -22,7 +22,7 @@ theorem cast_abs_le' {q c : ℚ} (h : |q| ≤ c) : |(q : ℝ)| ≤ c := by
 
 /-- `Q - i/64` is exact: `i = 0`, or `Q ≥ 1/128` and the difference is a multiple of `2^-59`
 below `2^-7`. -/
-theorem at_sub_onGrid {Q : ℝ} (hQ : OnGrid Q) (h0 : 0 ≤ Q) {i : ℕ}
+private theorem at_sub_onGrid {Q : ℝ} (hQ : OnGrid Q) (h0 : 0 ≤ Q) {i : ℕ}
     (hQi : |Q - i / 64| ≤ 1 / 128) (hi : i = 0 ∨ 1 / 128 ≤ Q) : OnGrid (Q - i / 64) := by
   rcases hi with hi | hi
   · subst hi; simpa using hQ

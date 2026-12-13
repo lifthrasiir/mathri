@@ -116,7 +116,7 @@ def PKerIR (kIR : {Γ : List Ty} → Exp (.f32 :: Γ) .f32) (k : Binary32 → Bi
 def qAddIR {Γ : List Ty} (j : BitVec 32) : Exp (.u32 :: Γ) .u32 :=
   if j = 0 then v# 0 else .iadd (v# 0) (.word j)
 
-theorem qAddIR_eval {Γ : List Ty} (pool : Nat → Binary32) (j q : BitVec 32) (ρ : Env Γ) :
+private theorem qAddIR_eval {Γ : List Ty} (pool : Nat → Binary32) (j q : BitVec 32) (ρ : Env Γ) :
     (qAddIR (Γ := Γ) j).evalP pool (.cons q ρ) = q + j := by
   unfold qAddIR; split <;> simp_all [Exp.evalP, Env.get]
 
@@ -139,13 +139,13 @@ def pqMainIR {Γ : List Ty} (ksIR kcIR : {Γ : List Ty} → Exp (.f32 :: Γ) .f3
     | .tan => .div (pqSelIR (v# 2) (v# 1) 0#32)
         (pqSelIR (v# 1) (v# 2) 1#32))))))
 
-theorem pqSelIR_eval {Γ : List Ty} (u v : Exp (.u32 :: Γ) .f32) (j q : BitVec 32) (ρ : Env Γ) :
+private theorem pqSelIR_eval {Γ : List Ty} (u v : Exp (.u32 :: Γ) .f32) (j q : BitVec 32) (ρ : Env Γ) :
     (pqSelIR u v j).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons q ρ) =
       pqSel q (u.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons q ρ))
         (v.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons q ρ)) j := by
   simp only [pqSelIR, Exp.evalP, Env.get, pqSel, decide_eq_true_eq, qAddIR_eval]
 
-theorem pqMainIR_eval {Γ : List Ty} {ksIR kcIR : {Γ : List Ty} → Exp (.f32 :: Γ) .f32}
+private theorem pqMainIR_eval {Γ : List Ty} {ksIR kcIR : {Γ : List Ty} → Exp (.f32 :: Γ) .f32}
     {ks kc : Binary32 → Binary32} (hs : PKerIR ksIR ks) (hc : PKerIR kcIR kc) (fn : PiFn)
     (a1 : Binary32) (ρ : Env Γ) :
     (pqMainIR ksIR kcIR fn).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons a1 ρ) =
@@ -170,14 +170,14 @@ def pqIntIR {Γ : List Ty} : PiFn → Exp (.f32 :: .u32 :: Γ) .f32
   | .cos => .ofBits (.xor (.word 0x3f800000#32) (.shl (.and (v# 1) (.word 1#32)) 31))
   | .tan => .ofBits (.shl (.and (v# 1) (.word 1#32)) 31)
 
-theorem pqLowIR_eval {Γ : List Ty} {ksIR kcIR : {Γ : List Ty} → Exp (.f32 :: Γ) .f32}
+private theorem pqLowIR_eval {Γ : List Ty} {ksIR kcIR : {Γ : List Ty} → Exp (.f32 :: Γ) .f32}
     {ks kc : Binary32 → Binary32} (hs : PKerIR ksIR ks) (hc : PKerIR kcIR kc) (wPI : Nat)
     (fn : PiFn) (a : Binary32) (ρ : Env Γ) :
     (pqLowIR ksIR kcIR wPI fn).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons a ρ) =
       pqLowA ks kc wPI fn a := by
   cases fn <;> simp only [pqLowIR, pqLowA, Exp.evalP, Env.get, pqMainIR_eval hs hc, decide_eq_true_eq]
 
-theorem pqIntIR_eval {Γ : List Ty} (fn : PiFn) (a : Binary32) (ax : BitVec 32) (ρ : Env Γ) :
+private theorem pqIntIR_eval {Γ : List Ty} (fn : PiFn) (a : Binary32) (ax : BitVec 32) (ρ : Env Γ) :
     (pqIntIR fn).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons a (.cons ax ρ)) =
       pqInt fn ax := by
   cases fn <;> rfl
@@ -192,7 +192,7 @@ def pqPosIR (ksIR kcIR : {Γ : List Ty} → Exp (.f32 :: Γ) .f32) (wPI : Nat) (
           (pqMainIR ksIR kcIR fn))
         (pqIntIR fn)))
 
-theorem pqPosIR_eval {ksIR kcIR : {Γ : List Ty} → Exp (.f32 :: Γ) .f32}
+private theorem pqPosIR_eval {ksIR kcIR : {Γ : List Ty} → Exp (.f32 :: Γ) .f32}
     {ks kc : Binary32 → Binary32} (hs : PKerIR ksIR ks) (hc : PKerIR kcIR kc) (wPI : Nat)
     (fn : PiFn) (ax ux : BitVec 32) (x : Binary32) :
     (pqPosIR ksIR kcIR wPI fn).evalP (fun w => ExecFloat.Binary.ofNatBits w)

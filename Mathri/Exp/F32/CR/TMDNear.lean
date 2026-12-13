@@ -24,13 +24,13 @@ def Good (v : ℝ) : Prop :=
   Model.roundAt fmt (Real.exp v - expfB v) = Model.roundAt fmt (Real.exp v + expfB v)
 
 /-- The constants of a region enclose `A = e^(±M0·2^(k-48))·2^kn/2^kp` and `ρ = e^(2^(k-48))`. -/
-theorem constEnc {R : RegionS} {neg : Bool} {k M0 kp kn : ℕ} (h : Cert.ExpOK R neg k M0 kp kn) :
+private theorem constEnc {R : RegionS} {neg : Bool} {k M0 kp kn : ℕ} (h : Cert.ExpOK R neg k M0 kp kn) :
     ConstEnc 96 R.cLo R.cHi R.aLo R.aHi R.rLo R.rHi
       (Real.exp (expArg neg (M0 * 2 ^ k)) * 2 ^ kn / 2 ^ kp) (Real.exp (2 ^ k / 2 ^ 48)) :=
   lanesEnc h.len h.cs h.r h.a
 
 /-- The lane `J` of a region holds `e^v`. -/
-theorem region_val {R : RegionS} {neg : Bool} {k M0 kp kn : ℕ} (h : Cert.ExpOK R neg k M0 kp kn)
+private theorem region_val {R : RegionS} {neg : Bool} {k M0 kp kn : ℕ} (h : Cert.ExpOK R neg k M0 kp kn)
     {J : ℕ} {v : ℝ} (hv : v = ((J : ℝ) + (if neg then -1 else 1) * M0) * 2 ^ k / 2 ^ 48) :
     Real.exp v = Real.exp (expArg neg (M0 * 2 ^ k)) * 2 ^ kn / 2 ^ kp *
       Real.exp (2 ^ k / 2 ^ 48) ^ J * 2 ^ ((R.E0 : ℤ) - 150) :=

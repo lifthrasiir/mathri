@@ -36,7 +36,7 @@ def L64LinOK (D : L64AccData) : Bool :=
   (List.range 128).all (fun i => decide (D.Rn.getD i 0 < 2 ^ 64) && decide (D.Lam.getD i 0 < 2 ^ 260)) &&
     l64HorLinOK D.C
 
-theorem l64HorLinOK_cons {c : ℕ} {cs : List ℕ} :
+private theorem l64HorLinOK_cons {c : ℕ} {cs : List ℕ} :
     l64HorLinOK (c :: cs) = true ↔ horB (c :: cs) < 2 ^ 128 ∧ l64HorLinOK cs = true := by
   simp [l64HorLinOK]
 
@@ -78,7 +78,7 @@ def gHorL (mask one neg : ℕ) (a : List ℕ) : List ℕ → Gen (List ℕ)
       selLimbs neg (s.take 4) (t.take 4)
 
 /-- The value of one step of `gHorL`. -/
-theorem hor_step {nb : Bool} {c p Ls Lt : ℕ} (hc : c + p < 2 ^ (32 * 4) ∨ nb = false)
+private theorem hor_step {nb : Bool} {c p Ls Lt : ℕ} (hc : c + p < 2 ^ (32 * 4) ∨ nb = false)
     (hp : nb = false → p ≤ c) (hs : Ls = c + p) (ht : Lt + p = c + 2 ^ (32 * 4)) (hc' : c < 2 ^ (32 * 4)) :
     (if nb = true then Ls % 2 ^ (32 * 4) else Lt % 2 ^ (32 * 4)) =
       if nb = true then c + p else c - p := by
@@ -163,7 +163,7 @@ theorem Limbs.rep {vs : List (BitVec 64)} {zr : ℕ} (h : Has vs zr 0) (n : ℕ)
     Limbs vs (List.replicate n zr) := fun ix hix => by
   rw [List.eq_of_mem_replicate hix]; exact ⟨h.1, by rw [h.2]; decide⟩
 
-theorem bnd_M {A H : ℕ} (ha : A ≤ 2 ^ 120) (hH : H < 2 ^ 128) : 2 * (A * H) < 2 ^ 249 := by
+private theorem bnd_M {A H : ℕ} (ha : A ≤ 2 ^ 120) (hH : H < 2 ^ 128) : 2 * (A * H) < 2 ^ 249 := by
   have h1 : A * H ≤ 2 ^ 120 * H := Nat.mul_le_mul_right _ ha
   have h2 : 2 ^ 120 * H < 2 ^ 120 * 2 ^ 128 := Nat.mul_lt_mul_of_pos_left hH (by positivity)
   calc 2 * (A * H) < 2 * (2 ^ 120 * 2 ^ 128) := by omega

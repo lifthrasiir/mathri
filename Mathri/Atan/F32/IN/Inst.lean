@@ -44,7 +44,7 @@ theorem atan_hard : inHardOK true (atanInF W atanEx) Mathri.TMD.atanfInHard = tr
 /-- The hash of the exceptions (`tools/exhash.py --list atanfInHard`). -/
 def atanH : Mathri.IR.ExHash := ⟨0x7f62fc73#32, 5⟩
 
-theorem atanH_ok : atanH.use atanEx = true :=
+private theorem atanH_ok : atanH.use atanEx = true :=
   Mathri.IR.ExHash.use_of_nodup (by decide +kernel) (by decide +kernel)
 
 /-- The enclosure of `atan x`. -/
@@ -89,7 +89,7 @@ theorem acos_hard : acosInHardOK (acosInF W acosEx) Mathri.TMD.acosfInHard = tru
 /-- The hash of the exceptions (`tools/exhash.py --list acosfInHard`). -/
 def acosH : Mathri.IR.ExHash := ⟨0x51c782d3#32, 5⟩
 
-theorem acosH_ok : acosH.use acosEx = true :=
+private theorem acosH_ok : acosH.use acosEx = true :=
   Mathri.IR.ExHash.use_of_nodup (by decide +kernel) (by decide +kernel)
 
 /-- The enclosure of `acos x`. -/

@@ -49,29 +49,29 @@ def inCore (nf : Bool) (wM wm : BitVec 64) : Binary64 × BitVec 64 :=
   else (ExecFloat.Binary.ofNatBits wM.toNat, 1#64)
 
 /-- The first component is the correctly rounded result. -/
-theorem inCore_fst (nf : Bool) (wM wm : BitVec 64) : (inCore nf wM wm).1 = crCore nf wM wm := by
+private theorem inCore_fst (nf : Bool) (wM wm : BitVec 64) : (inCore nf wM wm).1 = crCore nf wM wm := by
   unfold inCore crCore
   split_ifs <;> rfl
 
 /-! ## The sign words -/
 
 set_option maxRecDepth 8000 in
-theorem signW_one {r : ℝ} (h : 0 < r) : SignW 1#64 r :=
+private theorem signW_one {r : ℝ} (h : 0 < r) : SignW 1#64 r :=
   ⟨fun h' => absurd h' (by decide), fun _ _ => h, fun _ h' => absurd (by decide) h'⟩
 
 set_option maxRecDepth 8000 in
-theorem signW_zero : SignW 0#64 0 :=
+private theorem signW_zero : SignW 0#64 0 :=
   ⟨fun _ => rfl, fun h' => absurd (by decide) h', fun h' => absurd (by decide) h'⟩
 
 /-- `√(X² + Y²) > X` for `Y > 0`. -/
-theorem lt_norm {X Y : ℝ} (hX : 0 ≤ X) (hY : 0 < Y) : X < Real.sqrt (X ^ 2 + Y ^ 2) := by
+private theorem lt_norm {X Y : ℝ} (hX : 0 ≤ X) (hY : 0 < Y) : X < Real.sqrt (X ^ 2 + Y ^ 2) := by
   rw [show X = Real.sqrt (X ^ 2) from (Real.sqrt_sq hX).symm]
   refine Real.sqrt_lt_sqrt (sq_nonneg X) ?_
   rw [Real.sq_sqrt (sq_nonneg X)]; linarith only [pow_pos hY 2]
 
 set_option maxRecDepth 8000 in
 /-- A sign through an exact scaling by `2^k`: `RN(h·2^k) = RN(h)·2^k` for normal results. -/
-theorem sign_scaled {e : BitVec 64} {h c cs : ℝ} (k : ℤ) (hh : (2 : ℝ) ^ (-1022 : ℤ) ≤ h)
+private theorem sign_scaled {e : BitVec 64} {h c cs : ℝ} (k : ℤ) (hh : (2 : ℝ) ^ (-1022 : ℤ) ≤ h)
     (hhk : (2 : ℝ) ^ (-1022 : ℤ) ≤ h * 2 ^ k) (vc : c = Model.roundAt fmt h)
     (vcs : cs = Model.roundAt fmt (h * 2 ^ k)) (s : SignW e (h * 2 ^ k - cs)) : SignW e (h - c) := by
   have hp := two_zpow_pos (-1022 : ℤ)
@@ -82,14 +82,14 @@ theorem sign_scaled {e : BitVec 64} {h c cs : ℝ} (k : ℤ) (hh : (2 : ℝ) ^ (
 
 set_option exponentiation.threshold 1100 in
 /-- `2^-1021`, the word `2^53`. -/
-theorem w53_val : Fin64 (ExecFloat.Binary.ofNatBits (2 ^ 53) : Binary64) ∧
+private theorem w53_val : Fin64 (ExecFloat.Binary.ofNatBits (2 ^ 53) : Binary64) ∧
     val (ExecFloat.Binary.ofNatBits (2 ^ 53) : Binary64) = 2 ^ (-1021 : ℤ) := by
   obtain ⟨f, v⟩ := of_decodes (w := 2 ^ 53) (q := 1 / 2 ^ 1021) (by decide +kernel)
   exact ⟨f, by rw [v, zpow_neg, zpow_ofNat]; push_cast; ring⟩
 
 set_option maxRecDepth 8000 in
 /-- **The sign of the subnormal path.** -/
-theorem den_sign {wM wm : BitVec 64} (h1 : 1 ≤ wm.toNat) (h2 : wm.toNat ≤ wM.toNat)
+private theorem den_sign {wM wm : BitVec 64} (h1 : 1 ≤ wm.toNat) (h2 : wm.toNat ≤ wM.toNat)
     (h3 : wM.toNat < 2 ^ 52) :
     SignW (denE wM wm (denK wM wm))
       (Real.sqrt (((wM.toNat : ℝ) * 2 ^ (-1074 : ℤ)) ^ 2 + ((wm.toNat : ℝ) * 2 ^ (-1074 : ℤ)) ^ 2) -
@@ -196,7 +196,7 @@ theorem den_sign {wM wm : BitVec 64} (h1 : 1 ≤ wm.toNat) (h2 : wm.toNat ≤ wM
 
 set_option maxRecDepth 8000 in
 /-- **The sign word of `h - c`** on every path with `wm ≠ 0`, given `c = RN(h)`. -/
-theorem inCore_sign (nf : Bool) {wM wm : BitVec 64} (hM : wM.toNat < 0x7ff0000000000000)
+private theorem inCore_sign (nf : Bool) {wM wm : BitVec 64} (hM : wM.toNat < 0x7ff0000000000000)
     (hmM : wm.toNat ≤ wM.toNat) (h1 : 1 ≤ wm.toNat)
     (vc : val (inCore nf wM wm).1 = Model.roundAt fmt
       (Real.sqrt (val (ExecFloat.Binary.ofNatBits wM.toNat : Binary64) ^ 2 +
@@ -279,7 +279,7 @@ theorem inCore_sign (nf : Bool) {wM wm : BitVec 64} (hM : wM.toNat < 0x7ff000000
 
 set_option maxRecDepth 8000 in
 /-- A zero sign word gives `c` at both ends. -/
-theorem ends_zero {c : Binary64} (hw : ExecFloat.Binary.toNatBits c < 0x7ff0000000000000) :
+private theorem ends_zero {c : Binary64} (hw : ExecFloat.Binary.toNatBits c < 0x7ff0000000000000) :
     endsF c 0#64 = (c, c) := by
   have hwc : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits c)).toNat = ExecFloat.Binary.toNatBits c := by
     rw [BitVec.toNat_ofNat]; omega
@@ -289,12 +289,12 @@ theorem ends_zero {c : Binary64} (hw : ExecFloat.Binary.toNatBits c < 0x7ff00000
   rw [d1, d0, sub_zero, add_zero, hwc, ExecFloat.Binary.ofNatBits_toNatBits]
 
 set_option maxRecDepth 8000 in
-theorem posMax_le_ovf : (Model.posMaxFinite fmt).toReal ≤ ovf64 := by
+private theorem posMax_le_ovf : (Model.posMaxFinite fmt).toReal ≤ ovf64 := by
   rw [posMax_eq, ovf64_eq]; exact le_add_of_nonneg_right (two_zpow_pos _).le
 
 set_option maxRecDepth 8000 in
 /-- **The enclosure** of `√(X² + Y²)` on the words `wM ≥ wm`. -/
-theorem inCore_encl (nf : Bool) {wM wm : BitVec 64} (hM : wM.toNat < 0x7ff0000000000000)
+private theorem inCore_encl (nf : Bool) {wM wm : BitVec 64} (hM : wM.toNat < 0x7ff0000000000000)
     (hmM : wm.toNat ≤ wM.toNat) :
     Encl (endsF (inCore nf wM wm).1 (inCore nf wM wm).2).1 (endsF (inCore nf wM wm).1 (inCore nf wM wm).2).2
       (Real.sqrt (val (ExecFloat.Binary.ofNatBits wM.toNat : Binary64) ^ 2 +

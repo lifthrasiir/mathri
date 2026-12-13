@@ -30,7 +30,7 @@ open FloatLib.Floats.Formats.BinaryInterchange
 
 /-- A finite `y = RN(z)` with `z` near `1.5·2^23` is the nearest integer to `z`, of the binade
 `[2^23, 2^24)`. -/
-theorem round_int23 {z : ℝ} (hzlo : 10485760 ≤ z) (hzhi : z ≤ 14680065) {y : Binary32}
+private theorem round_int23 {z : ℝ} (hzlo : 10485760 ≤ z) (hzhi : z ≤ 14680065) {y : Binary32}
     (hy : Fin32 y) (hval : val y = Model.roundAt fmt z) :
     ∃ n : ℤ, val y = n ∧ |(n : ℝ) - z| ≤ 1 / 2 ∧ 8388608 ≤ n ∧ n < 16777216 := by
   obtain ⟨n0, hn0a, hn0b⟩ : ∃ n0 : ℤ, (n0 : ℝ) ≤ z + 1 / 2 ∧ z + 1 / 2 < n0 + 1 :=

@@ -23,7 +23,7 @@ noncomputable def atanCoef (c : ℝ) (n : ℕ) : ℝ :=
   (-1) ^ (n + 1) * ((c + Complex.I) ^ n).im / (n * (1 + c ^ 2) ^ n)
 
 /-- `arg w = arctan(Im w / Re w)` for `Re w > 0 ≤ Im w`. -/
-theorem arg_eq_arctan {w : ℂ} (hr : 0 < w.re) (hi : 0 ≤ w.im) :
+private theorem arg_eq_arctan {w : ℂ} (hr : 0 < w.re) (hi : 0 ≤ w.im) :
     Complex.arg w = arctan (w.im / w.re) := by
   have hn : 0 < ‖w‖ := norm_pos_iff.2 fun h => by simp [h] at hr
   have hsq : ‖w‖ ^ 2 = w.re ^ 2 + w.im ^ 2 := by

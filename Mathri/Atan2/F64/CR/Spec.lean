@@ -42,7 +42,7 @@ theorem a2AccWIR_nf (pool : Nat → Binary32) (D : A2AccData) (ρ : Env [.u64, .
   Exp.failsP_of_hasFail pool _ (Lin.compile_nf _ (fun _ _ h => h) _ _ _) ρ
 
 /-- Its word: `a2Acc` where the program's precondition holds. -/
-theorem a2AccWIR_eval (pool : Nat → Binary32) {D : A2AccData} (hL : A2LinOK D = true)
+private theorem a2AccWIR_eval (pool : Nat → Binary32) {D : A2AccData} (hL : A2LinOK D = true)
     {wa wb : BitVec 64} {xpos inv : Bool} (hP : A2AccPre D wa.toNat wb.toNat xpos inv) :
     a2WordF pool (a2AccWIR D) wa wb (BitVec.ofNat 64 (a2Code xpos inv)) =
       BitVec.ofNat 64 (a2Acc D wa.toNat wb.toNat xpos inv) := by
@@ -55,7 +55,7 @@ theorem a2AccWIR_eval (pool : Nat → Binary32) {D : A2AccData} (hL : A2LinOK D 
 
 set_option maxRecDepth 8000 in
 /-- The accurate path's word is below `2^64`. -/
-theorem a2Out_lt {N e : ℕ} (h2 : N < 2 ^ 256) : a2Out N e < 2 ^ 64 := by
+private theorem a2Out_lt {N e : ℕ} (h2 : N < 2 ^ 256) : a2Out N e < 2 ^ 64 := by
   unfold a2Out a2K
   dsimp only
   split_ifs <;> simp only [Nat.reducePow, Nat.reduceAdd, Nat.add_zero, Nat.zero_add] <;> omega
@@ -63,7 +63,7 @@ theorem a2Out_lt {N e : ℕ} (h2 : N < 2 ^ 256) : a2Out N e < 2 ^ 64 := by
 /-! ## The clamps -/
 
 /-- `RN(π - t) = RN(π)` for `0 ≤ t ≤ 2^-55`. -/
-theorem a2_rn_PI_sub {t : ℝ} (h0 : 0 ≤ t) (h1 : t ≤ 1 / 2 ^ 55) :
+private theorem a2_rn_PI_sub {t : ℝ} (h0 : 0 ≤ t) (h1 : t ≤ 1 / 2 ^ 55) :
     Model.roundAt fmt (Real.pi - t) = val (d64 wPIh) := by
   rw [Mathri.Atan.sp64_PIh.2]
   have hg : OnGrid (884279719003555 / 2 ^ 48 : ℝ) := by
@@ -77,7 +77,7 @@ theorem a2_rn_PI_sub {t : ℝ} (h0 : 0 ≤ t) (h1 : t ≤ 1 / 2 ^ 55) :
   norm_num at this ⊢; linarith only [this]
 
 /-- **The clamps round right**: `RN(π/2 - t)`, `RN(π/2 + t)`, `RN(π - t)` for `0 ≤ t ≤ 2^-55`. -/
-theorem a2Clamp_rn (xpos inv : Bool) (himp : xpos = true → inv = true) {t : ℝ} (h0 : 0 ≤ t)
+private theorem a2Clamp_rn (xpos inv : Bool) (himp : xpos = true → inv = true) {t : ℝ} (h0 : 0 ≤ t)
     (h1 : t ≤ 1 / 2 ^ 55) :
     Fin64 (if xpos then d64 wPI2h else if inv then d64 wPI2h else d64 wPIh) ∧
       val (if xpos then d64 wPI2h else if inv then d64 wPI2h else d64 wPIh) =
@@ -102,7 +102,7 @@ include hK hI hL
 
 omit hK in
 /-- The word the tail's accurate path gives. -/
-theorem a2Tail_word {A B : Binary64} (fA : Fin64 A) (fB : Fin64 B) (hB1 : 1 / 2 ≤ val B)
+private theorem a2Tail_word {A B : Binary64} (fA : Fin64 A) (fB : Fin64 B) (hB1 : 1 / 2 ≤ val B)
     (hAB : val A ≤ val B) (hq : 1 / 2 ^ 55 ≤ val A / val B) (xpos inv : Bool) :
     (a2WordF a64Pool (a2AccWIR D) (bits64 A) (bits64 B) (BitVec.ofNat 64 (a2Code xpos inv))).toNat =
       a2Acc D (ExecFloat.Binary.toNatBits A) (ExecFloat.Binary.toNatBits B) xpos inv ∧
@@ -122,7 +122,7 @@ theorem a2Tail_word {A B : Binary64} (fA : Fin64 A) (fB : Fin64 B) (hB1 : 1 / 2 
   exact Nat.mod_eq_of_lt (a2Out_lt hN)
 
 /-- **The tail is correctly rounded** when it does not fail. -/
-theorem a2TailCR_rn {A B : Binary64} (fA : Fin64 A) (fB : Fin64 B) (hB1 : 1 / 2 ≤ val B)
+private theorem a2TailCR_rn {A B : Binary64} (fA : Fin64 A) (fB : Fin64 B) (hB1 : 1 / 2 ≤ val B)
     (hB2 : val B < 1) (hAB : val A ≤ val B) (hq : 1 / 2 ^ 55 ≤ val A / val B) (xpos inv : Bool)
     (hf : a2TailFails fm W (a2WordF a64Pool (a2AccWIR D)) A B xpos inv = false) :
     Fin64 (a2TailCR fm W (a2AccM (a2WordF a64Pool (a2AccWIR D))) A B xpos inv) ∧
@@ -147,7 +147,7 @@ theorem a2TailCR_rn {A B : Binary64} (fA : Fin64 A) (fB : Fin64 B) (hB1 : 1 / 2 
 
 omit hK in
 /-- **The tail does not fail** where everything within `2^-224` of its target rounds alike. -/
-theorem a2TailCR_nf {A B : Binary64} (fA : Fin64 A) (fB : Fin64 B) (hB1 : 1 / 2 ≤ val B)
+private theorem a2TailCR_nf {A B : Binary64} (fA : Fin64 A) (fB : Fin64 B) (hB1 : 1 / 2 ≤ val B)
     (hAB : val A ≤ val B) (hq : 1 / 2 ^ 55 ≤ val A / val B) (xpos inv : Bool)
     (hT : Model.roundAt fmt (a2G xpos inv (Real.arctan (val A / val B)) -
         |a2G xpos inv (Real.arctan (val A / val B))| / 2 ^ 224) =
@@ -168,7 +168,7 @@ include hK hI hL
 
 /-- **The general case**: where it does not fail, `RN(a2F)`; where everything within `2^-224` of
 `a2F` rounds alike (on the inputs of the tail), it does not fail. -/
-theorem a2GenCR {y x : Binary64} (hy : Fin64 y) (hx : Fin64 x) (hy0 : val y ≠ 0)
+private theorem a2GenCR {y x : Binary64} (hy : Fin64 y) (hx : Fin64 x) (hy0 : val y ≠ 0)
     (hx0 : val x ≠ 0) :
     (a2GenK (fun _ => false) (fun _ _ => false) (a2TailFails fm W (a2WordF a64Pool (a2AccWIR D)))
         (bits64 x) (bits64 x &&& 0x7fffffffffffffff#64) (bits64 y &&& 0x7fffffffffffffff#64) = false →
@@ -225,7 +225,7 @@ end
 /-! ## The whole function -/
 
 /-- The failures of the shell, on finite nonzero `y`, `x`: those of the general case. -/
-theorem atan2Fails_gen (gF : BitVec 64 → BitVec 64 → BitVec 64 → Bool) {y x : Binary64}
+private theorem atan2Fails_gen (gF : BitVec 64 → BitVec 64 → BitVec 64 → Bool) {y x : Binary64}
     (hy : Fin64 y) (hx : Fin64 x) (hy0 : val y ≠ 0) (hx0 : val x ≠ 0) :
     atan2Fails gF y x =
       gF (bits64 x) (bits64 x &&& 0x7fffffffffffffff#64) (bits64 y &&& 0x7fffffffffffffff#64) := by
@@ -239,7 +239,7 @@ theorem atan2Fails_gen (gF : BitVec 64 → BitVec 64 → BitVec 64 → Bool) {y 
     ite_eq_left (by omega), ite_eq_right (by omega), ite_eq_right (by omega)]
 
 /-- Where the shell fails: on finite nonzero `y`, `x` whose general case fails. -/
-theorem atan2Fails_true {gF : BitVec 64 → BitVec 64 → BitVec 64 → Bool} {y x : Binary64}
+private theorem atan2Fails_true {gF : BitVec 64 → BitVec 64 → BitVec 64 → Bool} {y x : Binary64}
     (h : atan2Fails gF y x = true) :
     Fin64 y ∧ Fin64 x ∧ val y ≠ 0 ∧ val x ≠ 0 ∧
       gF (bits64 x) (bits64 x &&& 0x7fffffffffffffff#64) (bits64 y &&& 0x7fffffffffffffff#64) = true := by

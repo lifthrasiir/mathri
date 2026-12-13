@@ -63,14 +63,14 @@ theorem a64AccIn_spec {D : A64Data} (hD : A64DataOK D = true) (htmd : Mathri.TMD
 
 /-! ## The shell -/
 
-theorem c_loIn : wLoIn.toNat = 2 ^ 63 + 0x4090c80000000000 + 1 := rfl
-theorem c_subIn : wSubIn.toNat = 2 ^ 63 + 0x408fe80000000000 + 1 := rfl
+private theorem c_loIn : wLoIn.toNat = 2 ^ 63 + 0x4090c80000000000 + 1 := rfl
+private theorem c_subIn : wSubIn.toNat = 2 ^ 63 + 0x408fe80000000000 + 1 := rfl
 theorem wordAbs_loIn : wordAbs 0x4090c80000000000 = 1074 := by unfold wordAbs; norm_num
 theorem wordAbs_subIn : wordAbs 0x408fe80000000000 = 1021 := by unfold wordAbs; norm_num
 
 set_option maxRecDepth 100000 in
 /-- **The shell on finite inputs.** -/
-theorem e64InShell_fin (main : Binary64 → Binary64 × BitVec 64) {x : Binary64} (hx : Fin64 x) :
+private theorem e64InShell_fin (main : Binary64 → Binary64 × BitVec 64) {x : Binary64} (hx : Fin64 x) :
     (1024 ≤ val x ∧ e64InShellG wHi64 wLoIn main x =
         (ExecFloat.Binary.ofNatBits wMax64.toNat, ExecFloat.Binary.ofNatBits (0x7ff0000000000000#64).toNat)) ∨
       (val x < -1074 ∧ e64InShellG wHi64 wLoIn main x = (d64 0, d64 1)) ∨
@@ -127,7 +127,7 @@ theorem e64InShell_fin (main : Binary64 → Binary64 × BitVec 64) {x : Binary64
 
 set_option maxRecDepth 100000 in
 /-- **The shell on the non-finite inputs.** -/
-theorem e64InShell_special (main : Binary64 → Binary64 × BitVec 64) :
+private theorem e64InShell_special (main : Binary64 → Binary64 × BitVec 64) :
     (∀ x : Binary64, ExecFloat.Binary.isNaN x = true →
       ExecFloat.Binary.isNaN (e64InShellG wHi64 wLoIn main x).1 = true ∧
         ExecFloat.Binary.isNaN (e64InShellG wHi64 wLoIn main x).2 = true) ∧
@@ -202,7 +202,7 @@ theorem encl_min {X : ℝ} (h : X < -1074) : Encl (d64 0) (d64 1) ((2 : ℝ) ^ X
   omega
 
 /-- `endsF(1, x)` encloses `2^x` for `|x| < 2^-56`. -/
-theorem encl_tiny {x : Binary64} (hx : Fin64 x) (ht : |val x| < 1 / 2 ^ 56) :
+private theorem encl_tiny {x : Binary64} (hx : Fin64 x) (ht : |val x| < 1 / 2 ^ 56) :
     Encl (endsF (d64 wOne64) (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x))).1
       (endsF (d64 wOne64) (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x))).2 ((2 : ℝ) ^ val x) := by
   obtain ⟨f1, v1⟩ := wOne64_spec
@@ -216,7 +216,7 @@ theorem encl_tiny {x : Binary64} (hx : Fin64 x) (ht : |val x| < 1 / 2 ^ 56) :
 
 set_option maxRecDepth 100000 in
 /-- The test `ux < wSubIn` is `x ≥ -1021`. -/
-theorem word_subIn_iff {x : Binary64} (hx : Fin64 x) (htiny : 1 / 2 ^ 56 ≤ |val x|) :
+private theorem word_subIn_iff {x : Binary64} (hx : Fin64 x) (htiny : 1 / 2 ^ 56 ≤ |val x|) :
     ExecFloat.Binary.toNatBits x < 2 ^ 63 + 0x408fe80000000000 + 1 ↔ -1021 ≤ val x := by
   have h0 := word_normal htiny
   have hw := toNatBits_lt64 x
@@ -259,7 +259,7 @@ theorem e64InMainG_spec {sub : BitVec 64} {ker : Ker64} {acc : BitVec 64 → Bin
 
 /-- **`exp2_in` encloses**, around any kernel that meets `E64KerOK` and an accurate path that
 meets `E64InAccSpec`. -/
-theorem e64InFG_spec {ker : Ker64} {acc : BitVec 64 → Binary64} (hK : E64KerGood ker)
+private theorem e64InFG_spec {ker : Ker64} {acc : BitVec 64 → Binary64} (hK : E64KerGood ker)
     (hA : E64InAccSpec acc) : Exp2Spec64In (e64InF ker acc) := by
   obtain ⟨hn, hi, hni⟩ := e64InShell_special (e64InMainG wSubIn ker acc)
   refine ⟨fun x hx => ?_, hn, hi, hni⟩

@@ -25,7 +25,7 @@ set_option maxRecDepth 20000
 set_option exponentiation.threshold 2000
 
 /-- `|2^δ - 1| ≤ 2|δ|` for `|δ| ≤ 1/2`. -/
-theorem two_rpow_sub_one {δ : ℝ} (h : |δ| ≤ 1 / 2) : |(2 : ℝ) ^ δ - 1| ≤ 2 * |δ| := by
+private theorem two_rpow_sub_one {δ : ℝ} (h : |δ| ≤ 1 / 2) : |(2 : ℝ) ^ δ - 1| ≤ 2 * |δ| := by
   have hl0 : 0 < Real.log 2 := Real.log_pos (by norm_num)
   have hl1 : Real.log 2 < 1 := by
     have := Real.log_lt_sub_one_of_pos (by norm_num : (0 : ℝ) < 2) (by norm_num); linarith only [this]
@@ -36,7 +36,7 @@ theorem two_rpow_sub_one {δ : ℝ} (h : |δ| ≤ 1 / 2) : |(2 : ℝ) ^ δ - 1| 
   linarith only [this, ha]
 
 /-- The value of a finite normal `y` from its word, with the sign as `paTNeg` reads it. -/
-theorem val_of_word' {y : Binary64} (hy : Fin64 y) (he : ExecFloat.Binary.toNatBits y / 2 ^ 52 % 2048 ≠ 0) :
+private theorem val_of_word' {y : Binary64} (hy : Fin64 y) (he : ExecFloat.Binary.toNatBits y / 2 ^ 52 % 2048 ≠ 0) :
     val y = (if ExecFloat.Binary.toNatBits y / 2 ^ 63 % 2 = 1 then -1 else 1) *
       ((2 ^ 52 + ExecFloat.Binary.toNatBits y % 2 ^ 52 : ℕ) : ℝ) *
       (2 : ℝ) ^ (((ExecFloat.Binary.toNatBits y / 2 ^ 52 % 2048 : ℕ) : ℤ) - 1075) := by
@@ -47,7 +47,7 @@ theorem val_of_word' {y : Binary64} (hy : Fin64 y) (he : ExecFloat.Binary.toNatB
 
 /-- **The accurate path's sum**: from `Toff` within `3` units of `(2048 + y·L)·2^256`, `x^y` within
 `64·c` of `(2^256 + R)·c`, `R = paExp D Toff < 2^256`, `c = 2^(ie' - 2304)`, `ie' = ⌊Toff/2^256⌋`. -/
-theorem paAcc_near {D : PAccData} (hD : PAccOK D) {x : Binary64} (hpos : 0 < val x) {yv : ℝ}
+private theorem paAcc_near {D : PAccData} (hD : PAccOK D) {x : Binary64} (hpos : 0 < val x) {yv : ℝ}
     {Toff : ℕ} (hT : |(Toff : ℝ) - (2048 + yv * Real.logb 2 (val x)) * 2 ^ 256| ≤ 3) :
     paExp D Toff < 2 ^ 256 ∧
       |val x ^ yv - (2 ^ 256 + paExp D Toff : ℕ) * (2 : ℝ) ^ (((Toff / 2 ^ 256 : ℕ) : ℤ) - 2304)| <

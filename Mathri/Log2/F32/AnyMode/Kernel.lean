@@ -28,7 +28,7 @@ set_option exponentiation.threshold 2000
 /-! ## Exact steps in any mode -/
 
 /-- `w = z·R - 1`, exact in any mode. -/
-theorem l2_wM (m : Mode) {Z RR : Binary64} {X z : ℝ} {k : ℤ} {r : ℚ} {nr : ℤ} (hx : F32.OnGrid X)
+private theorem l2_wM (m : Mode) {Z RR : Binary64} {X z : ℝ} {k : ℤ} {r : ℚ} {nr : ℤ} (hx : F32.OnGrid X)
     (fZ : Fin64 Z) (vZ : val Z = z) (hzx : z * 2 ^ k = X) (hz7 : 7 / 10 ≤ z)
     (fR : Fin64 RR) (vR : val RR = r) (hr0 : (0 : ℝ) < r) (hnr : (r : ℝ) = nr / 2 ^ 28)
     (hwb' : |z * r - 1| ≤ 1 / 256) :

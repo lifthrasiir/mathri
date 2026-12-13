@@ -20,7 +20,7 @@ public import Mathri.Real.Exp
 
 namespace Mathri.Exp
 
-theorem pow3_le {s : ℝ} (hs0 : 0 ≤ s) (hs : s ≤ 1 / 2 ^ 38) : s ^ 3 ≤ 1 / 2 ^ 114 := by
+private theorem pow3_le {s : ℝ} (hs0 : 0 ≤ s) (hs : s ≤ 1 / 2 ^ 38) : s ^ 3 ≤ 1 / 2 ^ 114 := by
   calc s ^ 3 ≤ (1 / 2 ^ 38) ^ 3 := pow_le_pow_left₀ hs0 hs 3
     _ = 1 / 2 ^ 114 := by norm_num
 

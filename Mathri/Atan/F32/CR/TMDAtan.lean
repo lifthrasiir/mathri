@@ -19,7 +19,7 @@ namespace Mathri.Atan.F32.CR
 open Mathri.F32 Mathri.TMD FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 /-- The hard cases of `atan`, each from its lane checked with no margin. -/
-theorem hard_word_atan (x : Binary32) {y : ℕ}
+private theorem hard_word_atan (x : Binary32) {y : ℕ}
     (hl : atanfHard.lookup (ExecFloat.Binary.toNatBits x) = some y) :
     Model.roundAt fmt (Real.arctan (val x)) = val (ExecFloat.Binary.ofNatBits y : Binary32) := by
   have hm := List.all_eq_true.1 AtanCert.atanCells_cover _ (lookup_mem hl)
@@ -37,7 +37,7 @@ theorem hard_word_atan (x : Binary32) {y : ℕ}
   exact this
 
 /-- Every input of `atan` with the sign bit clear, outside the hard cases. -/
-theorem good_word_atan (x : Binary32) (hx : Fin32 x) (hdom : ExecFloat.Binary.toNatBits x < 2 ^ 31)
+private theorem good_word_atan (x : Binary32) (hx : Fin32 x) (hdom : ExecFloat.Binary.toNatBits x < 2 ^ 31)
     (hl : atanfHard.lookup (ExecFloat.Binary.toNatBits x) = none) : GoodAt (val x) := by
   by_cases hs : ExecFloat.Binary.toNatBits x < 115 * 2 ^ 23
   · exact good_small_atan x hx hs.le

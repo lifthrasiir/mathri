@@ -49,7 +49,7 @@ theorem asinh_hard : inHardOK true (asinhInF W asinhEx) Mathri.TMD.asinhfInHard 
 /-- The hash of the exceptions (`tools/exhash.py --list asinhfInHard`). -/
 def asinhH : Mathri.IR.ExHash := ⟨0xdb6aaf87#32, 7⟩
 
-theorem asinhH_ok : asinhH.use asinhEx = true :=
+private theorem asinhH_ok : asinhH.use asinhEx = true :=
   Mathri.IR.ExHash.use_of_nodup (by decide +kernel) (by decide +kernel)
 
 /-- The enclosure of `arsinh x`. -/
@@ -77,7 +77,7 @@ theorem acosh_hard : acosInHardOK (acoshInF W acoshEx) Mathri.TMD.acoshfInHard =
 /-- The hash of the exceptions (`tools/exhash.py --list acoshfInHard`). -/
 def acoshH : Mathri.IR.ExHash := ⟨0x31386c45#32, 7⟩
 
-theorem acoshH_ok : acoshH.use acoshEx = true :=
+private theorem acoshH_ok : acoshH.use acoshEx = true :=
   Mathri.IR.ExHash.use_of_nodup (by decide +kernel) (by decide +kernel)
 
 /-- The enclosure of `arcosh x`. -/

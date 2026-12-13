@@ -29,7 +29,7 @@ def gMulBody : Gen (List ℕ) := do
   let p ← mulLimbs mask (List.range 8) (List.range' 8 8)
   return (p.drop 7).take 8
 
-theorem gMulBody_spec :
+private theorem gMulBody_spec :
     Spec (Γ₀ := []) .nil gMulBody
       (fun vs => vs.length = 16 ∧ Limbs vs (List.range 8) ∧ Limbs vs (List.range' 8 8) ∧
         lval vs (List.range 8) ≤ 2 ^ 224)
@@ -59,7 +59,7 @@ inlined: out of line it loses its constant operands and makes the accurate path 
 def gMul (a b : List ℕ) : Gen (List ℕ) :=
   Gen.call "c64_mul" .hot 16 gMulBody (a ++ b)
 
-theorem gMul_spec (ρ₀ : Env Γ₀) (a b : List ℕ) (ha8 : a.length = 8) (hb8 : b.length = 8) :
+private theorem gMul_spec (ρ₀ : Env Γ₀) (a b : List ℕ) (ha8 : a.length = 8) (hb8 : b.length = 8) :
     Spec ρ₀ (gMul a b) (fun vs => Limbs vs a ∧ Limbs vs b ∧ lval vs a ≤ 2 ^ 224)
       (fun r vs => Limbs vs r ∧ r.length = 8 ∧ lval vs r = c64Mul (lval vs a) (lval vs b)) := by
   unfold gMul
@@ -115,7 +115,7 @@ def gSub (mask one : ℕ) (x y : List ℕ) : Gen (List ℕ) := do
   let r ← subLimbs mask one x y
   return r.take x.length
 
-theorem gSub_spec (ρ₀ : Env Γ₀) {mask one : ℕ} (x y : List ℕ) (hl : x.length = y.length) :
+private theorem gSub_spec (ρ₀ : Env Γ₀) {mask one : ℕ} (x y : List ℕ) (hl : x.length = y.length) :
     Spec ρ₀ (gSub mask one x y)
       (fun vs => Has vs mask 0xffffffff ∧ Has vs one 1 ∧ Limbs vs x ∧ Limbs vs y ∧ lval vs y ≤ lval vs x)
       (fun r vs => Limbs vs r ∧ r.length = x.length ∧ lval vs r = lval vs x - lval vs y) := by
@@ -140,13 +140,13 @@ def c64Desc : List ℕ → Bool
   | [c] => decide (c ≤ 2 ^ 224)
   | c :: c' :: cs => decide (c ≤ 2 ^ 224) && decide (c' ≤ c) && c64Desc (c' :: cs)
 
-theorem c64Hor_le (z c : ℕ) (cs : List ℕ) : c64Hor z (c :: cs) ≤ c := by
+private theorem c64Hor_le (z c : ℕ) (cs : List ℕ) : c64Hor z (c :: cs) ≤ c := by
   cases cs with
   | nil => exact le_refl _
   | cons _ _ => exact Nat.sub_le _ _
 
-theorem c64CC_desc : c64Desc c64CC = true := by decide +kernel
-theorem c64CS_desc : c64Desc c64CS = true := by decide +kernel
+private theorem c64CC_desc : c64Desc c64CC = true := by decide +kernel
+private theorem c64CS_desc : c64Desc c64CS = true := by decide +kernel
 
 /-- `c64Hor z cs`: `z` in 8 limbs, the coefficients as constants. -/
 def gHor (mask one : ℕ) (z : List ℕ) : List ℕ → Gen (List ℕ)
@@ -200,7 +200,7 @@ theorem gHor_spec (ρ₀ : Env Γ₀) {mask one : ℕ} (z : List ℕ) (hz8 : z.l
         lval_mono hzl (by ext_tac : Ext vs0 vs)]
       rfl
 
-theorem c64Hor_le224 (z : ℕ) : ∀ cs : List ℕ, c64Desc cs = true → c64Hor z cs ≤ 2 ^ 224
+private theorem c64Hor_le224 (z : ℕ) : ∀ cs : List ℕ, c64Desc cs = true → c64Hor z cs ≤ 2 ^ 224
   | [], _ => by simp [c64Hor]
   | [c], h => by simpa [c64Desc, c64Hor] using h
   | c :: c' :: cs, h => by
@@ -216,10 +216,10 @@ def c64TN : ℕ := ((List.range 65).map fun i => c64T.getD i 0 * 2 ^ (256 * i)).
 the table the program reads. -/
 def c64TL : List (BitVec 64) := digitTab c64TN 1024
 
-theorem c64TN_ok : (List.range 65).all (fun i => c64TN / 2 ^ (256 * i) % 2 ^ 256 == c64T.getD i 0 &&
+private theorem c64TN_ok : (List.range 65).all (fun i => c64TN / 2 ^ (256 * i) % 2 ^ 256 == c64T.getD i 0 &&
     decide (c64T.getD i 0 ≤ 2 ^ 224)) = true := by decide +kernel
 
-theorem c64TL_entry {i : ℕ} (hi : i ≤ 64) :
+private theorem c64TL_entry {i : ℕ} (hi : i ≤ 64) :
     wsVal c64TL (8 * i) 8 = c64T.getD i 0 ∧ c64T.getD i 0 ≤ 2 ^ 224 := by
   have h := List.all_eq_true.1 c64TN_ok i (List.mem_range.2 (by omega))
   simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h
@@ -227,10 +227,10 @@ theorem c64TL_entry {i : ℕ} (hi : i ≤ 64) :
   rw [c64TL, wsVal_digitTab (by omega), ← h.1]
   congr 2; ring_nf
 
-theorem c64PI_le : c64PI ≤ 2 ^ 224 := by decide +kernel
+private theorem c64PI_le : c64PI ≤ 2 ^ 224 := by decide +kernel
 
 /-- The sign word of the kernel: `s₀ xor (¬same ∧ ¬(b ≤ a))`. -/
-theorem c64_sign_word {α : Type} (p q q' r : Prop) [Decidable p] [Decidable q] [Decidable q'] [Decidable r]
+private theorem c64_sign_word {α : Type} (p q q' r : Prop) [Decidable p] [Decidable q] [Decidable q'] [Decidable r]
     (hq' : q' ↔ ¬q) (A B C : α) :
     BitVec.ofNat 64 (if r then 1 else 0) ^^^ ((BitVec.ofNat 64 (if p then 1 else 0) ^^^ 1) &&&
       (BitVec.ofNat 64 (if q then 1 else 0) ^^^ 1)) =

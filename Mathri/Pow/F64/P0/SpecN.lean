@@ -22,7 +22,7 @@ set_option exponentiation.threshold 2000
 
 set_option maxRecDepth 100000 in
 /-- The word model is the core's. -/
-theorem pnMagWord_eq (L : L64Words) (E : E64Words) (ax n : BitVec 64) :
+private theorem pnMagWord_eq (L : L64Words) (E : E64Words) (ax n : BitVec 64) :
     ofW64 (pnMagWord nf L E ax n) = pnMag nf L E ax (cvt64F n) (pnNl n) := by
   have hw : BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (ofW64 ax)) = ax := word64_ofW64 ax
   unfold pnMagWord pnMag pdScale pdW pdY pdFl pnTl pnTh pnC pdTl pdTh pdLn pdHn pdLog
@@ -34,7 +34,7 @@ theorem pnMagWord_eq (L : L64Words) (E : E64Words) (ax n : BitVec 64) :
 
 /-- **The core's word**: below `2^63` and within an ulp of `|x|^n`, or `+∞` past the largest finite
 value. -/
-theorem pnMagW_p0 {L : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+private theorem pnMagW_p0 {L : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hL : L64Inst L c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
     {E : E64Words} {c1 c2 c3 c4 : ℚ} (hE : E64Inst E c1 c2 c3 c4) {ax : BitVec 64} (n : BitVec 64)
     (hx : Fin64 (ofW64 ax)) (hpos : 0 < val (ofW64 ax)) :

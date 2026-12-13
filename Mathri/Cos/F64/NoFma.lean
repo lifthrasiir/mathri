@@ -27,7 +27,7 @@ def nfCosG (ker : BitVec 32 → Binary64 → Binary64 → Binary64) (x : Binary6
 set_option maxRecDepth 10000 in
 /-- **The model is a `cos` within `2^p` ulps** for every `sin` kernel within `2^p` ulps that takes
 a reduction within `2^-62` (`nfPH_spec` gives `2^-69`). -/
-theorem nfCosG_spec {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {p : ℤ} {ε : ℝ}
+private theorem nfCosG_spec {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {p : ℤ} {ε : ℝ}
     (hk : D1KerOK ker p ε) (hε : 1 / 2 ^ 62 ≤ ε) (hp : 0 ≤ p) : CosSpec64 (nfCosG ker) p := by
   have hp1 : (1 : ℝ) ≤ 2 ^ p := one_le_zpow₀ (by norm_num) hp
   have hax : ∀ x : Binary64, (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&&
@@ -104,7 +104,7 @@ def nfCosIR (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) :
       (.ite (.ult (v# 0) (.word (0x3e50000000000000#64))) (.f64 wONE) (nfPHIR kerIR))
       (.flag .invalid (v# 2) (.ofBits64 (.word (0x7ff8000000000000#64))))))
 
-theorem nfCosIR_run {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
+private theorem nfCosIR_run {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
     {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hk : D1KerIR kerIR (fun i => ker (i + 64#32)))
     (x : Binary64) : (nfCosIR kerIR).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x .nil) =
       nfCosG ker x := by

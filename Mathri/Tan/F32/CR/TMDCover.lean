@@ -14,12 +14,12 @@ namespace Mathri.F32
 open Mathri.LaneGeo
 
 /-- The bits of a sum of distinct powers of two. -/
-theorem testBit_sum_two_pow (S : Finset ℕ) (n : ℕ) :
+private theorem testBit_sum_two_pow (S : Finset ℕ) (n : ℕ) :
     (∑ i ∈ S, 2 ^ i).testBit n = true ↔ n ∈ S := by
   rw [← Nat.mem_bitIndices, ← List.mem_toFinset]
   simp
 
-theorem onesW_eq {w n : ℕ} (h : 1 ≤ w ∨ n ≤ 1) :
+private theorem onesW_eq {w n : ℕ} (h : 1 ≤ w ∨ n ≤ 1) :
     onesW w n = ∑ i ∈ Finset.range n, 2 ^ (w * i) := by
   unfold onesW
   split_ifs with hn
@@ -34,7 +34,7 @@ theorem onesW_eq {w n : ℕ} (h : 1 ≤ w ∨ n ≤ 1) :
 
 /-- `a·w1 + b·w2` is one-to-one over `a < A`, `b < B` for coprime `w1`, `w2` with `A ≤ w2` or
 `B ≤ w1`. -/
-theorem lin_inj {w1 w2 A B : ℕ} (hg : Nat.gcd w1 w2 = 1) (hAB : A ≤ w2 ∨ B ≤ w1)
+private theorem lin_inj {w1 w2 A B : ℕ} (hg : Nat.gcd w1 w2 = 1) (hAB : A ≤ w2 ∨ B ≤ w1)
     {a b a' b' : ℕ} (ha : a < A) (hb : b < B) (ha' : a' < A) (hb' : b' < B)
     (h : a * w1 + b * w2 = a' * w1 + b' * w2) : a = a' ∧ b = b' := by
   have hc : IsCoprime (w1 : ℤ) (w2 : ℤ) := Nat.isCoprime_iff_coprime.2 hg
@@ -58,7 +58,7 @@ theorem lin_inj {w1 w2 A B : ℕ} (hg : Nat.gcd w1 w2 = 1) (hAB : A ≤ w2 ∨ B
     omega
 
 /-- **The bits of `tfZ`** are the offsets `a·|m1| + b·|m2|` of a tile, from its lowest. -/
-theorem tfZ_bit {s : TfShape} (hA : 1 ≤ s.A) (hz : tfZOK s = true) {n : ℕ}
+private theorem tfZ_bit {s : TfShape} (hA : 1 ≤ s.A) (hz : tfZOK s = true) {n : ℕ}
     (h : (tfZ s).testBit n = true) :
     ∃ a < s.A, ∃ b < 2 ^ s.LB, n = a * s.m1.natAbs + b * s.m2.natAbs := by
   unfold tfZOK at hz
@@ -93,7 +93,7 @@ theorem tfZ_bit {s : TfShape} (hA : 1 ≤ s.A) (hz : tfZOK s = true) {n : ℕ}
   exact ⟨a, hp.1, b, hp.2, rfl⟩
 
 /-- The bits of a placed bitmap. -/
-theorem tfPlace_bit {Z : ℕ} {pos : ℤ} {J : ℕ} (h : (tfPlace Z pos).testBit J = true) :
+private theorem tfPlace_bit {Z : ℕ} {pos : ℤ} {J : ℕ} (h : (tfPlace Z pos).testBit J = true) :
     ∃ n, Z.testBit n = true ∧ (J : ℤ) = pos + n := by
   unfold tfPlace at h
   split_ifs at h with hp
@@ -104,7 +104,7 @@ theorem tfPlace_bit {Z : ℕ} {pos : ℤ} {J : ℕ} (h : (tfPlace Z pos).testBit
     exact ⟨(-pos).toNat + J, h, by omega⟩
 
 /-- The bits of an or-fold. -/
-theorem foldl_or_bit {α : Type} (f : α → ℕ) :
+private theorem foldl_or_bit {α : Type} (f : α → ℕ) :
     ∀ (l : List α) (init J : ℕ), (l.foldl (fun acc x => acc ||| f x) init).testBit J = true →
       init.testBit J = true ∨ ∃ x ∈ l, (f x).testBit J = true
   | [], _, _, h => Or.inl h
@@ -117,7 +117,7 @@ theorem foldl_or_bit {α : Type} (f : α → ℕ) :
     · exact Or.inr ⟨y, List.mem_cons_of_mem _ hy, h⟩
 
 /-- The offset `tfZBase + a·|m1| + b·|m2|` is the offset of a lane of the tile. -/
-theorem tfOff_of {s : TfShape} {a b : ℕ} (ha : a < s.A) (hb : b < 2 ^ s.LB) :
+private theorem tfOff_of {s : TfShape} {a b : ℕ} (ha : a < s.A) (hb : b < 2 ^ s.LB) :
     ∃ j < s.m, tfOff s j = tfZBase s + a * s.m1.natAbs + b * s.m2.natAbs := by
   have side : ∀ (m : ℤ) (N x : ℕ), x < N → ∃ x' < N,
       (x' : ℤ) * m = min 0 (((N - 1 : ℕ) : ℤ) * m) + x * m.natAbs := by

@@ -39,7 +39,7 @@ def cosPHF (HI MID : List (BitVec 64)) (Ch Cl : Binary32) (K : Binary32 → Bina
 /-- The integer program reduces `|x|` around the odd multiples of π/2:
 `|x| - (2k - 1)·π/2 = π·F·2^-63` up to `π·(2^32+2^24)·2^-95`, with `k` of the parity of the top bit
 of `G`. -/
-theorem cos_ph_reduce {lo hi : ℚ} (hlo : (lo : ℝ) < Real.pi) (hhi : Real.pi < hi) {bmin : ℕ}
+private theorem cos_ph_reduce {lo hi : ℚ} (hlo : (lo : ℝ) < Real.pi) (hhi : Real.pi < hi) {bmin : ℕ}
     (hb1 : 1 ≤ bmin) (hrows : ∀ b, bmin ≤ b → b ≤ 254 → phRowOK lo hi b = true)
     (x : Binary32) (hx : Fin32 x) (hbx : bmin ≤ ExecFloat.Binary.toNatBits x / 2 ^ 23 % 256) :
     ∃ k : ℤ, k % 2 = (((phGc (phHI lo bmin) (phMID lo bmin)

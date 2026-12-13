@@ -26,7 +26,7 @@ set_option exponentiation.threshold 2000
 /-! ## The tables -/
 
 /-- The obligations of the `i`-th entry. -/
-abbrev l64EntryOK (i : ℕ) (r lh ll : ℚ) : Bool := l2EntryOKG 42 (1 / 2 ^ 43) (1 / 2 ^ 94) 41 i r lh ll
+private abbrev l64EntryOK (i : ℕ) (r lh ll : ℚ) : Bool := l2EntryOKG 42 (1 / 2 ^ 43) (1 / 2 ^ 94) 41 i r lh ll
 
 /-- The three tables. -/
 abbrev l64TabOK (R Lh Ll : List (BitVec 64)) : Bool := l2TabOKG 42 (1 / 2 ^ 43) (1 / 2 ^ 94) 41 R Lh Ll
@@ -41,10 +41,10 @@ def l64PolyD : ℕ → List ℚ → ℚ
 /-- The obligation on the coefficients of the fast path. -/
 def l64PolyOK (cs : List ℚ) : Bool := decide (l64PolyD 0 cs ≤ 1 / 2 ^ 70)
 
-theorem l2D_nonneg (c : ℚ) (j : ℕ) (s : ℚ) : 0 ≤ l2D c j s :=
+private theorem l2D_nonneg (c : ℚ) (j : ℕ) (s : ℚ) : 0 ≤ l2D c j s :=
   (abs_nonneg _).trans (le_max_left _ _)
 
-theorem l64PolyD_nonneg : ∀ (n : ℕ) (cs : List ℚ), 0 ≤ l64PolyD n cs
+private theorem l64PolyD_nonneg : ∀ (n : ℕ) (cs : List ℚ), 0 ≤ l64PolyD n cs
   | _, [] => le_rfl
   | n, c :: cs => by
       unfold l64PolyD

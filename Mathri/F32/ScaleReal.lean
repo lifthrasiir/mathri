@@ -249,7 +249,7 @@ theorem good_of_lane {P E lo hi mg : ℕ} (hok : LaneOK false P E lo hi mg) (hP 
 /-! ## Enclosures of the scalars and lanes -/
 
 /-- The block scalars enclose `2^P·T·R^b / 2^(E_b - 150)`. -/
-theorem chainS_enc {P rLo rHi : ℕ} {R : ℝ} (hR : 0 ≤ R) (hrl : (rLo : ℝ) ≤ 2 ^ P * R)
+private theorem chainS_enc {P rLo rHi : ℕ} {R : ℝ} (hR : 0 ≤ R) (hrl : (rLo : ℝ) ≤ 2 ^ P * R)
     (hrh : 2 ^ P * R ≤ (rHi : ℝ)) :
     ∀ (b : ℕ) (st : ℕ × ℕ × ℕ) (T : ℝ), 0 ≤ T →
       (st.1 : ℝ) ≤ 2 ^ P * (T / 2 ^ ((st.2.2 : ℤ) - 150)) →
@@ -350,7 +350,7 @@ theorem checkS_facts {C : SCfg} {cLo cHi : List ℕ} {aLo aHi E0 rLo rHi : ℕ}
 
 /-- **A lane of a passing check decides its input** `V = A·ρ^((b0+i)·2^L + j)·2^(E0-150)`, for
 any margin `b ≤ K/2^M·V` with `b ≤ V/2^30`. -/
-theorem scaled_good {C : SCfg} {cLo cHi : List ℕ} {aLo aHi E0 rLo rHi : ℕ}
+private theorem scaled_good {C : SCfg} {cLo cHi : List ℕ} {aLo aHi E0 rLo rHi : ℕ}
     {exc : List (ℕ × ℕ)} {b0 nb : ℕ} (hchk : checkS C cLo cHi aLo aHi E0 rLo rHi exc b0 nb = true)
     (hpt : C.pt = false) {A ρ : ℝ} (hc : ConstEnc C.P cLo cHi aLo aHi rLo rHi A ρ) {i j : ℕ}
     (hi : i < nb) (hj : j < 2 ^ cLo.length) (hexc : j ∉ excAt exc (b0 + i)) {V b : ℝ}
@@ -373,7 +373,7 @@ theorem scaled_good {C : SCfg} {cLo cHi : List ℕ} {aLo aHi E0 rLo rHi : ℕ}
     _ ≤ _ := le_cl _ _ _
 
 /-- **A hard case**, from its lane checked with no margin: `RN(V) = N·2^ulp`. -/
-theorem scaled_round {P L : ℕ} {cLo cHi : List ℕ} {aLo aHi E0 rLo rHi J dd N E : ℕ}
+private theorem scaled_round {P L : ℕ} {cLo cHi : List ℕ} {aLo aHi E0 rLo rHi J dd N E : ℕ}
     (hh : hardS P L cLo cHi aLo aHi E0 rLo rHi J dd N E = true) (hP : 26 ≤ P)
     (hL : L = cLo.length) (hlen : cLo.length = cHi.length) {A ρ : ℝ}
     (hc : ConstEnc P cLo cHi aLo aHi rLo rHi A ρ) {V : ℝ}

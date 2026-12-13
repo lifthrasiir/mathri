@@ -23,16 +23,16 @@ def up : Binary64 := ExecFloat.Binary.ofNatBits 0x6570000000000000
 /-- `2^-600`. -/
 def dn : Binary64 := ExecFloat.Binary.ofNatBits 0x1A70000000000000
 
-theorem up_val : Fin64 up ∧ val up = 2 ^ (600 : ℤ) := by
+private theorem up_val : Fin64 up ∧ val up = 2 ^ (600 : ℤ) := by
   obtain ⟨f, v⟩ := of_decodes (w := 0x6570000000000000) (q := 2 ^ 600) (by decide +kernel)
   exact ⟨f, by rw [up, v]; push_cast; rw [zpow_ofNat]⟩
 
 set_option exponentiation.threshold 1000 in
-theorem dn_val : Fin64 dn ∧ val dn = 2 ^ (-600 : ℤ) := by
+private theorem dn_val : Fin64 dn ∧ val dn = 2 ^ (-600 : ℤ) := by
   obtain ⟨f, v⟩ := of_decodes (w := 0x1A70000000000000) (q := 1 / 2 ^ 600) (by decide +kernel)
   exact ⟨f, by rw [dn, v, zpow_neg, zpow_ofNat]; push_cast; ring⟩
 
-theorem zmul (a b : ℤ) : (2 : ℝ) ^ a * 2 ^ b = 2 ^ (a + b) := (zpow_add₀ (by norm_num) a b).symm
+private theorem zmul (a b : ℤ) : (2 : ℝ) ^ a * 2 ^ b = 2 ^ (a + b) := (zpow_add₀ (by norm_num) a b).symm
 
 theorem zle {a b : ℤ} (h : a ≤ b) : (2 : ℝ) ^ a ≤ 2 ^ b := zpow_le_zpow_right₀ (by norm_num) h
 
@@ -41,7 +41,7 @@ theorem sqrt_scale (a b : ℝ) (k : ℤ) :
   rw [show (a * 2 ^ k) ^ 2 + (b * 2 ^ k) ^ 2 = (a ^ 2 + b ^ 2) * ((2 : ℝ) ^ k) ^ 2 by ring,
     Real.sqrt_mul (by positivity), Real.sqrt_sq (two_zpow_pos k).le]
 
-theorem posMax_le : (Model.posMaxFinite fmt).toReal ≤ 2 ^ (1024 : ℤ) := by
+private theorem posMax_le : (Model.posMaxFinite fmt).toReal ≤ 2 ^ (1024 : ℤ) := by
   rw [posMax_eq, show (2 : ℝ) ^ (1024 : ℤ) = 2 ^ (53 : ℤ) * 2 ^ (971 : ℤ) by rw [zmul]; norm_num]
   exact mul_le_mul_of_nonneg_right (by norm_num) (two_zpow_pos _).le
 

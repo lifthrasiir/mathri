@@ -31,7 +31,7 @@ def PcAcNF (acF : BitVec 64 → Binary64 → Bool) : Prop :=
 
 set_option maxRecDepth 100000 in
 /-- **The core does not fail** on `|y| < 2^64` where the accurate path does not. -/
-theorem pcCore_nf {L : Mathri.Log2.L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+private theorem pcCore_nf {L : Mathri.Log2.L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hL : Mathri.Log2.L64Inst L c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) (E : E64Words)
     {acF : BitVec 64 → Binary64 → Bool} (hAc : PcAcNF acF) {ax : BitVec 64} {y : Binary64}
     (hx : Fin64 (ofW64 ax)) (hpos : 0 < val (ofW64 ax)) (fy : Fin64 y)
@@ -118,7 +118,7 @@ theorem pxIR_nf (pool : ℕ → Binary32) (ax : BitVec 64) (y : Binary64) (hx : 
 
 set_option maxRecDepth 100000 in
 /-- **The shell does not fail** where the core does not on finite `x > 0` and finite `y`. -/
-theorem powGF_nf {magF : BitVec 64 → Binary64 → Bool}
+private theorem powGF_nf {magF : BitVec 64 → Binary64 → Bool}
     (h : ∀ ax y, Fin64 (ofW64 ax) → 0 < val (ofW64 ax) → Fin64 y → magF ax y = false)
     (x y : Binary64) : powGF magF x y = false := by
   have key : ¬ ExecFloat.Binary.toNatBits y % 9223372036854775808 < 1 →

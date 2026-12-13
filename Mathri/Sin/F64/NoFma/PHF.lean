@@ -32,7 +32,7 @@ def qQ1 : ℚ := 6588397 / 2 ^ 28
 def qQ2 : ℚ := 5704460005709977 / 2 ^ 82
 
 set_option maxRecDepth 10000 in
-theorem nfQ_consts :
+private theorem nfQ_consts :
     (Fin64 (ExecFloat.Binary.ofNatBits wQ1 : Binary64) ∧
       val (ExecFloat.Binary.ofNatBits wQ1 : Binary64) = qQ1) ∧
     (Fin64 (ExecFloat.Binary.ofNatBits wQ2 : Binary64) ∧
@@ -40,7 +40,7 @@ theorem nfQ_consts :
   ⟨of_decodes (by decide +kernel), of_decodes (by decide +kernel)⟩
 
 /-- `Q1 + Q2` against `π/128`. -/
-theorem nf_Q12 : |(qQ1 : ℝ) + qQ2 - Real.pi / 128| ≤ 1 / 2 ^ 84 := by
+private theorem nf_Q12 : |(qQ1 : ℝ) + qQ2 - Real.pi / 128| ≤ 1 / 2 ^ 84 := by
   have h := d1_P12
   have hq : |((qQ1 + qQ2 - (884279719003555 / 2 ^ 55 + qP2) : ℚ) : ℝ)| ≤ 1 / 2 ^ 84 - 1 / 2 ^ 113 := by
     unfold qQ1 qQ2 qP2; push_cast; norm_num [abs_le]
@@ -50,7 +50,7 @@ theorem nf_Q12 : |(qQ1 : ℝ) + qQ2 - Real.pi / 128| ≤ 1 / 2 ^ 84 := by
 /-- **Fast2Sum without its ordering condition**, on real numbers: `s = RN(a + b)`,
 `d = RN(a - s)`, `t = RN(d + b)` give `s + t = a + b` up to `u·(|b| + |e1|) + u·(|e1| + |e2|)`
 and two `η`s, `e1`, `e2` the errors of `s` and `d`. -/
-theorem nfF2S_real {a b s d t : ℝ}
+private theorem nfF2S_real {a b s d t : ℝ}
     (hs : |s - (a + b)| ≤ 1 / 9007199254740992 * |a + b| + 1 / 2 ^ 200)
     (hd : |d - (a - s)| ≤ 1 / 9007199254740992 * |a - s| + 1 / 2 ^ 200)
     (ht : |t - (d + b)| ≤ 1 / 9007199254740992 * |d + b| + 1 / 2 ^ 200) :
@@ -77,7 +77,7 @@ theorem nfF2S_real {a b s d t : ℝ}
 set_option maxHeartbeats 1000000 in
 /-- The error of the steps after `lo`, on real numbers: `S = v2 + v1`, `Q1`, `Q2` the constants,
 `P = π/128`; each hypothesis is one rounding or one exact step. -/
-theorem nfPHF_real {S v0 sv lo svh b1 b2 b rh d t p2 rl Q2 P : ℝ}
+private theorem nfPHF_real {S v0 sv lo svh b1 b2 b rh d t p2 rl Q2 P : ℝ}
     (hS : |S| ≤ 1 / 2) (hv0 : |v0| ≤ 1 / 2 ^ 105)
     (hsv : |sv - S| ≤ 1 / 9007199254740992 * |S| + 1 / 2 ^ 200)
     (hlo : |lo - (S - sv + v0)| ≤ 1 / 9007199254740992 * |S - sv + v0| + 1 / 2 ^ 200)

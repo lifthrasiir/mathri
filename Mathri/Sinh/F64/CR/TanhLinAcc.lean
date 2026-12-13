@@ -63,7 +63,7 @@ structure ThExpOK (I : ℕ) (E : A64Data) (D : ArcAccData) (w : ℕ) : Prop wher
   v1 : 2 ^ 134 ≤ thCRDiv D (thExpXY E (ae64Red I w)).1 (thExpXY E (ae64Red I w)).2
   v2 : thCRDiv D (thExpXY E (ae64Red I w)).1 (thExpXY E (ae64Red I w)).2 < 2 ^ 192
 
-theorem gThSerW_spec (ρ₀ : Env Γ₀) {D : ArcAccData} (hD : ArcLinOK D = true) {xb w : ℕ}
+private theorem gThSerW_spec (ρ₀ : Env Γ₀) {D : ArcAccData} (hD : ArcLinOK D = true) {xb w : ℕ}
     (hw : w < 2 ^ 64) (hok : ThSerOK D w) :
     Spec ρ₀ (gThSerW D xb) (fun vs => Has vs xb (ow w))
       (fun o vs => Has vs o (ow (arcOut (thCRDiv D (thSerXY w).1 (thSerXY w).2) false))) := by
@@ -75,7 +75,7 @@ theorem gThSerW_spec (ρ₀ : Env Γ₀) {D : ArcAccData} (hD : ArcLinOK D = tru
   exact Spec.last (gThDiv_spec ρ₀ hD hok.x1 hok.x2 hok.yx hok.v1)
     (fun vs hv => ⟨hc.mono (by ext_tac), hX.mono hv, hY.mono hv⟩) fun _ _ _ h => h
 
-theorem gThExpW_spec (ρ₀ : Env Γ₀) {I : ℕ} {E : A64Data} (hI : AE64Inst I) (hE : A64LinOK E = true)
+private theorem gThExpW_spec (ρ₀ : Env Γ₀) {I : ℕ} {E : A64Data} (hI : AE64Inst I) (hE : A64LinOK E = true)
     {D : ArcAccData} (hD : ArcLinOK D = true) {xb w : ℕ} (hw : w < 2 ^ 64) (hok : ThExpOK I E D w) :
     Spec ρ₀ (gThExpW I E D xb) (fun vs => Has vs xb (ow w))
       (fun o vs => Has vs o (ow (arcOut (thCRDiv D (thExpXY E (ae64Red I w)).1
@@ -108,7 +108,7 @@ def thAccIRG (ser ex : Exp [.u64] .f64) : Exp [.u64] .f64 :=
     (.ite (.ult (.var .zero) (.word 0x8000000000000000#64)) ser ex)
     (.ofBits64 (.word (BitVec.ofNat 64 wThHardR)))
 
-theorem thAccIRG_eval (ser ex : Exp [.u64] .f64) (w : BitVec 64) :
+private theorem thAccIRG_eval (ser ex : Exp [.u64] .f64) (w : BitVec 64) :
     (thAccIRG ser ex).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons w .nil) =
       if decide (0 < (w ^^^ BitVec.ofNat 64 wThHard).toNat) then
         (if decide (w.toNat < (0x8000000000000000#64).toNat) then
@@ -134,7 +134,7 @@ theorem thAccCall_ir (I : ℕ) (E : A64Data) (D : ArcAccData) : AccIR (thAccCall
   unfold thAccF thAccCall
   exact (call_top _ _ _ _ _ _).trans (call_top _ _ _ _ _ _).symm
 
-theorem thAccF_eq (I : ℕ) (E : A64Data) (D : ArcAccData) (w : BitVec 64) :
+private theorem thAccF_eq (I : ℕ) (E : A64Data) (D : ArcAccData) (w : BitVec 64) :
     thAccF I E D w = (thAccIR I E D).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons w .nil) := by
   unfold thAccF thAccCall
   exact call_top _ _ _ _ _ _
@@ -145,7 +145,7 @@ theorem thAccF_hard (I : ℕ) (E : A64Data) (D : ArcAccData) :
   rw [thAccF_eq, thAccIR, thAccIRG_eval, BitVec.xor_self]
   rfl
 
-theorem thCR_xor_pos {w : BitVec 64} (hh : w.toNat ≠ wThHard) :
+private theorem thCR_xor_pos {w : BitVec 64} (hh : w.toNat ≠ wThHard) :
     decide (0 < (w ^^^ BitVec.ofNat 64 wThHard).toNat) = true := by
   rw [decide_eq_true_eq, Nat.pos_iff_ne_zero]; intro h
   have h0 : w ^^^ BitVec.ofNat 64 wThHard = 0 := BitVec.eq_of_toNat_eq (by rw [h]; rfl)

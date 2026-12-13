@@ -32,7 +32,7 @@ def gShr (one a : ℕ) : ℕ → ℕ → ℕ → Gen ℕ
       gShr one a z (i + 1) n
 
 /-- One stage: the bit `i` of `A` adds `2^i` to the shift. -/
-theorem shr_stage (V A i : ℕ) :
+private theorem shr_stage (V A i : ℕ) :
     (if 0 < A / 2 ^ i % 2 then V / 2 ^ (A % 2 ^ i) / 2 ^ 2 ^ i else V / 2 ^ (A % 2 ^ i)) =
       V / 2 ^ (A % 2 ^ (i + 1)) := by
   rw [Nat.pow_succ, Nat.mod_mul]

@@ -17,7 +17,7 @@ namespace Mathri.F32
 
 open Mathri.LaneGeo FloatLib.Numerics.Packed
 
-theorem SEncList_append {P : ℕ} : ∀ (l₁ l₂ : List SQ) (d : ℝ),
+private theorem SEncList_append {P : ℕ} : ∀ (l₁ l₂ : List SQ) (d : ℝ),
     SEncList P l₁ d → SEncList P l₂ (2 ^ l₁.length * d) → SEncList P (l₁ ++ l₂) d
   | [], _, d, _, h₂ => by simpa using h₂
   | c :: l₁, l₂, d, h₁, h₂ => by
@@ -122,17 +122,17 @@ theorem absEnc_spec {lo hi : ℤ} {X : ℝ} (h1 : (lo : ℝ) ≤ X) (h2 : X ≤ 
         rw [this]; linarith
     · exact absurd h (by simp)
 
-theorem le_cdiv_mul (a : ℕ) {c : ℕ} (hc : 0 < c) : a ≤ (a + c - 1) / c * c := by
+private theorem le_cdiv_mul (a : ℕ) {c : ℕ} (hc : 0 < c) : a ≤ (a + c - 1) / c * c := by
   have h1 := Nat.div_add_mod (a + c - 1) c
   have h2 := Nat.mod_lt (a + c - 1) hc
   rw [mul_comm]
   generalize c * ((a + c - 1) / c) = q at h1 ⊢
   omega
 
-theorem pos_of_pow_mul {P : ℕ} {X : ℝ} (h : 0 < 2 ^ P * X) : 0 < X :=
+private theorem pos_of_pow_mul {P : ℕ} {X : ℝ} (h : 0 < 2 ^ P * X) : 0 < X :=
   pos_of_mul_pos_right h (by positivity)
 
-theorem neg_of_pow_mul {P : ℕ} {X : ℝ} (h : 2 ^ P * X < 0) : X < 0 := by
+private theorem neg_of_pow_mul {P : ℕ} {X : ℝ} (h : 2 ^ P * X < 0) : X < 0 := by
   by_contra hc
   exact absurd h (not_lt.2 (mul_nonneg (by positivity) (not_lt.1 hc)))
 
@@ -249,10 +249,10 @@ theorem tfStart_spec {q : SQ} {y : ℝ} (hq : SEnc tfP1 q y) {Eo : ℕ} {tt : �
 
 /-! ## The series at a point -/
 
-theorem tfQs_eq : ∀ n ≤ 17, tfQs.getD n [] = Mathri.Real.tanQ n := by decide
+private theorem tfQs_eq : ∀ n ≤ 17, tfQs.getD n [] = Mathri.Real.tanQ n := by decide
 
 /-- `tfView` is `tnview` of `tan`, for at most 16 powers. -/
-theorem tfView_eq {S G Dn ul uh tLo tHi : ℕ} (hD : Dn ≤ 16) :
+private theorem tfView_eq {S G Dn ul uh tLo tHi : ℕ} (hD : Dn ≤ 16) :
     tfView S G Dn ul uh tLo tHi = tnview S G Dn ul uh tLo tHi false := by
   unfold tfView tnview
   simp only [Bool.false_eq_true, ↓reduceIte]
@@ -269,7 +269,7 @@ theorem tfAtV_eq {C : TCfg} {G : TnCfg} (hl : G.lin = false) (hD : G.Dn ≤ 16) 
   rw [tfView_eq hD, hl]
 
 /-- **`tfTanAt`** encloses `2^(P+64)·tan(u/2^GX)`, `u ≤ 2^GX`. -/
-theorem tfTanAt_spec {u : ℕ} (hu : u ≤ 2 ^ tfGX) :
+private theorem tfTanAt_spec {u : ℕ} (hu : u ≤ 2 ^ tfGX) :
     ((tfTanAt u).1 : ℝ) ≤ 2 ^ (tfP + 64) * tan (u / 2 ^ tfGX) ∧
       2 ^ (tfP + 64) * tan (u / 2 ^ tfGX) ≤ (tfTanAt u).2 := by
   set C := tfC 0 86 14

@@ -85,7 +85,7 @@ def kerIR (nf : Bool) : Exp KCtx .f64 :=
               (hkCall nf (v# 2) (v# 1))))
           (v# 2)))))))))
 
-theorem denIR_eval (wM wm : BitVec 64) :
+private theorem denIR_eval (wM wm : BitVec 64) :
     denIR.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons wm (.cons wM .nil)) = denK wM wm := by
   simp only [denIR, denK, roundW, Exp.evalP, Env.get, decide_eq_true_eq]
   rfl
@@ -97,7 +97,7 @@ theorem denCall_eval {Γ : List Ty} (wM wm : Exp Γ .u64) (ρ : Env Γ) :
   simp only [denCall, Exp.evalP, Env.pushT]
   exact denIR_eval _ _
 
-theorem kerIR_eval (nf : Bool) (x y : Binary64) :
+private theorem kerIR_eval (nf : Bool) (x y : Binary64) :
     (kerIR nf).evalP (fun w => ExecFloat.Binary.ofNatBits w)
       (.cons (wAbs y) (.cons (wAbs x) (.cons y (.cons x .nil)))) = crK nf x y := by
   simp only [kerIR, crK, crCore, up, dn, Exp.evalP, Env.get, decide_eq_true_eq, hkCall_eval,
@@ -109,7 +109,7 @@ theorem kerIR_eval (nf : Bool) (x y : Binary64) :
 /-- The program, under the name `name`. -/
 def crFn (nf : Bool) (name : String) : Fn2D := ⟨name, hShellIR (kerIR nf)⟩
 
-theorem crFn_run (nf : Bool) (name : String) : (crFn nf name).run = hypotCR nf := by
+private theorem crFn_run (nf : Bool) (name : String) : (crFn nf name).run = hypotCR nf := by
   funext x y
   rw [Fn2D.run, show (crFn nf name).body = hShellIR (kerIR nf) from rfl]
   exact hShellIR_run (kerIR_eval nf) x y

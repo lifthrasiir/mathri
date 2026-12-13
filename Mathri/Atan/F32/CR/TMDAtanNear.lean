@@ -19,10 +19,10 @@ namespace Mathri.Atan.F32.CR
 
 open Mathri.F32 Mathri.LaneGeo FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
-theorem ratCast_eq {a b : ℚ} (h : a = b) : (a : ℝ) = b := by rw [h]
+private theorem ratCast_eq {a b : ℚ} (h : a = b) : (a : ℝ) = b := by rw [h]
 
 /-- The start of block `b` of region `k`: `x = 2^(k-12) + b·2^L·2^(k-35)`. -/
-theorem xb_eq {R : RegionA} {k : ℕ} (h : AtanCert.AtanOK R k) (b : ℕ) :
+private theorem xb_eq {R : RegionA} {k : ℕ} (h : AtanCert.AtanOK R k) (b : ℕ) :
     xb R.G b = 2 ^ k / 2 ^ 12 + b * (2 ^ R.G.L * 2 ^ k / 2 ^ 35) := by
   have h0 := ratCast_eq h.x0
   have h1 := ratCast_eq h.h
@@ -32,7 +32,7 @@ theorem xb_eq {R : RegionA} {k : ℕ} (h : AtanCert.AtanOK R k) (b : ℕ) :
   rw [add_div, mul_div_assoc, h0, h1]
 
 /-- The lane `J` of region `k`: `x = Cn0/A + J·Un/(A·2^L) = (2^23 + J)·2^(k-35)`. -/
-theorem lane_eq {R : RegionA} {k : ℕ} (h : AtanCert.AtanOK R k) (J : ℕ) :
+private theorem lane_eq {R : RegionA} {k : ℕ} (h : AtanCert.AtanOK R k) (J : ℕ) :
     (R.G.Cn0 : ℝ) / R.G.A + J * (R.G.Un / (R.G.A * 2 ^ R.G.L)) =
       ((2 ^ 23 + J : ℕ) : ℝ) * 2 ^ k / 2 ^ 35 := by
   have h0 := ratCast_eq h.x0
@@ -43,7 +43,7 @@ theorem lane_eq {R : RegionA} {k : ℕ} (h : AtanCert.AtanOK R k) (J : ℕ) :
   ring
 
 /-- `base` encloses `2^108·arctan 2^-12`, by the series `h - h³/3 + h⁵/5` within `h⁷/(1 - h²)`. -/
-theorem base_enc : TEnc (AtanCert.atan 0).C (AtanCert.atan 0).G 0 AtanCert.base := by
+private theorem base_enc : TEnc (AtanCert.atan 0).C (AtanCert.atan 0).G 0 AtanCert.base := by
   obtain ⟨hok, -⟩ := AtanCert.atan_spec 0 (by norm_num)
   have hx := xb_eq hok 0
   have hsh : 150 - (AtanCert.atan 0).C.E = 12 := by rw [hok.E]; norm_num
@@ -57,7 +57,7 @@ theorem base_enc : TEnc (AtanCert.atan 0).C (AtanCert.atan 0).G 0 AtanCert.base 
   constructor <;> norm_num <;> linarith only [s1, s2]
 
 /-- **The start of every region**, carried from `base` through the ends of the regions below. -/
-theorem atan_enc0 : ∀ k ≤ 37, TEnc (AtanCert.atan k).C (AtanCert.atan k).G 0
+private theorem atan_enc0 : ∀ k ≤ 37, TEnc (AtanCert.atan k).C (AtanCert.atan k).G 0
     ((AtanCert.atan k).parts.getD 0 (0, 0, (0, 0))).2.2
   | 0, _ => by rw [AtanCert.atan_start]; exact base_enc
   | k + 1, hk => by

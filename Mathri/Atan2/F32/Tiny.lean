@@ -35,7 +35,7 @@ theorem grid_pos {v : ℝ} (h : F32.OnGrid v) (hv : 0 < v) :
   have := (abs_lt.1 hm).2; exact this
 
 /-- `2^m·N` with an integer `N ≠ 0` is at least `2^m` in magnitude. -/
-theorem int_mul_pow_ge {N : ℤ} (hN : N ≠ 0) (m : ℤ) : (2 : ℝ) ^ m ≤ |(N : ℝ) * 2 ^ m| := by
+private theorem int_mul_pow_ge {N : ℤ} (hN : N ≠ 0) (m : ℤ) : (2 : ℝ) ^ m ≤ |(N : ℝ) * 2 ^ m| := by
   rw [abs_mul, abs_of_pos (F32.two_zpow_pos m)]
   have : (1 : ℝ) ≤ |(N : ℝ)| := by
     rw [← Int.cast_abs]; exact_mod_cast Int.one_le_abs hN
@@ -94,7 +94,7 @@ theorem mid_far {a b : ℝ} (ha : F32.OnGrid a) (hb : F32.OnGrid b) (ha0 : 0 < a
 
 /-- **Rounding is constant just below `Q`**, when every binary32 midpoint other than `Q` is far
 from it. -/
-theorem rn32_const_below {Q : ℝ} (hQ : 0 < Q)
+private theorem rn32_const_below {Q : ℝ} (hQ : 0 < Q)
     (hfar : ∀ k c : ℤ, Q ≠ (2 * k + 1) * 2 ^ (c - 1) →
       min (Q / 2 ^ 24) (2 ^ (c - 1) / 2 ^ 24) ≤ |Q - (2 * k + 1) * 2 ^ (c - 1)|)
     {z1 z2 : ℝ} (h1 : Q * (1 - 1 / 2 ^ 50) ≤ z1) (h1' : z1 < Q) (h2 : Q * (1 - 1 / 2 ^ 50) ≤ z2)

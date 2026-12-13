@@ -19,7 +19,7 @@ namespace Mathri.Asinh
 open Mathri.F64 FloatLib.Floats Formats.BinaryInterchange
 
 /-- `0 ≤ artanh v - v ≤ (3/4)·v/2^54` for `0 ≤ v ≤ 2^-27`. -/
-theorem atCR_tiny_pos {v : ℝ} (hv0 : 0 ≤ v) (hv1 : v ≤ 1 / 2 ^ 27) :
+private theorem atCR_tiny_pos {v : ℝ} (hv0 : 0 ≤ v) (hv1 : v ≤ 1 / 2 ^ 27) :
     0 ≤ Real.artanh v - v ∧ |Real.artanh v - v| ≤ 3 / 4 * (v / 2 ^ 54) := by
   have hv : |v| < 1 := by rw [abs_of_nonneg hv0]; linarith only [hv1]
   have k1 := Real.abs_log_sub_add_sum_range_le hv 3
@@ -63,7 +63,7 @@ theorem atCR_tiny_pos {v : ℝ} (hv0 : 0 ≤ v) (hv1 : v ≤ 1 / 2 ^ 27) :
   linarith only [l2, this]
 
 /-- `|artanh x - x| ≤ (3/4)·|x|/2^54` for `|x| ≤ 2^-27`. -/
-theorem atCR_tiny_close {x : ℝ} (hx : |x| ≤ 1 / 2 ^ 27) :
+private theorem atCR_tiny_close {x : ℝ} (hx : |x| ≤ 1 / 2 ^ 27) :
     |Real.artanh x - x| ≤ 3 / 4 * (|x| / 2 ^ 54) := by
   rcases le_total 0 x with h0 | h0
   · rw [abs_of_nonneg h0] at hx ⊢; exact (atCR_tiny_pos h0 hx).2

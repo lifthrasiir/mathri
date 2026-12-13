@@ -34,7 +34,7 @@ def ppRestAccIR (accIR : Exp (.u64 :: RestCtx) .f64) : Exp RestCtx .f64 :=
   .let_ (v# 9)
     accIR
 
-theorem ppRestAccIR_ok {accIR : Exp (.u64 :: RestCtx) .f64} {acc : BitVec 64 → Binary64}
+private theorem ppRestAccIR_ok {accIR : Exp (.u64 :: RestCtx) .f64} {acc : BitVec 64 → Binary64}
     (hacc : ∀ (w : BitVec 64) (ρ : Env RestCtx),
       accIR.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons w ρ) = acc w) :
     RestIROK (ppRestAccIR accIR) (ppRestAcc acc) := by
@@ -54,7 +54,7 @@ def ppTanAccCRFn (name : String) : Fn1D := ⟨name, ppTanAccCRIR⟩
 def ppTanAccCRF : Binary64 → Binary64 :=
   ppFG .tan (ppMainG .tan (ppRestAcc accFT)) (ppTinyCR false)
 
-theorem ppTanAccCRFn_run (name : String) (x : Binary64) :
+private theorem ppTanAccCRFn_run (name : String) (x : Binary64) :
     (ppTanAccCRFn name).run x = ppTanAccCRF x :=
   ppIRG_run _ (ppRestAccIR_ok fun w ρ => accCallTP_top _ w ρ) (ppTinyCRIR_ok false) name x
 
@@ -84,7 +84,7 @@ def ppnRestCRIRK (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f
     (.ofBits64 (.xor (.bits64 (v# 0)) (ppSgnIR fn (v# 15))))
     (.let_ (v# 15) accIR)
 
-theorem ppnRestCRIRK_ok {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
+private theorem ppnRestCRIRK_ok {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
     {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hk : D1KerIR kerIR ker) (fn : PiFn)
     {accIR : Exp NAccCtx .f64} {acc : BitVec 64 → Binary64}
     (hacc : ∀ (w : BitVec 64) (ρ : Env (.f64 :: .f64 :: .f64 :: .u32 :: .f64 :: .f64 :: RestCtx)),
@@ -104,7 +104,7 @@ def nfcrKerIR (ws : List (BitVec 64)) (cos : Bool) {Γ : List Ty} :
   if cos then Mathri.Cos.kerCallAt "sin_nfcr_kernel" (nfCRKerIR ws) 64#32
   else kerCall "sin_nfcr_kernel" (nfCRKerIR ws)
 
-theorem nfcrKerIR_eval (ws : List (BitVec 64)) (cos : Bool) :
+private theorem nfcrKerIR_eval (ws : List (BitVec 64)) (cos : Bool) :
     D1KerIR (nfcrKerIR ws cos) (crKerG (nfCRKer ws) cos) := by
   cases cos
   · exact kerCall_eval _ (nfCRKerIR_eval ws)
@@ -142,7 +142,7 @@ theorem ppnCRFn_spec {ws : List (BitVec 64)} (hok : NfCRKerOK (nfCRKer ws)) (cos
 
 set_option maxHeartbeats 1000000 in
 /-- **The correctly rounded `tanpi` off the zeros and poles.** -/
-theorem ppTanAccCRF_acc {x : Binary64} (hx : Fin64 x) (hns : ¬ pifSpecial .tan (val x)) :
+private theorem ppTanAccCRF_acc {x : Binary64} (hx : Fin64 x) (hns : ¬ pifSpecial .tan (val x)) :
     Acc64 none (ppTanAccCRF x) (pifR .tan (val x)) := by
   have hfw := (fin_iff_word64 x).1 hx
   unfold ppTanAccCRF

@@ -18,7 +18,7 @@ set_option maxRecDepth 10000
 
 /-! ## The significand's range -/
 
-theorem pf_P_le23 {N s : ℕ} (hN2 : N < 2 ^ 129) (hs : 106 ≤ s) :
+private theorem pf_P_le23 {N s : ℕ} (hN2 : N < 2 ^ 129) (hs : 106 ≤ s) :
     (N + 2 ^ 24 + 2 ^ (s - 1)) / 2 ^ s ≤ 2 ^ 23 := by
   have hS : 2 ^ s = 2 * 2 ^ (s - 1) := by rw [← pow_succ']; congr 1; omega
   have hH : 2 ^ 105 ≤ 2 ^ (s - 1) := Nat.pow_le_pow_right (by norm_num) (by omega)
@@ -27,7 +27,7 @@ theorem pf_P_le23 {N s : ℕ} (hN2 : N < 2 ^ 129) (hs : 106 ≤ s) :
   omega
 
 /-- The significand lies between `N` rounded half up from both ends of the window. -/
-theorem pfP_between {N s : ℕ} (hN : 2 ^ 24 ≤ N) (hs : 105 ≤ s) :
+private theorem pfP_between {N s : ℕ} (hN : 2 ^ 24 ≤ N) (hs : 105 ≤ s) :
     (N - 2 ^ 24 + 2 ^ (s - 1)) / 2 ^ s ≤ pfP N s ∧ pfP N s ≤ (N + 2 ^ 24 + 2 ^ (s - 1)) / 2 ^ s := by
   unfold pfP
   rw [pfR_eq _ (by omega), pfR_eq _ (by omega)]
@@ -38,7 +38,7 @@ theorem pfP_between {N s : ℕ} (hN : 2 ^ 24 ≤ N) (hs : 105 ≤ s) :
     generalize (N - 2 ^ 24 + 2 ^ (s - 1)) / 2 ^ s = B at hP ⊢
     omega
 
-theorem pfP_bounds {N ie' : ℕ} (hN1 : 2 ^ 128 ≤ N) (hN2 : N < 2 ^ 129) :
+private theorem pfP_bounds {N ie' : ℕ} (hN1 : 2 ^ 128 ≤ N) (hN2 : N < 2 ^ 129) :
     pfP N (105 + pfA ie') ≤ 2 ^ 24 ∧ (1922 ≤ ie' → 2 ^ 23 ≤ pfP N (105 + pfA ie')) ∧
       (ie' < 1922 → pfP N (105 + pfA ie') ≤ 2 ^ 23) ∧
       (26 ≤ pfA ie' → pfP N (105 + pfA ie') = 0) := by
@@ -53,7 +53,7 @@ theorem pfP_bounds {N ie' : ℕ} (hN1 : 2 ^ 128 ≤ N) (hN2 : N < 2 ^ 129) :
     omega
 
 /-- At the top binade, from `2^129 - 2^104 - 2^23` up, the significand is `2^24`. -/
-theorem pfP_top {N : ℕ} (hN1 : 2 ^ 129 - 2 ^ 104 - 2 ^ 23 ≤ N) (hN2 : N < 2 ^ 129) :
+private theorem pfP_top {N : ℕ} (hN1 : 2 ^ 129 - 2 ^ 104 - 2 ^ 23 ≤ N) (hN2 : N < 2 ^ 129) :
     pfP N 105 = 2 ^ 24 := by
   obtain ⟨b1, b2⟩ := pfP_between (s := 105) (by omega : 2 ^ 24 ≤ N) (by omega)
   have h1 : (N + 2 ^ 24 + 2 ^ (105 - 1)) / 2 ^ 105 ≤ 2 ^ 24 := pf_P_le hN2 (by omega) _ (le_refl _)
@@ -72,7 +72,7 @@ theorem pfP_top {N : ℕ} (hN1 : 2 ^ 129 - 2 ^ 104 - 2 ^ 23 ≤ N) (hN2 : N < 2 
 /-! ## The word -/
 
 /-- The word `P + E·2^23` of `P·2^K`: normal with `2^23 ≤ P ≤ 2^24`, `E + 2 + ⌊P/2^24⌋ ≤ 255`... -/
-theorem pf_word_normal {P E : ℕ} (h1 : 2 ^ 23 ≤ P) (h2 : P ≤ 2 ^ 24) (hE : P + E * 2 ^ 23 < 0x7f800000) :
+private theorem pf_word_normal {P E : ℕ} (h1 : 2 ^ 23 ≤ P) (h2 : P ≤ 2 ^ 24) (hE : P + E * 2 ^ 23 < 0x7f800000) :
     Fin32 (ExecFloat.Binary.ofNatBits (P + E * 2 ^ 23) : Binary32) ∧
       val (ExecFloat.Binary.ofNatBits (P + E * 2 ^ 23) : Binary32) =
         P * (2 : ℝ) ^ ((E : ℤ) - 149) := by
@@ -96,7 +96,7 @@ theorem pf_word_normal {P E : ℕ} (h1 : 2 ^ 23 ≤ P) (h2 : P ≤ 2 ^ 24) (hE :
     push_cast; ring
 
 /-- The word `P ≤ 2^23` of `P·2^-149`. -/
-theorem pf_word_sub {P : ℕ} (h : P ≤ 2 ^ 23) :
+private theorem pf_word_sub {P : ℕ} (h : P ≤ 2 ^ 23) :
     Fin32 (ExecFloat.Binary.ofNatBits P : Binary32) ∧
       val (ExecFloat.Binary.ofNatBits P : Binary32) = P * (2 : ℝ) ^ (-149 : ℤ) := by
   rcases Nat.lt_or_ge P (2 ^ 23) with h' | h'

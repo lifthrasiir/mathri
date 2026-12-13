@@ -36,7 +36,7 @@ def gStep (mask one : ℕ) (R Q D : List ℕ) : Gen (List ℕ × List ℕ) := do
   let Q2 ← addRow mask (some (T.getD 6 0)) Q Q
   return (R2.take 6, Q2.take 5)
 
-theorem gStep_spec (ρ₀ : Env Γ₀) {mask one : ℕ} (R Q D : List ℕ) (hR : R.length = 6)
+private theorem gStep_spec (ρ₀ : Env Γ₀) {mask one : ℕ} (R Q D : List ℕ) (hR : R.length = 6)
     (hQ : Q.length = 5) (hD : D.length = 6) :
     Spec ρ₀ (gStep mask one R Q D)
       (fun vs => Has vs mask 0xffffffff ∧ Has vs one 1 ∧ Limbs vs R ∧ Limbs vs Q ∧ Limbs vs D ∧
@@ -103,11 +103,11 @@ theorem gStep_spec (ρ₀ : Env Γ₀) {mask one : ℕ} (R Q D : List ℕ) (hR :
 
 /-! ## Eight steps, as a C function -/
 
-theorem tStep_lt {D : ℕ} {p : ℕ × ℕ} (h : p.1 < 2 * D) :
+private theorem tStep_lt {D : ℕ} {p : ℕ × ℕ} (h : p.1 < 2 * D) :
     (tStep D p).1 < 2 * D ∧ (tStep D p).2 + 1 ≤ 2 * (p.2 + 1) := by
   unfold tStep; split_ifs <;> simp only <;> omega
 
-theorem tDiv_lt {D : ℕ} : ∀ (n : ℕ) (p : ℕ × ℕ), p.1 < 2 * D →
+private theorem tDiv_lt {D : ℕ} : ∀ (n : ℕ) (p : ℕ × ℕ), p.1 < 2 * D →
     (tDiv D n p).1 < 2 * D ∧ (tDiv D n p).2 + 1 ≤ 2 ^ n * (p.2 + 1)
   | 0, p, h => by simp [tDiv, h]
   | n + 1, p, h => by
@@ -126,7 +126,7 @@ def gSteps (mask one : ℕ) : ℕ → List ℕ → List ℕ → List ℕ → Gen
       let o ← gStep mask one R Q D
       gSteps mask one n o.1 o.2 D
 
-theorem gSteps_spec (ρ₀ : Env Γ₀) {mask one : ℕ} (D : List ℕ) (hD : D.length = 6) :
+private theorem gSteps_spec (ρ₀ : Env Γ₀) {mask one : ℕ} (D : List ℕ) (hD : D.length = 6) :
     ∀ (n : ℕ) (R Q : List ℕ), R.length = 6 → Q.length = 5 → n ≤ 159 →
     Spec ρ₀ (gSteps mask one n R Q D)
       (fun vs => Has vs mask 0xffffffff ∧ Has vs one 1 ∧ Limbs vs R ∧ Limbs vs Q ∧ Limbs vs D ∧
@@ -169,7 +169,7 @@ def gDiv8Body : Gen (List ℕ) := do
   let o ← gSteps mask one 8 (List.range' 0 6) (List.range' 6 5) (List.range' 11 6)
   return o.1 ++ o.2
 
-theorem gDiv8Body_spec :
+private theorem gDiv8Body_spec :
     Spec (Γ₀ := []) .nil gDiv8Body
       (fun vs => Limbs vs (List.range' 0 6) ∧ Limbs vs (List.range' 6 5) ∧
         Limbs vs (List.range' 11 6) ∧ lval vs (List.range' 0 6) < 2 * lval vs (List.range' 11 6) ∧
@@ -202,7 +202,7 @@ theorem gDiv8Body_spec :
 def gDiv8 (R Q D : List ℕ) : Gen (List ℕ) :=
   Gen.call "c64_tan_div8" .dontCare 17 gDiv8Body (R ++ Q ++ D)
 
-theorem gDiv8_spec (ρ₀ : Env Γ₀) (R Q D : List ℕ) (hR : R.length = 6) (hQ : Q.length = 5)
+private theorem gDiv8_spec (ρ₀ : Env Γ₀) (R Q D : List ℕ) (hR : R.length = 6) (hQ : Q.length = 5)
     (hD : D.length = 6) :
     Spec ρ₀ (gDiv8 R Q D)
       (fun vs => Limbs vs R ∧ Limbs vs Q ∧ Limbs vs D ∧ lval vs R < 2 * lval vs D ∧
@@ -252,7 +252,7 @@ def gDivLoop (D : List ℕ) : ℕ → List ℕ → List ℕ → Gen (List ℕ ×
       let r ← gDiv8 R Q D
       gDivLoop D k (r.take 6) (r.drop 6)
 
-theorem gDivLoop_spec (ρ₀ : Env Γ₀) (D : List ℕ) (hD : D.length = 6) :
+private theorem gDivLoop_spec (ρ₀ : Env Γ₀) (D : List ℕ) (hD : D.length = 6) :
     ∀ (k : ℕ) (R Q : List ℕ), R.length = 6 → Q.length = 5 → k ≤ 19 →
     Spec ρ₀ (gDivLoop D k R Q)
       (fun vs => Limbs vs R ∧ Limbs vs Q ∧ Limbs vs D ∧ lval vs R < 2 * lval vs D ∧
@@ -308,7 +308,7 @@ def gWin (Nl : List ℕ) : ℕ → ℕ → Gen (List ℕ)
       let r ← gWin Nl (k + 1) n
       return y :: r
 
-theorem gWin_spec (ρ₀ : Env Γ₀) (Nl : List ℕ) (N : ℕ) : ∀ (n k : ℕ), k + n ≤ 6 →
+private theorem gWin_spec (ρ₀ : Env Γ₀) (Nl : List ℕ) (N : ℕ) : ∀ (n k : ℕ), k + n ≤ 6 →
     Spec ρ₀ (gWin Nl k n) (fun vs => ∀ i < 8, Has vs (Nl.getD i 0) (BitVec.ofNat 64 (dg N i)))
       (fun r vs => r.length = n ∧
         ∀ j < n, Has vs (r.getD j 0) (BitVec.ofNat 64 (dg N (k + j + dgPick N 2 1 0))))
@@ -340,7 +340,7 @@ theorem gWin_spec (ρ₀ : Env Γ₀) (Nl : List ℕ) (N : ℕ) : ∀ (n k : ℕ
         rwa [show k + 1 + j = k + (j + 1) by ring] at this
 
 /-- Limbs holding the digits `s, s + 1, …` of `N` are worth `N / 2^(32s)`, cut. -/
-theorem lval_digits {vs : List (BitVec 64)} {N : ℕ} : ∀ (r : List ℕ) (s : ℕ),
+private theorem lval_digits {vs : List (BitVec 64)} {N : ℕ} : ∀ (r : List ℕ) (s : ℕ),
     (∀ j < r.length, Has vs (r.getD j 0) (BitVec.ofNat 64 (dg N (s + j)))) →
     Limbs vs r ∧ lval vs r = N / 2 ^ (32 * s) % 2 ^ (32 * r.length)
   | [], s, _ => ⟨fun _ h => absurd h (List.not_mem_nil), by simp [lval, Nat.mod_one]⟩
@@ -375,10 +375,10 @@ def gNorm (mask zr : ℕ) (Nl : List ℕ) : Gen (List ℕ × ℕ) := do
   let sh ← Gen.emit (.add b lg)
   return (M, sh)
 
-theorem pick_t (N : ℕ) : dgPick N 7 6 5 = dgPick N 2 1 0 + 5 := by
+private theorem pick_t (N : ℕ) : dgPick N 7 6 5 = dgPick N 2 1 0 + 5 := by
   unfold dgPick; split_ifs <;> rfl
 
-theorem gNorm_spec (ρ₀ : Env Γ₀) {mask zr : ℕ} {Nl : List ℕ} {N : ℕ} (hl : Nl.length = 8)
+private theorem gNorm_spec (ρ₀ : Env Γ₀) {mask zr : ℕ} {Nl : List ℕ} {N : ℕ} (hl : Nl.length = 8)
     (hlo : 2 ^ 162 ≤ N) (hhi : N < 2 ^ 225) :
     Spec ρ₀ (gNorm mask zr Nl)
       (fun vs => Has vs mask 0xffffffff ∧ Has vs zr 0 ∧ Limbs vs Nl ∧ lval vs Nl = N)
@@ -500,32 +500,32 @@ def gAccT (xb : ℕ) : Gen ℕ := do
   Gen.emit (.sel d b2 hw)
 
 /-- The exponent field of `c64Bits N s` is at least `log2 N`. -/
-theorem c64Bits_ge (N : ℕ) (s : Bool) : N.log2 * 2 ^ 52 ≤ c64Bits N s := by
+private theorem c64Bits_ge (N : ℕ) (s : Bool) : N.log2 * 2 ^ 52 ≤ c64Bits N s := by
   unfold c64Bits
   calc N.log2 * 2 ^ 52 ≤ (N.log2 + 798) * 2 ^ 52 := Nat.mul_le_mul_right _ (Nat.le_add_right _ _)
     _ ≤ (if s then 2 ^ 63 else 0) + (N.log2 + 798) * 2 ^ 52 := Nat.le_add_left _ _
     _ ≤ _ := Nat.le_add_right _ _
 
-theorem sgn_word_xor (a b : Bool) :
+private theorem sgn_word_xor (a b : Bool) :
     (if a then (1 : BitVec 64) else 0) ^^^ (if b then 1 else 0) = if (a ^^ b) then 1 else 0 := by
   cases a <;> cases b <;> decide
 
-theorem shl52 {n : ℕ} (h : n < 2 ^ 11) : BitVec.ofNat 64 n <<< 52 = BitVec.ofNat 64 (n * 2 ^ 52) := by
+private theorem shl52 {n : ℕ} (h : n < 2 ^ 11) : BitVec.ofNat 64 n <<< 52 = BitVec.ofNat 64 (n * 2 ^ 52) := by
   apply BitVec.eq_of_toNat_eq
   rw [BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega : n < 2 ^ 64),
     Nat.shiftLeft_eq]
 
-theorem ofNat_sub64 {x c : ℕ} (h : c ≤ x) :
+private theorem ofNat_sub64 {x c : ℕ} (h : c ≤ x) :
     BitVec.ofNat 64 x - BitVec.ofNat 64 c = BitVec.ofNat 64 (x - c) := by
   conv_lhs => rw [show x = (x - c) + c by omega, BitVec.ofNat_add, BitVec.add_sub_cancel]
 
-theorem xor_eq_zero64 {x y : BitVec 64} : x ^^^ y = 0 ↔ x = y :=
+private theorem xor_eq_zero64 {x y : BitVec 64} : x ^^^ y = 0 ↔ x = y :=
   ⟨fun h => by
     have : x = (x ^^^ y) ^^^ y := by rw [BitVec.xor_assoc, BitVec.xor_self, BitVec.xor_zero]
     rw [this, h]; simp, fun h => by rw [h, BitVec.xor_self]; rfl⟩
 
 /-- The word of `±tanHardY`, from the sign bit. -/
-theorem hard_word (X : BitVec 64) :
+private theorem hard_word (X : BitVec 64) :
     (X >>> 63) <<< 63 ||| BitVec.ofNat 64 Mathri.TMD.tanHardY =
       BitVec.ofNat 64 (tanHardBits (decide (X.toNat / 2 ^ 63 = 1))) := by
   have hlt : X.toNat / 2 ^ 63 < 2 := by have := X.isLt; omega
@@ -537,7 +537,7 @@ theorem hard_word (X : BitVec 64) :
   unfold tanHardBits Mathri.TMD.tanHardY
   rcases (by omega : X.toNat / 2 ^ 63 = 0 ∨ X.toNat / 2 ^ 63 = 1) with h | h <;> rw [h] <;> decide
 
-theorem zeros_limbs {vs : List (BitVec 64)} {zr : ℕ} (h : Has vs zr 0) :
+private theorem zeros_limbs {vs : List (BitVec 64)} {zr : ℕ} (h : Has vs zr 0) :
     Limbs vs [zr, zr, zr, zr, zr] ∧ lval vs [zr, zr, zr, zr, zr] = 0 := by
   refine ⟨fun ix hix => ?_, by simp only [lval, h.2]; rfl⟩
   simp only [List.mem_cons, List.not_mem_nil, or_false, or_self] at hix
@@ -666,7 +666,7 @@ theorem gTanQ_spec (ρ₀ : Env Γ₀) (Bn : ℕ) {ax sx E F : ℕ} {A X : BitVe
 
 /-- **The accurate path as a word program**: from the word `X` with exponent field `E` in
 `[996, 2046]` and both kernel magnitudes in `[2^162, 2^225)`, `gAccT` computes `tanAccBits X`. -/
-theorem gAccT_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {xb : ℕ} {X : BitVec 64}
+private theorem gAccT_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {xb : ℕ} {X : BitVec 64}
     (he : 996 ≤ X.toNat / 2 ^ 52 % 2048) (he' : X.toNat / 2 ^ 52 % 2048 ≤ 2046)
     (hS1 : 2 ^ 162 ≤ (c64Acc (X.toNat / 2 ^ 52 % 2048) (X.toNat % 2 ^ 52 + 2 ^ 52)).1)
     (hS2 : (c64Acc (X.toNat / 2 ^ 52 % 2048) (X.toNat % 2 ^ 52 + 2 ^ 52)).1 < 2 ^ 225)
@@ -726,7 +726,7 @@ theorem gAccT_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {xb : ℕ} {X : BitVec 
     rw [ite_eq_left this, ite_eq_right hh]
 
 /-- The kernels' magnitudes on a finite `x` with `|x| ≥ 2^-27`. -/
-theorem tanAcc_bounds {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|) :
+private theorem tanAcc_bounds {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|) :
     996 ≤ ExecFloat.Binary.toNatBits x / 2 ^ 52 % 2048 ∧
       ExecFloat.Binary.toNatBits x / 2 ^ 52 % 2048 ≤ 2046 ∧
       2 ^ 162 ≤ (c64Acc (ExecFloat.Binary.toNatBits x / 2 ^ 52 % 2048)
@@ -762,7 +762,7 @@ def accIRT (Γ : List Ty) : Exp Γ .f64 :=
 
 /-- **The accurate path in MathriIR is `RN(tan x)`** (axiom `Mathri.TMD.tan_tmd`): with the word of
 a finite `x`, `|x| ≥ 2^-27`, on top of the context. -/
-theorem accIRT_eval (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} (ρ : Env Γ) {x : Binary64}
+private theorem accIRT_eval (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} (ρ : Env Γ) {x : Binary64}
     (hw : ρ.word 0 = BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) (hx : Fin64 x)
     (hlo : 1 / 2 ^ 27 ≤ |val x|) :
     Fin64 ((accIRT Γ).evalP pool ρ) ∧

@@ -41,7 +41,7 @@ theorem acCRE_ge {x : Binary64} (hx : Fin64 x) (h1 : 1 ≤ val x) :
   linarith only [h1', h2, h1]
 
 /-- `P2 ≤ 2^374` from `ea ≥ 1`. -/
-theorem acCRP2_le {w : ℕ} (h : asEa w ≠ 0) : asP2 w ≤ 2 ^ 374 := by
+private theorem acCRP2_le {w : ℕ} (h : asEa w ≠ 0) : asP2 w ≤ 2 ^ 374 := by
   unfold asP2
   split_ifs
   · exact Nat.pow_le_pow_right (by norm_num) (by omega)

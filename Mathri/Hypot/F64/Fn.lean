@@ -129,13 +129,13 @@ theorem hShellIRI_run {ker : Exp KCtx (.tup [.f64, .f64])}
 
 /-! ## The special inputs -/
 
-theorem wAbs_toNat (x : Binary64) : (wAbs x).toNat = ExecFloat.Binary.toNatBits x % 2 ^ 63 := by
+private theorem wAbs_toNat (x : Binary64) : (wAbs x).toNat = ExecFloat.Binary.toNatBits x % 2 ^ 63 := by
   have c : (0x7fffffffffffffff#64).toNat = 2 ^ 63 - 1 := rfl
   rw [wAbs, BitVec.toNat_and, c, Nat.and_two_pow_sub_one_eq_mod, BitVec.toNat_ofNat,
     Nat.mod_eq_of_lt (toNatBits_lt64 x)]
 
 /-- The word of `|x|` gives `|x|`. -/
-theorem ofBits_wAbs (x : Binary64) :
+private theorem ofBits_wAbs (x : Binary64) :
     ExecFloat.Binary.ofNatBits (wAbs x).toNat = ExecFloat.Binary.abs x := by
   rw [wAbs_toNat, abs_eq_word]
 
@@ -159,7 +159,7 @@ theorem fin_iff_wAbs (x : Binary64) : Fin64 x ↔ (wAbs x).toNat < 0x7ff00000000
   omega
 
 /-- The test of the main path: both words below that of `+∞`. -/
-theorem main_iff (x y : Binary64) :
+private theorem main_iff (x y : Binary64) :
     ((wAbs x + 0x10000000000000#64) ||| (wAbs y + 0x10000000000000#64)).toNat <
       (0x8000000000000000#64).toNat ↔ Fin64 x ∧ Fin64 y := by
   rw [fin_iff_wAbs, fin_iff_wAbs]
@@ -184,7 +184,7 @@ theorem main_iff (x y : Binary64) :
     exact Nat.or_lt_two_pow (by omega) (by omega)
 
 /-- The word of `|x|` is that of `+∞` exactly at the infinities. -/
-theorem inf_iff_wAbs (x : Binary64) : IsInf64 x ↔ wAbs x = 0x7ff0000000000000#64 := by
+private theorem inf_iff_wAbs (x : Binary64) : IsInf64 x ↔ wAbs x = 0x7ff0000000000000#64 := by
   have hx := wAbs_toNat x
   have hw := toNatBits_lt64 x
   constructor
@@ -200,13 +200,13 @@ theorem inf_iff_wAbs (x : Binary64) : IsInf64 x ↔ wAbs x = 0x7ff0000000000000#
     · left; rw [← ExecFloat.Binary.ofNatBits_toNatBits x, h1]; rfl
     · right; rw [← ExecFloat.Binary.ofNatBits_toNatBits x, h1]; rfl
 
-theorem wAbs_inf_iff (x : Binary64) : wAbs x = 0x7ff0000000000000#64 ↔ IsInf64 x :=
+private theorem wAbs_inf_iff (x : Binary64) : wAbs x = 0x7ff0000000000000#64 ↔ IsInf64 x :=
   (inf_iff_wAbs x).symm
 
-theorem not_fin_of_inf {x : Binary64} (h : IsInf64 x) : ¬ Fin64 x := by
+private theorem not_fin_of_inf {x : Binary64} (h : IsInf64 x) : ¬ Fin64 x := by
   rcases h with h | h <;> subst h <;> decide
 
-theorem not_fin_of_nan {x : Binary64} (h : ExecFloat.Binary.isNaN x = true) : ¬ Fin64 x := by
+private theorem not_fin_of_nan {x : Binary64} (h : ExecFloat.Binary.isNaN x = true) : ¬ Fin64 x := by
   intro hf
   have := FloatLib.Floats.Formats.BinaryInterchange.Model.isFinite_eq_false_of_isNaN
     (x := ExecFloat.Binary.toModel x) h

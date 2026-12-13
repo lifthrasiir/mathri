@@ -39,7 +39,7 @@ theorem wOne_spec : Fin64 (f64w wOne) ∧ val (f64w wOne) = 1 := by
 theorem big1023 : (2 : ℝ) ^ (1023 : ℤ) = 2 ^ (1023 : ℕ) := by norm_cast
 
 /-- `64·q` is exact. -/
-theorem at_mul64 {q : Binary64} (hq : Fin64 q) (h0 : 0 ≤ val q) (h1 : val q ≤ 1) :
+private theorem at_mul64 {q : Binary64} (hq : Fin64 q) (h0 : 0 ≤ val q) (h1 : val q ≤ 1) :
     Fin64 (q * f64w w64) ∧ val (q * f64w w64) = 64 * val q := by
   obtain ⟨h64f, h64v⟩ := w64_spec
   have hf : Fin64 (q * f64w w64) := mul_fin hq h64f (by

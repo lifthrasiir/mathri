@@ -25,7 +25,7 @@ open _root_.Real Mathri.F32 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterc
 set_option maxRecDepth 20000
 
 /-- `sin(τx)/τ` and `sin x` are `x` to within `1685·2^-60·x`, for `x ≤ π·2^-25`, `0 < τ ≤ 1`. -/
-theorem sin_lin {x τ : ℝ} (hx0 : 0 ≤ x) (hx : x ≤ π / 2 ^ 25) (hτ0 : 0 < τ) (hτ : τ ≤ 1) :
+private theorem sin_lin {x τ : ℝ} (hx0 : 0 ≤ x) (hx : x ≤ π / 2 ^ 25) (hτ0 : 0 < τ) (hτ : τ ≤ 1) :
     x - 1685 / 2 ^ 60 * x ≤ sin (τ * x) / τ ∧ sin (τ * x) / τ ≤ x := by
   have hp := pi_lt_d4
   have hxc : x ≤ 3.1416 / 2 ^ 25 := by

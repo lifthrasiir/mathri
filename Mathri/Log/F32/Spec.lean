@@ -47,7 +47,7 @@ theorem ln2w_spec : Fin64 (f64w wLn2) ∧ |val (f64w wLn2) - Real.log 2| ≤ 1 /
 
 /-- **The product by `RN(log 2)`**, on real numbers: from `y2` within `c·u·|ℓ2| + 8E` of `ℓ2` and
 `y = RN(y2·L)`, `y` is within `(c + 7/4)·u·|ℓ2·Λ| + 7E` of `ℓ2·Λ`, `Λ = log 2`. -/
-theorem lf_err {y2 ℓ2 L Λ y c E : ℝ} (hΛ1 : 6931 / 10000 < Λ) (hΛ2 : Λ < 6932 / 10000)
+private theorem lf_err {y2 ℓ2 L Λ y c E : ℝ} (hΛ1 : 6931 / 10000 < Λ) (hΛ2 : Λ < 6932 / 10000)
     (hL : |L - Λ| ≤ 1 / 2 ^ 54) (hc0 : 0 ≤ c) (hc : c ≤ 7) (hE : 0 ≤ E)
     (hb : |y2 - ℓ2| ≤ c * (1 / 2 ^ 53) * |ℓ2| + 8 * E)
     (hy : |y - y2 * L| ≤ 1 / 2 ^ 53 * |y2 * L| + E) :
@@ -96,7 +96,7 @@ theorem lf_err {y2 ℓ2 L Λ y c E : ℝ} (hΛ1 : 6931 / 10000 < Λ) (hΛ2 : Λ 
 /-! ## The main path -/
 
 /-- `log` of a positive finite binary32 is at most `104` in magnitude. -/
-theorem abs_log_le {x : Binary32} (hx : F32.Fin32 x) (hpos : 0 < F32.val x) :
+private theorem abs_log_le {x : Binary32} (hx : F32.Fin32 x) (hpos : 0 < F32.val x) :
     |Real.log (F32.val x)| ≤ 104 := by
   rw [Mathri.Real.log_eq_logb2, abs_mul, abs_of_pos Mathri.Real.log2_pos]
   have := abs_logb2_le hx hpos
@@ -106,7 +106,7 @@ theorem abs_log_le {x : Binary32} (hx : F32.Fin32 x) (hpos : 0 < F32.val x) :
 
 /-- **The product by `RN(log 2)`**, for a kernel within `e·|ℓ2| + 8E` of `ℓ2`, `e ≤ 2^-20`: `y =
 RN(y2·L)` is within `(e + 7/4·u)·|ℓ2·Λ| + 7E` of `ℓ2·Λ`. -/
-theorem lf_errG {y2 ℓ2 L Λ y e E : ℝ} (hΛ1 : 6931 / 10000 < Λ) (hΛ2 : Λ < 6932 / 10000)
+private theorem lf_errG {y2 ℓ2 L Λ y e E : ℝ} (hΛ1 : 6931 / 10000 < Λ) (hΛ2 : Λ < 6932 / 10000)
     (hL : |L - Λ| ≤ 1 / 2 ^ 54) (he0 : 0 ≤ e) (he : e ≤ 1 / 2 ^ 20) (hE : 0 ≤ E)
     (hb : |y2 - ℓ2| ≤ e * |ℓ2| + 8 * E)
     (hy : |y - y2 * L| ≤ 1 / 2 ^ 53 * |y2 * L| + E) :
@@ -311,7 +311,7 @@ theorem lfMain {W : L2Words} {c1 c2 c3 c4 c5 c6 c7 : ℚ} (hI : L2Inst W c1 c2 c
 /-! ## The whole function -/
 
 /-- **Faithful** without exceptions, with no axiom. -/
-theorem lfFn_faithful {W : L2Words} {c1 c2 c3 c4 c5 c6 c7 : ℚ} (hI : L2Inst W c1 c2 c3 c4 c5 c6 c7)
+private theorem lfFn_faithful {W : L2Words} {c1 c2 c3 c4 c5 c6 c7 : ℚ} (hI : L2Inst W c1 c2 c3 c4 c5 c6 c7)
     (name : String) : LogSpec32 (lfFn W [] name).run 0 := by
   have hrun : (lfFn W [] name).run = lfF W [] := funext (lfFn_run W [] name _)
   rw [hrun]

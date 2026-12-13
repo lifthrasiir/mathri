@@ -29,13 +29,13 @@ open Mathri.Atan (ArcAccData ArcAccInst ArcLinOK)
 set_option exponentiation.threshold 2000
 
 /-- Dekker's square is `lo`'s exact square error. -/
-theorem nfSq_good : SqGood dkE := by
+private theorem nfSq_good : SqGood dkE := by
   intro t ft h1 h4
   obtain ⟨-, fd, -, vd⟩ := dk_spec ft (le_trans (by norm_num) h1) (le_trans h4 (by norm_num))
   exact ⟨fd, by rw [vd, sq]⟩
 
 /-- The kernel of `exp` without FMA keeps what the paths need. -/
-theorem nfKer_good {En : E64enWords} {inv : ℚ} {M : ℕ} {l2l c3 c4 : ℚ} {N : ℕ} {l2ln : ℚ}
+private theorem nfKer_good {En : E64enWords} {inv : ℚ} {M : ℕ} {l2l c3 c4 : ℚ} {N : ℕ} {l2ln : ℚ}
     (hI : Ef64Inst En.E inv M l2l c3 c4) (hN : Ef64nRedInst En N l2ln) :
     ChKerGood (efnKer64 En) :=
   fun _ hx hl hhi => efnKer64_spec hI hN hx hl hhi

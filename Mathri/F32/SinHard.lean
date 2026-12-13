@@ -41,7 +41,7 @@ open Mathri.LaneGeo FloatLib.Numerics.Packed FloatLib.Floats
 set_option maxRecDepth 10000 in
 /-- A positive `F` with `2^P·F` strictly within `(N ∓ 1/2)·2^(E-150)·2^P` rounds to `N·2^(E-150)`,
 `2^23 < N < 2^24`. -/
-theorem hard_mid {P E N : ℕ} (hE : 2 ≤ E) (hPE : 151 ≤ P + E) (hN1 : 2 ^ 23 < N) (hN2 : N < 2 ^ 24)
+private theorem hard_mid {P E N : ℕ} (hE : 2 ≤ E) (hPE : 151 ≤ P + E) (hN1 : 2 ^ 23 < N) (hN2 : N < 2 ^ 24)
     {F : ℝ} {lo hi : ℤ} (hlo : (lo : ℝ) ≤ 2 ^ P * F) (hhi : 2 ^ P * F ≤ hi)
     (c1 : (2 * (N : ℤ) - 1) * ((2 ^ (P + E - 151) : ℕ) : ℤ) < lo)
     (c2 : hi < (2 * (N : ℤ) + 1) * ((2 ^ (P + E - 151) : ℕ) : ℤ)) :

@@ -26,7 +26,7 @@ set_option exponentiation.threshold 2000
 /-! ## Words -/
 
 set_option maxRecDepth 100000 in
-theorem w1024p_spec : Fin64 (d64 w1024p) ∧ val (d64 w1024p) = 1024 + 1 / 2 ^ 41 := by
+private theorem w1024p_spec : Fin64 (d64 w1024p) ∧ val (d64 w1024p) = 1024 + 1 / 2 ^ 41 := by
   have := of_decodes (w := w1024p) (q := 1024 + 1 / 2 ^ 41) (by decide +kernel)
   exact ⟨this.1, by rw [this.2]; norm_num⟩
 
@@ -36,12 +36,12 @@ theorem wM1075_spec : Fin64 (d64 wM1075) ∧ val (d64 wM1075) = -1075 := by
   exact ⟨this.1, by rw [this.2]; norm_num⟩
 
 set_option maxRecDepth 100000 in
-theorem wM1020_spec : Fin64 (d64 wM1020) ∧ val (d64 wM1020) = -1020 := by
+private theorem wM1020_spec : Fin64 (d64 wM1020) ∧ val (d64 wM1020) = -1020 := by
   have := of_decodes (w := wM1020) (q := -1020) (by decide +kernel)
   exact ⟨this.1, by rw [this.2]; norm_num⟩
 
 set_option maxRecDepth 100000 in
-theorem w1022_spec : Fin64 (d64 w1022) ∧ val (d64 w1022) = 1022 := by
+private theorem w1022_spec : Fin64 (d64 w1022) ∧ val (d64 w1022) = 1022 := by
   have := of_decodes (w := w1022) (q := 1022) (by decide +kernel)
   exact ⟨this.1, by rw [this.2]; norm_num⟩
 
@@ -60,7 +60,7 @@ theorem pd_rpow {a y : ℝ} (ha : 0 < a) : a ^ y = (2 : ℝ) ^ (y * Real.logb 2 
   field_simp
 
 /-- **The two errors together**: the kernel's (`55·2^-69`, relative) and the exponent's. -/
-theorem pd_comp {A S T Xt Xe : ℝ} {ie : ℤ} (hS : S = 2 ^ (Xt - ie)) (hT : T = 2 ^ (Xe - ie))
+private theorem pd_comp {A S T Xt Xe : ℝ} {ie : ℤ} (hS : S = 2 ^ (Xt - ie)) (hT : T = 2 ^ (Xe - ie))
     (hA : |A - S| ≤ 55 / 2 ^ 69 * S) (hd : |Xt - Xe| ≤ 39850 / 2 ^ 69) :
     |A - T| ≤ 7 / 2 ^ 57 * T := by
   have hT0 : 0 < T := by rw [hT]; exact Mathri.Real.two_rpow_pos _
@@ -96,7 +96,7 @@ theorem pd_comp {A S T Xt Xe : ℝ} {ie : ℤ} (hS : S = 2 ^ (Xt - ie)) (hT : T 
   linarith only [h1, h2, h4, hA, hT0]
 
 /-- A grid point just below `2`. -/
-theorem onGrid_two_sub : OnGrid ((2 : ℝ) - 1 / 2 ^ 17) := by
+private theorem onGrid_two_sub : OnGrid ((2 : ℝ) - 1 / 2 ^ 17) := by
   have := onGrid_of_int (2 ^ 18 - 1) (-17) (by norm_num) (by norm_num)
   convert this using 1; norm_num
 

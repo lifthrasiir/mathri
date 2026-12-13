@@ -18,7 +18,7 @@ theorem theta_r_le {F ρ r : ℝ} (hF : 2 ^ 150 ≤ F) (hρ1 : ρ < 1 / 100)
   linarith only [h1, h2, hF, hρ1]
 
 /-- The error of `r` (`E`) and of `v = u/F`. -/
-theorem theta_v {F ρ r u : ℝ} (hF : 2 ^ 150 ≤ F) (hρ0 : 0 ≤ ρ) (hρ1 : ρ < 1 / 100)
+private theorem theta_v {F ρ r u : ℝ} (hF : 2 ^ 150 ≤ F) (hρ0 : 0 ≤ ρ) (hρ1 : ρ < 1 / 100)
     (hr0 : 0 ≤ r) (hr : |r - ρ * F| ≤ ρ * (F / 10 ^ 43 + 5) + 1)
     (hu1 : u * F ≤ r * r) (hu2 : r * r < u * F + F) :
     |r - ρ * F| ≤ ρ * F / 10 ^ 43 + 21 / 20 ∧ ρ * F / 10 ^ 43 + 21 / 20 ≤ F / 10 ^ 40 ∧

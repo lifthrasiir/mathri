@@ -43,7 +43,7 @@ theorem rn_faithful {v L : ℝ} (hL : 0 ≤ L) (h : |v - L| ≤ L / 2 ^ 54) :
 
 set_option maxRecDepth 8000 in
 /-- **`asinh a`** on a finite `a ≥ 2^-26`, given the branch the word test takes. -/
-theorem asinhKF_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+private theorem asinhKF_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {a : Binary64} (fa : Fin64 a)
     (ha0 : 1 / 2 ^ 26 ≤ val a)
     (hs : (F64.bits64 a).toNat < wBig.toNat → val a ≤ 2 ^ 25)
@@ -82,7 +82,7 @@ theorem wa_big : wordAbs 0x4180000000000000 = 2 ^ 25 := by unfold wordAbs; norm_
 
 set_option maxRecDepth 8000 in
 /-- `asinh` on NaN, `±∞` and `±0`. -/
-theorem asinh64F_ends (W : L64Words) : AsinhEnds64 (asinh64F W) := by
+private theorem asinh64F_ends (W : L64Words) : AsinhEnds64 (asinh64F W) := by
   refine ⟨?_, ?_, fun x hx => ?_, fun x hx h0 => ?_⟩
   · unfold asinh64F Mathri.F64.inf64
     rw [sp64_absW, sp64_inf_val]; norm_num

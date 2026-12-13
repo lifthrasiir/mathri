@@ -68,10 +68,10 @@ theorem abs_val_wordD {y : Binary64} (hf : Fin64 y) :
     rw [h1, h2]
 
 
-theorem beD_nat (ay : BitVec 64) : (ay >>> 52).toNat = ay.toNat / 2 ^ 52 := by
+private theorem beD_nat (ay : BitVec 64) : (ay >>> 52).toNat = ay.toNat / 2 ^ 52 := by
   rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]
 
-theorem yShiftD_nat (ay : BitVec 64) (h1 : ay.toNat / 2 ^ 52 ≤ 1075) (h2 : 1012 ≤ ay.toNat / 2 ^ 52) :
+private theorem yShiftD_nat (ay : BitVec 64) (h1 : ay.toNat / 2 ^ 52 ≤ 1075) (h2 : 1012 ≤ ay.toNat / 2 ^ 52) :
     (yShiftD ay).toNat % 64 = 1075 - ay.toNat / 2 ^ 52 := by
   have hlt := ay.isLt
   unfold yShiftD
@@ -84,7 +84,7 @@ theorem yShiftD_nat (ay : BitVec 64) (h1 : ay.toNat / 2 ^ 52 ≤ 1075) (h2 : 101
   omega
 
 /-- The low `s` bits, `s = 1075 - be` with `be` the biased exponent. -/
-theorem yFracZeroD_iff (ay : BitVec 64) (h1 : ay.toNat / 2 ^ 52 ≤ 1075) (h2 : 1022 < ay.toNat / 2 ^ 52) :
+private theorem yFracZeroD_iff (ay : BitVec 64) (h1 : ay.toNat / 2 ^ 52 ≤ 1075) (h2 : 1022 < ay.toNat / 2 ^ 52) :
     yFracZeroD ay = true ↔ ay.toNat % 2 ^ (1075 - ay.toNat / 2 ^ 52) = 0 := by
   have hs := yShiftD_nat ay h1 (by omega)
   unfold yFracZeroD
@@ -103,7 +103,7 @@ theorem yFracZeroD_iff (ay : BitVec 64) (h1 : ay.toNat / 2 ^ 52 ≤ 1075) (h2 : 
   rfl
 
 /-- The tests of the word, in numbers: `be = a / 2^52`, `s = 1075 - be`. -/
-theorem yIntD_nat (ay : BitVec 64) :
+private theorem yIntD_nat (ay : BitVec 64) :
     yIntD ay = true ↔ (1074 < ay.toNat / 2 ^ 52 ∨
       (1022 < ay.toNat / 2 ^ 52 ∧ ay.toNat % 2 ^ (1075 - ay.toNat / 2 ^ 52) = 0)) := by
   unfold yIntD
@@ -116,7 +116,7 @@ theorem yIntD_nat (ay : BitVec 64) :
       exact yFracZeroD_iff ay (by omega) h2
     · simp only [h1, h2, decide_false, Bool.false_eq_true, ite_false, false_or, false_and]
 
-theorem yOddD_nat (ay : BitVec 64) :
+private theorem yOddD_nat (ay : BitVec 64) :
     yOddD ay = true ↔ (ay.toNat / 2 ^ 52 < 1076 ∧ 1022 < ay.toNat / 2 ^ 52 ∧
       ay.toNat % 2 ^ (1075 - ay.toNat / 2 ^ 52) = 0 ∧
       ay.toNat / 2 ^ (1075 - ay.toNat / 2 ^ 52) % 2 = 1) := by
@@ -142,12 +142,12 @@ theorem yOddD_nat (ay : BitVec 64) :
   · simp only [h1, decide_false, Bool.false_eq_true, ite_false, false_and]
 
 
-theorem mantD_mod (a s : ℕ) (hs : s ≤ 52) : (2 ^ 52 + a % 2 ^ 52) % 2 ^ s = a % 2 ^ s := by
+private theorem mantD_mod (a s : ℕ) (hs : s ≤ 52) : (2 ^ 52 + a % 2 ^ 52) % 2 ^ s = a % 2 ^ s := by
   have hd : 2 ^ s ∣ 2 ^ 52 := Nat.pow_dvd_pow 2 hs
   rw [Nat.add_mod, Nat.mod_eq_zero_of_dvd hd, zero_add, Nat.mod_mod, Nat.mod_mod_of_dvd _ hd]
 
 /-- Below bit 52, a bit of `2^52 + (a mod 2^52)` is that of `a`. -/
-theorem mantD_div_parity (a k : ℕ) (hk : k < 52) :
+private theorem mantD_div_parity (a k : ℕ) (hk : k < 52) :
     (2 ^ 52 + a % 2 ^ 52) / 2 ^ k % 2 = a / 2 ^ k % 2 := by
   have hp : 0 < 2 ^ k := Nat.two_pow_pos k
   have e : 2 ^ 52 = 2 ^ k * 2 ^ (52 - k) := by rw [← pow_add]; congr 1; omega

@@ -22,7 +22,7 @@ set_option exponentiation.threshold 2000
 open Mathri.F64 Mathri.Sin
 
 /-- The arctangent of a relatively perturbed argument in `[0, 1]`. -/
-theorem atan_rel {Q q ε : ℝ} (hQ0 : 0 ≤ Q) (hq0 : 0 ≤ q) (hq : |q - Q| ≤ ε * Q)
+private theorem atan_rel {Q q ε : ℝ} (hQ0 : 0 ≤ Q) (hq0 : 0 ≤ q) (hq : |q - Q| ≤ ε * Q)
     (hε0 : 0 ≤ ε) (hε : ε ≤ 1 / 2 ^ 40) :
     |Real.arctan q - Real.arctan Q| ≤ (1 + 1 / 2 ^ 39) * ε * Real.arctan Q := by
   have hqQ : 0 ≤ q * Q := mul_nonneg hq0 hQ0

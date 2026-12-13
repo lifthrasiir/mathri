@@ -32,7 +32,7 @@ theorem ux_nat (x : Binary32) : (wordOf x).toNat = ExecFloat.Binary.toNatBits x 
   rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (bits32_lt x)]
 
 /-- A magnitude word with the sign of `y`. -/
-theorem xor_sg (M : BitVec 32) (hM : M.toNat < 2 ^ 31) (y : Binary32) :
+private theorem xor_sg (M : BitVec 32) (hM : M.toNat < 2 ^ 31) (y : Binary32) :
     (M ^^^ (wordOf y &&& 0x80000000#32)).toNat =
       if decide (0x80000000 ≤ ExecFloat.Binary.toNatBits y) then M.toNat + 0x80000000 else M.toNat := by
   rw [sign_mask32 _ (bits32_lt y)]
@@ -51,7 +51,7 @@ section
 variable (gen : BitVec 32 → BitVec 32 → BitVec 32 → BitVec 32)
 
 /-- The shell on non-NaN words, with the magnitude word and the sign of `y`. -/
-theorem atan2fG_num {y x : Binary32} (hy : ExecFloat.Binary.isNaN y = false)
+private theorem atan2fG_num {y x : Binary32} (hy : ExecFloat.Binary.isNaN y = false)
     (hx : ExecFloat.Binary.isNaN x = false) :
     atan2fG gen y x = ExecFloat.Binary.ofNatBits
       ((a2fMag gen (wordOf x) (wordOf x &&& 0x7fffffff#32) (wordOf y &&& 0x7fffffff#32) ^^^
@@ -62,7 +62,7 @@ theorem atan2fG_num {y x : Binary32} (hy : ExecFloat.Binary.isNaN y = false)
   rw [ite_eq_left (by rw [ax_nat]; simp only [BitVec.toNat_ofNat]; omega),
     ite_eq_left (by rw [ax_nat]; simp only [BitVec.toNat_ofNat]; omega)]
 
-theorem atan2fG_nan : ∀ y x : Binary32,
+private theorem atan2fG_nan : ∀ y x : Binary32,
     (ExecFloat.Binary.isNaN y = true ∨ ExecFloat.Binary.isNaN x = true) →
       ExecFloat.Binary.isNaN (atan2fG gen y x) = true := by
   intro y x h
@@ -76,7 +76,7 @@ theorem atan2fG_nan : ∀ y x : Binary32,
     · exact nan32_isNaN
 
 /-- The magnitude word of a special case is a constant below `2^31`; with the sign of `y`. -/
-theorem num_sg {y x : Binary32} (hy : ExecFloat.Binary.isNaN y = false)
+private theorem num_sg {y x : Binary32} (hy : ExecFloat.Binary.isNaN y = false)
     (hx : ExecFloat.Binary.isNaN x = false) {M : BitVec 32} (hM : M.toNat < 2 ^ 31)
     (h : a2fMag gen (wordOf x) (wordOf x &&& 0x7fffffff#32) (wordOf y &&& 0x7fffffff#32) = M) :
     atan2fG gen y x = ExecFloat.Binary.ofNatBits
@@ -93,7 +93,7 @@ def magN (g : BitVec 32) (ux ax ay : ℕ) : BitVec 32 :=
   else if ax < 2139095040 then wPI2f
   else (if ux < 2147483648 then wPI4f else wPI34f)
 
-theorem ends_mag (y x : Binary32) :
+private theorem ends_mag (y x : Binary32) :
     a2fMag gen (wordOf x) (wordOf x &&& 0x7fffffff#32) (wordOf y &&& 0x7fffffff#32) =
       magN (gen (wordOf x) (wordOf x &&& 0x7fffffff#32) (wordOf y &&& 0x7fffffff#32))
         (ExecFloat.Binary.toNatBits x) (ExecFloat.Binary.toNatBits x % 2147483648)
@@ -183,7 +183,7 @@ section
 variable (gen : BitVec 32 → BitVec 32 → BitVec 32 → BitVec 32)
 
 /-- On finite `x ≠ 0`, `y ≠ 0`, the shell runs `gen` and puts the sign of `y` back. -/
-theorem atan2fG_gen {y x : Binary32} (hy : F32.Fin32 y) (hx : F32.Fin32 x) (hy0 : F32.val y ≠ 0)
+private theorem atan2fG_gen {y x : Binary32} (hy : F32.Fin32 y) (hx : F32.Fin32 x) (hy0 : F32.val y ≠ 0)
     (hx0 : F32.val x ≠ 0) {z : Binary32}
     (hz : gen (wordOf x) (wordOf x &&& 0x7fffffff#32) (wordOf y &&& 0x7fffffff#32) =
       BitVec.ofNat 32 (ExecFloat.Binary.toNatBits z)) :
@@ -212,7 +212,7 @@ theorem atan2R_sgn {y x : Binary32} (hy : F32.Fin32 y) (hy0 : F32.val y ≠ 0) (
   · rw [ite_eq_right (not_lt.2 (hs1 (by omega))), ite_eq_right h]
 
 /-- The sign step on a finite `z`. -/
-theorem sgnOr_val {y z : Binary32} (hz : F32.Fin32 z) :
+private theorem sgnOr_val {y z : Binary32} (hz : F32.Fin32 z) :
     F32.Fin32 (sgnOr z (wordOf y)) ∧ F32.val (sgnOr z (wordOf y)) =
       (if ExecFloat.Binary.toNatBits y < 2 ^ 31 then 1 else -1) * F32.val z := by
   rw [sgnOr_eq]

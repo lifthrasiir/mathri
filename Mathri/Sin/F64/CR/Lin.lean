@@ -22,21 +22,21 @@ set_option exponentiation.threshold 2000
 /-! ## The arithmetic of the reduction -/
 
 /-- The 288-bit window from the 10 limbs from `q` on, shifted right by `r`. -/
-theorem c64_win (Bn q r : ℕ) (hr : r ≤ 32) :
+private theorem c64_win (Bn q r : ℕ) (hr : r ≤ 32) :
     Bn / 2 ^ (32 * q) % 2 ^ (32 * 10) / 2 ^ r % 2 ^ (32 * 9) = Bn / 2 ^ (32 * q + r) % 2 ^ 288 := by
   rw [show (2 : ℕ) ^ (32 * 10) = 2 ^ r * 2 ^ (320 - r) by rw [← Nat.pow_add]; congr 1; omega,
     Nat.mod_mul_right_div_self, Nat.mod_mod_of_dvd _ (Nat.pow_dvd_pow 2 (by omega)),
     Nat.div_div_eq_div_mul, ← Nat.pow_add]
 
 /-- Adding `2^279` modulo `2^288` touches the top limb only. -/
-theorem c64_G (V : ℕ) :
+private theorem c64_G (V : ℕ) :
     V % 2 ^ 256 + 2 ^ 256 * ((V / 2 ^ 256 % 2 ^ 32 + 2 ^ 23) % 2 ^ 32) = (V + 2 ^ 279) % 2 ^ 288 := by
   rw [show (2 : ℕ) ^ 288 = 2 ^ 256 * 2 ^ 32 by norm_num, Nat.mod_mul,
     show (2 : ℕ) ^ 279 = 2 ^ 256 * 2 ^ 23 by norm_num, Nat.add_mul_mod_self_left,
     Nat.add_mul_div_left _ _ (by positivity), Nat.mod_add_mod]
 
 /-- The parts of `G = low + 2^256·g₈` (`low < 2^256`, `g₈ < 2^32`). -/
-theorem c64_G_parts {low g8 : ℕ} (hl : low < 2 ^ 256) :
+private theorem c64_G_parts {low g8 : ℕ} (hl : low < 2 ^ 256) :
     (low + 2 ^ 256 * g8) / 2 ^ 280 = g8 / 2 ^ 24 ∧
       (low + 2 ^ 256 * g8) % 2 ^ 280 = low + 2 ^ 256 * (g8 % 2 ^ 24) := by
   have e : (2 : ℕ) ^ 280 = 2 ^ 256 * 2 ^ 24 := by norm_num
@@ -47,7 +47,7 @@ theorem c64_G_parts {low g8 : ℕ} (hl : low < 2 ^ 256) :
       Nat.add_mul_div_left _ _ (by positivity), Nat.div_eq_of_lt hl, Nat.zero_add]
 
 /-- The distance of `Gm = low + 2^256·(g₈ mod 2^24)` to `2^279`, from the bit 23 of `g₈`. -/
-theorem c64_Gm {low g8 : ℕ} (hl : low < 2 ^ 256) :
+private theorem c64_Gm {low g8 : ℕ} (hl : low < 2 ^ 256) :
     (low + 2 ^ 256 * (g8 % 2 ^ 24) < 2 ^ 279 ↔ g8 / 2 ^ 23 % 2 = 0) ∧
       (¬ low + 2 ^ 256 * (g8 % 2 ^ 24) < 2 ^ 279 →
         low + 2 ^ 256 * (g8 % 2 ^ 24) - 2 ^ 279 = low + 2 ^ 256 * (g8 % 2 ^ 23)) := by

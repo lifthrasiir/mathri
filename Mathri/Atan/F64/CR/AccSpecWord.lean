@@ -70,15 +70,15 @@ theorem arc_word {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 55 ≤ |val x|) :
       rw [hs, ite_eq_right h]; simp
 
 /-- The value of a word with exponent field `E` and fraction `0`. -/
-theorem arc_wa_pow (E : ℕ) : wordAbs (E * 2 ^ 52) = 2 ^ ((E : ℤ) - 1075) * 2 ^ 52 := by
+private theorem arc_wa_pow (E : ℕ) : wordAbs (E * 2 ^ 52) = 2 ^ ((E : ℤ) - 1075) * 2 ^ 52 := by
   unfold wordAbs
   rw [Nat.mul_mod_left, Nat.mul_div_cancel _ (by norm_num)]
   push_cast; ring
 
-theorem arc_wa_one : wordAbs 0x3ff0000000000000 = 1 := by unfold wordAbs; norm_num
-theorem arc_wa_one1 : wordAbs 0x3fefffffffffffff = 1 - 1 / 2 ^ 53 := by unfold wordAbs; norm_num
-theorem arc_wa_isq : wordAbs wISq2N = 6369051672525773 / 2 ^ 53 := by unfold wordAbs; norm_num
-theorem arc_wa_isq1 : wordAbs (wISq2N - 1) = 1592262918131443 / 2 ^ 51 := by unfold wordAbs; norm_num
+private theorem arc_wa_one : wordAbs 0x3ff0000000000000 = 1 := by unfold wordAbs; norm_num
+private theorem arc_wa_one1 : wordAbs 0x3fefffffffffffff = 1 - 1 / 2 ^ 53 := by unfold wordAbs; norm_num
+private theorem arc_wa_isq : wordAbs wISq2N = 6369051672525773 / 2 ^ 53 := by unfold wordAbs; norm_num
+private theorem arc_wa_isq1 : wordAbs (wISq2N - 1) = 1592262918131443 / 2 ^ 51 := by unfold wordAbs; norm_num
 
 /-- `|x| ≤ 1` against the word of `1`. -/
 theorem arc_word_one {x : Binary64} (hx : Fin64 x) :

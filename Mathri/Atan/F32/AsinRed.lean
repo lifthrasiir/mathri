@@ -192,7 +192,7 @@ theorem sqrt_pert {w W d : ℝ} (hW : 0 ≤ W) (hw : 0 ≤ w) (h : |w - W| ≤ d
   exact le_of_mul_le_mul_right key hS
 
 /-- `s` against `S = √(1 - A²)` when `A ≤ 11863283·2^-24`: `1 - A²` and its root are rounded. -/
-theorem co_small {A w s : ℝ} (hA0 : 0 ≤ A) (hA : A ≤ 11863283 / 2 ^ 24) (hw0 : 0 ≤ w)
+private theorem co_small {A w s : ℝ} (hA0 : 0 ≤ A) (hA : A ≤ 11863283 / 2 ^ 24) (hw0 : 0 ≤ w)
     (hw : |w - (1 - A ^ 2)| ≤ u * |1 - A ^ 2| + η) (hs : |s - √w| ≤ u * √w + η) :
     7 / 10 ≤ √(1 - A ^ 2) ∧ √(1 - A ^ 2) ≤ 1 ∧ |s - √(1 - A ^ 2)| ≤ 8 / 5 * u * √(1 - A ^ 2) := by
   have hA2 : A ^ 2 ≤ 1 / 2 := by
@@ -223,7 +223,7 @@ theorem co_small {A w s : ℝ} (hA0 : 0 ≤ A) (hA : A ≤ 11863283 / 2 ^ 24) (h
   linarith only [hs, hsw, hp, hη, hS7, hD0]
 
 /-- `s` against `S = √W` for `W ≥ 2^-48`, `W` exact. -/
-theorem co_large {W s : ℝ} (hW : 1 / 2 ^ 48 ≤ W) (hs : |s - √W| ≤ u * √W + η) :
+private theorem co_large {W s : ℝ} (hW : 1 / 2 ^ 48 ≤ W) (hs : |s - √W| ≤ u * √W + η) :
     1 / 2 ^ 24 ≤ √W ∧ |s - √W| ≤ 8 / 5 * u * √W := by
   have hS : 1 / 2 ^ 24 ≤ √W := Real.le_sqrt_of_sq_le (by norm_num; linarith only [hW])
   refine ⟨hS, ?_⟩
@@ -235,7 +235,7 @@ theorem co_large {W s : ℝ} (hW : 1 / 2 ^ 48 ≤ W) (hs : |s - √W| ≤ u * �
   linarith only [hs, hη, hS]
 
 /-- The last rounding of a quotient within `1.61·u·Q` of `Q`. -/
-theorem rel_round {q t Q : ℝ} (hQ : 0 ≤ Q) (ht : |t - Q| ≤ 161 / 100 * u * Q)
+private theorem rel_round {q t Q : ℝ} (hQ : 0 ≤ Q) (ht : |t - Q| ≤ 161 / 100 * u * Q)
     (hq : |q - t| ≤ u * |t| + η) (hη : η ≤ Q / 2 ^ 100) : |q - Q| ≤ 29 / 10 * u * Q := by
   have hta : |t| ≤ Q + 161 / 100 * u * Q := by
     have := abs_sub_abs_le_abs_sub t Q; rw [abs_of_nonneg hQ] at this; linarith only [this, ht]
@@ -249,7 +249,7 @@ theorem rel_round {q t Q : ℝ} (hQ : 0 ≤ Q) (ht : |t - Q| ≤ 161 / 100 * u *
   linarith only [hq, ht, hta, hη, hQ]
 
 /-- The small branch's quotient `A/s` against `A/S`. -/
-theorem quot_small {A s S q : ℝ} (hA0 : 0 ≤ A) (hS : 7 / 10 ≤ S) (hs : |s - S| ≤ 8 / 5 * u * S)
+private theorem quot_small {A s S q : ℝ} (hA0 : 0 ≤ A) (hS : 7 / 10 ≤ S) (hs : |s - S| ≤ 8 / 5 * u * S)
     (hq : |q - A / s| ≤ u * |A / s| + η) (hη : η ≤ A / S / 2 ^ 100) :
     |q - A / S| ≤ 29 / 10 * u * (A / S) := by
   have hu := u_eq
@@ -271,7 +271,7 @@ theorem quot_small {A s S q : ℝ} (hA0 : 0 ≤ A) (hS : 7 / 10 ≤ S) (hs : |s 
   exact rel_round hQ0 ht hq hη
 
 /-- The large branch's quotient `s/A` against `S/A`. -/
-theorem quot_large {A s S q : ℝ} (hA : 1 / 2 ≤ A) (hS0 : 0 ≤ S) (hs : |s - S| ≤ 8 / 5 * u * S)
+private theorem quot_large {A s S q : ℝ} (hA : 1 / 2 ≤ A) (hS0 : 0 ≤ S) (hs : |s - S| ≤ 8 / 5 * u * S)
     (hq : |q - s / A| ≤ u * |s / A| + η) (hη : η ≤ S / A / 2 ^ 100) :
     |q - S / A| ≤ 29 / 10 * u * (S / A) := by
   have hA0 : 0 < A := by linarith only [hA]
@@ -292,7 +292,7 @@ def QOk (q : Binary64) (Q : ℝ) : Prop :=
     |val q - Q| ≤ 29 / 10 * u * Q ∧ 0 ≤ Q ∧ Q ≤ 1
 
 /-- From the relative error, for `Q = 0` or `Q ≥ 2^-150`. -/
-theorem qok_of {q : Binary64} {Q : ℝ} (hf : Fin64 q) (hQ0 : 0 ≤ Q) (hQ1 : Q ≤ 1 - 1 / 2 ^ 30)
+private theorem qok_of {q : Binary64} {Q : ℝ} (hf : Fin64 q) (hQ0 : 0 ≤ Q) (hQ1 : Q ≤ 1 - 1 / 2 ^ 30)
     (hQ : Q = 0 ∨ 1 / 2 ^ 150 ≤ Q) (h : |val q - Q| ≤ 29 / 10 * u * Q) : QOk q Q := by
   unfold QOk
   have hu := u_eq
@@ -308,7 +308,7 @@ theorem qok_of {q : Binary64} {Q : ℝ} (hf : Fin64 q) (hQ0 : 0 ≤ Q) (hQ1 : Q 
   · left; subst hQ; linarith only [hlo, hhi]
   · right; linarith only [hlo, hQ, hη]
 
-theorem wOne_val_sub {a : Binary64} (hp : Fin64 (a * a))
+private theorem wOne_val_sub {a : Binary64} (hp : Fin64 (a * a))
     (hpv : val (a * a) = val a * val a) (h0 : 0 ≤ val a) (h1 : val a ≤ 1) :
     Fin64 (f64w wOne - a * a) ∧
       val (f64w wOne - a * a) = Model.roundAt fmt (1 - val a ^ 2) := by
@@ -321,7 +321,7 @@ theorem wOne_val_sub {a : Binary64} (hp : Fin64 (a * a))
   refine ⟨hf, ?_⟩
   rw [sub_val hf, v1, hpv, sq]
 
-theorem mul_self_spec {a : Binary64} (ha : Fin64 a) (hg : F32.OnGrid (val a)) (h0 : 0 ≤ val a)
+private theorem mul_self_spec {a : Binary64} (ha : Fin64 a) (hg : F32.OnGrid (val a)) (h0 : 0 ≤ val a)
     (h1 : val a ≤ 1) : Fin64 (a * a) ∧ val (a * a) = val a * val a := by
   have hf : Fin64 (a * a) := mul_fin ha ha (by
     rw [big1023, abs_of_nonneg (mul_nonneg h0 h0)]

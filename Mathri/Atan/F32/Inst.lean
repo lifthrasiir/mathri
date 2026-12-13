@@ -43,7 +43,7 @@ theorem atanf_p0_any (m : Mathri.IR.Mode) : AtanSpec32 (atanf_p0.fn.runM m) 0 :=
 /-- The hash of the exceptions of `atanf_cr` (`tools/exhash.py --list atanfHard`). -/
 def atanfH : Mathri.IR.ExHash := ⟨0x3f063c8d#32, 5⟩
 
-theorem atanfH_ok : atanfH.use (exOf Mathri.TMD.atanfHard) = true := by decide +kernel
+private theorem atanfH_ok : atanfH.use (exOf Mathri.TMD.atanfHard) = true := by decide +kernel
 
 def atanf_cr : CertifiedAtanfCR where
   fn := atanfFn W (exOf Mathri.TMD.atanfHard) "mathri_atanf_cr" atanfH
@@ -76,7 +76,7 @@ theorem acosf_p0_any (m : Mathri.IR.Mode) : AcosSpec32 (acosf_p0.fn.runM m) 0 :=
 /-- The hash of the exceptions of `acosf_cr` (`tools/exhash.py --list acosfHard`). -/
 def acosfH : Mathri.IR.ExHash := ⟨0x5073621d#32, 4⟩
 
-theorem acosfH_ok : acosfH.use (exOf Mathri.TMD.acosfHard) = true := by decide +kernel
+private theorem acosfH_ok : acosfH.use (exOf Mathri.TMD.acosfHard) = true := by decide +kernel
 
 def acosf_cr : CertifiedAcosfCR where
   fn := acosfFn W (exOf Mathri.TMD.acosfHard) "mathri_acosf_cr" acosfH

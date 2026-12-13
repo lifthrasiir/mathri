@@ -64,7 +64,7 @@ theorem hornR_lip {a b : ℝ} (ha : |a| ≤ 1 / 128) (hb : |b| ≤ 1 / 128) :
 
 /-! ## The low part of the polynomial -/
 
-theorem l64_lo {wh zl q p1e ul C1l C2l C2h g m1 b a1 a2 a3 a4 a5 a6 lo : ℝ}
+private theorem l64_lo {wh zl q p1e ul C1l C2l C2h g m1 b a1 a2 a3 a4 a5 a6 lo : ℝ}
     (hwh : |wh| ≤ 1 / 250) (hzl : |zl| ≤ 1 / 2 ^ 52) (hq : |q| ≤ 52 / 100)
     (hp1e : |p1e| ≤ 1 / 2 ^ 52) (hul : |ul| ≤ 1 / 2 ^ 60) (hC1l : |C1l| ≤ 1 / 2 ^ 54)
     (hC2l : |C2l| ≤ 1 / 2 ^ 54) (hC2h : |C2h| ≤ 3 / 4)
@@ -135,7 +135,7 @@ theorem l64_lo {wh zl q p1e ul C1l C2l C2h g m1 b a1 a2 a3 a4 a5 a6 lo : ℝ}
 
 /-! ## The low part of `w·P` -/
 
-theorem l64_tl {wh zl lo p1h t1 g2 m2 m3 s3 tl : ℝ}
+private theorem l64_tl {wh zl lo p1h t1 g2 m2 m3 s3 tl : ℝ}
     (hlo : |lo| ≤ 1 / 2 ^ 16) (hp1h : |p1h| ≤ 3 / 2)
     (ht1 : |t1| ≤ 1 / 2 ^ 52 * |wh| + 1 / 2 ^ 200)
     (eg2 : RE g2 (wh + zl)) (em2 : RE m2 (g2 * lo)) (em3 : RE m3 (zl * p1h)) (es3 : RE s3 (m2 + m3))
@@ -176,7 +176,7 @@ theorem l64_tl {wh zl lo p1h t1 g2 m2 m3 s3 tl : ℝ}
 
 /-! ## `p1h + lo` against the polynomial -/
 
-theorem l64_P {C1h C1l C2h C2l wh zl q Q Qh uu ul p1h p1e : ℝ}
+private theorem l64_P {C1h C1l C2h C2l wh zl q Q Qh uu ul p1h p1e : ℝ}
     (hp1 : p1h + p1e = C1h + uu) (hul : uu + ul = C2h * wh)
     (hw : |wh + zl| ≤ 1 / 256) (hzl : |zl| ≤ 1 / 2 ^ 52) (hq : |q| ≤ 52 / 100)
     (hC2l : |C2l| ≤ 1 / 2 ^ 54) (hQh : |q - Qh| ≤ 1 / 2 ^ 53) (hQ : |Qh - Q| ≤ 52 / 100 * |zl|) :
@@ -218,7 +218,7 @@ theorem l64_P {C1h C1l C2h C2l wh zl q Q Qh uu ul p1h p1e : ℝ}
 
 /-! ## The last sums -/
 
-theorem l64_sum {s0 th tl h e f l ll : ℝ} (hhe : h + e = s0 + th)
+private theorem l64_sum {s0 th tl h e f l ll : ℝ} (hhe : h + e = s0 + th)
     (he : |e| ≤ 1 / 9007199254740992 * |s0 + th| + 1 / 2 ^ 200) (ef : RE f (e + tl))
     (el : RE l (f + ll)) :
     |h + l - (s0 + th + tl + ll)| ≤ |s0 + th| / 2 ^ 104 + |tl| / 2 ^ 51 + |ll| / 2 ^ 52 + 1 / 2 ^ 198 ∧
@@ -241,7 +241,7 @@ theorem l64_sum {s0 th tl h e f l ll : ℝ} (hhe : h + e = s0 + th)
 /-! ## Relative to `log2 x` -/
 
 /-- The absolute error, from the pieces. -/
-theorem l64_abs {y k lam ell lh ll s0 th tl h l Pw W zl : ℝ} (hy : y = k + lam + ell)
+private theorem l64_abs {y k lam ell lh ll s0 th tl h l Pw W zl : ℝ} (hy : y = k + lam + ell)
     (hs0 : s0 = k + lh)
     (hsum : |h + l - (s0 + th + tl + ll)| ≤ |s0 + th| / 2 ^ 104 + |tl| / 2 ^ 51 + |ll| / 2 ^ 52 +
       1 / 2 ^ 198)

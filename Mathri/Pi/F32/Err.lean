@@ -33,7 +33,7 @@ def pfVal (W : CRWords) : PiFn → Binary64 → BitVec 32 → Binary64
 
 set_option maxHeartbeats 1000000 in
 /-- **The quotient's error**, on real numbers (`Mathri.Tan.tf_real` for `|S| ≥ 2^-148`). -/
-theorem tp_real {S C s c q η : ℝ} (hSlo : 1 / 2 ^ 148 ≤ |S|) (hC0 : 0 < |C|) (hC1 : |C| ≤ 1)
+private theorem tp_real {S C s c q η : ℝ} (hSlo : 1 / 2 ^ 148 ≤ |S|) (hC0 : 0 < |C|) (hC1 : |C| ≤ 1)
     (hη0 : 0 ≤ η) (hηC : η ≤ 1 / 2 ^ 20 * |C|)
     (hs : |s - S| ≤ 25 / 2 ^ 54 * |S| + η) (hc : |c - C| ≤ 25 / 2 ^ 54 * |C| + η)
     (hq : |q - s / c| ≤ 1 / 9007199254740992 * |s / c| + 1 / 2 ^ 200) :
@@ -90,7 +90,7 @@ theorem tp_real {S C s c q η : ℝ} (hSlo : 1 / 2 ^ 148 ≤ |S|) (hC0 : 0 < |C|
 
 set_option maxHeartbeats 1000000 in
 /-- **The quotient's error**, for the binary64 division `s / c`. -/
-theorem tp_div {s c : Binary64} {S C η : ℝ} (fs : Fin64 s) (fc : Fin64 c)
+private theorem tp_div {s c : Binary64} {S C η : ℝ} (fs : Fin64 s) (fc : Fin64 c)
     (hSlo : 1 / 2 ^ 148 ≤ |S|) (hS1 : |S| ≤ 1) (hClo : 1 / 2 ^ 61 ≤ |C|) (hC1 : |C| ≤ 1)
     (hη0 : 0 ≤ η) (hηC : η ≤ 1 / 2 ^ 20 * |C|)
     (hs : |val s - S| ≤ 25 / 2 ^ 54 * |S| + η) (hc : |val c - C| ≤ 25 / 2 ^ 54 * |C| + η) :

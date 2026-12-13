@@ -26,7 +26,7 @@ namespace Mathri.Pi.F32.CR
 open _root_.Real Mathri.F32 Mathri.TMD FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 /-- **`tan(πr)`, `0 < r < 1/2`.** -/
-theorem goodTan {r : ℝ} (hg : OnGrid r) (h0 : 0 < r) (h2 : r < 1 / 2)
+private theorem goodTan {r : ℝ} (hg : OnGrid r) (h0 : 0 < r) (h2 : r < 1 / 2)
     (hnh : ∀ p ∈ TanCert.hardR, r ≠ p.1 / 2 ^ p.2) : GoodP .tan r := by
   rcases lt_or_ge r (1 / 2 ^ 26) with h1 | h1
   · exact goodTan_small hg h0 h1
@@ -37,7 +37,7 @@ theorem goodTan {r : ℝ} (hg : OnGrid r) (h0 : 0 < r) (h2 : r < 1 / 2)
   · exact goodTan_P hg h4 h2 hnh
 
 /-- `GoodP` depends on `tan` up to its sign and on `|cos|`. -/
-theorem goodP_tan_of {a r : ℝ} (h : GoodP .tan r)
+private theorem goodP_tan_of {a r : ℝ} (h : GoodP .tan r)
     (hT : tan (π * a) = tan (π * r) ∨ tan (π * a) = -tan (π * r))
     (hc : |cos (π * a)| = |cos (π * r)|) : GoodP .tan a := by
   have eR : ∀ A, pifR .tan A = tan (π * A) := fun _ => rfl
@@ -54,7 +54,7 @@ theorem goodP_tan_of {a r : ℝ} (h : GoodP .tan r)
 /-- No multiple of `2^-24` is one of `L`. -/
 def noHit24 (L : List (ℕ × ℕ)) : Bool := L.all fun p => p.1 * 2 ^ 24 % 2 ^ p.2 != 0
 
-theorem ne_of_noHit24 {L : List (ℕ × ℕ)} (h : noHit24 L = true) {p : ℕ × ℕ} (hp : p ∈ L) (m : ℕ) :
+private theorem ne_of_noHit24 {L : List (ℕ × ℕ)} (h : noHit24 L = true) {p : ℕ × ℕ} (hp : p ∈ L) (m : ℕ) :
     (m : ℝ) / 2 ^ 24 ≠ p.1 / 2 ^ p.2 := by
   intro he
   have := List.all_eq_true.1 h p hp
@@ -63,11 +63,11 @@ theorem ne_of_noHit24 {L : List (ℕ × ℕ)} (h : noHit24 L = true) {p : ℕ ×
   have he' : m * 2 ^ p.2 = p.1 * 2 ^ 24 := by exact_mod_cast he
   exact this (by rw [← he']; exact Nat.mul_mod_left _ _)
 
-theorem tan_dir : dirOK tanpifHard TanCert.hardR = true := by decide +kernel
-theorem tan_hit24 : noHit24 TanCert.hardR = true := by decide +kernel
+private theorem tan_dir : dirOK tanpifHard TanCert.hardR = true := by decide +kernel
+private theorem tan_hit24 : noHit24 TanCert.hardR = true := by decide +kernel
 
 /-- `tan(π·m·2^-24)`, `0 < m < 2^23`. -/
-theorem goodTan24 {m : ℕ} (h0 : 0 < m) (h1 : m < 2 ^ 23) : GoodP .tan ((m : ℝ) / 2 ^ 24) := by
+private theorem goodTan24 {m : ℕ} (h0 : 0 < m) (h1 : m < 2 ^ 23) : GoodP .tan ((m : ℝ) / 2 ^ 24) := by
   have hm : (m : ℝ) < 2 ^ 23 := by exact_mod_cast h1
   exact goodTan (onGrid_frac (by omega) (by norm_num)) (by positivity)
     (by rw [div_lt_iff₀ (by positivity)]; linarith only [hm])
@@ -75,7 +75,7 @@ theorem goodTan24 {m : ℕ} (h0 : 0 < m) (h1 : m < 2 ^ 23) : GoodP .tan ((m : �
 
 set_option maxRecDepth 4000 in
 /-- **`tanpi`**, every input outside the hard cases. -/
-theorem tanpi_good (x : Binary32) (hx : Fin32 x) (h0 : 0 < val x)
+private theorem tanpi_good (x : Binary32) (hx : Fin32 x) (h0 : 0 < val x)
     (hs : ¬ pifSpecial .tan (val x))
     (hl : tanpifHard.lookup (ExecFloat.Binary.toNatBits x) = none) : GoodP .tan (val x) := by
   have hg := onGrid_val hx

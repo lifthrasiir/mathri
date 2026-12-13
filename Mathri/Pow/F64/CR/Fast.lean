@@ -29,7 +29,7 @@ def wZ63 : Nat := 0x3c00000000000000
 def wZ62 : Nat := 0x3c10000000000000
 
 set_option maxRecDepth 10000 in
-theorem wZ_spec : (Fin64 (d64 wZ63) ∧ val (d64 wZ63) = 1 / 2 ^ 63) ∧
+private theorem wZ_spec : (Fin64 (d64 wZ63) ∧ val (d64 wZ63) = 1 / 2 ^ 63) ∧
     (Fin64 (d64 wZ62) ∧ val (d64 wZ62) = 1 / 2 ^ 62) := by
   have h1 := of_decodes (w := wZ63) (q := 1 / 2 ^ 63) (by decide +kernel)
   have h2 := of_decodes (w := wZ62) (q := 1 / 2 ^ 62) (by decide +kernel)
@@ -52,7 +52,7 @@ def pcW (nf : Bool) (E : E64Words) (th tl : Binary64) : BitVec 64 :=
   word64 (pcLo nf E th tl) + (((pdEK nf E th).2.2 >>> 12) <<< 52)
 
 /-- The width: `(|th|·2^-63 + 2^-62)·(1 - 3·2^-53) - 2^-199 ≤ E ≤ 2^-40`. -/
-theorem pcWid_spec {th : Binary64} (fth : Fin64 th) (hth : |val th| ≤ 1024) :
+private theorem pcWid_spec {th : Binary64} (fth : Fin64 th) (hth : |val th| ≤ 1024) :
     Fin64 (pcWid nf th) ∧
       (|val th| / 2 ^ 63 + 1 / 2 ^ 62) * (1 - 3 / 2 ^ 53) - 1 / 2 ^ 199 ≤ val (pcWid nf th) ∧
       val (pcWid nf th) ≤ 1 / 2 ^ 40 := by
@@ -146,7 +146,7 @@ theorem pcFast_gen {E : E64Words} {c1 c2 c3 c4 : ℚ} (hE : E64Inst E c1 c2 c3 c
 
 set_option maxRecDepth 100000 in
 /-- **The fast path is correctly rounded when its test passes**, for `-1021 ≤ th ≤ 1023`. -/
-theorem pcFast_spec {L : Mathri.Log2.L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+private theorem pcFast_spec {L : Mathri.Log2.L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hL : Mathri.Log2.L64Inst L c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
     {E : E64Words} {c1 c2 c3 c4 : ℚ} (hE : E64Inst E c1 c2 c3 c4) {ax : BitVec 64} {y : Binary64}
     (hx : Fin64 (ofW64 ax)) (hpos : 0 < val (ofW64 ax)) (fy : Fin64 y) (hy : |val y| ≤ 2 ^ 64)

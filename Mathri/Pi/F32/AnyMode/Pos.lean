@@ -27,7 +27,7 @@ def pfZeroOKM1 (m : Mode) (W : CRWords) : Bool :=
 def pfZeroOKM (W : CRWords) : Prop := ∀ m : Mode, pfZeroOKM1 m W = true
 
 /-- The value depends on the index modulo 256 only. -/
-theorem pfValM_idx (m : Mode) {W : CRWords} (hSN : W.SN.length = 256) (hCS : W.CS.length = 256)
+private theorem pfValM_idx (m : Mode) {W : CRWords} (hSN : W.SN.length = 256) (hCS : W.CS.length = 256)
     (fn : PiFn) (t : Binary64) (i : BitVec 32) :
     pfValM m W fn t i = pfValM m W fn t (BitVec.ofNat 32 (i.toNat % 256)) := by
   have h1 : (BitVec.ofNat 32 (i.toNat % 256)).toNat = i.toNat % 256 := by
@@ -38,7 +38,7 @@ theorem pfValM_idx (m : Mode) {W : CRWords} (hSN : W.SN.length = 256) (hCS : W.C
   cases fn <;> simp only [pfValM, pfKerM, hSN, hCS, h1, h2, Nat.mod_mod]
 
 /-- A finite binary64 is not an infinity word. -/
-theorem not_inf_word {q : Binary64} (hq : Fin64 q) :
+private theorem not_inf_word {q : Binary64} (hq : Fin64 q) :
     ¬ (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits q) &&& 0x7fffffffffffffff#64) =
       0x7ff0000000000000#64 := by
   intro h
@@ -50,7 +50,7 @@ theorem not_inf_word {q : Binary64} (hq : Fin64 q) :
     show (0x7ff0000000000000#64).toNat = 0x7ff0000000000000 from rfl] at this
   omega
 
-theorem pfRndF_fin (fn : PiFn) {q : Binary64} (hq : Fin64 q) : pfRndF fn q = F32.rndWF q := by
+private theorem pfRndF_fin (fn : PiFn) {q : Binary64} (hq : Fin64 q) : pfRndF fn q = F32.rndWF q := by
   cases fn
   · rfl
   · rfl

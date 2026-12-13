@@ -98,14 +98,14 @@ theorem rn_near {c v : ℝ} (hc : OnGrid c) (hv : |v - c| < 2 ^ (-1075 : ℤ)) :
   rw [this]
 
 set_option maxRecDepth 8000 in
-theorem w52_val : Fin64 (ExecFloat.Binary.ofNatBits w52.toNat : Binary64) ∧
+private theorem w52_val : Fin64 (ExecFloat.Binary.ofNatBits w52.toNat : Binary64) ∧
     val (ExecFloat.Binary.ofNatBits w52.toNat : Binary64) = 2 ^ 52 := by
   obtain ⟨f, v⟩ := of_decodes (show decodes w52.toNat (2 ^ 52) = true by decide +kernel)
   exact ⟨f, by rw [v]; norm_num⟩
 
 set_option maxRecDepth 8000 in
 /-- The value of a positive word in the binade `[2^52, 2^53]`: field `1075` or `1076`. -/
-theorem word_52 {t : Binary64} (ft : Fin64 t) (h1 : (2 : ℝ) ^ 52 ≤ val t) (h2 : val t ≤ 2 ^ 53) :
+private theorem word_52 {t : Binary64} (ft : Fin64 t) (h1 : (2 : ℝ) ^ 52 ≤ val t) (h2 : val t ≤ 2 ^ 53) :
     ExecFloat.Binary.toNatBits t < 2 ^ 63 ∧
       ((ExecFloat.Binary.toNatBits t / 2 ^ 52 = 1075 ∧
           val t = ((ExecFloat.Binary.toNatBits t - 1075 * 2 ^ 52 : ℕ) : ℝ) + 2 ^ 52) ∨
@@ -220,7 +220,7 @@ theorem roundW_spec {th : Binary64} (fth : Fin64 th) (h0 : 0 ≤ val th)
 
 set_option maxRecDepth 8000 in
 /-- `cvt` of a word below `2^52`: exact. -/
-theorem cvt_small {w : BitVec 64} (h : w.toNat < 2 ^ 52) :
+private theorem cvt_small {w : BitVec 64} (h : w.toNat < 2 ^ 52) :
     Fin64 (cvt64F w) ∧ val (cvt64F w) = (w.toNat : ℝ) := by
   obtain ⟨f, v⟩ := cvt64_spec w
   rw [BitVec.toInt_eq_toNat_of_lt (by omega)] at v

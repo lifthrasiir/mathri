@@ -25,7 +25,7 @@ set_option exponentiation.threshold 2000
 /-! ## Tiny inputs -/
 
 /-- `roundAt y = x` for a grid point `0 < |x| < 2^-26` and `y` within `|x|³/4` of it. -/
-theorem shCR_roundAt_near {x y : ℝ} (hg : OnGrid x) (hx0 : x ≠ 0) (hx : |x| < 1 / 2 ^ 26)
+private theorem shCR_roundAt_near {x y : ℝ} (hg : OnGrid x) (hx0 : x ≠ 0) (hx : |x| < 1 / 2 ^ 26)
     (hs : |y - x| < |x| ^ 3 / 4) : Model.roundAt fmt y = x := by
   obtain ⟨E, hE1, hE2⟩ := exists_binade hx0
   have hax : 0 < |x| := abs_pos.2 hx0
@@ -90,7 +90,7 @@ theorem shCR_roundAt_near {x y : ℝ} (hg : OnGrid x) (hx0 : x ≠ 0) (hx : |x| 
     · linarith
 
 /-- `|sinh x - x| < |x|³/4` for `0 < |x| ≤ 2^-26`. -/
-theorem shCR_sinh_sub_lt {x : ℝ} (hx0 : x ≠ 0) (hx : |x| ≤ 1 / 2 ^ 26) :
+private theorem shCR_sinh_sub_lt {x : ℝ} (hx0 : x ≠ 0) (hx : |x| ≤ 1 / 2 ^ 26) :
     |Real.sinh x - x| < |x| ^ 3 / 4 := by
   have pos : ∀ y : ℝ, 0 < y → y ≤ 1 / 2 ^ 26 → |Real.sinh y - y| < y ^ 3 / 4 := fun y hy hy1 => by
     have ht := abs_le.1 (Mathri.Real.sinh_taylor9 hy.le (hy1.trans (by norm_num)))
@@ -119,7 +119,7 @@ theorem shCR_sinh_sub_lt {x : ℝ} (hx0 : x ≠ 0) (hx : |x| ≤ 1 / 2 ^ 26) :
     rwa [abs_of_pos h]
 
 /-- **`RN(sinh x) = x`** for a binary64 `|x| < 2^-26`. -/
-theorem roundAt_sinh_tiny {x : Binary64} (hx : Fin64 x) (h : |val x| < 1 / 2 ^ 26) :
+private theorem roundAt_sinh_tiny {x : Binary64} (hx : Fin64 x) (h : |val x| < 1 / 2 ^ 26) :
     Model.roundAt fmt (Real.sinh (val x)) = val x := by
   by_cases h0 : val x = 0
   · rw [h0, Real.sinh_zero, ← h0]; exact roundAt_of_onGrid (onGrid_val hx)
@@ -127,7 +127,7 @@ theorem roundAt_sinh_tiny {x : Binary64} (hx : Fin64 x) (h : |val x| < 1 / 2 ^ 2
 
 /-! ## The shell -/
 
-theorem c_polyShCR : wPolyShCR.toNat = 0x3fb0000000000000 := rfl
+private theorem c_polyShCR : wPolyShCR.toNat = 0x3fb0000000000000 := rfl
 
 /-- What the shell returns from the word `w` of `|x|` up. -/
 def shCRPaths (poly mid big : Binary64 → Binary64) (x : Binary64) : Binary64 :=
@@ -140,7 +140,7 @@ def shCRPaths (poly mid big : Binary64 → Binary64) (x : Binary64) : Binary64 :
   else ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat
 
 set_option maxRecDepth 100000 in
-theorem sinhCRG_eq (poly mid big : Binary64 → Binary64) (x : Binary64) :
+private theorem sinhCRG_eq (poly mid big : Binary64 → Binary64) (x : Binary64) :
     sinhCRG poly mid big x =
       if ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3e50000000000000 then x
       else sgnF x (shCRPaths poly mid big x) := by
@@ -157,7 +157,7 @@ def ShPathOK (p : Binary64 → Binary64) (lo hi : ℕ) : Prop :=
       val (p (ExecFloat.Binary.abs x)) = Model.roundAt fmt (Real.sinh (|val x|))
 
 /-- The sign of `x` put back on `RN(sinh |x|)`. -/
-theorem shCR_sgn {x r : Binary64} (hx : Fin64 x) (hr : Fin64 r)
+private theorem shCR_sgn {x r : Binary64} (hx : Fin64 x) (hr : Fin64 r)
     (h : val r = Model.roundAt fmt (Real.sinh (|val x|))) :
     Fin64 (sgnF x r) ∧ val (sgnF x r) = Model.roundAt fmt (Real.sinh (val x)) := by
   obtain ⟨hs0, hs1, -, -⟩ := val_word_sign x hx
@@ -170,7 +170,7 @@ theorem shCR_sgn {x r : Binary64} (hx : Fin64 x) (hr : Fin64 r)
 
 set_option maxRecDepth 100000 in
 /-- From the word `wHiCh64` up, the shell returns `±∞` by the sign of `x`. -/
-theorem sinhCRG_ovf (poly mid big : Binary64 → Binary64) {x : Binary64} (hx : Fin64 x)
+private theorem sinhCRG_ovf (poly mid big : Binary64 → Binary64) {x : Binary64} (hx : Fin64 x)
     (hw : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x408633ce8fb9f87e) :
     sinhCRG poly mid big x = sgnF x inf64 := by
   rw [sinhCRG_eq]

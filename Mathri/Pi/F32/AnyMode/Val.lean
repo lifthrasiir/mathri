@@ -30,7 +30,7 @@ open Mathri.IR (Mode)
 set_option exponentiation.threshold 2000
 
 /-- `pfClean` keeps finiteness and the value. -/
-theorem pfClean_spec {r : Binary64} (hr : Fin64 r) : Fin64 (pfClean r) ∧ val (pfClean r) = val r := by
+private theorem pfClean_spec {r : Binary64} (hr : Fin64 r) : Fin64 (pfClean r) ∧ val (pfClean r) = val r := by
   unfold pfClean
   split_ifs with h
   · have hb : ExecFloat.Binary.toNatBits r = 2 ^ 63 := by
@@ -46,7 +46,7 @@ theorem pfClean_spec {r : Binary64} (hr : Fin64 r) : Fin64 (pfClean r) ∧ val (
   · exact ⟨hr, rfl⟩
 
 /-- The kernels' bound is below half an ulp of a nonzero value. -/
-theorem bnd_scM {R : ℝ} (hR : R ≠ 0) : 1 / 2 ^ 39 * |R| + 1 / 2 ^ 189 ≤ F32.ulp R / 2 := by
+private theorem bnd_scM {R : ℝ} (hR : R ≠ 0) : 1 / 2 ^ 39 * |R| + 1 / 2 ^ 189 ≤ F32.ulp R / 2 := by
   have u1 := ulp_ge_min hR
   have u2 := F32.ulp_ge R
   rw [show (2 : ℝ) ^ (-149 : ℤ) = 1 / 2 ^ 149 by norm_num] at u1
@@ -56,7 +56,7 @@ theorem bnd_scM {R : ℝ} (hR : R ≠ 0) : 1 / 2 ^ 39 * |R| + 1 / 2 ^ 189 ≤ F3
 
 set_option maxHeartbeats 1000000 in
 /-- **The quotient's error**, on real numbers. -/
-theorem pf_quot_rel {S C s c q : ℝ} (hC : C ≠ 0) (hs : |s - S| ≤ 1 / 2 ^ 38 * |S|)
+private theorem pf_quot_rel {S C s c q : ℝ} (hC : C ≠ 0) (hs : |s - S| ≤ 1 / 2 ^ 38 * |S|)
     (hc : |c - C| ≤ 1 / 2 ^ 38 * |C|) (hq : |q - s / c| ≤ 1 / 2 ^ 51 * |s / c|) :
     |q - S / C| ≤ 1 / 2 ^ 34 * |S / C| := by
   set k := |C| with hk
@@ -107,18 +107,18 @@ theorem pf_quot_rel {S C s c q : ℝ} (hC : C ≠ 0) (hs : |s - S| ≤ 1 / 2 ^ 3
   linarith only [hq, hT0, hD3, this, h5]
 
 /-- An index plus 64, modulo 256. -/
-theorem pf_idx_add64 {i : BitVec 32} {K : ℤ} (hi : i.toNat % 256 = (K % 256).toNat) :
+private theorem pf_idx_add64 {i : BitVec 32} {K : ℤ} (hi : i.toNat % 256 = (K % 256).toNat) :
     (i + 64#32).toNat % 256 = ((K + 64) % 256).toNat := by
   rw [BitVec.toNat_add]
   simp only [show (64#32).toNat = 64 from rfl]
   have := i.isLt
   omega
 
-theorem pi_half (A : ℝ) : Real.sin (Real.pi * (A + 1 / 2)) = Real.cos (Real.pi * A) := by
+private theorem pi_half (A : ℝ) : Real.sin (Real.pi * (A + 1 / 2)) = Real.cos (Real.pi * A) := by
   rw [show Real.pi * (A + 1 / 2) = Real.pi * A + Real.pi / 2 by ring, Real.sin_add_pi_div_two]
 
 /-- The kernel for `cospi`, at the entry `i + 64`. -/
-theorem pfKerM_cos (m : Mode) {P : CRTab} {W : CRWords} (hI : CRInst P W) {A : ℝ} {K : ℤ}
+private theorem pfKerM_cos (m : Mode) {P : CRTab} {W : CRWords} (hI : CRInst P W) {A : ℝ} {K : ℤ}
     {i : BitVec 32} (hi : i.toNat % 256 = (K % 256).toNat) {t : Binary64} (ht : Fin64 t)
     (htv : val t = 128 * A - K) (hT : |128 * A - K| ≤ 1 / 2) :
     Fin64 (pfKerM m W t (i + 64#32)) ∧
@@ -131,13 +131,13 @@ theorem pfKerM_cos (m : Mode) {P : CRTab} {W : CRWords} (hI : CRInst P W) {A : �
   exact h
 
 /-- A relative bound from the kernels' bound, away from zero. -/
-theorem rel_of_low {v R L : ℝ} (hL : 1 / 2 ^ 150 * 0 + L ≤ |R|) (hL0 : 1 / 2 ^ 148 ≤ L)
+private theorem rel_of_low {v R L : ℝ} (hL : 1 / 2 ^ 150 * 0 + L ≤ |R|) (hL0 : 1 / 2 ^ 148 ≤ L)
     (h : |v - R| ≤ 1 / 2 ^ 39 * |R| + 1 / 2 ^ 189) : |v - R| ≤ 1 / 2 ^ 38 * |R| := by
   have : (1 : ℝ) / 2 ^ 189 ≤ 1 / 2 ^ 39 * |R| := by linarith only [hL, hL0]
   linarith only [h, this]
 
 /-- The quotient of the two kernels in the mode `m`. -/
-theorem tan_quot (m : Mode) {s c : Binary64} (fs' : Fin64 s) (fc' : Fin64 c) {S C : ℝ}
+private theorem tan_quot (m : Mode) {s c : Binary64} (fs' : Fin64 s) (fc' : Fin64 c) {S C : ℝ}
     (hCne : C ≠ 0) (hS1 : |S| ≤ 1) (hC1 : |C| ≤ 1) (hS148 : 1 / 2 ^ 148 ≤ |S|)
     (hC24 : 1 / 2 ^ 24 ≤ |C|) (hs : |val s - S| ≤ 1 / 2 ^ 38 * |S|)
     (hc : |val c - C| ≤ 1 / 2 ^ 38 * |C|) :

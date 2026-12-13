@@ -21,16 +21,16 @@ set_option exponentiation.threshold 2000
 def wPlo : Nat := 0x3fefffffffffe000
 def wPhi : Nat := 0x3ff0000000001000
 
-theorem wPlo_spec : Fin64 (f64w wPlo) ∧ val (f64w wPlo) = 1 - 1 / 2 ^ 40 := by
+private theorem wPlo_spec : Fin64 (f64w wPlo) ∧ val (f64w wPlo) = 1 - 1 / 2 ^ 40 := by
   obtain ⟨f, v⟩ := of_decodes (w := wPlo) (q := 1099511627775 / 1099511627776) (by decide +kernel)
   exact ⟨f, by rw [v]; norm_num⟩
 
-theorem wPhi_spec : Fin64 (f64w wPhi) ∧ val (f64w wPhi) = 1 + 1 / 2 ^ 40 := by
+private theorem wPhi_spec : Fin64 (f64w wPhi) ∧ val (f64w wPhi) = 1 + 1 / 2 ^ 40 := by
   obtain ⟨f, v⟩ := of_decodes (w := wPhi) (q := 1099511627777 / 1099511627776) (by decide +kernel)
   exact ⟨f, by rw [v]; norm_num⟩
 
 /-- `e·c` for `c = 1 ± 2^-40`: finite, and within `u` (relative) and `η` of `val e · c`. -/
-theorem pmul {e c : Binary64} (he : Fin64 e) (hc : Fin64 c) {cv : ℝ} (hcv : val c = cv)
+private theorem pmul {e c : Binary64} (he : Fin64 e) (hc : Fin64 c) {cv : ℝ} (hcv : val c = cv)
     (hc0 : 0 < cv) (hc2 : cv ≤ 2) (he0 : 0 ≤ val e) (he1 : val e ≤ 2 ^ 130) :
     Fin64 (e * c) ∧ val e * cv - (u * (val e * cv) + η) ≤ val (e * c) ∧
       val (e * c) ≤ val e * cv + (u * (val e * cv) + η) := by
@@ -45,7 +45,7 @@ theorem pmul {e c : Binary64} (he : Fin64 e) (hc : Fin64 c) {cv : ℝ} (hcv : va
   exact ⟨hf, by linarith only [hr.1], by linarith only [hr.2]⟩
 
 /-- The infinity is not finite. -/
-theorem inf32_not_fin : ¬ F32.Fin32 (ExecFloat.Binary.ofNatBits 0x7f800000 : Binary32) := by
+private theorem inf32_not_fin : ¬ F32.Fin32 (ExecFloat.Binary.ofNatBits 0x7f800000 : Binary32) := by
   unfold F32.Fin32; decide +kernel
 
 /-- **Ziv's test passes**: `hi` is `RN(R)`, a word below `2^31`. -/

@@ -22,10 +22,10 @@ def loG (W P m D : ℕ) (los : List ℕ) (v : TView) : ℕ :=
   ((rsum (fun i => los.getD i 0 * v.aLo.getD (2 * i) 0) D >>> P) &&& mask W m (W - P)) +
     ones W m * (v.tLo - v.eps)
 
-theorem tfLo_eq : tfLo = loG tfW tfP := rfl
+private theorem tfLo_eq : tfLo = loG tfW tfP := rfl
 
 /-- The lanes of `loG`, when nothing carries. -/
-theorem loG_row {P Q m D : ℕ} {los : List ℕ} {v : TView} (hW : P + Q + 7 ≤ W) (hD : D ≤ 16)
+private theorem loG_row {P Q m D : ℕ} {los : List ℕ} {v : TView} (hW : P + Q + 7 ≤ W) (hD : D ≤ 16)
     (hrs : ∀ i < D, los.getD i 0 < 2 ^ (W * m) ∧ ∀ k < m, lane W k (los.getD i 0) < 2 ^ (P + 1))
     (ha : ∀ i < D, v.aLo.getD (2 * i) 0 < 2 ^ Q) (ht : v.tLo < 2 ^ Q) :
     Row W m (fun k => rsum (fun i => lane W k (los.getD i 0) * v.aLo.getD (2 * i) 0) D / 2 ^ P +
@@ -137,7 +137,7 @@ theorem tfBlock_sound {C : TCfg} (hK : C.K < 2 ^ (tfP + 2)) (hM : C.M ≤ tfP + 
       exact absurd h2 (not_le.2 this)
     · exact sep (gridS_le _ _ _ (by decide) hP) h
 
-theorem div_add_one_real (A B : ℕ) (hB : 0 < B) : (A : ℝ) / B ≤ ((A / B : ℕ) : ℝ) + 1 := by
+private theorem div_add_one_real (A B : ℕ) (hB : 0 < B) : (A : ℝ) / B ≤ ((A / B : ℕ) : ℝ) + 1 := by
   have h1 := Nat.div_add_mod A B
   have h2 := Nat.mod_lt A hB
   have hB' : (0 : ℝ) < B := by exact_mod_cast hB

@@ -29,7 +29,7 @@ theorem I_pow_re_im (m : ℕ) :
   rcases (by omega : r = 0 ∨ r = 1 ∨ r = 2 ∨ r = 3) with rfl | rfl | rfl | rfl <;> simp [pow_succ]
 
 /-- A term of the sum: `θ^m/m! = tterm n m / tden`, `m ≤ trigK`. -/
-theorem tterm_div {n m : ℕ} (hm : m ≤ trigK) :
+private theorem tterm_div {n m : ℕ} (hm : m ≤ trigK) :
     ((n : ℝ) / 2 ^ 48) ^ m / m.factorial = (tterm n m : ℝ) / tden := by
   have hd : m.factorial ∣ trigK.factorial := Nat.factorial_dvd_factorial hm
   unfold tterm tden
@@ -43,7 +43,7 @@ theorem tterm_div {n m : ℕ} (hm : m ≤ trigK) :
   field_simp
 
 /-- The Taylor sum of `e^(iθ)`: its real part and imaginary part. -/
-theorem tsum_re_im (n : ℕ) :
+private theorem tsum_re_im (n : ℕ) :
     (∑ m ∈ range trigK, ((n : ℝ) / 2 ^ 48 * I : ℂ) ^ m / m.factorial).re =
         ((tpart n 0 : ℝ) - tpart n 2) / tden ∧
       (∑ m ∈ range trigK, ((n : ℝ) / 2 ^ 48 * I : ℂ) ^ m / m.factorial).im =

@@ -20,7 +20,7 @@ set_option exponentiation.threshold 2000
 set_option maxRecDepth 20000
 
 /-- The decoded positive normal input: `x = M·2^(E-1075)`. -/
-theorem a2Acc_word {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 1000 ≤ val x) :
+private theorem a2Acc_word {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 1000 ≤ val x) :
     1 ≤ a2E (ExecFloat.Binary.toNatBits x) ∧
       val x = (a2M (ExecFloat.Binary.toNatBits x) : ℝ) *
         2 ^ ((a2E (ExecFloat.Binary.toNatBits x) : ℤ) - 1075) := by
@@ -48,7 +48,7 @@ theorem a2Acc_word {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 1000 ≤ val x) 
   unfold a2E arcE; omega
 
 /-- The parts of `A`, `B`: `d = E_B - E_A ≤ 57` and `A/B = M_A/(M_B·2^d)`. -/
-theorem a2_parts {Ma Mb Ea Eb : ℕ} (hMa : 2 ^ 52 ≤ Ma) (hMa2 : Ma < 2 ^ 53) (hMb : 2 ^ 52 ≤ Mb)
+private theorem a2_parts {Ma Mb Ea Eb : ℕ} (hMa : 2 ^ 52 ≤ Ma) (hMa2 : Ma < 2 ^ 53) (hMb : 2 ^ 52 ≤ Mb)
     (hMb2 : Mb < 2 ^ 53) {A B : ℝ} (hA : A = Ma * 2 ^ ((Ea : ℤ) - 1075))
     (hB : B = Mb * 2 ^ ((Eb : ℤ) - 1075)) (hAB : A ≤ B) (hq : 1 / 2 ^ 57 ≤ A / B) :
     Ea ≤ Eb ∧ Eb - Ea ≤ 57 ∧ A / B = (Ma : ℝ) / (Mb * 2 ^ (Eb - Ea)) := by
@@ -86,7 +86,7 @@ theorem a2_parts {Ma Mb Ea Eb : ℕ} (hMa : 2 ^ 52 ≤ Ma) (hMa2 : Ma < 2 ^ 53) 
   nlinarith only [hq, this, hMa2', hMb']
 
 /-- `t = arctan Q` with `r = Q·2^d ∈ [1/2, 2)`, `Q ≤ 1`: `1/3 ≤ t·2^d < 2`. -/
-theorem a2_t_bounds {Q s : ℝ} (hs : 1 ≤ s) (hQ0 : 0 ≤ Q) (hQ1 : Q ≤ 1) (hr1 : 1 / 2 ≤ Q * s)
+private theorem a2_t_bounds {Q s : ℝ} (hs : 1 ≤ s) (hQ0 : 0 ≤ Q) (hQ1 : Q ≤ 1) (hr1 : 1 / 2 ≤ Q * s)
     (hr2 : Q * s < 2) :
     1 / 3 ≤ Real.arctan Q * s ∧ Real.arctan Q * s < 2 := by
   have hl := Mathri.Real.div_one_add_sq_le_arctan hQ0

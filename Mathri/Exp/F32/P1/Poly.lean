@@ -22,7 +22,7 @@ open Mathri.F32 Mathri.Kernel Mathri.Exp2 FloatLib.Floats Finset
 noncomputable def eT (N : ℕ) (r : ℝ) : ℝ := ∑ i ∈ range N, r ^ i / (i.factorial : ℝ)
 
 /-- `eT 10` is within `2^-36` of `e^r` on `|r| ≤ 0.3466`. -/
-theorem eT_near {r : ℝ} (hr : |r| ≤ 1733 / 5000) : |Real.exp r - eT 10 r| ≤ 1 / 2 ^ 36 := by
+private theorem eT_near {r : ℝ} (hr : |r| ≤ 1733 / 5000) : |Real.exp r - eT 10 r| ≤ 1 / 2 ^ 36 := by
   have hb := Real.exp_bound (x := r) (hr.trans (by norm_num)) (n := 10) (by norm_num)
   refine hb.trans ?_
   have hp : |r| ^ 10 ≤ (1733 / 5000) ^ 10 := pow_le_pow_left₀ (abs_nonneg _) hr 10

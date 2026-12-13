@@ -207,7 +207,7 @@ theorem shMid_spec {E : E64eWords} {a : Binary64} {X : ℝ} (hp : E64KerOK X (ef
 set_option maxRecDepth 10000 in
 /-- The end of the big path: `RN(z)` with `z` within `2^-57` of `T' = c/2^k`, scaled by `2^k`
 through the word, is within an ulp of `c`, below the overflow threshold. -/
-theorem shFinal {y : Binary64} {z T' c : ℝ} {k : ℤ} (fy : Fin64 y)
+private theorem shFinal {y : Binary64} {z T' c : ℝ} {k : ℤ} (fy : Fin64 y)
     (vy : val y = Model.roundAt fmt z) (hT1 : 1 / 8 ≤ T') (hz : |z - T'| ≤ T' / 2 ^ 57)
     (hk : 0 ≤ k) (hc : c = T' * 2 ^ k) (hc1 : c ≤ 2 ^ (1024 : ℤ) * (1 - 1 / 2 ^ 47) + 1 / 2) :
     Fin64 (ExecFloat.Binary.ofNatBits (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits y) +

@@ -49,7 +49,7 @@ theorem a64AtanFIR_eval (W : A64CRWords) (a : Binary64) (ρ : Env Γ) :
     rw [a64DivSIR_eval (fm := fm)]
     exact a64Comb2SubIR_eval pool _ _ _ _ (a64K2IR_eval pool W _ _ _)
 
-theorem a64K2LoIR_eval (W : A64CRWords) (a : Binary64) (ρ : Env Γ) :
+private theorem a64K2LoIR_eval (W : A64CRWords) (a : Binary64) (ρ : Env Γ) :
     (a64K2LoIR fm W).evalP pool (.cons a ρ) = ((a64K2Lo fm W a).1, (a64K2Lo fm W a).2, ()) := by
   change (Exp.unpack _ _).evalP pool (Env.pushT ((a64WLoIR fm _).evalP pool _) _) = _
   rw [a64WLoIR_eval (fm := fm)]
@@ -59,7 +59,7 @@ theorem a64K2LoIR_eval (W : A64CRWords) (a : Binary64) (ρ : Env Γ) :
   rw [a64DivAIR_eval (fm := fm), a64K2IR_eval]
   rfl
 
-theorem a64K2HiIR_eval (W : A64CRWords) (a : Binary64) (ρ : Env Γ) :
+private theorem a64K2HiIR_eval (W : A64CRWords) (a : Binary64) (ρ : Env Γ) :
     (a64K2HiIR fm W).evalP pool (.cons a ρ) = ((a64K2Hi fm W a).1, (a64K2Hi fm W a).2, ()) := by
   change (Exp.unpack _ _).evalP pool (Env.pushT ((a64WHiIR fm _).evalP pool _) _) = _
   rw [a64WHiIR_eval (fm := fm)]
@@ -96,13 +96,13 @@ theorem a64AcosFIR_eval (W : A64CRWords) (a : Binary64) (ux : BitVec 64) (ρ : E
     · iteF h; rw [ite_eq_right h]; iteF hs
       exact a64Comb2SubIR_eval pool _ _ _ _ (a64K2HiIR_eval (fm := fm) pool W a _)
 
-theorem a64Sel2IR_T {c : Exp Γ .bool} {h1 l1 h2 l2 : Exp Γ .f64} {ρ : Env Γ}
+private theorem a64Sel2IR_T {c : Exp Γ .bool} {h1 l1 h2 l2 : Exp Γ .f64} {ρ : Env Γ}
     (hc : c.evalP pool ρ = true) :
     (a64Sel2IR c h1 l1 h2 l2).evalP pool ρ = (h1.evalP pool ρ, l1.evalP pool ρ, ()) := by
   show ((Exp.ite c h1 h2).evalP pool ρ, (Exp.ite c l1 l2).evalP pool ρ, ()) = _
   rw [a64ite_T pool hc, a64ite_T pool hc]
 
-theorem a64Sel2IR_F {c : Exp Γ .bool} {h1 l1 h2 l2 : Exp Γ .f64} {ρ : Env Γ}
+private theorem a64Sel2IR_F {c : Exp Γ .bool} {h1 l1 h2 l2 : Exp Γ .f64} {ρ : Env Γ}
     (hc : c.evalP pool ρ = false) :
     (a64Sel2IR c h1 l1 h2 l2).evalP pool ρ = (h2.evalP pool ρ, l2.evalP pool ρ, ()) := by
   show ((Exp.ite c h1 h2).evalP pool ρ, (Exp.ite c l1 l2).evalP pool ρ, ()) = _
@@ -126,13 +126,13 @@ theorem a64AtanFVIR_eval (W : A64CRWords) (a : Binary64) (ρ : Env Γ) :
     refine (a64Sel2IR_F pool ?_).trans rfl
     exact decide_eq_false h
 
-theorem a64K2RedIR_lo (W : A64CRWords) (a : Binary64) (ρ : Env Γ) (h : (bits64 a).toNat < wISq2) :
+private theorem a64K2RedIR_lo (W : A64CRWords) (a : Binary64) (ρ : Env Γ) (h : (bits64 a).toNat < wISq2) :
     (a64K2RedIR fm W).evalP pool (.cons a ρ) = ((a64K2Lo fm W a).1, (a64K2Lo fm W a).2, ()) := by
   unfold a64K2RedIR
   rw [a64unpack_eval, a64RedIR_lo (fm := fm) pool a ρ h, a64K2IR_eval]
   rfl
 
-theorem a64K2RedIR_hi (W : A64CRWords) (a : Binary64) (ρ : Env Γ) (h : ¬(bits64 a).toNat < wISq2) :
+private theorem a64K2RedIR_hi (W : A64CRWords) (a : Binary64) (ρ : Env Γ) (h : ¬(bits64 a).toNat < wISq2) :
     (a64K2RedIR fm W).evalP pool (.cons a ρ) = ((a64K2Hi fm W a).1, (a64K2Hi fm W a).2, ()) := by
   unfold a64K2RedIR
   rw [a64unpack_eval, a64RedIR_hi (fm := fm) pool a ρ h, a64K2IR_eval]

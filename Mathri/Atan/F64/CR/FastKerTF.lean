@@ -19,7 +19,7 @@ open Mathri.F64 Mathri.Sin FloatLib.Floats FloatLib.Floats.Formats.BinaryInterch
 set_option exponentiation.threshold 2000
 
 /-- `rn_below` with the bound as a fraction. -/
-theorem rn_below' {v : ℝ} (k : ℕ) (hk : k ≤ 1000) (hk1 : 1 ≤ k) (h : |v| < 1 / 2 ^ (k - 1)) :
+private theorem rn_below' {v : ℝ} (k : ℕ) (hk : k ≤ 1000) (hk1 : 1 ≤ k) (h : |v| < 1 / 2 ^ (k - 1)) :
     |Model.roundAt fmt v - v| ≤ 1 / 2 ^ (k + 53) := by
   have hk' : (k : ℤ) ≤ 1000 := by exact_mod_cast hk
   have := rn_below v (-(k : ℤ)) (by linarith only [hk']) (by
@@ -29,11 +29,11 @@ theorem rn_below' {v : ℝ} (k : ℕ) (hk : k ≤ 1000) (hk1 : 1 ≤ k) (h : |v|
     ← one_div] at this
 
 /-- The binade bounds of the second range. -/
-theorem k2T_sz1 {x : ℝ} (h0 : 0 ≤ x) (h1 : x ≤ 129 / 32768) : |x * x| < 1 / 2 ^ (16 - 1) := by
+private theorem k2T_sz1 {x : ℝ} (h0 : 0 ≤ x) (h1 : x ≤ 129 / 32768) : |x * x| < 1 / 2 ^ (16 - 1) := by
   rw [abs_of_nonneg (mul_self_nonneg x)]
   have := mul_le_mul h1 h1 h0 (by norm_num); norm_num at this ⊢; linarith only [this]
 
-theorem k2T_sz2 {x S P : ℝ} (h0 : 0 ≤ x) (h1 : x ≤ 129 / 32768) (eS : |S - x * x| ≤ 1 / 2 ^ 69)
+private theorem k2T_sz2 {x S P : ℝ} (h0 : 0 ≤ x) (h1 : x ≤ 129 / 32768) (eS : |S - x * x| ≤ 1 / 2 ^ 69)
     (hP : |P| ≤ 33334 / 100000) : |S * P| < 1 / 2 ^ (18 - 1) ∧ |S| ≤ 1 / 64000 := by
   have hxx : x * x ≤ 129 / 32768 * (129 / 32768) := mul_le_mul h1 h1 h0 (by norm_num)
   have hS : |S| ≤ 1 / 64000 := by
@@ -41,7 +41,7 @@ theorem k2T_sz2 {x S P : ℝ} (h0 : 0 ≤ x) (h1 : x ≤ 129 / 32768) (eS : |S -
     linarith only [this, hxx]
   refine ⟨lt_of_le_of_lt (pm hS hP) (by norm_num), hS⟩
 
-theorem k2T_sz3 {x S P m : ℝ} (h0 : 0 ≤ x) (h1 : x ≤ 129 / 32768) (hS : |S| ≤ 1 / 64000)
+private theorem k2T_sz3 {x S P m : ℝ} (h0 : 0 ≤ x) (h1 : x ≤ 129 / 32768) (hS : |S| ≤ 1 / 64000)
     (hP : |P| ≤ 33334 / 100000) (em : |m - S * P| ≤ 1 / 2 ^ 71) :
     |x * m| < 1 / 2 ^ (26 - 1) ∧ |x * m| ≤ 1 / 2 ^ 25 - 1 / 2 ^ 40 := by
   have hm : |m| ≤ 1 / 64000 * (33334 / 100000) + 1 / 2 ^ 71 := by
@@ -49,7 +49,7 @@ theorem k2T_sz3 {x S P m : ℝ} (h0 : 0 ≤ x) (h1 : x ≤ 129 / 32768) (hS : |S
   have := pm (show |x| ≤ 129 / 32768 by rw [abs_of_nonneg h0]; exact h1) hm
   constructor <;> norm_num at this ⊢ <;> linarith only [this]
 
-theorem k2T_sz4 {x l S y z m : ℝ} (h1 : x ≤ 129 / 32768) (hl : |l| ≤ x / 2 ^ 50)
+private theorem k2T_sz4 {x l S y z m : ℝ} (h1 : x ≤ 129 / 32768) (hl : |l| ≤ x / 2 ^ 50)
     (hS : |S| ≤ 1 / 64000) (hxm : |x * m| ≤ 1 / 2 ^ 25 - 1 / 2 ^ 40)
     (ey : |y - x * m| ≤ 1 / 2 ^ 79) (ez : |z - S * l| ≤ u * |S * l| + η) :
     |y - z| < 1 / 2 ^ (26 - 1) ∧ |y - z| ≤ 1 / 2 ^ 25 - 1 / 2 ^ 41 := by
@@ -60,7 +60,7 @@ theorem k2T_sz4 {x l S y z m : ℝ} (h1 : x ≤ 129 / 32768) (hl : |l| ≤ x / 2
   have h4 := abs_sub y z
   constructor <;> norm_num at * <;> linarith
 
-theorem k2T_sz5 {x l w y z : ℝ} (h1 : x ≤ 129 / 32768) (hl : |l| ≤ x / 2 ^ 50)
+private theorem k2T_sz5 {x l w y z : ℝ} (h1 : x ≤ 129 / 32768) (hl : |l| ≤ x / 2 ^ 50)
     (hyz : |y - z| ≤ 1 / 2 ^ 25 - 1 / 2 ^ 41) (ew : |w - (y - z)| ≤ 1 / 2 ^ 79) :
     |l + w| < 1 / 2 ^ (26 - 1) := by
   have h2 := abs_le_of_sub ew
@@ -68,7 +68,7 @@ theorem k2T_sz5 {x l w y z : ℝ} (h1 : x ≤ 129 / 32768) (hl : |l| ≤ x / 2 ^
   norm_num at *; linarith
 
 /-- The Taylor branch on the values of its steps. -/
-theorem a64K2T_core {qh ql S b9 a7 b7 a5 b5 P m y z w L C3 C5 C7 C9 : Binary64}
+private theorem a64K2T_core {qh ql S b9 a7 b7 a5 b5 P m y z w L C3 C5 C7 C9 : Binary64}
     (h0 : 1 / 2 ^ 56 ≤ val qh) (h1 : val qh ≤ 129 / 32768) (hl : |val ql| ≤ val qh / 2 ^ 50)
     (r3 : |val C3 - -1 / 3| ≤ 1 / 2 ^ 55) (r5 : |val C5 - 1 / 5| ≤ 1 / 2 ^ 55)
     (r7 : |val C7 - -1 / 7| ≤ 1 / 2 ^ 55) (r9 : |val C9 - 1 / 9| ≤ 1 / 2 ^ 55)

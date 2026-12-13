@@ -39,7 +39,7 @@ def gShHor (c : ℕ × ℕ × ℕ) (u : List ℕ) : List ℕ → Gen (List ℕ)
       let t ← gAdd c k p
       return t.take 6
 
-theorem gShHor_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {u : List ℕ} {U : ℕ} (hU : U ≤ 2 ^ 188) :
+private theorem gShHor_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {u : List ℕ} {U : ℕ} (hU : U ≤ 2 ^ 188) :
     ∀ cs : List ℕ, (∀ a ∈ cs, a < 2 ^ 188) →
       Spec ρ₀ (gShHor c u cs) (fun vs => Cst vs c ∧ LV vs u 6 U)
         (fun o vs => LV vs o 6 (shCRHor U cs) ∧ shCRHor U cs < 2 ^ 189)
@@ -75,7 +75,7 @@ theorem gShHor_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {u : List ℕ} {
       exact Spec.ret fun vs hv => ⟨(ht.take 6 (by norm_num) (lt_of_lt_of_le hle (by norm_num))).mono hv, hle⟩
 
 /-- The coefficients are below `2^188`. -/
-theorem shCRc_lt (k : ℕ) : shCRc k < 2 ^ 188 := by
+private theorem shCRc_lt (k : ℕ) : shCRc k < 2 ^ 188 := by
   have h := abs_le.1 (shCRc_err k)
   have hf := shCR_fact6 k
   have hd : (2 : ℝ) ^ 190 / ((2 * k + 3).factorial : ℝ) ≤ 2 ^ 190 / 6 :=
@@ -83,7 +83,7 @@ theorem shCRc_lt (k : ℕ) : shCRc k < 2 ^ 188 := by
   have : (shCRc k : ℝ) < 2 ^ 188 := by linarith only [h.2, hd]
   exact_mod_cast this
 
-theorem shCRCs_lt : ∀ (m k : ℕ), ∀ a ∈ shCRCs k m, a < 2 ^ 188
+private theorem shCRCs_lt : ∀ (m k : ℕ), ∀ a ∈ shCRCs k m, a < 2 ^ 188
   | 0, _, a, h => by simp [shCRCs] at h
   | m + 1, k, a, h => by
       rcases List.mem_cons.1 h with h | h
@@ -105,7 +105,7 @@ def gShAccS (xb : ℕ) : Gen ℕ := do
   gArcOut c (S.take 6) c.2.2
 
 /-- **The accurate path on `[2^-26, 1/16)` as a word program.** -/
-theorem gShAccS_spec (ρ₀ : Env Γ₀) {xb w : ℕ} (hw : w < 2 ^ 64) (hE1 : 967 ≤ arcE w)
+private theorem gShAccS_spec (ρ₀ : Env Γ₀) {xb w : ℕ} (hw : w < 2 ^ 64) (hE1 : 967 ≤ arcE w)
     (hE2 : arcE w ≤ 1018) :
     Spec ρ₀ (gShAccS xb) (fun vs => Has vs xb (ow w)) (fun o vs => Has vs o (ow (shAccSW w))) := by
   unfold gShAccS
@@ -183,7 +183,7 @@ def gShAccSX : Gen ℕ := do
 def shAccSIR (Γ : List Ty) : Exp Γ .f64 :=
   Lin.compile (fun _ e => .ofBits64 e) Γ (gShAccSX 0).1 (gShAccSX 0).2
 
-theorem shAccSIR_eval (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} (ρ : Env Γ)
+private theorem shAccSIR_eval (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} (ρ : Env Γ)
     {w : BitVec 64} (hw : ρ.word 0 = w) (hE1 : 967 ≤ arcE w.toNat) (hE2 : arcE w.toNat ≤ 1018) :
     (shAccSIR Γ).evalP pool ρ = ExecFloat.Binary.ofNatBits (shAccSW w.toNat) := by
   have hM := arcM_lt w.toNat

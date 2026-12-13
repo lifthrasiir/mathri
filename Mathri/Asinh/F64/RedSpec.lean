@@ -41,7 +41,7 @@ theorem rn_nonneg {x : ℝ} (h : 0 ≤ x) : 0 ≤ Model.roundAt fmt x := by
   rwa [roundAt_of_onGrid onGrid_zero] at this
 
 /-- **`1 + p`** as `sh + sl`. -/
-theorem sumOne_spec {p : Binary64} (fp : Fin64 p) (hp0 : 0 ≤ val p) (hp1 : val p ≤ 2 ^ 59) :
+private theorem sumOne_spec {p : Binary64} (fp : Fin64 p) (hp0 : 0 ≤ val p) (hp1 : val p ≤ 2 ^ 59) :
     Fin64 (sumOne p).1 ∧ Fin64 (sumOne p).2 ∧ val (sumOne p).1 = Model.roundAt fmt (1 + val p) ∧
       val (sumOne p).1 + val (sumOne p).2 = 1 + val p := by
   obtain ⟨f1, v1⟩ := w1_spec
@@ -70,7 +70,7 @@ theorem sumOne_spec {p : Binary64} (fp : Fin64 p) (hp0 : 0 ≤ val p) (hp1 : val
 
 set_option maxRecDepth 8000 in
 /-- **`√(1 + a²)`** as `r + rl`. -/
-theorem asinhR_spec {a : Binary64} (fa : Fin64 a) (ha0 : 1 / 2 ^ 26 ≤ val a)
+private theorem asinhR_spec {a : Binary64} (fa : Fin64 a) (ha0 : 1 / 2 ^ 26 ≤ val a)
     (ha1 : val a ≤ 2 ^ 25) :
     Fin64 (asinhR a).1 ∧ Fin64 (asinhR a).2 ∧ 1 ≤ val (asinhR a).1 ∧ val a ≤ val (asinhR a).1 ∧
       |val (asinhR a).1 - √(1 + val a ^ 2)| ≤ √(1 + val a ^ 2) / 2 ^ 50 ∧

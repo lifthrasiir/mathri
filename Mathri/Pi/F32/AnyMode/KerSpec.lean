@@ -17,7 +17,7 @@ open Mathri.IR (Mode)
 set_option exponentiation.threshold 2000
 
 /-- The rounding error of the kernel program in the mode `m`. -/
-theorem pfKFM_round (m : Mode) {D0 D1 S0 S1 sn cs t : Binary64} (hD0 : Fin64 D0) (hD1 : Fin64 D1)
+private theorem pfKFM_round (m : Mode) {D0 D1 S0 S1 sn cs t : Binary64} (hD0 : Fin64 D0) (hD1 : Fin64 D1)
     (hS0 : Fin64 S0) (hS1 : Fin64 S1) (hsn : Fin64 sn) (hcs : Fin64 cs) (ht : Fin64 t)
     (hT : |val t| ≤ 51 / 100) (hSN : |val sn| ≤ 1) (hCS : |val cs| ≤ 1 / 32)
     (hd0 : |val D0| ≤ 1 / 2048) (hd1 : |val D1| ≤ 1 / 2 ^ 25) (hs0 : |val S0| ≤ 1 / 8192)
@@ -50,7 +50,7 @@ theorem pfKFM_round (m : Mode) {D0 D1 S0 S1 sn cs t : Binary64} (hD0 : Fin64 D0)
     (weakenM e11) (weakenM e12) (weakenM e13)⟩
 
 /-- `|sin a| + |θ| ≤ 256·|sin(a + θ)|` at `a = jπ/128`, `θ = (π/128)·T`, `|T| ≤ 1/2`. -/
-theorem sin_sum_le (j : ℕ) {T : ℝ} (hT : |T| ≤ 1 / 2) :
+private theorem sin_sum_le (j : ℕ) {T : ℝ} (hT : |T| ≤ 1 / 2) :
     |Real.sin (j * Real.pi / 128)| + |Real.pi / 128 * T| ≤
       256 * |Real.sin (j * Real.pi / 128 + Real.pi / 128 * T)| := by
   have hp := Real.pi_pos

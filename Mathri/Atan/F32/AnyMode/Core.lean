@@ -23,7 +23,7 @@ section
 variable (m : Mode) {a b : Binary64}
 
 /-- A product in the mode `m`, with numerals. -/
-theorem mulW {A B : ℝ} (ha : Fin64 a) (hb : Fin64 b) (hA : |val a| ≤ A) (hB : |val b| ≤ B)
+private theorem mulW {A B : ℝ} (ha : Fin64 a) (hb : Fin64 b) (hA : |val a| ≤ A) (hB : |val b| ≤ B)
     (hAB : A * B ≤ 2 ^ 64) :
     Fin64 (mul64M m a b) ∧ |val (mul64M m a b) - val a * val b| ≤
       |val a * val b| / 2 ^ 52 + 1 / 2 ^ 100 ∧ |val (mul64M m a b)| ≤ 2 * (A * B) + 1 := by
@@ -31,7 +31,7 @@ theorem mulW {A B : ℝ} (ha : Fin64 a) (hb : Fin64 b) (hA : |val a| ≤ A) (hB 
   exact ⟨f, wM e, b⟩
 
 /-- A sum in the mode `m`, with numerals. -/
-theorem addW {A B : ℝ} (ha : Fin64 a) (hb : Fin64 b) (hA : |val a| ≤ A) (hB : |val b| ≤ B)
+private theorem addW {A B : ℝ} (ha : Fin64 a) (hb : Fin64 b) (hA : |val a| ≤ A) (hB : |val b| ≤ B)
     (hAB : A + B ≤ 2 ^ 64) :
     Fin64 (add64M m a b) ∧ |val (add64M m a b) - (val a + val b)| ≤
       |val a + val b| / 2 ^ 52 + 1 / 2 ^ 100 ∧ |val (add64M m a b)| ≤ 2 * (A + B) + 1 := by

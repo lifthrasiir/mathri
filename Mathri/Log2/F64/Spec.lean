@@ -28,7 +28,7 @@ set_option exponentiation.threshold 2000
 /-! ## Relative errors -/
 
 /-- `k ≠ 0`. -/
-theorem l64_rel_far {y K lam ell lh ll hl lv zl th W c L : ℝ} (hc : 0 ≤ c) (hL : 0 ≤ L)
+private theorem l64_rel_far {y K lam ell lh ll hl lv zl th W c L : ℝ} (hc : 0 ≤ c) (hL : 0 ≤ L)
     (hy : y = K + lam + ell)
     (hK1 : 1 ≤ |K|) (hK : |K| ≤ 1074) (hlh : |lh| ≤ 52 / 100) (hll : |ll| ≤ 1 / 2 ^ 43)
     (hlam : |lh + ll - lam| ≤ 1 / 2 ^ 94) (hW : W ≤ 1 / 256)
@@ -63,7 +63,7 @@ theorem l64_rel_far {y K lam ell lh ll hl lv zl th W c L : ℝ} (hc : 0 ≤ c) (
     by linarith only [E2, hS, h3, h4, hzl, hll, hy1, hL], hy1⟩
 
 /-- `k = 0`, away from the interval of `1`. -/
-theorem l64_rel_mid {y lam ell lh ll hl lv zl th W c L : ℝ} (hc : 0 ≤ c) (hL : 0 ≤ L)
+private theorem l64_rel_mid {y lam ell lh ll hl lv zl th W c L : ℝ} (hc : 0 ≤ c) (hL : 0 ≤ L)
     (hy : y = lam + ell)
     (hll : |ll| ≤ 1 / 2 ^ 43) (hlam : |lh + ll - lam| ≤ 1 / 2 ^ 94)
     (hWy : W ≤ 108 / 100 * |y|) (hy9 : 1 / 512 ≤ |y|) (hzl : |zl| ≤ 1 / 2 ^ 52)
@@ -84,7 +84,7 @@ theorem l64_rel_mid {y lam ell lh ll hl lv zl th W c L : ℝ} (hc : 0 ≤ c) (hL
     by linarith only [E2, hS, h3, hzl, hll, hy9, hL0]⟩
 
 /-- The interval of `1`, `x' ≠ 1`. -/
-theorem l64_rel_one {y hl lv th W c L : ℝ} (hc : 0 ≤ c) (hL : 0 ≤ L)
+private theorem l64_rel_one {y hl lv th W c L : ℝ} (hc : 0 ≤ c) (hL : 0 ≤ L)
     (hWy : 139 / 100 * W ≤ |y|) (hW53 : 1 / 2 ^ 53 ≤ W)
     (hth : |th| ≤ 29 / 20 * W + 1 / 2 ^ 200)
     (E1 : |hl - y| ≤ c * W + |th| / 2 ^ 104 + 1 / 2 ^ 188)

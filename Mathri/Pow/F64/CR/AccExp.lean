@@ -26,26 +26,26 @@ set_option exponentiation.threshold 2000
 
 /-! ## Products and Horner -/
 
-theorem paMul_le (a b : ℕ) : (paMul a b : ℝ) ≤ (a : ℝ) * b / 2 ^ 256 := by
+private theorem paMul_le (a b : ℕ) : (paMul a b : ℝ) ≤ (a : ℝ) * b / 2 ^ 256 := by
   unfold paMul
   rw [le_div_iff₀ (by positivity)]
   exact_mod_cast Nat.div_mul_le_self (a * b) (2 ^ 256)
 
-theorem paMul_gt (a b : ℕ) : (a : ℝ) * b / 2 ^ 256 < paMul a b + 1 := by
+private theorem paMul_gt (a b : ℕ) : (a : ℝ) * b / 2 ^ 256 < paMul a b + 1 := by
   unfold paMul
   rw [div_lt_iff₀ (by positivity)]
   have := Nat.lt_div_mul_add (a := a * b) (show 0 < 2 ^ 256 by positivity)
   have h : a * b < (a * b / 2 ^ 256 + 1) * 2 ^ 256 := by rw [add_mul, one_mul]; exact this
   exact_mod_cast h
 
-theorem paHor_cons (v c : ℕ) (cs : List ℕ) : paHor v (c :: cs) = c + paMul v (paHor v cs) := by
+private theorem paHor_cons (v c : ℕ) (cs : List ℕ) : paHor v (c :: cs) = c + paMul v (paHor v cs) := by
   cases cs with
   | nil => simp [paHor, paMul]
   | cons => rfl
 
 /-- **Horner, from below**: with coefficients within two units below `γ`, the scheme is within
 four units below the polynomial (for `u = v/2^256 ≤ 1/4`). -/
-theorem paHor_bound {v : ℕ} (hv : (v : ℝ) / 2 ^ 256 ≤ 1 / 4) (γ : ℕ → ℝ) :
+private theorem paHor_bound {v : ℕ} (hv : (v : ℝ) / 2 ^ 256 ≤ 1 / 4) (γ : ℕ → ℝ) :
     ∀ (cs : List ℕ) (j0 : ℕ), (∀ i < cs.length, (cs.getD i 0 : ℝ) ≤ γ (j0 + i) ∧ γ (j0 + i) ≤ (cs.getD i 0 : ℝ) + 2) →
       (paHor v cs : ℝ) ≤ ∑ i ∈ range cs.length, γ (j0 + i) * ((v : ℝ) / 2 ^ 256) ^ i ∧
         ∑ i ∈ range cs.length, γ (j0 + i) * ((v : ℝ) / 2 ^ 256) ^ i ≤ (paHor v cs : ℝ) + 4
@@ -79,7 +79,7 @@ theorem paHor_bound {v : ℕ} (hv : (v : ℝ) / 2 ^ 256 ≤ 1 / 4) (γ : ℕ →
 /-! ## The exponential -/
 
 /-- The Taylor polynomial of degree 17 of the exponential, on `[0, 1/4096]`. -/
-theorem exp_taylor17 {y : ℝ} (h0 : 0 ≤ y) (h1 : y ≤ 1 / 4096) :
+private theorem exp_taylor17 {y : ℝ} (h0 : 0 ≤ y) (h1 : y ≤ 1 / 4096) :
     ∑ i ∈ range 18, y ^ i / i.factorial ≤ Real.exp y ∧
       Real.exp y ≤ ∑ i ∈ range 18, y ^ i / i.factorial + 1 / 2 ^ 260 := by
   refine ⟨Real.sum_le_exp_of_nonneg h0 18, ?_⟩
@@ -96,7 +96,7 @@ theorem exp_taylor17 {y : ℝ} (h0 : 0 ≤ y) (h1 : y ≤ 1 / 4096) :
 
 /-- **The polynomial**: `p = v·H/2^256` is within four units below `(2^u - 1)·2^256`, `u = v/2^256`,
 for `v < 2^244`. -/
-theorem paP_spec {D : PAccData} (hD : paEOK D = true) {v : ℕ} (hv : v < 2 ^ 244) :
+private theorem paP_spec {D : PAccData} (hD : paEOK D = true) {v : ℕ} (hv : v < 2 ^ 244) :
     (2 : ℝ) ^ 256 * ((2 : ℝ) ^ ((v : ℝ) / 2 ^ 256) - 1) - 4 ≤ paMul v (paHor v D.E) ∧
       (paMul v (paHor v D.E) : ℝ) ≤ (2 : ℝ) ^ 256 * ((2 : ℝ) ^ ((v : ℝ) / 2 ^ 256) - 1) := by
   set u : ℝ := (v : ℝ) / 2 ^ 256 with hu
@@ -145,7 +145,7 @@ theorem paP_spec {D : PAccData} (hD : paEOK D = true) {v : ℕ} (hv : v < 2 ^ 24
 
 /-- `t + p + t·p/2^256` from `τ - a ≤ t ≤ τ` and `π - b ≤ p ≤ π`: within `2a + 2b + 1` below
 `τ + π + τ·π/2^256`. -/
-theorem paComb {t p : ℕ} {τ π a b : ℝ} (ht1 : τ - a ≤ t) (ht2 : (t : ℝ) ≤ τ) (hp1 : π - b ≤ p)
+private theorem paComb {t p : ℕ} {τ π a b : ℝ} (ht1 : τ - a ≤ t) (ht2 : (t : ℝ) ≤ τ) (hp1 : π - b ≤ p)
     (hp2 : (p : ℝ) ≤ π) (hτ : τ ≤ 2 ^ 256) (hπ : π ≤ 2 ^ 256) :
     τ + π + τ * π / 2 ^ 256 - (2 * a + 2 * b + 1) ≤ ((t + p + paMul t p : ℕ) : ℝ) ∧
       ((t + p + paMul t p : ℕ) : ℝ) ≤ τ + π + τ * π / 2 ^ 256 := by

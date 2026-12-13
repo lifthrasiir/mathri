@@ -45,7 +45,7 @@ theorem cos_pi_ne_zero {A : ℝ} (h : ∀ n : ℤ, A ≠ n + 1 / 2) : Real.cos (
   exact h n (by have := Real.pi_pos.ne'; field_simp at hn; linarith)
 
 /-- `|x|` is `x` or `-x` by the sign bit. -/
-theorem abs_cases32 (x : Binary32) :
+private theorem abs_cases32 (x : Binary32) :
     (ExecFloat.Binary.toNatBits x < 2 ^ 31 ∧ ExecFloat.Binary.abs x = x) ∨
       (2 ^ 31 ≤ ExecFloat.Binary.toNatBits x ∧ x = -ExecFloat.Binary.abs x) := by
   have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
@@ -125,7 +125,7 @@ def pfExactPt (w : Nat) : Bool :=
     (pfIdx (pfRed (ExecFloat.Binary.ofNatBits w)).2).toNat % 64 == 0
 
 /-- The value depends on the index modulo 256 only. -/
-theorem pfVal_idx {W : CRWords} (hSN : W.SN.length = 256) (hCS : W.CS.length = 256) (fn : PiFn)
+private theorem pfVal_idx {W : CRWords} (hSN : W.SN.length = 256) (hCS : W.CS.length = 256) (fn : PiFn)
     (t : Binary64) (i : BitVec 32) :
     pfVal W fn t i = pfVal W fn t (BitVec.ofNat 32 (i.toNat % 256)) := by
   have h1 : (BitVec.ofNat 32 (i.toNat % 256)).toNat = i.toNat % 256 := by
@@ -153,7 +153,7 @@ theorem pfPos_exact {W : CRWords} (hSN : W.SN.length = 256) (hCS : W.CS.length =
   · exact key (2 ^ 63) (by simp)
 
 /-- At an exact point the word of `a` is no exception's. -/
-theorem pfExactPt_of {a : Binary32} (hfin : Fin64 (pfRed a).1) (ht0 : val (pfRed a).1 = 0)
+private theorem pfExactPt_of {a : Binary32} (hfin : Fin64 (pfRed a).1) (ht0 : val (pfRed a).1 = 0)
     (hidx : (pfIdx (pfRed a).2).toNat % 64 = 0) :
     pfExactPt (ExecFloat.Binary.toNatBits a) = true := by
   unfold pfExactPt
@@ -171,7 +171,7 @@ theorem pfExactPt_of {a : Binary32} (hfin : Fin64 (pfRed a).1) (ht0 : val (pfRed
 /-! ## The positive path -/
 
 /-- The interval of `sinpi` and `cospi` is within half an ulp. -/
-theorem bnd_sc {R : ℝ} (hR : R ≠ 0) (h1 : |R| ≤ 1) :
+private theorem bnd_sc {R : ℝ} (hR : R ≠ 0) (h1 : |R| ≤ 1) :
     0 ≤ 25 / 2 ^ 54 * |R| + 1 / 2 ^ 190 ∧ 25 / 2 ^ 54 * |R| + 1 / 2 ^ 190 ≤ F32.ulp R / 2 ∧
       |R| ≤ 2 ^ 24 ∧ 25 / 2 ^ 54 * |R| + 1 / 2 ^ 190 ≤ 1 := by
   have u1 := ulp_ge_min hR
@@ -204,7 +204,7 @@ theorem bnd_tan_rel {S C T : ℝ} (hT : T = S / C) (hSC : 1 / 2 ^ 148 ≤ |S| * 
   exact ⟨hrel, hslo.trans hTS⟩
 
 /-- The interval of `tanpi` is within half an ulp, where `|S·C| ≥ 2^-148` and `|C| ≥ 2^-24`. -/
-theorem bnd_tan {S C T : ℝ} (hT : T = S / C) (hSC : 1 / 2 ^ 148 ≤ |S| * |C|)
+private theorem bnd_tan {S C T : ℝ} (hT : T = S / C) (hSC : 1 / 2 ^ 148 ≤ |S| * |C|)
     (hC : 1 / 2 ^ 24 ≤ |C|) (hS1 : |S| ≤ 1) (hC1 : |C| ≤ 1) :
     0 ≤ 1 / 2 ^ 48 * |T| + 2 * (1 / 2 ^ 190 * (1 + |T|) / |C|) ∧
       1 / 2 ^ 48 * |T| + 2 * (1 / 2 ^ 190 * (1 + |T|) / |C|) ≤ F32.ulp T / 2 ∧
@@ -270,7 +270,7 @@ theorem pfKer_spec {P : CRTab} {W : CRWords} (hI : CRInst P W) (fn : PiFn) {a : 
 
 /-- **The positive path before the exceptions**, at `0 ≤ a < 2^24` off the exact points: finite,
 faithful, and `RN` of the exact value where the axiom's interval rounds one way. -/
-theorem pfMain_acc {P : CRTab} {W : CRWords} (hI : CRInst P W) (fn : PiFn) {a : Binary32}
+private theorem pfMain_acc {P : CRTab} {W : CRWords} (hI : CRInst P W) (fn : PiFn) {a : Binary32}
     (ha : F32.Fin32 a) (h0 : 0 ≤ F32.val a) (h24 : F32.val a < 2 ^ 24)
     (hns : ¬ pifSpecial fn (F32.val a)) :
     F32.Fin32 (rndF (pfVal W fn (pfRed a).1 (pfIdx (pfRed a).2))) ∧
@@ -299,7 +299,7 @@ def pfHardOK (hard : List (ℕ × ℕ)) : Bool :=
   hard.all fun p => decide (p.1 < 2 ^ 31) && decide (p.2 < 2 ^ 32) &&
     ExecFloat.Binary.isFinite (ExecFloat.Binary.ofNatBits p.2 : Binary32) && !pfExactPt p.1
 
-theorem pfEx_lookup {hard : List (ℕ × ℕ)} (hok : pfHardOK hard = true) {w : ℕ} (hw : w < 2 ^ 32)
+private theorem pfEx_lookup {hard : List (ℕ × ℕ)} (hok : pfHardOK hard = true) {w : ℕ} (hw : w < 2 ^ 32)
     (d : Binary32) :
     crCosExF (pfEx hard) (BitVec.ofNat 32 w) d =
       match hard.lookup w with
@@ -332,7 +332,7 @@ theorem pfEx_lookup {hard : List (ℕ × ℕ)} (hok : pfHardOK hard = true) {w :
       simp only [hb]
       exact ih hl
 
-theorem pfHard_not_exact {hard : List (ℕ × ℕ)} (hok : pfHardOK hard = true) {w : ℕ}
+private theorem pfHard_not_exact {hard : List (ℕ × ℕ)} (hok : pfHardOK hard = true) {w : ℕ}
     (hx : pfExactPt w = true) : hard.lookup w = none := by
   cases hl : hard.lookup w with
   | none => rfl
@@ -358,7 +358,7 @@ def PfMode (fn : PiFn) (hard : List (ℕ × ℕ)) : Option ℤ → Prop
 
 set_option maxHeartbeats 1000000 in
 /-- **The positive path** at `0 ≤ a < 2^24` off the exact points (and off `a = 0` for `cospi`). -/
-theorem pfPos_acc {P : CRTab} {W : CRWords} (hI : CRInst P W) (fn : PiFn) {hard : List (ℕ × ℕ)}
+private theorem pfPos_acc {P : CRTab} {W : CRWords} (hI : CRInst P W) (fn : PiFn) {hard : List (ℕ × ℕ)}
     (hok : pfHardOK hard = true) {p : Option ℤ} (hp : PfMode fn hard p) {a : Binary32}
     (ha : F32.Fin32 a) (hw31 : ExecFloat.Binary.toNatBits a < 2 ^ 31) (h0 : 0 ≤ F32.val a)
     (h24 : F32.val a < 2 ^ 24) (hns : ¬ pifSpecial fn (F32.val a)) (hpos : 0 < F32.val a) :
@@ -387,7 +387,7 @@ theorem pfPos_acc {P : CRTab} {W : CRWords} (hI : CRInst P W) (fn : PiFn) {hard 
       exact ⟨hm.1.2, h.symm⟩
 
 /-- **The positive path at an exact point** gives the word of `pfExact`. -/
-theorem pfPos_word {W : CRWords} (hSN : W.SN.length = 256) (hCS : W.CS.length = 256)
+private theorem pfPos_word {W : CRWords} (hSN : W.SN.length = 256) (hCS : W.CS.length = 256)
     (hZ : pfZeroOK W = true) {hard : List (ℕ × ℕ)} (hok : pfHardOK hard = true) {fn : PiFn}
     {j w : Nat} (hmem : (fn, j, w) ∈ pfExact) {a : Binary32}
     (hw31 : ExecFloat.Binary.toNatBits a < 2 ^ 31)
@@ -401,7 +401,7 @@ theorem pfPos_word {W : CRWords} (hSN : W.SN.length = 256) (hCS : W.CS.length = 
 
 /-! ## The branches of the whole function -/
 
-theorem pfF_nan (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVec 32)) {x : Binary32}
+private theorem pfF_nan (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVec 32)) {x : Binary32}
     (hx : ¬ F32.Fin32 x) : ExecFloat.Binary.isNaN (pfF W fn ex x) = true := by
   have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
   have hinf : (0x7f800000#32).toNat = 255 * 2 ^ 23 := rfl
@@ -505,7 +505,7 @@ theorem red_exact {A : ℝ} {K L : ℤ} (hL : 128 * A = L) (hT : |128 * A - K| �
   omega
 
 /-- **The positive path at `a = L/128`** with `L ≡ 0 mod 64` gives the word of `pfExact`. -/
-theorem pfPos_grid {W : CRWords} (hSN : W.SN.length = 256) (hCS : W.CS.length = 256)
+private theorem pfPos_grid {W : CRWords} (hSN : W.SN.length = 256) (hCS : W.CS.length = 256)
     (hZ : pfZeroOK W = true) {hard : List (ℕ × ℕ)} (hok : pfHardOK hard = true) {fn : PiFn}
     {a : Binary32} (ha : F32.Fin32 a) (hw31 : ExecFloat.Binary.toNatBits a < 2 ^ 31)
     (h0 : 0 ≤ F32.val a) (h24 : F32.val a < 2 ^ 24) {L : ℤ} (hL : 128 * F32.val a = L)
@@ -544,10 +544,10 @@ theorem acc_one (p : Option ℤ) {R : ℝ} (hR : R = 1) :
     rw [hv, hR, sub_self, abs_zero]
     exact mul_nonneg (by positivity) (ulp_nonneg32 _)
 
-theorem sin_pi_neg (A : ℝ) : Real.sin (Real.pi * -A) = -Real.sin (Real.pi * A) := by
+private theorem sin_pi_neg (A : ℝ) : Real.sin (Real.pi * -A) = -Real.sin (Real.pi * A) := by
   rw [mul_neg, Real.sin_neg]
 
-theorem tan_pi_neg (A : ℝ) : Real.tan (Real.pi * -A) = -Real.tan (Real.pi * A) := by
+private theorem tan_pi_neg (A : ℝ) : Real.tan (Real.pi * -A) = -Real.tan (Real.pi * A) := by
   rw [mul_neg, Real.tan_neg]
 
 theorem cos_pi_even (m : ℤ) : Real.cos (Real.pi * (2 * m)) = 1 := by
@@ -652,7 +652,7 @@ theorem half_small {x : Binary32} (hx : F32.Fin32 x) {n : ℤ} (hn : F32.val x =
   omega
 
 /-- The word on the main path at a multiple `a = L/128`. -/
-theorem pfF_grid {P : CRTab} {W : CRWords} {fn : PiFn} {hard : List (ℕ × ℕ)} {p : Option ℤ}
+private theorem pfF_grid {P : CRTab} {W : CRWords} {fn : PiFn} {hard : List (ℕ × ℕ)} {p : Option ℤ}
     (h : PfOK P W fn hard p) {x : Binary32} (hx : F32.Fin32 x) (hs : |F32.val x| < 2 ^ 24)
     {L : ℤ} (hL : 128 * F32.val (ExecFloat.Binary.abs x) = L) {w : Nat}
     (hmem : (fn, (L % 256).toNat, w) ∈ pfExact) (hj : L % 64 = 0) :

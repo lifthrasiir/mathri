@@ -104,7 +104,7 @@ theorem l64AccW_eq {x : Binary64} (hx : Fin64 x) (hpos : 0 < val x) :
       push_cast; ring
 
 /-- `S1 - S2` from the outputs of the reduction. -/
-theorem l64AccKer_val (D : L64AccData) {Wd K j Zn : ℕ} (h : l64AccRed Wd = (K, j, Zn)) :
+private theorem l64AccKer_val (D : L64AccData) {Wd K j Zn : ℕ} (h : l64AccRed Wd = (K, j, Zn)) :
     ((l64AccKer D Wd).1 : ℝ) - (l64AccKer D Wd).2 =
       ((K : ℝ) - 2049) * 2 ^ 256 + D.Lam.getD j 0 +
         (if (l64W (Zn * D.Rn.getD j 0)).2 then
@@ -292,7 +292,7 @@ theorem l64AccKer_err {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ
 /-! ## The output -/
 
 /-- `c64Bits` with the exponent raised by `32`: the word of `±RN(N/2^192)`. -/
-theorem c64Bits32_spec {N : ℕ} (hlo : 2 ^ 162 ≤ N) (hhi : N < 2 ^ 225) (s : Bool) :
+private theorem c64Bits32_spec {N : ℕ} (hlo : 2 ^ 162 ≤ N) (hhi : N < 2 ^ 225) (s : Bool) :
     Fin64 (ExecFloat.Binary.ofNatBits (c64Bits N s + 32 * 2 ^ 52) : Binary64) ∧
       val (ExecFloat.Binary.ofNatBits (c64Bits N s + 32 * 2 ^ 52) : Binary64) =
         (if s then -1 else 1) * Model.roundAt fmt ((N : ℝ) / 2 ^ 192) := by
@@ -345,7 +345,7 @@ theorem c64Bits32_spec {N : ℕ} (hlo : 2 ^ 162 ≤ N) (hhi : N < 2 ^ 225) (s : 
     ring
 
 /-- `±RN(u)` with the sign as a factor. -/
-theorem roundAt_sgn (s : Bool) (u : ℝ) :
+private theorem roundAt_sgn (s : Bool) (u : ℝ) :
     (if s then -1 else 1) * Model.roundAt fmt u = Model.roundAt fmt ((if s then -1 else 1) * u) := by
   cases s
   · simp
@@ -502,7 +502,7 @@ theorem l64OutT_spec {T : ℕ} {s : Bool} {Y : ℝ} (hY : |Y| ≤ 1100) (hY0 : Y
 
 /-- **The output from `S1` and `S2`**: from `S1 - S2` within `2^-120·|Y|·2^256` of `Y·2^256`, the
 word of `RN(v)` for a `v` within `2^-119·|Y|` of `Y`. -/
-theorem l64Out_spec {S1 S2 : ℕ} {Y : ℝ} (hY : |Y| ≤ 1100) (hY0 : Y = 0 ∨ 1 / 2 ^ 54 ≤ |Y|)
+private theorem l64Out_spec {S1 S2 : ℕ} {Y : ℝ} (hY : |Y| ≤ 1100) (hY0 : Y = 0 ∨ 1 / 2 ^ 54 ≤ |Y|)
     (hD : |((S1 : ℝ) - S2) - Y * 2 ^ 256| ≤ |Y| * 2 ^ 256 / 2 ^ 120) :
     Fin64 (ExecFloat.Binary.ofNatBits (l64Out S1 S2) : Binary64) ∧ ∃ v : ℝ, |v - Y| ≤ |Y| / 2 ^ 119 ∧
       val (ExecFloat.Binary.ofNatBits (l64Out S1 S2) : Binary64) = Model.roundAt fmt v := by

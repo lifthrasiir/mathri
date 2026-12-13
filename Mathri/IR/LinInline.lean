@@ -35,7 +35,7 @@ def RefsLt (m : ℕ) : WE → Prop
   | .shl a _ | .shr a _ | .tab _ a => a.RefsLt m
   | .sel c a b => c.RefsLt m ∧ a.RefsLt m ∧ b.RefsLt m
 
-theorem RefsLt.mono {m m' : ℕ} (hm : m ≤ m') {e : WE} (h : e.RefsLt m) : e.RefsLt m' := by
+private theorem RefsLt.mono {m m' : ℕ} (hm : m ≤ m') {e : WE} (h : e.RefsLt m) : e.RefsLt m' := by
   induction e with
   | ref _ => exact Nat.lt_of_lt_of_le h hm
   | inp _ | const _ => trivial
@@ -44,7 +44,7 @@ theorem RefsLt.mono {m m' : ℕ} (hm : m ≤ m') {e : WE} (h : e.RefsLt m) : e.R
   | _ _ _ iha ihb => exact ⟨iha h.1, ihb h.2⟩
 
 /-- Words appended after the ones an expression reads do not change it. -/
-theorem sem_append (ρ₀ : Env Γ₀) {bs : List (BitVec 64)} (ws : List (BitVec 64)) :
+private theorem sem_append (ρ₀ : Env Γ₀) {bs : List (BitVec 64)} (ws : List (BitVec 64)) :
     ∀ {e : WE}, e.RefsLt bs.length → e.sem ρ₀ (bs ++ ws) = e.sem ρ₀ bs
   | .ref _, h => List.getD_append _ _ _ _ h
   | .inp _, _ | .const _, _ => rfl
@@ -76,7 +76,7 @@ def subst (σ : ℕ → WE) : WE → WE
   | .sel c a b => .sel (c.subst σ) (a.subst σ) (b.subst σ)
   | .tab ws i => .tab ws (i.subst σ)
 
-theorem subst_refsLt {σ : ℕ → WE} {m : ℕ} (hσ : ∀ i, (σ i).RefsLt m) : ∀ e : WE, (e.subst σ).RefsLt m
+private theorem subst_refsLt {σ : ℕ → WE} {m : ℕ} (hσ : ∀ i, (σ i).RefsLt m) : ∀ e : WE, (e.subst σ).RefsLt m
   | .ref i => hσ i
   | .inp _ | .const _ => trivial
   | .add a b | .sub a b | .mul a b | .and a b | .or a b | .xor a b | .shlv a b | .shrv a b
@@ -84,7 +84,7 @@ theorem subst_refsLt {σ : ℕ → WE} {m : ℕ} (hσ : ∀ i, (σ i).RefsLt m) 
   | .shl a _ | .shr a _ | .tab _ a => subst_refsLt hσ a
   | .sel c a b => ⟨subst_refsLt hσ c, subst_refsLt hσ a, subst_refsLt hσ b⟩
 
-theorem subst_sem {ρ₀ : Env Γ₀} {σ : ℕ → WE} {bs vs : List (BitVec 64)}
+private theorem subst_sem {ρ₀ : Env Γ₀} {σ : ℕ → WE} {bs vs : List (BitVec 64)}
     (hσ : ∀ i, (σ i).sem ρ₀ bs = vs.getD i 0) : ∀ e : WE, (e.subst σ).sem ρ₀ bs = e.sem ρ₀ vs
   | .ref i => hσ i
   | .inp _ | .const _ => rfl
@@ -125,7 +125,7 @@ def isC : WE → Option (BitVec 64)
   | .const w => some w
   | _ => none
 
-theorem isC_sem {e : WE} {w : BitVec 64} (h : e.isC = some w) (ρ₀ : Env Γ₀) (vs : List (BitVec 64)) :
+private theorem isC_sem {e : WE} {w : BitVec 64} (h : e.isC = some w) (ρ₀ : Env Γ₀) (vs : List (BitVec 64)) :
     e.sem ρ₀ vs = w := by
   cases e <;> simp_all [isC, sem]
 
@@ -243,34 +243,34 @@ variable {ρ₀ : Env Γ₀} {vs : List (BitVec 64)}
 local macro "norm_cases" : tactic =>
   `(tactic| (repeat' split) <;> simp_all [isC_sem, sem])
 
-theorem addS_sem (a b : WE) : (addS a b).sem ρ₀ vs = a.sem ρ₀ vs + b.sem ρ₀ vs := by
+private theorem addS_sem (a b : WE) : (addS a b).sem ρ₀ vs = a.sem ρ₀ vs + b.sem ρ₀ vs := by
   unfold addS; norm_cases
-theorem subS_sem (a b : WE) : (subS a b).sem ρ₀ vs = a.sem ρ₀ vs - b.sem ρ₀ vs := by
+private theorem subS_sem (a b : WE) : (subS a b).sem ρ₀ vs = a.sem ρ₀ vs - b.sem ρ₀ vs := by
   unfold subS; norm_cases
-theorem mulS_sem (a b : WE) : (mulS a b).sem ρ₀ vs = a.sem ρ₀ vs * b.sem ρ₀ vs := by
+private theorem mulS_sem (a b : WE) : (mulS a b).sem ρ₀ vs = a.sem ρ₀ vs * b.sem ρ₀ vs := by
   unfold mulS; norm_cases
-theorem andS_sem (a b : WE) : (andS a b).sem ρ₀ vs = a.sem ρ₀ vs &&& b.sem ρ₀ vs := by
+private theorem andS_sem (a b : WE) : (andS a b).sem ρ₀ vs = a.sem ρ₀ vs &&& b.sem ρ₀ vs := by
   unfold andS; norm_cases
-theorem orS_sem (a b : WE) : (orS a b).sem ρ₀ vs = a.sem ρ₀ vs ||| b.sem ρ₀ vs := by
+private theorem orS_sem (a b : WE) : (orS a b).sem ρ₀ vs = a.sem ρ₀ vs ||| b.sem ρ₀ vs := by
   unfold orS; norm_cases
-theorem xorS_sem (a b : WE) : (xorS a b).sem ρ₀ vs = a.sem ρ₀ vs ^^^ b.sem ρ₀ vs := by
+private theorem xorS_sem (a b : WE) : (xorS a b).sem ρ₀ vs = a.sem ρ₀ vs ^^^ b.sem ρ₀ vs := by
   unfold xorS; norm_cases
-theorem shlS_sem (a : WE) (s : ℕ) : (shlS a s).sem ρ₀ vs = a.sem ρ₀ vs <<< s := by
+private theorem shlS_sem (a : WE) (s : ℕ) : (shlS a s).sem ρ₀ vs = a.sem ρ₀ vs <<< s := by
   unfold shlS; norm_cases
-theorem shrS_sem (a : WE) (s : ℕ) : (shrS a s).sem ρ₀ vs = a.sem ρ₀ vs >>> s := by
+private theorem shrS_sem (a : WE) (s : ℕ) : (shrS a s).sem ρ₀ vs = a.sem ρ₀ vs >>> s := by
   unfold shrS; norm_cases
-theorem shlvS_sem (a b : WE) : (shlvS a b).sem ρ₀ vs = (WE.shlv a b).sem ρ₀ vs := by
+private theorem shlvS_sem (a b : WE) : (shlvS a b).sem ρ₀ vs = (WE.shlv a b).sem ρ₀ vs := by
   unfold shlvS; split <;> simp_all [isC_sem, sem, shlS_sem]
-theorem shrvS_sem (a b : WE) : (shrvS a b).sem ρ₀ vs = (WE.shrv a b).sem ρ₀ vs := by
+private theorem shrvS_sem (a b : WE) : (shrvS a b).sem ρ₀ vs = (WE.shrv a b).sem ρ₀ vs := by
   unfold shrvS; split <;> simp_all [isC_sem, sem, shrS_sem]
-theorem ltuS_sem (a b : WE) : (ltuS a b).sem ρ₀ vs = (WE.ltu a b).sem ρ₀ vs := by
+private theorem ltuS_sem (a b : WE) : (ltuS a b).sem ρ₀ vs = (WE.ltu a b).sem ρ₀ vs := by
   unfold ltuS; norm_cases
-theorem selS_sem (c a b : WE) : (selS c a b).sem ρ₀ vs = (WE.sel c a b).sem ρ₀ vs := by
+private theorem selS_sem (c a b : WE) : (selS c a b).sem ρ₀ vs = (WE.sel c a b).sem ρ₀ vs := by
   unfold selS; norm_cases
-theorem tabS_sem (ws : List (BitVec 64)) (i : WE) : (tabS ws i).sem ρ₀ vs = (WE.tab ws i).sem ρ₀ vs := by
+private theorem tabS_sem (ws : List (BitVec 64)) (i : WE) : (tabS ws i).sem ρ₀ vs = (WE.tab ws i).sem ρ₀ vs := by
   unfold tabS; norm_cases
 
-theorem norm_sem : ∀ e : WE, e.norm.sem ρ₀ vs = e.sem ρ₀ vs
+private theorem norm_sem : ∀ e : WE, e.norm.sem ρ₀ vs = e.sem ρ₀ vs
   | .ref _ | .inp _ | .const _ => rfl
   | .add a b => by rw [norm, addS_sem, norm_sem a, norm_sem b]; rfl
   | .sub a b => by rw [norm, subS_sem, norm_sem a, norm_sem b]; rfl
@@ -292,7 +292,7 @@ end NormSem
 local macro "refs_cases" : tactic =>
   `(tactic| (repeat' split) <;> first | trivial | assumption | exact ⟨‹_›, ‹_›⟩ | exact ⟨‹_›, ‹_›, ‹_›⟩)
 
-theorem norm_refsLt {m : ℕ} : ∀ {e : WE}, e.RefsLt m → e.norm.RefsLt m
+private theorem norm_refsLt {m : ℕ} : ∀ {e : WE}, e.RefsLt m → e.norm.RefsLt m
   | .ref _, h | .inp _, h | .const _, h => h
   | .add a b, h => by
       have := norm_refsLt (e := a) h.1; have := norm_refsLt (e := b) h.2; rw [norm]; unfold addS; refs_cases
@@ -341,7 +341,7 @@ def Ins.toWE : Ins → WE
   | .tab ws i => .tab ws (.ref i)
   | .inp k => .inp k
 
-theorem Ins.toWE_sem (ρ₀ : Env Γ₀) (vs : List (BitVec 64)) (i : Ins) :
+private theorem Ins.toWE_sem (ρ₀ : Env Γ₀) (vs : List (BitVec 64)) (i : Ins) :
     i.toWE.sem ρ₀ vs = i.sem ρ₀ vs := by
   cases i <;> rfl
 
@@ -390,17 +390,17 @@ decreasing_by all_goals first | (simp_wf; done) | (simp_wf; omega)
 def Inv (ρ₀ : Env Γ₀) (m n : ℕ) (σ : ℕ → WE) (bs vs : List (BitVec 64)) : Prop :=
   vs.length = n ∧ (∀ i, (σ i).RefsLt m) ∧ ∀ i, (σ i).sem ρ₀ bs = vs.getD i 0
 
-theorem getD_snoc_ne {vs : List (BitVec 64)} {x : BitVec 64} {i : ℕ} (h : i ≠ vs.length) :
+private theorem getD_snoc_ne {vs : List (BitVec 64)} {x : BitVec 64} {i : ℕ} (h : i ≠ vs.length) :
     (vs ++ [x]).getD i 0 = vs.getD i 0 := by
   rcases Nat.lt_or_gt_of_ne h with h | h
   · exact List.getD_append _ _ _ _ h
   · rw [List.getD_eq_default _ _ (by simp; omega), List.getD_eq_default _ _ (by omega)]
 
-theorem inv_nil (ρ₀ : Env Γ₀) : Inv ρ₀ 0 0 (fun _ => .const 0) [] [] :=
+private theorem inv_nil (ρ₀ : Env Γ₀) : Inv ρ₀ 0 0 (fun _ => .const 0) [] [] :=
   ⟨rfl, fun _ => trivial, fun _ => by simp [WE.sem]⟩
 
 /-- A word inlined: its expression, simplified, joins `σ`. -/
-theorem inv_inl {ρ₀ : Env Γ₀} {m n : ℕ} {σ : ℕ → WE} {bs vs : List (BitVec 64)}
+private theorem inv_inl {ρ₀ : Env Γ₀} {m n : ℕ} {σ : ℕ → WE} {bs vs : List (BitVec 64)}
     (h : Inv ρ₀ m n σ bs vs) (e : WE) :
     Inv ρ₀ m (n + 1) (upd σ n (e.subst σ).norm) bs (vs ++ [e.sem ρ₀ vs]) := by
   obtain ⟨hl, hr, hs⟩ := h
@@ -413,7 +413,7 @@ theorem inv_inl {ρ₀ : Env Γ₀} {m n : ℕ} {σ : ℕ → WE} {bs vs : List 
     · rw [hs i, getD_snoc_ne (by omega)]
 
 /-- A word bound at level `m`. -/
-theorem inv_bind {ρ₀ : Env Γ₀} {m n : ℕ} {σ : ℕ → WE} {bs vs : List (BitVec 64)}
+private theorem inv_bind {ρ₀ : Env Γ₀} {m n : ℕ} {σ : ℕ → WE} {bs vs : List (BitVec 64)}
     (hb : bs.length = m) (h : Inv ρ₀ m n σ bs vs) (x : BitVec 64) :
     Inv ρ₀ (m + 1) (n + 1) (upd σ n (.ref m)) (bs ++ [x]) (vs ++ [x]) := by
   obtain ⟨hl, hr, hs⟩ := h
@@ -426,7 +426,7 @@ theorem inv_bind {ρ₀ : Env Γ₀} {m n : ℕ} {σ : ℕ → WE} {bs vs : List
     · rw [WE.sem_append ρ₀ [x] (hb ▸ hr i), hs i, getD_snoc_ne (by omega)]
 
 /-- The words `len` words bound by a call. -/
-theorem inv_out {ρ₀ : Env Γ₀} {m n : ℕ} {σ : ℕ → WE} {bs vs : List (BitVec 64)}
+private theorem inv_out {ρ₀ : Env Γ₀} {m n : ℕ} {σ : ℕ → WE} {bs vs : List (BitVec 64)}
     (hb : bs.length = m) (h : Inv ρ₀ m n σ bs vs) (os : List (BitVec 64)) :
     Inv ρ₀ (m + os.length) (n + os.length) (outσ σ n m os.length) (bs ++ os) (vs ++ os) := by
   obtain ⟨hl, hr, hs⟩ := h
@@ -446,7 +446,7 @@ theorem inv_out {ρ₀ : Env Γ₀} {m n : ℕ} {σ : ℕ → WE} {bs vs : List 
       · rw [List.getD_eq_default _ _ (by omega), List.getD_eq_default _ _ (by simp; omega)]
 
 /-- A callee's start: its arguments, bound. -/
-theorem inv_arg (ws : List (BitVec 64)) : Inv (Env.nil : Env []) ws.length ws.length (argσ ws.length) ws ws := by
+private theorem inv_arg (ws : List (BitVec 64)) : Inv (Env.nil : Env []) ws.length ws.length (argσ ws.length) ws ws := by
   refine ⟨rfl, fun i => ?_, fun i => ?_⟩
   · unfold argσ; split
     · assumption
@@ -455,7 +455,7 @@ theorem inv_arg (ws : List (BitVec 64)) : Inv (Env.nil : Env []) ws.length ws.le
     · rfl
     · rw [List.getD_eq_default _ _ (by omega)]; rfl
 
-theorem tupE_eval (pool : Nat → FloatLib.Floats.Binary32) {ρ₀ : Env Γ₀} {m n : ℕ} {σ : ℕ → WE}
+private theorem tupE_eval (pool : Nat → FloatLib.Floats.Binary32) {ρ₀ : Env Γ₀} {m n : ℕ} {σ : ℕ → WE}
     {Γ : List Ty} {ρ : Env Γ} {bs vs : List (BitVec 64)} (hr : Rel ρ₀ m ρ bs) (h : Inv ρ₀ m n σ bs vs) :
     ∀ idxs : List ℕ, (tupE Γ m σ idxs).evalP pool ρ = tupOf vs idxs
   | [] => rfl
@@ -463,13 +463,13 @@ theorem tupE_eval (pool : Nat → FloatLib.Floats.Binary32) {ρ₀ : Env Γ₀} 
       simp only [tupE, Exp.evalP, tupOf, WE.exp_eval pool hr, h.2.2 i, tupE_eval pool hr h is]
 
 /-- The word `i`, as the compiler left it. -/
-theorem σ_eval (pool : Nat → FloatLib.Floats.Binary32) {ρ₀ : Env Γ₀} {m n : ℕ} {σ : ℕ → WE}
+private theorem σ_eval (pool : Nat → FloatLib.Floats.Binary32) {ρ₀ : Env Γ₀} {m n : ℕ} {σ : ℕ → WE}
     {Γ : List Ty} {ρ : Env Γ} {bs vs : List (BitVec 64)} (hr : Rel ρ₀ m ρ bs) (h : Inv ρ₀ m n σ bs vs)
     (i : ℕ) : ((σ i).exp Γ m).evalP pool ρ = vs.getD i 0 := by
   rw [WE.exp_eval pool hr, h.2.2 i]
 
 /-- **The chain means the run**, whatever the decisions. -/
-theorem compileI_spec (pool : Nat → FloatLib.Floats.Binary32) (pol : List Step → ℕ → WE → Bool) :
+private theorem compileI_spec (pool : Nat → FloatLib.Floats.Binary32) (pol : List Step → ℕ → WE → Bool) :
     ∀ (p : List Step) {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {t : Ty} (Q : t.denote → Prop)
       (inl : ℕ → WE → Bool) (k : (Γ' : List Ty) → ℕ → (ℕ → WE) → Exp Γ' t)
       (Γ : List Ty) (m n : ℕ) (σ : ℕ → WE) (ρ : Env Γ) (bs vs : List (BitVec 64)),
@@ -524,7 +524,7 @@ def compileT {t : Ty} (pol : List Step → ℕ → WE → Bool) (k : (Γ' : List
     (Γ : List Ty) (p : List Step) : Exp Γ t :=
   compileI pol (pol p) k Γ 0 0 (fun _ => .const 0) p
 
-theorem compileT_spec (pool : Nat → FloatLib.Floats.Binary32) (pol : List Step → ℕ → WE → Bool)
+private theorem compileT_spec (pool : Nat → FloatLib.Floats.Binary32) (pol : List Step → ℕ → WE → Bool)
     {Γ : List Ty} (ρ : Env Γ) {t : Ty} (Q : t.denote → Prop)
     (k : (Γ' : List Ty) → ℕ → (ℕ → WE) → Exp Γ' t) (p : List Step)
     (hk : ∀ (Γ' : List Ty) (m' n' : ℕ) (σ' : ℕ → WE) (ρ' : Env Γ') (bs' : List (BitVec 64)),

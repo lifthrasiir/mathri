@@ -23,14 +23,14 @@ set_option exponentiation.threshold 2000
 set_option maxRecDepth 20000
 
 /-- Adding `d` to the exponent field multiplies by `2^d`. -/
-theorem wordAbs_add_exp (a d : ℕ) : wordAbs (a + d * 2 ^ 52) = wordAbs a * 2 ^ (d : ℤ) := by
+private theorem wordAbs_add_exp (a d : ℕ) : wordAbs (a + d * 2 ^ 52) = wordAbs a * 2 ^ (d : ℤ) := by
   unfold wordAbs
   rw [show (a + d * 2 ^ 52) % 2 ^ 52 = a % 2 ^ 52 by omega,
     show (a + d * 2 ^ 52) / 2 ^ 52 = a / 2 ^ 52 + d by omega, mul_assoc, ← zpow_add₀ (by norm_num)]
   congr 2; push_cast; ring
 
 /-- The words `2^52 … 2^53` are worth `n·2^-1074`. -/
-theorem wordAbs_low {n : ℕ} (h1 : 2 ^ 52 ≤ n) (h2 : n ≤ 2 ^ 53) :
+private theorem wordAbs_low {n : ℕ} (h1 : 2 ^ 52 ≤ n) (h2 : n ≤ 2 ^ 53) :
     wordAbs n = n * 2 ^ (-1074 : ℤ) := by
   unfold wordAbs
   rcases Nat.lt_or_ge n (2 ^ 53) with h | h
@@ -38,12 +38,12 @@ theorem wordAbs_low {n : ℕ} (h1 : 2 ^ 52 ≤ n) (h2 : n ≤ 2 ^ 53) :
   · rw [show n = 2 ^ 53 by omega]; norm_num
 
 /-- `wordAbs` is monotone. -/
-theorem wordAbs_le {a c : ℕ} (ha : 2 ^ 52 ≤ a) (h : a ≤ c) : wordAbs a ≤ wordAbs c := by
+private theorem wordAbs_le {a c : ℕ} (ha : 2 ^ 52 ≤ a) (h : a ≤ c) : wordAbs a ≤ wordAbs c := by
   rcases Nat.lt_or_ge a c with h' | h'
   · exact (wordAbs_lt ha h').le
   · rw [show a = c by omega]
 
-theorem asPow381 {k : ℕ} (hk : k ≤ 5) : (2 : ℝ) ^ 381 = 2 ^ 376 * 2 ^ k * 2 ^ (5 - k) := by
+private theorem asPow381 {k : ℕ} (hk : k ≤ 5) : (2 : ℝ) ^ 381 = 2 ^ 376 * 2 ^ k * 2 ^ (5 - k) := by
   rw [← pow_add, ← pow_add, show 376 + k + (5 - k) = 381 by omega]
 
 /-- **The reduction of `v`**: `q = k + 1024 ∈ [1024, 1029]`, `j < 128`, and `z = v/2^k` in the

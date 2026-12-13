@@ -27,7 +27,7 @@ theorem ulp_neg (v : ℝ) : ulp (-v) = ulp v := by
   rw [← FloatLib.Floats.Formats.Flocq.ulp_abs, abs_neg, FloatLib.Floats.Formats.Flocq.ulp_abs]
 
 /-- `sin (ρ + kπ/2)` by the quadrant `k mod 4`. -/
-theorem sin_quadrant (ρ : ℝ) (k : ℤ) :
+private theorem sin_quadrant (ρ : ℝ) (k : ℤ) :
     Real.sin (ρ + k * (Real.pi / 2)) =
       if k % 4 = 0 then Real.sin ρ else if k % 4 = 1 then Real.cos ρ
       else if k % 4 = 2 then -Real.sin ρ else -Real.cos ρ := by
@@ -63,10 +63,10 @@ def sinQF (T IP SH NP1 P2 P3 MH ONE sc : Binary32) (scs : List Binary32) (cc : B
     sinQK MH ONE sc scs cc ccs (redQ IP SH NP1 P2 P3 x).2.1 (redQ IP SH NP1 P2 P3 x).2.2
       (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits (redQ IP SH NP1 P2 P3 x).1))
 
-theorem and_one_toNat (q : BitVec 32) : (q &&& 1#32).toNat = q.toNat % 2 := by
+private theorem and_one_toNat (q : BitVec 32) : (q &&& 1#32).toNat = q.toNat % 2 := by
   rw [BitVec.toNat_and]; simp [Nat.and_one_is_mod]
 
-theorem shr_one_toNat (q : BitVec 32) : (q >>> 1).toNat = q.toNat / 2 := by
+private theorem shr_one_toNat (q : BitVec 32) : (q >>> 1).toNat = q.toNat / 2 := by
   rw [BitVec.toNat_ushiftRight, Nat.shiftRight_one]
 
 set_option maxRecDepth 8000 in

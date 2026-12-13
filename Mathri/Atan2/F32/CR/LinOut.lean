@@ -24,7 +24,7 @@ set_option exponentiation.threshold 2000
 
 /-- Rounding by 40 bits to nearest-even: the quotient, plus one when the guard bit is set and the
 sticky bits or the last kept bit are. -/
-theorem round40 (M : ℕ) : roundShiftRightEven M 40 = M / 2 ^ 40 +
+private theorem round40 (M : ℕ) : roundShiftRightEven M 40 = M / 2 ^ 40 +
     if M / 2 ^ 39 % 2 = 1 ∧ (M % 2 ^ 39 ≠ 0 ∨ M / 2 ^ 40 % 2 = 1) then 1 else 0 := by
   rw [← roundShiftRight_nearestEven, roundShiftRight_eq_guard_sticky _ _ _ (by norm_num)]
   simp only [MagnitudeRounding.increment, Nat.testBit_eq_decide_div_mod_eq, show 40 - 1 = 39 from rfl]
@@ -52,7 +52,7 @@ def gOut32 (Nl : List ℕ) (kk sg : ℕ) : Gen ℕ := do
   let b1 ← Gen.emit (.add ss es)
   Gen.emit (.add b1 H)
 
-theorem gOut32_spec (ρ₀ : Env Γ₀) {Nl : List ℕ} {kk sg N k : ℕ} {sb : Bool} (hl : Nl.length = 8)
+private theorem gOut32_spec (ρ₀ : Env Γ₀) {Nl : List ℕ} {kk sg N k : ℕ} {sb : Bool} (hl : Nl.length = 8)
     (hlo : 2 ^ 162 ≤ N) (hhi : N < 2 ^ 225) (hk1 : 223 ≤ k) (hk2 : k ≤ 224) :
     Spec ρ₀ (gOut32 Nl kk sg)
       (fun vs => Limbs vs Nl ∧ lval vs Nl = N ∧ Has vs kk (BitVec.ofNat 64 (k - 190)) ∧

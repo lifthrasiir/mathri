@@ -18,13 +18,13 @@ namespace Mathri.LaneGeo
 open Mathri.F32 Mathri.Real FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
   FloatLib.Numerics.Packed
 
-theorem checkTn_facts {C : TCfg} {G : TnCfg} {exc : List (ℕ × ℕ)} {b0 nb : ℕ} {t0 tEnd : ℕ × ℕ}
+private theorem checkTn_facts {C : TCfg} {G : TnCfg} {exc : List (ℕ × ℕ)} {b0 nb : ℕ} {t0 tEnd : ℕ × ℕ}
     (h : checkTn C G exc b0 nb t0 tEnd = true) :
     tncfgOK C G = true ∧ blocksTn C G (aRows C.W C.P G.L G.Dn) exc tEnd nb b0 t0 = true := by
   simpa [checkTn] using h
 
 /-- The parts of a region follow each other. -/
-theorem RegionTn.cover_facts {R : RegionTn} (h : R.covers = true) :
+private theorem RegionTn.cover_facts {R : RegionTn} (h : R.covers = true) :
     0 < R.parts.length ∧ (R.parts.getD 0 (0, 0, (0, 0))).1 = 0 ∧
       ∀ i < R.parts.length,
         (i + 1 < R.parts.length → (R.parts.getD (i + 1) (0, 0, (0, 0))).1 =
@@ -41,7 +41,7 @@ theorem RegionTn.cover_facts {R : RegionTn} (h : R.covers = true) :
 theorem RegionTn.cfg {R : RegionTn} (h : R.OK) : tncfgOK R.C R.G = true :=
   (checkTn_facts (h.parts 0 (RegionTn.cover_facts h.cover).1)).1
 
-theorem RegionTn.P26 {R : RegionTn} (h : R.OK) : 26 ≤ R.C.P :=
+private theorem RegionTn.P26 {R : RegionTn} (h : R.OK) : 26 ≤ R.C.P :=
   (cfgOK_facts (tncfgOK_facts (RegionTn.cfg h)).1).1
 
 section Region
@@ -52,7 +52,7 @@ variable {R : RegionTn} {c0 d : ℝ}
 local notation "U" => 2 ^ R.G.L * d
 
 /-- The enclosure at the start of every part, and at the end. -/
-theorem RegionTn.part_enc (h : R.OK) (hU : UEnc R.G U)
+private theorem RegionTn.part_enc (h : R.OK) (hU : UEnc R.G U)
     (h0 : TnEnc R.C R.G c0 (R.parts.getD 0 (0, 0, (0, 0))).2.2) :
     ∀ i < R.parts.length,
       TnEnc R.C R.G (c0 + (R.parts.getD i (0, 0, (0, 0))).1 * U) (R.parts.getD i (0, 0, (0, 0))).2.2 ∧
@@ -85,7 +85,7 @@ theorem RegionTn.part_enc (h : R.OK) (hU : UEnc R.G U)
     exact ⟨hend, step (i + 1) hi hend⟩
 
 /-- Every block below `nb` is in a part. -/
-theorem RegionTn.exists_part (h : R.covers = true) {b : ℕ} (hb : b < R.nb) :
+private theorem RegionTn.exists_part (h : R.covers = true) {b : ℕ} (hb : b < R.nb) :
     ∃ i < R.parts.length, (R.parts.getD i (0, 0, (0, 0))).1 ≤ b ∧
       b < (R.parts.getD i (0, 0, (0, 0))).1 + (R.parts.getD i (0, 0, (0, 0))).2.1 := by
   obtain ⟨hlen, hz, hnext⟩ := RegionTn.cover_facts h
@@ -106,7 +106,7 @@ theorem RegionTn.exists_part (h : R.covers = true) {b : ℕ} (hb : b < R.nb) :
   exact key (R.parts.length - 1) 0 (by omega) (by rw [hz]; exact Nat.zero_le _)
 
 /-- The enclosure `tAt` of block `b`, from the part that holds it. -/
-theorem RegionTn.tAt_spec (h : R.OK) {b : ℕ} (hb : b < R.nb) :
+private theorem RegionTn.tAt_spec (h : R.OK) {b : ℕ} (hb : b < R.nb) :
     ∃ i < R.parts.length, (R.parts.getD i (0, 0, (0, 0))).1 ≤ b ∧
       b < (R.parts.getD i (0, 0, (0, 0))).1 + (R.parts.getD i (0, 0, (0, 0))).2.1 ∧
       R.tAt b = chainTn R.C R.G (b - (R.parts.getD i (0, 0, (0, 0))).1)
@@ -133,7 +133,7 @@ theorem RegionTn.tAt_spec (h : R.OK) {b : ℕ} (hb : b < R.nb) :
   rw [hp, hgd]
 
 /-- **Block `b` of a region**: its enclosure from `tAt`, and its checks. -/
-theorem RegionTn.block_at (h : R.OK) (hU : UEnc R.G U)
+private theorem RegionTn.block_at (h : R.OK) (hU : UEnc R.G U)
     (h0 : TnEnc R.C R.G c0 (R.parts.getD 0 (0, 0, (0, 0))).2.2) {b : ℕ} (hb : b < R.nb) :
     TnEnc R.C R.G (c0 + b * U) (R.tAt b) ∧ tnOK R.C R.G (R.tAt b) = true ∧
       blockT R.C (2 ^ R.G.L) (aRows R.C.W R.C.P R.G.L R.G.Dn) (aRows R.C.W R.C.P R.G.L R.G.Dn)
@@ -151,7 +151,7 @@ theorem RegionTn.block_at (h : R.OK) (hU : UEnc R.G U)
   exact a1
 
 /-- One lane checked alone. -/
-theorem laneTn_sound {C : TCfg} {G : TnCfg} {K M : ℕ} {t : ℕ × ℕ} {j : ℕ}
+private theorem laneTn_sound {C : TCfg} {G : TnCfg} {K M : ℕ} {t : ℕ × ℕ} {j : ℕ}
     (h : laneTn C G K M t j = true) :
     blockTnOK C G t = true ∧
     LaneOK C.pt C.P C.E (lane C.W j (lanesTn C G t).1) (lane C.W j (lanesTn C G t).2)
@@ -170,14 +170,14 @@ theorem laneTn_sound {C : TCfg} {G : TnCfg} {K M : ℕ} {t : ℕ × ℕ} {j : �
     · omega
     · exact h
 
-theorem blockTnOK_facts {C : TCfg} {G : TnCfg} {t : ℕ × ℕ} (h : blockTnOK C G t = true) :
+private theorem blockTnOK_facts {C : TCfg} {G : TnCfg} {t : ℕ × ℕ} (h : blockTnOK C G t = true) :
     tnOK C G t = true ∧
       viewOK C (2 ^ G.L) (aRows C.W C.P G.L G.Dn) (aRows C.W C.P G.L G.Dn) (tnAt C G t) = true := by
   simp only [blockTnOK, Bool.and_eq_true] at h
   exact ⟨h.1.1.1.2, h.1.1.2⟩
 
 /-- The lanes of a region: every lane of a block it checks, or that it excepts, passes. -/
-theorem RegionTn.lane_ok (h : R.OK) (hU : UEnc R.G U)
+private theorem RegionTn.lane_ok (h : R.OK) (hU : UEnc R.G U)
     (h0 : TnEnc R.C R.G c0 (R.parts.getD 0 (0, 0, (0, 0))).2.2) {J : ℕ}
     (hJ : J < R.nb * 2 ^ R.G.L) (hJh : J ∉ R.hard) :
     ∃ K M : ℕ, (R.C.K = K ∧ R.C.M = M ∨ R.Kx = K ∧ R.Mx = M) ∧
@@ -208,7 +208,7 @@ noncomputable def RegionTn.val (R : RegionTn) (c0 d : ℝ) (J : ℕ) : ℝ :=
   fTn R.G.lin (c0 + J * d) / 2 ^ R.G.e0
 
 /-- **The enclosure of lane `J`**: `2^P·F/2^(E-150)`. -/
-theorem RegionTn.enc (h : R.OK) (hU : UEnc R.G U)
+private theorem RegionTn.enc (h : R.OK) (hU : UEnc R.G U)
     (h0 : TnEnc R.C R.G c0 (R.parts.getD 0 (0, 0, (0, 0))).2.2) {J : ℕ} (hJ : J < R.nb * 2 ^ R.G.L)
     (hok : tnOK R.C R.G (R.tAt (J / 2 ^ R.G.L)) = true)
     (hv : viewOK R.C (2 ^ R.G.L) (aRows R.C.W R.C.P R.G.L R.G.Dn) (aRows R.C.W R.C.P R.G.L R.G.Dn)

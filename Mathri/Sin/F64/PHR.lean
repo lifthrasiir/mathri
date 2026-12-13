@@ -96,7 +96,7 @@ theorem cvt_nat {a : BitVec 64} (h : a.toNat < 2 ^ 53) : Fin64 (cvt64F a) ∧ va
 set_option maxRecDepth 10000 in
 /-- The word of a finite `x` with `|x| ≥ 2^30`: biased exponent `E ∈ [1053, 2046]` and
 `|x| = (2^52 + w mod 2^52)·2^(E-1075)`. -/
-theorem d1_word {x : Binary64} (hx : Fin64 x) (hlo : 2 ^ 30 ≤ |val x|) :
+private theorem d1_word {x : Binary64} (hx : Fin64 x) (hlo : 2 ^ 30 ≤ |val x|) :
     1053 ≤ ExecFloat.Binary.toNatBits x / 2 ^ 52 % 2048 ∧
       ExecFloat.Binary.toNatBits x / 2 ^ 52 % 2048 ≤ 2046 ∧
       |val x| = ((2 ^ 52 + ExecFloat.Binary.toNatBits x % 2 ^ 52 : ℕ) : ℝ) *
@@ -145,7 +145,7 @@ theorem d1_word {x : Binary64} (hx : Fin64 x) (hlo : 2 ^ 30 ≤ |val x|) :
     omega
 
 /-- The final bounds, on real numbers: `X·128/π - K = V + ε`. -/
-theorem d1PH_fin {X K V ε y : ℝ} (hred : X * (128 / Real.pi) - K = V + ε) (hε0 : 0 ≤ ε)
+private theorem d1PH_fin {X K V ε y : ℝ} (hred : X * (128 / Real.pi) - K = V + ε) (hε0 : 0 ≤ ε)
     (hε1 : ε ≤ 1 / 2 ^ 130) (hV : |V + ε| ≤ 1 / 2 + 1 / 2 ^ 130)
     (hy : |y - V * (Real.pi / 128)| ≤ 1 / 2 ^ 108 * |V| + 1 / 2 ^ 149) :
     |X - K * Real.pi / 128| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10) ∧

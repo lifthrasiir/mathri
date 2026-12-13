@@ -24,30 +24,30 @@ set_option exponentiation.threshold 2000
 
 /-! ## Arithmetic -/
 
-theorem b_top32 {N : ℕ} (hN : N < 2 ^ 256) (j : ℕ) :
+private theorem b_top32 {N : ℕ} (hN : N < 2 ^ 256) (j : ℕ) :
     (N / 2 ^ (32 * 7) % 2 ^ 32 < 2 ^ j) ↔ N < 2 ^ (224 + j) := by
   rw [Nat.mod_eq_of_lt (a := N / 2 ^ (32 * 7)) (by rw [Nat.div_lt_iff_lt_mul (by positivity)]; omega),
     Nat.div_lt_iff_lt_mul (by positivity), ← pow_add, show j + 32 * 7 = 224 + j by omega]
 
-theorem a2K_top {N : ℕ} (hN : N < 2 ^ 256) :
+private theorem a2K_top {N : ℕ} (hN : N < 2 ^ 256) :
     a2K N = (if N / 2 ^ (32 * 7) % 2 ^ 32 < 2 ^ 31 then 1 else 0) +
       (if N / 2 ^ (32 * 7) % 2 ^ 32 < 2 ^ 30 then 1 else 0) +
       (if N / 2 ^ (32 * 7) % 2 ^ 32 < 2 ^ 29 then 1 else 0) := by
   unfold a2K
   simp only [b_top32 hN]
 
-theorem a2K_le (N : ℕ) : a2K N ≤ 3 := by unfold a2K; split_ifs <;> omega
+private theorem a2K_le (N : ℕ) : a2K N ≤ 3 := by unfold a2K; split_ifs <;> omega
 
-theorem a2K_shift {N : ℕ} (hN : N < 2 ^ 256) : N * 2 ^ a2K N < 2 ^ 256 := by
+private theorem a2K_shift {N : ℕ} (hN : N < 2 ^ 256) : N * 2 ^ a2K N < 2 ^ 256 := by
   unfold a2K
   split_ifs <;> norm_num <;> omega
 
-theorem b_low203 (V : ℕ) :
+private theorem b_low203 (V : ℕ) :
     V % 2 ^ (32 * 6) + 2 ^ (32 * 6) * (V / 2 ^ (32 * 6) % 2 ^ 32 % 2 ^ 11) = V % 2 ^ 203 := by
   rw [Nat.mod_mod_of_dvd _ (by norm_num : 2 ^ 11 ∣ 2 ^ 32),
     show (2 : ℕ) ^ 203 = 2 ^ (32 * 6) * 2 ^ 11 by norm_num, Nat.mod_mul]
 
-theorem b_lead {Np : ℕ} (h : Np < 2 ^ 256) :
+private theorem b_lead {Np : ℕ} (h : Np < 2 ^ 256) :
     Np / 2 ^ (32 * 7) % 2 ^ 32 * 2 ^ 21 + Np / 2 ^ (32 * 6) % 2 ^ 32 / 2 ^ 11 = Np / 2 ^ 203 := by
   have h7 : Np / 2 ^ (32 * 7) = Np / 2 ^ (32 * 6) / 2 ^ 32 := by
     rw [Nat.div_div_eq_div_mul, ← pow_add]
@@ -58,7 +58,7 @@ theorem b_lead {Np : ℕ} (h : Np < 2 ^ 256) :
   generalize Np / 2 ^ (32 * 6) = A at hA
   omega
 
-theorem b_bit (Np : ℕ) : Np / 2 ^ (32 * 6) % 2 ^ 32 / 2 ^ 10 % 2 = Np / 2 ^ 202 % 2 := by
+private theorem b_bit (Np : ℕ) : Np / 2 ^ (32 * 6) % 2 ^ 32 / 2 ^ 10 % 2 = Np / 2 ^ 202 % 2 := by
   have h2 : Np / 2 ^ 202 = Np / 2 ^ (32 * 6) / 2 ^ 10 := by
     rw [Nat.div_div_eq_div_mul, ← pow_add]
   rw [h2]
@@ -66,11 +66,11 @@ theorem b_bit (Np : ℕ) : Np / 2 ^ (32 * 6) % 2 ^ 32 / 2 ^ 10 % 2 = Np / 2 ^ 20
   omega
 
 /-- The borrow of `L - (2^28 + 1)` in 7 limbs. -/
-theorem b_borrow {L t : ℕ} (hL : L < 2 ^ 203) (ht : t + (2 ^ 28 + 1) = L + 2 ^ (32 * 7)) :
+private theorem b_borrow {L t : ℕ} (hL : L < 2 ^ 203) (ht : t + (2 ^ 28 + 1) = L + 2 ^ (32 * 7)) :
     t / 2 ^ (32 * 7) % 2 ^ 32 = if L ≤ 2 ^ 28 then 0 else 1 := by
   split_ifs <;> omega
 
-theorem a2Out_eq (Nv e : ℕ) :
+private theorem a2Out_eq (Nv e : ℕ) :
     a2Out Nv e = if (Nv * 2 ^ a2K Nv + (2 ^ 202 + 2 ^ 27)) % 2 ^ 203 ≤ 2 ^ 28 then 0
       else (1023 - a2K Nv - e) * 2 ^ 52 + Nv * 2 ^ a2K Nv / 2 ^ 203 +
         Nv * 2 ^ a2K Nv / 2 ^ 202 % 2 := by

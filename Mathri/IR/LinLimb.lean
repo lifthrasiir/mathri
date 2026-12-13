@@ -15,15 +15,15 @@ open Mathri.IR
 
 variable {Γ₀ : List Ty}
 
-theorem Limbs.of_ext {vs0 vs : List (BitVec 64)} {a : List ℕ} (h : Limbs vs0 a)
+private theorem Limbs.of_ext {vs0 vs : List (BitVec 64)} {a : List ℕ} (h : Limbs vs0 a)
     (he : ∃ us, vs = vs0 ++ us) : Limbs vs a := by
   obtain ⟨us, rfl⟩ := he; exact h.ext us
 
-theorem lval_of_ext {vs0 vs : List (BitVec 64)} {a : List ℕ} (h : Limbs vs0 a)
+private theorem lval_of_ext {vs0 vs : List (BitVec 64)} {a : List ℕ} (h : Limbs vs0 a)
     (he : ∃ us, vs = vs0 ++ us) : lval vs a = lval vs0 a := by
   obtain ⟨us, rfl⟩ := he; exact lval_ext (fun ix hix => (h ix hix).1) us
 
-theorem wv_of_ext {vs0 vs : List (BitVec 64)} {i : ℕ} (h : i < vs0.length)
+private theorem wv_of_ext {vs0 vs : List (BitVec 64)} {i : ℕ} (h : i < vs0.length)
     (he : ∃ us, vs = vs0 ++ us) : wv vs i = wv vs0 i := by
   obtain ⟨us, rfl⟩ := he; exact wv_append_left h us
 
@@ -236,7 +236,7 @@ theorem args_getD_right {vs : List (BitVec 64)} {a b : List ℕ} {k : ℕ} (hk :
 /-! ## Shifting right by `r ≤ 32` bits -/
 
 /-- The arithmetic of one output limb, with `P·2^r = 2^32`: `⌊(s₀ + 2^32·X)/2^r⌋ = P·X + ⌊s₀·P/2^32⌋`. -/
-theorem shr_limb {r P s0 X : ℕ} (hPB : P * 2 ^ r = 2 ^ 32) :
+private theorem shr_limb {r P s0 X : ℕ} (hPB : P * 2 ^ r = 2 ^ 32) :
     (s0 + 2 ^ 32 * X) / 2 ^ r = P * X + s0 * P / 2 ^ 32 := by
   have hP0 : 0 < P := Nat.pos_of_ne_zero (by rintro rfl; simp at hPB)
   rw [← hPB, show s0 + P * 2 ^ r * X = s0 + 2 ^ r * (P * X) by ring,
@@ -245,7 +245,7 @@ theorem shr_limb {r P s0 X : ℕ} (hPB : P * 2 ^ r = 2 ^ 32) :
 
 /-- `⌊X/2^r⌋ mod 2^(32(n+1))` from the limbs of `X = s₀ + 2^32·(s₁ + 2^32·X')`, with `P·2^r = 2^32`:
 the low limb is `(s₁·P + ⌊s₀·P/2^32⌋) mod 2^32`, the rest is the same for `s₁ + 2^32·X'`. -/
-theorem shr_window {r P : ℕ} (hPB : P * 2 ^ r = 2 ^ 32) (s0 s1 X' : ℕ) (n : ℕ) (hs0 : s0 < 2 ^ 32) :
+private theorem shr_window {r P : ℕ} (hPB : P * 2 ^ r = 2 ^ 32) (s0 s1 X' : ℕ) (n : ℕ) (hs0 : s0 < 2 ^ 32) :
     (s0 + 2 ^ 32 * (s1 + 2 ^ 32 * X')) / 2 ^ r % 2 ^ (32 * (n + 1)) =
       (s1 * P + s0 * P / 2 ^ 32) % 2 ^ 32 +
         2 ^ 32 * ((s1 + 2 ^ 32 * X') / 2 ^ r % 2 ^ (32 * n)) := by
@@ -287,7 +287,7 @@ def shrWin (mask k : ℕ) : List ℕ → Gen (List ℕ)
   | _ => return []
 
 /-- Two limbs as one word: `s₁ << 32 | s₀ = s₀ + 2^32·s₁`. -/
-theorem pair_toNat {S0 S1 : BitVec 64} (h0 : S0.toNat < 2 ^ 32) (h1 : S1.toNat < 2 ^ 32) :
+private theorem pair_toNat {S0 S1 : BitVec 64} (h0 : S0.toNat < 2 ^ 32) (h1 : S1.toNat < 2 ^ 32) :
     (S1 <<< 32 ||| S0).toNat = S0.toNat + 2 ^ 32 * S1.toNat := by
   rw [BitVec.toNat_or, BitVec.toNat_shiftLeft, Nat.mod_eq_of_lt (by rw [Nat.shiftLeft_eq]; omega),
     ← Nat.shiftLeft_add_eq_or_of_lt h0, Nat.shiftLeft_eq]
@@ -415,7 +415,7 @@ def Ext (vs0 vs : List (BitVec 64)) : Prop := ∃ us, vs = vs0 ++ us
 theorem Ext.trans {a b c : List (BitVec 64)} (h1 : Ext a b) (h2 : Ext b c) : Ext a c := by
   obtain ⟨u1, rfl⟩ := h1; obtain ⟨u2, rfl⟩ := h2; exact ⟨u1 ++ u2, by simp⟩
 
-theorem Ext.stable (vs0 : List (BitVec 64)) : ∀ vs ws, Ext vs0 vs → Ext vs0 (vs ++ ws) :=
+private theorem Ext.stable (vs0 : List (BitVec 64)) : ∀ vs ws, Ext vs0 vs → Ext vs0 (vs ++ ws) :=
   ext_stable vs0
 
 theorem Has.mono {a b : List (BitVec 64)} {i : ℕ} {w : BitVec 64} (h : Has a i w) (e : Ext a b) :
@@ -429,7 +429,7 @@ theorem lval_mono {a b : List (BitVec 64)} {l : List ℕ} (h : Limbs a l) (e : E
     lval b l = lval a l := by
   obtain ⟨us, rfl⟩ := e; exact lval_ext (fun ix hix => (h ix hix).1) us
 
-theorem Ext.app (a ws : List (BitVec 64)) : Ext a (a ++ ws) := ⟨ws, rfl⟩
+private theorem Ext.app (a ws : List (BitVec 64)) : Ext a (a ++ ws) := ⟨ws, rfl⟩
 
 theorem Ext.dest {a b : List (BitVec 64)} (e : Ext a b) : ∃ us, b = a ++ us := e
 
@@ -509,7 +509,7 @@ theorem wsVal_digits {ws : List (BitVec 64)} : ∀ {s k N : ℕ},
 def digitTab (N n : ℕ) : List (BitVec 64) :=
   (List.range n).map fun i => BitVec.ofNat 64 (N / 2 ^ (32 * i) % 2 ^ 32)
 
-theorem digitTab_getD {N n i : ℕ} (h : i < n) :
+private theorem digitTab_getD {N n i : ℕ} (h : i < n) :
     (digitTab N n).getD i 0 = BitVec.ofNat 64 (N / 2 ^ (32 * i) % 2 ^ 32) := by
   simp [digitTab, h]
 

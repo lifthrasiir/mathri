@@ -21,7 +21,7 @@ open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 /-- The arithmetic of `divS`, on reals: `A·Q ≈ S`, `P + E ≈ Q·A`, `D2 ≈ S - P - E`,
 `D3 ≈ D2 + L`, `A·QL ≈ D3`. -/
-theorem divS_real {A S L Q P E D2 D3 QL : ℝ} (hA0 : 1 / 2 ≤ A) (_hA1 : A ≤ 2 ^ 54)
+private theorem divS_real {A S L Q P E D2 D3 QL : ℝ} (hA0 : 1 / 2 ≤ A) (_hA1 : A ≤ 2 ^ 54)
     (hS0 : A / 2 ^ 55 ≤ S) (hL : |L| ≤ S / 2 ^ 51)
     (hQ : |A * Q - S| ≤ S / 2 ^ 53 + A / 2 ^ 200) (_hQ0 : 0 ≤ Q)
     (hP : |Q * A - P| ≤ 1 / 2 ^ 23 * (Q * A))

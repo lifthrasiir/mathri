@@ -988,10 +988,10 @@ def defn {Γ : List Ty} {t : Ty} (L : Nat) (rty name : String) (ps : List String
     (ity := if intArg then some s!"mathri_i64x{L}" else none), st.refs⟩, st.funs)
 
 /-- The declaration of `NAME_xL` on binary32 lanes. -/
-def proto1 (name : String) (L : Nat) : String := s!"mathri_f32x{L} {name}_x{L}(mathri_f32x{L} x)"
+private def proto1 (name : String) (L : Nat) : String := s!"mathri_f32x{L} {name}_x{L}(mathri_f32x{L} x)"
 
 /-- The declaration of `NAME_xL` on binary64 lanes. -/
-def proto1d (name : String) (L : Nat) : String := s!"mathri_f64x{L} {name}_x{L}(mathri_f64x{L} x)"
+private def proto1d (name : String) (L : Nat) : String := s!"mathri_f64x{L} {name}_x{L}(mathri_f64x{L} x)"
 
 /-- `mathri_f32xL NAME_xL(mathri_f32xL x)`. -/
 def fn1 (L : Nat) (f : Fn1) (funs : Funs := #[]) : Except String (Printed × Funs) :=

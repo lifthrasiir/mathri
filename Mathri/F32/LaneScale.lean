@@ -187,7 +187,7 @@ variable {W : Nat}
 theorem chainS_succ (P rLo rHi b : Nat) (st : Nat × Nat × Nat) :
     chainS P rLo rHi (b + 1) st = chainS P rLo rHi b (stepS P rLo rHi st) := rfl
 
-theorem chainS_add (P rLo rHi : Nat) :
+private theorem chainS_add (P rLo rHi : Nat) :
     ∀ b i st, chainS P rLo rHi i (chainS P rLo rHi b st) = chainS P rLo rHi (b + i) st
   | 0, i, st => by simp [chainS]
   | b + 1, i, st => by
@@ -197,11 +197,11 @@ theorem le_fl_of_le {P x c : Nat} (hc : 2 ^ P ≤ c) : x ≤ fl P x c := by
   unfold fl; rw [Nat.shiftRight_eq_div_pow]
   exact (Nat.le_div_iff_mul_le (Nat.two_pow_pos P)).2 (Nat.mul_le_mul_left x hc)
 
-theorem fl_mono {P x y c : Nat} (h : x ≤ y) : fl P x c ≤ fl P y c := by
+private theorem fl_mono {P x y c : Nat} (h : x ≤ y) : fl P x c ≤ fl P y c := by
   unfold fl; rw [Nat.shiftRight_eq_div_pow, Nat.shiftRight_eq_div_pow]
   exact Nat.div_le_div_right (Nat.mul_le_mul_right c h)
 
-theorem le_geo_fl {P : Nat} : ∀ (cs : List Nat) (x j : Nat), (∀ c ∈ cs, 2 ^ P ≤ c) →
+private theorem le_geo_fl {P : Nat} : ∀ (cs : List Nat) (x j : Nat), (∀ c ∈ cs, 2 ^ P ≤ c) →
     x ≤ geo (fl P) x cs j
   | [], x, j, _ => by simp [geo]
   | c :: cs, x, j, h => by
@@ -262,7 +262,7 @@ structure LaneOK (pt : Bool) (P E lo hi mg : Nat) : Prop where
 theorem gridS_le (P E dd : Nat) (hdd : dd ≤ 2) (hP : 26 ≤ P) : gridS P E dd ≤ P + 1 := by
   unfold gridS; omega
 
-theorem blockOK_sound {C : SCfg} (hW1 : 2 * (C.P + 2) + 1 ≤ C.W) (hP : 26 ≤ C.P)
+private theorem blockOK_sound {C : SCfg} (hW1 : 2 * (C.P + 2) + 1 ≤ C.W) (hP : 26 ≤ C.P)
     (hMB : C.M ≤ C.P + 2) (hK : C.K < 2 ^ (C.P + 2)) {n bLo bHi : Nat} {ks : List Nat}
     {st : Nat × Nat × Nat} {f g : Nat → Nat} (hlo : Row C.W n f bLo) (hhi : Row C.W n g bHi)
     (hf : ∀ k < n, f k < 2 ^ (C.P + 2)) (hg : ∀ k < n, g k < 2 ^ (C.P + 2))
@@ -312,7 +312,7 @@ theorem blockOK_sound {C : SCfg} (hW1 : 2 * (C.P + 2) + 1 ≤ C.W) (hP : 26 ≤ 
     · have := small_sound hW (by omega) h j hj; rw [rh.2 j hj] at this; dsimp only at this; omega
     · exact sep (gridS_le _ _ _ (by decide) hP) h
 
-theorem blocksS_spec {C : SCfg} (hW1 : 2 * (C.P + 2) + 1 ≤ C.W) (hP : 26 ≤ C.P)
+private theorem blocksS_spec {C : SCfg} (hW1 : 2 * (C.P + 2) + 1 ≤ C.W) (hP : 26 ≤ C.P)
     (hMB : C.M ≤ C.P + 2) (hK : C.K < 2 ^ (C.P + 2)) {n bLo bHi rLo rHi : Nat}
     {exc : List (Nat × Nat)} {f g : Nat → Nat} (hlo : Row C.W n f bLo) (hhi : Row C.W n g bHi)
     (hf : ∀ k < n, f k < 2 ^ (C.P + 2)) (hg : ∀ k < n, g k < 2 ^ (C.P + 2))
@@ -334,7 +334,7 @@ theorem blocksS_spec {C : SCfg} (hW1 : 2 * (C.P + 2) + 1 ≤ C.W) (hP : 26 ≤ C
       simp only [chainS, Nat.add_zero] at hexc ⊢
       exact blockOK_sound hW1 hP hMB hK hlo hhi hf hg hf1 h.1 hj hexc
 
-theorem geo_fl_ge {P : Nat} {cs : List Nat} (h : cs.all (Nat.ble (pow2 P)) = true) (j : Nat) :
+private theorem geo_fl_ge {P : Nat} {cs : List Nat} (h : cs.all (Nat.ble (pow2 P)) = true) (j : Nat) :
     2 ^ P ≤ geo (fl P) (pow2 P) cs j := by
   have := le_geo_fl (P := P) cs (pow2 P) j fun c hc => by
     have := List.all_eq_true.1 h c hc; simpa [pow2_eq] using this

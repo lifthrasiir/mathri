@@ -101,7 +101,7 @@ def asinhCRIR (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) : 
 
 /-! ## The program computes the model -/
 
-theorem asArgCRIR_eval (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64) (ρ : Env Γ) :
+private theorem asArgCRIR_eval (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64) (ρ : Env Γ) :
     asArgCRIR.evalP pool (.cons a ρ) = ((asArgCR a).1, (asArgCR a).2, ()) := by
   unfold asArgCRIR asArgCR
   by_cases h : (F64.bits64 a).toNat < wBig.toNat
@@ -109,7 +109,7 @@ theorem asArgCRIR_eval (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64) (
       List.reverseAux]
   · simp only [Exp.evalP, Env.get, decide_eq_true_eq, h, ↓reduceIte]
 
-theorem asinhCRIR_eval (W : L64Words) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
+private theorem asinhCRIR_eval (W : L64Words) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
     {accF : BitVec 64 → Binary64} (hacc : AccIR64 acc accF) (x : Binary64) :
     (asinhCRIR W acc).eval (.cons x .nil) = asinhCRF W accF x := by
   unfold AccIR64 at hacc

@@ -51,23 +51,23 @@ theorem mant_limbs (w : ℕ) :
   rw [this]; ring
 
 /-- `X < 2^139` in the domain. -/
-theorem red_X_lt {w : ℕ} (hE' : w / 2 ^ 52 % 2048 ≤ 1033) :
+private theorem red_X_lt {w : ℕ} (hE' : w / 2 ^ 52 % 2048 ≤ 1033) :
     (2 ^ 52 + w % 2 ^ 52) * 2 ^ (w / 2 ^ 52 % 2048 - 947) < 2 ^ 139 := by
   have h1 : 2 ^ 52 + w % 2 ^ 52 < 2 ^ 53 := by have := Nat.mod_lt w (show 0 < 2 ^ 52 by positivity); omega
   have h2 : 2 ^ (w / 2 ^ 52 % 2048 - 947) ≤ 2 ^ 86 := Nat.pow_le_pow_right (by norm_num) (by omega)
   calc _ < 2 ^ 53 * 2 ^ 86 := Nat.mul_lt_mul_of_lt_of_le h1 h2 (by positivity)
     _ = 2 ^ 139 := by norm_num
 
-theorem red_lt {w : ℕ} (hE' : w / 2 ^ 52 % 2048 ≤ 1033) : a64Red w ≤ 2 ^ 140 := by
+private theorem red_lt {w : ℕ} (hE' : w / 2 ^ 52 % 2048 ≤ 1033) : a64Red w ≤ 2 ^ 140 := by
   have := red_X_lt hE'
   unfold a64Red; dsimp only; split_ifs <;> omega
 
 /-- `U` from the limbs of `Y`: the low three, and the low 26 bits of the fourth. -/
-theorem red_U (Y : ℕ) : Y % 2 ^ 96 + 2 ^ 96 * (Y / 2 ^ 96 % 2 ^ 32 % 2 ^ 26) = Y % 2 ^ 122 := by
+private theorem red_U (Y : ℕ) : Y % 2 ^ 96 + 2 ^ 96 * (Y / 2 ^ 96 % 2 ^ 32 % 2 ^ 26) = Y % 2 ^ 122 := by
   rw [Nat.mod_mod_of_dvd _ (by norm_num : 2 ^ 26 ∣ 2 ^ 32), show (2 : ℕ) ^ 122 = 2 ^ 96 * 2 ^ 26 by norm_num,
     Nat.mod_mul]
 
-theorem red_i0 (Y : ℕ) : Y / 2 ^ 96 % 2 ^ 32 / 2 ^ 26 % 2 ^ 6 = Y / 2 ^ 122 % 64 := by
+private theorem red_i0 (Y : ℕ) : Y / 2 ^ 96 % 2 ^ 32 / 2 ^ 26 % 2 ^ 6 = Y / 2 ^ 122 % 64 := by
   rw [show (2 : ℕ) ^ 32 = 2 ^ 26 * 2 ^ 6 by norm_num, Nat.mod_mul_right_div_self, Nat.div_div_eq_div_mul]
   norm_num
 

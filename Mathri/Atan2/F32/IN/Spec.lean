@@ -35,7 +35,7 @@ local notation "pool₀" => (fun w => ExecFloat.Binary.ofNatBits w : Nat → Bin
 
 /-! ## Negation -/
 
-theorem signBit_neg {z : Binary32} (h : F32.signBit z = false) : F32.signBit (-z) = true := by
+private theorem signBit_neg {z : Binary32} (h : F32.signBit z = false) : F32.signBit (-z) = true := by
   have hw := F32.bits32_lt z
   have h31 : ExecFloat.Binary.toNatBits z < 2 ^ 31 := by
     unfold F32.signBit at h; simpa using h
@@ -46,7 +46,7 @@ theorem signBit_neg {z : Binary32} (h : F32.signBit z = false) : F32.signBit (-z
   simp
 
 /-- **The ends of `-v`** for `v > 0`: negated and swapped. -/
-theorem enclX_neg {lo hi : Binary32} {v : ℝ} (h : F32.EnclX lo hi v) (hv : 0 < v) :
+private theorem enclX_neg {lo hi : Binary32} {v : ℝ} (h : F32.EnclX lo hi v) (hv : 0 < v) :
     F32.EnclX (-hi) (-lo) (-v) := by
   obtain ⟨he, hs, hz, -⟩ := h
   refine ⟨F32.encl_neg he, fun hne z fz e => ?_, fun h => absurd h (by linarith),
@@ -59,14 +59,14 @@ theorem enclX_neg {lo hi : Binary32} {v : ℝ} (h : F32.EnclX lo hi v) (hv : 0 <
     exact signBit_neg (hz hv fl hl0)
 
 /-- `negEnds` is the negation of both ends, swapped. -/
-theorem negEnds_eq (e : Ends32) : negEnds e = (-e.2.1, -e.1, ()) := by
+private theorem negEnds_eq (e : Ends32) : negEnds e = (-e.2.1, -e.1, ()) := by
   unfold negEnds endsW
   rw [F32.ofNatBits_xor_sign, F32.ofNatBits_xor_sign]
 
 /-! ## The magnitude -/
 
 /-- The axiom on the magnitude `G`. -/
-theorem tmdIn_G {y x : Binary32} (hy : F32.Fin32 y) (hx : F32.Fin32 x) (hy0 : F32.val y ≠ 0)
+private theorem tmdIn_G {y x : Binary32} (hy : F32.Fin32 y) (hx : F32.Fin32 x) (hy0 : F32.val y ≠ 0)
     (hx0 : F32.val x ≠ 0) (h27 : 0 < F32.val x → 1 / 2 ^ 27 ≤ |F32.val y| / |F32.val x|) :
     ∀ z : Binary32, F32.Fin32 z →
       a2fF (F32.val y) (F32.val x) / 2 ^ 86 < |F32.val z - a2fF (F32.val y) (F32.val x)| := by
@@ -82,7 +82,7 @@ theorem tmdIn_G {y x : Binary32} (hy : F32.Fin32 y) (hx : F32.Fin32 x) (hy0 : F3
         -(F32.val z - a2fF (F32.val y) (F32.val x)) by ring, abs_neg] at h
 
 /-- The truncated word and the next as ends. -/
-theorem endsW_trunc {n : ℕ} (hn : n + 1 < 2 ^ 32) :
+private theorem endsW_trunc {n : ℕ} (hn : n + 1 < 2 ^ 32) :
     endsW (BitVec.ofNat 32 n) (BitVec.ofNat 32 n + 1#32) =
       (ExecFloat.Binary.ofNatBits n, ExecFloat.Binary.ofNatBits (n + 1), ()) := by
   unfold endsW
@@ -95,7 +95,7 @@ theorem endsW_trunc {n : ℕ} (hn : n + 1 < 2 ^ 32) :
 
 /-- **The general case of `atan2f_in`** on finite nonzero `x`, `y`: strict ends around the
 magnitude `G`. -/
-theorem a2fGenIn_enclX {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 c2 c3 d)
+private theorem a2fGenIn_enclX {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 c2 c3 d)
     {D : ArcAccData} (hD : ArcAccInst D) (hDL : ArcLinOK D = true)
     (hZ : ∀ xpos inv : Bool, (xpos = true → inv = true) → a2fGate (a2fR W xpos inv (f64w 0)) = true)
     {y x : Binary32} (hy : F32.Fin32 y) (hx : F32.Fin32 x) (hy0 : F32.val y ≠ 0)
@@ -171,7 +171,7 @@ section
 variable (gen : BitVec 32 → BitVec 32 → BitVec 32 → Ends32)
 
 /-- The shell on non-NaN words: the magnitude ends, negated and swapped for a negative `y`. -/
-theorem atan2fGI_num {y x : Binary32} (hy : ExecFloat.Binary.isNaN y = false)
+private theorem atan2fGI_num {y x : Binary32} (hy : ExecFloat.Binary.isNaN y = false)
     (hx : ExecFloat.Binary.isNaN x = false) :
     atan2fGI gen y x =
       let M := a2fMagI gen (wordOf x) (wordOf x &&& 0x7fffffff#32) (wordOf y &&& 0x7fffffff#32)
@@ -183,7 +183,7 @@ theorem atan2fGI_num {y x : Binary32} (hy : ExecFloat.Binary.isNaN y = false)
     ite_eq_left (by rw [ax_nat]; simp only [BitVec.toNat_ofNat]; omega), ux_nat]
   rfl
 
-theorem atan2fGI_nan : ∀ y x : Binary32,
+private theorem atan2fGI_nan : ∀ y x : Binary32,
     (ExecFloat.Binary.isNaN y = true ∨ ExecFloat.Binary.isNaN x = true) →
       ExecFloat.Binary.isNaN (atan2fGI gen y x).1 = true ∧
         ExecFloat.Binary.isNaN (atan2fGI gen y x).2.1 = true := by
@@ -208,7 +208,7 @@ def magIN (g : Ends32) (ux ax ay : ℕ) : Ends32 :=
   else if ax < 2139095040 then endsBelow wPI2f
   else (if ux < 2147483648 then endsBelow wPI4f else endsBelow wPI34f)
 
-theorem magI_eq (y x : Binary32) :
+private theorem magI_eq (y x : Binary32) :
     a2fMagI gen (wordOf x) (wordOf x &&& 0x7fffffff#32) (wordOf y &&& 0x7fffffff#32) =
       magIN (gen (wordOf x) (wordOf x &&& 0x7fffffff#32) (wordOf y &&& 0x7fffffff#32))
         (ExecFloat.Binary.toNatBits x) (ExecFloat.Binary.toNatBits x % 2147483648)
@@ -219,7 +219,7 @@ theorem magI_eq (y x : Binary32) :
   simp only [ax_nat, BitVec.toNat_ofNat, Nat.reduceMod, Nat.reducePow, h32]
 
 /-- Constant magnitude ends with the sign of `y`. -/
-theorem sg_ends (y : Binary32) (l h : ℕ) (hl : l < 2 ^ 31) (hh : h < 2 ^ 31) :
+private theorem sg_ends (y : Binary32) (l h : ℕ) (hl : l < 2 ^ 31) (hh : h < 2 ^ 31) :
     (if ExecFloat.Binary.toNatBits y < 2 ^ 31 then endsW (BitVec.ofNat 32 l) (BitVec.ofNat 32 h)
       else negEnds (endsW (BitVec.ofNat 32 l) (BitVec.ofNat 32 h))) =
       if decide (0x80000000 ≤ ExecFloat.Binary.toNatBits y) then

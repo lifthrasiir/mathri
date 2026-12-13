@@ -33,7 +33,7 @@ def a2fAccT (D : ArcAccData) (wa wb : ℕ) (xneg inv : Bool) : ℕ := arcOut32T 
 abbrev a2fAccCallT (D : ArcAccData) {Γ : List Ty} (ea eb en ei : Exp Γ .u64) : Exp Γ .u32 :=
   a2fAccCallG outT "atan2f_in_accurate" D ea eb en ei
 
-theorem a2fAccCallT_eval (pool : ℕ → FloatLib.Floats.Binary32) {D : ArcAccData}
+private theorem a2fAccCallT_eval (pool : ℕ → FloatLib.Floats.Binary32) {D : ArcAccData}
     (hD : ArcLinOK D = true) {Γ : List Ty} (ρ : Env Γ) (ea eb en ei : Exp Γ .u64) {xneg inv : Bool}
     (h2 : en.evalP pool ρ = if xneg then 1 else 0) (h3 : ei.evalP pool ρ = if inv then 1 else 0)
     (hP : A2Pre D (ea.evalP pool ρ).toNat (eb.evalP pool ρ).toNat xneg inv) :

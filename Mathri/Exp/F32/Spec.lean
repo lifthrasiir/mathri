@@ -40,7 +40,7 @@ theorem wLoE_spec : F32.Fin32 (ExecFloat.Binary.ofNatBits wLoE32 : Binary32) ∧
   exact ⟨this.1, by rw [this.2]; norm_num⟩
 
 /-- A binary32 below `m·2^-17`, `2^23 < m`, is at most `(m - 1)·2^-17`. -/
-theorem f32_pred17 {x : Binary32} (hx : F32.Fin32 x) {m : ℤ} (hm : 2 ^ 23 < m)
+private theorem f32_pred17 {x : Binary32} (hx : F32.Fin32 x) {m : ℤ} (hm : 2 ^ 23 < m)
     (h : F32.val x < m / 2 ^ 17) : F32.val x ≤ (m - 1) / 2 ^ 17 := by
   have hm' : (2 : ℝ) ^ 23 + 1 ≤ m := by exact_mod_cast hm
   by_cases h64 : (2 : ℝ) ^ (6 : ℤ) ≤ |F32.val x|
@@ -165,7 +165,7 @@ theorem efMain {E : EfWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il : ℚ}
   obtain ⟨f', v'⟩ := rnd_spec_max hf (e2_range hhi hr)
   exact ⟨f', v', hb⟩
 
-theorem ef_faithful_of {X y : ℝ} (hy : |y - Real.exp X| ≤ Mathri.TMD.expfB X) :
+private theorem ef_faithful_of {X y : ℝ} (hy : |y - Real.exp X| ≤ Mathri.TMD.expfB X) :
     |Model.roundAt F32.fmt y - Real.exp X| ≤ F32.ulp (Real.exp X) := by
   refine F32.faithful (hy.trans ?_)
   have h := F32.half_ulp_rel (Real.exp X)
@@ -178,7 +178,7 @@ theorem ef_faithful_of {X y : ℝ} (hy : |y - Real.exp X| ≤ Mathri.TMD.expfB X
 /-! ## The whole function -/
 
 /-- The ends and the non-finite inputs, for any exceptions. -/
-theorem efF_ends (E : EfWords) (ex : List (BitVec 32 × BitVec 32)) :
+private theorem efF_ends (E : EfWords) (ex : List (BitVec 32 × BitVec 32)) :
     ExpSpecEnds32 (efF E ex) := by
   obtain ⟨hHf, -⟩ := wHiE_spec
   obtain ⟨hLf, -⟩ := wLoE_spec

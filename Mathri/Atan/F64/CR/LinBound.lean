@@ -18,7 +18,7 @@ namespace Mathri.Atan
 
 /-! ## The reciprocal -/
 
-theorem amgm4 (a b : ℕ) : 4 * a * b ≤ (a + b) ^ 2 := by
+private theorem amgm4 (a b : ℕ) : 4 * a * b ≤ (a + b) ^ 2 := by
   have h : (0 : ℤ) ≤ ((a : ℤ) - b) ^ 2 := sq_nonneg _
   have e : ((a : ℤ) + b) ^ 2 - 4 * a * b = ((a : ℤ) - b) ^ 2 := by ring
   zify; linarith
@@ -78,12 +78,12 @@ theorem rec_r_lt {X1 Y1 R : ℕ} (hY : Y1 ≤ X1)
 /-! ## The reciprocal square root -/
 
 /-- `e·(3F - e)² ≤ 4F³` on `[0, 3F]`: `4F³ - e(3F - e)² = (F - e)²(4F - e)`. -/
-theorem cubic_max {F e : ℤ} (h0 : 0 ≤ e) (h1 : e ≤ 3 * F) : e * (3 * F - e) ^ 2 ≤ 4 * F ^ 3 := by
+private theorem cubic_max {F e : ℤ} (h0 : 0 ≤ e) (h1 : e ≤ 3 * F) : e * (3 * F - e) ^ 2 ≤ 4 * F ^ 3 := by
   have h : 0 ≤ (F - e) ^ 2 * (4 * F - e) := mul_nonneg (sq_nonneg _) (by linarith)
   have e' : 4 * F ^ 3 - e * (3 * F - e) ^ 2 = (F - e) ^ 2 * (4 * F - e) := by ring
   linarith
 
-theorem rsq_core {F y q e d wt : ℕ} (hF : 1 ≤ F) (hwt : F ≤ 4 * wt) (hq : y * y < (q + 1) * F)
+private theorem rsq_core {F y q e d wt : ℕ} (hF : 1 ≤ F) (hwt : F ≤ 4 * wt) (hq : y * y < (q + 1) * F)
     (he : wt * q < (e + 1) * F) (hd : d + e = 3 * F) : y * d < 8 * F ^ 2 := by
   -- `q < 4(e + 1)`
   have hq4 : q + 1 ≤ 4 * (e + 1) := by

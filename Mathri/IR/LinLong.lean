@@ -127,7 +127,7 @@ def gSubSat (c : ℕ × ℕ × ℕ) (x y : List ℕ) : Gen (List ℕ) := do
   let t ← subLimbs c.1 c.2.1 x y
   selLimbs (t.getD x.length 0) (t.take x.length) (List.replicate x.length c.2.2)
 
-theorem subSat_top {vx vy n t : ℕ} (hx : vx < 2 ^ (32 * n))
+private theorem subSat_top {vx vy n t : ℕ} (hx : vx < 2 ^ (32 * n))
     (ht : t + vy = vx + 2 ^ (32 * n)) :
     (if 0 < t / 2 ^ (32 * n) % 2 ^ 32 then t % 2 ^ (32 * n) else 0) = vx - vy := by
   by_cases h : vy ≤ vx
@@ -161,7 +161,7 @@ def gShr (c : ℕ × ℕ × ℕ) (X : List ℕ) (k r n : ℕ) : Gen (List ℕ) :
   let p ← Gen.emit (.const (ow r))
   shrWin c.1 p ((X.drop k ++ List.replicate (n + 1) c.2.2).take (n + 1))
 
-theorem shr_mod (a n r : ℕ) (hr : r ≤ 32) :
+private theorem shr_mod (a n r : ℕ) (hr : r ≤ 32) :
     a % 2 ^ (32 * (n + 1)) / 2 ^ r % 2 ^ (32 * n) = a / 2 ^ r % 2 ^ (32 * n) := by
   rw [show 2 ^ (32 * (n + 1)) = 2 ^ r * 2 ^ (32 * n + (32 - r)) by rw [← Nat.pow_add]; congr 1; omega,
     Nat.mod_mul_right_div_self, Nat.mod_mod_of_dvd _ (Nat.pow_dvd_pow 2 (by omega))]
@@ -261,7 +261,7 @@ def gPowLimbs (c : ℕ × ℕ × ℕ) (p q : ℕ) : ℕ → ℕ → Gen (List �
       let r ← gPowLimbs c p q (i + 1) n
       return l :: r
 
-theorem xor_ow_lt1 {Q i : ℕ} (hQ : Q < 2 ^ 64) (hi : i < 2 ^ 64) :
+private theorem xor_ow_lt1 {Q i : ℕ} (hQ : Q < 2 ^ 64) (hi : i < 2 ^ 64) :
     (if ((ow Q) ^^^ (ow i)).toNat < (1 : BitVec 64).toNat then (1 : BitVec 64) else 0) =
       ow (if Q = i then 1 else 0) := by
   have e : ((ow Q) ^^^ (ow i)).toNat = 0 ↔ Q = i := by
@@ -280,7 +280,7 @@ theorem xor_ow_lt1 {Q i : ℕ} (hQ : Q < 2 ^ 64) (hi : i < 2 ^ 64) :
     rfl
   · rw [Mathri.IR.Lin.ite_f (by rw [show (1 : BitVec 64).toNat = 1 from rfl]; omega), Mathri.IR.Lin.ite_f h]; rfl
 
-theorem pow_limbs_step {Q i n Pv : ℕ} :
+private theorem pow_limbs_step {Q i n Pv : ℕ} :
     (if Q = i then Pv else 0) + 2 ^ (32 * 1) *
         (if i + 1 ≤ Q ∧ Q < i + 1 + n then 2 ^ (32 * (Q - (i + 1))) * Pv else 0) =
       if i ≤ Q ∧ Q < i + (n + 1) then 2 ^ (32 * (Q - i)) * Pv else 0 := by
@@ -292,7 +292,7 @@ theorem pow_limbs_step {Q i n Pv : ℕ} :
         Nat.mul_add, Nat.pow_add]; ring
     · rw [Mathri.IR.Lin.ite_f h2, Mathri.IR.Lin.ite_f (by omega), Nat.mul_zero]
 
-theorem gPowLimbs_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {p q Pv Q : ℕ} (hP : Pv < 2 ^ 32)
+private theorem gPowLimbs_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {p q Pv Q : ℕ} (hP : Pv < 2 ^ 32)
     (hQ : Q < 2 ^ 64) :
     ∀ i n, i + n < 2 ^ 64 →
       Spec ρ₀ (gPowLimbs c p q i n) (fun vs => Cst vs c ∧ Has vs p (ow Pv) ∧ Has vs q (ow Q))
@@ -333,7 +333,7 @@ def gPow2 (c : ℕ × ℕ × ℕ) (s n : ℕ) : Gen (List ℕ) := do
   let q ← Gen.emit (.shr s 5)
   gPowLimbs c p q 0 n
 
-theorem pow2_split (S n : ℕ) :
+private theorem pow2_split (S n : ℕ) :
     (if 0 ≤ S / 32 ∧ S / 32 < 0 + n then 2 ^ (32 * (S / 32 - 0)) * 2 ^ (S % 32) else 0) =
       2 ^ S % 2 ^ (32 * n) := by
   have hS : 2 ^ (32 * (S / 32)) * 2 ^ (S % 32) = 2 ^ S := by
@@ -377,7 +377,7 @@ theorem getD_lt_of_all {L : List ℕ} {b : ℕ} (h : L.all (fun v => decide (v <
   | none => simpa using hb
   | some v => simpa using h v (List.mem_of_getElem? hL)
 
-theorem args_range {vs : List (BitVec 64)} {a : List ℕ} {s k : ℕ} (h : s + k ≤ a.length) (i : ℕ)
+private theorem args_range {vs : List (BitVec 64)} {a : List ℕ} {s k : ℕ} (h : s + k ≤ a.length) (i : ℕ)
     (hi : i < k) :
     (a.map (vs.getD · 0)).getD ((List.range' s k).getD i 0) 0 =
       vs.getD (((a.drop s).take k).getD i 0) 0 := by

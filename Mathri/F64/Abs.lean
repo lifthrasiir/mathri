@@ -14,7 +14,7 @@ namespace Mathri.F64
 open FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 /-- Clearing bit 63 by `xor` with itself. -/
-theorem xor_sign_shift64 (a : ℕ) : a ^^^ ((a >>> 63) <<< 63) = a % 2 ^ 63 := by
+private theorem xor_sign_shift64 (a : ℕ) : a ^^^ ((a >>> 63) <<< 63) = a % 2 ^ 63 := by
   apply Nat.eq_of_testBit_eq
   intro i
   simp only [Nat.testBit_xor, Nat.testBit_shiftLeft, Nat.testBit_shiftRight, Nat.testBit_mod_two_pow]

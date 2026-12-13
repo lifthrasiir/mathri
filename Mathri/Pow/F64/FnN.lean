@@ -174,14 +174,14 @@ abbrev PnMagOK (mag : ∀ {Γ' : List Ty}, Exp Γ' .u64 → Exp Γ' .u64 → Exp
         (n.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ)
 
 set_option maxRecDepth 100000 in
-theorem pnMagIR_eval (L : L64Words) (E : E64Words) (ax n : BitVec 64) :
+private theorem pnMagIR_eval (L : L64Words) (E : E64Words) (ax n : BitVec 64) :
     (pnMagIR nf L E).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons n (.cons ax .nil)) =
       pnMagWord nf L E ax n := by
   simp only [pnMagIR, Exp.evalP, Env.get, Env.pushT, List.reverseAux, pdLKIR_eval,
     pdEKIR_eval, ite_self, pdTPIR_eval, pdMAIR_eval]
   rfl
 
-theorem pnMagWIR_eval (L : L64Words) (E : E64Words) (ax n : BitVec 64) :
+private theorem pnMagWIR_eval (L : L64Words) (E : E64Words) (ax n : BitVec 64) :
     (pnMagWIR nf L E).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons n (.cons ax .nil)) =
       pnMagW nf L E ax n := by
   simp only [pnMagWIR, Exp.evalP, pnMagIR_eval]

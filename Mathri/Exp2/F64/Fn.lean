@@ -250,7 +250,7 @@ def e64MainIRG (sub : BitVec 64) (kerIR : Ker64IR) : Exp MainCtx .f64 :=
 abbrev e64MainIR (W : E64Words) : Exp MainCtx .f64 := e64MainIRG wSub64 (e64KerIR W)
 
 /-- The words of a main path's context. -/
-def MainEnv (ρ : Env MainCtx) (x : Binary64) : Prop :=
+private def MainEnv (ρ : Env MainCtx) (x : Binary64) : Prop :=
   ∃ ax : BitVec 64, ρ = .cons x (.cons ax (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x))
     (.cons x .nil)))
 
@@ -282,7 +282,7 @@ def e64FastIRG (kerIR : Ker64IR) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
       (.ofBits64 (.word 0x7ff8000000000000#64))
       (scaleIR (v# 1) (v# 3))))))
 
-theorem e64FastIRG_eval {kerIR : Ker64IR} {ker : Ker64} (hk : kerIR.Eval ker)
+private theorem e64FastIRG_eval {kerIR : Ker64IR} {ker : Ker64} (hk : kerIR.Eval ker)
     (pool : Nat → Binary32) {Γ : List Ty} (x : Binary64)
     (ρ : Env Γ) : (e64FastIRG kerIR).evalP pool (.cons x ρ) = e64FastG ker x := by
   unfold Ker64IR.Eval at hk

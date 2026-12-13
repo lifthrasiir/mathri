@@ -26,7 +26,7 @@ open Mathri.F32 Mathri.LaneGeo Mathri.TMD FloatLib.Floats FloatLib.Floats.Format
 /-- The blocks of the regions `k = 0 … 19`. -/
 def nbList : List ℕ := List.replicate 19 128 ++ [51]
 
-theorem nb_lt : ∀ k < 19, nbList.getD k 0 = 128 := by decide
+private theorem nb_lt : ∀ k < 19, nbList.getD k 0 = 128 := by decide
 
 /-- The regions of one function (`sinh` or `cosh`) and its hard cases, as the index states them. -/
 structure Family (sg : Bool) (c : ℕ) (hard : List (ℕ × ℕ)) where
@@ -41,16 +41,16 @@ structure Family (sg : Bool) (c : ℕ) (hard : List (ℕ × ℕ)) where
     Mathri.F32.decodes c.y ((c.N : ℚ) * 2 ^ ulpE ((c.E : ℤ) - 151 + c.dd))) = true
   cover : hard.all (fun p => cells.any (fun c => c.w == p.1 && c.y == p.2)) = true
 
-def sinhFam : Family false 28 sinhfHard :=
+private def sinhFam : Family false 28 sinhfHard :=
   ⟨Cert.sinh, Cert.sinhkp, Cert.sinhkn, Cert.sinhCells, Cert.sinh_spec, Cert.sinhCells_ok,
     Cert.sinhCells_cover⟩
 
-def coshFam : Family true 6 coshfHard :=
+private def coshFam : Family true 6 coshfHard :=
   ⟨Cert.cosh, Cert.coshkp, Cert.coshkn, Cert.coshCells, Cert.cosh_spec, Cert.coshCells_ok,
     Cert.coshCells_cover⟩
 
 /-- The hard cases, each from its lane checked with no margin. -/
-theorem hard_word {sg : Bool} {c : ℕ} {hard : List (ℕ × ℕ)} (F : Family sg c hard) (x : Binary32)
+private theorem hard_word {sg : Bool} {c : ℕ} {hard : List (ℕ × ℕ)} (F : Family sg c hard) (x : Binary32)
     {y : ℕ} (hl : hard.lookup (ExecFloat.Binary.toNatBits x) = some y) :
     Model.roundAt fmt (hyp sg (val x)) = val (ExecFloat.Binary.ofNatBits y : Binary32) := by
   have hm := List.all_eq_true.1 F.cover _ (lookup_mem hl)
@@ -68,7 +68,7 @@ theorem hard_word {sg : Bool} {c : ℕ} {hard : List (ℕ × ℕ)} (F : Family s
   exact this
 
 /-- A word below `114·2^23`: `0 ≤ x ≤ 2^-13`, a subnormal `F·2^-149` or a normal `M·2^ulp`. -/
-theorem small_word (x : Binary32) (hx : Fin32 x) (hw : ExecFloat.Binary.toNatBits x < 114 * 2 ^ 23) :
+private theorem small_word (x : Binary32) (hx : Fin32 x) (hw : ExecFloat.Binary.toNatBits x < 114 * 2 ^ 23) :
     (∃ F : ℕ, F < 2 ^ 23 ∧ ∃ K : ℤ, K = -149 ∧ val x = F * 2 ^ K) ∨
       ∃ M : ℕ, ∃ KB : ℤ, 2 ^ 23 ≤ M ∧ M < 2 ^ 24 ∧ -126 ≤ KB ∧
         (M : ℝ) * 2 ^ ulpE KB ≤ 1 / 2 ^ 13 ∧ val x = M * 2 ^ ulpE KB := by
@@ -95,13 +95,13 @@ theorem small_word (x : Binary32) (hx : Fin32 x) (hw : ExecFloat.Binary.toNatBit
         _ = _ := by norm_num
     · rw [hv]; congr 2; unfold ulpE; omega
 
-theorem small_sinh {c : ℕ} (hc : c ≤ 2 ^ 20) (x : Binary32) (hx : Fin32 x)
+private theorem small_sinh {c : ℕ} (hc : c ≤ 2 ^ 20) (x : Binary32) (hx : Fin32 x)
     (hw : ExecFloat.Binary.toNatBits x < 114 * 2 ^ 23) : Good false c (val x) := by
   rcases small_word x hx hw with ⟨F, hF, K, hK, hv⟩ | ⟨M, KB, hM1, hM2, hKB, hle, hv⟩
   · rw [hv]; exact sinh_small_sub hc hF hK
   · rw [hv]; exact sinh_small_normal hc hM1 hM2 hKB hle
 
-theorem small_cosh {c : ℕ} (hc : c ≤ 2 ^ 20) (x : Binary32) (hx : Fin32 x)
+private theorem small_cosh {c : ℕ} (hc : c ≤ 2 ^ 20) (x : Binary32) (hx : Fin32 x)
     (hw : ExecFloat.Binary.toNatBits x < 114 * 2 ^ 23) : Good true c (val x) := by
   rcases small_word x hx hw with ⟨F, hF, K, hK, hv⟩ | ⟨M, KB, hM1, hM2, hKB, hle, hv⟩
   · rw [hv]
@@ -114,7 +114,7 @@ theorem small_cosh {c : ℕ} (hc : c ≤ 2 ^ 20) (x : Binary32) (hx : Fin32 x)
   · rw [hv]; exact good_small_cosh hc (by positivity) hle
 
 /-- Every input of the domain outside the hard cases. -/
-theorem good_word {sg : Bool} {c : ℕ} {hard : List (ℕ × ℕ)} (F : Family sg c hard)
+private theorem good_word {sg : Bool} {c : ℕ} {hard : List (ℕ × ℕ)} (F : Family sg c hard)
     (hc : c ≤ 2 ^ 20)
     (hsmall : ∀ x : Binary32, Fin32 x → ExecFloat.Binary.toNatBits x < 114 * 2 ^ 23 →
       Good sg c (val x))
@@ -148,14 +148,14 @@ theorem good_word {sg : Bool} {c : ℕ} {hard : List (ℕ × ℕ)} (F : Family s
 
 /-! ## `tanh` -/
 
-theorem small_tanh (x : Binary32) (hx : Fin32 x) (hw : ExecFloat.Binary.toNatBits x < 114 * 2 ^ 23) :
+private theorem small_tanh (x : Binary32) (hx : Fin32 x) (hw : ExecFloat.Binary.toNatBits x < 114 * 2 ^ 23) :
     GoodT (val x) := by
   rcases small_word x hx hw with ⟨F, hF, K, hK, hv⟩ | ⟨M, KB, hM1, hM2, hKB, hle, hv⟩
   · rw [hv]; exact tanh_small_sub hF hK
   · rw [hv]; exact tanh_small_normal hM1 hM2 hKB hle
 
 /-- The hard cases of `tanh`, each from its lane checked with no margin. -/
-theorem hard_word_tanh (x : Binary32) {y : ℕ}
+private theorem hard_word_tanh (x : Binary32) {y : ℕ}
     (hl : tanhfHard.lookup (ExecFloat.Binary.toNatBits x) = some y) :
     Model.roundAt fmt (Real.tanh (val x)) = val (ExecFloat.Binary.ofNatBits y : Binary32) := by
   have hm := List.all_eq_true.1 TanhCert.tanhCells_cover _ (lookup_mem hl)
@@ -172,12 +172,12 @@ theorem hard_word_tanh (x : Binary32) {y : ℕ}
   push_cast at this ⊢
   exact this
 
-theorem tanh_lanes : ∀ k ≤ 16, [8388608, 8388608, 8388608, 8388608, 8388608, 8388608, 8388608,
+private theorem tanh_lanes : ∀ k ≤ 16, [8388608, 8388608, 8388608, 8388608, 8388608, 8388608, 8388608,
     8388608, 8388608, 8388608, 8388608, 8388608, 8388608, 8388608, 8388608, 8388608,
     2097152].getD k 0 = if k < 16 then 2 ^ 23 else 2 ^ 21 := by decide
 
 /-- Every input of the domain of `tanh` outside the hard cases. -/
-theorem good_word_tanh (x : Binary32) (hx : Fin32 x)
+private theorem good_word_tanh (x : Binary32) (hx : Fin32 x)
     (hdom : ExecFloat.Binary.toNatBits x < 0x41200000)
     (hl : tanhfHard.lookup (ExecFloat.Binary.toNatBits x) = none) : GoodT (val x) := by
   by_cases hs : ExecFloat.Binary.toNatBits x < 114 * 2 ^ 23

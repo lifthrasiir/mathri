@@ -191,14 +191,14 @@ def pncMagFails (nf : Bool) (L : L64Words) (E : E64Words) (powF : BitVec 64 → 
 
 /-! ## The program computes the models -/
 
-theorem ite_tf (c : Prop) [Decidable c] : (if c then true else false) = decide c := by
+private theorem ite_tf (c : Prop) [Decidable c] : (if c then true else false) = decide c := by
   by_cases h : c <;> simp [h]
 
 section
 variable (pool : Nat → Binary32)
 
 set_option maxRecDepth 100000 in
-theorem pncBodyIR_eval (acc : Exp [.u64, .u64, .u64] .u64) (E : E64Words)
+private theorem pncBodyIR_eval (acc : Exp [.u64, .u64, .u64] .u64) (E : E64Words)
     (tl th c th0 nl : Binary64) (be u : BitVec 64) (nh ln hn l h x' a : Binary64) (n ax : BitVec 64) :
     (pncBodyIR nf acc E).evalP pool (.cons tl (.cons th (.cons c (.cons th0 (.cons nl (.cons be
       (.cons u (.cons nh (.cons ln (.cons hn (.cons l (.cons h (.cons x' (.cons a (.cons n
@@ -212,7 +212,7 @@ theorem pncBodyIR_eval (acc : Exp [.u64, .u64, .u64] .u64) (E : E64Words)
   rfl
 
 set_option maxRecDepth 100000 in
-theorem pncBodyIR_fails {acc : Exp [.u64, .u64, .u64] .u64} (hacc : ∀ ρ, acc.failsP pool ρ = false)
+private theorem pncBodyIR_fails {acc : Exp [.u64, .u64, .u64] .u64} (hacc : ∀ ρ, acc.failsP pool ρ = false)
     (E : E64Words) (tl th c th0 nl : Binary64) (be u : BitVec 64) (nh ln hn l h x' a : Binary64)
     (n ax : BitVec 64) :
     (pncBodyIR nf acc E).failsP pool (.cons tl (.cons th (.cons c (.cons th0 (.cons nl (.cons be

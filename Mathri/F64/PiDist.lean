@@ -29,7 +29,7 @@ def binadeOK (lo hi δ : ℚ) (row : ℤ × ℤ × ℤ × ℤ × ℤ) : Bool :=
     ((decide (d ≤ p₁ - q₁ * βhi) && decide (p₂ - q₂ * βlo ≤ 0)) ||
       (decide (d ≤ q₁ * βlo - p₁) && decide (0 ≤ p₂ - q₂ * βhi)))
 
-theorem dist_of_binade {lo hi δ : ℚ} (hlo : (lo : ℝ) < Real.pi) (hhi : Real.pi < hi)
+private theorem dist_of_binade {lo hi δ : ℚ} (hlo : (lo : ℝ) < Real.pi) (hhi : Real.pi < hi)
     {row : ℤ × ℤ × ℤ × ℤ × ℤ} (hrow : binadeOK lo hi δ row = true) {x : ℝ} (hx : OnGrid x)
     (hE : (2 : ℝ) ^ row.1 ≤ |x|) (hE1 : |x| < 2 ^ (row.1 + 1)) (k : ℤ) (hk0 : k ≠ 0) :
     (δ : ℝ) ≤ |x - k * Real.pi| := by

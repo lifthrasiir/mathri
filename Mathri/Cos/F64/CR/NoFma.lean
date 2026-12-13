@@ -17,7 +17,7 @@ open Mathri.Sin Mathri.NoFma Mathri.F64 Mathri.IR FloatLib.Floats Formats.Binary
 
 /-- **A correctly rounded `sin` kernel without FMA at `K + 64` is a correctly rounded `cos`
 kernel.** -/
-theorem cosKerNfCR {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hk : NfCRKerOK ker)
+private theorem cosKerNfCR {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hk : NfCRKerOK ker)
     {i : BitVec 32} {K : ℤ} {rh rl : Binary64} {x : ℝ}
     (hi : (i.toNat : ℤ) % 256 = K % 256) (frh : Fin64 rh) (frl : Fin64 rl) (hh : |val rh| ≤ 1 / 80)
     (hl : |val rl| ≤ 1 / 2 ^ 51 * |val rh| + 1 / 2 ^ 76) (hrh0 : val rh = 0 ∨ 1 / 2 ^ 200 ≤ |val rh|)
@@ -40,7 +40,7 @@ def nfCosFast (ker : BitVec 32 → Binary64 → Binary64 → Binary64) (x : Bina
 
 set_option maxRecDepth 10000 in
 /-- **The fast path is correctly rounded or not finite.** -/
-theorem nfCosFast_ok {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hk : NfCRKerOK ker) :
+private theorem nfCosFast_ok {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hk : NfCRKerOK ker) :
     CosFastOK (nfCosFast ker) := by
   intro x hx _
   have c2 : (0x3e50000000000000#64).toNat = 997 * 2 ^ 52 := rfl
@@ -66,7 +66,7 @@ def nfCosFastIR (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f6
   .ite (.ult (v# 0) (.word (0x3e50000000000000#64))) (.ofBits64 (.word (0x7ff8000000000000#64)))
     (nfPHIR kerIR)
 
-theorem nfCosFastIR_eval {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
+private theorem nfCosFastIR_eval {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
     {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hk : D1KerIR kerIR (fun i => ker (i + 64#32))) :
     CosFastIR (nfCosFastIR kerIR) (nfCosFast ker) := by
   intro x

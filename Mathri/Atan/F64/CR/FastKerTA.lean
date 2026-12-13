@@ -23,13 +23,13 @@ open Mathri.F64 Mathri.Sin FloatLib.Floats
 set_option exponentiation.threshold 2000
 
 
-theorem a64_ηx {x : ℝ} (hx0 : 1 / 2 ^ 56 ≤ x) : η ≤ x / 2 ^ 1000 ∧ 0 ≤ η := by
+private theorem a64_ηx {x : ℝ} (hx0 : 1 / 2 ^ 56 ≤ x) : η ≤ x / 2 ^ 1000 ∧ 0 ≤ η := by
   have := a64_η
   have : (1 : ℝ) / 2 ^ 1070 ≤ 1 / 2 ^ 56 / 2 ^ 1000 := by norm_num
   exact ⟨by linarith only [this, hx0, a64_η], by positivity⟩
 
 /-- `|x·v| ≤ x·B` from `|v| ≤ B`, `x ≥ 0`. -/
-theorem a64_xmul {x v B : ℝ} (hx : 0 ≤ x) (h : |v| ≤ B) : |x * v| ≤ x * B := by
+private theorem a64_xmul {x v B : ℝ} (hx : 0 ≤ x) (h : |v| ≤ B) : |x * v| ≤ x * B := by
   rw [abs_mul, abs_of_nonneg hx]; exact mul_le_mul_of_nonneg_left h hx
 
 /-- **The Taylor branch for `x ≤ 23/6400`.** -/

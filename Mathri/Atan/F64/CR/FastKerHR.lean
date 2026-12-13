@@ -116,7 +116,7 @@ theorem k2H_res {n l N dh dl hh pp pe b1 b2 b3 b4 b5 hl : ℝ} (hNd : N = n + l)
     hdh1, hN0, hl0]
 
 /-- From `c·X ≤ B`, `c ≥ 1 - 2^-20` and `B ≤ T·(1 - 2^-20)`: `X ≤ T`. -/
-theorem k2H_div {X B T c : ℝ} (hX : 0 ≤ X) (hc : 1 - 1 / 2 ^ 20 ≤ c) (h : c * X ≤ B)
+private theorem k2H_div {X B T c : ℝ} (hX : 0 ≤ X) (hc : 1 - 1 / 2 ^ 20 ≤ c) (h : c * X ≤ B)
     (hB : B ≤ T * (1 - 1 / 2 ^ 20)) : X ≤ T := by
   have h2 : (1 - 1 / 2 ^ 20) * X ≤ c * X := mul_le_mul_of_nonneg_right hc hX
   by_contra hc'

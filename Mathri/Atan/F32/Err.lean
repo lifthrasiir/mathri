@@ -37,17 +37,17 @@ theorem abs_add3 (a b c : ℝ) : |a + b + c| ≤ |a| + |b| + |c| := by
   have h2 := abs_add_le a b
   linarith only [h1, h2]
 
-theorem η_nonneg : 0 ≤ η := by positivity
+private theorem η_nonneg : 0 ≤ η := by positivity
 
 /-- `|H| ≤ 1/128`. -/
-theorem abs_atH_le {Q t : ℝ} (hQ0 : 0 ≤ Q) (ht0 : 0 ≤ t) (hQt : |Q - t| ≤ 1 / 128) :
+private theorem abs_atH_le {Q t : ℝ} (hQ0 : 0 ≤ Q) (ht0 : 0 ≤ t) (hQt : |Q - t| ≤ 1 / 128) :
     |(Q - t) / (1 + Q * t)| ≤ 1 / 128 := by
   have hD : 1 ≤ 1 + Q * t := le_add_of_nonneg_right (mul_nonneg hQ0 ht0)
   rw [abs_div, abs_of_pos (show (0 : ℝ) < 1 + Q * t by linarith only [hD])]
   exact (div_le_self (abs_nonneg _) hD).trans hQt
 
 /-- `d = RN(1 + RN(Q·t))` and `h = RN((Q - t)/d)`: `h` is within `(5/2)·u·|H| + η` of `H`. -/
-theorem atRed_real {Q t p d h : ℝ} (hQ0 : 0 ≤ Q) (hQ1 : Q ≤ 1) (ht0 : 0 ≤ t) (ht1 : t ≤ 1)
+private theorem atRed_real {Q t p d h : ℝ} (hQ0 : 0 ≤ Q) (hQ1 : Q ≤ 1) (ht0 : 0 ≤ t) (ht1 : t ≤ 1)
     (ep : |p - Q * t| ≤ u * |Q * t| + η)
     (ed : |d - (1 + p)| ≤ u * |1 + p| + η)
     (eh : |h - (Q - t) / d| ≤ u * |(Q - t) / d| + η) :
@@ -89,7 +89,7 @@ theorem atRed_real {Q t p d h : ℝ} (hQ0 : 0 ≤ Q) (hQ1 : Q ≤ 1) (ht0 : 0 �
   linarith only [eh, hnd, hnda, hH]
 
 /-- The polynomial `y = h + (h·S)·P`: within `(8/7)·u·|h| + 3η` of `arctan h`. -/
-theorem atPoly_real {h c1 c2 c3 S m b3 a2 b2 P mP y : ℝ} (hh : |h| ≤ 1 / 127)
+private theorem atPoly_real {h c1 c2 c3 S m b3 a2 b2 P mP y : ℝ} (hh : |h| ≤ 1 / 127)
     (hc1 : |c1 + 1 / 3| ≤ 1 / 2 ^ 54) (hc2 : |c2 - 1 / 5| ≤ 1 / 2 ^ 55)
     (hc3 : |c3 + 1 / 7| ≤ 1 / 2 ^ 55)
     (eS : |S - h * h| ≤ u * |h * h| + η)
@@ -181,7 +181,7 @@ theorem atPoly_real {h c1 c2 c3 S m b3 a2 b2 P mP y : ℝ} (hh : |h| ≤ 1 / 127
   linarith only [ey, hhmP, hmPE, hser, htail, ha, hη0]
 
 /-- `|H| ≤ (1 + 2^-13)·arctan Q`, with `t = 0` or `Q ≥ 1/128`. -/
-theorem atH_le {Q t : ℝ} (hQ0 : 0 < Q) (ht0 : 0 ≤ t) (hQt : |Q - t| ≤ 1 / 128)
+private theorem atH_le {Q t : ℝ} (hQ0 : 0 < Q) (ht0 : 0 ≤ t) (hQt : |Q - t| ≤ 1 / 128)
     (hti : t = 0 ∨ 1 / 128 ≤ Q) :
     |(Q - t) / (1 + Q * t)| ≤ (1 + 1 / 2 ^ 13) * Real.arctan Q := by
   rcases hti with rfl | hQ

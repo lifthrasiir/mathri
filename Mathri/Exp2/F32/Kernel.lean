@@ -99,14 +99,14 @@ theorem e2D_spec (c : ℚ) (i k : ℕ) (hk : 0 < k) {L : ℝ}
     have := le_abs_self ((c : ℝ) - (Mathri.Real.ln2Lo : ℝ) ^ i / k)
     linarith
 
-theorem e2Term {r : ℝ} (hr : |r| ≤ 1 / 127) (c : ℚ) (i k : ℕ) (hk : 0 < k) {L : ℝ}
+private theorem e2Term {r : ℝ} (hr : |r| ≤ 1 / 127) (c : ℚ) (i k : ℕ) (hk : 0 < k) {L : ℝ}
     (hL : L ∈ Set.Icc (Mathri.Real.ln2Lo : ℝ) Mathri.Real.ln2Hi) :
     |r ^ i * ((c : ℝ) - L ^ i / k)| ≤ (1 / 127) ^ i * (e2D c i k : ℝ) := by
   rw [abs_mul, abs_pow]
   exact mul_le_mul (pow_le_pow_left₀ (abs_nonneg r) hr i) (e2D_spec c i k hk hL) (abs_nonneg _)
     (by positivity)
 
-theorem e2PolyOK_spec {c1 c2 c3 c4 c5 : ℚ} (h : e2PolyOK c1 c2 c3 c4 c5 = true) :
+private theorem e2PolyOK_spec {c1 c2 c3 c4 c5 : ℚ} (h : e2PolyOK c1 c2 c3 c4 c5 = true) :
     ∀ r ∈ Set.Icc (-1 / 127 : ℝ) (1 / 127),
       ∀ L ∈ Set.Icc (Mathri.Real.ln2Lo : ℝ) Mathri.Real.ln2Hi,
         |r * ((c1 : ℝ) - L) + r ^ 2 * ((c2 : ℝ) - L ^ 2 / 2) + r ^ 3 * ((c3 : ℝ) - L ^ 3 / 6) +
@@ -187,7 +187,7 @@ theorem onGrid_mul_pow {y : ℝ} (hy : OnGrid y) (h1 : 1 ≤ |y|) {e : ℤ} (he 
 
 /-- The kernel's bound against `G·(1 + Q) = 2^x`, from its bound against `A·(1 + Q)`, `A` the table
 entry within `A·2^-53` of `G`. -/
-theorem e2Total_real {A G Q y : ℝ} (hA : 0 < A) (hAG : |A - G| ≤ A / 2 ^ 53) (hQ : |Q| ≤ 1 / 90)
+private theorem e2Total_real {A G Q y : ℝ} (hA : 0 < A) (hAG : |A - G| ≤ A / 2 ^ 53) (hQ : |Q| ≤ 1 / 90)
     (hy : |y - A * (1 + Q)| ≤ A * (u * (1 + 1 / 40) + (1 / 2 ^ 59 + (1 / 2 ^ 59 + 1 / 2 ^ 54)))) :
     |y - G * (1 + Q)| ≤ 3 / 2 ^ 53 * (G * (1 + Q)) := by
   rw [u_eq] at hy

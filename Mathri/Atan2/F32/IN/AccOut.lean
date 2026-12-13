@@ -24,7 +24,7 @@ def c32BitsT (N k : ℕ) : ℕ :=
   (N.log2 + 126 - k) * 2 ^ 23 + shiftRightJam N (N.log2 - 63) / 2 ^ 40
 
 /-- **The truncated word and the next one bracket `N/2^k`**, both finite and positive. -/
-theorem c32BitsT_spec {N k : ℕ} (hk : k ≤ 224) (hlo : 2 ^ 160 ≤ N) (hhi : N < 2 ^ 225)
+private theorem c32BitsT_spec {N k : ℕ} (hk : k ≤ 224) (hlo : 2 ^ 160 ≤ N) (hhi : N < 2 ^ 225)
     (hk2 : 223 ≤ k) :
     Fin32 (ExecFloat.Binary.ofNatBits (c32BitsT N k) : Binary32) ∧
       Fin32 (ExecFloat.Binary.ofNatBits (c32BitsT N k + 1) : Binary32) ∧

@@ -26,7 +26,7 @@ noncomputable def thCRP (f : ℕ → ℕ) : ℕ → ℕ → ℝ → ℝ
   | _, 0, _ => 0
   | k, m + 1, s => 1 / ((f k).factorial : ℝ) + s * thCRP f (k + 1) m s
 
-theorem thCRP_sum (f : ℕ → ℕ) (s : ℝ) :
+private theorem thCRP_sum (f : ℕ → ℕ) (s : ℝ) :
     ∀ m k, thCRP f k m s = ∑ i ∈ range m, s ^ i / ((f (k + i)).factorial : ℝ)
   | 0, k => by simp [thCRP]
   | m + 1, k => by
@@ -41,7 +41,7 @@ theorem thCRP_nonneg (f : ℕ → ℕ) {s : ℝ} (hs : 0 ≤ s) : ∀ m k, 0 ≤
       have := thCRP_nonneg f hs m (k + 1)
       simp only [thCRP]; positivity
 
-theorem thCR_fact_inv (n : ℕ) : 1 / (n.factorial : ℝ) ≤ 1 := by
+private theorem thCR_fact_inv (n : ℕ) : 1 / (n.factorial : ℝ) ≤ 1 := by
   rw [div_le_one (by exact_mod_cast Nat.factorial_pos n)]
   exact_mod_cast Nat.one_le_iff_ne_zero.mpr (Nat.factorial_ne_zero n)
 
@@ -56,7 +56,7 @@ theorem thCRP_le (f : ℕ → ℕ) {s : ℝ} (hs0 : 0 ≤ s) (hs1 : s ≤ 1 / 64
 
 /-! ## Taylor's polynomial of `exp` -/
 
-theorem thCR_sum_split (g : ℕ → ℝ) :
+private theorem thCR_sum_split (g : ℕ → ℝ) :
     ∀ m, ∑ i ∈ range (2 * m), g i = ∑ i ∈ range m, (g (2 * i) + g (2 * i + 1))
   | 0 => by simp
   | m + 1 => by
@@ -102,7 +102,7 @@ theorem thCR_even_ge {s : ℝ} (hs : 0 ≤ s) : 1 ≤ thCRP (fun k => 2 * k) 0 1
 
 /-! ## Horner's scheme on naturals -/
 
-theorem thCRc_err (n : ℕ) : |(thCRc n : ℝ) - 2 ^ 190 / (n.factorial : ℝ)| ≤ 1 / 2 := by
+private theorem thCRc_err (n : ℕ) : |(thCRc n : ℝ) - 2 ^ 190 / (n.factorial : ℝ)| ≤ 1 / 2 := by
   set N := n.factorial with hN
   have hn0 : 0 < N := Nat.factorial_pos _
   have hnr : (0 : ℝ) < N := by exact_mod_cast hn0

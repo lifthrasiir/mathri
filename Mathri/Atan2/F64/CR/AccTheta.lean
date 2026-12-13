@@ -24,7 +24,7 @@ set_option maxRecDepth 20000
 set_option exponentiation.threshold 2000
 
 /-- `j·X ≤ 128·Y`, `128·Y < (j + 1.27)·X` and `j < 128`. -/
-theorem bJ_spec {D : A2AccData} (hD : A2AccInst D) {X Y : ℕ} (hX : bF ≤ X) (hX2 : X < 2 * bF)
+private theorem bJ_spec {D : A2AccData} (hD : A2AccInst D) {X Y : ℕ} (hX : bF ≤ X) (hX2 : X < 2 * bF)
     (hYX : Y ≤ X) :
     bJ D X Y * X ≤ 128 * Y ∧ 12800 * Y < (100 * bJ D X Y + 127) * X ∧ bJ D X Y < 128 := by
   have hx1 : 1024 ≤ X / 2 ^ 244 :=
@@ -63,7 +63,7 @@ theorem bJ_spec {D : A2AccData} (hD : A2AccInst D) {X Y : ℕ} (hX : bF ≤ X) (
   exact ⟨by exact_mod_cast h1, by exact_mod_cast h2, by exact_mod_cast h3⟩
 
 /-- `T[j]·2^d` within `96` of `arctan(j/128)·2^d·F` when `2^d < 256` or `j = 0`. -/
-theorem b_tab_scaled {D : A2AccData} (hD : A2AccInst D) {j d : ℕ} (hj : j < 128)
+private theorem b_tab_scaled {D : A2AccData} (hD : A2AccInst D) {j d : ℕ} (hj : j < 128)
     (hd : 0 < j → 2 ^ d < 256) :
     |((D.T.getD j 0 * 2 ^ d : ℕ) : ℝ) - Real.arctan (j / 128) * 2 ^ d * 2 ^ 254| ≤ 96 := by
   rcases Nat.eq_zero_or_pos j with h0 | h0

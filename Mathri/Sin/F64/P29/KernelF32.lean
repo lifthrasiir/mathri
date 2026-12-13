@@ -25,12 +25,12 @@ namespace Mathri.Sin
 open Mathri.F64 FloatLib.Floats
 
 /-- The binary32 rounding error, with numerals for `u` and `η`. -/
-theorem weaken32 {x z : ℝ} (h : |x - z| ≤ F32.u * |z| + F32.η) :
+private theorem weaken32 {x z : ℝ} (h : |x - z| ≤ F32.u * |z| + F32.η) :
     |x - z| ≤ 1 / 16777216 * |z| + 1 / 2 ^ 150 := by
   rw [F32.u_eq, F32.η_eq] at h; norm_num at h ⊢; linarith
 
 /-- One rounded binary32 multiplication. -/
-theorem rn32_mul {a b : Binary32} {A B : ℝ} (ha : F32.Fin32 a) (hb : F32.Fin32 b)
+private theorem rn32_mul {a b : Binary32} {A B : ℝ} (ha : F32.Fin32 a) (hb : F32.Fin32 b)
     (hA : |F32.val a| ≤ A) (hB : |F32.val b| ≤ B) (hAB : A * B ≤ 1) :
     F32.Fin32 (a * b) ∧ |F32.val (a * b) - F32.val a * F32.val b| ≤
       1 / 16777216 * |F32.val a * F32.val b| + 1 / 2 ^ 150 := by
@@ -40,7 +40,7 @@ theorem rn32_mul {a b : Binary32} {A B : ℝ} (ha : F32.Fin32 a) (hb : F32.Fin32
   exact ⟨hf, weaken32 (F32.mul_err hf)⟩
 
 /-- One rounded binary32 FMA. -/
-theorem rn32_fma {a b c : Binary32} {A B C : ℝ} (ha : F32.Fin32 a) (hb : F32.Fin32 b)
+private theorem rn32_fma {a b c : Binary32} {A B C : ℝ} (ha : F32.Fin32 a) (hb : F32.Fin32 b)
     (hc : F32.Fin32 c) (hA : |F32.val a| ≤ A) (hB : |F32.val b| ≤ B) (hC : |F32.val c| ≤ C)
     (hABC : A * B + C ≤ 1) :
     F32.Fin32 (ExecFloat.Binary.fma a b c) ∧
@@ -53,7 +53,7 @@ theorem rn32_fma {a b c : Binary32} {A B C : ℝ} (ha : F32.Fin32 a) (hb : F32.F
   exact ⟨hf, weaken32 (F32.fma_err hf)⟩
 
 /-- `rnd` of a small binary64 value: finite, within `2^-24` relative plus `2^-150`. -/
-theorem rn32_rnd {a : Binary64} (ha : Fin64 a) (hA : |val a| ≤ 1) :
+private theorem rn32_rnd {a : Binary64} (ha : Fin64 a) (hA : |val a| ≤ 1) :
     F32.Fin32 (rndF a) ∧ |F32.val (rndF a) - val a| ≤ 1 / 16777216 * |val a| + 1 / 2 ^ 150 := by
   obtain ⟨hf, hv⟩ := rnd_spec ha (hA.trans (by norm_num))
   refine ⟨hf, ?_⟩
@@ -62,7 +62,7 @@ theorem rn32_rnd {a : Binary64} (ha : Fin64 a) (hA : |val a| ≤ 1) :
 
 /-- The rounded powers `Z ≈ h²` and `Q ≈ h³` of the reduced argument (binary32 products), with
 the bounds in terms of `h`. -/
-theorem d4_pow {h R Z Q : ℝ} (hh : |h| ≤ 1 / 80)
+private theorem d4_pow {h R Z Q : ℝ} (hh : |h| ≤ 1 / 80)
     (eR : |R - h| ≤ 1 / 16777216 * |h| + 1 / 2 ^ 150)
     (eZ : |Z - R * R| ≤ 1 / 16777216 * |R * R| + 1 / 2 ^ 150)
     (eQ : |Q - R * Z| ≤ 1 / 16777216 * |R * Z| + 1 / 2 ^ 150) :
@@ -125,7 +125,7 @@ theorem d4_pow {h R Z Q : ℝ} (hh : |h| ≤ 1 / 80)
   exact ⟨hZ, hZ1, hZb, hQ, hQb⟩
 
 /-- `PC = Z·(-1/2)` against `cos h - 1`. -/
-theorem d4_pc {h Z PC : ℝ} (hh : |h| ≤ 1 / 80)
+private theorem d4_pc {h Z PC : ℝ} (hh : |h| ≤ 1 / 80)
     (hZ : |Z - h * h| ≤ 1 / 2 ^ 21 * (h * h) + 1 / 2 ^ 144) (hZ1 : |Z| ≤ 1 / 5000)
     (hZb : |Z| ≤ 2 * (h * h) + 1 / 2 ^ 144)
     (ePC : |PC - Z * (-1 / 2)| ≤ 1 / 16777216 * |Z * (-1 / 2)| + 1 / 2 ^ 150) :
@@ -158,7 +158,7 @@ theorem d4_pc {h Z PC : ℝ} (hh : |h| ≤ 1 / 80)
   exact ⟨hPC, hPC1⟩
 
 /-- `PS = Q·S1` against `sin h - h`. -/
-theorem d4_ps {h Q PS S1 : ℝ} (hh : |h| ≤ 1 / 80) (hS1 : |S1 + 1 / 6| ≤ 1 / 2 ^ 27)
+private theorem d4_ps {h Q PS S1 : ℝ} (hh : |h| ≤ 1 / 80) (hS1 : |S1 + 1 / 6| ≤ 1 / 2 ^ 27)
     (hS1b : |S1| ≤ 1 / 5)
     (hQ : |Q - h * (h * h)| ≤ 1 / 2 ^ 19 * (|h| * (h * h)) + 1 / 2 ^ 138)
     (hQb : |Q| ≤ 2 * (|h| * (h * h)) + 1 / 2 ^ 137)
@@ -205,7 +205,7 @@ theorem d4_ps {h Q PS S1 : ℝ} (hh : |h| ≤ 1 / 80) (hS1 : |S1 + 1 / 6| ≤ 1 
 
 set_option maxHeartbeats 4000000 in
 /-- **The binary32 corrections**: `c` against `S·(cos h - 1) + C·(sin h - h)`. -/
-theorem d4_corr {S C SH CH h R Z Q PS PC sf cf M c S1 : ℝ}
+private theorem d4_corr {S C SH CH h R Z Q PS PC sf cf M c S1 : ℝ}
     (hS : |S| ≤ 1) (hC : |C| ≤ 1) (hSH2 : |SH| ≤ 2 * |S|) (hSH1 : |SH| ≤ 1) (hCH : |CH| ≤ 1)
     (hSS : |SH - S| ≤ 1 / 2 ^ 50 * |S|) (hCC : |CH - C| ≤ 1 / 2 ^ 51)
     (hh : |h| ≤ 1 / 80) (hS1 : |S1 + 1 / 6| ≤ 1 / 2 ^ 27) (hS1b : |S1| ≤ 1 / 5)
@@ -302,7 +302,7 @@ theorem d4_corr {S C SH CH h R Z Q PS PC sf cf M c S1 : ℝ}
 set_option maxHeartbeats 2000000 in
 /-- The `p = 29` kernel's binary64 part, on real numbers: `y = sh + fma(ch, rh, fma(ch, rl, c))`
 against `sin(a + h + l)`. -/
-theorem d4K_real {S C SH SL CH CL h l c a1 a2 y εt : ℝ}
+private theorem d4K_real {S C SH SL CH CL h l c a1 a2 y εt : ℝ}
     (hC : |C| ≤ 1) (hCH : |CH| ≤ 1)
     (hSL : |SL| ≤ 1 / 2 ^ 52 * |SH|) (hCL : |CL| ≤ 1 / 2 ^ 52) (hεt1 : εt ≤ 1 / 2 ^ 60)
     (htS : |SH + SL - S| ≤ εt * |S|) (htC : |CH + CL - C| ≤ εt)
@@ -390,7 +390,7 @@ theorem d4K_real {S C SH SL CH CL h l c a1 a2 y εt : ℝ}
 def wS1f : Nat := 0xbe2aaaab
 def wMHf : Nat := 0xbf000000
 
-theorem d4_consts :
+private theorem d4_consts :
     (F32.Fin32 (ExecFloat.Binary.ofNatBits wS1f : Binary32) ∧
       F32.val (ExecFloat.Binary.ofNatBits wS1f : Binary32) = ((-11184811 : ℚ) / 67108864 : ℚ)) ∧
     (F32.Fin32 (ExecFloat.Binary.ofNatBits wMHf : Binary32) ∧
@@ -407,7 +407,7 @@ def d4KS (S1f MHf : Binary32) (sh ch rh rl : Binary64) : Binary64 :=
   sh + ExecFloat.Binary.fma ch rh (ExecFloat.Binary.fma ch rl (extF c))
 
 /-- A crude bound after one rounding. -/
-theorem crude {x z Z : ℝ} (h : |x - z| ≤ 1 / 16777216 * |z| + 1 / 2 ^ 150) (hz : |z| ≤ Z) :
+private theorem crude {x z Z : ℝ} (h : |x - z| ≤ 1 / 16777216 * |z| + 1 / 2 ^ 150) (hz : |z| ≤ Z) :
     |x| ≤ 2 * Z + 1 / 2 ^ 150 := by
   have := abs_le_of_sub h
   have : (0 : ℝ) ≤ |z| := abs_nonneg z
@@ -416,7 +416,7 @@ theorem crude {x z Z : ℝ} (h : |x - z| ≤ 1 / 16777216 * |z| + 1 / 2 ^ 150) (
 set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 20000 in
 /-- The `p = 29` kernel program against `sin(a + rh + rl)`. -/
-theorem d4K_round {S1f MHf : Binary32} {sh ch rh rl : Binary64} {SL CL S C εt : ℝ}
+private theorem d4K_round {S1f MHf : Binary32} {sh ch rh rl : Binary64} {SL CL S C εt : ℝ}
     (fS1 : F32.Fin32 S1f) (fMH : F32.Fin32 MHf) (fsh : Fin64 sh) (fch : Fin64 ch)
     (frh : Fin64 rh) (frl : Fin64 rl)
     (hS1 : |F32.val S1f + 1 / 6| ≤ 1 / 2 ^ 27) (hS1b : |F32.val S1f| ≤ 1 / 5)

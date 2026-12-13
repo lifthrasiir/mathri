@@ -14,7 +14,7 @@ namespace Mathri.Pi
 open Mathri.IR Mathri.Sin Mathri.TMD FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 open Mathri.F32 (word_abs_toNat)
 
-theorem pqF_nan (ks kc : Binary32 → Binary32) (wPI : Nat) (fn : PiFn) {x : Binary32}
+private theorem pqF_nan (ks kc : Binary32 → Binary32) (wPI : Nat) (fn : PiFn) {x : Binary32}
     (hx : ¬ F32.Fin32 x) : ExecFloat.Binary.isNaN (pqF ks kc wPI fn x) = true := by
   have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := F32.bits32_lt x
   have hinf : (0x7f800000#32).toNat = 255 * 2 ^ 23 := rfl
@@ -25,7 +25,7 @@ theorem pqF_nan (ks kc : Binary32 → Binary32) (wPI : Nat) (fn : PiFn) {x : Bin
   rw [word_abs_toNat _ hw, hinf]; simp only [hlt, ite_false]
   decide
 
-theorem pqF_main (ks kc : Binary32 → Binary32) (wPI : Nat) (fn : PiFn) {x : Binary32}
+private theorem pqF_main (ks kc : Binary32 → Binary32) (wPI : Nat) (fn : PiFn) {x : Binary32}
     (hx : F32.Fin32 x) (hs : |F32.val x| < 2 ^ 24) :
     pqF ks kc wPI fn x = pfSign fn (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))
       (pqPos ks kc wPI fn (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits (ExecFloat.Binary.abs x)))
@@ -42,7 +42,7 @@ theorem pqF_main (ks kc : Binary32 → Binary32) (wPI : Nat) (fn : PiFn) {x : Bi
   simp only [hfinlt, hlt, ite_true]
   rw [ax_eq]
 
-theorem pqF_big (ks kc : Binary32 → Binary32) (wPI : Nat) (fn : PiFn) {x : Binary32}
+private theorem pqF_big (ks kc : Binary32 → Binary32) (wPI : Nat) (fn : PiFn) {x : Binary32}
     (hx : F32.Fin32 x) (hs : ¬ |F32.val x| < 2 ^ 24) :
     pqF ks kc wPI fn x = pfBig fn (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) := by
   have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := F32.bits32_lt x
@@ -61,7 +61,7 @@ section
 variable {ks kc : Binary32 → Binary32} {εs εc εa : ℝ}
 
 /-- **The accuracy off the special points.** -/
-theorem pqF_acc (hK : PQKerOK ks kc εs εc εa) {fn : PiFn} {p : ℤ} (hb : PQBound εs εc εa fn p)
+private theorem pqF_acc (hK : PQKerOK ks kc εs εc εa) {fn : PiFn} {p : ℤ} (hb : PQBound εs εc εa fn p)
     {x : Binary32} (hx : F32.Fin32 x) (hns : ¬ pifSpecial fn (F32.val x)) :
     Acc32 (some p) (pqF ks kc wPI32 fn x) (pifR fn (F32.val x)) := by
   by_cases hs : |F32.val x| < 2 ^ 24
@@ -95,19 +95,19 @@ theorem pqF_acc (hK : PQKerOK ks kc εs εc εa) {fn : PiFn} {p : ℤ} (hb : PQB
     | cos => exact acc_one _ (by change Real.cos _ = 1; rw [hm]; exact cos_pi_even m)
 
 /-- `a = |x|` at an integer `x = n`, as a natural number. -/
-theorem abs_nat {x : Binary32} (hx : F32.Fin32 x) {n : ℤ} (hn : F32.val x = n) :
+private theorem abs_nat {x : Binary32} (hx : F32.Fin32 x) {n : ℤ} (hn : F32.val x = n) :
     F32.val (ExecFloat.Binary.abs x) = (n.natAbs : ℝ) := by
   rw [abs_int hx hn]; push_cast; rw [Nat.cast_natAbs, Int.cast_abs]
 
 /-- `a = |x|` at `x = n + 1/2`, as a natural number plus `1/2`. -/
-theorem abs_nat_half {x : Binary32} (hx : F32.Fin32 x) {n : ℤ} (hn : F32.val x = n + 1 / 2) :
+private theorem abs_nat_half {x : Binary32} (hx : F32.Fin32 x) {n : ℤ} (hn : F32.val x = n + 1 / 2) :
     F32.val (ExecFloat.Binary.abs x) = ((if 0 ≤ n then n else -n - 1).toNat : ℝ) + 1 / 2 := by
   rw [abs_half hx hn]
   have : (0 : ℤ) ≤ if 0 ≤ n then n else -n - 1 := by split_ifs <;> omega
   rw [show ((if 0 ≤ n then n else -n - 1).toNat : ℝ) = ((if 0 ≤ n then n else -n - 1 : ℤ) : ℝ) by
     exact_mod_cast Int.toNat_of_nonneg this]
 
-theorem pqF_sin_int (hK : PQKerOK ks kc εs εc εa) {x : Binary32} (hx : F32.Fin32 x) {n : ℤ}
+private theorem pqF_sin_int (hK : PQKerOK ks kc εs εc εa) {x : Binary32} (hx : F32.Fin32 x) {n : ℤ}
     (hn : F32.val x = n) :
     ExecFloat.Binary.toNatBits (pqF ks kc wPI32 .sin x) = zeroOf32 x := by
   by_cases hs : |F32.val x| < 2 ^ 24
@@ -117,7 +117,7 @@ theorem pqF_sin_int (hK : PQKerOK ks kc εs εc εa) {x : Binary32} (hx : F32.Fi
       Nat.zero_xor]
   · rw [pqF_big ks kc wPI32 .sin hx hs]; exact pfBig_word (by decide) x
 
-theorem pqF_cos_half (hK : PQKerOK ks kc εs εc εa) {x : Binary32} (hx : F32.Fin32 x) {n : ℤ}
+private theorem pqF_cos_half (hK : PQKerOK ks kc εs εc εa) {x : Binary32} (hx : F32.Fin32 x) {n : ℤ}
     (hn : F32.val x = n + 1 / 2) :
     ExecFloat.Binary.toNatBits (pqF ks kc wPI32 .cos x) = 0 := by
   have hs := half_small hx hn
@@ -125,7 +125,7 @@ theorem pqF_cos_half (hK : PQKerOK ks kc εs εc εa) {x : Binary32} (hx : F32.F
   obtain ⟨haf, -, -, -, -⟩ := abs_facts hx hs
   exact pqPos_cos_half hK haf (abs_nat_half hx hn)
 
-theorem pqF_tan_int (hK : PQKerOK ks kc εs εc εa) {x : Binary32} (hx : F32.Fin32 x) {n : ℤ}
+private theorem pqF_tan_int (hK : PQKerOK ks kc εs εc εa) {x : Binary32} (hx : F32.Fin32 x) {n : ℤ}
     (hn : F32.val x = n) :
     ExecFloat.Binary.toNatBits (pqF ks kc wPI32 .tan x) =
       (ExecFloat.Binary.toNatBits x / 2 ^ 31 + n.natAbs) % 2 * 2 ^ 31 := by
@@ -144,7 +144,7 @@ theorem pqF_tan_int (hK : PQKerOK ks kc εs εc εa) {x : Binary32} (hx : F32.Fi
     have : n.natAbs % 2 = 0 := by omega
     omega
 
-theorem pqF_tan_half (hK : PQKerOK ks kc εs εc εa) {x : Binary32} (hx : F32.Fin32 x) {n : ℤ}
+private theorem pqF_tan_half (hK : PQKerOK ks kc εs εc εa) {x : Binary32} (hx : F32.Fin32 x) {n : ℤ}
     (hn : F32.val x = n + 1 / 2) :
     ExecFloat.Binary.toNatBits (pqF ks kc wPI32 .tan x) = 0x7f800000 + n.natAbs % 2 * 2 ^ 31 := by
   have hs := half_small hx hn

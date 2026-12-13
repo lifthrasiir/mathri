@@ -22,7 +22,7 @@ namespace Mathri.Asinh
 set_option exponentiation.threshold 2000
 
 /-- A rounded quotient, multiplied out. -/
-theorem atr_rel_mul {Q X Y E : ℝ} (hY : 0 < Y) (h : |Q - X / Y| ≤ 1 / 2 ^ 53 * |X / Y| + E) :
+private theorem atr_rel_mul {Q X Y E : ℝ} (hY : 0 < Y) (h : |Q - X / Y| ≤ 1 / 2 ^ 53 * |X / Y| + E) :
     |Q * Y - X| ≤ 1 / 2 ^ 53 * |X| + E * Y := by
   have hY' := hY.ne'
   have e : Q * Y - X = (Q - X / Y) * Y := by field_simp

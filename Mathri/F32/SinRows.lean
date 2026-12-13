@@ -41,7 +41,7 @@ section Rows
 
 variable {W : Nat}
 
-theorem row_zero (n : Nat) : Row W n (fun _ => 0) 0 :=
+private theorem row_zero (n : Nat) : Row W n (fun _ => 0) 0 :=
   ⟨Nat.two_pow_pos _, fun k _ => lane_zero' k⟩
 
 /-- The bounds that the rows of a signed sum need: lanes below `2^(P+2)`, factors below
@@ -51,7 +51,7 @@ structure LinOK (W P : Nat) : Prop where
   hPW : 2 * P + 8 ≤ W
   hP : 3 ≤ P
 
-theorem LinOK.mul_lt {W P : Nat} (h : LinOK W P) {a c : Nat} (ha : a < 2 ^ (P + 2))
+private theorem LinOK.mul_lt {W P : Nat} (h : LinOK W P) {a c : Nat} (ha : a < 2 ^ (P + 2))
     (hc : c < 2 ^ (P + 1)) : a * c + (2 ^ P - 1) < 2 ^ W := by
   have h1 := Nat.mul_lt_mul'' ha hc
   have h2 : 2 ^ (P + 2) * 2 ^ (P + 1) * 2 ≤ 2 ^ W := by
@@ -60,15 +60,15 @@ theorem LinOK.mul_lt {W P : Nat} (h : LinOK W P) {a c : Nat} (ha : a < 2 ^ (P + 
     rw [← Nat.pow_add]; exact Nat.pow_le_pow_right (by decide) (by omega)
   omega
 
-theorem fl_lt' {P a c : Nat} (ha : a < 2 ^ (P + 2)) (hc : c < 2 ^ (P + 1)) : fl P a c < 2 ^ (P + 5) :=
+private theorem fl_lt' {P a c : Nat} (ha : a < 2 ^ (P + 2)) (hc : c < 2 ^ (P + 1)) : fl P a c < 2 ^ (P + 5) :=
   lt_of_lt_of_le (fl_lt_of ha (lt_of_lt_of_le hc (Nat.pow_le_pow_right (by decide) (by omega))) le_rfl)
     (Nat.pow_le_pow_right (by decide) (by omega))
 
-theorem cl_lt' {P a c : Nat} (ha : a < 2 ^ (P + 2)) (hc : c < 2 ^ (P + 1)) : cl P a c < 2 ^ (P + 5) :=
+private theorem cl_lt' {P a c : Nat} (ha : a < 2 ^ (P + 2)) (hc : c < 2 ^ (P + 1)) : cl P a c < 2 ^ (P + 5) :=
   lt_of_lt_of_le (cl_lt_of ha (lt_of_lt_of_le hc (Nat.pow_le_pow_right (by decide) (by omega))) le_rfl)
     (Nat.pow_le_pow_right (by decide) (by omega))
 
-theorem tLoN_lt {P a b : Nat} {k : Int} (ha : a < 2 ^ (P + 2)) (hb : b < 2 ^ (P + 2))
+private theorem tLoN_lt {P a b : Nat} {k : Int} (ha : a < 2 ^ (P + 2)) (hb : b < 2 ^ (P + 2))
     (hk : k.natAbs < 2 ^ (P + 1)) : (tLoN P a b k).1 < 2 ^ (P + 5) ∧ (tLoN P a b k).2 < 2 ^ (P + 5) := by
   unfold tLoN
   split
@@ -77,7 +77,7 @@ theorem tLoN_lt {P a b : Nat} {k : Int} (ha : a < 2 ^ (P + 2)) (hb : b < 2 ^ (P 
     exact ⟨fl_lt' ha (by rw [this]; exact hk), Nat.two_pow_pos _⟩
   · exact ⟨Nat.two_pow_pos _, cl_lt' hb hk⟩
 
-theorem tHiN_lt {P a b : Nat} {k : Int} (ha : a < 2 ^ (P + 2)) (hb : b < 2 ^ (P + 2))
+private theorem tHiN_lt {P a b : Nat} {k : Int} (ha : a < 2 ^ (P + 2)) (hb : b < 2 ^ (P + 2))
     (hk : k.natAbs < 2 ^ (P + 1)) : (tHiN P a b k).1 < 2 ^ (P + 5) ∧ (tHiN P a b k).2 < 2 ^ (P + 5) := by
   unfold tHiN
   split
@@ -86,12 +86,12 @@ theorem tHiN_lt {P a b : Nat} {k : Int} (ha : a < 2 ^ (P + 2)) (hb : b < 2 ^ (P 
     exact ⟨cl_lt' hb (by rw [this]; exact hk), Nat.two_pow_pos _⟩
   · exact ⟨Nat.two_pow_pos _, fl_lt' ha hk⟩
 
-theorem tCN_lt {P : Nat} {k : Int} (hk : k.natAbs < 2 ^ (P + 5)) :
+private theorem tCN_lt {P : Nat} {k : Int} (hk : k.natAbs < 2 ^ (P + 5)) :
     (tCN k).1 < 2 ^ (P + 5) ∧ (tCN k).2 < 2 ^ (P + 5) := by
   unfold tCN; constructor <;> omega
 
 /-- The rows of `tLo` hold `tLoN` of the lanes. -/
-theorem tLo_row {P : Nat} (h : LinOK W P) {n rl rh : Nat} {f g : Nat → Nat} (hl : Row W n f rl)
+private theorem tLo_row {P : Nat} (h : LinOK W P) {n rl rh : Nat} {f g : Nat → Nat} (hl : Row W n f rl)
     (hh : Row W n g rh) (hf : ∀ j < n, f j < 2 ^ (P + 2)) (hg : ∀ j < n, g j < 2 ^ (P + 2)) {k : Int}
     (hk : k.natAbs < 2 ^ (P + 1)) :
     Row W n (fun j => (tLoN P (f j) (g j) k).1) (tLo W P n rl rh k).1 ∧
@@ -106,7 +106,7 @@ theorem tLo_row {P : Nat} (h : LinOK W P) {n rl rh : Nat} {f g : Nat → Nat} (h
   · exact ⟨row_zero n, row_cl h.hW hPW hh fun j hj => h.mul_lt (hg j hj) hk⟩
 
 /-- The rows of `tHi` hold `tHiN` of the lanes. -/
-theorem tHi_row {P : Nat} (h : LinOK W P) {n rl rh : Nat} {f g : Nat → Nat} (hl : Row W n f rl)
+private theorem tHi_row {P : Nat} (h : LinOK W P) {n rl rh : Nat} {f g : Nat → Nat} (hl : Row W n f rl)
     (hh : Row W n g rh) (hf : ∀ j < n, f j < 2 ^ (P + 2)) (hg : ∀ j < n, g j < 2 ^ (P + 2)) {k : Int}
     (hk : k.natAbs < 2 ^ (P + 1)) :
     Row W n (fun j => (tHiN P (f j) (g j) k).1) (tHi W P n rl rh k).1 ∧
@@ -120,18 +120,18 @@ theorem tHi_row {P : Nat} (h : LinOK W P) {n rl rh : Nat} {f g : Nat → Nat} (h
   · refine ⟨row_zero n, row_fl h.hW hPW hl fun j hj => ?_⟩
     have := h.mul_lt (hf j hj) hk; omega
 
-theorem pow_P5_lt {P : Nat} (h : LinOK W P) : 2 ^ (P + 7) ≤ 2 ^ W :=
+private theorem pow_P5_lt {P : Nat} (h : LinOK W P) : 2 ^ (P + 7) ≤ 2 ^ W :=
   Nat.pow_le_pow_right (by decide) (by have := h.hPW; omega)
 
 /-- The rows of `tC`. -/
-theorem tC_row {P : Nat} (h : LinOK W P) {n : Nat} {k : Int} (hk : k.natAbs < 2 ^ (P + 5)) :
+private theorem tC_row {P : Nat} (h : LinOK W P) {n : Nat} {k : Int} (hk : k.natAbs < 2 ^ (P + 5)) :
     Row W n (fun _ => (tCN k).1) (tC W n k).1 ∧ Row W n (fun _ => (tCN k).2) (tC W n k).2 := by
   have hb := pow_P5_lt h
   have h5 : 2 ^ (P + 5) ≤ 2 ^ (P + 7) := Nat.pow_le_pow_right (by decide) (by omega)
   obtain ⟨c1, c2⟩ := tCN_lt (P := P) hk
   exact ⟨row_const h.hW (by omega) n, row_const h.hW (by omega) n⟩
 
-theorem sum3_lt {P a b c : Nat} (ha : a < 2 ^ (P + 5)) (hb : b < 2 ^ (P + 5)) (hc : c < 2 ^ (P + 5)) :
+private theorem sum3_lt {P a b c : Nat} (ha : a < 2 ^ (P + 5)) (hb : b < 2 ^ (P + 5)) (hc : c < 2 ^ (P + 5)) :
     a + (b + c) < 2 ^ (P + 7) := by
   have : 2 ^ (P + 7) = 2 ^ (P + 5) * 4 := by
     rw [show P + 7 = (P + 5) + 2 by omega, Nat.pow_add]
@@ -201,13 +201,13 @@ open Mathri.LaneGeo FloatLib.Numerics.Packed
 
 /-! ## Real bounds of the signed terms -/
 
-theorem natAbs_real {k : ℤ} (hk : k < 0) : ((k.natAbs : ℕ) : ℝ) = -k := by
+private theorem natAbs_real {k : ℤ} (hk : k < 0) : ((k.natAbs : ℕ) : ℝ) = -k := by
   rw [Nat.cast_natAbs, Int.cast_abs, abs_of_neg (by exact_mod_cast hk)]
 
 theorem toNat_real {k : ℤ} (hk : 0 ≤ k) : ((k.toNat : ℕ) : ℝ) = k := by
   exact_mod_cast Int.toNat_of_nonneg hk
 
-theorem tLoN_le {P a b : ℕ} {k : ℤ} {X K : ℝ} (ha : (a : ℝ) ≤ X) (hb : X ≤ b) (hk : (k : ℝ) ≤ K) :
+private theorem tLoN_le {P a b : ℕ} {k : ℤ} {X K : ℝ} (ha : (a : ℝ) ≤ X) (hb : X ≤ b) (hk : (k : ℝ) ≤ K) :
     ((tLoN P a b k).1 : ℝ) - (tLoN P a b k).2 ≤ X * K / 2 ^ P := by
   have hP : (0 : ℝ) < 2 ^ P := by positivity
   have hX : (0 : ℝ) ≤ X := le_trans (Nat.cast_nonneg a) ha
@@ -232,7 +232,7 @@ theorem tLoN_le {P a b : ℕ} {k : ℤ} {X K : ℝ} (ha : (a : ℝ) ≤ X) (hb :
     calc _ ≤ (b : ℝ) * k / 2 ^ P := by linarith
       _ ≤ X * K / 2 ^ P := by gcongr
 
-theorem le_tHiN {P a b : ℕ} {k : ℤ} {X K : ℝ} (ha : (a : ℝ) ≤ X) (hb : X ≤ b) (hk : K ≤ (k : ℝ)) :
+private theorem le_tHiN {P a b : ℕ} {k : ℤ} {X K : ℝ} (ha : (a : ℝ) ≤ X) (hb : X ≤ b) (hk : K ≤ (k : ℝ)) :
     X * K / 2 ^ P ≤ ((tHiN P a b k).1 : ℝ) - (tHiN P a b k).2 := by
   have hP : (0 : ℝ) < 2 ^ P := by positivity
   have hX : (0 : ℝ) ≤ X := le_trans (Nat.cast_nonneg a) ha
@@ -257,7 +257,7 @@ theorem le_tHiN {P a b : ℕ} {k : ℤ} {X K : ℝ} (ha : (a : ℝ) ≤ X) (hb :
     calc X * K / 2 ^ P ≤ (a : ℝ) * k / 2 ^ P := by gcongr
       _ ≤ _ := by linarith
 
-theorem tCN_eq (k : ℤ) : ((tCN k).1 : ℝ) - (tCN k).2 = k := by
+private theorem tCN_eq (k : ℤ) : ((tCN k).1 : ℝ) - (tCN k).2 = k := by
   unfold tCN
   rcases le_total 0 k with h | h
   · have e : (-k).toNat = 0 := Int.toNat_eq_zero.2 (by omega)
@@ -265,7 +265,7 @@ theorem tCN_eq (k : ℤ) : ((tCN k).1 : ℝ) - (tCN k).2 = k := by
   · have e : k.toNat = 0 := Int.toNat_eq_zero.2 h
     rw [e, toNat_real (show 0 ≤ -k by omega)]; push_cast; ring
 
-theorem pp_sub (a b : ℕ × ℕ) : ((pp a b).1 : ℝ) - (pp a b).2 = ((a.1 : ℝ) - a.2) + ((b.1 : ℝ) - b.2) := by
+private theorem pp_sub (a b : ℕ × ℕ) : ((pp a b).1 : ℝ) - (pp a b).2 = ((a.1 : ℝ) - a.2) + ((b.1 : ℝ) - b.2) := by
   unfold pp; push_cast; ring
 
 /-- `linLoN` bounds `X·K₁ + Y·K₂ + K₀` from below. -/
@@ -313,7 +313,7 @@ theorem sub_real {a b : ℕ} (h : b ≤ a) : ((a - b : ℕ) : ℝ) = (a : ℝ) -
 
 /-- The lane `t + u` encloses `2^P·(cos(t+u) + 2)` and `2^P·(sin(t+u) + 2)`, when its differences
 do not borrow. -/
-theorem stepN_enc {P : ℕ} {x : RQ} {c : SQ} {t u : ℝ} (hx : EncOff P x t) (hc : SEnc P c u)
+private theorem stepN_enc {P : ℕ} {x : RQ} {c : SQ} {t u : ℝ} (hx : EncOff P x t) (hc : SEnc P c u)
     (g1 : (stepParts P x c).1.2 ≤ (stepParts P x c).1.1)
     (g2 : (stepParts P x c).2.1.2 ≤ (stepParts P x c).2.1.1)
     (g3 : (stepParts P x c).2.2.1.2 ≤ (stepParts P x c).2.2.1.1)
@@ -348,7 +348,7 @@ theorem stepN_enc {P : ℕ} {x : RQ} {c : SQ} {t u : ℝ} (hx : EncOff P x t) (h
     refine le_linHiN x3 x4 x1 x2 c2 c4 ?_
     rw [Int.cast_sub, Int.cast_sub, h2]; push_cast; linarith
 
-theorem abs_of_natAbs {k : ℤ} {B : ℕ} (h : k.natAbs < 2 ^ B) : |k| < 2 ^ B := by
+private theorem abs_of_natAbs {k : ℤ} {B : ℕ} (h : k.natAbs < 2 ^ B) : |k| < 2 ^ B := by
   have e := Int.natCast_natAbs k
   rw [← e]; exact_mod_cast h
 
@@ -369,7 +369,7 @@ theorem SQ.bnd_natAbs {B : ℕ} {c : SQ} (h : c.bnd B = true) :
   exact ⟨h1, h2, h3, h4⟩
 
 /-- The constants of a step are below `2^(P+5)`. -/
-theorem const_lt {P : ℕ} {a b : ℤ} (ha : |a| < 2 ^ (P + 1)) (hb : |b| < 2 ^ (P + 1)) :
+private theorem const_lt {P : ℕ} {a b : ℤ} (ha : |a| < 2 ^ (P + 1)) (hb : |b| < 2 ^ (P + 1)) :
     (2 * (pow2 P : ℤ) - 2 * a + 2 * b).natAbs < 2 ^ (P + 5) ∧
       (2 * (pow2 P : ℤ) - 2 * a - 2 * b).natAbs < 2 ^ (P + 5) := by
   obtain ⟨a1, a2⟩ := abs_lt.1 ha
@@ -382,12 +382,12 @@ theorem const_lt {P : ℕ} {a b : ℤ} (ha : |a| < 2 ^ (P + 1)) (hb : |b| < 2 ^ 
   exact ⟨natAbs_of_abs (abs_lt.2 ⟨by rw [e5, e1]; linarith, by rw [e5, e1]; linarith⟩),
     natAbs_of_abs (abs_lt.2 ⟨by rw [e5, e1]; linarith, by rw [e5, e1]; linarith⟩)⟩
 
-theorem sinRows_false (W P B : ℕ) : ∀ (cs : List SQ) (n : ℕ) (r : RQ),
+private theorem sinRows_false (W P B : ℕ) : ∀ (cs : List SQ) (n : ℕ) (r : RQ),
     (sinRows W P B cs n r false).2 = false
   | c :: cs, n, r => by simp [sinRows, sinRows_false W P B cs]
   | [], _, _ => by simp [sinRows]
 
-theorem sinRows_ok {W P B : ℕ} {cs : List SQ} {n : ℕ} {r : RQ} {ok : Bool}
+private theorem sinRows_ok {W P B : ℕ} {cs : List SQ} {n : ℕ} {r : RQ} {ok : Bool}
     (h : (sinRows W P B cs n r ok).2 = true) : ok = true := by
   cases ok
   · rw [sinRows_false] at h; exact h

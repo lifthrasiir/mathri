@@ -159,7 +159,7 @@ theorem exists_binade {v : ℝ} (hv : v ≠ 0) :
 set_option maxRecDepth 20000 in
 /-- A 106-bit multiple of `2^e` (an exact product of two binary64 values) rounds with an error
 that is itself a binary64 value. -/
-theorem round_err_onGrid (N e : ℤ) (hN : |N| < 2 ^ 106) (he : -1074 ≤ e) :
+private theorem round_err_onGrid (N e : ℤ) (hN : |N| < 2 ^ 106) (he : -1074 ≤ e) :
     OnGrid (Model.roundAt fmt ((N : ℝ) * 2 ^ e) - N * 2 ^ e) := by
   by_cases hs : |N| < 2 ^ 53
   · rw [roundAt_int_mul N e hs he, sub_self]

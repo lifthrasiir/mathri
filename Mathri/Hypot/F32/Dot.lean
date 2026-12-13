@@ -16,7 +16,7 @@ open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 set_option maxRecDepth 8000 in
 /-- `M ≤ 2^128` gives room for `16·M` in binary64. -/
-theorem val_room {M : Binary32} (fM : F32.Fin32 M) (hM0 : 0 ≤ F32.val M) :
+private theorem val_room {M : Binary32} (fM : F32.Fin32 M) (hM0 : 0 ≤ F32.val M) :
     F32.val M * 16 ≤ 2 ^ (1023 : ℤ) := by
   have hM := F32.abs_val_lt M fM
   rw [abs_of_nonneg hM0] at hM

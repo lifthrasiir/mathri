@@ -32,7 +32,7 @@ def paHorLinOK : List ℕ → Bool
   | [] => true
   | c :: cs => decide (horB (c :: cs) < 2 ^ 320) && paHorLinOK cs
 
-theorem paHorLinOK_cons {c : ℕ} {cs : List ℕ} :
+private theorem paHorLinOK_cons {c : ℕ} {cs : List ℕ} :
     paHorLinOK (c :: cs) = true ↔ horB (c :: cs) < 2 ^ 320 ∧ paHorLinOK cs = true := by
   simp [paHorLinOK]
 
@@ -51,7 +51,7 @@ def gHorN (mask one neg : ℕ) (a : List ℕ) : List ℕ → Gen (List ℕ)
       selLimbs neg (s.take 10) (t.take 10)
 
 /-- The value of one step of `gHorN`. -/
-theorem hor_step10 {nb : Bool} {c p Ls Lt : ℕ} (hc : c + p < 2 ^ (32 * 10) ∨ nb = false)
+private theorem hor_step10 {nb : Bool} {c p Ls Lt : ℕ} (hc : c + p < 2 ^ (32 * 10) ∨ nb = false)
     (hp : nb = false → p ≤ c) (hs : Ls = c + p) (ht : Lt + p = c + 2 ^ (32 * 10)) (hc' : c < 2 ^ (32 * 10)) :
     (if nb = true then Ls % 2 ^ (32 * 10) else Lt % 2 ^ (32 * 10)) =
       if nb = true then c + p else c - p := by
@@ -64,7 +64,7 @@ theorem hor_step10 {nb : Bool} {c p Ls Lt : ℕ} (hc : c + p < 2 ^ (32 * 10) ∨
     · rw [hs, Nat.mod_eq_of_lt hc]
     · exact absurd hc (by decide)
 
-theorem gHorN_spec (ρ₀ : Env Γ₀) {mask one neg : ℕ} {nb : Bool} (a : List ℕ) (ha4 : a.length = 4) :
+private theorem gHorN_spec (ρ₀ : Env Γ₀) {mask one neg : ℕ} {nb : Bool} (a : List ℕ) (ha4 : a.length = 4) :
     ∀ (cs : List ℕ), l64HorOK cs = true → paHorLinOK cs = true →
       Spec ρ₀ (gHorN mask one neg a cs)
         (fun vs => Has vs mask 0xffffffff ∧ Has vs one 1 ∧ Has vs neg (ow (if nb then 1 else 0)) ∧
@@ -142,25 +142,25 @@ def paS (D : PAccData) (K j Zv : ℕ) : ℕ × ℕ :=
 theorem paLog_S (D : PAccData) (W : ℕ) :
     paLog D W = paS D (l64AccRed W).1 (l64AccRed W).2.1 (l64AccRed W).2.2 := rfl
 
-theorem lval_rep' {vs : List (BitVec 64)} {zr : ℕ} (h : (vs.getD zr 0).toNat = 0) :
+private theorem lval_rep' {vs : List (BitVec 64)} {zr : ℕ} (h : (vs.getD zr 0).toNat = 0) :
     ∀ n, lval vs (List.replicate n zr) = 0
   | 0 => rfl
   | n + 1 => by rw [List.replicate_succ, lval_cons, h, lval_rep' h n]; rfl
 
-theorem bnd_Mp {A H : ℕ} (ha : A ≤ 2 ^ 120) (hH : H < 2 ^ 320) : A * H / 2 ^ 96 < 2 ^ 344 := by
+private theorem bnd_Mp {A H : ℕ} (ha : A ≤ 2 ^ 120) (hH : H < 2 ^ 320) : A * H / 2 ^ 96 < 2 ^ 344 := by
   rw [Nat.div_lt_iff_lt_mul (by positivity)]
   calc A * H ≤ 2 ^ 120 * H := Nat.mul_le_mul_right _ ha
     _ < 2 ^ 120 * 2 ^ 320 := Nat.mul_lt_mul_of_pos_left hH (by positivity)
     _ = 2 ^ 344 * 2 ^ 96 := by norm_num
 
-theorem bnd_sumP {L K M : ℕ} (hL : L < 2 ^ 340) (hK : K < 2 ^ 13) (hM : M < 2 ^ 344) :
+private theorem bnd_sumP {L K M : ℕ} (hL : L < 2 ^ 340) (hK : K < 2 ^ 13) (hM : M < 2 ^ 344) :
     L + K * 2 ^ 320 + M < 2 ^ (32 * 11) := by
   have : K * 2 ^ 320 < 2 ^ 13 * 2 ^ 320 := Nat.mul_lt_mul_of_pos_right hK (by positivity)
   calc L + K * 2 ^ 320 + M < 2 ^ 340 + 2 ^ 13 * 2 ^ 320 + 2 ^ 344 :=
         Nat.add_lt_add (Nat.add_lt_add hL this) hM
     _ ≤ 2 ^ (32 * 11) := by norm_num
 
-theorem bnd_S2P {M : ℕ} (hM : M < 2 ^ 344) : 2049 * 2 ^ 320 + M < 2 ^ (32 * 11) := by
+private theorem bnd_S2P {M : ℕ} (hM : M < 2 ^ 344) : 2049 * 2 ^ 320 + M < 2 ^ (32 * 11) := by
   calc 2049 * 2 ^ 320 + M < 2049 * 2 ^ 320 + 2 ^ 344 := Nat.add_lt_add_left hM _
     _ ≤ 2 ^ (32 * 11) := by norm_num
 

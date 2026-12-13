@@ -47,7 +47,7 @@ theorem A2AccInst.t0 {D : A2AccData} (hD : A2AccInst D) : D.T.getD 0 0 = 0 := by
 /-- The coefficients: `c_{2n+1}` within `1/2` of `F/(2n + 1)`, `n < 18`, and `c₁ = F`. -/
 theorem bC_len : bC.length = 18 := by simp [bC]
 
-theorem bC_c1 : bC.getD 0 0 = 2 ^ 254 := by decide +kernel
+private theorem bC_c1 : bC.getD 0 0 = 2 ^ 254 := by decide +kernel
 
 theorem bC_coef (n : ℕ) (hn : n < 18) : |(bC.getD n 0 : ℝ) - 2 ^ 254 / (2 * n + 1)| ≤ 1 / 2 := by
   have e : bC.getD n 0 = (2 * bF + (2 * n + 1)) / (2 * (2 * n + 1)) := by

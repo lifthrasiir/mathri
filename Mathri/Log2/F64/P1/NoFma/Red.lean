@@ -27,7 +27,7 @@ theorem isMul_add {a b : Binary64} (f : Fin64 (a + b)) {K : ℤ} (ha : IsMul K (
     (hb : IsMul K (val b)) (hK : -1074 ≤ K) : IsMul K (val (a + b)) := by
   rw [add_val f]; exact round_isMul hK (ha.add hb)
 
-theorem isMul_sub {a b : Binary64} (f : Fin64 (a - b)) {K : ℤ} (ha : IsMul K (val a))
+private theorem isMul_sub {a b : Binary64} (f : Fin64 (a - b)) {K : ℤ} (ha : IsMul K (val a))
     (hb : IsMul K (val b)) (hK : -1074 ≤ K) : IsMul K (val (a - b)) := by
   rw [sub_val f]; exact round_isMul hK (ha.sub hb)
 

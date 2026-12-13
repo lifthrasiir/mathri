@@ -23,7 +23,7 @@ open Mathri.IR (Mode)
 set_option exponentiation.threshold 2000
 
 /-- The table's `Kb` is at most `G`. -/
-theorem tab_Kb_le {P : CRTab} (hok : P.ok = true) : ((P.Kb : ℚ) : ℝ) ≤ P.G := by
+private theorem tab_Kb_le {P : CRTab} (hok : P.ok = true) : ((P.Kb : ℚ) : ℝ) ≤ P.G := by
   have h := hok
   simp only [CRTab.ok, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range,
     and_assoc] at h
@@ -34,7 +34,7 @@ theorem tab_Kb_le {P : CRTab} (hok : P.ok = true) : ((P.Kb : ℚ) : ℝ) ≤ P.G
   have : P.Kb ≤ P.G := by nlinarith
   exact_mod_cast this
 
-theorem kaV_le {c0 εt εc : ℝ} (hεt : 0 ≤ εt) (hεc : 0 ≤ εc) :
+private theorem kaV_le {c0 εt εc : ℝ} (hεt : 0 ≤ εt) (hεc : 0 ≤ εc) :
     crKaV (2 * u) c0 εt εc ≤ 2 * crKa c0 εt εc := by
   have hE : 0 ≤ εt * (1 + εc) + εc := by positivity
   unfold crKaV crKa
@@ -42,7 +42,7 @@ theorem kaV_le {c0 εt εc : ℝ} (hεt : 0 ≤ εt) (hεc : 0 ≤ εc) :
   have : (0 : ℝ) ≤ u := by positivity
   nlinarith
 
-theorem kbV_le {s0 εt εs : ℝ} (hεt : 0 ≤ εt) (hεs : 0 ≤ εs) :
+private theorem kbV_le {s0 εt εs : ℝ} (hεt : 0 ≤ εt) (hεs : 0 ≤ εs) :
     crKbV (2 * u) s0 εt εs ≤ 2 * crKb s0 εt εs := by
   have hE : 0 ≤ εt * (1 + εs) + εs := by positivity
   unfold crKbV crKb
@@ -52,7 +52,7 @@ theorem kbV_le {s0 εt εs : ℝ} (hεt : 0 ≤ εt) (hεs : 0 ≤ εs) :
 
 set_option maxHeartbeats 1000000 in
 /-- **The core in the mode `m`.** -/
-theorem crCoreM (m : Mode) {P : CRTab} (hok : P.ok = true) (hGu : u + (P.G : ℝ) ≤ 25 / 2 ^ 54)
+private theorem crCoreM (m : Mode) {P : CRTab} (hok : P.ok = true) (hGu : u + (P.G : ℝ) ≤ 25 / 2 ^ 54)
     (hencl : ∀ j < 65, ((P.sLo.getD j 0 : ℚ) : ℝ) ≤ Real.sin (j * Real.pi / 128) ∧
       Real.sin (j * Real.pi / 128) ≤ ((P.sHi.getD j 0 : ℚ) : ℝ))
     {D0 D1 S0 S1 : Binary64} (hD0 : Fin64 D0) (hD1 : Fin64 D1) (hS0 : Fin64 S0) (hS1 : Fin64 S1)

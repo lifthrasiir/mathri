@@ -21,11 +21,11 @@ open Mathri.F64 Mathri.Sin FloatLib.Floats FloatLib.Floats.Formats.BinaryInterch
 
 set_option exponentiation.threshold 2000
 
-theorem onGrid_two : OnGrid 2 := by simpa using onGrid_int 2 (by norm_num)
+private theorem onGrid_two : OnGrid 2 := by simpa using onGrid_int 2 (by norm_num)
 
 set_option maxHeartbeats 400000 in
 /-- The denominator on the values of the split product. -/
-theorem a64K2D_core {qh ql t p e one d0 a1 a2 m dh a3 a4 a5 dl : Binary64} (fql : Fin64 ql)
+private theorem a64K2D_core {qh ql t p e one d0 a1 a2 m dh a3 a4 a5 dl : Binary64} (fql : Fin64 ql)
     (ft : Fin64 t) (fp : Fin64 p) (fe : Fin64 e) (fone : Fin64 one) (vone : val one = 1)
     (hx0 : 129 / 32768 ≤ val qh) (hx1 : val qh ≤ 1) (hl : |val ql| ≤ val qh / 2 ^ 50)
     (ht0 : 1 / 256 ≤ val t) (ht1 : val t ≤ 1)

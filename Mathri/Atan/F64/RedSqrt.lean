@@ -21,7 +21,7 @@ variable {fm : Bool}
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 /-- The square of a rounded square root: `Sh = s(1 + δ)`, `|δ| ≤ 2^-53`, so `Sh² = s²(1 + 2δ + δ²)`. -/
-theorem sqdd_sq {s Sh W0 : ℝ} (hs : s ^ 2 = W0) (hs0 : 1 / 2 ^ 27 ≤ s)
+private theorem sqdd_sq {s Sh W0 : ℝ} (hs : s ^ 2 = W0) (hs0 : 1 / 2 ^ 27 ≤ s)
     (h : |Sh - s| ≤ s / 2 ^ 53 + 1 / 2 ^ 200) :
     |Sh - s| ≤ s * (1 / 2 ^ 53 + 1 / 2 ^ 173) ∧ |Sh * Sh - W0| ≤ W0 / 2 ^ 52 + W0 / 2 ^ 100 := by
   have h1 : |Sh - s| ≤ s * (1 / 2 ^ 53 + 1 / 2 ^ 173) := by linarith only [h, hs0]
@@ -43,7 +43,7 @@ theorem sqdd_sq {s Sh W0 : ℝ} (hs : s ^ 2 = W0) (hs0 : 1 / 2 ^ 27 ≤ s)
 
 /-- The arithmetic of `sqdd`, on reals: `s = √W0`, `t = √(W0 + Wl)`, `Sh ≈ s`, `P + E ≈ Sh²`,
 `D2 ≈ W0 - P - E`, `D3 ≈ D2 + Wl`, `2Sh·SL ≈ D3`. -/
-theorem sqdd_real {W0 Wl s t Sh P E D2 D3 SL : ℝ} (hs : s ^ 2 = W0) (ht : t ^ 2 = W0 + Wl)
+private theorem sqdd_real {W0 Wl s t Sh P E D2 D3 SL : ℝ} (hs : s ^ 2 = W0) (ht : t ^ 2 = W0 + Wl)
     (ht0 : 0 ≤ t) (hs0 : 1 / 2 ^ 27 ≤ s) (hs1 : s ≤ 1) (hWl : |Wl| ≤ W0 / 2 ^ 52)
     (hSh : |Sh - s| ≤ s * (1 / 2 ^ 53 + 1 / 2 ^ 173))
     (hSq : |Sh * Sh - W0| ≤ W0 / 2 ^ 52 + W0 / 2 ^ 100)

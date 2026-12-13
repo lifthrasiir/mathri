@@ -21,7 +21,7 @@ set_option exponentiation.threshold 2000
 /-! ## One rounding at a time -/
 
 /-- A sum below `B ≤ 2000`: finite, one rounding. -/
-theorem add_step {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b) {B : ℝ}
+private theorem add_step {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b) {B : ℝ}
     (hB : |val a + val b| ≤ B) (hB1 : B ≤ 2000) :
     Fin64 (a + b) ∧ |val (a + b) - (val a + val b)| ≤ 1 / 2 ^ 53 * |val a + val b| + 1 / 2 ^ 1075 := by
   have f := add_fin fa fb (big4096 (hB.trans (by linarith only [hB1])))

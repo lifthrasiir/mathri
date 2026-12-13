@@ -71,7 +71,7 @@ theorem powFar_one {v : ℝ} (h1 : 1 - 1 / 2 ^ 25 + 1 / 2 ^ 90 ≤ v) (h2 : v �
   rw [roundAt_one (by linarith only [h1, hb1, c1]) (by linarith only [h2, hb0]),
     roundAt_one (by linarith only [h1, hb0]) (by linarith only [h2, hb1, c1])]
 
-theorem powFar_zero {v : ℝ} (h0 : 0 ≤ v) (h : v ≤ (1 - 1 / 2 ^ 20) / 2 ^ 150) : PowFar v := by
+private theorem powFar_zero {v : ℝ} (h0 : 0 ≤ v) (h : v ≤ (1 - 1 / 2 ^ 20) / 2 ^ 150) : PowFar v := by
   left
   have hv1 : v ≤ 1 / 2 ^ 150 := by
     have : (1 - 1 / 2 ^ 20 : ℝ) / 2 ^ 150 ≤ 1 / 2 ^ 150 := by norm_num
@@ -104,7 +104,7 @@ theorem val_pos_bounds {x : Binary32} (hx : Fin32 x) (h0 : 0 < val x) :
     rw [abs_of_pos h0] at h
     exact_mod_cast h
 
-theorem log_val_bounds {x : Binary32} (hx : Fin32 x) (h0 : 0 < val x) :
+private theorem log_val_bounds {x : Binary32} (hx : Fin32 x) (h0 : 0 < val x) :
     -(149 * Real.log 2) ≤ Real.log (val x) ∧ Real.log (val x) ≤ 128 * Real.log 2 := by
   obtain ⟨h1, h2⟩ := val_pos_bounds hx h0
   constructor
@@ -113,15 +113,15 @@ theorem log_val_bounds {x : Binary32} (hx : Fin32 x) (h0 : 0 < val x) :
   · have := Real.log_le_log h0 h2.le
     rw [Real.log_pow] at this; push_cast at this; linarith only [this]
 
-theorem powR_eq_exp {x y : ℝ} (hx : 0 < x) : powR x y = Real.exp (Real.log x * y) :=
+private theorem powR_eq_exp {x y : ℝ} (hx : 0 < x) : powR x y = Real.exp (Real.log x * y) :=
   Real.rpow_def_of_pos hx y
 
-theorem exp_nat_log2 (n : ℕ) : Real.exp (n * Real.log 2) = 2 ^ n := by
+private theorem exp_nat_log2 (n : ℕ) : Real.exp (n * Real.log 2) = 2 ^ n := by
   rw [Real.exp_nat_mul, Real.exp_log (by norm_num)]
 
 /-! ## Small `|y|` -/
 
-theorem powFar_exp {a : ℝ} (h1 : -((1 : ℝ) / 2 ^ 25 - 1 / 2 ^ 90) ≤ a) (h2 : a ≤ 6 / 5 / 2 ^ 25) :
+private theorem powFar_exp {a : ℝ} (h1 : -((1 : ℝ) / 2 ^ 25 - 1 / 2 ^ 90) ≤ a) (h2 : a ≤ 6 / 5 / 2 ^ 25) :
     PowFar (Real.exp a) := by
   apply powFar_one
   · have := Real.add_one_le_exp a
@@ -132,7 +132,7 @@ theorem powFar_exp {a : ℝ} (h1 : -((1 : ℝ) / 2 ^ 25 - 1 / 2 ^ 90) ≤ a) (h2
     linarith only [hB, hB', c]
 
 /-- **Small `|y|`**: `x^y` lies strictly between the midpoints around `1`. -/
-theorem powFar_tiny {x y : Binary32} (hx : Fin32 x) (h0 : 0 < val x)
+private theorem powFar_tiny {x y : Binary32} (hx : Fin32 x) (h0 : 0 < val x)
     (hy : (0 ≤ val y ∧ val y ≤ 0x13d46d6 / 2 ^ 56) ∨ (-(0x1715476 / 2 ^ 56) ≤ val y ∧ val y ≤ 0)) :
     PowFar (powR (val x) (val y)) := by
   rw [powR_eq_exp h0]
@@ -166,7 +166,7 @@ theorem powFar_tiny {x y : Binary32} (hx : Fin32 x) (h0 : 0 < val x)
 /-! ## Large `|y|` -/
 
 /-- `log(1 - 2^-24)`, from the series. -/
-theorem log_one_sub_m24 : Real.log (1 - 1 / 2 ^ 24) ≤ -(1 / 2 ^ 24 + 1 / 2 ^ 49 - 1 / 2 ^ 71) := by
+private theorem log_one_sub_m24 : Real.log (1 - 1 / 2 ^ 24) ≤ -(1 / 2 ^ 24 + 1 / 2 ^ 49 - 1 / 2 ^ 71) := by
   have h := Real.abs_log_sub_add_sum_range_le (x := 1 / 2 ^ 24) (by norm_num) 2
   simp only [Finset.sum_range_succ, Finset.sum_range_zero] at h
   rw [abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2 ^ 24)] at h
@@ -175,7 +175,7 @@ theorem log_one_sub_m24 : Real.log (1 - 1 / 2 ^ 24) ≤ -(1 / 2 ^ 24 + 1 / 2 ^ 4
   linarith only [h']
 
 /-- A positive finite binary32 other than `1`, through its word. -/
-theorem log_ne_one {x : Binary32} (hx : Fin32 x) (h0 : 0 < val x) (h1 : val x ≠ 1) :
+private theorem log_ne_one {x : Binary32} (hx : Fin32 x) (h0 : 0 < val x) (h1 : val x ≠ 1) :
     Real.log (val x) ≤ -(1 / 2 ^ 24 + 1 / 2 ^ 49 - 1 / 2 ^ 71) ∨
       1 / 2 ^ 23 / (1 + 1 / 2 ^ 23) ≤ Real.log (val x) := by
   have hw : ExecFloat.Binary.toNatBits x < 2 ^ 31 := by
@@ -208,7 +208,7 @@ theorem log_ne_one {x : Binary32} (hx : Fin32 x) (h0 : 0 < val x) (h1 : val x �
     exact h2.trans h3
 
 /-- `x^y ≤ (1 - 2^-20)·2^-150` from `y·log x + 150·log 2 ≤ -2^-19`. -/
-theorem exp_le_uf {a : ℝ} (h : a + 150 * Real.log 2 ≤ -(1 / 2 ^ 19)) :
+private theorem exp_le_uf {a : ℝ} (h : a + 150 * Real.log 2 ≤ -(1 / 2 ^ 19)) :
     Real.exp a ≤ (1 - 1 / 2 ^ 20) / 2 ^ 150 := by
   have e1 : Real.exp a * 2 ^ 150 = Real.exp (a + 150 * Real.log 2) := by
     rw [Real.exp_add, show (150 : ℝ) * Real.log 2 = ((150 : ℕ) : ℝ) * Real.log 2 by norm_num,
@@ -232,16 +232,16 @@ theorem exp_le_uf {a : ℝ} (h : a + 150 * Real.log 2 ≤ -(1 / 2 ^ 19)) :
   exact e2.trans e7
 
 /-- `2^128 < x^y` from `128·log 2 < y·log x`. -/
-theorem exp_gt_128 {a : ℝ} (h : 128 * Real.log 2 < a) : (2 : ℝ) ^ 128 < Real.exp a := by
+private theorem exp_gt_128 {a : ℝ} (h : 128 * Real.log 2 < a) : (2 : ℝ) ^ 128 < Real.exp a := by
   rw [← exp_nat_log2]; push_cast; exact Real.exp_lt_exp.2 h
 
 /-- `x^y < 2^-151` from `y·log x < -151·log 2`. -/
-theorem exp_lt_151 {a : ℝ} (h : a < -(151 * Real.log 2)) : Real.exp a < 1 / 2 ^ 151 := by
+private theorem exp_lt_151 {a : ℝ} (h : a < -(151 * Real.log 2)) : Real.exp a < 1 / 2 ^ 151 := by
   rw [one_div, ← exp_nat_log2, ← Real.exp_neg]; push_cast; exact Real.exp_lt_exp.2 h
 
 /-- **Large `|y|`**: with `2^-151 ≤ x^y ≤ 2^128`, `x^y` lies below `2^-150` by `2^-20`
 relatively, or `x = 1`. -/
-theorem powFar_huge {x y : Binary32} (hx : Fin32 x) (h0 : 0 < val x)
+private theorem powFar_huge {x y : Binary32} (hx : Fin32 x) (h0 : 0 < val x)
     (hy : 0x19fe368 / 2 ^ 24 * 2 ^ 30 ≤ val y ∨ val y ≤ -(0x162e43 / 2 ^ 20 * 2 ^ 30))
     (hv1 : 1 / 2 ^ 151 ≤ powR (val x) (val y)) (hv2 : powR (val x) (val y) ≤ 2 ^ 128) :
     PowFar (powR (val x) (val y)) := by
@@ -281,7 +281,7 @@ theorem powFar_huge {x y : Binary32} (hx : Fin32 x) (h0 : 0 < val x)
 
 /-! ## Every `y` -/
 
-theorem wordAbs_ge {y : Binary32} (hy : Fin32 y) {c : ℕ} (hc : 2 ^ 23 ≤ c)
+private theorem wordAbs_ge {y : Binary32} (hy : Fin32 y) {c : ℕ} (hc : 2 ^ 23 ≤ c)
     (h : c ≤ ExecFloat.Binary.toNatBits y % 2 ^ 31) : wordAbs32 c ≤ |val y| := by
   rcases Nat.eq_or_lt_of_le h with h' | h'
   · exact ((word_cmp32 hy hc).2.1 h'.symm).ge

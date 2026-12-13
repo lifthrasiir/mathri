@@ -21,7 +21,7 @@ open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 set_option exponentiation.threshold 2000
 
 /-- `arcsin` of the positive `a`, `2^-26 ≤ a < 1`. -/
-theorem sp64_asinK {W : A64Words} (hK : A64KerOK W) {a : Binary64} (fa : Fin64 a)
+private theorem sp64_asinK {W : A64Words} (hK : A64KerOK W) {a : Binary64} (fa : Fin64 a)
     (ha0 : 1 / 2 ^ 26 ≤ val a) (ha1 : val a < 1)
     (ht : (bits64 a).toNat < wISq2 → val a ≤ 1592262918131443 / 2 ^ 51)
     (hf : ¬ (bits64 a).toNat < wISq2 → 6369051672525773 / 2 ^ 53 ≤ val a) :
@@ -39,7 +39,7 @@ theorem sp64_asinK {W : A64Words} (hK : A64KerOK W) {a : Binary64} (fa : Fin64 a
     exact sp64_out_sub k f1 f2 h3 h4 h5 h6 sp64_pi_ge
 
 /-- At `1`: `RN(π/2)`. -/
-theorem sp64_PI2h_ulp : |val (d64 wPI2h) - Real.pi / 2| ≤ ulp (Real.pi / 2) := by
+private theorem sp64_PI2h_ulp : |val (d64 wPI2h) - Real.pi / 2| ≤ ulp (Real.pi / 2) := by
   have hp := sp64_pi2.2
   have hpi := Real.pi_gt_three
   have hu := ulp_ge_pow (v := Real.pi / 2) (E := 0)
@@ -48,7 +48,7 @@ theorem sp64_PI2h_ulp : |val (d64 wPI2h) - Real.pi / 2| ≤ ulp (Real.pi / 2) :=
   linarith only [hp, hu]
 
 /-- Off `[-1, 1]` and on NaNs, a NaN. -/
-theorem asin64F_nan (W : A64Words) : ArcNaN64 (asin64F fm W) := by
+private theorem asin64F_nan (W : A64Words) : ArcNaN64 (asin64F fm W) := by
   intro x hx
   unfold asin64F
   rw [sp64_absW]

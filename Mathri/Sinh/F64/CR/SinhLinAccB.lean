@@ -53,12 +53,12 @@ def gShAccB (I : ℕ) (D : A64Data) (xb : ℕ) : Gen ℕ := do
   let ies ← Gen.emit (.shl ie 52)
   Gen.emit (.add o ies)
 
-theorem ow_mod64 (x : ℕ) : ow (x % 2 ^ 64) = ow x := by
+private theorem ow_mod64 (x : ℕ) : ow (x % 2 ^ 64) = ow x := by
   apply BitVec.eq_of_toNat_eq; simp
 
 /-- **The accurate path on `[1/16, ∞)` as a word program**: it computes the word
 `shAccBW D Y⁺ Y⁻`, given the facts of the analysis on `Y⁺`, `Y⁻` and `D`. -/
-theorem gShAccB_spec (ρ₀ : Env Γ₀) {I : ℕ} {D : A64Data} (hI : AE64Inst I) (hD : A64LinOK D = true)
+private theorem gShAccB_spec (ρ₀ : Env Γ₀) {I : ℕ} {D : A64Data} (hI : AE64Inst I) (hD : A64LinOK D = true)
     {xb W : ℕ} (hW : W < 2 ^ 63) (hE : 967 ≤ W / 2 ^ 52 % 2048) (hE' : W / 2 ^ 52 % 2048 ≤ 1032)
     (hYp : ae64Red I W < 2 ^ 140) (hYn : ae64Red I (W + 2 ^ 63) < 2 ^ 140)
     (hp1 : 2048 ≤ ae64Red I W / 2 ^ 128)
@@ -193,7 +193,7 @@ structure ShAccBOK (I : ℕ) (D : A64Data) (W : ℕ) : Prop where
   d1 : 2 ^ 124 ≤ shBD D (ae64Red I W) (ae64Red I (W + 2 ^ 63))
   d2 : shBD D (ae64Red I W) (ae64Red I (W + 2 ^ 63)) < 2 ^ 129
 
-theorem shAccBIR_eval (pool : ℕ → FloatLib.Floats.Binary32) {I : ℕ} {D : A64Data} (hI : AE64Inst I)
+private theorem shAccBIR_eval (pool : ℕ → FloatLib.Floats.Binary32) {I : ℕ} {D : A64Data} (hI : AE64Inst I)
     (hD : A64LinOK D = true) {Γ : List Ty} (ρ : Env Γ) {W : ℕ} (hw : ρ.word 0 = ow W)
     (hok : ShAccBOK I D W) :
     (shAccBIR I D Γ).evalP pool ρ =

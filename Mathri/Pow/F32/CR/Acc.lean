@@ -45,7 +45,7 @@ def pfAcc (DL : L64AccData) (DE : A64Data) (wx wy : ℕ) : ℕ :=
 /-! ## `Q` -/
 
 /-- `Q` within `2^16 + 1` of `|t|·2^128`, from `T` within `2^-120·|L|` of `|L|`, `|t| ≤ 256`. -/
-theorem pfQ_err {T w : ℕ} {L yv : ℝ} (hT : |(T : ℝ) - (|L|)| ≤ |L| / 2 ^ 120)
+private theorem pfQ_err {T w : ℕ} {L yv : ℝ} (hT : |(T : ℝ) - (|L|)| ≤ |L| / 2 ^ 120)
     (hE : 851 ≤ w % 2 ^ 63 / 2 ^ 52) (hy : |yv| = wordAbs (w % 2 ^ 63))
     (ht : |L / 2 ^ 256 * yv| ≤ 256) :
     |(pfQ T w : ℝ) - |L / 2 ^ 256 * yv| * 2 ^ 128| ≤ 2 ^ 16 + 1 := by
@@ -105,7 +105,7 @@ theorem pfQ_err {T w : ℕ} {L yv : ℝ} (hT : |(T : ℝ) - (|L|)| ≤ |L| / 2 ^
 /-! ## `Y` -/
 
 /-- The magnitude `|S1 - S2|` as a real. -/
-theorem pf_absdiff (a b : ℕ) : (((if a < b then b - a else a - b) : ℕ) : ℝ) = |(a : ℝ) - b| := by
+private theorem pf_absdiff (a b : ℕ) : (((if a < b then b - a else a - b) : ℕ) : ℝ) = |(a : ℝ) - b| := by
   split_ifs with h
   · have h' : (a : ℝ) < b := by exact_mod_cast h
     rw [Nat.cast_sub h.le, abs_of_neg (by linarith only [h'])]; ring
@@ -113,7 +113,7 @@ theorem pf_absdiff (a b : ℕ) : (((if a < b then b - a else a - b) : ℕ) : ℝ
     rw [Nat.cast_sub (not_lt.1 h), abs_of_nonneg (by linarith only [h'])]
 
 /-- The sign of `S1 - S2` is that of `L` when `S1 - S2` is within `2^-120·|L|` of `L`. -/
-theorem pf_sgn {a b : ℕ} {L : ℝ} (h : |(a : ℝ) - b - L| ≤ |L| / 2 ^ 120) :
+private theorem pf_sgn {a b : ℕ} {L : ℝ} (h : |(a : ℝ) - b - L| ≤ |L| / 2 ^ 120) :
     (a < b → L < 0) ∧ (¬ a < b → 0 ≤ L) := by
   have h' := abs_le.1 h
   constructor

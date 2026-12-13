@@ -27,7 +27,7 @@ set_option exponentiation.threshold 2000
 
 set_option maxRecDepth 8000 in
 /-- **`acosh x`** on a finite `x ≥ 1 + 2^-52`, given the branch the word test takes. -/
-theorem acoshKF_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+private theorem acoshKF_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {x : Binary64} (fx : Fin64 x)
     (hx0 : 1 + 1 / 2 ^ 52 ≤ val x)
     (hs : (F64.bits64 x).toNat < wBig.toNat → val x ≤ 2 ^ 25)
@@ -79,7 +79,7 @@ theorem acosh_one_le {x : Binary64} (hx : Fin64 x) (h0 : 0 ≤ val x)
 
 set_option maxRecDepth 8000 in
 /-- `acosh` off its domain, on NaN and `+∞`. -/
-theorem acosh64F_ends (W : L64Words) : AcoshEnds64 (acosh64F W) := by
+private theorem acosh64F_ends (W : L64Words) : AcoshEnds64 (acosh64F W) := by
   refine ⟨?_, fun x hx hi => ?_⟩
   · unfold acosh64F Mathri.F64.inf64
     rw [sp64_bits, sp64_inf_val]; norm_num

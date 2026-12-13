@@ -33,7 +33,7 @@ set_option maxRecDepth 8000
 /-! ## Words -/
 
 /-- `[+0, 2^-149]` encloses `[0, 2^-149]`. -/
-theorem encl_zero {f : ℝ} (h0 : 0 ≤ f) (h1 : f ≤ 2 ^ (-149 : ℤ)) :
+private theorem encl_zero {f : ℝ} (h0 : 0 ≤ f) (h1 : f ≤ 2 ^ (-149 : ℤ)) :
     F32.Encl (ExecFloat.Binary.ofNatBits 0) (ExecFloat.Binary.ofNatBits 1) f := by
   obtain ⟨hf, hv⟩ := F32.of_decodes (w := 1) (q := 1 / 2 ^ 149) (by decide +kernel)
   obtain ⟨hzf, hzv⟩ := F32.of_decodes (w := 0) (q := 0) (by decide +kernel)
@@ -45,7 +45,7 @@ theorem encl_zero {f : ℝ} (h0 : 0 ≤ f) (h1 : f ≤ 2 ^ (-149 : ℤ)) :
 /-! ## Near zero -/
 
 /-- The ends near zero: `[1, 1]` at `±0`, `[1, 1⁺]` above, `[1⁻, 1]` below. -/
-theorem tiny_encl {x : Binary32} (hx : F32.Fin32 x) {f : ℝ}
+private theorem tiny_encl {x : Binary32} (hx : F32.Fin32 x) {f : ℝ}
     (h0 : F32.val x = 0 → f = 1)
     (hp : 0 < F32.val x → 1 ≤ f ∧ f ≤ 1 + 2 ^ (-23 : ℤ))
     (hn : F32.val x < 0 → 1 - 2 ^ (-24 : ℤ) ≤ f ∧ f ≤ 1) :
@@ -103,7 +103,7 @@ The facts of the family are then strict: above the largest finite binary32, stri
 and `2^-149`, strictly between `1` and its neighbour, and the strict table-maker's dilemma. -/
 
 /-- `[largest finite, +∞]` encloses strictly what lies above the largest finite binary32. -/
-theorem enclX_max {f : ℝ}
+private theorem enclX_max {f : ℝ}
     (h : F32.val (ExecFloat.Binary.ofNatBits 0x7f7fffff : Binary32) < f) :
     F32.EnclX (ExecFloat.Binary.ofNatBits 0x7f7fffff) (ExecFloat.Binary.ofNatBits 0x7f800000) f := by
   obtain ⟨hMf, hMv⟩ := F32.of_decodes (w := 0x7f7fffff) (q := (2 ^ 24 - 1) * 2 ^ 104)
@@ -114,7 +114,7 @@ theorem enclX_max {f : ℝ}
   exact lt_of_le_of_lt (zpow_le_one_of_nonpos₀ (by norm_num) (by norm_num)) (by norm_num)
 
 /-- `[+0, 2^-149]` encloses strictly what lies strictly between them. -/
-theorem enclX_zero {f : ℝ} (h0 : 0 < f) (h1 : f < 2 ^ (-149 : ℤ)) :
+private theorem enclX_zero {f : ℝ} (h0 : 0 < f) (h1 : f < 2 ^ (-149 : ℤ)) :
     F32.EnclX (ExecFloat.Binary.ofNatBits 0) (ExecFloat.Binary.ofNatBits 1) f := by
   obtain ⟨hf, hv⟩ := F32.of_decodes (w := 1) (q := 1 / 2 ^ 149) (by decide +kernel)
   obtain ⟨hzf, hzv⟩ := F32.of_decodes (w := 0) (q := 0) (by decide +kernel)
@@ -125,7 +125,7 @@ theorem enclX_zero {f : ℝ} (h0 : 0 < f) (h1 : f < 2 ^ (-149 : ℤ)) :
     (fun h => absurd h (not_lt.2 h0.le))
 
 /-- The ends near zero enclose strictly: `[1, 1]` at `±0`. -/
-theorem tiny_enclX {x : Binary32} (hx : F32.Fin32 x) {f : ℝ}
+private theorem tiny_enclX {x : Binary32} (hx : F32.Fin32 x) {f : ℝ}
     (h0 : F32.val x = 0 → f = 1)
     (hp : 0 < F32.val x → 1 < f ∧ f < 1 + 2 ^ (-23 : ℤ))
     (hn : F32.val x < 0 → 1 - 2 ^ (-24 : ℤ) < f ∧ f < 1) :
@@ -253,7 +253,7 @@ theorem e2InFG_enclX {hi lo : ℕ} {ker : Binary32 → Binary64}
 
 /-! ## The special inputs -/
 
-theorem e2InFG_special (hi lo : ℕ) (ker : Binary32 → Binary64)
+private theorem e2InFG_special (hi lo : ℕ) (ker : Binary32 → Binary64)
     (ex : List (BitVec 32 × BitVec 32)) :
     (∀ x : Binary32, ExecFloat.Binary.isNaN x = true →
       ExecFloat.Binary.isNaN (e2InFG hi lo ker ex x).1 = true ∧
@@ -346,7 +346,7 @@ theorem gt_m150_of_rel {v f c : ℝ} (hf : 2 ^ (-149 : ℤ) ≤ f) (hb : |v - f|
 takes the kernel's path. -/
 def wLoI32 : Nat := 0xc3150000
 
-theorem wLoI_spec : F32.Fin32 (ExecFloat.Binary.ofNatBits wLoI32 : Binary32) ∧
+private theorem wLoI_spec : F32.Fin32 (ExecFloat.Binary.ofNatBits wLoI32 : Binary32) ∧
     F32.val (ExecFloat.Binary.ofNatBits wLoI32 : Binary32) = -149 := by
   have := F32.of_decodes (w := wLoI32) (q := -149) (by decide +kernel)
   exact ⟨this.1, by rw [this.2]; norm_num⟩
@@ -356,7 +356,7 @@ def e2InFn (W : E2Words) (ex : List (BitVec 32 × BitVec 32)) (name : String)
     (H : ExHash := .empty) : Fn1I :=
   ⟨name, e2InIRG wHi32 wLoI32 (e2KerIR W) ex H⟩
 
-theorem e2InFn_run (W : E2Words) (ex : List (BitVec 32 × BitVec 32)) (name : String) (H : ExHash)
+private theorem e2InFn_run (W : E2Words) (ex : List (BitVec 32 × BitVec 32)) (name : String) (H : ExHash)
     (x : Binary32) : (e2InFn W ex name H).run x =
       ((e2InFG wHi32 wLoI32 (e2KerF W) ex x).1, (e2InFG wHi32 wLoI32 (e2KerF W) ex x).2.1) := by
   rw [Fn1I.run, show (e2InFn W ex name H).body = e2InIRG wHi32 wLoI32 (e2KerIR W) ex H from rfl,

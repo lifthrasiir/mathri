@@ -20,7 +20,7 @@ open Mathri.F64 Mathri.Log2 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterc
 set_option exponentiation.threshold 2000
 
 /-- **The fast path on real numbers**: `log th + c` against `log T`. -/
-theorem atCR_mid_real {T th tl c E : ℝ} (hT : 1 ≤ T) (hL : 1 / 2 ^ 26 ≤ Real.log T) (h1 : 1 ≤ th)
+private theorem atCR_mid_real {T th tl c E : ℝ} (hT : 1 ≤ T) (hL : 1 / 2 ^ 26 ≤ Real.log T) (h1 : 1 ≤ th)
     (htl : |tl| ≤ th / 2 ^ 48) (ht : |th + tl - T| ≤ T / 2 ^ 98)
     (hc : |c - tl / th| ≤ 1 / 2 ^ 53 * |tl / th| + E) (hE : E ≤ 1 / 2 ^ 1000) :
     |Real.log th + c - Real.log T| ≤ Real.log T / 2 ^ 68 ∧ |c| ≤ Real.log T / 2 ^ 20 := by

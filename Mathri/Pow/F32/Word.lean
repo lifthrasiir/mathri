@@ -22,13 +22,13 @@ open FloatLib.Floats
 
 /-! ## Integers among the reals `M·2^-s` -/
 
-theorem isInt_neg {r : ℝ} : IsInt (-r) ↔ IsInt r :=
+private theorem isInt_neg {r : ℝ} : IsInt (-r) ↔ IsInt r :=
   ⟨fun ⟨n, h⟩ => ⟨-n, by push_cast; linarith⟩, fun ⟨n, h⟩ => ⟨-n, by push_cast; linarith⟩⟩
 
-theorem isOddInt_neg {r : ℝ} : IsOddInt (-r) ↔ IsOddInt r :=
+private theorem isOddInt_neg {r : ℝ} : IsOddInt (-r) ↔ IsOddInt r :=
   ⟨fun ⟨n, h⟩ => ⟨-n - 1, by push_cast; linarith⟩, fun ⟨n, h⟩ => ⟨-n - 1, by push_cast; linarith⟩⟩
 
-theorem isOddInt_isInt {r : ℝ} (h : IsOddInt r) : IsInt r :=
+private theorem isOddInt_isInt {r : ℝ} (h : IsOddInt r) : IsInt r :=
   let ⟨n, hn⟩ := h; ⟨2 * n + 1, by rw [hn]; push_cast; ring⟩
 
 /-- `M·2^e` for `e ≥ 0` is an integer. -/
@@ -136,10 +136,10 @@ namespace Mathri.Pow
 
 open FloatLib.Floats
 
-theorem be_nat (ay : BitVec 32) : (ay >>> 23).toNat = ay.toNat / 2 ^ 23 := by
+private theorem be_nat (ay : BitVec 32) : (ay >>> 23).toNat = ay.toNat / 2 ^ 23 := by
   rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]
 
-theorem yShift_nat (ay : BitVec 32) (h1 : ay.toNat / 2 ^ 23 ≤ 150) (h2 : 119 ≤ ay.toNat / 2 ^ 23) :
+private theorem yShift_nat (ay : BitVec 32) (h1 : ay.toNat / 2 ^ 23 ≤ 150) (h2 : 119 ≤ ay.toNat / 2 ^ 23) :
     (yShift ay).toNat % 32 = 150 - ay.toNat / 2 ^ 23 := by
   have hlt := ay.isLt
   unfold yShift
@@ -152,7 +152,7 @@ theorem yShift_nat (ay : BitVec 32) (h1 : ay.toNat / 2 ^ 23 ≤ 150) (h2 : 119 �
   omega
 
 /-- The low `s` bits, `s = 150 - be` with `be` the biased exponent. -/
-theorem yFracZero_iff (ay : BitVec 32) (h1 : ay.toNat / 2 ^ 23 ≤ 150) (h2 : 126 < ay.toNat / 2 ^ 23) :
+private theorem yFracZero_iff (ay : BitVec 32) (h1 : ay.toNat / 2 ^ 23 ≤ 150) (h2 : 126 < ay.toNat / 2 ^ 23) :
     yFracZero ay = true ↔ ay.toNat % 2 ^ (150 - ay.toNat / 2 ^ 23) = 0 := by
   have hs := yShift_nat ay h1 (by omega)
   unfold yFracZero
@@ -171,7 +171,7 @@ theorem yFracZero_iff (ay : BitVec 32) (h1 : ay.toNat / 2 ^ 23 ≤ 150) (h2 : 12
   rfl
 
 /-- The tests of the word, in numbers: `be = a / 2^23`, `s = 150 - be`. -/
-theorem yIntW_nat (ay : BitVec 32) :
+private theorem yIntW_nat (ay : BitVec 32) :
     yIntW ay = true ↔ (149 < ay.toNat / 2 ^ 23 ∨
       (126 < ay.toNat / 2 ^ 23 ∧ ay.toNat % 2 ^ (150 - ay.toNat / 2 ^ 23) = 0)) := by
   unfold yIntW
@@ -184,7 +184,7 @@ theorem yIntW_nat (ay : BitVec 32) :
       exact yFracZero_iff ay (by omega) h2
     · simp only [h1, h2, decide_false, Bool.false_eq_true, ite_false, false_or, false_and]
 
-theorem yOddW_nat (ay : BitVec 32) :
+private theorem yOddW_nat (ay : BitVec 32) :
     yOddW ay = true ↔ (ay.toNat / 2 ^ 23 < 151 ∧ 126 < ay.toNat / 2 ^ 23 ∧
       ay.toNat % 2 ^ (150 - ay.toNat / 2 ^ 23) = 0 ∧
       ay.toNat / 2 ^ (150 - ay.toNat / 2 ^ 23) % 2 = 1) := by
@@ -217,11 +217,11 @@ theorem isOddInt_abs {r : ℝ} : IsOddInt |r| ↔ IsOddInt r := by
   rcases abs_choice r with h | h <;> rw [h]; exact isOddInt_neg
 
 /-- `(2^23 + a mod 2^23) mod 2^s = a mod 2^s` and the quotients' parities, for `s ≤ 23`. -/
-theorem mant_mod (a s : ℕ) (hs : s ≤ 23) : (2 ^ 23 + a % 2 ^ 23) % 2 ^ s = a % 2 ^ s := by
+private theorem mant_mod (a s : ℕ) (hs : s ≤ 23) : (2 ^ 23 + a % 2 ^ 23) % 2 ^ s = a % 2 ^ s := by
   have hd : 2 ^ s ∣ 2 ^ 23 := Nat.pow_dvd_pow 2 hs
   rw [Nat.add_mod, Nat.mod_eq_zero_of_dvd hd, zero_add, Nat.mod_mod, Nat.mod_mod_of_dvd _ hd]
 
-theorem mant_div_parity (a s : ℕ) (hs : s ≤ 23) (ha : a / 2 ^ 23 % 2 = 1) :
+private theorem mant_div_parity (a s : ℕ) (hs : s ≤ 23) (ha : a / 2 ^ 23 % 2 = 1) :
     (2 ^ 23 + a % 2 ^ 23) / 2 ^ s % 2 = a / 2 ^ s % 2 := by
   interval_cases s <;> omega
 

@@ -43,7 +43,7 @@ def gQ (c : ℕ × ℕ × ℕ) (T : List ℕ) (yb : ℕ) : Gen (List ℕ) := do
   return (P.drop 11).take 5
 
 /-- The exponent field of `y`'s word. -/
-theorem pf_E (w : ℕ) : w / 2 ^ 52 % 2 ^ 11 = w % 2 ^ 63 / 2 ^ 52 := by omega
+private theorem pf_E (w : ℕ) : w / 2 ^ 52 % 2 ^ 11 = w % 2 ^ 63 / 2 ^ 52 := by omega
 
 theorem gQ_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {T : List ℕ} {yb Tv w : ℕ} (hw : w < 2 ^ 64)
     (hE1 : 851 ≤ w % 2 ^ 63 / 2 ^ 52) (hE2 : w % 2 ^ 63 / 2 ^ 52 < 1171) :
@@ -113,7 +113,7 @@ def gY (c : ℕ × ℕ × ℕ) (sl yb : ℕ) (Q : List ℕ) : Gen (List ℕ) := 
   selLimbs ng B (A.take 5)
 
 /-- The sign selection: the words of two bits differ exactly when their `xor` is nonzero. -/
-theorem pf_xor (b : Bool) {w : ℕ} (hw : w < 2 ^ 64) :
+private theorem pf_xor (b : Bool) {w : ℕ} (hw : w < 2 ^ 64) :
     (if 0 < ((if b then (1 : BitVec 64) else 0) ^^^ ow (w / 2 ^ 63)).toNat then (1 : ℕ) else 0) =
       if decide b = decide (2 ^ 63 ≤ w) then 0 else 1 := by
   rcases (show w / 2 ^ 63 = 0 ∨ w / 2 ^ 63 = 1 by omega) with h | h

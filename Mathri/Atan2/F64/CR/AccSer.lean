@@ -89,7 +89,7 @@ theorem b_serS_zero : serS 0 0 18 = 1 := by
 /-! ## The Horner scheme -/
 
 /-- One step of the scheme: `c - u·h/F` from `h`. -/
-theorem b_hor_step {u c h : ℕ} {k : ℕ} {H : ℝ} (hu : u * 8192 ≤ bF) (hk : k ≤ 17) (hh : h ≤ bF)
+private theorem b_hor_step {u c h : ℕ} {k : ℕ} {H : ℝ} (hu : u * 8192 ≤ bF) (hk : k ≤ 17) (hh : h ≤ bF)
     (hc : |(c : ℝ) - 2 ^ 254 / (2 * k + 1)| ≤ 1 / 2) (hH : |(h : ℝ) - 2 ^ 254 * H| ≤ 2) :
     c - u * h / bF ≤ bF ∧
       |((c - u * h / bF : ℕ) : ℝ) - 2 ^ 254 * (1 / (2 * k + 1) + (-(u / 2 ^ 254)) * H)| ≤ 2 := by
@@ -140,7 +140,7 @@ theorem b_hor_step {u c h : ℕ} {k : ℕ} {H : ℝ} (hu : u * 8192 ≤ bF) (hk 
   constructor <;> linarith only [hq'.1, hq'.2, hm1', hm2', hc'.1, hc'.2]
 
 /-- The scheme on a list of coefficients `c_{k+i} ≈ F/(2(k+i)+1)`, `k + length ≤ 18`. -/
-theorem b_hor_err {u : ℕ} (hu : u * 8192 ≤ bF) : ∀ (L : List ℕ) (k : ℕ), L ≠ [] → k + L.length ≤ 18 →
+private theorem b_hor_err {u : ℕ} (hu : u * 8192 ≤ bF) : ∀ (L : List ℕ) (k : ℕ), L ≠ [] → k + L.length ≤ 18 →
     (∀ i < L.length, |(L.getD i 0 : ℝ) - 2 ^ 254 / (2 * ((k + i : ℕ) : ℝ) + 1)| ≤ 1 / 2) →
     bHor u L ≤ bF ∧ |(bHor u L : ℝ) - 2 ^ 254 * serS (u / 2 ^ 254) k L.length| ≤ 2
   | [], _, h, _, _ => absurd rfl h

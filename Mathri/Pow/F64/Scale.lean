@@ -30,18 +30,18 @@ set_option exponentiation.threshold 2000
 def wTwo64 : Nat := 0x4000000000000000
 
 set_option maxRecDepth 100000 in
-theorem wTwo64_spec : Fin64 (d64 wTwo64) ∧ val (d64 wTwo64) = 2 := by
+private theorem wTwo64_spec : Fin64 (d64 wTwo64) ∧ val (d64 wTwo64) = 2 := by
   have := of_decodes (w := wTwo64) (q := 2) (by decide +kernel)
   exact ⟨this.1, by rw [this.2]; norm_num⟩
 
-theorem max64_eq : max64 = (Model.posMaxFinite fmt).toReal := by
+private theorem max64_eq : max64 = (Model.posMaxFinite fmt).toReal := by
   rw [max64_def, posMax_eq, show (971 : ℤ) = ((971 : ℕ) : ℤ) from rfl, zpow_natCast,
     show 1024 = 53 + 971 from rfl, pow_add]
   generalize (2 : ℝ) ^ 971 = c
   norm_num; ring
 
 /-- The word of `Y·2^k`, for `Y` in `[1/2, 2)` and `-1021 ≤ k ≤ 1023`. -/
-theorem pd_word {Y : Binary64} (fY : Fin64 Y) (hY1 : 1 / 2 ≤ val Y) (hY2 : val Y < 2) {k : ℤ}
+private theorem pd_word {Y : Binary64} (fY : Fin64 Y) (hY1 : 1 / 2 ≤ val Y) (hY2 : val Y < 2) {k : ℤ}
     (hk1 : -1021 ≤ k) (hk2 : k ≤ 1023) :
     Fin64 (ExecFloat.Binary.ofNatBits (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits Y) +
         BitVec.ofInt 64 (k * 2 ^ 52)).toNat : Binary64) ∧
@@ -59,7 +59,7 @@ theorem pd_word {Y : Binary64} (fY : Fin64 Y) (hY1 : 1 / 2 ≤ val Y) (hY2 : val
       _ = 2 ^ (1024 : ℤ) := by rw [show (1024 : ℤ) = 1023 + 1 by norm_num, zpow_add_one₀ (by norm_num)]; ring
 
 /-- `ulp(T·2^k) = ulp(T)·2^k` for `T ≥ 1/2`, `k ≥ -1021`. -/
-theorem pd_ulp {T : ℝ} (hT1 : 1 / 2 ≤ T) {k : ℤ} (hk : -1021 ≤ k) : ulp (T * 2 ^ k) = ulp T * 2 ^ k := by
+private theorem pd_ulp {T : ℝ} (hT1 : 1 / 2 ≤ T) {k : ℤ} (hk : -1021 ≤ k) : ulp (T * 2 ^ k) = ulp T * 2 ^ k := by
   have hm : (2 : ℝ) ^ (-1022 : ℤ) ≤ 1 / 2 := le_trans m1022_le (by norm_num)
   refine ulp_mul_two_zpow k (by rw [abs_of_pos (show (0 : ℝ) < T by linarith only [hT1])]; exact hm.trans hT1) ?_
   rw [abs_of_pos (mul_pos (by linarith only [hT1]) (two_zpow_pos k))]
@@ -68,7 +68,7 @@ theorem pd_ulp {T : ℝ} (hT1 : 1 / 2 ≤ T) {k : ℤ} (hk : -1021 ≤ k) : ulp 
     _ ≤ T * 2 ^ k := mul_le_mul hT1 (zpow_le_zpow_right₀ (by norm_num) hk) (by positivity) (by linarith only [hT1])
 
 /-- The error of `Y·2^k`, an exact result: `|Y - T|·2^k ≤ ulp(T·2^k)`. -/
-theorem pd_err {Y T : ℝ} (hT1 : 1 / 2 ≤ T) (hYT : |Y - T| ≤ ulp T) {k : ℤ} (hk : -1021 ≤ k) :
+private theorem pd_err {Y T : ℝ} (hT1 : 1 / 2 ≤ T) (hYT : |Y - T| ≤ ulp T) {k : ℤ} (hk : -1021 ≤ k) :
     |Y * 2 ^ k - T * 2 ^ k| ≤ ulp (T * 2 ^ k) := by
   rw [pd_ulp hT1 hk, ← sub_mul, abs_mul, abs_of_pos (two_zpow_pos k)]
   exact mul_le_mul_of_nonneg_right hYT (two_zpow_pos k).le

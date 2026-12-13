@@ -50,7 +50,7 @@ theorem shAccBCall_ir (I : ℕ) (D : A64Data) : AccIR (shAccBCall I D) (shAccBF 
     (call_top _ "sinh_accurate" .cold (shAccBIR I D [.u64]) w .nil).symm
 
 /-- The axiom on `|x|`. -/
-theorem shCR_tmd {x : Binary64} (hx : Fin64 x) (ha : 1 / 2 ^ 26 ≤ |val x|)
+private theorem shCR_tmd {x : Binary64} (hx : Fin64 x) (ha : 1 / 2 ^ 26 ≤ |val x|)
     (hw : ExecFloat.Binary.toNatBits x % 2 ^ 63 ≤ 0x408633ce8fb9f87d) :
     Model.roundAt fmt (Real.sinh |val x| - Real.sinh |val x| / 2 ^ 118) =
       Model.roundAt fmt (Real.sinh |val x| + Real.sinh |val x| / 2 ^ 118) := by

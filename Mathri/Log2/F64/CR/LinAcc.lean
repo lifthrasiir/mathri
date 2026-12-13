@@ -31,7 +31,7 @@ def L64Pre (D : L64AccData) (W : ℕ) : Prop :=
       2 ^ 194 + (l64AccKer D W).1 ≤ (l64AccKer D W).2)
 
 /-- **The accurate path as a word program.** -/
-theorem gAcc_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {D : L64AccData} (hD : L64LinOK D = true)
+private theorem gAcc_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {D : L64AccData} (hD : L64LinOK D = true)
     (hH : l64HorOK D.C = true) {xb Wn : ℕ} (hW : Wn < 2 ^ 64) (hP : L64Pre D Wn) :
     Spec ρ₀ (gAcc D xb) (fun vs => Has vs xb (ow Wn))
       (fun o vs => Has vs o (ow (l64Acc D Wn)) ∧ l64Acc D Wn < 2 ^ 64) := by
@@ -65,7 +65,7 @@ def accIR (D : L64AccData) (Γ : List Ty) : Exp Γ .f64 :=
 
 /-- **The accurate path in MathriIR**: with a word `W` on top of the context that meets `L64Pre`,
 the chain evaluates to the binary64 of word `l64Acc D W`. -/
-theorem accIR_eval (pool : ℕ → FloatLib.Floats.Binary32) {D : L64AccData} (hD : L64LinOK D = true)
+private theorem accIR_eval (pool : ℕ → FloatLib.Floats.Binary32) {D : L64AccData} (hD : L64LinOK D = true)
     (hH : l64HorOK D.C = true) {Γ : List Ty} (ρ : Env Γ) {W : BitVec 64} (hw : ρ.word 0 = W)
     (hP : L64Pre D W.toNat) :
     (accIR D Γ).evalP pool ρ = ExecFloat.Binary.ofNatBits (l64Acc D W.toNat) := by
@@ -110,7 +110,7 @@ theorem accCall_ir (D : L64AccData) : AccIR64 (accCall D) (accF D) := by
   intro Γ ρ w
   simp only [accF, accCall, call_top]
 
-theorem accF_eq {D : L64AccData} (hD : L64LinOK D = true) (hH : l64HorOK D.C = true) {w : BitVec 64}
+private theorem accF_eq {D : L64AccData} (hD : L64LinOK D = true) (hH : l64HorOK D.C = true) {w : BitVec 64}
     (hP : L64Pre D w.toNat) : accF D w = ExecFloat.Binary.ofNatBits (l64Acc D w.toNat) := by
   rw [accF, accCall, call_top]
   exact accIR_eval _ hD hH _ (word_cons_zero .nil w) hP

@@ -41,14 +41,14 @@ def pownN (x : Binary64) (n : BitVec 64) : Binary64 :=
         else (if odd then x else ExecFloat.Binary.ofNatBits 0x7ff0000000000000))
     else ofW64 (mag ax n ||| (if odd then word64 x &&& 0x8000000000000000#64 else 0#64))
 
-theorem sx_wordD (x : Binary64) :
+private theorem sx_wordD (x : Binary64) :
     ofW64 (word64 x &&& 0x8000000000000000#64) =
       ExecFloat.Binary.ofNatBits (if ExecFloat.Binary.toNatBits x < 2 ^ 63 then 0 else 0x8000000000000000) := by
   show ExecFloat.Binary.ofNatBits (word64 x &&& 0x8000000000000000#64).toNat = _
   rw [sx_toNatD]
   split_ifs <;> rfl
 
-theorem pownG_eq (x : Binary64) (n : BitVec 64) : pownG mag x n = pownN mag x n := by
+private theorem pownG_eq (x : Binary64) (n : BitVec 64) : pownG mag x n = pownN mag x n := by
   have hB : ExecFloat.Binary.toNatBits x % 18446744073709551616 = ExecFloat.Binary.toNatBits x :=
     Nat.mod_eq_of_lt (toNatBits_lt64 x)
   have hn : decide (9223372036854775807 < n.toNat) = decide (n.toInt < 0) :=
@@ -61,10 +61,10 @@ theorem pownG_eq (x : Binary64) (n : BitVec 64) : pownG mag x n = pownN mag x n 
 
 /-! ## The special values -/
 
-theorem pownN_zero (x : Binary64) : pownN mag x 0 = ExecFloat.Binary.ofNatBits 0x3ff0000000000000 := by
+private theorem pownN_zero (x : Binary64) : pownN mag x 0 = ExecFloat.Binary.ofNatBits 0x3ff0000000000000 := by
   simp only [pownN]; rfl
 
-theorem pownN_nan {x : Binary64} {n : BitVec 64} (hx : ExecFloat.Binary.isNaN x = true) (hn : n ≠ 0) :
+private theorem pownN_nan {x : Binary64} {n : BitVec 64} (hx : ExecFloat.Binary.isNaN x = true) (hn : n ≠ 0) :
     ExecFloat.Binary.isNaN (pownN mag x n) = true := by
   have : 0x7ff0000000000000 < ExecFloat.Binary.toNatBits x % 2 ^ 63 := by
     by_contra hc
@@ -75,7 +75,7 @@ theorem pownN_nan {x : Binary64} {n : BitVec 64} (hx : ExecFloat.Binary.isNaN x 
   decide
 
 open Classical in
-theorem pownN_xzero {x : Binary64} {n : BitVec 64} (hxf : Fin64 x) (hx0 : val x = 0) (hn : n ≠ 0) :
+private theorem pownN_xzero {x : Binary64} {n : BitVec 64} (hxf : Fin64 x) (hx0 : val x = 0) (hn : n ≠ 0) :
     pownN mag x n = if n.toInt < 0 then
         (if n.toInt % 2 = 1 then ExecFloat.Binary.ofNatBits
           (if PNeg ExecFloat.Binary.toNatBits pw64 x then 0x7ff0000000000000 + 0x8000000000000000 else 0x7ff0000000000000)
@@ -92,7 +92,7 @@ theorem pownN_xzero {x : Binary64} {n : BitVec 64} (hxf : Fin64 x) (hx0 : val x 
   · rw [ite_eq_right hs, ite_eq_left (by unfold PNeg pw64; simp only []; omega)]
 
 open Classical in
-theorem pownN_xinf {x : Binary64} {n : BitVec 64} (hxf : ExecFloat.Binary.isFinite x = false)
+private theorem pownN_xinf {x : Binary64} {n : BitVec 64} (hxf : ExecFloat.Binary.isFinite x = false)
     (hxn : ExecFloat.Binary.isNaN x = false) (hn : n ≠ 0) :
     pownN mag x n = if 0 < n.toInt then
         (if n.toInt % 2 = 1 then x else ExecFloat.Binary.ofNatBits 0x7ff0000000000000)

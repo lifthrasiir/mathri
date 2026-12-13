@@ -12,7 +12,7 @@ namespace Mathri.Hypot.F32
 
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
-theorem abK_spec {x y : Binary32} (hx : F32.Fin32 x) (hy : F32.Fin32 y) :
+private theorem abK_spec {x y : Binary32} (hx : F32.Fin32 x) (hy : F32.Fin32 y) :
     Fin64 (abK x y) ∧ 0 ≤ val (abK x y) ∧
       |val (abK x y) - norm (F32.val x) (F32.val y)| ≤
         (1 / 25 + 1 / 2 ^ 40) * norm (F32.val x) (F32.val y) := by

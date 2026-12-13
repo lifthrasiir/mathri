@@ -33,7 +33,7 @@ set_option exponentiation.threshold 2000
 set_option maxRecDepth 10000
 
 /-- On a normal positive binary64, the word that `log2`'s accurate path takes is its own. -/
-theorem l64AccW_normal {x : Binary64} (hx : Fin64 x) (h : (2 : ℝ) ^ (-1022 : ℤ) ≤ val x) :
+private theorem l64AccW_normal {x : Binary64} (hx : Fin64 x) (h : (2 : ℝ) ^ (-1022 : ℤ) ≤ val x) :
     l64AccW x = ExecFloat.Binary.toNatBits x := by
   have hw := toNatBits_lt64 x
   have hp : (0 : ℝ) < 2 ^ (-1022 : ℤ) := by positivity
@@ -56,14 +56,14 @@ theorem l64AccW_normal {x : Binary64} (hx : Fin64 x) (h : (2 : ℝ) ^ (-1022 : �
   exact Nat.mod_eq_of_lt hw
 
 /-- `|y| ≥ 2^-149` for a nonzero finite binary32. -/
-theorem abs_ge_149 {y : Binary32} (hf : F32.Fin32 y) (h0 : F32.val y ≠ 0) :
+private theorem abs_ge_149 {y : Binary32} (hf : F32.Fin32 y) (h0 : F32.val y ≠ 0) :
     (2 : ℝ) ^ (-149 : ℤ) ≤ |F32.val y| := by
   have := (val_pos_bounds (F32.abs_fin hf) (by rw [F32.val_abs hf]; exact abs_pos.2 h0)).1
   rw [F32.val_abs hf] at this
   exact le_trans (by norm_num) this
 
 /-- The bounds of `X^y` on the middle range. -/
-theorem pw_R_bounds {Yl : ℝ} (h1 : -152 ≤ Yl) (h2 : Yl ≤ 129) :
+private theorem pw_R_bounds {Yl : ℝ} (h1 : -152 ≤ Yl) (h2 : Yl ≤ 129) :
     1 / 2 ^ 160 ≤ (2 : ℝ) ^ Yl ∧ (2 : ℝ) ^ Yl ≤ 2 ^ 129 := by
   constructor
   · calc (1 : ℝ) / 2 ^ 160 ≤ 2 ^ ((-152 : ℤ) : ℝ) := by
@@ -74,7 +74,7 @@ theorem pw_R_bounds {Yl : ℝ} (h1 : -152 ≤ Yl) (h2 : Yl ≤ 129) :
       _ = 2 ^ 129 := by rw [Mathri.Real.two_rpow_int]; norm_num
 
 /-- The accurate branch of the tail. -/
-theorem pwTail_acc {WL : L64Words} {d1h d1l d2h d2l d3 d4 d5 d6 d7 d8 d9 : ℚ}
+private theorem pwTail_acc {WL : L64Words} {d1h d1l d2h d2l d3 d4 d5 d6 d7 d8 d9 : ℚ}
     (hI : L64Inst WL d1h d1l d2h d2l d3 d4 d5 d6 d7 d8 d9) {DL : L64AccData}
     (hDL : L64AccOK WL DL = true) (hLL : L64LinOK DL = true) {DE : A64Data}
     (hDE : A64DataOK DE = true) (hEL : A64LinOK DE = true)
@@ -199,7 +199,7 @@ theorem pwMag_crG {W : L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ} (hL : L2Inst W a1 a
       rw [abs_of_pos hR0] at h; linarith only [h, hR]
 
 /-- The magnitude on the binary64 of a finite binary32 `y ≠ 0`. -/
-theorem pwMag_cr {W : L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ} (hL : L2Inst W a1 a2 a3 a4 a5 a6 a7)
+private theorem pwMag_cr {W : L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ} (hL : L2Inst W a1 a2 a3 a4 a5 a6 a7)
     {E : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hE : E2Inst E c1 c2 c3 c4 c5)
     {WL : L64Words} {d1h d1l d2h d2l d3 d4 d5 d6 d7 d8 d9 : ℚ}
     (hI : L64Inst WL d1h d1l d2h d2l d3 d4 d5 d6 d7 d8 d9) {DL : L64AccData}

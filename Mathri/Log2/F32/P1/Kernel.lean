@@ -70,7 +70,7 @@ theorem fma_step32 {a b c : Binary32} (fa : Fin32 a) (fb : Fin32 b) (fc : Fin32 
   nlinarith only [this, e, hB, h0]
 
 /-- A product below `B ≤ 2000`: finite, one rounding, at most `2B + 1`. -/
-theorem mul_step32 {a b : Binary32} (fa : Fin32 a) (fb : Fin32 b) {B : ℝ}
+private theorem mul_step32 {a b : Binary32} (fa : Fin32 a) (fb : Fin32 b) {B : ℝ}
     (hB : |val a * val b| ≤ B) (hB1 : B ≤ 2000) :
     Fin32 (a * b) ∧ |val (a * b) - val a * val b| ≤ 1 / 2 ^ 24 * |val a * val b| + 1 / 2 ^ 150 ∧
       |val (a * b)| ≤ 2 * B + 1 := by
@@ -83,7 +83,7 @@ theorem mul_step32 {a b : Binary32} (fa : Fin32 a) (fb : Fin32 b) {B : ℝ}
   nlinarith only [this, e, hB, h0]
 
 /-- `|a·b + c|` from bounds of the operands. -/
-theorem fma_bound32 {a b c A B C : ℝ} (ha : |a| ≤ A) (hb : |b| ≤ B) (hc : |c| ≤ C) :
+private theorem fma_bound32 {a b c A B C : ℝ} (ha : |a| ≤ A) (hb : |b| ≤ B) (hc : |c| ≤ C) :
     |a * b + c| ≤ A * B + C := by
   have := abs_add_le (a * b) c
   rw [abs_mul] at this
@@ -93,7 +93,7 @@ theorem fma_bound32 {a b c A B C : ℝ} (ha : |a| ≤ A) (hb : |b| ≤ B) (hc : 
 /-! ## The grid near `1` -/
 
 /-- A grid point in `[1/2, 3/2]`, less `1`, is a multiple of `2^-24` with fewer than 24 bits. -/
-theorem near1_int32 {z : ℝ} (hg : OnGrid z) (h : |z - 1| ≤ 1 / 4) :
+private theorem near1_int32 {z : ℝ} (hg : OnGrid z) (h : |z - 1| ≤ 1 / 4) :
     ∃ n : ℤ, z - 1 = n * 2 ^ (-24 : ℤ) ∧ |n| < 2 ^ 24 := by
   have h1 := abs_le.1 h
   obtain ⟨n, hn⟩ := exists_int_of_le hg (-1) (by

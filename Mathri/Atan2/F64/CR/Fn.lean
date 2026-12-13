@@ -139,13 +139,13 @@ local macro "iteT " h:term : tactic =>
 local macro "iteF " h:term : tactic =>
   `(tactic| (refine (Mathri.Atan.a64ite_F _ ?_).trans ?_; exact decide_eq_false $h))
 
-theorem a2CodeIR_eval {Γ : List Ty} (xp iv : Exp Γ .bool) (ρ : Env Γ) :
+private theorem a2CodeIR_eval {Γ : List Ty} (xp iv : Exp Γ .bool) (ρ : Env Γ) :
     (a2CodeIR xp iv).evalP pool ρ = BitVec.ofNat 64 (a2Code (xp.evalP pool ρ) (iv.evalP pool ρ)) := by
   unfold a2CodeIR
   simp only [Exp.evalP]
   cases xp.evalP pool ρ <;> cases iv.evalP pool ρ <;> rfl
 
-theorem a2AccBodyIR_eval (w : Exp [.u64, .u64, .u64] .u64) (wa wb c : BitVec 64) (xv yv : Binary64) :
+private theorem a2AccBodyIR_eval (w : Exp [.u64, .u64, .u64] .u64) (wa wb c : BitVec 64) (xv yv : Binary64) :
     (a2AccBodyIR w).evalP pool (.cons wa (.cons wb (.cons c (.cons xv (.cons yv .nil))))) =
       d64 (a2WordF pool w wa wb c).toNat := by
   show (if decide ((0#64).toNat < (a2WordF pool w wa wb c).toNat) = true then _ else _) = _
@@ -155,7 +155,7 @@ theorem a2AccBodyIR_eval (w : Exp [.u64, .u64, .u64] .u64) (wa wb c : BitVec 64)
     have : (a2WordF pool w wa wb c).toNat = 0 := by simp only [BitVec.toNat_ofNat] at h; omega
     rw [this]; rfl
 
-theorem a2AccBodyIR_fails (w : Exp [.u64, .u64, .u64] .u64)
+private theorem a2AccBodyIR_fails (w : Exp [.u64, .u64, .u64] .u64)
     (hw : ∀ ρ, w.failsP pool ρ = false) (wa wb c : BitVec 64) (xv yv : Binary64) :
     (a2AccBodyIR w).failsP pool (.cons wa (.cons wb (.cons c (.cons xv (.cons yv .nil))))) =
       decide ((a2WordF pool w wa wb c).toNat = 0) := by
@@ -164,7 +164,7 @@ theorem a2AccBodyIR_fails (w : Exp [.u64, .u64, .u64] .u64)
   by_cases h : (w.evalP pool (.cons wa (.cons wb (.cons c .nil)))).toNat = 0 <;> simp [h, hw]
   omega
 
-theorem a2FastIR_eval (W : A64CRWords) {Γ : List Ty} (A B : Binary64) (xp iv : Bool) (ρ : Env Γ) :
+private theorem a2FastIR_eval (W : A64CRWords) {Γ : List Ty} (A B : Binary64) (xp iv : Bool) (ρ : Env Γ) :
     (a2FastIR fm W).evalP pool (.cons A (.cons B (.cons xp (.cons iv ρ)))) =
       ((a2Fast fm W A B xp iv).1, (a2Fast fm W A B xp iv).2, ()) := by
   unfold a2FastIR a2Fast a2Quad
@@ -176,7 +176,7 @@ theorem a2FastIR_eval (W : A64CRWords) {Γ : List Ty} (A B : Binary64) (xp iv : 
   · rfl
   · exact Mathri.Atan.a64Comb2SubIR_eval _ _ _ _ _ rfl
 
-theorem a2FastIR_nf (W : A64CRWords) {Γ : List Ty} (ρ : Env (.f64 :: .f64 :: .bool :: .bool :: Γ)) :
+private theorem a2FastIR_nf (W : A64CRWords) {Γ : List Ty} (ρ : Env (.f64 :: .f64 :: .bool :: .bool :: Γ)) :
     (a2FastIR fm W).failsP pool ρ = false :=
   Exp.failsP_of_hasFail pool _ (by cases fm <;> rfl) ρ
 
@@ -198,24 +198,24 @@ theorem a2TailCRIR_ok (W : A64CRWords) (w : Exp [.u64, .u64, .u64] .u64) :
     iteF h
     rfl
 
-theorem a2unpack_fails {Γ : List Ty} {ts : List Ty} {t : Ty} (c : Exp Γ (.tup ts))
+private theorem a2unpack_fails {Γ : List Ty} {ts : List Ty} {t : Ty} (c : Exp Γ (.tup ts))
     (b : Exp (ts.reverseAux Γ) t) (ρ : Env Γ) :
     (Exp.unpack c b).failsP pool ρ = (c.failsP pool ρ || b.failsP pool (Env.pushT (c.evalP pool ρ) ρ)) :=
   rfl
 
-theorem a2let_nf {Γ : List Ty} {s t : Ty} (e : Exp Γ s) (b : Exp (s :: Γ) t) (he : e.hasFail = false)
+private theorem a2let_nf {Γ : List Ty} {s t : Ty} (e : Exp Γ s) (b : Exp (s :: Γ) t) (he : e.hasFail = false)
     (ρ : Env Γ) : (Exp.let_ e b).failsP pool ρ = b.failsP pool (.cons (e.evalP pool ρ) ρ) := by
   simp [Exp.failsP, Exp.failsP_of_hasFail pool e he]
 
-theorem a2ite_nfT {Γ : List Ty} {t : Ty} (c : Exp Γ .bool) (a b : Exp Γ t) (hc : c.hasFail = false)
+private theorem a2ite_nfT {Γ : List Ty} {t : Ty} (c : Exp Γ .bool) (a b : Exp Γ t) (hc : c.hasFail = false)
     (ρ : Env Γ) (h : c.evalP pool ρ = true) : (Exp.ite c a b).failsP pool ρ = a.failsP pool ρ := by
   simp [Exp.failsP, Exp.failsP_of_hasFail pool c hc, h]
 
-theorem a2ite_nfF {Γ : List Ty} {t : Ty} (c : Exp Γ .bool) (a b : Exp Γ t) (hc : c.hasFail = false)
+private theorem a2ite_nfF {Γ : List Ty} {t : Ty} (c : Exp Γ .bool) (a b : Exp Γ t) (hc : c.hasFail = false)
     (ρ : Env Γ) (h : c.evalP pool ρ = false) : (Exp.ite c a b).failsP pool ρ = b.failsP pool ρ := by
   simp [Exp.failsP, Exp.failsP_of_hasFail pool c hc, h]
 
-theorem a2call_nf {Γ ps : List Ty} {t : Ty} (name : String) (hint : Inline) (body : Exp (ps.reverseAux []) t)
+private theorem a2call_nf {Γ ps : List Ty} {t : Ty} (name : String) (hint : Inline) (body : Exp (ps.reverseAux []) t)
     (args : Exp Γ (.tup ps)) (ha : args.hasFail = false) (ρ : Env Γ) :
     (Exp.call name hint body args).failsP pool ρ =
       body.failsP pool (Env.pushT (args.evalP pool ρ) .nil) := by
@@ -244,7 +244,7 @@ theorem a2TailCRIR_fails (W : A64CRWords) (w : Exp [.u64, .u64, .u64] .u64)
     rfl
 
 /-- The general case fails exactly where it reaches a tail that fails. -/
-theorem a2GenIR_fails {tn : ∀ {Γ' : List Ty}, Exp (Tiny64Ctx Γ') .f64}
+private theorem a2GenIR_fails {tn : ∀ {Γ' : List Ty}, Exp (Tiny64Ctx Γ') .f64}
     (htn : ∀ {Γ' : List Ty} (ρ : Env (Tiny64Ctx Γ')), tn.failsP pool ρ = false)
     {tl : ∀ {Γ' : List Ty}, Exp (Tail64Ctx Γ') .f64} {tlF : Binary64 → Binary64 → Bool → Bool → Bool}
     (htl : ∀ {Γ' : List Ty} (A B : Binary64) (xp iv : Bool) (yv xv : Binary64) (ρ : Env Γ'),
@@ -258,7 +258,7 @@ theorem a2GenIR_fails {tn : ∀ {Γ' : List Ty}, Exp (Tiny64Ctx Γ') .f64}
   simp only [ite_self]
   rfl
 
-theorem a2MagIR_fails {gen : ∀ {Γ' : List Ty}, Exp (.u64 :: .u64 :: .u64 :: Γ') .f64}
+private theorem a2MagIR_fails {gen : ∀ {Γ' : List Ty}, Exp (.u64 :: .u64 :: .u64 :: Γ') .f64}
     {gF : BitVec 64 → BitVec 64 → BitVec 64 → Bool}
     (hgen : ∀ {Γ' : List Ty} (ux ax ay : BitVec 64) (ρ : Env Γ'),
       gen.failsP pool (.cons ux (.cons ax (.cons ay ρ))) = gF ux ax ay)
@@ -269,7 +269,7 @@ theorem a2MagIR_fails {gen : ∀ {Γ' : List Ty}, Exp (.u64 :: .u64 :: .u64 :: �
   rfl
 
 /-- **The program fails** exactly where its general case does. -/
-theorem atan2IR_fails {gen : ∀ {Γ' : List Ty}, Exp (.u64 :: .u64 :: .u64 :: Γ') .f64}
+private theorem atan2IR_fails {gen : ∀ {Γ' : List Ty}, Exp (.u64 :: .u64 :: .u64 :: Γ') .f64}
     {gF : BitVec 64 → BitVec 64 → BitVec 64 → Bool}
     (hgen : ∀ {Γ' : List Ty} (ux ax ay : BitVec 64) (ρ : Env Γ'),
       gen.failsP pool (.cons ux (.cons ax (.cons ay ρ))) = gF ux ax ay)

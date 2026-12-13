@@ -18,7 +18,7 @@ open FloatLib.Floats
 
 /-- `|sin y| ≥ 2^-31` for `|y| ≥ 2^-11` at least `2^-30` away from every nonzero multiple of π
 (Jordan's inequality, as `Mathri.Sin.sin_lower`). -/
-theorem sin_lower30 {y : ℝ} (hy : 1 / 2 ^ 11 ≤ |y|)
+private theorem sin_lower30 {y : ℝ} (hy : 1 / 2 ^ 11 ≤ |y|)
     (hd : ∀ k : ℤ, k ≠ 0 → 1 / 2 ^ 30 ≤ |y - k * Real.pi|) : 1 / 2 ^ 31 ≤ |Real.sin y| := by
   set k := round (y / Real.pi) with hk
   have hpi := Real.pi_pos
@@ -71,7 +71,7 @@ theorem f32_sincos_lower {x : ℝ} (hx : F32.OnGrid x) (hlo : 1 / 2 ^ 12 ≤ |x|
   refine ⟨by nlinarith, by nlinarith, by nlinarith⟩
 
 /-- A binary32 grid point is a binary64 grid point. -/
-theorem f64_onGrid_of_f32 {x : ℝ} (hx : F32.OnGrid x) : F64.OnGrid x := by
+private theorem f64_onGrid_of_f32 {x : ℝ} (hx : F32.OnGrid x) : F64.OnGrid x := by
   obtain ⟨m, e, rfl, hm, he⟩ := hx
   exact ⟨m, e, rfl, hm.trans (by norm_num), by omega⟩
 

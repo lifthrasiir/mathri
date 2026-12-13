@@ -21,7 +21,7 @@ namespace Mathri.Atan.F32.CR
 open _root_.Real Mathri.F32 Mathri.TMD FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 /-- The hard cases, each checked directly. -/
-theorem hard_word (x : Binary32) {y : ℕ}
+private theorem hard_word (x : Binary32) {y : ℕ}
     (hl : asinfHard.lookup (ExecFloat.Binary.toNatBits x) = some y) :
     Model.roundAt fmt (arcsin (val x)) = val (ExecFloat.Binary.ofNatBits y : Binary32) := by
   have hm := List.all_eq_true.1 Cells.asinHard_cover _ (lookup_mem hl)
@@ -33,7 +33,7 @@ theorem hard_word (x : Binary32) {y : ℕ}
   exact hard_cell (List.all_eq_true.1 Cells.asinHard_ok c hc) (by rw [hcw]; exact hl)
 
 /-- **`x = 1`**: `arcsin 1 = π/2` lies within `2^-25` of `13176795·2^-23`. -/
-theorem good_one : Good 1 := by
+private theorem good_one : Good 1 := by
   unfold Good atanfB
   rw [arcsin_one]
   have h1 := pi_gt_d20
@@ -80,7 +80,7 @@ theorem arcsin_le_top {x : ℝ} (hx : x ≤ 1 - 1 / 2 ^ 24) : arcsin x ≤ π / 
     _ = _ := arcsin_sin (by linarith only [hpi]) (by linarith only)
 
 /-- Every input of `asin` outside the hard cases. -/
-theorem asin_good (x : Binary32) (hx : Fin32 x) (hdom : ExecFloat.Binary.toNatBits x < 0x3f800001)
+private theorem asin_good (x : Binary32) (hx : Fin32 x) (hdom : ExecFloat.Binary.toNatBits x < 0x3f800001)
     (hl : asinfHard.lookup (ExecFloat.Binary.toNatBits x) = none) : Good (val x) := by
   by_cases hs : ExecFloat.Binary.toNatBits x ≤ 115 * 2 ^ 23
   · exact good_small x hx hs

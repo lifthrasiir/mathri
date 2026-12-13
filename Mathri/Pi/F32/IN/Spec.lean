@@ -37,7 +37,7 @@ def pfExM : PiFn → ℕ
   | .tan => 32
   | _ => 64
 
-theorem pfExMask_toNat (fn : PiFn) (i : BitVec 32) :
+private theorem pfExMask_toNat (fn : PiFn) (i : BitVec 32) :
     (i &&& pfExMask fn).toNat = i.toNat % pfExM fn := by
   cases fn
   · rw [BitVec.toNat_and, show (pfExMask .sin).toNat = 2 ^ 6 - 1 from rfl,
@@ -47,11 +47,11 @@ theorem pfExMask_toNat (fn : PiFn) (i : BitVec 32) :
   · rw [BitVec.toNat_and, show (pfExMask .tan).toNat = 2 ^ 5 - 1 from rfl,
       Nat.and_two_pow_sub_one_eq_mod]; rfl
 
-theorem pfExM_cases (fn : PiFn) : pfExM fn = 64 ∨ pfExM fn = 32 := by
+private theorem pfExM_cases (fn : PiFn) : pfExM fn = 64 ∨ pfExM fn = 32 := by
   cases fn <;> simp [pfExM]
 
 /-- **The exact test**: `128a` is an integer `L`, `0` modulo `pfExM fn`. -/
-theorem pfExactF_iff (fn : PiFn) {a : Binary32} (ha : F32.Fin32 a) (h0 : 0 ≤ F32.val a)
+private theorem pfExactF_iff (fn : PiFn) {a : Binary32} (ha : F32.Fin32 a) (h0 : 0 ≤ F32.val a)
     (h24 : F32.val a < 2 ^ 24) :
     pfExactF fn a = true ↔ ∃ L : ℤ, 128 * F32.val a = L ∧ L % (pfExM fn : ℤ) = 0 := by
   obtain ⟨K, hK0, hidx, hft, htv, hT⟩ := pfRed_spec ha h0 h24
@@ -93,7 +93,7 @@ theorem pfExactF_iff (fn : PiFn) {a : Binary32} (ha : F32.Fin32 a) (h0 : 0 ≤ F
 
 /-! ## The branches -/
 
-theorem pfInF_nan (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVec 32)) {x : Binary32}
+private theorem pfInF_nan (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVec 32)) {x : Binary32}
     (hx : ¬ F32.Fin32 x) :
     ExecFloat.Binary.isNaN (pfInF W fn ex x).1 = true ∧
       ExecFloat.Binary.isNaN (pfInF W fn ex x).2.1 = true := by
@@ -108,7 +108,7 @@ theorem pfInF_nan (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVec 32))
   decide
 
 /-- From `2^24` on, both ends are the faithful program's result. -/
-theorem pfInF_big (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVec 32)) {x : Binary32}
+private theorem pfInF_big (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVec 32)) {x : Binary32}
     (hx : F32.Fin32 x) (hs : ¬ |F32.val x| < 2 ^ 24) :
     pfInF W fn ex x = (pfF W fn [] x, pfF W fn [] x, ()) := by
   obtain ⟨hf, hv⟩ := h24_decodes
@@ -118,7 +118,7 @@ theorem pfInF_big (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVec 32))
   unfold pfInF
   simp only [word_lt_fin hx, hlt, ite_true, ite_false]
 
-theorem pfInF_small (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVec 32)) {x : Binary32}
+private theorem pfInF_small (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVec 32)) {x : Binary32}
     (hx : F32.Fin32 x) (hs : |F32.val x| < 2 ^ 24) :
     pfInF W fn ex x = pfInSmallF W fn ex x := by
   obtain ⟨hf, hv⟩ := h24_decodes
@@ -128,7 +128,7 @@ theorem pfInF_small (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVec 32
   simp only [word_lt_fin hx, hlt, ite_true]
 
 /-- At an exact point, both ends are the faithful program's result. -/
-theorem pfInMainF_exact (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVec 32))
+private theorem pfInMainF_exact (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVec 32))
     {x : Binary32} (hx : F32.Fin32 x) (hs : |F32.val x| < 2 ^ 24)
     (he : pfExactF fn (ExecFloat.Binary.abs x) = true) :
     pfInMainF W fn ex x = (pfF W fn [] x, pfF W fn [] x, ()) := by
@@ -136,7 +136,7 @@ theorem pfInMainF_exact (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVe
   unfold pfInMainF
   simp only [he, ite_true, ax_eq]
 
-theorem pfInMainF_tail (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVec 32))
+private theorem pfInMainF_tail (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVec 32))
     {x : Binary32} (he : pfExactF fn (ExecFloat.Binary.abs x) = false) :
     pfInMainF W fn ex x = absTailF fn.odd ex (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))
       (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32)
@@ -145,7 +145,7 @@ theorem pfInMainF_tail (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVec
   simp only [he, Bool.false_eq_true, ite_false]
 
 /-- The tiny test of `cospi` on words: `|x| < 2^-14`. -/
-theorem pi_tiny_test {x : Binary32} (hx : F32.Fin32 x) :
+private theorem pi_tiny_test {x : Binary32} (hx : F32.Fin32 x) :
     (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat < (0x38800000#32).toNat ↔
       |F32.val x| < 1 / 16384 := by
   have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
@@ -171,14 +171,14 @@ theorem pi_tiny_test {x : Binary32} (hx : F32.Fin32 x) :
 
 /-! ## The values at the exact points -/
 
-theorem tan_quarter (q : ℤ) : Real.tan (Real.pi / 4 + q * Real.pi) = 1 := by
+private theorem tan_quarter (q : ℤ) : Real.tan (Real.pi / 4 + q * Real.pi) = 1 := by
   rw [Real.tan_add_int_mul_pi, Real.tan_pi_div_four]
 
-theorem tan_mquarter (q : ℤ) : Real.tan (-(Real.pi / 4) + q * Real.pi) = -1 := by
+private theorem tan_mquarter (q : ℤ) : Real.tan (-(Real.pi / 4) + q * Real.pi) = -1 := by
   rw [Real.tan_add_int_mul_pi, Real.tan_neg, Real.tan_pi_div_four]
 
 /-- **At an exact point off the zeros and poles** the function is `±1`, the word `pfExact` lists. -/
-theorem pifR_exact {fn : PiFn} {L : ℤ} (hm : L % (pfExM fn : ℤ) = 0)
+private theorem pifR_exact {fn : PiFn} {L : ℤ} (hm : L % (pfExM fn : ℤ) = 0)
     (hns : ¬ pifSpecial fn (L / 128)) :
     ∃ w : ℕ, (fn, (L % 256).toNat, w) ∈ pfExact ∧ F32.Fin32 (ExecFloat.Binary.ofNatBits w : Binary32) ∧
       F32.val (ExecFloat.Binary.ofNatBits w : Binary32) = pifR fn (L / 128) := by
@@ -245,11 +245,11 @@ theorem pifR_exact {fn : PiFn} {L : ℤ} (hm : L % (pfExM fn : ℤ) = 0)
       rw [hLq, show Real.pi * ((((224 : ℤ) : ℝ) + 256 * q) / 128) =
         -(Real.pi / 4) + ((2 * q + 2 : ℤ) : ℝ) * Real.pi by push_cast; ring, tan_mquarter]
 
-theorem pifR_even {fn : PiFn} (hc : fn = .cos) (A : ℝ) : pifR fn (-A) = pifR fn A := by
+private theorem pifR_even {fn : PiFn} (hc : fn = .cos) (A : ℝ) : pifR fn (-A) = pifR fn A := by
   subst hc; show Real.cos _ = Real.cos _; rw [mul_neg, Real.cos_neg]
 
 /-- **The faithful program at an exact point off the zeros and poles** gives `f(x)` itself. -/
-theorem pfF_exact_val {P : CRTab} {W : CRWords} {fn : PiFn} {p : Option ℤ}
+private theorem pfF_exact_val {P : CRTab} {W : CRWords} {fn : PiFn} {p : Option ℤ}
     (h : PfOK P W fn [] p) {x : Binary32} (hx : F32.Fin32 x) (hs : |F32.val x| < 2 ^ 24) {L : ℤ}
     (hL : 128 * F32.val (ExecFloat.Binary.abs x) = L) (hm : L % (pfExM fn : ℤ) = 0)
     (hns : ¬ pifSpecial fn (F32.val x)) :
@@ -292,7 +292,7 @@ theorem pfF_exact_val {P : CRTab} {W : CRWords} {fn : PiFn} {p : Option ℤ}
 
 /-! ## The tail -/
 
-theorem pifR_ne_zero {fn : PiFn} {A : ℝ} (hns : ¬ pifSpecial fn A) : pifR fn A ≠ 0 := by
+private theorem pifR_ne_zero {fn : PiFn} {A : ℝ} (hns : ¬ pifSpecial fn A) : pifR fn A ≠ 0 := by
   cases fn with
   | sin => exact sin_pi_ne_zero (fun n h => hns ⟨n, h⟩)
   | cos => exact cos_pi_ne_zero (fun n h => hns ⟨n, h⟩)
@@ -302,7 +302,7 @@ theorem pifR_ne_zero {fn : PiFn} {A : ℝ} (hns : ¬ pifSpecial fn A) : pifR fn 
     exact div_ne_zero (sin_pi_ne_zero (fun n h => hns ⟨2 * n, by rw [h]; push_cast; ring⟩))
       (cos_pi_ne_zero (fun n h => hns ⟨2 * n + 1, by rw [h]; push_cast; ring⟩))
 
-theorem pifR_parity (fn : PiFn) (t : ℝ) :
+private theorem pifR_parity (fn : PiFn) (t : ℝ) :
     pifR fn (-t) = if fn.odd then -pifR fn t else pifR fn t := by
   cases fn
   · exact pifR_neg (by decide) t
@@ -310,7 +310,7 @@ theorem pifR_parity (fn : PiFn) (t : ℝ) :
   · exact pifR_neg (by decide) t
 
 /-- An exact point of the axioms is an exact point of the program. -/
-theorem exactPt_of {fn : PiFn} {a : Binary32} (ha : F32.Fin32 a) (h0 : 0 ≤ F32.val a)
+private theorem exactPt_of {fn : PiFn} {a : Binary32} (ha : F32.Fin32 a) (h0 : 0 ≤ F32.val a)
     (h24 : F32.val a < 2 ^ 24) (h : pifExactPt fn (F32.val a)) : pfExactF fn a = true := by
   rw [pfExactF_iff fn ha h0 h24]
   cases fn with
@@ -318,7 +318,7 @@ theorem exactPt_of {fn : PiFn} {a : Binary32} (ha : F32.Fin32 a) (h0 : 0 ≤ F32
   | sin => obtain ⟨n, hn⟩ := h; exact ⟨64 * n, by push_cast; linarith, by simp [pfExM]⟩
   | cos => obtain ⟨n, hn⟩ := h; exact ⟨64 * n, by push_cast; linarith, by simp [pfExM]⟩
 
-theorem exactPt_abs {fn : PiFn} {A : ℝ} (h : pifExactPt fn A) : pifExactPt fn |A| := by
+private theorem exactPt_abs {fn : PiFn} {A : ℝ} (h : pifExactPt fn A) : pifExactPt fn |A| := by
   cases fn with
   | tan =>
     obtain ⟨n, hn⟩ := h
@@ -331,14 +331,14 @@ theorem exactPt_abs {fn : PiFn} {A : ℝ} (h : pifExactPt fn A) : pifExactPt fn 
     exact ⟨|n|, by rw [Int.cast_abs, ← hn, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2)]⟩
 
 /-- A zero or pole is an exact point of the axioms. -/
-theorem exactPt_of_special {fn : PiFn} {A : ℝ} (h : pifSpecial fn A) : pifExactPt fn A := by
+private theorem exactPt_of_special {fn : PiFn} {A : ℝ} (h : pifSpecial fn A) : pifExactPt fn A := by
   cases fn with
   | sin => obtain ⟨n, hn⟩ := h; exact ⟨2 * n, by rw [hn]; push_cast; ring⟩
   | cos => obtain ⟨n, hn⟩ := h; exact ⟨2 * n + 1, by rw [hn]; push_cast; ring⟩
   | tan => obtain ⟨n, hn⟩ := h; exact ⟨2 * n, by push_cast; linarith⟩
 
 /-- Off the exact points `|f| ≥ 2^-148`, and the kernel's bound is at most `|f|/2`. -/
-theorem pifB_half (fn : PiFn) {A : ℝ} (hg : F32.OnGrid A) (h0 : 0 ≤ A) (hn : ∀ n : ℤ, 2 * A ≠ n) :
+private theorem pifB_half (fn : PiFn) {A : ℝ} (hg : F32.OnGrid A) (h0 : 0 ≤ A) (hn : ∀ n : ℤ, 2 * A ≠ n) :
     1 / 2 ^ 148 ≤ |pifR fn A| ∧ pifB fn A ≤ |pifR fn A| / 2 := by
   have hSC := sincos_pi_lower hg hn
   have hC := cos_pi_lower hg h0 hn
@@ -362,7 +362,7 @@ theorem pifB_half (fn : PiFn) {A : ℝ} (hg : F32.OnGrid A) (h0 : 0 ≤ A) (hn :
     linarith only [hrel, hT]
 
 /-- The kernel's value on `|x|`, signed for `x`, and its rounding. -/
-theorem pfSV_spec {P : CRTab} {W : CRWords} (hI : CRInst P W) (fn : PiFn) {x : Binary32}
+private theorem pfSV_spec {P : CRTab} {W : CRWords} (hI : CRInst P W) (fn : PiFn) {x : Binary32}
     (hx : F32.Fin32 x) (hs : |F32.val x| < 2 ^ 24) (hns : ¬ pifSpecial fn (F32.val x)) :
     Fin64 (pfSVF W fn (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (ExecFloat.Binary.abs x)) ∧
       |val (pfSVF W fn (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (ExecFloat.Binary.abs x)) -
@@ -402,7 +402,7 @@ theorem pfSV_spec {P : CRTab} {W : CRWords} (hI : CRInst P W) (fn : PiFn) {x : B
       exact hvb
 
 /-- **The ends from the kernel** off the exact points. -/
-theorem pfIn_tail {P : CRTab} {W : CRWords} {fn : PiFn} {ex : List (BitVec 32 × BitVec 32)}
+private theorem pfIn_tail {P : CRTab} {W : CRWords} {fn : PiFn} {ex : List (BitVec 32 × BitVec 32)}
     {hard : List (ℕ × ℕ × ℕ)} (hI : CRInst P W) (htmd : PifInTMD fn hard)
     (hw : hardWords hard = true) (hex : ex.all (fun p => (hard.lookup p.1.toNat).isSome) = true)
     (hhard : inHardOK fn.odd (pfInF W fn ex) hard = true) {x : Binary32} (hx : F32.Fin32 x)
@@ -469,7 +469,7 @@ structure PfInOK (P : CRTab) (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × 
   hard : inHardOK fn.odd (pfInF W fn ex) hard = true
 
 /-- At the zeros and poles both ends are the faithful program's result. -/
-theorem pfInF_special (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVec 32)) {x : Binary32}
+private theorem pfInF_special (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVec 32)) {x : Binary32}
     (hx : F32.Fin32 x) (hsp : pifSpecial fn (F32.val x)) :
     pfInF W fn ex x = (pfF W fn [] x, pfF W fn [] x, ()) := by
   by_cases hs : |F32.val x| < 2 ^ 24
@@ -496,7 +496,7 @@ theorem pfInF_special (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVec 
   · exact pfInF_big W fn ex hx hs
 
 /-- **The strict enclosure off the zeros and poles.** -/
-theorem pfInF_enclX {P : CRTab} {W : CRWords} {fn : PiFn} {ex : List (BitVec 32 × BitVec 32)}
+private theorem pfInF_enclX {P : CRTab} {W : CRWords} {fn : PiFn} {ex : List (BitVec 32 × BitVec 32)}
     {hard : List (ℕ × ℕ × ℕ)} (h : PfInOK P W fn ex hard) {x : Binary32} (hx : F32.Fin32 x)
     (hns : ¬ pifSpecial fn (F32.val x)) :
     F32.EnclX (pfInF W fn ex x).1 (pfInF W fn ex x).2.1 (pifR fn (F32.val x)) := by

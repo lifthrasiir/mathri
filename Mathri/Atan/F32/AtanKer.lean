@@ -39,7 +39,7 @@ theorem abs_of_word {x : Binary32} (hx : F32.Fin32 x)
 
 set_option maxRecDepth 4000 in
 /-- A word of `|x|` up to that of `1` is at most `1`. -/
-theorem word_le_one {x : Binary32} (hx : F32.Fin32 x)
+private theorem word_le_one {x : Binary32} (hx : F32.Fin32 x)
     (h : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x3f800001) : |F32.val x| ≤ 1 := by
   by_cases h0 : ExecFloat.Binary.toNatBits x / 2 ^ 23 % 256 = 0
   · exact (abs_lt_of_exp0 h0).le.trans (zpow_le_one_of_nonpos₀ (by norm_num) (by norm_num))
@@ -94,7 +94,7 @@ theorem η_le1070 : η ≤ 1 / 2 ^ 1070 := by
   exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
 
 /-- A binary32 is `0` or far above `η`. -/
-theorem f32_η {x : Binary32} (hx : F32.Fin32 x) :
+private theorem f32_η {x : Binary32} (hx : F32.Fin32 x) :
     |F32.val x| = 0 ∨ η ≤ |F32.val x| / 2 ^ 800 := by
   rcases eq_or_ne (F32.val x) 0 with h | h
   · left; rw [h, abs_zero]
@@ -114,7 +114,7 @@ theorem f32_η {x : Binary32} (hx : F32.Fin32 x) :
 
 /-- `q = RN(1/A)` for `A > 1` a binary32: in `(0, 1]`, far above `η`, relatively close to
 `1/A`. -/
-theorem inv_q_real {A q : ℝ} (hA : 1 + 1 / 2 ^ 23 ≤ A) (hA2 : A ≤ 2 ^ 128)
+private theorem inv_q_real {A q : ℝ} (hA : 1 + 1 / 2 ^ 23 ≤ A) (hA2 : A ≤ 2 ^ 128)
     (hq : |q - 1 / A| ≤ u * |1 / A| + η) :
     0 ≤ q ∧ q ≤ 1 ∧ η ≤ q / 2 ^ 800 ∧ |q - 1 / A| ≤ (u + 1 / 2 ^ 900) * (1 / A) := by
   have hA0 : 0 < A := by linarith only [hA]
@@ -133,7 +133,7 @@ theorem inv_q_real {A q : ℝ} (hA : 1 + 1 / 2 ^ 23 ≤ A) (hA2 : A ≤ 2 ^ 128)
       by linarith only [h2, hQ2, hη]⟩⟩
 
 /-- The kernel for `a ≤ 1`. -/
-theorem atanKer_small {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 c2 c3 d)
+private theorem atanKer_small {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 c2 c3 d)
     {a : Binary64} (fa : Fin64 a) (h0 : 0 ≤ val a) (h1 : val a ≤ 1)
     (hη : val a = 0 ∨ η ≤ val a / 2 ^ 800) :
     Fin64 (atKF W a) ∧ |val (atKF W a) - Real.arctan (val a)| ≤ atB (Real.arctan (val a)) := by
@@ -143,7 +143,7 @@ theorem atanKer_small {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1
   exact mul_le_mul_of_nonneg_right (by rw [u_eq]; norm_num) (Real.arctan_nonneg.2 h0)
 
 /-- The kernel for `a > 1`: `π/2 - K(RN(1/a))`. -/
-theorem atanKer_big {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 c2 c3 d)
+private theorem atanKer_big {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 c2 c3 d)
     {a : Binary64} (fa : Fin64 a) (hA : 1 + 1 / 2 ^ 23 ≤ val a) (hA2 : val a ≤ 2 ^ 128) :
     Fin64 (f64w wPI2 - atKF W (f64w wOne / a)) ∧
       |val (f64w wPI2 - atKF W (f64w wOne / a)) - Real.arctan (val a)| ≤

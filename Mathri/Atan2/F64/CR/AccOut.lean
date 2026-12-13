@@ -19,7 +19,7 @@ open Mathri.F64 Mathri.Sin FloatLib.Floats FloatLib.Floats.Formats.BinaryInterch
 set_option exponentiation.threshold 2000
 
 /-- `RN(M/2^(254+e))` for `M = t + 2^(L-52)·k` with leading bit `L` and `t` not a half. -/
-theorem b_round_val {M L k t e : ℕ} (hL : 200 ≤ L) (he : e ≤ 700) (hlog : M.log2 = L)
+private theorem b_round_val {M L k t e : ℕ} (hL : 200 ≤ L) (he : e ≤ 700) (hlog : M.log2 = L)
     (hM : M = t + 2 ^ (L - 52) * k) (ht : t < 2 ^ (L - 52)) (hne : t ≠ 2 ^ (L - 52 - 1)) :
     Model.roundAt fmt ((M : ℝ) / 2 ^ (254 + e)) =
       ((k + if 2 ^ (L - 52 - 1) < t then 1 else 0 : ℕ) : ℝ) * (2 : ℝ) ^ ((L : ℤ) - 306 - e) := by
@@ -49,7 +49,7 @@ theorem b_round_val {M L k t e : ℕ} (hL : 200 ≤ L) (he : e ≤ 700) (hlog : 
     rw [hlog]; congr 1; push_cast; ring
 
 /-- The pieces of `N` when the test passes: `N ± bErr` keep the quotient `k` and the leading bit. -/
-theorem b_split {N : ℕ} (h1 : 2 ^ 252 ≤ N) (h2 : N < 2 ^ 256) :
+private theorem b_split {N : ℕ} (h1 : 2 ^ 252 ≤ N) (h2 : N < 2 ^ 256) :
     252 ≤ N.log2 ∧ N.log2 ≤ 255 ∧ N = N % 2 ^ (N.log2 - 52) + 2 ^ (N.log2 - 52) * (N / 2 ^ (N.log2 - 52)) ∧
       2 ^ 52 ≤ N / 2 ^ (N.log2 - 52) ∧ N / 2 ^ (N.log2 - 52) < 2 ^ 53 ∧
       2 ^ N.log2 = 2 ^ 52 * 2 ^ (N.log2 - 52) ∧
@@ -66,7 +66,7 @@ theorem b_split {N : ℕ} (h1 : 2 ^ 252 ≤ N) (h2 : N < 2 ^ 256) :
   · rw [Nat.div_lt_iff_lt_mul (by positivity), ← e2]; exact hhi
 
 /-- `log2 M = L` for `2^52·P ≤ M < 2^53·P`, `2^L = 2^52·P`. -/
-theorem b_log2 {M L P : ℕ} (e1 : 2 ^ L = 2 ^ 52 * P) (e2 : 2 ^ (L + 1) = 2 ^ 53 * P)
+private theorem b_log2 {M L P : ℕ} (e1 : 2 ^ L = 2 ^ 52 * P) (e2 : 2 ^ (L + 1) = 2 ^ 53 * P)
     (h1 : 2 ^ 52 * P ≤ M) (h2 : M < 2 ^ 53 * P) : M.log2 = L := by
   have hM0 : M ≠ 0 := by
     have : 0 < 2 ^ 52 * P := by rw [← e1]; positivity
@@ -74,7 +74,7 @@ theorem b_log2 {M L P : ℕ} (e1 : 2 ^ L = 2 ^ 52 * P) (e2 : 2 ^ (L + 1) = 2 ^ 5
   rw [Nat.log2_eq_iff hM0, e1, e2]; exact ⟨h1, h2⟩
 
 /-- `2^53` units of the binade below are `2^52` of this one. -/
-theorem b_val_down (L e : ℕ) (hL : 1 ≤ L) :
+private theorem b_val_down (L e : ℕ) (hL : 1 ≤ L) :
     (((2 ^ 53 - 1 + 1 : ℕ) : ℕ) : ℝ) * (2 : ℝ) ^ (((L - 1 : ℕ) : ℤ) - 306 - e) =
       ((2 ^ 52 + 0 : ℕ) : ℝ) * (2 : ℝ) ^ ((L : ℤ) - 306 - e) := by
   rw [show (((L - 1 : ℕ) : ℤ) - 306 - e) = ((L : ℤ) - 306 - e) - 1 by push_cast [hL]; ring,
@@ -84,7 +84,7 @@ theorem b_val_down (L e : ℕ) (hL : 1 ≤ L) :
   norm_num
 
 /-- `2^52` units of the binade above are `2^53` of this one. -/
-theorem b_val_up (L e k : ℕ) (hk : k + 1 = 2 ^ 53) :
+private theorem b_val_up (L e k : ℕ) (hk : k + 1 = 2 ^ 53) :
     ((2 ^ 52 + 0 : ℕ) : ℝ) * (2 : ℝ) ^ (((L + 1 : ℕ) : ℤ) - 306 - e) =
       ((k + 1 : ℕ) : ℝ) * (2 : ℝ) ^ ((L : ℤ) - 306 - e) := by
   rw [hk, show (((L + 1 : ℕ) : ℤ) - 306 - e) = ((L : ℤ) - 306 - e) + 1 by push_cast; ring,
@@ -94,7 +94,7 @@ theorem b_val_up (L e k : ℕ) (hk : k + 1 = 2 ^ 53) :
 
 /-- **The endpoints round alike**: `N`, `N - E` and `N + E` all round to `G = (k + b)·2^(L-306-e)`
 when `t` is more than `E` from the half `H`. -/
-theorem b_round_core {N L P H k t e E : ℕ} (hL : 252 ≤ L) (he : e ≤ 700)
+private theorem b_round_core {N L P H k t e E : ℕ} (hL : 252 ≤ L) (he : e ≤ 700)
     (hlog : N.log2 = L) (hPd : 2 ^ (L - 52) = P) (hHd : 2 ^ (L - 52 - 1) = H) (hP : P = 2 * H)
     (hNe : N = t + P * k) (ht : t < P) (hk1 : 2 ^ 52 ≤ k) (hk2 : k < 2 ^ 53)
     (e1 : 2 ^ L = 2 ^ 52 * P) (e2 : 2 ^ (L + 1) = 2 ^ 53 * P)
@@ -172,7 +172,7 @@ theorem b_round_core {N L P H k t e E : ℕ} (hL : 252 ≤ L) (he : e ≤ 700)
       exact b_val_up L e k hk'
 
 /-- `a2K N = 255 - log₂ N`. -/
-theorem a2K_eq {N : ℕ} (h1 : 2 ^ 252 ≤ N) (h2 : N < 2 ^ 256) : a2K N = 255 - N.log2 := by
+private theorem a2K_eq {N : ℕ} (h1 : 2 ^ 252 ≤ N) (h2 : N < 2 ^ 256) : a2K N = 255 - N.log2 := by
   have hN0 : N ≠ 0 := by positivity
   have hL1 : 252 ≤ N.log2 := (Nat.le_log2 hN0).2 h1
   have hL2 : N.log2 < 256 := (Nat.log2_lt hN0).2 h2

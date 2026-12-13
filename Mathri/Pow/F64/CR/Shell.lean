@@ -55,19 +55,19 @@ theorem pdCall_fails (name : String) (B : Exp [.f64, .u64] .u64) {Γ : List Ty}
   simp only [Exp.failsP, Bool.or_false, Bool.or_assoc]
   rfl
 
-theorem yOddDIR_nf {Γ : List Ty} (ay : Exp Γ .u64) (h : ay.hasFail = false) (ρ : Env Γ) :
+private theorem yOddDIR_nf {Γ : List Ty} (ay : Exp Γ .u64) (h : ay.hasFail = false) (ρ : Env Γ) :
     (yOddDIR ay).failsP (fun w => ExecFloat.Binary.ofNatBits w) ρ = false :=
   Exp.failsP_of_hasFail _ _ (by simp only [yOddDIR, yFracZeroDIR, Exp.hasFail, h]; rfl) ρ
 
-theorem yNotIntDIR_nf {Γ : List Ty} (ay : Exp Γ .u64) (h : ay.hasFail = false) (ρ : Env Γ) :
+private theorem yNotIntDIR_nf {Γ : List Ty} (ay : Exp Γ .u64) (h : ay.hasFail = false) (ρ : Env Γ) :
     (yNotIntDIR ay).failsP (fun w => ExecFloat.Binary.ofNatBits w) ρ = false :=
   Exp.failsP_of_hasFail _ _ (by simp only [yNotIntDIR, Exp.hasFail, h]; rfl) ρ
 
-theorem yOddDIR_nfv {Γ : List Ty} (v : Var Γ .u64) (ρ : Env Γ) :
+private theorem yOddDIR_nfv {Γ : List Ty} (v : Var Γ .u64) (ρ : Env Γ) :
     (yOddDIR (.var v)).failsP (fun w => ExecFloat.Binary.ofNatBits w) ρ = false :=
   yOddDIR_nf _ rfl ρ
 
-theorem yNotIntDIR_nfv {Γ : List Ty} (v : Var Γ .u64) (ρ : Env Γ) :
+private theorem yNotIntDIR_nfv {Γ : List Ty} (v : Var Γ .u64) (ρ : Env Γ) :
     (yNotIntDIR (.var v)).failsP (fun w => ExecFloat.Binary.ofNatBits w) ρ = false :=
   yNotIntDIR_nf _ rfl ρ
 

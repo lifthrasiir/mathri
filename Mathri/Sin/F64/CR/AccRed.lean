@@ -34,7 +34,7 @@ def c64RedB (Bn e m : ℕ) : ℕ × Bool × ℕ :=
 def c64Red (e m : ℕ) : ℕ × Bool × ℕ := c64RedB c64Bn e m
 
 /-- The integer identity behind the reduction (`d1_ident` with a 288-bit window). -/
-theorem c64_ident (m Bn s : ℕ) :
+private theorem c64_ident (m Bn s : ℕ) :
     ∃ K : ℕ, K % 256 = ((m * (Bn / 2 ^ s % 2 ^ 288) + 2 ^ 279) % 2 ^ 288) / 2 ^ 280 ∧
       m * Bn + 2 ^ s * 2 ^ 279 = K * (2 ^ s * 2 ^ 280) +
         ((m * (Bn / 2 ^ s % 2 ^ 288) + 2 ^ 279) % 2 ^ 288) % 2 ^ 280 * 2 ^ s + m * (Bn % 2 ^ s) := by

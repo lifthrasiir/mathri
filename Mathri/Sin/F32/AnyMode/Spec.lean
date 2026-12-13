@@ -39,7 +39,7 @@ theorem anyKer_rel {s δ D : ℝ} (hs : D ≤ |s|) (hD : 1 / 2 ^ 31 ≤ D)
   linarith
 
 /-- `|sin x| ≥ |x|/2` below `1/128`. -/
-theorem abs_sin_ge_small {x : ℝ} (hx : |x| < 1 / 128) : |x| / 2 ≤ |Real.sin x| := by
+private theorem abs_sin_ge_small {x : ℝ} (hx : |x| < 1 / 128) : |x| / 2 ≤ |Real.sin x| := by
   have hp := Real.pi_gt_three
   have h := abs_sin_ge_of_dist (x := x) (δ := |x|) le_rfl (fun k hk => by
     have hk1 : (1 : ℝ) ≤ |(k : ℝ)| := by rw [← Int.cast_abs]; exact_mod_cast Int.one_le_abs hk
@@ -55,7 +55,7 @@ theorem abs_sin_ge_small {x : ℝ} (hx : |x| < 1 / 128) : |x| / 2 ≤ |Real.sin 
   linarith
 
 /-- The fast path in the mode `m`. -/
-theorem anyFast_faithful (m : Mode) {P : CRTab} {W : CRWords} {hard : List (ℕ × ℕ)}
+private theorem anyFast_faithful (m : Mode) {P : CRTab} {W : CRWords} {hard : List (ℕ × ℕ)}
     (hP : P.ok = true) (hW : W.ok P hard = true)
     (hencl : ∀ j < 65, ((P.sLo.getD j 0 : ℚ) : ℝ) ≤ Real.sin (j * Real.pi / 128) ∧
       Real.sin (j * Real.pi / 128) ≤ ((P.sHi.getD j 0 : ℚ) : ℝ))
@@ -94,7 +94,7 @@ theorem anyFast_faithful (m : Mode) {P : CRTab} {W : CRWords} {hard : List (ℕ 
     linarith
 
 /-- The Payne–Hanek path in the mode `m`. -/
-theorem anySlow_faithful (m : Mode) {P : CRTab} {W : CRWords} {hard : List (ℕ × ℕ)}
+private theorem anySlow_faithful (m : Mode) {P : CRTab} {W : CRWords} {hard : List (ℕ × ℕ)}
     (hP : P.ok = true) (hW : W.ok P hard = true)
     (hencl : ∀ j < 65, ((P.sLo.getD j 0 : ℚ) : ℝ) ≤ Real.sin (j * Real.pi / 128) ∧
       Real.sin (j * Real.pi / 128) ≤ ((P.sHi.getD j 0 : ℚ) : ℝ))

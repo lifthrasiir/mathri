@@ -111,11 +111,11 @@ def exp (Γ : List Ty) (m : ℕ) : WE → Exp Γ .u64
   | .sel c a b => .ite (.ult (.word 0) (c.exp Γ m)) (a.exp Γ m) (b.exp Γ m)
   | .tab ws i => .table ws (.trunc (i.exp Γ m))
 
-theorem exp_sel {Γ : List Ty} {m : ℕ} (c x y : WE) (hc : ∀ a b, c ≠ .ltu a b) :
+private theorem exp_sel {Γ : List Ty} {m : ℕ} (c x y : WE) (hc : ∀ a b, c ≠ .ltu a b) :
     (WE.sel c x y).exp Γ m = .ite (.ult (.word 0) (c.exp Γ m)) (x.exp Γ m) (y.exp Γ m) := by
   cases c <;> first | rfl | exact absurd rfl (hc _ _)
 
-theorem sel_eval (pool : Nat → FloatLib.Floats.Binary32) {ρ₀ : Env Γ₀} {m : ℕ} {Γ : List Ty}
+private theorem sel_eval (pool : Nat → FloatLib.Floats.Binary32) {ρ₀ : Env Γ₀} {m : ℕ} {Γ : List Ty}
     {ρ : Env Γ} {vs : List (BitVec 64)} (c x y : WE) (hc' : (c.exp Γ m).evalP pool ρ = c.sem ρ₀ vs)
     (hx : (x.exp Γ m).evalP pool ρ = x.sem ρ₀ vs) (hy : (y.exp Γ m).evalP pool ρ = y.sem ρ₀ vs)
     (hc : ∀ a b, c ≠ .ltu a b) : ((WE.sel c x y).exp Γ m).evalP pool ρ = (WE.sel c x y).sem ρ₀ vs := by

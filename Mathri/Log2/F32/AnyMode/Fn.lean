@@ -63,7 +63,7 @@ def l2ShellWIR (ker : Exp [.u32, .f32] .f64) : Exp [.f32] .f32 :=
         (.ofBits (.word 0x7f800000#32))
         (.flag .invalid (v# 1) (.ofBits (.word 0x7fc00000#32))))))
 
-theorem l2KerIRG_evalM (m : Mode) (W : L2Words) {tl : Exp L2Ctx .f64 → Exp L2Ctx .f64}
+private theorem l2KerIRG_evalM (m : Mode) (W : L2Words) {tl : Exp L2Ctx .f64 → Exp L2Ctx .f64}
     {tlF : Binary64 → Binary64 → Binary64}
     (ht : ∀ (e : Exp L2Ctx .f64) (ρ : Env L2Ctx),
       (tl e).evalM m (fun w => ExecFloat.Binary.ofNatBits w) ρ =

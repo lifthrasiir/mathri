@@ -19,7 +19,7 @@ open Mathri.Atan2 Mathri.Atan.F32.Data
 open Mathri.F64 (d64 f64w wOne64 bits64)
 
 /-- The clamp (`r = π/2` or `π`) passes the gate. -/
-theorem clamp_gate : ∀ xpos inv : Bool, (xpos = true → inv = true) →
+private theorem clamp_gate : ∀ xpos inv : Bool, (xpos = true → inv = true) →
     a2fGate (a2fR W xpos inv (f64w 0)) = true := by
   intro xpos inv h
   cases xpos <;> cases inv

@@ -27,7 +27,7 @@ set_option maxRecDepth 20000
 set_option exponentiation.threshold 2000
 
 /-- The word of the output: `atan`'s word with `k` added to its exponent field. -/
-theorem shAccB_word (V k : ℕ) (hV : V < 2 ^ 64) :
+private theorem shAccB_word (V k : ℕ) (hV : V < 2 ^ 64) :
     (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (ExecFloat.Binary.ofNatBits V : Binary64)) +
         BitVec.ofInt 64 ((k : ℤ) * 2 ^ 52)).toNat = (V + k * 2 ^ 52) % 2 ^ 64 := by
   rw [toNatBits_ofNatBits_lt V hV, show ((k : ℤ) * 2 ^ 52) = ((k * 2 ^ 52 : ℕ) : ℤ) by push_cast; ring,

@@ -28,7 +28,7 @@ set_option maxRecDepth 20000
 set_option exponentiation.threshold 2000
 
 /-- `2^(-2^-45) ≤ 1 - 2^-47`. -/
-theorem two_rpow_m45 : (2 : ℝ) ^ (-(1 / 2 ^ 45 : ℝ)) ≤ 1 - 1 / 2 ^ 47 := by
+private theorem two_rpow_m45 : (2 : ℝ) ^ (-(1 / 2 ^ 45 : ℝ)) ≤ 1 - 1 / 2 ^ 47 := by
   have hl : (1 : ℝ) / 2 ≤ Real.log 2 := by
     have := ln2_fixed.1
     push_cast at this
@@ -54,7 +54,7 @@ theorem two_rpow_eps {ε : ℝ} (h0 : 0 ≤ ε) (h1 : ε ≤ 1 / 2 ^ 127) : (2 :
   linarith only [this, ha, h1]
 
 /-- A binary64 in `[512, 1024)` is at most `1024 - 2^-43`. -/
-theorem le_1024 {x : Binary64} (hx : Fin64 x) (h1 : 512 ≤ val x) (h2 : val x < 1024) :
+private theorem le_1024 {x : Binary64} (hx : Fin64 x) (h1 : 512 ≤ val x) (h2 : val x < 1024) :
     val x ≤ 1024 - 1 / 2 ^ 43 := by
   obtain ⟨n, hn⟩ := exists_int_of_le (onGrid_val hx) 9 (by
     rw [abs_of_pos (by linarith only [h1])]; norm_num; linarith only [h1])
@@ -74,7 +74,7 @@ theorem le_1024 {x : Binary64} (hx : Fin64 x) (h1 : 512 ≤ val x) (h2 : val x <
 
 /-- **No overflow**: at `ie = 1023`, `2^128 + R ≤ 2^128·2^f` with `f ≤ 1 - 2^-45` leaves
 `R + 2^75 < 2^128`. -/
-theorem a64_no_overflow {f : ℝ} {R : ℕ} (hf : f ≤ 1 - 1 / 2 ^ 45)
+private theorem a64_no_overflow {f : ℝ} {R : ℕ} (hf : f ≤ 1 - 1 / 2 ^ 45)
     (hK2 : 2 ^ 128 + (R : ℝ) ≤ 2 ^ 128 * 2 ^ f) :
     R + 2 ^ 75 < 2 ^ 128 := by
   have hPle : (2 : ℝ) ^ f ≤ 2 * (1 - 1 / 2 ^ 47) := by

@@ -19,7 +19,7 @@ open Mathri.IR (Mode)
 set_option exponentiation.threshold 2000
 
 /-- The last two operations in any mode, and the table's error, against `G·(1 + Q)`. -/
-theorem e2TotalM_real {A G Q q tq y ε : ℝ} (hA : 0 < A) (hη : η ≤ A / 2 ^ 200)
+private theorem e2TotalM_real {A G Q q tq y ε : ℝ} (hA : 0 < A) (hη : η ≤ A / 2 ^ 200)
     (hAG : |A - G| ≤ A / 2 ^ 53) (hQ : |Q| ≤ 1 / 45) (hq : |q - Q| ≤ ε) (hε : ε ≤ 1 / 2 ^ 47)
     (etq : |tq - A * q| ≤ 2 * u * |A * q| + 2 * η) (ey : |y - (A + tq)| ≤ 2 * u * |A + tq| + 2 * η) :
     |y - G * (1 + Q)| ≤ 1 / 2 ^ 46 * (G * (1 + Q)) := by

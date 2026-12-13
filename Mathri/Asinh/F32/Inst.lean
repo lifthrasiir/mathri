@@ -48,7 +48,7 @@ theorem asinhf_p0_any (m : Mathri.IR.Mode) : AsinhSpec32 (asinhf_p0.fn.runM m) 0
 /-- The hash of the exceptions of `asinhf_cr` (`tools/exhash.py --list asinhfHard`). -/
 def asinhfH : Mathri.IR.ExHash := ⟨0x767d8aa5#32, 8⟩
 
-theorem asinhfH_ok : asinhfH.use (exOf Mathri.TMD.asinhfHard) = true := by decide +kernel
+private theorem asinhfH_ok : asinhfH.use (exOf Mathri.TMD.asinhfHard) = true := by decide +kernel
 
 def asinhf_cr : CertifiedAsinhfCR where
   fn := asinhfFn W (exOf Mathri.TMD.asinhfHard) "mathri_asinhf_cr" asinhfH
@@ -72,7 +72,7 @@ theorem acoshf_p0_any (m : Mathri.IR.Mode) : AcoshSpec32 (acoshf_p0.fn.runM m) 0
 /-- The hash of the exceptions of `acoshf_cr` (`tools/exhash.py --list acoshfHard`). -/
 def acoshfH : Mathri.IR.ExHash := ⟨0x9120d259#32, 7⟩
 
-theorem acoshfH_ok : acoshfH.use (exOf Mathri.TMD.acoshfHard) = true := by decide +kernel
+private theorem acoshfH_ok : acoshfH.use (exOf Mathri.TMD.acoshfHard) = true := by decide +kernel
 
 def acoshf_cr : CertifiedAcoshfCR where
   fn := acoshfFn W (exOf Mathri.TMD.acoshfHard) "mathri_acoshf_cr" acoshfH

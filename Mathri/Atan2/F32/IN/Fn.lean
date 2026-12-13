@@ -134,12 +134,12 @@ def atan2fIRI (gen : ∀ {Γ' : List Ty}, Exp (.u32 :: .u32 :: .u32 :: Γ') (.tu
 
 local notation "pool₀" => (fun w => ExecFloat.Binary.ofNatBits w : Nat → Binary32)
 
-theorem a2fTinyInIR_eval {Γ : List Ty} (xp : Bool) (q0 : Binary64) (ρ : Env Γ) :
+private theorem a2fTinyInIR_eval {Γ : List Ty} (xp : Bool) (q0 : Binary64) (ρ : Env Γ) :
     (a2fTinyInIR (Γ := Γ)).evalP pool₀ (.cons xp (.cons q0 ρ)) = a2fTinyIn q0 :=
   rfl
 
 /-- The call of the accurate path from `[r, a, b, xpos, inv, …]`, for any body. -/
-theorem callIn_eval (name : String) (B : Exp [.u64, .u64, .u64, .u64] .u32)
+private theorem callIn_eval (name : String) (B : Exp [.u64, .u64, .u64, .u64] .u32)
     {Γ : List Ty} (r a b : Binary64) (xp iv : Bool) (ρ : Env Γ) :
     (Exp.call (Γ := TailCtx Γ) (ps := [.u64, .u64, .u64, .u64]) name .cold B
       (.tcons (.ite (v# 4) (.word 1#64) (.word 0#64)) (.tcons (.ite (v# 3) (.word 0#64) (.word 1#64))
@@ -149,7 +149,7 @@ theorem callIn_eval (name : String) (B : Exp [.u64, .u64, .u64, .u64] .u32)
   unfold accEnv
   cases xp <;> cases iv <;> rfl
 
-theorem tailInIR_eval {Γ : List Ty} (acc : Exp (TailCtx Γ) .u32) (r a b : Binary64) (xp iv : Bool)
+private theorem tailInIR_eval {Γ : List Ty} (acc : Exp (TailCtx Γ) .u32) (r a b : Binary64) (xp iv : Bool)
     (ρ : Env Γ) :
     (tailInIR acc).evalP pool₀ (.cons r (.cons a (.cons b (.cons xp (.cons iv ρ))))) =
       if a2fGate r then F32.tailF r
@@ -160,7 +160,7 @@ theorem tailInIR_eval {Γ : List Ty} (acc : Exp (TailCtx Γ) .u32) (r a b : Bina
   simp only [Exp.evalP, Env.get, F32.tailIR_eval]
   rfl
 
-theorem a2fTailInIR_eval (D : ArcAccData) {Γ : List Ty} (r a b : Binary64) (xp iv : Bool)
+private theorem a2fTailInIR_eval (D : ArcAccData) {Γ : List Ty} (r a b : Binary64) (xp iv : Bool)
     (ρ : Env Γ) :
     (a2fTailInIR D).evalP pool₀ (.cons r (.cons a (.cons b (.cons xp (.cons iv ρ))))) =
       a2fTailIn pool₀ D r a b xp iv := by
@@ -168,7 +168,7 @@ theorem a2fTailInIR_eval (D : ArcAccData) {Γ : List Ty} (r a b : Binary64) (xp 
   rw [tailInIR_eval, a2fAccCallT, a2fAccCallG, callIn_eval]
   rfl
 
-theorem a2fMagIRI_eval {Γ : List Ty}
+private theorem a2fMagIRI_eval {Γ : List Ty}
     {gen : ∀ {Γ' : List Ty}, Exp (.u32 :: .u32 :: .u32 :: Γ') (.tup [.f32, .f32])}
     {genF : BitVec 32 → BitVec 32 → BitVec 32 → Ends32}
     (hgen : ∀ {Γ' : List Ty} (ux ax ay : BitVec 32) (ρ : Env Γ'),
@@ -178,7 +178,7 @@ theorem a2fMagIRI_eval {Γ : List Ty}
   simp only [a2fMagIRI, Exp.evalP, Env.get, hgen, decide_eq_true_eq]
   rfl
 
-theorem atan2fIRI_eval {gen : ∀ {Γ' : List Ty}, Exp (.u32 :: .u32 :: .u32 :: Γ') (.tup [.f32, .f32])}
+private theorem atan2fIRI_eval {gen : ∀ {Γ' : List Ty}, Exp (.u32 :: .u32 :: .u32 :: Γ') (.tup [.f32, .f32])}
     {genF : BitVec 32 → BitVec 32 → BitVec 32 → Ends32}
     (hgen : ∀ {Γ' : List Ty} (ux ax ay : BitVec 32) (ρ : Env Γ'),
       gen.evalP pool₀ (.cons ux (.cons ax (.cons ay ρ))) = genF ux ax ay)

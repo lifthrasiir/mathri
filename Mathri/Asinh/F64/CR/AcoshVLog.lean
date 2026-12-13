@@ -15,7 +15,7 @@ set_option exponentiation.threshold 2000
 set_option maxRecDepth 20000
 
 /-- `a + √(a² - 1) ≥ 1` for `a ≥ 1`, and `≥ 2` for `a ≥ 2`. -/
-theorem acCRU_ge {a : ℝ} (ha : 1 ≤ a) :
+private theorem acCRU_ge {a : ℝ} (ha : 1 ≤ a) :
     1 ≤ a + √(a ^ 2 - 1) ∧ (2 ≤ a → 2 ≤ a + √(a ^ 2 - 1)) := by
   have h0 := Real.sqrt_nonneg (a ^ 2 - 1)
   exact ⟨by linarith only [h0, ha], fun h => by linarith only [h0, h]⟩

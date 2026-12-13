@@ -33,7 +33,7 @@ open _root_.Real Mathri.F32 Mathri.TMD FloatLib.Floats FloatLib.Floats.Formats.B
 /-! ## The hard cases -/
 
 /-- The hard cases, each checked directly. -/
-theorem hard_word {fn : PiFn} (hfn : fn = .sin ∨ fn = .cos) {hard : List (ℕ × ℕ)}
+private theorem hard_word {fn : PiFn} (hfn : fn = .sin ∨ fn = .cos) {hard : List (ℕ × ℕ)}
     {cells : List PCell} (hok : cells.all (hardPCellOK fn hard) = true)
     (hcov : hard.all (fun p => cells.any (·.w == p.1)) = true) (x : Binary32) {y : ℕ}
     (hl : hard.lookup (ExecFloat.Binary.toNatBits x) = some y) :
@@ -49,7 +49,7 @@ theorem hard_word {fn : PiFn} (hfn : fn = .sin ∨ fn = .cos) {hard : List (ℕ 
 /-! ## The words of reduced hard arguments -/
 
 /-- The word of a binary32 `A·2^-k`, `2^23 ≤ A < 2^24`, normal. -/
-theorem word_of_frac (x : Binary32) (hx : Fin32 x) {A k : ℕ} (hv : val x = A / 2 ^ k)
+private theorem word_of_frac (x : Binary32) (hx : Fin32 x) {A k : ℕ} (hv : val x = A / 2 ^ k)
     (h1 : 2 ^ 23 ≤ A) (h2 : A < 2 ^ 24) (hk : k ≤ 149) :
     ExecFloat.Binary.toNatBits x = (150 - k) * 2 ^ 23 + (A - 2 ^ 23) := by
   have := Mathri.Log.F32.CR.word_of_val x hx (N := A) (E := 174 - k) (dd := 0)
@@ -80,7 +80,7 @@ def modeOK (hard L : List (ℕ × ℕ)) (k C : ℕ) (plus : Bool) : Bool :=
   L.all fun p => modeY k C plus p % 2 ^ p.2 != 0 ||
     (hard.lookup ((150 - k) * 2 ^ 23 + (modeY k C plus p / 2 ^ p.2 - 2 ^ 23))).isSome
 
-theorem mode_hit {hard L : List (ℕ × ℕ)} {k C : ℕ} {plus : Bool} (h : modeOK hard L k C plus = true)
+private theorem mode_hit {hard L : List (ℕ × ℕ)} {k C : ℕ} {plus : Bool} (h : modeOK hard L k C plus = true)
     (x : Binary32) (hx : Fin32 x) {M : ℕ} (hv : val x = M / 2 ^ k) (h1 : 2 ^ 23 ≤ M)
     (h2 : M < 2 ^ 24) (hk : k ≤ 149) {p : ℕ × ℕ} (hp : p ∈ L)
     (he : (M : ℝ) / 2 ^ k = C / 2 ^ k + (if plus then 1 else -1) * (p.1 / 2 ^ p.2)) :
@@ -113,7 +113,7 @@ theorem mode_hit {hard L : List (ℕ × ℕ)} {k C : ℕ} {plus : Bool} (h : mod
 /-- No multiple of `2^-23` is one of `L`. -/
 def noHit23 (L : List (ℕ × ℕ)) : Bool := L.all fun p => p.1 * 2 ^ 23 % 2 ^ p.2 != 0
 
-theorem ne_of_noHit23 {L : List (ℕ × ℕ)} (h : noHit23 L = true) {p : ℕ × ℕ} (hp : p ∈ L) (m : ℕ) :
+private theorem ne_of_noHit23 {L : List (ℕ × ℕ)} (h : noHit23 L = true) {p : ℕ × ℕ} (hp : p ∈ L) (m : ℕ) :
     (m : ℝ) / 2 ^ 23 ≠ p.1 / 2 ^ p.2 := by
   intro he
   have := List.all_eq_true.1 h p hp
@@ -122,14 +122,14 @@ theorem ne_of_noHit23 {L : List (ℕ × ℕ)} (h : noHit23 L = true) {p : ℕ ×
   have he' : m * 2 ^ p.2 = p.1 * 2 ^ 23 := by exact_mod_cast he
   exact this (by rw [← he']; exact Nat.mul_mod_left _ _)
 
-theorem sin_dir : dirOK sinpifHard PiCells.sinHardR = true := by decide +kernel
-theorem sin_mode : modeOK sinpifHard PiCells.sinHardR 24 (2 ^ 24) false = true := by decide +kernel
-theorem cos_dir : dirOK cospifHard PiCells.cosHardA = true := by decide +kernel
-theorem cos_mode1 : modeOK cospifHard PiCells.sinHardR 25 (2 ^ 24) false = true := by
+private theorem sin_dir : dirOK sinpifHard PiCells.sinHardR = true := by decide +kernel
+private theorem sin_mode : modeOK sinpifHard PiCells.sinHardR 24 (2 ^ 24) false = true := by decide +kernel
+private theorem cos_dir : dirOK cospifHard PiCells.cosHardA = true := by decide +kernel
+private theorem cos_mode1 : modeOK cospifHard PiCells.sinHardR 25 (2 ^ 24) false = true := by
   decide +kernel
-theorem cos_mode2 : modeOK cospifHard PiCells.sinHardR 24 (2 ^ 23) true = true := by
+private theorem cos_mode2 : modeOK cospifHard PiCells.sinHardR 24 (2 ^ 23) true = true := by
   decide +kernel
-theorem sin_hit23 : noHit23 PiCells.sinHardR = true := by decide +kernel
+private theorem sin_hit23 : noHit23 PiCells.sinHardR = true := by decide +kernel
 
 /-! ## Multiples of `2^-23` -/
 
@@ -140,7 +140,7 @@ theorem onGrid_frac {n k : ℕ} (hn : n < 2 ^ 24) (hk : k ≤ 149) : OnGrid ((n 
     rw [abs_of_nonneg (by positivity)]; exact this
 
 /-- `sin(π·m·2^-23)`, `0 < m ≤ 2^22`. -/
-theorem goodR {m : ℕ} (h0 : 0 < m) (h1 : m ≤ 2 ^ 22) : GoodV (sin (π * (m / 2 ^ 23))) := by
+private theorem goodR {m : ℕ} (h0 : 0 < m) (h1 : m ≤ 2 ^ 22) : GoodV (sin (π * (m / 2 ^ 23))) := by
   have hm : (m : ℝ) ≤ 2 ^ 22 := by exact_mod_cast h1
   have hm0 : (0 : ℝ) < m := by exact_mod_cast h0
   exact goodSin (onGrid_frac (by omega) (by norm_num)) (by positivity)
@@ -148,7 +148,7 @@ theorem goodR {m : ℕ} (h0 : 0 < m) (h1 : m ≤ 2 ^ 22) : GoodV (sin (π * (m /
     (fun p hp => ne_of_noHit23 sin_hit23 hp m)
 
 /-- **`sin(π·m·2^-23)`**, `m·2^-23` not an integer. -/
-theorem sin_mult {m : ℕ} (hm : m % 2 ^ 23 ≠ 0) : GoodV (sin (π * (m / 2 ^ 23))) := by
+private theorem sin_mult {m : ℕ} (hm : m % 2 ^ 23 ≠ 0) : GoodV (sin (π * (m / 2 ^ 23))) := by
   have e : π * ((m : ℝ) / 2 ^ 23) =
       π * ((m % 2 ^ 24 : ℕ) / 2 ^ 23) + (m / 2 ^ 24 : ℕ) * (2 * π) := by
     have : (m : ℝ) = (m % 2 ^ 24 : ℕ) + 2 ^ 24 * (m / 2 ^ 24 : ℕ) := by
@@ -199,7 +199,7 @@ theorem int_mult {a : ℝ} (hg : OnGrid a) (h1 : 1 ≤ a) : ∃ m : ℕ, a = m /
 
 set_option maxRecDepth 4000 in
 /-- **`sinpi`**, every input outside the hard cases. -/
-theorem sinpi_good (x : Binary32) (hx : Fin32 x) (h0 : 0 < val x)
+private theorem sinpi_good (x : Binary32) (hx : Fin32 x) (h0 : 0 < val x)
     (hs : ¬ pifSpecial .sin (val x))
     (hl : sinpifHard.lookup (ExecFloat.Binary.toNatBits x) = none) : GoodV (sin (π * val x)) := by
   have hg := onGrid_val hx
@@ -229,7 +229,7 @@ theorem sinpi_good (x : Binary32) (hx : Fin32 x) (h0 : 0 < val x)
 
 set_option maxRecDepth 4000 in
 /-- **`cospi`**, every input outside the hard cases. -/
-theorem cospi_good (x : Binary32) (hx : Fin32 x) (h0 : 0 < val x)
+private theorem cospi_good (x : Binary32) (hx : Fin32 x) (h0 : 0 < val x)
     (hs : ¬ pifSpecial .cos (val x))
     (hl : cospifHard.lookup (ExecFloat.Binary.toNatBits x) = none) : GoodV (cos (π * val x)) := by
   have hg := onGrid_val hx

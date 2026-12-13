@@ -35,7 +35,7 @@ open Mathri.LaneGeo FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 set_option maxRecDepth 20000
 
 /-- **A hard case**: a passing `tfHard` rounds `tan` at lane `J` to the word `y`. -/
-theorem tfHard_sound {E : ℕ} {cs : List SQ} (hcs : SEncList tfP1 cs (2 ^ ((E : ℤ) - 150)))
+private theorem tfHard_sound {E : ℕ} {cs : List SQ} (hcs : SEncList tfP1 cs (2 ^ ((E : ℤ) - 150)))
     (hl : cs.length = 25) {J y : ℕ} (hJ : J < 2 ^ 23) (h : tfHard cs J y = true) :
     Model.roundAt fmt (Real.tan (xOf E J)) = val (ExecFloat.Binary.ofNatBits y : Binary32) := by
   have hq : SEnc tfP1 (tfAt cs (2 ^ 23 + J)) (xOf E J) := by

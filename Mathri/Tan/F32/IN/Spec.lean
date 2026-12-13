@@ -24,7 +24,7 @@ open Mathri.F32 (word32_toNat)
 set_option maxRecDepth 8000
 
 /-- The ends of `tinyAboveF` enclose `tan x` below `2^-12`. -/
-theorem tanTiny_encl {x : Binary32} (hx : F32.Fin32 x) (ht : |F32.val x| < 1 / 4096) :
+private theorem tanTiny_encl {x : Binary32} (hx : F32.Fin32 x) (ht : |F32.val x| < 1 / 4096) :
     F32.Encl (tinyAboveF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).1
       (tinyAboveF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).2.1 (Real.tan (F32.val x)) := by
   have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
@@ -65,7 +65,7 @@ theorem tanTiny_encl {x : Binary32} (hx : F32.Fin32 x) (ht : |F32.val x| < 1 / 4
 
 /-- The ends of `tinyAboveF` enclose `tan x` strictly below `2^-12`: `[x, x]` at the zeros, and
 elsewhere `tan x` rounds to nearest to `x ≠ tan x`; the inner end is `x`. -/
-theorem tanTiny_enclX {x : Binary32} (hx : F32.Fin32 x) (ht : |F32.val x| < 1 / 4096) :
+private theorem tanTiny_enclX {x : Binary32} (hx : F32.Fin32 x) (ht : |F32.val x| < 1 / 4096) :
     F32.EnclX (tinyAboveF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).1
       (tinyAboveF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).2.1 (Real.tan (F32.val x)) := by
   have hE := tanTiny_encl hx ht
@@ -107,7 +107,7 @@ theorem tanTiny_enclX {x : Binary32} (hx : F32.Fin32 x) (ht : |F32.val x| < 1 / 
 
 set_option maxHeartbeats 1000000 in
 /-- The facts on the quotient that `absInShell_enclX` needs, for `tan`. -/
-theorem tfQV_main {P : CRTab} {W : CRWords} (hI : CRInst P W) (x : Binary32) (hx : F32.Fin32 x)
+private theorem tfQV_main {P : CRTab} {W : CRWords} (hI : CRInst P W) (x : Binary32) (hx : F32.Fin32 x)
     (hlo : 1 / 4096 ≤ |F32.val x|)
     (hp : ∀ y : Binary32, F32.Fin32 y → |F32.val y - Real.tan (F32.val x)| ≤
       Mathri.TMD.tanfInB (F32.val x) → F32.val y = Real.tan (F32.val x)) :
@@ -141,7 +141,7 @@ theorem tfQV_main {P : CRTab} {W : CRWords} (hI : CRInst P W) (x : Binary32) (hx
       (cos_ne_zero_of_grid (F32.onGrid_val hx))
   exact inMainV fq eq hr2 ht0 hp
 
-theorem tanInFn_run (W : CRWords) (ex : List (BitVec 32 × BitVec 32)) (name : String) (H : ExHash)
+private theorem tanInFn_run (W : CRWords) (ex : List (BitVec 32 × BitVec 32)) (name : String) (H : ExHash)
     (x : Binary32) : (tanInFn W ex name H).run x =
       ((absInShell true tinyAboveF (fun x => tfMainQ W x (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)))
         ex x).1,

@@ -24,7 +24,7 @@ open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 set_option maxHeartbeats 2000000 in
 /-- The rounding error of the `p = 2` kernel, on real numbers: each hypothesis `ea*` is one
 operation. -/
-theorem d2K_real {S C SH SL CH CL h l pc ps a1 a2 a3 a4 a5 εt εc εs : ℝ}
+private theorem d2K_real {S C SH SL CH CL h l pc ps a1 a2 a3 a4 a5 εt εc εs : ℝ}
     (hS : |S| ≤ 1) (hC : |C| ≤ 1) (hCH : |CH| ≤ 1)
     (hSL : |SL| ≤ 1 / 2 ^ 52 * |SH|) (hCL : |CL| ≤ 1 / 2 ^ 52)
     (hεt1 : εt ≤ 1 / 2 ^ 60) (hεc0 : 0 ≤ εc) (hεc1 : εc ≤ 1 / 2 ^ 52) (hεs0 : 0 ≤ εs)
@@ -115,7 +115,7 @@ def d2KS (S1 S2 S3 C2 C3 MH sh sl ch cl rh rl : Binary64) : Binary64 :=
 set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 20000 in
 /-- The `p = 2` kernel program against `sin(a + rh + rl) = S·cos(rh + rl) + C·sin(rh + rl)`. -/
-theorem d2K_round {S1 S2 S3 C2 C3 MH sh sl ch cl rh rl : Binary64} {S C εt εc εs : ℝ}
+private theorem d2K_round {S1 S2 S3 C2 C3 MH sh sl ch cl rh rl : Binary64} {S C εt εc εs : ℝ}
     (fS1 : Fin64 S1) (fS2 : Fin64 S2) (fS3 : Fin64 S3) (fC2 : Fin64 C2) (fC3 : Fin64 C3)
     (fMH : Fin64 MH) (fsh : Fin64 sh) (fsl : Fin64 sl) (fch : Fin64 ch) (fcl : Fin64 cl)
     (frh : Fin64 rh) (frl : Fin64 rl)
@@ -183,7 +183,7 @@ def d2Ker (ws : List (BitVec 64)) (i : BitVec 32) (rh rl : Binary64) : Binary64 
     (ExecFloat.Binary.ofNatBits (ws.getD (((i <<< 2) + 3#32).toNat % ws.length) 0).toNat) rh rl
 
 /-- A value within `E·|s|` of `s`, with `E ≤ 1.2·2^-52`, rounds to within 4 ulps of `s`. -/
-theorem d2_final {z s : ℝ} (hz : |z - s| ≤ 6 / 5 * (1 / 2 ^ 52) * |s|) (hs : 1 / 2 ^ 61 ≤ |s|) :
+private theorem d2_final {z s : ℝ} (hz : |z - s| ≤ 6 / 5 * (1 / 2 ^ 52) * |s|) (hs : 1 / 2 ^ 61 ≤ |s|) :
     |Model.roundAt fmt z - s| ≤ 2 ^ (2 : ℤ) * ulp s := by
   have hr := roundAt_err z
   rw [u_eq] at hr

@@ -32,7 +32,7 @@ def Good (sg : Bool) (v : ℝ) : Prop :=
 theorem exp_neg_ge (B : ℝ) : 1 - B ≤ Real.exp (-B) := by
   have := Real.add_one_le_exp (-B); linarith only [this]
 
-theorem sinh_add_le {μ B : ℝ} (h0 : 0 ≤ B) (h1 : B ≤ 1) :
+private theorem sinh_add_le {μ B : ℝ} (h0 : 0 ≤ B) (h1 : B ≤ 1) :
     Real.sinh (μ + B) ≤ (Real.exp μ * (1 + B + B ^ 2) - Real.exp (-μ) * (1 - B)) / 2 := by
   rw [Real.sinh_eq, Real.exp_add, show -(μ + B) = -μ + -B by ring, Real.exp_add]
   have a := exp_le_sq B h0 h1
@@ -43,7 +43,7 @@ theorem sinh_add_le {μ B : ℝ} (h0 : 0 ≤ B) (h1 : B ≤ 1) :
   have : Real.exp (-μ) * (1 - B) ≤ Real.exp (-μ) * Real.exp (-B) := by gcongr
   linarith
 
-theorem sinh_sub_ge {μ B : ℝ} (h0 : 0 ≤ B) (h1 : B ≤ 1) :
+private theorem sinh_sub_ge {μ B : ℝ} (h0 : 0 ≤ B) (h1 : B ≤ 1) :
     (Real.exp μ * (1 - B) - Real.exp (-μ) * (1 + B + B ^ 2)) / 2 ≤ Real.sinh (μ - B) := by
   rw [Real.sinh_eq, show μ - B = μ + -B by ring, Real.exp_add, show -(μ + -B) = -μ + B by ring, Real.exp_add]
   have a := exp_le_sq B h0 h1
@@ -54,7 +54,7 @@ theorem sinh_sub_ge {μ B : ℝ} (h0 : 0 ≤ B) (h1 : B ≤ 1) :
   have : Real.exp (-μ) * Real.exp B ≤ Real.exp (-μ) * (1 + B + B ^ 2) := by gcongr
   linarith
 
-theorem cosh_add_le {μ B : ℝ} (h0 : 0 ≤ B) (h1 : B ≤ 1) :
+private theorem cosh_add_le {μ B : ℝ} (h0 : 0 ≤ B) (h1 : B ≤ 1) :
     Real.cosh (μ + B) ≤ (Real.exp μ * (1 + B + B ^ 2) + Real.exp (-μ)) / 2 := by
   rw [Real.cosh_eq, Real.exp_add, show -(μ + B) = -μ + -B by ring, Real.exp_add]
   have a := exp_le_sq B h0 h1
@@ -65,7 +65,7 @@ theorem cosh_add_le {μ B : ℝ} (h0 : 0 ≤ B) (h1 : B ≤ 1) :
   have : Real.exp (-μ) * Real.exp (-B) ≤ Real.exp (-μ) * 1 := by gcongr
   linarith
 
-theorem cosh_sub_ge {μ B : ℝ} (h0 : 0 ≤ B) :
+private theorem cosh_sub_ge {μ B : ℝ} (h0 : 0 ≤ B) :
     (Real.exp μ * (1 - B) + Real.exp (-μ)) / 2 ≤ Real.cosh (μ - B) := by
   rw [Real.cosh_eq, show μ - B = μ + -B by ring, Real.exp_add, show -(μ + -B) = -μ + B by ring, Real.exp_add]
   have b := exp_neg_ge B
@@ -96,7 +96,7 @@ section Cmp
 variable {xn xd bn bd p q s : ℝ} (hs : 0 < s) (hbd : 0 < bd) (hxd : 0 < xd)
 include hs hbd hxd
 
-theorem cmp_sinh_lo
+private theorem cmp_sinh_lo
     (c : p * (bd * bd + bn * bd + bn * bn) * xd < 2 * s * xn * (bd * bd) + q * (bd * bd - bn * bd) * xd) :
     (p / s * (1 + bn / bd + (bn / bd) ^ 2) - q / s * (1 - bn / bd)) / 2 < xn / xd := by
   have e : (p / s * (1 + bn / bd + (bn / bd) ^ 2) - q / s * (1 - bn / bd)) / 2 =
@@ -104,7 +104,7 @@ theorem cmp_sinh_lo
     field_simp
   rw [e, div_lt_div_iff₀ (by positivity) hxd]; linarith only [c]
 
-theorem cmp_sinh_hi
+private theorem cmp_sinh_hi
     (c : 2 * s * xn * (bd * bd) + q * (bd * bd + bn * bd + bn * bn) * xd < p * (bd * bd - bn * bd) * xd) :
     xn / xd < (p / s * (1 - bn / bd) - q / s * (1 + bn / bd + (bn / bd) ^ 2)) / 2 := by
   have e : (p / s * (1 - bn / bd) - q / s * (1 + bn / bd + (bn / bd) ^ 2)) / 2 =
@@ -112,7 +112,7 @@ theorem cmp_sinh_hi
     field_simp
   rw [e, div_lt_div_iff₀ hxd (by positivity)]; linarith only [c]
 
-theorem cmp_cosh_lo
+private theorem cmp_cosh_lo
     (c : (p * (bd * bd + bn * bd + bn * bn) + q * (bd * bd)) * xd < 2 * s * xn * (bd * bd)) :
     (p / s * (1 + bn / bd + (bn / bd) ^ 2) + q / s) / 2 < xn / xd := by
   have e : (p / s * (1 + bn / bd + (bn / bd) ^ 2) + q / s) / 2 =
@@ -120,7 +120,7 @@ theorem cmp_cosh_lo
     field_simp
   rw [e, div_lt_div_iff₀ (by positivity) hxd]; linarith only [c]
 
-theorem cmp_cosh_hi
+private theorem cmp_cosh_hi
     (c : 2 * s * xn * (bd * bd) < (p * (bd * bd - bn * bd) + q * (bd * bd)) * xd) :
     xn / xd < (p / s * (1 - bn / bd) + q / s) / 2 := by
   have e : (p / s * (1 - bn / bd) + q / s) / 2 =
@@ -157,7 +157,7 @@ theorem arcosh_lt {a x : ℝ} (hx : 1 ≤ x) (h : x < Real.cosh a) : Real.arcosh
 
 set_option maxHeartbeats 400000 in
 /-- **A passing cell check**: `F(x) ± t` lie strictly between the cell's midpoints. -/
-theorem cellOK_sound {sg : Bool} {c : HCell} {xn xd bn bd : ℕ}
+private theorem cellOK_sound {sg : Bool} {c : HCell} {xn xd bn bd : ℕ}
     (h : cellOK sg c xn xd bn bd = true) {t : ℝ} (ht : t ≤ (bn : ℝ) / bd) :
     (cellLo c.Ng c.kk : ℝ) / 2 ^ 48 < finv sg ((xn : ℝ) / xd) - t ∧
       finv sg ((xn : ℝ) / xd) + t < (cellHi c.Ng c.kk : ℝ) / 2 ^ 48 := by
@@ -259,7 +259,7 @@ theorem cellOK_sound {sg : Bool} {c : HCell} {xn xd bn bd : ℕ}
       rw [abs_of_neg hh] at a2; linarith only [a1, a2, hμl, hμh]
 
 /-- The parameters of a passing cell check. -/
-theorem cellOK_facts {sg : Bool} {c : HCell} {xn xd bn bd : ℕ} (h : cellOK sg c xn xd bn bd = true) :
+private theorem cellOK_facts {sg : Bool} {c : HCell} {xn xd bn bd : ℕ} (h : cellOK sg c xn xd bn bd = true) :
     2 ^ 23 ≤ c.Ng ∧ c.Ng < 2 ^ 24 ∧ 1 ≤ c.kk := by
   unfold cellOK at h
   simp only [Bool.and_eq_true, Nat.ble_eq, Nat.blt_eq] at h

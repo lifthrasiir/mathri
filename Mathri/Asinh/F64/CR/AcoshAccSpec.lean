@@ -26,7 +26,7 @@ set_option exponentiation.threshold 2000
 set_option maxRecDepth 20000
 
 /-- `log2 u = 2·acosh a/log 2`. -/
-theorem acCRL_eq (a : ℝ) :
+private theorem acCRL_eq (a : ℝ) :
     Real.logb 2 ((a + √(a ^ 2 - 1)) ^ 2) = 2 * Real.arcosh a / Real.log 2 := by
   rw [Mathri.Real.logb2_eq, Real.log_pow, Real.arcosh]; push_cast; ring
 
@@ -81,7 +81,7 @@ theorem acCRTo_core {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
   exact ⟨hS21, by rw [hTo]; exact hT, hY1⟩
 
 /-- `x > 0` has a clear sign bit. -/
-theorem acCR_sign {x : Binary64} (hx : Fin64 x) (h1 : 1 ≤ val x) :
+private theorem acCR_sign {x : Binary64} (hx : Fin64 x) (h1 : 1 ≤ val x) :
     arcS (ExecFloat.Binary.toNatBits x) = false := by
   obtain ⟨-, -, -, -, -, hsgn⟩ := arc_word hx (by rw [abs_of_nonneg (by linarith only [h1])]; linarith only [h1])
   rcases Bool.eq_false_or_eq_true (arcS (ExecFloat.Binary.toNatBits x)) with h | h

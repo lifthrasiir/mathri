@@ -32,7 +32,7 @@ open Mathri.Atan (atExF exOf HardOK atExF_exOf hard_fin odd_sign ZeroOK zeros_of
 /-! ## Rounding a kernel -/
 
 /-- The rounded kernel, against `F ≥ 0`, within `F/2^26` and below `2^128·(1 - 2^-21)`. -/
-theorem rnd_ker2 {K : Binary64} {F B : ℝ} (hK : Fin64 K) (hF0 : 0 ≤ F) (hb : |val K - F| ≤ B)
+private theorem rnd_ker2 {K : Binary64} {F B : ℝ} (hK : Fin64 K) (hF0 : 0 ≤ F) (hb : |val K - F| ≤ B)
     (hB : B ≤ F / 2 ^ 26) (hhi : val K ≤ 2 ^ 128 * (1 - 1 / 2 ^ 21)) :
     F32.Fin32 (rndF K) ∧ F32.val (rndF K) = Model.roundAt F32.fmt (val K) := by
   apply rnd_spec_ovf hK
@@ -131,7 +131,7 @@ theorem sgnInf_eq (x : Binary32) :
   rw [sign_mask32 _ (bits32_lt x)]
   split_ifs <;> rfl
 
-theorem sgnOne_eq (x : Binary32) :
+private theorem sgnOne_eq (x : Binary32) :
     sgnOne x = if ExecFloat.Binary.toNatBits x < 2 ^ 31 then one32 else none32 := by
   unfold sgnOne wordOf
   rw [sign_mask32 _ (bits32_lt x)]
@@ -201,7 +201,7 @@ theorem not_below {x : Binary32} (hx : F32.Fin32 x) (h : 2 ^ 128 ≤ |Real.sinh 
   rw [← Real.abs_sinh] at this
   linarith only [this, h]
 
-theorem sinhfG_ends (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) :
+private theorem sinhfG_ends (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) :
     (∀ x : Binary32, ExecFloat.Binary.isNaN x = true →
       ExecFloat.Binary.isNaN (sinhfG ker ex x) = true) ∧
     sinhfG ker ex inf32 = inf32 ∧ sinhfG ker ex ninf32 = ninf32 ∧
@@ -233,14 +233,14 @@ theorem ulp_nonneg (v : ℝ) : 0 ≤ F32.ulp v :=
 
 theorem rn_zero : Model.roundAt F32.fmt 0 = 0 := F32.roundAt_of_onGrid F32.onGrid_zero
 
-theorem sinhfG_fin (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) {x : Binary32}
+private theorem sinhfG_fin (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) {x : Binary32}
     (h : (wordOf x &&& 0x7fffffff#32).toNat < (0x42b2d4fd#32).toNat) :
     sinhfG ker ex x = sgnOr (atExF ex (wordOf x &&& 0x7fffffff#32)
       (rndF (ker (wordOf x &&& 0x7fffffff#32)))) (wordOf x) := by
   unfold sinhfG; rw [ite_eq_left_of_eq_true _ _ (eq_true h)]
 
 /-- **`sinhf`, faithful** without exceptions, with no axiom. -/
-theorem sinhfFn_faithful {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il d3 d5 d7 d9 : ℚ}
+private theorem sinhfFn_faithful {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il d3 d5 d7 d9 : ℚ}
     (hI : ShInst S c1 c2 c3 c4 c5 n il d3 d5 d7 d9) (name : String)
     (hz : ZeroOK (sinhfF S []) = true) : SinhSpec32 (sinhfFn S [] name).run 0 := by
   have hrun : (sinhfFn S [] name).run = sinhfF S [] := funext (sinhfFn_run S [] name _)
@@ -278,7 +278,7 @@ theorem sinhfFn_cr {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il d3 d5 d7 d
 
 /-! ## coshf -/
 
-theorem coshfG_ends (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) :
+private theorem coshfG_ends (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) :
     (∀ x : Binary32, F32.Fin32 x → 2 ^ 128 ≤ Real.cosh (F32.val x) → coshfG ker ex x = inf32) ∧
     (∀ x : Binary32, ExecFloat.Binary.isNaN x = true →
       ExecFloat.Binary.isNaN (coshfG ker ex x) = true) ∧
@@ -300,14 +300,14 @@ theorem coshfG_ends (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitV
   · unfold coshfG; simp +decide only [ite_true, ite_false]
   · unfold coshfG; simp +decide only [ite_true, ite_false]
 
-theorem coshfG_fin (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) {x : Binary32}
+private theorem coshfG_fin (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) {x : Binary32}
     (h : (wordOf x &&& 0x7fffffff#32).toNat < (0x42b2d4fd#32).toNat) :
     coshfG ker ex x = atExF ex (wordOf x &&& 0x7fffffff#32)
       (rndF (ker (wordOf x &&& 0x7fffffff#32))) := by
   unfold coshfG; rw [ite_eq_left_of_eq_true _ _ (eq_true h)]
 
 /-- **`coshf`, faithful** without exceptions, with no axiom. -/
-theorem coshfFn_faithful {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il : ℚ}
+private theorem coshfFn_faithful {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il : ℚ}
     (hI : Mathri.Exp.EfInst S.E c1 c2 c3 c4 c5 n il) (name : String) :
     CoshSpec32 (coshfFn S [] name).run 0 := by
   have hrun : (coshfFn S [] name).run = coshfF S [] := funext (coshfFn_run S [] name _)
@@ -348,7 +348,7 @@ theorem one32_val : F32.Fin32 one32 ∧ F32.val one32 = 1 := by
   rw [F32.val_of_word one32 hf (by rw [hw]; norm_num), hw]
   norm_num
 
-theorem none32_eq : none32 = -one32 := by decide
+private theorem none32_eq : none32 = -one32 := by decide
 
 theorem sgnOne_sgnOr (x : Binary32) : sgnOne x = sgnOr one32 (wordOf x) := by
   rw [sgnOne_eq, sgnOr_eq, none32_eq]
@@ -396,7 +396,7 @@ theorem tanh_nonneg' {a : ℝ} (h : 0 ≤ a) : 0 ≤ Real.tanh a := by
   rw [Real.tanh_eq_sinh_div_cosh]
   exact div_nonneg (Real.sinh_nonneg_iff.2 h) (Real.cosh_pos a).le
 
-theorem tanhfG_ends (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) :
+private theorem tanhfG_ends (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) :
     (∀ x : Binary32, ExecFloat.Binary.isNaN x = true →
       ExecFloat.Binary.isNaN (tanhfG ker ex x) = true) ∧
     tanhfG ker ex inf32 = one32 ∧ tanhfG ker ex ninf32 = none32 := by
@@ -409,7 +409,7 @@ theorem tanhfG_ends (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitV
   · unfold tanhfG; simp +decide only [ite_true, ite_false]
 
 /-- On a finite nonzero `x`, either side of `10`: the value, from what the kernel gives. -/
-theorem tanhfG_val {S : ShWords} {ex : List (BitVec 32 × BitVec 32)} {x : Binary32}
+private theorem tanhfG_val {S : ShWords} {ex : List (BitVec 32 × BitVec 32)} {x : Binary32}
     (hx : F32.Fin32 x) (hbig : ¬ (wordOf x &&& 0x7fffffff#32).toNat < (0x41200000#32).toNat) :
     F32.Fin32 (tanhfG (tanhKerF S) ex x) ∧
       F32.val (tanhfG (tanhKerF S) ex x) = Model.roundAt F32.fmt (Real.tanh (F32.val x)) := by
@@ -428,7 +428,7 @@ theorem tanhfG_val {S : ShWords} {ex : List (BitVec 32 × BitVec 32)} {x : Binar
   exact odd_rn Real.tanh_neg hx f1 (by rw [v1, tanh_rn_one h10])
 
 /-- **`tanhf`, faithful** without exceptions, with no axiom. -/
-theorem tanhfFn_faithful {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il d3 d5 d7 d9 : ℚ}
+private theorem tanhfFn_faithful {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il d3 d5 d7 d9 : ℚ}
     (hI : ShInst S c1 c2 c3 c4 c5 n il d3 d5 d7 d9) (name : String)
     (hz : ZeroOK (tanhfF S []) = true) : TanhSpec32 (tanhfFn S [] name).run 0 := by
   have hrun : (tanhfFn S [] name).run = tanhfF S [] := funext (tanhfFn_run S [] name _)

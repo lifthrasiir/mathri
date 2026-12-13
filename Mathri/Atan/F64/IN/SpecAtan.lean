@@ -34,7 +34,7 @@ def Atan64InAccSpec (acc : BitVec 64 → Binary64) : Prop :=
         (Real.arctan (val x))
 
 /-- Below `2^-27`, off zero: the ends from `x` toward zero. -/
-theorem atan_tiny_encl {x : Binary64} (hx : Fin64 x) (h0 : val x ≠ 0) (h : |val x| ≤ 1 / 2 ^ 27) :
+private theorem atan_tiny_encl {x : Binary64} (hx : Fin64 x) (h0 : val x ≠ 0) (h : |val x| ≤ 1 / 2 ^ 27) :
     Encl (endsSF x (bits64 (-x))).1 (endsSF x (bits64 (-x))).2 (Real.arctan (val x)) := by
   have hr := fk_rn_tiny (onGrid_val hx) h0 (fk_atan_small h)
   have hne : Real.arctan (val x) - val x ≠ 0 := by
@@ -50,7 +50,7 @@ theorem atan_tiny_encl {x : Binary64} (hx : Fin64 x) (h0 : val x ≠ 0) (h : |va
   · rw [vn, neg_lt_zero] at hn; exact sub_neg.2 (Real.arctan_lt_self hn)
 
 /-- `|atan t| ≥ 2^-28` for `|t| ≥ 2^-27`. -/
-theorem abs_arctan_ge {t : ℝ} (h : 1 / 2 ^ 27 ≤ |t|) : 1 / 2 ^ 28 ≤ |Real.arctan t| := by
+private theorem abs_arctan_ge {t : ℝ} (h : 1 / 2 ^ 27 ≤ |t|) : 1 / 2 ^ 28 ≤ |Real.arctan t| := by
   rcases le_or_gt 0 t with h0 | h0
   · rw [abs_of_nonneg h0] at h
     exact (arc_atan_lb h).trans (le_abs_self _)
@@ -60,7 +60,7 @@ theorem abs_arctan_ge {t : ℝ} (h : 1 / 2 ^ 27 ≤ |t|) : 1 / 2 ^ 28 ≤ |Real.
     exact this.trans (neg_le_abs _)
 
 /-- **`atan_in` encloses `atan x`**, given its accurate path. -/
-theorem atan64InF_spec {W : A64CRWords} (hI : A64CRInst W) {acc : BitVec 64 → Binary64}
+private theorem atan64InF_spec {W : A64CRWords} (hI : A64CRInst W) {acc : BitVec 64 → Binary64}
     (hacc : Atan64InAccSpec acc) : AtanSpec64In (atan64InF fm W acc) := by
   refine ⟨fun x hx => ?_, ?_, ?_, fun x hx => ?_, fun x hx h0 => ?_⟩
   · have hfl := sp64_fin_lt hx

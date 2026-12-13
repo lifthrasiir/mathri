@@ -250,7 +250,7 @@ theorem l2Shell_ends (ker : Binary32 → Binary64) (ex : List (BitVec 32 × BitV
   · unfold l2Shell inf32; simp +decide only [ite_true, ite_false]
   · unfold l2Shell ninf32; simp +decide only [ite_false]
 
-theorem l2F_ends (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) : Log2SpecEnds32 (l2F W ex) :=
+private theorem l2F_ends (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) : Log2SpecEnds32 (l2F W ex) :=
   l2Shell_ends _ ex
 
 /-- The main path of the program on a positive finite input. -/
@@ -262,7 +262,7 @@ theorem l2Shell_pos (ker : Binary32 → Binary64) (ex : List (BitVec 32 × BitVe
   have ht := (l2Test _ hw).2 (word_pos hx hpos)
   unfold l2Shell; simp only [ht, ite_true]
 
-theorem l2F_pos (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) {x : Binary32}
+private theorem l2F_pos (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) {x : Binary32}
     (hx : F32.Fin32 x) (hpos : 0 < F32.val x) :
     l2F W ex x =
       Mathri.Exp2.e2ExF ex (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (rndF (l2KerF W x)) :=
@@ -334,7 +334,7 @@ theorem logb2_ok (x : Binary32) (hx : F32.Fin32 x) (hpos : 0 < F32.val x) :
     linarith [show (1 / 2 ^ 26 : ℝ) ≤ 1 / 32 by norm_num]
 
 /-- **Faithful** without exceptions, with no axiom. -/
-theorem l2Fn_faithful {W : L2Words} {c1 c2 c3 c4 c5 c6 c7 : ℚ} (hI : L2Inst W c1 c2 c3 c4 c5 c6 c7)
+private theorem l2Fn_faithful {W : L2Words} {c1 c2 c3 c4 c5 c6 c7 : ℚ} (hI : L2Inst W c1 c2 c3 c4 c5 c6 c7)
     (name : String) : Log2Spec32 (l2Fn W [] name).run 0 := by
   have hrun : (l2Fn W [] name).run = l2F W [] := funext (l2Fn_run W [] name _)
   rw [hrun]

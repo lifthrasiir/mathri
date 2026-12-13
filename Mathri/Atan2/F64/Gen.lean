@@ -39,7 +39,7 @@ theorem a2F_nonneg (vy vx : ℝ) : 0 ≤ a2F vy vx := by
   split_ifs <;> linarith only [h0, h1, hp]
 
 /-- `a2F` as `a2G` of the smaller over the larger. -/
-theorem a2F_eq {vy vx : ℝ} (hy : vy ≠ 0) (hx : vx ≠ 0) (inv : Bool)
+private theorem a2F_eq {vy vx : ℝ} (hy : vy ≠ 0) (hx : vx ≠ 0) (inv : Bool)
     (hinv : inv = true ↔ |vx| < |vy|) :
     a2F vy vx = a2G (decide (0 < vx)) inv
       (Real.arctan ((if inv then |vx| else |vy|) / (if inv then |vy| else |vx|))) := by
@@ -57,7 +57,7 @@ theorem a2F_eq {vy vx : ℝ} (hy : vy ≠ 0) (hx : vx ≠ 0) (inv : Bool)
 /-! ## Words and values -/
 
 /-- Taking `k·2^52` off a normal word divides its value by `2^k`, while it stays normal. -/
-theorem wordAbs_sub (w k : ℕ) (h : (k + 1) * 2 ^ 52 ≤ w) :
+private theorem wordAbs_sub (w k : ℕ) (h : (k + 1) * 2 ^ 52 ≤ w) :
     wordAbs (w - k * 2 ^ 52) = wordAbs w * 2 ^ (-(k : ℤ)) := by
   unfold wordAbs
   have e1 : (w - k * 2 ^ 52) % 2 ^ 52 = w % 2 ^ 52 := by omega
@@ -65,14 +65,14 @@ theorem wordAbs_sub (w k : ℕ) (h : (k + 1) * 2 ^ 52 ≤ w) :
   rw [e1, e2, mul_assoc, ← zpow_add₀ (by norm_num)]
   congr 2; ring
 
-theorem wa_ScT : wordAbs wScT = 2 ^ (-967 : ℤ) := by unfold wordAbs wScT; norm_num
+private theorem wa_ScT : wordAbs wScT = 2 ^ (-967 : ℤ) := by unfold wordAbs wScT; norm_num
 
-theorem sc_val : Fin64 (d64 wSc) ∧ val (d64 wSc) = 2 ^ (968 : ℤ) := by
+private theorem sc_val : Fin64 (d64 wSc) ∧ val (d64 wSc) = 2 ^ (968 : ℤ) := by
   have := of_decodes (w := wSc) (q := 2 ^ 968) (by decide +kernel)
   exact ⟨this.1, by rw [this.2]; push_cast; norm_num⟩
 
 /-- **The prescaling** by `2^968`, exact on `|v| ≤ 1`. -/
-theorem sc_mul {v : Binary64} (fv : Fin64 v) (hv : |val v| ≤ 1) :
+private theorem sc_mul {v : Binary64} (fv : Fin64 v) (hv : |val v| ≤ 1) :
     Fin64 (v * d64 wSc) ∧ val (v * d64 wSc) = val v * 2 ^ (968 : ℤ) := by
   obtain ⟨fs, vs⟩ := sc_val
   have hb : |val v * val (d64 wSc)| ≤ 2 ^ (1023 : ℤ) := by
@@ -112,7 +112,7 @@ def A2Out (k : Binary64 → α) (tn : Binary64 → Binary64 → α)
     1 / 2 ^ 55 ≤ val A / val B ∧ val A / val B = val a / val b ∧ r = tF A B xpos inv)
 
 set_option maxRecDepth 8000 in
-theorem a2Br_out (k : Binary64 → α) (tn : Binary64 → Binary64 → α)
+private theorem a2Br_out (k : Binary64 → α) (tn : Binary64 → Binary64 → α)
     (tF : Binary64 → Binary64 → Bool → Bool → α) {a b : Binary64}
     (fa : Fin64 a) (fb : Fin64 b) (ha : 0 < val a) (hab : val a ≤ val b)
     (hb : 2 ^ (-967 : ℤ) ≤ val b) (xpos inv : Bool) :
@@ -213,7 +213,7 @@ theorem a2Br_out (k : Binary64 → α) (tn : Binary64 → Binary64 → α)
 
 /-! ## The general case -/
 
-theorem a2Gen_br (k : Binary64 → α) (tn : Binary64 → Binary64 → α)
+private theorem a2Gen_br (k : Binary64 → α) (tn : Binary64 → Binary64 → α)
     (tF : Binary64 → Binary64 → Bool → Bool → α) (ux ax ay : BitVec 64) :
     a2GenK k tn tF ux ax ay =
       let inv := decide (ax.toNat < ay.toNat)

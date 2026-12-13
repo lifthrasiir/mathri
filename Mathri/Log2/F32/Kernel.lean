@@ -30,12 +30,12 @@ structure L2Inst (W : L2Words) (c1 c2 c3 c4 c5 c6 c7 : ℚ) : Prop where
 
 /-! ## The polynomial -/
 
-theorem cast_abs_le {q c : ℚ} (h : |q| ≤ c) : |(q : ℝ)| ≤ c := by
+private theorem cast_abs_le {q c : ℚ} (h : |q| ≤ c) : |(q : ℝ)| ≤ c := by
   have := (Rat.cast_le (K := ℝ)).2 h; push_cast at this; exact this
 
 set_option maxHeartbeats 1000000 in
 /-- **The polynomial** is within `3.5·u·|w| + η` of `log2 (1 + w)`. -/
-theorem l2Poly_spec {W : L2Words} {c1 c2 c3 c4 c5 c6 c7 : ℚ} (hI : L2Inst W c1 c2 c3 c4 c5 c6 c7)
+private theorem l2Poly_spec {W : L2Words} {c1 c2 c3 c4 c5 c6 c7 : ℚ} (hI : L2Inst W c1 c2 c3 c4 c5 c6 c7)
     {w : Binary64} (hwf : Fin64 w) (hw : |val w| ≤ 1 / 256) :
     Fin64 (l2PolyF W w) ∧
       |val (l2PolyF W w) - Real.logb 2 (1 + val w)| ≤ 35 / 10 / 2 ^ 53 * |val w| + η := by
@@ -123,7 +123,7 @@ theorem z_int {X z : ℝ} (hX : F32.OnGrid X) {k : ℤ} (hzk : z * 2 ^ k = X) (h
 /-! ## The kernel -/
 
 /-- `w = z·R - 1`, exact. -/
-theorem l2_w {Z RR : Binary64} {X z : ℝ} {k : ℤ} {r : ℚ} {nr : ℤ} (hx : F32.OnGrid X)
+private theorem l2_w {Z RR : Binary64} {X z : ℝ} {k : ℤ} {r : ℚ} {nr : ℤ} (hx : F32.OnGrid X)
     (fZ : Fin64 Z) (vZ : val Z = z) (hzx : z * 2 ^ k = X) (hz7 : 7 / 10 ≤ z)
     (fR : Fin64 RR) (vR : val RR = r) (hr0 : (0 : ℝ) < r) (hnr : (r : ℝ) = nr / 2 ^ 28)
     (hwb' : |z * r - 1| ≤ 1 / 256) :

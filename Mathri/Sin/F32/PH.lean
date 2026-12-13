@@ -77,7 +77,7 @@ theorem ph_int_gen (m HI MID j : ℕ) (hm : m < 2 ^ 24) (hMID : MID < 2 ^ 32) :
   linear_combination f1' + 2 ^ 32 * f2' + 2 ^ 32 * f3' + 2 ^ 32 * f4' + 2 ^ 32 * f5'
 
 /-- `ph_int_gen` for the reduction modulo π (offset `2^62`). -/
-theorem ph_int (m HI MID : ℕ) (hm : m < 2 ^ 24) (hMID : MID < 2 ^ 32) :
+private theorem ph_int (m HI MID : ℕ) (hm : m < 2 ^ 24) (hMID : MID < 2 ^ 32) :
     let H := (m * HI % 2 ^ 64 + m * MID % 2 ^ 64 / 2 ^ 32) % 2 ^ 64
     let G := (H + 2 ^ 62) % 2 ^ 64
     ∃ J : ℤ, ((m * (HI * 2 ^ 32 + MID) : ℕ) : ℤ) =
@@ -125,8 +125,8 @@ def sinPHF (HI MID : List (BitVec 64)) (Ch Cl : Binary32) (K : Binary32 → Bina
   let fh := cvtF (phF G)
   flipBy (K (ExecFloat.Binary.fma fh Ch (fh * Cl))) ((G >>> 63).setWidth 32 ^^^ (ux >>> 31))
 
-theorem c62 : (0x4000000000000000#64).toNat = 2 ^ 62 := rfl
-theorem cmask63 : (0x7fffffffffffffff#64).toNat = 2 ^ 63 - 1 := rfl
+private theorem c62 : (0x4000000000000000#64).toNat = 2 ^ 62 := rfl
+private theorem cmask63 : (0x7fffffffffffffff#64).toNat = 2 ^ 63 - 1 := rfl
 
 /-- The remainder word read as a signed integer. -/
 theorem phF_toInt (G : BitVec 64) : (phF G).toInt = ((G.toNat % 2 ^ 63 : ℕ) : ℤ) - 2 ^ 62 := by
@@ -248,7 +248,7 @@ theorem phMID_get (lo : ℚ) (bmin b : ℕ) (hb : b < 256) (h1 : bmin ≤ b) (h2
 
 /-- The integer program reduces `|x|` modulo π: `|x| - kπ = π·F·2^-63` up to `π·(2^32+2^24)·2^-95`,
 with `k` of the parity of the top bit of `G`. -/
-theorem ph_reduce {lo hi : ℚ} (hlo : (lo : ℝ) < Real.pi) (hhi : Real.pi < hi) {bmin : ℕ}
+private theorem ph_reduce {lo hi : ℚ} (hlo : (lo : ℝ) < Real.pi) (hhi : Real.pi < hi) {bmin : ℕ}
     (hb1 : 1 ≤ bmin) (hrows : ∀ b, bmin ≤ b → b ≤ 254 → phRowOK lo hi b = true)
     (x : Binary32) (hx : Fin32 x) (hbx : bmin ≤ ExecFloat.Binary.toNatBits x / 2 ^ 23 % 256) :
     ∃ k : ℤ, k % 2 = (((phG (phHI lo bmin) (phMID lo bmin)
@@ -465,7 +465,7 @@ theorem ph_float {Ch Cl fh : Binary32} {ch cl γ c0 CL κ δ εred : ℝ} (Fi : 
 
 /-! ## The whole path -/
 
-theorem xor_low_bit (a b : BitVec 32) (ha : a.toNat < 2) (hb : b.toNat < 2) :
+private theorem xor_low_bit (a b : BitVec 32) (ha : a.toNat < 2) (hb : b.toNat < 2) :
     (a ^^^ b).toNat % 2 = (a.toNat + b.toNat) % 2 := by
   rw [BitVec.toNat_xor]
   interval_cases h1 : a.toNat <;> interval_cases h2 : b.toNat <;> rfl

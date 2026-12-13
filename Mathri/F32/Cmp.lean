@@ -36,7 +36,7 @@ theorem wordAbs32_bounds (a : ℕ) :
       _ = 2 ^ (E - 126) := by
           rw [← zpow_natCast, ← zpow_add₀ (by norm_num)]; congr 1; push_cast; ring
 
-theorem wordAbs32_pos (a : ℕ) : 0 < wordAbs32 a :=
+private theorem wordAbs32_pos (a : ℕ) : 0 < wordAbs32 a :=
   (two_zpow_pos _).trans_le (wordAbs32_bounds a).1
 
 theorem wordAbs32_lt {a c : ℕ} (h : a < c) : wordAbs32 a < wordAbs32 c := by

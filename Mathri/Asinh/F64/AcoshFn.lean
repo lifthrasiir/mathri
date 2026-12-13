@@ -69,7 +69,7 @@ def acosh64IR (W : L64Words) : Exp [.f64] .f64 :=
 
 /-! ## The program computes the model -/
 
-theorem acoshArgIR_eval (pool : Nat → Binary32) {Γ : List Ty} (x : Binary64) (ρ : Env Γ) :
+private theorem acoshArgIR_eval (pool : Nat → Binary32) {Γ : List Ty} (x : Binary64) (ρ : Env Γ) :
     acoshArgIR.evalP pool (.cons x ρ) = ((acoshArg x).1, (acoshArg x).2, ()) := by
   unfold acoshArgIR acoshArg
   by_cases h : (F64.bits64 x).toNat < wBig.toNat
@@ -77,12 +77,12 @@ theorem acoshArgIR_eval (pool : Nat → Binary32) {Γ : List Ty} (x : Binary64) 
       List.reverseAux]
   · simp only [Exp.evalP, Env.get, decide_eq_true_eq, h, ↓reduceIte]
 
-theorem acoshKIR_eval (W : L64Words) (pool : Nat → Binary32) {Γ : List Ty} (x : Binary64)
+private theorem acoshKIR_eval (W : L64Words) (pool : Nat → Binary32) {Γ : List Ty} (x : Binary64)
     (ρ : Env Γ) : (acoshKIR W).evalP pool (.cons x ρ) = acoshKF W x := by
   simp only [acoshKIR, Exp.evalP, acoshArgIR_eval, Env.pushT, List.reverseAux, lnAddIR_eval,
     acoshKF]
 
-theorem acosh64IR_eval (W : L64Words) (x : Binary64) :
+private theorem acosh64IR_eval (W : L64Words) (x : Binary64) :
     (acosh64IR W).eval (.cons x .nil) = acosh64F W x := by
   unfold Exp.eval acosh64IR acosh64F
   simp only [Exp.evalP, Env.get, decide_eq_true_eq, acoshKIR_eval]

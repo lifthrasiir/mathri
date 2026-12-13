@@ -21,7 +21,7 @@ set_option maxRecDepth 20000
 set_option exponentiation.threshold 2000
 
 /-- `arcSinXY` by the selecting bit. -/
-theorem arcSinXY_sel (D : ArcAccData) (w : ℕ) :
+private theorem arcSinXY_sel (D : ArcAccData) (w : ℕ) :
     (arcSinXY D w).1 = (if decide (w % 2 ^ 63 < wISq2N) then 2 * arcSqrt D (arcA w) else 2 * arcA w) ∧
     (arcSinXY D w).2 = (if decide (w % 2 ^ 63 < wISq2N) then 2 * arcA w else 2 * arcSqrt D (arcA w)) := by
   unfold arcSinXY
@@ -30,7 +30,7 @@ theorem arcSinXY_sel (D : ArcAccData) (w : ℕ) :
   · rw [Mathri.IR.Lin.ite_f h]; simp only [decide_eq_false h, Bool.false_eq_true, ↓reduceIte, and_self]
 
 /-- Under `ArcPreSin`, both `2S` and `2A` are below `2F`. -/
-theorem sin_two_lt {D : ArcAccData} {w : ℕ} (hP : ArcPreSin D w) :
+private theorem sin_two_lt {D : ArcAccData} {w : ℕ} (hP : ArcPreSin D w) :
     2 * arcSqrt D (arcA w) < 2 * aF ∧ 2 * arcA w < 2 * aF := by
   obtain ⟨hA, _, hX2, hYX⟩ := hP
   obtain ⟨h1, h2⟩ := arcSinXY_sel D w
@@ -39,7 +39,7 @@ theorem sin_two_lt {D : ArcAccData} {w : ℕ} (hP : ArcPreSin D w) :
   · split_ifs at hX2 hYX <;> omega
   · omega
 
-theorem arcA_pos (w : ℕ) : 0 < arcA w := by
+private theorem arcA_pos (w : ℕ) : 0 < arcA w := by
   unfold arcA; exact Nat.mul_pos (by unfold arcM; omega) (by positivity)
 
 /-- The shared part: the words of the context, the selecting bit, the sign and `θ`. -/

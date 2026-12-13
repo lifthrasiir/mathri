@@ -43,7 +43,7 @@ def ppAcc (cos : Bool) (e m : ℕ) : ℕ × Bool :=
   c64Ker (if cos then (R.1 + 64) % 256 else R.1) R.2.1 R.2.2
 
 /-- The exact reduction on natural numbers: `m·2^(e-788) = K·2^280 ± f·2^56`. -/
-theorem ppRed_nat {e m : ℕ} (he : 844 ≤ e) (he' : e ≤ 1075) :
+private theorem ppRed_nat {e m : ℕ} (he : 844 ≤ e) (he' : e ≤ 1075) :
     let R := c64RedB ppBn e m
     R.1 < 256 ∧ R.2.2 ≤ 2 ^ 223 ∧ ∃ K : ℕ, K % 256 = R.1 ∧
       ((m * 2 ^ (e - 788) : ℕ) : ℤ) = K * 2 ^ 280 + (if R.2.1 then -(R.2.2 : ℤ) else R.2.2) * 2 ^ 56 := by
@@ -90,7 +90,7 @@ theorem ppRed_nat {e m : ℕ} (he : 844 ≤ e) (he' : e ≤ 1075) :
 
 /-- **The exact reduction**: for `a = m·2^(e-1075)`, `128a = K + φ` with `K ≡ j (mod 256)` and
 `φ = ±f/2^224`, `|φ| ≤ 1/2`. -/
-theorem ppRed_exact {e m : ℕ} (he : 844 ≤ e) (he' : e ≤ 1075) :
+private theorem ppRed_exact {e m : ℕ} (he : 844 ≤ e) (he' : e ≤ 1075) :
     let R := c64RedB ppBn e m
     R.1 < 256 ∧ R.2.2 ≤ 2 ^ 223 ∧ ∃ K : ℤ, K % 256 = R.1 ∧
       (m : ℝ) * 2 ^ ((e : ℤ) - 1075) * 128 = K + (if R.2.1 then -(R.2.2 : ℝ) else R.2.2) / 2 ^ 224 ∧
@@ -123,7 +123,7 @@ theorem ppRed_exact {e m : ℕ} (he : 844 ≤ e) (he' : e ≤ 1075) :
     split_ifs <;> simp only [abs_neg, Nat.abs_cast] <;> linarith
 
 /-- The value: `sin(πa)` or `cos(πa)`. -/
-theorem pifR_of (cos : Bool) (A : ℝ) :
+private theorem pifR_of (cos : Bool) (A : ℝ) :
     pifR (ppFnOf cos) A = Real.sin (Real.pi * A + if cos then Real.pi / 2 else 0) := by
   cases cos
   · simp [ppFnOf, pifR]
@@ -159,7 +159,7 @@ theorem ppAcc_spec (cos : Bool) {A : ℝ} {e m : ℕ} (he : 844 ≤ e) (he' : e 
 
 /-! ## The word program -/
 
-theorem ppRed_bounds (e m : ℕ) : (c64RedB ppBn e m).1 < 256 ∧ (c64RedB ppBn e m).2.2 < 2 ^ 224 :=
+private theorem ppRed_bounds (e m : ℕ) : (c64RedB ppBn e m).1 < 256 ∧ (c64RedB ppBn e m).2.2 < 2 ^ 224 :=
   red_bounds_aux _ (Nat.mod_lt _ (by positivity))
 
 /-- The accurate path, from the word `xb` of `x`. -/
@@ -181,7 +181,7 @@ def gAccP (cos : Bool) (xb : ℕ) : Gen ℕ := do
 /-- **The accurate path as a word program**: from the word `X` with exponent field `E` in
 `[844, 1075]`, with `(N, s) = ppAcc cos E (F + 2^52)` and `N ∈ [2^162, 2^225)`, `gAccP` computes
 the word `c64Bits N s'`, where `s'` is `s` for `cospi` and `s` xor the sign of `X` for `sinpi`. -/
-theorem gAccP_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) (cos : Bool) {xb : ℕ} {X : BitVec 64}
+private theorem gAccP_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) (cos : Bool) {xb : ℕ} {X : BitVec 64}
     (he : 844 ≤ X.toNat / 2 ^ 52 % 2048) (he' : X.toNat / 2 ^ 52 % 2048 ≤ 1075)
     (hlo : 2 ^ 162 ≤ (ppAcc cos (X.toNat / 2 ^ 52 % 2048) (X.toNat % 2 ^ 52 + 2 ^ 52)).1)
     (hhi : (ppAcc cos (X.toNat / 2 ^ 52 % 2048) (X.toNat % 2 ^ 52 + 2 ^ 52)).1 < 2 ^ 225) :
@@ -271,7 +271,7 @@ def accIRP (cos : Bool) (Γ : List Ty) : Exp Γ .f64 :=
 /-! ## From the word of `x` -/
 
 /-- `sinpi` is odd and `cospi` even. -/
-theorem ppFn_sign (cos : Bool) {X : ℝ} (b : Bool) (hX : X = (if b then -1 else 1) * |X|) :
+private theorem ppFn_sign (cos : Bool) {X : ℝ} (b : Bool) (hX : X = (if b then -1 else 1) * |X|) :
     pifR (ppFnOf cos) X = (if (!cos && b) then -1 else 1) * pifR (ppFnOf cos) |X| := by
   conv_lhs => rw [hX]
   cases cos <;> cases b <;> simp [ppFnOf, pifR, mul_neg, Real.sin_neg, Real.cos_neg]
@@ -314,7 +314,7 @@ theorem pp_word_abs {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 60 ≤ |val x|)
 `|f(x)| ≥ 2^-61`, with the biased exponent `E` and the fraction `F` of its word and
 `(N, s) = ppAcc cos E (F + 2^52)`, the word `c64Bits N s'` is finite and is `RN(v)` for a `v` within
 `2^-126·|f(x)|` of `f(x)`; `N` lies in `[2^162, 2^225)`. No axiom. -/
-theorem pp_acc_word_near (cos : Bool) {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 60 ≤ |val x|)
+private theorem pp_acc_word_near (cos : Bool) {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 60 ≤ |val x|)
     (hhi : |val x| < 2 ^ 52) (hl : 1 / 2 ^ 61 ≤ |pifR (ppFnOf cos) (val x)|) :
     let w := ExecFloat.Binary.toNatBits x
     let E := w / 2 ^ 52 % 2048
@@ -367,7 +367,7 @@ def AccNearP (cos : Bool) (x r : Binary64) : Prop :=
 
 /-- **The accurate path in MathriIR**: with the word of a finite `x`, `2^-60 ≤ |x| < 2^52`,
 `|f(x)| ≥ 2^-61`, on top of the context, the chain evaluates to `RN(v)` for a `v` near `f(x)`. -/
-theorem accIRP_near (cos : Bool) (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} (ρ : Env Γ)
+private theorem accIRP_near (cos : Bool) (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} (ρ : Env Γ)
     {x : Binary64} (hw : ρ.word 0 = BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) (hx : Fin64 x)
     (hlo : 1 / 2 ^ 60 ≤ |val x|) (hhi : |val x| < 2 ^ 52)
     (hl : 1 / 2 ^ 61 ≤ |pifR (ppFnOf cos) (val x)|) :
@@ -403,7 +403,7 @@ theorem accIRP_near (cos : Bool) (pool : ℕ → FloatLib.Floats.Binary32) {Γ :
 /-! ## The rounding -/
 
 /-- The axiom for either sign of `x`. -/
-theorem pi64_tmd_abs (cos : Bool) {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 60 ≤ |val x|)
+private theorem pi64_tmd_abs (cos : Bool) {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 60 ≤ |val x|)
     (hhi : |val x| < 2 ^ 52) (hns : ¬ pifSpecial (ppFnOf cos) |val x|) :
     Model.roundAt fmt (pifR (ppFnOf cos) (val x) - |pifR (ppFnOf cos) (val x)| / 2 ^ 120) =
       Model.roundAt fmt (pifR (ppFnOf cos) (val x) + |pifR (ppFnOf cos) (val x)| / 2 ^ 120) := by
@@ -430,7 +430,7 @@ theorem pi64_tmd_abs (cos : Bool) {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 6
       rwa [e] at hn
 
 /-- **A value near `f(x)` rounds right** (axioms `Mathri.TMD.sinpi_tmd`, `cospi_tmd`). -/
-theorem rn_of_near_pi (cos : Bool) {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 60 ≤ |val x|)
+private theorem rn_of_near_pi (cos : Bool) {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 60 ≤ |val x|)
     (hhi : |val x| < 2 ^ 52) (hns : ¬ pifSpecial (ppFnOf cos) |val x|) {v : ℝ}
     (hv : |v - pifR (ppFnOf cos) (val x)| ≤ |pifR (ppFnOf cos) (val x)| / 2 ^ 126) :
     Model.roundAt fmt v = Model.roundAt fmt (pifR (ppFnOf cos) (val x)) := by

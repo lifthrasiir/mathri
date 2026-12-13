@@ -22,7 +22,7 @@ open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 set_option maxRecDepth 4000 in
 /-- `v = RN(1 - p)` and `vt = (1 - v) - p = 1 - p - v`, exactly, for `0 ≤ p ≤ 1`. -/
-theorem wlo_v {p : Binary64} (fp : Fin64 p) (hp0 : 0 ≤ val p) (hp1 : val p ≤ 1) :
+private theorem wlo_v {p : Binary64} (fp : Fin64 p) (hp0 : 0 ≤ val p) (hp1 : val p ≤ 1) :
     Fin64 (d64 wOne64 - p) ∧ Fin64 (d64 wOne64 - (d64 wOne64 - p) - p) ∧
     val (d64 wOne64 - p) = Model.roundAt fmt (1 - val p) ∧
     val (d64 wOne64 - (d64 wOne64 - p) - p) = 1 - val p - val (d64 wOne64 - p) := by
@@ -63,7 +63,7 @@ theorem wlo_v {p : Binary64} (fp : Fin64 p) (hp0 : 0 ≤ val p) (hp1 : val p ≤
 
 set_option maxRecDepth 4000 in
 /-- `a64WLo` on `(p, e) = prod(a, a)` and `v`, `vt` as given by `wlo_v`. -/
-theorem wlo_core {a p e v vt : Binary64} (ha0 : 1 / 2 ^ 56 ≤ val a) (ha1 : val a ≤ 3 / 4)
+private theorem wlo_core {a p e v vt : Binary64} (ha0 : 1 / 2 ^ 56 ≤ val a) (ha1 : val a ≤ 3 / 4)
     (fe : Fin64 e) (fv : Fin64 v) (fvt : Fin64 vt)
     (hP : |val a * val a - val p| ≤ 1 / 2 ^ 23 * (val a * val a))
     (hE : |val e - (val a * val a - val p)| ≤ 1 / 2 ^ 73 * (val a * val a) + 1 / 2 ^ 190)

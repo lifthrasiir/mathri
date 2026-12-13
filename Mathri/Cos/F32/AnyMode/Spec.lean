@@ -18,7 +18,7 @@ open Mathri.Sin Mathri.IR Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.Bin
 open Mathri.F32 (word_abs_toNat)
 
 /-- **The kernel at the entry `K + 64` is a `cos`**, in the mode `m`. -/
-theorem crKerM_cos (m : Mode) {P : CRTab} {W : CRWords} {hard : List (ℕ × ℕ)}
+private theorem crKerM_cos (m : Mode) {P : CRTab} {W : CRWords} {hard : List (ℕ × ℕ)}
     (hP : P.ok = true) (hW : W.ok P hard = true)
     (hencl : ∀ j < 65, ((P.sLo.getD j 0 : ℚ) : ℝ) ≤ Real.sin (j * Real.pi / 128) ∧
       Real.sin (j * Real.pi / 128) ≤ ((P.sHi.getD j 0 : ℚ) : ℝ))
@@ -45,7 +45,7 @@ theorem crKerM_cos (m : Mode) {P : CRTab} {W : CRWords} {hard : List (ℕ × ℕ
   rwa [Real.sin_add_pi_div_two] at h
 
 /-- The fast path in the mode `m`. -/
-theorem anyCosFast_faithful (m : Mode) {P : CRTab} {W : CRWords} {hard : List (ℕ × ℕ)}
+private theorem anyCosFast_faithful (m : Mode) {P : CRTab} {W : CRWords} {hard : List (ℕ × ℕ)}
     (hP : P.ok = true) (hW : W.ok P hard = true)
     (hencl : ∀ j < 65, ((P.sLo.getD j 0 : ℚ) : ℝ) ≤ Real.sin (j * Real.pi / 128) ∧
       Real.sin (j * Real.pi / 128) ≤ ((P.sHi.getD j 0 : ℚ) : ℝ))
@@ -88,7 +88,7 @@ theorem anyCosFast_faithful (m : Mode) {P : CRTab} {W : CRWords} {hard : List (�
     linarith
 
 /-- The Payne–Hanek path in the mode `m`, on `|x|`. -/
-theorem anyCosSlow_faithful (m : Mode) {P : CRTab} {W : CRWords} {hard : List (ℕ × ℕ)}
+private theorem anyCosSlow_faithful (m : Mode) {P : CRTab} {W : CRWords} {hard : List (ℕ × ℕ)}
     (hP : P.ok = true) (hW : W.ok P hard = true)
     (hencl : ∀ j < 65, ((P.sLo.getD j 0 : ℚ) : ℝ) ≤ Real.sin (j * Real.pi / 128) ∧
       Real.sin (j * Real.pi / 128) ≤ ((P.sHi.getD j 0 : ℚ) : ℝ))

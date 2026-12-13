@@ -36,7 +36,7 @@ def KNear2 (k : Binary64 × Binary64) (T : ℝ) : Prop :=
     1 / 2 ^ 60 ≤ T ∧ T ≤ 4 / 5 ∧ |val k.1 + val k.2 - T| ≤ T / 2 ^ 65
 
 /-- **`arctan` of a perturbed argument**: `|Q - r| ≤ δ·r` moves `arctan` by `δ·(1 + 2^-59)·arctan r`. -/
-theorem fk_atan_pert {Q r δ : ℝ} (hr : 0 < r) (hQ : 0 ≤ Q) (hδ0 : 0 ≤ δ) (hδ : δ ≤ 1 / 2 ^ 60)
+private theorem fk_atan_pert {Q r δ : ℝ} (hr : 0 < r) (hQ : 0 ≤ Q) (hδ0 : 0 ≤ δ) (hδ : δ ≤ 1 / 2 ^ 60)
     (h : |Q - r| ≤ r * δ) :
     |Real.arctan Q - Real.arctan r| ≤ Real.arctan r * (δ * (1 + 1 / 2 ^ 59)) := by
   have hQr : 0 ≤ Q * r := mul_nonneg hQ hr.le

@@ -22,7 +22,7 @@ set_option exponentiation.threshold 2000
 set_option maxRecDepth 20000
 
 /-- `log2`'s polynomial `Σ 2^127/((1 + i)·L)·xⁱ` is `(3/4)·2^127`-Lipschitz on `[-1/256, 1/256]`. -/
-theorem asSf_lip {L x y : ℝ} (hL : 69 / 100 ≤ L) (hx : |x| ≤ 1 / 256) (hy : |y| ≤ 1 / 256) :
+private theorem asSf_lip {L x y : ℝ} (hL : 69 / 100 ≤ L) (hx : |x| ≤ 1 / 256) (hy : |y| ≤ 1 / 256) :
     |∑ i ∈ Finset.range 16, 2 ^ 127 / (((1 + i : ℕ) : ℝ) * L) * x ^ i -
         ∑ i ∈ Finset.range 16, 2 ^ 127 / (((1 + i : ℕ) : ℝ) * L) * y ^ i| ≤
       3 / 4 * 2 ^ 127 * |x - y| := by

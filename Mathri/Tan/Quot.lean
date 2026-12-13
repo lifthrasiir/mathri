@@ -34,14 +34,14 @@ def tanQ (sh sl ch cl : Binary64) : Binary64 × Binary64 :=
   (q, t2 / (ch + cl))
 
 /-- `|x| ≤ y·|a| + e` gives a bound on `|x|` from a bound on `|a|`. -/
-theorem tq_abs {x a A : ℝ} (hx : |x - a| ≤ 1 / 9007199254740992 * |a| + 1 / 2 ^ 200)
+private theorem tq_abs {x a A : ℝ} (hx : |x - a| ≤ 1 / 9007199254740992 * |a| + 1 / 2 ^ 200)
     (ha : |a| ≤ A) : |x| ≤ (1 + 1 / 9007199254740992) * A + 1 / 2 ^ 200 := by
   have := abs_sub_abs_le_abs_sub x a
   linarith only [hx, ha, this]
 
 set_option maxHeartbeats 1000000 in
 /-- **The quotient's error**, on real numbers: each rounding is within `u·|·| + 2^-200`. -/
-theorem tq_real {S C sh sl ch cl q t w t2 d ql : ℝ}
+private theorem tq_real {S C sh sl ch cl q t w t2 d ql : ℝ}
     (hSlo : 1 / 2 ^ 61 ≤ |S|) (hClo : 1 / 2 ^ 61 ≤ |C|) (hC1 : |C| ≤ 1)
     (hs : |sh + sl - S| ≤ 37 / 2 ^ 69 * |S|) (hsl : |sl| ≤ 1 / 2 ^ 12 * |S|)
     (hc : |ch + cl - C| ≤ 37 / 2 ^ 69 * |C|) (hcl : |cl| ≤ 1 / 2 ^ 12 * |C|)

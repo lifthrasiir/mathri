@@ -48,13 +48,13 @@ context). -/
 local macro "linG" "[" ts:term,* "]" : tactic =>
   `(tactic| (generalize u = U at *; generalize η = E at *; linarith only [$ts,*]))
 
-theorem u_le_half : u ≤ 1 / 2 := by rw [u_eq]; norm_num
-theorem u_nonneg : 0 ≤ u := by rw [u_eq]; norm_num
-theorem η_nonneg : 0 ≤ η := by rw [η_eq]; norm_num
+private theorem u_le_half : u ≤ 1 / 2 := by rw [u_eq]; norm_num
+private theorem u_nonneg : 0 ≤ u := by rw [u_eq]; norm_num
+private theorem η_nonneg : 0 ≤ η := by rw [η_eq]; norm_num
 
 set_option maxRecDepth 8000 in
 /-- TwoProd with an FMA: `ph = RN(k·p2)` and `fma(j, P2, -ph) = k·p2 - ph` exactly. -/
-theorem twoProd_fma {kf P2 : Binary32} {k m2 e2 : ℤ} {p2 : ℝ}
+private theorem twoProd_fma {kf P2 : Binary32} {k m2 e2 : ℤ} {p2 : ℝ}
     (hkfin : Fin32 kf) (hP2f : Fin32 P2) (hkf : val kf = k) (hP2 : val P2 = p2)
     (hm2 : p2 = m2 * 2 ^ e2) (hm2' : |m2| < 2 ^ 24) (he2 : -149 ≤ e2) (hk24 : |k| < 2 ^ 24)
     (hsmall : |(k : ℝ) * p2| ≤ 1) :
@@ -90,7 +90,7 @@ theorem twoProd_fma {kf P2 : Binary32} {k m2 e2 : ℤ} {p2 : ℝ}
 set_option maxRecDepth 8000 in
 /-- Fast2Sum for `hi = RN(r1 - ph)`: `(r1 - hi) - ph` is computed exactly. Either `ph = 0`, or
 `r1` is a multiple of `2^-24` and `ph` is a normal number below `1/2`. -/
-theorem fast2sum_sub {r1 ph : Binary32} (hr1fin : Fin32 r1) (hphfin : Fin32 ph)
+private theorem fast2sum_sub {r1 ph : Binary32} (hr1fin : Fin32 r1) (hphfin : Fin32 ph)
     (hlt : |val r1 - val ph| < 1) (hph : |val ph| < 1 / 2)
     (hcase : val ph = 0 ∨ ((∃ n1 : ℤ, val r1 = n1 * 2 ^ (-24 : ℤ)) ∧
       (1 : ℝ) / 2 ^ 110 ≤ |val ph|)) :

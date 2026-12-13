@@ -12,14 +12,14 @@ namespace Mathri.Pi
 
 open FloatLib.Floats
 
-theorem acc32_weaken {a b : Acc} (hab : a.le b) {y : Binary32} {v : ℝ} (h : Acc32 a.opt y v) :
+private theorem acc32_weaken {a b : Acc} (hab : a.le b) {y : Binary32} {v : ℝ} (h : Acc32 a.opt y v) :
     Acc32 b.opt y v :=
   match a, b, hab with
   | .cr, .cr, _ => h
   | .cr, .p _, hn => F32.close_of_rn h hn
   | .p _, .p _, hmn => F32.close_mono h hmn
 
-theorem acc64_weaken {a b : Acc} (hab : a.le b) {y : Binary64} {v : ℝ} (h : Acc64 a.opt y v) :
+private theorem acc64_weaken {a b : Acc} (hab : a.le b) {y : Binary64} {v : ℝ} (h : Acc64 a.opt y v) :
     Acc64 b.opt y v :=
   match a, b, hab with
   | .cr, .cr, _ => h

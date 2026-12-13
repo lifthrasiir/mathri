@@ -17,11 +17,11 @@ section Band
 
 variable {W : Nat}
 
-theorem lane_mask_one (hW : 1 ≤ W) {n k : Nat} :
+private theorem lane_mask_one (hW : 1 ≤ W) {n k : Nat} :
     lane W k (mask W n 1) = if k < n then 1 else 0 := by
   rw [lane_mask hW hW]; rfl
 
-theorem lane_geB_le (hW : 1 ≤ W) {G n row c : Nat} (k : Nat) : lane W k (geB W G n row c) ≤ 1 := by
+private theorem lane_geB_le (hW : 1 ≤ W) {G n row c : Nat} (k : Nat) : lane W k (geB W G n row c) ≤ 1 := by
   unfold geB
   rw [lane_land, lane_mask_one hW]
   split
@@ -29,7 +29,7 @@ theorem lane_geB_le (hW : 1 ≤ W) {G n row c : Nat} (k : Nat) : lane W k (geB W
   · simp
 
 /-- A lane of `geB`: whether the lane reaches `c`. -/
-theorem lane_geB (hW : 1 ≤ W) {G n row c : Nat} {f : Nat → Nat} (hGW : G + 2 ≤ W)
+private theorem lane_geB (hW : 1 ≤ W) {G n row c : Nat} {f : Nat → Nat} (hGW : G + 2 ≤ W)
     (hr : Row W n f row) (hf : ∀ k < n, f k < 2 ^ G) (hc : c ≤ 2 ^ G) {k : Nat} (hk : k < n) :
     lane W k (geB W G n row c) = if c ≤ f k then 1 else 0 := by
   have hG : 2 ^ G * 4 ≤ 2 ^ W := by
@@ -58,17 +58,17 @@ def BandP (K0 q q' lo hi : Nat) : Prop :=
 instance (K0 q q' lo hi : Nat) : Decidable (BandP K0 q q' lo hi) := by
   unfold BandP; infer_instance
 
-theorem bit_lemma {a b c d : Nat} (ha : a ≤ 1) (hb : b ≤ 1) (hc : c ≤ 1) (hd : d ≤ 1) :
+private theorem bit_lemma {a b c d : Nat} (ha : a ≤ 1) (hb : b ≤ 1) (hc : c ≤ 1) (hd : d ≤ 1) :
     (a &&& (1 ^^^ b)) ||| ((1 ^^^ c) &&& d) =
       if (a = 1 ∧ b = 0) ∨ (c = 0 ∧ d = 1) then 1 else 0 := by
   interval_cases a <;> interval_cases b <;> interval_cases c <;> interval_cases d <;> decide
 
-theorem bit_le {a b c d m : Nat} (ha : a ≤ 1) (hb : b ≤ 1) (hc : c ≤ 1) (hd : d ≤ 1) (hm : m ≤ 1) :
+private theorem bit_le {a b c d m : Nat} (ha : a ≤ 1) (hb : b ≤ 1) (hc : c ≤ 1) (hd : d ≤ 1) (hm : m ≤ 1) :
     (a &&& (m ^^^ b)) ||| ((m ^^^ c) &&& d) ≤ 1 := by
   interval_cases a <;> interval_cases b <;> interval_cases c <;> interval_cases d <;>
     interval_cases m <;> decide
 
-theorem lane_bandB_le (hW : 1 ≤ W) {G n K0 lo hi q q' : Nat} (k : Nat) :
+private theorem lane_bandB_le (hW : 1 ≤ W) {G n K0 lo hi q q' : Nat} (k : Nat) :
     lane W k (bandB W G n K0 lo hi q q') ≤ 1 := by
   unfold bandB
   rw [lane_lor, lane_land, lane_land, lane_xor, lane_xor, lane_mask_one hW]
@@ -79,7 +79,7 @@ theorem lane_bandB_le (hW : 1 ≤ W) {G n K0 lo hi q q' : Nat} (k : Nat) :
   exact bit_le h1 h2 h3 h4 (by split <;> omega)
 
 /-- A lane of `bandB`: whether the lane is in the band. -/
-theorem lane_bandB (hW : 1 ≤ W) {G n K0 lo hi q q' : Nat} {f g : Nat → Nat} (hGW : G + 2 ≤ W)
+private theorem lane_bandB (hW : 1 ≤ W) {G n K0 lo hi q q' : Nat} {f g : Nat → Nat} (hGW : G + 2 ≤ W)
     (hlo : Row W n f lo) (hhi : Row W n g hi) (hf : ∀ k < n, f k < 2 ^ G)
     (hg : ∀ k < n, g k < 2 ^ G) (hq : q ≤ q') (hq' : K0 + 2 ^ q' ≤ 2 ^ G) {k : Nat} (hk : k < n) :
     lane W k (bandB W G n K0 lo hi q q') = if BandP K0 q q' (f k) (g k) then 1 else 0 := by
@@ -95,7 +95,7 @@ theorem lane_bandB (hW : 1 ≤ W) {G n K0 lo hi q q' : Nat} {f g : Nat → Nat} 
     by_cases c : K0 + 1 - 2 ^ q ≤ g k <;> by_cases d : K0 + 1 - 2 ^ q' ≤ f k <;>
     simp [a, b, c, d]
 
-theorem lane_wide (hW : 1 ≤ W) {bb : Nat} (h : ∀ j, lane W j bb ≤ 1) (k : Nat) :
+private theorem lane_wide (hW : 1 ≤ W) {bb : Nat} (h : ∀ j, lane W j bb ≤ 1) (k : Nat) :
     lane W k (wide W bb) = lane W k bb * (2 ^ W - 1) := by
   unfold wide
   rw [pow2_eq]
@@ -105,7 +105,7 @@ theorem lane_wide (hW : 1 ≤ W) {bb : Nat} (h : ∀ j, lane W j bb ≤ 1) (k : 
   interval_cases (lane W j bb) <;> omega
 
 /-- A lane of `flagsC` that is zero compares alike. -/
-theorem flagsC_lane (hW : 1 ≤ W) {s n lo hi mg c₁ c₂ : Nat} {f g m : Nat → Nat}
+private theorem flagsC_lane (hW : 1 ≤ W) {s n lo hi mg c₁ c₂ : Nat} {f g m : Nat → Nat}
     (hs : s ≤ W) (hlo : Row W n f lo) (hhi : Row W n g hi) (hmg : Row W n m mg)
     (hc₁ : c₁ < 2 ^ W) (hc₂ : c₂ < 2 ^ W) (hm : ∀ k < n, m k ≤ c₁)
     (hf : ∀ k < n, f k + c₁ < 2 ^ W) (hg : ∀ k < n, g k + m k + c₂ < 2 ^ W) {k : Nat} (hk : k < n)

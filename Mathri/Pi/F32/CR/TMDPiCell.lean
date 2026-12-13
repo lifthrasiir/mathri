@@ -40,7 +40,7 @@ theorem goodV_cos (A : ℝ) :
       Model.roundAt fmt (pifR .cos A + pifB .cos A) := Iff.rfl
 
 /-- **The value of a passing cell**, through its argument `t = n·2^-s`. -/
-theorem pcell_val {fn : PiFn} (hfn : fn = .sin ∨ fn = .cos) {c : PCell} (h : pcellOK fn c = true) :
+private theorem pcell_val {fn : PiFn} (hfn : fn = .sin ∨ fn = .cos) {c : PCell} (h : pcellOK fn c = true) :
     pifR fn (((wordQ c.w).1 : ℝ) / (wordQ c.w).2) = (if c.mode = 2 then -1 else 1) *
       (if pcos fn c.mode then cos (π * (c.n / 2 ^ c.s)) else sin (π * (c.n / 2 ^ c.s))) := by
   unfold pcellOK at h
@@ -87,7 +87,7 @@ theorem pcell_val {fn : PiFn} (hfn : fn = .sin ∨ fn = .cos) {c : PCell} (h : p
 
 /-- **A passing cell**: the function at the cell's input lies strictly between the midpoints
 around `±Ng·2^(kk-47)`, `-` for mode 2. -/
-theorem pcell_between {fn : PiFn} {c : PCell} (h : pcellOK fn c = true) :
+private theorem pcell_between {fn : PiFn} {c : PCell} (h : pcellOK fn c = true) :
     let g : ℝ := if pcos fn c.mode then cos (π * (c.n / 2 ^ c.s)) else sin (π * (c.n / 2 ^ c.s))
     (cellLo c.Ng c.kk : ℝ) / 2 ^ 48 < g ∧ g < (cellHi c.Ng c.kk : ℝ) / 2 ^ 48 := by
   intro g

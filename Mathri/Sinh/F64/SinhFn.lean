@@ -148,7 +148,7 @@ theorem shPoly64IR_eval (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64) 
   simp only [shPoly64IR, Exp.evalP, Env.get]
   rfl
 
-theorem shMidIR_eval (E : E64eWords) (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64)
+private theorem shMidIR_eval (E : E64eWords) (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64)
     (ρ : Env Γ) : (shMidIR E).evalP pool (.cons a ρ) = shMidF E a := by
   have hk := efKer64IR_Eval E
   unfold Ker64IR.Eval at hk

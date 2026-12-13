@@ -28,7 +28,7 @@ local macro "iteF " h:term : tactic =>
 section
 variable {Γ : List Ty}
 
-theorem a64SelIR_eval (sgn : Bool) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
+private theorem a64SelIR_eval (sgn : Bool) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
     {accF : BitVec 64 → Binary64} (hacc : ArcAccIR acc accF)
     (k : Exp (.u64 :: Γ) (.tup [.f64, .f64])) (x : Binary64) (ρ : Env Γ) {H L : Binary64}
     (hk : k.evalP a64Pool (.cons (bits64 x) ρ) = (H, L, ())) :
@@ -46,7 +46,7 @@ theorem a64SelIR_eval (sgn : Bool) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f
 
 end
 
-theorem atan64CRIR_eval (W : A64CRWords) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
+private theorem atan64CRIR_eval (W : A64CRWords) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
     {accF : BitVec 64 → Binary64} (hacc : ArcAccIR acc accF) (spmd : Bool) (x : Binary64) :
     (atan64CRIR fm W acc spmd).evalP a64Pool (.cons x .nil) = atan64CRF fm W accF x := by
   unfold atan64CRIR atan64CRF
@@ -65,7 +65,7 @@ theorem atan64CRIR_eval (W : A64CRWords) {acc : (Γ : List Ty) → Exp (.u64 :: 
     · iteF h2; rw [ite_eq_right h2]; rfl
   · iteF h1; rw [ite_eq_right h1]; rfl
 
-theorem asin64CRIR_eval (W : A64CRWords) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
+private theorem asin64CRIR_eval (W : A64CRWords) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
     {accF : BitVec 64 → Binary64} (hacc : ArcAccIR acc accF) (spmd : Bool) (x : Binary64) :
     (asin64CRIR fm W acc spmd).evalP a64Pool (.cons x .nil) = asin64CRF fm W accF x := by
   unfold asin64CRIR asin64CRF
@@ -84,7 +84,7 @@ theorem asin64CRIR_eval (W : A64CRWords) {acc : (Γ : List Ty) → Exp (.u64 :: 
     · iteT h2; rw [ite_eq_left h2]; rfl
     · iteF h2; rw [ite_eq_right h2]; rfl
 
-theorem acos64CRIR_eval (W : A64CRWords) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
+private theorem acos64CRIR_eval (W : A64CRWords) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
     {accF : BitVec 64 → Binary64} (hacc : ArcAccIR acc accF) (spmd : Bool) (x : Binary64) :
     (acos64CRIR fm W acc spmd).evalP a64Pool (.cons x .nil) = acos64CRF fm W accF x := by
   unfold acos64CRIR acos64CRF

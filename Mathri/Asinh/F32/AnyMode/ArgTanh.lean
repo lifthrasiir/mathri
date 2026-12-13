@@ -20,7 +20,7 @@ set_option maxRecDepth 8000
 local notation "vM" => (1 / 2 ^ 52 + 1 / 2 ^ 500 : ℝ)
 
 /-- `d = 1 - a` within `vM` (exact from `a = 1/2` on), and `1 - a ≥ 2^-53`. -/
-theorem atanhM_d (m : Mode) {a : Binary64} (ha : Fin64 a) (ha0 : 0 ≤ val a) (ha1 : val a < 1) :
+private theorem atanhM_d (m : Mode) {a : Binary64} (ha : Fin64 a) (ha0 : 0 ≤ val a) (ha1 : val a < 1) :
     Fin64 (ExecFloat.Binary.sub (f64w wOne) a m) ∧
       |val (ExecFloat.Binary.sub (f64w wOne) a m) - (1 - val a)| ≤ 1 * vM * (1 - val a) ∧
       1 / 2 ^ 53 ≤ 1 - val a := by

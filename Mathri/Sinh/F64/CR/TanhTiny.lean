@@ -81,11 +81,11 @@ theorem thCR_one {a : ℝ} (h : 2682674314446053 / 2 ^ 47 ≤ a) : Model.roundAt
 def thR5 : List ℚ :=
   [-17 / 315, -29 / 5670, -221 / 1247400, -313 / 97297200, -37 / 1026432000, -1 / 3592512000]
 
-theorem thR5_abs : hbAbs thR5 (1 / 64) ≤ 1 / 18 := by
+private theorem thR5_abs : hbAbs thR5 (1 / 64) ≤ 1 / 18 := by
   simp only [thR5, hbAbs]; norm_num [abs_of_nonneg, abs_of_nonpos]
 
 /-- **`tanh` to the fifth order** on `[0, 1/8]`. -/
-theorem thCR_tanh5 {a : ℝ} (h0 : 0 ≤ a) (h1 : a ≤ 1 / 8) :
+private theorem thCR_tanh5 {a : ℝ} (h0 : 0 ≤ a) (h1 : a ≤ 1 / 8) :
     |Real.tanh a - (a - a ^ 3 / 3 + 2 * a ^ 5 / 15)| ≤ a ^ 7 / 16 := by
   have hs0 := sq_nonneg a
   have hs1 : a ^ 2 ≤ 1 / 64 := by nlinarith only [h0, h1]
@@ -113,11 +113,11 @@ theorem thCR_tanh5 {a : ℝ} (h0 : 0 ≤ a) (h1 : a ≤ 1 / 8) :
   linarith only [g, k1, k2, k3, ha7]
 
 /-- The candidate `n*`. -/
-abbrev thNs : ℝ := 8183583624766079
+private abbrev thNs : ℝ := 8183583624766079
 
 set_option maxRecDepth 20000 in
 /-- A real within `2^-80` of a grid point `r ≥ 2^-27 + 2^-79` rounds to `r`. -/
-theorem thCR_rn80 {v r : ℝ} (hr : OnGrid r) (hr1 : 1 / 2 ^ 27 + 1 / 2 ^ 79 ≤ r)
+private theorem thCR_rn80 {v r : ℝ} (hr : OnGrid r) (hr1 : 1 / 2 ^ 27 + 1 / 2 ^ 79 ≤ r)
     (h : |v - r| < 1 / 2 ^ 80) : Model.roundAt fmt v = r := by
   have hn := round_nearest hr v
   rw [abs_sub_comm r v] at hn

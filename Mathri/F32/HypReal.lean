@@ -58,7 +58,7 @@ theorem enc_half {P lo hi E : ℕ} {T : ℝ} (h : Enc P lo hi E T) :
       _ ≤ _ := this
 
 /-- The block scalars enclose `2^P·TA·R^b / 2^(E_b - 150)` and `2^P·TB·S^b / 2^(E_b - 150)`. -/
-theorem chainH_enc {P : ℕ} {sg : Bool} {rLo rHi sLo sHi : ℕ} {R S : ℝ} (hR : 0 ≤ R) (hS : 0 ≤ S)
+private theorem chainH_enc {P : ℕ} {sg : Bool} {rLo rHi sLo sHi : ℕ} {R S : ℝ} (hR : 0 ≤ R) (hS : 0 ≤ S)
     (hr : (rLo : ℝ) ≤ 2 ^ P * R ∧ 2 ^ P * R ≤ (rHi : ℝ))
     (hs : (sLo : ℝ) ≤ 2 ^ P * S ∧ 2 ^ P * S ≤ (sHi : ℝ)) :
     ∀ (b : ℕ) (st : HSt) (TA TB : ℝ), 0 ≤ TA → 0 ≤ TB →

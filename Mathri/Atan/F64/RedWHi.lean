@@ -23,7 +23,7 @@ open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 set_option maxRecDepth 4000 in
 /-- `d = 1 - a`, `u = RN(1 + a)` and `ut = a - (u - 1) = 1 + a - u`, exactly. -/
-theorem whi_du {a : Binary64} (fa : Fin64 a) (ha0 : 1 / 2 ≤ val a) (ha1 : val a < 1) :
+private theorem whi_du {a : Binary64} (fa : Fin64 a) (ha0 : 1 / 2 ≤ val a) (ha1 : val a < 1) :
     Fin64 (d64 wOne64 - a) ∧ Fin64 (d64 wOne64 + a) ∧ Fin64 (a - (d64 wOne64 + a - d64 wOne64)) ∧
     val (d64 wOne64 - a) = 1 - val a ∧ 1 / 2 ^ 53 ≤ val (d64 wOne64 - a) ∧
     val (d64 wOne64 + a) = Model.roundAt fmt (1 + val a) ∧
@@ -62,7 +62,7 @@ theorem whi_du {a : Binary64} (fa : Fin64 a) (ha0 : 1 / 2 ≤ val a) (ha1 : val 
 
 set_option maxRecDepth 4000 in
 /-- `a64WHi` on `d`, `u`, `ut` as given by `whi_du` and `(p, e) = prod(d, u)`. -/
-theorem whi_core {a d u ut p e : Binary64} (ha0 : 1 / 2 ≤ val a) (ha1 : val a < 1)
+private theorem whi_core {a d u ut p e : Binary64} (ha0 : 1 / 2 ≤ val a) (ha1 : val a < 1)
     (fd : Fin64 d) (fut : Fin64 ut) (fp : Fin64 p) (fe : Fin64 e) (vd : val d = 1 - val a)
     (hD : 1 / 2 ^ 53 ≤ val d) (vu : val u = Model.roundAt fmt (1 + val a))
     (vut : val ut = 1 + val a - val u)

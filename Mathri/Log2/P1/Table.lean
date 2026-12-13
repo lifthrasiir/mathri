@@ -23,7 +23,7 @@ theorem baseL_bounds (b2 : Bool) : 69 / 100 ≤ baseL b2 ∧ baseL b2 ≤ 1 := b
   · simp only [baseL, ↓reduceIte]
     constructor <;> linarith [Mathri.Real.log2_gt, Mathri.Real.log2_lt]
 
-theorem baseL_pos (b2 : Bool) : 0 < baseL b2 := by
+private theorem baseL_pos (b2 : Bool) : 0 < baseL b2 := by
   have := (baseL_bounds b2).1; linarith
 
 /-- A lower bound of `-log r / L`. -/

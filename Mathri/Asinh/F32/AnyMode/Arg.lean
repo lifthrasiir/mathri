@@ -58,7 +58,7 @@ theorem exactM (m : Mode) {z : ℝ} (h : Model.roundAt fmt z = z) : Model.roundA
 /-! ## `asinh` -/
 
 /-- `a·a` within `vM`, and `1 + √(1 + a·a)` within `3.03·vM`. -/
-theorem asinhM_d (m : Mode) {a : Binary64} (ha : Fin64 a)
+private theorem asinhM_d (m : Mode) {a : Binary64} (ha : Fin64 a)
     (ha0 : 1 / 2 ^ 149 ≤ val a) (ha1 : val a < 2 ^ 128) :
     Fin64 (ExecFloat.Binary.mul a a m) ∧
       |val (ExecFloat.Binary.mul a a m) - val a ^ 2| ≤ 1 * vM * val a ^ 2 ∧
@@ -135,7 +135,7 @@ theorem asinhM_d (m : Mode) {a : Binary64} (ha : Fin64 a)
   linarith only [hr, e]
 
 /-- `q = p/d` within `5.05·vM` of `a²/(1 + √(1 + a²))`. -/
-theorem asinhM_q (m : Mode) {p d : Binary64} {A R : ℝ} (ha0 : 1 / 2 ^ 149 ≤ A)
+private theorem asinhM_q (m : Mode) {p d : Binary64} {A R : ℝ} (ha0 : 1 / 2 ^ 149 ≤ A)
     (ha1 : A < 2 ^ 128) (hR1 : 1 ≤ R) (hRA : R ≤ 1 + A) (fp : Fin64 p)
     (hp : |val p - A ^ 2| ≤ 1 * vM * A ^ 2)
     (fd : Fin64 d) (hd : |val d - (1 + R)| ≤ 303 / 100 * vM * (1 + R)) :

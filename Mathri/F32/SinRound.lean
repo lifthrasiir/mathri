@@ -42,7 +42,7 @@ theorem round_near_eq {z : ℝ} {k N : ℤ} (hk : -125 ≤ k) (h1 : (2 : ℝ) ^ 
 
 /-- A real strictly between two consecutive multiples of half an ulp of its binade `2^k` rounds to
 the grid point of the cell. -/
-theorem round_cell_eq {z : ℝ} {k M : ℤ} (hk : -125 ≤ k) (h1 : (2 : ℝ) ^ k ≤ z)
+private theorem round_cell_eq {z : ℝ} {k M : ℤ} (hk : -125 ≤ k) (h1 : (2 : ℝ) ^ k ≤ z)
     (h2 : z < 2 ^ (k + 1)) (c1 : M * 2 ^ (k - 24) < z) (c2 : z < (M + 1) * 2 ^ (k - 24)) :
     Model.roundAt fmt z = ((M + 1) / 2 : ℤ) * 2 ^ (k - 23) := by
   have hh : (2 : ℝ) ^ (k - 23) = 2 * 2 ^ (k - 24) := by
@@ -63,7 +63,7 @@ theorem round_cell_eq {z : ℝ} {k M : ℤ} (hk : -125 ≤ k) (h1 : (2 : ℝ) ^ 
 
 /-- The cell `(M·2^e, (M+1)·2^e)` refines a coarser one: `(M/c·2^(e+d), (M/c+1)·2^(e+d))`,
 `c = 2^d`. -/
-theorem cell_coarse {z : ℝ} {M e : ℤ} {d : ℕ} (c1 : M * 2 ^ e < z) (c2 : z < (M + 1) * 2 ^ e) :
+private theorem cell_coarse {z : ℝ} {M e : ℤ} {d : ℕ} (c1 : M * 2 ^ e < z) (c2 : z < (M + 1) * 2 ^ e) :
     ((M / 2 ^ d : ℤ) : ℝ) * 2 ^ (e + d) < z ∧ z < ((M / 2 ^ d : ℤ) + 1 : ℤ) * 2 ^ (e + d) := by
   have hc : (0 : ℤ) < 2 ^ d := by positivity
   have hp := two_zpow_pos' e
@@ -84,7 +84,7 @@ theorem cell_coarse {z : ℝ} {M e : ℤ} {d : ℕ} (c1 : M * 2 ^ e < z) (c2 : z
       _ = _ := by ring
 
 /-- A cell `(M·2^e, (M+1)·2^e)` around `w` in the binade `2^k`, `k ≥ e`, lies in that binade. -/
-theorem cell_binade {w : ℝ} {M e k : ℤ} (hke : e ≤ k) (h1 : (2 : ℝ) ^ k ≤ w) (h2 : w < 2 ^ (k + 1))
+private theorem cell_binade {w : ℝ} {M e k : ℤ} (hke : e ≤ k) (h1 : (2 : ℝ) ^ k ≤ w) (h2 : w < 2 ^ (k + 1))
     (c1 : (M : ℝ) * 2 ^ e < w) (c2 : w < ((M : ℝ) + 1) * 2 ^ e) :
     (2 : ℝ) ^ k ≤ (M : ℝ) * 2 ^ e ∧ ((M : ℝ) + 1) * 2 ^ e ≤ 2 ^ (k + 1) := by
   have hp := two_zpow_pos' e
@@ -107,7 +107,7 @@ theorem cell_binade {w : ℝ} {M e k : ℤ} (hke : e ≤ k) (h1 : (2 : ℝ) ^ k 
   exact ⟨mul_le_mul_of_nonneg_right c1' hp.le, mul_le_mul_of_nonneg_right c2' hp.le⟩
 
 /-- Both ends of `w ± b`, in one cell `(M·2^e, (M+1)·2^e)` with `w ≥ 2^(e+25)`, round alike. -/
-theorem round_pos {w b : ℝ} {M e : ℤ} (he : -150 ≤ e) (hw : (2 : ℝ) ^ (e + 25) ≤ w) (hb0 : 0 ≤ b)
+private theorem round_pos {w b : ℝ} {M e : ℤ} (he : -150 ≤ e) (hw : (2 : ℝ) ^ (e + 25) ≤ w) (hb0 : 0 ≤ b)
     (c1 : M * 2 ^ e < w - b) (c2 : w + b < (M + 1) * 2 ^ e) :
     Model.roundAt fmt (w - b) = Model.roundAt fmt (w + b) := by
   have hw0 : 0 < w := lt_of_lt_of_le (two_zpow_pos' _) hw
@@ -259,7 +259,7 @@ theorem hard_pow {P E : ℕ} (hE : 3 ≤ E) (hPE : 152 ≤ P + E) {F : ℝ} {lo 
 
 /-- **The top of a binade**: `2^P·F` in `[lo, hi]` just around `2^(q+1)` (`sepTop`), and `2^P·b`
 within the margin: `F ± b` round to `2^(q+1-P)`. -/
-theorem top_round {P H q lo hi : ℕ} (hP : P ≤ 140) (h26 : 26 ≤ q)
+private theorem top_round {P H q lo hi : ℕ} (hP : P ≤ 140) (h26 : 26 ≤ q)
     (h : sepTop q lo hi (hiMg H hi) = true) {F b : ℝ}
     (hlo : (lo : ℝ) ≤ 2 ^ P * F) (hhi : 2 ^ P * F ≤ hi) (hb0 : 0 ≤ b)
     (hbm : 2 ^ P * b ≤ hiMg H hi) :

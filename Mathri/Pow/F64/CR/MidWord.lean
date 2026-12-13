@@ -16,7 +16,7 @@ open Mathri.IR.Lin (bv_shr)
 set_option exponentiation.threshold 2000
 
 /-- `2^k` divides `d` where it divides `d·N` with `N` odd or `k = 0`. -/
-theorem px_dvd_of_mul {k N : ℕ} {d e : ℤ} (hN : N % 2 = 1 ∨ k = 0) (h : d * N = e * 2 ^ k) :
+private theorem px_dvd_of_mul {k N : ℕ} {d e : ℤ} (hN : N % 2 = 1 ∨ k = 0) (h : d * N = e * 2 ^ k) :
     (2 ^ k : ℤ) ∣ d := by
   rcases hN with hN | rfl
   · have hc : Nat.Coprime (2 ^ k) N :=

@@ -56,15 +56,15 @@ def SEnc (P : ℕ) (q : SQ) (t : ℝ) : Prop :=
   (q.cLo : ℝ) ≤ 2 ^ P * cos t ∧ 2 ^ P * cos t ≤ q.cHi ∧
     (q.sLo : ℝ) ≤ 2 ^ P * sin t ∧ 2 ^ P * sin t ≤ q.sHi
 
-theorem pow2_int (P : ℕ) : ((pow2 P : ℕ) : ℤ) = 2 ^ P := by rw [pow2_eq]; push_cast; rfl
+private theorem pow2_int (P : ℕ) : ((pow2 P : ℕ) : ℤ) = 2 ^ P := by rw [pow2_eq]; push_cast; rfl
 
-theorem ifl_le (P : ℕ) (x : ℤ) : (ifl P x : ℝ) ≤ x / 2 ^ P := by
+private theorem ifl_le (P : ℕ) (x : ℤ) : (ifl P x : ℝ) ≤ x / 2 ^ P := by
   unfold ifl
   rw [pow2_int, le_div_iff₀ (by positivity)]
   have h := Int.ediv_mul_le x (show (2 : ℤ) ^ P ≠ 0 by positivity)
   exact_mod_cast h
 
-theorem le_icl (P : ℕ) (x : ℤ) : (x : ℝ) / 2 ^ P ≤ icl P x := by
+private theorem le_icl (P : ℕ) (x : ℤ) : (x : ℝ) / 2 ^ P ≤ icl P x := by
   have h := ifl_le P (-x)
   unfold icl
   push_cast at h ⊢
@@ -72,7 +72,7 @@ theorem le_icl (P : ℕ) (x : ℤ) : (x : ℝ) / 2 ^ P ≤ icl P x := by
   rw [neg_div] at h
   linarith
 
-theorem mul_ge_min {a b c d X Y : ℝ} (ha : a ≤ X) (hb : X ≤ b) (hc : c ≤ Y) (hd : Y ≤ d) :
+private theorem mul_ge_min {a b c d X Y : ℝ} (ha : a ≤ X) (hb : X ≤ b) (hc : c ≤ Y) (hd : Y ≤ d) :
     min (min (a * c) (a * d)) (min (b * c) (b * d)) ≤ X * Y := by
   rcases le_total 0 Y with hY | hY
   · have h1 : a * Y ≤ X * Y := mul_le_mul_of_nonneg_right ha hY
@@ -88,7 +88,7 @@ theorem mul_ge_min {a b c d X Y : ℝ} (ha : a ≤ X) (hb : X ≤ b) (hc : c ≤
     · have : b * d ≤ b * Y := mul_le_mul_of_nonpos_left hd h0
       exact (min_le_right _ _).trans ((min_le_right _ _).trans (this.trans h1))
 
-theorem mul_le_max {a b c d X Y : ℝ} (ha : a ≤ X) (hb : X ≤ b) (hc : c ≤ Y) (hd : Y ≤ d) :
+private theorem mul_le_max {a b c d X Y : ℝ} (ha : a ≤ X) (hb : X ≤ b) (hc : c ≤ Y) (hd : Y ≤ d) :
     X * Y ≤ max (max (a * c) (a * d)) (max (b * c) (b * d)) := by
   have h := mul_ge_min (a := -b) (b := -a) (X := -X) (neg_le_neg hb) (neg_le_neg ha) hc hd
   have e : min (min (-b * c) (-b * d)) (min (-a * c) (-a * d)) =
@@ -97,7 +97,7 @@ theorem mul_le_max {a b c d X Y : ℝ} (ha : a ≤ X) (hb : X ≤ b) (hc : c ≤
   rw [e] at h
   linarith
 
-theorem mulLo_le {P : ℕ} {a b c d : ℤ} {X Y : ℝ} (ha : (a : ℝ) ≤ X) (hb : X ≤ b) (hc : (c : ℝ) ≤ Y)
+private theorem mulLo_le {P : ℕ} {a b c d : ℤ} {X Y : ℝ} (ha : (a : ℝ) ≤ X) (hb : X ≤ b) (hc : (c : ℝ) ≤ Y)
     (hd : Y ≤ d) : (mulLo P a b c d : ℝ) ≤ X * Y / 2 ^ P := by
   unfold mulLo
   refine (ifl_le P _).trans ?_
@@ -105,7 +105,7 @@ theorem mulLo_le {P : ℕ} {a b c d : ℤ} {X Y : ℝ} (ha : (a : ℝ) ≤ X) (h
   push_cast
   exact mul_ge_min ha hb hc hd
 
-theorem le_mulHi {P : ℕ} {a b c d : ℤ} {X Y : ℝ} (ha : (a : ℝ) ≤ X) (hb : X ≤ b) (hc : (c : ℝ) ≤ Y)
+private theorem le_mulHi {P : ℕ} {a b c d : ℤ} {X Y : ℝ} (ha : (a : ℝ) ≤ X) (hb : X ≤ b) (hc : (c : ℝ) ≤ Y)
     (hd : Y ≤ d) : X * Y / 2 ^ P ≤ mulHi P a b c d := by
   unfold mulHi
   refine le_trans ?_ (le_icl P _)
@@ -158,7 +158,7 @@ theorem rgeoS_enc {P : ℕ} : ∀ (cs : List SQ) (x : SQ) (t d : ℝ) (j : ℕ),
     · rename_i h; rw [show j % 2 = 0 by omega]; simpa using hx
 
 /-- `SQ.trunc` keeps an enclosure, with fewer fraction bits. -/
-theorem trunc_enc {Q P : ℕ} (hPQ : P ≤ Q) {x : SQ} {t : ℝ} (hx : SEnc Q x t) :
+private theorem trunc_enc {Q P : ℕ} (hPQ : P ≤ Q) {x : SQ} {t : ℝ} (hx : SEnc Q x t) :
     SEnc P (x.trunc Q P) t := by
   obtain ⟨x1, x2, x3, x4⟩ := hx
   have e : (2 : ℝ) ^ Q = 2 ^ P * 2 ^ (Q - P) := by rw [← pow_add]; congr 1; omega
@@ -172,14 +172,14 @@ theorem trunc_enc {Q P : ℕ} (hPQ : P ≤ Q) {x : SQ} {t : ℝ} (hx : SEnc Q x 
   · refine (ifl_le _ _).trans ?_; rw [← h1]; gcongr
   · refine le_trans ?_ (le_icl _ _); rw [← h1]; gcongr
 
-theorem startS_nonneg (Q : ℕ) : 0 ≤ (startS Q).cLo ∧ 0 ≤ (startS Q).cHi ∧ 0 ≤ (startS Q).sLo ∧
+private theorem startS_nonneg (Q : ℕ) : 0 ≤ (startS Q).cLo ∧ 0 ≤ (startS Q).cHi ∧ 0 ≤ (startS Q).sLo ∧
     0 ≤ (startS Q).sHi := ⟨Int.natCast_nonneg _, Int.natCast_nonneg _, Int.natCast_nonneg _,
       Int.natCast_nonneg _⟩
 
-theorem startS_ok : trigOK pow2Q (pow2 13) 0 0 (startS pow2Q).cLo.toNat (startS pow2Q).cHi.toNat
+private theorem startS_ok : trigOK pow2Q (pow2 13) 0 0 (startS pow2Q).cLo.toNat (startS pow2Q).cHi.toNat
     (startS pow2Q).sLo.toNat (startS pow2Q).sHi.toNat = true := by decide +kernel
 
-theorem startS_enc : SEnc pow2Q (startS pow2Q) (2 ^ (-35 : ℤ)) := by
+private theorem startS_enc : SEnc pow2Q (startS pow2Q) (2 ^ (-35 : ℤ)) := by
   have h := trigOK_sound startS_ok
   simp only [pow_zero, mul_one, div_one] at h
   have e : ((pow2 13 : ℕ) : ℝ) / 2 ^ 48 = 2 ^ (-35 : ℤ) := by
@@ -194,7 +194,7 @@ theorem startS_enc : SEnc pow2Q (startS pow2Q) (2 ^ (-35 : ℤ)) := by
   exact ⟨h1, h2, h3, h4⟩
 
 /-- A passing `chainOK` encloses `2^(i+1)·t` at position `i`. -/
-theorem chainOK_enc {Q : ℕ} : ∀ (ys : List SQ) (x : SQ) (t : ℝ), SEnc Q x t → chainOK Q x ys = true →
+private theorem chainOK_enc {Q : ℕ} : ∀ (ys : List SQ) (x : SQ) (t : ℝ), SEnc Q x t → chainOK Q x ys = true →
     ∀ i < ys.length, SEnc Q (ys.getD i x) (2 ^ (i + 1) * t)
   | [], _, _, _, _, i, hi => absurd hi (by simp)
   | y :: ys, x, t, hx, h, i, hi => by

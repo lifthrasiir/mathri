@@ -24,7 +24,7 @@ set_option exponentiation.threshold 2000
 
 set_option maxRecDepth 100000 in
 /-- `be < 953` on the word bounds the word's magnitude. -/
-theorem be_lt_word {n : ℕ} (h : n / 2 ^ 52 % 2048 < 953) : n % 2 ^ 63 < 953 * 2 ^ 52 := by
+private theorem be_lt_word {n : ℕ} (h : n / 2 ^ 52 % 2048 < 953) : n % 2 ^ 63 < 953 * 2 ^ 52 := by
   rw [show (2 : ℕ) ^ 63 = 2 ^ 52 * 2048 by norm_num, Nat.mod_mul]
   have h1 : n % 2 ^ 52 < 2 ^ 52 := Nat.mod_lt _ (by positivity)
   have h2 : 2 ^ 52 * (n / 2 ^ 52 % 2048) ≤ 2 ^ 52 * 952 := Nat.mul_le_mul_left _ (by omega)
@@ -33,7 +33,7 @@ theorem be_lt_word {n : ℕ} (h : n / 2 ^ 52 % 2048 < 953) : n % 2 ^ 63 < 953 * 
 
 set_option maxRecDepth 100000 in
 /-- `|y| < 2^-70` from `be(y) < 953`. -/
-theorem pc_tiny_y {y : Binary64} (fy : Fin64 y)
+private theorem pc_tiny_y {y : Binary64} (fy : Fin64 y)
     (h : ExecFloat.Binary.toNatBits y / 2 ^ 52 % 2048 < 953) : |val y| < 1 / 2 ^ 70 := by
   have h1 := (word_cmp fy (c := 953 * 2 ^ 52) (by norm_num)).1 (be_lt_word h)
   have h2 : wordAbs (953 * 2 ^ 52) = 1 / 2 ^ 70 := by unfold wordAbs; norm_num
@@ -61,7 +61,7 @@ theorem pc_one {x y : Binary64} (hx : Fin64 x) (hpos : 0 < val x) (fy : Fin64 y)
   linarith only [this, hov]
 
 /-- `y·log2 x` next to `th`. -/
-theorem pc_X_near {th X : ℝ} (h : |X - th| ≤ 1 / 2 ^ 40 * |th| + 1 / 2 ^ 90) :
+private theorem pc_X_near {th X : ℝ} (h : |X - th| ≤ 1 / 2 ^ 40 * |th| + 1 / 2 ^ 90) :
     th - |th| / 2 ^ 40 - 1 / 2 ^ 90 ≤ X ∧ X ≤ th + |th| / 2 ^ 40 + 1 / 2 ^ 90 := by
   obtain ⟨h1, h2⟩ := abs_le.1 h
   constructor <;> linarith only [h1, h2]

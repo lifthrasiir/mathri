@@ -161,7 +161,7 @@ local macro "iteT " h:term : tactic =>
 local macro "iteF " h:term : tactic =>
   `(tactic| (refine (a64ite_F _ ?_).trans ?_; exact decide_eq_false $h))
 
-theorem acos64InIR_eval (W : A64CRWords) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
+private theorem acos64InIR_eval (W : A64CRWords) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
     {accF : BitVec 64 → Binary64} (hacc : ArcAccIR acc accF) (x : Binary64) :
     (acos64InIR fm W acc).evalP a64Pool (.cons x .nil) =
       ((acos64InF fm W accF x).1, (acos64InF fm W accF x).2, ()) := by

@@ -21,13 +21,13 @@ set_option maxRecDepth 20000
 def TfGood (x : ℝ) : Prop :=
   Model.roundAt fmt (tan x - Mathri.TMD.tanfB x) = Model.roundAt fmt (tan x + Mathri.TMD.tanfB x)
 
-theorem tanfB_nonneg {x : ℝ} (hx : 0 ≤ x) : 0 ≤ Mathri.TMD.tanfB x := by
+private theorem tanfB_nonneg {x : ℝ} (hx : 0 ≤ x) : 0 ≤ Mathri.TMD.tanfB x := by
   unfold Mathri.TMD.tanfB Mathri.TMD.tanfH
   have : 0 ≤ (if x < 2 ^ 20 then x / 2 ^ 80 else 1 / 2 ^ 90 : ℝ) := by split_ifs <;> positivity
   positivity
 
 /-- `TfGood` from `|tan x|`: both signs. -/
-theorem tfGood_of_abs {x : ℝ} (h : Model.roundAt fmt (|tan x| - Mathri.TMD.tanfB x) =
+private theorem tfGood_of_abs {x : ℝ} (h : Model.roundAt fmt (|tan x| - Mathri.TMD.tanfB x) =
     Model.roundAt fmt (|tan x| + Mathri.TMD.tanfB x)) : TfGood x := by
   unfold TfGood
   rcases le_or_gt 0 (tan x) with hp | hn
@@ -38,7 +38,7 @@ theorem tfGood_of_abs {x : ℝ} (h : Model.roundAt fmt (|tan x| - Mathri.TMD.tan
       Model.roundAt_neg_nearest, Model.roundAt_neg_nearest, h]
 
 /-- `tan (c + z) = tan (y + z)` when `tan c = tan y`. -/
-theorem tan_shift {c y z : ℝ} (h : tan c = tan y) (hc : cos c ≠ 0) (hy : cos y ≠ 0) :
+private theorem tan_shift {c y z : ℝ} (h : tan c = tan y) (hc : cos c ≠ 0) (hy : cos y ≠ 0) :
     tan (c + z) = tan (y + z) := by
   have hs : sin (y - c) = 0 := by
     rw [sin_sub]
@@ -49,12 +49,12 @@ theorem tan_shift {c y z : ℝ} (h : tan c = tan y) (hc : cos c ≠ 0) (hy : cos
   rw [show c + z = y + z - k * π by linarith only [hk], tan_sub_int_mul_pi]
 
 /-- `w_j·2^-gU = a·δ1 + b·δ2`. -/
-theorem tfw_U (A gU j : ℕ) (δ1 δ2 : ℝ) :
+private theorem tfw_U (A gU j : ℕ) (δ1 δ2 : ℝ) :
     tfw A (δ1 * 2 ^ gU) (δ2 * 2 ^ gU) j * (1 / 2 ^ gU) = (j % A : ℕ) * δ1 + (j / A : ℕ) * δ2 := by
   unfold tfw; field_simp
 
 /-- A checked lane: `|tan x|` in its output binade, enclosed by the lanes, decides `x`. -/
-theorem good_of_tfLane {E Eo J lo hi : ℕ} (hJ : J < 2 ^ 23)
+private theorem good_of_tfLane {E Eo J lo hi : ℕ} (hJ : J < 2 ^ 23)
     (hok : LaneOK false tfP (min Eo 150) lo hi (cdiv (2 ^ (tfP + 2) * tfK E Eo) (2 ^ tfM)))
     (hK : tfK E Eo ≤ 2 ^ 33)
     (hlo : (lo : ℝ) ≤ 2 ^ tfP * (2 ^ ((150 : ℤ) - Eo) * |tan (xOf E J)|))
@@ -92,7 +92,7 @@ theorem good_of_tfLane {E Eo J lo hi : ℕ} (hJ : J < 2 ^ 23)
 
 /-- **A lane of a passing tile** decides its input: lane `j` of the tile of shape `s` at `K`, at
 `J = K - 2^23 + a·m1 + b·m2`. -/
-theorem tile_good {E K : ℕ} {cs : List SQ} {s : TfShape} {los : List ℕ} {bw : ℕ} {q : SQ}
+private theorem tile_good {E K : ℕ} {cs : List SQ} {s : TfShape} {los : List ℕ} {bw : ℕ} {q : SQ}
     {ks : List ℕ} (hcs : SEncList tfP1 cs (2 ^ ((E : ℤ) - 150))) (hl : cs.length = 25)
     (hs : tfShapeOK cs s = true) (hr : tfRowsLo s bw = some los)
     (hq : SEnc tfP1 q (K * 2 ^ ((E : ℤ) - 150))) (h : tfTile E s los bw q K ks = true)
@@ -160,7 +160,7 @@ theorem tile_good {E K : ℕ} {cs : List SQ} {s : TfShape} {los : List ℕ} {bw 
 /-! ## Lanes alone -/
 
 /-- `good_of_lane27` with the middle binade checked only when the enclosure reaches it. -/
-theorem good_of_sep27 {P E lo hi mg : ℕ} (hP : 26 ≤ P) (hlo1 : 2 ^ (P - 1) ≤ lo)
+private theorem good_of_sep27 {P E lo hi mg : ℕ} (hP : 26 ≤ P) (hlo1 : 2 ^ (P - 1) ≤ lo)
     (hhi1 : hi < 2 ^ (P + 2)) (s0 : lo < 2 ^ P → Sep (gridS P E 0) lo hi mg)
     (s1 : lo < 2 ^ (P + 1) → 2 ^ P ≤ hi → Sep (gridS P E 1) lo hi mg)
     (s2 : 2 ^ (P + 1) ≤ hi → Sep (gridS P E 2) lo hi mg) {V b : ℝ}
@@ -194,7 +194,7 @@ theorem good_of_sep27 {P E lo hi mg : ℕ} (hP : 26 ≤ P) (hlo1 : 2 ^ (P - 1) �
     exact_mod_cast this
 
 /-- The axiom's `h` at lane `J` is `tfH`. -/
-theorem tanfH_le_tfH {E J : ℕ} (hJ : J < 2 ^ 23) :
+private theorem tanfH_le_tfH {E J : ℕ} (hJ : J < 2 ^ 23) :
     Mathri.TMD.tanfH (xOf E J) ≤ ((tfH E J).1 : ℝ) / 2 ^ (tfH E J).2 := by
   unfold Mathri.TMD.tanfH tfH
   have h1 := le_xOf E J
@@ -321,17 +321,17 @@ theorem tfLone_good {E J : ℕ} (hJ : J < 2 ^ 23) {q : SQ} (hq : SEnc tfP1 q (xO
 /-- The lane `J` of the binade: a hard case or decided. -/
 def TfLane (E : ℕ) (hard : List ℕ) (J : ℕ) : Prop := J ∈ hard ∨ TfGood (xOf E J)
 
-theorem one_enc : SEnc tfP1 (SQ.one tfP1) 0 := by
+private theorem one_enc : SEnc tfP1 (SQ.one tfP1) 0 := by
   refine ⟨?_, ?_, ?_, ?_⟩ <;> simp [SQ.one, pow2_eq]
 
-theorem tfTile_K {E : ℕ} {s : TfShape} {los : List ℕ} {bw : ℕ} {q : SQ} {K : ℕ} {ks : List ℕ}
+private theorem tfTile_K {E : ℕ} {s : TfShape} {los : List ℕ} {bw : ℕ} {q : SQ} {K : ℕ} {ks : List ℕ}
     (h : tfTile E s los bw q K ks = true) : K < 2 ^ 25 := by
   unfold tfTile at h
   simp only [Bool.and_eq_true, Nat.blt_eq] at h
   exact h.1
 
 /-- A listed lane of a tile. -/
-theorem tfExc_lane {E : ℕ} {cs : List SQ} (hcs : SEncList tfP1 cs (2 ^ ((E : ℤ) - 150)))
+private theorem tfExc_lane {E : ℕ} {cs : List SQ} (hcs : SEncList tfP1 cs (2 ^ ((E : ℤ) - 150)))
     (hl : cs.length = 25) {hard : List ℕ} {J : ℕ} (hJ : J < 2 ^ 23)
     (h : tfExc E cs hard (J : ℤ) = true) : TfLane E hard J := by
   unfold tfExc at h
@@ -345,7 +345,7 @@ theorem tfExc_lane {E : ℕ} {cs : List SQ} (hcs : SEncList tfP1 cs (2 ^ ((E : �
     simpa [xOf] using this
 
 /-- **A run of tiles**: every lane of every tile is a hard case or decided. -/
-theorem tfRun_lane {E : ℕ} {cs : List SQ} (hcs : SEncList tfP1 cs (2 ^ ((E : ℤ) - 150)))
+private theorem tfRun_lane {E : ℕ} {cs : List SQ} (hcs : SEncList tfP1 cs (2 ^ ((E : ℤ) - 150)))
     (hl : cs.length = 25) {hard : List ℕ} {s : TfShape} {los : List ℕ} {bw : ℕ}
     (hs : tfShapeOK cs s = true) (hr : tfRowsLo s bw = some los) {st : List (ℤ × SQ)}
     (hst : ∀ p ∈ st, SEnc tfP1 p.2 (p.1 * 2 ^ ((E : ℤ) - 150))) :

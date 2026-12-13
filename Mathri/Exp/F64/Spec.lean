@@ -33,9 +33,9 @@ theorem wordAbs_loE : wordAbs 0x40874910d52d3052 = 6554261109157970 / 2 ^ 43 := 
   unfold wordAbs; norm_num
 theorem wordAbs_loE' : wordAbs 0x40874910d52d3051 = 6554261109157969 / 2 ^ 43 := by
   unfold wordAbs; norm_num
-theorem wordAbs_subE : wordAbs 0x4086232bdd7abcd2 = 6231120794008786 / 2 ^ 43 := by
+private theorem wordAbs_subE : wordAbs 0x4086232bdd7abcd2 = 6231120794008786 / 2 ^ 43 := by
   unfold wordAbs; norm_num
-theorem wordAbs_subE' : wordAbs 0x4086232bdd7abcd3 = 6231120794008787 / 2 ^ 43 := by
+private theorem wordAbs_subE' : wordAbs 0x4086232bdd7abcd3 = 6231120794008787 / 2 ^ 43 := by
   unfold wordAbs; norm_num
 
 theorem hiE_ge : 1024 * Real.log 2 ≤ (6243314768165360 : ℝ) / 2 ^ 43 := by
@@ -50,25 +50,25 @@ theorem loE_ge : 1075 * Real.log 2 ≤ (6554261109157970 : ℝ) / 2 ^ 43 := by
   have h : (1075 * Mathri.Real.ln2Hi : ℚ) ≤ 6554261109157970 / 2 ^ 43 := by
     unfold Mathri.Real.ln2Hi; norm_num
   have := (Rat.cast_le (K := ℝ)).2 h; push_cast at this; linarith only [this, ln2_hi_ge]
-theorem loE_lt : (6554261109157969 : ℝ) / 2 ^ 43 < 1075 * Real.log 2 := by
+private theorem loE_lt : (6554261109157969 : ℝ) / 2 ^ 43 < 1075 * Real.log 2 := by
   have h : (6554261109157969 / 2 ^ 43 : ℚ) < 1075 * Mathri.Real.ln2Lo := by
     unfold Mathri.Real.ln2Lo; norm_num
   have := (Rat.cast_lt (K := ℝ)).2 h; push_cast at this; linarith only [this, ln2_lo_le]
-theorem subE_le : (6231120794008786 : ℝ) / 2 ^ 43 ≤ 1022 * Real.log 2 := by
+private theorem subE_le : (6231120794008786 : ℝ) / 2 ^ 43 ≤ 1022 * Real.log 2 := by
   have h : (6231120794008786 / 2 ^ 43 : ℚ) ≤ 1022 * Mathri.Real.ln2Lo := by
     unfold Mathri.Real.ln2Lo; norm_num
   have := (Rat.cast_le (K := ℝ)).2 h; push_cast at this; linarith only [this, ln2_lo_le]
-theorem subE_gt : 1022 * Real.log 2 < (6231120794008787 : ℝ) / 2 ^ 43 := by
+private theorem subE_gt : 1022 * Real.log 2 < (6231120794008787 : ℝ) / 2 ^ 43 := by
   have h : (1022 * Mathri.Real.ln2Hi : ℚ) < 6231120794008787 / 2 ^ 43 := by
     unfold Mathri.Real.ln2Hi; norm_num
   have := (Rat.cast_lt (K := ℝ)).2 h; push_cast at this; linarith only [this, ln2_hi_ge]
 
 theorem c_hiE : wHiE64.toNat = 0x40862e42fefa39f0 := rfl
-theorem c_loE : wLoE64.toNat = 2 ^ 63 + 0x40874910d52d3052 := rfl
-theorem c_subE : wSubE64.toNat = 2 ^ 63 + 0x4086232bdd7abcd2 + 1 := rfl
+private theorem c_loE : wLoE64.toNat = 2 ^ 63 + 0x40874910d52d3052 := rfl
+private theorem c_subE : wSubE64.toNat = 2 ^ 63 + 0x4086232bdd7abcd2 + 1 := rfl
 
 theorem hiE_ok : 967 * 2 ^ 52 ≤ wHiE64.toNat ∧ wHiE64.toNat ≤ 2 ^ 63 := by rw [c_hiE]; omega
-theorem loE_ok : 2 ^ 63 + wHiE64.toNat ≤ wLoE64.toNat := by rw [c_loE, c_hiE]; omega
+private theorem loE_ok : 2 ^ 63 + wHiE64.toNat ≤ wLoE64.toNat := by rw [c_loE, c_hiE]; omega
 
 /-- At most the word `c`, at most its magnitude. -/
 theorem word_le {x : Binary64} (hx : Fin64 x) {c : ℕ} (hc : 2 ^ 52 ≤ c)
@@ -187,7 +187,7 @@ theorem wordE_sub_iff {x : Binary64} (hx : Fin64 x) (htiny : 1 / 2 ^ 56 ≤ |val
 
 /-! ## `p0` -/
 
-theorem exp_le_m1075 {X : ℝ} (h : X ≤ -1075 * Real.log 2) : Real.exp X ≤ 2 ^ (-1075 : ℤ) := by
+private theorem exp_le_m1075 {X : ℝ} (h : X ≤ -1075 * Real.log 2) : Real.exp X ≤ 2 ^ (-1075 : ℤ) := by
   calc Real.exp X ≤ Real.exp (-1075 * Real.log 2) := Real.exp_le_exp.2 h
     _ = 2 ^ (-1075 : ℤ) := by
       rw [← Real.rpow_intCast, Real.rpow_def_of_pos (by norm_num)]; push_cast; ring_nf

@@ -104,7 +104,7 @@ namespace Spec
 
 variable {ρ₀ : Env Γ₀}
 
-theorem pure' {α : Type} {P : List (BitVec 64) → Prop} {Q : α → List (BitVec 64) → Prop} {a : α}
+private theorem pure' {α : Type} {P : List (BitVec 64) → Prop} {Q : α → List (BitVec 64) → Prop} {a : α}
     (h : ∀ vs, P vs → Q a vs) : Spec ρ₀ (Gen.pure a) P Q :=
   fun vs hp => ⟨[], by simp [Gen.pure, run], by rw [List.append_nil]; exact h vs hp⟩
 
@@ -147,7 +147,7 @@ theorem emit {i : Ins} {w : BitVec 64} {F : List (BitVec 64) → Prop}
   simp [Gen.emit, hw]
 
 /-- One instruction, then the rest from exactly the words with its word appended. -/
-theorem emit_bind {i : Ins} {β : Type} {f : ℕ → Gen β} {P : List (BitVec 64) → Prop}
+private theorem emit_bind {i : Ins} {β : Type} {f : ℕ → Gen β} {P : List (BitVec 64) → Prop}
     {R : β → List (BitVec 64) → Prop}
     (h : ∀ vs, P vs → Spec ρ₀ (f vs.length) (fun vs' => vs' = vs ++ [i.sem ρ₀ vs]) R) :
     Spec ρ₀ (Gen.emit i >>= f) P R := by
@@ -224,7 +224,7 @@ theorem wv_append_left {vs : List (BitVec 64)} {i : ℕ} (h : i < vs.length) (ws
     wv (vs ++ ws) i = wv vs i := by
   simp only [wv]; rw [List.getD_append _ _ _ _ h]
 
-theorem wv_append_last (vs : List (BitVec 64)) (w : BitVec 64) : wv (vs ++ [w]) vs.length = w.toNat := by
+private theorem wv_append_last (vs : List (BitVec 64)) (w : BitVec 64) : wv (vs ++ [w]) vs.length = w.toNat := by
   simp [wv]
 
 /-! ## What instructions compute, from facts -/
@@ -261,7 +261,7 @@ theorem sem_ltu (hx : Has vs i x) (hy : Has vs j y) :
 theorem sem_sel {c : ℕ} {w : BitVec 64} (hc : Has vs c w) (hx : Has vs i x) (hy : Has vs j y) :
     (Ins.sel c i j).sem ρ₀ vs = if 0 < w.toNat then x else y := by
   simp only [Ins.sem]; rw [hc.2, hx.2, hy.2]
-theorem sem_const (w : BitVec 64) : (Ins.const w).sem ρ₀ vs = w := rfl
+private theorem sem_const (w : BitVec 64) : (Ins.const w).sem ρ₀ vs = w := rfl
 
 end Sem
 

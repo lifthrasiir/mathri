@@ -39,7 +39,7 @@ def e2pFast (cs : List Binary32) (x : Binary32) : Binary32 :=
 
 set_option maxRecDepth 8000 in
 /-- The word of a binary32 that holds an integer `n ∈ [2^23, 2^24)`: `0x4b000000 + (n - 2^23)`. -/
-theorem toNatBits_int32 (t : Binary32) (hfin : Fin32 t) (n : ℤ) (ht : val t = n)
+private theorem toNatBits_int32 (t : Binary32) (hfin : Fin32 t) (n : ℤ) (ht : val t = n)
     (hlo : 8388608 ≤ n) (hhi : n < 16777216) :
     (ExecFloat.Binary.toNatBits t : ℤ) = 1258291200 + (n - 8388608) := by
   obtain ⟨m, hm⟩ : ∃ m : Model fmt, ExecFloat.Binary.toModel t = m := ⟨_, rfl⟩
@@ -101,7 +101,7 @@ theorem toNatBits_int32 (t : Binary32) (hfin : Fin32 t) (n : ℤ) (ht : val t = 
   omega
 
 /-- A normal power-of-two word `E·2^23` (`0 < E < 255`) is `2^(E - 127)`. -/
-theorem pow2_word {E : ℕ} (h0 : 0 < E) (h1 : E < 255) :
+private theorem pow2_word {E : ℕ} (h0 : 0 < E) (h1 : E < 255) :
     Fin32 (ExecFloat.Binary.ofNatBits (E * 2 ^ 23) : Binary32) ∧
       val (ExecFloat.Binary.ofNatBits (E * 2 ^ 23) : Binary32) = 2 ^ ((E : ℤ) - 127) := by
   have hlt : E * 2 ^ 23 < 2 ^ 32 := by omega
@@ -119,7 +119,7 @@ theorem pow2_word {E : ℕ} (h0 : 0 < E) (h1 : E < 255) :
   rw [show (((2 ^ 23 : ℕ) : ℝ)) = (2 : ℝ) ^ (23 : ℤ) by norm_num, ← zpow_add₀ (by norm_num)]
   congr 1; ring
 
-theorem scale_word (b : ℕ) (hb : b < 2 ^ 32) :
+private theorem scale_word (b : ℕ) (hb : b < 2 ^ 32) :
     ((BitVec.ofNat 32 b + wK) <<< 23).toNat = (b + 3032481919) % 2 ^ 32 * 2 ^ 23 % 2 ^ 32 := by
   have hK : wK.toNat = 3032481919 := rfl
   rw [BitVec.toNat_shiftLeft, BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hb, hK,
@@ -148,7 +148,7 @@ theorem e2pScale_spec {t : Binary32} (ht : Fin32 t) {k : ℤ} (hv : val t = 1258
 
 /-- **The reduction**: `t = 1.5·2^23 + k` and `r = x - k` exactly, with `|k| ≤ 126` and
 `|r| ≤ 1/2`; at `k = -126`, `r ≥ 2^-17`. -/
-theorem e2pRed_spec {x : Binary32} (hx : Fin32 x) (h : |val x| < 126) :
+private theorem e2pRed_spec {x : Binary32} (hx : Fin32 x) (h : |val x| < 126) :
     ∃ k : ℤ, |k| ≤ 126 ∧ Fin32 (x + Mathri.Pi.c15) ∧ val (x + Mathri.Pi.c15) = 12582912 + k ∧
       Fin32 (x - (x + Mathri.Pi.c15 - Mathri.Pi.c15)) ∧
       val (x - (x + Mathri.Pi.c15 - Mathri.Pi.c15)) = val x - k ∧ |val x - k| ≤ 1 / 2 ∧
@@ -239,7 +239,7 @@ theorem e2pRed_spec {x : Binary32} (hx : Fin32 x) (h : |val x| < 126) :
 /-! ## The fast path -/
 
 /-- `2^(1/2) ≤ 3/2` and `7/10 ≤ 2^(-1/2)`. -/
-theorem two_rpow_half : (2 : ℝ) ^ (1 / 2 : ℝ) ≤ 3 / 2 ∧ 7 / 10 ≤ (2 : ℝ) ^ (-1 / 2 : ℝ) := by
+private theorem two_rpow_half : (2 : ℝ) ^ (1 / 2 : ℝ) ≤ 3 / 2 ∧ 7 / 10 ≤ (2 : ℝ) ^ (-1 / 2 : ℝ) := by
   have h1 : (2 : ℝ) ^ (1 / 2 : ℝ) * 2 ^ (1 / 2 : ℝ) = 2 := by
     rw [← Mathri.Real.two_rpow_add]; norm_num
   have h2 : (2 : ℝ) ^ (-1 / 2 : ℝ) * 2 ^ (-1 / 2 : ℝ) = 1 / 2 := by

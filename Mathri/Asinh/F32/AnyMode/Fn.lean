@@ -171,28 +171,28 @@ section
 variable (m : Mode) (pool : Nat → Binary32)
 
 set_option maxRecDepth 8000 in
-theorem l64nKerIR_evalM (W : L64Words) {Γ : List Ty} (x a : Binary64) (ρ : Env Γ) :
+private theorem l64nKerIR_evalM (W : L64Words) {Γ : List Ty} (x a : Binary64) (ρ : Env Γ) :
     (l64nKerIR W).evalM m pool (.cons x (.cons a ρ)) =
       ((l64nKerM m W x a).1, (l64nKerM m W x a).2, ()) := by
   simp only [l64nKerIR, hiIR, l64TabIR, Exp.evalM, Env.get]
   rfl
 
-theorem lpIR_evalM (W : L64Words) {Γ : List Ty} (u : Binary64) (ρ : Env Γ) :
+private theorem lpIR_evalM (W : L64Words) {Γ : List Ty} (u : Binary64) (ρ : Env Γ) :
     (lpIR W).evalM m pool (.cons u ρ) = lpM m W u := by
   simp only [lpIR, lpM, Exp.evalM, l64nKerIR_evalM, Env.pushT, List.reverseAux, Env.get,
     decide_eq_true_eq]
 
-theorem asinhKerIR_evalM (W : L64Words) {Γ : List Ty} (ax : BitVec 32) (ρ : Env Γ) :
+private theorem asinhKerIR_evalM (W : L64Words) {Γ : List Ty} (ax : BitVec 32) (ρ : Env Γ) :
     (asinhKerIR W).evalM m pool (.cons ax ρ) = asinhKerM m W ax := by
   simp only [asinhKerIR, Exp.evalM, Env.get, lpIR_evalM]
   rfl
 
-theorem acoshKerIR_evalM (W : L64Words) {Γ : List Ty} (ux : BitVec 32) (ρ : Env Γ) :
+private theorem acoshKerIR_evalM (W : L64Words) {Γ : List Ty} (ux : BitVec 32) (ρ : Env Γ) :
     (acoshKerIR W).evalM m pool (.cons ux ρ) = acoshKerM m W ux := by
   simp only [acoshKerIR, Exp.evalM, Env.get, lpIR_evalM]
   rfl
 
-theorem atanhKerIR_evalM (W : L64Words) {Γ : List Ty} (ax : BitVec 32) (ρ : Env Γ) :
+private theorem atanhKerIR_evalM (W : L64Words) {Γ : List Ty} (ax : BitVec 32) (ρ : Env Γ) :
     (atanhKerIR W).evalM m pool (.cons ax ρ) = atanhKerM m W ax := by
   simp only [atanhKerIR, Exp.evalM, Env.get, lpIR_evalM]
   rfl

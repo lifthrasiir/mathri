@@ -50,7 +50,7 @@ theorem l2qKerIR_eval (W : L2Words) (q1 q2 q3 : Nat) (ux : BitVec 32) (x : Binar
     simp only [l2qTailIR, Exp.evalP, Env.get]
     rfl) ux x
 
-theorem l2qFn_run (W : L2Words) (q1 q2 q3 : Nat) (name : String) (x : Binary32) :
+private theorem l2qFn_run (W : L2Words) (q1 q2 q3 : Nat) (name : String) (x : Binary32) :
     (l2qFn W q1 q2 q3 name).run x = l2Shell (l2qKerF W q1 q2 q3) [] x :=
   l2ShellIR_run (l2qKerIR_eval W q1 q2 q3) [] _ x
 
@@ -93,7 +93,7 @@ theorem l2qApprox {q1 q2 q3 : Nat} {c1 c2 c3 : ℚ} (hI : L2QInst q1 q2 q3 c1 c2
 /-! ## The tail and the kernel -/
 
 /-- The error of `c1 + w·(c2 + w·c3)` by two FMAs, on real numbers. -/
-theorem l2qPoly_real {w c1 c2 c3 a2 a1 : ℝ} (hw : |w| ≤ 1 / 256) (hc1 : |c1| ≤ 1443 / 1000)
+private theorem l2qPoly_real {w c1 c2 c3 a2 a1 : ℝ} (hw : |w| ≤ 1 / 256) (hc1 : |c1| ≤ 1443 / 1000)
     (hc2 : |c2| ≤ 73 / 100) (hc3 : |c3| ≤ 49 / 100)
     (e2 : |a2 - (w * c3 + c2)| ≤ u * |w * c3 + c2| + η)
     (e1 : |a1 - (w * a2 + c1)| ≤ u * |w * a2 + c1| + η) :
@@ -132,7 +132,7 @@ theorem cast_abs_le' {q c : ℚ} (h : |q| ≤ c) : |(q : ℝ)| ≤ c := by
   have := (Rat.cast_le (K := ℝ)).2 h; push_cast at this; exact this
 
 /-- **The tail's promise**: within `2^-27·|w| + η` of `log2 (1 + w)`, before the last rounding. -/
-theorem l2qTail_ok {q1 q2 q3 : Nat} {c1 c2 c3 : ℚ} (hI : L2QInst q1 q2 q3 c1 c2 c3) :
+private theorem l2qTail_ok {q1 q2 q3 : Nat} {c1 c2 c3 : ℚ} (hI : L2QInst q1 q2 q3 c1 c2 c3) :
     L2TailOK (l2qTail q1 q2 q3) (1 / 2 ^ 27) := by
   intro w ll hwf hw hlf hll
   have hdec := hI.dec
@@ -203,7 +203,7 @@ theorem l2qKer_spec {W : L2Words} (htab : l2TabOK W.R W.Lh W.Ll = true) {q1 q2 q
   split_ifs <;> norm_num
 
 /-- **Faithful**, with no axiom. -/
-theorem l2qFn_faithful {W : L2Words} (htab : l2TabOK W.R W.Lh W.Ll = true) {q1 q2 q3 : Nat}
+private theorem l2qFn_faithful {W : L2Words} (htab : l2TabOK W.R W.Lh W.Ll = true) {q1 q2 q3 : Nat}
     {c1 c2 c3 : ℚ} (hI : L2QInst q1 q2 q3 c1 c2 c3) (name : String) :
     Log2Spec32 (l2qFn W q1 q2 q3 name).run 0 := by
   have hrun : (l2qFn W q1 q2 q3 name).run = l2Shell (l2qKerF W q1 q2 q3) [] :=

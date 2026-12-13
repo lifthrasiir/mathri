@@ -41,7 +41,7 @@ theorem encl_ne {lo hi : Binary32} {v : ℝ} (h : Encl lo hi v) (hl : LtR lo v) 
     ∀ z : Binary32, Fin32 z → val z ≠ v := fun z hz e => h.2.2 z hz (e ▸ hl) (e ▸ hh)
 
 /-- The least positive binary32, `2^-149`. -/
-theorem exists_tiny : ∃ z : Binary32, Fin32 z ∧ val z = 2 ^ (-149 : ℤ) := by
+private theorem exists_tiny : ∃ z : Binary32, Fin32 z ∧ val z = 2 ^ (-149 : ℤ) := by
   have h1 : (2 : ℝ) ^ (-149 : ℤ) ≤ 1 := zpow_le_one_of_nonpos₀ (by norm_num) (by norm_num)
   have h2 : (1 : ℝ) ≤ maxR := by
     rw [maxR, posMax_eq]
@@ -54,7 +54,7 @@ theorem exists_tiny : ∃ z : Binary32, Fin32 z ∧ val z = 2 ^ (-149 : ℤ) := 
 
 /-- An enclosure of `v > 2^-149` has no finite lower end of value zero: `2^-149` would lie strictly
 between its ends. -/
-theorem lo_ne_zero {lo hi : Binary32} {v : ℝ} (h : Encl lo hi v) (hv : 2 ^ (-149 : ℤ) < v)
+private theorem lo_ne_zero {lo hi : Binary32} {v : ℝ} (h : Encl lo hi v) (hv : 2 ^ (-149 : ℤ) < v)
     (hl : Fin32 lo) : val lo ≠ 0 := by
   intro h0
   obtain ⟨z, hz, hzv⟩ := exists_tiny
@@ -71,14 +71,14 @@ theorem enclX_pos {lo hi : Binary32} {v : ℝ} (h : Encl lo hi v) (hv : 2 ^ (-14
     fun hv' => absurd hv' (not_lt.2 (le_trans (by positivity) hv.le))⟩
 
 /-- The greatest negative binary32, `-2^-149`. -/
-theorem exists_ntiny : ∃ z : Binary32, Fin32 z ∧ val z = -2 ^ (-149 : ℤ) := by
+private theorem exists_ntiny : ∃ z : Binary32, Fin32 z ∧ val z = -2 ^ (-149 : ℤ) := by
   obtain ⟨z, hz, hv⟩ := exists_tiny
   obtain ⟨w, hw, hwv⟩ := exists_of_grid (onGrid_neg (onGrid_val hz))
     (by rw [abs_neg]; exact abs_val_le_max hz)
   exact ⟨w, hw, by rw [hwv, hv]⟩
 
 /-- An enclosure of `v < -2^-149` has no finite upper end of value zero. -/
-theorem hi_ne_zero {lo hi : Binary32} {v : ℝ} (h : Encl lo hi v) (hv : v < -2 ^ (-149 : ℤ))
+private theorem hi_ne_zero {lo hi : Binary32} {v : ℝ} (h : Encl lo hi v) (hv : v < -2 ^ (-149 : ℤ))
     (hh : Fin32 hi) : val hi ≠ 0 := by
   intro h0
   obtain ⟨z, hz, hzv⟩ := exists_ntiny

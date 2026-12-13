@@ -39,7 +39,7 @@ structure P1Inst (W : E64Words) (T : List (BitVec 64)) (c1 c2 c3 c4 : ℚ) : Pro
 
 /-- The rounding error of `p = r·q`, `q = fma(r, fma(r, fma(r, C4, C3), C2), C1)`, on real
 numbers: each hypothesis is one operation. -/
-theorem p1Q_real {r c1 c2 c3 c4 a b q p : ℝ} (hr : |r| ≤ 1 / 512)
+private theorem p1Q_real {r c1 c2 c3 c4 a b q p : ℝ} (hr : |r| ≤ 1 / 512)
     (h1 : |c1| ≤ 6931472 / 10000000) (h2 : |c2| ≤ 1 / 4) (h3 : |c3| ≤ 1 / 16) (h4 : |c4| ≤ 1 / 64)
     (ea : |a - (r * c4 + c3)| ≤ 1 / 9007199254740992 * |r * c4 + c3| + 1 / 2 ^ 200)
     (eb : |b - (r * a + c2)| ≤ 1 / 9007199254740992 * |r * a + c2| + 1 / 2 ^ 200)
@@ -92,7 +92,7 @@ theorem p1Q_real {r c1 c2 c3 c4 a b q p : ℝ} (hr : |r| ≤ 1 / 512)
 
 set_option maxHeartbeats 1000000 in
 /-- **The polynomial**: `p = r·q` against `2^r - 1`. -/
-theorem p1Q_round {W : E64Words} {T : List (BitVec 64)} {c1 c2 c3 c4 : ℚ}
+private theorem p1Q_round {W : E64Words} {T : List (BitVec 64)} {c1 c2 c3 c4 : ℚ}
     (hI : P1Inst W T c1 c2 c3 c4) {r : Binary64} (hrf : Fin64 r) (hr : |val r| ≤ 1 / 512) :
     Fin64 (r * p1Q W r) ∧ |val (r * p1Q W r) - ((2 : ℝ) ^ val r - 1)| ≤ 3 / 2 ^ 56 := by
   obtain ⟨hc1, hc2, hc3, hc4⟩ := hI.bnd
@@ -134,7 +134,7 @@ theorem p1Q_round {W : E64Words} {T : List (BitVec 64)} {c1 c2 c3 c4 : ℚ}
 /-! ## The last step -/
 
 /-- `2^R - 1` for `|R| ≤ 1/400`. -/
-theorem two_rpow_sub_one_small {R : ℝ} (hR : |R| ≤ 1 / 400) : |(2 : ℝ) ^ R - 1| ≤ 1 / 500 := by
+private theorem two_rpow_sub_one_small {R : ℝ} (hR : |R| ≤ 1 / 400) : |(2 : ℝ) ^ R - 1| ≤ 1 / 500 := by
   rw [Mathri.Real.two_rpow_eq]
   have hl0 : 0 < Real.log 2 := Real.log_pos (by norm_num)
   have hl1 : Real.log 2 < 7 / 10 := by
@@ -156,7 +156,7 @@ theorem two_rpow_sub_one_small {R : ℝ} (hR : |R| ≤ 1 / 400) : |(2 : ℝ) ^ R
 
 /-- The last step on real numbers: `y = RN(V)`, `V = s·h·(1 + p)`, against `X = s·A·(1 + E)`, in
 units of `s = 2^k`. -/
-theorem p1Fin_real {s h A p E V y g : ℝ} (hs : 0 < s) (h2 : h ≤ 1995 / 1000)
+private theorem p1Fin_real {s h A p E V y g : ℝ} (hs : 0 < s) (h2 : h ≤ 1995 / 1000)
     (hA0 : 0 ≤ A) (hT : |h - A| ≤ h / 2 ^ 53)
     (hE : |E| ≤ 1 / 500) (hpE : |p - E| ≤ 3 / 2 ^ 56) (hV : V = s * h * (1 + p))
     (hy : |y - V| ≤ s / 2 ^ 53 + g) :

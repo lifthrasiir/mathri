@@ -90,7 +90,7 @@ def Exp.evalM (m : Mode) (pool : Nat → Binary32) {Γ : List Ty} {t : Ty} : Exp
 -- The linter misses that `rfl` closes the goals `simp_all` leaves.
 set_option linter.unusedTactic false in
 /-- **In round-to-nearest, `evalM` is `evalP`.** -/
-theorem Exp.evalM_nearest (pool : Nat → Binary32) {Γ : List Ty} {t : Ty} (e : Exp Γ t) (ρ : Env Γ) :
+private theorem Exp.evalM_nearest (pool : Nat → Binary32) {Γ : List Ty} {t : Ty} (e : Exp Γ t) (ρ : Env Γ) :
     e.evalM .nearest pool ρ = e.evalP pool ρ := by
   induction e with
   | _ => simp_all [Exp.evalM, Exp.evalP] <;> rfl

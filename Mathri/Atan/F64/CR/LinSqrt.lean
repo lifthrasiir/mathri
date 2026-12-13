@@ -34,7 +34,7 @@ def gLogW (c : ℕ × ℕ × ℕ) (W : List ℕ) : Gen ℕ := do
   let lg ← Mathri.F64.gLog c.2.2 cur
   Gen.emit (.add base lg)
 
-theorem logW_facts {Wv : ℕ} (h1 : 2 ^ 320 ≤ Wv) (h2 : Wv < 2 ^ (32 * 12)) :
+private theorem logW_facts {Wv : ℕ} (h1 : 2 ^ 320 ≤ Wv) (h2 : Wv < 2 ^ (32 * 12)) :
     let t := Wv / 2 ^ (32 * 11) % 2 ^ 32
     let C := if 0 < t then t else Wv / 2 ^ (32 * 10) % 2 ^ 32
     1 ≤ C ∧ C < 2 ^ 32 ∧ (if 0 < t then 352 else 320) + C.log2 = Wv.log2 := by
@@ -112,7 +112,7 @@ def gRsqStep (c : ℕ × ℕ × ℕ) (wt y : List ℕ) : Gen (List ℕ) := do
   let d ← gSubSat c k e
   gMulShr c y (d.take 6) 5 31 6
 
-theorem gRsqStep_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {wt y : List ℕ} {Wt Y : ℕ} (hwt : 2 ^ 188 ≤ Wt)
+private theorem gRsqStep_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {wt y : List ℕ} {Wt Y : ℕ} (hwt : 2 ^ 188 ≤ Wt)
     (hwt2 : Wt < 2 ^ 190) :
     Spec ρ₀ (gRsqStep c wt y) (fun vs => Cst vs c ∧ LV vs wt 6 Wt ∧ LV vs y 6 Y)
       (fun o vs => LV vs o 6 (arcRsqStep Wt Y)) := by

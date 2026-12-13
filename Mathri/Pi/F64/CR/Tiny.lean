@@ -36,7 +36,7 @@ set_option maxRecDepth 20000
 /-- `⌊π·2^126⌋`. -/
 def piC : ℕ := 267257146016241686964920093290467695825
 
-theorem piC_bounds : (piC : ℝ) ≤ Real.pi * 2 ^ 126 ∧ Real.pi * 2 ^ 126 < piC + 1 := by
+private theorem piC_bounds : (piC : ℝ) ≤ Real.pi * 2 ^ 126 ∧ Real.pi * 2 ^ 126 < piC + 1 := by
   have h1 := Mathri.Real.piLo_lt
   have h2 := Mathri.Real.lt_piHi
   simp only [Mathri.Real.piLo, Mathri.Real.piHi] at h1 h2
@@ -76,7 +76,7 @@ def tinyWord (X : ℕ) : ℕ :=
 /-! ## The rounding -/
 
 /-- Rounding an odd numerator to nearest even never meets a tie. -/
-theorem rsre_odd (P s : ℕ) (hs : 125 ≤ s ∧ s ≤ 127) :
+private theorem rsre_odd (P s : ℕ) (hs : 125 ≤ s ∧ s ≤ 127) :
     roundShiftRightEven (2 * P + 1) (s + 2) = (P + 2 ^ s) / 2 ^ (s + 1) := by
   rw [roundShiftRightEven_eq_guard_sticky _ _ (by omega), show s + 2 - 1 = s + 1 by omega,
     Nat.testBit_eq_decide_div_mod_eq, Nat.testBit_eq_decide_div_mod_eq]
@@ -93,7 +93,7 @@ theorem tM_facts (X : ℕ) :
   unfold tM tEE
   split_ifs with h <;> omega
 
-theorem piC_lo : 2 ^ 127 ≤ piC := by unfold piC; norm_num
+private theorem piC_lo : 2 ^ 127 ≤ piC := by unfold piC; norm_num
 theorem piC_hi : piC < 2 ^ 128 := by unfold piC; norm_num
 
 /-- The dyadic `(2P + 1)·2^(E-1202)` rounds to `⌊(R + 2^k)/2^(k+1)⌋·2^(E - 1 + k - 1074)`, the
@@ -207,7 +207,7 @@ theorem tiny_round {X : ℕ} (hE : tE X ≤ 962) :
 /-! ## The word and its value -/
 
 /-- A finite `x` is `±tM·2^(tEE - 1075)`. -/
-theorem val_tM {x : Binary64} (hx : Fin64 x) :
+private theorem val_tM {x : Binary64} (hx : Fin64 x) :
     val x = (if ExecFloat.Binary.toNatBits x / 2 ^ 63 = 1 then -1 else 1) *
       (tM (ExecFloat.Binary.toNatBits x) : ℝ) * (2 : ℝ) ^ ((tEE (ExecFloat.Binary.toNatBits x) : ℤ) - 1075) := by
   set X := ExecFloat.Binary.toNatBits x
@@ -219,7 +219,7 @@ theorem val_tM {x : Binary64} (hx : Fin64 x) :
     rw [val_of_word x hx h, add_comm (2 ^ 52)]
 
 /-- **The word `tinyWord`** is `±RN((2P + 1)·2^(E-1202))`. -/
-theorem tinyWord_val {x : Binary64}
+private theorem tinyWord_val {x : Binary64}
     (ht : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 963 * 2 ^ 52) :
     Fin64 (ExecFloat.Binary.ofNatBits (tinyWord (ExecFloat.Binary.toNatBits x)) : Binary64) ∧
       val (ExecFloat.Binary.ofNatBits (tinyWord (ExecFloat.Binary.toNatBits x)) : Binary64) =
@@ -240,7 +240,7 @@ theorem tinyWord_val {x : Binary64}
   rw [hv, hr, mul_assoc]
 
 /-- The dyadic is within `2^-126·π|x|` of `π|x|`. -/
-theorem tiny_near (X : ℕ) :
+private theorem tiny_near (X : ℕ) :
     |((2 * (tM X * piC) + 1 : ℕ) : ℝ) * (2 : ℝ) ^ ((tEE X : ℤ) - 1202) -
         Real.pi * ((tM X : ℝ) * (2 : ℝ) ^ ((tEE X : ℤ) - 1075))| ≤
       Real.pi * ((tM X : ℝ) * (2 : ℝ) ^ ((tEE X : ℤ) - 1075)) / 2 ^ 126 ∨ tM X = 0 := by

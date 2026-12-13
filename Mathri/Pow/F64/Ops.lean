@@ -42,7 +42,7 @@ def l64dKer (W : L64Words) : Binary64 → Binary64 → Binary64 × Binary64 :=
   l64KerB (l64BodyP dkP W) W
 
 /-- Dekker's product is exact where log2's kernel needs it. -/
-theorem l64_dkTP : Mathri.Log2.L64TP dkP := by
+private theorem l64_dkTP : Mathri.Log2.L64TP dkP := by
   intro a b fa fb ha hb hab h0
   have h8 : ∀ {v : ℝ}, |v| ≤ 8 → |v| < 2 ^ (65 : ℤ) := fun h => h.trans_lt (by norm_num)
   rcases h0 with h0 | ⟨ha0, hb0⟩

@@ -25,7 +25,7 @@ set_option exponentiation.threshold 2000
 
 /-! ## The series -/
 
-theorem bC_le : ∀ a ∈ bC, a ≤ 2 ^ 254 := by decide +kernel
+private theorem bC_le : ∀ a ∈ bC, a ≤ 2 ^ 254 := by decide +kernel
 
 /-- `bHor U cs` in 8 limbs, from the 9 limbs of `U`, the coefficients as constants. -/
 def gBHor (c : ℕ × ℕ × ℕ) (u : List ℕ) : List ℕ → Gen (List ℕ)
@@ -38,7 +38,7 @@ def gBHor (c : ℕ × ℕ × ℕ) (u : List ℕ) : List ℕ → Gen (List ℕ)
       let t ← gSubSat c k p
       return t.take 8
 
-theorem gBHor_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {u : List ℕ} {U : ℕ} :
+private theorem gBHor_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {u : List ℕ} {U : ℕ} :
     ∀ cs : List ℕ, (∀ a ∈ cs, a ≤ 2 ^ 254) →
       Spec ρ₀ (gBHor c u cs) (fun vs => Cst vs c ∧ LV vs u 9 U)
         (fun o vs => LV vs o 8 (bHor U cs) ∧ bHor U cs ≤ 2 ^ 254)
@@ -94,10 +94,10 @@ def gBTheta (D : A2AccData) (c : ℕ × ℕ × ℕ) (X Y : List ℕ) (dw : ℕ) 
   let tp ← mulLimbs c.1 r.2.1 pd
   gAdd c tp (m ++ List.replicate 2 c.2.2)
 
-theorem e254 : (2 : ℕ) ^ (32 * 7 + 30) = bF := by norm_num [bF]
+private theorem e254 : (2 : ℕ) ^ (32 * 7 + 30) = bF := by norm_num [bF]
 
 /-- `u` by the scale `2^(57-d)`. -/
-theorem b_u_eq (r d : ℕ) (hd : d ≤ 57) :
+private theorem b_u_eq (r d : ℕ) (hd : d ≤ 57) :
     r * 2 ^ (57 - d) * (r * 2 ^ (57 - d)) / 2 ^ (32 * 11 + 16) = r * r / 2 ^ (254 + 2 * d) := by
   have e : 2 ^ (32 * 11 + 16) = 2 ^ (254 + 2 * d) * (2 ^ (57 - d) * 2 ^ (57 - d)) := by
     rw [← pow_add, ← pow_add]; congr 1; omega

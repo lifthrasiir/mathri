@@ -21,7 +21,7 @@ def arcAllL (f : ℕ → ℕ → Bool) : List ℕ → ℕ → Bool
   | [], _ => true
   | a :: L, s => f s a && arcAllL f L (s + 1)
 
-theorem arcAllL_of {f : ℕ → ℕ → Bool} :
+private theorem arcAllL_of {f : ℕ → ℕ → Bool} :
     ∀ {L : List ℕ} {s : ℕ}, arcAllL f L s = true → ∀ k, k < L.length → f (s + k) (L.getD k 0) = true
   | [], _, _, k, hk => absurd hk (by simp)
   | a :: L, s, h, k, hk => by
@@ -87,12 +87,12 @@ def arcPiOK (d : ℕ) (PI2 : ℕ) : Bool :=
   let E := Enclosure.piQuarter d
   decide (|(PI2 : ℚ) - 2 * E.lo * 2 ^ 190| ≤ 1) && decide (|(PI2 : ℚ) - 2 * E.hi * 2 ^ 190| ≤ 1)
 
-theorem arc_close_of_encl {v lo hi a : ℝ} (hl : lo ≤ a) (hh : a ≤ hi) (h1 : |v - lo| ≤ 1)
+private theorem arc_close_of_encl {v lo hi a : ℝ} (hl : lo ≤ a) (hh : a ≤ hi) (h1 : |v - lo| ≤ 1)
     (h2 : |v - hi| ≤ 1) : |v - a| ≤ 1 := by
   rw [abs_le] at h1 h2 ⊢
   constructor <;> linarith only [hl, hh, h1.1, h1.2, h2.1, h2.2]
 
-theorem arcSdOK_real {SD : List ℕ} {i : ℕ} (h : arcSdOK i (SD.getD i 0) = true) :
+private theorem arcSdOK_real {SD : List ℕ} {i : ℕ} (h : arcSdOK i (SD.getD i 0) = true) :
     (1 - 1 / 950 : ℝ) ^ 2 * 2 ^ 24 ≤ (SD.getD i 0 : ℝ) ^ 2 * (i / 1024) ∧
     (SD.getD i 0 : ℝ) ^ 2 * ((i + 1) / 1024) ≤ (1 + 1 / 950 : ℝ) ^ 2 * 2 ^ 24 := by
   simp only [arcSdOK, Bool.and_eq_true, decide_eq_true_eq] at h
@@ -101,7 +101,7 @@ theorem arcSdOK_real {SD : List ℕ} {i : ℕ} (h : arcSdOK i (SD.getD i 0) = tr
   have h2' : (SD.getD i 0 : ℝ) ^ 2 * (i + 1) * 950 ^ 2 ≤ 951 ^ 2 * 2 ^ 34 := by exact_mod_cast h2
   constructor <;> linarith only [h1', h2']
 
-theorem arcRdOK_real {RD : List ℕ} {i : ℕ} (h : arcRdOK i (RD.getD i 0) = true) :
+private theorem arcRdOK_real {RD : List ℕ} {i : ℕ} (h : arcRdOK i (RD.getD i 0) = true) :
     (1 - 1 / 500 : ℝ) * 2 ^ 12 ≤ (RD.getD i 0 : ℝ) * (i / 1024) ∧
     (RD.getD i 0 : ℝ) * ((i + 1) / 1024) ≤ (1 + 1 / 500 : ℝ) * 2 ^ 12 := by
   simp only [arcRdOK, Bool.and_eq_true, decide_eq_true_eq] at h
@@ -110,7 +110,7 @@ theorem arcRdOK_real {RD : List ℕ} {i : ℕ} (h : arcRdOK i (RD.getD i 0) = tr
   have h2' : (RD.getD i 0 : ℝ) * (i + 1) * 500 ≤ 501 * 2 ^ 22 := by exact_mod_cast h2
   constructor <;> linarith only [h1', h2']
 
-theorem arcCoefOK_real {C : List ℕ} {n : ℕ} (h : arcCoefOK n (C.getD n 0) = true) :
+private theorem arcCoefOK_real {C : List ℕ} {n : ℕ} (h : arcCoefOK n (C.getD n 0) = true) :
     |(C.getD n 0 : ℝ) - 2 ^ 190 / (2 * n + 1)| ≤ 1 / 2 := by
   simp only [arcCoefOK, Bool.and_eq_true, decide_eq_true_eq] at h
   obtain ⟨h1, h2⟩ := h
@@ -126,7 +126,7 @@ theorem arcCoefOK_real {C : List ℕ} {n : ℕ} (h : arcCoefOK n (C.getD n 0) = 
   rw [abs_le]
   constructor <;> linarith only [l, u]
 
-theorem arcTabOK_real {d : ℕ} {T : List ℕ} {j : ℕ} (h : arcTabOK d j (T.getD j 0) = true) :
+private theorem arcTabOK_real {d : ℕ} {T : List ℕ} {j : ℕ} (h : arcTabOK d j (T.getD j 0) = true) :
     |(T.getD j 0 : ℝ) - Real.arctan (j / 128) * 2 ^ 190| ≤ 1 := by
   simp only [arcTabOK, Bool.and_eq_true, decide_eq_true_eq] at h
   obtain ⟨h1, h2⟩ := h
@@ -140,7 +140,7 @@ theorem arcTabOK_real {d : ℕ} {T : List ℕ} {j : ℕ} (h : arcTabOK d j (T.ge
   exact arc_close_of_encl (mul_le_mul_of_nonneg_right c1 hF) (mul_le_mul_of_nonneg_right c2 hF)
     h1' h2'
 
-theorem arcPiOK_real {d PI2 : ℕ} (h : arcPiOK d PI2 = true) :
+private theorem arcPiOK_real {d PI2 : ℕ} (h : arcPiOK d PI2 = true) :
     |(PI2 : ℝ) - Real.pi / 2 * 2 ^ 190| ≤ 1 := by
   simp only [arcPiOK, Bool.and_eq_true, decide_eq_true_eq] at h
   obtain ⟨h1, h2⟩ := h

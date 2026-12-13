@@ -90,7 +90,7 @@ theorem ln_sumG {Λ y H Lw LH LL rh e1 t E K Lr : ℝ} (hΛ1 : 6931 / 10000 < Λ
     linarith only [this, hεt, hin, hYΛ, hEY, hY0]
 
 /-- **The sum** for the kernel of `cr` (`37·2^-69`, `2^-12`). -/
-theorem ln_sum {Λ y H Lw LH LL rh e1 t E : ℝ} (hΛ1 : 6931 / 10000 < Λ)
+private theorem ln_sum {Λ y H Lw LH LL rh e1 t E : ℝ} (hΛ1 : 6931 / 10000 < Λ)
     (hk : |H + Lw - y| ≤ 37 / 2 ^ 69 * |y|) (hl : |Lw| ≤ 1 / 2 ^ 12 * |y|)
     (hL : |LH + LL - Λ| ≤ 1 / 2 ^ 108) (hLL : |LL| ≤ 1 / 2 ^ 55) (hLH : |LH| ≤ 7 / 10)
     (he : rh + e1 = H * LH) (hrh : |rh - H * LH| ≤ 1 / 2 ^ 53 * |H * LH| + E)

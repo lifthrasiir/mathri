@@ -35,7 +35,7 @@ theorem rf_err {x X M : ℝ} (h : RF x X) (hM : |X| ≤ M) :
     linarith only [h, this]
   exact ⟨h1, by have := abs_le_of_sub h1; linarith only [this, hM]⟩
 
-theorem rf_of_re {x X : ℝ} (h : RE x X) : RF x X := by
+private theorem rf_of_re {x X : ℝ} (h : RE x X) : RF x X := by
   unfold RE at h; unfold RF; linarith only [h, show (1 : ℝ) / 2 ^ 200 ≤ 1 / 2 ^ 59 by norm_num]
 
 /-- **A product rounded before its sum**, `m = RN(X)`, `a = RN(m + c)`, `|X| ≤ 2^-8`. -/

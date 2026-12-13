@@ -167,7 +167,7 @@ def chBigCRIR (E : E64eWords) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) {
     (.ofBits64 (.iadd (.iadd (.iadd (.bits64 (.var (.succ .zero))) (.var (.succ (.succ (.succ (.succ .zero))))))
       (.var (.succ (.succ (.succ (.succ .zero)))))) (.word 0xfff0000000000000#64)))))))))))))
 
-theorem chMidCRIR_eval (E : E64eWords) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
+private theorem chMidCRIR_eval (E : E64eWords) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
     {accF : BitVec 64 → Binary64} (hacc : AccIR acc accF) {Γ : List Ty} (a : Binary64)
     (ρ : Env Γ) :
     (chMidCRIR E acc).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons a ρ) = chMidCRF E accF a := by

@@ -25,12 +25,12 @@ def a2PiOK (d : ℕ) (PI2 : ℕ) : Bool :=
   let E := Enclosure.piQuarter d
   decide (|(PI2 : ℚ) - 2 * E.lo * 2 ^ 254| ≤ 1) && decide (|(PI2 : ℚ) - 2 * E.hi * 2 ^ 254| ≤ 1)
 
-theorem a2_close_of_encl {v lo hi a c : ℝ} (hl : lo ≤ a) (hh : a ≤ hi) (h1 : |v - lo| ≤ c)
+private theorem a2_close_of_encl {v lo hi a c : ℝ} (hl : lo ≤ a) (hh : a ≤ hi) (h1 : |v - lo| ≤ c)
     (h2 : |v - hi| ≤ c) : |v - a| ≤ c := by
   rw [abs_le] at h1 h2 ⊢
   constructor <;> linarith only [hl, hh, h1.1, h1.2, h2.1, h2.2]
 
-theorem a2TabOK_real {d : ℕ} {T : List ℕ} {j : ℕ} (h : a2TabOK d j (T.getD j 0) = true) :
+private theorem a2TabOK_real {d : ℕ} {T : List ℕ} {j : ℕ} (h : a2TabOK d j (T.getD j 0) = true) :
     |(T.getD j 0 : ℝ) - Real.arctan (j / 128) * 2 ^ 254| ≤ 3 / 4 := by
   simp only [a2TabOK, Bool.and_eq_true, decide_eq_true_eq] at h
   obtain ⟨h1, h2⟩ := h
@@ -44,7 +44,7 @@ theorem a2TabOK_real {d : ℕ} {T : List ℕ} {j : ℕ} (h : a2TabOK d j (T.getD
   exact a2_close_of_encl (mul_le_mul_of_nonneg_right c1 hF) (mul_le_mul_of_nonneg_right c2 hF)
     h1' h2'
 
-theorem a2PiOK_real {d PI2 : ℕ} (h : a2PiOK d PI2 = true) :
+private theorem a2PiOK_real {d PI2 : ℕ} (h : a2PiOK d PI2 = true) :
     |(PI2 : ℝ) - Real.pi / 2 * 2 ^ 254| ≤ 1 := by
   simp only [a2PiOK, Bool.and_eq_true, decide_eq_true_eq] at h
   obtain ⟨h1, h2⟩ := h

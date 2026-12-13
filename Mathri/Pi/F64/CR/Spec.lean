@@ -26,7 +26,7 @@ theorem ppTinyCR_sin {x : Binary64} (ht : ExecFloat.Binary.toNatBits x % 2 ^ 63 
   rw [tinyCallP_eval _ _ (by rw [F64.word64_toNat]; exact ht), F64.word64_toNat]
 
 /-- At `±0` the word is `±0`. -/
-theorem tinyWord_zero {X : ℕ} (h : X % 2 ^ 63 = 0) : tinyWord X = X / 2 ^ 63 * 2 ^ 63 := by
+private theorem tinyWord_zero {X : ℕ} (h : X % 2 ^ 63 = 0) : tinyWord X = X / 2 ^ 63 * 2 ^ 63 := by
   have hE : tE X = 0 := by unfold tE; omega
   have hM : tM X = 0 := by unfold tM; simp only [hE, ↓reduceIte]; omega
   have hR : tR X = 0 := by unfold tR; rw [hM]; simp
@@ -45,7 +45,7 @@ theorem ppTinyCR_zero (x : Binary64) (hx : Fin64 x) (h0 : val x = 0) :
     ExecFloat.Binary.toNatBits_ofNatBits_of_lt _ (by change _ < 2 ^ 64; have := toNatBits_lt64 x; omega)]
 
 /-- **`RN(sin(πx)) = RN(πx)`** below `2^-60` (axiom `Mathri.TMD.pix_tmd`). -/
-theorem tiny_sinpi_rn {x : Binary64} (hx : Fin64 x) (hs : |val x| < 1 / 2 ^ 60) (h0 : val x ≠ 0) :
+private theorem tiny_sinpi_rn {x : Binary64} (hx : Fin64 x) (hs : |val x| < 1 / 2 ^ 60) (h0 : val x ≠ 0) :
     Model.roundAt fmt (Real.sin (Real.pi * val x)) = Model.roundAt fmt (Real.pi * val x) := by
   have key : ∀ y : Binary64, Fin64 y → 0 < val y → val y < 1 / 2 ^ 60 →
       Model.roundAt fmt (Real.sin (Real.pi * val y)) = Model.roundAt fmt (Real.pi * val y) := by
@@ -65,10 +65,10 @@ theorem tiny_sinpi_rn {x : Binary64} (hx : Fin64 x) (hs : |val x| < 1 / 2 ^ 60) 
 
 /-! ## The accuracy -/
 
-theorem acc_none_grid {d : Binary64} {v : ℝ} (hf : Fin64 d) (hv : val d = v) : Acc64 none d v :=
+private theorem acc_none_grid {d : Binary64} {v : ℝ} (hf : Fin64 d) (hv : val d = v) : Acc64 none d v :=
   ⟨hf, by rw [← hv, roundAt_of_onGrid (onGrid_val hf)]⟩
 
-theorem fin_of_test {k : Binary64}
+private theorem fin_of_test {k : Binary64}
     (h : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits k) &&& 0x7fffffffffffffff#64).toNat <
       (0x7ff0000000000000#64).toNat) : Fin64 k := by
   rw [F64.word64_abs_toNat, show (0x7ff0000000000000#64).toNat = 2047 * 2 ^ 52 from rfl] at h
@@ -192,7 +192,7 @@ theorem ppCRFD_acc {dd : Binary64 → Binary64 × Binary64} {ε δ : ℝ} (hd : 
 
 /-- **The correctly rounded result off the zeros and poles**, on a table whose kernel keeps its
 promise. -/
-theorem ppCRF_acc {ws : List (BitVec 64)} (hok : C64KerOK (c64FKer ws)) (cos : Bool) {x : Binary64}
+private theorem ppCRF_acc {ws : List (BitVec 64)} (hok : C64KerOK (c64FKer ws)) (cos : Bool) {x : Binary64}
     (hx : Fin64 x) (hns : ¬ pifSpecial (ppFnOf cos) (val x)) :
     Acc64 none (ppCRF ws cos x) (pifR (ppFnOf cos) (val x)) :=
   ppCRFD_acc ppDD_ok hok cos hx hns
@@ -235,7 +235,7 @@ theorem tiny_tanpi_rn {x : Binary64} (hx : Fin64 x) (hs : |val x| < 1 / 2 ^ 60) 
 
 /-- **The kernel of `tanpi`** on the reduction of `a`, off the multiples of `1/2`: not finite, or
 `RN(tan(πa))`. -/
-theorem ppTanKer_cr {ws : List (BitVec 64)} (hk : C64KerPOK (c64FKP ws)) {a : Binary64}
+private theorem ppTanKer_cr {ws : List (BitVec 64)} (hk : C64KerPOK (c64FKP ws)) {a : Binary64}
     (ha : Fin64 a) (hlo : (2 : ℝ) ^ (-60 : ℤ) ≤ val a) (hhi : val a < 2 ^ 52)
     (hn : ∀ n : ℤ, 2 * val a ≠ n) :
     ¬ ppExact (ppRed a).1 (ppIdx (ppRed a).2) ∧
@@ -266,7 +266,7 @@ theorem ppTanKer_cr {ws : List (BitVec 64)} (hk : C64KerPOK (c64FKP ws)) {a : Bi
 
 set_option maxHeartbeats 1000000 in
 /-- **The correctly rounded `tanpi` off the zeros and poles.** -/
-theorem ppTanCRF_acc {ws : List (BitVec 64)} (hk : C64KerPOK (c64FKP ws)) {x : Binary64}
+private theorem ppTanCRF_acc {ws : List (BitVec 64)} (hk : C64KerPOK (c64FKP ws)) {x : Binary64}
     (hx : Fin64 x) (hns : ¬ pifSpecial .tan (val x)) :
     Acc64 none (ppTanCRF ws x) (pifR .tan (val x)) := by
   have hfw := (fin_iff_word64 x).1 hx

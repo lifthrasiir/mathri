@@ -18,7 +18,7 @@ open Mathri.IR Mathri.IR.Lin FloatLib.Floats
 variable {Γ₀ : List Ty}
 
 /-- `R < 2^160` is zero exactly when its limbs 0–4 sum to zero. -/
-theorem limbs_sum_zero (R : ℕ) (h : R < 2 ^ 160) :
+private theorem limbs_sum_zero (R : ℕ) (h : R < 2 ^ 160) :
     (R % 2 ^ 32 + R / 2 ^ 32 % 2 ^ 32 + R / 2 ^ 64 % 2 ^ 32 + R / 2 ^ 96 % 2 ^ 32 +
       R / 2 ^ 128 % 2 ^ 32 = 0 ↔ R = 0) := by
   have d2 : R / 2 ^ 64 = R / 2 ^ 32 / 2 ^ 32 := by rw [Nat.div_div_eq_div_mul]; norm_num

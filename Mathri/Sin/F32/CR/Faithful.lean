@@ -71,7 +71,7 @@ theorem ulp_nonneg32 (v : ℝ) : 0 ≤ F32.ulp v :=
   le_trans (by positivity) (F32.ulp_ge v)
 
 /-- The two reductions, the kernel and the rounding are faithful where `|sin x| ≥ 2^-30`. -/
-theorem crMain_faithful {P : CRTab} {W : CRWords} {hard : List (ℕ × ℕ)} (hP : P.ok = true)
+private theorem crMain_faithful {P : CRTab} {W : CRWords} {hard : List (ℕ × ℕ)} (hP : P.ok = true)
     (hW : W.ok P hard = true)
     (hencl : ∀ j < 65, ((P.sLo.getD j 0 : ℚ) : ℝ) ≤ Real.sin (j * Real.pi / 128) ∧
       Real.sin (j * Real.pi / 128) ≤ ((P.sHi.getD j 0 : ℚ) : ℝ))

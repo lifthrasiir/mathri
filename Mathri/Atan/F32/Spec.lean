@@ -76,7 +76,7 @@ theorem hard_fin {hard : List (ℕ × ℕ)} (hok : HardOK hard = true) {w y : �
 /-! ## Rounding a kernel -/
 
 /-- The rounded kernel, against `F ∈ [0, 4]`. -/
-theorem rnd_ker {K : Binary64} {F : ℝ} (hK : Fin64 K) (hF0 : 0 ≤ F) (hF2 : F ≤ 4)
+private theorem rnd_ker {K : Binary64} {F : ℝ} (hK : Fin64 K) (hF0 : 0 ≤ F) (hF2 : F ≤ 4)
     (hb : |val K - F| ≤ atB F) :
     F32.Fin32 (rndF K) ∧ F32.val (rndF K) = Model.roundAt F32.fmt (val K) := by
   apply rnd_spec hK
@@ -86,7 +86,7 @@ theorem rnd_ker {K : Binary64} {F : ℝ} (hK : Fin64 K) (hF0 : 0 ≤ F) (hF2 : F
   have h127 : (8 : ℝ) ≤ 2 ^ (127 : ℤ) := by norm_num
   linarith
 
-theorem atB_le_half_ulp (F : ℝ) (hF0 : 0 ≤ F) : atB F ≤ F32.ulp F / 2 := by
+private theorem atB_le_half_ulp (F : ℝ) (hF0 : 0 ≤ F) : atB F ≤ F32.ulp F / 2 := by
   have h := F32.half_ulp_rel F
   rw [abs_of_nonneg hF0] at h
   unfold atB
@@ -94,14 +94,14 @@ theorem atB_le_half_ulp (F : ℝ) (hF0 : 0 ≤ F) : atB F ≤ F32.ulp F / 2 := b
   nlinarith
 
 /-- **Faithful**: `F(|x|)`, rounded. -/
-theorem rnd_faithful {K : Binary64} {F : ℝ} (hK : Fin64 K) (hF0 : 0 ≤ F) (hF2 : F ≤ 4)
+private theorem rnd_faithful {K : Binary64} {F : ℝ} (hK : Fin64 K) (hF0 : 0 ≤ F) (hF2 : F ≤ 4)
     (hb : |val K - F| ≤ atB F) :
     F32.Fin32 (rndF K) ∧ |F32.val (rndF K) - F| ≤ F32.ulp F := by
   obtain ⟨f, v⟩ := rnd_ker hK hF0 hF2 hb
   exact ⟨f, v ▸ F32.faithful (hb.trans (atB_le_half_ulp F hF0))⟩
 
 /-- **Correctly rounded**, by the axiom or the exceptions. -/
-theorem rnd_cr {K : Binary64} {F : ℝ} (hK : Fin64 K) (hF0 : 0 ≤ F) (hF2 : F ≤ 4)
+private theorem rnd_cr {K : Binary64} {F : ℝ} (hK : Fin64 K) (hF0 : 0 ≤ F) (hF2 : F ≤ 4)
     (hb : |val K - F| ≤ atB F) {hard : List (ℕ × ℕ)} (hok : HardOK hard = true) {w : BitVec 32}
     (htmd : match hard.lookup w.toNat with
       | some y => Model.roundAt F32.fmt F = F32.val (ExecFloat.Binary.ofNatBits y : Binary32)
@@ -137,7 +137,7 @@ theorem odd_sign {g : ℝ → ℝ} (hodd : ∀ t, g (-t) = -g t) {x r : Binary32
   · refine ⟨F32.neg_fin hr, ?_⟩
     rw [F32.val_neg hr, abs_of_nonpos (hs1 (by omega)), hodd]; ring
 
-theorem odd_faithful {g : ℝ → ℝ} (hodd : ∀ t, g (-t) = -g t) {x : Binary32} (hx : F32.Fin32 x)
+private theorem odd_faithful {g : ℝ → ℝ} (hodd : ∀ t, g (-t) = -g t) {x : Binary32} (hx : F32.Fin32 x)
     {K : Binary64} (hK : Fin64 K) (hF0 : 0 ≤ g (|F32.val x|)) (hF2 : g (|F32.val x|) ≤ 4)
     (hb : |val K - g (|F32.val x|)| ≤ atB (g (|F32.val x|))) :
     F32.Fin32 (sgnOr (rndF K) (wordOf x)) ∧
@@ -156,7 +156,7 @@ theorem odd_faithful {g : ℝ → ℝ} (hodd : ∀ t, g (-t) = -g t) {x : Binary
     split_ifs <;> simp
   rw [this, one_mul]; exact e
 
-theorem odd_cr {g : ℝ → ℝ} (hodd : ∀ t, g (-t) = -g t) {x : Binary32} (hx : F32.Fin32 x)
+private theorem odd_cr {g : ℝ → ℝ} (hodd : ∀ t, g (-t) = -g t) {x : Binary32} (hx : F32.Fin32 x)
     {K : Binary64} (hK : Fin64 K) (hF0 : 0 ≤ g (|F32.val x|)) (hF2 : g (|F32.val x|) ≤ 4)
     (hb : |val K - g (|F32.val x|)| ≤ atB (g (|F32.val x|))) {hard : List (ℕ × ℕ)}
     (hok : HardOK hard = true) {dom : ℕ → Prop} (htmd : Mathri.TMD.ArcTMD g dom hard)
@@ -183,14 +183,14 @@ theorem atan_bnd (t : ℝ) (h : 0 ≤ t) : 0 ≤ Real.arctan t ∧ Real.arctan t
   ⟨Real.arctan_nonneg.2 h, (Real.arctan_lt_pi_div_two t).le.trans
     (by linarith [Real.pi_lt_four])⟩
 
-theorem atanfG_fin (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) {x : Binary32}
+private theorem atanfG_fin (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) {x : Binary32}
     (hx : F32.Fin32 x) :
     atanfG ker ex x = sgnOr (atExF ex (wordOf x &&& 0x7fffffff#32)
       (rndF (ker (wordOf x &&& 0x7fffffff#32)))) (wordOf x) := by
   unfold atanfG; rw [ite_eq_left_of_eq_true _ _ (eq_true (fin_ax hx))]
 
 /-- `atanf` on NaN and `±∞`. -/
-theorem atanfG_ends (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) :
+private theorem atanfG_ends (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) :
     (∀ x : Binary32, ExecFloat.Binary.isNaN x = true →
       ExecFloat.Binary.isNaN (atanfG ker ex x) = true) ∧
     atanfG ker ex (ExecFloat.Binary.ofNatBits 0x7f800000) = ExecFloat.Binary.ofNatBits 0x3fc90fdb ∧
@@ -233,7 +233,7 @@ theorem zeros_of_ok {f : Binary32 → Binary32} (h : ZeroOK f = true) :
     rwa [ExecFloat.Binary.ofNatBits_toNatBits] at e
 
 /-- **`atanf`, faithful** without exceptions, with no axiom. -/
-theorem atanfFn_faithful {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 c2 c3 d)
+private theorem atanfFn_faithful {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 c2 c3 d)
     (name : String) (hz : ZeroOK (atanfF W []) = true) :
     AtanSpec32 (atanfFn W [] name).run 0 := by
   have hrun : (atanfFn W [] name).run = atanfF W [] := funext (atanfFn_run W [] name _)
@@ -287,27 +287,27 @@ theorem asin_bnd (t : ℝ) (h : 0 ≤ t) : 0 ≤ Real.arcsin t ∧ Real.arcsin t
 theorem acos_bnd (t : ℝ) : 0 ≤ Real.arccos t ∧ Real.arccos t ≤ 4 :=
   ⟨Real.arccos_nonneg t, (Real.arccos_le_pi t).trans Real.pi_lt_four.le⟩
 
-theorem asinfG_dom (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) {x : Binary32}
+private theorem asinfG_dom (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) {x : Binary32}
     (hx : F32.Fin32 x) (h1 : |F32.val x| ≤ 1) :
     asinfG ker ex x = sgnOr (atExF ex (wordOf x &&& 0x7fffffff#32)
       (rndF (ker (wordOf x &&& 0x7fffffff#32)))) (wordOf x) := by
   unfold asinfG; rw [ite_eq_left_of_eq_true _ _ (eq_true (dom_ax.2 ⟨hx, h1⟩))]
 
-theorem asinfG_nan (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) :
+private theorem asinfG_nan (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) :
     ArcNaN32 (asinfG ker ex) :=
   arcNaN fun x h => by unfold asinfG; rw [ite_eq_right_of_eq_false _ _ (eq_false h)]
 
-theorem acosfG_dom (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) {x : Binary32}
+private theorem acosfG_dom (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) {x : Binary32}
     (hx : F32.Fin32 x) (h1 : |F32.val x| ≤ 1) :
     acosfG ker ex x = atExF ex (wordOf x) (rndF (ker (wordOf x))) := by
   unfold acosfG; rw [ite_eq_left_of_eq_true _ _ (eq_true (dom_ax.2 ⟨hx, h1⟩))]
 
-theorem acosfG_nan (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) :
+private theorem acosfG_nan (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) :
     ArcNaN32 (acosfG ker ex) :=
   arcNaN fun x h => by unfold acosfG; rw [ite_eq_right_of_eq_false _ _ (eq_false h)]
 
 /-- **`asinf`, faithful** without exceptions, with no axiom. -/
-theorem asinfFn_faithful {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 c2 c3 d)
+private theorem asinfFn_faithful {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 c2 c3 d)
     (name : String) (hz : ZeroOK (asinfF W []) = true) :
     AsinSpec32 (asinfFn W [] name).run 0 := by
   have hrun : (asinfFn W [] name).run = asinfF W [] := funext (asinfFn_run W [] name _)
@@ -334,7 +334,7 @@ theorem asinfFn_cr {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 c2
   exact odd_cr Real.arcsin_neg hx hK h0 h2 hb hok htmd (dom_ax.2 ⟨hx, h1⟩)
 
 /-- **`acosf`, faithful** without exceptions, with no axiom. -/
-theorem acosfFn_faithful {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 c2 c3 d)
+private theorem acosfFn_faithful {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 c2 c3 d)
     (name : String) : AcosSpec32 (acosfFn W [] name).run 0 := by
   have hrun : (acosfFn W [] name).run = acosfF W [] := funext (acosfFn_run W [] name _)
   rw [hrun]

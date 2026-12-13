@@ -32,7 +32,7 @@ theorem tanh_eq_exp (μ : ℝ) : Real.tanh μ = 1 - 2 / (Real.exp (2 * μ) + 1) 
   ring
 
 /-- `1 - 2/(E + 1)` is increasing in `E > -1`. -/
-theorem one_sub_le {E A : ℝ} (hE : 0 < E) (h : E ≤ A) : 1 - 2 / (E + 1) ≤ 1 - 2 / (A + 1) := by
+private theorem one_sub_le {E A : ℝ} (hE : 0 < E) (h : E ≤ A) : 1 - 2 / (E + 1) ≤ 1 - 2 / (A + 1) := by
   have : 2 / (A + 1) ≤ 2 / (E + 1) :=
     div_le_div_of_nonneg_left (by norm_num) (by linarith only [hE]) (by linarith only [h])
   linarith only [this]
@@ -49,7 +49,7 @@ theorem artanh_lt {a x : ℝ} (hx : -1 < x) (h : x < Real.tanh a) : Real.artanh 
 
 set_option maxHeartbeats 400000 in
 /-- **A passing cell check**: `artanh x ± t` lie strictly between the cell's midpoints. -/
-theorem tcellOK_sound {c : TCell} {xn xd bn bd : ℕ} (h : tcellOK c xn xd bn bd = true) {t : ℝ}
+private theorem tcellOK_sound {c : TCell} {xn xd bn bd : ℕ} (h : tcellOK c xn xd bn bd = true) {t : ℝ}
     (ht : t ≤ (bn : ℝ) / bd) (hx0 : 0 ≤ (xn : ℝ) / xd) :
     (cellLo c.Ng c.kk : ℝ) / 2 ^ 48 < Real.artanh ((xn : ℝ) / xd) - t ∧
       Real.artanh ((xn : ℝ) / xd) + t < (cellHi c.Ng c.kk : ℝ) / 2 ^ 48 := by
@@ -157,14 +157,14 @@ theorem tcellOK_sound {c : TCell} {xn xd bn bd : ℕ} (h : tcellOK c xn xd bn bd
       _ = Real.tanh (μh - B) := (tanh_eq_exp _).symm
 
 /-- The parameters of a passing cell check. -/
-theorem tcellOK_facts {c : TCell} {xn xd bn bd : ℕ} (h : tcellOK c xn xd bn bd = true) :
+private theorem tcellOK_facts {c : TCell} {xn xd bn bd : ℕ} (h : tcellOK c xn xd bn bd = true) :
     2 ^ 23 ≤ c.Ng ∧ c.Ng < 2 ^ 24 ∧ 1 ≤ c.kk := by
   unfold tcellOK at h
   simp only [Bool.and_eq_true, Nat.ble_eq, Nat.blt_eq] at h
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hN1, hN2⟩, hk1⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩ := h
   exact ⟨hN1, hN2, hk1⟩
 
-theorem wordQ_nonneg (w : ℕ) : (0 : ℝ) ≤ ((wordQ w).1 : ℝ) / (wordQ w).2 := by positivity
+private theorem wordQ_nonneg (w : ℕ) : (0 : ℝ) ≤ ((wordQ w).1 : ℝ) / (wordQ w).2 := by positivity
 
 /-- **A hard case**, checked directly: `RN(artanh x)` is the listed word. -/
 theorem hard_tcell {c : TCell} (h : hardTCellOK c = true) {y : ℕ}

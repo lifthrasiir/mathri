@@ -35,7 +35,7 @@ def gAsin (D : ArcAccData) (xb : ℕ) : Gen ℕ := do
   let V ← selLimbs r.2.1 r.2.2.2 Vi
   gArcOut r.1 (V.take 6) r.2.2.1
 
-theorem gAsin_spec (ρ₀ : Env Γ₀) {D : ArcAccData} (hD : ArcLinOK D = true) {xb w : ℕ} (hw : w < 2 ^ 64)
+private theorem gAsin_spec (ρ₀ : Env Γ₀) {D : ArcAccData} (hD : ArcLinOK D = true) {xb w : ℕ} (hw : w < 2 ^ 64)
     (hP : ArcPreAsin D w) :
     Spec ρ₀ (gAsin D xb) (fun vs => Has vs xb (ow w)) (fun o vs => Has vs o (ow (asinAcc D w))) := by
   unfold gAsin
@@ -72,7 +72,7 @@ def gAcos (D : ArcAccData) (xb : ℕ) : Gen ℕ := do
   let V ← selLimbs r.2.2.1 ng ps
   gArcOut c (V.take 6) c.2.2
 
-theorem gAcos_spec (ρ₀ : Env Γ₀) {D : ArcAccData} (hD : ArcLinOK D = true) {xb w : ℕ} (hw : w < 2 ^ 64)
+private theorem gAcos_spec (ρ₀ : Env Γ₀) {D : ArcAccData} (hD : ArcLinOK D = true) {xb w : ℕ} (hw : w < 2 ^ 64)
     (hP : ArcPreAcos D w) :
     Spec ρ₀ (gAcos D xb) (fun vs => Has vs xb (ow w)) (fun o vs => Has vs o (ow (acosAcc D w))) := by
   unfold gAcos
@@ -156,13 +156,13 @@ set_option compiler.extract_closed false in
 def acosAccCall (D : ArcAccData) (Γ : List Ty) : Exp (.u64 :: Γ) .f64 :=
   .call (ps := [.u64]) "acos_accurate" .cold (acosAccIR D [.u64]) (.tcons (v# 0) .tnil)
 
-theorem asinAccCall_eval (pool : ℕ → FloatLib.Floats.Binary32) {D : ArcAccData} (hD : ArcLinOK D = true)
+private theorem asinAccCall_eval (pool : ℕ → FloatLib.Floats.Binary32) {D : ArcAccData} (hD : ArcLinOK D = true)
     {Γ : List Ty} (ρ : Env Γ) {w : BitVec 64} (hP : ArcPreAsin D w.toNat) :
     (asinAccCall D Γ).evalP pool (.cons w ρ) = ExecFloat.Binary.ofNatBits (asinAcc D w.toNat) := by
   rw [asinAccCall, arc_call_top]
   exact asinAccIR_eval pool hD _ (word_cons_zero .nil w) hP
 
-theorem acosAccCall_eval (pool : ℕ → FloatLib.Floats.Binary32) {D : ArcAccData} (hD : ArcLinOK D = true)
+private theorem acosAccCall_eval (pool : ℕ → FloatLib.Floats.Binary32) {D : ArcAccData} (hD : ArcLinOK D = true)
     {Γ : List Ty} (ρ : Env Γ) {w : BitVec 64} (hP : ArcPreAcos D w.toNat) :
     (acosAccCall D Γ).evalP pool (.cons w ρ) = ExecFloat.Binary.ofNatBits (acosAcc D w.toNat) := by
   rw [acosAccCall, arc_call_top]

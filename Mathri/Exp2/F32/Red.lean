@@ -25,7 +25,7 @@ theorem wSH_spec : Fin64 (f64w wSH) ∧ val (f64w wSH) = 105553116266496 := by
   exact_mod_cast this
 
 /-- A binary32 value is on the binary64 grid. -/
-theorem onGrid64_of_f32 {X : ℝ} (h : F32.OnGrid X) : OnGrid X := by
+private theorem onGrid64_of_f32 {X : ℝ} (h : F32.OnGrid X) : OnGrid X := by
   obtain ⟨m, e, hX, hm, he⟩ := h
   exact ⟨m, e, hX, lt_trans hm (by norm_num), by omega⟩
 

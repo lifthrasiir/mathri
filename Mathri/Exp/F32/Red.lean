@@ -95,7 +95,7 @@ theorem onGrid_sub_k64 {X : ℝ} (hX : OnGrid X) (k : ℤ) (hkX : |X - k / 64| �
   omega
 
 /-- `t = x·IH` is exact. -/
-theorem ef_t {E : EfWords} {n : ℕ} {il : ℚ} (hI : EfRedInst E n il) {x : Binary32}
+private theorem ef_t {E : EfWords} {n : ℕ} {il : ℚ} (hI : EfRedInst E n il) {x : Binary32}
     (hx : F32.Fin32 x) (hX : |F32.val x| ≤ 105) :
     Fin64 (extF x * f64w E.wIH) ∧ val (extF x * f64w E.wIH) = F32.val x * ((n : ℝ) / 2 ^ 28) := by
   obtain ⟨hxf, hxv⟩ := ext_spec hx

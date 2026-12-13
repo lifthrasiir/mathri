@@ -27,7 +27,7 @@ def hypotP49 : Binary64 → Binary64 → Binary64 := hShell abK
 
 set_option maxRecDepth 8000 in
 /-- The kernel on `M ≥ m ≥ 0`. -/
-theorem ab_core {M m : Binary64} (fM : Fin64 M) (fm : Fin64 m) (hm0 : 0 ≤ val m)
+private theorem ab_core {M m : Binary64} (fM : Fin64 M) (fm : Fin64 m) (hm0 : 0 ≤ val m)
     (hmM : val m ≤ val M) :
     (Fin64 (lineF wAlpha wBeta M m) ∧ |val (lineF wAlpha wBeta M m) - norm (val M) (val m)| ≤
         (1 / 25 + 1 / 2 ^ 50) * norm (val M) (val m) + 2 * 2 ^ (-1074 : ℤ)) ∨
@@ -63,7 +63,7 @@ theorem ab_core {M m : Binary64} (fM : Fin64 M) (fm : Fin64 m) (hm0 : 0 ≤ val 
     linarith only [hgt, hab.2, hη, hh0, hη0]
 
 set_option maxRecDepth 8000 in
-theorem abK_spec {x y : Binary64} (hx : Fin64 x) (hy : Fin64 y) :
+private theorem abK_spec {x y : Binary64} (hx : Fin64 x) (hy : Fin64 y) :
     (Fin64 (abK x y) ∧ |val (abK x y) - norm (val x) (val y)| ≤
         (1 / 25 + 1 / 2 ^ 50) * norm (val x) (val y) + 2 * 2 ^ (-1074 : ℤ)) ∨
       (abK x y = inf64 ∧

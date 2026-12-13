@@ -205,14 +205,14 @@ theorem crExIR_eval (pool : Nat → Binary32) (l : List (BitVec 32 × BitVec 32)
       obtain ⟨w, y⟩ := p
       simp only [crExChainIR, crExF, Exp.evalP, Env.get, decide_eq_true_eq, ih]
 
-theorem crFastIR_eval (W : CRWords) (ax ux : BitVec 32) (x : Binary32) :
+private theorem crFastIR_eval (W : CRWords) (ax ux : BitVec 32) (x : Binary32) :
     (crFastIR W).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons ax (.cons ux (.cons x .nil))) =
       rndF (crKerF W (crRedF x).1
         ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (crRedF x).2)).setWidth 32)) := by
   simp only [crFastIR, Exp.evalP, Env.get, crKerIR_eval]
   rfl
 
-theorem crSlowIR_eval (W : CRWords) (ax ux : BitVec 32) (x : Binary32) :
+private theorem crSlowIR_eval (W : CRWords) (ax ux : BitVec 32) (x : Binary32) :
     (crSlowIR W).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons ax (.cons ux (.cons x .nil))) =
       if x < (ExecFloat.Binary.ofNatBits 0 : Binary32) then
         -rndF (crKerF W (crPHF W.T0 W.T1 W.T2 W.T3 ux).1 (crPHF W.T0 W.T1 W.T2 W.T3 ux).2)

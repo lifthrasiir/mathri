@@ -112,7 +112,7 @@ def lq64nFastIR (P : LQ64Words) {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) .f64 :
   (.add64 (v# 7) (v# 0))))))))))))))))))
 
 set_option maxRecDepth 4000 in
-theorem lq64nFastIR_eval (P : LQ64Words) (pool : Nat → Binary32) {Γ : List Ty} (x a : Binary64)
+private theorem lq64nFastIR_eval (P : LQ64Words) (pool : Nat → Binary32) {Γ : List Ty} (x a : Binary64)
     (ρ : Env Γ) : (lq64nFastIR P).evalP pool (.cons x (.cons a ρ)) = lq64nFast P a x := by
   simp only [lq64nFastIR, hiIR, l64TabIR, Exp.evalP, Env.get]
   rfl
@@ -130,7 +130,7 @@ def lq64nMainIR (P : LQ64Words) : Exp [.u64, .f64] .f64 :=
   -- [x', a, ux, x]
   (lq64nFastIR P))
 
-theorem lq64nMainIR_eval (P : LQ64Words) (x : Binary64) :
+private theorem lq64nMainIR_eval (P : LQ64Words) (x : Binary64) :
     (lq64nMainIR P).evalP (fun w => ExecFloat.Binary.ofNatBits w)
       (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) (.cons x .nil)) = lq64nMainF P x := by
   simp only [lq64nMainIR, lq64nMainF, l64Pre, Exp.evalP, Env.get, decide_eq_true_eq,

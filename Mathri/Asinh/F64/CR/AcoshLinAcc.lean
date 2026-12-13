@@ -36,7 +36,7 @@ def gAcCRAcc (DA : ArcAccData) (D : L64AccData) (xb : ℕ) : Gen ℕ := do
   gOutT c.1 c.2.1 a.1 T
 
 /-- **The accurate path as a word program.** -/
-theorem gAcCRAcc_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {DA : ArcAccData} {D : L64AccData}
+private theorem gAcCRAcc_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {DA : ArcAccData} {D : L64AccData}
     (hDA : ArcLinOK DA = true) (hD : L64LinOK D = true) (hH : l64HorOK D.C = true) {xb w : ℕ}
     (hw : w < 2 ^ 64) (hP : AcCRPre DA D w) :
     Spec ρ₀ (gAcCRAcc DA D xb) (fun vs => Has vs xb (ow w))
@@ -102,7 +102,7 @@ def acCRAccIR (DA : ArcAccData) (D : L64AccData) (Γ : List Ty) : Exp Γ .f64 :=
 
 /-- **The accurate path in MathriIR**: with a word `w` on top of the context that meets `AcCRPre`, the
 chain evaluates to the binary64 of word `acCRAcc DA D w`. -/
-theorem acCRAccIR_eval (pool : ℕ → FloatLib.Floats.Binary32) {DA : ArcAccData} {D : L64AccData}
+private theorem acCRAccIR_eval (pool : ℕ → FloatLib.Floats.Binary32) {DA : ArcAccData} {D : L64AccData}
     (hDA : ArcLinOK DA = true) (hD : L64LinOK D = true) (hH : l64HorOK D.C = true) {Γ : List Ty}
     (ρ : Env Γ) {W : BitVec 64} (hw : ρ.word 0 = W) (hP : AcCRPre DA D W.toNat) :
     (acCRAccIR DA D Γ).evalP pool ρ = ExecFloat.Binary.ofNatBits (acCRAcc DA D W.toNat) := by
@@ -141,7 +141,7 @@ theorem acCRAccCall_ir (DA : ArcAccData) (D : L64AccData) : AccIR64 (acCRAccCall
   rw [acCRAccF, acCRAccCall]
   exact (call_top _ _ _ _ w ρ).trans (call_top _ _ _ _ w .nil).symm
 
-theorem acCRAccF_eq {DA : ArcAccData} {D : L64AccData} (hDA : ArcLinOK DA = true) (hD : L64LinOK D = true)
+private theorem acCRAccF_eq {DA : ArcAccData} {D : L64AccData} (hDA : ArcLinOK DA = true) (hD : L64LinOK D = true)
     (hH : l64HorOK D.C = true) {w : BitVec 64} (hP : AcCRPre DA D w.toNat) :
     acCRAccF DA D w = ExecFloat.Binary.ofNatBits (acCRAcc DA D w.toNat) := by
   rw [acCRAccF, acCRAccCall, call_top]

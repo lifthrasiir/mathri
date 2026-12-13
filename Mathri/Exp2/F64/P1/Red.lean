@@ -21,13 +21,13 @@ open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 set_option exponentiation.threshold 2000
 
-theorem wSH44_spec : Fin64 (d64 wSH44) ∧ val (d64 wSH44) = 26388279066624 := by
+private theorem wSH44_spec : Fin64 (d64 wSH44) ∧ val (d64 wSH44) = 26388279066624 := by
   have := of_decodes (w := wSH44) (q := 26388279066624) (by decide +kernel)
   exact_mod_cast this
 
 /-- `x - n/256` is a binary64 value when it is at most `2^-9` (then `x` is a multiple of `2^-61`
 unless `n = 0`). -/
-theorem p1_red_onGrid {X : ℝ} (hX : OnGrid X) (n : ℤ) (hnX : |X - n / 256| ≤ 1 / 512) :
+private theorem p1_red_onGrid {X : ℝ} (hX : OnGrid X) (n : ℤ) (hnX : |X - n / 256| ≤ 1 / 512) :
     OnGrid (X - n / 256) := by
   by_cases hn0 : n = 0
   · rw [hn0]; simp only [Int.cast_zero, zero_div, sub_zero]; exact hX

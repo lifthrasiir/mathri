@@ -33,7 +33,7 @@ def ThPolyCRGood (pf : (BitVec 64 → Binary64) → Binary64 → Binary64) : Pro
       (Fin64 (pf acc a) ∧ val (pf acc a) = Model.roundAt fmt (Real.tanh (val a)))
 
 /-- The polynomial branch, around any such fast path. -/
-theorem thCR_poly_brK {pf : (BitVec 64 → Binary64) → Binary64 → Binary64}
+private theorem thCR_poly_brK {pf : (BitVec 64 → Binary64) → Binary64 → Binary64}
     (hp : ThPolyCRGood pf) {I : ℕ} (EA : A64Data) {D : ArcAccData} (hA : ArcAccInst D)
     (hAL : ArcLinOK D = true) {x : Binary64} (hx : Fin64 x)
     (h1 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3fc0000000000000)
@@ -58,7 +58,7 @@ theorem thCR_poly_brK {pf : (BitVec 64 → Binary64) → Binary64 → Binary64}
   exact Atan.fk_odd_cr Real.tanh_neg hx hn hm.1 hm.2
 
 /-- The polynomial branch. -/
-theorem thCR_poly_br {I : ℕ} (EA : A64Data) {D : ArcAccData} (hA : ArcAccInst D)
+private theorem thCR_poly_br {I : ℕ} (EA : A64Data) {D : ArcAccData} (hA : ArcAccInst D)
     (hAL : ArcLinOK D = true) {x : Binary64} (hx : Fin64 x)
     (h1 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3fc0000000000000)
     (h2 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3e40000000000000) :
@@ -68,7 +68,7 @@ theorem thCR_poly_br {I : ℕ} (EA : A64Data) {D : ArcAccData} (hA : ArcAccInst 
   thCR_poly_brK (fun _ _ fa h0 h1 => thPolyCR_spec fa h0 h1) EA hA hAL hx h1 h2
 
 /-- The exp branch, around any kernel and quotient. -/
-theorem thCR_exp_brK {ker : Ker64} {dv : (BitVec 64 → Binary64) → BitVec 64 → Binary64 →
+private theorem thCR_exp_brK {ker : Ker64} {dv : (BitVec 64 → Binary64) → BitVec 64 → Binary64 →
     Binary64 → Binary64 → Binary64 → Binary64} (hK : ChKerGood ker) (hdv : ThDivCRGood dv) {I : ℕ} (hI : AE64Inst I)
     {EA : A64Data} (hD : A64DataOK EA = true) (hL : A64LinOK EA = true) {D : ArcAccData}
     (hA : ArcAccInst D) (hAL : ArcLinOK D = true) {x : Binary64} (hx : Fin64 x)
@@ -100,7 +100,7 @@ theorem thCR_exp_brK {ker : Ker64} {dv : (BitVec 64 → Binary64) → BitVec 64 
   exact Atan.fk_odd_cr Real.tanh_neg hx hn hm.1 hm.2
 
 /-- The exp branch. -/
-theorem thCR_exp_br {E : E64eWords} (hK : ChKerGood (efKer64 E)) {I : ℕ} (hI : AE64Inst I)
+private theorem thCR_exp_br {E : E64eWords} (hK : ChKerGood (efKer64 E)) {I : ℕ} (hI : AE64Inst I)
     {EA : A64Data} (hD : A64DataOK EA = true) (hL : A64LinOK EA = true) {D : ArcAccData}
     (hA : ArcAccInst D) (hAL : ArcLinOK D = true) {x : Binary64} (hx : Fin64 x)
     (h1 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3fc0000000000000)
@@ -112,7 +112,7 @@ theorem thCR_exp_br {E : E64eWords} (hK : ChKerGood (efKer64 E)) {I : ℕ} (hI :
   exact thCR_exp_brK hK thDivCRF_good hI hD hL hA hAL hx h1 h3
 
 /-- The branch of `±1`. -/
-theorem thCR_one_br {x : Binary64} (hx : Fin64 x)
+private theorem thCR_one_br {x : Binary64} (hx : Fin64 x)
     (h3 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x40330fc1931f09ca) :
     Fin64 (F64.a64Sgn (d64 wOne64) x) ∧
       val (F64.a64Sgn (d64 wOne64) x) = Model.roundAt fmt (Real.tanh (val x)) := by
@@ -155,7 +155,7 @@ theorem tanhCRK_spec {pf : (BitVec 64 → Binary64) → Binary64 → Binary64} {
 
 set_option maxRecDepth 100000 in
 /-- **The model rounds right.** -/
-theorem tanhCRF64_spec {E : E64eWords} (hK : ChKerGood (efKer64 E)) {I : ℕ} (hI : AE64Inst I)
+private theorem tanhCRF64_spec {E : E64eWords} (hK : ChKerGood (efKer64 E)) {I : ℕ} (hI : AE64Inst I)
     {EA : A64Data} (hD : A64DataOK EA = true) (hL : A64LinOK EA = true) {D : ArcAccData}
     (hA : ArcAccInst D) (hAL : ArcLinOK D = true) :
     TanhSpec64CR (tanhG (thPolyCRF (thAccF I EA D)) (thExpCRF E (thAccF I EA D))) := by

@@ -81,7 +81,7 @@ theorem gOutZ_spec (ρ₀ : Env Γ₀) {Nl : List ℕ} {sg N : ℕ} {sb : Bool} 
 /-! ## The output from `T` and from `S1`, `S2` -/
 
 /-- The output word. -/
-theorem fin_outZ {T : ℕ} (s : Bool) (hT : T < 2 ^ (32 * 9)) (bits : BitVec 64)
+private theorem fin_outZ {T : ℕ} (s : Bool) (hT : T < 2 ^ (32 * 9)) (bits : BitVec 64)
     (hbits : 0 < T → bits = BitVec.ofNat 64
       (c64BitsZ (if 0 < T / 2 ^ 256 then T / 2 ^ 64 else T / 2 ^ 32) s)) :
     (if 0 < T then bits + (if 0 < T / 2 ^ 256 then ow (32 * 2 ^ 52) else 0) else 0) =

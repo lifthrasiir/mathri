@@ -32,7 +32,7 @@ def hbAbs : List ℚ → ℚ → ℚ
   | [], _ => 0
   | c :: cs, b => |c| + b * hbAbs cs b
 
-theorem hbAbs_nonneg (cs : List ℚ) {b : ℚ} (hb0 : 0 ≤ b) : 0 ≤ hbAbs cs b := by
+private theorem hbAbs_nonneg (cs : List ℚ) {b : ℚ} (hb0 : 0 ≤ b) : 0 ≤ hbAbs cs b := by
   induction cs with
   | nil => simp [hbAbs]
   | cons c cs ih => simp only [hbAbs]; have := abs_nonneg c; positivity
@@ -62,7 +62,7 @@ noncomputable def expSd (s : ℝ) : ℝ :=
   1 + s * (1 / 6 + s * (1 / 120 + s * (1 / 5040 + s * (1 / 362880 + s * (1 / 39916800 +
     s * (1 / 6227020800))))))
 
-theorem exp_taylor13 {x : ℝ} (h : |x| ≤ 1) :
+private theorem exp_taylor13 {x : ℝ} (h : |x| ≤ 1) :
     |Real.exp x - (expCs (x ^ 2) + x * expSd (x ^ 2))| ≤ |x| ^ 14 / 2 ^ 32 := by
   have e := Real.exp_bound h (n := 14) (by norm_num)
   have s1 : ∑ i ∈ range 14, x ^ i / (i.factorial : ℝ) = expCs (x ^ 2) + x * expSd (x ^ 2) := by

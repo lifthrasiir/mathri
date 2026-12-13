@@ -55,13 +55,13 @@ def absInHardOK (odd : Bool) (tiny : BitVec 32 → Ends32) (ker : Binary32 → B
 def hardWords (hard : List (ℕ × ℕ × ℕ)) : Bool :=
   hard.all fun p => decide (p.1 < 2 ^ 31) && decide (p.2.1 < 2 ^ 32) && decide (p.2.2 < 2 ^ 32)
 
-theorem neg_pinf : -F32.pinf = F32.ninf := by decide +kernel
+private theorem neg_pinf : -F32.pinf = F32.ninf := by decide +kernel
 
-theorem neg_ninf : -F32.ninf = F32.pinf := by decide +kernel
+private theorem neg_ninf : -F32.ninf = F32.pinf := by decide +kernel
 
-theorem pinf32_not_fin : ¬ F32.Fin32 F32.pinf := by decide +kernel
+private theorem pinf32_not_fin : ¬ F32.Fin32 F32.pinf := by decide +kernel
 
-theorem ninf32_not_fin : ¬ F32.Fin32 F32.ninf := by decide +kernel
+private theorem ninf32_not_fin : ¬ F32.Fin32 F32.ninf := by decide +kernel
 
 /-- **The enclosure of `-v`**: the ends negated and swapped. -/
 theorem encl_neg {lo hi : Binary32} {v : ℝ} (h : F32.Encl lo hi v) : F32.Encl (-hi) (-lo) (-v) := by
@@ -85,13 +85,13 @@ theorem encl_neg {lo hi : Binary32} {v : ℝ} (h : F32.Encl lo hi v) : F32.Encl 
       · rw [F32.val_neg f] at e; exact .inr ⟨f, by rw [F32.val_neg fz]; linarith⟩
 
 /-- The negation of a binary32 by its word. -/
-theorem ofNatBits_xor {w : ℕ} (hw : w < 2 ^ 32) :
+private theorem ofNatBits_xor {w : ℕ} (hw : w < 2 ^ 32) :
     (ExecFloat.Binary.ofNatBits (BitVec.ofNat 32 w ^^^ 0x80000000#32).toNat : Binary32) =
       -(ExecFloat.Binary.ofNatBits w : Binary32) := by
   rw [← F32.ofNatBits_xor_sign, word32_lit _ hw]
 
 /-- `x` and `|x|` by the sign bit of `x`. -/
-theorem abs_or_neg (x : Binary32) :
+private theorem abs_or_neg (x : Binary32) :
     (ExecFloat.Binary.toNatBits x < 2 ^ 31 ∧ ExecFloat.Binary.abs x = x) ∨
       (2 ^ 31 ≤ ExecFloat.Binary.toNatBits x ∧
         ExecFloat.Binary.toNatBits x = ExecFloat.Binary.toNatBits (ExecFloat.Binary.abs x) + 2 ^ 31 ∧
@@ -146,7 +146,7 @@ theorem tiny_test {x : Binary32} (hx : F32.Fin32 x) :
     linarith
 
 /-- The strict axiom at `x` from the axiom at `|x|`, for `F` odd or even and `B` even. -/
-theorem tmdIn_signed {F B : ℝ → ℝ} (odd : Bool) (hF : ∀ t, F (-t) = if odd then -F t else F t)
+private theorem tmdIn_signed {F B : ℝ → ℝ} (odd : Bool) (hF : ∀ t, F (-t) = if odd then -F t else F t)
     (hB : ∀ t, B (-t) = B t) {x : Binary32}
     (h : ∀ y : Binary32, F32.Fin32 y → B (|F32.val x|) < |F32.val y - F (|F32.val x|)|) :
     ∀ y : Binary32, F32.Fin32 y → B (F32.val x) < |F32.val y - F (F32.val x)| := by

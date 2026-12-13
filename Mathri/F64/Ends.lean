@@ -134,7 +134,7 @@ theorem gap_of_near {c : Binary64} {v h : ℝ} (hn : Nearest c v) (hv : |h - v| 
       linarith only [hz', hv, hab.1, hhz]
 
 /-- The sign of `v - c` is that of `h - c` when `h` is nearer to `v` than `c` is. -/
-theorem signW_near {e : BitVec 64} {c v h : ℝ} (se : SignW e (v - c)) (hv : |h - v| < |v - c|) :
+private theorem signW_near {e : BitVec 64} {c v h : ℝ} (se : SignW e (v - c)) (hv : |h - v| < |v - c|) :
     SignW e (h - c) := by
   have hab := abs_le.1 (le_refl |h - v|)
   refine ⟨fun a => ?_, fun a b => ?_, fun a b => ?_⟩

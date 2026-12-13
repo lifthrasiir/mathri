@@ -43,21 +43,21 @@ def A64DataOK (D : A64Data) : Bool :=
     (List.range 64).all (fun i => a64AOK i (D.A.getD i 0)) &&
     (List.range 13).all (fun j => a64KOK (j + 1) (D.K.getD j 0))
 
-theorem A64DataOK_A {D : A64Data} (hD : A64DataOK D = true) {i : ℕ} (hi : i < 64) :
+private theorem A64DataOK_A {D : A64Data} (hD : A64DataOK D = true) {i : ℕ} (hi : i < 64) :
     a64AOK i (D.A.getD i 0) = true := by
   simp only [A64DataOK, Bool.and_eq_true, List.all_eq_true, List.mem_range] at hD
   exact hD.1.2 i hi
 
-theorem A64DataOK_K {D : A64Data} (hD : A64DataOK D = true) {j : ℕ} (hj : j < 13) :
+private theorem A64DataOK_K {D : A64Data} (hD : A64DataOK D = true) {j : ℕ} (hj : j < 13) :
     a64KOK (j + 1) (D.K.getD j 0) = true := by
   simp only [A64DataOK, Bool.and_eq_true, List.all_eq_true, List.mem_range] at hD
   exact hD.2 j hj
 
-theorem A64DataOK_Klen {D : A64Data} (hD : A64DataOK D = true) : D.K.length = 13 := by
+private theorem A64DataOK_Klen {D : A64Data} (hD : A64DataOK D = true) : D.K.length = 13 := by
   simp only [A64DataOK, Bool.and_eq_true, beq_iff_eq] at hD
   exact hD.1.1.2
 
-theorem a64AOK_spec {i a : ℕ} (h : a64AOK i a = true) :
+private theorem a64AOK_spec {i a : ℕ} (h : a64AOK i a = true) :
     ((2 : ℝ) ^ 128 + a) / 2 ^ 128 ≤ (2 : ℝ) ^ ((i : ℝ) / 64) ∧
       (2 : ℝ) ^ ((i : ℝ) / 64) ≤ ((2 : ℝ) ^ 128 + a + 1) / 2 ^ 128 := by
   simp only [a64AOK, Bool.and_eq_true, decide_eq_true_eq] at h
@@ -80,7 +80,7 @@ theorem ln2_fixed :
   · rwa [div_le_iff₀ (by positivity)] at h1
   · rwa [le_div_iff₀ (by positivity)] at h2
 
-theorem a64KOK_spec {j c : ℕ} (hj : 1 ≤ j) (h : a64KOK j c = true) :
+private theorem a64KOK_spec {j c : ℕ} (hj : 1 ≤ j) (h : a64KOK j c = true) :
     (c : ℝ) ≤ Real.log 2 ^ j / j.factorial * 2 ^ 128 ∧
       Real.log 2 ^ j / j.factorial * 2 ^ 128 ≤ c + 2 := by
   simp only [a64KOK, Bool.and_eq_true, decide_eq_true_eq] at h
@@ -124,14 +124,14 @@ theorem a64Mul_gt (a b : ℕ) : (a : ℝ) * b / 2 ^ 128 < a64Mul a b + 1 := by
   have h : a * b < (a * b / 2 ^ 128 + 1) * 2 ^ 128 := by rw [add_mul, one_mul]; exact this
   exact_mod_cast h
 
-theorem a64Hor_cons (U c : ℕ) (cs : List ℕ) : a64Hor U (c :: cs) = c + a64Mul U (a64Hor U cs) := by
+private theorem a64Hor_cons (U c : ℕ) (cs : List ℕ) : a64Hor U (c :: cs) = c + a64Mul U (a64Hor U cs) := by
   cases cs with
   | nil => simp [a64Hor, a64Mul]
   | cons => rfl
 
 /-- **Horner, from below**: with coefficients within two units below `γ`, the scheme is within
 four units below the polynomial (for `u = U/2^128 ≤ 1/4`). -/
-theorem a64Hor_bound {U : ℕ} (hU : (U : ℝ) / 2 ^ 128 ≤ 1 / 4) (γ : ℕ → ℝ) :
+private theorem a64Hor_bound {U : ℕ} (hU : (U : ℝ) / 2 ^ 128 ≤ 1 / 4) (γ : ℕ → ℝ) :
     ∀ (cs : List ℕ) (j0 : ℕ), (∀ i < cs.length, (cs.getD i 0 : ℝ) ≤ γ (j0 + i) ∧ γ (j0 + i) ≤ (cs.getD i 0 : ℝ) + 2) →
       (a64Hor U cs : ℝ) ≤ ∑ i ∈ range cs.length, γ (j0 + i) * ((U : ℝ) / 2 ^ 128) ^ i ∧
         ∑ i ∈ range cs.length, γ (j0 + i) * ((U : ℝ) / 2 ^ 128) ^ i ≤ (a64Hor U cs : ℝ) + 4
@@ -165,7 +165,7 @@ theorem a64Hor_bound {U : ℕ} (hU : (U : ℝ) / 2 ^ 128 ≤ 1 / 4) (γ : ℕ �
 /-! ## The exponential -/
 
 /-- The Taylor polynomial of degree 13 of the exponential, on `[0, 7/640]`. -/
-theorem exp_taylor13 {y : ℝ} (h0 : 0 ≤ y) (h1 : y ≤ 7 / 640) :
+private theorem exp_taylor13 {y : ℝ} (h0 : 0 ≤ y) (h1 : y ≤ 7 / 640) :
     ∑ i ∈ range 14, y ^ i / i.factorial ≤ Real.exp y ∧
       Real.exp y ≤ ∑ i ∈ range 14, y ^ i / i.factorial + 2 / 2 ^ 128 := by
   refine ⟨Real.sum_le_exp_of_nonneg h0 14, ?_⟩
@@ -188,7 +188,7 @@ theorem log2_lt : Real.log 2 < 7 / 10 := by
   linarith only [this, h]
 
 /-- **The polynomial**: `p = U·H/2^128` is within four units below `(2^u - 1)·2^128`. -/
-theorem a64P_spec {D : A64Data} (hD : A64DataOK D = true) {U : ℕ} (hU : U < 2 ^ 122) :
+private theorem a64P_spec {D : A64Data} (hD : A64DataOK D = true) {U : ℕ} (hU : U < 2 ^ 122) :
     (2 : ℝ) ^ 128 * ((2 : ℝ) ^ ((U : ℝ) / 2 ^ 128) - 1) - 4 ≤ a64Mul U (a64Hor U D.K) ∧
       (a64Mul U (a64Hor U D.K) : ℝ) ≤ (2 : ℝ) ^ 128 * ((2 : ℝ) ^ ((U : ℝ) / 2 ^ 128) - 1) := by
   set u : ℝ := (U : ℝ) / 2 ^ 128 with hu
@@ -236,7 +236,7 @@ theorem a64P_spec {D : A64Data} (hD : A64DataOK D = true) {U : ℕ} (hU : U < 2 
 /-! ## The kernel -/
 
 /-- The last step, `R = t + p + t·p/2^128`, from `τ - 1 ≤ t ≤ τ` and `π - 4 ≤ p ≤ π`. -/
-theorem a64R_comb {t p : ℕ} {τ π : ℝ} (ht1 : τ - 1 ≤ t) (ht2 : (t : ℝ) ≤ τ) (hp1 : π - 4 ≤ p)
+private theorem a64R_comb {t p : ℕ} {τ π : ℝ} (ht1 : τ - 1 ≤ t) (ht2 : (t : ℝ) ≤ τ) (hp1 : π - 4 ≤ p)
     (hp2 : (p : ℝ) ≤ π) (hτ : τ ≤ 2 ^ 128) (hπ : π ≤ 2 ^ 128) :
     τ + π + τ * π / 2 ^ 128 - 11 ≤ ((t + p + a64Mul t p : ℕ) : ℝ) ∧
       ((t + p + a64Mul t p : ℕ) : ℝ) ≤ τ + π + τ * π / 2 ^ 128 := by
@@ -311,7 +311,7 @@ theorem a64KerY_spec {D : A64Data} (hD : A64DataOK D = true) (Y : ℕ) :
   constructor <;> linarith only [hR1, hR2]
 
 /-- **The kernel** on `Y = a64Red w`. -/
-theorem a64Ker_spec {D : A64Data} (hD : A64DataOK D = true) (w : ℕ) :
+private theorem a64Ker_spec {D : A64Data} (hD : A64DataOK D = true) (w : ℕ) :
     (2 : ℝ) ^ 128 * (2 : ℝ) ^ (((a64Red w % 2 ^ 128 : ℕ) : ℝ) / 2 ^ 128) - 11 ≤ 2 ^ 128 + ((a64Ker D w).1 : ℝ) ∧
       2 ^ 128 + ((a64Ker D w).1 : ℝ) ≤ (2 : ℝ) ^ 128 * (2 : ℝ) ^ (((a64Red w % 2 ^ 128 : ℕ) : ℝ) / 2 ^ 128) :=
   a64KerY_spec hD (a64Red w)

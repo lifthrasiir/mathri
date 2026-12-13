@@ -21,7 +21,7 @@ namespace Mathri.Exp2.F32.CR
 open Mathri.F32 Mathri.LaneGeo Mathri.TMD FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 /-- The hard cases, each from its lane checked with no margin. -/
-theorem hard_word (x : Binary32) {y : ℕ}
+private theorem hard_word (x : Binary32) {y : ℕ}
     (hl : exp2fHard.lookup (ExecFloat.Binary.toNatBits x) = some y) :
     Model.roundAt fmt ((2 : ℝ) ^ val x) = val (ExecFloat.Binary.ofNatBits y : Binary32) := by
   have hm := lookup_mem hl
@@ -67,7 +67,7 @@ theorem hard_word (x : Binary32) {y : ℕ}
     push_cast; norm_num
 
 /-- The words with exponent field `102 ≤ E ≤ 126`: `x = ±2^-k·(1 + F·2^-23)`, `k = 127 - E`. -/
-theorem good_near_one {w E F S : ℕ} (hw : w < 2 ^ 32) (hE : E = w / 2 ^ 23 % 256)
+private theorem good_near_one {w E F S : ℕ} (hw : w < 2 ^ 32) (hE : E = w / 2 ^ 23 % 256)
     (hF : F = w % 2 ^ 23) (hS : S = w / 2 ^ 31) (hE1 : 102 ≤ E) (hE2 : E ≤ 126)
     (hl : exp2fHard.lookup w = none) {v : ℝ}
     (hv : v = (if S = 1 then -1 else 1) * ((2 ^ 23 + F : ℕ) : ℝ) * (2 : ℝ) ^ ((E : ℤ) - 150)) :
@@ -91,7 +91,7 @@ theorem good_near_one {w E F S : ℕ} (hw : w < 2 ^ 32) (hE : E = w / 2 ^ 23 % 2
     · rw [hv, hz]; simp only [hS1, ↓reduceIte]; ring
 
 /-- The words with exponent field `E ≥ 127` (`|x| ≥ 1`): `x = n + r·2^-23`. -/
-theorem good_large {E F S : ℕ} (hF : F < 2 ^ 23) (hE1 : 127 ≤ E) {v : ℝ}
+private theorem good_large {E F S : ℕ} (hF : F < 2 ^ 23) (hE1 : 127 ≤ E) {v : ℝ}
     (hv : v = (if S = 1 then -1 else 1) * ((2 ^ 23 + F : ℕ) : ℝ) * (2 : ℝ) ^ ((E : ℤ) - 150))
     (h1 : -150 < v) (h2 : v < 128) : Good v := by
   obtain ⟨M, hM⟩ : ∃ M : ℕ, M = (2 ^ 23 + F) * 2 ^ (E - 127) := ⟨_, rfl⟩
@@ -144,7 +144,7 @@ theorem good_large {E F S : ℕ} (hF : F < 2 ^ 23) (hE1 : 127 ≤ E) {v : ℝ}
 
 set_option maxRecDepth 4000 in
 /-- Every input outside the hard cases. -/
-theorem good_word (x : Binary32) (hx : Fin32 x) (h1 : -150 < val x) (h2 : val x < 128)
+private theorem good_word (x : Binary32) (hx : Fin32 x) (h1 : -150 < val x) (h2 : val x < 128)
     (hl : exp2fHard.lookup (ExecFloat.Binary.toNatBits x) = none) : Good (val x) := by
   have hw := bits32_lt x
   by_cases hE0 : ExecFloat.Binary.toNatBits x / 2 ^ 23 % 256 = 0

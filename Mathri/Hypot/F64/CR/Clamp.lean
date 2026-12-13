@@ -30,7 +30,7 @@ set_option exponentiation.threshold 1000 in
 set_option maxRecDepth 8000 in
 /-- **From the overflow threshold up, rounding passes the largest finite value** (`RN` ties to
 the even `2^1024`). -/
-theorem roundAt_ovf {v : ℝ} (h : ovf64 ≤ v) :
+private theorem roundAt_ovf {v : ℝ} (h : ovf64 ≤ v) :
     (Model.posMaxFinite fmt).toReal < Model.roundAt fmt v := by
   obtain ⟨fa, va⟩ := of_decodes (w := 0x7fefffffffffffff)
     (q := 9007199254740991 * 2 ^ 971) (by decide +kernel)

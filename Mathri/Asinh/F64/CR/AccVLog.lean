@@ -15,7 +15,7 @@ set_option exponentiation.threshold 2000
 set_option maxRecDepth 20000
 
 /-- `u = (a + √(1 + a²))² ≥ 1` for `a ≥ 0`, and `≥ 4` for `a ≥ 1`. -/
-theorem asU_ge {a : ℝ} (ha : 0 ≤ a) :
+private theorem asU_ge {a : ℝ} (ha : 0 ≤ a) :
     1 ≤ a + √(1 + a ^ 2) ∧ (1 ≤ a → 2 ≤ a + √(1 + a ^ 2)) := by
   have h1 : 1 ≤ √(1 + a ^ 2) := Real.le_sqrt_of_sq_le (by nlinarith only [sq_nonneg a])
   refine ⟨by linarith only [h1, ha], fun h => ?_⟩

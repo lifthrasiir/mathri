@@ -15,16 +15,16 @@ namespace Mathri.Atan.F32.CR
 open _root_.Real Mathri.F32 Mathri.LaneGeo Mathri.TMD FloatLib.Floats
 open FloatLib.Floats.Formats.BinaryInterchange
 
-theorem muR_eq (k i : ℕ) (KB : ℤ) (hk : KB = k - 12) :
+private theorem muR_eq (k i : ℕ) (KB : ℤ) (hk : KB = k - 12) :
     (2 ^ 24 + 2 * (i : ℝ) + 1) * 2 ^ (KB - 24) = muR k i := by
   rw [hk, show (k : ℤ) - 12 - 24 = k - 36 by ring, zpow_sub₀ (by norm_num), zpow_natCast]
   unfold muR; push_cast; ring
 
-theorem muR_mono {k J J' : ℕ} (h : J ≤ J') : muR k J ≤ muR k J' := by
+private theorem muR_mono {k J J' : ℕ} (h : J ≤ J') : muR k J ≤ muR k J' := by
   unfold muR; gcongr
 
 /-- `μ_Jtop < π/2 - 2^-25 + 2^-40` fails: `μ_Jtop` lies above it. -/
-theorem muR_top : π / 2 - 1 / 2 ^ 25 + 1 / 2 ^ 40 < muR 12 4788186 ∧ muR 12 4788186 < π / 2 ∧
+private theorem muR_top : π / 2 - 1 / 2 ^ 25 + 1 / 2 ^ 40 < muR 12 4788186 ∧ muR 12 4788186 < π / 2 ∧
     π / 2 < muR 12 4788187 := by
   have h1 := pi_gt_d20
   have h2 := pi_lt_d20
@@ -33,25 +33,25 @@ theorem muR_top : π / 2 - 1 / 2 ^ 25 + 1 / 2 ^ 40 < muR 12 4788186 ∧ muR 12 4
 
 /-- In the binade `[1, 2)`, `μ_i ≤ π/2 - 2^-25 + 2^-40` gives `i < Jtop`, and `μ_i > π/2 + 2^-26 - 2^-40`
 gives `i > Jtop`. -/
-theorem lt_top {i : ℕ} (h : muR 12 i ≤ π / 2 - 1 / 2 ^ 25 + 1 / 2 ^ 40) : i < 4788186 := by
+private theorem lt_top {i : ℕ} (h : muR 12 i ≤ π / 2 - 1 / 2 ^ 25 + 1 / 2 ^ 40) : i < 4788186 := by
   by_contra hc
   have := muR_mono (k := 12) (not_lt.1 hc)
   linarith only [this, h, muR_top.1]
 
-theorem top_lt {i : ℕ} (h : π / 2 < muR 12 i) : 4788186 < i := by
+private theorem top_lt {i : ℕ} (h : π / 2 < muR 12 i) : 4788186 < i := by
   by_contra hc
   have := muR_mono (k := 12) (not_lt.1 hc)
   linarith only [this, h, muR_top.2.1]
 
 /-- `μ_i < 3.14135` in the binade `[2, 4)` gives `i < 4787169`. -/
-theorem lt_TOP {i : ℕ} (h : muR 13 i < 314135 / 100000) : i < 4787169 := by
+private theorem lt_TOP {i : ℕ} (h : muR 13 i < 314135 / 100000) : i < 4787169 := by
   unfold muR at h
   have : ((2 ^ 24 + 2 * i + 1 : ℕ) : ℝ) * 100000 < 314135 * 2 ^ 23 := by
     rw [div_lt_div_iff₀ (by norm_num) (by norm_num)] at h; norm_num at h ⊢; linarith only [h]
   have : (2 ^ 24 + 2 * i + 1) * 100000 < 314135 * 2 ^ 23 := by exact_mod_cast this
   omega
 
-theorem muR_lt (k i : ℕ) (hi : i < 2 ^ 23) : muR k i < 2 ^ k / 2 ^ 11 := by
+private theorem muR_lt (k i : ℕ) (hi : i < 2 ^ 23) : muR k i < 2 ^ k / 2 ^ 11 := by
   unfold muR
   have : ((2 ^ 24 + 2 * i + 1 : ℕ) : ℝ) < 2 ^ 25 := by exact_mod_cast (by omega : 2 ^ 24 + 2 * i + 1 < 2 ^ 25)
   rw [div_lt_div_iff₀ (by norm_num) (by norm_num)]

@@ -35,12 +35,12 @@ def rF (x y : Binary32) : Binary64 := ExecFloat.Binary.sqrt (sF x y)
 
 /-! ## Values -/
 
-theorem X64_spec {x : Binary32} (hx : F32.Fin32 x) : Fin64 (X64 x) ∧ val (X64 x) = |F32.val x| := by
+private theorem X64_spec {x : Binary32} (hx : F32.Fin32 x) : Fin64 (X64 x) ∧ val (X64 x) = |F32.val x| := by
   obtain ⟨h1, h2⟩ := ext_spec (F32.abs_fin hx)
   exact ⟨h1, h2.trans (F32.val_abs hx)⟩
 
 /-- The square of a binary32 value is a binary64 value. -/
-theorem onGrid_sq {x : Binary32} (hx : F32.Fin32 x) : OnGrid (F32.val x ^ 2) := by
+private theorem onGrid_sq {x : Binary32} (hx : F32.Fin32 x) : OnGrid (F32.val x ^ 2) := by
   obtain ⟨M, E, hv, hM, hE⟩ := F32.onGrid_val hx
   refine ⟨M * M, 2 * E, ?_, ?_, by omega⟩
   · rw [hv]; push_cast
@@ -56,7 +56,7 @@ theorem sq_le {x : Binary32} (hx : F32.Fin32 x) : F32.val x ^ 2 ≤ (2 ^ (128 : 
   exact pow_le_pow_left₀ (abs_nonneg _) (F32.abs_val_lt x hx).le 2
 
 set_option maxRecDepth 8000 in
-theorem two_sq_le : 2 * ((2 : ℝ) ^ (128 : ℤ)) ^ 2 ≤ 2 ^ (1023 : ℤ) := by
+private theorem two_sq_le : 2 * ((2 : ℝ) ^ (128 : ℤ)) ^ 2 ≤ 2 ^ (1023 : ℤ) := by
   rw [← zpow_natCast, ← zpow_mul, ← zpow_one_add₀ (by norm_num)]
   exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
 
@@ -101,7 +101,7 @@ theorem rF_spec {x y : Binary32} (hx : F32.Fin32 x) (hy : F32.Fin32 y) :
 
 /-- Two roundings around a square root, relative to a tiny absolute error: `s` within `u·N + η`
 of `N`, `r` within `u·√s + η` of `√s`. -/
-theorem sqrt_chain {N s r u η : ℝ} (hu0 : 0 ≤ u) (hu : u ≤ 1 / 2 ^ 50)
+private theorem sqrt_chain {N s r u η : ℝ} (hu0 : 0 ≤ u) (hu : u ≤ 1 / 2 ^ 50)
     (hN : 0 < N) (hηN : η ≤ u * N / 2 ^ 40) (hηh : η ≤ u * Real.sqrt N / 2 ^ 40) (hs0 : 0 ≤ s)
     (hs : |s - N| ≤ u * N + η) (hr : |r - Real.sqrt s| ≤ u * Real.sqrt s + η) :
     |r - Real.sqrt N| ≤ (3 / 2 + 1 / 2 ^ 28) * u * Real.sqrt N := by

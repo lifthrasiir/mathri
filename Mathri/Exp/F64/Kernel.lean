@@ -72,7 +72,7 @@ theorem ef64Poly {E : E64eWords} {c3 c4 : ℚ}
 
 set_option maxHeartbeats 1000000 in
 /-- The last operations: `tz = th·z`, `m = fma(tz, q, tz)`, `fl = m + tl`, and the kernel's error. -/
-theorem ef64Fl {th tl z q : Binary64} {T sex Ez : ℝ} (fth : Fin64 th) (ftl : Fin64 tl)
+private theorem ef64Fl {th tl z q : Binary64} {T sex Ez : ℝ} (fth : Fin64 th) (ftl : Fin64 tl)
     (fz : Fin64 z) (fq : Fin64 q) (h1 : 1 ≤ val th) (h2 : val th ≤ 2)
     (htl : |val tl| ≤ (1 + 2 * val th) / 2 ^ 53 + 1 / 2 ^ 100)
     (hH : |val th + val tl - T| ≤ 1 / 2 ^ 70) (hz : |val z| ≤ 7 / 81920)

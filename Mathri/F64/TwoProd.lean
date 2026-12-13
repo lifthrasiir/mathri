@@ -26,7 +26,7 @@ set_option exponentiation.threshold 2000
 
 set_option maxRecDepth 8000 in
 /-- The word of a value `2^-484 ≤ |a| ≤ 2^500` and of its high half, with signs. -/
-theorem dkH_valS {a : Binary64} (fa : Fin64 a) (ha0 : (2 : ℝ) ^ (-484 : ℤ) ≤ |val a|)
+private theorem dkH_valS {a : Binary64} (fa : Fin64 a) (ha0 : (2 : ℝ) ^ (-484 : ℤ) ≤ |val a|)
     (ha1 : |val a| ≤ 2 ^ (500 : ℤ)) :
     ∃ M K E : ℤ, val a = (M : ℝ) * 2 ^ E ∧ Fin64 (dkH a) ∧
       val (dkH a) = (K : ℝ) * 2 ^ (E + 27) ∧ 2 ^ 52 ≤ |M| ∧ |M| < 2 ^ 53 ∧
@@ -108,7 +108,7 @@ def dkP (a b p : Binary64) : Binary64 :=
     (a - dkH a) * (b - dkH b)
 
 /-- `|N - RN(N·2^E)/2^E| ≤ 2^53` for `|N| < 2^106` and `E ≥ -1072`, with `RN(N·2^E) = P·2^(E+52)`. -/
-theorem dk_prod_err {N P E : ℤ} {p : ℝ} (hN : |N| < 2 ^ 106) (hE : -1072 ≤ E)
+private theorem dk_prod_err {N P E : ℤ} {p : ℝ} (hN : |N| < 2 ^ 106) (hE : -1072 ≤ E)
     (hp : p = Model.roundAt fmt ((N : ℝ) * 2 ^ E)) (hP : p = P * 2 ^ (E + 52)) :
     |N - P * 2 ^ 52| ≤ 2 ^ 53 := by
   have r := round_err ((N : ℝ) * 2 ^ E)
@@ -252,7 +252,7 @@ theorem dkP_spec {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b)
 /-! ## Zero and tiny factors -/
 
 /-- The word of the high half: the sign kept, the magnitude rounded to a multiple of `2^27`. -/
-theorem dkH_word (a : Binary64) (h : ExecFloat.Binary.toNatBits a % 2 ^ 63 < 2047 * 2 ^ 52) :
+private theorem dkH_word (a : Binary64) (h : ExecFloat.Binary.toNatBits a % 2 ^ 63 < 2047 * 2 ^ 52) :
     ExecFloat.Binary.toNatBits (dkH a) = ExecFloat.Binary.toNatBits a / 2 ^ 63 * 2 ^ 63 +
       (ExecFloat.Binary.toNatBits a % 2 ^ 63 + 2 ^ 26) / 2 ^ 27 * 2 ^ 27 := by
   have hw64 : ExecFloat.Binary.toNatBits a < 2 ^ 64 := toNatBits_lt64 a
@@ -268,7 +268,7 @@ theorem dkH_word (a : Binary64) (h : ExecFloat.Binary.toNatBits a % 2 ^ 63 < 204
 
 set_option maxRecDepth 100000 in
 /-- The high half of a value below `2^j` is finite and at most `2^j`. -/
-theorem dkH_le {a : Binary64} (fa : Fin64 a) {j : ℤ} (hj1 : -1022 ≤ j) (hj2 : j ≤ 1000)
+private theorem dkH_le {a : Binary64} (fa : Fin64 a) {j : ℤ} (hj1 : -1022 ≤ j) (hj2 : j ≤ 1000)
     (ha : |val a| < 2 ^ j) : Fin64 (dkH a) ∧ |val (dkH a)| ≤ 2 ^ j := by
   set w := ExecFloat.Binary.toNatBits a with hwdef
   have hw64 : w < 2 ^ 64 := toNatBits_lt64 a
@@ -301,7 +301,7 @@ theorem dkH_le {a : Binary64} (fa : Fin64 a) {j : ℤ} (hj1 : -1022 ≤ j) (hj2 
   · rw [← hwc]; exact ((word_cmp fh hc52).2.1 h).le
 
 /-- The high half of a zero is a zero. -/
-theorem dkH_zero {a : Binary64} (fa : Fin64 a) (ha : val a = 0) : Fin64 (dkH a) ∧ val (dkH a) = 0 := by
+private theorem dkH_zero {a : Binary64} (fa : Fin64 a) (ha : val a = 0) : Fin64 (dkH a) ∧ val (dkH a) = 0 := by
   set w := ExecFloat.Binary.toNatBits a with hwdef
   have hw64 : w < 2 ^ 64 := toNatBits_lt64 a
   have hm : w % 2 ^ 63 = 0 := by
@@ -321,27 +321,27 @@ theorem dkH_zero {a : Binary64} (fa : Fin64 a) (ha : val a = 0) : Fin64 (dkH a) 
   exact ⟨fh, (val_word_sign _ fh).2.2.2 (by rw [ht]; exact hm)⟩
 
 /-- A rounded operation on bounded operands: finite, and at most twice the bound plus `η`. -/
-theorem dk_rnd_bound {z X : ℝ} (hz : |z| ≤ X) : |Model.roundAt fmt z| ≤ 2 * X + η := by
+private theorem dk_rnd_bound {z X : ℝ} (hz : |z| ≤ X) : |Model.roundAt fmt z| ≤ 2 * X + η := by
   have := round_err z
   have hu : u ≤ 1 := by norm_num [u]
   have h1 := abs_sub_abs_le_abs_sub (Model.roundAt fmt z) z
   have h2 : u * |z| ≤ X := (mul_le_of_le_one_left (abs_nonneg _) hu).trans hz
   linarith only [this, h1, h2, hz]
 
-theorem dk_mulB {x y : Binary64} (fx : Fin64 x) (fy : Fin64 y) {X Y : ℝ} (hx : |val x| ≤ X)
+private theorem dk_mulB {x y : Binary64} (fx : Fin64 x) (fy : Fin64 y) {X Y : ℝ} (hx : |val x| ≤ X)
     (hy : |val y| ≤ Y) (h : X * Y ≤ 2 ^ (1000 : ℤ)) : Fin64 (x * y) ∧ |val (x * y)| ≤ 2 * (X * Y) + η := by
   have hp : |val x * val y| ≤ X * Y := by
     rw [abs_mul]; exact mul_le_mul hx hy (abs_nonneg _) ((abs_nonneg _).trans hx)
   have f := mul_fin fx fy (hp.trans (h.trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num))))
   exact ⟨f, by rw [mul_val f]; exact dk_rnd_bound hp⟩
 
-theorem dk_addB {x y : Binary64} (fx : Fin64 x) (fy : Fin64 y) {X Y : ℝ} (hx : |val x| ≤ X)
+private theorem dk_addB {x y : Binary64} (fx : Fin64 x) (fy : Fin64 y) {X Y : ℝ} (hx : |val x| ≤ X)
     (hy : |val y| ≤ Y) (h : X + Y ≤ 2 ^ (1000 : ℤ)) : Fin64 (x + y) ∧ |val (x + y)| ≤ 2 * (X + Y) + η := by
   have hp : |val x + val y| ≤ X + Y := (abs_add_le _ _).trans (add_le_add hx hy)
   have f := add_fin fx fy (hp.trans (h.trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num))))
   exact ⟨f, by rw [add_val f]; exact dk_rnd_bound hp⟩
 
-theorem dk_subB {x y : Binary64} (fx : Fin64 x) (fy : Fin64 y) {X Y : ℝ} (hx : |val x| ≤ X)
+private theorem dk_subB {x y : Binary64} (fx : Fin64 x) (fy : Fin64 y) {X Y : ℝ} (hx : |val x| ≤ X)
     (hy : |val y| ≤ Y) (h : X + Y ≤ 2 ^ (1000 : ℤ)) : Fin64 (x - y) ∧ |val (x - y)| ≤ 2 * (X + Y) + η := by
   have hp : |val x - val y| ≤ X + Y := (abs_sub _ _).trans (add_le_add hx hy)
   have f := sub_fin fx fy (hp.trans (h.trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num))))
@@ -349,7 +349,7 @@ theorem dk_subB {x y : Binary64} (fx : Fin64 x) (fy : Fin64 y) {X Y : ℝ} (hx :
 
 /-- **Dekker's product of small factors**: for `|a| < 2^ja`, `|b| < 2^jb`, `ja + jb ≤ -400`,
 `dkP a b RN(ab)` is within `2^9·2^(ja+jb) + 2^6·η` of `ab - RN(ab)`. -/
-theorem dkP_small {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b) {ja jb : ℤ} (hja : -1022 ≤ ja)
+private theorem dkP_small {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b) {ja jb : ℤ} (hja : -1022 ≤ ja)
     (hjb : -1022 ≤ jb) (hja' : ja ≤ 100) (hjb' : jb ≤ 100) (hj : ja + jb ≤ -400)
     (ha : |val a| < 2 ^ ja) (hb : |val b| < 2 ^ jb) :
     Fin64 (a * b) ∧ Fin64 (dkP a b (a * b)) ∧

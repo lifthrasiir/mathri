@@ -18,16 +18,16 @@ open Mathri.Atan (atB)
 
 set_option exponentiation.threshold 2000
 
-theorem wZlo_spec : Fin64 (f64w wZlo) ∧ val (f64w wZlo) = 1 - 1 / 2 ^ 47 := by
+private theorem wZlo_spec : Fin64 (f64w wZlo) ∧ val (f64w wZlo) = 1 - 1 / 2 ^ 47 := by
   obtain ⟨f, v⟩ := of_decodes (w := wZlo) (q := 140737488355327 / 140737488355328) (by decide +kernel)
   exact ⟨f, by rw [v]; norm_num⟩
 
-theorem wZhi_spec : Fin64 (f64w wZhi) ∧ val (f64w wZhi) = 1 + 1 / 2 ^ 47 := by
+private theorem wZhi_spec : Fin64 (f64w wZhi) ∧ val (f64w wZhi) = 1 + 1 / 2 ^ 47 := by
   obtain ⟨f, v⟩ := of_decodes (w := wZhi) (q := 140737488355329 / 140737488355328) (by decide +kernel)
   exact ⟨f, by rw [v]; norm_num⟩
 
 /-- `r·c` for `c = 1 ± 2^-47`: finite, and within `u` (relative) and `η` of `val r · c`. -/
-theorem zmul {r c : Binary64} (hr : Fin64 r) (hc : Fin64 c) {cv : ℝ} (hcv : val c = cv)
+private theorem zmul {r c : Binary64} (hr : Fin64 r) (hc : Fin64 c) {cv : ℝ} (hcv : val c = cv)
     (hc0 : 0 < cv) (hc2 : cv ≤ 2) (hr0 : 0 ≤ val r) (hr5 : val r ≤ 5) :
     Fin64 (r * c) ∧ val r * cv - (u * (val r * cv) + η) ≤ val (r * c) ∧
       val (r * c) ≤ val r * cv + (u * (val r * cv) + η) := by
@@ -42,7 +42,7 @@ theorem zmul {r c : Binary64} (hr : Fin64 r) (hc : Fin64 c) {cv : ℝ} (hcv : va
   exact ⟨hf, by linarith only [he.1], by linarith only [he.2]⟩
 
 /-- **The sandwich**: `RN(lo) ≤ RN(G) ≤ RN(hi)`. -/
-theorem ziv_sand {r : Binary64} (hr : Fin64 r) {G : ℝ} (hG0 : 1 / 2 ^ 60 ≤ G) (hG4 : G ≤ 4)
+private theorem ziv_sand {r : Binary64} (hr : Fin64 r) {G : ℝ} (hG0 : 1 / 2 ^ 60 ≤ G) (hG4 : G ≤ 4)
     (he : |val r - G| ≤ atB G) :
     F32.Fin32 (rndF (r * f64w wZlo)) ∧ F32.Fin32 (rndF (r * f64w wZhi)) ∧
       F32.val (rndF (r * f64w wZlo)) ≤ Model.roundAt F32.fmt G ∧

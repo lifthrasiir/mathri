@@ -28,7 +28,7 @@ def gLnAccIn (D : L64AccData) (xb : ℕ) : Gen ℕ := do
   gOutTZ k.2.2.1 k.2.2.2 d.1 (P.drop 8)
 
 /-- **The accurate path of `log_in` as a word program.** -/
-theorem gLnAccIn_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {D : L64AccData} (hD : L64LinOK D = true)
+private theorem gLnAccIn_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {D : L64AccData} (hD : L64LinOK D = true)
     (hH : l64HorOK D.C = true) {xb Wn : ℕ} (hW : Wn < 2 ^ 64) (hP : LnPre D Wn) :
     Spec ρ₀ (gLnAccIn D xb) (fun vs => Has vs xb (ow Wn))
       (fun o vs => Has vs o (ow (lnAccIn D Wn))) := by
@@ -73,7 +73,7 @@ def gLnAccInX (D : L64AccData) : Gen ℕ := do
 def lnAccInIR (D : L64AccData) (Γ : List Ty) : Exp Γ .f64 :=
   Lin.compile (fun _ e => .ofBits64 e) Γ (gLnAccInX D 0).1 (gLnAccInX D 0).2
 
-theorem lnAccInIR_eval (pool : ℕ → FloatLib.Floats.Binary32) {D : L64AccData} (hD : L64LinOK D = true)
+private theorem lnAccInIR_eval (pool : ℕ → FloatLib.Floats.Binary32) {D : L64AccData} (hD : L64LinOK D = true)
     (hH : l64HorOK D.C = true) {Γ : List Ty} (ρ : Env Γ) {W : BitVec 64} (hw : ρ.word 0 = W)
     (hP : LnPre D W.toNat) (hlt : lnAccIn D W.toNat < 2 ^ 64) :
     (lnAccInIR D Γ).evalP pool ρ = ExecFloat.Binary.ofNatBits (lnAccIn D W.toNat) := by

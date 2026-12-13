@@ -110,7 +110,7 @@ def pfExactIR (fn : PiFn) : Exp [.u32, .u32, .f32] .bool :=
     (.eq (.or (.and (.bits64 (v# 0)) (.word m63))
       (.zext (.and (.trunc (.bits64 (v# 1))) (.word (pfExMask fn))))) (.word 0#64))))
 
-theorem pfExactIR_eval (fn : PiFn) (ax ux : BitVec 32) (x : Binary32) :
+private theorem pfExactIR_eval (fn : PiFn) (ax ux : BitVec 32) (x : Binary32) :
     (pfExactIR fn).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons ax (.cons ux (.cons x .nil))) =
       pfExactF fn (ExecFloat.Binary.abs x) := by
   simp only [pfExactIR, Exp.evalP, Env.get]
@@ -128,7 +128,7 @@ def pfSVIR (W : CRWords) (fn : PiFn) : Exp [.u32, .u32, .f32] .f64 :=
      | .cos => v# 0
      | _ => .ite (.ult (v# 6) (.word 0x80000000#32)) (v# 0) (.neg64 (v# 0)))))))
 
-theorem pfSVIR_eval (W : CRWords) (fn : PiFn) (ax ux : BitVec 32) (x : Binary32) :
+private theorem pfSVIR_eval (W : CRWords) (fn : PiFn) (ax ux : BitVec 32) (x : Binary32) :
     (pfSVIR W fn).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons ax (.cons ux (.cons x .nil))) =
       pfSVF W fn ux (ExecFloat.Binary.abs x) := by
   cases fn <;>
@@ -143,7 +143,7 @@ def pfInMainIR (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVec 32)) (H
     (.let_ (pfSVIR W fn) (absTailIR fn.odd H ex))
 
 /-- The CR path without exceptions, in the context `[ax, ux, x]`, as the model writes it. -/
-theorem pfSignMain_eval (W : CRWords) (fn : PiFn) (ax ux : BitVec 32) (x : Binary32) :
+private theorem pfSignMain_eval (W : CRWords) (fn : PiFn) (ax ux : BitVec 32) (x : Binary32) :
     (pfSignIR fn (pfMainIR W fn)).evalP (fun w => ExecFloat.Binary.ofNatBits w)
         (.cons ax (.cons ux (.cons x .nil))) =
       pfSign fn ux (pfPos W fn [] ax (ExecFloat.Binary.abs x)) := by
@@ -151,7 +151,7 @@ theorem pfSignMain_eval (W : CRWords) (fn : PiFn) (ax ux : BitVec 32) (x : Binar
   · simp only [pfSignIR, Exp.evalP, Env.get, pfMainIR_eval]
     rfl
 
-theorem pfInMainIR_eval (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
+private theorem pfInMainIR_eval (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
     (x : Binary32) :
     (pfInMainIR W fn ex H).evalP (fun w => ExecFloat.Binary.ofNatBits w)
         (.cons (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32)
@@ -168,7 +168,7 @@ def pfInSmallIR (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVec 32)) (
   | .cos => .ite (.ult (v# 0) (.word 0x38800000#32)) cosTinyIR (pfInMainIR W .cos ex H)
   | fn => pfInMainIR W fn ex H
 
-theorem pfInSmallIR_eval (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVec 32))
+private theorem pfInSmallIR_eval (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVec 32))
     (H : ExHash) (x : Binary32) :
     (pfInSmallIR W fn ex H).evalP (fun w => ExecFloat.Binary.ofNatBits w)
         (.cons (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32)

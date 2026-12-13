@@ -21,7 +21,7 @@ namespace Mathri.Exp
 
 open Mathri.F64 Mathri.Exp2 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
-theorem loE_margin : (6554261109157969 : ℝ) / 2 ^ 43 ≤ (1075 - 1 / 2 ^ 100) * Real.log 2 := by
+private theorem loE_margin : (6554261109157969 : ℝ) / 2 ^ 43 ≤ (1075 - 1 / 2 ^ 100) * Real.log 2 := by
   have h : (6554261109157969 / 2 ^ 43 : ℚ) ≤ (1075 - 1 / 2 ^ 100) * Mathri.Real.ln2Lo := by
     unfold Mathri.Real.ln2Lo; norm_num
   have := (Rat.cast_le (K := ℝ)).2 h; push_cast at this
@@ -29,7 +29,7 @@ theorem loE_margin : (6554261109157969 : ℝ) / 2 ^ 43 ≤ (1075 - 1 / 2 ^ 100) 
   nlinarith only [this, hL]
 
 /-- A binary64 above `-1075·log 2` is at least `-(1075 - 2^-100)·log 2`. -/
-theorem exp_lo_margin {x : Binary64} (hx : Fin64 x) (hlo : -1075 * Real.log 2 < val x) :
+private theorem exp_lo_margin {x : Binary64} (hx : Fin64 x) (hlo : -1075 * Real.log 2 < val x) :
     -(1075 - 1 / 2 ^ 100) * Real.log 2 ≤ val x := by
   have hL := Mathri.Real.log2_pos
   rcases le_or_gt 0 (val x) with h0 | h0

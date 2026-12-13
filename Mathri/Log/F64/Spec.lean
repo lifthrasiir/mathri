@@ -55,7 +55,7 @@ theorem lnw64_spec : Fin64 (d64 wLnH) ∧ Fin64 (d64 wLnL) ∧
 
 set_option maxRecDepth 8000 in
 /-- `rh = RN(h·LH)`, `e1 = fma(h, LH, -rh) = h·LH - rh` exactly, `t = RN(h·LL + e1)`. -/
-theorem lnHead_spec {h : Binary64} (fh : Fin64 h) (hb : |val h| ≤ 1100)
+private theorem lnHead_spec {h : Binary64} (fh : Fin64 h) (hb : |val h| ≤ 1100)
     (h0 : val h = 0 ∨ 1 / 2 ^ 56 ≤ |val h|) :
     Fin64 (lnHead h).1 ∧ Fin64 (lnHead h).2 ∧
       |val (lnHead h).1 - val h * val (d64 wLnH)| ≤ 1 / 2 ^ 53 * |val h * val (d64 wLnH)| + η ∧
@@ -133,7 +133,7 @@ theorem z_sub {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b) (h : val a - val b 
   have f := sub_fin fa fb (big1023 (by rw [h, abs_zero]; norm_num))
   exact ⟨f, by rw [sub_val f, h]; exact roundAt_of_onGrid onGrid_zero⟩
 
-theorem z_fma {a b c : Binary64} (fa : Fin64 a) (fb : Fin64 b) (fc : Fin64 c)
+private theorem z_fma {a b c : Binary64} (fa : Fin64 a) (fb : Fin64 b) (fc : Fin64 c)
     (h : val a * val b + val c = 0) :
     Fin64 (ExecFloat.Binary.fma a b c) ∧ val (ExecFloat.Binary.fma a b c) = 0 := by
   have f := fma_fin fa fb fc (big1023 (by rw [h, abs_zero]; norm_num))
@@ -154,7 +154,7 @@ theorem η_tiny : η ≤ 1 / 2 ^ 1000 := by norm_num
 
 /-- **The head and the kernel together**: `rh + l·LH + t` against `ℓ = y·log 2`, for a kernel
 within `K·|y|` whose `|l|` is at most `Lr·|y|`. -/
-theorem lnTailG {h l : Binary64} {y K Lr : ℝ} (hK : K ≤ 1 / 2 ^ 50) (hLr0 : 0 ≤ Lr)
+private theorem lnTailG {h l : Binary64} {y K Lr : ℝ} (hK : K ≤ 1 / 2 ^ 50) (hLr0 : 0 ≤ Lr)
     (hLr : Lr ≤ 1 / 64) (fh : Fin64 h) (hk : |val h + val l - y| ≤ K * |y|)
     (hl : |val l| ≤ Lr * |y|) (hy : 1 / 2 ^ 54 ≤ |y|) (hy1 : |y| ≤ 1074) :
     Fin64 (lnHead h).1 ∧ Fin64 (lnHead h).2 ∧

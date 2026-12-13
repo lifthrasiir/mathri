@@ -17,7 +17,7 @@ open Mathri.IR Mathri.Hypot.F32 Mathri.F64 FloatLib.Floats
 def kerIR : Exp KCtx (.tup [.f32, .f32]) :=
   ikCall (.ext (.abs (v# 3))) (.ext (.abs (v# 2)))
 
-theorem kerIR_eval (x y : Binary32) :
+private theorem kerIR_eval (x y : Binary32) :
     kerIR.evalP (fun w => ExecFloat.Binary.ofNatBits w)
       (.cons (wAbs y) (.cons (wAbs x) (.cons y (.cons x .nil)))) = inKer x y := by
   simp only [kerIR, ikCall_eval]
@@ -26,7 +26,7 @@ theorem kerIR_eval (x y : Binary32) :
 /-- The program. -/
 def fn : Fn2I := ⟨"mathri_hypotf_in", hShellIRI kerIR⟩
 
-theorem fn_run : fn.run = hypotfIn := by
+private theorem fn_run : fn.run = hypotfIn := by
   funext x y
   rw [Fn2I.run, show fn.body = hShellIRI kerIR from rfl, hShellIRI_run kerIR_eval x y]
   rfl

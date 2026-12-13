@@ -21,11 +21,11 @@ def subCoefs : List ℝ → List ℝ → List ℝ
   | xs, [] => xs
   | a :: xs, b :: bs => (a - b) :: subCoefs xs bs
 
-theorem hornR_neg (w : ℝ) : ∀ bs : List ℝ, hornR (bs.map (fun b => -b)) w = -hornR bs w
+private theorem hornR_neg (w : ℝ) : ∀ bs : List ℝ, hornR (bs.map (fun b => -b)) w = -hornR bs w
   | [] => by simp [hornR]
   | b :: bs => by simp only [List.map_cons, hornR, hornR_neg w bs]; ring
 
-theorem hornR_subCoefs (w : ℝ) : ∀ xs bs : List ℝ,
+private theorem hornR_subCoefs (w : ℝ) : ∀ xs bs : List ℝ,
     hornR (subCoefs xs bs) w = hornR xs w - hornR bs w
   | [], bs => by simp only [subCoefs, hornR_neg, hornR]; ring
   | a :: xs, [] => by simp only [subCoefs, hornR]; ring

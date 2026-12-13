@@ -42,21 +42,21 @@ def epFast (cs : List Binary32) (x : Binary32) : Binary32 :=
   let n := t - Mathri.Pi.c15
   e2pK cs (ExecFloat.Binary.fma n cLN2L (ExecFloat.Binary.fma n cMLN2H x)) * e2pScale t
 
-theorem cIL2E_dec : Fin32 cIL2E ∧ val cIL2E = 12102203 / 8388608 := by
+private theorem cIL2E_dec : Fin32 cIL2E ∧ val cIL2E = 12102203 / 8388608 := by
   have h := Mathri.F32.of_decodes (w := 0x3fb8aa3b) (q := 12102203 / 8388608) (by decide +kernel)
   push_cast at h; exact h
 
-theorem cMLN2H_dec : Fin32 cMLN2H ∧ val cMLN2H = -1453635 / 2097152 := by
+private theorem cMLN2H_dec : Fin32 cMLN2H ∧ val cMLN2H = -1453635 / 2097152 := by
   have h := Mathri.F32.of_decodes (w := 0xbf317218) (q := -1453635 / 2097152) (by decide +kernel)
   push_cast at h; exact h
 
-theorem cLN2L_dec : Fin32 cLN2L ∧ val cLN2L = 1072225 / 562949953421312 := by
+private theorem cLN2L_dec : Fin32 cLN2L ∧ val cLN2L = 1072225 / 562949953421312 := by
   have h := Mathri.F32.of_decodes (w := 0x3102e308) (q := 1072225 / 562949953421312)
     (by decide +kernel)
   push_cast at h; exact h
 
 /-- The facts on `log 2` the reduction uses. -/
-theorem log2_facts :
+private theorem log2_facts :
     |1 - 12102203 / 8388608 * Real.log 2| ≤ 1 / 2 ^ 26 ∧
       |1453635 / 2097152 - 1072225 / 562949953421312 - Real.log 2| ≤ 1 / 2 ^ 53 ∧
       693147 / 1000000 ≤ Real.log 2 ∧ Real.log 2 ≤ 693148 / 1000000 := by
@@ -74,7 +74,7 @@ theorem log2_facts :
 
 /-- **The reduction**: `t = 1.5·2^23 + n` exactly with `|n| ≤ 126`, and `r` within
 `0.3466·2^-24` of `x - n·log 2`, `|r| ≤ 0.3466`; at `n = -126`, `x - n·log 2 ≥ 0.33`. -/
-theorem epRed_spec {x : Binary32} (hx : Fin32 x) (h : |val x| < 87) :
+private theorem epRed_spec {x : Binary32} (hx : Fin32 x) (h : |val x| < 87) :
     ∃ n : ℤ, |n| ≤ 126 ∧
       Fin32 (ExecFloat.Binary.fma x cIL2E Mathri.Pi.c15) ∧
       val (ExecFloat.Binary.fma x cIL2E Mathri.Pi.c15) = 12582912 + n ∧
@@ -240,7 +240,7 @@ theorem epRed_spec {x : Binary32} (hx : Fin32 x) (h : |val x| < 87) :
 /-! ## The fast path -/
 
 /-- `e^δ` within `Δ + Δ²` of `1` for `|δ| ≤ Δ ≤ 1`. -/
-theorem exp_near_one {δ Δ : ℝ} (h : |δ| ≤ Δ) (h1 : Δ ≤ 1) : |Real.exp δ - 1| ≤ Δ + Δ ^ 2 := by
+private theorem exp_near_one {δ Δ : ℝ} (h : |δ| ≤ Δ) (h1 : Δ ≤ 1) : |Real.exp δ - 1| ≤ Δ + Δ ^ 2 := by
   have hq := Real.abs_exp_sub_one_sub_id_le (h.trans h1)
   have e : Real.exp δ - 1 = (Real.exp δ - 1 - δ) + δ := by ring
   rw [e]; refine (abs_add_le _ _).trans ?_

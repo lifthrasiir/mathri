@@ -15,7 +15,7 @@ namespace Mathri.Tan
 open Mathri.F32 FloatLib.Floats Formats.BinaryInterchange
 
 /-- The positive case. -/
-theorem roundAt_tan_tiny_pos {x : ℝ} (hg : OnGrid x) (hx0 : 0 < x) (hx : x < 1 / 4096) :
+private theorem roundAt_tan_tiny_pos {x : ℝ} (hg : OnGrid x) (hx0 : 0 < x) (hx : x < 1 / 4096) :
     Model.roundAt fmt (Real.tan x) = x := by
   have hax : |x| = x := abs_of_pos hx0
   obtain ⟨E, hE1, hE2⟩ := exists_binade hx0.ne'

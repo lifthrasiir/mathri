@@ -42,12 +42,12 @@ def tfFW (m : Mode) (W : CRWords) (x : Binary32) : Binary32 :=
 
 /-! ## The program -/
 
-theorem crKerIR_evalM {Γ : List Ty} (m : Mode) (pool : Nat → Binary32) (W : CRWords)
+private theorem crKerIR_evalM {Γ : List Ty} (m : Mode) (pool : Nat → Binary32) (W : CRWords)
     (i : BitVec 32) (t : Binary64) (ρ : Env Γ) :
     (crKerIR W).evalM m pool (.cons i (.cons t ρ)) = crKerFM m W t i := by
   simp only [crKerIR, Exp.evalM, Env.get, crKerFM, crKFM]
 
-theorem tfQIR_evalM {Γ : List Ty} (m : Mode) (pool : Nat → Binary32) (W : CRWords)
+private theorem tfQIR_evalM {Γ : List Ty} (m : Mode) (pool : Nat → Binary32) (W : CRWords)
     (i : BitVec 32) (t : Binary64) (ρ : Env Γ) :
     (tfQIR W).evalM m pool (.cons i (.cons t ρ)) = tfQM m W t i := by
   simp only [tfQIR, Exp.evalM, Env.get, crKerIR_evalM, tfQM]
@@ -62,13 +62,13 @@ def tfFastIRW (W : CRWords) : Exp [.u32, .u32, .f32] .f64 :=
   (.let_ (.trunc (v# 1))
     (tfQIR W)))))
 
-theorem tfFastIRW_evalM (m : Mode) (W : CRWords) (ax ux : BitVec 32) (x : Binary32) :
+private theorem tfFastIRW_evalM (m : Mode) (W : CRWords) (ax ux : BitVec 32) (x : Binary32) :
     (tfFastIRW W).evalM m (fun w => ExecFloat.Binary.ofNatBits w)
       (.cons ax (.cons ux (.cons x .nil))) = tfQM m W (tfRedM m x).1 (tfRedM m x).2 := by
   simp only [tfFastIRW, Exp.evalM, Env.get, tfQIR_evalM]
   rfl
 
-theorem tfSlowIR_evalM (m : Mode) (W : CRWords) (ax ux : BitVec 32) (x : Binary32) :
+private theorem tfSlowIR_evalM (m : Mode) (W : CRWords) (ax ux : BitVec 32) (x : Binary32) :
     (tfSlowIR W).evalM m (fun w => ExecFloat.Binary.ofNatBits w)
       (.cons ax (.cons ux (.cons x .nil))) =
       if x < (ExecFloat.Binary.ofNatBits 0 : Binary32) then

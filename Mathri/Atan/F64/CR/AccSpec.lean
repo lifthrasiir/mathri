@@ -38,7 +38,7 @@ theorem arc_out_id {θ : ℕ} {φ g : ℝ} {s : Bool} {k : ℕ} (hk : k ≤ 130)
   exact arcOut_round hk (le_trans (by norm_num) hφ0) (by linarith only [hφ1, hpi]) (arc_comb_id hφ0 hθ) hg hT
 
 /-- `V = P - θ`, `P` within `2` of `c·F`. -/
-theorem arc_out_sub {θ P : ℕ} {φ c g : ℝ} {s : Bool} {k : ℕ} (hk : k ≤ 130) (hφ0 : 0 ≤ φ)
+private theorem arc_out_sub {θ P : ℕ} {φ c g : ℝ} {s : Bool} {k : ℕ} (hk : k ≤ 130) (hφ0 : 0 ≤ φ)
     (hφ1 : φ ≤ π / 4) (hc0 : π / 2 ≤ c) (hc1 : c ≤ π)
     (hθ : |(θ : ℝ) - φ * 2 ^ 190| ≤ φ * 2 ^ 190 / 2 ^ 139 + 8) (hP : |(P : ℝ) - c * 2 ^ 190| ≤ 2)
     (hg : g = (if s then -1 else 1) * (c - φ))
@@ -53,7 +53,7 @@ theorem arc_out_sub {θ P : ℕ} {φ c g : ℝ} {s : Bool} {k : ℕ} (hk : k ≤
   exact arcOut_round hk (by linarith only [hφ1, hc0, hpi3]) (by linarith only [hc1, hφ0, hpi]) hV hg hT
 
 /-- `V = P + θ`, `P` within `2` of `(π/2)·F`. -/
-theorem arc_out_add {θ P : ℕ} {φ g : ℝ} {s : Bool} {k : ℕ} (hk : k ≤ 130) (hφ0 : 0 ≤ φ)
+private theorem arc_out_add {θ P : ℕ} {φ g : ℝ} {s : Bool} {k : ℕ} (hk : k ≤ 130) (hφ0 : 0 ≤ φ)
     (hφ1 : φ ≤ π / 4) (hθ : |(θ : ℝ) - φ * 2 ^ 190| ≤ φ * 2 ^ 190 / 2 ^ 139 + 8)
     (hP : |(P : ℝ) - π / 2 * 2 ^ 190| ≤ 2) (hg : g = (if s then -1 else 1) * (π / 2 + φ))
     (hT : Model.roundAt fmt (g - |g| / 2 ^ k) = Model.roundAt fmt (g + |g| / 2 ^ k)) :

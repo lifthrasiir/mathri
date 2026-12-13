@@ -25,14 +25,14 @@ open Mathri.F32 (wordOf word_abs_toNat)
 open Mathri.IR (Mode)
 
 /-- `arctan` is `1`-Lipschitz on `[0, ∞)`. -/
-theorem atan_lip {q Q : ℝ} (hq : 0 ≤ q) (hQ : 0 ≤ Q) :
+private theorem atan_lip {q Q : ℝ} (hq : 0 ≤ q) (hQ : 0 ≤ Q) :
     |Real.arctan q - Real.arctan Q| ≤ |q - Q| := by
   have hp : 0 ≤ q * Q := mul_nonneg hq hQ
   refine (Mathri.Real.abs_arctan_sub_le (by linarith only [hp])).trans ?_
   exact div_le_self (abs_nonneg _) (by linarith only [hp])
 
 /-- The last step outside the core, on real numbers. -/
-theorem outM_real {Y r F : ℝ} (hY : |Y - F| ≤ 1 / 2 ^ 42)
+private theorem outM_real {Y r F : ℝ} (hY : |Y - F| ≤ 1 / 2 ^ 42)
     (hr : |r - Y| ≤ |Y| / 2 ^ 52 + 1 / 2 ^ 100) (hF : 3 / 4 ≤ F) (hF4 : F ≤ 4) :
     |r - F| ≤ F / 2 ^ 30 := by
   have hYa : |Y| ≤ 5 := by
@@ -73,7 +73,7 @@ theorem outKM {q : Binary64} {Q : ℝ} (hf : Fin64 q) (h0 : 0 ≤ val q) (h1 : v
   linarith only [hK, hl, ha, hqa, hq, hQ0]
 
 /-- The core alone, from `QOkM`, for `Q = 0` or `Q ≥ 2^-13`: within `2^-30` of `arctan Q`. -/
-theorem outK_rel {q : Binary64} {Q : ℝ} (h : QOkM q Q) (hQ : Q = 0 ∨ 1 / 2 ^ 13 ≤ Q) :
+private theorem outK_rel {q : Binary64} {Q : ℝ} (h : QOkM q Q) (hQ : Q = 0 ∨ 1 / 2 ^ 13 ≤ Q) :
     Fin64 (atKM m W q) ∧
       |val (atKM m W q) - Real.arctan Q| ≤ Real.arctan Q / 2 ^ 30 := by
   obtain ⟨hf, h0, h1, hq, hQ0, hQ1, hz⟩ := h
@@ -128,7 +128,7 @@ theorem outM_add {q : Binary64} {Q : ℝ} (hf : Fin64 q) (h0 : 0 ≤ val q) (h1 
 end
 
 /-- A binary32 in `[1/2, 1)` is at most `1 - 2^-24`. -/
-theorem f32_lt_one {A : ℝ} (h : F32.OnGrid A) (hA : 1 / 2 ≤ A) (h1 : A < 1) :
+private theorem f32_lt_one {A : ℝ} (h : F32.OnGrid A) (hA : 1 / 2 ≤ A) (h1 : A < 1) :
     A ≤ 1 - 1 / 2 ^ 24 := by
   obtain ⟨n, hn⟩ := F32.exists_int_of_le h (-1) (by
     rw [abs_of_nonneg (by linarith only [hA])]; norm_num; linarith only [hA])

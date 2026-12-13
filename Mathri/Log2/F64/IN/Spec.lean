@@ -33,26 +33,26 @@ def L64InAccSpec (acc : BitVec 64 → Binary64) : Prop :=
         (Real.logb 2 (val x))
 
 /-- The branches of the main path. -/
-theorem l64InMainF_pow2 (nf : Bool) (W : L64Words) (acc : BitVec 64 → Binary64) {x : Binary64}
+private theorem l64InMainF_pow2 (nf : Bool) (W : L64Words) (acc : BitVec 64 → Binary64) {x : Binary64}
     (h : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (l64Pre x).1) &&& wFrac64).toNat < (1#64).toNat) :
     l64InMainF nf W acc x = (l64Pow2 (l64Pre x).1 (l64Pre x).2.1, 0#64) :=
   ite_eq_left h
 
-theorem l64InMainF_nf (W : L64Words) (acc : BitVec 64 → Binary64) {x : Binary64}
+private theorem l64InMainF_nf (W : L64Words) (acc : BitVec 64 → Binary64) {x : Binary64}
     (h : ¬ (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (l64Pre x).1) &&& wFrac64).toNat <
       (1#64).toNat) :
     l64InMainF true W acc x =
       withBits (acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (l64Pre x).1) ||| (l64Pre x).2.2)) :=
   (ite_eq_right h).trans (ite_eq_left rfl)
 
-theorem l64InMainF_fma (W : L64Words) (acc : BitVec 64 → Binary64) {x : Binary64}
+private theorem l64InMainF_fma (W : L64Words) (acc : BitVec 64 → Binary64) {x : Binary64}
     (h : ¬ (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (l64Pre x).1) &&& wFrac64).toNat <
       (1#64).toNat) :
     l64InMainF false W acc x = l64InFast W (l64Pre x).1 (l64Pre x).2.1
       (acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (l64Pre x).1) ||| (l64Pre x).2.2)) :=
   (ite_eq_right h).trans (ite_eq_right Bool.false_ne_true)
 
-theorem l64InFast_pass (W : L64Words) (x' a ca : Binary64)
+private theorem l64InFast_pass (W : L64Words) (x' a ca : Binary64)
     (h : Mathri.Exp2.absF ((l64Ker W x' a).1 + (l64Ker W x' a).2) * d64 Mathri.Exp2.wE62 <
       Mathri.Exp2.absF ((l64Ker W x' a).1 - ((l64Ker W x' a).1 + (l64Ker W x' a).2) + (l64Ker W x' a).2)) :
     l64InFast W x' a ca = ((l64Ker W x' a).1 + (l64Ker W x' a).2, BitVec.ofNat 64
@@ -60,14 +60,14 @@ theorem l64InFast_pass (W : L64Words) (x' a ca : Binary64)
         (l64Ker W x' a).2))) :=
   ite_eq_left h
 
-theorem l64InFast_fail (W : L64Words) (x' a ca : Binary64)
+private theorem l64InFast_fail (W : L64Words) (x' a ca : Binary64)
     (h : ¬ Mathri.Exp2.absF ((l64Ker W x' a).1 + (l64Ker W x' a).2) * d64 Mathri.Exp2.wE62 <
       Mathri.Exp2.absF ((l64Ker W x' a).1 - ((l64Ker W x' a).1 + (l64Ker W x' a).2) + (l64Ker W x' a).2)) :
     l64InFast W x' a ca = withBits ca :=
   ite_eq_right h
 
 /-- **The main path encloses `log2 x`.** -/
-theorem l64InMain_encl (nf : Bool) {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+private theorem l64InMain_encl (nf : Bool) {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {acc : BitVec 64 → Binary64}
     (hacc : L64InAccSpec acc) {x : Binary64} (hx : Fin64 x) (hpos : 0 < val x) :
     Encl (endsSF (l64InMainF nf W acc x).1 (l64InMainF nf W acc x).2).1
@@ -142,7 +142,7 @@ theorem l64InShell_ends (main : Binary64 → Binary64 × BitVec 64) :
     exact ⟨E5, E5⟩
 
 /-- `log2_in` keeps its promise. -/
-theorem l64InF_spec (nf : Bool) {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+private theorem l64InF_spec (nf : Bool) {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {acc : BitVec 64 → Binary64}
     (hacc : L64InAccSpec acc) : Log2Spec64In (l64InF nf W acc) :=
   ⟨fun _ hx hpos => by

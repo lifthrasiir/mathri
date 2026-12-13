@@ -66,7 +66,7 @@ theorem abs_sub_le_of_between {T v a b ε : ℝ} (ha : a ≤ v) (hb : v ≤ b) (
   rw [abs_le] at *; constructor <;> linarith
 
 /-- `q / L` for `L` in the enclosure of `log 2`, against the quotients at its ends. -/
-theorem div_ln2_bounds (q : ℝ) {L : ℝ} (hL : L ∈ Set.Icc (Mathri.Real.ln2Lo : ℝ) Mathri.Real.ln2Hi) :
+private theorem div_ln2_bounds (q : ℝ) {L : ℝ} (hL : L ∈ Set.Icc (Mathri.Real.ln2Lo : ℝ) Mathri.Real.ln2Hi) :
     min (q / Mathri.Real.ln2Lo) (q / Mathri.Real.ln2Hi) ≤ q / L ∧
       q / L ≤ max (q / Mathri.Real.ln2Lo) (q / Mathri.Real.ln2Hi) := by
   have h0 : (0 : ℝ) < Mathri.Real.ln2Lo := by unfold Mathri.Real.ln2Lo; norm_num

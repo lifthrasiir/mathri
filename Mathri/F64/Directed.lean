@@ -59,7 +59,7 @@ def sel (m : Mode) (lo hi : Binary64) : Binary64 :=
 /-! ## The grid and the binary64 values -/
 
 /-- **A grid point within the finite range is a binary64 value.** -/
-theorem exists_of_grid {g : ℝ} (hg : OnGrid g) (hb : |g| ≤ maxR) :
+private theorem exists_of_grid {g : ℝ} (hg : OnGrid g) (hb : |g| ≤ maxR) :
     ∃ z : Binary64, Fin64 z ∧ val z = g := by
   obtain ⟨m, e, rfl, hm, he⟩ := hg
   set q : ℚ := (m : ℚ) * 2 ^ e with hq
@@ -77,18 +77,18 @@ theorem exists_of_grid {g : ℝ} (hg : OnGrid g) (hb : |g| ≤ maxR) :
     rw [hqr]
     exact roundAt_of_onGrid ⟨m, e, rfl, hm, he⟩
 
-theorem rd_point (v : ℝ) :
+private theorem rd_point (v : ℝ) :
     RoundDownPoint (GenericRepresentable binaryRadix (Model.fexpOf fmt)) v
       (Model.roundAt fmt v .down) :=
   round_floor_point v
 
-theorem ru_point (v : ℝ) :
+private theorem ru_point (v : ℝ) :
     RoundUpPoint (GenericRepresentable binaryRadix (Model.fexpOf fmt)) v
       (Model.roundAt fmt v .up) :=
   round_ceil_point v
 
 /-- Toward zero is down on the nonnegative reals. -/
-theorem rz_eq_rd {v : ℝ} (hv : 0 ≤ v) : Model.roundAt fmt v .towardZero = Model.roundAt fmt v .down := by
+private theorem rz_eq_rd {v : ℝ} (hv : 0 ≤ v) : Model.roundAt fmt v .towardZero = Model.roundAt fmt v .down := by
   have h1 := ((round_trunc_point (β := binaryRadix) (fexp := Model.fexpOf fmt) v).1 hv)
   have h2 := rd_point v
   rw [show Model.roundAt fmt v .towardZero =
@@ -96,7 +96,7 @@ theorem rz_eq_rd {v : ℝ} (hv : 0 ≤ v) : Model.roundAt fmt v .towardZero = Mo
   exact le_antisymm (h2.2.2 _ h1.1 h1.2.1) (h1.2.2 _ h2.1 h2.2.1)
 
 /-- Toward zero is up on the nonpositive reals. -/
-theorem rz_eq_ru {v : ℝ} (hv : v ≤ 0) : Model.roundAt fmt v .towardZero = Model.roundAt fmt v .up := by
+private theorem rz_eq_ru {v : ℝ} (hv : v ≤ 0) : Model.roundAt fmt v .towardZero = Model.roundAt fmt v .up := by
   have h1 := ((round_trunc_point (β := binaryRadix) (fexp := Model.fexpOf fmt) v).2 hv)
   have h2 := ru_point v
   rw [show Model.roundAt fmt v .towardZero =
@@ -105,33 +105,33 @@ theorem rz_eq_ru {v : ℝ} (hv : v ≤ 0) : Model.roundAt fmt v .towardZero = Mo
 
 /-! ## Facts about the ends -/
 
-theorem grid_max : OnGrid maxR := by
+private theorem grid_max : OnGrid maxR := by
   rw [maxR, posMax_eq]; exact_mod_cast onGrid_of_int 9007199254740991 971 (by norm_num) (by norm_num)
 
-theorem maxR_pos : 0 < maxR := by rw [maxR, posMax_eq]; positivity
+private theorem maxR_pos : 0 < maxR := by rw [maxR, posMax_eq]; positivity
 
-theorem exists_max : ∃ z : Binary64, Fin64 z ∧ val z = maxR :=
+private theorem exists_max : ∃ z : Binary64, Fin64 z ∧ val z = maxR :=
   exists_of_grid grid_max (by rw [abs_of_pos maxR_pos])
 
-theorem exists_negmax : ∃ z : Binary64, Fin64 z ∧ val z = -maxR :=
+private theorem exists_negmax : ∃ z : Binary64, Fin64 z ∧ val z = -maxR :=
   exists_of_grid (onGrid_neg grid_max) (by rw [abs_neg, abs_of_pos maxR_pos])
 
-theorem exists_zero : ∃ z : Binary64, Fin64 z ∧ val z = 0 :=
+private theorem exists_zero : ∃ z : Binary64, Fin64 z ∧ val z = 0 :=
   exists_of_grid onGrid_zero (by rw [abs_zero]; exact maxR_pos.le)
 
-theorem signBit_of_pos {z : Binary64} (hz : Fin64 z) (h0 : 0 < val z) : signBit z = false := by
+private theorem signBit_of_pos {z : Binary64} (hz : Fin64 z) (h0 : 0 < val z) : signBit z = false := by
   have := word_pos hz h0
   unfold signBit; simp only [decide_eq_false_iff_not]; omega
 
-theorem signBit_of_neg {z : Binary64} (hz : Fin64 z) (h0 : val z < 0) : signBit z = true := by
+private theorem signBit_of_neg {z : Binary64} (hz : Fin64 z) (h0 : val z < 0) : signBit z = true := by
   unfold signBit; simp only [decide_eq_true_eq]
   by_contra h
   exact absurd ((val_word_sign z hz).1 (by omega)) (not_le.2 h0)
 
-theorem signBit_ninf : signBit ninf = true := by decide
+private theorem signBit_ninf : signBit ninf = true := by decide
 
 /-- An enclosure from `-∞`: its `hi` is the least binary64, and `v` lies below it. -/
-theorem ninf_case {hi : Binary64} {v : ℝ} (h : EnclX ninf hi v) (hne : ninf ≠ hi) :
+private theorem ninf_case {hi : Binary64} {v : ℝ} (h : EnclX ninf hi v) (hne : ninf ≠ hi) :
     v < -maxR ∧ Fin64 hi ∧ val hi = -maxR := by
   obtain ⟨⟨-, hh, hb⟩, hx, -, -⟩ := h
   obtain ⟨zm, zmf, zmv⟩ := exists_negmax
@@ -145,7 +145,7 @@ theorem ninf_case {hi : Binary64} {v : ℝ} (h : EnclX ninf hi v) (hne : ninf �
   exact ⟨lt_of_le_of_ne (hhf.2.trans h1) (fun e => hvh (by linarith)), hhf.1, by linarith⟩
 
 /-- An enclosure up to `+∞`: its `lo` is the greatest binary64, and `v` lies above it. -/
-theorem pinf_case {lo : Binary64} {v : ℝ} (h : EnclX lo pinf v) (hne : lo ≠ pinf) :
+private theorem pinf_case {lo : Binary64} {v : ℝ} (h : EnclX lo pinf v) (hne : lo ≠ pinf) :
     maxR < v ∧ Fin64 lo ∧ val lo = maxR := by
   obtain ⟨⟨hl, -, hb⟩, hx, -, -⟩ := h
   obtain ⟨zm, zmf, zmv⟩ := exists_max
@@ -159,7 +159,7 @@ theorem pinf_case {lo : Binary64} {v : ℝ} (h : EnclX lo pinf v) (hne : lo ≠ 
   exact ⟨lt_of_le_of_ne (h1.trans hlf.2) (fun e => hvl (by linarith)), hlf.1, by linarith⟩
 
 /-- Equal ends enclose their own value. -/
-theorem eq_case {c : Binary64} {v : ℝ} (h : EnclX c c v) : Fin64 c ∧ val c = v := by
+private theorem eq_case {c : Binary64} {v : ℝ} (h : EnclX c c v) : Fin64 c ∧ val c = v := by
   obtain ⟨⟨hl, hh, -⟩, -⟩ := h
   rcases hl with hl | ⟨hlf, hlv⟩
   · rcases hh with hh | ⟨hhf, -⟩
@@ -172,7 +172,7 @@ theorem eq_case {c : Binary64} {v : ℝ} (h : EnclX c c v) : Fin64 c ∧ val c =
 /-! ## Down and up -/
 
 /-- **Rounding down is `lo`.** -/
-theorem rd_of_enclX {lo hi : Binary64} {v : ℝ} (h : EnclX lo hi v) (hv : v ≠ 0) :
+private theorem rd_of_enclX {lo hi : Binary64} {v : ℝ} (h : EnclX lo hi v) (hv : v ≠ 0) :
     IsRound .down v lo := by
   obtain ⟨hp, hrv, hmx⟩ := rd_point v
   have hrg := (onGrid_iff _).1 hp
@@ -231,7 +231,7 @@ theorem rd_of_enclX {lo hi : Binary64} {v : ℝ} (h : EnclX lo hi v) (hv : v ≠
   simp only [Bool.false_eq_true, false_iff, not_lt]; exact hv0.le
 
 /-- **Rounding up is `hi`.** -/
-theorem ru_of_enclX {lo hi : Binary64} {v : ℝ} (h : EnclX lo hi v) (hv : v ≠ 0) :
+private theorem ru_of_enclX {lo hi : Binary64} {v : ℝ} (h : EnclX lo hi v) (hv : v ≠ 0) :
     IsRound .up v hi := by
   obtain ⟨hp, hrv, hmx⟩ := ru_point v
   have hrg := (onGrid_iff _).1 hp
@@ -291,7 +291,7 @@ theorem ru_of_enclX {lo hi : Binary64} {v : ℝ} (h : EnclX lo hi v) (hv : v ≠
 /-! ## Toward zero, and the selection -/
 
 /-- An enclosure of a positive real starts at a nonnegative binary64. -/
-theorem lo_of_pos {lo hi : Binary64} {v : ℝ} (h : EnclX lo hi v) (hv : 0 < v) :
+private theorem lo_of_pos {lo hi : Binary64} {v : ℝ} (h : EnclX lo hi v) (hv : 0 < v) :
     Fin64 lo ∧ signBit lo = false := by
   obtain ⟨⟨hl, hh, hb⟩, hx, hz0, hz1⟩ := h
   rcases hl with hl | ⟨hlf, hlv⟩
@@ -314,7 +314,7 @@ theorem lo_of_pos {lo hi : Binary64} {v : ℝ} (h : EnclX lo hi v) (hv : 0 < v) 
   · exact signBit_of_pos hlf h0
 
 /-- An enclosure of a negative real starts at a negative binary64 or `-∞`. -/
-theorem lo_of_neg {lo hi : Binary64} {v : ℝ} (h : EnclX lo hi v) (hv : v < 0) :
+private theorem lo_of_neg {lo hi : Binary64} {v : ℝ} (h : EnclX lo hi v) (hv : v < 0) :
     signBit lo = true := by
   obtain ⟨⟨hl, -, -⟩, -⟩ := h
   rcases hl with hl | ⟨hlf, hlv⟩
@@ -322,7 +322,7 @@ theorem lo_of_neg {lo hi : Binary64} {v : ℝ} (h : EnclX lo hi v) (hv : v < 0) 
   · exact signBit_of_neg hlf (hlv.trans_lt hv)
 
 /-- **The selection is the rounding** in each direction but to nearest. -/
-theorem sel_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero)
+private theorem sel_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero)
     {lo hi : Binary64} {v : ℝ} (h : EnclX lo hi v) (hv : v ≠ 0) :
     IsRound m v (sel m lo hi) := by
   rcases hm with rfl | rfl | rfl

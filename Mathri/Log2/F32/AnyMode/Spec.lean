@@ -79,7 +79,7 @@ theorem l2ShellW_ends (ker : Binary32 → Binary64) : Log2SpecEnds32 (l2ShellW k
   · unfold l2ShellW ninf32; simp +decide only [ite_false]
 
 /-- The main path of the shell on a positive finite input. -/
-theorem l2ShellW_pos (ker : Binary32 → Binary64) {x : Binary32} (hx : F32.Fin32 x)
+private theorem l2ShellW_pos (ker : Binary32 → Binary64) {x : Binary32} (hx : F32.Fin32 x)
     (hpos : 0 < F32.val x) :
     l2ShellW ker x =
       if BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) = 0x3f800000#32 then

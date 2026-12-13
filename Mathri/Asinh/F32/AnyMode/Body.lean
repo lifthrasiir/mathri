@@ -18,7 +18,7 @@ open Mathri.IR (Mode)
 set_option exponentiation.threshold 2000
 
 /-- The polynomial `w·(c1 + w·P(w))` is `1.46`-Lipschitz on `|w| ≤ 1/128`. -/
-theorem hornDiff {x w c1 c2 c3 c4 c5 c6 c7 : ℝ} (hx : |x| ≤ 1 / 128) (hw : |w| ≤ 1 / 128)
+private theorem hornDiff {x w c1 c2 c3 c4 c5 c6 c7 : ℝ} (hx : |x| ≤ 1 / 128) (hw : |w| ≤ 1 / 128)
     (h1 : |c1| ≤ 1444 / 1000) (h2 : |c2| ≤ 3 / 4) (h3 : |c3| ≤ 1 / 2) (h4 : |c4| ≤ 1 / 2)
     (h5 : |c5| ≤ 1 / 2) (h6 : |c6| ≤ 1 / 2) (h7 : |c7| ≤ 1 / 2) :
     |x * (c1 + x * (c2 + x * (c3 + x * (c4 + x * (c5 + x * (c6 + x * c7)))))) -

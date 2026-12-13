@@ -20,7 +20,7 @@ open Mathri.F64
 /-! ## Horner steps, for any unit roundoff -/
 
 /-- A product `m ≈ r·a` with `a` within `e` of `A`. -/
-theorem horner_mul {U H r a A m R e B : ℝ} (hU : 0 ≤ U) (hr : |r| ≤ R) (ha : |a - A| ≤ e)
+private theorem horner_mul {U H r a A m R e B : ℝ} (hU : 0 ≤ U) (hr : |r| ≤ R) (ha : |a - A| ≤ e)
     (hA : |A| ≤ B) (hm : |m - r * a| ≤ U * |r * a| + H) :
     |m - r * A| ≤ R * e + U * (R * (B + e)) + H := by
   have hR : 0 ≤ R := (abs_nonneg r).trans hr
@@ -36,7 +36,7 @@ theorem horner_mul {U H r a A m R e B : ℝ} (hU : 0 ≤ U) (hr : |r| ≤ R) (ha
   rw [e']; refine (abs_add_le _ _).trans ?_; linarith only [hm, h1, h3]
 
 /-- A sum `a ≈ c + m` with `m` within `e` of `M`. -/
-theorem horner_add {U H c m M a e B : ℝ} (hU : 0 ≤ U) (hm : |m - M| ≤ e) (hcM : |c + M| ≤ B)
+private theorem horner_add {U H c m M a e B : ℝ} (hU : 0 ≤ U) (hm : |m - M| ≤ e) (hcM : |c + M| ≤ B)
     (ha : |a - (c + m)| ≤ U * |c + m| + H) :
     |a - (c + M)| ≤ e + U * (B + e) + H := by
   have h2 : |c + m| ≤ B + e := by
@@ -110,7 +110,7 @@ def e2PolyOK63 (c1 c2 c3 c4 c5 : ℚ) (B : ℚ) : Bool :=
   decide (1 / 63 * e2D c1 1 1 + (1 / 63) ^ 2 * e2D c2 2 2 + (1 / 63) ^ 3 * e2D c3 3 6 +
     (1 / 63) ^ 4 * e2D c4 4 24 + (1 / 63) ^ 5 * e2D c5 5 120 ≤ B)
 
-theorem e2Term63 {r : ℝ} (hr : |r| ≤ 1 / 63) (c : ℚ) (i k : ℕ) (hk : 0 < k) {L : ℝ}
+private theorem e2Term63 {r : ℝ} (hr : |r| ≤ 1 / 63) (c : ℚ) (i k : ℕ) (hk : 0 < k) {L : ℝ}
     (hL : L ∈ Set.Icc (Mathri.Real.ln2Lo : ℝ) Mathri.Real.ln2Hi) :
     |r ^ i * ((c : ℝ) - L ^ i / k)| ≤ (1 / 63) ^ i * (e2D c i k : ℝ) := by
   rw [abs_mul, abs_pow]

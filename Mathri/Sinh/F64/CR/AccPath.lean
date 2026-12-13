@@ -38,7 +38,7 @@ theorem ae64Red_neg (I : ℕ) {W : ℕ} (hW : W < 2 ^ 63) (h : ae64Red I W + 2 �
   omega
 
 theorem wordAbs_tinyC : wordAbs 0x3e50000000000000 = 1 / 2 ^ 26 := by unfold wordAbs; norm_num
-theorem wordAbs_tinyC' : wordAbs 0x3e4fffffffffffff = 1 / 2 ^ 26 - 1 / 2 ^ 79 := by
+private theorem wordAbs_tinyC' : wordAbs 0x3e4fffffffffffff = 1 / 2 ^ 26 - 1 / 2 ^ 79 := by
   unfold wordAbs; norm_num
 
 set_option maxRecDepth 100000 in

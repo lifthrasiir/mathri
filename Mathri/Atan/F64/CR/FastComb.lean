@@ -20,7 +20,7 @@ namespace Mathri.Atan
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 /-- The tail `l = RN(e + RN(X))` once `e = ch ∓ H - s` exactly. -/
-theorem comb2_tail {E C F X L : ℝ} (hE : |E| ≤ 1 / 2 ^ 50) (hL : |L| ≤ 1 / 2 ^ 13)
+private theorem comb2_tail {E C F X L : ℝ} (hE : |E| ≤ 1 / 2 ^ 50) (hL : |L| ≤ 1 / 2 ^ 13)
     (hX : |X| ≤ 1 / 2 ^ 52 + |L|)
     (hC : |C - X| ≤ |X| / 2 ^ 53 + 1 / 2 ^ 200) (hF : |F - (E + C)| ≤ |E + C| / 2 ^ 53 + 1 / 2 ^ 200) :
     |F - (E + X)| ≤ |L| / 2 ^ 52 + 1 / 2 ^ 100 ∧ |F| ≤ |L| + 1 / 2 ^ 48 := by

@@ -21,7 +21,7 @@ set_option exponentiation.threshold 2000
 set_option maxRecDepth 20000
 
 /-- `A·A·c² = a²·2^376`. -/
-theorem acCR_AAc {A a c : ℝ} (ha : a * 2 ^ 188 = A * c) : A * A * c ^ 2 = a ^ 2 * 2 ^ 376 := by
+private theorem acCR_AAc {A a c : ℝ} (ha : a * 2 ^ 188 = A * c) : A * A * c ^ 2 = a ^ 2 * 2 ^ 376 := by
   rw [show A * A * c ^ 2 = (A * c) ^ 2 by ring, ← ha]; ring
 
 /-- **The exact `V`**: `(2·A·(A + s) - p)·c²/2^376 = (a + √(a² - 1))²`. -/

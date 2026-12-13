@@ -86,7 +86,7 @@ def e2KerM (m : Mode) (W : E2Words) (x : Binary32) : Binary64 :=
   let r := sub64M m xd (sub64M m s (f64w wSH))
   e2CoreM m W (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits s)) r
 
-theorem e2KerIR_evalM (m : Mode) (W : E2Words) (ux : BitVec 32) (x : Binary32) :
+private theorem e2KerIR_evalM (m : Mode) (W : E2Words) (ux : BitVec 32) (x : Binary32) :
     (e2KerIR W).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) =
       e2KerM m W x := by
   simp only [e2KerIR, Exp.evalM, Env.get, e2CoreIR_evalM]

@@ -49,13 +49,13 @@ def gRot (D : ArcAccData) (c : ℕ × ℕ × ℕ) (X Y : List ℕ) : Gen (ℕ ×
   let Dd ← gShr c X1 0 9 6
   return (j, T, Dd, Y1)
 
-theorem rot_j_lt {Yv Q : ℕ} (hY : Yv < 2 ^ 191) (hQ : Q < 2 ^ 14) : Yv / 2 ^ 180 * Q / 2 ^ 17 < 256 := by
+private theorem rot_j_lt {Yv Q : ℕ} (hY : Yv < 2 ^ 191) (hQ : Q < 2 ^ 14) : Yv / 2 ^ 180 * Q / 2 ^ 17 < 256 := by
   have h1 : Yv / 2 ^ 180 < 2 ^ 11 := by rw [Nat.div_lt_iff_lt_mul (by positivity)]; omega
   rw [Nat.div_lt_iff_lt_mul (by positivity)]
   calc Yv / 2 ^ 180 * Q < 2 ^ 11 * 2 ^ 14 := Nat.mul_lt_mul'' h1 hQ
     _ ≤ 256 * 2 ^ 17 := by norm_num
 
-theorem rot_top {Yv : ℕ} (hY : Yv < 2 ^ 192) : Yv / 2 ^ (32 * 5) % 2 ^ 32 / 2 ^ 20 = Yv / 2 ^ 180 := by
+private theorem rot_top {Yv : ℕ} (hY : Yv < 2 ^ 192) : Yv / 2 ^ (32 * 5) % 2 ^ 32 / 2 ^ 20 = Yv / 2 ^ 180 := by
   rw [Nat.mod_eq_of_lt (a := Yv / 2 ^ (32 * 5)) (by rw [Nat.div_lt_iff_lt_mul (by positivity)]; omega),
     Nat.div_div_eq_div_mul, ← Nat.pow_add]
 
@@ -147,7 +147,7 @@ def gRecStep (c : ℕ × ℕ × ℕ) (Dd R : List ℕ) : Gen (List ℕ) := do
   let d ← gSubSat c k e
   gMulShr c R (d.take 6) 5 30 7
 
-theorem gRecStep_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {Dd R : List ℕ} {Dv Rv : ℕ}
+private theorem gRecStep_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {Dd R : List ℕ} {Dv Rv : ℕ}
     (hD : 2 ^ 188 ≤ Dv) (hR : Rv < 2 ^ 194) :
     Spec ρ₀ (gRecStep c Dd R) (fun vs => Cst vs c ∧ LV vs Dd 6 Dv ∧ LV vs R 7 Rv)
       (fun o vs => LV vs o 7 (arcRecStep Dv Rv)) := by

@@ -176,7 +176,7 @@ def nfThExpCRIR (En : E64enWords) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f6
 
 /-! ## Runs -/
 
-theorem nfChMidCRIR_eval (En : E64enWords) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
+private theorem nfChMidCRIR_eval (En : E64enWords) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
     {accF : BitVec 64 → Binary64} (hacc : AccIR acc accF) {Γ : List Ty} (a : Binary64)
     (ρ : Env Γ) :
     (nfChMidCRIR En acc).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons a ρ) =
@@ -188,7 +188,7 @@ theorem nfChMidCRIR_eval (En : E64enWords) {acc : (Γ : List Ty) → Exp (.u64 :
     List.reverseAux, Env.get, decide_eq_true_eq]
   rfl
 
-theorem nfChBigCRIR_eval (En : E64enWords) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
+private theorem nfChBigCRIR_eval (En : E64enWords) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
     {accF : BitVec 64 → Binary64} (hacc : AccIR acc accF) {Γ : List Ty} (a : Binary64)
     (ρ : Env Γ) :
     (nfChBigCRIR En acc).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons a ρ) =
@@ -200,7 +200,7 @@ theorem nfChBigCRIR_eval (En : E64enWords) {acc : (Γ : List Ty) → Exp (.u64 :
     Env.pushT, List.reverseAux, Env.get, decide_eq_true_eq]
   rfl
 
-theorem nfShMidCRIR_eval (En : E64enWords) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
+private theorem nfShMidCRIR_eval (En : E64enWords) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
     {accF : BitVec 64 → Binary64} (hacc : AccIR acc accF) {Γ : List Ty} (a : Binary64)
     (ρ : Env Γ) :
     (nfShMidCRIR En acc).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons a ρ) =
@@ -212,7 +212,7 @@ theorem nfShMidCRIR_eval (En : E64enWords) {acc : (Γ : List Ty) → Exp (.u64 :
     List.reverseAux, Env.get, decide_eq_true_eq]
   rfl
 
-theorem nfThPolyCRIR_eval {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
+private theorem nfThPolyCRIR_eval {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
     {accF : BitVec 64 → Binary64} (hacc : AccIR acc accF) {Γ : List Ty} (a : Binary64)
     (ρ : Env Γ) :
     (nfThPolyCRIR acc).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons a ρ) =
@@ -222,7 +222,7 @@ theorem nfThPolyCRIR_eval {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
     decide_eq_true_eq]
   rfl
 
-theorem nfThExpCRIR_eval (En : E64enWords) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
+private theorem nfThExpCRIR_eval (En : E64enWords) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
     {accF : BitVec 64 → Binary64} (hacc : AccIR acc accF) {Γ : List Ty} (a : Binary64)
     (ρ : Env Γ) :
     (nfThExpCRIR En acc).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons a ρ) =

@@ -19,7 +19,7 @@ def kerIR : Exp KCtx .f32 :=
   .rnd (hkCall (.ext (.abs (v# 3)))
     (.ext (.abs (v# 2))))
 
-theorem kerIR_eval (x y : Binary32) :
+private theorem kerIR_eval (x y : Binary32) :
     kerIR.evalP (fun w => ExecFloat.Binary.ofNatBits w)
       (.cons (wAbs y) (.cons (wAbs x) (.cons y (.cons x .nil)))) = crKer x y := by
   simp only [kerIR, Exp.evalP, hkCall_eval]
@@ -28,7 +28,7 @@ theorem kerIR_eval (x y : Binary32) :
 /-- The program. -/
 def fn : Fn2 := ⟨"mathri_hypotf_cr", hShellIR kerIR⟩
 
-theorem fn_run : fn.run = hypotfCR := by
+private theorem fn_run : fn.run = hypotfCR := by
   funext x y
   rw [Fn2.run, show fn.body = hShellIR kerIR from rfl]
   exact hShellIR_run kerIR_eval x y

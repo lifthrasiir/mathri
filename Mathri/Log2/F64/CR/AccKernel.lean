@@ -60,7 +60,7 @@ theorem ln2_mem3 : (ln2L3 : ℝ) ≤ Real.log 2 ∧ Real.log 2 ≤ ln2H3 := by
 theorem ln2L3_pos : (0 : ℝ) < ln2L3 := by unfold ln2L3; norm_num
 
 /-- `q / L` for `L` in `[lo, hi]`, against the quotients at the ends. -/
-theorem div_L_bounds (q : ℝ) {lo hi L : ℝ} (h0 : 0 < lo) (h1 : lo ≤ L) (h2 : L ≤ hi) :
+private theorem div_L_bounds (q : ℝ) {lo hi L : ℝ} (h0 : 0 < lo) (h1 : lo ≤ L) (h2 : L ≤ hi) :
     min (q / lo) (q / hi) ≤ q / L ∧ q / L ≤ max (q / lo) (q / hi) := by
   have hL0 : 0 < L := h0.trans_le h1
   rcases le_or_gt 0 q with hq | hq

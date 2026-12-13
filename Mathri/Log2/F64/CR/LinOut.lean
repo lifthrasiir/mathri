@@ -30,7 +30,7 @@ set_option exponentiation.threshold 2000
 /-! ## The arithmetic -/
 
 /-- The sign and the magnitude from the two differences. -/
-theorem fin_T {S1 S2 a b : ℕ} (h1 : S1 < 2 ^ (32 * 9)) (h2 : S2 < 2 ^ (32 * 9))
+private theorem fin_T {S1 S2 a b : ℕ} (h1 : S1 < 2 ^ (32 * 9)) (h2 : S2 < 2 ^ (32 * 9))
     (ha : a + S2 = S1 + 2 ^ (32 * 9)) (hb : b + S1 = S2 + 2 ^ (32 * 9)) :
     (a / 2 ^ (32 * 9) % 2 ^ 32 < 1 ↔ S1 < S2) ∧
       (if S1 < S2 then b % 2 ^ (32 * 9) else a % 2 ^ (32 * 9)) =
@@ -111,7 +111,7 @@ theorem l64Out_lt {S1 S2 : ℕ} (h1 : S1 < 2 ^ (32 * 9)) (h2 : S2 < 2 ^ (32 * 9)
   exact l64OutT_lt hTlt hT0' _
 
 /-- The output word. -/
-theorem fin_out {T : ℕ} (s : Bool) (hT : T < 2 ^ (32 * 9)) (bits : BitVec 64)
+private theorem fin_out {T : ℕ} (s : Bool) (hT : T < 2 ^ (32 * 9)) (bits : BitVec 64)
     (hbits : 0 < T → bits = BitVec.ofNat 64
       (Mathri.F64.c64Bits (if 0 < T / 2 ^ 256 then T / 2 ^ 64 else T / 2 ^ 32) s)) :
     (if 0 < T then bits + (if 0 < T / 2 ^ 256 then ow (32 * 2 ^ 52) else 0) else 0) =
@@ -128,7 +128,7 @@ theorem fin_out {T : ℕ} (s : Bool) (hT : T < 2 ^ (32 * 9)) (bits : BitVec 64)
     · rw [ite_f hb, ite_f hb, ite_f (fun h => hb (hbig.2 h))]; exact BitVec.add_zero _
   · rw [ite_f h0, ite_t (show T = 0 by omega)]; rfl
 
-theorem sgn_word (c : Prop) [Decidable c] : ow (if c then 1 else 0) = if decide c then 1 else 0 := by
+private theorem sgn_word (c : Prop) [Decidable c] : ow (if c then 1 else 0) = if decide c then 1 else 0 := by
   by_cases h : c <;> simp [h]
 
 /-! ## The program -/

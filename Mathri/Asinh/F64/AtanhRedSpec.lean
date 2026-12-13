@@ -22,19 +22,19 @@ set_option exponentiation.threshold 2000
 
 theorem atr_big {v : ℝ} (h : |v| ≤ 2 ^ 200) : |v| ≤ 2 ^ (1023 : ℤ) := h.trans (by norm_num)
 
-theorem atr_onGrid_one : OnGrid (1 : ℝ) := ⟨1, 0, by norm_num, by norm_num, by norm_num⟩
+private theorem atr_onGrid_one : OnGrid (1 : ℝ) := ⟨1, 0, by norm_num, by norm_num, by norm_num⟩
 
-theorem atr_rn_le_one {x : ℝ} (h : x ≤ 1) : Model.roundAt fmt x ≤ 1 := by
+private theorem atr_rn_le_one {x : ℝ} (h : x ≤ 1) : Model.roundAt fmt x ≤ 1 := by
   have := Model.roundAt_mono fmt h
   rwa [roundAt_of_onGrid atr_onGrid_one] at this
 
-theorem atr_rn_half_le {x : ℝ} (h : 1 / 2 ≤ x) : 1 / 2 ≤ Model.roundAt fmt x := by
+private theorem atr_rn_half_le {x : ℝ} (h : 1 / 2 ≤ x) : 1 / 2 ≤ Model.roundAt fmt x := by
   have := Model.roundAt_mono fmt h
   have g : OnGrid (1 / 2 : ℝ) := ⟨1, -1, by norm_num, by norm_num, by norm_num⟩
   rwa [roundAt_of_onGrid g] at this
 
 /-- `1 - RN(1 - a)` is exact, for `0 ≤ a ≤ 1`. -/
-theorem atr_one_sub_exact {A DH : ℝ} (hA : OnGrid A) (hA0 : 0 ≤ A) (hA1 : A ≤ 1) (gD : OnGrid DH)
+private theorem atr_one_sub_exact {A DH : ℝ} (hA : OnGrid A) (hA0 : 0 ≤ A) (hA1 : A ≤ 1) (gD : OnGrid DH)
     (hDH : DH = Model.roundAt fmt (1 - A)) : Model.roundAt fmt (1 - DH) = 1 - DH := by
   have g1 := atr_onGrid_one
   by_cases h : A ≤ 1 / 2

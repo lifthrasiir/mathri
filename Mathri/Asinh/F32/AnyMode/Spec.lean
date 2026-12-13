@@ -26,7 +26,7 @@ open Mathri.Sinh (sgnInf nan_ge ulp_nonneg)
 set_option maxRecDepth 10000
 
 /-- `sgnOr` of the rounded kernel at `|x|`, for an odd function. -/
-theorem oddW_faithful {g : ℝ → ℝ} (hodd : ∀ t, g (-t) = -g t) {x : Binary32} (hx : F32.Fin32 x)
+private theorem oddW_faithful {g : ℝ → ℝ} (hodd : ∀ t, g (-t) = -g t) {x : Binary32} (hx : F32.Fin32 x)
     {K : Binary64} (hK : Fin64 K) (hF0 : 0 ≤ g (|F32.val x|))
     (hb : |val K - g (|F32.val x|)| ≤ g (|F32.val x|) / 2 ^ 28) (hhi : val K ≤ 2 ^ 7) :
     F32.Fin32 (sgnOr (F32.rndWF K) (wordOf x)) ∧
@@ -48,7 +48,7 @@ theorem oddW_faithful {g : ℝ → ℝ} (hodd : ∀ t, g (-t) = -g t) {x : Binar
   rw [this, one_mul]; exact e
 
 /-- **`x` itself below `2^-12`** for an odd `g` within `t³/2` of `t` and at least `t·(1 - 2^-24)`. -/
-theorem tinyW_faithful {g : ℝ → ℝ} (hodd : ∀ t, g (-t) = -g t)
+private theorem tinyW_faithful {g : ℝ → ℝ} (hodd : ∀ t, g (-t) = -g t)
     (hg : ∀ t, 0 < t → t < 1 / 4096 → |g t - t| ≤ t ^ 3 / 2 ∧ t * (1 - 1 / 2 ^ 24) ≤ g t)
     {x : Binary32} (ht : |F32.val x| < 1 / 4096) :
     |F32.val x - g (F32.val x)| ≤ 2 ^ (0 : ℤ) * F32.ulp (g (F32.val x)) := by
@@ -80,7 +80,7 @@ where
 
 /-! ## asinhf -/
 
-theorem asinhfGW_ends (ker : BitVec 32 → Binary64) : AsinhEnds32 (asinhfGW ker) := by
+private theorem asinhfGW_ends (ker : BitVec 32 → Binary64) : AsinhEnds32 (asinhfGW ker) := by
   refine ⟨?_, ?_, fun x hx => ?_, fun x hx h0 => ?_⟩
   · unfold asinhfGW; simp +decide only [ite_true, ite_false]
   · unfold asinhfGW; simp +decide only [ite_true, ite_false]
@@ -94,7 +94,7 @@ theorem asinhfGW_ends (ker : BitVec 32 → Binary64) : AsinhEnds32 (asinhfGW ker
       ite_eq_left_of_eq_true _ _ (eq_true ht)]
 
 /-- **`asinhf` in any mode**, faithful, for a kernel within `2^-28` from `2^-12` up. -/
-theorem asinhfGW_faithful {ker : BitVec 32 → Binary64}
+private theorem asinhfGW_faithful {ker : BitVec 32 → Binary64}
     (hk : KerMOK ker (fun x => wordOf x &&& 0x7fffffff#32) (fun x => Real.arsinh |F32.val x|)
       (fun x => 1 / 2 ^ 12 ≤ |F32.val x|)) : AsinhSpec32 (asinhfGW ker) 0 := by
   refine ⟨fun x hx => ?_, asinhfGW_ends ker⟩
@@ -116,7 +116,7 @@ theorem asinhfGW_faithful {ker : BitVec 32 → Binary64}
 
 /-! ## atanhf -/
 
-theorem atanhfGW_ends (ker : BitVec 32 → Binary64) : AtanhEnds32 (atanhfGW ker) := by
+private theorem atanhfGW_ends (ker : BitVec 32 → Binary64) : AtanhEnds32 (atanhfGW ker) := by
   refine ⟨?_, ?_, fun x hx => ?_, fun x hx => ?_, fun x hx h0 => ?_⟩
   · unfold atanhfGW; simp +decide only [ite_true, ite_false]
   · unfold atanhfGW; simp +decide only [ite_true, ite_false]
@@ -137,7 +137,7 @@ theorem atanhfGW_ends (ker : BitVec 32 → Binary64) : AtanhEnds32 (atanhfGW ker
       ite_eq_left_of_eq_true _ _ (eq_true ht)]
 
 /-- **`atanhf` in any mode**, faithful, for a kernel within `2^-28` from `2^-12` up. -/
-theorem atanhfGW_faithful {ker : BitVec 32 → Binary64}
+private theorem atanhfGW_faithful {ker : BitVec 32 → Binary64}
     (hk : KerMOK ker (fun x => wordOf x &&& 0x7fffffff#32) (fun x => Real.artanh |F32.val x|)
       (fun x => 1 / 2 ^ 12 ≤ |F32.val x| ∧ |F32.val x| < 1)) : AtanhSpec32 (atanhfGW ker) 0 := by
   refine ⟨fun x hx h1 => ?_, atanhfGW_ends ker⟩
@@ -157,7 +157,7 @@ theorem atanhfGW_faithful {ker : BitVec 32 → Binary64}
 
 /-! ## acoshf -/
 
-theorem acoshfGW_ends (ker : BitVec 32 → Binary64) : AcoshEnds32 (acoshfGW ker) := by
+private theorem acoshfGW_ends (ker : BitVec 32 → Binary64) : AcoshEnds32 (acoshfGW ker) := by
   refine ⟨?_, fun x hx hi => ?_⟩
   · unfold acoshfGW; simp +decide only [ite_true, ite_false]
   have hb := F32.bits32_lt x
@@ -178,7 +178,7 @@ theorem acoshfGW_ends (ker : BitVec 32 → Binary64) : AcoshEnds32 (acoshfGW ker
   exact nan32_isNaN
 
 /-- **`acoshf` in any mode**, faithful, for a kernel within `2^-28`. -/
-theorem acoshfGW_faithful {ker : BitVec 32 → Binary64}
+private theorem acoshfGW_faithful {ker : BitVec 32 → Binary64}
     (hk : KerMOK ker wordOf (fun x => Real.arcosh (F32.val x)) (fun x => 1 ≤ F32.val x)) :
     AcoshSpec32 (acoshfGW ker) 0 := by
   refine ⟨fun x hx h1 => ?_, acoshfGW_ends ker⟩

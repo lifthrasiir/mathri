@@ -15,7 +15,7 @@ namespace Mathri.Atan2
 set_option exponentiation.threshold 2000
 
 /-- The error of `a = r/F` against `ρ' = s·ρ`, and of `v = u/F` against `ρ²`. -/
-theorem b_theta_v {F s ρ r u : ℝ} (hF : 2 ^ 250 ≤ F) (hs : 1 ≤ s) (hρ0 : 0 ≤ ρ) (hρ1 : ρ < 1 / 100)
+private theorem b_theta_v {F s ρ r u : ℝ} (hF : 2 ^ 250 ≤ F) (hs : 1 ≤ s) (hρ0 : 0 ≤ ρ) (hρ1 : ρ < 1 / 100)
     (hρs : s * ρ ≤ 2) (hr0 : 0 ≤ r) (hr : |r - s * ρ * F| ≤ s * ρ * 9 + 1)
     (hu1 : u * (F * s ^ 2) ≤ r * r) (hu2 : r * r < u * (F * s ^ 2) + F * s ^ 2) :
     |r - s * ρ * F| ≤ 19 ∧ |u / F - ρ ^ 2| ≤ 2 / F := by

@@ -64,11 +64,11 @@ def atanh64IR (W : L64Words) : Exp [.f64] .f64 :=
 
 /-! ## The program computes the model -/
 
-theorem atanhKIR_eval (W : L64Words) (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64)
+private theorem atanhKIR_eval (W : L64Words) (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64)
     (ρ : Env Γ) : (atanhKIR W).evalP pool (.cons a ρ) = atanhKF W a := by
   simp only [atanhKIR, Exp.evalP, atanhTIR_eval, Env.pushT, List.reverseAux, lnDDIR_eval, atanhKF]
 
-theorem atanh64IR_eval (W : L64Words) (x : Binary64) :
+private theorem atanh64IR_eval (W : L64Words) (x : Binary64) :
     (atanh64IR W).eval (.cons x .nil) = atanh64F W x := by
   unfold Exp.eval atanh64IR atanh64F
   simp only [Exp.evalP, Env.get, decide_eq_true_eq, atanhKIR_eval]

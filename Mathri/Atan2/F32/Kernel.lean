@@ -29,7 +29,7 @@ set_option maxRecDepth 20000
 /-! ## Binary32 words in order -/
 
 /-- A zero exponent field: `|x| = frac·2^-149`. -/
-theorem abs_of_word0 {x : Binary32} (h0 : ExecFloat.Binary.toNatBits x / 2 ^ 23 % 256 = 0) :
+private theorem abs_of_word0 {x : Binary32} (h0 : ExecFloat.Binary.toNatBits x / 2 ^ 23 % 256 = 0) :
     |F32.val x| = ((ExecFloat.Binary.toNatBits x % 2 ^ 23 : ℕ) : ℝ) * 2 ^ (-149 : ℤ) := by
   obtain ⟨m, hm⟩ : ∃ m : Model F32.fmt, ExecFloat.Binary.toModel x = m := ⟨_, rfl⟩
   have hb : ExecFloat.Binary.toNatBits x = m.bits.toNat := by rw [← hm]; rfl
@@ -102,7 +102,7 @@ theorem abs_mono32 {x y : Binary32} (hx : F32.Fin32 x) (hy : F32.Fin32 y)
 /-! ## The quotient -/
 
 /-- `RN64` keeps `Q ≥ 2^-k` for a power of two. -/
-theorem rn_ge_pow {Q : ℝ} (k : ℕ) (hk : k ≤ 1000) (h : 1 / 2 ^ k ≤ Q) :
+private theorem rn_ge_pow {Q : ℝ} (k : ℕ) (hk : k ≤ 1000) (h : 1 / 2 ^ k ≤ Q) :
     1 / (2 : ℝ) ^ k ≤ Model.roundAt fmt Q := by
   have hg : OnGrid (1 / (2 : ℝ) ^ k) := by
     refine ⟨1, -(k : ℤ), by rw [zpow_neg, zpow_natCast]; ring, by norm_num, by omega⟩
@@ -110,7 +110,7 @@ theorem rn_ge_pow {Q : ℝ} (k : ℕ) (hk : k ≤ 1000) (h : 1 / 2 ^ k ≤ Q) :
     _ ≤ Model.roundAt fmt Q := Model.roundAt_mono fmt h
 
 /-- `RN64` keeps `Q ≤ 2^-k` for a power of two. -/
-theorem rn_le_pow {Q : ℝ} (k : ℕ) (hk : k ≤ 1000) (h : Q ≤ 1 / 2 ^ k) :
+private theorem rn_le_pow {Q : ℝ} (k : ℕ) (hk : k ≤ 1000) (h : Q ≤ 1 / 2 ^ k) :
     Model.roundAt fmt Q ≤ 1 / (2 : ℝ) ^ k := by
   have hg : OnGrid (1 / (2 : ℝ) ^ k) := by
     refine ⟨1, -(k : ℤ), by rw [zpow_neg, zpow_natCast]; ring, by norm_num, by omega⟩
@@ -145,7 +145,7 @@ theorem quot_spec {a b : Binary64} (haf : Fin64 a) (hbf : Fin64 b) (hag : F32.On
       _ ≤ val a := ha
 
 /-- Away from the clamp (`q0 ≥ 2^-60`), `q0` is fit for the core. -/
-theorem quot_ok {q : Binary64} {Q : ℝ} (hf : Fin64 q) (hq1 : val q ≤ 1) (hQ1 : Q ≤ 1)
+private theorem quot_ok {q : Binary64} {Q : ℝ} (hf : Fin64 q) (hq1 : val q ≤ 1) (hQ1 : Q ≤ 1)
     (he : |val q - Q| ≤ u * Q + η) (h60 : 1 / 2 ^ 60 ≤ val q) : QOk q Q ∧ 1 / 2 ^ 61 ≤ Q := by
   have hu : u = 1 / 9007199254740992 := by norm_num
   have hη := η_tiny
@@ -167,7 +167,7 @@ theorem quot_ok {q : Binary64} {Q : ℝ} (hf : Fin64 q) (hq1 : val q ≤ 1) (hQ1
 
 /-! ## Constants -/
 
-theorem w2m26_spec : Fin64 (f64w w2m26) ∧ val (f64w w2m26) = 1 / 2 ^ 26 := by
+private theorem w2m26_spec : Fin64 (f64w w2m26) ∧ val (f64w w2m26) = 1 / 2 ^ 26 := by
   obtain ⟨f, v⟩ := of_decodes (w := w2m26) (q := 1 / 67108864) (by decide +kernel)
   exact ⟨f, by rw [v]; norm_num⟩
 
@@ -182,7 +182,7 @@ theorem zero_spec : Fin64 (f64w 0) ∧ val (f64w 0) = 0 := by
 /-! ## The clamp: `q = 0`, `r = C` -/
 
 /-- `C ∓ K` with `K = 0` and `Q < 2^-60`, against `c₀ ∓ atan Q`. -/
-theorem clamp_C {C k : Binary64} {c0 Q : ℝ} (hCf : Fin64 C) (hC : |val C - c0| ≤ c0 / 2 ^ 54)
+private theorem clamp_C {C k : Binary64} {c0 Q : ℝ} (hCf : Fin64 C) (hC : |val C - c0| ≤ c0 / 2 ^ 54)
     (hc0 : Real.pi / 2 ≤ c0) (hc1 : c0 ≤ Real.pi) (hkf : Fin64 k) (hk : val k = 0) (hQ0 : 0 ≤ Q)
     (hQ : Q < 1 / 2 ^ 60) :
     (Fin64 (C - k) ∧ |val (C - k) - (c0 - Real.arctan Q)| ≤ atB (c0 - Real.arctan Q)) ∧
@@ -221,7 +221,7 @@ def a2fBodyA {α : Type} (W : AtWords) (tiny : Binary64 → α)
     let q := if decide (q0 < f64w w2m60) then f64w 0 else q0
     tl (a2fR W xpos inv q) a b xpos inv
 
-theorem a2fGen_body {α : Type} (W : AtWords) (tiny : Binary64 → α)
+private theorem a2fGen_body {α : Type} (W : AtWords) (tiny : Binary64 → α)
     (tl : Binary64 → Binary64 → Binary64 → Bool → Bool → α) (ux ax ay : BitVec 32) :
     a2fGenA W tiny tl ux ax ay = a2fBodyA W tiny tl
       (ofW (if decide (ax.toNat < ay.toNat) then ax else ay))
@@ -343,7 +343,7 @@ theorem a2fBodyA_cases {α : Type} {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI 
 
 /-- **The general case of `atan2f` on `0 < a ≤ b`**: the tiny branch (`x > 0`, `|y| ≤ |x|`)
 rounds `G`, every other branch calls the tail on `r` within `atB G` of `G`. -/
-theorem a2fBody_cases {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 c2 c3 d)
+private theorem a2fBody_cases {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 c2 c3 d)
     (tl : Binary64 → Binary64 → Binary64 → Bool → Bool → BitVec 32) {a b : Binary64}
     (haf : Fin64 a) (hbf : Fin64 b) (hag : F32.OnGrid (val a)) (hbg : F32.OnGrid (val b))
     (ha0 : 0 < val a) (hb1 : val b < 2 ^ (128 : ℤ)) (hab : val a ≤ val b) (xpos inv : Bool) :

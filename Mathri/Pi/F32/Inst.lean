@@ -49,27 +49,27 @@ theorem ok_p0 (fn : PiFn) : PfOK P W fn [] (some 0) :=
 /-! The positive path at the exact points, in each mode (checked in parallel). -/
 
 set_option maxRecDepth 100000 in
-theorem zero_ok_rn : pfZeroOKM1 .nearest W = true := by
+private theorem zero_ok_rn : pfZeroOKM1 .nearest W = true := by
   float_decide [pfZeroOKM1, pfExact, pfValM, pfClean, pfKerM, pfKFM, pfRndF, pfRndInf, F32.rndWF, W]
 
 set_option maxRecDepth 100000 in
-theorem zero_ok_na : pfZeroOKM1 .nearestAway W = true := by
+private theorem zero_ok_na : pfZeroOKM1 .nearestAway W = true := by
   float_decide [pfZeroOKM1, pfExact, pfValM, pfClean, pfKerM, pfKFM, pfRndF, pfRndInf, F32.rndWF, W]
 
 set_option maxRecDepth 100000 in
-theorem zero_ok_rz : pfZeroOKM1 .towardZero W = true := by
+private theorem zero_ok_rz : pfZeroOKM1 .towardZero W = true := by
   float_decide [pfZeroOKM1, pfExact, pfValM, pfClean, pfKerM, pfKFM, pfRndF, pfRndInf, F32.rndWF, W]
 
 set_option maxRecDepth 100000 in
-theorem zero_ok_ru : pfZeroOKM1 .up W = true := by
+private theorem zero_ok_ru : pfZeroOKM1 .up W = true := by
   float_decide [pfZeroOKM1, pfExact, pfValM, pfClean, pfKerM, pfKFM, pfRndF, pfRndInf, F32.rndWF, W]
 
 set_option maxRecDepth 100000 in
-theorem zero_ok_rd : pfZeroOKM1 .down W = true := by
+private theorem zero_ok_rd : pfZeroOKM1 .down W = true := by
   float_decide [pfZeroOKM1, pfExact, pfValM, pfClean, pfKerM, pfKFM, pfRndF, pfRndInf, F32.rndWF, W]
 
 set_option maxRecDepth 100000 in
-theorem zero_ok_ra : pfZeroOKM1 .away W = true := by
+private theorem zero_ok_ra : pfZeroOKM1 .away W = true := by
   float_decide [pfZeroOKM1, pfExact, pfValM, pfClean, pfKerM, pfKFM, pfRndF, pfRndInf, F32.rndWF, W]
 
 theorem zero_okM : pfZeroOKM W := fun m => by
@@ -86,9 +86,9 @@ def sinH : Mathri.IR.ExHash := ⟨0x995975b5#32, 3⟩
 def cosH : Mathri.IR.ExHash := ⟨0xf53f8385#32, 4⟩
 def tanH : Mathri.IR.ExHash := ⟨0xc94bdd21#32, 5⟩
 
-theorem sinH_ok : sinH.use (pfEx sinpifHard) = true := by decide +kernel
-theorem cosH_ok : cosH.use (pfEx cospifHard) = true := by decide +kernel
-theorem tanH_ok : tanH.use (pfEx tanpifHard) = true := by decide +kernel
+private theorem sinH_ok : sinH.use (pfEx sinpifHard) = true := by decide +kernel
+private theorem cosH_ok : cosH.use (pfEx cospifHard) = true := by decide +kernel
+private theorem tanH_ok : tanH.use (pfEx tanpifHard) = true := by decide +kernel
 
 /-- The faithful functions, the same in every rounding mode. -/
 def sinpif_p0 : CertifiedPi32 where

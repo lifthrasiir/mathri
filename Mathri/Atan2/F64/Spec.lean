@@ -20,7 +20,7 @@ open Mathri.Real (atan2R)
 set_option exponentiation.threshold 2000
 
 /-- Setting the clear sign bit of a word adds `2^63`. -/
-theorem or_sign_eq_add64 (M : BitVec 64) (hM : M.toNat < 2 ^ 63) :
+private theorem or_sign_eq_add64 (M : BitVec 64) (hM : M.toNat < 2 ^ 63) :
     M ||| 0x8000000000000000#64 = M + 0x8000000000000000#64 := by
   have m63 : M[63] = false := by
     rw [BitVec.getElem_eq_testBit_toNat]; exact Nat.testBit_lt_two_pow hM
@@ -31,7 +31,7 @@ theorem or_sign_eq_add64 (M : BitVec 64) (hM : M.toNat < 2 ^ 63) :
   · subst h; simp [m63]
   · simp [h]
 
-theorem w64_nan_ax {x : Binary64} (h : ExecFloat.Binary.isNaN x = true) :
+private theorem w64_nan_ax {x : Binary64} (h : ExecFloat.Binary.isNaN x = true) :
     ¬ (bits64 x &&& 0x7fffffffffffffff#64).toNat < (0x7ff0000000000001#64).toNat := by
   have := sp64_nan_word h
   rw [sp64_absW]; simp only [BitVec.toNat_ofNat]; omega
@@ -42,7 +42,7 @@ section
 variable (gen : BitVec 64 → BitVec 64 → BitVec 64 → Binary64)
 
 /-- The shell on non-NaN words. -/
-theorem atan2G_num {y x : Binary64} (hy : ExecFloat.Binary.isNaN y = false)
+private theorem atan2G_num {y x : Binary64} (hy : ExecFloat.Binary.isNaN y = false)
     (hx : ExecFloat.Binary.isNaN x = false) :
     atan2G gen y x = ExecFloat.Binary.ofNatBits
       (((bits64 (a2Mag gen (bits64 x) (bits64 x &&& 0x7fffffffffffffff#64)
@@ -54,7 +54,7 @@ theorem atan2G_num {y x : Binary64} (hy : ExecFloat.Binary.isNaN y = false)
   rw [ite_eq_left (by rw [sp64_absW]; simp only [BitVec.toNat_ofNat]; omega),
     ite_eq_left (by rw [sp64_absW]; simp only [BitVec.toNat_ofNat]; omega)]
 
-theorem atan2G_nan : ∀ y x : Binary64,
+private theorem atan2G_nan : ∀ y x : Binary64,
     (ExecFloat.Binary.isNaN y = true ∨ ExecFloat.Binary.isNaN x = true) →
       ExecFloat.Binary.isNaN (atan2G gen y x) = true := by
   intro y x h
@@ -68,7 +68,7 @@ theorem atan2G_nan : ∀ y x : Binary64,
     · exact sp64_isNaN_nan
 
 /-- A special magnitude `w < 2^63`, with the sign of `y`. -/
-theorem num_sg64 {y x : Binary64} (hy : ExecFloat.Binary.isNaN y = false)
+private theorem num_sg64 {y x : Binary64} (hy : ExecFloat.Binary.isNaN y = false)
     (hx : ExecFloat.Binary.isNaN x = false) {w : ℕ} (hw : w < 2 ^ 63)
     (h : a2Mag gen (bits64 x) (bits64 x &&& 0x7fffffffffffffff#64)
       (bits64 y &&& 0x7fffffffffffffff#64) = d64 w) :
@@ -101,7 +101,7 @@ def magN64 (g : Binary64) (ux ax ay : ℕ) : Binary64 :=
   else if ax < 0x7ff0000000000000 then d64 wPI2h
   else (if ux < 2 ^ 63 then d64 wPI4h else d64 wPI34h)
 
-theorem ends_mag64 (y x : Binary64) :
+private theorem ends_mag64 (y x : Binary64) :
     a2Mag gen (bits64 x) (bits64 x &&& 0x7fffffffffffffff#64) (bits64 y &&& 0x7fffffffffffffff#64) =
       magN64 (gen (bits64 x) (bits64 x &&& 0x7fffffffffffffff#64) (bits64 y &&& 0x7fffffffffffffff#64))
         (ExecFloat.Binary.toNatBits x) (ExecFloat.Binary.toNatBits x % 2 ^ 63)
@@ -110,29 +110,29 @@ theorem ends_mag64 (y x : Binary64) :
   rw [sp64_absW, sp64_absW, sp64_bits]
   simp only [BitVec.toNat_ofNat, Nat.reduceMod, Nat.reducePow]
 
-theorem magN64_y0 (g : Binary64) {ux ax ay : ℕ} (h0 : ay = 0) :
+private theorem magN64_y0 (g : Binary64) {ux ax ay : ℕ} (h0 : ay = 0) :
     magN64 g ux ax ay = if ux < 2 ^ 63 then d64 wZero64 else d64 wPIh := by
   unfold magN64; split_ifs <;> first | rfl | (exfalso; omega)
 
-theorem magN64_x0 (g : Binary64) {ux ax ay : ℕ} (hy0 : 0 < ay) (hy : ay < 0x7ff0000000000000)
+private theorem magN64_x0 (g : Binary64) {ux ax ay : ℕ} (hy0 : 0 < ay) (hy : ay < 0x7ff0000000000000)
     (hx : ax = 0) : magN64 g ux ax ay = d64 wPI2h := by
   unfold magN64; split_ifs <;> first | rfl | (exfalso; omega)
 
-theorem magN64_xinf (g : Binary64) {ux ax ay : ℕ} (hy : ay < 0x7ff0000000000000)
+private theorem magN64_xinf (g : Binary64) {ux ax ay : ℕ} (hy : ay < 0x7ff0000000000000)
     (hx : ax = 0x7ff0000000000000) :
     magN64 g ux ax ay = if ux < 2 ^ 63 then d64 wZero64 else d64 wPIh := by
   unfold magN64; split_ifs <;> first | rfl | (exfalso; omega)
 
-theorem magN64_yinf (g : Binary64) {ux ax ay : ℕ} (hy : ay = 0x7ff0000000000000)
+private theorem magN64_yinf (g : Binary64) {ux ax ay : ℕ} (hy : ay = 0x7ff0000000000000)
     (hx : ax < 0x7ff0000000000000) : magN64 g ux ax ay = d64 wPI2h := by
   unfold magN64; split_ifs <;> first | rfl | (exfalso; omega)
 
-theorem magN64_inf (g : Binary64) {ux ax ay : ℕ} (hy : ay = 0x7ff0000000000000)
+private theorem magN64_inf (g : Binary64) {ux ax ay : ℕ} (hy : ay = 0x7ff0000000000000)
     (hx : ax = 0x7ff0000000000000) :
     magN64 g ux ax ay = if ux < 2 ^ 63 then d64 wPI4h else d64 wPI34h := by
   unfold magN64; split_ifs <;> first | rfl | (exfalso; omega)
 
-theorem magN64_gen (g : Binary64) {ux ax ay : ℕ} (hy0 : 0 < ay) (hy : ay < 0x7ff0000000000000)
+private theorem magN64_gen (g : Binary64) {ux ax ay : ℕ} (hy0 : 0 < ay) (hy : ay < 0x7ff0000000000000)
     (hx0 : 0 < ax) (hx : ax < 0x7ff0000000000000) : magN64 g ux ax ay = g := by
   unfold magN64; split_ifs <;> first | rfl | (exfalso; omega)
 
@@ -216,7 +216,7 @@ section
 variable (gen : BitVec 64 → BitVec 64 → BitVec 64 → Binary64)
 
 /-- On finite `x ≠ 0`, `y ≠ 0`, the shell runs `gen` and puts the sign of `y` on its magnitude. -/
-theorem atan2G_gen {y x : Binary64} (hy : Fin64 y) (hx : Fin64 x) (hy0 : val y ≠ 0)
+private theorem atan2G_gen {y x : Binary64} (hy : Fin64 y) (hx : Fin64 x) (hy0 : val y ≠ 0)
     (hx0 : val x ≠ 0) {r : Binary64}
     (hr : gen (bits64 x) (bits64 x &&& 0x7fffffffffffffff#64) (bits64 y &&& 0x7fffffffffffffff#64) = r) :
     atan2G gen y x = if ExecFloat.Binary.toNatBits y < 2 ^ 63 then

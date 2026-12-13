@@ -16,7 +16,7 @@ open Mathri.LaneGeo FloatLib.Numerics.Packed
 
 /-! ## Soundness -/
 
-theorem expBase_enc :
+private theorem expBase_enc :
     (expBaseLo : ℝ) ≤ 2 ^ expQ * Real.exp (1 / 2 ^ 48) ∧
       2 ^ expQ * Real.exp (1 / 2 ^ 48) ≤ ((expBaseLo + 2 : ℕ) : ℝ) := by
   have hx : |(1 / 2 ^ 48 : ℝ)| ≤ 1 := by rw [abs_of_pos (by positivity)]; norm_num
@@ -27,7 +27,7 @@ theorem expBase_enc :
   unfold expBaseLo expQ
   constructor <;> push_cast <;> norm_num <;> nlinarith [h.1, h.2]
 
-theorem powLo_le {Q : ℕ} :
+private theorem powLo_le {Q : ℕ} :
     ∀ (f n x acc : ℕ) (A β : ℝ), 0 ≤ A → 0 ≤ β → (x : ℝ) ≤ 2 ^ Q * β → (acc : ℝ) ≤ 2 ^ Q * A →
       n < 2 ^ f → (powLo Q f n x acc : ℝ) ≤ 2 ^ Q * (A * β ^ n)
   | 0, n, x, acc, A, β, _, _, _, hacc, hn => by
@@ -50,7 +50,7 @@ theorem powLo_le {Q : ℕ} :
       rw [hsplit, h0]; calc _ ≤ _ := this
         _ = _ := by ring
 
-theorem le_powHi {Q : ℕ} :
+private theorem le_powHi {Q : ℕ} :
     ∀ (f n x acc : ℕ) (A β : ℝ), 0 ≤ A → 0 ≤ β → 2 ^ Q * β ≤ (x : ℝ) → 2 ^ Q * A ≤ (acc : ℝ) →
       n < 2 ^ f → 2 ^ Q * (A * β ^ n) ≤ (powHi Q f n x acc : ℝ)
   | 0, n, x, acc, A, β, _, _, _, hacc, hn => by
@@ -76,10 +76,10 @@ theorem le_powHi {Q : ℕ} :
 /-- The exponent of an enclosure. -/
 noncomputable def expArg (neg : Bool) (n : ℕ) : ℝ := (if neg then -1 else 1) * (n / 2 ^ 48)
 
-theorem exp_pow_base (l : ℝ) (n : ℕ) : Real.exp (l / 2 ^ 48) ^ n = Real.exp (l * (n / 2 ^ 48)) := by
+private theorem exp_pow_base (l : ℝ) (n : ℕ) : Real.exp (l / 2 ^ 48) ^ n = Real.exp (l * (n / 2 ^ 48)) := by
   rw [← Real.exp_nat_mul]; congr 1; ring
 
-theorem expOKQ_sound {l : ℝ} {Q bLo P : ℕ} {neg : Bool} {n kp kn lo hi : ℕ}
+private theorem expOKQ_sound {l : ℝ} {Q bLo P : ℕ} {neg : Bool} {n kp kn lo hi : ℕ}
     (hb : (bLo : ℝ) ≤ 2 ^ Q * Real.exp (l / 2 ^ 48) ∧
       2 ^ Q * Real.exp (l / 2 ^ 48) ≤ ((bLo + 2 : ℕ) : ℝ))
     (h : expOKQ Q bLo P neg n kp kn lo hi = true) :
@@ -147,7 +147,7 @@ theorem expOKQ_sound {l : ℝ} {Q bLo P : ℕ} {neg : Bool} {n kp kn lo hi : ℕ
       exact le_of_mul_le_mul_right this hQ
 
 /-- The enclosure `L ≤ 2^Q·e^(l·n·2^-48) ≤ U` that `expLtQ` and `expGtQ` compute. -/
-theorem pow_enc {l : ℝ} {Q bLo n : ℕ}
+private theorem pow_enc {l : ℝ} {Q bLo n : ℕ}
     (hb : (bLo : ℝ) ≤ 2 ^ Q * Real.exp (l / 2 ^ 48) ∧
       2 ^ Q * Real.exp (l / 2 ^ 48) ≤ ((bLo + 2 : ℕ) : ℝ)) (hn : n < 2 ^ 64) :
     (powLo Q 64 n bLo (2 ^ Q) : ℝ) ≤ 2 ^ Q * Real.exp (l * (n / 2 ^ 48)) ∧
@@ -159,7 +159,7 @@ theorem pow_enc {l : ℝ} {Q bLo n : ℕ}
   · have := le_powHi 64 n (bLo + 2) (2 ^ Q) 1 _ zero_le_one hβ hb.2 (by push_cast; simp) hn
     rwa [one_mul, exp_pow_base] at this
 
-theorem expLtQ_sound {l : ℝ} {Q bLo : ℕ} {neg : Bool} {n p q : ℕ}
+private theorem expLtQ_sound {l : ℝ} {Q bLo : ℕ} {neg : Bool} {n p q : ℕ}
     (hb : (bLo : ℝ) ≤ 2 ^ Q * Real.exp (l / 2 ^ 48) ∧
       2 ^ Q * Real.exp (l / 2 ^ 48) ≤ ((bLo + 2 : ℕ) : ℝ))
     (h : expLtQ Q bLo neg n p q = true) : Real.exp (l * expArg neg n) < p / q := by
@@ -194,7 +194,7 @@ theorem expLtQ_sound {l : ℝ} {Q bLo : ℕ} {neg : Bool} {n p q : ℕ}
         _ < _ := hc'
     exact lt_of_mul_lt_mul_right this hQ.le
 
-theorem expGtQ_sound {l : ℝ} {Q bLo : ℕ} {neg : Bool} {n p q : ℕ}
+private theorem expGtQ_sound {l : ℝ} {Q bLo : ℕ} {neg : Bool} {n p q : ℕ}
     (hb : (bLo : ℝ) ≤ 2 ^ Q * Real.exp (l / 2 ^ 48) ∧
       2 ^ Q * Real.exp (l / 2 ^ 48) ≤ ((bLo + 2 : ℕ) : ℝ))
     (h : expGtQ Q bLo neg n p q = true) : (p : ℝ) / q < Real.exp (l * expArg neg n) := by
@@ -295,7 +295,7 @@ theorem expNListOK_sound {P : ℕ} : ∀ (n : ℕ) (cs ds : List ℕ), expNListO
 
 /-! ## Base 2 -/
 
-theorem exp2Base_enc :
+private theorem exp2Base_enc :
     (exp2BaseLo : ℝ) ≤ 2 ^ expQ * Real.exp (Real.log 2 / 2 ^ 48) ∧
       2 ^ expQ * Real.exp (Real.log 2 / 2 ^ 48) ≤ ((exp2BaseLo + 2 : ℕ) : ℝ) := by
   have h := encOK_sound exp2Base_ok

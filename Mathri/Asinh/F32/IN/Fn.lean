@@ -112,12 +112,12 @@ def acoshInIR (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
 
 /-! ## The programs compute the models -/
 
-theorem poleIR_eval (lim inf : BitVec 32) (x : Binary32) :
+private theorem poleIR_eval (lim inf : BitVec 32) (x : Binary32) :
     (poleIR lim inf).eval (.cons x .nil) = poleF lim inf (wordOf x) := by
   unfold Exp.eval poleIR poleF
   simp only [Exp.evalP, Env.get, decide_eq_true_eq, endsWIR, endsW]
 
-theorem asinhInIR_eval (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
+private theorem asinhInIR_eval (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
     (x : Binary32) : (asinhInIR W ex H).eval (.cons x .nil) = asinhInF W ex x := by
   have hs := absInShellIR_eval true (fun x => tinyBelowIR_eval _ x)
     (signedKerIR_eval (fun ax _ _ => asinhKerIR_eval _ W ax _)) ex H x
@@ -126,7 +126,7 @@ theorem asinhInIR_eval (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) (H : 
   unfold asinhInIR asinhInF asinhInG
   simp only [Exp.evalP, Env.get, decide_eq_true_eq, hs, hp]
 
-theorem atanhInIR_eval (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
+private theorem atanhInIR_eval (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
     (x : Binary32) : (atanhInIR W ex H).eval (.cons x .nil) = atanhInF W ex x := by
   have hs := absInShellIR_eval true (fun x => tinyAboveIR_eval _ x)
     (signedKerIR_eval (fun ax _ _ => atanhKerIR_eval _ W ax _)) ex H x
@@ -135,7 +135,7 @@ theorem atanhInIR_eval (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) (H : 
   unfold atanhInIR atanhInF atanhInG
   simp only [Exp.evalP, Env.get, decide_eq_true_eq, hs, hp]
 
-theorem acoshInIR_eval (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
+private theorem acoshInIR_eval (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
     (x : Binary32) : (acoshInIR W ex H).eval (.cons x .nil) = acoshInF W ex x := by
   unfold Exp.eval acoshInIR acoshInF acoshInG
   simp only [Exp.evalP, Env.get, decide_eq_true_eq, acoshKerIR_eval, absTailIR_eval, endsWIR,

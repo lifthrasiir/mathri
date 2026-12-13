@@ -29,7 +29,7 @@ def tnStartL (C : TCfg) (G : TnCfg) (s n : ℕ) (t : ℕ × ℕ) : Bool :=
 def geoOK (G : TnCfg) (s : ℕ) : Bool :=
   G.ul == piLoN && G.uh == piHiN && G.G + G.L == s + 230
 
-theorem pi_lo_hi : (piLoN : ℝ) / 2 ^ 230 ≤ Real.pi ∧ Real.pi ≤ piHiN / 2 ^ 230 := by
+private theorem pi_lo_hi : (piLoN : ℝ) / 2 ^ 230 ≤ Real.pi ∧ Real.pi ≤ piHiN / 2 ^ 230 := by
   rw [← piLo_eq, ← piHi_eq]
   exact ⟨Mathri.Real.piLo_lt.le, Mathri.Real.lt_piHi.le⟩
 

@@ -25,7 +25,7 @@ variable {nf : Bool}
 set_option exponentiation.threshold 2000
 
 /-- **Renormalization**: `hn + ln = h + l`, for `|l| ≤ |h|/4` and `h` zero or not tiny. -/
-theorem pd_renorm {h l : Binary64} (fh : Fin64 h) (fl : Fin64 l) (hl : |val l| ≤ |val h| / 4)
+private theorem pd_renorm {h l : Binary64} (fh : Fin64 h) (fl : Fin64 l) (hl : |val l| ≤ |val h| / 4)
     (hh : val h = 0 ∨ 1 / 2 ^ 1000 ≤ |val h|) (hb : |val h| ≤ 2 ^ 20) :
     Fin64 (h + l) ∧ Fin64 ((h - (h + l)) + l) ∧
       val (h + l) + val ((h - (h + l)) + l) = val h + val l ∧
@@ -94,7 +94,7 @@ theorem pd_renorm {h l : Binary64} (fh : Fin64 h) (fl : Fin64 l) (hl : |val l| �
 
 /-- **`th + tl`**: within `2^-90` of `y·hn + y·ln`, and `|tl| ≤ 3129·2^-53`, for `|th| ≤ 1076`,
 `|y·ln| ≤ 2^-42` and `|y| ≤ 2^64`. -/
-theorem pd_tl {y hn ln : Binary64} (fy : Fin64 y) (fhn : Fin64 hn) (fln : Fin64 ln)
+private theorem pd_tl {y hn ln : Binary64} (fy : Fin64 y) (fhn : Fin64 hn) (fln : Fin64 ln)
     (hy : |val y| ≤ 2 ^ 64) (hhn : |val hn| ≤ 2 ^ 64) (hlnb : |val ln| ≤ 1)
     (hyl : |val y * val ln| ≤ 1 / 2 ^ 42) (fth : Fin64 (y * hn)) (hth : |val (y * hn)| ≤ 1076) :
     Fin64 (pdTP nf y hn (y * hn) + y * ln) ∧

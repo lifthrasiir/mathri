@@ -102,7 +102,7 @@ def acCRIR (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) : Exp
 
 /-! ## The program computes the model -/
 
-theorem acCRArgIR_eval (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64) (ρ : Env Γ) :
+private theorem acCRArgIR_eval (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64) (ρ : Env Γ) :
     acCRArgIR.evalP pool (.cons a ρ) = ((acCRArg a).1, (acCRArg a).2, ()) := by
   unfold acCRArgIR acCRArg
   by_cases h : (F64.bits64 a).toNat < wBig.toNat
@@ -110,7 +110,7 @@ theorem acCRArgIR_eval (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64) (
       List.reverseAux]
   · simp only [Exp.evalP, Env.get, decide_eq_true_eq, h, ↓reduceIte]
 
-theorem acCRIR_eval (W : L64Words) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
+private theorem acCRIR_eval (W : L64Words) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
     {accF : BitVec 64 → Binary64} (hacc : AccIR64 acc accF) (x : Binary64) :
     (acCRIR W acc).eval (.cons x .nil) = acCRF W accF x := by
   unfold AccIR64 at hacc

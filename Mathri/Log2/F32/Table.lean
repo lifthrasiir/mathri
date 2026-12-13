@@ -61,7 +61,7 @@ def l2PolyOK (c1 c2 c3 c4 c5 c6 c7 : ℚ) : Bool :=
     (1 / 256) ^ 3 * l2D c4 4 (-1) + (1 / 256) ^ 4 * l2D c5 5 1 + (1 / 256) ^ 5 * l2D c6 6 (-1) +
     (1 / 256) ^ 6 * l2D c7 7 1 ≤ 1 / 2 ^ 55)
 
-theorem l2Term {w : ℝ} (hw : |w| ≤ 1 / 256) (c : ℚ) (j : ℕ) (hj : 0 < j) (s : ℚ) {L : ℝ}
+private theorem l2Term {w : ℝ} (hw : |w| ≤ 1 / 256) (c : ℚ) (j : ℕ) (hj : 0 < j) (s : ℚ) {L : ℝ}
     (hL : L ∈ Set.Icc (Mathri.Real.ln2Lo : ℝ) Mathri.Real.ln2Hi) :
     |w ^ j * ((c : ℝ) - s / (j * L))| ≤ |w| * ((1 / 256) ^ (j - 1) * (l2D c j s : ℝ)) := by
   rw [abs_mul, abs_pow]

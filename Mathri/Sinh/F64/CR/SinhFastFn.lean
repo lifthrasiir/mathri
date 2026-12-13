@@ -174,7 +174,7 @@ theorem shPolyCRIR_eval {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
   simp only [shPolyCRIR, shPolyCRF, zivEF, Exp.evalP, hacc, Env.get, decide_eq_true_eq]
   rfl
 
-theorem shMidCRIR_eval (E : E64eWords) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
+private theorem shMidCRIR_eval (E : E64eWords) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
     {accF : BitVec 64 → Binary64} (hacc : AccIR acc accF) {Γ : List Ty} (a : Binary64)
     (ρ : Env Γ) :
     (shMidCRIR E acc).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons a ρ) = shMidCRF E accF a := by

@@ -14,7 +14,7 @@ open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 set_option maxRecDepth 8000 in
 /-- `s` is positive, and the midpoint is within an eighth of `√s`. -/
-theorem mid_sqrt {x y : Binary32} (hx : F32.Fin32 x) (hy : F32.Fin32 y)
+private theorem mid_sqrt {x y : Binary32} (hx : F32.Fin32 x) (hy : F32.Fin32 y)
     (hr : (2 : ℝ) ^ (-126 : ℤ) ≤ val (rF x y)) {m : ℝ}
     (hmr : |m - val (rF x y)| ≤ 2 * 2 ^ (-52 : ℤ) * val (rF x y)) :
     0 < val (sF x y) ∧ |m - Real.sqrt (val (sF x y))| ≤ Real.sqrt (val (sF x y)) / 8 := by

@@ -26,7 +26,7 @@ open Mathri.F32 (ax_toNat fin_ax nan32_isNaN nan_ax sgnOr wordOf)
 
 /-- A kernel within `2^-30·F` of `F ∈ [0, 4]`, rounded on the words and made nonnegative: within
 an ulp of `F`. -/
-theorem rndW_abs {K : Binary64} {F : ℝ} (hK : Fin64 K) (hF0 : 0 ≤ F) (hF4 : F ≤ 4)
+private theorem rndW_abs {K : Binary64} {F : ℝ} (hK : Fin64 K) (hF0 : 0 ≤ F) (hF4 : F ≤ 4)
     (hb : |val K - F| ≤ F / 2 ^ 30) :
     F32.Fin32 (ExecFloat.Binary.abs (F32.rndWF K)) ∧
       |F32.val (ExecFloat.Binary.abs (F32.rndWF K)) - F| ≤ F32.ulp F := by
@@ -46,7 +46,7 @@ theorem rndW_abs {K : Binary64} {F : ℝ} (hK : Fin64 K) (hF0 : 0 ≤ F) (hF4 : 
 
 /-- The odd functions off the tiny branch: the sign of `x` on a nonnegative result within an ulp
 of `g |x|`. -/
-theorem oddW_faithful {g : ℝ → ℝ} (hodd : ∀ t, g (-t) = -g t) {x : Binary32} (hx : F32.Fin32 x)
+private theorem oddW_faithful {g : ℝ → ℝ} (hodd : ∀ t, g (-t) = -g t) {x : Binary32} (hx : F32.Fin32 x)
     {K : Binary64} (hK : Fin64 K) (hF0 : 0 ≤ g (|F32.val x|)) (hF4 : g (|F32.val x|) ≤ 4)
     (hb : |val K - g (|F32.val x|)| ≤ g (|F32.val x|) / 2 ^ 30) :
     F32.Fin32 (sgnOr (ExecFloat.Binary.abs (F32.rndWF K)) (wordOf x)) ∧
@@ -67,7 +67,7 @@ theorem oddW_faithful {g : ℝ → ℝ} (hodd : ∀ t, g (-t) = -g t) {x : Binar
   rw [this, one_mul]; exact e
 
 /-- The tiny branch: `x` itself, within `2^-24·g |x|` of `g |x|`. -/
-theorem oddW_tiny {g : ℝ → ℝ} (hodd : ∀ t, g (-t) = -g t) {x : Binary32}
+private theorem oddW_tiny {g : ℝ → ℝ} (hodd : ∀ t, g (-t) = -g t) {x : Binary32}
     (hF0 : 0 ≤ g (|F32.val x|))
     (hb : |(|F32.val x|) - g (|F32.val x|)| ≤ 1 / 2 ^ 24 * g (|F32.val x|)) :
     |F32.val x - g (F32.val x)| ≤ 2 ^ (0 : ℤ) * F32.ulp (g (F32.val x)) := by
@@ -85,7 +85,7 @@ theorem oddW_tiny {g : ℝ → ℝ} (hodd : ∀ t, g (-t) = -g t) {x : Binary32}
     exact hb.trans hu
 
 /-- A zero `x` is in the tiny branch. -/
-theorem zero_tiny {x : Binary32} (hx : F32.Fin32 x) (h0 : F32.val x = 0) :
+private theorem zero_tiny {x : Binary32} (hx : F32.Fin32 x) (h0 : F32.val x = 0) :
     (wordOf x &&& 0x7fffffff#32).toNat < (0x39800000#32).toNat := by
   obtain ⟨-, -, hnz, -⟩ := F32.val_word_sign x hx
   have hw : ExecFloat.Binary.toNatBits x % 2 ^ 31 = 0 := by by_contra h; exact hnz h h0
@@ -93,7 +93,7 @@ theorem zero_tiny {x : Binary32} (hx : F32.Fin32 x) (h0 : F32.val x = 0) :
 
 /-! ## atanf -/
 
-theorem atanfGW_ends (ker : BitVec 32 → Binary64) : AtanEnds32 (atanfGW ker) := by
+private theorem atanfGW_ends (ker : BitVec 32 → Binary64) : AtanEnds32 (atanfGW ker) := by
   refine ⟨fun x hx => ?_, ?_, ?_, fun x hx h0 => ?_⟩
   · have h1 := nan_ax hx
     have h0 : ¬ (wordOf x &&& 0x7fffffff#32).toNat < (0x7f800000#32).toNat := fun h =>

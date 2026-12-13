@@ -26,15 +26,15 @@ set_option exponentiation.threshold 2000
 /-- `2^(32i)` for `i < 5`. -/
 def powL : List ℕ := [1, 2 ^ 32, 2 ^ 64, 2 ^ 96, 2 ^ 128]
 
-theorem powL_getD {i : ℕ} (h : i < 5) : powL.getD i 0 = 2 ^ (32 * i) := by
+private theorem powL_getD {i : ℕ} (h : i < 5) : powL.getD i 0 = 2 ^ (32 * i) := by
   interval_cases i <;> rfl
 
-theorem ow_xor01 (a b : Bool) :
+private theorem ow_xor01 (a b : Bool) :
     ow (if a then 1 else 0) ^^^ ow (if b then 1 else 0) = ow (if a != b then 1 else 0) := by
   cases a <;> cases b <;> rfl
 
 /-- `x·2^d/2^186 = x/2^(186 - d)`. -/
-theorem mul_pow_div186 (x d : ℕ) (hd : d ≤ 186) : x * 2 ^ d / 2 ^ 186 = x / 2 ^ (186 - d) := by
+private theorem mul_pow_div186 (x d : ℕ) (hd : d ≤ 186) : x * 2 ^ d / 2 ^ 186 = x / 2 ^ (186 - d) := by
   rw [show (2 : ℕ) ^ 186 = 2 ^ (186 - d) * 2 ^ d by rw [← Nat.pow_add]; congr 1; omega,
     Nat.mul_div_mul_right _ _ (by positivity)]
 

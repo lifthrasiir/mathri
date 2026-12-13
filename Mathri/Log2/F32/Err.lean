@@ -27,7 +27,7 @@ noncomputable def l2InnerR (c1 c2 c3 c4 c5 c6 c7 w : ℝ) : ℝ :=
   c1 + w * (c2 + w * (c3 + w * (c4 + w * (c5 + w * (c6 + w * c7)))))
 
 /-- One Horner step `a' = RN(c + RN(w·a))`, with `a` within `δ` of `P`. -/
-theorem l2Step {w c a P m a' δ A C A' δ' : ℝ} (hw : |w| ≤ 1 / 256) (hc : |c| ≤ C)
+private theorem l2Step {w c a P m a' δ A C A' δ' : ℝ} (hw : |w| ≤ 1 / 256) (hc : |c| ≤ C)
     (ha : |a - P| ≤ δ) (hA : |a| ≤ A)
     (em : |m - w * a| ≤ u * |w * a| + η) (ea : |a' - (c + m)| ≤ u * |c + m| + η)
     (hA' : (C + 2 * A / 256) * (1 + 1 / 2 ^ 52) + 1 / 2 ^ 190 ≤ A')
@@ -203,7 +203,7 @@ theorem l2NearA {ℓ ℓ1 lam w p t s0 y ll lh k A : ℝ}
   linarith only [ey, a7, a2, a3, hlam, hℓ0, hη0, hη1]
 
 /-- **Near `1`**, for the tail of `l2KerF`. -/
-theorem l2Near_real {ℓ ℓ1 lam w p t s0 y ll lh k : ℝ}
+private theorem l2Near_real {ℓ ℓ1 lam w p t s0 y ll lh k : ℝ}
     (hℓ : ℓ = k + lam + ℓ1) (hs0 : s0 = k + lh)
     (hw : |w| ≤ 11 / 10 * |ℓ|) (hℓ1 : |ℓ1| ≤ 1449 / 1000 * |w|)
     (hp : |p - ℓ1| ≤ 35 / 10 / 2 ^ 53 * |w| + η)
@@ -260,7 +260,7 @@ theorem l2FarA {ℓ ℓ1 lam w p t s0 y ll lh k A : ℝ}
   linarith only [ey, a7, a2, a3, hAℓ, hlam, hℓ0, hη0, hη1]
 
 /-- **Away from `1`**, for the tail of `l2KerF`. -/
-theorem l2Far_real {ℓ ℓ1 lam w p t s0 y ll lh k : ℝ}
+private theorem l2Far_real {ℓ ℓ1 lam w p t s0 y ll lh k : ℝ}
     (hℓ : ℓ = k + lam + ℓ1) (hs0 : s0 = k + lh) (hℓ0 : 1 / 32 ≤ |ℓ|)
     (hw : |w| ≤ 1 / 256) (hℓ1 : |ℓ1| ≤ 1449 / 1000 * |w|)
     (hp : |p - ℓ1| ≤ 35 / 10 / 2 ^ 53 * |w| + η)

@@ -37,7 +37,7 @@ def LnInAccSpec (acc : BitVec 64 → Binary64) : Prop :=
 
 set_option maxRecDepth 8000 in
 /-- The word of `1`. -/
-theorem word_one_iff {x : Binary64} (hx : Fin64 x) (hpos : 0 < val x) :
+private theorem word_one_iff {x : Binary64} (hx : Fin64 x) (hpos : 0 < val x) :
     BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) = 0x3ff0000000000000#64 ↔ val x = 1 := by
   obtain ⟨f1, v1⟩ := Mathri.F64.wOne64_spec
   have hb1 : ExecFloat.Binary.toNatBits (d64 Mathri.F64.wOne64) = 0x3ff0000000000000 :=
@@ -66,7 +66,7 @@ theorem word_one_iff {x : Binary64} (hx : Fin64 x) (hpos : 0 < val x) :
 
 /-- The fast path of `log_in` encloses `y·log 2` when its test passes, from a kernel `h + l` of
 `log2`'s within `37·2^-69·|y|` of `y`. -/
-theorem lnInFast_encl {h l : Binary64} {y : ℝ} (fh : Fin64 h) (fl : Fin64 l)
+private theorem lnInFast_encl {h l : Binary64} {y : ℝ} (fh : Fin64 h) (fl : Fin64 l)
     (hrel : |val h + val l - y| ≤ 37 / 2 ^ 69 * |y|) (hlr : |val l| ≤ 1 / 2 ^ 12 * |y|)
     (hy : 1 / 2 ^ 54 ≤ |y|) (hy1 : |y| ≤ 1074) (ca : Binary64)
     (ht : Mathri.Exp2.absF ((lnHead h).1 + ExecFloat.Binary.fma l (d64 wLnH) (lnHead h).2) *
@@ -129,18 +129,18 @@ theorem lnInFast_encl {h l : Binary64} {y : ℝ} (fh : Fin64 h) (fl : Fin64 l)
     linarith only [this, hel, hs, hA0]
 
 /-- The branches of the main path. -/
-theorem lnInMainF_one (nf : Bool) (W : L64Words) (acc : BitVec 64 → Binary64) {x : Binary64}
+private theorem lnInMainF_one (nf : Bool) (W : L64Words) (acc : BitVec 64 → Binary64) {x : Binary64}
     (h : BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) = 0x3ff0000000000000#64) :
     lnInMainF nf W acc x = (d64 0, 0#64) :=
   ite_eq_left h
 
-theorem lnInMainF_nf (W : L64Words) (acc : BitVec 64 → Binary64) {x : Binary64}
+private theorem lnInMainF_nf (W : L64Words) (acc : BitVec 64 → Binary64) {x : Binary64}
     (h : ¬ BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) = 0x3ff0000000000000#64) :
     lnInMainF true W acc x =
       withBits (acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (l64Pre x).1) ||| (l64Pre x).2.2)) :=
   (ite_eq_right h).trans (ite_eq_left rfl)
 
-theorem lnInMainF_fma (W : L64Words) (acc : BitVec 64 → Binary64) {x : Binary64}
+private theorem lnInMainF_fma (W : L64Words) (acc : BitVec 64 → Binary64) {x : Binary64}
     (h : ¬ BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) = 0x3ff0000000000000#64) :
     lnInMainF false W acc x =
       lnInFast (lnHead (l64Ker W (l64Pre x).1 (l64Pre x).2.1).1).1
@@ -149,13 +149,13 @@ theorem lnInMainF_fma (W : L64Words) (acc : BitVec 64 → Binary64) {x : Binary6
         (acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (l64Pre x).1) ||| (l64Pre x).2.2)) :=
   (ite_eq_right h).trans (ite_eq_right Bool.false_ne_true)
 
-theorem lnInFast_fail (h l ca : Binary64)
+private theorem lnInFast_fail (h l ca : Binary64)
     (ht : ¬ Mathri.Exp2.absF (h + l) * d64 Mathri.Exp2.wE62 < Mathri.Exp2.absF (h - (h + l) + l)) :
     lnInFast h l ca = withBits ca :=
   ite_eq_right ht
 
 /-- **The main path encloses `log x`.** -/
-theorem lnInMain_encl (nf : Bool) {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+private theorem lnInMain_encl (nf : Bool) {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {acc : BitVec 64 → Binary64}
     (hacc : LnInAccSpec acc) {x : Binary64} (hx : Fin64 x) (hpos : 0 < val x) :
     Encl (endsSF (lnInMainF nf W acc x).1 (lnInMainF nf W acc x).2).1
@@ -190,7 +190,7 @@ theorem lnInMain_encl (nf : Bool) {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7
     exact (hacc x hx hpos hne).2
 
 /-- `log_in` keeps its promise. -/
-theorem lnInF_spec (nf : Bool) {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+private theorem lnInF_spec (nf : Bool) {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {acc : BitVec 64 → Binary64}
     (hacc : LnInAccSpec acc) : LogSpec64In (lnInF nf W acc) :=
   ⟨fun _ hx hpos => by

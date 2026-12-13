@@ -15,9 +15,9 @@ set_option maxRecDepth 20000
 
 /-! ## Truncated quotients on real numbers -/
 
-theorem nd_le (a d : ℕ) : ((a / d : ℕ) : ℝ) * d ≤ a := by exact_mod_cast Nat.div_mul_le_self a d
+private theorem nd_le (a d : ℕ) : ((a / d : ℕ) : ℝ) * d ≤ a := by exact_mod_cast Nat.div_mul_le_self a d
 
-theorem nd_gt (a d : ℕ) (hd : 0 < d) : (a : ℝ) < ((a / d : ℕ) : ℝ) * d + d := by
+private theorem nd_gt (a d : ℕ) (hd : 0 < d) : (a : ℝ) < ((a / d : ℕ) : ℝ) * d + d := by
   exact_mod_cast Nat.lt_div_mul_add (a := a) hd
 
 theorem nd_le2 (a k : ℕ) : ((a / 2 ^ k : ℕ) : ℝ) * 2 ^ k ≤ a := by

@@ -24,7 +24,7 @@ structure EfInst (E : EfWords) (c1 c2 c3 c4 c5 : ℚ) (n : ℕ) (il : ℚ) : Pro
   red : EfRedInst E n il
 
 /-- `|2^d - 1| ≤ 1.4·|d|` for small `d`. -/
-theorem two_rpow_sub_one_small {d : ℝ} (hd : |d| ≤ 1 / 2 ^ 59) :
+private theorem two_rpow_sub_one_small {d : ℝ} (hd : |d| ≤ 1 / 2 ^ 59) :
     |(2 : ℝ) ^ d - 1| ≤ 14 / 10 / 2 ^ 59 := by
   obtain ⟨-, l2⟩ := Mathri.Real.ln2_mem
   have hL0 := Mathri.Real.log2_pos

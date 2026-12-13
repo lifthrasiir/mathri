@@ -19,7 +19,7 @@ def ExHash.slots (H : ExHash) (ex : List (BitVec 32 × BitVec 32)) : List ℕ :=
 def ExHash.okNodup (H : ExHash) (ex : List (BitVec 32 × BitVec 32)) : Bool :=
   decide (0 < H.bits ∧ H.bits ≤ 32) && decide (H.slots ex).Nodup
 
-theorem exLook_find (l : List (BitVec 32 × BitVec 32)) (a : BitVec 32) :
+private theorem exLook_find (l : List (BitVec 32 × BitVec 32)) (a : BitVec 32) :
     exLook l a = (l.find? fun p => decide (p.1 = a)).map (·.2) := by
   induction l with
   | nil => rfl
@@ -29,7 +29,7 @@ theorem exLook_find (l : List (BitVec 32 × BitVec 32)) (a : BitVec 32) :
     · subst h; simp [exLook]
     · simp [exLook, h, ih, Ne.symm h]
 
-theorem ExHash.fill_getD (H : ExHash) (ex : List (BitVec 32 × BitVec 32))
+private theorem ExHash.fill_getD (H : ExHash) (ex : List (BitVec 32 × BitVec 32))
     (f : BitVec 32 × BitVec 32 → BitVec 32) (d : BitVec 32) {i : ℕ} (hi : i < H.size) :
     (H.fill ex f d).getD i 0 =
       ((ex.find? fun p => decide ((H.slot p.1).toNat = i)).map f).getD d := by
@@ -45,7 +45,7 @@ theorem ExHash.fill_getD (H : ExHash) (ex : List (BitVec 32 × BitVec 32))
     · simp only [List.getD_eq_getElem?_getD, List.getElem?_set, h, ↓reduceIte] at ih ⊢
       exact ih
 
-theorem ExHash.ok_of_nodup {H : ExHash} {ex : List (BitVec 32 × BitVec 32)}
+private theorem ExHash.ok_of_nodup {H : ExHash} {ex : List (BitVec 32 × BitVec 32)}
     (h : H.okNodup ex = true) : H.ok ex = true := by
   simp only [ExHash.okNodup, Bool.and_eq_true, decide_eq_true_eq] at h
   obtain ⟨⟨hb0, hb⟩, hn⟩ := h

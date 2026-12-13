@@ -50,7 +50,7 @@ theorem fk_acosF {W : A64CRWords} (hK : A64K2OK W) {a : Binary64} (fa : Fin64 a)
     exact fk_zin_sum k
 
 /-- Below `2^-55`: `RN(arccos x) = RN(π/2)`. -/
-theorem fk_acos_tiny {x : ℝ} (h : |x| ≤ 1 / 2 ^ 55) :
+private theorem fk_acos_tiny {x : ℝ} (h : |x| ≤ 1 / 2 ^ 55) :
     Model.roundAt fmt (Real.arccos x) = val (d64 wPI2h) := by
   have h26 : |x| ≤ 1 / 2 ^ 26 := h.trans (by norm_num)
   have ht := sp64_asin_tiny h26
@@ -64,7 +64,7 @@ theorem fk_acos_tiny {x : ℝ} (h : |x| ≤ 1 / 2 ^ 55) :
   exact fk_rn_PI2 (by linarith only [hb'.2]) (by linarith only [hb'.1])
 
 /-- Off `[-1, 1]` and on NaNs, a NaN. -/
-theorem acos64CRF_nan (W : A64CRWords) (acc : BitVec 64 → Binary64) :
+private theorem acos64CRF_nan (W : A64CRWords) (acc : BitVec 64 → Binary64) :
     ArcNaN64 (acos64CRF fm W acc) := by
   intro x hx
   unfold acos64CRF

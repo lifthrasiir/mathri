@@ -32,7 +32,7 @@ def gThHor (c : ℕ × ℕ × ℕ) (u : List ℕ) (f : ℕ → ℕ) : ℕ → �
       let t ← gAdd c a p
       return t.take 6
 
-theorem gThHor_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {u : List ℕ} {U : ℕ} (hU : U * 64 ≤ aF)
+private theorem gThHor_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {u : List ℕ} {U : ℕ} (hU : U * 64 ≤ aF)
     (f : ℕ → ℕ) : ∀ m k,
       Spec ρ₀ (gThHor c u f k m) (fun vs => Cst vs c ∧ LV vs u 6 U)
         (fun o vs => LV vs o 6 (thCRHor U f k m))

@@ -53,16 +53,16 @@ def gPowf (DL : L64AccData) (DE : A64Data) (xb yb : ℕ) : Gen ℕ := do
   let R ← Mathri.Exp2.gKer DE o.1 o.2.1
   gOut32 c R o.2.2
 
-theorem pfY_eq (DL : L64AccData) (wx wy : ℕ) :
+private theorem pfY_eq (DL : L64AccData) (wx wy : ℕ) :
     pfY DL wx wy = if decide ((l64AccKer DL wx).1 < (l64AccKer DL wx).2) = decide (2 ^ 63 ≤ wy) then
       2 ^ 139 + pfQ (pfT DL wx) wy else 2 ^ 139 - pfQ (pfT DL wx) wy := rfl
 
-theorem pfAcc_eq (DL : L64AccData) (DE : A64Data) (wx wy : ℕ) :
+private theorem pfAcc_eq (DL : L64AccData) (DE : A64Data) (wx wy : ℕ) :
     pfAcc DL DE wx wy = pfOut (2 ^ 128 + Mathri.Exp2.a64R DE (pfY DL wx wy / 2 ^ 122 % 64)
       (pfY DL wx wy % 2 ^ 122)) (pfY DL wx wy / 2 ^ 128) := rfl
 
 /-- **The accurate path as a word program.** -/
-theorem gPowf_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {DL : L64AccData} (hL : L64LinOK DL = true)
+private theorem gPowf_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {DL : L64AccData} (hL : L64LinOK DL = true)
     (hH : l64HorOK DL.C = true) {DE : A64Data} (hE : A64LinOK DE = true) {xb yb wx wy : ℕ}
     (hwx : wx < 2 ^ 64) (hwy : wy < 2 ^ 64) (hP : PfPre DL wx wy) :
     Spec ρ₀ (gPowf DL DE xb yb) (fun vs => Has vs xb (ow wx) ∧ Has vs yb (ow wy))
@@ -120,7 +120,7 @@ def gPowfX (DL : L64AccData) (DE : A64Data) : Gen ℕ := do
 def pfAccIR (DL : L64AccData) (DE : A64Data) (Γ : List Ty) : Exp Γ .u32 :=
   Lin.compile (fun _ e => .trunc e) Γ (gPowfX DL DE 0).1 (gPowfX DL DE 0).2
 
-theorem pfAcc_lt (DL : L64AccData) (DE : A64Data) (wx wy : ℕ) : pfAcc DL DE wx wy < 2 ^ 32 := by
+private theorem pfAcc_lt (DL : L64AccData) (DE : A64Data) (wx wy : ℕ) : pfAcc DL DE wx wy < 2 ^ 32 := by
   have : pfAcc DL DE wx wy ≤ 0x7f800000 := by unfold pfAcc pfOut; exact min_le_right _ _
   omega
 
@@ -163,7 +163,7 @@ def pfAccCall (DL : L64AccData) (DE : A64Data) {Γ : List Ty} (ex ey : Exp Γ .u
   .call (ps := [.u64, .u64]) "powf_accurate" .cold (pfAccIR DL DE [.u64, .u64])
     (.tcons ey (.tcons ex .tnil))
 
-theorem pfAccCall_eval (pool : ℕ → FloatLib.Floats.Binary32) {DL : L64AccData} (hL : L64LinOK DL = true)
+private theorem pfAccCall_eval (pool : ℕ → FloatLib.Floats.Binary32) {DL : L64AccData} (hL : L64LinOK DL = true)
     (hH : l64HorOK DL.C = true) {DE : A64Data} (hE : A64LinOK DE = true) {Γ : List Ty} (ρ : Env Γ)
     (ex ey : Exp Γ .u64) (hP : PfPre DL (ex.evalP pool ρ).toNat (ey.evalP pool ρ).toNat) :
     (pfAccCall DL DE ex ey).evalP pool ρ =

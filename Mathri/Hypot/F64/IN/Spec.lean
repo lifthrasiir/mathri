@@ -20,7 +20,7 @@ def inKer (nf : Bool) (x y : Binary64) : Binary64 × Binary64 × Unit :=
 def hypotIn (nf : Bool) : Binary64 → Binary64 → Binary64 × Binary64 × Unit := hShellI (inKer nf)
 
 /-- `HypotSpec64In` of a function given as triples, from its ends. -/
-theorem spec_of_ends (f : Binary64 → Binary64 → Binary64 × Binary64 × Unit)
+private theorem spec_of_ends (f : Binary64 → Binary64 → Binary64 × Binary64 × Unit)
     (h1 : ∀ x y : Binary64, Fin64 x → Fin64 y → Encl (f x y).1 (f x y).2.1 (norm (val x) (val y)))
     (h2 : HypotSpecEnds64 (fun x y => (f x y).1)) (h3 : HypotSpecEnds64 (fun x y => (f x y).2.1)) :
     HypotSpec64In (fun x y => ((f x y).1, (f x y).2.1)) :=

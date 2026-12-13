@@ -45,7 +45,7 @@ theorem roundAt_nonneg {v : ℝ} (h : 0 ≤ v) : 0 ≤ Model.roundAt fmt v := by
   rwa [show Model.roundAt fmt 0 = 0 from roundAt_of_onGrid onGrid_zero] at this
 
 /-- The largest finite value is on the grid. -/
-theorem roundAt_posMax : Model.roundAt fmt (Model.posMaxFinite fmt).toReal =
+private theorem roundAt_posMax : Model.roundAt fmt (Model.posMaxFinite fmt).toReal =
     (Model.posMaxFinite fmt).toReal := by
   rw [posMax_eq]
   have := roundAt_int_mul 9007199254740991 971 (by norm_num) (by norm_num)
@@ -89,7 +89,7 @@ theorem add_ovf {a b : Binary64} (ha : Fin64 a) (hb : Fin64 b) (h0 : 0 ≤ val a
     decide
 
 /-- A nonzero product of finite operands is one rounding of an exact dyadic. -/
-theorem mul_dyadic {a b : Binary64} (ha : Fin64 a) (hb : Fin64 b) (h0 : val a * val b ≠ 0) :
+private theorem mul_dyadic {a b : Binary64} (ha : Fin64 a) (hb : Fin64 b) (h0 : val a * val b ≠ 0) :
     ∃ d : FloatLib.Numerics.Dyadic, ExecFloat.Binary.toModel (a * b) = Model.roundDyadic fmt d ∧
       d.toReal = val a * val b := by
   obtain ⟨dx, hdx⟩ := Model.exists_toDyadic?_of_isFinite ha

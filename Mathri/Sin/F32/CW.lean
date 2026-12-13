@@ -96,7 +96,7 @@ theorem shift_round_c {x IP SH : Binary32} {c : ℕ} (hc : c ≤ 1) (hx : Fin32 
 
 /-- `t = fma(x, ip, 1.5·2^23)` is the nearest integer to `x·ip + 1.5·2^23`, of the binade
 `[2^23, 2^24)`. -/
-theorem shift_round {x IP SH : Binary32} (hx : Fin32 x) (hip : Fin32 IP) (hsh : Fin32 SH)
+private theorem shift_round {x IP SH : Binary32} (hx : Fin32 x) (hip : Fin32 IP) (hsh : Fin32 SH)
     (hSH : val SH = 12582912) (hsmall : |val x * val IP| ≤ 2097152) :
     Fin32 (ExecFloat.Binary.fma x IP SH) ∧ ∃ n : ℤ, val (ExecFloat.Binary.fma x IP SH) = n ∧
       |(n : ℝ) - (val x * val IP + 12582912)| ≤ 1 / 2 ∧ 8388608 ≤ n ∧ n < 16777216 := by

@@ -56,7 +56,7 @@ theorem efCRFG_spec {ker : Ker64} (hK : EfKerGood ker) {acc : BitVec 64 → Bina
     exact e64CRMainG_spec (hK x hx hl hhi) hhi' (wordE_sub_iff hx ht) hA'
 
 /-- **`cr` is correctly rounded.** -/
-theorem efCRF64_spec {E : E64eWords} {inv : ℚ} {M : ℕ} {l2l c3 c4 : ℚ}
+private theorem efCRF64_spec {E : E64eWords} {inv : ℚ} {M : ℕ} {l2l c3 c4 : ℚ}
     (hI : Ef64Inst E inv M l2l c3 c4) {acc : BitVec 64 → Binary64} (hA : ExpAccSpec64 acc) :
     ExpSpec64CR (efCRF64 E acc) :=
   efCRFG_spec (fun _ hx hl hhi => efKer64_spec hI hx hl hhi) hA

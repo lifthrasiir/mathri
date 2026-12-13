@@ -92,7 +92,7 @@ theorem nfTanKer_ok {kp : BitVec 32 → Binary64 → Binary64 → Binary64 × Bi
 
 set_option maxRecDepth 10000 in
 /-- **The model is a `tan` within `2^p` ulps** for a kernel within one ulp, `p ≥ 0`. -/
-theorem nfTanG_spec {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {p : ℤ}
+private theorem nfTanG_spec {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {p : ℤ}
     (hk : TanNfKerOK ker 0) (hp : 0 ≤ p) : TanSpec64 (nfSinG ker) p := by
   have hp1 : (1 : ℝ) ≤ 2 ^ p := one_le_zpow₀ (by norm_num) hp
   have hax : ∀ x : Binary64, (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&&

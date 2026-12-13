@@ -119,7 +119,7 @@ def lq32FastIR (P : LQ32Words) {Γ : List Ty} : Exp (.f32 :: Γ) .f32 :=
   -- [t, m, q, w2, lo, s, kf, w, z, iw, kk, u, ix, x]
   (.add (v# 5) (v# 0))))))))))))))
 
-theorem lq32FastIR_eval (P : LQ32Words) {Γ : List Ty} (x : Binary32) (ρ : Env Γ) :
+private theorem lq32FastIR_eval (P : LQ32Words) {Γ : List Ty} (x : Binary32) (ρ : Env Γ) :
     (lq32FastIR P).eval (.cons x ρ) = lq32Fast P x := by
   simp only [lq32FastIR, Exp.eval, Exp.evalP, Env.get]
   rfl

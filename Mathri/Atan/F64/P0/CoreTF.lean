@@ -16,7 +16,7 @@ open Mathri.F64 Mathri.Sin FloatLib.Floats
 set_option exponentiation.threshold 2000
 
 /-- **The error of the Taylor branch**, on real numbers. -/
-theorem a64T_real {Q l S P E m mm L : ℝ} (hQ0 : 1 / 2 ^ 56 ≤ Q) (hQ1 : Q ≤ 129 / 2048)
+private theorem a64T_real {Q l S P E m mm L : ℝ} (hQ0 : 1 / 2 ^ 56 ≤ Q) (hQ1 : Q ≤ 129 / 2048)
     (hl : |l| ≤ Q / 2 ^ 50) (eS : |S - Q * Q| ≤ u * |Q * Q| + η) (hP : |P - E| ≤ 1 / 2 ^ 52)
     (hE : |E| ≤ 34 / 100) (hser : |Real.arctan Q - (Q + Q * (Q * Q * E))| ≤ Q / 2 ^ 59)
     (em : |m - S * P| ≤ u * |S * P| + η) (emm : |mm - Q * m| ≤ u * |Q * m| + η)

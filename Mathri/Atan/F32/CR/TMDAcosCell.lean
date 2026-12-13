@@ -21,7 +21,7 @@ def GoodC (v : ℝ) : Prop :=
   Model.roundAt fmt (arccos v - atanfB (arccos v)) = Model.roundAt fmt (arccos v + atanfB (arccos v))
 
 /-- A passing `trigS`: `q.cLo ≤ 2^96·σ·cos θ ≤ q.cHi`, `σ = -1` when `neg`. -/
-theorem trigS_sound {neg : Bool} {n : ℕ} {q : Mathri.LaneGeo.RQ} (h : trigS neg n q = true) :
+private theorem trigS_sound {neg : Bool} {n : ℕ} {q : Mathri.LaneGeo.RQ} (h : trigS neg n q = true) :
     (q.cLo : ℝ) ≤ 2 ^ 96 * ((if neg then -1 else 1) * cos ((n : ℝ) / 2 ^ 48)) ∧
       2 ^ 96 * ((if neg then -1 else 1) * cos ((n : ℝ) / 2 ^ 48)) ≤ q.cHi := by
   unfold trigS at h
@@ -33,7 +33,7 @@ theorem trigS_sound {neg : Bool} {n : ℕ} {q : Mathri.LaneGeo.RQ} (h : trigS ne
     simp only [pow_zero, mul_one, div_one] at e1 e2
     simp only [↓reduceIte, neg_mul, one_mul]; exact ⟨e1, e2⟩
 
-theorem cellLo_le_cellHi (Ng kk : ℕ) (hk : 1 ≤ kk) (hN : 2 ^ 23 ≤ Ng) : cellLo Ng kk ≤ cellHi Ng kk := by
+private theorem cellLo_le_cellHi (Ng kk : ℕ) (hk : 1 ≤ kk) (hN : 2 ^ 23 ≤ Ng) : cellLo Ng kk ≤ cellHi Ng kk := by
   unfold cellLo cellHi
   split_ifs with h
   · rw [h]
@@ -44,7 +44,7 @@ theorem cellLo_le_cellHi (Ng kk : ℕ) (hk : 1 ≤ kk) (hN : 2 ^ 23 ≤ Ng) : ce
   · exact Nat.mul_le_mul_right _ (by omega)
 
 /-- `x < cos μl` and `cos μh < x` give `μl < arccos x < μh`, for `0 ≤ μl ≤ μh ≤ π`. -/
-theorem arccos_between {x μl μh : ℝ} (h0 : 0 ≤ μl) (hlh : μl ≤ μh) (hπ : μh ≤ π)
+private theorem arccos_between {x μl μh : ℝ} (h0 : 0 ≤ μl) (hlh : μl ≤ μh) (hπ : μh ≤ π)
     (h1 : x < cos μl) (h2 : cos μh < x) : μl < arccos x ∧ arccos x < μh := by
   have c1 := neg_one_le_cos μh
   have c2 := cos_le_one μl
@@ -55,7 +55,7 @@ theorem arccos_between {x μl μh : ℝ} (h0 : 0 ≤ μl) (hlh : μl ≤ μh) (h
     rwa [arccos_cos (by linarith only [h0, hlh]) hπ] at this
 
 /-- **A passing cell check**: `arccos x` lies strictly between the cell's midpoints. -/
-theorem ccellOK_sound {c : CCell} {sg : Bool} {xn xd : ℕ} (h : ccellOK c sg xn xd = true) :
+private theorem ccellOK_sound {c : CCell} {sg : Bool} {xn xd : ℕ} (h : ccellOK c sg xn xd = true) :
     (cellLo c.Ng c.kk : ℝ) / 2 ^ 48 < arccos ((if sg then -1 else 1) * ((xn : ℝ) / xd)) ∧
       arccos ((if sg then -1 else 1) * ((xn : ℝ) / xd)) < (cellHi c.Ng c.kk : ℝ) / 2 ^ 48 := by
   unfold ccellOK at h
@@ -138,7 +138,7 @@ theorem ccellOK_sound {c : CCell} {sg : Bool} {xn xd : ℕ} (h : ccellOK c sg xn
       linarith only [this]
 
 /-- The parameters of a passing cell check. -/
-theorem ccellOK_facts {c : CCell} {sg : Bool} {xn xd : ℕ} (h : ccellOK c sg xn xd = true) :
+private theorem ccellOK_facts {c : CCell} {sg : Bool} {xn xd : ℕ} (h : ccellOK c sg xn xd = true) :
     2 ^ 23 ≤ c.Ng ∧ c.Ng < 2 ^ 24 ∧ 1 ≤ c.kk := by
   unfold ccellOK at h
   simp only [Bool.and_eq_true, Nat.ble_eq, Nat.blt_eq] at h

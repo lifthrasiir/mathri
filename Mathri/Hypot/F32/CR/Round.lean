@@ -34,7 +34,7 @@ theorem F32_onGrid_int {v : ℝ} (h : F32.OnGrid v) : ∃ n : ℤ, v = n * 2 ^ (
   congr 2; omega
 
 /-- Two integers within less than one of each other are equal. -/
-theorem int_eq_of_close {n K : ℤ} {g : ℝ} (hg : 0 < g) (h : |(n : ℝ) * g - K * g| < g) : n = K := by
+private theorem int_eq_of_close {n K : ℤ} {g : ℝ} (hg : 0 < g) (h : |(n : ℝ) * g - K * g| < g) : n = K := by
   rw [← sub_mul, abs_mul, abs_of_pos hg] at h
   have h1 : |((n - K : ℤ) : ℝ)| < 1 := by push_cast; nlinarith only [h, hg]
   rw [← Int.cast_abs] at h1
@@ -143,7 +143,7 @@ theorem round32_eq {c K : ℤ} {z : ℝ} (hc : -149 ≤ c) (hK0 : 0 ≤ K) (hK1 
     omega
 
 /-- Below a binary32 midpoint, in the step of `K·2^c` (`c = e + 29`). -/
-theorem round_K {K e : ℤ} {z : ℝ} (hK : 2 ^ 23 ≤ K) (hK1 : K < 2 ^ 24) (he : -178 ≤ e)
+private theorem round_K {K e : ℤ} {z : ℝ} (hK : 2 ^ 23 ≤ K) (hK1 : K < 2 ^ 24) (he : -178 ≤ e)
     (hlo : -(2 ^ 27 * 2 ^ e) < z - K * 2 ^ (e + 29)) (hhi : z - K * 2 ^ (e + 29) < 2 ^ 28 * 2 ^ e) :
     Model.roundAt F32.fmt z = K * 2 ^ (e + 29) := by
   have hp := F32.two_zpow_pos e
@@ -153,7 +153,7 @@ theorem round_K {K e : ℤ} {z : ℝ} (hK : 2 ^ 23 ≤ K) (hK1 : K < 2 ^ 24) (he
   · rw [hc] at hlo ⊢; linarith only [hlo]
 
 /-- Above a binary32 midpoint, in the step of `(K + 1)·2^c` (`c = e + 29`). -/
-theorem round_K1 {K e : ℤ} {z : ℝ} (hK : 2 ^ 23 ≤ K) (hK1 : K < 2 ^ 24) (he : -178 ≤ e)
+private theorem round_K1 {K e : ℤ} {z : ℝ} (hK : 2 ^ 23 ≤ K) (hK1 : K < 2 ^ 24) (he : -178 ≤ e)
     (hlo : -(2 ^ 28 * 2 ^ e) < z - (K + 1) * 2 ^ (e + 29))
     (hhi : z - (K + 1) * 2 ^ (e + 29) < 2 ^ 28 * 2 ^ e) :
     Model.roundAt F32.fmt z = (K + 1 : ℤ) * 2 ^ (e + 29) := by
@@ -204,7 +204,7 @@ theorem word_val {v : ℕ} (hv : v < 2 ^ 63) (hE : 1 ≤ v / 2 ^ 52) (hE' : v / 
   rfl
 
 /-- The step and position of a normal word: `n = K·2^29 + L`. -/
-theorem word_split (w : ℕ) :
+private theorem word_split (w : ℕ) :
     ((2 ^ 52 + w % 2 ^ 52 : ℕ) : ℝ) =
       (((2 ^ 52 + w % 2 ^ 52) / 2 ^ 29 : ℕ) : ℝ) * 2 ^ 29 + ((w % 2 ^ 29 : ℕ) : ℝ) := by
   have : 2 ^ 52 + w % 2 ^ 52 = (2 ^ 52 + w % 2 ^ 52) / 2 ^ 29 * 2 ^ 29 + w % 2 ^ 29 := by omega

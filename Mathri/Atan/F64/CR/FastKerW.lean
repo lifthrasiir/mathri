@@ -18,8 +18,8 @@ open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 set_option exponentiation.threshold 2000
 
-theorem wordAbs_wTay2 : wordAbs wTay2 = 129 / 32768 := by unfold wordAbs wTay2; norm_num
-theorem wordAbs_wT02 : wordAbs wT02 = 1 / 256 := by unfold wordAbs wT02; norm_num
+private theorem wordAbs_wTay2 : wordAbs wTay2 = 129 / 32768 := by unfold wordAbs wTay2; norm_num
+private theorem wordAbs_wT02 : wordAbs wT02 = 1 / 256 := by unfold wordAbs wT02; norm_num
 
 /-- The point of word `wT02 + j·2^46`. -/
 def a64T2J (j : ℕ) : ℚ := 2 ^ (j / 64) * ((64 + j % 64 : ℕ) : ℚ) / 16384
@@ -34,7 +34,7 @@ theorem a64_tay2_lt {x : Binary64} (fx : Fin64 x) (h0 : 1 / 2 ^ 56 ≤ val x)
   exact (le_abs_self _).trans_lt this
 
 /-- The point of index `j ∈ [1, 512]` is the value of the word `wT02 + j·2^46`. -/
-theorem wordAbs_a64T2J (j : ℕ) :
+private theorem wordAbs_a64T2J (j : ℕ) :
     wordAbs (wT02 + j * 2 ^ 46) = (a64T2J j : ℝ) := by
   unfold wordAbs a64T2J wT02
   have e1 : (0x3f70000000000000 + j * 2 ^ 46) / 2 ^ 52 = 1015 + j / 64 := by omega

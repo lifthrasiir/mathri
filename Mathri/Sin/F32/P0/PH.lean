@@ -37,8 +37,8 @@ def phG4 (HI MID : List (BitVec 64)) (ux : BitVec 32) : BitVec 64 :=
 /-- The remainder word: `(G mod 2^62) - 2^61`. -/
 def phF4 (G : BitVec 64) : BitVec 64 := (G &&& 0x3fffffffffffffff#64) - 0x2000000000000000#64
 
-theorem c61 : (0x2000000000000000#64).toNat = 2 ^ 61 := rfl
-theorem cmask62 : (0x3fffffffffffffff#64).toNat = 2 ^ 62 - 1 := rfl
+private theorem c61 : (0x2000000000000000#64).toNat = 2 ^ 61 := rfl
+private theorem cmask62 : (0x3fffffffffffffff#64).toNat = 2 ^ 62 - 1 := rfl
 
 /-- The remainder word read as a signed integer. -/
 theorem phF4_toInt (G : BitVec 64) : (phF4 G).toInt = ((G.toNat % 2 ^ 62 : ℕ) : ℤ) - 2 ^ 61 := by
@@ -63,7 +63,7 @@ theorem phF4_toInt (G : BitVec 64) : (phF4 G).toInt = ((G.toNat % 2 ^ 62 : ℕ) 
     rw [e]; simp only [show 2 * (n - 2 ^ 61) < 2 ^ 64 by omega, ite_true]
     rw [Nat.cast_sub (by omega)]; push_cast; ring
 
-theorem phG4_toNat (HI MID : List (BitVec 64)) (w : ℕ) (hw : w < 2 ^ 32) :
+private theorem phG4_toNat (HI MID : List (BitVec 64)) (w : ℕ) (hw : w < 2 ^ 32) :
     (phG4 HI MID (BitVec.ofNat 32 w)).toNat =
       (((w % 2 ^ 23 + 2 ^ 23) * (HI.getD (w / 2 ^ 23 % 256 % HI.length) 0).toNat % 2 ^ 64 +
         (w % 2 ^ 23 + 2 ^ 23) * (MID.getD (w / 2 ^ 23 % 256 % MID.length) 0).toNat % 2 ^ 64 /
@@ -157,11 +157,11 @@ theorem ph_reduce4 {lo hi : ℚ} (hlo : (lo : ℝ) < Real.pi) (hhi : Real.pi < h
 
 /-! ## The conversion to `hi + lo` -/
 
-theorem cmask37 : (0x1fffffffff#64).toNat = 2 ^ 37 - 1 := rfl
-theorem cmask13 : (0x1fff#64).toNat = 2 ^ 13 - 1 := rfl
+private theorem cmask37 : (0x1fffffffff#64).toNat = 2 ^ 37 - 1 := rfl
+private theorem cmask13 : (0x1fff#64).toNat = 2 ^ 13 - 1 := rfl
 
 /-- The exact three-way split of the remainder word. -/
-theorem phSplit (Fw : BitVec 64) (hF : |Fw.toInt| ≤ 2 ^ 61) :
+private theorem phSplit (Fw : BitVec 64) (hF : |Fw.toInt| ≤ 2 ^ 61) :
     ∃ na nb nc : ℤ, (Fw - (Fw &&& 0x1fffffffff#64)).toInt = na * 2 ^ 37 ∧
       ((Fw &&& 0x1fffffffff#64) - (Fw &&& 0x1fff#64)).toInt = nb * 2 ^ 13 ∧
       (Fw &&& 0x1fff#64).toInt = nc ∧ Fw.toInt = na * 2 ^ 37 + nb * 2 ^ 13 + nc ∧
@@ -189,7 +189,7 @@ theorem phSplit (Fw : BitVec 64) (hF : |Fw.toInt| ≤ 2 ^ 61) :
 set_option maxRecDepth 20000 in
 /-- The error of the conversion `hi + lo ≈ π·(s + e + C)·2^-63`, for the constants
 `Ch = 13176795·2^-85` and `Cl = -6151831·2^-109`, each step one rounding. -/
-theorem phConv_err {s e C l p l0 hi t lo w : ℝ}
+private theorem phConv_err {s e C l p l0 hi t lo w : ℝ}
     (hw : w = 13176795 / 2 ^ 85 + -6151831 / 2 ^ 109 - Real.pi / 2 ^ 63)
     (hγ : |w| ≤ 1 / 2 ^ 110)
     (hC0 : 0 ≤ C) (hC1 : C ≤ 2 ^ 13)
@@ -303,14 +303,14 @@ def phHiLo (Ch Cl : Binary32) (Fw : BitVec 64) : Binary32 × Binary32 :=
   let hi := ExecFloat.Binary.fma s Ch l0
   (hi, ExecFloat.Binary.fma s Ch (-hi) + l0)
 
-theorem rn_bound (z : ℝ) : |Model.roundAt fmt z| ≤ 2 * |z| + 1 := by
+private theorem rn_bound (z : ℝ) : |Model.roundAt fmt z| ≤ 2 * |z| + 1 := by
   have h := round_err z
   have := abs_sub_abs_le_abs_sub (Model.roundAt fmt z) z
   rw [u_eq, η_eq] at h
   have := abs_nonneg z
   linarith
 
-theorem cvt_exact (w : BitVec 64) (n : ℤ) (e : ℕ) (hw : w.toInt = n * 2 ^ e) (hn : |n| ≤ 2 ^ 24) :
+private theorem cvt_exact (w : BitVec 64) (n : ℤ) (e : ℕ) (hw : w.toInt = n * 2 ^ e) (hn : |n| ≤ 2 ^ 24) :
     Fin32 (cvtF w) ∧ val (cvtF w) = n * 2 ^ (e : ℤ) := by
   obtain ⟨hf, hv⟩ := cvt_spec w
   refine ⟨hf, ?_⟩
@@ -553,7 +553,7 @@ def sinQPF (HI MID : List (BitVec 64)) (Ch Cl MH ONE sc : Binary32) (scs : List 
     ((phG4 HI MID (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) >>> 62).setWidth 32 ^^^
       ((BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) >>> 31) <<< 1))
 
-theorem quad_word (g sb : ℕ) (hg : g < 4) (hs : sb < 2) :
+private theorem quad_word (g sb : ℕ) (hg : g < 4) (hs : sb < 2) :
     ((BitVec.ofNat 32 g ^^^ (BitVec.ofNat 32 sb <<< 1)).toNat : ℤ) % 4 = ((g : ℤ) + 2 * sb) % 4 := by
   interval_cases g <;> interval_cases sb <;> rfl
 

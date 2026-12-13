@@ -35,7 +35,7 @@ def thExpCRF (E : E64eWords) (acc : BitVec 64 → Binary64) (a : Binary64) : Bin
     (thExpND E a).2.1 (thExpND E a).2.2.1 (thExpND E a).2.2.2
 
 /-- The low part of the quotient is small. -/
-theorem thCR_ql {nh nl dh dl q0 ql : ℝ} (hdh1 : 1 / 2 ≤ dh) (hdh2 : dh ≤ 1) (hnh0 : 0 ≤ nh)
+private theorem thCR_ql {nh nl dh dl q0 ql : ℝ} (hdh1 : 1 / 2 ≤ dh) (hdh2 : dh ≤ 1) (hnh0 : 0 ≤ nh)
     (hnh1 : nh ≤ 1 / 2) (hnl : |nl| ≤ 1 / 2 ^ 52) (hdl : |dl| ≤ 1 / 2 ^ 52)
     (hq0 : |q0 - nh / dh| ≤ 1 / 9007199254740992 * |nh / dh| + 1 / 2 ^ 200)
     (key : |q0 + ql - (nh + nl) / (dh + dl)| ≤ 1 / 2 ^ 95) : |ql| ≤ 1 / 2 ^ 48 := by
@@ -69,7 +69,7 @@ theorem thCR_ql {nh nl dh dl q0 ql : ℝ} (hdh1 : 1 / 2 ≤ dh) (hdh2 : dh ≤ 1
 
 /-- **The quotient's fast path**: for `N/D` within `2^-61` of `T ≥ 1/9`, `T ≤ 1`, the accurate
 path or `RN(T)`. -/
-theorem thDivCR_spec {acc : BitVec 64 → Binary64} {w : BitVec 64} {nh nl dh dl : Binary64} {T : ℝ}
+private theorem thDivCR_spec {acc : BitVec 64 → Binary64} {w : BitVec 64} {nh nl dh dl : Binary64} {T : ℝ}
     (hND : ThND nh nl dh dl T) (hT1 : T ≤ 1) :
     thDivCRF acc w nh nl dh dl = acc w ∨
       (Fin64 (thDivCRF acc w nh nl dh dl) ∧ val (thDivCRF acc w nh nl dh dl) = Model.roundAt fmt T) := by

@@ -24,7 +24,7 @@ set_option exponentiation.threshold 2000
 
 /-- A real `u` strictly within `E` of `N` is strictly within `H` of `Q·2H`, `Q = ⌊(J+ + 1)/2⌋`, when
 `J± = ⌊(N ± E)/H⌋` are equal or `J+` is even. -/
-theorem paJ_near {N E H : ℕ} (hE : 2 * E < H) (hEN : E ≤ N)
+private theorem paJ_near {N E H : ℕ} (hE : 2 * E < H) (hEN : E ≤ N)
     (hund : ¬((N + E) / H ≠ (N - E) / H ∧ (N + E) / H % 2 = 1)) {u : ℝ} (hu : |u - N| < E) :
     |u - (((N + E) / H + 1) / 2 : ℕ) * (2 * H)| < H := by
   have hH : 0 < H := by omega
@@ -57,7 +57,7 @@ theorem paJ_near {N E H : ℕ} (hE : 2 * E < H) (hEN : E ≤ N)
 
 /-- A real within less than half of `2^K` of the grid point `M·2^K` rounds to it, when its
 rounding is a multiple of `2^K`. -/
-theorem roundAt_eq_of_near64 {z : ℝ} {M K : ℤ} (hmul : ∃ m : ℤ, Model.roundAt fmt z = m * 2 ^ K)
+private theorem roundAt_eq_of_near64 {z : ℝ} {M K : ℤ} (hmul : ∃ m : ℤ, Model.roundAt fmt z = m * 2 ^ K)
     (hg : OnGrid ((M : ℝ) * 2 ^ K)) (h : |z - M * 2 ^ K| < 2 ^ K / 2) :
     Model.roundAt fmt z = M * 2 ^ K := by
   obtain ⟨m, hm⟩ := hmul
@@ -77,7 +77,7 @@ theorem roundAt_eq_of_near64 {z : ℝ} {M K : ℤ} (hmul : ∃ m : ℤ, Model.ro
   have h2 : |m - M| < 1 := by exact_mod_cast h1
   rw [hm, show m = M by rw [abs_lt] at h2; omega]
 
-theorem paOvf_le : ovf64 = (2 ^ 257 - 2 ^ 203) * (2 : ℝ) ^ (767 : ℤ) := by
+private theorem paOvf_le : ovf64 = (2 ^ 257 - 2 ^ 203) * (2 : ℝ) ^ (767 : ℤ) := by
   rw [ovf64_def]; norm_num
 
 /-- `RN64` of a real `s > 0` from `ovf64 ≤ s` and the word of `+∞`. -/

@@ -62,7 +62,7 @@ theorem px_word (x : Binary64) (hx : Fin64 x) :
     · intro h; rw [hv, hs h]
       simp only [zero_ne_one, ite_false, one_mul]; positivity
 
-theorem bv_or52 (w : BitVec 64) :
+private theorem bv_or52 (w : BitVec 64) :
     ((w &&& pxM52) ||| 0x0010000000000000#64).toNat = w.toNat % 2 ^ 52 + 2 ^ 52 := by
   have h1 : (w &&& pxM52).toNat = w.toNat % 2 ^ 52 := by
     rw [BitVec.toNat_and, show pxM52.toNat = 2 ^ 52 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]
@@ -70,10 +70,10 @@ theorem bv_or52 (w : BitVec 64) :
     ← Nat.two_pow_add_eq_or_of_lt (Nat.mod_lt _ (by positivity))]
   ring
 
-theorem bv_and52 (w : BitVec 64) : (w &&& pxM52).toNat = w.toNat % 2 ^ 52 := by
+private theorem bv_and52 (w : BitVec 64) : (w &&& pxM52).toNat = w.toNat % 2 ^ 52 := by
   rw [BitVec.toNat_and, show pxM52.toNat = 2 ^ 52 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]
 
-theorem bv_be (w : BitVec 64) : ((w >>> 52) &&& 0x7ff#64).toNat = w.toNat / 2 ^ 52 % 2048 := by
+private theorem bv_be (w : BitVec 64) : ((w >>> 52) &&& 0x7ff#64).toNat = w.toNat / 2 ^ 52 % 2048 := by
   rw [BitVec.toNat_and, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow,
     show (0x7ff#64).toNat = 2 ^ 11 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]
 
@@ -145,14 +145,14 @@ theorem px_caseA {x y e : ℝ} (hx : x = 2 ^ e) (he : e * y = -1075) :
   linarith only [this, h3]
 
 /-- **The power of a root**: `(r^(2^k))^(n/2^k) = r^n`. -/
-theorem px_rpow {r : ℝ} (hr : 0 ≤ r) (k n : ℕ) :
+private theorem px_rpow {r : ℝ} (hr : 0 ≤ r) (k n : ℕ) :
     (r ^ (2 ^ k : ℕ)) ^ ((n : ℝ) / 2 ^ k) = r ^ n := by
   rw [← Real.rpow_natCast r (2 ^ k), ← Real.rpow_mul hr,
     show ((2 ^ k : ℕ) : ℝ) * ((n : ℝ) / 2 ^ k) = (n : ℝ) by push_cast; field_simp, Real.rpow_natCast]
 
 /-- **The general case**: `x = (r·2^d)^(2^k)`, `y = n/2^k` and `m = r^n`, `eb - 1075 = d·n`, with
 `m` an odd midpoint significand: `x^y` rounds to the word. -/
-theorem px_caseB {x y : ℝ} {r m n k eb : ℕ} {d : ℤ} (hx : x = ((r : ℝ) * 2 ^ d) ^ (2 ^ k : ℕ))
+private theorem px_caseB {x y : ℝ} {r m n k eb : ℕ} {d : ℤ} (hx : x = ((r : ℝ) * 2 ^ d) ^ (2 ^ k : ℕ))
     (hy : y = (n : ℝ) / 2 ^ k) (hm : m = r ^ n) (heb : (eb : ℤ) - 1075 = d * n)
     (hodd : m % 2 = 1) (hm54 : m < 2 ^ 54) (heb2 : eb ≤ 2045) (hn : 2 ^ 53 < m ∨ eb = 0) :
     RN64 (ExecFloat.Binary.ofNatBits (eb * 2 ^ 52 + (m / 2 + m / 2 % 2))) (x ^ y) := by

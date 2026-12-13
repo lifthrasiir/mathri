@@ -23,7 +23,7 @@ open Mathri.F64 Mathri.Log2 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterc
 set_option exponentiation.threshold 2000
 
 /-- `x - 1` is a binary64 for `1 ≤ x < 2^53`. -/
-theorem sub1_exact {x : Binary64} (fx : Fin64 x) (h1 : 1 ≤ val x) (h2 : val x < 2 ^ 53) :
+private theorem sub1_exact {x : Binary64} (fx : Fin64 x) (h1 : 1 ≤ val x) (h2 : val x < 2 ^ 53) :
     OnGrid (val x - 1) := by
   have hx0 : 0 < val x := lt_of_lt_of_le (by norm_num) h1
   obtain ⟨E, hE1, hE2⟩ := exists_binade hx0.ne'
@@ -50,7 +50,7 @@ theorem sub1_exact {x : Binary64} (fx : Fin64 x) (h1 : 1 ≤ val x) (h2 : val x 
   rw [← Int.cast_abs] at h2; exact_mod_cast h2
 
 /-- **`p + q`** as `sh + sl`, for `0 ≤ p, q ≤ 2^59`. -/
-theorem sumTwo_spec {p q : Binary64} (fp : Fin64 p) (fq : Fin64 q) (hp0 : 0 ≤ val p)
+private theorem sumTwo_spec {p q : Binary64} (fp : Fin64 p) (fq : Fin64 q) (hp0 : 0 ≤ val p)
     (hq0 : 0 ≤ val q) (hp1 : val p ≤ 2 ^ 59) (hq1 : val q ≤ 2 ^ 59) :
     Fin64 (sumTwo p q).1 ∧ Fin64 (sumTwo p q).2 ∧
       val (sumTwo p q).1 = Model.roundAt fmt (val p + val q) ∧
@@ -78,7 +78,7 @@ theorem sumTwo_spec {p q : Binary64} (fp : Fin64 p) (fq : Fin64 q) (hp0 : 0 ≤ 
     exact key fp fq rfl hq0 h1 hp1
 
 /-- `q = √(x² - 1) ≥ 2^-26` from `x ≥ 1 + 2^-52`. -/
-theorem acosh_q_ge {X : ℝ} (hx : 1 + 1 / 2 ^ 52 ≤ X) : 1 / 2 ^ 26 ≤ √(X ^ 2 - 1) := by
+private theorem acosh_q_ge {X : ℝ} (hx : 1 + 1 / 2 ^ 52 ≤ X) : 1 / 2 ^ 26 ≤ √(X ^ 2 - 1) := by
   refine (Real.le_sqrt' (by norm_num)).2 ?_
   have : X ^ 2 - 1 = (X - 1) ^ 2 + 2 * (X - 1) := by ring
   rw [this]; norm_num
@@ -86,7 +86,7 @@ theorem acosh_q_ge {X : ℝ} (hx : 1 + 1 / 2 ^ 52 ≤ X) : 1 / 2 ^ 26 ≤ √(X 
 
 set_option maxRecDepth 8000 in
 /-- **`√(x² - 1)`** as `r + rl`. -/
-theorem acoshR_spec {x : Binary64} (fx : Fin64 x) (hx0 : 1 + 1 / 2 ^ 52 ≤ val x)
+private theorem acoshR_spec {x : Binary64} (fx : Fin64 x) (hx0 : 1 + 1 / 2 ^ 52 ≤ val x)
     (hx1 : val x ≤ 2 ^ 25) :
     Fin64 (acoshR x).1 ∧ Fin64 (acoshR x).2 ∧ 0 ≤ val (acoshR x).1 ∧ val (acoshR x).1 ≤ val x ∧
       |val (acoshR x).1 - √(val x ^ 2 - 1)| ≤ √(val x ^ 2 - 1) / 2 ^ 50 ∧

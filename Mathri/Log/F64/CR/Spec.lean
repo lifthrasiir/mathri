@@ -35,7 +35,7 @@ theorem eq_of_xor {a b : Binary64}
   rw [← ExecFloat.Binary.ofNatBits_toNatBits a, ← ExecFloat.Binary.ofNatBits_toNatBits b, h1]
 
 /-- **`cr`'s main path is correctly rounded.** -/
-theorem lnCRMainF_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+private theorem lnCRMainF_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {acc : BitVec 64 → Binary64}
     (hA : LnAccSpec acc) {x : Binary64} (hx : Fin64 x) (hpos : 0 < val x) :
     Fin64 (lnCRMainF W acc x) ∧ val (lnCRMainF W acc x) = Model.roundAt fmt (Real.log (val x)) := by
@@ -49,7 +49,7 @@ theorem lnCRMainF_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : �
     exact lnZiv fh fl hrel hlr hy0 hy1 (eq_of_xor hb)
 
 /-- **`cr` is correctly rounded.** -/
-theorem lnCRF_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+private theorem lnCRF_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {acc : BitVec 64 → Binary64}
     (hA : LnAccSpec acc) : LogSpec64CR (lnCRF W acc) := by
   refine ⟨fun x hx hpos => ?_, l64Shell_ends _⟩

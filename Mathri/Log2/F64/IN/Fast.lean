@@ -26,7 +26,7 @@ theorem big64 {v : ℝ} (h : |v| ≤ 2048) : |v| ≤ 2 ^ (1023 : ℤ) :=
     (zpow_le_zpow_right₀ (by norm_num) (by norm_num)))
 
 /-- `u - v` is exact for `u`, `v` of one sign within a factor 2. -/
-theorem sterbenzS {u v : ℝ} (hu : OnGrid u) (hv : OnGrid v)
+private theorem sterbenzS {u v : ℝ} (hu : OnGrid u) (hv : OnGrid v)
     (h : (0 < v ∧ u ≤ 2 * v ∧ v ≤ 2 * u) ∨ (v < 0 ∧ 2 * v ≤ u ∧ 2 * u ≤ v)) :
     Model.roundAt fmt (u - v) = u - v := by
   rcases h with ⟨-, h1, h2⟩ | ⟨-, h1, h2⟩

@@ -13,7 +13,7 @@ namespace Mathri.F64
 open FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 /-- Above the word of `∞` (without the sign bit), a NaN. -/
-theorem nan_of_word {x : Binary64} (h : 0x7ff0000000000000 < ExecFloat.Binary.toNatBits x % 2 ^ 63) :
+private theorem nan_of_word {x : Binary64} (h : 0x7ff0000000000000 < ExecFloat.Binary.toNatBits x % 2 ^ 63) :
     ExecFloat.Binary.isNaN x = true := by
   obtain ⟨m, hm⟩ : ∃ m : Model fmt, ExecFloat.Binary.toModel x = m := ⟨_, rfl⟩
   have hb : ExecFloat.Binary.toNatBits x = m.bits.toNat := by rw [← hm]; rfl

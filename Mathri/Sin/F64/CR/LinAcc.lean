@@ -64,7 +64,7 @@ theorem c64Red_bounds (e m : ℕ) : (c64Red e m).1 < 256 ∧ (c64Red e m).2.2 < 
 /-- **The accurate path as a word program**: from the word `X` with exponent field `E` in
 `[996, 2046]`, with `(N, s) = c64Acc E (F + 2^52)` and `N ∈ [2^162, 2^225)`, `gAcc` computes the word
 `c64Bits N (s xor sign X)`. -/
-theorem gAcc_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {xb : ℕ} {X : BitVec 64}
+private theorem gAcc_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {xb : ℕ} {X : BitVec 64}
     (he : 996 ≤ X.toNat / 2 ^ 52 % 2048) (he' : X.toNat / 2 ^ 52 % 2048 ≤ 2046)
     (hlo : 2 ^ 162 ≤ (c64Acc (X.toNat / 2 ^ 52 % 2048) (X.toNat % 2 ^ 52 + 2 ^ 52)).1)
     (hhi : (c64Acc (X.toNat / 2 ^ 52 % 2048) (X.toNat % 2 ^ 52 + 2 ^ 52)).1 < 2 ^ 225) :
@@ -121,7 +121,7 @@ def AccNear (x r : Binary64) : Prop :=
 
 /-- **The accurate path in MathriIR**: with the word of a finite `x`, `|x| ≥ 2^-26`, on top of
 the context, the chain evaluates to `RN(v)` for a `v` near `sin x` (`AccNear`), with no axiom. -/
-theorem accIR_near (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} (ρ : Env Γ) {x : Binary64}
+private theorem accIR_near (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} (ρ : Env Γ) {x : Binary64}
     (hw : ρ.word 0 = BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) (hx : Fin64 x)
     (hlo : 1 / 2 ^ 26 ≤ |val x|) :
     AccNear x ((accIR Γ).evalP pool ρ) := by

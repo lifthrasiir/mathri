@@ -262,7 +262,7 @@ theorem sqrt_facts {A : ℝ} (hA : 0 ≤ A) :
     (Real.le_sqrt hA (by positivity)).2 (by linarith only)⟩
 
 /-- `a·a` within `v`, and `1 + √(1 + a·a)` within `3.03·v`. -/
-theorem asinh_d {a : Binary64} (ha : Fin64 a) (ha0 : 1 / 2 ^ 149 ≤ val a) (ha1 : val a < 2 ^ 128) :
+private theorem asinh_d {a : Binary64} (ha : Fin64 a) (ha0 : 1 / 2 ^ 149 ≤ val a) (ha1 : val a < 2 ^ 128) :
     Fin64 (a * a) ∧ |val (a * a) - val a ^ 2| ≤ 1 * vv * val a ^ 2 ∧
       Fin64 (f64w wOne + ExecFloat.Binary.sqrt (f64w wOne + a * a)) ∧
       |val (f64w wOne + ExecFloat.Binary.sqrt (f64w wOne + a * a)) - (1 + √(1 + val a ^ 2))| ≤
@@ -333,7 +333,7 @@ theorem asinh_d {a : Binary64} (ha : Fin64 a) (ha0 : 1 / 2 ^ 149 ≤ val a) (ha1
   linarith only [hr, e]
 
 /-- `q = p/d` within `5.05·v` of `a²/(1 + √(1 + a²))`. -/
-theorem asinh_q {p d : Binary64} {A R : ℝ} (ha0 : 1 / 2 ^ 149 ≤ A) (ha1 : A < 2 ^ 128)
+private theorem asinh_q {p d : Binary64} {A R : ℝ} (ha0 : 1 / 2 ^ 149 ≤ A) (ha1 : A < 2 ^ 128)
     (hR1 : 1 ≤ R) (hRA : R ≤ 1 + A) (fp : Fin64 p) (hp : |val p - A ^ 2| ≤ 1 * vv * A ^ 2)
     (fd : Fin64 d) (hd : |val d - (1 + R)| ≤ 303 / 100 * vv * (1 + R)) :
     Fin64 (p / d) ∧ |val (p / d) - A ^ 2 / (1 + R)| ≤ 505 / 100 * vv * (A ^ 2 / (1 + R)) := by
@@ -411,7 +411,7 @@ theorem asinhArg_spec {a : Binary64} (ha : Fin64 a) (ha0 : 1 / 2 ^ 149 ≤ val a
   show |Real.log (1 + val w) - Real.log (A + R)| ≤ 4 / 2 ^ 53 * Real.log (A + R)
   exact hl.trans (mul_le_mul_of_nonneg_right hk hL)
 
-theorem asinhArg_zero {a : Binary64} (ha : Fin64 a) (h0 : val a = 0) :
+private theorem asinhArg_zero {a : Binary64} (ha : Fin64 a) (h0 : val a = 0) :
     let w := a + (a * a) / (f64w wOne + ExecFloat.Binary.sqrt (f64w wOne + a * a))
     Fin64 w ∧ val w = 0 := by
   intro w
@@ -438,7 +438,7 @@ theorem asinhArg_zero {a : Binary64} (ha : Fin64 a) (h0 : val a = 0) :
 /-! ## `acosh` -/
 
 /-- `t = x - 1` within `v` (exact up to `x = 2`), and `x - 1 ≥ 2^-52`. -/
-theorem acosh_t {x : Binary64} (hx : Fin64 x) (hx1 : 1 < val x) (hx2 : val x < 2 ^ 128) :
+private theorem acosh_t {x : Binary64} (hx : Fin64 x) (hx1 : 1 < val x) (hx2 : val x < 2 ^ 128) :
     Fin64 (x - f64w wOne) ∧ |val (x - f64w wOne) - (val x - 1)| ≤ 1 * vv * (val x - 1) ∧
       1 / 2 ^ 52 ≤ val x - 1 := by
   obtain ⟨f1, v1⟩ := wOne_spec
@@ -466,7 +466,7 @@ theorem acosh_t {x : Binary64} (hx : Fin64 x) (hx1 : 1 < val x) (hx2 : val x < 2
     linarith only [this]
 
 /-- `m = t·(t + 2)` within `4.03·v`. -/
-theorem acosh_m {t : Binary64} {T : ℝ} (ft : Fin64 t) (ht : |val t - T| ≤ 1 * vv * T)
+private theorem acosh_m {t : Binary64} {T : ℝ} (ft : Fin64 t) (ht : |val t - T| ≤ 1 * vv * T)
     (hT0 : 1 / 2 ^ 52 ≤ T) (hT1 : T < 2 ^ 128) :
     Fin64 (t * (t + f64w wTwo)) ∧
       |val (t * (t + f64w wTwo)) - T * (T + 2)| ≤ 403 / 100 * vv * (T * (T + 2)) := by
@@ -578,7 +578,7 @@ theorem acoshArg_one {x : Binary64} (hx : Fin64 x) (h1 : val x = 1) :
 /-! ## `atanh` -/
 
 /-- `d = 1 - a` within `v` (exact from `a = 1/2` on), and `1 - a ≥ 2^-53`. -/
-theorem atanh_d {a : Binary64} (ha : Fin64 a) (ha0 : 0 ≤ val a) (ha1 : val a < 1) :
+private theorem atanh_d {a : Binary64} (ha : Fin64 a) (ha0 : 0 ≤ val a) (ha1 : val a < 1) :
     Fin64 (f64w wOne - a) ∧ |val (f64w wOne - a) - (1 - val a)| ≤ 1 * vv * (1 - val a) ∧
       1 / 2 ^ 53 ≤ 1 - val a := by
   obtain ⟨f1, v1⟩ := wOne_spec
@@ -654,7 +654,7 @@ theorem atanhArg_spec {a : Binary64} (ha : Fin64 a) (ha0 : 1 / 2 ^ 149 ≤ val a
   have hk : 202 / 100 * vv * (1 + 2 * (202 / 100 * vv)) ≤ 3 / 2 ^ 53 := by norm_num
   exact hl.trans (mul_le_mul_of_nonneg_right hk hL)
 
-theorem atanhArg_zero {a : Binary64} (ha : Fin64 a) (h0 : val a = 0) :
+private theorem atanhArg_zero {a : Binary64} (ha : Fin64 a) (h0 : val a = 0) :
     let w := (a + a) / (f64w wOne - a)
     Fin64 w ∧ val w = 0 := by
   intro w

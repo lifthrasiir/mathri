@@ -38,7 +38,7 @@ theorem wordAbs_hiC : wordAbs 0x408633ce8fb9f87e = 3124705877621823 / 2 ^ 42 := 
 theorem wordAbs_hiC' : wordAbs 0x408633ce8fb9f87d = 6249411755243645 / 2 ^ 43 := by
   unfold wordAbs; norm_num
 
-theorem hiC_ge : 1025 * Real.log 2 ≤ (3124705877621823 : ℝ) / 2 ^ 42 := by
+private theorem hiC_ge : 1025 * Real.log 2 ≤ (3124705877621823 : ℝ) / 2 ^ 42 := by
   have h : (1025 * Mathri.Real.ln2Hi : ℚ) ≤ 3124705877621823 / 2 ^ 42 := by
     unfold Mathri.Real.ln2Hi; norm_num
   have := (Rat.cast_le (K := ℝ)).2 h; push_cast at this; linarith only [this, ln2_hi_ge]
@@ -117,7 +117,7 @@ def ChKerGood (ker : Binary64 → Binary64 × Binary64 × BitVec 64) : Prop :=
     E64KerOK (val x / Real.log 2) (ker x)
 
 /-- The middle path on `|x| < 26`, around any kernel. -/
-theorem coshF64K_mid {ker : Ker64} (hK : ChKerGood ker) {x : Binary64} (hx : Fin64 x)
+private theorem coshF64K_mid {ker : Ker64} (hK : ChKerGood ker) {x : Binary64} (hx : Fin64 x)
     (hw : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x403a000000000000) :
     Fin64 (chMidK ker (ExecFloat.Binary.abs x)) ∧
       |val (chMidK ker (ExecFloat.Binary.abs x)) - Real.cosh (val x)| ≤ ulp (Real.cosh (val x)) := by
@@ -146,7 +146,7 @@ theorem coshF64_mid {E : E64eWords} (hK : ChKerGood (efKer64 E)) {x : Binary64} 
 
 set_option maxRecDepth 10000 in
 /-- The big path on `26 ≤ |x|` up to the word below `wHiCh64`, around any kernel and `sq`. -/
-theorem coshF64K_big {ker : Ker64} {sq : Binary64 → Binary64} (hK : ChKerGood ker)
+private theorem coshF64K_big {ker : Ker64} {sq : Binary64 → Binary64} (hK : ChKerGood ker)
     (hsq : SqGood sq) {x : Binary64} (hx : Fin64 x)
     (hw1 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x403a000000000000)
     (hw2 : ExecFloat.Binary.toNatBits x % 2 ^ 63 ≤ 0x408633ce8fb9f87d) :
@@ -248,13 +248,13 @@ theorem coshK_spec {ker : Ker64} {sq : Binary64 → Binary64} (hK : ChKerGood ke
     · exact he
 
 /-- **`p0` is faithful**, around a kernel that keeps `E64KerOK`. -/
-theorem coshF64_spec' {E : E64eWords} (hK : ChKerGood (efKer64 E)) : CoshSpec64 (coshF64 E) 0 := by
+private theorem coshF64_spec' {E : E64eWords} (hK : ChKerGood (efKer64 E)) : CoshSpec64 (coshF64 E) 0 := by
   show CoshSpec64 (coshG (chMidF E) (chBigF E)) 0
   rw [chMidF_eq, chBigF_eq]
   exact coshK_spec hK fmaSq_good
 
 /-- **`p0` is faithful.** -/
-theorem coshF64_spec {E : E64eWords} {inv : ℚ} {M : ℕ} {l2l c3 c4 : ℚ}
+private theorem coshF64_spec {E : E64eWords} {inv : ℚ} {M : ℕ} {l2l c3 c4 : ℚ}
     (hI : Ef64Inst E inv M l2l c3 c4) : CoshSpec64 (coshF64 E) 0 :=
   coshF64_spec' fun _ hx hl hhi => efKer64_spec hI hx hl hhi
 

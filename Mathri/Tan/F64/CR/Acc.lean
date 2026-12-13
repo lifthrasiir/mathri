@@ -29,7 +29,7 @@ set_option exponentiation.threshold 2000
 
 /-- **A quotient of near values is near the quotient**: from `S`, `C` within `2^-126` of `s`, `c`
 (relative) and `v` within `2^-126` of `S/C` (relative), `v` is within `2^-122` of `s/c`. -/
-theorem tan_comb {s c S C v : ℝ} (hc0 : c ≠ 0) (hS : |S - s| ≤ |s| / 2 ^ 126)
+private theorem tan_comb {s c S C v : ℝ} (hc0 : c ≠ 0) (hS : |S - s| ≤ |s| / 2 ^ 126)
     (hC : |C - c| ≤ |c| / 2 ^ 126) (hv : |v - S / C| ≤ |S / C| / 2 ^ 126) :
     |v - s / c| ≤ |s / c| / 2 ^ 122 := by
   have hc : 0 < |c| := abs_pos.2 hc0
@@ -97,12 +97,12 @@ theorem sin_lower27 {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|)
 /-! ## Signs -/
 
 /-- The sign of a kernel result, as a real factor. -/
-theorem c64Val_eq (R : ℕ × Bool) : c64Val R = (if R.2 then -1 else 1) * ((R.1 : ℝ) / 2 ^ 224) := by
+private theorem c64Val_eq (R : ℕ × Bool) : c64Val R = (if R.2 then -1 else 1) * ((R.1 : ℝ) / 2 ^ 224) := by
   unfold c64Val; split_ifs <;> ring
 
-theorem sgn_abs (b : Bool) : |(if b then (-1 : ℝ) else 1)| = 1 := by split_ifs <;> simp
+private theorem sgn_abs (b : Bool) : |(if b then (-1 : ℝ) else 1)| = 1 := by split_ifs <;> simp
 
-theorem sgn_xor (a b : Bool) :
+private theorem sgn_xor (a b : Bool) :
     (if (a ^^ b) then (-1 : ℝ) else 1) = (if a then -1 else 1) * (if b then -1 else 1) := by
   cases a <;> cases b <;> simp
 
@@ -115,7 +115,7 @@ theorem round_sgn (b : Bool) (v : ℝ) : Model.roundAt fmt ((if b then -1 else 1
 
 /-- **The word of `|x|`**: for a finite `x` whose exponent field lies in `[1, 2046]`, the word
 `w mod 2^63` is finite and has the value `|x|`. -/
-theorem abs_word_val {x : Binary64} (hx : Fin64 x)
+private theorem abs_word_val {x : Binary64} (hx : Fin64 x)
     (hE0 : ExecFloat.Binary.toNatBits x / 2 ^ 52 % 2048 ≠ 0)
     (hE1 : ExecFloat.Binary.toNatBits x / 2 ^ 52 % 2048 ≤ 2046) :
     Fin64 (ExecFloat.Binary.ofNatBits (ExecFloat.Binary.toNatBits x % 2 ^ 63) : Binary64) ∧

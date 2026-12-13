@@ -27,36 +27,36 @@ set_option maxRecDepth 100000
 
 /-! ## The ends against `log 2` -/
 
-theorem wordAbs_loIn : wordAbs 0x40874385446d71c3 = 6548164122079683 / 2 ^ 43 := by
+private theorem wordAbs_loIn : wordAbs 0x40874385446d71c3 = 6548164122079683 / 2 ^ 43 := by
   unfold wordAbs; norm_num
-theorem wordAbs_loIn' : wordAbs 0x40874385446d71c4 = 6548164122079684 / 2 ^ 43 := by
+private theorem wordAbs_loIn' : wordAbs 0x40874385446d71c4 = 6548164122079684 / 2 ^ 43 := by
   unfold wordAbs; norm_num
-theorem wordAbs_subIn : wordAbs 0x40861da04cbafe43 = 6225023806930499 / 2 ^ 43 := by
+private theorem wordAbs_subIn : wordAbs 0x40861da04cbafe43 = 6225023806930499 / 2 ^ 43 := by
   unfold wordAbs; norm_num
-theorem wordAbs_subIn' : wordAbs 0x40861da04cbafe44 = 6225023806930500 / 2 ^ 43 := by
+private theorem wordAbs_subIn' : wordAbs 0x40861da04cbafe44 = 6225023806930500 / 2 ^ 43 := by
   unfold wordAbs; norm_num
-theorem wordAbs_t38 : wordAbs 0x3d90000000000000 = 1 / 2 ^ 38 := by unfold wordAbs; norm_num
+private theorem wordAbs_t38 : wordAbs 0x3d90000000000000 = 1 / 2 ^ 38 := by unfold wordAbs; norm_num
 
-theorem loIn_le : (6548164122079683 : ℝ) / 2 ^ 43 ≤ 1074 * Real.log 2 := by
+private theorem loIn_le : (6548164122079683 : ℝ) / 2 ^ 43 ≤ 1074 * Real.log 2 := by
   have h : (6548164122079683 / 2 ^ 43 : ℚ) ≤ 1074 * Mathri.Real.ln2Lo := by
     unfold Mathri.Real.ln2Lo; norm_num
   have := (Rat.cast_le (K := ℝ)).2 h; push_cast at this; linarith only [this, ln2_lo_le]
-theorem loIn_gt : 1074 * Real.log 2 < (6548164122079684 : ℝ) / 2 ^ 43 := by
+private theorem loIn_gt : 1074 * Real.log 2 < (6548164122079684 : ℝ) / 2 ^ 43 := by
   have h : (1074 * Mathri.Real.ln2Hi : ℚ) < 6548164122079684 / 2 ^ 43 := by
     unfold Mathri.Real.ln2Hi; norm_num
   have := (Rat.cast_lt (K := ℝ)).2 h; push_cast at this; linarith only [this, ln2_hi_ge]
-theorem subIn_le : (6225023806930499 : ℝ) / 2 ^ 43 ≤ 1021 * Real.log 2 := by
+private theorem subIn_le : (6225023806930499 : ℝ) / 2 ^ 43 ≤ 1021 * Real.log 2 := by
   have h : (6225023806930499 / 2 ^ 43 : ℚ) ≤ 1021 * Mathri.Real.ln2Lo := by
     unfold Mathri.Real.ln2Lo; norm_num
   have := (Rat.cast_le (K := ℝ)).2 h; push_cast at this; linarith only [this, ln2_lo_le]
-theorem subIn_gt : 1021 * Real.log 2 < (6225023806930500 : ℝ) / 2 ^ 43 := by
+private theorem subIn_gt : 1021 * Real.log 2 < (6225023806930500 : ℝ) / 2 ^ 43 := by
   have h : (1021 * Mathri.Real.ln2Hi : ℚ) < 6225023806930500 / 2 ^ 43 := by
     unfold Mathri.Real.ln2Hi; norm_num
   have := (Rat.cast_lt (K := ℝ)).2 h; push_cast at this; linarith only [this, ln2_hi_ge]
 
-theorem c_loInE : wLoInE.toNat = 2 ^ 63 + 0x40874385446d71c3 + 1 := rfl
-theorem c_subInE : wSubInE.toNat = 2 ^ 63 + 0x40861da04cbafe43 + 1 := rfl
-theorem c_t38 : wT38.toNat = 0x3d90000000000000 := rfl
+private theorem c_loInE : wLoInE.toNat = 2 ^ 63 + 0x40874385446d71c3 + 1 := rfl
+private theorem c_subInE : wSubInE.toNat = 2 ^ 63 + 0x40861da04cbafe43 + 1 := rfl
+private theorem c_t38 : wT38.toNat = 0x3d90000000000000 := rfl
 
 /-! ## The accurate path -/
 
@@ -117,7 +117,7 @@ theorem ae64AccIn_spec {D : A64Data} (hD : A64DataOK D = true) {I : ℕ} (hI : A
 /-- **The shell of `_in` on finite inputs**, in terms of the word `ux` of `x`: `[+0, 2^-1074]` for
 a negative `x` from `lo` up, `[MAX, +∞]` for a nonnegative one from `hi` up, `endsF(1, ux)` for
 `|x| < 2^-56`, and the main path's ends between. -/
-theorem e64InShellG_fin (hi lo : BitVec 64) (main : Binary64 → Binary64 × BitVec 64) {x : Binary64}
+private theorem e64InShellG_fin (hi lo : BitVec 64) (main : Binary64 → Binary64 × BitVec 64) {x : Binary64}
     (hx : Fin64 x) (hhi : 967 * 2 ^ 52 ≤ hi.toNat) (hhi' : hi.toNat ≤ 2 ^ 63)
     (hlo : 2 ^ 63 + hi.toNat ≤ lo.toNat) :
     (2 ^ 63 ≤ ExecFloat.Binary.toNatBits x ∧ lo.toNat ≤ ExecFloat.Binary.toNatBits x ∧
@@ -158,7 +158,7 @@ theorem e64InShellG_fin (hi lo : BitVec 64) (main : Binary64 → Binary64 × Bit
           exact ⟨by omega, by omega, by simp only [h1, h2, h3, ite_false]⟩
 
 /-- **The shell of `_in` on the non-finite inputs**, for any thresholds and main path. -/
-theorem e64InShellG_special (hi lo : BitVec 64) (main : Binary64 → Binary64 × BitVec 64) :
+private theorem e64InShellG_special (hi lo : BitVec 64) (main : Binary64 → Binary64 × BitVec 64) :
     (∀ x : Binary64, ExecFloat.Binary.isNaN x = true →
       ExecFloat.Binary.isNaN (e64InShellG hi lo main x).1 = true ∧
         ExecFloat.Binary.isNaN (e64InShellG hi lo main x).2 = true) ∧
@@ -186,11 +186,11 @@ theorem e64InShellG_special (hi lo : BitVec 64) (main : Binary64 → Binary64 ×
   · unfold e64InShellG inf64; simp +decide only [ite_true, ite_false]
   · unfold e64InShellG ninf64 zero64; simp +decide only [ite_true, ite_false]
 
-theorem hiInE_ok : 967 * 2 ^ 52 ≤ wHiE64.toNat ∧ wHiE64.toNat ≤ 2 ^ 63 := hiE_ok
-theorem loInE_ok : 2 ^ 63 + wHiE64.toNat ≤ wLoInE.toNat := by rw [c_loInE, c_hiE]; omega
+private theorem hiInE_ok : 967 * 2 ^ 52 ≤ wHiE64.toNat ∧ wHiE64.toNat ≤ 2 ^ 63 := hiE_ok
+private theorem loInE_ok : 2 ^ 63 + wHiE64.toNat ≤ wLoInE.toNat := by rw [c_loInE, c_hiE]; omega
 
 /-- **The shell of `exp_in` on finite inputs.** -/
-theorem expInShell_fin (main : Binary64 → Binary64 × BitVec 64) {x : Binary64} (hx : Fin64 x) :
+private theorem expInShell_fin (main : Binary64 → Binary64 × BitVec 64) {x : Binary64} (hx : Fin64 x) :
     (1024 * Real.log 2 ≤ val x ∧ e64InShellG wHiE64 wLoInE main x =
         (ExecFloat.Binary.ofNatBits wMax64.toNat, ExecFloat.Binary.ofNatBits (0x7ff0000000000000#64).toNat)) ∨
       (val x < -1074 * Real.log 2 ∧ e64InShellG wHiE64 wLoInE main x = (d64 0, d64 1)) ∨
@@ -239,7 +239,7 @@ theorem expInShell_fin (main : Binary64 → Binary64 × BitVec 64) {x : Binary64
 /-! ## The ends of the shell -/
 
 /-- `endsF(1, x)` encloses `e^x` for `|x| < 2^-56`. -/
-theorem encl_tinyE {x : Binary64} (hx : Fin64 x) (ht : |val x| < 1 / 2 ^ 56) :
+private theorem encl_tinyE {x : Binary64} (hx : Fin64 x) (ht : |val x| < 1 / 2 ^ 56) :
     Encl (endsF (d64 wOne64) (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x))).1
       (endsF (d64 wOne64) (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x))).2 (Real.exp (val x)) := by
   obtain ⟨f1, v1⟩ := wOne64_spec
@@ -250,21 +250,21 @@ theorem encl_tinyE {x : Binary64} (hx : Fin64 x) (ht : |val x| < 1 / 2 ^ 56) :
   · have := Real.exp_lt_exp.2 hn; rw [Real.exp_zero] at this; linarith only [this]
 
 /-- `[MAX, +∞]` encloses `e^x` from `1024·log 2` up. -/
-theorem encl_maxE {x : ℝ} (h : 1024 * Real.log 2 ≤ x) :
+private theorem encl_maxE {x : ℝ} (h : 1024 * Real.log 2 ≤ x) :
     Encl (ExecFloat.Binary.ofNatBits wMax64.toNat) (ExecFloat.Binary.ofNatBits (0x7ff0000000000000#64).toNat)
       (Real.exp x) := by
   rw [Mathri.Real.exp_eq_two_rpow]
   exact encl_max64 (by rw [le_div_iff₀ Mathri.Real.log2_pos]; exact h)
 
 /-- `[+0, 2^-1074]` encloses `e^x` below `-1074·log 2`. -/
-theorem encl_minE {x : ℝ} (h : x < -1074 * Real.log 2) : Encl (d64 0) (d64 1) (Real.exp x) := by
+private theorem encl_minE {x : ℝ} (h : x < -1074 * Real.log 2) : Encl (d64 0) (d64 1) (Real.exp x) := by
   rw [Mathri.Real.exp_eq_two_rpow]
   exact encl_min (by rw [div_lt_iff₀ Mathri.Real.log2_pos]; exact h)
 
 /-! ## The main path -/
 
 /-- The test `ux < wSubInE` is `x/log 2 ≥ -1021`. -/
-theorem wordE_subIn_iff {x : Binary64} (hx : Fin64 x) (htiny : 1 / 2 ^ 56 ≤ |val x|) :
+private theorem wordE_subIn_iff {x : Binary64} (hx : Fin64 x) (htiny : 1 / 2 ^ 56 ≤ |val x|) :
     ExecFloat.Binary.toNatBits x < wSubInE.toNat ↔ -1021 ≤ val x / Real.log 2 := by
   have hL := Mathri.Real.log2_pos
   rw [le_div_iff₀ hL, c_subInE]
@@ -285,7 +285,7 @@ theorem wordE_subIn_iff {x : Binary64} (hx : Fin64 x) (htiny : 1 / 2 ^ 56 ≤ |v
 
 /-- Every binary64 lies farther than `2^-161` from `e^x`, for `2^-56 ≤ |x| < 2^-38`: by the axiom
 from `2^-53` up, by `tiny_far` below. -/
-theorem tiny_hV (htmd : Mathri.TMD.ExpInTMD) {x : Binary64} (hx : Fin64 x)
+private theorem tiny_hV (htmd : Mathri.TMD.ExpInTMD) {x : Binary64} (hx : Fin64 x)
     (h1 : 1 / 2 ^ 56 ≤ |val x|) (h2 : |val x| < 1 / 2 ^ 38) :
     ∀ z : Binary64, Fin64 z → 1 / 2 ^ 161 < |val z - Real.exp (val x)| := by
   intro z hz
@@ -301,7 +301,7 @@ theorem tiny_hV (htmd : Mathri.TMD.ExpInTMD) {x : Binary64} (hx : Fin64 x)
     linarith only [this, he]
 
 /-- **The main path of `exp_in` encloses `e^x`**, from `2^-56` up. -/
-theorem expInMain_spec (nf : Bool) {ker : Ker64} {acc : BitVec 64 → Binary64} (hK : EfKerGood ker)
+private theorem expInMain_spec (nf : Bool) {ker : Ker64} {acc : BitVec 64 → Binary64} (hK : EfKerGood ker)
     (hA : ExpInAccSpec acc) (htmd : Mathri.TMD.ExpInTMD) {x : Binary64} (hx : Fin64 x)
     (hl : -1074 * Real.log 2 ≤ val x) (hX : val x ≤ (1024 - 1 / 2 ^ 45) * Real.log 2)
     (ht : 1 / 2 ^ 56 ≤ |val x|) :
@@ -324,7 +324,7 @@ theorem expInMain_spec (nf : Bool) {ker : Ker64} {acc : BitVec 64 → Binary64} 
 
 /-- **`exp_in` encloses**, around any kernel that meets `EfKerGood` and an accurate path that meets
 `ExpInAccSpec`, under the strict axiom. -/
-theorem expInFG_spec (nf : Bool) {ker : Ker64} {acc : BitVec 64 → Binary64} (hK : EfKerGood ker)
+private theorem expInFG_spec (nf : Bool) {ker : Ker64} {acc : BitVec 64 → Binary64} (hK : EfKerGood ker)
     (hA : ExpInAccSpec acc) (htmd : Mathri.TMD.ExpInTMD) : ExpSpec64In (expInF nf ker acc) := by
   obtain ⟨hn, hi, hni⟩ := e64InShellG_special wHiE64 wLoInE (expInMain nf ker acc)
   refine ⟨fun x hx => ?_, hn, hi, hni⟩

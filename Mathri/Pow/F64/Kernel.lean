@@ -32,7 +32,7 @@ def pdFl (nf : Bool) (W : E64Words) (th tl : Binary64) : Binary64 :=
 
 set_option maxRecDepth 10000 in
 /-- `C1` is within `7·2^-58` of `log 2`. -/
-theorem e64_c1 {W : E64Words} {c1 c2 c3 c4 : ℚ} (hI : E64Inst W c1 c2 c3 c4) :
+private theorem e64_c1 {W : E64Words} {c1 c2 c3 c4 : ℚ} (hI : E64Inst W c1 c2 c3 c4) :
     Fin64 (d64 W.wC1) ∧ val (d64 W.wC1) = c1 ∧ |(c1 : ℝ) - Real.log 2| ≤ 7 / 2 ^ 58 := by
   have hdec := hI.dec
   simp only [Bool.and_eq_true] at hdec
@@ -53,7 +53,7 @@ theorem e64_c1 {W : E64Words} {c1 c2 c3 c4 : ℚ} (hI : E64Inst W c1 c2 c3 c4) :
   simp only [pow_one, Nat.cast_one, div_one] at hs
   exact hs.trans hDr
 
-theorem pd_abs_add {x a X A : ℝ} (hx : |x| ≤ X) (ha : |a| ≤ A) : |x + a| ≤ X + A :=
+private theorem pd_abs_add {x a X A : ℝ} (hx : |x| ≤ X) (ha : |a| ≤ A) : |x + a| ≤ X + A :=
   (abs_add_le x a).trans (add_le_add hx ha)
 
 /-- `2^a` to first order, for small `a`. -/
@@ -72,7 +72,7 @@ theorem two_rpow_small {a : ℝ} (ha : |a| ≤ 1 / 2 ^ 40) :
 
 /-- **The correction, on real numbers**: `T0` the target of the kernel, `E = 2^tl·T0`, and one
 hypothesis per rounded operation. -/
-theorem pd_real {Th fl k c f tl C1 T0 E L : ℝ} (hT1 : 1 / 2 ≤ T0) (hT2 : T0 ≤ 2)
+private theorem pd_real {Th fl k c f tl C1 T0 E L : ℝ} (hT1 : 1 / 2 ≤ T0) (hT2 : T0 ≤ 2)
     (hK : |Th + fl - T0| ≤ 37 / 2 ^ 69 * T0) (hfl : |fl| ≤ T0 / 2 ^ 12)
     (htl : |tl| ≤ 1 / 2 ^ 40) (hC1 : |C1 - L| ≤ 7 / 2 ^ 58) (hL1 : 69 / 100 ≤ L) (hL2 : L ≤ 7 / 10)
     (ec : |c - tl * C1| ≤ 1 / 9007199254740992 * |tl * C1| + 1 / 2 ^ 200)
@@ -134,7 +134,7 @@ theorem pd_real {Th fl k c f tl C1 T0 E L : ℝ} (hT1 : 1 / 2 ≤ T0) (hT2 : T0 
   linarith only [s1, s2, e1, e2, e3, e4, e5, hE, hT1]
 
 /-- **The correction, on words**: `a + b` within `37·2^-69` of `T0`, `C` near `log 2`. -/
-theorem pd_words {a b tl C : Binary64} {c1 : ℚ} {T0 : ℝ} (fth : Fin64 a) (ffl : Fin64 b)
+private theorem pd_words {a b tl C : Binary64} {c1 : ℚ} {T0 : ℝ} (fth : Fin64 a) (ffl : Fin64 b)
     (htf : Fin64 tl) (fC : Fin64 C) (vC : val C = c1) (hC : |(c1 : ℝ) - Real.log 2| ≤ 7 / 2 ^ 58)
     (hT1 : 1 / 2 ≤ T0) (hT2 : T0 ≤ 2) (hK : |val a + val b - T0| ≤ 37 / 2 ^ 69 * T0)
     (hfl : |val b| ≤ T0 / 2 ^ 12) (htl : |val tl| ≤ 1 / 2 ^ 40) :

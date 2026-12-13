@@ -289,7 +289,7 @@ theorem abs_val_lt (x : Binary32) (hfin : ExecFloat.Binary.isFinite x = true) :
     _ = 2 ^ (128 : ℤ) := by norm_num
 
 /-- Clearing bit 31 by `xor` with itself. -/
-theorem xor_sign_shift (a : ℕ) : a ^^^ ((a >>> 31) <<< 31) = a % 2 ^ 31 := by
+private theorem xor_sign_shift (a : ℕ) : a ^^^ ((a >>> 31) <<< 31) = a % 2 ^ 31 := by
   apply Nat.eq_of_testBit_eq
   intro i
   simp only [Nat.testBit_xor, Nat.testBit_shiftLeft, Nat.testBit_shiftRight, Nat.testBit_mod_two_pow]
@@ -360,11 +360,11 @@ theorem val_ne_zero_of_word {x : Binary32} (hfin : ExecFloat.Binary.isFinite x =
 
 Proved bit by bit, so that no proof rests on `bv_decide`'s native evaluation. -/
 
-theorem getElem_sign32 (i : Nat) (hi : i < 32) : (0x80000000#32)[i] = decide (i = 31) := by
+private theorem getElem_sign32 (i : Nat) (hi : i < 32) : (0x80000000#32)[i] = decide (i = 31) := by
   rw [BitVec.getElem_eq_testBit_toNat]; show Nat.testBit (2 ^ 31) i = _
   rw [Nat.testBit_two_pow]; exact decide_eq_decide.mpr eq_comm
 
-theorem getElem_mag32 (i : Nat) (hi : i < 32) : (0x7fffffff#32)[i] = decide (i < 31) := by
+private theorem getElem_mag32 (i : Nat) (hi : i < 32) : (0x7fffffff#32)[i] = decide (i < 31) := by
   rw [BitVec.getElem_eq_testBit_toNat]; show Nat.testBit (2 ^ 31 - 1) i = _
   rw [Nat.testBit_two_pow_sub_one]
 

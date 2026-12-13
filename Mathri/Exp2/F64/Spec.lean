@@ -90,14 +90,14 @@ theorem two_rpow_neg_le (k : ℕ) : (2 : ℝ) ^ (-(1 / 2 ^ k : ℝ)) ≤ 1 - 1 /
   linarith
 
 /-- A finite binary64 at least `2^9` in magnitude is a multiple of `2^-43`. -/
-theorem f64_int43 {x : Binary64} (hx : Fin64 x) (h : (2 : ℝ) ^ (9 : ℤ) ≤ |val x|) :
+private theorem f64_int43 {x : Binary64} (hx : Fin64 x) (h : (2 : ℝ) ^ (9 : ℤ) ≤ |val x|) :
     ∃ n : ℤ, val x = n / 2 ^ 43 := by
   obtain ⟨n, hn⟩ := exists_int_of_le (onGrid_val hx) 9 h
   refine ⟨n, ?_⟩
   rw [hn]; norm_num; ring
 
 /-- A finite binary64 below `1024` is at most `1024 - 2^-43`. -/
-theorem f64_lt_1024' {x : Binary64} (hx : Fin64 x) (h : val x < 1024) :
+private theorem f64_lt_1024' {x : Binary64} (hx : Fin64 x) (h : val x < 1024) :
     val x ≤ 1024 - 1 / 2 ^ 43 := by
   by_cases h9 : (2 : ℝ) ^ (9 : ℤ) ≤ |val x|
   · obtain ⟨n, hn⟩ := f64_int43 hx h9
@@ -157,7 +157,7 @@ theorem e64T {X : ℝ} {ie : ℤ} (h1 : X - 1 + 1 / 16384 ≤ ie) (h2 : ie ≤ X
   · rw [← Mathri.Real.two_rpow_int, ← Mathri.Real.two_rpow_add]; congr 1; ring
 
 /-- Rounding in `[1/4, 2)`: within `2^-53`, and within `2^-54` up to `1 + 2^-54`. -/
-theorem rn_err_small {v : ℝ} (h1 : 1 / 4 ≤ v) (h2 : v < 2) :
+private theorem rn_err_small {v : ℝ} (h1 : 1 / 4 ≤ v) (h2 : v < 2) :
     |Model.roundAt fmt v - v| ≤ 1 / 2 ^ 53 ∧
       (v ≤ 1 + 1 / 2 ^ 54 → |Model.roundAt fmt v - v| ≤ 1 / 2 ^ 54) := by
   rcases lt_or_ge v (1 / 2) with hv | hv
@@ -193,14 +193,14 @@ theorem zpow_two_rpow {X : ℝ} {k : ℤ} (h : (k : ℝ) ≤ X) : (2 : ℝ) ^ k 
 /-! ## The shell -/
 
 theorem wordAbs_hi : wordAbs (1033 * 2 ^ 52) = 1024 := by unfold wordAbs; norm_num
-theorem wordAbs_lo : wordAbs 0x4090cc0000000000 = 1075 := by unfold wordAbs; norm_num
-theorem wordAbs_sub : wordAbs 0x408ff00000000000 = 1022 := by unfold wordAbs; norm_num
+private theorem wordAbs_lo : wordAbs 0x4090cc0000000000 = 1075 := by unfold wordAbs; norm_num
+private theorem wordAbs_sub : wordAbs 0x408ff00000000000 = 1022 := by unfold wordAbs; norm_num
 theorem wordAbs_tiny : wordAbs (967 * 2 ^ 52) = 1 / 2 ^ 56 := by unfold wordAbs; norm_num
 
 theorem c_inf : (0x7ff0000000000000#64).toNat = 2047 * 2 ^ 52 := rfl
 theorem c_sign : (0x8000000000000000#64).toNat = 2 ^ 63 := rfl
 theorem c_hi : wHi64.toNat = 1033 * 2 ^ 52 := rfl
-theorem c_lo : wLo64.toNat = 2 ^ 63 + 0x4090cc0000000000 := rfl
+private theorem c_lo : wLo64.toNat = 2 ^ 63 + 0x4090cc0000000000 := rfl
 theorem c_tiny : wTiny64.toNat = 967 * 2 ^ 52 := rfl
 theorem c_sub : wSub64.toNat = 2 ^ 63 + 0x408ff00000000000 + 1 := rfl
 
@@ -273,8 +273,8 @@ theorem e64ShellG_special (hi lo : BitVec 64) (main : Binary64 → Binary64) :
   · unfold e64ShellG inf64; simp +decide only [ite_true, ite_false]
   · unfold e64ShellG ninf64 zero64; simp +decide only [ite_true, ite_false]
 
-theorem hi64_ok : 967 * 2 ^ 52 ≤ wHi64.toNat ∧ wHi64.toNat ≤ 2 ^ 63 := by rw [c_hi]; omega
-theorem lo64_ok : 2 ^ 63 + wHi64.toNat ≤ wLo64.toNat := by rw [c_lo, c_hi]; omega
+private theorem hi64_ok : 967 * 2 ^ 52 ≤ wHi64.toNat ∧ wHi64.toNat ≤ 2 ^ 63 := by rw [c_hi]; omega
+private theorem lo64_ok : 2 ^ 63 + wHi64.toNat ≤ wLo64.toNat := by rw [c_lo, c_hi]; omega
 
 set_option maxRecDepth 100000 in
 /-- **The shell on finite inputs below `1024`.** -/
@@ -385,7 +385,7 @@ theorem e64Y {th fl : Binary64} {T ε : ℝ} (hT1 : 1 / 2 ≤ T) (hT2 : T ≤ 2 
 
 set_option maxRecDepth 100000 in
 /-- `RN(v)·2^ie` is normal and finite when `x ≥ -1022`. -/
-theorem p0_range {X v T ε : ℝ} {ie : ℤ} (hX : (2 : ℝ) ^ X = T * 2 ^ ie) (hhi : X ≤ 1024 - 1 / 2 ^ 45)
+private theorem p0_range {X v T ε : ℝ} {ie : ℤ} (hX : (2 : ℝ) ^ X = T * 2 ^ ie) (hhi : X ≤ 1024 - 1 / 2 ^ 45)
     (hlo : -1022 ≤ X) (h1 : X - 1 + 1 / 16384 ≤ ie) (hT1 : 1 / 2 ≤ T) (hε : ε ≤ 7 / 2 ^ 57)
     (hv1 : T * (1 - ε) ≤ v) (hv2 : v ≤ T * (1 + ε))
     (hy1 : 1 / 4 ≤ Model.roundAt fmt v) (hy2 : Model.roundAt fmt v ≤ 3) :
@@ -461,7 +461,7 @@ theorem p0_range {X v T ε : ℝ} {ie : ℤ} (hX : (2 : ℝ) ^ X = T * 2 ^ ie) (
 
 set_option maxRecDepth 100000 in
 /-- **`p0` from `-1022` up**: `RN(th + fl)` scaled by the word. -/
-theorem p0_normal {X ε : ℝ} {th fl : Binary64} {ie : ℤ} (hhi : X ≤ 1024 - 1 / 2 ^ 45)
+private theorem p0_normal {X ε : ℝ} {th fl : Binary64} {ie : ℤ} (hhi : X ≤ 1024 - 1 / 2 ^ 45)
     (hlo : -1022 ≤ X) (h1 : X - 1 + 1 / 16384 ≤ ie) (h2 : ie ≤ X + 1 / 4096)
     (hε0 : 0 ≤ ε) (hε : ε ≤ 7 / 2 ^ 57) (fth : Fin64 th) (ffl : Fin64 fl)
     (herr : |val th + val fl - (2 : ℝ) ^ (X - ie)| ≤ ε * (2 : ℝ) ^ (X - ie)) :
@@ -494,7 +494,7 @@ theorem wM64_spec : Fin64 (d64 wM64) ∧ val (d64 wM64) = 1 / 2 ^ 64 := by
 
 set_option maxRecDepth 100000 in
 /-- **`p0` below `-1022`**: `RN(th + fl)·2^(ie+64)` by the word, then rounded once by `·2^-64`. -/
-theorem p0_sub {X ε : ℝ} {th fl : Binary64} {ie : ℤ} (hlo : -1075 < X) (hhi : X < -1022)
+private theorem p0_sub {X ε : ℝ} {th fl : Binary64} {ie : ℤ} (hlo : -1075 < X) (hhi : X < -1022)
     (h1 : X - 1 + 1 / 16384 ≤ ie) (h2 : ie ≤ X + 1 / 4096)
     (hε0 : 0 ≤ ε) (hε : ε ≤ 7 / 2 ^ 57) (fth : Fin64 th) (ffl : Fin64 fl)
     (herr : |val th + val fl - (2 : ℝ) ^ (X - ie)| ≤ ε * (2 : ℝ) ^ (X - ie)) :
@@ -641,7 +641,7 @@ theorem e64MainG_spec {sub : BitVec 64} {ker : Ker64} {x : Binary64} {X : ℝ}
     exact p0_sub hlo (lt_of_not_ge (mt hsub.2 hs)) h1 h2 (by norm_num) (by norm_num) fth ffl herr
 
 /-- **`p0`'s main path is faithful.** -/
-theorem e64MainF_spec {ker : Ker64} (hK : E64KerGood ker) {x : Binary64} (hx : Fin64 x)
+private theorem e64MainF_spec {ker : Ker64} (hK : E64KerGood ker) {x : Binary64} (hx : Fin64 x)
     (hlo : -1075 < val x) (hhi : val x < 1024) (htiny : 1 / 2 ^ 56 ≤ |val x|) :
     Fin64 (e64MainG wSub64 ker x) ∧
       |val (e64MainG wSub64 ker x) - (2 : ℝ) ^ val x| ≤ ulp ((2 : ℝ) ^ val x) :=

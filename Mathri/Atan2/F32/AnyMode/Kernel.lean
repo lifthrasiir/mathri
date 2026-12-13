@@ -36,14 +36,14 @@ open Mathri.Atan (AtWords AtInst atKM atKM_zero outKM outM_sub outM_add ofWM ofW
 
 set_option maxRecDepth 20000
 
-theorem w2m12_spec : Fin64 (f64w w2m12) ∧ val (f64w w2m12) = 1 / 2 ^ 12 := by
+private theorem w2m12_spec : Fin64 (f64w w2m12) ∧ val (f64w w2m12) = 1 / 2 ^ 12 := by
   obtain ⟨f, v⟩ := of_decodes (w := w2m12) (q := 1 / 4096) (by decide +kernel)
   exact ⟨f, by rw [v]; norm_num⟩
 
 /-! ## Real bounds -/
 
 /-- On `[0, 2^-12]`, `atan a ≤ a ≤ atan a + 0.7·2^-25·a`. -/
-theorem tiny_atan_le {a : ℝ} (h0 : 0 ≤ a) (h : a ≤ 1 / 2 ^ 12) :
+private theorem tiny_atan_le {a : ℝ} (h0 : 0 ≤ a) (h : a ≤ 1 / 2 ^ 12) :
     Real.arctan a ≤ a ∧ a - Real.arctan a ≤ 7 / 10 / 2 ^ 25 * a := by
   refine ⟨Real.arctan_le_self h0, ?_⟩
   have ha1 : |a| < 1 := by rw [abs_of_nonneg h0]; linarith only [h]
@@ -69,7 +69,7 @@ theorem tiny_atan_le {a : ℝ} (h0 : 0 ≤ a) (h : a ≤ 1 / 2 ^ 12) :
   linarith only [hb, h3, h5, h0]
 
 /-- `Q/2 ≤ atan Q ≤ π/4` on `[0, 1]`. -/
-theorem atan_bnds {Q : ℝ} (h0 : 0 ≤ Q) (h1 : Q ≤ 1) :
+private theorem atan_bnds {Q : ℝ} (h0 : 0 ≤ Q) (h1 : Q ≤ 1) :
     Q / 2 ≤ Real.arctan Q ∧ Real.arctan Q ≤ Real.pi / 4 := by
   constructor
   · refine le_trans ?_ (Mathri.Real.div_one_add_sq_le_arctan h0)
@@ -78,7 +78,7 @@ theorem atan_bnds {Q : ℝ} (h0 : 0 ≤ Q) (h1 : Q ≤ 1) :
   · rw [← Real.arctan_one]; exact Real.arctan_strictMono.monotone h1
 
 /-- The tiny branch on real numbers: `p` the binary64 below `q`, `q` within `2^-52` of `Q`. -/
-theorem tiny_real {Q q p : ℝ} (hQ0 : 0 < Q) (hQ : Q < 1 / 2 ^ 12)
+private theorem tiny_real {Q q p : ℝ} (hQ0 : 0 < Q) (hQ : Q < 1 / 2 ^ 12)
     (hq : |q - Q| ≤ Q / 2 ^ 52) (hp1 : q * (1 - 1 / 2 ^ 52) ≤ p) (hp2 : p ≤ q * (1 - 1 / 2 ^ 53)) :
     |p - Real.arctan Q| ≤ 2 ^ (-25 : ℤ) * |Real.arctan Q| := by
   obtain ⟨hA1, hA2⟩ := tiny_atan_le hQ0.le hQ.le
@@ -88,14 +88,14 @@ theorem tiny_real {Q q p : ℝ} (hQ0 : 0 < Q) (hQ : Q < 1 / 2 ^ 12)
   rw [abs_le]; constructor <;> nlinarith only [hqa.1, hqa.2, hp1, hp2, hA1, hA2, hQ0]
 
 /-- The core alone for `Q ≥ 2^-13`: within `2^-30` of `atan Q`. -/
-theorem core_rel {K Q : ℝ} (hQ : 1 / 2 ^ 13 ≤ Q) (hQ1 : Q ≤ 1)
+private theorem core_rel {K Q : ℝ} (hQ : 1 / 2 ^ 13 ≤ Q) (hQ1 : Q ≤ 1)
     (hK : |K - Real.arctan Q| ≤ Q / 2 ^ 45 + 1 / 2 ^ 47) :
     |K - Real.arctan Q| ≤ Real.arctan Q / 2 ^ 30 := by
   obtain ⟨hA, -⟩ := atan_bnds (le_trans (by norm_num) hQ) hQ1
   linarith only [hK, hA, hQ]
 
 /-- A binary64 within `2^-30·F` of `F ∈ [0, 4]`, rounded on the words: within an ulp of `F`. -/
-theorem rndW_close {r : Binary64} {F : ℝ} (hr : Fin64 r) (hF0 : 0 ≤ F) (hF4 : F ≤ 4)
+private theorem rndW_close {r : Binary64} {F : ℝ} (hr : Fin64 r) (hF0 : 0 ≤ F) (hF4 : F ≤ 4)
     (hb : |val r - F| ≤ F / 2 ^ 30) :
     F32.Fin32 (F32.rndWF r) ∧ |F32.val (F32.rndWF r) - F| ≤ F32.ulp F := by
   have hra := abs_le_of_sub hb
@@ -107,10 +107,10 @@ theorem rndW_close {r : Binary64} {F : ℝ} (hr : Fin64 r) (hF0 : 0 ≤ F) (hF4 
 
 /-! ## Rounding in a mode against powers of two -/
 
-theorem onGrid_pow (k : ℕ) (hk : k ≤ 1000) : OnGrid (1 / (2 : ℝ) ^ k) :=
+private theorem onGrid_pow (k : ℕ) (hk : k ≤ 1000) : OnGrid (1 / (2 : ℝ) ^ k) :=
   ⟨1, -(k : ℤ), by rw [zpow_neg, zpow_natCast]; ring, by norm_num, by omega⟩
 
-theorem rm_ge_pow (m : Mode) {Q : ℝ} (k : ℕ) (hk : k ≤ 1000) (h : 1 / 2 ^ k ≤ Q) :
+private theorem rm_ge_pow (m : Mode) {Q : ℝ} (k : ℕ) (hk : k ≤ 1000) (h : 1 / 2 ^ k ≤ Q) :
     1 / (2 : ℝ) ^ k ≤ Model.roundAt fmt Q m :=
   calc 1 / (2 : ℝ) ^ k = Model.roundAt fmt (1 / 2 ^ k) m :=
         (roundAtM_of_onGrid m (onGrid_pow k hk)).symm
@@ -120,7 +120,7 @@ theorem rm_ge_pow (m : Mode) {Q : ℝ} (k : ℕ) (hk : k ≤ 1000) (h : 1 / 2 ^ 
 
 /-- The quotient of positive binary32 values `a ≤ b` in the mode `m`: finite, the rounding of
 `Q = a/b`, within `2^-52·Q` of it, in `[0, 1]`, and `Q ∈ [2^-277, 1]`. -/
-theorem quotM_spec (m : Mode) {a b : Binary64} (haf : Fin64 a) (hbf : Fin64 b)
+private theorem quotM_spec (m : Mode) {a b : Binary64} (haf : Fin64 a) (hbf : Fin64 b)
     (hag : F32.OnGrid (val a)) (ha0 : 0 < val a) (hb1 : val b < 2 ^ (128 : ℤ))
     (hab : val a ≤ val b) :
     Fin64 (div64M m a b) ∧ val (div64M m a b) = Model.roundAt fmt (val a / val b) m ∧
@@ -145,7 +145,7 @@ theorem quotM_spec (m : Mode) {a b : Binary64} (haf : Fin64 a) (hbf : Fin64 b)
 /-! ## The clamp -/
 
 /-- `C ∓ K` with `K = 0` and `Q < 2^-60`, in the mode `m`, against `c₀ ∓ atan Q`. -/
-theorem clampM (m : Mode) {C k : Binary64} {c0 Q : ℝ} (hCf : Fin64 C)
+private theorem clampM (m : Mode) {C k : Binary64} {c0 Q : ℝ} (hCf : Fin64 C)
     (hC : |val C - c0| ≤ c0 / 2 ^ 54) (hc0 : Real.pi / 2 ≤ c0) (hc1 : c0 ≤ Real.pi)
     (hkf : Fin64 k) (hk : val k = 0) (hQ0 : 0 ≤ Q) (hQ : Q < 1 / 2 ^ 60) :
     (Fin64 (sub64M m C k) ∧
@@ -172,7 +172,7 @@ theorem clampM (m : Mode) {C k : Binary64} {c0 Q : ℝ} (hCf : Fin64 C)
 
 /-- **The general case in the mode `m`, on `0 < a ≤ b`**: the word of a binary32 within an ulp of
 `G = a2fG xpos inv (a/b)`. -/
-theorem a2fBodyM_cases (m : Mode) {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ}
+private theorem a2fBodyM_cases (m : Mode) {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ}
     (hI : AtInst W c1 c2 c3 d) {a b : Binary64} (haf : Fin64 a) (hbf : Fin64 b)
     (hag : F32.OnGrid (val a)) (ha0 : 0 < val a) (hb1 : val b < 2 ^ (128 : ℤ))
     (hab : val a ≤ val b) (xpos inv : Bool) :

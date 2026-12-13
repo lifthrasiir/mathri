@@ -35,7 +35,7 @@ structure Ef64P1Inst (V : Ef64P1Words) (inv : ℚ) (M : ℕ) (l2l c3 c4 : ℚ) :
 
 /-- The rounding error of `p = z·q`, `q = fma(z, fma(z, fma(z, C4, C3), 1/2), 1)`, on real
 numbers: each hypothesis is one operation. -/
-theorem efP1Q_real {z c3 c4 a b q p : ℝ} (hz : |z| ≤ 13541 / 10 ^ 7)
+private theorem efP1Q_real {z c3 c4 a b q p : ℝ} (hz : |z| ≤ 13541 / 10 ^ 7)
     (h3 : |c3| ≤ 1 / 5) (h4 : |c4| ≤ 1 / 20)
     (ea : |a - (z * c4 + c3)| ≤ 1 / 9007199254740992 * |z * c4 + c3| + 1 / 2 ^ 200)
     (eb : |b - (z * a + 1 / 2)| ≤ 1 / 9007199254740992 * |z * a + 1 / 2| + 1 / 2 ^ 200)
@@ -88,7 +88,7 @@ theorem efP1Q_real {z c3 c4 a b q p : ℝ} (hz : |z| ≤ 13541 / 10 ^ 7)
   linarith only [ep', m3]
 
 /-- **The approximation**: `z·(1 + z/2 + c3·z² + c4·z³)` against `e^z - 1`. -/
-theorem efP1Approx {z c3 c4 : ℝ} (hz : |z| ≤ 13541 / 10 ^ 7) (h3 : |c3 - 1 / 6| ≤ 1 / 2 ^ 50)
+private theorem efP1Approx {z c3 c4 : ℝ} (hz : |z| ≤ 13541 / 10 ^ 7) (h3 : |c3 - 1 / 6| ≤ 1 / 2 ^ 50)
     (h4 : |c4 - 1 / 24| ≤ 1 / 2 ^ 50) :
     |z * (1 + 1 / 2 * z + c3 * z ^ 2 + c4 * z ^ 3) - (Real.exp z - 1)| ≤ 44 / 2 ^ 60 := by
   have hT := Mathri.Real.exp_taylor5 (t := z) (hz.trans (by norm_num))
@@ -116,7 +116,7 @@ theorem efP1Approx {z c3 c4 : ℝ} (hz : |z| ≤ 13541 / 10 ^ 7) (h3 : |c3 - 1 /
   linarith only [a1, a2, a3, t3, t4, t5, t6, hT, hn]
 
 /-- `e^z` against `e^zt` for `z` within `2^-63 + 2^-97` of a small `zt`. -/
-theorem efP1_exp_near {z zt : ℝ} (hzt : |zt| ≤ 13540 / 10 ^ 7)
+private theorem efP1_exp_near {z zt : ℝ} (hzt : |zt| ≤ 13540 / 10 ^ 7)
     (hd : |z - zt| ≤ 1 / 2 ^ 63 + 1 / 2 ^ 97) : |Real.exp z - Real.exp zt| ≤ 1 / 2 ^ 60 := by
   have h1 := Real.abs_exp_sub_one_le (x := zt) (hzt.trans (by norm_num))
   have hE : Real.exp zt ≤ 2 := by linarith only [(abs_le.1 h1).2, hzt]
@@ -129,7 +129,7 @@ theorem efP1_exp_near {z zt : ℝ} (hzt : |zt| ≤ 13540 / 10 ^ 7)
 
 set_option maxHeartbeats 1000000 in
 /-- **The polynomial**: `p = z·q` against `e^zt - 1`. -/
-theorem efP1Q_round {E : E64eWords} {inv0 : ℚ} {M0 : ℕ} {l2l0 c3 c4 : ℚ}
+private theorem efP1Q_round {E : E64eWords} {inv0 : ℚ} {M0 : ℕ} {l2l0 c3 c4 : ℚ}
     (hI : Ef64Inst E inv0 M0 l2l0 c3 c4) {z : Binary64} (hzf : Fin64 z)
     (hz : |val z| ≤ 13541 / 10 ^ 7) {zt : ℝ} (hzt : |zt| ≤ 13540 / 10 ^ 7)
     (hd : |val z - zt| ≤ 1 / 2 ^ 63 + 1 / 2 ^ 97) :

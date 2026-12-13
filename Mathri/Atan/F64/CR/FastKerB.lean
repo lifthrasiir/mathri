@@ -23,7 +23,7 @@ set_option exponentiation.threshold 2000
 
 set_option maxHeartbeats 1000000 in
 /-- The table branch on the values of its steps. -/
-theorem a64K2B_core {qh ql t Th Tl C3 C5 C7 C9 C11 n dh dl hh hl S b11 a9 b9 a7 b7 a5 b5 P m c
+private theorem a64K2B_core {qh ql t Th Tl C3 C5 C7 C9 C11 n dh dl hh hl S b11 a9 b9 a7 b7 a5 b5 P m c
       s1 s2 r1 r2 L : Binary64}
     (fqh : Fin64 qh) (fql : Fin64 ql) (ft : Fin64 t) (fTh : Fin64 Th) (fTl : Fin64 Tl)
     (f3 : Fin64 C3) (f5 : Fin64 C5) (f7 : Fin64 C7) (f9 : Fin64 C9) (f11 : Fin64 C11)

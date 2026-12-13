@@ -35,7 +35,7 @@ def sqE (nf : Bool) (X Y : Binary64) : Binary64 := sqEW X Y (sqErr nf X) (sqErr 
 
 set_option maxRecDepth 8000 in
 /-- `a·a = RN(a²) + fma(a, a, -RN(a²))` exactly, for `2^-480 ≤ a ≤ 2^424`. -/
-theorem two_sq {a : Binary64} (fa : Fin64 a) (ha0 : 2 ^ (-480 : ℤ) ≤ val a)
+private theorem two_sq {a : Binary64} (fa : Fin64 a) (ha0 : 2 ^ (-480 : ℤ) ≤ val a)
     (ha1 : val a ≤ 2 ^ (424 : ℤ)) :
     Fin64 (a * a) ∧ Fin64 (ExecFloat.Binary.fma a a (-(a * a))) ∧
       val (a * a) = Model.roundAt fmt (val a ^ 2) ∧
@@ -86,7 +86,7 @@ theorem two_sq {a : Binary64} (fa : Fin64 a) (ha0 : 2 ^ (-480 : ℤ) ≤ val a)
 
 set_option maxRecDepth 8000 in
 /-- **The squares and their sum**, given the errors `dx`, `dy` of the squares. -/
-theorem sq_specW {X Y dx dy : Binary64} (fX : Fin64 X) (fY : Fin64 Y) (hY : 2 ^ (-480 : ℤ) ≤ val Y)
+private theorem sq_specW {X Y dx dy : Binary64} (fX : Fin64 X) (fY : Fin64 Y) (hY : 2 ^ (-480 : ℤ) ≤ val Y)
     (hYX : val Y ≤ val X) (hX : val X ≤ 2 ^ (424 : ℤ)) (fdx : Fin64 dx)
     (vdx : val dx = val X ^ 2 - val (X * X)) (fdy : Fin64 dy)
     (vdy : val dy = val Y ^ 2 - val (Y * Y)) :
@@ -224,7 +224,7 @@ theorem sq_specW {X Y dx dy : Binary64} (fX : Fin64 X) (fY : Fin64 Y) (hY : 2 ^ 
       r1'.2, r2'.2, hηS, hS0, sq_nonneg (val X), sq_nonneg (val Y), hη0]
 
 /-- The error of a square, either way. -/
-theorem sqErr_spec (nf : Bool) {a : Binary64} (fa : Fin64 a) (ha0 : 2 ^ (-480 : ℤ) ≤ val a)
+private theorem sqErr_spec (nf : Bool) {a : Binary64} (fa : Fin64 a) (ha0 : 2 ^ (-480 : ℤ) ≤ val a)
     (ha1 : val a ≤ 2 ^ (424 : ℤ)) :
     Fin64 (sqErr nf a) ∧ val (sqErr nf a) = val a ^ 2 - val (a * a) := by
   cases nf

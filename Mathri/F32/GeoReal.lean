@@ -142,7 +142,7 @@ theorem le_geo (P : ℕ) : ∀ (cs : List ℕ) (ρ X : ℝ) (x j : ℕ), 0 ≤ �
       rwa [← pow_mul, show 2 * 2 ^ i = 2 ^ (i + 1) by ring]
     · simp only [List.length_cons, pow_succ] at hj; omega
 
-theorem chain_le (P r : ℕ) {R : ℝ} (hR : 0 ≤ R) (hr : (r : ℝ) ≤ 2 ^ P * R) :
+private theorem chain_le (P r : ℕ) {R : ℝ} (hR : 0 ≤ R) (hr : (r : ℝ) ≤ 2 ^ P * R) :
     ∀ (b a : ℕ) (A : ℝ), 0 ≤ A → (a : ℝ) ≤ 2 ^ P * A →
       (chain (fl P) r b a : ℝ) ≤ 2 ^ P * (A * R ^ b)
   | 0, a, A, _, ha => by simpa [chain] using ha
@@ -151,7 +151,7 @@ theorem chain_le (P r : ℕ) {R : ℝ} (hR : 0 ≤ R) (hr : (r : ℝ) ≤ 2 ^ P 
     rw [chain_succ]; calc _ ≤ _ := this
       _ = _ := by ring
 
-theorem le_chain (P r : ℕ) {R : ℝ} (hR : 0 ≤ R) (hr : 2 ^ P * R ≤ (r : ℝ)) :
+private theorem le_chain (P r : ℕ) {R : ℝ} (hR : 0 ≤ R) (hr : 2 ^ P * R ≤ (r : ℝ)) :
     ∀ (b a : ℕ) (A : ℝ), 0 ≤ A → 2 ^ P * A ≤ (a : ℝ) →
       2 ^ P * (A * R ^ b) ≤ (chain (cl P) r b a : ℝ)
   | 0, a, A, _, ha => by simpa [chain] using ha
@@ -162,7 +162,7 @@ theorem le_chain (P r : ℕ) {R : ℝ} (hR : 0 ≤ R) (hr : 2 ^ P * R ≤ (r : �
 
 open FloatLib.Numerics.Packed in
 /-- The lanes of a check enclose `2^P · A · ρ^(b·2^L + j)`. -/
-theorem blk_enc {P : ℕ} {cLo cHi : List ℕ} {aLo aHi rLo rHi b j : ℕ} {ρ A : ℝ} (hρ : 0 ≤ ρ)
+private theorem blk_enc {P : ℕ} {cLo cHi : List ℕ} {aLo aHi rLo rHi b j : ℕ} {ρ A : ℝ} (hρ : 0 ≤ ρ)
     (hA : 0 ≤ A) (hlen : cLo.length = cHi.length) (hj : j < 2 ^ cLo.length)
     (hcl : ∀ i (h : i < cLo.length), (cLo[i] : ℝ) ≤ 2 ^ P * ρ ^ 2 ^ i)
     (hch : ∀ i (h : i < cHi.length), 2 ^ P * ρ ^ 2 ^ i ≤ (cHi[i] : ℝ))
@@ -191,7 +191,7 @@ theorem blk_enc {P : ℕ} {cLo cHi : List ℕ} {aLo aHi rLo rHi b j : ℕ} {ρ A
 
 
 
-theorem le_sqUp (Q : ℕ) : ∀ (n x : ℕ) (C : ℝ), 0 ≤ C → 2 ^ Q * C ≤ x →
+private theorem le_sqUp (Q : ℕ) : ∀ (n x : ℕ) (C : ℝ), 0 ≤ C → 2 ^ Q * C ≤ x →
     2 ^ Q * C ^ 2 ^ n ≤ (sqUp Q n x : ℝ)
   | 0, x, C, _, h => by simpa [sqUp] using h
   | n + 1, x, C, hC, h => by
@@ -199,7 +199,7 @@ theorem le_sqUp (Q : ℕ) : ∀ (n x : ℕ) (C : ℝ), 0 ≤ C → 2 ^ Q * C ≤
       (by have := mul_le_cl hC h h; rwa [← sq] at this)
     rw [sqUp, show 2 ^ (n + 1) = 2 * 2 ^ n by ring, pow_mul]; exact this
 
-theorem sqDn_le (Q : ℕ) : ∀ (n x : ℕ) (C : ℝ), 0 ≤ C → (x : ℝ) ≤ 2 ^ Q * C →
+private theorem sqDn_le (Q : ℕ) : ∀ (n x : ℕ) (C : ℝ), 0 ≤ C → (x : ℝ) ≤ 2 ^ Q * C →
     (sqDn Q n x : ℝ) ≤ 2 ^ Q * C ^ 2 ^ n
   | 0, x, C, _, h => by simpa [sqDn] using h
   | n + 1, x, C, hC, h => by
@@ -207,12 +207,12 @@ theorem sqDn_le (Q : ℕ) : ∀ (n x : ℕ) (C : ℝ), 0 ≤ C → (x : ℝ) ≤
       (by have := fl_le_mul hC h h; rwa [← sq] at this)
     rw [sqDn, show 2 ^ (n + 1) = 2 * 2 ^ n by ring, pow_mul]; exact this
 
-theorem rpow_two_pow_inv {C : ℝ} (hC : 0 ≤ C) (s : ℕ) : (C ^ 2 ^ s) ^ ((1 : ℝ) / 2 ^ s) = C := by
+private theorem rpow_two_pow_inv {C : ℝ} (hC : 0 ≤ C) (s : ℕ) : (C ^ 2 ^ s) ^ ((1 : ℝ) / 2 ^ s) = C := by
   have := Real.pow_rpow_inv_natCast hC (n := 2 ^ s) (by positivity)
   simpa [one_div] using this
 
 /-- A lower scaled bound on `β^(1/2^s)` from squarings with `Q ≥ P` fraction bits. -/
-theorem le_of_sqUp {P Q s c : ℕ} {β : ℝ} (hQ : P ≤ Q)
+private theorem le_of_sqUp {P Q s c : ℕ} {β : ℝ} (hQ : P ≤ Q)
     (h : (sqUp Q s (c * 2 ^ (Q - P)) : ℝ) ≤ 2 ^ Q * β) :
     (c : ℝ) ≤ 2 ^ P * β ^ ((1 : ℝ) / 2 ^ s) := by
   have hP : (0 : ℝ) < 2 ^ P := by positivity
@@ -232,7 +232,7 @@ theorem le_of_sqUp {P Q s c : ℕ} {β : ℝ} (hQ : P ≤ Q)
     _ ≤ _ := by gcongr
 
 /-- An upper scaled bound on `β^(1/2^s)` from squarings with `Q ≥ P` fraction bits. -/
-theorem ge_of_sqDn {P Q s c : ℕ} {β : ℝ} (hβ : 0 ≤ β) (hQ : P ≤ Q)
+private theorem ge_of_sqDn {P Q s c : ℕ} {β : ℝ} (hβ : 0 ≤ β) (hQ : P ≤ Q)
     (h : 2 ^ Q * β ≤ (sqDn Q s (c * 2 ^ (Q - P)) : ℝ)) :
     2 ^ P * β ^ ((1 : ℝ) / 2 ^ s) ≤ (c : ℝ) := by
   have hP : (0 : ℝ) < 2 ^ P := by positivity
@@ -276,7 +276,7 @@ theorem encOK_sound {P Q s lo hi : ℕ} {up : Bool} (h : encOK P Q up s lo hi = 
     rw [← hT]; exact_mod_cast h2
 
 
-theorem rpow_pow_two_pow {β : ℝ} (hβ : 0 ≤ β) {s0 i : ℕ} (hi : i ≤ s0) :
+private theorem rpow_pow_two_pow {β : ℝ} (hβ : 0 ≤ β) {s0 i : ℕ} (hi : i ≤ s0) :
     (β ^ ((1 : ℝ) / 2 ^ s0)) ^ 2 ^ i = β ^ ((1 : ℝ) / 2 ^ (s0 - i)) := by
   rw [← Real.rpow_natCast, ← Real.rpow_mul hβ]
   congr 1
@@ -284,7 +284,7 @@ theorem rpow_pow_two_pow {β : ℝ} (hβ : 0 ≤ β) {s0 i : ℕ} (hi : i ≤ s0
   rw [show (2 : ℝ) ^ s0 = 2 ^ (s0 - i) * 2 ^ i by rw [← pow_add]; congr 1; omega]
   field_simp
 
-theorem encListOK_sound {P Q : ℕ} {up : Bool} {s0 : ℕ} : ∀ (i0 : ℕ) (cs ds : List ℕ),
+private theorem encListOK_sound {P Q : ℕ} {up : Bool} {s0 : ℕ} : ∀ (i0 : ℕ) (cs ds : List ℕ),
     encListOK P Q up s0 i0 cs ds = true →
     cs.length = ds.length ∧ ∀ i (h : i < cs.length) (h' : i < ds.length),
       (cs[i] : ℝ) ≤ 2 ^ P * (encBase up ^ ((1 : ℝ) / 2 ^ s0)) ^ 2 ^ (i0 + i) ∧
@@ -311,7 +311,7 @@ theorem encListOK_sound {P Q : ℕ} {up : Bool} {s0 : ℕ} : ∀ (i0 : ℕ) (cs 
 `ρ = β^(1/2^s0)` (`encListOK`, `encOK`) and `A`, then for every lane `j` of block `b0 + i` that is
 not excepted, `y = A·ρ^((b0+i)·2^L + j)` widened by any `b ≤ K/2^M · y` stays strictly within
 half of `2^(s-P)` of one multiple of `2^(s-P)`. -/
-theorem region_near {C : Cfg} {Q : ℕ} {up : Bool} {s0 : ℕ} {cLo cHi : List ℕ}
+private theorem region_near {C : Cfg} {Q : ℕ} {up : Bool} {s0 : ℕ} {cLo cHi : List ℕ}
     {aLo aHi rLo rHi b0 nb : ℕ} {exc : List (ℕ × ℕ)} {A : ℝ}
     (hchk : check C cLo cHi aLo aHi rLo rHi exc b0 nb = true)
     (hcs : encListOK C.P Q up s0 0 cLo cHi = true)
@@ -363,7 +363,7 @@ theorem _root_.Mathri.LaneGeo.Region.A_nonneg (R : Region) : 0 ≤ R.A := by
   have := encBase_pos R.up; unfold Region.A; split <;> positivity
 
 open FloatLib.Numerics.Packed in
-theorem _root_.Mathri.LaneGeo.Region.a_enc {R : Region} (h : R.aOK = true) :
+private theorem _root_.Mathri.LaneGeo.Region.a_enc {R : Region} (h : R.aOK = true) :
     (R.aLo : ℝ) ≤ 2 ^ R.C.P * R.A ∧ 2 ^ R.C.P * R.A ≤ (R.aHi : ℝ) := by
   unfold Region.aOK at h; unfold Region.A
   split at h

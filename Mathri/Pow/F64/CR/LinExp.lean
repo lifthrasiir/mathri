@@ -35,17 +35,17 @@ def paHorELinOK : List ℕ → Bool
   | [] => true
   | c :: cs => decide (eB (c :: cs) < 2 ^ 256) && paHorELinOK cs
 
-theorem paHorELinOK_cons {c : ℕ} {cs : List ℕ} :
+private theorem paHorELinOK_cons {c : ℕ} {cs : List ℕ} :
     paHorELinOK (c :: cs) = true ↔ eB (c :: cs) < 2 ^ 256 ∧ paHorELinOK cs = true := by
   simp [paHorELinOK]
 
-theorem paMul_le4096 {v : ℕ} (h : ℕ) (hv : v < 2 ^ 244) : paMul v h ≤ h / 2 ^ 12 := by
+private theorem paMul_le4096 {v : ℕ} (h : ℕ) (hv : v < 2 ^ 244) : paMul v h ≤ h / 2 ^ 12 := by
   unfold paMul
   calc v * h / 2 ^ 256 ≤ 2 ^ 244 * h / 2 ^ 256 := Nat.div_le_div_right (Nat.mul_le_mul_right _ hv.le)
     _ = h / 2 ^ 12 := by
       rw [show (2 : ℕ) ^ 256 = 2 ^ 244 * 2 ^ 12 by norm_num, Nat.mul_div_mul_left _ _ (by positivity)]
 
-theorem paHor_le_eB {v : ℕ} (hv : v < 2 ^ 244) : ∀ cs : List ℕ, paHor v cs ≤ eB cs
+private theorem paHor_le_eB {v : ℕ} (hv : v < 2 ^ 244) : ∀ cs : List ℕ, paHor v cs ≤ eB cs
   | [] => le_refl _
   | [_] => le_refl _
   | c :: c' :: cs => by
@@ -66,7 +66,7 @@ def gHorE (mask : ℕ) (v : List ℕ) : List ℕ → Gen (List ℕ)
       let s ← addRow mask none k (m.drop 8)
       return s.take 8
 
-theorem gHorE_spec (ρ₀ : Env Γ₀) {mask : ℕ} (v : List ℕ) (hv8 : v.length = 8) :
+private theorem gHorE_spec (ρ₀ : Env Γ₀) {mask : ℕ} (v : List ℕ) (hv8 : v.length = 8) :
     ∀ (cs : List ℕ), paHorELinOK cs = true →
       Spec ρ₀ (gHorE mask v cs)
         (fun vs => Has vs mask 0xffffffff ∧ Limbs vs v ∧ lval vs v < 2 ^ 244)
@@ -121,7 +121,7 @@ theorem gHorE_spec (ρ₀ : Env Γ₀) {mask : ℕ} (v : List ℕ) (hv8 : v.leng
 /-! ## The exponential -/
 
 /-- The fields of `Toff`: `f = Toff mod 2^256` from its limbs. -/
-theorem toff_fields (T : ℕ) :
+private theorem toff_fields (T : ℕ) :
     T % 2 ^ 224 + 2 ^ 224 * (T / 2 ^ 224 % 2 ^ 32 % 2 ^ 20) = T % 2 ^ 256 % 2 ^ 244 ∧
       T / 2 ^ 224 % 2 ^ 32 / 2 ^ 26 = T % 2 ^ 256 / 2 ^ 250 ∧
       T / 2 ^ 224 % 2 ^ 32 / 2 ^ 20 % 2 ^ 6 = T % 2 ^ 256 / 2 ^ 244 % 64 := by
@@ -151,12 +151,12 @@ def gPExp (mask : ℕ) (D : PAccData) (Tf : List ℕ) : Gen (List ℕ) := do
   let R ← addRow mask none (s2.take 9) ((m2.drop 8).take 9)
   return R.take 9
 
-theorem paMul_lt {a b : ℕ} (ha : a < 2 ^ 256) (hb : b < 2 ^ 256) : paMul a b < 2 ^ 256 := by
+private theorem paMul_lt {a b : ℕ} (ha : a < 2 ^ 256) (hb : b < 2 ^ 256) : paMul a b < 2 ^ 256 := by
   unfold paMul
   rw [Nat.div_lt_iff_lt_mul (by positivity)]
   calc a * b < 2 ^ 256 * 2 ^ 256 := Nat.mul_lt_mul'' ha hb
 
-theorem paMul_lt' {a b : ℕ} (ha : a < 2 ^ 288) (hb : b < 2 ^ 256) : paMul a b < 2 ^ 288 := by
+private theorem paMul_lt' {a b : ℕ} (ha : a < 2 ^ 288) (hb : b < 2 ^ 256) : paMul a b < 2 ^ 288 := by
   unfold paMul
   rw [Nat.div_lt_iff_lt_mul (by positivity)]
   calc a * b < 2 ^ 288 * 2 ^ 256 := Nat.mul_lt_mul'' ha hb

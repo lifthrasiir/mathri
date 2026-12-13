@@ -74,7 +74,7 @@ noncomputable def a64P11 (s : ℝ) : ℝ :=
   -1 / 3 + s * (1 / 5 + s * (-1 / 7 + s * (1 / 9 + s * (-1 / 11))))
 
 /-- The series to `h^11` for `|h| ≤ 1/127`: within `2^-69·|h|·h²`. -/
-theorem a64_ser11 {h : ℝ} (hh : |h| ≤ 1 / 127) :
+private theorem a64_ser11 {h : ℝ} (hh : |h| ≤ 1 / 127) :
     |Real.arctan h - (h + h * (h * h * a64P11 (h * h)))| ≤ |h| * (h * h) / 2 ^ 69 := by
   have hQ1 : |h| < 1 := by linarith only [hh]
   have e := Mathri.Real.atan_series_err hQ1 6

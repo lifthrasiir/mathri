@@ -18,7 +18,7 @@ open Mathri.LaneGeo FloatLib.Numerics.Packed FloatLib.Floats
 def RoundOK (F h : ℝ) : Prop :=
   Model.roundAt fmt (F - (25 / 2 ^ 54 * |F| + h)) = Model.roundAt fmt (F + (25 / 2 ^ 54 * |F| + h))
 
-theorem RoundOK.neg {F h : ℝ} (hF : RoundOK (-F) h) : RoundOK F h := by
+private theorem RoundOK.neg {F h : ℝ} (hF : RoundOK (-F) h) : RoundOK F h := by
   unfold RoundOK at *
   rw [abs_neg] at hF
   rw [show F - (25 / 2 ^ 54 * |F| + h) = -(-F + (25 / 2 ^ 54 * |F| + h)) by ring,
@@ -28,7 +28,7 @@ theorem RoundOK.neg {F h : ℝ} (hF : RoundOK (-F) h) : RoundOK F h := by
 /-! ## One lane -/
 
 /-- A lane of positive `F`, checked alone. -/
-theorem sepOne_ok {P H q lo hi : ℕ} (hP : P ≤ 140) (h : sepOne H q lo hi = true) {F h' : ℝ}
+private theorem sepOne_ok {P H q lo hi : ℕ} (hP : P ≤ 140) (h : sepOne H q lo hi = true) {F h' : ℝ}
     (hlo : (lo : ℝ) ≤ 2 ^ P * F) (hhi : 2 ^ P * F ≤ hi) (hH : 2 ^ P * h' ≤ H) (h0 : 0 ≤ h') :
     RoundOK F h' := by
   have hF : 0 ≤ F := by
@@ -92,13 +92,13 @@ theorem laneSin_sound {C : SinCfg} (hP : C.P ≤ 140) {cs ds : List SQ} {x0 : SQ
 
 /-! ## A region -/
 
-theorem row_one {W : ℕ} {v : ℕ} (hv : v < 2 ^ W) : Row W 1 (fun _ => v) v := by
+private theorem row_one {W : ℕ} {v : ℕ} (hv : v < 2 ^ W) : Row W 1 (fun _ => v) v := by
   refine ⟨by simpa using hv, fun k hk => ?_⟩
   have : k = 0 := by omega
   subst this
   rw [lane_eq]; simp [Nat.mod_eq_of_lt hv]
 
-theorem blocksSin_at {C : SinCfg} {n : ℕ} {r : RQ} {x0 : SQ} {ds : List SQ}
+private theorem blocksSin_at {C : SinCfg} {n : ℕ} {r : RQ} {x0 : SQ} {ds : List SQ}
     {exc : List (ℕ × ℕ)} : ∀ (qss : List (List ℕ)) (b : ℕ), blocksSin C n r x0 ds exc b qss = true →
       ∀ b', b ≤ b' → b' < b + qss.length →
         ∃ qs, blockSin C n r qs (excAt exc b') (rgeoS C.P x0 ds b') = true

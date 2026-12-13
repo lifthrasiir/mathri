@@ -35,7 +35,7 @@ def ppnRestIR (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64)
   .ofBits64 (.xor (.bits64 kerIR) (ppSgnIR fn (v# 14)))
 
 set_option maxRecDepth 10000 in
-theorem ppnRestIR_ok {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
+private theorem ppnRestIR_ok {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
     {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hk : D1KerIR kerIR ker) (fn : PiFn) :
     RestIROK (ppnRestIR kerIR fn) (ppRestT (ppKtD ppnDD ker) fn) := by
   intro i t kf y a2 n2 h a ax ux x
@@ -52,7 +52,7 @@ def ppnFnK (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) (f
 
 /-- **The binary64 `sinpi`, `cospi` and `tanpi` without FMA within `2^p` ulps**, on a kernel
 program `kerIR` that keeps the promise `PPKerOKe` on a double-double within `2^-71` relative. -/
-theorem ppnFnK_spec (fn : PiFn) {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
+private theorem ppnFnK_spec (fn : PiFn) {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
     {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {p : ℤ} (hir : D1KerIR kerIR ker)
     (hk : PPKerOKe fn ker p (1 / 2 ^ 71) (1 / 2 ^ 180)) (hp : 0 ≤ p) (name : String) :
     PiSpec64 fn (ppnFnK kerIR fn name).run (some p) := by
@@ -62,7 +62,7 @@ theorem ppnFnK_spec (fn : PiFn) {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 ::
   exact ppFT_spec fn (ppKtD_ok ppnDD_ok hk) hp
 
 /-- **`tanpi` on a `tan` kernel without FMA.** -/
-theorem ppKerOKe_tanNf {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {p : ℤ}
+private theorem ppKerOKe_tanNf {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {p : ℤ}
     (hk : TanNfKerOK ker p) : PPKerOKe .tan ker p (1 / 2 ^ 71) (1 / 2 ^ 180) := by
   intro i K m rh rl A r hidx frh frl hh hl hrh0 hrb hred hX hS hC
   set x := Real.pi * A - m * (2 * Real.pi) with hx

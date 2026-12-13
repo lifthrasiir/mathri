@@ -24,7 +24,7 @@ open FloatLib.Numerics.Enclosure Mathri.Real
 set_option linter.constructorNameAsVariable false
 
 /-- The scale of the fixed-point format. -/
-abbrev c64S : ℕ := 2 ^ 224
+private abbrev c64S : ℕ := 2 ^ 224
 
 /-- `t / 2^224` is within `2^-223` of `sin(jπ/128)`: Taylor at `jπ_lo/128` (`π_lo` within `2^-268`
 below π), with FloatLib's remainder bound. The comparison is scaled by `2^224`. -/

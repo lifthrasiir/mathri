@@ -26,7 +26,7 @@ open Mathri.F64 Mathri.Sin FloatLib.Floats FloatLib.Floats.Formats.BinaryInterch
 open Mathri.IR (Mode)
 
 /-- `Mathri.F64.sqrtM_err` with the coefficient `6u` the steps below budget for. -/
-theorem sqrtM_err6 (m : Mode) {a : Binary64} (ha : Fin64 a) (h0 : 0 ≤ val a) :
+private theorem sqrtM_err6 (m : Mode) {a : Binary64} (ha : Fin64 a) (h0 : 0 ≤ val a) :
     Fin64 (ExecFloat.Binary.sqrt a m) ∧
       |val (ExecFloat.Binary.sqrt a m) - √(val a)| ≤ 6 * u * √(val a) + 2 * η := by
   obtain ⟨f, e⟩ := sqrtM_err m ha h0
@@ -41,7 +41,7 @@ def QOkM (q : Binary64) (Q : ℝ) : Prop :=
     (Q = 0 → val q = 0)
 
 /-- `a·a` in any mode, for a binary32 `a ∈ [0, 1]`. -/
-theorem mul_selfM (m : Mode) {a : Binary64} (ha : Fin64 a) (hg : F32.OnGrid (val a))
+private theorem mul_selfM (m : Mode) {a : Binary64} (ha : Fin64 a) (hg : F32.OnGrid (val a))
     (h0 : 0 ≤ val a) (h1 : val a ≤ 1) :
     Fin64 (mul64M m a a) ∧ val (mul64M m a a) = val a ^ 2 := by
   have h2 : val a * val a ≤ 1 := by nlinarith only [h0, h1]
@@ -51,7 +51,7 @@ theorem mul_selfM (m : Mode) {a : Binary64} (ha : Fin64 a) (hg : F32.OnGrid (val
   exact ⟨f, v.trans (sq _).symm⟩
 
 /-- `1 - a·a` in any mode. -/
-theorem one_subM (m : Mode) {a : Binary64} (ha : Fin64 a) (hg : F32.OnGrid (val a))
+private theorem one_subM (m : Mode) {a : Binary64} (ha : Fin64 a) (hg : F32.OnGrid (val a))
     (h0 : 0 ≤ val a) (h1 : val a ≤ 1) :
     Fin64 (sub64M m (f64w wOne) (mul64M m a a)) ∧
       val (sub64M m (f64w wOne) (mul64M m a a)) = Model.roundAt fmt (1 - val a ^ 2) m := by
@@ -65,7 +65,7 @@ theorem one_subM (m : Mode) {a : Binary64} (ha : Fin64 a) (hg : F32.OnGrid (val 
   exact ⟨f, v⟩
 
 /-- `s` against `S = √(1 - A²)` when `A ≤ 11863283·2^-24`, in any mode. -/
-theorem co_smallM {A w s : ℝ} (hA0 : 0 ≤ A) (hA : A ≤ 11863283 / 2 ^ 24) (hw0 : 0 ≤ w)
+private theorem co_smallM {A w s : ℝ} (hA0 : 0 ≤ A) (hA : A ≤ 11863283 / 2 ^ 24) (hw0 : 0 ≤ w)
     (hw : |w - (1 - A ^ 2)| ≤ |1 - A ^ 2| / 2 ^ 52 + 1 / 2 ^ 100)
     (hs : |s - √w| ≤ 6 * u * √w + 2 * η) :
     7 / 10 ≤ √(1 - A ^ 2) ∧ √(1 - A ^ 2) ≤ 1 ∧ |s - √(1 - A ^ 2)| ≤ √(1 - A ^ 2) / 2 ^ 48 := by

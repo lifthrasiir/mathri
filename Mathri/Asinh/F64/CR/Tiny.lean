@@ -18,7 +18,7 @@ namespace Mathri.Asinh
 open Mathri.F64 FloatLib.Floats Formats.BinaryInterchange
 
 /-- `|asinh x - x| ≤ (3/4)·|x|/2^54` for `|x| ≤ 2^-26`. -/
-theorem asinh_tiny_close {x : ℝ} (hx : |x| ≤ 1 / 2 ^ 26) :
+private theorem asinh_tiny_close {x : ℝ} (hx : |x| ≤ 1 / 2 ^ 26) :
     |Real.arsinh x - x| ≤ 3 / 4 * (|x| / 2 ^ 54) := by
   have key : ∀ v : ℝ, 0 ≤ v → v ≤ 1 / 2 ^ 26 → |Real.arsinh v - v| ≤ 3 / 4 * (v / 2 ^ 54) := by
     intro v hv0 hv1

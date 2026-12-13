@@ -25,7 +25,7 @@ set_option exponentiation.threshold 2000
 noncomputable def a64P9 (s : ℝ) : ℝ := -1 / 3 + s * (1 / 5 + s * (-1 / 7 + s * (1 / 9)))
 
 /-- The series to `q^9` on `[0, 129/32768]`: within `2^-79·q`. -/
-theorem a64_ser9 {Q : ℝ} (h0 : 0 ≤ Q) (h1 : Q ≤ 129 / 32768) :
+private theorem a64_ser9 {Q : ℝ} (h0 : 0 ≤ Q) (h1 : Q ≤ 129 / 32768) :
     |Real.arctan Q - (Q + Q * (Q * Q * a64P9 (Q * Q)))| ≤ Q / 2 ^ 79 := by
   have hQ1 : |Q| < 1 := by rw [abs_of_nonneg h0]; linarith only [h1]
   have e := Mathri.Real.atan_series_err hQ1 5
@@ -43,7 +43,7 @@ theorem a64_ser9 {Q : ℝ} (h0 : 0 ≤ Q) (h1 : Q ≤ 129 / 32768) :
   linarith only [e, ht, this]
 
 /-- Adding `ℓ` to a small `Q`: `arctan(Q + ℓ) = arctan Q + ℓ - Q²·ℓ` within `2^-80·Q`. -/
-theorem a64_shift2 {Q l : ℝ} (h0 : 0 < Q) (h1 : Q ≤ 129 / 32768) (hl : |l| ≤ Q / 2 ^ 50) :
+private theorem a64_shift2 {Q l : ℝ} (h0 : 0 < Q) (h1 : Q ≤ 129 / 32768) (hl : |l| ≤ Q / 2 ^ 50) :
     |Real.arctan (Q + l) - Real.arctan Q - (l - Q * Q * l)| ≤ Q / 2 ^ 80 := by
   obtain ⟨hl1, hl2⟩ := abs_le.1 hl
   have hqQ : 0 ≤ (Q + l) * Q := by

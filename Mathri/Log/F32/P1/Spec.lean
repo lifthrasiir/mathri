@@ -14,7 +14,7 @@ namespace Mathri.Log
 open Mathri.F32 Mathri.Log2 FloatLib.Floats
 
 /-- **`logf_p1`**: within 2 ulp, with no axiom. -/
-theorem lq32F_log {P : LQ32Words} {ch cl c0 c1 c2 c3 : ℚ}
+private theorem lq32F_log {P : LQ32Words} {ch cl c0 c1 c2 c3 : ℚ}
     (hI : LQ32Inst false P ch cl c0 c1 c2 c3) {slow : Binary32 → Binary32}
     (hs : LogSpec32 slow 0) : LogSpec32 (lq32F P slow) 1 := by
   have e : ∀ v : ℝ, Real.log v / baseL false = Real.log v := fun v => by

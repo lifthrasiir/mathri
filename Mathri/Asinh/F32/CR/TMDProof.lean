@@ -26,16 +26,16 @@ open Mathri.Sinh.F32.CR (hyp hyp_taylor)
 
 set_option maxRecDepth 4000
 
-def asinhFam : Family false :=
+private def asinhFam : Family false :=
   ⟨Cert.asinh, Cert.asinhkp, Cert.asinhkn, Cert.asinhK, 0, Cells.asinhListed, Cert.asinh_spec,
     by decide +kernel⟩
 
-def acoshFam : Family true :=
+private def acoshFam : Family true :=
   ⟨Cert.acosh, Cert.acoshkp, Cert.acoshkn, Cert.acoshK, 1, Cells.acoshListed, Cert.acosh_spec,
     by decide +kernel⟩
 
 /-- The hard cases, each checked directly. -/
-theorem hard_word {sg : Bool} {hard : List (ℕ × ℕ)} {cells : List HCell}
+private theorem hard_word {sg : Bool} {hard : List (ℕ × ℕ)} {cells : List HCell}
     (hok : cells.all (hardCellOK sg hard) = true)
     (hcov : hard.all (fun p => cells.any (·.w == p.1)) = true) (x : Binary32) {y : ℕ}
     (hl : hard.lookup (ExecFloat.Binary.toNatBits x) = some y) :
@@ -49,7 +49,7 @@ theorem hard_word {sg : Bool} {hard : List (ℕ × ℕ)} {cells : List HCell}
   exact hard_cell (List.all_eq_true.1 hok c hc) (by rw [hcw]; exact hl)
 
 /-- An input checked directly. -/
-theorem good_listed {sg : Bool} {cells : List HCell} (hok : cells.all (goodCellOK sg) = true)
+private theorem good_listed {sg : Bool} {cells : List HCell} (hok : cells.all (goodCellOK sg) = true)
     (x : Binary32) (hg : cells.any (·.w == ExecFloat.Binary.toNatBits x) = true) :
     Good sg (val x) := by
   obtain ⟨c, hc, hcw⟩ := List.any_eq_true.1 hg
@@ -61,7 +61,7 @@ theorem good_listed {sg : Bool} {cells : List HCell} (hok : cells.all (goodCellO
 /-! ## The range of `F(y)` -/
 
 /-- `2^128 < sinh 89.43`. -/
-theorem two_pow_lt_sinh : (2 : ℝ) ^ 128 < Real.sinh (8943 / 100) := by
+private theorem two_pow_lt_sinh : (2 : ℝ) ^ 128 < Real.sinh (8943 / 100) := by
   have l2 := Real.log_two_lt_d9
   have e129 : Real.exp (129 * Real.log 2) = 2 ^ 129 := by
     rw [show (129 : ℝ) * Real.log 2 = ((129 : ℕ) : ℝ) * Real.log 2 by norm_num, Real.exp_nat_mul,
@@ -75,7 +75,7 @@ theorem two_pow_lt_sinh : (2 : ℝ) ^ 128 < Real.sinh (8943 / 100) := by
   linarith only [hca, h1, hneg]
 
 /-- A word at or above `c` (normal, positive) holds at least `wordAbs32 c`. -/
-theorem val_ge_word {x : Binary32} (hx : Fin32 x) {c : ℕ} (hc : 2 ^ 23 ≤ c)
+private theorem val_ge_word {x : Binary32} (hx : Fin32 x) {c : ℕ} (hc : 2 ^ 23 ≤ c)
     (hw : c ≤ ExecFloat.Binary.toNatBits x) (hw2 : ExecFloat.Binary.toNatBits x < 2 ^ 31) :
     wordAbs32 c ≤ val x := by
   have hs := (val_word_sign x hx).1 hw2
@@ -86,7 +86,7 @@ theorem val_ge_word {x : Binary32} (hx : Fin32 x) {c : ℕ} (hc : 2 ^ 23 ≤ c)
   · exact (h.2.1 h'.symm).ge
 
 /-- The words checked directly are not those of the lanes: `listed` fails at an unlisted word. -/
-theorem not_listed {x : Binary32} (hx : Fin32 x) (hpos : 0 < val x) {hard : List (ℕ × ℕ)}
+private theorem not_listed {x : Binary32} (hx : Fin32 x) (hpos : 0 < val x) {hard : List (ℕ × ℕ)}
     {cells : List HCell} {listed : ℕ → Bool}
     (hlist : ∀ w, listed w = ((hard.lookup w).isSome || cells.any (·.w == w)))
     (hl : hard.lookup (ExecFloat.Binary.toNatBits x) = none)
@@ -99,7 +99,7 @@ theorem not_listed {x : Binary32} (hx : Fin32 x) (hpos : 0 < val x) {hard : List
   exact Bool.eq_false_of_ne_true hg
 
 /-- Every input of `asinh` outside the hard cases. -/
-theorem asinh_good (x : Binary32) (hx : Fin32 x) (hdom : ExecFloat.Binary.toNatBits x < 0x7f800000)
+private theorem asinh_good (x : Binary32) (hx : Fin32 x) (hdom : ExecFloat.Binary.toNatBits x < 0x7f800000)
     (hl : asinhfHard.lookup (ExecFloat.Binary.toNatBits x) = none) : Good false (val x) := by
   by_cases hg : Cells.asinhGood.any (·.w == ExecFloat.Binary.toNatBits x) = true
   · exact good_listed Cells.asinhGood_ok x hg
@@ -123,7 +123,7 @@ theorem asinh_good (x : Binary32) (hx : Fin32 x) (hdom : ExecFloat.Binary.toNatB
     exact arsinh_lt (hyhi.trans two_pow_lt_sinh)
 
 /-- Every input of `acosh` outside the hard cases. -/
-theorem acosh_good (x : Binary32) (hx : Fin32 x)
+private theorem acosh_good (x : Binary32) (hx : Fin32 x)
     (hdom : 0x3f800000 ≤ ExecFloat.Binary.toNatBits x ∧ ExecFloat.Binary.toNatBits x < 0x7f800000)
     (hl : acoshfHard.lookup (ExecFloat.Binary.toNatBits x) = none) : Good true (val x) := by
   by_cases hg : Cells.acoshGood.any (·.w == ExecFloat.Binary.toNatBits x) = true
@@ -156,7 +156,7 @@ theorem acosh_good (x : Binary32) (hx : Fin32 x)
 /-! ## `atanh` -/
 
 /-- The hard cases of `atanh`, each checked directly. -/
-theorem hard_word_atanh (x : Binary32) {y : ℕ}
+private theorem hard_word_atanh (x : Binary32) {y : ℕ}
     (hl : atanhfHard.lookup (ExecFloat.Binary.toNatBits x) = some y) :
     Model.roundAt fmt (Real.artanh (val x)) = val (ExecFloat.Binary.ofNatBits y : Binary32) := by
   have hm := List.all_eq_true.1 AtanhCells.hard_cover _ (lookup_mem hl)
@@ -168,7 +168,7 @@ theorem hard_word_atanh (x : Binary32) {y : ℕ}
   exact hard_tcell (List.all_eq_true.1 AtanhCells.hard_ok c hc) (by rw [hcw]; exact hl)
 
 /-- `1 - 2^-24 < tanh 8.6644`: `e^17.3288 > 2^25`. -/
-theorem tanh_top : (1 : ℝ) - 1 / 2 ^ 24 < Real.tanh (86644 / 10000) := by
+private theorem tanh_top : (1 : ℝ) - 1 / 2 ^ 24 < Real.tanh (86644 / 10000) := by
   have l2 := Real.log_two_lt_d9
   have e25 : Real.exp (25 * Real.log 2) = 2 ^ 25 := by
     rw [show (25 : ℝ) * Real.log 2 = ((25 : ℕ) : ℝ) * Real.log 2 by norm_num, Real.exp_nat_mul,
@@ -186,7 +186,7 @@ theorem tanh_top : (1 : ℝ) - 1 / 2 ^ 24 < Real.tanh (86644 / 10000) := by
   linarith only [this]
 
 /-- Every input of `atanh` outside the hard cases. -/
-theorem atanh_good (x : Binary32) (hx : Fin32 x) (hdom : ExecFloat.Binary.toNatBits x < 0x3f800000)
+private theorem atanh_good (x : Binary32) (hx : Fin32 x) (hdom : ExecFloat.Binary.toNatBits x < 0x3f800000)
     (hl : atanhfHard.lookup (ExecFloat.Binary.toNatBits x) = none) : GoodA (val x) := by
   by_cases hg : AtanhCells.good.any (·.w == ExecFloat.Binary.toNatBits x) = true
   · obtain ⟨c, hc, hcw⟩ := List.any_eq_true.1 hg

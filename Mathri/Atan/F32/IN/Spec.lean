@@ -74,28 +74,28 @@ theorem kerMain {v : Binary64} {F : ℝ} (kf : Fin64 v) (kb : |val v - F| ≤ 12
   exact ⟨kf, rf, rv, kb', .inr (rv ▸ F32.rn_ne_zero kz)⟩
 
 /-- The strict axiom at `x` in the form `absTail_enclX` takes. -/
-theorem arcInB_eq (F : ℝ) : Mathri.TMD.arcInB F = 12 / 2 ^ 53 * |F| + 1 / 2 ^ 150 := rfl
+private theorem arcInB_eq (F : ℝ) : Mathri.TMD.arcInB F = 12 / 2 ^ 53 * |F| + 1 / 2 ^ 150 := rfl
 
-theorem atB_abs {F : ℝ} (h : 0 ≤ F) : atB F = 12 / 2 ^ 53 * |F| := by
+private theorem atB_abs {F : ℝ} (h : 0 ≤ F) : atB F = 12 / 2 ^ 53 * |F| := by
   rw [abs_of_nonneg h]; rfl
 
 /-! ## `atanf_in` -/
 
-theorem atanInG_fin (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) {x : Binary32}
+private theorem atanInG_fin (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) {x : Binary32}
     (hx : F32.Fin32 x) : atanInG ker ex x = absInShell true tinyBelowF (signedKerF ker) ex x := by
   have h := fin_ax hx
   unfold atanInG
   rw [ite_eq_right]
   intro e; rw [e] at h; exact absurd h (by decide)
 
-theorem arctan_ne_zero {t : ℝ} (h : t ≠ 0) : Real.arctan t ≠ 0 := by
+private theorem arctan_ne_zero {t : ℝ} (h : t ≠ 0) : Real.arctan t ≠ 0 := by
   intro e
   rcases lt_or_gt_of_ne h with h | h
   · have := Real.arctan_strictMono h; rw [Real.arctan_zero, e] at this; exact lt_irrefl _ this
   · have := Real.arctan_strictMono h; rw [Real.arctan_zero, e] at this; exact lt_irrefl _ this
 
 /-- **The strict enclosure of `arctan x`** on finite inputs. -/
-theorem atanIn_enclX {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 c2 c3 d)
+private theorem atanIn_enclX {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 c2 c3 d)
     {ex : List (BitVec 32 × BitVec 32)} {hard : List (ℕ × ℕ × ℕ)} (hw : hardWords hard = true)
     (hex : ex.all (fun p => (hard.lookup p.1.toNat).isSome) = true)
     (htmd : Mathri.TMD.ArcInTMD Real.arctan (1 / 4096 ≤ ·) hard)
@@ -131,7 +131,7 @@ theorem atanIn_enclX {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 
   have h2 := Real.neg_pi_div_two_lt_arctan (F32.val x)
   rw [abs_le]; constructor <;> linarith only [h1, h2, Real.pi_lt_four]
 
-theorem atanInG_nan (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) {x : Binary32}
+private theorem atanInG_nan (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) {x : Binary32}
     (hx : ExecFloat.Binary.isNaN x = true) :
     ExecFloat.Binary.isNaN (atanInG ker ex x).1 = true ∧
       ExecFloat.Binary.isNaN (atanInG ker ex x).2.1 = true := by
@@ -167,18 +167,18 @@ theorem atanInFn_spec {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1
 
 /-! ## `asinf_in` -/
 
-theorem asinInG_dom (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) {x : Binary32}
+private theorem asinInG_dom (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) {x : Binary32}
     (hx : F32.Fin32 x) (h1 : |F32.val x| ≤ 1) :
     asinInG ker ex x = absInShell true tinyAboveF (signedKerF ker) ex x := by
   unfold asinInG; rw [ite_eq_left (dom_ax.2 ⟨hx, h1⟩)]
 
-theorem arcsin_abs (t : ℝ) : |Real.arcsin t| = Real.arcsin |t| := by
+private theorem arcsin_abs (t : ℝ) : |Real.arcsin t| = Real.arcsin |t| := by
   rcases le_total 0 t with h | h
   · rw [abs_of_nonneg h, abs_of_nonneg (Real.arcsin_nonneg.2 h)]
   · rw [abs_of_nonpos h, abs_of_nonpos (Real.arcsin_nonpos.2 h), Real.arcsin_neg]
 
 /-- **The strict enclosure of `arcsin x`** on finite inputs of `[-1, 1]`. -/
-theorem asinIn_enclX {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 c2 c3 d)
+private theorem asinIn_enclX {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 c2 c3 d)
     {ex : List (BitVec 32 × BitVec 32)} {hard : List (ℕ × ℕ × ℕ)} (hw : hardWords hard = true)
     (hex : ex.all (fun p => (hard.lookup p.1.toNat).isSome) = true)
     (htmd : Mathri.TMD.ArcInTMD Real.arcsin (fun t => 1 / 4096 ≤ t ∧ t ≤ 1) hard)
@@ -276,7 +276,7 @@ theorem val_one_iff {x : Binary32} (hx : F32.Fin32 x) :
     rw [← ExecFloat.Binary.ofNatBits_toNatBits x, hwx, o2]
 
 /-- **The strict enclosure of `arccos x`** on finite inputs of `[-1, 1]`. -/
-theorem acosIn_enclX {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 c2 c3 d)
+private theorem acosIn_enclX {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 c2 c3 d)
     {ex : List (BitVec 32 × BitVec 32)} {hard : List (ℕ × ℕ × ℕ)}
     (hex : ex.all (fun p => (hard.lookup p.1.toNat).isSome) = true)
     (htmd : Mathri.TMD.ArcInTMD Real.arccos (fun t => |t| ≤ 1 ∧ t ≠ 1) hard)

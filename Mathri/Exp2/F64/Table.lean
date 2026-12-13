@@ -119,14 +119,14 @@ theorem e64D_spec (c : ℚ) (i k : ℕ) (hk : 0 < k) {L : ℝ}
     have := le_abs_self ((c : ℝ) - (Mathri.Real.ln2Lo : ℝ) ^ i / k)
     linarith
 
-theorem e64Term {z : ℝ} (hz : |z| ≤ 1 / 8192) (c : ℚ) (i k : ℕ) (hk : 0 < k) {L : ℝ}
+private theorem e64Term {z : ℝ} (hz : |z| ≤ 1 / 8192) (c : ℚ) (i k : ℕ) (hk : 0 < k) {L : ℝ}
     (hL : L ∈ Set.Icc (Mathri.Real.ln2Lo : ℝ) Mathri.Real.ln2Hi) :
     |z ^ i * ((c : ℝ) - L ^ i / k)| ≤ (1 / 8192) ^ i * (e64D c i k : ℝ) := by
   rw [abs_mul, abs_pow]
   exact mul_le_mul (pow_le_pow_left₀ (abs_nonneg z) hz i) (e64D_spec c i k hk hL) (abs_nonneg _)
     (by positivity)
 
-theorem e64PolyOK_spec {c1 c2 c3 c4 : ℚ} (h : e64PolyOK c1 c2 c3 c4 = true) {z : ℝ}
+private theorem e64PolyOK_spec {c1 c2 c3 c4 : ℚ} (h : e64PolyOK c1 c2 c3 c4 = true) {z : ℝ}
     (hz : |z| ≤ 1 / 8192) {L : ℝ} (hL : L ∈ Set.Icc (Mathri.Real.ln2Lo : ℝ) Mathri.Real.ln2Hi) :
     |z * ((c1 : ℝ) - L) + z ^ 2 * ((c2 : ℝ) - L ^ 2 / 2) + z ^ 3 * ((c3 : ℝ) - L ^ 3 / 6) +
       z ^ 4 * ((c4 : ℝ) - L ^ 4 / 24)| ≤ 7 / 2 ^ 71 := by
@@ -146,7 +146,7 @@ theorem e64PolyOK_spec {c1 c2 c3 c4 : ℚ} (h : e64PolyOK c1 c2 c3 c4 = true) {z
   linarith
 
 /-- The exponential against its Taylor polynomial of degree 4. -/
-theorem exp_taylor4 {t : ℝ} (ht : |t| ≤ 1) :
+private theorem exp_taylor4 {t : ℝ} (ht : |t| ≤ 1) :
     |Real.exp t - (1 + t + t ^ 2 / 2 + t ^ 3 / 6 + t ^ 4 / 24)| ≤ |t| ^ 5 * (1 / 100) := by
   have h := Real.exp_bound ht (n := 5) (by norm_num)
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial] at h

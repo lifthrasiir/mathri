@@ -21,7 +21,7 @@ open Mathri.F32 Mathri.TMD FloatLib.Floats FloatLib.Floats.Formats.BinaryInterch
 set_option maxRecDepth 4000
 
 /-- The hard cases, each checked directly. -/
-theorem hard_word (x : Binary32) {y : ℕ}
+private theorem hard_word (x : Binary32) {y : ℕ}
     (hl : logfHard.lookup (ExecFloat.Binary.toNatBits x) = some y) :
     Model.roundAt fmt (Real.log (val x)) = val (ExecFloat.Binary.ofNatBits y : Binary32) := by
   have hm := List.all_eq_true.1 Cert.hard_cover _ (lookup_mem hl)
@@ -33,7 +33,7 @@ theorem hard_word (x : Binary32) {y : ℕ}
   exact hard_cell (List.all_eq_true.1 Cert.hard_ok c hc) (by rw [hcw]; exact hl)
 
 /-- Every positive input outside the hard cases. -/
-theorem good_word (x : Binary32) (hx : Fin32 x) (hpos : 0 < val x)
+private theorem good_word (x : Binary32) (hx : Fin32 x) (hpos : 0 < val x)
     (hl : logfHard.lookup (ExecFloat.Binary.toNatBits x) = none) : Good (val x) := by
   by_cases hg : Cert.goodCells.any (·.1 == ExecFloat.Binary.toNatBits x) = true
   · obtain ⟨c, hc, hcw⟩ := List.any_eq_true.1 hg

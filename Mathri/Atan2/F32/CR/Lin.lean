@@ -83,7 +83,7 @@ theorem a2X_bnd (wb : ℕ) : aF ≤ a2X wb ∧ a2X wb < 2 * aF := by
 
 /-- **The accurate path of `atan2f` as a word program**, with an output `out` that computes
 `G V` from the limbs of `V`. -/
-theorem gAtan2fG_spec (ρ₀ : Env Γ₀) {out : ℕ × ℕ × ℕ → List ℕ → Gen ℕ} {G : ℕ → ℕ}
+private theorem gAtan2fG_spec (ρ₀ : Env Γ₀) {out : ℕ × ℕ × ℕ → List ℕ → Gen ℕ} {G : ℕ → ℕ}
     (hout : ∀ (c : ℕ × ℕ × ℕ) (V : List ℕ) (Vv : ℕ), 2 ^ 130 ≤ Vv → Vv < 2 ^ 192 →
       Spec ρ₀ (out c V) (fun vs => Cst vs c ∧ LV vs V 6 Vv) (fun o vs => Has vs o (ow (G Vv))))
     {D : ArcAccData} (hD : ArcLinOK D = true) {xa xb xn xi wa wb : ℕ}
@@ -149,7 +149,7 @@ theorem gAtan2fG_spec (ρ₀ : Env Γ₀) {out : ℕ × ℕ × ℕ → List ℕ 
     (fun vs hv => ⟨hc.mono (by ext_tac), hV6.mono hv⟩) fun o vs _ h => h
 
 /-- **The accurate path of `atan2f` as a word program.** -/
-theorem gAtan2f_spec (ρ₀ : Env Γ₀) {D : ArcAccData} (hD : ArcLinOK D = true) {xa xb xn xi wa wb : ℕ}
+private theorem gAtan2f_spec (ρ₀ : Env Γ₀) {D : ArcAccData} (hD : ArcLinOK D = true) {xa xb xn xi wa wb : ℕ}
     {xneg inv : Bool} (ha : wa < 2 ^ 64) (hb : wb < 2 ^ 64) (hP : A2Pre D wa wb xneg inv) :
     Spec ρ₀ (gAtan2f D xa xb xn xi)
       (fun vs => Has vs xa (ow wa) ∧ Has vs xb (ow wb) ∧ Has vs xn (if xneg then 1 else 0) ∧
@@ -273,7 +273,7 @@ theorem a2fAccCallG_eval (pool : ℕ → FloatLib.Floats.Binary32) {G : ℕ → 
   · rw [← h2]; rfl
   · rw [← h3]; rfl
 
-theorem a2fAccCall_eval (pool : ℕ → FloatLib.Floats.Binary32) {D : ArcAccData} (hD : ArcLinOK D = true)
+private theorem a2fAccCall_eval (pool : ℕ → FloatLib.Floats.Binary32) {D : ArcAccData} (hD : ArcLinOK D = true)
     {Γ : List Ty} (ρ : Env Γ) (ea eb en ei : Exp Γ .u64) {xneg inv : Bool}
     (h2 : en.evalP pool ρ = if xneg then 1 else 0) (h3 : ei.evalP pool ρ = if inv then 1 else 0)
     (hP : A2Pre D (ea.evalP pool ρ).toNat (eb.evalP pool ρ).toNat xneg inv) :

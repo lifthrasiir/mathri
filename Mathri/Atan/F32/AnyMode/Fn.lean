@@ -141,7 +141,7 @@ def acosfFnW (W : AtWords) (name : String) : Fn1 := ⟨name, acosfIRW W⟩
 section
 variable (m : Mode) (pool : Nat → Binary32)
 
-theorem atPolyIR_evalM (W : AtWords) {Γ : List Ty} (h : Binary64) (ρ : Env Γ) :
+private theorem atPolyIR_evalM (W : AtWords) {Γ : List Ty} (h : Binary64) (ρ : Env Γ) :
     (atPolyIR W).evalM m pool (.cons h ρ) = atPolyM m W h := by
   simp only [atPolyIR, Exp.evalM, Env.get]
   rfl
@@ -151,17 +151,17 @@ theorem atKIR_evalM (W : AtWords) {Γ : List Ty} (q : Binary64) (ρ : Env Γ) :
   simp only [atKIR, Exp.evalM, Env.get, atPolyIR_evalM]
   rfl
 
-theorem atanKerIR_evalM (W : AtWords) {Γ : List Ty} (ax : BitVec 32) (ρ : Env Γ) :
+private theorem atanKerIR_evalM (W : AtWords) {Γ : List Ty} (ax : BitVec 32) (ρ : Env Γ) :
     (atanKerIR W).evalM m pool (.cons ax ρ) = atanKerM m W ax := by
   simp only [atanKerIR, Exp.evalM, Env.get, atKIR_evalM, decide_eq_true_eq]
   rfl
 
-theorem asinKerIR_evalM (W : AtWords) {Γ : List Ty} (ax : BitVec 32) (ρ : Env Γ) :
+private theorem asinKerIR_evalM (W : AtWords) {Γ : List Ty} (ax : BitVec 32) (ρ : Env Γ) :
     (asinKerIR W).evalM m pool (.cons ax ρ) = asinKerM m W ax := by
   simp only [asinKerIR, atCoIR, Exp.evalM, Env.get, atKIR_evalM, decide_eq_true_eq]
   rfl
 
-theorem acosKerIR_evalM (W : AtWords) {Γ : List Ty} (ux : BitVec 32) (ρ : Env Γ) :
+private theorem acosKerIR_evalM (W : AtWords) {Γ : List Ty} (ux : BitVec 32) (ρ : Env Γ) :
     (acosKerIR W).evalM m pool (.cons (ux &&& 0x7fffffff#32) (.cons ux ρ)) = acosKerM m W ux := by
   simp only [acosKerIR, atCoIR, Exp.evalM, Env.get, atKIR_evalM, decide_eq_true_eq]
   rfl

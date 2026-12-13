@@ -72,7 +72,7 @@ def atPolyIR (W : AtWords) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
         (.add64 (.f64 W.wC1) (.mul64 (v# 0)
           (.add64 (.f64 W.wC2) (.mul64 (v# 0) (.f64 W.wC3)))))))
 
-theorem atPolyIR_eval (W : AtWords) (pool : Nat → Binary32) {Γ : List Ty} (h : Binary64)
+private theorem atPolyIR_eval (W : AtWords) (pool : Nat → Binary32) {Γ : List Ty} (h : Binary64)
     (ρ : Env Γ) : (atPolyIR W).evalP pool (.cons h ρ) = atPolyF W h := by
   simp only [atPolyIR, Exp.evalP, Env.get]
   rfl

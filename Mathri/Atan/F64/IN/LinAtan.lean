@@ -42,7 +42,7 @@ def gAtanIn (D : ArcAccData) (xb : ℕ) : Gen ℕ := do
   gArcOutZ c (V.take 6) d.2.2.2.2
 
 /-- **The accurate path of `atan_in` as a word program.** -/
-theorem gAtanIn_spec (ρ₀ : Env Γ₀) {D : ArcAccData} (hD : ArcLinOK D = true) {xb w : ℕ} (hw : w < 2 ^ 64)
+private theorem gAtanIn_spec (ρ₀ : Env Γ₀) {D : ArcAccData} (hD : ArcLinOK D = true) {xb w : ℕ} (hw : w < 2 ^ 64)
     (hP : ArcPreAtan D w) :
     Spec ρ₀ (gAtanIn D xb) (fun vs => Has vs xb (ow w)) (fun o vs => Has vs o (ow (atanAccIn D w))) := by
   unfold gAtanIn
@@ -99,7 +99,7 @@ def gAtanInX (D : ArcAccData) : Gen ℕ := do
 def atanAccInIR (D : ArcAccData) (Γ : List Ty) : Exp Γ .f64 :=
   Lin.compile (fun _ e => .ofBits64 e) Γ (gAtanInX D 0).1 (gAtanInX D 0).2
 
-theorem atanAccInIR_eval (pool : ℕ → FloatLib.Floats.Binary32) {D : ArcAccData} (hD : ArcLinOK D = true)
+private theorem atanAccInIR_eval (pool : ℕ → FloatLib.Floats.Binary32) {D : ArcAccData} (hD : ArcLinOK D = true)
     {Γ : List Ty} (ρ : Env Γ) {w : BitVec 64} (hw : ρ.word 0 = w) (hP : ArcPreAtan D w.toNat) :
     (atanAccInIR D Γ).evalP pool ρ = ExecFloat.Binary.ofNatBits (atanAccIn D w.toNat) :=
   prog_eval pool ρ hw (arcOutZ_lt hP.1 hP.2 _) fun _ => gAtanIn_spec ρ hD w.isLt hP

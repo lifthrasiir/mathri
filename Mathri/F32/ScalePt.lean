@@ -15,7 +15,7 @@ open FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange FloatLib.Numerics
 open Mathri.LaneGeo
 
 /-- `SepPt`: no multiple of `2^s` in `[lo - mg, hi + mg]`. -/
-theorem sepPt_no_mult {s lo hi mg : ℕ} (h : SepPt s lo hi mg) {k : ℕ} (h1 : lo ≤ k * 2 ^ s + mg)
+private theorem sepPt_no_mult {s lo hi mg : ℕ} (h : SepPt s lo hi mg) {k : ℕ} (h1 : lo ≤ k * 2 ^ s + mg)
     (h2 : k * 2 ^ s ≤ hi + mg) : False := by
   obtain ⟨hm, he⟩ := h
   have hp := Nat.two_pow_pos s
@@ -25,7 +25,7 @@ theorem sepPt_no_mult {s lo hi mg : ℕ} (h : SepPt s lo hi mg) {k : ℕ} (h1 : 
   omega
 
 /-- Lane units and real numbers: `2^s = 2^P·2^U / 2^(E-150)` for the grid `2^s` of binade `dd`. -/
-theorem gridS_scale {P E dd : ℕ} (hP : 26 ≤ P) :
+private theorem gridS_scale {P E dd : ℕ} (hP : 26 ≤ P) :
     ((2 ^ gridS P E dd : ℕ) : ℝ) =
       2 ^ P * (2 ^ ulpE ((E : ℤ) - 151 + dd) / 2 ^ ((E : ℤ) - 150)) := by
   rw [← gridS_eq hP]
@@ -146,7 +146,7 @@ theorem margin_le {P M K E : ℕ} {hi : ℕ} {V m : ℝ} (hm : m ≤ K / 2 ^ M *
 
 /-- **A lane of a passing check of points** `V = A·ρ^((b0+i)·2^L + j)·2^(E0-150)` has no binary32
 number within `m ≤ K/2^M·V`. -/
-theorem scaled_far {C : SCfg} {cLo cHi : List ℕ} {aLo aHi E0 rLo rHi : ℕ}
+private theorem scaled_far {C : SCfg} {cLo cHi : List ℕ} {aLo aHi E0 rLo rHi : ℕ}
     {exc : List (ℕ × ℕ)} {b0 nb : ℕ} (hchk : checkS C cLo cHi aLo aHi E0 rLo rHi exc b0 nb = true)
     (hpt : C.pt = true) {A ρ : ℝ} (hc : ConstEnc C.P cLo cHi aLo aHi rLo rHi A ρ) {i j : ℕ}
     (hi : i < nb) (hj : j < 2 ^ cLo.length) (hexc : j ∉ excAt exc (b0 + i)) {V m : ℝ}

@@ -35,7 +35,7 @@ set_option compiler.extract_closed false in
 /-- The function. -/
 def c64Fn (name : String) : Fn1D := c64FnG name (accCall _)
 
-theorem c64FnG_run (name : String) (acc : Exp [.u64, .u64, .f64] .f64) (x : Binary64) :
+private theorem c64FnG_run (name : String) (acc : Exp [.u64, .u64, .f64] .f64) (x : Binary64) :
     (c64FnG name acc).run x =
       let w := BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)
       let a := w &&& 0x7fffffffffffffff#64
@@ -49,7 +49,7 @@ theorem c64FnG_run (name : String) (acc : Exp [.u64, .u64, .f64] .f64) (x : Bina
 set_option maxRecDepth 10000 in
 /-- A finite input either is returned as it is, where `RN(sin x) = x`, or goes through the accurate
 path (`AccNear`, no axiom). -/
-theorem c64Fn_fin (name : String) (x : Binary64) (hx : Fin64 x) :
+private theorem c64Fn_fin (name : String) (x : Binary64) (hx : Fin64 x) :
     ((c64Fn name).run x = x ∧ Model.roundAt fmt (Real.sin (val x)) = val x) ∨
       (1 / 2 ^ 26 ≤ |val x| ∧ AccNear x ((c64Fn name).run x)) := by
   have c1 : (0x7ff0000000000000#64).toNat = 2047 * 2 ^ 52 := rfl
@@ -77,7 +77,7 @@ theorem c64Fn_fin (name : String) (x : Binary64) (hx : Fin64 x) :
 
 set_option maxRecDepth 10000 in
 /-- NaN and infinities give a NaN. -/
-theorem c64Fn_nan (name : String) : ∀ x : Binary64, ¬ Fin64 x → ExecFloat.Binary.isNaN ((c64Fn name).run x) = true := by
+private theorem c64Fn_nan (name : String) : ∀ x : Binary64, ¬ Fin64 x → ExecFloat.Binary.isNaN ((c64Fn name).run x) = true := by
   intro x hx
   have c1 : (0x7ff0000000000000#64).toNat = 2047 * 2 ^ 52 := rfl
   have hfw : ExecFloat.Binary.toNatBits x / 2 ^ 52 % 2048 = 2047 := by
@@ -92,7 +92,7 @@ theorem c64Fn_nan (name : String) : ∀ x : Binary64, ¬ Fin64 x → ExecFloat.B
 
 set_option maxRecDepth 10000 in
 /-- Signed zeros are returned as they are. -/
-theorem c64Fn_zero (name : String) : ∀ x : Binary64, Fin64 x → val x = 0 → (c64Fn name).run x = x := by
+private theorem c64Fn_zero (name : String) : ∀ x : Binary64, Fin64 x → val x = 0 → (c64Fn name).run x = x := by
   intro x hx h0
   have c1 : (0x7ff0000000000000#64).toNat = 2047 * 2 ^ 52 := rfl
   have c2 : (0x3e50000000000000#64).toNat = 997 * 2 ^ 52 := rfl

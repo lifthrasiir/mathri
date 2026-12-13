@@ -36,8 +36,8 @@ theorem a64_word_pos {x : Binary64} (fx : Fin64 x) (h0 : 1 / 2 ^ 56 ≤ val x) :
   refine ⟨by omega, hs, ?_⟩
   rw [val_word fx hn, Nat.mod_eq_of_lt hs]; simp only [hs, ↓reduceIte, one_mul]
 
-theorem wordAbs_wTay : wordAbs wTay = 129 / 2048 := by unfold wordAbs wTay; norm_num
-theorem wordAbs_wT0 : wordAbs wT0 = 1 / 16 := by unfold wordAbs wT0; norm_num
+private theorem wordAbs_wTay : wordAbs wTay = 129 / 2048 := by unfold wordAbs wTay; norm_num
+private theorem wordAbs_wT0 : wordAbs wT0 = 1 / 16 := by unfold wordAbs wT0; norm_num
 theorem wordAbs_wOne : wordAbs wOne64 = 1 := by unfold wordAbs wOne64; norm_num
 
 set_option maxRecDepth 8000 in
@@ -98,7 +98,7 @@ theorem a64TW_toNat (x : Binary64) (hs : ExecFloat.Binary.toNatBits x < 2 ^ 63) 
   norm_num
 
 /-- The point of index `j ∈ [1, 256]` is the value of the word `wT0 + j·2^46`. -/
-theorem wordAbs_a64TJ (j : ℕ) :
+private theorem wordAbs_a64TJ (j : ℕ) :
     wordAbs (wT0 + j * 2 ^ 46) = (a64TJ j : ℝ) := by
   unfold wordAbs a64TJ wT0
   have e1 : (0x3fb0000000000000 + j * 2 ^ 46) / 2 ^ 52 = 1019 + j / 64 := by omega

@@ -23,7 +23,7 @@ namespace Mathri.Sin
 open Mathri.F64 FloatLib.Floats
 
 /-- The degree-5 `sin` polynomial: the faithful one without its `h^7` term. -/
-theorem d3_polys {h : ℝ} (hh : |h| ≤ 1 / 80) :
+private theorem d3_polys {h : ℝ} (hh : |h| ≤ 1 / 80) :
     |Real.sin h - h - h * (h * h) * ((d1S1 : ℝ) + h * h * ((d1S2 : ℝ) + h * h * 0))| ≤
       1 / 2 ^ 37 * (|h| * (h * h)) := by
   have h1 := d1_polys hh
@@ -49,7 +49,7 @@ theorem d3_polys {h : ℝ} (hh : |h| ≤ 1 / 80) :
   linarith
 
 /-- The degree-4 `cos` polynomial: the faithful one without its `h^6` term. -/
-theorem d3_polyc {h : ℝ} (hh : |h| ≤ 1 / 80) :
+private theorem d3_polyc {h : ℝ} (hh : |h| ≤ 1 / 80) :
     |Real.cos h - 1 - h * h * (-1 / 2 + h * h * ((d1C2 : ℝ) + h * h * 0))| ≤
       1 / 2 ^ 34 * (h * h) := by
   have h1 := d1_polyc hh
@@ -73,7 +73,7 @@ theorem d3_polyc {h : ℝ} (hh : |h| ≤ 1 / 80) :
 
 set_option maxHeartbeats 2000000 in
 /-- The rounding and approximation error of the `p = 9` kernel, on real numbers. -/
-theorem d3K_real {S C SH SL CH CL h l pc ps a1 a2 a3 a4 y εt εc εs : ℝ}
+private theorem d3K_real {S C SH SL CH CL h l pc ps a1 a2 a3 a4 y εt εc εs : ℝ}
     (hS : |S| ≤ 1) (hC : |C| ≤ 1) (hCH : |CH| ≤ 1)
     (hSL : |SL| ≤ 1 / 2 ^ 52 * |SH|) (hCL : |CL| ≤ 1 / 2 ^ 52)
     (hεt1 : εt ≤ 1 / 2 ^ 60) (hεc0 : 0 ≤ εc) (hεc1 : εc ≤ 1 / 2 ^ 34) (hεs0 : 0 ≤ εs)
@@ -160,13 +160,13 @@ def d3KS (S1 S2 C2 MH sh ch rh rl : Binary64) : Binary64 :=
 
 /-- A step that keeps its input, `c = z·0 + c`, has no error: the degree-5 scheme is the faithful
 one with a zero last coefficient. -/
-theorem triv_err (z c : ℝ) : |c - (z * 0 + c)| ≤ u * |z * 0 + c| + η := by
+private theorem triv_err (z c : ℝ) : |c - (z * 0 + c)| ≤ u * |z * 0 + c| + η := by
   rw [mul_zero, zero_add, sub_self, abs_zero]; unfold u η; positivity
 
 set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 20000 in
 /-- The `p = 9` kernel program against `sin(a + rh + rl)`. -/
-theorem d3K_round {S1 S2 C2 MH sh ch rh rl : Binary64} {SL CL S C εt : ℝ}
+private theorem d3K_round {S1 S2 C2 MH sh ch rh rl : Binary64} {SL CL S C εt : ℝ}
     (fS1 : Fin64 S1) (fS2 : Fin64 S2) (fC2 : Fin64 C2) (fMH : Fin64 MH) (fsh : Fin64 sh)
     (fch : Fin64 ch) (frh : Fin64 rh) (frl : Fin64 rl)
     (hS1 : |val S1| ≤ 1 / 5) (hS2 : |val S2| ≤ 1 / 64) (hC2 : |val C2| ≤ 1 / 16)

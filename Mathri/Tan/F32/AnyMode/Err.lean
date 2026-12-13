@@ -24,7 +24,7 @@ open Mathri.IR (Mode)
 
 set_option maxHeartbeats 1000000 in
 /-- **The quotient's error** in any mode, on real numbers. -/
-theorem tf_realM {S C s c q η : ℝ} (hSlo : 1 / 2 ^ 61 ≤ |S|) (hC0 : 0 < |C|)
+private theorem tf_realM {S C s c q η : ℝ} (hSlo : 1 / 2 ^ 61 ≤ |S|) (hC0 : 0 < |C|)
     (hη0 : 0 ≤ η) (hηC : η ≤ 1 / 2 ^ 20 * |C|)
     (hs : |s - S| ≤ 200 / 2 ^ 54 * |S| + η) (hc : |c - C| ≤ 200 / 2 ^ 54 * |C| + η)
     (hq : |q - s / c| ≤ 1 / 4503599627370496 * |s / c|) :
@@ -84,7 +84,7 @@ theorem tf_realM {S C s c q η : ℝ} (hSlo : 1 / 2 ^ 61 ≤ |S|) (hC0 : 0 < |C|
   linarith only [h6, h7, hD2, hq, hA0, hT0]
 
 /-- `|s/c|` stays in the normal range. -/
-theorem tf_divM_range {s c S C : ℝ} (hSlo : 1 / 2 ^ 61 ≤ |S|) (hS1 : |S| ≤ 1)
+private theorem tf_divM_range {s c S C : ℝ} (hSlo : 1 / 2 ^ 61 ≤ |S|) (hS1 : |S| ≤ 1)
     (hClo : 1 / 2 ^ 61 ≤ |C|) (hC1 : |C| ≤ 1) (hs : |s - S| ≤ |S| / 2) (hc : |c - C| ≤ |C| / 2) :
     c ≠ 0 ∧ (2 : ℝ) ^ (-1000 : ℤ) ≤ |s / c| ∧ |s / c| ≤ 2 ^ (1000 : ℤ) := by
   have hc1 : 1 / 2 ^ 62 ≤ |c| := by
@@ -110,7 +110,7 @@ theorem tf_divM_range {s c S C : ℝ} (hSlo : 1 / 2 ^ 61 ≤ |S|) (hS1 : |S| ≤
       _ ≤ 2 ^ (1000 : ℤ) * |c| := mul_le_mul_of_nonneg_left hc1 (by positivity)
 
 /-- **The quotient's error** for the binary64 division `s / c` in the mode `m`. -/
-theorem tf_divM (m : Mode) {s c : Binary64} {S C η : ℝ} (fs : Fin64 s) (fc : Fin64 c)
+private theorem tf_divM (m : Mode) {s c : Binary64} {S C η : ℝ} (fs : Fin64 s) (fc : Fin64 c)
     (hSlo : 1 / 2 ^ 61 ≤ |S|) (hS1 : |S| ≤ 1) (hClo : 1 / 2 ^ 61 ≤ |C|) (hC1 : |C| ≤ 1)
     (hη0 : 0 ≤ η) (hηC : η ≤ 1 / 2 ^ 20 * |C|) (hηS : η ≤ |S| / 4)
     (hs : |val s - S| ≤ 200 / 2 ^ 54 * |S| + η) (hc : |val c - C| ≤ 200 / 2 ^ 54 * |C| + η) :

@@ -17,12 +17,12 @@ namespace Mathri.Log2
 
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
-theorem frac_word {w : ℕ} (hw : w < 2 ^ 64) : (BitVec.ofNat 64 w &&& wFrac64).toNat = w % 2 ^ 52 := by
+private theorem frac_word {w : ℕ} (hw : w < 2 ^ 64) : (BitVec.ofNat 64 w &&& wFrac64).toNat = w % 2 ^ 52 := by
   rw [BitVec.toNat_and, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hw,
     show wFrac64.toNat = 2 ^ 52 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]
 
 /-- The scaled input and its word. -/
-theorem l64Pre_word {x : Binary64} (hx : Fin64 x) (hpos : 0 < val x) :
+private theorem l64Pre_word {x : Binary64} (hx : Fin64 x) (hpos : 0 < val x) :
     ∃ t : ℤ, (t = 0 ∨ t = 52) ∧ Fin64 (l64Pre x).1 ∧ Fin64 (l64Pre x).2.1 ∧
       val (l64Pre x).2.1 = 1024 + t ∧
       val x * 2 ^ t = ((2 ^ 52 + ExecFloat.Binary.toNatBits (l64Pre x).1 % 2 ^ 52 : ℕ) : ℝ) *

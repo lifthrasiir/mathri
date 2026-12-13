@@ -70,14 +70,14 @@ def gTinyP (xb : ℕ) : Gen ℕ := do
   Gen.emit (.add s sw)
 
 /-- A word given by its number. -/
-theorem bv64_eq {w : BitVec 64} {n : ℕ} (h : w.toNat = n % 2 ^ 64) : w = BitVec.ofNat 64 n :=
+private theorem bv64_eq {w : BitVec 64} {n : ℕ} (h : w.toNat = n % 2 ^ 64) : w = BitVec.ofNat 64 n :=
   BitVec.eq_of_toNat_eq (by rw [h, BitVec.toNat_ofNat])
 
 /-- The value of a word held as `BitVec.ofNat 64 n`. -/
-theorem has_nat {vs : List (BitVec 64)} {i n : ℕ} (h : Has vs i (BitVec.ofNat 64 n)) :
+private theorem has_nat {vs : List (BitVec 64)} {i n : ℕ} (h : Has vs i (BitVec.ofNat 64 n)) :
     (vs.getD i 0).toNat = n % 2 ^ 64 := by rw [h.2, BitVec.toNat_ofNat]
 
-theorem limb_val {vs : List (BitVec 64)} {l : List ℕ} {k : ℕ} (hl : Limbs vs l) (hk : k < l.length) :
+private theorem limb_val {vs : List (BitVec 64)} {l : List ℕ} {k : ℕ} (hl : Limbs vs l) (hk : k < l.length) :
     Has vs (l.getD k 0) (BitVec.ofNat 64 (lval vs l / 2 ^ (32 * k) % 2 ^ 32)) :=
   ⟨(limbs_has hl hk).1, bv64_eq (by
     rw [lval_limb hl hk]; exact (Nat.mod_eq_of_lt (lt_of_lt_of_le (Nat.mod_lt _ (by positivity))
@@ -98,25 +98,25 @@ macro_rules
       Nat.shiftRight_eq_div_pow] at ⊢)
 
 /-- `ltu` of two numbers below `2^64`. -/
-theorem ltu_nat {a b : ℕ} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) :
+private theorem ltu_nat {a b : ℕ} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) :
     (if (BitVec.ofNat 64 a).toNat < (BitVec.ofNat 64 b).toNat then (1 : BitVec 64) else 0) =
       BitVec.ofNat 64 (if a < b then 1 else 0) := by
   rw [BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt ha, Nat.mod_eq_of_lt hb]
   split_ifs <;> rfl
 
 /-- `sel` on a flag held as a number. -/
-theorem sel_nat {c : Prop} [Decidable c] {x y : BitVec 64} :
+private theorem sel_nat {c : Prop} [Decidable c] {x y : BitVec 64} :
     (if 0 < (BitVec.ofNat 64 (if c then 1 else 0)).toNat then x else y) = if c then x else y := by
   by_cases hc : c <;> simp [hc]
 
-theorem tM_eq (N : ℕ) : tM N = N % 2 ^ 52 + (if tE N = 0 then 0 else 2 ^ 52) := by
+private theorem tM_eq (N : ℕ) : tM N = N % 2 ^ 52 + (if tE N = 0 then 0 else 2 ^ 52) := by
   unfold tM; split_ifs <;> omega
 
-theorem tEE_eq (N : ℕ) : tEE N = if tE N = 0 then 1 else tE N := rfl
+private theorem tEE_eq (N : ℕ) : tEE N = if tE N = 0 then 1 else tE N := rfl
 
-theorem tK_eq (N : ℕ) : tK N = (if 2 ^ 54 ≤ tR N then 1 else 0) + (if 2 ^ 55 ≤ tR N then 1 else 0) := rfl
+private theorem tK_eq (N : ℕ) : tK N = (if 2 ^ 54 ≤ tR N then 1 else 0) + (if 2 ^ 55 ≤ tR N then 1 else 0) := rfl
 
-theorem tR_lt (N : ℕ) : tM N * piC < 2 ^ 181 ∧ tR N < 2 ^ 56 := by
+private theorem tR_lt (N : ℕ) : tM N * piC < 2 ^ 181 ∧ tR N < 2 ^ 56 := by
   have h1 := (tM_facts N).1
   have h2 := piC_hi
   have : tM N * piC < 2 ^ 53 * 2 ^ 128 := Nat.mul_lt_mul'' h1 h2
@@ -124,16 +124,16 @@ theorem tR_lt (N : ℕ) : tM N * piC < 2 ^ 181 ∧ tR N < 2 ^ 56 := by
   unfold tR
   exact Nat.div_lt_of_lt_mul (by rw [← pow_add]; simpa using this)
 
-theorem mod32_div29 (x : ℕ) : x % 2 ^ 32 / 2 ^ 29 < 8 := by omega
-theorem mod32_lt (x : ℕ) : x % 2 ^ 32 < 2 ^ 32 := Nat.mod_lt _ (by norm_num)
+private theorem mod32_div29 (x : ℕ) : x % 2 ^ 32 / 2 ^ 29 < 8 := by omega
+private theorem mod32_lt (x : ℕ) : x % 2 ^ 32 < 2 ^ 32 := Nat.mod_lt _ (by norm_num)
 
-theorem r_split (P : ℕ) (h : P < 2 ^ 181) :
+private theorem r_split (P : ℕ) (h : P < 2 ^ 181) :
     P / 2 ^ 96 % 2 ^ 32 / 2 ^ 29 + P / 2 ^ 128 % 2 ^ 32 * 8 + P / 2 ^ 160 % 2 ^ 32 * 2 ^ 35 = P / 2 ^ 125 := by
   omega
 
 set_option maxHeartbeats 4000000 in
 /-- **The word program computes `tinyWord`** on a word below `2^-60` in magnitude. -/
-theorem gTinyP_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {xb : ℕ} {X : BitVec 64}
+private theorem gTinyP_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {xb : ℕ} {X : BitVec 64}
     (hX : X.toNat % 2 ^ 63 < 963 * 2 ^ 52) :
     Spec ρ₀ (gTinyP xb) (fun vs => Has vs xb X)
       (fun o vs => Has vs o (BitVec.ofNat 64 (tinyWord X.toNat))) := by
@@ -284,7 +284,7 @@ theorem gTinyP_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {xb : ℕ} {X : BitVec
       split_ifs <;> norm_num only <;> omega), trivial⟩)
     fun _ _ _ h => h.1
 
-theorem tinyWord_lt {N : ℕ} (hN : N < 2 ^ 64) (hX : N % 2 ^ 63 < 963 * 2 ^ 52) : tinyWord N < 2 ^ 64 := by
+private theorem tinyWord_lt {N : ℕ} (hN : N < 2 ^ 64) (hX : N % 2 ^ 63 < 963 * 2 ^ 52) : tinyWord N < 2 ^ 64 := by
   have hE : tE N ≤ 962 := by unfold tE; omega
   obtain ⟨-, hQ, hF, -⟩ := tiny_round hE
   unfold tinyWord
@@ -300,7 +300,7 @@ def tinyIRP (Γ : List Ty) : Exp Γ .f64 :=
   Lin.compile (fun _ e => .ofBits64 e) Γ (gTinyPX 0).1 (gTinyPX 0).2
 
 /-- **The word program in MathriIR** computes `tinyWord` on the word of `x` below `2^-60`. -/
-theorem tinyIRP_eval (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} (ρ : Env Γ) {X : BitVec 64}
+private theorem tinyIRP_eval (pool : ℕ → FloatLib.Floats.Binary32) {Γ : List Ty} (ρ : Env Γ) {X : BitVec 64}
     (hw : ρ.word 0 = X) (hX : X.toNat % 2 ^ 63 < 963 * 2 ^ 52) :
     (tinyIRP Γ).evalP pool ρ = ExecFloat.Binary.ofNatBits (tinyWord X.toNat) := by
   have hS : Spec ρ gTinyPX (fun vs => vs = [])

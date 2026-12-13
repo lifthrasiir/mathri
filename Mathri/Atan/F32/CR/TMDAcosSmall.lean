@@ -23,10 +23,10 @@ open _root_.Real Mathri.F32 Mathri.TMD FloatLib.Floats FloatLib.Floats.Formats.B
 theorem goodC_one : GoodC 1 := by
   unfold GoodC atanfB; rw [arccos_one]; simp
 
-theorem ulpE_zero : (2 : ℝ) ^ ulpE 0 = 1 / 2 ^ 23 := by
+private theorem ulpE_zero : (2 : ℝ) ^ ulpE 0 = 1 / 2 ^ 23 := by
   rw [show ulpE 0 = -23 by unfold ulpE; norm_num]; norm_num
 
-theorem ulpE_one : (2 : ℝ) ^ ulpE 1 = 1 / 2 ^ 22 := by
+private theorem ulpE_one : (2 : ℝ) ^ ulpE 1 = 1 / 2 ^ 22 := by
   rw [show ulpE 1 = -22 by unfold ulpE; norm_num]; norm_num
 
 /-- **`x = -1`**: `arccos (-1) = π` lies within `2^-23·0.74` of `13176795·2^-22`. -/
@@ -44,7 +44,7 @@ theorem goodC_neg_one : GoodC (-1) := by
   rcases hz with rfl | rfl <;> constructor <;> norm_num <;> linarith only [h1, h2]
 
 /-- `|arcsin v| ≤ |v| + |v|³/4` for `|v| ≤ 2^-12`. -/
-theorem abs_arcsin_le {v : ℝ} (h : |v| ≤ 1 / 2 ^ 12) : |arcsin v| ≤ |v| + |v| ^ 3 / 4 := by
+private theorem abs_arcsin_le {v : ℝ} (h : |v| ≤ 1 / 2 ^ 12) : |arcsin v| ≤ |v| + |v| ^ 3 / 4 := by
   rcases le_or_gt 0 v with h0 | h0
   · rw [abs_of_nonneg h0] at h ⊢
     obtain ⟨a1, a2⟩ := arcsin_near h0 h

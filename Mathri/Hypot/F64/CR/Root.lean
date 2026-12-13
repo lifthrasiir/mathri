@@ -41,7 +41,7 @@ def rLo (nf : Bool) (X Y : Binary64) : Binary64 := rTh X Y + (rTl nf X Y - rEps 
 /-- The upper end. -/
 def rHi (nf : Bool) (X Y : Binary64) : Binary64 := rTh X Y + (rTl nf X Y + rEps X Y)
 
-theorem pow1023_le : (2 : ℝ) ^ (430 : ℤ) ≤ 2 ^ (1023 : ℤ) :=
+private theorem pow1023_le : (2 : ℝ) ^ (430 : ℤ) ≤ 2 ^ (1023 : ℤ) :=
   zpow_le_zpow_right₀ (by norm_num) (by norm_num)
 
 set_option maxRecDepth 8000 in

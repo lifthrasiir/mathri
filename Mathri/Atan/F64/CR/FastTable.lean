@@ -36,7 +36,7 @@ def a64AllL2 (d : ℕ) : List (BitVec 64) → List (BitVec 64) → ℕ → Bool
   | h :: H, l :: L, s => a64SlotOK2 d s h l && a64AllL2 d H L (s + 1)
   | _, _, _ => true
 
-theorem a64AllL2_of {d : ℕ} :
+private theorem a64AllL2_of {d : ℕ} :
     ∀ {H L : List (BitVec 64)} {s : ℕ}, a64AllL2 d H L s = true → H.length = L.length →
       ∀ k, k < H.length → a64SlotOK2 d (s + k) (H.getD k 0) (L.getD k 0) = true
   | [], _, _, _, _, k, hk => absurd hk (by simp)
@@ -59,7 +59,7 @@ def a64Win2 (d : ℕ) (Th Tl : List (BitVec 64)) (s n : ℕ) : Bool :=
 def a64Holds2 (d : ℕ) (Th Tl : List (BitVec 64)) (s n : ℕ) : Prop :=
   ∀ k, s ≤ k → k < s + n → a64SlotOK2 d k (Th.getD k 0) (Tl.getD k 0) = true
 
-theorem a64_getD_window {L : List (BitVec 64)} {s n k : ℕ} (h0 : s ≤ k) (h1 : k < s + n) :
+private theorem a64_getD_window {L : List (BitVec 64)} {s n k : ℕ} (h0 : s ≤ k) (h1 : k < s + n) :
     ((L.drop s).take n).getD (k - s) 0 = L.getD k 0 := by
   rw [List.getD_eq_getElem?_getD, List.getElem?_take_of_lt (by omega), List.getElem?_drop,
     show s + (k - s) = k by omega, ← List.getD_eq_getElem?_getD]
@@ -82,7 +82,7 @@ theorem a64Holds2_append {d : ℕ} {Th Tl : List (BitVec 64)} {s m t n k : ℕ}
   · exact h2 i (by omega) (by omega)
 
 /-- **A slot**: the double-double is within `2^-100·arctan t` of `arctan t`, `t = a64T2 k`. -/
-theorem a64SlotOK2_spec {d k : ℕ} {h l : BitVec 64} (hS : a64SlotOK2 d k h l = true) :
+private theorem a64SlotOK2_spec {d k : ℕ} {h l : BitVec 64} (hS : a64SlotOK2 d k h l = true) :
     Fin64 (d64 h.toNat) ∧ Fin64 (d64 l.toNat) ∧ 0 < val (d64 h.toNat) ∧
       |val (d64 l.toNat)| ≤ val (d64 h.toNat) / 2 ^ 52 ∧
       |val (d64 h.toNat) + val (d64 l.toNat) - Real.arctan (a64T2 k)| ≤

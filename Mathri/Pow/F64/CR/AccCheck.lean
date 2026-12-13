@@ -132,7 +132,7 @@ theorem paCoefOK_spec {D : PAccData} (h : paCoefOK D = true) :
     have := (Rat.cast_le (K := ℝ)).2 h1.2; push_cast at this ⊢; exact this
   exact abs_sub_le_of_between a1 a2 c2 c1
 
-theorem paTabOK_spec {N i a : ℕ} (hN : 0 < N) (h : paTabOK N i a = true) :
+private theorem paTabOK_spec {N i a : ℕ} (hN : 0 < N) (h : paTabOK N i a = true) :
     ((2 : ℝ) ^ 256 + a) / 2 ^ 256 ≤ (2 : ℝ) ^ ((i : ℝ) / N) ∧
       (2 : ℝ) ^ ((i : ℝ) / N) ≤ ((2 : ℝ) ^ 256 + a + 1) / 2 ^ 256 := by
   simp only [paTabOK, Bool.and_eq_true, decide_eq_true_eq] at h

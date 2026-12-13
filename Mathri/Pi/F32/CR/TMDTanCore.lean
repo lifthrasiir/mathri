@@ -30,7 +30,7 @@ theorem pifB_tan (A : ℝ) : pifB .tan A = 1 / 2 ^ 48 * |tan (π * A)| +
     2 * (1 / 2 ^ 190 * (1 + |tan (π * A)|) / |cos (π * A)|) := rfl
 
 /-- `b ≤ 4097·2^-60·T` and `b ≤ T/2^30`, for `2^-26 ≤ T ≤ 2^25` and `cos ≥ 2^-25`. -/
-theorem pifB_le {A : ℝ} (hc : 1 / 2 ^ 25 ≤ cos (π * A)) (hT : 1 / 2 ^ 26 ≤ tan (π * A))
+private theorem pifB_le {A : ℝ} (hc : 1 / 2 ^ 25 ≤ cos (π * A)) (hT : 1 / 2 ^ 26 ≤ tan (π * A))
     (hTu : tan (π * A) ≤ 2 ^ 25) :
     0 ≤ pifB .tan A ∧ pifB .tan A ≤ 4097 / 2 ^ 60 * tan (π * A) ∧
       pifB .tan A ≤ tan (π * A) / 2 ^ 30 := by
@@ -53,7 +53,7 @@ theorem pifB_le {A : ℝ} (hc : 1 / 2 ^ 25 ≤ cos (π * A)) (hT : 1 / 2 ^ 26 �
   · norm_num at h1 ⊢; nlinarith only [h1, hT]
 
 /-- `V ± b` round alike if `(V ± b)/2^e0` do, `V ≥ 1`, `e0 ≤ 30`. -/
-theorem good_unscale {V b : ℝ} {e0 : ℕ} (he : e0 ≤ 30) (hV : 1 ≤ V) (hb0 : 0 ≤ b)
+private theorem good_unscale {V b : ℝ} {e0 : ℕ} (he : e0 ≤ 30) (hV : 1 ≤ V) (hb0 : 0 ≤ b)
     (hb : b ≤ V / 2)
     (h : Model.roundAt fmt (V / 2 ^ e0 - b / 2 ^ e0) = Model.roundAt fmt (V / 2 ^ e0 + b / 2 ^ e0)) :
     Model.roundAt fmt (V - b) = Model.roundAt fmt (V + b) := by
@@ -75,7 +75,7 @@ theorem good_unscale {V b : ℝ} {e0 : ℕ} (he : e0 ≤ 30) (hV : 1 ≤ V) (hb0
     add_div, h]
 
 /-- The binade `[2^-k, 2^(1-k))` of `r ∈ [2^-26, 1/4)`. -/
-theorem binade_k {r : ℝ} (hg : OnGrid r) (h1 : 1 / 2 ^ 26 ≤ r) (h2 : r < 1 / 4) :
+private theorem binade_k {r : ℝ} (hg : OnGrid r) (h1 : 1 / 2 ^ 26 ≤ r) (h2 : r < 1 / 4) :
     ∃ k M : ℕ, 3 ≤ k ∧ k ≤ 26 ∧ r = M / 2 ^ (k + 23) ∧ 2 ^ 23 ≤ M ∧ M < 2 ^ 24 := by
   have hr : 0 < r := lt_of_lt_of_le (by positivity) h1
   obtain ⟨E, hE1, hE2⟩ := exists_mem_Ico_zpow hr (by norm_num : (1 : ℝ) < 2)
@@ -95,7 +95,7 @@ theorem binade_k {r : ℝ} (hg : OnGrid r) (h1 : 1 / 2 ^ 26 ≤ r) (h2 : r < 1 /
     div_eq_mul_inv]
 
 /-- A hard lane of a region is a hard input. -/
-theorem not_hard {R : RegionTn} {s n0 cnt e0 E K : ℕ} {lin pt : Bool}
+private theorem not_hard {R : RegionTn} {s n0 cnt e0 E K : ℕ} {lin pt : Bool}
     (h : TanOK TanCert.hardR R s n0 cnt e0 E K lin pt) {r : ℝ} (J : ℕ)
     (hr : r = ((n0 + J : ℕ) : ℝ) / 2 ^ s) (hnh : ∀ p ∈ TanCert.hardR, r ≠ p.1 / 2 ^ p.2) :
     J ∉ R.hard := by
@@ -135,7 +135,7 @@ theorem goodTan_T {r : ℝ} (hg : OnGrid r) (h1 : 1 / 2 ^ 26 ≤ r) (h2 : r < 1 
   exact this
 
 /-- `tan(πr)` and `cos(πr)` near the pole, `r = 1/2 - m·2^-25`. -/
-theorem pole_bounds {m : ℕ} (hm1 : 1 ≤ m) (hm2 : m < 2 ^ 23) :
+private theorem pole_bounds {m : ℕ} (hm1 : 1 ≤ m) (hm2 : m < 2 ^ 23) :
     let r : ℝ := ((2 ^ 24 - m : ℕ) : ℝ) / 2 ^ 25
     1 / 2 ^ 25 ≤ cos (π * r) ∧ 1 ≤ tan (π * r) ∧ tan (π * r) ≤ 2 ^ 25 := by
   intro r

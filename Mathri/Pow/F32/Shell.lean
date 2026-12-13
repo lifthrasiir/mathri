@@ -29,7 +29,7 @@ theorem of_toRat32' {v : Binary32} {q : ℚ} (h : ExecFloat.Binary.toRat? v = so
     ExecFloat.Binary.toReal_of_toRat?_eq_some h⟩
 
 
-theorem ux_toNat (x : Binary32) : (wordOf x).toNat = ExecFloat.Binary.toNatBits x := by
+private theorem ux_toNat (x : Binary32) : (wordOf x).toNat = ExecFloat.Binary.toNatBits x := by
   rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (F32.bits32_lt x)]
 
 theorem sx_toNat (x : Binary32) :
@@ -155,7 +155,7 @@ theorem sx_inf (x : Binary32) :
   rw [h1]
   split_ifs <;> rfl
 
-theorem powfG_eq (x y : Binary32) : powfG mag x y = powfN mag x y := by
+private theorem powfG_eq (x y : Binary32) : powfG mag x y = powfN mag x y := by
   have hB : ExecFloat.Binary.toNatBits x % 4294967296 = ExecFloat.Binary.toNatBits x :=
     Nat.mod_eq_of_lt (F32.bits32_lt x)
   have hC : ExecFloat.Binary.toNatBits y % 4294967296 = ExecFloat.Binary.toNatBits y :=
@@ -170,7 +170,7 @@ theorem powfG_eq (x y : Binary32) : powfG mag x y = powfN mag x y := by
   rfl
 
 /-- Facts on the word of a finite nonzero `y` read by the shell. -/
-theorem y_fin_words {y : Binary32} (hf : F32.Fin32 y) (h0 : F32.val y ≠ 0) :
+private theorem y_fin_words {y : Binary32} (hf : F32.Fin32 y) (h0 : F32.val y ≠ 0) :
     ¬ ExecFloat.Binary.toNatBits y % 2 ^ 31 < 1 ∧ ¬ 0x7f800000 < ExecFloat.Binary.toNatBits y % 2 ^ 31 ∧
       ExecFloat.Binary.toNatBits y % 2 ^ 31 < 0x7f800000 := by
   have := word_fin hf
@@ -181,7 +181,7 @@ theorem notZero_word {y : Binary32} (h : ¬ PZero ExecFloat.Binary.isFinite F32.
     ¬ ExecFloat.Binary.toNatBits y % 2 ^ 31 < 1 := by
   intro h1; exact h (zero_of_magword (by omega))
 
-theorem yo_iff {y : Binary32} (hz : ¬ PZero ExecFloat.Binary.isFinite F32.val y) :
+private theorem yo_iff {y : Binary32} (hz : ¬ PZero ExecFloat.Binary.isFinite F32.val y) :
     yoN y = true ↔ (ExecFloat.Binary.isFinite y = true ∧ IsOddInt (F32.val y)) := by
   unfold yoN
   rw [show (2147483648 : ℕ) = 2 ^ 31 by norm_num]
@@ -194,7 +194,7 @@ theorem yo_iff {y : Binary32} (hz : ¬ PZero ExecFloat.Binary.isFinite F32.val y
     intro hf; exact absurd (word_fin hf) hfy
 
 open Classical in
-theorem powfN_yinf {x y : Binary32} (hyf : ExecFloat.Binary.isFinite y = false)
+private theorem powfN_yinf {x y : Binary32} (hyf : ExecFloat.Binary.isFinite y = false)
     (hyn : ExecFloat.Binary.isNaN y = false) (hxf : F32.Fin32 x) (hx0 : F32.val x ≠ 0) :
     powfN mag x y = if |F32.val x| = 1 then ExecFloat.Binary.ofNatBits 0x3f800000
       else if (|F32.val x| < 1 ↔ 0x80000000 ≤ ExecFloat.Binary.toNatBits y) then

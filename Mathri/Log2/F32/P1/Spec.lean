@@ -17,7 +17,7 @@ namespace Mathri.Log2
 open Mathri.F32 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 /-- The test of the fast path holds only on positive normal words. -/
-theorem lq32_cond {x : Binary32}
+private theorem lq32_cond {x : Binary32}
     (h : (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) - wMinN32).toNat < wNormW32.toNat) :
     2 ^ 23 ≤ ExecFloat.Binary.toNatBits x ∧ ExecFloat.Binary.toNatBits x < 0x7f800000 := by
   have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
@@ -26,7 +26,7 @@ theorem lq32_cond {x : Binary32}
   omega
 
 /-- A positive normal word is finite and positive. -/
-theorem lq32_pos {x : Binary32} (h1 : 2 ^ 23 ≤ ExecFloat.Binary.toNatBits x)
+private theorem lq32_pos {x : Binary32} (h1 : 2 ^ 23 ≤ ExecFloat.Binary.toNatBits x)
     (h2 : ExecFloat.Binary.toNatBits x < 0x7f800000) : Fin32 x ∧ 0 < val x := by
   obtain ⟨hf, hv⟩ := f32_self h1 h2
   refine ⟨hf, ?_⟩
@@ -72,7 +72,7 @@ theorem lq32F_spec {b2 : Bool} {P : LQ32Words} {ch cl c0 c1 c2 c3 : ℚ}
   · rw [hslow ninf32 (fun hc => absurd hc.1 (by decide))]; exact hninf
 
 /-- **`log2f_p1`**: within 2 ulp, with no axiom. -/
-theorem lq32F_log2 {P : LQ32Words} {ch cl c0 c1 c2 c3 : ℚ}
+private theorem lq32F_log2 {P : LQ32Words} {ch cl c0 c1 c2 c3 : ℚ}
     (hI : LQ32Inst true P ch cl c0 c1 c2 c3) {slow : Binary32 → Binary32}
     (hs : Log2Spec32 slow 0) : Log2Spec32 (lq32F P slow) 1 := by
   have e : ∀ v : ℝ, Real.log v / baseL true = Real.logb 2 v := fun v => by

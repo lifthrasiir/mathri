@@ -67,7 +67,7 @@ theorem as_odd_cr {g : ℝ → ℝ} (hodd : ∀ t, g (-t) = -g t) {x z : Binary6
 
 set_option maxRecDepth 20000 in
 /-- **Ziv's test and the choice** on `a = |x|`, `2^-26 ≤ a < 2^1022`. -/
-theorem asSel_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+private theorem asSel_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {acc : BitVec 64 → Binary64}
     (hA : AsAccSpec acc) {x a : Binary64} (hx : Fin64 x)
     (hn : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63) (fa : Fin64 a)
@@ -91,7 +91,7 @@ theorem asSel_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
 
 set_option maxRecDepth 8000 in
 /-- `asinh_cr` on NaN, `±∞` and `±0`. -/
-theorem asinhCRF_ends (W : L64Words) (acc : BitVec 64 → Binary64) : AsinhEnds64 (asinhCRF W acc) := by
+private theorem asinhCRF_ends (W : L64Words) (acc : BitVec 64 → Binary64) : AsinhEnds64 (asinhCRF W acc) := by
   refine ⟨?_, ?_, fun x hx => ?_, fun x hx h0 => ?_⟩
   · unfold asinhCRF Mathri.F64.inf64
     rw [sp64_absW, sp64_inf_val]; norm_num
@@ -106,7 +106,7 @@ theorem asinhCRF_ends (W : L64Words) (acc : BitVec 64 → Binary64) : AsinhEnds6
 
 set_option maxRecDepth 8000 in
 /-- **`asinh_cr` is correctly rounded**, given its accurate path. -/
-theorem asinhCRF_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+private theorem asinhCRF_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {acc : BitVec 64 → Binary64}
     (hA : AsAccSpec acc) : AsinhSpec64CR (asinhCRF W acc) := by
   refine ⟨fun x hx => ?_, asinhCRF_ends W acc⟩

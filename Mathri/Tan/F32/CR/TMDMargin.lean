@@ -17,7 +17,7 @@ namespace Mathri.F32
 open Mathri.LaneGeo
 
 /-- `1/|cos x| ≤ 1 + |tan x|`. -/
-theorem inv_abs_cos_le {x : ℝ} (h : cos x ≠ 0) : 1 / |cos x| ≤ 1 + |tan x| := by
+private theorem inv_abs_cos_le {x : ℝ} (h : cos x ≠ 0) : 1 / |cos x| ≤ 1 + |tan x| := by
   have hc : 0 < |cos x| := abs_pos.2 h
   have e := inv_one_add_tan_sq h
   have e' : cos x ^ 2 * (1 + tan x ^ 2) = 1 := by
@@ -34,7 +34,7 @@ theorem inv_abs_cos_le {x : ℝ} (h : cos x ≠ 0) : 1 / |cos x| ≤ 1 + |tan x|
   linarith only [h1, mul_comm (|cos x|) (1 + |tan x|)]
 
 /-- `h(x) ≤ 2^lh` over the binade `E`. -/
-theorem tanfH_le {E J : ℕ} (hJ : J < 2 ^ 23) :
+private theorem tanfH_le {E J : ℕ} (hJ : J < 2 ^ 23) :
     Mathri.TMD.tanfH (xOf E J) ≤ (2 : ℝ) ^ (if E ≤ 146 then (E : ℤ) - 206 else -90) := by
   unfold Mathri.TMD.tanfH
   have h1 := le_xOf E J
@@ -53,7 +53,7 @@ theorem tanfH_le {E J : ℕ} (hJ : J < 2 ^ 23) :
   · rw [show (-90 : ℤ) = -((90 : ℕ) : ℤ) by norm_num, zpow_neg, zpow_natCast, one_div]
 
 /-- `(1 + T)^2 ≤ T·2^(m+2)` for `T` in `[2^e, 2^(e+3))`, `m = max(-e, e+3)`. -/
-theorem sq_one_add_le {T : ℝ} {e : ℤ} (h1 : (2 : ℝ) ^ e ≤ T) (h2 : T < 2 ^ (e + 3)) :
+private theorem sq_one_add_le {T : ℝ} {e : ℤ} (h1 : (2 : ℝ) ^ e ≤ T) (h2 : T < 2 ^ (e + 3)) :
     (1 + T) ^ 2 ≤ T * 2 ^ (max (-e) (e + 3) + 2) := by
   have hT : 0 < T := lt_of_lt_of_le (zpow_pos (by norm_num) e) h1
   have hm : (4 : ℝ) = 2 ^ (2 : ℤ) := by norm_num

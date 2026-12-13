@@ -117,7 +117,7 @@ theorem tfSlowIR_eval (W : CRWords) (ax ux : BitVec 32) (x : Binary32) :
 def tfFn (W : CRWords) (ex : List (BitVec 32 × BitVec 32)) (name : String) (H : ExHash := .empty) :
     Fn1 := ⟨name, tfIR W ex H⟩
 
-theorem tfFn_run (W : CRWords) (ex : List (BitVec 32 × BitVec 32)) (name : String) (H : ExHash)
+private theorem tfFn_run (W : CRWords) (ex : List (BitVec 32 × BitVec 32)) (name : String) (H : ExHash)
     (x : Binary32) : (tfFn W ex name H).run x = tfF W ex x := by
   unfold tfFn Fn1.run Exp.eval tfIR
   simp only [Exp.evalP, Env.get, crExIR_eval, decide_eq_true_eq, tfFastIR_eval, tfSlowIR_eval]
@@ -126,7 +126,7 @@ theorem tfFn_run (W : CRWords) (ex : List (BitVec 32 × BitVec 32)) (name : Stri
 
 /-! ## The main path -/
 
-theorem tanfH_nonneg (v : ℝ) (hv : 0 ≤ v) : 0 ≤ Mathri.TMD.tanfH v := by
+private theorem tanfH_nonneg (v : ℝ) (hv : 0 ≤ v) : 0 ≤ Mathri.TMD.tanfH v := by
   unfold Mathri.TMD.tanfH; split_ifs <;> positivity
 
 set_option maxHeartbeats 1000000 in
@@ -173,7 +173,7 @@ theorem tf_bound {x : Binary32} (hx : F32.Fin32 x) (hlo : 1 / 4096 ≤ |F32.val 
 
 set_option maxHeartbeats 1000000 in
 /-- **Faithful**: `rnd(q)` is within one ulp of `tan x`, for `|x| ≥ 2^-12`. -/
-theorem tfMain_faithful {P : CRTab} {W : CRWords} (hI : CRInst P W) (x : Binary32)
+private theorem tfMain_faithful {P : CRTab} {W : CRWords} (hI : CRInst P W) (x : Binary32)
     (hx : F32.Fin32 x) (hlo : 1 / 4096 ≤ |F32.val x|) :
     F32.Fin32 (rndF (tfMainQ W x (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)))) ∧
       |F32.val (rndF (tfMainQ W x (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)))) -
@@ -201,7 +201,7 @@ theorem tfMain_faithful {P : CRTab} {W : CRWords} (hI : CRInst P W) (x : Binary3
   exact ⟨f, v ▸ F32.faithful (hq.trans (F32.half_ulp_rel t))⟩
 
 /-- The axiom at `tan x` from the axiom at `tan |x|`. -/
-theorem tanf_tmd_abs {v : ℝ}
+private theorem tanf_tmd_abs {v : ℝ}
     (h : Model.roundAt F32.fmt (Real.tan |v| - Mathri.TMD.tanfB |v|) =
       Model.roundAt F32.fmt (Real.tan |v| + Mathri.TMD.tanfB |v|)) :
     Model.roundAt F32.fmt (Real.tan v - Mathri.TMD.tanfB |v|) =
@@ -214,7 +214,7 @@ theorem tanf_tmd_abs {v : ℝ}
 
 set_option maxHeartbeats 1000000 in
 /-- **Correctly rounded** where the axiom says `tan x ± b` round the same way. -/
-theorem tfMain_cr {P : CRTab} {W : CRWords} (hI : CRInst P W) (x : Binary32)
+private theorem tfMain_cr {P : CRTab} {W : CRWords} (hI : CRInst P W) (x : Binary32)
     (hx : F32.Fin32 x) (hlo : 1 / 4096 ≤ |F32.val x|)
     (htmd : Model.roundAt F32.fmt (Real.tan |F32.val x| - Mathri.TMD.tanfB |F32.val x|) =
       Model.roundAt F32.fmt (Real.tan |F32.val x| + Mathri.TMD.tanfB |F32.val x|)) :
@@ -260,7 +260,7 @@ def tfHardOK (W : CRWords) (ex : List (BitVec 32 × BitVec 32)) (hard : List (�
       ExecFloat.Binary.toNatBits (-(ExecFloat.Binary.ofNatBits p.2 : Binary32))
 
 /-- The non-finite inputs and the signed zeros, for any exceptions. -/
-theorem tfF_special (W : CRWords) (ex : List (BitVec 32 × BitVec 32)) :
+private theorem tfF_special (W : CRWords) (ex : List (BitVec 32 × BitVec 32)) :
     (∀ x : Binary32, ¬ F32.Fin32 x → ExecFloat.Binary.isNaN (tfF W ex x) = true) ∧
     (∀ x : Binary32, F32.Fin32 x → F32.val x = 0 → tfF W ex x = x) := by
   have hw : ∀ x : Binary32, ExecFloat.Binary.toNatBits x < 2 ^ 32 := fun x =>
@@ -285,7 +285,7 @@ theorem tfF_special (W : CRWords) (ex : List (BitVec 32 × BitVec 32)) :
     simp only [hfinlt, ht, ite_true]
 
 /-- **Faithful** without exceptions, with no axiom. -/
-theorem tfFn_faithful {P : CRTab} {W : CRWords} (hI : CRInst P W) (name : String) :
+private theorem tfFn_faithful {P : CRTab} {W : CRWords} (hI : CRInst P W) (name : String) :
     TanSpecFull (tfFn W [] name).run 0 := by
   have hw : ∀ x : Binary32, ExecFloat.Binary.toNatBits x < 2 ^ 32 := fun x =>
     (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow

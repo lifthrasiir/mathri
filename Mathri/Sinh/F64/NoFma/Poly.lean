@@ -47,7 +47,7 @@ def nfThPolyCRF (acc : BitVec 64 → Binary64) (a : Binary64) : Binary64 :=
   chZivF id acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits a)) a (a * (z * h3))
 
 /-- One step `h' = RN(RN(z·h) + c)` against `c + s·H`. -/
-theorem nf_th_step {z s h H c m h' : ℝ} (hz : |z - s| ≤ s / 2 ^ 52) (hs0 : 0 ≤ s)
+private theorem nf_th_step {z s h H c m h' : ℝ} (hz : |z - s| ≤ s / 2 ^ 52) (hs0 : 0 ≤ s)
     (hs : s ≤ 1 / 64) (hh : |h - H| ≤ 1 / 2 ^ 51) (hH : |H| ≤ 1 / 2) (hc : |c| ≤ 34 / 100)
     (em : |m - z * h| ≤ 1 / 9007199254740992 * |z * h| + 1 / 2 ^ 200)
     (e : |h' - (m + c)| ≤ 1 / 9007199254740992 * |m + c| + 1 / 2 ^ 200) :
@@ -87,7 +87,7 @@ theorem nf_th_step {z s h H c m h' : ℝ} (hz : |z - s| ≤ s / 2 ^ 52) (hs0 : 0
   · rw [abs_le]; constructor <;> linarith only [e'.1, e'.2, bm'.1, bm'.2, b2'.1, b2'.2, b3, ha]
 
 /-- The last step `h₃ = RN(RN(z·h₅) + C₃)` against `C₃ + s·H₅`, to `0.46·2^-53`. -/
-theorem nf_th_d3 {z s h5 H5 m h3 : ℝ} (hz : |z - s| ≤ 1 / 9007199254740992 * |s| + 1 / 2 ^ 200)
+private theorem nf_th_d3 {z s h5 H5 m h3 : ℝ} (hz : |z - s| ≤ 1 / 9007199254740992 * |s| + 1 / 2 ^ 200)
     (hs0 : 0 ≤ s) (hs1 : s ≤ 1 / 64) (hh5 : |h5 - H5| ≤ 1 / 2 ^ 51) (hH5 : |H5| ≤ 1 / 2)
     (em : |m - z * h5| ≤ 1 / 9007199254740992 * |z * h5| + 1 / 2 ^ 200)
     (e3 : |h3 - (m + -6004799503160661 / 2 ^ 54)| ≤
@@ -124,7 +124,7 @@ theorem nf_th_d3 {z s h5 H5 m h3 : ℝ} (hz : |z - s| ≤ 1 / 9007199254740992 *
 
 set_option maxHeartbeats 400000 in
 /-- Horner's scheme up to `h₅` against the exact `H₅`. -/
-theorem nf_th_h5 {z : Binary64} {s : ℝ} (fz : Fin64 z) (hz : |val z - s| ≤ s / 2 ^ 52)
+private theorem nf_th_h5 {z : Binary64} {s : ℝ} (fz : Fin64 z) (hz : |val z - s| ≤ s / 2 ^ 52)
     (az : |val z| ≤ 1) (hsp : 0 ≤ s) (hs1 : s ≤ 1 / 64) :
     Fin64 (nfThH5 z) ∧
       |val (nfThH5 z) - (val (d64 wTC5) + s * (val (d64 wTC7) + s * (val (d64 wTC9) +
@@ -166,7 +166,7 @@ theorem nf_th_h5 {z : Binary64} {s : ℝ} (fz : Fin64 z) (hz : |val z - s| ≤ s
   exact ⟨g5, d5, b5, a5⟩
 
 /-- `a`, `s = a²` and `z = RN(a·a)` on `2^-27 ≤ a < 1/8`. -/
-theorem nf_th_z {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ^ 27 ≤ val a) (h1 : val a < 1 / 8) :
+private theorem nf_th_z {a : Binary64} (fa : Fin64 a) (h0 : 1 / 2 ^ 27 ≤ val a) (h1 : val a < 1 / 8) :
     0 < val a ∧ |val a| ≤ 1 / 8 ∧ 1 / 2 ^ 54 ≤ val a ^ 2 ∧ val a ^ 2 ≤ 1 / 64 ∧ Fin64 (a * a) ∧
       |val (a * a) - val a ^ 2| ≤ 1 / 9007199254740992 * |val a ^ 2| + 1 / 2 ^ 200 ∧
       |val (a * a) - val a ^ 2| ≤ val a ^ 2 / 2 ^ 52 ∧ |val (a * a)| ≤ 1 := by

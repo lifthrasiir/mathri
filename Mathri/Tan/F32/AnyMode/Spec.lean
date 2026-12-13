@@ -22,7 +22,7 @@ open Mathri.F32 (word_abs_toNat)
 
 set_option maxHeartbeats 1000000 in
 /-- The fast path's reduction error is within `tanfH`. -/
-theorem tf_fast_eta {X : ℝ} (hlo : 1 / 2 ^ 12 ≤ |X|) :
+private theorem tf_fast_eta {X : ℝ} (hlo : 1 / 2 ^ 12 ≤ |X|) :
     3 * (Real.pi / 128 * (3 / 2 ^ 78 * |X|)) + 1 / 2 ^ 189 ≤ |X| / 2 ^ 80 := by
   have hp4 := Real.pi_lt_d2
   have h1 : (1 : ℝ) / 2 ^ 189 ≤ |X| / 2 ^ 84 := by
@@ -41,7 +41,7 @@ set_option maxHeartbeats 2000000 in
 set_option maxRecDepth 10000 in
 /-- **The two reductions and the quotient in the mode `m`** are within
 `2^-45·|tan x| + 2·tanfH(|x|)·(1 + |tan x|)/|cos x|` of `tan x`. -/
-theorem tfMainQM_spec (m : Mode) {P : CRTab} {W : CRWords} (hI : CRInst P W) (x : Binary32)
+private theorem tfMainQM_spec (m : Mode) {P : CRTab} {W : CRWords} (hI : CRInst P W) (x : Binary32)
     (hx : F32.Fin32 x) (hlo : 1 / 4096 ≤ |F32.val x|) :
     Fin64 (tfMainQM m W x (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))) ∧
       |val (tfMainQM m W x (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))) -
@@ -137,7 +137,7 @@ theorem tfMainQM_spec (m : Mode) {P : CRTab} {W : CRWords} (hI : CRInst P W) (x 
 
 set_option maxHeartbeats 1000000 in
 /-- **Faithful** in the mode `m`: the word rounding of `q` is within one ulp of `tan x`. -/
-theorem tfMainM_faithful (m : Mode) {P : CRTab} {W : CRWords} (hI : CRInst P W) (x : Binary32)
+private theorem tfMainM_faithful (m : Mode) {P : CRTab} {W : CRWords} (hI : CRInst P W) (x : Binary32)
     (hx : F32.Fin32 x) (hlo : 1 / 4096 ≤ |F32.val x|) :
     F32.Fin32 (F32.rndWF (tfMainQM m W x (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)))) ∧
       |F32.val (F32.rndWF (tfMainQM m W x (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)))) -
@@ -166,7 +166,7 @@ theorem tfMainM_faithful (m : Mode) {P : CRTab} {W : CRWords} (hI : CRInst P W) 
   exact ⟨f, F32.faithful_of_le hw (hq.trans (F32.half_ulp_rel t))⟩
 
 /-- The non-finite inputs and the signed zeros, in every mode. -/
-theorem tfFW_special (m : Mode) (W : CRWords) :
+private theorem tfFW_special (m : Mode) (W : CRWords) :
     (∀ x : Binary32, ¬ F32.Fin32 x → ExecFloat.Binary.isNaN (tfFW m W x) = true) ∧
     (∀ x : Binary32, F32.Fin32 x → F32.val x = 0 → tfFW m W x = x) := by
   have hw : ∀ x : Binary32, ExecFloat.Binary.toNatBits x < 2 ^ 32 := fun x =>

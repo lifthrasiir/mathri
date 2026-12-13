@@ -23,7 +23,7 @@ open Mathri.F32 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 set_option exponentiation.threshold 2000
 
 /-- The fast path, through its tail. -/
-theorem lq32Fast_eq (P : LQ32Words) (x : Binary32) :
+private theorem lq32Fast_eq (P : LQ32Words) (x : Binary32) :
     lq32Fast P x =
       let ix := BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)
       let kk := (ix + wAdd32) >>> 23
@@ -36,7 +36,7 @@ theorem lq32Fast_eq (P : LQ32Words) (x : Binary32) :
         lq32Tail P w (ExecFloat.Binary.fma kf (d32 P.wCL) (lq32Tab P.Ll iw)) := rfl
 
 /-- `kk - 128`, exactly, for `kk = q ≤ 256`. -/
-theorem lq32_kf {kk : BitVec 32} {q : ℕ} (hq : kk.toNat = q) (hq2 : q ≤ 256) :
+private theorem lq32_kf {kk : BitVec 32} {q : ℕ} (hq : kk.toNat = q) (hq2 : q ≤ 256) :
     Fin32 (cvtF (kk.setWidth 64) - d32 w128f) ∧
       val (cvtF (kk.setWidth 64) - d32 w128f) = (q : ℝ) - 128 := by
   obtain ⟨fc, vc⟩ := cvt_spec (kk.setWidth 64)

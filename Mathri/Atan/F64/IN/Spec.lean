@@ -39,7 +39,7 @@ def Acos64InAccSpec (acc : BitVec 64 → Binary64) : Prop :=
 /-! ## Constant ends -/
 
 /-- A positive `c` and its successor `n` enclose every `v` between them. -/
-theorem encl_succ {c n : Binary64} (fc : Fin64 c) (c0 : 0 < val c)
+private theorem encl_succ {c n : Binary64} (fc : Fin64 c) (c0 : 0 < val c)
     (hn : n = ExecFloat.Binary.ofNatBits (ExecFloat.Binary.toNatBits c + 1)) (fn : Fin64 n) {v : ℝ}
     (h1 : val c ≤ v) (h2 : v ≤ val n) : Encl c n v := by
   obtain ⟨-, hnext⟩ := next_spec fc c0
@@ -52,14 +52,14 @@ theorem encl_succ {c n : Binary64} (fc : Fin64 c) (c0 : 0 < val c)
   rw [← hn] at this
   exact absurd hg (not_lt.2 this)
 
-theorem PI2hU_spec : d64 wPI2hU = ExecFloat.Binary.ofNatBits (ExecFloat.Binary.toNatBits (d64 wPI2h) + 1) ∧
+private theorem PI2hU_spec : d64 wPI2hU = ExecFloat.Binary.ofNatBits (ExecFloat.Binary.toNatBits (d64 wPI2h) + 1) ∧
     Fin64 (d64 wPI2hU) ∧ val (d64 wPI2hU) = 7074237752028441 / 2 ^ 52 := by
   have := of_decodes (w := wPI2hU) (q := 7074237752028441 / 2 ^ 52) (by decide +kernel)
   refine ⟨?_, this.1, by rw [this.2]; push_cast; ring⟩
   rw [d64, ExecFloat.Binary.toNatBits_ofNatBits_of_lt _ (by change _ < 2 ^ 64; unfold wPI2h; norm_num)]
   rfl
 
-theorem PIhU_spec : d64 wPIhU = ExecFloat.Binary.ofNatBits (ExecFloat.Binary.toNatBits (d64 wPIh) + 1) ∧
+private theorem PIhU_spec : d64 wPIhU = ExecFloat.Binary.ofNatBits (ExecFloat.Binary.toNatBits (d64 wPIh) + 1) ∧
     Fin64 (d64 wPIhU) ∧ val (d64 wPIhU) = 7074237752028441 / 2 ^ 51 := by
   have := of_decodes (w := wPIhU) (q := 7074237752028441 / 2 ^ 51) (by decide +kernel)
   refine ⟨?_, this.1, by rw [this.2]; push_cast; ring⟩
@@ -67,7 +67,7 @@ theorem PIhU_spec : d64 wPIhU = ExecFloat.Binary.ofNatBits (ExecFloat.Binary.toN
   rfl
 
 /-- Below `2^-55`: `acos x` between `RN(π/2)` and its successor. -/
-theorem acos_tiny_encl {x : ℝ} (h : |x| ≤ 1 / 2 ^ 55) :
+private theorem acos_tiny_encl {x : ℝ} (h : |x| ≤ 1 / 2 ^ 55) :
     Encl (d64 wPI2h) (d64 wPI2hU) (Real.arccos x) := by
   have h26 : |x| ≤ 1 / 2 ^ 26 := h.trans (by norm_num)
   have ht := sp64_asin_tiny h26
@@ -88,7 +88,7 @@ theorem acos_tiny_encl {x : ℝ} (h : |x| ≤ 1 / 2 ^ 55) :
   · rw [vl] at h6'; rw [vh] at h6'; rw [vn]; linarith only [h6'.1, hb'.1]
 
 /-- At `-1`: `π` between `RN(π)` and its successor. -/
-theorem acos_m1_encl : Encl (d64 wPIh) (d64 wPIhU) Real.pi := by
+private theorem acos_m1_encl : Encl (d64 wPIh) (d64 wPIhU) Real.pi := by
   obtain ⟨f1, -, -, -, -, h6⟩ := sp64_PI_ok
   have h6' := abs_le.1 h6
   have vh := sp64_PIh.2
@@ -121,7 +121,7 @@ theorem pi2_encl_neg {v : ℝ} (h : Encl (d64 wPI2h) (d64 wPI2hU) (-v)) :
     show wPI2h + 2 ^ 63 = wNPI2h by unfold wPI2h wNPI2h; norm_num] at this
 
 /-- With the sign word `-0` as with `0`, both ends are `c`. -/
-theorem endsSF_sgn (c : Binary64) : endsSF c (BitVec.ofNat 64 (2 ^ 63)) = (c, c) := by
+private theorem endsSF_sgn (c : Binary64) : endsSF c (BitVec.ofNat 64 (2 ^ 63)) = (c, c) := by
   have h0 : ((BitVec.ofNat 64 (2 ^ 63) &&& 0x7fffffffffffffff#64) + 0x7fffffffffffffff#64) >>> 63 =
     0#64 := by decide
   have h1' : (BitVec.ofNat 64 (2 ^ 63) >>> 63) >>> 1 = 0#64 := by decide
@@ -144,7 +144,7 @@ theorem endsSF_zero_val (c : Binary64) {y : Binary64} (hy : Fin64 y) (hy0 : val 
 /-! ## The main path -/
 
 /-- `acos t ≥ 2^-27` for `t ≤ 1 - 2^-53`: `1 - θ²/2 ≤ cos θ`. -/
-theorem arccos_ge_of_le {t : ℝ} (ht : t ≤ 1 - 1 / 2 ^ 53) : 1 / 2 ^ 27 ≤ Real.arccos t := by
+private theorem arccos_ge_of_le {t : ℝ} (ht : t ≤ 1 - 1 / 2 ^ 53) : 1 / 2 ^ 27 ≤ Real.arccos t := by
   by_contra h
   rw [not_le] at h
   have h0 := Real.arccos_nonneg t
@@ -157,12 +157,12 @@ theorem arccos_ge_of_le {t : ℝ} (ht : t ≤ 1 - 1 / 2 ^ 53) : 1 / 2 ^ 27 ≤ R
       rw [sq]; exact mul_le_mul h.le h.le h0 (by norm_num)
     linarith only [hc, hsq, ht]
 
-theorem arc64InSel_pass {k : Binary64 × Binary64} {ca : Binary64}
+private theorem arc64InSel_pass {k : Binary64 × Binary64} {ca : Binary64}
     (ht : Mathri.Exp2.absF (k.1 + k.2) * d64 Mathri.Exp2.wE62 < Mathri.Exp2.absF (k.1 - (k.1 + k.2) + k.2)) :
     arc64InSel k ca = (k.1 + k.2, BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (k.1 - (k.1 + k.2) + k.2))) :=
   ite_eq_left ht
 
-theorem arc64InSel_fail {k : Binary64 × Binary64} {ca : Binary64}
+private theorem arc64InSel_fail {k : Binary64 × Binary64} {ca : Binary64}
     (ht : ¬ Mathri.Exp2.absF (k.1 + k.2) * d64 Mathri.Exp2.wE62 < Mathri.Exp2.absF (k.1 - (k.1 + k.2) + k.2)) :
     arc64InSel k ca = Mathri.Log2.withBits ca :=
   ite_eq_right ht
@@ -211,7 +211,7 @@ theorem arc_sgn_odd {g : ℝ → ℝ} (hodd : ∀ t, g (-t) = -g t) {x : Binary6
 /-! ## The whole function -/
 
 /-- Off `[-1, 1]` and on NaNs, `[NaN, NaN]`. -/
-theorem acos64InF_nan (W : A64CRWords) (acc : BitVec 64 → Binary64) (x : Binary64)
+private theorem acos64InF_nan (W : A64CRWords) (acc : BitVec 64 → Binary64) (x : Binary64)
     (hx : ¬ (Fin64 x ∧ |val x| ≤ 1)) :
     ExecFloat.Binary.isNaN (acos64InF fm W acc x).1 = true ∧
       ExecFloat.Binary.isNaN (acos64InF fm W acc x).2 = true := by
@@ -223,7 +223,7 @@ theorem acos64InF_nan (W : A64CRWords) (acc : BitVec 64 → Binary64) (x : Binar
   exact ⟨sp64_isNaN_nan, sp64_isNaN_nan⟩
 
 /-- **`acos_in` encloses `acos x`**, given its accurate path. -/
-theorem acos64InF_spec {W : A64CRWords} (hI : A64CRInst W) {acc : BitVec 64 → Binary64}
+private theorem acos64InF_spec {W : A64CRWords} (hI : A64CRInst W) {acc : BitVec 64 → Binary64}
     (hacc : Acos64InAccSpec acc) : AcosSpec64In (acos64InF fm W acc) := by
   refine ⟨fun x hx hx1 => ?_, acos64InF_nan W acc⟩
   unfold acos64InF

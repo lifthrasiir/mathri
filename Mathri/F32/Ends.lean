@@ -30,12 +30,12 @@ open FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 /-! ## The exact difference `v - RN32(v)` -/
 
-theorem onGrid_two_mul {g : ℝ} (h : OnGrid g) : OnGrid (2 * g) := by
+private theorem onGrid_two_mul {g : ℝ} (h : OnGrid g) : OnGrid (2 * g) := by
   obtain ⟨m, e, rfl, hm, he⟩ := h
   exact ⟨m, e + 1, by rw [zpow_add_one₀ (by norm_num)]; ring, hm, by omega⟩
 
 /-- `c = RN(a)` and `a` lie within a factor 2 of each other, with the same sign. -/
-theorem rn_factor2 {a g : ℝ} (hg : g = Model.roundAt fmt a) (g0 : 0 < g) :
+private theorem rn_factor2 {a g : ℝ} (hg : g = Model.roundAt fmt a) (g0 : 0 < g) :
     0 < a ∧ g ≤ 2 * a ∧ a ≤ 2 * g := by
   have n0 := round_nearest onGrid_zero a
   rw [← hg] at n0
@@ -125,7 +125,7 @@ theorem signW_word {e : Binary64} (fe : F64.Fin64 e) :
 
 /-! ## The binary32 neighbours of a negative value -/
 
-theorem neg_bits {c : Binary32} (h : 2 ^ 31 ≤ ExecFloat.Binary.toNatBits c) :
+private theorem neg_bits {c : Binary32} (h : 2 ^ 31 ≤ ExecFloat.Binary.toNatBits c) :
     ExecFloat.Binary.toNatBits (-c) = ExecFloat.Binary.toNatBits c - 2 ^ 31 := by
   have hw := bits32_lt c
   rw [← ofNatBits_xor_sign c]
@@ -138,7 +138,7 @@ theorem neg_bits {c : Binary32} (h : 2 ^ 31 ≤ ExecFloat.Binary.toNatBits c) :
     rw [xor_sign_eq_add M (by omega), hM]; bv_omega
   rw [e, BitVec.xor_assoc, BitVec.xor_self, BitVec.xor_zero, hMt, bits_lt32 _ (by omega)]
 
-theorem pos_neg_bits {c : Binary32} (h : ExecFloat.Binary.toNatBits c < 2 ^ 31) :
+private theorem pos_neg_bits {c : Binary32} (h : ExecFloat.Binary.toNatBits c < 2 ^ 31) :
     ExecFloat.Binary.toNatBits (-c) = ExecFloat.Binary.toNatBits c + 2 ^ 31 := by
   rw [← ofNatBits_xor_sign c]
   have e : (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits c) ^^^ 0x80000000#32).toNat =
@@ -273,7 +273,7 @@ theorem encl_dn {c N : Binary32} {f : ℝ} (hc : Fin32 c)
 /-! ## Where `f` lies, from `v` and `c = RN32(v)` -/
 
 /-- **Above `c`**: for `v > c`, `f` is at least `c` and at most every binary32 above `c`. -/
-theorem side_up {a f b : ℝ} {c : Binary32} (hc : Fin32 c) (hcv : val c = Model.roundAt fmt a)
+private theorem side_up {a f b : ℝ} {c : Binary32} (hc : Fin32 c) (hcv : val c = Model.roundAt fmt a)
     (hac : val c < a) (hb : |a - f| ≤ b)
     (hp : ∀ y : Binary32, Fin32 y → |val y - f| ≤ b → val y = f) :
     val c ≤ f ∧ ∀ z : Binary32, Fin32 z → val c < val z → f ≤ val z := by
@@ -299,7 +299,7 @@ theorem side_up {a f b : ℝ} {c : Binary32} (hc : Fin32 c) (hcv : val c = Model
     linarith only [this, h]
 
 /-- **Below `c`**: for `v < c`, `f` is at most `c` and at least every binary32 below `c`. -/
-theorem side_dn {a f b : ℝ} {c : Binary32} (hc : Fin32 c) (hcv : val c = Model.roundAt fmt a)
+private theorem side_dn {a f b : ℝ} {c : Binary32} (hc : Fin32 c) (hcv : val c = Model.roundAt fmt a)
     (hac : a < val c) (hb : |a - f| ≤ b)
     (hp : ∀ y : Binary32, Fin32 y → |val y - f| ≤ b → val y = f) :
     f ≤ val c ∧ ∀ z : Binary32, Fin32 z → val z < val c → val z ≤ f := by

@@ -35,7 +35,7 @@ def powrGF (magF : BitVec 64 → Binary64 → Bool) (x y : Binary64) : Bool :=
   else false
 
 /-- **`powr`'s run fails only where the core does, in its branch.** -/
-theorem powrIR_fails {mag : ∀ {Γ' : List Ty}, Exp Γ' .u64 → Exp Γ' .f64 → Exp Γ' .u64}
+private theorem powrIR_fails {mag : ∀ {Γ' : List Ty}, Exp Γ' .u64 → Exp Γ' .f64 → Exp Γ' .u64}
     {magFl : BitVec 64 → Binary64 → Bool} (hf : PdMagFOK mag magFl) (x y : Binary64) :
     (powrIR mag).failsP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil)) =
       powrGF magFl x y := by
@@ -44,7 +44,7 @@ theorem powrIR_fails {mag : ∀ {Γ' : List Ty}, Exp Γ' .u64 → Exp Γ' .f64 �
 
 /-- **The core's branch**: on finite `x > 0`, `x ≠ 1` and finite `y ≠ 0`, a run that does not
 fail has the core not fail on `(x, y)`. -/
-theorem powrGF_mag {magFl : BitVec 64 → Binary64 → Bool} {x y : Binary64}
+private theorem powrGF_mag {magFl : BitVec 64 → Binary64 → Bool} {x y : Binary64}
     (hf : powrGF magFl x y = false) (hxf : Fin64 x) (hx0 : 0 < val x) (hyf : Fin64 y)
     (hy0 : val y ≠ 0) (hx1 : ExecFloat.Binary.toNatBits x % 2 ^ 63 ≠ 0x3ff0000000000000) :
     magFl (word64 x &&& 0x7fffffffffffffff#64) y = false := by
@@ -71,7 +71,7 @@ theorem powrGF_mag {magFl : BitVec 64 → Binary64 → Bool} {x y : Binary64}
 
 set_option maxRecDepth 100000 in
 /-- **The shell does not fail** where the core does not on finite `x > 0` and finite `y`. -/
-theorem powrGF_nf {magF : BitVec 64 → Binary64 → Bool}
+private theorem powrGF_nf {magF : BitVec 64 → Binary64 → Bool}
     (h : ∀ ax y, Fin64 (ofW64 ax) → 0 < val (ofW64 ax) → Fin64 y → magF ax y = false)
     (x y : Binary64) : powrGF magF x y = false := by
   have key : ¬ 9218868437227405312 < ExecFloat.Binary.toNatBits x % 9223372036854775808 →
@@ -101,7 +101,7 @@ theorem powrGF_nf {magF : BitVec 64 → Binary64 → Bool}
   exact key ‹_› ‹_› ‹_› ‹_›
 
 /-- **A run of `powr` that does not fail rounds correctly**, with no axiom. -/
-theorem powr_cr_exact {L : Mathri.Log2.L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+private theorem powr_cr_exact {L : Mathri.Log2.L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hL : Mathri.Log2.L64Inst L c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
     {E : E64Words} {c1 c2 c3 c4 : ℚ} (hE : E64Inst E c1 c2 c3 c4)
     {acW : BitVec 64 → Binary64 → BitVec 64} {acF : BitVec 64 → Binary64 → Bool}

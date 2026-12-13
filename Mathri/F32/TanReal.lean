@@ -27,7 +27,7 @@ open Mathri.F32 Mathri.Real FloatLib.Floats FloatLib.Floats.Formats.BinaryInterc
 
 /-! ## Polynomials on naturals -/
 
-theorem hornerN_real {B : ℕ} (hB : 0 < B) : ∀ (l : List ℕ) (t : ℕ),
+private theorem hornerN_real {B : ℕ} (hB : 0 < B) : ∀ (l : List ℕ) (t : ℕ),
     (hornerN l t B : ℝ) = (B : ℝ) ^ (l.length - 1) * qEval l (t / B)
   | [], _ => by simp [hornerN, qEval]
   | [a], t => by simp [hornerN, qEval]
@@ -41,26 +41,26 @@ theorem hornerN_real {B : ℕ} (hB : 0 < B) : ∀ (l : List ℕ) (t : ℕ),
     rw [pow_succ]
     field_simp
 
-theorem length_qAdd : ∀ l m : List ℕ, (qAdd l m).length = max l.length m.length
+private theorem length_qAdd : ∀ l m : List ℕ, (qAdd l m).length = max l.length m.length
   | [], m => by simp [qAdd]
   | a :: l, [] => by simp [qAdd]
   | a :: l, b :: m => by simp [qAdd, length_qAdd l m, Nat.succ_max_succ]
 
-theorem length_qDer : ∀ l : List ℕ, (qDer l).length = l.length - 1
+private theorem length_qDer : ∀ l : List ℕ, (qDer l).length = l.length - 1
   | [] => rfl
   | [_] => rfl
   | a :: b :: l => by
     simp only [qDer, length_qAdd, List.length_cons, length_qDer (b :: l)]
     omega
 
-theorem length_tanQ : ∀ n : ℕ, (tanQ n).length = n + 2
+private theorem length_tanQ : ∀ n : ℕ, (tanQ n).length = n + 2
   | 0 => rfl
   | n + 1 => by
     simp only [tanQ, qMul, length_qAdd, List.length_cons, length_qDer, length_tanQ n]
     omega
 
 /-- `hornerN (tanQ n) t B = B^(n+1)·Q_n(t/B)`. -/
-theorem hornerN_tanQ {B : ℕ} (hB : 0 < B) (n t : ℕ) :
+private theorem hornerN_tanQ {B : ℕ} (hB : 0 < B) (n t : ℕ) :
     (hornerN (tanQ n) t B : ℝ) = (B : ℝ) ^ (n + 1) * qEval (tanQ n) (t / B) := by
   rw [hornerN_real hB, length_tanQ]; rfl
 
@@ -77,7 +77,7 @@ noncomputable def alphaTn (lin : Bool) (c U : ℝ) (n : ℕ) : ℝ :=
 /-- The lanes' scale over `2^P`: `2^S = 2^P·σ`. -/
 noncomputable def sigTn (C : TCfg) (G : TnCfg) : ℝ := 2 ^ (150 - C.E) / 2 ^ G.e0
 
-theorem sigTn_pos (C : TCfg) (G : TnCfg) : 0 < sigTn C G := by unfold sigTn; positivity
+private theorem sigTn_pos (C : TCfg) (G : TnCfg) : 0 < sigTn C G := by unfold sigTn; positivity
 
 theorem two_pow_tnS {C : TCfg} {G : TnCfg} (h : G.e0 ≤ C.P + (150 - C.E)) :
     (2 : ℝ) ^ tnS C G = 2 ^ C.P * sigTn C G := by
@@ -196,7 +196,7 @@ def TnEnc (C : TCfg) (G : TnCfg) (c : ℝ) (t : ℕ × ℕ) : Prop :=
 noncomputable def cfTn (C : TCfg) (G : TnCfg) (c U : ℝ) (k : ℕ) : ℝ :=
   if k % 2 = 0 then sigTn C G * alphaTn G.lin c U (k / 2 + 1) else 0
 
-theorem fTn_nonneg {lin : Bool} {c : ℝ} (hc0 : 0 ≤ c) (hc : lin = false → c < Real.pi / 2) :
+private theorem fTn_nonneg {lin : Bool} {c : ℝ} (hc0 : 0 ≤ c) (hc : lin = false → c < Real.pi / 2) :
     0 ≤ fTn lin c := by
   unfold fTn
   cases lin
@@ -216,15 +216,15 @@ theorem cfTn_nonneg {C : TCfg} {G : TnCfg} {c U : ℝ} (hc0 : 0 ≤ c)
     · simp only [↓reduceIte]; split <;> positivity
   · exact le_rfl
 
-theorem getD_map_range' {f : ℕ → ℕ} {D i : ℕ} (h : i < D) : ((List.range D).map f).getD i 0 = f i := by
+private theorem getD_map_range' {f : ℕ → ℕ} {D i : ℕ} (h : i < D) : ((List.range D).map f).getD i 0 = f i := by
   rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range h, Option.map_some,
     Option.getD_some]
 
-theorem getD_replicate_zero (D i : ℕ) : (List.replicate D 0).getD i 0 = 0 := by
+private theorem getD_replicate_zero (D i : ℕ) : (List.replicate D 0).getD i 0 = 0 := by
   rw [List.getD_eq_getElem?_getD, List.getElem?_replicate]; split <;> rfl
 
 /-- `hornerN (tanQ n) t (2^S)·u^n / (n!·2^(n(S+G))) = 2^S·Q_n(t/2^S)·(u/2^G)^n/n!`. -/
-theorem coef_real (S G n t u : ℕ) :
+private theorem coef_real (S G n t u : ℕ) :
     ((hornerN (tanQ n) t (2 ^ S) * u ^ n : ℕ) : ℝ) / ((n.factorial * 2 ^ (n * (S + G)) : ℕ) : ℝ) =
       2 ^ S * (qEval (tanQ n) ((t : ℝ) / 2 ^ S) / n.factorial * ((u : ℝ) / 2 ^ G) ^ n) := by
   have h := hornerN_tanQ (B := 2 ^ S) (Nat.two_pow_pos S) n t
@@ -359,7 +359,7 @@ theorem aRows_facts' {C : TCfg} {G : TnCfg} (h : tncfgOK C G = true) :
     (by simp only [acfgOK, Bool.and_eq_true, Nat.ble_eq, beq_iff_eq, hc, hD, true_and]; omega)
 
 /-- The block's sum, with the coefficients on the even rows. -/
-theorem sum_cfTn (C : TCfg) (G : TnCfg) (c U x : ℝ) :
+private theorem sum_cfTn (C : TCfg) (G : TnCfg) (c U x : ℝ) :
     ∑ i ∈ Finset.range (2 * G.Dn), (if i % 2 = 0 then cfTn C G c U i * x ^ (i / 2 + 1) else 0) -
       ∑ i ∈ Finset.range (2 * G.Dn), (if i % 2 = 1 then cfTn C G c U i * x ^ (i / 2 + 1) else 0) =
       sigTn C G * ∑ i ∈ Finset.range G.Dn, alphaTn G.lin c U (i + 1) * x ^ (i + 1) := by
@@ -431,7 +431,7 @@ theorem step_tn {C : TCfg} {G : TnCfg} (h : tncfgOK C G = true) {c U : ℝ} {t :
   · exact m1
   · exact m2
 
-theorem chainTn_succ (C : TCfg) (G : TnCfg) (b : ℕ) (t : ℕ × ℕ) :
+private theorem chainTn_succ (C : TCfg) (G : TnCfg) (b : ℕ) (t : ℕ × ℕ) :
     chainTn C G (b + 1) t = chainTn C G b (stepA C.D (tnAt C G t)) := rfl
 
 /-- **Passing blocks**: at each, the enclosure holds, the block's checks pass and so does every

@@ -37,20 +37,20 @@ def lsum (vs : List (BitVec 64)) : List ℕ → ℕ
 /-- The words of `ts` in column `k`. -/
 def colIdx (k : ℕ) (ts : List (ℕ × ℕ)) : List ℕ := (ts.filter (·.2 = k)).map (·.1)
 
-theorem lsum_append (vs : List (BitVec 64)) (xs ys : List ℕ) :
+private theorem lsum_append (vs : List (BitVec 64)) (xs ys : List ℕ) :
     lsum vs (xs ++ ys) = lsum vs xs + lsum vs ys := by
   induction xs with
   | nil => simp [lsum]
   | cons x xs ih => simp only [List.cons_append, lsum, ih]; omega
 
-theorem tval_append (vs : List (BitVec 64)) (ts us : List (ℕ × ℕ)) :
+private theorem tval_append (vs : List (BitVec 64)) (ts us : List (ℕ × ℕ)) :
     tval vs (ts ++ us) = tval vs ts + tval vs us := by
   induction ts with
   | nil => simp [tval]
   | cons t ts ih => obtain ⟨i, k⟩ := t; simp only [List.cons_append, tval, ih]; omega
 
 /-- **Regrouping by column.** -/
-theorem tval_cols (vs : List (BitVec 64)) (N : ℕ) : ∀ ts : List (ℕ × ℕ), (∀ t ∈ ts, t.2 < N) →
+private theorem tval_cols (vs : List (BitVec 64)) (N : ℕ) : ∀ ts : List (ℕ × ℕ), (∀ t ∈ ts, t.2 < N) →
     tval vs ts = ∑ k ∈ Finset.range N, lsum vs (colIdx k ts) * 2 ^ (32 * k)
   | [], _ => by simp [tval, colIdx, lsum]
   | (i, k) :: ts, h => by
@@ -64,7 +64,7 @@ theorem tval_cols (vs : List (BitVec 64)) (N : ℕ) : ∀ ts : List (ℕ × ℕ)
         Finset.sum_ite_eq, Finset.mem_range, hk, ↓reduceIte]
 
 /-- A column's sum is at most the sum of all the words. -/
-theorem lsum_col_le (vs : List (BitVec 64)) (k : ℕ) : ∀ ts : List (ℕ × ℕ),
+private theorem lsum_col_le (vs : List (BitVec 64)) (k : ℕ) : ∀ ts : List (ℕ × ℕ),
     lsum vs (colIdx k ts) ≤ lsum vs (ts.map (·.1))
   | [] => by simp [colIdx, lsum]
   | (i, k') :: ts => by
@@ -72,7 +72,7 @@ theorem lsum_col_le (vs : List (BitVec 64)) (k : ℕ) : ∀ ts : List (ℕ × �
       by_cases hk : k' = k <;> simp [colIdx, hk, lsum] at this ⊢ <;> omega
 
 /-- A sum of words below `2^32` is below their number times `2^32`. -/
-theorem lsum_lt (vs : List (BitVec 64)) : ∀ xs : List ℕ, Limbs vs xs → lsum vs xs ≤ xs.length * 2 ^ 32
+private theorem lsum_lt (vs : List (BitVec 64)) : ∀ xs : List ℕ, Limbs vs xs → lsum vs xs ≤ xs.length * 2 ^ 32
   | [], _ => by simp [lsum]
   | x :: xs, h => by
       obtain ⟨⟨-, h1⟩, h2⟩ := Limbs.cons.1 h
@@ -104,7 +104,7 @@ def prodTerms (mask : ℕ) : List ℕ → ℕ → List ℕ → Gen (List (ℕ ×
 def Terms (vs : List (BitVec 64)) (ts : List (ℕ × ℕ)) (v n N : ℕ) : Prop :=
   Limbs vs (ts.map (·.1)) ∧ tval vs ts = v ∧ ts.length = n ∧ ∀ t ∈ ts, t.2 < N
 
-theorem Terms.mono {a b : List (BitVec 64)} {ts : List (ℕ × ℕ)} {v n N : ℕ} (h : Terms a ts v n N)
+private theorem Terms.mono {a b : List (BitVec 64)} {ts : List (ℕ × ℕ)} {v n N : ℕ} (h : Terms a ts v n N)
     (e : Ext a b) : Terms b ts v n N := by
   obtain ⟨h1, h2, h3, h4⟩ := h
   refine ⟨Limbs.mono h1 e, ?_, h3, h4⟩
@@ -119,7 +119,7 @@ theorem Terms.mono {a b : List (BitVec 64)} {ts : List (ℕ × ℕ)} {v n N : �
       obtain ⟨⟨hi, -⟩, h1'⟩ := Limbs.cons.1 h1
       simp only [tval, ih h1', wv, List.getD_append _ _ _ _ hi]
 
-theorem rowTerms_spec (ρ₀ : Env Γ₀) {mask x i : ℕ} {X : BitVec 64} (hX : X.toNat < 2 ^ 32) :
+private theorem rowTerms_spec (ρ₀ : Env Γ₀) {mask x i : ℕ} {X : BitVec 64} (hX : X.toNat < 2 ^ 32) :
     ∀ (b : List ℕ) (j : ℕ),
       Spec ρ₀ (rowTerms mask x i b j) (fun vs => Has vs mask 0xffffffff ∧ Has vs x X ∧ Limbs vs b)
         (fun r vs => Terms vs r (X.toNat * lval vs b * 2 ^ (32 * (i + j))) (2 * b.length)
@@ -180,7 +180,7 @@ theorem rowTerms_spec (ρ₀ : Env Γ₀) {mask x i : ℕ} {X : BitVec 64} (hX :
         · simp
         · have := hr4 t ht; simp at this ⊢; omega
 
-theorem prodTerms_spec (ρ₀ : Env Γ₀) {mask : ℕ} (b : List ℕ) :
+private theorem prodTerms_spec (ρ₀ : Env Γ₀) {mask : ℕ} (b : List ℕ) :
     ∀ (a : List ℕ) (i : ℕ),
       Spec ρ₀ (prodTerms mask a i b) (fun vs => Has vs mask 0xffffffff ∧ Limbs vs a ∧ Limbs vs b)
         (fun r vs => Terms vs r (lval vs a * lval vs b * 2 ^ (32 * i)) (2 * a.length * b.length)
@@ -230,7 +230,7 @@ def sumTree : List ℕ → Gen ℕ
 termination_by xs => xs.length
 decreasing_by all_goals first | (simp_wf; done) | (simp_wf; omega)
 
-theorem lsum_mono {a b : List (BitVec 64)} {xs : List ℕ} (h : ∀ x ∈ xs, x < a.length) (e : Ext a b) :
+private theorem lsum_mono {a b : List (BitVec 64)} {xs : List ℕ} (h : ∀ x ∈ xs, x < a.length) (e : Ext a b) :
     lsum b xs = lsum a xs := by
   obtain ⟨us, rfl⟩ := e.dest
   induction xs with
@@ -239,7 +239,7 @@ theorem lsum_mono {a b : List (BitVec 64)} {xs : List ℕ} (h : ∀ x ∈ xs, x 
       simp only [lsum, wv, List.getD_append _ _ _ _ (h x (by simp)),
         ih fun y hy => h y (by simp [hy])]
 
-theorem sumTree_spec (ρ₀ : Env Γ₀) (xs : List ℕ) :
+private theorem sumTree_spec (ρ₀ : Env Γ₀) (xs : List ℕ) :
     Spec ρ₀ (sumTree xs) (fun vs => (∀ x ∈ xs, x < vs.length) ∧ lsum vs xs < 2 ^ 64)
       (fun r vs => r < vs.length ∧ wv vs r = lsum vs xs) := by
   match xs with
@@ -284,7 +284,7 @@ decreasing_by all_goals first | (simp_wf; done) | (simp_wf; omega)
 
 /-! ## Column sums and the carries -/
 
-theorem colIdx_sub {k : ℕ} {ts : List (ℕ × ℕ)} {x : ℕ} (h : x ∈ colIdx k ts) : x ∈ ts.map (·.1) := by
+private theorem colIdx_sub {k : ℕ} {ts : List (ℕ × ℕ)} {x : ℕ} (h : x ∈ colIdx k ts) : x ∈ ts.map (·.1) := by
   simp only [colIdx, List.mem_map, List.mem_filter] at h ⊢
   obtain ⟨t, ⟨ht, -⟩, rfl⟩ := h
   exact ⟨t, ht, rfl⟩
@@ -297,7 +297,7 @@ def colSums (ts : List (ℕ × ℕ)) : ℕ → ℕ → Gen (List ℕ)
       let r ← colSums ts (k + 1) n
       return s :: r
 
-theorem colSums_spec (ρ₀ : Env Γ₀) (ts : List (ℕ × ℕ)) : ∀ (k n : ℕ),
+private theorem colSums_spec (ρ₀ : Env Γ₀) (ts : List (ℕ × ℕ)) : ∀ (k n : ℕ),
     Spec ρ₀ (colSums ts k n) (fun vs => Limbs vs (ts.map (·.1)) ∧ lsum vs (ts.map (·.1)) < 2 ^ 62)
       (fun r vs => r.length = n ∧ (∀ x ∈ r, x < vs.length ∧ wv vs x < 2 ^ 62) ∧
         lval vs r = ∑ c ∈ Finset.range n, lsum vs (colIdx (k + c) ts) * 2 ^ (32 * c))
@@ -352,7 +352,7 @@ def OHas (vs : List (BitVec 64)) : Option ℕ → BitVec 64 → Prop
   | none, w => w = 0
   | some i, w => Has vs i w
 
-theorem OHas.mono {a b : List (BitVec 64)} {c : Option ℕ} {w : BitVec 64} (h : OHas a c w)
+private theorem OHas.mono {a b : List (BitVec 64)} {c : Option ℕ} {w : BitVec 64} (h : OHas a c w)
     (e : Ext a b) : OHas b c w := by
   cases c with
   | none => exact h
@@ -364,7 +364,7 @@ def addO (t : ℕ) : Option ℕ → Gen ℕ
   | some c => Gen.emit (.add t c)
 
 /-- `t + c`, then the rest. -/
-theorem Spec.addO_step {ρ₀ : Env Γ₀} {t : ℕ} {c : Option ℕ} {T C : BitVec 64} {β : Type}
+private theorem Spec.addO_step {ρ₀ : Env Γ₀} {t : ℕ} {c : Option ℕ} {T C : BitVec 64} {β : Type}
     {f : ℕ → Gen β} {vsk : List (BitVec 64)} {R : β → List (BitVec 64) → Prop}
     (ht : Has vsk t T) (hc : OHas vsk c C)
     (h : ∀ n vs1, Ext vsk vs1 → Has vs1 n (T + C) → Spec ρ₀ (f n) (Ext vs1) R) :
@@ -395,7 +395,7 @@ def carryRow (mask : ℕ) : Option ℕ → List ℕ → Gen (List ℕ)
       let r ← carryRow mask (some c') (s' :: ss)
       return l :: r
 
-theorem carryRow_spec (ρ₀ : Env Γ₀) {mask : ℕ} : ∀ (ss : List ℕ) (c : Option ℕ) (C : BitVec 64),
+private theorem carryRow_spec (ρ₀ : Env Γ₀) {mask : ℕ} : ∀ (ss : List ℕ) (c : Option ℕ) (C : BitVec 64),
     C.toNat < 2 ^ 32 → (ss = [] → C = 0) →
     Spec ρ₀ (carryRow mask c ss)
       (fun vs => Has vs mask 0xffffffff ∧ OHas vs c C ∧ ∀ x ∈ ss, x < vs.length ∧ wv vs x < 2 ^ 62)
@@ -480,7 +480,7 @@ def addPairs : List ℕ → List ℕ → Gen (List ℕ)
       return s :: r
   | _, _ => pure []
 
-theorem addPairs_spec (ρ₀ : Env Γ₀) : ∀ (x y : List ℕ), x.length = y.length →
+private theorem addPairs_spec (ρ₀ : Env Γ₀) : ∀ (x y : List ℕ), x.length = y.length →
     Spec ρ₀ (addPairs x y) (fun vs => Limbs vs x ∧ Limbs vs y)
       (fun r vs => r.length = x.length ∧ (∀ s ∈ r, s < vs.length ∧ wv vs s < 2 ^ 62) ∧
         lval vs r = lval vs x + lval vs y)
@@ -534,7 +534,7 @@ def carryAll (mask : ℕ) : Option ℕ → List ℕ → Gen (List ℕ)
       return [z]
   | some c, [] => pure [c]
 
-theorem carryAll_spec (ρ₀ : Env Γ₀) {mask : ℕ} : ∀ (ss : List ℕ) (c : Option ℕ) (C : BitVec 64),
+private theorem carryAll_spec (ρ₀ : Env Γ₀) {mask : ℕ} : ∀ (ss : List ℕ) (c : Option ℕ) (C : BitVec 64),
     C.toNat < 2 ^ 32 →
     Spec ρ₀ (carryAll mask c ss)
       (fun vs => Has vs mask 0xffffffff ∧ OHas vs c C ∧ ∀ x ∈ ss, x < vs.length ∧ wv vs x < 2 ^ 62)

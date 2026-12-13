@@ -107,7 +107,7 @@ def l64pBody (W : L64Words) (z r s0 ll : Binary64) : Binary64 × Binary64 :=
 set_option maxHeartbeats 1000000 in
 set_option maxRecDepth 8000 in
 /-- The body on named steps. -/
-theorem l64pCore {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+private theorem l64pCore {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
     (hP : l64PolyOK7 [c1h + c1l, c2h, c3, c4, c5, c6, c7] = true)
     {z r s0 ll zr zl wh th t1 w2 a1 a2 a3 bq q m f g g2 m1 b lo h e f1 f2 l : Binary64}

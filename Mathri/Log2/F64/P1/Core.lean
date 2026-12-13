@@ -16,7 +16,7 @@ open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 set_option exponentiation.threshold 2000
 
 /-- The fast path, through its tail. -/
-theorem lq64Fast_eq (P : LQ64Words) (x : Binary64) :
+private theorem lq64Fast_eq (P : LQ64Words) (x : Binary64) :
     lq64Fast P x =
       let ix := BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)
       let kk := (ix + wAdd) >>> 52

@@ -34,7 +34,7 @@ structure ChAccOK (I : ℕ) (D : A64Data) (W : ℕ) : Prop where
   ie1 : 973 ≤ chIE (ae64Red I W) (chT D (ae64Red I W) (ae64Red I (W + 2 ^ 63)))
   ie2 : chIE (ae64Red I W) (chT D (ae64Red I W) (ae64Red I (W + 2 ^ 63))) ≤ 3071
 
-theorem chAccIR_eval (pool : ℕ → FloatLib.Floats.Binary32) {I : ℕ} {D : A64Data} (hI : AE64Inst I)
+private theorem chAccIR_eval (pool : ℕ → FloatLib.Floats.Binary32) {I : ℕ} {D : A64Data} (hI : AE64Inst I)
     (hD : A64LinOK D = true) {Γ : List Ty} (ρ : Env Γ) {W : ℕ} (hw : ρ.word 0 = ow W)
     (hok : ChAccOK I D W) :
     (chAccIR I D Γ).evalP pool ρ =

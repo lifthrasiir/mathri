@@ -39,7 +39,7 @@ theorem pcConst_spec : (Fin64 (d64 w1025) ∧ val (d64 w1025) = 1025) ∧
     ⟨h3.1, by rw [h3.2]; norm_num⟩, ⟨h4.1, by rw [h4.2]; norm_num⟩⟩
 
 /-- `pow`'s crude bound on the exponent implies the edges' bound. -/
-theorem pc_weak {X th : ℝ} (h : |X - th| ≤ 1 / 2 ^ 50 * |th| + 1 / 2 ^ 100) :
+private theorem pc_weak {X th : ℝ} (h : |X - th| ≤ 1 / 2 ^ 50 * |th| + 1 / 2 ^ 100) :
     |X - th| ≤ 1 / 2 ^ 40 * |th| + 1 / 2 ^ 90 := by
   have : 1 / 2 ^ 50 * |th| ≤ 1 / 2 ^ 40 * |th| := mul_le_mul_of_nonneg_right (by norm_num) (abs_nonneg _)
   linarith only [h, this]

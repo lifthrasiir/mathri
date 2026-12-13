@@ -32,7 +32,7 @@ theorem abs_cos_ge_of_dist {x δ : ℝ}
       push_cast; ring] at this
 
 /-- The two reductions, the kernel and the rounding are faithful where `|cos x| ≥ 2^-31`. -/
-theorem crCosMain_faithful {P : CRTab} {W : CRWords} {hard : List (ℕ × ℕ)} (hP : P.ok = true)
+private theorem crCosMain_faithful {P : CRTab} {W : CRWords} {hard : List (ℕ × ℕ)} (hP : P.ok = true)
     (hW : W.ok P hard = true)
     (hencl : ∀ j < 65, ((P.sLo.getD j 0 : ℚ) : ℝ) ≤ Real.sin (j * Real.pi / 128) ∧
       Real.sin (j * Real.pi / 128) ≤ ((P.sHi.getD j 0 : ℚ) : ℝ))

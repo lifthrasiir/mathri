@@ -29,7 +29,7 @@ open Mathri.F64 FloatLib.Floats
 /-! ## Error propagation on real numbers -/
 
 /-- The rounding error of the kernel, on real numbers: each hypothesis is one operation. -/
-theorem crK_real {T SN CS d0 d1 s0 s1 t2 cst m1 c m2 s a1 a2 tc b1 b2 ts r : ℝ}
+private theorem crK_real {T SN CS d0 d1 s0 s1 t2 cst m1 c m2 s a1 a2 tc b1 b2 ts r : ℝ}
     (hT : |T| ≤ 51 / 100) (hSN : |SN| ≤ 1) (hCS : |CS| ≤ 1 / 32)
     (hd0 : |d0| ≤ 1 / 2048) (hd1 : |d1| ≤ 1 / 2 ^ 25) (hs0 : |s0| ≤ 1 / 8192)
     (hs1 : |s1| ≤ 1 / 2 ^ 28)

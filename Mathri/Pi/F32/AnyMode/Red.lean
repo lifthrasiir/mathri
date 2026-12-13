@@ -27,7 +27,7 @@ open Mathri.IR (Mode)
 set_option exponentiation.threshold 2000
 
 /-- `y - K` is a binary64 grid point where `|y - K| ≤ 1`, `y = 128·a`, and `K = 0` or `y ≥ 1/8`. -/
-theorem grid_y_sub {A : ℝ} (hg : F32.OnGrid A) (h0 : 0 ≤ A) {K : ℤ} (hK : |A * 128 - K| ≤ 1)
+private theorem grid_y_sub {A : ℝ} (hg : F32.OnGrid A) (h0 : 0 ≤ A) {K : ℤ} (hK : |A * 128 - K| ≤ 1)
     (hc : K = 0 ∨ 1 / 8 ≤ A * 128) : OnGrid (A * 128 - K) := by
   rcases hc with hK0 | hy
   · subst hK0
@@ -53,7 +53,7 @@ theorem grid_y_sub {A : ℝ} (hg : F32.OnGrid A) (h0 : 0 ≤ A) {K : ℤ} (hK : 
     exact_mod_cast this
 
 /-- The constants of the reduction. -/
-theorem pfRedM_consts :
+private theorem pfRedM_consts :
     (Fin64 (ExecFloat.Binary.ofNatBits wC : Binary64) ∧
       val (ExecFloat.Binary.ofNatBits wC : Binary64) = 6755399441055744) ∧
     (Fin64 (ExecFloat.Binary.ofNatBits w128 : Binary64) ∧
@@ -72,11 +72,11 @@ theorem pfRedM_consts :
   push_cast at hCv v1 v2 v3 v4
   exact ⟨⟨hCf, hCv⟩, ⟨f1, v1⟩, ⟨f2, v2⟩, ⟨f3, v3⟩, ⟨f4, v4⟩⟩
 
-theorem pf_big_le {v : ℝ} (h : |v| ≤ 2 ^ 60) : |v| ≤ 2 ^ (1023 : ℤ) :=
+private theorem pf_big_le {v : ℝ} (h : |v| ≤ 2 ^ 60) : |v| ≤ 2 ^ (1023 : ℤ) :=
   h.trans (by rw [show (2 : ℝ) ^ (1023 : ℤ) = 2 ^ (1023 : ℕ) by norm_cast]; norm_num)
 
 /-- An integer `N` of `[2^52, 2^53)` held by a binary64, plus or minus an integer, exactly. -/
-theorem int_add_exact (m : Mode) {a b : Binary64} (ha : Fin64 a) (hb : Fin64 b) {N j : ℤ}
+private theorem int_add_exact (m : Mode) {a b : Binary64} (ha : Fin64 a) (hb : Fin64 b) {N j : ℤ}
     (hav : val a = N) (hbv : val b = j) (hN : |N + j| < 2 ^ 53) :
     Fin64 (add64M m a b) ∧ val (add64M m a b) = N + j := by
   have hg := onGrid_int (N + j) hN
@@ -88,7 +88,7 @@ theorem int_add_exact (m : Mode) {a b : Binary64} (ha : Fin64 a) (hb : Fin64 b) 
   obtain ⟨f, v⟩ := addM_spec m ha hb hb'
   exact ⟨f, by rw [v, hav, hbv]; exact roundAtM_of_onGrid m (by rw [← hav, ← hbv, hav, hbv]; exact hg)⟩
 
-theorem int_sub_exact (m : Mode) {a b : Binary64} (ha : Fin64 a) (hb : Fin64 b) {N j : ℤ}
+private theorem int_sub_exact (m : Mode) {a b : Binary64} (ha : Fin64 a) (hb : Fin64 b) {N j : ℤ}
     (hav : val a = N) (hbv : val b = j) (hN : |N - j| < 2 ^ 53) :
     Fin64 (sub64M m a b) ∧ val (sub64M m a b) = N - j := by
   have hg := onGrid_int (N - j) hN
@@ -102,7 +102,7 @@ theorem int_sub_exact (m : Mode) {a b : Binary64} (ha : Fin64 a) (hb : Fin64 b) 
 
 set_option maxHeartbeats 1000000 in
 /-- `kf = y + C` in the mode `m`: `C + K₁`, `K₁` an integer within 1 of `y`. -/
-theorem kfM_spec (m : Mode) {y C : Binary64} (hyf : Fin64 y) (hCf : Fin64 C)
+private theorem kfM_spec (m : Mode) {y C : Binary64} (hyf : Fin64 y) (hCf : Fin64 C)
     (hCv : val C = 6755399441055744) (hy0 : 0 ≤ val y) (hy : val y ≤ 2 ^ 31) :
     ∃ K₁ : ℤ, 0 ≤ K₁ ∧ (K₁ : ℝ) ≤ 2 ^ 31 + 1 ∧ |val y - K₁| ≤ 1 ∧ (K₁ = 0 ∨ 1 / 8 ≤ val y ∨ K₁ = 1) ∧
       Fin64 (add64M m y C) ∧ val (add64M m y C) = 6755399441055744 + K₁ := by

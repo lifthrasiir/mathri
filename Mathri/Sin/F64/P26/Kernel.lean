@@ -50,7 +50,7 @@ theorem d5_one :
 set_option maxHeartbeats 2000000 in
 /-- The kernel's rounding and truncation errors, on real numbers: each hypothesis is one
 operation. -/
-theorem d5K_real {S C SH SL CH CL h z m t c1 p y s1 εt : ℝ}
+private theorem d5K_real {S C SH SL CH CL h z m t c1 p y s1 εt : ℝ}
     (hS : |S| ≤ 1) (hC : |C| ≤ 1) (hCH : |CH| ≤ 1)
     (hSL : |SL| ≤ 1 / 2 ^ 52 * |SH|) (hCL : |CL| ≤ 1 / 2 ^ 52) (hεt1 : εt ≤ 1 / 2 ^ 60)
     (htS : |SH + SL - S| ≤ εt * |S|) (htC : |CH + CL - C| ≤ εt)
@@ -180,7 +180,7 @@ def d5KS (S1 MH ONE sh ch rh rl : Binary64) : Binary64 := d5KQ S1 MH ONE sh ch (
 
 set_option maxHeartbeats 2000000 in
 /-- The kernel program against `sin(a + q)`. -/
-theorem d5K_round {S1 MH ONE sh ch q : Binary64} {SL CL S C εt : ℝ}
+private theorem d5K_round {S1 MH ONE sh ch q : Binary64} {SL CL S C εt : ℝ}
     (fS1 : Fin64 S1) (fMH : Fin64 MH) (fONE : Fin64 ONE) (fsh : Fin64 sh) (fch : Fin64 ch)
     (fq : Fin64 q) (hS1 : |val S1 + 1 / 6| ≤ 1 / 2 ^ 55) (hMH : val MH = -1 / 2)
     (hONE : val ONE = 1) (hS : |S| ≤ 1) (hC : |C| ≤ 1) (hSH : |val sh| ≤ 1) (hCH : |val ch| ≤ 1)

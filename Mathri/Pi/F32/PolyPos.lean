@@ -50,16 +50,16 @@ def wPI32 : Nat := 0x40490fdb
 
 /-! ## Words and signs -/
 
-theorem zero_dec : Fin32 (ExecFloat.Binary.ofNatBits 0 : Binary32) ∧
+private theorem zero_dec : Fin32 (ExecFloat.Binary.ofNatBits 0 : Binary32) ∧
     val (ExecFloat.Binary.ofNatBits 0 : Binary32) = ((0 : ℚ) : ℝ) :=
         F32.of_decodes (by decide +kernel)
 
-theorem nzero_dec : Fin32 (ExecFloat.Binary.ofNatBits (2 ^ 31) : Binary32) ∧
+private theorem nzero_dec : Fin32 (ExecFloat.Binary.ofNatBits (2 ^ 31) : Binary32) ∧
     val (ExecFloat.Binary.ofNatBits (2 ^ 31) : Binary32) = ((0 : ℚ) : ℝ) :=
         F32.of_decodes (by decide +kernel)
 
 /-- A finite binary32 zero is the word `0` or `2^31`. -/
-theorem eq_zero_word32 {t : Binary32} (ht : Fin32 t) (h0 : val t = 0) :
+private theorem eq_zero_word32 {t : Binary32} (ht : Fin32 t) (h0 : val t = 0) :
     t = ExecFloat.Binary.ofNatBits 0 ∨ t = ExecFloat.Binary.ofNatBits (2 ^ 31) := by
   obtain ⟨zf, zv⟩ := zero_dec
   obtain ⟨nf, nv⟩ := nzero_dec
@@ -74,7 +74,7 @@ theorem eq_zero_word32 {t : Binary32} (ht : Fin32 t) (h0 : val t = 0) :
 
 set_option maxRecDepth 8000 in
 /-- `x + (+0)`: the same value, and `+0` at a zero. -/
-theorem add_zero_spec {x : Binary32} (hx : Fin32 x) (hx2 : |val x| ≤ 2) :
+private theorem add_zero_spec {x : Binary32} (hx : Fin32 x) (hx2 : |val x| ≤ 2) :
     Fin32 (x + ExecFloat.Binary.ofNatBits 0) ∧ val (x + ExecFloat.Binary.ofNatBits 0) = val x ∧
       (val x = 0 → ExecFloat.Binary.toNatBits (x + ExecFloat.Binary.ofNatBits 0) = 0) := by
   obtain ⟨zf, zv⟩ := zero_dec
@@ -84,7 +84,7 @@ theorem add_zero_spec {x : Binary32} (hx : Fin32 x) (hx2 : |val x| ≤ 2) :
   refine ⟨hf, by rw [add_val hf, zv, add_zero, roundAt_of_onGrid (onGrid_val hx)], fun h0 => ?_⟩
   rcases eq_zero_word32 hx h0 with e | e <;> subst e <;> decide +kernel
 
-theorem mask30 (x : BitVec 32) : ((x <<< 30) &&& 0x80000000#32) =
+private theorem mask30 (x : BitVec 32) : ((x <<< 30) &&& 0x80000000#32) =
     if x.toNat / 2 % 2 = 1 then 0x80000000#32 else 0#32 := by
   have e : x <<< 30 = BitVec.ofNat 32 (x <<< 30).toNat := by
     rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]
@@ -92,7 +92,7 @@ theorem mask30 (x : BitVec 32) : ((x <<< 30) &&& 0x80000000#32) =
   have := x.isLt
   split_ifs with h1 h2 h2 <;> first | rfl | (norm_num at h1 h2; omega)
 
-theorem sel_eq (q u v j : _) : pqSel q u v j =
+private theorem sel_eq (q u v j : _) : pqSel q u v j =
     (if (q + j).toNat / 2 % 2 = 1 then -(if q.toNat % 2 = 0 then u else v)
       else (if q.toNat % 2 = 0 then u else v)) + ExecFloat.Binary.ofNatBits 0 := by
   unfold pqSel
@@ -108,7 +108,7 @@ theorem sel_eq (q u v j : _) : pqSel q u v j =
   · exact congrArg (· + _) (F32.ofNatBits_xor_sign w)
   · rw [BitVec.xor_zero, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hd, ExecFloat.Binary.ofNatBits_toNatBits]
 
-theorem signed_spec (b : Prop) [Decidable b] {w : Binary32} (hw : Fin32 w) (hw2 : |val w| ≤ 2) :
+private theorem signed_spec (b : Prop) [Decidable b] {w : Binary32} (hw : Fin32 w) (hw2 : |val w| ≤ 2) :
     Fin32 ((if b then -w else w) + ExecFloat.Binary.ofNatBits 0) ∧
       val ((if b then -w else w) + ExecFloat.Binary.ofNatBits 0) = (if b then -val w else val w) ∧
       (val ((if b then -w else w) + ExecFloat.Binary.ofNatBits 0) = 0 →
@@ -119,7 +119,7 @@ theorem signed_spec (b : Prop) [Decidable b] {w : Binary32} (hw : Fin32 w) (hw2 
   obtain ⟨h1, h2, h3⟩ := add_zero_spec hw' (by rw [hv']; split_ifs <;> simpa using hw2)
   exact ⟨h1, h2.trans hv', fun h0 => h3 (h2 ▸ h0)⟩
 
-theorem sel_spec (q j : BitVec 32) (u v : Binary32) (hw : Fin32 (if q.toNat % 2 = 0 then u else v))
+private theorem sel_spec (q j : BitVec 32) (u v : Binary32) (hw : Fin32 (if q.toNat % 2 = 0 then u else v))
     (hw2 : |val (if q.toNat % 2 = 0 then u else v)| ≤ 2) :
     Fin32 (pqSel q u v j) ∧ val (pqSel q u v j) =
       (if (q + j).toNat / 2 % 2 = 1 then -val (if q.toNat % 2 = 0 then u else v)
@@ -131,7 +131,7 @@ theorem sel_spec (q j : BitVec 32) (u v : Binary32) (hw : Fin32 (if q.toNat % 2 
 /-! ## The reduced path -/
 
 /-- **The quadrant identities**: `sin` and `cos` at `N/2 + r` from those at `r`, by `Q = N mod 4`. -/
-theorem quad (N : ℤ) (Q : ℕ) (hQ : (Q : ℤ) = N % 4) (r : ℝ) :
+private theorem quad (N : ℤ) (Q : ℕ) (hQ : (Q : ℤ) = N % 4) (r : ℝ) :
     Real.sin (Real.pi * (N / 2 + r)) =
       (if Q / 2 = 1 then -(if Q % 2 = 0 then Real.sin (Real.pi * r) else Real.cos (Real.pi * r))
         else (if Q % 2 = 0 then Real.sin (Real.pi * r) else Real.cos (Real.pi * r))) ∧
@@ -157,7 +157,7 @@ theorem quad (N : ℤ) (Q : ℕ) (hQ : (Q : ℤ) = N % 4) (r : ℝ) :
     simp
 
 /-- A nonzero `r = a - N/2` at `a ≥ 2^-16` is at least `2^-39`. -/
-theorem r_ge {a : Binary32} (ha : Fin32 a) (h16 : (2 : ℝ) ^ (-16 : ℤ) ≤ val a) {N : ℤ} {r : ℝ}
+private theorem r_ge {a : Binary32} (ha : Fin32 a) (h16 : (2 : ℝ) ^ (-16 : ℤ) ≤ val a) {N : ℤ} {r : ℝ}
     (he : val a = N / 2 + r) (hr0 : r ≠ 0) : (2 : ℝ) ^ (-39 : ℤ) ≤ |r| := by
   obtain ⟨n, hn⟩ := exists_int_of_le (onGrid_val ha) (-16)
     (by rw [abs_of_pos (lt_of_lt_of_le (by positivity) h16)]; exact h16)
@@ -166,7 +166,7 @@ theorem r_ge {a : Binary32} (ha : Fin32 a) (h16 : (2 : ℝ) ^ (-16 : ℤ) ≤ va
   rw [e, hn]; push_cast; norm_num; ring
 
 /-- The sine kernel off `0`. -/
-theorem ks_acc {ks kc : Binary32 → Binary32} {εs εc εa : ℝ} (hK : PQKerOK ks kc εs εc εa)
+private theorem ks_acc {ks kc : Binary32 → Binary32} {εs εc εa : ℝ} (hK : PQKerOK ks kc εs εc εa)
     {r : Binary32} (hr : Fin32 r) (h39 : (2 : ℝ) ^ (-39 : ℤ) ≤ |val r|) (h4 : |val r| ≤ 1 / 4) :
     Fin32 (ks r) ∧ |val (ks r)| ≤ 2 ∧
       |val (ks r) - Real.sin (Real.pi * val r)| ≤ εs * |Real.sin (Real.pi * val r)| ∧
@@ -185,7 +185,7 @@ theorem ks_acc {ks kc : Binary32 → Binary32} {εs εc εa : ℝ} (hK : PQKerOK
       _ ≤ _ := this
 
 /-- `cos(πr) ≥ 1/2` for `|r| ≤ 1/4`. -/
-theorem cos_half {r : ℝ} (h4 : |r| ≤ 1 / 4) : 1 / 2 ≤ Real.cos (Real.pi * r) := by
+private theorem cos_half {r : ℝ} (h4 : |r| ≤ 1 / 4) : 1 / 2 ≤ Real.cos (Real.pi * r) := by
   have h := Real.one_sub_sq_div_two_le_cos (x := Real.pi * r)
   have hp := Real.pi_lt_d2
   have hp0 := Real.pi_pos
@@ -197,7 +197,7 @@ theorem cos_half {r : ℝ} (h4 : |r| ≤ 1 / 4) : 1 / 2 ≤ Real.cos (Real.pi * 
   linarith
 
 /-- The cosine kernel. -/
-theorem kc_acc {ks kc : Binary32 → Binary32} {εs εc εa : ℝ} (hK : PQKerOK ks kc εs εc εa)
+private theorem kc_acc {ks kc : Binary32 → Binary32} {εs εc εa : ℝ} (hK : PQKerOK ks kc εs εc εa)
     {r : Binary32} (hr : Fin32 r) (h4 : |val r| ≤ 1 / 4) :
     Fin32 (kc r) ∧ |val (kc r)| ≤ 2 ∧
       |val (kc r) - Real.cos (Real.pi * val r)| ≤ εc * |Real.cos (Real.pi * val r)| ∧
@@ -218,7 +218,7 @@ theorem kc_acc {ks kc : Binary32 → Binary32} {εs εc εa : ℝ} (hK : PQKerOK
       _ ≤ _ := this
 
 /-- A signed value against the same sign of the exact value. -/
-theorem acc_sign {y : Binary32} (hy : Fin32 y) (b : Prop) [Decidable b] {x X B : ℝ} {p : ℤ}
+private theorem acc_sign {y : Binary32} (hy : Fin32 y) (b : Prop) [Decidable b] {x X B : ℝ} {p : ℤ}
     (hv : val y = if b then -x else x) (he : |x - X| ≤ B * ulp X) (hB : B ≤ 2 ^ p) :
     Acc32 (some p) y (if b then -X else X) := by
   refine ⟨hy, ?_⟩
@@ -229,23 +229,23 @@ theorem acc_sign {y : Binary32} (hy : Fin32 y) (b : Prop) [Decidable b] {x X B :
   · exact h
 
 /-- The same for a relative bound. -/
-theorem rel_sign (b : Prop) [Decidable b] {x X e : ℝ} (h : |x - X| ≤ e * |X|) :
+private theorem rel_sign (b : Prop) [Decidable b] {x X e : ℝ} (h : |x - X| ≤ e * |X|) :
     |(if b then -x else x) - (if b then -X else X)| ≤ e * |if b then -X else X| := by
   split_ifs
   · rw [show -x - -X = -(x - X) by ring, abs_neg, abs_neg]; exact h
   · exact h
 
-theorem bit1_add0 (q : BitVec 32) : ((q + 0#32).toNat / 2 % 2 = 1) = (q.toNat % 4 / 2 = 1) := by
+private theorem bit1_add0 (q : BitVec 32) : ((q + 0#32).toNat / 2 % 2 = 1) = (q.toNat % 4 / 2 = 1) := by
   rw [BitVec.add_zero]; apply propext; omega
 
-theorem bit1_add1 (q : BitVec 32) : ((q + 1#32).toNat / 2 % 2 = 1) = ((q.toNat % 4 + 1) % 4 / 2 = 1) := by
+private theorem bit1_add1 (q : BitVec 32) : ((q + 1#32).toNat / 2 % 2 = 1) = ((q.toNat % 4 + 1) % 4 / 2 = 1) := by
   rw [BitVec.toNat_add]
   have := q.isLt
   simp only [BitVec.toNat_ofNat]
   apply propext; omega
 
 /-- **`sinpi` on the reduced path.** -/
-theorem main_sin {ks kc : Binary32 → Binary32} {εs εc εa : ℝ} (hK : PQKerOK ks kc εs εc εa) {p : ℤ}
+private theorem main_sin {ks kc : Binary32 → Binary32} {εs εc εa : ℝ} (hK : PQKerOK ks kc εs εc εa) {p : ℤ}
     (hb1 : εs * 2 ^ 24 ≤ 2 ^ p) (hb2 : εa * 2 ^ 24 ≤ 2 ^ p) {a : Binary32} (ha : Fin32 a)
     (h16 : (2 : ℝ) ^ (-16 : ℤ) ≤ val a) (h23 : val a < 2 ^ 23) (hns : ∀ n : ℤ, val a ≠ n) :
     Acc32 (some p) (pqMain ks kc .sin a) (Real.sin (Real.pi * val a)) := by
@@ -275,7 +275,7 @@ theorem main_sin {ks kc : Binary32 → Binary32} {εs εc εa : ℝ} (hK : PQKer
     exact acc_sign sf _ sv ke hb2
 
 /-- **`cospi` on the reduced path.** -/
-theorem main_cos {ks kc : Binary32 → Binary32} {εs εc εa : ℝ} (hK : PQKerOK ks kc εs εc εa) {p : ℤ}
+private theorem main_cos {ks kc : Binary32 → Binary32} {εs εc εa : ℝ} (hK : PQKerOK ks kc εs εc εa) {p : ℤ}
     (hb1 : εs * 2 ^ 24 ≤ 2 ^ p) (hb2 : εa * 2 ^ 24 ≤ 2 ^ p) {a : Binary32} (ha : Fin32 a)
     (h0 : 0 ≤ val a) (h23 : val a < 2 ^ 23) (hns : ∀ n : ℤ, val a ≠ n + 1 / 2) :
     Acc32 (some p) (pqMain ks kc .cos a) (Real.cos (Real.pi * val a)) := by
@@ -309,7 +309,7 @@ theorem main_cos {ks kc : Binary32 → Binary32} {εs εc εa : ℝ} (hK : PQKer
 
 /-! ## The quotient of `tanpi` -/
 
-theorem div_fin32 {a b : Binary32} (ha : Fin32 a) (hb : Fin32 b) (hb0 : val b ≠ 0)
+private theorem div_fin32 {a b : Binary32} (ha : Fin32 a) (hb : Fin32 b) (hb0 : val b ≠ 0)
     (hr : |val a / val b| ≤ 2 ^ (127 : ℤ)) : Fin32 (a / b) := by
   unfold Fin32 ExecFloat.Binary.isFinite
   rw [ExecFloat.Binary.toModel_hDiv]
@@ -318,7 +318,7 @@ theorem div_fin32 {a b : Binary32} (ha : Fin32 a) (hb : Fin32 b) (hb0 : val b �
   · rfl
   · exact absurd (Model.toReal_eq_zero_of_isZero _ hz) hb0
 
-theorem div_val32 {a b : Binary32} (hb : Fin32 b) (h : Fin32 (a / b)) :
+private theorem div_val32 {a b : Binary32} (hb : Fin32 b) (h : Fin32 (a / b)) :
     val (a / b) = Model.roundAt fmt (val a / val b) := by
   have h' : (Model.div (ExecFloat.Binary.toModel a) (ExecFloat.Binary.toModel b)).isFinite = true := by
     unfold Fin32 ExecFloat.Binary.isFinite at h; rwa [ExecFloat.Binary.toModel_hDiv] at h
@@ -327,7 +327,7 @@ theorem div_val32 {a b : Binary32} (hb : Fin32 b) (h : Fin32 (a / b)) :
   exact Model.toReal_div_eq_roundAt _ _ fmt_ieee hb h'
 
 /-- The quotient error, before the rounding: `|x1/x2 - Y1/Y2| ≤ (e1 + e2 + 2^-38)·|Y1/Y2|`. -/
-theorem quot_err {x1 x2 Y1 Y2 e1 e2 : ℝ} (h1 : |x1 - Y1| ≤ e1 * |Y1|) (h2 : |x2 - Y2| ≤ e2 * |Y2|)
+private theorem quot_err {x1 x2 Y1 Y2 e1 e2 : ℝ} (h1 : |x1 - Y1| ≤ e1 * |Y1|) (h2 : |x2 - Y2| ≤ e2 * |Y2|)
     (he1' : e1 ≤ 2 ^ (-20 : ℤ)) (he2' : e2 ≤ 2 ^ (-20 : ℤ)) (hY2 : Y2 ≠ 0) :
     x2 ≠ 0 ∧ |x1 / x2 - Y1 / Y2| ≤ (e1 + e2) * |Y1 / Y2| + 2 ^ (-38 : ℤ) * |Y1 / Y2| := by
   rw [show (2 : ℝ) ^ (-20 : ℤ) = 1 / 2 ^ 20 by norm_num] at he1' he2'
@@ -367,7 +367,7 @@ theorem quot_err {x1 x2 Y1 Y2 e1 e2 : ℝ} (h1 : |x1 - Y1| ≤ e1 * |Y1|) (h2 : 
   nlinarith only [k3, k5, k6]
 
 /-- **The quotient**: within `(e1 + e2)·2^24 + 2` ulp. -/
-theorem quot_acc {y1 y2 : Binary32} (hf1 : Fin32 y1) (hf2 : Fin32 y2) {Y1 Y2 e1 e2 : ℝ}
+private theorem quot_acc {y1 y2 : Binary32} (hf1 : Fin32 y1) (hf2 : Fin32 y2) {Y1 Y2 e1 e2 : ℝ}
     (h1 : |val y1 - Y1| ≤ e1 * |Y1|) (h2 : |val y2 - Y2| ≤ e2 * |Y2|)
     (he1 : 0 ≤ e1) (he1' : e1 ≤ 2 ^ (-20 : ℤ)) (he2 : 0 ≤ e2) (he2' : e2 ≤ 2 ^ (-20 : ℤ))
     (hY1 : Y1 ≠ 0) (hY1' : |Y1| ≤ 1) (hY2 : (2 : ℝ) ^ (-38 : ℤ) ≤ |Y2|) {p : ℤ}
@@ -412,11 +412,11 @@ theorem quot_acc {y1 y2 : Binary32} (hf1 : Fin32 y1) (hf2 : Fin32 y2) {Y1 Y2 e1 
   have := abs_sub_le (val (y1 / y2)) z Z
   linarith only [this, hr, hd, hz2, hEU, hpU, hU1, hU2, hAa]
 
-theorem abs_ite_neg (b : Prop) [Decidable b] (X : ℝ) : |if b then -X else X| = |X| := by
+private theorem abs_ite_neg (b : Prop) [Decidable b] (X : ℝ) : |if b then -X else X| = |X| := by
   split_ifs <;> simp
 
 /-- **`tanpi` on the reduced path.** -/
-theorem main_tan {ks kc : Binary32 → Binary32} {εs εc εa : ℝ} (hK : PQKerOK ks kc εs εc εa) {p : ℤ}
+private theorem main_tan {ks kc : Binary32 → Binary32} {εs εc εa : ℝ} (hK : PQKerOK ks kc εs εc εa) {p : ℤ}
     (hb : (εs + εc) * 2 ^ 24 + 2 ≤ 2 ^ p) {a : Binary32} (ha : Fin32 a)
     (h16 : (2 : ℝ) ^ (-16 : ℤ) ≤ val a) (h23 : val a < 2 ^ 23) (hns : ∀ n : ℤ, 2 * val a ≠ n) :
     Acc32 (some p) (pqMain ks kc .tan a) (Real.tan (Real.pi * val a)) := by
@@ -472,16 +472,16 @@ theorem main_tan {ks kc : Binary32 → Binary32} {εs εc εa : ℝ} (hK : PQKer
 
 /-! ## `a·PI` below `2^-16` -/
 
-theorem pi_dec : Fin32 (ExecFloat.Binary.ofNatBits wPI32 : Binary32) ∧
+private theorem pi_dec : Fin32 (ExecFloat.Binary.ofNatBits wPI32 : Binary32) ∧
     val (ExecFloat.Binary.ofNatBits wPI32 : Binary32) = ((13176795 / 4194304 : ℚ) : ℝ) :=
   F32.of_decodes (by decide +kernel)
 
-theorem tiny_dec : Fin32 (ExecFloat.Binary.ofNatBits wTiny : Binary32) ∧
+private theorem tiny_dec : Fin32 (ExecFloat.Binary.ofNatBits wTiny : Binary32) ∧
     val (ExecFloat.Binary.ofNatBits wTiny : Binary32) = ((1 / 65536 : ℚ) : ℝ) :=
   F32.of_decodes (by decide +kernel)
 
 /-- The positive path of the program in the form on `a` that the proofs take. -/
-theorem pqPos_eq {ks kc : Binary32 → Binary32} {wPI : Nat} {fn : PiFn} {ax : BitVec 32}
+private theorem pqPos_eq {ks kc : Binary32 → Binary32} {wPI : Nat} {fn : PiFn} {ax : BitVec 32}
     {a : Binary32} (ha : Fin32 a) :
     pqPos ks kc wPI fn ax a = if a < c23 then pqLow ks kc wPI fn a else pqInt fn ax := by
   obtain ⟨c21f, c21v⟩ := c21_dec
@@ -503,7 +503,7 @@ theorem pqPos_eq {ks kc : Binary32 → Binary32} {wPI : Nat} {fn : PiFn} {ax : B
     · rfl
 
 /-- **`a·PI`** for `0 < a < 2^-16`, against any `v` within `D·πa` of `πa`. -/
-theorem tiny_core {a : Binary32} (ha : Fin32 a) (hpos : 0 < val a) (h16 : val a < 2 ^ (-16 : ℤ))
+private theorem tiny_core {a : Binary32} (ha : Fin32 a) (hpos : 0 < val a) (h16 : val a < 2 ^ (-16 : ℤ))
     {v D : ℝ} (hD0 : 0 ≤ D) (hD : D ≤ 1 / 2 ^ 28)
     (hv : |v - Real.pi * val a| ≤ D * (Real.pi * val a)) :
     Fin32 (a * ExecFloat.Binary.ofNatBits wPI32) ∧
@@ -554,7 +554,7 @@ theorem tiny_core {a : Binary32} (ha : Fin32 a) (hpos : 0 < val a) (h16 : val a 
   linarith only [this, h2, hr, hzx, hv, hDV, hDV2, hDU, hU1, hU2, hxV, hx3, hA0]
 
 /-- `x = πa ≤ π·2^-16` has `x² ≤ 2.3·10^-9`. -/
-theorem tiny_sq {A : ℝ} (h0 : 0 ≤ A) (h16 : A < 2 ^ (-16 : ℤ)) :
+private theorem tiny_sq {A : ℝ} (h0 : 0 ≤ A) (h16 : A < 2 ^ (-16 : ℤ)) :
     0 ≤ Real.pi * A ∧ (Real.pi * A) ^ 2 ≤ 23 / 10 ^ 10 := by
   rw [show (2 : ℝ) ^ (-16 : ℤ) = 1 / 65536 by norm_num] at h16
   have hx0 : 0 ≤ Real.pi * A := mul_nonneg Real.pi_pos.le h0
@@ -563,7 +563,7 @@ theorem tiny_sq {A : ℝ} (h0 : 0 ≤ A) (h16 : A < 2 ^ (-16 : ℤ)) :
     linarith only [this, h16]
   refine ⟨hx0, (pow_le_pow_left₀ hx0 hx 2).trans (by norm_num)⟩
 
-theorem pq_tiny_sin {A : ℝ} (h0 : 0 ≤ A) (h16 : A < 2 ^ (-16 : ℤ)) :
+private theorem pq_tiny_sin {A : ℝ} (h0 : 0 ≤ A) (h16 : A < 2 ^ (-16 : ℤ)) :
     |Real.sin (Real.pi * A) - Real.pi * A| ≤ 1 / 2 ^ 31 * (Real.pi * A) := by
   obtain ⟨hx0, hx2⟩ := tiny_sq h0 h16
   have h := Mathri.Real.abs_sin_sub_self_le (Real.pi * A)
@@ -572,7 +572,7 @@ theorem pq_tiny_sin {A : ℝ} (h0 : 0 ≤ A) (h16 : A < 2 ^ (-16 : ℤ)) :
     rw [pow_succ, mul_comm, mul_comm _ (Real.pi * A)]; exact mul_le_mul_of_nonneg_left hx2 hx0
   linarith only [h, this, hx0]
 
-theorem pq_tiny_tan {A : ℝ} (h0 : 0 ≤ A) (h16 : A < 2 ^ (-16 : ℤ)) :
+private theorem pq_tiny_tan {A : ℝ} (h0 : 0 ≤ A) (h16 : A < 2 ^ (-16 : ℤ)) :
     |Real.tan (Real.pi * A) - Real.pi * A| ≤ 1 / 2 ^ 28 * (Real.pi * A) := by
   obtain ⟨hx0, hx2⟩ := tiny_sq h0 h16
   set x := Real.pi * A
@@ -599,7 +599,7 @@ theorem pq_tiny_tan {A : ℝ} (h0 : 0 ≤ A) (h16 : A < 2 ^ (-16 : ℤ)) :
 /-! ## Integers and half-integers -/
 
 /-- The parity bit of an integer word of `[2^23, 2^24)`. -/
-theorem int_bit {a : Binary32} (ha : Fin32 a) {n : ℤ} (hv : val a = n) (hlo : 2 ^ 23 ≤ n)
+private theorem int_bit {a : Binary32} (ha : Fin32 a) {n : ℤ} (hv : val a = n) (hlo : 2 ^ 23 ≤ n)
     (hhi : n < 2 ^ 24) :
     (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits a) &&& 1#32) = if n % 2 = 0 then 0#32 else 1#32 := by
   have h := toNatBits_mod_two a ha n hv (by simpa using hlo) (by simpa using hhi)
@@ -611,17 +611,17 @@ theorem int_bit {a : Binary32} (ha : Fin32 a) {n : ℤ} (hv : val a = n) (hlo : 
   split_ifs <;> simp <;> omega
 
 /-- An integer of `[2^23, 2^24)`. -/
-theorem int_of_ge {a : Binary32} (ha : Fin32 a) (h23 : 2 ^ 23 ≤ val a) :
+private theorem int_of_ge {a : Binary32} (ha : Fin32 a) (h23 : 2 ^ 23 ≤ val a) :
     ∃ n : ℤ, val a = n := by
   obtain ⟨n, hn⟩ := exists_int_of_le (onGrid_val ha) 23
     (by rw [abs_of_pos (by linarith)]; exact_mod_cast h23)
   exact ⟨n, by rw [hn]; norm_num⟩
 
-theorem cos_pi_odd (m : ℤ) : Real.cos (Real.pi * (2 * m + 1)) = -1 := by
+private theorem cos_pi_odd (m : ℤ) : Real.cos (Real.pi * (2 * m + 1)) = -1 := by
   rw [show Real.pi * (2 * m + 1) = Real.pi * (2 * m) + Real.pi by ring, Real.cos_add_pi, cos_pi_even]
 
 /-- `cospi` at an integer of `[2^23, 2^24)`: `±1` by the parity. -/
-theorem int_cos {a : Binary32} (ha : Fin32 a) (h23 : 2 ^ 23 ≤ val a) (h24 : val a < 2 ^ 24) :
+private theorem int_cos {a : Binary32} (ha : Fin32 a) (h23 : 2 ^ 23 ≤ val a) (h24 : val a < 2 ^ 24) :
     Fin32 (pqInt .cos (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits a))) ∧
       val (pqInt .cos (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits a))) =
         Real.cos (Real.pi * val a) := by
@@ -647,7 +647,7 @@ theorem int_cos {a : Binary32} (ha : Fin32 a) (h23 : 2 ^ 23 ≤ val a) (h24 : va
     rw [v]; push_cast; rw [cos_pi_odd]
 
 /-- At `a = M/2`: `r = 0` and `q ≡ M (mod 4)`. -/
-theorem red_zero {a : Binary32} (ha : Fin32 a) (h0 : 0 ≤ val a) (h23 : val a < 2 ^ 23) {M : ℤ}
+private theorem red_zero {a : Binary32} (ha : Fin32 a) (h0 : 0 ≤ val a) (h23 : val a < 2 ^ 23) {M : ℤ}
     (hM : 2 * val a = M) :
     Fin32 (pqR a) ∧ val (pqR a) = 0 ∧ (((pqQ a).toNat % 4 : ℕ) : ℤ) = M % 4 := by
   obtain ⟨hrf, hr4, N, hav, hQ, -⟩ := pq_spec ha h0 h23
@@ -663,7 +663,7 @@ theorem red_zero {a : Binary32} (ha : Fin32 a) (h0 : 0 ≤ val a) (h23 : val a <
   rw [hMN] at h2r; push_cast at h2r; linarith only [h2r]
 
 /-- The tiny branch at an integer: `a = +0`. -/
-theorem tiny_int {a : Binary32} (ha : Fin32 a) (hw31 : ExecFloat.Binary.toNatBits a < 2 ^ 31)
+private theorem tiny_int {a : Binary32} (ha : Fin32 a) (hw31 : ExecFloat.Binary.toNatBits a < 2 ^ 31)
     {m : ℕ} (hm : val a = m) (ht : a < ExecFloat.Binary.ofNatBits wTiny) :
     m = 0 ∧ a = ExecFloat.Binary.ofNatBits 0 := by
   obtain ⟨tf, tv⟩ := tiny_dec
@@ -677,16 +677,16 @@ theorem tiny_int {a : Binary32} (ha : Fin32 a) (hw31 : ExecFloat.Binary.toNatBit
   · exact e
   · rw [e] at hw31; exact absurd hw31 (by decide +kernel)
 
-theorem eq_of_val32 {x y : Binary32} (hv : val x = val y) (h0 : val y ≠ 0) : x = y := by
+private theorem eq_of_val32 {x y : Binary32} (hv : val x = val y) (h0 : val y ≠ 0) : x = y := by
   rw [← ExecFloat.Binary.ofNatBits_toNatBits x, bits_eq_of_val hv h0,
     ExecFloat.Binary.ofNatBits_toNatBits]
 
-theorem eq_zero_of_bits {x : Binary32} (h : ExecFloat.Binary.toNatBits x = 0) :
+private theorem eq_zero_of_bits {x : Binary32} (h : ExecFloat.Binary.toNatBits x = 0) :
     x = ExecFloat.Binary.ofNatBits 0 := by
   rw [← ExecFloat.Binary.ofNatBits_toNatBits x, h]
 
 /-- A word of value `±1`. -/
-theorem eq_pm1 {y : Binary32} (b : Prop) [Decidable b] (hv : val y = if b then -1 else 1) :
+private theorem eq_pm1 {y : Binary32} (b : Prop) [Decidable b] (hv : val y = if b then -1 else 1) :
     y = ExecFloat.Binary.ofNatBits (if b then 0xbf800000 else 0x3f800000) := by
   obtain ⟨-, v1⟩ := one_decodes
   obtain ⟨-, v2⟩ : Fin32 (ExecFloat.Binary.ofNatBits 0xbf800000 : Binary32) ∧
@@ -697,7 +697,7 @@ theorem eq_pm1 {y : Binary32} (b : Prop) [Decidable b] (hv : val y = if b then -
   · exact eq_of_val32 (hv.trans v2.symm) (by rw [v2]; norm_num)
   · exact eq_of_val32 (hv.trans v1.symm) (by rw [v1]; norm_num)
 
-theorem lt_c23_of_half {a : Binary32} (ha : Fin32 a) {m : ℕ} (hm : val a = m + 1 / 2) :
+private theorem lt_c23_of_half {a : Binary32} (ha : Fin32 a) {m : ℕ} (hm : val a = m + 1 / 2) :
     a < c23 := by
   obtain ⟨cf, cv⟩ := c23_dec
   push_cast at cv

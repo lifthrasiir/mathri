@@ -73,7 +73,7 @@ theorem nf_word {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 26 ≤ |val x|) :
     omega
 
 /-- The final bounds, on real numbers: `X·128/π - K = V + ε`. -/
-theorem nfPH_fin {X K V ε y : ℝ} (hred : X * (128 / Real.pi) - K = V + ε) (hε0 : 0 ≤ ε)
+private theorem nfPH_fin {X K V ε y : ℝ} (hred : X * (128 / Real.pi) - K = V + ε) (hε0 : 0 ≤ ε)
     (hε1 : ε ≤ 1 / 2 ^ 130) (hV : |V + ε| ≤ 1 / 2 + 1 / 2 ^ 130)
     (hy : |y - V * (Real.pi / 128)| ≤ 1 / 2 ^ 75 * |V| + 1 / 2 ^ 127) :
     |X - K * Real.pi / 128| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10) ∧

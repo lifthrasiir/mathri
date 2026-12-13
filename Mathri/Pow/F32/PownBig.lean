@@ -23,7 +23,7 @@ set_option exponentiation.threshold 2000
 
 set_option maxRecDepth 8000 in
 /-- The binary32 neighbours of `1`. -/
-theorem near_one {x : Binary32} (hf : F32.Fin32 x) (h0 : 0 < F32.val x) (h1 : F32.val x ≠ 1) :
+private theorem near_one {x : Binary32} (hf : F32.Fin32 x) (h0 : 0 < F32.val x) (h1 : F32.val x ≠ 1) :
     1 + 1 / 2 ^ 23 ≤ F32.val x ∨ F32.val x ≤ 1 - 1 / 2 ^ 24 := by
   have hB := pos_word hf h0
   by_cases he : ExecFloat.Binary.toNatBits x / 2 ^ 23 % 256 = 0
@@ -73,7 +73,7 @@ theorem near_one {x : Binary32} (hf : F32.Fin32 x) (h0 : 0 < F32.val x) (h1 : F3
     norm_num
 
 /-- `|log2 x| ≥ 2^-24` on a positive binary32 other than `1`. -/
-theorem logb_far {x : Binary32} (hf : F32.Fin32 x) (h0 : 0 < F32.val x) (h1 : F32.val x ≠ 1) :
+private theorem logb_far {x : Binary32} (hf : F32.Fin32 x) (h0 : 0 < F32.val x) (h1 : F32.val x ≠ 1) :
     1 / 2 ^ 24 ≤ |Real.logb 2 (F32.val x)| := by
   have hl2 := Mathri.Real.log2_pos
   have hl2' : Real.log 2 < 1 := by
@@ -94,7 +94,7 @@ theorem logb_far {x : Binary32} (hf : F32.Fin32 x) (h0 : 0 < F32.val x) (h1 : F3
     nlinarith only [hl2, hl2', hneg, hlog, h]
 
 /-- The signs and sizes of `Y·ℓ` and `n·ℓ`. -/
-theorem big_sign {n Y ℓ : ℝ} (hn : 2 ^ 53 ≤ |n|) (hY1 : 2 ^ 53 ≤ n → 2 ^ 53 ≤ Y)
+private theorem big_sign {n Y ℓ : ℝ} (hn : 2 ^ 53 ≤ |n|) (hY1 : 2 ^ 53 ≤ n → 2 ^ 53 ≤ Y)
     (hY2 : n ≤ -2 ^ 53 → Y ≤ -2 ^ 53) (hℓ : 1 / 2 ^ 24 ≤ |ℓ|) :
     2 ^ 29 ≤ |Y * ℓ| ∧ (Y * ℓ < 0 → n * ℓ ≤ -2 ^ 29) ∧ (0 < Y * ℓ → 2 ^ 29 ≤ n * ℓ) := by
   rcases le_or_gt 0 n with hn0 | hn0

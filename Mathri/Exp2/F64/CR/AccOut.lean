@@ -25,7 +25,7 @@ set_option exponentiation.threshold 2000
 /-! ## The word -/
 
 /-- The rounding of `a64Out`: `⌊(⌊⌊N/2^75⌋/2^a⌋ + 1)/2⌋ = ⌊(N + 2^(75+a))/2^(76+a)⌋`. -/
-theorem a64Q_eq (R a : ℕ) :
+private theorem a64Q_eq (R a : ℕ) :
     ((2 ^ 53 + R / 2 ^ 75) / 2 ^ a + 1) / 2 = (2 ^ 128 + R + 2 ^ (75 + a)) / 2 ^ (76 + a) := by
   have e1 : 2 ^ 53 + R / 2 ^ 75 = (2 ^ 128 + R) / 2 ^ 75 := by
     rw [show 2 ^ 128 + R = R + 2 ^ 53 * 2 ^ 75 by ring, Nat.add_mul_div_right _ _ (by positivity)]

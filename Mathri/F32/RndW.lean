@@ -42,7 +42,7 @@ def rndNat (A : ℕ) : ℕ :=
 
 /-- Rounding `X / 2h` to an integer by adding `h - 1` and a parity bit: the quotient moves by
 `d ≤ 1`, to within `h` of `X`. -/
-theorem div_round (X h p : ℕ) (hh : 0 < h) (hp : p ≤ 1) :
+private theorem div_round (X h p : ℕ) (hh : 0 < h) (hp : p ≤ 1) :
     ∃ d : ℕ, d ≤ 1 ∧ (X + (h - 1) + p) / (2 * h) = X / (2 * h) + d ∧
       |(X : ℤ) - 2 * h * (X / (2 * h) + d : ℕ)| ≤ h := by
   have hP : 0 < 2 * h := by omega
@@ -71,14 +71,14 @@ def RndNear (z : ℝ) (R : ℕ) : Prop :=
     |z - N * 2 ^ K| ≤ 2 ^ K / 2 ∧ ∃ m : ℤ, Model.roundAt fmt z = m * 2 ^ K
 
 /-- The value of a normal binary64 magnitude word. -/
-theorem wordVal64_normal {A : ℕ} (hA : 2 ^ 52 ≤ A) :
+private theorem wordVal64_normal {A : ℕ} (hA : 2 ^ 52 ≤ A) :
     F64.wordVal A = ((A % 2 ^ 52 + 2 ^ 52 : ℕ) : ℝ) * 2 ^ (((A / 2 ^ 52 : ℕ) : ℤ) - 1075) := by
   unfold F64.wordVal F64.wordAbs
   rw [ite_eq_right (by omega), add_comm (2 ^ 52) (A % 2 ^ 52)]
 
 set_option maxRecDepth 8000 in
 /-- Below `2^-160` the word is `0`. -/
-theorem rndNat_tiny {A : ℕ} (hE : A / 2 ^ 52 < 863) : RndNear (F64.wordVal A) (rndNat A) := by
+private theorem rndNat_tiny {A : ℕ} (hE : A / 2 ^ 52 < 863) : RndNear (F64.wordVal A) (rndNat A) := by
   have hR : rndNat A = 0 := by
     unfold rndNat
     rw [ite_eq_left (show A / 2 ^ 52 < 897 by omega), show max (A / 2 ^ 52) 863 = 863 by omega]
@@ -111,7 +111,7 @@ theorem rndNat_tiny {A : ℕ} (hE : A / 2 ^ 52 < 863) : RndNear (F64.wordVal A) 
 
 set_option maxRecDepth 8000 in
 /-- Subnormal results: the shift `926 - E` makes the word the rounded multiple of `2^-149`. -/
-theorem rndNat_sub {A : ℕ} (hE1 : 863 ≤ A / 2 ^ 52) (hE2 : A / 2 ^ 52 < 897) :
+private theorem rndNat_sub {A : ℕ} (hE1 : 863 ≤ A / 2 ^ 52) (hE2 : A / 2 ^ 52 < 897) :
     RndNear (F64.wordVal A) (rndNat A) := by
   set E := A / 2 ^ 52 with hEd
   set h : ℕ := 2 ^ (925 - E) with hhd
@@ -169,7 +169,7 @@ theorem rndNat_sub {A : ℕ} (hE1 : 863 ≤ A / 2 ^ 52) (hE2 : A / 2 ^ 52 < 897)
 set_option maxRecDepth 8000 in
 /-- Normal results: `X` is the word shifted by the exponent bias, the rounding may carry into the
 exponent field. -/
-theorem rndNat_norm {A : ℕ} (hE : 897 ≤ A / 2 ^ 52) (hA : A ≤ 0x47efffffe0000000) :
+private theorem rndNat_norm {A : ℕ} (hE : 897 ≤ A / 2 ^ 52) (hA : A ≤ 0x47efffffe0000000) :
     RndNear (F64.wordVal A) (rndNat A) := by
   set E := A / 2 ^ 52 with hEd
   set X := A % 2 ^ 52 + 2 ^ 52 + (E - 897) * 2 ^ 52 with hXd
@@ -240,7 +240,7 @@ theorem rndNat_norm {A : ℕ} (hE : 897 ≤ A / 2 ^ 52) (hA : A ≤ 0x47efffffe0
         exact h2.trans (zpow_lt_zpow_right₀ (by norm_num) (by omega))
 
 /-- **The words in range.** -/
-theorem rndNat_near {A : ℕ} (hA : A ≤ 0x47efffffe0000000) : RndNear (F64.wordVal A) (rndNat A) := by
+private theorem rndNat_near {A : ℕ} (hA : A ≤ 0x47efffffe0000000) : RndNear (F64.wordVal A) (rndNat A) := by
   rcases Nat.lt_or_ge (A / 2 ^ 52) 863 with h | h
   · exact rndNat_tiny h
   rcases Nat.lt_or_ge (A / 2 ^ 52) 897 with h' | h'
@@ -249,7 +249,7 @@ theorem rndNat_near {A : ℕ} (hA : A ≤ 0x47efffffe0000000) : RndNear (F64.wor
 
 /-- A value within half a step of `z`, on a step that `RN(z)` is a multiple of, is at least as close
 to `z` as `RN(z)`. -/
-theorem near_le_round {z : ℝ} {R : ℕ} (h : RndNear z R) :
+private theorem near_le_round {z : ℝ} {R : ℕ} (h : RndNear z R) :
     |wordVal R - z| ≤ |Model.roundAt fmt z - z| := by
   obtain ⟨-, N, K, -, -, hv, hb, m, hm⟩ := h
   have hK := two_zpow_pos K
@@ -289,7 +289,7 @@ def rndWF (y : Binary64) : Binary32 :=
 
 set_option maxRecDepth 8000 in
 /-- The word program computes `rndNat` on the magnitude and puts the sign back. -/
-theorem rndWB_toNat (b : BitVec 64) (hR : rndNat (b.toNat % 2 ^ 63) < 2 ^ 31) :
+private theorem rndWB_toNat (b : BitVec 64) (hR : rndNat (b.toNat % 2 ^ 63) < 2 ^ 31) :
     (rndWB b).toNat = rndNat (b.toNat % 2 ^ 63) + b.toNat / 2 ^ 63 * 2 ^ 31 := by
   have hb := b.isLt
   set A := b.toNat % 2 ^ 63 with hAd
@@ -380,20 +380,20 @@ theorem rndWB_toNat (b : BitVec 64) (hR : rndNat (b.toNat % 2 ^ 63) < 2 ^ 31) :
     omega
 
 /-- The magnitude word of the largest finite binary32 as a binary64. -/
-theorem wordVal64_posMax : F64.wordVal 0x47efffffe0000000 = (Model.posMaxFinite fmt).toReal := by
+private theorem wordVal64_posMax : F64.wordVal 0x47efffffe0000000 = (Model.posMaxFinite fmt).toReal := by
   rw [posMax_eq]
   unfold F64.wordVal F64.wordAbs
   rw [ite_eq_right (by norm_num)]
   norm_num
 
 /-- The magnitude of a finite binary64 is the value of its magnitude word. -/
-theorem abs_val64_eq {y : Binary64} (hy : F64.Fin64 y) :
+private theorem abs_val64_eq {y : Binary64} (hy : F64.Fin64 y) :
     |F64.val y| = F64.wordVal (ExecFloat.Binary.toNatBits y % 2 ^ 63) := by
   rw [← F64.val_abs hy, F64.val_eq_wordVal (F64.abs_fin hy), F64.toNatBits_abs64]
   rw [F64.toNatBits_abs64]; omega
 
 /-- The magnitude of a finite binary32 is the value of its magnitude word. -/
-theorem abs_val32_eq {x : Binary32} (hx : Fin32 x) :
+private theorem abs_val32_eq {x : Binary32} (hx : Fin32 x) :
     |val x| = wordVal (ExecFloat.Binary.toNatBits x % 2 ^ 31) := by
   rw [← val_abs hx, val_eq_wordVal (abs_fin hx), toNatBits_abs32]
   rw [toNatBits_abs32]; omega

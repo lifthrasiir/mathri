@@ -33,7 +33,7 @@ def l64AccOnlyMainIR (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) : Exp [.u6
       (.ite (.ult (v# 1) (.word wMinN)) (.word 0x8000000000000000#64) (.word 0#64)))
     (acc _))
 
-theorem l64AccOnlyMainIR_eval {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
+private theorem l64AccOnlyMainIR_eval {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
     {accF : BitVec 64 → Binary64} (hacc : AccIR64 acc accF) (x : Binary64) :
     (l64AccOnlyMainIR acc).evalP (fun w => ExecFloat.Binary.ofNatBits w)
       (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) (.cons x .nil)) =

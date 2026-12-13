@@ -55,7 +55,7 @@ structure CRInst (P : CRTab) (W : CRWords) : Prop where
 
 set_option maxHeartbeats 1000000 in
 /-- **The quotient at a reduction**: the kernel's promise at `x` and at `x + π/2`, and `tf_div`. -/
-theorem tfQ_spec {P : CRTab} {W : CRWords} (hI : CRInst P W) {x : ℝ} {K : ℤ} {i : BitVec 32}
+private theorem tfQ_spec {P : CRTab} {W : CRWords} (hI : CRInst P W) {x : ℝ} {K : ℤ} {i : BitVec 32}
     (hi : i.toNat % 256 = (K % 256).toNat) {t : Binary64} (ht : Fin64 t) {δ : ℝ} (hδ0 : 0 ≤ δ)
     (hδ : δ ≤ 1 / 2 ^ 40) (hT : |x * (128 / Real.pi) - K| ≤ 1 / 2 + 1 / 2 ^ 20)
     (htT : |val t - (x * (128 / Real.pi) - K)| ≤ u * |x * (128 / Real.pi) - K| + δ)

@@ -45,14 +45,14 @@ theorem l2nKerIR_eval (W : L2Words) (q1 q2 q3 : Nat) (ux : BitVec 32) (x : Binar
     simp only [l2nTailIR, Exp.evalP, Env.get]
     rfl) ux x
 
-theorem l2nFn_run (W : L2Words) (q1 q2 q3 : Nat) (name : String) (x : Binary32) :
+private theorem l2nFn_run (W : L2Words) (q1 q2 q3 : Nat) (name : String) (x : Binary32) :
     (l2nFn W q1 q2 q3 name).run x = l2Shell (l2nKerF W q1 q2 q3) [] x :=
   l2ShellIR_run (l2nKerIR_eval W q1 q2 q3) [] _ x
 
 /-! ## The tail and the kernel -/
 
 /-- The error of `c1 + w·(c2 + w·c3)` by two products and two sums, on real numbers. -/
-theorem l2nPoly_real {w c1 c2 c3 m3 a2 m2 a1 : ℝ} (hw : |w| ≤ 1 / 256) (hc1 : |c1| ≤ 1443 / 1000)
+private theorem l2nPoly_real {w c1 c2 c3 m3 a2 m2 a1 : ℝ} (hw : |w| ≤ 1 / 256) (hc1 : |c1| ≤ 1443 / 1000)
     (hc2 : |c2| ≤ 73 / 100) (hc3 : |c3| ≤ 49 / 100)
     (em3 : |m3 - w * c3| ≤ u * |w * c3| + η) (ea2 : |a2 - (c2 + m3)| ≤ u * |c2 + m3| + η)
     (em2 : |m2 - w * a2| ≤ u * |w * a2| + η) (ea1 : |a1 - (c1 + m2)| ≤ u * |c1 + m2| + η) :
@@ -98,7 +98,7 @@ theorem l2nPoly_real {w c1 c2 c3 m3 a2 m2 a1 : ℝ} (hw : |w| ≤ 1 / 256) (hc1 
   · have := abs_le_of_sub ea1; linarith only [this, b1, hu1, hη1]
 
 /-- **The tail's promise**: within `2^-27·|w| + 2η` of `log2 (1 + w)`, before the last rounding. -/
-theorem l2nTail_ok {q1 q2 q3 : Nat} {c1 c2 c3 : ℚ} (hI : L2QInst q1 q2 q3 c1 c2 c3) :
+private theorem l2nTail_ok {q1 q2 q3 : Nat} {c1 c2 c3 : ℚ} (hI : L2QInst q1 q2 q3 c1 c2 c3) :
     L2TailOK (l2nTail q1 q2 q3) (1 / 2 ^ 27) := by
   intro w ll hwf hw hlf hll
   have hdec := hI.dec

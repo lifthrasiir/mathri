@@ -20,7 +20,7 @@ open Mathri.Sin Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterch
 
 set_option maxHeartbeats 1000000 in
 /-- **The kernel's error on real numbers**, as `d1K_real_of` with a correctly rounded table. -/
-theorem nfK_real_cr {S C SH SL CH CL h l pc ps p pe s0 se t : ℝ}
+private theorem nfK_real_cr {S C SH SL CH CL h l pc ps p pe s0 se t : ℝ}
     (hS : |S| ≤ 1) (hC : |C| ≤ 1)
     (hSL : |SL| ≤ 1 / 2 ^ 52 * |SH|) (hCL : |CL| ≤ 1 / 2 ^ 52)
     (htS : |SH + SL - S| ≤ 1 / 2 ^ 100 * |S|) (htC : |CH + CL - C| ≤ 1 / 2 ^ 100)
@@ -125,7 +125,7 @@ theorem nfK_real_cr {S C SH SL CH CL h l pc ps p pe s0 se t : ℝ}
 set_option maxHeartbeats 1000000 in
 /-- **The fast path's error, relative**, as `c64_fast_rel`: the kernel against `sin(a + rh + rl)`,
 the reduction and `|sin x| ≥ 2^-61` give `h + l` within `41·2^-64·|sin x|` (`≈ 2^-58.6`). -/
-theorem nf_cr_rel {k : ℤ} {X r rh rl h l : ℝ}
+private theorem nf_cr_rel {k : ℤ} {X r rh rl h l : ℝ}
     (hk : |h + l - (Real.sin (k * Real.pi / 128) * Real.cos (rh + rl) +
       Real.cos (k * Real.pi / 128) * Real.sin (rh + rl))| ≤
       1 / 2 ^ 61 * |Real.sin (k * Real.pi / 128)| + 1 / 2 ^ 61 * |rh| + 1 / 2 ^ 124)
@@ -172,7 +172,7 @@ set_option maxRecDepth 20000 in
 /-- **Ziv's rounding test**, as `c64_ziv` with `e = RN(h·3·2^-60)`: if `h + l` is within
 `41·2^-64·|y|` of `y`, `|l| ≤ 2^-10·|y|` and `|y| ≥ 2^-61`, then `RN(h + RN(l - e))` and
 `RN(h + RN(l + e))` bracket `RN(y)`: when they agree, they are `RN(y)`. -/
-theorem nf_ziv {h l E : Binary64} {y : ℝ} (fh : Fin64 h) (fl : Fin64 l) (fE : Fin64 E)
+private theorem nf_ziv {h l E : Binary64} {y : ℝ} (fh : Fin64 h) (fl : Fin64 l) (fE : Fin64 E)
     (hE : val E = 3 / 2 ^ 60) (hy : |val h + val l - y| ≤ 41 / 2 ^ 64 * |y|)
     (hl : |val l| ≤ 1 / 2 ^ 10 * |y|) (hlow : 1 / 2 ^ 61 ≤ |y|) (hy1 : |y| ≤ 1)
     (heq : val (h + (l - h * E)) = val (h + (l + h * E))) :
@@ -269,7 +269,7 @@ theorem nf_ziv {h l E : Binary64} {y : ℝ} (fh : Fin64 h) (fl : Fin64 l) (fE : 
 def wE60 : Nat := 0x3c48000000000000
 
 set_option maxRecDepth 10000 in
-theorem nf_E60 : Fin64 (ExecFloat.Binary.ofNatBits wE60 : Binary64) ∧
+private theorem nf_E60 : Fin64 (ExecFloat.Binary.ofNatBits wE60 : Binary64) ∧
     val (ExecFloat.Binary.ofNatBits wE60 : Binary64) = ((3 / 2 ^ 60 : ℚ) : ℝ) :=
   of_decodes (by decide +kernel)
 

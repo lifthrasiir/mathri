@@ -39,7 +39,7 @@ def l64nRed (z r : Binary64) : Binary64 × Binary64 :=
 set_option maxRecDepth 8000 in
 /-- **The error of `B = RN(zo·r)`, exactly**: with `rh` the high part of `r`,
 `zo·(r - rh) - (B - zo·rh) = zo·r - B`, every step exact. -/
-theorem l64n_zoR {zo r rh : Binary64} (fzo : Fin64 zo) (fr : Fin64 r) (frh : Fin64 rh)
+private theorem l64n_zoR {zo r rh : Binary64} (fzo : Fin64 zo) (fr : Fin64 r) (frh : Fin64 rh)
     (gr : OnGrid (val r - val rh)) (mzo : IsMul (-53) (val zo)) (mr : IsMul (-28) (val r))
     (mrh : IsMul (-22) (val rh)) (hzo : |val zo| ≤ 3 / 2 ^ 24)
     (hrl' : |val r - val rh| ≤ 1443 / 1000 / 2 ^ 21)
@@ -106,7 +106,7 @@ theorem l64n_zoR {zo r rh : Binary64} (fzo : Fin64 zo) (fr : Fin64 r) (frh : Fin
 set_option maxRecDepth 8000 in
 /-- **Fast2Sum** for `A` a multiple of `2^-52` and `B` a multiple of `2^-81` below `2^-22`:
 `A - RN(A + B)` is a binary64 value. -/
-theorem l64n_f2s_grid {A B : Binary64} (fA : Fin64 A) (fB : Fin64 B) (fW : Fin64 (A + B))
+private theorem l64n_f2s_grid {A B : Binary64} (fA : Fin64 A) (fB : Fin64 B) (fW : Fin64 (A + B))
     (mA : IsMul (-52) (val A)) (mB : IsMul (-81) (val B)) (hBb : |val B| ≤ 1 / 2 ^ 22)
     (hAB : |val A + val B| ≤ 1 / 255) : OnGrid (val A - val (A + B)) := by
   rcases mB.ge with hB0 | hB0

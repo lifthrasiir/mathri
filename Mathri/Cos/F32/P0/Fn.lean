@@ -38,7 +38,7 @@ def cosQIR (wIP wP1 wP2 wP3 wMH wONE sc : Nat) (scs : List Nat) (cc : Nat)
   (.let_ (.bits (v# 6))
     (sinQKIR wMH wONE sc scs cc ccs))))))))
 
-theorem cosQIR_eval (pool : Nat → Binary32) (wIP wP1 wP2 wP3 wMH wONE sc : Nat)
+private theorem cosQIR_eval (pool : Nat → Binary32) (wIP wP1 wP2 wP3 wMH wONE sc : Nat)
     (scs : List Nat) (cc : Nat) (ccs : List Nat) (x : Binary32) :
     (cosQIR wIP wP1 wP2 wP3 wMH wONE sc scs cc ccs).evalP pool (.cons x .nil) =
       cosQF (pool wIP) (pool 0x4B400001) (pool wP1) (pool wP2) (pool wP3) (pool wMH)
@@ -184,7 +184,7 @@ def cosQPHIR (HI MID : List (BitVec 64)) (wCh wCl wMH wONE sc : Nat) (scs : List
   (.let_ (.iadd (.trunc (.shr (v# 10) 62)) (.word 1#32))
     (sinQKIR wMH wONE sc scs cc ccs)))))))))))))
 
-theorem cosQPHIR_eval (pool : Nat → Binary32) (HI MID : List (BitVec 64))
+private theorem cosQPHIR_eval (pool : Nat → Binary32) (HI MID : List (BitVec 64))
     (wCh wCl wMH wONE sc : Nat) (scs : List Nat) (cc : Nat) (ccs : List Nat) (x : Binary32) :
     (cosQPHIR HI MID wCh wCl wMH wONE sc scs cc ccs).evalP pool (.cons x .nil) =
       cosQPF HI MID (pool wCh) (pool wCl) (pool wMH) (pool wONE) (pool sc) (scs.map pool)

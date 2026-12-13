@@ -15,7 +15,7 @@ namespace Mathri.Atan
 set_option maxRecDepth 20000
 
 /-- One step of the scheme: `c - u·h/F` from `h`. -/
-theorem hor_step {u c h : ℕ} {k : ℕ} {H : ℝ} (hu : u * 8192 ≤ aF) (hk : k ≤ 9) (hh : h ≤ aF)
+private theorem hor_step {u c h : ℕ} {k : ℕ} {H : ℝ} (hu : u * 8192 ≤ aF) (hk : k ≤ 9) (hh : h ≤ aF)
     (hc : |(c : ℝ) - 2 ^ 190 / (2 * k + 1)| ≤ 1 / 2) (hH : |(h : ℝ) - 2 ^ 190 * H| ≤ 2) :
     c - u * h / aF ≤ aF ∧
       |((c - u * h / aF : ℕ) : ℝ) - 2 ^ 190 * (1 / (2 * k + 1) + (-(u / 2 ^ 190)) * H)| ≤ 2 := by
@@ -67,7 +67,7 @@ theorem hor_step {u c h : ℕ} {k : ℕ} {H : ℝ} (hu : u * 8192 ≤ aF) (hk : 
   constructor <;> linarith only [hq'.1, hq'.2, hm1', hm2', hc'.1, hc'.2]
 
 /-- The scheme on a list of coefficients `c_{k+i} ≈ F/(2(k+i)+1)`, `k + length ≤ 11`. -/
-theorem hor_err {u : ℕ} (hu : u * 8192 ≤ aF) : ∀ (L : List ℕ) (k : ℕ), L ≠ [] → k + L.length ≤ 11 →
+private theorem hor_err {u : ℕ} (hu : u * 8192 ≤ aF) : ∀ (L : List ℕ) (k : ℕ), L ≠ [] → k + L.length ≤ 11 →
     (∀ i < L.length, |(L.getD i 0 : ℝ) - 2 ^ 190 / (2 * ((k + i : ℕ) : ℝ) + 1)| ≤ 1 / 2) →
     arcHor u L ≤ aF ∧ |(arcHor u L : ℝ) - 2 ^ 190 * serS (u / 2 ^ 190) k L.length| ≤ 2
   | [], _, h, _, _ => absurd rfl h

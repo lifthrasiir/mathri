@@ -73,7 +73,7 @@ theorem sinhf_p0_any (m : Mathri.IR.Mode) : SinhSpec32 (sinhf_p0.fn.runM m) 0 :=
 /-- The hash of the exceptions of `sinhf_cr` (`tools/exhash.py --list sinhfHard`). -/
 def sinhfH : Mathri.IR.ExHash := ⟨0x6a661d0d#32, 4⟩
 
-theorem sinhfH_ok : sinhfH.use (exOf Mathri.TMD.sinhfHard) = true := by decide +kernel
+private theorem sinhfH_ok : sinhfH.use (exOf Mathri.TMD.sinhfHard) = true := by decide +kernel
 
 def sinhf_cr : CertifiedSinhfCR where
   fn := sinhfFn S (exOf Mathri.TMD.sinhfHard) "mathri_sinhf_cr" sinhfH
@@ -115,7 +115,7 @@ theorem tanhf_p0_any (m : Mathri.IR.Mode) : TanhSpec32 (tanhf_p0.fn.runM m) 0 :=
 /-- The hash of the exceptions of `tanhf_cr` (`tools/exhash.py --list tanhfHard`). -/
 def tanhfH : Mathri.IR.ExHash := ⟨0xa4fd5d0d#32, 4⟩
 
-theorem tanhfH_ok : tanhfH.use (exOf Mathri.TMD.tanhfHard) = true := by decide +kernel
+private theorem tanhfH_ok : tanhfH.use (exOf Mathri.TMD.tanhfHard) = true := by decide +kernel
 
 def tanhf_cr : CertifiedTanhfCR where
   fn := tanhfFn S (exOf Mathri.TMD.tanhfHard) "mathri_tanhf_cr" tanhfH

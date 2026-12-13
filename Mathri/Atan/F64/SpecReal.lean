@@ -42,7 +42,7 @@ theorem sp64_atan_tiny {x : ℝ} (h : |x| ≤ 1 / 2 ^ 27) : |x - arctan x| ≤ |
   linarith only [he', h1, h2, h3, abs_nonneg (arctan x - x), abs_nonneg (arctan x)]
 
 /-- `|arcsin x - x|`, for `0 ≤ x ≤ 2^-26`. -/
-theorem sp64_asin_tiny_nonneg {x : ℝ} (h0 : 0 ≤ x) (h : x ≤ 1 / 2 ^ 26) :
+private theorem sp64_asin_tiny_nonneg {x : ℝ} (h0 : 0 ≤ x) (h : x ≤ 1 / 2 ^ 26) :
     |x - arcsin x| ≤ arcsin x / 2 ^ 53 := by
   rcases h0.eq_or_lt with rfl | hx
   · simp

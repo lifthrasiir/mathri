@@ -36,7 +36,7 @@ theorem atCRwTiny_toNat : atCRwTiny.toNat = 0x3e40000000000000 := rfl
 theorem atCR_wa27 : wordAbs 0x3e40000000000000 = 1 / 2 ^ 27 := by unfold wordAbs; norm_num
 
 /-- **The halving**: `RN(ℓ)·0.5 = RN(ℓ/2)`, exact, for `2^-30 ≤ ℓ ≤ 2^10`. -/
-theorem atCR_half {z : Binary64} (fz : Fin64 z) {ℓ : ℝ} (hz : val z = Model.roundAt fmt ℓ)
+private theorem atCR_half {z : Binary64} (fz : Fin64 z) {ℓ : ℝ} (hz : val z = Model.roundAt fmt ℓ)
     (h1 : 1 / 2 ^ 30 ≤ ℓ) (h2 : ℓ ≤ 2 ^ 10) :
     Fin64 (z * d64 wHalfAt) ∧ val (z * d64 wHalfAt) = Model.roundAt fmt (ℓ / 2) := by
   obtain ⟨fh, vh⟩ := atanh_half_spec
@@ -84,7 +84,7 @@ theorem atCR_half {z : Binary64} (fz : Fin64 z) {ℓ : ℝ} (hz : val z = Model.
 
 set_option maxRecDepth 20000 in
 /-- **Ziv's test, the halving and the choice** on `a = |x|`, `2^-26 ≤ a ≤ 1 - 2^-53`. -/
-theorem atCRSel_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+private theorem atCRSel_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {acc : BitVec 64 → Binary64}
     (hA : AtAccSpec acc) {x a : Binary64} (hx : Fin64 x)
     (hn : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63) (fa : Fin64 a)
@@ -112,7 +112,7 @@ theorem atCRSel_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
 
 set_option maxRecDepth 8000 in
 /-- `atanh_cr` at `±1`, off `[-1, 1]` and on `±0`. -/
-theorem atanhCRF_ends (W : L64Words) (acc : BitVec 64 → Binary64) : AtanhEnds64 (atanhCRF W acc) := by
+private theorem atanhCRF_ends (W : L64Words) (acc : BitVec 64 → Binary64) : AtanhEnds64 (atanhCRF W acc) := by
   refine ⟨?_, ?_, fun x hx => ?_, fun x hx h0 => ?_⟩
   · unfold atanhCRF; rfl
   · unfold atanhCRF; rfl
@@ -129,7 +129,7 @@ theorem atanhCRF_ends (W : L64Words) (acc : BitVec 64 → Binary64) : AtanhEnds6
 
 set_option maxRecDepth 8000 in
 /-- **`atanh_cr` is correctly rounded**, given its accurate path. -/
-theorem atanhCRF_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+private theorem atanhCRF_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {acc : BitVec 64 → Binary64}
     (hA : AtAccSpec acc) : AtanhSpec64CR (atanhCRF W acc) := by
   refine ⟨fun x hx hx1 => ?_, atanhCRF_ends W acc⟩

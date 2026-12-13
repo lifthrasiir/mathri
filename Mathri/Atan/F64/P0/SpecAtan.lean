@@ -27,7 +27,7 @@ theorem sp64_rel_ulp {z f : ℝ} (h : |z - f| ≤ |f| / 2 ^ 53) : |z - f| ≤ 2 
   rw [zpow_zero, one_mul]; linarith only [this, h]
 
 /-- `arctan` of the positive `a`, `2^-27 ≤ a < 2^54`. -/
-theorem sp64_atanK {W : A64Words} (hK : A64KerOK W) {a : Binary64} (fa : Fin64 a)
+private theorem sp64_atanK {W : A64Words} (hK : A64KerOK W) {a : Binary64} (fa : Fin64 a)
     (ha0 : 1 / 2 ^ 27 ≤ val a) (ha1 : val a < 2 ^ 54)
     (ht : (bits64 a).toNat < wOne64 + 1 → val a ≤ 1)
     (hf : ¬ (bits64 a).toNat < wOne64 + 1 → 1 < val a) :
@@ -54,7 +54,7 @@ theorem sp64_atanK {W : A64Words} (hK : A64KerOK W) {a : Binary64} (fa : Fin64 a
     rwa [one_div, Real.arctan_inv_of_pos hA, sub_sub_cancel] at this
 
 /-- From `2^54` up: `RN(π/2)`. -/
-theorem sp64_atan_huge {a : ℝ} (ha : 2 ^ 54 ≤ a) :
+private theorem sp64_atan_huge {a : ℝ} (ha : 2 ^ 54 ≤ a) :
     |val (d64 wPI2h) - Real.arctan a| ≤ ulp (Real.arctan a) := by
   obtain ⟨h1, h2⟩ := sp64_atan_big ha
   have hp := sp64_pi2.2
@@ -66,7 +66,7 @@ theorem sp64_atan_huge {a : ℝ} (ha : 2 ^ 54 ≤ a) :
   rw [abs_le]; constructor <;> linarith only [hp'.1, hp'.2, h1, h2, hu]
 
 /-- `atan` on NaN, `±∞` and `±0`. -/
-theorem atan64F_ends (W : A64Words) : AtanEnds64 (atan64F fm W) := by
+private theorem atan64F_ends (W : A64Words) : AtanEnds64 (atan64F fm W) := by
   refine ⟨fun x hx => ?_, ?_, ?_, fun x hx h0 => ?_⟩
   · have h := sp64_nan_word hx
     unfold atan64F; rw [sp64_absW, ite_eq_right_of_eq_false _ _ (eq_false (by omega))]; exact sp64_isNaN_nan

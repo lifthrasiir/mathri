@@ -19,7 +19,7 @@ set_option maxRecDepth 8000
 set_option exponentiation.threshold 2000
 
 /-- The kernel's value is finite (as in `lfMain`). -/
-theorem lfKer_fin {W : L2Words} {c1 c2 c3 c4 c5 c6 c7 : ℚ} (hI : L2Inst W c1 c2 c3 c4 c5 c6 c7)
+private theorem lfKer_fin {W : L2Words} {c1 c2 c3 c4 c5 c6 c7 : ℚ} (hI : L2Inst W c1 c2 c3 c4 c5 c6 c7)
     {x : Binary32} (hx : F32.Fin32 x) (hpos : 0 < F32.val x) : Fin64 (lfKerF W x) := by
   obtain ⟨hf, hb⟩ := l2Ker_spec hI hx hpos
   obtain ⟨fL, hL⟩ := ln2w_spec
@@ -53,7 +53,7 @@ def lfInFn (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) (name : String)
     (H : ExHash := .empty) : Fn1I :=
   ⟨name, l2InShellIR (lfKerIR W) ex H⟩
 
-theorem lfInFn_run (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) (name : String) (H : ExHash)
+private theorem lfInFn_run (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) (name : String) (H : ExHash)
     (x : Binary32) : (lfInFn W ex name H).run x =
       ((l2InShell (lfKerF W) ex x).1, (l2InShell (lfKerF W) ex x).2.1) := by
   rw [Fn1I.run, show (lfInFn W ex name H).body = l2InShellIR (lfKerIR W) ex H from rfl,

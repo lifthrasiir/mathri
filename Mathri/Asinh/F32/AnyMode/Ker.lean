@@ -20,7 +20,7 @@ set_option exponentiation.threshold 2000
 
 set_option maxRecDepth 8000 in
 /-- A word below `2^53` converts exactly in every mode. -/
-theorem cvtM_small (m : Mode) {a : BitVec 64} (h : a.toNat < 2 ^ 53) :
+private theorem cvtM_small (m : Mode) {a : BitVec 64} (h : a.toNat < 2 ^ 53) :
     Fin64 (cvt64M m a) ∧ val (cvt64M m a) = a.toNat := by
   have hn : a.toInt = (a.toNat : ℤ) := BitVec.toInt_eq_toNat_of_lt (by omega)
   set d : FloatLib.Numerics.Dyadic :=
@@ -42,7 +42,7 @@ theorem cvtM_small (m : Mode) {a : BitVec 64} (h : a.toNat < 2 ^ 53) :
 
 set_option maxRecDepth 8000 in
 /-- **The body in any mode** from the instance's coefficients. -/
-theorem l64nBodyM_spec (m : Mode) {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+private theorem l64nBodyM_spec (m : Mode) {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
     (hP : l64PolyOK7 [c1h + c1l, c2h, c3, c4, c5, c6, c7] = true)
     {z r s0 ll : Binary64} (fz : Fin64 z) (fr : Fin64 r) (fs0 : Fin64 s0) (fll : Fin64 ll)

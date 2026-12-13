@@ -61,7 +61,7 @@ theorem e64CRMainG_spec {sub : BitVec 64} {ker : Ker64} {acc : BitVec 64 → Bin
   · exact hA
 
 /-- **`cr`'s main path is correctly rounded**, around any kernel that meets `E64KerOK`. -/
-theorem e64CRMainF_spec {ker : Ker64} {acc : BitVec 64 → Binary64} (hK : E64KerGood ker)
+private theorem e64CRMainF_spec {ker : Ker64} {acc : BitVec 64 → Binary64} (hK : E64KerGood ker)
     (hA : E64AccSpec acc) {x : Binary64} (hx : Fin64 x) (hlo : -1075 < val x) (hhi : val x < 1024)
     (htiny : 1 / 2 ^ 56 ≤ |val x|) :
     Fin64 (e64CRMainG wSub64 ker acc x) ∧
@@ -79,7 +79,7 @@ theorem e64CRFG_spec {ker : Ker64} {acc : BitVec 64 → Binary64} (hK : E64KerGo
   · rw [he]; exact e64CRMainF_spec hK hA hx hl hhi ht
 
 /-- **`cr` is correctly rounded.** -/
-theorem e64CRF_spec {W : E64Words} {acc : BitVec 64 → Binary64} (hK : E64KerSpec W)
+private theorem e64CRF_spec {W : E64Words} {acc : BitVec 64 → Binary64} (hK : E64KerSpec W)
     (hA : E64AccSpec acc) : Exp2Spec64CR (e64CRF W acc) :=
   e64CRFG_spec (e64Ker_good hK) hA
 

@@ -31,7 +31,7 @@ open Mathri.Sin Mathri.F64 Mathri.Real FloatLib.Floats
 
 /-- A multiply-add in two roundings: `m = RN(a)`, `c = RN(m + C)` is within the error of one
 rounding of `a + C` and `2^-52·|a|` more. -/
-theorem two_step {m c a C : ℝ} (em : |m - a| ≤ u * |a| + η) (ec : |c - (m + C)| ≤ u * |m + C| + η) :
+private theorem two_step {m c a C : ℝ} (em : |m - a| ≤ u * |a| + η) (ec : |c - (m + C)| ≤ u * |m + C| + η) :
     |c - (a + C)| ≤ 1 / 9007199254740992 * |a + C| + 1 / 2 ^ 52 * |a| + 3 * (1 / 2 ^ 200) := by
   replace em := weaken_η em; replace ec := weaken_η ec
   have h1 : |m + C| ≤ |a + C| + |m - a| := by
@@ -43,7 +43,7 @@ theorem two_step {m c a C : ℝ} (em : |m - a| ≤ u * |a| + η) (ec : |c - (m +
   nlinarith only [h1, h2, em, ec, ha, hm, abs_nonneg (a + C)]
 
 /-- `cos h - 1` from `z ≈ h²` and a Horner scheme in `z` of two roundings a step. -/
-theorem nf_cos_poly {h z c2 c1 pc C2 C3 εc : ℝ} (hh : |h| ≤ 1 / 80) (hC2 : |C2| ≤ 1 / 16)
+private theorem nf_cos_poly {h z c2 c1 pc C2 C3 εc : ℝ} (hh : |h| ≤ 1 / 80) (hC2 : |C2| ≤ 1 / 16)
     (hC3 : |C3| ≤ 1 / 256) (hεc : 0 ≤ εc)
     (ez : |z - h * h| ≤ u * |h * h| + η)
     (ec2 : |c2 - (z * C3 + C2)| ≤
@@ -129,7 +129,7 @@ theorem nf_cos_poly {h z c2 c1 pc C2 C3 εc : ℝ} (hh : |h| ≤ 1 / 80) (hC2 : 
 
 
 /-- `sin h - h` from `z ≈ h²`, `rz ≈ h·z` and a Horner scheme in `z` of two roundings a step. -/
-theorem nf_sin_poly {h z rz q2 q1 ps S1 S2 S3 εs : ℝ} (hh : |h| ≤ 1 / 80) (hS1 : |S1| ≤ 1 / 5)
+private theorem nf_sin_poly {h z rz q2 q1 ps S1 S2 S3 εs : ℝ} (hh : |h| ≤ 1 / 80) (hS1 : |S1| ≤ 1 / 5)
     (hS2 : |S2| ≤ 1 / 64) (hS3 : |S3| ≤ 1 / 1024) (hεs : 0 ≤ εs)
     (ez : |z - h * h| ≤ u * |h * h| + η) (erz : |rz - h * z| ≤ u * |h * z| + η)
     (eq2 : |q2 - (z * S3 + S2)| ≤
@@ -253,7 +253,7 @@ theorem nf_sin_poly {h z rz q2 q1 ps S1 S2 S3 εs : ℝ} (hh : |h| ≤ 1 / 80) (
 /-- The rounding of the tail `t` without FMA: within `2^-64·(|SH| + |h|) + 2^-160 + 2^-119` of the
 exact tail `SL + se + (CL·h + pt) + SH·pc + CH·(l + ps)`, `pt = CH·h - p` the error of the
 leading product, of which `pe` is an approximation. -/
-theorem nf_tail_round {SH SL CH CL h l pc ps p pt pe s0 se a1 m2 a2 a3 m4 a4 a5 m6 t lam : ℝ}
+private theorem nf_tail_round {SH SL CH CL h l pc ps p pt pe s0 se a1 m2 a2 a3 m4 a4 a5 m6 t lam : ℝ}
     (hCH : |CH| ≤ 1) (hSL : |SL| ≤ 1 / 2 ^ 52 * |SH|) (hCL : |CL| ≤ 1 / 2 ^ 52) (hlam : 0 ≤ lam)
     (hl : |l| ≤ 1 / 2 ^ 50 * |h| + lam) (hpc1 : |pc| ≤ 1 / 12000)
     (hps1 : |ps| ≤ 1 / 30000 * |h| + 1 / 2 ^ 190)
@@ -359,7 +359,7 @@ set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1000000 in
 /-- **The split product.** `p = chh·rhh` is exact, `pe = chh·(rh - rhh) + (ch - chh)·rh` is within
 `2^-74·|rh|` of `pt = ch·rh - p`, which is at most `2^-23·|rh|`. -/
-theorem nf_prod {ch rh : Binary64} (fch : Fin64 ch) (frh : Fin64 rh) (hCH : |val ch| ≤ 1)
+private theorem nf_prod {ch rh : Binary64} (fch : Fin64 ch) (frh : Fin64 rh) (hCH : |val ch| ≤ 1)
     (hh : |val rh| ≤ 1 / 80) (hch0 : val ch = 0 ∨ 1 / 256 ≤ |val ch|)
     (hrh0 : val rh = 0 ∨ 1 / 2 ^ 200 ≤ |val rh|) :
     Fin64 (hi ch 27 * hi rh 26) ∧
@@ -489,7 +489,7 @@ open FloatLib.Floats.Formats.BinaryInterchange in
 set_option maxRecDepth 20000 in
 /-- Fast2Sum for `s0 = sh + p`: `sh - s0` is exact, and `se = (sh - s0) + p` is the rounding error
 of `s0`, for `sh` zero or at least `1/64`, and `p` zero or normal and below `1/64`. -/
-theorem nf_f2s {sh p : Binary64} (hsh : Fin64 sh) (hp : Fin64 p)
+private theorem nf_f2s {sh p : Binary64} (hsh : Fin64 sh) (hp : Fin64 p)
     (hs0 : Fin64 (sh + p)) (hd : Fin64 (sh - (sh + p))) (hse : Fin64 ((sh - (sh + p)) + p))
     (hsh0 : val sh = 0 ∨ 1 / 64 ≤ |val sh|) (hp0 : val p = 0 ∨ 2 ^ (-1022 : ℤ) ≤ |val p|)
     (hsmall : |val p| < 1 / 64) :
@@ -549,7 +549,7 @@ def nfKS (S1 S2 S3 C2 C3 MH sh sl ch cl rh rl : Binary64) : Binary64 × Binary64
   (s0, ch * (rl + ps) + (sh * pc + ((sl + se) + (cl * rh + pe))))
 
 /-- A multiply-add in two roundings, on the program: finite, within `two_step`, and bounded. -/
-theorem rn_ma {a b c : Binary64} {A B C : ℝ} (ha : Fin64 a) (hb : Fin64 b) (hc : Fin64 c)
+private theorem rn_ma {a b c : Binary64} {A B C : ℝ} (ha : Fin64 a) (hb : Fin64 b) (hc : Fin64 c)
     (hA : |val a| ≤ A) (hB : |val b| ≤ B) (hC : |val c| ≤ C) (hAB : 2 * (A * B) + 1 + C ≤ 2 ^ 64)
     (hAB' : A * B ≤ 2 ^ 64) :
     Fin64 (a * b + c) ∧

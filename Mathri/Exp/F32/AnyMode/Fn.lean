@@ -28,7 +28,7 @@ def efKerM (E : EfWords) (x : Binary32) : Binary64 :=
 
 end
 
-theorem efKerIR_evalM (m : Mode) (E : EfWords) (ux : BitVec 32) (x : Binary32) :
+private theorem efKerIR_evalM (m : Mode) (E : EfWords) (ux : BitVec 32) (x : Binary32) :
     (efKerIR E).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) =
       efKerM m E x := by
   simp only [efKerIR, Exp.evalM, Env.get, e2CoreIR_evalM]

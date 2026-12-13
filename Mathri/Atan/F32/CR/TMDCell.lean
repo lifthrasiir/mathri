@@ -25,7 +25,7 @@ def Good (v : ℝ) : Prop :=
     Model.roundAt fmt (Real.arcsin v + atanfB (Real.arcsin v))
 
 /-- **A passing cell check**: `arcsin x` lies strictly between the cell's midpoints. -/
-theorem cellOK_sound {c : TCell} {xn xd : ℕ} (h : cellOK c xn xd = true) :
+private theorem cellOK_sound {c : TCell} {xn xd : ℕ} (h : cellOK c xn xd = true) :
     (cellLo c.Ng c.kk : ℝ) / 2 ^ 48 < Real.arcsin ((xn : ℝ) / xd) ∧
       Real.arcsin ((xn : ℝ) / xd) < (cellHi c.Ng c.kk : ℝ) / 2 ^ 48 := by
   unfold cellOK at h
@@ -86,7 +86,7 @@ theorem cellOK_sound {c : TCell} {xn xd : ℕ} (h : cellOK c xn xd = true) :
     rwa [Real.arcsin_sin (by linarith only [hμh0, hpi]) hμh] at this
 
 /-- The parameters of a passing cell check. -/
-theorem cellOK_facts {c : TCell} {xn xd : ℕ} (h : cellOK c xn xd = true) :
+private theorem cellOK_facts {c : TCell} {xn xd : ℕ} (h : cellOK c xn xd = true) :
     2 ^ 23 ≤ c.Ng ∧ c.Ng < 2 ^ 24 ∧ 1 ≤ c.kk := by
   unfold cellOK at h
   simp only [Bool.and_eq_true, Nat.ble_eq, Nat.blt_eq] at h

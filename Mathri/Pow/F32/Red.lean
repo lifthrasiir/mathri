@@ -24,7 +24,7 @@ set_option exponentiation.threshold 2000
 
 set_option maxHeartbeats 1000000 in
 /-- **The reduction.** -/
-theorem pw_red {t : Binary64} (htf : Fin64 t) (hlo : -151 ≤ val t) (hhi : val t < 128) :
+private theorem pw_red {t : Binary64} (htf : Fin64 t) (hlo : -151 ≤ val t) (hhi : val t < 128) :
     ∃ k : ℤ, -9664 ≤ k ∧ k ≤ 8192 ∧
       Fin64 (t - (t + f64w wSH - f64w wSH)) ∧
       val (t - (t + f64w wSH - f64w wSH)) = val t - k / 64 ∧

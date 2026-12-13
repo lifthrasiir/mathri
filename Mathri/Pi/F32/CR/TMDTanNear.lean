@@ -37,7 +37,7 @@ theorem tan_cube {y : ℝ} (h0 : 0 < y) (h1 : y ≤ 1 / 2) : y ≤ tan y ∧ tan
   linarith only [this, hs, key]
 
 /-- `x ≤ tan(τx)/τ ≤ x + τ²x³`, `0 < x ≤ 1/2`, `0 < τ ≤ 1`. -/
-theorem tan_lin {x τ : ℝ} (hx0 : 0 < x) (hx : x ≤ 1 / 2) (hτ0 : 0 < τ) (hτ : τ ≤ 1) :
+private theorem tan_lin {x τ : ℝ} (hx0 : 0 < x) (hx : x ≤ 1 / 2) (hτ0 : 0 < τ) (hτ : τ ≤ 1) :
     x ≤ tan (τ * x) / τ ∧ tan (τ * x) / τ ≤ x + τ ^ 2 * x ^ 3 := by
   have hy0 : 0 < τ * x := mul_pos hτ0 hx0
   have hy1 : τ * x ≤ 1 / 2 := by nlinarith only [hτ, hx, hx0]

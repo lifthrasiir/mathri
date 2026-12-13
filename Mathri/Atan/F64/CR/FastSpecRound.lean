@@ -22,7 +22,7 @@ namespace Mathri.Atan
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 /-- A grid point strictly above `2^E` is at least `2^E + 2^(E-52)`. -/
-theorem fk_step {x : ℝ} (hg : OnGrid x) (E : ℤ) (hE1 : (2 : ℝ) ^ E ≤ |x|) (hgt : (2 : ℝ) ^ E < |x|) :
+private theorem fk_step {x : ℝ} (hg : OnGrid x) (E : ℤ) (hE1 : (2 : ℝ) ^ E ≤ |x|) (hgt : (2 : ℝ) ^ E < |x|) :
     (2 : ℝ) ^ E + 2 ^ (E - 52) ≤ |x| := by
   obtain ⟨n, hn⟩ := exists_int_of_le hg E hE1
   have hp : (0 : ℝ) < 2 ^ (E - 52) := by positivity

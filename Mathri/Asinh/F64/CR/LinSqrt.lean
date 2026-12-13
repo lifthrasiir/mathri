@@ -36,7 +36,7 @@ def gAsSqrtBody (D : ArcAccData) : Gen (List ℕ) := do
   let Sp ← gMulShr c wt y 5 30 6
   shrWin c.1 k (Sp ++ [c.2.2])
 
-theorem gAsSqrtBody_spec {D : ArcAccData} (hD : ArcLinOK D = true) {Wv : ℕ} (hW1 : 2 ^ 320 ≤ Wv)
+private theorem gAsSqrtBody_spec {D : ArcAccData} (hD : ArcLinOK D = true) {Wv : ℕ} (hW1 : 2 ^ 320 ≤ Wv)
     (hW2 : Wv < 2 ^ 380) :
     Spec (Γ₀ := []) .nil (gAsSqrtBody D)
       (fun vs => LV vs (List.range' 0 12) 12 Wv ∧ LV vs (List.range' 12 0) 0 0)

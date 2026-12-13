@@ -39,7 +39,7 @@ def c64CRFnG (name : String) (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u
     (acc : Exp [.u64, .f64, .u64, .u64, .f64] .f64) : Fn1D :=
   ⟨name, c64CRIRG kerIR acc⟩
 
-theorem c64CRFnG_run {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
+private theorem c64CRFnG_run {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
     {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hk : D1KerIR kerIR ker) (name : String)
     (acc : Exp [.u64, .f64, .u64, .u64, .f64] .f64) (x : Binary64) :
     (c64CRFnG name kerIR acc).run x =
@@ -62,7 +62,7 @@ theorem c64CRFnG_run {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ
 set_option maxRecDepth 10000 in
 /-- **The correctly rounded binary64 `sin`**, for a kernel program meaning a correctly rounded
 kernel and an accurate path that is `RN(sin x)` on the word of `x`. -/
-theorem c64CRFnG_spec {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
+private theorem c64CRFnG_spec {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
     {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hk : D1KerIR kerIR ker)
     (hok : C64KerOK ker) {acc : Exp [.u64, .f64, .u64, .u64, .f64] .f64}
     (hacc : ∀ (ρ : Env [.u64, .f64, .u64, .u64, .f64]) {x : Binary64},

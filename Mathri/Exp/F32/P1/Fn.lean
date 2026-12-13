@@ -56,7 +56,7 @@ def ep1IR (E : EfWords) (cs : List Nat) : Exp [.f32] .f32 :=
 def ep1Fn (E : EfWords) (cs : List Nat) (name : String) : Fn1 :=
   ⟨name, ep1IR E cs⟩
 
-theorem ep1Fn_run (E : EfWords) (cs : List Nat) (name : String) (x : Binary32) :
+private theorem ep1Fn_run (E : EfWords) (cs : List Nat) (name : String) (x : Binary32) :
     (ep1Fn E cs name).run x =
       ep1F E (cs.map fun w => (ExecFloat.Binary.ofNatBits w : Binary32)) x := by
   have h0 := e2IRG_eval wHiE32 wLoE32 (efKerIR_eval E) [] .empty x
@@ -68,7 +68,7 @@ theorem ep1Fn_run (E : EfWords) (cs : List Nat) (name : String) (x : Binary32) :
 /-! ## The test on the word -/
 
 /-- Below the word of `87`, `x` is finite and `|x| < 87`. -/
-theorem ep1_cond {x : Binary32}
+private theorem ep1_cond {x : Binary32}
     (h : (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat <
       (0x42ae0000#32).toNat) : Fin32 x ∧ |val x| < 87 := by
   obtain ⟨hf, hv⟩ := abs_lt_of_word (M := 11403264) (by norm_num) (by norm_num) (h.trans_eq rfl)

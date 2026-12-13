@@ -288,7 +288,7 @@ theorem two_rpow_tail {X : ℝ} (hX0 : 37 ≤ X) : (2 : ℝ) ^ (-X) * 2 ^ 74 ≤
 set_option maxRecDepth 10000 in
 /-- The end of the big path: `RN(z)` within `2^-58` of `T`, with `T' = c/2^k` within `2^-74` above
 `T`, scaled by `2^k` through the word, is within an ulp of `c`, below the overflow threshold. -/
-theorem chFinal {y : Binary64} {z T T' c : ℝ} {k : ℤ} (fy : Fin64 y)
+private theorem chFinal {y : Binary64} {z T T' c : ℝ} {k : ℤ} (fy : Fin64 y)
     (vy : val y = Model.roundAt fmt z) (hT1 : 1 / 8 ≤ T) (hz : |z - T| ≤ T / 2 ^ 58)
     (hTT1 : T ≤ T') (hTT2 : T' ≤ T * (1 + 1 / 2 ^ 74)) (hk : 0 ≤ k) (hc : c = T' * 2 ^ k)
     (hc1 : c ≤ 2 ^ (1024 : ℤ) * (1 - 1 / 2 ^ 47) + 1 / 2) :

@@ -74,7 +74,7 @@ theorem pf_P_ge {N : ℕ} (hN1 : 2 ^ 128 ≤ N) : 2 ^ 23 ≤ (N - 2 ^ 24 + 2 ^ 1
   rw [Nat.le_div_iff_mul_le (by positivity)]; omega
 
 /-- Just above `2^128`, `N` rounds to `2^23` at bit 105. -/
-theorem pf_P_23 {N : ℕ} (hN1 : 2 ^ 128 ≤ N) (hN2 : N < 2 ^ 128 + 2 ^ 23) :
+private theorem pf_P_23 {N : ℕ} (hN1 : 2 ^ 128 ≤ N) (hN2 : N < 2 ^ 128 + 2 ^ 23) :
     (N + 2 ^ 24 + 2 ^ (105 - 1)) / 2 ^ 105 = 2 ^ 23 := by
   generalize hM : N + 2 ^ 24 + 2 ^ (105 - 1) = M
   have h1 : 2 ^ 23 * 2 ^ 105 ≤ M := by
@@ -86,7 +86,7 @@ theorem pf_P_23 {N : ℕ} (hN1 : 2 ^ 128 ≤ N) (hN2 : N < 2 ^ 128 + 2 ^ 23) :
     omega
   exact Nat.div_eq_of_lt_le h1 h2
 
-theorem pf_even (p : ℕ) : (if p % 2 = 1 then p + 1 else p) = p + 1 - (p + 1) % 2 := by
+private theorem pf_even (p : ℕ) : (if p % 2 = 1 then p + 1 else p) = p + 1 - (p + 1) % 2 := by
   split_ifs <;> omega
 
 /-! ## The regimes of `ie'` -/
@@ -106,7 +106,7 @@ theorem pfA_cases (ie' : ℕ) :
     refine ⟨by omega, by omega, h2, trivial, ?_, fun h4 => ?_⟩ <;> omega
 
 /-- The grid point `P·2^K`, `P ≤ 2^24`, `K ≥ -149`, or `P = 0`. -/
-theorem pf_onGrid {P : ℕ} {K : ℤ} (hP : P ≤ 2 ^ 24) (hK : -149 ≤ K ∨ P = 0) :
+private theorem pf_onGrid {P : ℕ} {K : ℤ} (hP : P ≤ 2 ^ 24) (hK : -149 ≤ K ∨ P = 0) :
     OnGrid ((P : ℤ) * (2 : ℝ) ^ K) := by
   rcases hK with hK | hK
   · rcases Nat.lt_or_ge P (2 ^ 24) with h | h

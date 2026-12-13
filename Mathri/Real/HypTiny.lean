@@ -16,7 +16,7 @@ namespace Mathri.Real
 open Finset
 
 /-- `cosh a` within `5a⁴/96` of `1 + a²/2` on `[0, 1]`. -/
-theorem cosh_taylor2 {a : ℝ} (h0 : 0 ≤ a) (h1 : a ≤ 1) :
+private theorem cosh_taylor2 {a : ℝ} (h0 : 0 ≤ a) (h1 : a ≤ 1) :
     |Real.cosh a - (1 + a ^ 2 / 2)| ≤ 5 * a ^ 4 / 96 := by
   have e1 := Real.exp_bound (x := a) (by rw [abs_of_nonneg h0]; exact h1) (n := 4) (by norm_num)
   have e2 := Real.exp_bound (x := -a) (by rw [abs_neg, abs_of_nonneg h0]; exact h1) (n := 4)
@@ -110,7 +110,7 @@ theorem cosh_tiny {t : ℝ} (h0 : t ≠ 0) (h1 : |t| < 1 / 4096) :
   constructor <;> linarith only [hc.1, hc.2, ht2, ht4, hp2]
 
 /-- `s + s³/6 ≤ sinh s` for `0 ≤ s ≤ 1`. -/
-theorem sinh_ge3 {s : ℝ} (h0 : 0 ≤ s) (h1 : s ≤ 1) : s + s ^ 3 / 6 ≤ Real.sinh s := by
+private theorem sinh_ge3 {s : ℝ} (h0 : 0 ≤ s) (h1 : s ≤ 1) : s + s ^ 3 / 6 ≤ Real.sinh s := by
   have e := (abs_le.1 (sinh_taylor9 h0 h1)).1
   have ht2 : s ^ 2 ≤ 1 := by nlinarith only [h0, h1]
   have h5 : 0 ≤ s ^ 5 := by positivity
@@ -121,7 +121,7 @@ theorem sinh_ge3 {s : ℝ} (h0 : 0 ≤ s) (h1 : s ≤ 1) : s + s ^ 3 / 6 ≤ Rea
   linarith only [e, p, h5, this]
 
 /-- `s - s³/3 < tanh s` for `0 < s ≤ 1/2`. -/
-theorem tanh_gt3 {s : ℝ} (h0 : 0 < s) (h1 : s ≤ 1 / 2) : s - s ^ 3 / 3 < Real.tanh s := by
+private theorem tanh_gt3 {s : ℝ} (h0 : 0 < s) (h1 : s ≤ 1 / 2) : s - s ^ 3 / 3 < Real.tanh s := by
   have hs := sinh_ge3 h0.le (by linarith only [h1])
   have hc := (abs_le.1 (cosh_taylor2 h0.le (by linarith only [h1]))).2
   have hq : s ^ 3 ≤ s / 4 := by

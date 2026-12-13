@@ -60,7 +60,7 @@ def wBeta : Nat := 0x3fd9760000000000
 
 /-- A quadratic form nonnegative on the two edges of a cone `t·a ≤ b ≤ T·a`, with a nonnegative
 cross term, is nonnegative inside it. -/
-theorem cone_nonneg {P R S t T a b : ℝ} (htT : t < T) (h1 : t * a ≤ b) (h2 : b ≤ T * a)
+private theorem cone_nonneg {P R S t T a b : ℝ} (htT : t < T) (h1 : t * a ≤ b) (h2 : b ≤ T * a)
     (q1 : 0 ≤ P + 2 * R * t + S * t ^ 2) (q2 : 0 ≤ P + 2 * R * T + S * T ^ 2)
     (q3 : 0 ≤ P + R * (t + T) + S * t * T) : 0 ≤ P * a ^ 2 + 2 * R * a * b + S * b ^ 2 := by
   have hu : 0 ≤ b - t * a := sub_nonneg.2 h1
@@ -76,7 +76,7 @@ theorem cone_nonneg {P R S t T a b : ℝ} (htT : t < T) (h1 : t * a ≤ b) (h2 :
   exact nonneg_of_mul_nonneg_right hr (by positivity)
 
 /-- A line is at most `c·h` when `α² + β² ≤ c²`. -/
-theorem line_le {α β c a b : ℝ} (hc : 0 ≤ c) (h : α ^ 2 + β ^ 2 ≤ c ^ 2) :
+private theorem line_le {α β c a b : ℝ} (hc : 0 ≤ c) (h : α ^ 2 + β ^ 2 ≤ c ^ 2) :
     α * a + β * b ≤ c * Real.sqrt (a ^ 2 + b ^ 2) := by
   have hn : 0 ≤ c * Real.sqrt (a ^ 2 + b ^ 2) := mul_nonneg hc (Real.sqrt_nonneg _)
   rcases le_or_gt (α * a + β * b) 0 with h0 | h0
@@ -87,7 +87,7 @@ theorem line_le {α β c a b : ℝ} (hc : 0 ≤ c) (h : α ^ 2 + β ^ 2 ≤ c ^ 
   nlinarith only [this, sq_nonneg (α * b - β * a)]
 
 /-- A nonnegative line is at least `c·h` where `(α·a + β·b)² - c²·(a² + b²) ≥ 0`. -/
-theorem line_ge {α β c a b : ℝ} (hc : 0 ≤ c) (h0 : 0 ≤ α * a + β * b)
+private theorem line_ge {α β c a b : ℝ} (hc : 0 ≤ c) (h0 : 0 ≤ α * a + β * b)
     (h : 0 ≤ (α ^ 2 - c ^ 2) * a ^ 2 + 2 * (α * β) * a * b + (β ^ 2 - c ^ 2) * b ^ 2) :
     c * Real.sqrt (a ^ 2 + b ^ 2) ≤ α * a + β * b := by
   refine (pow_le_pow_iff_left₀ (mul_nonneg hc (Real.sqrt_nonneg _)) h0 two_ne_zero).1 ?_

@@ -20,7 +20,7 @@ def pxHalves : List ℕ → ℕ → Bool
   | s :: ss, t => t == 2 * s && pxHalves ss s
 
 /-- One stripping step: fewer than `2s` trailing zeros before, fewer than `s` after. -/
-theorem pxStrip_step {s : ℕ} (hs : s < 64) (m : BitVec 64) (h : ¬ 2 ^ (2 * s) ∣ m.toNat) :
+private theorem pxStrip_step {s : ℕ} (hs : s < 64) (m : BitVec 64) (h : ¬ 2 ^ (2 * s) ∣ m.toNat) :
     ¬ 2 ^ s ∣ (if decide (m &&& pxMask s = 0#64) then m >>> s else m).toNat := by
   by_cases hz : m &&& pxMask s = 0#64
   · simp only [hz, decide_true, ite_true]
@@ -37,7 +37,7 @@ theorem pxStrip_step {s : ℕ} (hs : s < 64) (m : BitVec 64) (h : ¬ 2 ^ (2 * s)
     rw [pxMask_toNat hs]; exact Nat.mod_eq_zero_of_dvd hd
 
 /-- **Stripping** leaves an odd significand. -/
-theorem pxStripW_odd : ∀ (ss : List ℕ) (m e : BitVec 64) (t : ℕ), (∀ s ∈ ss, s < 64) →
+private theorem pxStripW_odd : ∀ (ss : List ℕ) (m e : BitVec 64) (t : ℕ), (∀ s ∈ ss, s < 64) →
     pxHalves ss t = true → ¬ 2 ^ t ∣ m.toNat → (pxStripW ss m e).1.toNat % 2 = 1
   | [], m, e, t, _, hh, hd => by
     simp only [pxHalves, beq_iff_eq] at hh
@@ -59,7 +59,7 @@ theorem pxStrip_odd {m : BitVec 64} (e : BitVec 64) (h : m.toNat ≠ 0) :
 
 /-- The digit step of the square root: `s = ⌊s0/2^(b+1)⌋·2^(b+1)` and `C = 2^b` give
 `⌊s0/2^b⌋·2^b` as `s` or `s + C`, whichever is not above `s0`. -/
-theorem pxIsq_digit {s0 s C : ℕ} (hC : 0 < C) (hs : s = s0 / (C * 2) * (C * 2)) :
+private theorem pxIsq_digit {s0 s C : ℕ} (hC : 0 < C) (hs : s = s0 / (C * 2) * (C * 2)) :
     (if s0 < s + C then s else s + C) = s0 / C * C := by
   have h1 : s0 / (C * 2) = s0 / C / 2 := (Nat.div_div_eq_div_mul s0 C 2).symm
   have h2 := Nat.div_add_mod s0 C
@@ -80,7 +80,7 @@ theorem pxIsq_digit {s0 s C : ℕ} (hC : 0 < C) (hs : s = s0 / (C * 2) * (C * 2)
     rw [ite_eq_right (by nlinarith)]; ring
 
 /-- **The integer square root's steps** on a square `s0^2`, from `⌊s0/2^b⌋·2^b`, end on `s0`. -/
-theorem pxIsqW_sq {r : BitVec 64} {s0 : ℕ} (hr : r.toNat = s0 ^ 2) (hs0 : s0 < 2 ^ 27) :
+private theorem pxIsqW_sq {r : BitVec 64} {s0 : ℕ} (hr : r.toNat = s0 ^ 2) (hs0 : s0 < 2 ^ 27) :
     ∀ b, b ≤ 27 → ∀ s : BitVec 64, s.toNat = s0 / 2 ^ b * 2 ^ b →
       (pxIsqW r (List.range b).reverse s).toNat = s0
   | 0, _, s, hs => by simpa [pxIsqW] using hs
@@ -110,12 +110,12 @@ theorem pxIsqW_sq {r : BitVec 64} {s0 : ℕ} (hr : r.toNat = s0 ^ 2) (hs0 : s0 <
     · rw [ite_eq_right (by simpa using fun h => hlt (hcmp.1 h)), hadd]; rw [ite_eq_right hlt] at this; exact this
 
 /-- **The integer square root** of `s^2` is `s`, for `s < 2^27`. -/
-theorem pxIsq_sq {r : BitVec 64} {s0 : ℕ} (hr : r.toNat = s0 ^ 2) (hs0 : s0 < 2 ^ 27) :
+private theorem pxIsq_sq {r : BitVec 64} {s0 : ℕ} (hr : r.toNat = s0 ^ 2) (hs0 : s0 < 2 ^ 27) :
     (pxIsq r).toNat = s0 :=
   pxIsqW_sq hr hs0 27 le_rfl 0#64 (by rw [Nat.div_eq_of_lt hs0]; rfl)
 
 /-- One root step on `r^(2^(kk-i))`: it passes its check and leaves `r^(2^(kk-(i+1)))`. -/
-theorem pxRoot_pow {kk w : BitVec 64} {i r : ℕ} (hi : i < 64) (hr : 1 ≤ r)
+private theorem pxRoot_pow {kk w : BitVec 64} {i r : ℕ} (hi : i < 64) (hr : 1 ≤ r)
     (hlt : r ^ 2 ^ kk.toNat < 2 ^ 54) (hw : w.toNat = r ^ 2 ^ (kk.toNat - i)) :
     pxRootOK kk i w (pxRoot kk i w) = true ∧
       (pxRoot kk i w).toNat = r ^ 2 ^ (kk.toNat - (i + 1)) := by

@@ -32,7 +32,7 @@ noncomputable def cB (k kp kn : ℕ) : ℝ :=
   Real.exp (-((2 ^ 24 + 1) * 2 ^ k / 2 ^ 37)) * 2 ^ kn / 2 ^ kp
 
 /-- The constants of a region enclose `A`, `B`, `ρ` and `τ`. -/
-theorem constEnc {R : RegionH} {sg : Bool} {listed : ℕ → Bool} {Km k kp kn : ℕ}
+private theorem constEnc {R : RegionH} {sg : Bool} {listed : ℕ → Bool} {Km k kp kn : ℕ}
     (h : Cert.HypOK R sg listed Km k kp kn) :
     ConstEncH 96 R.cLo R.cHi R.dLo R.dHi R.st0 R.rLo R.rHi R.sLo R.sHi
       (cA k kp kn) (cB k kp kn) (cρ k) (cτ k) := by
@@ -83,7 +83,7 @@ theorem constEnc {R : RegionH} {sg : Bool} {listed : ℕ → Bool} {Km k kp kn :
       _ ≤ _ := hb.2
 
 /-- The lane `J` of a region holds `G(μ)`, `μ = (2^24 + 2J + 1)·2^(k-37)`. -/
-theorem region_val {R : RegionH} {sg : Bool} {listed : ℕ → Bool} {Km k kp kn : ℕ}
+private theorem region_val {R : RegionH} {sg : Bool} {listed : ℕ → Bool} {Km k kp kn : ℕ}
     (h : Cert.HypOK R sg listed Km k kp kn) (J : ℕ) :
     hyp sg (((2 ^ 24 + 2 * J + 1 : ℕ) : ℝ) * 2 ^ k / 2 ^ 37) =
       hval R.C.sg (cA k kp kn) (cB k kp kn) (cρ k) (cτ k) J * 2 ^ ((R.st0.E : ℤ) - 150) := by
@@ -117,7 +117,7 @@ theorem region_val {R : RegionH} {sg : Bool} {listed : ℕ → Bool} {Km k kp kn
 /-! ## The margin of a lane -/
 
 /-- `|G(μ + d) - G(μ)| ≤ |d|·cosh μ·(1 + 2^-40)` for `|d| ≤ 2^-41`. -/
-theorem hyp_add_sub {sg : Bool} {μ d : ℝ} (hμ : 0 ≤ μ) (hd : |d| ≤ 1 / 2 ^ 41) :
+private theorem hyp_add_sub {sg : Bool} {μ d : ℝ} (hμ : 0 ≤ μ) (hd : |d| ≤ 1 / 2 ^ 41) :
     |hyp sg (μ + d) - hyp sg μ| ≤ |d| * Real.cosh μ * (1 + 1 / 2 ^ 40) := by
   have hd1 : |d| ≤ 1 := hd.trans (by norm_num)
   obtain ⟨t1, t2⟩ := hyp_taylor hd1
@@ -175,7 +175,7 @@ theorem mul_cosh_le (μ : ℝ) : μ * Real.cosh μ ≤ (1 + μ) * Real.sinh μ :
 
 /-- **The margin of a lane**: if `F` lies within `16·2^-53·F` of `μ < 2^(k-12)`, then
 `|G(F) - G(μ)| ≤ K·2^-60·G(μ)` when `K` meets the bound of the generator. -/
-theorem margin_lane {sg : Bool} {μ F : ℝ} {k Km : ℕ}
+private theorem margin_lane {sg : Bool} {μ F : ℝ} {k Km : ℕ}
     (hK : 2 ^ 11 * (if sg then 2 ^ k else 2 ^ 12 + 2 ^ k) * (2 ^ 20 + 1) ≤ Km * 2 ^ 32)
     (hk : k ≤ 19) (hμ0 : 0 < μ) (hμk : μ < 2 ^ k / 2 ^ 12)
     (hd : |F - μ| ≤ 16 / 2 ^ 53 * F) :

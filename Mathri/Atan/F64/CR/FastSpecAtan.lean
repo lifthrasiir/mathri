@@ -54,7 +54,7 @@ theorem fk_atanF {W : A64CRWords} (hK : A64K2OK W) {a : Binary64} (fa : Fin64 a)
     have := fk_zin_sub k f1 f2 h3 h4 h5 h6 sp64_pi_ge (by linarith only [Real.pi_le_four])
     rwa [one_div, Real.arctan_inv_of_pos hA, sub_sub_cancel] at this
 
-theorem atan64CRF_ends (W : A64CRWords) (acc : BitVec 64 → Binary64) :
+private theorem atan64CRF_ends (W : A64CRWords) (acc : BitVec 64 → Binary64) :
     AtanEnds64 (atan64CRF fm W acc) := by
   refine ⟨fun x hx => ?_, ?_, ?_, fun x hx h0 => ?_⟩
   · have h := sp64_nan_word hx

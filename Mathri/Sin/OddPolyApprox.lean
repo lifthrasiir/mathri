@@ -93,7 +93,7 @@ theorem kEs_le {S : ℝ} (hS0 : 0 ≤ S) (hS : S ≤ 16) : 0 ≤ kEs S ∧ kEs S
   · positivity
   · linarith
 
-theorem u_le_one : u ≤ 1 := by rw [u_eq]; norm_num
+private theorem u_le_one : u ≤ 1 := by rw [u_eq]; norm_num
 
 theorem horner_small {S : ℝ} (hS0 : 0 ≤ S) (hS : S ≤ 16) :
     ∀ (c : ℝ) (cs : List ℝ), |c| ≤ 1 → (∀ d ∈ cs, |d| ≤ 1) →

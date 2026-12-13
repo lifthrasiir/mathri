@@ -24,7 +24,7 @@ open Mathri.Atan (odd_sign zeros_of)
 open Mathri.Exp2 (e2PolyOK63)
 
 /-- The quotient of the two kernels, before its rounding. -/
-theorem tanh_quotM {S C sh ch th : ℝ} (hsh : 0 < sh) (hch : 1 ≤ ch) (hth : th = sh / ch)
+private theorem tanh_quotM {S C sh ch th : ℝ} (hsh : 0 < sh) (hch : 1 ≤ ch) (hth : th = sh / ch)
     (eS : |S - sh| ≤ 1 / 2 ^ 41 * sh) (eC : |C - ch| ≤ 1 / 2 ^ 44 * ch) :
     |S / C - th| ≤ 1 / 2 ^ 40 * th ∧ 0 < C := by
   have hch0 : 0 < ch := by linarith only [hch]
@@ -53,7 +53,7 @@ theorem tanh_quotM {S C sh ch th : ℝ} (hsh : 0 < sh) (hch : 1 ≤ ch) (hth : t
   linarith only [hn, k1, k2, k3, hp]
 
 /-- The rounded quotient. -/
-theorem tanh_errM {T Q th E : ℝ} (hQ : |Q - th| ≤ 1 / 2 ^ 40 * th)
+private theorem tanh_errM {T Q th E : ℝ} (hQ : |Q - th| ≤ 1 / 2 ^ 40 * th)
     (eT : |T - Q| ≤ 1 / 4503599627370496 * |Q| + E) (hE : E ≤ th / 2 ^ 35) :
     |T - th| ≤ 1 / 2 ^ 34 * th := by
   have h0 := (abs_nonneg (Q - th)).trans hQ
@@ -63,7 +63,7 @@ theorem tanh_errM {T Q th E : ℝ} (hQ : |Q - th| ≤ 1 / 2 ^ 40 * th)
   rw [abs_le]; constructor <;> linarith only [t1, t2, q1, q2, hq, hE, h0]
 
 /-- **`tanh`'s kernel in the mode `m`**, on a nonzero `x` below `10`. -/
-theorem tanhKerM_spec (m : Mode) {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ}
+private theorem tanhKerM_spec (m : Mode) {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ}
     {il d3 d5 d7 d9 : ℚ} (hI : ShInst S c1 c2 c3 c4 c5 n il d3 d5 d7 d9)
     (hP : e2PolyOK63 c1 c2 c3 c4 c5 (1 / 2 ^ 50) = true) {x : Binary32} (hx : F32.Fin32 x)
     (h10 : (wordOf x &&& 0x7fffffff#32).toNat < (0x41200000#32).toNat) (h0 : F32.val x ≠ 0) :
@@ -123,7 +123,7 @@ theorem tanhKerM_spec (m : Mode) {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ}
 
 /-! ## tanhf -/
 
-theorem tanhfGW_ends (fin : BitVec 32 → Binary32) :
+private theorem tanhfGW_ends (fin : BitVec 32 → Binary32) :
     (∀ x : Binary32, ExecFloat.Binary.isNaN x = true →
       ExecFloat.Binary.isNaN (tanhfGW fin x) = true) ∧
     tanhfGW fin inf32 = one32 ∧ tanhfGW fin ninf32 = none32 := by
@@ -136,7 +136,7 @@ theorem tanhfGW_ends (fin : BitVec 32 → Binary32) :
   · unfold tanhfGW; simp +decide only [ite_true, ite_false]
 
 /-- `±0` give `±0` once the result at `ax = 0` is `+0`. -/
-theorem tanhfGW_zeros {fin : BitVec 32 → Binary32} (h : fin 0#32 = ExecFloat.Binary.ofNatBits 0) :
+private theorem tanhfGW_zeros {fin : BitVec 32 → Binary32} (h : fin 0#32 = ExecFloat.Binary.ofNatBits 0) :
     ∀ x : Binary32, F32.Fin32 x → F32.val x = 0 → tanhfGW fin x = x := by
   apply zeros_of
   · have e : wordOf (ExecFloat.Binary.ofNatBits 0 : Binary32) &&& 0x7fffffff#32 = 0#32 := by decide
@@ -146,7 +146,7 @@ theorem tanhfGW_zeros {fin : BitVec 32 → Binary32} (h : fin 0#32 = ExecFloat.B
     unfold tanhfGW; rw [e, h]; decide
 
 /-- From `|x| ≥ 10`: `±1`, which is `RN(tanh x)`. -/
-theorem tanhfGW_big (fin : BitVec 32 → Binary32) {x : Binary32} (hx : F32.Fin32 x)
+private theorem tanhfGW_big (fin : BitVec 32 → Binary32) {x : Binary32} (hx : F32.Fin32 x)
     (hbig : ¬ (wordOf x &&& 0x7fffffff#32).toNat < (0x41200000#32).toNat) :
     F32.Fin32 (tanhfGW fin x) ∧
       F32.val (tanhfGW fin x) = Model.roundAt F32.fmt (Real.tanh (F32.val x)) := by

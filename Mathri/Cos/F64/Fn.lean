@@ -81,7 +81,7 @@ def d1CosG (cw : Binary64 → Binary64 × Binary64 × Binary64)
 set_option maxRecDepth 10000 in
 /-- **The model is a `cos` within `2^p` ulps** for every `sin` kernel within `2^p` ulps, from a
 reduction at least as precise as the kernel asks. -/
-theorem d1CosG_spec {cw : Binary64 → Binary64 × Binary64 × Binary64}
+private theorem d1CosG_spec {cw : Binary64 → Binary64 × Binary64 × Binary64}
     {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {p : ℤ} {ε : ℝ} (hcw : D1CWOK cw ε)
     (hk : D1KerOK ker p ε) (hε : 1 / 2 ^ 62 ≤ ε) (hp : 0 ≤ p) : CosSpec64 (d1CosG cw ker) p := by
   have hp1 : (1 : ℝ) ≤ 2 ^ p := one_le_zpow₀ (by norm_num) hp
@@ -198,7 +198,7 @@ def d1CosFn (name : String) (cwIR : Exp [.u64, .u64, .f64] .f64)
     (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) : Fn1D :=
   ⟨name, d1CosIR cwIR kerIR⟩
 
-theorem d1CosFn_run {cwIR : Exp [.u64, .u64, .f64] .f64}
+private theorem d1CosFn_run {cwIR : Exp [.u64, .u64, .f64] .f64}
     {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
     {cw : Binary64 → Binary64 × Binary64 × Binary64} {ker : BitVec 32 → Binary64 → Binary64 → Binary64}
     (hc : D1CWIR cwIR cw (fun i => ker (i + 64#32))) (hk : D1KerIR kerIR (fun i => ker (i + 64#32)))

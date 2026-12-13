@@ -131,7 +131,7 @@ theorem encOK_spec {v lo hi E : ℚ} (h : encOK v lo hi E = true) :
   simp only [encOK, Bool.and_eq_true, decide_eq_true_eq] at h
   exact ⟨by exact_mod_cast h.1, by exact_mod_cast h.2⟩
 
-theorem kLo_le : ((kLo : ℚ) : ℝ) ≤ Real.pi / 128 := by
+private theorem kLo_le : ((kLo : ℚ) : ℝ) ≤ Real.pi / 128 := by
   have := Mathri.Real.piLo96_le; unfold kLo; push_cast; linarith
 theorem le_kHi : Real.pi / 128 ≤ ((kHi : ℚ) : ℝ) := by
   have := Mathri.Real.le_piHi96; unfold kHi; push_cast; linarith

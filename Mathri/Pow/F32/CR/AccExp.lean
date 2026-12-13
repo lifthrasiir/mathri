@@ -19,7 +19,7 @@ set_option exponentiation.threshold 400
 set_option maxRecDepth 10000
 
 /-- `|2^d - 1| ≤ 2^-110·1.4` for `|d| ≤ 2^-111`. -/
-theorem two_rpow_sub_one_111 {d : ℝ} (hd : |d| ≤ 1 / 2 ^ 111) :
+private theorem two_rpow_sub_one_111 {d : ℝ} (hd : |d| ≤ 1 / 2 ^ 111) :
     |(2 : ℝ) ^ d - 1| ≤ 14 / 10 / 2 ^ 111 := by
   obtain ⟨-, l2⟩ := Mathri.Real.ln2_mem
   have hL0 := Mathri.Real.log2_pos

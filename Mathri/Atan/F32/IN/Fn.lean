@@ -118,7 +118,7 @@ theorem signedKerIR_eval {ker : Exp [.u32, .u32, .f32] .f64} {kerF : BitVec 32 �
       signedKerF kerF x := by
   simp only [signedKerIR, signedKerF, Exp.evalP, Env.get, hk, decide_eq_true_eq]
 
-theorem atanInIR_eval (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
+private theorem atanInIR_eval (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
     (x : Binary32) : (atanInIR W ex H).eval (.cons x .nil) = atanInF W ex x := by
   have hs := absInShellIR_eval true (fun x => tinyBelowIR_eval _ x)
     (signedKerIR_eval (fun ax _ _ => atanKerIR_eval _ W ax _)) ex H x
@@ -128,7 +128,7 @@ theorem atanInIR_eval (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) (H : Ex
   unfold atanInfIR atanInfF
   simp only [Exp.evalP, Env.get, decide_eq_true_eq, endsWIR, endsW]
 
-theorem asinInIR_eval (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
+private theorem asinInIR_eval (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
     (x : Binary32) : (asinInIR W ex H).eval (.cons x .nil) = asinInF W ex x := by
   have hs := absInShellIR_eval true (fun x => tinyAboveIR_eval _ x)
     (signedKerIR_eval (fun ax _ _ => asinKerIR_eval _ W ax _)) ex H x
@@ -136,7 +136,7 @@ theorem asinInIR_eval (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) (H : Ex
   unfold asinInIR asinInF asinInG
   simp only [Exp.evalP, Env.get, decide_eq_true_eq, hs, endsWIR, endsW]
 
-theorem acosInIR_eval (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
+private theorem acosInIR_eval (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
     (x : Binary32) : (acosInIR W ex H).eval (.cons x .nil) = acosInF W ex x := by
   unfold Exp.eval acosInIR acosInF acosInG
   simp only [Exp.evalP, Env.get, decide_eq_true_eq, acosKerIR_eval, absTailIR_eval, endsWIR,

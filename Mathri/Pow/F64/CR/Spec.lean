@@ -62,7 +62,7 @@ theorem rn64_neg {m : BitVec 64} {r : ℝ} (hm : m.toNat < 2 ^ 63) (hr0 : r ≠ 
 
 set_option maxRecDepth 100000 in
 /-- `RN64` of `+∞` past `2^2048`. -/
-theorem rn64_huge {r : ℝ} (h : (2 : ℝ) ^ (2048 : ℝ) ≤ r) :
+private theorem rn64_huge {r : ℝ} (h : (2 : ℝ) ^ (2048 : ℝ) ≤ r) :
     RN64 (ExecFloat.Binary.ofNatBits 0x7ff0000000000000) r := by
   refine rn64_inf (le_trans ?_ h)
   rw [ovf64_def, show (2048 : ℝ) = ((2048 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]
@@ -72,7 +72,7 @@ theorem rn64_huge {r : ℝ} (h : (2 : ℝ) ^ (2048 : ℝ) ≤ r) :
 
 set_option maxRecDepth 100000 in
 /-- `RN64` of `+0` below `2^-2048`. -/
-theorem rn64_tiny {r : ℝ} (h0 : 0 < r) (h : r ≤ (2 : ℝ) ^ (-2048 : ℝ)) :
+private theorem rn64_tiny {r : ℝ} (h0 : 0 < r) (h : r ≤ (2 : ℝ) ^ (-2048 : ℝ)) :
     RN64 (ExecFloat.Binary.ofNatBits 0) r := by
   have hr : r = (2 : ℝ) ^ Real.logb 2 r := (Real.rpow_logb (by norm_num) (by norm_num) h0).symm
   have hX : Real.logb 2 r ≤ -1075 := by
@@ -187,7 +187,7 @@ theorem pcMagW_cr {L : Mathri.Log2.L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 
     exact ⟨by decide, rn64_tiny hr0 (hbig2 hc)⟩
 
 /-- **A run of `pow` that does not fail rounds correctly**, with no axiom. -/
-theorem pow_cr_exact {L : Mathri.Log2.L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+private theorem pow_cr_exact {L : Mathri.Log2.L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hL : Mathri.Log2.L64Inst L c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
     {E : E64Words} {c1 c2 c3 c4 : ℚ} (hE : E64Inst E c1 c2 c3 c4)
     {acW : BitVec 64 → Binary64 → BitVec 64} {acF : BitVec 64 → Binary64 → Bool}

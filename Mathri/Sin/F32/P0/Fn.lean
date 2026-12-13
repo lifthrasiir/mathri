@@ -41,7 +41,7 @@ def sinQPHIR (HI MID : List (BitVec 64)) (wCh wCl wMH wONE sc : Nat) (scs : List
   (.let_ (.xor (.trunc (.shr (v# 10) 62)) (.shl (.shr (v# 11) 31) 1))
     (sinQKIR wMH wONE sc scs cc ccs)))))))))))))
 
-theorem sinQPHIR_eval (pool : Nat → Binary32) (HI MID : List (BitVec 64))
+private theorem sinQPHIR_eval (pool : Nat → Binary32) (HI MID : List (BitVec 64))
     (wCh wCl wMH wONE sc : Nat) (scs : List Nat) (cc : Nat) (ccs : List Nat) (x : Binary32) :
     (sinQPHIR HI MID wCh wCl wMH wONE sc scs cc ccs).evalP pool (.cons x .nil) =
       sinQPF HI MID (pool wCh) (pool wCl) (pool wMH) (pool wONE) (pool sc) (scs.map pool)

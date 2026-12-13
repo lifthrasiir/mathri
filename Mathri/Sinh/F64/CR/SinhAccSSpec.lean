@@ -23,7 +23,7 @@ set_option maxRecDepth 20000
 set_option exponentiation.threshold 2000
 
 /-- `a + a³·P(a²)` is Taylor's polynomial of `sinh` to `a^17`: within `2^-128·a` on `[0, 1/16]`. -/
-theorem shCR_taylor {a : ℝ} (h0 : 0 ≤ a) (h1 : a ≤ 1 / 16) :
+private theorem shCR_taylor {a : ℝ} (h0 : 0 ≤ a) (h1 : a ≤ 1 / 16) :
     |Real.sinh a - (a + a ^ 3 * shCRP 0 8 (a ^ 2))| ≤ a / 2 ^ 128 := by
   have ha1 : |a| ≤ 1 := by rw [abs_of_nonneg h0]; linarith only [h1]
   have e1 := Real.exp_bound (x := a) ha1 (n := 19) (by norm_num)
@@ -51,7 +51,7 @@ theorem shCR_taylor {a : ℝ} (h0 : 0 ≤ a) (h1 : a ≤ 1 / 16) :
   rw [abs_le]; constructor <;> linarith only [l1, r1, l2, r2, hs, hr]
 
 /-- A truncated quotient by `F`, scaled by `F`: `⌊x/F⌋/F` within `1/F` below `x/F²`. -/
-theorem shCR_fl (x : ℕ) : ((x / aF : ℕ) : ℝ) / 2 ^ 190 ≤ (x : ℝ) / 2 ^ 190 / 2 ^ 190 ∧
+private theorem shCR_fl (x : ℕ) : ((x / aF : ℕ) : ℝ) / 2 ^ 190 ≤ (x : ℝ) / 2 ^ 190 / 2 ^ 190 ∧
     (x : ℝ) / 2 ^ 190 / 2 ^ 190 < ((x / aF : ℕ) : ℝ) / 2 ^ 190 + 1 / 2 ^ 190 := by
   have h1 := shCR_nd_le x
   have h2 := shCR_nd_gt x

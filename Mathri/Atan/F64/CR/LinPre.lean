@@ -23,7 +23,7 @@ set_option maxRecDepth 20000
 
 /-! ## The range of `V` -/
 
-theorem arc_vrange {V : ℕ} {f : ℝ} (hf0 : 1 / 2 ^ 50 ≤ f) (hf1 : f ≤ 39 / 10)
+private theorem arc_vrange {V : ℕ} {f : ℝ} (hf0 : 1 / 2 ^ 50 ≤ f) (hf1 : f ≤ 39 / 10)
     (hV : |(V : ℝ) - f * 2 ^ 190| ≤ f * 2 ^ 190 / 2 ^ 130) : 2 ^ 134 ≤ V ∧ V < 2 ^ 192 := by
   have hV' := abs_le.1 hV
   constructor
@@ -97,7 +97,7 @@ theorem arcPreAtan_of {D : ArcAccData} (hD : ArcAccInst D) {x : Binary64} (hx : 
 /-! ## The arguments of `θ` in `asin` and `acos` -/
 
 /-- `A ≤ F - 2^137`, and the arguments of `θ` on each side of `RN(1/√2)`. -/
-theorem arc_sin_args {D : ArcAccData} (hD : ArcAccInst D) {A : ℕ} {a : ℝ} (hA : (A : ℝ) = a * 2 ^ 190)
+private theorem arc_sin_args {D : ArcAccData} (hD : ArcAccInst D) {A : ℕ} {a : ℝ} (hA : (A : ℝ) = a * 2 ^ 190)
     (ha0 : 1 / 2 ^ 55 ≤ a) (ha1 : a ≤ 1 - 1 / 2 ^ 53) :
     A + 2 ^ 137 ≤ aF ∧
       (a ≤ 1592262918131443 / 2 ^ 51 →

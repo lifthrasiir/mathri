@@ -26,7 +26,7 @@ def exLook : List (BitVec 32 × BitVec 32) → BitVec 32 → Option (BitVec 32)
   | [], _ => none
   | (w, y) :: l, a => if a = w then some y else exLook l a
 
-theorem exLook_some_mem {l : List (BitVec 32 × BitVec 32)} {a y : BitVec 32}
+private theorem exLook_some_mem {l : List (BitVec 32 × BitVec 32)} {a y : BitVec 32}
     (h : exLook l a = some y) : ∃ p ∈ l, p.1 = a := by
   induction l with
   | nil => simp [exLook] at h
@@ -100,7 +100,7 @@ theorem ExHash.slot_lt (H : ExHash) (hb : H.bits ≤ 32) (a : BitVec 32) :
   exact (a * H.mul).isLt
 
 /-- **The table lookup is the list lookup.** -/
-theorem ExHash.look_eq {H : ExHash} {ex : List (BitVec 32 × BitVec 32)} (hok : H.ok ex = true)
+private theorem ExHash.look_eq {H : ExHash} {ex : List (BitVec 32 × BitVec 32)} (hok : H.ok ex = true)
     (hne : ex ≠ []) (a : BitVec 32) :
     (if (H.keys ex).getD (H.slot a).toNat 0 = a then some ((H.vals ex).getD (H.slot a).toNat 0)
       else none) = exLook ex a := by

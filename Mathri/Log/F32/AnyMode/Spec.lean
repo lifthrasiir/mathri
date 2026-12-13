@@ -22,7 +22,7 @@ set_option exponentiation.threshold 2000
 /-- **The product by `RN(log 2)` in any mode**, for a kernel within `e·|ℓ2| + 16E` of `ℓ2`,
 `e ≤ 2^-20`: `y`, within `2u·|y2·L| + 2E` of `y2·L`, is within `(e + 7/2·u)·|ℓ2·Λ| + 16E` of
 `ℓ2·Λ`. -/
-theorem lf_errM {y2 ℓ2 L Λ y e E : ℝ} (hΛ1 : 6931 / 10000 < Λ) (hΛ2 : Λ < 6932 / 10000)
+private theorem lf_errM {y2 ℓ2 L Λ y e E : ℝ} (hΛ1 : 6931 / 10000 < Λ) (hΛ2 : Λ < 6932 / 10000)
     (hL : |L - Λ| ≤ 1 / 2 ^ 54) (he0 : 0 ≤ e) (he : e ≤ 1 / 2 ^ 20) (hE : 0 ≤ E)
     (hb : |y2 - ℓ2| ≤ e * |ℓ2| + 16 * E)
     (hy : |y - y2 * L| ≤ 1 / 2 ^ 52 * |y2 * L| + 2 * E) :
@@ -68,7 +68,7 @@ theorem lf_errM {y2 ℓ2 L Λ y e E : ℝ} (hΛ1 : 6931 / 10000 < Λ) (hΛ2 : Λ
 
 set_option maxRecDepth 8000 in
 /-- **The kernel of `logf_p0` in any mode** against `log x`: within `2^-26·|log x| + 16η`. -/
-theorem lfqKerM_spec (m : Mode) {W : L2Words} (htab : l2TabOK W.R W.Lh W.Ll = true)
+private theorem lfqKerM_spec (m : Mode) {W : L2Words} (htab : l2TabOK W.R W.Lh W.Ll = true)
     {q1 q2 q3 : Nat} {c1 c2 c3 : ℚ} (hI : L2QInst q1 q2 q3 c1 c2 c3) {x : Binary32}
     (hx : F32.Fin32 x) (hpos : 0 < F32.val x) :
     Fin64 (lfqKerM m W q1 q2 q3 x) ∧

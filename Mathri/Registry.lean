@@ -145,7 +145,7 @@ def memN {C Fn : Type} {F : Family Fn} (mk : C → Impl F) (c n : C) : Member F 
 def sole {C Fn : Type} {F : Family Fn} (mk : C → Impl F) (c : C) : Member F := { impl := mk c }
 
 /-- A member without an FMA-free variant whose SPMD versions run the program `v`. -/
-def soleV {C Fn : Type} {F : Family Fn} (mk : C → Impl F) (c v : C) : Member F :=
+private def soleV {C Fn : Type} {F : Family Fn} (mk : C → Impl F) (c v : C) : Member F :=
   { impl := mk c, spmd := some (mk v) }
 
 /-- A member `c` whose SPMD versions run `v`, with the FMA-free variant `n` whose SPMD versions run

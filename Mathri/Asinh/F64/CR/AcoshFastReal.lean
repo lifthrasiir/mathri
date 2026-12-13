@@ -85,7 +85,7 @@ theorem acCR_mid_real {A th tl c E : ℝ} (hA0 : 1 + 1 / 2 ^ 52 ≤ A) (h1 : 1 �
 
 /-- `acosh A = log(2A) + log(1 - 1/P)` with `1/P` within `2^-102` of `1/(4A²) ≤ 2^-52`, for
 `A ≥ 2^25`. -/
-theorem acCR_big_split {A : ℝ} (hA : 2 ^ 25 ≤ A) :
+private theorem acCR_big_split {A : ℝ} (hA : 2 ^ 25 ≤ A) :
     ∃ y : ℝ, 0 ≤ y ∧ y ≤ 1 / 2 ^ 51 ∧ |y - 1 / (4 * A ^ 2)| ≤ 1 / 2 ^ 102 ∧
       Real.arcosh A = Real.log (2 * A) + Real.log (1 - y) := by
   have hA0 : 0 < A := lt_of_lt_of_le (by norm_num) hA

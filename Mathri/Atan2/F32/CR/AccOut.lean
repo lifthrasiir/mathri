@@ -25,7 +25,7 @@ open Mathri.F32 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange FloatL
 
 /-- Rounding a fixed-point magnitude to binary32: `RN(N/2^k) = roundMantissaToLeadingBitEven N 23 ·
 2^(log₂N - k - 23)`, in the normal range. -/
-theorem c32_round_fixed (N k : ℕ) (h : (k : ℤ) - 126 ≤ N.log2) :
+private theorem c32_round_fixed (N k : ℕ) (h : (k : ℤ) - 126 ≤ N.log2) :
     Model.roundAt fmt ((N : ℝ) / 2 ^ k) =
       (Model.roundMantissaToLeadingBitEven N 23 : ℝ) * (2 : ℝ) ^ ((N.log2 : ℤ) - k - 23) := by
   have h := Model.roundAt_dyadic_normal fmt (FloatLib.Numerics.Dyadic.mk false N (-(k : ℤ))) (by
@@ -41,7 +41,7 @@ def c32Bits (N k : ℕ) (s : Bool) : ℕ :=
   (if s then 2 ^ 31 else 0) + (N.log2 + 126 - k) * 2 ^ 23 +
     roundShiftRightEven (shiftRightJam N (N.log2 - 63)) 40
 
-theorem c32Bits_spec {N k : ℕ} (hk : k ≤ 224) (hlo : 2 ^ 160 ≤ N) (hhi : N < 2 ^ 225)
+private theorem c32Bits_spec {N k : ℕ} (hk : k ≤ 224) (hlo : 2 ^ 160 ≤ N) (hhi : N < 2 ^ 225)
     (hk2 : 223 ≤ k) (s : Bool) :
     Fin32 (ExecFloat.Binary.ofNatBits (c32Bits N k s) : Binary32) ∧
       val (ExecFloat.Binary.ofNatBits (c32Bits N k s) : Binary32) =
@@ -85,7 +85,7 @@ theorem c32Bits_spec {N k : ℕ} (hk : k ≤ 224) (hlo : 2 ^ 160 ≤ N) (hhi : N
     ring
 
 /-- The word fits in 32 bits. -/
-theorem c32Bits_lt {N k : ℕ} (hk : k ≤ 224) (hlo : 2 ^ 160 ≤ N) (hhi : N < 2 ^ 225)
+private theorem c32Bits_lt {N k : ℕ} (hk : k ≤ 224) (hlo : 2 ^ 160 ≤ N) (hhi : N < 2 ^ 225)
     (hk2 : 223 ≤ k) (s : Bool) : c32Bits N k s < 2 ^ 32 := by
   have hN0 : N ≠ 0 := by positivity
   set L := N.log2 with hL
@@ -111,7 +111,7 @@ open Mathri.Atan (aF)
 def arcOut32 (V : ℕ) (s : Bool) : ℕ :=
   if 2 * aF ≤ V then c32Bits (V * 2 ^ 33) 223 s else c32Bits (V * 2 ^ 34) 224 s
 
-theorem arcOut32_spec {V : ℕ} (hlo : 2 ^ 130 ≤ V) (hhi : V < 2 ^ 192) (s : Bool) :
+private theorem arcOut32_spec {V : ℕ} (hlo : 2 ^ 130 ≤ V) (hhi : V < 2 ^ 192) (s : Bool) :
     Fin32 (ExecFloat.Binary.ofNatBits (arcOut32 V s) : Binary32) ∧
       val (ExecFloat.Binary.ofNatBits (arcOut32 V s) : Binary32) =
         (if s then -1 else 1) * Model.roundAt fmt ((V : ℝ) / 2 ^ 190) := by

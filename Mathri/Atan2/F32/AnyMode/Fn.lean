@@ -93,12 +93,12 @@ def atan2fFnW (W : AtWords) (name : String) : Fn2 := ⟨name, atan2fIR (a2fGenIR
 section
 variable (m : Mode) (pool : Nat → Binary32)
 
-theorem a2fGenIRW_evalM (W : AtWords) {Γ : List Ty} (ux ax ay : BitVec 32) (ρ : Env Γ) :
+private theorem a2fGenIRW_evalM (W : AtWords) {Γ : List Ty} (ux ax ay : BitVec 32) (ρ : Env Γ) :
     (a2fGenIRW W).evalM m pool (.cons ux (.cons ax (.cons ay ρ))) = a2fGenM m W ux ax ay := by
   simp only [a2fGenIRW, Exp.evalM, Env.get, atKIR_evalM, F32.rndWIR_evalM]
   rfl
 
-theorem a2fMagIR_evalM {Γ : List Ty} {gen : ∀ {Γ' : List Ty}, Exp (.u32 :: .u32 :: .u32 :: Γ') .u32}
+private theorem a2fMagIR_evalM {Γ : List Ty} {gen : ∀ {Γ' : List Ty}, Exp (.u32 :: .u32 :: .u32 :: Γ') .u32}
     {genF : BitVec 32 → BitVec 32 → BitVec 32 → BitVec 32}
     (hgen : ∀ {Γ' : List Ty} (ux ax ay : BitVec 32) (ρ : Env Γ'),
       gen.evalM m pool (.cons ux (.cons ax (.cons ay ρ))) = genF ux ax ay)
@@ -107,7 +107,7 @@ theorem a2fMagIR_evalM {Γ : List Ty} {gen : ∀ {Γ' : List Ty}, Exp (.u32 :: .
   simp only [a2fMagIR, Exp.evalM, Env.get, hgen, decide_eq_true_eq]
   rfl
 
-theorem atan2fIR_evalM {gen : ∀ {Γ' : List Ty}, Exp (.u32 :: .u32 :: .u32 :: Γ') .u32}
+private theorem atan2fIR_evalM {gen : ∀ {Γ' : List Ty}, Exp (.u32 :: .u32 :: .u32 :: Γ') .u32}
     {genF : BitVec 32 → BitVec 32 → BitVec 32 → BitVec 32}
     (hgen : ∀ {Γ' : List Ty} (ux ax ay : BitVec 32) (ρ : Env Γ'),
       gen.evalM m pool (.cons ux (.cons ax (.cons ay ρ))) = genF ux ax ay)

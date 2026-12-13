@@ -34,11 +34,11 @@ def Asin64InAccSpec (acc : BitVec 64 → Binary64) : Prop :=
         (Real.arcsin (val x))
 
 /-- `asin t - t` has the sign of `t` for `0 < |t| < 2^-12`. -/
-theorem arcsin_sub_pos {t : ℝ} (h0 : 0 < t) (h1 : t < 1 / 4096) : 0 < Real.arcsin t - t :=
+private theorem arcsin_sub_pos {t : ℝ} (h0 : 0 < t) (h1 : t < 1 / 4096) : 0 < Real.arcsin t - t :=
   sub_pos.2 (Mathri.Real.arcsin_tiny h0 h1).1
 
 /-- Below `2^-26`, off zero: the ends from `x` away from zero. -/
-theorem asin_tiny_encl {x : Binary64} (hx : Fin64 x) (h0 : val x ≠ 0) (h : |val x| ≤ 1 / 2 ^ 26) :
+private theorem asin_tiny_encl {x : Binary64} (hx : Fin64 x) (h0 : val x ≠ 0) (h : |val x| ≤ 1 / 2 ^ 26) :
     Encl (endsSF x (bits64 x)).1 (endsSF x (bits64 x)).2 (Real.arcsin (val x)) := by
   have hr := fk_rn_tiny (onGrid_val hx) h0 (fk_asin_small h)
   have h' := abs_le.1 h
@@ -57,7 +57,7 @@ theorem asin_tiny_encl {x : Binary64} (hx : Fin64 x) (h0 : val x ≠ 0) (h : |va
   exact ends_encl_gapS hx h0 (signW_of_val hx h0 hp hn) gap
 
 /-- **`asin_in` encloses `asin x`**, given its accurate path. -/
-theorem asin64InF_spec {W : A64CRWords} (hI : A64CRInst W) {acc : BitVec 64 → Binary64}
+private theorem asin64InF_spec {W : A64CRWords} (hI : A64CRInst W) {acc : BitVec 64 → Binary64}
     (hacc : Asin64InAccSpec acc) : AsinSpec64In (asin64InF fm W acc) := by
   refine ⟨fun x hx hx1 => ?_, fun x hx => ?_, fun x hx h0 => ?_⟩
   · unfold asin64InF

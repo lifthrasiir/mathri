@@ -19,13 +19,13 @@ open Mathri.IR Mathri.F64 Mathri.Log2 FloatLib.Floats
 def lfqFn (W : L2Words) (q1 q2 q3 : Nat) (name : String) : Fn1 :=
   ⟨name, l2ShellIR (.mul64 (l2KerIRG W (l2qTailIR q1 q2 q3)) (.f64 wLn2)) []⟩
 
-theorem lfqFn_run (W : L2Words) (q1 q2 q3 : Nat) (name : String) (x : Binary32) :
+private theorem lfqFn_run (W : L2Words) (q1 q2 q3 : Nat) (name : String) (x : Binary32) :
     (lfqFn W q1 q2 q3 name).run x = l2Shell (fun x => l2qKerF W q1 q2 q3 x * f64w wLn2) [] x := by
   refine l2ShellIR_run (fun ux x => ?_) [] _ x
   simp only [Exp.evalP, l2qKerIR_eval]
 
 /-- **Faithful**, with no axiom. -/
-theorem lfqFn_faithful {W : L2Words} (htab : l2TabOK W.R W.Lh W.Ll = true) {q1 q2 q3 : Nat}
+private theorem lfqFn_faithful {W : L2Words} (htab : l2TabOK W.R W.Lh W.Ll = true) {q1 q2 q3 : Nat}
     {c1 c2 c3 : ℚ} (hI : L2QInst q1 q2 q3 c1 c2 c3) (name : String) :
     LogSpec32 (lfqFn W q1 q2 q3 name).run 0 := by
   have hrun : (lfqFn W q1 q2 q3 name).run = l2Shell (fun x => l2qKerF W q1 q2 q3 x * f64w wLn2) [] :=

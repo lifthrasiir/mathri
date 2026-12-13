@@ -25,7 +25,7 @@ set_option exponentiation.threshold 2000
 
 set_option maxRecDepth 20000 in
 /-- **Ziv's test and the choice** on `1 + 2^-52 ≤ x < 2^1022`. -/
-theorem acCRSel_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+private theorem acCRSel_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {acc : BitVec 64 → Binary64}
     (hA : AcCRAccSpec acc) {x : Binary64} (hx : Fin64 x) (h1 : 1 + 1 / 2 ^ 52 ≤ val x)
     (h2 : val x < 2 ^ 1022)
@@ -45,7 +45,7 @@ theorem acCRSel_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
 
 set_option maxRecDepth 8000 in
 /-- `acosh_cr` off its domain, on NaN and `+∞`. -/
-theorem acCRF_ends (W : L64Words) (acc : BitVec 64 → Binary64) : AcoshEnds64 (acCRF W acc) := by
+private theorem acCRF_ends (W : L64Words) (acc : BitVec 64 → Binary64) : AcoshEnds64 (acCRF W acc) := by
   refine ⟨?_, fun x hx hi => ?_⟩
   · unfold acCRF Mathri.F64.inf64
     rw [sp64_bits, sp64_inf_val]; norm_num
@@ -69,7 +69,7 @@ theorem acCRF_ends (W : L64Words) (acc : BitVec 64 → Binary64) : AcoshEnds64 (
 
 set_option maxRecDepth 8000 in
 /-- **`acosh_cr` is correctly rounded**, given its accurate path. -/
-theorem acCRF_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+private theorem acCRF_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {acc : BitVec 64 → Binary64}
     (hA : AcCRAccSpec acc) : AcoshSpec64CR (acCRF W acc) := by
   refine ⟨fun x hx h1 => ?_, acCRF_ends W acc⟩

@@ -17,7 +17,7 @@ open Mathri.Atan
 
 set_option exponentiation.threshold 400 in
 /-- The scaled square root: `√V = √W·2^k` for `V = W·4^k`, and `√W ≥ 2^160`. -/
-theorem acCRSq_sqrtW {W V k : ℕ} (hV : W * 4 ^ k = V) (hW : 2 ^ 320 ≤ W) :
+private theorem acCRSq_sqrtW {W V k : ℕ} (hV : W * 4 ^ k = V) (hW : 2 ^ 320 ≤ W) :
     √(V : ℝ) = √(W : ℝ) * 2 ^ k ∧ 2 ^ 160 ≤ √(W : ℝ) := by
   constructor
   · rw [← hV]

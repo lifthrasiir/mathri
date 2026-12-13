@@ -26,12 +26,12 @@ def Good (v : ℝ) : Prop :=
 /-- The two ends of the interval around `2^v`. -/
 def Ends (v z : ℝ) : Prop := z = (2 : ℝ) ^ v - exp2fB v ∨ z = (2 : ℝ) ^ v + exp2fB v
 
-theorem exp2fB_nonneg (v : ℝ) : 0 ≤ exp2fB v := by unfold exp2fB; positivity
+private theorem exp2fB_nonneg (v : ℝ) : 0 ≤ exp2fB v := by unfold exp2fB; positivity
 
 /-! ## From a grid point to `Good` -/
 
 /-- Both ends within less than half of `2^K` of `N·2^K`, below `2^(K+24)`, round to it. -/
-theorem good_of_grid {v : ℝ} {N : ℕ} {K : ℤ} (hK : -149 ≤ K)
+private theorem good_of_grid {v : ℝ} {N : ℕ} {K : ℤ} (hK : -149 ≤ K)
     (hmul : ∀ z, Ends v z → ∃ m : ℤ, Model.roundAt fmt z = m * 2 ^ K)
     (hnear : ∀ z, Ends v z → |z - N * 2 ^ K| < 2 ^ K / 2)
     (hup : (2 : ℝ) ^ v + exp2fB v < 2 ^ (K + 24) + 2 ^ K / 2) : Good v := by
@@ -51,14 +51,14 @@ theorem good_of_grid {v : ℝ} {N : ℕ} {K : ℤ} (hK : -149 ≤ K)
   unfold Good; rw [e1, e2]
 
 /-- Both ends in `[2^(K+23), 2^(K+25))` round to multiples of `2^K`. -/
-theorem mul_of_binade {v : ℝ} {K : ℤ} (hK : -148 ≤ K) (h1 : 2 ^ (K + 23) + exp2fB v ≤ (2 : ℝ) ^ v)
+private theorem mul_of_binade {v : ℝ} {K : ℤ} (hK : -148 ≤ K) (h1 : 2 ^ (K + 23) + exp2fB v ≤ (2 : ℝ) ^ v)
     (h2 : (2 : ℝ) ^ v + exp2fB v < 2 ^ (K + 25)) (z : ℝ) (hz : Ends v z) :
     ∃ m : ℤ, Model.roundAt fmt z = m * 2 ^ K := by
   have hb := exp2fB_nonneg v
   apply roundAt_mul_of_binade hK <;> rcases hz with rfl | rfl <;> linarith only [h1, h2, hb]
 
 /-- A lane of a region, scaled by `2^n`: both ends are near one multiple of `2^(s-P+n)`. -/
-theorem near_scaled {R : Region} (h : R.OK) (hK3 : R.C.K = 3) (hM : R.C.M = 53) {j : ℕ}
+private theorem near_scaled {R : Region} (h : R.OK) (hK3 : R.C.K = 3) (hM : R.C.M = 53) {j : ℕ}
     (hj : j < R.nb * 2 ^ R.cLo.length)
     (hexc : (j / 2 ^ R.cLo.length, j % 2 ^ R.cLo.length) ∉ R.exc) {v : ℝ} {n : ℤ}
     (hv : (2 : ℝ) ^ v = 2 ^ n * (R.A * R.ρ ^ j)) :
@@ -84,7 +84,7 @@ theorem near_scaled {R : Region} (h : R.OK) (hK3 : R.C.K = 3) (hM : R.C.M = 53) 
     _ = 2 ^ S * 2 ^ n / 2 := by ring
 
 /-- **A region decides an input** whose `2^v` is `2^n` times one of its lanes. -/
-theorem good_of_region {R : Region} (h : R.OK) (hK3 : R.C.K = 3) (hM : R.C.M = 53) {j : ℕ}
+private theorem good_of_region {R : Region} (h : R.OK) (hK3 : R.C.K = 3) (hM : R.C.M = 53) {j : ℕ}
     (hj : j < R.nb * 2 ^ R.cLo.length)
     (hexc : (j / 2 ^ R.cLo.length, j % 2 ^ R.cLo.length) ∉ R.exc) {v : ℝ} {n : ℤ}
     (hv : (2 : ℝ) ^ v = 2 ^ n * (R.A * R.ρ ^ j)) {K : ℤ} (hKd : K = (R.C.s : ℤ) - R.C.P + n)
@@ -96,33 +96,33 @@ theorem good_of_region {R : Region} (h : R.OK) (hK3 : R.C.K = 3) (hM : R.C.M = 5
 
 /-! ## Powers of two -/
 
-theorem one_add_le_two_rpow {t : ℝ} (ht : 0 ≤ t) : 1 + t / 2 ≤ (2 : ℝ) ^ t := by
+private theorem one_add_le_two_rpow {t : ℝ} (ht : 0 ≤ t) : 1 + t / 2 ≤ (2 : ℝ) ^ t := by
   rw [Real.rpow_def_of_pos (by norm_num)]
   have h1 := Real.add_one_le_exp (Real.log 2 * t)
   have h2 : 1 / 2 * t ≤ Real.log 2 * t :=
     mul_le_mul_of_nonneg_right (by linarith only [Real.log_two_gt_d9]) ht
   linarith only [h1, h2]
 
-theorem two_rpow_lt_two {t : ℝ} (ht : t < 1) : (2 : ℝ) ^ t < 2 := by
+private theorem two_rpow_lt_two {t : ℝ} (ht : t < 1) : (2 : ℝ) ^ t < 2 := by
   have := Real.rpow_lt_rpow_of_exponent_lt (by norm_num : (1 : ℝ) < 2) ht
   rwa [Real.rpow_one] at this
 
-theorem two_rpow_lt_one {t : ℝ} (ht : t < 0) : (2 : ℝ) ^ t < 1 :=
+private theorem two_rpow_lt_one {t : ℝ} (ht : t < 0) : (2 : ℝ) ^ t < 1 :=
   Real.rpow_lt_one_of_one_lt_of_neg (by norm_num) ht
 
-theorem encBase_true : encBase true = 2 := by simp [encBase]
+private theorem encBase_true : encBase true = 2 := by simp [encBase]
 
-theorem encBase_false : encBase false = 1 / 2 := by simp [encBase]
+private theorem encBase_false : encBase false = 1 / 2 := by simp [encBase]
 
-theorem half_rpow (c : ℝ) : (1 / 2 : ℝ) ^ c = 2 ^ (-c) := by
+private theorem half_rpow (c : ℝ) : (1 / 2 : ℝ) ^ c = 2 ^ (-c) := by
   rw [Real.rpow_neg (by norm_num), one_div, Real.inv_rpow (by norm_num)]
 
-theorem two_rpow_pow (a : ℝ) (j : ℕ) : ((2 : ℝ) ^ a) ^ j = 2 ^ (a * j) := by
+private theorem two_rpow_pow (a : ℝ) (j : ℕ) : ((2 : ℝ) ^ a) ^ j = 2 ^ (a * j) := by
   rw [← Real.rpow_natCast, ← Real.rpow_mul (by norm_num)]
 
 /-! ## The binades of `2^x` near 1 -/
 
-theorem pos_val {k j : ℕ} (hk1 : 1 ≤ k) (hk : k ≤ 25) (hj : j < 2 ^ 23) {v : ℝ}
+private theorem pos_val {k j : ℕ} (hk1 : 1 ≤ k) (hk : k ≤ 25) (hj : j < 2 ^ 23) {v : ℝ}
     (hv : v = ((2 ^ 23 + j : ℕ) : ℝ) / 2 ^ (23 + k)) : 1 / 2 ^ 25 ≤ v ∧ v < 1 := by
   have hD : (2 : ℝ) ^ 24 ≤ 2 ^ (23 + k) := pow_le_pow_right₀ (by norm_num) (by omega)
   have hD' : (2 : ℝ) ^ (23 + k) ≤ 2 ^ 48 := pow_le_pow_right₀ (by norm_num) (by omega)
@@ -136,7 +136,7 @@ theorem pos_val {k j : ℕ} (hk1 : 1 ≤ k) (hk : k ≤ 25) (hj : j < 2 ^ 23) {v
     rw [le_div_iff₀ (by positivity)]; exact le_trans h48 hn'
   · rw [div_lt_one (by positivity)]; linarith only [hD, hn]
 
-theorem neg_val {k j : ℕ} (hk1 : 1 ≤ k) (hj : j < 2 ^ 23) {v : ℝ}
+private theorem neg_val {k j : ℕ} (hk1 : 1 ≤ k) (hj : j < 2 ^ 23) {v : ℝ}
     (hv : v = -(((2 ^ 23 + j : ℕ) : ℝ) / 2 ^ (23 + k))) : -1 + 1 / 2 ^ 24 ≤ v ∧ v < 0 := by
   have hD : (2 : ℝ) ^ 24 ≤ 2 ^ (23 + k) := pow_le_pow_right₀ (by norm_num) (by omega)
   have hn : ((2 ^ 23 + j : ℕ) : ℝ) + 1 ≤ 2 ^ 24 := by
@@ -155,7 +155,7 @@ theorem neg_val {k j : ℕ} (hk1 : 1 ≤ k) (hj : j < 2 ^ 23) {v : ℝ}
   · have : (0 : ℝ) < ((2 ^ 23 + j : ℕ) : ℝ) / 2 ^ (23 + k) := by positivity
     linarith only [this]
 
-theorem pos_two_rpow {k j : ℕ} (hk1 : 1 ≤ k) (hk : k ≤ 25) {v : ℝ}
+private theorem pos_two_rpow {k j : ℕ} (hk1 : 1 ≤ k) (hk : k ≤ 25) {v : ℝ}
     (hv : v = ((2 ^ 23 + j : ℕ) : ℝ) / 2 ^ (23 + k)) :
     (2 : ℝ) ^ v = (Cert.pos k).A * (Cert.pos k).ρ ^ j := by
   obtain ⟨-, -, hup, hs0, hsa, -⟩ := Cert.pos_spec k hk1 hk
@@ -163,7 +163,7 @@ theorem pos_two_rpow {k j : ℕ} (hk1 : 1 ≤ k) (hk : k ≤ 25) {v : ℝ}
   rw [two_rpow_pow, ← Real.rpow_add (by norm_num), hv]
   congr 1; push_cast; rw [pow_add]; field_simp; ring
 
-theorem neg_two_rpow {k j : ℕ} (hk1 : 1 ≤ k) (hk : k ≤ 25) {v : ℝ}
+private theorem neg_two_rpow {k j : ℕ} (hk1 : 1 ≤ k) (hk : k ≤ 25) {v : ℝ}
     (hv : v = -(((2 ^ 23 + j : ℕ) : ℝ) / 2 ^ (23 + k))) :
     (2 : ℝ) ^ v = (Cert.neg k).A * (Cert.neg k).ρ ^ j := by
   obtain ⟨-, -, hup, hs0, hsa, -⟩ := Cert.neg_spec k hk1 hk
@@ -210,13 +210,13 @@ theorem good_neg {k j : ℕ} (hk1 : 1 ≤ k) (hk : k ≤ 25) (hj : j < 2 ^ 23)
 /-! ## `x = n + t` -/
 
 /-- `2^(n + j/2^q) = 2^n·ρ^j`, `ρ = 2^(1/2^q)`. -/
-theorem two_rpow_int_add (n : ℤ) (j q : ℕ) :
+private theorem two_rpow_int_add (n : ℤ) (j q : ℕ) :
     (2 : ℝ) ^ ((n : ℝ) + j / 2 ^ q) = 2 ^ n * (2 ^ ((1 : ℝ) / 2 ^ q)) ^ j := by
   rw [Real.rpow_add (by norm_num), Real.rpow_intCast, two_rpow_pow]
   congr 2; ring
 
 /-- The ends of `2^n·T`, `T = 2^t ∈ [1 + 2^-24, 2)`. -/
-theorem scaled_ends {n : ℤ} {T v : ℝ} (hv : (2 : ℝ) ^ v = 2 ^ n * T) :
+private theorem scaled_ends {n : ℤ} {T v : ℝ} (hv : (2 : ℝ) ^ v = 2 ^ n * T) :
     (2 : ℝ) ^ v + exp2fB v = 2 ^ n * (T * (1 + 3 / 2 ^ 53)) ∧
       (2 : ℝ) ^ v - exp2fB v = 2 ^ n * (T * (1 - 3 / 2 ^ 53)) := by
   unfold exp2fB; rw [hv]; constructor <;> ring
@@ -384,7 +384,7 @@ theorem good_tiny {v : ℝ} (hv : |v| < 1 / 2 ^ 25) : Good v := by
 /-! ## Hard cases -/
 
 /-- A lane checked with no margin rounds to its grid point. -/
-theorem round_of_hard {R : Region} (h : R.OK) {j : ℕ} {v : ℝ} (hv : (2 : ℝ) ^ v = R.A * R.ρ ^ j)
+private theorem round_of_hard {R : Region} (h : R.OK) {j : ℕ} {v : ℝ} (hv : (2 : ℝ) ^ v = R.A * R.ρ ^ j)
     {N : ℕ} (hh : R.hardOK j N = true) {K : ℤ} (hK : K = (R.C.s : ℤ) - R.C.P) (hK1 : -148 ≤ K) (h1 : (2 : ℝ) ^ (K + 23) ≤ 2 ^ v)
     (h2 : (2 : ℝ) ^ v < 2 ^ (K + 25)) (hN24 : N ≤ 2 ^ 24) :
     Model.roundAt fmt ((2 : ℝ) ^ v) = N * 2 ^ K := by

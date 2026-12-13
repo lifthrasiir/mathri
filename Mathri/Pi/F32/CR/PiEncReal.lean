@@ -17,7 +17,7 @@ namespace Mathri.Pi.F32.CR
 open Finset Complex Mathri.F32
 
 /-- A term of the sum: `θ^m/m! = ttermT T n m / tdenT T`, `m ≤ trigK`. -/
-theorem ttermT_div {T n m : ℕ} (hm : m ≤ trigK) :
+private theorem ttermT_div {T n m : ℕ} (hm : m ≤ trigK) :
     ((n : ℝ) / 2 ^ T) ^ m / m.factorial = (ttermT T n m : ℝ) / tdenT T := by
   have hd : m.factorial ∣ trigK.factorial := Nat.factorial_dvd_factorial hm
   unfold ttermT tdenT
@@ -32,7 +32,7 @@ theorem ttermT_div {T n m : ℕ} (hm : m ≤ trigK) :
   field_simp
 
 /-- The Taylor sum of `e^(iθ)`, `θ = n·2^-T`: its real part and imaginary part. -/
-theorem tsumT_re_im (T n : ℕ) :
+private theorem tsumT_re_im (T n : ℕ) :
     (∑ m ∈ range trigK, ((n : ℝ) / 2 ^ T * I : ℂ) ^ m / m.factorial).re =
         ((tpartT T n 0 : ℝ) - tpartT T n 2) / tdenT T ∧
       (∑ m ∈ range trigK, ((n : ℝ) / 2 ^ T * I : ℂ) ^ m / m.factorial).im =
@@ -56,7 +56,7 @@ theorem tsumT_re_im (T n : ℕ) :
     split_ifs <;> ring
 
 /-- **The Taylor bounds** at `θ = N·2^-T`, as the comparisons of `trigPiOK` state them. -/
-theorem trigT_bounds {T N : ℕ} (P kp kn : ℕ) (h0 : 2 * N ≤ (trigK + 1) * 2 ^ T) :
+private theorem trigT_bounds {T N : ℕ} (P kp kn : ℕ) (h0 : 2 * N ≤ (trigK + 1) * 2 ^ T) :
     let θ : ℝ := N / 2 ^ T
     let S : ℝ := 2 ^ P * 2 ^ kn / 2 ^ kp
     let num := 2 ^ (P + kn)

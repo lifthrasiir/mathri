@@ -16,11 +16,11 @@ namespace Mathri.Exp
 
 open Mathri.F64 Mathri.Exp2 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
-theorem wordAbs_p1E : wordAbs 0x4085e00000000000 = 700 := by unfold wordAbs; norm_num
+private theorem wordAbs_p1E : wordAbs 0x4085e00000000000 = 700 := by unfold wordAbs; norm_num
 
 set_option maxRecDepth 100000 in
 /-- Below the word of `700`, `x` is finite and `|x| < 700`. -/
-theorem efP1_cond {x : Binary64}
+private theorem efP1_cond {x : Binary64}
     (h : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat <
       wP1E.toNat) : Fin64 x ∧ |val x| < 700 := by
   rw [word64_abs_toNat, show wP1E.toNat = 0x4085e00000000000 from rfl] at h

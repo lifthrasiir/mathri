@@ -24,7 +24,7 @@ set_option exponentiation.threshold 2000
 set_option maxRecDepth 20000
 
 /-- **A binary32 other than a quotient `Q` of binary32 values is at least `2^-49·Q` from it.** -/
-theorem val_far {a b : ℝ} (ha : F32.OnGrid a) (hb : F32.OnGrid b) (ha0 : 0 < a) (hb0 : 0 < b)
+private theorem val_far {a b : ℝ} (ha : F32.OnGrid a) (hb : F32.OnGrid b) (ha0 : 0 < a) (hb0 : 0 < b)
     {z : ℝ} (hz : F32.OnGrid z) (hne : z ≠ a / b) : a / b / 2 ^ 49 ≤ |z - a / b| := by
   set Q := a / b with hQd
   have hQ0 : 0 < Q := div_pos ha0 hb0
@@ -62,7 +62,7 @@ theorem val_far {a b : ℝ} (ha : F32.OnGrid a) (hb : F32.OnGrid b) (ha0 : 0 < a
   nlinarith only [h1, h2, hz2, hQ0]
 
 /-- **No binary32 in `[Q·(1 - 2^-50), Q)`.** -/
-theorem no_gap {a b : ℝ} (ha : F32.OnGrid a) (hb : F32.OnGrid b) (ha0 : 0 < a) (hb0 : 0 < b)
+private theorem no_gap {a b : ℝ} (ha : F32.OnGrid a) (hb : F32.OnGrid b) (ha0 : 0 < a) (hb0 : 0 < b)
     {z : ℝ} (hz : F32.OnGrid z) : z < a / b * (1 - 1 / 2 ^ 50) ∨ a / b ≤ z := by
   have hQ0 : 0 < a / b := div_pos ha0 hb0
   by_cases he : z = a / b
@@ -75,7 +75,7 @@ theorem no_gap {a b : ℝ} (ha : F32.OnGrid a) (hb : F32.OnGrid b) (ha0 : 0 < a)
     linarith only [h, hQ0]
 
 /-- **`p` and `atan Q`**: both in `[Q·(1 - 2^-50), Q)`, `p` the binary64 below `q0 = RN64(Q)`. -/
-theorem pred_near {a b : ℝ} (ha0 : 0 < a) (hb0 : 0 < b) (hQ : a / b < 1 / 2 ^ 26)
+private theorem pred_near {a b : ℝ} (ha0 : 0 < a) (hb0 : 0 < b) (hQ : a / b < 1 / 2 ^ 26)
     (hQlo : (2 : ℝ) ^ (-300 : ℤ) ≤ a / b) {q : Binary64} (hf : Fin64 q)
     (hqv : val q = Model.roundAt fmt (a / b)) :
     Fin64 (ExecFloat.Binary.ofNatBits (ExecFloat.Binary.toNatBits q - 1) : Binary64) ∧
@@ -115,7 +115,7 @@ theorem pred_near {a b : ℝ} (ha0 : 0 < a) (hb0 : 0 < b) (hQ : a / b < 1 / 2 ^ 
   linarith only [this, h]
 
 /-- Every positive binary32 is at least `2^-149`. -/
-theorem pos_ge149 {z : ℝ} (hz : F32.OnGrid z) (h0 : 0 < z) : (2 : ℝ) ^ (-149 : ℤ) ≤ z := by
+private theorem pos_ge149 {z : ℝ} (hz : F32.OnGrid z) (h0 : 0 < z) : (2 : ℝ) ^ (-149 : ℤ) ≤ z := by
   obtain ⟨A, α, rfl, hA0, -⟩ := grid_pos hz h0
   obtain ⟨m, e, he, -, he149⟩ := hz
   -- the exponent of the grid is at least `-149`: `A·2^α = m·2^e`
@@ -131,7 +131,7 @@ theorem pos_ge149 {z : ℝ} (hz : F32.OnGrid z) (h0 : 0 < z) : (2 : ℝ) ^ (-149
 
 set_option maxRecDepth 8000 in
 /-- **Below `2^-150`**: a positive `v` that rounds to binary32 zero has the ends `[+0, 2^-149]`. -/
-theorem tailF_zero {v : Binary64} (hv : Fin64 v) (h0 : 0 < val v) (hc : F32.Fin32 (rndF v))
+private theorem tailF_zero {v : Binary64} (hv : Fin64 v) (h0 : 0 < val v) (hc : F32.Fin32 (rndF v))
     (hcv : F32.val (rndF v) = Model.roundAt F32.fmt (val v)) (hc0 : F32.val (rndF v) = 0) :
     F32.tailF v = (ExecFloat.Binary.ofNatBits 0, ExecFloat.Binary.ofNatBits 1, ()) := by
   have hws := rnd_bits_pos hv h0

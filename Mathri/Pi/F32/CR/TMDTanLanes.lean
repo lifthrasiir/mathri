@@ -24,7 +24,7 @@ variable {H : List (ℕ × ℕ)} {R : RegionTn} {s n0 cnt e0 E K : ℕ} {lin pt 
 noncomputable def tanV (lin : Bool) (e0 s n : ℕ) : ℝ := fTn lin (Real.pi * (n / 2 ^ s)) / 2 ^ e0
 
 /-- The start and the step of a region, and the value of its lanes. -/
-theorem TanOK.setup (h : TanOK H R s n0 cnt e0 E K lin pt) :
+private theorem TanOK.setup (h : TanOK H R s n0 cnt e0 E K lin pt) :
     ∃ d : ℝ, UEnc R.G (2 ^ R.G.L * d) ∧
       TnEnc R.C R.G (Real.pi * (n0 / 2 ^ s)) (R.parts.getD 0 (0, 0, (0, 0))).2.2 ∧
       ∀ J < cnt, R.val (Real.pi * (n0 / 2 ^ s)) d J = tanV lin e0 s (n0 + J) := by

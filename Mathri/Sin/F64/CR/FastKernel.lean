@@ -85,7 +85,7 @@ theorem fk_err {x X M : ℝ} (h : |x - X| ≤ 1 / 9007199254740992 * |X| + 1 / 2
 
 /-- An exact transformation done with roundings: `a ≈ X`, then `b ≈ X - a`, so `a + b ≈ X` to
 second order. -/
-theorem fk_eft {a b X M : ℝ} (ha : |a - X| ≤ 1 / 9007199254740992 * |X| + 1 / 2 ^ 200)
+private theorem fk_eft {a b X M : ℝ} (ha : |a - X| ≤ 1 / 9007199254740992 * |X| + 1 / 2 ^ 200)
     (hb : |b - (X - a)| ≤ 1 / 9007199254740992 * |X - a| + 1 / 2 ^ 200) (hM : |X| ≤ M) :
     |a + b - X| ≤ 1 / 2 ^ 106 * M + 1 / 2 ^ 199 ∧
       |b| ≤ 1 / 2 ^ 52 * M + 1 / 2 ^ 198 ∧ |a - X| ≤ 1 / 9007199254740992 * M + 1 / 2 ^ 200 ∧
@@ -99,7 +99,7 @@ theorem fk_eft {a b X M : ℝ} (ha : |a - X| ≤ 1 / 9007199254740992 * |X| + 1 
   linarith
 
 /-- `|a·b - A·B| ≤ |a|·|b - B| + |B|·|a - A|`. -/
-theorem fk_mul {a b A B ma mB ea eb : ℝ} (ha : |a| ≤ ma) (hB : |B| ≤ mB) (hea : |a - A| ≤ ea)
+private theorem fk_mul {a b A B ma mB ea eb : ℝ} (ha : |a| ≤ ma) (hB : |B| ≤ mB) (hea : |a - A| ≤ ea)
     (heb : |b - B| ≤ eb) : |a * b - A * B| ≤ ma * eb + mB * ea := by
   rw [show a * b - A * B = a * (b - B) + B * (a - A) by ring]
   refine (abs_add_le _ _).trans (add_le_add ?_ ?_) <;> rw [abs_mul]
@@ -115,7 +115,7 @@ theorem fk_abs_sub {x a X A : ℝ} (hx : |x| ≤ X) (ha : |a| ≤ A) : |x - a| �
 
 /-! ## `z + ze ≈ rh²` -/
 
-theorem fk_z {H z ze : ℝ} (hH : |H| ≤ 1 / 80)
+private theorem fk_z {H z ze : ℝ} (hH : |H| ≤ 1 / 80)
     (ez : |z - H * H| ≤ 1 / 9007199254740992 * |H * H| + 1 / 2 ^ 200)
     (eze : |ze - (H * H - z)| ≤ 1 / 9007199254740992 * |H * H - z| + 1 / 2 ^ 200) :
     0 ≤ H * H ∧ H * H ≤ 1 / 80 * |H| ∧ |z - H * H| ≤ 1 / 2 ^ 53 * (H * H) + 1 / 2 ^ 200 ∧
@@ -131,7 +131,7 @@ theorem fk_z {H z ze : ℝ} (hH : |H| ≤ 1 / 80)
 /-! ## The cosine block: `w + tc ≈ (sh + sl)·(cos(rh + rl) - 1)` -/
 
 /-- `cos(h + l) - 1` against its expansion at `h`. -/
-theorem fk_cos_add (h l : ℝ) :
+private theorem fk_cos_add (h l : ℝ) :
     |Real.cos (h + l) - Real.cos h + l * h| ≤ l ^ 2 / 2 + |l| ^ 3 / 6 + |l| * (|h| ^ 3 / 6) := by
   have hc := abs_cos_sub_one_le l
   have hs := abs_sin_sub_self_le l
@@ -153,7 +153,7 @@ theorem fk_cos_add (h l : ℝ) :
   linarith
 
 /-- `|z| ≤ 1/6399`, `|z·z - X²| ≤ 2^-51·X² + 2^-198` from `z ≈ X = rh²`. -/
-theorem fk_zz {X z : ℝ} (hX0 : 0 ≤ X) (hX1 : X ≤ 1 / 6400)
+private theorem fk_zz {X z : ℝ} (hX0 : 0 ≤ X) (hX1 : X ≤ 1 / 6400)
     (hz : |z - X| ≤ 1 / 2 ^ 53 * X + 1 / 2 ^ 200) :
     |z| ≤ 1 / 6399 ∧ |z * z - X * X| ≤ 1 / 2 ^ 51 * (X * X) + 1 / 2 ^ 198 ∧
       |z * z| ≤ 2 * (X * X) + 1 / 2 ^ 198 := by
@@ -171,7 +171,7 @@ theorem fk_zz {X z : ℝ} (hX0 : 0 ≤ X) (hX1 : X ≤ 1 / 6400)
   linarith
 
 /-- The polynomial part of the cosine block: `pcs ≈ X²·P`, `P = C2 + X(C3 + X·C4)`, `XX = X²`. -/
-theorem fk_cos_poly {X XX z z2 c1 c2 pcs P C2 C3 C4 : ℝ} (hX0 : 0 ≤ X) (hX2 : X ≤ 1 / 6400)
+private theorem fk_cos_poly {X XX z z2 c1 c2 pcs P C2 C3 C4 : ℝ} (hX0 : 0 ≤ X) (hX2 : X ≤ 1 / 6400)
     (hP : P = C2 + X * (C3 + X * C4)) (hXX0 : 0 ≤ XX)
     (hz : |z - X| ≤ 1 / 2 ^ 53 * X + 1 / 2 ^ 200)
     (hzz2 : |z * z - XX| ≤ 1 / 2 ^ 51 * XX + 1 / 2 ^ 198) (hzzb : |z * z| ≤ 2 * XX + 1 / 2 ^ 198)
@@ -227,7 +227,7 @@ theorem fk_cos_poly {X XX z z2 c1 c2 pcs P C2 C3 C4 : ℝ} (hX0 : 0 ≤ X) (hX2 
   linarith only [h1, h2, hXX0]
 
 /-- The sum of the thirteen error terms of the cosine block. -/
-theorem fk_cos_sum {S a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 : ℝ}
+private theorem fk_cos_sum {S a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 : ℝ}
     (h1 : |a1| ≤ 1 / 2 ^ 106 * S + 1 / 2 ^ 199) (h2 : |a2| ≤ 1 / 2 ^ 118 * S + 1 / 2 ^ 200)
     (h3 : |a3| ≤ 1 / 2 ^ 77 * S + 1 / 2 ^ 195)
     (h4 : |a4| ≤ 1 / 9007199254740992 * ((1 / 2 ^ 29 + 1 / 2 ^ 59) * S + 1 / 2 ^ 193) + 1 / 2 ^ 200)
@@ -243,7 +243,7 @@ theorem fk_cos_sum {S a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 : ℝ}
   linarith only [this, (abs_nonneg _).trans h8]
 
 /-- **The cosine block.** `w + tc` against `(sh + sl)·(cos(rh + rl) - 1)`; with `X = rh²`. -/
-theorem fk_cos {SH SL H L X z ze hs w we z2 c1 c2 pcs a0 a1 b a2 a3 tc C2 C3 C4 : ℝ}
+private theorem fk_cos {SH SL H L X z ze hs w we z2 c1 c2 pcs a0 a1 b a2 a3 tc C2 C3 C4 : ℝ}
     (hH : |H| ≤ 1 / 80) (hL : |L| ≤ 1 / 2 ^ 51 * |H| + 1 / 2 ^ 75)
     (hSL : |SL| ≤ 1 / 2 ^ 52 * |SH|)
     (hXd : X = H * H) (hX0 : 0 ≤ X) (hX1 : X ≤ 1 / 80 * |H|)
@@ -402,7 +402,7 @@ theorem fk_cos {SH SL H L X z ze hs w we z2 c1 c2 pcs a0 a1 b a2 a3 tc C2 C3 C4 
 /-! ## The sine block: `v + ts ≈ (ch + cl)·(sin(rh + rl) - (rh + rl))` -/
 
 /-- `sin(h + l)` against its expansion at `h`. -/
-theorem fk_sin_add (h l : ℝ) :
+private theorem fk_sin_add (h l : ℝ) :
     |Real.sin (h + l) - Real.sin h - l * Real.cos h| ≤ l ^ 2 / 2 + |l| ^ 3 / 6 := by
   have hc := abs_cos_sub_one_le l
   have hs := abs_sin_sub_self_le l
@@ -416,7 +416,7 @@ theorem fk_sin_add (h l : ℝ) :
 
 /-- The polynomial part of the sine block: `m + me ≈ rh·z`, `m ≈ rh·X`, and
 `pss ≈ rh·X²·Q` with `Q = S2 + X(S3 + X·S4)`, `X = rh²`, `XX = X²`. -/
-theorem fk_sin_poly {H X XX Q z m me d1 d2 zz pss S2 S3 S4 : ℝ}
+private theorem fk_sin_poly {H X XX Q z m me d1 d2 zz pss S2 S3 S4 : ℝ}
     (hH : |H| ≤ 1 / 80) (hX0 : 0 ≤ X) (hX1 : X ≤ 1 / 80 * |H|) (hXXd : XX = X * X)
     (hQ : Q = S2 + X * (S3 + X * S4))
     (hz : |z - X| ≤ 1 / 2 ^ 53 * X + 1 / 2 ^ 200)
@@ -506,7 +506,7 @@ theorem fk_sin_poly {H X XX Q z m me d1 d2 zz pss S2 S3 S4 : ℝ}
   exact ⟨Em, Bme, hmX, hm1, d4, bpss, hQb⟩
 
 /-- The `rh·rl`-term of the sine block: `ch·(g6 + X/2·rl)`, `g6 ≈ zh·rl`, `zh ≈ -z/2`. -/
-theorem fk_sin_t15 {CH H L X z zh g6 : ℝ} (hCH : |CH| ≤ 1) (hL : |L| ≤ 1 / 2 ^ 51 * |H| + 1 / 2 ^ 75)
+private theorem fk_sin_t15 {CH H L X z zh g6 : ℝ} (hCH : |CH| ≤ 1) (hL : |L| ≤ 1 / 2 ^ 51 * |H| + 1 / 2 ^ 75)
     (hX2 : X ≤ 1 / 6400) (hz : |z - X| ≤ 1 / 2 ^ 53 * X + 1 / 2 ^ 200)
     (ezh : |zh - -1 / 2 * z| ≤ 1 / 9007199254740992 * (1 / 12798) + 1 / 2 ^ 200)
     (eg6' : |g6 - zh * L| ≤
@@ -527,7 +527,7 @@ theorem fk_sin_t15 {CH H L X z zh g6 : ℝ} (hCH : |CH| ≤ 1) (hL : |L| ≤ 1 /
   linarith only [this]
 
 /-- The terms of the sine block that carry the small factor `cl`. -/
-theorem fk_sin_cl {CL H L X XX Q n m S1h S1l : ℝ} (hCL : |CL| ≤ 1 / 2 ^ 52)
+private theorem fk_sin_cl {CL H L X XX Q n m S1h S1l : ℝ} (hCL : |CL| ≤ 1 / 2 ^ 52)
     (hS1h : |S1h| ≤ 1 / 5) (hS1l : |S1l| ≤ 1 / 2 ^ 55)
     (hL : |L| ≤ 1 / 2 ^ 51 * |H| + 1 / 2 ^ 75) (hXa : |X| ≤ 1 / 6400) (hXX0 : 0 ≤ XX)
     (hXX2 : XX ≤ 1 / 6400 * (1 / 6400)) (hQb : |Q| ≤ 1 / 118)
@@ -560,7 +560,7 @@ theorem fk_sin_cl {CL H L X XX Q n m S1h S1l : ℝ} (hCL : |CL| ≤ 1 / 2 ^ 52)
 
 /-- The Taylor remainders of the sine block: `sin rh` at order `rh⁷`, `sin(rh + rl)` at `rh`, and
 `cos rh` at order 4, each times `ch + cl`. -/
-theorem fk_sin_rem {CH CL H L X XX Q S1h S1l : ℝ} (hH : |H| ≤ 1 / 80)
+private theorem fk_sin_rem {CH CL H L X XX Q S1h S1l : ℝ} (hH : |H| ≤ 1 / 80)
     (hL : |L| ≤ 1 / 2 ^ 51 * |H| + 1 / 2 ^ 75) (hCH : |CH| ≤ 1) (hCL : |CL| ≤ 1 / 2 ^ 52)
     (hXd : X = H * H) (hX0 : 0 ≤ X) (hX1 : X ≤ 1 / 80 * |H|) (hXXd : XX = X * X)
     (hps : |Real.sin H - (H + H * X * (S1h + S1l) + H * XX * Q)| ≤
@@ -600,7 +600,7 @@ theorem fk_sin_rem {CH CL H L X XX Q S1h S1l : ℝ} (hH : |H| ≤ 1 / 80)
     linarith only [this, hXXρ, hXX0]
 
 /-- The sum of the twenty-one error terms of the sine block. -/
-theorem fk_sin_sum {H a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16 a17 a18 a19 a20 a21 : ℝ}
+private theorem fk_sin_sum {H a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16 a17 a18 a19 a20 a21 : ℝ}
     (h1 : |a1| ≤ 1 / 2 ^ 115 * |H| + 1 / 2 ^ 198)
     (h2 : |a2| ≤ 1 / 9007199254740992 * ((1 / 2 ^ 30 + 1 / 2 ^ 60) * |H| + 1 / 2 ^ 87) + 1 / 2 ^ 200)
     (h3 : |a3| ≤ 1 / 2 ^ 82 * |H| + 1 / 2 ^ 140) (h4 : |a4| ≤ 1 / 2 ^ 83 * |H| + 1 / 2 ^ 180)
@@ -619,7 +619,7 @@ theorem fk_sin_sum {H a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16 a17
   linarith only [this, (abs_nonneg _).trans h17]
 
 /-- **The sine block.** `v + ts` against `(ch + cl)·(sin(rh + rl) - (rh + rl))`; with `X = rh²`. -/
-theorem fk_sin {CH CL H L X z ze m me n ne v ve d1 d2 zz pss g1 g2 g3 g4 g5 zh g6 g7 g8 ts
+private theorem fk_sin {CH CL H L X z ze m me n ne v ve d1 d2 zz pss g1 g2 g3 g4 g5 zh g6 g7 g8 ts
       S1h S1l S2 S3 S4 : ℝ}
     (hH : |H| ≤ 1 / 80) (hL : |L| ≤ 1 / 2 ^ 51 * |H| + 1 / 2 ^ 75)
     (hCH : |CH| ≤ 1) (hCL : |CL| ≤ 1 / 2 ^ 52)
@@ -757,7 +757,7 @@ theorem fk_sin {CH CL H L X z ze m me n ne v ve d1 d2 zz pss g1 g2 g3 g4 g5 zh g
 /-! ## The leading part and the final sums -/
 
 /-- **The leading block.** `s0 + t0` against `sh + sl + (ch + cl)·rh + ch·rl`. -/
-theorem fk_lead {SH SL CH CL H L p pe s0 se k1 k2 k3 k4 t0 : ℝ}
+private theorem fk_lead {SH SL CH CL H L p pe s0 se k1 k2 k3 k4 t0 : ℝ}
     (hL : |L| ≤ 1 / 2 ^ 51 * |H| + 1 / 2 ^ 76) (hSL : |SL| ≤ 1 / 2 ^ 52 * |SH|) (hCH : |CH| ≤ 1) (hCL : |CL| ≤ 1 / 2 ^ 52)
     (ep : |p - CH * H| ≤ 1 / 9007199254740992 * |CH * H| + 1 / 2 ^ 200) (hpe : pe = CH * H - p)
     (es0 : |s0 - (SH + p)| ≤ 1 / 9007199254740992 * |SH + p| + 1 / 2 ^ 200)
@@ -813,7 +813,7 @@ theorem fk_lead {SH SL CH CL H L p pe s0 se k1 k2 k3 k4 t0 : ℝ}
   linarith only [this, hσ, hρ]
 
 /-- **The final sums.** The two Fast2Sums (their subtractions exact) and the sum of the tails. -/
-theorem fk_final {s0 w v t0 tc ts h1 l1 h2 l2 q1 q2 q3 l σ ρ : ℝ} (hσ : 0 ≤ σ) (hρ : 0 ≤ ρ)
+private theorem fk_final {s0 w v t0 tc ts h1 l1 h2 l2 q1 q2 q3 l σ ρ : ℝ} (hσ : 0 ≤ σ) (hρ : 0 ≤ ρ)
     (bs0 : |s0| ≤ (1 + 1 / 2 ^ 51) * (σ + ρ) + 1 / 2 ^ 198) (bw : |w| ≤ 1 / 12000 * σ + 1 / 2 ^ 199)
     (bv : |v| ≤ 1 / 29000 * ρ + 1 / 2 ^ 197) (bt0 : |t0| ≤ 1 / 2 ^ 48 * (σ + ρ) + 1 / 2 ^ 75)
     (btc : |tc| ≤ 1 / 2 ^ 28 * σ + 1 / 2 ^ 180) (bts : |ts| ≤ 1 / 2 ^ 29 * ρ + 1 / 2 ^ 86)
@@ -862,7 +862,7 @@ theorem fk_final {s0 w v t0 tc ts h1 l1 h2 l2 q1 q2 q3 l σ ρ : ℝ} (hσ : 0 �
   · linarith only [Bl, hMl, hσ, hρ]
 
 /-- **The total**: the blocks add up to `S·cos(H + L) + C·sin(H + L)`. -/
-theorem fk_total {SH SL CH CL H L s0 w v t0 tc ts h2 l cHL sHL : ℝ}
+private theorem fk_total {SH SL CH CL H L s0 w v t0 tc ts h2 l cHL sHL : ℝ}
     (hCL : |CL| ≤ 1 / 2 ^ 52) (hL : |L| ≤ 1 / 2 ^ 51 * |H| + 1 / 2 ^ 76)
     (Ecos : |w + tc - (SH + SL) * (cHL - 1)| ≤ 1 / 2 ^ 75 * |SH| + 1 / 2 ^ 180)
     (Esin : |v + ts - (CH + CL) * (sHL - (H + L))| ≤ 1 / 2 ^ 75 * |H| + 1 / 2 ^ 129)
@@ -885,7 +885,7 @@ theorem fk_total {SH SL CH CL H L s0 w v t0 tc ts h2 l cHL sHL : ℝ}
 /-! ## The polynomials -/
 
 /-- `cos v` to degree 8, with its degree-10 remainder. -/
-theorem cos_taylor8 (v : ℝ) :
+private theorem cos_taylor8 (v : ℝ) :
     |Real.cos v - (1 - v ^ 2 / 2 + v ^ 4 / 24 - v ^ 6 / 720 + v ^ 8 / 40320)| ≤
       |v| ^ 10 / 3628800 := by
   have h := Mathri.Real.abs_cos_sub_taylor_le v 9
@@ -895,7 +895,7 @@ theorem cos_taylor8 (v : ℝ) :
   ring
 
 /-- `sin v` to degree 9, with its degree-11 remainder. -/
-theorem sin_taylor9 (v : ℝ) :
+private theorem sin_taylor9 (v : ℝ) :
     |Real.sin v - (v - v ^ 3 / 6 + v ^ 5 / 120 - v ^ 7 / 5040 + v ^ 9 / 362880)| ≤
       |v| ^ 11 / 39916800 := by
   have h := Mathri.Real.abs_sin_sub_taylor_le v 10
@@ -1005,13 +1005,13 @@ theorem fk_ps {H S1 S2 S3 S4 : ℝ} (hH : |H| ≤ 1 / 80) (d1 : |S1 + 1 / 6| ≤
 /-! ## The binary64 program -/
 
 /-- A product with a zero is zero. -/
-theorem fk_mul_zero {a b : Binary64} (h : Fin64 (a * b)) (h0 : val a = 0 ∨ val b = 0) :
+private theorem fk_mul_zero {a b : Binary64} (h : Fin64 (a * b)) (h0 : val a = 0 ∨ val b = 0) :
     val (a * b) = 0 := by
   rw [mul_val h]
   rcases h0 with h0 | h0 <;> rw [h0] <;> simp [roundAt_of_onGrid onGrid_zero]
 
 /-- `-a/2` is exact for `a` zero or not tiny. -/
-theorem fk_half {a NH : Binary64} (fa : Fin64 a) (fNH : Fin64 NH) (hNH : val NH = -1 / 2)
+private theorem fk_half {a NH : Binary64} (fa : Fin64 a) (fNH : Fin64 NH) (hNH : val NH = -1 / 2)
     (ha1 : |val a| ≤ 1) (h0 : val a = 0 ∨ 1 / 2 ^ 1000 ≤ |val a|) :
     Fin64 (NH * a) ∧ val (NH * a) = -1 / 2 * val a := by
   have hf : Fin64 (NH * a) := mul_fin fNH fa (by
@@ -1080,7 +1080,7 @@ theorem fk_f2s {a b : Binary64} (fab : Fin64 (a + b)) (fa : Fin64 a)
 
 /-- **The subtractions of the two Fast2Sums are exact** (`s0 - h1` and `h1 - h2`), by Sterbenz: the
 first because `|w|` is small against `|s0|` and `s0` is not tiny, the second likewise for `v`. -/
-theorem fk_exact {sh ch rh w v : Binary64} (fp : Fin64 (ch * rh)) (fs0 : Fin64 (sh + ch * rh))
+private theorem fk_exact {sh ch rh w v : Binary64} (fp : Fin64 (ch * rh)) (fs0 : Fin64 (sh + ch * rh))
     (fh1 : Fin64 (sh + ch * rh + w)) (fdd1 : Fin64 (sh + ch * rh - (sh + ch * rh + w)))
     (fh2 : Fin64 (sh + ch * rh + w + v))
     (fdd2 : Fin64 (sh + ch * rh + w - (sh + ch * rh + w + v)))

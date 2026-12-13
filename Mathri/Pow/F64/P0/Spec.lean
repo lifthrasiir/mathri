@@ -29,7 +29,7 @@ theorem word64_ofW64 (w : BitVec 64) : word64 (ofW64 w) = w := by
   apply BitVec.eq_of_toNat_eq
   rw [BitVec.toNat_ofNat, toNatBits_ofNatBits_lt _ w.isLt, Nat.mod_eq_of_lt w.isLt]
 
-theorem word64_ofW64' (w : BitVec 64) :
+private theorem word64_ofW64' (w : BitVec 64) :
     BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (ExecFloat.Binary.ofNatBits w.toNat : Binary64)) = w :=
   word64_ofW64 w
 
@@ -57,7 +57,7 @@ theorem ofW64_or_sign {m : BitVec 64} (hm : m.toNat < 2 ^ 63) :
   rw [e, ← Mathri.F64.sp64_xor_neg, show BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (ofW64 m)) = m
     from word64_ofW64 m]
 
-theorem ulp64_neg (v : ℝ) : ulp (-v) = ulp v := by
+private theorem ulp64_neg (v : ℝ) : ulp (-v) = ulp v := by
   unfold ulp Model.ulpAt
   rw [← FloatLib.Floats.Formats.Flocq.ulp_abs, abs_neg, FloatLib.Floats.Formats.Flocq.ulp_abs]
 
@@ -99,7 +99,7 @@ theorem close64_neg {m : BitVec 64} {r : ℝ} {p : ℤ} (hm : m.toNat < 2 ^ 63) 
 
 set_option maxRecDepth 100000 in
 /-- The word model is the core's. -/
-theorem pdMagWord_eq (L : L64Words) (E : E64Words) (ax : BitVec 64) (y : Binary64) :
+private theorem pdMagWord_eq (L : L64Words) (E : E64Words) (ax : BitVec 64) (y : Binary64) :
     ofW64 (pdMagWord nf L E ax y) = pdMag nf L E ax y := by
   have hw : BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (ofW64 ax)) = ax := word64_ofW64 ax
   unfold pdMagWord pdMag pdScale pdW pdY pdFl pdTl pdTh pdLn pdHn pdLog Mathri.Log2.l64Pre
@@ -129,7 +129,7 @@ theorem close64_abs {z : Binary64} {r : ℝ} (hr : 0 < r) (h : Close64 z r 0) :
 set_option maxRecDepth 100000 in
 /-- **The core's word**: below `2^63` and within an ulp of `|x|^y`, or `+∞` past the largest
 finite value. -/
-theorem pdMagW_p0 {L : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+private theorem pdMagW_p0 {L : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hL : L64Inst L c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
     {E : E64Words} {c1 c2 c3 c4 : ℚ} (hE : E64Inst E c1 c2 c3 c4) {ax : BitVec 64} {y : Binary64}
     (hx : Fin64 (ofW64 ax)) (hpos : 0 < val (ofW64 ax)) (fy : Fin64 y) :
@@ -254,14 +254,14 @@ theorem powr_p0 {L : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
 /-! ## The programs -/
 
 set_option maxRecDepth 100000 in
-theorem pdMagIR_eval (L : L64Words) (E : E64Words) (ax : BitVec 64) (y : Binary64) :
+private theorem pdMagIR_eval (L : L64Words) (E : E64Words) (ax : BitVec 64) (y : Binary64) :
     (pdMagIR nf L E).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons ax .nil)) =
       pdMagWord nf L E ax y := by
   simp only [pdMagIR, Exp.evalP, Env.get, Env.pushT, List.reverseAux, pdLKIR_eval,
     pdEKIR_eval, ite_self, pdTPIR_eval, pdMAIR_eval]
   rfl
 
-theorem pdMagWIR_eval (L : L64Words) (E : E64Words) (ax : BitVec 64) (y : Binary64) :
+private theorem pdMagWIR_eval (L : L64Words) (E : E64Words) (ax : BitVec 64) (y : Binary64) :
     (pdMagWIR nf L E).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons ax .nil)) =
       pdMagW nf L E ax y := by
   simp only [pdMagWIR, Exp.evalP, Env.get, pdMagIR_eval]

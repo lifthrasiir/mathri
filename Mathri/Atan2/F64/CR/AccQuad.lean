@@ -20,7 +20,7 @@ set_option exponentiation.threshold 2000
 set_option maxRecDepth 20000
 
 /-- `⌊θ'/2^d⌋` within `2^18 + 126` of `t·F`. -/
-theorem b_quad_q {th d : ℕ} {t : ℝ} (hth : |(th : ℝ) - t * 2 ^ d * 2 ^ 254| ≤ 2 ^ 18 + 125) :
+private theorem b_quad_q {th d : ℕ} {t : ℝ} (hth : |(th : ℝ) - t * 2 ^ d * 2 ^ 254| ≤ 2 ^ 18 + 125) :
     |((th / 2 ^ d : ℕ) : ℝ) - t * 2 ^ 254| ≤ 2 ^ 18 + 126 := by
   have hl := nd_le2 th d
   have hh := nd_gt2 th d

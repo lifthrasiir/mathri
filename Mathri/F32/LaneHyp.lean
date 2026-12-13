@@ -229,7 +229,7 @@ theorem chainH_succ (P : Nat) (sg : Bool) (rLo rHi sLo sHi b : Nat) (st : HSt) :
     chainH P sg rLo rHi sLo sHi (b + 1) st = chainH P sg rLo rHi sLo sHi b (stepH P sg rLo rHi sLo sHi st) :=
   rfl
 
-theorem chainH_add (P : Nat) (sg : Bool) (rLo rHi sLo sHi : Nat) :
+private theorem chainH_add (P : Nat) (sg : Bool) (rLo rHi sLo sHi : Nat) :
     ∀ b i st, chainH P sg rLo rHi sLo sHi i (chainH P sg rLo rHi sLo sHi b st) =
       chainH P sg rLo rHi sLo sHi (b + i) st
   | 0, i, st => by simp [chainH]
@@ -285,29 +285,29 @@ theorem allGe_sound (hW : 1 ≤ W) {B n u : Nat} {f : Nat → Nat} (hBW : B + 4 
   rw [Nat.div_eq_of_lt this] at *
   omega
 
-theorem fl_le_self {P a c : Nat} (hc : c ≤ 2 ^ P) : fl P a c ≤ a := by
+private theorem fl_le_self {P a c : Nat} (hc : c ≤ 2 ^ P) : fl P a c ≤ a := by
   unfold fl; rw [Nat.shiftRight_eq_div_pow]
   exact Nat.div_le_of_le_mul (by rw [Nat.mul_comm]; exact Nat.mul_le_mul_right a hc)
 
-theorem cl_le_self {P a c : Nat} (hc : c ≤ 2 ^ P) : cl P a c ≤ a := by
+private theorem cl_le_self {P a c : Nat} (hc : c ≤ 2 ^ P) : cl P a c ≤ a := by
   unfold cl; rw [Nat.shiftRight_eq_div_pow, pow2_eq]
   have h1 := Nat.mul_le_mul_left a hc
   have h2 := Nat.one_le_two_pow (n := P)
   have : a * c + (2 ^ P - 1) < (a + 1) * 2 ^ P := by rw [Nat.add_mul]; omega
   exact Nat.lt_succ_iff.1 ((Nat.div_lt_iff_lt_mul (Nat.two_pow_pos P)).2 this)
 
-theorem le_cl_self {P a c : Nat} (hc : 2 ^ P ≤ c) : a ≤ cl P a c := by
+private theorem le_cl_self {P a c : Nat} (hc : 2 ^ P ≤ c) : a ≤ cl P a c := by
   unfold cl; rw [Nat.shiftRight_eq_div_pow, pow2_eq]
   exact (Nat.le_div_iff_mul_le (Nat.two_pow_pos P)).2
     (le_trans (Nat.mul_le_mul_left a hc) (Nat.le_add_right _ _))
 
-theorem le_fl_self {P a c : Nat} (hc : 2 ^ P ≤ c) : a ≤ fl P a c := le_fl_of_le hc
+private theorem le_fl_self {P a c : Nat} (hc : 2 ^ P ≤ c) : a ≤ fl P a c := le_fl_of_le hc
 
-theorem fl_comm (P a c : Nat) : fl P a c = fl P c a := by unfold fl; rw [Nat.mul_comm]
+private theorem fl_comm (P a c : Nat) : fl P a c = fl P c a := by unfold fl; rw [Nat.mul_comm]
 
-theorem cl_comm (P a c : Nat) : cl P a c = cl P c a := by unfold cl; rw [Nat.mul_comm]
+private theorem cl_comm (P a c : Nat) : cl P a c = cl P c a := by unfold cl; rw [Nat.mul_comm]
 
-theorem geo_le_self {P : Nat} {op : Nat → Nat → Nat} (hop : ∀ x c, c ≤ 2 ^ P → op x c ≤ x) :
+private theorem geo_le_self {P : Nat} {op : Nat → Nat → Nat} (hop : ∀ x c, c ≤ 2 ^ P → op x c ≤ x) :
     ∀ (cs : List Nat) (x j : Nat), (∀ c ∈ cs, c ≤ 2 ^ P) → geo op x cs j ≤ x
   | [], x, j, _ => by simp [geo]
   | c :: cs, x, j, h => by
@@ -317,7 +317,7 @@ theorem geo_le_self {P : Nat} {op : Nat → Nat → Nat} (hop : ∀ x c, c ≤ 2
     · exact hop x c (h c List.mem_cons_self)
     · exact le_rfl
 
-theorem le_geo_self {P : Nat} {op : Nat → Nat → Nat} (hop : ∀ x c, 2 ^ P ≤ c → x ≤ op x c) :
+private theorem le_geo_self {P : Nat} {op : Nat → Nat → Nat} (hop : ∀ x c, 2 ^ P ≤ c → x ≤ op x c) :
     ∀ (cs : List Nat) (x j : Nat), (∀ c ∈ cs, 2 ^ P ≤ c) → x ≤ geo op x cs j
   | [], x, j, _ => by simp [geo]
   | c :: cs, x, j, h => by
@@ -451,7 +451,7 @@ theorem blockH_sound {C : HCfg} (hW1 : 2 * (C.P + 2) + 1 ≤ C.W) (hWQ : C.P + C
     · have := small_sound hW (by omega) h j hj; rw [rhi.2 j hj] at this; dsimp only at this; omega
     · exact sep (gridS_le _ _ _ (by decide) hP) h
 
-theorem blocksH_spec {C : HCfg} (hW1 : 2 * (C.P + 2) + 1 ≤ C.W) (hWQ : C.P + C.Q + 4 ≤ C.W)
+private theorem blocksH_spec {C : HCfg} (hW1 : 2 * (C.P + 2) + 1 ≤ C.W) (hWQ : C.P + C.Q + 4 ≤ C.W)
     (hP : 26 ≤ C.P) (hMB : C.M ≤ C.P + 2) (hK : C.K < 2 ^ (C.P + 2))
     {n cL cH dL dH rLo rHi sLo sHi : Nat} {exc : List (Nat × Nat)} {f₁ g₁ f₂ g₂ : Nat → Nat}
     (hr : BaseRows C.W C.P n cL cH dL dH C.sg f₁ g₁ f₂ g₂) :

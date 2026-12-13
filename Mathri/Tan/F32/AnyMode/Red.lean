@@ -48,13 +48,13 @@ def tfRedM (m : Mode) (x : Binary32) : Binary64 × BitVec 32 :=
    n.setWidth 32)
 
 set_option maxRecDepth 10000 in
-theorem wC30_spec : Fin64 (ExecFloat.Binary.ofNatBits wC30 : Binary64) ∧
+private theorem wC30_spec : Fin64 (ExecFloat.Binary.ofNatBits wC30 : Binary64) ∧
     val (ExecFloat.Binary.ofNatBits wC30 : Binary64) = (1610612736 : ℚ) :=
   of_decodes (by decide +kernel)
 
 set_option maxRecDepth 10000 in
 /-- **The integer part**: from `kf ∈ [2^30, 2^31)`, `K` within `1/2` of `kf - 1.5·2^30`. -/
-theorem redN_spec {kf : Binary64} (hf : Fin64 kf) (hlo : 1073741824 ≤ val kf)
+private theorem redN_spec {kf : Binary64} (hf : Fin64 kf) (hlo : 1073741824 ≤ val kf)
     (hhi : val kf < 2147483648) :
     ∃ K : ℤ, |(K : ℝ) - (val kf - 1610612736)| ≤ 1 / 2 ∧ (redN kf - 0x20000000#64).toInt = K ∧
       |K| < 2 ^ 53 ∧ ((redN kf).setWidth 32).toNat % 256 = (K % 256).toNat := by
@@ -113,7 +113,7 @@ theorem redN_spec {kf : Binary64} (hf : Fin64 kf) (hlo : 1073741824 ≤ val kf)
     omega
 
 /-- `|K| ≥ 1` needs `|x| ≥ 2^-7`, so that `x·MHI - K` is on the grid. -/
-theorem red_grid {X : ℝ} (hgX : F32.OnGrid X) {K : ℤ}
+private theorem red_grid {X : ℝ} (hgX : F32.OnGrid X) {K : ℤ}
     (hdb : |X * (170891319 / 4194304) - K| ≤ 3 / 4) (hX7 : K ≠ 0 → (2 : ℝ) ^ (-7 : ℤ) ≤ |X|) :
     OnGrid (X * (170891319 / 4194304) - K) := by
   by_cases hK0 : K = 0
@@ -135,7 +135,7 @@ theorem red_grid {X : ℝ} (hgX : F32.OnGrid X) {K : ℤ}
     exact_mod_cast this
 
 /-- The last two operations: `t` within `2u·|T| + 3·2^-78·|x|` of `T`. -/
-theorem red_err {X T d zl t : ℝ} (hX : 1 / 2 ^ 12 ≤ |X|)
+private theorem red_err {X T d zl t : ℝ} (hX : 1 / 2 ^ 12 ≤ |X|)
     (hμ : |d + X * (-7630330137689483 / 302231454903657293676544) - T| ≤ |X| * (1 / 2 ^ 79))
     (hzl : |zl - X * (-7630330137689483 / 302231454903657293676544)| ≤
       2 * u * |X * (-7630330137689483 / 302231454903657293676544)| + 2 * η)

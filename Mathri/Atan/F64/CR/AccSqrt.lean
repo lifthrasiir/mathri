@@ -19,7 +19,7 @@ namespace Mathri.Atan
 /-! ## Normalization, on natural numbers -/
 
 set_option exponentiation.threshold 400 in
-theorem arcSq_W {A : ℕ} (h0 : 0 < A) (h1 : A + 2 ^ 137 ≤ aF) :
+private theorem arcSq_W {A : ℕ} (h0 : 0 < A) (h1 : A + 2 ^ 137 ≤ aF) :
     2 ^ 327 ≤ aF * aF - A * A ∧ aF * aF - A * A < 2 ^ 380 := by
   unfold aF at h1 ⊢
   have hA : A ≤ 2 ^ 190 - 2 ^ 137 := by omega
@@ -113,7 +113,7 @@ theorem arcSq_sqrtV {V T F : ℝ} (hF : 0 < F) (hT : F / 2 ≤ T) (h1 : T ^ 2 �
   linarith only [lt_of_mul_lt_mul_right d3 hF.le]
 
 /-- The final scaling: `S·K ≈ S' ≈ T·u` with `T ≈ √W·K`, `|u - 1| ≤ b`. -/
-theorem arcSq_final_gen {sW K T u S' S b c : ℝ} (hK : 1 ≤ K) (hsW0 : 0 ≤ sW) (hb : b ≤ 1)
+private theorem arcSq_final_gen {sW K T u S' S b c : ℝ} (hK : 1 ≤ K) (hsW0 : 0 ≤ sW) (hb : b ≤ 1)
     (hc : 4 + sW * b ≤ sW * c) (hT1 : T ≤ sW * K) (hT2 : sW * K ≤ T + 1) (hu : |u - 1| ≤ b)
     (hS'1 : S' ≤ T * u) (hS'2 : T * u < S' + 1) (hS1 : S * K ≤ S') (hS2 : S' < (S + 1) * K) :
     |S - sW| ≤ sW * c := by

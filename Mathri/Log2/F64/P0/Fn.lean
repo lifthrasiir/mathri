@@ -92,7 +92,7 @@ def l64pMainIR (W : L64Words) : Exp [.u64, .f64] .f64 :=
   -- [l, h, x', a, ux, x]
   (.add64 (v# 1) (v# 0))))
 
-theorem l64pMainIR_eval (W : L64Words) (pool : Nat → Binary32) (x : Binary64) :
+private theorem l64pMainIR_eval (W : L64Words) (pool : Nat → Binary32) (x : Binary64) :
     (l64pMainIR W).evalP pool (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) (.cons x .nil)) =
       l64pMainF W x := by
   simp only [l64pMainIR, l64pMainF, l64Pre, Exp.evalP, l64pKerIR_eval, Env.pushT, List.reverseAux,
@@ -103,7 +103,7 @@ theorem l64pMainIR_eval (W : L64Words) (pool : Nat → Binary32) (x : Binary64) 
 /-- The function an instance names. -/
 def l64pFn (W : L64Words) (name : String) : Fn1D := ⟨name, l64ShellIR (l64pMainIR W)⟩
 
-theorem l64pFn_run (W : L64Words) (name : String) (x : Binary64) :
+private theorem l64pFn_run (W : L64Words) (name : String) (x : Binary64) :
     (l64pFn W name).run x = l64Shell (l64pMainF W) x :=
   l64ShellIR_eval (fun x => l64pMainIR_eval W _ x) x
 

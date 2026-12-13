@@ -35,7 +35,7 @@ def paLinOK (D : PAccData) : Bool :=
     (List.range 64).all (fun i => decide (D.A0.getD i 0 < 2 ^ 256) && decide (D.A1.getD i 0 < 2 ^ 256)) &&
     paHorELinOK D.E
 
-theorem paLinOK_spec {D : PAccData} (h : paLinOK D = true) :
+private theorem paLinOK_spec {D : PAccData} (h : paLinOK D = true) :
     (∀ i < 128, D.Rn.getD i 0 < 2 ^ 64 ∧ D.Lam.getD i 0 < 2 ^ 340) ∧ l64HorOK D.C = true ∧
       paHorLinOK D.C = true ∧ (∀ i < 64, D.A0.getD i 0 < 2 ^ 256 ∧ D.A1.getD i 0 < 2 ^ 256) ∧
       paHorELinOK D.E = true := by
@@ -59,11 +59,11 @@ def gPow (D : PAccData) (xb yb eb : ℕ) : Gen ℕ := do
   let R ← gPExp k.2.2.1 D Tf
   gPOut k.2.2.1 k.2.2.2 R (Tf.getD 8 0)
 
-theorem paToff_lt {S1 S2 Y E : ℕ} (h : paTAbs S1 S2 Y E < 2 ^ 267) : paToff S1 S2 Y E < 2 ^ 268 := by
+private theorem paToff_lt {S1 S2 Y E : ℕ} (h : paTAbs S1 S2 Y E < 2 ^ 267) : paToff S1 S2 Y E < 2 ^ 268 := by
   unfold paToff; split_ifs <;> omega
 
 /-- **The accurate path as a word program.** -/
-theorem gPow_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {D : PAccData} (hL : paLinOK D = true)
+private theorem gPow_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {D : PAccData} (hL : paLinOK D = true)
     {xb yb eb Wn Yn En : ℕ} (hW : Wn < 2 ^ 64) (hY : Yn < 2 ^ 64) (hP : PPre D Wn Yn En) :
     Spec ρ₀ (gPow D xb yb eb) (fun vs => Has vs xb (ow Wn) ∧ Has vs yb (ow Yn) ∧ Has vs eb (ow En))
       (fun o vs => Has vs o (ow (paAccYE D Wn Yn En))) := by
@@ -112,7 +112,7 @@ def gPowX (D : PAccData) : Gen ℕ := do
 def paAccIR (D : PAccData) (Γ : List Ty) : Exp Γ .u64 :=
   Lin.compile (fun _ e => e) Γ (gPowX D 0).1 (gPowX D 0).2
 
-theorem paAcc_lt64 {D : PAccData} (W Y E : ℕ) (h : paTAbs (paLog D W).1 (paLog D W).2 Y E < 2 ^ 267)
+private theorem paAcc_lt64 {D : PAccData} (W Y E : ℕ) (h : paTAbs (paLog D W).1 (paLog D W).2 Y E < 2 ^ 267)
     (hR : paExp D (paT D W Y E) < 7 * 2 ^ 256) : paAccYE D W Y E < 2 ^ 64 := by
   have := paToff_lt h
   exact paOut_lt64 hR (by unfold paT at *; omega)

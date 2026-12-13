@@ -14,7 +14,7 @@ public import Mathri.Pow.Spec
 
 namespace Mathri.Pow
 
-theorem odd_zpow_inj_le {a b : ℕ} (ha : a % 2 = 1) {z w : ℤ} (hzw : z ≤ w)
+private theorem odd_zpow_inj_le {a b : ℕ} (ha : a % 2 = 1) {z w : ℤ} (hzw : z ≤ w)
     (h : (a : ℝ) * 2 ^ z = b * 2 ^ w) : a = b ∧ z = w := by
   obtain ⟨n, hn⟩ : ∃ n : ℕ, w = z + n := ⟨(w - z).toNat, by omega⟩
   subst hn
@@ -31,24 +31,24 @@ theorem odd_zpow_inj_le {a b : ℕ} (ha : a % 2 = 1) {z w : ℤ} (hzw : z ≤ w)
     exact absurd ha (by norm_num)
 
 /-- **Odd parts and exponents**: `a·2^z = b·2^w` with `a`, `b` odd gives `a = b`, `z = w`. -/
-theorem odd_zpow_inj {a b : ℕ} (ha : a % 2 = 1) (hb : b % 2 = 1) {z w : ℤ}
+private theorem odd_zpow_inj {a b : ℕ} (ha : a % 2 = 1) (hb : b % 2 = 1) {z w : ℤ}
     (h : (a : ℝ) * 2 ^ z = b * 2 ^ w) : a = b ∧ z = w := by
   rcases le_total z w with hzw | hwz
   · exact odd_zpow_inj_le ha hzw h
   · obtain ⟨h1, h2⟩ := odd_zpow_inj_le hb hwz h.symm
     exact ⟨h1.symm, h2.symm⟩
 
-theorem odd_pow' {a n : ℕ} (ha : a % 2 = 1) : a ^ n % 2 = 1 := by
+private theorem odd_pow' {a n : ℕ} (ha : a % 2 = 1) : a ^ n % 2 = 1 := by
   rw [Nat.pow_mod, ha, one_pow]; rfl
 
 /-- `(x^(N/2^k))^(2^k) = x^N`. -/
-theorem rpow_root {x : ℝ} (hx : 0 ≤ x) (N k : ℕ) :
+private theorem rpow_root {x : ℝ} (hx : 0 ≤ x) (N k : ℕ) :
     (x ^ ((N : ℝ) / 2 ^ k)) ^ (2 ^ k : ℕ) = x ^ N := by
   rw [← Real.rpow_natCast _ (2 ^ k), ← Real.rpow_mul hx,
     show (N : ℝ) / 2 ^ k * ((2 ^ k : ℕ) : ℝ) = N by push_cast; field_simp, Real.rpow_natCast]
 
 /-- `(m·2^d)^n = m^n·2^(d·n)`. -/
-theorem mul_zpow_pow (m n : ℕ) (d : ℤ) :
+private theorem mul_zpow_pow (m n : ℕ) (d : ℤ) :
     ((m : ℝ) * 2 ^ d) ^ n = ((m ^ n : ℕ) : ℝ) * 2 ^ (d * n) := by
   rw [mul_pow, ← zpow_natCast (2 ^ d), ← zpow_mul]; push_cast; ring
 

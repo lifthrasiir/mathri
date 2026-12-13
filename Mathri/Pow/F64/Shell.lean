@@ -158,7 +158,7 @@ theorem sx_infD (x : Binary64) :
   rw [h1]
   split_ifs <;> rfl
 
-theorem powG_eqD (x y : Binary64) : powG mag x y = powND mag x y := by
+private theorem powG_eqD (x y : Binary64) : powG mag x y = powND mag x y := by
   have hB : ExecFloat.Binary.toNatBits x % 18446744073709551616 = ExecFloat.Binary.toNatBits x :=
     Nat.mod_eq_of_lt (toNatBits_lt64 x)
   have hC : ExecFloat.Binary.toNatBits y % 18446744073709551616 = ExecFloat.Binary.toNatBits y :=
@@ -184,7 +184,7 @@ theorem notZero_wordD {y : Binary64} (h : ¬ PZero ExecFloat.Binary.isFinite val
     ¬ ExecFloat.Binary.toNatBits y % 2 ^ 63 < 1 := by
   intro h1; exact h (zero_of_magword (by omega))
 
-theorem yo_iffD {y : Binary64} (hz : ¬ PZero ExecFloat.Binary.isFinite val y) :
+private theorem yo_iffD {y : Binary64} (hz : ¬ PZero ExecFloat.Binary.isFinite val y) :
     yoND y = true ↔ (ExecFloat.Binary.isFinite y = true ∧ IsOddInt (val y)) := by
   unfold yoND
   rw [show (9223372036854775808 : ℕ) = 2 ^ 63 by norm_num]
@@ -197,7 +197,7 @@ theorem yo_iffD {y : Binary64} (hz : ¬ PZero ExecFloat.Binary.isFinite val y) :
     intro hf; exact absurd (word_fin hf) hfy
 
 open Classical in
-theorem powN_yinfD {x y : Binary64} (hyf : ExecFloat.Binary.isFinite y = false)
+private theorem powN_yinfD {x y : Binary64} (hyf : ExecFloat.Binary.isFinite y = false)
     (hyn : ExecFloat.Binary.isNaN y = false) (hxf : Fin64 x) (hx0 : val x ≠ 0) :
     powND mag x y = if |val x| = 1 then ExecFloat.Binary.ofNatBits 0x3ff0000000000000
       else if (|val x| < 1 ↔ 0x8000000000000000 ≤ ExecFloat.Binary.toNatBits y) then

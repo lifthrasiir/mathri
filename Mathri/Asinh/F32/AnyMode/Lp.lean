@@ -30,7 +30,7 @@ theorem log1p_ge14 {U : ℝ} (hU : 1 / 2 ^ 13 ≤ U) : 1 / 2 ^ 14 ≤ Real.log (
 set_option maxRecDepth 8000 in
 /-- **The front of `L` in any mode**: `vh = 1 + u` rounded, `log vh` within `3·2^-52` of
 `log(1 + u)`, and `|q| ≤ 7·2^-52`. -/
-theorem lpFrontM (m : Mode) {u : Binary64} (hu : Fin64 u) (hu0 : 0 ≤ val u)
+private theorem lpFrontM (m : Mode) {u : Binary64} (hu : Fin64 u) (hu0 : 0 ≤ val u)
     (hu1 : val u ≤ 2 ^ 130) :
     Fin64 (add64M m (f64w wOne) u) ∧ 1 ≤ val (add64M m (f64w wOne) u) ∧
       |Real.log (1 + val u) - Real.log (val (add64M m (f64w wOne) u))| ≤ 3 / 2 ^ 52 ∧
@@ -88,7 +88,7 @@ theorem lpFrontM (m : Mode) {u : Binary64} (hu : Fin64 u) (hu0 : 0 ≤ val u)
 
 set_option maxRecDepth 8000 in
 /-- `vh ≥ 1` is not on the subnormal path of the kernel. -/
-theorem not_small {vh : Binary64} (hV1 : 1 ≤ val vh) :
+private theorem not_small {vh : Binary64} (hV1 : 1 ≤ val vh) :
     ¬ (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits vh)).toNat < wMinN.toNat := by
   intro hs
   have hw := toNatBits_lt64 vh

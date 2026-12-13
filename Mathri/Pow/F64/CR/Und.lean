@@ -18,7 +18,7 @@ open Mathri.F64 FloatLib.Floats
 set_option exponentiation.threshold 2000
 
 /-- The grid point `J·H`, in units of `c`, within `E` of `N`, when `⌊(N ± E)/H⌋` differ. -/
-theorem paJ_mid {N E H : ℕ} (hH : 0 < H) (hEN : E ≤ N) (hne : (N + E) / H ≠ (N - E) / H) :
+private theorem paJ_mid {N E H : ℕ} (hH : 0 < H) (hEN : E ≤ N) (hne : (N + E) / H ≠ (N - E) / H) :
     N - E < (N + E) / H * H ∧ (N + E) / H * H ≤ N + E := by
   refine ⟨?_, Nat.div_mul_le_self _ _⟩
   have h1 : (N - E) / H ≤ (N + E) / H := Nat.div_le_div_right (by omega)
@@ -28,7 +28,7 @@ theorem paJ_mid {N E H : ℕ} (hH : 0 < H) (hEN : E ≤ N) (hne : (N + E) / H �
 set_option maxRecDepth 20000 in
 /-- **Where the output cannot decide, a midpoint is near**: for `s` within `64·c` of `N·c`, if
 `paOut R ie'` is `paUnd`, some midpoint lies within `2^-248·s` of `s`. -/
-theorem paOut_und {R ie' : ℕ} {s : ℝ} (hR : R < 2 ^ 256)
+private theorem paOut_und {R ie' : ℕ} {s : ℝ} (hR : R < 2 ^ 256)
     (hs : |s - (2 ^ 256 + R : ℕ) * (2 : ℝ) ^ ((ie' : ℤ) - 2304)| < 64 * (2 : ℝ) ^ ((ie' : ℤ) - 2304))
     (h : paOut R ie' = paUnd) :
     ∃ m, IsMid64 m ∧ |s - m| < s / 2 ^ 248 := by

@@ -18,7 +18,7 @@ open Mathri.F64 Mathri.Sin FloatLib.Floats
 set_option exponentiation.threshold 2000
 
 /-- One rounded division by `b ≥ 1/2`. -/
-theorem a64_rn_div {a b : Binary64} {A : ℝ} (ha : Fin64 a) (hb : Fin64 b) (hA : |val a| ≤ A)
+private theorem a64_rn_div {a b : Binary64} {A : ℝ} (ha : Fin64 a) (hb : Fin64 b) (hA : |val a| ≤ A)
     (hb0 : 1 / 2 ≤ val b) (hAB : A ≤ 2 ^ 60) :
     Fin64 (a / b) ∧ |val (a / b) - val a / val b| ≤ u * |val a / val b| + η ∧
       |val (a / b)| ≤ 2 * (2 * A) + 1 := by

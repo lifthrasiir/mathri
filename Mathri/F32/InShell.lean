@@ -91,7 +91,7 @@ def absInShellIR (odd : Bool) (tiny : Exp [.u32, .u32, .f32] (.tup [.f32, .f32])
         (.let_ ker (absTailIR odd H ex)))
       (endsWIR 0x7fc00000#32 0x7fc00000#32)))
 
-theorem absExIR_eval (odd : Bool) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
+private theorem absExIR_eval (odd : Bool) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
     (v : Binary64) (ax ux : BitVec 32) (x : Binary32) :
     (absExIR odd ex H).evalP (fun w => ExecFloat.Binary.ofNatBits w)
       (.cons v (.cons ax (.cons ux (.cons x .nil)))) = absExF odd ex ux ax (F32.tailF v) := by

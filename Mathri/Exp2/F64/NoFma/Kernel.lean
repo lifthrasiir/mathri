@@ -44,7 +44,7 @@ def e64nKer (W : E64Words) (x : Binary64) : Binary64 × Binary64 × BitVec 64 :=
 /-! ## The table product -/
 
 /-- `p + u` against the product of the double-doubles, on real numbers. -/
-theorem e64nTT_real {a al b bl p pe m1 m2 m u : ℝ}
+private theorem e64nTT_real {a al b bl p pe m1 m2 m u : ℝ}
     (ha1 : 1 ≤ a) (ha2 : a ≤ 19785 / 10000) (hb1 : 1 ≤ b) (hb2 : b ≤ 101072 / 100000)
     (hal : |al| ≤ a / 2 ^ 53) (hbl : |bl| ≤ b / 2 ^ 53)
     (ep : |a * b - p| ≤ 1 / 2 ^ 23 * (|a| * |b|))
@@ -97,7 +97,7 @@ theorem e64nTT_real {a al b bl p pe m1 m2 m u : ℝ}
   linarith only [s1, s2, s3, eu, epe, em, em1, em2, hpm, hm12, habl, halb, halbl, hab4, hab]
 
 /-- `p + u` rounds to at least `1` and at most `2`. -/
-theorem e64n_th_range {v : ℝ} (h1 : 1 - 1 / 2 ^ 60 ≤ v) (h2 : v ≤ 2) :
+private theorem e64n_th_range {v : ℝ} (h1 : 1 - 1 / 2 ^ 60 ≤ v) (h2 : v ≤ 2) :
     1 ≤ Model.roundAt fmt v ∧ Model.roundAt fmt v ≤ 2 := by
   have r1 := round_nearest (onGrid_int 1 (by norm_num)) v
   have r2 := round_nearest (onGrid_int 2 (by norm_num)) v
@@ -126,7 +126,7 @@ set_option maxRecDepth 8000 in
 set_option maxHeartbeats 1000000 in
 /-- **The table product without FMA**: `th + tl` within `2^-71` of `(a + al)·(b + bl)`, with
 `th` in `[1, 2]` and `tl` at most half an ulp of it. -/
-theorem e64nTT_spec {a al b bl : Binary64} (fa : Fin64 a) (fal : Fin64 al) (fb : Fin64 b)
+private theorem e64nTT_spec {a al b bl : Binary64} (fa : Fin64 a) (fal : Fin64 al) (fb : Fin64 b)
     (fbl : Fin64 bl) (ha1 : 1 ≤ val a) (ha2 : val a ≤ 19785 / 10000) (hb1 : 1 ≤ val b)
     (hb2 : val b ≤ 101072 / 100000) (hal : |val al| ≤ val a / 2 ^ 53)
     (hbl : |val bl| ≤ val b / 2 ^ 53)
@@ -221,7 +221,7 @@ theorem e64nTT_spec {a al b bl : Binary64} (fa : Fin64 a) (fal : Fin64 al) (fb :
     exact hR
 
 /-- `1 - 2^-100 ≤ A` when `A` is within `A/2^100` of a value at least `1`. -/
-theorem e64n_dd_ge {A T : ℝ} (hT : 1 ≤ T) (h : |A - T| ≤ A / 2 ^ 100) :
+private theorem e64n_dd_ge {A T : ℝ} (hT : 1 ≤ T) (h : |A - T| ≤ A / 2 ^ 100) :
     1 - 1 / 2 ^ 100 ≤ A := by
   have := (abs_le.1 h).1; linarith only [this, hT]
 

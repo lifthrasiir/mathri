@@ -51,7 +51,7 @@ theorem sqrt_close {S r s h : ℝ} (hh : 0 < h) (hS : h ^ 2 = S) (hs : 0 ≤ s) 
   exact k2 (mul_le_mul_of_nonneg_right hlt.le (by nlinarith only [hh]))
 
 /-- Newton's step: `h - a - (S - a²)/2a = -(h - a)²/2a`, small. -/
-theorem newton {S h a : ℝ} (hh : 0 < h) (hS : h ^ 2 = S)
+private theorem newton {S h a : ℝ} (hh : 0 < h) (hS : h ^ 2 = S)
     (ha : |a - h| ≤ 207 / 100 / 2 ^ 53 * h) :
     |h - a - (S - a ^ 2) / (2 * a)| ≤ 22 / 10 / 2 ^ 106 * h := by
   have ha' := abs_le.1 ha

@@ -20,7 +20,7 @@ open Mathri.IR Mathri.IR.Lin Mathri.Exp2
 variable {Γ₀ : List Ty}
 
 /-- `P < 3·2^137` when `I < 3·2^147`: then `2^139 - 2 - P` is no truncated subtraction. -/
-theorem redE_P_lt {w I : ℕ} (hE' : w / 2 ^ 52 % 2048 ≤ 1032) (hI : I < 3 * 2 ^ 147) :
+private theorem redE_P_lt {w I : ℕ} (hE' : w / 2 ^ 52 % 2048 ≤ 1032) (hI : I < 3 * 2 ^ 147) :
     (2 ^ 52 + w % 2 ^ 52) * 2 ^ (w / 2 ^ 52 % 2048 - 967) * I / 2 ^ 128 < 3 * 2 ^ 137 := by
   have h1 : 2 ^ 52 + w % 2 ^ 52 < 2 ^ 53 := by
     have := Nat.mod_lt w (show 0 < 2 ^ 52 by positivity); omega

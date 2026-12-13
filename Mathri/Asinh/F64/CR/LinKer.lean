@@ -34,7 +34,7 @@ def asS (D : L64AccData) (K Q J P : ℕ) : ℕ × ℕ :=
 theorem asLogV_eq (D : L64AccData) (K V : ℕ) : asLogV D K V = asS D K (asQ V) (asJ V) (asP D V) := rfl
 
 /-- The sign and the magnitude of `S1 - S2` in `n` limbs. -/
-theorem fin_Tn {N S1 S2 a b : ℕ} (h1 : S1 < N) (h2 : S2 < N)
+private theorem fin_Tn {N S1 S2 a b : ℕ} (h1 : S1 < N) (h2 : S2 < N)
     (ha : a + S2 = S1 + N) (hb : b + S1 = S2 + N) :
     (a / N % 2 ^ 32 < 1 ↔ S1 < S2) ∧
       (if S1 < S2 then b % N else a % N) = if S1 < S2 then S2 - S1 else S1 - S2 := by
@@ -60,7 +60,7 @@ def gAsWf (c : ℕ × ℕ × ℕ) (P : List ℕ) : Gen (ℕ × List ℕ) := do
   let wf ← gShr c Dabs 7 8 6
   return (s, wf)
 
-theorem gAsWf_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {P : List ℕ} {Pv : ℕ} (hwf : asWf Pv ≤ 2 ^ 184) :
+private theorem gAsWf_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {P : List ℕ} {Pv : ℕ} (hwf : asWf Pv ≤ 2 ^ 184) :
     Spec ρ₀ (gAsWf c P) (fun vs => Cst vs c ∧ LV vs P 15 Pv)
       (fun o vs => Has vs o.1 (ow (if decide (Pv < 2 ^ 424) then 1 else 0)) ∧ LV vs o.2 6 (asWf Pv)) := by
   unfold gAsWf
@@ -132,7 +132,7 @@ def gAsKer (D : L64AccData) (c : ℕ × ℕ × ℕ) (K q j : ℕ) (P : List ℕ)
   let S2 ← addRow c.1 none C Mn
   return (S1.take 9, S2.take 9)
 
-theorem asM_lt {wf H : ℕ} (hwf : wf ≤ 2 ^ 184) (hH : H < 2 ^ 128) :
+private theorem asM_lt {wf H : ℕ} (hwf : wf ≤ 2 ^ 184) (hH : H < 2 ^ 128) :
     2 * (wf * H / 2 ^ 64) < 2 ^ 249 := by
   have h1 : wf * H < 2 ^ 184 * 2 ^ 128 := lt_of_le_of_lt (Nat.mul_le_mul_right _ hwf)
     (Nat.mul_lt_mul_of_pos_left hH (by positivity))

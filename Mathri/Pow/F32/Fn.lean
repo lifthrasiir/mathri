@@ -367,23 +367,23 @@ theorem pwTailP0_ok : PwTailOK pool pwTailP0IR pwTailP0 := by
   intro Γ' e yd ax ρ
   rfl
 
-theorem yIntIR_eval {Γ : List Ty} (ay : Exp Γ .u32) (ρ : Env Γ) :
+private theorem yIntIR_eval {Γ : List Ty} (ay : Exp Γ .u32) (ρ : Env Γ) :
     (yIntIR ay).evalP pool ρ = yIntW (ay.evalP pool ρ) := by
   simp only [yIntIR, yIntW, yFracZeroIR, yFracZero, yShift, Exp.evalP, Env.get]
   rfl
 
-theorem yNotIntIR_eval {Γ : List Ty} (ay : Exp Γ .u32) (ρ : Env Γ) :
+private theorem yNotIntIR_eval {Γ : List Ty} (ay : Exp Γ .u32) (ρ : Env Γ) :
     (yNotIntIR ay).evalP pool ρ = yNotIntW (ay.evalP pool ρ) := by
   simp only [yNotIntIR, yNotIntW, yShift, Exp.evalP, Env.get]
   rfl
 
-theorem yOddIR_eval {Γ : List Ty} (ay : Exp Γ .u32) (ρ : Env Γ) :
+private theorem yOddIR_eval {Γ : List Ty} (ay : Exp Γ .u32) (ρ : Env Γ) :
     (yOddIR ay).evalP pool ρ = yOddW (ay.evalP pool ρ) := by
   simp only [yOddIR, yOddW, yFracZeroIR, yFracZero, yShift, Exp.evalP, Env.get]
   rfl
 
 /-- The core's call, for any body (the kernel then never unfolds it). -/
-theorem pwCall_eval (name : String) (B : Exp [.f64, .u32] .u32) {Γ : List Ty}
+private theorem pwCall_eval (name : String) (B : Exp [.f64, .u32] .u32) {Γ : List Ty}
     (ax : Exp Γ .u32) (yd : Exp Γ .f64) (ρ : Env Γ) :
     (Exp.call (ps := [.u32, .f64]) name .hot B (.tcons ax (.tcons yd .tnil))).evalP pool ρ =
       B.evalP pool (.cons (yd.evalP pool ρ) (.cons (ax.evalP pool ρ) .nil)) := rfl
@@ -395,7 +395,7 @@ def PwLogOK (lg : Exp [.u32, .f32] .f64) (lgF : Binary32 → Binary64) : Prop :=
   ∀ (ux : BitVec 32) (x : Binary32),
     lg.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) = lgF x
 
-theorem pwMagIR_eval {lg : Exp [.u32, .f32] .f64} {lgF : Binary32 → Binary64}
+private theorem pwMagIR_eval {lg : Exp [.u32, .f32] .f64} {lgF : Binary32 → Binary64}
     (hlg : PwLogOK lg lgF) (E : E2Words) {tl : ∀ {Γ' : List Ty}, Exp (PwTailCtx Γ') .u32}
     {tF : Binary64 → Binary64 → BitVec 32 → BitVec 32}
     (htl : PwTailOK (fun w => ExecFloat.Binary.ofNatBits w) tl tF) (yd : Binary64) (ax : BitVec 32) :

@@ -175,7 +175,7 @@ variable {W : Nat}
 theorem chainR_succ (P : Nat) (c : RQ) (b : Nat) (st : HSt) :
     chainR P c (b + 1) st = chainR P c b (stepR P c st) := rfl
 
-theorem chainR_add (P : Nat) (c : RQ) :
+private theorem chainR_add (P : Nat) (c : RQ) :
     ∀ b i st, chainR P c i (chainR P c b st) = chainR P c (b + i) st
   | 0, i, st => by simp [chainR]
   | b + 1, i, st => by
@@ -186,7 +186,7 @@ def GQ (P : Nat) : List RQ → (Nat → RQ) → Nat → Nat → RQ
   | [], f, _, j => f j
   | c :: cs, f, n, j => GQ P cs (fun j => if j < n then f j else rotQ P (f (j - n)) c) (2 * n) j
 
-theorem GQ_eq (P : Nat) : ∀ (cs : List RQ) (f : Nat → RQ) (n j : Nat), 0 < n →
+private theorem GQ_eq (P : Nat) : ∀ (cs : List RQ) (f : Nat → RQ) (n j : Nat), 0 < n →
     j < n * 2 ^ cs.length → GQ P cs f n j = rgeo P (f (j % n)) cs (j / n)
   | [], f, n, j, _, hj => by
     simp only [List.length_nil, pow_zero, Nat.mul_one] at hj
@@ -219,12 +219,12 @@ structure BndQ (B : Nat) (q : RQ) : Prop where
   sLo : q.sLo < 2 ^ B
   sHi : q.sHi < 2 ^ B
 
-theorem rotRows_false (P B : Nat) : ∀ (cs : List RQ) (n : Nat) (r : RQ),
+private theorem rotRows_false (P B : Nat) : ∀ (cs : List RQ) (n : Nat) (r : RQ),
     (rotRows W P B cs n r false).2 = false
   | c :: cs, n, r => by simp [rotRows, rotRows_false P B cs]
   | [], _, _ => by simp [rotRows]
 
-theorem rotRows_ok {P B : Nat} {cs : List RQ} {n : Nat} {r : RQ} {ok : Bool}
+private theorem rotRows_ok {P B : Nat} {cs : List RQ} {n : Nat} {r : RQ} {ok : Bool}
     (h : (rotRows W P B cs n r ok).2 = true) : ok = true := by
   cases ok
   · rw [rotRows_false] at h; exact h
@@ -299,7 +299,7 @@ theorem rowQ_append {n : Nat} {f g : Nat → RQ} {r s : RQ} (hr : RowQ W n f r) 
   exact ⟨by rw [e RQ.cLo]; exact row_append hr.cLo hs.cLo, by rw [e RQ.cHi]; exact row_append hr.cHi hs.cHi,
     by rw [e RQ.sLo]; exact row_append hr.sLo hs.sLo, by rw [e RQ.sHi]; exact row_append hr.sHi hs.sHi⟩
 
-theorem rotRows_spec (hW : 1 ≤ W) {P B : Nat} (hPB : P + 1 ≤ B) (hBP : B ≤ P + 2)
+private theorem rotRows_spec (hW : 1 ≤ W) {P B : Nat} (hPB : P + 1 ≤ B) (hBP : B ≤ P + 2)
     (hBW : 2 * B + 7 ≤ W) :
     ∀ (cs : List RQ) (n : Nat) (r : RQ) (ok : Bool) (f : Nat → RQ), 0 < n → RowQ W n f r →
       (rotRows W P B cs n r ok).2 = true →
@@ -360,7 +360,7 @@ theorem rotRows_spec (hW : 1 ≤ W) {P B : Nat} (hPB : P + 1 ≤ B) (hBP : B ≤
     rw [show n * (2 ^ cs.length * 2) = 2 * n * 2 ^ cs.length by ring]
     exact IH
 
-theorem blocksR_spec {C : HCfg} (hsg : C.sg = true) (hW1 : 2 * (C.P + 2) + 1 ≤ C.W)
+private theorem blocksR_spec {C : HCfg} (hsg : C.sg = true) (hW1 : 2 * (C.P + 2) + 1 ≤ C.W)
     (hWQ : C.P + C.Q + 4 ≤ C.W) (hP : 26 ≤ C.P) (hMB : C.M ≤ C.P + 2) (hK : C.K < 2 ^ (C.P + 2))
     {n : Nat} {r c : RQ} {exc : List (Nat × Nat)} {f₁ g₁ f₂ g₂ : Nat → Nat}
     (hr : BaseRows C.W C.P n r.cLo r.cHi r.sLo r.sHi C.sg f₁ g₁ f₂ g₂) :

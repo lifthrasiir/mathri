@@ -24,7 +24,7 @@ set_option exponentiation.threshold 2000
 /-! ## NaNs, infinities and zeros -/
 
 /-- Above the word of `∞` (without the sign bit), a NaN. -/
-theorem w64_nan_of_word {x : Binary64} (h : 0x7ff0000000000000 < ExecFloat.Binary.toNatBits x % 2 ^ 63) :
+private theorem w64_nan_of_word {x : Binary64} (h : 0x7ff0000000000000 < ExecFloat.Binary.toNatBits x % 2 ^ 63) :
     ExecFloat.Binary.isNaN x = true := by
   obtain ⟨m, hm⟩ : ∃ m : Model F64.fmt, ExecFloat.Binary.toModel x = m := ⟨_, rfl⟩
   have hb : ExecFloat.Binary.toNatBits x = m.bits.toNat := by rw [← hm]; rfl
@@ -74,13 +74,13 @@ theorem getElem_sign64 (i : Nat) (hi : i < 64) :
   rw [BitVec.getElem_eq_testBit_toNat]; show Nat.testBit (2 ^ 63) i = _
   rw [Nat.testBit_two_pow]; exact decide_eq_decide.mpr eq_comm
 
-theorem getElem_mag64 (i : Nat) (hi : i < 64) :
+private theorem getElem_mag64 (i : Nat) (hi : i < 64) :
     (0x7fffffffffffffff#64)[i] = decide (i < 63) := by
   rw [BitVec.getElem_eq_testBit_toNat]; show Nat.testBit (2 ^ 63 - 1) i = _
   rw [Nat.testBit_two_pow_sub_one]
 
 /-- Setting the sign bit of a magnitude flips it. -/
-theorem magAnd_or_sign64 (w : BitVec 64) : (w &&& 0x7fffffffffffffff#64) ||| 0x8000000000000000#64 =
+private theorem magAnd_or_sign64 (w : BitVec 64) : (w &&& 0x7fffffffffffffff#64) ||| 0x8000000000000000#64 =
     (w &&& 0x7fffffffffffffff#64) ^^^ 0x8000000000000000#64 := by
   ext i hi
   rw [BitVec.getElem_or, BitVec.getElem_xor, BitVec.getElem_and, getElem_sign64 i hi,
@@ -90,7 +90,7 @@ theorem magAnd_or_sign64 (w : BitVec 64) : (w &&& 0x7fffffffffffffff#64) ||| 0x8
   · simp [h]
 
 /-- Clearing the sign bit of a word with the sign bit set flips it. -/
-theorem magAnd_of_neg (w : BitVec 64) (h : 2 ^ 63 ≤ w.toNat) :
+private theorem magAnd_of_neg (w : BitVec 64) (h : 2 ^ 63 ≤ w.toNat) :
     w &&& 0x7fffffffffffffff#64 = w ^^^ 0x8000000000000000#64 := by
   have m63 : w[63] = true := by
     rw [BitVec.getElem_eq_testBit_toNat, Nat.testBit_eq_decide_div_mod_eq]
@@ -153,7 +153,7 @@ theorem w64_cs (r y : Binary64) :
 
 set_option maxRecDepth 8000 in
 /-- A nonnegative finite word: finite. -/
-theorem w64_fin_of {w : ℕ} (h : w < 0x7ff0000000000000) : Fin64 (d64 w) := by
+private theorem w64_fin_of {w : ℕ} (h : w < 0x7ff0000000000000) : Fin64 (d64 w) := by
   show ExecFloat.Binary.isFinite _ = true
   rw [fin_iff_word64, toNatBits_ofNatBits_lt _ (by omega)]; omega
 
@@ -166,7 +166,7 @@ theorem w64_val_normal {w : ℕ} (h1 : 2 ^ 52 ≤ w) (h2 : w < 0x7ff000000000000
   simp only [show w < 2 ^ 63 by omega, ite_true, one_mul, Nat.mod_eq_of_lt (show w < 2 ^ 63 by omega)]
 
 set_option maxRecDepth 8000 in
-theorem w64_nonneg {w : ℕ} (h : w < 0x7ff0000000000000) : 0 ≤ val (d64 w) := by
+private theorem w64_nonneg {w : ℕ} (h : w < 0x7ff0000000000000) : 0 ≤ val (d64 w) := by
   have ht := toNatBits_ofNatBits_lt (w := w) (by omega)
   exact (val_word_sign _ (w64_fin_of h)).1 (by rw [ht]; omega)
 
@@ -212,7 +212,7 @@ theorem w64_le_of_val {a b : Binary64} (fa : Fin64 a) (ha : 0 < val a)
 
 set_option maxRecDepth 8000 in
 /-- `w - ((bw >>> 52) <<< 52) + (1022·2^52)` adds `(1022 - E)·2^52` to `w`, `E = bw / 2^52`. -/
-theorem w64_norm_eq (w bw : ℕ) (hbw : bw < 2 ^ 63) :
+private theorem w64_norm_eq (w bw : ℕ) (hbw : bw < 2 ^ 63) :
     BitVec.ofNat 64 w - ((BitVec.ofNat 64 bw >>> 52) <<< 52) + BitVec.ofNat 64 wHalfE =
       BitVec.ofNat 64 w + BitVec.ofInt 64 ((1022 - ((bw / 2 ^ 52 : ℕ) : ℤ)) * 2 ^ 52) := by
   apply BitVec.eq_of_toNat_eq

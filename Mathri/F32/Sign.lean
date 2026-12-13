@@ -15,7 +15,7 @@ open FloatLib.Numerics
 
 set_option maxRecDepth 4000 in
 /-- A finite value is its sign times a magnitude, positive unless both fields are zero. -/
-theorem model_toReal_sign (x : Model fmt) (hfin : x.isFinite = true) :
+private theorem model_toReal_sign (x : Model fmt) (hfin : x.isFinite = true) :
     ∃ M : ℝ, x.toReal = (if x.signBit then -1 else 1) * M ∧ 0 ≤ M ∧
       (x.expField ≠ 0 ∨ x.fracField ≠ 0 → 0 < M) ∧ (x.expField = 0 → x.fracField = 0 → M = 0) := by
   by_cases he : x.expField = 0

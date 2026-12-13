@@ -10,15 +10,15 @@ public import Mathri.Atan.F64.CR.Acc
 
 namespace Mathri.Atan
 
-theorem natDiv_mul_le (a b : ℕ) : ((a / b : ℕ) : ℝ) * b ≤ a := by
+private theorem natDiv_mul_le (a b : ℕ) : ((a / b : ℕ) : ℝ) * b ≤ a := by
   exact_mod_cast Nat.div_mul_le_self a b
 
-theorem lt_natDiv_mul (a : ℕ) {b : ℕ} (hb : 0 < b) : (a : ℝ) < ((a / b : ℕ) + 1) * b := by
+private theorem lt_natDiv_mul (a : ℕ) {b : ℕ} (hb : 0 < b) : (a : ℝ) < ((a / b : ℕ) + 1) * b := by
   have h : a < (a / b + 1) * b := by rw [Nat.add_mul, Nat.one_mul]; exact Nat.lt_div_mul_add hb
   exact_mod_cast h
 
 /-- The exact step `u ↦ u·(3 - u²)/2` squares the error: `1 - u' = (3/2)ε² - ε³/2`. -/
-theorem rsq_exact {u b : ℝ} (hb : b ≤ 1 / 5) (hu : |u - 1| ≤ b) :
+private theorem rsq_exact {u b : ℝ} (hb : b ≤ 1 / 5) (hu : |u - 1| ≤ b) :
     |u * (3 - u ^ 2) / 2 - 1| ≤ 8 / 5 * b ^ 2 := by
   obtain ⟨h1, h2⟩ := abs_le.mp hu
   have hid : u * (3 - u ^ 2) / 2 - 1 = -((u - 1) ^ 2 * (3 + (u - 1)) / 2) := by ring
@@ -32,7 +32,7 @@ theorem rsq_exact {u b : ℝ} (hb : b ≤ 1 / 5) (hu : |u - 1| ≤ b) :
   linarith only [hm]
 
 /-- The real core of `rsq_inner`. -/
-theorem rsq_inner_real {F r y p q : ℝ} (hF0 : 0 < F) (hr0 : 0 ≤ r) (hr1 : r ≤ 1)
+private theorem rsq_inner_real {F r y p q : ℝ} (hF0 : 0 < F) (hr0 : 0 ≤ r) (hr1 : r ≤ 1)
     (hp1 : p * F ≤ y * y) (hp2 : y * y < (p + 1) * F)
     (hq1 : q * F ≤ r ^ 2 * F * p) (hq2 : r ^ 2 * F * p < (q + 1) * F) :
     q ≤ (y * r / F) ^ 2 * F ∧ (y * r / F) ^ 2 * F < q + 2 := by
@@ -56,7 +56,7 @@ theorem rsq_inner_real {F r y p q : ℝ} (hF0 : 0 < F) (hr0 : 0 ≤ r) (hr1 : r 
 -- Unifying the powers `2 ^ 190 : ℝ` of different elaborations exceeds the default depth.
 set_option maxRecDepth 4000 in
 /-- The bounds of the inner product `q = wt·⌊y²/F⌋/F` of a step: `u²F - 2 < q ≤ u²F`. -/
-theorem rsq_inner {wt y : ℕ} {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r ≤ 1) (hr : r ^ 2 * 2 ^ 190 = wt) :
+private theorem rsq_inner {wt y : ℕ} {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r ≤ 1) (hr : r ^ 2 * 2 ^ 190 = wt) :
     ((wt * (y * y / aF) / aF : ℕ) : ℝ) ≤ ((y : ℝ) * r / 2 ^ 190) ^ 2 * 2 ^ 190 ∧
     ((y : ℝ) * r / 2 ^ 190) ^ 2 * 2 ^ 190 < ((wt * (y * y / aF) / aF : ℕ) : ℝ) + 2 := by
   have hp1 : ((y * y / aF : ℕ) : ℝ) * 2 ^ 190 ≤ (y : ℝ) * y := by
@@ -79,7 +79,7 @@ theorem rsq_inner {wt y : ℕ} {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r ≤ 1) (hr : r
   · linarith only [hq2]
 
 /-- The real core of a step: `y' = ⌊y·(3F - q)/(2F)⌋` with `q` from `rsq_inner_real`. -/
-theorem rsq_step_real {F r y q y' b : ℝ} (hF0 : 0 < F) (hr0 : 0 ≤ r) (hr1 : r ≤ 1)
+private theorem rsq_step_real {F r y q y' b : ℝ} (hF0 : 0 < F) (hr0 : 0 ≤ r) (hr1 : r ≤ 1)
     (hb : b ≤ 1 / 5) (hy : |y * r / F - 1| ≤ b)
     (hq1 : q ≤ (y * r / F) ^ 2 * F) (hq2 : (y * r / F) ^ 2 * F < q + 2)
     (h1 : y' * (2 * F) ≤ y * (3 * F - q)) (h2 : y * (3 * F - q) < (y' + 1) * (2 * F)) :
@@ -126,7 +126,7 @@ theorem rsq_step_real {F r y q y' b : ℝ} (hF0 : 0 < F) (hr0 : 0 ≤ r) (hr1 : 
 set_option maxRecDepth 4000 in
 /-- **A Newton step** of `1/√z` (`z = wt/F = r²`): `|y·r/F - 1| ≤ b ≤ 1/5` gives
 `|y'·r/F - 1| ≤ (8/5)·b² + 2/F`. -/
-theorem arcRsqStep_err {wt y : ℕ} {r b : ℝ} (hr0 : 0 ≤ r) (hr1 : r ≤ 1)
+private theorem arcRsqStep_err {wt y : ℕ} {r b : ℝ} (hr0 : 0 ≤ r) (hr1 : r ≤ 1)
     (hr : r ^ 2 * 2 ^ 190 = wt) (hb : b ≤ 1 / 5) (hy : |(y : ℝ) * r / 2 ^ 190 - 1| ≤ b) :
     |(arcRsqStep wt y : ℝ) * r / 2 ^ 190 - 1| ≤ 8 / 5 * b ^ 2 + 2 / 2 ^ 190 := by
   obtain ⟨hq1, hq2⟩ := rsq_inner (y := y) hr0 hr1 hr

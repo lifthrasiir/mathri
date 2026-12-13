@@ -36,7 +36,7 @@ def sgnIR : Exp [.f64, .f64, .f64] .u64 :=
       (.imul (.imul (.word 4#64) (sigIR (v# 2))) (sigIR (v# 2)))))))
 
 set_option maxRecDepth 8000 in
-theorem sgnIR_eval (X Y c : Binary64) :
+private theorem sgnIR_eval (X Y c : Binary64) :
     sgnIR.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons c (.cons Y (.cons X .nil))) =
       hardDk 0#64 (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits X))
         (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits Y)) (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits c)) := by
@@ -68,7 +68,7 @@ def hkSCall (nf : Bool) {Γ : List Ty} (X Y : Exp Γ .f64) : Exp Γ (.tup [.f64,
   .unpack (ts := [.f64, .f64]) (.tcons X (.tcons Y .tnil)) (hkSIR nf)
 
 set_option maxRecDepth 8000 in
-theorem hkSIR_eval (nf : Bool) {Γ : List Ty} (X Y : Binary64) (ρ : Env Γ) :
+private theorem hkSIR_eval (nf : Bool) {Γ : List Ty} (X Y : Binary64) (ρ : Env Γ) :
     (hkSIR nf).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons Y (.cons X ρ)) =
       (hkF nf X Y, hkSgn nf X Y (hkF nf X Y), ()) := by
   rw [hkSIR, hkPre_eval]
@@ -87,7 +87,7 @@ theorem hkSIR_eval (nf : Bool) {Γ : List Ty} (X Y : Binary64) (ρ : Env Γ) :
   · next h1 h2 => exact absurd h2 h1
   · exact congrArg (fun e => (hkF nf X Y, e, ())) (sgnIR_eval _ _ _)
 
-theorem hkSCall_eval (nf : Bool) {Γ : List Ty} (X Y : Exp Γ .f64) (ρ : Env Γ) :
+private theorem hkSCall_eval (nf : Bool) {Γ : List Ty} (X Y : Exp Γ .f64) (ρ : Env Γ) :
     (hkSCall nf X Y).evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ =
       (hkF nf (X.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ) (Y.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ),
         hkSgn nf (X.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ) (Y.evalP (fun w => ExecFloat.Binary.ofNatBits w) ρ)
@@ -114,20 +114,20 @@ def endsIR {Γ : List Ty} : Exp (.u64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
           (.tcons (.ofBits64 (.iadd (v# 2) (.isub (v# 1) (v# 0)))) .tnil))))
       (.tcons (.ofBits64 (.isub (v# 0) (.word 1#64))) (.tcons (v# 2) .tnil)))
 
-theorem endsIR_eval {Γ : List Ty} (c : Binary64) (e : BitVec 64) (ρ : Env Γ) :
+private theorem endsIR_eval {Γ : List Ty} (c : Binary64) (e : BitVec 64) (ρ : Env Γ) :
     endsIR.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons e (.cons c ρ)) =
       ((endsF c e).1, (endsF c e).2, ()) := by
   simp only [endsIR, endsF, Exp.evalP, Env.get, decide_eq_true_eq]
   split <;> rfl
 
 /-- The ends of an evaluated pair `(c, e)`. -/
-theorem endsIR_push {Γ : List Ty} (q : Binary64 × BitVec 64 × Unit) (ρ : Env Γ) :
+private theorem endsIR_push {Γ : List Ty} (q : Binary64 × BitVec 64 × Unit) (ρ : Env Γ) :
     endsIR.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons q.2.1 (.cons q.1 ρ)) =
       ((endsF q.1 q.2.1).1, (endsF q.1 q.2.1).2, ()) :=
   endsIR_eval q.1 q.2.1 ρ
 
 /-- The cases as a triple. -/
-theorem inCore_triple (nf : Bool) (wM wm : BitVec 64) :
+private theorem inCore_triple (nf : Bool) (wM wm : BitVec 64) :
     ((inCore nf wM wm).1, (inCore nf wM wm).2, ()) =
       if wm.toNat < (1#64).toNat then (ExecFloat.Binary.ofNatBits wM.toNat, 0#64, ())
       else if wM.toNat < (0x10000000000000#64).toNat then (denK wM wm, denE wM wm (denK wM wm), ())
@@ -184,7 +184,7 @@ def pathsIR (nf : Bool) {Γ : List Ty} :
         (pairIR (v# 2) (.word 1#64))))
 
 set_option maxRecDepth 8000 in
-theorem pathsIR_eval (nf : Bool) {Γ : List Ty} (wM wm : BitVec 64) (ρ : Env Γ) :
+private theorem pathsIR_eval (nf : Bool) {Γ : List Ty} (wM wm : BitVec 64) (ρ : Env Γ) :
     (pathsIR nf).evalP (fun w => ExecFloat.Binary.ofNatBits w)
       (.cons (wM >>> 52) (.cons (ExecFloat.Binary.ofNatBits wm.toNat) (.cons (ExecFloat.Binary.ofNatBits wM.toNat)
         (.cons wm (.cons wM ρ))))) = ((inCore nf wM wm).1, (inCore nf wM wm).2, ()) := by
@@ -216,7 +216,7 @@ def inKerIR (nf : Bool) : Exp KCtx (.tup [.f64, .f64]) :=
   -- (c, e): [e, c, fx, Y, X, wm, wM, …]
   (.unpack (pathsIR nf) endsIR))))))
 
-theorem inKerIR_eval (nf : Bool) (x y : Binary64) :
+private theorem inKerIR_eval (nf : Bool) (x y : Binary64) :
     (inKerIR nf).evalP (fun w => ExecFloat.Binary.ofNatBits w)
       (.cons (wAbs y) (.cons (wAbs x) (.cons y (.cons x .nil)))) = inKer nf x y := by
   simp only [inKerIR, inKer, inK, Exp.evalP, Env.get, decide_eq_true_eq]
@@ -229,7 +229,7 @@ theorem inKerIR_eval (nf : Bool) (x y : Binary64) :
 /-- The program, under the name `name`. -/
 def inFn (nf : Bool) (name : String) : Fn2DI := ⟨name, hShellIRI (inKerIR nf)⟩
 
-theorem inFn_run (nf : Bool) (name : String) :
+private theorem inFn_run (nf : Bool) (name : String) :
     (inFn nf name).run = fun x y => ((hypotIn nf x y).1, (hypotIn nf x y).2.1) := by
   funext x y
   rw [Fn2DI.run, show (inFn nf name).body = hShellIRI (inKerIR nf) from rfl,

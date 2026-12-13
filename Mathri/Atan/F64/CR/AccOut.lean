@@ -19,7 +19,7 @@ set_option exponentiation.threshold 2000
 set_option maxRecDepth 20000
 
 /-- `c64Bits` with the exponent raised by `1`: the word of `±RN(N/2^223)`. -/
-theorem c64Bits1_spec {N : ℕ} (hlo : 2 ^ 162 ≤ N) (hhi : N < 2 ^ 225) (s : Bool) :
+private theorem c64Bits1_spec {N : ℕ} (hlo : 2 ^ 162 ≤ N) (hhi : N < 2 ^ 225) (s : Bool) :
     Fin64 (ExecFloat.Binary.ofNatBits (c64Bits N s + 2 ^ 52) : Binary64) ∧
       val (ExecFloat.Binary.ofNatBits (c64Bits N s + 2 ^ 52) : Binary64) =
         (if s then -1 else 1) * Model.roundAt fmt ((N : ℝ) / 2 ^ 223) := by
@@ -94,7 +94,7 @@ theorem arcOut_spec {V : ℕ} (hlo : 2 ^ 134 ≤ V) (hhi : V < 2 ^ 192) (s : Boo
       (lt_of_lt_of_le (Nat.mul_lt_mul_of_pos_right h1 (by norm_num)) (by norm_num)) s
 
 /-- `±RN(u)` with the sign as a factor. -/
-theorem arc_roundAt_sgn (s : Bool) (u : ℝ) :
+private theorem arc_roundAt_sgn (s : Bool) (u : ℝ) :
     (if s then -1 else 1) * Model.roundAt fmt u = Model.roundAt fmt ((if s then -1 else 1) * u) := by
   cases s
   · simp

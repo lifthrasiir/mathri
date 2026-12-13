@@ -35,7 +35,7 @@ def arcOutZ (V : ℕ) (s : Bool) : ℕ :=
 
 /-- **The output encloses `g`**: if `V` is within `2^-n·f·F` of `f·F` (`n ≥ 10`),
 `2^-50 ≤ f ≤ 3.9`, `g = ±f`, and no binary64 lies within `2^-k·|g|` of `g` for some `k ≤ n`. -/
-theorem arcOutZ_encl {V : ℕ} {f g : ℝ} {s : Bool} {n k : ℕ} (hkn : k ≤ n) (hn : 10 ≤ n)
+private theorem arcOutZ_encl {V : ℕ} {f g : ℝ} {s : Bool} {n k : ℕ} (hkn : k ≤ n) (hn : 10 ≤ n)
     (hf0 : 1 / 2 ^ 50 ≤ f) (hf1 : f ≤ 39 / 10)
     (hV : |(V : ℝ) - f * 2 ^ 190| ≤ f * 2 ^ 190 / 2 ^ n)
     (hg : g = (if s then -1 else 1) * f)
@@ -79,14 +79,14 @@ theorem arcOutZ_encl {V : ℕ} {f g : ℝ} {s : Bool} {n k : ℕ} (hkn : k ≤ n
 /-! ## The three shapes of the result (`Mathri.Atan.arc_out_id` …, truncating) -/
 
 /-- `V = θ`, `f = φ ≥ 2^-28`: within `2^-133`. -/
-theorem arc_comb_id133 {θ φ : ℝ} (hφ : 1 / 2 ^ 28 ≤ φ)
+private theorem arc_comb_id133 {θ φ : ℝ} (hφ : 1 / 2 ^ 28 ≤ φ)
     (hθ : |θ - φ * 2 ^ 190| ≤ φ * 2 ^ 190 / 2 ^ 139 + 8) :
     |θ - φ * 2 ^ 190| ≤ φ * 2 ^ 190 / 2 ^ 133 := by
   rw [abs_le] at *
   constructor <;> linarith only [hθ.1, hθ.2, hφ]
 
 /-- `V = P - θ`, `f = c - φ`, `c ≥ π/2`, `φ ≤ π/4`: `θ ≤ P` and within `2^-133`. -/
-theorem arc_comb_sub133 {θ φ P c : ℝ} (hφ1 : φ ≤ π / 4) (hc0 : π / 2 ≤ c)
+private theorem arc_comb_sub133 {θ φ P c : ℝ} (hφ1 : φ ≤ π / 4) (hc0 : π / 2 ≤ c)
     (hθ : |θ - φ * 2 ^ 190| ≤ φ * 2 ^ 190 / 2 ^ 139 + 8) (hP : |P - c * 2 ^ 190| ≤ 2) :
     θ ≤ P ∧ |(P - θ) - (c - φ) * 2 ^ 190| ≤ (c - φ) * 2 ^ 190 / 2 ^ 133 := by
   have hpi := pi_gt_three
@@ -96,7 +96,7 @@ theorem arc_comb_sub133 {θ φ P c : ℝ} (hφ1 : φ ≤ π / 4) (hc0 : π / 2 �
   constructor <;> linarith only [hθ.1, hθ.2, hP.1, hP.2, hφ1, hc0, hpi]
 
 /-- `V = P + θ`, `f = c + φ`, `c ≥ π/2`, `0 ≤ φ`: within `2^-133`. -/
-theorem arc_comb_add133 {θ φ P c : ℝ} (hφ0 : 0 ≤ φ) (hc0 : π / 2 ≤ c)
+private theorem arc_comb_add133 {θ φ P c : ℝ} (hφ0 : 0 ≤ φ) (hc0 : π / 2 ≤ c)
     (hθ : |θ - φ * 2 ^ 190| ≤ φ * 2 ^ 190 / 2 ^ 139 + 8) (hP : |P - c * 2 ^ 190| ≤ 2) :
     |(P + θ) - (c + φ) * 2 ^ 190| ≤ (c + φ) * 2 ^ 190 / 2 ^ 133 := by
   have hpi := pi_gt_three
@@ -104,7 +104,7 @@ theorem arc_comb_add133 {θ φ P c : ℝ} (hφ0 : 0 ≤ φ) (hc0 : π / 2 ≤ c)
   constructor <;> linarith only [hθ.1, hθ.2, hP.1, hP.2, hφ0, hc0, hpi]
 
 /-- `V = θ`. -/
-theorem arcZ_id {θ : ℕ} {φ g : ℝ} {s : Bool} {k : ℕ} (hk : k ≤ 133) (hφ0 : 1 / 2 ^ 28 ≤ φ)
+private theorem arcZ_id {θ : ℕ} {φ g : ℝ} {s : Bool} {k : ℕ} (hk : k ≤ 133) (hφ0 : 1 / 2 ^ 28 ≤ φ)
     (hφ1 : φ ≤ π / 4) (hθ : |(θ : ℝ) - φ * 2 ^ 190| ≤ φ * 2 ^ 190 / 2 ^ 139 + 8)
     (hg : g = (if s then -1 else 1) * φ)
     (hax : ∀ y : Binary64, Fin64 y → |g| / 2 ^ k < |val y - g|) :
@@ -116,7 +116,7 @@ theorem arcZ_id {θ : ℕ} {φ g : ℝ} {s : Bool} {k : ℕ} (hk : k ≤ 133) (h
     (arc_comb_id133 hφ0 hθ) hg hax
 
 /-- `V = P - θ`, `P` within `2` of `c·F`. -/
-theorem arcZ_sub {θ P : ℕ} {φ c g : ℝ} {s : Bool} {k : ℕ} (hk : k ≤ 133) (hφ0 : 0 ≤ φ)
+private theorem arcZ_sub {θ P : ℕ} {φ c g : ℝ} {s : Bool} {k : ℕ} (hk : k ≤ 133) (hφ0 : 0 ≤ φ)
     (hφ1 : φ ≤ π / 4) (hc0 : π / 2 ≤ c) (hc1 : c ≤ π)
     (hθ : |(θ : ℝ) - φ * 2 ^ 190| ≤ φ * 2 ^ 190 / 2 ^ 139 + 8)
     (hP : |(P : ℝ) - c * 2 ^ 190| ≤ 2) (hg : g = (if s then -1 else 1) * (c - φ))
@@ -135,7 +135,7 @@ theorem arcZ_sub {θ P : ℕ} {φ c g : ℝ} {s : Bool} {k : ℕ} (hk : k ≤ 13
     (by linarith only [hc1, hφ0, hpi]) hV hg hax
 
 /-- `V = P + θ`, `P` within `2` of `(π/2)·F`. -/
-theorem arcZ_add {θ P : ℕ} {φ g : ℝ} {s : Bool} {k : ℕ} (hk : k ≤ 133) (hφ0 : 0 ≤ φ)
+private theorem arcZ_add {θ P : ℕ} {φ g : ℝ} {s : Bool} {k : ℕ} (hk : k ≤ 133) (hφ0 : 0 ≤ φ)
     (hφ1 : φ ≤ π / 4) (hθ : |(θ : ℝ) - φ * 2 ^ 190| ≤ φ * 2 ^ 190 / 2 ^ 139 + 8)
     (hP : |(P : ℝ) - π / 2 * 2 ^ 190| ≤ 2) (hg : g = (if s then -1 else 1) * (π / 2 + φ))
     (hax : ∀ y : Binary64, Fin64 y → |g| / 2 ^ k < |val y - g|) :

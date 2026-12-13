@@ -31,7 +31,7 @@ set_option exponentiation.threshold 2000
 
 /-- The kernel's output on `2^Y`, `-60 ≤ Y ≤ 0`, scaled by `q = 2^(ie - 1)`: `P = th·q` and
 `F = fl·q`, against `A = 2^Y/2` (`chSide` on a wider range of `Y`). -/
-theorem thSide {Y : ℝ} {r : Binary64 × Binary64 × BitVec 64} (hK : E64KerOK Y r)
+private theorem thSide {Y : ℝ} {r : Binary64 × Binary64 × BitVec 64} (hK : E64KerOK Y r)
     (hY1 : -60 ≤ Y) (hY2 : Y ≤ 0) :
     ∃ f : ℝ, Fin64 (r.1 * scaleF (d64 wHalf64) r.2.2) ∧
       Fin64 (r.2.1 * scaleF (d64 wHalf64) r.2.2) ∧
@@ -75,7 +75,7 @@ theorem thSide {Y : ℝ} {r : Binary64 × Binary64 × BitVec 64} (hK : E64KerOK 
   · rw [vq] at eF; exact weaken_η eF
 
 /-- `V = P + F` against `A`. -/
-theorem th_V {A P F f : ℝ} (hA : 0 ≤ A) (hP : |P + f - A| ≤ 44 / 2 ^ 69 * A)
+private theorem th_V {A P F f : ℝ} (hA : 0 ≤ A) (hP : |P + f - A| ≤ 44 / 2 ^ 69 * A)
     (hf : |f| ≤ A / 2 ^ 12) (hF : |F - f| ≤ 1 / 9007199254740992 * |f| + 1 / 2 ^ 200) :
     |P + F - A| ≤ 60 / 2 ^ 69 * A + 1 / 2 ^ 200 ∧ A / 2 ≤ P ∧ P ≤ A * (1 + 1 / 2 ^ 11) ∧
       |F| ≤ A / 2 ^ 11 + 1 / 2 ^ 200 := by
@@ -89,7 +89,7 @@ theorem th_V {A P F f : ℝ} (hA : 0 ≤ A) (hP : |P + f - A| ≤ 44 / 2 ^ 69 * 
 /-! ## The numerator and the denominator -/
 
 /-- `(1/2 - nh) - P` with `nh = RN(1/2 - P)` is exact, for `0 ≤ P ≤ 1/2`. -/
-theorem th_f2s_sub {P : Binary64} (fP : Fin64 P) (hP0 : 0 ≤ val P) (hP1 : val P ≤ 1 / 2) :
+private theorem th_f2s_sub {P : Binary64} (fP : Fin64 P) (hP0 : 0 ≤ val P) (hP1 : val P ≤ 1 / 2) :
     Fin64 (d64 wHalf64 - P) ∧ val (d64 wHalf64 - P) = Model.roundAt fmt (1 / 2 - val P) ∧
       Fin64 ((d64 wHalf64 - (d64 wHalf64 - P)) - P) ∧
       val ((d64 wHalf64 - (d64 wHalf64 - P)) - P) = 1 / 2 - val P - val (d64 wHalf64 - P) := by
@@ -126,7 +126,7 @@ theorem th_f2s_sub {P : Binary64} (fP : Fin64 P) (hP0 : 0 ≤ val P) (hP1 : val 
   exact ⟨fn, vn, fe, by rw [ve, vd]; ring⟩
 
 /-- The ratio `N/D` against `(1/2 - A)/(1/2 + A)`. -/
-theorem th_ratio {N D A : ℝ} (hA0 : 0 ≤ A) (hA1 : A ≤ 3903 / 10000)
+private theorem th_ratio {N D A : ℝ} (hA0 : 0 ≤ A) (hA1 : A ≤ 3903 / 10000)
     (hN : |N - (1 / 2 - A)| ≤ 1 / 2 ^ 64) (hD : |D - (1 / 2 + A)| ≤ 1 / 2 ^ 64) :
     |N / D - (1 / 2 - A) / (1 / 2 + A)| ≤ 1 / 2 ^ 61 := by
   have hD' := abs_le.1 hD
@@ -176,15 +176,15 @@ def thExpNDK (ker : Ker64) (a : Binary64) : Binary64 × Binary64 × Binary64 × 
   let dh := d64 wHalf64 + e.1
   (nh, ((d64 wHalf64 - nh) - e.1) - e.2, dh, (e.1 - (dh - d64 wHalf64)) + e.2)
 
-theorem thExpND_eq (E : E64eWords) : thExpND E = thExpNDK (efKer64 E) := rfl
+private theorem thExpND_eq (E : E64eWords) : thExpND E = thExpNDK (efKer64 E) := rfl
 
-theorem thExpK_ND (ker : Ker64) (dv : Binary64 → Binary64 → Binary64 → Binary64 → Binary64)
+private theorem thExpK_ND (ker : Ker64) (dv : Binary64 → Binary64 → Binary64 → Binary64 → Binary64)
     (a : Binary64) :
     thExpK ker dv a = dv (thExpNDK ker a).1 (thExpNDK ker a).2.1 (thExpNDK ker a).2.2.1
       (thExpNDK ker a).2.2.2 :=
   rfl
 
-theorem thExpF_ND (E : E64eWords) (a : Binary64) :
+private theorem thExpF_ND (E : E64eWords) (a : Binary64) :
     thExpF E a = thDivF (thExpND E a).1 (thExpND E a).2.1 (thExpND E a).2.2.1 (thExpND E a).2.2.2 :=
   rfl
 

@@ -134,7 +134,7 @@ def pfRndIR {Γ : List Ty} : PiFn → Exp Γ .f64 → Exp Γ .f32
   | .sin, q => F32.rndWIR q
   | .cos, q => F32.rndWIR q
 
-theorem pfRndIR_evalM {Γ : List Ty} (m : Mode) (pool : Nat → Binary32) (fn : PiFn)
+private theorem pfRndIR_evalM {Γ : List Ty} (m : Mode) (pool : Nat → Binary32) (fn : PiFn)
     (q : Exp Γ .f64) (ρ : Env Γ) : (pfRndIR fn q).evalM m pool ρ = pfRndF fn (q.evalM m pool ρ) := by
   cases fn <;> simp only [pfRndIR, pfRndF, pfRndInf, Exp.evalM, Env.get, F32.rndWIR_evalM,
     decide_eq_true_eq]
@@ -166,21 +166,21 @@ def pfIRW (W : CRWords) (fn : PiFn) : Exp [.f32] .f32 :=
 /-- The function an instance names: `mathri_{sin,cos,tan}pif_p0`. -/
 def pfFnW (W : CRWords) (fn : PiFn) (name : String) : Fn1 := ⟨name, pfIRW W fn⟩
 
-theorem pfKerIR_evalM {Γ : List Ty} (m : Mode) (pool : Nat → Binary32) (W : CRWords)
+private theorem pfKerIR_evalM {Γ : List Ty} (m : Mode) (pool : Nat → Binary32) (W : CRWords)
     (i : BitVec 32) (t : Binary64) (ρ : Env Γ) :
     (crKerIR W).evalM m pool (.cons i (.cons t ρ)) = pfKerM m W t i := by
   simp only [crKerIR, Exp.evalM, Env.get, pfKerM, pfKFM]
 
-theorem pfCleanIR_evalM {Γ : List Ty} (m : Mode) (pool : Nat → Binary32) (r : Exp Γ .f64)
+private theorem pfCleanIR_evalM {Γ : List Ty} (m : Mode) (pool : Nat → Binary32) (r : Exp Γ .f64)
     (ρ : Env Γ) : (pfCleanIR r).evalM m pool ρ = pfClean (r.evalM m pool ρ) := by
   simp only [pfCleanIR, Exp.evalM, Env.get, decide_eq_true_eq, pfClean]
 
-theorem pfValIRW_evalM {Γ : List Ty} (m : Mode) (pool : Nat → Binary32) (W : CRWords)
+private theorem pfValIRW_evalM {Γ : List Ty} (m : Mode) (pool : Nat → Binary32) (W : CRWords)
     (fn : PiFn) (i : BitVec 32) (t : Binary64) (ρ : Env Γ) :
     (pfValIRW W fn).evalM m pool (.cons i (.cons t ρ)) = pfValM m W fn t i := by
   cases fn <;> simp only [pfValIRW, pfValM, Exp.evalM, Env.get, pfCleanIR_evalM, pfKerIR_evalM]
 
-theorem pfMainIRW_evalM (m : Mode) (W : CRWords) (fn : PiFn) (ax ux : BitVec 32) (x : Binary32) :
+private theorem pfMainIRW_evalM (m : Mode) (W : CRWords) (fn : PiFn) (ax ux : BitVec 32) (x : Binary32) :
     (pfMainIRW W fn).evalM m (fun w => ExecFloat.Binary.ofNatBits w)
         (.cons ax (.cons ux (.cons x .nil))) = pfPosM m W fn (ExecFloat.Binary.abs x) := by
   simp only [pfMainIRW, Exp.evalM, Env.get, pfRndIR_evalM, pfValIRW_evalM, decide_eq_true_eq]

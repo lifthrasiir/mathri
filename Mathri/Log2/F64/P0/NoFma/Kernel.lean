@@ -192,7 +192,7 @@ theorem l64n_c1 {W : L64Words} (f1h : Fin64 (d64 W.wC1h)) (f1l : Fin64 (d64 W.wC
 
 set_option maxRecDepth 8000 in
 /-- **Estrin's scheme without FMA**: `q` within `2^-52` of `P(wh)`, the polynomial after `C1`. -/
-theorem l64n_estrin {wh C2 C3 C4 C5 C6 C7 w2 m3 a1 m5 a2 m7 a3 n1 bq n2 q : Binary64}
+private theorem l64n_estrin {wh C2 C3 C4 C5 C6 C7 w2 m3 a1 m5 a2 m7 a3 n1 bq n2 q : Binary64}
     (fwh : Fin64 wh) (f2h : Fin64 C2) (f3 : Fin64 C3) (f4 : Fin64 C4) (f5 : Fin64 C5)
     (f6 : Fin64 C6) (f7 : Fin64 C7) (hwhb : |val wh| ≤ 1 / 255)
     (b2h : |val C2| ≤ 3 / 4) (b3 : |val C3| ≤ 1 / 2) (b4 : |val C4| ≤ 1 / 2)
@@ -251,7 +251,7 @@ theorem l64n_estrin {wh C2 C3 C4 C5 C6 C7 w2 m3 a1 m5 a2 m7 a3 n1 bq n2 q : Bina
 set_option maxHeartbeats 1000000 in
 set_option maxRecDepth 8000 in
 /-- The body on named steps, after the reduction. -/
-theorem l64nCore {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+private theorem l64nCore {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
     (hP : l64PolyOK7 [c1h + c1l, c2h, c3, c4, c5, c6, c7] = true)
     {z r s0 ll wh zl wd th t1 w2 m3 a1 m5 a2 m7 a3 n1 bq n2 q m0 m f g g2 m1 b lo h e f1 f2 l :

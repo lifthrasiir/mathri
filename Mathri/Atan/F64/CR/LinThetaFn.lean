@@ -37,7 +37,7 @@ def gHor (c : ℕ × ℕ × ℕ) (u : List ℕ) : List ℕ → Gen (List ℕ)
       let t ← gSubSat c k p
       return t.take 6
 
-theorem gHor_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {u : List ℕ} {U : ℕ} :
+private theorem gHor_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {u : List ℕ} {U : ℕ} :
     ∀ cs : List ℕ, (∀ a ∈ cs, a < 2 ^ 191) →
       Spec ρ₀ (gHor c u cs) (fun vs => Cst vs c ∧ LV vs u 6 U)
         (fun o vs => LV vs o 6 (arcHor U cs) ∧ arcHor U cs < 2 ^ 191)
@@ -86,7 +86,7 @@ def gThetaBody (D : ArcAccData) : Gen (List ℕ) := do
 
 theorem e190 : (2 : ℕ) ^ (32 * 5 + 30) = aF := by norm_num [aF]
 
-theorem gThetaBody_spec {D : ArcAccData} (hD : ArcLinOK D = true) {Xv Yv : ℕ} (hX : aF ≤ Xv)
+private theorem gThetaBody_spec {D : ArcAccData} (hD : ArcLinOK D = true) {Xv Yv : ℕ} (hX : aF ≤ Xv)
     (hX2 : Xv < 2 * aF) (hYX : Yv ≤ Xv) :
     Spec (Γ₀ := []) .nil (gThetaBody D)
       (fun vs => LV vs (List.range' 0 6) 6 Xv ∧ LV vs (List.range' 6 6) 6 Yv)

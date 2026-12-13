@@ -22,7 +22,7 @@ def hypotfCR : Binary32 → Binary32 → Binary32 := hShell crKer
 
 set_option maxRecDepth 8000 in
 /-- `r` is positive and normal. -/
-theorem r_ge {x y : Binary32} (hx : F32.Fin32 x) (hy : F32.Fin32 y)
+private theorem r_ge {x y : Binary32} (hx : F32.Fin32 x) (hy : F32.Fin32 y)
     (h0 : 0 < F32.val x ^ 2 + F32.val y ^ 2) : (2 : ℝ) ^ (-1022 : ℤ) ≤ val (rF x y) := by
   obtain ⟨-, vs⟩ := sF_spec hx hy
   obtain ⟨-, vr, -⟩ := rF_spec hx hy
@@ -43,7 +43,7 @@ theorem r_ge {x y : Binary32} (hx : F32.Fin32 x) (hy : F32.Fin32 y)
 
 set_option maxRecDepth 8000 in
 /-- **The kernel rounds as `h`.** -/
-theorem hk_round {x y : Binary32} (hx : F32.Fin32 x) (hy : F32.Fin32 y)
+private theorem hk_round {x y : Binary32} (hx : F32.Fin32 x) (hy : F32.Fin32 y)
     (h0 : 0 < F32.val x ^ 2 + F32.val y ^ 2) :
     Fin64 (hkF (X64 x) (X64 y)) ∧ 0 ≤ val (hkF (X64 x) (X64 y)) ∧
       Model.roundAt F32.fmt (norm (F32.val x) (F32.val y)) =
@@ -85,11 +85,11 @@ theorem hk_round {x y : Binary32} (hx : F32.Fin32 x) (hy : F32.Fin32 y)
     · exact ⟨fr, r0, ht⟩
 
 /-- The overflow threshold as a numeral. -/
-theorem ovf32_eq : ovf32 = 340282356779733661637539395458142568448 := by
+private theorem ovf32_eq : ovf32 = 340282356779733661637539395458142568448 := by
   rw [ovf32_def]; norm_num
 
 /-- **The binary32 kernel** on finite inputs not both zero. -/
-theorem crKer_spec {x y : Binary32} (hx : F32.Fin32 x) (hy : F32.Fin32 y)
+private theorem crKer_spec {x y : Binary32} (hx : F32.Fin32 x) (hy : F32.Fin32 y)
     (h0 : 0 < F32.val x ^ 2 + F32.val y ^ 2) :
     (norm (F32.val x) (F32.val y) < ovf32 →
       F32.Fin32 (crKer x y) ∧
@@ -118,7 +118,7 @@ theorem crKer_spec {x y : Binary32} (hx : F32.Fin32 x) (hy : F32.Fin32 y)
 
 set_option maxRecDepth 8000 in
 /-- The kernel at two zeros. -/
-theorem crKer_zero {x y : Binary32} (hx : F32.Fin32 x) (hy : F32.Fin32 y) (hx0 : F32.val x = 0)
+private theorem crKer_zero {x y : Binary32} (hx : F32.Fin32 x) (hy : F32.Fin32 y) (hx0 : F32.val x = 0)
     (hy0 : F32.val y = 0) : crKer x y = zero32 := by
   unfold crKer X64
   rw [abs_zero_word hx hx0, abs_zero_word hy hy0]

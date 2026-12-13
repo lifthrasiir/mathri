@@ -122,19 +122,19 @@ theorem hShellIRI_run {ker : Exp KCtx (.tup [.f32, .f32])}
 
 /-! ## The special inputs -/
 
-theorem wAbs_toNat (x : Binary32) : (wAbs x).toNat = ExecFloat.Binary.toNatBits x % 2 ^ 31 := by
+private theorem wAbs_toNat (x : Binary32) : (wAbs x).toNat = ExecFloat.Binary.toNatBits x % 2 ^ 31 := by
   have c : (0x7fffffff#32).toNat = 2 ^ 31 - 1 := rfl
   rw [wAbs, BitVec.toNat_and, c, Nat.and_two_pow_sub_one_eq_mod, BitVec.toNat_ofNat,
     Nat.mod_eq_of_lt (Mathri.F32.bits32_lt x)]
 
 /-- Finite exactly when the word of `|x|` is below that of `+∞`. -/
-theorem fin_iff_wAbs (x : Binary32) : Fin32 x ↔ (wAbs x).toNat < 0x7f800000 := by
+private theorem fin_iff_wAbs (x : Binary32) : Fin32 x ↔ (wAbs x).toNat < 0x7f800000 := by
   rw [Fin32, fin_iff_word, wAbs_toNat]
   have := Mathri.F32.bits32_lt x
   omega
 
 /-- The test of the main path: both words below that of `+∞`. -/
-theorem main_iff (x y : Binary32) :
+private theorem main_iff (x y : Binary32) :
     ((wAbs x + 0x800000#32) ||| (wAbs y + 0x800000#32)).toNat < (0x80000000#32).toNat ↔
       Fin32 x ∧ Fin32 y := by
   rw [fin_iff_wAbs, fin_iff_wAbs]
@@ -156,7 +156,7 @@ theorem main_iff (x y : Binary32) :
     exact Nat.or_lt_two_pow (by omega) (by omega)
 
 /-- The word of `|x|` is that of `+∞` exactly at the infinities. -/
-theorem inf_iff_wAbs (x : Binary32) : IsInf32 x ↔ wAbs x = 0x7f800000#32 := by
+private theorem inf_iff_wAbs (x : Binary32) : IsInf32 x ↔ wAbs x = 0x7f800000#32 := by
   have hx := wAbs_toNat x
   have hw := Mathri.F32.bits32_lt x
   constructor
@@ -171,13 +171,13 @@ theorem inf_iff_wAbs (x : Binary32) : IsInf32 x ↔ wAbs x = 0x7f800000#32 := by
     · left; rw [← ExecFloat.Binary.ofNatBits_toNatBits x, h1]; rfl
     · right; rw [← ExecFloat.Binary.ofNatBits_toNatBits x, h1]; rfl
 
-theorem wAbs_inf_iff (x : Binary32) : wAbs x = 0x7f800000#32 ↔ IsInf32 x :=
+private theorem wAbs_inf_iff (x : Binary32) : wAbs x = 0x7f800000#32 ↔ IsInf32 x :=
   (inf_iff_wAbs x).symm
 
-theorem not_fin_of_inf {x : Binary32} (h : IsInf32 x) : ¬ Fin32 x := by
+private theorem not_fin_of_inf {x : Binary32} (h : IsInf32 x) : ¬ Fin32 x := by
   rcases h with h | h <;> subst h <;> decide
 
-theorem not_fin_of_nan {x : Binary32} (h : ExecFloat.Binary.isNaN x = true) : ¬ Fin32 x := by
+private theorem not_fin_of_nan {x : Binary32} (h : ExecFloat.Binary.isNaN x = true) : ¬ Fin32 x := by
   intro hf
   have := FloatLib.Floats.Formats.BinaryInterchange.Model.isFinite_eq_false_of_isNaN
     (x := ExecFloat.Binary.toModel x) h

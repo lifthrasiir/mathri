@@ -32,7 +32,7 @@ def ppnDD (t : Binary64) : Binary64 × Binary64 :=
   (rh, (p - rh) + l)
 
 /-- The error of `p + l`, on real numbers: each hypothesis is one step. -/
-theorem ppn_real {T p pe q l : ℝ}
+private theorem ppn_real {T p pe q l : ℝ}
     (ep : |7074237752028440 / 2 ^ 58 * T - p| ≤ 1 / 2 ^ 23 * (7074237752028440 / 2 ^ 58 * |T|))
     (epe : |pe - (7074237752028440 / 2 ^ 58 * T - p)| ≤
       1 / 2 ^ 73 * (7074237752028440 / 2 ^ 58 * |T|) + 1 / 2 ^ 190)
@@ -67,7 +67,7 @@ theorem ppn_real {T p pe q l : ℝ}
     linarith only [this, ep, epe, eq, el, hpe, hq, hs, hX]
 
 /-- `t·π/128 = 0` exactly at `t = 0`. -/
-theorem ppnDD_zero {t : Binary64} (ht : Fin64 t) (h0 : val t = 0) :
+private theorem ppnDD_zero {t : Binary64} (ht : Fin64 t) (h0 : val t = 0) :
     Fin64 (ppnDD t).1 ∧ Fin64 (ppnDD t).2 ∧ val (ppnDD t).1 = 0 ∧ val (ppnDD t).2 = 0 := by
   obtain ⟨-, -, -, ⟨hP1f, hP1v⟩, ⟨hP2f, hP2v⟩, -⟩ := ppConsts
   push_cast at hP1v hP2v
@@ -113,7 +113,7 @@ theorem ppnDD_zero {t : Binary64} (ht : Fin64 t) (h0 : val t = 0) :
 set_option maxHeartbeats 1000000 in
 /-- **The double-double without FMA is `t·π/128` to `2^-71` relative**, with the bounds the
 kernels ask, for `|t| ≤ 1/2` a multiple of `2^-105`. -/
-theorem ppnDD_spec {t : Binary64} (ht : Fin64 t) (htb : |val t| ≤ 1 / 2)
+private theorem ppnDD_spec {t : Binary64} (ht : Fin64 t) (htb : |val t| ≤ 1 / 2)
     (hz : ∃ z : ℤ, val t = z * 2 ^ (-105 : ℤ)) :
     Fin64 (ppnDD t).1 ∧ Fin64 (ppnDD t).2 ∧ |val (ppnDD t).1| ≤ 1 / 80 ∧
       |val (ppnDD t).2| ≤ 1 / 2 ^ 51 * |val (ppnDD t).1| + 1 / 2 ^ 76 ∧

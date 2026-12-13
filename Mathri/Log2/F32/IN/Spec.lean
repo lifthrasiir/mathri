@@ -35,7 +35,7 @@ def l2InHardOK (ker : Binary32 → Binary64) (ex : List (BitVec 32 × BitVec 32)
     ExecFloat.Binary.toNatBits (l2InShell ker ex (ExecFloat.Binary.ofNatBits p.1)).2.1 == p.2.2
 
 /-- The only binary32 of value `1`. -/
-theorem val_one_eq {x : Binary32} (hx : F32.Fin32 x) (h1 : F32.val x = 1) :
+private theorem val_one_eq {x : Binary32} (hx : F32.Fin32 x) (h1 : F32.val x = 1) :
     x = ExecFloat.Binary.ofNatBits 0x3f800000 := by
   obtain ⟨hof, hov⟩ := F32.of_decodes (w := 0x3f800000) (q := 1) (by decide +kernel)
   have sx := (F32.word_pos hx (by rw [h1]; norm_num)).2
@@ -65,7 +65,7 @@ theorem gt_m150_of_abs {v f c : ℝ} (hf : 2 ^ (-149 : ℤ) ≤ |f|) (hb : |v - 
   linarith only [hf, p, this, hb, t]
 
 /-- The main path of the program on a positive finite input. -/
-theorem l2InShell_pos (ker : Binary32 → Binary64) (ex : List (BitVec 32 × BitVec 32))
+private theorem l2InShell_pos (ker : Binary32 → Binary64) (ex : List (BitVec 32 × BitVec 32))
     {x : Binary32} (hx : F32.Fin32 x) (hpos : 0 < F32.val x) :
     l2InShell ker ex x =
       inTailF ex (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (ker x) := by
@@ -200,7 +200,7 @@ def l2InFn (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) (name : String)
     (H : ExHash := .empty) : Fn1I :=
   ⟨name, l2InShellIR (l2KerIR W) ex H⟩
 
-theorem l2InFn_run (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) (name : String) (H : ExHash)
+private theorem l2InFn_run (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) (name : String) (H : ExHash)
     (x : Binary32) : (l2InFn W ex name H).run x =
       ((l2InShell (l2KerF W) ex x).1, (l2InShell (l2KerF W) ex x).2.1) := by
   rw [Fn1I.run, show (l2InFn W ex name H).body = l2InShellIR (l2KerIR W) ex H from rfl,

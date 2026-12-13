@@ -27,7 +27,7 @@ theorem abs_add6 (a b c d e f : ℝ) : |a + b + c + d + e + f| ≤ |a| + |b| + |
 set_option maxRecDepth 10000 in
 /-- The error of the floating-point steps, on real numbers: `S = v2 + v1`, `(884279719003555 / 2 ^ 55 : ℝ) = P1`, `PL = P2`,
 `P = π/128`; each hypothesis is one rounding. -/
-theorem d1PHF_real {S v0 sv lo rh p2 f rl PL P : ℝ}
+private theorem d1PHF_real {S v0 sv lo rh p2 f rl PL P : ℝ}
     (hS : |S| ≤ 1 / 2) (hv0 : |v0| ≤ 1 / 2 ^ 105)
     (hsv : |sv - S| ≤ 1 / 9007199254740992 * |S| + 1 / 2 ^ 200)
     (hlo : |lo - (S - sv + v0)| ≤ 1 / 9007199254740992 * |S - sv + v0| + 1 / 2 ^ 200)

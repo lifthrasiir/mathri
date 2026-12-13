@@ -24,7 +24,7 @@ variable {fm : Bool}
 
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
-theorem fk_rel6567 {x y : ℝ} (hy : 0 ≤ y) (h : |x - y| ≤ y / 2 ^ 67) : |x - y| ≤ y / 2 ^ 65 :=
+private theorem fk_rel6567 {x y : ℝ} (hy : 0 ≤ y) (h : |x - y| ≤ y / 2 ^ 67) : |x - y| ≤ y / 2 ^ 65 :=
   h.trans (by linarith only [hy])
 
 /-- **`K2(a/√(1 - a²))`**, within `2^-65` relative of `arctan (a/√(1 - a²))`. -/

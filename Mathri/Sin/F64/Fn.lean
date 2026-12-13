@@ -66,7 +66,7 @@ private theorem idx4 (i : BitVec 32) (c : ℕ) (hc : c < 4) :
 
 /-- **The kernel at an index**: a reduction `rh + rl ≈ r`, `X ≡ Kπ/128 + r`, and `i ≡ K (mod 256)`
 give a faithful `sin X`, within `23·2^-57·|sin X|`. -/
-theorem d1Ker_spec {T : D1Tab} (hok : T.ok = true) {i : BitVec 32} {K : ℤ}
+private theorem d1Ker_spec {T : D1Tab} (hok : T.ok = true) {i : BitVec 32} {K : ℤ}
     (hi : (i.toNat : ℤ) % 256 = K % 256) {rh rl : Binary64} {X r : ℝ} (frh : Fin64 rh)
     (frl : Fin64 rl) (hh : |val rh| ≤ 1 / 80) (hl : |val rl| ≤ 1 / 2 ^ 50 * |val rh| + 1 / 2 ^ 70)
     (hrh0 : val rh = 0 ∨ 1 / 2 ^ 200 ≤ |val rh|)
@@ -328,7 +328,7 @@ theorem d1SinG_spec {cw : Binary64 → Binary64 × Binary64 × Binary64}
     simp only [hf1, ht, ↓reduceIte]
 
 /-- **The model is a faithful `sin`.** -/
-theorem d1SinF_spec {T : D1Tab} (hok : T.ok = true) : SinSpec64 (d1SinF T.ws) 0 :=
+private theorem d1SinF_spec {T : D1Tab} (hok : T.ok = true) : SinSpec64 (d1SinF T.ws) 0 :=
   d1SinG_spec d1CW_ok (d1Ker_ok hok) le_rfl le_rfl
 
 end Mathri.Sin

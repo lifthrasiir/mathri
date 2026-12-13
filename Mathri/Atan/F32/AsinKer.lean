@@ -30,7 +30,7 @@ theorem out_K {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 c2 c3 d
   linarith only [hb, hA0]
 
 /-- The bounds of `K` and of the constant, for the finiteness of the last addition. -/
-theorem out_bounds {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 c2 c3 d) {q : Binary64}
+private theorem out_bounds {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 c2 c3 d) {q : Binary64}
     {Q : ℝ} (h : QOk q Q) {C : Binary64} {c0 : ℝ} (hC : |val C - c0| ≤ c0 / 2 ^ 54)
     (hc1 : c0 ≤ Real.pi) :
     Fin64 (atKF W q) ∧ |val (atKF W q) - Real.arctan (val q)| ≤ 7 * u * Real.arctan (val q) ∧

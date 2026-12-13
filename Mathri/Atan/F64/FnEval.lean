@@ -19,12 +19,12 @@ open Mathri.IR Mathri.F64 FloatLib.Floats
 section
 variable (pool : Nat → Binary32) {Γ : List Ty}
 
-theorem a64ProdIR_eval (a b : Exp Γ .f64) (ρ : Env Γ) :
+private theorem a64ProdIR_eval (a b : Exp Γ .f64) (ρ : Env Γ) :
     (a64ProdIR a b).evalP pool ρ =
       ((a64Prod (a.evalP pool ρ) (b.evalP pool ρ)).1, (a64Prod (a.evalP pool ρ) (b.evalP pool ρ)).2, ()) := by
   unfold a64ProdIR a64Prod; rfl
 
-theorem a64F2SIR_eval (a b : Exp Γ .f64) (ρ : Env Γ) :
+private theorem a64F2SIR_eval (a b : Exp Γ .f64) (ρ : Env Γ) :
     (a64F2SIR a b).evalP pool ρ =
       ((a64F2S (a.evalP pool ρ) (b.evalP pool ρ)).1, (a64F2S (a.evalP pool ρ) (b.evalP pool ρ)).2, ()) := by
   unfold a64F2SIR a64F2S; rfl

@@ -27,7 +27,7 @@ open Mathri.Atan (sp64_wa_as sp64_dom)
 set_option exponentiation.threshold 2000
 
 /-- **Tiny inputs**, of either sign. -/
-theorem atanh_tiny_abs {x : ℝ} (hx : |x| ≤ 1 / 2 ^ 26) :
+private theorem atanh_tiny_abs {x : ℝ} (hx : |x| ≤ 1 / 2 ^ 26) :
     |x - Real.artanh x| ≤ |Real.artanh x| / 2 ^ 53 := by
   rcases le_total 0 x with h0 | h0
   · exact atanh_tiny_real h0 (by rwa [abs_of_nonneg h0] at hx)
@@ -41,7 +41,7 @@ theorem atanh_half_spec : Fin64 (d64 wHalfAt) ∧ val (d64 wHalfAt) = 2 ^ (-1 : 
   exact ⟨f, by rw [v]; norm_num⟩
 
 /-- **The last steps**: `RN(v)·0.5`, exact, is within an ulp of `artanh a = log t/2`. -/
-theorem atanh_half_ulp {y : Binary64} (fy : Fin64 y) {v T : ℝ} (hy : val y = Model.roundAt fmt v)
+private theorem atanh_half_ulp {y : Binary64} (fy : Fin64 y) {v T : ℝ} (hy : val y = Model.roundAt fmt v)
     (hTL : 1 / 2 ^ 26 ≤ Real.log T) (hT : Real.log T ≤ 2 ^ 54)
     (hv : |v - Real.log T| ≤ Real.log T / 2 ^ 54) :
     Fin64 (y * d64 wHalfAt) ∧
@@ -100,7 +100,7 @@ theorem atanh_half_ulp {y : Binary64} (fy : Fin64 y) {v T : ℝ} (hy : val y = M
 
 set_option maxRecDepth 8000 in
 /-- **`atanh a`** on a finite `2^-26 ≤ a ≤ 1 - 2^-53`. -/
-theorem atanhKF_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+private theorem atanhKF_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {a : Binary64} (fa : Fin64 a)
     (ha0 : 1 / 2 ^ 26 ≤ val a) (ha1 : val a ≤ 1 - 1 / 2 ^ 53) :
     Fin64 (atanhKF W a) ∧
@@ -127,7 +127,7 @@ theorem atanh_wa_lt1 : wordAbs 0x3fefffffffffffff = 1 - 1 / 2 ^ 53 := by
 
 set_option maxRecDepth 8000 in
 /-- `atanh` at `±1`, off `[-1, 1]` and on `±0`. -/
-theorem atanh64F_ends (W : L64Words) : AtanhEnds64 (atanh64F W) := by
+private theorem atanh64F_ends (W : L64Words) : AtanhEnds64 (atanh64F W) := by
   refine ⟨?_, ?_, fun x hx => ?_, fun x hx h0 => ?_⟩
   · unfold atanh64F; rfl
   · unfold atanh64F; rfl
