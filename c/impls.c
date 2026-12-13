@@ -2740,6 +2740,30 @@ const mathri_impl mathri_impls[] = {
 #endif
 #endif
 #if MATHRI_FMA
+  {"mathri_acos_in", "acos", 64, -2, 0.0, 1, 1, 0u, "Mathri.Atan.F64.IN.Inst.acos_in", "Mathri.TMD.acos_in_tmd", (mathri_fnptr)mathri_impl_acos_in},
+#else
+  {"mathri_acos_in", "acos", 64, -2, 0.0, 1, 1, MATHRI_IMPL_NOFMA, "Mathri.Atan.F64.IN.Inst.acos_inNoFma", "Mathri.TMD.acos_in_tmd", (mathri_fnptr)mathri_impl_acos_in},
+#endif
+#if MATHRI_FMA
+  {"mathri_acos_in", "acos", 64, -2, 0.0, 2, 1, 0u, "Mathri.Atan.F64.IN.Inst.acos_in", "Mathri.TMD.acos_in_tmd", (mathri_fnptr)mathri_impl_acos_in_x2},
+#else
+  {"mathri_acos_in", "acos", 64, -2, 0.0, 2, 1, MATHRI_IMPL_NOFMA, "Mathri.Atan.F64.IN.Inst.acos_inNoFma", "Mathri.TMD.acos_in_tmd", (mathri_fnptr)mathri_impl_acos_in_x2},
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+  {"mathri_acos_in", "acos", 64, -2, 0.0, 4, 1, 0u, "Mathri.Atan.F64.IN.Inst.acos_in", "Mathri.TMD.acos_in_tmd", (mathri_fnptr)mathri_impl_acos_in_x4},
+#else
+  {"mathri_acos_in", "acos", 64, -2, 0.0, 4, 1, MATHRI_IMPL_NOFMA, "Mathri.Atan.F64.IN.Inst.acos_inNoFma", "Mathri.TMD.acos_in_tmd", (mathri_fnptr)mathri_impl_acos_in_x4},
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+  {"mathri_acos_in", "acos", 64, -2, 0.0, 8, 1, 0u, "Mathri.Atan.F64.IN.Inst.acos_in", "Mathri.TMD.acos_in_tmd", (mathri_fnptr)mathri_impl_acos_in_x8},
+#else
+  {"mathri_acos_in", "acos", 64, -2, 0.0, 8, 1, MATHRI_IMPL_NOFMA, "Mathri.Atan.F64.IN.Inst.acos_inNoFma", "Mathri.TMD.acos_in_tmd", (mathri_fnptr)mathri_impl_acos_in_x8},
+#endif
+#endif
+#if MATHRI_FMA
   {"mathri_hypot_in", "hypot", 64, -2, 0.0, 1, 2, 0u, "Mathri.Hypot.F64.hypotIn_spec", 0, (mathri_fnptr)mathri_impl_hypot_in},
 #else
   {"mathri_hypot_in", "hypot", 64, -2, 0.0, 1, 2, MATHRI_IMPL_NOFMA, "Mathri.Hypot.F64.hypotIn_spec", 0, (mathri_fnptr)mathri_impl_hypot_in},
@@ -7053,6 +7077,14 @@ MATHRI_EXPORT64(powr, p51, powr_p0)
 #endif
 #ifdef MATHRI_VEC512
   {"mathri_log_in", "mathri_log_in", 8, (mathri_fnptr)mathri_log_in_x8},
+#endif
+  {"mathri_acos_in", "mathri_acos_in", 1, (mathri_fnptr)mathri_acos_in},
+  {"mathri_acos_in", "mathri_acos_in", 2, (mathri_fnptr)mathri_acos_in_x2},
+#ifdef MATHRI_VEC256
+  {"mathri_acos_in", "mathri_acos_in", 4, (mathri_fnptr)mathri_acos_in_x4},
+#endif
+#ifdef MATHRI_VEC512
+  {"mathri_acos_in", "mathri_acos_in", 8, (mathri_fnptr)mathri_acos_in_x8},
 #endif
   {"mathri_hypot_in", "mathri_hypot_in", 1, (mathri_fnptr)mathri_hypot_in},
   {"mathri_hypot_in", "mathri_hypot_in", 2, (mathri_fnptr)mathri_hypot_in_x2},
