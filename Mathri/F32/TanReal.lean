@@ -16,6 +16,7 @@ module
 
 public import Mathri.F32.AtanReal
 public import Mathri.F32.LaneTan
+public import Mathlib.Data.List.GetD
 
 @[expose] public section
 

@@ -137,7 +137,7 @@ theorem tanpif_tmd_proved : PifTMD .tan tanpifHard := by
   intro x hx h0 _ hs
   split
   · rename_i y hy
-    have := TanCert.hard_round _ (lookup_mem hy)
+    have := TanCert.hard_round _ (F32.lookup_mem hy)
     rw [ExecFloat.Binary.ofNatBits_toNatBits] at this
     exact this
   · rename_i hy
