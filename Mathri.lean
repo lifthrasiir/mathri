@@ -433,6 +433,7 @@ import Mathri.Log.F64.CR.Spec
 import Mathri.Log.F64.CR.TMD
 import Mathri.Log.F64.Err
 import Mathri.Log.F64.Fn
+import Mathri.Log.F64.IN.TMD
 import Mathri.Log.F64.Inst
 import Mathri.Log.F64.P0.Fn
 import Mathri.Log.F64.P0.NoFma
@@ -475,6 +476,7 @@ import Mathri.Log2.F64.CR.TMD
 import Mathri.Log2.F64.Data
 import Mathri.Log2.F64.Err
 import Mathri.Log2.F64.Fn
+import Mathri.Log2.F64.IN.TMD
 import Mathri.Log2.F64.Inst
 import Mathri.Log2.F64.Kernel
 import Mathri.Log2.F64.P0.Err

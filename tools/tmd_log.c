@@ -11,8 +11,12 @@
    relative 2^-53, and the 2^20 inputs on each side of 2^-1022 (the subnormals, scaled by the
    program before its kernel).
 
+   With `in` first (./tmd_log in log.wc) it audits the strict axiom of mathri_log_in instead
+   (Mathri/Log/F64/IN/TMD.lean): d is the distance to the nearest binary64, not to the nearest
+   midpoint, against the same bound.
+
      cc -O2 -o tmd_log tools/tmd_log.c -lmpfr -lgmp
-     ./tmd_log core-math/src/binary64/log/log.wc     # prints OK and exits with 0
+     ./tmd_log [in] core-math/src/binary64/log/log.wc     # prints OK and exits with 0
 */
 #include <math.h>
 #include <stdio.h>
@@ -20,7 +24,8 @@
 #include <string.h>
 #include <mpfr.h>
 
-enum { BITS = 119 };
+static int in_mode, bits;
+enum { BITS_IN = 119, BITS = 119 };
 
 static mpfr_t X, Y, F, T;
 static long n, bad;
@@ -36,14 +41,19 @@ static void check(double x) {
   mpfr_abs(F, Y, MPFR_RNDN);
   mpfr_mul_2si(F, F, 52 - E, MPFR_RNDN);
   mpfr_frac(F, F, MPFR_RNDN);
-  mpfr_sub_d(T, F, 0.5, MPFR_RNDN);
-  mpfr_abs(T, T, MPFR_RNDN); /* distance to the midpoint, in ulps */
+  if (in_mode) { /* distance to the nearest binary64, in ulps */
+    mpfr_ui_sub(T, 1, F, MPFR_RNDN);
+    mpfr_min(T, T, F, MPFR_RNDN);
+  } else {
+    mpfr_sub_d(T, F, 0.5, MPFR_RNDN);
+    mpfr_abs(T, T, MPFR_RNDN); /* distance to the midpoint, in ulps */
+  }
   mpfr_mul_2si(T, T, E - 52, MPFR_RNDN);
   mpfr_div(T, T, Y, MPFR_RNDN);
   mpfr_abs(T, T, MPFR_RNDN); /* relative */
   double t = -log2(mpfr_get_d(T, MPFR_RNDN));
   if (t > worst) { worst = t; worstx = x; }
-  if (t >= BITS) { bad++; printf("within 2^-%d: %a (2^-%.3f)\n", BITS, x, t); }
+  if (t >= bits) { bad++; printf("within 2^-%d: %a (2^-%.3f)\n", bits, x, t); }
 }
 
 static void around(double c) {
@@ -56,7 +66,10 @@ static void around(double c) {
 }
 
 int main(int argc, char **argv) {
-  if (argc != 2) { fprintf(stderr, "usage: %s log.wc\n", argv[0]); return 2; }
+  in_mode = argc == 3 && strcmp(argv[1], "in") == 0;
+  if (argc != 2 + in_mode) { fprintf(stderr, "usage: %s [in] log.wc\n", argv[0]); return 2; }
+  argv += in_mode;
+  bits = in_mode ? BITS_IN : BITS;
   FILE *in = fopen(argv[1], "r");
   if (!in) { perror(argv[1]); return 2; }
   mpfr_init2(X, 53);
@@ -74,6 +87,6 @@ int main(int argc, char **argv) {
   around(0x1p-1022);
   printf("log: %ld inputs\n", n);
   printf("closest: %a, 2^-%.3f·|log x|\n", worstx, worst);
-  printf("%s: every input is farther than 2^-%d·|log x|\n", bad ? "FAIL" : "OK", BITS);
+  printf("%s: every input is farther than 2^-%d·|log x|\n", bad ? "FAIL" : "OK", bits);
   return bad != 0;
 }
