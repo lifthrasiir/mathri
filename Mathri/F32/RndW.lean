@@ -1,10 +1,11 @@
 /-
 Rounding a binary64 to binary32 on the words (`rndNat`), independent of the rounding mode: for
 the magnitude word `A` of a binary64 `y`, with `E = A / 2^52` (897: the exponent field of
-`2^-126`), ties away from zero,
+`2^-126`), ties to even, as round-to-nearest,
 
-    E >= 897:  R = (A - 896·2^52 + 2^28) >> 29
-    E <  897:  R = (((A mod 2^52 + 2^52) >> (925 - max(E, 863))) + 1) >> 1
+    E >= 897:  R = (A + 2^28 - 1 + (A >> 29) mod 2 - 896·2^52) >> 29
+    E <  897:  X = A mod 2^52 + 2^52;  sh = 926 - max(E, 863)
+               R = (X + 2^(sh-1) - 1 + (X >> sh) mod 2) >> sh
 
 For normal results `A - 896·2^52` is the binary32 word scaled by `2^29`, a carry of the rounding
 moving into the exponent field; below `2^-126` the significand is rounded to a multiple of
@@ -30,13 +31,10 @@ open FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 /-- The binary32 magnitude word nearest to the binary64 magnitude word `A`. -/
 def rndNat (A : ℕ) : ℕ :=
   if A / 2 ^ 52 < 897 then
-    ((A % 2 ^ 52 + 2 ^ 52) / 2 ^ (925 - max (A / 2 ^ 52) 863) + 1) / 2
-  else (A + 2 ^ 28 - 896 * 2 ^ 52) / 2 ^ 29
-
-/-- Halving after the quotient rounds the quotient by `2h` half up. -/
-theorem div_half (X h : ℕ) (hh : 0 < h) : (X / h + 1) / 2 = (X + (h - 1) + 1) / (2 * h) := by
-  rw [show X + (h - 1) + 1 = X + h by omega, ← Nat.add_div_right X hh, Nat.div_div_eq_div_mul,
-    mul_comm]
+    ((A % 2 ^ 52 + 2 ^ 52) + (2 ^ (925 - max (A / 2 ^ 52) 863) - 1) +
+      (A % 2 ^ 52 + 2 ^ 52) / 2 ^ (926 - max (A / 2 ^ 52) 863) % 2) /
+      2 ^ (926 - max (A / 2 ^ 52) 863)
+  else (A + (2 ^ 28 - 1) + A / 2 ^ 29 % 2 - 896 * 2 ^ 52) / 2 ^ 29
 
 /-- Rounding `X / 2h` to an integer by adding `h - 1` and a parity bit: the quotient moves by
 `d ≤ 1`, to within `h` of `X`. -/
@@ -79,8 +77,13 @@ set_option maxRecDepth 8000 in
 theorem rndNat_tiny {A : ℕ} (hE : A / 2 ^ 52 < 863) : RndNear (F64.wordVal A) (rndNat A) := by
   have hR : rndNat A = 0 := by
     unfold rndNat
-    rw [ite_eq_left (show A / 2 ^ 52 < 897 by omega), show max (A / 2 ^ 52) 863 = 863 by omega,
-      Nat.div_eq_of_lt (a := A % 2 ^ 52 + 2 ^ 52) (by omega)]
+    rw [ite_eq_left (show A / 2 ^ 52 < 897 by omega), show max (A / 2 ^ 52) 863 = 863 by omega]
+    have hX : A % 2 ^ 52 + 2 ^ 52 < 2 ^ 53 := by omega
+    generalize A % 2 ^ 52 + 2 ^ 52 = X at hX ⊢
+    show (X + (2 ^ 62 - 1) + X / 2 ^ 63 % 2) / 2 ^ 63 = 0
+    have h0 : X / 2 ^ 63 = 0 := Nat.div_eq_of_lt (by omega)
+    rw [h0]
+    exact Nat.div_eq_of_lt (by omega)
   have hz : 0 ≤ F64.wordVal A ∧ F64.wordVal A < 2 ^ (-160 : ℤ) := by
     unfold F64.wordVal
     split_ifs with h
@@ -112,13 +115,13 @@ theorem rndNat_sub {A : ℕ} (hE1 : 863 ≤ A / 2 ^ 52) (hE2 : A / 2 ^ 52 < 897)
   have hh0 : 0 < h := by positivity
   have hsh : 2 ^ (926 - E) = 2 * h := by
     rw [hhd, show 926 - E = (925 - E) + 1 by omega, pow_succ]; ring
-  have hR : rndNat A = (X + (h - 1) + 1) / (2 * h) := by
+  have hR : rndNat A = (X + (h - 1) + X / (2 * h) % 2) / (2 * h) := by
     unfold rndNat
-    rw [← hEd, ite_eq_left hE2, show max E 863 = E by omega, ← hhd, ← hXd, div_half X h hh0]
+    rw [← hEd, ite_eq_left hE2, show max E 863 = E by omega, ← hhd, ← hXd, hsh]
   have hX53 : X < 2 ^ 53 := by omega
   have hX52 : 2 ^ 52 ≤ A := by omega
   clear_value X h
-  obtain ⟨d, hd, hRd, hb⟩ := div_round X h 1 hh0 le_rfl
+  obtain ⟨d, hd, hRd, hb⟩ := div_round X h (X / (2 * h) % 2) hh0 (by omega)
   rw [← hR] at hRd
   have hh30 : 2 ^ 29 ≤ h := by
     rw [hhd]; exact Nat.pow_le_pow_right (by norm_num) (by omega)
@@ -166,16 +169,17 @@ theorem rndNat_norm {A : ℕ} (hE : 897 ≤ A / 2 ^ 52) (hA : A ≤ 0x47efffffe0
     RndNear (F64.wordVal A) (rndNat A) := by
   set E := A / 2 ^ 52 with hEd
   set X := A % 2 ^ 52 + 2 ^ 52 + (E - 897) * 2 ^ 52 with hXd
-  have hR : rndNat A = (X + (2 ^ 28 - 1) + 1) / (2 * 2 ^ 28) := by
+  have hR : rndNat A = (X + (2 ^ 28 - 1) + X / (2 * 2 ^ 28) % 2) / (2 * 2 ^ 28) := by
     unfold rndNat
     rw [← hEd, ite_eq_right (show ¬ E < 897 by omega), show (2 : ℕ) * 2 ^ 28 = 2 ^ 29 from rfl,
-      show X + (2 ^ 28 - 1) + 1 = A + 2 ^ 28 - 896 * 2 ^ 52 by omega]
+      show X + (2 ^ 28 - 1) + X / 2 ^ 29 % 2 = A + (2 ^ 28 - 1) + A / 2 ^ 29 % 2 - 896 * 2 ^ 52 by
+        omega]
   set Y := A % 2 ^ 52 + 2 ^ 52 with hYd
   have hz : F64.wordVal A = (Y : ℝ) * 2 ^ ((E : ℤ) - 1075) := by
     rw [wordVal64_normal (by omega)]
   have hE2 : E ≤ 1150 := by omega
   have hXY : X / (2 * 2 ^ 28) = Y / 2 ^ 29 + (E - 897) * 2 ^ 23 := by omega
-  obtain ⟨d, hd, hRd, hb⟩ := div_round X (2 ^ 28) 1 (by norm_num) le_rfl
+  obtain ⟨d, hd, hRd, hb⟩ := div_round X (2 ^ 28) (X / (2 * 2 ^ 28) % 2) (by norm_num) (by omega)
   rw [← hR, hXY] at hRd
   obtain ⟨hb1, hb2⟩ := abs_le.1 hb
   rw [hXY] at hb1 hb2
@@ -270,8 +274,10 @@ def rndWB (b : BitVec 64) : BitVec 32 :=
   if decide (E.toNat < (897#64).toNat) then
     let c := if decide (E.toNat < (863#64).toNat) then 863#64 else E
     let X := (A + 0x10000000000000#64) - (E <<< 52)
-    ((((X >>> ((925#64 - c).toNat % 64)) + 1#64) >>> 1) + S).setWidth 32
-  else ((((A + 0x10000000#64) - 0x3800000000000000#64) >>> 29) + S).setWidth 32
+    let sh := 926#64 - c
+    ((((X + ((1#64 <<< ((sh - 1#64).toNat % 64)) - 1#64)) + ((X >>> (sh.toNat % 64)) &&& 1#64))
+      >>> (sh.toNat % 64)) + S).setWidth 32
+  else ((((A + 0xfffffff#64 + ((A >>> 29) &&& 1#64)) - 0x3800000000000000#64) >>> 29) + S).setWidth 32
 
 /-- A binary64 rounded to binary32 on the words, in any rounding mode. -/
 def rndWF (y : Binary64) : Binary32 :=
@@ -317,31 +323,57 @@ theorem rndWB_toNat (b : BitVec 64) (hR : rndNat (b.toNat % 2 ^ 63) < 2 ^ 31) :
       · rw [ite_eq_left (by simpa using h)]; simp only [BitVec.toNat_ofNat]; omega
       · rw [ite_eq_right (by simpa using h), hE]; omega
     generalize (if decide (Eb.toNat < (863#64).toNat) then 863#64 else Eb) = cb at hcb ⊢
-    have hsh : (925#64 - cb).toNat % 64 = 925 - max (A / 2 ^ 52) 863 := by
-      rw [BitVec.toNat_sub, hcb, show (925#64).toNat = 925 from rfl]; omega
     have hX : ((Ab + 0x10000000000000#64) - (Eb <<< 52)).toNat = A % 2 ^ 52 + 2 ^ 52 := by
       rw [BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_shiftLeft, hA, hE, Nat.shiftLeft_eq,
         show (0x10000000000000#64).toNat = 2 ^ 52 from rfl]
       have h1 : (A / 2 ^ 52 * 2 ^ 52) % 2 ^ 64 = A / 2 ^ 52 * 2 ^ 52 := Nat.mod_eq_of_lt (by omega)
       rw [h1]; omega
-    rw [hsh]
-    rw [BitVec.toNat_ushiftRight, BitVec.toNat_add, BitVec.toNat_ushiftRight, hX,
-      show (1#64).toNat = 1 from rfl, Nat.shiftRight_eq_div_pow, Nat.shiftRight_eq_div_pow]
+    generalize (Ab + 0x10000000000000#64) - (Eb <<< 52) = Xb at hX ⊢
+    have hsh : (926#64 - cb).toNat = 926 - max (A / 2 ^ 52) 863 := by
+      rw [BitVec.toNat_sub, hcb, show (926#64).toNat = 926 from rfl]; omega
+    generalize 926#64 - cb = shb at hsh ⊢
     unfold rndNat
     rw [ite_eq_left hc]
-    have hq : (A % 2 ^ 52 + 2 ^ 52) / 2 ^ (925 - max (A / 2 ^ 52) 863) ≤ A % 2 ^ 52 + 2 ^ 52 :=
-      Nat.div_le_self _ _
-    rw [Nat.mod_eq_of_lt (by omega), pow_one]
+    generalize hshd : 926 - max (A / 2 ^ 52) 863 = sh at hsh ⊢
+    have hsh2 : 925 - max (A / 2 ^ 52) 863 = sh - 1 := by omega
+    rw [hsh2]
+    have hsh1 : 30 ≤ sh ∧ sh ≤ 63 := by omega
+    generalize hXd : A % 2 ^ 52 + 2 ^ 52 = X at hX ⊢
+    have hX53 : X < 2 ^ 53 := by omega
+    clear hshd hsh2 hXd
+    have hk1 : shb.toNat % 64 = sh := by rw [hsh]; omega
+    have hk2 : (shb - 1#64).toNat % 64 = sh - 1 := by
+      rw [BitVec.toNat_sub, hsh, show (1#64).toNat = 1 from rfl]; omega
+    rw [hk1, hk2]
+    have hp2 : 2 ^ (sh - 1) ≤ 2 ^ 62 := Nat.pow_le_pow_right (by norm_num) (by omega)
+    have hp1 : 1 ≤ 2 ^ (sh - 1) := Nat.one_le_two_pow
+    have hP : (1#64 <<< (sh - 1)).toNat = 2 ^ (sh - 1) := by
+      rw [BitVec.toNat_shiftLeft, show (1#64).toNat = 1 from rfl, Nat.shiftLeft_eq, one_mul]
+      exact Nat.mod_eq_of_lt (by omega)
+    have hpar : ((Xb >>> sh) &&& 1#64).toNat = X / 2 ^ sh % 2 := by
+      rw [BitVec.toNat_and, BitVec.toNat_ushiftRight, hX, Nat.shiftRight_eq_div_pow,
+        show (1#64).toNat = 1 from rfl, Nat.and_one_is_mod]
+    have hpar1 : X / 2 ^ sh % 2 ≤ 1 := by omega
+    rw [BitVec.toNat_ushiftRight, BitVec.toNat_add, BitVec.toNat_add, BitVec.toNat_sub, hP, hX,
+      hpar, show (1#64).toNat = 1 from rfl, Nat.shiftRight_eq_div_pow]
+    congr 1
+    generalize 2 ^ (sh - 1) = P at hp1 hp2 ⊢
+    generalize X / 2 ^ sh % 2 = q at hpar1 ⊢
+    omega
   · rw [ite_eq_right (by rw [hE]; simpa using hc)]
     apply fin
-    rw [BitVec.toNat_ushiftRight, BitVec.toNat_sub, BitVec.toNat_add, hA,
-      show (0x10000000#64).toNat = 2 ^ 28 from rfl,
+    have hpar : ((Ab >>> 29) &&& 1#64).toNat = A / 2 ^ 29 % 2 := by
+      rw [BitVec.toNat_and, BitVec.toNat_ushiftRight, hA, Nat.shiftRight_eq_div_pow,
+        show (1#64).toNat = 1 from rfl, Nat.and_one_is_mod]
+    rw [BitVec.toNat_ushiftRight, BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_add, hA, hpar,
+      show (0xfffffff#64).toNat = 2 ^ 28 - 1 from rfl,
       show (0x3800000000000000#64).toNat = 896 * 2 ^ 52 from rfl, Nat.shiftRight_eq_div_pow]
     unfold rndNat
     rw [ite_eq_right hc]
-    have e : (2 ^ 64 - 896 * 2 ^ 52 + (A + 2 ^ 28) % 2 ^ 64) % 2 ^ 64 = A + 2 ^ 28 - 896 * 2 ^ 52 := by
-      omega
-    rw [e]
+    have hq : A / 2 ^ 29 % 2 ≤ 1 := by omega
+    generalize A / 2 ^ 29 % 2 = q at hq ⊢
+    refine congrArg (· / 2 ^ 29) ?_
+    omega
 
 /-- The magnitude word of the largest finite binary32 as a binary64. -/
 theorem wordVal64_posMax : F64.wordVal 0x47efffffe0000000 = (Model.posMaxFinite fmt).toReal := by
@@ -423,10 +455,12 @@ def rndWIR {Γ : List Ty} (a : Exp Γ .f64) : Exp Γ .f32 :=
   (.ofBits (.ite (.ult (v# 1) (.word 897#64))
     (.let_ (.ite (.ult (v# 1) (.word 863#64)) (.word 863#64) (v# 1))
     (.let_ (.isub (.iadd (v# 3) (.word 0x10000000000000#64)) (.shl (v# 2) 52))
+    (.let_ (.isub (.word 926#64) (v# 1))
     (.flag .underflow (.f32 1) (.trunc (.iadd
-      (.shr (.iadd (.shrv (v# 0) (.isub (.word 925#64) (v# 1))) (.word 1#64)) 1) (v# 2))))))
-    (.trunc (.iadd (.shr (.isub (.iadd (v# 2) (.word 0x10000000#64))
-      (.word 0x3800000000000000#64)) 29) (v# 0))))))))
+      (.shrv (.iadd (.iadd (v# 1) (.isub (.shlv (.word 1#64) (.isub (v# 0) (.word 1#64)))
+        (.word 1#64))) (.and (.shrv (v# 1) (v# 0)) (.word 1#64))) (v# 0)) (v# 3)))))))
+    (.trunc (.iadd (.shr (.isub (.iadd (.iadd (v# 2) (.word 0xfffffff#64))
+      (.and (.shr (v# 2) 29) (.word 1#64))) (.word 0x3800000000000000#64)) 29) (v# 0))))))))
 
 open Mathri.IR in
 set_option maxRecDepth 8000 in

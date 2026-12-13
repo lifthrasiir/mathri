@@ -70,11 +70,11 @@ The strict axiom is also proved, in `MathriTMD`: `Mathri.TMD.expf_in_tmd_proved`
 
 ## Directed rounding modes
 
-`mathri_expf_p0` and its SPMD versions have no rounding-mode guard: they are faithful in every rounding mode (theorem `Mathri.Exp.F32.Inst.p0_any`, listed in `Mathri.Registry.anyModes32`). The binary64 operations of the program round in the caller's mode, and the proof bounds them in any mode (`Mathri/Exp/F32/AnyMode/`, `Mathri/Exp2/F32/AnyMode/`): `|y - e^x| ≤ 2^-45·e^x`, against `13·2^-55·e^x` in round-to-nearest. The last rounding, to binary32, is done on the words instead of by the hardware (`Mathri.F32.rndWF` in [`Mathri/F32/RndW.lean`](../Mathri/F32/RndW.lean)), the same in every mode and at least as close as round-to-nearest (`rndWF_spec`), ties away from zero:
+`mathri_expf_p0` and its SPMD versions have no rounding-mode guard: they are faithful in every rounding mode (theorem `Mathri.Exp.F32.Inst.p0_any`, listed in `Mathri.Registry.anyModes32`). The binary64 operations of the program round in the caller's mode, and the proof bounds them in any mode (`Mathri/Exp/F32/AnyMode/`, `Mathri/Exp2/F32/AnyMode/`): `|y - e^x| ≤ 2^-45·e^x`, against `13·2^-55·e^x` in round-to-nearest. The last rounding, to binary32, is done on the words instead of by the hardware (`Mathri.F32.rndWF` in [`Mathri/F32/RndW.lean`](../Mathri/F32/RndW.lean)), the same in every mode and at least as close as round-to-nearest (`rndWF_spec`), with ties to even as round-to-nearest:
 
     A = |y| word;  E = A >> 52                     897: the exponent field of 2^-126
-    E ≥ 897:  R = (A - 896·2^52 + 2^28) >> 29      a carry moves into the exponent field
-    E < 897:  R = ((m >> (925 - max(E, 863))) + 1) >> 1,   m = A mod 2^52 + 2^52
+    E ≥ 897:  R = (A - 896·2^52 + 2^28 - 1 + ((A >> 29) & 1)) >> 29    a carry moves into the exponent field
+    E < 897:  R = (m + 2^(s-1) - 1 + ((m >> s) & 1)) >> s,   m = A mod 2^52 + 2^52,  s = 926 - max(E, 863)
 
 The SPMD versions skip the second line when no lane needs it. In round-to-nearest the results are those of before; in the directed modes they may differ from them and from `mathri_expf_cr`, within 1 ulp. `tools/check_c.py` tests every input in round-up, round-down and round-toward-zero, the widest SPMD version against MPFR (`tests/exhaustive_sinf.c` under `MATHRI_TEST_RMODE`), the SPMD versions against the scalar function in those modes (`tests/rmode.c`), and the flags in round-to-nearest. On the M4 the rounding costs about 2 ns of latency and 0.4 ns of throughput against the hardware's (the scalar function was 12.4 / 2.2 with the guard); in round-down the scalar function is 14.6 / 2.6, where the guard's mode switch cost 33.5 / 33.7.
 
