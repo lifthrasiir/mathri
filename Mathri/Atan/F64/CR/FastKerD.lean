@@ -144,7 +144,7 @@ theorem a64K2D_spec {qh ql t : Binary64} (fqh : Fin64 qh) (fql : Fin64 ql) (ft :
   obtain ⟨fp, fe, hp, he, hpb⟩ := a64_prod_big fqh ft
     (by rw [abs_of_pos hxp]; linarith only [hx0]) (by rw [abs_of_pos hxp]; linarith only [hx1])
     (Or.inr (by rw [abs_of_pos htp]; linarith only [ht0])) (by rw [abs_of_pos htp]; linarith only [ht1])
-  obtain ⟨fone, vone⟩ := one64
+  obtain ⟨fone, vone⟩ := wOne64_spec
   unfold a64K2D a64Prod
   dsimp only
   exact a64K2D_core fql ft fp fe fone vone hx0 hx1 hl ht0 ht1 hp he hpb rfl rfl rfl rfl rfl rfl rfl

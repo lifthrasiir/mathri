@@ -39,7 +39,7 @@ theorem fk_atanF {W : A64CRWords} (hK : A64K2OK W) {a : Binary64} (fa : Fin64 a)
     refine fk_zin_sum (fk_ker hK fa fz (by linarith only [ha0]) h1 (by rw [vz]; simp; positivity) hA
       (by rw [vz]; simp; positivity))
   · have h1 := hf h
-    obtain ⟨fo, vo⟩ := one64
+    obtain ⟨fo, vo⟩ := wOne64_spec
     obtain ⟨fqh, fql, hq0, hq1, hql, hQ⟩ := a64DivS_spec67 (fm := fm) fo fz fa (by rw [vo])
       (by rw [vz, vo]; norm_num) (by linarith only [h1]) ha1.le
       (by rw [vo, le_div_iff₀ hA]; linarith only [ha1]) (by rw [vo]; exact h1.le)

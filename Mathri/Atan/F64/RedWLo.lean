@@ -22,7 +22,7 @@ theorem wlo_v {p : Binary64} (fp : Fin64 p) (hp0 : 0 ≤ val p) (hp1 : val p ≤
     Fin64 (d64 wOne64 - p) ∧ Fin64 (d64 wOne64 - (d64 wOne64 - p) - p) ∧
     val (d64 wOne64 - p) = Model.roundAt fmt (1 - val p) ∧
     val (d64 wOne64 - (d64 wOne64 - p) - p) = 1 - val p - val (d64 wOne64 - p) := by
-  obtain ⟨f1, v1⟩ := one64
+  obtain ⟨f1, v1⟩ := wOne64_spec
   obtain ⟨fv, vv⟩ := sub_ok f1 fp (by
     rw [v1, abs_of_nonneg (by linarith only [hp1])]; linarith only [hp0])
   rw [v1] at vv

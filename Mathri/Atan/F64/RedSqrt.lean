@@ -167,7 +167,7 @@ theorem a64Sqrt_spec67 {wh wl : Binary64} (fwh : Fin64 wh) (fwl : Fin64 wl)
   rw [← v3] at hD3a
   have b2 : |val (wh - p - e) + val wl| ≤ 2 :=
     abs_le.2 ⟨by linarith only [hD2', b1, b1', hwl', hw1], by linarith only [hD2', b1, b1', hwl', hw1]⟩
-  obtain ⟨f4, v4⟩ := add_ex fs fs (onGrid_two_mul (onGrid_val fs)) (by
+  obtain ⟨f4, v4⟩ := add_ex fs fs (by rw [← two_mul]; exact onGrid_two_mul (onGrid_val fs)) (by
     rw [abs_of_pos (by linarith only [hSp])]; linarith only [hS1])
   have h2S : 0 < val sh + val sh := by linarith only [hSp]
   obtain ⟨f5, v5⟩ := div_ok f3 f4 (by rw [v4]; exact h2S.ne') (by

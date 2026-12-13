@@ -28,7 +28,7 @@ theorem th_wa_one : wordAbs 0x40330fc1931f09ca = 2682674314446053 / 2 ^ 47 := by
   unfold wordAbs; norm_num
 
 set_option maxRecDepth 10000 in
-theorem th_one64 : Fin64 (F64.d64 F64.wOne64) ∧ val (F64.d64 F64.wOne64) = 1 := Atan.one64
+theorem th_one64 : Fin64 (F64.d64 F64.wOne64) ∧ val (F64.d64 F64.wOne64) = 1 := F64.wOne64_spec
 
 set_option maxRecDepth 10000 in
 theorem th_neg_one : -(F64.d64 F64.wOne64) = none64 := by

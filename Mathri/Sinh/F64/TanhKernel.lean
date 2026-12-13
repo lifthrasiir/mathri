@@ -92,12 +92,12 @@ theorem th_f2s_sub {P : Binary64} (fP : Fin64 P) (hP0 : 0 ≤ val P) (hP1 : val 
   obtain ⟨fh, vh⟩ := half64_spec
   have gh : OnGrid (1 / 2 : ℝ) := by have := onGrid_val fh; rwa [vh] at this
   have gP := onGrid_val fP
-  obtain ⟨fn, vn⟩ := Mathri.Atan.sub_ok fh fP (by
+  obtain ⟨fn, vn⟩ := Mathri.F64.sub_ok fh fP (by
     rw [vh, abs_le]; constructor <;> linarith only [hP0, hP1])
   rw [vh] at vn
-  have hn1 : val (d64 wHalf64 - P) ≤ 1 / 2 := by rw [vn]; exact Mathri.Atan.rn_le gh (by linarith only [hP0])
+  have hn1 : val (d64 wHalf64 - P) ≤ 1 / 2 := by rw [vn]; exact Mathri.F64.rn_le gh (by linarith only [hP0])
   have hn0 : 0 ≤ val (d64 wHalf64 - P) := by
-    rw [vn]; exact Mathri.Atan.rn_ge onGrid_zero (by linarith only [hP1])
+    rw [vn]; exact Mathri.F64.rn_ge onGrid_zero (by linarith only [hP1])
   have g1 : OnGrid (1 / 2 - val (d64 wHalf64 - P)) := by
     by_cases hc : 1 / 4 ≤ val P
     · have e : Model.roundAt fmt (1 / 2 - val P) = 1 / 2 - val P :=
@@ -105,19 +105,19 @@ theorem th_f2s_sub {P : Binary64} (fP : Fin64 P) (hP0 : 0 ≤ val P) (hP1 : val 
       rw [vn, e, show (1 : ℝ) / 2 - (1 / 2 - val P) = val P by ring]; exact gP
     · have hn4 : 1 / 4 ≤ val (d64 wHalf64 - P) := by
         rw [vn]
-        have := Mathri.Atan.rn_ge (z := 1 / 2 - val P) (Mathri.Atan.onGrid_pow 2 (by norm_num))
+        have := Mathri.F64.rn_ge (z := 1 / 2 - val P) (Mathri.F64.onGrid_pow 2 (by norm_num))
           (by norm_num; linarith only [hc])
         norm_num at this ⊢; exact this
       have e := sterbenz gh (onGrid_val fn) (by linarith only [hn4]) (by linarith only [hn1])
       rw [← e]; exact onGrid_roundAt _
-  obtain ⟨fd, vd⟩ := Mathri.Atan.sub_ex fh fn (by rw [vh]; exact g1) (by
+  obtain ⟨fd, vd⟩ := Mathri.F64.sub_ex fh fn (by rw [vh]; exact g1) (by
     rw [vh, abs_le]; constructor <;> linarith only [hn0, hn1])
   rw [vh] at vd
   have g2 : OnGrid (val (d64 wHalf64 - (d64 wHalf64 - P)) - val P) := by
     rw [vd, show 1 / 2 - val (d64 wHalf64 - P) - val P =
       1 / 2 + -val P - Model.roundAt fmt (1 / 2 + -val P) by rw [vn, ← sub_eq_add_neg]; ring]
     exact add_err_onGrid gh (onGrid_neg gP)
-  obtain ⟨fe, ve⟩ := Mathri.Atan.sub_ex fd fP g2 (by
+  obtain ⟨fe, ve⟩ := Mathri.F64.sub_ex fd fP g2 (by
     rw [vd, abs_le]; constructor <;> linarith only [hn0, hn1, hP0, hP1])
   exact ⟨fn, vn, fe, by rw [ve, vd]; ring⟩
 
@@ -150,7 +150,7 @@ theorem thLog2_gt : 6931 / 10000 < Real.log 2 := by
 /-- `-(a + a)` is `-2a`. -/
 theorem th_m {a : Binary64} (fa : Fin64 a) (h : |val a| ≤ 2 ^ 60) :
     Fin64 (-(a + a)) ∧ val (-(a + a)) = -(2 * val a) := by
-  obtain ⟨f, v⟩ := Mathri.Atan.add_ex fa fa (by rw [← two_mul]; exact onGrid_two_mul (onGrid_val fa))
+  obtain ⟨f, v⟩ := Mathri.F64.add_ex fa fa (by rw [← two_mul]; exact onGrid_two_mul (onGrid_val fa))
     (by rw [← two_mul, abs_mul]; norm_num; linarith only [h])
   exact ⟨neg_fin f, by rw [val_neg f, v]; ring⟩
 
@@ -225,7 +225,7 @@ theorem thExpNDK_spec {ker : Ker64} {a : Binary64} (h0 : 1 / 8 ≤ val a)
     (by linarith only [hPA2, hA1]) (by
       have := abs_nonneg (val F); linarith only [hFb, hPA1, hA2])
   generalize Mathri.Atan.a64F2S P F = e at fe1 fe2 ve1 ve
-  have he1 := Mathri.Atan.rn_err (val P + val F)
+  have he1 := Mathri.F64.rn_err (val P + val F)
   rw [← ve1] at he1
   have hV' := abs_le.1 hV
   have hV0 : 0 < val P + val F := by linarith only [hV'.1, hA0, hA2]
@@ -240,15 +240,15 @@ theorem thExpNDK_spec {ker : Ker64} {a : Binary64} (h0 : 1 / 8 ≤ val a)
   -- the numerator
   obtain ⟨fnh, vnh, fne, vne⟩ := th_f2s_sub fe1 e10 (by linarith only [e11])
   generalize d64 wHalf64 - e.1 = nh at fnh vnh fne vne
-  have hn := Mathri.Atan.rn_err (1 / 2 - val e.1)
+  have hn := Mathri.F64.rn_err (1 / 2 - val e.1)
   rw [← vnh, abs_of_nonneg (a := 1 / 2 - val e.1) (by linarith only [e11])] at hn
   have hnh0 : 0 ≤ val nh := by
-    rw [vnh]; exact Mathri.Atan.rn_ge onGrid_zero (by linarith only [e11])
+    rw [vnh]; exact Mathri.F64.rn_ge onGrid_zero (by linarith only [e11])
   have hnh1 : val nh ≤ 1 / 2 := by
     rw [vnh]
     have gh : OnGrid (1 / 2 : ℝ) := by
       have := onGrid_val half64_spec.1; rwa [half64_spec.2] at this
-    exact Mathri.Atan.rn_le gh (by linarith only [e10])
+    exact Mathri.F64.rn_le gh (by linarith only [e10])
   have ane : |val (d64 wHalf64 - nh - e.1)| ≤ 1 / 2 ^ 53 := by
     rw [vne, show 1 / 2 - val e.1 - val nh = -(val nh - (1 / 2 - val e.1)) by ring, abs_neg]
     linarith only [hn, e10]
@@ -264,21 +264,21 @@ theorem thExpNDK_spec {ker : Ker64} {a : Binary64} (h0 : 1 / 8 ≤ val a)
     rw [abs_le]; constructor <;> linarith only [enl'.1, enl'.2, bne'.1, bne'.2, bne]
   -- the denominator
   obtain ⟨fh, vh⟩ := half64_spec
-  obtain ⟨fdh, vdh⟩ := Mathri.Atan.add_ok fh fe1 (by
+  obtain ⟨fdh, vdh⟩ := Mathri.F64.add_ok fh fe1 (by
     rw [vh, abs_le]; constructor <;> linarith only [e10, e11])
   obtain ⟨fde, vde⟩ := f2s fh fe1 fdh vdh e10 (Or.inl (by rw [vh]; linarith only [e11]))
     (by rw [vh]; exact le_trans (by norm_num) (one_le_zpow₀ (by norm_num) (by norm_num)))
     (by exact le_trans (by linarith only [e11]) (one_le_zpow₀ (by norm_num) (by norm_num)))
   rw [vh] at vdh vde
   generalize d64 wHalf64 + e.1 = dh at fdh vdh fde vde
-  have hd := Mathri.Atan.rn_err (1 / 2 + val e.1)
+  have hd := Mathri.F64.rn_err (1 / 2 + val e.1)
   rw [← vdh, abs_of_nonneg (a := 1 / 2 + val e.1) (by linarith only [e10])] at hd
   have hdh1 : 1 / 2 ≤ val dh := by
     rw [vdh]
     have gh : OnGrid (1 / 2 : ℝ) := by rw [← vh]; exact onGrid_val fh
-    exact Mathri.Atan.rn_ge gh (by linarith only [e10])
+    exact Mathri.F64.rn_ge gh (by linarith only [e10])
   have hdh2 : val dh ≤ 1 := by
-    rw [vdh]; exact Mathri.Atan.rn_le Mathri.Atan.onGrid_one (by linarith only [e11])
+    rw [vdh]; exact Mathri.F64.rn_le Mathri.F64.onGrid_one (by linarith only [e11])
   have ade : |val (e.1 - (dh - d64 wHalf64))| ≤ 1 / 2 ^ 53 := by
     rw [vde, show 1 / 2 + val e.1 - val dh = -(val dh - (1 / 2 + val e.1)) by ring, abs_neg]
     linarith only [hd, e11]

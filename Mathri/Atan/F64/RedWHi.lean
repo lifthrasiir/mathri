@@ -24,7 +24,7 @@ theorem whi_du {a : Binary64} (fa : Fin64 a) (ha0 : 1 / 2 ≤ val a) (ha1 : val 
     val (d64 wOne64 - a) = 1 - val a ∧ 1 / 2 ^ 53 ≤ val (d64 wOne64 - a) ∧
     val (d64 wOne64 + a) = Model.roundAt fmt (1 + val a) ∧
     val (a - (d64 wOne64 + a - d64 wOne64)) = 1 + val a - val (d64 wOne64 + a) := by
-  obtain ⟨f1, v1⟩ := one64
+  obtain ⟨f1, v1⟩ := wOne64_spec
   obtain ⟨fd, vd⟩ := sub_sterb f1 fa (by rw [v1]; linarith only [ha0])
     (by rw [v1]; linarith only [ha1]) (by rw [v1]; norm_num)
   rw [v1] at vd
