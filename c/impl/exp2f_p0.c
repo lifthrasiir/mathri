@@ -4,7 +4,7 @@
 /* mathri_impl_exp2f_p0: mathri_exp2f_p0, within 2^0 ulp.
    Lean: Mathri.Exp2.F32.Inst.p0
    In every rounding mode, without the rounding-mode guard, Lean: Mathri.Exp2.F32.Inst.p0_any */
-MATHRI_IMPL float mathri_impl_exp2f_p0(float x) {
+MATHRI_IMPL_ALT float mathri_impl_exp2f_p0(float x) {
   MATHRI_FP_EXCEPT
   static const float k_f32_tab[2] = {-0x1.2bfffep7f, 0x0.000002p-126f};
   const float *k_f32 = k_f32_tab;
@@ -58,7 +58,7 @@ MATHRI_IMPL float mathri_impl_exp2f_p0(float x) {
 }
 
 /* mathri_impl_exp2f_p0, lane by lane on 4 lanes. */
-MATHRI_IMPL mathri_f32x4 mathri_impl_exp2f_p0_x4(mathri_f32x4 x) {
+MATHRI_IMPL_ALT mathri_f32x4 mathri_impl_exp2f_p0_x4(mathri_f32x4 x) {
   const mv_f32x4 xv = mv_in_f32x4(x);
   static const mv_u32x4 mv_u32x4_k[4] = {MV_K_u32x4(0x7fffffff), MV_K_u32x4(0x7f800000), MV_K_u32x4(0xff800000), MV_K_u32x4(0x7fc00000)};
   const mv_u32x4 *k_u32x4 = mv_u32x4_k;
@@ -132,7 +132,7 @@ MATHRI_IMPL mathri_f32x4 mathri_impl_exp2f_p0_x4(mathri_f32x4 x) {
 
 /* mathri_impl_exp2f_p0, lane by lane on 8 lanes. */
 #ifdef MATHRI_VEC256
-MATHRI_IMPL mathri_f32x8 mathri_impl_exp2f_p0_x8(mathri_f32x8 x) {
+MATHRI_IMPL_ALT mathri_f32x8 mathri_impl_exp2f_p0_x8(mathri_f32x8 x) {
   const mv_f32x8 xv = mv_in_f32x8(x);
   static const mv_u32x8 mv_u32x8_k[4] = {MV_K_u32x8(0x7fffffff), MV_K_u32x8(0x7f800000), MV_K_u32x8(0xff800000), MV_K_u32x8(0x7fc00000)};
   const mv_u32x8 *k_u32x8 = mv_u32x8_k;
@@ -207,7 +207,7 @@ MATHRI_IMPL mathri_f32x8 mathri_impl_exp2f_p0_x8(mathri_f32x8 x) {
 
 /* mathri_impl_exp2f_p0, lane by lane on 16 lanes. */
 #ifdef MATHRI_VEC512
-MATHRI_IMPL mathri_f32x16 mathri_impl_exp2f_p0_x16(mathri_f32x16 x) {
+MATHRI_IMPL_ALT mathri_f32x16 mathri_impl_exp2f_p0_x16(mathri_f32x16 x) {
   const mv_f32x16 xv = mv_in_f32x16(x);
   static const mv_u32x16 mv_u32x16_k[4] = {MV_K_u32x16(0x7fffffff), MV_K_u32x16(0x7f800000), MV_K_u32x16(0xff800000), MV_K_u32x16(0x7fc00000)};
   const mv_u32x16 *k_u32x16 = mv_u32x16_k;

@@ -11,10 +11,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_expf_cr_x4` | 16.5 / 1.5 |
 | `mathri_expf_cr_x8` | 23.6 / 1.4 |
 | `mathri_expf_cr_x16` | 30.4 / 1.5 |
-| `mathri_expf_p0` | 14.7 / 2.6 |
-| `mathri_expf_p0_x4` | 16.8 / 1.7 |
-| `mathri_expf_p0_x8` | 25.1 / 1.7 |
-| `mathri_expf_p0_x16` | 32.6 / 1.6 |
+| `mathri_expf_p0` | 15.1 / 2.5 |
+| `mathri_expf_p0_x4` | 17.6 / 1.8 |
+| `mathri_expf_p0_x8` | 25.9 / 1.7 |
+| `mathri_expf_p0_x16` | 31.2 / 1.6 |
 | `mathri_expf_p1` | 8.8 / 1.2 |
 | `mathri_expf_p1_x4` | 9.1 / 0.40 |
 | `mathri_expf_p1_x8` | 14.7 / 0.51 |
@@ -77,6 +77,8 @@ The strict axiom is also proved, in `MathriTMD`: `Mathri.TMD.expf_in_tmd_proved`
     E < 897:  R = (m + 2^(s-1) - 1 + ((m >> s) & 1)) >> s,   m = A mod 2^52 + 2^52,  s = 926 - max(E, 863)
 
 The SPMD versions skip the second line when no lane needs it. In round-to-nearest the results are those of before; in the directed modes they may differ from them and from `mathri_expf_cr`, within 1 ulp. `tools/check_c.py` tests every input in round-up, round-down and round-toward-zero, the widest SPMD version against MPFR (`tests/exhaustive_sinf.c` under `MATHRI_TEST_RMODE`), the SPMD versions against the scalar function in those modes (`tests/rmode.c`), and the flags in round-to-nearest. On the M4 the rounding costs about 2 ns of latency and 0.4 ns of throughput against the hardware's (the scalar function was 12.4 / 2.2 with the guard); in round-down the scalar function is 14.6 / 2.6, where the guard's mode switch cost 33.5 / 33.7.
+
+`mathri_expf_p1` computes in binary32 arithmetic, whose error budget has no room for the directed modes. It has no mode switch either: outside round-to-nearest it returns `mathri_expf_p0` (`MATHRI_RM_ALT` in `c/internal.h`), which is faithful in every mode, so its promise holds in every mode (theorem `Mathri.Registry.expf_p1_any`, listed in `Mathri.Registry.altModes32`; `Mathri.AltMode32` in [`Mathri/Promise.lean`](../Mathri/Promise.lean)). Round-to-nearest is unchanged. In round-down the scalar function is 15.1 / 3.0, where the guard's mode switch cost 27.2 / 27.2.
 
 In round-down, round-up and round-toward-zero, `mathri_expf_cr` and its SPMD versions return the end of `mathri_expf_in` that the mode selects (`Mathri.Dir32.isRound`, see the [README](../README.md#building)); they run `mathri_expf_cr`'s own program first in round-to-nearest, for its exception flags. `tools/check_c.py` tests them on every input in each mode, the scalar function and the widest SPMD version, against MPFR (`tests/exhaustive_dir.c`), and their flags (`tests/flags32.c`).
 

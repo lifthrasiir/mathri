@@ -18,11 +18,14 @@
 #ifndef MATHRI_IMPLS
 #define MATHRI_IMPLS 0
 #endif
-/* The programs: static, called only by the public names, unless the tests ask for them. */
+/* The programs: static, called only by the public names, unless the tests ask for them. A program
+   that another runs outside round-to-nearest (MATHRI_RM_ALT) is hidden instead: MATHRI_IMPL_ALT. */
 #if MATHRI_IMPLS
 #define MATHRI_IMPL __attribute__((noinline))
+#define MATHRI_IMPL_ALT __attribute__((noinline))
 #else
 #define MATHRI_IMPL static __attribute__((noinline, unused))
+#define MATHRI_IMPL_ALT MATHRI_HIDDEN __attribute__((noinline))
 #endif
 /* A scalar program raises the exception flags of the operations on its path only (C's Annex F).
    clang's default, -ffp-exception-behavior=ignore, lets it run the operations of a branch not
@@ -131,7 +134,9 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
    MATHRI_RM_RETRYNI2 for a program that can fail, which takes the public name first;
    MATHRI_RM_RETRYR and MATHRI_RM_RETRYR2 for a result of another type R (the interval versions).
    MATHRI_RM_ENTRY(f, args) begins the program: in any mode but round-to-nearest it returns
-   f__rn(args).
+   f__rn(args). MATHRI_RM_ALT(g, args) begins a program in binary32 arithmetic instead: in any mode
+   but round-to-nearest it returns g(args), a program of the same function that keeps a promise at
+   least as strong in every mode (Mathri.AltMode32), with no change of mode.
    MATHRI_RM_DIR(S, T, f, g, R) declares `S T f(T x)` too, but its cold f__rn returns the result
    rounded in the caller's mode: in round-to-nearest it runs f, for the exception flags, and g, a
    strict interval version of the same function (result R), whose ends are the directed roundings
@@ -224,6 +229,7 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
     MATHRI_RM_DIR_SELV(T, I) \
   }
 #define MATHRI_RM_ENTRY(f, ...) if (__builtin_expect(MATHRI_RM_NOT_RN(), 0)) return f##__rn(__VA_ARGS__)
+#define MATHRI_RM_ALT(g, ...) if (__builtin_expect(MATHRI_RM_NOT_RN(), 0)) return g(__VA_ARGS__)
 #else
 #define MATHRI_RM_RETRY(S, T, f)
 #define MATHRI_RM_RETRY2(S, T, f)
@@ -238,6 +244,7 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
 #define MATHRI_RM_DIR2(S, T, f, g, R)
 #define MATHRI_RM_DIRV2(S, T, I, f, g, R)
 #define MATHRI_RM_ENTRY(f, ...) (void)0
+#define MATHRI_RM_ALT(g, ...) (void)0
 #endif
 
 /* Failure (IR `fail`): a program that cannot decide its result reports the public function that

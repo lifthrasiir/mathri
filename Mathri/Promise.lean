@@ -410,4 +410,30 @@ structure AnyMode32 where
   /-- The theorem of `anyMode`, for the C file. -/
   theorem_ : String
 
+/-- What a program does behind the C entry `MATHRI_RM_ALT(g)`: in round-to-nearest its own `run`,
+in every other mode the program `g` run in that mode. -/
+def IR.Fn1.runAlt (f g : IR.Fn1) (m : IR.Mode) (x : Binary32) : Binary32 :=
+  if m = .nearest then f.run x else g.runM m x
+
+theorem IR.Fn1.runAlt_nearest (f g : IR.Fn1) : f.runAlt g .nearest = f.run :=
+  funext fun _ => ite_eq_left_iff.2 (fun h => absurd rfl h)
+
+theorem IR.Fn1.runAlt_ne (f g : IR.Fn1) {m : IR.Mode} (h : m ≠ .nearest) :
+    f.runAlt g m = g.runM m :=
+  funext fun _ => ite_eq_right_iff.2 (fun h' => absurd h' h)
+
+/-- A binary32 program of one argument that keeps its promise in every rounding mode by running,
+outside round-to-nearest, a program of the same family that does in every mode (`alt`, an entry of
+`Mathri.Registry.anyModes32`): for a program in binary32 arithmetic, whose last rounding is the
+hardware's. -/
+structure AltMode32 where
+  F : Family IR.Fn1
+  onRun : (Binary32 → Binary32) → Acc → Prop
+  promise_iff : ∀ f a, F.promise f a ↔ onRun f.run a
+  impl : Impl F
+  alt : AnyMode32
+  anyMode : ∀ m : IR.Mode, onRun (impl.fn.runAlt alt.impl.fn m) impl.acc
+  /-- The theorem of `anyMode`, for the C file. -/
+  theorem_ : String
+
 end Mathri

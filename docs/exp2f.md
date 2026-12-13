@@ -11,10 +11,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_exp2f_cr_x4` | 16.6 / 1.7 |
 | `mathri_exp2f_cr_x8` | 26.1 / 1.7 |
 | `mathri_exp2f_cr_x16` | 37.6 / 2.1 |
-| `mathri_exp2f_p0` | 13.6 / 2.2 |
-| `mathri_exp2f_p0_x4` | 16.1 / 1.7 |
+| `mathri_exp2f_p0` | 13.9 / 2.1 |
+| `mathri_exp2f_p0_x4` | 16.3 / 1.7 |
 | `mathri_exp2f_p0_x8` | 23.4 / 1.6 |
-| `mathri_exp2f_p0_x16` | 30.7 / 1.5 |
+| `mathri_exp2f_p0_x16` | 31.3 / 1.5 |
 | `mathri_exp2f_p1` | 7.6 / 0.98 |
 | `mathri_exp2f_p1_x4` | 8.1 / 0.37 |
 | `mathri_exp2f_p1_x8` | 14.1 / 0.45 |
@@ -90,6 +90,8 @@ The strict axiom is also proved, in `MathriTMD`: `Mathri.TMD.exp2f_in_tmd_proved
 ## Directed rounding modes
 
 `mathri_exp2f_p0` and its SPMD versions have no rounding-mode guard: they are faithful in every rounding mode (theorem `Mathri.Exp2.F32.Inst.p0_any`), as `mathri_expf_p0` ([expf.md](expf.md#directed-rounding-modes)). In any mode `s = x + SH` lies between the multiples of `1/64` around `x + SH`, so `|x - k/64| ≤ 1/64`, and `r = x - k/64` is rounded (`e2RedM` in `Mathri/Exp2/F32/AnyMode/Red.lean`); the kernel is within `2^-45·2^x` of `2^x` (`e2KerM_spec`), and the last rounding is on the words (`Mathri.F32.rndWF`). In round-to-nearest the results are those of before. On the M4 that costs about 2.4 ns of latency and 0.3 ns of throughput against the hardware's rounding (the scalar function was 11.2 / 1.9 with the guard); in round-down the scalar function is 13.7 / 2.2, where the guard's mode switch cost 31.3 / 31.4.
+
+`mathri_exp2f_p1` computes in binary32 arithmetic; outside round-to-nearest it returns `mathri_exp2f_p0` instead, as `mathri_expf_p1` does `mathri_expf_p0` ([expf.md](expf.md#directed-rounding-modes); theorem `Mathri.Registry.exp2f_p1_any`). In round-down the scalar function is 13.9 / 2.6, where the guard's mode switch cost 26.3 / 26.3.
 
 In round-down, round-up and round-toward-zero, `mathri_exp2f_cr` and its SPMD versions return the end of `mathri_exp2f_in` that the mode selects (`Mathri.Dir32.isRound`, see the [README](../README.md#building)); they run `mathri_exp2f_cr`'s own program first in round-to-nearest, for its exception flags. `tools/check_c.py` tests them on every input in each mode, the scalar function and the widest SPMD version, against MPFR (`tests/exhaustive_dir.c`), and their flags (`tests/flags32.c`).
 

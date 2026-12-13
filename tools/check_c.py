@@ -116,8 +116,10 @@ def main():
         # interval version (MATHRI_RM_DIR)
         ctext = (Path(c.src) / 'impl' / f'{name[len("mathri_"):]}.c').read_text(encoding='utf-8')
         dirm = p == 'cr' and 'MATHRI_RM_DIR(' in ctext
-        # a program proved in every rounding mode, printed without the guard
-        anym = f'{c.impl(name)}: ' in ctext and 'without the rounding-mode guard' in ctext
+        # a program proved in every rounding mode, printed without the guard (in the FMA-free build
+        # the guard stays where the FMA-free program has its own)
+        anym = (f'{c.impl(name)}: ' in ctext and 'without the rounding-mode guard' in ctext
+                and not (c.nofma and 'the FMA-free program keeps it' in ctext))
         k = c.key(common_c, name, f'{line} {file_hash("tests/" + harness)} '
                   f'{header(tabs / f"{tab}.rt")[3]:016x}')
         if c.cached(name, 'c', k):

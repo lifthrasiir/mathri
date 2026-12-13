@@ -38,6 +38,21 @@ def anyExpf (c : CertifiedExpf) (h : ∀ m : IR.Mode, ExpSpec32 (c.fn.runM m) c.
     AnyMode32 :=
   ⟨expf, expfOn, fun _ a => by cases a <;> exact Iff.rfl, ofExpf c, h, thm⟩
 
+/-- A program `c` run in round-to-nearest and `c0` elsewhere keeps `c`'s promise in every mode
+when `c0` keeps its own, at least as strong, in every mode. -/
+theorem expf_alt (c c0 : CertifiedExpf) (h0 : ∀ m : IR.Mode, ExpSpec32 (c0.fn.runM m) c0.p)
+    (hp : c0.p ≤ c.p) (m : IR.Mode) : ExpSpec32 (c.fn.runAlt c0.fn m) c.p := by
+  by_cases h : m = .nearest
+  · rw [h, IR.Fn1.runAlt_nearest]; exact c.sound
+  · rw [IR.Fn1.runAlt_ne _ _ h]
+    exact ⟨fun x hx hl => F32.close_mono ((h0 m).1 x hx hl) hp, (h0 m).2⟩
+
+/-- `c`, in binary32 arithmetic, run as `c0` outside round-to-nearest (`Mathri.AltMode32`). -/
+def altExpf (c c0 : CertifiedExpf) (h0 : ∀ m : IR.Mode, ExpSpec32 (c0.fn.runM m) c0.p)
+    (thm0 : String)
+    (h : ∀ m : IR.Mode, ExpSpec32 (c.fn.runAlt c0.fn m) c.p) (thm : String) : AltMode32 :=
+  ⟨expf, expfOn, fun _ a => by cases a <;> exact Iff.rfl, ofExpf c, anyExpf c0 h0 thm0, h, thm⟩
+
 def ofExpfCR (c : CertifiedExpfCR) : Impl expf :=
   ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.expf_tmd", c.sound, none⟩
 

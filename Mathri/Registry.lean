@@ -519,6 +519,26 @@ def anyModes32 : List AnyMode32 :=
   [Exp2.anyExp2f Exp2.F32.Inst.p0 Exp2.F32.Inst.p0_any "Mathri.Exp2.F32.Inst.p0_any",
    Exp.anyExpf Exp.F32.Inst.p0 Exp.F32.Inst.p0_any "Mathri.Exp.F32.Inst.p0_any"]
 
+/-- `mathri_exp2f_p1` keeps its promise in every rounding mode: `mathri_exp2f_p0` outside
+round-to-nearest. -/
+theorem exp2f_p1_any (m : IR.Mode) :
+    Exp2.Exp2Spec32 (Exp2.F32.Inst.p1.fn.runAlt Exp2.F32.Inst.p0.fn m) 1 :=
+  Exp2.exp2f_alt _ _ Exp2.F32.Inst.p0_any (by decide) m
+
+/-- `mathri_expf_p1` keeps its promise in every rounding mode: `mathri_expf_p0` outside
+round-to-nearest. -/
+theorem expf_p1_any (m : IR.Mode) :
+    Exp.ExpSpec32 (Exp.F32.Inst.p1.fn.runAlt Exp.F32.Inst.p0.fn m) 1 :=
+  Exp.expf_alt _ _ Exp.F32.Inst.p0_any (by decide) m
+
+/-- The binary32 programs in binary32 arithmetic that run, outside round-to-nearest, a program of
+`anyModes32` (`Mathri.AltMode32`): printed with `MATHRI_RM_ALT` in place of the guard. -/
+def altModes32 : List AltMode32 :=
+  [Exp2.altExp2f Exp2.F32.Inst.p1 Exp2.F32.Inst.p0 Exp2.F32.Inst.p0_any
+     "Mathri.Exp2.F32.Inst.p0_any" exp2f_p1_any "Mathri.Registry.exp2f_p1_any",
+   Exp.altExpf Exp.F32.Inst.p1 Exp.F32.Inst.p0 Exp.F32.Inst.p0_any "Mathri.Exp.F32.Inst.p0_any"
+     expf_p1_any "Mathri.Registry.expf_p1_any"]
+
 /-- The binary32 `sin` programs on a domain `|x| ≤ M`: work versions. -/
 def sinfDomain : List Sin.CertifiedSin := [
   Sin.F32.P3.GenM256.certified,
