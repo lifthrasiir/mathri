@@ -9,7 +9,7 @@ import Mathri.Atan2.F32.IN.LinOut
 namespace Mathri.Atan2
 
 open Mathri.IR Mathri.IR.Lin
-open Mathri.Atan (ArcAccData ArcLinOK Cst LV)
+open Mathri.Atan (ArcAccData ArcLinOK)
 
 /-- The truncated output, on the limbs of `V`. -/
 abbrev outT : ℕ × ℕ × ℕ → List ℕ → Gen ℕ := fun c V => gArcOut32G gOut32T c V

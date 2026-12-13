@@ -9,6 +9,7 @@ restoring division (`gStep`), eight per call of the C function `c64_tan_div8`; `
 import Mathri.IR.LinInline
 import Mathri.Cos.F64.CR.Acc
 import Mathri.Tan.F64.CR.Acc
+import Mathri.IR.LinLong
 
 namespace Mathri.Tan
 
@@ -192,31 +193,6 @@ theorem gDiv8Body_spec :
   rw [lval_mono (ho1.append ho2) hv, lval_append, ho1l, lval_mono hR (e03.trans hv),
     lval_mono hQ (e03.trans hv), lval_mono hD (e03.trans hv), ← lval_mono hR e03, ← lval_mono hQ e03,
     ← lval_mono hD e03, ← hov]
-
-/-- The words of a call's arguments `a`, seen by the callee at `s, …, s + k - 1`. -/
-theorem args_range {vs : List (BitVec 64)} {a : List ℕ} {s k : ℕ} (h : s + k ≤ a.length) (i : ℕ)
-    (hi : i < k) :
-    (a.map (vs.getD · 0)).getD ((List.range' s k).getD i 0) 0 =
-      vs.getD (((a.drop s).take k).getD i 0) 0 := by
-  have e1 : (List.range' s k).getD i 0 = s + i := by
-    rw [List.getD_eq_getElem _ _ (by simpa using hi), List.getElem_range']; simp
-  have e2 : ((a.drop s).take k).getD i 0 = a.getD (s + i) 0 := by
-    rw [List.getD_eq_getElem _ _ (by simp; omega), List.getD_eq_getElem _ _ (by omega)]; simp
-  have hlt : s + i < a.length := by omega
-  rw [e1, e2]
-  simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hlt]
-
-theorem lval_args {vs : List (BitVec 64)} {a : List ℕ} {s k : ℕ} (h : s + k ≤ a.length) :
-    lval (a.map (vs.getD · 0)) (List.range' s k) = lval vs ((a.drop s).take k) :=
-  lval_reidx (by simp; omega) fun i hi => args_range h i (by simpa using hi)
-
-theorem limbs_args {vs : List (BitVec 64)} {a : List ℕ} {s k : ℕ} (h : s + k ≤ a.length)
-    (hl : Limbs vs ((a.drop s).take k)) :
-    Limbs (a.map (vs.getD · 0)) (List.range' s k) :=
-  Limbs.reidx (by simp; omega) hl fun i hi => by
-    simp only [List.length_range'] at hi
-    refine ⟨?_, args_range h i hi⟩
-    rw [List.getD_eq_getElem _ _ (by simpa using hi), List.getElem_range']; simp; omega
 
 /-- Eight steps, as a call of the C function `c64_tan_div8` (`gDiv8Body`). -/
 def gDiv8 (R Q D : List ℕ) : Gen (List ℕ) :=

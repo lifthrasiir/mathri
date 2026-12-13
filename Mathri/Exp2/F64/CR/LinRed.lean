@@ -18,8 +18,6 @@ open Mathri.IR Mathri.IR.Lin
 
 variable {Γ₀ : List Ty}
 
-/-! ## Words -/
-
 /-! ## The table of powers of two -/
 
 /-- `2^s` for `s < 128`, 4 limbs an entry. -/
@@ -104,7 +102,6 @@ def gSplit (Y : List ℕ) : Gen (List ℕ × ℕ × ℕ) := do
   let c63 ← Gen.emit (.const 63)
   let i0 ← Gen.emit (.and i1 c63)
   return (Y.take 3 ++ [u3], i0, Y.getD 4 0)
-
 
 theorem gRedY_spec (ρ₀ : Env Γ₀) {xb : ℕ} {W : BitVec 64}
     (hE : 967 ≤ W.toNat / 2 ^ 52 % 2048) (hE' : W.toNat / 2 ^ 52 % 2048 ≤ 1033) :

@@ -12,8 +12,7 @@ import Mathri.Atan.F64.CR.LinTheta
 namespace Mathri.Pow
 
 open Mathri.IR Mathri.IR.Lin
-open Mathri.Atan (LV Cst gSubW gSubW_spec gPow2 gPow2_spec gMul_spec gAdd gAdd_spec gSubSat
-  gSubSat_spec gSel_spec gConst_spec)
+open Mathri.Atan (gMul_spec)
 
 variable {Γ₀ : List Ty}
 

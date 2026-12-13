@@ -18,10 +18,6 @@ variable {Γ₀ : List Ty}
 
 set_option maxRecDepth 20000
 
-/-! ## Words of natural numbers -/
-
-/-! ## Tables of limbs -/
-
 /-! ## The reduction -/
 
 /-- The first half of the reduction, from the word `xb` of `W`: the words of `ix`, `kk`, `k + 2048`

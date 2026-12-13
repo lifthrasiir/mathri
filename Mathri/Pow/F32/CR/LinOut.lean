@@ -9,7 +9,6 @@ import Mathri.Pow.F32.CR.LinQ
 namespace Mathri.Pow
 
 open Mathri.IR Mathri.IR.Lin
-open Mathri.Atan (LV Cst gSubW gSubW_spec gAdd gAdd_spec gConst_spec)
 
 variable {Γ₀ : List Ty}
 

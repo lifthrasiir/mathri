@@ -15,8 +15,6 @@ open Mathri.IR Mathri.IR.Lin Mathri.Sin.F64.CR.AccTableData
 set_option maxRecDepth 20000
 set_option exponentiation.threshold 2000
 
-/-! ## Tables -/
-
 /-! ## The arithmetic of the reduction -/
 
 /-- The 288-bit window from the 10 limbs from `q` on, shifted right by `r`. -/

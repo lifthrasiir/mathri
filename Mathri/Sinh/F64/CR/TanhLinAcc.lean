@@ -16,7 +16,7 @@ import Mathri.Exp2.F64.Fn
 namespace Mathri.Sinh
 
 open Mathri.IR Mathri.IR.Lin Mathri.Exp2 Mathri.Exp FloatLib.Floats
-open Mathri.Atan (aF arcA arcOut ArcAccData ArcLinOK gCst gCst_spec arcOut_lt prog_eval)
+open Mathri.Atan (aF arcA arcOut ArcAccData ArcLinOK arcOut_lt prog_eval)
 
 variable {Γ₀ : List Ty}
 

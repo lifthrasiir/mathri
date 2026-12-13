@@ -4,7 +4,7 @@ word program (`gShAccS`), proved to compute the word `shAccSW w` (`gShAccS_spec`
 function `sinh_accurate_small` (`shAccSCall`).
 
 From the word of `a`: the fields and `A = M·2^(E - 885)` of the binary64 `atan`
-(`Mathri.Atan.gDec`, `gA`), the truncated products in 6 limbs (`Mathri.Atan.gMulShr`), Horner's
+(`Mathri.Atan.gDec`, `gA`), the truncated products in 6 limbs (`Mathri.IR.Lin.gMulShr`), Horner's
 scheme (`gShHor`: every partial value below `2^189`), the sum, and `atan`'s output
 (`Mathri.Atan.gArcOut`). The program needs of `w` only `967 ≤ E ≤ 1018`.
 -/
@@ -14,9 +14,8 @@ import Mathri.Atan.F64.CR.LinAtan
 namespace Mathri.Sinh
 
 open Mathri.IR Mathri.IR.Lin FloatLib.Floats
-open Mathri.Atan (aF arcA arcM arcE arcOut LV Cst gCst gCst_spec gConst_spec gAdd gAdd_spec gMulShr
-  gMulShr_spec gDec gDec_spec gA gA_spec gA_val arcM_lt arcE_lt gArcOut gArcOut_spec arcOut_lt
-  prog_eval)
+open Mathri.Atan (aF arcA arcM arcE arcOut gDec gDec_spec gA gA_spec gA_val arcM_lt arcE_lt gArcOut
+  gArcOut_spec arcOut_lt prog_eval)
 
 variable {Γ₀ : List Ty}
 

@@ -3,7 +3,7 @@ The arctangent `θ'` of the binary64 `atan2` accurate path as a word program, se
 series (`gBHor`) and the whole (`gBTheta`): `bTheta D X (Y·2^d) d` in 11 limbs from the 8 limbs of
 `X ≥ F` and of `Y` (`Y·2^d < 2^255`) and the word of `d ≤ 57`.
 
-The program scales by `2^d` with products by the limbs of `2^d` (`Mathri.Atan.gPow2`): `Y1` is
+The program scales by `2^d` with products by the limbs of `2^d` (`Mathri.IR.Lin.gPow2`): `Y1` is
 `(128·Y - j·X)·2^d`, and `u = r²/2^(254+2d)` is `(r·2^(57-d))²/2^368`. The bounds are crude:
 `Y1 < 2^262`, the reciprocal below `2^257`, so `r < 2^256`, `u < 2^258`, every partial sum of
 Horner's scheme at most a coefficient (`≤ F`), and `θ' < 2^312`.
@@ -13,8 +13,7 @@ import Mathri.Atan2.F64.CR.LinRot
 namespace Mathri.Atan2
 
 open Mathri.IR Mathri.IR.Lin
-open Mathri.Atan (LV Cst gCst gCst_spec gConst_spec gAdd gAdd_spec gSubSat gSubSat_spec gMulShr
-  gMulShr_spec gMul_spec gSubW gSubW_spec gPow2 gPow2_spec LV.single LV.zeros LV.pad)
+open Mathri.Atan (gMul_spec)
 
 variable {Γ₀ : List Ty}
 

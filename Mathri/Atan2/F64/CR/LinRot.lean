@@ -14,9 +14,7 @@ import Mathri.Atan.F64.CR.LinTheta
 namespace Mathri.Atan2
 
 open Mathri.IR Mathri.IR.Lin
-open Mathri.Atan (LV Cst gCst gCst_spec gConst_spec gAdd gAdd_spec gSubSat gSubSat_spec gShr
-  gShr_spec' gMulShr gMulShr_spec gMul_spec wTab wTab_read getD_lt_of_all rec_fine_gen LV.single
-  LV.zeros)
+open Mathri.Atan (gMul_spec wTab wTab_read rec_fine_gen)
 
 variable {Γ₀ : List Ty}
 

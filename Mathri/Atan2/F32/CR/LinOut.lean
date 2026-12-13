@@ -12,7 +12,6 @@ namespace Mathri.Atan2
 
 open Mathri.IR Mathri.IR.Lin FloatLib.Numerics
 open Mathri.Sin (gTop gTop_spec inc_val)
-open Mathri.Atan (LV Cst)
 
 variable {Γ₀ : List Ty}
 
@@ -174,7 +173,7 @@ theorem gArcOut32G_spec (ρ₀ : Env Γ₀) {o32 : List ℕ → ℕ → Gen ℕ}
   refine Spec.emit_step (w := ow 30) (fun _ _ => rfl) fun c30 vs3 e3 hc30 => ?_
   refine Spec.emit_step (w := ow (if b then 31 else 30))
     (fun vs hv => by
-      rw [sem_sel (hbig.mono (by ext_tac)) (hc31.mono (by ext_tac)) (hc30.mono hv), Mathri.Atan.sel01]
+      rw [sem_sel (hbig.mono (by ext_tac)) (hc31.mono (by ext_tac)) (hc30.mono hv), Mathri.IR.Lin.sel01]
       cases b <;> rfl) fun r vs4 e4 hr => ?_
   have hz := hc.2.2.mono (show Ext vs0 vs4 by ext_tac)
   have hsrc : LV vs4 ([c.2.2, c.2.2] ++ V ++ [c.2.2]) (2 + 6 + 1) (Vv * 2 ^ 64) := by
@@ -210,7 +209,7 @@ theorem gArcOut32G_spec (ρ₀ : Env Γ₀) {o32 : List ℕ → ℕ → Gen ℕ}
   set kv := if b then 223 else 224 with hkv
   refine Spec.emit_step (w := BitVec.ofNat 64 (kv - 190))
     (fun vs hv => by
-      rw [sem_sel (hbig.mono (by ext_tac)) (hc33.mono (by ext_tac)) (hc34.mono hv), Mathri.Atan.sel01,
+      rw [sem_sel (hbig.mono (by ext_tac)) (hc33.mono (by ext_tac)) (hc34.mono hv), Mathri.IR.Lin.sel01,
         hkv]
       cases b <;> rfl) fun kk vs8 e8 hkk => ?_
   refine Spec.last (ho _ _ Nv kv (by simpa using hN2) hNlo hNhi

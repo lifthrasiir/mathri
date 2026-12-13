@@ -16,8 +16,6 @@ import Mathri.Atan.F64.CR.LinBase
 namespace Mathri.Sinh
 
 open Mathri.IR Mathri.IR.Lin Mathri.Exp2 Mathri.Exp
-open Mathri.Atan (LV Cst gCst gCst_spec gConst_spec gAdd gAdd_spec gSel_spec gSubW gSubW_spec gPow2
-  gPow2_spec gMulShr gMulShr_spec gShr gShr_spec)
 
 variable {Γ₀ : List Ty}
 
