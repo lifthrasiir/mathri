@@ -15,6 +15,23 @@ On an Apple M4, `|x|, |y| ≤ 1`, measured as in the [README](../README.md#funct
 | `mathri_atan2f_p0_x4` | 24.9 / 2.7 |
 | `mathri_atan2f_p0_x8` | 34.8 / 2.9 |
 | `mathri_atan2f_p0_x16` | 55.2 / 3.1 |
+| `mathri_atan2f_in` | 29.3 / 7.6 |
+| `mathri_atan2f_in_x4` | 32.1 / 4.2 |
+| `mathri_atan2f_in_x8` | 42.1 / 4.1 |
+| `mathri_atan2f_in_x16` | 67.3 / 3.9 |
+
+The latency of `_in` is chained through `lo`, and its throughput includes storing both ends.
+
+## Directed rounding modes
+
+In round-down, round-up and round-toward-zero, `mathri_atan2f_cr` and its SPMD versions return the end of `mathri_atan2f_in` that the mode selects (`Mathri.Dir32Of2.isRound`, `atan2f` in `Mathri.Registry.dirs32Of2`, on finite nonzero `y` and `x`; on the zeros and infinities the ends are the directed roundings of C99's values). They run `mathri_atan2f_cr`'s own program first in round-to-nearest, for its exception flags. Latency / throughput in ns on the same M4, `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` and `-frounding-math`:
+
+| Function | RN | RD |
+|---|---|---|
+| `mathri_atan2f_cr` | 25.8 / 6.0 | 61.1 / 61.0 |
+| `mathri_atan2f_cr_x4` | 27.4 / 3.2 | 74.5 / 19.2 |
+| `mathri_atan2f_cr_x8` | 35.6 / 3.0 | 101.8 / 12.6 |
+| `mathri_atan2f_cr_x16` | 49.8 / 2.8 | 159.4 / 9.8 |
 
 ## Programs
 
@@ -49,4 +66,17 @@ The clamp never reaches it: the instance decides that Ziv's test passes on `RN64
 
 The axiom `Mathri.TMD.atan2f_tmd` in [`Mathri/Atan2/F32/CR/TMD.lean`](../Mathri/Atan2/F32/CR/TMD.lean) says that outside the tiny range, `atan2(y, x)` rounds as everything within `2^-90·|atan2(y, x)|` of it. The `2^64` pairs cannot be enumerated; [`tools/tmd_atan2f.c`](../tools/tmd_atan2f.c) enumerates the `2^30` rounding boundaries instead. Up to a power of two, `|y/x| = Y/X` with `2^23 ≤ Y, X < 2^24`, and a ratio whose arctangent comes within `2^-80·m` of a boundary `m` is within `2^-51.5 < 1/(2X²)` of `tan m` (scaled to `[1/2, 2)`), so by Legendre's theorem it is a convergent of the continued fraction of `tan m`. The tool checks every such convergent with MPFR (about 6.8·10<sup>9</sup> of them, 2 hours on 10 cores of an Apple M4) and finds two ratios within `2^-80·m`, both at `2^-89.15·m`: `y/x` near `1.5·2^-22`, where `z - z³/3` comes close to a midpoint. They are among the worst cases CORE-MATH lists in `src/binary32/atan2/atan2f.wc`, and `mathri_atan2f_cr` matches MPFR on all 4781 pairs of that list, in all four quadrants.
 
-The test (`tests/random_atan2f.c`) checks both functions against MPFR, bit for bit for `_cr`, on random pairs, every quadrant, the tiny range and the clamp, subnormals, the special words, and pairs built from the convergents of `tan m` for random boundaries `m`, which fail Ziv's test and run the accurate path.
+## Interval version
+
+`mathri_atan2f_in` (`Mathri/Atan2/F32/IN/`) promises `Atan2Spec32In` (`Mathri/Atan2/Spec.lean`): on finite nonzero `y`, `x` a strict enclosure `[lo, hi]` of `atan2(y, x)` (`Mathri.F32.EnclX`; `atan2(y, x)` is never a binary32 there), so `lo = RD` and `hi = RU`; `[NaN, NaN]` on a NaN; on the zeros and infinities the directed roundings of C99's values, `[±0, ±0]` where that value is a zero, else the binary32 below and above `±π`, `±π/2`, `±π/4` or `±3π/4`. It runs the same shell on the magnitude and negates and swaps the ends for a `y` with its sign bit set. Only the ends of the general case are new:
+
+    tiny branch (x > 0, |y| ≤ |x|, q0 < 2^-26)  →  [RD32(p), RU32(p)], p = pred64(q0)
+    otherwise, r as for _cr:
+      the gate: r more than 2^-46·r from every binary32   →  [RD32(r), RU32(r)]
+      else atan2f_in_accurate(a, b, x < 0, inv)            →  [w, w + 1], w the word of V/F truncated
+
+The tiny branch is exact reasoning again (`Mathri/Atan2/F32/IN/Tiny.lean`): `arctan Q` and the binary64 `p` just below `q0` lie strictly between the same two consecutive binary32, which `Mathri.F32.tailIR` gives from `p`. The gate is two word operations on `r` (`a2fGate` in `IN/Gate.lean`): `r` is within `12·2^-53·G` of `G`, so its two directed roundings are `G`'s. The clamp passes it (`clamp_gate`, decided in `IN/Gen.lean`). The accurate path is `_cr`'s, with the output truncated instead of rounded (`arcOut32T` in `IN/AccOut.lean`), and `V` within `2^-130·G·F` of `G·F`.
+
+The ends of the accurate path are strict by the axiom `Mathri.TMD.atan2f_in_tmd` in [`Mathri/Atan2/F32/IN/TMD.lean`](../Mathri/Atan2/F32/IN/TMD.lean): outside the tiny range, every binary32 lies more than `2^-86·|atan2(y, x)|` from `atan2(y, x)`. [`tools/tmd_atan2f.c`](../tools/tmd_atan2f.c) decides it with the argument `v` as for `_cr`, with the `2^30` binary32 values of `[2^-27, π)` as the boundaries instead of the midpoints. It finds six ratios within `2^-80·m` of a binary32 `m`, the closest at `2^-85.15·m`: `y/x` near `1.5·2^-21` and `1.5·2^-20`, where `z - z³/3` comes close to a binary32. The search ran on Google Colab, 15 chunks of about 450 million convergents each.
+
+The test (`tests/random_atan2f.c`) checks the functions against MPFR, bit for bit for `_cr`, on random pairs, every quadrant, the tiny range and the clamp, subnormals, the special words, and pairs built from the convergents of `tan m` for random midpoints `m`, which fail Ziv's test and run the accurate path. With `-DMATHRI_TEST_DIR` (built with `-frounding-math`) it checks `mathri_atan2f_cr` in each directed mode against MPFR's directed `atan2`, and with `-DMATHRI_TEST_IN` both ends of `mathri_atan2f_in` against RD and RU, on the same pairs. `tests/vec2.c` checks every SPMD version against the scalar function, and `tests/rmode.c` the SPMD versions of `mathri_atan2f_cr` as the scalar function in each directed mode.

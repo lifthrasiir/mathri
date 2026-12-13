@@ -470,7 +470,7 @@ def check2(c, bits, lanes, scripts):
             encoding='utf-8')
         dflags = ['-DMATHRI_TEST_DIR', '-frounding-math'] if dirm else []
         c.link(f'random_{name}', f'-DFN={c.impl(name)}', f'-DP={-1 if p in ("cr", "in") else p}',
-               ['-DPOWR'] * (family(name) == 'powr'), dflags, c.mpfr_inc,
+               ['-DPOWR'] * (family(name) == 'powr'), ival, dflags, c.mpfr_inc,
                f'tests/{harness}', c.lib(), c.mpfr_lib, '-lm')
         c.run_exe(f'random_{name}', npairs)
 

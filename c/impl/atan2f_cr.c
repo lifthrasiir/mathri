@@ -322,8 +322,9 @@ static __attribute__((noinline, cold, unused)) uint32_t mathri_atan2f_accurate(u
 }
 
 /* mathri_impl_atan2f_cr: mathri_atan2f_cr, correctly rounded.
-   Lean: Mathri.Atan2.F32.Inst.atan2f_cr (axiom: Mathri.TMD.atan2f_tmd) */
-MATHRI_RM_RETRY2(MATHRI_IMPL, float, mathri_impl_atan2f_cr)
+   Lean: Mathri.Atan2.F32.Inst.atan2f_cr (axiom: Mathri.TMD.atan2f_tmd)
+   In the directed rounding modes: the end of mathri_atan2f_in the mode selects, Lean: Mathri.Dir32Of2.isRound (atan2f in Mathri.Registry.dirs32Of2) */
+MATHRI_RM_DIR2(MATHRI_IMPL, float, mathri_impl_atan2f_cr, mathri_atan2f_in, mathri_f32_in)
 MATHRI_IMPL float mathri_impl_atan2f_cr(float x, float y) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_atan2f_cr, x, y);
@@ -434,7 +435,7 @@ MATHRI_IMPL float mathri_impl_atan2f_cr(float x, float y) {
 }
 
 /* mathri_impl_atan2f_cr, lane by lane on 4 lanes. */
-MATHRI_RM_RETRY2(MATHRI_IMPL, mathri_f32x4, mathri_impl_atan2f_cr_x4)
+MATHRI_RM_DIRV2(MATHRI_IMPL, mathri_f32x4, mathri_m32x4, mathri_impl_atan2f_cr_x4, mathri_atan2f_in_x4, mathri_f32x4_in)
 MATHRI_IMPL mathri_f32x4 mathri_impl_atan2f_cr_x4(mathri_f32x4 x, mathri_f32x4 y) {
   MATHRI_RM_ENTRY(mathri_impl_atan2f_cr_x4, x, y);
   const mv_f32x4 xv = mv_in_f32x4(x);
@@ -577,7 +578,7 @@ MATHRI_IMPL mathri_f32x4 mathri_impl_atan2f_cr_x4(mathri_f32x4 x, mathri_f32x4 y
 
 /* mathri_impl_atan2f_cr, lane by lane on 8 lanes. */
 #ifdef MATHRI_VEC256
-MATHRI_RM_RETRY2(MATHRI_IMPL, mathri_f32x8, mathri_impl_atan2f_cr_x8)
+MATHRI_RM_DIRV2(MATHRI_IMPL, mathri_f32x8, mathri_m32x8, mathri_impl_atan2f_cr_x8, mathri_atan2f_in_x8, mathri_f32x8_in)
 MATHRI_IMPL mathri_f32x8 mathri_impl_atan2f_cr_x8(mathri_f32x8 x, mathri_f32x8 y) {
   MATHRI_RM_ENTRY(mathri_impl_atan2f_cr_x8, x, y);
   const mv_f32x8 xv = mv_in_f32x8(x);
@@ -721,7 +722,7 @@ MATHRI_IMPL mathri_f32x8 mathri_impl_atan2f_cr_x8(mathri_f32x8 x, mathri_f32x8 y
 
 /* mathri_impl_atan2f_cr, lane by lane on 16 lanes. */
 #ifdef MATHRI_VEC512
-MATHRI_RM_RETRY2(MATHRI_IMPL, mathri_f32x16, mathri_impl_atan2f_cr_x16)
+MATHRI_RM_DIRV2(MATHRI_IMPL, mathri_f32x16, mathri_m32x16, mathri_impl_atan2f_cr_x16, mathri_atan2f_in_x16, mathri_f32x16_in)
 MATHRI_IMPL mathri_f32x16 mathri_impl_atan2f_cr_x16(mathri_f32x16 x, mathri_f32x16 y) {
   MATHRI_RM_ENTRY(mathri_impl_atan2f_cr_x16, x, y);
   const mv_f32x16 xv = mv_in_f32x16(x);

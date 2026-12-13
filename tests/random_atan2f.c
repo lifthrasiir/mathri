@@ -4,13 +4,22 @@
    P >= 0 (pN): within 2^P ulp of atan2(y, x) (Mathri.Atan2.Atan2Spec32).
    Both: NaN on a NaN; zeros and infinities bit for bit against RN of C99's values (as MPFR has
    them: atan2(±0, -0) = ±π, atan2(±∞, -∞) = ±3π/4, …).
+   With -DMATHRI_TEST_DIR (P < 0, a function correctly rounded in every mode, Mathri.Dir32Of2; build
+   with -frounding-math): also in RD, RU and RZ, bit for bit against the rounding of that mode, on
+   every pair but the NaNs.
+   With -DMATHRI_TEST_IN (FN an interval version, mathri_f32_in FN(float, float)): lo = RD and
+   hi = RU of atan2(y, x), bit for bit (Mathri.Atan2.Atan2Spec32In: a strict enclosure on finite
+   nonzero pairs, the ends of the rounding of C99's values elsewhere); [NaN, NaN] on a NaN.
 
    The pairs: random words; close exponents; every quadrant near the axes and the diagonals; the
    tiny range (x > 0, |y/x| < 2^-26) aimed at a midpoint, and below the clamp (2^-61); the
-   continued-fraction convergents of tan m for random midpoints m (the hard cases of rounding,
-   which fail Ziv's test and run the accurate path); subnormals; the special words.
+   continued-fraction convergents of tan m for random midpoints and binary32 values m (the hard
+   cases of rounding to nearest and of the directed roundings, which fail Ziv's test or the gate of
+   the interval version and run the accurate path) and the closest ones the TMD searches found;
+   subnormals; the special words.
 
    cc -O2 -DFN=mathri_atan2f_cr -DP=-1 random_atan2f.c mathri.o -lmpfr -lgmp; ./a.out [N] */
+#include <fenv.h>
 #include <math.h>
 #include <stdint.h> /* before mpfr.h: mpfr_get_uj */
 #include <mpfr.h>
@@ -18,7 +27,12 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifdef MATHRI_TEST_IN
+typedef struct mathri_f32_in { float lo, hi; } mathri_f32_in;
+mathri_f32_in FN(float, float);
+#else
 float FN(float, float);
+#endif
 
 typedef unsigned __int128 u128;
 
@@ -41,6 +55,39 @@ static void bad(float y, float x, float got, const char *why) {
     printf("BAD %s: y=%a x=%a got=%a\n", why, (double)y, (double)x, (double)got);
 }
 
+/* the rounding of atan2(y, x) to binary32 in the mode r, by MPFR (correct to 24 bits in the binary32
+   exponent range) */
+static float atan2_r(mpfr_rnd_t r) {
+  mpfr_set_emin(-148);
+  mpfr_set_emax(128);
+  int tern = mpfr_atan2(mw, my, mx, r);
+  mpfr_subnormalize(mw, tern, r);
+  mpfr_set_emin(mpfr_get_emin_min());
+  mpfr_set_emax(mpfr_get_emax_max());
+  return mpfr_get_flt(mw, r);
+}
+
+#ifdef MATHRI_TEST_IN
+static void check(float y, float x) {
+  mathri_f32_in got = FN(y, x);
+  ntest++;
+  if (isnan(x) || isnan(y)) {
+    if (!isnan(got.lo) || !isnan(got.hi)) bad(y, x, got.lo, "nan lo");
+    return;
+  }
+  mpfr_set_flt(mx, x, MPFR_RNDN);
+  mpfr_set_flt(my, y, MPFR_RNDN);
+  float lo = atan2_r(MPFR_RNDD), hi = atan2_r(MPFR_RNDU);
+  if (b32(got.lo) != b32(lo)) bad(y, x, got.lo, "lo");
+  if (b32(got.hi) != b32(hi)) bad(y, x, got.hi, "hi");
+}
+#else
+#ifdef MATHRI_TEST_DIR
+static const int dmodes[3] = {FE_DOWNWARD, FE_UPWARD, FE_TOWARDZERO};
+static const mpfr_rnd_t dmpfr[3] = {MPFR_RNDD, MPFR_RNDU, MPFR_RNDZ};
+static const char *dname[3] = {"RD", "RU", "RZ"};
+#endif
+
 static void check(float y, float x) {
   float got = FN(y, x);
   ntest++;
@@ -50,16 +97,17 @@ static void check(float y, float x) {
   }
   mpfr_set_flt(mx, x, MPFR_RNDN);
   mpfr_set_flt(my, y, MPFR_RNDN);
-  /* RN(atan2(y, x)) in binary32: MPFR rounds correctly to 24 bits in the binary32 exponent range */
-  mpfr_set_emin(-148);
-  mpfr_set_emax(128);
-  int tern = mpfr_atan2(mw, my, mx, MPFR_RNDN);
-  mpfr_subnormalize(mw, tern, MPFR_RNDN);
-  mpfr_set_emin(mpfr_get_emin_min());
-  mpfr_set_emax(mpfr_get_emax_max());
-  float want = mpfr_get_flt(mw, MPFR_RNDN);
+  float want = atan2_r(MPFR_RNDN);
 #if P < 0
   if (b32(got) != b32(want)) bad(y, x, got, "cr");
+#ifdef MATHRI_TEST_DIR
+  for (int k = 0; k < 3; k++) {
+    fesetround(dmodes[k]);
+    float g = FN(y, x);
+    fesetround(FE_TONEAREST);
+    if (b32(g) != b32(atan2_r(dmpfr[k]))) bad(y, x, g, dname[k]);
+  }
+#endif
 #else
   if (x == 0 || y == 0 || isinf(x) || isinf(y)) {
     if (b32(got) != b32(want)) bad(y, x, got, "special");
@@ -76,6 +124,7 @@ static void check(float y, float x) {
   if (isnan(got) || isinf(got) || mpfr_cmp(mt, mu) > 0) bad(y, x, got, "ulp");
 #endif
 }
+#endif
 
 /* (±y, ±x) */
 static void check4(float y, float x) {
@@ -88,14 +137,16 @@ static void check4(float y, float x) {
 /* Y·2^e as a float, Y < 2^25 */
 static float scaled(uint64_t Y, int e) { return (float)ldexp((double)Y, e); }
 
-/* The convergents p/q of β·2^-d (β = |tan m|) for a random midpoint m in [2^-27, π): each pair
+/* The convergents p/q of β·2^-d (β = |tan m|) for a random midpoint or binary32 m in [2^-27, π): each pair
    (kp, kq) in [2^23, 2^24)^2, at a random scale, with y = kp·2^(s + d) and x = ±kq·2^s. */
 static void hard(mpfr_t m, mpfr_t b, mpfr_t t, mpfr_t pi2) {
   uint32_t w = 0x32000000u + (uint32_t)(rnd64() % (0x40490fdau - 0x32000000u + 1));
   mpfr_set_flt(m, f32(w), MPFR_RNDN);
-  mpfr_set_flt(t, f32(w + 1), MPFR_RNDN);
-  mpfr_add(m, m, t, MPFR_RNDN);
-  mpfr_mul_2si(m, m, -1, MPFR_RNDN);
+  if (rnd64() & 1) { /* a midpoint (round to nearest), else the value (directed roundings) */
+    mpfr_set_flt(t, f32(w + 1), MPFR_RNDN);
+    mpfr_add(m, m, t, MPFR_RNDN);
+    mpfr_mul_2si(m, m, -1, MPFR_RNDN);
+  }
   int side = mpfr_cmp(m, pi2) < 0 ? 1 : -1;
   mpfr_tan(b, m, MPFR_RNDN);
   mpfr_abs(b, b, MPFR_RNDN);
@@ -179,6 +230,18 @@ int main(int argc, char **argv) {
     mpfr_mul_2si(pi2, pi2, -1, MPFR_RNDN);
     for (long i = 0; i < n / 4; i++) hard(m, b, t, pi2);
     mpfr_clears(m, b, t, pi2, (mpfr_ptr)0);
+  }
+  /* the ratios closest to a binary32 (Mathri.TMD.atan2f_in_tmd) and to a midpoint (atan2f_tmd) */
+  {
+    static const double hp[][3] = {{6291459, 4194307, -21}, {6291453, 8388602, -20},
+                                   {3145731, 2097155, -20}, {3145725, 2097149, -20},
+                                   {12582915, 8388611, -22}, {12582909, 16777210, -21}};
+    for (unsigned i = 0; i < sizeof hp / sizeof *hp; i++)
+      for (int s = -100; s <= 100; s += 25) {
+        float y = (float)ldexp(hp[i][0], (int)hp[i][2] + s), x = (float)ldexp(hp[i][1], s);
+        nhard++;
+        check4(y, x);
+      }
   }
   /* subnormals */
   for (long i = 0; i < n; i++) {

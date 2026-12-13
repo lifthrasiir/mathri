@@ -508,7 +508,10 @@ def dirs32 : List Dir32 :=
 strict interval version (`Mathri.Dir32Of2`), in the order of the C. -/
 def dirs32Of2 : List Dir32Of2 :=
   [⟨"hypotf", .mk Hypot.norm, fun _ _ => True, Hypot.hypotfIn, Hypot.ofHypotfIn Hypot.F32.IN.Gen.certified,
-     fun _ h x y hx hy _ => by rw [Erased.out_mk]; exact h.1 x y hx hy⟩]
+     fun _ h x y hx hy _ => by rw [Erased.out_mk]; exact h.1 x y hx hy⟩,
+   ⟨"atan2f", .mk Real.atan2R, fun vy vx => vy ≠ 0 ∧ vx ≠ 0, Atan2.atan2fIn,
+     Atan2.ofAtan2fIn Atan2.F32.IN.Gen.certified,
+     fun _ h y x hy hx hd => by rw [Erased.out_mk]; exact h.1 y x hy hx hd.1 hd.2⟩]
 
 /-- The binary32 `sin` programs on a domain `|x| ≤ M`: work versions. -/
 def sinfDomain : List Sin.CertifiedSin := [

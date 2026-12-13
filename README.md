@@ -35,10 +35,11 @@ The programs keep their own names, `mathri_<func>_<prec>` with `<prec>` the prov
 mathri_f32_in mathri_expf_in(float x);              /* typedef struct { float lo, hi; } mathri_f32_in; */
 mathri_f32_in mathri_exp2f_in(float x);
 mathri_f32_in mathri_hypotf_in(float x, float y);
+mathri_f32_in mathri_atan2f_in(float y, float x);
 mathri_f64_in mathri_hypot_in(double x, double y);  /* typedef struct { double lo, hi; } mathri_f64_in; */
 ```
 
-An `_in` name returns an enclosure `[lo, hi]` of the exact result: `lo ≤ f(x) ≤ hi`, with no finite value of the format strictly between `lo` and `hi`, so `lo` and `hi` are the two faithful roundings (`hi = +∞` above the largest finite value, `lo = -∞` below the smallest). Where `f(x)` is exactly representable, the binary32 interval versions of one argument and `hypotf_in` return `lo = hi`, so that `lo` and `hi` are the two directed roundings of `f(x)` (`F32.EnclX` in [`Mathri/F32/Directed.lean`](Mathri/F32/Directed.lean)); for the others `lo = hi` there is best effort, and the promise allows the one-ulp interval. A NaN result is `[NaN, NaN]`; the other IEEE 754 special cases give `[v, v]` for the special value `v`. The SPMD versions `_in_xN` return a struct of two vectors, `{lo, hi}` (`mathri_f32x4_in` and so on). Interval arithmetic gets both directed roundings from one call, in round-to-nearest, without changing the rounding mode. The promise is neither stronger nor weaker than `_cr`, so an `_in` name runs a program of its own (`Mathri.InFamily` in [`Mathri/Promise.lean`](Mathri/Promise.lean)); `F32.Encl` in [`Mathri/F32/Interval.lean`](Mathri/F32/Interval.lean) and `F64.Encl` in [`Mathri/F64/Interval.lean`](Mathri/F64/Interval.lean) state it.
+An `_in` name returns an enclosure `[lo, hi]` of the exact result: `lo ≤ f(x) ≤ hi`, with no finite value of the format strictly between `lo` and `hi`, so `lo` and `hi` are the two faithful roundings (`hi = +∞` above the largest finite value, `lo = -∞` below the smallest). Where `f(x)` is exactly representable, the binary32 interval versions of one argument, `hypotf_in` and `atan2f_in` return `lo = hi`, so that `lo` and `hi` are the two directed roundings of `f(x)` (`F32.EnclX` in [`Mathri/F32/Directed.lean`](Mathri/F32/Directed.lean)); for the others `lo = hi` there is best effort, and the promise allows the one-ulp interval. A NaN result is `[NaN, NaN]`; the other IEEE 754 special cases give `[v, v]` for the special value `v`. The SPMD versions `_in_xN` return a struct of two vectors, `{lo, hi}` (`mathri_f32x4_in` and so on). Interval arithmetic gets both directed roundings from one call, in round-to-nearest, without changing the rounding mode. The promise is neither stronger nor weaker than `_cr`, so an `_in` name runs a program of its own (`Mathri.InFamily` in [`Mathri/Promise.lean`](Mathri/Promise.lean)); `F32.Encl` in [`Mathri/F32/Interval.lean`](Mathri/F32/Interval.lean) and `F64.Encl` in [`Mathri/F64/Interval.lean`](Mathri/F64/Interval.lean) state it.
 
 ## Functions
 
@@ -54,7 +55,7 @@ An `_in` name returns an enclosure `[lo, hi]` of the exact result: `lo ≤ f(x) 
 | **[`asinhf`](docs/asinhf.md)** | 11.2 / 2.5 | 30.7 / 6.7 | 30.5 / 6.7 | 34.6 / 7.7 | ([`asinhf_tmd`](Mathri/Asinh/F32/CR/TMD.lean#L90)) |
 | **[`atan`](docs/atan.md)** | 18.4 / 8.3 | 26.1 / 6.4 | 21.5 / 3.8 |  | [`atan_tmd`](Mathri/Atan/F64/CR/TMD.lean#L38) |
 | **[`atan2`](docs/atan2.md)** | 24.6 / 14.0 | 31.6 / 8.9 | 26.2 / 6.7 |  | [`atan2_tmd`](Mathri/Atan2/F64/CR/TMD.lean#L39) |
-| **[`atan2f`](docs/atan2f.md)** | 14.9 / 5.5 | 25.9 / 7.8 | 24.9 / 6.7 |  | [`atan2f_tmd`](Mathri/Atan2/F32/CR/TMD.lean#L36) |
+| **[`atan2f`](docs/atan2f.md)** | 14.9 / 5.5 | 25.9 / 7.8 | 24.9 / 6.7 | 29.3 / 7.6 | [`atan2f_tmd`](Mathri/Atan2/F32/CR/TMD.lean#L36) |
 | **[`atanf`](docs/atanf.md)** | 11.9 / 3.8 | 21.2 / 4.0 | 19.9 / 3.4 | 26.2 / 5.3 | ([`atanf_tmd`](Mathri/Atan/F32/CR/TMD.lean#L98)) |
 | **[`atanh`](docs/asinh.md)** | 17.9 / 5.1 | 25.5 / 6.5 | 25.0 / 5.7 |  | [`atanh_tmd`](Mathri/Asinh/F64/CR/AtanhTMD.lean#L40) |
 | **[`atanhf`](docs/asinhf.md)** | 12.5 / 3.3 | 26.8 / 6.1 | 26.3 / 6.0 | 30.2 / 7.0 | ([`atanhf_tmd`](Mathri/Asinh/F32/CR/TMD.lean#L169)) |

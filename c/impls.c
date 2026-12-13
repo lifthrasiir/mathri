@@ -2547,6 +2547,14 @@ const mathri_impl mathri_impls[] = {
 #ifdef MATHRI_VEC512
   {"mathri_hypotf_in", "hypotf", 32, -2, 0.0, 16, 2, 0u, "Mathri.Hypot.F32.hypotfIn_spec", 0, (mathri_fnptr)mathri_impl_hypotf_in_x16},
 #endif
+  {"mathri_atan2f_in", "atan2f", 32, -2, 0.0, 1, 2, 0u, "Mathri.Atan2.atan2fGI_spec", "Mathri.TMD.atan2f_in_tmd", (mathri_fnptr)mathri_impl_atan2f_in},
+  {"mathri_atan2f_in", "atan2f", 32, -2, 0.0, 4, 2, 0u, "Mathri.Atan2.atan2fGI_spec", "Mathri.TMD.atan2f_in_tmd", (mathri_fnptr)mathri_impl_atan2f_in_x4},
+#ifdef MATHRI_VEC256
+  {"mathri_atan2f_in", "atan2f", 32, -2, 0.0, 8, 2, 0u, "Mathri.Atan2.atan2fGI_spec", "Mathri.TMD.atan2f_in_tmd", (mathri_fnptr)mathri_impl_atan2f_in_x8},
+#endif
+#ifdef MATHRI_VEC512
+  {"mathri_atan2f_in", "atan2f", 32, -2, 0.0, 16, 2, 0u, "Mathri.Atan2.atan2fGI_spec", "Mathri.TMD.atan2f_in_tmd", (mathri_fnptr)mathri_impl_atan2f_in_x16},
+#endif
   {"mathri_atanf_in", "atanf", 32, -2, 0.0, 1, 1, 0u, "Mathri.Atan.F32.IN.Inst.atanf_in", "Mathri.TMD.atanf_in_tmd", (mathri_fnptr)mathri_impl_atanf_in},
   {"mathri_atanf_in", "atanf", 32, -2, 0.0, 4, 1, 0u, "Mathri.Atan.F32.IN.Inst.atanf_in", "Mathri.TMD.atanf_in_tmd", (mathri_fnptr)mathri_impl_atanf_in_x4},
 #ifdef MATHRI_VEC256
@@ -6821,6 +6829,14 @@ MATHRI_EXPORT64(powr, p51, powr_p0)
 #endif
 #ifdef MATHRI_VEC512
   {"mathri_hypotf_in", "mathri_hypotf_in", 16, (mathri_fnptr)mathri_hypotf_in_x16},
+#endif
+  {"mathri_atan2f_in", "mathri_atan2f_in", 1, (mathri_fnptr)mathri_atan2f_in},
+  {"mathri_atan2f_in", "mathri_atan2f_in", 4, (mathri_fnptr)mathri_atan2f_in_x4},
+#ifdef MATHRI_VEC256
+  {"mathri_atan2f_in", "mathri_atan2f_in", 8, (mathri_fnptr)mathri_atan2f_in_x8},
+#endif
+#ifdef MATHRI_VEC512
+  {"mathri_atan2f_in", "mathri_atan2f_in", 16, (mathri_fnptr)mathri_atan2f_in_x16},
 #endif
   {"mathri_atanf_in", "mathri_atanf_in", 1, (mathri_fnptr)mathri_atanf_in},
   {"mathri_atanf_in", "mathri_atanf_in", 4, (mathri_fnptr)mathri_atanf_in_x4},

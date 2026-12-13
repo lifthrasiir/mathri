@@ -757,6 +757,22 @@ mathri_f32x8_in mathri_hypotf_in_x8(mathri_f32x8 x, mathri_f32x8 y);
 mathri_f32x16_in mathri_hypotf_in_x16(mathri_f32x16 x, mathri_f32x16 y);
 #endif
 
+/* atan2f_in: for every pair of finite nonzero binary32 y, x, mathri_atan2f_in(y, x) is [lo, hi] with
+   lo < atan2(y, x) < hi and no finite binary32 between them (atan2(y, x) is never a binary32
+   there); a NaN gives [NaN, NaN]; atan2(+-0, x) gives [+-0, +-0] for x with a clear sign bit, and
+   the other zeros and infinities the binary32 below and above the value of ISO C Annex F (+-pi,
+   +-pi/2, +-pi/4, +-3pi/4), or [+-0, +-0].
+   mathri_atan2f_in runs mathri_atan2f_in (Lean: Mathri.Atan2.atan2fGI_spec (axiom: Mathri.TMD.atan2f_in_tmd)).
+   The versions _x4/_x8/_x16 run the same program lane by lane. */
+mathri_f32_in mathri_atan2f_in(float x, float y);
+mathri_f32x4_in mathri_atan2f_in_x4(mathri_f32x4 x, mathri_f32x4 y);
+#ifdef MATHRI_VEC256
+mathri_f32x8_in mathri_atan2f_in_x8(mathri_f32x8 x, mathri_f32x8 y);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16_in mathri_atan2f_in_x16(mathri_f32x16 x, mathri_f32x16 y);
+#endif
+
 /* atanf_in: for every finite binary32 x, mathri_atanf_in(x) is [lo, hi] with lo <= atan(x) <= hi and no
    finite binary32 strictly between lo and hi (lo == hi only at x = ±0, which gives [x, x]); ±inf give
    the binary32 numbers around ±pi/2; NaN gives [NaN, NaN].
@@ -2292,6 +2308,14 @@ mathri_f32x8_in mathri_impl_hypotf_in_x8(mathri_f32x8 x, mathri_f32x8 y);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f32x16_in mathri_impl_hypotf_in_x16(mathri_f32x16 x, mathri_f32x16 y);
+#endif
+mathri_f32_in mathri_impl_atan2f_in(float x, float y);
+mathri_f32x4_in mathri_impl_atan2f_in_x4(mathri_f32x4 x, mathri_f32x4 y);
+#ifdef MATHRI_VEC256
+mathri_f32x8_in mathri_impl_atan2f_in_x8(mathri_f32x8 x, mathri_f32x8 y);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16_in mathri_impl_atan2f_in_x16(mathri_f32x16 x, mathri_f32x16 y);
 #endif
 mathri_f32_in mathri_impl_atanf_in(float x);
 mathri_f32x4_in mathri_impl_atanf_in_x4(mathri_f32x4 x);
