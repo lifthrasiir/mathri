@@ -18,8 +18,11 @@
  * Below 2^-27, results come only from x > 0 and |y/x| < 2^-26.9; that range is proved apart
  * (atan z rounds as z there).
  *
- *   cc -O2 -o tmd_atan2f tools/tmd_atan2f.c -lmpfr -lgmp -lpthread
- *   ./tmd_atan2f [log2(1/T), default 80]
+ * With the first argument `v`, the boundaries are the binary32 values themselves, 2^-27 ≤ m < π,
+ * those of the directed roundings (`Mathri.TMD.atan2f_in_tmd`, for `mathri_atan2f_in`).
+ *
+ *   cc -O2 -o tmd_atan2f tools/tmd_atan2f.c -lmpfr -lgmp -lpthread -lm
+ *   ./tmd_atan2f [v] [log2(1/T), default 80] [w0 w1]
  *
  * Output: one line per hard ratio `p q d side log2(dist/m) RN-word`, then the summary.
  */
@@ -30,15 +33,17 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
-#define NT 10
+#define MAXT 256
 #define CHUNK (1u << 16)
 #define MAXF 100000
 
 typedef unsigned __int128 u128;
 
 static int TBITS = 80;
-static uint32_t w0, w1; /* words of the lower floats of the midpoints, [w0, w1] */
+static int VALUES = 0; /* the boundaries: midpoints (0) or binary32 values (1) */
+static uint32_t w0, w1; /* words of the lower floats of the midpoints (or of the values), [w0, w1] */
 static uint32_t next_w;
 static pthread_mutex_t mu = PTHREAD_MUTEX_INITIALIZER;
 
@@ -56,7 +61,9 @@ static void check(uint64_t p, uint64_t q, int d, int side, mpfr_t m, mpfr_t pi, 
                   mpfr_t t) {
   /* some multiple (kp, kq) with both in [2^23, 2^24) */
   uint64_t mx = p > q ? p : q, mn = p < q ? p : q;
-  uint64_t klo = ((1u << 23) + mn - 1) / mn, khi = ((1u << 24) - 1) / mx;
+  /* the convergent 0/1 has no such multiple; klo = 0 there (as AArch64's division by zero gives)
+     keeps the counts of the recorded runs, and x86 would trap */
+  uint64_t klo = mn ? ((1u << 23) + mn - 1) / mn : 0, khi = ((1u << 24) - 1) / mx;
   if (klo > khi) return;
   mpfr_set_ui(z, p, MPFR_RNDN);
   mpfr_div_ui(z, z, q, MPFR_RNDN);
@@ -95,11 +102,13 @@ static void *run(void *arg) {
     pthread_mutex_unlock(&mu);
     if (a > w1) break;
     for (uint32_t w = a; w < e; w++) {
-      /* m = (f(w) + f(w+1))/2, exact */
+      /* m = (f(w) + f(w+1))/2 (or f(w)), exact */
       mpfr_set_flt(m, u2f(w), MPFR_RNDN);
-      mpfr_set_flt(t, u2f(w + 1), MPFR_RNDN);
-      mpfr_add(m, m, t, MPFR_RNDN);
-      mpfr_mul_2si(m, m, -1, MPFR_RNDN);
+      if (!VALUES) {
+        mpfr_set_flt(t, u2f(w + 1), MPFR_RNDN);
+        mpfr_add(m, m, t, MPFR_RNDN);
+        mpfr_mul_2si(m, m, -1, MPFR_RNDN);
+      }
       int side = mpfr_cmp(m, pi2) < 0 ? 1 : -1;
       mpfr_tan(b, m, MPFR_RNDN);
       mpfr_abs(b, b, MPFR_RNDN);
@@ -159,20 +168,27 @@ static int cmp(const void *a, const void *b) {
 }
 
 int main(int argc, char **argv) {
+  if (argc > 1 && strcmp(argv[1], "v") == 0) { VALUES = 1; argc--; argv++; }
   if (argc > 1) TBITS = atoi(argv[1]);
-  w0 = 0x31ffffffu;  /* the float below 2^-27: its midpoint with 2^-27 is the first */
-  w1 = 0x40490fdau;  /* the float below RN(π): its midpoint with RN(π) is below π */
+  /* midpoints: from that of the float below 2^-27 with 2^-27, to that of the float below RN(π)
+     with RN(π) (below π); values: 2^-27 to the float below RN(π) > π */
+  w0 = VALUES ? 0x32000000u : 0x31ffffffu;
+  w1 = 0x40490fdau;
   if (argc > 3) { w0 = strtoul(argv[2], 0, 16); w1 = strtoul(argv[3], 0, 16); }
   next_w = w0;
-  pthread_t th[NT];
-  for (int i = 0; i < NT; i++) pthread_create(&th[i], 0, run, 0);
-  for (int i = 0; i < NT; i++) pthread_join(th[i], 0);
+  /* threads: TMD_THREADS, or one per online processor */
+  int nt = getenv("TMD_THREADS") ? atoi(getenv("TMD_THREADS")) : (int)sysconf(_SC_NPROCESSORS_ONLN);
+  if (nt < 1) nt = 1;
+  if (nt > MAXT) nt = MAXT;
+  pthread_t th[MAXT];
+  for (int i = 0; i < nt; i++) pthread_create(&th[i], 0, run, 0);
+  for (int i = 0; i < nt; i++) pthread_join(th[i], 0);
   qsort(found, nfound, sizeof found[0], cmp);
   for (int i = 0; i < nfound; i++)
     printf("%llu %llu %d %+d %.2f 0x%08x\n", (unsigned long long)found[i].p,
            (unsigned long long)found[i].q, found[i].d, found[i].side, found[i].l2, found[i].rn);
-  printf("# midpoints 0x%08x..0x%08x, T = 2^-%d: %d hard ratio(s), %llu candidates, "
+  printf("# %s 0x%08x..0x%08x, T = 2^-%d: %d hard ratio(s), %llu candidates, "
          "closest 2^%.2f, max 2δ' = 2^%.2f (Legendre needs <= 2^-49)\n",
-         w0, w1, TBITS, nfound, (unsigned long long)ncand, worst_l2, max_dprime_l2);
+         VALUES ? "values" : "midpoints", w0, w1, TBITS, nfound, (unsigned long long)ncand, worst_l2, max_dprime_l2);
   return max_dprime_l2 <= -49 ? 0 : 3;
 }

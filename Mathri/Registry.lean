@@ -90,6 +90,7 @@ import Mathri.Log.Promise
 import Mathri.Hypot.Promise
 import Mathri.Atan2.Promise
 import Mathri.Atan2.F32.Inst
+import Mathri.Atan2.F32.IN.Gen
 import Mathri.Pow.Promise
 import Mathri.Pow.F32.Inst
 import Mathri.Pow.F64.P0.Inst
@@ -443,6 +444,7 @@ def inFams : List InFam :=
    ⟨Pi.pi32In .cos, Pi.ofPi32In Pi.F32.IN.Inst.cospif_in⟩,
    ⟨Pi.pi32In .tan, Pi.ofPi32In Pi.F32.IN.Inst.tanpif_in⟩,
    ⟨Hypot.hypotfIn, Hypot.ofHypotfIn Hypot.F32.IN.Gen.certified⟩,
+   ⟨Atan2.atan2fIn, Atan2.ofAtan2fIn Atan2.F32.IN.Gen.certified⟩,
    ⟨Atan.atanfIn, Atan.ofAtanfIn Atan.F32.IN.Inst.atanf_in⟩,
    ⟨Atan.asinfIn, Atan.ofAsinfIn Atan.F32.IN.Inst.asinf_in⟩,
    ⟨Atan.acosfIn, Atan.ofAcosfIn Atan.F32.IN.Inst.acosf_in⟩,

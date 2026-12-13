@@ -35,6 +35,20 @@ def ofAtan2f (c : CertifiedAtan2f) : Impl atan2f := ⟨c.fn, .p c.p, c.theorem_,
 def ofAtan2fCR (c : CertifiedAtan2fCR) : Impl atan2f :=
   ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.atan2f_tmd", c.sound, none⟩
 
+/-- The interval version of `atan2f`. -/
+def atan2fIn : InFamily IR.Fn2I where
+  name := "atan2f"
+  progs := .f32x2
+  promise f := Atan2Spec32In f.run
+  doc := "for every pair of finite nonzero binary32 y, x, mathri_atan2f_in(y, x) is [lo, hi] with
+   lo < atan2(y, x) < hi and no finite binary32 between them (atan2(y, x) is never a binary32
+   there); a NaN gives [NaN, NaN]; atan2(+-0, x) gives [+-0, +-0] for x with a clear sign bit, and
+   the other zeros and infinities the binary32 below and above the value of ISO C Annex F (+-pi,
+   +-pi/2, +-pi/4, +-3pi/4), or [+-0, +-0]."
+
+def ofAtan2fIn (c : CertifiedAtan2fIn) : InImpl atan2fIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.atan2f_in_tmd", c.sound, none⟩
+
 /-- The promise of `mathri_atan2_<acc>`. -/
 def atan2Promise (f : IR.Fn2D) : Acc → Prop
   | .cr => Atan2Spec64CR f.run

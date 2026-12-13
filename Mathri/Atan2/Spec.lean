@@ -7,6 +7,7 @@ with a clear sign bit (`+0` included) and `±RN(π)` otherwise (`-0` included); 
 gives `±RN(π/2)` at `x = ±0`, and `±0` or `±RN(π)` at `x = +∞` or `-∞`; `y = ±∞` gives
 `±RN(π/2)` for a finite `x`, `±RN(π/4)` at `x = +∞` and `±RN(3π/4)` at `x = -∞`.
 -/
+import Mathri.F32.Directed
 import Mathri.F32.Ops
 import Mathri.F64.EFT
 import Mathri.IR
@@ -93,6 +94,30 @@ def Atan2Spec64CR (f : Binary64 → Binary64 → Binary64) : Prop :=
         Formats.BinaryInterchange.Model.roundAt F64.fmt (atan2R (F64.val y) (F64.val x))) ∧
   Atan2Ends64 f
 
+/-- The interval version of `atan2f`: on finite nonzero `y`, `x` a strict enclosure of
+`atan2(y, x)` (`Mathri.F32.EnclX`); `[NaN, NaN]` on a NaN; on the other zeros and infinities the
+ends of the value of ISO C Annex F: `[y, y]` for `atan2(±0, x)` at an `x` with a clear sign bit,
+else the words `[w - 1, w]` around `π`, `π/2`, `π/4` or `3π/4` (`w` the word of the rounding to
+nearest, which lies above), or `[0, 0]`, negated and swapped for a `y` with its sign bit set. -/
+def Atan2Spec32In (f : Binary32 → Binary32 → Binary32 × Binary32) : Prop :=
+  let neg (y : Binary32) : Bool := decide (0x80000000 ≤ ExecFloat.Binary.toNatBits y)
+  let sgE (y : Binary32) (l h : ℕ) : Binary32 × Binary32 :=
+    if neg y then (ExecFloat.Binary.ofNatBits (h + 0x80000000), ExecFloat.Binary.ofNatBits (l + 0x80000000))
+    else (ExecFloat.Binary.ofNatBits l, ExecFloat.Binary.ofNatBits h)
+  let inf (x : Binary32) : Prop := ExecFloat.Binary.isFinite x = false ∧ ExecFloat.Binary.isNaN x = false
+  (∀ y x, Fin32 y → Fin32 x → val y ≠ 0 → val x ≠ 0 →
+    EnclX (f y x).1 (f y x).2 (atan2R (val y) (val x))) ∧
+  (∀ y x, (ExecFloat.Binary.isNaN y = true ∨ ExecFloat.Binary.isNaN x = true) →
+    ExecFloat.Binary.isNaN (f y x).1 = true ∧ ExecFloat.Binary.isNaN (f y x).2 = true) ∧
+  (∀ y x, Fin32 y → val y = 0 → ExecFloat.Binary.isNaN x = false →
+    f y x = if neg x then sgE y 0x40490fda 0x40490fdb else (y, y)) ∧
+  (∀ y x, Fin32 y → val y ≠ 0 → Fin32 x → val x = 0 → f y x = sgE y 0x3fc90fda 0x3fc90fdb) ∧
+  (∀ y x, Fin32 y → val y ≠ 0 → inf x →
+    f y x = if neg x then sgE y 0x40490fda 0x40490fdb else sgE y 0 0) ∧
+  (∀ y x, inf y → ExecFloat.Binary.isNaN x = false →
+    f y x = if ExecFloat.Binary.isFinite x then sgE y 0x3fc90fda 0x3fc90fdb
+      else if neg x then sgE y 0x4016cbe3 0x4016cbe4 else sgE y 0x3f490fda 0x3f490fdb)
+
 /-- A binary32 `atan2` (first argument `y`) with its `Atan2Spec32`. -/
 structure CertifiedAtan2f where
   fn : Mathri.IR.Fn2
@@ -104,6 +129,11 @@ structure CertifiedAtan2fCR where
   fn : Mathri.IR.Fn2
   theorem_ : String
   sound : Atan2Spec32CR fn.run
+
+structure CertifiedAtan2fIn where
+  fn : Mathri.IR.Fn2I
+  theorem_ : String
+  sound : Atan2Spec32In fn.run
 
 structure CertifiedAtan2 where
   fn : Mathri.IR.Fn2D
