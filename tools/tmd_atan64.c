@@ -17,10 +17,13 @@
      ./tmd_atan64 asin core-math/src/binary64/asin/asin.wc
      ./tmd_atan64 acos core-math/src/binary64/acos/acos.wc
 
-   With `in` first (./tmd_atan64 in acos acos.wc) it audits the strict axiom of mathri_acos_in
-   instead (Mathri/Atan/F64/IN/TMD.lean): d is the distance to the nearest binary64, not to the
-   nearest midpoint, against BITS = 119; x = 1, where acos x = 0, is skipped. Besides the list and
-   the inputs around the ends of the branches, it bounds every binade 2^e <= |x| < 2^(e+1),
+   With `in` first (./tmd_atan64 in acos acos.wc) it audits the strict axioms of the interval
+   versions instead (Mathri/Atan/F64/IN/TMD.lean): d is the distance to the nearest binary64, not to
+   the nearest midpoint, against BITS = 132 for atan and asin and 119 for acos. Only the inputs of
+   the axioms count: 2^-27 <= |x| < 2^54 for atan, 2^-26 <= |x| < 1 for asin (the lists start at
+   these bounds; below them the programs need no axiom), and x != 1 for acos, where acos x = 0.
+   For acos, besides the list and the inputs around the ends of the branches, it bounds every
+   binade 2^e <= |x| < 2^(e+1),
    -60 <= e <= -27: there acos x = pi/2 -+ |x| -+ s(|x|), s(t) = asin t - t, and |x| is a multiple
    of g = 2^(e-52), as is every binary64 near pi/2, so the distance from acos x to a binary64 is at
    least the distance from pi/2 -+ s to gZ, for s between s(2^e) and s(2^(e+1)). A binade passes
@@ -41,7 +44,9 @@ static double worst, worstx;
 
 static void check(double x) {
   if (!isfinite(x) || (fn > 0 && fabs(x) > 1)) return;
-  if (in_mode && x == 1) return;
+  if (in_mode && fn == 0 && (fabs(x) < 0x1p-27 || fabs(x) >= 0x1p54)) return;
+  if (in_mode && fn == 1 && (fabs(x) < 0x1p-26 || fabs(x) >= 1)) return;
+  if (in_mode && fn == 2 && x == 1) return;
   mpfr_set_d(X, x, MPFR_RNDN);
   if (fn == 0) mpfr_atan(Y, X, MPFR_RNDN);
   else if (fn == 1) mpfr_asin(Y, X, MPFR_RNDN);
@@ -140,8 +145,7 @@ int main(int argc, char **argv) {
   else if (!strcmp(argv[1], "asin")) { fn = 1; BITS = 117; }
   else if (!strcmp(argv[1], "acos")) { fn = 2; BITS = 117; }
   else { fprintf(stderr, "unknown function %s\n", argv[1]); return 2; }
-  if (in_mode && fn != 2) { fprintf(stderr, "in: only acos\n"); return 2; }
-  if (in_mode) BITS = 119;
+  if (in_mode) BITS = fn == 2 ? 119 : 132;
   FILE *in = fopen(argv[2], "r");
   if (!in) { perror(argv[2]); return 2; }
   mpfr_init2(X, 53);
@@ -158,7 +162,7 @@ int main(int argc, char **argv) {
   }
   if (fn == 0) { around(1.0); around(0x1p-27); around(0x1p54); }
   else { around(1.0); around(0.5); around(0x1.6a09e667f3bcdp-1); around(0x1p-26); around(0x1p-55); }
-  if (in_mode) acos_tiny();
+  if (in_mode && fn == 2) acos_tiny();
   printf("%s: %ld inputs\n", argv[1], n);
   printf("closest: %a, 2^-%.3f·|f(x)|\n", worstx, worst);
   printf("%s: every input is farther than 2^-%d·|f(x)|\n", bad ? "FAIL" : "OK", BITS);
