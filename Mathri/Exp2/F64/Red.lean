@@ -9,8 +9,12 @@ and the word of `s` holds `k` in its low bits (`e64_red`): `k = 4096·ie + 64·i
 table indices `i1 = k mod 64`, `i0 = ⌊k/64⌋ mod 64` and `ie·2^52` modulo `2^64` read off the word
 (`e64_bits`).
 -/
-import Mathri.Exp2.F64.Fn
-import Mathri.F64.Bits
+module
+
+public import Mathri.Exp2.F64.Fn
+public import Mathri.F64.Bits
+
+@[expose] public section
 
 namespace Mathri.Exp2
 

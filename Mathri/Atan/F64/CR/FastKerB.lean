@@ -5,11 +5,15 @@ The table branch of the binary64 `atan` fast-path core as a binary64 program
 (`f2s_spec`) and the three roundings of `L`, then `k2B_real` (`a64K2B_spec`), given the table
 point `t` (`a64TW2_spec`) and the table entries (`A64CRInst.tab`).
 -/
-import Mathri.Atan.F64.CR.FastKerBF
-import Mathri.Atan.F64.CR.FastKerD
-import Mathri.Atan.F64.CR.FastKerH
-import Mathri.Atan.F64.CR.FastKerW
-import Mathri.Atan.F64.CR.FastInst
+module
+
+public import Mathri.Atan.F64.CR.FastKerBF
+public import Mathri.Atan.F64.CR.FastKerD
+public import Mathri.Atan.F64.CR.FastKerH
+public import Mathri.Atan.F64.CR.FastKerW
+public import Mathri.Atan.F64.CR.FastInst
+
+@[expose] public section
 
 namespace Mathri.Atan
 

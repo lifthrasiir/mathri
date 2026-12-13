@@ -6,8 +6,12 @@ The bound is stated as `|y - P(r)| ≤ |r|·kA(r²) + kB(r²)` where `kA`, `kB` 
 functions of `S = r²` alone. A kernel instance then checks one inequality in the single variable
 `S` with `interval`: no subdivision near `r = 0`, and no per-kernel proof script.
 -/
-import Mathri.F32.Ops
-import Mathri.Real.SinTaylor
+module
+
+public import Mathri.F32.Ops
+public import Mathri.Real.SinTaylor
+
+@[expose] public section
 
 namespace Mathri.Kernel
 

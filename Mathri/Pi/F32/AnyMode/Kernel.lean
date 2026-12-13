@@ -11,10 +11,14 @@ Faithful results need far less than the correctly rounded `sinf`, so the bound i
 
 so the kernel is within `2^-39·|sin(πA)| + 2^-189` of `sin(πA)` (`pfKerM_spec`).
 -/
-import Mathri.Pi.F32.AnyMode.Fn
-import Mathri.Pi.F32.Red
-import Mathri.Sin.F32.CR.Core
-import Mathri.Tan.F32.Core
+module
+
+public import Mathri.Pi.F32.AnyMode.Fn
+public import Mathri.Pi.F32.Red
+public import Mathri.Sin.F32.CR.Core
+public import Mathri.Tan.F32.Core
+
+@[expose] public section
 
 namespace Mathri.Pi
 

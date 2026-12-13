@@ -8,10 +8,14 @@
 with `e^x = 2^(x/log 2)`. Its integer part `ie'` stays in `[973, 3071]`: the binary64 values above
 `-1075·log 2` are at least `(1075 - 2^-100)·log 2` above it in `x/log 2` (`exp_lo_margin`).
 -/
-import Mathri.Exp.F64.CR.AccRed
-import Mathri.Exp.F64.CR.TMD
-import Mathri.Exp.F64.Spec
-import Mathri.Exp2.F64.CR.AccSpec
+module
+
+public import Mathri.Exp.F64.CR.AccRed
+public import Mathri.Exp.F64.CR.TMD
+public import Mathri.Exp.F64.Spec
+public import Mathri.Exp2.F64.CR.AccSpec
+
+@[expose] public section
 
 namespace Mathri.Exp
 

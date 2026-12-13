@@ -11,8 +11,12 @@ from `2^-27`, `sin` from `2^-26`):
 `INV ≈ 128/π`, `SHIFT = 1.5·2^52`, `P1 + P2 + P3 = π/128` to `2^-169`. The result: the table
 index `k mod 256` and `(rh, rl)` with `rh + rl = x - kπ/128` to `2^-104·|r| + 2^-127`.
 -/
-import Mathri.Sin.F32.CR.Fast
-import Mathri.Sin.F64.Kernel
+module
+
+public import Mathri.Sin.F32.CR.Fast
+public import Mathri.Sin.F64.Kernel
+
+@[expose] public section
 
 namespace Mathri.Sin
 

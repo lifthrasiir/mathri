@@ -7,8 +7,12 @@ The reduction (`Mathri.Exp.ef_red`) gives `k` and `r` with `|r - (x/log 2 - k/64
 the core of `exp2` (`Mathri.Exp2.e2Core_spec`) computes `2^(k/64 + r)` within `3·2^-53`. The
 reduction's error moves `2^(k/64 + r)` by a factor `2^d`, `|2^d - 1| ≤ 1.4·2^-59`.
 -/
-import Mathri.Exp.F32.Red
-import Mathri.Exp2.F32.Kernel
+module
+
+public import Mathri.Exp.F32.Red
+public import Mathri.Exp2.F32.Kernel
+
+@[expose] public section
 
 namespace Mathri.Exp
 

@@ -7,10 +7,14 @@ The kernel's value is within `sinfB |x|` of `sin x` (`crSinV_spec`, the binary64
 (`sin x ≠ 0` on a nonzero binary32, as `π` is irrational). Below `2^-12` the ends of
 `F32.tinyBelowF` enclose `sin x` strictly (`sinTiny_enclX`).
 -/
-import Mathri.Sin.F32.IN.Fn
-import Mathri.Sin.F32.IN.TMD
-import Mathri.Sin.F32.CR.Spec
-import Mathri.F32.InShellSpec
+module
+
+public import Mathri.Sin.F32.IN.Fn
+public import Mathri.Sin.F32.IN.TMD
+public import Mathri.Sin.F32.CR.Spec
+public import Mathri.F32.InShellSpec
+
+@[expose] public section
 
 namespace Mathri.Sin
 

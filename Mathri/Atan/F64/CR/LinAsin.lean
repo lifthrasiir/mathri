@@ -5,8 +5,12 @@ the cold C functions `asin_accurate` and `acos_accurate` (`asinAccCall`, `acosAc
 share `gSinTh` (the calls of `arc_sqrt` and `arc_theta`); every difference is `0` below zero, as
 on naturals, so the programs need of `w` only `ArcPreAsin` or `ArcPreAcos`.
 -/
-import Mathri.IR.LinInline
-import Mathri.Atan.F64.CR.LinSin
+module
+
+public import Mathri.IR.LinInline
+public import Mathri.Atan.F64.CR.LinSin
+
+@[expose] public section
 
 namespace Mathri.Atan
 

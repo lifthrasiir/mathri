@@ -8,11 +8,15 @@ The binary64 `log2` (`Mathri.Log2.F64.Fn`): `mathri_log2_p0`, faithful with no a
 obligations of the fast path (`L64Inst`), of `p0`'s polynomial (`l64PolyOK7`), of the accurate path
 (`L64AccOK`) and of its word program (`L64LinOK`).
 -/
-import Mathri.Log2.F64.CR.LinAcc
-import Mathri.Log2.F64.P0.Fn
-import Mathri.Log2.F64.Data
-import Mathri.Log2.F64.CR.NoFma
-import Mathri.Log2.F64.P0.NoFma
+module
+
+public import Mathri.Log2.F64.CR.LinAcc
+public import Mathri.Log2.F64.P0.Fn
+public import Mathri.Log2.F64.Data
+public import Mathri.Log2.F64.CR.NoFma
+public import Mathri.Log2.F64.P0.NoFma
+
+@[expose] public section
 
 namespace Mathri.Log2.F64.Inst
 

@@ -5,9 +5,13 @@ The line is `Mathri.Hypot.ab_real`, within `h/25`; binary64 adds `h/2^50` and `2
 (`Mathri.Hypot.F64.dot_spec`), and `2^53·(1/25 + 2^-50) + 2 < 2^49`. Near the largest finite
 value the last addition may give `+∞`, where `Mathri.Hypot.F64.coarse_spec` allows it.
 -/
-import Mathri.Hypot.F64.Coarse
-import Mathri.Hypot.F64.Dot
-import Mathri.Hypot.Lines
+module
+
+public import Mathri.Hypot.F64.Coarse
+public import Mathri.Hypot.F64.Dot
+public import Mathri.Hypot.Lines
+
+@[expose] public section
 
 namespace Mathri.Hypot.F64
 

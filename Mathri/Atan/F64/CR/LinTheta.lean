@@ -8,8 +8,12 @@ From the 6 limbs of `X` and `Y` (`Y < 2^191`), `gRot` computes the word of `j = 
 `X1 = 128·X + j·Y` in 8 limbs. `gRecIter` runs Newton's steps of `1/D` on 7 limbs: from
 `D ≥ 2^188` every step lands below `2^193` (`Mathri.Atan.rec_lt`).
 -/
-import Mathri.Atan.F64.CR.LinBase
-import Mathri.Atan.F64.CR.LinBound
+module
+
+public import Mathri.Atan.F64.CR.LinBase
+public import Mathri.Atan.F64.CR.LinBound
+
+@[expose] public section
 
 namespace Mathri.Atan
 

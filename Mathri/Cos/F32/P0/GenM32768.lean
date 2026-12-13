@@ -6,9 +6,13 @@ Do not edit: rerun the script.
 within 1 ulp (faithful; FMA, reduction modulo π/2 to `hi + lo`, odd degree-7 sine and
 even degree-8 cosine kernels).
 -/
-import Mathri.Cos.F32.P0.Fn
-import Mathri.Real.PiBounds
-import FloatLib.Tactic.Interval
+module
+
+public import Mathri.Cos.F32.P0.Fn
+public import Mathri.Real.PiBounds
+public import FloatLib.Tactic.Interval
+
+@[expose] public section
 
 namespace Mathri.Cos.F32.P0.GenM32768
 

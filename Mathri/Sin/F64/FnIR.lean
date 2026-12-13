@@ -5,8 +5,12 @@ The binary64 `sin` family as MathriIR programs: the reductions and the dispatch 
 a Cody–Waite program and a kernel program, the two Cody–Waite programs (`d1CWF`, `d1CWF5`) and the
 kernels. Each part follows its Lean model `let` by `let`, and the eval lemmas say so.
 -/
-import Mathri.Sin.F64.P29.KernelF32
-import Mathri.Sin.F64.P2.Kernel
+module
+
+public import Mathri.Sin.F64.P29.KernelF32
+public import Mathri.Sin.F64.P2.Kernel
+
+@[expose] public section
 
 namespace Mathri.Sin
 

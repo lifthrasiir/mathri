@@ -3,7 +3,11 @@ A cheaper check of a perfect hash (`Mathri.IR.ExHash`): when the keys' slots are
 the tables check (`ExHash.ok_of_nodup`). Deciding `ExHash.ok` builds the tables in the kernel, which
 costs minutes and gigabytes at 1024 slots; the slots of the keys cost one product each.
 -/
-import Mathri.IR.ExHash
+module
+
+public import Mathri.IR.ExHash
+
+@[expose] public section
 
 namespace Mathri.IR
 

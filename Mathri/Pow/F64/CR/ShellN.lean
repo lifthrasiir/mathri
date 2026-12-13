@@ -2,9 +2,13 @@
 Where a run of the binary64 `pown` shell fails: only in the core's branch, where the core fails
 (`pownGF`, `pownIR_fails`), which every finite `x ≠ 0` and `n ≠ 0` reach (`pownGF_mag`).
 -/
-import Mathri.Pow.F64.FnN
-import Mathri.Pow.F64.ShellN
-import Mathri.Pow.F64.P0.Spec
+module
+
+public import Mathri.Pow.F64.FnN
+public import Mathri.Pow.F64.ShellN
+public import Mathri.Pow.F64.P0.Spec
+
+@[expose] public section
 
 namespace Mathri.Pow
 

@@ -8,7 +8,11 @@ the product of `W` by the 2 limbs of `4^k`; the four Newton steps of `1/√z` ru
 squares and products in 7), each landing below `2^192` (`Mathri.Atan.rsq_lt`); `⌊S'/2^k⌋` is a
 shift by the word `k` (`Mathri.IR.Lin.shrWin`).
 -/
-import Mathri.Atan.F64.CR.LinThetaFn
+module
+
+public import Mathri.Atan.F64.CR.LinThetaFn
+
+@[expose] public section
 
 namespace Mathri.Atan
 

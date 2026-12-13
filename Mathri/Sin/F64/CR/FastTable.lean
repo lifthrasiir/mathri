@@ -8,9 +8,13 @@ certify only `2^-60`; here the reference is the accurate path's table `c64T` (`2
 within 2 units, `c64T_spec`), so the check `d1TabCR` is plain rational arithmetic. The symmetry of
 the table (`d1Sym`) is the faithful check's.
 -/
-import Mathri.Sin.F64.CR.AccKernel
-import Mathri.Sin.F64.Table
-import Mathri.Sin.F64.TableData
+module
+
+public import Mathri.Sin.F64.CR.AccKernel
+public import Mathri.Sin.F64.Table
+public import Mathri.Sin.F64.TableData
+
+@[expose] public section
 
 namespace Mathri.Sin
 

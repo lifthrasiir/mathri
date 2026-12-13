@@ -8,10 +8,14 @@ once, so `y = RN(y2·LN2)` is within `(c + 7/4)·u·|log x| + 7η` of `log x` (`
 finite `x ≠ 1`, `|log x| ≥ 2^-25`, so that fits in the margin `Mathri.TMD.logfB x` (`lfMain`); at
 `x = 1` the kernel is within `7η` of `0`, which rounds to `0 = log 1`.
 -/
-import Mathri.Log.F32.Fn
-import Mathri.Log.F32.CR.TMD
-import Mathri.Log.Spec
-import Mathri.Log2.F32.Spec
+module
+
+public import Mathri.Log.F32.Fn
+public import Mathri.Log.F32.CR.TMD
+public import Mathri.Log.Spec
+public import Mathri.Log2.F32.Spec
+
+@[expose] public section
 
 namespace Mathri.Log
 

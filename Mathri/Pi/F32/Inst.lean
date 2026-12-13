@@ -8,10 +8,14 @@ hard cases as exceptions.
 And in binary32 arithmetic on the polynomial kernels of `Mathri.Pi.F32.PolyCert`
 (`Mathri.Pi.F32.PolyFn`): `mathri_{sin,cos}pif_p1` and `mathri_tanpif_p3`.
 -/
-import Mathri.Pi.F32.Spec
-import Mathri.Pi.F32.AnyMode.Spec
-import Mathri.Sin.F32.CR.Gen
-import Mathri.Pi.F32.PolyCert
+module
+
+public import Mathri.Pi.F32.Spec
+public import Mathri.Pi.F32.AnyMode.Spec
+public import Mathri.Sin.F32.CR.Gen
+public import Mathri.Pi.F32.PolyCert
+
+@[expose] public section
 
 namespace Mathri.Pi.F32.Inst
 

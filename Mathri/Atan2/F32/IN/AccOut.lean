@@ -4,8 +4,12 @@ binary32 (`c32BitsT`), and it and the next word bracket `V/2^190` (`arcOut32T_sp
 binary32 lies within the error of `V` from `f` (the axiom of the interval version), they are the
 strict ends around `f` (`arcOut32T_enclX`).
 -/
-import Mathri.Atan2.F32.CR.AccOut
-import Mathri.F32.EndsX
+module
+
+public import Mathri.Atan2.F32.CR.AccOut
+public import Mathri.F32.EndsX
+
+@[expose] public section
 
 set_option exponentiation.threshold 2000
 set_option maxRecDepth 20000

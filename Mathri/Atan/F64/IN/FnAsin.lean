@@ -10,7 +10,11 @@ The binary64 `asin_in` as a MathriIR program, and its Lean model.
 The main path is that of `atan_in` (`Mathri.Atan.F64.IN.FnAtan`) on the fast path of `cr`'s `asin`
 (`Mathri.Atan.a64AsinFIR`), and the accurate path `Mathri.Atan.asinAccIn`.
 -/
-import Mathri.Atan.F64.IN.Fn
+module
+
+public import Mathri.Atan.F64.IN.Fn
+
+@[expose] public section
 
 namespace Mathri.Atan
 

@@ -8,7 +8,11 @@ The program scales by `2^d` with products by the limbs of `2^d` (`Mathri.IR.Lin.
 `Y1 < 2^262`, the reciprocal below `2^257`, so `r < 2^256`, `u < 2^258`, every partial sum of
 Horner's scheme at most a coefficient (`≤ F`), and `θ' < 2^312`.
 -/
-import Mathri.Atan2.F64.CR.LinRot
+module
+
+public import Mathri.Atan2.F64.CR.LinRot
+
+@[expose] public section
 
 namespace Mathri.Atan2
 

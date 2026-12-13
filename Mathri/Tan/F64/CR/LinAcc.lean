@@ -6,10 +6,14 @@ The reduction (`gRed`) runs once; the kernels of `sin` and `cos` (`gKer`) at the
 and `j + 64`; each magnitude is normalized to six limbs (`gNorm`); the quotient takes 136 steps of
 restoring division (`gStep`), eight per call of the C function `c64_tan_div8`; `gFixOut` rounds it.
 -/
-import Mathri.IR.LinInline
-import Mathri.Cos.F64.CR.Acc
-import Mathri.Tan.F64.CR.Acc
-import Mathri.IR.LinLong
+module
+
+public import Mathri.IR.LinInline
+public import Mathri.Cos.F64.CR.Acc
+public import Mathri.Tan.F64.CR.Acc
+public import Mathri.IR.LinLong
+
+@[expose] public section
 
 namespace Mathri.Tan
 

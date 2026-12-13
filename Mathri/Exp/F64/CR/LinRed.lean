@@ -6,8 +6,12 @@ From the word of `x` it computes `A = m·2^(E-967)` as the product of the two li
 three limbs of `2^(E-967)` (`Mathri.Exp2.powTab`), then `A·I` in 10 limbs, `P = ⌊A·I/2^128⌋` by
 dropping 4 of them, and `Y = 2^139 + P` or `2^139 - 2 - P` in 5 limbs (`gRedEY`).
 -/
-import Mathri.Exp2.F64.CR.LinRed
-import Mathri.Exp.F64.CR.AccRed
+module
+
+public import Mathri.Exp2.F64.CR.LinRed
+public import Mathri.Exp.F64.CR.AccRed
+
+@[expose] public section
 
 namespace Mathri.Exp
 

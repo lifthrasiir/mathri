@@ -5,8 +5,12 @@ What the direct checks of `Mathri.Asinh.F32.CR.AtanhCell` say about real numbers
 * `hard_tcell`: a hard case rounds to its listed word; `good_tcell`: any other checked input is
   `GoodA`.
 -/
-import Mathri.Asinh.F32.CR.AtanhCell
-import Mathri.Asinh.F32.CR.TMDCell
+module
+
+public import Mathri.Asinh.F32.CR.AtanhCell
+public import Mathri.Asinh.F32.CR.TMDCell
+
+@[expose] public section
 
 namespace Mathri.Asinh.F32.CR
 

@@ -3,7 +3,11 @@ The Taylor branch of the binary64 `atan` core as a binary64 program (`Mathri.Ata
 the error on real numbers (`a64T_real`), then every operation finite and within `u·|exact| + η`
 (`a64KerT_spec`).
 -/
-import Mathri.Atan.F64.CoreT
+module
+
+public import Mathri.Atan.F64.CoreT
+
+@[expose] public section
 
 namespace Mathri.Atan
 

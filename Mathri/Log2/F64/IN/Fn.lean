@@ -17,9 +17,13 @@ the sign of `c`. Without FMA (`nf`) the kernel is left out: every input that is 
 takes the accurate path, as in `cr`'s FMA-free variant. `log_in` (`Mathri.Log.F64.IN.Fn`) runs the
 same shell.
 -/
-import Mathri.Log2.F64.Fn
-import Mathri.Exp2.F64.IN.Fn
-import Mathri.F64.EndsS
+module
+
+public import Mathri.Log2.F64.Fn
+public import Mathri.Exp2.F64.IN.Fn
+public import Mathri.F64.EndsS
+
+@[expose] public section
 
 namespace Mathri.Log2
 

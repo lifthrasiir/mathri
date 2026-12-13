@@ -11,9 +11,13 @@ binary64 words `wx` of `|x|` and `wy` of `y` (both binary32 values):
 and the binary32 word `pfOut N ie'` (`Mathri.Pow.pfOut`). `T` reuses the binary64 `log2`'s accurate
 kernel (`Mathri.Log2.l64AccKer`), `R` the binary64 `exp2`'s (`Mathri.Exp2.a64KerY`).
 -/
-import Mathri.Pow.F32.CR.AccWord
-import Mathri.Pow.F32.CR.AccExp
-import Mathri.Log2.F64.CR.AccSpec
+module
+
+public import Mathri.Pow.F32.CR.AccWord
+public import Mathri.Pow.F32.CR.AccExp
+public import Mathri.Log2.F64.CR.AccSpec
+
+@[expose] public section
 
 namespace Mathri.Pow
 

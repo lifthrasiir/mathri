@@ -11,11 +11,15 @@
   (`pfF_exact_val`).
 * `cospi` below `2^-14`: `[1⁻, 1]`, as `cosf` (`Mathri.Cos.cosTiny_enclX_at`, at `t = πx`).
 -/
-import Mathri.Pi.F32.IN.Fn
-import Mathri.Pi.F32.IN.TMD
-import Mathri.Pi.F32.Spec
-import Mathri.F32.InShellSpec
-import Mathri.Cos.F32.IN.Spec
+module
+
+public import Mathri.Pi.F32.IN.Fn
+public import Mathri.Pi.F32.IN.TMD
+public import Mathri.Pi.F32.Spec
+public import Mathri.F32.InShellSpec
+public import Mathri.Cos.F32.IN.Spec
+
+@[expose] public section
 
 namespace Mathri.Pi
 

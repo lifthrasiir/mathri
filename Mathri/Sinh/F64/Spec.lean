@@ -8,10 +8,14 @@ comparison against the enclosure of `log 2`. The kernel of `exp` keeps its promi
 and `|x|/2` (`Mathri.Exp.efKer64_spec`), and the paths are within an ulp
 (`Mathri.Sinh.chMid_spec`, `Mathri.Sinh.chBig_spec`).
 -/
-import Mathri.Sinh.F64.Kernel
-import Mathri.Sinh.Spec
-import Mathri.Exp.F64.Spec
-import Mathri.F64.Abs
+module
+
+public import Mathri.Sinh.F64.Kernel
+public import Mathri.Sinh.Spec
+public import Mathri.Exp.F64.Spec
+public import Mathri.F64.Abs
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

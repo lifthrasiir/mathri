@@ -6,12 +6,16 @@ within `2^-139·atan(Q)·F + 8` of `atan(Q)·F` (`Mathri.Atan.arc_theta_gen`), `
 `arc_comb_add`), and `arcOut32 V false` is the word of `RN(G)` when `G` passes the
 table-maker's-dilemma bound `2^-k`, `k ≤ 130` (`Mathri.Atan2.arcOut32_round`).
 -/
-import Mathri.Atan2.F32.CR.Lin
-import Mathri.Atan2.F32.Kernel
-import Mathri.Atan.F64.CR.AccSpecSin
-import Mathri.Atan.F64.CR.AccSpecErr
-import Mathri.Atan.F64.CR.AccInst
-import Mathri.Atan.F64.CR.LinPre
+module
+
+public import Mathri.Atan2.F32.CR.Lin
+public import Mathri.Atan2.F32.Kernel
+public import Mathri.Atan.F64.CR.AccSpecSin
+public import Mathri.Atan.F64.CR.AccSpecErr
+public import Mathri.Atan.F64.CR.AccInst
+public import Mathri.Atan.F64.CR.LinPre
+
+@[expose] public section
 
 namespace Mathri.Atan2
 

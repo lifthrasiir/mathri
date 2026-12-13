@@ -15,8 +15,12 @@ final rounding:
                otherwise          the ends from the kernel's value (`F32.absTailF`), with the
                                   exceptions keyed by ux (acos is neither odd nor even)
 -/
-import Mathri.Atan.F32.Fn
-import Mathri.F32.InShell
+module
+
+public import Mathri.Atan.F32.Fn
+public import Mathri.F32.InShell
+
+@[expose] public section
 
 namespace Mathri.Atan
 

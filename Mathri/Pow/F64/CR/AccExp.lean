@@ -10,8 +10,12 @@ With `f = i0/64 + i1/4096 + u`, `u = v/2^256 < 2^-12`, every approximation is fr
     R1 within 5 units below (2^(i0/64 + i1/4096) - 1)·2^256 (`paComb`: 2a + 2b + 1)
     R within 19 units below (2^f - 1)·2^256
 -/
-import Mathri.Pow.F64.CR.AccCheck
-import Mathri.Exp2.F64.CR.AccKernel
+module
+
+public import Mathri.Pow.F64.CR.AccCheck
+public import Mathri.Exp2.F64.CR.AccKernel
+
+@[expose] public section
 
 namespace Mathri.Pow
 

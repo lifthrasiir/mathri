@@ -2,7 +2,11 @@
 Binary32 constants checked by evaluation: `decodes w q` says the binary32 of word `w` is finite
 with exact value `q`, a `Bool` that `decide +kernel` settles.
 -/
-import Mathri.F32.Ops
+module
+
+public import Mathri.F32.Ops
+
+@[expose] public section
 
 namespace Mathri.F32
 

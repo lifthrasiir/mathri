@@ -8,8 +8,12 @@ The table-maker's dilemma of the binary32 `exp2`, input by input: what each regi
 * `good_int`, `good_tiny`: the integers and `|v| < 2^-25`, in closed form.
 * `round_of_hard`: a hard case, from its lane checked with no margin.
 -/
-import Mathri.F32.GeoReal
-import Mathri.Exp2.F32.CR.Cert
+module
+
+public import Mathri.F32.GeoReal
+public import Mathri.Exp2.F32.CR.Cert
+
+@[expose] public section
 
 namespace Mathri.Exp2.F32.CR
 

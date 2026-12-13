@@ -11,7 +11,11 @@ and a low part `m` up to `2^-19·ℓ` (`c` is `tl/th`, up to `2^-48`, against `�
 `rh + A + m` is within `46·2^-69·ℓ` of `ℓ` (`as_ziv_real`). When `lb` and `ub` are the same binary64,
 it is `RN(ℓ)` (`asZiv_spec`).
 -/
-import Mathri.Asinh.F64.Kernel
+module
+
+public import Mathri.Asinh.F64.Kernel
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

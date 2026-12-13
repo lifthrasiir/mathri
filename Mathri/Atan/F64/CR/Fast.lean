@@ -19,7 +19,11 @@ Fast2Sum (`a64Comb2Sub`, `a64Comb2Add`). Ziv's test (`Mathri.Sin.c64_ziv`) then 
 `RN(h + RN(l - e))` and `RN(h + RN(l + e))`, `e = RN(h·2^-63)`, by their words: when they differ,
 the accurate path runs on the word of `x`.
 -/
-import Mathri.Atan.F64.Kernel
+module
+
+public import Mathri.Atan.F64.Kernel
+
+@[expose] public section
 
 namespace Mathri.Atan
 

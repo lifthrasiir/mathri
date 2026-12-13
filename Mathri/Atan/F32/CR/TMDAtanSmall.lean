@@ -6,8 +6,12 @@ The binary32 `atan` outside the regions of `Mathri.Atan.F32.CR.AtanCert`:
 * `x ≥ 2^26`: they round to `13176795·2^-23`, since `π/2 - 2^-26 ≤ arctan x < π/2`
   (`good_large`).
 -/
-import Mathri.Atan.F32.CR.TMDSmall
-import Mathri.Real.Atan
+module
+
+public import Mathri.Atan.F32.CR.TMDSmall
+public import Mathri.Real.Atan
+
+@[expose] public section
 
 namespace Mathri.Atan.F32.CR
 

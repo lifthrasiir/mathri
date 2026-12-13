@@ -21,7 +21,11 @@ on `a` that the proof uses (`pqMain_eq`).
 
 The `+ 0` turns a zero into `+0`, so the IEEE zeros and poles come out of the same code.
 -/
-import Mathri.Pi.F32.PolyRed
+module
+
+public import Mathri.Pi.F32.PolyRed
+
+@[expose] public section
 
 namespace Mathri.Pi
 

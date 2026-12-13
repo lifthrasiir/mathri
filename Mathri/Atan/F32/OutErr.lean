@@ -8,8 +8,12 @@ In every case `arctan Q ≤ F` and `c₀ ≤ 2F`, so every error is relative to 
 `|r - F| ≤ (9 + 1/32)·u·F + (1 + 2^-20)·εq·F` (`at_out_real`), and `(7 + 1/32)·u·F + …` without
 the addition (`at_out0_real`).
 -/
-import Mathri.Real.Atan
-import Mathri.Sin.F32.CR.Kernel
+module
+
+public import Mathri.Real.Atan
+public import Mathri.Sin.F32.CR.Kernel
+
+@[expose] public section
 
 namespace Mathri.Atan
 

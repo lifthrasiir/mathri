@@ -11,8 +11,12 @@ the rounding of the three FMAs the tail is within `2^-27·|w|` of `log2 (1 + w)`
 kernel within `0.6·2^-26` of `log2 x` relative to it (`l2qKer_spec`), and the function faithful
 (`l2qFn_faithful`).
 -/
-import Mathri.Log2.F32.Spec
-import Mathri.Sin.F64.Kernel
+module
+
+public import Mathri.Log2.F32.Spec
+public import Mathri.Sin.F64.Kernel
+
+@[expose] public section
 
 namespace Mathri.Log2
 

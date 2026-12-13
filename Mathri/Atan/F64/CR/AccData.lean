@@ -8,7 +8,11 @@ The data of the accurate path of the correctly rounded binary64 `atan`, `asin` a
 obligations on naturals, and `T` and `PI2` against FloatLib's enclosures of degree 100
 (`Mathri.Atan.arcTabOK`, `Mathri.Atan.arcPiOK`), `T` in 8 ranges.
 -/
-import Mathri.Atan.F64.CR.AccTab
+module
+
+public import Mathri.Atan.F64.CR.AccTab
+
+@[expose] public section
 
 namespace Mathri.Atan.F64.CR.AccData
 

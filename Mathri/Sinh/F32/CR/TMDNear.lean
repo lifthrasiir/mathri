@@ -8,10 +8,14 @@ The table-maker's dilemma of the binary32 `sinh` and `cosh`, input by input: wha
 * `round_region`: a hard case, from its lane checked with no margin.
 * `good_small_sinh`, `good_small_cosh`: `0 ≤ v < 2^-13`, in closed form.
 -/
-import Mathri.F32.HypReal
-import Mathri.F32.ExpEncReal
-import Mathri.Sinh.F32.CR.Cert
-import Mathri.Sinh.F32.Spec
+module
+
+public import Mathri.F32.HypReal
+public import Mathri.F32.ExpEncReal
+public import Mathri.Sinh.F32.CR.Cert
+public import Mathri.Sinh.F32.Spec
+
+@[expose] public section
 
 namespace Mathri.Sinh.F32.CR
 

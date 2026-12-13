@@ -7,7 +7,11 @@ The shift `k = 255 - log₂ N` counts the top limb's comparisons with `2^31`, `2
 limbs of `(N' + 2^202 + 2^27) mod 2^203` and reads the borrow; the word adds the exponent field
 `1023 - k - e` shifted by 52, the 53 leading bits of `N'` and its bit 202.
 -/
-import Mathri.Atan2.F64.CR.LinTheta
+module
+
+public import Mathri.Atan2.F64.CR.LinTheta
+
+@[expose] public section
 
 namespace Mathri.Atan2
 

@@ -11,10 +11,14 @@ the word `wx` of `x > 0` as a binary64 (as the binary64 `log2` passes it, `l64Ac
 
 It is printed as the cold C function `powf_accurate` (`pfAccCall`).
 -/
-import Mathri.IR.LinInline
-import Mathri.Pow.F32.CR.LinOut
-import Mathri.Log2.F64.CR.LinAcc
-import Mathri.Exp2.F64.CR.LinAcc
+module
+
+public import Mathri.IR.LinInline
+public import Mathri.Pow.F32.CR.LinOut
+public import Mathri.Log2.F64.CR.LinAcc
+public import Mathri.Exp2.F64.CR.LinAcc
+
+@[expose] public section
 
 namespace Mathri.Pow
 

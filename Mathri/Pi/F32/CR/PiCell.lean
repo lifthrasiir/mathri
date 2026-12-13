@@ -8,9 +8,13 @@ The kernel checks of the binary32 `sinpi` and `cospi` table-maker's dilemma
   (`Mathri.Pi.F32.CR.PiCells.sinHardR`, `cosHardA`).
 * `PiOK`: what `Mathri.Pi.F32.CR.TMDPiLanes` needs of a region.
 -/
-import Mathri.Log.F32.CR.Cell
-import Mathri.Pi.F32.CR.TMD
-import Mathri.Pi.F32.CR.PiEnc
+module
+
+public import Mathri.Log.F32.CR.Cell
+public import Mathri.Pi.F32.CR.TMD
+public import Mathri.Pi.F32.CR.PiEnc
+
+@[expose] public section
 
 namespace Mathri.Pi.F32.CR
 

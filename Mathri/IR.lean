@@ -65,7 +65,11 @@ the flags of every input word. The SPMD versions leave their flags unspecified a
 Tuples and functions organize the printed C: `call` means its body inlined, so a proof sees through
 it, and the printer keeps every tuple as separate scalars, outside a function's result.
 -/
-import FloatLib
+module
+
+public import FloatLib
+
+@[expose] public section
 
 namespace Mathri.IR
 

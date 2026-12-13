@@ -1,8 +1,12 @@
 /-
 The `expf` and `exp` families (`Mathri.Promise`).
 -/
-import Mathri.Exp.Spec
-import Mathri.Promise
+module
+
+public import Mathri.Exp.Spec
+public import Mathri.Promise
+
+@[expose] public section
 
 namespace Mathri.Exp
 

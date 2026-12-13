@@ -9,10 +9,14 @@ axiom `Mathri.TMD.asin_in_tmd`):
 * the main path: as in `atan_in`, on `Mathri.Atan.fk_asinF`;
 * `x = ±1`: `±π/2` (`pi2_encl`, `pi2_encl_neg`); off `[-1, 1]` and on NaNs, `[NaN, NaN]`.
 -/
-import Mathri.Atan.F64.IN.FnAsin
-import Mathri.Atan.F64.IN.Spec
-import Mathri.Atan.F64.CR.FastSpecAsin
-import Mathri.Real.ArcTiny
+module
+
+public import Mathri.Atan.F64.IN.FnAsin
+public import Mathri.Atan.F64.IN.Spec
+public import Mathri.Atan.F64.CR.FastSpecAsin
+public import Mathri.Real.ArcTiny
+
+@[expose] public section
 
 namespace Mathri.Atan
 

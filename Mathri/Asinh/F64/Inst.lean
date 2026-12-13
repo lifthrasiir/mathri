@@ -4,10 +4,14 @@ The binary64 `asinh`, `acosh` and `atanh` (`Mathri.Asinh.F64.Fn`, `AcoshFn`, `At
 (`asinh64F_faithful`, `acosh64F_faithful`, `atanh64F_faithful`), on the kernel data of the binary64
 `log2` (`Mathri.Log2.F64.Inst`, `Mathri.Log2.F64.Data`). The programs need FMA.
 -/
-import Mathri.Asinh.F64.Spec
-import Mathri.Log2.F64.Inst
-import Mathri.Asinh.F64.AcoshSpec
-import Mathri.Asinh.F64.AtanhSpec
+module
+
+public import Mathri.Asinh.F64.Spec
+public import Mathri.Log2.F64.Inst
+public import Mathri.Asinh.F64.AcoshSpec
+public import Mathri.Asinh.F64.AtanhSpec
+
+@[expose] public section
 
 namespace Mathri.Asinh.F64.Inst
 

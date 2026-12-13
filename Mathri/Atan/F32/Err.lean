@@ -19,8 +19,12 @@ The budget, with `A = arctan Q`, `H = (Q - t)/(1 + Q·t)` and `θ = arctan t = A
 
 In all, `2.02·u·A + 4.65·u·|H| ≤ 6.7·u·A`.
 -/
-import Mathri.Real.Atan
-import Mathri.Sin.F32.CR.Kernel
+module
+
+public import Mathri.Real.Atan
+public import Mathri.Sin.F32.CR.Kernel
+
+@[expose] public section
 
 namespace Mathri.Atan
 

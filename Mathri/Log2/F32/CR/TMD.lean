@@ -13,7 +13,11 @@ Audit: the list between the markers is the tool's output, byte for byte,
     cc -O2 -o tmd_log2f tools/tmd_log2f.c -lmpfr -lgmp -lpthread
     ./tmd_log2f | diff - <(sed -n '/^-- BEGIN log2fHard/,/^-- END log2fHard/p' Mathri/Log2/F32/CR/TMD.lean)
 -/
-import Mathri.F32.Ops
+module
+
+public import Mathri.F32.Ops
+
+@[expose] public section
 
 namespace Mathri.TMD
 

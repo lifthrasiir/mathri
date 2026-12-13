@@ -8,8 +8,12 @@ The tail of the correctly rounded `atan2f`: Ziv's test on `r`, then the accurate
 `r` is within `12·2^-53·G` of the magnitude `G`, so `r·(1 ∓ 2^-47)` rounded to binary64 lies
 below and above `G`: when both round to the same binary32, so does `G`.
 -/
-import Mathri.Atan2.F32.Fn
-import Mathri.Atan2.F32.CR.Lin
+module
+
+public import Mathri.Atan2.F32.Fn
+public import Mathri.Atan2.F32.CR.Lin
+
+@[expose] public section
 
 namespace Mathri.Atan2
 

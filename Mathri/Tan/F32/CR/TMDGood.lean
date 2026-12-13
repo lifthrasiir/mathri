@@ -2,7 +2,11 @@
 A lane of a passing tile of the binary32 `tan` TMD proof satisfies the axiom's statement at its
 input (`tile_good`).
 -/
-import Mathri.Tan.F32.CR.TMDMargin
+module
+
+public import Mathri.Tan.F32.CR.TMDMargin
+
+@[expose] public section
 
 open Real
 

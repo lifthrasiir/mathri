@@ -9,7 +9,11 @@ within one ulp of `a^y = 2^(y·log2 a)`, or `+∞` beyond the largest finite val
   (`pd_comp`), less than half an ulp of `T`. Then `Y = RN(th' + fl')` is in `[1/2, 2)` and within
   one ulp of `T`, and `pd_normal`, `pd_top` or `pd_sub` scales it (`pd_main`).
 -/
-import Mathri.Pow.F64.Err
+module
+
+public import Mathri.Pow.F64.Err
+
+@[expose] public section
 
 namespace Mathri.Pow
 

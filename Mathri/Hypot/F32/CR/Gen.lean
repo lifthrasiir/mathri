@@ -4,7 +4,11 @@
 shell of `Mathri.Hypot.F32.Fn`. Binary32 `x² + y²` has no hard cases a binary64 square root cannot
 settle, so no table-maker's-dilemma axiom is needed.
 -/
-import Mathri.Hypot.F32.CR.Spec
+module
+
+public import Mathri.Hypot.F32.CR.Spec
+
+@[expose] public section
 
 namespace Mathri.Hypot.F32.CR.Gen
 

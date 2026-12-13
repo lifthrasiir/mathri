@@ -5,10 +5,14 @@ kernels (`Mathri.Exp2.E64KerOK`) on `x/log 2` (`efKer64_spec`), under the obliga
 (`Ef64Inst`): those of `exp2`'s tables, of the reduction's constants, and the coefficients
 `C2 = 1/2`, `C3 ≈ 1/6` and `C4 ≈ 1/24` within `2^-50`.
 -/
-import Mathri.Exp.F64.Red
-import Mathri.Exp.F64.Err
-import Mathri.Exp2.F64.Kernel
-import Mathri.Exp2.F64.Spec
+module
+
+public import Mathri.Exp.F64.Red
+public import Mathri.Exp.F64.Err
+public import Mathri.Exp2.F64.Kernel
+public import Mathri.Exp2.F64.Spec
+
+@[expose] public section
 
 namespace Mathri.Exp
 

@@ -8,9 +8,13 @@ Boolean check (`CRTab.ok`, decided by the kernel) give, for every entry: the rel
 `sn` and `cs` (`εt`), and the per-entry inequality of `crK_rel` that turns the kernel's error into
 `G·|sin x|`.
 -/
-import Mathri.Sin.F32.CR.Kernel
-import Mathri.Real.PiBounds
-import Mathri.Real.SinTaylor
+module
+
+public import Mathri.Sin.F32.CR.Kernel
+public import Mathri.Real.PiBounds
+public import Mathri.Real.SinTaylor
+
+@[expose] public section
 
 namespace Mathri.Sin
 

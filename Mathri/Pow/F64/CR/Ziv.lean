@@ -8,8 +8,12 @@ Ziv's test of the fast path of the correctly rounded binary64 `pow`, with a widt
 * `pc_comp`: the kernel's error (`55·2^-69`, relative) and an error `d ≤ 2^-40` in the exponent
   together: within `(56·2^-69 + 7d/10)·T`.
 -/
-import Mathri.Pow.F64.Core
-import Mathri.Exp2.F64.CR.Fast
+module
+
+public import Mathri.Pow.F64.Core
+public import Mathri.Exp2.F64.CR.Fast
+
+@[expose] public section
 
 namespace Mathri.Pow
 

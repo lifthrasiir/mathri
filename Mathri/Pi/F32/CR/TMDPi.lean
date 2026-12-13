@@ -17,10 +17,14 @@ is one (`noHit23`).
 The default build keeps the axioms: the certificates take minutes of kernel time. The optional
 target `MathriTMD` builds this module and checks it against the axioms.
 -/
-import Mathri.Pi.F32.CR.TMDPiCore
-import Mathri.Pi.F32.CR.TMDPiCell
-import Mathri.Log.F32.CR.TMDMid
-import Mathri.F32.Hard
+module
+
+public import Mathri.Pi.F32.CR.TMDPiCore
+public import Mathri.Pi.F32.CR.TMDPiCell
+public import Mathri.Log.F32.CR.TMDMid
+public import Mathri.F32.Hard
+
+@[expose] public section
 
 namespace Mathri.Pi.F32.CR
 

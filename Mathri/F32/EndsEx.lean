@@ -11,9 +11,13 @@ another otherwise (`exWordIR`). Also: `[largest finite, +∞]` encloses what lie
 finite binary32 (`encl_max`), and nothing lies strictly between `1` and its neighbours
 (`ne_near_one`).
 -/
-import Mathri.F32.EndsX
-import Mathri.F32.Decode
-import Mathri.IR.ExHash
+module
+
+public import Mathri.F32.EndsX
+public import Mathri.F32.Decode
+public import Mathri.IR.ExHash
+
+@[expose] public section
 
 namespace Mathri.F32
 

@@ -7,9 +7,13 @@ The error of the correctly rounded `sinf` before its final rounding: a reduction
 where `δ` is the absolute error of the reduction. The relative part comes from the checked table
 (`crTab_spec`), the polynomials from the two `interval` obligations (`crPoly_cos`, `crPoly_sin`).
 -/
-import Mathri.Sin.F32.CR.Kernel
-import Mathri.Sin.F32.CR.Poly
-import Mathri.Sin.F32.CR.Table
+module
+
+public import Mathri.Sin.F32.CR.Kernel
+public import Mathri.Sin.F32.CR.Poly
+public import Mathri.Sin.F32.CR.Table
+
+@[expose] public section
 
 namespace Mathri.Sin
 

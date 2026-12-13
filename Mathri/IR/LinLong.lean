@@ -7,8 +7,12 @@ in `n` limbs (`gShr`), the truncated product (`gMulShr`), the difference `x - y`
 numbers, `0` below zero (`gSubSat`), and `2^s` from the word of `s` (`gPow2`). A callee on two
 numbers `a`, `b` (`call2_spec`) sees them at its words `0 … na - 1` and `na … na + nb - 1`.
 -/
-import Mathri.IR.LinMul
-import Mathri.IR.LinWord
+module
+
+public import Mathri.IR.LinMul
+public import Mathri.IR.LinWord
+
+@[expose] public section
 
 namespace Mathri.IR.Lin
 

@@ -11,9 +11,13 @@ most 29 bits, so with `zh = hi(z, 29)` (24 bits), `zo = z - zh`, `rh = hi(R, 31)
 
 Every part is a multiple of `2^-81`, and small enough to be exact (`l64n_red`).
 -/
-import Mathri.Log2.F64.P1.NoFma.Red
-import Mathri.Log2.F64.Err
-import Mathri.Log2.F64.Kernel
+module
+
+public import Mathri.Log2.F64.P1.NoFma.Red
+public import Mathri.Log2.F64.Err
+public import Mathri.Log2.F64.Kernel
+
+@[expose] public section
 
 namespace Mathri.Log2
 

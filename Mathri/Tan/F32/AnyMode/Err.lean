@@ -6,10 +6,14 @@ The binary64 quotient of `mathri_tanf_p0` in a rounding mode `m`. The kernel in 
 (`tf_realM`), once `η ≤ 2^-20·|cos x|`. With the reductions in `m` (`tfRedM_spec`,
 `crPHM_spec`) the reduction's part stays within `Mathri.TMD.tanfH` (`tfMainQM_spec`).
 -/
-import Mathri.Tan.F32.Core
-import Mathri.Tan.F32.AnyMode.Core
-import Mathri.Tan.F32.AnyMode.Red
-import Mathri.Sin.F32.AnyMode.Slow
+module
+
+public import Mathri.Tan.F32.Core
+public import Mathri.Tan.F32.AnyMode.Core
+public import Mathri.Tan.F32.AnyMode.Red
+public import Mathri.Sin.F32.AnyMode.Slow
+
+@[expose] public section
 
 namespace Mathri.Tan
 

@@ -7,9 +7,13 @@ The table-maker's dilemma of the binary32 `atan`, input by input: what each regi
 * `good_atan_region`: `v = (2^23 + J)·2^(k-35)`, a lane of a region outside its hard lanes.
 * `round_atan_region`: a hard case, from its lane checked with no margin.
 -/
-import Mathri.F32.AtanReal
-import Mathri.Atan.F32.CR.AtanCert
-import Mathri.Atan.F32.CR.TMDAtanSmall
+module
+
+public import Mathri.F32.AtanReal
+public import Mathri.Atan.F32.CR.AtanCert
+public import Mathri.Atan.F32.CR.TMDAtanSmall
+
+@[expose] public section
 
 namespace Mathri.Atan.F32.CR
 

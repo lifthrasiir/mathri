@@ -2,8 +2,12 @@
 The `sinf` and `sin` families (`Mathri.Promise`): `SinSpecFull` and `SinSpecCR` as one promise per
 accuracy, and the programs of `Mathri.Sin.Spec` as members.
 -/
-import Mathri.Sin.Spec
-import Mathri.Promise
+module
+
+public import Mathri.Sin.Spec
+public import Mathri.Promise
+
+@[expose] public section
 
 namespace Mathri.Sin
 

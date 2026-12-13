@@ -4,9 +4,13 @@ the functions, relatively (`asinhKer_ok`, `acoshKer_ok`, `atanhKer_ok`, in the f
 shells of `Mathri.Asinh.F32.Spec` take): the argument `w` puts `log(1 + w)` within `4`, `6` and
 `3·2^-53` of the function (`Red`), and `L(w)` is within `8·2^-53` of `log(1 + w)` (`Kernel`).
 -/
-import Mathri.Asinh.F32.Spec
-import Mathri.Asinh.F32.Kernel
-import Mathri.Asinh.F32.Red
+module
+
+public import Mathri.Asinh.F32.Spec
+public import Mathri.Asinh.F32.Kernel
+public import Mathri.Asinh.F32.Red
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

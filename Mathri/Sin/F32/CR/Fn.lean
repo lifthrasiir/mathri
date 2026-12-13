@@ -10,13 +10,17 @@ The correctly rounded binary32 `sin` as a MathriIR program, and its Lean model.
 
 The kernel is `crKF` on the table entries `SN[i]`, `CS[i]`.
 -/
-import Mathri.Sin.F32.CR.Core
-import Mathri.Sin.F32.CR.Fast
-import Mathri.Sin.F32.CR.Slow
-import Mathri.Sin.F32.CR.Tiny
-import Mathri.F64.Cvt
-import Mathri.IR
-import Mathri.IR.ExHash
+module
+
+public import Mathri.Sin.F32.CR.Core
+public import Mathri.Sin.F32.CR.Fast
+public import Mathri.Sin.F32.CR.Slow
+public import Mathri.Sin.F32.CR.Tiny
+public import Mathri.F64.Cvt
+public import Mathri.IR
+public import Mathri.IR.ExHash
+
+@[expose] public section
 
 namespace Mathri.Sin
 

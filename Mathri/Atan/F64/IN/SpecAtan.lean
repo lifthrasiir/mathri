@@ -10,9 +10,13 @@ the axiom `Mathri.TMD.atan_in_tmd`):
   does the pair with the sign of `x` around `atan x` (`zivIn_sgn`);
 * `|x| ≥ 2^54`: `π/2 - 2^-54 ≤ atan |x| ≤ π/2` (`pi2_encl`, `pi2_encl_neg`).
 -/
-import Mathri.Atan.F64.IN.FnAtan
-import Mathri.Atan.F64.IN.Spec
-import Mathri.Atan.F64.CR.FastSpecAtan
+module
+
+public import Mathri.Atan.F64.IN.FnAtan
+public import Mathri.Atan.F64.IN.Spec
+public import Mathri.Atan.F64.CR.FastSpecAtan
+
+@[expose] public section
 
 namespace Mathri.Atan
 

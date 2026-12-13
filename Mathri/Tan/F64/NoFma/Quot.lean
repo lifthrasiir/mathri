@@ -15,8 +15,12 @@ than `2^-10` of `|S|`, `|C|`,
 gives `q + ql` within `2^-56·|S/C|` of `S/C` (`tqn_real`, `tqn_spec`): enough for a faithful
 `RN(q + ql)`. The split product is `Mathri.NoFma.nf_prod2`.
 -/
-import Mathri.Tan.Quot
-import Mathri.Sin.F64.NoFma.Kernel
+module
+
+public import Mathri.Tan.Quot
+public import Mathri.Sin.F64.NoFma.Kernel
+
+@[expose] public section
 
 namespace Mathri.Tan
 

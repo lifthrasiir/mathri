@@ -4,11 +4,15 @@ lanes alone and cover decide every lane but the axiom's hard cases (`tf_binade`)
 lane computed alone rounds to its word (`tfHard_sound`), and every finite `x ≥ 2^-12` is a lane of
 the binade of its exponent field (`tanf_of_regions`).
 -/
-import Mathri.Tan.F32.CR.TMDCover
-import Mathri.F32.SinTMD
-import Mathri.F32.SinHard
-import Mathri.F32.SinChainData
-import Mathri.Tan.F32.CR.TMD
+module
+
+public import Mathri.Tan.F32.CR.TMDCover
+public import Mathri.F32.SinTMD
+public import Mathri.F32.SinHard
+public import Mathri.F32.SinChainData
+public import Mathri.Tan.F32.CR.TMD
+
+@[expose] public section
 
 namespace Mathri.LaneGeo
 

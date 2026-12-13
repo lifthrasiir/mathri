@@ -7,9 +7,13 @@ reciprocal (`Mathri.Atan.arcR_spec`) gives `r` within `ρ·(F/10^43 + 5) + 1` of
 scheme (`Mathri.Atan.hor_C`) is within `2` of `F·S(u/F)`, and the series (`Mathri.Atan.arctan_trunc`)
 within `2ρ^23` of `arctan ρ`.
 -/
-import Mathri.Atan.F64.CR.AccThetaRec
-import Mathri.Atan.F64.CR.AccThetaHor
-import Mathri.Atan.F64.CR.AccThetaFin
+module
+
+public import Mathri.Atan.F64.CR.AccThetaRec
+public import Mathri.Atan.F64.CR.AccThetaHor
+public import Mathri.Atan.F64.CR.AccThetaFin
+
+@[expose] public section
 
 namespace Mathri.Atan
 

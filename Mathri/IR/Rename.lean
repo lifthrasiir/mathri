@@ -5,7 +5,11 @@ binding at variable 0, as `let_` needs when a program built for a context is pla
 `rename_evalP` says a renamed program means the same on an environment that agrees through the
 renaming.
 -/
-import Mathri.IR
+module
+
+public import Mathri.IR
+
+@[expose] public section
 
 namespace Mathri.IR
 

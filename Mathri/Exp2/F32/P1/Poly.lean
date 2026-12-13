@@ -9,8 +9,12 @@ exp(r·log 2)` is its Taylor polynomial `e2T 10 r` within `2^-36`, so an instanc
 inequality in `r` with `interval` (`Real.log 2` an atom it encloses) to get the relative error of
 `p` against `2^r` (`e2pK_rel`).
 -/
-import Mathri.Sin.F32.CWFn
-import Mathri.Real.Exp2
+module
+
+public import Mathri.Sin.F32.CWFn
+public import Mathri.Real.Exp2
+
+@[expose] public section
 
 namespace Mathri.Exp2
 

@@ -10,12 +10,16 @@ The faithful binary64 `sin` (`p = 0`), assembled, as a Lean model of the program
 The binades and the sign are read off the word (`Mathri.F64.abs_lt_of_word`, `le_abs_of_word`).
 The kernel at index `k` takes the table words `4(k mod 256) .. 4(k mod 256) + 3` (`d1Ker_spec`).
 -/
-import Mathri.Sin.F64.Core
-import Mathri.Sin.F64.Table
-import Mathri.Sin.F64.Poly
-import Mathri.F64.Word
-import Mathri.Sin.F64.PHR
-import Mathri.Sin.Spec
+module
+
+public import Mathri.Sin.F64.Core
+public import Mathri.Sin.F64.Table
+public import Mathri.Sin.F64.Poly
+public import Mathri.F64.Word
+public import Mathri.Sin.F64.PHR
+public import Mathri.Sin.Spec
+
+@[expose] public section
 
 namespace Mathri.Sin
 

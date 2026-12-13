@@ -4,8 +4,12 @@ fails only in the core's branch (`powrGF`, `powrIR_fails`), so the core's theore
 run that does not fail rounds correctly with no axiom (`powrCR_exact`), and no run fails by the
 axiom `Mathri.TMD.pow_tmd` (`powrCR_noFail`).
 -/
-import Mathri.Pow.F64.CR.NoFail
-import Mathri.Pow.F64.ShellR
+module
+
+public import Mathri.Pow.F64.CR.NoFail
+public import Mathri.Pow.F64.ShellR
+
+@[expose] public section
 
 namespace Mathri.Pow
 

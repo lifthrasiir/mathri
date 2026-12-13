@@ -5,7 +5,11 @@
 `pfExact` at the multiples of `1/2` (`PosOK.grid`); the proofs follow `Mathri.Pi.pfF_acc` and its
 neighbours.
 -/
-import Mathri.Pi.F32.AnyMode.Pos
+module
+
+public import Mathri.Pi.F32.AnyMode.Pos
+
+@[expose] public section
 
 namespace Mathri.Pi
 

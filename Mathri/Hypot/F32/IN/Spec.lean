@@ -9,9 +9,13 @@ between `h` and `c`, nor at `h` unless it is `c` (`F32.rn_above`, `rn_below`); t
 of `mathri_hypotf_cr` (`e_spec`, `c` within `√s/8` of `√s`), below it because `x² + y²` and `c²`
 are multiples of `2^-298` below `2^-250` (`mm_tiny`).
 -/
-import Mathri.Hypot.F32.IN.Kernel
-import Mathri.Hypot.F32.CR.Spec
-import Mathri.F32.EndsX
+module
+
+public import Mathri.Hypot.F32.IN.Kernel
+public import Mathri.Hypot.F32.CR.Spec
+public import Mathri.F32.EndsX
+
+@[expose] public section
 
 namespace Mathri.Hypot.F32
 

@@ -26,9 +26,13 @@ Whether `y` is an integer, and an odd one, is read off its word (`yIntW`, `yOddW
 biased exponent and `s = (150 - be) mod 32`, `y` is an integer when `be ≥ 150`, or `be ≥ 127` and
 its low `s` bits are zero; odd when moreover `be ≤ 150` and bit `s` is set.
 -/
-import Mathri.Log2.F32.Fn
-import Mathri.Exp2.F32.Fn
-import Mathri.F32.Word
+module
+
+public import Mathri.Log2.F32.Fn
+public import Mathri.Exp2.F32.Fn
+public import Mathri.F32.Word
+
+@[expose] public section
 
 namespace Mathri.Pow
 

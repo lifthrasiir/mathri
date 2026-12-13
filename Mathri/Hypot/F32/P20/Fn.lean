@@ -4,8 +4,12 @@
 
 The line is `Mathri.Hypot.ab_real`, within `h/25`; `2^24/25 < 2^20 - 2`.
 -/
-import Mathri.Hypot.F32.Coarse
-import Mathri.Hypot.F32.Dot
+module
+
+public import Mathri.Hypot.F32.Coarse
+public import Mathri.Hypot.F32.Dot
+
+@[expose] public section
 
 namespace Mathri.Hypot.F32
 

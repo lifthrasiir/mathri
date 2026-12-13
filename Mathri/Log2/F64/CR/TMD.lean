@@ -17,7 +17,11 @@ Audit: `tools/tmd_log2.c` recomputes every listed significand at every exponent 
     cc -O2 -o tmd_log2 tools/tmd_log2.c -lmpfr -lgmp
     ./tmd_log2 core-math/src/binary64/log2/log2.wc      # prints OK and exits with 0
 -/
-import Mathri.F64.Ops
+module
+
+public import Mathri.F64.Ops
+
+@[expose] public section
 
 namespace Mathri.TMD
 

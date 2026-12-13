@@ -7,8 +7,12 @@ By symmetry every entry is `±` an entry `j ≤ 64` (`crRefl`), so the enclosure
 kernel) give every entry the facts `d1_core` asks of it (`d1Tab_spec`), for any `k : ℤ` at the
 entry `k mod 256` (`d1Tab_spec_int`).
 -/
-import Mathri.Sin.F32.CR.Table
-import Mathri.Sin.TableEncl
+module
+
+public import Mathri.Sin.F32.CR.Table
+public import Mathri.Sin.TableEncl
+
+@[expose] public section
 
 namespace Mathri.Sin
 
@@ -166,7 +170,7 @@ theorem D1Tab.entries {T : D1Tab} (hok : T.ok = true) {i : ℕ} (hi : i < 256) :
       Or.inr (by rw [abs_of_pos hshp]; exact hsh1R), ?_⟩
     rw [abs_of_pos hpos']
     rw [Rat.cast_add] at h1 h2
-    rw [Rat.cast_mul] at h1
+    rw [Rat.cast_mul] at h1 h2
     refine (enc_between f1 f2 h1 h2).trans ?_
     have : ((d1εt : ℚ) : ℝ) = 1 / 2 ^ 60 := by unfold d1εt; norm_num
     rw [this]

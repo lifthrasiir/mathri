@@ -14,8 +14,12 @@ listed (`dirOK`), and no multiple of `2^-24` is one (`noHit24`).
 The default build keeps the axiom: the certificates take minutes of kernel time. The optional
 target `MathriTMD` builds this module and checks it against the axiom.
 -/
-import Mathri.Pi.F32.CR.TMDTanSmall
-import Mathri.Pi.F32.CR.TMDPi
+module
+
+public import Mathri.Pi.F32.CR.TMDTanSmall
+public import Mathri.Pi.F32.CR.TMDPi
+
+@[expose] public section
 
 namespace Mathri.Pi.F32.CR
 

@@ -9,11 +9,15 @@
 * `|x| ≥ 2^1022`: the accurate path;
 * `±∞` and NaN: `x`.
 -/
-import Mathri.Asinh.F64.CR.FastArg
-import Mathri.Asinh.F64.CR.FastZivF
-import Mathri.Asinh.F64.CR.Tiny
-import Mathri.Asinh.F64.Spec
-import Mathri.Log.F64.CR.Spec
+module
+
+public import Mathri.Asinh.F64.CR.FastArg
+public import Mathri.Asinh.F64.CR.FastZivF
+public import Mathri.Asinh.F64.CR.Tiny
+public import Mathri.Asinh.F64.Spec
+public import Mathri.Log.F64.CR.Spec
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

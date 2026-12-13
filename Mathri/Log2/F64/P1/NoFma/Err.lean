@@ -8,7 +8,11 @@ The error of the FMA-free binary64 `p1` kernel (`Mathri.Log2.F64.P1.NoFma.Fn`) o
 * `lq64n_gen_real`, `lq64n_one_real`: as `lq64_gen_real` and `lq64_one_real`, with that tail, a `w`
   within `u·|w*| + 2^-71` of `w*`, and a `lo` of two roundings.
 -/
-import Mathri.Log2.F64.P1.Err
+module
+
+public import Mathri.Log2.F64.P1.Err
+
+@[expose] public section
 
 namespace Mathri.Log2
 

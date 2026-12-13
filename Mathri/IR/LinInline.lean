@@ -10,7 +10,11 @@ becomes a `call` of the callee's chain (on its arguments as a tuple, returning t
 The policy is any function: `compileI_spec` holds for every choice, so the choice (`stdPol`: from
 how often each word is read) is no part of the proof.
 -/
-import Mathri.IR.LinExp
+module
+
+public import Mathri.IR.LinExp
+
+@[expose] public section
 
 namespace Mathri.IR.Lin
 

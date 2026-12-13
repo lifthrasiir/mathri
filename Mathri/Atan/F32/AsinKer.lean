@@ -2,7 +2,11 @@
 The binary32 `asin` and `acos` kernels (`Mathri.Atan.asinKerF`, `Mathri.Atan.acosKerF`): within
 `atB` of `arcsin |x|` and of `arccos x`.
 -/
-import Mathri.Atan.F32.AsinRed
+module
+
+public import Mathri.Atan.F32.AsinRed
+
+@[expose] public section
 
 namespace Mathri.Atan
 

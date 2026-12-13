@@ -4,9 +4,13 @@ of `|x|^y`, or `+∞` past the largest finite value (`pdMagW_p0`): `pdMag_spec` 
 `pd_big` from it up. The shells then keep `pow`'s and `powr`'s promises (`pow_p0`, `powr_p0`), and
 the programs compute the models (`pdMagWIR_eval`).
 -/
-import Mathri.Pow.F64.Big
-import Mathri.Pow.F64.ShellR
-import Mathri.Atan.F64.SpecWord
+module
+
+public import Mathri.Pow.F64.Big
+public import Mathri.Pow.F64.ShellR
+public import Mathri.Atan.F64.SpecWord
+
+@[expose] public section
 
 namespace Mathri.Pow
 

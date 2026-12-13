@@ -11,7 +11,11 @@ The main path is `acos_in`'s (`Mathri.Atan.arc64InSel`) on the fast path of `cr`
 (`Mathri.Atan.a64AtanFIR`) on `|x|` with the sign of `x` on both words (`arcSgnPair`), and the
 accurate path on bits(x), which truncates the signed value (`Mathri.Atan.atanAccIn`).
 -/
-import Mathri.Atan.F64.IN.Fn
+module
+
+public import Mathri.Atan.F64.IN.Fn
+
+@[expose] public section
 
 namespace Mathri.Atan
 

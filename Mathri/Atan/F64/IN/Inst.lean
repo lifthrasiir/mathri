@@ -6,13 +6,17 @@ of `cr` (`Mathri.Atan.F64.CR.Inst`), and the accurate paths with the truncating 
 (`acos_accurate_in`, `atan_accurate_in`, `asin_accurate_in`), with FMA in the fast path, and
 without (`…NoFma`).
 -/
-import Mathri.Atan.F64.CR.Inst
-import Mathri.Atan.F64.IN.Spec
-import Mathri.Atan.F64.IN.SpecAtan
-import Mathri.Atan.F64.IN.SpecAsin
-import Mathri.Atan.F64.IN.LinAcc
-import Mathri.Atan.F64.IN.LinAtan
-import Mathri.Atan.F64.IN.LinAsin
+module
+
+public import Mathri.Atan.F64.CR.Inst
+public import Mathri.Atan.F64.IN.Spec
+public import Mathri.Atan.F64.IN.SpecAtan
+public import Mathri.Atan.F64.IN.SpecAsin
+public import Mathri.Atan.F64.IN.LinAcc
+public import Mathri.Atan.F64.IN.LinAtan
+public import Mathri.Atan.F64.IN.LinAsin
+
+@[expose] public section
 
 namespace Mathri.Atan.F64.IN.Inst
 

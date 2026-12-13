@@ -17,7 +17,11 @@ and `|ρ| > 1/2`, so its error is relative too (`ε1`). `cosCW_spec` proves the 
 facts about the constants, the kernel's relative error on `[rlo, B]` and the distance `δ` from
 binary32 values to odd multiples of π/2.
 -/
-import Mathri.Sin.F32.CW
+module
+
+public import Mathri.Sin.F32.CW
+
+@[expose] public section
 
 namespace Mathri.Cos
 

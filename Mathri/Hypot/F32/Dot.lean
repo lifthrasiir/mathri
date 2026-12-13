@@ -3,8 +3,12 @@
 nonnegative, and within `S/2^48 + M/2^90` of `S = A·M + B·m` (`dot_spec`). The coarse `hypotf`
 kernel (`Mathri.Hypot.F32.P20`) is such a line.
 -/
-import Mathri.Hypot.F32.Err
-import Mathri.Hypot.Lines
+module
+
+public import Mathri.Hypot.F32.Err
+public import Mathri.Hypot.Lines
+
+@[expose] public section
 
 namespace Mathri.Hypot.F32
 

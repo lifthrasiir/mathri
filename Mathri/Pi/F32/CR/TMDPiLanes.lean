@@ -6,8 +6,12 @@ What a region of `Mathri.Pi.F32.CR.PiCert` says about real numbers.
 * `pi_good`: a lane `sin(φ0 + J·d)` of a check of midpoints decides its input.
 * `pi_far`: a lane of a check of points has no binary32 number within its margin.
 -/
-import Mathri.Pi.F32.CR.PiCell
-import Mathri.Pi.F32.CR.PiEncReal
+module
+
+public import Mathri.Pi.F32.CR.PiCell
+public import Mathri.Pi.F32.CR.PiEncReal
+
+@[expose] public section
 
 namespace Mathri.Pi.F32.CR
 

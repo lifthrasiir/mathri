@@ -2,7 +2,11 @@
 The square root of the binary64 `asin`/`acos` accurate path as the C function `arc_sqrt`
 (`gSqrt`): `arcSqrt D A` in 6 limbs from the 6 limbs of `A`, `0 < A ≤ F - 2^137`.
 -/
-import Mathri.Atan.F64.CR.LinSqrt
+module
+
+public import Mathri.Atan.F64.CR.LinSqrt
+
+@[expose] public section
 
 namespace Mathri.Atan
 

@@ -8,11 +8,15 @@ As a word program (`gAccC`), from the word of a finite `x` with `|x| ≥ 2^-27`,
 of `RN(cos x)` under the axiom `Mathri.TMD.cos_tmd`; `accCallC` is the C function
 `c64_cos_accurate`.
 -/
-import Mathri.IR.LinInline
-import Mathri.Sin.F64.CR.LinAcc
-import Mathri.Sin.F64.CR.Tiny
-import Mathri.Cos.F64.Lower
-import Mathri.Cos.F64.CR.TMD
+module
+
+public import Mathri.IR.LinInline
+public import Mathri.Sin.F64.CR.LinAcc
+public import Mathri.Sin.F64.CR.Tiny
+public import Mathri.Cos.F64.Lower
+public import Mathri.Cos.F64.CR.TMD
+
+@[expose] public section
 
 namespace Mathri.Cos
 

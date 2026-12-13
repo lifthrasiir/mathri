@@ -6,9 +6,13 @@ The table-maker's dilemma of the binary32 `log`, from the output side: what the 
   excepted lane, and listed.
 * `good_main`: so `v` is `Good` unless it is listed.
 -/
-import Mathri.Log.F32.CR.TMDMid
-import Mathri.Log.F32.CR.Cert
-import Mathri.Log.F32.Lanes
+module
+
+public import Mathri.Log.F32.CR.TMDMid
+public import Mathri.Log.F32.CR.Cert
+public import Mathri.Log.F32.Lanes
+
+@[expose] public section
 
 namespace Mathri.Log.F32.CR
 

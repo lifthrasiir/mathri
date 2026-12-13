@@ -8,7 +8,11 @@ when they agree they are `RN(y)`. `ch_ziv` is the test of `tanh`, with `κ = 2^-
 any width `e ≥ 0` with `δ + (|l| + e)·2^-53 + 2^-200 ≤ e`, for a width that follows the error
 rather than `h`.
 -/
-import Mathri.Exp2.F64.CR.Fast
+module
+
+public import Mathri.Exp2.F64.CR.Fast
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

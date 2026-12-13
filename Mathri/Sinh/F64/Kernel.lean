@@ -11,9 +11,13 @@ The paths of the binary64 `cosh` (`Mathri.Sinh.chMidF`, `Mathri.Sinh.chBigF`) ag
   is `T' = c/2^(2·ie - 1)` up to `2^-74` relatively; `RN(hi + t)` is then within an ulp of `T'`, and
   the word adds `2·ie - 1` to the exponent exactly (`scale_word`), below `2^1024` (`chFinal`).
 -/
-import Mathri.Sinh.F64.Fn
-import Mathri.Exp.F64.Kernel
-import Mathri.F64.FastSum
+module
+
+public import Mathri.Sinh.F64.Fn
+public import Mathri.Exp.F64.Kernel
+public import Mathri.F64.FastSum
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

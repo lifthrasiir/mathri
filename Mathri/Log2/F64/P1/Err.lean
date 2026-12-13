@@ -7,7 +7,11 @@ numbers, with `u = 2^-53` and `|w| ≤ 1/54`.
   `0.28·|y|`, and the sum `s + t` is within `0.75u·|y|` of `y` (`Mathri.Log2.p1_sum`).
 * `lq64_one_real`: near `1` with `k = 0`, `s = lo = 0`, and the result is `t`, within `1.7u·|y|`.
 -/
-import Mathri.Log2.P1.Err
+module
+
+public import Mathri.Log2.P1.Err
+
+@[expose] public section
 
 namespace Mathri.Log2
 

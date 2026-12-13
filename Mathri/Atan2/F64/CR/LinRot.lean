@@ -8,8 +8,12 @@ From the 8 limbs of `X` and `Y` (`Y < 2^255`), `gBRot` computes the word of `j =
 `128·Y - j·X` (`0` below zero, as on naturals), through `X1 = 128·X + j·Y` in 9 limbs. `gBRecIter`
 runs Newton's steps of `1/D` on 9 limbs: from `D ≥ 2^252` every step lands below `2^257`.
 -/
-import Mathri.Atan2.F64.CR.Acc
-import Mathri.Atan.F64.CR.LinTheta
+module
+
+public import Mathri.Atan2.F64.CR.Acc
+public import Mathri.Atan.F64.CR.LinTheta
+
+@[expose] public section
 
 namespace Mathri.Atan2
 

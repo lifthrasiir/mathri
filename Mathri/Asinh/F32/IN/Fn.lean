@@ -16,8 +16,12 @@ their final rounding:
                 +∞                [+∞, +∞]
     otherwise                     [NaN, NaN]
 -/
-import Mathri.Asinh.F32.Fn
-import Mathri.Atan.F32.IN.Fn
+module
+
+public import Mathri.Asinh.F32.Fn
+public import Mathri.Atan.F32.IN.Fn
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

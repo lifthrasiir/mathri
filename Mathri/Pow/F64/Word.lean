@@ -6,11 +6,15 @@ integer and `yOddD` whether it is an odd integer (`isInt_valD_iff`, `isOddInt_va
 With `ay` the magnitude word, `be = ay / 2^52` and `f = ay mod 2^52`: below `be = 1023`, `|y| < 1`;
 from it, `|y| = M·2^(be - 1075)` with `M = 2^52 + f`.
 -/
-import Mathri.Pow.F64.Fn
-import Mathri.Pow.F32.Word
-import Mathri.F64.Bits
-import Mathri.F64.Sign
-import Mathri.F64.Scale
+module
+
+public import Mathri.Pow.F64.Fn
+public import Mathri.Pow.F32.Word
+public import Mathri.F64.Bits
+public import Mathri.F64.Sign
+public import Mathri.F64.Scale
+
+@[expose] public section
 
 namespace Mathri.Pow
 

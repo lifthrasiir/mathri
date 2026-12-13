@@ -8,10 +8,14 @@ The angle of the binary64 `asin`/`acos` accurate path (`arcSinTheta`), with `a =
   within `2^-144` relative of `t₀ ∈ (0, 1]` (`arcTheta_spec` and `arc_atan_pert`);
 * `arc_sqrt_rel`: `S' = arcSqrt D A / F` within `2^-145` relative of `√(1 - a²)` (`arcSqrt_spec`).
 -/
-import Mathri.Atan.F64.CR.AccSpecSq
-import Mathri.Atan.F64.CR.AccSpecWord
-import Mathri.Atan.F64.CR.AccSqrt
-import Mathri.Atan.F64.CR.AccTheta
+module
+
+public import Mathri.Atan.F64.CR.AccSpecSq
+public import Mathri.Atan.F64.CR.AccSpecWord
+public import Mathri.Atan.F64.CR.AccSqrt
+public import Mathri.Atan.F64.CR.AccTheta
+
+@[expose] public section
 
 namespace Mathri.Atan
 

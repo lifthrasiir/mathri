@@ -3,7 +3,11 @@ The binary32 `tan(πr)`, `0 < r < 2^-26`, decides its input (`goodTan_small`): n
 lanes of `L` (`tgood_scaled`), within `b` of `2^-126` rounding to `2^-126` at both ends, and
 subnormal through `D j` (`tgood_sub`).
 -/
-import Mathri.Pi.F32.CR.TMDTanCore
+module
+
+public import Mathri.Pi.F32.CR.TMDTanCore
+
+@[expose] public section
 
 namespace Mathri.Pi.F32.CR
 

@@ -7,11 +7,15 @@ The table-maker's dilemma of the binary32 `atanh`, from the output side: what th
 * `good_lanes_atanh`: so `y` is `GoodA` unless it is listed.
 * `atanh_small_normal`, `atanh_small_sub`: `0 ≤ y ≤ 2^-13`, where `artanh y ± b` round to `y`.
 -/
-import Mathri.F32.TanhReal
-import Mathri.Asinh.F32.CR.AtanhTMDCell
-import Mathri.Asinh.F32.CR.AtanhCert
-import Mathri.Asinh.F32.CR.TMDNear
-import Mathri.Real.Tanh
+module
+
+public import Mathri.F32.TanhReal
+public import Mathri.Asinh.F32.CR.AtanhTMDCell
+public import Mathri.Asinh.F32.CR.AtanhCert
+public import Mathri.Asinh.F32.CR.TMDNear
+public import Mathri.Real.Tanh
+
+@[expose] public section
 
 namespace Mathri.Asinh.F32.CR
 

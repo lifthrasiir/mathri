@@ -11,9 +11,13 @@ the rest of `log 2`:
 `lnP0N`: faithful when `K + Lr·2^-51 + 2^-65 ≤ 2^-54` (`Mathri.Log.ln_sumN`), which `log2_p0`'s
 kernel meets with room (`lnnFn_faithful`).
 -/
-import Mathri.Log2.F64.P0.NoFma.Fn
-import Mathri.Log.F64.P0.Fn
-import Mathri.Log.F64.P0.NoFma.Err
+module
+
+public import Mathri.Log2.F64.P0.NoFma.Fn
+public import Mathri.Log.F64.P0.Fn
+public import Mathri.Log.F64.P0.NoFma.Err
+
+@[expose] public section
 
 namespace Mathri.Log
 

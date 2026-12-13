@@ -2,8 +2,12 @@
 The binary32 `asinh` below the regions of `Mathri.Asinh.F32.CR.Cert`: for `0 ≤ y ≤ 2^-13`,
 `arsinh y ± 16·2^-53·arsinh y` round to `y`, since `y - y³/4 ≤ arsinh y ≤ y` (`arsinh_near`).
 -/
-import Mathri.Asinh.F32.CR.TMDCell
-import Mathri.Sinh.F32.CR.TMDNear
+module
+
+public import Mathri.Asinh.F32.CR.TMDCell
+public import Mathri.Sinh.F32.CR.TMDNear
+
+@[expose] public section
 
 namespace Mathri.Asinh.F32.CR
 

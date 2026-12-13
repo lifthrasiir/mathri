@@ -2,7 +2,11 @@
 The binary64 `atan_cr`, `asin_cr` and `acos_cr` programs compute their models
 (`Mathri.Atan.atan64CRF` …), around an accurate path program that computes `accF`.
 -/
-import Mathri.Atan.F64.CR.FnEval
+module
+
+public import Mathri.Atan.F64.CR.FnEval
+
+@[expose] public section
 
 namespace Mathri.Atan
 

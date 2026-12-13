@@ -13,9 +13,13 @@ The FMA-free binary64 `cosh`, `sinh` and `tanh`, `p0` and `cr`: the programs of
 The accurate paths of `cr` work on integers and have no FMA; the `cr` variants rest on the same
 axioms as the originals.
 -/
-import Mathri.Sinh.F64.CR.NoFma.Fn
-import Mathri.Sinh.F64.Inst
-import Mathri.Sinh.F64.CR.Inst
+module
+
+public import Mathri.Sinh.F64.CR.NoFma.Fn
+public import Mathri.Sinh.F64.Inst
+public import Mathri.Sinh.F64.CR.Inst
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

@@ -6,8 +6,12 @@ bound needs `u` away from `0`: rounding upward takes `1 + u` to `1 + 2^-52` for 
 absolute error of the kernel is then larger than `log(1 + u)` (the programs return `x` below
 `2^-12`). `lpM_zero`: `L(0) = 0` exactly.
 -/
-import Mathri.Asinh.F32.AnyMode.Ker
-import Mathri.Asinh.F32.Kernel
+module
+
+public import Mathri.Asinh.F32.AnyMode.Ker
+public import Mathri.Asinh.F32.Kernel
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

@@ -4,9 +4,13 @@ both are at least `2^-32`, as `2x` is at least `2^-30` away from every nonzero m
 (`F32.PiDistHCert`) and `sin 2x = 2·sin x·cos x`; from `2^20` on both are at least `2^-61`, as for
 every double (`Mathri.Sin.d1_sin_lower`, `Mathri.Cos.d1_cos_lower`).
 -/
-import Mathri.F32.PiDistHCert
-import Mathri.Cos.F64.Lower
-import Mathri.F32.Bits
+module
+
+public import Mathri.F32.PiDistHCert
+public import Mathri.Cos.F64.Lower
+public import Mathri.F32.Bits
+
+@[expose] public section
 
 namespace Mathri.Tan
 

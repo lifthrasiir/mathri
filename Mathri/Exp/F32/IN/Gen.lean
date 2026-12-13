@@ -3,9 +3,13 @@
 (`Mathri.Exp.efInFn_spec`): the kernel of `mathri_expf_cr` (`Mathri.Exp.F32.Inst`) inside the
 interval shell of `Mathri.Exp2.F32.IN.Fn`, with the axiom's hard cases as exceptions.
 -/
-import Mathri.Exp.F32.IN.Spec
-import Mathri.Exp.F32.Inst
-import Mathri.Exp.Promise
+module
+
+public import Mathri.Exp.F32.IN.Spec
+public import Mathri.Exp.F32.Inst
+public import Mathri.Exp.Promise
+
+@[expose] public section
 
 namespace Mathri.Exp.F32.IN.Gen
 

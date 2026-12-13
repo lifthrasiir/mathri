@@ -11,8 +11,12 @@ relative error of `2^-20`. The polynomials are the faithful kernel's without the
 coefficients (`d3_polys`, `d3_polyc`); the error is `2^-46·|sin a| + 2^-48·|rh| + 2^-118`
 (`d3K_real`), so `d1_rel` gives `2^-44.2·|sin x|`: within `2^9` ulps.
 -/
-import Mathri.Sin.F64.Approx
-import Mathri.Sin.F64.Fn
+module
+
+public import Mathri.Sin.F64.Approx
+public import Mathri.Sin.F64.Fn
+
+@[expose] public section
 
 namespace Mathri.Sin
 

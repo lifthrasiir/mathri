@@ -4,9 +4,13 @@ FMA step of Horner's scheme stays within `2^-51` of `P(s)`'s (`th_step`), `z·h`
 `s·P(s)`, so `a + a·(z·h)` is within `a·2^-56` of `a·(1 + s·P(s))`, itself within `a·2^-58` of
 `tanh a` (`Mathri.Sinh.tanh_poly`); the last FMA then rounds faithfully (`thPoly_spec`).
 -/
-import Mathri.Sinh.F64.TanhFn
-import Mathri.Real.Tanh
-import Mathri.Sin.F64.Kernel
+module
+
+public import Mathri.Sinh.F64.TanhFn
+public import Mathri.Real.Tanh
+public import Mathri.Sin.F64.Kernel
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

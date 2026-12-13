@@ -2,7 +2,11 @@
 The fast paths of the binary64 `atan_cr`, `asin_cr` and `acos_cr` (`Mathri.Atan.F64.CR.Fn`)
 compute their models (`Mathri.Atan.F64.CR.Fast`).
 -/
-import Mathri.Atan.F64.CR.FnK2
+module
+
+public import Mathri.Atan.F64.CR.FnK2
+
+@[expose] public section
 
 namespace Mathri.Atan
 

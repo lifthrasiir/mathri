@@ -6,7 +6,11 @@ Tiny inputs of the correctly rounded binary64 `sin`: for a binary64 `x` with `0 
 of `|x|` that is below the spacing `2^(E-52)`, and `RN(sin x)` stays in the binade unless `|x| = 2^E`,
 where the spacing below, `2^(E-53)`, still exceeds `|x|³/2 = 2^(3E)/2`.
 -/
-import Mathri.F64.EFT
+module
+
+public import Mathri.F64.EFT
+
+@[expose] public section
 
 namespace Mathri.Sin
 

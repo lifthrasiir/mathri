@@ -4,9 +4,13 @@
 interval shell of `Mathri.Exp2.F32.IN.Fn`, with the axiom's inexact hard cases as exceptions (at
 the integers, where `2^x` is a binary32, the kernel's value is exact).
 -/
-import Mathri.Exp2.F32.IN.Spec
-import Mathri.Exp2.F32.Inst
-import Mathri.Exp2.Promise
+module
+
+public import Mathri.Exp2.F32.IN.Spec
+public import Mathri.Exp2.F32.Inst
+public import Mathri.Exp2.Promise
+
+@[expose] public section
 
 namespace Mathri.Exp2.F32.IN.Gen
 

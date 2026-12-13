@@ -5,8 +5,12 @@
 `mathri_<f>_cr` (`Mathri.Atan.F32.Inst`) inside the interval shell of `Mathri.Sin.F32.IN.Fn`, with
 the axioms' hard cases as exceptions.
 -/
-import Mathri.Atan.F32.IN.Spec
-import Mathri.Atan.F32.Inst
+module
+
+public import Mathri.Atan.F32.IN.Spec
+public import Mathri.Atan.F32.Inst
+
+@[expose] public section
 
 namespace Mathri.Atan.F32.IN.Inst
 

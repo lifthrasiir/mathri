@@ -10,9 +10,13 @@ with `Q` by FMA Horner (`Mathri.Kernel.hornerF`). Each kernel's rounding error i
 function of `S = r²` (`sA`, `sB`; `hornerE`), so an instance checks one inequality in `S` with
 `interval` (π is an atom it bounds) to get the relative error against `sin(πr)` or `cos(πr)`.
 -/
-import Mathri.Sin.F32.OddPoly
-import Mathri.Sin.OddPolyApprox
-import Mathri.Real.CosTaylor
+module
+
+public import Mathri.Sin.F32.OddPoly
+public import Mathri.Sin.OddPolyApprox
+public import Mathri.Real.CosTaylor
+
+@[expose] public section
 
 namespace Mathri.Pi
 

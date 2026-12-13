@@ -16,7 +16,11 @@ and around `2^25`. The closest is `0x1.fd15daa6ce332p+731`, at `2^-115.02·acosh
     cc -O2 -o tmd_hyp64 tools/tmd_hyp64.c -lmpfr -lgmp
     ./tmd_hyp64 acosh core-math/src/binary64/acosh/acosh.wc 118    # prints OK and exits with 0
 -/
-import Mathri.F64.Ops
+module
+
+public import Mathri.F64.Ops
+
+@[expose] public section
 
 namespace Mathri.TMD
 

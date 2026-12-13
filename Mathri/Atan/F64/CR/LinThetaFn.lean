@@ -9,7 +9,11 @@ with `4·D·R ≤ (2F + 1)²`, so `r = Y1·R/2^199 < 2^191` (`Y1 ≤ X1`), `u = 
 partial sum of Horner's scheme is at most a coefficient (`< 2^191`), its products below `2^193`,
 and `θ = T[j] + r·h/F < 2^193`.
 -/
-import Mathri.Atan.F64.CR.LinTheta
+module
+
+public import Mathri.Atan.F64.CR.LinTheta
+
+@[expose] public section
 
 namespace Mathri.Atan
 

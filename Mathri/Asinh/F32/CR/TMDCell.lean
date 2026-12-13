@@ -5,9 +5,13 @@ What the direct checks of `Mathri.Asinh.F32.CR.Cell` say about real numbers.
 * `hard_cell`: a hard case rounds to its listed word; `good_cell`: any other checked input is
   `Good`.
 -/
-import Mathri.Asinh.F32.CR.Cell
-import Mathri.Log.F32.CR.TMDCell
-import Mathri.F32.ExpEncReal
+module
+
+public import Mathri.Asinh.F32.CR.Cell
+public import Mathri.Log.F32.CR.TMDCell
+public import Mathri.F32.ExpEncReal
+
+@[expose] public section
 
 namespace Mathri.Asinh.F32.CR
 

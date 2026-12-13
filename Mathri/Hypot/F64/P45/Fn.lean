@@ -6,9 +6,13 @@ The lines are `Mathri.Hypot.k4_real`, within `h/400`. They run at half their coe
 none overflows (`k4h_core`, within `h/800 + h/2^51 + 2^-1073` of `h/2`), and the largest is
 doubled at the end, which alone may give `+∞`.
 -/
-import Mathri.Hypot.F64.Coarse
-import Mathri.Hypot.F64.Dot
-import Mathri.Hypot.Lines
+module
+
+public import Mathri.Hypot.F64.Coarse
+public import Mathri.Hypot.F64.Dot
+public import Mathri.Hypot.Lines
+
+@[expose] public section
 
 namespace Mathri.Hypot.F64
 

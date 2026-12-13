@@ -5,7 +5,11 @@ On `|x| < 1012` (read off the word, which also excludes NaN and ±∞) the fast 
 (`p1Fast_spec`). Elsewhere the result is `p0`'s, which keeps the ends of `Exp2SpecEnds64` and is
 within 1 ulp (`e64F_spec`).
 -/
-import Mathri.Exp2.F64.P1.Kernel
+module
+
+public import Mathri.Exp2.F64.P1.Kernel
+
+@[expose] public section
 
 namespace Mathri.Exp2
 

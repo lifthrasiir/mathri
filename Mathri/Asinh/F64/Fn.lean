@@ -10,9 +10,13 @@ The binary64 `asinh_p0` as a MathriIR program, and its Lean model. On `a = |x|` 
 Both logarithms run the kernel of `Mathri.Asinh.F64.Kernel` once: `lnAddF x c ≈ log x + c` on
 `(x, c) = (th, tl/th)` (`lnDD`) or `(a, LH)`. The program needs FMA.
 -/
-import Mathri.Asinh.F64.Kernel
-import Mathri.Asinh.F64.Red
-import Mathri.Atan.F64.Kernel
+module
+
+public import Mathri.Asinh.F64.Kernel
+public import Mathri.Asinh.F64.Red
+public import Mathri.Atan.F64.Kernel
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

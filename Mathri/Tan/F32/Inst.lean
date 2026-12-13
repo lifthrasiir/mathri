@@ -4,10 +4,14 @@ The binary32 `tan`, on the tables and the kernel of the correctly rounded `sinf`
 (`Mathri.Tan.F32.AnyMode`), and `mathri_tanf_cr`, correctly rounded under `Mathri.TMD.tanf_tmd`,
 with its hard cases as exceptions.
 -/
-import Mathri.Tan.F32.Fn
-import Mathri.Tan.F32.AnyMode.Spec
-import Mathri.Sin.F32.CR.Gen
-import Mathri.Tan.F32.CR.TMD
+module
+
+public import Mathri.Tan.F32.Fn
+public import Mathri.Tan.F32.AnyMode.Spec
+public import Mathri.Sin.F32.CR.Gen
+public import Mathri.Tan.F32.CR.TMD
+
+@[expose] public section
 
 namespace Mathri.Tan.F32.Inst
 

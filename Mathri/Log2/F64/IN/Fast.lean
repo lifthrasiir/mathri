@@ -9,8 +9,12 @@ The fast path of the binary64 `log2_in` (and `log_in`): from `h + l` within `K·
 and `Y` is nearer to `h + l` than `y` is, so no binary64 lies between `y` and `Y`
 (`Mathri.F64.gap_of_near`).
 -/
-import Mathri.Log2.F64.IN.Fn
-import Mathri.Exp2.F64.IN.Fast
+module
+
+public import Mathri.Log2.F64.IN.Fn
+public import Mathri.Exp2.F64.IN.Fast
+
+@[expose] public section
 
 namespace Mathri.Log2
 

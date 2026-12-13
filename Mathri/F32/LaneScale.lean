@@ -15,7 +15,11 @@ with the inputs).
 `checkS_sound` states what a passing check means lane by lane; the real enclosures are in
 `Mathri.F32.ScaleReal`.
 -/
-import Mathri.F32.LaneGeo
+module
+
+public import Mathri.F32.LaneGeo
+
+@[expose] public section
 
 namespace Mathri.LaneGeo
 

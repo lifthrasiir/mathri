@@ -9,7 +9,11 @@ real numbers: with `a = A·c/2^188 ≥ 1` (`c = 2^ea`) and `S` within `2^-145` o
   relative to `u - 1` as `a → 1`;
 * `acCRV_delta2`: with `P2 = 0` (`p ≤ 2^-2`), `V/Vx - 1` is within `2^-145`.
 -/
-import Mathri.Real.Log2
+module
+
+public import Mathri.Real.Log2
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

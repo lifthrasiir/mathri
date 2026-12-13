@@ -9,11 +9,15 @@ inputs: `asinh` and `atanh` up to `2^-13` (`good_small`, `atanh_small_normal`), 
 The default build keeps the axioms: the certificates take minutes of kernel time. The optional
 target `MathriTMD` builds this module and checks it against the axioms.
 -/
-import Mathri.Asinh.F32.CR.TMDNear
-import Mathri.Asinh.F32.CR.TMDSmall
-import Mathri.Asinh.F32.CR.AtanhTMDNear
-import Mathri.F32.Cmp
-import Mathri.F32.Hard
+module
+
+public import Mathri.Asinh.F32.CR.TMDNear
+public import Mathri.Asinh.F32.CR.TMDSmall
+public import Mathri.Asinh.F32.CR.AtanhTMDNear
+public import Mathri.F32.Cmp
+public import Mathri.F32.Hard
+
+@[expose] public section
 
 namespace Mathri.Asinh.F32.CR
 

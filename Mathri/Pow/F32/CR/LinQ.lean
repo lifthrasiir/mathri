@@ -6,8 +6,12 @@
     Q = ⌊T·(M·2^(E - 851))/2^352⌋ mod 2^160        limbs 11 … 15 of the product (`gQ`)
     Y = 2^139 + Q or 2^139 - Q (5 limbs)          by the signs of `S1 - S2` and `y` (`gY`)
 -/
-import Mathri.Pow.F32.CR.Acc
-import Mathri.Atan.F64.CR.LinTheta
+module
+
+public import Mathri.Pow.F32.CR.Acc
+public import Mathri.Atan.F64.CR.LinTheta
+
+@[expose] public section
 
 namespace Mathri.Pow
 

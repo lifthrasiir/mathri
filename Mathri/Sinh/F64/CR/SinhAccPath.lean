@@ -9,14 +9,18 @@ The axiom applies to `|x|` (`shCR_tmd`: `sinh |x| ≤ cosh x < 2^1024`). The ser
 difference rounds right by `Mathri.Sinh.shAccB_spec`, on the reductions of `exp` as in `cosh`
 (`Mathri.Sinh.chAccPathF_spec`), with `4^X = e^(2a) ≥ (1 + a)^2 ≥ 9/8`.
 -/
-import Mathri.Sinh.F64.CR.SinhAccSSpec
-import Mathri.Sinh.F64.CR.SinhLinAccS
-import Mathri.Sinh.F64.CR.SinhAccBSpec
-import Mathri.Sinh.F64.CR.SinhLinAccB
-import Mathri.Sinh.F64.CR.SinhTMD
-import Mathri.Sinh.F64.CR.AccPath
-import Mathri.Atan.F64.CR.AccSpecWord
-import Mathri.Sinh.F64.SinhSpec
+module
+
+public import Mathri.Sinh.F64.CR.SinhAccSSpec
+public import Mathri.Sinh.F64.CR.SinhLinAccS
+public import Mathri.Sinh.F64.CR.SinhAccBSpec
+public import Mathri.Sinh.F64.CR.SinhLinAccB
+public import Mathri.Sinh.F64.CR.SinhTMD
+public import Mathri.Sinh.F64.CR.AccPath
+public import Mathri.Atan.F64.CR.AccSpecWord
+public import Mathri.Sinh.F64.SinhSpec
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

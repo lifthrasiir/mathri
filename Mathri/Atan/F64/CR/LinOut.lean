@@ -4,7 +4,11 @@ the 6 limbs of `V ∈ [2^134, 2^192)` and the word of the sign, the word `arcOut
 of `V` picks the shift: `N = V·2^33` (then the exponent goes up by one) or `V·2^34`, shifted in
 one pass by the word `31` or `30` (`shrWin`); `Mathri.F64.gFixOut` rounds `N ∈ [2^162, 2^225)`.
 -/
-import Mathri.Atan.F64.CR.LinBase
+module
+
+public import Mathri.Atan.F64.CR.LinBase
+
+@[expose] public section
 
 namespace Mathri.Atan
 

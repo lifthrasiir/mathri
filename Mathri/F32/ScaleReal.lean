@@ -8,8 +8,12 @@ What a passing `Mathri.LaneGeo.checkS` says about real numbers and binary32 roun
 * `scaled_good`, `scaled_round`: for a lane of a passing check or `hardS`, from enclosures of the
   constants.
 -/
-import Mathri.F32.GeoReal
-import Mathri.F32.LaneScale
+module
+
+public import Mathri.F32.GeoReal
+public import Mathri.F32.LaneScale
+
+@[expose] public section
 
 namespace Mathri.F32
 

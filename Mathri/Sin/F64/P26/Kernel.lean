@@ -8,8 +8,12 @@ that is `S·(1 - q²/2) + C·(q - q³/6)`: degree 2 for `cos`, 3 for `sin`. The 
 `q⁴/24·|S| + |q|⁵/120`, dominates (`d5K_real`: within `2^-29·|S| + 2^-31·|q|`); `d1_rel` then gives
 about `2^-27.2·|sin x|`: within `2^26` ulps.
 -/
-import Mathri.Sin.F64.P9.Kernel
-import Mathri.Sin.F32.CR.Poly
+module
+
+public import Mathri.Sin.F64.P9.Kernel
+public import Mathri.Sin.F32.CR.Poly
+
+@[expose] public section
 
 namespace Mathri.Sin
 

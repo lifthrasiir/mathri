@@ -10,11 +10,15 @@ The binary32 `tan` before its final rounding: the reductions of the correctly ro
 within `2^-26·|tan x|`, as `|sin x|·|cos x|` is never small at binary32 inputs
 (`Mathri.Tan.F32.Lower`), so `rnd(q)` is faithful (`tfMainQ_faithful`).
 -/
-import Mathri.Tan.F32.Err
-import Mathri.Tan.F32.Lower
-import Mathri.Tan.F32.CR.TMD
-import Mathri.Sin.F32.CR.Spec
-import Mathri.Cos.F64.Fn
+module
+
+public import Mathri.Tan.F32.Err
+public import Mathri.Tan.F32.Lower
+public import Mathri.Tan.F32.CR.TMD
+public import Mathri.Sin.F32.CR.Spec
+public import Mathri.Cos.F64.Fn
+
+@[expose] public section
 
 namespace Mathri.Tan
 

@@ -12,12 +12,16 @@ The list's one exact entry is `x = 1`, where `log x = 0` (`one_word`).
 The default build keeps the axiom: the certificates take minutes of kernel time. The optional
 target `MathriTMD` builds this module and checks it against the axiom.
 -/
-import Mathri.Log.F32.IN.Cert
-import Mathri.Log.F32.IN.TMDPoint
-import Mathri.Log.F32.Lanes
-import Mathri.Log.F32.CR.TMDMid
-import Mathri.F32.EndsX
-import Mathri.F32.Hard
+module
+
+public import Mathri.Log.F32.IN.Cert
+public import Mathri.Log.F32.IN.TMDPoint
+public import Mathri.Log.F32.Lanes
+public import Mathri.Log.F32.CR.TMDMid
+public import Mathri.F32.EndsX
+public import Mathri.F32.Hard
+
+@[expose] public section
 
 namespace Mathri.Log.F32.IN
 

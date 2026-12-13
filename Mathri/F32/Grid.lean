@@ -3,7 +3,11 @@ The binary32 grid: which reals are binary32 values, when an operation is exact, 
 
 Everything here is about real numbers and FloatLib's `roundAt`; nothing is about a specific program.
 -/
-import FloatLib
+module
+
+public import FloatLib
+
+@[expose] public section
 
 namespace Mathri.F32
 

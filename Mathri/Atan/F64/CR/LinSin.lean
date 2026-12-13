@@ -4,8 +4,12 @@ The part shared by the accurate paths of binary64 `asin` and `acos` as a word pr
 arguments `(2S, 2A)` or `(2A, 2S)` of `θ` selected by `|x| < 1/√2`, and one call of `arc_theta`:
 the 7 limbs of `arcSinTheta D w`, for words that meet `ArcPreSin`.
 -/
-import Mathri.Atan.F64.CR.LinAtan
-import Mathri.Atan.F64.CR.LinSqrtFn
+module
+
+public import Mathri.Atan.F64.CR.LinAtan
+public import Mathri.Atan.F64.CR.LinSqrtFn
+
+@[expose] public section
 
 namespace Mathri.Atan
 

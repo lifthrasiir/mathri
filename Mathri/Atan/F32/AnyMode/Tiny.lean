@@ -4,7 +4,11 @@ itself is within `2^-24·|f(x)|`, so within an ulp, of `arctan x` and of `arcsin
 (`tiny_atan`, `tiny_asin`): `|x - arctan x| ≤ |x|³/3 + …` and `0 ≤ arcsin x - x ≤ θ³/6` with
 `θ = arcsin x`.
 -/
-import Mathri.Atan.F32.Spec
+module
+
+public import Mathri.Atan.F32.Spec
+
+@[expose] public section
 
 namespace Mathri.Atan
 

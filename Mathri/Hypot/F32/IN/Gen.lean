@@ -3,7 +3,11 @@
 (`Mathri.Hypot.F32.hypotfIn_spec`): the kernel of `Mathri.Hypot.F32.IN.Kernel` inside the interval
 shell of `Mathri.Hypot.F32.Fn`.
 -/
-import Mathri.Hypot.F32.IN.Spec
+module
+
+public import Mathri.Hypot.F32.IN.Spec
+
+@[expose] public section
 
 namespace Mathri.Hypot.F32.IN.Gen
 

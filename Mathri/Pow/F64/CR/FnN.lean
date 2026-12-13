@@ -15,8 +15,12 @@ a midpoint there unless it overflows or underflows far below `2^-1075`.
 The models are `pncMagW`, `pncMagFails`; `pncBigIR_eval`, `pncBigIR_fails` prove that the second
 case computes them.
 -/
-import Mathri.Pow.F64.CR.FnEval
-import Mathri.Pow.F64.CoreN
+module
+
+public import Mathri.Pow.F64.CR.FnEval
+public import Mathri.Pow.F64.CoreN
+
+@[expose] public section
 
 namespace Mathri.Pow
 

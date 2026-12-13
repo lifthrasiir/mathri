@@ -17,7 +17,11 @@ Audit: `tools/tmd_hyp64.c` recomputes every listed input with MPFR, and the `2^2
 searches might have missed; the accurate paths (`Mathri.Sinh.shAccSPath_spec`, `shAccBPath_spec`)
 compute `sinh |x|` within `2^-118·sinh |x|` and need it.
 -/
-import Mathri.F64.Ops
+module
+
+public import Mathri.F64.Ops
+
+@[expose] public section
 
 namespace Mathri.TMD
 

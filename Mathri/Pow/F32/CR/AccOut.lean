@@ -14,7 +14,11 @@ program computes them). When they agree, `v` is nearer to `P₁·2^K` than half 
 which rounds to the even of `P₀` and `P₁ = P₀ + 1` (`pf_mid`, `pf_tie`). The word adds
 `max(0, ie + 126)·2^23`, and stops at `+∞` (`pfOut_spec`).
 -/
-import Mathri.Pow.F32.CR.Round
+module
+
+public import Mathri.Pow.F32.CR.Round
+
+@[expose] public section
 
 namespace Mathri.Pow
 

@@ -21,8 +21,12 @@ the offset `a = 1076` in place of `1024` (`l64Pre`), as in `cr`:
     t  = ch·wh + ((ch·(w - wh) + (C0 - ch)·w) + m)     ch·wh exact, the rest ≈ w·C0 - ch·wh
     s + t
 -/
-import Mathri.Log2.F64.P1.Fn
-import Mathri.F64.Split
+module
+
+public import Mathri.Log2.F64.P1.Fn
+public import Mathri.F64.Split
+
+@[expose] public section
 
 namespace Mathri.Log2
 

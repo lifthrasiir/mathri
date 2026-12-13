@@ -6,9 +6,13 @@ What a region of `Mathri.Pi.F32.CR.TanCert` (`TanOK`) says about real numbers: l
 * `TanOK.far`: a lane of a check of points has no binary32 number within `K·2^-60·V`.
 * `TanOK.round_word`: a hard lane, as the words of its input and of `RN(tan(πa))`.
 -/
-import Mathri.Pi.F32.CR.TanStart
-import Mathri.F32.RoundScale
-import Mathri.Sin.F32.CWFn
+module
+
+public import Mathri.Pi.F32.CR.TanStart
+public import Mathri.F32.RoundScale
+public import Mathri.Sin.F32.CWFn
+
+@[expose] public section
 
 namespace Mathri.Pi.F32.CR
 

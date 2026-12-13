@@ -3,8 +3,12 @@ The FMA-free variant of the correctly rounded binary64 `log`: the accurate path 
 shell of `Mathri.Log2.F64.CR.NoFma` (`l64AccOnlyFn`). Correctly rounded under the axiom
 `Mathri.TMD.log_tmd`, and slow: every input takes the accurate path.
 -/
-import Mathri.Log2.F64.CR.NoFma
-import Mathri.Log.F64.CR.Spec
+module
+
+public import Mathri.Log2.F64.CR.NoFma
+public import Mathri.Log.F64.CR.Spec
+
+@[expose] public section
 
 namespace Mathri.Log
 

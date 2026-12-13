@@ -8,9 +8,13 @@ spacing around `x` (`shCR_roundAt_near`, as `Mathri.Sin.roundAt_sin_tiny64`). El
 puts the sign of `x` back on `RN(sinh |x|)` (`shCR_sgn`, rounding to nearest being odd), and from the
 word `wHiCh64` up returns `±∞` (`Mathri.Sinh.sinh_ge_of_word`), as `p0`'s does.
 -/
-import Mathri.Sinh.F64.CR.SinhFastFn
-import Mathri.Sinh.F64.SinhSpec
-import Mathri.Sin.F64.CR.Tiny
+module
+
+public import Mathri.Sinh.F64.CR.SinhFastFn
+public import Mathri.Sinh.F64.SinhSpec
+public import Mathri.Sin.F64.CR.Tiny
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

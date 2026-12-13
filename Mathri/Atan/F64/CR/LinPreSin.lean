@@ -3,7 +3,11 @@
 `ArcAccInst`: the angle `θ` is near `arcsin a·F` or `arccos a·F` (`arcSinTheta_lo`,
 `arcSinTheta_hi`), so each shape of `V` lies in `[2^134, 2^192)`.
 -/
-import Mathri.Atan.F64.CR.LinPre
+module
+
+public import Mathri.Atan.F64.CR.LinPre
+
+@[expose] public section
 
 namespace Mathri.Atan
 

@@ -4,8 +4,12 @@ The binary64 kernel of the binary32 `exp2` against `2^x`: for a finite binary32 
 the obligations of an instance (`E2Inst`), all decided by the kernel: the coefficient words, the
 table (against 64th powers), and the polynomial (a rational bound over the enclosure of `log 2`).
 -/
-import Mathri.Exp2.F32.Red
-import Mathri.Exp2.F32.Err
+module
+
+public import Mathri.Exp2.F32.Red
+public import Mathri.Exp2.F32.Err
+
+@[expose] public section
 
 namespace Mathri.Exp2
 

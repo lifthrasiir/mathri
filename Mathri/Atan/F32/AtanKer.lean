@@ -2,7 +2,11 @@
 The binary32 `atan` kernel (`Mathri.Atan.atanKerF`) on the word of `|x|`: within `atB` of
 `arctan |x|`.
 -/
-import Mathri.Atan.F32.Arc
+module
+
+public import Mathri.Atan.F32.Arc
+
+@[expose] public section
 
 namespace Mathri.Atan
 

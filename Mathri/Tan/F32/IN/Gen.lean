@@ -3,8 +3,12 @@
 (`Mathri.Tan.tanInFn_spec`): the binary64 quotient of `mathri_tanf_cr` (`Mathri.Tan.F32.Inst`) inside
 the interval shell of `Mathri.Sin.F32.IN.Fn`, with the axiom's hard cases as exceptions.
 -/
-import Mathri.Tan.F32.IN.Spec
-import Mathri.Tan.F32.Inst
+module
+
+public import Mathri.Tan.F32.IN.Spec
+public import Mathri.Tan.F32.Inst
+
+@[expose] public section
 
 namespace Mathri.Tan.F32.IN.Gen
 

@@ -7,7 +7,11 @@ The square root of `asin`/`acos` in the accurate path, in units of `F`: with `σ
 * `arc_sq_hi`: from it up (`a ≥ A1`, `a ≤ 1 - 2^-53`), `a - σ ≥ 2^-54`, so `0 < S' ≤ a`, and `S'/a`
   is within `2^-144` relative of `σ/a ∈ [2^-27, 1]`.
 -/
-import Mathri.Atan.F64.CR.AccSpecErr
+module
+
+public import Mathri.Atan.F64.CR.AccSpecErr
+
+@[expose] public section
 
 namespace Mathri.Atan
 

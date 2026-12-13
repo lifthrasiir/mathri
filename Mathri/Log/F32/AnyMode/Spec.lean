@@ -5,9 +5,13 @@ the kernel of `log2f_p0` in mode `m` is within `0.6·2^-26·|log2 x| + 16η` of 
 `(0.6·2^-26 + 3.5·u)·|log x| + 16η` of `log x` (`lf_errM`), and the last rounding, on the words, is
 at least as close as rounding to nearest (`Mathri.Log2.l2ShellW_faithful`).
 -/
-import Mathri.Log.F32.AnyMode.Fn
-import Mathri.Log.F32.Spec
-import Mathri.Log2.F32.AnyMode.Spec
+module
+
+public import Mathri.Log.F32.AnyMode.Fn
+public import Mathri.Log.F32.Spec
+public import Mathri.Log2.F32.AnyMode.Spec
+
+@[expose] public section
 
 namespace Mathri.Log
 

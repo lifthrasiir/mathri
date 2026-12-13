@@ -10,9 +10,13 @@ where it does not fail (`PcAcOK`) on `953 ≤ be(y) ≤ 1086` and `|y·log2 x| �
 
 The part from `th`, `tl` on (`pcBody_cr`) takes any `th`, `tl` near the exponent: `pown`'s too.
 -/
-import Mathri.Pow.F64.CR.Fn
-import Mathri.Pow.F64.CR.Fast
-import Mathri.Pow.F64.CR.Edge
+module
+
+public import Mathri.Pow.F64.CR.Fn
+public import Mathri.Pow.F64.CR.Fast
+public import Mathri.Pow.F64.CR.Edge
+
+@[expose] public section
 
 namespace Mathri.Pow
 

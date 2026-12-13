@@ -12,10 +12,14 @@ the bound `2^-130` of `cr` is loose). Under an axiom that no binary64 lies withi
 `Mathri.TMD.acos_in_tmd`, `k = 119`), `atanAccIn_encl` and `asinAccIn_encl` (`atan_in_tmd`,
 `asin_in_tmd`, `k = 132`).
 -/
-import Mathri.Atan.F64.CR.AccSpec
-import Mathri.Atan.F64.CR.LinDec
-import Mathri.Log2.F64.IN.AccOut
-import Mathri.Atan.F64.IN.TMD
+module
+
+public import Mathri.Atan.F64.CR.AccSpec
+public import Mathri.Atan.F64.CR.LinDec
+public import Mathri.Log2.F64.IN.AccOut
+public import Mathri.Atan.F64.IN.TMD
+
+@[expose] public section
 
 namespace Mathri.Atan
 

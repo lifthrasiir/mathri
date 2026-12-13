@@ -18,7 +18,11 @@ Audit: `tools/tmd_log.c in` recomputes every listed input with MPFR, and the `2^
     cc -O2 -o tmd_log tools/tmd_log.c -lmpfr -lgmp
     ./tmd_log in core-math/src/binary64/log/log.wc      # prints OK and exits with 0
 -/
-import Mathri.Log.F64.CR.TMD
+module
+
+public import Mathri.Log.F64.CR.TMD
+
+@[expose] public section
 
 namespace Mathri.TMD
 

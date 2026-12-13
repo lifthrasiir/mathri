@@ -8,9 +8,13 @@ both sides, by enclosures of `e^μ` at the cell's two midpoints (`Mathri.F32.exp
 * `goodCellOK`: any other input, with room for `b(x)` (`Mathri.TMD.logfB`).
 * `logK`: the margin of the lane checks, `K/2^M`, `M = 82 - k`.
 -/
-import Mathri.F32.ExpEnc
-import Mathri.Log.F32.CR.TMD
-import Mathri.Sin.F32.CWFn
+module
+
+public import Mathri.F32.ExpEnc
+public import Mathri.Log.F32.CR.TMD
+public import Mathri.Sin.F32.CWFn
+
+@[expose] public section
 
 namespace Mathri.Log.F32.CR
 

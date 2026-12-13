@@ -13,11 +13,15 @@ With `x = 2^k·z` and `1 + w* = z·R`, `w = RN(w*)` and `log_b x = k·log_b 2 + 
   (`k ≠ 0`), the sum `s + t` is within `0.99u·|log_b x|` (`lq64_gen_real`), and so is the result
   within `2u·|log_b x|` (`Mathri.Log2.p1_round`).
 -/
-import Mathri.Log2.F64.P1.Fn
-import Mathri.Log2.F64.P1.Table
-import Mathri.Log2.F64.P1.Err
-import Mathri.Log2.P1.Poly
-import Mathri.Log2.F64.Red
+module
+
+public import Mathri.Log2.F64.P1.Fn
+public import Mathri.Log2.F64.P1.Table
+public import Mathri.Log2.F64.P1.Err
+public import Mathri.Log2.P1.Poly
+public import Mathri.Log2.F64.Red
+
+@[expose] public section
 
 namespace Mathri.Log2
 

@@ -6,7 +6,11 @@ take, for its completeness (`Mathri.Pow.px_mid`):
 * `pxIsq_sq`: the integer square root of `s^2` is `s`, for `s < 2^27`;
 * `pxRoots_pow`: on `mx = r^(2^kk)`, `kk ≤ 5`, the root steps pass their checks and end on `r`.
 -/
-import Mathri.Pow.F64.CR.ExactArith
+module
+
+public import Mathri.Pow.F64.CR.ExactArith
+
+@[expose] public section
 
 namespace Mathri.Pow
 

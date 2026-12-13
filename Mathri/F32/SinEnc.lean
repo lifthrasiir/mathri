@@ -5,8 +5,12 @@ The signed enclosures of `Mathri.LaneGeo.SQ` and what they enclose.
 * `pow2C_enc`: those of `cos 2^m`, `sin 2^m` for `m ≥ -35`, from the Taylor sum at `2^-35`
   (`trigOK`) and a chain of its doublings that `chainOK` checks.
 -/
-import Mathri.F32.LaneSin
-import Mathri.F32.TrigEncReal
+module
+
+public import Mathri.F32.LaneSin
+public import Mathri.F32.TrigEncReal
+
+@[expose] public section
 
 namespace Mathri.LaneGeo
 

@@ -14,7 +14,11 @@ An entry `R`, `Lh`, `Ll` of the interval `i` satisfies (`lq64EntryOK b2 i`):
 `CH + CL` approximates `log_b 2` (`lq64BaseOK`): `1 + 0` in base `2`; in base `e`, `CH` a multiple of
 `2^-42` below `1` and `CH + CL` within `2^-95` of `log 2`, so that `k·CH + Lh` is exact.
 -/
-import Mathri.Log2.P1.Table
+module
+
+public import Mathri.Log2.P1.Table
+
+@[expose] public section
 
 namespace Mathri.Log2
 

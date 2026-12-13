@@ -4,8 +4,12 @@ The core of the binary32 `exp2` kernel in any rounding mode `m` (`e2CoreM`): fro
 `2^(k/64 + r)` (`e2CoreM_spec`), under the instance's obligations and `e2PolyOK63` for the wider
 range of `r`.
 -/
-import Mathri.Exp2.F32.AnyMode.Err
-import Mathri.Exp2.F32.AnyMode.Fn
+module
+
+public import Mathri.Exp2.F32.AnyMode.Err
+public import Mathri.Exp2.F32.AnyMode.Fn
+
+@[expose] public section
 
 namespace Mathri.Exp2
 

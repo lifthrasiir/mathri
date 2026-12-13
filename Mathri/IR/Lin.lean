@@ -13,7 +13,11 @@ The chain grows its context by consing (`.u64 :: Γ`), so contexts share their t
 (an `Exp` carries its context, which is not erased); variables are looked up with a type check
 (`vIdx`). The base context `Γ₀` holds the inputs (`Ins.inp`).
 -/
-import Mathri.IR
+module
+
+public import Mathri.IR
+
+@[expose] public section
 
 namespace Mathri.IR.Lin
 

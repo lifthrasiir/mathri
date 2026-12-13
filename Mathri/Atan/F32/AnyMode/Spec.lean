@@ -8,10 +8,14 @@ A kernel within `2^-30·F` of `F ≥ 0` (`Mathri.Atan.F32.AnyMode.Kernel`), roun
 `abs` keeps that. The odd functions put the sign of `x` back, and return `x` itself below
 `2^-12` (`Mathri.Atan.F32.AnyMode.Tiny`), which also gives `±0` on `±0`.
 -/
-import Mathri.Atan.F32.AnyMode.Kernel
-import Mathri.Atan.F32.AnyMode.Tiny
-import Mathri.Sin.F32.P0.Faithful
-import Mathri.F32.RndW
+module
+
+public import Mathri.Atan.F32.AnyMode.Kernel
+public import Mathri.Atan.F32.AnyMode.Tiny
+public import Mathri.Sin.F32.P0.Faithful
+public import Mathri.F32.RndW
+
+@[expose] public section
 
 namespace Mathri.Atan
 

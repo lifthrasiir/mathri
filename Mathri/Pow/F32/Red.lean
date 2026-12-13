@@ -8,9 +8,13 @@ The reduction of `powf`'s exponential, the one of `exp2f` (`Mathri.Exp2.e2_red`)
 and the word of `s` holds `k` in its low bits, as `exp2f`'s core (`Mathri.Exp2.e2Core_spec`)
 reads it.
 -/
-import Mathri.Pow.F32.Fn
-import Mathri.Exp2.F32.Kernel
-import Mathri.Exp.F32.Red
+module
+
+public import Mathri.Pow.F32.Fn
+public import Mathri.Exp2.F32.Kernel
+public import Mathri.Exp.F32.Red
+
+@[expose] public section
 
 namespace Mathri.Pow
 

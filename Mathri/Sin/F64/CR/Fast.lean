@@ -8,9 +8,13 @@ the table of the faithful `sin`, then Ziv's rounding test.
 * `c64_ziv`: with `e = RN(h·2^-63)`, the two roundings `RN(h + RN(l - e))`, `RN(h + RN(l + e))`
   bracket `RN(sin x)`; when they agree they are `RN(sin x)`.
 -/
-import Mathri.Sin.F64.CR.FastKernel
-import Mathri.Sin.F64.CR.FastTable
-import Mathri.Sin.F64.Fn
+module
+
+public import Mathri.Sin.F64.CR.FastKernel
+public import Mathri.Sin.F64.CR.FastTable
+public import Mathri.Sin.F64.Fn
+
+@[expose] public section
 
 namespace Mathri.Sin
 

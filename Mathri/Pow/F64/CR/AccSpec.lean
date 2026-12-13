@@ -8,10 +8,14 @@ With `L = log2 x`, `Toff` is within `3` units of `(2048 + y·L)·2^256` (`paToff
 `2^256 + R` is within `19` units below `2^256·2^f` (`paExp_spec`), so within `31` of `x^y/c`,
 `c = 2^(ie' - 2304)`, and `paOut_spec` applies.
 -/
-import Mathri.Pow.F64.CR.AccLog
-import Mathri.Pow.F64.CR.AccT
-import Mathri.Pow.F64.CR.AccExp
-import Mathri.Pow.F64.CR.AccOut
+module
+
+public import Mathri.Pow.F64.CR.AccLog
+public import Mathri.Pow.F64.CR.AccT
+public import Mathri.Pow.F64.CR.AccExp
+public import Mathri.Pow.F64.CR.AccOut
+
+@[expose] public section
 
 namespace Mathri.Pow
 

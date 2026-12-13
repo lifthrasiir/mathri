@@ -10,8 +10,12 @@ The program decodes both words (`Mathri.Atan.gDec`), puts `X = M_b·2^202` and
 (`gA2Out`). It needs of the words only what `A2AccPre` states: `d ≤ 57`, and `θ'` and the value
 rounded below `2^256`.
 -/
-import Mathri.Atan2.F64.CR.LinOut
-import Mathri.Atan.F64.CR.LinAtan
+module
+
+public import Mathri.Atan2.F64.CR.LinOut
+public import Mathri.Atan.F64.CR.LinAtan
+
+@[expose] public section
 
 namespace Mathri.Atan2
 

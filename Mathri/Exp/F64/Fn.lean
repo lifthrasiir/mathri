@@ -21,8 +21,12 @@ The kernel splits `x/log 2 = k/4096 + z/log 2` with `|z| ≤ 0.7/8192` (Cody–W
 and the word of `s` ends in `k` as that of `exp2`'s `s` does, so `exp2`'s main paths scale
 `th + fl ≈ 2^(x/log 2 - ie)` by `2^ie` the same way. The programs need FMA.
 -/
-import Mathri.Exp.Spec
-import Mathri.Exp2.F64.Fn
+module
+
+public import Mathri.Exp.Spec
+public import Mathri.Exp2.F64.Fn
+
+@[expose] public section
 
 namespace Mathri.Exp
 

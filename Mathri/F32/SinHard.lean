@@ -3,8 +3,12 @@ The hard cases of the binary32 `sin` and `cos` TMD proofs: a lane computed alone
 the precision of its enclosures) lies within less than half an ulp of the value of the given word
 (`hardSin`), so it rounds to that word (`hardSin_sound`).
 -/
-import Mathri.F32.SinRegion
-import Mathri.F32.Bits
+module
+
+public import Mathri.F32.SinRegion
+public import Mathri.F32.Bits
+
+@[expose] public section
 
 namespace Mathri.LaneGeo
 

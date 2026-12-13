@@ -3,7 +3,11 @@ Binary64 operations up to the largest finite value: a product of finite operands
 it is finite (`mul_fin_max`), and a nonnegative sum is either finite and `RN(a + b)`, or `+∞`,
 and then the exact sum is beyond it (`add_ovf`); likewise a positive product (`mul_ovf`).
 -/
-import Mathri.F64.EFT
+module
+
+public import Mathri.F64.EFT
+
+@[expose] public section
 
 namespace Mathri.F64
 

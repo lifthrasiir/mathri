@@ -4,8 +4,12 @@ The output of the accurate path of the binary64 `exp2_in` as a straight-line wor
 `a`, the exponent `E` and the barrel shifter `gShr`), with `⌊⌊J/2^a⌋/2⌋` in place of the rounding
 `⌊(⌊J/2^a⌋ + 1)/2⌋` and the bit 63 set when one of the limbs 0–4 of `R < 2^130` is nonzero.
 -/
-import Mathri.Exp2.F64.CR.LinAcc
-import Mathri.Exp2.F64.IN.Acc
+module
+
+public import Mathri.Exp2.F64.CR.LinAcc
+public import Mathri.Exp2.F64.IN.Acc
+
+@[expose] public section
 
 namespace Mathri.Exp2
 

@@ -4,8 +4,12 @@ The middle fast path of the correctly rounded binary64 `cosh` (`Mathri.Sinh.chMi
 `|l| ≤ (2^-12 + 2^-20)·(A + B)` (`chMid_real62`), so Ziv's test with the width `2^-62`
 (`Mathri.Sinh.ch_zivG`) passes only on `RN(A + B)` (`chMidCR_spec`).
 -/
-import Mathri.Sinh.F64.CR.FastFn
-import Mathri.Sinh.F64.Kernel
+module
+
+public import Mathri.Sinh.F64.CR.FastFn
+public import Mathri.Sinh.F64.Kernel
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

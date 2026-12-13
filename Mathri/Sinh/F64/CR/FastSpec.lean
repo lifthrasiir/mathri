@@ -5,9 +5,13 @@ promise (`coshCRFn64_spec`): on each range the fast path returns `RN(cosh x)`
 (`Mathri.Sinh.chAccPathF_spec`). The kernel's ranges are `p0`'s (`Mathri.Sinh.coshF64_mid`,
 `coshF64_big`).
 -/
-import Mathri.Sinh.F64.CR.Spec
-import Mathri.Sinh.F64.CR.FastMid
-import Mathri.Sinh.F64.CR.FastBig
+module
+
+public import Mathri.Sinh.F64.CR.Spec
+public import Mathri.Sinh.F64.CR.FastMid
+public import Mathri.Sinh.F64.CR.FastBig
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

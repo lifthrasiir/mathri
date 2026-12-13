@@ -3,8 +3,12 @@ The binary64 `pown` within an ulp: the core's word (`pnMagW`) is below `2^63` an
 `|x|^n`, or `+∞` past the largest finite value (`pnMagW_p0`), by `pnMag_spec` on the split of `n`
 (`pn_split`). The shell then keeps `pown`'s promise (`pown_p0`).
 -/
-import Mathri.Pow.F64.P0.Spec
-import Mathri.Pow.F64.ShellN
+module
+
+public import Mathri.Pow.F64.P0.Spec
+public import Mathri.Pow.F64.ShellN
+
+@[expose] public section
 
 namespace Mathri.Pow
 

@@ -3,10 +3,14 @@ The arguments `(c, X)` of Ziv's test in the binary64 `acosh_cr` (`acCRArg_spec`)
 `log X + c` within `2^-68·acosh a` of `acosh a` and `|c| ≤ 2^-20·acosh a`, for
 `1 + 2^-52 ≤ a < 2^1022` (`Mathri.Asinh.acCR_mid_real`, `acCR_big_real`).
 -/
-import Mathri.Asinh.F64.CR.AcoshFn
-import Mathri.Asinh.F64.CR.AcoshFastReal
-import Mathri.Asinh.F64.CR.FastArg
-import Mathri.Asinh.F64.AcoshRedSpec
+module
+
+public import Mathri.Asinh.F64.CR.AcoshFn
+public import Mathri.Asinh.F64.CR.AcoshFastReal
+public import Mathri.Asinh.F64.CR.FastArg
+public import Mathri.Asinh.F64.AcoshRedSpec
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

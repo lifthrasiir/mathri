@@ -11,7 +11,11 @@ finite binary32 strictly between them (`Encl`). So `hi` is `lo` or the next bina
 - `rn_above`, `rn_below`: when `h` is within `2^-50·h` of `r`, no binary32 lies strictly between
   `h` and `RN(r)`.
 -/
-import Mathri.F32.Cmp
+module
+
+public import Mathri.F32.Cmp
+
+@[expose] public section
 
 namespace Mathri.F32
 

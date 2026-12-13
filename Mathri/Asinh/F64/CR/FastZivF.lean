@@ -2,7 +2,11 @@
 Ziv's test of the binary64 `asinh_cr`'s fast path on binary64 numbers (`asZiv_spec`): when the two
 ends are the same binary64, it is `RN(ℓ)`. See `Mathri.Asinh.F64.CR.FastZiv`.
 -/
-import Mathri.Asinh.F64.CR.FastZiv
+module
+
+public import Mathri.Asinh.F64.CR.FastZiv
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

@@ -11,7 +11,11 @@ for `1 < x < 2^25`: the lemmas of `Mathri.Asinh.F64.RedErr` with `q = √(x² - 
 * `acosh_t64`: with `th = RN(x + R)`, `tl0 = x + R - th` and `tl = RN(tl0 + rl)`, `th + tl` is within
   `(x + q)/2^98` of `x + q`, and `|tl| ≤ th/2^48`.
 -/
-import Mathri.Asinh.F64.RedErr
+module
+
+public import Mathri.Asinh.F64.RedErr
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

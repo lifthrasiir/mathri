@@ -14,10 +14,14 @@ and the result is `s0 + t`. A multiply-add is two roundings here: the Horner ste
 (`two_step`, `nf_cos_poly`, `nf_sin_poly`) and the tail its `2^-64` bound (`nf_tail_round`), so the
 kernel meets the bound of `d1K_real` as the FMA kernel does.
 -/
-import Mathri.Sin.F64.Core
-import Mathri.F64.Split
-import Mathri.Sin.F64.PHF
-import Mathri.Sin.F32.CR.Fast
+module
+
+public import Mathri.Sin.F64.Core
+public import Mathri.F64.Split
+public import Mathri.Sin.F64.PHF
+public import Mathri.Sin.F32.CR.Fast
+
+@[expose] public section
 
 namespace Mathri.NoFma
 

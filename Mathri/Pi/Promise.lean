@@ -1,8 +1,12 @@
 /-
 The `sinpif`, `cospif`, `tanpif`, `sinpi`, `cospi` and `tanpi` families (`Mathri.Promise`).
 -/
-import Mathri.Pi.Spec
-import Mathri.Promise
+module
+
+public import Mathri.Pi.Spec
+public import Mathri.Promise
+
+@[expose] public section
 
 namespace Mathri.Pi
 

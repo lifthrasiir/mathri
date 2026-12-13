@@ -3,9 +3,13 @@
 `x` with `|x| ≥ 2^-26`, `2^376 + 2^350 ≤ V < 2^381` and `log2 (V/2^376) + 2·ea` is within
 `2^-144·log2 u` of `log2 u`, `u = (|x| + √(1 + x²))²`.
 -/
-import Mathri.Asinh.F64.CR.AccSqrt
-import Mathri.Asinh.F64.CR.AccVLog
-import Mathri.Atan.F64.CR.AccSpecWord
+module
+
+public import Mathri.Asinh.F64.CR.AccSqrt
+public import Mathri.Asinh.F64.CR.AccVLog
+public import Mathri.Atan.F64.CR.AccSpecWord
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

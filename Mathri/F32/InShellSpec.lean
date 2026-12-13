@@ -5,10 +5,14 @@ checked by running the program (`inHardOK`), and its value at NaN and at zero. A
 negation of an enclosure, the side of `RN(f)` near zero, and the main path from a kernel value
 within `b` of the exact result (`inMainV`, `inMain`).
 -/
-import Mathri.F32.InShell
-import Mathri.F32.Hard
-import Mathri.IR.ExHashNodup
-import Mathri.F32.Word
+module
+
+public import Mathri.F32.InShell
+public import Mathri.F32.Hard
+public import Mathri.IR.ExHashNodup
+public import Mathri.F32.Word
+
+@[expose] public section
 
 namespace Mathri.F32
 

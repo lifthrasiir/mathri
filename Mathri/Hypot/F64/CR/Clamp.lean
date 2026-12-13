@@ -4,11 +4,15 @@ The outer cases of the correctly rounded binary64 `hypot`: the overflow threshol
 a power of two (`scale_exact`) and the clamp `RN(√(X² + Y²)) = X` for `Y < 2^-26·2^E ≤ X/2^26`
 (`clamp_rn`).
 -/
-import Mathri.Hypot.Spec
-import Mathri.F64.Next
-import Mathri.F64.Ovf
-import Mathri.F64.Scale
-import Mathri.F64.Sign
+module
+
+public import Mathri.Hypot.Spec
+public import Mathri.F64.Next
+public import Mathri.F64.Ovf
+public import Mathri.F64.Scale
+public import Mathri.F64.Sign
+
+@[expose] public section
 
 namespace Mathri.Hypot.F64
 

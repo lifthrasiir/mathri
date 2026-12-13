@@ -14,7 +14,11 @@ On the word `w` of `a`, `A = a·F` exactly (`Mathri.Atan.arcA`), `U = ⌊A²/F�
 Horner's scheme stays within `2` of `F·P` and below `F/5` (`shCRHor_err`, for `U ≤ F/256`); `P` is
 at most `1/5` and `1/4`-Lipschitz on `[0, 1/16]` (`shCRP_bnd`).
 -/
-import Mathri.Atan.F64.CR.Acc
+module
+
+public import Mathri.Atan.F64.CR.Acc
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

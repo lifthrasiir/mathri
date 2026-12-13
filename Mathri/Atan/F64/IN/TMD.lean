@@ -46,7 +46,11 @@ leaves five bits for inputs the searches might have missed.
     ./tmd_atan64 in atan core-math/src/binary64/atan/atan.wc
     ./tmd_atan64 in asin core-math/src/binary64/asin/asin.wc
 -/
-import Mathri.Atan.F64.CR.TMD
+module
+
+public import Mathri.Atan.F64.CR.TMD
+
+@[expose] public section
 
 namespace Mathri.TMD
 

@@ -3,9 +3,13 @@ The correctly rounded `πx` below `2^-60` as a word program (`gTinyP`), from the
 integer path of `Mathri.Pi.F64.CR.Tiny`, with the product `m·⌊π·2^126⌋` in 32-bit limbs
 (`mulLimbs`). As MathriIR it is the C function `c64_pix_tiny` (`tinyCallP`).
 -/
-import Mathri.IR.LinInline
-import Mathri.Pi.F64.CR.Tiny
-import Mathri.Sin.F64.CR.LinAcc
+module
+
+public import Mathri.IR.LinInline
+public import Mathri.Pi.F64.CR.Tiny
+public import Mathri.Sin.F64.CR.LinAcc
+
+@[expose] public section
 
 namespace Mathri.Pi
 

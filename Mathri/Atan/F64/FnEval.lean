@@ -2,7 +2,11 @@
 The binary64 `atan`, `asin` and `acos` programs of `Mathri.Atan.F64.Fn` compute the
 Lean models of `Mathri.Atan.F64.Kernel`.
 -/
-import Mathri.Atan.F64.Fn
+module
+
+public import Mathri.Atan.F64.Fn
+
+@[expose] public section
 
 namespace Mathri.Atan
 

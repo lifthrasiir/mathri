@@ -1,8 +1,12 @@
 /-
 The `tanf` and `tan` families (`Mathri.Promise`).
 -/
-import Mathri.Tan.Spec
-import Mathri.Promise
+module
+
+public import Mathri.Tan.Spec
+public import Mathri.Promise
+
+@[expose] public section
 
 namespace Mathri.Tan
 

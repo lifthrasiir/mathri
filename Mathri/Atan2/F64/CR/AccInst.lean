@@ -4,8 +4,12 @@ seeds `RD` and the table `Q` as for the binary64 `atan` (`Mathri.Atan.ArcAccInst
 `3/4` of `arctan(j/128)·F` (so `T[0] = 0`) and `PI2` within `1` of `(π/2)·F`; and the
 coefficients `bC`, which are definitions.
 -/
-import Mathri.Atan2.F64.CR.Acc
-import Mathri.Atan.F64.CR.AccInst
+module
+
+public import Mathri.Atan2.F64.CR.Acc
+public import Mathri.Atan.F64.CR.AccInst
+
+@[expose] public section
 
 namespace Mathri.Atan2
 

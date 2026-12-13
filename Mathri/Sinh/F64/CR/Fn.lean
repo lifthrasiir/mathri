@@ -11,8 +11,12 @@ The correctly rounded binary64 `cosh` as a MathriIR program, and its Lean model:
 and the accurate path (`chAccCall`, the cold C function `cosh_accurate`), which the fast paths
 (`Mathri.Sinh.F64.CR.FastFn`) call on the word of `a`.
 -/
-import Mathri.Sinh.F64.Fn
-import Mathri.Sinh.F64.CR.LinCall
+module
+
+public import Mathri.Sinh.F64.Fn
+public import Mathri.Sinh.F64.CR.LinCall
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

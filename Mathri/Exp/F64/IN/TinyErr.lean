@@ -12,7 +12,11 @@ With `g = e^x - 1 - x - x²/2`, `V = e^x - c = (D + p/2) + pl/2 + g`, and `t` is
 of two), or `|D + p/2| ≥ p/4`, far above every error; either way `a + t` lies within `|V|/2` of `V`
 once `|V| > 2^-161` (`tiny_sign`).
 -/
-import Mathri.Real.Exp
+module
+
+public import Mathri.Real.Exp
+
+@[expose] public section
 
 namespace Mathri.Exp
 

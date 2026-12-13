@@ -14,8 +14,12 @@ addition keeps 22 fraction bits, whatever the mode, and the integer arithmetic r
 nearest, so `|T| ≤ 1/2 + 2^-20` as in round-to-nearest. `t` is within `2u·|T| + 3·2^-78·|x|` of
 `T = x·128/π - K` (`tfRedM_spec`).
 -/
-import Mathri.Sin.F32.CR.Fast
-import Mathri.F64.ModeDiv
+module
+
+public import Mathri.Sin.F32.CR.Fast
+public import Mathri.F64.ModeDiv
+
+@[expose] public section
 
 namespace Mathri.Tan
 

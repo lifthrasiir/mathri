@@ -9,8 +9,12 @@ entry and its power of two `A = T·2^e` exact, `y = A + A·q` (two more rounding
 `2^r - 1` is the polynomial plus the Taylor remainder of `exp` at `r·log 2` and the difference of
 the coefficients with the Taylor ones, bounded by an obligation (`e2Approx`).
 -/
-import Mathri.Sin.F32.CR.Kernel
-import Mathri.Real.Exp2
+module
+
+public import Mathri.Sin.F32.CR.Kernel
+public import Mathri.Real.Exp2
+
+@[expose] public section
 
 namespace Mathri.Exp2
 

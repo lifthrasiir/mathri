@@ -9,11 +9,15 @@ in the searched ranges of `y`, and in closed form outside them.
   `x ≤ 1 - 2^-24`, so `|log x| ≥ 2^-24 + 2^-49 - 2^-72` and `x^y` lies `2^-20` below `2^-150`
   relatively or outside `[2^-151, 2^128]` (`powFar_huge`).
 -/
-import Mathri.Pow.F32.CR.TMD
-import Mathri.F32.Cmp
-import Mathri.F32.Sign
-import Mathri.F32.Class
-import Mathri.F32.RoundNear
+module
+
+public import Mathri.Pow.F32.CR.TMD
+public import Mathri.F32.Cmp
+public import Mathri.F32.Sign
+public import Mathri.F32.Class
+public import Mathri.F32.RoundNear
+
+@[expose] public section
 
 namespace Mathri.Pow
 

@@ -4,8 +4,12 @@ Where the accurate path of the correctly rounded binary64 `pow` cannot decide (`
 point `J+·H` within `64` of `N`, and `J+` odd makes it a midpoint. So where `paAcc` returns
 `paUnd`, `x^y` lies within `2^-248·x^y` of a midpoint (`paAcc_und`).
 -/
-import Mathri.Pow.F64.CR.AccSpec
-import Mathri.Pow.F64.CR.TMD
+module
+
+public import Mathri.Pow.F64.CR.AccSpec
+public import Mathri.Pow.F64.CR.TMD
+
+@[expose] public section
 
 namespace Mathri.Pow
 

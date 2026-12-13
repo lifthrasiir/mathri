@@ -3,7 +3,11 @@ The shell of `powrf` (`Mathri.Pow.powrfG`) keeps its promises around any core: t
 of Annex F (`powrfG_ends`), and on finite `x > 0` and finite `y`, `1` at `y = ±0` and `x = 1`, else
 the core's word (`powrfG_dom`).
 -/
-import Mathri.Pow.F32.Shell
+module
+
+public import Mathri.Pow.F32.Shell
+
+@[expose] public section
 
 namespace Mathri.Pow
 

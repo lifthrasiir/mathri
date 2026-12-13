@@ -4,7 +4,11 @@ interval versions: a checked lane `V` has no binary32 value within its margin (`
 and an excepted lane checked by `betweenS` lies strictly between two neighbours `N·2^U` and `(N+1)·2^U` of
 one grid (`RegionS.between`).
 -/
-import Mathri.F32.ScalePt
+module
+
+public import Mathri.F32.ScalePt
+
+@[expose] public section
 
 namespace Mathri.LaneGeo
 

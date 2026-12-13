@@ -17,7 +17,11 @@ missed.
     cc -O2 -o tmd_hyp64 tools/tmd_hyp64.c -lmpfr -lgmp
     ./tmd_hyp64 asinh core-math/src/binary64/asinh/asinh.wc 118    # prints OK and exits with 0
 -/
-import Mathri.F64.Ops
+module
+
+public import Mathri.F64.Ops
+
+@[expose] public section
 
 namespace Mathri.TMD
 

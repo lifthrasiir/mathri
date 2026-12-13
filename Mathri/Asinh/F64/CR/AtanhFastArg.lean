@@ -5,9 +5,13 @@ The arguments `(c, X)` of Ziv's test in the binary64 `atanh_cr`'s fast path (`at
 `|c| ≤ 2^-20·log t`, for `2^-26 ≤ a ≤ 1 - 2^-53` (`atCR_mid_real`, as `Mathri.Asinh.as_mid_real`
 for any `t ≥ 1` with `log t ≥ 2^-26`).
 -/
-import Mathri.Asinh.F64.CR.FastReal
-import Mathri.Asinh.F64.AtanhRedSpec
-import Mathri.Asinh.F64.AtanhCore
+module
+
+public import Mathri.Asinh.F64.CR.FastReal
+public import Mathri.Asinh.F64.AtanhRedSpec
+public import Mathri.Asinh.F64.AtanhCore
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

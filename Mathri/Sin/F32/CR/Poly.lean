@@ -4,9 +4,13 @@ obligations in `S = t²` that `interval` proves: the Taylor polynomials of `cos`
 `v = k·t` (`k = π/128`) are collected by powers of `S`, so the difference with the kernel's
 polynomial is a cubic in `S` with small coefficients, and boxes see no cancellation.
 -/
-import Mathri.Sin.OddPolyApprox
-import Mathri.Real.CosTaylor
-import Mathri.Real.PiBounds
+module
+
+public import Mathri.Sin.OddPolyApprox
+public import Mathri.Real.CosTaylor
+public import Mathri.Real.PiBounds
+
+@[expose] public section
 
 namespace Mathri.Sin
 

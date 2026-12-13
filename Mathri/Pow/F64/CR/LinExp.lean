@@ -7,7 +7,11 @@ its top limb. `A0[i0]` and `A1[i1]` are read from tables of 8 limbs an entry. Ev
 product `a·b/2^256` is the full product less its 8 low limbs. Horner's scheme (`gHorE`) runs on 8
 limbs and needs every partial sum below `2^256` (`paHorELinOK`); `R1` and `R` are exact in 9 limbs.
 -/
-import Mathri.Pow.F64.CR.LinT
+module
+
+public import Mathri.Pow.F64.CR.LinT
+
+@[expose] public section
 
 namespace Mathri.Pow
 

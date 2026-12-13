@@ -5,9 +5,13 @@ Do not edit: rerun the script.
 `mathri_sinf_p5_m256`: binary32 `sin` on `|x| ≤ 256` within 2^5 ulp (FMA, odd degree-7
 kernel, three-constant Cody–Waite).
 -/
-import Mathri.Sin.F32.Fn
-import Mathri.Real.PiBounds
-import FloatLib.Tactic.Interval
+module
+
+public import Mathri.Sin.F32.Fn
+public import Mathri.Real.PiBounds
+public import FloatLib.Tactic.Interval
+
+@[expose] public section
 
 namespace Mathri.Sin.F32.P5.GenM256
 

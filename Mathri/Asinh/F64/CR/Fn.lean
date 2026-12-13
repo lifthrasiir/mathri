@@ -13,8 +13,12 @@ and its Lean model. On `a = |x|` (its word `ax`), the sign of `x` put back at th
 The middle range runs `asinh_p0`'s double-double (`Mathri.Asinh.asinhT`); every branch runs the
 kernel of the binary64 `log2_cr` once. The program needs FMA.
 -/
-import Mathri.Asinh.F64.CR.FastZiv
-import Mathri.Asinh.F64.Fn
+module
+
+public import Mathri.Asinh.F64.CR.FastZiv
+public import Mathri.Asinh.F64.Fn
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

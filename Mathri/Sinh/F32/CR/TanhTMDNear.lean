@@ -7,9 +7,13 @@ The table-maker's dilemma of the binary32 `tanh`, input by input: what each regi
 * `round_tanh_region`: a hard case, from its lane checked with no margin.
 * `tanh_small_normal`, `tanh_small_sub`: `0 ≤ v ≤ 2^-13`, where `tanh v` rounds to `v`.
 -/
-import Mathri.F32.TanhReal
-import Mathri.Sinh.F32.CR.TanhCert
-import Mathri.Sinh.F32.CR.TMDNear
+module
+
+public import Mathri.F32.TanhReal
+public import Mathri.Sinh.F32.CR.TanhCert
+public import Mathri.Sinh.F32.CR.TMDNear
+
+@[expose] public section
 
 namespace Mathri.Sinh.F32.CR
 

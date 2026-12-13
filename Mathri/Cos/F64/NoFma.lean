@@ -4,8 +4,12 @@ The binary64 `cos` for targets without FMA: the fast faithful `sin` program with
 `k + 64`, as `Mathri.Cos.F64.Fn` does for the family with FMA. It serves every `cos` of accuracy
 `p ≥ 0`, with no axiom.
 -/
-import Mathri.Sin.F64.NoFma
-import Mathri.Cos.F64.Fn
+module
+
+public import Mathri.Sin.F64.NoFma
+public import Mathri.Cos.F64.Fn
+
+@[expose] public section
 
 namespace Mathri.Cos
 

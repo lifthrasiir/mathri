@@ -5,11 +5,15 @@ The promises of `atan`, `asin` and `acos`.
 defined on `[-1, 1]`; outside it, and on `±∞`, they return a NaN, as in ISO C. Every function
 returns a NaN on a NaN, and the odd ones (`atan`, `asin`) return `±0` on `±0`.
 -/
-import Mathri.F32.Ops
-import Mathri.F32.Directed
-import Mathri.F64.EFT
-import Mathri.F64.Interval
-import Mathri.IR
+module
+
+public import Mathri.F32.Ops
+public import Mathri.F32.Directed
+public import Mathri.F64.EFT
+public import Mathri.F64.Interval
+public import Mathri.IR
+
+@[expose] public section
 
 namespace Mathri.Atan
 

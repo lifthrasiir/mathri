@@ -3,8 +3,12 @@ The obligations of the words of the binary64 `atan`/`asin`/`acos` fast path
 (`Mathri.Atan.A64CRWords`): the coefficients near `(-1)^n/(2n+1)`, and the 512-entry
 double-double table of `arctan t` on `t = 2^-8·(1 + k/64)`, `k = 1 … 448`, and `t = 1` at `k = 0`.
 -/
-import Mathri.Atan.F64.CR.Fast
-import Mathri.Real.Atan
+module
+
+public import Mathri.Atan.F64.CR.Fast
+public import Mathri.Real.Atan
+
+@[expose] public section
 
 namespace Mathri.Atan
 

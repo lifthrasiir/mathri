@@ -6,7 +6,11 @@ within `42·2^-54·B³ + 2^-76·q`. Of the `B³` part, `31·2^-54` comes from ad
 from `c` and `2·2^-54` from the three roundings of `L`; the rest comes from the quotient and the
 table.
 -/
-import Mathri.Atan.F64.CR.FastKerBR
+module
+
+public import Mathri.Atan.F64.CR.FastKerBR
+
+@[expose] public section
 
 namespace Mathri.Atan
 

@@ -5,9 +5,13 @@ Do not edit: rerun the script.
 `mathri_sinf_p3_cut256`: binary32 `sin` on every binary32 input (Cody–Waite below 256, Payne–Hanek above) within 2^3 ulp (FMA, odd degree-9
 kernel, three-constant Cody–Waite).
 -/
-import Mathri.Sin.F32.Fn
-import Mathri.Real.PiBounds
-import FloatLib.Tactic.Interval
+module
+
+public import Mathri.Sin.F32.Fn
+public import Mathri.Real.PiBounds
+public import FloatLib.Tactic.Interval
+
+@[expose] public section
 
 namespace Mathri.Sin.F32.P3.GenCut256
 

@@ -8,9 +8,13 @@ kernel: `RN64(x^y)` for `x > 0` finite and `y` finite, `|y| < 2^64`, from `th = 
 * `pc_zero`: `th ≤ -1076`, so `y·log2 x < -1075`: `+0`;
 * `rn64_mask`: `RN64` of a positive real keeps through clearing the sign bit of its word.
 -/
-import Mathri.Pow.F64.CR.AccOut
-import Mathri.Pow.F64.P0.Spec
-import Mathri.Exp2.F64.CR.Spec
+module
+
+public import Mathri.Pow.F64.CR.AccOut
+public import Mathri.Pow.F64.P0.Spec
+public import Mathri.Exp2.F64.CR.Spec
+
+@[expose] public section
 
 namespace Mathri.Pow
 

@@ -9,10 +9,14 @@ The derivatives of `tan` are polynomials in `tan` with natural coefficients (`ta
 and every term grows with `tan c` and with `tan ξ ≤ tan(c + u)` (`qEval_mono`), which
 `tan_add_le` bounds by `(T + 2U)/(1 - 2TU)`.
 -/
-import Mathlib.Analysis.Calculus.Taylor
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
-import Mathlib.Analysis.Real.Pi.Bounds
+module
+
+public import Mathlib.Analysis.Calculus.Taylor
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+public import Mathlib.Analysis.Real.Pi.Bounds
+
+@[expose] public section
 
 open _root_.Real
 

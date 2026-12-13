@@ -13,8 +13,12 @@ Near 0 the result lies within the kernel's error bound of 1, which the strict
 table-maker's-dilemma axioms exclude (`Mathri.TMD.ExpfInTMD`); it lies strictly between 1 and its
 neighbour on the side of `x`.
 -/
-import Mathri.Exp2.F32.Fn
-import Mathri.F32.EndsEx
+module
+
+public import Mathri.Exp2.F32.Fn
+public import Mathri.F32.EndsEx
+
+@[expose] public section
 
 namespace Mathri.Exp2
 

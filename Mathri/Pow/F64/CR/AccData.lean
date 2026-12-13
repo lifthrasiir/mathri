@@ -7,8 +7,12 @@ The data of the accurate path of the correctly rounded binary64 `pow` (`Mathri.P
 `E[j-1] = ⌊(log 2)^j/j!·2^256⌋` (17). The kernel checks them (`Mathri.Pow.PAccOK`), `Lam` against
 the series enclosure of degree 120.
 -/
-import Mathri.Pow.F64.CR.AccCheck
-import Mathri.Log2.F64.Data
+module
+
+public import Mathri.Pow.F64.CR.AccCheck
+public import Mathri.Log2.F64.Data
+
+@[expose] public section
 
 namespace Mathri.Pow.F64.CR.AccData
 

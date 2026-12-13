@@ -3,8 +3,12 @@ The square root of the binary64 `asinh_cr`'s accurate path as the C function `as
 (`gAsSqrt`): `asSqrt D W` in 6 limbs from the 12 limbs of `W`, `2^320 ≤ W < 2^380`. It is the body of
 `atan`'s `arc_sqrt` (`Mathri.Atan.gSqrtBody`) from `W` on.
 -/
-import Mathri.Asinh.F64.CR.Acc
-import Mathri.Atan.F64.CR.LinSqrtFn
+module
+
+public import Mathri.Asinh.F64.CR.Acc
+public import Mathri.Atan.F64.CR.LinSqrtFn
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

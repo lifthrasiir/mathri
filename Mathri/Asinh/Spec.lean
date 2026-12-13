@@ -6,8 +6,12 @@ The promises of `asinh`, `acosh` and `atanh`.
 on `(-1, 1)`: `±1` give `±∞`, the poles, and every input outside `[-1, 1]`, `±∞` included, gives a
 NaN. NaN gives NaN, and the odd functions (`asinh`, `atanh`) return `±0` on `±0`, as in ISO C.
 -/
-import Mathri.Sinh.Spec
-import Mathri.F32.Directed
+module
+
+public import Mathri.Sinh.Spec
+public import Mathri.F32.Directed
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

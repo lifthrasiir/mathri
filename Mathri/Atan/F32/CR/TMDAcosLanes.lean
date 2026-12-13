@@ -4,7 +4,11 @@ The binary32 `acos` over the regions of `Mathri.Atan.F32.CR.AcosCert` (`good_lan
 the midpoint near `arccos x` is a lane of one region (`Jtop = 4788186` is the last midpoint below
 `π/2`), so `x` is listed or `F ± b` round alike.
 -/
-import Mathri.Atan.F32.CR.TMDAcosNear
+module
+
+public import Mathri.Atan.F32.CR.TMDAcosNear
+
+@[expose] public section
 
 namespace Mathri.Atan.F32.CR
 

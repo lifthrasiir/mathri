@@ -2,8 +2,12 @@
 `|x|` of a binary64: the word with the sign bit cleared (`toNatBits_abs64`), finite with the
 absolute value (`abs_fin`, `val_abs`).
 -/
-import Mathri.F64.Bits
-import Mathri.F64.Ops
+module
+
+public import Mathri.F64.Bits
+public import Mathri.F64.Ops
+
+@[expose] public section
 
 namespace Mathri.F64
 

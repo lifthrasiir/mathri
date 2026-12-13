@@ -7,11 +7,15 @@ of `Mathri.Asinh.F32.CR.Cert` say about `RN(F(y) ± 16·2^-53·F(y))`, `F = arsi
 * `good_lanes`: so `y` is `Good` unless it is listed.
 * `good_small`: `0 ≤ y ≤ 2^-13`, where `arsinh y ± b` round to `y`.
 -/
-import Mathri.Asinh.F32.CR.TMDCell
-import Mathri.Asinh.F32.CR.Cert
-import Mathri.Log.F32.CR.TMDMid
-import Mathri.Sinh.F32.CR.TMDNear
-import Mathri.F32.HypPt
+module
+
+public import Mathri.Asinh.F32.CR.TMDCell
+public import Mathri.Asinh.F32.CR.Cert
+public import Mathri.Log.F32.CR.TMDMid
+public import Mathri.Sinh.F32.CR.TMDNear
+public import Mathri.F32.HypPt
+
+@[expose] public section
 
 namespace Mathri.Asinh.F32.CR
 

@@ -3,8 +3,12 @@ The faithful `sin` program of `Mathri.Sin.F32.P0.CW` as a MathriIR term, its par
 theorem in the form an instance discharges: one `Bool` of rational checks (`decide +kernel`),
 Mathlib's bounds on π, two residual identities, and four inequalities for `interval`.
 -/
-import Mathri.Sin.F32.P0.CW
-import Mathri.Sin.F32.CWFn
+module
+
+public import Mathri.Sin.F32.P0.CW
+public import Mathri.Sin.F32.CWFn
+
+@[expose] public section
 
 namespace Mathri.Sin
 

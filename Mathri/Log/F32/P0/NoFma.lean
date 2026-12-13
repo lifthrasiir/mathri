@@ -3,8 +3,12 @@ The FMA-free variant of the binary32 `logf_p0` (`Mathri.Log.F32.P0.Fn`): the FMA
 `log2f_p0` (`Mathri.Log2.F32.P0.NoFma`), times `RN(log 2)`. Its kernel keeps the bound of the FMA
 version, so the function is faithful (`lfnFn_faithful`).
 -/
-import Mathri.Log.F32.P0.Fn
-import Mathri.Log2.F32.P0.NoFma
+module
+
+public import Mathri.Log.F32.P0.Fn
+public import Mathri.Log2.F32.P0.NoFma
+
+@[expose] public section
 
 namespace Mathri.Log
 

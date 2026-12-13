@@ -10,10 +10,14 @@ data of the binary64 `log2` (`Mathri.Log2.L64Inst`):
 the sign of `x` put back (`Mathri.F64.sp64_odd`). `±1` give `±∞`, every other input outside
 `(-1, 1)` a NaN.
 -/
-import Mathri.Asinh.F64.AtanhFn
-import Mathri.Asinh.F64.AtanhRedSpec
-import Mathri.Asinh.F64.AtanhCore
-import Mathri.Asinh.F64.Spec
+module
+
+public import Mathri.Asinh.F64.AtanhFn
+public import Mathri.Asinh.F64.AtanhRedSpec
+public import Mathri.Asinh.F64.AtanhCore
+public import Mathri.Asinh.F64.Spec
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

@@ -6,8 +6,12 @@ The choice of the correctly rounded binary64 `hypot` between the ends of its int
 - `pick_lt`: if `lo < hi`, with `2^E ≤ lo < 2^(E+1)` and `hr - lr < q = 2^(E-53)`, the midpoint
   `m = lo + q` lies in `[lr, hr]`, `RN(h) = lo` below it and `RN(h) = hi` above it.
 -/
-import Mathri.F64.Next
-import Mathri.F64.Ops
+module
+
+public import Mathri.F64.Next
+public import Mathri.F64.Ops
+
+@[expose] public section
 
 namespace Mathri.Hypot.F64
 

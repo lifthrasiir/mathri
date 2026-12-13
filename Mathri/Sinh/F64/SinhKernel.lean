@@ -9,8 +9,12 @@ promise of `exp`'s kernel (`Mathri.Exp2.E64KerOK`), as for `cosh` (`Mathri.Sinh.
 * The big path (`shBig_spec`, `37 ≤ X ≤ 1025 - 2^-44`): `cosh`'s, where `c/2^(2·ie - 1)` now lies
   within `2^-74` below `T²` instead of above (`shFinal`).
 -/
-import Mathri.Sinh.F64.SinhFn
-import Mathri.Sinh.F64.Kernel
+module
+
+public import Mathri.Sinh.F64.SinhFn
+public import Mathri.Sinh.F64.Kernel
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

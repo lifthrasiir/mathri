@@ -3,10 +3,14 @@ What a passing `Mathri.Pi.F32.CR.trigPiOK` says about `cos(πt)` and `sin(πt)` 
 the Taylor sums at `θ = N·2^-T` as in `Mathri.F32.trigOK_sound` (`trigT_bounds`), at both ends of
 `πt ∈ [n·piLo, n·piHi]·2^-s`.
 -/
-import Mathri.Pi.F32.CR.PiEnc
-import Mathri.F32.TrigEncReal
-import Mathri.Real.PiBounds
-import Mathri.F32.RotReal
+module
+
+public import Mathri.Pi.F32.CR.PiEnc
+public import Mathri.F32.TrigEncReal
+public import Mathri.Real.PiBounds
+public import Mathri.F32.RotReal
+
+@[expose] public section
 
 namespace Mathri.Pi.F32.CR
 

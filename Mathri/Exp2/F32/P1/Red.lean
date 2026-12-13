@@ -10,8 +10,12 @@ The fast path of the binary32 `exp2f_p1`, on `|x| < 126`, all in binary32:
 the input is above `-126`, so `r ≥ 2^-17` and `p ≥ 1`. The result is then within the kernel's
 relative error of `2^x = 2^k·2^r` (`e2pFast_spec`).
 -/
-import Mathri.Exp2.F32.P1.Poly
-import Mathri.Pi.F32.PolyRed
+module
+
+public import Mathri.Exp2.F32.P1.Poly
+public import Mathri.Pi.F32.PolyRed
+
+@[expose] public section
 
 namespace Mathri.Exp2
 

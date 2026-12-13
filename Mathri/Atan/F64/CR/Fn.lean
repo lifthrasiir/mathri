@@ -3,8 +3,12 @@ The fast paths of the binary64 `atan_cr`, `asin_cr` and `acos_cr` as MathriIR pr
 an accurate path given as a program on the word of `x` (`ArcAccIR`). The reductions are the `p0`
 programs' C functions (`Mathri.Atan.F64.Fn`); the core `K2` is a C function of its own.
 -/
-import Mathri.Atan.F64.CR.Fast
-import Mathri.Atan.F64.Fn
+module
+
+public import Mathri.Atan.F64.CR.Fast
+public import Mathri.Atan.F64.Fn
+
+@[expose] public section
 
 namespace Mathri.Atan
 

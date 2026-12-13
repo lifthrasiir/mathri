@@ -1,10 +1,14 @@
 /-
 What a `sin` implementation promises: within `2^p` units in the last place of the true value.
 -/
-import Mathri.F32.Ops
-import Mathri.F32.Directed
-import Mathri.F64.EFT
-import Mathri.IR
+module
+
+public import Mathri.F32.Ops
+public import Mathri.F32.Directed
+public import Mathri.F64.EFT
+public import Mathri.IR
+
+@[expose] public section
 
 namespace Mathri.Sin
 

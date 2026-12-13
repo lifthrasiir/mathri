@@ -3,7 +3,11 @@
 (`Mathri.Hypot.F64.hypotIn_spec`): the program `Mathri.Hypot.F64.IN.Fn`, with FMA, and without
 (`inNoFma`).
 -/
-import Mathri.Hypot.F64.IN.Fn
+module
+
+public import Mathri.Hypot.F64.IN.Fn
+
+@[expose] public section
 
 namespace Mathri.Hypot.F64.IN.Gen
 

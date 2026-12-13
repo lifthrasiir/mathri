@@ -8,8 +8,12 @@ The programs are those of `Mathri.Sin.F32.P0.CWFn` and `Mathri.Sin.F32.P0.Fn` wi
 of `k + 1` (the shift `1.5·2^23 + 1`, `0x4B400001`, on Cody–Waite; `(G >> 62) + 1` on Payne–Hanek),
 no tiny branch, and no sign on the Payne–Hanek path.
 -/
-import Mathri.Cos.F32.P0.CW
-import Mathri.Sin.F32.P0.Fn
+module
+
+public import Mathri.Cos.F32.P0.CW
+public import Mathri.Sin.F32.P0.Fn
+
+@[expose] public section
 
 namespace Mathri.Cos
 

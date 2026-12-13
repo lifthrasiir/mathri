@@ -7,11 +7,15 @@ The binary64 `log` (`Mathri.Log.F64.Fn`): `mathri_log_p0`, faithful with no axio
 The kernels of both paths are the binary64 `log2`'s, with its checked data
 (`Mathri.Log2.F64.Inst`, `Mathri.Log2.F64.Data`).
 -/
-import Mathri.Log.F64.CR.LinAcc
-import Mathri.Log.F64.P0.Fn
-import Mathri.Log2.F64.Inst
-import Mathri.Log.F64.CR.NoFma
-import Mathri.Log.F64.P0.NoFma
+module
+
+public import Mathri.Log.F64.CR.LinAcc
+public import Mathri.Log.F64.P0.Fn
+public import Mathri.Log2.F64.Inst
+public import Mathri.Log.F64.CR.NoFma
+public import Mathri.Log.F64.P0.NoFma
+
+@[expose] public section
 
 namespace Mathri.Log.F64.Inst
 

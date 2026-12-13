@@ -8,9 +8,13 @@ a table of powers of two (`powTab`), then `Y = 2^139 ± X` in 5 limbs. From any 
 returns the 4 limbs of `U = Y mod 2^122`, the word of `i0 = ⌊Y/2^122⌋ mod 64` and the word of
 `ie' = ⌊Y/2^128⌋`; the binary64 `exp` shares it, with its own `Y` (`Mathri.Exp.gRedEY`).
 -/
-import Mathri.IR.LinMul
-import Mathri.Exp2.F64.CR.Acc
-import Mathri.IR.LinWord
+module
+
+public import Mathri.IR.LinMul
+public import Mathri.Exp2.F64.CR.Acc
+public import Mathri.IR.LinWord
+
+@[expose] public section
 
 namespace Mathri.Exp2
 

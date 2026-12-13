@@ -3,8 +3,12 @@ The binary64 powers at `|y| ≥ 2^64`: for a binary64 `a > 0` other than `1`, `|
 (`logb_far64`), so `a^y` is at least `2^2048` when `a < 1` exactly when `y < 0`, and below `2^-2048`
 otherwise (`pd_big`): `+∞` and `+0` are within an ulp (`close64_inf`, `close64_zero`).
 -/
-import Mathri.Pow.F64.Core
-import Mathri.F64.Next
+module
+
+public import Mathri.Pow.F64.Core
+public import Mathri.F64.Next
+
+@[expose] public section
 
 namespace Mathri.Pow
 

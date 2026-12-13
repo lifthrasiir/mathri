@@ -16,7 +16,11 @@ lie on the grid of `2^-52`), so `t` has one rounding: within `2u·|T| + 2^-74·|
 `T` (`crRedM_spec`); below `2^-7` the roundings of `z` and `z ∓ 1` add `2^-48`, small against
 `|sin x| ≥ 2^-13`.
 -/
-import Mathri.Sin.F32.AnyMode.Core
+module
+
+public import Mathri.Sin.F32.AnyMode.Core
+
+@[expose] public section
 
 namespace Mathri.Sin
 

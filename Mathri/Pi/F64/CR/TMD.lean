@@ -34,8 +34,12 @@ The bounds leave ten and four bits for inputs the search might have missed.
     ./tmd_pi64 tanpi core-math/src/binary64/tanpi/tanpi.wc
     ./tmd_pi64 pix core-math/src/binary64/sinpi/sinpi.wc
 -/
-import Mathri.F64.Ops
-import Mathri.Pi.F32.CR.TMD
+module
+
+public import Mathri.F64.Ops
+public import Mathri.Pi.F32.CR.TMD
+
+@[expose] public section
 
 namespace Mathri.TMD
 

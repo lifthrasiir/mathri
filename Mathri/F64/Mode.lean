@@ -3,10 +3,14 @@ The binary64 operations of `Mathri.IR.Exp.evalM` in a rounding mode `m`: a finit
 rounding in `m` of the exact one (`Model.roundAt fmt z m`), within `2u·|z| + 2η` of it (one ulp,
 twice the bound of round-to-nearest, `roundAtM_err`), and exact when the exact one is on the grid.
 -/
-import Mathri.F64.Cvt
-import Mathri.F64.EFT
-import Mathri.F64.Err
-import Mathri.IR.Mode
+module
+
+public import Mathri.F64.Cvt
+public import Mathri.F64.EFT
+public import Mathri.F64.Err
+public import Mathri.IR.Mode
+
+@[expose] public section
 
 namespace Mathri.F64
 

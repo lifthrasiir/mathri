@@ -7,8 +7,12 @@ The reduction of the binary32 `exp2` kernel: for a finite binary32 `x` with `-15
 and the word of `s` holds `k` in its low bits: its index `k mod 64` and, shifted into the exponent
 field, the word of `2^⌊k/64⌋` (`e2_scale`).
 -/
-import Mathri.Exp2.F32.Fn
-import Mathri.F64.Bits
+module
+
+public import Mathri.Exp2.F32.Fn
+public import Mathri.F64.Bits
+
+@[expose] public section
 
 namespace Mathri.Exp2
 

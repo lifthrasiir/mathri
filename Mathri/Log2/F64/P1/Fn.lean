@@ -17,7 +17,11 @@ The reduction and the intervals are those of the binary64 `log2` (`Mathri.Log2.F
 are the `p1` ones of the base (`Mathri.Log2.F64.P1.Table`), with `R = 1` on the intervals near `1`.
 The program needs FMA.
 -/
-import Mathri.Log2.F64.Fn
+module
+
+public import Mathri.Log2.F64.Fn
+
+@[expose] public section
 
 namespace Mathri.Log2
 

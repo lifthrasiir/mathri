@@ -4,8 +4,12 @@ binary64 products `E·(1 - 2^-40)` and `E·(1 + 2^-40)` lie below and above `R`,
 roundings `lo`, `hi` enclose `RN(R)`: when their words agree, `hi` is `RN(R)` (`pw_ziv`), a word
 below `2^31`.
 -/
-import Mathri.Pow.F32.P0.Spec
-import Mathri.Atan2.F32.CR.Ziv
+module
+
+public import Mathri.Pow.F32.P0.Spec
+public import Mathri.Atan2.F32.CR.Ziv
+
+@[expose] public section
 
 namespace Mathri.Pow
 

@@ -7,7 +7,11 @@ The big fast path of the correctly rounded binary64 `sinh`, which is `cosh`'s
 `RN(c)` (`shCR_scaleRN`: `chScaleRN` from `T' ≥ 1/32`, since `T'` may lie just below `1/4`)
 (`shBigCR_spec`).
 -/
-import Mathri.Sinh.F64.CR.FastBig
+module
+
+public import Mathri.Sinh.F64.CR.FastBig
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

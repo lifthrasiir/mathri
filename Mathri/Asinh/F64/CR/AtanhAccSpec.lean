@@ -9,10 +9,14 @@
 value within `2^-119·|artanh x|` of `artanh x`. Also what the word program needs of `w` (`AtPre`,
 `atPre_of`).
 -/
-import Mathri.Asinh.F64.CR.AtanhAccW
-import Mathri.Asinh.F64.CR.AtanhTMD
-import Mathri.Asinh.F64.CR.AtanhTiny
-import Mathri.Asinh.F64.CR.LinPre
+module
+
+public import Mathri.Asinh.F64.CR.AtanhAccW
+public import Mathri.Asinh.F64.CR.AtanhTMD
+public import Mathri.Asinh.F64.CR.AtanhTiny
+public import Mathri.Asinh.F64.CR.LinPre
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

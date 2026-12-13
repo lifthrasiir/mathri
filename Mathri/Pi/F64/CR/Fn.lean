@@ -14,13 +14,17 @@ The correctly rounded binary64 `sinpi`, `cospi` and `tanpi`. The program is the 
 The exact points, the integers above `2^52` and NaN are the faithful program's. Under the axioms
 `Mathri.TMD.sinpi_tmd`, `cospi_tmd`, `tanpi_tmd` and `pix_tmd` it meets `PiSpec64 _ _ none`.
 -/
-import Mathri.Pi.F64.Spec
-import Mathri.Pi.F64.CR.Acc
-import Mathri.Pi.F64.CR.AccTan
-import Mathri.Pi.F64.CR.LinTiny
-import Mathri.Sin.F64.CR.FastKernelIR
-import Mathri.Cos.F64.CR.Acc
-import Mathri.Tan.F64.CR.Fn
+module
+
+public import Mathri.Pi.F64.Spec
+public import Mathri.Pi.F64.CR.Acc
+public import Mathri.Pi.F64.CR.AccTan
+public import Mathri.Pi.F64.CR.LinTiny
+public import Mathri.Sin.F64.CR.FastKernelIR
+public import Mathri.Cos.F64.CR.Acc
+public import Mathri.Tan.F64.CR.Fn
+
+@[expose] public section
 
 namespace Mathri.Pi
 

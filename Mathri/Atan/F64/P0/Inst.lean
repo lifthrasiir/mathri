@@ -3,12 +3,16 @@ The binary64 `atan`, `asin` and `acos` p0 (`Mathri.Atan.F64.Fn`) on the core of
 `Mathri.Atan.F64.P0.Data`: `mathri_<f>_p0`, faithful with no axiom: with
 FMA, and without (`…NoFma`), each with the program its SPMD versions run (`…_spmd`).
 -/
-import Mathri.Atan.F64.P0.Core
-import Mathri.Atan.F64.P0.Data
-import Mathri.Atan.F64.P0.FnRun
-import Mathri.Atan.F64.P0.SpecAtan
-import Mathri.Atan.F64.P0.SpecAsin
-import Mathri.Atan.F64.P0.SpecAcos
+module
+
+public import Mathri.Atan.F64.P0.Core
+public import Mathri.Atan.F64.P0.Data
+public import Mathri.Atan.F64.P0.FnRun
+public import Mathri.Atan.F64.P0.SpecAtan
+public import Mathri.Atan.F64.P0.SpecAsin
+public import Mathri.Atan.F64.P0.SpecAcos
+
+@[expose] public section
 
 namespace Mathri.Atan.F64.P0.Inst
 

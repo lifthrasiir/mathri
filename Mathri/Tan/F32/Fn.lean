@@ -7,10 +7,14 @@ Without exceptions it is faithful with no axiom (`tfFn_faithful`): `q` is within
 `tan x`, as `|sin x|·|cos x|` is never small at binary32 inputs. With the hard cases of
 `Mathri.TMD.tanf_tmd` as its exceptions it is correctly rounded (`tfFn_cr`).
 -/
-import Mathri.Tan.F32.Core
-import Mathri.Tan.F32.Tiny
-import Mathri.Tan.Spec
-import Mathri.Sin.F32.CR.Faithful
+module
+
+public import Mathri.Tan.F32.Core
+public import Mathri.Tan.F32.Tiny
+public import Mathri.Tan.Spec
+public import Mathri.Sin.F32.CR.Faithful
+
+@[expose] public section
 
 namespace Mathri.Tan
 

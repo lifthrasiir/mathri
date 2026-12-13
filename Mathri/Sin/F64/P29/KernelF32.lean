@@ -12,9 +12,13 @@ with `S1 = -1/6` in binary32: degree 3 for `sin`, 2 for `cos`. Only the correcti
 within `2^-28·|S| + 2^-29·|h|`); the leading `sh + ch·rh` and the reduction's `rl` stay in binary64
 (`d4K_real`). `d1_rel` then gives just over `2^-25·|sin x|`: within `2^29` ulps.
 -/
-import Mathri.Sin.F64.P26.Kernel
-import Mathri.F64.Cvt
-import Mathri.F32.Decode
+module
+
+public import Mathri.Sin.F64.P26.Kernel
+public import Mathri.F64.Cvt
+public import Mathri.F32.Decode
+
+@[expose] public section
 
 namespace Mathri.Sin
 

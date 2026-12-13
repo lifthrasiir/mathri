@@ -2,7 +2,11 @@
 The rounding error of the binary64 square root (`sqrt64`): within `u·√a + η` of `√a`, from its
 value `Mathri.F64.sqrt_val`.
 -/
-import Mathri.F64.Ops
+module
+
+public import Mathri.F64.Ops
+
+@[expose] public section
 
 namespace Mathri.F64
 

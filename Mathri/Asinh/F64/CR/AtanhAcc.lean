@@ -18,7 +18,11 @@ puts `v = u/2^K` in `[1 + 2^-26, 9)`, and `v = 1 + q` itself below `t = 138`:
 `asinh_cr`'s: `S1 - S2` of `asLogV D K V`, `T' = (S1 - S2)·⌊log 2·2^256⌋/2^257 ≈ artanh a·2^256` (the
 `2^257` halves), and `log2`'s output with the sign of `x`.
 -/
-import Mathri.Asinh.F64.CR.Acc
+module
+
+public import Mathri.Asinh.F64.CR.Acc
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

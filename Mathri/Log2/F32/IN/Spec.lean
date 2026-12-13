@@ -9,10 +9,14 @@ family proves about its kernel (`l2InShell_enclX`), and at the special inputs (`
   by running the program) or leaves no binary32 within `B` of `F`: then `F32.tail_enclX`.
   The ends are strict (`F32.EnclX`).
 -/
-import Mathri.Log2.F32.IN.Fn
-import Mathri.Log2.F32.Spec
-import Mathri.Log2.F32.IN.TMD
-import Mathri.F32.EndsEx
+module
+
+public import Mathri.Log2.F32.IN.Fn
+public import Mathri.Log2.F32.Spec
+public import Mathri.Log2.F32.IN.TMD
+public import Mathri.F32.EndsEx
+
+@[expose] public section
 
 namespace Mathri.Log2
 

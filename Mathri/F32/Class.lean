@@ -2,7 +2,11 @@
 The class of a binary32 from its word `w` without the sign bit (`w mod 2^31`): a NaN above the
 word of `∞`, an infinity at it, finite below it, and a zero at `0`.
 -/
-import Mathri.F32.Cmp
+module
+
+public import Mathri.F32.Cmp
+
+@[expose] public section
 
 namespace Mathri.F32
 

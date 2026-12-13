@@ -4,8 +4,12 @@ binary64, rounded once to binary32 inside the same shell (`Mathri.Log2.l2Shell`)
 `0.6·2^-26·|log2 x| + 8η` of `log2 x`, so the product within `2^-26·|log x| + 7η` of `log x`, and the
 function is faithful (`lfqFn_faithful`).
 -/
-import Mathri.Log.F32.Spec
-import Mathri.Log2.F32.P0.Fn
+module
+
+public import Mathri.Log.F32.Spec
+public import Mathri.Log2.F32.P0.Fn
+
+@[expose] public section
 
 namespace Mathri.Log
 

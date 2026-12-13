@@ -8,9 +8,13 @@ leave a sticky bit), rounded by 40 bits to nearest-even, and the exponent field 
 (the carry of a rounding up to `2^24` raises it by one). `arcOut32` takes `N = V·2^34`, `k = 224`
 below `2^191` and `N = V·2^33`, `k = 223` above, so that `N < 2^225` as the word program needs.
 -/
-import Mathri.Atan.F64.CR.AccOut
-import Mathri.F32.Bits
-import Mathri.F32.Hard
+module
+
+public import Mathri.Atan.F64.CR.AccOut
+public import Mathri.F32.Bits
+public import Mathri.F32.Hard
+
+@[expose] public section
 
 set_option maxRecDepth 20000
 set_option exponentiation.threshold 2000

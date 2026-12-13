@@ -7,8 +7,12 @@ the series of the complex logarithm:
 so the coefficient of `u^n` is `(-1)^(n+1)·Im((c + i)^n)/(n·(1 + c²)^n)` (`atanCoef`), and the
 remainder after the powers up to `u^D` is at most `2·|z|^(D+1)`, `|z|² = u²/(1 + c²)`.
 -/
-import Mathri.Real.Atan
-import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
+module
+
+public import Mathri.Real.Atan
+public import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
+
+@[expose] public section
 
 open _root_.Real
 

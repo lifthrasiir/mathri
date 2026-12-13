@@ -9,7 +9,11 @@ The approximation error of the binary64 kernels' exact tail. With a table entry 
 is within `(2^-59 + εc/6400)·|sin a| + (2^-59 + εs/6400)·|h| + 2^-120` of `sin(a + h + l)`. Each
 kernel of `p = 2, 10, 29` bounds its own roundings, and the terms it drops, against this sum.
 -/
-import Mathri.Sin.F64.Kernel
+module
+
+public import Mathri.Sin.F64.Kernel
+
+@[expose] public section
 
 namespace Mathri.Sin
 

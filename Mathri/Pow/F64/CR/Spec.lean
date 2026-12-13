@@ -8,11 +8,15 @@ nearest, in the model for an accurate path that rounds correctly where it does n
 * `|y| ≥ 2^64`: `1` for `x = 1`, else `+∞` or `+0` (`pd_big`);
 * the shell: `powG_domD_at`, where the run reaches the core only on `(|x|, y)` (`powGF_mag`).
 -/
-import Mathri.Pow.F64.CR.AccCall
-import Mathri.Pow.F64.CR.ExactOK
-import Mathri.IR.LinNoFail
-import Mathri.Pow.F64.CR.Shell
-import Mathri.Pow.F64.Big
+module
+
+public import Mathri.Pow.F64.CR.AccCall
+public import Mathri.Pow.F64.CR.ExactOK
+public import Mathri.IR.LinNoFail
+public import Mathri.Pow.F64.CR.Shell
+public import Mathri.Pow.F64.Big
+
+@[expose] public section
 
 namespace Mathri.Pow
 

@@ -9,7 +9,11 @@ With `t = x²` the kernel polynomial is `x·(1 + t·Q(t))` and the sine Taylor p
 A bound on `|q|` over `[0, B²]` (an instance proves it with `interval` and SOS certificates) plus
 the Lagrange remainder gives a bound relative to `|x|`.
 -/
-import Mathri.Sin.F32.OddPoly
+module
+
+public import Mathri.Sin.F32.OddPoly
+
+@[expose] public section
 
 namespace Mathri.Kernel
 

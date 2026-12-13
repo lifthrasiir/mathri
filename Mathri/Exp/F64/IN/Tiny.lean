@@ -8,9 +8,13 @@ binary64 numbers around `1`.
 numbers around `c` are `2^-54` apart, so none lies between `c` and `e^x` (`gap_tiny`). The word `e`
 has the sign of `e^x - c` by the bounds of `Mathri.Exp.F64.IN.TinyErr`.
 -/
-import Mathri.Exp.F64.IN.Fn
-import Mathri.Exp.F64.IN.TinyErr
-import Mathri.Exp2.F64.IN.Fast
+module
+
+public import Mathri.Exp.F64.IN.Fn
+public import Mathri.Exp.F64.IN.TinyErr
+public import Mathri.Exp2.F64.IN.Fast
+
+@[expose] public section
 
 namespace Mathri.Exp
 

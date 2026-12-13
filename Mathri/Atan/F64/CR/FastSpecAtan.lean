@@ -5,13 +5,17 @@ that is on `2^-27 ≤ |x| < 2^54`: on `|x| < 2^-27` it returns `x`, which is `RN
 `arctan |x|` (`K2(a)` for `a ≤ 1`, `π/2 - K2(1/a)` above) passes Ziv's test only when it rounds to
 `RN(arctan |x|)`, and otherwise the answer is `acc`'s.
 -/
-import Mathri.Atan.F64.CR.FastKer
-import Mathri.Atan.F64.CR.FastSpecOut
-import Mathri.Atan.F64.CR.FastSpecRound
-import Mathri.Atan.F64.RedDivA
-import Mathri.Atan.F64.RedDivS
-import Mathri.Atan.F64.SpecWord
-import Mathri.Atan.Spec
+module
+
+public import Mathri.Atan.F64.CR.FastKer
+public import Mathri.Atan.F64.CR.FastSpecOut
+public import Mathri.Atan.F64.CR.FastSpecRound
+public import Mathri.Atan.F64.RedDivA
+public import Mathri.Atan.F64.RedDivS
+public import Mathri.Atan.F64.SpecWord
+public import Mathri.Atan.Spec
+
+@[expose] public section
 
 namespace Mathri.Atan
 

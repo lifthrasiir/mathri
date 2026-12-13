@@ -3,9 +3,13 @@
 path of `Mathri.Log2.F32.P1.Fn` in base `e` on positive normal inputs, with the data `PE` checked in
 `Mathri.Log2.F32.P1.Data`, and `mathri_logf_p0` elsewhere.
 -/
-import Mathri.Log.F32.P1.Spec
-import Mathri.Log2.F32.P1.Data
-import Mathri.Log.F32.Inst
+module
+
+public import Mathri.Log.F32.P1.Spec
+public import Mathri.Log2.F32.P1.Data
+public import Mathri.Log.F32.Inst
+
+@[expose] public section
 
 namespace Mathri.Log.F32.P1.Gen
 

@@ -2,7 +2,11 @@
 The Newton step `arcRsqStep` of the binary64 `asin`/`acos` accurate path: with `u = y·√z` (`z =
 wt/F`, `r = √z`), the step maps `|u - 1| ≤ b` to `|u' - 1| ≤ (8/5)·b² + 2/F`.
 -/
-import Mathri.Atan.F64.CR.Acc
+module
+
+public import Mathri.Atan.F64.CR.Acc
+
+@[expose] public section
 
 namespace Mathri.Atan
 

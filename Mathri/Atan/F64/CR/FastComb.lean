@@ -8,8 +8,12 @@ The combinations of the binary64 `atan`, `asin`, `acos` fast path: `C ∓ (H + L
 `s + e = ch ∓ H`; the two roundings of `cl ∓ L` and `e + …` cost `|L|/2^52 + 2^-100`
 (`a64Comb2Sub_spec`, `a64Comb2Add_spec`).
 -/
-import Mathri.Atan.F64.CR.Fast
-import Mathri.Atan.F64.Comb
+module
+
+public import Mathri.Atan.F64.CR.Fast
+public import Mathri.Atan.F64.Comb
+
+@[expose] public section
 
 namespace Mathri.Atan
 

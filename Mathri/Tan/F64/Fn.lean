@@ -14,10 +14,14 @@ of the program (the `sin` family's dispatch, `d1SinG`, with the kernel `tanKer`)
 error relative to `tan x`: `q + ql` is within `2^-61·|tan x|` (`tq_spec`), so `RN(q + ql)` is
 within one ulp.
 -/
-import Mathri.Tan.Quot
-import Mathri.Tan.Spec
-import Mathri.Cos.F64.Fn
-import Mathri.Sin.F64.CR.FastKernelIR
+module
+
+public import Mathri.Tan.Quot
+public import Mathri.Tan.Spec
+public import Mathri.Cos.F64.Fn
+public import Mathri.Sin.F64.CR.FastKernelIR
+
+@[expose] public section
 
 namespace Mathri.Tan
 

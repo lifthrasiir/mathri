@@ -7,9 +7,13 @@ The entries satisfy the family's obligations (`Mathri.Log2.l2EntryOKG`) with `Lh
 
 The polynomial obligation bounds the coefficients against `(-1)^(j+1)/(j·log 2)` (`l2PolyOK`).
 -/
-import Mathri.Log2.Table
-import Mathri.Log2.F32.Red
-import Mathri.Log2.F32.Err
+module
+
+public import Mathri.Log2.Table
+public import Mathri.Log2.F32.Red
+public import Mathri.Log2.F32.Err
+
+@[expose] public section
 
 namespace Mathri.Log2
 

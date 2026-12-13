@@ -24,7 +24,11 @@ past the kernel's range (`a < 1024·log 2`): with `(th, fl, sb)` the kernel on `
 
 The program needs FMA (in the kernel and in `lo`).
 -/
-import Mathri.Exp.F64.Fn
+module
+
+public import Mathri.Exp.F64.Fn
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

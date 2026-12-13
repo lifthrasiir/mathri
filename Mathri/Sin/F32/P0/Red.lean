@@ -12,8 +12,12 @@ Reduction modulo π/2 into a pair `hi + lo`, for the faithful (`p = 0`) sine.
 
 `redQ_spec`: `hi + lo` is within `redA0 + 2u²|hi|` of `ρ = x - kπ/2`, and `lo` is small.
 -/
-import Mathri.Sin.F32.CW
-import Mathri.F32.EFT
+module
+
+public import Mathri.Sin.F32.CW
+public import Mathri.F32.EFT
+
+@[expose] public section
 
 namespace Mathri.Sin
 

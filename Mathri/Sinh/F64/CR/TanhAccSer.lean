@@ -7,8 +7,12 @@ are within `a^22/2^69` of `a·So` and `Ce` (`Mathri.Sinh.thCR_exp22`), `a·So �
 `a·So/Ce` is within `a^22/2^68 ≤ 2^-122·tanh a` of `tanh a` (`thCR_ser_tanh`). Horner's schemes
 are within `4` of `F·Ce` and `F·So`, which moves the quotient by less than `2^-122·tanh a`.
 -/
-import Mathri.Sinh.F64.CR.TanhAccPoly
-import Mathri.Real.Tanh
+module
+
+public import Mathri.Sinh.F64.CR.TanhAccPoly
+public import Mathri.Real.Tanh
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

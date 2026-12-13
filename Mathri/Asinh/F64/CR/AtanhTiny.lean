@@ -6,9 +6,13 @@ For `0 ≤ v ≤ 2^-27`, `artanh v - v = v³/3 + v⁵/5 + … ≤ (1/3 + 2^-50)�
 `(3/4)·v·2^-54` that `Mathri.Atan.fk_rn_tiny` asks. The bound `2^-26` of `asinh` does not hold
 here: just below `2^-26`, `artanh x - x ≈ x³/3` passes half an ulp of `x`.
 -/
-import Mathri.Atan.F64.CR.FastSpecRound
-import Mathri.Asinh.F64.AtanhCore
-import Mathri.Asinh.Spec
+module
+
+public import Mathri.Atan.F64.CR.FastSpecRound
+public import Mathri.Asinh.F64.AtanhCore
+public import Mathri.Asinh.Spec
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

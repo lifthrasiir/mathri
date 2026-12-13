@@ -8,13 +8,17 @@ of `Mathri.Exp2.F32.IN.Cert`, whose lane has no binary32 within the margin `b(x)
 The default build keeps the axiom: the certificates take minutes of kernel time. The optional
 target `MathriTMD` builds this module and checks it against the axiom.
 -/
-import Mathri.Exp2.F32.IN.Cert
-import Mathri.F32.ExpEncReal
-import Mathri.F32.ScaleIn
-import Mathri.F32.EndsX
-import Mathri.F32.Cmp
-import Mathri.Sin.F32.CWFn
-import Mathri.F32.Hard
+module
+
+public import Mathri.Exp2.F32.IN.Cert
+public import Mathri.F32.ExpEncReal
+public import Mathri.F32.ScaleIn
+public import Mathri.F32.EndsX
+public import Mathri.F32.Cmp
+public import Mathri.Sin.F32.CWFn
+public import Mathri.F32.Hard
+
+@[expose] public section
 
 namespace Mathri.Exp2.F32.IN
 

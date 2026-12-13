@@ -4,7 +4,11 @@ The positive path of the any-mode binary32 `sinpi`, `cospi` and `tanpi` (`Mathri
 multiples of `1/2` (`pfPosM_grid`), where the reduction is exact and the value is the kernel at
 `t = ±0`, checked by evaluation in every mode (`pfZeroOKM`).
 -/
-import Mathri.Pi.F32.AnyMode.Val
+module
+
+public import Mathri.Pi.F32.AnyMode.Val
+
+@[expose] public section
 
 namespace Mathri.Pi
 

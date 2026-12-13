@@ -9,7 +9,11 @@ word `K'` of the integer nearest `H` (`denK_spec`):
 
 `4(a² + b²)` is even and `(2K ± 1)²` odd, so `H` is never a half-integer: no ties.
 -/
-import Mathri.Hypot.F64.CR.TinyRoot
+module
+
+public import Mathri.Hypot.F64.CR.TinyRoot
+
+@[expose] public section
 
 namespace Mathri.Hypot.F64
 

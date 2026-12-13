@@ -16,7 +16,11 @@ With `w = wh + zl = z·R - 1` exactly, `C1 = C1h + C1l` and `P(w) = C1 + w·(C2 
   `3·2^-57·|w|` of `log2(1 + w)`: the terms of `w·P(w)` that are not computed (`zl·C1l`, `zl²·…`)
   and the error of `q` are multiplied by `zl` or `w²`.
 -/
-import Mathri.Log2.F64.Err
+module
+
+public import Mathri.Log2.F64.Err
+
+@[expose] public section
 
 namespace Mathri.Log2
 

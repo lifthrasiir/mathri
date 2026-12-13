@@ -7,10 +7,14 @@ with no axiom.
 The FMA-free variants (`pow_p0NoFma`, …) run the same steps with the operations of
 `Mathri.Pow.F64.Ops` without FMA, in the cores `pow_core_nofma` and `pown_core_nofma`.
 -/
-import Mathri.Pow.F64.P0.SpecN
-import Mathri.Pow.Promise
-import Mathri.Log2.F64.Inst
-import Mathri.Exp2.F64.Inst
+module
+
+public import Mathri.Pow.F64.P0.SpecN
+public import Mathri.Pow.Promise
+public import Mathri.Log2.F64.Inst
+public import Mathri.Exp2.F64.Inst
+
+@[expose] public section
 
 namespace Mathri.Pow.F64.P0.Inst
 

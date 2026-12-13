@@ -2,8 +2,12 @@
 The midpoint test of the correctly rounded binary64 `hypot` (`hkHard`) as a program (`hardIR`),
 and its run (`hardIR_eval`).
 -/
-import Mathri.Hypot.F64.CR.Hard
-import Mathri.IR
+module
+
+public import Mathri.Hypot.F64.CR.Hard
+public import Mathri.IR
+
+@[expose] public section
 
 namespace Mathri.Hypot.F64
 

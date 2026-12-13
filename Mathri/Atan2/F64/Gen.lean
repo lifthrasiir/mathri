@@ -7,8 +7,12 @@ The general case of the binary64 `atan2` (`Mathri.Atan2.a2Gen`) on finite `x ≠
 * `RN(π/2)` or `RN(π)` where `F` is `π/2 ± t` or `π - t` with `0 ≤ t ≤ 2^-55` (the clamp);
 * otherwise the tail on `A`, `B`: `B ∈ [1/2, 1)`, `A ≤ B`, `A/B = Q ≥ 2^-55`.
 -/
-import Mathri.Atan2.F64.Word
-import Mathri.Real.Atan2
+module
+
+public import Mathri.Atan2.F64.Word
+public import Mathri.Real.Atan2
+
+@[expose] public section
 
 namespace Mathri.Atan2
 

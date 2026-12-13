@@ -10,9 +10,13 @@ finite `|x| < 700` (`efP1Fast_spec`), under the obligations of an instance (`Ef6
 * With `R = zt/log 2`, `e^x = 2^(k + j/256 + R)` and `e^zt = 2^R`, `exp2_p1`'s last step
   (`Mathri.Exp2.p1Fin`) gives 2 ulp.
 -/
-import Mathri.Exp.F64.P1.Red
-import Mathri.Exp.F64.Kernel
-import Mathri.Exp2.F64.P1.Kernel
+module
+
+public import Mathri.Exp.F64.P1.Red
+public import Mathri.Exp.F64.Kernel
+public import Mathri.Exp2.F64.P1.Kernel
+
+@[expose] public section
 
 namespace Mathri.Exp
 

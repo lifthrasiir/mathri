@@ -4,8 +4,12 @@ the polynomial after `C1` (`estrinM`, within `2^-50`) and the low part `lo` (`lo
 `2^-60`). Every step is bounded by one rounding of at most `2^-52` relatively
 (`Mathri.Asinh.addA`, `mulA`).
 -/
-import Mathri.Asinh.F32.AnyMode.Red
-import Mathri.Log2.F64.P0.NoFma.Kernel
+module
+
+public import Mathri.Asinh.F32.AnyMode.Red
+public import Mathri.Log2.F64.P0.NoFma.Kernel
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

@@ -3,7 +3,11 @@ The polynomial obligations of the binary64 kernel (`d1_core`'s `hpolyc`, `hpolys
 Taylor coefficients (rounded to binary64), on `|h| ≤ 1/80`, with `εc = εs = 2^-52`: the Taylor
 remainders (`cos_taylor6`, `sin_taylor7`) plus the coefficients' rounding errors.
 -/
-import Mathri.Sin.F32.CR.Poly
+module
+
+public import Mathri.Sin.F32.CR.Poly
+
+@[expose] public section
 
 namespace Mathri.Sin
 

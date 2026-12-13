@@ -2,7 +2,11 @@
 The binary64 `atan_p0`, `asin_p0` and `acos_p0` programs compute their models: the functions on
 `|x|` and the whole programs, from the steps of `Mathri.Atan.F64.FnEval`.
 -/
-import Mathri.Atan.F64.FnEval
+module
+
+public import Mathri.Atan.F64.FnEval
+
+@[expose] public section
 
 namespace Mathri.Atan
 

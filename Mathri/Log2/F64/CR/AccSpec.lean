@@ -12,10 +12,14 @@ word of `RN(log2 x)`, for data `D` that passes `L64AccOK` and fast-path data tha
 * `l64Out_spec`: the output is `RN(v)` for a `v` within `2^-119·|log2 x|` of `log2 x` (`+0` at
   `x = 1`, where `S1 = S2`); the axiom makes it `RN(log2 x)`.
 -/
-import Mathri.Log2.F64.CR.AccKernel
-import Mathri.Log2.F64.CR.TMD
-import Mathri.Log2.F64.Spec
-import Mathri.Sin.F64.CR.AccRound
+module
+
+public import Mathri.Log2.F64.CR.AccKernel
+public import Mathri.Log2.F64.CR.TMD
+public import Mathri.Log2.F64.Spec
+public import Mathri.Sin.F64.CR.AccRound
+
+@[expose] public section
 
 namespace Mathri.Log2
 

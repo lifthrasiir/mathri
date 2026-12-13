@@ -8,8 +8,12 @@ numbers. With `c` the high part of `LH` and `cr ≈ LH - c + LL`:
 `ln_sumN`: `rh + d` is within `(K + Lr/2^51 + 2^-65)·|y·log 2|` of `y·log 2`, for `h + l` within
 `K·|y|` of `y` and `|l| ≤ Lr·|y|`.
 -/
-import Mathri.Log2.F64.Err
-import Mathri.Sin.F64.CR.FastKernel
+module
+
+public import Mathri.Log2.F64.Err
+public import Mathri.Sin.F64.CR.FastKernel
+
+@[expose] public section
 
 namespace Mathri.Log
 

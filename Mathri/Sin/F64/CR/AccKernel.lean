@@ -12,10 +12,14 @@ With `ρ = |θ|` the reduced argument (`θ = φπ/128`, `|φ| ≤ 1/2`) and `a =
 Every product truncates (`c64Mul`), and the Horner schemes never go below zero: their coefficients
 decrease and `z ≤ 2^-12`.
 -/
-import Mathri.Sin.F64.CR.AccRed
-import Mathri.Sin.F64.Core
-import Mathri.Sin.OddPolyApprox
-import Mathri.Real.CosTaylor
+module
+
+public import Mathri.Sin.F64.CR.AccRed
+public import Mathri.Sin.F64.Core
+public import Mathri.Sin.OddPolyApprox
+public import Mathri.Real.CosTaylor
+
+@[expose] public section
 
 namespace Mathri.Sin
 

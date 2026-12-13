@@ -9,7 +9,11 @@ checks and their real-valued consequences.
   `z·(c1 + c2·z + c3·z² + c4·z³)` is within `45·2^-60` of `2^z - 1` (`p1Approx`). The degree-5
   term `(z·log 2)^5/120 ≤ 2^-54.55` dominates.
 -/
-import Mathri.Exp2.F64.Table
+module
+
+public import Mathri.Exp2.F64.Table
+
+@[expose] public section
 
 namespace Mathri.Exp2
 

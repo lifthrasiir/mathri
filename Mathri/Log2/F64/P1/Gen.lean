@@ -4,10 +4,14 @@ fast path of `Mathri.Log2.F64.P1.Fn` on positive normal inputs, with the data `P
 `Mathri.Log2.F64.P1.Data`, and `mathri_log2_p0` elsewhere. Without FMA, `p1NoFma` (`Mathri.Log2.lq64nFn_log2`): the same data,
 the products split, and the shell of `cr` on the other inputs.
 -/
-import Mathri.Log2.F64.P1.Spec
-import Mathri.Log2.F64.P1.NoFma
-import Mathri.Log2.F64.P1.Data
-import Mathri.Log2.F64.Inst
+module
+
+public import Mathri.Log2.F64.P1.Spec
+public import Mathri.Log2.F64.P1.NoFma
+public import Mathri.Log2.F64.P1.Data
+public import Mathri.Log2.F64.Inst
+
+@[expose] public section
 
 namespace Mathri.Log2.F64.P1.Gen
 

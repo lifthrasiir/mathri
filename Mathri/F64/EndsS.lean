@@ -9,8 +9,12 @@ programs of `log2` and `log` need, whose results take both signs.
   `endsSF c e` encloses `h`. For a negative `c` it is `ends_encl_gap` on `|c|`, `-h` and `e` with
   its sign bit flipped, negated word by word (`encl_neg_word`).
 -/
-import Mathri.F64.Ends
-import Mathri.F64.Abs
+module
+
+public import Mathri.F64.Ends
+public import Mathri.F64.Abs
+
+@[expose] public section
 
 namespace Mathri.F64
 

@@ -15,11 +15,15 @@ The correctly rounded binary64 `tanh`: `mathri_tanh_cr`, the fast paths of `p0` 
 fixed point): the series of `sinh`/`cosh` below `1/8`, the `exp2` kernel at `-2|x|` above, and a
 division, with the axiom `Mathri.TMD.tanh_tmd`.
 -/
-import Mathri.Sinh.F64.CR.FastSpec
-import Mathri.Sinh.F64.CR.SinhFastSpec
-import Mathri.Exp.F64.Inst
-import Mathri.Sinh.F64.CR.TanhSpec
-import Mathri.Atan.F64.CR.Inst
+module
+
+public import Mathri.Sinh.F64.CR.FastSpec
+public import Mathri.Sinh.F64.CR.SinhFastSpec
+public import Mathri.Exp.F64.Inst
+public import Mathri.Sinh.F64.CR.TanhSpec
+public import Mathri.Atan.F64.CR.Inst
+
+@[expose] public section
 
 namespace Mathri.Sinh.F64.CR.Inst
 

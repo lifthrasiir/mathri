@@ -16,7 +16,11 @@ The bound is proved on real numbers from the error of each operation (`crK_real`
 binary64 program (`crK_round`). With `u` and `η` as numerals every intermediate bound is linear in
 `|sn|`, `|cs·t|` and `|F|`, which is what `linarith` needs.
 -/
-import Mathri.F64.Err
+module
+
+public import Mathri.F64.Err
+
+@[expose] public section
 
 namespace Mathri.Sin
 

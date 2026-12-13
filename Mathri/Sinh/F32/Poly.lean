@@ -3,9 +3,13 @@ The binary32 `sinh` polynomial (`Mathri.Sinh.shPolyF`) keeps its promise on `[2^
 finite and within `2·u·sinh a` of `sinh a` (`shPoly_spec`). The roundings are bookkept on real
 numbers: `sh_horner` for the Horner part, `sh_outer` for the rest.
 -/
-import Mathri.Sinh.F32.Fn
-import Mathri.Real.Sinh
-import Mathri.Sin.F32.CR.Kernel
+module
+
+public import Mathri.Sinh.F32.Fn
+public import Mathri.Real.Sinh
+public import Mathri.Sin.F32.CR.Kernel
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

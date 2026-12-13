@@ -15,7 +15,11 @@ is at most `2^-145·(u - 1)` in units of `2^(376 - 2·ea)`: the relative error s
 `a = 1 + 2^-52` (`u - 1 ≥ 2^-24.5`, `V ≥ 2^376 + 2^350`). The rest is `asinh`'s: `log2 (V/2^376)`
 (`asLogV`) with `K = 2·ea`, `T' ≈ acosh a·2^256`, and `log2`'s output.
 -/
-import Mathri.Asinh.F64.CR.Acc
+module
+
+public import Mathri.Asinh.F64.CR.Acc
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

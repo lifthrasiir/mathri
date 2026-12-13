@@ -16,7 +16,11 @@ kernel gives `h + l ≈ log2 x`. Then, with `LH + LL ≈ log 2` (`LH = RN(log 2)
 The product `l·LH` and the test share one rounding: `l` is only known to `2^-12·|log2 x|`, and a
 separate rounding of `l·LH + t` would cost the test as much again. The programs need FMA.
 -/
-import Mathri.Log2.F64.Fn
+module
+
+public import Mathri.Log2.F64.Fn
+
+@[expose] public section
 
 namespace Mathri.Log
 

@@ -13,11 +13,15 @@ The test takes `1 ≤ k ≤ 2^52`, `S < 53` (which a tie needs: `2^S` divides `M
 
 `a2TinyCR_spec`: the model is `RN(arctan(a/b))`.
 -/
-import Mathri.Atan2.F64.CR.TinyRound
-import Mathri.Atan.F64.Kernel
-import Mathri.F64.Cvt
-import Mathri.F64.Abs
-import Mathri.F64.Scale
+module
+
+public import Mathri.Atan2.F64.CR.TinyRound
+public import Mathri.Atan.F64.Kernel
+public import Mathri.F64.Cvt
+public import Mathri.F64.Abs
+public import Mathri.F64.Scale
+
+@[expose] public section
 
 namespace Mathri.Atan2
 

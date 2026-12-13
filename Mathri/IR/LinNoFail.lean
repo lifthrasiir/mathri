@@ -4,7 +4,11 @@ when its continuation `k` adds none, so its runs never fail (`Mathri.IR.Exp.fail
 A program that fails around a word program (`fail` in its own code) needs this of the word
 program.
 -/
-import Mathri.IR.LinInline
+module
+
+public import Mathri.IR.LinInline
+
+@[expose] public section
 
 namespace Mathri.IR.Lin
 

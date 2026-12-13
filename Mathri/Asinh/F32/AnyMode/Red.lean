@@ -5,9 +5,13 @@ steps of round-to-nearest are not needed: the bound is coarse, but far below wha
 binary32 result needs. `wh` stays zero or at least `2^-81` (every operand is a multiple of
 `2^-81`, `roundM_isMul`), so that its high part can be split off.
 -/
-import Mathri.Asinh.F32.AnyMode.Fn
-import Mathri.Log2.F64.P0.NoFma.Red
-import Mathri.Asinh.F32.Kernel
+module
+
+public import Mathri.Asinh.F32.AnyMode.Fn
+public import Mathri.Log2.F64.P0.NoFma.Red
+public import Mathri.Asinh.F32.Kernel
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

@@ -6,10 +6,14 @@ The start of the binary64 `asinh_cr`'s accurate path as a straight-line word pro
 `A` is `atan`'s `M·2^(E' - 885)` (`Mathri.Atan.gA`) on `E' = min(E, 1023) - 2`; `P2` is `2^s` in
 12 limbs, `s = 376 - 2·ea`, or `s = 384` (which leaves `0`) for `2·ea > 376`.
 -/
-import Mathri.Asinh.F64.CR.LinSqrt
-import Mathri.Asinh.F64.CR.AccWord
-import Mathri.Atan.F64.CR.LinDec
-import Mathri.Atan.F64.CR.LinTheta
+module
+
+public import Mathri.Asinh.F64.CR.LinSqrt
+public import Mathri.Asinh.F64.CR.AccWord
+public import Mathri.Atan.F64.CR.LinDec
+public import Mathri.Atan.F64.CR.LinTheta
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

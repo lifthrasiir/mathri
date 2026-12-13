@@ -5,8 +5,12 @@ Do not edit: rerun the script.
 `mathri_cos_p9`: the binary64 `cos` within `2^9` ulps, on every input, with no axiom. It runs the reduction and the
 kernel of `mathri_sin_p9`, the kernel at the table entry `k + 64`.
 -/
-import Mathri.Cos.F64.Fn
-import Mathri.Sin.F64.TableData
+module
+
+public import Mathri.Cos.F64.Fn
+public import Mathri.Sin.F64.TableData
+
+@[expose] public section
 
 namespace Mathri.Cos.F64.P9.Gen
 

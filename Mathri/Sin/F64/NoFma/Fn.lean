@@ -9,9 +9,13 @@ The fast faithful binary64 `sin` without FMA (`p = 0`), as a Lean model of the p
 There is no Cody–Waite range: its FMA-free form would need an exact `k·π/128` in several pieces,
 and the Payne–Hanek reduction holds down to `2^-26` (`Mathri.Sin.d1PH_int`).
 -/
-import Mathri.Sin.F64.Fn
-import Mathri.Sin.F64.NoFma.Kernel
-import Mathri.Sin.F64.NoFma.PHR
+module
+
+public import Mathri.Sin.F64.Fn
+public import Mathri.Sin.F64.NoFma.Kernel
+public import Mathri.Sin.F64.NoFma.PHR
+
+@[expose] public section
 
 namespace Mathri.NoFma
 

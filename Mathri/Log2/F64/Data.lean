@@ -5,8 +5,12 @@ The data of the binary64 `log2`: the fast path's coefficients and tables (`W`,
 `Mathri.Log2.F64.Fn`) and the accurate path's tables and coefficients (`D`,
 `Mathri.Log2.F64.CR.Acc`).
 -/
-import Mathri.Log2.F64.Fn
-import Mathri.Log2.F64.CR.Acc
+module
+
+public import Mathri.Log2.F64.Fn
+public import Mathri.Log2.F64.CR.Acc
+
+@[expose] public section
 
 namespace Mathri.Log2.F64.Data
 

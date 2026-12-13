@@ -11,7 +11,11 @@ ends carry the sign of `v`. Then `sel m lo hi` (`lo` down, `hi` up, toward zero 
 of zero) is the rounding of `v` in the direction `m` (`sel_spec`): an interval program run in
 round-to-nearest gives the result of every other direction.
 -/
-import Mathri.F64.Interval
+module
+
+public import Mathri.F64.Interval
+
+@[expose] public section
 
 namespace Mathri.F64
 

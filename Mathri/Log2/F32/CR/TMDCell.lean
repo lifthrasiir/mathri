@@ -5,8 +5,12 @@ one rounding cell of the output (`Mathri.Log.F32.CR.cellOK_sound` with `two`).
 * `Good v`: `log2 v - b(v)` and `log2 v + b(v)` round alike (the claim of `Mathri.TMD.Log2fTMD`).
 * `good_cell`: an input checked by `Mathri.Log2.F32.CR.goodCellOK` is `Good`.
 -/
-import Mathri.Log.F32.CR.TMDCell
-import Mathri.Log2.F32.CR.Cell
+module
+
+public import Mathri.Log.F32.CR.TMDCell
+public import Mathri.Log2.F32.CR.Cell
+
+@[expose] public section
 
 namespace Mathri.Log2.F32.CR
 

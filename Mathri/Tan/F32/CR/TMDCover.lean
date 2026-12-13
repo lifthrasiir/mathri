@@ -2,8 +2,12 @@
 The cover of a binade in the binary32 `tan` TMD proof: a passing bitmap lists every lane, as a lane
 alone or a lane of a tile (`tfCover_lane`).
 -/
-import Mathri.Tan.F32.CR.TMDGood
-import Mathlib.Combinatorics.Colex
+module
+
+public import Mathri.Tan.F32.CR.TMDGood
+public import Mathlib.Combinatorics.Colex
+
+@[expose] public section
 
 namespace Mathri.F32
 

@@ -14,9 +14,13 @@ with `c1 = hi(C1h, 30)` (23 bits, `wC1a`) and `cl = RN((C1h - c1) + C1l)` (`wC1b
 computed from `C1h` and `C1l`. `l64nBody_ok`: `h + l` is within `2^-55·|w| + …` of
 `s0 + Ll + log2(z·R)` (`Mathri.Log2.l64n_err`), as for the FMA body.
 -/
-import Mathri.Log2.F64.P0.Kernel
-import Mathri.Log2.F64.P0.NoFma.Red
-import Mathri.Log2.F64.P0.NoFma.Err
+module
+
+public import Mathri.Log2.F64.P0.Kernel
+public import Mathri.Log2.F64.P0.NoFma.Red
+public import Mathri.Log2.F64.P0.NoFma.Err
+
+@[expose] public section
 
 namespace Mathri.Log2
 

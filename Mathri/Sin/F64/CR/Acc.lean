@@ -2,8 +2,12 @@
 The accurate path of the correctly rounded binary64 `sin`, on natural numbers: the reduction of
 `Mathri.Sin.F64.CR.AccRed` and the kernel of `Mathri.Sin.F64.CR.AccKernel`, within `2^-126·|sin X|` of `sin X`.
 -/
-import Mathri.Sin.F64.CR.AccKernel
-import Mathri.F64.FixOut
+module
+
+public import Mathri.Sin.F64.CR.AccKernel
+public import Mathri.F64.FixOut
+
+@[expose] public section
 
 namespace Mathri.Sin
 

@@ -10,11 +10,15 @@ fields at most 26 apart (`hkSgn_spec`):
 
 In the second case `|h - c| ≤ 75·2^-106·h`, so `|D| < 2^63` as for the midpoint test.
 -/
-import Mathri.Hypot.F64.CR.Kernel
-import Mathri.Hypot.F64.CR.Clamp
-import Mathri.Hypot.F64.Fn
-import Mathri.F64.Interval
-import Mathri.F64.FastSum
+module
+
+public import Mathri.Hypot.F64.CR.Kernel
+public import Mathri.Hypot.F64.CR.Clamp
+public import Mathri.Hypot.F64.Fn
+public import Mathri.F64.Interval
+public import Mathri.F64.FastSum
+
+@[expose] public section
 
 namespace Mathri.Hypot.F64
 

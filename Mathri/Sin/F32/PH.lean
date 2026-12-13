@@ -20,9 +20,13 @@ modulo 2:
 `sinPH_spec` proves the relative error from the table check, the constants and the kernel, as
 `sinCW_spec` does for Cody–Waite, and shares its kernel step (`kernel_finish`).
 -/
-import Mathri.Sin.F32.CW
-import Mathri.F32.Cvt
-import Mathri.F32.PiDist
+module
+
+public import Mathri.Sin.F32.CW
+public import Mathri.F32.Cvt
+public import Mathri.F32.PiDist
+
+@[expose] public section
 
 namespace Mathri.Sin
 

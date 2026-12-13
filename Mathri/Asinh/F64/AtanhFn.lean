@@ -10,9 +10,13 @@ The binary64 `atanh_p0` as a MathriIR program, and its Lean model. On `a = |x|` 
 The logarithm runs the kernel of `Mathri.Asinh.F64.Kernel` (`lnDD`) on the double-double of
 `Mathri.Asinh.F64.AtanhRed`. The program needs FMA.
 -/
-import Mathri.Asinh.F64.Kernel
-import Mathri.Asinh.F64.AtanhRed
-import Mathri.Atan.F64.Kernel
+module
+
+public import Mathri.Asinh.F64.Kernel
+public import Mathri.Asinh.F64.AtanhRed
+public import Mathri.Atan.F64.Kernel
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

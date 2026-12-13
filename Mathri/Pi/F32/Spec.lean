@@ -3,7 +3,11 @@ The promises of the binary32 `sinpi`, `cospi` and `tanpi` programs (`Mathri.Pi.p
 with no axiom (`pfFn_faithful`), correctly rounded under `Mathri.TMD.PifTMD` with its hard cases as
 exceptions (`pfFn_cr`), and the IEEE values at the zeros and poles in both cases.
 -/
-import Mathri.Pi.F32.Fn
+module
+
+public import Mathri.Pi.F32.Fn
+
+@[expose] public section
 
 namespace Mathri.Pi
 

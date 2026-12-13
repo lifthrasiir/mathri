@@ -7,8 +7,12 @@ test, which is wider than the FMA kernel's (`2^-58` against `2^-63`) since this 
 * `nfK_real_cr`: `d1K_real_of` with the bounds this path has (a table within `2^-100`, `rl` within
   `2^-51·|rh| + 2^-76`): `s0 + t` within `2^-61·(|S| + |rh|) + 2^-124`.
 -/
-import Mathri.Sin.F64.NoFma.Fn
-import Mathri.Sin.F64.CR.Fast
+module
+
+public import Mathri.Sin.F64.NoFma.Fn
+public import Mathri.Sin.F64.CR.Fast
+
+@[expose] public section
 
 namespace Mathri.NoFma
 

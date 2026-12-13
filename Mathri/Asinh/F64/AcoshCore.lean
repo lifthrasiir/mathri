@@ -6,7 +6,11 @@ each branch's result `v`, before the last rounding, is within `arcosh x/2^54`.
 * `acosh_mid_real`: `v` near `log(th + tl)`, `th + tl` near `x + √(x² - 1)`, `x ≥ 1 + 2^-52`;
 * `acosh_big_real`: `v` near `log x + LH`, `x ≥ 2^25`: `0 ≤ log(2x) - arcosh x ≤ 1/(x + √(x² - 1))²`.
 -/
-import Mathri.Asinh.F64.Core
+module
+
+public import Mathri.Asinh.F64.Core
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

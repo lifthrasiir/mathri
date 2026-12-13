@@ -1,7 +1,11 @@
 /-
 Chunk 0 of the hard cases of `mathri_acoshf_in` (`Mathri.Asinh.F32.IN.Hard`).
 -/
-import Mathri.Asinh.F32.IN.Hard
+module
+
+public import Mathri.Asinh.F32.IN.Hard
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

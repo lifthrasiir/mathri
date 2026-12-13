@@ -3,8 +3,12 @@ The shell of `pownf` (`Mathri.Pow.pownfG`) keeps its promises around any core: t
 of Annex F (`pownfG_ends`), and on finite `x ≠ 0`, `1` at `n = 0`, else the core's magnitude word
 with the sign of `x^n` (`pownfG_dom`).
 -/
-import Mathri.Pow.F32.Shell
-import Mathri.Pow.ShellN
+module
+
+public import Mathri.Pow.F32.Shell
+public import Mathri.Pow.ShellN
+
+@[expose] public section
 
 namespace Mathri.Pow
 

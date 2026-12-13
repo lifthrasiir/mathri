@@ -13,8 +13,12 @@ Each kernel is within `E·|sin X|` (`D1KerRel`), so the quotient `s/c` is within
 `p = 2` comes from the faithful kernel, not from `mathri_sin_p2`'s: two of those (`3.4·2^-53` each)
 only give `2^3` ulps.
 -/
-import Mathri.Tan.F64.Fn
-import Mathri.Sin.F64.P26.Kernel
+module
+
+public import Mathri.Tan.F64.Fn
+public import Mathri.Sin.F64.P26.Kernel
+
+@[expose] public section
 
 namespace Mathri.Tan
 

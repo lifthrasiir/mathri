@@ -4,10 +4,14 @@ The exponential of the binary64 `tanh` accurate path as a word program (`gThExp`
 kernel (`Mathri.Exp2.gSplit`, `gKer`), `N = 2^128 + R`, `P = N·2^(ie' - 1979)` (`gPow2`, `gMulShr`),
 and the 7 limbs of `X1 = 2^197 + P` and `Y1 = 2^197 - P`, i.e. `thExpXY E Y`.
 -/
-import Mathri.Sinh.F64.CR.TanhAcc
-import Mathri.Exp.F64.CR.LinRed
-import Mathri.Exp2.F64.CR.LinAcc
-import Mathri.Atan.F64.CR.LinBase
+module
+
+public import Mathri.Sinh.F64.CR.TanhAcc
+public import Mathri.Exp.F64.CR.LinRed
+public import Mathri.Exp2.F64.CR.LinAcc
+public import Mathri.Atan.F64.CR.LinBase
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

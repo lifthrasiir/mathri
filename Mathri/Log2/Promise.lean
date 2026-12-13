@@ -1,8 +1,12 @@
 /-
 The `log2f` and `log2` families (`Mathri.Promise`).
 -/
-import Mathri.Log2.Spec
-import Mathri.Promise
+module
+
+public import Mathri.Log2.Spec
+public import Mathri.Promise
+
+@[expose] public section
 
 namespace Mathri.Log2
 

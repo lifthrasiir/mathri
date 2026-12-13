@@ -9,9 +9,13 @@
 `rh + rl = p + l` is `t·π/128` within `2^-71` relative (`ppnDD_spec`), where the FMA's `ppRH`,
 `ppRL` give `2^-102`: enough for the kernels without FMA, which ask `2^-69`.
 -/
-import Mathri.Pi.F64.Spec
-import Mathri.F64.Split
-import Mathri.Sin.F64.CR.FastKernel
+module
+
+public import Mathri.Pi.F64.Spec
+public import Mathri.F64.Split
+public import Mathri.Sin.F64.CR.FastKernel
+
+@[expose] public section
 
 namespace Mathri.Pi
 

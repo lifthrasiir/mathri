@@ -7,7 +7,11 @@ The kernel of the accurate path of the binary64 `asinh_cr` as a straight-line wo
 `log2`'s Horner scheme (`Mathri.Log2.gHorL`) on its top 4 limbs, and `M = 2·⌊wf·H/2^64⌋` in 9 limbs.
 The rest is `log2`'s kernel (`Mathri.Log2.gKer`) with `K + q + 1024` for its exponent.
 -/
-import Mathri.Asinh.F64.CR.LinRed
+module
+
+public import Mathri.Asinh.F64.CR.LinRed
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

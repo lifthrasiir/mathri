@@ -8,7 +8,11 @@ Below `2^-26` the shell returns `1`, which is `RN(cosh x)` there: the largest su
 `cosh x` lies below the midpoint `1 + 2^-53` (`roundAt_cosh_tiny`). The rest of the shell is `p0`'s
 (`Mathri.Sinh.coshG_fin`, `coshG_special`).
 -/
-import Mathri.Sinh.F64.CR.AccPath
+module
+
+public import Mathri.Sinh.F64.CR.AccPath
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

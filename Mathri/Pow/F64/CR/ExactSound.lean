@@ -4,9 +4,13 @@ where its test `pxOK` passes on the magnitude word `ax` of a finite `x > 0` and 
 word `pxWd` holds `RN64(x^y)`. The words' quantities as naturals, then `px_caseA` or
 `px_caseB_nat`.
 -/
-import Mathri.Pow.F64.CR.ExactSpec
-import Mathri.Pow.F64.P0.Spec
-import Mathri.IR.LinWord
+module
+
+public import Mathri.Pow.F64.CR.ExactSpec
+public import Mathri.Pow.F64.P0.Spec
+public import Mathri.IR.LinWord
+
+@[expose] public section
 
 namespace Mathri.Pow
 

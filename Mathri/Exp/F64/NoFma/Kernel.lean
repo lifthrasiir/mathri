@@ -8,8 +8,12 @@ The kernel of the binary64 `exp` without FMA (`Mathri.Exp.efnKer64`): `efKer64` 
 
 `ef64Main_real` takes all three, and the kernel keeps the bound `44·2^-69` (`efnKer64_spec`).
 -/
-import Mathri.Exp.F64.Kernel
-import Mathri.Exp.F64.NoFma.Red
+module
+
+public import Mathri.Exp.F64.Kernel
+public import Mathri.Exp.F64.NoFma.Red
+
+@[expose] public section
 
 namespace Mathri.Exp
 

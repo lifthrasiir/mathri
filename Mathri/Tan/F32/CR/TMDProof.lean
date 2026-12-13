@@ -7,7 +7,11 @@ finite binary32 `x ≥ 2^-12` is a lane of the binade of its exponent field
 The default build keeps the axiom: the certificates take hours of kernel time. The optional target
 `MathriTMD` builds this module and checks it against the axiom.
 -/
-import Mathri.Tan.F32.CR.Cert
+module
+
+public import Mathri.Tan.F32.CR.Cert
+
+@[expose] public section
 
 namespace Mathri.TMD
 

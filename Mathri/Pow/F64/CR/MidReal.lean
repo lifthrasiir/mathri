@@ -6,7 +6,11 @@ give `x^y = M·2^f` with `M` odd,
 * for `y > 0`, `mx = r^(2^k)`, `M = r^N` and `d·N = f·2^k` (`px_mid_pos`);
 * for `y < 0`, `mx = M = 1` and `d·N = -f·2^k` (`px_mid_neg`).
 -/
-import Mathri.Pow.Spec
+module
+
+public import Mathri.Pow.Spec
+
+@[expose] public section
 
 namespace Mathri.Pow
 

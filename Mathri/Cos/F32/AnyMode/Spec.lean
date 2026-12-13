@@ -4,9 +4,13 @@
 computes `sin(x + π/2) = cos x` with the bound of `crKerM_spec` (`crKerM_cos`), and every binary32
 `x` has `|cos x| ≥ 2^-31`. Tiny inputs return `1`, `RN(cos x)`.
 -/
-import Mathri.Cos.F32.AnyMode.Fn
-import Mathri.Sin.F32.AnyMode.Spec
-import Mathri.Cos.F32.CR.Faithful
+module
+
+public import Mathri.Cos.F32.AnyMode.Fn
+public import Mathri.Sin.F32.AnyMode.Spec
+public import Mathri.Cos.F32.CR.Faithful
+
+@[expose] public section
 
 namespace Mathri.Cos
 

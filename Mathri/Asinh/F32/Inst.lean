@@ -5,11 +5,15 @@ with no axiom (`Mathri.Asinh.F32.AnyMode`: the last rounding on the words, and `
 `2^-12` for `asinhf` and `atanhf`), and `mathri_<f>_cr`, correctly rounded under
 `Mathri.TMD.<f>_tmd`, with its hard cases as exceptions.
 -/
-import Mathri.Asinh.F32.Core
-import Mathri.Asinh.F32.AnyMode.Spec
-import Mathri.Asinh.F32.CR.TMD
-import Mathri.Asinh.Promise
-import Mathri.Log2.F64.Inst
+module
+
+public import Mathri.Asinh.F32.Core
+public import Mathri.Asinh.F32.AnyMode.Spec
+public import Mathri.Asinh.F32.CR.TMD
+public import Mathri.Asinh.Promise
+public import Mathri.Log2.F64.Inst
+
+@[expose] public section
 
 namespace Mathri.Asinh.F32.Inst
 

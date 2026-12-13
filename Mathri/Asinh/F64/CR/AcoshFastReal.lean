@@ -9,8 +9,12 @@ within `2^-68·acosh a` of `acosh a`, with `|c| ≤ 2^-20·acosh a` (as `asinh`'
 * `acCR_big_real`, `a ≥ 2^25`: `X = 2a`, `c = -c'` with `c' = RN(RN(1/(4a))/a)`, as
   `acosh a = log(2a) + log(1 - 1/P)`, `P = 2a·(a + √(a² - 1)) ∈ [4a² - 2, 4a²]`.
 -/
-import Mathri.Asinh.F64.CR.FastReal
-import Mathri.Asinh.F64.AcoshCore
+module
+
+public import Mathri.Asinh.F64.CR.FastReal
+public import Mathri.Asinh.F64.AcoshCore
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

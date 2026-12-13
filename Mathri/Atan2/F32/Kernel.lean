@@ -3,11 +3,15 @@ The general case of `atan2f` (`Mathri.Atan2.a2fGen`) on finite `x ≠ 0`, `y ≠
 `F = atan(|y|/|x|)` for `x > 0` and `π - atan(|y|/|x|)` for `x < 0` (the magnitude of `atan2(y, x)`),
 it is either the word of `RN(F)` (the tiny branch) or the tail on `r` within `atB F` of `F`.
 -/
-import Mathri.Atan2.F32.Fn
-import Mathri.Atan2.F32.Tiny
-import Mathri.Atan.F32.AsinKer
-import Mathri.Atan.F32.AtanKer
-import Mathri.Real.Atan2
+module
+
+public import Mathri.Atan2.F32.Fn
+public import Mathri.Atan2.F32.Tiny
+public import Mathri.Atan.F32.AsinKer
+public import Mathri.Atan.F32.AtanKer
+public import Mathri.Real.Atan2
+
+@[expose] public section
 
 namespace Mathri.Atan2
 

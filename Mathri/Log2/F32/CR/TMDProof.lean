@@ -7,7 +7,11 @@ positive finite binary32 `x` is an input near an excepted lane checked directly
 The default build keeps the axiom: the certificates take minutes of kernel time. The optional
 target `MathriTMD` builds this module and checks it against the axiom.
 -/
-import Mathri.Log2.F32.CR.TMDNear
+module
+
+public import Mathri.Log2.F32.CR.TMDNear
+
+@[expose] public section
 
 namespace Mathri.Log2.F32.CR
 

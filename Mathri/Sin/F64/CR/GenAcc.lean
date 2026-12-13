@@ -2,7 +2,11 @@
 `mathri_sin_cr_acc`: the correctly rounded binary64 `sin` with the accurate path only (no fast
 path), on every input. Axiom: `Mathri.TMD.sin_tmd`.
 -/
-import Mathri.Sin.F64.CR.FnAcc
+module
+
+public import Mathri.Sin.F64.CR.FnAcc
+
+@[expose] public section
 
 namespace Mathri.Sin.F64.CR.GenAcc
 

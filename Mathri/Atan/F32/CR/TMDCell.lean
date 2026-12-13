@@ -4,11 +4,15 @@ What the direct checks of `Mathri.Atan.F32.CR.Cell` say about real numbers.
 * `cellOK_sound`: `arcsin x` lies strictly between the cell's midpoints.
 * `hard_cell`: a hard case rounds to its listed word.
 -/
-import Mathri.Atan.F32.CR.Cell
-import Mathri.Log.F32.CR.TMDCell
-import Mathri.F32.TrigEncReal
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
-import Mathlib.Analysis.Real.Pi.Bounds
+module
+
+public import Mathri.Atan.F32.CR.Cell
+public import Mathri.Log.F32.CR.TMDCell
+public import Mathri.F32.TrigEncReal
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
+public import Mathlib.Analysis.Real.Pi.Bounds
+
+@[expose] public section
 
 namespace Mathri.Atan.F32.CR
 

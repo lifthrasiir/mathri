@@ -7,7 +7,11 @@ What a passing region of `Mathri.LaneGeo.checkTn` says about real numbers: lane 
 * `RegionTn.good`, `RegionTn.round`, `RegionTn.far`: what they say about `RN(F ± b)`, about a hard
   case, and about the binary32 numbers near `F` (a region of points).
 -/
-import Mathri.F32.TanReal
+module
+
+public import Mathri.F32.TanReal
+
+@[expose] public section
 
 namespace Mathri.LaneGeo
 

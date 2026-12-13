@@ -4,10 +4,14 @@ the kernel in mode `m` is within `2^-45·e^x` of `e^x` (`efKerM_spec`), and the 
 the words, is at least as close as rounding to nearest (`Mathri.F32.rndWF_spec`), so faithful
 (`Mathri.F32.faithful_of_le`). The ends of the range do not round.
 -/
-import Mathri.Exp.F32.Spec
-import Mathri.Exp.F32.AnyMode.Kernel
-import Mathri.Exp2.F32.AnyMode.Spec
-import Mathri.Sin.F32.P0.Faithful
+module
+
+public import Mathri.Exp.F32.Spec
+public import Mathri.Exp.F32.AnyMode.Kernel
+public import Mathri.Exp2.F32.AnyMode.Spec
+public import Mathri.Sin.F32.P0.Faithful
+
+@[expose] public section
 
 namespace Mathri.Exp
 

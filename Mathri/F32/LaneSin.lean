@@ -15,7 +15,11 @@ Signed rotations on packed rows, checked by Lean's kernel: the lanes of `sin` an
   `2^(q-25)`, which holds the midpoints of each binade from `2^(q-P-1)` up, with a margin that
   bounds the axiom's `b` on the band. A lane in no band is excepted.
 -/
-import Mathri.F32.LaneRot
+module
+
+public import Mathri.F32.LaneRot
+
+@[expose] public section
 
 namespace Mathri.LaneGeo
 

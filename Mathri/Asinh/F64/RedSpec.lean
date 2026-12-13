@@ -7,10 +7,14 @@ The reduction of the binary64 `asinh` (`Mathri.Asinh.F64.Red`) against `a + √(
   `r + rl` within `q/2^99` of `q`;
 * `asinhT_spec`: `th + tl` within `t/2^98` of `t = a + q`, `th ≥ 1`, `|tl| ≤ th/2^48`.
 -/
-import Mathri.Asinh.F64.Red
-import Mathri.Asinh.F64.RedErr
-import Mathri.F64.FastSum
-import Mathri.F64.EFT
+module
+
+public import Mathri.Asinh.F64.Red
+public import Mathri.Asinh.F64.RedErr
+public import Mathri.F64.FastSum
+public import Mathri.F64.EFT
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

@@ -10,9 +10,13 @@
     y  = (bits(t) & 1) < 1 ? ys : yc
     return y with its sign flipped by bit 1 of bits(t)
 -/
-import Mathri.Sin.F32.P0.Red
-import Mathri.Sin.F32.P0.Faithful
-import Mathri.Sin.F32.PH
+module
+
+public import Mathri.Sin.F32.P0.Red
+public import Mathri.Sin.F32.P0.Faithful
+public import Mathri.Sin.F32.PH
+
+@[expose] public section
 
 namespace Mathri.Sin
 

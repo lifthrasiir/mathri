@@ -3,9 +3,13 @@ The shell of the binary64 `pown` (`Mathri.Pow.pownG`) keeps its promises around 
 special values of Annex F (`pownG_ends`), and on finite `x ≠ 0`, `1` at `n = 0`, else the core's
 magnitude word with the sign of `x^n` (`pownG_dom`). A port of the binary32 shell's proofs.
 -/
-import Mathri.Pow.F64.FnN
-import Mathri.Pow.F64.ShellR
-import Mathri.Pow.ShellN
+module
+
+public import Mathri.Pow.F64.FnN
+public import Mathri.Pow.F64.ShellR
+public import Mathri.Pow.ShellN
+
+@[expose] public section
 
 namespace Mathri.Pow
 

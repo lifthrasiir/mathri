@@ -5,8 +5,12 @@ What the rows of `Mathri.LaneGeo.checkSin` hold.
   `linHiN` of the lanes; `linLoN_le`, `le_linHiN` bound those below and above.
 * `sinRows_spec`: the base rows enclose `2^P·(cos(j·d) + 2)` and `2^P·(sin(j·d) + 2)`.
 -/
-import Mathri.F32.SinEnc
-import Mathri.F32.GeoReal
+module
+
+public import Mathri.F32.SinEnc
+public import Mathri.F32.GeoReal
+
+@[expose] public section
 
 namespace Mathri.LaneGeo
 

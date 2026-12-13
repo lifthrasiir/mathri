@@ -11,10 +11,14 @@ and the word of `s` holds `k` in its low bits, as in `exp2` (`ef_red`). The obli
 `1/log 2 ≈ IH + IL` (`EfRedInst`): `IH = n/2^28` with `n < 2^29`, `|IL| ≤ 2^-30`, and `IH + IL`
 within `2^-80` of `1/log 2`, checked against the enclosure of `log 2`.
 -/
-import Mathri.Exp.F32.Fn
-import Mathri.Exp2.F32.Red
-import Mathri.Real.Exp
-import Mathri.Sin.F32.CR.Kernel
+module
+
+public import Mathri.Exp.F32.Fn
+public import Mathri.Exp2.F32.Red
+public import Mathri.Real.Exp
+public import Mathri.Sin.F32.CR.Kernel
+
+@[expose] public section
 
 namespace Mathri.Exp
 

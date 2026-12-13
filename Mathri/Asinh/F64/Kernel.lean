@@ -18,8 +18,12 @@ On a normal `x > 0` and a small `c`, `lnAddF` runs the kernel of the binary64 `l
 
 Both need FMA.
 -/
-import Mathri.Asinh.F64.Err
-import Mathri.Log.F64.Spec
+module
+
+public import Mathri.Asinh.F64.Err
+public import Mathri.Log.F64.Spec
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

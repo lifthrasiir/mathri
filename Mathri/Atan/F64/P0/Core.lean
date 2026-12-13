@@ -7,8 +7,12 @@ The Taylor branch is `Mathri.Atan.a64KerT_spec`; the table branch `Mathri.Atan.a
 the table point from `Mathri.Atan.a64TW_spec` and the entries from
 `Mathri.Atan.A64Inst.tab_spec`.
 -/
-import Mathri.Atan.F64.CoreW
-import Mathri.Atan.F64.P0.CoreBF
+module
+
+public import Mathri.Atan.F64.CoreW
+public import Mathri.Atan.F64.P0.CoreBF
+
+@[expose] public section
 
 namespace Mathri.Atan
 
@@ -34,6 +38,6 @@ theorem a64Ker_spec {W : A64Words} {c3 c5 c7 c9 c11 c13 : ℚ} {d : ℕ}
     rw [← eL] at fTl
     rw [← eH, ← eL] at hTl hTab
     rw [← htv] at hQt hg ht0 ht1 hTab
-    exact a64KerB_spec hI fqh fql hq0 h1 hl ft hQt hg ht0 ht1 fTh fTl hTh0 hTl hTab
+    exact a64KerB_spec hI fqh fql hq0 h1 hl ft hQt hg ht0 ht1 fTh fTl (by exact_mod_cast hTh0) hTl hTab
 
 end Mathri.Atan

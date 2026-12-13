@@ -4,8 +4,12 @@ The exponential of the accurate path of the correctly rounded `powf`: from `Y` w
 in `[2^128, 2^129)` within `2^23` units of `2^t·2^(128-ie)`, `ie = ⌊Y/2^128⌋ - 2048`: what the output
 (`Mathri.Pow.pfOut_spec`) needs.
 -/
-import Mathri.Exp2.F64.CR.AccKernel
-import Mathri.Pow.F32.Kernel
+module
+
+public import Mathri.Exp2.F64.CR.AccKernel
+public import Mathri.Pow.F32.Kernel
+
+@[expose] public section
 
 namespace Mathri.Pow
 

@@ -8,8 +8,12 @@ program, proved to compute the words of `Mathri.Log2.F64.IN.AccOut`:
 * `gOutTZ`, `gFinZ`: `gOutT` and `gFin` (`Mathri.Log2.F64.CR.LinOut`) on `gOutZ`, the words
   `l64OutTZ T s` and `l64OutZ S1 S2`.
 -/
-import Mathri.Log2.F64.CR.LinOut
-import Mathri.Log2.F64.IN.AccOut
+module
+
+public import Mathri.Log2.F64.CR.LinOut
+public import Mathri.Log2.F64.IN.AccOut
+
+@[expose] public section
 
 namespace Mathri.Log2
 

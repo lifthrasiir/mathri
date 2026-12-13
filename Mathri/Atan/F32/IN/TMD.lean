@@ -21,8 +21,12 @@ Audit: each list between the markers is the tool's output, byte for byte,
         Mathri/Atan/F32/IN/TMD.lean)
     done
 -/
-import Mathri.Atan.F32.CR.TMD
-import Mathri.F32.Interval
+module
+
+public import Mathri.Atan.F32.CR.TMD
+public import Mathri.F32.Interval
+
+@[expose] public section
 
 namespace Mathri.TMD
 

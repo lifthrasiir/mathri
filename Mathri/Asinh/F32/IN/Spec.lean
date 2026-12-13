@@ -11,10 +11,14 @@
 * `acosh` has its own domain: its ends come directly from `F32.tail_enclX`, or from the listed
   cases, checked by running the program (`Mathri.Atan.acosInHardOK`); `acosh 1 = 0` exactly.
 -/
-import Mathri.Asinh.F32.IN.Fn
-import Mathri.Asinh.F32.IN.TMD
-import Mathri.Asinh.F32.Spec
-import Mathri.Sinh.F32.IN.Spec
+module
+
+public import Mathri.Asinh.F32.IN.Fn
+public import Mathri.Asinh.F32.IN.TMD
+public import Mathri.Asinh.F32.Spec
+public import Mathri.Sinh.F32.IN.Spec
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

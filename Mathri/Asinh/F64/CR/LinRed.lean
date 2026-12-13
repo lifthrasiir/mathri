@@ -6,10 +6,14 @@ of `P = V·2^(1029 - q)·Rn[j]` (`asP`).
 The word `asWv V` is `⌊V/2^(320 + r)⌋ + (log2 V + 646)·2^52` with `r = log2 V - 372`, from limbs 10
 and 11 of `V`.
 -/
-import Mathri.Asinh.F64.CR.AccLogRed
-import Mathri.Atan.F64.CR.LinSqrt
-import Mathri.Atan.F64.CR.LinTheta
-import Mathri.Log2.F64.CR.LinKernel
+module
+
+public import Mathri.Asinh.F64.CR.AccLogRed
+public import Mathri.Atan.F64.CR.LinSqrt
+public import Mathri.Atan.F64.CR.LinTheta
+public import Mathri.Log2.F64.CR.LinKernel
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

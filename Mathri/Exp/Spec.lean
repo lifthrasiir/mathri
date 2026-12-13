@@ -11,7 +11,11 @@ For binary64 the ends are `1024·log 2` and `-1075·log 2`.
 The ends are irrational, and no binary32 or binary64 lies on them; the programs test `x` against the
 nearest values of the format (`Mathri.Exp.F32.Fn`, `Mathri.Exp.F64.Fn`).
 -/
-import Mathri.Exp2.Spec
+module
+
+public import Mathri.Exp2.Spec
+
+@[expose] public section
 
 namespace Mathri.Exp
 

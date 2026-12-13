@@ -8,8 +8,12 @@ and `x + L ≈ arctan(x + l)`: the series to `x^9` within `2^-79·x` (`a64_ser9`
 against `arctan x + l - x²·l` within `2^-80·x` (`a64_shift2`), and the error of each rounding
 as `k2T_real` collects them.
 -/
-import Mathri.Atan.F64.CR.FastKerP
-import Mathri.Atan.F64.CoreT
+module
+
+public import Mathri.Atan.F64.CR.FastKerP
+public import Mathri.Atan.F64.CoreT
+
+@[expose] public section
 
 namespace Mathri.Atan
 

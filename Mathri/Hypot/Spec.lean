@@ -10,12 +10,16 @@ within `2^p` ulp of the norm lies beyond the largest finite value. The special i
 ISO C: an infinity gives `+∞` whatever the other input is (NaN included), and otherwise a NaN
 gives NaN. Two zeros give `+0`, whatever their signs.
 -/
-import Mathri.F32.Special
-import Mathri.F64.Special
-import Mathri.F32.Directed
-import Mathri.F64.Interval
-import Mathri.F64.EFT
-import Mathri.IR
+module
+
+public import Mathri.F32.Special
+public import Mathri.F64.Special
+public import Mathri.F32.Directed
+public import Mathri.F64.Interval
+public import Mathri.F64.EFT
+public import Mathri.IR
+
+@[expose] public section
 
 namespace Mathri.Hypot
 

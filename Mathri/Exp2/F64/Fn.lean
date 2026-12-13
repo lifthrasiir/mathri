@@ -27,8 +27,12 @@ and the result is `y·2^ie`, by adding `ie·2^52` to the word of `y` (`ie` from 
 
 The programs need FMA (in `tl`).
 -/
-import Mathri.Exp2.Spec
-import Mathri.IR
+module
+
+public import Mathri.Exp2.Spec
+public import Mathri.IR
+
+@[expose] public section
 
 namespace Mathri.Exp2
 

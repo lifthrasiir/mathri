@@ -13,8 +13,12 @@ FMA). From the chunks `c2`, `c1`, `c0` to `rh + rl ≈ V·π/128`,
 argument needed: `nfF2S_real`). The result is within `2^-75·|V| + 2^-128` of `V·π/128`: less
 precise than with FMA (`2^-108`), and plenty for the faithful kernel.
 -/
-import Mathri.Sin.F64.PHF
-import Mathri.F64.Split
+module
+
+public import Mathri.Sin.F64.PHF
+public import Mathri.F64.Split
+
+@[expose] public section
 
 namespace Mathri.NoFma
 

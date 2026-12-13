@@ -5,10 +5,14 @@ The output of the binary64 `atan`, `asin`, `acos` fast path: what Ziv's test
 `a64Sel`, which returns `RN(y)` when the test passes and the accurate path's answer otherwise
 (`fk_sel`), with the sign of `x` put back for the odd functions (`fk_odd_cr`).
 -/
-import Mathri.Atan.F64.CR.FastSpecKer
-import Mathri.Atan.F64.CR.FastComb
-import Mathri.Atan.F64.SpecKer
-import Mathri.Sin.F64.CR.Fast
+module
+
+public import Mathri.Atan.F64.CR.FastSpecKer
+public import Mathri.Atan.F64.CR.FastComb
+public import Mathri.Atan.F64.SpecKer
+public import Mathri.Sin.F64.CR.Fast
+
+@[expose] public section
 
 namespace Mathri.Atan
 

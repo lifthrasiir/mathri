@@ -20,7 +20,11 @@ kernel on `a` and `-a`, as `cosh`'s, and subtracts:
 
 On the big path `e^-a/2` is below `2^-74·sinh a`, so `cosh`'s path serves. The program needs FMA.
 -/
-import Mathri.Sinh.F64.Fn
+module
+
+public import Mathri.Sinh.F64.Fn
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

@@ -5,12 +5,16 @@ The correctly rounded binary64 `atan`, `asin` and `acos`: `mathri_<f>_cr`, the f
 `Mathri.TMD.atan_tmd`, `asin_tmd` and `acos_tmd`: with FMA in the reductions, and without
 (`…NoFma`), each with the program its SPMD versions run (`…_spmd`, one core in the fast path).
 -/
-import Mathri.Atan.F64.CR.AccCall
-import Mathri.Atan.F64.CR.AccData
-import Mathri.Atan.F64.CR.FastData
-import Mathri.Atan.F64.CR.FastSpecAcos
-import Mathri.Atan.F64.CR.FastSpecAsin
-import Mathri.Atan.F64.CR.FastSpecAtan
+module
+
+public import Mathri.Atan.F64.CR.AccCall
+public import Mathri.Atan.F64.CR.AccData
+public import Mathri.Atan.F64.CR.FastData
+public import Mathri.Atan.F64.CR.FastSpecAcos
+public import Mathri.Atan.F64.CR.FastSpecAsin
+public import Mathri.Atan.F64.CR.FastSpecAtan
+
+@[expose] public section
 
 namespace Mathri.Atan.F64.CR.Inst
 

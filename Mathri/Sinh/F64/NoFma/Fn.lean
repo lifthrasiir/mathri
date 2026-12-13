@@ -11,11 +11,15 @@ binary64 `exp` without FMA (`Mathri.Exp.efnKer64IR`): the programs of `Mathri.Si
 Each program runs the models of the paths around any kernel (`chMidK`, `chBigK`, `shMidK`,
 `thExpK`) on `efnKer64` (`nfCoshFn64_run`, `nfSinhFn64_run`, `nfTanhFn64_run`).
 -/
-import Mathri.Sinh.F64.NoFma.Div
-import Mathri.Sinh.F64.NoFma.Poly
-import Mathri.Sinh.F64.SinhFn
-import Mathri.Exp.F64.NoFma
-import Mathri.F64.Dekker
+module
+
+public import Mathri.Sinh.F64.NoFma.Div
+public import Mathri.Sinh.F64.NoFma.Poly
+public import Mathri.Sinh.F64.SinhFn
+public import Mathri.Exp.F64.NoFma
+public import Mathri.F64.Dekker
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

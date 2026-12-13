@@ -7,9 +7,13 @@ rounding of `2^-76`; `dh = RN(d0 + m)`, `dh - d0` exact (Sterbenz) and `m - (dh 
 rounding error of `d0 + m`, exact; `dl` adds `ql·t`. In all, `dh + dl` is `1 + (qh + ql)·t`
 within `2^-72`, with `|dl| ≤ 21·2^-54` (`a64K2D_spec`).
 -/
-import Mathri.Atan.F64.CR.FastKerP
-import Mathri.Atan.F64.RedEFT
-import Mathri.Atan.F64.CR.Fast
+module
+
+public import Mathri.Atan.F64.CR.FastKerP
+public import Mathri.Atan.F64.RedEFT
+public import Mathri.Atan.F64.CR.Fast
+
+@[expose] public section
 
 namespace Mathri.Atan
 

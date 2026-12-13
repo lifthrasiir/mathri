@@ -6,7 +6,11 @@ As in `exp2` (`Mathri.Exp2.e64Main_real`), `th + tl ≈ T = 2^(i0/64 + i1/4096)`
 with `|z| ≤ 0.7/8192`, and `1 + s ≈ (e^z - 1)/z` with `|s| ≤ 1/20000`. As `1 + s` is not rounded, the
 error of the polynomial is small; the reduction's error is in `Ez`'s bound `3·2^-68`.
 -/
-import Mathri.Exp2.F64.Err
+module
+
+public import Mathri.Exp2.F64.Err
+
+@[expose] public section
 
 namespace Mathri.Exp
 

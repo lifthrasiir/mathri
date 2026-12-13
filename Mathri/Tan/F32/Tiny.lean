@@ -3,8 +3,12 @@ Tiny inputs of the binary32 `tan`: for a binary32 `x` with `0 < |x| < 2^-12`, `t
 itself. `|tan x| ≥ |x|`, so `RN(tan x)` stays in the binade of `x`, and `|tan x - x| ≤ (7/20)·|x|³`
 is below half its spacing there.
 -/
-import Mathri.Tan.F64.Fn
-import Mathri.Sin.F32.CR.Tiny
+module
+
+public import Mathri.Tan.F64.Fn
+public import Mathri.Sin.F32.CR.Tiny
+
+@[expose] public section
 
 namespace Mathri.Tan
 

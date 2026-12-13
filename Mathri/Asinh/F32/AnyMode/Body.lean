@@ -4,7 +4,11 @@ The body of the FMA-free binary64 `log2` kernel in any rounding mode (`l64nBodyM
 bound is coarse: its main term is `c1·(wh - w)`, from the reduction (`l64nRedM_spec`), far below
 what a faithful binary32 result needs.
 -/
-import Mathri.Asinh.F32.AnyMode.Poly
+module
+
+public import Mathri.Asinh.F32.AnyMode.Poly
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

@@ -9,8 +9,12 @@ output, with room on both sides, by enclosures of `e^(2μ)` at the cell's two mi
 * `hardTCellOK`: a listed hard case, with no room.
 * `goodTCellOK`: any other input, with room for `16·2^-53·artanh x`.
 -/
-import Mathri.Log.F32.CR.Cell
-import Mathri.Asinh.F32.CR.TMD
+module
+
+public import Mathri.Log.F32.CR.Cell
+public import Mathri.Asinh.F32.CR.TMD
+
+@[expose] public section
 
 namespace Mathri.Asinh.F32.CR
 

@@ -7,7 +7,11 @@ down and up; a negative exponent compares products. `exp2BaseLo` encloses `2^176
 instead, checked by squarings (`exp2Base_ok`), for the `exp2…` checks. `expOK` asks that the given
 `lo, hi` enclose `2^P·e^q·2^kn/2^kp`. The proofs are in `Mathri.F32.ExpEncReal`.
 -/
-import Mathri.F32.LaneGeo
+module
+
+public import Mathri.F32.LaneGeo
+
+@[expose] public section
 
 namespace Mathri.F32
 

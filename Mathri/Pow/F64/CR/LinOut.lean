@@ -7,7 +7,11 @@ the word of `ie'`.
 6–8. `J± = ⌊X±/2^203⌋ >> a` with `a = paSh ie'`, the shift that `shrv` takes modulo 64 (`a ≤ 54` in
 the range of `ie'` where the word is used). The cases of `ie'` are selections, outermost last.
 -/
-import Mathri.Pow.F64.CR.LinExp
+module
+
+public import Mathri.Pow.F64.CR.LinExp
+
+@[expose] public section
 
 namespace Mathri.Pow
 

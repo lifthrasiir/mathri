@@ -11,12 +11,16 @@
 * `acos` is neither: its axiom lists both signs, and its ends come directly from
   `F32.tail_enclX`, or from the listed cases, checked by running the program (`acosInHardOK`).
 -/
-import Mathri.Atan.F32.IN.Fn
-import Mathri.Atan.F32.IN.TMD
-import Mathri.Atan.F32.Spec
-import Mathri.Atan.F32.AsinKer
-import Mathri.F32.InTiny
-import Mathri.Real.ArcTiny
+module
+
+public import Mathri.Atan.F32.IN.Fn
+public import Mathri.Atan.F32.IN.TMD
+public import Mathri.Atan.F32.Spec
+public import Mathri.Atan.F32.AsinKer
+public import Mathri.F32.InTiny
+public import Mathri.Real.ArcTiny
+
+@[expose] public section
 
 namespace Mathri.Atan
 

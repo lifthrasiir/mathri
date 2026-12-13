@@ -14,7 +14,11 @@ The reduction of the binary64 `acosh`: `t = x + √(x² - 1)` as a double-double
 `th + tl` is within `t/2^98` of `t`, with `th ≥ 1` and `|tl| ≤ th/2^48`
 (`Mathri.Asinh.acoshT_spec`).
 -/
-import Mathri.Log2.F64.Fn
+module
+
+public import Mathri.Log2.F64.Fn
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

@@ -5,7 +5,11 @@ Rounding to binary32 near a grid point.
   when its rounding is a multiple of `2^K` (`roundAt_mul_of_le`, `roundAt_mul_of_binade`);
 * `roundAt_eq_pow`: the same at a power of two.
 -/
-import Mathri.F32.EFT
+module
+
+public import Mathri.F32.EFT
+
+@[expose] public section
 
 namespace Mathri.F32
 

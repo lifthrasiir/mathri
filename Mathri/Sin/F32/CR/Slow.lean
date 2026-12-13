@@ -13,9 +13,13 @@ The 128-bit Payne–Hanek reduction of the correctly rounded `sinf`, for `|x| �
 `t = RN(cvt(rem - lb)·2^-56 + cvt(lb·2^45 + (flo >> 19))·2^-101)`, `lb = fhi mod 256`, where both
 conversions and both scalings are exact: one rounding in all.
 -/
-import Mathri.Sin.F32.CR.Fast
-import Mathri.Sin.F32.PH
-import Mathri.F64.EFT
+module
+
+public import Mathri.Sin.F32.CR.Fast
+public import Mathri.Sin.F32.PH
+public import Mathri.F64.EFT
+
+@[expose] public section
 
 namespace Mathri.Sin
 

@@ -8,7 +8,11 @@ they size the limbs of the word program.
 * reciprocal square root: `y' < 2^192` for `wt ≥ 2^188`, from the maximum `4F³` of
   `e·(3F - e)²` on `[0, 3F]`.
 -/
-import Mathri.Atan.F64.CR.Acc
+module
+
+public import Mathri.Atan.F64.CR.Acc
+
+@[expose] public section
 
 namespace Mathri.Atan
 

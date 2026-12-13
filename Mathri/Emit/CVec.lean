@@ -47,8 +47,12 @@ Darwin probes with a call to `___chkstk_darwin`. Flat, the values are blended in
 the lanes that are no exception into one mask, from the last exception up (the first takes
 precedence), before `d` runs on the lanes left.
 -/
-import Mathri.Emit.C
-import Mathri.Emit.CVecLayer
+module
+
+public import Mathri.Emit.C
+public import Mathri.Emit.CVecLayer
+
+@[expose] public section
 
 namespace Mathri.Emit.Vec
 

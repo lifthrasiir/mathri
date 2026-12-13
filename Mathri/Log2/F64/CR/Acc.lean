@@ -20,8 +20,12 @@ over `2^256`. The output takes `T = |S1 - S2|` and its sign: for `T ≥ 2^256` (
 word of `RN(⌊T/2^64⌋/2^224)` (`Mathri.F64.c64Bits`) plus `32·2^52`, which is `RN(T/2^256)`; below,
 the word of `RN(⌊T/2^32⌋/2^224)`; for `T = 0` (`x = 1`) the word of `+0`.
 -/
-import Mathri.Sin.F64.CR.AccOut
-import Mathri.Exp2.F64.CR.Acc
+module
+
+public import Mathri.Sin.F64.CR.AccOut
+public import Mathri.Exp2.F64.CR.Acc
+
+@[expose] public section
 
 namespace Mathri.Log2
 

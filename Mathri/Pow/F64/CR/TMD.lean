@@ -27,7 +27,11 @@ Audit:
     cc -O2 -o tmd_pow64 tools/tmd_pow64.c -lmpfr -lgmp -lm
     ./tmd_pow64 core-math/src/binary64/pow/pow.wc   # prints OK and exits with 0, in about 20 s
 -/
-import Mathri.Pow.Spec
+module
+
+public import Mathri.Pow.Spec
+
+@[expose] public section
 
 namespace Mathri.Pow
 

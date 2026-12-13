@@ -6,7 +6,11 @@ The instance of the binary32 `atan` core (`Mathri.Atan.atKF`), shared by `atanf`
 nearest to `arctan(i/64)`, `i = 0..64`, padded with `0` to 128 entries. The kernel checks every
 entry against FloatLib's enclosure of the arctangent of degree 30 (`Mathri.Atan.atTabOK`).
 -/
-import Mathri.Atan.F32.Table
+module
+
+public import Mathri.Atan.F32.Table
+
+@[expose] public section
 
 namespace Mathri.Atan.F32.Data
 

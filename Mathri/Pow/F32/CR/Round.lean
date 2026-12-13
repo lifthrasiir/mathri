@@ -11,9 +11,13 @@ Rounding to binary32 from an approximation `N·u` of `v`, `|v - N·u| ≤ 2^23·
 * `roundAt_le_max32`: below the overflow threshold the rounding is at most the largest finite
   value.
 -/
-import Mathri.Pow.F32.CR.Far
-import Mathri.F32.Bits
-import FloatLib.Numerics.Quantization.Deterministic.ShiftRight
+module
+
+public import Mathri.Pow.F32.CR.Far
+public import Mathri.F32.Bits
+public import FloatLib.Numerics.Quantization.Deterministic.ShiftRight
+
+@[expose] public section
 
 namespace Mathri.Pow
 

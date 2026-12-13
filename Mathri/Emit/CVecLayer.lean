@@ -15,6 +15,10 @@ the whole of a 32-bit register, or its low or high half.
 A mask is a vector of 32-bit lanes, `-1` or `0` (AVX2, NEON), or the bits of an `uint32_t`, bit
 `i` for lane `i` and the bits from `L` on clear (AVX-512).
 -/
+module
+
+@[expose] public section
+
 namespace Mathri.Emit.Vec.Layer
 
 /-- The lane types. -/

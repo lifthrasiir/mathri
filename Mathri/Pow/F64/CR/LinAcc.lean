@@ -11,8 +11,12 @@ The accurate path of the correctly rounded binary64 `pow` as one straight-line w
 
 It is printed as the C function `pow_accurate_word`, which `pow`, `powr` and `pown` share.
 -/
-import Mathri.IR.LinInline
-import Mathri.Pow.F64.CR.LinOut
+module
+
+public import Mathri.IR.LinInline
+public import Mathri.Pow.F64.CR.LinOut
+
+@[expose] public section
 
 namespace Mathri.Pow
 

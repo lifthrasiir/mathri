@@ -14,8 +14,12 @@ Audit: the list between the markers is the tool's output, byte for byte,
     cc -O2 -o tmd_cosf tools/tmd_cosf.c -lmpfr -lgmp -lpthread
     ./tmd_cosf in | diff - <(sed -n '/^-- BEGIN cosfInHard/,/^-- END cosfInHard/p' Mathri/Cos/F32/IN/TMD.lean)
 -/
-import Mathri.Cos.F32.CR.TMD
-import Mathri.F32.Interval
+module
+
+public import Mathri.Cos.F32.CR.TMD
+public import Mathri.F32.Interval
+
+@[expose] public section
 
 namespace Mathri.TMD
 

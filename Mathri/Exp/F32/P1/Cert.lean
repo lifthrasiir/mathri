@@ -5,8 +5,12 @@ Do not edit: rerun the script.
 The kernel of the binary32 `expf_p1` (`Mathri.Exp.F32.P1.Fn`): `p ≈ e^r` of degree 6 on
 `|r| ≤ 0.3466`, with the relative error `εk = 39/25·2^-24` checked by `interval`.
 -/
-import Mathri.Exp.F32.P1.Poly
-import FloatLib.Tactic.Interval
+module
+
+public import Mathri.Exp.F32.P1.Poly
+public import FloatLib.Tactic.Interval
+
+@[expose] public section
 
 namespace Mathri.Exp.F32.P1.Cert
 

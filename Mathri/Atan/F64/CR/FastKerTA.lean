@@ -10,7 +10,11 @@ real numbers, in two ranges of `x = qh`:
 
 Both against `arctan(x + l) ≥ 0.9999·x` (`a64_atan_lb2`).
 -/
-import Mathri.Atan.F64.CR.FastKerT
+module
+
+public import Mathri.Atan.F64.CR.FastKerT
+
+@[expose] public section
 
 namespace Mathri.Atan
 

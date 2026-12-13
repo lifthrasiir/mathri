@@ -17,8 +17,12 @@ The kernel is the binary32 `exp2`'s (`Mathri.Exp2.F32.Fn`) on `x/log 2`, which i
 where `s - SH = k/64` is `t` rounded to a multiple of `1/64`. It uses no FMA, and it is the same
 program on every target.
 -/
-import Mathri.Exp.Spec
-import Mathri.Exp2.F32.Fn
+module
+
+public import Mathri.Exp.Spec
+public import Mathri.Exp2.F32.Fn
+
+@[expose] public section
 
 namespace Mathri.Exp
 

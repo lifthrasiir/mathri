@@ -7,11 +7,15 @@ with a clear sign bit (`+0` included) and `±RN(π)` otherwise (`-0` included); 
 gives `±RN(π/2)` at `x = ±0`, and `±0` or `±RN(π)` at `x = +∞` or `-∞`; `y = ±∞` gives
 `±RN(π/2)` for a finite `x`, `±RN(π/4)` at `x = +∞` and `±RN(3π/4)` at `x = -∞`.
 -/
-import Mathri.F32.Directed
-import Mathri.F32.Ops
-import Mathri.F64.EFT
-import Mathri.IR
-import Mathri.Real.Atan2
+module
+
+public import Mathri.F32.Directed
+public import Mathri.F32.Ops
+public import Mathri.F64.EFT
+public import Mathri.IR
+public import Mathri.Real.Atan2
+
+@[expose] public section
 
 namespace Mathri.Atan2
 

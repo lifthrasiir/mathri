@@ -3,9 +3,13 @@ The binary32 `atan` core (`Mathri.Atan.atKF`) keeps its promise: for a finite bi
 `(0, 1]` (not too small: `η ≤ q/2^800`), `K(q)` is finite and within `7·u·arctan q` of `arctan q`
 (`atK_spec`); at `q = 0` it is `0` exactly (`atK_zero`).
 -/
-import Mathri.Atan.F32.Red
-import Mathri.Atan.F32.Table
-import Mathri.Atan.F32.Err
+module
+
+public import Mathri.Atan.F32.Red
+public import Mathri.Atan.F32.Table
+public import Mathri.Atan.F32.Err
+
+@[expose] public section
 
 namespace Mathri.Atan
 
@@ -180,7 +184,7 @@ theorem atK_zero {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 c2 c
   have hpv : val (q * t) = 0 := by rw [mul_exact hpf (by rw [h0, htv]; norm_num; exact g0), h0, htv]; norm_num
   have hdf : Fin64 (f64w wOne + q * t) := add_fin fOne hpf (by rw [vOne, hpv, big]; norm_num)
   have hdv : val (f64w wOne + q * t) = 1 := by
-    rw [add_exact hdf (by rw [vOne, hpv]; norm_num; exact onGrid_int 1 (by norm_num)), vOne, hpv]
+    rw [add_exact hdf (by rw [vOne, hpv]; norm_num; exact_mod_cast onGrid_int 1 (by norm_num)), vOne, hpv]
     norm_num
   set h := (q - t) / (f64w wOne + q * t) with hh
   have hhf : Fin64 h := div_fin hnf hdf (by rw [hdv]; norm_num) (by rw [hnv, hdv, big]; norm_num)

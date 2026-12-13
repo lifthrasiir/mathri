@@ -10,8 +10,12 @@ returns the correctly rounded `c = crCore` (`inCore_fst`) and a word whose sign 
 
 and `endsF` turns them into the enclosure (`inCore_encl`).
 -/
-import Mathri.Hypot.F64.IN.Sign
-import Mathri.Hypot.F64.CR.Spec
+module
+
+public import Mathri.Hypot.F64.IN.Sign
+public import Mathri.Hypot.F64.CR.Spec
+
+@[expose] public section
 
 namespace Mathri.Hypot.F64
 

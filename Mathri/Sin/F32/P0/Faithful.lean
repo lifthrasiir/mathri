@@ -4,8 +4,12 @@ The two branches of the faithful (`p = 0`) path: from a reduced argument `hi + l
 sum before its final rounding is within half an ulp (`faithful`), with the half ulp read off the
 binade: `2^-25·|v|` everywhere, `2^-25` once `|v| ≥ 1/2`.
 -/
-import Mathri.Sin.F32.P0.Kernel
-import Mathri.Real.CosTaylor
+module
+
+public import Mathri.Sin.F32.P0.Kernel
+public import Mathri.Real.CosTaylor
+
+@[expose] public section
 
 namespace Mathri.Sin
 

@@ -10,7 +10,11 @@ included) `xi`, `yi`, `ci`, the midpoint `m = c + ulp(c)/2` satisfies
 same holds for `c + k·ulp(c)/2` (`hardDk`, `d_realk`): the interval version takes `k = 0`, `c`
 itself.
 -/
-import Mathri.F64.Scale
+module
+
+public import Mathri.F64.Scale
+
+@[expose] public section
 
 namespace Mathri.Hypot.F64
 

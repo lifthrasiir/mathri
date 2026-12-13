@@ -4,8 +4,12 @@
 (`Mathri.Pi.pfInFn_spec`): the kernel of `mathri_{sin,cos,tan}pif_cr` (`Mathri.Pi.F32.Inst`) inside
 the interval program of `Mathri.Pi.F32.IN.Fn`, with the axioms' hard cases as exceptions.
 -/
-import Mathri.Pi.F32.IN.Spec
-import Mathri.Pi.F32.Inst
+module
+
+public import Mathri.Pi.F32.IN.Spec
+public import Mathri.Pi.F32.Inst
+
+@[expose] public section
 
 namespace Mathri.Pi.F32.IN.Inst
 

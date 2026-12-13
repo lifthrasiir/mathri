@@ -4,8 +4,12 @@ The reduced argument of the FMA-free binary64 `p1` (`Mathri.Log2.F64.P1.NoFma.Fn
 `w* = z·R - 1`, `z - 1` exactly where `R = 1`, and zero or at least `2^-106`: every part of it is a
 multiple of `2^-106`.
 -/
-import Mathri.Log2.F64.P1.Kernel
-import Mathri.F64.Split
+module
+
+public import Mathri.Log2.F64.P1.Kernel
+public import Mathri.F64.Split
+
+@[expose] public section
 
 namespace Mathri.Log2
 

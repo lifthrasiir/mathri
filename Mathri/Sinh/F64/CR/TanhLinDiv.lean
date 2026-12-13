@@ -4,9 +4,13 @@ The quotient and the output of the binary64 `tanh` accurate path as a word progr
 (`Mathri.Atan.gSeed`), four Newton steps (`Mathri.Atan.gRecIter`), `V = ⌊Y1·R/2^199⌋` and the word of
 `RN(V/F)` (`Mathri.Atan.gArcOut`), i.e. `arcOut (thCRDiv D X1 Y1) false`.
 -/
-import Mathri.Sinh.F64.CR.TanhAcc
-import Mathri.Atan.F64.CR.LinTheta
-import Mathri.Atan.F64.CR.LinOut
+module
+
+public import Mathri.Sinh.F64.CR.TanhAcc
+public import Mathri.Atan.F64.CR.LinTheta
+public import Mathri.Atan.F64.CR.LinOut
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

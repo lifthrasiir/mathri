@@ -7,8 +7,12 @@ positive normal binary32 and `u = ix + (2^30 - OFF)`,
 where `zw` lies in the `j`-th of the 128 runs of `2^16` words from `OFF = 0x3f338000`, and the
 binary32 of word `zw` is `x·2^-k` (`lq32_red`). The interval of index `76` is `[1 - 2^-9, 1 + 2^-8)`.
 -/
-import Mathri.F32.Bits
-import Mathri.F32.Ops
+module
+
+public import Mathri.F32.Bits
+public import Mathri.F32.Ops
+
+@[expose] public section
 
 namespace Mathri.Log2
 

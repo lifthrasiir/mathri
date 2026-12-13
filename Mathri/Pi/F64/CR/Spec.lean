@@ -5,7 +5,11 @@ axioms `Mathri.TMD.sinpi_tmd`, `cospi_tmd` and `pix_tmd`. Likewise `tanpi` (`Mat
 on any table whose fast kernel keeps its promise (`C64KerPOK`), under `Mathri.TMD.tanpi_tmd` and
 `pix_tmd`.
 -/
-import Mathri.Pi.F64.CR.Fn
+module
+
+public import Mathri.Pi.F64.CR.Fn
+
+@[expose] public section
 
 namespace Mathri.Pi
 

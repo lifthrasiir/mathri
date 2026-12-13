@@ -6,7 +6,11 @@ program (`gOut`), proved to compute `Mathri.Exp2.a64Out`.
 `⌊J/2^a⌋` (`a ≤ 53`) is a barrel shifter (`gShr`): six stages, each shifting by `2^i` where the bit
 `i` of `a` is set.
 -/
-import Mathri.Exp2.F64.CR.LinRed
+module
+
+public import Mathri.Exp2.F64.CR.LinRed
+
+@[expose] public section
 
 namespace Mathri.Exp2
 

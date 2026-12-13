@@ -7,8 +7,12 @@ The rows of a tile of the binary32 `tan` TMD proof (`Mathri.LaneGeo.tfRows`): ov
 * `tfUp_lo`, `tfUp_hi`: the upper half of a doubling, `w ↦ w + c`, by the binomial theorem.
 * `tfDbl_inv`: the doublings along `b`.
 -/
-import Mathri.Tan.F32.CR.TMDPoint
-import Mathri.F32.TanhReal
+module
+
+public import Mathri.Tan.F32.CR.TMDPoint
+public import Mathri.F32.TanhReal
+
+@[expose] public section
 
 namespace Mathri.F32
 

@@ -6,9 +6,13 @@ The accurate path of the correctly rounded binary64 `log2` as one straight-line 
 (`accCall_spec`): what the word program needs of `W` (`L64Pre`) holds on every word `cr` passes it
 (`l64AccLin_pre`), and there the word is `RN(log2 x)` (`l64Acc_spec`).
 -/
-import Mathri.IR.LinInline
-import Mathri.Log2.F64.CR.LinOut
-import Mathri.Log2.F64.CR.Spec
+module
+
+public import Mathri.IR.LinInline
+public import Mathri.Log2.F64.CR.LinOut
+public import Mathri.Log2.F64.CR.Spec
+
+@[expose] public section
 
 namespace Mathri.Log2
 

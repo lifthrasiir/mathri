@@ -13,8 +13,12 @@ Audit: the list between the markers is the tool's output, byte for byte,
     cc -O2 -o tmd_logf tools/tmd_logf.c -lmpfr -lgmp -lpthread
     ./tmd_logf in | diff - <(sed -n '/^-- BEGIN logfInHard/,/^-- END logfInHard/p' Mathri/Log/F32/IN/TMD.lean)
 -/
-import Mathri.Log.F32.CR.TMD
-import Mathri.F32.Interval
+module
+
+public import Mathri.Log.F32.CR.TMD
+public import Mathri.F32.Interval
+
+@[expose] public section
 
 namespace Mathri.TMD
 

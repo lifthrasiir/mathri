@@ -2,11 +2,15 @@
 The faithful binary32 powers: the core with the tail `RN32(E)` gives a magnitude word within an
 ulp of `|x|^y` (`pwMag_p0`), below `2^31` so that the shells can set the sign.
 -/
-import Mathri.Pow.F32.Kernel
-import Mathri.Pow.F32.ShellN
-import Mathri.Pow.F32.ShellR
-import Mathri.Pow.F32.PownBig
-import Mathri.F64.Cvt
+module
+
+public import Mathri.Pow.F32.Kernel
+public import Mathri.Pow.F32.ShellN
+public import Mathri.Pow.F32.ShellR
+public import Mathri.Pow.F32.PownBig
+public import Mathri.F64.Cvt
+
+@[expose] public section
 
 namespace Mathri.Pow
 

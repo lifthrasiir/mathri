@@ -6,10 +6,14 @@ On a positive finite `x ≠ 1` the kernel is within `Mathri.TMD.log2fB x` of `lo
 `|log2 x| ≥ 2^-25` there, so the `8η` of `l2Ker_spec` fits in the margin. At `x = 1` the kernel is
 within `8η` of `0`, which rounds to `0 = log2 1`.
 -/
-import Mathri.Log2.F32.Kernel
-import Mathri.Log2.F32.CR.TMD
-import Mathri.F32.Sign
-import Mathri.Exp2.F32.Spec
+module
+
+public import Mathri.Log2.F32.Kernel
+public import Mathri.Log2.F32.CR.TMD
+public import Mathri.F32.Sign
+public import Mathri.Exp2.F32.Spec
+
+@[expose] public section
 
 namespace Mathri.Log2
 

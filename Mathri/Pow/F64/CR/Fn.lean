@@ -19,9 +19,13 @@ exact path `pow_exact(ax, y)`, which fails when it cannot decide.
 The models are `pcMagW` and `pcMagFails` (`Mathri.Pow.F64.CR.FnEval` proves that the program
 computes them).
 -/
-import Mathri.Pow.F64.CR.Fast
-import Mathri.Pow.F64.CR.Acc
-import Mathri.Pow.F64.P0.Spec
+module
+
+public import Mathri.Pow.F64.CR.Fast
+public import Mathri.Pow.F64.CR.Acc
+public import Mathri.Pow.F64.P0.Spec
+
+@[expose] public section
 
 namespace Mathri.Pow
 

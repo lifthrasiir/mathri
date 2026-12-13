@@ -52,7 +52,11 @@ Audit:
     ./tmd_pownf 100 10        # 10 threads: about 30 s
 
 -/
-import Mathri.Pow.Spec
+module
+
+public import Mathri.Pow.Spec
+
+@[expose] public section
 
 namespace Mathri.TMD
 

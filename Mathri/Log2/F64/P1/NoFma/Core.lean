@@ -3,9 +3,13 @@ The FMA-free fast path of the binary64 `log2_p1` and `log_p1`: within `2u·|log_
 on every positive normal `x` (`lq64nFast_spec`), as `Mathri.Log2.lq64Fast_spec`, with the reduced
 argument of `Mathri.Log2.F64.P1.NoFma.Red` and the tail of `Mathri.Log2.F64.P1.NoFma.Kernel`.
 -/
-import Mathri.Log2.F64.P1.NoFma.Kernel
-import Mathri.Log2.F64.P1.NoFma.Red
-import Mathri.Log2.F64.P1.Core
+module
+
+public import Mathri.Log2.F64.P1.NoFma.Kernel
+public import Mathri.Log2.F64.P1.NoFma.Red
+public import Mathri.Log2.F64.P1.Core
+
+@[expose] public section
 
 namespace Mathri.Log2
 

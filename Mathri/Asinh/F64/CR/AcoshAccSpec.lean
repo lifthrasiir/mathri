@@ -8,10 +8,14 @@ is within `2^-144·log2 u` of `log2 (V/2^376) + 2·ea` (`acCRV_word`), which the
 `(2^-120 + 2^-180)·acosh x` (`asTo_err`), and `log2`'s output rounds a value within
 `2^-119·acosh x` of `acosh x`.
 -/
-import Mathri.Asinh.F64.CR.AcoshWord
-import Mathri.Asinh.F64.CR.AcoshTMD
-import Mathri.Asinh.F64.CR.AccSpec
-import Mathri.Asinh.F64.AcoshCore
+module
+
+public import Mathri.Asinh.F64.CR.AcoshWord
+public import Mathri.Asinh.F64.CR.AcoshTMD
+public import Mathri.Asinh.F64.CR.AccSpec
+public import Mathri.Asinh.F64.AcoshCore
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

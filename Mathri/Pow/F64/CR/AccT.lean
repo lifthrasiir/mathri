@@ -8,8 +8,12 @@ sign of `y·(S1 - S2)` it is within one unit of `y·(S1 - S2)/2^64`. That is wit
 `|y|·|S1 - S2 - L·2^320|/2^64` of `y·L·2^256`: at most `1100·2^-14 + 1` units at the interval of `1`
 (`|y| < 2^64`), at most `1100·512·2^43/2^64` elsewhere (`|y| ≤ 1100·512`).
 -/
-import Mathri.Pow.F64.CR.Acc
-import Mathri.F64.Bits
+module
+
+public import Mathri.Pow.F64.CR.Acc
+public import Mathri.F64.Bits
+
+@[expose] public section
 
 namespace Mathri.Pow
 

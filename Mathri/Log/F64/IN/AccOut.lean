@@ -4,9 +4,13 @@ truncated toward zero by `log2_in`'s output (`Mathri.Log2.l64OutTZ`): its word `
 `log x - c` of the sign of `c`, and its ends enclose `log x` under `Mathri.TMD.log_in_tmd`
 (`lnAccIn_encl`), off `x = 1`.
 -/
-import Mathri.Log.F64.CR.Acc
-import Mathri.Log2.F64.IN.AccOut
-import Mathri.Log.F64.IN.TMD
+module
+
+public import Mathri.Log.F64.CR.Acc
+public import Mathri.Log2.F64.IN.AccOut
+public import Mathri.Log.F64.IN.TMD
+
+@[expose] public section
 
 namespace Mathri.Log
 

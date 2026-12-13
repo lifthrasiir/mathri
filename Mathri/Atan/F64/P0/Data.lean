@@ -7,7 +7,11 @@ tables `Th + Tl` of `arctan t`, `t = a64T k`, `k < 256`. The kernel checks every
 FloatLib's enclosure of the arctangent of degree 54 (`Mathri.Atan.a64TabOK`), in 8 ranges of
 32 slots.
 -/
-import Mathri.Atan.F64.Table
+module
+
+public import Mathri.Atan.F64.Table
+
+@[expose] public section
 
 namespace Mathri.Atan.F64.P0.Data
 

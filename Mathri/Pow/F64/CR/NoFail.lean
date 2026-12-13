@@ -5,9 +5,13 @@ midpoint (`paAcc_und`), so by the axiom it is that midpoint, and the exact path 
 (`px_mid`). The core consults the accurate path only on its domain (`pcCore_nf`), and the shell
 calls the core only on finite `x > 0`, `y ≠ 0` (`powGF_nf`).
 -/
-import Mathri.Pow.F64.CR.Spec
-import Mathri.Pow.F64.CR.Und
-import Mathri.Pow.F64.CR.Mid
+module
+
+public import Mathri.Pow.F64.CR.Spec
+public import Mathri.Pow.F64.CR.Und
+public import Mathri.Pow.F64.CR.Mid
+
+@[expose] public section
 
 namespace Mathri.Pow
 

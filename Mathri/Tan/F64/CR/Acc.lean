@@ -9,10 +9,14 @@ out, `±tanHardX`, gives `±tanHardY` instead (`tanAccBits`).
 
 `tanAcc_word`: the word is `RN(tan x)`, under the axiom `Mathri.TMD.tan_tmd`.
 -/
-import Mathri.Cos.F64.CR.Acc
-import Mathri.Tan.F64.CR.AccDiv
-import Mathri.Tan.F64.Fn
-import Mathri.Tan.F64.CR.TMD
+module
+
+public import Mathri.Cos.F64.CR.Acc
+public import Mathri.Tan.F64.CR.AccDiv
+public import Mathri.Tan.F64.Fn
+public import Mathri.Tan.F64.CR.TMD
+
+@[expose] public section
 
 namespace Mathri.Tan
 

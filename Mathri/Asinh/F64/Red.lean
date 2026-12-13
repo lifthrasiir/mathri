@@ -12,7 +12,11 @@ The reduction of the binary64 `asinh`: `t = a + √(1 + a²)` as a double-double
 `th + tl` is within `t/2^98` of `t`, with `th ≥ 1` and `|tl| ≤ th/2^48`
 (`Mathri.Asinh.asinhT_spec`).
 -/
-import Mathri.Log2.F64.Fn
+module
+
+public import Mathri.Log2.F64.Fn
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

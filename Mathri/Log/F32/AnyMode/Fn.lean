@@ -3,8 +3,12 @@ The binary32 `logf_p0` with its last rounding on the words (`lfqFnW`, `mathri_lo
 rounding mode `m`: the kernel of `log2f_p0` in `m` (`Mathri.Log2.l2KerGM`), times `RN(log 2)` in
 `m`, inside the shell `Mathri.Log2.l2ShellW`; `lfqFnW_runM`: the program run in `m` is the model.
 -/
-import Mathri.Log.F32.P0.Fn
-import Mathri.Log2.F32.AnyMode.Fn
+module
+
+public import Mathri.Log.F32.P0.Fn
+public import Mathri.Log2.F32.AnyMode.Fn
+
+@[expose] public section
 
 namespace Mathri.Log
 

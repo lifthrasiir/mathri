@@ -6,7 +6,11 @@ double-double around `arccos x` (`π/2 ∓ K2(a/√(1 - a²))` below `RN(1/√2)
 `K2(√(1 - a²)/a)` for `x > 0`, `π - K2(√(1 - a²)/a)` for `x < 0`) passes Ziv's test only when it
 rounds to `RN(arccos x)`, and otherwise the answer is `acc`'s.
 -/
-import Mathri.Atan.F64.CR.FastSpecAsin
+module
+
+public import Mathri.Atan.F64.CR.FastSpecAsin
+
+@[expose] public section
 
 namespace Mathri.Atan
 

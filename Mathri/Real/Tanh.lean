@@ -10,7 +10,11 @@ Real facts behind the binary64 `tanh` (`Mathri.Sinh.tanhF64`):
 The bounds near `0` write `sinh a - p·cosh a` with Taylor's polynomials of `e^±a` to degree 13
 (`Real.exp_bound`), and the polynomial part as `a·s·R(s)`, `|R(s)| ≤ Σ|r_i|/64^i` (`hb_abs_le`).
 -/
-import Mathri.Real.Exp2
+module
+
+public import Mathri.Real.Exp2
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

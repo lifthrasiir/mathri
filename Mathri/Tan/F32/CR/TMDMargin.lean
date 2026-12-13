@@ -2,9 +2,13 @@
 The margin of the binary32 `tan` TMD axiom against the lanes' margin `tfK`: for `x` in the binade
 `E` and `|tan x|` in the output binade `Eo`, `tanfB x ≤ |tan x|·tfK E Eo/2^60` (`tanfB_le`).
 -/
-import Mathri.Tan.F32.CR.TMDRound
-import Mathri.F32.SinCover
-import Mathri.Tan.F32.CR.TMD
+module
+
+public import Mathri.Tan.F32.CR.TMDRound
+public import Mathri.F32.SinCover
+public import Mathri.Tan.F32.CR.TMD
+
+@[expose] public section
 
 open Real
 

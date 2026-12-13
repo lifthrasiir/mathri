@@ -6,9 +6,13 @@ What the direct checks of `Mathri.Pi.F32.CR.PiCell` say about real numbers.
 * `pcell_val`: the value of a cell's function at its input, through its argument `t`.
 * `hard_pcell`: a hard case rounds to its listed word.
 -/
-import Mathri.Pi.F32.CR.PiCell
-import Mathri.Pi.F32.CR.PiEncReal
-import Mathri.Log.F32.CR.TMDCell
+module
+
+public import Mathri.Pi.F32.CR.PiCell
+public import Mathri.Pi.F32.CR.PiEncReal
+public import Mathri.Log.F32.CR.TMDCell
+
+@[expose] public section
 
 namespace Mathri.Pi.F32.CR
 

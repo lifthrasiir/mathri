@@ -9,8 +9,12 @@ middle path and `e = h·2^-61` on the big path (`chZivWF`):
 
 The middle path's pair is `(s, e + (fl⁺·q⁺ + fl⁻·q⁻))`, the big path's `(hi, lo + m)`.
 -/
-import Mathri.Sinh.F64.CR.Fn
-import Mathri.Sinh.F64.CR.Ziv
+module
+
+public import Mathri.Sinh.F64.CR.Fn
+public import Mathri.Sinh.F64.CR.Ziv
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

@@ -4,7 +4,11 @@ accurate path of `mathri_exp2_cr` (`Mathri.Exp2.gAccG`: a reduction `red`, `gSpl
 `gKer`) with the output `gOutIn`, printed as a cold C function (`accInCallG`; `exp2_accurate_in`
 for `exp2`).
 -/
-import Mathri.Exp2.F64.IN.LinOut
+module
+
+public import Mathri.Exp2.F64.IN.LinOut
+
+@[expose] public section
 
 namespace Mathri.Exp2
 

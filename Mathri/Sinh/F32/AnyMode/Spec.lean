@@ -6,9 +6,13 @@ as close as rounding to nearest (`Mathri.F32.rndWF_spec`), so faithful
 (`Mathri.F32.faithful_of_le`). The ends of the range do not round; at `±0` the program returns `x`
 once the kernel at `+0` rounds to `+0` in each mode (checked by evaluation in the instance).
 -/
-import Mathri.Sinh.F32.Spec
-import Mathri.Sinh.F32.AnyMode.Kernel
-import Mathri.Sin.F32.P0.Faithful
+module
+
+public import Mathri.Sinh.F32.Spec
+public import Mathri.Sinh.F32.AnyMode.Kernel
+public import Mathri.Sin.F32.P0.Faithful
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

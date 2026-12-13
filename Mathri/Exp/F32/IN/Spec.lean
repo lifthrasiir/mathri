@@ -7,9 +7,13 @@ The thresholds: from `0x1.62e430p6` up (above `128·log 2`) `[largest finite, +�
 `-0x1.9d1d9ep6` (`x ≤ -0x1.9d1da0p6 < -149·log 2`) `[+0, 2^-149]`, strictly inside. From the lower threshold up
 `e^x ≥ 2^-149`, so the kernel's value rounds to a nonzero binary32.
 -/
-import Mathri.Exp2.F32.IN.Spec
-import Mathri.Exp.F32.Spec
-import Mathri.Exp.F32.IN.TMD
+module
+
+public import Mathri.Exp2.F32.IN.Spec
+public import Mathri.Exp.F32.Spec
+public import Mathri.Exp.F32.IN.TMD
+
+@[expose] public section
 
 namespace Mathri.Exp
 

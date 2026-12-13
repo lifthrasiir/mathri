@@ -3,7 +3,11 @@ The block of a tile of the binary32 `tan` TMD proof (`Mathri.LaneGeo.tfBlock`): 
 rows from below and the bound `2^bw` on their error, enclose `2^P·σ·tan(c + w·U)`, and a passing
 block separates them from the grid (`tfBlock_sound`, `tf_lane_real`).
 -/
-import Mathri.Tan.F32.CR.TMDRows
+module
+
+public import Mathri.Tan.F32.CR.TMDRows
+
+@[expose] public section
 
 namespace Mathri.F32
 

@@ -3,7 +3,11 @@
 `(t + 2048)·2^128`, `t = y·log2 x` (`pfY_spec`), so `N` is within `2^23` units of `x^y·2^(128-ie)`
 (`pf_expY`), and the output word is `RN(x^y)` (`pfOut_spec`) where `PowFar` holds.
 -/
-import Mathri.Pow.F32.CR.Acc
+module
+
+public import Mathri.Pow.F32.CR.Acc
+
+@[expose] public section
 
 namespace Mathri.Pow
 

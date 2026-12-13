@@ -12,12 +12,16 @@
 Either way `thCRDiv` is within `2^-119·tanh a·F` of `tanh a·F` (`Mathri.Sinh.thCRDiv_spec`) and the
 output rounds right (`Mathri.Sinh.thCR_out`).
 -/
-import Mathri.Sinh.F64.CR.TanhLinAcc
-import Mathri.Sinh.F64.CR.TanhAccSer
-import Mathri.Sinh.F64.CR.TanhAccExp
-import Mathri.Sinh.F64.CR.TanhTiny
-import Mathri.Sinh.F64.CR.TanhTMD
-import Mathri.Atan.F64.CR.AccSpecWord
+module
+
+public import Mathri.Sinh.F64.CR.TanhLinAcc
+public import Mathri.Sinh.F64.CR.TanhAccSer
+public import Mathri.Sinh.F64.CR.TanhAccExp
+public import Mathri.Sinh.F64.CR.TanhTiny
+public import Mathri.Sinh.F64.CR.TanhTMD
+public import Mathri.Atan.F64.CR.AccSpecWord
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

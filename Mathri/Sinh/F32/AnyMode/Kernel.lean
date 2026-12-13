@@ -6,9 +6,13 @@ below the overflow threshold `0x42b2d4fd`: `E⁺` and `E⁻` are within `2^-45` 
 `E⁺ + E⁻ ≤ 8.2·(E⁺ - E⁻)`), and the polynomial below within `2^-51` (`shPolyM_spec`); both stay
 below `2^128·(1 - 2^-21)`. The halving is exact in every mode.
 -/
-import Mathri.Sinh.F32.Kernel
-import Mathri.Sinh.F32.AnyMode.Poly
-import Mathri.Exp.F32.AnyMode.Kernel
+module
+
+public import Mathri.Sinh.F32.Kernel
+public import Mathri.Sinh.F32.AnyMode.Poly
+public import Mathri.Exp.F32.AnyMode.Kernel
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

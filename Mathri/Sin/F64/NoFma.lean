@@ -8,9 +8,13 @@ The binary64 `sin` for targets without FMA.
   test, and the integer accurate path of `mathri_sin_cr_acc` when the test fails. Correctly rounded
   under the axiom `Mathri.TMD.sin_tmd` (`nfCRFn_spec`), which only the accurate path uses.
 -/
-import Mathri.Sin.F64.CR.NoFma.Fn
-import Mathri.Sin.F64.NoFma.FnIR
-import Mathri.Sin.F64.TableData
+module
+
+public import Mathri.Sin.F64.CR.NoFma.Fn
+public import Mathri.Sin.F64.NoFma.FnIR
+public import Mathri.Sin.F64.TableData
+
+@[expose] public section
 
 namespace Mathri.NoFma
 

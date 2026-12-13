@@ -3,7 +3,11 @@ The FMA-free binary64 `log2_p0` (`Mathri.Log2.l64nFn`) against its promise: fait
 The kernel is `p0`'s with the body `l64nBody`, which meets the same obligation as `p0`'s
 (`Mathri.Log2.l64nBody_ok`, `c = 2^-55`), so the proof is `l64pFn_faithful`'s.
 -/
-import Mathri.Log2.F64.P0.NoFma.Fn
+module
+
+public import Mathri.Log2.F64.P0.NoFma.Fn
+
+@[expose] public section
 
 namespace Mathri.Log2
 

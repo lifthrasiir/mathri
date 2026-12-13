@@ -5,7 +5,11 @@ magnitude word `ax` of `x` and the exponent's word `n`, and of its shell (`pownG
 The core splits `n` as `nh = RN(n)` and `nl = n - nh` (`Mathri.Pow.pnNl`), then runs `pnMag`:
 `pdMag`'s steps with `nl·hn` added to the head and its rounding error to the tail.
 -/
-import Mathri.Pow.F64.CoreN
+module
+
+public import Mathri.Pow.F64.CoreN
+
+@[expose] public section
 
 namespace Mathri.Pow
 

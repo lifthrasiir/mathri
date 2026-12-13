@@ -5,8 +5,12 @@ top 64 bits `M` of `N` (`Mathri.F64.gTop`) by 40 bits to nearest-even and puts t
 `gArcOut32` picks `N = V·2^33`, `k = 223` or `N = V·2^34`, `k = 224` by the bit 191 of `V`, as
 `Mathri.Atan.gArcOut` does, and gives the word `arcOut32 V s`.
 -/
-import Mathri.Atan.F64.CR.LinOut
-import Mathri.Atan2.F32.CR.AccOut
+module
+
+public import Mathri.Atan.F64.CR.LinOut
+public import Mathri.Atan2.F32.CR.AccOut
+
+@[expose] public section
 
 namespace Mathri.Atan2
 

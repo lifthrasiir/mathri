@@ -2,7 +2,11 @@
 The kernel of the correctly rounded binary64 `hypot` is correctly rounded (`hk_spec`), on `X ≥ Y`
 with `2^-480 ≤ Y`, `X ≤ 2^424` and exponent fields at most 26 apart.
 -/
-import Mathri.Hypot.F64.CR.Hard
+module
+
+public import Mathri.Hypot.F64.CR.Hard
+
+@[expose] public section
 
 namespace Mathri.Hypot.F64
 

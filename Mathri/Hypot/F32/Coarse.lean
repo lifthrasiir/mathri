@@ -3,8 +3,12 @@ The coarse `hypotf` programs: a binary64 `z` within a relative `ε` of `h = √(
 binary32, is within `2^p` ulp of `h` when `(1 + ε) + 2^24·ε + 1/2 ≤ 2^p`; and where the conversion
 overflows, `h` is near enough to the largest finite value for `+∞` (`coarse_spec`).
 -/
-import Mathri.Hypot.F32.Fn
-import Mathri.F64.Cvt
+module
+
+public import Mathri.Hypot.F32.Fn
+public import Mathri.F64.Cvt
+
+@[expose] public section
 
 namespace Mathri.Hypot.F32
 

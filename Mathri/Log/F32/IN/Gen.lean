@@ -3,9 +3,13 @@
 (`Mathri.Log.lfInFn_spec`): the kernel of `mathri_logf_cr` (`Mathri.Log.F32.Inst`) inside the
 interval shell of `Mathri.Log2.F32.IN.Fn`, with the axiom's inexact hard cases as exceptions.
 -/
-import Mathri.Log.F32.IN.Spec
-import Mathri.Log.F32.Inst
-import Mathri.Log.Promise
+module
+
+public import Mathri.Log.F32.IN.Spec
+public import Mathri.Log.F32.Inst
+public import Mathri.Log.Promise
+
+@[expose] public section
 
 namespace Mathri.Log.F32.IN.Gen
 

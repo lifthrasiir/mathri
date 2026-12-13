@@ -6,7 +6,11 @@ Two facts of the accurate path of the binary64 `exp2`, as the binary64 `cosh` us
   `R < 2^128` (as in `Mathri.Exp2.a64AccY_spec`).
 * `rn_of_halfUp123`: `Mathri.Exp2.rn_of_halfUp` for an approximation within `2^-123·s` below `s`.
 -/
-import Mathri.Exp2.F64.CR.AccSpec
+module
+
+public import Mathri.Exp2.F64.CR.AccSpec
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

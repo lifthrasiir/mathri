@@ -11,8 +11,12 @@ reduction has no error. The low eight bits of the word of `kf` are `K mod 256`.
 Also here: a finite binary64 word of value zero is `±0`, and the lower bounds of `|sin(π·a)|`,
 `|cos(π·a)|` and `|sin(π·a)·cos(π·a)|` at binary32 points.
 -/
-import Mathri.Sin.F32.CR.Fast
-import Mathri.Sin.F32.CR.Fn
+module
+
+public import Mathri.Sin.F32.CR.Fast
+public import Mathri.Sin.F32.CR.Fn
+
+@[expose] public section
 
 namespace Mathri.Pi
 

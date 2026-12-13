@@ -1,8 +1,12 @@
-import Mathri.F64.Mode
-import FloatLib.Floats.Formats.BinaryInterchange.DirectedSemantics.SquareRoot
-import FloatLib.Floats.Formats.BinaryInterchange.DirectedSemantics.Rounded
-import FloatLib.Floats.Formats.BinaryInterchange.DirectedSemantics.Positive
-import FloatLib.Floats.Formats.BinaryInterchange.Arithmetic.SqrtSemantics
+module
+
+public import Mathri.F64.Mode
+public import FloatLib.Floats.Formats.BinaryInterchange.DirectedSemantics.SquareRoot
+public import FloatLib.Floats.Formats.BinaryInterchange.DirectedSemantics.Rounded
+public import FloatLib.Floats.Formats.BinaryInterchange.DirectedSemantics.Positive
+public import FloatLib.Floats.Formats.BinaryInterchange.Arithmetic.SqrtSemantics
+
+@[expose] public section
 
 /-!
 # Square root in any rounding mode

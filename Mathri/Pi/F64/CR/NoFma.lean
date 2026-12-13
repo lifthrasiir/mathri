@@ -8,9 +8,13 @@ The FMA-free variants of the correctly rounded binary64 `sinpi`, `cospi` and `ta
 * `tanpi`: the accurate path alone off the exact points, as for `tan`, whose correctly rounded kernel
   needs FMA (`ppTanAccCRFn_spec`). Slow: every input off the exact points takes the accurate path.
 -/
-import Mathri.Pi.F64.CR.Spec
-import Mathri.Pi.F64.NoFma.Red
-import Mathri.Sin.F64.CR.NoFma.FastKernelIR
+module
+
+public import Mathri.Pi.F64.CR.Spec
+public import Mathri.Pi.F64.NoFma.Red
+public import Mathri.Sin.F64.CR.NoFma.FastKernelIR
+
+@[expose] public section
 
 namespace Mathri.Pi
 

@@ -8,9 +8,13 @@ The values behind the exact path of the correctly rounded binary64 `pow`, for it
 * otherwise `y = n/2^kk`, `mx = r^(2^kk)` and `ex - 1075 = 2^kk·(q - c)`, so
   `x^y = r^n·2^((q - c)·n) = m·2^(eb-1075)`, a midpoint, which `px_round` rounds (`px_caseB`).
 -/
-import Mathri.Pow.F64.CR.ExactArith
-import Mathri.Pow.F64.CR.ExactRound
-import Mathri.Exp2.F64.CR.Spec
+module
+
+public import Mathri.Pow.F64.CR.ExactArith
+public import Mathri.Pow.F64.CR.ExactRound
+public import Mathri.Exp2.F64.CR.Spec
+
+@[expose] public section
 
 namespace Mathri.Pow
 

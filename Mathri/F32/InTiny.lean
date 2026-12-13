@@ -7,7 +7,11 @@ side of `F(x)`, strictly (`Mathri.F32.EnclX`), since no binary32 but `x` lies wi
 * `tinyBelowF` (`[x⁻, x]` for `x > 0`) when `|F(x)| < |x|`: `sin`, `atan`, `tanh`, `asinh`;
 * `tinyAboveF` (`[x, x⁺]` for `x > 0`) when `|F(x)| > |x|`: `tan`, `asin`, `sinh`, `atanh`.
 -/
-import Mathri.F32.InShellSpec
+module
+
+public import Mathri.F32.InShellSpec
+
+@[expose] public section
 
 namespace Mathri.F32
 

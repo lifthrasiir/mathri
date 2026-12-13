@@ -11,7 +11,11 @@ for `2^-484 ≤ a ≤ 2^500`.
 For `a = M·2^E` (`2^52 ≤ M < 2^53`), `ah = K·2^(E+27)` with `K ≤ 2^26` and `al = L·2^E` with
 `|L| ≤ 2^26`; every product and sum is an integer of at most 53 bits times a power of two.
 -/
-import Mathri.F64.Scale
+module
+
+public import Mathri.F64.Scale
+
+@[expose] public section
 
 namespace Mathri.F64
 

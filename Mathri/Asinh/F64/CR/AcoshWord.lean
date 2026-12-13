@@ -3,10 +3,14 @@
 finite `x ≥ 1 + 2^-52`, `2^320 ≤ W < 2^380`, `2^376 + 2^350 ≤ V < 2^381` and `log2 (V/2^376) + 2·ea`
 is within `2^-144·log2 u` of `log2 u`, `u = (x + √(x² - 1))²`.
 -/
-import Mathri.Asinh.F64.CR.AcoshAcc
-import Mathri.Asinh.F64.CR.AcoshSqrt
-import Mathri.Asinh.F64.CR.AcoshVLog
-import Mathri.Asinh.F64.CR.AccWord
+module
+
+public import Mathri.Asinh.F64.CR.AcoshAcc
+public import Mathri.Asinh.F64.CR.AcoshSqrt
+public import Mathri.Asinh.F64.CR.AcoshVLog
+public import Mathri.Asinh.F64.CR.AccWord
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

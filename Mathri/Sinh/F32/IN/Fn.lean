@@ -19,8 +19,12 @@ final rounding, in the interval shell of `sinf_in` (`F32.absInShell`):
                ±∞                 [±1, ±1]
     NaN                           [NaN, NaN]
 -/
-import Mathri.Sinh.F32.Fn
-import Mathri.Atan.F32.IN.Fn
+module
+
+public import Mathri.Sinh.F32.Fn
+public import Mathri.Atan.F32.IN.Fn
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

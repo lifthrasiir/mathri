@@ -9,9 +9,13 @@ The kernel checks of the binary32 `acos` table-maker's dilemma (`Mathri.Atan.F32
 * `aloneOK`: one lane checked alone with the margin `K·2^-60`, from its own enclosure and `μ`.
 * `AcosOK`: what `Mathri.Atan.F32.CR.TMDAcosNear` needs of a region.
 -/
-import Mathri.Log.F32.CR.Cell
-import Mathri.Atan.F32.CR.TMD
-import Mathri.F32.TrigEnc
+module
+
+public import Mathri.Log.F32.CR.Cell
+public import Mathri.Atan.F32.CR.TMD
+public import Mathri.F32.TrigEnc
+
+@[expose] public section
 
 namespace Mathri.Atan.F32.CR
 

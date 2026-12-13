@@ -1,8 +1,12 @@
 /-
 The `atanf`, `asinf` and `acosf` families (`Mathri.Promise`).
 -/
-import Mathri.Atan.Spec
-import Mathri.Promise
+module
+
+public import Mathri.Atan.Spec
+public import Mathri.Promise
+
+@[expose] public section
 
 namespace Mathri.Atan
 

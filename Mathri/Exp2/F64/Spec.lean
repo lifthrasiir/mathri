@@ -12,12 +12,16 @@ The binary64 `exp2` of `Mathri.Exp2.F64.Fn` against its promises, from the kerne
     within `2^-1075` of `2^x` (`RN(v)` within `2^-54` of `v` when `ie = -1022`, since `T < 1`
     there), half an ulp of `2^x`.
 -/
-import Mathri.Exp2.F64.Fn
-import Mathri.F64.Scale
-import Mathri.F64.Err
-import Mathri.F64.Exact
-import Mathri.F64.Special
-import Mathri.Real.Exp2
+module
+
+public import Mathri.Exp2.F64.Fn
+public import Mathri.F64.Scale
+public import Mathri.F64.Err
+public import Mathri.F64.Exact
+public import Mathri.F64.Special
+public import Mathri.Real.Exp2
+
+@[expose] public section
 
 namespace Mathri.Exp2
 

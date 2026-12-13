@@ -12,9 +12,13 @@ values and `fx`, `fy` their exponent fields:
 
 and the whole function keeps `HypotSpec64CR` (`hypotCR_spec`).
 -/
-import Mathri.Hypot.F64.CR.Scaled
-import Mathri.Hypot.F64.CR.Tiny
-import Mathri.Hypot.F64.Fn
+module
+
+public import Mathri.Hypot.F64.CR.Scaled
+public import Mathri.Hypot.F64.CR.Tiny
+public import Mathri.Hypot.F64.Fn
+
+@[expose] public section
 
 namespace Mathri.Hypot.F64
 

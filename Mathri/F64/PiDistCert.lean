@@ -5,8 +5,12 @@ Do not edit: rerun the script.
 Every finite binary64 is at least `2^-60` away from every nonzero multiple of π: one row per binade
 `[2^E, 2^(E+1))`, `E = 1..1023`, checked by the kernel against `piLo1300 < π < piHi1300`.
 -/
-import Mathri.F64.PiDist
-import Mathri.Real.PiBounds
+module
+
+public import Mathri.F64.PiDist
+public import Mathri.Real.PiBounds
+
+@[expose] public section
 
 namespace Mathri.F64.PiDistCert
 

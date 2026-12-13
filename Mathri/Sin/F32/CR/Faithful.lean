@@ -7,8 +7,12 @@ binary64 result is within half an ulp of `sin x` before its final rounding to bi
 
 The program uses no FMA: it is the binary32 `sin` for targets without one, in every accuracy.
 -/
-import Mathri.Sin.F32.CR.Spec
-import Mathri.Sin.F32.P0.CW
+module
+
+public import Mathri.Sin.F32.CR.Spec
+public import Mathri.Sin.F32.P0.CW
+
+@[expose] public section
 
 namespace Mathri.Sin
 

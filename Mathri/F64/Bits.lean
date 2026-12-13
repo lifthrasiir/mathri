@@ -4,7 +4,11 @@ from its fields, and the low bits of a word that holds an integer of the binade 
 a word below `2^52` is `n·2^-1074` (`val_sub_word`). Conversely, the value of the word built
 from a sign, an exponent field and a significand, normal or not (`val_ofNatBits_grid`).
 -/
-import Mathri.F64.Ops
+module
+
+public import Mathri.F64.Ops
+
+@[expose] public section
 
 namespace Mathri.F64
 

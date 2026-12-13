@@ -4,8 +4,12 @@ from the seed `RD` bring `R·D/F²` within `2^-252` of `1` (`bRec_iter`), and
 `r = Y1·R/2^263` is then within `ρ·9 + 1` of `ρ·F`, `ρ = Y1/X1` (`bR_spec`). As
 `Mathri.Atan.arcR_spec`, at `F = 2^254`.
 -/
-import Mathri.Atan2.F64.CR.AccInst
-import Mathri.Atan.F64.CR.AccThetaRec
+module
+
+public import Mathri.Atan2.F64.CR.AccInst
+public import Mathri.Atan.F64.CR.AccThetaRec
+
+@[expose] public section
 
 namespace Mathri.Atan2
 

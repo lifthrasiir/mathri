@@ -9,8 +9,12 @@ rounding, or the accurate path's answer.
 `a2Fast_zin`: the double-double is what Ziv's test asks around `a2G xpos inv (arctan (A/B))`;
 `a2TailCR_sel`: a property of the accurate path's answer and of `RN(a2G …)` holds of the tail.
 -/
-import Mathri.Atan.F64.CR.FastSpecAtan
-import Mathri.Atan2.F64.Gen
+module
+
+public import Mathri.Atan.F64.CR.FastSpecAtan
+public import Mathri.Atan2.F64.Gen
+
+@[expose] public section
 
 namespace Mathri.Atan2
 

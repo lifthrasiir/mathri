@@ -7,10 +7,14 @@ The slow path of the `hypotf` kernel (`Mathri.Hypot.F32.CR.Kernel`): the exact s
 - `f2s_choice`: comparing the words of `P` and `Q` picks the larger as `big`;
 - `mid_close`: the midpoint `m`, within `2^-50·r` of `r = RN(√s)`, is within `√s/8` of `√s`.
 -/
-import Mathri.F64.Cvt
-import Mathri.F64.EFT
-import Mathri.F64.FastSum
-import Mathri.F64.Scale
+module
+
+public import Mathri.F64.Cvt
+public import Mathri.F64.EFT
+public import Mathri.F64.FastSum
+public import Mathri.F64.Scale
+
+@[expose] public section
 
 namespace Mathri.Hypot.F32
 

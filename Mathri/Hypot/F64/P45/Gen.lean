@@ -3,7 +3,11 @@
 the largest of four halved lines `αₖ/2·max(|x|, |y|) + βₖ/2·min(|x|, |y|)`, doubled
 (`Mathri.Hypot.F64.k4K`), inside the shell of `Mathri.Hypot.F64.Fn`.
 -/
-import Mathri.Hypot.F64.P45.Spec
+module
+
+public import Mathri.Hypot.F64.P45.Spec
+
+@[expose] public section
 
 namespace Mathri.Hypot.F64.P45.Gen
 

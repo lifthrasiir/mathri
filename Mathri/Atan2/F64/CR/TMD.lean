@@ -27,8 +27,12 @@ Audit:
 checks the 29202 listed pairs (both signs of each, both orders: 222488 inputs in the domain) and
 61062440 inputs of the family, in about 8 minutes.
 -/
-import Mathri.F64.Ops
-import Mathri.Real.Atan2
+module
+
+public import Mathri.F64.Ops
+public import Mathri.Real.Atan2
+
+@[expose] public section
 
 namespace Mathri.TMD
 

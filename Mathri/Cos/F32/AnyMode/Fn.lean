@@ -10,8 +10,12 @@ its bound in every rounding mode, without the exceptions, as `Mathri.Sin.anySinF
 
 `anyCosFn_runM`: the program run in a mode `m` is the model `anyCosF m`.
 -/
-import Mathri.Sin.F32.AnyMode.Fn
-import Mathri.Cos.F32.CR.Fn
+module
+
+public import Mathri.Sin.F32.AnyMode.Fn
+public import Mathri.Cos.F32.CR.Fn
+
+@[expose] public section
 
 namespace Mathri.Cos
 

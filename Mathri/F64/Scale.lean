@@ -9,8 +9,12 @@ Scaling binary64 values by powers of two: through the word, through rounding and
   and its product are both in the normal range (the FLT exponent is then `mag - 53` on both).
 * `grid_eq_pow`, `roundAt_ge_pow`: the grid near a power of two.
 -/
-import Mathri.F64.Bits
-import Mathri.F64.EFT
+module
+
+public import Mathri.F64.Bits
+public import Mathri.F64.EFT
+
+@[expose] public section
 
 namespace Mathri.F64
 

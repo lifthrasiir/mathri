@@ -10,9 +10,13 @@ On `|x| ≥ 126` and the special inputs the result is the faithful function's, w
 of `Exp2SpecEnds32` and is within 1 ulp. On `|x| < 126` the fast path is within the kernel's
 relative error `ε ≤ 2^-23` of `2^x`, so within 2 ulp (`e2p1Fn_spec`).
 -/
-import Mathri.Exp2.F32.P1.Red
-import Mathri.Exp2.F32.Spec
-import Mathri.Sin.F32.OddPolyIR
+module
+
+public import Mathri.Exp2.F32.P1.Red
+public import Mathri.Exp2.F32.Spec
+public import Mathri.Sin.F32.OddPolyIR
+
+@[expose] public section
 
 namespace Mathri.Exp2
 

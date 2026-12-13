@@ -5,10 +5,14 @@ Do not edit: rerun the script.
 `mathri_sinf_cr`: the correctly rounded binary32 `sin` on every input (`p = -1`), from the
 explicit axiom `Mathri.TMD.sinf_tmd`.
 -/
-import Mathri.Sin.F32.CR.Spec
-import Mathri.Sin.TableEncl
-import FloatLib.Tactic.Interval
-import FloatLib.Tactic.FloatDecide
+module
+
+public import Mathri.Sin.F32.CR.Spec
+public import Mathri.Sin.TableEncl
+public import FloatLib.Tactic.Interval
+public import FloatLib.Tactic.FloatDecide
+
+@[expose] public section
 
 namespace Mathri.Sin.F32.CR.Gen
 

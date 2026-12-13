@@ -16,8 +16,12 @@ The shells: `asinhf` returns `±∞` on `±∞`; `acoshf` takes the finite `x �
 `0x3f800000 … 0x7f7fffff`), returns `+∞` on `+∞` and NaN elsewhere; `atanhf` takes `|x| < 1`,
 returns `±∞` on `±1` and NaN for `|x| > 1`. `asinhf` and `atanhf` are odd. No FMA.
 -/
-import Mathri.Sinh.F32.Fn
-import Mathri.Log2.F64.P0.NoFma.Fn
+module
+
+public import Mathri.Sinh.F32.Fn
+public import Mathri.Log2.F64.P0.NoFma.Fn
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

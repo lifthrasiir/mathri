@@ -19,8 +19,12 @@ The selection (`arc64InSel`), the pairs and the ends are shared with `atan_in` a
 (`Mathri.Atan.F64.IN.FnAtan`, `FnAsin`), whose fast paths compute `f(|x|)` and take the sign of `x`
 on both words (`arcSgnPair`).
 -/
-import Mathri.Atan.F64.CR.FnRun
-import Mathri.Log2.F64.IN.Fn
+module
+
+public import Mathri.Atan.F64.CR.FnRun
+public import Mathri.Log2.F64.IN.Fn
+
+@[expose] public section
 
 namespace Mathri.Atan
 

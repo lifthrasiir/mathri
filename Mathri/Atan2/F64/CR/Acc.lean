@@ -26,7 +26,11 @@ The output (`a2Out`) rounds `N/2^(254+e)` for `2^252 ≤ N < 2^256` to nearest f
 the error of `N` is below `2^24`, so a run that does not fail is correctly rounded, and
 `Mathri.TMD.atan2_tmd` says that none fails.
 -/
-import Mathri.Atan.F64.CR.Acc
+module
+
+public import Mathri.Atan.F64.CR.Acc
+
+@[expose] public section
 
 namespace Mathri.Atan2
 

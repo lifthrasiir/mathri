@@ -5,8 +5,12 @@ remainder `nl = n - nh` (`pnNl`). From the word of `nh`: when its exponent field
 modulo `2^64` (`pnNw`), and `cvt64(n - nh)` is exact since `|n - nh| ≤ 2^10`. Otherwise
 `|n| < 2^53`, `nh = n` and `nl = 0` (`pn_split`).
 -/
-import Mathri.Pow.F64.Fn
-import Mathri.F64.Cvt
+module
+
+public import Mathri.Pow.F64.Fn
+public import Mathri.F64.Cvt
+
+@[expose] public section
 
 namespace Mathri.Pow
 

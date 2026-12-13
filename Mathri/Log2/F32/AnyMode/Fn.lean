@@ -6,8 +6,12 @@ runs them: the kernel `l2KerGM m` has every binary64 operation, the extension an
 (`Mathri.F32.rndWF`), the same in every mode. `mathri_log2f_p0` is that shell around the kernel of
 `Mathri.Log2.F32.P0.Fn` (`l2qFnW`), and `l2qFnW_runM`: the program run in `m` is the model.
 -/
-import Mathri.Log2.F32.P0.Fn
-import Mathri.Exp2.F32.AnyMode.Fn
+module
+
+public import Mathri.Log2.F32.P0.Fn
+public import Mathri.Exp2.F32.AnyMode.Fn
+
+@[expose] public section
 
 namespace Mathri.Log2
 

@@ -12,7 +12,11 @@ Everywhere else the result is within `2^p` ulp of the exact value (`p = some p`)
 value correctly rounded to nearest-even (`p = none`). Words are compared as `toNatBits`: the sign
 of a zero is part of the promise.
 -/
-import Mathri.Sin.Spec
+module
+
+public import Mathri.Sin.Spec
+
+@[expose] public section
 
 namespace Mathri.Pi
 

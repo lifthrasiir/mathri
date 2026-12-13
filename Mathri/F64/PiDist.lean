@@ -3,8 +3,12 @@ How close a binary64 value can come to a nonzero multiple of π: `Mathri.F32.PiD
 53. The lattice argument (`convergent_gap`, `gap_of_bounds`) is shared; a row per binade is
 checked by `decide`, given rational bounds `lo < π < hi`.
 -/
-import Mathri.F32.PiDist
-import Mathri.F64.Ops
+module
+
+public import Mathri.F32.PiDist
+public import Mathri.F64.Ops
+
+@[expose] public section
 
 namespace Mathri.F64
 

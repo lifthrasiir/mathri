@@ -2,8 +2,12 @@
 `arctan` and `arcsin` near zero, for the tiny paths of the interval versions: for `0 < t < 2^-12`,
 `t - t³/2 < arctan t < t` and `t < arcsin t < t + t³/2`.
 -/
-import Mathri.Real.Atan
-import Mathri.Real.PiBounds
+module
+
+public import Mathri.Real.Atan
+public import Mathri.Real.PiBounds
+
+@[expose] public section
 
 open _root_.Real
 

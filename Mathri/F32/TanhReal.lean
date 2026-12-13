@@ -5,9 +5,13 @@ What a passing `Mathri.LaneGeo.checkT` says about real numbers: the lanes of a b
 * `powRows_inv`: the rows of `powRows` enclose `2^P·(w^k - 1)^n`.
 * `iter_fl_le`, `le_iter_cl`, `pcoef_enc`: the scalars of the rows and of `tview`.
 -/
-import Mathri.F32.LaneTanh
-import Mathri.F32.HypPt
-import Mathri.F32.ExpEncReal
+module
+
+public import Mathri.F32.LaneTanh
+public import Mathri.F32.HypPt
+public import Mathri.F32.ExpEncReal
+
+@[expose] public section
 
 namespace Mathri.F32
 

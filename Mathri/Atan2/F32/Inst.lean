@@ -4,11 +4,15 @@ The binary32 `atan2` (`Mathri.Atan2.F32.Fn`) on the core of `Mathri.Atan.F32.Dat
 axiom `Mathri.TMD.atan2f_tmd` (Ziv's test, then the accurate path of `Mathri.Atan2.F32.CR.Lin` on
 the data of `Mathri.Atan.F64.CR.AccData`).
 -/
-import Mathri.Atan2.F32.Spec
-import Mathri.Atan2.F32.CR.Spec
-import Mathri.Atan.F32.Data
-import Mathri.Atan.F64.CR.AccData
-import Mathri.Atan.F64.CR.Inst
+module
+
+public import Mathri.Atan2.F32.Spec
+public import Mathri.Atan2.F32.CR.Spec
+public import Mathri.Atan.F32.Data
+public import Mathri.Atan.F64.CR.AccData
+public import Mathri.Atan.F64.CR.Inst
+
+@[expose] public section
 
 namespace Mathri.Atan2.F32.Inst
 

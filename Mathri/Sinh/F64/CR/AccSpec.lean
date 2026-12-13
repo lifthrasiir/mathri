@@ -8,8 +8,12 @@ is `(2^128 + T)·c⁺/2`, or that less `c⁺/2` at most (`chOut_cases`), so it l
 `2^-123·c` below `c` (`chT_real`, `c⁺ ≤ 2^-127·c`), and `rn_of_halfUp123` applies. The result is
 normal (`IE ≥ 2047`) and below `2^1024`: `c ≤ 2^1024·(1 - 2^-47) + 1/2`.
 -/
-import Mathri.Sinh.F64.CR.AccT
-import Mathri.Sinh.F64.Kernel
+module
+
+public import Mathri.Sinh.F64.CR.AccT
+public import Mathri.Sinh.F64.Kernel
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

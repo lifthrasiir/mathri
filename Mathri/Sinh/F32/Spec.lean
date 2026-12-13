@@ -9,10 +9,14 @@ exceptions they are correctly rounded (`sinhfFn_cr`, …). Past the threshold `0
 and `cosh` are at least `2^128` and the programs return `±∞`; below it they are below
 `2^128·(1 - 2^-21)`. From `10` up, `RN(tanh x) = 1`.
 -/
-import Mathri.Sinh.Spec
-import Mathri.Sinh.F32.Kernel
-import Mathri.Sinh.F32.CR.TMD
-import Mathri.Atan.F32.Spec
+module
+
+public import Mathri.Sinh.Spec
+public import Mathri.Sinh.F32.Kernel
+public import Mathri.Sinh.F32.CR.TMD
+public import Mathri.Atan.F32.Spec
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

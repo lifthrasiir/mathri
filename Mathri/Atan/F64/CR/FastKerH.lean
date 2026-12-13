@@ -3,8 +3,12 @@ The quotient of the table branch of the binary64 `atan` fast-path core as a bina
 (`Mathri.Atan.a64K2H`): every step finite and rounded once, then `k2H_q`, `k2H_res` and
 `k2H_real` (`a64K2H_spec`): `hh + hl` is `(n + ql)/D` within `2^-70·|n + ql| + 2^-47·|ql|`.
 -/
-import Mathri.Atan.F64.CR.FastKerHR
-import Mathri.Atan.F64.CR.Fast
+module
+
+public import Mathri.Atan.F64.CR.FastKerHR
+public import Mathri.Atan.F64.CR.Fast
+
+@[expose] public section
 
 namespace Mathri.Atan
 

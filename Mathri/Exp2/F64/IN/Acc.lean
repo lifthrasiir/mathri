@@ -12,9 +12,13 @@ is the sign word of `2^X - c` (`accSplit`). `a64AccInY_spec`: `z` lies within `2
 `(z, 2^X]`: `c` is `RD(2^X)`, below it, and the ends are `[c, c⁺]`. Where `Y` is exact and a multiple
 of `2^128` (`X` an integer), `R = 0`, `c = z = 2^X` and the ends are `[c, c]`.
 -/
-import Mathri.Exp2.F64.CR.AccSpec
-import Mathri.Exp2.F64.IN.Fn
-import Mathri.Exp2.F64.Spec
+module
+
+public import Mathri.Exp2.F64.CR.AccSpec
+public import Mathri.Exp2.F64.IN.Fn
+public import Mathri.Exp2.F64.Spec
+
+@[expose] public section
 
 namespace Mathri.Exp2
 

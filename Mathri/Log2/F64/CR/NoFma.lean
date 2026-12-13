@@ -10,7 +10,11 @@ integers only, and its promise (`L64AccSpec`) is the whole function's on `x > 0`
 under the axiom `Mathri.TMD.log2_tmd` (`l64AccOnlyFn_spec`), and slow: every input takes the
 accurate path.
 -/
-import Mathri.Log2.F64.CR.Spec
+module
+
+public import Mathri.Log2.F64.CR.Spec
+
+@[expose] public section
 
 namespace Mathri.Log2
 

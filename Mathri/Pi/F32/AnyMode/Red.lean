@@ -11,8 +11,12 @@ The reduction of the binary32 `sinpi`, `cospi` and `tanpi` in any rounding mode 
 
 so `pfRedM_spec` says what `Mathri.Pi.pfRed_spec` says in round-to-nearest.
 -/
-import Mathri.Pi.F32.AnyMode.Fn
-import Mathri.Pi.F32.Red
+module
+
+public import Mathri.Pi.F32.AnyMode.Fn
+public import Mathri.Pi.F32.Red
+
+@[expose] public section
 
 namespace Mathri.Pi
 

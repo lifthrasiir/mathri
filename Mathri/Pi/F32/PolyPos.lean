@@ -12,8 +12,13 @@ Then (`PQBound`) `sinpi` and `cospi` are within `max(εs, εa)·2^24` ulp, as `c
 ulp of at least `2^-24`; `tanpi` within `(εs + εc)·2^24 + 2` ulp, the division adding one rounding.
 The path `a·PI` below `2^-16` is within `2` ulp of `sin(πa)` and `4` of `tan(πa)`.
 -/
-import Mathri.Pi.F32.PolyFn
-import Mathri.Pi.F32.CR.TMD
+module
+
+public import Mathri.Pi.F32.PolyFn
+public import Mathri.Pi.F32.CR.TMD
+public import FloatLib.Floats.Formats.BinaryInterchange.DirectedSemantics.Rational.RoundingSemantics.Value
+
+@[expose] public section
 
 namespace Mathri.Pi
 

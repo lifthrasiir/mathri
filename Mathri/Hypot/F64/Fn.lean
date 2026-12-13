@@ -9,10 +9,14 @@ The special inputs of `hypot`, around a kernel on the finite pairs.
 
 The kernel runs in the context `[wy, wx, y, x]`.
 -/
-import Mathri.Hypot.Spec
-import Mathri.F64.Abs
-import Mathri.F64.Scale
-import Mathri.F64.Sign
+module
+
+public import Mathri.Hypot.Spec
+public import Mathri.F64.Abs
+public import Mathri.F64.Scale
+public import Mathri.F64.Sign
+
+@[expose] public section
 
 namespace Mathri.Hypot.F64
 

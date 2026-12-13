@@ -5,9 +5,13 @@ that keep their promise in every mode (`e2FGW`, `e2IRGW`): `e2IRG` without excep
 rounding is on the words (`Mathri.F32.rndWF`), the same in every mode; `mathri_exp2f_p0` is that
 shell around the kernel `e2KerM` (`e2FnW`).
 -/
-import Mathri.Exp2.F32.Fn
-import Mathri.F64.Mode
-import Mathri.F32.RndW
+module
+
+public import Mathri.Exp2.F32.Fn
+public import Mathri.F64.Mode
+public import Mathri.F32.RndW
+
+@[expose] public section
 
 namespace Mathri.Exp2
 

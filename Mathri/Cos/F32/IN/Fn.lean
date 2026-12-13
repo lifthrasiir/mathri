@@ -3,8 +3,12 @@
 rounding, in the interval shell of `Mathri.Sin.F32.IN.Fn`. Its tiny path is `[1⁻, 1]`
 (`cos x` lies strictly between `1 - 2^-24` and `1`), `[1, 1]` at `±0`.
 -/
-import Mathri.Cos.F32.CR.Fn
-import Mathri.F32.InShell
+module
+
+public import Mathri.Cos.F32.CR.Fn
+public import Mathri.F32.InShell
+
+@[expose] public section
 
 namespace Mathri.Cos
 

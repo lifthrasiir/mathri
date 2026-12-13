@@ -13,7 +13,11 @@ Audit: the list between the markers is the tool's output, byte for byte,
     cc -O2 -o tmd_tanf tools/tmd_tanf.c -lmpfr -lgmp -lpthread
     ./tmd_tanf | diff - <(sed -n '/^-- BEGIN tanfHard/,/^-- END tanfHard/p' Mathri/Tan/F32/CR/TMD.lean)
 -/
-import Mathri.F32.Ops
+module
+
+public import Mathri.F32.Ops
+
+@[expose] public section
 
 namespace Mathri.TMD
 

@@ -9,10 +9,14 @@ The binary32 `tan(πr)`, `r ∈ (0, 1/2)`, decides its input (`goodTan`), outsid
 * `r < 2^-26`: `tan(πr)` normal, through `L` (`tgood_scaled`); within `b` of `2^-126`, both ends
   round to `2^-126`; subnormal, through `D j` (`tgood_sub`).
 -/
-import Mathri.Pi.F32.CR.TanCert
-import Mathri.Pi.F32.CR.TMDTanLanes
-import Mathri.Pi.F32.CR.TMDTanNear
-import Mathri.Pi.F32.CR.TMDPi
+module
+
+public import Mathri.Pi.F32.CR.TanCert
+public import Mathri.Pi.F32.CR.TMDTanLanes
+public import Mathri.Pi.F32.CR.TMDTanNear
+public import Mathri.Pi.F32.CR.TMDPi
+
+@[expose] public section
 
 namespace Mathri.Pi.F32.CR
 

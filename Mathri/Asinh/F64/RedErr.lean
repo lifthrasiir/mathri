@@ -10,7 +10,11 @@ The errors of `a + √(1 + a²)` as a double-double (`Mathri.Asinh.F64.Red`), on
 * `red_t`: with `th = RN(R + a)`, `tl0 = R + a - th` and `tl = RN(tl0 + rl)`, `th + tl` is within
   `(a + q)/2^98` of `a + q`, and `|tl| ≤ th/2^48`.
 -/
-import Mathri.F64.Ops
+module
+
+public import Mathri.F64.Ops
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

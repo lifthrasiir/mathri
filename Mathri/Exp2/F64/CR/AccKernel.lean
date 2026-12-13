@@ -11,8 +11,12 @@ natural numbers, and `K[j-1]` lies within two units below `(log 2)^j/j!·2^128`,
     τ - 1 ≤ t ≤ τ,  τ = (2^(i/64) - 1)·2^128
     2^128·2^f - 11 ≤ 2^128 + R ≤ 2^128·2^f
 -/
-import Mathri.Exp2.F64.CR.Acc
-import Mathri.Real.Exp2
+module
+
+public import Mathri.Exp2.F64.CR.Acc
+public import Mathri.Real.Exp2
+
+@[expose] public section
 
 namespace Mathri.Exp2
 

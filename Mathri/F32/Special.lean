@@ -1,7 +1,11 @@
 /-
 The binary32 infinities and zero, as the special-value clauses of the promises name them.
 -/
-import Mathri.F32.Ops
+module
+
+public import Mathri.F32.Ops
+
+@[expose] public section
 
 namespace Mathri.F32
 

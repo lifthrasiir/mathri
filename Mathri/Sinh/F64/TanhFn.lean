@@ -26,8 +26,12 @@ The exp path runs the kernel of the binary64 `exp` (`Mathri.Exp.efKer64`) on `-2
 
 The program needs FMA (in the kernel, the polynomial and `r`).
 -/
-import Mathri.Sinh.F64.Fn
-import Mathri.Atan.F64.Kernel
+module
+
+public import Mathri.Sinh.F64.Fn
+public import Mathri.Atan.F64.Kernel
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

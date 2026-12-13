@@ -4,8 +4,12 @@ rounding mode `m` (`crPHFM`): the integer part does not depend on the mode, the 
 the two scalings are exact in every mode, and the last addition is within `2u·|t|`: `t` is within
 `2u·|T| + 2^-94` of `T` (`crPHM_spec`).
 -/
-import Mathri.Sin.F32.CR.Slow
-import Mathri.F64.Mode
+module
+
+public import Mathri.Sin.F32.CR.Slow
+public import Mathri.F64.Mode
+
+@[expose] public section
 
 namespace Mathri.Sin
 

@@ -8,7 +8,11 @@ words `Y` and `E` of `y`.
 `2^r` a word shifted by `r` and `2^(32q)` read from a table of 5 entries of 5 limbs, then shifted
 right by the constant `186`. `Toff = 2048·2^256 ± T` in 9 limbs, for `T ≤ 2^267`.
 -/
-import Mathri.Pow.F64.CR.LinLog
+module
+
+public import Mathri.Pow.F64.CR.LinLog
+
+@[expose] public section
 
 namespace Mathri.Pow
 

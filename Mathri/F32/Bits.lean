@@ -2,7 +2,11 @@
 Decoding a binary32 word: the real value of a finite word from its sign, exponent and fraction
 fields, and the low bit of a word that holds an integer of the binade `[2^23, 2^24)`.
 -/
-import Mathri.F32.Grid
+module
+
+public import Mathri.F32.Grid
+
+@[expose] public section
 
 namespace Mathri.F32
 

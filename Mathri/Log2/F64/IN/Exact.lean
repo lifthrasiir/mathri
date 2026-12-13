@@ -5,9 +5,13 @@ bits (`f = 0`), `x` is the power of two `2^(E - 1023 - t)` and `c = (E + 1) - a`
 step exact (`l64Pow2_spec`). With fraction bits, `x` is no power of two (`l64_notPow2`), which the
 fast and accurate paths need.
 -/
-import Mathri.Log2.F64.IN.Fn
-import Mathri.Log2.F64.Spec
-import Mathri.Log2.Red
+module
+
+public import Mathri.Log2.F64.IN.Fn
+public import Mathri.Log2.F64.Spec
+public import Mathri.Log2.Red
+
+@[expose] public section
 
 namespace Mathri.Log2
 

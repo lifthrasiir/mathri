@@ -4,8 +4,12 @@ explicit axiom `Mathri.TMD.cosf_tmd`. The table, the kernel and the reductions a
 `mathri_sinf_cr` (`Mathri.Sin.F32.CR.Gen`); only the exceptions differ: the one hard case of
 `Mathri.TMD.cosfHard` that the program rounds the wrong way.
 -/
-import Mathri.Cos.F32.CR.Fn
-import Mathri.Sin.F32.CR.Gen
+module
+
+public import Mathri.Cos.F32.CR.Fn
+public import Mathri.Sin.F32.CR.Gen
+
+@[expose] public section
 
 namespace Mathri.Cos.F32.CR.Gen
 

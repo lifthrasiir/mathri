@@ -21,8 +21,12 @@ and otherwise, or below `-1021`, the accurate path `acc` on `ux`, which returns 
 bits of its word and `e` (`0` or `1`) in the top bit. The fast test needs no axiom: past it, `T` is
 nearer to `th + fl` than `y` is. The accurate path truncates where `cr`'s rounds half up.
 -/
-import Mathri.Exp2.F64.Fn
-import Mathri.F64.Ends
+module
+
+public import Mathri.Exp2.F64.Fn
+public import Mathri.F64.Ends
+
+@[expose] public section
 
 namespace Mathri.Exp2
 

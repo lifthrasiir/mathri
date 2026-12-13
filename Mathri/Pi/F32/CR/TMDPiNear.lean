@@ -10,9 +10,13 @@ For `x ∈ [π·2^-26, π·2^-25]` and `τ ≤ 1`, `sin(τx)/τ` and `sin x` are
   are binary32 numbers, which a check of points keeps from `W`.
 * `round_one`, `round_tiny`: reals near `1`, near `2^-126`.
 -/
-import Mathri.F32.RoundScale
-import Mathri.F32.ScaleReal
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+module
+
+public import Mathri.F32.RoundScale
+public import Mathri.F32.ScaleReal
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+
+@[expose] public section
 
 namespace Mathri.Pi.F32.CR
 

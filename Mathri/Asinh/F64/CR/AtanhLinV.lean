@@ -6,8 +6,12 @@ of `E` and the 2 limbs of `M`, the word of `K = atCRK w` and the 12 limbs of `V 
 `Mathri.F64.gLog`), `Dd = d·2^t` in 6 limbs, `atan`'s seed and four Newton steps of `1/Dd`
 (`Mathri.Atan.gRecIter`), and `V = 2^(376 - K) + M·R·2^m` with `m = min(t, 138) - 3`.
 -/
-import Mathri.Asinh.F64.CR.AtanhAcc
-import Mathri.Asinh.F64.CR.LinW
+module
+
+public import Mathri.Asinh.F64.CR.AtanhAcc
+public import Mathri.Asinh.F64.CR.LinW
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

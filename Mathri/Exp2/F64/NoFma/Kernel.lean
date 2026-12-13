@@ -11,9 +11,13 @@ product `T0[i0]·T1[i1]` computed without FMA (`e64nTT`):
 the `2^-70` the rest of the kernel's proof takes (`Mathri.Exp2.e64Fl`), so the kernel keeps
 `exp2`'s bound, `37·2^-69` (`e64nKer_spec`).
 -/
-import Mathri.Exp2.F64.Kernel
-import Mathri.Exp2.F64.Spec
-import Mathri.F64.Split
+module
+
+public import Mathri.Exp2.F64.Kernel
+public import Mathri.Exp2.F64.Spec
+public import Mathri.F64.Split
+
+@[expose] public section
 
 namespace Mathri.Exp2
 

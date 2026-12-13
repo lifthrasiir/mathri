@@ -11,12 +11,16 @@ and its failures `atan2Fails`):
   word is `0` only near a midpoint (`a2Acc_ne`).
 * `atan2CR_sound`: both, with the special values (`atan2G_ends`).
 -/
-import Mathri.Atan2.F64.CR.AccSpec
-import Mathri.Atan2.F64.CR.Fn
-import Mathri.Atan2.F64.CR.TMD
-import Mathri.Atan2.F64.CR.TinyFn
-import Mathri.Atan2.F64.Spec
-import Mathri.IR.LinNoFail
+module
+
+public import Mathri.Atan2.F64.CR.AccSpec
+public import Mathri.Atan2.F64.CR.Fn
+public import Mathri.Atan2.F64.CR.TMD
+public import Mathri.Atan2.F64.CR.TinyFn
+public import Mathri.Atan2.F64.Spec
+public import Mathri.IR.LinNoFail
+
+@[expose] public section
 
 namespace Mathri.Atan2
 

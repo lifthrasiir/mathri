@@ -2,7 +2,11 @@
 The slow path of the `hypotf` kernel, assembled: near a binary32 midpoint above `2^-126`, `hkSlow`
 returns a positive binary64 that rounds to binary32 as `h = √(x² + y²)` does.
 -/
-import Mathri.Hypot.F32.CR.Mid
+module
+
+public import Mathri.Hypot.F32.CR.Mid
+
+@[expose] public section
 
 namespace Mathri.Hypot.F32
 

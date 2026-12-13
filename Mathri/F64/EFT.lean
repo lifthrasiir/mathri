@@ -10,7 +10,11 @@ Exact steps and faithful rounding on the binary64 grid: `Mathri.F32.EFT` (and th
   TwoProd step of an FMA), and `add_err_onGrid` the same for a sum of two binary64 values.
 * `faithful`: a real within half an ulp of `s` rounds to within one ulp of `s`.
 -/
-import Mathri.F64.Ops
+module
+
+public import Mathri.F64.Ops
+
+@[expose] public section
 
 namespace Mathri.F64
 

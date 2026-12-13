@@ -5,7 +5,11 @@ proved to compute `Mathri.Sin.c64Ker`.
 Fixed-point numbers `a / 2^224` with `a ≤ 2^224` sit in 8 limbs. The product is `gMul`, the
 difference (never underflowing in the kernel) `gSub`, the Horner scheme `gHor`.
 -/
-import Mathri.Sin.F64.CR.Lin
+module
+
+public import Mathri.Sin.F64.CR.Lin
+
+@[expose] public section
 
 namespace Mathri.Sin
 

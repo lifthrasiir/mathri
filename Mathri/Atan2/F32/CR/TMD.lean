@@ -24,8 +24,12 @@ prints the two ratios and the summary `# midpoints 0x31ffffff..0x40490fda, T = 2
 ratio(s), 6775437789 candidates, closest 2^-89.15, max 2δ' = 2^-51.53 (Legendre needs <= 2^-49)`
 (about 2 hours on 10 cores of an Apple M4).
 -/
-import Mathri.F32.Ops
-import Mathri.Real.Atan2
+module
+
+public import Mathri.F32.Ops
+public import Mathri.Real.Atan2
+
+@[expose] public section
 
 namespace Mathri.TMD
 

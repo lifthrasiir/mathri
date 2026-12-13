@@ -11,9 +11,13 @@ its bound in every rounding mode, without the exceptions:
 `rndW` is the binary64 to binary32 rounding on the words (`Mathri.F32.rndWIR`), the same in every mode.
 `anySinFn_runM`: the program run in a mode `m` is the model `anySinF m`.
 -/
-import Mathri.Sin.F32.AnyMode.Red
-import Mathri.Sin.F32.AnyMode.Slow
-import Mathri.F32.RndW
+module
+
+public import Mathri.Sin.F32.AnyMode.Red
+public import Mathri.Sin.F32.AnyMode.Slow
+public import Mathri.F32.RndW
+
+@[expose] public section
 
 namespace Mathri.Sin
 

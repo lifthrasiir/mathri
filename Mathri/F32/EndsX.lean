@@ -8,8 +8,12 @@ Strict enclosures (`Mathri.F32.EnclX`) from the ends of a binary32 interval prog
   then `f` is no binary32, and a zero end has the sign of `c = RN32(v)`, which is that of `f`
   (`tail_sign`).
 -/
-import Mathri.F32.Ends
-import Mathri.F32.Directed
+module
+
+public import Mathri.F32.Ends
+public import Mathri.F32.Directed
+
+@[expose] public section
 
 namespace Mathri.F32
 

@@ -11,11 +11,15 @@ inputs (`e2InFG_special`).
   checked by running the program, `e2InHardOK`) or leaves no binary32 within `B` of `F`: then
   `F32.tail_enclX`.
 -/
-import Mathri.Exp2.F32.IN.Fn
-import Mathri.Exp2.F32.Spec
-import Mathri.Exp2.F32.IN.TMD
-import Mathri.F32.EndsX
-import Mathri.F32.Hard
+module
+
+public import Mathri.Exp2.F32.IN.Fn
+public import Mathri.Exp2.F32.Spec
+public import Mathri.Exp2.F32.IN.TMD
+public import Mathri.F32.EndsX
+public import Mathri.F32.Hard
+
+@[expose] public section
 
 namespace Mathri.Exp2
 

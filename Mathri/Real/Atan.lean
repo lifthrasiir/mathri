@@ -3,7 +3,11 @@ Facts about the real arctangent used by the `atan`, `asin` and `acos` families: 
 geometric bound on the remainder, the subtraction formula behind the table reduction, how far it
 moves under a change of argument, and `asin`, `acos` as arctangents of a quotient in `[0, 1]`.
 -/
-import FloatLib.Numerics.Enclosure.Trigonometric.AtanProof
+module
+
+public import FloatLib.Numerics.Enclosure.Trigonometric.AtanProof
+
+@[expose] public section
 
 open _root_.Real
 

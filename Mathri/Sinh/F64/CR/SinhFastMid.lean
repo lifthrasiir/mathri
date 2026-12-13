@@ -9,9 +9,13 @@ the error with the roundings of `l ± e` stays below `0.8·e` (`Mathri.Sinh.ziv_
 only on `RN(A - B)` (`shMidCR_spec`). Relative to `A - B`, the width is `2^-61/(1 - e^(-2a))`:
 `2^-57.9` at `a = 1/16`, `2^-60.8` at `a = 1`.
 -/
-import Mathri.Sinh.F64.CR.SinhFastFn
-import Mathri.Sinh.F64.CR.Ziv
-import Mathri.Sinh.F64.SinhKernel
+module
+
+public import Mathri.Sinh.F64.CR.SinhFastFn
+public import Mathri.Sinh.F64.CR.Ziv
+public import Mathri.Sinh.F64.SinhKernel
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

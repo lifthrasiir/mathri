@@ -3,7 +3,11 @@
 `α·max(|x|, |y|) + β·min(|x|, |y|)` (`Mathri.Hypot.F64.abK`) inside the shell of
 `Mathri.Hypot.F64.Fn`.
 -/
-import Mathri.Hypot.F64.P49.Fn
+module
+
+public import Mathri.Hypot.F64.P49.Fn
+
+@[expose] public section
 
 namespace Mathri.Hypot.F64.P49.Gen
 

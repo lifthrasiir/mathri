@@ -19,8 +19,12 @@ The sequence is `y_j = a · r^j` in fixed point with `P` fraction bits, enclosed
 `check_sound` states what a passing check means, lane by lane, about the scalars `blkLo` and
 `blkHi`; the real enclosure of those scalars is `Mathri.F32.GeoReal`.
 -/
-import FloatLib.Numerics.Packed.Lanes
-import Mathlib.Data.Nat.GCD.Basic
+module
+
+public import FloatLib.Numerics.Packed.Lanes
+public import Mathlib.Data.Nat.GCD.Basic
+
+@[expose] public section
 
 namespace Mathri.LaneGeo
 

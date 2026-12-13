@@ -10,10 +10,14 @@ The correctly rounded binary64 `pown` (`pownIR` around the core `pncCallIR`):
   (`pcMag_nf`). For `|n| > 2^53` no search backs an axiom: a run fails where the accurate path
   cannot decide.
 -/
-import Mathri.Pow.F64.CR.FnN
-import Mathri.Pow.F64.CR.ShellN
-import Mathri.Pow.F64.CR.NoFail
-import Mathri.Pow.F64.Split
+module
+
+public import Mathri.Pow.F64.CR.FnN
+public import Mathri.Pow.F64.CR.ShellN
+public import Mathri.Pow.F64.CR.NoFail
+public import Mathri.Pow.F64.Split
+
+@[expose] public section
 
 namespace Mathri.Pow
 

@@ -7,8 +7,12 @@ The logarithm of `1 + w` in the accurate path of the binary64 `asinh_cr` (`Mathr
 * `asM_spec`: `±M` is within `|w|·2^132 + 2^66` of `2^256·log2(1 + w)`. The truncation of `wf`
   costs `2^65` absolutely; every other term is relative to `w`.
 -/
-import Mathri.Asinh.F64.CR.Acc
-import Mathri.Log2.F64.CR.AccKernel
+module
+
+public import Mathri.Asinh.F64.CR.Acc
+public import Mathri.Log2.F64.CR.AccKernel
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

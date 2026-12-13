@@ -4,12 +4,16 @@ program (`Mathri.Atan.gAcos`) with the truncating output `gArcOutZ` (`Mathri.Ata
 `Mathri.Log2.gOutZ`), printed as the cold C function `acos_accurate_in`. On every word `acos_in`
 passes it, it gives the word `acosAccIn D w` (`acosAccInF_spec`).
 -/
-import Mathri.Atan.F64.CR.LinAsin
-import Mathri.Atan.F64.CR.LinOut
-import Mathri.Atan.F64.CR.AccCall
-import Mathri.Atan.F64.CR.LinPreSin
-import Mathri.Log2.F64.IN.LinOut
-import Mathri.Atan.F64.IN.AccOut
+module
+
+public import Mathri.Atan.F64.CR.LinAsin
+public import Mathri.Atan.F64.CR.LinOut
+public import Mathri.Atan.F64.CR.AccCall
+public import Mathri.Atan.F64.CR.LinPreSin
+public import Mathri.Log2.F64.IN.LinOut
+public import Mathri.Atan.F64.IN.AccOut
+
+@[expose] public section
 
 namespace Mathri.Atan
 

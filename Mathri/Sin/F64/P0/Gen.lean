@@ -4,8 +4,12 @@ Do not edit: rerun the script.
 
 `mathri_sin_p0`: the faithful binary64 `sin` (within one ulp), on every input, with no axiom.
 -/
-import Mathri.Sin.F64.FnIR
-import Mathri.Sin.F64.TableData
+module
+
+public import Mathri.Sin.F64.FnIR
+public import Mathri.Sin.F64.TableData
+
+@[expose] public section
 
 namespace Mathri.Sin.F64.P0.Gen
 

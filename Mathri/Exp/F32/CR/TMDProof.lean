@@ -7,10 +7,14 @@ in a region of `Mathri.Exp.F32.CR.Cert`, or is below `2^-25` in magnitude
 The default build keeps the axiom: the certificates take several minutes of kernel time. The
 optional target `MathriTMD` builds this module and checks it against the axiom.
 -/
-import Mathri.Exp.F32.CR.TMDNear
-import Mathri.F32.Cmp
-import Mathri.Sin.F32.CWFn
-import Mathri.F32.Hard
+module
+
+public import Mathri.Exp.F32.CR.TMDNear
+public import Mathri.F32.Cmp
+public import Mathri.Sin.F32.CWFn
+public import Mathri.F32.Hard
+
+@[expose] public section
 
 namespace Mathri.Exp.F32.CR
 

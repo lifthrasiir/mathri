@@ -11,7 +11,11 @@ elsewhere or is listed with the stored value. Then the table lookup is the list 
 (`ExHash.look_eq`), whatever the input. A slot no key hashes to holds the first key, which hashes
 to its own slot, so an input never matches it.
 -/
-import Mathri.IR.Rename
+module
+
+public import Mathri.IR.Rename
+
+@[expose] public section
 
 namespace Mathri.IR
 

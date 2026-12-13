@@ -4,7 +4,11 @@ programs, `Mathri.Atan.F64.CR.Fn`, call their reductions), and the proof that th
 compute the Lean models of `Mathri.Atan.F64.Kernel`. Each step is a C function (`call`):
 the product is inlined, the double-double steps and the core are functions of their own.
 -/
-import Mathri.Atan.F64.Kernel
+module
+
+public import Mathri.Atan.F64.Kernel
+
+@[expose] public section
 
 namespace Mathri.Atan
 

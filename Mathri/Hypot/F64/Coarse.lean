@@ -3,8 +3,12 @@ The coarse `hypot` programs: a binary64 kernel within `ε·h + K·2^-1074` of `h
 or `+∞` where `(1 + ε)·h + K·2^-1074` passes the largest finite value, is within `2^p` ulp of `h`
 when `2^53·ε + K ≤ 2^p`, and its `+∞` is allowed (`coarse_spec`).
 -/
-import Mathri.Hypot.F64.Fn
-import Mathri.F64.Ovf
+module
+
+public import Mathri.Hypot.F64.Fn
+public import Mathri.F64.Ovf
+
+@[expose] public section
 
 namespace Mathri.Hypot.F64
 

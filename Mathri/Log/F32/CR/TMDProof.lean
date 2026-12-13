@@ -7,8 +7,12 @@ the output by the lanes of `Mathri.Log.F32.CR.Cert` (`Mathri.Log.F32.CR.good_mai
 The default build keeps the axiom: the certificates take minutes of kernel time. The optional
 target `MathriTMD` builds this module and checks it against the axiom.
 -/
-import Mathri.Log.F32.CR.TMDNear
-import Mathri.F32.Hard
+module
+
+public import Mathri.Log.F32.CR.TMDNear
+public import Mathri.F32.Hard
+
+@[expose] public section
 
 namespace Mathri.Log.F32.CR
 

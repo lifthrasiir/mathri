@@ -9,11 +9,15 @@ under the axiom from `2^-53` up and by `tiny_far` below; above, `exp2_in`'s main
 `x/log 2`: its fast path from `-1021·log 2` up when its test passes, and the accurate path
 otherwise (`ae64AccIn_spec`, under `Mathri.TMD.exp_in_tmd`).
 -/
-import Mathri.Exp.F64.IN.Tiny
-import Mathri.Exp.F64.IN.TMD
-import Mathri.Exp.F64.CR.AccSpec
-import Mathri.Exp.F64.CR.Spec
-import Mathri.Exp2.F64.IN.Spec
+module
+
+public import Mathri.Exp.F64.IN.Tiny
+public import Mathri.Exp.F64.IN.TMD
+public import Mathri.Exp.F64.CR.AccSpec
+public import Mathri.Exp.F64.CR.Spec
+public import Mathri.Exp2.F64.IN.Spec
+
+@[expose] public section
 
 namespace Mathri.Exp
 

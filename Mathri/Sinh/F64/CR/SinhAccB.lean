@@ -11,8 +11,12 @@ As in `cosh` (`Mathri.Sinh.chT`), on `Y± ≈ (±X + 2048)·2^128` the kernel of
 `2^-118·sinh a` of `sinh a` (`shBD_real`). The output is `atan`'s on `D·2^61`, `RN(D/2^129)`, with
 `ie⁺` added to the exponent field (`shAccBW`).
 -/
-import Mathri.Sinh.F64.CR.AccT
-import Mathri.Atan.F64.CR.Acc
+module
+
+public import Mathri.Sinh.F64.CR.AccT
+public import Mathri.Atan.F64.CR.Acc
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

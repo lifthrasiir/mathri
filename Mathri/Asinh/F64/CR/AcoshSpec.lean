@@ -8,10 +8,14 @@
 * `x ≥ 2^1022`: the accurate path;
 * `+∞`: `+∞`; every other input that is not a finite `x ≥ 1`: NaN (as `acosh_p0`).
 -/
-import Mathri.Asinh.F64.CR.AcoshFastArg
-import Mathri.Asinh.F64.CR.AcoshLinPre
-import Mathri.Asinh.F64.CR.Spec
-import Mathri.Asinh.F64.AcoshSpec
+module
+
+public import Mathri.Asinh.F64.CR.AcoshFastArg
+public import Mathri.Asinh.F64.CR.AcoshLinPre
+public import Mathri.Asinh.F64.CR.Spec
+public import Mathri.Asinh.F64.AcoshSpec
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

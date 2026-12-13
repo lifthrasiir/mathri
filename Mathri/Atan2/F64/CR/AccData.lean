@@ -6,8 +6,12 @@ The data of the accurate path of the correctly rounded binary64 `atan2` (`Mathri
 `j ≤ 128`, and `PI2 = round((π/2)·F)`. The kernel checks `T` and `PI2` against FloatLib's enclosures
 of degree 128 (`Mathri.Atan2.a2TabOK`, `Mathri.Atan2.a2PiOK`), `T` in 8 ranges.
 -/
-import Mathri.Atan2.F64.CR.AccTab
-import Mathri.Atan.F64.CR.AccData
+module
+
+public import Mathri.Atan2.F64.CR.AccTab
+public import Mathri.Atan.F64.CR.AccData
+
+@[expose] public section
 
 namespace Mathri.Atan2.F64.CR.AccData
 

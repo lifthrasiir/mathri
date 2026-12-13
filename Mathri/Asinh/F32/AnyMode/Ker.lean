@@ -4,8 +4,12 @@ within `2^-47` of `log2 x`, absolutely, and exactly `0` at `x = 1`. The conversi
 its difference with `1024` and the sum `k - 1024 + Lh` are exact in every mode, as in
 round-to-nearest; the rest is `l64nBodyM_spec`.
 -/
-import Mathri.Asinh.F32.AnyMode.Body
-import Mathri.Log2.F64.Spec
+module
+
+public import Mathri.Asinh.F32.AnyMode.Body
+public import Mathri.Log2.F64.Spec
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

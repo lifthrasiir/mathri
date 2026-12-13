@@ -3,7 +3,11 @@ The reciprocal of the binary64 `atan`/`asin`/`acos` accurate path: four Newton s
 `R ← R·(2F - D·R/F)/F` from the seed `RD` bring `R·D/F²` within `10^-43` of `1`, and
 `r = Y1·R/2^199` is then within `ρ·(F/10^43 + 5) + 1` of `ρ·F`, `ρ = Y1/X1`.
 -/
-import Mathri.Atan.F64.CR.AccThetaJ
+module
+
+public import Mathri.Atan.F64.CR.AccThetaJ
+
+@[expose] public section
 
 namespace Mathri.Atan
 

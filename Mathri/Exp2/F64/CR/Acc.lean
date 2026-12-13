@@ -20,7 +20,11 @@ the word of the result is
 `Q` is `2^128 + R` rounded to 53 bits (normal results) or to the subnormal grid; half up is
 nearest, since under the TMD axiom no result is near a midpoint.
 -/
-import Mathri.Exp2.F64.CR.TMD
+module
+
+public import Mathri.Exp2.F64.CR.TMD
+
+@[expose] public section
 
 namespace Mathri.Exp2
 

@@ -9,8 +9,12 @@ in `Mathri.Log.F32.CR.cellOK`).
 * `ptCellOK`: an input of `log` that is not a hard case, with room `b(x)` (`Mathri.TMD.logfB`).
 * `hardPtOK`: a hard case of `Mathri.TMD.logfInHard`, between its two listed ends.
 -/
-import Mathri.Log.F32.CR.Cell
-import Mathri.Log.F32.IN.TMD
+module
+
+public import Mathri.Log.F32.CR.Cell
+public import Mathri.Log.F32.IN.TMD
+
+@[expose] public section
 
 namespace Mathri.Log.F32.IN
 

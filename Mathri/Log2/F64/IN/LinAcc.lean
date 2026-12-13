@@ -4,9 +4,13 @@ reduction (`gRed`) and kernel (`gKer`), then the truncating output (`gFinZ`), pr
 function `log2_accurate_in` (`accInCall`). On every word `log2_in` passes it, it gives the word
 `l64AccIn D W`, whose ends enclose `log2 x` (`accInCall_spec`).
 -/
-import Mathri.Log2.F64.CR.LinAcc
-import Mathri.Log2.F64.IN.LinOut
-import Mathri.Log2.F64.IN.AccOut
+module
+
+public import Mathri.Log2.F64.CR.LinAcc
+public import Mathri.Log2.F64.IN.LinOut
+public import Mathri.Log2.F64.IN.AccOut
+
+@[expose] public section
 
 namespace Mathri.Log2
 

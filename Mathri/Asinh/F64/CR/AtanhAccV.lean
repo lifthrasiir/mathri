@@ -8,9 +8,13 @@ With `P = 2^(376 - K)`, `q = 2M/d = u - 1` and `R·Dd = (1 + e)·2^380`, `|e| �
 `|δ| ≤ 10^-43·(1 - 1/u)`, against `log u ≥ 1 - 1/u` (`atCR_V_log`). The range (`atCR_V_range`) comes
 from `q ∈ (2^(t-137), 2^(t-135))`, and below `t = 138` from `q > 2a·(1 + 2^-27)`.
 -/
-import Mathri.Asinh.F64.CR.AtanhAcc
-import Mathri.Atan.F64.CR.AccThetaRec
-import Mathri.Real.Log2
+module
+
+public import Mathri.Asinh.F64.CR.AtanhAcc
+public import Mathri.Atan.F64.CR.AccThetaRec
+public import Mathri.Real.Log2
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

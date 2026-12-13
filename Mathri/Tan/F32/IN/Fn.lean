@@ -4,8 +4,12 @@
 and `[x⁻, x]` for `x < 0` (`tan x` lies strictly between `x` and its neighbour away from zero),
 `[x, x]` at `±0`.
 -/
-import Mathri.Tan.F32.Fn
-import Mathri.F32.InShell
+module
+
+public import Mathri.Tan.F32.Fn
+public import Mathri.F32.InShell
+
+@[expose] public section
 
 namespace Mathri.Tan
 

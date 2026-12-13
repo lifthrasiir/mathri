@@ -15,8 +15,12 @@ The binary64 `exp_p1` as a MathriIR program, and its Lean model.
 `T` is the table of the binary64 `exp2_p1` (`Mathri.Exp2.F64.P1.Data`), `C2 … C4` are `p0`'s
 coefficient words. The program needs FMA.
 -/
-import Mathri.Exp.F64.Fn
-import Mathri.Exp2.F64.P1.Fn
+module
+
+public import Mathri.Exp.F64.Fn
+public import Mathri.Exp2.F64.P1.Fn
+
+@[expose] public section
 
 namespace Mathri.Exp
 

@@ -25,9 +25,13 @@ number `v = V/2^376 ∈ [1, 32)`: the word of `v` truncated to 53 bits gives `k`
 `S1 - S2 ≈ log2 u·2^256`, `T' = ⌊(S1 - S2)·C/2^257⌋ ≈ asinh a·2^256` (`C = ⌊log 2·2^256⌋`), and
 `log2`'s output rounds it with the sign of `x`.
 -/
-import Mathri.Atan.F64.CR.Acc
-import Mathri.Log2.F64.CR.Acc
-import Mathri.Real.Exp2
+module
+
+public import Mathri.Atan.F64.CR.Acc
+public import Mathri.Log2.F64.CR.Acc
+public import Mathri.Real.Exp2
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

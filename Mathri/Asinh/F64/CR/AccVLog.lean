@@ -3,7 +3,11 @@
 `asinh_cr` (`asV_log`), and the range of `V` (`asV_range`), on real numbers. See
 `Mathri.Asinh.F64.CR.AccV`.
 -/
-import Mathri.Asinh.F64.CR.AccV
+module
+
+public import Mathri.Asinh.F64.CR.AccV
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

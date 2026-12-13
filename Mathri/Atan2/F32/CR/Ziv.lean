@@ -3,9 +3,13 @@
 products `r·(1 - 2^-47)` and `r·(1 + 2^-47)` lie below and above `G`, so their binary32 roundings
 `lo`, `hi` enclose `RN(G)`: when they agree, `hi` is `RN(G)`.
 -/
-import Mathri.Atan2.F32.CR.Fn
-import Mathri.Atan2.F32.Kernel
-import Mathri.Atan.F32.Spec
+module
+
+public import Mathri.Atan2.F32.CR.Fn
+public import Mathri.Atan2.F32.Kernel
+public import Mathri.Atan.F32.Spec
+
+@[expose] public section
 
 namespace Mathri.Atan2
 

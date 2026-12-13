@@ -1,8 +1,12 @@
 /-
 The `sinhf`, `coshf`, `tanhf`, `sinh`, `cosh` and `tanh` families (`Mathri.Promise`).
 -/
-import Mathri.Sinh.Spec
-import Mathri.Promise
+module
+
+public import Mathri.Sinh.Spec
+public import Mathri.Promise
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

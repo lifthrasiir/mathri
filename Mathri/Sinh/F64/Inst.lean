@@ -4,10 +4,14 @@ The binary64 `cosh` (`Mathri.Sinh.F64.Fn`), `sinh` (`Mathri.Sinh.F64.SinhFn`) an
 `mathri_cosh_p0`, `mathri_sinh_p0` and `mathri_tanh_p0`, faithful with no axiom. The programs need
 FMA.
 -/
-import Mathri.Sinh.F64.Spec
-import Mathri.Sinh.F64.SinhSpec
-import Mathri.Sinh.F64.TanhSpec
-import Mathri.Exp.F64.Inst
+module
+
+public import Mathri.Sinh.F64.Spec
+public import Mathri.Sinh.F64.SinhSpec
+public import Mathri.Sinh.F64.TanhSpec
+public import Mathri.Exp.F64.Inst
+
+@[expose] public section
 
 namespace Mathri.Sinh.F64.Inst
 

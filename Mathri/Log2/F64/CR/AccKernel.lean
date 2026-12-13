@@ -17,10 +17,14 @@ Horner's scheme in `x = ±a/2^128` with truncated products is then within `3` un
 `Σ γⱼ₊₁·xʲ` (`l64Hor_spec`), and `M = 2·a·H` within `2^132·|w|` units of `|log2(1 + w)|·2^256`
 (`l64M_spec`): Horner's `3` units, scaled by `2^129·|w|`, and the series cut after `w^16`.
 -/
-import Mathri.Log2.F64.CR.Acc
-import Mathri.Log2.F64.Fn
-import Mathri.Log2.Table
-import Mathri.Exp2.F64.CR.AccKernel
+module
+
+public import Mathri.Log2.F64.CR.Acc
+public import Mathri.Log2.F64.Fn
+public import Mathri.Log2.Table
+public import Mathri.Exp2.F64.CR.AccKernel
+
+@[expose] public section
 
 namespace Mathri.Log2
 

@@ -5,9 +5,13 @@ Do not edit: rerun the script.
 `mathri_cosf_p5_m256`: binary32 `cos` on `|x| ≤ 256` within 2^5 ulp (FMA, odd degree-7
 kernel, three-constant Cody–Waite around the odd multiples of π/2).
 -/
-import Mathri.Cos.F32.CWFn
-import Mathri.Real.PiBounds
-import FloatLib.Tactic.Interval
+module
+
+public import Mathri.Cos.F32.CWFn
+public import Mathri.Real.PiBounds
+public import FloatLib.Tactic.Interval
+
+@[expose] public section
 
 namespace Mathri.Cos.F32.P5.GenM256
 

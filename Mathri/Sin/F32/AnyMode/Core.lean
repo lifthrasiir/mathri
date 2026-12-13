@@ -3,7 +3,11 @@ The core of the correctly rounded binary32 `sin` in a rounding mode `m` (`crCore
 with the kernel `crKFM m` and a reduced argument within `2u·|T| + δ`, the kernel is within
 `(2u + 4G)·|sin x| + 4(π/128)δ + 2^-189` of `sin x`.
 -/
-import Mathri.Sin.F32.AnyMode.Kernel
+module
+
+public import Mathri.Sin.F32.AnyMode.Kernel
+
+@[expose] public section
 
 namespace Mathri.Sin
 

@@ -5,7 +5,11 @@ A word expression (`WE`) is a tree of operations over the words computed so far,
 constants. An instruction of a program is one (`Ins.toWE`); the compiler substitutes the
 expressions of the words it inlines for their references.
 -/
-import Mathri.IR.Lin
+module
+
+public import Mathri.IR.Lin
+
+@[expose] public section
 
 namespace Mathri.IR.Lin
 

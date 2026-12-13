@@ -12,8 +12,12 @@ in binary64 arithmetic without FMA, as a Lean model and a MathriIR expression.
 so that `K ≈ arctan(i/64) + arctan h = arctan q` (`Mathri.Real.arctan_sub_eq`). The table has 128
 entries (the IR's tables have a power-of-two length); those past 64 are never read.
 -/
-import Mathri.F64.Cvt
-import Mathri.IR
+module
+
+public import Mathri.F64.Cvt
+public import Mathri.IR
+
+@[expose] public section
 
 namespace Mathri.Atan
 

@@ -8,11 +8,15 @@ promise implies the name's (`pick`). The choice carries its proof (`Target`), fr
 theorem through `Family.weaken`, so `mathri-emit` can print a name only for a program that keeps its
 promise.
 -/
-import Mathri.F32.EFT
-import Mathri.F64.EFT
-import Mathri.F32.Directed
-import Mathri.IR
-import Mathri.IR.Mode
+module
+
+public import Mathri.F32.EFT
+public import Mathri.F64.EFT
+public import Mathri.F32.Directed
+public import Mathri.IR
+public import Mathri.IR.Mode
+
+@[expose] public section
 
 namespace Mathri
 

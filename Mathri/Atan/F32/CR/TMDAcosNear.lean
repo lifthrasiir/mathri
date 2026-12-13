@@ -11,9 +11,13 @@ for `x > 0`, `φ0 = μ_Jst - π/2` and `μ_J = π/2 + φ` for `x < 0`; so `|cos 
   `12·2^-53·μm·(1 + 2^-48)·(S + 2^-40)` of `cos μ`, `S ≥ sin μ`; `marginN` is that bound.
 * `acos_region`: so `x` is listed, or `F ± b` round alike.
 -/
-import Mathri.Atan.F32.CR.TMDAcosCell
-import Mathri.Atan.F32.CR.AcosCert
-import Mathri.Atan.F32.CR.TMDNear
+module
+
+public import Mathri.Atan.F32.CR.TMDAcosCell
+public import Mathri.Atan.F32.CR.AcosCert
+public import Mathri.Atan.F32.CR.TMDNear
+
+@[expose] public section
 
 namespace Mathri.Atan.F32.CR
 

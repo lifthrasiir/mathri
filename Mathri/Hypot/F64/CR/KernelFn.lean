@@ -4,7 +4,11 @@ The kernel of the correctly rounded binary64 `hypot` as a program (`hkIR`), with
 (`dkIR`) inline where there is no FMA, and the midpoint test `hypot_hard`
 (`Mathri.Hypot.F64.CR.HardFn`) as a cold function.
 -/
-import Mathri.Hypot.F64.CR.HardFn
+module
+
+public import Mathri.Hypot.F64.CR.HardFn
+
+@[expose] public section
 
 namespace Mathri.Hypot.F64
 

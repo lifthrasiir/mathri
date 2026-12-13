@@ -5,7 +5,11 @@ the exact real result, and when it is exact.
 `u = 2^-24` is the unit roundoff and `η = 2^-150` half the subnormal spacing; every nearest-even
 rounding is within `u·|z| + η` of its exact value `z`.
 -/
-import Mathri.F32.Bits
+module
+
+public import Mathri.F32.Bits
+
+@[expose] public section
 
 namespace Mathri.F32
 

@@ -4,8 +4,12 @@ What the direct checks of `Mathri.Atan.F32.CR.AcosCell` say about real numbers.
 * `ccellOK_sound`: `arccos x` lies strictly between the cell's midpoints.
 * `hard_ccell`: a hard case rounds to its listed word.
 -/
-import Mathri.Atan.F32.CR.AcosCell
-import Mathri.Atan.F32.CR.TMDCell
+module
+
+public import Mathri.Atan.F32.CR.AcosCell
+public import Mathri.Atan.F32.CR.TMDCell
+
+@[expose] public section
 
 namespace Mathri.Atan.F32.CR
 

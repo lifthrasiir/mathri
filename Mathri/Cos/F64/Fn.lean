@@ -14,9 +14,13 @@ each `sin` kernel run at the table entry `K + 64` is a `cos` kernel with the sam
 MathriIR parts (`Mathri.Sin.F64.FnIR`): its kernel calls pass `k + 64` (`kerCallAt`), and Payne–Hanek
 reads `ax` in place of `ux`, so that it never negates.
 -/
-import Mathri.Sin.F64.FnIR
-import Mathri.Cos.F64.Lower
-import Mathri.Cos.Spec
+module
+
+public import Mathri.Sin.F64.FnIR
+public import Mathri.Cos.F64.Lower
+public import Mathri.Cos.Spec
+
+@[expose] public section
 
 namespace Mathri.Cos
 

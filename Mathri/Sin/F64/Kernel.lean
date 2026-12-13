@@ -13,9 +13,13 @@ and the result is `s0 + t`. This module bounds `|s0 + t - sin(a + rh + rl)|` by
 `Ka·|sin a| + Kc·|rh| + 2^-180` with `Ka, Kc` around `2^-58`: the leading part `sh + ch·rh` is kept
 exactly, everything else is small.
 -/
-import Mathri.F64.EFT
-import Mathri.Sin.F32.CR.Kernel
-import Mathri.Sin.F32.P0.Faithful
+module
+
+public import Mathri.F64.EFT
+public import Mathri.Sin.F32.CR.Kernel
+public import Mathri.Sin.F32.P0.Faithful
+
+@[expose] public section
 
 namespace Mathri.Sin
 

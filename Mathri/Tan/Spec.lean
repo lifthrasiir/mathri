@@ -3,7 +3,11 @@ What a `tan` implementation promises: within `2^p` units in the last place of th
 `Mathri.Sin.Spec` for `sin`. `tan` is odd, so signed zeros are returned as they are. No binary32 or
 binary64 input is an odd multiple of `π/2`, so `tan` is finite on every finite input.
 -/
-import Mathri.Sin.Spec
+module
+
+public import Mathri.Sin.Spec
+
+@[expose] public section
 
 namespace Mathri.Tan
 

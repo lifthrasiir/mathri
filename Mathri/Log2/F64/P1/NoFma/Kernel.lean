@@ -3,10 +3,14 @@ The tail of the FMA-free binary64 `p1` (`Mathri.Log2.F64.P1.NoFma.Fn`) on binary
 (`lq64nTail_spec`): Estrin's scheme with each product rounded before its sum
 (`Mathri.Log2.lq64_q_real` with `η = 2^-58`), and `w·C0` split (`Mathri.NoFma.nf_prod2`).
 -/
-import Mathri.Log2.F64.P1.Kernel
-import Mathri.Log2.F64.P1.NoFma.Err
-import Mathri.Log2.F64.P1.NoFma.Fn
-import Mathri.F64.Split
+module
+
+public import Mathri.Log2.F64.P1.Kernel
+public import Mathri.Log2.F64.P1.NoFma.Err
+public import Mathri.Log2.F64.P1.NoFma.Fn
+public import Mathri.F64.Split
+
+@[expose] public section
 
 namespace Mathri.Log2
 

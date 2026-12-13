@@ -3,10 +3,14 @@ The binary32 `atan` core in a rounding mode `m` (`Mathri.Atan.atKM`): for a fini
 in `[0, 1]`, `K(q)` is finite and within `arctan q/2^50 + 2^-48` of `arctan q` (`atKM_spec`);
 at `q = 0` it is `±0` (`atKM_zero`).
 -/
-import Mathri.Atan.F32.AnyMode.Red
-import Mathri.Atan.F32.AnyMode.Err
-import Mathri.Atan.F32.Core
-import Mathri.F64.ModeDiv
+module
+
+public import Mathri.Atan.F32.AnyMode.Red
+public import Mathri.Atan.F32.AnyMode.Err
+public import Mathri.Atan.F32.Core
+public import Mathri.F64.ModeDiv
+
+@[expose] public section
 
 namespace Mathri.Atan
 

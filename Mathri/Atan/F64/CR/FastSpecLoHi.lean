@@ -5,14 +5,18 @@
 `A1 = RN(1/√2)` and `A0` the binary64 below it. The steps are those of the `p0` proofs
 (`Mathri.Atan.sp64_klo`, `sp64_khi`) with the `2^-67` reductions.
 -/
-import Mathri.Atan.F64.CR.FastSpecKer
-import Mathri.Atan.F64.RedDivA
-import Mathri.Atan.F64.RedDivS
-import Mathri.Atan.F64.RedSqrt
-import Mathri.Atan.F64.RedWHi
-import Mathri.Atan.F64.RedWLo
-import Mathri.Atan.F64.SpecLo
-import Mathri.Atan.F64.SpecHi
+module
+
+public import Mathri.Atan.F64.CR.FastSpecKer
+public import Mathri.Atan.F64.RedDivA
+public import Mathri.Atan.F64.RedDivS
+public import Mathri.Atan.F64.RedSqrt
+public import Mathri.Atan.F64.RedWHi
+public import Mathri.Atan.F64.RedWLo
+public import Mathri.Atan.F64.SpecLo
+public import Mathri.Atan.F64.SpecHi
+
+@[expose] public section
 
 namespace Mathri.Atan
 

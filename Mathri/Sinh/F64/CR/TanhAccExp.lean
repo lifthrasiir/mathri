@@ -8,10 +8,14 @@ The exponential of the binary64 `tanh` accurate path is accurate (`thExpAcc_spec
 (`ie' ≥ 1979`). Then `Y1/X1 = (1 - q)/(1 + q)` and `tanh a = (1 - E)/(1 + E)`
 (`Mathri.Sinh.tanh_exp`) differ by at most `2·(E - q)/(1 + E) ≤ 2^-120·tanh a` (`thCR_exp_quot`).
 -/
-import Mathri.Sinh.F64.CR.TanhAcc
-import Mathri.Sinh.F64.CR.AccKer
-import Mathri.Sinh.F64.TanhKernel
-import Mathri.Real.Exp
+module
+
+public import Mathri.Sinh.F64.CR.TanhAcc
+public import Mathri.Sinh.F64.CR.AccKer
+public import Mathri.Sinh.F64.TanhKernel
+public import Mathri.Real.Exp
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

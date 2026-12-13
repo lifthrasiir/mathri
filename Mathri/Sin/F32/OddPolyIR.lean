@@ -2,8 +2,12 @@
 The odd polynomial kernel as a MathriIR program, and the proof that the program computes
 `oddPolyF` at every constant pool.
 -/
-import Mathri.IR
-import Mathri.Sin.F32.OddPoly
+module
+
+public import Mathri.IR
+public import Mathri.Sin.F32.OddPoly
+
+@[expose] public section
 
 namespace Mathri.Kernel
 

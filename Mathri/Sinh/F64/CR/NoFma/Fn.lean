@@ -5,9 +5,13 @@ without FMA (`Mathri.Exp.efnKer64IR`), with the changes of `Mathri.Sinh.F64.NoFm
 square for `lo`, `tanh`'s polynomial without FMA, the remainder by the split product), Ziv's tests
 and the accurate paths (which have no FMA) unchanged.
 -/
-import Mathri.Sinh.F64.NoFma.Fn
-import Mathri.Sinh.F64.CR.SinhFastSpec
-import Mathri.Sinh.F64.CR.TanhFn
+module
+
+public import Mathri.Sinh.F64.NoFma.Fn
+public import Mathri.Sinh.F64.CR.SinhFastSpec
+public import Mathri.Sinh.F64.CR.TanhFn
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

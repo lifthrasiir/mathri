@@ -4,8 +4,12 @@ Do not edit: rerun the script.
 
 `mathri_sin_p26`: the binary64 `sin` within `2^26` ulps: the short reduction, degree 2/3 from `rh + rl`, on every input, with no axiom.
 -/
-import Mathri.Sin.F64.FnIR
-import Mathri.Sin.F64.TableData
+module
+
+public import Mathri.Sin.F64.FnIR
+public import Mathri.Sin.F64.TableData
+
+@[expose] public section
 
 namespace Mathri.Sin.F64.P26.Gen
 

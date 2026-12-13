@@ -4,7 +4,11 @@ from the 6 limbs of `R` (`N = 2^128 + R`) and the word of `ie'`, the word `pfOut
 (`Mathri.Pow.pfOut`). `⌊(N ± 2^24)/2^96⌋` are limbs 3 and 4 of `R + (2^128 ± 2^24)`; the rest is on
 single words, with the shifts `8 + a` and `9 + a` by variable amounts.
 -/
-import Mathri.Pow.F32.CR.LinQ
+module
+
+public import Mathri.Pow.F32.CR.LinQ
+
+@[expose] public section
 
 namespace Mathri.Pow
 

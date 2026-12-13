@@ -6,8 +6,12 @@ a region of `x = (±M0 + J)·2^(k-48)` holds `e^x = A·ρ^J·2^(E0-150)`, with c
 * `lanesEnc`: the region's constants enclose `A = e^(±M0·2^(k-48))·2^kn/2^kp` and `ρ = e^(2^(k-48))`.
 * `lanes_val`: lane `J` holds `e^x`.
 -/
-import Mathri.F32.ExpEncReal
-import Mathri.F32.ScaleReal
+module
+
+public import Mathri.F32.ExpEncReal
+public import Mathri.F32.ScaleReal
+
+@[expose] public section
 
 namespace Mathri.Exp.F32
 

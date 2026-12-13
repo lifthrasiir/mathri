@@ -7,8 +7,12 @@ finite binary32 `x ≥ +0` is a hard case, rounded from its lane checked with no
 The default build keeps the axiom: the certificates take minutes of kernel time. The optional
 target `MathriTMD` builds this module and checks it against the axiom.
 -/
-import Mathri.Atan.F32.CR.TMDAtanNear
-import Mathri.Atan.F32.CR.TMDProof
+module
+
+public import Mathri.Atan.F32.CR.TMDAtanNear
+public import Mathri.Atan.F32.CR.TMDProof
+
+@[expose] public section
 
 namespace Mathri.Atan.F32.CR
 

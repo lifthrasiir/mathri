@@ -24,7 +24,11 @@ from a table as well), and the tool checks its rounding. Of the others, the clos
     cc -O2 -o tmd_tan tools/tmd_tan.c -lmpfr -lgmp
     ./tmd_tan core-math/src/binary64/tan/tan.wc      # prints OK and exits with 0
 -/
-import Mathri.F64.Ops
+module
+
+public import Mathri.F64.Ops
+
+@[expose] public section
 
 namespace Mathri.TMD
 

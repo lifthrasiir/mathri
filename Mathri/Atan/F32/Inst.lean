@@ -4,9 +4,13 @@ The binary32 `atan`, `asin` and `acos` (`Mathri.Atan.F32.Fn`) on the core of
 (`Mathri.Atan.F32.AnyMode`), and `mathri_<f>_cr`, correctly rounded under `Mathri.TMD.<f>_tmd`,
 with its hard cases as exceptions.
 -/
-import Mathri.Atan.F32.Spec
-import Mathri.Atan.F32.AnyMode.Spec
-import Mathri.Atan.F32.Data
+module
+
+public import Mathri.Atan.F32.Spec
+public import Mathri.Atan.F32.AnyMode.Spec
+public import Mathri.Atan.F32.Data
+
+@[expose] public section
 
 namespace Mathri.Atan.F32.Inst
 

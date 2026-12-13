@@ -3,8 +3,12 @@ The exact path of the correctly rounded binary64 `pow` takes every midpoint, wor
 facts of `Mathri.Pow.px_mid_pos` and `px_mid_neg` on the stripped `mx`, `ex`, `my`, `ey`, its
 checks pass, `pxOKA` where `mx = 1` (`px_midA`) and `pxOKB` elsewhere (`px_midB`).
 -/
-import Mathri.Pow.F64.CR.ExactSound
-import Mathri.Pow.F64.CR.MidArith
+module
+
+public import Mathri.Pow.F64.CR.ExactSound
+public import Mathri.Pow.F64.CR.MidArith
+
+@[expose] public section
 
 namespace Mathri.Pow
 

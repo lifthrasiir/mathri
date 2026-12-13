@@ -10,8 +10,12 @@ The reduction of the binary64 `exp` without FMA (`Mathri.Exp.efnKer64`): `ef64_r
 (`ef64n_red`). `L2L` is at most `2^-43`, so `kd·L2L` is below `2^-20` and its rounding below
 `2^-73`; `L2H + L2L` is within `2^-96` of `log 2/4096` (`Ef64nRedInst`).
 -/
-import Mathri.Exp.F64.Red
-import Mathri.Exp2.F64.NoFma
+module
+
+public import Mathri.Exp.F64.Red
+public import Mathri.Exp2.F64.NoFma
+
+@[expose] public section
 
 namespace Mathri.Exp
 

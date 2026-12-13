@@ -17,7 +17,11 @@ sequences. But with `E = e^(2c)`, `p = 1/(1 + E)`, `q = 1 - p` and `X = e^(2jh) 
 
 The soundness proofs are in `Mathri.F32.TanhReal`.
 -/
-import Mathri.F32.LaneHyp
+module
+
+public import Mathri.F32.LaneHyp
+
+@[expose] public section
 
 namespace Mathri.LaneGeo
 

@@ -7,7 +7,11 @@ The steps are exact up to the polynomial: `k` (from the word), `k + Lh`, `z·R` 
 significant bits, `R` at most 29) and `w = z·R - 1`. Then `log2 x = k + λ + log2 (1 + w)` with
 `λ = -log2 R`, and `Err` bounds the rest.
 -/
-import Mathri.Log2.F32.Table
+module
+
+public import Mathri.Log2.F32.Table
+
+@[expose] public section
 
 namespace Mathri.Log2
 

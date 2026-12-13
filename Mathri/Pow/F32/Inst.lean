@@ -6,12 +6,16 @@ core of `exp2f` (`Mathri.Exp2.F32.Inst`): `mathri_powf_p0`, `mathri_pownf_p0` an
 `Mathri.TMD.pownf_tmd` for `pownf`): Ziv's test, then the accurate path of
 `Mathri.Pow.F32.CR.LinAcc` on the data of the binary64 `log2` and `exp2`.
 -/
-import Mathri.Pow.F32.P0.Spec
-import Mathri.Pow.F32.CR.SpecN
-import Mathri.Log2.F32.Inst
-import Mathri.Exp2.F32.Inst
-import Mathri.Log2.F64.Inst
-import Mathri.Exp2.F64.Inst
+module
+
+public import Mathri.Pow.F32.P0.Spec
+public import Mathri.Pow.F32.CR.SpecN
+public import Mathri.Log2.F32.Inst
+public import Mathri.Exp2.F32.Inst
+public import Mathri.Log2.F64.Inst
+public import Mathri.Exp2.F64.Inst
+
+@[expose] public section
 
 namespace Mathri.Pow.F32.Inst
 

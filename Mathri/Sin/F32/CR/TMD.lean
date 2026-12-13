@@ -12,7 +12,11 @@ Audit: the list between the markers is the tool's output, byte for byte,
     cc -O2 -o tmd_sinf tools/tmd_sinf.c -lmpfr -lgmp -lpthread
     ./tmd_sinf | diff - <(sed -n '/^-- BEGIN sinfHard/,/^-- END sinfHard/p' Mathri/Sin/F32/CR/TMD.lean)
 -/
-import Mathri.F32.Ops
+module
+
+public import Mathri.F32.Ops
+
+@[expose] public section
 
 namespace Mathri.TMD
 

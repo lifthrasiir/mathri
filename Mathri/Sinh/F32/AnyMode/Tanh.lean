@@ -6,8 +6,12 @@
 `|x| ≥ 10` the program returns `±1`, which is `RN(tanh x)`. At `±0` it returns `x` once the kernel
 at `+0` rounds to `+0` in each mode (checked by evaluation in the instance).
 -/
-import Mathri.Sinh.F32.AnyMode.Spec
-import Mathri.F64.ModeDiv
+module
+
+public import Mathri.Sinh.F32.AnyMode.Spec
+public import Mathri.F64.ModeDiv
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

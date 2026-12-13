@@ -7,9 +7,13 @@ Rounding facts for the binary64 `atan` fast-path core (`Mathri.Atan.a64K2`):
 * `a64Prod_any`: the split product `a64Prod a b` for any finite `|a| ≤ 2` and `1/2 ≤ |b| ≤ 4`,
   the absolute `2^-190` covering the tiny (even subnormal) `a`.
 -/
-import Mathri.Atan.F64.RedEFT
-import Mathri.F64.Word
-import Mathri.Sin.F64.PHR
+module
+
+public import Mathri.Atan.F64.RedEFT
+public import Mathri.F64.Word
+public import Mathri.Sin.F64.PHR
+
+@[expose] public section
 
 namespace Mathri.Atan
 

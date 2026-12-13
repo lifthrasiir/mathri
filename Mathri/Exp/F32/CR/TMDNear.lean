@@ -7,9 +7,13 @@ The table-maker's dilemma of the binary32 `exp`, input by input: what each regio
 * `round_region`: a hard case, from its lane checked with no margin.
 * `good_tiny`: `|v| ≤ 2^-25 - 2^-49`, in closed form.
 -/
-import Mathri.F32.ScaleReal
-import Mathri.Exp.F32.Lanes
-import Mathri.Exp.F32.CR.Cert
+module
+
+public import Mathri.F32.ScaleReal
+public import Mathri.Exp.F32.Lanes
+public import Mathri.Exp.F32.CR.Cert
+
+@[expose] public section
 
 namespace Mathri.Exp.F32.CR
 

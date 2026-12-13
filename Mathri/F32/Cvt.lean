@@ -1,9 +1,13 @@
 /-
 The `cvt` node: a 64-bit word read as a signed integer and rounded to binary32.
 -/
-import Mathri.F32.Ops
-import Mathri.F32.Bits
-import Mathri.IR
+module
+
+public import Mathri.F32.Ops
+public import Mathri.F32.Bits
+public import Mathri.IR
+
+@[expose] public section
 
 namespace Mathri.F32
 

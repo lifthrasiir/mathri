@@ -4,7 +4,11 @@ Words of straight-line word programs (`Mathri.IR.Lin`) as natural numbers: `ow n
 `bv_and_mask` on any word); a limb of a long integer from its value (`lval_limb`); and tables of
 limbs (`limbTab`).
 -/
-import Mathri.IR.LinLimb
+module
+
+public import Mathri.IR.LinLimb
+
+@[expose] public section
 
 namespace Mathri.IR.Lin
 

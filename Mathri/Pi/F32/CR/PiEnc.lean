@@ -4,7 +4,11 @@ the Taylor sums of `Mathri.F32.trigOK` at `θ = N·2^-T`, `T = s + 230`, evaluat
 `π·t ∈ [n·piLo, n·piHi]·2^-T` (`Mathri.Real.piLo`, `piHi`), where `cos` falls and `sin` rises. The
 real statements are in `Mathri.Pi.F32.CR.PiEncReal`.
 -/
-import Mathri.F32.TrigEnc
+module
+
+public import Mathri.F32.TrigEnc
+
+@[expose] public section
 
 namespace Mathri.Pi.F32.CR
 

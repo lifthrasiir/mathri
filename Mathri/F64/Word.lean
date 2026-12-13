@@ -2,10 +2,14 @@
 What a program reads off the word of a binary64 `x` instead of comparing doubles (MathriIR has no
 binary64 comparison): finiteness, the binades of `|x|` and the sign.
 -/
-import Mathri.F64.Bits
-import Mathri.F64.EFT
-import Mathri.F64.Scale
-import Mathri.F64.Sign
+module
+
+public import Mathri.F64.Bits
+public import Mathri.F64.EFT
+public import Mathri.F64.Scale
+public import Mathri.F64.Sign
+
+@[expose] public section
 
 namespace Mathri.F64
 

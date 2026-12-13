@@ -19,10 +19,14 @@ changes, and its model in a rounding mode `m` (`pfFnW_runM`).
 * **The last rounding is on the words** (`Mathri.F32.rndWF`), the same in every mode; `tanpi`'s
   infinite quotients at the poles become the binary32 infinity of their sign (`pfRndInf`).
 -/
-import Mathri.Pi.F32.Fn
-import Mathri.F64.Mode
-import Mathri.F32.RndW
-import Mathri.Exp2.F32.AnyMode.Fn
+module
+
+public import Mathri.Pi.F32.Fn
+public import Mathri.F64.Mode
+public import Mathri.F32.RndW
+public import Mathri.Exp2.F32.AnyMode.Fn
+
+@[expose] public section
 
 namespace Mathri.Pi
 

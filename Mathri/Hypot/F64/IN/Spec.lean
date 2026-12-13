@@ -2,7 +2,11 @@
 **The enclosure of `hypot_in`.** The kernel `inK` (`Mathri.Hypot.F64.IN.Core`) inside the interval
 shell of `Mathri.Hypot.F64.Fn` keeps `HypotSpec64In` (`hypotIn_spec`).
 -/
-import Mathri.Hypot.F64.IN.Core
+module
+
+public import Mathri.Hypot.F64.IN.Core
+
+@[expose] public section
 
 namespace Mathri.Hypot.F64
 

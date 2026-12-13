@@ -8,7 +8,11 @@ comparison against the enclosure of `log 2` (`hiE_ge` … `subE_gt`). On `x/log 
 `exp2`'s promise (`Mathri.Exp.efKer64_spec`), and `exp2`'s main path is faithful on `2^(x/log 2)`,
 which is `e^x`.
 -/
-import Mathri.Exp.F64.Kernel
+module
+
+public import Mathri.Exp.F64.Kernel
+
+@[expose] public section
 
 namespace Mathri.Exp
 

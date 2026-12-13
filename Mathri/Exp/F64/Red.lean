@@ -11,10 +11,14 @@ and the word of `s` ends in `k` as that of `exp2`'s `s` does (`ef64_red`). `zh` 
 `L2H` is a multiple of `2^-65` and `x` one of `2^-66` unless `k = 0`. The obligations on the
 constants (`Ef64RedInst`) are checked against the enclosure of `log 2`.
 -/
-import Mathri.Exp.F64.Fn
-import Mathri.Exp2.F64.Err
-import Mathri.F64.Bits
-import Mathri.Real.Exp
+module
+
+public import Mathri.Exp.F64.Fn
+public import Mathri.Exp2.F64.Err
+public import Mathri.F64.Bits
+public import Mathri.Real.Exp
+
+@[expose] public section
 
 namespace Mathri.Exp
 

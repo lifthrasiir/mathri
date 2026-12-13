@@ -11,9 +11,13 @@ binary32 `x` with `-150 < x < 128`,
 side of a small `x`. The word of `s` holds `k` in its low bits, as in round-to-nearest.
 And `two_rpow_sub_one_small56`, for the step from `2^(k/64 + r)` to `2^x`.
 -/
-import Mathri.Exp2.F32.Red
-import Mathri.Exp2.F32.AnyMode.Fn
-import Mathri.Real.Exp
+module
+
+public import Mathri.Exp2.F32.Red
+public import Mathri.Exp2.F32.AnyMode.Fn
+public import Mathri.Real.Exp
+
+@[expose] public section
 
 namespace Mathri.Exp2
 

@@ -5,7 +5,11 @@ On a positive normal `x` (read off the word, which also excludes NaN, ±∞, zer
 fast path is within 2 ulp (`lq64Fast_spec`). Elsewhere the result is the fallback's, `p0`, which
 keeps the ends of `Log2SpecEnds64` and is within 1 ulp (`lq64F_spec`).
 -/
-import Mathri.Log2.F64.P1.Core
+module
+
+public import Mathri.Log2.F64.P1.Core
+
+@[expose] public section
 
 namespace Mathri.Log2
 

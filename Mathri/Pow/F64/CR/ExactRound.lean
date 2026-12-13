@@ -7,7 +7,11 @@ What the exact path of the correctly rounded binary64 `pow` rounds, and from wha
 * `px_word`: a finite binary64 is `±M·2^(E-1075)`, with `M`, `E` read from its word as the exact
   path reads them.
 -/
-import Mathri.Pow.F64.CR.AccOut
+module
+
+public import Mathri.Pow.F64.CR.AccOut
+
+@[expose] public section
 
 namespace Mathri.Pow
 

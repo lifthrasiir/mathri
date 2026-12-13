@@ -12,9 +12,13 @@ swapped for a `y` with its sign bit set:
                              (`a2fGate`), else the word below `G` from the accurate path with
                              the truncated output and the next word (`atan2f_in_accurate`).
 -/
-import Mathri.Atan2.F32.CR.Fn
-import Mathri.Atan2.F32.IN.Gate
-import Mathri.Atan2.F32.IN.Lin
+module
+
+public import Mathri.Atan2.F32.CR.Fn
+public import Mathri.Atan2.F32.IN.Gate
+public import Mathri.Atan2.F32.IN.Lin
+
+@[expose] public section
 
 namespace Mathri.Atan2
 

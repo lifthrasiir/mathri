@@ -3,7 +3,11 @@
 reduce it to `arctan` on `[0, 1]`: it is odd in `y`, and for `y > 0` it is `arctan(y/|x|)` for
 `x > 0` and `π - arctan(y/|x|)` for `x < 0`; above `1`, `arctan Q = π/2 - arctan(1/Q)`.
 -/
-import Mathri.Real.Atan
+module
+
+public import Mathri.Real.Atan
+
+@[expose] public section
 
 namespace Mathri.Real
 

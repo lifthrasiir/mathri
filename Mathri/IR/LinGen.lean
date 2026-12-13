@@ -9,7 +9,11 @@ about words already computed survive (`Has`, `Limbs` and `lval` are stable under
 Long integers are lists of word indices, little-endian, each word a 32-bit limb (`Limbs`), worth
 `lval` (Horner form, base `2^32`).
 -/
-import Mathri.IR.Lin
+module
+
+public import Mathri.IR.Lin
+
+@[expose] public section
 
 namespace Mathri.IR.Lin
 

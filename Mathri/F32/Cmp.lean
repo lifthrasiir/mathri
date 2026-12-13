@@ -2,8 +2,12 @@
 Comparing a finite binary32 with a positive normal constant through their words: the magnitude
 grows with the word without its sign bit (`word_cmp32`), as for binary64 (`Mathri.F64.word_cmp`).
 -/
-import Mathri.F32.Sign
-import Mathri.F32.EFT
+module
+
+public import Mathri.F32.Sign
+public import Mathri.F32.EFT
+
+@[expose] public section
 
 namespace Mathri.F32
 

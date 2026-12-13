@@ -9,8 +9,12 @@ both sides, by enclosures of `e^(±μ)` at the cell's two midpoints `μ` (`Mathr
 * `hardCellOK`: a listed hard case, with no room.
 * `goodCellOK`: any other input, with room for `16·2^-53·F(x)`.
 -/
-import Mathri.Log.F32.CR.Cell
-import Mathri.Asinh.F32.CR.TMD
+module
+
+public import Mathri.Log.F32.CR.Cell
+public import Mathri.Asinh.F32.CR.TMD
+
+@[expose] public section
 
 namespace Mathri.Asinh.F32.CR
 

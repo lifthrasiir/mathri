@@ -10,9 +10,13 @@ Without exceptions it is faithful with no axiom (`efFn_faithful`): `y` is within
 `e^x`. With the hard cases of `Mathri.TMD.expf_tmd` as its exceptions it is correctly rounded
 (`efFn_cr`).
 -/
-import Mathri.Exp.F32.Kernel
-import Mathri.Exp.F32.CR.TMD
-import Mathri.Exp2.F32.Spec
+module
+
+public import Mathri.Exp.F32.Kernel
+public import Mathri.Exp.F32.CR.TMD
+public import Mathri.Exp2.F32.Spec
+
+@[expose] public section
 
 namespace Mathri.Exp
 

@@ -13,10 +13,14 @@ the magnitude word `ax` of `x` (finite, nonzero) and the exponent `y` as a binar
                                    and `·2` above (it may overflow), through `2^(ie+64)` and
                                    `·2^-64` below (`Mathri.Pow.pd_normal`, `pd_top`, `pd_sub`)
 -/
-import Mathri.Pow.F64.Kernel
-import Mathri.Pow.F64.Scale
-import Mathri.Log2.F64.Fn
-import Mathri.Exp2.F64.Fn
+module
+
+public import Mathri.Pow.F64.Kernel
+public import Mathri.Pow.F64.Scale
+public import Mathri.Log2.F64.Fn
+public import Mathri.Exp2.F64.Fn
+
+@[expose] public section
 
 namespace Mathri.Pow
 

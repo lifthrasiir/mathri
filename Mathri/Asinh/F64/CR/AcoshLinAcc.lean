@@ -5,9 +5,13 @@ The accurate path of the correctly rounded binary64 `acosh` as one straight-line
 printed as the cold C function `acosh_accurate` (`acCRAccCall`), and keeps the promise of the
 accurate path (`acCRAccCall_spec`, axiom `Mathri.TMD.acosh_tmd`).
 -/
-import Mathri.Asinh.F64.CR.AcoshLinW
-import Mathri.Asinh.F64.CR.AcoshLinPre
-import Mathri.Asinh.F64.CR.LinAcc
+module
+
+public import Mathri.Asinh.F64.CR.AcoshLinW
+public import Mathri.Asinh.F64.CR.AcoshLinPre
+public import Mathri.Asinh.F64.CR.LinAcc
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

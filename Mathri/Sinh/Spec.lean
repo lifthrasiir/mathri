@@ -11,8 +11,12 @@ it lies above the largest finite value and half its ulp, and the functions retur
 The binary64 `sinh`, `cosh` and `tanh` have the same promises, with `2^1024` for `2^128`
 (`SinhSpec64`, `CoshSpec64`, `TanhSpec64`).
 -/
-import Mathri.Exp2.Spec
-import Mathri.F32.Directed
+module
+
+public import Mathri.Exp2.Spec
+public import Mathri.F32.Directed
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

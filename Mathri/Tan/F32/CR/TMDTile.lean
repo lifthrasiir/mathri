@@ -3,7 +3,11 @@ A tile of the binary32 `tan` TMD proof (`Mathri.LaneGeo.tfTile`): from the enclo
 angle and the rows of its shape, each lane it does not list is separated from the grid
 (`tfTile_lane`), with its lanes enclosing `2^P·2^(150-Eo)·tan(c + w·2^-gU)`.
 -/
-import Mathri.Tan.F32.CR.TMDBlock
+module
+
+public import Mathri.Tan.F32.CR.TMDBlock
+
+@[expose] public section
 
 open Real
 

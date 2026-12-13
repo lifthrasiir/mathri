@@ -11,7 +11,11 @@ With `rh = RN(h·LH)`, `e1 = h·LH - rh` (exact) and `t = RN(h·LL + e1)`:
 * `ln_ziv_real`: with `e = RN(rh·2^-63)`, `d∓ = RN(l·LH + RN(t ∓ e))` brackets `ℓ - rh`: the one
   rounding of `l·LH + …` costs at most `16.2·2^-69·|ℓ|`, and `43 + 16.2 < 63.9 ≤ e/|ℓ|·2^69`.
 -/
-import Mathri.F64.Ops
+module
+
+public import Mathri.F64.Ops
+
+@[expose] public section
 
 namespace Mathri.Log
 

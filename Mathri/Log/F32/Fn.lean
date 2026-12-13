@@ -9,7 +9,11 @@ It is the binary32 `log2` (`Mathri.Log2.F32.Fn`) with one binary64 multiplicatio
 rounded once to binary32, inside the same shell (`Mathri.Log2.l2Shell`): `±0` give `-∞`, `+∞` gives
 `+∞`, the rest NaN. It uses no FMA, and it is the same program on every target.
 -/
-import Mathri.Log2.F32.Fn
+module
+
+public import Mathri.Log2.F32.Fn
+
+@[expose] public section
 
 namespace Mathri.Log
 

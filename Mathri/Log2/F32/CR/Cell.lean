@@ -7,8 +7,12 @@ both sides, by enclosures of `2^μ` at the cell's two midpoints (`Mathri.Log.F32
 * `hardCellOK`: a hard case of `Mathri.TMD.log2fHard`, with no room (the list is empty).
 * `goodCellOK`: any other input, with room for `b(x)` (`Mathri.TMD.log2fB`).
 -/
-import Mathri.Log.F32.CR.Cell
-import Mathri.Log2.F32.CR.TMD
+module
+
+public import Mathri.Log.F32.CR.Cell
+public import Mathri.Log2.F32.CR.TMD
+
+@[expose] public section
 
 namespace Mathri.Log2.F32.CR
 

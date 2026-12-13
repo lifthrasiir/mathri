@@ -12,7 +12,11 @@ That makes `Q = ⌊2^135·A/D⌋ ∈ [2^134, 2^136)` (`tQuo_spec`), and `Q/2^135
 `2^-126` of `Ns/Nc`, relative (`tanQ_err`). The output word of `Q·2^64` (`c64Bits`), its exponent
 moved by `25 + σs - σc`, rounds it (`tanBits`).
 -/
-import Mathri.Sin.F64.CR.AccOut
+module
+
+public import Mathri.Sin.F64.CR.AccOut
+
+@[expose] public section
 
 namespace Mathri.Tan
 

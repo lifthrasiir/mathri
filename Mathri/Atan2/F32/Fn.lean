@@ -22,7 +22,11 @@ The general case divides the smaller of `|x|`, `|y|` by the larger, `q0 = a/b` i
                          `inv`, and the tail on `r` (the rounding, or Ziv's test and the accurate
                          path of `atan2f_cr`).
 -/
-import Mathri.Atan.F32.Fn
+module
+
+public import Mathri.Atan.F32.Fn
+
+@[expose] public section
 
 namespace Mathri.Atan2
 

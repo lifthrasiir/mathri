@@ -20,7 +20,11 @@ inputs the searches might have missed.
     ./tmd_atan64 asin core-math/src/binary64/asin/asin.wc
     ./tmd_atan64 acos core-math/src/binary64/acos/acos.wc
 -/
-import Mathri.F64.Ops
+module
+
+public import Mathri.F64.Ops
+
+@[expose] public section
 
 namespace Mathri.TMD
 

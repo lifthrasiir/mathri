@@ -4,8 +4,12 @@ The reduction of the accurate path of the correctly rounded binary64 `exp2`: on 
 and `a64Red` gives `(x + 2048)·2^128` exactly, so `ie' = ⌊Y/2^128⌋ = ⌊x⌋ + 2048` lies in
 `[973, 3071]`.
 -/
-import Mathri.Exp2.F64.CR.Acc
-import Mathri.Sin.F64.CR.AccOut
+module
+
+public import Mathri.Exp2.F64.CR.Acc
+public import Mathri.Sin.F64.CR.AccOut
+
+@[expose] public section
 
 namespace Mathri.Exp2
 

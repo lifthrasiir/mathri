@@ -4,14 +4,18 @@ overflow threshold `0x42b2d4fd`): `(E⁺ + E⁻)·0.5` is within `5·2^-53` of `
 and `(E⁺ - E⁻)·0.5` within `28·2^-53` of `sinh a` from `a = 1/8` up (`sinhBig_spec`), relatively;
 both stay below `2^128·(1 - 2^-21)`.
 -/
-import Mathri.Sinh.F32.Fn
-import Mathri.Sinh.F32.Poly
-import Mathri.Exp.F32.Kernel
-import Mathri.Real.Sinh
-import Mathri.F32.Cmp
-import Mathri.Atan.F32.Arc
-import Mathri.Sin.F32.CR.Kernel
-import Mathri.F32.Word
+module
+
+public import Mathri.Sinh.F32.Fn
+public import Mathri.Sinh.F32.Poly
+public import Mathri.Exp.F32.Kernel
+public import Mathri.Real.Sinh
+public import Mathri.F32.Cmp
+public import Mathri.Atan.F32.Arc
+public import Mathri.Sin.F32.CR.Kernel
+public import Mathri.F32.Word
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

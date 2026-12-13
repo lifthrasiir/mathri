@@ -5,7 +5,11 @@ The tail of `log2f_p0` (`Mathri.Log2.l2qTailM`, three FMAs) in any rounding mode
 (`Mathri.Log2.l2qKer_spec`) up to the `η` term: the doubled rounding errors are `O(u)`, far below
 the approximation error `3/4·2^-27·|w|`.
 -/
-import Mathri.Log2.F32.AnyMode.Kernel
+module
+
+public import Mathri.Log2.F32.AnyMode.Kernel
+
+@[expose] public section
 
 namespace Mathri.Log2
 

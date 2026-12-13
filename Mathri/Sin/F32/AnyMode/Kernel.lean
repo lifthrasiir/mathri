@@ -8,8 +8,12 @@ and with a reduced argument within `2u·|T| + δ` of the exact one, the kernel i
 `(2u + 4G)·|sin x| + 3(π/128)δ + 2^-189` of `sin x` (`crCoreM`): the table's per-entry budget
 (`crTab_spec`) at four times its `G` absorbs the doubled coefficients.
 -/
-import Mathri.Sin.F32.CR.Spec
-import Mathri.F64.Mode
+module
+
+public import Mathri.Sin.F32.CR.Spec
+public import Mathri.F64.Mode
+
+@[expose] public section
 
 namespace Mathri.Sin
 

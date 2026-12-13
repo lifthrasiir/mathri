@@ -8,9 +8,13 @@ quotient is within `2^-122` of `tan(π|x|)` (`Mathri.Tan.tanCore_spec`), inside 
 axiom `Mathri.TMD.tanpi_tmd`: it is `RN(tanpi x)`, with the sign of `x`. Unlike `tan`, no input
 needs an exception.
 -/
-import Mathri.IR.LinInline
-import Mathri.Pi.F64.CR.Acc
-import Mathri.Tan.F64.CR.LinAcc
+module
+
+public import Mathri.IR.LinInline
+public import Mathri.Pi.F64.CR.Acc
+public import Mathri.Tan.F64.CR.LinAcc
+
+@[expose] public section
 
 namespace Mathri.Pi
 

@@ -18,8 +18,12 @@ run beside the sum `h`. `l64pBody_ok`: `h + l` is within `2^-55·|w| + …` of
 `l64PolyOK7` is the obligation on the seven coefficients: with them `w·P(w)` is within
 `3·2^-57·|w|` of `log2(1 + w)` (`l64Approx7`).
 -/
-import Mathri.Log2.F64.P0.Err
-import Mathri.Log2.F64.Kernel
+module
+
+public import Mathri.Log2.F64.P0.Err
+public import Mathri.Log2.F64.Kernel
+
+@[expose] public section
 
 namespace Mathri.Log2
 
@@ -328,7 +332,7 @@ theorem l64pCore {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
   -- `z·R = 1`: every rounding is exact
   intro h1
   have g0 : Model.roundAt fmt 0 = 0 := roundAt_of_onGrid onGrid_zero
-  have vzr1 : val zr = 1 := by rw [vzr, h1]; exact roundAt_of_onGrid (onGrid_int 1 (by norm_num))
+  have vzr1 : val zr = 1 := by rw [vzr, h1]; exact roundAt_of_onGrid (by simpa using onGrid_int 1 (by norm_num))
   have vzl0 : val zl = 0 := by rw [vzl, h1, vzr1, sub_self]
   have vwh0 : val wh = 0 := by rw [vwh, vzr1, sub_self]
   have vth0 : val th = 0 := by rw [vth, vwh0, zero_mul, g0]

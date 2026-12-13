@@ -4,9 +4,13 @@ Enclosures of `cos` and `sin` at `n·2^-48`, checked by Lean's kernel (`trigOK`)
 `Complex.exp_bound'`. The real statements are `Mathri.F32.trigOK_sound` and `trigListOK_sound`
 (`Mathri.F32.TrigEncReal`).
 -/
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-import Mathlib.Data.Nat.Factorial.Basic
-import Mathri.F32.LaneRot
+module
+
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Data.Nat.Factorial.Basic
+public import Mathri.F32.LaneRot
+
+@[expose] public section
 
 namespace Mathri.F32
 

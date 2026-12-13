@@ -2,8 +2,12 @@
 The FMA-free binary64 `exp2` (`p0` and `cr`): the programs of `Mathri.Exp2.F64.Fn` around the
 kernel without FMA, `e64nKer` (`Mathri.Exp2.F64.NoFma.Kernel`), which keeps the bound of `e64Ker`.
 -/
-import Mathri.Exp2.F64.NoFma.Kernel
-import Mathri.Exp2.F64.CR.Spec
+module
+
+public import Mathri.Exp2.F64.NoFma.Kernel
+public import Mathri.Exp2.F64.CR.Spec
+
+@[expose] public section
 
 namespace Mathri.Exp2
 

@@ -9,10 +9,14 @@ The root step of the correctly rounded binary64 `hypot`, on `X ≥ Y` with `2^-4
 `lo` and `hi` round reals `lr ≤ h ≤ hr`, both within `45·2^-106·h` of `h = √(X² + Y²)`
 (`root_spec`).
 -/
-import Mathri.Hypot.F64.CR.Sq
-import Mathri.Hypot.F64.CR.Resid
-import Mathri.Hypot.F64.CR.Err
-import Mathri.F64.Scale
+module
+
+public import Mathri.Hypot.F64.CR.Sq
+public import Mathri.Hypot.F64.CR.Resid
+public import Mathri.Hypot.F64.CR.Err
+public import Mathri.F64.Scale
+
+@[expose] public section
 
 namespace Mathri.Hypot.F64
 

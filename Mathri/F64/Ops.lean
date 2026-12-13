@@ -5,7 +5,11 @@ result, and when it is exact; and the two conversions between binary32 and binar
 
 `u = 2^-53` is the unit roundoff and `η = 2^-1075` half the subnormal spacing.
 -/
-import Mathri.F32.Ops
+module
+
+public import Mathri.F32.Ops
+
+@[expose] public section
 
 namespace Mathri.F64
 

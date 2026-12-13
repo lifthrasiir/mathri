@@ -7,7 +7,11 @@ tables, with each FMA of the tail split into a product and a sum,
 The extra roundings keep the tail within `2^-27·|w| + 2η` of `log2 (1 + w)` (`l2nTail_ok`), so the
 kernel and the function keep the promises of the FMA version (`l2nKer_spec`, `l2nFn_faithful`).
 -/
-import Mathri.Log2.F32.P0.Fn
+module
+
+public import Mathri.Log2.F32.P0.Fn
+
+@[expose] public section
 
 namespace Mathri.Log2
 

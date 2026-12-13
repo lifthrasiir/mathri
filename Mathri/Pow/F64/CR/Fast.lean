@@ -7,8 +7,12 @@ test with a width that grows with `|th|` (the exponent's error is relative to it
   is `RN(2^X)` (`Mathri.Exp2.cr_scale`);
 * `pcFast_spec`: so for `pow`'s `th`, `tl` (within `37·2^-69·|th| + 2^-90`, `Mathri.Pow.pd_t`).
 -/
-import Mathri.Pow.F64.CR.Ziv
-import Mathri.F64.Abs
+module
+
+public import Mathri.Pow.F64.CR.Ziv
+public import Mathri.F64.Abs
+
+@[expose] public section
 
 namespace Mathri.Pow
 

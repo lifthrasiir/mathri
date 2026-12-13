@@ -11,8 +11,12 @@ binary32 `x` with `-150 < x/log 2 < 129`,
 `t - k/64` is not exact here: in a directed mode `k/64` may be the multiple of `1/64` on the far
 side of a small `t`. The word of `s` holds `k` in its low bits, as in round-to-nearest.
 -/
-import Mathri.Exp.F32.Red
-import Mathri.Exp.F32.AnyMode.Fn
+module
+
+public import Mathri.Exp.F32.Red
+public import Mathri.Exp.F32.AnyMode.Fn
+
+@[expose] public section
 
 namespace Mathri.Exp
 

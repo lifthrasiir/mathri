@@ -17,7 +17,11 @@ Audit: `tools/tmd_hyp64.c` recomputes every listed input with MPFR, and the `2^2
 searches might have missed; the accurate path (`Mathri.Sinh.chAcc_spec`) computes `cosh x` within
 `2^-123·cosh x` and needs it.
 -/
-import Mathri.F64.Ops
+module
+
+public import Mathri.F64.Ops
+
+@[expose] public section
 
 namespace Mathri.TMD
 

@@ -9,7 +9,11 @@ real numbers: with `a = A·c/2^188` (`c = 2^ea`) and `S` within `2^-145` of `√
   `P2 = 0` (`p ≤ 2^-2`, `u ≥ 4`), `V/Vx - 1` is within `2^-145`;
 * `asV_range`: `2^376 + 2^350 ≤ V < 2^381`.
 -/
-import Mathri.Real.Log2
+module
+
+public import Mathri.Real.Log2
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

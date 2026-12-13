@@ -14,7 +14,11 @@ With `q = Q + ℓ`, the table point `t` within `2^-7·Q` of `Q`, `n = Q - t` exa
 In all about `10.9·2^-60·arctan q`, within `2^-56·arctan q` (`Mathri.Atan.a64B_real`, in
 `CoreBR`).
 -/
-import Mathri.Atan.F64.CoreT
+module
+
+public import Mathri.Atan.F64.CoreT
+
+@[expose] public section
 
 namespace Mathri.Atan
 

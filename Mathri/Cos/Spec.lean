@@ -3,7 +3,11 @@ What a `cos` implementation promises: within `2^p` units in the last place of th
 `Mathri.Sin.Spec` for `sin`. `cos` is even and `cos 0 = 1`, so there is no clause on signed zeros:
 the error bound covers them.
 -/
-import Mathri.Sin.Spec
+module
+
+public import Mathri.Sin.Spec
+
+@[expose] public section
 
 namespace Mathri.Cos
 

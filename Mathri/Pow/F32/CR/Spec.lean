@@ -15,9 +15,13 @@ rounding boundaries (`pwMag_crG`, which `pownf` uses too), so for every finite b
 
 The shells pass `RN` through the sign (`rn32_neg`).
 -/
-import Mathri.Pow.F32.CR.Fn
-import Mathri.Pow.F32.CR.AccSpec
-import Mathri.Pow.F32.CR.Far
+module
+
+public import Mathri.Pow.F32.CR.Fn
+public import Mathri.Pow.F32.CR.AccSpec
+public import Mathri.Pow.F32.CR.Far
+
+@[expose] public section
 
 namespace Mathri.Pow
 

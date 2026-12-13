@@ -11,7 +11,11 @@ for `0 ≤ a ≤ 1 - 2^-53`. With `N = 1 + a = NH + NL` (exact) and `D = 1 - a`,
 The remainder `N - Q·D = (NH - Q·DH) + NL - Q·(D - DH)` is about `2^-52`, so each of its roundings
 costs about `2^-105`, against `t ≥ 1/D`.
 -/
-import Mathri.F64.Ops
+module
+
+public import Mathri.F64.Ops
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

@@ -7,15 +7,19 @@ half an ulp. With the hard cases of `Mathri.TMD.atanf_tmd` (and `asinf_tmd`, `ac
 exceptions they are correctly rounded (`atanfFn_cr`, …). The odd functions round `F(|x|)` and flip
 the sign, and `RN` is odd; their axioms are on the words of `|x|`.
 -/
-import Mathri.Atan.Spec
-import Mathri.Atan.F32.AtanKer
-import Mathri.Atan.F32.AsinKer
-import Mathri.Atan.F32.CR.TMD
-import Mathri.F32.Sign
-import Mathri.F32.Class
-import Mathri.Sin.F32.CR.Spec
-import Mathri.Sin.F32.P0.Faithful
-import Mathri.Sin.F32.P0.CW
+module
+
+public import Mathri.Atan.Spec
+public import Mathri.Atan.F32.AtanKer
+public import Mathri.Atan.F32.AsinKer
+public import Mathri.Atan.F32.CR.TMD
+public import Mathri.F32.Sign
+public import Mathri.F32.Class
+public import Mathri.Sin.F32.CR.Spec
+public import Mathri.Sin.F32.P0.Faithful
+public import Mathri.Sin.F32.P0.CW
+
+@[expose] public section
 
 namespace Mathri.Atan
 

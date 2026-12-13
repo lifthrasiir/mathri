@@ -60,7 +60,11 @@ takes the name as a first parameter `const char *mathri_fn` and passes it on; a 
 `fail` node is printed as `NAME__n`, which takes the name, and `NAME`, which passes its own (the
 public names pass theirs, `MathriEmit`). Functions that cannot fail are printed as before.
 -/
-import Mathri.IR
+module
+
+public import Mathri.IR
+
+@[expose] public section
 
 namespace Mathri.Emit
 

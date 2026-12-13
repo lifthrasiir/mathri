@@ -13,8 +13,12 @@ so that `|tl| ≤ 4208·2^-53`, below the kernel's bound `2^-40`, and `th + tl` 
 (`pn_crude`). The rest is `pdMag`'s (`pnMag_spec`), but for the overflow test, at `1024 + 2^-40`:
 `|tl|` reaches `2^-41`.
 -/
-import Mathri.Pow.F64.Core
-import Mathri.Pow.F64.Split
+module
+
+public import Mathri.Pow.F64.Core
+public import Mathri.Pow.F64.Split
+
+@[expose] public section
 
 namespace Mathri.Pow
 

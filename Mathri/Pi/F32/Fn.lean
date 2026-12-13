@@ -16,9 +16,13 @@ checked on the four table entries `0, 64, 128, 192` by evaluation (`pfZeroOK`).
 Without exceptions each program is faithful with no axiom (`pfFn_faithful`); with the hard cases of
 `Mathri.TMD.PifTMD` as exceptions it is correctly rounded (`pfFn_cr`).
 -/
-import Mathri.Pi.F32.Err
-import Mathri.Tan.F32.Fn
-import Mathri.Cos.F32.CR.Fn
+module
+
+public import Mathri.Pi.F32.Err
+public import Mathri.Tan.F32.Fn
+public import Mathri.Cos.F32.CR.Fn
+
+@[expose] public section
 
 namespace Mathri.Pi
 

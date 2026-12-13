@@ -9,8 +9,12 @@ binary64 below `q0 = RN64(Q)` (`Mathri.F32.tailF`), enclose `atan Q` strictly (`
   binary32 they are `[Q⁻, Q]`.
 * Below `2^-150`, `RN32(p)` is `+0` and the ends are `[+0, 2^-149]` (`tailF_zero`).
 -/
-import Mathri.Atan2.F32.Tiny
-import Mathri.F32.EndsX
+module
+
+public import Mathri.Atan2.F32.Tiny
+public import Mathri.F32.EndsX
+
+@[expose] public section
 
 namespace Mathri.Atan2
 

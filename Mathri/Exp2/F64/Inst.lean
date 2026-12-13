@@ -6,15 +6,19 @@ correctly rounded under `Mathri.TMD.exp2_tmd`, and the FMA-free variants of `p0`
 `Mathri.Exp2.F64.Data` here: the fast path's (`E64Inst`), the accurate path's (`A64DataOK`,
 `A64LinOK`) and `p1`'s polynomial (`P1Inst`; its table is checked in `Mathri.Exp2.F64.P1.Data`).
 -/
-import Mathri.Exp2.F64.Data
-import Mathri.Exp2.F64.Kernel
-import Mathri.Exp2.F64.Spec
-import Mathri.Exp2.F64.CR.Spec
-import Mathri.Exp2.F64.CR.AccSpec
-import Mathri.Exp2.F64.CR.LinAcc
-import Mathri.Exp2.F64.NoFma
-import Mathri.Exp2.F64.P1.Data
-import Mathri.Exp2.F64.P1.Spec
+module
+
+public import Mathri.Exp2.F64.Data
+public import Mathri.Exp2.F64.Kernel
+public import Mathri.Exp2.F64.Spec
+public import Mathri.Exp2.F64.CR.Spec
+public import Mathri.Exp2.F64.CR.AccSpec
+public import Mathri.Exp2.F64.CR.LinAcc
+public import Mathri.Exp2.F64.NoFma
+public import Mathri.Exp2.F64.P1.Data
+public import Mathri.Exp2.F64.P1.Spec
+
+@[expose] public section
 
 namespace Mathri.Exp2.F64.Inst
 

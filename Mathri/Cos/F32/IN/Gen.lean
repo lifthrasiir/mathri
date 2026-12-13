@@ -3,8 +3,12 @@
 (`Mathri.Cos.cosInFn_spec`): the kernel of `mathri_cosf_cr` (`Mathri.Cos.F32.CR.Gen`) inside the
 interval shell of `Mathri.Sin.F32.IN.Fn`, with the axiom's hard cases as exceptions.
 -/
-import Mathri.Cos.F32.IN.Spec
-import Mathri.Sin.F32.CR.Gen
+module
+
+public import Mathri.Cos.F32.IN.Spec
+public import Mathri.Sin.F32.CR.Gen
+
+@[expose] public section
 
 namespace Mathri.Cos.F32.IN.Gen
 

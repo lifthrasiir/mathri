@@ -18,7 +18,11 @@ Audit: each list between the markers is the tool's output, byte for byte, e.g.
     cc -O2 -o tmd_pif tools/tmd_pif.c -lmpfr -lgmp -lpthread
     ./tmd_pif sinpif | diff - <(sed -n '/^-- BEGIN sinpifHard/,/^-- END sinpifHard/p' Mathri/Pi/F32/CR/TMD.lean)
 -/
-import Mathri.Pi.Spec
+module
+
+public import Mathri.Pi.Spec
+
+@[expose] public section
 
 namespace Mathri.TMD
 

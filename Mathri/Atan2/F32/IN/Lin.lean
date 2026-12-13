@@ -3,8 +3,12 @@ The accurate path of `atan2f_in` as a word program: that of `atan2f_cr` (`Mathri
 with the truncated output (`gOut32T`), giving the word `arcOut32T V` of the binary32 below
 `V/2^190`, as the cold C function `atan2f_in_accurate`.
 -/
-import Mathri.Atan2.F32.CR.Lin
-import Mathri.Atan2.F32.IN.LinOut
+module
+
+public import Mathri.Atan2.F32.CR.Lin
+public import Mathri.Atan2.F32.IN.LinOut
+
+@[expose] public section
 
 namespace Mathri.Atan2
 

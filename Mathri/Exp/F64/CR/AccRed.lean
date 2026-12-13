@@ -13,8 +13,12 @@ most `2` below `(x/log 2 + 2048)·2^128` and not above it (`ae64Red_spec`). The 
 
 `I` is checked against `log 2` to `2^-191` (`ln2Lo192`): `x/log 2` needs about `2^-137`.
 -/
-import Mathri.Exp2.F64.CR.AccRed
-import Mathri.Real.Exp
+module
+
+public import Mathri.Exp2.F64.CR.AccRed
+public import Mathri.Real.Exp
+
+@[expose] public section
 
 namespace Mathri.Exp
 

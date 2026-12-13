@@ -14,9 +14,13 @@ An entry `R`, `Lh`, `Ll` of the interval `i` satisfies (`lq32EntryOK b2 i`):
 `CH + CL` approximates `log_b 2` (`lq32BaseOK`): `1 + 0` in base `2`; in base `e`, `CH` a multiple of
 `2^-16` below `1` and `CH + CL` within `2^-40` of `log 2`, so that `k·CH + Lh` is exact.
 -/
-import Mathri.Log2.P1.Table
-import Mathri.Log2.F32.P1.Red
-import Mathri.F32.Decode
+module
+
+public import Mathri.Log2.P1.Table
+public import Mathri.Log2.F32.P1.Red
+public import Mathri.F32.Decode
+
+@[expose] public section
 
 namespace Mathri.Log2
 

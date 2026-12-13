@@ -4,8 +4,12 @@ The FMA-free variants of the binary64 `asinh_cr`, `acosh_cr` and `atanh_cr`
 (`Mathri.Asinh.F64.CR.NoFma.AccOnly`), with the same data and under the same axiom. Without FMA the
 faithful `p0` names run these too (a correctly rounded program keeps the promise of `p0`).
 -/
-import Mathri.Asinh.F64.CR.NoFma.AccOnly
-import Mathri.Asinh.F64.CR.Inst
+module
+
+public import Mathri.Asinh.F64.CR.NoFma.AccOnly
+public import Mathri.Asinh.F64.CR.Inst
+
+@[expose] public section
 
 namespace Mathri.Asinh.F64.CR.NoFma
 

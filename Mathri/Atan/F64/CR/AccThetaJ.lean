@@ -3,7 +3,11 @@ The rotation of the binary64 `atan`/`asin`/`acos` accurate path: the index `j = 
 satisfies `j·X ≤ 128·Y < (j + 1.27)·X` and `j < 128`, and with `X1 = 128·X + j·Y`,
 `Y1 = 128·Y - j·X`, `arctan(Y/X) = arctan(j/128) + arctan(Y1/X1)`.
 -/
-import Mathri.Atan.F64.CR.AccInst
+module
+
+public import Mathri.Atan.F64.CR.AccInst
+
+@[expose] public section
 
 namespace Mathri.Atan
 

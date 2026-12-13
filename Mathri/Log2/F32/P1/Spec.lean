@@ -5,8 +5,12 @@ On a positive normal `x` (read off the word, which also excludes NaN, ±∞, zer
 fast path is within 2 ulp (`lq32Fast_spec`). Elsewhere the result is the fallback's, `p0`, which
 keeps the ends of `Log2SpecEnds32` and is within 1 ulp (`lq32F_spec`).
 -/
-import Mathri.Log2.F32.P1.Core
-import Mathri.Log2.Spec
+module
+
+public import Mathri.Log2.F32.P1.Core
+public import Mathri.Log2.Spec
+
+@[expose] public section
 
 namespace Mathri.Log2
 

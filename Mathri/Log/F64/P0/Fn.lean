@@ -10,8 +10,12 @@ The binary64 `log_p0`: the kernel of `log2_p0` (`Mathri.Log2.F64.P0.Fn`), then t
 product by `LH` still costs only `1.4·2^-53·|l|` (`Mathri.Log.lnP0`), and the function is faithful
 (`lnpFn_faithful`). The program needs FMA.
 -/
-import Mathri.Log2.F64.P0.Fn
-import Mathri.Log.F64.Spec
+module
+
+public import Mathri.Log2.F64.P0.Fn
+public import Mathri.Log.F64.Spec
+
+@[expose] public section
 
 namespace Mathri.Log
 

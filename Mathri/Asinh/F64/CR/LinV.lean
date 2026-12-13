@@ -3,7 +3,11 @@
 program (`gAsV`), from the 6 limbs of `A` and the 12 limbs of `P2` and `W = A² + P2`, with
 `S = asSqrt D W` from the C function `asinh_sqrt`.
 -/
-import Mathri.Asinh.F64.CR.LinW
+module
+
+public import Mathri.Asinh.F64.CR.LinW
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

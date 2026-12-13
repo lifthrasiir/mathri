@@ -4,9 +4,13 @@ The accurate path of the correctly rounded binary64 `sin` as a straight-line wor
 
 This file: the reduction (`gRed`), from the word of `|x|`.
 -/
-import Mathri.IR.LinMul
-import Mathri.Sin.F64.CR.AccKernel
-import Mathri.IR.LinWord
+module
+
+public import Mathri.IR.LinMul
+public import Mathri.Sin.F64.CR.AccKernel
+public import Mathri.IR.LinWord
+
+@[expose] public section
 
 namespace Mathri.Sin
 

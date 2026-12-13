@@ -4,10 +4,14 @@ The fast ends of `atan2f_in`: on the kernel value `r` within `atB G` of `G`, the
 (`a2fGate`, a test on words: `|r|` less `46·2^52` is the word of `2^-46·|r|`): every binary32 is
 then at least that far from `r`, so farther than `atB G` from `G` (`gate_enclX`).
 -/
-import Mathri.Atan.F32.Arc
-import Mathri.Atan2.F32.Tiny
-import Mathri.F32.EndsEx
-import Mathri.F32.EndsX
+module
+
+public import Mathri.Atan.F32.Arc
+public import Mathri.Atan2.F32.Tiny
+public import Mathri.F32.EndsEx
+public import Mathri.F32.EndsX
+
+@[expose] public section
 
 namespace Mathri.Atan2
 

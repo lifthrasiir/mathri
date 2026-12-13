@@ -4,8 +4,12 @@ The core of the binary64 `atan`/`asin`/`acos` fast path: `K2(qh, ql) = (H, L)` w
 (`Mathri.Atan.a64K2T_spec`, in `FastKerTF`), the table branch above (`Mathri.Atan.a64K2B_spec`,
 in `FastKerB`).
 -/
-import Mathri.Atan.F64.CR.FastKerB
-import Mathri.Atan.F64.CR.FastKerTF
+module
+
+public import Mathri.Atan.F64.CR.FastKerB
+public import Mathri.Atan.F64.CR.FastKerTF
+
+@[expose] public section
 
 namespace Mathri.Atan
 

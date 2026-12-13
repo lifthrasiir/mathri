@@ -13,8 +13,12 @@ absolute `η` is absorbed), and the relative errors add up through the chains (`
 relative error `δ` of `u` into `δ·(1 + 2δ)` of `log(1 + u)`. `x - 1` is exact up to `x = 2`
 (Sterbenz), `a + a` always, and `1 - a` from `a = 1/2` on.
 -/
-import Mathri.Asinh.F32.Fn
-import Mathri.F64.FastSum
+module
+
+public import Mathri.Asinh.F32.Fn
+public import Mathri.F64.FastSum
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

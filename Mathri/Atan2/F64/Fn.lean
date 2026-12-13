@@ -28,7 +28,11 @@ The faithful tail (`a2TailP0`) runs the reduction and the core of the binary64 `
 (`Mathri.Atan.a64DivS`, `Mathri.Atan.a64Ker`) on `Q = A/B` and returns `K`, `π/2 - K`, `π - K` or
 `π/2 + K` by `x > 0` and `inv`, rounded once.
 -/
-import Mathri.Atan.F64.FnEval
+module
+
+public import Mathri.Atan.F64.FnEval
+
+@[expose] public section
 
 namespace Mathri.Atan2
 

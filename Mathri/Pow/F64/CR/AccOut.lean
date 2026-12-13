@@ -7,9 +7,13 @@ The word counts half steps of the grid: `J± = ⌊(N ± 64)/H⌋`, `H = 2^(203+a
 of `c` (`a` the subnormal shift). When `J+ = J-`, or `J+` is even (a grid point, not a midpoint,
 lies in `(N - 64, N + 64]`), `s/c` is strictly within `H` of `Q·2H`, `Q = ⌊(J+ + 1)/2⌋` (`paJ_near`).
 -/
-import Mathri.Pow.F64.CR.Acc
-import Mathri.Pow.Spec
-import Mathri.Exp2.F64.CR.AccOut
+module
+
+public import Mathri.Pow.F64.CR.Acc
+public import Mathri.Pow.Spec
+public import Mathri.Exp2.F64.CR.AccOut
+
+@[expose] public section
 
 namespace Mathri.Pow
 

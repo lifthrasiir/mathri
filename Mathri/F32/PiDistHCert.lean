@@ -6,8 +6,12 @@ Every binary32 grid point below `2^21` is at least `2^-30` away from every nonze
 one row per binade `[2^E, 2^(E+1))`, `E = 1..20`, checked by the kernel against
 `piLo270 < π < piHi270`. Read at `2x`, for `tanf` (`Mathri.Tan.F32.Lower`).
 -/
-import Mathri.F32.PiDist
-import Mathri.Real.PiBounds
+module
+
+public import Mathri.F32.PiDist
+public import Mathri.Real.PiBounds
+
+@[expose] public section
 
 namespace Mathri.F32.PiDistHCert
 

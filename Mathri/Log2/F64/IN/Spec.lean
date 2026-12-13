@@ -7,9 +7,13 @@ enclose `log2 x` off the powers of two (`L64InAccSpec`), with FMA or without:
 - otherwise the accurate path's ends do;
 - the other inputs give `cr`'s results at both ends (`Mathri.Log2.l64Shell_ends`).
 -/
-import Mathri.Log2.F64.IN.Fast
-import Mathri.Log2.F64.IN.Exact
-import Mathri.Log2.Spec
+module
+
+public import Mathri.Log2.F64.IN.Fast
+public import Mathri.Log2.F64.IN.Exact
+public import Mathri.Log2.Spec
+
+@[expose] public section
 
 namespace Mathri.Log2
 

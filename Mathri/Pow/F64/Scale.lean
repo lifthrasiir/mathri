@@ -11,10 +11,14 @@ known within one of `th`:
 Each result is within one ulp of `r = T·2^ie` (`+∞` only beyond the largest finite value), given
 `1/2 ≤ Y < 2` and `|Y - T| ≤ ulp T`.
 -/
-import Mathri.Exp2.F64.Spec
-import Mathri.F64.Ovf
-import Mathri.F64.FastSum
-import Mathri.Pow.Spec
+module
+
+public import Mathri.Exp2.F64.Spec
+public import Mathri.F64.Ovf
+public import Mathri.F64.FastSum
+public import Mathri.Pow.Spec
+
+@[expose] public section
 
 namespace Mathri.Pow
 

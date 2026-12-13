@@ -4,8 +4,12 @@ The binary64 `atan2` shell (`Mathri.Atan2.atan2G`) keeps the special values of I
 case: within `E` of `atan2(y, x)` for a magnitude within `E` of `a2F` (`shell64_close`), and
 `RN(atan2(y, x))` for `RN(a2F)` (`shell64_rn`).
 -/
-import Mathri.Atan2.F64.Gen
-import Mathri.Atan2.Spec
+module
+
+public import Mathri.Atan2.F64.Gen
+public import Mathri.Atan2.Spec
+
+@[expose] public section
 
 namespace Mathri.Atan2
 

@@ -14,7 +14,11 @@ On the word `W` of `a = |x|`, the reduction of the binary64 `exp` (`Mathri.Exp.a
 `ie⁺ - 1`; in the second the output takes `R = ⌊(T mod 2^128)/2⌋`, `2^128 + R = ⌊(2^128 + T)/2⌋`,
 and the exponent `ie⁺`. The case is the limb `⌊T/2^128⌋`.
 -/
-import Mathri.Exp2.F64.CR.Acc
+module
+
+public import Mathri.Exp2.F64.CR.Acc
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

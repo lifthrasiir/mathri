@@ -2,8 +2,12 @@
 The square root of the accurate path of the binary64 `asinh_cr`: atan's (`Mathri.Atan.arcSqrt_spec`)
 on any `2^327 ≤ W < 2^380`, within `2^-145·√W`.
 -/
-import Mathri.Asinh.F64.CR.Acc
-import Mathri.Atan.F64.CR.AccSqrt
+module
+
+public import Mathri.Asinh.F64.CR.Acc
+public import Mathri.Atan.F64.CR.AccSqrt
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

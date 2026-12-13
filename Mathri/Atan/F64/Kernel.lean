@@ -18,7 +18,11 @@ Taylor branch takes those `qh`.
 The functions reduce to `K` on `1/a`, `a/√(1 - a²)` or `√(1 - a²)/a` as double-doubles, and
 subtract the result from `π/2` or `π` (or add it to `π/2`) with one exact Fast2Sum.
 -/
-import Mathri.F64.Split
+module
+
+public import Mathri.F64.Split
+
+@[expose] public section
 
 namespace Mathri.Atan
 

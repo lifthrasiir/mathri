@@ -3,9 +3,13 @@
 `0 < t < 2^-12`, `t < sinh t ≤ t + t³/2`, `t - t³/2 ≤ tanh t < t`, and `1 < cosh t < 1 + 2^-23`;
 and their inverses, `t - t³/2 ≤ arsinh t < t` and `t < artanh t ≤ t + t³/2`.
 -/
-import Mathri.Real.Sinh
-import Mathri.Real.Tanh
-import FloatLib.Numerics.Exact.Hyperbolic.Proof
+module
+
+public import Mathri.Real.Sinh
+public import Mathri.Real.Tanh
+public import FloatLib.Numerics.Exact.Hyperbolic.Proof
+
+@[expose] public section
 
 namespace Mathri.Real
 

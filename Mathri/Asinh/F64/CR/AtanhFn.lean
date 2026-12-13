@@ -14,10 +14,14 @@ Between `2^-27` and `2^-26`, `artanh x - x ≈ x³/3` reaches half an ulp of `x`
 reduction is proved from `2^-26` on: the accurate path takes these inputs. The fast branch runs the
 kernel of the binary64 `log2_cr` once. The program needs FMA.
 -/
-import Mathri.Asinh.F64.CR.FastZiv
-import Mathri.Asinh.F64.CR.AtanhFastArg
-import Mathri.Asinh.F64.AtanhFn
-import Mathri.Asinh.F64.Fn
+module
+
+public import Mathri.Asinh.F64.CR.FastZiv
+public import Mathri.Asinh.F64.CR.AtanhFastArg
+public import Mathri.Asinh.F64.AtanhFn
+public import Mathri.Asinh.F64.Fn
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

@@ -8,8 +8,12 @@ From the word of `a`: the fields and `A = M·2^(E - 885)` of the binary64 `atan`
 scheme (`gShHor`: every partial value below `2^189`), the sum, and `atan`'s output
 (`Mathri.Atan.gArcOut`). The program needs of `w` only `967 ≤ E ≤ 1018`.
 -/
-import Mathri.Sinh.F64.CR.SinhAccS
-import Mathri.Atan.F64.CR.LinAtan
+module
+
+public import Mathri.Sinh.F64.CR.SinhAccS
+public import Mathri.Atan.F64.CR.LinAtan
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

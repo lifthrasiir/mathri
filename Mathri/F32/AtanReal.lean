@@ -8,9 +8,13 @@ encloses `2^P·arctan x·2^sh` and keeps the margin from the grid.
 * `lane_enc`, `stepA_enc`: the lanes of a block, and the enclosure at the next block.
 * `RegionA.good`, `RegionA.round`: what a passing region says about `RN(arctan x ± b)`.
 -/
-import Mathri.F32.LaneAtan
-import Mathri.F32.TanhReal
-import Mathri.Real.AtanTaylor
+module
+
+public import Mathri.F32.LaneAtan
+public import Mathri.F32.TanhReal
+public import Mathri.Real.AtanTaylor
+
+@[expose] public section
 
 namespace Mathri.LaneGeo
 

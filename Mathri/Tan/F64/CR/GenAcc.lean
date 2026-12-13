@@ -2,7 +2,11 @@
 `mathri_tan_cr_acc`: the correctly rounded binary64 `tan` with the accurate path only (no fast
 path), on every input. Axiom: `Mathri.TMD.tan_tmd`.
 -/
-import Mathri.Tan.F64.CR.Fn
+module
+
+public import Mathri.Tan.F64.CR.Fn
+
+@[expose] public section
 
 namespace Mathri.Tan.F64.CR.GenAcc
 

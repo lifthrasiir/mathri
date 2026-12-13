@@ -20,7 +20,11 @@ Audit: `tools/tmd_sin.c` recomputes every listed input with MPFR. The closest to
     cc -O2 -o tmd_sin tools/tmd_sin.c -lmpfr -lgmp
     ./tmd_sin core-math/src/binary64/sin/sin.wc      # prints OK and exits with 0
 -/
-import Mathri.F64.Ops
+module
+
+public import Mathri.F64.Ops
+
+@[expose] public section
 
 namespace Mathri.TMD
 

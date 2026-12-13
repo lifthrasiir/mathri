@@ -4,7 +4,11 @@ from the specifications of its steps (`k2B_real`): with `q = x + ℓ` and
 `arctan q = arctan t + arctan((q - t)/(1 + q·t))`, `H + L` is `arctan q` within `2^-68·arctan q`
 (`Mathri.Atan.k2B_err`, `Mathri.Atan.k2B_fin`), and `|L| ≤ 2^-14·arctan q`.
 -/
-import Mathri.Atan.F64.CR.FastKerBE
+module
+
+public import Mathri.Atan.F64.CR.FastKerBE
+
+@[expose] public section
 
 namespace Mathri.Atan
 

@@ -5,10 +5,14 @@ path of `Mathri.Log2.F64.P1.Fn` in base `e` on positive normal inputs, with the 
 (`Mathri.Log.lq64nFn_log`): the same data, the products split, and the shell of `cr` on the other
 inputs.
 -/
-import Mathri.Log.F64.P1.Spec
-import Mathri.Log.F64.P1.NoFma
-import Mathri.Log2.F64.P1.Data
-import Mathri.Log.F64.Inst
+module
+
+public import Mathri.Log.F64.P1.Spec
+public import Mathri.Log.F64.P1.NoFma
+public import Mathri.Log2.F64.P1.Data
+public import Mathri.Log.F64.Inst
+
+@[expose] public section
 
 namespace Mathri.Log.F64.P1.Gen
 

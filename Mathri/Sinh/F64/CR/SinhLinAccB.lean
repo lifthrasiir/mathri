@@ -7,9 +7,13 @@ As `cosh`'s (`Mathri.Sinh.gChAcc`) up to the shifted `N⁻`; then `D = N⁺ - �
 `atan`'s output on `D·2^61` (`Mathri.Atan.gArcOut`), and `ie⁺ = ⌊Y⁺/2^128⌋ - 2048` added to the
 exponent field.
 -/
-import Mathri.Sinh.F64.CR.SinhAccB
-import Mathri.Sinh.F64.CR.LinAcc
-import Mathri.Atan.F64.CR.LinAtan
+module
+
+public import Mathri.Sinh.F64.CR.SinhAccB
+public import Mathri.Sinh.F64.CR.LinAcc
+public import Mathri.Atan.F64.CR.LinAtan
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

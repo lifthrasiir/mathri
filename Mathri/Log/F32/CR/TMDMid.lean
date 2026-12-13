@@ -10,9 +10,13 @@ lanes:
 * `word_of_val`, `word_of_near`, `val_lt_128`: the word of a positive binary32 (normal, or the point
   of `nearS`), and the range of all.
 -/
-import Mathri.F32.ScalePt
-import Mathri.Log.F32.CR.TMDCell
-import Mathri.F32.Cmp
+module
+
+public import Mathri.F32.ScalePt
+public import Mathri.Log.F32.CR.TMDCell
+public import Mathri.F32.Cmp
+
+@[expose] public section
 
 namespace Mathri.Log.F32.CR
 

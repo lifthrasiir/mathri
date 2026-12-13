@@ -9,10 +9,14 @@
   (`atCR_half`), the sign of `x` put back (`as_odd_cr`); otherwise the accurate path;
 * `±1`: `±∞`; every other input outside `(-1, 1)`: NaN.
 -/
-import Mathri.Asinh.F64.CR.AtanhFn
-import Mathri.Asinh.F64.CR.AtanhTiny
-import Mathri.Asinh.F64.CR.Spec
-import Mathri.Asinh.F64.AtanhSpec
+module
+
+public import Mathri.Asinh.F64.CR.AtanhFn
+public import Mathri.Asinh.F64.CR.AtanhTiny
+public import Mathri.Asinh.F64.CR.Spec
+public import Mathri.Asinh.F64.AtanhSpec
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

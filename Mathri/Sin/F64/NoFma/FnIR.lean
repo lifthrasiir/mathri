@@ -5,8 +5,12 @@ The fast binary64 `sin` without FMA as MathriIR programs: the kernel (`nfKerIR`)
 (`nfPHIR`) and the dispatch (`nfIR`). Each part follows its Lean model `let` by `let`, and the eval
 lemmas say so.
 -/
-import Mathri.Sin.F64.NoFma.Fn
-import Mathri.Sin.F64.FnIR
+module
+
+public import Mathri.Sin.F64.NoFma.Fn
+public import Mathri.Sin.F64.FnIR
+
+@[expose] public section
 
 namespace Mathri.NoFma
 

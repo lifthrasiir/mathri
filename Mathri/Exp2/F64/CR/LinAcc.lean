@@ -5,10 +5,14 @@ program computes the word `a64AccY D Y`. It splits `Y` (`gSplit`), runs the kern
 output (`gOut`), and is printed as a cold C function (`accCallG`). The binary64 `exp2` runs it on
 `Y = (x + 2048)·2^128` (`gRedY`, `accCall`: `exp2_accurate`); the binary64 `exp` on its own `Y`.
 -/
-import Mathri.IR.LinInline
-import Mathri.Exp2.F64.CR.LinKernel
-import Mathri.Exp2.F64.CR.LinOut
-import Mathri.Exp2.F64.Fn
+module
+
+public import Mathri.IR.LinInline
+public import Mathri.Exp2.F64.CR.LinKernel
+public import Mathri.Exp2.F64.CR.LinOut
+public import Mathri.Exp2.F64.Fn
+
+@[expose] public section
 
 namespace Mathri.Exp2
 

@@ -9,7 +9,11 @@ numbers, with `u = 2^-24` and `w ∈ [-9/512, 5/256]`.
 * `abs_log_far32`, `abs_log_one_add_ge32`, `abs_log_one_add_le32`: `|log z|` away from `1`, and
   `|log(1 + w)|` against `|w|`.
 -/
-import Mathri.Log2.P1.Err
+module
+
+public import Mathri.Log2.P1.Err
+
+@[expose] public section
 
 namespace Mathri.Log2
 

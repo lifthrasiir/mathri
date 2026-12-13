@@ -13,7 +13,11 @@ The binary64 `exp2_p1` as a MathriIR program, and its Lean model.
 
 `C1 … C4` are `p0`'s coefficient words (`E64Words`). The program needs FMA.
 -/
-import Mathri.Exp2.F64.Fn
+module
+
+public import Mathri.Exp2.F64.Fn
+
+@[expose] public section
 
 namespace Mathri.Exp2
 

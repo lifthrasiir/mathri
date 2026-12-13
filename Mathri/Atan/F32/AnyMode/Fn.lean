@@ -14,9 +14,13 @@ The binary32 `atan`, `asin` and `acos` programs that keep their promise in every
 The kernels themselves (`atanKerIR`, `asinKerIR`, `acosKerIR`) are those of the other programs;
 `atKM`, `atanKerM`, `asinKerM`, `acosKerM` are them in the mode `m`.
 -/
-import Mathri.Atan.F32.Fn
-import Mathri.F64.Mode
-import Mathri.F32.RndW
+module
+
+public import Mathri.Atan.F32.Fn
+public import Mathri.F64.Mode
+public import Mathri.F32.RndW
+
+@[expose] public section
 
 namespace Mathri.Atan
 

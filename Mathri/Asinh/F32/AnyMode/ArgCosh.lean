@@ -4,7 +4,11 @@ mode, as `Mathri.Asinh.acoshArg_spec` has it in round-to-nearest: `log(1 + u)` w
 of `acosh x`, relatively, for a binary32 `x > 1` (so `x ≥ 1 + 2^-23` and `u ≥ 2^-13`); `u = 0` at
 `x = 1`, exactly.
 -/
-import Mathri.Asinh.F32.AnyMode.Arg
+module
+
+public import Mathri.Asinh.F32.AnyMode.Arg
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

@@ -20,7 +20,11 @@ Audit: `tools/tmd_cos.c` recomputes every listed input with MPFR. The closest to
     cc -O2 -o tmd_cos tools/tmd_cos.c -lmpfr -lgmp
     ./tmd_cos core-math/src/binary64/cos/cos.wc      # prints OK and exits with 0
 -/
-import Mathri.F64.Ops
+module
+
+public import Mathri.F64.Ops
+
+@[expose] public section
 
 namespace Mathri.TMD
 

@@ -2,9 +2,13 @@
 The exact path of the correctly rounded binary64 `pow`, as a program: where it does not fail, it
 returns the correctly rounded `x^y` (`px_ex`), the hypothesis `pcAc_ok` takes.
 -/
-import Mathri.Pow.F64.CR.ExactEval
-import Mathri.Pow.F64.CR.ExactSound
-import Mathri.Pow.F64.CR.FnEval
+module
+
+public import Mathri.Pow.F64.CR.ExactEval
+public import Mathri.Pow.F64.CR.ExactSound
+public import Mathri.Pow.F64.CR.FnEval
+
+@[expose] public section
 
 namespace Mathri.Pow
 

@@ -9,11 +9,15 @@ Past the test `|D| > δ`, so `T` is nearer to `v` than `y` is. Scaled by `2^ie` 
 every value here is normal), `c` is a nearest binary64 to `v·2^ie`, and `Mathri.F64.ends_encl_near`
 gives the ends.
 -/
-import Mathri.Exp2.F64.IN.Fn
-import Mathri.Exp2.F64.CR.Fast
-import Mathri.F64.Abs
-import Mathri.F64.FastSum
-import Mathri.F64.Scale
+module
+
+public import Mathri.Exp2.F64.IN.Fn
+public import Mathri.Exp2.F64.CR.Fast
+public import Mathri.F64.Abs
+public import Mathri.F64.FastSum
+public import Mathri.F64.Scale
+
+@[expose] public section
 
 namespace Mathri.Exp2
 

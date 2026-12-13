@@ -8,10 +8,14 @@ The binary64 core of `hypotf`: from finite binary32 `x`, `y`,
 
 and the words of `P`, `Q` and `r`: `+0` at zero, otherwise positive and normal.
 -/
-import Mathri.Hypot.F32.Fn
-import Mathri.F64.Cvt
-import Mathri.F64.Ovf
-import Mathri.F64.Scale
+module
+
+public import Mathri.Hypot.F32.Fn
+public import Mathri.F64.Cvt
+public import Mathri.F64.Ovf
+public import Mathri.F64.Scale
+
+@[expose] public section
 
 namespace Mathri.Hypot.F32
 

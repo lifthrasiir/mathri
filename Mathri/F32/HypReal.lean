@@ -5,8 +5,12 @@ What a passing `Mathri.LaneGeo.checkH` says about real numbers and binary32 roun
   `V = (A·ρ^n ± B·τ^n)·2^(E0-150)`.
 * `RegionH.good`: a lane of a region decides its input, with a margin below the check's.
 -/
-import Mathri.F32.ScaleReal
-import Mathri.F32.LaneHyp
+module
+
+public import Mathri.F32.ScaleReal
+public import Mathri.F32.LaneHyp
+
+@[expose] public section
 
 namespace Mathri.F32
 

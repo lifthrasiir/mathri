@@ -2,7 +2,11 @@
 The last product of the arctangent of the binary64 `atan`/`asin`/`acos` accurate path, on real
 numbers: `m = r·h/F` within `2^-140·arctan(ρ)·F + 7` of `arctan(ρ)·F`.
 -/
-import Mathri.Atan.F64.CR.AccThetaJ
+module
+
+public import Mathri.Atan.F64.CR.AccThetaJ
+
+@[expose] public section
 
 namespace Mathri.Atan
 

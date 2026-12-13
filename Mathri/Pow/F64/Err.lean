@@ -8,9 +8,13 @@ The exponent of the binary64 powers: `th + tl` against `y·log2|x|`.
 * `pd_t`: so `th + tl` is within `37·2^-69·|y·log2 a| + 2^-90` of `y·log2 a`, by the kernel of
   `log2_cr` (`Mathri.Log2.l64Main_spec`).
 -/
-import Mathri.Pow.F64.Fn
-import Mathri.Log2.F64.Spec
-import Mathri.Sin.F32.CR.Kernel
+module
+
+public import Mathri.Pow.F64.Fn
+public import Mathri.Log2.F64.Spec
+public import Mathri.Sin.F32.CR.Kernel
+
+@[expose] public section
 
 namespace Mathri.Pow
 

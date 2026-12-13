@@ -11,8 +11,12 @@ and the word of `s` ends in `n` (`efP1_red`). `zh` is exact because `L2H` is a m
 and `x` one of `2^-62` unless `n = 0`. The obligations on the constants (`Ef64P1RedInst`) are
 checked against the enclosure of `log 2`.
 -/
-import Mathri.Exp.F64.P1.Fn
-import Mathri.Exp.F64.Red
+module
+
+public import Mathri.Exp.F64.P1.Fn
+public import Mathri.Exp.F64.Red
+
+@[expose] public section
 
 namespace Mathri.Exp
 

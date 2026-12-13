@@ -12,8 +12,12 @@ two units), so `T' ≈ |log x|·2^256`, rounded by `log2`'s output (`Mathri.Log2
 * `lnAcc_spec`: the word is `RN(log x)` under `Mathri.TMD.log_tmd`.
 * `lnAccLin_pre`: `T' = 0` or `T' ≥ 2^194`, which the word program of the output needs.
 -/
-import Mathri.Log2.F64.CR.AccSpec
-import Mathri.Log.F64.CR.TMD
+module
+
+public import Mathri.Log2.F64.CR.AccSpec
+public import Mathri.Log.F64.CR.TMD
+
+@[expose] public section
 
 namespace Mathri.Log
 

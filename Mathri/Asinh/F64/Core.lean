@@ -7,8 +7,12 @@ branch's result `v`, before the last rounding, is within `arsinh a/2^54`, or `x`
 * `asinh_mid_real`: `v` near `log(th + tl)`, `th + tl` near `a + √(1 + a²)`, `a ≥ 2^-26`;
 * `asinh_big_real`: `v` near `log a + LH`, `a ≥ 2^25`: `arsinh a - log(2a) ≤ 1/(4a²)`.
 -/
-import Mathri.Real.Sinh
-import Mathri.Real.Log2
+module
+
+public import Mathri.Real.Sinh
+public import Mathri.Real.Log2
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

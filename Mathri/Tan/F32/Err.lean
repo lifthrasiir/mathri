@@ -8,7 +8,11 @@ entry `k + 64` gives `c` within `25·2^-54·|C| + η` of `C = cos x`, for the sa
 
 of `tan x` (`tf_real`), once `η ≤ 2^-20·|cos x|`: `s/c - S/C = ((s - S)·C - S·(c - C))/(c·C)`.
 -/
-import Mathri.Tan.Quot
+module
+
+public import Mathri.Tan.Quot
+
+@[expose] public section
 
 namespace Mathri.Tan
 

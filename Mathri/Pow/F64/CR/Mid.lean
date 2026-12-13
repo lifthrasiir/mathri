@@ -4,9 +4,13 @@ finite `x > 0` and finite `y ≠ 0`, where `x^y` is a midpoint of binary64, its 
 `x = mx·2^(ex-1075)` and `|y| = N/2^k` from the stripped words, then the number theory of
 `Mathri.Pow.px_mid_pos` and `px_mid_neg`, then the checks (`px_midA`, `px_midB`).
 -/
-import Mathri.Pow.F64.CR.MidReal
-import Mathri.Pow.F64.CR.MidWord
-import Mathri.Pow.F64.CR.TMD
+module
+
+public import Mathri.Pow.F64.CR.MidReal
+public import Mathri.Pow.F64.CR.MidWord
+public import Mathri.Pow.F64.CR.TMD
+
+@[expose] public section
 
 namespace Mathri.Pow
 

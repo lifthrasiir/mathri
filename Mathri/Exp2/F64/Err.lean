@@ -12,8 +12,12 @@ The error of the binary64 `exp2` kernel (`Mathri.Exp2.e64Ker`), on real numbers.
   products `(th·z)·P` and `fl` are below `2^-13`, and for `th ≥ 1.44` the rounding of `th·z` and
   `tl` are smaller relative to `th`.
 -/
-import Mathri.F64.EFT
-import Mathri.Sin.F32.CR.Kernel
+module
+
+public import Mathri.F64.EFT
+public import Mathri.Sin.F32.CR.Kernel
+
+@[expose] public section
 
 namespace Mathri.Exp2
 

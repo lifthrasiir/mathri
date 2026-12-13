@@ -9,9 +9,13 @@ as decidable checks and their real-valued consequences.
   over `|z| ≤ 2^-13` and `L` in the enclosure of `log 2`; with the exponential's remainder,
   `z·(c1 + c2·z + c3·z² + c4·z³)` is within `2^-68` of `2^z - 1` (`e64Approx`).
 -/
-import Mathri.Exp2.F64.Fn
-import Mathri.F64.Ops
-import Mathri.Real.Exp2
+module
+
+public import Mathri.Exp2.F64.Fn
+public import Mathri.F64.Ops
+public import Mathri.Real.Exp2
+
+@[expose] public section
 
 namespace Mathri.Exp2
 

@@ -15,7 +15,11 @@ as in `stepH` when the upper scalar of the first lane reaches `2·2^P`.
 
 The real enclosures are in `Mathri.F32.RotReal`.
 -/
-import Mathri.F32.LaneHyp
+module
+
+public import Mathri.F32.LaneHyp
+
+@[expose] public section
 
 namespace Mathri.LaneGeo
 

@@ -5,10 +5,14 @@ branch `a2TinyIR` and the tail `a2TailCRIR`) on the fast path of the binary64 `a
 and without (`…NoFma`). It can fail (`Mathri.IR.Exp.fail`): `sound` and `noFail` rest on the axiom
 `Mathri.TMD.atan2_tmd`; `exact`, that a run that does not fail is correctly rounded, on none.
 -/
-import Mathri.Atan2.F64.CR.AccData
-import Mathri.Atan2.F64.CR.Spec
-import Mathri.Atan2.Promise
-import Mathri.Atan.F64.CR.FastData
+module
+
+public import Mathri.Atan2.F64.CR.AccData
+public import Mathri.Atan2.F64.CR.Spec
+public import Mathri.Atan2.Promise
+public import Mathri.Atan.F64.CR.FastData
+
+@[expose] public section
 
 namespace Mathri.Atan2.F64.CR.Inst
 

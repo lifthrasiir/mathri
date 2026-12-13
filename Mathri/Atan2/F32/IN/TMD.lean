@@ -24,8 +24,12 @@ Audit:
 
 prints the six and the summary `# values 0x32000000..0x40490fda, T = 2^-80: 6 hard ratio(s), …`.
 -/
-import Mathri.F32.Ops
-import Mathri.Real.Atan2
+module
+
+public import Mathri.F32.Ops
+public import Mathri.Real.Atan2
+
+@[expose] public section
 
 namespace Mathri.TMD
 

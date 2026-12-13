@@ -2,9 +2,13 @@
 `logf_in`: the interval shell of `Mathri.Log2.F32.IN.Fn` around the binary32 `log` kernel, a
 strict enclosure of `log x` under the strict axiom `Mathri.TMD.logf_in_tmd` (`lfInFn_spec`).
 -/
-import Mathri.Log2.F32.IN.Spec
-import Mathri.Log.F32.Spec
-import Mathri.Log.F32.IN.TMD
+module
+
+public import Mathri.Log2.F32.IN.Spec
+public import Mathri.Log.F32.Spec
+public import Mathri.Log.F32.IN.TMD
+
+@[expose] public section
 
 namespace Mathri.Log
 

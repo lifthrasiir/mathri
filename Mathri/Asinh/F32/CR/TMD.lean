@@ -18,7 +18,11 @@ Audit: each list between the markers is the tool's output, byte for byte,
         Mathri/Asinh/F32/CR/TMD.lean)
     done
 -/
-import Mathri.Sinh.F32.CR.TMD
+module
+
+public import Mathri.Sinh.F32.CR.TMD
+
+@[expose] public section
 
 namespace Mathri.TMD
 

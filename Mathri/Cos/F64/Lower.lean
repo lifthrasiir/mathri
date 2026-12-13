@@ -7,8 +7,12 @@ The closest double, `0x1.6ac5b262ca1ffp+849`, is at `2^-60.89` from an odd multi
 inequality, which `Mathri.Sin.sin_lower` uses, loses too much here, so the bound goes through
 `sin y > y - y³/6`.
 -/
-import Mathri.F64.PiDistHCert
-import Mathri.Sin.F64.Core
+module
+
+public import Mathri.F64.PiDistHCert
+public import Mathri.Sin.F64.Core
+
+@[expose] public section
 
 namespace Mathri.Cos
 

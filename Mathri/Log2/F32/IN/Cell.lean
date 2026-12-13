@@ -4,7 +4,11 @@ excepted lane of `Mathri.Log2.F32.IN.Cert` that are not powers of two: `log2 x` 
 between two neighbouring binary32 numbers, with room `b(x)` on both sides, by enclosures of `2^y` at
 both (`Mathri.Log.F32.IN.ptOK`).
 -/
-import Mathri.Log.F32.IN.Cell
+module
+
+public import Mathri.Log.F32.IN.Cell
+
+@[expose] public section
 
 namespace Mathri.Log2.F32.IN
 

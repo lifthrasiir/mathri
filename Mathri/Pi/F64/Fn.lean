@@ -18,8 +18,12 @@ any of its kernels (`ppFnK`). The faithful ones (`ppFn`) take its faithful kerne
       of the fast kernel's (tanpi, `Mathri.Tan.tanKer`), rounded once;
       for sinpi and tanpi, the sign bit of x on the result.
 -/
-import Mathri.Tan.F64.Fn
-import Mathri.Pi.Spec
+module
+
+public import Mathri.Tan.F64.Fn
+public import Mathri.Pi.Spec
+
+@[expose] public section
 
 namespace Mathri.Pi
 

@@ -6,8 +6,12 @@ The shell of `cr` (`l64Shell`) keeps the ends (`l64Shell_ends`). On a finite `x 
 gives a normal `x'` and the offset `a`: `x' = x`, `a = 1024`, or `x' = x·2^52`, `a = 1076`, and the
 fast path is within 2 ulp of `log_b(x'·2^(1024 - a)) = log_b x` (`lq64nFast_spec`).
 -/
-import Mathri.Log2.F64.P1.NoFma.Core
-import Mathri.Log2.F64.P1.Spec
+module
+
+public import Mathri.Log2.F64.P1.NoFma.Core
+public import Mathri.Log2.F64.P1.Spec
+
+@[expose] public section
 
 namespace Mathri.Log2
 

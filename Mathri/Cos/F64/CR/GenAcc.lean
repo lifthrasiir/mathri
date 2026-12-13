@@ -2,7 +2,11 @@
 `mathri_cos_cr_acc`: the correctly rounded binary64 `cos` with the accurate path only (no fast
 path), on every input. Axiom: `Mathri.TMD.cos_tmd`.
 -/
-import Mathri.Cos.F64.CR.Fn
+module
+
+public import Mathri.Cos.F64.CR.Fn
+
+@[expose] public section
 
 namespace Mathri.Cos.F64.CR.GenAcc
 

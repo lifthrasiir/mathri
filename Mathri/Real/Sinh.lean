@@ -3,7 +3,11 @@ Facts about the hyperbolic functions behind the binary32 `sinh`, `cosh` and `tan
 (`Mathri.Sinh.F32`): Taylor's polynomial of `sinh` near `0`, a bound on `coth` from `1/8` up, the
 binary32 values around `129·log 2` (where `sinh` and `cosh` reach `2^128`), and `tanh` from `10` up.
 -/
-import Mathri.Real.Exp2
+module
+
+public import Mathri.Real.Exp2
+
+@[expose] public section
 
 namespace Mathri.Real
 

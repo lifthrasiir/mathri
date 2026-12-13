@@ -7,9 +7,13 @@ The polynomial fast path of the correctly rounded binary64 `sinh` (`Mathri.Sinh.
 (`Mathri.Sinh.ziv_e`) passes only on `RN(sinh a)` (`shPolyCR_spec`): relative to `sinh a` the
 width is about `2^-52.6·a²`, at most `2^-60.6`.
 -/
-import Mathri.Sinh.F64.CR.SinhFastFn
-import Mathri.Sinh.F64.CR.Ziv
-import Mathri.Sinh.F64.SinhPoly
+module
+
+public import Mathri.Sinh.F64.CR.SinhFastFn
+public import Mathri.Sinh.F64.CR.Ziv
+public import Mathri.Sinh.F64.SinhPoly
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

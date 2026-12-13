@@ -10,8 +10,12 @@ The kernels of the faithful (`p = 0`) path, which take the reduced argument as a
 The caller adds `hi + ts` or `H + tc` in one final rounding. `sinLo_spec` bounds `ts` relative
 to `|hi|` (`|hi| ≥ h0 > 0`, `|lo| ≤ λ|hi|`); `cosLo_spec` bounds `H + tc` absolutely.
 -/
-import Mathri.Sin.OddPolyApprox
-import Mathri.F32.EFT
+module
+
+public import Mathri.Sin.OddPolyApprox
+public import Mathri.F32.EFT
+
+@[expose] public section
 
 namespace Mathri.Kernel
 

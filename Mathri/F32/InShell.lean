@@ -12,7 +12,11 @@ The two tiny paths of the odd functions: `[x⁻, x]` for `x > 0` when `|F(x)| < 
 (`tinyBelowF`: `sin`, `atan`, `tanh`, `asinh`) and `[x, x⁺]` when `|F(x)| > |x|` (`tinyAboveF`:
 `tan`, `asin`, `sinh`, `atanh`), both `[x, x]` at `±0`.
 -/
-import Mathri.F32.EndsEx
+module
+
+public import Mathri.F32.EndsEx
+
+@[expose] public section
 
 namespace Mathri.F32
 

@@ -9,7 +9,11 @@ Real error bounds of the binary64 `atan`/`asin`/`acos` accurate path (`F = 2^190
 * `arc_comb_id`, `arc_comb_sub`, `arc_comb_add`: the result `V` (`θ`, `P - θ` or `P + θ`, with
   `P` within `2` of `c·F`) within `2^-130·f·F` of `f·F`.
 -/
-import Mathri.Atan.F64.SpecReal
+module
+
+public import Mathri.Atan.F64.SpecReal
+
+@[expose] public section
 
 namespace Mathri.Atan
 

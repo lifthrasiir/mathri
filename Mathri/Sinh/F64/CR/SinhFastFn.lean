@@ -18,8 +18,12 @@ The fast paths are `p0`'s kept as a pair `(h, l)` before their last addition, th
 as `cosh a` there. On failure the polynomial path calls the
 accurate path `accS` on the word of `a`, the others `accB`.
 -/
-import Mathri.Sinh.F64.CR.FastFn
-import Mathri.Sinh.F64.SinhFn
+module
+
+public import Mathri.Sinh.F64.CR.FastFn
+public import Mathri.Sinh.F64.SinhFn
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

@@ -9,8 +9,12 @@ The last two operations, `t = p + Ll` and `y = (k + Lh) + t`, give the bound aga
 `ℓ = k + λ + log2 (1 + w)` (`λ = -log2 R ≈ Lh + Ll`), relative to `|ℓ|`: `7·u` near `1`, where
 `|w|` is at most `1.1·|ℓ|` (`l2Near_real`), and `1.75·u` when `|ℓ| ≥ 1/32` (`l2Far_real`).
 -/
-import Mathri.Sin.F32.CR.Kernel
-import Mathri.Real.Log2
+module
+
+public import Mathri.Sin.F32.CR.Kernel
+public import Mathri.Real.Log2
+
+@[expose] public section
 
 namespace Mathri.Log2
 

@@ -7,8 +7,12 @@ checked by `Mathri.F32.expOK`.
   `ρ = e^(2^(k+1-48))`.
 * `lanes_val`: lane `J` holds `e^y`.
 -/
-import Mathri.F32.ExpEncReal
-import Mathri.F32.ScaleReal
+module
+
+public import Mathri.F32.ExpEncReal
+public import Mathri.F32.ScaleReal
+
+@[expose] public section
 
 namespace Mathri.Log.F32
 

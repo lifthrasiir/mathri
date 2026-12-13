@@ -2,7 +2,11 @@
 The binary32 `asin` below the regions of `Mathri.Atan.F32.CR.Cert`: for `0 ≤ x ≤ 2^-12`,
 `arcsin x ± 12·2^-53·arcsin x` round to `x`, since `x ≤ arcsin x ≤ x + x³/4` (`arcsin_near`).
 -/
-import Mathri.Atan.F32.CR.TMDCell
+module
+
+public import Mathri.Atan.F32.CR.TMDCell
+
+@[expose] public section
 
 namespace Mathri.Atan.F32.CR
 

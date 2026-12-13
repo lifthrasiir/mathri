@@ -3,11 +3,15 @@ The binary32 word of a value and what programs read off it: the word without its
 sign step `sgnOr` (negate when a sign bit is set), the quiet NaN, and the finiteness and NaN tests
 on `|x|`'s word.
 -/
-import Mathri.F32.Bits
-import Mathri.F32.Cmp
-import Mathri.F32.Class
-import Mathri.F32.Sign
-import Mathri.F64.Cvt
+module
+
+public import Mathri.F32.Bits
+public import Mathri.F32.Cmp
+public import Mathri.F32.Class
+public import Mathri.F32.Sign
+public import Mathri.F64.Cvt
+
+@[expose] public section
 
 namespace Mathri.F32
 

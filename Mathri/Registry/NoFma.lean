@@ -6,22 +6,26 @@ on targets with hardware FMA; one without an FMA needs none.
 
 Each variant has the original's name and promise (domain and accuracy), with its own proof.
 -/
-import Mathri.Sin.F32.NoFma
-import Mathri.Cos.F32.NoFma
-import Mathri.Sin.F64.NoFma
-import Mathri.Cos.F64.NoFma
-import Mathri.Cos.F64.CR.NoFma
-import Mathri.Tan.F64.NoFma
-import Mathri.Tan.F64.CR.Fn
-import Mathri.Log.F32.Inst
-import Mathri.Log.F64.Inst
-import Mathri.Log2.F64.P1.Gen
-import Mathri.Log.F64.P1.Gen
-import Mathri.Exp2.F64.Inst
-import Mathri.Exp.F64.Inst
-import Mathri.Hypot.F64.CR.Gen
-import Mathri.Asinh.F64.CR.NoFma
-import Mathri.Sinh.F64.NoFma
+module
+
+public import Mathri.Sin.F32.NoFma
+public import Mathri.Cos.F32.NoFma
+public import Mathri.Sin.F64.NoFma
+public import Mathri.Cos.F64.NoFma
+public import Mathri.Cos.F64.CR.NoFma
+public import Mathri.Tan.F64.NoFma
+public import Mathri.Tan.F64.CR.Fn
+public import Mathri.Log.F32.Inst
+public import Mathri.Log.F64.Inst
+public import Mathri.Log2.F64.P1.Gen
+public import Mathri.Log.F64.P1.Gen
+public import Mathri.Exp2.F64.Inst
+public import Mathri.Exp.F64.Inst
+public import Mathri.Hypot.F64.CR.Gen
+public import Mathri.Asinh.F64.CR.NoFma
+public import Mathri.Sinh.F64.NoFma
+
+@[expose] public section
 
 namespace Mathri.NoFma
 

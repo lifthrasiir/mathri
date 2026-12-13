@@ -1,7 +1,11 @@
 /-
 The binary64 infinities and zero, as the special-value clauses of the promises name them.
 -/
-import Mathri.F64.Ops
+module
+
+public import Mathri.F64.Ops
+
+@[expose] public section
 
 namespace Mathri.F64
 

@@ -6,10 +6,14 @@ obligations of an instance (`E64Inst`), all decided by the kernel: the coefficie
 double-double tables (against 64th and 4096th powers) and the polynomial (a rational bound over the
 enclosure of `log 2`).
 -/
-import Mathri.Exp2.F64.Red
-import Mathri.Exp2.F64.Table
-import Mathri.Exp2.F64.Err
-import Mathri.Sin.F64.Kernel
+module
+
+public import Mathri.Exp2.F64.Red
+public import Mathri.Exp2.F64.Table
+public import Mathri.Exp2.F64.Err
+public import Mathri.Sin.F64.Kernel
+
+@[expose] public section
 
 namespace Mathri.Exp2
 

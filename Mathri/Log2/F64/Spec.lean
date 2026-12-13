@@ -11,9 +11,13 @@ The binary64 `log2` against `log2 x`.
   `l64Main_spec`: for `p0`'s and `cr`'s body (`c = 25·2^-69`, `L = 2^-14`), within `37·2^-69` and
   `|l| ≤ 2^-12·|y|`.
 -/
-import Mathri.Log2.F64.Kernel
-import Mathri.F64.Sign
-import Mathri.Exp2.F64.Spec
+module
+
+public import Mathri.Log2.F64.Kernel
+public import Mathri.F64.Sign
+public import Mathri.Exp2.F64.Spec
+
+@[expose] public section
 
 namespace Mathri.Log2
 

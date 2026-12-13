@@ -4,8 +4,12 @@ exceptions, with the index of its fast reduction corrected and its last rounding
 (`Mathri.Cos.anyCosFn`): faithful in every rounding mode with no axiom (`any`), the program that
 `mathri_cosf_p0` and `mathri_cosf_p3` run outside round-to-nearest.
 -/
-import Mathri.Cos.F32.AnyMode.Spec
-import Mathri.Cos.F32.NoFma
+module
+
+public import Mathri.Cos.F32.AnyMode.Spec
+public import Mathri.Cos.F32.NoFma
+
+@[expose] public section
 
 namespace Mathri.Cos.F32.P0.GenAny
 

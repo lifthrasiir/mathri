@@ -14,8 +14,12 @@ and `q0 + ql` within `2^-68` of `(nh + nl)/(dh + dl)` (`nfThDiv_real`), far insi
 both the faithful path (`T ≥ 1/9`, `N/D` within `2^-61` of `T`: `nfThDivF_good`) and Ziv's test of
 `cr` (`2^-57·T`: `nfThDivCRF_good`).
 -/
-import Mathri.Sinh.F64.CR.TanhFastExp
-import Mathri.F64.Split
+module
+
+public import Mathri.Sinh.F64.CR.TanhFastExp
+public import Mathri.F64.Split
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

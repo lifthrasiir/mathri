@@ -18,7 +18,11 @@ With `x = mx·2^(ex-1075)` and `|y| = my·2^(ey-1075)`, both stripped of trailin
 
 `pxOK` and `pxWd` are the models of the test and of the word.
 -/
-import Mathri.IR
+module
+
+public import Mathri.IR
+
+@[expose] public section
 
 namespace Mathri.Pow
 

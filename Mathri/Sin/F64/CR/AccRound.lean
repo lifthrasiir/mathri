@@ -6,11 +6,15 @@ within `2^-126·|sin x|` of `sin x` (`c64Acc_spec`), inside the interval `sin x 
 that the axiom `Mathri.TMD.sin_tmd` says rounds one way: so rounding it to nearest gives
 `RN(sin x)`, and the rounding of `N / 2^224` is `Model.roundMantissaToLeadingBitEven N 52`, scaled.
 -/
-import Mathri.Sin.F64.CR.Acc
-import Mathri.Sin.F64.Core
-import Mathri.Sin.F64.PHR
-import Mathri.Sin.F64.CR.TMD
-import Mathri.F64.Exact
+module
+
+public import Mathri.Sin.F64.CR.Acc
+public import Mathri.Sin.F64.Core
+public import Mathri.Sin.F64.PHR
+public import Mathri.Sin.F64.CR.TMD
+public import Mathri.F64.Exact
+
+@[expose] public section
 
 namespace Mathri.Sin
 

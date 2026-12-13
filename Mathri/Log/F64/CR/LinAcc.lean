@@ -6,10 +6,14 @@ kernel and the sign and magnitude of the binary64 `log2` (`gRed`, `gKer`, `gDiff
 output (`gOutT`). It is printed as the cold C function `log_accurate` (`lnAccCall`). With the data
 checked, it keeps the promise of the accurate path (`lnAccCall_spec`).
 -/
-import Mathri.IR.LinInline
-import Mathri.Log.F64.CR.Acc
-import Mathri.Log.F64.CR.Spec
-import Mathri.Log2.F64.CR.LinAcc
+module
+
+public import Mathri.IR.LinInline
+public import Mathri.Log.F64.CR.Acc
+public import Mathri.Log.F64.CR.Spec
+public import Mathri.Log2.F64.CR.LinAcc
+
+@[expose] public section
 
 namespace Mathri.Log
 

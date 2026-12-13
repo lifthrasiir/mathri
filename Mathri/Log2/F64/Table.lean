@@ -9,9 +9,13 @@ kernel, and what they give on real numbers.
   coefficients `c₁ … c₉` is at most `2^-70` for `L` in the enclosure of `log 2`. With the series'
   remainder, `w·P(w)` is within `|w|/2^69` of `log2(1 + w)` (`l64Approx`).
 -/
-import Mathri.Log2.Table
-import Mathri.Log2.F64.Red
-import Mathri.Log2.Poly
+module
+
+public import Mathri.Log2.Table
+public import Mathri.Log2.F64.Red
+public import Mathri.Log2.Poly
+
+@[expose] public section
 
 namespace Mathri.Log2
 

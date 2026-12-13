@@ -9,10 +9,14 @@ The binary64 `log_in` keeps its promise (`lnInFn_spec`), for any accurate path w
 - otherwise the accurate path's ends do;
 - the other inputs are `log2_in`'s (`Mathri.Log2.l64InShell_ends`).
 -/
-import Mathri.Log.F64.IN.Fn
-import Mathri.Log.F64.Spec
-import Mathri.Log.F64.CR.Acc
-import Mathri.Log2.F64.IN.Spec
+module
+
+public import Mathri.Log.F64.IN.Fn
+public import Mathri.Log.F64.Spec
+public import Mathri.Log.F64.CR.Acc
+public import Mathri.Log2.F64.IN.Spec
+
+@[expose] public section
 
 namespace Mathri.Log
 

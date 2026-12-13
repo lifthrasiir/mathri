@@ -4,9 +4,13 @@ Rounding a fixed-point magnitude `N / 2^224` (the end of the accurate paths) to 
 leave a sticky bit), rounded by 11 bits to nearest-even, with the exponent `log₂N + 799`; and the
 straight-line word program `gFixOut` that computes it from the 32-bit limbs of `N`.
 -/
-import Mathri.F64.Bits
-import Mathri.F64.Scale
-import Mathri.IR.LinLong
+module
+
+public import Mathri.F64.Bits
+public import Mathri.F64.Scale
+public import Mathri.IR.LinLong
+
+@[expose] public section
 
 namespace Mathri.F64
 

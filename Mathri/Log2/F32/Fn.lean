@@ -20,9 +20,13 @@ so `z` lies in `[OFF, 2·OFF)`, which the index `i` cuts into 128 intervals of `
 `R = 1` and `Lh = Ll = 0`, so near `1` the result is `p` alone. It uses no FMA, and it is the same
 program on every target.
 -/
-import Mathri.Log2.Spec
-import Mathri.Log2.Red
-import Mathri.Exp2.F32.Fn
+module
+
+public import Mathri.Log2.Spec
+public import Mathri.Log2.Red
+public import Mathri.Exp2.F32.Fn
+
+@[expose] public section
 
 namespace Mathri.Log2
 

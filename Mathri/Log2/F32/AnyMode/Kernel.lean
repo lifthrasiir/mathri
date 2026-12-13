@@ -9,9 +9,13 @@ round-to-nearest, so the same `k`, index and `z`), the conversion of `k` (`cvt64
 `z·R` and `w = z·R - 1`, whose exact values are on the binary64 grid. The index comes from the
 word of `x`, not from a rounding, so it is the same in every mode.
 -/
-import Mathri.Log2.F32.AnyMode.Fn
-import Mathri.Log2.F32.AnyMode.Err
-import Mathri.Log2.F32.Kernel
+module
+
+public import Mathri.Log2.F32.AnyMode.Fn
+public import Mathri.Log2.F32.AnyMode.Err
+public import Mathri.Log2.F32.Kernel
+
+@[expose] public section
 
 namespace Mathri.Log2
 

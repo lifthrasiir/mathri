@@ -4,9 +4,13 @@ with `S` the first 18 terms (`b_arctan_trunc`), `S` is `1`-Lipschitz on `[0, 1/1
 (`b_serS_lip`), and the Horner scheme `bHor u bC` is within `2` of `F·S(u/F)` for `u ≤ F/8192`
 (`b_hor`). As `Mathri.Atan.arctan_trunc` and `Mathri.Atan.hor_C`, at `F = 2^254`.
 -/
-import Mathri.Atan2.F64.CR.AccInst
-import Mathri.Atan.F64.CR.AccThetaSer
-import Mathri.Atan.F64.CR.AccThetaJ
+module
+
+public import Mathri.Atan2.F64.CR.AccInst
+public import Mathri.Atan.F64.CR.AccThetaSer
+public import Mathri.Atan.F64.CR.AccThetaJ
+
+@[expose] public section
 
 namespace Mathri.Atan2
 

@@ -16,7 +16,11 @@ and around `2^-1022`. The closest is `0x1.fd15daa6ce332p+732`, at `2^-115.02·|l
     cc -O2 -o tmd_log tools/tmd_log.c -lmpfr -lgmp
     ./tmd_log core-math/src/binary64/log/log.wc      # prints OK and exits with 0
 -/
-import Mathri.F64.Ops
+module
+
+public import Mathri.F64.Ops
+
+@[expose] public section
 
 namespace Mathri.TMD
 

@@ -13,8 +13,12 @@ multiples of π/2. With `y = |x|/π`, `sin` takes the word `G = H + 2^62` (its q
 
 `cosPH_spec` proves the relative error as `sinPH_spec`, from the same table check and constants.
 -/
-import Mathri.Sin.F32.PH
-import Mathri.Cos.F32.CW
+module
+
+public import Mathri.Sin.F32.PH
+public import Mathri.Cos.F32.CW
+
+@[expose] public section
 
 namespace Mathri.Cos
 

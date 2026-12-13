@@ -5,8 +5,12 @@ needs no axiom: the test checks that `N` is more than `bErr` from a midpoint, so
 `N + bErr` round alike (`b_round_core`, also across a float or a power of two), and so does
 everything between.
 -/
-import Mathri.Atan2.F64.CR.Acc
-import Mathri.Sin.F64.CR.AccOut
+module
+
+public import Mathri.Atan2.F64.CR.Acc
+public import Mathri.Sin.F64.CR.AccOut
+
+@[expose] public section
 
 namespace Mathri.Atan2
 

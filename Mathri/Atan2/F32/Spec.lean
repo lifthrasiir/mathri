@@ -3,10 +3,14 @@
 (`atan2fG_ends`), and on finite `x ≠ 0`, `y ≠ 0` the sign of `y` on the magnitude word
 (`atan2fG_gen`). With the faithful tail, it is within an ulp (`atan2fG_p0`).
 -/
-import Mathri.Atan2.F32.Kernel
-import Mathri.Atan2.Spec
-import Mathri.Atan.F32.Spec
-import Mathri.F32.Class
+module
+
+public import Mathri.Atan2.F32.Kernel
+public import Mathri.Atan2.Spec
+public import Mathri.Atan.F32.Spec
+public import Mathri.F32.Class
+
+@[expose] public section
 
 namespace Mathri.Atan2
 

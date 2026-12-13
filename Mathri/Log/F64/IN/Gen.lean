@@ -4,9 +4,13 @@
 the accurate path with the truncating output (`log_accurate_in`), with FMA, and without (`inNoFma`:
 the accurate path alone off `x = 1`, as in `cr`'s FMA-free variant).
 -/
-import Mathri.Log.F64.Inst
-import Mathri.Log.F64.IN.Spec
-import Mathri.Log.F64.IN.LinAcc
+module
+
+public import Mathri.Log.F64.Inst
+public import Mathri.Log.F64.IN.Spec
+public import Mathri.Log.F64.IN.LinAcc
+
+@[expose] public section
 
 namespace Mathri.Log.F64.IN.Gen
 

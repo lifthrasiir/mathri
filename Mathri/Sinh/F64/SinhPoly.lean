@@ -4,8 +4,12 @@ The binary64 `sinh` polynomial (`Mathri.Sinh.shPoly64F`) is faithful on `[2^-26,
 (`sh_outer64`): the truncation after `a^9` is below `2^-55·a`, and the roundings of `n ≈ a³/6` cost
 `u·a³ ≤ 2^-59·a`. The Horner part is that of the binary32 `sinh` (`Mathri.Sinh.sh_horner`).
 -/
-import Mathri.Sinh.F64.SinhFn
-import Mathri.Sinh.F32.Poly
+module
+
+public import Mathri.Sinh.F64.SinhFn
+public import Mathri.Sinh.F32.Poly
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

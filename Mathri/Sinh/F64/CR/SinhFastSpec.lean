@@ -6,12 +6,16 @@ accurate path: the series below `1/16` (`Mathri.Sinh.shAccSPath_spec`), the diff
 from there (`shAccBPath_spec`). The kernel's ranges are `cosh`'s (`Mathri.Sinh.chMidCR_path`,
 `chBigCR_path`).
 -/
-import Mathri.Sinh.F64.CR.SinhAccPath
-import Mathri.Sinh.F64.CR.SinhSpec
-import Mathri.Sinh.F64.CR.SinhFastPoly
-import Mathri.Sinh.F64.CR.SinhFastMid
-import Mathri.Sinh.F64.CR.SinhFastBig
-import Mathri.Sinh.F64.CR.FastSpec
+module
+
+public import Mathri.Sinh.F64.CR.SinhAccPath
+public import Mathri.Sinh.F64.CR.SinhSpec
+public import Mathri.Sinh.F64.CR.SinhFastPoly
+public import Mathri.Sinh.F64.CR.SinhFastMid
+public import Mathri.Sinh.F64.CR.SinhFastBig
+public import Mathri.Sinh.F64.CR.FastSpec
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

@@ -12,7 +12,11 @@ the angle `(2k + 1)π/32 ± π/32`, line `k` is at least `(1 - 1/400)·h` (the e
 0.2414%). The sectors are split at slopes `199/1000`, `29/70` and `167/250`, near `tan(π/16)`,
 `tan(π/8)` and `tan(3π/16)`.
 -/
-import Mathri.Hypot.Spec
+module
+
+public import Mathri.Hypot.Spec
+
+@[expose] public section
 
 namespace Mathri.Hypot
 

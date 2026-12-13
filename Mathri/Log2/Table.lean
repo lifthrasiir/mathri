@@ -14,9 +14,13 @@ For each index `i`, with `[zlo, zhi]` the range of `z`, the entry `R`, `Lh`, `Ll
 * the interval of index `76` contains `1` and has `R = 1`, `Lh = Ll = 0`; the others lie on one
   side of `1`, at least `1/512` away, and `|z·R - 1| ≤ 3/2·|z - 1|` on them.
 -/
-import Mathri.Log2.Red
-import Mathri.Real.Log2
-import Mathri.F64.Ops
+module
+
+public import Mathri.Log2.Red
+public import Mathri.Real.Log2
+public import Mathri.F64.Ops
+
+@[expose] public section
 
 namespace Mathri.Log2
 

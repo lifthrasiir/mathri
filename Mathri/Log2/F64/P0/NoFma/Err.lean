@@ -11,8 +11,12 @@ goes to `lo` through `cl ≈ c2 + C1l`. With `w = wh + ζ = z·R - 1` exactly, `
 * `l64n_q`: Estrin's scheme with such steps, within `2^-52` of `C2 + wh·R(wh)`;
 * `l64n_lo`, `l64n_err`: as `l64p_lo` and `l64p_err`.
 -/
-import Mathri.Log2.F64.P0.Err
-import Mathri.Log2.F64.P1.NoFma.Err
+module
+
+public import Mathri.Log2.F64.P0.Err
+public import Mathri.Log2.F64.P1.NoFma.Err
+
+@[expose] public section
 
 namespace Mathri.Log2
 

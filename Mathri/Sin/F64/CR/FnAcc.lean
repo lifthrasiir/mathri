@@ -3,11 +3,15 @@ The correctly rounded binary64 `sin` with the accurate path only: NaN for NaN an
 itself below `2^-26` (where `RN(sin x) = x`, `roundAt_sin_tiny64`), and the accurate path
 (`accIR`, `RN(sin x)` by `accIR_eval`) everywhere else. It meets `SinSpec64CR`.
 -/
-import Mathri.Sin.F64.CR.LinAcc
-import Mathri.Sin.F64.CR.Tiny
-import Mathri.F64.Word
-import Mathri.Sin.F64.PHR
-import Mathri.Sin.Spec
+module
+
+public import Mathri.Sin.F64.CR.LinAcc
+public import Mathri.Sin.F64.CR.Tiny
+public import Mathri.F64.Word
+public import Mathri.Sin.F64.PHR
+public import Mathri.Sin.Spec
+
+@[expose] public section
 
 namespace Mathri.Sin
 

@@ -10,9 +10,13 @@ exceptions, with two changes.
 `tfFnW_runM`: the program run in the mode `m` (`Mathri.IR.Fn1.runM`) is the model `tfFW m`, whose
 binary64 operations, extension and conversions round in `m`.
 -/
-import Mathri.Tan.F32.Fn
-import Mathri.Tan.F32.AnyMode.Err
-import Mathri.F32.RndW
+module
+
+public import Mathri.Tan.F32.Fn
+public import Mathri.Tan.F32.AnyMode.Err
+public import Mathri.F32.RndW
+
+@[expose] public section
 
 namespace Mathri.Tan
 

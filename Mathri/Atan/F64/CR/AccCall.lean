@@ -3,11 +3,15 @@ The accurate paths of the binary64 `atan_cr`, `asin_cr` and `acos_cr` as the pro
 paths call (`Mathri.Atan.ArcAccIR`), and the promise they keep on the inputs that reach them:
 `RN(f x)` (axioms `Mathri.TMD.atan_tmd`, `asin_tmd`, `acos_tmd`).
 -/
-import Mathri.Atan.F64.CR.AccSpec
-import Mathri.Atan.F64.CR.FnRun
-import Mathri.Atan.F64.CR.LinAsin
-import Mathri.Atan.F64.CR.LinAtan
-import Mathri.Atan.F64.CR.LinPreSin
+module
+
+public import Mathri.Atan.F64.CR.AccSpec
+public import Mathri.Atan.F64.CR.FnRun
+public import Mathri.Atan.F64.CR.LinAsin
+public import Mathri.Atan.F64.CR.LinAtan
+public import Mathri.Atan.F64.CR.LinPreSin
+
+@[expose] public section
 
 namespace Mathri.Atan
 

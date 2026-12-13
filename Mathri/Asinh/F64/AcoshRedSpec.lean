@@ -8,9 +8,13 @@ The reduction of the binary64 `acosh` (`Mathri.Asinh.F64.AcoshRed`) against `x +
   `r + rl` within `q/2^99` of `q`;
 * `acoshT_spec`: `th + tl` within `t/2^98` of `t = x + q`, `th ≥ 1`, `|tl| ≤ th/2^48`.
 -/
-import Mathri.Asinh.F64.AcoshRed
-import Mathri.Asinh.F64.AcoshRedErr
-import Mathri.Asinh.F64.RedSpec
+module
+
+public import Mathri.Asinh.F64.AcoshRed
+public import Mathri.Asinh.F64.AcoshRedErr
+public import Mathri.Asinh.F64.RedSpec
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

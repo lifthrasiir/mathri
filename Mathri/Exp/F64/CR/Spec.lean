@@ -6,8 +6,12 @@ The main path is the binary64 `exp2`'s on `x/log 2` (`e64CRMainG_spec`); the she
 `|x| < 2^-56`, which is `RN(e^x)` there, and `+0` from `-1075·log 2` down, where `e^x` is at most
 half the smallest subnormal.
 -/
-import Mathri.Exp.F64.Spec
-import Mathri.Exp2.F64.CR.Spec
+module
+
+public import Mathri.Exp.F64.Spec
+public import Mathri.Exp2.F64.CR.Spec
+
+@[expose] public section
 
 namespace Mathri.Exp
 

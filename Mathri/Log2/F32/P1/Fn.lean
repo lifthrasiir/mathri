@@ -18,9 +18,13 @@ The 128 intervals of `z` are runs of `2^16` binary32 words from `OFF = 0x3f33800
 (`Mathri.Log2.lq32_red_word`); the tables hold binary32 words (`Mathri.Log2.F32.P1.Table`), with
 `R = 1` on the intervals near `1`. The program needs FMA.
 -/
-import Mathri.Log2.F32.P1.Red
-import Mathri.F32.Cvt
-import Mathri.IR
+module
+
+public import Mathri.Log2.F32.P1.Red
+public import Mathri.F32.Cvt
+public import Mathri.IR
+
+@[expose] public section
 
 namespace Mathri.Log2
 

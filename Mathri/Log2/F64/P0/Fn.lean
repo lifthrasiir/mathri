@@ -10,8 +10,12 @@ The binary64 `log2_p0` as a MathriIR program, and its proof: `l64Fn` with the bo
 The program needs FMA. `l64pFn_faithful`: `h + l` is within `(1.1·2^-55 + 2^-80)·|log2 x|` of
 `log2 x` (`Mathri.Log2.l64MainB_spec` with `l64pBody_ok`), and its rounding is faithful.
 -/
-import Mathri.Log2.F64.P0.Kernel
-import Mathri.Log2.F64.Spec
+module
+
+public import Mathri.Log2.F64.P0.Kernel
+public import Mathri.Log2.F64.Spec
+
+@[expose] public section
 
 namespace Mathri.Log2
 

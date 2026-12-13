@@ -3,7 +3,11 @@ The argument `u = (a + a)/(1 - a)` of the binary32 `atanh` kernel in any roundin
 `Mathri.Asinh.atanhArg_spec` has it in round-to-nearest: `log(1 + u)` within `3·2^-52` of
 `2·atanh a`, relatively, for `2^-12 ≤ a < 1`. `a + a` is exact, and `1 - a` from `a = 1/2` on.
 -/
-import Mathri.Asinh.F32.AnyMode.Arg
+module
+
+public import Mathri.Asinh.F32.AnyMode.Arg
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

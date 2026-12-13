@@ -4,10 +4,14 @@ The binary64 kernel of the binary32 `exp` in any rounding mode `m` (`Mathri.Exp.
 (`efRedM`: `|r - (x/log 2 - k/64)| ≤ 2^-56`) and the core in any mode (`e2CoreM_spec`, within
 `2^-46`).
 -/
-import Mathri.Exp.F32.Kernel
-import Mathri.Exp.F32.AnyMode.Red
-import Mathri.Exp2.F32.AnyMode.Kernel
-import Mathri.Exp2.F32.AnyMode.Red
+module
+
+public import Mathri.Exp.F32.Kernel
+public import Mathri.Exp.F32.AnyMode.Red
+public import Mathri.Exp2.F32.AnyMode.Kernel
+public import Mathri.Exp2.F32.AnyMode.Red
+
+@[expose] public section
 
 namespace Mathri.Exp
 

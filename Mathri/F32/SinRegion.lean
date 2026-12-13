@@ -3,7 +3,11 @@ What a passing `Mathri.LaneGeo.checkSin` and `Mathri.LaneGeo.laneSin` say about 
 function `F` (`sin` or `cos`) at lane `J`, `μ + J·d`, rounds alike at both ends of
 `F ± (25·2^-54·|F| + h)`, for every `h` with `2^P·h ≤ H` (`RoundOK`).
 -/
-import Mathri.F32.SinBlock
+module
+
+public import Mathri.F32.SinBlock
+
+@[expose] public section
 
 namespace Mathri.F32
 

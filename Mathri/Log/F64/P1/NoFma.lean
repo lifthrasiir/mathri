@@ -2,8 +2,12 @@
 The FMA-free binary64 `log_p1` (`Mathri.Log2.lq64nFn` in base `e`) against its promise: within 2 ulp,
 with no axiom (`Mathri.Log2.lq64nMain_spec`).
 -/
-import Mathri.Log2.F64.P1.NoFma
-import Mathri.Log.Spec
+module
+
+public import Mathri.Log2.F64.P1.NoFma
+public import Mathri.Log.Spec
+
+@[expose] public section
 
 namespace Mathri.Log
 

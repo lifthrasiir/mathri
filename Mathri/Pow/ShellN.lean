@@ -2,7 +2,11 @@
 What both formats' `pown` shells read off the exponent `n`, a 64-bit two's complement word: its sign
 (`nneg_iff`), its parity (`odd_dec`), and the sign of `x^n` (`zpow_sign`).
 -/
-import Mathri.Pow.Spec
+module
+
+public import Mathri.Pow.Spec
+
+@[expose] public section
 
 namespace Mathri.Pow
 

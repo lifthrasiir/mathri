@@ -1,8 +1,12 @@
 /-
 The `hypotf` and `hypot` families (`Mathri.Promise`).
 -/
-import Mathri.Hypot.Spec
-import Mathri.Promise
+module
+
+public import Mathri.Hypot.Spec
+public import Mathri.Promise
+
+@[expose] public section
 
 namespace Mathri.Hypot
 

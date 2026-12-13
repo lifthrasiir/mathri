@@ -12,11 +12,15 @@ coefficient words, the table (`p1TabOK`) and the polynomial (`p1PolyOK`).
   `3·2^(k-55)`; for `j ≥ 1`, `2^x ≥ 2^k` and its ulp is at least `2^(k-52)`: `15/8` ulp. For
   `j = 0` the table is exact and `2^x ≥ 2^(k-1)`: `7/4` ulp.
 -/
-import Mathri.Exp2.F64.P1.Red
-import Mathri.Exp2.F64.P1.Table
-import Mathri.Exp2.F64.Err
-import Mathri.Exp2.F64.Spec
-import Mathri.Sin.F64.Kernel
+module
+
+public import Mathri.Exp2.F64.P1.Red
+public import Mathri.Exp2.F64.P1.Table
+public import Mathri.Exp2.F64.Err
+public import Mathri.Exp2.F64.Spec
+public import Mathri.Sin.F64.Kernel
+
+@[expose] public section
 
 namespace Mathri.Exp2
 

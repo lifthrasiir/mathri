@@ -7,8 +7,12 @@ The input of the binary64 `atan`/`asin`/`acos` accurate path, read off the word 
   `1`, of the binary64 below `1`, and of `RN(1/√2)`;
 * `arc_word_big`: for `1 < |x| < 2^54`, `X = M·2^138` and `Y = 2^(1213-E)` with `Y/X = 1/|x|`.
 -/
-import Mathri.Atan.F64.CR.Acc
-import Mathri.F64.Scale
+module
+
+public import Mathri.Atan.F64.CR.Acc
+public import Mathri.F64.Scale
+
+@[expose] public section
 
 namespace Mathri.Atan
 

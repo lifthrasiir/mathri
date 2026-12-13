@@ -7,8 +7,12 @@ underflow below `2^-126`, so the shell's own underflow flag on a subnormal `x` g
 `m` (`E⁺`, `E⁻` are `Mathri.Exp.efKerM m`); the last rounding (`Mathri.F32.rndWF`) has no mode.
 `…FnW_runM`: the program run in `m` (`Mathri.IR.Fn1.runM`) is the model.
 -/
-import Mathri.Sinh.F32.Fn
-import Mathri.Exp.F32.AnyMode.Fn
+module
+
+public import Mathri.Sinh.F32.Fn
+public import Mathri.Exp.F32.AnyMode.Fn
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

@@ -3,10 +3,14 @@ The accurate path of the correctly rounded binary64 `exp` as one straight-line w
 binary64 `exp2`'s (`Mathri.Exp2.accCallG`) after the reduction `gRedEY`, printed as the cold C
 function `exp_accurate`. `accE_spec`: it keeps the promise `ExpAccSpec64`.
 -/
-import Mathri.Exp.F64.CR.AccSpec
-import Mathri.Exp.F64.CR.LinRed
-import Mathri.Exp.F64.CR.Spec
-import Mathri.Exp2.F64.CR.LinAcc
+module
+
+public import Mathri.Exp.F64.CR.AccSpec
+public import Mathri.Exp.F64.CR.LinRed
+public import Mathri.Exp.F64.CR.Spec
+public import Mathri.Exp2.F64.CR.LinAcc
+
+@[expose] public section
 
 namespace Mathri.Exp
 

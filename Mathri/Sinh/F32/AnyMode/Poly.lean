@@ -4,8 +4,12 @@ finite and within `2^-51·sinh a` of `sinh a` (`shPolyM_spec`), twice the bound 
 round-to-nearest. The bookkeeping is `Mathri.Sinh.F32.Poly`'s with each rounding error doubled
 (`sh_hornerM`, `sh_outerM`: `U = 2^-52`).
 -/
-import Mathri.Sinh.F32.Poly
-import Mathri.Sinh.F32.AnyMode.Fn
+module
+
+public import Mathri.Sinh.F32.Poly
+public import Mathri.Sinh.F32.AnyMode.Fn
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

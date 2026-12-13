@@ -9,8 +9,12 @@ the reciprocal (`bR_spec`), the square `u`, the Horner scheme (`b_hor`) and the 
 (`b_arctan_trunc`) meet in `b_theta_real`. For `j ≥ 1`, `X ≤ 128·Y` gives `2^d < 256`, so `T[j]`'s
 error, scaled by `2^d`, stays below `96`; for `j = 0`, `T[0] = 0`.
 -/
-import Mathri.Atan2.F64.CR.AccRec
-import Mathri.Atan2.F64.CR.AccThetaReal
+module
+
+public import Mathri.Atan2.F64.CR.AccRec
+public import Mathri.Atan2.F64.CR.AccThetaReal
+
+@[expose] public section
 
 namespace Mathri.Atan2
 

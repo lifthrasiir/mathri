@@ -6,7 +6,11 @@ values nearest to `-1/3, 1/5, -1/7, 1/9, -1/11`, and the double-double tables `T
 `arctan t`, `t = a64T2 k`, `k < 512`. The kernel checks every slot against FloatLib's enclosure of
 the arctangent of degree 51 (`Mathri.Atan.a64Win2`), in 16 windows of 32 slots.
 -/
-import Mathri.Atan.F64.CR.FastTable
+module
+
+public import Mathri.Atan.F64.CR.FastTable
+
+@[expose] public section
 
 namespace Mathri.Atan.F64.CR.FastData
 

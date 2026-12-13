@@ -13,8 +13,12 @@ arbitrary kernel on the reduced argument, and the sign from the parity of the qu
 own relative error on `[rlo, B]` and the distance `δ` from binary32 values to nonzero multiples
 of π. All its other hypotheses are numeric.
 -/
-import Mathri.Sin.F32.OddPolyIR
-import Mathri.Real.SinTaylor
+module
+
+public import Mathri.Sin.F32.OddPolyIR
+public import Mathri.Real.SinTaylor
+
+@[expose] public section
 
 namespace Mathri.Sin
 

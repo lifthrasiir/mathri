@@ -7,8 +7,12 @@ from every nonzero multiple of π: one row per binade `[2^E, 2^(E+1))`, `E = 1..
 the kernel against `piLo1300 < π < piHi1300`. Halved, no finite binary64 is within `17·2^-65` of
 an odd multiple of π/2 (`Mathri.Cos.F64.Lower`).
 -/
-import Mathri.F64.PiDist
-import Mathri.Real.PiBounds
+module
+
+public import Mathri.F64.PiDist
+public import Mathri.Real.PiBounds
+
+@[expose] public section
 
 namespace Mathri.F64.PiDistHCert
 

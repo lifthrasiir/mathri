@@ -5,9 +5,13 @@ Do not edit: rerun the script.
 `mathri_cosf_p3`: binary32 `cos` on every binary32 input (Cody–Waite below 32768, Payne–Hanek above) within 2^3 ulp (FMA, odd degree-9
 kernel, three-constant Cody–Waite around the odd multiples of π/2).
 -/
-import Mathri.Cos.F32.Fn
-import Mathri.Real.PiBounds
-import FloatLib.Tactic.Interval
+module
+
+public import Mathri.Cos.F32.Fn
+public import Mathri.Real.PiBounds
+public import FloatLib.Tactic.Interval
+
+@[expose] public section
 
 namespace Mathri.Cos.F32.P3.Gen
 

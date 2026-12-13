@@ -5,8 +5,12 @@ rationals close to `-1/3`, `1/5`, `-1/7`, and each table entry `T[i]`, `i ≤ 64
 arctangent (`FloatLib.Numerics.Enclosure.atan`, the series of degree `d`), which the kernel
 evaluates (`atTabOK`).
 -/
-import Mathri.Atan.F32.Kernel
-import Mathri.Real.Atan
+module
+
+public import Mathri.Atan.F32.Kernel
+public import Mathri.Real.Atan
+
+@[expose] public section
 
 namespace Mathri.Atan
 

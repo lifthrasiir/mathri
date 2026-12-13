@@ -19,11 +19,15 @@ the core `K(q) ≈ arctan q` on `q ∈ [0, 1]` (`Mathri.Atan.atKF`) in binary64 
 The exceptions (`(ax, |result|)` for the odd functions, `(ux, result)` for `acosf`) go in front of
 the rounded kernel.
 -/
-import Mathri.Atan.F32.Kernel
-import Mathri.F64.Cvt
-import Mathri.IR
-import Mathri.IR.ExHash
-import Mathri.F32.Word
+module
+
+public import Mathri.Atan.F32.Kernel
+public import Mathri.F64.Cvt
+public import Mathri.IR
+public import Mathri.IR.ExHash
+public import Mathri.F32.Word
+
+@[expose] public section
 
 namespace Mathri.Atan
 

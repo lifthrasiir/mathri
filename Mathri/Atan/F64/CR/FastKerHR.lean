@@ -8,8 +8,12 @@ real numbers: with `N = n + ℓ` and `D ≈ dh + dl` (within `2^-72`),
 `2^-72·|N| + 2^-48·|ℓ|` (`k2H_res`: the residual is `2^-22·|N|` before its roundings), and
 `hh + hl` is `N/D` within `2^-71·|N|` (`k2H_real`).
 -/
-import Mathri.Atan.F64.CR.FastKerP
-import Mathri.Sin.F32.CR.Kernel
+module
+
+public import Mathri.Atan.F64.CR.FastKerP
+public import Mathri.Sin.F32.CR.Kernel
+
+@[expose] public section
 
 namespace Mathri.Atan
 

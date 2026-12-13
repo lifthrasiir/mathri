@@ -27,9 +27,13 @@ transformations are only needed where a rounding error would not be small (`d1_e
 `s0`, `se`; Sterbenz for `s0 - h1` and `h1 - h`), elsewhere the rounding of an error term is a
 second-order error.
 -/
-import Mathri.Sin.F64.Kernel
-import Mathri.Real.CosTaylor
-import Mathri.Sin.F32.CR.Poly
+module
+
+public import Mathri.Sin.F64.Kernel
+public import Mathri.Real.CosTaylor
+public import Mathri.Sin.F32.CR.Poly
+
+@[expose] public section
 
 namespace Mathri.Sin
 

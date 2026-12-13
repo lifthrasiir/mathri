@@ -5,11 +5,15 @@ the two parts of the correctly rounded kernel without FMA (`Mathri.NoFma.nfCRKP`
 entries `k` and `k + 64` and divides them as double-doubles without FMA (`nfTanQ`). It serves every
 `tan` of accuracy `p ≥ 0`, with no axiom.
 -/
-import Mathri.Tan.F64.NoFma.Quot
-import Mathri.Tan.F64.Fn
-import Mathri.Sin.F64.CR.NoFma.FastKernelIR
-import Mathri.Sin.F64.NoFma.FnIR
-import Mathri.Sin.F64.CR.FastTable
+module
+
+public import Mathri.Tan.F64.NoFma.Quot
+public import Mathri.Tan.F64.Fn
+public import Mathri.Sin.F64.CR.NoFma.FastKernelIR
+public import Mathri.Sin.F64.NoFma.FnIR
+public import Mathri.Sin.F64.CR.FastTable
+
+@[expose] public section
 
 namespace Mathri.Tan
 

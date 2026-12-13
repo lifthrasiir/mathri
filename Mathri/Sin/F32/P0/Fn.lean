@@ -4,9 +4,13 @@
 infinities. Both paths share the kernel (`sinQKIR`) and its coefficients; each has its own budget
 (`h0`, `λ`, `μ`, `lm`), hence its own four `interval` obligations.
 -/
-import Mathri.Sin.F32.P0.CWFn
-import Mathri.Sin.F32.P0.PH
-import Mathri.Sin.F32.Fn
+module
+
+public import Mathri.Sin.F32.P0.CWFn
+public import Mathri.Sin.F32.P0.PH
+public import Mathri.Sin.F32.Fn
+
+@[expose] public section
 
 namespace Mathri.Sin
 

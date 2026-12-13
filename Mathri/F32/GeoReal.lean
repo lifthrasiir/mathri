@@ -7,8 +7,12 @@ What a passing `Mathri.LaneGeo.check` says about real numbers and binary32 round
   geometric sequence.
 * `le_of_sqUp`, `ge_of_sqDn`: scaled bounds on `β^(1/2^s)` from a chain of squarings.
 -/
-import Mathri.F32.RoundNear
-import Mathri.F32.LaneGeo
+module
+
+public import Mathri.F32.RoundNear
+public import Mathri.F32.LaneGeo
+
+@[expose] public section
 
 namespace Mathri.F32
 

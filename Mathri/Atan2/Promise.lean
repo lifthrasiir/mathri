@@ -1,8 +1,12 @@
 /-
 The `atan2f` and `atan2` families (`Mathri.Promise`).
 -/
-import Mathri.Atan2.Spec
-import Mathri.Promise
+module
+
+public import Mathri.Atan2.Spec
+public import Mathri.Promise
+
+@[expose] public section
 
 namespace Mathri.Atan2
 

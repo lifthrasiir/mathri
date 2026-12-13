@@ -5,9 +5,13 @@ NaN for NaN and infinities, `x` itself below `2^-26` (`roundAt_sin_tiny64`), els
 path (`accIR`, integer arithmetic) when the fast path's result is not finite (the test failed).
 It meets `SinSpec64CR`.
 -/
-import Mathri.Sin.F64.CR.NoFma.FastKernelIR
-import Mathri.Sin.F64.NoFma.FnIR
-import Mathri.Sin.F64.CR.Fn
+module
+
+public import Mathri.Sin.F64.CR.NoFma.FastKernelIR
+public import Mathri.Sin.F64.NoFma.FnIR
+public import Mathri.Sin.F64.CR.Fn
+
+@[expose] public section
 
 namespace Mathri.NoFma
 

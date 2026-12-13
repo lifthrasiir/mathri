@@ -4,8 +4,12 @@ part (`d1PH_int`) gives `|x|·128/π = K + G mod 2^184 / 2^184 - 1/2 + ε`, `0 �
 `K ≡ k (mod 256)`; the chunks of `G mod 2^184` drop at most `2^-157` more; the floating-point
 steps (`d1PHF_spec`) give `rh + rl`.
 -/
-import Mathri.Sin.F64.PH
-import Mathri.Sin.F64.PHF
+module
+
+public import Mathri.Sin.F64.PH
+public import Mathri.Sin.F64.PHF
+
+@[expose] public section
 
 namespace Mathri.Sin
 

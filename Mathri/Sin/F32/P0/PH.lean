@@ -16,8 +16,12 @@ the remainder:
     s = a + b; e = b - (s - a); l = e + c                       -- Fast2Sum: s + e = a + b
     l0 = fma(s, Cl, l·Ch); hi = fma(s, Ch, l0); lo = fma(s, Ch, -hi) + l0
 -/
-import Mathri.Sin.F32.PH
-import Mathri.Sin.F32.P0.CW
+module
+
+public import Mathri.Sin.F32.PH
+public import Mathri.Sin.F32.P0.CW
+
+@[expose] public section
 
 namespace Mathri.Sin
 

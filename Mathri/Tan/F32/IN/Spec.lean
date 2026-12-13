@@ -4,9 +4,13 @@
 of `tfMainQ_spec` of `tan x`, `|tan x| ≤ 2^61` (`tf_bound`); `tan x ≠ 0` on a nonzero binary32, as
 `π` is irrational.
 -/
-import Mathri.Tan.F32.IN.Fn
-import Mathri.Tan.F32.IN.TMD
-import Mathri.Sin.F32.IN.Spec
+module
+
+public import Mathri.Tan.F32.IN.Fn
+public import Mathri.Tan.F32.IN.TMD
+public import Mathri.Sin.F32.IN.Spec
+
+@[expose] public section
 
 namespace Mathri.Tan
 

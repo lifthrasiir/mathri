@@ -17,8 +17,12 @@ binary64), the enclosure `[lo, hi]` of `h = √(X² + Y²)` (`Mathri.Hypot.F32.I
 no FMA and does not branch on rare cases: every input takes the exact test, and the ends are
 the word of `c` plus a step computed from its sign, without a branch.
 -/
-import Mathri.Hypot.F32.CR.Kernel
-import Mathri.F32.Cmp
+module
+
+public import Mathri.Hypot.F32.CR.Kernel
+public import Mathri.F32.Cmp
+
+@[expose] public section
 
 namespace Mathri.Hypot.F32
 

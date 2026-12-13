@@ -6,9 +6,13 @@ rounded under `Mathri.TMD.<f>_tmd`, with its hard cases as exceptions. `mathri_s
 mode (`Mathri.Sinh.F32.AnyMode.Spec`, `Mathri.Sinh.F32.AnyMode.Tanh`). `S3 … S9` are the binary64
 values nearest to `1/3!, 1/5!, 1/7!, 1/9!`.
 -/
-import Mathri.Sinh.F32.Spec
-import Mathri.Exp.F32.Inst
-import Mathri.Sinh.F32.AnyMode.Tanh
+module
+
+public import Mathri.Sinh.F32.Spec
+public import Mathri.Exp.F32.Inst
+public import Mathri.Sinh.F32.AnyMode.Tanh
+
+@[expose] public section
 
 namespace Mathri.Sinh.F32.Inst
 

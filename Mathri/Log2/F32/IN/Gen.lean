@@ -4,9 +4,13 @@
 (`Mathri.Log2.F32.Inst`) inside the interval shell of `Mathri.Log2.F32.IN.Fn`. The axiom lists only
 the powers of two, whose `log2` the kernel computes exactly: no exceptions.
 -/
-import Mathri.Log2.F32.IN.Spec
-import Mathri.Log2.F32.Inst
-import Mathri.Log2.Promise
+module
+
+public import Mathri.Log2.F32.IN.Spec
+public import Mathri.Log2.F32.Inst
+public import Mathri.Log2.Promise
+
+@[expose] public section
 
 namespace Mathri.Log2.F32.IN.Gen
 

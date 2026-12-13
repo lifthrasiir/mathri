@@ -11,12 +11,16 @@ returns the binary64 of the word, or fails (`fail`, reporting `|y|` and `x`) whe
 * `atan2IR_fails`: the whole program fails exactly when its general case reaches a tail that fails
   (`atan2Fails`, `a2GenK` on the failures), if its tiny branch never fails.
 -/
-import Mathri.Atan.F64.CR.FnEval
-import Mathri.Atan.F64.CR.FnK2
-import Mathri.Atan.F64.CR.FnRun
-import Mathri.Atan2.F64.CR.Fast
-import Mathri.Atan2.F64.CR.LinAcc
-import Mathri.Atan2.F64.Fn
+module
+
+public import Mathri.Atan.F64.CR.FnEval
+public import Mathri.Atan.F64.CR.FnK2
+public import Mathri.Atan.F64.CR.FnRun
+public import Mathri.Atan2.F64.CR.Fast
+public import Mathri.Atan2.F64.CR.LinAcc
+public import Mathri.Atan2.F64.Fn
+
+@[expose] public section
 
 namespace Mathri.Atan2
 

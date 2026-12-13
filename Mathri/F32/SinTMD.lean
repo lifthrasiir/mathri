@@ -3,10 +3,14 @@ The statement of the binary32 `sin` and `cos` TMD axioms, from their binades and
 (`tmd_of_regions`): a finite `x ≥ 2^-12` is the lane `J` of its word's mantissa in the binade `E`
 of its exponent field, `x = (2^23 + J)·2^(E-150)`, `115 ≤ E ≤ 254`.
 -/
-import Mathri.F32.SinCover
-import Mathri.F32.Interval
-import Mathri.F32.Cmp
-import Mathri.F32.Hard
+module
+
+public import Mathri.F32.SinCover
+public import Mathri.F32.Interval
+public import Mathri.F32.Cmp
+public import Mathri.F32.Hard
+
+@[expose] public section
 
 namespace Mathri.F32
 

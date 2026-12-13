@@ -3,7 +3,11 @@ Facts about `2^x` used by the base-2 exponentials: `log 2` to `2^-127` (from Flo
 `ln2Fixed_spec`), `2^x` as `exp (x·log 2)` and its laws, the exponential's Taylor polynomial of
 degree 5 with its remainder, and the enclosure of `2^(j/N)` from rational bounds on its `N`-th power.
 -/
-import FloatLib.Numerics.Enclosure.Constants.Proof
+module
+
+public import FloatLib.Numerics.Enclosure.Constants.Proof
+
+@[expose] public section
 
 namespace Mathri.Real
 

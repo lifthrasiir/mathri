@@ -3,7 +3,11 @@
 `S/2^51 + 2^-1073` of `S = A·M + B·m`, or `+∞` and then `S` is near the largest finite value
 (`dot_spec`). The coarse `hypot` kernels are built of such lines.
 -/
-import Mathri.F64.Ovf
+module
+
+public import Mathri.F64.Ovf
+
+@[expose] public section
 
 namespace Mathri.Hypot.F64
 

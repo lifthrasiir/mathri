@@ -12,7 +12,11 @@ and less than `2^-80` from the rest (`pd_real`).
 (A definition returning the triple `(th', fl', sb)` made the kernel's check of `pdKer_spec` time out:
 it compared projections of the triple with those of `e64Ker` by evaluating `e64Ker`.)
 -/
-import Mathri.Pow.F64.Ops
+module
+
+public import Mathri.Pow.F64.Ops
+
+@[expose] public section
 
 namespace Mathri.Pow
 

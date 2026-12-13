@@ -11,10 +11,14 @@ The exp path of the binary64 `tanh` (`Mathri.Sinh.thExpF`) on `1/8 ≤ a ≤ 20`
 * the quotient then rounds faithfully (`Mathri.Sinh.thDiv_spec`): `tanh a ≥ 1/9`, so half an ulp
   is at least `2^-57.2`.
 -/
-import Mathri.Sinh.F64.TanhDiv
-import Mathri.Real.Tanh
-import Mathri.Sinh.F64.Kernel
-import Mathri.Atan.F64.RedEFT
+module
+
+public import Mathri.Sinh.F64.TanhDiv
+public import Mathri.Real.Tanh
+public import Mathri.Sinh.F64.Kernel
+public import Mathri.Atan.F64.RedEFT
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

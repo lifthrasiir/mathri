@@ -7,8 +7,12 @@ Payne–Hanek reduction of `|x|` from `2^20` on, negated for a negative `x` (`cr
 is `F32.tinyBelowF`: `[x⁻, x]` for `x > 0` and `[x, x⁺]` for `x < 0` (`sin x` lies strictly
 between `x` and its neighbour towards zero), `[x, x]` at `±0`.
 -/
-import Mathri.Sin.F32.CR.Fn
-import Mathri.F32.InShell
+module
+
+public import Mathri.Sin.F32.CR.Fn
+public import Mathri.F32.InShell
+
+@[expose] public section
 
 namespace Mathri.Sin
 

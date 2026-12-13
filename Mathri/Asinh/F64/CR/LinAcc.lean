@@ -7,11 +7,15 @@ by 257 bits, and `log2`'s output (`Mathri.Log2.gOutT`) with the sign of `x`. It 
 C function `asinh_accurate` (`asAccCall`), and keeps the promise of the accurate path
 (`asAccCall_spec`, axiom `Mathri.TMD.asinh_tmd`).
 -/
-import Mathri.Asinh.F64.CR.LinV
-import Mathri.Asinh.F64.CR.LinKer
-import Mathri.Asinh.F64.CR.LinPre
-import Mathri.Asinh.F64.CR.Spec
-import Mathri.Log2.F64.CR.LinAcc
+module
+
+public import Mathri.Asinh.F64.CR.LinV
+public import Mathri.Asinh.F64.CR.LinKer
+public import Mathri.Asinh.F64.CR.LinPre
+public import Mathri.Asinh.F64.CR.Spec
+public import Mathri.Log2.F64.CR.LinAcc
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

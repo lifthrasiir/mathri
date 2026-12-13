@@ -4,10 +4,14 @@ of Annex F (`powG_endsD`), and on the domain of the real power, `1` at `y = ±0`
 core's magnitude word with the sign of `x^y` (`powG_domD`): `-|x|^y` for `x < 0` and an odd
 integer `y`, `|x|^y` otherwise (`powR_sign`).
 -/
-import Mathri.Pow.F64.Word
-import Mathri.Pow.F32.Shell
-import Mathri.F64.Class
-import Mathri.F64.Abs
+module
+
+public import Mathri.Pow.F64.Word
+public import Mathri.Pow.F32.Shell
+public import Mathri.F64.Class
+public import Mathri.F64.Abs
+
+@[expose] public section
 
 namespace Mathri.Pow
 

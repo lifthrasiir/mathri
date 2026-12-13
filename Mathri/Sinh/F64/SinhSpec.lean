@@ -8,10 +8,14 @@ the word of `x` (`sinhG_eq`) and puts the sign of `x` back (`sinh_odd`): below `
 `4^X = e^(2a) ≥ 5/4`); below the word `wHiCh64` `cosh`'s big path (`Mathri.Sinh.shBig_spec`), and
 from it up `±∞`: there `X ≥ 1025 + 2^-46`, so `sinh a ≥ 2^1024` (`sinh_ge_of_word`).
 -/
-import Mathri.Sinh.F64.SinhPoly
-import Mathri.Sinh.F64.SinhKernel
-import Mathri.Sinh.F64.Spec
-import Mathri.F64.Sign
+module
+
+public import Mathri.Sinh.F64.SinhPoly
+public import Mathri.Sinh.F64.SinhKernel
+public import Mathri.Sinh.F64.Spec
+public import Mathri.F64.Sign
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

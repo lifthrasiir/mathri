@@ -16,9 +16,13 @@ subnormal or zero, and a value within `2^p` ulp of `x^y` is finite.
 The special values follow Annex F (F.10.4.5–F.10.4.7) (`PowEnds`, `PownEnds`, `PowrEnds`); the
 sign of a zero result on a finite input (`RN(x^y) = 0`) is not stated.
 -/
-import Mathri.F32.Ops
-import Mathri.F64.EFT
-import Mathri.IR
+module
+
+public import Mathri.F32.Ops
+public import Mathri.F64.EFT
+public import Mathri.IR
+
+@[expose] public section
 
 namespace Mathri.Pow
 

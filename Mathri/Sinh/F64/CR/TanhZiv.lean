@@ -4,7 +4,11 @@ Ziv's rounding test of the fast paths of the correctly rounded binary64 `tanh`: 
 `δ ≤ 2^-57·y` of `y` and `|l| ≤ 2^-6·y`, the roundings `RN(h + RN(l - e))` and `RN(h + RN(l + e))`,
 `e = RN(h·2^-56)`, bracket `RN(y)`; when they agree they are `RN(y)`.
 -/
-import Mathri.Sinh.F64.CR.Ziv
+module
+
+public import Mathri.Sinh.F64.CR.Ziv
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

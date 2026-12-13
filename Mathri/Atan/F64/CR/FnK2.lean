@@ -2,7 +2,11 @@
 The core `K2` of the binary64 `atan_cr`, `asin_cr` and `acos_cr` fast paths, as MathriIR
 (`Mathri.Atan.a64K2IR`), computes its model.
 -/
-import Mathri.Atan.F64.CR.FnK2D
+module
+
+public import Mathri.Atan.F64.CR.FnK2D
+
+@[expose] public section
 
 namespace Mathri.Atan
 

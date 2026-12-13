@@ -17,12 +17,16 @@ and its value is a multiple `N·2^K` of a step `2^K` within `2^K/2` of `|y|`, `R
 multiple of `2^K` too. `near_le_round`: such a value is at least as close to `|y|` as `RN(|y|)`.
 Ties are left open: the proofs need only the distance, so the word may break them either way.
 -/
-import Mathri.F32.RoundNear
-import Mathri.F32.Interval
-import Mathri.F64.Interval
-import Mathri.IR.Mode
-import Mathri.F64.Abs
-import Mathri.F32.Class
+module
+
+public import Mathri.F32.RoundNear
+public import Mathri.F32.Interval
+public import Mathri.F64.Interval
+public import Mathri.IR.Mode
+public import Mathri.F64.Abs
+public import Mathri.F32.Class
+
+@[expose] public section
 
 namespace Mathri.F32
 

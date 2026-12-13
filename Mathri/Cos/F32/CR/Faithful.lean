@@ -7,8 +7,12 @@ binary64 result is within half an ulp of `cos x` before its final rounding to bi
 
 The program uses no FMA: it is the binary32 `cos` for targets without one, in every accuracy.
 -/
-import Mathri.Cos.F32.CR.Fn
-import Mathri.Sin.F32.CR.Faithful
+module
+
+public import Mathri.Cos.F32.CR.Fn
+public import Mathri.Sin.F32.CR.Faithful
+
+@[expose] public section
 
 namespace Mathri.Cos
 

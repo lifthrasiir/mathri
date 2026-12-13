@@ -8,8 +8,12 @@ Words of the binary64 `atan2` (`Mathri.Atan2.atan2G`, `Mathri.Atan2.a2Gen`):
 * `w64_norm`: the word arithmetic of `a2Norm`, which trades a normal word's exponent for that of
   another (`Mathri.F64.scale_word`).
 -/
-import Mathri.Atan2.F64.Fn
-import Mathri.Atan.F64.SpecWord
+module
+
+public import Mathri.Atan2.F64.Fn
+public import Mathri.Atan.F64.SpecWord
+
+@[expose] public section
 
 namespace Mathri.Atan2
 

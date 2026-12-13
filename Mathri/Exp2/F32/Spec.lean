@@ -6,13 +6,17 @@ Without exceptions it is faithful with no axiom (`e2Fn_faithful`): `y` is within
 of `2^x`. With the hard cases of `Mathri.TMD.exp2f_tmd` as its exceptions it is correctly rounded
 (`e2Fn_cr`).
 -/
-import Mathri.Exp2.F32.Kernel
-import Mathri.Exp2.Spec
-import Mathri.Exp2.F32.CR.TMD
-import Mathri.F64.Cvt
-import Mathri.Sin.F32.CR.Spec
-import Mathri.Sin.F32.P0.Faithful
-import Mathri.F32.Word
+module
+
+public import Mathri.Exp2.F32.Kernel
+public import Mathri.Exp2.Spec
+public import Mathri.Exp2.F32.CR.TMD
+public import Mathri.F64.Cvt
+public import Mathri.Sin.F32.CR.Spec
+public import Mathri.Sin.F32.P0.Faithful
+public import Mathri.F32.Word
+
+@[expose] public section
 
 namespace Mathri.Exp2
 

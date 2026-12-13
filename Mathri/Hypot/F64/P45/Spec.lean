@@ -4,7 +4,11 @@
 `(1/400 + 2^-49)·h + 5·2^-1074` of `h`, or `+∞` where that is allowed (`double_spec`);
 `2^53·(1/400 + 2^-49) + 5 < 2^45`.
 -/
-import Mathri.Hypot.F64.P45.Fn
+module
+
+public import Mathri.Hypot.F64.P45.Fn
+
+@[expose] public section
 
 namespace Mathri.Hypot.F64
 

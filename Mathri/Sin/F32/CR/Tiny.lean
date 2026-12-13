@@ -2,7 +2,11 @@
 Tiny inputs of the correctly rounded `sinf`: for a binary32 `x` with `0 < |x| < 2^-12`,
 `sin x` rounds to `x` itself, since `|sin x - x| ≤ |x|³/6` is far below the grid spacing at `x`.
 -/
-import Mathri.F32.EFT
+module
+
+public import Mathri.F32.EFT
+
+@[expose] public section
 
 namespace Mathri.Sin
 

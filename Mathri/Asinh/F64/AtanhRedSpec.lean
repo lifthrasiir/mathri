@@ -6,9 +6,13 @@ The reduction of the binary64 `atanh` (`Mathri.Asinh.F64.AtanhRed`) against `(1 
   `a = 1/2` up);
 * `atanhT_spec`: `q + ql` within `t/2^98` of `t`, `q ≥ 1`, `|ql| ≤ q/2^48`.
 -/
-import Mathri.Asinh.F64.AtanhRed
-import Mathri.Asinh.F64.AtanhRedErr
-import Mathri.Asinh.F64.RedSpec
+module
+
+public import Mathri.Asinh.F64.AtanhRed
+public import Mathri.Asinh.F64.AtanhRedErr
+public import Mathri.Asinh.F64.RedSpec
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

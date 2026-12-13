@@ -9,8 +9,12 @@ Operations of binary64 values below `2^64`, finite and rounded once, and the exa
 * `div_rn_mul`: `y·RN(x/y)` is within `|x|/2^53 + y/2^200` of `x`;
 * `wOne64_spec`: the word `1`.
 -/
-import Mathri.F64.Split
-import Mathri.F64.FastSum
+module
+
+public import Mathri.F64.Split
+public import Mathri.F64.FastSum
+
+@[expose] public section
 
 namespace Mathri.F64
 

@@ -4,9 +4,13 @@ The accurate path of the binary64 `log_in` as one straight-line word program (`g
 cold C function `log_accurate_in` (`lnAccInCall`). On every word `log_in` passes it, it gives the
 word `lnAccIn D W`, whose ends enclose `log x` (`lnAccInCall_spec`).
 -/
-import Mathri.Log.F64.CR.LinAcc
-import Mathri.Log.F64.IN.AccOut
-import Mathri.Log2.F64.IN.LinAcc
+module
+
+public import Mathri.Log.F64.CR.LinAcc
+public import Mathri.Log.F64.IN.AccOut
+public import Mathri.Log2.F64.IN.LinAcc
+
+@[expose] public section
 
 namespace Mathri.Log
 

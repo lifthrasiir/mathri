@@ -2,8 +2,12 @@
 The fast path of the binary64 `log2_p1` and `log_p1`: within `2u·|log_b x|`, hence `2` ulp, on every
 positive normal `x` (`lq64Fast_spec`).
 -/
-import Mathri.Log2.F64.P1.Kernel
-import Mathri.Log2.F64.Spec
+module
+
+public import Mathri.Log2.F64.P1.Kernel
+public import Mathri.Log2.F64.Spec
+
+@[expose] public section
 
 namespace Mathri.Log2
 

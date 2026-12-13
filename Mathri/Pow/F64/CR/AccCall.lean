@@ -7,10 +7,14 @@ where it does not fail:
 * `pcAccF_eq`: the program's word is `paAcc`'s (`PPre` from `l64AccLin_pre` and `paToff_err`);
 * `pcAc_ok`: where that is `paUnd` the exact path decides.
 -/
-import Mathri.Pow.F64.CR.FnEval
-import Mathri.Pow.F64.CR.Core
-import Mathri.Pow.F64.CR.AccSpec
-import Mathri.Pow.F64.CR.LinAcc
+module
+
+public import Mathri.Pow.F64.CR.FnEval
+public import Mathri.Pow.F64.CR.Core
+public import Mathri.Pow.F64.CR.AccSpec
+public import Mathri.Pow.F64.CR.LinAcc
+
+@[expose] public section
 
 namespace Mathri.Pow
 

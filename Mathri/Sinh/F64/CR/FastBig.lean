@@ -5,8 +5,12 @@ The big fast path of the correctly rounded binary64 `cosh` (`Mathri.Sinh.chBigCR
 test with the width `2^-61` (`Mathri.Sinh.ch_zivG`) passes only on `RN(T')`, and the word scales it
 to `RN(c)` (`chScaleRN`, `chBigCR_spec`).
 -/
-import Mathri.Sinh.F64.CR.FastFn
-import Mathri.Sinh.F64.Kernel
+module
+
+public import Mathri.Sinh.F64.CR.FastFn
+public import Mathri.Sinh.F64.Kernel
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

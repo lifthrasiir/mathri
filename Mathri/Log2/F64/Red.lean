@@ -4,7 +4,11 @@ exactly, with `a = 1076` in place of `1024` (`l64Pre_spec`). The normal `x'` is 
 its word as in the binary32 `log2` (`Mathri.Log2.l2_red_word`): `x' = 2^(q-1024)·z` with `z` in the
 `j`-th interval (`l64_red`).
 -/
-import Mathri.Log2.F64.Fn
+module
+
+public import Mathri.Log2.F64.Fn
+
+@[expose] public section
 
 namespace Mathri.Log2
 

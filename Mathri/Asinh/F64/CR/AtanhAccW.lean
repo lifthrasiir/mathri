@@ -6,7 +6,11 @@
 `N = 2M·2^(376 - K)` against `d` (`atCR_N_facts`): `2^52·d < 2M·2^⌊log2 d⌋ < 2^54·d`, and below
 `t = 138` (`K = 0`) `d·(2^27 + 1) ≤ 2^54·M` from `a ≥ 2^-27`.
 -/
-import Mathri.Asinh.F64.CR.AtanhAccV
+module
+
+public import Mathri.Asinh.F64.CR.AtanhAccV
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

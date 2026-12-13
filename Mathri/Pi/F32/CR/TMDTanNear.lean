@@ -9,7 +9,11 @@ For `x ∈ [π·2^-26, π·2^-25]` and `τ ≤ 1`, `tan(τx)/τ` lies in `[x, x 
 * `tgood_sub`: `V` subnormal, `τ = 2^(j-123)`; the midpoints of the subnormal grid, divided by `τ`,
   are binary32 numbers, which a check of points keeps from `x`.
 -/
-import Mathri.Pi.F32.CR.TMDPiNear
+module
+
+public import Mathri.Pi.F32.CR.TMDPiNear
+
+@[expose] public section
 
 namespace Mathri.Pi.F32.CR
 

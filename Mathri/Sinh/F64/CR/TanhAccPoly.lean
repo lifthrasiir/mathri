@@ -7,7 +7,11 @@ The polynomials of the series of the binary64 `tanh` accurate path (`Mathri.Sinh
   `F/n!` (`thCRc_err`), stays within `4` of `F·thCRP f k m s` when `U` is within `1` of `s·F`,
   `s ≤ 1/64` (`thCRHor_err`), and below `2F` (`thCRHor_le`).
 -/
-import Mathri.Sinh.F64.CR.TanhAcc
+module
+
+public import Mathri.Sinh.F64.CR.TanhAcc
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

@@ -15,8 +15,12 @@ itself one.
 
 `tiny_cases` gathers them.
 -/
-import Mathri.F64.Next
-import Mathri.Real.Atan
+module
+
+public import Mathri.F64.Next
+public import Mathri.Real.Atan
+
+@[expose] public section
 
 namespace Mathri.Atan2
 

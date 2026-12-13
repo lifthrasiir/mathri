@@ -3,7 +3,11 @@ Polynomials against the series of `log (1 + w)/w`, shared by the `log2` and `log
 scheme over the reals (`hornR`), the series' coefficients over `L` (`logCoefs`, `log b` for base `b`),
 and their Horner sum, the partial sum of `log(1 + w)/L` (`hornR_logCoefs`).
 -/
-import Mathri.Real.Log2
+module
+
+public import Mathri.Real.Log2
+
+@[expose] public section
 
 namespace Mathri.Log2
 

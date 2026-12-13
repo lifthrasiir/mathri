@@ -17,7 +17,11 @@ Audit: `tools/tmd_hyp64.c` recomputes every listed input with MPFR, and the `2^2
 `RN(tanh x) = 0x1.dfffffffffeafp-22`; every other is farther. The accurate path
 (`Mathri.Sinh.thCRAcc_spec`) computes `tanh x` within `2^-118·tanh x` and needs the bound.
 -/
-import Mathri.F64.Ops
+module
+
+public import Mathri.F64.Ops
+
+@[expose] public section
 
 namespace Mathri.TMD
 

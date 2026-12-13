@@ -5,8 +5,12 @@ significant bits) is that of a point `t = a64T2 k` of slot `k < 512`, which the 
 `(tw - wT02) >>> 46` reads, with `|qh - t| ≤ 2^-7·qh` and `qh - t` a binary64 value
 (as `Mathri.Atan.a64TW_spec` for the `p0` core).
 -/
-import Mathri.Atan.F64.CR.FastInst
-import Mathri.Atan.F64.CoreW
+module
+
+public import Mathri.Atan.F64.CR.FastInst
+public import Mathri.Atan.F64.CoreW
+
+@[expose] public section
 
 namespace Mathri.Atan
 

@@ -2,8 +2,12 @@
 A checked lane of the binary32 `tan` TMD proof decides its input: `V ± b` round alike when the
 lane encloses `2^P·2^(150-Eo)·V` and `b ≤ V·tfK/2^60` (`tf_round`).
 -/
-import Mathri.Tan.F32.CR.TMDTile
-import Mathri.F32.RoundScale
+module
+
+public import Mathri.Tan.F32.CR.TMDTile
+public import Mathri.F32.RoundScale
+
+@[expose] public section
 
 namespace Mathri.F32
 

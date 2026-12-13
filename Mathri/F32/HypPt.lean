@@ -4,8 +4,12 @@ What a passing `Mathri.LaneGeo.checkH` of points (`HCfg.pt`) says about real num
 (`RegionH.far`), and an excepted lane checked by `nearH` has exactly one, `N·2^ulpE(KB)`
 (`RegionH.near`).
 -/
-import Mathri.F32.HypReal
-import Mathri.F32.ScalePt
+module
+
+public import Mathri.F32.HypReal
+public import Mathri.F32.ScalePt
+
+@[expose] public section
 
 namespace Mathri.F32
 

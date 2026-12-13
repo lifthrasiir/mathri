@@ -9,13 +9,17 @@ binary32, which rounds to the even `+0`), and the functions return `+0` there. N
 `+∞` gives `+∞` and `-∞` gives `+0`, as in ISO C. For binary64 the ends are `1024` and
 `-1075` (`2^-1075 = (0 + 2^-1074)/2`).
 -/
-import Mathri.F32.Special
-import Mathri.F64.Special
-import Mathri.F32.Interval
-import Mathri.F32.Directed
-import Mathri.F64.EFT
-import Mathri.F64.Interval
-import Mathri.IR
+module
+
+public import Mathri.F32.Special
+public import Mathri.F64.Special
+public import Mathri.F32.Interval
+public import Mathri.F32.Directed
+public import Mathri.F64.EFT
+public import Mathri.F64.Interval
+public import Mathri.IR
+
+@[expose] public section
 
 namespace Mathri.Exp2
 

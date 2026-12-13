@@ -10,7 +10,11 @@ Sums and products of long integers over 32-bit limbs, with short dependency chai
 
 Nothing adds a zero or multiplies by one.
 -/
-import Mathri.IR.LinLimb
+module
+
+public import Mathri.IR.LinLimb
+
+@[expose] public section
 
 namespace Mathri.IR.Lin
 

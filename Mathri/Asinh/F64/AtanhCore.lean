@@ -7,7 +7,11 @@ Facts about `artanh` behind the binary64 `atanh` (`Mathri.Asinh.F64.AtanhFn`), o
 * `atanh_mid_real`: `v` near `log(q + ql)`, `q + ql` near `t = (1 + a)/(1 - a)`, is within
   `log t/2^54` of `log t = 2·artanh a`, for `a ≥ 2^-26`.
 -/
-import Mathri.Asinh.F64.Core
+module
+
+public import Mathri.Asinh.F64.Core
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

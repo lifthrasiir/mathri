@@ -2,7 +2,11 @@
 The class of a binary64 from its word `w` without the sign bit (`w mod 2^63`): a NaN above the
 word of `∞`, an infinity at it, finite below it, and a zero at `0`.
 -/
-import Mathri.F64.Sign
+module
+
+public import Mathri.F64.Sign
+
+@[expose] public section
 
 namespace Mathri.F64
 

@@ -10,9 +10,13 @@ Binary64 enclosures, the promise of the interval versions `mathri_<func>_in` on 
   `[c, c]`, `[c, next c]` or `[prev c, c]`, without a branch on the sign; `[MAX, +∞]` when `c` is
   `+∞`.
 -/
-import Mathri.F64.Scale
-import Mathri.F64.Sign
-import Mathri.F64.Ovf
+module
+
+public import Mathri.F64.Scale
+public import Mathri.F64.Sign
+public import Mathri.F64.Ovf
+
+@[expose] public section
 
 namespace Mathri.F64
 

@@ -3,7 +3,11 @@ The output word of the accurate path of the correctly rounded `powf` is `RN(v)` 
 significand's range in each regime (`pfP_bounds`, `pfP_top`), the words of `P·2^K` (`pf_word_normal`,
 `pf_word_sub`), and `+∞` from the overflow threshold up.
 -/
-import Mathri.Pow.F32.CR.AccOut
+module
+
+public import Mathri.Pow.F32.CR.AccOut
+
+@[expose] public section
 
 namespace Mathri.Pow
 

@@ -9,11 +9,15 @@
 scales it to `RN(D·c⁺/2)` (`shCR_scaleRN`), below the largest finite value since `s < 2^1024·(1 -
 2^-47)`.
 -/
-import Mathri.Sinh.F64.CR.SinhAccB
-import Mathri.Sinh.F64.CR.SinhFastBig
-import Mathri.Atan.F64.CR.AccOut
-import Mathri.Atan.F64.CR.LinOut
-import Mathri.Exp2.F64.CR.AccOut
+module
+
+public import Mathri.Sinh.F64.CR.SinhAccB
+public import Mathri.Sinh.F64.CR.SinhFastBig
+public import Mathri.Atan.F64.CR.AccOut
+public import Mathri.Atan.F64.CR.LinOut
+public import Mathri.Exp2.F64.CR.AccOut
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

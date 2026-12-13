@@ -6,7 +6,11 @@ The integer steps of the exact path of the correctly rounded binary64 `pow`, as 
 * `pxRoots`: the checked roots give `mx = r5^(2^kk)`, `kk ≤ 5`;
 * `pxMulW_spec`: `m = r^n` for `r ≤ pxRT[n]`, with `r^n < 2^54`.
 -/
-import Mathri.Pow.F64.CR.Exact
+module
+
+public import Mathri.Pow.F64.CR.Exact
+
+@[expose] public section
 
 namespace Mathri.Pow
 

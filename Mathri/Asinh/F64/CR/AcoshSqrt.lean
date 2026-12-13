@@ -3,9 +3,13 @@ The square root of the accurate path of the binary64 `acosh_cr`: `asinh`'s (`Mat
 atan's) on any `2^320 ≤ W < 2^380`, within `2^-145·√W`. `acosh` needs it down to `W ≈ 2^325`
 (`A² - 2^376` at `x = 1 + 2^-52`), below the `2^327` of `Mathri.Asinh.asSqrt_spec`.
 -/
-import Mathri.Asinh.F64.CR.Acc
-import Mathri.Atan.F64.CR.AccSqrt
-import Mathri.Atan.F64.CR.LinSqrt
+module
+
+public import Mathri.Asinh.F64.CR.Acc
+public import Mathri.Atan.F64.CR.AccSqrt
+public import Mathri.Atan.F64.CR.LinSqrt
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

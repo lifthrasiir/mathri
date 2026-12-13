@@ -9,7 +9,11 @@ and exact:
 
 so `πa = (8M + N)·π/2 + πr`. Also: words of finite zeros, and values of words.
 -/
-import Mathri.Pi.F32.Spec
+module
+
+public import Mathri.Pi.F32.Spec
+
+@[expose] public section
 
 namespace Mathri.Pi
 

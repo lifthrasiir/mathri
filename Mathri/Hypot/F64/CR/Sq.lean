@@ -7,9 +7,13 @@ The squares of the correctly rounded binary64 `hypot`, on `X ≥ Y` with `2^-480
     e2 = (y2 - (r2 - x2)) + (dx2 + dy2)
                                       r2 + e2 within 2^-104·S of S (`sq_specW`, `sq_spec`)
 -/
-import Mathri.F64.Dekker
-import Mathri.F64.FastSum
-import Mathri.F64.Ovf
+module
+
+public import Mathri.F64.Dekker
+public import Mathri.F64.FastSum
+public import Mathri.F64.Ovf
+
+@[expose] public section
 
 namespace Mathri.Hypot.F64
 

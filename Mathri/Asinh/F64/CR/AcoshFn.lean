@@ -15,8 +15,12 @@ and its Lean model. On the word `ux` of `x`:
 The middle range runs `acosh_p0`'s double-double (`Mathri.Asinh.acoshT`); every branch runs the
 kernel of the binary64 `log2_cr` once. The program needs FMA.
 -/
-import Mathri.Asinh.F64.CR.Fn
-import Mathri.Asinh.F64.AcoshFn
+module
+
+public import Mathri.Asinh.F64.CR.Fn
+public import Mathri.Asinh.F64.AcoshFn
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

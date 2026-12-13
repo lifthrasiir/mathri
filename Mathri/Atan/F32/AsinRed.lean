@@ -7,8 +7,12 @@ not too small (`QOk`).
 
 `a·a` is exact (a binary32 squared is on the binary64 grid); above `1/2`, so is `1 - a·a`.
 -/
-import Mathri.Atan.F32.Arc
-import Mathri.F64.Sqrt
+module
+
+public import Mathri.Atan.F32.Arc
+public import Mathri.F64.Sqrt
+
+@[expose] public section
 
 namespace Mathri.Atan
 

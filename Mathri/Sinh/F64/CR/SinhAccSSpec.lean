@@ -7,8 +7,12 @@ scheme within `2/F` of `P(U/F)`, `P` `1/4`-Lipschitz, `⌊A·U/F⌋` and the las
 which is below `2^-163·a`; Taylor's remainder after `a^17` is below `a^19·20/(19!·19) ≤ 2^-128·a`
 (`shCR_taylor`, from `Real.exp_bound`).
 -/
-import Mathri.Sinh.F64.CR.SinhAccS
-import Mathri.Real.Sinh
+module
+
+public import Mathri.Sinh.F64.CR.SinhAccS
+public import Mathri.Real.Sinh
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

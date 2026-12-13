@@ -4,7 +4,11 @@ arithmetic, `fma`, `sqrt`, the conversions) rounding in the IEEE mode `m`, as th
 when the dynamic rounding mode is `m`. Words, comparisons, tables and constants do not depend on
 it. `evalM_nearest`: in round-to-nearest it is `evalP`.
 -/
-import Mathri.IR
+module
+
+public import Mathri.IR
+
+@[expose] public section
 
 namespace Mathri.IR
 
@@ -14,6 +18,7 @@ open FloatLib.Floats.Formats.BinaryInterchange (FloatFormat)
 /-- The IEEE rounding mode of an evaluation. -/
 abbrev Mode := Formats.BinaryInterchange.Model.IEEERoundingMode
 
+set_option maxHeartbeats 400000 in
 /-- The meaning of an expression when every rounded operation rounds in `m`. -/
 def Exp.evalM (m : Mode) (pool : Nat → Binary32) {Γ : List Ty} {t : Ty} : Exp Γ t → Env Γ → t.denote
   | .var i, ρ => ρ.get i

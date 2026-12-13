@@ -9,9 +9,13 @@ rounded:
   `c`; so `π/2 - 2^-54 ≤ v ≤ π/2 + 2^-55·(1 + 2^-50)` rounds to `RN(π/2)` (`fk_rn_PI2`) and `π`
   to `RN(π)` (`fk_rn_PI`).
 -/
-import Mathri.Atan.F64.SpecWord
-import Mathri.Atan.F64.SpecReal
-import Mathri.Sin.F64.CR.Tiny
+module
+
+public import Mathri.Atan.F64.SpecWord
+public import Mathri.Atan.F64.SpecReal
+public import Mathri.Sin.F64.CR.Tiny
+
+@[expose] public section
 
 namespace Mathri.Atan
 

@@ -5,8 +5,12 @@ The exact and rounded steps shared by the reductions and combinations of the bin
 * `f2s_spec`: Fast2Sum `a64F2S a b`, exact for `|b| ≤ a/4`;
 * `prodF_spec`: the product `a64ProdF fm a b`, with FMA or without, as `Mathri.NoFma.nf_prod2`.
 -/
-import Mathri.Atan.F64.Kernel
-import Mathri.F64.Exact
+module
+
+public import Mathri.Atan.F64.Kernel
+public import Mathri.F64.Exact
+
+@[expose] public section
 
 namespace Mathri.Atan
 

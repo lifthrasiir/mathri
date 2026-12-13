@@ -10,10 +10,14 @@ The fast reduction of the correctly rounded `sinf`, for `2^-12 ≤ |x| < 2^20`, 
 `128/π` to about `2^-79`. The low eight bits of the word of `kf` are `K mod 256`. The result: `t`
 is within `u·|T| + 2^-77·|x|` of the exact reduced argument `T = x·128/π - K`, `|T| ≤ 1/2 + 2^-20`.
 -/
-import Mathri.F64.Cvt
-import Mathri.F64.Bits
-import Mathri.F32.EFT
-import Mathri.Real.PiBounds
+module
+
+public import Mathri.F64.Cvt
+public import Mathri.F64.Bits
+public import Mathri.F32.EFT
+public import Mathri.Real.PiBounds
+
+@[expose] public section
 
 namespace Mathri.Sin
 

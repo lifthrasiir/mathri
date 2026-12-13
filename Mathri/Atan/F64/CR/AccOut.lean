@@ -4,8 +4,12 @@ The output of the binary64 `atan`/`asin`/`acos` accurate path: `arcOut V s` is t
 `V·2^34` would pass `2^225`, so it is `c64Bits (V·2^33) s` (the word of `±RN(V/2^191)`) with the
 exponent raised by one.
 -/
-import Mathri.Atan.F64.CR.Acc
-import Mathri.F64.Scale
+module
+
+public import Mathri.Atan.F64.CR.Acc
+public import Mathri.F64.Scale
+
+@[expose] public section
 
 namespace Mathri.Atan
 

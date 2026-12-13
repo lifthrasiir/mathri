@@ -3,8 +3,12 @@ The binary64 Payne–Hanek reduction without FMA, for every `|x| ≥ 2^-26` (no 
 the integer part of `Mathri.Sin.F64.PH` (which holds down to `e = 997`) and the floating-point
 steps of `nfPHF`. As `Mathri.Sin.F64.PHR`.
 -/
-import Mathri.Sin.F64.PHR
-import Mathri.Sin.F64.NoFma.PHF
+module
+
+public import Mathri.Sin.F64.PHR
+public import Mathri.Sin.F64.NoFma.PHF
+
+@[expose] public section
 
 namespace Mathri.NoFma
 

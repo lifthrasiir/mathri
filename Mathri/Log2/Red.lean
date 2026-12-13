@@ -12,9 +12,13 @@ The exact steps that follow: `z` from its word (`f64_word`), `k` from its word (
 `k + Lh` (`l2_s0`), and `log2 x = k + λ + log2(1 + w)` for `x = 2^k·z`, `1 + w = z·R`
 (`l2_decomp`).
 -/
-import Mathri.F64.Scale
-import Mathri.F64.Cvt
-import Mathri.Real.Log2
+module
+
+public import Mathri.F64.Scale
+public import Mathri.F64.Cvt
+public import Mathri.Real.Log2
+
+@[expose] public section
 
 namespace Mathri.Log2
 

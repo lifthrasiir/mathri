@@ -7,9 +7,13 @@ The binary32 `sin(πr)`, `r ∈ (0, 1/2]`, and `cos(πa)`, `a ∈ [0, 1/4)`, dec
   round to `2^-126`; subnormal, through `D j` (`good_sub`).
 * `r = 1/2` and `a < 2^-14`: both ends round to `1`.
 -/
-import Mathri.Pi.F32.CR.PiCert
-import Mathri.Pi.F32.CR.TMDPiLanes
-import Mathri.Pi.F32.CR.TMDPiNear
+module
+
+public import Mathri.Pi.F32.CR.PiCert
+public import Mathri.Pi.F32.CR.TMDPiLanes
+public import Mathri.Pi.F32.CR.TMDPiNear
+
+@[expose] public section
 
 namespace Mathri.Pi.F32.CR
 

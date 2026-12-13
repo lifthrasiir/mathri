@@ -3,7 +3,11 @@
 bounds stop at 10^-20, too coarse for Payne–Hanek tables and for distances to multiples of π
 beyond 2^15.
 -/
-import FloatLib.Numerics.Enclosure.Constants.Proof
+module
+
+public import FloatLib.Numerics.Enclosure.Constants.Proof
+
+@[expose] public section
 
 namespace Mathri.Real
 

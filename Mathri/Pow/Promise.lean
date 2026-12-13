@@ -1,8 +1,12 @@
 /-
 The `powf`, `pownf`, `powrf` families (`Mathri.Promise`).
 -/
-import Mathri.Pow.Spec
-import Mathri.Promise
+module
+
+public import Mathri.Pow.Spec
+public import Mathri.Promise
+
+@[expose] public section
 
 namespace Mathri.Pow
 

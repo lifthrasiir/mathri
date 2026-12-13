@@ -4,10 +4,14 @@
 passes (`ziv_pass`) or the accurate path rounds `G` (`a2fAcc_spec`, under the axiom). The clamp
 (`a/b < 2^-61`, `r = π/2` or `π`) always passes Ziv's test, which the instance decides.
 -/
-import Mathri.Atan2.F32.CR.AccSpec
-import Mathri.Atan2.F32.CR.Ziv
-import Mathri.Atan2.F32.CR.TMD
-import Mathri.Atan2.F32.Spec
+module
+
+public import Mathri.Atan2.F32.CR.AccSpec
+public import Mathri.Atan2.F32.CR.Ziv
+public import Mathri.Atan2.F32.CR.TMD
+public import Mathri.Atan2.F32.Spec
+
+@[expose] public section
 
 namespace Mathri.Atan2
 

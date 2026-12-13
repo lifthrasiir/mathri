@@ -7,7 +7,11 @@ reals: from the error of the `log2` kernel on `vh` and of the four roundings aro
 `D = vl/vh`; the caller shows `G ≤ 2.001·F` and `|D| ≤ 1.001·F` (the worst ratio, near
 `u = 2^-53`, where `vh = 1 + 2^-52`).
 -/
-import Mathri.F64.Ops
+module
+
+public import Mathri.F64.Ops
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

@@ -9,11 +9,15 @@ The binary32 `sinpi`, `cospi` and `tanpi` before their final rounding. At `a ≥
   `tan(πa)`, when `|sin(πa)| ≥ 2^-148` and `|cos(πa)| ≥ 2^-61` (`tp_div`, the quotient lemma of
   `tanf` with a smaller lower bound on `|sin|`).
 -/
-import Mathri.Pi.F32.Red
-import Mathri.Pi.Spec
-import Mathri.Pi.F32.CR.TMD
-import Mathri.Tan.F32.Core
-import Mathri.Cos.F32.CR.Fn
+module
+
+public import Mathri.Pi.F32.Red
+public import Mathri.Pi.Spec
+public import Mathri.Pi.F32.CR.TMD
+public import Mathri.Tan.F32.Core
+public import Mathri.Cos.F32.CR.Fn
+
+@[expose] public section
 
 namespace Mathri.Pi
 

@@ -4,7 +4,11 @@ Do not edit: rerun the script.
 
 The table of the binary64 `sin` family: `sh, sl, ch, cl` of `iπ/128` at words `4i .. 4i+3`.
 -/
-import Mathri.Sin.F64.Table
+module
+
+public import Mathri.Sin.F64.Table
+
+@[expose] public section
 
 namespace Mathri.Sin.F64.TableData
 

@@ -4,8 +4,12 @@ Do not edit: rerun the script.
 
 `mathri_tan_p10`: the binary64 `tan` within `2^10` ulps: the `p = 9` `sin` kernel at `k` and `k + 64`, divided and rounded once (`Mathri.Tan.tanDFn`), on every input, with no axiom.
 -/
-import Mathri.Tan.F64.Div
-import Mathri.Sin.F64.TableData
+module
+
+public import Mathri.Tan.F64.Div
+public import Mathri.Sin.F64.TableData
+
+@[expose] public section
 
 namespace Mathri.Tan.F64.P10.Gen
 

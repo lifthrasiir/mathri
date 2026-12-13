@@ -3,8 +3,12 @@ The Horner scheme of the binary64 `atan`/`asin`/`acos` accurate path: for `u ≤
 `arcHor u C` is within `2` of `F·S(u/F)` (`S` the truncated series, `Mathri.Atan.serS`), and at
 most `F`.
 -/
-import Mathri.Atan.F64.CR.AccThetaJ
-import Mathri.Atan.F64.CR.AccThetaSer
+module
+
+public import Mathri.Atan.F64.CR.AccThetaJ
+public import Mathri.Atan.F64.CR.AccThetaSer
+
+@[expose] public section
 
 namespace Mathri.Atan
 

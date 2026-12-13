@@ -11,9 +11,13 @@ of `ExpSpecEnds32` and is within 1 ulp. On `|x| < 87` the fast path is within `Î
 of `e^x`, relatively, `Îµk` the kernel's relative error; when that is at most `2^-23`, it is within
 2 ulp (`ep1Fn_spec`).
 -/
-import Mathri.Exp.F32.P1.Red
-import Mathri.Exp.F32.Spec
-import Mathri.Sin.F32.OddPolyIR
+module
+
+public import Mathri.Exp.F32.P1.Red
+public import Mathri.Exp.F32.Spec
+public import Mathri.Sin.F32.OddPolyIR
+
+@[expose] public section
 
 namespace Mathri.Exp
 

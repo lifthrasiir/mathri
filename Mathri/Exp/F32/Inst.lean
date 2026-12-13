@@ -7,11 +7,15 @@ The core is the binary32 `exp2`'s (`Mathri.Exp2.F32.Inst`); `IH + IL` is `1/log 
 fractional bits; the kernel checks both (`EfInst`). And `mathri_expf_p1`, within 2 ulp with no
 axiom: binary32 arithmetic on `|x| < 87` (`Mathri.Exp.F32.P1.Fn`), `mathri_expf_p0` elsewhere.
 -/
-import Mathri.Exp.F32.Spec
-import Mathri.Exp.F32.AnyMode.Spec
-import Mathri.Exp2.F32.Inst
-import Mathri.Exp.F32.P1.Fn
-import Mathri.Exp.F32.P1.Cert
+module
+
+public import Mathri.Exp.F32.Spec
+public import Mathri.Exp.F32.AnyMode.Spec
+public import Mathri.Exp2.F32.Inst
+public import Mathri.Exp.F32.P1.Fn
+public import Mathri.Exp.F32.P1.Cert
+
+@[expose] public section
 
 namespace Mathri.Exp.F32.Inst
 

@@ -6,8 +6,12 @@ binary32 `x` with `|x| ≥ 2^-12` has `|sin x| ≥ 2^-30`, so the binary64 resul
 `sin x`, and the last rounding, on the words, is at least as close as rounding to nearest
 (`Mathri.F32.rndWF_spec`, `Mathri.F32.faithful_of_le`). Tiny inputs return `x`, `RN(sin x)`.
 -/
-import Mathri.Sin.F32.AnyMode.Fn
-import Mathri.Sin.F32.CR.Faithful
+module
+
+public import Mathri.Sin.F32.AnyMode.Fn
+public import Mathri.Sin.F32.CR.Faithful
+
+@[expose] public section
 
 namespace Mathri.Sin
 

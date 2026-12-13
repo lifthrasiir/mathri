@@ -11,10 +11,14 @@ The correctly rounded binary64 `tanh` as a MathriIR program, and its Lean model:
 and the accurate path (`thAccCall`, the cold C function `tanh_accurate`), which the polynomial path
 calls on the word of `a`, the exp path on the word of `-2a = -(a + a)`.
 -/
-import Mathri.Sinh.F64.CR.TanhFastPoly
-import Mathri.Sinh.F64.CR.TanhFastExp
-import Mathri.Sinh.F64.CR.TanhLinAcc
-import Mathri.Sinh.F64.TanhFn
+module
+
+public import Mathri.Sinh.F64.CR.TanhFastPoly
+public import Mathri.Sinh.F64.CR.TanhFastExp
+public import Mathri.Sinh.F64.CR.TanhLinAcc
+public import Mathri.Sinh.F64.TanhFn
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

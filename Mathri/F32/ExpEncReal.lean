@@ -3,8 +3,12 @@ The enclosures of `Mathri.F32.ExpEnc`, proved: `expBase_enc` from the Taylor ser
 `exp2Base_enc` from squarings, and the soundness of the kernel checks for `e^q` and for
 `2^q = e^(log 2·q)` (`expOKQ_sound` and the others take the scale `l` of `e^(l·q)`).
 -/
-import Mathri.F32.ExpEnc
-import Mathri.F32.GeoReal
+module
+
+public import Mathri.F32.ExpEnc
+public import Mathri.F32.GeoReal
+
+@[expose] public section
 
 namespace Mathri.F32
 

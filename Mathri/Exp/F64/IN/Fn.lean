@@ -20,9 +20,13 @@ enough that the strict axiom decides it (`Mathri.Exp.F64.IN.TinyErr`):
     m  = x·(p·(C3 + x·C4))                    ≈ x³/6 + x⁴/24
     e  = (D + p·0.5) + (pl·0.5 + m)
 -/
-import Mathri.Exp.F64.Fn
-import Mathri.Exp2.F64.IN.Fn
-import Mathri.F64.Dekker
+module
+
+public import Mathri.Exp.F64.Fn
+public import Mathri.Exp2.F64.IN.Fn
+public import Mathri.F64.Dekker
+
+@[expose] public section
 
 namespace Mathri.Exp
 

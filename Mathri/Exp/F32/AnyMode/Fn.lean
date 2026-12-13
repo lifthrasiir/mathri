@@ -4,8 +4,12 @@ rounding mode `m`: the kernel `efKerM m` has every binary64 operation and the ex
 `m`, the last rounding (`Mathri.F32.rndWF`) has no mode, and `efFnW_runM`: the program run in `m`
 (`Mathri.IR.Fn1.runM`) is the model.
 -/
-import Mathri.Exp.F32.Fn
-import Mathri.Exp2.F32.AnyMode.Fn
+module
+
+public import Mathri.Exp.F32.Fn
+public import Mathri.Exp2.F32.AnyMode.Fn
+
+@[expose] public section
 
 namespace Mathri.Exp
 

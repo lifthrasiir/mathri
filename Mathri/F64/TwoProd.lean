@@ -10,9 +10,13 @@ whose products are exact:
 zero factor `e = 0` (`dkP_zero`); for small factors, `|ab| < 2^-400`, `e` is near `ab - RN(ab)`
 (`dkP_small`). `dkP_near` gathers them for factors up to `2^64`. `dkPIR` is the program.
 -/
-import Mathri.F64.Dekker
-import Mathri.F64.Sign
-import Mathri.IR
+module
+
+public import Mathri.F64.Dekker
+public import Mathri.F64.Sign
+public import Mathri.IR
+
+@[expose] public section
 
 namespace Mathri.F64
 

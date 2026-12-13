@@ -10,9 +10,13 @@ With `a = |x|` and `φ` the angle of the branch (`arctan a` or `arctan (1/a)` fo
 `f·F` for `f = ±f x` (`arc_out_id`, `arc_out_sub`, `arc_out_add`), well inside the axioms'
 `2^-122` and `2^-117`.
 -/
-import Mathri.Atan.F64.CR.AccOut
-import Mathri.Atan.F64.CR.AccSpecSin
-import Mathri.Atan.F64.CR.TMD
+module
+
+public import Mathri.Atan.F64.CR.AccOut
+public import Mathri.Atan.F64.CR.AccSpecSin
+public import Mathri.Atan.F64.CR.TMD
+
+@[expose] public section
 
 namespace Mathri.Atan
 

@@ -5,8 +5,12 @@ FloatLib's rational enclosure of `arctan (a64T2 k)`, which the kernel evaluates 
 slots (`a64Win2`, walking both lists once instead of indexing them), and the coefficients
 against the rationals they decode to.
 -/
-import Mathri.Atan.F64.CR.FastInst
-import Mathri.Atan.F64.Table
+module
+
+public import Mathri.Atan.F64.CR.FastInst
+public import Mathri.Atan.F64.Table
+
+@[expose] public section
 
 namespace Mathri.Atan
 

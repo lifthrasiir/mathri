@@ -17,8 +17,12 @@ kernel (`Mathri.Exp.efKerF`) on the binary32 values `a` and `-a`:
 binary64 values nearest to `1/3!, 1/5!, 1/7!, 1/9!`. The exceptions (`(ax, |result|)`) go in front
 of the rounded kernel. No FMA.
 -/
-import Mathri.Exp.F32.Fn
-import Mathri.Atan.F32.Fn
+module
+
+public import Mathri.Exp.F32.Fn
+public import Mathri.Atan.F32.Fn
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

@@ -8,8 +8,12 @@ taken as a hypothesis, and the core on a double-double within `3·2^-67` relativ
 * `fk_sqrt_rel`, `fk_divA_rel`, `fk_divS_rel`: relative errors through `√`, `a/s`, `s/a`, with the
   `2^-67` reductions of `Mathri.Atan.F64.CR.FastRedDiv`, `FastRedSqrt`, `FastRedW`.
 -/
-import Mathri.Atan.F64.CR.FastInst
-import Mathri.Atan.F64.SpecReal
+module
+
+public import Mathri.Atan.F64.CR.FastInst
+public import Mathri.Atan.F64.SpecReal
+
+@[expose] public section
 
 namespace Mathri.Atan
 

@@ -3,9 +3,13 @@ Rounding from a band of `Mathri.LaneGeo.bandsOK`: a lane `2^q ≤ 2^P·|v|`, sep
 multiple of `2^(q-25)`, decides its input (`band_round`): the multiples hold the midpoints of every
 binade from `2^(q-P-1)` up, and the binade boundaries.
 -/
-import Mathri.F32.SinBand
-import Mathri.F32.ScaleReal
-import Mathri.F32.EFT
+module
+
+public import Mathri.F32.SinBand
+public import Mathri.F32.ScaleReal
+public import Mathri.F32.EFT
+
+@[expose] public section
 
 namespace Mathri.F32
 

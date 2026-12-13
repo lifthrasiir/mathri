@@ -4,8 +4,12 @@ along `x = π·(n0 + J)·2^-s`, from an enclosure of `2^S·tan(π·n0·2^-s)` (`
 `trigPiOK`) or of `2^S·π·n0·2^-s` (`tnStartL`), with the step `U = 2^L·π·2^-s` enclosed by
 `piLoN`, `piHiN` (`geoOK`), or `U = 0` (a region of one lane).
 -/
-import Mathri.F32.TanRegion
-import Mathri.Pi.F32.CR.PiEncReal
+module
+
+public import Mathri.F32.TanRegion
+public import Mathri.Pi.F32.CR.PiEncReal
+
+@[expose] public section
 
 namespace Mathri.Pi.F32.CR
 

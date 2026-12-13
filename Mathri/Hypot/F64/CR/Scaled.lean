@@ -6,8 +6,12 @@ The scaled branches of the correctly rounded binary64 `hypot`, on `X ≥ Y` with
     field of X < 623:  Xs = X·2^600, Ys = Y·2^600, exact even for a subnormal `Y`; the clamp on
                        the scaled fields, or hk(Xs, Ys)·2^-600 (`tiny_good`)
 -/
-import Mathri.Hypot.F64.CR.Clamp
-import Mathri.Hypot.F64.CR.Kernel
+module
+
+public import Mathri.Hypot.F64.CR.Clamp
+public import Mathri.Hypot.F64.CR.Kernel
+
+@[expose] public section
 
 namespace Mathri.Hypot.F64
 

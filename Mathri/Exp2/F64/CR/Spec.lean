@@ -7,7 +7,11 @@ accurate path runs otherwise; below `-1022` the accurate path always runs. The s
 for `|x| < 2^-56`, which is `RN(2^x)` there, and `+0` from `-1075` down, where `2^x` is at most
 half the smallest subnormal.
 -/
-import Mathri.Exp2.F64.CR.Fast
+module
+
+public import Mathri.Exp2.F64.CR.Fast
+
+@[expose] public section
 
 namespace Mathri.Exp2
 

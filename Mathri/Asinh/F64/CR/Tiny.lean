@@ -6,8 +6,12 @@ With `b = asinh |x| ≤ |x|`, `|x| - b = sinh b - b ≤ 0.17·b³ ≤ (2/3)·|x|
 `(3/4)·|x|·2^-54` that `Mathri.Atan.fk_rn_tiny` asks (the spacing below a power of two is half the
 one above).
 -/
-import Mathri.Atan.F64.CR.FastSpecRound
-import Mathri.Real.Sinh
+module
+
+public import Mathri.Atan.F64.CR.FastSpecRound
+public import Mathri.Real.Sinh
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

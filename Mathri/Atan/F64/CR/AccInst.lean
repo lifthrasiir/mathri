@@ -3,8 +3,12 @@ The obligations of the data of the binary64 `atan`/`asin`/`acos` accurate path
 (`Mathri.Atan.ArcAccData`): the seeds' relative errors on their intervals, `Q` the floors of
 `2^24/(t + 1025)`, the table `T` and the constants within a unit of fixed point of their values.
 -/
-import Mathri.Atan.F64.CR.Acc
-import Mathri.Real.Atan
+module
+
+public import Mathri.Atan.F64.CR.Acc
+public import Mathri.Real.Atan
+
+@[expose] public section
 
 namespace Mathri.Atan
 

@@ -8,10 +8,14 @@ The instance's obligations: the words decode, `CH + CL ≈ log_b 2` (`lq32BaseOK
 `log(1 + w)/(L·w)` to degree `7` on `[-9/512, 5/256]`, checked by `interval`
 (`Mathri.Log2.p1Approx`).
 -/
-import Mathri.Log2.F32.P1.Fn
-import Mathri.Log2.F32.P1.Table
-import Mathri.Log2.F32.P1.Err
-import Mathri.Log2.P1.Poly
+module
+
+public import Mathri.Log2.F32.P1.Fn
+public import Mathri.Log2.F32.P1.Table
+public import Mathri.Log2.F32.P1.Err
+public import Mathri.Log2.P1.Poly
+
+@[expose] public section
 
 namespace Mathri.Log2
 

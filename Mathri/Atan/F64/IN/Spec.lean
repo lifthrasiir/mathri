@@ -9,11 +9,15 @@ enclose `acos x` on `2^-55 ≤ |x| < 1` (`Acos64InAccSpec`, `Mathri.Atan.acosAcc
 * `x = 1`: `[+0, +0]`; `x = -1`: `π` lies strictly between `RN(π)` and its successor;
 * off `[-1, 1]` and on NaNs, `[NaN, NaN]`.
 -/
-import Mathri.Atan.F64.IN.Fn
-import Mathri.Atan.F64.CR.FastSpecAcos
-import Mathri.Atan.F64.CR.AccSpec
-import Mathri.Log2.F64.IN.Fast
-import Mathri.Atan.Spec
+module
+
+public import Mathri.Atan.F64.IN.Fn
+public import Mathri.Atan.F64.CR.FastSpecAcos
+public import Mathri.Atan.F64.CR.AccSpec
+public import Mathri.Log2.F64.IN.Fast
+public import Mathri.Atan.Spec
+
+@[expose] public section
 
 namespace Mathri.Atan
 

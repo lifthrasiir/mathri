@@ -9,10 +9,14 @@ intervals of `z` and `Lh + Ll ≈ -log2 R`. The coefficients of `cr` are the bin
 to `(-1)^(j+1)/(j·log 2)` (`L2Inst`); those of `p0` are a fit of degree `3`, checked by `interval`
 (`L2QInst`).
 -/
-import Mathri.Log2.F32.Spec
-import Mathri.Log2.F32.P0.NoFma
-import Mathri.Log2.F32.AnyMode.Spec
-import FloatLib.Tactic.Interval
+module
+
+public import Mathri.Log2.F32.Spec
+public import Mathri.Log2.F32.P0.NoFma
+public import Mathri.Log2.F32.AnyMode.Spec
+public import FloatLib.Tactic.Interval
+
+@[expose] public section
 
 namespace Mathri.Log2.F32.Inst
 

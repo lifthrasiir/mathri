@@ -6,8 +6,12 @@ In the mode `m` the quotient is within `2^-45·|tan x| + 2·h(|x|)·(1 + |tan x|
 nearest (`Mathri.F32.rndWF_spec`), so it is faithful (`Mathri.F32.faithful_of_le`). Below `2^-12`
 the program returns `x`, faithful in every mode.
 -/
-import Mathri.Tan.F32.AnyMode.Fn
-import Mathri.Sin.F32.P0.Faithful
+module
+
+public import Mathri.Tan.F32.AnyMode.Fn
+public import Mathri.Sin.F32.P0.Faithful
+
+@[expose] public section
 
 namespace Mathri.Tan
 

@@ -20,7 +20,11 @@ computes exactly per block (`aview`), rounded down and up.
 
 The soundness proofs are in `Mathri.F32.AtanReal`.
 -/
-import Mathri.F32.LaneTanh
+module
+
+public import Mathri.F32.LaneTanh
+
+@[expose] public section
 
 namespace Mathri.LaneGeo
 

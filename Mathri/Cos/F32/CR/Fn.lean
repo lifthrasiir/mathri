@@ -13,9 +13,13 @@ with the bound of `crKer_spec` (`crKer_cos`).
 
 `cos` is even: no sign anywhere, and the axiom (`Mathri.TMD.cosf_tmd`) at `|x|` serves `x`.
 -/
-import Mathri.Sin.F32.CR.Spec
-import Mathri.Cos.F32.CR.TMD
-import Mathri.Cos.Spec
+module
+
+public import Mathri.Sin.F32.CR.Spec
+public import Mathri.Cos.F32.CR.TMD
+public import Mathri.Cos.Spec
+
+@[expose] public section
 
 namespace Mathri.Cos
 

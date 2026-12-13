@@ -5,9 +5,13 @@ the Payne–Hanek path of `Mathri.Cos.F32.PH` above it, and a quiet NaN for NaN 
 binade rows bound the distance from `2x` to the odd multiples of π through `2^128`, so the
 reduction's relative error is taken against `δ/2`.
 -/
-import Mathri.Cos.F32.CWFn
-import Mathri.Cos.F32.PH
-import Mathri.Sin.F32.Fn
+module
+
+public import Mathri.Cos.F32.CWFn
+public import Mathri.Cos.F32.PH
+public import Mathri.Sin.F32.Fn
+
+@[expose] public section
 
 namespace Mathri.Cos
 

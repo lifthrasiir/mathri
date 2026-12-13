@@ -16,9 +16,13 @@ there `tan x = ±tan(y + U·w)`, `y = ±x_b`, `w = (a·δ1 + b·δ2)/U ∈ [0, 1
 * `tfCover`: the tiles, the lanes alone and the hard cases cover the binade: a bitmap of the
   lanes, each tile's the product of two runs of ones (`tfZ`).
 -/
-import Mathri.F32.LaneTan
-import Mathri.F32.LaneSin
-import Mathri.F32.SinEnc
+module
+
+public import Mathri.F32.LaneTan
+public import Mathri.F32.LaneSin
+public import Mathri.F32.SinEnc
+
+@[expose] public section
 
 namespace Mathri.LaneGeo
 

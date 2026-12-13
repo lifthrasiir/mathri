@@ -9,8 +9,12 @@ against `log2 x·2^320`.
   `S1 - S2` is within `|log2 x|·2^320/2^270 + 1` of `log2 x·2^320` (`|log2 x| ≥ 1.39·|w|`);
   elsewhere `|log2 x| ≥ 1/512` and `S1 - S2` is within `2^42` of it (`Λ`: `2^30`).
 -/
-import Mathri.Pow.F64.CR.AccCheck
-import Mathri.Log2.F64.CR.AccSpec
+module
+
+public import Mathri.Pow.F64.CR.AccCheck
+public import Mathri.Log2.F64.CR.AccSpec
+
+@[expose] public section
 
 namespace Mathri.Pow
 

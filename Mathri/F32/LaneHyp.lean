@@ -17,7 +17,11 @@ difference. The scalars may exceed `2^(P+2)`, up to `2^Q`, when the difference c
 
 The real enclosures are in `Mathri.F32.HypReal`.
 -/
-import Mathri.F32.LaneScale
+module
+
+public import Mathri.F32.LaneScale
+
+@[expose] public section
 
 namespace Mathri.LaneGeo
 

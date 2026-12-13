@@ -4,8 +4,12 @@ The checks behind the obligations of the binary64 `atan2` accurate path's data
 and of `π/4`, which the kernel evaluates (`a2TabOK`, `a2PiOK`); the seeds and `Q` are those of the
 binary64 `atan` (`A2AccInst.of_checks`).
 -/
-import Mathri.Atan2.F64.CR.AccInst
-import Mathri.Atan.F64.CR.AccTab
+module
+
+public import Mathri.Atan2.F64.CR.AccInst
+public import Mathri.Atan.F64.CR.AccTab
+
+@[expose] public section
 
 namespace Mathri.Atan2
 

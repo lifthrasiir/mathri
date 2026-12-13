@@ -12,9 +12,13 @@ give:
   numbers;
 * `E[j-1]` is within two units below `(log 2)^j/j!·2^256` (`j ≤ 17`).
 -/
-import Mathri.Pow.F64.CR.Acc
-import Mathri.Log2.F64.CR.AccKernel
-import Mathri.Real.Exp2
+module
+
+public import Mathri.Pow.F64.CR.Acc
+public import Mathri.Log2.F64.CR.AccKernel
+public import Mathri.Real.Exp2
+
+@[expose] public section
 
 namespace Mathri.Pow
 

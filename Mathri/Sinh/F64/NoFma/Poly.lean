@@ -12,8 +12,12 @@ The product's rounding adds at most `2^-59` to each step (`|z·h| ≤ 1/63`), so
 `fma(a, w, a)`: the product's rounding adds under `a·2^-60`, and `a + a·w` stays within
 `a·2^-56 + a·2^-60` of `a·(1 + s·P(s))` (`nfThPoly_spec`).
 -/
-import Mathri.Sinh.F64.TanhSpec
-import Mathri.Sinh.F64.CR.TanhSpec
+module
+
+public import Mathri.Sinh.F64.TanhSpec
+public import Mathri.Sinh.F64.CR.TanhSpec
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

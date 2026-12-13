@@ -5,8 +5,12 @@ seeds, `Q` and the coefficients, and against FloatLib's rational enclosures of t
 `π/4` for `T` and `PI2`, which the kernel evaluates; `ArcAccInst.of_checks` turns them into the
 obligations.
 -/
-import Mathri.Atan.F64.CR.AccInst
-import Mathri.Real.Atan
+module
+
+public import Mathri.Atan.F64.CR.AccInst
+public import Mathri.Real.Atan
+
+@[expose] public section
 
 namespace Mathri.Atan
 

@@ -1,8 +1,12 @@
 /-
 The `asinhf`, `acoshf` and `atanhf` families (`Mathri.Promise`).
 -/
-import Mathri.Asinh.Spec
-import Mathri.Promise
+module
+
+public import Mathri.Asinh.Spec
+public import Mathri.Promise
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

@@ -2,7 +2,11 @@
 `hypotf` within `2^20` ulp (`hypotfP20_spec`): the kernel `abK` picks the larger of `|x|`, `|y|`
 (`ab_core`), and `Mathri.Hypot.F32.coarse_spec` does the rest.
 -/
-import Mathri.Hypot.F32.P20.Fn
+module
+
+public import Mathri.Hypot.F32.P20.Fn
+
+@[expose] public section
 
 namespace Mathri.Hypot.F32
 

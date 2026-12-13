@@ -9,7 +9,11 @@ The ends of a binary64 interval version from a value `c` and a sign word, withou
   nearer to `v` than `c` is, `Gap c h` holds and the sign of `v - c` is that of `h - c`. A kernel
   value `v` of known error and a test on `|v - c|` give both, with no table-maker's dilemma.
 -/
-import Mathri.F64.Interval
+module
+
+public import Mathri.F64.Interval
+
+@[expose] public section
 
 namespace Mathri.F64
 

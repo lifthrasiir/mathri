@@ -9,13 +9,17 @@ against the binary32 points instead of the midpoints.
 The default build keeps the axiom: the certificates take minutes of kernel time. The optional
 target `MathriTMD` builds this module and checks it against the axiom.
 -/
-import Mathri.Exp.F32.Lanes
-import Mathri.Exp.F32.IN.Cert
-import Mathri.F32.ScaleIn
-import Mathri.F32.EndsX
-import Mathri.F32.Cmp
-import Mathri.Sin.F32.CWFn
-import Mathri.F32.Hard
+module
+
+public import Mathri.Exp.F32.Lanes
+public import Mathri.Exp.F32.IN.Cert
+public import Mathri.F32.ScaleIn
+public import Mathri.F32.EndsX
+public import Mathri.F32.Cmp
+public import Mathri.Sin.F32.CWFn
+public import Mathri.F32.Hard
+
+@[expose] public section
 
 namespace Mathri.Exp.F32.IN
 

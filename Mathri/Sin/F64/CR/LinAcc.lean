@@ -5,10 +5,14 @@ The accurate path of the correctly rounded binary64 `sin` as one straight-line w
 It strips the sign, runs the reduction (`gRed`), the kernel (`gKer`) and the output rounding
 (`gFixOut`), and gives the result the sign of the kernel's result times that of `x` (`sin` is odd).
 -/
-import Mathri.IR.LinInline
-import Mathri.F64.FixOut
-import Mathri.Sin.F64.CR.LinKernel
-import Mathri.Sin.F64.CR.AccOut
+module
+
+public import Mathri.IR.LinInline
+public import Mathri.F64.FixOut
+public import Mathri.Sin.F64.CR.LinKernel
+public import Mathri.Sin.F64.CR.AccOut
+
+@[expose] public section
 
 namespace Mathri.Sin
 

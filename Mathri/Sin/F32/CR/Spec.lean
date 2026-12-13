@@ -7,11 +7,15 @@ On an input `x` with `|x| ≥ 2^-12` that is not hard, the binary64 result `r` i
 `(u + G)|sin x| + h ≤ b(|x|)` of `sin x` (`crCore`), and the axiom says all of `sin x ± b` round the
 same way, so `rnd(r) = RN(sin x)` (`round_eq_of_tmd32`).
 -/
-import Mathri.Sin.F32.CR.Fn
-import Mathri.Sin.F32.Fn
-import Mathri.Sin.Spec
-import Mathri.Sin.F32.CR.TMD
-import Mathri.F32.Hard
+module
+
+public import Mathri.Sin.F32.CR.Fn
+public import Mathri.Sin.F32.Fn
+public import Mathri.Sin.Spec
+public import Mathri.Sin.F32.CR.TMD
+public import Mathri.F32.Hard
+
+@[expose] public section
 
 namespace Mathri.Sin
 

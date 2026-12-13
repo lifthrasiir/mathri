@@ -8,7 +8,11 @@ The floating-point half of the binary64 Payne–Hanek reduction: from the chunks
     lo = ev + v0
     rh = sv·P1; rl = fma(sv, P1, -rh) + fma(sv, P2, lo·P1)           -- P1 + P2 ≈ π/128
 -/
-import Mathri.Sin.F64.CW
+module
+
+public import Mathri.Sin.F64.CW
+
+@[expose] public section
 
 namespace Mathri.Sin
 

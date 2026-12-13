@@ -3,9 +3,13 @@ The binary64 `atan2` p0 (`Mathri.Atan2.atan2Fn` with the tiny branch `a2DivIR` a
 `a2TailP0IR`) on the core of the binary64 `atan` p0 (`Mathri.Atan.F64.P0.Data`):
 `mathri_atan2_p0`, faithful with no axiom, with FMA and without (`…NoFma`).
 -/
-import Mathri.Atan2.F64.P0.Spec
-import Mathri.Atan2.Promise
-import Mathri.Atan.F64.P0.Inst
+module
+
+public import Mathri.Atan2.F64.P0.Spec
+public import Mathri.Atan2.Promise
+public import Mathri.Atan.F64.P0.Inst
+
+@[expose] public section
 
 namespace Mathri.Atan2.F64.P0.Inst
 

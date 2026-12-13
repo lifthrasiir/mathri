@@ -5,9 +5,13 @@ last rounding, on the words, is at least as close as rounding to nearest
 (`Mathri.F32.rndWF_spec`), so faithful (`Mathri.F32.faithful_of_le`). At `x = 1` the shell returns
 `+0` (`l2ShellW`). The other inputs do not round.
 -/
-import Mathri.Log2.F32.AnyMode.Poly
-import Mathri.Log2.F32.Spec
-import Mathri.Sin.F32.P0.Faithful
+module
+
+public import Mathri.Log2.F32.AnyMode.Poly
+public import Mathri.Log2.F32.Spec
+public import Mathri.Sin.F32.P0.Faithful
+
+@[expose] public section
 
 namespace Mathri.Log2
 

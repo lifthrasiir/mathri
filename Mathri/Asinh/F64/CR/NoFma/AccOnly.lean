@@ -13,9 +13,13 @@ paths work on integers, and each covers every input its shell sends it (`AsAccSp
 axioms (`nfAsFn_spec`, `nfAcFn_spec`, `nfAtFn_spec`), and slow: every input but the tiny and special
 ones takes the accurate path.
 -/
-import Mathri.Asinh.F64.CR.Spec
-import Mathri.Asinh.F64.CR.AcoshSpec
-import Mathri.Asinh.F64.CR.AtanhSpec
+module
+
+public import Mathri.Asinh.F64.CR.Spec
+public import Mathri.Asinh.F64.CR.AcoshSpec
+public import Mathri.Asinh.F64.CR.AtanhSpec
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

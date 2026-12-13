@@ -11,13 +11,17 @@ within `2^-119·|Y|` of `Y` (what the strict axioms give), `c` is nonzero with n
 it and `Y`, and `endsSF c (bits c)` encloses `Y`: `Y - c` has the sign of `c`
 (`trunc_encl`).
 -/
-import Mathri.Log2.F64.CR.AccSpec
-import Mathri.F64.FixOut
-import Mathri.Sin.F64.CR.LinKernel
-import Mathri.Sin.F64.CR.AccOut
-import Mathri.F64.EndsS
-import Mathri.Exp2.F64.CR.AccOut
-import Mathri.Log2.F64.IN.TMD
+module
+
+public import Mathri.Log2.F64.CR.AccSpec
+public import Mathri.F64.FixOut
+public import Mathri.Sin.F64.CR.LinKernel
+public import Mathri.Sin.F64.CR.AccOut
+public import Mathri.F64.EndsS
+public import Mathri.Exp2.F64.CR.AccOut
+public import Mathri.Log2.F64.IN.TMD
+
+@[expose] public section
 
 namespace Mathri.Log2
 

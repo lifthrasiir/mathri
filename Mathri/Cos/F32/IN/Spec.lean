@@ -4,9 +4,13 @@
 (`crCosV_spec`, the binary64 half of `crCosMain_spec`); `cos x ≠ 0` on a binary32, as `π` is
 irrational.
 -/
-import Mathri.Cos.F32.IN.Fn
-import Mathri.Cos.F32.IN.TMD
-import Mathri.Sin.F32.IN.Spec
+module
+
+public import Mathri.Cos.F32.IN.Fn
+public import Mathri.Cos.F32.IN.TMD
+public import Mathri.Sin.F32.IN.Spec
+
+@[expose] public section
 
 namespace Mathri.Cos
 

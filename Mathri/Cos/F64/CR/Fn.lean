@@ -8,9 +8,13 @@ not finite: the correctly rounded `sin` kernel run at the table entry `k + 64` b
 family's reductions (`c64CosFast`, with FMA), the same behind Payne–Hanek without FMA
 (`Mathri.Cos.F64.CR.NoFma`), or none at all (`mathri_cos_cr_acc`).
 -/
-import Mathri.Sin.F64.CR.Fn
-import Mathri.Cos.F64.Fn
-import Mathri.Cos.F64.CR.Acc
+module
+
+public import Mathri.Sin.F64.CR.Fn
+public import Mathri.Cos.F64.Fn
+public import Mathri.Cos.F64.CR.Acc
+
+@[expose] public section
 
 namespace Mathri.Cos
 

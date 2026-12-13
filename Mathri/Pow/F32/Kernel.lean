@@ -12,10 +12,14 @@ With `X = |x|` and `Y` the exponent, `ℓ = log2 X`, the kernel of `log2f` gives
 On the middle range the exponential `E` of `exp2f`'s core is within `3·2^-53·2^t` of `2^t`
 (`Mathri.Pow.pwE_spec`), so within `2^-41·X^Y` of `X^Y = 2^(Y·ℓ)` (`pwCore_spec`).
 -/
-import Mathri.Pow.F32.Red
-import Mathri.Pow.Spec
-import Mathri.Log2.F32.Spec
-import Mathri.Real.Exp2
+module
+
+public import Mathri.Pow.F32.Red
+public import Mathri.Pow.Spec
+public import Mathri.Log2.F32.Spec
+public import Mathri.Real.Exp2
+
+@[expose] public section
 
 namespace Mathri.Pow
 

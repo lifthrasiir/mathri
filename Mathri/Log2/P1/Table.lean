@@ -3,7 +3,11 @@ What the `p1` tables of `log2` and `log` share, binary32 and binary64 alike: the
 base `2` (`L = log 2`) or `e` (`L = 1`); a table entry `Lh + Ll` approximates `-log r / L`, checked
 against FloatLib's enclosure of `log r` (and, in base `2`, the enclosure of `log 2`) by `lamB_close`.
 -/
-import Mathri.Log2.Table
+module
+
+public import Mathri.Log2.Table
+
+@[expose] public section
 
 namespace Mathri.Log2
 

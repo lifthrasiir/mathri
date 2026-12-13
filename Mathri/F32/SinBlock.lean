@@ -3,8 +3,12 @@ What a passing `Mathri.LaneGeo.blockSin` says: each lane `j` of the block, not l
 `2^P·(F(μ + j·d) + 16)` in a band (`blockSin_sound`), so `F(μ + j·d) ± b` round alike for every
 `b` within the band's margin (`band_good`).
 -/
-import Mathri.F32.SinRows
-import Mathri.F32.SinRound
+module
+
+public import Mathri.F32.SinRows
+public import Mathri.F32.SinRound
+
+@[expose] public section
 
 namespace Mathri.F32
 

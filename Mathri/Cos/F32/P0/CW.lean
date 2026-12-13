@@ -15,8 +15,12 @@ odd multiple of π/2, half that from `2x` (a grid value too) to an odd multiple 
 binade rows of `Mathri.F32.PiDist` bound (`dist_half_of_binades`). Every other branch of the
 kernel takes any `hi`, so no input needs a branch of its own: not even `k = 0`, where `ρ = x`.
 -/
-import Mathri.Sin.F32.P0.PH
-import Mathri.Cos.Spec
+module
+
+public import Mathri.Sin.F32.P0.PH
+public import Mathri.Cos.Spec
+
+@[expose] public section
 
 namespace Mathri.Cos
 

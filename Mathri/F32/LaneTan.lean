@@ -19,8 +19,12 @@ enclosure at the next block is the series at `j = 2^L` (`stepA`).
 
 The soundness proofs are in `Mathri.F32.TanReal`.
 -/
-import Mathri.F32.LaneAtan
-import Mathri.Real.TanTaylor
+module
+
+public import Mathri.F32.LaneAtan
+public import Mathri.Real.TanTaylor
+
+@[expose] public section
 
 namespace Mathri.LaneGeo
 

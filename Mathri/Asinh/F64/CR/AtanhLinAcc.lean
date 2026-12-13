@@ -8,10 +8,14 @@ kernel of `log2 (V/2^376)` (`gAsRed`, `gAsKer`), `log2`'s sign and magnitude
 (`atCRAccCall`), and keeps the promise of the accurate path (`atCRAccCall_spec`, axiom
 `Mathri.TMD.atanh_tmd`).
 -/
-import Mathri.Asinh.F64.CR.AtanhLinV
-import Mathri.Asinh.F64.CR.AtanhAccSpec
-import Mathri.Asinh.F64.CR.AtanhSpec
-import Mathri.Asinh.F64.CR.LinAcc
+module
+
+public import Mathri.Asinh.F64.CR.AtanhLinV
+public import Mathri.Asinh.F64.CR.AtanhAccSpec
+public import Mathri.Asinh.F64.CR.AtanhSpec
+public import Mathri.Asinh.F64.CR.LinAcc
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

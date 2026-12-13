@@ -9,7 +9,11 @@ The error of the root step of the correctly rounded binary64 `hypot`, on reals. 
 `a + t` is within `10·2^-106·h` of `h` (`root_err`), and `lo ≤ h ≤ hi`, both within `45·2^-106·h`
 of `h` (`lohi_err`). Each rounding is within its relative bound plus `η ≤ h/2^200`.
 -/
-import Mathri.F64.Ops
+module
+
+public import Mathri.F64.Ops
+
+@[expose] public section
 
 namespace Mathri.Hypot.F64
 

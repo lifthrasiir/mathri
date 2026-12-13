@@ -13,8 +13,12 @@ The shell is `log2_in`'s (`Mathri.Log2.l64InShell`), and the main path that of `
 The accurate path truncates (`Mathri.Log.F64.IN.AccOut`). Without FMA (`nf`) the kernel is left
 out: every input but `1` takes the accurate path, as in `cr`'s FMA-free variant.
 -/
-import Mathri.Log.F64.Fn
-import Mathri.Log2.F64.IN.Fn
+module
+
+public import Mathri.Log.F64.Fn
+public import Mathri.Log2.F64.IN.Fn
+
+@[expose] public section
 
 namespace Mathri.Log
 

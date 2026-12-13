@@ -4,8 +4,12 @@
 `(2^-120 + 2^-180)·Y·2^256` of `Y·2^256`. The kernel's error shrinks by `C/2^257 ≤ log 2/2`; the
 floor and `C` (`Mathri.Real.ln2_256`, within two units) add at most `1 + L` units.
 -/
-import Mathri.Real.Exp2
-import Mathri.Real.Log2
+module
+
+public import Mathri.Real.Exp2
+public import Mathri.Real.Log2
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

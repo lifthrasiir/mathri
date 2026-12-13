@@ -7,7 +7,11 @@ or correctly rounded. The other inputs are those of `log2` (`Mathri.Log2.Log2Spe
 `Log2SpecEnds64`): `±0` give `-∞`, negative inputs (`-∞` included) give NaN, `+∞` gives `+∞`, and
 NaN gives NaN.
 -/
-import Mathri.Log2.Spec
+module
+
+public import Mathri.Log2.Spec
+
+@[expose] public section
 
 namespace Mathri.Log
 

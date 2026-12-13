@@ -2,7 +2,11 @@
 Facts about the exponential used by `exp`: `e^x = 2^(x/log 2)`, so that the base-2 machinery of
 `exp2` applies to `x/log 2`.
 -/
-import Mathri.Real.Exp2
+module
+
+public import Mathri.Real.Exp2
+
+@[expose] public section
 
 namespace Mathri.Real
 

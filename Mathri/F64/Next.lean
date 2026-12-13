@@ -3,7 +3,11 @@ The neighbours of a binary64 grid point `c ≥ 2^E`: the next grid point is at l
 (`next_ge`), and it is that one when `c < 2^(E+1)` and `E ≥ -1022` (`onGrid_next`). Rounding falls
 on `c` or below short of `c + 2^(E-53)` (`rn_le_of_lt`) and above `c` past it (`lt_rn_of_gt`).
 -/
-import Mathri.F64.EFT
+module
+
+public import Mathri.F64.EFT
+
+@[expose] public section
 
 namespace Mathri.F64
 

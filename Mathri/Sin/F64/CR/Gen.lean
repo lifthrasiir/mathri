@@ -3,7 +3,11 @@
 faithful family's reductions and table, a double-double kernel and Ziv's test) and the accurate path
 when the test fails. Axiom: `Mathri.TMD.sin_tmd`.
 -/
-import Mathri.Sin.F64.CR.Fn
+module
+
+public import Mathri.Sin.F64.CR.Fn
+
+@[expose] public section
 
 namespace Mathri.Sin.F64.CR.Gen
 

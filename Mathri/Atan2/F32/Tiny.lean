@@ -9,8 +9,12 @@ rounding of `p`, the binary64 below `q0 = RN64(Q)`.
   midpoint, everything just below it rounds down; otherwise no midpoint is within `2^-49·Q` of it.
 * `atan` and `p` both lie there: `Q - Q³ ≤ atan Q < Q`, and `p` is `q0` less one or half an ulp.
 -/
-import Mathri.Hypot.F32.CR.Round
-import Mathri.Real.Atan
+module
+
+public import Mathri.Hypot.F32.CR.Round
+public import Mathri.Real.Atan
+
+@[expose] public section
 
 namespace Mathri.Atan2
 

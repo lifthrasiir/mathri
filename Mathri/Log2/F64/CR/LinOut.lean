@@ -9,10 +9,14 @@ program (`gFin`), proved to compute the word `l64Out S1 S2`, in two parts:
   go to the output of the binary64 `sin` (`Mathri.F64.gFixOut`), which needs them in
   `[2^162, 2^225)`: hence `T = 0` or `T ≥ 2^194`. The binary64 `log` runs it on `T·log 2`.
 -/
-import Mathri.Log2.F64.CR.LinKernel
-import Mathri.F64.FixOut
-import Mathri.Sin.F64.CR.LinKernel
-import Mathri.Sin.F64.CR.AccOut
+module
+
+public import Mathri.Log2.F64.CR.LinKernel
+public import Mathri.F64.FixOut
+public import Mathri.Sin.F64.CR.LinKernel
+public import Mathri.Sin.F64.CR.AccOut
+
+@[expose] public section
 
 namespace Mathri.Log2
 

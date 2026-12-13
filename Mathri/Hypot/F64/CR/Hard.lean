@@ -4,9 +4,13 @@ and exponent fields at most 26 apart (`hk_spec`): `lo` when `lo = hi`; otherwise
 `X² + Y² - m²` at the midpoint `m = lo + q`, `q = ulp(lo)/2`, read exactly off the words
 (`Mathri.Hypot.F64.CR.Test`), picks `lo`, `hi`, or `RN(lo + q)` on a tie.
 -/
-import Mathri.Hypot.F64.CR.Root
-import Mathri.Hypot.F64.CR.Pick
-import Mathri.Hypot.F64.CR.Test
+module
+
+public import Mathri.Hypot.F64.CR.Root
+public import Mathri.Hypot.F64.CR.Pick
+public import Mathri.Hypot.F64.CR.Test
+
+@[expose] public section
 
 namespace Mathri.Hypot.F64
 

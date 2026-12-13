@@ -12,9 +12,13 @@ rounds `z` half up on the binary64 grid (`a64Out_spec`), which is `RN(2^X)` by t
 (`rn_of_halfUp`; `2^X` may pass `2^(ie+1)` by `ε`). The word cannot overflow: with
 `X ≤ 1024 - 2^-45`, `R ≤ 2^128 - 2^81`.
 -/
-import Mathri.Exp2.F64.CR.AccKernel
-import Mathri.Exp2.F64.CR.AccRed
-import Mathri.Exp2.F64.CR.AccOut
+module
+
+public import Mathri.Exp2.F64.CR.AccKernel
+public import Mathri.Exp2.F64.CR.AccRed
+public import Mathri.Exp2.F64.CR.AccOut
+
+@[expose] public section
 
 namespace Mathri.Exp2
 

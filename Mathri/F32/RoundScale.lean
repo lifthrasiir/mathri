@@ -2,7 +2,11 @@
 Rounding to binary32 commutes with `2^k` when the real and its product are both in the normal range
 (the FLT exponent is then `mag - 24` on both): `roundAt_mul_two_zpow`.
 -/
-import Mathri.F32.EFT
+module
+
+public import Mathri.F32.EFT
+
+@[expose] public section
 
 namespace Mathri.F32
 

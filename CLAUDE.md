@@ -60,6 +60,22 @@ A module's path says which function, format and accuracy need it:
 - Declarations keep family-level namespaces (`Mathri.Sin`, `Mathri.F64`, …). Only modules of certified functions (`Gen…`, `Inst`) and generated tables, certificates and enclosures use their module name as their namespace.
 - Place a new module by these rules. When its users change (e.g. a second accuracy starts using it), move it.
 
+## Module headers
+
+Every file under `Mathri/`, and `Mathri.lean`, is a module of the Lean module system:
+
+    module
+
+    public import Mathri.F64.Ops
+
+    @[expose] public section
+
+- An importer depends only on a module's public `.olean`, which does not hold proofs. An edit to a proof or a comment rebuilds only its own module. A new or changed statement still rebuilds every importer.
+- Give a new file this header. `python3 tools/leanmod.py FILE…` adds it.
+  - Generators write theirs through `as_module` from `tools/leanmod.py`.
+- A module sees only what its imports export. When a name is reached only through another package's private import, import the module that declares it.
+- `MathriEmit`, `MathriTMD` and `tests/` are not modules. A file that is not a module rebuilds when anything it imports changes, proofs included. That is cheap for these leaves.
+
 ## Generated C and its performance
 
 - For a choice on an unpredictable condition, write both arms in the IR as `let`s and `ite` on the two variables. The printer then gives `?:`, which compiles to a select (`fcsel`, a blend), not a branch.

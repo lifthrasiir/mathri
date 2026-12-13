@@ -19,7 +19,11 @@ The kernel, in base `b` with `L = log b` (`log 2` or `1`), on `x = 2^k·z` with 
   (`mul_close`), the decomposition of `log_b x` (`lq_decomp`), `|log z|` on `[0.7, 1.41]`
   (`abs_log_le`).
 -/
-import Mathri.Real.Log2
+module
+
+public import Mathri.Real.Log2
+
+@[expose] public section
 
 namespace Mathri.Log2
 

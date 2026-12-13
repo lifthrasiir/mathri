@@ -3,7 +3,11 @@
 `tan`'s quotient within `2^-61` and Ziv's test) and the integer accurate path when the test fails.
 Axiom: `Mathri.TMD.tan_tmd`.
 -/
-import Mathri.Tan.F64.CR.Fn
+module
+
+public import Mathri.Tan.F64.CR.Fn
+
+@[expose] public section
 
 namespace Mathri.Tan.F64.CR.Gen
 

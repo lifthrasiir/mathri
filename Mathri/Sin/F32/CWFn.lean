@@ -4,11 +4,15 @@ correctness theorem in the form an instance discharges: one `Bool` of rational c
 (`decide +kernel`), Mathlib's bounds on π, and three inequalities in `S = r²` or `t = x²` for
 `interval`.
 -/
-import Mathri.Sin.F32.CW
-import Mathri.Sin.Spec
-import Mathri.F32.PiDist
-import Mathri.Sin.OddPolyApprox
-import Mathri.F32.Decode
+module
+
+public import Mathri.Sin.F32.CW
+public import Mathri.Sin.Spec
+public import Mathri.F32.PiDist
+public import Mathri.Sin.OddPolyApprox
+public import Mathri.F32.Decode
+
+@[expose] public section
 
 namespace Mathri.Sin
 

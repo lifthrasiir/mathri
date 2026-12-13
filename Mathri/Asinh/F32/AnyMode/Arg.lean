@@ -12,8 +12,12 @@ The steps exact in round-to-nearest (`x - 1` up to `x = 2`, `a + a`, `1 - a` fro
 are exact in every mode: their exact values are on the grid. The binary64 square root and division
 round once in the mode (`Mathri.F64.sqrtM_spec`, `Mathri.F64.divM_spec`).
 -/
-import Mathri.Asinh.F32.Red
-import Mathri.Asinh.F32.AnyMode.Ops
+module
+
+public import Mathri.Asinh.F32.Red
+public import Mathri.Asinh.F32.AnyMode.Ops
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

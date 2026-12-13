@@ -6,10 +6,14 @@ and `e = k + ie - 128` (`ie = ie' - 2048`): `k = 76` for normal results (`e = ie
 approximation `z` within `2^-124` below `s`, rounded half up on a grid of spacing `2^e` around it,
 gives `RN(s)` when `s` is not within `2^-118·s` of a breakpoint (the TMD axiom).
 -/
-import Mathri.Exp2.F64.CR.Acc
-import Mathri.Sin.F64.CR.AccOut
-import Mathri.F64.EFT
-import Mathri.F64.Exact
+module
+
+public import Mathri.Exp2.F64.CR.Acc
+public import Mathri.Sin.F64.CR.AccOut
+public import Mathri.F64.EFT
+public import Mathri.F64.Exact
+
+@[expose] public section
 
 namespace Mathri.Exp2
 

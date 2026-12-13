@@ -11,8 +11,12 @@ The binary64 `acosh_p0` as a MathriIR program, and its Lean model. On the word `
 `acosh x = log(2x) - O(x^-2)`. Both logarithms run the kernel of `Mathri.Asinh.F64.Kernel` once:
 `lnAddF x c ≈ log x + c` on `(x, c) = (th, tl/th)` (`lnDD`) or `(x, LH)`. The program needs FMA.
 -/
-import Mathri.Asinh.F64.Fn
-import Mathri.Asinh.F64.AcoshRed
+module
+
+public import Mathri.Asinh.F64.Fn
+public import Mathri.Asinh.F64.AcoshRed
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

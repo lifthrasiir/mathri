@@ -5,9 +5,13 @@ The tail of the correctly rounded binary32 powers: Ziv's test on `E`, then the a
     lo = hi        → hi
     otherwise      → powf_accurate((double)|x|, yd)          (`Mathri.Pow.pfAccIR`)
 -/
-import Mathri.Pow.F32.Fn
-import Mathri.Pow.F32.CR.LinAcc
-import Mathri.Pow.F32.CR.Ziv
+module
+
+public import Mathri.Pow.F32.Fn
+public import Mathri.Pow.F32.CR.LinAcc
+public import Mathri.Pow.F32.CR.Ziv
+
+@[expose] public section
 
 namespace Mathri.Pow
 

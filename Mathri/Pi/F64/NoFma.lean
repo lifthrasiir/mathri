@@ -4,8 +4,12 @@ the double-double `t·π/128` computed without FMA (`ppnDD`, `Mathri.Pi.F64.NoFm
 of `sin` and `tan` without FMA, which ask the reduction for `2^-62` and `2^-69` relative (`nfKer`,
 `nfTanKer`). Within `2^p` ulps for a kernel within `2^p` ulps, with no axiom (`ppnFnK_spec`).
 -/
-import Mathri.Pi.F64.NoFma.Red
-import Mathri.Tan.F64.NoFma
+module
+
+public import Mathri.Pi.F64.NoFma.Red
+public import Mathri.Tan.F64.NoFma
+
+@[expose] public section
 
 namespace Mathri.Pi
 

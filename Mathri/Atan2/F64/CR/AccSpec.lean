@@ -3,9 +3,13 @@ The accurate path of the binary64 `atan2`, on the binary64 `A ≤ B` of the tail
 passes (the word is not `0`), `a2Acc` gives the word of `RN(a2G xpos inv (arctan (A/B)))`, for `1/2 ≤ B < 1` and
 `A/B ≥ 2^-57` (`a2Acc_exact`). No axiom: the test is checked at run time.
 -/
-import Mathri.Atan2.F64.CR.AccQuad
-import Mathri.Real.Atan
-import Mathri.F64.Scale
+module
+
+public import Mathri.Atan2.F64.CR.AccQuad
+public import Mathri.Real.Atan
+public import Mathri.F64.Scale
+
+@[expose] public section
 
 namespace Mathri.Atan2
 

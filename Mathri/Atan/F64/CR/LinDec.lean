@@ -6,8 +6,12 @@ programs need of `w` (`ArcPreAtan`, `ArcPreAsin`, `ArcPreAcos`), on the value `V
 rounds (`atanV`, `asinV`, `acosV`) and, for `asin` and `acos`, on `A` and the arguments
 `(X, Y)` of `θ` (`arcSinXY`).
 -/
-import Mathri.Atan.F64.CR.LinThetaFn
-import Mathri.Atan.F64.CR.LinOut
+module
+
+public import Mathri.Atan.F64.CR.LinThetaFn
+public import Mathri.Atan.F64.CR.LinOut
+
+@[expose] public section
 
 namespace Mathri.Atan
 

@@ -5,7 +5,11 @@ When the two ends of Ziv's test round alike, `Mathri.Log.lnZiv` makes the fast r
 otherwise the accurate path runs on the word that `log2`'s would get, and `LnAccSpec` says what it
 must give.
 -/
-import Mathri.Log.F64.Spec
+module
+
+public import Mathri.Log.F64.Spec
+
+@[expose] public section
 
 namespace Mathri.Log
 

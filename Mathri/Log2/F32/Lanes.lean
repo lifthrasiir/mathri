@@ -7,8 +7,12 @@ The lanes of the binary32 `log2` certificates (`Mathri.Log2.F32.CR.Cert` and
   `ρ = 2^(2^(k+1-48))`, written `e^(log 2·_)`.
 * `lanes_val`: lane `J` holds `2^y`.
 -/
-import Mathri.F32.ExpEncReal
-import Mathri.F32.ScaleReal
+module
+
+public import Mathri.F32.ExpEncReal
+public import Mathri.F32.ScaleReal
+
+@[expose] public section
 
 namespace Mathri.Log2.F32
 

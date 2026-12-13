@@ -9,7 +9,11 @@ Exact steps and faithful rounding on the binary32 grid.
   TwoProd step of an FMA), and `add_err_onGrid` the same for a sum of two binary32 values.
 * `faithful`: a real within half an ulp of `s` rounds to within one ulp of `s`.
 -/
-import Mathri.F32.Ops
+module
+
+public import Mathri.F32.Ops
+
+@[expose] public section
 
 namespace Mathri.F32
 

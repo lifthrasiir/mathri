@@ -5,7 +5,11 @@ whose log lies strictly between the listed ends `±Ng·2^(kk-47)` and `±(Ng+1)�
 other inputs (`ptCells`, `(word, log x < 0, Ng, kk, c)`), whose log lies strictly between such two
 numbers with room `b(x)`.
 -/
-import Mathri.Log.F32.IN.Cell
+module
+
+public import Mathri.Log.F32.IN.Cell
+
+@[expose] public section
 
 namespace Mathri.Log.F32.IN.Cert
 

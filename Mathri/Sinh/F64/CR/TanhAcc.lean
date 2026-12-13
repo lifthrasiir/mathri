@@ -17,11 +17,15 @@ of `1/X1` from the seed `RD`) and rounded by `atan`'s output (`Mathri.Atan.arcOu
 The one listed input of the axiom `Mathri.TMD.tanh_tmd` returns its listed word (`wThHard`,
 `wThHardR`).
 -/
-import Mathri.Atan.F64.CR.AccThetaRec
-import Mathri.Atan.F64.CR.AccOut
-import Mathri.Exp2.F64.CR.Acc
-import Mathri.Exp.F64.CR.AccRed
-import Mathri.Sin.F64.CR.AccRound
+module
+
+public import Mathri.Atan.F64.CR.AccThetaRec
+public import Mathri.Atan.F64.CR.AccOut
+public import Mathri.Exp2.F64.CR.Acc
+public import Mathri.Exp.F64.CR.AccRed
+public import Mathri.Sin.F64.CR.AccRound
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

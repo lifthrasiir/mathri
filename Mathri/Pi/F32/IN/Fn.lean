@@ -18,9 +18,13 @@ The kernel's value at the exact points of `sinpi` and `cospi` is `±(1 - 2^-53)`
 `tanpi`'s is `±∞` at the half-integers: hence the path of its own, which `tanpi` also takes at the
 quarter-integers (`±1`). The strict axiom leaves these points out.
 -/
-import Mathri.Pi.F32.Fn
-import Mathri.F32.InShell
-import Mathri.Cos.F32.IN.Fn
+module
+
+public import Mathri.Pi.F32.Fn
+public import Mathri.F32.InShell
+public import Mathri.Cos.F32.IN.Fn
+
+@[expose] public section
 
 namespace Mathri.Pi
 

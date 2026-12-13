@@ -9,8 +9,12 @@ With `x = 2^k·z` and `1 + w* = z·R`, `w = RN(w*)` and `log_b x = k·log_b 2 + 
   (`k ≠ 0`), the sum `s + t` is within `0.99u·|log_b x|` (`lq32_gen_real`), and so is the result
   within `2u·|log_b x|` (`Mathri.Log2.p1_round`).
 -/
-import Mathri.Log2.F32.P1.Kernel
-import Mathri.F32.EFT
+module
+
+public import Mathri.Log2.F32.P1.Kernel
+public import Mathri.F32.EFT
+
+@[expose] public section
 
 namespace Mathri.Log2
 

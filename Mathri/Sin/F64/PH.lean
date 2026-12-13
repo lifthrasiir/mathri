@@ -14,7 +14,11 @@ two carry chains `ml·W` and `mh·W·2^32`, and their column sums. `G = F + 2^18
 the index `k = G >> 184`, and the fraction `G mod 2^184` in three chunks of 53, 52 and 52 bits
 (`d1PH_int`). Then `|x|·128/π = K + (G mod 2^184)/2^184 - 1/2 + ε`, `K ≡ k (mod 256)`.
 -/
-import Mathri.Real.PiBounds
+module
+
+public import Mathri.Real.PiBounds
+
+@[expose] public section
 
 namespace Mathri.Sin
 

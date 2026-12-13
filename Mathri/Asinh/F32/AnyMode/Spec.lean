@@ -6,11 +6,15 @@ within `2^-28` (`asinhKerM_ok` and the like) and the last rounding is on the wor
 (`F32.faithful_of_le`). Below `2^-12`, `asinhf` and `atanhf` return `x`, within `|x|³/2` of the
 function and so within one ulp, and `±0` exactly.
 -/
-import Mathri.Asinh.F32.AnyMode.Kernel
-import Mathri.Asinh.F32.AnyMode.Fn
-import Mathri.F32.EFT
-import Mathri.F32.InShellSpec
-import Mathri.Real.HypTiny
+module
+
+public import Mathri.Asinh.F32.AnyMode.Kernel
+public import Mathri.Asinh.F32.AnyMode.Fn
+public import Mathri.F32.EFT
+public import Mathri.F32.InShellSpec
+public import Mathri.Real.HypTiny
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

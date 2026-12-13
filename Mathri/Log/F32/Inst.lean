@@ -6,9 +6,13 @@ its 27 hard cases as exceptions.
 Each kernel is the binary32 `log2`'s of the same accuracy, with its checked coefficients and tables
 (`Mathri.Log2.F32.Inst`).
 -/
-import Mathri.Log.F32.P0.NoFma
-import Mathri.Log.F32.AnyMode.Spec
-import Mathri.Log2.F32.Inst
+module
+
+public import Mathri.Log.F32.P0.NoFma
+public import Mathri.Log.F32.AnyMode.Spec
+public import Mathri.Log2.F32.Inst
+
+@[expose] public section
 
 namespace Mathri.Log.F32.Inst
 

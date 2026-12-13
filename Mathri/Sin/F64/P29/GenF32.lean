@@ -4,8 +4,12 @@ Do not edit: rerun the script.
 
 `mathri_sin_p29_f32`: a binary64 `sin` within `2^29` ulps with the corrections in binary32, a work version kept to measure the demotion, on every input, with no axiom.
 -/
-import Mathri.Sin.F64.FnIR
-import Mathri.Sin.F64.TableData
+module
+
+public import Mathri.Sin.F64.FnIR
+public import Mathri.Sin.F64.TableData
+
+@[expose] public section
 
 namespace Mathri.Sin.F64.P29.GenF32
 

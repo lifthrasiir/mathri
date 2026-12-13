@@ -9,8 +9,12 @@ the sign of `w` picking one. It needs every partial sum below `2^320` (`paHorLin
 `M = ⌊a·q/2^96⌋` is the full product less its 3 low limbs, `Λ[j]` is read from a table of 11 limbs
 an entry, and `S1`, `S2` are exact in 11 limbs.
 -/
-import Mathri.Pow.F64.CR.AccCheck
-import Mathri.Log2.F64.CR.LinKernel
+module
+
+public import Mathri.Pow.F64.CR.AccCheck
+public import Mathri.Log2.F64.CR.LinKernel
+
+@[expose] public section
 
 namespace Mathri.Pow
 

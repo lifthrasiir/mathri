@@ -8,10 +8,14 @@ The distance from binary32 values to the odd multiples of π/2 is half that of `
 multiples of π (`dist_half_of_binades`), so the binade rows cover `2M` and the reduction's
 relative error is taken against `δ/2`.
 -/
-import Mathri.Cos.F32.CW
-import Mathri.Cos.F32.P0.CW
-import Mathri.Cos.Spec
-import Mathri.Sin.F32.CWFn
+module
+
+public import Mathri.Cos.F32.CW
+public import Mathri.Cos.F32.P0.CW
+public import Mathri.Cos.Spec
+public import Mathri.Sin.F32.CWFn
+
+@[expose] public section
 
 namespace Mathri.Cos
 

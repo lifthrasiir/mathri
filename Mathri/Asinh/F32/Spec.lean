@@ -7,9 +7,13 @@ Without exceptions the programs are faithful with no axiom (`asinhfG_faithful`, 
 below half an ulp. With the hard cases of `Mathri.TMD.asinhf_tmd` (and `acoshf_tmd`, `atanhf_tmd`)
 as exceptions they are correctly rounded (`asinhfG_cr`, …).
 -/
-import Mathri.Asinh.Spec
-import Mathri.Asinh.F32.Fn
-import Mathri.Sinh.F32.Spec
+module
+
+public import Mathri.Asinh.Spec
+public import Mathri.Asinh.F32.Fn
+public import Mathri.Sinh.F32.Spec
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

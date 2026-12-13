@@ -38,7 +38,11 @@ bit 52 of the significand or the subnormal grid:
 
 and `+∞` for `ie ≥ 1024`, `+0` for `ie < -1076`.
 -/
-import Mathri.Log2.F64.CR.Acc
+module
+
+public import Mathri.Log2.F64.CR.Acc
+
+@[expose] public section
 
 namespace Mathri.Pow
 

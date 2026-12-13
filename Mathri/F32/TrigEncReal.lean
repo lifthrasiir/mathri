@@ -3,11 +3,15 @@ What a passing `Mathri.F32.trigOK` says about `cos` and `sin` (`trigOK_sound`): 
 imaginary parts of the Taylor sum of `e^(iθ)` are the integer sums of `tpart`, and
 `Complex.exp_bound'` bounds the remainder.
 -/
-import Mathri.F32.TrigEnc
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-import Mathlib.Analysis.Complex.Exponential
-import Mathlib.Data.Nat.Cast.Field
-import Mathlib.Algebra.BigOperators.Field
+module
+
+public import Mathri.F32.TrigEnc
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+public import Mathlib.Analysis.Complex.Exponential
+public import Mathlib.Data.Nat.Cast.Field
+public import Mathlib.Algebra.BigOperators.Field
+
+@[expose] public section
 
 namespace Mathri.F32
 

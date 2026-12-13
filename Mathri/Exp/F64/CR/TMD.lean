@@ -18,7 +18,11 @@ both ends of the range. The closest is `-0x1.12d31a20fb38bp+5`, at `2^-111.69·e
     cc -O2 -o tmd_exp tools/tmd_exp.c -lmpfr -lgmp
     ./tmd_exp core-math/src/binary64/exp/exp.wc      # prints OK and exits with 0
 -/
-import Mathri.F64.Ops
+module
+
+public import Mathri.F64.Ops
+
+@[expose] public section
 
 namespace Mathri.TMD
 

@@ -4,8 +4,12 @@ The error of the binary32 `exp2` core in any rounding mode, on real numbers: eve
 argument within `|r| ≤ 1/63` (a directed rounding may pick the other neighbouring multiple of
 `1/64`). The bounds are loose: the faithful binary32 result needs about `2^-25`.
 -/
-import Mathri.Exp2.F32.Kernel
-import Mathri.F64.Mode
+module
+
+public import Mathri.Exp2.F32.Kernel
+public import Mathri.F64.Mode
+
+@[expose] public section
 
 namespace Mathri.Exp2
 

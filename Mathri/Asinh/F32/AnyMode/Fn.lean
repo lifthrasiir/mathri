@@ -10,9 +10,13 @@ within `|x|³/2` of `x`, below half an ulp, so `x` is their correct rounding. (W
 binary64 kernel rounding upward takes `1 + u` to `1 + 2^-52` for a tiny `u`, and the cancellation
 in `L(u)` loses all relative accuracy below about `2^-64`.)
 -/
-import Mathri.Asinh.F32.Fn
-import Mathri.Asinh.F32.AnyMode.Ops
-import Mathri.F32.RndW
+module
+
+public import Mathri.Asinh.F32.Fn
+public import Mathri.Asinh.F32.AnyMode.Ops
+public import Mathri.F32.RndW
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

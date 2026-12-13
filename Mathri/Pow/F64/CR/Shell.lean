@@ -3,8 +3,12 @@ Where a run of the binary64 `pow` shell fails: only in the core's branch, where 
 (`powGF`, `powIR_fails`), which a finite `x ≠ 0`, `±1` and a finite `y ≠ 0` in `pow`'s domain reach
 (`powGF_mag`).
 -/
-import Mathri.Pow.F64.Shell
-import Mathri.Pow.F64.Fn
+module
+
+public import Mathri.Pow.F64.Shell
+public import Mathri.Pow.F64.Fn
+
+@[expose] public section
 
 namespace Mathri.Pow
 

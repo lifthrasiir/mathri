@@ -3,9 +3,13 @@ The arguments `(c, X)` of Ziv's test in the binary64 `asinh_cr` (`asArgCR_spec`)
 `log X + c` within `2^-68·asinh a` of `asinh a` and `|c| ≤ 2^-20·asinh a`, for `2^-26 ≤ a < 2^1022`
 (`Mathri.Asinh.as_mid_real`, `as_big_real`).
 -/
-import Mathri.Asinh.F64.CR.Fn
-import Mathri.Asinh.F64.CR.FastReal
-import Mathri.Asinh.F64.RedSpec
+module
+
+public import Mathri.Asinh.F64.CR.Fn
+public import Mathri.Asinh.F64.CR.FastReal
+public import Mathri.Asinh.F64.RedSpec
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

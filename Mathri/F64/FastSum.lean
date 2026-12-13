@@ -3,7 +3,11 @@ Exact differences of binary64 values: Sterbenz's lemma (`sterbenz`), and the err
 Fast2Sum, `small - (s - big) = big + small - s` with `s = RN(big + small)`, exactly, when `small`
 is nonnegative and at most `big` (or `big` is zero) (`f2s`).
 -/
-import Mathri.F64.EFT
+module
+
+public import Mathri.F64.EFT
+
+@[expose] public section
 
 namespace Mathri.F64
 

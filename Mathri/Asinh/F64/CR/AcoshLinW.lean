@@ -4,8 +4,12 @@ The start of the binary64 `acosh_cr`'s accurate path as a straight-line word pro
 (`gAcCRW`), as `asinh`'s `Mathri.Asinh.gAsW` with a difference for the sum; then
 `V = 2·A·(A + S) - P2` with `S = asSqrt D W` from `asinh`'s C function `asinh_sqrt` (`gAcCRV`).
 -/
-import Mathri.Asinh.F64.CR.LinW
-import Mathri.Asinh.F64.CR.AcoshAcc
+module
+
+public import Mathri.Asinh.F64.CR.LinW
+public import Mathri.Asinh.F64.CR.AcoshAcc
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

@@ -4,9 +4,13 @@ one rounding of a value of magnitude at most `M` errs by at most `M/2^52 + 2^-10
 (`Mathri.F64.roundAtM_err`), the division and the square root included (`Mathri.F64.divM_spec`,
 `Mathri.F64.sqrtM_spec`); `roundM_isMul`: a rounding in any mode keeps a multiple of `2^K`.
 -/
-import Mathri.F64.ModeDiv
-import Mathri.F64.ModeSqrt
-import Mathri.F64.Split
+module
+
+public import Mathri.F64.ModeDiv
+public import Mathri.F64.ModeSqrt
+public import Mathri.F64.Split
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

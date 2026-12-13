@@ -8,8 +8,12 @@ The reduction of the binary64 `exp2_p1` (`Mathri.Exp2.p1Fast`): for a finite bin
 and the word of `s` holds `n` in its low bits (`p1_red`): `n = 256·k + j`, with the table index
 `j = n mod 256` and `k·2^52` modulo `2^64` read off the word (`p1_bits`).
 -/
-import Mathri.Exp2.F64.P1.Fn
-import Mathri.F64.Bits
+module
+
+public import Mathri.Exp2.F64.P1.Fn
+public import Mathri.F64.Bits
+
+@[expose] public section
 
 namespace Mathri.Exp2
 

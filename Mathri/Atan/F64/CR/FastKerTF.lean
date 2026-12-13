@@ -5,8 +5,12 @@ The Taylor branch of the binary64 `atan` fast-path core as a binary64 program
 `2^-55`); then the bound of `k2T_A` or, for `qh ≥ 23/6400`, of `k2T_B` with each rounding within
 half the spacing of its binade (`rn_below`) (`a64K2T_spec`).
 -/
-import Mathri.Atan.F64.CR.FastKerTA
-import Mathri.Atan.F64.CR.FastInst
+module
+
+public import Mathri.Atan.F64.CR.FastKerTA
+public import Mathri.Atan.F64.CR.FastInst
+
+@[expose] public section
 
 namespace Mathri.Atan
 

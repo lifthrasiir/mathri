@@ -5,8 +5,12 @@ There every binary32 step is `2^-149`, and the midpoints are the odd multiples `
 `x = a·2^-149` and `y = b·2^-149`, `h² - (k·2^-150)² = (4(a² + b²) - k²)·2^-300` is an odd multiple
 of `2^-300`, so `|h - k·2^-150| ≥ 2^-300 / (h + k·2^-150) ≥ 2^-176`, while `|r - h| < 2^-177`.
 -/
-import Mathri.Hypot.F32.Err
-import Mathri.Hypot.F32.CR.Round
+module
+
+public import Mathri.Hypot.F32.Err
+public import Mathri.Hypot.F32.CR.Round
+
+@[expose] public section
 
 namespace Mathri.Hypot.F32
 

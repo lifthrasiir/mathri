@@ -8,8 +8,12 @@ The absolute parts of the error (`2^-180` from the kernel and `δ` from the redu
 relative by `sin_lower`: no finite double `x ≥ 2^-26` has `|sin x| < 2^-61`, since no double is
 within `2^-60` of a nonzero multiple of π (`F64.PiDist`).
 -/
-import Mathri.Sin.F64.Kernel
-import Mathri.F64.PiDistCert
+module
+
+public import Mathri.Sin.F64.Kernel
+public import Mathri.F64.PiDistCert
+
+@[expose] public section
 
 namespace Mathri.Sin
 

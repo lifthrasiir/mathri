@@ -3,7 +3,11 @@ What a passing `Mathri.LaneGeo.checkS` of points (`SCfg.pt`) says about real num
 `V` has no binary32 number `x = n·2^e` within its margin (`far_of_lane`, `RegionS.far`), and an
 excepted lane checked by `nearS` has exactly one, `N·2^(KB-23)` (`RegionS.near`).
 -/
-import Mathri.F32.ScaleReal
+module
+
+public import Mathri.F32.ScaleReal
+
+@[expose] public section
 
 namespace Mathri.F32
 

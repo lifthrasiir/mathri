@@ -8,11 +8,15 @@ path on the word of `a = |x|` is finite and holds `RN(cosh x)` (`chAccPathF_spec
 below `(-X + 2048)·2^128`; `cosh x = 2^X/2 + 2^-X/2` with `X = a/log 2` (`cosh_two`), and
 `chAcc_spec` applies.
 -/
-import Mathri.Sinh.F64.CR.AccSpec
-import Mathri.Sinh.F64.CR.Fn
-import Mathri.Sinh.F64.CR.TMD
-import Mathri.Sinh.F64.Spec
-import Mathri.Exp.F64.CR.AccRed
+module
+
+public import Mathri.Sinh.F64.CR.AccSpec
+public import Mathri.Sinh.F64.CR.Fn
+public import Mathri.Sinh.F64.CR.TMD
+public import Mathri.Sinh.F64.Spec
+public import Mathri.Exp.F64.CR.AccRed
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

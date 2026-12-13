@@ -12,10 +12,14 @@ As a word program (`gAccP`), from the word of a finite `x` with `2^-60 ≤ |x| <
 the word of `RN(sinpi x)` or `RN(cospi x)` under the axioms `Mathri.TMD.sinpi_tmd` and
 `cospi_tmd`; `accCallP` is the C function `c64_sinpi_accurate` or `c64_cospi_accurate`.
 -/
-import Mathri.IR.LinInline
-import Mathri.Sin.F64.CR.LinAcc
-import Mathri.Pi.F64.Red
-import Mathri.Pi.F64.CR.TMD
+module
+
+public import Mathri.IR.LinInline
+public import Mathri.Sin.F64.CR.LinAcc
+public import Mathri.Pi.F64.Red
+public import Mathri.Pi.F64.CR.TMD
+
+@[expose] public section
 
 namespace Mathri.Pi
 

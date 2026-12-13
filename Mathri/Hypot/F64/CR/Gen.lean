@@ -4,7 +4,11 @@
 (`crNoFma`). The midpoint test settles every hard case exactly, so no table-maker's-dilemma axiom
 is needed.
 -/
-import Mathri.Hypot.F64.CR.Fn
+module
+
+public import Mathri.Hypot.F64.CR.Fn
+
+@[expose] public section
 
 namespace Mathri.Hypot.F64.CR.Gen
 

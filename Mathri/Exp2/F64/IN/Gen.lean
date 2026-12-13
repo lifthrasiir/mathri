@@ -4,8 +4,12 @@
 the accurate path with the truncating output (`exp2_accurate_in`), with FMA, and without
 (`inNoFma`: the FMA-free kernel of `Mathri.Exp2.F64.NoFma`).
 -/
-import Mathri.Exp2.F64.Inst
-import Mathri.Exp2.F64.IN.Spec
+module
+
+public import Mathri.Exp2.F64.Inst
+public import Mathri.Exp2.F64.IN.Spec
+
+@[expose] public section
 
 namespace Mathri.Exp2.F64.IN.Gen
 

@@ -2,10 +2,14 @@
 The conversions of MathriIR that involve binary64: `ext` (binary32 to binary64, exact), `rnd`
 (binary64 to binary32, nearest-even) and `cvt64` (a signed 64-bit integer to binary64).
 -/
-import Mathri.F64.Ops
-import Mathri.F32.Cvt
-import Mathri.F32.EFT
-import Mathri.F64.Bits
+module
+
+public import Mathri.F64.Ops
+public import Mathri.F32.Cvt
+public import Mathri.F32.EFT
+public import Mathri.F64.Bits
+
+@[expose] public section
 
 namespace Mathri.F64
 

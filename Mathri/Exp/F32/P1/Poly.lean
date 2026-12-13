@@ -8,7 +8,11 @@ the argument error of `hornerE` is `0`. Its rounding error is `hornerE r 0 1 [1,
 is its Taylor polynomial `eT 10 r` within `2^-36`, so an instance checks one inequality in `r` with
 `interval` to get the relative error of `p` against `e^r` (`epK_rel`).
 -/
-import Mathri.Exp2.F32.P1.Poly
+module
+
+public import Mathri.Exp2.F32.P1.Poly
+
+@[expose] public section
 
 namespace Mathri.Exp
 

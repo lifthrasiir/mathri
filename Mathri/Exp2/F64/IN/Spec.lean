@@ -7,10 +7,14 @@ The shell returns `[MAX, +∞]` from `1024` up, `[+0, 2^-1074]` below `-1074`, `
 between. From `-1021` up the fast path's ends enclose when its test passes (`e64InFast_encl`); the
 accurate path's otherwise (`a64AccInY_spec`, under `Mathri.TMD.exp2_in_tmd` off the integers).
 -/
-import Mathri.Exp2.F64.IN.Fast
-import Mathri.Exp2.F64.IN.LinAcc
-import Mathri.Exp2.F64.IN.TMD
-import Mathri.Exp2.F64.CR.Spec
+module
+
+public import Mathri.Exp2.F64.IN.Fast
+public import Mathri.Exp2.F64.IN.LinAcc
+public import Mathri.Exp2.F64.IN.TMD
+public import Mathri.Exp2.F64.CR.Spec
+
+@[expose] public section
 
 namespace Mathri.Exp2
 

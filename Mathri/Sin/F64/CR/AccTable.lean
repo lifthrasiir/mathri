@@ -9,8 +9,12 @@ The accurate path computes in fixed point with 224 fractional bits: a constant `
 * `c64CoefOK n c`: `c / 2^224` is within `2^-225` of `1/n!`;
 * `c64BnOK B`: `B = ⌊2^1258/π⌋`; `c64PiOK P`: `P = ⌊2^224·π/128⌋`.
 -/
-import Mathri.Real.PiBounds
-import FloatLib.Numerics.Enclosure.Trigonometric.SinCosProof
+module
+
+public import Mathri.Real.PiBounds
+public import FloatLib.Numerics.Enclosure.Trigonometric.SinCosProof
+
+@[expose] public section
 
 namespace Mathri.Sin
 

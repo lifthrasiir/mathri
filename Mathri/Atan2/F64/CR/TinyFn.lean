@@ -4,8 +4,12 @@ program, in the context `[word(b), word(a), b, a, …]` of a tiny branch (`Mathr
 Each guard of the tie test (`Mathri.Atan2.a2Tie`) returns `RN(a/b)` when it fails, so the
 program is a chain of selections over the predecessor's word.
 -/
-import Mathri.Atan2.F64.CR.Tiny
-import Mathri.Atan2.F64.Fn
+module
+
+public import Mathri.Atan2.F64.CR.Tiny
+public import Mathri.Atan2.F64.Fn
+
+@[expose] public section
 
 namespace Mathri.Atan2
 

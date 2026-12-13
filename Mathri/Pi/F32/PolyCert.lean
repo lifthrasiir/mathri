@@ -6,9 +6,13 @@ The kernels of the binary32 `pN` `sinpif`, `cospif`, `tanpif` (`Mathri.Pi.F32.Po
 odd `sin(πr)` and a degree-8 even `cos(πr)` on `|r| ≤ 1/4`, with `εs = 46/25·2^-24` (relative),
 `εc = 107/50·2^-24` (relative) and `εa = 37/25·2^-24` (absolute), each checked by `interval`.
 -/
-import Mathri.Pi.F32.PolySpec
-import Mathri.Sin.F32.OddPolyIR
-import FloatLib.Tactic.Interval
+module
+
+public import Mathri.Pi.F32.PolySpec
+public import Mathri.Sin.F32.OddPolyIR
+public import FloatLib.Tactic.Interval
+
+@[expose] public section
 
 namespace Mathri.Pi.F32.PolyCert
 

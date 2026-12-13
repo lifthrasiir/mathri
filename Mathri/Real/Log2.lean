@@ -3,9 +3,13 @@ Facts about `log2 x = logb 2 x` used by the base-2 logarithms: the series of `lo
 its remainder (Mathlib's `abs_log_sub_add_sum_range_le`), elementary bounds of `log`, and the
 rational enclosures of `log q` (FloatLib's `logSeries`), which the kernel evaluates to check tables.
 -/
-import Mathri.Real.Exp2
-import FloatLib.Numerics.Enclosure.Elementary.Proof
-import Mathri.F64.Ops
+module
+
+public import Mathri.Real.Exp2
+public import FloatLib.Numerics.Enclosure.Elementary.Proof
+public import Mathri.F64.Ops
+
+@[expose] public section
 
 namespace Mathri.Real
 

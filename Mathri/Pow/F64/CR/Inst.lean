@@ -15,12 +15,16 @@ may fail.
 The FMA-free variants (`pow_crNoFma`, …) run the same steps with the operations of
 `Mathri.Pow.F64.Ops` without FMA, in the cores `pow_core_cr_nofma` and `pown_core_cr_nofma`.
 -/
-import Mathri.Pow.F64.CR.SpecR
-import Mathri.Pow.F64.CR.SpecN
-import Mathri.Pow.F64.CR.AccData
-import Mathri.Pow.Promise
-import Mathri.Log2.F64.Inst
-import Mathri.Exp2.F64.Inst
+module
+
+public import Mathri.Pow.F64.CR.SpecR
+public import Mathri.Pow.F64.CR.SpecN
+public import Mathri.Pow.F64.CR.AccData
+public import Mathri.Pow.Promise
+public import Mathri.Log2.F64.Inst
+public import Mathri.Exp2.F64.Inst
+
+@[expose] public section
 
 namespace Mathri.Pow.F64.CR.Inst
 

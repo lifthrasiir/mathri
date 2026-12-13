@@ -4,10 +4,14 @@ within `2^-28` of the function, relatively, on the inputs that reach them (`|x| 
 `asinh` and `atanh`, which return `x` below; `x ≥ 1` for `acosh`, exactly `0` at `x = 1`). The
 argument is within a few `2^-52` (`asinhArgM_spec` and the like), `L` within `2^-30` (`lpM_spec`).
 -/
-import Mathri.Asinh.F32.AnyMode.Lp
-import Mathri.Asinh.F32.AnyMode.ArgCosh
-import Mathri.Asinh.F32.AnyMode.ArgTanh
-import Mathri.Asinh.F32.Core
+module
+
+public import Mathri.Asinh.F32.AnyMode.Lp
+public import Mathri.Asinh.F32.AnyMode.ArgCosh
+public import Mathri.Asinh.F32.AnyMode.ArgTanh
+public import Mathri.Asinh.F32.Core
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

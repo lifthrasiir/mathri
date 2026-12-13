@@ -8,9 +8,13 @@ The accurate path of the correctly rounded `atan2f` as one straight-line word pr
 
 and the binary32 word `arcOut32 V false` (`gArcOut32`), as `Mathri.Atan.gAcos` combines `θ`.
 -/
-import Mathri.IR.LinInline
-import Mathri.Atan.F64.CR.LinAsin
-import Mathri.Atan2.F32.CR.LinOut
+module
+
+public import Mathri.IR.LinInline
+public import Mathri.Atan.F64.CR.LinAsin
+public import Mathri.Atan2.F32.CR.LinOut
+
+@[expose] public section
 
 namespace Mathri.Atan2
 

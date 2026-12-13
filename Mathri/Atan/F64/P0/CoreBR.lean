@@ -3,7 +3,11 @@ The error of the table branch of the binary64 `atan` core (`Mathri.Atan.a64KerB`
 numbers (`a64B_real`), from `a64_red`, `a64_poly7` and `a64_Hbound`: about `10.9·2^-60·arctan q`
 in all, within `2^-56·arctan q`.
 -/
-import Mathri.Atan.F64.P0.CoreB
+module
+
+public import Mathri.Atan.F64.P0.CoreB
+
+@[expose] public section
 
 namespace Mathri.Atan
 

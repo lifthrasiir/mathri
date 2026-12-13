@@ -7,7 +7,11 @@ of the 8 of the full product (`gMul4`). The Horner scheme (`gHor`) needs every p
 `2^128`, and the table entries must be below `2^128` too: both are checked on the data
 (`A64LinOK`). `R = t + p + t·p/2^128` is computed exactly, in 6 limbs.
 -/
-import Mathri.Exp2.F64.CR.LinRed
+module
+
+public import Mathri.Exp2.F64.CR.LinRed
+
+@[expose] public section
 
 namespace Mathri.Exp2
 

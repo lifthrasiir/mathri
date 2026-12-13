@@ -12,7 +12,11 @@ Audit: the list between the markers is the tool's output, byte for byte,
     cc -O2 -o tmd_exp2f tools/tmd_exp2f.c -lmpfr -lgmp -lpthread
     ./tmd_exp2f | diff - <(sed -n '/^-- BEGIN exp2fHard/,/^-- END exp2fHard/p' Mathri/Exp2/F32/CR/TMD.lean)
 -/
-import Mathri.F32.Ops
+module
+
+public import Mathri.F32.Ops
+
+@[expose] public section
 
 namespace Mathri.TMD
 

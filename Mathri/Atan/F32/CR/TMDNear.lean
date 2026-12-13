@@ -6,10 +6,14 @@ The table-maker's dilemma of the binary32 `asin`, from the output side: what the
   `2414·2^-60·sin μ` of the lane `sin μ`, since `|sin F - sin μ| ≤ |F - μ|` and `μ ≤ (π/2)·sin μ`.
 * `good_lanes`: so `x` is `Good` unless it is listed, for `2^-12 ≤ F ≤ π/2 - 2^-12`.
 -/
-import Mathri.Atan.F32.CR.TMDCell
-import Mathri.Atan.F32.CR.Cert
-import Mathri.Log.F32.CR.TMDMid
-import Mathri.F32.RotReal
+module
+
+public import Mathri.Atan.F32.CR.TMDCell
+public import Mathri.Atan.F32.CR.Cert
+public import Mathri.Log.F32.CR.TMDMid
+public import Mathri.F32.RotReal
+
+@[expose] public section
 
 namespace Mathri.Atan.F32.CR
 

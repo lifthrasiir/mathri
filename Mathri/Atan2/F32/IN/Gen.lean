@@ -3,11 +3,15 @@
 `Mathri.TMD.atan2f_in_tmd`): the program of `Mathri.Atan2.F32.IN.Fn` on the core of
 `Mathri.Atan.F32.Data` and the accurate path on the data of `Mathri.Atan.F64.CR.AccData`.
 -/
-import Mathri.Atan2.F32.IN.Spec
-import Mathri.Atan2.Promise
-import Mathri.Atan.F32.Data
-import Mathri.Atan.F64.CR.AccData
-import Mathri.Atan.F64.CR.Inst
+module
+
+public import Mathri.Atan2.F32.IN.Spec
+public import Mathri.Atan2.Promise
+public import Mathri.Atan.F32.Data
+public import Mathri.Atan.F64.CR.AccData
+public import Mathri.Atan.F64.CR.Inst
+
+@[expose] public section
 
 namespace Mathri.Atan2.F32.IN.Gen
 

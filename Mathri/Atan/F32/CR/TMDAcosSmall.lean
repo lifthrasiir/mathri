@@ -8,9 +8,13 @@ The binary32 `acos` outside the regions of `Mathri.Atan.F32.CR.AcosCert`.
   `μ = 26353589·2^-24`, `π/2 - μ ≈ 1.589·10^-8`; the words up to `0x328885a1` and from
   `0x328885a5` keep `arccos x` farther than `b` from it (the three between are listed).
 -/
-import Mathri.Atan.F32.CR.TMDAcosCell
-import Mathri.Atan.F32.CR.TMDSmall
-import Mathri.Atan.F32.CR.TMDProof
+module
+
+public import Mathri.Atan.F32.CR.TMDAcosCell
+public import Mathri.Atan.F32.CR.TMDSmall
+public import Mathri.Atan.F32.CR.TMDProof
+
+@[expose] public section
 
 namespace Mathri.Atan.F32.CR
 

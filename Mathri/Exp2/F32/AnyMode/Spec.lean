@@ -4,10 +4,14 @@ The shell `e2FGW` of the binary32 `exp2`-family programs with their last roundin
 and the non-finite inputs. `e2_range45`: a kernel within `2^-45` below `2^(128 - 2^-17)` is within
 the binary32 range.
 -/
-import Mathri.Exp2.F32.Spec
-import Mathri.Exp2.F32.AnyMode.Fn
-import Mathri.Exp2.F32.AnyMode.Red
-import Mathri.Exp2.F32.AnyMode.Kernel
+module
+
+public import Mathri.Exp2.F32.Spec
+public import Mathri.Exp2.F32.AnyMode.Fn
+public import Mathri.Exp2.F32.AnyMode.Red
+public import Mathri.Exp2.F32.AnyMode.Kernel
+
+@[expose] public section
 
 namespace Mathri.Exp2
 

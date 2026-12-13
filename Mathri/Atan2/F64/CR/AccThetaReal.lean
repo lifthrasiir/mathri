@@ -4,7 +4,11 @@ The last product of the arctangent of the binary64 `atan2` accurate path, on rea
 (`b_theta_real`). As `Mathri.Atan.theta_real`, with the scale `s` that keeps the error relative
 for small quotients.
 -/
-import Mathri.Atan2.F64.CR.AccSer
+module
+
+public import Mathri.Atan2.F64.CR.AccSer
+
+@[expose] public section
 
 namespace Mathri.Atan2
 

@@ -8,12 +8,16 @@
 (`asTo_err`), and `log2`'s output (`Mathri.Log2.l64OutT_spec`) rounds a value within
 `2^-119·|asinh x|` of `asinh x`.
 -/
-import Mathri.Asinh.F64.CR.AccLogV
-import Mathri.Asinh.F64.CR.AccWord
-import Mathri.Asinh.F64.CR.AccOut
-import Mathri.Asinh.F64.CR.TMD
-import Mathri.Asinh.F64.Core
-import Mathri.Log2.F64.CR.AccSpec
+module
+
+public import Mathri.Asinh.F64.CR.AccLogV
+public import Mathri.Asinh.F64.CR.AccWord
+public import Mathri.Asinh.F64.CR.AccOut
+public import Mathri.Asinh.F64.CR.TMD
+public import Mathri.Asinh.F64.Core
+public import Mathri.Log2.F64.CR.AccSpec
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

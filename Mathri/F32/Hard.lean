@@ -3,7 +3,11 @@ What the table-maker's-dilemma proofs share: an entry found by `List.lookup` in 
 cases is in it (`lookup_mem`), and a value within `B` of `a` rounds to binary32 as `a` when
 `a - B` and `a + B` round alike (`round_eq_of_tmd32`).
 -/
-import Mathri.F32.Ops
+module
+
+public import Mathri.F32.Ops
+
+@[expose] public section
 
 namespace Mathri.F32
 

@@ -2,7 +2,11 @@
 The series of the binary64 `atan`/`asin`/`acos` accurate path: `S(v) = Σ_{n<11} (-v)^n/(2n+1)`,
 `|arctan ρ - ρ·S(ρ²)| ≤ 2ρ^23` for `0 ≤ ρ ≤ 1/2`, and `S` is `1`-Lipschitz on `[0, 1/1000]`.
 -/
-import Mathri.Real.Atan
+module
+
+public import Mathri.Real.Atan
+
+@[expose] public section
 
 namespace Mathri.Atan
 

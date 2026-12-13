@@ -3,9 +3,13 @@ The single points of the binary32 `tan` TMD proof (`Mathri.LaneGeo.tfAt` and its
 enclosures of `cos` and `sin` at `K·d`, `d = 2^(E-150)`, from the chain of doublings, their
 negation and rotation, and the enclosure of `tan` they give (`tfTanRaw`, `tfStart`).
 -/
-import Mathri.Tan.F32.CR.TMDLanes
-import Mathri.F32.SinEnc
-import Mathri.F32.TanReal
+module
+
+public import Mathri.Tan.F32.CR.TMDLanes
+public import Mathri.F32.SinEnc
+public import Mathri.F32.TanReal
+
+@[expose] public section
 
 open Real
 

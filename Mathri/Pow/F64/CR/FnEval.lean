@@ -8,7 +8,11 @@ The core of the correctly rounded binary64 `pow` computes its models (`Mathri.Po
 
 The part after `th`, `tl` (`pcBodyIR`) is checked on any values, so that the terms stay small.
 -/
-import Mathri.Pow.F64.CR.Fn
+module
+
+public import Mathri.Pow.F64.CR.Fn
+
+@[expose] public section
 
 namespace Mathri.Pow
 

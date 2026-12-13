@@ -11,7 +11,11 @@ numbers of `Mathri.Log2.l64_err_real`:
 
 At `z·R = 1` every rounding is exact, and `(h, l) = (s0, Ll)`.
 -/
-import Mathri.Log2.F64.Err
+module
+
+public import Mathri.Log2.F64.Err
+
+@[expose] public section
 
 namespace Mathri.Log2
 
@@ -622,7 +626,7 @@ theorem l64Core {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
   · -- `z·R = 1`: every rounding is exact
     intro h1
     have g0 : Model.roundAt fmt 0 = 0 := roundAt_of_onGrid onGrid_zero
-    have vzr1 : val zr = 1 := by rw [vzr, h1]; exact roundAt_of_onGrid (onGrid_int 1 (by norm_num))
+    have vzr1 : val zr = 1 := by rw [vzr, h1]; exact roundAt_of_onGrid (by simpa using onGrid_int 1 (by norm_num))
     have vzl0 : val zl = 0 := by rw [vzl, h1, vzr1, sub_self]
     have vwh0 : val wh = 0 := by rw [vwh, vzr1, sub_self]
     have vth0 : val th = 0 := by rw [vth, vwh0, zero_mul, g0]

@@ -5,7 +5,11 @@ binary64 that rounds to binary32 as `h = √(x² + y²)` does (`slow_round`).
 `sl = x² + y² - s` and `d = m² - s` exactly, so `e = RN(sl - d) = RN(x² + y² - m²)`, a multiple of
 `2^-300`, has the sign of `h - m`.
 -/
-import Mathri.Hypot.F32.CR.Core
+module
+
+public import Mathri.Hypot.F32.CR.Core
+
+@[expose] public section
 
 namespace Mathri.Hypot.F32
 

@@ -7,9 +7,13 @@ The word `asWv V` is `v` truncated to 53 bits, and `log2`'s reduction of that wo
 `j`-th interval: the ends of the intervals are binary64 numbers, and `v` lies between the word and
 the next one (`asRed_spec`). `Z = V·2^(1029 - q)` is `z·2^381` exactly.
 -/
-import Mathri.Asinh.F64.CR.Acc
-import Mathri.Log2.Table
-import Mathri.Log2.Red
+module
+
+public import Mathri.Asinh.F64.CR.Acc
+public import Mathri.Log2.Table
+public import Mathri.Log2.Red
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

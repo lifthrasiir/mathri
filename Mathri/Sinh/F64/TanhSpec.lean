@@ -9,10 +9,14 @@ The shell reads `|x|` off the word of `x` and flips the sign of `x` into the res
 (`Mathri.Sinh.thExp_spec`), on the kernel of `exp` at `-2|x|`; from it up `±1`, within `2^-53` of
 `tanh x` (`Mathri.Sinh.tanh_big`), an ulp. `±∞` give `±1`, NaN gives NaN, `±0` give `±0`.
 -/
-import Mathri.Sinh.F64.TanhPoly
-import Mathri.Sinh.F64.TanhKernel
-import Mathri.Sinh.F64.Spec
-import Mathri.Atan.F64.SpecWord
+module
+
+public import Mathri.Sinh.F64.TanhPoly
+public import Mathri.Sinh.F64.TanhKernel
+public import Mathri.Sinh.F64.Spec
+public import Mathri.Atan.F64.SpecWord
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

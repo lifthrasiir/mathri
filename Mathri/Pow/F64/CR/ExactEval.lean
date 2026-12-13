@@ -3,9 +3,13 @@ The exact path of the correctly rounded binary64 `pow` computes its models: wher
 `pxIR` returns `pxWd` (`pxIR_eval`), and it fails exactly where `pxOK` does not pass
 (`pxIR_fails`).
 -/
-import Mathri.Pow.F64.CR.Exact
+module
+
+public import Mathri.Pow.F64.CR.Exact
 -- `Exp.evalP`'s equations, generated there (about 9 s in a module that generates them itself)
-import Mathri.Pow.F64.Fn
+public import Mathri.Pow.F64.Fn
+
+@[expose] public section
 
 namespace Mathri.Pow
 

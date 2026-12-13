@@ -5,7 +5,11 @@ Do not edit: rerun the script.
 The constants of the accurate path of the correctly rounded binary64 `sin` (224-bit fixed point),
 with their kernel checks (`Mathri.Sin.F64.CR.AccTable`).
 -/
-import Mathri.Sin.F64.CR.AccTable
+module
+
+public import Mathri.Sin.F64.CR.AccTable
+
+@[expose] public section
 
 namespace Mathri.Sin.F64.CR.AccTableData
 

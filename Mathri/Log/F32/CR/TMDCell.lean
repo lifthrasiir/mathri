@@ -8,9 +8,13 @@ rounding cell of the output.
 * `hard_cell`, `good_cell`: a hard case rounds to its listed word; any other input checked by
   `goodCellOK` is `Good`.
 -/
-import Mathri.F32.ScaleReal
-import Mathri.F32.ExpEncReal
-import Mathri.Log.F32.CR.Cell
+module
+
+public import Mathri.F32.ScaleReal
+public import Mathri.F32.ExpEncReal
+public import Mathri.Log.F32.CR.Cell
+
+@[expose] public section
 
 namespace Mathri.Log.F32.CR
 

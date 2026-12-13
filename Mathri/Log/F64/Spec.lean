@@ -11,10 +11,14 @@ The binary64 `log` of `Mathri.Log.F64.Fn` against its promise, on the fast path.
 * `lnCRMainF_spec`: when Ziv's test passes, its result is `RN(log x)` (`ln_ziv_real`); otherwise the
   accurate path runs, which must keep `LnAccSpec`.
 -/
-import Mathri.Log.F64.Fn
-import Mathri.Log.F64.Err
-import Mathri.Log.Spec
-import Mathri.Log2.F64.CR.Spec
+module
+
+public import Mathri.Log.F64.Fn
+public import Mathri.Log.F64.Err
+public import Mathri.Log.Spec
+public import Mathri.Log2.F64.CR.Spec
+
+@[expose] public section
 
 namespace Mathri.Log
 

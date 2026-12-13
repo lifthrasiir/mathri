@@ -14,8 +14,12 @@ values around it are the multiples of `2^(e+29)`, and the midpoints between them
 - `round_up`, `round_down`: when it is, `m` the midpoint `(⌊n/2^29⌋·2^29 + 2^28)·2^e`, everything
   within that distance of `r` and above `m` rounds as `m + 2^e` does, and below `m` as `m - 2^e`.
 -/
-import Mathri.F64.Scale
-import Mathri.F32.EFT
+module
+
+public import Mathri.F64.Scale
+public import Mathri.F32.EFT
+
+@[expose] public section
 
 namespace Mathri.Hypot.F32
 

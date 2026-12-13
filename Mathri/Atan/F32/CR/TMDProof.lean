@@ -7,10 +7,14 @@ small inputs up to `2^-12` (`good_small`), or `1`, with `arcsin 1 = π/2` (`good
 The default build keeps the axiom: the certificates take minutes of kernel time. The optional
 target `MathriTMD` builds this module and checks it against the axiom.
 -/
-import Mathri.Atan.F32.CR.TMDNear
-import Mathri.Atan.F32.CR.TMDSmall
-import Mathri.F32.Cmp
-import Mathri.F32.Hard
+module
+
+public import Mathri.Atan.F32.CR.TMDNear
+public import Mathri.Atan.F32.CR.TMDSmall
+public import Mathri.F32.Cmp
+public import Mathri.F32.Hard
+
+@[expose] public section
 
 namespace Mathri.Atan.F32.CR
 

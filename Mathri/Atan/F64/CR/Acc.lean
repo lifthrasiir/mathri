@@ -27,7 +27,11 @@ reciprocal `R ≈ 2^380/D` of `D = X1/2^9` by four Newton steps `R ← R·(2F - 
 seed `RD`, `r = Y1·R/2^199 ≈ (Y1/X1)·F`, and the series of `arctan r` to `r^21` by Horner in
 `u = r·r/F` (`h = c₁ - u·(c₃ - u·(…))/F`), `θ = T[j] + r·h/F`.
 -/
-import Mathri.Sin.F64.CR.AccOut
+module
+
+public import Mathri.Sin.F64.CR.AccOut
+
+@[expose] public section
 
 namespace Mathri.Atan
 

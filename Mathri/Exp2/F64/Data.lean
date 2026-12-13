@@ -5,8 +5,12 @@ The data of the binary64 `exp2`: the fast path's coefficients and double-double 
 (`W`, `Mathri.Exp2.F64.Fn`) and the accurate path's table and coefficients (`D`,
 `Mathri.Exp2.F64.CR.Acc`).
 -/
-import Mathri.Exp2.F64.Fn
-import Mathri.Exp2.F64.CR.Acc
+module
+
+public import Mathri.Exp2.F64.Fn
+public import Mathri.Exp2.F64.CR.Acc
+
+@[expose] public section
 
 namespace Mathri.Exp2.F64.Data
 

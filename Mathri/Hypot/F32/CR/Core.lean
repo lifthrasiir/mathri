@@ -2,9 +2,13 @@
 The `hypotf` kernel rounds to binary32 as `h = √(x² + y²)` does (`hk_round`), on finite `x`, `y`
 not both zero: the slow path (`slow_round`), and the three cases of `hkF`.
 -/
-import Mathri.Hypot.F32.CR.Kernel
-import Mathri.Hypot.F32.CR.Slow
-import Mathri.Hypot.F32.CR.Tiny
+module
+
+public import Mathri.Hypot.F32.CR.Kernel
+public import Mathri.Hypot.F32.CR.Slow
+public import Mathri.Hypot.F32.CR.Tiny
+
+@[expose] public section
 
 namespace Mathri.Hypot.F32
 

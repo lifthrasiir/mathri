@@ -2,8 +2,12 @@
 The binary32 `logf_p1` (`Mathri.Log2.lq32F` in base `e`) against its promise: within 2 ulp
 (`Mathri.Log2.lq32F_spec`).
 -/
-import Mathri.Log2.F32.P1.Spec
-import Mathri.Log.Spec
+module
+
+public import Mathri.Log2.F32.P1.Spec
+public import Mathri.Log.Spec
+
+@[expose] public section
 
 namespace Mathri.Log
 

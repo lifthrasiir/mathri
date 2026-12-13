@@ -4,7 +4,11 @@ of `Mathri.TMD.logfHard` (`hardCells`, `(word, log x < 0, Ng, kk)`) and the inpu
 lane (`goodCells`, `(word, log x < 0, Ng, kk, c)`): `log x` lies in the rounding cell of
 `±Ng·2^(kk-47)`.
 -/
-import Mathri.Log.F32.CR.Cell
+module
+
+public import Mathri.Log.F32.CR.Cell
+
+@[expose] public section
 
 namespace Mathri.Log.F32.CR.Cert
 

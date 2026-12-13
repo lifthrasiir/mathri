@@ -4,9 +4,13 @@ that every finite `x ≥ 1 + 2^-52` meets it (`acCRPre_of`): the exponent field 
 `2^320 ≤ W < 2^380`, `2^376 ≤ V < 2^381`, `wf ≤ 2^184` (`|w| ≤ 2^-8`), `S2 ≤ S1`, and `T' ≥ 2^194`.
 What the accurate path promises, on the word of `x`: `AcCRAccSpec`.
 -/
-import Mathri.Asinh.F64.CR.AcoshAccSpec
-import Mathri.Asinh.F64.CR.LinPre
-import Mathri.Atan.F64.SpecWord
+module
+
+public import Mathri.Asinh.F64.CR.AcoshAccSpec
+public import Mathri.Asinh.F64.CR.LinPre
+public import Mathri.Atan.F64.SpecWord
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

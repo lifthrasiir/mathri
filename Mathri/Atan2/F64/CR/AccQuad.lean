@@ -4,9 +4,13 @@ The quadrants of the binary64 `atan2` accurate path: from `θ' ≈ t·2^d·F`, `
 The first octant keeps `θ'` and its scale `2^d`; the others take `⌊θ'/2^d⌋` (within `2^18 + 126`
 of `t·F`) next to `π/2·F` or `π·F`.
 -/
-import Mathri.Atan2.F64.CR.AccTheta
-import Mathri.Atan2.F64.CR.AccOut
-import Mathri.Atan2.F64.Gen
+module
+
+public import Mathri.Atan2.F64.CR.AccTheta
+public import Mathri.Atan2.F64.CR.AccOut
+public import Mathri.Atan2.F64.Gen
+
+@[expose] public section
 
 namespace Mathri.Atan2
 

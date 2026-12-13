@@ -9,9 +9,13 @@ Horner scheme (`Mathri.Sinh.thPolyF`) up to `h₃ ≈ P(s)`, `s = a²`, then the
 `a·(1 + s·P(s))` within `1.5·a·s·2^-53 + a^14/2^32` of `tanh a` (`Mathri.Sinh.tanh_poly_hb`), so
 `a + l` is within `2.97·a·s·2^-53 ≤ 0.75·a·2^-57` of `tanh a` (`thCR_polyR`).
 -/
-import Mathri.Sinh.F64.TanhPoly
-import Mathri.Sinh.F64.CR.FastFn
-import Mathri.Sinh.F64.CR.TanhZiv
+module
+
+public import Mathri.Sinh.F64.TanhPoly
+public import Mathri.Sinh.F64.CR.FastFn
+public import Mathri.Sinh.F64.CR.TanhZiv
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

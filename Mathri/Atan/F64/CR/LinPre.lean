@@ -6,9 +6,13 @@ holds on their domains, for data that passes `ArcAccInst`: `ArcPreAtan` for `2^-
 `arc_comb_add`), hence in `[2^134, 2^192)`; the arguments of `θ` come from the bounds on `S`
 (`arc_sqrt_rel`, `arc_sq_lo`, `arc_sq_hi`). No axiom of the table-maker's dilemma is used.
 -/
-import Mathri.Atan.F64.CR.LinDec
-import Mathri.Atan.F64.CR.AccSpecSin
-import Mathri.Atan.F64.CR.AccSpecErr
+module
+
+public import Mathri.Atan.F64.CR.LinDec
+public import Mathri.Atan.F64.CR.AccSpecSin
+public import Mathri.Atan.F64.CR.AccSpecErr
+
+@[expose] public section
 
 namespace Mathri.Atan
 

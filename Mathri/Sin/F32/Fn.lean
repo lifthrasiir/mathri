@@ -10,9 +10,13 @@ NaN for NaN and infinities.
 Both paths share the kernel and its numeric bound. `sinFullIR_spec` gives `SinSpecFull` from the
 Cody–Waite instance checks, `PHParams.ok` and the same four obligations as `sinCWIR_spec`.
 -/
-import Mathri.Sin.F32.CWFn
-import Mathri.Sin.F32.PH
-import Mathri.F32.Word
+module
+
+public import Mathri.Sin.F32.CWFn
+public import Mathri.Sin.F32.PH
+public import Mathri.F32.Word
+
+@[expose] public section
 
 namespace Mathri.Sin
 

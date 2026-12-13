@@ -9,10 +9,14 @@ The core with the correctly rounded tail runs on `Y = (double)n` (`pwnMag_cr`):
 * `|n| ≥ 2^53`: for `X = 1`, `X^Y = 1 = X^n`, which is far; otherwise `X^n` is below `2^-150` or
   at least `2^128`, and the core says so on `Y` (`pwMag_big`), whatever its tail.
 -/
-import Mathri.Pow.F32.CR.Spec
-import Mathri.Pow.F32.CR.TMD
-import Mathri.Pow.F32.PownBig
-import Mathri.Pow.F32.ShellN
+module
+
+public import Mathri.Pow.F32.CR.Spec
+public import Mathri.Pow.F32.CR.TMD
+public import Mathri.Pow.F32.PownBig
+public import Mathri.Pow.F32.ShellN
+
+@[expose] public section
 
 namespace Mathri.Pow
 

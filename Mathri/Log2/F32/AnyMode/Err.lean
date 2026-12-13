@@ -9,7 +9,11 @@ at most `1.1·|ℓ|`, and `3·u + A/8` when `|ℓ| ≥ 1/32` (`l2FarM`), for a t
 `p` is within `A·|w| + 4η` of `log2 (1 + w)`. In round-to-nearest they are `2.7·u + 1.1·A` and
 `1.2·u + A/8` (`Mathri.Log2.l2NearA`, `Mathri.Log2.l2FarA`).
 -/
-import Mathri.Log2.F32.Err
+module
+
+public import Mathri.Log2.F32.Err
+
+@[expose] public section
 
 namespace Mathri.Log2
 

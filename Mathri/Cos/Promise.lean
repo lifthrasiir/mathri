@@ -1,8 +1,12 @@
 /-
 The `cosf` and `cos` families (`Mathri.Promise`).
 -/
-import Mathri.Cos.Spec
-import Mathri.Promise
+module
+
+public import Mathri.Cos.Spec
+public import Mathri.Promise
+
+@[expose] public section
 
 namespace Mathri.Cos
 

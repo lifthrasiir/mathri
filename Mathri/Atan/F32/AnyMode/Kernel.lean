@@ -8,9 +8,13 @@ The core is within `Q/2^45 + 2^-47` of `arctan Q` (`outKM`). Where the kernel is
 has `1 - a² ≥ 2^-24`) or `Q = 0`; otherwise the result is a constant `π/2` or `π` plus or minus
 the core, at least `π/4` (`outM_real`).
 -/
-import Mathri.Atan.F32.AnyMode.Core
-import Mathri.Atan.F32.AnyMode.AsinRed
-import Mathri.Atan.F32.AsinKer
+module
+
+public import Mathri.Atan.F32.AnyMode.Core
+public import Mathri.Atan.F32.AnyMode.AsinRed
+public import Mathri.Atan.F32.AsinKer
+
+@[expose] public section
 
 namespace Mathri.Atan
 

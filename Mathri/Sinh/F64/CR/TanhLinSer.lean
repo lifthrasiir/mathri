@@ -4,9 +4,13 @@ The series of the binary64 `tanh` accurate path as a word program (`gThSer`): fr
 schemes `Hc`, `Hs` (`gThHor`, every partial value below `2F`), and the 7 limbs of `X1 = 128·Hc` and
 `Y1 = ⌊A·Hs/2^183⌋`, i.e. `thSerXY w`.
 -/
-import Mathri.Sinh.F64.CR.TanhAccPoly
-import Mathri.Sinh.F64.CR.TanhLinDiv
-import Mathri.Atan.F64.CR.LinDec
+module
+
+public import Mathri.Sinh.F64.CR.TanhAccPoly
+public import Mathri.Sinh.F64.CR.TanhLinDiv
+public import Mathri.Atan.F64.CR.LinDec
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

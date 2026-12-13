@@ -2,7 +2,11 @@
 Facts about the real sine used by every kernel: the Lagrange remainder of its Taylor polynomial at
 every real point, and a polynomial lower bound on `|sin x| / |x|`.
 -/
-import FloatLib.Numerics.Enclosure.Trigonometric.SinCosProof
+module
+
+public import FloatLib.Numerics.Enclosure.Trigonometric.SinCosProof
+
+@[expose] public section
 
 namespace Mathri.Real
 

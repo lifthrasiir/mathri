@@ -3,7 +3,11 @@ The fast reduction in a rounding mode `m`, with its correction (`Mathri.Sin.crRe
 within `2u·|T| + δ` of the exact `T = x·128/π - K`, `|T| ≤ 1/2 + 2^-20`, `K ≡ index (mod 256)`,
 `δ ≤ 2^-47`, and `δ ≤ 2^-74·|x|` from `|x| ≥ 2^-7` on (`crRedM_spec`).
 -/
-import Mathri.Sin.F32.AnyMode.Fast
+module
+
+public import Mathri.Sin.F32.AnyMode.Fast
+
+@[expose] public section
 
 namespace Mathri.Sin
 

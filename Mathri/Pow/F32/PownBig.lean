@@ -7,8 +7,12 @@ A positive binary32 other than `1` is at least `1 + 2^-23` or at most `1 - 2^-24
 sign of `n` and `|Y| ≥ 2^53`: `t ≈ Y·log2 |x|` is then far outside `[-151, 128)`, on the side of
 `n·log2 |x|`.
 -/
-import Mathri.Pow.F32.Kernel
-import Mathri.Pow.F32.Shell
+module
+
+public import Mathri.Pow.F32.Kernel
+public import Mathri.Pow.F32.Shell
+
+@[expose] public section
 
 namespace Mathri.Pow
 

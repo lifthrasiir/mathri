@@ -7,12 +7,16 @@ The reductions of the binary32 `asin` and `acos` kernels in a rounding mode `m`
 `a·a` is exact in any mode; above `1/2`, so is `1 - a·a`, and at `a = 1` the root is a zero
 (`sqrtM_zero`).
 -/
-import Mathri.Atan.F32.AsinRed
-import Mathri.Atan.F32.AtanKer
-import Mathri.Atan.F32.AnyMode.Err
-import Mathri.Atan.F32.AnyMode.Fn
-import Mathri.F64.ModeSqrt
-import Mathri.F64.ModeDiv
+module
+
+public import Mathri.Atan.F32.AsinRed
+public import Mathri.Atan.F32.AtanKer
+public import Mathri.Atan.F32.AnyMode.Err
+public import Mathri.Atan.F32.AnyMode.Fn
+public import Mathri.F64.ModeSqrt
+public import Mathri.F64.ModeDiv
+
+@[expose] public section
 
 namespace Mathri.Atan
 

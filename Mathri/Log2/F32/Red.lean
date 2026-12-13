@@ -7,8 +7,12 @@ and `u = ix + (2^62 - OFF)`,
 where `zw` lies in the `j`-th of the 128 runs of `2^45` words from `OFF`, and the normal binary64 of
 word `zw` is `x·2^-k` (`l2_red`). Everything is read off the words, through `wordAbs`.
 -/
-import Mathri.Log2.F32.Fn
-import Mathri.Log2.Red
+module
+
+public import Mathri.Log2.F32.Fn
+public import Mathri.Log2.Red
+
+@[expose] public section
 
 namespace Mathri.Log2
 

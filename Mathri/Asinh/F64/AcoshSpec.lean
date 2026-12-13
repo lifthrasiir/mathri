@@ -10,10 +10,14 @@ data of the binary64 `log2` (`Mathri.Log2.L64Inst`):
 
 `+∞` returns `+∞`, every other input that is not a finite `x ≥ 1` a NaN.
 -/
-import Mathri.Asinh.F64.AcoshFn
-import Mathri.Asinh.F64.AcoshRedSpec
-import Mathri.Asinh.F64.AcoshCore
-import Mathri.Asinh.F64.Spec
+module
+
+public import Mathri.Asinh.F64.AcoshFn
+public import Mathri.Asinh.F64.AcoshRedSpec
+public import Mathri.Asinh.F64.AcoshCore
+public import Mathri.Asinh.F64.Spec
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

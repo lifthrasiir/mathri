@@ -2,8 +2,12 @@
 The steps of the core `K2` of the binary64 `atan_cr`, `asin_cr` and `acos_cr` fast paths
 (`Mathri.Atan.a64K2DIR`, `a64K2HIR`) compute their models.
 -/
-import Mathri.Atan.F64.CR.Fn
-import Mathri.Atan.F64.FnEval
+module
+
+public import Mathri.Atan.F64.CR.Fn
+public import Mathri.Atan.F64.FnEval
+
+@[expose] public section
 
 namespace Mathri.Atan
 

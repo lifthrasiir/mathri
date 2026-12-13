@@ -26,7 +26,11 @@ bound leaves two bits for inputs the searches might have missed.
     cc -O2 -o tmd_exp tools/tmd_exp.c -lmpfr -lgmp
     ./tmd_exp in core-math/src/binary64/exp/exp.wc   # prints OK and exits with 0
 -/
-import Mathri.Exp.F64.CR.TMD
+module
+
+public import Mathri.Exp.F64.CR.TMD
+
+@[expose] public section
 
 namespace Mathri.TMD
 

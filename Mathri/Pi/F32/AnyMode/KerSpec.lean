@@ -2,8 +2,12 @@
 The kernel of `sinf_cr` in a rounding mode `m` at the exact reduced argument of the π functions:
 within `2^-39·|sin(πA)| + 2^-189` of `sin(πA)` (`pfKerM_spec`); see `Mathri.Pi.F32.AnyMode.Kernel`.
 -/
-import Mathri.Pi.F32.AnyMode.Kernel
-import Mathri.Pi.F32.Err
+module
+
+public import Mathri.Pi.F32.AnyMode.Kernel
+public import Mathri.Pi.F32.Err
+
+@[expose] public section
 
 namespace Mathri.Pi
 

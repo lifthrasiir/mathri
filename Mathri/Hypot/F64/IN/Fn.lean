@@ -6,8 +6,12 @@ the cases of `mathri_hypot_cr` (`Mathri.Hypot.F64.CR.Fn`), each returning `c` an
 The kernel computes `δ = (th - c) + tl` from its own `th`, `tl` (`hkPre`); the exact test at `c`
 is the cold function `hypot_sgn`, beside `hypot_hard` and the subnormal path `hypot_den`.
 -/
-import Mathri.Hypot.F64.IN.Spec
-import Mathri.Hypot.F64.CR.Fn
+module
+
+public import Mathri.Hypot.F64.IN.Spec
+public import Mathri.Hypot.F64.CR.Fn
+
+@[expose] public section
 
 namespace Mathri.Hypot.F64
 

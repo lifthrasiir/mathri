@@ -5,9 +5,13 @@ for `2^-60 ≤ a < 2^52`, `a' = a - 2m` (`m = round(a/2)`), `y = 128·a'`, `K = 
 At a binary64 point `a ≥ 2^-60` with `2a` not an integer, `|sin(πa)|` and `|cos(πa)|` are at least
 `2^-61` (`sin_pi_lower64`, `cos_pi_lower64`), as the kernel asks.
 -/
-import Mathri.Pi.F64.Fn
-import Mathri.Pi.F32.Red
-import Mathri.Real.PiBounds
+module
+
+public import Mathri.Pi.F64.Fn
+public import Mathri.Pi.F32.Red
+public import Mathri.Real.PiBounds
+
+@[expose] public section
 
 namespace Mathri.Pi
 

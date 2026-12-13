@@ -10,12 +10,16 @@ rounded under `Mathri.TMD.exp_tmd`, and the FMA-free variants of `p0` and `cr`
 `p1`'s `INV1 ≈ 256/log 2`, `L2H1 + L2L1 ≈ log 2/256` (`Ef64P1Inst`), the FMA-free variants'
 `L2H + L2L ≈ log 2/4096` with a 30-bit `L2H` (`Ef64nRedInst`) and `I ≈ 2^148/log 2` (`AE64Inst`).
 -/
-import Mathri.Exp.F64.Spec
-import Mathri.Exp.F64.CR.LinAcc
-import Mathri.Exp.F64.NoFma
-import Mathri.Exp.F64.P1.Spec
-import Mathri.Exp2.F64.Inst
-import Mathri.Exp2.F64.P1.Data
+module
+
+public import Mathri.Exp.F64.Spec
+public import Mathri.Exp.F64.CR.LinAcc
+public import Mathri.Exp.F64.NoFma
+public import Mathri.Exp.F64.P1.Spec
+public import Mathri.Exp2.F64.Inst
+public import Mathri.Exp2.F64.P1.Data
+
+@[expose] public section
 
 namespace Mathri.Exp.F64.Inst
 

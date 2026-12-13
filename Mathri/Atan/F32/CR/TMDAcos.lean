@@ -8,8 +8,12 @@ kept from the midpoints of the output by the lanes of `Mathri.Atan.F32.CR.AcosCe
 The default build keeps the axiom: the certificates take minutes of kernel time. The optional
 target `MathriTMD` builds this module and checks it against the axiom.
 -/
-import Mathri.Atan.F32.CR.TMDAcosLanes
-import Mathri.Atan.F32.CR.TMDAcosSmall
+module
+
+public import Mathri.Atan.F32.CR.TMDAcosLanes
+public import Mathri.Atan.F32.CR.TMDAcosSmall
+
+@[expose] public section
 
 namespace Mathri.Atan.F32.CR
 

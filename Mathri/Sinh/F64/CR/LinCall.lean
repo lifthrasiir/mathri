@@ -3,7 +3,11 @@ The accurate path of the correctly rounded binary64 `cosh` in MathriIR: the word
 on the word on top of the context (`chAccIR`), printed as the cold C function `cosh_accurate`
 (`chAccCall`), with its value (`chAccCall_eval`).
 -/
-import Mathri.Sinh.F64.CR.LinAcc
+module
+
+public import Mathri.Sinh.F64.CR.LinAcc
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

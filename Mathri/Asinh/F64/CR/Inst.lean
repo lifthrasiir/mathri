@@ -7,12 +7,16 @@ same with `√(x² - 1)` (`Mathri.Asinh.F64.CR.AcoshFn`, `AcoshLinAcc`), under `
 and `mathri_atanh_cr` (`Mathri.Asinh.F64.CR.AtanhFn`, `AtanhLinAcc`), under `Mathri.TMD.atanh_tmd`.
 The programs need FMA.
 -/
-import Mathri.Asinh.F64.CR.LinAcc
-import Mathri.Log2.F64.Inst
-import Mathri.Atan.F64.CR.Inst
-import Mathri.Asinh.F64.CR.AcoshLinAcc
-import Mathri.Asinh.F64.CR.AcoshSpec
-import Mathri.Asinh.F64.CR.AtanhLinAcc
+module
+
+public import Mathri.Asinh.F64.CR.LinAcc
+public import Mathri.Log2.F64.Inst
+public import Mathri.Atan.F64.CR.Inst
+public import Mathri.Asinh.F64.CR.AcoshLinAcc
+public import Mathri.Asinh.F64.CR.AcoshSpec
+public import Mathri.Asinh.F64.CR.AtanhLinAcc
+
+@[expose] public section
 
 namespace Mathri.Asinh.F64.CR.Inst
 

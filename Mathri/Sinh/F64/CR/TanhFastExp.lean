@@ -7,9 +7,13 @@ quotient, then Ziv's test (`Mathri.Sinh.thCR_ziv`).
 of `N/D` (`Mathri.Sinh.thDiv_real`), so within `2^-57·tanh a`; `ql` is below `2^-48` (`thCR_ql`).
 On failure the accurate path runs on the word of `-2a = -(a + a)`, the kernel's argument.
 -/
-import Mathri.Sinh.F64.TanhKernel
-import Mathri.Sinh.F64.CR.FastFn
-import Mathri.Sinh.F64.CR.TanhZiv
+module
+
+public import Mathri.Sinh.F64.TanhKernel
+public import Mathri.Sinh.F64.CR.FastFn
+public import Mathri.Sinh.F64.CR.TanhZiv
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

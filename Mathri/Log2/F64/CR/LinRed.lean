@@ -7,8 +7,12 @@ This file: words as `BitVec.ofNat` of natural numbers (`ow_add` and the like), t
 (`gW`: from `Z` and the two limbs of `Rn[j]`, the 4 limbs of `a = |w|·2^128` and the word of the
 sign of `w`, through the 4 limbs of `P = Z·Rn[j]`).
 -/
-import Mathri.Exp2.F64.CR.LinKernel
-import Mathri.Log2.F64.CR.Acc
+module
+
+public import Mathri.Exp2.F64.CR.LinKernel
+public import Mathri.Log2.F64.CR.Acc
+
+@[expose] public section
 
 namespace Mathri.Log2
 

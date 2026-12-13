@@ -5,8 +5,12 @@ without (`nf`): the cases inside the shell of `Mathri.Hypot.F64.Fn`, and its run
 The kernel (`Mathri.Hypot.F64.CR.KernelFn`) is inlined at its three uses; the subnormal path
 `hypot_den` (`denK`) is a cold function.
 -/
-import Mathri.Hypot.F64.CR.KernelFn
-import Mathri.Hypot.F64.CR.Spec
+module
+
+public import Mathri.Hypot.F64.CR.KernelFn
+public import Mathri.Hypot.F64.CR.Spec
+
+@[expose] public section
 
 namespace Mathri.Hypot.F64
 

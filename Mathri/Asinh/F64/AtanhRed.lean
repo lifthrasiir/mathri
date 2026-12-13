@@ -11,7 +11,11 @@ The reduction of the binary64 `atanh`: `t = (1 + a)/(1 - a)` as a double-double 
 `q + ql` is within `t/2^98` of `t`, with `q ≥ 1` and `|ql| ≤ q/2^48`
 (`Mathri.Asinh.atanhT_spec`).
 -/
-import Mathri.Log2.F64.Fn
+module
+
+public import Mathri.Log2.F64.Fn
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

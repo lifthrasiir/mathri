@@ -10,8 +10,12 @@ and the result is `sh + a5`. The leading product `ch·rh` is now rounded once, i
 (`d1_approx`) the sum `sh + a5` is within `2^-58·|sin a| + (2^-53 + 2^-58)·|rh| + 2^-118`
 (`d2K_real`), so `d1_rel` and the final rounding give `3.3·2^-53·|sin x|`: within 4 ulps.
 -/
-import Mathri.Sin.F64.Approx
-import Mathri.Sin.F64.Fn
+module
+
+public import Mathri.Sin.F64.Approx
+public import Mathri.Sin.F64.Fn
+
+@[expose] public section
 
 namespace Mathri.Sin
 

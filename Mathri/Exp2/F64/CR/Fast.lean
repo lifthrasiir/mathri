@@ -8,7 +8,11 @@ The fast path of the correctly rounded binary64 `exp2`: the kernel of `p0`, then
   word of `lb` plus `ie·2^52` is `RN(T)·2^ie = RN(2^x)` (rounding commutes with `2^ie` in the
   normal range, and `RN(2^x)` stays below `2^1024` since `x ≤ 1024 - 2^-43`).
 -/
-import Mathri.Exp2.F64.Spec
+module
+
+public import Mathri.Exp2.F64.Spec
+
+@[expose] public section
 
 namespace Mathri.Exp2
 

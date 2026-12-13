@@ -3,7 +3,11 @@ What the word program of the binary64 `asinh_cr`'s accurate path needs of the in
 that every finite `x` with `|x| ≥ 2^-26` meets it (`asPre_of`): the exponent field at `997` or above,
 `2^376 ≤ V < 2^381`, `wf ≤ 2^184` (`|w| ≤ 2^-8`), `S2 ≤ S1`, and `T' ≥ 2^194`.
 -/
-import Mathri.Asinh.F64.CR.AccSpec
+module
+
+public import Mathri.Asinh.F64.CR.AccSpec
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

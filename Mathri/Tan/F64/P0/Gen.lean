@@ -6,8 +6,12 @@ Do not edit: rerun the script.
 runs the reductions of the `sin` family and the fast kernel of `mathri_sin_cr` before its test at
 the table entries `k` and `k + 64`, and divides as double-doubles (`Mathri.Tan.tanFn`).
 -/
-import Mathri.Tan.F64.Fn
-import Mathri.Sin.F64.TableData
+module
+
+public import Mathri.Tan.F64.Fn
+public import Mathri.Sin.F64.TableData
+
+@[expose] public section
 
 namespace Mathri.Tan.F64.P0.Gen
 

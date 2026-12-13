@@ -2,8 +2,12 @@
 The promise of the binary32 `pN` `sinpi`, `cospi`, `tanpi` (`Mathri.Pi.F32.PolyFn`): the branches
 of `pqF` around the positive path `pqPos` (`Mathri.Pi.F32.PolyPos`), as in `Mathri.Pi.F32.Spec`.
 -/
-import Mathri.Pi.F32.PolyPos
-import Mathri.Pi.F32.Poly
+module
+
+public import Mathri.Pi.F32.PolyPos
+public import Mathri.Pi.F32.Poly
+
+@[expose] public section
 
 namespace Mathri.Pi
 

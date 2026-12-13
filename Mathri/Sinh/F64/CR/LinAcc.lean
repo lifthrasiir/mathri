@@ -8,10 +8,14 @@ From the word `W` of `a = |x|`: the reduction of `exp` (`Mathri.Exp.gRedEY`) on 
 `gMulShr`), the sum `T`, the selection of `R` by the limb `⌊T/2^128⌋`, and the output of `exp2`
 (`gOut`).
 -/
-import Mathri.Sinh.F64.CR.Acc
-import Mathri.Exp.F64.CR.LinRed
-import Mathri.Exp2.F64.CR.LinAcc
-import Mathri.Atan.F64.CR.LinBase
+module
+
+public import Mathri.Sinh.F64.CR.Acc
+public import Mathri.Exp.F64.CR.LinRed
+public import Mathri.Exp2.F64.CR.LinAcc
+public import Mathri.Atan.F64.CR.LinBase
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

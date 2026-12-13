@@ -4,7 +4,11 @@ cases of `Mathri.TMD.log2fHard` (`hardCells`, `(word, log2 x < 0, Ng, kk)`) and 
 excepted lane (`goodCells`, `(word, log2 x < 0, Ng, kk, c)`): `log2 x` lies in the rounding cell of
 `±Ng·2^(kk-47)`.
 -/
-import Mathri.Log2.F32.CR.Cell
+module
+
+public import Mathri.Log2.F32.CR.Cell
+
+@[expose] public section
 
 namespace Mathri.Log2.F32.CR.Cert
 

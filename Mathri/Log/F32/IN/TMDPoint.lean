@@ -6,10 +6,14 @@ The binary32 numbers of the output of `log` and `log2`, for the proofs of their 
 * `decomp`: a binary32 `y` with `2^-24 ≤ |y| < 256` is a point `(2^24 + 2i)·2^(k-48)` of a lane.
 * `pt_far`: an input checked by `Mathri.Log.F32.IN.ptOK` has no binary32 within the room of its log.
 -/
-import Mathri.Log.F32.IN.Cell
-import Mathri.Log.F32.CR.TMDCell
-import Mathri.F32.EFT
-import Mathri.F32.Interval
+module
+
+public import Mathri.Log.F32.IN.Cell
+public import Mathri.Log.F32.CR.TMDCell
+public import Mathri.F32.EFT
+public import Mathri.F32.Interval
+
+@[expose] public section
 
 namespace Mathri.Log.F32.IN
 

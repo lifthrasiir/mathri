@@ -5,8 +5,12 @@ Do not edit: rerun the script.
 Enclosures of `sin(jπ/128)`, `j = 0..64`: 80 fractional bits, at least `2^-84` away from the
 value; exact at `j = 0`.
 -/
-import Mathri.Real.PiBounds
-import FloatLib.Tactic.Interval
+module
+
+public import Mathri.Real.PiBounds
+public import FloatLib.Tactic.Interval
+
+@[expose] public section
 
 namespace Mathri.Sin.TableEncl
 

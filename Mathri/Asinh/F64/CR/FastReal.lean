@@ -8,7 +8,11 @@ within `2^-68·asinh a` of `asinh a`, with `|c| ≤ 2^-20·asinh a`.
 * `as_big_real`, `a ≥ 2^25`: `X = 2a`, `c = RN(RN(1/(4a))/a)`, with
   `asinh a = log(2a) + log(1 + 1/P)`, `P = 2a·(a + √(1 + a²)) ∈ [4a², 4a² + 1]`.
 -/
-import Mathri.Asinh.F64.Core
+module
+
+public import Mathri.Asinh.F64.Core
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

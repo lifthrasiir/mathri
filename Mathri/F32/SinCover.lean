@@ -4,7 +4,11 @@ blocks in chunks of `checkSin`, and the listed lanes, each checked alone (`laneS
 Every lane `J < 2^23` of the binade `E` outside the hard cases then rounds alike at both ends of
 `F(x) ± b(x)` (`RegionGood`), `x = (2^23 + J)·2^(E-150)`.
 -/
-import Mathri.F32.SinHard
+module
+
+public import Mathri.F32.SinHard
+
+@[expose] public section
 
 namespace Mathri.LaneGeo
 

@@ -6,13 +6,17 @@ is at most `149` for binary32 and `1074` for binary64). The functions return it 
 ulps, or correctly rounded. The other inputs follow ISO C: `±0` give `-∞`, negative inputs (`-∞`
 included) give NaN, `+∞` gives `+∞`, and NaN gives NaN.
 -/
-import Mathri.F32.Special
-import Mathri.F64.Special
-import Mathri.F32.Interval
-import Mathri.F32.Directed
-import Mathri.F64.EFT
-import Mathri.F64.Interval
-import Mathri.IR
+module
+
+public import Mathri.F32.Special
+public import Mathri.F64.Special
+public import Mathri.F32.Interval
+public import Mathri.F32.Directed
+public import Mathri.F64.EFT
+public import Mathri.F64.Interval
+public import Mathri.IR
+
+@[expose] public section
 
 namespace Mathri.Log2
 

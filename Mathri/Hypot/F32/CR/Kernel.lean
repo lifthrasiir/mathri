@@ -16,8 +16,12 @@ A binary32 midpoint above `2^-126` is a binary64 with `2^28` as its low 29 bits.
 the smaller of `P` and `Q`) and `d = m² - s`, exact: `m²` has 50 bits and is within a factor 2 of
 `s`. The kernel uses no FMA.
 -/
-import Mathri.F64.Cvt
-import Mathri.IR
+module
+
+public import Mathri.F64.Cvt
+public import Mathri.IR
+
+@[expose] public section
 
 namespace Mathri.Hypot.F32
 

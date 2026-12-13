@@ -12,8 +12,12 @@ holds `f(c + U)`, `U = 2^L·d`, `f = tan` or the identity.
 
 The regions are in `Mathri.F32.TanRegion`.
 -/
-import Mathri.F32.AtanReal
-import Mathri.F32.LaneTan
+module
+
+public import Mathri.F32.AtanReal
+public import Mathri.F32.LaneTan
+
+@[expose] public section
 
 namespace Mathri.LaneGeo
 

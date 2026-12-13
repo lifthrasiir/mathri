@@ -1,13 +1,17 @@
-import Mathri.F64.Mode
-import FloatLib.Floats.Formats.BinaryInterchange.DirectedSemantics.Division
-import FloatLib.Floats.Formats.BinaryInterchange.DirectedSemantics.Rational.Packing.Upward
-import FloatLib.Floats.Formats.BinaryInterchange.DirectedSemantics.Rational.Packing.Downward
-import FloatLib.Floats.Formats.BinaryInterchange.DirectedSemantics.Rational.Packing.Internal
-import FloatLib.Floats.Formats.BinaryInterchange.DirectedSemantics.Rational.RoundingSemantics.Executable
-import FloatLib.Floats.Formats.BinaryInterchange.DirectedSemantics.Rational.RoundingSemantics.RoundedReal
-import FloatLib.Floats.Formats.BinaryInterchange.DirectedSemantics.Rational.Quotient
-import FloatLib.Floats.Formats.BinaryInterchange.DirectedSemantics.Rounded
-import FloatLib.Floats.Formats.BinaryInterchange.DirectedSemantics.Positive
+module
+
+public import Mathri.F64.Mode
+public import FloatLib.Floats.Formats.BinaryInterchange.DirectedSemantics.Division
+public import FloatLib.Floats.Formats.BinaryInterchange.DirectedSemantics.Rational.Packing.Upward
+public import FloatLib.Floats.Formats.BinaryInterchange.DirectedSemantics.Rational.Packing.Downward
+public import FloatLib.Floats.Formats.BinaryInterchange.DirectedSemantics.Rational.Packing.Internal
+public import FloatLib.Floats.Formats.BinaryInterchange.DirectedSemantics.Rational.RoundingSemantics.Executable
+public import FloatLib.Floats.Formats.BinaryInterchange.DirectedSemantics.Rational.RoundingSemantics.RoundedReal
+public import FloatLib.Floats.Formats.BinaryInterchange.DirectedSemantics.Rational.Quotient
+public import FloatLib.Floats.Formats.BinaryInterchange.DirectedSemantics.Rounded
+public import FloatLib.Floats.Formats.BinaryInterchange.DirectedSemantics.Positive
+
+@[expose] public section
 
 /-!
 # Division in any rounding mode

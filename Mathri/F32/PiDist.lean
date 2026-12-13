@@ -2,7 +2,11 @@
 How close a binary32 value can come to a nonzero multiple of π: one row of rationals per binade,
 checked by `decide`, given rational bounds `lo < π < hi` (`Mathri.Real.PiBounds`).
 -/
-import Mathri.F32.Grid
+module
+
+public import Mathri.F32.Grid
+
+@[expose] public section
 
 namespace Mathri.F32
 

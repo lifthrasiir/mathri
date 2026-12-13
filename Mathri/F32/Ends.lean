@@ -14,11 +14,15 @@ negated for a negative `c`.
 lies within `b` of `f`, the ends enclose `f`; with no binary32 at all within `b` of `f` (the strict
 form of a table-maker's-dilemma axiom), they enclose it strictly (`Mathri.F32.tail_enclX`).
 -/
-import Mathri.F32.Interval
-import Mathri.F64.Cvt
-import Mathri.F64.FastSum
-import Mathri.F64.Interval
-import Mathri.IR
+module
+
+public import Mathri.F32.Interval
+public import Mathri.F64.Cvt
+public import Mathri.F64.FastSum
+public import Mathri.F64.Interval
+public import Mathri.IR
+
+@[expose] public section
 
 namespace Mathri.F32
 

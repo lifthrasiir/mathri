@@ -8,12 +8,16 @@ domain, `+0 ≤ x` below the overflow threshold (below `10` for `tanh`), is a ha
 The default build keeps the axioms: the certificates take several minutes of kernel time. The
 optional target `MathriTMD` builds this module and checks it against the axioms.
 -/
-import Mathri.Sinh.F32.CR.TMDNear
-import Mathri.Sinh.F32.CR.TanhTMDNear
-import Mathri.Sinh.F32.CR.TMD
-import Mathri.F32.Cmp
-import Mathri.Sin.F32.CWFn
-import Mathri.F32.Hard
+module
+
+public import Mathri.Sinh.F32.CR.TMDNear
+public import Mathri.Sinh.F32.CR.TanhTMDNear
+public import Mathri.Sinh.F32.CR.TMD
+public import Mathri.F32.Cmp
+public import Mathri.Sin.F32.CWFn
+public import Mathri.F32.Hard
+
+@[expose] public section
 
 namespace Mathri.Sinh.F32.CR
 

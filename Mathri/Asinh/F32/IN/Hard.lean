@@ -3,9 +3,13 @@ The hard cases of `mathri_asinhf_in` and `mathri_acoshf_in`, run in chunks: the 
 programs on 106 and 51 inputs, about 0.13 s each, which the modules `HardAsinh<k>` and
 `HardAcosh<k>` share so that they are checked in parallel.
 -/
-import Mathri.Asinh.F32.IN.Spec
-import Mathri.Atan.F32.IN.Inst
-import Mathri.Log2.F64.Data
+module
+
+public import Mathri.Asinh.F32.IN.Spec
+public import Mathri.Atan.F32.IN.Inst
+public import Mathri.Log2.F64.Data
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

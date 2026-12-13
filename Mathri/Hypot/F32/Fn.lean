@@ -9,8 +9,12 @@ The special inputs of `hypotf`, around a kernel on the finite pairs.
 
 The kernel runs in the context `[wy, wx, y, x]`.
 -/
-import Mathri.Hypot.Spec
-import Mathri.F32.Sign
+module
+
+public import Mathri.Hypot.Spec
+public import Mathri.F32.Sign
+
+@[expose] public section
 
 namespace Mathri.Hypot.F32
 

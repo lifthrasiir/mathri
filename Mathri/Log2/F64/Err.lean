@@ -14,8 +14,12 @@ With `w = wh + zl = z·R - 1` (exactly), `C1 = C1h + C1l`, `C2 = C2h + C2l` and
 * `hornR_lip`: Horner's scheme with coefficients up to `1/2` moves by at most `0.52·|a - b|` between
   `a` and `b` in `[-1/128, 1/128]`; `Q(wh)` is then within `0.52·|zl|` of `Q(w)`.
 -/
-import Mathri.Log2.F64.Table
-import Mathri.Sin.F64.CR.FastKernel
+module
+
+public import Mathri.Log2.F64.Table
+public import Mathri.Sin.F64.CR.FastKernel
+
+@[expose] public section
 
 namespace Mathri.Log2
 

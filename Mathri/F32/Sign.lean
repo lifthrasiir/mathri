@@ -2,7 +2,11 @@
 The sign and the zeros of a finite binary32, read off its word: the sign bit gives the sign of the
 value, and the value is zero exactly when the word without its sign bit is.
 -/
-import Mathri.F32.Bits
+module
+
+public import Mathri.F32.Bits
+
+@[expose] public section
 
 namespace Mathri.F32
 

@@ -3,7 +3,11 @@
 `h = √(x² + y²)` does (`hk_round`); converted to binary32 it is `RN(h)` below the overflow threshold
 and `+∞` from it up (`crKer_spec`), and the whole function keeps `HypotSpec32CR` (`hypotfCR_spec`).
 -/
-import Mathri.Hypot.F32.CR.Near
+module
+
+public import Mathri.Hypot.F32.CR.Near
+
+@[expose] public section
 
 namespace Mathri.Hypot.F32
 

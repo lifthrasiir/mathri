@@ -9,7 +9,11 @@ real numbers. With `q = x + ℓ`, `N = x - t + ℓ` and `Q = N/(1 + q·t)`, so t
 * `k2B_fin`: an error within `42·2^-54·B³ + 2^-76·q` (`Mathri.Atan.k2B_err`, in `FastKerBE`) is
   within `2^-68·arctan q`, since `arctan q ≥ q/(1 + q²)` (about `0.66·2^-68·arctan q` at `q = 1`).
 -/
-import Mathri.Atan.F64.CR.FastKerE
+module
+
+public import Mathri.Atan.F64.CR.FastKerE
+
+@[expose] public section
 
 namespace Mathri.Atan
 

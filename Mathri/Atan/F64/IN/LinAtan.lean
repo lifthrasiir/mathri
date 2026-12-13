@@ -4,9 +4,13 @@ program (`Mathri.Atan.gAtan`) with the truncating output `gArcOutZ`, printed as 
 `atan_accurate_in`. On every word `atan_in` passes it, it gives the word `atanAccIn D w`
 (`atanAccInF_spec`).
 -/
-import Mathri.Atan.F64.CR.LinAtan
-import Mathri.Atan.F64.CR.LinPre
-import Mathri.Atan.F64.IN.LinAcc
+module
+
+public import Mathri.Atan.F64.CR.LinAtan
+public import Mathri.Atan.F64.CR.LinPre
+public import Mathri.Atan.F64.IN.LinAcc
+
+@[expose] public section
 
 namespace Mathri.Atan
 

@@ -10,8 +10,12 @@ For `|x| = m·2^(e-1075)` (`m < 2^53`, `996 ≤ e ≤ 2046`), the window `W = �
 and `f = |G mod 2^280 - 2^279| / 2^56` (truncated) is `|φ|` in 224-bit fixed point, within `2^-223`.
 The same window serves every exponent, from `2^-27` to the largest binade.
 -/
-import Mathri.Sin.F64.PHR
-import Mathri.Sin.F64.CR.AccTableData
+module
+
+public import Mathri.Sin.F64.PHR
+public import Mathri.Sin.F64.CR.AccTableData
+
+@[expose] public section
 
 namespace Mathri.Sin
 

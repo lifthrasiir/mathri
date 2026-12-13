@@ -20,7 +20,11 @@ the `2^21` inputs around `1` and around `2^-1022`. The closest is `0x0.585557dd6
     cc -O2 -o tmd_log2 tools/tmd_log2.c -lmpfr -lgmp
     ./tmd_log2 in core-math/src/binary64/log2/log2.wc   # prints OK and exits with 0
 -/
-import Mathri.Log2.F64.CR.TMD
+module
+
+public import Mathri.Log2.F64.CR.TMD
+
+@[expose] public section
 
 namespace Mathri.TMD
 

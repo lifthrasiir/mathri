@@ -3,7 +3,11 @@ What a passing `Mathri.LaneGeo.bandsOK` says about each lane: it lies in a band 
 (as the enclosure `[lo, hi]` of `K0 + v` shows) and is separated from every multiple of
 `2^(q-25)`, or it is listed.
 -/
-import Mathri.F32.LaneSin
+module
+
+public import Mathri.F32.LaneSin
+
+@[expose] public section
 
 namespace Mathri.LaneGeo
 

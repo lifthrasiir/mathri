@@ -7,9 +7,13 @@ rounding cell of the output, by enclosures of `sin` at the cell's two midpoints
   midpoints around `Ng·2^(kk-47)`.
 * `hardCellOK`: a listed hard case.
 -/
-import Mathri.Log.F32.CR.Cell
-import Mathri.Atan.F32.CR.TMD
-import Mathri.F32.TrigEnc
+module
+
+public import Mathri.Log.F32.CR.Cell
+public import Mathri.Atan.F32.CR.TMD
+public import Mathri.F32.TrigEnc
+
+@[expose] public section
 
 namespace Mathri.Atan.F32.CR
 

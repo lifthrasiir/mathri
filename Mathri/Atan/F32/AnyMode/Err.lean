@@ -8,7 +8,11 @@ loose, `|K - arctan Q| ≤ arctan Q/2^50 + 2^-48` (`atKM_real`): the absolute pa
 index rounded up from a tiny `Q` (`t = 1/64`, then `arctan Q` is a difference of two terms near
 `1/64`), and the callers need `2^-25` relatively only for `Q ≥ 2^-13`.
 -/
-import Mathri.Atan.F32.Err
+module
+
+public import Mathri.Atan.F32.Err
+
+@[expose] public section
 
 namespace Mathri.Atan
 

@@ -6,8 +6,12 @@ Two real lemmas of the table branch of the binary64 `atan` fast-path core (`Math
 * `k2B_c`: `c = RN(h·RN(S·P))`, `P` the Horner polynomial to `h^11` with coefficients within
   `2^-55`, is `arctan h - h` within `2^-51·|h|·h²` (and `|c| ≤ 0.3335·|h|·h²`), up to `2^-190`.
 -/
-import Mathri.Atan.F64.CoreT
-import Mathri.Real.Atan
+module
+
+public import Mathri.Atan.F64.CoreT
+public import Mathri.Real.Atan
+
+@[expose] public section
 
 namespace Mathri.Atan
 

@@ -3,7 +3,11 @@ Long-integer generators over 32-bit limbs (`Mathri.IR.LinGen`), with their tripl
 complements, selections, table reads, shifts, and the step-by-step proof style (`Ext`). Sums and
 products are in `Mathri.IR.LinMul`.
 -/
-import Mathri.IR.LinGen
+module
+
+public import Mathri.IR.LinGen
+
+@[expose] public section
 
 namespace Mathri.IR.Lin
 

@@ -4,8 +4,12 @@ exceptions, with the index of its fast reduction corrected and its last rounding
 (`Mathri.Sin.anySinFn`): faithful in every rounding mode with no axiom (`any`), the program that
 `mathri_sinf_p0` and `mathri_sinf_p3` run outside round-to-nearest.
 -/
-import Mathri.Sin.F32.AnyMode.Spec
-import Mathri.Sin.F32.NoFma
+module
+
+public import Mathri.Sin.F32.AnyMode.Spec
+public import Mathri.Sin.F32.NoFma
+
+@[expose] public section
 
 namespace Mathri.Sin.F32.P0.GenAny
 

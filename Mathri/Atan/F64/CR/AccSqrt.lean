@@ -7,8 +7,12 @@ The square root of the binary64 `asin`/`acos` accurate path: `arcSqrt D A` withi
 (`AccSqrtNewton`) bring `y·r/F` within `(13/16)·2^-145` of `1`, and `S = ⌊⌊wt·y/F⌋/2^k⌋` is then
 within `√W·(13/16)·2^-145 + 4` of `√W = √V/2^k`.
 -/
-import Mathri.Atan.F64.CR.AccInst
-import Mathri.Atan.F64.CR.AccSqrtNewton
+module
+
+public import Mathri.Atan.F64.CR.AccInst
+public import Mathri.Atan.F64.CR.AccSqrtNewton
+
+@[expose] public section
 
 namespace Mathri.Atan
 

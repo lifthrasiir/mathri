@@ -10,10 +10,14 @@ The ends of the correctly rounded binary64 `tanh` that need no axiom:
   the midpoint `2^-80` below `x` between `n* = 8183583624766079` and `n* + 1`: up to `n*` the
   bracket lies within `2^-80` below `x`, from `n* + 1` within `2^-80` of `x - 2^-79`.
 -/
-import Mathri.Atan.F64.CR.FastSpecRound
-import Mathri.Real.Tanh
-import Mathri.Sin.F64.CR.Tiny
-import Mathri.Exp.F64.CR.AccRed
+module
+
+public import Mathri.Atan.F64.CR.FastSpecRound
+public import Mathri.Real.Tanh
+public import Mathri.Sin.F64.CR.Tiny
+public import Mathri.Exp.F64.CR.AccRed
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

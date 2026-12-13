@@ -3,9 +3,13 @@ The table branch of the binary64 `atan` core as a binary64 program (`Mathri.Atan
 every operation finite and within `u·|exact| + η`, then `Mathri.Atan.a64B_real` (`a64KerB_spec`), given the table point `t`
 and the table entries (`Mathri.Atan.a64TW_spec`, `Mathri.Atan.A64Inst.tab_spec`).
 -/
-import Mathri.Atan.F64.P0.CoreBR
-import Mathri.Atan.F64.P0.CoreTF
-import Mathri.Atan.F64.CoreW
+module
+
+public import Mathri.Atan.F64.P0.CoreBR
+public import Mathri.Atan.F64.P0.CoreTF
+public import Mathri.Atan.F64.CoreW
+
+@[expose] public section
 
 namespace Mathri.Atan
 
@@ -121,6 +125,6 @@ theorem a64KerB_spec {W : A64Words} {c3 c5 c7 c9 c11 c13 : ℚ} {d : ℕ}
     linarith
   have hy := a64_poly7 hh1 r3 r5 r7 eS eb7 ea5 eb5 eP em emm ey
   obtain ⟨hE, hL, hTh⟩ := a64B_real h0 h1 hl hQt (by linarith only [ht0]) ht1 hTab hTl hr hy eL
-  exact ⟨fTh, gL, hTh0.le, hTh, hL, hE⟩
+  exact ⟨fTh, gL, by exact_mod_cast hTh0.le, hTh, hL, hE⟩
 
 end Mathri.Atan

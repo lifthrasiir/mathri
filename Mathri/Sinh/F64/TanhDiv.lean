@@ -6,9 +6,13 @@ The quotient of the binary64 `tanh`'s exp path (`Mathri.Sinh.thDivF`): for `dh �
 `R/(dh + dl)` by `R·dl/(dh·(dh + dl))`, below `2^-98`. The last addition then rounds faithfully
 (`thDiv_spec`).
 -/
-import Mathri.Sinh.F64.TanhFn
-import Mathri.Sin.F64.Kernel
-import Mathri.Atan.F32.Core
+module
+
+public import Mathri.Sinh.F64.TanhFn
+public import Mathri.Sin.F64.Kernel
+public import Mathri.Atan.F32.Core
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

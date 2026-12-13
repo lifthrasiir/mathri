@@ -7,10 +7,14 @@ from it, `|y| = M·2^(be - 150)` with `M = 2^23 + f`, an integer when `be ≥ 15
 divides `M` (its low bits, which are those of `ay`), and odd when moreover `be ≤ 150` and
 `M / 2^(150 - be)` is odd (bit `150 - be` of `ay`; at `be = 127`, the exponent's own low bit).
 -/
-import Mathri.Pow.F32.Fn
-import Mathri.Pow.Spec
-import Mathri.F32.Bits
-import Mathri.F32.Sign
+module
+
+public import Mathri.Pow.F32.Fn
+public import Mathri.Pow.Spec
+public import Mathri.F32.Bits
+public import Mathri.F32.Sign
+
+@[expose] public section
 
 namespace Mathri.Pow
 

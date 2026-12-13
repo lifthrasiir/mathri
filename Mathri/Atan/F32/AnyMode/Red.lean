@@ -8,8 +8,12 @@ finite binary64 `q` in `[0, 1]`,
 so `|q - i/64| ≤ 1/64` (`1/128` in round-to-nearest), `i = 0` at `q = 0`, and the low bits of the
 word of `s` are `i`. `q - t` is no longer exact: the kernel rounds it as any other operation.
 -/
-import Mathri.Atan.F32.Red
-import Mathri.Atan.F32.AnyMode.Fn
+module
+
+public import Mathri.Atan.F32.Red
+public import Mathri.Atan.F32.AnyMode.Fn
+
+@[expose] public section
 
 namespace Mathri.Atan
 

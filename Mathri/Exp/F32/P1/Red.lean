@@ -16,8 +16,12 @@ which moves `e^r` by a factor within `Δ + Δ²` of `1`; so `p·s` is within `ε
 `p·s` is exact: `p ∈ [1/2, 2)`, and at `n = -126` the input is above `-87 > -126·log 2 + 0.33`, so
 `r ≥ 0.33` and `p ≥ 1` (`mul_pow2_onGrid`).
 -/
-import Mathri.Exp.F32.P1.Poly
-import Mathri.Exp2.F32.P1.Red
+module
+
+public import Mathri.Exp.F32.P1.Poly
+public import Mathri.Exp2.F32.P1.Red
+
+@[expose] public section
 
 namespace Mathri.Exp
 

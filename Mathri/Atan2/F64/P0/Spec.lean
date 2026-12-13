@@ -10,9 +10,13 @@ with no axiom. In the general case (`Mathri.Atan2.a2Gen_cases`):
   `2^-65`), the core (within `2^-55` of `arctan Q`, `Mathri.Atan.sp64_ker`), and one of its
   combinations with `π/2` or `π` (`a2TailP0_faith`).
 -/
-import Mathri.Atan2.F64.Spec
-import Mathri.Atan.F64.SpecKer
-import Mathri.Atan.F64.RedDivS
+module
+
+public import Mathri.Atan2.F64.Spec
+public import Mathri.Atan.F64.SpecKer
+public import Mathri.Atan.F64.RedDivS
+
+@[expose] public section
 
 namespace Mathri.Atan2
 

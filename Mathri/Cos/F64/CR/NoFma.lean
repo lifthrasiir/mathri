@@ -4,8 +4,12 @@ the program of `Mathri.Cos.F64.CR.Fn` with the fast path of the `sin` one withou
 `|x|` and the kernel `nfCRKer` with its Ziv test) at the table entry `k + 64`. The reduction is
 proved from `2^-26`: below, down to `2^-27`, the fast path gives up and the accurate path answers.
 -/
-import Mathri.Cos.F64.CR.Fn
-import Mathri.Cos.F64.NoFma
+module
+
+public import Mathri.Cos.F64.CR.Fn
+public import Mathri.Cos.F64.NoFma
+
+@[expose] public section
 
 namespace Mathri.Cos
 

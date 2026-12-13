@@ -10,112 +10,116 @@ versions, for tests and measurements: on every input (`work`: `_cut256` with Pay
 up, `_acc` the accurate path alone, `_f32` with a binary32 kernel), or on a domain (`sinfDomain`,
 `cosfDomain`: `_m256` on `|x| ≤ 256`).
 -/
-import Mathri.Sin.F32.P3.GenM256
-import Mathri.Sin.F32.P5.GenM256
-import Mathri.Sin.F32.P3.GenM32768
-import Mathri.Sin.F32.P0.GenM32768
-import Mathri.Sin.F32.P3.Gen
-import Mathri.Sin.F32.P0.Gen
-import Mathri.Sin.F32.P0.GenAny
-import Mathri.Sin.F32.P3.GenCut256
-import Mathri.Sin.F32.P3.GenCut4
-import Mathri.Sin.F32.CR.Gen
-import Mathri.Cos.F32.P0.GenM32768
-import Mathri.Cos.F32.P0.Gen
-import Mathri.Cos.F32.P0.GenAny
-import Mathri.Cos.F32.P3.Gen
-import Mathri.Cos.F32.P3.GenM256
-import Mathri.Cos.F32.P3.GenM32768
-import Mathri.Cos.F32.P5.GenM256
-import Mathri.Cos.F32.CR.Gen
-import Mathri.Sin.F64.P0.Gen
-import Mathri.Sin.F64.P2.Gen
-import Mathri.Sin.F64.P9.Gen
-import Mathri.Sin.F64.P26.Gen
-import Mathri.Sin.F64.P29.GenF32
-import Mathri.Sin.F64.CR.GenAcc
-import Mathri.Sin.F64.CR.Gen
-import Mathri.Cos.F64.P0.Gen
-import Mathri.Cos.F64.P2.Gen
-import Mathri.Cos.F64.P9.Gen
-import Mathri.Cos.F64.P26.Gen
-import Mathri.Cos.F64.CR.Gen
-import Mathri.Cos.F64.CR.GenAcc
-import Mathri.Tan.F64.P0.Gen
-import Mathri.Tan.F64.P2.Gen
-import Mathri.Tan.F64.P10.Gen
-import Mathri.Tan.F64.P27.Gen
-import Mathri.Tan.F64.CR.Gen
-import Mathri.Tan.F64.CR.GenAcc
-import Mathri.Tan.F32.Inst
-import Mathri.Pi.F32.Inst
-import Mathri.Pi.F32.IN.Inst
-import Mathri.Atan.F32.IN.Inst
-import Mathri.Sinh.F32.IN.Inst
-import Mathri.Asinh.F32.IN.Inst
-import Mathri.Pi.F64.Inst
-import Mathri.Exp.F32.Inst
-import Mathri.Exp2.F32.Inst
-import Mathri.Exp2.F64.Inst
-import Mathri.Exp.F64.Inst
-import Mathri.Log2.F32.Inst
-import Mathri.Log2.F64.Inst
-import Mathri.Log2.F64.P1.Gen
-import Mathri.Log2.F32.P1.Gen
-import Mathri.Log.F32.Inst
-import Mathri.Log.F64.Inst
-import Mathri.Atan.F32.Inst
-import Mathri.Atan.F64.CR.Inst
-import Mathri.Atan.F64.IN.Inst
-import Mathri.Atan2.F64.CR.Inst
-import Mathri.Atan2.F64.P0.Inst
-import Mathri.Atan.F64.P0.Inst
-import Mathri.Atan.Promise
-import Mathri.Asinh.F32.Inst
-import Mathri.Asinh.F64.Inst
-import Mathri.Asinh.F64.CR.Inst
-import Mathri.Asinh.Promise
-import Mathri.Sinh.F32.Inst
-import Mathri.Sinh.F64.Inst
-import Mathri.Sinh.F64.CR.Inst
-import Mathri.Sinh.Promise
-import Mathri.Log.F64.P1.Gen
-import Mathri.Log.F32.P1.Gen
-import Mathri.Registry.NoFma
-import Mathri.Sin.Promise
-import Mathri.Cos.Promise
-import Mathri.Tan.Promise
-import Mathri.Pi.Promise
-import Mathri.Exp2.Promise
-import Mathri.Exp.Promise
-import Mathri.Log2.Promise
-import Mathri.Log.Promise
-import Mathri.Hypot.Promise
-import Mathri.Atan2.Promise
-import Mathri.Atan2.F32.Inst
-import Mathri.Atan2.F32.IN.Gen
-import Mathri.Pow.Promise
-import Mathri.Pow.F32.Inst
-import Mathri.Pow.F64.P0.Inst
-import Mathri.Pow.F64.CR.Inst
-import Mathri.Hypot.F32.CR.Gen
-import Mathri.Hypot.F32.IN.Gen
-import Mathri.Exp.F32.IN.Gen
-import Mathri.Exp2.F32.IN.Gen
-import Mathri.Log2.F32.IN.Gen
-import Mathri.Log.F32.IN.Gen
-import Mathri.Sin.F32.IN.Gen
-import Mathri.Cos.F32.IN.Gen
-import Mathri.Tan.F32.IN.Gen
-import Mathri.Hypot.F32.P20.Gen
-import Mathri.Hypot.F64.CR.Gen
-import Mathri.Hypot.F64.IN.Gen
-import Mathri.Exp2.F64.IN.Gen
-import Mathri.Exp.F64.IN.Gen
-import Mathri.Log2.F64.IN.Gen
-import Mathri.Log.F64.IN.Gen
-import Mathri.Hypot.F64.P45.Gen
-import Mathri.Hypot.F64.P49.Gen
+module
+
+public import Mathri.Sin.F32.P3.GenM256
+public import Mathri.Sin.F32.P5.GenM256
+public import Mathri.Sin.F32.P3.GenM32768
+public import Mathri.Sin.F32.P0.GenM32768
+public import Mathri.Sin.F32.P3.Gen
+public import Mathri.Sin.F32.P0.Gen
+public import Mathri.Sin.F32.P0.GenAny
+public import Mathri.Sin.F32.P3.GenCut256
+public import Mathri.Sin.F32.P3.GenCut4
+public import Mathri.Sin.F32.CR.Gen
+public import Mathri.Cos.F32.P0.GenM32768
+public import Mathri.Cos.F32.P0.Gen
+public import Mathri.Cos.F32.P0.GenAny
+public import Mathri.Cos.F32.P3.Gen
+public import Mathri.Cos.F32.P3.GenM256
+public import Mathri.Cos.F32.P3.GenM32768
+public import Mathri.Cos.F32.P5.GenM256
+public import Mathri.Cos.F32.CR.Gen
+public import Mathri.Sin.F64.P0.Gen
+public import Mathri.Sin.F64.P2.Gen
+public import Mathri.Sin.F64.P9.Gen
+public import Mathri.Sin.F64.P26.Gen
+public import Mathri.Sin.F64.P29.GenF32
+public import Mathri.Sin.F64.CR.GenAcc
+public import Mathri.Sin.F64.CR.Gen
+public import Mathri.Cos.F64.P0.Gen
+public import Mathri.Cos.F64.P2.Gen
+public import Mathri.Cos.F64.P9.Gen
+public import Mathri.Cos.F64.P26.Gen
+public import Mathri.Cos.F64.CR.Gen
+public import Mathri.Cos.F64.CR.GenAcc
+public import Mathri.Tan.F64.P0.Gen
+public import Mathri.Tan.F64.P2.Gen
+public import Mathri.Tan.F64.P10.Gen
+public import Mathri.Tan.F64.P27.Gen
+public import Mathri.Tan.F64.CR.Gen
+public import Mathri.Tan.F64.CR.GenAcc
+public import Mathri.Tan.F32.Inst
+public import Mathri.Pi.F32.Inst
+public import Mathri.Pi.F32.IN.Inst
+public import Mathri.Atan.F32.IN.Inst
+public import Mathri.Sinh.F32.IN.Inst
+public import Mathri.Asinh.F32.IN.Inst
+public import Mathri.Pi.F64.Inst
+public import Mathri.Exp.F32.Inst
+public import Mathri.Exp2.F32.Inst
+public import Mathri.Exp2.F64.Inst
+public import Mathri.Exp.F64.Inst
+public import Mathri.Log2.F32.Inst
+public import Mathri.Log2.F64.Inst
+public import Mathri.Log2.F64.P1.Gen
+public import Mathri.Log2.F32.P1.Gen
+public import Mathri.Log.F32.Inst
+public import Mathri.Log.F64.Inst
+public import Mathri.Atan.F32.Inst
+public import Mathri.Atan.F64.CR.Inst
+public import Mathri.Atan.F64.IN.Inst
+public import Mathri.Atan2.F64.CR.Inst
+public import Mathri.Atan2.F64.P0.Inst
+public import Mathri.Atan.F64.P0.Inst
+public import Mathri.Atan.Promise
+public import Mathri.Asinh.F32.Inst
+public import Mathri.Asinh.F64.Inst
+public import Mathri.Asinh.F64.CR.Inst
+public import Mathri.Asinh.Promise
+public import Mathri.Sinh.F32.Inst
+public import Mathri.Sinh.F64.Inst
+public import Mathri.Sinh.F64.CR.Inst
+public import Mathri.Sinh.Promise
+public import Mathri.Log.F64.P1.Gen
+public import Mathri.Log.F32.P1.Gen
+public import Mathri.Registry.NoFma
+public import Mathri.Sin.Promise
+public import Mathri.Cos.Promise
+public import Mathri.Tan.Promise
+public import Mathri.Pi.Promise
+public import Mathri.Exp2.Promise
+public import Mathri.Exp.Promise
+public import Mathri.Log2.Promise
+public import Mathri.Log.Promise
+public import Mathri.Hypot.Promise
+public import Mathri.Atan2.Promise
+public import Mathri.Atan2.F32.Inst
+public import Mathri.Atan2.F32.IN.Gen
+public import Mathri.Pow.Promise
+public import Mathri.Pow.F32.Inst
+public import Mathri.Pow.F64.P0.Inst
+public import Mathri.Pow.F64.CR.Inst
+public import Mathri.Hypot.F32.CR.Gen
+public import Mathri.Hypot.F32.IN.Gen
+public import Mathri.Exp.F32.IN.Gen
+public import Mathri.Exp2.F32.IN.Gen
+public import Mathri.Log2.F32.IN.Gen
+public import Mathri.Log.F32.IN.Gen
+public import Mathri.Sin.F32.IN.Gen
+public import Mathri.Cos.F32.IN.Gen
+public import Mathri.Tan.F32.IN.Gen
+public import Mathri.Hypot.F32.P20.Gen
+public import Mathri.Hypot.F64.CR.Gen
+public import Mathri.Hypot.F64.IN.Gen
+public import Mathri.Exp2.F64.IN.Gen
+public import Mathri.Exp.F64.IN.Gen
+public import Mathri.Log2.F64.IN.Gen
+public import Mathri.Log.F64.IN.Gen
+public import Mathri.Hypot.F64.P45.Gen
+public import Mathri.Hypot.F64.P49.Gen
+
+@[expose] public section
 
 namespace Mathri.Registry
 

@@ -2,8 +2,12 @@
 The binary64 `log_p1` (`Mathri.Log2.lq64F` in base `e`) against its promise: within 2 ulp
 (`Mathri.Log2.lq64F_spec`).
 -/
-import Mathri.Log2.F64.P1.Spec
-import Mathri.Log.Spec
+module
+
+public import Mathri.Log2.F64.P1.Spec
+public import Mathri.Log.Spec
+
+@[expose] public section
 
 namespace Mathri.Log
 

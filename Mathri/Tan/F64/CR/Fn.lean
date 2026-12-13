@@ -8,10 +8,14 @@ kernel at `k` and `k + 64`, their quotient `q + ql` within `2^-61·|tan x|`) wit
 `2^-60` in place of the final rounding (`tanKerZ`). As for `cos`, the program is generic in the
 fast path, so that `mathri_tan_cr_acc` has none.
 -/
-import Mathri.Tan.F64.Fn
-import Mathri.Tan.F64.CR.LinAcc
-import Mathri.Sin.F64.CR.Fn
-import Mathri.Cos.F64.CR.Fn
+module
+
+public import Mathri.Tan.F64.Fn
+public import Mathri.Tan.F64.CR.LinAcc
+public import Mathri.Sin.F64.CR.Fn
+public import Mathri.Cos.F64.CR.Fn
+
+@[expose] public section
 
 namespace Mathri.Tan
 

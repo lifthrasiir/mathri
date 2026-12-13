@@ -5,7 +5,11 @@ Error propagation for binary64 in round-to-nearest: bounds of products and sums 
 `rn_div`). With `u` and `η` as numerals (`u_eq`, `η_le`, `weaken_η`) the bounds stay linear, which
 is what `linarith` needs.
 -/
-import Mathri.F64.Ops
+module
+
+public import Mathri.F64.Ops
+
+@[expose] public section
 
 namespace Mathri.F64
 

@@ -7,9 +7,13 @@ What a passing `Mathri.LaneGeo.checkR` says about real numbers.
 * `RegionR.far`, `RegionR.near`: as `RegionH.far` and `RegionH.near`.
 * `RegionR.good`, `RegionR.goodAlone`: as `RegionH.good`, for a check of midpoints.
 -/
-import Mathri.F32.HypPt
-import Mathri.F32.LaneRot
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+module
+
+public import Mathri.F32.HypPt
+public import Mathri.F32.LaneRot
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+
+@[expose] public section
 
 namespace Mathri.F32
 

@@ -7,8 +7,12 @@ the sign of `w` picks one. It needs every partial sum below `2^128` (`l64HorLinO
 difference, `a·H/2^128 ≤ c`, which `l64HorOK` gives for `a ≤ 2^120`. `M = 2·a·H` is exact in 9 limbs,
 `Λ[j]` is read from a table of 9 limbs an entry, and `S1`, `S2` are exact in 9 limbs.
 -/
-import Mathri.Log2.F64.CR.LinRed
-import Mathri.Log2.F64.CR.AccKernel
+module
+
+public import Mathri.Log2.F64.CR.LinRed
+public import Mathri.Log2.F64.CR.AccKernel
+
+@[expose] public section
 
 namespace Mathri.Log2
 

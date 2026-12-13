@@ -5,7 +5,11 @@
 `RN(K(√(1 - a²)/a))` for `x > 0`, `π - K(√(1 - a²)/a)` for `x < 0`, within `2^-54` relative
 before the last rounding.
 -/
-import Mathri.Atan.F64.P0.SpecAsin
+module
+
+public import Mathri.Atan.F64.P0.SpecAsin
+
+@[expose] public section
 
 namespace Mathri.Atan
 

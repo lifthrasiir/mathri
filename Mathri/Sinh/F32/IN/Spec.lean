@@ -11,11 +11,15 @@
 * Past the main paths: `|sinh x|, cosh x ≥ 2^128` (`big_of_ge`), enclosed by the largest finite
   binary32 and `∞`; `1 - 2^-27 ≤ tanh |x| < 1` from `10` up, enclosed by `1` and its neighbour.
 -/
-import Mathri.Sinh.F32.IN.Fn
-import Mathri.Sinh.F32.IN.TMD
-import Mathri.Sinh.F32.Spec
-import Mathri.Atan.F32.IN.Spec
-import Mathri.Real.HypTiny
+module
+
+public import Mathri.Sinh.F32.IN.Fn
+public import Mathri.Sinh.F32.IN.TMD
+public import Mathri.Sinh.F32.Spec
+public import Mathri.Atan.F32.IN.Spec
+public import Mathri.Real.HypTiny
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

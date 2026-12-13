@@ -9,8 +9,12 @@ Real facts behind the binary64 `atan`, `asin` and `acos` proofs:
 * `sp64_ker_rel`: the core's `2^-56` around `arctan Q`, with `Q` within `2^-62` relative of `r`,
   is `2^-55` around `arctan r`.
 -/
-import Mathri.Real.Atan
-import Mathri.Real.PiBounds
+module
+
+public import Mathri.Real.Atan
+public import Mathri.Real.PiBounds
+
+@[expose] public section
 
 namespace Mathri.Atan
 

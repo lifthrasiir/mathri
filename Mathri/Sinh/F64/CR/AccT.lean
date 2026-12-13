@@ -6,8 +6,12 @@ against `2^X + 2^-X = 2·cosh a`: with `Y±` at most `2` below `(±X + 2048)·2^
 of `N⁻` by `d = ie⁺ - ie⁻ ≥ 1` truncates less than `c⁺` (`chSh_eq`: it is `⌊N⁻/2^d⌋`), and
 `T < 2^129` since `R⁺ < 2^128` and `⌊N⁻/2^d⌋ < 2^128`.
 -/
-import Mathri.Sinh.F64.CR.AccKer
-import Mathri.Sinh.F64.CR.Acc
+module
+
+public import Mathri.Sinh.F64.CR.AccKer
+public import Mathri.Sinh.F64.CR.Acc
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

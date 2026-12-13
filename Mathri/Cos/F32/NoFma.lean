@@ -4,10 +4,14 @@ which uses no FMA, without its hard cases, as one shared C function (`mathri_cos
 within one ulp of `cos` on every input with no axiom (`crCosNF_spec`), so it stands for every
 binary32 `cos` of accuracy `p ≥ 0`, on every domain.
 -/
-import Mathri.Cos.F32.CR.Faithful
-import Mathri.Sin.F32.CR.Gen
-import Mathri.Cos.F32.P0.Gen
-import Mathri.Sin.F32.NoFma
+module
+
+public import Mathri.Cos.F32.CR.Faithful
+public import Mathri.Sin.F32.CR.Gen
+public import Mathri.Cos.F32.P0.Gen
+public import Mathri.Sin.F32.NoFma
+
+@[expose] public section
 
 namespace Mathri.NoFma
 

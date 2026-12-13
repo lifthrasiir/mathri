@@ -4,11 +4,15 @@ The square root of the subnormal path of the correctly rounded binary64 `hypot`
 1.42 of `H = √(a² + b²)` (`den_th`), with `roundW`, the integer nearest a binary64 `th ≥ 0` read
 off its word (`roundW_spec`).
 -/
-import Mathri.Hypot.F64.CR.Test
-import Mathri.F64.Cvt
-import Mathri.F64.Next
-import Mathri.Hypot.F64.CR.Err
-import Mathri.F64.Ovf
+module
+
+public import Mathri.Hypot.F64.CR.Test
+public import Mathri.F64.Cvt
+public import Mathri.F64.Next
+public import Mathri.Hypot.F64.CR.Err
+public import Mathri.F64.Ovf
+
+@[expose] public section
 
 namespace Mathri.Hypot.F64
 

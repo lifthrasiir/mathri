@@ -8,8 +8,12 @@ Both arguments of `θ` are computed and selected by `|x| > 1`: `(F, A)` or `(M·
 `PI2 - θ`, rounded by `gArcOut`. For every word, `X ∈ [F, 2F)` and `Y ≤ X`; the program needs of
 `w` only that the rounded value is in `[2^134, 2^192)` (`ArcPreAtan`).
 -/
-import Mathri.IR.LinInline
-import Mathri.Atan.F64.CR.LinDec
+module
+
+public import Mathri.IR.LinInline
+public import Mathri.Atan.F64.CR.LinDec
+
+@[expose] public section
 
 namespace Mathri.Atan
 

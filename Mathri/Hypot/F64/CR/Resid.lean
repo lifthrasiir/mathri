@@ -3,8 +3,12 @@ The residual of the root step of the correctly rounded binary64 `hypot`, `th² -
 (`rho_spec`): `fma(th, th, -r2)`, or without FMA `(th·th - r2) + dkE(th)`, where `th·th - r2` is
 exact by Sterbenz's lemma and `dkE(th) = th² - th·th` by Dekker's square.
 -/
-import Mathri.F64.Dekker
-import Mathri.F64.FastSum
+module
+
+public import Mathri.F64.Dekker
+public import Mathri.F64.FastSum
+
+@[expose] public section
 
 namespace Mathri.Hypot.F64
 

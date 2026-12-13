@@ -8,7 +8,11 @@ The errors of the binary64 logarithm of a double-double (`Mathri.Asinh.F64.Kerne
 * `lnDD_real`: with `c = RN(tl/th)`, the same sum is within
   `log th/2^63 + |tl/th|/2^46 + 2^-999` of `log(th + tl)`, for `|tl| ≤ th/2^48`.
 -/
-import Mathri.F64.Ops
+module
+
+public import Mathri.F64.Ops
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

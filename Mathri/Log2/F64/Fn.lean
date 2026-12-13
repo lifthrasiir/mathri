@@ -27,10 +27,14 @@ The main path scales a subnormal `x` by `2^52` (exactly), then runs the kernel o
 The programs need FMA (`zl`, `ul`, `tl`). `p0` (`Mathri.Log2.F64.P0.Fn`) runs the same reduction
 and tables (`l64KerB`) with a shorter body, and returns `h + l`.
 -/
-import Mathri.Log2.Spec
-import Mathri.Log2.Red
-import Mathri.IR
-import Mathri.F64.Cvt
+module
+
+public import Mathri.Log2.Spec
+public import Mathri.Log2.Red
+public import Mathri.IR
+public import Mathri.F64.Cvt
+
+@[expose] public section
 
 namespace Mathri.Log2
 

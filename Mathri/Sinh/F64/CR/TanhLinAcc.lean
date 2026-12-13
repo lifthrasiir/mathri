@@ -8,10 +8,14 @@ The accurate path of the correctly rounded binary64 `tanh` in MathriIR: the cold
 
 with its value on each branch (`thAccF_hard`, `thAccF_ser`, `thAccF_exp`).
 -/
-import Mathri.Sinh.F64.CR.TanhLinSer
-import Mathri.Sinh.F64.CR.TanhLinExp
-import Mathri.Atan.F64.CR.LinAtan
-import Mathri.Exp2.F64.Fn
+module
+
+public import Mathri.Sinh.F64.CR.TanhLinSer
+public import Mathri.Sinh.F64.CR.TanhLinExp
+public import Mathri.Atan.F64.CR.LinAtan
+public import Mathri.Exp2.F64.Fn
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

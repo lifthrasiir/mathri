@@ -8,8 +8,12 @@ On a finite `x > 0` the fast path's `h + l` is within `37·2^-69·|log2 x|` of `
 `RN(log2 x)` (`Mathri.Sin.c64_ziv`; at `x = 1`, `h = l = 0` and it is `0`); otherwise the accurate
 path runs.
 -/
-import Mathri.Log2.F64.CR.AccSpec
-import Mathri.Sin.F64.CR.Fast
+module
+
+public import Mathri.Log2.F64.CR.AccSpec
+public import Mathri.Sin.F64.CR.Fast
+
+@[expose] public section
 
 namespace Mathri.Log2
 

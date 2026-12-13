@@ -11,8 +11,12 @@ The shell of the binary32 interval versions `log2f_in` and `logf_in` around a bi
 At `x = 1` the kernel's value is `0`, so the ends are `[+0, +0]`: the instances check it by running
 the program (`l2InOneOK`).
 -/
-import Mathri.Log2.F32.Fn
-import Mathri.F32.EndsEx
+module
+
+public import Mathri.Log2.F32.Fn
+public import Mathri.F32.EndsEx
+
+@[expose] public section
 
 namespace Mathri.Log2
 

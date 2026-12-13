@@ -3,7 +3,11 @@
 `sin` one at the table entry `k + 64`) and the accurate path when its test fails.
 Axiom: `Mathri.TMD.cos_tmd`.
 -/
-import Mathri.Cos.F64.CR.Fn
+module
+
+public import Mathri.Cos.F64.CR.Fn
+
+@[expose] public section
 
 namespace Mathri.Cos.F64.CR.Gen
 

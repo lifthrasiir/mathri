@@ -3,8 +3,12 @@ The output of the accurate path of the correctly rounded binary64 `sin`: the bin
 `±RN(N/2^224)`, built from the top 64 bits of `N` (jammed: the discarded bits leave a sticky bit),
 rounded by 11 bits to nearest-even, and the exponent `log₂N + 799`.
 -/
-import Mathri.Sin.F64.CR.AccRound
-import Mathri.F64.Bits
+module
+
+public import Mathri.Sin.F64.CR.AccRound
+public import Mathri.F64.Bits
+
+@[expose] public section
 
 set_option maxRecDepth 20000
 

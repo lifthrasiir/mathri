@@ -17,9 +17,13 @@ them, the same for both (`pdLK_main`, `pdEK_spec`, `pdTP_spec`, `pdMA_spec`):
   exact unless a factor is below `2^-484`, then within `2^-300`);
 * `pdMA` without FMA rounds twice: within `u·|ab + c| + 2u·|ab| + 2^-199` of `ab + c`.
 -/
-import Mathri.Log2.F64.Spec
-import Mathri.Exp2.F64.NoFma
-import Mathri.F64.TwoProd
+module
+
+public import Mathri.Log2.F64.Spec
+public import Mathri.Exp2.F64.NoFma
+public import Mathri.F64.TwoProd
+
+@[expose] public section
 
 namespace Mathri.Pow
 

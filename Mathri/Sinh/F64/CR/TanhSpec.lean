@@ -9,10 +9,14 @@ is `RN(tanh x)` (`Mathri.Sinh.thCR_tiny`); below `1/8` the polynomial fast path
 (`Mathri.Sinh.thAccPoly_spec`, `Mathri.Sinh.thAccExp_spec`); from there up `±1`
 (`Mathri.Sinh.thCR_one`).
 -/
-import Mathri.Sinh.F64.CR.TanhAccSpec
-import Mathri.Sinh.F64.CR.TanhFn
-import Mathri.Sinh.F64.TanhSpec
-import Mathri.Atan.F64.CR.FastSpecOut
+module
+
+public import Mathri.Sinh.F64.CR.TanhAccSpec
+public import Mathri.Sinh.F64.CR.TanhFn
+public import Mathri.Sinh.F64.TanhSpec
+public import Mathri.Atan.F64.CR.FastSpecOut
+
+@[expose] public section
 
 namespace Mathri.Sinh
 

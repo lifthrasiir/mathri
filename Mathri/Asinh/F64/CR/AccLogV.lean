@@ -8,9 +8,13 @@ As in `log2`'s kernel (`Mathri.Log2.l64AccKer_err`): the table contributes at mo
 for `k ≠ 0`, `≥ (1.39/1.5)·|w|` away from the interval of `1`, and `≥ 1.39·|w|` in it. There the
 `2^66` needs `w = 0` or `w ≥ 2^-26`, hence the hypothesis `V = 2^376 ∨ V ≥ 2^376 + 2^350`.
 -/
-import Mathri.Asinh.F64.CR.AccLogM
-import Mathri.Asinh.F64.CR.AccLogRed
-import Mathri.Log2.F64.Spec
+module
+
+public import Mathri.Asinh.F64.CR.AccLogM
+public import Mathri.Asinh.F64.CR.AccLogRed
+public import Mathri.Log2.F64.Spec
+
+@[expose] public section
 
 namespace Mathri.Asinh
 

@@ -7,8 +7,12 @@ path's result is not finite (the test failed). It meets `SinSpec64CR`.
 The program is generic in the kernel program and in the accurate path, which is instantiated only
 in the final function (`c64CRFn`), so that its thousands of `let`s stay out of the proofs.
 -/
-import Mathri.Sin.F64.CR.FastKernelIR
-import Mathri.Sin.F64.CR.FnAcc
+module
+
+public import Mathri.Sin.F64.CR.FastKernelIR
+public import Mathri.Sin.F64.CR.FnAcc
+
+@[expose] public section
 
 namespace Mathri.Sin
 

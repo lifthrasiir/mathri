@@ -6,8 +6,12 @@ the Horner sum of the coefficient differences (`subCoefs`), so that the check se
 cancellation: the obligation `|hornR (subCoefs cs (logCoefs L 0 N)) w| ≤ φ` on `[a, b]` gives
 `|w·P(w) - log(1 + w)/L| ≤ (φ + W^N/((1 - W)·L))·|w|` for `|w| ≤ W` (`p1Approx`).
 -/
-import Mathri.Log2.Poly
-import Mathri.Real.Log2
+module
+
+public import Mathri.Log2.Poly
+public import Mathri.Real.Log2
+
+@[expose] public section
 
 namespace Mathri.Log2
 

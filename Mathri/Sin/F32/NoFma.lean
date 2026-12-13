@@ -4,9 +4,13 @@ uses no FMA, without its two hard cases, as one shared C function (`mathri_sinf_
 within one ulp of `sin` on every input with no axiom (`crNF_spec`), so it stands for every binary32
 function of accuracy `p ≥ 0`, on every domain.
 -/
-import Mathri.Sin.F32.CR.Faithful
-import Mathri.Sin.F32.CR.Gen
-import Mathri.Sin.F32.P0.Gen
+module
+
+public import Mathri.Sin.F32.CR.Faithful
+public import Mathri.Sin.F32.CR.Gen
+public import Mathri.Sin.F32.P0.Gen
+
+@[expose] public section
 
 namespace Mathri.NoFma
 

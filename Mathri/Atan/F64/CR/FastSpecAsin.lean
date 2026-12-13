@@ -5,8 +5,12 @@
 (`K2(a/√(1 - a²))` below `RN(1/√2)`, `π/2 - K2(√(1 - a²)/a)` from it up) passes Ziv's test only
 when it rounds to `RN(arcsin |x|)`, and otherwise the answer is `acc`'s.
 -/
-import Mathri.Atan.F64.CR.FastSpecAtan
-import Mathri.Atan.F64.CR.FastSpecLoHi
+module
+
+public import Mathri.Atan.F64.CR.FastSpecAtan
+public import Mathri.Atan.F64.CR.FastSpecLoHi
+
+@[expose] public section
 
 namespace Mathri.Atan
 
