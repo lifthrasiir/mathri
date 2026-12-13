@@ -29,6 +29,17 @@ def log2f : Family IR.Fn1 where
 
 def ofLog2f (c : CertifiedLog2f) : Impl log2f := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
+/-- The promise of `mathri_log2f_<acc>`, of the function a program computes. -/
+def log2fOn (g : FloatLib.Floats.Binary32 → FloatLib.Floats.Binary32) : Acc → Prop
+  | .cr => Log2Spec32CR g
+  | .p n => Log2Spec32 g n
+
+/-- A faithful program of `log2f` proved in every rounding mode. -/
+def anyLog2f (c : CertifiedLog2f)
+    (h : ∀ m : IR.Mode, Log2Spec32 (c.fn.runM m) c.p) (thm : String) :
+    AnyMode32 :=
+  ⟨log2f, log2fOn, fun _ a => by cases a <;> exact Iff.rfl, ofLog2f c, h, thm⟩
+
 def ofLog2fCR (c : CertifiedLog2fCR) : Impl log2f :=
   ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.log2f_tmd", c.sound, none⟩
 

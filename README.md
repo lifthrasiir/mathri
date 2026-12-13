@@ -73,8 +73,8 @@ An `_in` name returns an enclosure `[lo, hi]` of the exact result: `lo ≤ f(x) 
 | **[`hypotf`](docs/hypotf.md)** | 7.0 / 0.92 | 7.6 / 0.94 | 7.6 / 0.94 | 13.4 / 1.6 | — |
 | **[`log`](docs/log.md)** | 11.8 / 3.4 | 21.6 / 5.3 | 15.1 / 3.3 |  | [`log_tmd`](Mathri/Log/F64/CR/TMD.lean#L35) |
 | **[`log2`](docs/log2.md)** | 11.9 / 3.6 | 21.1 / 5.0 | 14.2 / 3.2 |  | [`log2_tmd`](Mathri/Log2/F64/CR/TMD.lean#L36) |
-| **[`log2f`](docs/log2f.md)** | 10.1 / 1.3 | 16.0 / 2.5 | 10.0 / 1.7 | 21.4 / 3.2 | ([`log2f_tmd`](Mathri/Log2/F32/CR/TMD.lean#L44)) |
-| **[`logf`](docs/logf.md)** | 8.2 / 1.5 | 16.9 / 2.7 | 10.8 / 1.7 | 22.0 / 3.6 | ([`logf_tmd`](Mathri/Log/F32/CR/TMD.lean#L70)) |
+| **[`log2f`](docs/log2f.md)** | 10.1 / 1.3 | 16.0 / 2.5 | 12.6 / 2.1 | 21.4 / 3.2 | ([`log2f_tmd`](Mathri/Log2/F32/CR/TMD.lean#L44)) |
+| **[`logf`](docs/logf.md)** | 8.2 / 1.5 | 16.9 / 2.7 | 13.4 / 2.1 | 22.0 / 3.6 | ([`logf_tmd`](Mathri/Log/F32/CR/TMD.lean#L70)) |
 | **[`pow`](docs/pow.md)** | 20.8 / 7.0 | 35.3 / 14.4 | 30.5 / 9.9 |  | [`pow_tmd`](Mathri/Pow/F64/CR/TMD.lean#L50) |
 | **[`powf`](docs/powf.md)** | 17.9 / 2.3 | 31.7 / 8.4 | 30.7 / 7.4 |  | [`powf_tmd`](Mathri/Pow/F32/CR/TMD.lean#L69) |
 | **[`pown`](docs/pow.md)** | — | 27.5 / 12.3 | 23.2 / 8.2 |  | [`pow_tmd`](Mathri/Pow/F64/CR/TMD.lean#L50) (`\|n\| ≤ 2^53`) |

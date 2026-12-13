@@ -11,10 +11,10 @@ On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for
 | `mathri_logf_cr_x4` | 20.3 / 1.8 |
 | `mathri_logf_cr_x8` | 27.9 / 1.8 |
 | `mathri_logf_cr_x16` | 33.1 / 1.8 |
-| `mathri_logf_p0` | 10.8 / 1.7 |
-| `mathri_logf_p0_x4` | 13.2 / 0.91 |
-| `mathri_logf_p0_x8` | 19.3 / 1.0 |
-| `mathri_logf_p0_x16` | 22.3 / 0.96 |
+| `mathri_logf_p0` | 13.4 / 2.1 |
+| `mathri_logf_p0_x4` | 16.8 / 1.7 |
+| `mathri_logf_p0_x8` | 24.9 / 1.7 |
+| `mathri_logf_p0_x16` | 30.7 / 1.6 |
 | `mathri_logf_p1` | 8.5 / 1.3 |
 | `mathri_logf_p1_x4` | 11.4 / 0.80 |
 | `mathri_logf_p1_x8` | 18.7 / 0.90 |
@@ -65,6 +65,10 @@ The proof runs the lanes of `expf` ([expf.md](expf.md#correct-rounding)) on the 
 The strict axiom is also proved, in `MathriTMD`: `Mathri.TMD.logf_in_tmd_proved` in [`Mathri/Log/F32/IN/TMDProof.lean`](../Mathri/Log/F32/IN/TMDProof.lean), restated with `mathri_logf_in` by `MathriTMD.logf_in`. As for `log2f` ([log2f.md](log2f.md#interval-version)), the lanes sit at the binary32 numbers `y` of the output, and the regions check `e^y` against the input grid (`tools/gen_logf_cert.py in`, [`Mathri/Log/F32/IN/Cert/`](../Mathri/Log/F32/IN/Cert)). The lanes flagged are the 17 hard inputs, checked directly to have `log x` strictly between their two listed ends (`hardPtOK`; `x = 1`, the one exact entry, is checked apart, `exact_ok`), 12 inputs checked directly to lie between two binary32 numbers with room `b` on both sides (`ptCellOK`, in [`Mathri/Log/F32/IN/Cell.lean`](../Mathri/Log/F32/IN/Cell.lean)), and lanes past the largest binary32 input.
 
 ## Directed rounding modes
+
+`mathri_logf_p0` and its SPMD versions have no rounding-mode guard when built with FMA: they are faithful in every rounding mode (theorem `Mathri.Log.F32.Inst.p0_any`; proofs in `Mathri/Log/F32/AnyMode/` on those of `mathri_log2f_p0`, [log2f.md](log2f.md#directed-rounding-modes)). The product by RN(log 2) adds one more rounding, and the kernel stays within `2^-26·|log x| + 16η`. As in `log2f`, `x = 1` gives `+0` by a test of the word, and round-to-nearest results are those of before. On the M4 this costs 2.8 ns of latency (10.6 / 1.9 with the guard) and takes the SPMD versions from about 0.95 to 1.65 ns per element. In round-down the scalar function is 13.4 / 2.2, where the guard's mode switch cost 28.5 / 28.7. The FMA-free program keeps the guard.
+
+`mathri_logf_p1` computes in binary32 arithmetic; outside round-to-nearest it returns `mathri_logf_p0` instead, with no mode switch (theorem `Mathri.Registry.logf_p1_any`, as `mathri_expf_p1`: [expf.md](expf.md#directed-rounding-modes)). It is built only with FMA, where `mathri_logf_p0` has no guard. In round-down the scalar function is 13.3 / 2.6, where the guard's mode switch cost 26.5 / 26.8.
 
 In round-down, round-up and round-toward-zero, `mathri_logf_cr` and its SPMD versions return the end of `mathri_logf_in` that the mode selects (`Mathri.Dir32.isRound`, see the [README](../README.md#building)); they run `mathri_logf_cr`'s own program first in round-to-nearest, for its exception flags. `tools/check_c.py` tests them on every input in each mode, the scalar function and the widest SPMD version, against MPFR (`tests/exhaustive_dir.c`), and their flags (`tests/flags32.c`).
 

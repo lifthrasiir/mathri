@@ -1,11 +1,13 @@
 /-
-The binary32 `log` (`Mathri.Log.F32.Fn`): `mathri_logf_p0`, faithful with no axiom
-(`Mathri.Log.F32.P0.Fn`, with its FMA-free variant), and `mathri_logf_cr`, correctly rounded under `Mathri.TMD.logf_tmd`, with
+The binary32 `log` (`Mathri.Log.F32.Fn`): `mathri_logf_p0`, faithful in every rounding mode with no
+axiom (`Mathri.Log.F32.P0.Fn`, `Mathri.Log.F32.AnyMode.Spec`; its FMA-free variant in
+round-to-nearest), and `mathri_logf_cr`, correctly rounded under `Mathri.TMD.logf_tmd`, with
 its 27 hard cases as exceptions.
 Each kernel is the binary32 `log2`'s of the same accuracy, with its checked coefficients and tables
 (`Mathri.Log2.F32.Inst`).
 -/
 import Mathri.Log.F32.P0.NoFma
+import Mathri.Log.F32.AnyMode.Spec
 import Mathri.Log2.F32.Inst
 
 namespace Mathri.Log.F32.Inst
@@ -33,13 +35,17 @@ theorem hard_ok : lfHardOK W ex Mathri.TMD.logfHard = true := by
     l2Tab, extF, rndF,
     cvt64F, f64w, wAdd, w1024, wOne, wLn2, W, Mathri.Log2.F32.Inst.W, ex, Mathri.TMD.logfHard]
 
-/-- The faithful function. -/
+/-- The faithful function, in every rounding mode. -/
 def p0 : CertifiedLogf where
-  fn := lfqFn W Mathri.Log2.F32.Inst.q1 Mathri.Log2.F32.Inst.q2 Mathri.Log2.F32.Inst.q3
+  fn := lfqFnW W Mathri.Log2.F32.Inst.q1 Mathri.Log2.F32.Inst.q2 Mathri.Log2.F32.Inst.q3
     "mathri_logf_p0"
   p := 0
   theorem_ := "Mathri.Log.F32.Inst.p0"
-  sound := lfqFn_faithful Mathri.Log2.F32.Inst.inst.tab Mathri.Log2.F32.Inst.qinst _
+  sound := lfqFnW_faithful_rn Mathri.Log2.F32.Inst.inst.tab Mathri.Log2.F32.Inst.qinst _
+
+/-- `p0` is faithful in every rounding mode. -/
+theorem p0_any (m : Mathri.IR.Mode) : LogSpec32 (p0.fn.runM m) 0 :=
+  lfqFnW_faithful Mathri.Log2.F32.Inst.inst.tab Mathri.Log2.F32.Inst.qinst _ m
 
 /-- The FMA-free variant of the faithful function. -/
 def p0NoFma : CertifiedLogf where

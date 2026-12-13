@@ -29,6 +29,31 @@ def logf : Family IR.Fn1 where
 
 def ofLogf (c : CertifiedLogf) : Impl logf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
+/-- The promise of `mathri_logf_<acc>`, of the function a program computes. -/
+def logfOn (g : FloatLib.Floats.Binary32 → FloatLib.Floats.Binary32) : Acc → Prop
+  | .cr => LogSpec32CR g
+  | .p n => LogSpec32 g n
+
+/-- A faithful program of `logf` proved in every rounding mode. -/
+def anyLogf (c : CertifiedLogf) (h : ∀ m : IR.Mode, LogSpec32 (c.fn.runM m) c.p) (thm : String) :
+    AnyMode32 :=
+  ⟨logf, logfOn, fun _ a => by cases a <;> exact Iff.rfl, ofLogf c, h, thm⟩
+
+/-- A program `c` run in round-to-nearest and `c0` elsewhere keeps `c`'s promise in every mode
+when `c0` keeps its own, at least as strong, in every mode. -/
+theorem logf_alt (c c0 : CertifiedLogf) (h0 : ∀ m : IR.Mode, LogSpec32 (c0.fn.runM m) c0.p)
+    (hp : c0.p ≤ c.p) (m : IR.Mode) : LogSpec32 (c.fn.runAlt c0.fn m) c.p := by
+  by_cases h : m = .nearest
+  · rw [h, IR.Fn1.runAlt_nearest]; exact c.sound
+  · rw [IR.Fn1.runAlt_ne _ _ h]
+    exact ⟨fun x hx hl => F32.close_mono ((h0 m).1 x hx hl) hp, (h0 m).2⟩
+
+/-- `c`, in binary32 arithmetic, run as `c0` outside round-to-nearest (`Mathri.AltMode32`). -/
+def altLogf (c c0 : CertifiedLogf) (h0 : ∀ m : IR.Mode, LogSpec32 (c0.fn.runM m) c0.p)
+    (thm0 : String)
+    (h : ∀ m : IR.Mode, LogSpec32 (c.fn.runAlt c0.fn m) c.p) (thm : String) : AltMode32 :=
+  ⟨logf, logfOn, fun _ a => by cases a <;> exact Iff.rfl, ofLogf c, anyLogf c0 h0 thm0, h, thm⟩
+
 def ofLogfCR (c : CertifiedLogfCR) : Impl logf :=
   ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.logf_tmd", c.sound, none⟩
 
