@@ -901,190 +901,190 @@ def sts : List TfChunk := [c0_0, c1_0, c1_1, c1_2, c2_0, c2_1, c3_0, c4_0, c5_0,
 /-- The lanes alone (hard cases included). -/
 def lone : List ℕ := []
 
-theorem t_c0_0 : tfChunkOK 127 cs hard c0_0 = true := by decide +kernel
-theorem t_c1_0 : tfChunkOK 127 cs hard c1_0 = true := by decide +kernel
-theorem t_c1_1 : tfChunkOK 127 cs hard c1_1 = true := by decide +kernel
-theorem t_c1_2 : tfChunkOK 127 cs hard c1_2 = true := by decide +kernel
-theorem t_c2_0 : tfChunkOK 127 cs hard c2_0 = true := by decide +kernel
-theorem t_c2_1 : tfChunkOK 127 cs hard c2_1 = true := by decide +kernel
-theorem t_c3_0 : tfChunkOK 127 cs hard c3_0 = true := by decide +kernel
-theorem t_c4_0 : tfChunkOK 127 cs hard c4_0 = true := by decide +kernel
-theorem t_c5_0 : tfChunkOK 127 cs hard c5_0 = true := by decide +kernel
-theorem t_c6_0 : tfChunkOK 127 cs hard c6_0 = true := by decide +kernel
-theorem t_c7_0 : tfChunkOK 127 cs hard c7_0 = true := by decide +kernel
-theorem t_c8_0 : tfChunkOK 127 cs hard c8_0 = true := by decide +kernel
-theorem t_c9_0 : tfChunkOK 127 cs hard c9_0 = true := by decide +kernel
-theorem t_c10_0 : tfChunkOK 127 cs hard c10_0 = true := by decide +kernel
-theorem t_c11_0 : tfChunkOK 127 cs hard c11_0 = true := by decide +kernel
-theorem t_c12_0 : tfChunkOK 127 cs hard c12_0 = true := by decide +kernel
-theorem t_c13_0 : tfChunkOK 127 cs hard c13_0 = true := by decide +kernel
-theorem t_c14_0 : tfChunkOK 127 cs hard c14_0 = true := by decide +kernel
-theorem t_c15_0 : tfChunkOK 127 cs hard c15_0 = true := by decide +kernel
-theorem t_c16_0 : tfChunkOK 127 cs hard c16_0 = true := by decide +kernel
-theorem t_c17_0 : tfChunkOK 127 cs hard c17_0 = true := by decide +kernel
-theorem t_c18_0 : tfChunkOK 127 cs hard c18_0 = true := by decide +kernel
-theorem t_c19_0 : tfChunkOK 127 cs hard c19_0 = true := by decide +kernel
-theorem t_c20_0 : tfChunkOK 127 cs hard c20_0 = true := by decide +kernel
-theorem t_c21_0 : tfChunkOK 127 cs hard c21_0 = true := by decide +kernel
-theorem t_c22_0 : tfChunkOK 127 cs hard c22_0 = true := by decide +kernel
-theorem t_c23_0 : tfChunkOK 127 cs hard c23_0 = true := by decide +kernel
-theorem t_c24_0 : tfChunkOK 127 cs hard c24_0 = true := by decide +kernel
-theorem t_c25_0 : tfChunkOK 127 cs hard c25_0 = true := by decide +kernel
-theorem t_c26_0 : tfChunkOK 127 cs hard c26_0 = true := by decide +kernel
-theorem t_c27_0 : tfChunkOK 127 cs hard c27_0 = true := by decide +kernel
-theorem t_c28_0 : tfChunkOK 127 cs hard c28_0 = true := by decide +kernel
-theorem t_c29_0 : tfChunkOK 127 cs hard c29_0 = true := by decide +kernel
-theorem t_c30_0 : tfChunkOK 127 cs hard c30_0 = true := by decide +kernel
-theorem t_c31_0 : tfChunkOK 127 cs hard c31_0 = true := by decide +kernel
-theorem t_c32_0 : tfChunkOK 127 cs hard c32_0 = true := by decide +kernel
-theorem t_c33_0 : tfChunkOK 127 cs hard c33_0 = true := by decide +kernel
-theorem t_c34_0 : tfChunkOK 127 cs hard c34_0 = true := by decide +kernel
-theorem t_c35_0 : tfChunkOK 127 cs hard c35_0 = true := by decide +kernel
-theorem t_c36_0 : tfChunkOK 127 cs hard c36_0 = true := by decide +kernel
-theorem t_c37_0 : tfChunkOK 127 cs hard c37_0 = true := by decide +kernel
-theorem t_c38_0 : tfChunkOK 127 cs hard c38_0 = true := by decide +kernel
-theorem t_c39_0 : tfChunkOK 127 cs hard c39_0 = true := by decide +kernel
-theorem t_c40_0 : tfChunkOK 127 cs hard c40_0 = true := by decide +kernel
-theorem t_c41_0 : tfChunkOK 127 cs hard c41_0 = true := by decide +kernel
-theorem t_c42_0 : tfChunkOK 127 cs hard c42_0 = true := by decide +kernel
-theorem t_c43_0 : tfChunkOK 127 cs hard c43_0 = true := by decide +kernel
-theorem t_c44_0 : tfChunkOK 127 cs hard c44_0 = true := by decide +kernel
-theorem t_c45_0 : tfChunkOK 127 cs hard c45_0 = true := by decide +kernel
-theorem t_c46_0 : tfChunkOK 127 cs hard c46_0 = true := by decide +kernel
-theorem t_c47_0 : tfChunkOK 127 cs hard c47_0 = true := by decide +kernel
-theorem t_c48_0 : tfChunkOK 127 cs hard c48_0 = true := by decide +kernel
-theorem t_c49_0 : tfChunkOK 127 cs hard c49_0 = true := by decide +kernel
-theorem t_c50_0 : tfChunkOK 127 cs hard c50_0 = true := by decide +kernel
-theorem t_c51_0 : tfChunkOK 127 cs hard c51_0 = true := by decide +kernel
-theorem t_c52_0 : tfChunkOK 127 cs hard c52_0 = true := by decide +kernel
-theorem t_c53_0 : tfChunkOK 127 cs hard c53_0 = true := by decide +kernel
-theorem t_c54_0 : tfChunkOK 127 cs hard c54_0 = true := by decide +kernel
-theorem t_c55_0 : tfChunkOK 127 cs hard c55_0 = true := by decide +kernel
-theorem t_c56_0 : tfChunkOK 127 cs hard c56_0 = true := by decide +kernel
-theorem t_c57_0 : tfChunkOK 127 cs hard c57_0 = true := by decide +kernel
-theorem t_c58_0 : tfChunkOK 127 cs hard c58_0 = true := by decide +kernel
-theorem t_c59_0 : tfChunkOK 127 cs hard c59_0 = true := by decide +kernel
-theorem t_c60_0 : tfChunkOK 127 cs hard c60_0 = true := by decide +kernel
-theorem t_c61_0 : tfChunkOK 127 cs hard c61_0 = true := by decide +kernel
-theorem t_c62_0 : tfChunkOK 127 cs hard c62_0 = true := by decide +kernel
-theorem t_c63_0 : tfChunkOK 127 cs hard c63_0 = true := by decide +kernel
-theorem t_c64_0 : tfChunkOK 127 cs hard c64_0 = true := by decide +kernel
-theorem t_c65_0 : tfChunkOK 127 cs hard c65_0 = true := by decide +kernel
-theorem t_c66_0 : tfChunkOK 127 cs hard c66_0 = true := by decide +kernel
-theorem t_c67_0 : tfChunkOK 127 cs hard c67_0 = true := by decide +kernel
-theorem t_c68_0 : tfChunkOK 127 cs hard c68_0 = true := by decide +kernel
-theorem t_c69_0 : tfChunkOK 127 cs hard c69_0 = true := by decide +kernel
-theorem t_c70_0 : tfChunkOK 127 cs hard c70_0 = true := by decide +kernel
-theorem t_c71_0 : tfChunkOK 127 cs hard c71_0 = true := by decide +kernel
-theorem t_c72_0 : tfChunkOK 127 cs hard c72_0 = true := by decide +kernel
-theorem t_c73_0 : tfChunkOK 127 cs hard c73_0 = true := by decide +kernel
-theorem t_c74_0 : tfChunkOK 127 cs hard c74_0 = true := by decide +kernel
-theorem t_c75_0 : tfChunkOK 127 cs hard c75_0 = true := by decide +kernel
-theorem t_c76_0 : tfChunkOK 127 cs hard c76_0 = true := by decide +kernel
-theorem t_c77_0 : tfChunkOK 127 cs hard c77_0 = true := by decide +kernel
-theorem t_c78_0 : tfChunkOK 127 cs hard c78_0 = true := by decide +kernel
-theorem t_c79_0 : tfChunkOK 127 cs hard c79_0 = true := by decide +kernel
-theorem t_c80_0 : tfChunkOK 127 cs hard c80_0 = true := by decide +kernel
-theorem t_c81_0 : tfChunkOK 127 cs hard c81_0 = true := by decide +kernel
-theorem t_c82_0 : tfChunkOK 127 cs hard c82_0 = true := by decide +kernel
-theorem t_c83_0 : tfChunkOK 127 cs hard c83_0 = true := by decide +kernel
-theorem t_c84_0 : tfChunkOK 127 cs hard c84_0 = true := by decide +kernel
-theorem t_c85_0 : tfChunkOK 127 cs hard c85_0 = true := by decide +kernel
-theorem t_c86_0 : tfChunkOK 127 cs hard c86_0 = true := by decide +kernel
-theorem t_c87_0 : tfChunkOK 127 cs hard c87_0 = true := by decide +kernel
-theorem t_c88_0 : tfChunkOK 127 cs hard c88_0 = true := by decide +kernel
-theorem t_c89_0 : tfChunkOK 127 cs hard c89_0 = true := by decide +kernel
-theorem t_c90_0 : tfChunkOK 127 cs hard c90_0 = true := by decide +kernel
-theorem t_c91_0 : tfChunkOK 127 cs hard c91_0 = true := by decide +kernel
-theorem t_c92_0 : tfChunkOK 127 cs hard c92_0 = true := by decide +kernel
-theorem t_c93_0 : tfChunkOK 127 cs hard c93_0 = true := by decide +kernel
-theorem t_c94_0 : tfChunkOK 127 cs hard c94_0 = true := by decide +kernel
-theorem t_c95_0 : tfChunkOK 127 cs hard c95_0 = true := by decide +kernel
-theorem t_c96_0 : tfChunkOK 127 cs hard c96_0 = true := by decide +kernel
-theorem t_c97_0 : tfChunkOK 127 cs hard c97_0 = true := by decide +kernel
-theorem t_c98_0 : tfChunkOK 127 cs hard c98_0 = true := by decide +kernel
-theorem t_c99_0 : tfChunkOK 127 cs hard c99_0 = true := by decide +kernel
-theorem t_c100_0 : tfChunkOK 127 cs hard c100_0 = true := by decide +kernel
-theorem t_c101_0 : tfChunkOK 127 cs hard c101_0 = true := by decide +kernel
-theorem t_c102_0 : tfChunkOK 127 cs hard c102_0 = true := by decide +kernel
-theorem t_c103_0 : tfChunkOK 127 cs hard c103_0 = true := by decide +kernel
-theorem t_c104_0 : tfChunkOK 127 cs hard c104_0 = true := by decide +kernel
-theorem t_c105_0 : tfChunkOK 127 cs hard c105_0 = true := by decide +kernel
-theorem t_c106_0 : tfChunkOK 127 cs hard c106_0 = true := by decide +kernel
-theorem t_c107_0 : tfChunkOK 127 cs hard c107_0 = true := by decide +kernel
-theorem t_c108_0 : tfChunkOK 127 cs hard c108_0 = true := by decide +kernel
-theorem t_c109_0 : tfChunkOK 127 cs hard c109_0 = true := by decide +kernel
-theorem t_c110_0 : tfChunkOK 127 cs hard c110_0 = true := by decide +kernel
-theorem t_c111_0 : tfChunkOK 127 cs hard c111_0 = true := by decide +kernel
-theorem t_c112_0 : tfChunkOK 127 cs hard c112_0 = true := by decide +kernel
-theorem t_c113_0 : tfChunkOK 127 cs hard c113_0 = true := by decide +kernel
-theorem t_c114_0 : tfChunkOK 127 cs hard c114_0 = true := by decide +kernel
-theorem t_c115_0 : tfChunkOK 127 cs hard c115_0 = true := by decide +kernel
-theorem t_c116_0 : tfChunkOK 127 cs hard c116_0 = true := by decide +kernel
-theorem t_c117_0 : tfChunkOK 127 cs hard c117_0 = true := by decide +kernel
-theorem t_c118_0 : tfChunkOK 127 cs hard c118_0 = true := by decide +kernel
-theorem t_c119_0 : tfChunkOK 127 cs hard c119_0 = true := by decide +kernel
-theorem t_c120_0 : tfChunkOK 127 cs hard c120_0 = true := by decide +kernel
-theorem t_c121_0 : tfChunkOK 127 cs hard c121_0 = true := by decide +kernel
-theorem t_c122_0 : tfChunkOK 127 cs hard c122_0 = true := by decide +kernel
-theorem t_c123_0 : tfChunkOK 127 cs hard c123_0 = true := by decide +kernel
-theorem t_c124_0 : tfChunkOK 127 cs hard c124_0 = true := by decide +kernel
-theorem t_c125_0 : tfChunkOK 127 cs hard c125_0 = true := by decide +kernel
-theorem t_c126_0 : tfChunkOK 127 cs hard c126_0 = true := by decide +kernel
-theorem t_c127_0 : tfChunkOK 127 cs hard c127_0 = true := by decide +kernel
-theorem t_c128_0 : tfChunkOK 127 cs hard c128_0 = true := by decide +kernel
-theorem t_c129_0 : tfChunkOK 127 cs hard c129_0 = true := by decide +kernel
-theorem t_c130_0 : tfChunkOK 127 cs hard c130_0 = true := by decide +kernel
-theorem t_c131_0 : tfChunkOK 127 cs hard c131_0 = true := by decide +kernel
-theorem t_c132_0 : tfChunkOK 127 cs hard c132_0 = true := by decide +kernel
-theorem t_c133_0 : tfChunkOK 127 cs hard c133_0 = true := by decide +kernel
-theorem t_c134_0 : tfChunkOK 127 cs hard c134_0 = true := by decide +kernel
-theorem t_c135_0 : tfChunkOK 127 cs hard c135_0 = true := by decide +kernel
-theorem t_c136_0 : tfChunkOK 127 cs hard c136_0 = true := by decide +kernel
-theorem t_c137_0 : tfChunkOK 127 cs hard c137_0 = true := by decide +kernel
-theorem t_c138_0 : tfChunkOK 127 cs hard c138_0 = true := by decide +kernel
-theorem t_c139_0 : tfChunkOK 127 cs hard c139_0 = true := by decide +kernel
-theorem t_c140_0 : tfChunkOK 127 cs hard c140_0 = true := by decide +kernel
-theorem t_c141_0 : tfChunkOK 127 cs hard c141_0 = true := by decide +kernel
-theorem t_c142_0 : tfChunkOK 127 cs hard c142_0 = true := by decide +kernel
-theorem t_c143_0 : tfChunkOK 127 cs hard c143_0 = true := by decide +kernel
-theorem t_c144_0 : tfChunkOK 127 cs hard c144_0 = true := by decide +kernel
-theorem t_c145_0 : tfChunkOK 127 cs hard c145_0 = true := by decide +kernel
-theorem t_c146_0 : tfChunkOK 127 cs hard c146_0 = true := by decide +kernel
-theorem t_c147_0 : tfChunkOK 127 cs hard c147_0 = true := by decide +kernel
-theorem t_c148_0 : tfChunkOK 127 cs hard c148_0 = true := by decide +kernel
-theorem t_c149_0 : tfChunkOK 127 cs hard c149_0 = true := by decide +kernel
-theorem t_c150_0 : tfChunkOK 127 cs hard c150_0 = true := by decide +kernel
-theorem t_c151_0 : tfChunkOK 127 cs hard c151_0 = true := by decide +kernel
-theorem t_c152_0 : tfChunkOK 127 cs hard c152_0 = true := by decide +kernel
-theorem t_c153_0 : tfChunkOK 127 cs hard c153_0 = true := by decide +kernel
-theorem t_c154_0 : tfChunkOK 127 cs hard c154_0 = true := by decide +kernel
-theorem t_c155_0 : tfChunkOK 127 cs hard c155_0 = true := by decide +kernel
-theorem t_c156_0 : tfChunkOK 127 cs hard c156_0 = true := by decide +kernel
-theorem t_c157_0 : tfChunkOK 127 cs hard c157_0 = true := by decide +kernel
-theorem t_c158_0 : tfChunkOK 127 cs hard c158_0 = true := by decide +kernel
-theorem t_c159_0 : tfChunkOK 127 cs hard c159_0 = true := by decide +kernel
-theorem t_c160_0 : tfChunkOK 127 cs hard c160_0 = true := by decide +kernel
-theorem t_c161_0 : tfChunkOK 127 cs hard c161_0 = true := by decide +kernel
-theorem t_c162_0 : tfChunkOK 127 cs hard c162_0 = true := by decide +kernel
-theorem t_c163_0 : tfChunkOK 127 cs hard c163_0 = true := by decide +kernel
-theorem t_c164_0 : tfChunkOK 127 cs hard c164_0 = true := by decide +kernel
-theorem t_c165_0 : tfChunkOK 127 cs hard c165_0 = true := by decide +kernel
-theorem t_c166_0 : tfChunkOK 127 cs hard c166_0 = true := by decide +kernel
-theorem t_c167_0 : tfChunkOK 127 cs hard c167_0 = true := by decide +kernel
-theorem t_c168_0 : tfChunkOK 127 cs hard c168_0 = true := by decide +kernel
-theorem t_c169_0 : tfChunkOK 127 cs hard c169_0 = true := by decide +kernel
-theorem t_c169_1 : tfChunkOK 127 cs hard c169_1 = true := by decide +kernel
-theorem t_c170_0 : tfChunkOK 127 cs hard c170_0 = true := by decide +kernel
-theorem t_c170_1 : tfChunkOK 127 cs hard c170_1 = true := by decide +kernel
-theorem t_c171_0 : tfChunkOK 127 cs hard c171_0 = true := by decide +kernel
+private theorem t_c0_0 : tfChunkOK 127 cs hard c0_0 = true := by decide +kernel
+private theorem t_c1_0 : tfChunkOK 127 cs hard c1_0 = true := by decide +kernel
+private theorem t_c1_1 : tfChunkOK 127 cs hard c1_1 = true := by decide +kernel
+private theorem t_c1_2 : tfChunkOK 127 cs hard c1_2 = true := by decide +kernel
+private theorem t_c2_0 : tfChunkOK 127 cs hard c2_0 = true := by decide +kernel
+private theorem t_c2_1 : tfChunkOK 127 cs hard c2_1 = true := by decide +kernel
+private theorem t_c3_0 : tfChunkOK 127 cs hard c3_0 = true := by decide +kernel
+private theorem t_c4_0 : tfChunkOK 127 cs hard c4_0 = true := by decide +kernel
+private theorem t_c5_0 : tfChunkOK 127 cs hard c5_0 = true := by decide +kernel
+private theorem t_c6_0 : tfChunkOK 127 cs hard c6_0 = true := by decide +kernel
+private theorem t_c7_0 : tfChunkOK 127 cs hard c7_0 = true := by decide +kernel
+private theorem t_c8_0 : tfChunkOK 127 cs hard c8_0 = true := by decide +kernel
+private theorem t_c9_0 : tfChunkOK 127 cs hard c9_0 = true := by decide +kernel
+private theorem t_c10_0 : tfChunkOK 127 cs hard c10_0 = true := by decide +kernel
+private theorem t_c11_0 : tfChunkOK 127 cs hard c11_0 = true := by decide +kernel
+private theorem t_c12_0 : tfChunkOK 127 cs hard c12_0 = true := by decide +kernel
+private theorem t_c13_0 : tfChunkOK 127 cs hard c13_0 = true := by decide +kernel
+private theorem t_c14_0 : tfChunkOK 127 cs hard c14_0 = true := by decide +kernel
+private theorem t_c15_0 : tfChunkOK 127 cs hard c15_0 = true := by decide +kernel
+private theorem t_c16_0 : tfChunkOK 127 cs hard c16_0 = true := by decide +kernel
+private theorem t_c17_0 : tfChunkOK 127 cs hard c17_0 = true := by decide +kernel
+private theorem t_c18_0 : tfChunkOK 127 cs hard c18_0 = true := by decide +kernel
+private theorem t_c19_0 : tfChunkOK 127 cs hard c19_0 = true := by decide +kernel
+private theorem t_c20_0 : tfChunkOK 127 cs hard c20_0 = true := by decide +kernel
+private theorem t_c21_0 : tfChunkOK 127 cs hard c21_0 = true := by decide +kernel
+private theorem t_c22_0 : tfChunkOK 127 cs hard c22_0 = true := by decide +kernel
+private theorem t_c23_0 : tfChunkOK 127 cs hard c23_0 = true := by decide +kernel
+private theorem t_c24_0 : tfChunkOK 127 cs hard c24_0 = true := by decide +kernel
+private theorem t_c25_0 : tfChunkOK 127 cs hard c25_0 = true := by decide +kernel
+private theorem t_c26_0 : tfChunkOK 127 cs hard c26_0 = true := by decide +kernel
+private theorem t_c27_0 : tfChunkOK 127 cs hard c27_0 = true := by decide +kernel
+private theorem t_c28_0 : tfChunkOK 127 cs hard c28_0 = true := by decide +kernel
+private theorem t_c29_0 : tfChunkOK 127 cs hard c29_0 = true := by decide +kernel
+private theorem t_c30_0 : tfChunkOK 127 cs hard c30_0 = true := by decide +kernel
+private theorem t_c31_0 : tfChunkOK 127 cs hard c31_0 = true := by decide +kernel
+private theorem t_c32_0 : tfChunkOK 127 cs hard c32_0 = true := by decide +kernel
+private theorem t_c33_0 : tfChunkOK 127 cs hard c33_0 = true := by decide +kernel
+private theorem t_c34_0 : tfChunkOK 127 cs hard c34_0 = true := by decide +kernel
+private theorem t_c35_0 : tfChunkOK 127 cs hard c35_0 = true := by decide +kernel
+private theorem t_c36_0 : tfChunkOK 127 cs hard c36_0 = true := by decide +kernel
+private theorem t_c37_0 : tfChunkOK 127 cs hard c37_0 = true := by decide +kernel
+private theorem t_c38_0 : tfChunkOK 127 cs hard c38_0 = true := by decide +kernel
+private theorem t_c39_0 : tfChunkOK 127 cs hard c39_0 = true := by decide +kernel
+private theorem t_c40_0 : tfChunkOK 127 cs hard c40_0 = true := by decide +kernel
+private theorem t_c41_0 : tfChunkOK 127 cs hard c41_0 = true := by decide +kernel
+private theorem t_c42_0 : tfChunkOK 127 cs hard c42_0 = true := by decide +kernel
+private theorem t_c43_0 : tfChunkOK 127 cs hard c43_0 = true := by decide +kernel
+private theorem t_c44_0 : tfChunkOK 127 cs hard c44_0 = true := by decide +kernel
+private theorem t_c45_0 : tfChunkOK 127 cs hard c45_0 = true := by decide +kernel
+private theorem t_c46_0 : tfChunkOK 127 cs hard c46_0 = true := by decide +kernel
+private theorem t_c47_0 : tfChunkOK 127 cs hard c47_0 = true := by decide +kernel
+private theorem t_c48_0 : tfChunkOK 127 cs hard c48_0 = true := by decide +kernel
+private theorem t_c49_0 : tfChunkOK 127 cs hard c49_0 = true := by decide +kernel
+private theorem t_c50_0 : tfChunkOK 127 cs hard c50_0 = true := by decide +kernel
+private theorem t_c51_0 : tfChunkOK 127 cs hard c51_0 = true := by decide +kernel
+private theorem t_c52_0 : tfChunkOK 127 cs hard c52_0 = true := by decide +kernel
+private theorem t_c53_0 : tfChunkOK 127 cs hard c53_0 = true := by decide +kernel
+private theorem t_c54_0 : tfChunkOK 127 cs hard c54_0 = true := by decide +kernel
+private theorem t_c55_0 : tfChunkOK 127 cs hard c55_0 = true := by decide +kernel
+private theorem t_c56_0 : tfChunkOK 127 cs hard c56_0 = true := by decide +kernel
+private theorem t_c57_0 : tfChunkOK 127 cs hard c57_0 = true := by decide +kernel
+private theorem t_c58_0 : tfChunkOK 127 cs hard c58_0 = true := by decide +kernel
+private theorem t_c59_0 : tfChunkOK 127 cs hard c59_0 = true := by decide +kernel
+private theorem t_c60_0 : tfChunkOK 127 cs hard c60_0 = true := by decide +kernel
+private theorem t_c61_0 : tfChunkOK 127 cs hard c61_0 = true := by decide +kernel
+private theorem t_c62_0 : tfChunkOK 127 cs hard c62_0 = true := by decide +kernel
+private theorem t_c63_0 : tfChunkOK 127 cs hard c63_0 = true := by decide +kernel
+private theorem t_c64_0 : tfChunkOK 127 cs hard c64_0 = true := by decide +kernel
+private theorem t_c65_0 : tfChunkOK 127 cs hard c65_0 = true := by decide +kernel
+private theorem t_c66_0 : tfChunkOK 127 cs hard c66_0 = true := by decide +kernel
+private theorem t_c67_0 : tfChunkOK 127 cs hard c67_0 = true := by decide +kernel
+private theorem t_c68_0 : tfChunkOK 127 cs hard c68_0 = true := by decide +kernel
+private theorem t_c69_0 : tfChunkOK 127 cs hard c69_0 = true := by decide +kernel
+private theorem t_c70_0 : tfChunkOK 127 cs hard c70_0 = true := by decide +kernel
+private theorem t_c71_0 : tfChunkOK 127 cs hard c71_0 = true := by decide +kernel
+private theorem t_c72_0 : tfChunkOK 127 cs hard c72_0 = true := by decide +kernel
+private theorem t_c73_0 : tfChunkOK 127 cs hard c73_0 = true := by decide +kernel
+private theorem t_c74_0 : tfChunkOK 127 cs hard c74_0 = true := by decide +kernel
+private theorem t_c75_0 : tfChunkOK 127 cs hard c75_0 = true := by decide +kernel
+private theorem t_c76_0 : tfChunkOK 127 cs hard c76_0 = true := by decide +kernel
+private theorem t_c77_0 : tfChunkOK 127 cs hard c77_0 = true := by decide +kernel
+private theorem t_c78_0 : tfChunkOK 127 cs hard c78_0 = true := by decide +kernel
+private theorem t_c79_0 : tfChunkOK 127 cs hard c79_0 = true := by decide +kernel
+private theorem t_c80_0 : tfChunkOK 127 cs hard c80_0 = true := by decide +kernel
+private theorem t_c81_0 : tfChunkOK 127 cs hard c81_0 = true := by decide +kernel
+private theorem t_c82_0 : tfChunkOK 127 cs hard c82_0 = true := by decide +kernel
+private theorem t_c83_0 : tfChunkOK 127 cs hard c83_0 = true := by decide +kernel
+private theorem t_c84_0 : tfChunkOK 127 cs hard c84_0 = true := by decide +kernel
+private theorem t_c85_0 : tfChunkOK 127 cs hard c85_0 = true := by decide +kernel
+private theorem t_c86_0 : tfChunkOK 127 cs hard c86_0 = true := by decide +kernel
+private theorem t_c87_0 : tfChunkOK 127 cs hard c87_0 = true := by decide +kernel
+private theorem t_c88_0 : tfChunkOK 127 cs hard c88_0 = true := by decide +kernel
+private theorem t_c89_0 : tfChunkOK 127 cs hard c89_0 = true := by decide +kernel
+private theorem t_c90_0 : tfChunkOK 127 cs hard c90_0 = true := by decide +kernel
+private theorem t_c91_0 : tfChunkOK 127 cs hard c91_0 = true := by decide +kernel
+private theorem t_c92_0 : tfChunkOK 127 cs hard c92_0 = true := by decide +kernel
+private theorem t_c93_0 : tfChunkOK 127 cs hard c93_0 = true := by decide +kernel
+private theorem t_c94_0 : tfChunkOK 127 cs hard c94_0 = true := by decide +kernel
+private theorem t_c95_0 : tfChunkOK 127 cs hard c95_0 = true := by decide +kernel
+private theorem t_c96_0 : tfChunkOK 127 cs hard c96_0 = true := by decide +kernel
+private theorem t_c97_0 : tfChunkOK 127 cs hard c97_0 = true := by decide +kernel
+private theorem t_c98_0 : tfChunkOK 127 cs hard c98_0 = true := by decide +kernel
+private theorem t_c99_0 : tfChunkOK 127 cs hard c99_0 = true := by decide +kernel
+private theorem t_c100_0 : tfChunkOK 127 cs hard c100_0 = true := by decide +kernel
+private theorem t_c101_0 : tfChunkOK 127 cs hard c101_0 = true := by decide +kernel
+private theorem t_c102_0 : tfChunkOK 127 cs hard c102_0 = true := by decide +kernel
+private theorem t_c103_0 : tfChunkOK 127 cs hard c103_0 = true := by decide +kernel
+private theorem t_c104_0 : tfChunkOK 127 cs hard c104_0 = true := by decide +kernel
+private theorem t_c105_0 : tfChunkOK 127 cs hard c105_0 = true := by decide +kernel
+private theorem t_c106_0 : tfChunkOK 127 cs hard c106_0 = true := by decide +kernel
+private theorem t_c107_0 : tfChunkOK 127 cs hard c107_0 = true := by decide +kernel
+private theorem t_c108_0 : tfChunkOK 127 cs hard c108_0 = true := by decide +kernel
+private theorem t_c109_0 : tfChunkOK 127 cs hard c109_0 = true := by decide +kernel
+private theorem t_c110_0 : tfChunkOK 127 cs hard c110_0 = true := by decide +kernel
+private theorem t_c111_0 : tfChunkOK 127 cs hard c111_0 = true := by decide +kernel
+private theorem t_c112_0 : tfChunkOK 127 cs hard c112_0 = true := by decide +kernel
+private theorem t_c113_0 : tfChunkOK 127 cs hard c113_0 = true := by decide +kernel
+private theorem t_c114_0 : tfChunkOK 127 cs hard c114_0 = true := by decide +kernel
+private theorem t_c115_0 : tfChunkOK 127 cs hard c115_0 = true := by decide +kernel
+private theorem t_c116_0 : tfChunkOK 127 cs hard c116_0 = true := by decide +kernel
+private theorem t_c117_0 : tfChunkOK 127 cs hard c117_0 = true := by decide +kernel
+private theorem t_c118_0 : tfChunkOK 127 cs hard c118_0 = true := by decide +kernel
+private theorem t_c119_0 : tfChunkOK 127 cs hard c119_0 = true := by decide +kernel
+private theorem t_c120_0 : tfChunkOK 127 cs hard c120_0 = true := by decide +kernel
+private theorem t_c121_0 : tfChunkOK 127 cs hard c121_0 = true := by decide +kernel
+private theorem t_c122_0 : tfChunkOK 127 cs hard c122_0 = true := by decide +kernel
+private theorem t_c123_0 : tfChunkOK 127 cs hard c123_0 = true := by decide +kernel
+private theorem t_c124_0 : tfChunkOK 127 cs hard c124_0 = true := by decide +kernel
+private theorem t_c125_0 : tfChunkOK 127 cs hard c125_0 = true := by decide +kernel
+private theorem t_c126_0 : tfChunkOK 127 cs hard c126_0 = true := by decide +kernel
+private theorem t_c127_0 : tfChunkOK 127 cs hard c127_0 = true := by decide +kernel
+private theorem t_c128_0 : tfChunkOK 127 cs hard c128_0 = true := by decide +kernel
+private theorem t_c129_0 : tfChunkOK 127 cs hard c129_0 = true := by decide +kernel
+private theorem t_c130_0 : tfChunkOK 127 cs hard c130_0 = true := by decide +kernel
+private theorem t_c131_0 : tfChunkOK 127 cs hard c131_0 = true := by decide +kernel
+private theorem t_c132_0 : tfChunkOK 127 cs hard c132_0 = true := by decide +kernel
+private theorem t_c133_0 : tfChunkOK 127 cs hard c133_0 = true := by decide +kernel
+private theorem t_c134_0 : tfChunkOK 127 cs hard c134_0 = true := by decide +kernel
+private theorem t_c135_0 : tfChunkOK 127 cs hard c135_0 = true := by decide +kernel
+private theorem t_c136_0 : tfChunkOK 127 cs hard c136_0 = true := by decide +kernel
+private theorem t_c137_0 : tfChunkOK 127 cs hard c137_0 = true := by decide +kernel
+private theorem t_c138_0 : tfChunkOK 127 cs hard c138_0 = true := by decide +kernel
+private theorem t_c139_0 : tfChunkOK 127 cs hard c139_0 = true := by decide +kernel
+private theorem t_c140_0 : tfChunkOK 127 cs hard c140_0 = true := by decide +kernel
+private theorem t_c141_0 : tfChunkOK 127 cs hard c141_0 = true := by decide +kernel
+private theorem t_c142_0 : tfChunkOK 127 cs hard c142_0 = true := by decide +kernel
+private theorem t_c143_0 : tfChunkOK 127 cs hard c143_0 = true := by decide +kernel
+private theorem t_c144_0 : tfChunkOK 127 cs hard c144_0 = true := by decide +kernel
+private theorem t_c145_0 : tfChunkOK 127 cs hard c145_0 = true := by decide +kernel
+private theorem t_c146_0 : tfChunkOK 127 cs hard c146_0 = true := by decide +kernel
+private theorem t_c147_0 : tfChunkOK 127 cs hard c147_0 = true := by decide +kernel
+private theorem t_c148_0 : tfChunkOK 127 cs hard c148_0 = true := by decide +kernel
+private theorem t_c149_0 : tfChunkOK 127 cs hard c149_0 = true := by decide +kernel
+private theorem t_c150_0 : tfChunkOK 127 cs hard c150_0 = true := by decide +kernel
+private theorem t_c151_0 : tfChunkOK 127 cs hard c151_0 = true := by decide +kernel
+private theorem t_c152_0 : tfChunkOK 127 cs hard c152_0 = true := by decide +kernel
+private theorem t_c153_0 : tfChunkOK 127 cs hard c153_0 = true := by decide +kernel
+private theorem t_c154_0 : tfChunkOK 127 cs hard c154_0 = true := by decide +kernel
+private theorem t_c155_0 : tfChunkOK 127 cs hard c155_0 = true := by decide +kernel
+private theorem t_c156_0 : tfChunkOK 127 cs hard c156_0 = true := by decide +kernel
+private theorem t_c157_0 : tfChunkOK 127 cs hard c157_0 = true := by decide +kernel
+private theorem t_c158_0 : tfChunkOK 127 cs hard c158_0 = true := by decide +kernel
+private theorem t_c159_0 : tfChunkOK 127 cs hard c159_0 = true := by decide +kernel
+private theorem t_c160_0 : tfChunkOK 127 cs hard c160_0 = true := by decide +kernel
+private theorem t_c161_0 : tfChunkOK 127 cs hard c161_0 = true := by decide +kernel
+private theorem t_c162_0 : tfChunkOK 127 cs hard c162_0 = true := by decide +kernel
+private theorem t_c163_0 : tfChunkOK 127 cs hard c163_0 = true := by decide +kernel
+private theorem t_c164_0 : tfChunkOK 127 cs hard c164_0 = true := by decide +kernel
+private theorem t_c165_0 : tfChunkOK 127 cs hard c165_0 = true := by decide +kernel
+private theorem t_c166_0 : tfChunkOK 127 cs hard c166_0 = true := by decide +kernel
+private theorem t_c167_0 : tfChunkOK 127 cs hard c167_0 = true := by decide +kernel
+private theorem t_c168_0 : tfChunkOK 127 cs hard c168_0 = true := by decide +kernel
+private theorem t_c169_0 : tfChunkOK 127 cs hard c169_0 = true := by decide +kernel
+private theorem t_c169_1 : tfChunkOK 127 cs hard c169_1 = true := by decide +kernel
+private theorem t_c170_0 : tfChunkOK 127 cs hard c170_0 = true := by decide +kernel
+private theorem t_c170_1 : tfChunkOK 127 cs hard c170_1 = true := by decide +kernel
+private theorem t_c171_0 : tfChunkOK 127 cs hard c171_0 = true := by decide +kernel
 
-theorem tiles_ok : sts.all (tfChunkOK 127 cs hard) = true := by
+private theorem tiles_ok : sts.all (tfChunkOK 127 cs hard) = true := by
   simp only [sts, List.all_cons, List.all_nil, Bool.and_true, t_c0_0, t_c1_0, t_c1_1, t_c1_2, t_c2_0, t_c2_1, t_c3_0, t_c4_0, t_c5_0, t_c6_0, t_c7_0, t_c8_0, t_c9_0, t_c10_0, t_c11_0, t_c12_0, t_c13_0, t_c14_0, t_c15_0, t_c16_0, t_c17_0, t_c18_0, t_c19_0, t_c20_0, t_c21_0, t_c22_0, t_c23_0, t_c24_0, t_c25_0, t_c26_0, t_c27_0, t_c28_0, t_c29_0, t_c30_0, t_c31_0, t_c32_0, t_c33_0, t_c34_0, t_c35_0, t_c36_0, t_c37_0, t_c38_0, t_c39_0, t_c40_0, t_c41_0, t_c42_0, t_c43_0, t_c44_0, t_c45_0, t_c46_0, t_c47_0, t_c48_0, t_c49_0, t_c50_0, t_c51_0, t_c52_0, t_c53_0, t_c54_0, t_c55_0, t_c56_0, t_c57_0, t_c58_0, t_c59_0, t_c60_0, t_c61_0, t_c62_0, t_c63_0, t_c64_0, t_c65_0, t_c66_0, t_c67_0, t_c68_0, t_c69_0, t_c70_0, t_c71_0, t_c72_0, t_c73_0, t_c74_0, t_c75_0, t_c76_0, t_c77_0, t_c78_0, t_c79_0, t_c80_0, t_c81_0, t_c82_0, t_c83_0, t_c84_0, t_c85_0, t_c86_0, t_c87_0, t_c88_0, t_c89_0, t_c90_0, t_c91_0, t_c92_0, t_c93_0, t_c94_0, t_c95_0, t_c96_0, t_c97_0, t_c98_0, t_c99_0, t_c100_0, t_c101_0, t_c102_0, t_c103_0, t_c104_0, t_c105_0, t_c106_0, t_c107_0, t_c108_0, t_c109_0, t_c110_0, t_c111_0, t_c112_0, t_c113_0, t_c114_0, t_c115_0, t_c116_0, t_c117_0, t_c118_0, t_c119_0, t_c120_0, t_c121_0, t_c122_0, t_c123_0, t_c124_0, t_c125_0, t_c126_0, t_c127_0, t_c128_0, t_c129_0, t_c130_0, t_c131_0, t_c132_0, t_c133_0, t_c134_0, t_c135_0, t_c136_0, t_c137_0, t_c138_0, t_c139_0, t_c140_0, t_c141_0, t_c142_0, t_c143_0, t_c144_0, t_c145_0, t_c146_0, t_c147_0, t_c148_0, t_c149_0, t_c150_0, t_c151_0, t_c152_0, t_c153_0, t_c154_0, t_c155_0, t_c156_0, t_c157_0, t_c158_0, t_c159_0, t_c160_0, t_c161_0, t_c162_0, t_c163_0, t_c164_0, t_c165_0, t_c166_0, t_c167_0, t_c168_0, t_c169_0, t_c169_1, t_c170_0, t_c170_1, t_c171_0]
 
-theorem lone_ok : lone.all (fun J => hard.contains J || tfLone 127 J (tfAt cs (2 ^ 23 + J))) = true := by decide +kernel
+private theorem lone_ok : lone.all (fun J => hard.contains J || tfLone 127 J (tfAt cs (2 ^ 23 + J))) = true := by decide +kernel
 
-theorem cover : tfCoverOK sts lone = true := by decide +kernel
+private theorem cover : tfCoverOK sts lone = true := by decide +kernel
 
 theorem hard_ok : hard.all (hardAt Mathri.TMD.tanfHard 127) = true := by decide +kernel
 

@@ -38,42 +38,42 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨79228162508574898015622893144, 79228162508574898015622893145, 949488118386356804034475, 949488118386356804034476⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
 
-theorem check_1 : checkTn cfg geo exc (region.parts.getD 1 (0, 0, (0, 0))).1
+private theorem check_1 : checkTn cfg geo exc (region.parts.getD 1 (0, 0, (0, 0))).1
     (region.parts.getD 1 (0, 0, (0, 0))).2.1 (region.parts.getD 1 (0, 0, (0, 0))).2.2
     (region.target 1) = true := by
   decide +kernel
 
-theorem check_2 : checkTn cfg geo exc (region.parts.getD 2 (0, 0, (0, 0))).1
+private theorem check_2 : checkTn cfg geo exc (region.parts.getD 2 (0, 0, (0, 0))).1
     (region.parts.getD 2 (0, 0, (0, 0))).2.1 (region.parts.getD 2 (0, 0, (0, 0))).2.2
     (region.target 2) = true := by
   decide +kernel
 
-theorem check_3 : checkTn cfg geo exc (region.parts.getD 3 (0, 0, (0, 0))).1
+private theorem check_3 : checkTn cfg geo exc (region.parts.getD 3 (0, 0, (0, 0))).1
     (region.parts.getD 3 (0, 0, (0, 0))).2.1 (region.parts.getD 3 (0, 0, (0, 0))).2.2
     (region.target 3) = true := by
   decide +kernel
 
-theorem check_4 : checkTn cfg geo exc (region.parts.getD 4 (0, 0, (0, 0))).1
+private theorem check_4 : checkTn cfg geo exc (region.parts.getD 4 (0, 0, (0, 0))).1
     (region.parts.getD 4 (0, 0, (0, 0))).2.1 (region.parts.getD 4 (0, 0, (0, 0))).2.2
     (region.target 4) = true := by
   decide +kernel
 
-theorem check_5 : checkTn cfg geo exc (region.parts.getD 5 (0, 0, (0, 0))).1
+private theorem check_5 : checkTn cfg geo exc (region.parts.getD 5 (0, 0, (0, 0))).1
     (region.parts.getD 5 (0, 0, (0, 0))).2.1 (region.parts.getD 5 (0, 0, (0, 0))).2.2
     (region.target 5) = true := by
   decide +kernel
 
-theorem check_6 : checkTn cfg geo exc (region.parts.getD 6 (0, 0, (0, 0))).1
+private theorem check_6 : checkTn cfg geo exc (region.parts.getD 6 (0, 0, (0, 0))).1
     (region.parts.getD 6 (0, 0, (0, 0))).2.1 (region.parts.getD 6 (0, 0, (0, 0))).2.2
     (region.target 6) = true := by
   decide +kernel
 
-theorem check_7 : checkTn cfg geo exc (region.parts.getD 7 (0, 0, (0, 0))).1
+private theorem check_7 : checkTn cfg geo exc (region.parts.getD 7 (0, 0, (0, 0))).1
     (region.parts.getD 7 (0, 0, (0, 0))).2.1 (region.parts.getD 7 (0, 0, (0, 0))).2.2
     (region.target 7) = true := by
   decide +kernel

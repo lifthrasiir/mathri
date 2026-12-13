@@ -55,16 +55,16 @@ theorem c_ok : trigQ 96 549755813888 0 0 c = true := by
 theorem st0_ok : trigOK 96 70368748371968 0 3 st0.bLo st0.bHi st0.aLo st0.aHi = true := by
   decide +kernel
 
-theorem check_0 : checkR cfg cs st0 c exc 0 32 = true := by
+private theorem check_0 : checkR cfg cs st0 c exc 0 32 = true := by
   decide +kernel
 
-theorem check_1 : checkR cfg cs st0 c exc 32 32 = true := by
+private theorem check_1 : checkR cfg cs st0 c exc 32 32 = true := by
   decide +kernel
 
-theorem check_2 : checkR cfg cs st0 c exc 64 32 = true := by
+private theorem check_2 : checkR cfg cs st0 c exc 64 32 = true := by
   decide +kernel
 
-theorem check_3 : checkR cfg cs st0 c exc 96 32 = true := by
+private theorem check_3 : checkR cfg cs st0 c exc 96 32 = true := by
   decide +kernel
 
 theorem ok : region.OK where

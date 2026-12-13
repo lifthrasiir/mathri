@@ -27,6 +27,9 @@ from lanescale import P, cl, enc, ename, grid, lst
 from lanetanh import Cfg, lane, lane_ok, pow_rows, simulate
 from leanmod import as_module
 
+# The lemmas these modules use only themselves (see `as_module`).
+PRIVATE = r'check_\d+|near_of'
+
 getcontext().prec = 80
 Q = P + 16
 W = P + 1 + Q + 9
@@ -202,7 +205,7 @@ def emit_cells(hc, gc):
                "  (atanhfHard.lookup w).isSome || good.any (·.w == w)\n")
     out.append("end Mathri.Asinh.F32.CR.AtanhCells\n")
     open(os.path.join(ROOT, "Mathri", "Asinh", "F32", "CR", "AtanhCells.lean"), "w", encoding="utf-8",
-         newline="\n").write(as_module("\n".join(out)))
+         newline="\n").write(as_module("\n".join(out), private=PRIVATE))
 
 
 def emit(d, exc, near):
@@ -260,7 +263,7 @@ theorem near_ok : near.all (fun c => region.nearOK c.1 c.2.1 c.2.2 &&
   decide +kernel
 """)
     out.append(f"end Mathri.Asinh.F32.CR.AtanhCert.{name}\n")
-    open(os.path.join(OUT, name + ".lean"), "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out)))
+    open(os.path.join(OUT, name + ".lean"), "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out), private=PRIVATE))
     return name
 
 
@@ -322,7 +325,7 @@ theorem atanh_spec : ∀ k, k ≤ {K} →
     out.append(f"  | k + {K + 1}, h => absurd h (by omega)\n")
     out.append("end Mathri.Asinh.F32.CR.AtanhCert\n")
     open(os.path.join(ROOT, "Mathri", "Asinh", "F32", "CR", "AtanhCert.lean"), "w", encoding="utf-8",
-         newline="\n").write(as_module("\n".join(out)))
+         newline="\n").write(as_module("\n".join(out), private=PRIVATE))
 
 
 def main():

@@ -73,7 +73,7 @@ structure HypOK (R : RegionH) (sg : Bool) (listed : ℕ → Bool) (Km k kp kn : 
   E0 : R.st0.E + kn = 149 + kp
   near : ∀ J ∈ R.hard, ∃ dd N E : ℕ, R.nearOK J dd N E = true ∧ listed (nearWord E dd N) = true
 
-theorem near_of {R : RegionH} {near : List (ℕ × ℕ × ℕ × ℕ)} {listed : ℕ → Bool}
+private theorem near_of {R : RegionH} {near : List (ℕ × ℕ × ℕ × ℕ)} {listed : ℕ → Bool}
     (hh : R.hard = near.map (·.1))
     (ha : near.all (fun c => R.nearOK c.1 c.2.1 c.2.2.1 c.2.2.2 &&
       listed (nearWord c.2.2.2 c.2.1 c.2.2.1)) = true) :

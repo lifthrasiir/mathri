@@ -34,42 +34,42 @@ def region : RegionA where
   hard := [2900811, 5650426]
   nb := 128
 
-theorem check_0 : checkA cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkA cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
 
-theorem check_1 : checkA cfg geo exc (region.parts.getD 1 (0, 0, (0, 0))).1
+private theorem check_1 : checkA cfg geo exc (region.parts.getD 1 (0, 0, (0, 0))).1
     (region.parts.getD 1 (0, 0, (0, 0))).2.1 (region.parts.getD 1 (0, 0, (0, 0))).2.2
     (region.target 1) = true := by
   decide +kernel
 
-theorem check_2 : checkA cfg geo exc (region.parts.getD 2 (0, 0, (0, 0))).1
+private theorem check_2 : checkA cfg geo exc (region.parts.getD 2 (0, 0, (0, 0))).1
     (region.parts.getD 2 (0, 0, (0, 0))).2.1 (region.parts.getD 2 (0, 0, (0, 0))).2.2
     (region.target 2) = true := by
   decide +kernel
 
-theorem check_3 : checkA cfg geo exc (region.parts.getD 3 (0, 0, (0, 0))).1
+private theorem check_3 : checkA cfg geo exc (region.parts.getD 3 (0, 0, (0, 0))).1
     (region.parts.getD 3 (0, 0, (0, 0))).2.1 (region.parts.getD 3 (0, 0, (0, 0))).2.2
     (region.target 3) = true := by
   decide +kernel
 
-theorem check_4 : checkA cfg geo exc (region.parts.getD 4 (0, 0, (0, 0))).1
+private theorem check_4 : checkA cfg geo exc (region.parts.getD 4 (0, 0, (0, 0))).1
     (region.parts.getD 4 (0, 0, (0, 0))).2.1 (region.parts.getD 4 (0, 0, (0, 0))).2.2
     (region.target 4) = true := by
   decide +kernel
 
-theorem check_5 : checkA cfg geo exc (region.parts.getD 5 (0, 0, (0, 0))).1
+private theorem check_5 : checkA cfg geo exc (region.parts.getD 5 (0, 0, (0, 0))).1
     (region.parts.getD 5 (0, 0, (0, 0))).2.1 (region.parts.getD 5 (0, 0, (0, 0))).2.2
     (region.target 5) = true := by
   decide +kernel
 
-theorem check_6 : checkA cfg geo exc (region.parts.getD 6 (0, 0, (0, 0))).1
+private theorem check_6 : checkA cfg geo exc (region.parts.getD 6 (0, 0, (0, 0))).1
     (region.parts.getD 6 (0, 0, (0, 0))).2.1 (region.parts.getD 6 (0, 0, (0, 0))).2.2
     (region.target 6) = true := by
   decide +kernel
 
-theorem check_7 : checkA cfg geo exc (region.parts.getD 7 (0, 0, (0, 0))).1
+private theorem check_7 : checkA cfg geo exc (region.parts.getD 7 (0, 0, (0, 0))).1
     (region.parts.getD 7 (0, 0, (0, 0))).2.1 (region.parts.getD 7 (0, 0, (0, 0))).2.2
     (region.target 7) = true := by
   decide +kernel
@@ -91,11 +91,11 @@ theorem ok : region.OK where
   exc := by decide +kernel
 
 /-- The hard case `0x3aac434b`, rounding to `0x3aac4344`. -/
-theorem hard_3aac434b : region.hardOK 2900811 1 11289412 = true := by
+private theorem hard_3aac434b : region.hardOK 2900811 1 11289412 = true := by
   decide +kernel
 
 /-- The hard case `0x3ad637fa`, rounding to `0x3ad637ee`. -/
-theorem hard_3ad637fa : region.hardOK 5650426 1 14039022 = true := by
+private theorem hard_3ad637fa : region.hardOK 5650426 1 14039022 = true := by
   decide +kernel
 
 end Mathri.Atan.F32.CR.AtanCert.AtanM10

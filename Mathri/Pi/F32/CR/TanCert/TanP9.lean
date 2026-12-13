@@ -38,22 +38,22 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨972244012283658180092574688, 972244012283658180092574689, 79222196870367457247827986733, 79222196870367457247827986734⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
 
-theorem check_1 : checkTn cfg geo exc (region.parts.getD 1 (0, 0, (0, 0))).1
+private theorem check_1 : checkTn cfg geo exc (region.parts.getD 1 (0, 0, (0, 0))).1
     (region.parts.getD 1 (0, 0, (0, 0))).2.1 (region.parts.getD 1 (0, 0, (0, 0))).2.2
     (region.target 1) = true := by
   decide +kernel
 
-theorem check_2 : checkTn cfg geo exc (region.parts.getD 2 (0, 0, (0, 0))).1
+private theorem check_2 : checkTn cfg geo exc (region.parts.getD 2 (0, 0, (0, 0))).1
     (region.parts.getD 2 (0, 0, (0, 0))).2.1 (region.parts.getD 2 (0, 0, (0, 0))).2.2
     (region.target 2) = true := by
   decide +kernel
 
-theorem check_3 : checkTn cfg geo exc (region.parts.getD 3 (0, 0, (0, 0))).1
+private theorem check_3 : checkTn cfg geo exc (region.parts.getD 3 (0, 0, (0, 0))).1
     (region.parts.getD 3 (0, 0, (0, 0))).2.1 (region.parts.getD 3 (0, 0, (0, 0))).2.2
     (region.target 3) = true := by
   decide +kernel

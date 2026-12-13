@@ -53,28 +53,28 @@ theorem r_ok : expOK 96 false 68719476736 0 0 r.1 r.2 = true := by
 theorem e0_ok : expOK 96 false 8796093546496 0 0 e0.1 e0.2 = true := by
   decide +kernel
 
-theorem check_0 : checkT cfg cs e0 r exc 0 16 = true := by
+private theorem check_0 : checkT cfg cs e0 r exc 0 16 = true := by
   decide +kernel
 
-theorem check_1 : checkT cfg cs e0 r exc 16 16 = true := by
+private theorem check_1 : checkT cfg cs e0 r exc 16 16 = true := by
   decide +kernel
 
-theorem check_2 : checkT cfg cs e0 r exc 32 16 = true := by
+private theorem check_2 : checkT cfg cs e0 r exc 32 16 = true := by
   decide +kernel
 
-theorem check_3 : checkT cfg cs e0 r exc 48 16 = true := by
+private theorem check_3 : checkT cfg cs e0 r exc 48 16 = true := by
   decide +kernel
 
-theorem check_4 : checkT cfg cs e0 r exc 64 16 = true := by
+private theorem check_4 : checkT cfg cs e0 r exc 64 16 = true := by
   decide +kernel
 
-theorem check_5 : checkT cfg cs e0 r exc 80 16 = true := by
+private theorem check_5 : checkT cfg cs e0 r exc 80 16 = true := by
   decide +kernel
 
-theorem check_6 : checkT cfg cs e0 r exc 96 16 = true := by
+private theorem check_6 : checkT cfg cs e0 r exc 96 16 = true := by
   decide +kernel
 
-theorem check_7 : checkT cfg cs e0 r exc 112 16 = true := by
+private theorem check_7 : checkT cfg cs e0 r exc 112 16 = true := by
   decide +kernel
 
 theorem ok : region.OK where

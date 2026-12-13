@@ -92,7 +92,7 @@ structure Log2OK (R : RegionS) (neg : Bool) (k q0 kp kn : ℕ) : Prop where
     ∃ dd N E, R.nearOK (p.1 * 2 ^ 16 + p.2) dd N E = true ∧
       (R.nearHit (p.1 * 2 ^ 16 + p.2) dd N E = false ∨ listed (nearWord E dd N) = true)
 
-theorem exc_of {R : RegionS} {neg : Bool} {k q0 : ℕ} {ws : List ℕ}
+private theorem exc_of {R : RegionS} {neg : Bool} {k q0 : ℕ} {ws : List ℕ}
     (h : ∀ p ∈ R.exc, intLane neg k q0 (p.1 * 2 ^ 16 + p.2) = true ∨
       ∃ dd N E, R.nearOK (p.1 * 2 ^ 16 + p.2) dd N E = true ∧
         (R.nearHit (p.1 * 2 ^ 16 + p.2) dd N E = false ∨ nearWord E dd N ∈ ws))

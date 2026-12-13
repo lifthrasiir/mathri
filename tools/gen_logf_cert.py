@@ -37,6 +37,9 @@ from decimal import Decimal
 from lanescale import L, N, P, W, cl, constants, ename, grid, lane, lst, simulate
 from leanmod import as_module
 
+# The lemmas these modules use only themselves (see `as_module`).
+PRIVATE = r'check_\d+|exc_of'
+
 PART = 64              # blocks per kernel check
 LN2_HI = Decimal("0.6931471808")   # Real.log_two_lt_d9
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
@@ -239,7 +242,7 @@ theorem exc_ok : ∀ p ∈ region.exc, ∃ dd N E, region.nearOK (p.1 * 2 ^ {L} 
 {body}
 """)
     out.append(f"end Mathri.Log.F32.{SUB}.Cert.{name}\n")
-    open(os.path.join(OUT, name + ".lean"), "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out)))
+    open(os.path.join(OUT, name + ".lean"), "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out), private=PRIVATE))
     return name
 
 
@@ -276,7 +279,7 @@ theorem good_ok : goodCells.all goodCellOK = true := by
 
 end Mathri.Log.F32.CR.Cert
 """)
-    open(os.path.join(OUT, "Cells.lean"), "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out)))
+    open(os.path.join(OUT, "Cells.lean"), "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out), private=PRIVATE))
 
 
 def main():
@@ -401,7 +404,7 @@ theorem cells_ok : ptCells.all ptCellOK = true := by
 
 end Mathri.Log.F32.IN.Cert
 """)
-    open(os.path.join(OUT, "Cells.lean"), "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out)))
+    open(os.path.join(OUT, "Cells.lean"), "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out), private=PRIVATE))
     print(f"{len(hard_cells)} hard, {len(cells)} other inputs checked one by one", file=sys.stderr)
 
 
@@ -471,7 +474,7 @@ theorem {low}_spec : ∀ k, k ≤ 30 →
         out.append("  | k + 31, h => absurd h (by omega)\n")
     out.append(f"end Mathri.Log.F32.{SUB}.Cert\n")
     path = os.path.join(ROOT, "Mathri", "Log", "F32", SUB, "Cert.lean")
-    open(path, "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out)))
+    open(path, "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out), private=PRIVATE))
 
 
 main()

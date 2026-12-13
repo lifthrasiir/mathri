@@ -35,6 +35,9 @@ from lanerot import rgeo, rows, step
 from lanescale import P, cl, fl, grid, lst
 from leanmod import as_module
 
+# The lemmas these modules use only themselves (see `as_module`).
+PRIVATE = r'check_\d+'
+
 getcontext().prec = 100
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 DIR = os.path.join(ROOT, "Mathri", "Pi", "F32", "CR")
@@ -294,7 +297,7 @@ def emit_cells():
         out.append(f"theorem {fn}Cells_cover : {nm}.all (fun p => {fn}Cells.any (·.w == p.1)) = true := by\n"
                    f"  decide +kernel\n")
     out.append("end Mathri.Pi.F32.CR.PiCells\n")
-    open(os.path.join(DIR, "PiCells.lean"), "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out)))
+    open(os.path.join(DIR, "PiCells.lean"), "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out), private=PRIVATE))
 
 
 def emit(key, d, exc):
@@ -347,7 +350,7 @@ def region : RegionR where
   exc := by decide +kernel
 """)
     out.append(f"end Mathri.Pi.F32.CR.Cert.{name}\n")
-    open(os.path.join(OUT, name + ".lean"), "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out)))
+    open(os.path.join(OUT, name + ".lean"), "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out), private=PRIVATE))
 
 
 def index(data):
@@ -410,7 +413,7 @@ theorem C_ok : ∀ k, 3 ≤ k → k ≤ 14 →
     out.append("  | 0, h, _ => absurd h (by omega)\n  | 1, h, _ => absurd h (by omega)\n"
                "  | 2, h, _ => absurd h (by omega)\n  | k + 15, _, h => absurd h (by omega)\n")
     out.append("end Mathri.Pi.F32.CR.PiCert\n")
-    open(os.path.join(DIR, "PiCert.lean"), "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out)))
+    open(os.path.join(DIR, "PiCert.lean"), "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out), private=PRIVATE))
 
 
 CACHE = os.path.join(ROOT, ".lake", "gen_pif_sim.json")

@@ -24,6 +24,9 @@ import time
 import lanesin as S
 from leanmod import as_module
 
+# The lemmas these modules use only themselves (see `as_module`).
+PRIVATE = r'c\d+|xs_ok|r_[0-9a-f]{8}'
+
 DELTA = 8               # binades per band
 PART = 4                # blocks per kernel check
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
@@ -108,7 +111,7 @@ namespace Mathri.F32.SinChainData
     out.append("theorem chain_ok : chainOK pow2Q (startS pow2Q) chain = true := by decide +kernel\n")
     out.append("theorem chain_len : 162 ≤ chain.length := by decide\n")
     out.append("end Mathri.F32.SinChainData\n")
-    open(path, "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out)))
+    open(path, "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out), private=PRIVATE))
 
 
 def emit_region(fn, E, d, xs):
@@ -156,7 +159,7 @@ end {ns}
 """)
     path = os.path.join(ROOT, "Mathri", fam, "F32", "CR", "Cert", f"E{E}.lean")
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    open(path, "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out)))
+    open(path, "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out), private=PRIVATE))
 
 
 def emit_hard(fn, hard):
@@ -199,7 +202,7 @@ theorem hard : ∀ p ∈ Mathri.TMD.{HARD[fn]}, Model.roundAt fmt ({F} (val (Exe
 end {ns}
 """)
     path = os.path.join(ROOT, "Mathri", fam, "F32", "CR", "Cert", "Hard.lean")
-    open(path, "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out)))
+    open(path, "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out), private=PRIVATE))
 
 
 def emit_index(fn):
@@ -226,7 +229,7 @@ theorem regions : ∀ E, 115 ≤ E → E ≤ 254 → RegionGood {cos} Mathri.TMD
 end Mathri.{fam}.F32.CR.Cert
 """
     path = os.path.join(ROOT, "Mathri", fam, "F32", "CR", "Cert.lean")
-    open(path, "w", encoding="utf-8", newline="\n").write(as_module(out))
+    open(path, "w", encoding="utf-8", newline="\n").write(as_module(out, private=PRIVATE))
 
 
 def main():

@@ -45,7 +45,7 @@ structure AtanhOK (R : RegionT) (listed : ℕ → Bool) (Km k : ℕ) : Prop wher
   e0 : expOK 96 false ((2 ^ 24 + 1) * 2 ^ (k + 12)) 0 0 R.e0.1 R.e0.2 = true
   near : ∀ J ∈ R.hard, ∃ dd N : ℕ, R.nearOK J dd N = true ∧ listed (nearWord R.C.E dd N) = true
 
-theorem near_of {R : RegionT} {near : List (ℕ × ℕ × ℕ)} {listed : ℕ → Bool}
+private theorem near_of {R : RegionT} {near : List (ℕ × ℕ × ℕ)} {listed : ℕ → Bool}
     (hh : R.hard = near.map (·.1))
     (ha : near.all (fun c => R.nearOK c.1 c.2.1 c.2.2 && listed (nearWord R.C.E c.2.1 c.2.2)) = true) :
     ∀ J ∈ R.hard, ∃ dd N : ℕ, R.nearOK J dd N = true ∧ listed (nearWord R.C.E dd N) = true := by

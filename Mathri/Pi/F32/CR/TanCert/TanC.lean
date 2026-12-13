@@ -38,7 +38,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨7417875925070962953122, 7417875925070962953123, 79228162514263990337710332834, 79228162514263990337710332835⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -79,7 +79,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨14835751850141860881369, 14835751850141860881370, 79228162514262948570209480332, 79228162514262948570209480333⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -120,7 +120,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨22253627775212628759866, 22253627775212628759867, 79228162514261212291041392839, 79228162514261212291041392840⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -161,7 +161,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨29671503700283201563737, 29671503700283201563738, 79228162514258781500206070370, 79228162514258781500206070371⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -202,7 +202,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨37089379625353514268108, 37089379625353514268109, 79228162514255656197703512947, 79228162514255656197703512948⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -243,7 +243,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨44507255550423501848103, 44507255550423501848104, 79228162514251836383533720596, 79228162514251836383533720597⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -284,7 +284,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨51925131475493099278847, 51925131475493099278848, 79228162514247322057696693352, 79228162514247322057696693353⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -325,7 +325,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨59343007400562241535466, 59343007400562241535467, 79228162514242113220192431253, 79228162514242113220192431254⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -366,7 +366,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨66760883325630863593082, 66760883325630863593083, 79228162514236209871020934346, 79228162514236209871020934347⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -407,7 +407,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨74178759250698900426823, 74178759250698900426824, 79228162514229612010182202682, 79228162514229612010182202683⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -448,7 +448,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨81596635175766287011812, 81596635175766287011813, 79228162514222319637676236320, 79228162514222319637676236321⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -489,7 +489,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨89014511100832958323174, 89014511100832958323175, 79228162514214332753503035322, 79228162514214332753503035323⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -530,7 +530,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨96432387025898849336035, 96432387025898849336036, 79228162514205651357662599760, 79228162514205651357662599761⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -571,7 +571,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨103850262950963895025518, 103850262950963895025519, 79228162514196275450154929709, 79228162514196275450154929710⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -612,7 +612,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨111268138876028030366749, 111268138876028030366750, 79228162514186205030980025251, 79228162514186205030980025252⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -653,7 +653,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨118686014801091190334853, 118686014801091190334854, 79228162514175440100137886474, 79228162514175440100137886475⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -694,7 +694,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨126103890726153309904955, 126103890726153309904956, 79228162514163980657628513474, 79228162514163980657628513475⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -735,7 +735,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨133521766651214324052179, 133521766651214324052180, 79228162514151826703451906350, 79228162514151826703451906351⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -776,7 +776,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨140939642576274167751650, 140939642576274167751651, 79228162514138978237608065209, 79228162514138978237608065210⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -817,7 +817,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨148357518501332775978494, 148357518501332775978495, 79228162514125435260096990164, 79228162514125435260096990165⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -858,7 +858,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨155775394426390083707834, 155775394426390083707835, 79228162514111197770918681333, 79228162514111197770918681334⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -899,7 +899,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨163193270351446025914796, 163193270351446025914797, 79228162514096265770073138841, 79228162514096265770073138842⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -940,7 +940,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨170611146276500537574505, 170611146276500537574506, 79228162514080639257560362819, 79228162514080639257560362820⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -981,7 +981,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨178029022201553553662085, 178029022201553553662086, 79228162514064318233380353404, 79228162514064318233380353405⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -1022,7 +1022,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨185446898126605009152662, 185446898126605009152663, 79228162514047302697533110739, 79228162514047302697533110740⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -1063,7 +1063,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨192864774051654839021359, 192864774051654839021360, 79228162514029592650018634974, 79228162514029592650018634975⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -1104,7 +1104,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨200282649976702978243303, 200282649976702978243304, 79228162514011188090836926263, 79228162514011188090836926264⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -1145,7 +1145,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨207700525901749361793618, 207700525901749361793619, 79228162513992089019987984768, 79228162513992089019987984769⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -1186,7 +1186,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨215118401826793924647428, 215118401826793924647429, 79228162513972295437471810656, 79228162513972295437471810657⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -1227,7 +1227,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨222536277751836601779859, 222536277751836601779860, 79228162513951807343288404100, 79228162513951807343288404101⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -1268,7 +1268,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨229954153676877328166036, 229954153676877328166037, 79228162513930624737437765282, 79228162513930624737437765283⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -1309,7 +1309,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨237372029601916038781082, 237372029601916038781083, 79228162513908747619919894385, 79228162513908747619919894386⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -1350,7 +1350,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨244789905526952668600124, 244789905526952668600125, 79228162513886175990734791602, 79228162513886175990734791603⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -1391,7 +1391,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨252207781451987152598286, 252207781451987152598287, 79228162513862909849882457130, 79228162513862909849882457131⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -1432,7 +1432,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨259625657377019425750692, 259625657377019425750693, 79228162513838949197362891174, 79228162513838949197362891175⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -1473,7 +1473,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨267043533302049423032469, 267043533302049423032470, 79228162513814294033176093944, 79228162513814294033176093945⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -1514,7 +1514,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨274461409227077079418739, 274461409227077079418740, 79228162513788944357322065656, 79228162513788944357322065657⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -1555,7 +1555,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨281879285152102329884629, 281879285152102329884630, 79228162513762900169800806532, 79228162513762900169800806533⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -1596,7 +1596,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨289297161077125109405264, 289297161077125109405265, 79228162513736161470612316800, 79228162513736161470612316801⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -1637,7 +1637,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨296715037002145352955767, 296715037002145352955768, 79228162513708728259756596694, 79228162513708728259756596695⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -1678,7 +1678,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨304132912927162995511264, 304132912927162995511265, 79228162513680600537233646456, 79228162513680600537233646457⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -1719,7 +1719,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨311550788852177972046880, 311550788852177972046881, 79228162513651778303043466332, 79228162513651778303043466333⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -1760,7 +1760,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨318968664777190217537740, 318968664777190217537741, 79228162513622261557186056573, 79228162513622261557186056574⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -1801,7 +1801,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨326386540702199666958968, 326386540702199666958969, 79228162513592050299661417440, 79228162513592050299661417441⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -1842,7 +1842,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨333804416627206255285689, 333804416627206255285690, 79228162513561144530469549198, 79228162513561144530469549199⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -1883,7 +1883,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨341222292552209917493029, 341222292552209917493030, 79228162513529544249610452115, 79228162513529544249610452116⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -1924,7 +1924,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨348640168477210588556111, 348640168477210588556112, 79228162513497249457084126471, 79228162513497249457084126472⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -1965,7 +1965,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨356058044402208203450062, 356058044402208203450063, 79228162513464260152890572548, 79228162513464260152890572549⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -2006,7 +2006,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨363475920327202697150005, 363475920327202697150006, 79228162513430576337029790635, 79228162513430576337029790636⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -2047,7 +2047,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨370893796252194004631065, 370893796252194004631066, 79228162513396198009501781027, 79228162513396198009501781028⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -2088,7 +2088,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨378311672177182060868368, 378311672177182060868369, 79228162513361125170306544026, 79228162513361125170306544027⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -2129,7 +2129,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨385729548102166800837038, 385729548102166800837039, 79228162513325357819444079940, 79228162513325357819444079941⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -2170,7 +2170,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨393147424027148159512200, 393147424027148159512201, 79228162513288895956914389081, 79228162513288895956914389082⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -2211,7 +2211,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨400565299952126071868979, 400565299952126071868980, 79228162513251739582717471770, 79228162513251739582717471771⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -2252,7 +2252,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨407983175877100472882500, 407983175877100472882501, 79228162513213888696853328331, 79228162513213888696853328332⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -2293,7 +2293,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨415401051802071297527888, 415401051802071297527889, 79228162513175343299321959098, 79228162513175343299321959099⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -2334,7 +2334,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨422818927727038480780267, 422818927727038480780268, 79228162513136103390123364408, 79228162513136103390123364409⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -2375,7 +2375,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨430236803652001957614762, 430236803652001957614763, 79228162513096168969257544604, 79228162513096168969257544605⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -2416,7 +2416,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨437654679576961663006499, 437654679576961663006500, 79228162513055540036724500037, 79228162513055540036724500038⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -2457,7 +2457,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨445072555501917531930601, 445072555501917531930602, 79228162513014216592524231063, 79228162513014216592524231064⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -2498,7 +2498,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨452490431426869499362194, 452490431426869499362195, 79228162512972198636656738044, 79228162512972198636656738045⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -2539,7 +2539,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨459908307351817500276403, 459908307351817500276404, 79228162512929486169122021349, 79228162512929486169122021350⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
@@ -2580,7 +2580,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨467326183276761469648353, 467326183276761469648354, 79228162512886079189920081352, 79228162512886079189920081353⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel

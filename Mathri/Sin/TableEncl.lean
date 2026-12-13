@@ -147,7 +147,7 @@ def sHi : List ℚ := [(0 : ℚ),
     ((1208925819614629174706177 : ℚ) / (1208925819614629174706176 : ℚ))]
 
 set_option maxRecDepth 100000 in
-theorem encl0 : ((sLo.getD 0 0 : ℚ) : ℝ) ≤ Real.sin (((0 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl0 : ((sLo.getD 0 0 : ℚ) : ℝ) ≤ Real.sin (((0 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((0 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 0 0 : ℚ) : ℝ) := by
   show ((((0 : ℚ) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ ((((0 : ℚ) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -156,7 +156,7 @@ theorem encl0 : ((sLo.getD 0 0 : ℚ) : ℝ) ≤ Real.sin (((0 : ℕ) : ℝ) * R
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl1 : ((sLo.getD 1 0 : ℚ) : ℝ) ≤ Real.sin (((1 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl1 : ((sLo.getD 1 0 : ℚ) : ℝ) ≤ Real.sin (((1 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((1 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 1 0 : ℚ) : ℝ) := by
   show (((((29668524806411653107241 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((14834262403205826553621 : ℚ) / (604462909807314587353088 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -165,7 +165,7 @@ theorem encl1 : ((sLo.getD 1 0 : ℚ) : ℝ) ≤ Real.sin (((1 : ℕ) : ℝ) * R
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl2 : ((sLo.getD 2 0 : ℚ) : ℝ) ≤ Real.sin (((2 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl2 : ((sLo.getD 2 0 : ℚ) : ℝ) ≤ Real.sin (((2 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((2 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 2 0 : ℚ) : ℝ) := by
   show (((((59319178402857521215137 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((29659589201428760607569 : ℚ) / (604462909807314587353088 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -174,7 +174,7 @@ theorem encl2 : ((sLo.getD 2 0 : ℚ) : ℝ) ≤ Real.sin (((2 : ℕ) : ℝ) * R
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl3 : ((sLo.getD 3 0 : ℚ) : ℝ) ≤ Real.sin (((3 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl3 : ((sLo.getD 3 0 : ℚ) : ℝ) ≤ Real.sin (((3 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((3 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 3 0 : ℚ) : ℝ) := by
   show (((((44467050172160227565431 : ℚ) / (604462909807314587353088 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((88934100344320455130863 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -183,7 +183,7 @@ theorem encl3 : ((sLo.getD 3 0 : ℚ) : ℝ) ≤ Real.sin (((3 : ℕ) : ℝ) * R
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl4 : ((sLo.getD 4 0 : ℚ) : ℝ) ≤ Real.sin (((4 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl4 : ((sLo.getD 4 0 : ℚ) : ℝ) ≤ Real.sin (((4 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((4 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 4 0 : ℚ) : ℝ) := by
   show (((((118495451709196174743783 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((14811931463649521842973 : ℚ) / (151115727451828646838272 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -192,7 +192,7 @@ theorem encl4 : ((sLo.getD 4 0 : ℚ) : ℝ) ≤ Real.sin (((4 : ℕ) : ℝ) * R
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl5 : ((sLo.getD 5 0 : ℚ) : ℝ) ≤ Real.sin (((5 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl5 : ((sLo.getD 5 0 : ℚ) : ℝ) ≤ Real.sin (((5 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((5 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 5 0 : ℚ) : ℝ) := by
   show (((((18498178230599075400129 : ℚ) / (151115727451828646838272 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((147985425844792603201033 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -201,7 +201,7 @@ theorem encl5 : ((sLo.getD 5 0 : ℚ) : ℝ) ≤ Real.sin (((5 : ℕ) : ℝ) * R
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl6 : ((sLo.getD 6 0 : ℚ) : ℝ) ≤ Real.sin (((6 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl6 : ((sLo.getD 6 0 : ℚ) : ℝ) ≤ Real.sin (((6 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((6 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 6 0 : ℚ) : ℝ) := by
   show (((((88693129546695807492097 : ℚ) / (604462909807314587353088 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((177386259093391614984195 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -210,7 +210,7 @@ theorem encl6 : ((sLo.getD 6 0 : ℚ) : ℝ) ≤ Real.sin (((6 : ℕ) : ℝ) * R
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl7 : ((sLo.getD 7 0 : ℚ) : ℝ) ≤ Real.sin (((7 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl7 : ((sLo.getD 7 0 : ℚ) : ℝ) ≤ Real.sin (((7 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((7 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 7 0 : ℚ) : ℝ) := by
   show (((((206680241492412219363323 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((51670060373103054840831 : ℚ) / (302231454903657293676544 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -219,7 +219,7 @@ theorem encl7 : ((sLo.getD 7 0 : ℚ) : ℝ) ≤ Real.sin (((7 : ℕ) : ℝ) * R
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl8 : ((sLo.getD 8 0 : ℚ) : ℝ) ≤ Real.sin (((8 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl8 : ((sLo.getD 8 0 : ℚ) : ℝ) ≤ Real.sin (((8 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((8 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 8 0 : ℚ) : ℝ) := by
   show (((((117924863721114900515737 : ℚ) / (604462909807314587353088 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((235849727442229801031475 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -228,7 +228,7 @@ theorem encl8 : ((sLo.getD 8 0 : ℚ) : ℝ) ≤ Real.sin (((8 : ℕ) : ℝ) * R
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl9 : ((sLo.getD 9 0 : ℚ) : ℝ) ≤ Real.sin (((9 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl9 : ((sLo.getD 9 0 : ℚ) : ℝ) ≤ Real.sin (((9 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((9 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 9 0 : ℚ) : ℝ) := by
   show (((((264877146335225522504623 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((16554821645951595156539 : ℚ) / (75557863725914323419136 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -237,7 +237,7 @@ theorem encl9 : ((sLo.getD 9 0 : ℚ) : ℝ) ≤ Real.sin (((9 : ℕ) : ℝ) * R
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl10 : ((sLo.getD 10 0 : ℚ) : ℝ) ≤ Real.sin (((10 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl10 : ((sLo.getD 10 0 : ℚ) : ℝ) ≤ Real.sin (((10 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((10 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 10 0 : ℚ) : ℝ) := by
   show (((((36718126642457918296593 : ℚ) / (151115727451828646838272 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((293745013139663346372745 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -246,7 +246,7 @@ theorem encl10 : ((sLo.getD 10 0 : ℚ) : ℝ) ≤ Real.sin (((10 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl11 : ((sLo.getD 11 0 : ℚ) : ℝ) ≤ Real.sin (((11 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl11 : ((sLo.getD 11 0 : ℚ) : ℝ) ≤ Real.sin (((11 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((11 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 11 0 : ℚ) : ℝ) := by
   show (((((10076123091625604551265 : ℚ) / (37778931862957161709568 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((322435938932019345640481 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -255,7 +255,7 @@ theorem encl11 : ((sLo.getD 11 0 : ℚ) : ℝ) ≤ Real.sin (((11 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl12 : ((sLo.getD 12 0 : ℚ) : ℝ) ≤ Real.sin (((12 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl12 : ((sLo.getD 12 0 : ℚ) : ℝ) ≤ Real.sin (((12 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((12 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 12 0 : ℚ) : ℝ) := by
   show (((((350932641371419020810021 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((175466320685709510405011 : ℚ) / (604462909807314587353088 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -264,7 +264,7 @@ theorem encl12 : ((sLo.getD 12 0 : ℚ) : ℝ) ≤ Real.sin (((12 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl13 : ((sLo.getD 13 0 : ℚ) : ℝ) ≤ Real.sin (((13 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl13 : ((sLo.getD 13 0 : ℚ) : ℝ) ≤ Real.sin (((13 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((13 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 13 0 : ℚ) : ℝ) := by
   show (((((94804488777468303582705 : ℚ) / (302231454903657293676544 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((379217955109873214330821 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -273,7 +273,7 @@ theorem encl13 : ((sLo.getD 13 0 : ℚ) : ℝ) ≤ Real.sin (((13 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl14 : ((sLo.getD 14 0 : ℚ) : ℝ) ≤ Real.sin (((14 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl14 : ((sLo.getD 14 0 : ℚ) : ℝ) ≤ Real.sin (((14 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((14 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 14 0 : ℚ) : ℝ) := by
   show (((((407274842132041885565071 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((25454677633252617847817 : ℚ) / (75557863725914323419136 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -282,7 +282,7 @@ theorem encl14 : ((sLo.getD 14 0 : ℚ) : ℝ) ≤ Real.sin (((14 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl15 : ((sLo.getD 15 0 : ℚ) : ℝ) ≤ Real.sin (((15 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl15 : ((sLo.getD 15 0 : ℚ) : ℝ) ≤ Real.sin (((15 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((15 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 15 0 : ℚ) : ℝ) := by
   show (((((435086402018297459199585 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((435086402018297459199587 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -291,7 +291,7 @@ theorem encl15 : ((sLo.getD 15 0 : ℚ) : ℝ) ≤ Real.sin (((15 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl16 : ((sLo.getD 16 0 : ℚ) : ℝ) ≤ Real.sin (((16 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl16 : ((sLo.getD 16 0 : ℚ) : ℝ) ≤ Real.sin (((16 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((16 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 16 0 : ℚ) : ℝ) := by
   show (((((462635882124905661503633 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((231317941062452830751817 : ℚ) / (604462909807314587353088 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -300,7 +300,7 @@ theorem encl16 : ((sLo.getD 16 0 : ℚ) : ℝ) ≤ Real.sin (((16 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl17 : ((sLo.getD 17 0 : ℚ) : ℝ) ≤ Real.sin (((17 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl17 : ((sLo.getD 17 0 : ℚ) : ℝ) ≤ Real.sin (((17 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((17 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 17 0 : ℚ) : ℝ) := by
   show (((((489906687675191684158473 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((244953343837595842079237 : ℚ) / (604462909807314587353088 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -309,7 +309,7 @@ theorem encl17 : ((sLo.getD 17 0 : ℚ) : ℝ) ≤ Real.sin (((17 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl18 : ((sLo.getD 18 0 : ℚ) : ℝ) ≤ Real.sin (((18 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl18 : ((sLo.getD 18 0 : ℚ) : ℝ) ≤ Real.sin (((18 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((18 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 18 0 : ℚ) : ℝ) := by
   show (((((258441195877806567247243 : ℚ) / (604462909807314587353088 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((516882391755613134494487 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -318,7 +318,7 @@ theorem encl18 : ((sLo.getD 18 0 : ℚ) : ℝ) ≤ Real.sin (((18 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl19 : ((sLo.getD 19 0 : ℚ) : ℝ) ≤ Real.sin (((19 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl19 : ((sLo.getD 19 0 : ℚ) : ℝ) ≤ Real.sin (((19 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((19 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 19 0 : ℚ) : ℝ) := by
   show (((((543546745210718511567929 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((271773372605359255783965 : ℚ) / (604462909807314587353088 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -327,7 +327,7 @@ theorem encl19 : ((sLo.getD 19 0 : ℚ) : ℝ) ≤ Real.sin (((19 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl20 : ((sLo.getD 20 0 : ℚ) : ℝ) ≤ Real.sin (((20 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl20 : ((sLo.getD 20 0 : ℚ) : ℝ) ≤ Real.sin (((20 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((20 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 20 0 : ℚ) : ℝ) := by
   show (((((142470921607757713771913 : ℚ) / (302231454903657293676544 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((569883686431030855087653 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -336,7 +336,7 @@ theorem encl20 : ((sLo.getD 20 0 : ℚ) : ℝ) ≤ Real.sin (((20 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl21 : ((sLo.getD 21 0 : ℚ) : ℝ) ≤ Real.sin (((21 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl21 : ((sLo.getD 21 0 : ℚ) : ℝ) ≤ Real.sin (((21 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((21 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 21 0 : ℚ) : ℝ) := by
   show (((((18621167219623772252319 : ℚ) / (37778931862957161709568 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((595877351027960712074209 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -345,7 +345,7 @@ theorem encl21 : ((sLo.getD 21 0 : ℚ) : ℝ) ≤ Real.sin (((21 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl22 : ((sLo.getD 22 0 : ℚ) : ℝ) ≤ Real.sin (((22 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl22 : ((sLo.getD 22 0 : ℚ) : ℝ) ≤ Real.sin (((22 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((22 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 22 0 : ℚ) : ℝ) := by
   show (((((621512081389920615448535 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((77689010173740076931067 : ℚ) / (151115727451828646838272 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -354,7 +354,7 @@ theorem encl22 : ((sLo.getD 22 0 : ℚ) : ℝ) ≤ Real.sin (((22 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl23 : ((sLo.getD 23 0 : ℚ) : ℝ) ≤ Real.sin (((23 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl23 : ((sLo.getD 23 0 : ℚ) : ℝ) ≤ Real.sin (((23 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((23 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 23 0 : ℚ) : ℝ) := by
   show (((((323386218056942414257225 : ℚ) / (604462909807314587353088 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((646772436113884828514451 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -363,7 +363,7 @@ theorem encl23 : ((sLo.getD 23 0 : ℚ) : ℝ) ≤ Real.sin (((23 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl24 : ((sLo.getD 24 0 : ℚ) : ℝ) ≤ Real.sin (((24 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl24 : ((sLo.getD 24 0 : ℚ) : ℝ) ≤ Real.sin (((24 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((24 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 24 0 : ℚ) : ℝ) := by
   show (((((167910799826678284103401 : ℚ) / (302231454903657293676544 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((671643199306713136413605 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -372,7 +372,7 @@ theorem encl24 : ((sLo.getD 24 0 : ℚ) : ℝ) ≤ Real.sin (((24 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl25 : ((sLo.getD 25 0 : ℚ) : ℝ) ≤ Real.sin (((25 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl25 : ((sLo.getD 25 0 : ℚ) : ℝ) ≤ Real.sin (((25 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((25 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 25 0 : ℚ) : ℝ) := by
   show (((((87013673718829489362479 : ℚ) / (151115727451828646838272 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((696109389750635914899833 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -381,7 +381,7 @@ theorem encl25 : ((sLo.getD 25 0 : ℚ) : ℝ) ≤ Real.sin (((25 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl26 : ((sLo.getD 26 0 : ℚ) : ℝ) ≤ Real.sin (((26 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl26 : ((sLo.getD 26 0 : ℚ) : ℝ) ≤ Real.sin (((26 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((26 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 26 0 : ℚ) : ℝ) := by
   show (((((360078134963689765473511 : ℚ) / (604462909807314587353088 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((720156269927379530947023 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -390,7 +390,7 @@ theorem encl26 : ((sLo.getD 26 0 : ℚ) : ℝ) ≤ Real.sin (((26 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl27 : ((sLo.getD 27 0 : ℚ) : ℝ) ≤ Real.sin (((27 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl27 : ((sLo.getD 27 0 : ℚ) : ℝ) ≤ Real.sin (((27 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((27 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 27 0 : ℚ) : ℝ) := by
   show (((((371884677447748139741487 : ℚ) / (604462909807314587353088 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((743769354895496279482975 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -399,7 +399,7 @@ theorem encl27 : ((sLo.getD 27 0 : ℚ) : ℝ) ≤ Real.sin (((27 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl28 : ((sLo.getD 28 0 : ℚ) : ℝ) ≤ Real.sin (((28 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl28 : ((sLo.getD 28 0 : ℚ) : ℝ) ≤ Real.sin (((28 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((28 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 28 0 : ℚ) : ℝ) := by
   show (((((766934421015551484640081 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((383467210507775742320041 : ℚ) / (604462909807314587353088 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -408,7 +408,7 @@ theorem encl28 : ((sLo.getD 28 0 : ℚ) : ℝ) ≤ Real.sin (((28 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl29 : ((sLo.getD 29 0 : ℚ) : ℝ) ≤ Real.sin (((29 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl29 : ((sLo.getD 29 0 : ℚ) : ℝ) ≤ Real.sin (((29 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((29 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 29 0 : ℚ) : ℝ) := by
   show (((((789637514517912039068831 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((24676172328684751220901 : ℚ) / (37778931862957161709568 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -417,7 +417,7 @@ theorem encl29 : ((sLo.getD 29 0 : ℚ) : ℝ) ≤ Real.sin (((29 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl30 : ((sLo.getD 30 0 : ℚ) : ℝ) ≤ Real.sin (((30 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl30 : ((sLo.getD 30 0 : ℚ) : ℝ) ≤ Real.sin (((30 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((30 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 30 0 : ℚ) : ℝ) := by
   show (((((202966239976993866467067 : ℚ) / (302231454903657293676544 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((811864959907975465868269 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -426,7 +426,7 @@ theorem encl30 : ((sLo.getD 30 0 : ℚ) : ℝ) ≤ Real.sin (((30 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl31 : ((sLo.getD 31 0 : ℚ) : ℝ) ≤ Real.sin (((31 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl31 : ((sLo.getD 31 0 : ℚ) : ℝ) ≤ Real.sin (((31 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((31 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 31 0 : ℚ) : ℝ) := by
   show (((((416801684101888253719141 : ℚ) / (604462909807314587353088 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((833603368203776507438283 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -435,7 +435,7 @@ theorem encl31 : ((sLo.getD 31 0 : ℚ) : ℝ) ≤ Real.sin (((31 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl32 : ((sLo.getD 32 0 : ℚ) : ℝ) ≤ Real.sin (((32 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl32 : ((sLo.getD 32 0 : ℚ) : ℝ) ≤ Real.sin (((32 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((32 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 32 0 : ℚ) : ℝ) := by
   show (((((854839645001009215068541 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((427419822500504607534271 : ℚ) / (604462909807314587353088 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -444,7 +444,7 @@ theorem encl32 : ((sLo.getD 32 0 : ℚ) : ℝ) ≤ Real.sin (((32 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl33 : ((sLo.getD 33 0 : ℚ) : ℝ) ≤ Real.sin (((33 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl33 : ((sLo.getD 33 0 : ℚ) : ℝ) ≤ Real.sin (((33 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((33 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 33 0 : ℚ) : ℝ) := by
   show (((((875560998360606471527905 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((437780499180303235763953 : ℚ) / (604462909807314587353088 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -453,7 +453,7 @@ theorem encl33 : ((sLo.getD 33 0 : ℚ) : ℝ) ≤ Real.sin (((33 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl34 : ((sLo.getD 34 0 : ℚ) : ℝ) ≤ Real.sin (((34 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl34 : ((sLo.getD 34 0 : ℚ) : ℝ) ≤ Real.sin (((34 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((34 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 34 0 : ℚ) : ℝ) := by
   show (((((895754946514125763685509 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((447877473257062881842755 : ℚ) / (604462909807314587353088 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -462,7 +462,7 @@ theorem encl34 : ((sLo.getD 34 0 : ℚ) : ℝ) ≤ Real.sin (((34 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl35 : ((sLo.getD 35 0 : ℚ) : ℝ) ≤ Real.sin (((35 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl35 : ((sLo.getD 35 0 : ℚ) : ℝ) ≤ Real.sin (((35 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((35 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 35 0 : ℚ) : ℝ) := by
   show (((((57213082836393735556063 : ℚ) / (75557863725914323419136 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((915409325382299768897009 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -471,7 +471,7 @@ theorem encl35 : ((sLo.getD 35 0 : ℚ) : ℝ) ≤ Real.sin (((35 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl36 : ((sLo.getD 36 0 : ℚ) : ℝ) ≤ Real.sin (((36 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl36 : ((sLo.getD 36 0 : ℚ) : ℝ) ≤ Real.sin (((36 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((36 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 36 0 : ℚ) : ℝ) := by
   show (((((467256147951111430709741 : ℚ) / (604462909807314587353088 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((934512295902222861419483 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -480,7 +480,7 @@ theorem encl36 : ((sLo.getD 36 0 : ℚ) : ℝ) ≤ Real.sin (((36 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl37 : ((sLo.getD 37 0 : ℚ) : ℝ) ≤ Real.sin (((37 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl37 : ((sLo.getD 37 0 : ℚ) : ℝ) ≤ Real.sin (((37 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((37 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 37 0 : ℚ) : ℝ) := by
   show (((((953052351158759915684661 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((476526175579379957842331 : ℚ) / (604462909807314587353088 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -489,7 +489,7 @@ theorem encl37 : ((sLo.getD 37 0 : ℚ) : ℝ) ≤ Real.sin (((37 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl38 : ((sLo.getD 38 0 : ℚ) : ℝ) ≤ Real.sin (((38 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl38 : ((sLo.getD 38 0 : ℚ) : ℝ) ≤ Real.sin (((38 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((38 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 38 0 : ℚ) : ℝ) := by
   show (((((971018323315881712427951 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((60688645207242607026747 : ℚ) / (75557863725914323419136 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -498,7 +498,7 @@ theorem encl38 : ((sLo.getD 38 0 : ℚ) : ℝ) ≤ Real.sin (((38 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl39 : ((sLo.getD 39 0 : ℚ) : ℝ) ≤ Real.sin (((39 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl39 : ((sLo.getD 39 0 : ℚ) : ℝ) ≤ Real.sin (((39 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((39 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 39 0 : ℚ) : ℝ) := by
   show (((((988399390343751770403919 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((61774961896484485650245 : ℚ) / (75557863725914323419136 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -507,7 +507,7 @@ theorem encl39 : ((sLo.getD 39 0 : ℚ) : ℝ) ≤ Real.sin (((39 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl40 : ((sLo.getD 40 0 : ℚ) : ℝ) ≤ Real.sin (((40 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl40 : ((sLo.getD 40 0 : ℚ) : ℝ) ≤ Real.sin (((40 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((40 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 40 0 : ℚ) : ℝ) := by
   show (((((62824067658594528632675 : ℚ) / (75557863725914323419136 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((1005185082537512458122801 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -516,7 +516,7 @@ theorem encl40 : ((sLo.getD 40 0 : ℚ) : ℝ) ≤ Real.sin (((40 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl41 : ((sLo.getD 41 0 : ℚ) : ℝ) ≤ Real.sin (((41 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl41 : ((sLo.getD 41 0 : ℚ) : ℝ) ≤ Real.sin (((41 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((41 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 41 0 : ℚ) : ℝ) := by
   show (((((1021365288823843712607417 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((1021365288823843712607419 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -525,7 +525,7 @@ theorem encl41 : ((sLo.getD 41 0 : ℚ) : ℝ) ≤ Real.sin (((41 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl42 : ((sLo.getD 42 0 : ℚ) : ℝ) ≤ Real.sin (((42 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl42 : ((sLo.getD 42 0 : ℚ) : ℝ) ≤ Real.sin (((42 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((42 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 42 0 : ℚ) : ℝ) := by
   show (((((1036930262851495530015769 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((518465131425747765007885 : ℚ) / (604462909807314587353088 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -534,7 +534,7 @@ theorem encl42 : ((sLo.getD 42 0 : ℚ) : ℝ) ≤ Real.sin (((42 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl43 : ((sLo.getD 43 0 : ℚ) : ℝ) ≤ Real.sin (((43 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl43 : ((sLo.getD 43 0 : ℚ) : ℝ) ≤ Real.sin (((43 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((43 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 43 0 : ℚ) : ℝ) := by
   show (((((1051870628862125519096601 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((525935314431062759548301 : ℚ) / (604462909807314587353088 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -543,7 +543,7 @@ theorem encl43 : ((sLo.getD 43 0 : ℚ) : ℝ) ≤ Real.sin (((43 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl44 : ((sLo.getD 44 0 : ℚ) : ℝ) ≤ Real.sin (((44 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl44 : ((sLo.getD 44 0 : ℚ) : ℝ) ≤ Real.sin (((44 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((44 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 44 0 : ℚ) : ℝ) := by
   show (((((133272173417238143057565 : ℚ) / (151115727451828646838272 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((1066177387337905144460521 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -552,7 +552,7 @@ theorem encl44 : ((sLo.getD 44 0 : ℚ) : ℝ) ≤ Real.sin (((44 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl45 : ((sLo.getD 45 0 : ℚ) : ℝ) ≤ Real.sin (((45 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl45 : ((sLo.getD 45 0 : ℚ) : ℝ) ≤ Real.sin (((45 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((45 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 45 0 : ℚ) : ℝ) := by
   show (((((1079841920422492752843303 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((134980240052811594105413 : ℚ) / (151115727451828646838272 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -561,7 +561,7 @@ theorem encl45 : ((sLo.getD 45 0 : ℚ) : ℝ) ≤ Real.sin (((45 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl46 : ((sLo.getD 46 0 : ℚ) : ℝ) ≤ Real.sin (((46 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl46 : ((sLo.getD 46 0 : ℚ) : ℝ) ≤ Real.sin (((46 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((46 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 46 0 : ℚ) : ℝ) := by
   show (((((1092855997112107990913617 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((546427998556053995456809 : ℚ) / (604462909807314587353088 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -570,7 +570,7 @@ theorem encl46 : ((sLo.getD 46 0 : ℚ) : ℝ) ≤ Real.sin (((46 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl47 : ((sLo.getD 47 0 : ℚ) : ℝ) ≤ Real.sin (((47 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl47 : ((sLo.getD 47 0 : ℚ) : ℝ) ≤ Real.sin (((47 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((47 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 47 0 : ℚ) : ℝ) := by
   show (((((1105211778213580705502637 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((552605889106790352751319 : ℚ) / (604462909807314587353088 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -579,7 +579,7 @@ theorem encl47 : ((sLo.getD 47 0 : ℚ) : ℝ) ≤ Real.sin (((47 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl48 : ((sLo.getD 48 0 : ℚ) : ℝ) ≤ Real.sin (((48 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl48 : ((sLo.getD 48 0 : ℚ) : ℝ) ≤ Real.sin (((48 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((48 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 48 0 : ℚ) : ℝ) := by
   show (((((34903181908324618218483 : ℚ) / (37778931862957161709568 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((558450910533193891495729 : ℚ) / (604462909807314587353088 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -588,7 +588,7 @@ theorem encl48 : ((sLo.getD 48 0 : ℚ) : ℝ) ≤ Real.sin (((48 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl49 : ((sLo.getD 49 0 : ℚ) : ℝ) ≤ Real.sin (((49 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl49 : ((sLo.getD 49 0 : ℚ) : ℝ) ≤ Real.sin (((49 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((49 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 49 0 : ℚ) : ℝ) := by
   show (((((140989885503229193679071 : ℚ) / (151115727451828646838272 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((1127919084025833549432569 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -597,7 +597,7 @@ theorem encl49 : ((sLo.getD 49 0 : ℚ) : ℝ) ≤ Real.sin (((49 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl50 : ((sLo.getD 50 0 : ℚ) : ℝ) ≤ Real.sin (((50 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl50 : ((sLo.getD 50 0 : ℚ) : ℝ) ≤ Real.sin (((50 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((50 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 50 0 : ℚ) : ℝ) := by
   show (((((569128465352336615584649 : ℚ) / (604462909807314587353088 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((1138256930704673231169299 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -606,7 +606,7 @@ theorem encl50 : ((sLo.getD 50 0 : ℚ) : ℝ) ≤ Real.sin (((50 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl51 : ((sLo.getD 51 0 : ℚ) : ℝ) ≤ Real.sin (((51 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl51 : ((sLo.getD 51 0 : ℚ) : ℝ) ≤ Real.sin (((51 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((51 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 51 0 : ℚ) : ℝ) := by
   show (((((143488641746328060073129 : ℚ) / (151115727451828646838272 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((1147909133970624480585033 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -615,7 +615,7 @@ theorem encl51 : ((sLo.getD 51 0 : ℚ) : ℝ) ≤ Real.sin (((51 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl52 : ((sLo.getD 52 0 : ℚ) : ℝ) ≤ Real.sin (((52 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl52 : ((sLo.getD 52 0 : ℚ) : ℝ) ≤ Real.sin (((52 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((52 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 52 0 : ℚ) : ℝ) := by
   show (((((289217469924339753878927 : ℚ) / (302231454903657293676544 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((1156869879697359015515709 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -624,7 +624,7 @@ theorem encl52 : ((sLo.getD 52 0 : ℚ) : ℝ) ≤ Real.sin (((52 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl53 : ((sLo.getD 53 0 : ℚ) : ℝ) ≤ Real.sin (((53 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl53 : ((sLo.getD 53 0 : ℚ) : ℝ) ≤ Real.sin (((53 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((53 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 53 0 : ℚ) : ℝ) := by
   show (((((1165133770266714915220601 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((582566885133357457610301 : ℚ) / (604462909807314587353088 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -633,7 +633,7 @@ theorem encl53 : ((sLo.getD 53 0 : ℚ) : ℝ) ≤ Real.sin (((53 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl54 : ((sLo.getD 54 0 : ℚ) : ℝ) ≤ Real.sin (((54 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl54 : ((sLo.getD 54 0 : ℚ) : ℝ) ≤ Real.sin (((54 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((54 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 54 0 : ℚ) : ℝ) := by
   show (((((1172695827820019971180461 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((586347913910009985590231 : ℚ) / (604462909807314587353088 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -642,7 +642,7 @@ theorem encl54 : ((sLo.getD 54 0 : ℚ) : ℝ) ≤ Real.sin (((54 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl55 : ((sLo.getD 55 0 : ℚ) : ℝ) ≤ Real.sin (((55 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl55 : ((sLo.getD 55 0 : ℚ) : ℝ) ≤ Real.sin (((55 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((55 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 55 0 : ℚ) : ℝ) := by
   show (((((294887874314141904277825 : ℚ) / (302231454903657293676544 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((1179551497256567617111301 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -651,7 +651,7 @@ theorem encl55 : ((sLo.getD 55 0 : ℚ) : ℝ) ≤ Real.sin (((55 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl56 : ((sLo.getD 56 0 : ℚ) : ℝ) ≤ Real.sin (((56 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl56 : ((sLo.getD 56 0 : ℚ) : ℝ) ≤ Real.sin (((56 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((56 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 56 0 : ℚ) : ℝ) := by
   show (((((592848324488719634206905 : ℚ) / (604462909807314587353088 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((1185696648977439268413811 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -660,7 +660,7 @@ theorem encl56 : ((sLo.getD 56 0 : ℚ) : ℝ) ≤ Real.sin (((56 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl57 : ((sLo.getD 57 0 : ℚ) : ℝ) ≤ Real.sin (((57 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl57 : ((sLo.getD 57 0 : ℚ) : ℝ) ≤ Real.sin (((57 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((57 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 57 0 : ℚ) : ℝ) := by
   show (((((1191127581373020295079271 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((148890947671627536884909 : ℚ) / (151115727451828646838272 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -669,7 +669,7 @@ theorem encl57 : ((sLo.getD 57 0 : ℚ) : ℝ) ≤ Real.sin (((57 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl58 : ((sLo.getD 58 0 : ℚ) : ℝ) ≤ Real.sin (((58 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl58 : ((sLo.getD 58 0 : ℚ) : ℝ) ≤ Real.sin (((58 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((58 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 58 0 : ℚ) : ℝ) := by
   show (((((597920511526355620722035 : ℚ) / (604462909807314587353088 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((1195841023052711241444071 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -678,7 +678,7 @@ theorem encl58 : ((sLo.getD 58 0 : ℚ) : ℝ) ≤ Real.sin (((58 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl59 : ((sLo.getD 59 0 : ℚ) : ℝ) ≤ Real.sin (((59 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl59 : ((sLo.getD 59 0 : ℚ) : ℝ) ≤ Real.sin (((59 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((59 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 59 0 : ℚ) : ℝ) := by
   show (((((1199834134815491198128333 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((599917067407745599064167 : ℚ) / (604462909807314587353088 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -687,7 +687,7 @@ theorem encl59 : ((sLo.getD 59 0 : ℚ) : ℝ) ≤ Real.sin (((59 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl60 : ((sLo.getD 60 0 : ℚ) : ℝ) ≤ Real.sin (((60 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl60 : ((sLo.getD 60 0 : ℚ) : ℝ) ≤ Real.sin (((60 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((60 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 60 0 : ℚ) : ℝ) := by
   show (((((150388063920018291558439 : ℚ) / (151115727451828646838272 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((601552255680073166233757 : ℚ) / (604462909807314587353088 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -696,7 +696,7 @@ theorem encl60 : ((sLo.getD 60 0 : ℚ) : ℝ) ≤ Real.sin (((60 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl61 : ((sLo.getD 61 0 : ℚ) : ℝ) ≤ Real.sin (((61 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl61 : ((sLo.getD 61 0 : ℚ) : ℝ) ≤ Real.sin (((61 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((61 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 61 0 : ℚ) : ℝ) := by
   show (((((602825091367066699859891 : ℚ) / (604462909807314587353088 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((1205650182734133399719783 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -705,7 +705,7 @@ theorem encl61 : ((sLo.getD 61 0 : ℚ) : ℝ) ≤ Real.sin (((61 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl62 : ((sLo.getD 62 0 : ℚ) : ℝ) ≤ Real.sin (((62 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl62 : ((sLo.getD 62 0 : ℚ) : ℝ) ≤ Real.sin (((62 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((62 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 62 0 : ℚ) : ℝ) := by
   show (((((603734807760102746923279 : ℚ) / (604462909807314587353088 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((1207469615520205493846559 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -714,7 +714,7 @@ theorem encl62 : ((sLo.getD 62 0 : ℚ) : ℝ) ≤ Real.sin (((62 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl63 : ((sLo.getD 63 0 : ℚ) : ℝ) ≤ Real.sin (((63 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl63 : ((sLo.getD 63 0 : ℚ) : ℝ) ≤ Real.sin (((63 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((63 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 63 0 : ℚ) : ℝ) := by
   show (((((1208561713760085258884695 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((151070214220010657360587 : ℚ) / (151115727451828646838272 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96
@@ -723,7 +723,7 @@ theorem encl63 : ((sLo.getD 63 0 : ℚ) : ℝ) ≤ Real.sin (((63 : ℕ) : ℝ) 
   constructor <;> interval (precision := 100) (degree := 30) (depth := 4)
 
 set_option maxRecDepth 100000 in
-theorem encl64 : ((sLo.getD 64 0 : ℚ) : ℝ) ≤ Real.sin (((64 : ℕ) : ℝ) * Real.pi / 128) ∧
+private theorem encl64 : ((sLo.getD 64 0 : ℚ) : ℝ) ≤ Real.sin (((64 : ℕ) : ℝ) * Real.pi / 128) ∧
     Real.sin (((64 : ℕ) : ℝ) * Real.pi / 128) ≤ ((sHi.getD 64 0 : ℚ) : ℝ) := by
   show (((((1208925819614629174706175 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ) ≤ _ ∧ _ ≤ (((((1208925819614629174706177 : ℚ) / (1208925819614629174706176 : ℚ)) : ℚ)) : ℝ)
   obtain ⟨h1, h2⟩ := Mathri.Real.pi_mem96

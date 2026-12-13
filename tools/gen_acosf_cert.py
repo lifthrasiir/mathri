@@ -36,6 +36,9 @@ from lanerot import TK, rgeo, rows, step, trig_terms
 from lanescale import P, cl, fl, grid, lst
 from leanmod import as_module
 
+# The lemmas these modules use only themselves (see `as_module`).
+PRIVATE = r'check_\d+'
+
 getcontext().prec = 80
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 DIR = os.path.join(ROOT, "Mathri", "Atan", "F32", "CR")
@@ -352,7 +355,7 @@ def emit_cells(hc):
                "def acosListed (neg : Bool) (w : ℕ) : Bool :=\n"
                "  (acosfHard.lookup (if neg then 2 ^ 31 + w else w)).isSome\n")
     out.append("end Mathri.Atan.F32.CR.AcosCells\n")
-    open(os.path.join(DIR, "AcosCells.lean"), "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out)))
+    open(os.path.join(DIR, "AcosCells.lean"), "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out), private=PRIVATE))
 
 
 def emit(key, d, exc, near, alone, top):
@@ -414,7 +417,7 @@ theorem near_ok : near.all (fun c => region.nearOK c.1 c.2.1 c.2.2.1 c.2.2.2) = 
   decide +kernel
 """)
     out.append(f"end Mathri.Atan.F32.CR.Cert.{name}\n")
-    open(os.path.join(OUT, name + ".lean"), "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out)))
+    open(os.path.join(OUT, name + ".lean"), "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out), private=PRIVATE))
     return name
 
 
@@ -547,7 +550,7 @@ theorem neg_top : AcosOK (acosR true 13 0) {L} true 13 0 (acosJmax true 13 0) (a
   {proof(key, data[key], 'rfl, by decide')}
 """)
     out.append("end Mathri.Atan.F32.CR.AcosCert\n")
-    open(os.path.join(DIR, "AcosCert.lean"), "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out)))
+    open(os.path.join(DIR, "AcosCert.lean"), "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out), private=PRIVATE))
 
 
 if __name__ == "__main__":

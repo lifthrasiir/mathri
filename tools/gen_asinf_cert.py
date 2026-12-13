@@ -27,6 +27,9 @@ from lanescale import L, N, P, cl, ename, grid, lst
 from lanerot import lane, lane_ok, simulate, trig_enc, trig_ok
 from leanmod import as_module
 
+# The lemmas these modules use only themselves (see `as_module`).
+PRIVATE = r'check_\d+|near_of'
+
 getcontext().prec = 80
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 DIR = os.path.join(ROOT, "Mathri", "Atan", "F32", "CR")
@@ -191,7 +194,7 @@ def emit_cells(hc):
                "  decide +kernel\n")
     out.append("/-- The words checked directly. -/\ndef asinListed (w : ℕ) : Bool := (asinfHard.lookup w).isSome\n")
     out.append("end Mathri.Atan.F32.CR.Cells\n")
-    open(os.path.join(DIR, "Cells.lean"), "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out)))
+    open(os.path.join(DIR, "Cells.lean"), "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out), private=PRIVATE))
 
 
 def emit(d, exc, near, skip):
@@ -251,7 +254,7 @@ theorem near_ok : near.all (fun c => region.nearOK c.1 c.2.1 c.2.2.1 c.2.2.2) = 
 """)
     out.append(f"theorem top_ok : top.all (fun J => {k} == 12 && Nat.ble {TOP} J) = true := by\n  decide +kernel\n")
     out.append(f"end Mathri.Atan.F32.CR.Cert.{name}\n")
-    open(os.path.join(OUT, name + ".lean"), "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out)))
+    open(os.path.join(OUT, name + ".lean"), "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out), private=PRIVATE))
     return name
 
 
@@ -319,7 +322,7 @@ theorem asin_spec : ∀ k, k ≤ 12 →
     out.append("  | k + 13, h => absurd h (by omega)")
     out.append("")
     out.append("end Mathri.Atan.F32.CR.Cert\n")
-    open(os.path.join(DIR, "Cert.lean"), "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out)))
+    open(os.path.join(DIR, "Cert.lean"), "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out), private=PRIVATE))
 
 
 def main():

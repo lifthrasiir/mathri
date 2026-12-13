@@ -31,16 +31,16 @@ def rHi : ℕ := 79658363602065864296602447413
 /-- The excepted lanes, as (block, lane). -/
 def exc : List (ℕ × ℕ) := [(0, 0)]
 
-theorem cs_ok : encListOK 96 176 true 23 0 cLo cHi = true := by
+private theorem cs_ok : encListOK 96 176 true 23 0 cLo cHi = true := by
   decide +kernel
 
-theorem r_ok : encOK 96 176 true 7 rLo rHi = true := by
+private theorem r_ok : encOK 96 176 true 7 rLo rHi = true := by
   decide +kernel
 
-theorem check_lo : check (cfg 73) cLo cHi aLo aHi rLo rHi exc 0 64 = true := by
+private theorem check_lo : check (cfg 73) cLo cHi aLo aHi rLo rHi exc 0 64 = true := by
   decide +kernel
 
-theorem check_hi : check (cfg 73) cLo cHi aLo aHi rLo rHi exc 64 64 = true := by
+private theorem check_hi : check (cfg 73) cLo cHi aLo aHi rLo rHi exc 64 64 = true := by
   decide +kernel
 
 /-- The region of this module. -/

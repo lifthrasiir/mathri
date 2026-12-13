@@ -31,82 +31,82 @@ def rHi : ℕ := 158456325028528675187087900674
 /-- The excepted lanes, as (block, lane). -/
 def exc : List (ℕ × ℕ) := [(0, 0)]
 
-theorem cs_ok : encListOK 96 176 true 17 0 cLo cHi = true := by
+private theorem cs_ok : encListOK 96 176 true 17 0 cLo cHi = true := by
   decide +kernel
 
-theorem r_ok : encOK 96 176 true 0 rLo rHi = true := by
+private theorem r_ok : encOK 96 176 true 0 rLo rHi = true := by
   decide +kernel
 
-theorem check_m127 : check (cfg 74) cLo cHi aLo aHi rLo rHi exc 0 1 = true := by
+private theorem check_m127 : check (cfg 74) cLo cHi aLo aHi rLo rHi exc 0 1 = true := by
   decide +kernel
 
-theorem check_m128 : check (cfg 75) cLo cHi aLo aHi rLo rHi exc 0 1 = true := by
+private theorem check_m128 : check (cfg 75) cLo cHi aLo aHi rLo rHi exc 0 1 = true := by
   decide +kernel
 
-theorem check_m129 : check (cfg 76) cLo cHi aLo aHi rLo rHi exc 0 1 = true := by
+private theorem check_m129 : check (cfg 76) cLo cHi aLo aHi rLo rHi exc 0 1 = true := by
   decide +kernel
 
-theorem check_m130 : check (cfg 77) cLo cHi aLo aHi rLo rHi exc 0 1 = true := by
+private theorem check_m130 : check (cfg 77) cLo cHi aLo aHi rLo rHi exc 0 1 = true := by
   decide +kernel
 
-theorem check_m131 : check (cfg 78) cLo cHi aLo aHi rLo rHi exc 0 1 = true := by
+private theorem check_m131 : check (cfg 78) cLo cHi aLo aHi rLo rHi exc 0 1 = true := by
   decide +kernel
 
-theorem check_m132 : check (cfg 79) cLo cHi aLo aHi rLo rHi exc 0 1 = true := by
+private theorem check_m132 : check (cfg 79) cLo cHi aLo aHi rLo rHi exc 0 1 = true := by
   decide +kernel
 
-theorem check_m133 : check (cfg 80) cLo cHi aLo aHi rLo rHi exc 0 1 = true := by
+private theorem check_m133 : check (cfg 80) cLo cHi aLo aHi rLo rHi exc 0 1 = true := by
   decide +kernel
 
-theorem check_m134 : check (cfg 81) cLo cHi aLo aHi rLo rHi exc 0 1 = true := by
+private theorem check_m134 : check (cfg 81) cLo cHi aLo aHi rLo rHi exc 0 1 = true := by
   decide +kernel
 
-theorem check_m135 : check (cfg 82) cLo cHi aLo aHi rLo rHi exc 0 1 = true := by
+private theorem check_m135 : check (cfg 82) cLo cHi aLo aHi rLo rHi exc 0 1 = true := by
   decide +kernel
 
-theorem check_m136 : check (cfg 83) cLo cHi aLo aHi rLo rHi exc 0 1 = true := by
+private theorem check_m136 : check (cfg 83) cLo cHi aLo aHi rLo rHi exc 0 1 = true := by
   decide +kernel
 
-theorem check_m137 : check (cfg 84) cLo cHi aLo aHi rLo rHi exc 0 1 = true := by
+private theorem check_m137 : check (cfg 84) cLo cHi aLo aHi rLo rHi exc 0 1 = true := by
   decide +kernel
 
-theorem check_m138 : check (cfg 85) cLo cHi aLo aHi rLo rHi exc 0 1 = true := by
+private theorem check_m138 : check (cfg 85) cLo cHi aLo aHi rLo rHi exc 0 1 = true := by
   decide +kernel
 
-theorem check_m139 : check (cfg 86) cLo cHi aLo aHi rLo rHi exc 0 1 = true := by
+private theorem check_m139 : check (cfg 86) cLo cHi aLo aHi rLo rHi exc 0 1 = true := by
   decide +kernel
 
-theorem check_m140 : check (cfg 87) cLo cHi aLo aHi rLo rHi exc 0 1 = true := by
+private theorem check_m140 : check (cfg 87) cLo cHi aLo aHi rLo rHi exc 0 1 = true := by
   decide +kernel
 
-theorem check_m141 : check (cfg 88) cLo cHi aLo aHi rLo rHi exc 0 1 = true := by
+private theorem check_m141 : check (cfg 88) cLo cHi aLo aHi rLo rHi exc 0 1 = true := by
   decide +kernel
 
-theorem check_m142 : check (cfg 89) cLo cHi aLo aHi rLo rHi exc 0 1 = true := by
+private theorem check_m142 : check (cfg 89) cLo cHi aLo aHi rLo rHi exc 0 1 = true := by
   decide +kernel
 
-theorem check_m143 : check (cfg 90) cLo cHi aLo aHi rLo rHi exc 0 1 = true := by
+private theorem check_m143 : check (cfg 90) cLo cHi aLo aHi rLo rHi exc 0 1 = true := by
   decide +kernel
 
-theorem check_m144 : check (cfg 91) cLo cHi aLo aHi rLo rHi exc 0 1 = true := by
+private theorem check_m144 : check (cfg 91) cLo cHi aLo aHi rLo rHi exc 0 1 = true := by
   decide +kernel
 
-theorem check_m145 : check (cfg 92) cLo cHi aLo aHi rLo rHi exc 0 1 = true := by
+private theorem check_m145 : check (cfg 92) cLo cHi aLo aHi rLo rHi exc 0 1 = true := by
   decide +kernel
 
-theorem check_m146 : check (cfg 93) cLo cHi aLo aHi rLo rHi exc 0 1 = true := by
+private theorem check_m146 : check (cfg 93) cLo cHi aLo aHi rLo rHi exc 0 1 = true := by
   decide +kernel
 
-theorem check_m147 : check (cfg 94) cLo cHi aLo aHi rLo rHi exc 0 1 = true := by
+private theorem check_m147 : check (cfg 94) cLo cHi aLo aHi rLo rHi exc 0 1 = true := by
   decide +kernel
 
-theorem check_m148 : check (cfg 95) cLo cHi aLo aHi rLo rHi exc 0 1 = true := by
+private theorem check_m148 : check (cfg 95) cLo cHi aLo aHi rLo rHi exc 0 1 = true := by
   decide +kernel
 
-theorem check_m149 : check (cfg 96) cLo cHi aLo aHi rLo rHi exc 0 1 = true := by
+private theorem check_m149 : check (cfg 96) cLo cHi aLo aHi rLo rHi exc 0 1 = true := by
   decide +kernel
 
-theorem check_m150 : check (cfg 97) cLo cHi aLo aHi rLo rHi exc 0 1 = true := by
+private theorem check_m150 : check (cfg 97) cLo cHi aLo aHi rLo rHi exc 0 1 = true := by
   decide +kernel
 
 /-- The region of the outputs `2^-m·[1, 2)`, grid `2^(m-149)`. -/
@@ -126,7 +126,7 @@ def region (m : ℕ) : Region where
   nb := 1
   parts := [(0, 1)]
 
-theorem okOf {m : ℕ} (hs : 1 ≤ 96 + m - 149)
+private theorem okOf {m : ℕ} (hs : 1 ≤ 96 + m - 149)
     (h : check (cfg (96 + m - 149)) cLo cHi aLo aHi rLo rHi exc 0 1 = true) : (region m).OK where
   cs := cs_ok
   r := r_ok

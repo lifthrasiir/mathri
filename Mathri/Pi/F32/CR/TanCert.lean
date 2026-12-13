@@ -672,216 +672,216 @@ theorem L_ok : TanOK hardR tanL 49 (2 ^ 23) (2 ^ 23) 0 125 7600 true false :=
     by decide +kernel⟩
 
 /-- The cell of the hard case `0x34145060`. -/
-theorem ok_34145060 : TanOK hardR TanH34145060.region 46 9719904 1 0 128 4097 false false :=
+private theorem ok_34145060 : TanOK hardR TanH34145060.region 46 9719904 1 0 128 4097 false false :=
   ⟨TanH34145060.ok, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ⟨TanH34145060.q0, by decide +kernel⟩, by decide +kernel,
     by decide +kernel⟩
 
 /-- The hard case `0x34145060`, rounding to `0x34e8f895`. -/
-theorem round_34145060 : Model.roundAt fmt (Real.tan (Real.pi *
+private theorem round_34145060 : Model.roundAt fmt (Real.tan (Real.pi *
     val (ExecFloat.Binary.ofNatBits 0x34145060 : Binary32))) =
       val (ExecFloat.Binary.ofNatBits 0x34e8f895 : Binary32) :=
   TanOK.round_word ok_34145060 (J := 0) (by norm_num) TanH34145060.hard_34145060
     (by decide +kernel) (by decide +kernel) (by norm_num)
 
 /-- The cell of the hard case `0x3444e88d`. -/
-theorem ok_3444e88d : TanOK hardR TanH3444e88d.region 46 12904589 1 0 128 4097 false false :=
+private theorem ok_3444e88d : TanOK hardR TanH3444e88d.region 46 12904589 1 0 128 4097 false false :=
   ⟨TanH3444e88d.ok, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ⟨TanH3444e88d.q0, by decide +kernel⟩, by decide +kernel,
     by decide +kernel⟩
 
 /-- The hard case `0x3444e88d`, rounding to `0x351aa6c9`. -/
-theorem round_3444e88d : Model.roundAt fmt (Real.tan (Real.pi *
+private theorem round_3444e88d : Model.roundAt fmt (Real.tan (Real.pi *
     val (ExecFloat.Binary.ofNatBits 0x3444e88d : Binary32))) =
       val (ExecFloat.Binary.ofNatBits 0x351aa6c9 : Binary32) :=
   TanOK.round_word ok_3444e88d (J := 0) (by norm_num) TanH3444e88d.hard_3444e88d
     (by decide +kernel) (by decide +kernel) (by norm_num)
 
 /-- The cell of the hard case `0x344a79fe`. -/
-theorem ok_344a79fe : TanOK hardR TanH344a79fe.region 46 13269502 1 0 128 4097 false false :=
+private theorem ok_344a79fe : TanOK hardR TanH344a79fe.region 46 13269502 1 0 128 4097 false false :=
   ⟨TanH344a79fe.ok, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ⟨TanH344a79fe.q0, by decide +kernel⟩, by decide +kernel,
     by decide +kernel⟩
 
 /-- The hard case `0x344a79fe`, rounding to `0x351f0652`. -/
-theorem round_344a79fe : Model.roundAt fmt (Real.tan (Real.pi *
+private theorem round_344a79fe : Model.roundAt fmt (Real.tan (Real.pi *
     val (ExecFloat.Binary.ofNatBits 0x344a79fe : Binary32))) =
       val (ExecFloat.Binary.ofNatBits 0x351f0652 : Binary32) :=
   TanOK.round_word ok_344a79fe (J := 0) (by norm_num) TanH344a79fe.hard_344a79fe
     (by decide +kernel) (by decide +kernel) (by norm_num)
 
 /-- The cell of the hard case `0x348c3716`. -/
-theorem ok_348c3716 : TanOK hardR TanH348c3716.region 45 9189142 1 0 129 4097 false false :=
+private theorem ok_348c3716 : TanOK hardR TanH348c3716.region 45 9189142 1 0 129 4097 false false :=
   ⟨TanH348c3716.ok, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ⟨TanH348c3716.q0, by decide +kernel⟩, by decide +kernel,
     by decide +kernel⟩
 
 /-- The hard case `0x348c3716`, rounding to `0x355c3fde`. -/
-theorem round_348c3716 : Model.roundAt fmt (Real.tan (Real.pi *
+private theorem round_348c3716 : Model.roundAt fmt (Real.tan (Real.pi *
     val (ExecFloat.Binary.ofNatBits 0x348c3716 : Binary32))) =
       val (ExecFloat.Binary.ofNatBits 0x355c3fde : Binary32) :=
   TanOK.round_word ok_348c3716 (J := 0) (by norm_num) TanH348c3716.hard_348c3716
     (by decide +kernel) (by decide +kernel) (by norm_num)
 
 /-- The cell of the hard case `0x35a0fa43`. -/
-theorem ok_35a0fa43 : TanOK hardR TanH35a0fa43.region 43 10549827 1 0 131 4097 false false :=
+private theorem ok_35a0fa43 : TanOK hardR TanH35a0fa43.region 43 10549827 1 0 131 4097 false false :=
   ⟨TanH35a0fa43.ok, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ⟨TanH35a0fa43.q0, by decide +kernel⟩, by decide +kernel,
     by decide +kernel⟩
 
 /-- The hard case `0x35a0fa43`, rounding to `0x367cdcee`. -/
-theorem round_35a0fa43 : Model.roundAt fmt (Real.tan (Real.pi *
+private theorem round_35a0fa43 : Model.roundAt fmt (Real.tan (Real.pi *
     val (ExecFloat.Binary.ofNatBits 0x35a0fa43 : Binary32))) =
       val (ExecFloat.Binary.ofNatBits 0x367cdcee : Binary32) :=
   TanOK.round_word ok_35a0fa43 (J := 0) (by norm_num) TanH35a0fa43.hard_35a0fa43
     (by decide +kernel) (by decide +kernel) (by norm_num)
 
 /-- The cell of the hard case `0x35f403e0`. -/
-theorem ok_35f403e0 : TanOK hardR TanH35f403e0.region 43 15991776 1 0 131 4097 false false :=
+private theorem ok_35f403e0 : TanOK hardR TanH35f403e0.region 43 15991776 1 0 131 4097 false false :=
   ⟨TanH35f403e0.ok, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ⟨TanH35f403e0.q0, by decide +kernel⟩, by decide +kernel,
     by decide +kernel⟩
 
 /-- The hard case `0x35f403e0`, rounding to `0x36bfa627`. -/
-theorem round_35f403e0 : Model.roundAt fmt (Real.tan (Real.pi *
+private theorem round_35f403e0 : Model.roundAt fmt (Real.tan (Real.pi *
     val (ExecFloat.Binary.ofNatBits 0x35f403e0 : Binary32))) =
       val (ExecFloat.Binary.ofNatBits 0x36bfa627 : Binary32) :=
   TanOK.round_word ok_35f403e0 (J := 0) (by norm_num) TanH35f403e0.hard_35f403e0
     (by decide +kernel) (by decide +kernel) (by norm_num)
 
 /-- The cell of the hard case `0x37fb3117`. -/
-theorem ok_37fb3117 : TanOK hardR TanH37fb3117.region 39 16462103 1 0 135 4097 false false :=
+private theorem ok_37fb3117 : TanOK hardR TanH37fb3117.region 39 16462103 1 0 135 4097 false false :=
   ⟨TanH37fb3117.ok, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ⟨TanH37fb3117.q0, by decide +kernel⟩, by decide +kernel,
     by decide +kernel⟩
 
 /-- The hard case `0x37fb3117`, rounding to `0x38c54919`. -/
-theorem round_37fb3117 : Model.roundAt fmt (Real.tan (Real.pi *
+private theorem round_37fb3117 : Model.roundAt fmt (Real.tan (Real.pi *
     val (ExecFloat.Binary.ofNatBits 0x37fb3117 : Binary32))) =
       val (ExecFloat.Binary.ofNatBits 0x38c54919 : Binary32) :=
   TanOK.round_word ok_37fb3117 (J := 0) (by norm_num) TanH37fb3117.hard_37fb3117
     (by decide +kernel) (by decide +kernel) (by norm_num)
 
 /-- The cell of the hard case `0x3980c199`. -/
-theorem ok_3980c199 : TanOK hardR TanH3980c199.region 35 8438169 1 0 139 4097 false false :=
+private theorem ok_3980c199 : TanOK hardR TanH3980c199.region 35 8438169 1 0 139 4097 false false :=
   ⟨TanH3980c199.ok, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ⟨TanH3980c199.q0, by decide +kernel⟩, by decide +kernel,
     by decide +kernel⟩
 
 /-- The hard case `0x3980c199`, rounding to `0x3a4a3ff7`. -/
-theorem round_3980c199 : Model.roundAt fmt (Real.tan (Real.pi *
+private theorem round_3980c199 : Model.roundAt fmt (Real.tan (Real.pi *
     val (ExecFloat.Binary.ofNatBits 0x3980c199 : Binary32))) =
       val (ExecFloat.Binary.ofNatBits 0x3a4a3ff7 : Binary32) :=
   TanOK.round_word ok_3980c199 (J := 0) (by norm_num) TanH3980c199.hard_3980c199
     (by decide +kernel) (by decide +kernel) (by norm_num)
 
 /-- The cell of the hard case `0x39d99911`. -/
-theorem ok_39d99911 : TanOK hardR TanH39d99911.region 35 14260497 1 0 139 4097 false false :=
+private theorem ok_39d99911 : TanOK hardR TanH39d99911.region 35 14260497 1 0 139 4097 false false :=
   ⟨TanH39d99911.ok, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ⟨TanH39d99911.q0, by decide +kernel⟩, by decide +kernel,
     by decide +kernel⟩
 
 /-- The hard case `0x39d99911`, rounding to `0x3aaae6ae`. -/
-theorem round_39d99911 : Model.roundAt fmt (Real.tan (Real.pi *
+private theorem round_39d99911 : Model.roundAt fmt (Real.tan (Real.pi *
     val (ExecFloat.Binary.ofNatBits 0x39d99911 : Binary32))) =
       val (ExecFloat.Binary.ofNatBits 0x3aaae6ae : Binary32) :=
   TanOK.round_word ok_39d99911 (J := 0) (by norm_num) TanH39d99911.hard_39d99911
     (by decide +kernel) (by decide +kernel) (by norm_num)
 
 /-- The cell of the hard case `0x3b5ea47b`. -/
-theorem ok_3b5ea47b : TanOK hardR TanH3b5ea47b.region 32 14591099 1 0 142 4097 false false :=
+private theorem ok_3b5ea47b : TanOK hardR TanH3b5ea47b.region 32 14591099 1 0 142 4097 false false :=
   ⟨TanH3b5ea47b.ok, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ⟨TanH3b5ea47b.q0, by decide +kernel⟩, by decide +kernel,
     by decide +kernel⟩
 
 /-- The hard case `0x3b5ea47b`, rounding to `0x3c2edea2`. -/
-theorem round_3b5ea47b : Model.roundAt fmt (Real.tan (Real.pi *
+private theorem round_3b5ea47b : Model.roundAt fmt (Real.tan (Real.pi *
     val (ExecFloat.Binary.ofNatBits 0x3b5ea47b : Binary32))) =
       val (ExecFloat.Binary.ofNatBits 0x3c2edea2 : Binary32) :=
   TanOK.round_word ok_3b5ea47b (J := 0) (by norm_num) TanH3b5ea47b.hard_3b5ea47b
     (by decide +kernel) (by decide +kernel) (by norm_num)
 
 /-- The cell of the hard case `0x3b6959f7`. -/
-theorem ok_3b6959f7 : TanOK hardR TanH3b6959f7.region 32 15292919 1 0 142 4097 false false :=
+private theorem ok_3b6959f7 : TanOK hardR TanH3b6959f7.region 32 15292919 1 0 142 4097 false false :=
   ⟨TanH3b6959f7.ok, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ⟨TanH3b6959f7.q0, by decide +kernel⟩, by decide +kernel,
     by decide +kernel⟩
 
 /-- The hard case `0x3b6959f7`, rounding to `0x3c37480b`. -/
-theorem round_3b6959f7 : Model.roundAt fmt (Real.tan (Real.pi *
+private theorem round_3b6959f7 : Model.roundAt fmt (Real.tan (Real.pi *
     val (ExecFloat.Binary.ofNatBits 0x3b6959f7 : Binary32))) =
       val (ExecFloat.Binary.ofNatBits 0x3c37480b : Binary32) :=
   TanOK.round_word ok_3b6959f7 (J := 0) (by norm_num) TanH3b6959f7.hard_3b6959f7
     (by decide +kernel) (by decide +kernel) (by norm_num)
 
 /-- The cell of the hard case `0x3bd91ee5`. -/
-theorem ok_3bd91ee5 : TanOK hardR TanH3bd91ee5.region 31 14229221 1 0 143 4097 false false :=
+private theorem ok_3bd91ee5 : TanOK hardR TanH3bd91ee5.region 31 14229221 1 0 143 4097 false false :=
   ⟨TanH3bd91ee5.ok, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ⟨TanH3bd91ee5.q0, by decide +kernel⟩, by decide +kernel,
     by decide +kernel⟩
 
 /-- The hard case `0x3bd91ee5`, rounding to `0x3caa8d03`. -/
-theorem round_3bd91ee5 : Model.roundAt fmt (Real.tan (Real.pi *
+private theorem round_3bd91ee5 : Model.roundAt fmt (Real.tan (Real.pi *
     val (ExecFloat.Binary.ofNatBits 0x3bd91ee5 : Binary32))) =
       val (ExecFloat.Binary.ofNatBits 0x3caa8d03 : Binary32) :=
   TanOK.round_word ok_3bd91ee5 (J := 0) (by norm_num) TanH3bd91ee5.hard_3bd91ee5
     (by decide +kernel) (by decide +kernel) (by norm_num)
 
 /-- The cell of the hard case `0x3c16e487`. -/
-theorem ok_3c16e487 : TanOK hardR TanH3c16e487.region 30 9888903 1 0 144 4097 false false :=
+private theorem ok_3c16e487 : TanOK hardR TanH3c16e487.region 30 9888903 1 0 144 4097 false false :=
   ⟨TanH3c16e487.ok, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ⟨TanH3c16e487.q0, by decide +kernel⟩, by decide +kernel,
     by decide +kernel⟩
 
 /-- The hard case `0x3c16e487`, rounding to `0x3ced167c`. -/
-theorem round_3c16e487 : Model.roundAt fmt (Real.tan (Real.pi *
+private theorem round_3c16e487 : Model.roundAt fmt (Real.tan (Real.pi *
     val (ExecFloat.Binary.ofNatBits 0x3c16e487 : Binary32))) =
       val (ExecFloat.Binary.ofNatBits 0x3ced167c : Binary32) :=
   TanOK.round_word ok_3c16e487 (J := 0) (by norm_num) TanH3c16e487.hard_3c16e487
     (by decide +kernel) (by decide +kernel) (by norm_num)
 
 /-- The cell of the hard case `0x3c5c01e4`. -/
-theorem ok_3c5c01e4 : TanOK hardR TanH3c5c01e4.region 30 14418404 1 0 144 4097 false false :=
+private theorem ok_3c5c01e4 : TanOK hardR TanH3c5c01e4.region 30 14418404 1 0 144 4097 false false :=
   ⟨TanH3c5c01e4.ok, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ⟨TanH3c5c01e4.q0, by decide +kernel⟩, by decide +kernel,
     by decide +kernel⟩
 
 /-- The hard case `0x3c5c01e4`, rounding to `0x3d2ce55f`. -/
-theorem round_3c5c01e4 : Model.roundAt fmt (Real.tan (Real.pi *
+private theorem round_3c5c01e4 : Model.roundAt fmt (Real.tan (Real.pi *
     val (ExecFloat.Binary.ofNatBits 0x3c5c01e4 : Binary32))) =
       val (ExecFloat.Binary.ofNatBits 0x3d2ce55f : Binary32) :=
   TanOK.round_word ok_3c5c01e4 (J := 0) (by norm_num) TanH3c5c01e4.hard_3c5c01e4
     (by decide +kernel) (by decide +kernel) (by norm_num)
 
 /-- The cell of the hard case `0x3cf5197f`. -/
-theorem ok_3cf5197f : TanOK hardR TanH3cf5197f.region 29 16062847 1 0 145 4097 false false :=
+private theorem ok_3cf5197f : TanOK hardR TanH3cf5197f.region 29 16062847 1 0 145 4097 false false :=
   ⟨TanH3cf5197f.ok, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ⟨TanH3cf5197f.q0, by decide +kernel⟩, by decide +kernel,
     by decide +kernel⟩
 
 /-- The hard case `0x3cf5197f`, rounding to `0x3dc111d8`. -/
-theorem round_3cf5197f : Model.roundAt fmt (Real.tan (Real.pi *
+private theorem round_3cf5197f : Model.roundAt fmt (Real.tan (Real.pi *
     val (ExecFloat.Binary.ofNatBits 0x3cf5197f : Binary32))) =
       val (ExecFloat.Binary.ofNatBits 0x3dc111d8 : Binary32) :=
   TanOK.round_word ok_3cf5197f (J := 0) (by norm_num) TanH3cf5197f.hard_3cf5197f
     (by decide +kernel) (by decide +kernel) (by norm_num)
 
 /-- The cell of the hard case `0x3d68fef2`. -/
-theorem ok_3d68fef2 : TanOK hardR TanH3d68fef2.region 28 15269618 1 0 146 4097 false false :=
+private theorem ok_3d68fef2 : TanOK hardR TanH3d68fef2.region 28 15269618 1 0 146 4097 false false :=
   ⟨TanH3d68fef2.ok, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ⟨TanH3d68fef2.q0, by decide +kernel⟩, by decide +kernel,
     by decide +kernel⟩
 
 /-- The hard case `0x3d68fef2`, rounding to `0x3e38f7c0`. -/
-theorem round_3d68fef2 : Model.roundAt fmt (Real.tan (Real.pi *
+private theorem round_3d68fef2 : Model.roundAt fmt (Real.tan (Real.pi *
     val (ExecFloat.Binary.ofNatBits 0x3d68fef2 : Binary32))) =
       val (ExecFloat.Binary.ofNatBits 0x3e38f7c0 : Binary32) :=
   TanOK.round_word ok_3d68fef2 (J := 0) (by norm_num) TanH3d68fef2.hard_3d68fef2
     (by decide +kernel) (by decide +kernel) (by norm_num)
 
 /-- The cell of the hard case `0x3dc9b146`. -/
-theorem ok_3dc9b146 : TanOK hardR TanH3dc9b146.region 27 13218118 1 0 147 4097 false false :=
+private theorem ok_3dc9b146 : TanOK hardR TanH3dc9b146.region 27 13218118 1 0 147 4097 false false :=
   ⟨TanH3dc9b146.ok, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ⟨TanH3dc9b146.q0, by decide +kernel⟩, by decide +kernel,
     by decide +kernel⟩
 
 /-- The hard case `0x3dc9b146`, rounding to `0x3ea3aa2b`. -/
-theorem round_3dc9b146 : Model.roundAt fmt (Real.tan (Real.pi *
+private theorem round_3dc9b146 : Model.roundAt fmt (Real.tan (Real.pi *
     val (ExecFloat.Binary.ofNatBits 0x3dc9b146 : Binary32))) =
       val (ExecFloat.Binary.ofNatBits 0x3ea3aa2b : Binary32) :=
   TanOK.round_word ok_3dc9b146 (J := 0) (by norm_num) TanH3dc9b146.hard_3dc9b146
     (by decide +kernel) (by decide +kernel) (by norm_num)
 
 /-- The cell of the hard case `0x3eecea25`. -/
-theorem ok_3eecea25 : TanOK hardR TanH3eecea25.region 25 15526437 1 2 150 4097 false false :=
+private theorem ok_3eecea25 : TanOK hardR TanH3eecea25.region 25 15526437 1 2 150 4097 false false :=
   ⟨TanH3eecea25.ok, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ⟨TanH3eecea25.q0, by decide +kernel⟩, by decide +kernel,
     by decide +kernel⟩
 
 /-- The hard case `0x3eecea25`, rounding to `0x410800b6`. -/
-theorem round_3eecea25 : Model.roundAt fmt (Real.tan (Real.pi *
+private theorem round_3eecea25 : Model.roundAt fmt (Real.tan (Real.pi *
     val (ExecFloat.Binary.ofNatBits 0x3eecea25 : Binary32))) =
       val (ExecFloat.Binary.ofNatBits 0x410800b6 : Binary32) :=
   TanOK.round_word ok_3eecea25 (J := 0) (by norm_num) TanH3eecea25.hard_3eecea25

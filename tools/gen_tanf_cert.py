@@ -27,6 +27,9 @@ import lanetanf as T  # noqa: E402
 from lanetan import TANQ  # noqa: E402
 from leanmod import as_module
 
+# The lemmas these modules use only themselves (see `as_module`).
+PRIVATE = r't_c\d+_\d+|tiles_ok|lone_ok|cover|hard_ok|r_[0-9a-f]{8}'
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE = os.path.join(ROOT, ".lake", "gen_tanf_cert")
 NJOBS = int(os.environ.get("NJOBS", "14"))
@@ -569,7 +572,7 @@ def emit_region(E, res, lone):
               f"end {ns}", ""]
     path = os.path.join(ROOT, "Mathri", "Tan", "F32", "CR", "Cert", f"E{E}.lean")
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    open(path, "w", encoding="utf-8", newline="\n").write(as_module("\n".join(lines)))
+    open(path, "w", encoding="utf-8", newline="\n").write(as_module("\n".join(lines), private=PRIVATE))
 
 
 def emit_hard():
@@ -617,7 +620,7 @@ def emit_hard():
         "",
         f"end {MOD}.Hard", ""]
     path = os.path.join(ROOT, "Mathri", "Tan", "F32", "CR", "Cert", "Hard.lean")
-    open(path, "w", encoding="utf-8", newline="\n").write(as_module("\n".join(lines)))
+    open(path, "w", encoding="utf-8", newline="\n").write(as_module("\n".join(lines), private=PRIVATE))
 
 
 def emit_index():
@@ -642,7 +645,7 @@ def emit_index():
               "",
               f"end {MOD}", ""]
     path = os.path.join(ROOT, "Mathri", "Tan", "F32", "CR", "Cert.lean")
-    open(path, "w", encoding="utf-8", newline="\n").write(as_module("\n".join(lines)))
+    open(path, "w", encoding="utf-8", newline="\n").write(as_module("\n".join(lines), private=PRIVATE))
 
 
 # --- the driver ------------------------------------------------------------------------------------------

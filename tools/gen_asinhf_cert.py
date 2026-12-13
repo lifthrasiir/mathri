@@ -26,6 +26,9 @@ from lanescale import L, N, P, cl, enc, ename, grid, lst
 from lanehyp import lane, lane_ok, simulate
 from leanmod import as_module
 
+# The lemmas these modules use only themselves (see `as_module`).
+PRIVATE = r'check_\d+|near_of'
+
 getcontext().prec = 80
 EMIN = -13
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
@@ -210,7 +213,7 @@ def emit_cells(cells):
                    f"  ({low}fHard.lookup w).isSome || {low}Good.any (·.w == w)\n")
     out.append("end Mathri.Asinh.F32.CR.Cells\n")
     open(os.path.join(ROOT, "Mathri", "Asinh", "F32", "CR", "Cells.lean"), "w", encoding="utf-8",
-         newline="\n").write(as_module("\n".join(out)))
+         newline="\n").write(as_module("\n".join(out), private=PRIVATE))
 
 
 def emit(d, exc, near):
@@ -287,7 +290,7 @@ theorem near_ok : near.all (fun c => region.nearOK c.1 c.2.1 c.2.2.1 c.2.2.2 &&
   decide +kernel
 """)
     out.append(f"end Mathri.Asinh.F32.CR.Cert.{name}\n")
-    open(os.path.join(OUT, name + ".lean"), "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out)))
+    open(os.path.join(OUT, name + ".lean"), "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out), private=PRIVATE))
     return name
 
 
@@ -364,7 +367,7 @@ theorem {low}_spec : ∀ k, {kmin} ≤ k → k ≤ 19 →
         out.append("")
     out.append("end Mathri.Asinh.F32.CR.Cert\n")
     open(os.path.join(ROOT, "Mathri", "Asinh", "F32", "CR", "Cert.lean"), "w", encoding="utf-8",
-         newline="\n").write(as_module("\n".join(out)))
+         newline="\n").write(as_module("\n".join(out), private=PRIVATE))
 
 
 def main():

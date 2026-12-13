@@ -41,6 +41,9 @@ from lanetan import G, lane, lane_ok, scale, simulate, view_at
 from lanetanh import Cfg
 from leanmod import as_module
 
+# The lemmas these modules use only themselves (see `as_module`).
+PRIVATE = r'check_\d+|ok_[0-9a-f]{8}|round_[0-9a-f]{8}'
+
 P = 96
 Q = P + 16
 W = P + 1 + Q + 9
@@ -280,13 +283,13 @@ def emit(key, C, g, nb, d, hard):
             f"of `2^{g.L}`, by `{g.Dn}` powers of `j`.")
     path = os.path.join(OUT, rname(key) + ".lean")
     open(path, "w", encoding="utf-8", newline="\n").write(as_module(HEADER.format(what=what) + "\n" +
-                                                          body(key, C, g, nb, d, hard)))
+                                                          body(key, C, g, nb, d, hard), private=PRIVATE))
 
 
 def emit_cells(name, what, items):
     """Regions of one lane each, with no step, in one module."""
     out = [HEADER.format(what=what)] + [body(*it) for it in items]
-    open(os.path.join(OUT, name + ".lean"), "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out)))
+    open(os.path.join(OUT, name + ".lean"), "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out), private=PRIVATE))
 
 
 def check_region(key, d, hl):
@@ -418,7 +421,7 @@ theorem hard_round : ∀ p ∈ Mathri.TMD.tanpifHard, Model.roundAt fmt (Real.ta
 """ + "\n".join(f"  · exact round_{h[0]:08x}" for h in hard) + "\n")
     out.append("end Mathri.Pi.F32.CR.TanCert\n")
     path = os.path.join(DIR, "TanCert.lean")
-    open(path, "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out)))
+    open(path, "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out), private=PRIVATE))
 
 
 def main():

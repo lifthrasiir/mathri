@@ -38,7 +38,7 @@ def region : RegionTn where
 /-- `2^96·cos` and `2^96·sin` at the first input (unused by `x`). -/
 def q0 : RQ := ⟨0, 0, 0, 0⟩
 
-theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkTn cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel

@@ -34,82 +34,82 @@ def region : RegionA where
   hard := []
   nb := 256
 
-theorem check_0 : checkA cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
+private theorem check_0 : checkA cfg geo exc (region.parts.getD 0 (0, 0, (0, 0))).1
     (region.parts.getD 0 (0, 0, (0, 0))).2.1 (region.parts.getD 0 (0, 0, (0, 0))).2.2
     (region.target 0) = true := by
   decide +kernel
 
-theorem check_1 : checkA cfg geo exc (region.parts.getD 1 (0, 0, (0, 0))).1
+private theorem check_1 : checkA cfg geo exc (region.parts.getD 1 (0, 0, (0, 0))).1
     (region.parts.getD 1 (0, 0, (0, 0))).2.1 (region.parts.getD 1 (0, 0, (0, 0))).2.2
     (region.target 1) = true := by
   decide +kernel
 
-theorem check_2 : checkA cfg geo exc (region.parts.getD 2 (0, 0, (0, 0))).1
+private theorem check_2 : checkA cfg geo exc (region.parts.getD 2 (0, 0, (0, 0))).1
     (region.parts.getD 2 (0, 0, (0, 0))).2.1 (region.parts.getD 2 (0, 0, (0, 0))).2.2
     (region.target 2) = true := by
   decide +kernel
 
-theorem check_3 : checkA cfg geo exc (region.parts.getD 3 (0, 0, (0, 0))).1
+private theorem check_3 : checkA cfg geo exc (region.parts.getD 3 (0, 0, (0, 0))).1
     (region.parts.getD 3 (0, 0, (0, 0))).2.1 (region.parts.getD 3 (0, 0, (0, 0))).2.2
     (region.target 3) = true := by
   decide +kernel
 
-theorem check_4 : checkA cfg geo exc (region.parts.getD 4 (0, 0, (0, 0))).1
+private theorem check_4 : checkA cfg geo exc (region.parts.getD 4 (0, 0, (0, 0))).1
     (region.parts.getD 4 (0, 0, (0, 0))).2.1 (region.parts.getD 4 (0, 0, (0, 0))).2.2
     (region.target 4) = true := by
   decide +kernel
 
-theorem check_5 : checkA cfg geo exc (region.parts.getD 5 (0, 0, (0, 0))).1
+private theorem check_5 : checkA cfg geo exc (region.parts.getD 5 (0, 0, (0, 0))).1
     (region.parts.getD 5 (0, 0, (0, 0))).2.1 (region.parts.getD 5 (0, 0, (0, 0))).2.2
     (region.target 5) = true := by
   decide +kernel
 
-theorem check_6 : checkA cfg geo exc (region.parts.getD 6 (0, 0, (0, 0))).1
+private theorem check_6 : checkA cfg geo exc (region.parts.getD 6 (0, 0, (0, 0))).1
     (region.parts.getD 6 (0, 0, (0, 0))).2.1 (region.parts.getD 6 (0, 0, (0, 0))).2.2
     (region.target 6) = true := by
   decide +kernel
 
-theorem check_7 : checkA cfg geo exc (region.parts.getD 7 (0, 0, (0, 0))).1
+private theorem check_7 : checkA cfg geo exc (region.parts.getD 7 (0, 0, (0, 0))).1
     (region.parts.getD 7 (0, 0, (0, 0))).2.1 (region.parts.getD 7 (0, 0, (0, 0))).2.2
     (region.target 7) = true := by
   decide +kernel
 
-theorem check_8 : checkA cfg geo exc (region.parts.getD 8 (0, 0, (0, 0))).1
+private theorem check_8 : checkA cfg geo exc (region.parts.getD 8 (0, 0, (0, 0))).1
     (region.parts.getD 8 (0, 0, (0, 0))).2.1 (region.parts.getD 8 (0, 0, (0, 0))).2.2
     (region.target 8) = true := by
   decide +kernel
 
-theorem check_9 : checkA cfg geo exc (region.parts.getD 9 (0, 0, (0, 0))).1
+private theorem check_9 : checkA cfg geo exc (region.parts.getD 9 (0, 0, (0, 0))).1
     (region.parts.getD 9 (0, 0, (0, 0))).2.1 (region.parts.getD 9 (0, 0, (0, 0))).2.2
     (region.target 9) = true := by
   decide +kernel
 
-theorem check_10 : checkA cfg geo exc (region.parts.getD 10 (0, 0, (0, 0))).1
+private theorem check_10 : checkA cfg geo exc (region.parts.getD 10 (0, 0, (0, 0))).1
     (region.parts.getD 10 (0, 0, (0, 0))).2.1 (region.parts.getD 10 (0, 0, (0, 0))).2.2
     (region.target 10) = true := by
   decide +kernel
 
-theorem check_11 : checkA cfg geo exc (region.parts.getD 11 (0, 0, (0, 0))).1
+private theorem check_11 : checkA cfg geo exc (region.parts.getD 11 (0, 0, (0, 0))).1
     (region.parts.getD 11 (0, 0, (0, 0))).2.1 (region.parts.getD 11 (0, 0, (0, 0))).2.2
     (region.target 11) = true := by
   decide +kernel
 
-theorem check_12 : checkA cfg geo exc (region.parts.getD 12 (0, 0, (0, 0))).1
+private theorem check_12 : checkA cfg geo exc (region.parts.getD 12 (0, 0, (0, 0))).1
     (region.parts.getD 12 (0, 0, (0, 0))).2.1 (region.parts.getD 12 (0, 0, (0, 0))).2.2
     (region.target 12) = true := by
   decide +kernel
 
-theorem check_13 : checkA cfg geo exc (region.parts.getD 13 (0, 0, (0, 0))).1
+private theorem check_13 : checkA cfg geo exc (region.parts.getD 13 (0, 0, (0, 0))).1
     (region.parts.getD 13 (0, 0, (0, 0))).2.1 (region.parts.getD 13 (0, 0, (0, 0))).2.2
     (region.target 13) = true := by
   decide +kernel
 
-theorem check_14 : checkA cfg geo exc (region.parts.getD 14 (0, 0, (0, 0))).1
+private theorem check_14 : checkA cfg geo exc (region.parts.getD 14 (0, 0, (0, 0))).1
     (region.parts.getD 14 (0, 0, (0, 0))).2.1 (region.parts.getD 14 (0, 0, (0, 0))).2.2
     (region.target 14) = true := by
   decide +kernel
 
-theorem check_15 : checkA cfg geo exc (region.parts.getD 15 (0, 0, (0, 0))).1
+private theorem check_15 : checkA cfg geo exc (region.parts.getD 15 (0, 0, (0, 0))).1
     (region.parts.getD 15 (0, 0, (0, 0))).2.1 (region.parts.getD 15 (0, 0, (0, 0))).2.2
     (region.target 15) = true := by
   decide +kernel

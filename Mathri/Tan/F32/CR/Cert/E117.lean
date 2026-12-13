@@ -58,23 +58,23 @@ def sts : List TfChunk := [c0_0, c0_1, c0_2, c0_3, c0_4, c0_5, c0_6, c0_7, c0_8,
 /-- The lanes alone (hard cases included). -/
 def lone : List ℕ := []
 
-theorem t_c0_0 : tfChunkOK 117 cs hard c0_0 = true := by decide +kernel
-theorem t_c0_1 : tfChunkOK 117 cs hard c0_1 = true := by decide +kernel
-theorem t_c0_2 : tfChunkOK 117 cs hard c0_2 = true := by decide +kernel
-theorem t_c0_3 : tfChunkOK 117 cs hard c0_3 = true := by decide +kernel
-theorem t_c0_4 : tfChunkOK 117 cs hard c0_4 = true := by decide +kernel
-theorem t_c0_5 : tfChunkOK 117 cs hard c0_5 = true := by decide +kernel
-theorem t_c0_6 : tfChunkOK 117 cs hard c0_6 = true := by decide +kernel
-theorem t_c0_7 : tfChunkOK 117 cs hard c0_7 = true := by decide +kernel
-theorem t_c0_8 : tfChunkOK 117 cs hard c0_8 = true := by decide +kernel
-theorem t_c0_9 : tfChunkOK 117 cs hard c0_9 = true := by decide +kernel
+private theorem t_c0_0 : tfChunkOK 117 cs hard c0_0 = true := by decide +kernel
+private theorem t_c0_1 : tfChunkOK 117 cs hard c0_1 = true := by decide +kernel
+private theorem t_c0_2 : tfChunkOK 117 cs hard c0_2 = true := by decide +kernel
+private theorem t_c0_3 : tfChunkOK 117 cs hard c0_3 = true := by decide +kernel
+private theorem t_c0_4 : tfChunkOK 117 cs hard c0_4 = true := by decide +kernel
+private theorem t_c0_5 : tfChunkOK 117 cs hard c0_5 = true := by decide +kernel
+private theorem t_c0_6 : tfChunkOK 117 cs hard c0_6 = true := by decide +kernel
+private theorem t_c0_7 : tfChunkOK 117 cs hard c0_7 = true := by decide +kernel
+private theorem t_c0_8 : tfChunkOK 117 cs hard c0_8 = true := by decide +kernel
+private theorem t_c0_9 : tfChunkOK 117 cs hard c0_9 = true := by decide +kernel
 
-theorem tiles_ok : sts.all (tfChunkOK 117 cs hard) = true := by
+private theorem tiles_ok : sts.all (tfChunkOK 117 cs hard) = true := by
   simp only [sts, List.all_cons, List.all_nil, Bool.and_true, t_c0_0, t_c0_1, t_c0_2, t_c0_3, t_c0_4, t_c0_5, t_c0_6, t_c0_7, t_c0_8, t_c0_9]
 
-theorem lone_ok : lone.all (fun J => hard.contains J || tfLone 117 J (tfAt cs (2 ^ 23 + J))) = true := by decide +kernel
+private theorem lone_ok : lone.all (fun J => hard.contains J || tfLone 117 J (tfAt cs (2 ^ 23 + J))) = true := by decide +kernel
 
-theorem cover : tfCoverOK sts lone = true := by decide +kernel
+private theorem cover : tfCoverOK sts lone = true := by decide +kernel
 
 theorem hard_ok : hard.all (hardAt Mathri.TMD.tanfHard 117) = true := by decide +kernel
 

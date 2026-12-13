@@ -30,6 +30,9 @@ from laneatan import G, a_rows, cdiv, lane, lane_ok, simulate
 from lanetanh import Cfg, Rows
 from leanmod import as_module
 
+# The lemmas these modules use only themselves (see `as_module`).
+PRIVATE = r'check_\d+|hard_[0-9a-f]{8}'
+
 getcontext().prec = 120
 P = 96
 Q = P + 16
@@ -159,7 +162,7 @@ def region : RegionA where
         out.append(f"/-- The hard case `0x{w:08x}`, rounding to `0x{y:08x}`. -/\n"
                    f"theorem hard_{w:08x} : region.hardOK {J} {dd} {Nn} = true := by\n  decide +kernel\n")
     out.append(f"end Mathri.Atan.F32.CR.AtanCert.{name}\n")
-    open(os.path.join(OUT, name + ".lean"), "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out)))
+    open(os.path.join(OUT, name + ".lean"), "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out), private=PRIVATE))
     return name
 
 
@@ -243,7 +246,7 @@ theorem atanCells_cover :
 """)
     out.append("end Mathri.Atan.F32.CR.AtanCert\n")
     path = os.path.join(ROOT, "Mathri", "Atan", "F32", "CR", "AtanCert.lean")
-    open(path, "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out)))
+    open(path, "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out), private=PRIVATE))
 
 
 def rescale(t, sh0, sh1):

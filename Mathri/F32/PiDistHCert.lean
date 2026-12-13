@@ -39,14 +39,14 @@ def rows : List (ℤ × ℤ × ℤ × ℤ × ℤ) := [
   (19, 8545886, 170015, 39081865, 777509),
   (20, 4272943, 170015, 43354808, 1725033)]
 
-theorem rows_ok : rows.all (binadeOK Mathri.Real.piLo270 Mathri.Real.piHi270 (1 / 2 ^ 30)) = true := by
+private theorem rows_ok : rows.all (binadeOK Mathri.Real.piLo270 Mathri.Real.piHi270 (1 / 2 ^ 30)) = true := by
   decide +kernel
 
-theorem rows_cover :
+private theorem rows_cover :
     rows.map (·.1) = (List.range rows.length).map (fun i : ℕ => (1 : ℤ) + (i : ℤ)) := by
   decide +kernel
 
-theorem rows_length : rows.length = 20 := by decide +kernel
+private theorem rows_length : rows.length = 20 := by decide +kernel
 
 /-- No binary32 grid point below `2^21` is within `2^-30` of a nonzero multiple of π. -/
 theorem pi_dist {x : ℝ} (hx : OnGrid x) (hxM : |x| < 2 ^ (21 : ℤ)) (k : ℤ) (hk0 : k ≠ 0) :

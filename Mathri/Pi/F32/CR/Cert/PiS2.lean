@@ -49,16 +49,16 @@ theorem c_ok : trigPiQ 96 25 65536 c = true := by
 theorem st0_ok : trigPiSt true 96 25 8388608 0 1 st0.aLo st0.aHi st0.bLo st0.bHi = true := by
   decide +kernel
 
-theorem check_0 : checkR cfg cs st0 c exc 0 32 = true := by
+private theorem check_0 : checkR cfg cs st0 c exc 0 32 = true := by
   decide +kernel
 
-theorem check_1 : checkR cfg cs st0 c exc 32 32 = true := by
+private theorem check_1 : checkR cfg cs st0 c exc 32 32 = true := by
   decide +kernel
 
-theorem check_2 : checkR cfg cs st0 c exc 64 32 = true := by
+private theorem check_2 : checkR cfg cs st0 c exc 64 32 = true := by
   decide +kernel
 
-theorem check_3 : checkR cfg cs st0 c exc 96 32 = true := by
+private theorem check_3 : checkR cfg cs st0 c exc 96 32 = true := by
   decide +kernel
 
 theorem ok : region.OK where

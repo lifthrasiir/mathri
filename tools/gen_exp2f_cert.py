@@ -21,6 +21,9 @@ import re
 from decimal import Decimal, getcontext
 from leanmod import as_module
 
+# The lemmas these modules use only themselves (see `as_module`).
+PRIVATE = r'check_\w+|cs_ok|r_ok|a_ok|okOf'
+
 getcontext().prec = 200
 P, B, W = 96, 98, 197  # fraction bits, lane bound 2^B, lane width
 Q = 176                # fraction bits of the squaring checks
@@ -161,7 +164,7 @@ theorem ok : ∀ m, 127 ≤ m → m ≤ 150 → (region m).OK
         out.append(f"/-- The hard case `0x{w:08x}`, rounding to `0x{y:08x}`. -/\n"
                    f"theorem hard_{w:08x} : region.hardOK {j} {N} = true := by\n  decide +kernel\n")
     out.append(f"end Mathri.Exp2.F32.CR.Cert.{name}\n")
-    open(os.path.join(OUT, name + ".lean"), "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out)))
+    open(os.path.join(OUT, name + ".lean"), "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out), private=PRIVATE))
 
 
 def main():
@@ -229,7 +232,7 @@ theorem sub_spec (m : ℕ) (h1 : 127 ≤ m) (h2 : m ≤ 150) : (Sub.region m).OK
 """)
     out.append("end Mathri.Exp2.F32.CR.Cert\n")
     path = os.path.join(ROOT, "Mathri", "Exp2", "F32", "CR", "Cert.lean")
-    open(path, "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out)))
+    open(path, "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out), private=PRIVATE))
 
 
 main()

@@ -63,24 +63,24 @@ def sts : List TfChunk := [c0_0, c1_0, c1_1, c1_2, c1_3, c1_4, c1_5, c1_6, c1_7,
 /-- The lanes alone (hard cases included). -/
 def lone : List ℕ := [6190903]
 
-theorem t_c0_0 : tfChunkOK 116 cs hard c0_0 = true := by decide +kernel
-theorem t_c1_0 : tfChunkOK 116 cs hard c1_0 = true := by decide +kernel
-theorem t_c1_1 : tfChunkOK 116 cs hard c1_1 = true := by decide +kernel
-theorem t_c1_2 : tfChunkOK 116 cs hard c1_2 = true := by decide +kernel
-theorem t_c1_3 : tfChunkOK 116 cs hard c1_3 = true := by decide +kernel
-theorem t_c1_4 : tfChunkOK 116 cs hard c1_4 = true := by decide +kernel
-theorem t_c1_5 : tfChunkOK 116 cs hard c1_5 = true := by decide +kernel
-theorem t_c1_6 : tfChunkOK 116 cs hard c1_6 = true := by decide +kernel
-theorem t_c1_7 : tfChunkOK 116 cs hard c1_7 = true := by decide +kernel
-theorem t_c1_8 : tfChunkOK 116 cs hard c1_8 = true := by decide +kernel
-theorem t_c1_9 : tfChunkOK 116 cs hard c1_9 = true := by decide +kernel
+private theorem t_c0_0 : tfChunkOK 116 cs hard c0_0 = true := by decide +kernel
+private theorem t_c1_0 : tfChunkOK 116 cs hard c1_0 = true := by decide +kernel
+private theorem t_c1_1 : tfChunkOK 116 cs hard c1_1 = true := by decide +kernel
+private theorem t_c1_2 : tfChunkOK 116 cs hard c1_2 = true := by decide +kernel
+private theorem t_c1_3 : tfChunkOK 116 cs hard c1_3 = true := by decide +kernel
+private theorem t_c1_4 : tfChunkOK 116 cs hard c1_4 = true := by decide +kernel
+private theorem t_c1_5 : tfChunkOK 116 cs hard c1_5 = true := by decide +kernel
+private theorem t_c1_6 : tfChunkOK 116 cs hard c1_6 = true := by decide +kernel
+private theorem t_c1_7 : tfChunkOK 116 cs hard c1_7 = true := by decide +kernel
+private theorem t_c1_8 : tfChunkOK 116 cs hard c1_8 = true := by decide +kernel
+private theorem t_c1_9 : tfChunkOK 116 cs hard c1_9 = true := by decide +kernel
 
-theorem tiles_ok : sts.all (tfChunkOK 116 cs hard) = true := by
+private theorem tiles_ok : sts.all (tfChunkOK 116 cs hard) = true := by
   simp only [sts, List.all_cons, List.all_nil, Bool.and_true, t_c0_0, t_c1_0, t_c1_1, t_c1_2, t_c1_3, t_c1_4, t_c1_5, t_c1_6, t_c1_7, t_c1_8, t_c1_9]
 
-theorem lone_ok : lone.all (fun J => hard.contains J || tfLone 116 J (tfAt cs (2 ^ 23 + J))) = true := by decide +kernel
+private theorem lone_ok : lone.all (fun J => hard.contains J || tfLone 116 J (tfAt cs (2 ^ 23 + J))) = true := by decide +kernel
 
-theorem cover : tfCoverOK sts lone = true := by decide +kernel
+private theorem cover : tfCoverOK sts lone = true := by decide +kernel
 
 theorem hard_ok : hard.all (hardAt Mathri.TMD.tanfHard 116) = true := by decide +kernel
 

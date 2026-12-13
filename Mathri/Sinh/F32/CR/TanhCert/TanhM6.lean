@@ -49,28 +49,28 @@ theorem r_ok : expOK 96 false 68719476736 0 0 r.1 r.2 = true := by
 theorem e0_ok : expOK 96 false 8796093022208 0 0 e0.1 e0.2 = true := by
   decide +kernel
 
-theorem check_0 : checkT cfg cs e0 r exc 0 16 = true := by
+private theorem check_0 : checkT cfg cs e0 r exc 0 16 = true := by
   decide +kernel
 
-theorem check_1 : checkT cfg cs e0 r exc 16 16 = true := by
+private theorem check_1 : checkT cfg cs e0 r exc 16 16 = true := by
   decide +kernel
 
-theorem check_2 : checkT cfg cs e0 r exc 32 16 = true := by
+private theorem check_2 : checkT cfg cs e0 r exc 32 16 = true := by
   decide +kernel
 
-theorem check_3 : checkT cfg cs e0 r exc 48 16 = true := by
+private theorem check_3 : checkT cfg cs e0 r exc 48 16 = true := by
   decide +kernel
 
-theorem check_4 : checkT cfg cs e0 r exc 64 16 = true := by
+private theorem check_4 : checkT cfg cs e0 r exc 64 16 = true := by
   decide +kernel
 
-theorem check_5 : checkT cfg cs e0 r exc 80 16 = true := by
+private theorem check_5 : checkT cfg cs e0 r exc 80 16 = true := by
   decide +kernel
 
-theorem check_6 : checkT cfg cs e0 r exc 96 16 = true := by
+private theorem check_6 : checkT cfg cs e0 r exc 96 16 = true := by
   decide +kernel
 
-theorem check_7 : checkT cfg cs e0 r exc 112 16 = true := by
+private theorem check_7 : checkT cfg cs e0 r exc 112 16 = true := by
   decide +kernel
 
 theorem ok : region.OK where
@@ -90,11 +90,11 @@ theorem ok : region.OK where
   exc := by decide +kernel
 
 /-- The hard case `0x3c96ae2e`, rounding to `0x3c96a9d5`. -/
-theorem hard_3c96ae2e : region.hardOK 1486382 1 9873877 = true := by
+private theorem hard_3c96ae2e : region.hardOK 1486382 1 9873877 = true := by
   decide +kernel
 
 /-- The hard case `0x3cd41b91`, rounding to `0x3cd40f70`. -/
-theorem hard_3cd41b91 : region.hardOK 5512081 1 13897584 = true := by
+private theorem hard_3cd41b91 : region.hardOK 5512081 1 13897584 = true := by
   decide +kernel
 
 end Mathri.Sinh.F32.CR.TanhCert.TanhM6

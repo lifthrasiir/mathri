@@ -53,196 +53,196 @@ theorem r_ok : expOK 96 false 1099511627776 0 0 r.1 r.2 = true := by
 theorem e0_ok : expOK 96 false 1125899973951488 0 0 e0.1 e0.2 = true := by
   decide +kernel
 
-theorem check_0 : checkT cfg cs e0 r exc 0 16 = true := by
+private theorem check_0 : checkT cfg cs e0 r exc 0 16 = true := by
   decide +kernel
 
-theorem check_1 : checkT cfg cs e0 r exc 16 16 = true := by
+private theorem check_1 : checkT cfg cs e0 r exc 16 16 = true := by
   decide +kernel
 
-theorem check_2 : checkT cfg cs e0 r exc 32 16 = true := by
+private theorem check_2 : checkT cfg cs e0 r exc 32 16 = true := by
   decide +kernel
 
-theorem check_3 : checkT cfg cs e0 r exc 48 16 = true := by
+private theorem check_3 : checkT cfg cs e0 r exc 48 16 = true := by
   decide +kernel
 
-theorem check_4 : checkT cfg cs e0 r exc 64 16 = true := by
+private theorem check_4 : checkT cfg cs e0 r exc 64 16 = true := by
   decide +kernel
 
-theorem check_5 : checkT cfg cs e0 r exc 80 16 = true := by
+private theorem check_5 : checkT cfg cs e0 r exc 80 16 = true := by
   decide +kernel
 
-theorem check_6 : checkT cfg cs e0 r exc 96 16 = true := by
+private theorem check_6 : checkT cfg cs e0 r exc 96 16 = true := by
   decide +kernel
 
-theorem check_7 : checkT cfg cs e0 r exc 112 16 = true := by
+private theorem check_7 : checkT cfg cs e0 r exc 112 16 = true := by
   decide +kernel
 
-theorem check_8 : checkT cfg cs e0 r exc 128 16 = true := by
+private theorem check_8 : checkT cfg cs e0 r exc 128 16 = true := by
   decide +kernel
 
-theorem check_9 : checkT cfg cs e0 r exc 144 16 = true := by
+private theorem check_9 : checkT cfg cs e0 r exc 144 16 = true := by
   decide +kernel
 
-theorem check_10 : checkT cfg cs e0 r exc 160 16 = true := by
+private theorem check_10 : checkT cfg cs e0 r exc 160 16 = true := by
   decide +kernel
 
-theorem check_11 : checkT cfg cs e0 r exc 176 16 = true := by
+private theorem check_11 : checkT cfg cs e0 r exc 176 16 = true := by
   decide +kernel
 
-theorem check_12 : checkT cfg cs e0 r exc 192 16 = true := by
+private theorem check_12 : checkT cfg cs e0 r exc 192 16 = true := by
   decide +kernel
 
-theorem check_13 : checkT cfg cs e0 r exc 208 16 = true := by
+private theorem check_13 : checkT cfg cs e0 r exc 208 16 = true := by
   decide +kernel
 
-theorem check_14 : checkT cfg cs e0 r exc 224 16 = true := by
+private theorem check_14 : checkT cfg cs e0 r exc 224 16 = true := by
   decide +kernel
 
-theorem check_15 : checkT cfg cs e0 r exc 240 16 = true := by
+private theorem check_15 : checkT cfg cs e0 r exc 240 16 = true := by
   decide +kernel
 
-theorem check_16 : checkT cfg cs e0 r exc 256 16 = true := by
+private theorem check_16 : checkT cfg cs e0 r exc 256 16 = true := by
   decide +kernel
 
-theorem check_17 : checkT cfg cs e0 r exc 272 16 = true := by
+private theorem check_17 : checkT cfg cs e0 r exc 272 16 = true := by
   decide +kernel
 
-theorem check_18 : checkT cfg cs e0 r exc 288 16 = true := by
+private theorem check_18 : checkT cfg cs e0 r exc 288 16 = true := by
   decide +kernel
 
-theorem check_19 : checkT cfg cs e0 r exc 304 16 = true := by
+private theorem check_19 : checkT cfg cs e0 r exc 304 16 = true := by
   decide +kernel
 
-theorem check_20 : checkT cfg cs e0 r exc 320 16 = true := by
+private theorem check_20 : checkT cfg cs e0 r exc 320 16 = true := by
   decide +kernel
 
-theorem check_21 : checkT cfg cs e0 r exc 336 16 = true := by
+private theorem check_21 : checkT cfg cs e0 r exc 336 16 = true := by
   decide +kernel
 
-theorem check_22 : checkT cfg cs e0 r exc 352 16 = true := by
+private theorem check_22 : checkT cfg cs e0 r exc 352 16 = true := by
   decide +kernel
 
-theorem check_23 : checkT cfg cs e0 r exc 368 16 = true := by
+private theorem check_23 : checkT cfg cs e0 r exc 368 16 = true := by
   decide +kernel
 
-theorem check_24 : checkT cfg cs e0 r exc 384 16 = true := by
+private theorem check_24 : checkT cfg cs e0 r exc 384 16 = true := by
   decide +kernel
 
-theorem check_25 : checkT cfg cs e0 r exc 400 16 = true := by
+private theorem check_25 : checkT cfg cs e0 r exc 400 16 = true := by
   decide +kernel
 
-theorem check_26 : checkT cfg cs e0 r exc 416 16 = true := by
+private theorem check_26 : checkT cfg cs e0 r exc 416 16 = true := by
   decide +kernel
 
-theorem check_27 : checkT cfg cs e0 r exc 432 16 = true := by
+private theorem check_27 : checkT cfg cs e0 r exc 432 16 = true := by
   decide +kernel
 
-theorem check_28 : checkT cfg cs e0 r exc 448 16 = true := by
+private theorem check_28 : checkT cfg cs e0 r exc 448 16 = true := by
   decide +kernel
 
-theorem check_29 : checkT cfg cs e0 r exc 464 16 = true := by
+private theorem check_29 : checkT cfg cs e0 r exc 464 16 = true := by
   decide +kernel
 
-theorem check_30 : checkT cfg cs e0 r exc 480 16 = true := by
+private theorem check_30 : checkT cfg cs e0 r exc 480 16 = true := by
   decide +kernel
 
-theorem check_31 : checkT cfg cs e0 r exc 496 16 = true := by
+private theorem check_31 : checkT cfg cs e0 r exc 496 16 = true := by
   decide +kernel
 
-theorem check_32 : checkT cfg cs e0 r exc 512 16 = true := by
+private theorem check_32 : checkT cfg cs e0 r exc 512 16 = true := by
   decide +kernel
 
-theorem check_33 : checkT cfg cs e0 r exc 528 16 = true := by
+private theorem check_33 : checkT cfg cs e0 r exc 528 16 = true := by
   decide +kernel
 
-theorem check_34 : checkT cfg cs e0 r exc 544 16 = true := by
+private theorem check_34 : checkT cfg cs e0 r exc 544 16 = true := by
   decide +kernel
 
-theorem check_35 : checkT cfg cs e0 r exc 560 16 = true := by
+private theorem check_35 : checkT cfg cs e0 r exc 560 16 = true := by
   decide +kernel
 
-theorem check_36 : checkT cfg cs e0 r exc 576 16 = true := by
+private theorem check_36 : checkT cfg cs e0 r exc 576 16 = true := by
   decide +kernel
 
-theorem check_37 : checkT cfg cs e0 r exc 592 16 = true := by
+private theorem check_37 : checkT cfg cs e0 r exc 592 16 = true := by
   decide +kernel
 
-theorem check_38 : checkT cfg cs e0 r exc 608 16 = true := by
+private theorem check_38 : checkT cfg cs e0 r exc 608 16 = true := by
   decide +kernel
 
-theorem check_39 : checkT cfg cs e0 r exc 624 16 = true := by
+private theorem check_39 : checkT cfg cs e0 r exc 624 16 = true := by
   decide +kernel
 
-theorem check_40 : checkT cfg cs e0 r exc 640 16 = true := by
+private theorem check_40 : checkT cfg cs e0 r exc 640 16 = true := by
   decide +kernel
 
-theorem check_41 : checkT cfg cs e0 r exc 656 16 = true := by
+private theorem check_41 : checkT cfg cs e0 r exc 656 16 = true := by
   decide +kernel
 
-theorem check_42 : checkT cfg cs e0 r exc 672 16 = true := by
+private theorem check_42 : checkT cfg cs e0 r exc 672 16 = true := by
   decide +kernel
 
-theorem check_43 : checkT cfg cs e0 r exc 688 16 = true := by
+private theorem check_43 : checkT cfg cs e0 r exc 688 16 = true := by
   decide +kernel
 
-theorem check_44 : checkT cfg cs e0 r exc 704 16 = true := by
+private theorem check_44 : checkT cfg cs e0 r exc 704 16 = true := by
   decide +kernel
 
-theorem check_45 : checkT cfg cs e0 r exc 720 16 = true := by
+private theorem check_45 : checkT cfg cs e0 r exc 720 16 = true := by
   decide +kernel
 
-theorem check_46 : checkT cfg cs e0 r exc 736 16 = true := by
+private theorem check_46 : checkT cfg cs e0 r exc 736 16 = true := by
   decide +kernel
 
-theorem check_47 : checkT cfg cs e0 r exc 752 16 = true := by
+private theorem check_47 : checkT cfg cs e0 r exc 752 16 = true := by
   decide +kernel
 
-theorem check_48 : checkT cfg cs e0 r exc 768 16 = true := by
+private theorem check_48 : checkT cfg cs e0 r exc 768 16 = true := by
   decide +kernel
 
-theorem check_49 : checkT cfg cs e0 r exc 784 16 = true := by
+private theorem check_49 : checkT cfg cs e0 r exc 784 16 = true := by
   decide +kernel
 
-theorem check_50 : checkT cfg cs e0 r exc 800 16 = true := by
+private theorem check_50 : checkT cfg cs e0 r exc 800 16 = true := by
   decide +kernel
 
-theorem check_51 : checkT cfg cs e0 r exc 816 16 = true := by
+private theorem check_51 : checkT cfg cs e0 r exc 816 16 = true := by
   decide +kernel
 
-theorem check_52 : checkT cfg cs e0 r exc 832 16 = true := by
+private theorem check_52 : checkT cfg cs e0 r exc 832 16 = true := by
   decide +kernel
 
-theorem check_53 : checkT cfg cs e0 r exc 848 16 = true := by
+private theorem check_53 : checkT cfg cs e0 r exc 848 16 = true := by
   decide +kernel
 
-theorem check_54 : checkT cfg cs e0 r exc 864 16 = true := by
+private theorem check_54 : checkT cfg cs e0 r exc 864 16 = true := by
   decide +kernel
 
-theorem check_55 : checkT cfg cs e0 r exc 880 16 = true := by
+private theorem check_55 : checkT cfg cs e0 r exc 880 16 = true := by
   decide +kernel
 
-theorem check_56 : checkT cfg cs e0 r exc 896 16 = true := by
+private theorem check_56 : checkT cfg cs e0 r exc 896 16 = true := by
   decide +kernel
 
-theorem check_57 : checkT cfg cs e0 r exc 912 16 = true := by
+private theorem check_57 : checkT cfg cs e0 r exc 912 16 = true := by
   decide +kernel
 
-theorem check_58 : checkT cfg cs e0 r exc 928 16 = true := by
+private theorem check_58 : checkT cfg cs e0 r exc 928 16 = true := by
   decide +kernel
 
-theorem check_59 : checkT cfg cs e0 r exc 944 16 = true := by
+private theorem check_59 : checkT cfg cs e0 r exc 944 16 = true := by
   decide +kernel
 
-theorem check_60 : checkT cfg cs e0 r exc 960 16 = true := by
+private theorem check_60 : checkT cfg cs e0 r exc 960 16 = true := by
   decide +kernel
 
-theorem check_61 : checkT cfg cs e0 r exc 976 16 = true := by
+private theorem check_61 : checkT cfg cs e0 r exc 976 16 = true := by
   decide +kernel
 
-theorem check_62 : checkT cfg cs e0 r exc 992 16 = true := by
+private theorem check_62 : checkT cfg cs e0 r exc 992 16 = true := by
   decide +kernel
 
-theorem check_63 : checkT cfg cs e0 r exc 1008 16 = true := by
+private theorem check_63 : checkT cfg cs e0 r exc 1008 16 = true := by
   decide +kernel
 
 theorem ok : region.OK where

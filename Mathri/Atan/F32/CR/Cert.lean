@@ -45,7 +45,7 @@ structure AsinOK (R : RegionR) (listed : ℕ → Bool) (k kp kn : ℕ) : Prop wh
   near : ∀ J ∈ R.hard, (∃ dd N E : ℕ, R.nearOK J dd N E = true ∧ listed (nearWord E dd N) = true) ∨
     (k = 12 ∧ 4786204 ≤ J)
 
-theorem near_of {R : RegionR} {k : ℕ} {near : List (ℕ × ℕ × ℕ × ℕ)} {top : List ℕ}
+private theorem near_of {R : RegionR} {k : ℕ} {near : List (ℕ × ℕ × ℕ × ℕ)} {top : List ℕ}
     {listed : ℕ → Bool} (hh : R.hard = near.map (·.1) ++ top)
     (ha : near.all (fun c => R.nearOK c.1 c.2.1 c.2.2.1 c.2.2.2) = true)
     (hl : near.all (fun c => listed (nearWord c.2.2.2 c.2.1 c.2.2.1)) = true)

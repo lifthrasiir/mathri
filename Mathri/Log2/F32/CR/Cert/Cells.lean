@@ -157,7 +157,7 @@ def listed (w : ℕ) : Bool := (log2fHard.lookup w).isSome || goodCells.any (·.
 theorem hard_ok : hardCells.all hardCellOK = true := by
   decide +kernel
 
-theorem hard_cover : log2fHard.all (fun p => hardCells.any (·.1 == p.1)) = true := by
+private theorem hard_cover : log2fHard.all (fun p => hardCells.any (·.1 == p.1)) = true := by
   decide +kernel
 
 theorem good_ok : goodCells.all goodCellOK = true := by

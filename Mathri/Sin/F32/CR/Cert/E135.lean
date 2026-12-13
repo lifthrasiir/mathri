@@ -62,40 +62,40 @@ def xs : List (ℕ × ℕ × ℕ) := [
   (87, 18081, 93), (87, 26735, 94), (90, 9340, 94), (90, 22141, 88), (96, 54724, 94), (99, 52471, 92), (102, 58357, 91), (104, 23582, 93),
   (104, 36450, 93), (106, 20108, 94), (110, 41132, 94), (112, 5042, 94), (113, 53427, 93), (124, 64369, 93)]
 
-theorem c0 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 0) (qs.getD 0 []) = true := by decide +kernel
-theorem c1 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 1) (qs.getD 1 []) = true := by decide +kernel
-theorem c2 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 2) (qs.getD 2 []) = true := by decide +kernel
-theorem c3 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 3) (qs.getD 3 []) = true := by decide +kernel
-theorem c4 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 4) (qs.getD 4 []) = true := by decide +kernel
-theorem c5 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 5) (qs.getD 5 []) = true := by decide +kernel
-theorem c6 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 6) (qs.getD 6 []) = true := by decide +kernel
-theorem c7 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 7) (qs.getD 7 []) = true := by decide +kernel
-theorem c8 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 8) (qs.getD 8 []) = true := by decide +kernel
-theorem c9 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 9) (qs.getD 9 []) = true := by decide +kernel
-theorem c10 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 10) (qs.getD 10 []) = true := by decide +kernel
-theorem c11 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 11) (qs.getD 11 []) = true := by decide +kernel
-theorem c12 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 12) (qs.getD 12 []) = true := by decide +kernel
-theorem c13 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 13) (qs.getD 13 []) = true := by decide +kernel
-theorem c14 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 14) (qs.getD 14 []) = true := by decide +kernel
-theorem c15 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 15) (qs.getD 15 []) = true := by decide +kernel
-theorem c16 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 16) (qs.getD 16 []) = true := by decide +kernel
-theorem c17 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 17) (qs.getD 17 []) = true := by decide +kernel
-theorem c18 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 18) (qs.getD 18 []) = true := by decide +kernel
-theorem c19 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 19) (qs.getD 19 []) = true := by decide +kernel
-theorem c20 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 20) (qs.getD 20 []) = true := by decide +kernel
-theorem c21 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 21) (qs.getD 21 []) = true := by decide +kernel
-theorem c22 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 22) (qs.getD 22 []) = true := by decide +kernel
-theorem c23 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 23) (qs.getD 23 []) = true := by decide +kernel
-theorem c24 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 24) (qs.getD 24 []) = true := by decide +kernel
-theorem c25 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 25) (qs.getD 25 []) = true := by decide +kernel
-theorem c26 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 26) (qs.getD 26 []) = true := by decide +kernel
-theorem c27 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 27) (qs.getD 27 []) = true := by decide +kernel
-theorem c28 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 28) (qs.getD 28 []) = true := by decide +kernel
-theorem c29 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 29) (qs.getD 29 []) = true := by decide +kernel
-theorem c30 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 30) (qs.getD 30 []) = true := by decide +kernel
-theorem c31 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 31) (qs.getD 31 []) = true := by decide +kernel
+private theorem c0 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 0) (qs.getD 0 []) = true := by decide +kernel
+private theorem c1 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 1) (qs.getD 1 []) = true := by decide +kernel
+private theorem c2 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 2) (qs.getD 2 []) = true := by decide +kernel
+private theorem c3 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 3) (qs.getD 3 []) = true := by decide +kernel
+private theorem c4 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 4) (qs.getD 4 []) = true := by decide +kernel
+private theorem c5 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 5) (qs.getD 5 []) = true := by decide +kernel
+private theorem c6 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 6) (qs.getD 6 []) = true := by decide +kernel
+private theorem c7 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 7) (qs.getD 7 []) = true := by decide +kernel
+private theorem c8 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 8) (qs.getD 8 []) = true := by decide +kernel
+private theorem c9 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 9) (qs.getD 9 []) = true := by decide +kernel
+private theorem c10 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 10) (qs.getD 10 []) = true := by decide +kernel
+private theorem c11 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 11) (qs.getD 11 []) = true := by decide +kernel
+private theorem c12 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 12) (qs.getD 12 []) = true := by decide +kernel
+private theorem c13 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 13) (qs.getD 13 []) = true := by decide +kernel
+private theorem c14 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 14) (qs.getD 14 []) = true := by decide +kernel
+private theorem c15 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 15) (qs.getD 15 []) = true := by decide +kernel
+private theorem c16 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 16) (qs.getD 16 []) = true := by decide +kernel
+private theorem c17 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 17) (qs.getD 17 []) = true := by decide +kernel
+private theorem c18 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 18) (qs.getD 18 []) = true := by decide +kernel
+private theorem c19 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 19) (qs.getD 19 []) = true := by decide +kernel
+private theorem c20 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 20) (qs.getD 20 []) = true := by decide +kernel
+private theorem c21 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 21) (qs.getD 21 []) = true := by decide +kernel
+private theorem c22 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 22) (qs.getD 22 []) = true := by decide +kernel
+private theorem c23 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 23) (qs.getD 23 []) = true := by decide +kernel
+private theorem c24 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 24) (qs.getD 24 []) = true := by decide +kernel
+private theorem c25 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 25) (qs.getD 25 []) = true := by decide +kernel
+private theorem c26 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 26) (qs.getD 26 []) = true := by decide +kernel
+private theorem c27 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 27) (qs.getD 27 []) = true := by decide +kernel
+private theorem c28 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 28) (qs.getD 28 []) = true := by decide +kernel
+private theorem c29 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 29) (qs.getD 29 []) = true := by decide +kernel
+private theorem c30 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 30) (qs.getD 30 []) = true := by decide +kernel
+private theorem c31 : checkSin (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (excKeys xs) (4 * 31) (qs.getD 31 []) = true := by decide +kernel
 
-theorem xs_ok : excOK (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (hardAt Mathri.TMD.sinfHard 135) xs = true := by decide +kernel
+private theorem xs_ok : excOK (sinCfg false 135) (csAt 96 SinChainData.chain 135) (dsAt 96 SinChainData.chain 135) (x0At 96 SinChainData.chain 135) (hardAt Mathri.TMD.sinfHard 135) xs = true := by decide +kernel
 
 /-- **The binade.** -/
 theorem good : RegionGood false Mathri.TMD.sinfHard 135 :=

@@ -79,16 +79,16 @@ theorem a_ok : expOK 96 false 562949986975744 2 0 st0.aLo st0.aHi = true := by
 theorem b_ok : expOK 96 true 562949986975744 2 0 st0.bLo st0.bHi = true := by
   decide +kernel
 
-theorem check_0 : checkH cfg cLo cHi dLo dHi st0 rLo rHi sLo sHi exc 0 32 = true := by
+private theorem check_0 : checkH cfg cLo cHi dLo dHi st0 rLo rHi sLo sHi exc 0 32 = true := by
   decide +kernel
 
-theorem check_1 : checkH cfg cLo cHi dLo dHi st0 rLo rHi sLo sHi exc 32 32 = true := by
+private theorem check_1 : checkH cfg cLo cHi dLo dHi st0 rLo rHi sLo sHi exc 32 32 = true := by
   decide +kernel
 
-theorem check_2 : checkH cfg cLo cHi dLo dHi st0 rLo rHi sLo sHi exc 64 32 = true := by
+private theorem check_2 : checkH cfg cLo cHi dLo dHi st0 rLo rHi sLo sHi exc 64 32 = true := by
   decide +kernel
 
-theorem check_3 : checkH cfg cLo cHi dLo dHi st0 rLo rHi sLo sHi exc 96 32 = true := by
+private theorem check_3 : checkH cfg cLo cHi dLo dHi st0 rLo rHi sLo sHi exc 96 32 = true := by
   decide +kernel
 
 theorem ok : region.OK where

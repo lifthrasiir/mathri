@@ -18,6 +18,9 @@ from fractions import Fraction as F
 import mpmath as mp
 from leanmod import as_module
 
+# The lemmas these modules use only themselves (see `as_module`).
+PRIVATE = r'rows_(ok|cover|length)'
+
 mp.mp.prec = 3000
 N1300 = int(mp.floor(mp.pi * mp.mpf(2) ** 1300))
 LO, HI = F(N1300 - 1, 2**1300), F(N1300 + 2, 2**1300)  # `Mathri.Real.piLo1300`, `piHi1300`
@@ -63,7 +66,7 @@ def emit(path, cmd):
     assert not bad, f"binades failing at {DELTA}: {bad[:10]}"
     body = ',\n  '.join(f'({E}, {a1}, {b1}, {a2}, {b2})' for E, a1, b1, a2, b2 in rows)
     with open(path, 'w', encoding='utf-8', newline='\n') as f:
-        f.write(as_module((HALF if EMAX == 1024 else FULL).format(cmd=cmd, body=body)))
+        f.write(as_module((HALF if EMAX == 1024 else FULL).format(cmd=cmd, body=body), private=PRIVATE))
 
 
 FULL = '''/-

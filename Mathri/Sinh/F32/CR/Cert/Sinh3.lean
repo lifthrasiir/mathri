@@ -75,16 +75,16 @@ theorem a_ok : expOK 96 false 2251799813685248 11 0 st0.aLo st0.aHi = true := by
 theorem b_ok : expOK 96 true 2251799813685248 11 0 st0.bLo st0.bHi = true := by
   decide +kernel
 
-theorem check_0 : checkH cfg cLo cHi dLo dHi st0 rLo rHi sLo sHi exc 0 32 = true := by
+private theorem check_0 : checkH cfg cLo cHi dLo dHi st0 rLo rHi sLo sHi exc 0 32 = true := by
   decide +kernel
 
-theorem check_1 : checkH cfg cLo cHi dLo dHi st0 rLo rHi sLo sHi exc 32 32 = true := by
+private theorem check_1 : checkH cfg cLo cHi dLo dHi st0 rLo rHi sLo sHi exc 32 32 = true := by
   decide +kernel
 
-theorem check_2 : checkH cfg cLo cHi dLo dHi st0 rLo rHi sLo sHi exc 64 32 = true := by
+private theorem check_2 : checkH cfg cLo cHi dLo dHi st0 rLo rHi sLo sHi exc 64 32 = true := by
   decide +kernel
 
-theorem check_3 : checkH cfg cLo cHi dLo dHi st0 rLo rHi sLo sHi exc 96 32 = true := by
+private theorem check_3 : checkH cfg cLo cHi dLo dHi st0 rLo rHi sLo sHi exc 96 32 = true := by
   decide +kernel
 
 theorem ok : region.OK where
@@ -100,7 +100,7 @@ theorem ok : region.OK where
   exc := by decide +kernel
 
 /-- The hard case `0x411a649f`, rounding to `0x45f26c32`. -/
-theorem hard_411a649f : region.hardOK 1729695 1 15887410 162 = true := by
+private theorem hard_411a649f : region.hardOK 1729695 1 15887410 162 = true := by
   decide +kernel
 
 end Mathri.Sinh.F32.CR.Cert.Sinh3

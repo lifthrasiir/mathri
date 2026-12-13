@@ -58,10 +58,10 @@ theorem r_ok : expOK 96 false 34359738368 0 0 rLo rHi = true := by
 theorem a_ok : expOK 96 true 8796092760064 0 1 aLo aHi = true := by
   decide +kernel
 
-theorem check_0 : checkS cfg cLo cHi aLo aHi 149 rLo rHi exc 0 64 = true := by
+private theorem check_0 : checkS cfg cLo cHi aLo aHi 149 rLo rHi exc 0 64 = true := by
   decide +kernel
 
-theorem check_1 : checkS cfg cLo cHi aLo aHi 149 rLo rHi exc 64 64 = true := by
+private theorem check_1 : checkS cfg cLo cHi aLo aHi 149 rLo rHi exc 64 64 = true := by
   decide +kernel
 
 theorem ok : region.OK where
