@@ -6,8 +6,12 @@
  * With -DMATHRI_TEST_COS the function is a cos, and the promise `CosSpec64 f p` the same with cos,
  * without the clause on zeros (cos(+-0) = 1 is checked as any other input).
  * With -DMATHRI_TEST_TAN the function is a tan, and the promise `TanSpec64 f p` the same with tan.
+ * With -DMATHRI_TEST_IN (P = in), FN is an interval version (`SinSpec64In` and the like): on every
+ * finite word lo must be f(x) rounded down and hi f(x) rounded up (MPFR at 256 bits; hi the next
+ * binary64 above lo when f(x) is no binary64 but within 2^-256 of one), so lo == hi exactly on the
+ * exact results; NaN and infinities give [NaN, NaN].
  *
- * Usage: random_sin64 P N THREADS   (P an integer or cr; N inputs per class)
+ * Usage: random_sin64 P N THREADS   (P an integer, cr or in; N inputs per class)
  * Build: see tools/check_c64.py.
  */
 #include <math.h>
@@ -67,12 +71,18 @@ static const uint64_t fixed[] = {
     0x3e4fffffffffffff, 0x3e50000000000000, 0x3e50000000000001,
     0x41cfffffffffffff, 0x41d0000000000000, 0x41d0000000000001,
     0x7fe0000000000000, 0x4330000000000000, 0x4330000000000001, 0x3fe0000000000000,
+    /* the exceptions of the strict axioms of the interval versions (sin, cos, tan) */
+    0x3ebe0000000001c2, 0x3ece000000000708, 0x3fdfe767739d0f6d, 0x4046c6cbc45dc8de,
+    0x416b951f1572eba5, 0x3e88000000000009, 0x3e98000000000024, 0x3ea8000000000090,
+    0x3eb20000000000f3, 0x3eb8000000000240, 0x3ebe000000000465, 0x3ec20000000003cc,
+    0x4056c6cbc45dc8de, 0x7516ac5b262ca1ff, 0x3eadfffffffffc7c, 0x3ebdfffffffff1f0,
+    0x0000000000000000, 0x0000000000000000, /* +0 and -0 (odd entries are negated) */
 };
 
 typedef struct {
   int cls, p, cr;
   uint64_t seed, n;
-  uint64_t count, bad, special;
+  uint64_t count, bad, special, exact;
   double max_ulp;
   uint64_t argmax, first_bad;
 } job;
@@ -113,6 +123,18 @@ static void *run(void *arg) {
     case C_HUGE: xd = rand_exp(&st, 500, 1023); break;
     default: xd = d_of(fixed[it]); if (it & 1) xd = -xd; break;
     }
+#ifdef MATHRI_TEST_IN
+    mathri_f64_in r = FN(xd);
+    j->count++;
+    if (!isfinite(xd)) { if (!isnan(r.lo) || !isnan(r.hi)) j->special++; continue; }
+    mpfr_set_d(x, xd, MPFR_RNDN);
+    int inex = MPFR_F(s, x, MPFR_RNDD);
+    double lo = mpfr_get_d(s, MPFR_RNDD), hi = mpfr_get_d(s, MPFR_RNDU);
+    if (inex != 0 && lo == hi) hi = nextafter(hi, INFINITY);
+    if (lo == hi) j->exact++;
+    if (ZERO_AS_IS && xd == 0) { lo = xd; hi = xd; } /* [x, x] at the signed zeros */
+    if (u_of(r.lo) != u_of(lo) || u_of(r.hi) != u_of(hi)) { if (!j->bad++) j->first_bad = u_of(xd); }
+#else
     double yd = FN(xd);
     j->count++;
     if (!isfinite(xd)) { if (!isnan(yd)) j->special++; continue; }
@@ -135,6 +157,7 @@ static void *run(void *arg) {
       mpfr_set_ui_2exp(b, 1, j->p, MPFR_RNDN);
       if (mpfr_cmp(e, b) > 0) { if (!j->bad++) j->first_bad = u_of(xd); }
     }
+#endif
   }
   mpfr_clears(x, s, y, e, b, pih, k, (mpfr_ptr)0);
   mpfr_free_cache();
@@ -155,14 +178,25 @@ int main(int argc, char **argv) {
       jobs[i] = (job){.cls = c, .p = p, .cr = cr, .seed = 0x6d617468726900u + (uint64_t)(c * 1000 + i),
                       .n = pool_share(n, i, J)};
     pool_run(jobs, sizeof *jobs, J, T, run);
-    uint64_t cnt = 0, bad = 0, sp = 0, am = 0, fb = 0;
+    uint64_t cnt = 0, bad = 0, sp = 0, am = 0, fb = 0, ex = 0;
     double mx = 0;
     for (int i = 0; i < J; i++) {
-      cnt += jobs[i].count; sp += jobs[i].special;
+      cnt += jobs[i].count; sp += jobs[i].special; ex += jobs[i].exact;
       if (jobs[i].bad && !bad) fb = jobs[i].first_bad;
       bad += jobs[i].bad;
       if (jobs[i].max_ulp > mx) { mx = jobs[i].max_ulp; am = jobs[i].argmax; }
     }
+#ifdef MATHRI_TEST_IN
+    (void)mx; (void)am;
+    printf("%-26s %10llu inputs, %llu exact", names[c], (unsigned long long)cnt, (unsigned long long)ex);
+    if (sp) printf(", %llu wrong NaNs", (unsigned long long)sp);
+    if (bad) printf(", %llu not [RD, RU] (first at %a)", (unsigned long long)bad, d_of(fb));
+    printf("\n");
+    fail |= sp || bad;
+    free(jobs);
+    continue;
+#endif
+    (void)ex;
     printf("%-26s %10llu inputs, max %.4f ulp (at %a)", names[c], (unsigned long long)cnt, mx,
            d_of(am));
     if (sp) printf(", %llu wrong specials", (unsigned long long)sp);
