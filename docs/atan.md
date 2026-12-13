@@ -108,3 +108,21 @@ The accurate path (`Mathri/Atan/F64/CR/Acc.lean`) is a model on natural numbers 
 ### Tests
 
 `tools/check_c64.py` runs every input of CORE-MATH's lists of hard cases through the C programs against MPFR (`tests/hard_sin64.c` with `-DMATHRI_TEST_ATAN` and the like): 167,744 for `atan`, 498,256 for `asin` and 528,186 for `acos`, all correctly rounded, as are the random inputs.
+
+## Interval version
+
+`mathri_acos_in` (`Mathri/Atan/F64/IN/`, theorem `Mathri.Atan.F64.IN.Inst.acos_in`) returns an enclosure `[lo, hi]` of acos x with no finite binary64 strictly inside (`AcosSpec64In`). It runs the fast and accurate paths of `mathri_acos_cr` without their last rounding; as in `mathri_log2_in`, each gives a binary64 `c` and a word `e` whose sign is that of acos x - `c`, and the ends are `endsSF(c, e)` (`Mathri/F64/EndsS.lean`):
+
+    |x| < 2^-55                       → [RN(π/2), its successor]
+    (h, l) = the fast path,  y = h + l,  d = (h - y) + l
+    |d| > |y|·2^-62                   → endsSF(y, d)
+    else the accurate path, truncated: c = RZ(acos x), e = bits(c)
+    x = 1, x = -1                     → [+0, +0], [RN(π), its successor]
+
+The fast test needs no axiom: it asks of `(h, l)` what Ziv's test of `cr` asks (`ZivIn`, `Mathri.Log2.l64InFast_encl`). The accurate path computes the same `V` as `cr`'s and truncates `V/F` toward zero (`arcOutZ` and `gArcOutZ` in `AccOut.lean` and `LinAcc.lean`: `Mathri.Log2.c64BitsZ` where `arcOut` has `c64Bits`); it is the cold function `acos_accurate_in`. The truncation is RZ(acos x) when no binary64 lies within 2<sup>-119</sup>·acos x of acos x.
+
+That is `Mathri.TMD.acos_in_tmd` in [`Mathri/Atan/F64/IN/TMD.lean`](../Mathri/Atan/F64/IN/TMD.lean): `acos_tmd` with binary64 numbers in place of midpoints, off `x = 1`. CORE-MATH's list holds the cases of every rounding mode; the closest is `0x1.fd737be914578p-11`, at 2<sup>-115.88</sup>·acos x. Below 2<sup>-26</sup>, where the list stops, `tools/tmd_atan64.c in acos` bounds each binade at once: there acos x = π/2 ∓ |x| ∓ s(|x|) with s(t) = asin t - t below an ulp of `x`, and `x` lies on the grid of the binary64 near π/2, so the distance from acos x to them is at least that from π/2 ∓ s to the grid of `x`.
+
+`tools/check_c64.py` runs `tests/random_atan64.c` with `-DMATHRI_TEST_IN` and the 528,186 inputs of CORE-MATH's list with their neighbours through `mathri_acos_in`, with and without FMA: both ends are RD and RU of acos x on every one.
+
+`atan` and `asin` have no interval version yet. Near `x = 1.875·2^-k` both come within 2<sup>-114</sup>, 2<sup>-120</sup> and 2<sup>-126</sup>·|f| of a binary64 for successive `k` (from `k` = 19 for `atan`, 18 for `asin`), six bits closer per binade, where CORE-MATH's lists stop and the accurate path's 2<sup>-130</sup> cannot follow.

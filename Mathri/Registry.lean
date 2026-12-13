@@ -66,6 +66,7 @@ import Mathri.Log.F32.Inst
 import Mathri.Log.F64.Inst
 import Mathri.Atan.F32.Inst
 import Mathri.Atan.F64.CR.Inst
+import Mathri.Atan.F64.IN.Inst
 import Mathri.Atan2.F64.CR.Inst
 import Mathri.Atan2.F64.P0.Inst
 import Mathri.Atan.F64.P0.Inst
@@ -466,6 +467,7 @@ def inFams : List InFam :=
    ⟨Exp.expIn, Exp.ofExpIn Exp.F64.IN.Gen.certified Exp.F64.IN.Gen.inNoFma⟩,
    ⟨Log2.log2In, Log2.ofLog2In Log2.F64.IN.Gen.certified Log2.F64.IN.Gen.inNoFma⟩,
    ⟨Log.logIn, Log.ofLogIn Log.F64.IN.Gen.certified Log.F64.IN.Gen.inNoFma⟩,
+   ⟨Atan.acosIn, Atan.ofAcosIn Atan.F64.IN.Inst.acos_in Atan.F64.IN.Inst.acos_inNoFma⟩,
    ⟨Hypot.hypotIn, Hypot.ofHypotIn Hypot.F64.IN.Gen.certified Hypot.F64.IN.Gen.inNoFma⟩]
 
 /-- The families whose `mathri_<func>_cr` takes the directed rounding modes from a strict interval

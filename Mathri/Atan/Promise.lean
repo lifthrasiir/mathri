@@ -150,6 +150,18 @@ def acosfIn : InFamily IR.Fn1I where
 def ofAcosfIn (c : CertifiedAcosfIn) : InImpl acosfIn :=
   ⟨c.fn, c.theorem_, some "Mathri.TMD.acosf_in_tmd", c.sound, none⟩
 
+def acosIn : InFamily IR.Fn1DI where
+  name := "acos"
+  progs := .f64
+  promise f := AcosSpec64In f.run
+  doc := "for every finite binary64 x in [-1, 1], mathri_acos_in(x) is [lo, hi] with
+   lo <= acos(x) <= hi and no finite binary64 strictly between lo and hi (lo == hi only at x = 1,
+   which gives [+0, +0]); every other input gives [NaN, NaN]."
+
+/-- The interval `acos` with FMA, and its FMA-free variant. -/
+def ofAcosIn (c n : CertifiedAcosIn) : InImpl acosIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.acos_in_tmd", c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
+
 /-- The promise of `mathri_atan_<acc>`. -/
 def atanPromise (f : IR.Fn1D) : Acc → Prop
   | .cr => AtanSpec64CR f.run

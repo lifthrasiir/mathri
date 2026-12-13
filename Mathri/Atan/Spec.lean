@@ -8,6 +8,7 @@ returns a NaN on a NaN, and the odd ones (`atan`, `asin`) return `±0` on `±0`.
 import Mathri.F32.Ops
 import Mathri.F32.Directed
 import Mathri.F64.EFT
+import Mathri.F64.Interval
 import Mathri.IR
 
 namespace Mathri.Atan
@@ -239,5 +240,18 @@ structure CertifiedAcosCR where
   fn : Mathri.IR.Fn1D
   theorem_ : String
   sound : AcosSpec64CR fn.run
+
+/-- The binary64 interval version of `acos`: on every finite input of `[-1, 1]` an enclosure of
+`arccos x` (`Mathri.F64.Encl`), `[NaN, NaN]` on every other input. -/
+def AcosSpec64In (f : Binary64 → Binary64 × Binary64) : Prop :=
+  (∀ x : Binary64, F64.Fin64 x → |F64.val x| ≤ 1 → F64.Encl (f x).1 (f x).2 (Real.arccos (F64.val x))) ∧
+  (∀ x : Binary64, ¬ (F64.Fin64 x ∧ |F64.val x| ≤ 1) →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true)
+
+/-- A binary64 MathriIR interval function together with its `AcosSpec64In`. -/
+structure CertifiedAcosIn where
+  fn : Mathri.IR.Fn1DI
+  theorem_ : String
+  sound : AcosSpec64In fn.run
 
 end Mathri.Atan
