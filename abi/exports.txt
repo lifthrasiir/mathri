@@ -7474,6 +7474,10 @@ mathri_atanhf_in any
 mathri_atanhf_in_x4 any
 mathri_atanhf_in_x8 any
 mathri_atanhf_in_x16 any
+mathri_exp2_in any
+mathri_exp2_in_x2 any
+mathri_exp2_in_x4 any
+mathri_exp2_in_x8 any
 mathri_hypot_in any
 mathri_hypot_in_x2 any
 mathri_hypot_in_x4 any

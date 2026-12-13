@@ -1026,4 +1026,8 @@ def fn2i (L : Nat) (f : Fn2I) (funs : Funs := #[]) : Except String (Printed × F
 def fn2di (L : Nat) (f : Fn2DI) (funs : Funs := #[]) : Except String (Printed × Funs) :=
   defn L s!"mathri_f64x{L}_in" s!"{f.name}_x{L}" (params 2) f.body funs s!"mathri_f64x{L}"
 
+/-- `mathri_f64xL_in NAME_xL(mathri_f64xL x)`: the binary64 interval. -/
+def fn1di (L : Nat) (f : Fn1DI) (funs : Funs := #[]) : Except String (Printed × Funs) :=
+  defn L s!"mathri_f64x{L}_in" s!"{f.name}_x{L}" (params 1) f.body funs s!"mathri_f64x{L}"
+
 end Mathri.Emit.Vec

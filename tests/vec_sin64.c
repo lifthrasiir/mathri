@@ -5,6 +5,8 @@
  * among random words (each lane in turn), and in every lane (with alternating signs), so the rare
  * accurate path runs in one lane or all.
  *
+ * With -DMATHRI_TEST_IN, FN is an interval version: both ends compared.
+ *
  * N calls on random words and the hard inputs are split into a fixed set of jobs, whatever THREADS.
  *
  * Usage: vec_sin64 N THREADS [< sin.wc]   Build: see tools/check_c64.py (-DFN=name [-DLANES=L]).
@@ -70,10 +72,18 @@ typedef struct {
 static void check(job *j, const double *in) {
   VT x;
   for (int l = 0; l < LANES; l++) x[l] = in[l];
-  VT y = FNV(x);
   j->count += LANES;
+#ifdef MATHRI_TEST_IN
+  CAT(VT, _in) y = FNV(x);
+  for (int l = 0; l < LANES; l++) {
+    mathri_f64_in r = FN(in[l]);
+    if ((u_of(y.lo[l]) != u_of(r.lo) || u_of(y.hi[l]) != u_of(r.hi)) && j->bad++ == 0) j->first_bad = in[l];
+  }
+#else
+  VT y = FNV(x);
   for (int l = 0; l < LANES; l++)
     if (u_of(y[l]) != u_of(FN(in[l])) && j->bad++ == 0) j->first_bad = in[l];
+#endif
 }
 
 static void *run(void *arg) {

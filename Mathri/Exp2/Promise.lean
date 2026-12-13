@@ -96,4 +96,17 @@ def exp2fIn : InFamily IR.Fn1I where
 def ofExp2fIn (c : CertifiedExp2fIn) : InImpl exp2fIn :=
   ⟨c.fn, c.theorem_, some "Mathri.TMD.exp2f_in_tmd", c.sound, none⟩
 
+/-- The interval version of `exp2`. -/
+def exp2In : InFamily IR.Fn1DI where
+  name := "exp2"
+  progs := .f64
+  promise f := Exp2Spec64In f.run
+  doc := "for every finite binary64 x, mathri_exp2_in(x) is [lo, hi] with lo <= 2^x <= hi and no
+   finite binary64 strictly between lo and hi (lo == hi when 2^x is a binary64; hi = +inf above the
+   largest finite value); +inf gives [+inf, +inf], -inf gives [+0, +0], NaN gives [NaN, NaN]."
+
+/-- The interval `exp2` with FMA, and its FMA-free variant. -/
+def ofExp2In (c n : CertifiedExp2In) : InImpl exp2In :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.exp2_in_tmd", c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
+
 end Mathri.Exp2

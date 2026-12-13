@@ -51,6 +51,9 @@ static int skip(const char *name){ return filt && !strstr(name, filt); }
 /* The interval versions of one binary32 argument. */
 #define S32I(f,nm) do{const char*name=nm; if(skip(name)) break; float y=0; LOOP(float,fi,fo, {mathri_f32_in r=f(fi[i]); fo[i]=r.lo; fp[i]=r.hi;}, y=f(fi[i]+y*0x1p-100f).lo, 1); sink+=y+fp[0];}while(0)
 #define V32I(f,VT,L,nm) do{const char*name=nm; if(skip(name)) break; VT y={0}; LOOP(float,fi,fo, {VT v; memcpy(&v,fi+i,sizeof v); VT##_in r=f(v); memcpy(fo+i,&r.lo,sizeof v); memcpy(fp+i,&r.hi,sizeof v);}, {VT v; memcpy(&v,fi+i,sizeof v); y=f(v+y*0x1p-100f).lo;}, L); sink+=y[0]+fp[0];}while(0)
+/* The interval versions of one binary64 argument. */
+#define S64I(f,nm) do{const char*name=nm; if(skip(name)) break; double y=0; LOOP(double,di,dO, {mathri_f64_in r=f(di[i]); dO[i]=r.lo; dp[i]=r.hi;}, y=f(di[i]+y*0x1p-200).lo, 1); sink+=y+dp[0];}while(0)
+#define V64I(f,VT,L,nm) do{const char*name=nm; if(skip(name)) break; VT y={0}; LOOP(double,di,dO, {VT v; memcpy(&v,di+i,sizeof v); VT##_in r=f(v); memcpy(dO+i,&r.lo,sizeof v); memcpy(dp+i,&r.hi,sizeof v);}, {VT v; memcpy(&v,di+i,sizeof v); y=f(v+y*0x1p-200).lo;}, L); sink+=y[0]+dp[0];}while(0)
 #define S32(f) S32N(f,#f)
 #define S64(f) S64N(f,#f)
 /* The inputs of a family: 0 |x| <= pi/2, 1 |x| (the logarithms), 2 |x| <= 1 (asin, acos, atanh), 3 |x|,
@@ -89,6 +92,15 @@ static void impls(int c){
         case 4: { mathri_f32x4_in (*f)(mathri_f32x4)=(mathri_f32x4_in (*)(mathri_f32x4))p->fn; V32I(f,mathri_f32x4,4,label); break; }
         case 8: { mathri_f32x8_in (*f)(mathri_f32x8)=(mathri_f32x8_in (*)(mathri_f32x8))p->fn; V32I(f,mathri_f32x8,8,label); break; }
         case 16: { mathri_f32x16_in (*f)(mathri_f32x16)=(mathri_f32x16_in (*)(mathri_f32x16))p->fn; V32I(f,mathri_f32x16,16,label); break; }
+      }
+      continue;
+    }
+    if(p->args==1 && p->acc==-2 && p->bits==64){
+      switch(p->lanes){
+        case 1: { mathri_f64_in (*f)(double)=(mathri_f64_in (*)(double))p->fn; S64I(f,label); break; }
+        case 2: { mathri_f64x2_in (*f)(mathri_f64x2)=(mathri_f64x2_in (*)(mathri_f64x2))p->fn; V64I(f,mathri_f64x2,2,label); break; }
+        case 4: { mathri_f64x4_in (*f)(mathri_f64x4)=(mathri_f64x4_in (*)(mathri_f64x4))p->fn; V64I(f,mathri_f64x4,4,label); break; }
+        case 8: { mathri_f64x8_in (*f)(mathri_f64x8)=(mathri_f64x8_in (*)(mathri_f64x8))p->fn; V64I(f,mathri_f64x8,8,label); break; }
       }
       continue;
     }

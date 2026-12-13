@@ -9,6 +9,10 @@ Usage: .lake/build/bin/diff-eval64 COUNT [COUNT_CR [nofma | all] [NAME...]]
 The correctly rounded functions take `COUNT_CR` words (default `COUNT`): their accurate path is
 thousands of word operations, slow in FloatLib's semantics. With `nofma`, the functions as a target
 without FMA has them (`Mathri.Registry.progs64`). With names, only those functions.
+
+The interval versions of one binary64 argument (`Mathri.Registry.inFams`) come last, with
+`COUNT_CR` words, their lines ending with `lo` and `hi`; `tests/diff_sin64.c` prints them with
+`-DMATHRI_TEST_IN`.
 -/
 import Mathri.Registry
 import Mathri.Emit.C
@@ -39,6 +43,15 @@ def sample (n : Nat) : Array Nat := Id.run do
       | _ => m ||| (1020 + e % 5) <<< 52
   return out
 
+/-- The interval programs of one binary64 argument. -/
+def asFn1DI : {Fn : Type} → Mathri.InKind Fn → Fn → Option Mathri.IR.Fn1DI
+  | _, .f64, f => some f
+  | _, .f32, _ | _, .f32x2, _ | _, .f64x2, _ => none
+
+/-- The program of an interval version: with FMA, or its FMA-free variant if it has one. -/
+def inProg (fma : Bool) (φ : Mathri.Registry.InFam) : φ.Fn :=
+  if fma then φ.impl.fn else (φ.impl.nf.map (·.fn)).getD φ.impl.fn
+
 def hex16 (n : Nat) : String :=
   let s := String.ofList (Nat.toDigits 16 n)
   "".pushn '0' (16 - s.length) ++ s
@@ -54,3 +67,9 @@ def main (args : List String) : IO Unit := do
     for w in sample k do
       let y := f.run (ExecFloat.Binary.ofNatBits w)
       IO.println s!"{Mathri.Emit.implName f.name} {hex16 w} {hex16 (ExecFloat.Binary.toNatBits y)}"
+  for φ in Mathri.Registry.inFams do
+    let some f := asFn1DI φ.F.progs (inProg (args[2]? != some "nofma") φ) | continue
+    if !names.isEmpty && !names.contains f.name then continue
+    for w in sample ncr do
+      let y := f.run (ExecFloat.Binary.ofNatBits w)
+      IO.println s!"{Mathri.Emit.implName f.name} {hex16 w} {hex16 (ExecFloat.Binary.toNatBits y.1)} {hex16 (ExecFloat.Binary.toNatBits y.2)}"

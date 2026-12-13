@@ -25,6 +25,9 @@ With NOFMA=1 (default OUTDIR build/c-nofma), as for a target without FMA, and wi
 Lean: see tools/check_c.py.
 A function whose C, test sources, inputs and compiler have not changed since it passed is not
 checked again (tools/checklib.py; CHECK_ALL=1 checks every function).
+An interval version (p = in) gets -DMATHRI_TEST_IN in every test: both ends against RD and RU
+(the random test, and the file of hard cases with each input's neighbours), the SPMD versions, the
+rounding modes and the differential test, and no flag test (it is not a C function).
 ONLY=REGEX checks only the binary64 functions whose name matches REGEX from the start, and skips the
 two-argument tests. Run under tools/leanw.py: it builds and runs Lean (unless LEAN=0).
 """
@@ -118,7 +121,7 @@ def main():
     def key64(name, p, req):
         """The key of a function's checks: it covers its random test and its file of hard cases."""
         wc = wc_of(name)
-        hard = file_hash(wc) if p == 'cr' and wc else ''
+        hard = file_hash(wc) if p in ('cr', 'in') and wc else ''
         return c.key(common_c, name,
                      f'{name} {p} {req} {n} {file_hash("tests/" + random_test(name))} {hard}')
 
@@ -140,12 +143,13 @@ def main():
     for name, p, req in todo:
         say(f'{name} (p = {p}):')
         rdef, hdef = test_defs(name)
-        c.link(f'random_{name}', POSIX, f'-DFN={c.impl(name)}', rdef, c.inc, c.mpfr_inc,
+        ival = ['-DMATHRI_TEST_IN'] if p == 'in' else []
+        c.link(f'random_{name}', POSIX, f'-DFN={c.impl(name)}', rdef, ival, c.inc, c.mpfr_inc,
                f'tests/{random_test(name)}', mathri_o, c.mpfr_lib, '-lpthread')
         c.run_exe(f'random_{name}', p, n, c.ncpu)
         wc = wc_of(name)
-        if p == 'cr' and wc:
-            c.link(f'hard_{name}', f'-DFN={c.impl(name)}', hdef, c.inc, c.mpfr_inc,
+        if p in ('cr', 'in') and wc:
+            c.link(f'hard_{name}', f'-DFN={c.impl(name)}', hdef, ival, c.inc, c.mpfr_inc,
                    'tests/hard_sin64.c', mathri_o, c.mpfr_lib)
             c.run_exe(f'hard_{name}', stdin=wc)
 
@@ -155,10 +159,11 @@ def main():
     # (millions of words for some functions) goes to the target's layer only: the other layers differ from it in
     # how lanes are spelled, not in the paths the words take.
     for name, p, req in todo:
-        wc = wc_of(name) if p == 'cr' else None
+        wc = wc_of(name) if p in ('cr', 'in') else None
+        ival = ['-DMATHRI_TEST_IN'] if p == 'in' else []
         for o, _ in LAYERS:
             for L in lanes:
-                c.link(f'vec64_{name}', POSIX, f'-DFN={c.impl(name)}', f'-DLANES={L}', c.inc,
+                c.link(f'vec64_{name}', POSIX, f'-DFN={c.impl(name)}', f'-DLANES={L}', ival, c.inc,
                        'tests/vec_sin64.c', c.lib(o), '-lpthread')
                 c.run_exe(f'vec64_{name}', n, c.ncpu, stdin=wc if o == 'mathri' else None)
 
@@ -167,14 +172,17 @@ def main():
     # A function without its guard differs on most inexact results, so a few thousand words would show it.
     c.objects(('mathri_norm', '-DMATHRI_RM_GUARD=0'))
     for name, p, req in todo:
-        c.link(f'rmode_{name}', '-frounding-math', '-DMATHRI_TEST_F64', f'-DFN={c.impl(name)}', c.inc,
+        ival = ['-DMATHRI_TEST_IN'] if p == 'in' else []
+        c.link(f'rmode_{name}', '-frounding-math', '-DMATHRI_TEST_F64', ival, f'-DFN={c.impl(name)}', c.inc,
                'tests/rmode.c', mathri_o)
         c.run_exe(f'rmode_{name}', 16384 if name.endswith('cr_acc') else 65536)
-        # Exception flags (C's Annex F, all but inexact), on sampled inputs.
-        c.link(f'flags64_{name}', '-DF64', *flag_defs(name), f'-DFN={c.impl(name)}', c.inc,
-               'tests/flags_sample.c', mathri_o, '-lm')
-        say('flags: ', end='')
-        c.run_exe(f'flags64_{name}', 1000000)
+        # Exception flags (C's Annex F, all but inexact), on sampled inputs; an interval version
+        # has none (it is not a C function).
+        if p != 'in':
+            c.link(f'flags64_{name}', '-DF64', *flag_defs(name), f'-DFN={c.impl(name)}', c.inc,
+                   'tests/flags_sample.c', mathri_o, '-lm')
+            say('flags: ', end='')
+            c.run_exe(f'flags64_{name}', 1000000)
         c.passed(name, 'c64', key64(name, p, req))
 
     if not only:
@@ -189,8 +197,9 @@ def main():
     with open(c.o('diff64_c.txt'), 'wb') as f:
         for name, p, req in rows:
             if name in diffs:
-                c.link(f'diff64_{name}', f'-DFN={c.impl(name)}', c.inc, 'tests/diff_sin64.c', mathri_o)
-                c.run_exe(f'diff64_{name}', ndcr if p == 'cr' else nd, stdout=f)
+                c.link(f'diff64_{name}', f'-DFN={c.impl(name)}', ['-DMATHRI_TEST_IN'] * (p == 'in'), c.inc,
+                       'tests/diff_sin64.c', mathri_o)
+                c.run_exe(f'diff64_{name}', ndcr if p in ('cr', 'in') else nd, stdout=f)
     if not c.differential('diff64_c.txt', 'diff64_lean.txt',
                           ['diff-eval64', nd, ndcr, 'nofma' if c.nofma else 'all', diffs]):
         return

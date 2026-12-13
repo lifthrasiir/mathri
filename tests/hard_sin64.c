@@ -9,6 +9,9 @@
  * log/log.wc) and log2(x) (log x), positive inputs only; with -DMATHRI_TEST_SINH (COSH, TANH, ASINH,
  * ACOSH, ATANH), those of sinh (src/binary64/sinh/sinh.wc, and so on) and sinh(x), acosh on positive
  * inputs only.
+ * With -DMATHRI_TEST_IN, FN is an interval version (mathri_f64_in): on each input and its two
+ * neighbours, lo must be f(x) rounded down and hi f(x) rounded up (hi the next binary64 above lo
+ * when f(x) is no binary64 but within 2^-256 of one).
  *
  * Usage: hard_sin64 < sin.wc
  * Build: see tools/check_c64.py (FN names the function).
@@ -81,14 +84,34 @@ int main(void) {
     double xd = strtod(line, &end);
     if (end == line || !isfinite(xd)) continue;
     for (int sg = 0; sg < SIGNS; sg++, xd = -xd) {
+#ifdef MATHRI_TEST_IN
+      for (int k = -1; k <= 1; k++) {
+        double xk = nextafter(xd, k < 0 ? -INFINITY : INFINITY);
+        if (k == 0) xk = xd;
+        mpfr_set_d(x, xk, MPFR_RNDN);
+        int inex = MPFR_F(s, x, MPFR_RNDD);
+        double lo = mpfr_get_d(s, MPFR_RNDD), hi = mpfr_get_d(s, MPFR_RNDU);
+        if (inex != 0 && lo == hi) hi = nextafter(hi, INFINITY);
+        mathri_f64_in y = FN(xk);
+        n++;
+        if ((u_of(y.lo) != u_of(lo) || u_of(y.hi) != u_of(hi)) && !(isnan(y.lo) && isnan(lo)) &&
+            bad++ < 10)
+          printf("  %a: [%a, %a], not [%a, %a]\n", xk, y.lo, y.hi, lo, hi);
+      }
+#else
       mpfr_set_d(x, xd, MPFR_RNDN);
       MPFR_F(s, x, MPFR_RNDN);
       double r = mpfr_get_d(s, MPFR_RNDN), y = FN(xd);
       n++;
       if (u_of(y) != u_of(r) && !(isnan(y) && isnan(r)) && bad++ < 10) printf("  %a: %a, not %a\n", xd, y, r);
+#endif
     }
   }
+#ifdef MATHRI_TEST_IN
+  printf("hard cases and neighbours  %10lu inputs, %lu not [RD, RU]\n", n, bad);
+#else
   printf("hard cases                 %10lu inputs, %lu not correctly rounded\n", n, bad);
+#endif
   mpfr_clears(x, s, (mpfr_ptr)0);
   return bad != 0;
 }

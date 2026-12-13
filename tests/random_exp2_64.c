@@ -6,8 +6,12 @@
  * With -DMATHRI_TEST_EXP, the same for an exp against e^x (`ExpSpec64`, `ExpSpec64CR`): the ends are
  * 1024·log 2 and -1075·log 2, tested as x >= 0x1.62e42fefa39fp9 and x <= -0x1.74910d52d3052p9 (the
  * binary64 numbers nearest to them, on the far side).
+ * With -DMATHRI_TEST_IN (P = in), FN is an interval version (`Exp2Spec64In`, `ExpSpec64In`): on
+ * every word but NaN, lo must be f(x) rounded down and hi f(x) rounded up (MPFR at 256 bits; hi the
+ * next binary64 above lo when f(x) is no binary64 but within 2^-256 of one), so lo == hi exactly
+ * on the exact results; NaN gives [NaN, NaN].
  *
- * Usage: random_exp2_64 P N THREADS   (P an integer or cr; N inputs per class)
+ * Usage: random_exp2_64 P N THREADS   (P an integer, cr or in; N inputs per class)
  * Build: see tools/check_c64.py.
  */
 #include <math.h>
@@ -39,7 +43,7 @@ static double unif(uint64_t *s, double lo, double hi) {
   return lo + (double)(next(s) >> 11) * 0x1p-53 * (hi - lo);
 }
 
-enum { C_BITS, C_RANGE, C_ONE, C_SUB, C_TINY, C_GRID, C_FIXED, NCLASS };
+enum { C_BITS, C_RANGE, C_ONE, C_SUB, C_TINY, C_GRID, C_INT, C_FIXED, NCLASS };
 
 #ifdef MATHRI_TEST_EXP
 #define MPFR_F mpfr_exp
@@ -49,7 +53,7 @@ enum { C_BITS, C_RANGE, C_ONE, C_SUB, C_TINY, C_GRID, C_FIXED, NCLASS };
 #define UNIT 0x1.62e42fefa39efp-13 /* log 2/4096 */
 static const char *names[NCLASS] = {"any word", "(-1075, 1024)·log 2", "[-1, 1]",
                                     "(-1075, -1020)·log 2", "|x| in [2^-60, 2^-10)",
-                                    "near k·log 2/4096", "fixed cases"};
+                                    "near k·log 2/4096", "near integers", "fixed cases"};
 
 /* The ends of the domain and of its branches, both sides. */
 static const uint64_t fixed[] = {
@@ -64,7 +68,8 @@ static const uint64_t fixed[] = {
 #define X_SUB -1022.0
 #define UNIT 0x1p-12
 static const char *names[NCLASS] = {"any word", "(-1075, 1024)", "[-1, 1]", "(-1075, -1020)",
-                                    "|x| in [2^-60, 2^-10)", "near k/4096", "fixed cases"};
+                                    "|x| in [2^-60, 2^-10)", "near k/4096", "near integers",
+                                    "fixed cases"};
 
 /* The ends of the domain and of its branches, both sides. */
 static const uint64_t fixed[] = {
@@ -73,6 +78,7 @@ static const uint64_t fixed[] = {
     0xc090c80000000000, 0xc090c7ffffffffff, 0xc090c80000000001, /* -1074 */
     0xc08ff00000000000, 0xc08ff00000000001, 0xc08fefffffffffff, /* -1022 */
     0xc08ff80000000000, 0xc08ff40000000000,                     /* -1023, -1022.5 */
+    0xc08fe80000000000, 0xc08fe80000000001, 0xc08fe7ffffffffff, /* -1021 */
 #endif
     0x3c70000000000000, 0x3c6fffffffffffff, 0xbc70000000000000, 0xbc6fffffffffffff, /* 2^-56 */
     0x0000000000000000, 0x8000000000000000, 0x0000000000000001, 0x7fefffffffffffff,
@@ -83,7 +89,7 @@ static const uint64_t fixed[] = {
 typedef struct {
   int cls, p, cr;
   uint64_t seed, n;
-  uint64_t count, bad, special;
+  uint64_t count, bad, special, exact;
   double max_ulp;
   uint64_t argmax, first_bad;
 } job;
@@ -113,8 +119,26 @@ static void *run(void *arg) {
       xd = k == 0 ? d_of((uint64_t)(d < 0 ? -d : d)) : d_of(u_of(k) + (uint64_t)d);
       break;
     }
+    case C_INT: {
+      /* an integer k in [-1080, 1030] moved by up to 2 ulps: the exact results of exp2 */
+      double k = (double)((int64_t)(next(&st) % 2111u) - 1080);
+      int64_t d = (int64_t)(next(&st) % 5) - 2;
+      xd = k == 0 ? d_of((uint64_t)(d < 0 ? -d : d)) : d_of(u_of(k) + (uint64_t)d);
+      break;
+    }
     default: xd = d_of(fixed[it]); break;
     }
+#ifdef MATHRI_TEST_IN
+    mathri_f64_in r = FN(xd);
+    j->count++;
+    if (isnan(xd)) { if (!isnan(r.lo) || !isnan(r.hi)) j->special++; continue; }
+    mpfr_set_d(x, xd, MPFR_RNDN);
+    int inex = MPFR_F(s, x, MPFR_RNDD);
+    double lo = mpfr_get_d(s, MPFR_RNDD), hi = mpfr_get_d(s, MPFR_RNDU);
+    if (inex != 0 && lo == hi) hi = nextafter(hi, INFINITY);
+    if (lo == hi) j->exact++;
+    if (u_of(r.lo) != u_of(lo) || u_of(r.hi) != u_of(hi)) { if (!j->bad++) j->first_bad = u_of(xd); }
+#else
     double yd = FN(xd);
     j->count++;
     if (isnan(xd)) { if (!isnan(yd)) j->special++; continue; }
@@ -138,6 +162,7 @@ static void *run(void *arg) {
       mpfr_set_ui_2exp(b, 1, j->p, MPFR_RNDN);
       if (mpfr_cmp(e, b) > 0) { if (!j->bad++) j->first_bad = u_of(xd); }
     }
+#endif
   }
   mpfr_clears(x, s, y, e, b, (mpfr_ptr)0);
   mpfr_free_cache();
@@ -158,14 +183,24 @@ int main(int argc, char **argv) {
       jobs[i] = (job){.cls = c, .p = p, .cr = cr, .seed = 0x6578703200u + (uint64_t)(c * 1000 + i),
                       .n = pool_share(n, i, J)};
     pool_run(jobs, sizeof *jobs, J, T, run);
-    uint64_t cnt = 0, bad = 0, sp = 0, am = 0, fb = 0;
+    uint64_t cnt = 0, bad = 0, sp = 0, am = 0, fb = 0, ex = 0;
     double mx = 0;
     for (int i = 0; i < J; i++) {
-      cnt += jobs[i].count; sp += jobs[i].special;
+      cnt += jobs[i].count; sp += jobs[i].special; ex += jobs[i].exact;
       if (jobs[i].bad && !bad) fb = jobs[i].first_bad;
       bad += jobs[i].bad;
       if (jobs[i].max_ulp > mx) { mx = jobs[i].max_ulp; am = jobs[i].argmax; }
     }
+#ifdef MATHRI_TEST_IN
+    (void)mx; (void)am;
+    printf("%-26s %10llu inputs, %llu exact", names[c], (unsigned long long)cnt, (unsigned long long)ex);
+    if (sp) printf(", %llu wrong NaNs", (unsigned long long)sp);
+    if (bad) printf(", %llu not [RD, RU] (first at %a)", (unsigned long long)bad, d_of(fb));
+    printf("\n");
+    fail |= sp || bad;
+    free(jobs);
+    continue;
+#endif
     printf("%-26s %10llu inputs, max %.4f ulp (at %a)", names[c], (unsigned long long)cnt, mx,
            d_of(am));
     if (sp) printf(", %llu wrong specials", (unsigned long long)sp);

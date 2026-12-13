@@ -263,6 +263,7 @@ inductive InKind : Type → Type where
   | f32 : InKind IR.Fn1I
   | f32x2 : InKind IR.Fn2I
   | f64x2 : InKind IR.Fn2DI
+  | f64 : InKind IR.Fn1DI
 
 namespace InKind
 
@@ -270,24 +271,29 @@ def name : {Fn : Type} → InKind Fn → Fn → String
   | _, .f32, f => f.name
   | _, .f32x2, f => f.name
   | _, .f64x2, f => f.name
+  | _, .f64, f => f.name
 
 def hasFma : {Fn : Type} → InKind Fn → Fn → Bool
   | _, .f32, f => f.body.hasFma
   | _, .f32x2, f => f.body.hasFma
   | _, .f64x2, f => f.body.hasFma
+  | _, .f64, f => f.body.hasFma
 
 def hasFail : {Fn : Type} → InKind Fn → Fn → Bool
   | _, .f32, f => f.body.hasFail
   | _, .f32x2, f => f.body.hasFail
   | _, .f64x2, f => f.body.hasFail
+  | _, .f64, f => f.body.hasFail
 
 def is64 : {Fn : Type} → InKind Fn → Bool
   | _, .f32 | _, .f32x2 => false
   | _, .f64x2 => true
+  | _, .f64 => true
 
 def arity : {Fn : Type} → InKind Fn → Nat
   | _, .f32 => 1
   | _, .f32x2 | _, .f64x2 => 2
+  | _, .f64 => 1
 
 end InKind
 

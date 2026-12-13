@@ -1,5 +1,6 @@
 /* C side of tests/DiffEval64.lean: the same sample through one generated binary64 function (FN),
- * the same lines.  Build once per function with -DFN=name. */
+ * the same lines.  Build once per function with -DFN=name; -DMATHRI_TEST_IN for an interval version,
+ * whose line ends with lo and hi. */
 #include <inttypes.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -15,9 +16,18 @@ static void line(uint64_t w) {
   double x, y;
   uint64_t u;
   memcpy(&x, &w, 8);
+#ifdef MATHRI_TEST_IN
+  mathri_f64_in r = FN(x);
+  uint64_t u2;
+  (void)y;
+  memcpy(&u, &r.lo, 8);
+  memcpy(&u2, &r.hi, 8);
+  printf("%s %016" PRIx64 " %016" PRIx64 " %016" PRIx64 "\n", STR(FN), w, u, u2);
+#else
   y = FN(x);
   memcpy(&u, &y, 8);
   printf("%s %016" PRIx64 " %016" PRIx64 "\n", STR(FN), w, u);
+#endif
 }
 
 int main(int argc, char **argv) {

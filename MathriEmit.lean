@@ -168,11 +168,13 @@ def printInFn : {Fn : Type} → InKind Fn → Fn → Code
   | _, .f32, f => fun fs => fn1i { f with name := implName f.name } fs
   | _, .f32x2, f => fun fs => fn2i { f with name := implName f.name } fs
   | _, .f64x2, f => fun fs => fn2di { f with name := implName f.name } fs
+  | _, .f64, f => fun fs => fn1di { f with name := implName f.name } fs
 
 def printInVec : {Fn : Type} → InKind Fn → Fn → Nat → Code
   | _, .f32, f, L => fun fs => Vec.fn1i L { f with name := implName f.name } fs
   | _, .f32x2, f, L => fun fs => Vec.fn2i L { f with name := implName f.name } fs
   | _, .f64x2, f, L => fun fs => Vec.fn2di L { f with name := implName f.name } fs
+  | _, .f64, f, L => fun fs => Vec.fn1di L { f with name := implName f.name } fs
 
 /-- `c` with the cold path of the directed modes (`MATHRI_RM_DIR`, `MATHRI_RM_DIRV` on `L` lanes;
 `MATHRI_RM_DIR2`, `MATHRI_RM_DIRV2` for two arguments) in place of the rounding-mode guard's

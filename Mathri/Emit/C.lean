@@ -1411,4 +1411,8 @@ def fn2i (f : Fn2I) (funs : Funs := #[]) : Except String (Printed × Funs) :=
 def fn2di (f : Fn2DI) (funs : Funs := #[]) : Except String (Printed × Funs) :=
   defn "mathri_f64_in" f.name (params 2) f.body funs "double"
 
+/-- One `mathri_f64_in name(double x)` definition: the interval `[lo, hi]`. -/
+def fn1di (f : Fn1DI) (funs : Funs := #[]) : Except String (Printed × Funs) :=
+  defn "mathri_f64_in" f.name (params 1) f.body funs "double"
+
 end Mathri.Emit
