@@ -5,7 +5,6 @@ keeps the top `53 - k` bits of its significand. The high part `ah` is an integer
 Products of two high parts of at most 53 bits in all are then exact: the steps an FMA does for
 `TwoProd`, here done by plain products.
 -/
-import Mathri.Sin.F64.CR.AccOut
 import Mathri.F64.Word
 import Mathri.F64.Scale
 import Mathri.IR

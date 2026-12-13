@@ -16,6 +16,8 @@ kernel meets the bound of `d1K_real` as the FMA kernel does.
 -/
 import Mathri.Sin.F64.Core
 import Mathri.F64.Split
+import Mathri.Sin.F64.PHF
+import Mathri.Sin.F32.CR.Fast
 
 namespace Mathri.NoFma
 
