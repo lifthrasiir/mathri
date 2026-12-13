@@ -102,18 +102,10 @@ def atan2fG (gen : BitVec 32 → BitVec 32 → BitVec 32 → BitVec 32) (y x : B
     else nan32
   else nan32
 
-/-- The tail of the faithful `atan2f`: `r` rounded to binary32. -/
-def a2fTailP0 (r _a _b : Binary64) (_xpos _inv : Bool) : BitVec 32 :=
-  BitVec.ofNat 32 (ExecFloat.Binary.toNatBits (rndF r))
-
 /-! ## The program -/
 
 /-- The context of a tail: `[r, a, b, xpos, inv, …]`. -/
 abbrev TailCtx (Γ : List Ty) : List Ty := .f64 :: .f64 :: .f64 :: .bool :: .bool :: Γ
-
-/-- The tail of the faithful `atan2f`. -/
-def a2fTailP0IR {Γ : List Ty} : Exp (TailCtx Γ) .u32 :=
-  .bits (.rnd (v# 0))
 
 /-- The tiny branch of `atan2f`, in a context `[xpos, q0, …]`. -/
 def a2fTinyIR {Γ : List Ty} : Exp (.bool :: .f64 :: Γ) .u32 :=
@@ -193,10 +185,6 @@ def TailOK (tl : ∀ {Γ' : List Ty}, Exp (TailCtx Γ') .u32)
     (tF : Binary64 → Binary64 → Binary64 → Bool → Bool → BitVec 32) : Prop :=
   ∀ {Γ' : List Ty} (r a b : Binary64) (xp iv : Bool) (ρ : Env Γ'),
     tl.evalP pool (.cons r (.cons a (.cons b (.cons xp (.cons iv ρ))))) = tF r a b xp iv
-
-theorem a2fTailP0_ok : TailOK pool a2fTailP0IR a2fTailP0 := by
-  intro Γ' r a b xp iv ρ
-  rfl
 
 theorem a2fGenIRA_eval {τ : Ty} (W : AtWords) {tiny : ∀ {Γ' : List Ty}, Exp (.bool :: .f64 :: Γ') τ}
     {tinyF : Binary64 → τ.denote}

@@ -1,7 +1,7 @@
 /-
 `atan2f` (`Mathri.Atan2.atan2fG`) keeps its promises: the special values of ISO C Annex F
 (`atan2fG_ends`), and on finite `x ≠ 0`, `y ≠ 0` the sign of `y` on the magnitude word
-(`atan2fG_gen`). With the faithful tail, it is within an ulp (`atan2fG_p0`).
+(`atan2fG_gen`).
 -/
 module
 
@@ -18,7 +18,7 @@ set_option exponentiation.threshold 2000
 
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 open Mathri.F32 (bits32_lt nan32_isNaN nan_ax sgnOr sgnOr_eq sign_mask32 wordOf)
-open Mathri.Atan (AtWords AtInst atB rnd_faithful)
+open Mathri.Atan (AtWords AtInst atB)
 open Mathri.Real (atan2R)
 open Mathri.F32 (nan_of_word word_not_nan word_inf word_fin word_zero word_nonzero not_nan_of_fin)
 
@@ -265,30 +265,5 @@ theorem shell_rn {y x z : Binary32} (hy : F32.Fin32 y) (hx : F32.Fin32 x) (hy0 :
   · rw [neg_one_mul, neg_one_mul, Model.roundAt_neg_nearest]
 
 end
-
-/-! ## The faithful `atan2f` -/
-
-/-- **`atan2f` within an ulp**, with no axiom. -/
-theorem atan2fG_p0 {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 c2 c3 d) :
-    Atan2Spec32 (atan2fG (a2fGen W a2fTailP0)) 0 := by
-  refine ⟨fun y x hy hx hy0 hx0 => ?_, atan2fG_ends _⟩
-  obtain ⟨hF0, hF4⟩ := a2fF_bnd (F32.val y) (F32.val x)
-  obtain ⟨z, zf, ze, hz⟩ : ∃ z : Binary32, F32.Fin32 z ∧
-      |F32.val z - a2fF (F32.val y) (F32.val x)| ≤ F32.ulp (a2fF (F32.val y) (F32.val x)) ∧
-      a2fGen W a2fTailP0 (wordOf x) (wordOf x &&& 0x7fffffff#32) (wordOf y &&& 0x7fffffff#32) =
-        BitVec.ofNat 32 (ExecFloat.Binary.toNatBits z) := by
-    rcases a2fGen_cases hI a2fTailP0 hx hy hx0 hy0 with ⟨z, zf, zv, hz⟩ |
-        ⟨r, a, b, xpos, inv, rf, re, -, -, -, -, -, -, -, -, -, -, -, hz⟩
-    · refine ⟨z, zf, ?_, hz⟩
-      rw [zv]
-      obtain ⟨c, -, hc, -, -⟩ := F32.ulp_spec (a2fF (F32.val y) (F32.val x))
-      apply F32.faithful
-      rw [sub_self, abs_zero, hc]; positivity
-    · obtain ⟨f, e⟩ := rnd_faithful rf hF0 hF4 re
-      exact ⟨_, f, e, hz⟩
-  obtain ⟨f, e, hu⟩ := shell_close _ hy hx hy0 hx0 zf hz
-  refine ⟨f, ?_⟩
-  rw [e, hu, zpow_zero, one_mul]
-  exact ze
 
 end Mathri.Atan2
