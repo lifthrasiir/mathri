@@ -359,6 +359,7 @@ import Mathri.F64.Dekker
 import Mathri.F64.Directed
 import Mathri.F64.EFT
 import Mathri.F64.Ends
+import Mathri.F64.EndsS
 import Mathri.F64.FastSum
 import Mathri.F64.Next
 import Mathri.F64.Ops
@@ -476,6 +477,14 @@ import Mathri.Log2.F64.CR.TMD
 import Mathri.Log2.F64.Data
 import Mathri.Log2.F64.Err
 import Mathri.Log2.F64.Fn
+import Mathri.Log2.F64.IN.AccOut
+import Mathri.Log2.F64.IN.Exact
+import Mathri.Log2.F64.IN.Fast
+import Mathri.Log2.F64.IN.Fn
+import Mathri.Log2.F64.IN.Gen
+import Mathri.Log2.F64.IN.LinAcc
+import Mathri.Log2.F64.IN.LinOut
+import Mathri.Log2.F64.IN.Spec
 import Mathri.Log2.F64.IN.TMD
 import Mathri.Log2.F64.Inst
 import Mathri.Log2.F64.Kernel

@@ -81,4 +81,17 @@ def log2fIn : InFamily IR.Fn1I where
 def ofLog2fIn (c : CertifiedLog2fIn) : InImpl log2fIn :=
   ⟨c.fn, c.theorem_, some "Mathri.TMD.log2f_in_tmd", c.sound, none⟩
 
+/-- The interval version of `log2`. -/
+def log2In : InFamily IR.Fn1DI where
+  name := "log2"
+  progs := .f64
+  promise f := Log2Spec64In f.run
+  doc := "for every finite binary64 x > 0, mathri_log2_in(x) is [lo, hi] with lo <= log2 x <= hi and
+   no finite binary64 strictly between lo and hi (lo == hi when x is a power of two); ±0 give
+   [-inf, -inf], +inf gives [+inf, +inf], x < 0, -inf and NaN give [NaN, NaN]."
+
+/-- The interval `log2` with FMA, and its FMA-free variant. -/
+def ofLog2In (c n : CertifiedLog2In) : InImpl log2In :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.log2_in_tmd", c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
+
 end Mathri.Log2

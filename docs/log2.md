@@ -114,3 +114,18 @@ Each rounding added is multiplied by `wh` or `ζ`: the body stays within 2<sup>-
 with `Λ[j] ≈ (1 - log2 R[j])·2^256`, so that `S1 - S2 ≈ log2 x·2^256` within 2<sup>-120</sup>·|log2 x|·2<sup>256</sup> (`l64AccKer_err`); `-` gives the alternating series of `log2(1 + w)` and `+` that of `-log2(1 - |w|)`, all of whose terms have one sign. The output takes `T = |S1 - S2|` and its sign, and rounds `T/2^256` to nearest-even straight into the word of the result with the rounding of `sin` (`Mathri.Sin.c64Bits`, at bit 64 or 32 of `T` depending on `T ≥ 2^256`); `T = 0` (`x = 1`) gives `+0`. Its word program (`gAcc`: reduction, kernel, output) is printed as the cold function `log2_accurate`.
 
 It rests on `Mathri.TMD.log2_tmd` in [`Mathri/Log2/F64/CR/TMD.lean`](../Mathri/Log2/F64/CR/TMD.lean): no finite binary64 `x > 0` has `log2 x` within 2<sup>-114</sup>·|log2 x| of a rounding boundary, unless `log2 x` is itself a binary64 number. CORE-MATH's hard cases of `log2` (`src/binary64/log2/log2.wc`) come no closer than 2<sup>-108.75</sup>·|log2 x|, the axiom keeps five bits of margin, and [`tools/tmd_log2.c`](../tools/tmd_log2.c) re-checks the list at every exponent with MPFR, along with 2<sup>21</sup> inputs around 1 and around 2<sup>-1022</sup>.
+
+## Interval version
+
+`mathri_log2_in` (`Mathri/Log2/F64/IN/`, theorem `Mathri.Log2.F64.IN.Gen.certified`) returns an enclosure `[lo, hi]` of log2 x with no finite binary64 strictly inside (`Log2Spec64In`). It runs the reduction, the kernel and the accurate path of `mathri_log2_cr` without their last rounding: each returns a binary64 `c` and a word `e` whose sign is that of log2 x - `c`, and the ends are `endsSF(c, e)` (`Mathri/F64/EndsS.lean`), the signed form of `exp2_in`'s `endsF`: `[c, c]` for `e = 0`, otherwise `c` and its neighbour on the side of `e`, stepping the word of a negative `c` the other way.
+
+    x' a power of two (no fraction bits)  → c = (E + 1) - a = log2 x, e = 0     every step exact
+    y = h + l;  d = (h - y) + l                        h - y exact (Sterbenz), d = RN(h + l - y)
+    |d| > |y|·2^-62                       → endsSF(y, d)
+    else the accurate path, truncated: c = RZ(log2 x), e = bits(c)
+
+The exact results are those at the powers of two (`l64Pow2_spec`); every other input is no power of two (`l64_notPow2`), and there log2 x is no binary64. The fast test needs no axiom: past it, log2 x is nearer to `h + l` than `y` is, so no binary64 lies between `y` and log2 x (`l64InFast_encl`). The accurate path computes the same `T = |S1 - S2|` as `cr`'s but truncates `T/2^256` toward zero where `cr` rounds to nearest (`c64BitsZ`, `l64OutZ` in `AccOut.lean`), so that log2 x - `c` has the sign of `c` and the word of `c` is its sign word; its word program is printed as the cold function `log2_accurate_in`. The truncation is `RZ(log2 x)` when no binary64 lies within 2<sup>-114</sup>·|log2 x| of log2 x.
+
+That is `Mathri.TMD.log2_in_tmd` in [`Mathri/Log2/F64/IN/TMD.lean`](../Mathri/Log2/F64/IN/TMD.lean): `log2_tmd` with binary64 numbers in place of midpoints, off the powers of two. CORE-MATH's list holds the cases of every rounding mode; the closest is `0x0.585557dd6216dp-1022`, at 2<sup>-109.37</sup>·|log2 x|, and `tools/tmd_log2.c in` re-checks the list at every exponent.
+
+Without FMA, `mathri_log2_in` runs the accurate path on every input but the powers of two, as `mathri_log2_cr` does.
