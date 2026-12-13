@@ -29,14 +29,14 @@ set_option maxRecDepth 8000 in
 `log(1 + u)`, and `|q| ≤ 7·2^-52`. -/
 theorem lpFrontM (m : Mode) (hD : DivMOK) {u : Binary64} (hu : Fin64 u) (hu0 : 0 ≤ val u)
     (hu1 : val u ≤ 2 ^ 130) :
-    Fin64 (Exp2.add64M m (f64w wOne) u) ∧ 1 ≤ val (Exp2.add64M m (f64w wOne) u) ∧
-      |Real.log (1 + val u) - Real.log (val (Exp2.add64M m (f64w wOne) u))| ≤ 3 / 2 ^ 52 ∧
-      Fin64 (ExecFloat.Binary.div (Exp2.sub64M m u (Exp2.sub64M m (Exp2.add64M m (f64w wOne) u)
-        (f64w wOne))) (Exp2.add64M m (f64w wOne) u) m) ∧
-      |val (ExecFloat.Binary.div (Exp2.sub64M m u (Exp2.sub64M m (Exp2.add64M m (f64w wOne) u)
-        (f64w wOne))) (Exp2.add64M m (f64w wOne) u) m)| ≤ 7 / 2 ^ 52 := by
+    Fin64 (add64M m (f64w wOne) u) ∧ 1 ≤ val (add64M m (f64w wOne) u) ∧
+      |Real.log (1 + val u) - Real.log (val (add64M m (f64w wOne) u))| ≤ 3 / 2 ^ 52 ∧
+      Fin64 (ExecFloat.Binary.div (sub64M m u (sub64M m (add64M m (f64w wOne) u)
+        (f64w wOne))) (add64M m (f64w wOne) u) m) ∧
+      |val (ExecFloat.Binary.div (sub64M m u (sub64M m (add64M m (f64w wOne) u)
+        (f64w wOne))) (add64M m (f64w wOne) u) m)| ≤ 7 / 2 ^ 52 := by
   obtain ⟨f1, v1⟩ := one_spec
-  simp only [Exp2.add64M, Exp2.sub64M]
+  simp only [add64M, sub64M]
   set U := val u
   have hS : |val (f64w wOne) + U| ≤ 1 + U := by rw [v1, abs_of_nonneg (by linarith only [hu0])]
   obtain ⟨fvh, evh, -⟩ := addS m f1 hu hS (by linarith only [hu1])
@@ -112,9 +112,9 @@ theorem lpM_spec (m : Mode) (hD : DivMOK) {W : L64Words}
   unfold lpM
   dsimp only
   simp only [not_small hV1, ↓reduceIte]
-  generalize ExecFloat.Binary.div (Exp2.sub64M m u (Exp2.sub64M m (Exp2.add64M m (f64w wOne) u)
-    (f64w wOne))) (Exp2.add64M m (f64w wOne) u) m = q at fq bq ⊢
-  generalize Exp2.add64M m (f64w wOne) u = vh at fvh hV1 hlg ⊢
+  generalize ExecFloat.Binary.div (sub64M m u (sub64M m (add64M m (f64w wOne) u)
+    (f64w wOne))) (add64M m (f64w wOne) u) m = q at fq bq ⊢
+  generalize add64M m (f64w wOne) u = vh at fvh hV1 hlg ⊢
   obtain ⟨f1, f2, K1, K2, K3, -⟩ := l64nKerM_spec m hI hP fvh hV1
   generalize l64nKerM m W vh (d64 w1024) = r at f1 f2 K1 K2 K3 ⊢
   obtain ⟨hY0, hYG, hYL⟩ := lp_Y hV1
@@ -122,7 +122,7 @@ theorem lpM_spec (m : Mode) (hD : DivMOK) {W : L64Words}
   set Y := Real.logb 2 (val vh)
   rw [abs_of_nonneg hY0] at hYb
   obtain ⟨fL, vL⟩ := ln2_spec
-  simp only [Exp2.add64M, Exp2.mul64M]
+  simp only [add64M, mul64M]
   have hL0 : (0 : ℝ) < 6243314768165359 / 9007199254740992 := by norm_num
   have hL7 : (6243314768165359 / 9007199254740992 : ℝ) ≤ 7 / 10 := by norm_num
   -- the products
@@ -180,7 +180,7 @@ theorem lpM_zero (m : Mode) (hD : DivMOK) {W : L64Words}
   unfold lpM
   dsimp only
   simp only [not_small vvh.ge, ↓reduceIte]
-  simp only [Exp2.add64M, Exp2.sub64M] at fvh vvh ft vt fw vw fq vq ⊢
+  simp only [add64M, sub64M] at fvh vvh ft vt fw vw fq vq ⊢
   generalize ExecFloat.Binary.div (ExecFloat.Binary.sub u (ExecFloat.Binary.sub
     (ExecFloat.Binary.add (f64w wOne) u m) (f64w wOne) m) m) (ExecFloat.Binary.add (f64w wOne) u m)
     m = q at fq vq ⊢
@@ -188,7 +188,7 @@ theorem lpM_zero (m : Mode) (hD : DivMOK) {W : L64Words}
   obtain ⟨f1', f2', -, -, -, Z⟩ := l64nKerM_spec m hI hP fvh vvh.ge
   obtain ⟨z1, z2⟩ := Z vvh
   generalize l64nKerM m W vh (d64 w1024) = r at f1' f2' z1 z2 ⊢
-  simp only [Exp2.mul64M]
+  simp only [mul64M]
   obtain ⟨fP1, vP1⟩ := mulM_spec m f1' fL (b (by rw [z1, zero_mul]; norm_num))
   rw [z1, zero_mul, g0] at vP1
   obtain ⟨fP2, vP2⟩ := mulM_spec m f2' fL (b (by rw [z2, zero_mul]; norm_num))

@@ -9,7 +9,7 @@ The binary64 quotient of `mathri_tanf_p0` in a rounding mode `m`. The kernel in 
 import Mathri.Tan.F32.Core
 import Mathri.Tan.F32.AnyMode.Core
 import Mathri.Tan.F32.AnyMode.Red
-import Mathri.Tan.F32.AnyMode.PH
+import Mathri.Sin.F32.AnyMode.Slow
 
 namespace Mathri.Tan
 
@@ -116,7 +116,9 @@ theorem tf_divM (m : Mode) {s c : Binary64} {S C η : ℝ} (fs : Fin64 s) (fc : 
   have hηC' : η ≤ |C| / 4 := by linarith only [hηC, hClo]
   obtain ⟨hc0, hlo, hhi⟩ := tf_divM_range (s := val s) (c := val c) hSlo hS1 hClo hC1
     (by linarith only [hs, hηS, hS1, abs_nonneg S]) (by linarith only [hc, hηC', hC1, abs_nonneg C])
-  obtain ⟨fq, eq⟩ := divM_relErr m fs fc hc0 hlo hhi
+  obtain ⟨fq, eq⟩ := divM_relErr m fs fc hc0
+    (le_trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num)) hlo)
+    (hhi.trans (zpow_le_zpow_right₀ (by norm_num) (by norm_num)))
   have hu : 2 * u = 1 / 4503599627370496 := by unfold u; norm_num
   rw [hu] at eq
   exact ⟨fq, (tf_realM hSlo (lt_of_lt_of_le (by norm_num) hClo) hη0 hηC hs hc eq).2⟩

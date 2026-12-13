@@ -14,11 +14,6 @@ namespace Mathri.Exp2
 open Mathri.IR Mathri.F64 FloatLib.Floats
 open FloatLib.Floats.Formats.BinaryInterchange (FloatFormat Model)
 
-/-- Binary64 addition, subtraction and multiplication in the mode `m`. -/
-abbrev add64M (m : Mode) (a b : Binary64) : Binary64 := ExecFloat.Binary.add a b m
-abbrev sub64M (m : Mode) (a b : Binary64) : Binary64 := ExecFloat.Binary.sub a b m
-abbrev mul64M (m : Mode) (a b : Binary64) : Binary64 := ExecFloat.Binary.mul a b m
-
 section
 variable (m : Mode)
 

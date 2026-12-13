@@ -91,7 +91,7 @@ theorem l64nBodyM_spec (m : Mode) {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7
   simp only [List.map_cons, List.map_nil, hornR, Rat.cast_add, mul_zero, add_zero] at hA
   rw [← v1h, ← v1l, ← v2h, ← v3, ← v4, ← v5, ← v6, ← v7] at hA
   rw [show val z * val r = 1 + (val z * val r - 1) by ring]
-  simp only [l64nBodyM, Exp2.add64M, Exp2.sub64M, Exp2.mul64M]
+  simp only [l64nBodyM, add64M, sub64M, mul64M]
   obtain ⟨E1, E2, E3, E4, E5, E6⟩ := bodyCoreM m fwh fzl fc1 fcl' f1h f2h f3 f4 f5 f6 f7 fs0 fll
     hwb hwh hzl hwh0 hc1lo hc1hi' bcl rcl hK b1h b1l b2h b3 b4 b5 b6 b7 hsb hll hA
     rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl
@@ -171,7 +171,7 @@ theorem l64nKerM_spec (m : Mode) {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 
     (by rw [vZ]; exact hz7) (by rw [vZ]; linarith only [hzhi.trans zh141])
     (by rw [vR]; exact_mod_cast hr0) ⟨nr, by rw [vR]; exact hnr⟩
     (by rw [vZ, vR]; exact hwb') hs0b (by rw [vLl]; exact hll)
-  simp only [Exp2.add64M, Exp2.sub64M] at E1 E2 E3 Ez fh fl ⊢
+  simp only [add64M, sub64M] at E1 E2 E3 Ez fh fl ⊢
   rw [vZ, vR, vLl, vs0] at E1 Ez
   rw [vs0] at E2
   refine ⟨fh, fl, ?_, ?_, E3, ?_⟩

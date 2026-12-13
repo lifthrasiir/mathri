@@ -319,16 +319,16 @@ theorem crK_sinV {v E : ℝ} (hv : 0 ≤ v) {d0 d1 e0 e1 sn cs t r c0 s0 εt εc
 
 The program reduces `x` to `a + θ` with `θ = k·t`, `t` computed; the exact `T` differs from `t` by
 at most `ρ·|T| + δ`. Then the kernel bound at `θ_T = k·T` reads
-`v·|s| + Ka·|sin a| + Kb·|cos a|·|θ_T| + Kc·|θ_T| + 3kδ` with `Kc = ρ·(Kb + 2)`, `s = sin(a + θ_T)`.
-A per-entry rational inequality turns this into `G·|s|` (`crK_rel`). -/
+`v·|s| + Ka·|sin a| + Kb·|cos a|·|θ_T| + Kc·|θ_T| + (B + 2)·kδ` with `Kc = ρ·(Kb + 2)`,
+`s = sin(a + θ_T)` and `Kb ≤ B`. A per-entry rational inequality turns this into `G·|s|` (`crK_rel`). -/
 
 theorem crK_shiftV {v : ℝ} (hv0 : 0 ≤ v) (hv1 : v ≤ 1) {r a k t T Ka Kb ρ δ z : ℝ} (hk : 0 < k) (hKb : 0 ≤ Kb)
-    (hKb1 : Kb ≤ 2) (hρ : 0 ≤ ρ) (hδ : 0 ≤ δ) (hC : |Real.cos a| ≤ 1)
+    {B : ℝ} (hKb1 : Kb ≤ B) (hρ : 0 ≤ ρ) (hδ : 0 ≤ δ) (hC : |Real.cos a| ≤ 1)
     (hr : |r - Real.sin (a + k * t)| ≤ v * |Real.sin (a + k * t)| + Ka * |Real.sin a| +
       Kb * (|Real.cos a| * |k * t|) + z)
     (htT : |t - T| ≤ ρ * |T| + δ) :
     |r - Real.sin (a + k * T)| ≤ v * |Real.sin (a + k * T)| + Ka * |Real.sin a| +
-      Kb * (|Real.cos a| * |k * T|) + ρ * (Kb + 2) * |k * T| + 4 * (k * δ) + z := by
+      Kb * (|Real.cos a| * |k * T|) + ρ * (Kb + 2) * |k * T| + (B + 2) * (k * δ) + z := by
   have hu := hv1
   have hu0 := hv0
   -- `|sin(a + kt) - sin(a + kT)| ≤ k·|t - T|`
@@ -362,7 +362,7 @@ theorem crK_shiftV {v : ℝ} (hv0 : 0 ≤ v) (hv1 : v ≤ 1) {r a k t T Ka Kb ρ
   have h4 : v * (k * (ρ * |T| + δ)) ≤ k * (ρ * |T|) + k * δ := by
     have := mul_le_mul_of_nonneg_right hu (add_nonneg hkρ hkδ)
     linarith only [this]
-  have h5 : Kb * (k * (ρ * |T| + δ)) ≤ Kb * (k * (ρ * |T|)) + 2 * (k * δ) := by
+  have h5 : Kb * (k * (ρ * |T| + δ)) ≤ Kb * (k * (ρ * |T|)) + B * (k * δ) := by
     have := mul_le_mul_of_nonneg_right hKb1 hkδ
     linarith only [this]
   linarith only [hr, hd, h1, h2, h4, h5]

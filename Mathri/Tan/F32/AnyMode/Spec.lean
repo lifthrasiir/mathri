@@ -89,7 +89,7 @@ theorem tfMainQM_spec (m : Mode) {P : CRTab} {W : CRWords} (hI : CRInst P W) (x 
     obtain ⟨K, hidx, hfin, hT, htT⟩ := crPHM_spec m Mathri.Real.piLo270_lt
       Mathri.Real.lt_piHi270 l0 l1 l2 l3 hrows x hx hbig
     set ux := BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)
-    have hi : (crPHM m W.T0 W.T1 W.T2 W.T3 ux).2.toNat % 256 = (K % 256).toNat := by
+    have hi : (crPHFM m W.T0 W.T1 W.T2 W.T3 ux).2.toNat % 256 = (K % 256).toNat := by
       have h0 := Int.emod_nonneg K (by norm_num : (256 : ℤ) ≠ 0)
       have h1 := Int.emod_lt_of_pos K (by norm_num : (0 : ℤ) < 256)
       omega
@@ -101,7 +101,7 @@ theorem tfMainQM_spec (m : Mode) {P : CRTab} {W : CRWords} (hI : CRInst P W) (x 
       · rw [abs_of_nonneg h]
       · rw [abs_of_neg h, Real.sin_neg, abs_neg]
     have hCa : Real.cos (|F32.val x|) = Real.cos (F32.val x) := Real.cos_abs _
-    have htT4 : |val (crPHM m W.T0 W.T1 W.T2 W.T3 ux).1 - (|F32.val x| * (128 / Real.pi) - K)| ≤
+    have htT4 : |val (crPHFM m W.T0 W.T1 W.T2 W.T3 ux).1 - (|F32.val x| * (128 / Real.pi) - K)| ≤
         4 * u * |(|F32.val x| * (128 / Real.pi) - K)| + 1 / 2 ^ 94 := by
       have := mul_le_mul_of_nonneg_right (show 2 * u ≤ 4 * u by linarith only [hu0])
         (abs_nonneg (|F32.val x| * (128 / Real.pi) - K))
@@ -120,8 +120,8 @@ theorem tfMainQM_spec (m : Mode) {P : CRTab} {W : CRWords} (hI : CRInst P W) (x 
       rw [abs_of_neg hneg, Real.tan_neg, abs_neg] at eq
       refine ⟨neg_fin fq, ?_⟩
       rw [val_neg fq]
-      generalize val (tfQM m W (crPHM m W.T0 W.T1 W.T2 W.T3 ux).1
-        (crPHM m W.T0 W.T1 W.T2 W.T3 ux).2) = q at eq ⊢
+      generalize val (tfQM m W (crPHFM m W.T0 W.T1 W.T2 W.T3 ux).1
+        (crPHFM m W.T0 W.T1 W.T2 W.T3 ux).2) = q at eq ⊢
       rw [show -q - Real.tan (F32.val x) = -(q - -Real.tan (F32.val x)) by ring, abs_neg]
       exact eq
     · simp only [hn, ite_false]

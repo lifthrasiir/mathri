@@ -17,55 +17,10 @@ namespace Mathri.Log2
 
 open Mathri.F64 Mathri.Sin FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 open Mathri.IR (Mode)
-open Mathri.Exp2 (add64M sub64M mul64M)
 
 set_option exponentiation.threshold 2000
 
 /-! ## Exact steps in any mode -/
-
-/-- binary64 holds every binary32. -/
-theorem b32_extends_b64 : FloatFormat.binary32.Extends FloatFormat.binary64 := by
-  refine ⟨by decide, by decide, ?_⟩
-  have h1 := F32.posMax_eq
-  have h2 := posMax_eq
-  simp only [F32.fmt, fmt] at h1 h2
-  rw [h1, h2]; norm_num
-
-/-- The extension in any mode is the same binary64 as in round-to-nearest. -/
-theorem extM_eq (m : Mode) {x : Binary32} (hx : F32.Fin32 x) : extM m x = extF x := by
-  unfold extM extF
-  exact congrArg _ (Model.cast_eq_cast_nearest_of_extends b32_extends_b64 fmt_ieee m hx)
-
-/-- The conversion of a small nonnegative integer is exact in any mode. -/
-theorem cvt64M_small (m : Mode) {a : BitVec 64} (h : a.toNat < 2 ^ 53) :
-    Fin64 (cvt64M m a) ∧ val (cvt64M m a) = a.toNat := by
-  have hn : a.toInt = (a.toNat : ℤ) := BitVec.toInt_eq_toNat_of_lt (by omega)
-  set d : FloatLib.Numerics.Dyadic :=
-    { negative := decide (a.toInt < 0), significand := a.toInt.natAbs, exponent := 0 } with hdd
-  have hd : d.toReal = (a.toNat : ℝ) := by
-    rw [hdd, hn]; simp [FloatLib.Numerics.Dyadic.toReal]
-  have hb : |d.toReal| ≤ (Model.posMaxFinite fmt).toReal := by
-    rw [hd, posMax_eq, abs_of_nonneg (by positivity)]
-    have : (a.toNat : ℝ) < 2 ^ 53 := by exact_mod_cast h
-    have : (2 : ℝ) ^ 53 ≤ 9007199254740991 * 2 ^ (971 : ℤ) := by norm_num
-    linarith
-  obtain ⟨h1, h2⟩ := Model.Internal.Directed.roundDyadic_finite_roundAt fmt fmt_ieee m d hb
-  have hg : OnGrid (a.toNat : ℝ) := by
-    have := onGrid_int (a.toNat : ℤ) (by rw [abs_lt]; constructor <;> omega)
-    exact_mod_cast this
-  have e : cvt64M m a = ExecFloat.Binary.ofModel (Model.Internal.Directed.roundDyadic fmt m d) := rfl
-  refine ⟨?_, ?_⟩
-  · rw [e]; unfold Fin64
-    exact (congrArg Model.isFinite (ExecFloat.Binary.toModel_ofModel _)).trans h1
-  · rw [e]; unfold val
-    exact (ExecFloat.Binary.toReal_ofModel _).trans (h2.trans (by rw [hd, roundAtM_of_onGrid m hg]))
-
-/-- An exact sum (on the grid) is exact in any mode. -/
-theorem addM_exact (m : Mode) {a b : Binary64} (ha : Fin64 a) (hb : Fin64 b)
-    (hr : |val a + val b| ≤ 2 ^ (1023 : ℤ)) (hg : OnGrid (val a + val b)) :
-    Fin64 (ExecFloat.Binary.add a b m) ∧ val (ExecFloat.Binary.add a b m) = val a + val b := by
-  obtain ⟨f, v⟩ := addM_spec m ha hb hr
-  exact ⟨f, by rw [v]; exact roundAtM_of_onGrid m hg⟩
 
 /-- `w = z·R - 1`, exact in any mode. -/
 theorem l2_wM (m : Mode) {Z RR : Binary64} {X z : ℝ} {k : ℤ} {r : ℚ} {nr : ℤ} (hx : F32.OnGrid X)

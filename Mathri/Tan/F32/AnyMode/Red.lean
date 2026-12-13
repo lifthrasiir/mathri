@@ -15,7 +15,7 @@ nearest, so `|T| ≤ 1/2 + 2^-20` as in round-to-nearest. `t` is within `2u·|T|
 `T = x·128/π - K` (`tfRedM_spec`).
 -/
 import Mathri.Sin.F32.CR.Fast
-import Mathri.Tan.F32.AnyMode.Ops
+import Mathri.F64.ModeDiv
 
 namespace Mathri.Tan
 

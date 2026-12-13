@@ -4,41 +4,13 @@ rounding mode `m` (`crPHFM`): the integer part does not depend on the mode, the 
 the two scalings are exact in every mode, and the last addition is within `2u·|t|`: `t` is within
 `2u·|T| + 2^-94` of `T` (`crPHM_spec`).
 -/
-import Mathri.Sin.F32.AnyMode.Core
+import Mathri.Sin.F32.CR.Slow
+import Mathri.F64.Mode
 
 namespace Mathri.Sin
 
 open Mathri.IR Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 open FloatLib.Numerics
-
-/-- `cvt64` in the mode `m`. -/
-def cvtM64 (m : Mode) (a : BitVec 64) : Binary64 :=
-  ExecFloat.Binary.ofModel (Formats.BinaryInterchange.ExecDType.convertFromInt FloatFormat.binary64
-    (⟨a⟩ : FloatLib.Numerics.Representations.FixedInt 64) m)
-
-/-- `cvt64` in the mode `m` is finite and the rounding in `m` of the signed integer. -/
-theorem cvtM64_spec (m : Mode) (a : BitVec 64) :
-    Fin64 (cvtM64 m a) ∧ val (cvtM64 m a) = Model.roundAt fmt (a.toInt : ℝ) m := by
-  set d : FloatLib.Numerics.Dyadic :=
-    { negative := decide (a.toInt < 0), significand := a.toInt.natAbs, exponent := 0 } with hdd
-  have hd : d.toReal = (a.toInt : ℝ) := by
-    rw [hdd]; cases a.toInt <;> simp [FloatLib.Numerics.Dyadic.toReal]
-  have hb : |d.toReal| ≤ (Model.posMaxFinite fmt).toReal := by
-    rw [hd]
-    have h1 := BitVec.toInt_lt (x := a)
-    have h2 := BitVec.le_toInt (x := a)
-    have : |a.toInt| ≤ 2 ^ 63 := by rw [abs_le]; constructor <;> push_cast at h1 h2 <;> omega
-    have : |(a.toInt : ℝ)| ≤ 2 ^ 63 := by rw [← Int.cast_abs]; exact_mod_cast this
-    refine this.trans (le_trans ?_ (le_trans (zpow_le_zpow_right₀ (by norm_num)
-      (by norm_num : (63 : ℤ) ≤ 1023)) big_le_posMax))
-    norm_num
-  obtain ⟨h1, h2⟩ := Model.Internal.Directed.roundDyadic_finite_roundAt fmt fmt_ieee m d hb
-  have e : cvtM64 m a = ExecFloat.Binary.ofModel (Model.Internal.Directed.roundDyadic fmt m d) := rfl
-  refine ⟨?_, ?_⟩
-  · rw [e]; unfold Fin64
-    exact (congrArg Model.isFinite (ExecFloat.Binary.toModel_ofModel _)).trans h1
-  · rw [e]; unfold val
-    exact (ExecFloat.Binary.toReal_ofModel _).trans (h2.trans (by rw [hd]))
 
 /-- The reduction in the mode `m`: the reduced argument `t` and the table index. -/
 def crPHFM (m : Mode) (T0 T1 T2 T3 : List (BitVec 64)) (ux : BitVec 32) : Binary64 × BitVec 32 :=
@@ -47,8 +19,8 @@ def crPHFM (m : Mode) (T0 T1 T2 T3 : List (BitVec 64)) (ux : BitVec 32) : Binary
   let rem := (r &&& 0xffffffffffffff#64) - 0x80000000000000#64
   let lb := f.1 &&& 0xff#64
   (ExecFloat.Binary.add
-      (ExecFloat.Binary.mul (cvtM64 m (rem - lb)) (ExecFloat.Binary.ofNatBits w2m56) m)
-      (ExecFloat.Binary.mul (cvtM64 m ((lb <<< 45) + (f.2 >>> 19)))
+      (ExecFloat.Binary.mul (cvt64M m (rem - lb)) (ExecFloat.Binary.ofNatBits w2m56) m)
+      (ExecFloat.Binary.mul (cvt64M m ((lb <<< 45) + (f.2 >>> 19)))
         (ExecFloat.Binary.ofNatBits w2m101) m) m,
     (r >>> 56).setWidth 32)
 
@@ -153,17 +125,17 @@ theorem crPHM_spec (m : Mode) {lo hi : ℚ} (hlo : (lo : ℝ) < Real.pi) (hhi : 
   rw [← hrr, ← hlbN] at hqq
   set rem := ((f.1 + 0x80000000000000#64) &&& 0xffffffffffffff#64) - 0x80000000000000#64
   set lb := f.1 &&& 0xff#64
-  have hA := cvtM64_spec m (rem - lb)
-  have hB := cvtM64_spec m ((lb <<< 45) + (f.2 >>> 19))
+  have hA := cvt64M_spec m (rem - lb)
+  have hB := cvt64M_spec m ((lb <<< 45) + (f.2 >>> 19))
   rw [hremw, hqq] at hA
   rw [hlow] at hB
   obtain ⟨hAf, hAv⟩ := hA
   obtain ⟨hBf, hBv⟩ := hB
-  have hAv' : val (cvtM64 m (rem - lb)) = qq * 2 ^ (8 : ℤ) := by
+  have hAv' : val (cvt64M m (rem - lb)) = qq * 2 ^ (8 : ℤ) := by
     rw [hAv]; push_cast; rw [show ((qq : ℝ) * 256) = qq * 2 ^ (8 : ℤ) by norm_num]
     exact roundAtM_of_onGrid m (onGrid_of_int qq 8 hqqb (by norm_num))
   have hLb : |((lbN * 2 ^ 45 + F2q : ℕ) : ℤ)| < 2 ^ 53 := crPH_low hlb hF2qb
-  have hBv' : val (cvtM64 m ((lb <<< 45) + (f.2 >>> 19))) = ((lbN * 2 ^ 45 + F2q : ℕ) : ℤ) * 2 ^ (0 : ℤ) := by
+  have hBv' : val (cvt64M m ((lb <<< 45) + (f.2 >>> 19))) = ((lbN * 2 ^ 45 + F2q : ℕ) : ℤ) * 2 ^ (0 : ℤ) := by
     rw [hBv, zpow_zero, mul_one]
     have := roundAtM_of_onGrid m (onGrid_of_int ((lbN * 2 ^ 45 + F2q : ℕ) : ℤ) 0 hLb (by norm_num))
     rw [zpow_zero, mul_one] at this; exact_mod_cast this
@@ -175,7 +147,7 @@ theorem crPHM_spec (m : Mode) {lo hi : ℚ} (hlo : (lo : ℝ) < Real.pi) (hhi : 
       calc |(qq : ℝ)| * 2 ^ (8 : ℤ) * (1 / 2 ^ 56) ≤ 2 ^ 53 * 2 ^ (8 : ℤ) * (1 / 2 ^ 56) := by gcongr
         _ ≤ 18446744073709551616 := by norm_num)
   have hAm := hAmS.1
-  have hAmv : val ((ExecFloat.Binary.mul (cvtM64 m (rem - lb)) (ExecFloat.Binary.ofNatBits w2m56) m)) = qq * 2 ^ (-48 : ℤ) := by
+  have hAmv : val ((ExecFloat.Binary.mul (cvt64M m (rem - lb)) (ExecFloat.Binary.ofNatBits w2m56) m)) = qq * 2 ^ (-48 : ℤ) := by
     rw [hAmS.2, hAv', h56v]
     rw [show (qq : ℝ) * 2 ^ (8 : ℤ) * (1 / 2 ^ 56) = qq * 2 ^ (-48 : ℤ) by norm_num; ring]
     exact roundAtM_of_onGrid m (onGrid_of_int qq (-48) hqqb (by norm_num))
@@ -188,7 +160,7 @@ theorem crPHM_spec (m : Mode) {lo hi : ℚ} (hlo : (lo : ℝ) < Real.pi) (hhi : 
             2 ^ 53 * 2 ^ (0 : ℤ) * (1 / 2 ^ 101) := by gcongr
         _ ≤ 18446744073709551616 := by norm_num)
   have hBm := hBmS.1
-  have hBmv : val ((ExecFloat.Binary.mul (cvtM64 m ((lb <<< 45) + (f.2 >>> 19))) (ExecFloat.Binary.ofNatBits w2m101) m)) =
+  have hBmv : val ((ExecFloat.Binary.mul (cvt64M m ((lb <<< 45) + (f.2 >>> 19))) (ExecFloat.Binary.ofNatBits w2m101) m)) =
       ((lbN * 2 ^ 45 + F2q : ℕ) : ℤ) * 2 ^ (-101 : ℤ) := by
     rw [hBmS.2, hBv', h101v]
     rw [show (((lbN * 2 ^ 45 + F2q : ℕ) : ℤ) : ℝ) * 2 ^ (0 : ℤ) * (1 / 2 ^ 101) =
@@ -215,14 +187,14 @@ theorem crPHM_spec (m : Mode) {lo hi : ℚ} (hlo : (lo : ℝ) < Real.pi) (hhi : 
       linarith
   have htfS := addM_spec m hAm hBm (by rw [hAmv, hBmv, ← hTc]; exact fin_le (by linarith))
   have htf := htfS.1
-  have hte : |val (ExecFloat.Binary.add (ExecFloat.Binary.mul (cvtM64 m (rem - lb)) (ExecFloat.Binary.ofNatBits w2m56) m) (ExecFloat.Binary.mul (cvtM64 m ((lb <<< 45) + (f.2 >>> 19))) (ExecFloat.Binary.ofNatBits w2m101) m) m) - Tc| ≤
+  have hte : |val (ExecFloat.Binary.add (ExecFloat.Binary.mul (cvt64M m (rem - lb)) (ExecFloat.Binary.ofNatBits w2m56) m) (ExecFloat.Binary.mul (cvt64M m ((lb <<< 45) + (f.2 >>> 19))) (ExecFloat.Binary.ofNatBits w2m101) m) m) - Tc| ≤
       2 * u * |Tc| + 2 * η := by
     rw [htfS.2, hAmv, hBmv, ← hTc]; exact roundAtM_err m _
   have hdef : (crPHFM m T0 T1 T2 T3 (BitVec.ofNat 32 w)).1 =
-      ExecFloat.Binary.add (ExecFloat.Binary.mul (cvtM64 m (rem - lb)) (ExecFloat.Binary.ofNatBits w2m56) m) (ExecFloat.Binary.mul (cvtM64 m ((lb <<< 45) + (f.2 >>> 19))) (ExecFloat.Binary.ofNatBits w2m101) m) m := rfl
+      ExecFloat.Binary.add (ExecFloat.Binary.mul (cvt64M m (rem - lb)) (ExecFloat.Binary.ofNatBits w2m56) m) (ExecFloat.Binary.mul (cvt64M m ((lb <<< 45) + (f.2 >>> 19))) (ExecFloat.Binary.ofNatBits w2m101) m) m := rfl
   rw [hdef]
   refine ⟨htf, ?_⟩
-  generalize val (ExecFloat.Binary.add (ExecFloat.Binary.mul (cvtM64 m (rem - lb)) (ExecFloat.Binary.ofNatBits w2m56) m) (ExecFloat.Binary.mul (cvtM64 m ((lb <<< 45) + (f.2 >>> 19))) (ExecFloat.Binary.ofNatBits w2m101) m) m) = t at hte ⊢
+  generalize val (ExecFloat.Binary.add (ExecFloat.Binary.mul (cvt64M m (rem - lb)) (ExecFloat.Binary.ofNatBits w2m56) m) (ExecFloat.Binary.mul (cvt64M m ((lb <<< 45) + (f.2 >>> 19))) (ExecFloat.Binary.ofNatBits w2m101) m) m) = t at hte ⊢
   -- the real identity: T - Tc = (F2 mod 2^19 + m·ε)·2^-120
   have hnear := phQ_near hlo hhi hrowOK
   rw [← hQ] at hnear

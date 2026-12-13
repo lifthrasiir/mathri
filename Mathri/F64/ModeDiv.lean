@@ -440,6 +440,29 @@ theorem divM_err (ha : Fin64 a) (hb : Fin64 b) (hb0 : val b ≠ 0)
   obtain ⟨f, v⟩ := divM_spec m ha hb hb0 hr
   exact ⟨f, by rw [v]; exact roundAtM_err m _⟩
 
+/-- Binary64 division in the mode `m`, a quotient in the normal range: within `2u·|z|` of it. -/
+theorem divM_relErr (ha : Fin64 a) (hb : Fin64 b) (hb0 : val b ≠ 0)
+    (hlo : (2 : ℝ) ^ (-1022 : ℤ) ≤ |val a / val b|) (hr : |val a / val b| ≤ 2 ^ (1023 : ℤ)) :
+    Fin64 (ExecFloat.Binary.div a b m) ∧
+      |val (ExecFloat.Binary.div a b m) - val a / val b| ≤ 2 * u * |val a / val b| := by
+  obtain ⟨f, v⟩ := divM_spec m ha hb hb0 hr
+  exact ⟨f, by rw [v]; exact roundAtM_relErr m hlo⟩
+
+/-- A rounded quotient of nonnegative numbers is nonnegative. -/
+theorem divM_nonneg (ha : Fin64 a) (hb : Fin64 b) (ha0 : 0 ≤ val a)
+    (hb0 : 0 < val b) (hr : |val a / val b| ≤ 2 ^ (1023 : ℤ)) :
+    0 ≤ val (div64M m a b) := by
+  obtain ⟨-, v⟩ := divM_spec m ha hb hb0.ne' hr
+  rw [v, ← roundAtM_of_onGrid m onGrid_zero]
+  exact Model.roundAt_mono fmt (div_nonneg ha0 hb0.le) m
+
+/-- A rounded quotient of a zero is zero. -/
+theorem divM_zero (ha : Fin64 a) (hb : Fin64 b) (ha0 : val a = 0)
+    (hb0 : val b ≠ 0) : Fin64 (div64M m a b) ∧ val (div64M m a b) = 0 := by
+  obtain ⟨f, v⟩ := divM_spec m ha hb hb0 (by rw [ha0, zero_div, abs_zero]; positivity)
+  rw [ha0, zero_div, roundAtM_of_onGrid m onGrid_zero] at v
+  exact ⟨f, v⟩
+
 end
 
 end Mathri.F64

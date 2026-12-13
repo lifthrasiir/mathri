@@ -12,7 +12,6 @@ import Mathri.Log2.F32.AnyMode.Spec
 namespace Mathri.Log
 
 open Mathri.IR Mathri.F64 Mathri.Sin Mathri.Log2 FloatLib.Floats
-open Mathri.Exp2 (mul64M)
 
 set_option exponentiation.threshold 2000
 

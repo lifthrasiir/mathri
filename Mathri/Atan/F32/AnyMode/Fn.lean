@@ -22,13 +22,6 @@ namespace Mathri.Atan
 
 open Mathri.IR Mathri.F64 FloatLib.Floats
 
-/-- Binary64 operations in the mode `m`. -/
-abbrev add64M (m : Mode) (a b : Binary64) : Binary64 := ExecFloat.Binary.add a b m
-abbrev sub64M (m : Mode) (a b : Binary64) : Binary64 := ExecFloat.Binary.sub a b m
-abbrev mul64M (m : Mode) (a b : Binary64) : Binary64 := ExecFloat.Binary.mul a b m
-abbrev div64M (m : Mode) (a b : Binary64) : Binary64 := ExecFloat.Binary.div a b m
-abbrev sqrt64M (m : Mode) (a : Binary64) : Binary64 := ExecFloat.Binary.sqrt a m
-
 section
 variable (m : Mode)
 

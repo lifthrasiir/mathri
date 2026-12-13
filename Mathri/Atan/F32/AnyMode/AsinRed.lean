@@ -11,7 +11,7 @@ import Mathri.Atan.F32.AsinRed
 import Mathri.Atan.F32.AtanKer
 import Mathri.Atan.F32.AnyMode.Err
 import Mathri.Atan.F32.AnyMode.Fn
-import Mathri.Atan.F32.AnyMode.Ops
+import Mathri.F64.ModeSqrt
 import Mathri.F64.ModeDiv
 
 namespace Mathri.Atan
@@ -21,25 +21,20 @@ set_option exponentiation.threshold 2000
 open Mathri.F64 Mathri.Sin FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 open Mathri.IR (Mode)
 
+/-- `Mathri.F64.sqrtM_err` with the coefficient `6u` the steps below budget for. -/
+theorem sqrtM_err6 (m : Mode) {a : Binary64} (ha : Fin64 a) (h0 : 0 ≤ val a) :
+    Fin64 (ExecFloat.Binary.sqrt a m) ∧
+      |val (ExecFloat.Binary.sqrt a m) - √(val a)| ≤ 6 * u * √(val a) + 2 * η := by
+  obtain ⟨f, e⟩ := sqrtM_err m ha h0
+  refine ⟨f, e.trans ?_⟩
+  rw [abs_of_nonneg (Real.sqrt_nonneg _)]
+  have := mul_le_mul_of_nonneg_right (show 2 * u ≤ 6 * u by norm_num) (Real.sqrt_nonneg (val a))
+  linarith only [this]
+
 /-- What the core needs of its argument `q` in any mode, and how close `q` is to `Q`. -/
 def QOkM (q : Binary64) (Q : ℝ) : Prop :=
   Fin64 q ∧ 0 ≤ val q ∧ val q ≤ 1 ∧ |val q - Q| ≤ Q / 2 ^ 46 + 1 / 2 ^ 99 ∧ 0 ≤ Q ∧ Q ≤ 1 ∧
     (Q = 0 → val q = 0)
-
-/-- A rounded quotient of nonnegative numbers is nonnegative. -/
-theorem divM_nonneg (m : Mode) {a b : Binary64} (ha : Fin64 a) (hb : Fin64 b) (ha0 : 0 ≤ val a)
-    (hb0 : 0 < val b) (hr : |val a / val b| ≤ 2 ^ (1023 : ℤ)) :
-    0 ≤ val (div64M m a b) := by
-  obtain ⟨-, v⟩ := divM_spec m ha hb hb0.ne' hr
-  rw [v, ← roundAtM_of_onGrid m onGrid_zero]
-  exact Model.roundAt_mono fmt (div_nonneg ha0 hb0.le) m
-
-/-- A rounded quotient of a zero is zero. -/
-theorem divM_zero (m : Mode) {a b : Binary64} (ha : Fin64 a) (hb : Fin64 b) (ha0 : val a = 0)
-    (hb0 : val b ≠ 0) : Fin64 (div64M m a b) ∧ val (div64M m a b) = 0 := by
-  obtain ⟨f, v⟩ := divM_spec m ha hb hb0 (by rw [ha0, zero_div, abs_zero]; positivity)
-  rw [ha0, zero_div, roundAtM_of_onGrid m onGrid_zero] at v
-  exact ⟨f, v⟩
 
 /-- `a·a` in any mode, for a binary32 `a ∈ [0, 1]`. -/
 theorem mul_selfM (m : Mode) {a : Binary64} (ha : Fin64 a) (hg : F32.OnGrid (val a))
@@ -105,7 +100,7 @@ theorem small_qM (m : Mode) {a : Binary64} (ha : Fin64 a) (hg : F32.OnGrid (val 
     have := (abs_le.1 hwe).1
     rw [abs_of_nonneg (by linarith only [hA2])] at this
     linarith only [this, hA2, sq_nonneg (val a)]
-  obtain ⟨hsf, hse⟩ := sqrtM_err' m hwf hw0
+  obtain ⟨hsf, hse⟩ := sqrtM_err6 m hwf hw0
   change Fin64 (atCoM m a) at hsf
   change |val (atCoM m a) - _| ≤ _ at hse
   obtain ⟨hS7, hS1, hs⟩ := co_smallM h0 hlo hw0 hwe hse
@@ -191,7 +186,7 @@ theorem large_qM (m : Mode) {a : Binary64} (ha : Fin64 a) (hg : F32.OnGrid (val 
   · have hk1r : (1 : ℝ) ≤ k := by exact_mod_cast hpos
     have hW : 1 / 2 ^ 48 ≤ 1 - val a ^ 2 := by
       rw [hk]; exact div_le_div_of_nonneg_right hk1r (by positivity)
-    obtain ⟨hsf, hse⟩ := sqrtM_err' m hwf hw0
+    obtain ⟨hsf, hse⟩ := sqrtM_err6 m hwf hw0
     change Fin64 (atCoM m a) at hsf
     change |val (atCoM m a) - _| ≤ _ at hse
     rw [hwv'] at hse

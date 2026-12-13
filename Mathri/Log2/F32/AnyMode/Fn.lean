@@ -12,16 +12,7 @@ import Mathri.Exp2.F32.AnyMode.Fn
 namespace Mathri.Log2
 
 open Mathri.IR Mathri.F64 FloatLib.Floats
-open Mathri.Exp2 (add64M sub64M mul64M)
 open FloatLib.Floats.Formats.BinaryInterchange (FloatFormat Model)
-
-/-- Binary64 FMA in the mode `m`. -/
-abbrev fma64M (m : Mode) (a b c : Binary64) : Binary64 := ExecFloat.Binary.fma a b c m
-
-/-- `cvt64` in the mode `m`. -/
-def cvt64M (m : Mode) (a : BitVec 64) : Binary64 :=
-  ExecFloat.Binary.ofModel (Formats.BinaryInterchange.ExecDType.convertFromInt FloatFormat.binary64
-    (⟨a⟩ : FloatLib.Numerics.Representations.FixedInt 64) m)
 
 section
 variable (m : Mode)

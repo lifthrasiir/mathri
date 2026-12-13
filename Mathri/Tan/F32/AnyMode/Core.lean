@@ -8,7 +8,7 @@ The kernel's coefficients in `m` are at most twice those of round-to-nearest, th
 the reduction's relative error at most eight times, so the table's budget (`Mathri.Sin.crTab_spec`)
 gives `8G` (`crCoreM`); with `u + G ≤ 25·2^-54` that is within `200·2^-54·|sin x|` (`crKerM_spec`).
 -/
-import Mathri.Tan.F32.AnyMode.Kernel
+import Mathri.Sin.F32.AnyMode.Kernel
 import Mathri.Sin.F32.CR.Spec
 
 namespace Mathri.Tan

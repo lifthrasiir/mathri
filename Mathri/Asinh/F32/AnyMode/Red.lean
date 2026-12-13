@@ -27,7 +27,7 @@ theorem l64nRedM_spec (m : Mode) {z r : Binary64} (fz : Fin64 z) (fr : Fin64 r)
       |val (l64nRedM m z r).2| ≤ 1 / 2 ^ 58 ∧
       (val (l64nRedM m z r).1 = 0 ∨ 1 / 2 ^ 81 ≤ |val (l64nRedM m z r).1|) ∧
       (val z = 1 → val r = 1 → val (l64nRedM m z r).1 = 0 ∧ val (l64nRedM m z r).2 = 0) := by
-  simp only [l64nRedM, Exp2.add64M, Exp2.sub64M, Exp2.mul64M]
+  simp only [l64nRedM, add64M, sub64M, mul64M]
   have hzr := abs_le.1 hwb
   have hr1 : val r ≤ 1443 / 1000 := by
     by_contra h

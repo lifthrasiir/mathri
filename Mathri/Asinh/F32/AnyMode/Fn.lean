@@ -24,11 +24,6 @@ open Mathri.Atan (ofW sgnOr wordOf nan32)
 open Mathri.Sinh (sgnInf wHalf)
 
 
-/-- `cvt64` in the mode `m`. -/
-def cvt64M (m : Mode) (a : BitVec 64) : Binary64 :=
-  ExecFloat.Binary.ofModel (Formats.BinaryInterchange.ExecDType.convertFromInt FloatFormat.binary64
-    (⟨a⟩ : FloatLib.Numerics.Representations.FixedInt 64) m)
-
 /-- `l64nRed` in the mode `m`: `(wh, zl)`. -/
 def l64nRedM (m : Mode) (z r : Binary64) : Binary64 × Binary64 :=
   let zh := hi z 29

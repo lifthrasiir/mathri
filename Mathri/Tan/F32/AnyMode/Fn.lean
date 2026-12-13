@@ -25,8 +25,8 @@ def tfMainQM (m : Mode) (W : CRWords) (x : Binary32) (ux : BitVec 32) : Binary64
   if ExecFloat.Binary.abs x < (ExecFloat.Binary.ofNatBits 0x49800000 : Binary32) then
     tfQM m W (tfRedM m x).1 (tfRedM m x).2
   else if x < (ExecFloat.Binary.ofNatBits 0 : Binary32) then
-    -tfQM m W (crPHM m W.T0 W.T1 W.T2 W.T3 ux).1 (crPHM m W.T0 W.T1 W.T2 W.T3 ux).2
-  else tfQM m W (crPHM m W.T0 W.T1 W.T2 W.T3 ux).1 (crPHM m W.T0 W.T1 W.T2 W.T3 ux).2
+    -tfQM m W (crPHFM m W.T0 W.T1 W.T2 W.T3 ux).1 (crPHFM m W.T0 W.T1 W.T2 W.T3 ux).2
+  else tfQM m W (crPHFM m W.T0 W.T1 W.T2 W.T3 ux).1 (crPHFM m W.T0 W.T1 W.T2 W.T3 ux).2
 
 /-- The whole function in the mode `m`. -/
 def tfFW (m : Mode) (W : CRWords) (x : Binary32) : Binary32 :=
@@ -68,8 +68,8 @@ theorem tfSlowIR_evalM (m : Mode) (W : CRWords) (ax ux : BitVec 32) (x : Binary3
     (tfSlowIR W).evalM m (fun w => ExecFloat.Binary.ofNatBits w)
       (.cons ax (.cons ux (.cons x .nil))) =
       if x < (ExecFloat.Binary.ofNatBits 0 : Binary32) then
-        -tfQM m W (crPHM m W.T0 W.T1 W.T2 W.T3 ux).1 (crPHM m W.T0 W.T1 W.T2 W.T3 ux).2
-      else tfQM m W (crPHM m W.T0 W.T1 W.T2 W.T3 ux).1 (crPHM m W.T0 W.T1 W.T2 W.T3 ux).2 := by
+        -tfQM m W (crPHFM m W.T0 W.T1 W.T2 W.T3 ux).1 (crPHFM m W.T0 W.T1 W.T2 W.T3 ux).2
+      else tfQM m W (crPHFM m W.T0 W.T1 W.T2 W.T3 ux).1 (crPHFM m W.T0 W.T1 W.T2 W.T3 ux).2 := by
   simp only [tfSlowIR, Exp.evalM, Env.get, tfQIR_evalM, decide_eq_true_eq]
   rfl
 

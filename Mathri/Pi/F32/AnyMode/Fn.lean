@@ -27,7 +27,6 @@ import Mathri.Exp2.F32.AnyMode.Fn
 namespace Mathri.Pi
 
 open Mathri.IR Mathri.Sin Mathri.F64 FloatLib.Floats
-open Mathri.Exp2 (add64M sub64M mul64M)
 
 /-- `0.5`, `-0.5` and `1.0`. -/
 def wHalfM : Nat := 0x3fe0000000000000

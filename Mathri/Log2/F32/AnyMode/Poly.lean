@@ -14,28 +14,6 @@ open Mathri.IR (Mode)
 
 set_option exponentiation.threshold 2000
 
-/-- One FMA in the mode `m`: finite, within `2u·|z| + 2η`, and at most `2|z| + 1`. -/
-theorem rm_fma (m : Mode) {a b c : Binary64} {A B C : ℝ} (ha : Fin64 a) (hb : Fin64 b)
-    (hc : Fin64 c) (hA : |val a| ≤ A) (hB : |val b| ≤ B) (hC : |val c| ≤ C)
-    (hAB : A * B + C ≤ 2 ^ 64) :
-    Fin64 (fma64M m a b c) ∧
-      |val (fma64M m a b c) - (val a * val b + val c)| ≤
-        2 * u * |val a * val b + val c| + 2 * η ∧
-      |val (fma64M m a b c)| ≤ 2 * (A * B + C) + 1 := by
-  have hp : |val a * val b + val c| ≤ A * B + C := (abs_add_le _ _).trans (add_le_add (pm hA hB) hC)
-  obtain ⟨hf, hv⟩ := fmaM_spec m ha hb hc (hp.trans (hAB.trans two64_le))
-  have he : |val (fma64M m a b c) - (val a * val b + val c)| ≤
-      2 * u * |val a * val b + val c| + 2 * η := by
-    rw [hv]; exact roundAtM_err m _
-  refine ⟨hf, he, ?_⟩
-  have hb' := abs_le_of_sub he
-  have h1 : 2 * u * |val a * val b + val c| ≤ A * B + C := by
-    have : 2 * u ≤ 1 := by norm_num
-    nlinarith [abs_nonneg (val a * val b + val c)]
-  have hη := η_le
-  generalize η = E at hb' hη
-  linarith
-
 /-- The error of `c1 + w·(c2 + w·c3)` by two FMAs in any mode, on real numbers. -/
 theorem l2qPolyM_real {w c1 c2 c3 a2 a1 : ℝ} (hw : |w| ≤ 1 / 256) (hc1 : |c1| ≤ 1443 / 1000)
     (hc2 : |c2| ≤ 73 / 100) (hc3 : |c3| ≤ 49 / 100)

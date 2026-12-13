@@ -9,7 +9,6 @@ import Mathri.Log2.F32.AnyMode.Fn
 namespace Mathri.Log
 
 open Mathri.IR Mathri.F64 Mathri.Log2 FloatLib.Floats
-open Mathri.Exp2 (mul64M)
 
 /-- The binary64 kernel of `logf_p0` in the mode `m`. -/
 def lfqKerM (m : Mode) (W : L2Words) (q1 q2 q3 : Nat) (x : Binary32) : Binary64 :=

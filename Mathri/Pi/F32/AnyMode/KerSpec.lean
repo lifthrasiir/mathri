@@ -9,7 +9,6 @@ namespace Mathri.Pi
 
 open Mathri.Sin Mathri.Tan Mathri.F64 FloatLib.Floats
 open Mathri.IR (Mode)
-open Mathri.Exp2 (add64M mul64M)
 
 set_option exponentiation.threshold 2000
 

@@ -53,7 +53,7 @@ theorem asinhKerM_ok (m : Mode) (hD : DivMOK) (hQ : SqrtMOK) {W : L64Words}
   rw [F32.val_abs hx] at va
   have r2 := F32.abs_val_lt x hx
   rw [show (2 : ℝ) ^ (128 : ℤ) = 2 ^ 128 by norm_num, ← va] at r2
-  simp only [asinhKerM, Exp2.add64M, Exp2.mul64M]
+  simp only [asinhKerM, add64M, mul64M]
   rw [ofNatBits_abs32, ← va]
   obtain ⟨fw, w0, w1, ew⟩ := asinhArgM_spec m hD hQ fa (by rw [va]; exact ht) r2
   generalize ExecFloat.Binary.add (extM m (ExecFloat.Binary.abs x)) (ExecFloat.Binary.div
@@ -75,7 +75,7 @@ theorem atanhKerM_ok (m : Mode) (hD : DivMOK) {W : L64Words}
   rintro x hx ⟨ht, h1⟩
   obtain ⟨fa, va⟩ := extM_spec m (F32.abs_fin hx)
   rw [F32.val_abs hx] at va
-  simp only [atanhKerM, Exp2.add64M, Exp2.sub64M, Exp2.mul64M]
+  simp only [atanhKerM, add64M, sub64M, mul64M]
   rw [ofNatBits_abs32, ← va]
   obtain ⟨fw, w0, w1, ew⟩ := atanhArgM_spec m hD fa (by rw [va]; exact ht) (by rw [va]; exact h1)
   generalize ExecFloat.Binary.div (ExecFloat.Binary.add (extM m (ExecFloat.Binary.abs x))
@@ -114,7 +114,7 @@ theorem acoshKerM_ok (m : Mode) (hD : DivMOK) (hQ : SqrtMOK) {W : L64Words}
     KerMOK (acoshKerM m W) wordOf (fun x => Real.arcosh (F32.val x)) (fun x => 1 ≤ F32.val x) := by
   intro x hx h1
   obtain ⟨fa, va⟩ := extM_spec m hx
-  simp only [acoshKerM, Exp2.add64M, Exp2.sub64M, Exp2.mul64M]
+  simp only [acoshKerM, add64M, sub64M, mul64M]
   rw [show (ExecFloat.Binary.ofNatBits (wordOf x).toNat : Binary32) = x by
     rw [Mathri.Atan.wordOf_toNat]; exact ExecFloat.Binary.ofNatBits_toNatBits x, ← va]
   rcases eq_or_lt_of_le h1 with e1 | e1

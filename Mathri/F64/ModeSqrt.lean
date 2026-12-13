@@ -93,9 +93,6 @@ theorem bracket (d : Numerics.Dyadic) (hneg : d.negative = false) (hs0 : d.signi
     have : (X : ℤ) ≤ F.fracWidth := by simp only [X]; omega
     by_cases ho : d.exponent % 2 = 0 <;> simp [ho] <;> omega
 
-theorem fb2 (e : ℤ) : FloatLib.Floats.Formats.Flocq.bpow Numerics.binaryRadix e = (2 : ℝ) ^ e := by
-  simp [FloatLib.Floats.Formats.Flocq.bpow, Numerics.binaryRadix, Numerics.Radix.toReal]
-
 /-- With `lo = ⌊√s⌋` of exactly `p` bits, `2^c` is the spacing of the grid at `√s·2^c`: its
 roundings down and up are `lo·2^c` and `⌈√s⌉·2^c`, and it is never a tie. -/
 theorem sqrt_grid (sc lo : ℕ) (c : ℤ) (hlo : lo = Nat.sqrt sc) (h1 : 2 ^ F.fracWidth ≤ lo)
@@ -114,22 +111,22 @@ theorem sqrt_grid (sc lo : ℕ) (c : ℤ) (hlo : lo = Nat.sqrt sc) (h1 : 2 ^ F.f
   have hy0 : 0 < y := mul_pos (lt_of_lt_of_le (by positivity) (hl1.trans hs1)) hp
   have hmag : magnitude Numerics.binaryRadix y = F.fracWidth + 1 + c := by
     apply magnitude_eq_of_bpow_bounds
-    · rw [fb2, abs_of_pos hy0]
+    · rw [bpow_binaryRadix, abs_of_pos hy0]
       rw [show (F.fracWidth : ℤ) + 1 + c - 1 = (F.fracWidth : ℕ) + c by ring,
         zpow_add₀ (by norm_num), zpow_natCast]
       exact mul_le_mul_of_nonneg_right (hl1.trans hs1) hp.le
-    · rw [fb2, abs_of_pos hy0]
+    · rw [bpow_binaryRadix, abs_of_pos hy0]
       rw [show (F.fracWidth : ℤ) + 1 + c = ((F.fracWidth + 1 : ℕ) : ℤ) + c by push_cast; ring,
         zpow_add₀ (by norm_num), zpow_natCast]
       exact mul_lt_mul_of_pos_right (hs2.trans_le hl2) hp
   have hcexp : cexp Numerics.binaryRadix (fexpOf F) y = c := by
     rw [cexp, hmag]; unfold fexpOf fltExp; omega
   have hsm : scaledMantissa Numerics.binaryRadix (fexpOf F) y = Real.sqrt sc := by
-    rw [scaledMantissa_eq_div, hcexp, fb2, hy, mul_div_cancel_right₀ _ hp.ne']
+    rw [scaledMantissa_eq_div, hcexp, bpow_binaryRadix, hy, mul_div_cancel_right₀ _ hp.ne']
   have hround (rnd : ℝ → ℤ) (k : ℤ) (hk : rnd (Real.sqrt sc) = k) :
       round (β := Numerics.binaryRadix) (fexp := fexpOf F) rnd y = (k : ℝ) * (2 : ℝ) ^ c := by
     rw [round_eq_toReal_of_scaled_round_eq rnd y k (by rw [hsm, hk]), hcexp]
-    simp [FloatLib.Floats.Formats.Flocq.toReal, fb2]
+    simp [FloatLib.Floats.Formats.Flocq.toReal, bpow_binaryRadix]
   refine ⟨hround floorRound lo ?_, hround ceilRound _ ?_, ?_⟩
   · unfold floorRound; rw [hlo]; exact Real.floor_real_sqrt_eq_nat_sqrt
   · unfold ceilRound
@@ -293,6 +290,13 @@ theorem sqrtM_err (ha : Fin64 a) (h0 : 0 ≤ val a) :
         2 * u * |Real.sqrt (val a)| + 2 * η := by
   obtain ⟨f, v⟩ := sqrtM_spec m ha h0
   exact ⟨f, by rw [v]; exact roundAtM_err m _⟩
+
+/-- The square root of a zero is a zero, in any mode. -/
+theorem sqrtM_zero (ha : Fin64 a) (h0 : val a = 0) :
+    Fin64 (ExecFloat.Binary.sqrt a m) ∧ val (ExecFloat.Binary.sqrt a m) = 0 := by
+  obtain ⟨f, v⟩ := sqrtM_spec m ha h0.ge
+  rw [h0, Real.sqrt_zero] at v
+  exact ⟨f, v.trans (roundAtM_of_onGrid m onGrid_zero)⟩
 
 end
 
