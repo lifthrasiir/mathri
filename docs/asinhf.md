@@ -11,10 +11,10 @@ On an Apple M4, measured as in the [README](../README.md#functions): `asinh` on 
 | `mathri_asinhf_cr_x4` | 31.5 / 4.1 | 31.6 / 4.0 |
 | `mathri_asinhf_cr_x8` | 42.7 / 3.7 | 42.7 / 3.7 |
 | `mathri_asinhf_cr_x16` | 58.1 / 3.2 | 57.5 / 3.2 |
-| `mathri_asinhf_p0` | 30.5 / 6.7 | 30.5 / 6.6 |
-| `mathri_asinhf_p0_x4` | 30.7 / 3.7 | 32.1 / 3.8 |
-| `mathri_asinhf_p0_x8` | 41.7 / 3.4 | 41.2 / 3.5 |
-| `mathri_asinhf_p0_x16` | 58.1 / 3.0 | 57.8 / 3.0 |
+| `mathri_asinhf_p0` | 28.4 / 6.1 | 30.5 / 6.6 |
+| `mathri_asinhf_p0_x4` | 34.0 / 4.5 | 32.1 / 3.8 |
+| `mathri_asinhf_p0_x8` | 47.3 / 4.1 | 41.2 / 3.5 |
+| `mathri_asinhf_p0_x16` | 63.4 / 3.5 | 57.8 / 3.0 |
 | `mathri_asinhf_in` | 34.6 / 7.7 | |
 | `mathri_asinhf_in_x4` | 40.1 / 5.4 | |
 | `mathri_asinhf_in_x8` | 51.0 / 4.6 | |
@@ -24,10 +24,10 @@ On an Apple M4, measured as in the [README](../README.md#functions): `asinh` on 
 | `mathri_atanhf_cr_x4` | 29.0 / 4.0 | 29.3 / 4.0 |
 | `mathri_atanhf_cr_x8` | 40.2 / 3.4 | 40.4 / 3.4 |
 | `mathri_atanhf_cr_x16` | 56.8 / 3.1 | 56.8 / 3.1 |
-| `mathri_atanhf_p0` | 26.3 / 6.0 | 26.3 / 5.9 |
-| `mathri_atanhf_p0_x4` | 26.9 / 3.4 | 26.1 / 3.4 |
-| `mathri_atanhf_p0_x8` | 37.0 / 3.1 | 39.2 / 3.1 |
-| `mathri_atanhf_p0_x16` | 52.4 / 2.7 | 51.9 / 2.7 |
+| `mathri_atanhf_p0` | 24.4 / 5.6 | 26.3 / 5.9 |
+| `mathri_atanhf_p0_x4` | 30.8 / 4.3 | 26.1 / 3.4 |
+| `mathri_atanhf_p0_x8` | 41.2 / 3.7 | 39.2 / 3.1 |
+| `mathri_atanhf_p0_x16` | 60.4 / 3.3 | 51.9 / 2.7 |
 | `mathri_atanhf_in` | 30.2 / 7.0 | |
 | `mathri_atanhf_in_x4` | 35.5 / 5.0 | |
 | `mathri_atanhf_in_x8` | 49.6 / 4.4 | |
@@ -37,10 +37,10 @@ On an Apple M4, measured as in the [README](../README.md#functions): `asinh` on 
 | `mathri_acoshf_cr_x4` | 28.0 / 3.7 | 28.3 / 3.7 |
 | `mathri_acoshf_cr_x8` | 40.6 / 3.4 | 38.6 / 3.4 |
 | `mathri_acoshf_cr_x16` | 53.6 / 3.0 | 54.7 / 3.0 |
-| `mathri_acoshf_p0` | 25.2 / 6.0 | 25.2 / 5.9 |
-| `mathri_acoshf_p0_x4` | 27.8 / 3.3 | 27.2 / 3.4 |
-| `mathri_acoshf_p0_x8` | 37.4 / 3.1 | 39.2 / 3.2 |
-| `mathri_acoshf_p0_x16` | 53.3 / 2.7 | 53.5 / 2.7 |
+| `mathri_acoshf_p0` | 25.2 / 5.8 | 25.2 / 5.9 |
+| `mathri_acoshf_p0_x4` | 30.4 / 4.1 | 27.2 / 3.4 |
+| `mathri_acoshf_p0_x8` | 43.2 / 3.7 | 39.2 / 3.2 |
+| `mathri_acoshf_p0_x16` | 59.5 / 3.2 | 53.5 / 2.7 |
 | `mathri_acoshf_in` | 30.3 / 7.0 | |
 | `mathri_acoshf_in_x4` | 34.9 / 4.8 | |
 | `mathri_acoshf_in_x8` | 46.6 / 4.0 | |
@@ -104,6 +104,18 @@ The strict axioms `Mathri.TMD.asinhf_in_tmd`, `acoshf_in_tmd` and `atanhf_in_tmd
 The 2<sup>-150</sup> keeps `+0` out of reach of the kernels' values. The kernel runs the programs on the hard inputs, about 0.13 s each; those of `asinh` (both signs) and `acosh` are split into chunks, one module each (`Mathri.Asinh.F32.IN.HardAsinh<k>`, `HardAcosh<k>`, joined by `Mathri.Asinh.all_of_chunks`), so that they are checked in parallel.
 
 ## Directed rounding modes
+
+`mathri_asinhf_p0`, `mathri_acoshf_p0`, `mathri_atanhf_p0` and their SPMD versions have no rounding-mode guard: they are faithful in every rounding mode (theorems `Mathri.Asinh.F32.Inst.{asinhf,acoshf,atanhf}_p0_any`; proofs in `Mathri/Asinh/F32/AnyMode/`). Each binary64 operation rounds in the caller's mode and is bounded by twice its round-to-nearest error. Division and square root are bounded by `Mathri.F64.divM_spec` and `sqrtM_spec` ([`Mathri/F64/ModeDiv.lean`](../Mathri/F64/ModeDiv.lean), [`ModeSqrt.lean`](../Mathri/F64/ModeSqrt.lean)). The log kernel is within `2^-47` of `log2 x`, the `log1p` step within `2^-30` relative, and every kernel within `2^-28` relative. The last rounding, to binary32, is on the words (`Mathri.F32.rndWF`, see [expf.md](expf.md#directed-rounding-modes)).
+
+In round-up, the old kernels of `asinhf` and `atanhf` lost accuracy below about `2^-65`, through a cancellation around `1 + 2^-52`. Below `2^-12` they now return `x` itself, which is `RN(f(x))` there.
+
+On the M4, in round-to-nearest:
+- `asinhf`: 27.9 / 6.0 with the guard, 28.4 / 6.1 without.
+- `acoshf`: 22.5 / 5.3 with the guard, 25.2 / 5.8 without.
+- `atanhf`: 23.7 / 5.5 with the guard, 24.4 / 5.6 without.
+- The x16 versions go from about 2.6–3.0 to 3.2–3.5 ns per element.
+
+In round-down the scalar functions are 28.5 / 6.3, 25.3 / 5.7 and 24.4 / 5.5, where the guard's mode switch cost 44.7 / 44.9, 40.0 / 40.7 and 40.9 / 41.6.
 
 In round-down, round-up and round-toward-zero, `mathri_<f>_cr` and its SPMD versions return the end of `mathri_<f>_in` that the mode selects (`Mathri.Dir32.isRound`, see the [README](../README.md#building)), on the domain of the function. They run `mathri_<f>_cr`'s own program first in round-to-nearest, for its exception flags.
 

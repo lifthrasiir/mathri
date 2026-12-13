@@ -31,6 +31,16 @@ def asinhf : Family IR.Fn1 where
 
 def ofAsinhf (c : CertifiedAsinhf) : Impl asinhf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
+/-- The promise of `mathri_asinhf_<acc>`, of the function a program computes. -/
+def asinhfOn (g : FloatLib.Floats.Binary32 → FloatLib.Floats.Binary32) : Acc → Prop
+  | .cr => AsinhSpec32CR g
+  | .p n => AsinhSpec32 g n
+
+/-- A faithful program of `asinhf` proved in every rounding mode. -/
+def anyAsinhf (c : CertifiedAsinhf) (h : ∀ m : IR.Mode, AsinhSpec32 (c.fn.runM m) c.p)
+    (thm : String) : AnyMode32 :=
+  ⟨asinhf, asinhfOn, fun _ a => by cases a <;> exact Iff.rfl, ofAsinhf c, h, thm⟩
+
 def ofAsinhfCR (c : CertifiedAsinhfCR) : Impl asinhf :=
   ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.asinhf_tmd", c.sound, none⟩
 
@@ -57,6 +67,16 @@ def acoshf : Family IR.Fn1 where
 
 def ofAcoshf (c : CertifiedAcoshf) : Impl acoshf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
+/-- The promise of `mathri_acoshf_<acc>`, of the function a program computes. -/
+def acoshfOn (g : FloatLib.Floats.Binary32 → FloatLib.Floats.Binary32) : Acc → Prop
+  | .cr => AcoshSpec32CR g
+  | .p n => AcoshSpec32 g n
+
+/-- A faithful program of `acoshf` proved in every rounding mode. -/
+def anyAcoshf (c : CertifiedAcoshf) (h : ∀ m : IR.Mode, AcoshSpec32 (c.fn.runM m) c.p)
+    (thm : String) : AnyMode32 :=
+  ⟨acoshf, acoshfOn, fun _ a => by cases a <;> exact Iff.rfl, ofAcoshf c, h, thm⟩
+
 def ofAcoshfCR (c : CertifiedAcoshfCR) : Impl acoshf :=
   ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.acoshf_tmd", c.sound, none⟩
 
@@ -82,6 +102,16 @@ def atanhf : Family IR.Fn1 where
    give +-inf, every input outside [-1, 1] a NaN; +-0 give +-0, NaN gives NaN."
 
 def ofAtanhf (c : CertifiedAtanhf) : Impl atanhf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
+
+/-- The promise of `mathri_atanhf_<acc>`, of the function a program computes. -/
+def atanhfOn (g : FloatLib.Floats.Binary32 → FloatLib.Floats.Binary32) : Acc → Prop
+  | .cr => AtanhSpec32CR g
+  | .p n => AtanhSpec32 g n
+
+/-- A faithful program of `atanhf` proved in every rounding mode. -/
+def anyAtanhf (c : CertifiedAtanhf) (h : ∀ m : IR.Mode, AtanhSpec32 (c.fn.runM m) c.p)
+    (thm : String) : AnyMode32 :=
+  ⟨atanhf, atanhfOn, fun _ a => by cases a <;> exact Iff.rfl, ofAtanhf c, h, thm⟩
 
 def ofAtanhfCR (c : CertifiedAtanhfCR) : Impl atanhf :=
   ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.atanhf_tmd", c.sound, none⟩
