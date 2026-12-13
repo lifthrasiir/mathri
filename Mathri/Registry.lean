@@ -116,6 +116,7 @@ public import Mathri.Exp2.F64.IN.Gen
 public import Mathri.Exp.F64.IN.Gen
 public import Mathri.Log2.F64.IN.Gen
 public import Mathri.Log.F64.IN.Gen
+public import Mathri.Sin.F64.IN.Gen
 public import Mathri.Hypot.F64.P45.Gen
 public import Mathri.Hypot.F64.P49.Gen
 
@@ -472,8 +473,9 @@ def inFams : List InFam :=
    ⟨Log2.log2In, Log2.ofLog2In Log2.F64.IN.Gen.certified Log2.F64.IN.Gen.inNoFma⟩,
    ⟨Log.logIn, Log.ofLogIn Log.F64.IN.Gen.certified Log.F64.IN.Gen.inNoFma⟩,
    ⟨Atan.acosIn, Atan.ofAcosIn Atan.F64.IN.Inst.acos_in Atan.F64.IN.Inst.acos_inNoFma⟩,
-  ⟨Atan.atanIn, Atan.ofAtanIn Atan.F64.IN.Inst.atan_in Atan.F64.IN.Inst.atan_inNoFma⟩,
-  ⟨Atan.asinIn, Atan.ofAsinIn Atan.F64.IN.Inst.asin_in Atan.F64.IN.Inst.asin_inNoFma⟩,
+   ⟨Atan.atanIn, Atan.ofAtanIn Atan.F64.IN.Inst.atan_in Atan.F64.IN.Inst.atan_inNoFma⟩,
+   ⟨Atan.asinIn, Atan.ofAsinIn Atan.F64.IN.Inst.asin_in Atan.F64.IN.Inst.asin_inNoFma⟩,
+   ⟨Sin.sinIn, Sin.ofSinIn Sin.F64.IN.Gen.certified Sin.F64.IN.Gen.inNoFma⟩,
    ⟨Hypot.hypotIn, Hypot.ofHypotIn Hypot.F64.IN.Gen.certified Hypot.F64.IN.Gen.inNoFma⟩]
 
 /-- The families whose `mathri_<func>_cr` takes the directed rounding modes from a strict interval

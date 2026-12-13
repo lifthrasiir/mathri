@@ -27,9 +27,6 @@ set_option exponentiation.threshold 2000
 open FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange FloatLib.Floats.Formats.Flocq
 open FloatLib.Numerics
 
-/-- A rounding direction. -/
-abbrev Mode := Model.IEEERoundingMode
-
 /-- The largest finite binary64 value. -/
 noncomputable abbrev maxR : ℝ := (Model.posMaxFinite fmt).toReal
 
@@ -37,7 +34,7 @@ noncomputable abbrev maxR : ℝ := (Model.posMaxFinite fmt).toReal
 def signBit (y : Binary64) : Bool := decide (2 ^ 63 ≤ ExecFloat.Binary.toNatBits y)
 
 /-- **The rounding of a nonzero real** `v` to binary64 in the direction `m`, with overflow. -/
-def IsRound (m : Mode) (v : ℝ) (y : Binary64) : Prop :=
+def IsRound (m : Model.IEEERoundingMode) (v : ℝ) (y : Binary64) : Prop :=
   if |Model.roundAt fmt v m| ≤ maxR then
     Fin64 y ∧ val y = Model.roundAt fmt v m ∧ (Model.roundAt fmt v m = 0 → (signBit y = true ↔ v < 0))
   else if 0 < Model.roundAt fmt v m then
@@ -52,7 +49,7 @@ def EnclX (lo hi : Binary64) (v : ℝ) : Prop :=
     (v < 0 → Fin64 hi → val hi = 0 → signBit hi = true)
 
 /-- The end of an enclosure that is the rounding in the direction `m`. -/
-def sel (m : Mode) (lo hi : Binary64) : Binary64 :=
+def sel (m : Model.IEEERoundingMode) (lo hi : Binary64) : Binary64 :=
   match m with
   | .up => hi
   | .towardZero => if signBit lo then hi else lo
@@ -324,8 +321,8 @@ private theorem lo_of_neg {lo hi : Binary64} {v : ℝ} (h : EnclX lo hi v) (hv :
   · exact signBit_of_neg hlf (hlv.trans_lt hv)
 
 /-- **The selection is the rounding** in each direction but to nearest. -/
-private theorem sel_spec {m : Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero)
-    {lo hi : Binary64} {v : ℝ} (h : EnclX lo hi v) (hv : v ≠ 0) :
+private theorem sel_spec {m : Model.IEEERoundingMode}
+    (hm : m = .down ∨ m = .up ∨ m = .towardZero) {lo hi : Binary64} {v : ℝ} (h : EnclX lo hi v) (hv : v ≠ 0) :
     IsRound m v (sel m lo hi) := by
   rcases hm with rfl | rfl | rfl
   · exact rd_of_enclX h hv

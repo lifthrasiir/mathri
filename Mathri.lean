@@ -720,6 +720,14 @@ public import Mathri.Sin.F64.CR.Tiny
 public import Mathri.Sin.F64.CR.TMD
 public import Mathri.Sin.F64.CW
 public import Mathri.Sin.F64.Fn
+public import Mathri.Sin.F64.IN.Acc
+public import Mathri.Sin.F64.IN.AccOut
+public import Mathri.Sin.F64.IN.Fast
+public import Mathri.Sin.F64.IN.FastIR
+public import Mathri.Sin.F64.IN.Fn
+public import Mathri.Sin.F64.IN.Gen
+public import Mathri.Sin.F64.IN.LinAcc
+public import Mathri.Sin.F64.IN.Near
 public import Mathri.Sin.F64.IN.TMD
 public import Mathri.Sin.F64.FnIR
 public import Mathri.Sin.F64.Kernel

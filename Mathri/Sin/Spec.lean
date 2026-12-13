@@ -5,6 +5,7 @@ module
 
 import Mathri.F32.Ops
 public import Mathri.F32.Directed
+public import Mathri.F64.Directed
 public import Mathri.F64.EFT
 public import Mathri.IR
 
@@ -110,6 +111,21 @@ structure CertifiedSin64CR where
   fn : Mathri.IR.Fn1D
   theorem_ : String
   sound : SinSpec64CR fn.run
+
+/-- The binary64 interval version: on every finite input a strict enclosure of `sin x`
+(`Mathri.F64.EnclX`: the ends differ only when `sin x` is no binary64, so that they are its directed
+roundings), NaN for NaN and the infinities, and `[x, x]` at the signed zeros. -/
+def SinSpec64In (f : Binary64 → Binary64 × Binary64) : Prop :=
+  (∀ x : Binary64, F64.Fin64 x → F64.EnclX (f x).1 (f x).2 (Real.sin (F64.val x))) ∧
+  (∀ x : Binary64, ¬ F64.Fin64 x →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true) ∧
+  (∀ x : Binary64, F64.Fin64 x → F64.val x = 0 → f x = (x, x))
+
+/-- A binary64 MathriIR interval function together with its `SinSpec64In`. -/
+structure CertifiedSin64In where
+  fn : Mathri.IR.Fn1DI
+  theorem_ : String
+  sound : SinSpec64In fn.run
 
 /-- A binary64 MathriIR function together with its `SinSpec64`. -/
 structure CertifiedSin64 where

@@ -98,4 +98,17 @@ def sinfIn : InFamily IR.Fn1I where
 def ofSinfIn (c : CertifiedSinfIn) : InImpl sinfIn :=
   ⟨c.fn, c.theorem_, some "Mathri.TMD.sinf_in_tmd", c.sound, none⟩
 
+/-- The interval version of `sin`. -/
+def sinIn : InFamily IR.Fn1DI where
+  name := "sin"
+  progs := .f64
+  promise f := SinSpec64In f.run
+  doc := "for every finite binary64 x, mathri_sin_in(x) is [lo, hi] with lo <= sin x <= hi and no
+   finite binary64 strictly between lo and hi (lo == hi only at x = ±0, which gives [x, x]); NaN and
+   infinities give [NaN, NaN]."
+
+/-- The interval `sin`, and its FMA-free variant. -/
+def ofSinIn (c n : CertifiedSin64In) : InImpl sinIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.sin_in_tmd", c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
+
 end Mathri.Sin
