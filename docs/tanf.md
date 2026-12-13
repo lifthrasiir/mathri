@@ -11,10 +11,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_tanf_cr_x4` | 18.0 / 2.0 |
 | `mathri_tanf_cr_x8` | 29.6 / 2.0 |
 | `mathri_tanf_cr_x16` | 42.2 / 2.2 |
-| `mathri_tanf_p0` | 14.0 / 2.5 |
-| `mathri_tanf_p0_x4` | 17.7 / 1.7 |
-| `mathri_tanf_p0_x8` | 27.0 / 1.7 |
-| `mathri_tanf_p0_x16` | 36.9 / 1.9 |
+| `mathri_tanf_p0` | 18.2 / 3.1 |
+| `mathri_tanf_p0_x4` | 22.3 / 2.6 |
+| `mathri_tanf_p0_x8` | 30.7 / 2.4 |
+| `mathri_tanf_p0_x16` | 46.3 / 2.6 |
 | `mathri_tanf_in` | 17.9 / 3.6 |
 | `mathri_tanf_in_x4` | 22.4 / 2.8 |
 | `mathri_tanf_in_x8` | 32.1 / 2.6 |
@@ -44,5 +44,15 @@ The axiom is also proved, in the optional target `MathriTMD`: `Mathri.TMD.tanf_t
 `mathri_tanf_in` returns a strict enclosure `[lo, hi]` of `tan x` (`TanSpec32In`, theorem `Mathri.Tan.tanInFn_spec`, [`Mathri/Tan/F32/IN/Spec.lean`](../Mathri/Tan/F32/IN/Spec.lean)) (`Mathri.F32.EnclX`: `lo = hi` exactly when `tan x` is a binary32, only at `±0`, so `lo` and `hi` are its directed roundings, which `mathri_tanf_cr` returns in the directed rounding modes): the binary64 quotient of `mathri_tanf_cr` without its final rounding (`tfMainQ`), in the interval shell of `mathri_sinf_in` ([sinf.md](sinf.md#interval-version)). Below 2<sup>-12</sup>, `tan x` lies strictly between `x` and its neighbour away from zero, the ends; `±0` gives `[x, x]`. Its strict axiom `Mathri.TMD.tanf_in_tmd` ([`Mathri/Tan/F32/IN/TMD.lean`](../Mathri/Tan/F32/IN/TMD.lean), `tools/tmd_tanf.c in`) has the quotient's bound plus 2<sup>-150</sup> and lists 117 positive hard inputs, taken as exceptions for both signs since `tan` is odd. `tan x ≠ 0` on a nonzero binary32 because π is irrational.
 
 ## Directed rounding modes
+
+`mathri_tanf_p0` and its SPMD versions have no rounding-mode guard: they are faithful in every rounding mode (theorem `Mathri.Tan.F32.Inst.p0_any`; proofs in `Mathri/Tan/F32/AnyMode/`). In a directed mode, the Cody–Waite reduction of `mathri_sinf_cr` takes the floor or the ceiling of `x·128/π` instead of the nearest integer. So `|t|` can approach 1 and the table index can name the neighbouring entry. Near a multiple of π the kernel then cancels, and the result is no longer faithful. The program therefore rounds the integer on the bits of its word, which is the same in every mode:
+
+    kf = x·128/π + 1.5·2^30                          kf in [2^30, 2^31), the integer part in its low word
+    n  = (mantissa(kf) + 2^21) >> 22                 K = n - 2^29, rounded to nearest on the integer bits
+    t  = (x·MHI - (double)K) + x·MLO,  index = n mod 256
+
+`|t| ≤ 1/2 + 2^-20` then holds in every mode, and `x·MHI - K` stays exact. The Payne–Hanek path is unchanged and is proved in any mode. The quotient comes from a division in the caller's mode (`divM_relErr`). The kernel stays within `2^-25` relative, and the last rounding is on the words (`Mathri.F32.rndWF`, see [expf.md](expf.md#directed-rounding-modes)). Round-to-nearest results stay within the faithful bound, but they may differ from those of before.
+
+On the M4 this costs more than the other `_p0` programs: 18.2 / 3.1, against 12.6 / 2.6 with the guard, and the x16 version goes from 1.85 to 2.55 ns per element. In round-down the scalar function is 18.3 / 3.2, where the guard's mode switch cost 31.2 / 32.2.
 
 In round-down, round-up and round-toward-zero, `mathri_tanf_cr` and its SPMD versions return the end of `mathri_tanf_in` that the mode selects (`Mathri.Dir32.isRound`, see the [README](../README.md#building)); they run `mathri_tanf_cr`'s own program first in round-to-nearest, for its exception flags. `tools/check_c.py` tests them on every input in each mode, the scalar function and the widest SPMD version, against MPFR (`tests/exhaustive_dir.c`), and their flags (`tests/flags32.c`).

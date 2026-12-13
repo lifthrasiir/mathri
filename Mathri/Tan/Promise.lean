@@ -28,6 +28,17 @@ def tanf : Family IR.Fn1 where
 
 def ofTanf (c : CertifiedTanFull) : Impl tanf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
+/-- The promise of `mathri_tanf_<acc>`, of the function a program computes. -/
+def tanfOn (g : FloatLib.Floats.Binary32 → FloatLib.Floats.Binary32) : Acc → Prop
+  | .cr => TanSpecCR g
+  | .p n => TanSpecFull g n
+
+/-- A faithful program of `tanf` proved in every rounding mode. -/
+def anyTanf (c : CertifiedTanFull)
+    (h : ∀ m : IR.Mode, TanSpecFull (c.fn.runM m) c.p) (thm : String) :
+    AnyMode32 :=
+  ⟨tanf, tanfOn, fun _ a => by cases a <;> exact Iff.rfl, ofTanf c, h, thm⟩
+
 def ofTanfCR (c : CertifiedTanCR) : Impl tanf :=
   ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.tanf_tmd", c.sound, none⟩
 
