@@ -8,7 +8,10 @@ import Mathri.Sin.F32.CR.Gen
 
 namespace Mathri.Sin.F32.IN.Gen
 
-open Mathri.Sin Mathri.Exp2 Mathri.F64 Mathri.Sin.F32.CR.Gen
+open Mathri.Sin Mathri.F64 Mathri.Sin.F32.CR.Gen
+open Mathri.F32 (absExF absInHardOK absInShell absTailF endsIs hardWords inHardOK signHard
+  tinyBelowF)
+open Mathri.F32 (endsW exEnds exNone exWordF inExF k46 m63)
 
 /-- The hard cases of the axiom (positive inputs) with their lower ends, as words. -/
 def ex : List (BitVec 32 × BitVec 32) :=
@@ -26,9 +29,9 @@ theorem exH_ok : exH.use ex = true :=
   Mathri.IR.ExHash.use_of_nodup (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-theorem hard_ok : trigInHardOK true sinTinyF (crSinVF W) ex Mathri.TMD.sinfInHard = true := by
-  float_decide [trigInHardOK, inHardOK, signHard, endsIs, trigInShell, trigTailF, trigExF, m63, k46, e2InExF, exWordF, exEnds, exNone, endsW,
-    sinTinyF, Mathri.F32.tailF, crSinVF, crKerF, crKF, crRedF, crPHF, crPHW, extF, rndF, cvt64F, W,
+theorem hard_ok : absInHardOK true tinyBelowF (crSinVF W) ex Mathri.TMD.sinfInHard = true := by
+  float_decide [absInHardOK, inHardOK, signHard, endsIs, absInShell, absTailF, absExF, m63, k46, inExF, exWordF, exEnds, exNone, endsW,
+    tinyBelowF, F32.tailF, crSinVF, crKerF, crKF, crRedF, crPHF, crPHW, extF, rndF, cvt64F, W,
     ex, Mathri.TMD.sinfInHard]
 
 /-- The enclosure. -/

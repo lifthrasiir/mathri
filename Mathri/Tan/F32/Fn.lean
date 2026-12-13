@@ -17,6 +17,7 @@ namespace Mathri.Tan
 set_option exponentiation.threshold 2000
 
 open Mathri.IR Mathri.Sin Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.F32 (toNat_xor_sign)
 open Mathri.F32 (lookup_mem round_eq_of_tmd32)
 open Mathri.F32 (word_abs_toNat)
 

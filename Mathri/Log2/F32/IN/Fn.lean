@@ -3,7 +3,7 @@ The shell of the binary32 interval versions `log2f_in` and `logf_in` around a bi
 `l2Shell` is the shell of `log2f` and `logf`, with both ends:
 
     x positive finite        the listed ends for an exception, else the ends from the kernel value
-                             (`Mathri.F32.tailF`)
+                             (`F32.tailF`)
     x = ±0                   [-∞, -∞]
     x = +∞                   [+∞, +∞]
     otherwise (x < 0, NaN)   [NaN, NaN]
@@ -12,11 +12,12 @@ At `x = 1` the kernel's value is `0`, so the ends are `[+0, +0]`: the instances 
 the program (`l2InOneOK`).
 -/
 import Mathri.Log2.F32.Fn
-import Mathri.Exp2.F32.IN.Fn
+import Mathri.F32.EndsEx
 
 namespace Mathri.Log2
 
 open Mathri.IR Mathri.F64 Mathri.Exp2 FloatLib.Floats
+open Mathri.F32 (Ends32 endsW endsWIR inTailF inTailIR inTailIR_eval)
 
 /-- The whole interval function around a kernel `ker`, with the exceptions `ex`. -/
 def l2InShell (ker : Binary32 → Binary64) (ex : List (BitVec 32 × BitVec 32))

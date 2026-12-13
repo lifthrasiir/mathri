@@ -1,6 +1,6 @@
 /-
 `cosf_in` meets `CosSpec32In` (`cosInFn_spec`): the shell's strict enclosure
-(`Mathri.Sin.trigInShell_enclX`) with the tiny path `[1⁻, 1]` (`cosTiny_enclX`) and the kernel's value within `cosfB |x|` of `cos x`
+(`F32.absInShell_enclX`) with the tiny path `[1⁻, 1]` (`cosTiny_enclX`) and the kernel's value within `cosfB |x|` of `cos x`
 (`crCosV_spec`, the binary64 half of `crCosMain_spec`); `cos x ≠ 0` on a binary32, as `π` is
 irrational.
 -/
@@ -10,7 +10,10 @@ import Mathri.Sin.F32.IN.Spec
 
 namespace Mathri.Cos
 
-open Mathri.Sin Mathri.IR Mathri.F64 Mathri.Exp2 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.Sin Mathri.IR Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.F32 (absInHardOK absInShell absInShellIR absInShellIR_eval absInShell_enclX
+  absInShell_nan hardWords inMain)
+open Mathri.F32 (endsW_eq ne_near_one word32_lit word_and_abs)
 
 set_option maxRecDepth 8000
 
@@ -21,7 +24,7 @@ theorem cosTiny_encl_at {x : Binary32} (hx : F32.Fin32 x) {t : ℝ} (ht : |t| < 
       (cosTinyF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).2.1 (Real.cos t) := by
   have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
   obtain ⟨-, -, -, s4⟩ := F32.val_word_sign x hx
-  obtain ⟨hof, hov⟩ := Mathri.F32.of_decodes (w := 0x3f800000) (q := 1) (by decide +kernel)
+  obtain ⟨hof, hov⟩ := F32.of_decodes (w := 0x3f800000) (q := 1) (by decide +kernel)
   have hone : (0x3f800000#32).toNat = 0x3f800000 := rfl
   unfold cosTinyF
   rw [word_and_abs _ hw]
@@ -33,7 +36,7 @@ theorem cosTiny_encl_at {x : Binary32} (hx : F32.Fin32 x) {t : ℝ} (ht : |t| < 
   have hz' : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 31 < (1#32).toNat := by
     rw [show (1#32).toNat = 1 from rfl]; omega
   simp only [hz', ite_false, endsW_eq, hone]
-  obtain ⟨hpf, hpv⟩ := Mathri.F32.of_decodes (w := 0x3f7fffff) (q := 1 - 1 / 2 ^ 24)
+  obtain ⟨hpf, hpv⟩ := F32.of_decodes (w := 0x3f7fffff) (q := 1 - 1 / 2 ^ 24)
     (by decide +kernel)
   have h1 := Real.one_sub_sq_div_two_le_cos (x := t)
   have hx2 : t ^ 2 < 1 / 2 ^ 24 := by
@@ -54,7 +57,7 @@ theorem cosTiny_enclX_at {x : Binary32} (hx : F32.Fin32 x) {t : ℝ} (ht : |t| <
   have hE := cosTiny_encl_at hx ht h0
   have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
   obtain ⟨-, -, s3, s4⟩ := F32.val_word_sign x hx
-  obtain ⟨hof, hov⟩ := Mathri.F32.of_decodes (w := 0x3f800000) (q := 1) (by decide +kernel)
+  obtain ⟨hof, hov⟩ := F32.of_decodes (w := 0x3f800000) (q := 1) (by decide +kernel)
   have hone : (0x3f800000#32).toNat = 0x3f800000 := rfl
   by_cases hz : ExecFloat.Binary.toNatBits x % 2 ^ 31 = 0
   · unfold cosTinyF
@@ -118,7 +121,7 @@ theorem crCosV_spec {P : CRTab} {W : CRWords} {hard : List (ℕ × ℕ)} (hP : P
       |val (crCosVF W x) - Real.cos (F32.val x)| ≤ Mathri.TMD.cosfB |F32.val x| := by
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, l0, l1, l2, l3, -, hrows, -, -⟩ :=
     crWords_spec hW
-  obtain ⟨h20f, h20v⟩ := Mathri.F32.of_decodes (w := 0x49800000) (q := 2 ^ 20) (by decide +kernel)
+  obtain ⟨h20f, h20v⟩ := F32.of_decodes (w := 0x49800000) (q := 2 ^ 20) (by decide +kernel)
   have hp := Real.pi_pos
   rw [← Real.cos_abs]
   unfold crCosVF
@@ -176,10 +179,10 @@ theorem crCosV_spec {P : CRTab} {W : CRWords} {hard : List (ℕ × ℕ)} (hP : P
 
 theorem cosInFn_run (W : CRWords) (ex : List (BitVec 32 × BitVec 32)) (name : String) (H : ExHash)
     (x : Binary32) : (cosInFn W ex name H).run x =
-      ((trigInShell false cosTinyF (crCosVF W) ex x).1,
-        (trigInShell false cosTinyF (crCosVF W) ex x).2.1) := by
-  rw [Fn1I.run, show (cosInFn W ex name H).body = trigInShellIR false cosTinyIR (crCosVIR W) ex H from rfl,
-    trigInShellIR_eval false (fun x => cosTinyIR_eval _ x) (crCosVIR_eval W) ex H x]
+      ((absInShell false cosTinyF (crCosVF W) ex x).1,
+        (absInShell false cosTinyF (crCosVF W) ex x).2.1) := by
+  rw [Fn1I.run, show (cosInFn W ex name H).body = absInShellIR false cosTinyIR (crCosVIR W) ex H from rfl,
+    absInShellIR_eval false (fun x => cosTinyIR_eval _ x) (crCosVIR_eval W) ex H x]
 
 /-- **The strict enclosure of `cos x`**, given the strict axiom, with its hard cases as exceptions. -/
 theorem cosInFn_spec {P : CRTab} {W : CRWords} {hard0 : List (ℕ × ℕ)} (hP : P.ok = true)
@@ -197,16 +200,16 @@ theorem cosInFn_spec {P : CRTab} {W : CRWords} {hard0 : List (ℕ × ℕ)} (hP :
     (ex : List (BitVec 32 × BitVec 32)) (name : String) {H : ExHash} {hard : List (ℕ × ℕ × ℕ)}
     (hw : hardWords hard = true) (hex : ex.all (fun p => (hard.lookup p.1.toNat).isSome) = true)
     (htmd : Mathri.TMD.CosfInTMD hard)
-    (hhard : trigInHardOK false cosTinyF (crCosVF W) ex hard = true) :
+    (hhard : absInHardOK false cosTinyF (crCosVF W) ex hard = true) :
     CosSpec32In (cosInFn W ex name H).run := by
   refine ⟨fun x hx => ?_, fun x hx => ?_⟩
   · rw [cosInFn_run]
-    refine trigInShell_enclX (F := Real.cos) (B := Mathri.TMD.cosfInB)
+    refine absInShell_enclX (F := Real.cos) (B := Mathri.TMD.cosfInB)
       (fun t => by simp [Real.cos_neg]) (fun t => by simp [Mathri.TMD.cosfInB, abs_neg])
       (fun x hx ht => cosTiny_enclX hx ht) (fun x hx hlo hp => ?_) htmd hw hex hhard x hx
     obtain ⟨kf, kb⟩ := crCosV_spec hP hW hencl hoc hos x hx hlo
     exact inMain kf kb (cosfB_le_one _) (Real.abs_cos_le_one _)
       (cos_ne_zero_of_grid (F32.onGrid_val hx)) hp
-  · rw [cosInFn_run]; exact trigInShell_nan _ _ _ _ hx
+  · rw [cosInFn_run]; exact absInShell_nan _ _ _ _ hx
 
 end Mathri.Cos

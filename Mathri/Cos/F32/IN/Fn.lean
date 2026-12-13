@@ -4,11 +4,13 @@ rounding, in the interval shell of `Mathri.Sin.F32.IN.Fn`. Its tiny path is `[1�
 (`cos x` lies strictly between `1 - 2^-24` and `1`), `[1, 1]` at `±0`.
 -/
 import Mathri.Cos.F32.CR.Fn
-import Mathri.Sin.F32.IN.Fn
+import Mathri.F32.InShell
 
 namespace Mathri.Cos
 
-open Mathri.Sin Mathri.IR Mathri.F64 Mathri.Exp2 FloatLib.Floats
+open Mathri.Sin Mathri.IR Mathri.F64 FloatLib.Floats
+open Mathri.F32 (absInShellIR)
+open Mathri.F32 (Ends32 endsW endsWIR)
 
 /-- The tiny path of `cos`: `[1, 1]` at `±0`, `[1⁻, 1]` otherwise. -/
 def cosTinyF (ux : BitVec 32) : Ends32 :=
@@ -84,6 +86,6 @@ theorem crCosVIR_eval (W : CRWords) (x : Binary32) :
 /-- The program of `cosf_in` around the words `W`. -/
 def cosInFn (W : CRWords) (ex : List (BitVec 32 × BitVec 32)) (name : String)
     (H : ExHash := .empty) : Fn1I :=
-  ⟨name, trigInShellIR false cosTinyIR (crCosVIR W) ex H⟩
+  ⟨name, absInShellIR false cosTinyIR (crCosVIR W) ex H⟩
 
 end Mathri.Cos

@@ -20,6 +20,8 @@ import Mathri.Cos.Spec
 namespace Mathri.Cos
 
 open Mathri.Sin Mathri.IR Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.F32 (grid_eq_of_close)
+open Mathri.F32 (toNat_xor_sign)
 open Mathri.F32 (lookup_mem)
 open Mathri.F32 (word_abs_toNat)
 

@@ -48,7 +48,7 @@ theorem roundAt_tan_tiny_pos {x : ℝ} (hg : OnGrid x) (hx0 : 0 < x) (hx : x < 1
     rw [e]
     have : (2 * (2 : ℝ) ^ E) * (1 / 2 ^ 24) = 2 * (2 ^ E / 2 ^ 24) := by ring
     nlinarith
-  refine Mathri.Sin.grid_eq_of_close (onGrid_roundAt _) hg E ?_ (by rw [hax]; exact hE1) (by linarith)
+  refine F32.grid_eq_of_close (onGrid_roundAt _) hg E ?_ (by rw [hax]; exact hE1) (by linarith)
   rw [abs_of_nonneg (by linarith)]; linarith
 
 /-- `roundAt (tan x) = x` for a binary32 grid point `0 < |x| < 2^-12`. -/

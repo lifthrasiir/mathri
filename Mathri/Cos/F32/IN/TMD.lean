@@ -6,7 +6,7 @@ For a finite binary32 `x ≥ 2^-12`, either `x` is listed in `cosfInHard` togeth
 words of `RD(cos x)` and `RU(cos x)`, which differ only when `cos x` is no binary32, or no binary32
 at all lies within `b(x) = cosfB |x| + 2^-150` of `cos x` (`cosfB` is the error bound of the binary64 kernel, as for
 `mathri_cosf_cr`, `Mathri.TMD.cosf_tmd`). The list is 97 long. Negative inputs follow by parity
-(`Mathri.Sin.tmdIn_signed`). Below `2^-12`, `cos x` lies within `b` of `1` and the program takes its own
+(`F32.tmdIn_signed`). Below `2^-12`, `cos x` lies within `b` of `1` and the program takes its own
 path.
 
 Audit: the list between the markers is the tool's output, byte for byte,

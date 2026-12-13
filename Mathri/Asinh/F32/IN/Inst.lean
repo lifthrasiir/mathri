@@ -17,7 +17,8 @@ import Mathri.Asinh.F32.IN.HardAcosh1
 
 namespace Mathri.Asinh.F32.IN.Inst
 
-open FloatLib.Floats Mathri.Sin Mathri.Tan Mathri.Asinh Mathri.Exp2 Mathri.F64 Mathri.Log2
+open FloatLib.Floats Mathri.Sin Mathri.Asinh Mathri.Exp2 Mathri.F64 Mathri.Log2
+open Mathri.F32 (hardWords inHardOK)
 open Mathri.Log2.F64.Data
 open Mathri.Atan (signedKerF acosInHardOK)
 open Mathri.Atan.F32.IN.Inst (exIn)

@@ -99,4 +99,18 @@ theorem word32_toNat (x : Binary32) :
   have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
   rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hw]
 
+/-- Setting the sign bit of a word below `2^31` adds `2^31`. -/
+theorem toNat_xor_sign {w : ℕ} (hw : w < 2 ^ 31) :
+    (BitVec.ofNat 32 w ^^^ 0x80000000#32).toNat = w + 2 ^ 31 := by
+  rw [BitVec.toNat_xor, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
+  change w ^^^ 2 ^ 31 = w + 2 ^ 31
+  have hor : 2 ^ 31 * 1 + w = 2 ^ 31 * 1 ||| w := Nat.two_pow_add_eq_or_of_lt hw 1
+  rw [show w + 2 ^ 31 = 2 ^ 31 * 1 + w by ring, hor]
+  apply Nat.eq_of_testBit_eq
+  intro i
+  simp only [Nat.testBit_xor, Nat.testBit_or, mul_one, Nat.testBit_two_pow]
+  by_cases h : i = 31
+  · subst h; simp [Nat.testBit_lt_two_pow hw]
+  · simp [Ne.symm h]
+
 end Mathri.F32

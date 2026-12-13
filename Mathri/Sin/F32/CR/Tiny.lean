@@ -8,19 +8,6 @@ namespace Mathri.Sin
 
 open Mathri.F32 FloatLib.Floats Formats.BinaryInterchange
 
-/-- Two grid points at or above `2^E`, closer than `2^(E-23)`, are equal. -/
-theorem grid_eq_of_close {a b : ℝ} (ha : OnGrid a) (hb : OnGrid b) (E : ℤ)
-    (hEa : (2 : ℝ) ^ E ≤ |a|) (hEb : (2 : ℝ) ^ E ≤ |b|) (hab : |a - b| < 2 ^ (E - 23)) : a = b := by
-  obtain ⟨n, rfl⟩ := exists_int_of_le ha E hEa
-  obtain ⟨m, rfl⟩ := exists_int_of_le hb E hEb
-  have hg := two_zpow_pos (E - 23)
-  rw [← sub_mul, abs_mul, abs_of_pos hg] at hab
-  have h1 : |((n - m : ℤ) : ℝ)| < 1 := by
-    push_cast; exact (mul_lt_iff_lt_one_left hg).1 hab
-  have h2 : |n - m| < 1 := by exact_mod_cast h1
-  have : n = m := by rw [abs_lt] at h2; omega
-  rw [this]
-
 /-- `roundAt (sin x) = x` for a grid point `0 < |x| < 2^-12`. -/
 theorem roundAt_sin_tiny {x : ℝ} (hg : OnGrid x) (hx0 : x ≠ 0) (hx : |x| < 1 / 4096) :
     Model.roundAt fmt (Real.sin x) = x := by

@@ -15,14 +15,14 @@ import Mathri.Atan2.F32.IN.Tiny
 import Mathri.Atan2.F32.IN.TMD
 import Mathri.Atan2.F32.CR.Spec
 import Mathri.Atan2.F32.Spec
-import Mathri.Sin.F32.IN.Spec
+import Mathri.F32.InShellSpec
 
 namespace Mathri.Atan2
 
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange Mathri.Real
+open Mathri.F32 (Ends32 endsW)
 open Mathri.F32 (wordOf)
 open Mathri.Atan (AtWords AtInst ArcAccData ArcAccInst ArcLinOK atB pos_ge)
-open Mathri.Exp2 (Ends32 endsW)
 
 set_option exponentiation.threshold 2000
 set_option maxRecDepth 20000
@@ -37,15 +37,15 @@ theorem signBit_neg {z : Binary32} (h : F32.signBit z = false) : F32.signBit (-z
     unfold F32.signBit at h; simpa using h
   rw [← F32.ofNatBits_xor_sign z]
   unfold F32.signBit
-  rw [Mathri.F32.toNatBits_ofNatBits32 _ (by rw [Mathri.Sin.toNat_xor_sign h31]; omega),
-    Mathri.Sin.toNat_xor_sign h31]
+  rw [F32.toNatBits_ofNatBits32 _ (by rw [Mathri.F32.toNat_xor_sign h31]; omega),
+    Mathri.F32.toNat_xor_sign h31]
   simp
 
 /-- **The ends of `-v`** for `v > 0`: negated and swapped. -/
 theorem enclX_neg {lo hi : Binary32} {v : ℝ} (h : F32.EnclX lo hi v) (hv : 0 < v) :
     F32.EnclX (-hi) (-lo) (-v) := by
   obtain ⟨he, hs, hz, -⟩ := h
-  refine ⟨Mathri.Sin.encl_neg he, fun hne z fz e => ?_, fun h => absurd h (by linarith),
+  refine ⟨F32.encl_neg he, fun hne z fz e => ?_, fun h => absurd h (by linarith),
     fun _ hf h0 => ?_⟩
   · refine hs (fun e' => hne (by rw [e'])) (-z) (F32.neg_fin fz) ?_
     rw [F32.val_neg fz, e, neg_neg]
@@ -188,10 +188,10 @@ theorem atan2fGI_nan : ∀ y x : Binary32,
     decide +kernel
   unfold atan2fGI
   rcases h with h | h
-  · rw [ite_eq_right (Mathri.F32.nan_ax h)]; exact ⟨hn, hn⟩
+  · rw [ite_eq_right (F32.nan_ax h)]; exact ⟨hn, hn⟩
   · dsimp only
     by_cases h1 : (wordOf y &&& 0x7fffffff#32).toNat < (0x7f800001#32).toNat
-    · rw [ite_eq_left h1, ite_eq_right (Mathri.F32.nan_ax h)]; exact ⟨hn, hn⟩
+    · rw [ite_eq_left h1, ite_eq_right (F32.nan_ax h)]; exact ⟨hn, hn⟩
     · rw [ite_eq_right h1]; exact ⟨hn, hn⟩
 
 /-- The magnitude ends of `a2fMagI` on the numbers of `ux`, `ax`, `ay`, around `g`. -/
@@ -228,8 +228,8 @@ theorem sg_ends (y : Binary32) (l h : ℕ) (hl : l < 2 ^ 31) (hh : h < 2 ^ 31) :
     simp only [hs, ite_true, this, decide_false, Bool.false_eq_true, ite_false, endsW, el, eh]
   · have : 0x80000000 ≤ ExecFloat.Binary.toNatBits y := by omega
     simp only [hs, ite_false, this, decide_true, ite_true, negEnds, endsW, el, eh]
-    rw [Mathri.F32.toNatBits_ofNatBits32 _ (by omega), Mathri.F32.toNatBits_ofNatBits32 _ (by omega),
-      Mathri.Sin.toNat_xor_sign hh, Mathri.Sin.toNat_xor_sign hl]
+    rw [F32.toNatBits_ofNatBits32 _ (by omega), F32.toNatBits_ofNatBits32 _ (by omega),
+      Mathri.F32.toNat_xor_sign hh, Mathri.F32.toNat_xor_sign hl]
     rfl
 
 end

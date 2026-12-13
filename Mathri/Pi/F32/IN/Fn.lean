@@ -11,7 +11,7 @@ correctly rounded versions (`Mathri.Pi.F32.Fn`), with both ends:
                                  correctly rounded program without its exceptions (`pfSign` of
                                  `RN(v)`, `pfZeroOK`): the IEEE zeros and poles, and ±1
     otherwise                    the ends from the kernel value `v` on `|x|`, negated for a negative
-                                 `x` when the function is odd (`pfSV`), as `Mathri.Sin.trigTailF`,
+                                 `x` when the function is odd (`pfSV`), as `F32.absTailF`,
                                  with the exceptions keyed by `ax`
 
 The kernel's value at the exact points of `sinpi` and `cospi` is `±(1 - 2^-53)`, not `±1`, and
@@ -19,12 +19,14 @@ The kernel's value at the exact points of `sinpi` and `cospi` is `±(1 - 2^-53)`
 quarter-integers (`±1`). The strict axiom leaves these points out.
 -/
 import Mathri.Pi.F32.Fn
-import Mathri.Sin.F32.IN.Fn
+import Mathri.F32.InShell
 import Mathri.Cos.F32.IN.Fn
 
 namespace Mathri.Pi
 
-open Mathri.IR Mathri.Sin Mathri.Tan Mathri.Cos Mathri.F64 Mathri.Exp2 FloatLib.Floats
+open Mathri.IR Mathri.Sin Mathri.Tan Mathri.Cos Mathri.F64 FloatLib.Floats
+open Mathri.F32 (absTailF absTailIR absTailIR_eval)
+open Mathri.F32 (Ends32 endsW endsWIR m63)
 open FloatLib.Floats.Formats.BinaryInterchange
 
 /-! ## The Lean model -/
@@ -70,7 +72,7 @@ def pfInMainF (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVec 32)) (x 
       pfSign fn (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))
         (pfPos W fn [] (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32)
           (ExecFloat.Binary.abs x)), ())
-  else trigTailF fn.odd ex (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))
+  else absTailF fn.odd ex (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))
     (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32)
     (pfSVF W fn (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (ExecFloat.Binary.abs x))
 
@@ -134,7 +136,7 @@ def pfInMainIR (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVec 32)) (H
     Exp [.u32, .u32, .f32] (.tup [.f32, .f32]) :=
   .ite (pfExactIR fn)
     (.let_ (pfSignIR fn (pfMainIR W fn)) (.tcons (v# 0) (.tcons (v# 0) .tnil)))
-    (.let_ (pfSVIR W fn) (trigTailIR fn.odd H ex))
+    (.let_ (pfSVIR W fn) (absTailIR fn.odd H ex))
 
 /-- The CR path without exceptions, in the context `[ax, ux, x]`, as the model writes it. -/
 theorem pfSignMain_eval (W : CRWords) (fn : PiFn) (ax ux : BitVec 32) (x : Binary32) :
@@ -152,7 +154,7 @@ theorem pfInMainIR_eval (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVe
           (.cons (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (.cons x .nil))) =
       pfInMainF W fn ex x := by
   simp only [pfInMainIR, Exp.evalP, Env.get, pfExactIR_eval, pfSignMain_eval, pfSVIR_eval,
-    trigTailIR_eval]
+    absTailIR_eval]
   rfl
 
 /-- `pfInSmallF`, in the context `[ax, ux, x]`. -/

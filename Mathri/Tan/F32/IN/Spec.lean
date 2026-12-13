@@ -1,6 +1,6 @@
 /-
 `tanf_in` meets `TanSpec32In` (`tanInFn_spec`): the shell's strict enclosure
-(`Mathri.Sin.trigInShell_enclX`) with the tiny path `[x, x⁺]` / `[x⁻, x]` (`tanTiny_enclX`) and the binary64 quotient within the bound
+(`F32.absInShell_enclX`) with the tiny path `[x, x⁺]` / `[x⁻, x]` (`tanTiny_enclX`) and the binary64 quotient within the bound
 of `tfMainQ_spec` of `tan x`, `|tan x| ≤ 2^61` (`tf_bound`); `tan x ≠ 0` on a nonzero binary32, as
 `π` is irrational.
 -/
@@ -10,20 +10,24 @@ import Mathri.Sin.F32.IN.Spec
 
 namespace Mathri.Tan
 
-open Mathri.Sin Mathri.IR Mathri.F64 Mathri.Exp2 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.Sin Mathri.IR Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.F32 (absInHardOK absInShell absInShellIR absInShellIR_eval absInShell_enclX
+  absInShell_nan absInShell_zero hardWords inMainV rn_side_dn rn_side_up tinyAboveF tinyAboveIR
+  tinyAboveIR_eval)
+open Mathri.F32 (endsW_eq word_and_abs)
 open Mathri.F32 (word32_toNat)
 
 set_option maxRecDepth 8000
 
-/-- The ends of `tanTinyF` enclose `tan x` below `2^-12`. -/
+/-- The ends of `tinyAboveF` enclose `tan x` below `2^-12`. -/
 theorem tanTiny_encl {x : Binary32} (hx : F32.Fin32 x) (ht : |F32.val x| < 1 / 4096) :
-    F32.Encl (tanTinyF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).1
-      (tanTinyF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).2.1 (Real.tan (F32.val x)) := by
+    F32.Encl (tinyAboveF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).1
+      (tinyAboveF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).2.1 (Real.tan (F32.val x)) := by
   have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
   have hfw := (F32.fin_iff_word x).1 hx
   obtain ⟨s1, s2, s3, s4⟩ := F32.val_word_sign x hx
   have hpi := Real.pi_gt_three
-  unfold tanTinyF
+  unfold tinyAboveF
   rw [word_and_abs _ hw, word32_toNat x]
   by_cases hz : ExecFloat.Binary.toNatBits x % 2 ^ 31 = 0
   · simp only [hz, show (0 : ℕ) < (1#32).toNat from by decide, ite_true, endsW_eq, word32_toNat,
@@ -55,17 +59,17 @@ theorem tanTiny_encl {x : Binary32} (hx : F32.Fin32 x) (ht : |F32.val x| < 1 / 4
     obtain ⟨a1, a2⟩ := F32.prev_neg hx xn
     exact F32.encl_dn hx a1 a2 h1 (rn_side_dn hr)
 
-/-- The ends of `tanTinyF` enclose `tan x` strictly below `2^-12`: `[x, x]` at the zeros, and
+/-- The ends of `tinyAboveF` enclose `tan x` strictly below `2^-12`: `[x, x]` at the zeros, and
 elsewhere `tan x` rounds to nearest to `x ≠ tan x`; the inner end is `x`. -/
 theorem tanTiny_enclX {x : Binary32} (hx : F32.Fin32 x) (ht : |F32.val x| < 1 / 4096) :
-    F32.EnclX (tanTinyF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).1
-      (tanTinyF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).2.1 (Real.tan (F32.val x)) := by
+    F32.EnclX (tinyAboveF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).1
+      (tinyAboveF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).2.1 (Real.tan (F32.val x)) := by
   have hE := tanTiny_encl hx ht
   have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
   have hfw := (F32.fin_iff_word x).1 hx
   obtain ⟨s1, s2, s3, s4⟩ := F32.val_word_sign x hx
   have hpi := Real.pi_gt_three
-  unfold tanTinyF at hE ⊢
+  unfold tinyAboveF at hE ⊢
   rw [word_and_abs _ hw, word32_toNat x] at hE ⊢
   by_cases hz : ExecFloat.Binary.toNatBits x % 2 ^ 31 = 0
   · simp only [hz, show (0 : ℕ) < (1#32).toNat from by decide, ite_true, endsW_eq, word32_toNat,
@@ -98,7 +102,7 @@ theorem tanTiny_enclX {x : Binary32} (hx : F32.Fin32 x) (ht : |F32.val x| < 1 / 
     unfold F32.signBit; simp only [decide_eq_true_eq]; omega
 
 set_option maxHeartbeats 1000000 in
-/-- The facts on the quotient that `trigInShell_enclX` needs, for `tan`. -/
+/-- The facts on the quotient that `absInShell_enclX` needs, for `tan`. -/
 theorem tfQV_main {P : CRTab} {W : CRWords} (hI : CRInst P W) (x : Binary32) (hx : F32.Fin32 x)
     (hlo : 1 / 4096 ≤ |F32.val x|)
     (hp : ∀ y : Binary32, F32.Fin32 y → |F32.val y - Real.tan (F32.val x)| ≤
@@ -135,34 +139,34 @@ theorem tfQV_main {P : CRTab} {W : CRWords} (hI : CRInst P W) (x : Binary32) (hx
 
 theorem tanInFn_run (W : CRWords) (ex : List (BitVec 32 × BitVec 32)) (name : String) (H : ExHash)
     (x : Binary32) : (tanInFn W ex name H).run x =
-      ((trigInShell true tanTinyF (fun x => tfMainQ W x (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)))
+      ((absInShell true tinyAboveF (fun x => tfMainQ W x (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)))
         ex x).1,
-       (trigInShell true tanTinyF (fun x => tfMainQ W x (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)))
+       (absInShell true tinyAboveF (fun x => tfMainQ W x (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)))
         ex x).2.1) := by
-  rw [Fn1I.run, show (tanInFn W ex name H).body = trigInShellIR true tanTinyIR (tfQVIR W) ex H from rfl,
-    trigInShellIR_eval true (fun x => tanTinyIR_eval _ x) (tfQVIR_eval W) ex H x]
+  rw [Fn1I.run, show (tanInFn W ex name H).body = absInShellIR true tinyAboveIR (tfQVIR W) ex H from rfl,
+    absInShellIR_eval true (fun x => tinyAboveIR_eval _ x) (tfQVIR_eval W) ex H x]
 
 /-- **The strict enclosure of `tan x`**, given the strict axiom, with its hard cases as exceptions. -/
 theorem tanInFn_spec {P : CRTab} {W : CRWords} (hI : CRInst P W)
     (ex : List (BitVec 32 × BitVec 32)) (name : String) {H : ExHash} {hard : List (ℕ × ℕ × ℕ)}
     (hw : hardWords hard = true) (hex : ex.all (fun p => (hard.lookup p.1.toNat).isSome) = true)
     (htmd : Mathri.TMD.TanfInTMD hard)
-    (hhard : trigInHardOK true tanTinyF
+    (hhard : absInHardOK true tinyAboveF
       (fun x => tfMainQ W x (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))) ex hard = true) :
     TanSpec32In (tanInFn W ex name H).run := by
   refine ⟨fun x hx => ?_, fun x hx => ?_, fun x hx h0 => ?_⟩
   · rw [tanInFn_run]
-    exact trigInShell_enclX (F := Real.tan) (B := Mathri.TMD.tanfInB)
+    exact absInShell_enclX (F := Real.tan) (B := Mathri.TMD.tanfInB)
       (fun t => by simp [Real.tan_neg]) (fun t => by simp [Mathri.TMD.tanfInB, Real.tan_neg, Real.cos_neg, abs_neg])
       (fun x hx ht => tanTiny_enclX hx ht) (fun x hx hlo hp => tfQV_main hI x hx hlo hp) htmd hw hex
       hhard x hx
-  · rw [tanInFn_run]; exact trigInShell_nan _ _ _ _ hx
+  · rw [tanInFn_run]; exact absInShell_nan _ _ _ _ hx
   · rw [tanInFn_run]
-    refine trigInShell_zero _ _ _ (fun x hx h0 => ?_) hx h0
+    refine absInShell_zero _ _ _ (fun x hx h0 => ?_) hx h0
     have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
     have hz : ExecFloat.Binary.toNatBits x % 2 ^ 31 = 0 := by
       by_contra h; exact (F32.val_word_sign x hx).2.2.1 h h0
-    unfold tanTinyF
+    unfold tinyAboveF
     rw [word_and_abs _ hw, hz]
     simp only [show (0 : ℕ) < (1#32).toNat from by decide, ite_true, endsW_eq, word32_toNat,
       ExecFloat.Binary.ofNatBits_toNatBits]

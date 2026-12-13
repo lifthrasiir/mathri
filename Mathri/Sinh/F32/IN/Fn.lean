@@ -1,11 +1,11 @@
 /-
 The binary32 interval versions `sinhf_in`, `coshf_in` and `tanhf_in` as MathriIR programs, and their
 Lean models, around the binary64 kernels of `mathri_<f>f_cr` (`Mathri.Sinh.F32.Fn`) without their
-final rounding, in the interval shell of `sinf_in` (`Mathri.Sin.trigInShell`):
+final rounding, in the interval shell of `sinf_in` (`F32.absInShell`):
 
     ux = bits(x); ax = ux & 0x7fffffff
     sinhf_in:  ax < 0x42b2d4fd    the shell on the kernel's value on |x|, negated for x < 0; tiny
-                                  path [x, x⁺] for x > 0 (`tanTinyF`: sinh x lies within x³/2
+                                  path [x, x⁺] for x > 0 (`tinyAboveF`: sinh x lies within x³/2
                                   above x)
                finite             [largest finite, +∞], negated and swapped for x < 0
                                   (|sinh x| ≥ 2^128)
@@ -14,7 +14,7 @@ final rounding, in the interval shell of `sinf_in` (`Mathri.Sin.trigInShell`):
                finite             [largest finite, +∞]
                ±∞                 [+∞, +∞]
     tanhf_in:  ax < 0x41200000    the shell on the kernel's value on |x|, negated for x < 0; tiny
-                                  path [x⁻, x] for x > 0 (`sinTinyF`)
+                                  path [x⁻, x] for x > 0 (`tinyBelowF`)
                finite             [1⁻, 1], negated and swapped for x < 0 (1 - 2^-27 ≤ tanh |x| < 1)
                ±∞                 [±1, ±1]
     NaN                           [NaN, NaN]
@@ -24,7 +24,10 @@ import Mathri.Atan.F32.IN.Fn
 
 namespace Mathri.Sinh
 
-open Mathri.IR Mathri.F64 Mathri.Exp2 Mathri.Sin Mathri.Tan FloatLib.Floats
+open Mathri.IR Mathri.F64 Mathri.Exp2 FloatLib.Floats
+open Mathri.F32 (absInShell absInShellIR absInShellIR_eval tinyAboveF tinyAboveIR tinyAboveIR_eval
+  tinyBelowF tinyBelowIR tinyBelowIR_eval)
+open Mathri.F32 (Ends32 endsW endsWIR)
 open Mathri.F32 (wordOf)
 open Mathri.Atan (signedKerF signedKerIR signedKerIR_eval)
 
@@ -58,21 +61,21 @@ def absKerF (ker : BitVec 32 → Binary64) (x : Binary32) : Binary64 := ker (wor
 def sinhInG (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) (x : Binary32) :
     Ends32 :=
   if (wordOf x &&& 0x7fffffff#32).toNat < (0x42b2d4fd#32).toNat then
-    trigInShell true tanTinyF (signedKerF ker) ex x
+    absInShell true tinyAboveF (signedKerF ker) ex x
   else bigF 0x7f7fffff#32 0x7f800000#32 0x7f800000#32 (wordOf x)
 
 /-- `coshf_in` around a kernel on `ax`. -/
 def coshInG (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) (x : Binary32) :
     Ends32 :=
   if (wordOf x &&& 0x7fffffff#32).toNat < (0x42b2d4fd#32).toNat then
-    trigInShell false coshTinyF (absKerF ker) ex x
+    absInShell false coshTinyF (absKerF ker) ex x
   else bigEvenF 0x7f7fffff#32 0x7f800000#32 (wordOf x)
 
 /-- `tanhf_in` around a kernel on `ax`. -/
 def tanhInG (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) (x : Binary32) :
     Ends32 :=
   if (wordOf x &&& 0x7fffffff#32).toNat < (0x41200000#32).toNat then
-    trigInShell true sinTinyF (signedKerF ker) ex x
+    absInShell true tinyBelowF (signedKerF ker) ex x
   else bigF 0x3f7fffff#32 0x3f800000#32 0x3f800000#32 (wordOf x)
 
 abbrev sinhInF (S : ShWords) (ex : List (BitVec 32 × BitVec 32)) : Binary32 → Ends32 :=
@@ -117,19 +120,19 @@ def limIR (lim : BitVec 32) (main big : Exp [.f32] (.tup [.f32, .f32])) :
 /-- `sinhf_in`. -/
 def sinhInIR (S : ShWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
     Exp [.f32] (.tup [.f32, .f32]) :=
-  limIR 0x42b2d4fd#32 (trigInShellIR true tanTinyIR (signedKerIR (sinhKerIR S)) ex H)
+  limIR 0x42b2d4fd#32 (absInShellIR true tinyAboveIR (signedKerIR (sinhKerIR S)) ex H)
     (bigIR 0x7f7fffff#32 0x7f800000#32 0x7f800000#32)
 
 /-- `coshf_in`. -/
 def coshInIR (S : ShWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
     Exp [.f32] (.tup [.f32, .f32]) :=
-  limIR 0x42b2d4fd#32 (trigInShellIR false coshTinyIR (coshKerIR S) ex H)
+  limIR 0x42b2d4fd#32 (absInShellIR false coshTinyIR (coshKerIR S) ex H)
     (bigEvenIR 0x7f7fffff#32 0x7f800000#32)
 
 /-- `tanhf_in`. -/
 def tanhInIR (S : ShWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
     Exp [.f32] (.tup [.f32, .f32]) :=
-  limIR 0x41200000#32 (trigInShellIR true sinTinyIR (signedKerIR (tanhKerIR S)) ex H)
+  limIR 0x41200000#32 (absInShellIR true tinyBelowIR (signedKerIR (tanhKerIR S)) ex H)
     (bigIR 0x3f7fffff#32 0x3f800000#32 0x3f800000#32)
 
 /-! ## The programs compute the models -/
@@ -158,19 +161,19 @@ theorem limIR_eval (lim : BitVec 32) (main big : Exp [.f32] (.tup [.f32, .f32]))
 
 theorem sinhInIR_eval (S : ShWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
     (x : Binary32) : (sinhInIR S ex H).eval (.cons x .nil) = sinhInF S ex x := by
-  rw [sinhInIR, limIR_eval, bigIR_eval, trigInShellIR_eval true (fun x => tanTinyIR_eval _ x)
+  rw [sinhInIR, limIR_eval, bigIR_eval, absInShellIR_eval true (fun x => tinyAboveIR_eval _ x)
     (signedKerIR_eval (fun ax _ _ => sinhKerIR_eval _ S ax _)) ex H x]
   rfl
 
 theorem coshInIR_eval (S : ShWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
     (x : Binary32) : (coshInIR S ex H).eval (.cons x .nil) = coshInF S ex x := by
-  rw [coshInIR, limIR_eval, bigEvenIR_eval, trigInShellIR_eval false (fun x => coshTinyIR_eval _ x)
+  rw [coshInIR, limIR_eval, bigEvenIR_eval, absInShellIR_eval false (fun x => coshTinyIR_eval _ x)
     (kerF := absKerF (coshKerF S)) (fun x => coshKerIR_eval _ S _ _) ex H x]
   rfl
 
 theorem tanhInIR_eval (S : ShWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
     (x : Binary32) : (tanhInIR S ex H).eval (.cons x .nil) = tanhInF S ex x := by
-  rw [tanhInIR, limIR_eval, bigIR_eval, trigInShellIR_eval true (fun x => sinTinyIR_eval _ x)
+  rw [tanhInIR, limIR_eval, bigIR_eval, absInShellIR_eval true (fun x => tinyBelowIR_eval _ x)
     (signedKerIR_eval (fun ax _ _ => tanhKerIR_eval _ S ax _)) ex H x]
   rfl
 

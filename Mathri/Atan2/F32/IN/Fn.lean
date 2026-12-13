@@ -8,7 +8,7 @@ swapped for a `y` with its sign bit set:
     π, π/2, π/4, 3π/4      → [w - 1, w] for the word `w` of RN, which lies above
     the general case       → the tiny branch: the ends from the binary64 below `q0`
                              (`Mathri.Atan2.F32.IN.Tiny`); elsewhere the ends from `r`
-                             (`Mathri.F32.tailF`) when `r` lies more than `2^-46·r` from `RN32(r)`
+                             (`F32.tailF`) when `r` lies more than `2^-46·r` from `RN32(r)`
                              (`a2fGate`), else the word below `G` from the accurate path with
                              the truncated output and the next word (`atan2f_in_accurate`).
 -/
@@ -19,8 +19,8 @@ import Mathri.Atan2.F32.IN.Lin
 namespace Mathri.Atan2
 
 open Mathri.IR Mathri.F64 FloatLib.Floats
+open Mathri.F32 (Ends32 endsW endsWIR k46 m63)
 open Mathri.F32 (wordOf)
-open Mathri.Exp2 (Ends32 endsW endsWIR m63 k46)
 open Mathri.Atan (AtWords ArcAccData)
 
 /-! ## The Lean model -/

@@ -4,14 +4,14 @@ their Lean models, around the binary64 kernels of `mathri_<f>f_cr` (`Mathri.Asin
 their final rounding:
 
     ux = bits(x); ax = ux & 0x7fffffff
-    asinhf_in:  ax < +∞           the interval shell of `sinf_in` (`Mathri.Sin.trigInShell`) on the
+    asinhf_in:  ax < +∞           the interval shell of `sinf_in` (`F32.absInShell`) on the
                                   kernel's value on |x|, negated for x < 0; tiny path [x⁻, x] for
-                                  x > 0 (`sinTinyF`: arsinh x lies within x³/2 below x)
+                                  x > 0 (`tinyBelowF`: arsinh x lies within x³/2 below x)
                 ±∞                [x, x]
-    atanhf_in:  ax < 1            the same shell; tiny path [x, x⁺] for x > 0 (`tanTinyF`)
+    atanhf_in:  ax < 1            the same shell; tiny path [x, x⁺] for x > 0 (`tinyAboveF`)
                 ±1                [x·∞, x·∞]
     acoshf_in:  x = 1             [+0, +0]
-                1 < x < +∞        the ends from the kernel's value (`Mathri.Sin.trigTailF`), with
+                1 < x < +∞        the ends from the kernel's value (`F32.absTailF`), with
                                   the exceptions keyed by ux
                 +∞                [+∞, +∞]
     otherwise                     [NaN, NaN]
@@ -21,7 +21,10 @@ import Mathri.Atan.F32.IN.Fn
 
 namespace Mathri.Asinh
 
-open Mathri.IR Mathri.F64 Mathri.Exp2 Mathri.Log2 Mathri.Sin Mathri.Tan FloatLib.Floats
+open Mathri.IR Mathri.F64 Mathri.Exp2 Mathri.Log2 Mathri.Sin FloatLib.Floats
+open Mathri.F32 (absInShell absInShellIR absInShellIR_eval absTailF absTailIR absTailIR_eval
+  tinyAboveF tinyAboveIR tinyAboveIR_eval tinyBelowF tinyBelowIR tinyBelowIR_eval)
+open Mathri.F32 (Ends32 endsW endsWIR)
 open Mathri.F32 (wordOf)
 open Mathri.Atan (signedKerF signedKerIR signedKerIR_eval)
 
@@ -38,14 +41,14 @@ def poleF (lim inf : BitVec 32) (ux : BitVec 32) : Ends32 :=
 def asinhInG (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) (x : Binary32) :
     Ends32 :=
   if (wordOf x &&& 0x7fffffff#32).toNat < (0x7f800000#32).toNat then
-    trigInShell true sinTinyF (signedKerF ker) ex x
+    absInShell true tinyBelowF (signedKerF ker) ex x
   else poleF 0x7f800000#32 0x7f800000#32 (wordOf x)
 
 /-- `atanhf_in` around a kernel on `ax`. -/
 def atanhInG (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) (x : Binary32) :
     Ends32 :=
   if (wordOf x &&& 0x7fffffff#32).toNat < (0x3f800000#32).toNat then
-    trigInShell true tanTinyF (signedKerF ker) ex x
+    absInShell true tinyAboveF (signedKerF ker) ex x
   else poleF 0x3f800000#32 0x7f800000#32 (wordOf x)
 
 /-- `acoshf_in` around a kernel on `ux`: `ux - 0x3f800000` below `0x40000000` is a finite `x ≥ 1`,
@@ -54,7 +57,7 @@ def acoshInG (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32))
     Ends32 :=
   if (wordOf x - 0x3f800000#32).toNat < (0x40000000#32).toNat then
     if wordOf x = 0x3f800000#32 then endsW 0#32 0#32
-    else trigTailF false ex (wordOf x) (wordOf x) (ker (wordOf x))
+    else absTailF false ex (wordOf x) (wordOf x) (ker (wordOf x))
   else if (wordOf x - 0x3f800000#32) = 0x40000000#32 then endsW 0x7f800000#32 0x7f800000#32
   else endsW 0x7fc00000#32 0x7fc00000#32
 
@@ -81,14 +84,14 @@ def poleIR (lim inf : BitVec 32) : Exp [.f32] (.tup [.f32, .f32]) :=
 def asinhInIR (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
     Exp [.f32] (.tup [.f32, .f32]) :=
   .ite (.ult (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word 0x7f800000#32))
-    (trigInShellIR true sinTinyIR (signedKerIR (asinhKerIR W)) ex H)
+    (absInShellIR true tinyBelowIR (signedKerIR (asinhKerIR W)) ex H)
     (poleIR 0x7f800000#32 0x7f800000#32)
 
 /-- `atanhf_in`. -/
 def atanhInIR (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
     Exp [.f32] (.tup [.f32, .f32]) :=
   .ite (.ult (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word 0x3f800000#32))
-    (trigInShellIR true tanTinyIR (signedKerIR (atanhKerIR W)) ex H)
+    (absInShellIR true tinyAboveIR (signedKerIR (atanhKerIR W)) ex H)
     (poleIR 0x3f800000#32 0x7f800000#32)
 
 /-- `acoshf_in`: in the context `[ux, ux, x]`, the first `ux` the key of the exceptions. -/
@@ -98,7 +101,7 @@ def acoshInIR (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
   (.let_ (v# 0)
   (.ite (.ult (.isub (v# 0) (.word 0x3f800000#32)) (.word 0x40000000#32))
     (.ite (.eq (v# 0) (.word 0x3f800000#32)) (endsWIR 0#32 0#32)
-      (.let_ (acoshKerIR W) (trigTailIR false H ex)))
+      (.let_ (acoshKerIR W) (absTailIR false H ex)))
     (.ite (.eq (.isub (v# 0) (.word 0x3f800000#32)) (.word 0x40000000#32))
       (endsWIR 0x7f800000#32 0x7f800000#32)
       (endsWIR 0x7fc00000#32 0x7fc00000#32))))
@@ -112,7 +115,7 @@ theorem poleIR_eval (lim inf : BitVec 32) (x : Binary32) :
 
 theorem asinhInIR_eval (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
     (x : Binary32) : (asinhInIR W ex H).eval (.cons x .nil) = asinhInF W ex x := by
-  have hs := trigInShellIR_eval true (fun x => sinTinyIR_eval _ x)
+  have hs := absInShellIR_eval true (fun x => tinyBelowIR_eval _ x)
     (signedKerIR_eval (fun ax _ _ => asinhKerIR_eval _ W ax _)) ex H x
   have hp := poleIR_eval 0x7f800000#32 0x7f800000#32 x
   unfold Exp.eval at hs hp ⊢
@@ -121,7 +124,7 @@ theorem asinhInIR_eval (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) (H : 
 
 theorem atanhInIR_eval (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
     (x : Binary32) : (atanhInIR W ex H).eval (.cons x .nil) = atanhInF W ex x := by
-  have hs := trigInShellIR_eval true (fun x => tanTinyIR_eval _ x)
+  have hs := absInShellIR_eval true (fun x => tinyAboveIR_eval _ x)
     (signedKerIR_eval (fun ax _ _ => atanhKerIR_eval _ W ax _)) ex H x
   have hp := poleIR_eval 0x3f800000#32 0x7f800000#32 x
   unfold Exp.eval at hs hp ⊢
@@ -131,7 +134,7 @@ theorem atanhInIR_eval (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) (H : 
 theorem acoshInIR_eval (W : L64Words) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
     (x : Binary32) : (acoshInIR W ex H).eval (.cons x .nil) = acoshInF W ex x := by
   unfold Exp.eval acoshInIR acoshInF acoshInG
-  simp only [Exp.evalP, Env.get, decide_eq_true_eq, acoshKerIR_eval, trigTailIR_eval, endsWIR,
+  simp only [Exp.evalP, Env.get, decide_eq_true_eq, acoshKerIR_eval, absTailIR_eval, endsWIR,
     endsW]
 
 /-- The program of `asinhf_in`. -/

@@ -11,6 +11,7 @@ import Mathri.Log2.Promise
 namespace Mathri.Log2.F32.IN.Gen
 
 open Mathri.Log2 Mathri.Exp2 Mathri.F64 Mathri.Log2.F32.Inst
+open Mathri.F32 (endsW exEnds exNone exWordF inExF inTailF k46 m63)
 
 /-- The inexact hard cases of the axiom with their lower ends, as words. -/
 def ex : List (BitVec 32 × BitVec 32) :=
@@ -22,13 +23,13 @@ theorem ex_ok : ex.all (fun p => (Mathri.TMD.log2fInHard.lookup p.1.toNat).isSom
 
 set_option maxRecDepth 100000 in
 theorem hard_ok : l2InHardOK (l2KerF W) ex Mathri.TMD.log2fInHard = true := by
-  float_decide [l2InHardOK, l2InShell, inTailF, m63, k46, e2InExF, exWordF, exEnds, exNone, endsW, Mathri.F32.tailF, l2KerF, l2KerG, l2PolyTail, l2PolyF,
+  float_decide [l2InHardOK, l2InShell, inTailF, m63, k46, inExF, exWordF, exEnds, exNone, endsW, F32.tailF, l2KerF, l2KerG, l2PolyTail, l2PolyF,
     l2Tab, extF, rndF, cvt64F, f64w, wAdd, w1024, wOne, W, ex, Mathri.TMD.log2fInHard]
 
 set_option maxRecDepth 100000 in
 /-- At `1` the program returns `[+0, +0]`. -/
 theorem one_ok : l2InHardOK (l2KerF W) ex [(0x3f800000, 0, 0)] = true := by
-  float_decide [l2InHardOK, l2InShell, inTailF, m63, k46, e2InExF, exWordF, exEnds, exNone, endsW, Mathri.F32.tailF, l2KerF, l2KerG, l2PolyTail, l2PolyF,
+  float_decide [l2InHardOK, l2InShell, inTailF, m63, k46, inExF, exWordF, exEnds, exNone, endsW, F32.tailF, l2KerF, l2KerG, l2PolyTail, l2PolyF,
     l2Tab, extF, rndF, cvt64F, f64w, wAdd, w1024, wOne, W, ex, Mathri.TMD.log2fInHard]
 
 /-- The enclosure. -/

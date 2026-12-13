@@ -8,7 +8,7 @@ For a finite binary32 `a` with `0 < a < 2^24` off the exact points (`2a` an inte
 listed together with the words of `RD(f(a))` and `RU(f(a))`, which differ only when `f(a)` is no
 binary32, or no binary32 at all lies within `pifB a` of `f(a)`, the error bound of the kernel, as
 for `mathri_FN_cr` (`Mathri.TMD.pifR`, `Mathri.TMD.pifB`). Negative inputs follow by parity
-(`Mathri.Sin.tmdIn_signed`). Below `2^-14`, `cos(πa)` lies within that bound of `1` and `cospi`
+(`F32.tmdIn_signed`). Below `2^-14`, `cos(πa)` lies within that bound of `1` and `cospi`
 takes its own path.
 
 Audit: each list between the markers is the tool's output, byte for byte, e.g.

@@ -1,7 +1,7 @@
 /-
 `sinpif_in`, `cospif_in` and `tanpif_in` meet `PiSpec32In` (`pfInFn_spec`).
 
-* Off the exact points the ends come from the kernel (`Mathri.Sin.trigTail_enclX`): its value is
+* Off the exact points the ends come from the kernel (`F32.absTail_enclX`): its value is
   within `pifB |x|` of `f(x)` (`pfKer_spec`), and the strict axiom either lists the ends or leaves
   no binary32 within `pifB |x|` of `f(x)`. As `|f(x)| ≥ 2^-148` and `pifB |x| ≤ |f(x)|/2`
   (`pifB_half`), the kernel's value rounds to no zero.
@@ -14,12 +14,14 @@
 import Mathri.Pi.F32.IN.Fn
 import Mathri.Pi.F32.IN.TMD
 import Mathri.Pi.F32.Spec
-import Mathri.Sin.F32.IN.Spec
+import Mathri.F32.InShellSpec
 import Mathri.Cos.F32.IN.Spec
 
 namespace Mathri.Pi
 
-open Mathri.IR Mathri.Sin Mathri.Tan Mathri.Cos Mathri.F64 Mathri.Exp2 Mathri.TMD FloatLib.Floats
+open Mathri.IR Mathri.Sin Mathri.Tan Mathri.Cos Mathri.F64 Mathri.TMD FloatLib.Floats
+open Mathri.F32 (absTailF absTail_enclX hardWords inHardOK word_lt_fin)
+open Mathri.F32 (m63 word32_lit word_and_abs)
 open FloatLib.Floats.Formats.BinaryInterchange
 
 set_option maxRecDepth 8000
@@ -132,7 +134,7 @@ theorem pfInMainF_exact (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVe
 
 theorem pfInMainF_tail (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVec 32))
     {x : Binary32} (he : pfExactF fn (ExecFloat.Binary.abs x) = false) :
-    pfInMainF W fn ex x = trigTailF fn.odd ex (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))
+    pfInMainF W fn ex x = absTailF fn.odd ex (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))
       (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32)
       (pfSVF W fn (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (ExecFloat.Binary.abs x)) := by
   unfold pfInMainF
@@ -401,7 +403,7 @@ theorem pfIn_tail {P : CRTab} {W : CRWords} {fn : PiFn} {ex : List (BitVec 32 ×
     (hw : hardWords hard = true) (hex : ex.all (fun p => (hard.lookup p.1.toNat).isSome) = true)
     (hhard : inHardOK fn.odd (pfInF W fn ex) hard = true) {x : Binary32} (hx : F32.Fin32 x)
     (hs : |F32.val x| < 2 ^ 24)
-    (hS : pfInF W fn ex x = trigTailF fn.odd ex (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))
+    (hS : pfInF W fn ex x = absTailF fn.odd ex (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))
       (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32)
       (pfSVF W fn (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (ExecFloat.Binary.abs x)))
     (hne : pfExactF fn (ExecFloat.Binary.abs x) = false)
@@ -426,7 +428,7 @@ theorem pfIn_tail {P : CRTab} {W : CRWords} {fn : PiFn} {ex : List (BitVec 32 ×
       | none => ∀ y : Binary32, F32.Fin32 y →
           pifB fn |F32.val a| < |F32.val y - pifR fn (F32.val a)| := by
     rw [abs_of_nonneg ha0]; exact hT0
-  refine trigTail_enclX (B := fun t => pifB fn |t|) (pifR_parity fn)
+  refine absTail_enclX (B := fun t => pifB fn |t|) (pifR_parity fn)
     (fun t => by simp only [abs_neg]) hx hS hT (fun _ => ?_) hw hex hhard
   obtain ⟨kf, kb, k2⟩ := pfSV_spec hI fn hx hs hns
   obtain ⟨rf, rv⟩ := rnd_spec kf k2

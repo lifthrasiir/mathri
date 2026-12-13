@@ -16,6 +16,7 @@ import Mathri.F32.Hard
 namespace Mathri.Sin
 
 open Mathri.IR Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.F32 (toNat_xor_sign)
 open Mathri.F32 (lookup_mem round_eq_of_tmd32)
 open Mathri.F32 (word_abs_toNat)
 
@@ -53,19 +54,6 @@ theorem tmd_neg {a B : ℝ}
 theorem crExF_skip (l : List (BitVec 32 × BitVec 32)) (ux ax : BitVec 32) (d : Binary32)
     (h : ∀ p ∈ l, p.1 ≠ ax) : crExF l ux ax d = d := by
   rw [crExF_look, exLook_none h]
-
-theorem toNat_xor_sign {w : ℕ} (hw : w < 2 ^ 31) :
-    (BitVec.ofNat 32 w ^^^ 0x80000000#32).toNat = w + 2 ^ 31 := by
-  rw [BitVec.toNat_xor, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
-  change w ^^^ 2 ^ 31 = w + 2 ^ 31
-  have hor : 2 ^ 31 * 1 + w = 2 ^ 31 * 1 ||| w := Nat.two_pow_add_eq_or_of_lt hw 1
-  rw [show w + 2 ^ 31 = 2 ^ 31 * 1 + w by ring, hor]
-  apply Nat.eq_of_testBit_eq
-  intro i
-  simp only [Nat.testBit_xor, Nat.testBit_or, mul_one, Nat.testBit_two_pow]
-  by_cases h : i = 31
-  · subst h; simp [Nat.testBit_lt_two_pow hw]
-  · simp [Ne.symm h]
 
 /-! ## The main path -/
 

@@ -6,7 +6,7 @@ For a finite binary32 `x ≥ 2^-12`, either `x` is listed in `tanfInHard` togeth
 words of `RD(tan x)` and `RU(tan x)`, which differ only when `tan x` is no binary32, or no binary32
 at all lies within `b(x) = 2^-48·|tan x| + 2·h(|x|)·(1 + |tan x|)/|cos x| + 2^-150` of `tan x` (the error bound of the
 binary64 quotient, as for `mathri_tanf_cr`, `Mathri.TMD.tanf_tmd`). The list is 117 long. Negative inputs follow by parity
-(`Mathri.Sin.tmdIn_signed`). Below `2^-12`, `tan x` lies within `b` of `x` and
+(`F32.tmdIn_signed`). Below `2^-12`, `tan x` lies within `b` of `x` and
 the program takes its own path.
 
 Audit: the list between the markers is the tool's output, byte for byte,

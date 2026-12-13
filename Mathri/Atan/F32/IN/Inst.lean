@@ -10,7 +10,10 @@ import Mathri.Atan.F32.Inst
 
 namespace Mathri.Atan.F32.IN.Inst
 
-open FloatLib.Floats Mathri.Sin Mathri.Tan Mathri.Atan Mathri.Exp2 Mathri.F64 Mathri.Atan.F32.Data
+open FloatLib.Floats Mathri.Sin Mathri.Atan Mathri.F64 Mathri.Atan.F32.Data
+open Mathri.F32 (absExF absInShell absTailF endsIs hardWords inHardOK signHard tinyAboveF
+  tinyBelowF)
+open Mathri.F32 (endsW exEnds exNone exWordF k46 m63)
 open Mathri.F32 (ofW wordOf)
 
 set_option maxRecDepth 100000
@@ -29,8 +32,8 @@ theorem atan_ex : atanEx.all (fun p => (Mathri.TMD.atanfInHard.lookup p.1.toNat)
   decide +kernel
 
 theorem atan_hard : inHardOK true (atanInF W atanEx) Mathri.TMD.atanfInHard = true := by
-  float_decide [inHardOK, signHard, endsIs, atanInG, atanInfF, signedKerF, wordOf, trigInShell,
-    trigTailF, trigExF, m63, k46, exWordF, exEnds, exNone, endsW, sinTinyF, Mathri.F32.tailF,
+  float_decide [inHardOK, signHard, endsIs, atanInG, atanInfF, signedKerF, wordOf, absInShell,
+    absTailF, absExF, m63, k46, exWordF, exEnds, exNone, endsW, tinyBelowF, F32.tailF,
     atanKerF, atKF, atTab, atPolyF, atRedF, ofW, extF, rndF, f64w, wSH, w64, wI64, wOne, wPI2, W,
     atanEx, exIn, Mathri.TMD.atanfInHard]
 
@@ -56,8 +59,8 @@ theorem asin_ex : asinEx.all (fun p => (Mathri.TMD.asinfInHard.lookup p.1.toNat)
   decide +kernel
 
 theorem asin_hard : inHardOK true (asinInF W asinEx) Mathri.TMD.asinfInHard = true := by
-  float_decide [inHardOK, signHard, endsIs, asinInG, signedKerF, wordOf, trigInShell,
-    trigTailF, trigExF, m63, k46, exWordF, exEnds, exNone, endsW, tanTinyF, Mathri.F32.tailF,
+  float_decide [inHardOK, signHard, endsIs, asinInG, signedKerF, wordOf, absInShell,
+    absTailF, absExF, m63, k46, exWordF, exEnds, exNone, endsW, tinyAboveF, F32.tailF,
     asinKerF, atCoF, atKF, atTab, atPolyF, atRedF, ofW, extF, rndF, f64w, wSH, w64, wI64, wOne,
     wPI2, W, asinEx, exIn, Mathri.TMD.asinfInHard]
 
@@ -75,8 +78,8 @@ theorem acos_ex : acosEx.all (fun p => (Mathri.TMD.acosfInHard.lookup p.1.toNat)
   decide +kernel
 
 theorem acos_hard : acosInHardOK (acosInF W acosEx) Mathri.TMD.acosfInHard = true := by
-  float_decide [acosInHardOK, endsIs, acosInG, wordOf, trigTailF, trigExF, m63, k46, exWordF,
-    exEnds, exNone, endsW, Mathri.F32.tailF, acosKerF, atCoF, atKF, atTab, atPolyF, atRedF, ofW,
+  float_decide [acosInHardOK, endsIs, acosInG, wordOf, absTailF, absExF, m63, k46, exWordF,
+    exEnds, exNone, endsW, F32.tailF, acosKerF, atCoF, atKF, atTab, atPolyF, atRedF, ofW,
     extF, rndF, f64w, wSH, w64, wI64, wOne, wPI2, wPI, W, acosEx, exIn, Mathri.TMD.acosfInHard]
 
 /-- The hash of the exceptions (`tools/exhash.py --list acosfInHard`). -/

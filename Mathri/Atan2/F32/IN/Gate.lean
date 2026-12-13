@@ -1,18 +1,18 @@
 /-
 The fast ends of `atan2f_in`: on the kernel value `r` within `atB G` of `G`, the ends from `r`
-(`Mathri.F32.tailF`) enclose `G` strictly when `r` lies more than `2^-46·r` from `c = RN32(r)`
+(`F32.tailF`) enclose `G` strictly when `r` lies more than `2^-46·r` from `c = RN32(r)`
 (`a2fGate`, a test on words: `|r|` less `46·2^52` is the word of `2^-46·|r|`): every binary32 is
 then at least that far from `r`, so farther than `atB G` from `G` (`gate_enclX`).
 -/
 import Mathri.Atan.F32.Arc
 import Mathri.Atan2.F32.Tiny
-import Mathri.Exp2.F32.IN.Fn
+import Mathri.F32.EndsEx
 import Mathri.F32.EndsX
 
 namespace Mathri.Atan2
 
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-open Mathri.Exp2 (m63 k46)
+open Mathri.F32 (k46 m63)
 open Mathri.Atan (atB)
 
 set_option exponentiation.threshold 2000

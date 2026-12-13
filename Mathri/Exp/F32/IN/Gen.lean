@@ -10,6 +10,7 @@ import Mathri.Exp.Promise
 namespace Mathri.Exp.F32.IN.Gen
 
 open Mathri.Exp Mathri.Exp2 Mathri.F64 Mathri.Exp.F32.Inst
+open Mathri.F32 (endsW exEnds exNone exWordF inExF inTailF k46 m63)
 
 /-- The hard cases of the axiom with their ends, as words. -/
 def ex : List (BitVec 32 × BitVec 32) :=
@@ -26,7 +27,7 @@ theorem exH_ok : exH.use ex = true := by decide +kernel
 
 set_option maxRecDepth 100000 in
 theorem hard_ok : e2InHardOK wHiE32 wLoEI32 (efKerF E) ex Mathri.TMD.expfInHard = true := by
-  float_decide [e2InHardOK, e2InFG, inTailF, m63, k46, e2InExF, exWordF, exEnds, exNone, e2TinyF, endsW, Mathri.F32.tailF, efKerF, e2CoreF,
+  float_decide [e2InHardOK, e2InFG, inTailF, m63, k46, inExF, exWordF, exEnds, exNone, e2TinyF, endsW, F32.tailF, efKerF, e2CoreF,
     e2PolyF, e2TabF, e2ScaleF, extF, rndF, f64w, wSH, wBias, wHiE32, wLoEI32, E,
     Mathri.Exp2.F32.Inst.W, ex, Mathri.TMD.expfInHard]
 

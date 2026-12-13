@@ -4,7 +4,7 @@ no binary32 strictly between, and `lo = hi` exactly when `h` is a binary32 (`ik_
 function keeps `HypotSpec32In` (`hypotfIn_spec`).
 
 With `r = RN(√RN(x² + y²))` within `2^-50·h` of `h` and `c = RN32(r)`, no binary32 lies strictly
-between `h` and `c`, nor at `h` unless it is `c` (`Mathri.F32.rn_above`, `rn_below`); the sign of `x² + y² - c²` is that of
+between `h` and `c`, nor at `h` unless it is `c` (`F32.rn_above`, `rn_below`); the sign of `x² + y² - c²` is that of
 `RN(sl - d)`, `sl = x² + y² - s` and `d = c² - s` both exact: above `2^-126` as in the slow path
 of `mathri_hypotf_cr` (`e_spec`, `c` within `√s/8` of `√s`), below it because `x² + y²` and `c²`
 are multiples of `2^-298` below `2^-250` (`mm_tiny`).
@@ -142,8 +142,6 @@ theorem max_word : F32.Fin32 (ExecFloat.Binary.ofNatBits 0x7f7fffff : Binary32) 
     F32.bits_lt32 _ (by norm_num)]
   unfold F32.wordVal F32.wordAbs32
   norm_num
-
-theorem pinf_not_fin : ¬ F32.Fin32 F32.pinf := by decide
 
 theorem ninf_ne_of_fin {a : Binary32} (ha : F32.Fin32 a) : a ≠ F32.ninf := by
   rintro rfl; exact absurd ha (by decide)

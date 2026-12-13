@@ -5,22 +5,25 @@ final rounding:
 
     ux = bits(x); ax = ux & 0x7fffffff
     atanf_in:  ax = +∞            [RD(±π/2), RU(±π/2)]
-               otherwise          the interval shell of `sinf_in` (`Mathri.Sin.trigInShell`) on the
+               otherwise          the interval shell of `sinf_in` (`F32.absInShell`) on the
                                   kernel's value on |x|, negated for x < 0; tiny path [x⁻, x] for
-                                  x > 0 (`sinTinyF`: arctan x lies within |x|³/2 below x)
+                                  x > 0 (`tinyBelowF`: arctan x lies within |x|³/2 below x)
     asinf_in:  |x| > 1, NaN       [NaN, NaN]
-               otherwise          the same shell; tiny path [x, x⁺] for x > 0 (`tanTinyF`)
+               otherwise          the same shell; tiny path [x, x⁺] for x > 0 (`tinyAboveF`)
     acosf_in:  |x| > 1, NaN       [NaN, NaN]
                x = 1              [+0, +0]
-               otherwise          the ends from the kernel's value (`Mathri.Sin.trigTailF`), with the
+               otherwise          the ends from the kernel's value (`F32.absTailF`), with the
                                   exceptions keyed by ux (acos is neither odd nor even)
 -/
 import Mathri.Atan.F32.Fn
-import Mathri.Tan.F32.IN.Fn
+import Mathri.F32.InShell
 
 namespace Mathri.Atan
 
-open Mathri.IR Mathri.F64 Mathri.Exp2 Mathri.Sin Mathri.Tan FloatLib.Floats
+open Mathri.IR Mathri.F64 FloatLib.Floats
+open Mathri.F32 (absInShell absInShellIR absInShellIR_eval absTailF absTailIR absTailIR_eval
+  tinyAboveF tinyAboveIR tinyAboveIR_eval tinyBelowF tinyBelowIR tinyBelowIR_eval)
+open Mathri.F32 (Ends32 endsW endsWIR)
 open Mathri.F32 (wordOf)
 
 /-! ## The Lean models -/
@@ -39,13 +42,13 @@ def atanInfF (ux : BitVec 32) : Ends32 :=
 def atanInG (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) (x : Binary32) :
     Ends32 :=
   if (wordOf x &&& 0x7fffffff#32) = 0x7f800000#32 then atanInfF (wordOf x)
-  else trigInShell true sinTinyF (signedKerF ker) ex x
+  else absInShell true tinyBelowF (signedKerF ker) ex x
 
 /-- `asinf_in` around a kernel on `ax`. -/
 def asinInG (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) (x : Binary32) :
     Ends32 :=
   if (wordOf x &&& 0x7fffffff#32).toNat < (0x3f800001#32).toNat then
-    trigInShell true tanTinyF (signedKerF ker) ex x
+    absInShell true tinyAboveF (signedKerF ker) ex x
   else endsW 0x7fc00000#32 0x7fc00000#32
 
 /-- `acosf_in` around a kernel on `ux`. -/
@@ -53,7 +56,7 @@ def acosInG (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) 
     Ends32 :=
   if (wordOf x &&& 0x7fffffff#32).toNat < (0x3f800001#32).toNat then
     if wordOf x = 0x3f800000#32 then endsW 0#32 0#32
-    else trigTailF false ex (wordOf x) (wordOf x) (ker (wordOf x))
+    else absTailF false ex (wordOf x) (wordOf x) (ker (wordOf x))
   else endsW 0x7fc00000#32 0x7fc00000#32
 
 abbrev atanInF (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) : Binary32 → Ends32 :=
@@ -81,13 +84,13 @@ def atanInfIR : Exp [.f32] (.tup [.f32, .f32]) :=
 def atanInIR (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
     Exp [.f32] (.tup [.f32, .f32]) :=
   .ite (.eq (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word 0x7f800000#32)) atanInfIR
-    (trigInShellIR true sinTinyIR (signedKerIR (atanKerIR W)) ex H)
+    (absInShellIR true tinyBelowIR (signedKerIR (atanKerIR W)) ex H)
 
 /-- `asinf_in`. -/
 def asinInIR (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
     Exp [.f32] (.tup [.f32, .f32]) :=
   .ite (.ult (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word 0x3f800001#32))
-    (trigInShellIR true tanTinyIR (signedKerIR (asinKerIR W)) ex H)
+    (absInShellIR true tinyAboveIR (signedKerIR (asinKerIR W)) ex H)
     (endsWIR 0x7fc00000#32 0x7fc00000#32)
 
 /-- `acosf_in`: in the context `[ux, ux, x]`, the first `ux` the key of the exceptions. -/
@@ -97,7 +100,7 @@ def acosInIR (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash) :
   (.let_ (v# 0)
   (.ite (.ult (.and (v# 0) (.word 0x7fffffff#32)) (.word 0x3f800001#32))
     (.ite (.eq (v# 0) (.word 0x3f800000#32)) (endsWIR 0#32 0#32)
-      (.let_ (.let_ (.and (v# 0) (.word 0x7fffffff#32)) (acosKerIR W)) (trigTailIR false H ex)))
+      (.let_ (.let_ (.and (v# 0) (.word 0x7fffffff#32)) (acosKerIR W)) (absTailIR false H ex)))
     (endsWIR 0x7fc00000#32 0x7fc00000#32)))
 
 /-! ## The programs compute the models -/
@@ -113,7 +116,7 @@ theorem signedKerIR_eval {ker : Exp [.u32, .u32, .f32] .f64} {kerF : BitVec 32 �
 
 theorem atanInIR_eval (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
     (x : Binary32) : (atanInIR W ex H).eval (.cons x .nil) = atanInF W ex x := by
-  have hs := trigInShellIR_eval true (fun x => sinTinyIR_eval _ x)
+  have hs := absInShellIR_eval true (fun x => tinyBelowIR_eval _ x)
     (signedKerIR_eval (fun ax _ _ => atanKerIR_eval _ W ax _)) ex H x
   unfold Exp.eval at hs ⊢
   unfold atanInIR atanInF atanInG
@@ -123,7 +126,7 @@ theorem atanInIR_eval (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) (H : Ex
 
 theorem asinInIR_eval (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
     (x : Binary32) : (asinInIR W ex H).eval (.cons x .nil) = asinInF W ex x := by
-  have hs := trigInShellIR_eval true (fun x => tanTinyIR_eval _ x)
+  have hs := absInShellIR_eval true (fun x => tinyAboveIR_eval _ x)
     (signedKerIR_eval (fun ax _ _ => asinKerIR_eval _ W ax _)) ex H x
   unfold Exp.eval at hs ⊢
   unfold asinInIR asinInF asinInG
@@ -132,7 +135,7 @@ theorem asinInIR_eval (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) (H : Ex
 theorem acosInIR_eval (W : AtWords) (ex : List (BitVec 32 × BitVec 32)) (H : ExHash)
     (x : Binary32) : (acosInIR W ex H).eval (.cons x .nil) = acosInF W ex x := by
   unfold Exp.eval acosInIR acosInF acosInG
-  simp only [Exp.evalP, Env.get, decide_eq_true_eq, acosKerIR_eval, trigTailIR_eval, endsWIR,
+  simp only [Exp.evalP, Env.get, decide_eq_true_eq, acosKerIR_eval, absTailIR_eval, endsWIR,
     endsW]
 
 /-- The program of `atanf_in`. -/

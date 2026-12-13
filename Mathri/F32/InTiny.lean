@@ -4,15 +4,14 @@ and strictly on one side of it for `0 < x < 2^-12`: the ends are `x` and its nei
 side of `F(x)`, strictly (`Mathri.F32.EnclX`), since no binary32 but `x` lies within `|x|³/2` of `x`
 (`grid_gap`).
 
-* `sinTinyF` (`[x⁻, x]` for `x > 0`) when `|F(x)| < |x|`: `sin`, `atan`, `tanh`, `asinh`;
-* `tanTinyF` (`[x, x⁺]` for `x > 0`) when `|F(x)| > |x|`: `tan`, `asin`, `sinh`, `atanh`.
+* `tinyBelowF` (`[x⁻, x]` for `x > 0`) when `|F(x)| < |x|`: `sin`, `atan`, `tanh`, `asinh`;
+* `tinyAboveF` (`[x, x⁺]` for `x > 0`) when `|F(x)| > |x|`: `tan`, `asin`, `sinh`, `atanh`.
 -/
-import Mathri.Sin.F32.IN.Spec
-import Mathri.Tan.F32.IN.Fn
+import Mathri.F32.InShellSpec
 
-namespace Mathri.Sin
+namespace Mathri.F32
 
-open Mathri.F32 Mathri.Exp2 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 /-- Two grid points `a ≠ b` with `0 < |b| < 2^-12` lie more than `|b|³/2` apart. -/
 theorem grid_gap {a b : ℝ} (ha : OnGrid a) (hb : OnGrid b) (hb0 : b ≠ 0) (hb1 : |b| < 1 / 4096)
@@ -45,13 +44,13 @@ theorem grid_gap {a b : ℝ} (ha : OnGrid a) (hb : OnGrid b) (hb0 : b ≠ 0) (hb
   · rw [hE24]; linarith only [hlt, hsmall]
 
 /-- The binary32 `1`. -/
-theorem one32 : F32.Fin32 (ExecFloat.Binary.ofNatBits 0x3f800000 : Binary32) ∧
+theorem one32_spec : F32.Fin32 (ExecFloat.Binary.ofNatBits 0x3f800000 : Binary32) ∧
     F32.val (ExecFloat.Binary.ofNatBits 0x3f800000 : Binary32) = 1 := by
   obtain ⟨f, v⟩ := Mathri.F32.of_decodes (w := 0x3f800000) (q := 1) (by decide +kernel)
   exact ⟨f, by rw [v]; norm_num⟩
 
 /-- The binary32 `-1`. -/
-theorem mone32 : F32.Fin32 (ExecFloat.Binary.ofNatBits 0xbf800000 : Binary32) ∧
+theorem mone32_spec : F32.Fin32 (ExecFloat.Binary.ofNatBits 0xbf800000 : Binary32) ∧
     F32.val (ExecFloat.Binary.ofNatBits 0xbf800000 : Binary32) = -1 := by
   obtain ⟨f, v⟩ := Mathri.F32.of_decodes (w := 0xbf800000) (q := -1) (by decide +kernel)
   exact ⟨f, by rw [v]; norm_num⟩
@@ -70,15 +69,15 @@ def TinyBelow (F : ℝ → ℝ) : Prop :=
 def TinyAbove (F : ℝ → ℝ) : Prop :=
   ∀ t : ℝ, 0 < t → t < 1 / 4096 → t < F t ∧ F t ≤ t + t ^ 3 / 2
 
-/-- **`sinTinyF` encloses `F` strictly below `2^-12`**, for an odd `F` below the identity. -/
+/-- **`tinyBelowF` encloses `F` strictly below `2^-12`**, for an odd `F` below the identity. -/
 theorem tinyBelow_enclX {F : ℝ → ℝ} (hodd : ∀ t, F (-t) = -F t) (hF : TinyBelow F)
     {x : Binary32} (hx : F32.Fin32 x) (ht : |F32.val x| < 1 / 4096) :
-    F32.EnclX (sinTinyF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).1
-      (sinTinyF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).2.1 (F (F32.val x)) := by
+    F32.EnclX (tinyBelowF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).1
+      (tinyBelowF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).2.1 (F (F32.val x)) := by
   have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
   obtain ⟨s1, s2, s3, s4⟩ := F32.val_word_sign x hx
   have hF0 : F 0 = 0 := by have := hodd 0; rw [neg_zero] at this; linarith
-  unfold sinTinyF
+  unfold tinyBelowF
   rw [word_and_abs _ hw, word32_toNat x]
   by_cases hz : ExecFloat.Binary.toNatBits x % 2 ^ 31 = 0
   · simp only [hz, show (0 : ℕ) < (1#32).toNat from by decide, ite_true, endsW_eq, word32_toNat,
@@ -139,15 +138,15 @@ theorem tinyBelow_enclX {F : ℝ → ℝ} (hodd : ∀ t, F (-t) = -F t) (hF : Ti
     · have := aN z hz (e ▸ hlt); linarith only [this, e, hhi]
     · rw [F32.signBit_word _ (by omega)]; simp only [decide_eq_true_eq]; omega
 
-/-- **`tanTinyF` encloses `F` strictly below `2^-12`**, for an odd `F` above the identity. -/
+/-- **`tinyAboveF` encloses `F` strictly below `2^-12`**, for an odd `F` above the identity. -/
 theorem tinyAbove_enclX {F : ℝ → ℝ} (hodd : ∀ t, F (-t) = -F t) (hF : TinyAbove F)
     {x : Binary32} (hx : F32.Fin32 x) (ht : |F32.val x| < 1 / 4096) :
-    F32.EnclX (Mathri.Tan.tanTinyF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).1
-      (Mathri.Tan.tanTinyF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).2.1 (F (F32.val x)) := by
+    F32.EnclX (Mathri.F32.tinyAboveF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).1
+      (Mathri.F32.tinyAboveF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).2.1 (F (F32.val x)) := by
   have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
   obtain ⟨s1, s2, s3, s4⟩ := F32.val_word_sign x hx
   have hF0 : F 0 = 0 := by have := hodd 0; rw [neg_zero] at this; linarith
-  unfold Mathri.Tan.tanTinyF
+  unfold Mathri.F32.tinyAboveF
   rw [word_and_abs _ hw, word32_toNat x]
   by_cases hz : ExecFloat.Binary.toNatBits x % 2 ^ 31 = 0
   · simp only [hz, show (0 : ℕ) < (1#32).toNat from by decide, ite_true, endsW_eq, word32_toNat,
@@ -172,7 +171,7 @@ theorem tinyAbove_enclX {F : ℝ → ℝ} (hodd : ∀ t, F (-t) = -F t) (hF : Ti
     rw [abs_of_pos xp] at ht
     obtain ⟨b1, b2⟩ := hF _ xp ht
     obtain ⟨-, aN⟩ := F32.next_spec hx xp
-    obtain ⟨o1, o2⟩ := one32
+    obtain ⟨o1, o2⟩ := one32_spec
     obtain ⟨fN, lN⟩ := aN _ o1 (by rw [o2]; linarith only [ht])
     have hcN : F32.val x < F32.val (ExecFloat.Binary.ofNatBits (ExecFloat.Binary.toNatBits x + 1) :
         Binary32) := by
@@ -199,7 +198,7 @@ theorem tinyAbove_enclX {F : ℝ → ℝ} (hodd : ∀ t, F (-t) = -F t) (hF : Ti
     obtain ⟨b1, b2⟩ := hF _ (by linarith only [xn]) ht
     rw [hodd] at b1 b2
     obtain ⟨-, aP⟩ := F32.prev_neg hx xn
-    obtain ⟨m1, m2⟩ := mone32
+    obtain ⟨m1, m2⟩ := mone32_spec
     obtain ⟨fP, -⟩ := aP _ m1 (by rw [m2]; linarith only [ht])
     have hPc : F32.val (ExecFloat.Binary.ofNatBits (ExecFloat.Binary.toNatBits x + 1) :
         Binary32) < F32.val x := by
@@ -224,4 +223,4 @@ theorem tinyAbove_enclX {F : ℝ → ℝ} (hodd : ∀ t, F (-t) = -F t) (hF : Ti
     · linarith only [h, e, b1]
     · have := (aP z hz h).2; linarith only [this, e, hlo]
 
-end Mathri.Sin
+end Mathri.F32

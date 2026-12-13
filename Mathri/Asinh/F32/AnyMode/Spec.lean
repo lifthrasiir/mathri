@@ -2,14 +2,14 @@
 The binary32 `asinh`, `acosh` and `atanh` programs that keep their promise in every rounding mode
 (`Mathri.Asinh.asinhfFnW` and the like): faithful in every mode, with no axiom. The kernels are
 within `2^-28` (`asinhKerM_ok` and the like) and the last rounding is on the words
-(`Mathri.F32.rndWF`, the same in every mode), at least as close as rounding to nearest
+(`F32.rndWF`, the same in every mode), at least as close as rounding to nearest
 (`F32.faithful_of_le`). Below `2^-12`, `asinhf` and `atanhf` return `x`, within `|x|³/2` of the
 function and so within one ulp, and `±0` exactly.
 -/
 import Mathri.Asinh.F32.AnyMode.Kernel
 import Mathri.Asinh.F32.AnyMode.Fn
 import Mathri.F32.EFT
-import Mathri.Sin.F32.IN.Spec
+import Mathri.F32.InShellSpec
 import Mathri.Real.HypTiny
 
 namespace Mathri.Asinh
@@ -84,7 +84,7 @@ theorem asinhfGW_ends (ker : BitVec 32 → Binary64) : AsinhEnds32 (asinhfGW ker
     rw [ite_eq_right_of_eq_false _ _ (eq_false (nan_ge hx (by decide))),
       ite_eq_right_of_eq_false _ _ (eq_false (nan_ge hx (by decide)))]
     exact nan32_isNaN
-  · have ht := (Mathri.Sin.tiny_test hx).2 (by rw [h0, abs_zero]; norm_num)
+  · have ht := (F32.tiny_test hx).2 (by rw [h0, abs_zero]; norm_num)
     unfold asinhfGW
     rw [ite_eq_left_of_eq_true _ _ (eq_true (fin_ax hx)),
       ite_eq_left_of_eq_true _ _ (eq_true ht)]
@@ -97,7 +97,7 @@ theorem asinhfGW_faithful {ker : BitVec 32 → Binary64}
   unfold asinhfGW
   rw [ite_eq_left_of_eq_true _ _ (eq_true (fin_ax hx))]
   by_cases ht : |F32.val x| < 1 / 4096
-  · rw [ite_eq_left_of_eq_true _ _ (eq_true ((Mathri.Sin.tiny_test hx).2 ht))]
+  · rw [ite_eq_left_of_eq_true _ _ (eq_true ((F32.tiny_test hx).2 ht))]
     refine ⟨hx, tinyW_faithful Real.arsinh_neg (fun t h0 h1 => ?_) ht⟩
     obtain ⟨a1, a2⟩ := Mathri.Real.arsinh_tiny h0 h1
     have : t ^ 3 ≤ t * (1 / 2 ^ 24) := by
@@ -105,7 +105,7 @@ theorem asinhfGW_faithful {ker : BitVec 32 → Binary64}
       nlinarith only [this, h0]
     refine ⟨by rw [abs_of_neg (by linarith only [a2])]; linarith only [a1], ?_⟩
     linarith only [a1, this, h0]
-  · rw [ite_eq_right_of_eq_false _ _ (eq_false (fun h => ht ((Mathri.Sin.tiny_test hx).1 h)))]
+  · rw [ite_eq_right_of_eq_false _ _ (eq_false (fun h => ht ((F32.tiny_test hx).1 h)))]
     obtain ⟨fK, hF0, eK, hK⟩ := hk x hx (by
       have := not_lt.1 ht; norm_num at this ⊢; exact this)
     exact oddW_faithful Real.arsinh_neg hx fK hF0 eK hK
@@ -127,7 +127,7 @@ theorem atanhfGW_ends (ker : BitVec 32 → Binary64) : AtanhEnds32 (atanhfGW ker
     rw [ite_eq_right_of_eq_false _ _ (eq_false (nan_ge hx (by decide))),
       ite_eq_right_of_eq_false _ _ (eq_false (nan_ge hx (by decide)))]
     exact nan32_isNaN
-  · have ht := (Mathri.Sin.tiny_test hx).2 (by rw [h0, abs_zero]; norm_num)
+  · have ht := (F32.tiny_test hx).2 (by rw [h0, abs_zero]; norm_num)
     unfold atanhfGW
     rw [ite_eq_left_of_eq_true _ _ (eq_true (lt_one_ax hx (by rw [h0, abs_zero]; norm_num))),
       ite_eq_left_of_eq_true _ _ (eq_true ht)]
@@ -140,13 +140,13 @@ theorem atanhfGW_faithful {ker : BitVec 32 → Binary64}
   unfold atanhfGW
   rw [ite_eq_left_of_eq_true _ _ (eq_true (lt_one_ax hx h1))]
   by_cases ht : |F32.val x| < 1 / 4096
-  · rw [ite_eq_left_of_eq_true _ _ (eq_true ((Mathri.Sin.tiny_test hx).2 ht))]
+  · rw [ite_eq_left_of_eq_true _ _ (eq_true ((F32.tiny_test hx).2 ht))]
     refine ⟨hx, tinyW_faithful artanh_odd (fun t h0 h1 => ?_) ht⟩
     obtain ⟨a1, a2⟩ := Mathri.Real.artanh_tiny h0 h1
     refine ⟨by rw [abs_of_pos (by linarith only [a1])]; linarith only [a2], ?_⟩
     have : t * (1 / 2 ^ 24) ≥ 0 := by positivity
     linarith only [a1, this]
-  · rw [ite_eq_right_of_eq_false _ _ (eq_false (fun h => ht ((Mathri.Sin.tiny_test hx).1 h)))]
+  · rw [ite_eq_right_of_eq_false _ _ (eq_false (fun h => ht ((F32.tiny_test hx).1 h)))]
     obtain ⟨fK, hF0, eK, hK⟩ := hk x hx ⟨by
       have := not_lt.1 ht; norm_num at this ⊢; exact this, h1⟩
     exact oddW_faithful artanh_odd hx fK hF0 eK hK
@@ -156,7 +156,7 @@ theorem atanhfGW_faithful {ker : BitVec 32 → Binary64}
 theorem acoshfGW_ends (ker : BitVec 32 → Binary64) : AcoshEnds32 (acoshfGW ker) := by
   refine ⟨?_, fun x hx hi => ?_⟩
   · unfold acoshfGW; simp +decide only [ite_true, ite_false]
-  have hb := Mathri.F32.bits32_lt x
+  have hb := F32.bits32_lt x
   have h1 : ¬ (wordOf x - 0x3f800000#32).toNat < (0x40000000#32).toNat :=
     fun h => hx (acosh_dom.1 h)
   have h2 : ¬ (wordOf x - 0x3f800000#32).toNat < (0x40000001#32).toNat := by
@@ -165,7 +165,7 @@ theorem acoshfGW_ends (ker : BitVec 32 → Binary64) : AcoshEnds32 (acoshfGW ker
       have := h1; simp only [show (0x40000000#32).toNat = 0x40000000 from rfl,
         show (0x40000001#32).toNat = 0x40000001 from rfl] at this h; omega
     have ew : ExecFloat.Binary.toNatBits x = 0x7f800000 := by
-      rw [BitVec.toNat_sub, Mathri.F32.wordOf_toNat] at e; simp only [BitVec.toNat_ofNat] at e
+      rw [BitVec.toNat_sub, F32.wordOf_toNat] at e; simp only [BitVec.toNat_ofNat] at e
       omega
     apply hi
     rw [← ExecFloat.Binary.ofNatBits_toNatBits x, ew]; rfl

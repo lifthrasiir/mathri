@@ -10,6 +10,8 @@ import Mathri.Log2.F64.Data
 namespace Mathri.Asinh
 
 open FloatLib.Floats Mathri.Sin Mathri.Exp2 Mathri.Log2 Mathri.Log2.F64.Data
+open Mathri.F32 (endsIs inHardOK signHard)
+open Mathri.F32 (Ends32)
 open Mathri.Atan.F32.IN.Inst (exIn)
 
 /-- One case of `inHardOK` and `acosInHardOK`. -/

@@ -6,6 +6,7 @@ import Mathri.Asinh.F32.IN.Hard
 namespace Mathri.Asinh
 
 open Mathri.Sin
+open Mathri.F32 (signHard)
 
 set_option maxRecDepth 100000 in
 theorem asinhHard3 : (chunk 27 3 (signHard true Mathri.TMD.asinhfInHard)).all

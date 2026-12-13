@@ -6,17 +6,18 @@ family proves about its kernel (`l2InShell_enclX`), and at the special inputs (`
 * At `x = 1` the program's result is checked by running it: `[+0, +0]` (`l2InHardOK` on `1`).
 * Elsewhere the kernel's value `v` is within `B` of `F`, `RN(v)` is a finite nonzero binary32, and the
   strict table-maker's dilemma either lists the ends (the exceptions and the exact values, checked
-  by running the program) or leaves no binary32 within `B` of `F`: then `Mathri.F32.tail_enclX`.
-  The ends are strict (`Mathri.F32.EnclX`).
+  by running the program) or leaves no binary32 within `B` of `F`: then `F32.tail_enclX`.
+  The ends are strict (`F32.EnclX`).
 -/
 import Mathri.Log2.F32.IN.Fn
 import Mathri.Log2.F32.Spec
 import Mathri.Log2.F32.IN.TMD
-import Mathri.Exp2.F32.IN.Spec
+import Mathri.F32.EndsEx
 
 namespace Mathri.Log2
 
 open Mathri.IR Mathri.F64 Mathri.Exp2 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.F32 (inExF_skip inTailF)
 open Mathri.F32 (lookup_mem)
 open Mathri.F32 (word32_toNat inf32 ninf32)
 
@@ -32,7 +33,7 @@ def l2InHardOK (ker : Binary32 → Binary64) (ex : List (BitVec 32 × BitVec 32)
 /-- The only binary32 of value `1`. -/
 theorem val_one_eq {x : Binary32} (hx : F32.Fin32 x) (h1 : F32.val x = 1) :
     x = ExecFloat.Binary.ofNatBits 0x3f800000 := by
-  obtain ⟨hof, hov⟩ := Mathri.F32.of_decodes (w := 0x3f800000) (q := 1) (by decide +kernel)
+  obtain ⟨hof, hov⟩ := F32.of_decodes (w := 0x3f800000) (q := 1) (by decide +kernel)
   have sx := (F32.word_pos hx (by rw [h1]; norm_num)).2
   have so := (F32.word_pos hof (by rw [hov]; norm_num)).2
   have e1 := F32.val_eq_wordVal hx (by omega)
@@ -93,7 +94,7 @@ theorem l2InShell_enclX {ker : Binary32 → Binary64}
     simp only [l2InHardOK, List.all_cons, List.all_nil, Bool.and_true, Bool.and_eq_true,
       beq_iff_eq] at hone
     obtain ⟨e1, e2⟩ := hone
-    obtain ⟨hzf, hzv⟩ := Mathri.F32.of_decodes (w := 0) (q := 0) (by decide +kernel)
+    obtain ⟨hzf, hzv⟩ := F32.of_decodes (w := 0) (q := 0) (by decide +kernel)
     rw [← ExecFloat.Binary.ofNatBits_toNatBits (l2InShell ker ex _).1, e1,
       ← ExecFloat.Binary.ofNatBits_toNatBits (l2InShell ker ex _).2.1, e2]
     have := F32.enclX_self hzf
@@ -120,7 +121,7 @@ theorem l2InShell_enclX {ker : Binary32 → Binary64}
     unfold inTailF
     split_ifs
     · exact ht
-    rw [e2InExF_skip]
+    rw [inExF_skip]
     · exact ht
     · intro p hp he
       have := List.all_eq_true.1 hex p hp
@@ -143,7 +144,7 @@ theorem l2InShell_ends {f : Binary32 → Binary32 × Binary32} {ker : Binary32 �
       ¬ BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) = c := by
     intro x hx c hc hxc
     have : x = ExecFloat.Binary.ofNatBits c.toNat := by
-      rw [← hxc, Mathri.F32.word32_toNat, ExecFloat.Binary.ofNatBits_toNatBits]
+      rw [← hxc, F32.word32_toNat, ExecFloat.Binary.ofNatBits_toNatBits]
     rw [this, hc] at hx; exact Bool.false_ne_true hx
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro x hx h0
@@ -153,7 +154,7 @@ theorem l2InShell_ends {f : Binary32 → Binary32 × Binary32} {ker : Binary32 �
     have ht := hmain x (by omega)
     have ha : (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat <
         (1#32).toNat := by
-      rw [Mathri.F32.word_abs_toNat _ (hw x), hz]; decide
+      rw [F32.word_abs_toNat _ (hw x), hz]; decide
     rw [hf]; unfold l2InShell; simp only [ht, ha, ite_false, ite_true]; rfl
   · intro x hx hneg
     obtain ⟨h1, -, h3, h4⟩ := F32.val_word_sign x hx
@@ -164,11 +165,11 @@ theorem l2InShell_ends {f : Binary32 → Binary32 × Binary32} {ker : Binary32 �
     have ht := hmain x (by omega)
     have ha : ¬ (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat <
         (1#32).toNat := by
-      rw [Mathri.F32.word_abs_toNat _ (hw x)]; simp only [BitVec.toNat_ofNat]; omega
+      rw [F32.word_abs_toNat _ (hw x)]; simp only [BitVec.toNat_ofNat]; omega
     have hi : ¬ BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) = 0x7f800000#32 := by
       intro h
       have := congrArg BitVec.toNat h
-      rw [Mathri.F32.word32_toNat] at this
+      rw [F32.word32_toNat] at this
       simp only [BitVec.toNat_ofNat] at this; omega
     rw [hf]; unfold l2InShell; simp only [ht, ha, hi, ite_false]; decide
   · intro x hx
@@ -181,7 +182,7 @@ theorem l2InShell_ends {f : Binary32 → Binary32 × Binary32} {ker : Binary32 �
     have ht := hmain x (by have := hw x; omega)
     have ha : ¬ (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat <
         (1#32).toNat := by
-      rw [Mathri.F32.word_abs_toNat _ (hw x)]; simp only [BitVec.toNat_ofNat]; omega
+      rw [F32.word_abs_toNat _ (hw x)]; simp only [BitVec.toNat_ofNat]; omega
     rw [hf]; unfold l2InShell
     simp only [ht, ha, hne x hx 0x7f800000#32 (by decide), ite_false]
     decide

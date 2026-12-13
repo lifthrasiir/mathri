@@ -10,6 +10,8 @@ import Mathri.Pi.F32.Inst
 namespace Mathri.Pi.F32.IN.Inst
 
 open Mathri.Sin Mathri.Tan Mathri.Cos Mathri.Exp2 Mathri.F64 Mathri.TMD Mathri.Pi
+open Mathri.F32 (absExF absTailF endsIs hardWords inHardOK signHard)
+open Mathri.F32 (endsW exEnds exNone exWordF k46 m63)
 open Mathri.Sin.F32.CR.Gen Mathri.Pi.F32.Inst
 
 /-- The hard cases of an axiom (positive inputs) with their lower ends, as words. -/
@@ -34,22 +36,22 @@ theorem tan_ex : tanEx.all (fun p => (tanpifInHard.lookup p.1.toNat).isSome) = t
 set_option maxRecDepth 100000 in
 theorem sin_hard : inHardOK true (pfInF W .sin sinEx) sinpifInHard = true := by
   float_decide [inHardOK, signHard, endsIs, pfInF, pfInSmallF, pfInMainF, pfExactF, pfExMask,
-    pfSVF, pfSign, pfPos, crCosExF, pfBig, PiFn.odd, trigTailF, trigExF, m63, k46, exWordF, exEnds,
-    exNone, endsW, Mathri.F32.tailF, pfVal, pfRed, pfIdx, tfQ, crKerF, crKF, rndF, extF, w128, wC, W,
+    pfSVF, pfSign, pfPos, crCosExF, pfBig, PiFn.odd, absTailF, absExF, m63, k46, exWordF, exEnds,
+    exNone, endsW, F32.tailF, pfVal, pfRed, pfIdx, tfQ, crKerF, crKF, rndF, extF, w128, wC, W,
     sinEx, exOf, sinpifInHard]
 
 set_option maxRecDepth 100000 in
 theorem cos_hard : inHardOK false (pfInF W .cos cosEx) cospifInHard = true := by
   float_decide [inHardOK, signHard, endsIs, pfInF, pfInSmallF, pfInMainF, pfExactF, pfExMask,
-    pfSVF, pfSign, pfPos, crCosExF, pfBig, PiFn.odd, cosTinyF, trigTailF, trigExF, m63, k46, exWordF,
-    exEnds, exNone, endsW, Mathri.F32.tailF, pfVal, pfRed, pfIdx, tfQ, crKerF, crKF, rndF, extF, w128,
+    pfSVF, pfSign, pfPos, crCosExF, pfBig, PiFn.odd, cosTinyF, absTailF, absExF, m63, k46, exWordF,
+    exEnds, exNone, endsW, F32.tailF, pfVal, pfRed, pfIdx, tfQ, crKerF, crKF, rndF, extF, w128,
     wC, W, cosEx, exOf, cospifInHard]
 
 set_option maxRecDepth 100000 in
 theorem tan_hard : inHardOK true (pfInF W .tan tanEx) tanpifInHard = true := by
   float_decide [inHardOK, signHard, endsIs, pfInF, pfInSmallF, pfInMainF, pfExactF, pfExMask,
-    pfSVF, pfSign, pfPos, crCosExF, pfBig, PiFn.odd, trigTailF, trigExF, m63, k46, exWordF, exEnds,
-    exNone, endsW, Mathri.F32.tailF, pfVal, pfRed, pfIdx, tfQ, crKerF, crKF, rndF, extF, w128, wC, W,
+    pfSVF, pfSign, pfPos, crCosExF, pfBig, PiFn.odd, absTailF, absExF, m63, k46, exWordF, exEnds,
+    exNone, endsW, F32.tailF, pfVal, pfRed, pfIdx, tfQ, crKerF, crKF, rndF, extF, w128, wC, W,
     tanEx, exOf, tanpifInHard]
 
 set_option maxRecDepth 100000

@@ -1,14 +1,14 @@
 /-
 `asinhf_in`, `acoshf_in` and `atanhf_in` (`Mathri.Asinh.F32.IN.Fn`) enclose their functions strictly
-(`Mathri.F32.EnclX`), given the strict axioms of `Mathri.Asinh.F32.IN.TMD`, for any kernels within
+(`F32.EnclX`), given the strict axioms of `Mathri.Asinh.F32.IN.TMD`, for any kernels within
 `16·2^-53` of the functions (`KerOK`, which `asinhKer_ok` and the like prove of the kernels of
 `mathri_<f>f_cr`).
 
 * The kernels' values lie below `2^7`; the axioms' `2^-150` keeps `+0` away from `F`
   (`Mathri.Sinh.kerMain`).
-* `asinh` and `atanh` are odd: their ends come from `Mathri.Sin.trigTail_enclX` with the axiom at
+* `asinh` and `atanh` are odd: their ends come from `F32.absTail_enclX` with the axiom at
   `|x|`, and below `2^-12` from the tiny paths (`Mathri.Real.arsinh_tiny`, `artanh_tiny`).
-* `acosh` has its own domain: its ends come directly from `Mathri.F32.tail_enclX`, or from the listed
+* `acosh` has its own domain: its ends come directly from `F32.tail_enclX`, or from the listed
   cases, checked by running the program (`Mathri.Atan.acosInHardOK`); `acosh 1 = 0` exactly.
 -/
 import Mathri.Asinh.F32.IN.Fn
@@ -18,7 +18,10 @@ import Mathri.Sinh.F32.IN.Spec
 
 namespace Mathri.Asinh
 
-open Mathri.IR Mathri.F64 Mathri.Exp2 Mathri.Log2 Mathri.Sin Mathri.Tan FloatLib.Floats
+open Mathri.IR Mathri.F64 Mathri.Exp2 Mathri.Log2 Mathri.Sin FloatLib.Floats
+open Mathri.F32 (absExF absInShell absInShell_zero absTailF absTail_enclX endsIs endsIs_eq hardWords
+  inHardOK tinyAboveF tinyAbove_enclX tinyBelowF tinyBelow_enclX tiny_test word_lt_fin)
+open Mathri.F32 (endsW endsW_eq exNone exWordF exWordF_look word_and_abs)
 open Mathri.F32 (lookup_mem)
 open Mathri.F32 (ax_toNat fin_ax nan_ax word32_toNat wordOf wordOf_toNat)
 open FloatLib.Floats.Formats.BinaryInterchange
@@ -85,7 +88,7 @@ theorem artanh_abs {t : ℝ} (h1 : |t| < 1) : |Real.artanh t| = Real.artanh (|t|
 /-! ## `asinhf_in` -/
 
 theorem asinhInG_fin (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) {x : Binary32}
-    (hx : F32.Fin32 x) : asinhInG ker ex x = trigInShell true sinTinyF (signedKerF ker) ex x := by
+    (hx : F32.Fin32 x) : asinhInG ker ex x = absInShell true tinyBelowF (signedKerF ker) ex x := by
   unfold asinhInG; rw [ite_eq_left (fin_ax hx)]
 
 /-- **The strict enclosure of `arsinh x`** on finite inputs. -/
@@ -102,18 +105,18 @@ theorem asinhIn_enclX {ker : BitVec 32 → Binary64}
   by_cases ht : |F32.val x| < 1 / 4096
   · have ht' := (tiny_test hx).2 ht
     rw [hG]
-    unfold trigInShell
+    unfold absInShell
     simp only [hf, ht', ite_true]
     exact tinyBelow_enclX Real.arsinh_neg (fun t h0 h1 => Mathri.Real.arsinh_tiny h0 h1) hx ht
   have hlo : 1 / 4096 ≤ |F32.val x| := not_lt.1 ht
   have ht' : ¬ (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat <
       (0x39800000#32).toNat := fun h => ht ((tiny_test hx).1 h)
   have va : F32.val (ExecFloat.Binary.abs x) = |F32.val x| := F32.val_abs hx
-  refine trigTail_enclX (F := Real.arsinh) (B := fun t => Mathri.TMD.hypInB 16 (Real.arsinh t))
+  refine absTail_enclX (F := Real.arsinh) (B := fun t => Mathri.TMD.hypInB 16 (Real.arsinh t))
     (fun t => by simp [Real.arsinh_neg]) (fun t => by
       simp [Mathri.TMD.hypInB, Real.arsinh_neg, abs_neg])
     hx (v := signedKerF ker x)
-    (by rw [hG]; unfold trigInShell; simp only [hf, ht', ite_true, ite_false])
+    (by rw [hG]; unfold absInShell; simp only [hf, ht', ite_true, ite_false])
     (htmd _ (F32.abs_fin hx) (by rw [va]; exact hlo)) (fun hp => ?_) hw hex hhard
   have hx0 : F32.val x ≠ 0 := by intro h; rw [h, abs_zero] at hlo; norm_num at hlo
   obtain ⟨kf, hF0, kb, kh⟩ := hk x hx hx0
@@ -141,13 +144,13 @@ theorem asinhInFn_spec {W : L64Words} {ker : BitVec 32 → Binary64} (hker : ker
       ite_eq_right (fun e => by rw [e] at h1; exact h1 (by decide))]
     decide
   · rw [asinhInFn_run, asinhInF, asinhInG_fin _ _ hx]
-    have := trigInShell_zero true (signedKerF (asinhKerF W)) ex (tiny := sinTinyF)
+    have := absInShell_zero true (signedKerF (asinhKerF W)) ex (tiny := tinyBelowF)
       (fun x hx h0 => ?_) hx h0
     · simp only [Prod.mk.injEq] at this ⊢; exact this
     have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
     have hz : ExecFloat.Binary.toNatBits x % 2 ^ 31 = 0 := by
       by_contra h; exact (F32.val_word_sign x hx).2.2.1 h h0
-    unfold sinTinyF
+    unfold tinyBelowF
     rw [word_and_abs _ hw, hz]
     simp only [show (0 : ℕ) < (1#32).toNat from by decide, ite_true, endsW_eq, word32_toNat,
       ExecFloat.Binary.ofNatBits_toNatBits]
@@ -166,7 +169,7 @@ theorem lt_one_of_ax {x : Binary32} (hx : F32.Fin32 x)
 
 theorem atanhInG_dom (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) {x : Binary32}
     (hx : F32.Fin32 x) (h1 : |F32.val x| < 1) :
-    atanhInG ker ex x = trigInShell true tanTinyF (signedKerF ker) ex x := by
+    atanhInG ker ex x = absInShell true tinyAboveF (signedKerF ker) ex x := by
   unfold atanhInG; rw [ite_eq_left (lt_one_ax hx h1)]
 
 /-- **The strict enclosure of `artanh x`** on finite inputs of `(-1, 1)`. -/
@@ -184,17 +187,17 @@ theorem atanhIn_enclX {ker : BitVec 32 → Binary64}
   by_cases ht : |F32.val x| < 1 / 4096
   · have ht' := (tiny_test hx).2 ht
     rw [hG]
-    unfold trigInShell
+    unfold absInShell
     simp only [hf, ht', ite_true]
     exact tinyAbove_enclX artanh_odd (fun t h0 h1 => Mathri.Real.artanh_tiny h0 h1) hx ht
   have hlo : 1 / 4096 ≤ |F32.val x| := not_lt.1 ht
   have ht' : ¬ (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat <
       (0x39800000#32).toNat := fun h => ht ((tiny_test hx).1 h)
   have va : F32.val (ExecFloat.Binary.abs x) = |F32.val x| := F32.val_abs hx
-  refine trigTail_enclX (F := Real.artanh) (B := fun t => Mathri.TMD.hypInB 16 (Real.artanh t))
+  refine absTail_enclX (F := Real.artanh) (B := fun t => Mathri.TMD.hypInB 16 (Real.artanh t))
     (fun t => by simp [artanh_odd]) (fun t => by simp [Mathri.TMD.hypInB, artanh_odd, abs_neg])
     hx (v := signedKerF ker x)
-    (by rw [hG]; unfold trigInShell; simp only [hf, ht', ite_true, ite_false])
+    (by rw [hG]; unfold absInShell; simp only [hf, ht', ite_true, ite_false])
     (htmd _ (F32.abs_fin hx) (by rw [va]; exact ⟨hlo, h1⟩)) (fun hp => ?_) hw hex hhard
   have hx0 : F32.val x ≠ 0 := by intro h; rw [h, abs_zero] at hlo; norm_num at hlo
   obtain ⟨kf, hF0, kb, kh⟩ := hk x hx ⟨hx0, h1⟩
@@ -241,13 +244,13 @@ theorem atanhInFn_spec {W : L64Words} {ker : BitVec 32 → Binary64} (hker : ker
     decide
   · have h1 : |F32.val x| < 1 := by rw [h0, abs_zero]; norm_num
     rw [atanhInFn_run, atanhInF, atanhInG_dom _ _ hx h1]
-    have := trigInShell_zero true (signedKerF (atanhKerF W)) ex (tiny := tanTinyF)
+    have := absInShell_zero true (signedKerF (atanhKerF W)) ex (tiny := tinyAboveF)
       (fun x hx h0 => ?_) hx h0
     · simp only [Prod.mk.injEq] at this ⊢; exact this
     have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
     have hz : ExecFloat.Binary.toNatBits x % 2 ^ 31 = 0 := by
       by_contra h; exact (F32.val_word_sign x hx).2.2.1 h h0
-    unfold tanTinyF
+    unfold tinyAboveF
     rw [word_and_abs _ hw, hz]
     simp only [show (0 : ℕ) < (1#32).toNat from by decide, ite_true, endsW_eq, word32_toNat,
       ExecFloat.Binary.ofNatBits_toNatBits]
@@ -268,14 +271,14 @@ theorem acoshIn_enclX {ker : BitVec 32 → Binary64}
   · unfold acoshInG
     rw [ite_eq_left hd, ite_eq_left hone, (val_one_iff hx).2 hone,
       (Real.arcosh_eq_zero_iff (le_refl 1)).2 rfl]
-    obtain ⟨z0, v0⟩ := Mathri.F32.of_decodes (w := 0) (q := 0) (by decide +kernel)
+    obtain ⟨z0, v0⟩ := F32.of_decodes (w := 0) (q := 0) (by decide +kernel)
     have := F32.enclX_self z0
     rw [v0, Rat.cast_zero] at this
     exact this
   have hn1 : F32.val x ≠ 1 := fun h => hone ((val_one_iff hx).1 h)
   have hgt : 1 < F32.val x := lt_of_le_of_ne h1 (Ne.symm hn1)
   have hT := htmd x hx hgt
-  have hS : acoshInG ker ex x = trigTailF false ex (wordOf x) (wordOf x) (ker (wordOf x)) := by
+  have hS : acoshInG ker ex x = absTailF false ex (wordOf x) (wordOf x) (ker (wordOf x)) := by
     unfold acoshInG; rw [ite_eq_left hd, ite_eq_right hone]
   cases hl : hard.lookup (ExecFloat.Binary.toNatBits x) with
   | some y =>
@@ -293,8 +296,8 @@ theorem acoshIn_enclX {ker : BitVec 32 → Binary64}
     have w2 : h < 2 ^ 32 := he.2 ▸ (ExecFloat.Binary.toModel _).toNatBits_lt_two_pow
     rw [e]
     exact ⟨hE, fun hne => hN (fun c => hne (by rw [c])),
-      fun _ f e0 => absurd e0 (val_ne_zero_of_word w1 n1 f),
-      fun _ f e0 => absurd e0 (val_ne_zero_of_word w2 n2 f)⟩
+      fun _ f e0 => absurd e0 (F32.val_ne_zero_of_nat w1 n1 f),
+      fun _ f e0 => absurd e0 (F32.val_ne_zero_of_nat w2 n2 f)⟩
   | none =>
     rw [hl] at hT
     obtain ⟨kf, hF0, kb, kh⟩ := hk x hx h1
@@ -307,7 +310,7 @@ theorem acoshIn_enclX {ker : BitVec 32 → Binary64}
       kerOK_main kf hF0 kb kh hc0 (fun y fy hy => absurd hy (not_le.2 (hT y fy)))
     have hc := F32.tail_enclX kf rf rv kz kb' hT
     rw [hS]
-    unfold trigTailF
+    unfold absTailF
     split_ifs
     · exact hc
     have hskip : exWordF ex (wordOf x) = exNone := by
@@ -317,7 +320,7 @@ theorem acoshIn_enclX {ker : BitVec 32 → Binary64}
         have := List.all_eq_true.1 hex p hp
         rw [he, wordOf_toNat, hl] at this
         simp at this
-    unfold trigExF
+    unfold absExF
     simp only [hskip, ↓reduceIte]
     exact hc
 
@@ -340,7 +343,7 @@ theorem acoshInFn_spec {W : L64Words} {ker : BitVec 32 → Binary64} (hker : ker
       have ew : ExecFloat.Binary.toNatBits x = 0x7f800000 := by
         have e' := congrArg BitVec.toNat e
         rw [BitVec.toNat_sub, wordOf_toNat] at e'
-        have hb := Mathri.F32.bits32_lt x
+        have hb := F32.bits32_lt x
         simp only [BitVec.toNat_ofNat] at e'
         omega
       apply hi

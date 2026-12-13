@@ -7,7 +7,7 @@ words of `RD(sin x)` and `RU(sin x)`, which differ only when `sin x` is no binar
 at all lies within `b(x) = sinfB |x| + 2^-150` of `sin x` (`sinfB` is the error bound of the binary64 kernel, as for
 `mathri_sinf_cr`, `Mathri.TMD.sinf_tmd`; the `2^-150` keeps `+0` out of reach, so the kernel's
 value never rounds to zero). The list is 70 long. Negative inputs follow by parity
-(`Mathri.Sin.tmdIn_signed`). Below `2^-12`, `sin x` lies within `b` of `x` and the program takes its own path.
+(`F32.tmdIn_signed`). Below `2^-12`, `sin x` lies within `b` of `x` and the program takes its own path.
 
 Audit: the list between the markers is the tool's output, byte for byte,
 

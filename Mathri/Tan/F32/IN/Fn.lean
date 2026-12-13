@@ -5,29 +5,13 @@ and `[x⁻, x]` for `x < 0` (`tan x` lies strictly between `x` and its neighbour
 `[x, x]` at `±0`.
 -/
 import Mathri.Tan.F32.Fn
-import Mathri.Sin.F32.IN.Fn
+import Mathri.F32.InShell
 
 namespace Mathri.Tan
 
-open Mathri.Sin Mathri.IR Mathri.F64 Mathri.Exp2 FloatLib.Floats
-
-/-- The tiny path of `tan`: `[x, x]` at `±0`, `[x, x⁺]` for `x > 0`, `[x⁻, x]` for `x < 0`. -/
-def tanTinyF (ux : BitVec 32) : Ends32 :=
-  if (ux &&& 0x7fffffff#32).toNat < (1#32).toNat then endsW ux ux
-  else if ux.toNat < (0x80000000#32).toNat then endsW ux (ux + 1#32)
-  else endsW (ux + 1#32) ux
-
-/-- `tanTinyF`, in the context `[ax, ux, x]`. -/
-def tanTinyIR : Exp [.u32, .u32, .f32] (.tup [.f32, .f32]) :=
-  .ite (.ult (v# 0) (.word 1#32)) (.tcons (.ofBits (v# 1)) (.tcons (.ofBits (v# 1)) .tnil))
-    (.ite (.ult (v# 1) (.word 0x80000000#32))
-      (.tcons (.ofBits (v# 1)) (.tcons (.ofBits (.iadd (v# 1) (.word 1#32))) .tnil))
-      (.tcons (.ofBits (.iadd (v# 1) (.word 1#32))) (.tcons (.ofBits (v# 1)) .tnil)))
-
-theorem tanTinyIR_eval (ux : BitVec 32) (x : Binary32) :
-    tanTinyIR.evalP (fun w => ExecFloat.Binary.ofNatBits w)
-      (.cons (ux &&& 0x7fffffff#32) (.cons ux (.cons x .nil))) = tanTinyF ux := by
-  simp only [tanTinyIR, tanTinyF, Exp.evalP, Env.get, decide_eq_true_eq, endsW]
+open Mathri.Sin Mathri.IR Mathri.F64 FloatLib.Floats
+open Mathri.F32 (absInShellIR tinyAboveIR)
+open Mathri.F32 (Ends32 endsW)
 
 /-- The binary64 quotient of `mathri_tanf_cr`, in the context `[ax, ux, x]`. -/
 def tfQVIR (W : CRWords) : Exp [.u32, .u32, .f32] .f64 :=
@@ -45,6 +29,6 @@ theorem tfQVIR_eval (W : CRWords) (x : Binary32) :
 /-- The program of `tanf_in` around the words `W`. -/
 def tanInFn (W : CRWords) (ex : List (BitVec 32 × BitVec 32)) (name : String)
     (H : ExHash := .empty) : Fn1I :=
-  ⟨name, trigInShellIR true tanTinyIR (tfQVIR W) ex H⟩
+  ⟨name, absInShellIR true tinyAboveIR (tfQVIR W) ex H⟩
 
 end Mathri.Tan
