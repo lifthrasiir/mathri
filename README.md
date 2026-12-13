@@ -67,7 +67,7 @@ An `_in` name returns an enclosure `[lo, hi]` of the exact result: `lo ≤ f(x) 
 | **[`cospif`](docs/pif.md)** | 10.4 / 3.9 | 11.7 / 1.7 | 11.7 / 1.5 | 17.3 / 2.9 | ([`cospif_tmd`](Mathri/Pi/F32/CR/TMD.lean#L116)) |
 | **[`exp`](docs/exp.md)** | 14.6 / 3.6 | 13.2 / 3.2 | 13.6 / 2.9 |  | [`exp_tmd`](Mathri/Exp/F64/CR/TMD.lean#L38) |
 | **[`exp2`](docs/exp2.md)** | 10.1 / 1.5 | 11.7 / 3.1 | 12.1 / 2.5 |  | [`exp2_tmd`](Mathri/Exp2/F64/CR/TMD.lean#L38) |
-| **[`exp2f`](docs/exp2f.md)** | 7.9 / 1.1 | 11.3 / 2.5 | 11.2 / 1.9 | 16.1 / 3.0 | ([`exp2f_tmd`](Mathri/Exp2/F32/CR/TMD.lean#L47)) |
+| **[`exp2f`](docs/exp2f.md)** | 7.9 / 1.1 | 11.3 / 2.5 | 13.6 / 2.2 | 16.1 / 3.0 | ([`exp2f_tmd`](Mathri/Exp2/F32/CR/TMD.lean#L47)) |
 | **[`expf`](docs/expf.md)** | 8.1 / 1.1 | 12.6 / 2.5 | 14.7 / 2.6 | 17.5 / 3.1 | ([`expf_tmd`](Mathri/Exp/F32/CR/TMD.lean#L43)) |
 | **[`hypot`](docs/hypot.md)** | 9.9 / 1.2 | 13.6 / 1.8 | 13.6 / 1.8 | 18.0 / 2.9 | — |
 | **[`hypotf`](docs/hypotf.md)** | 7.0 / 0.92 | 7.6 / 0.94 | 7.6 / 0.94 | 13.4 / 1.6 | — |

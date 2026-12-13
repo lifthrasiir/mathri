@@ -7,28 +7,12 @@ The binary64 kernel of the binary32 `exp` in any rounding mode `m` (`Mathri.Exp.
 import Mathri.Exp.F32.Kernel
 import Mathri.Exp.F32.AnyMode.Red
 import Mathri.Exp2.F32.AnyMode.Kernel
+import Mathri.Exp2.F32.AnyMode.Red
 
 namespace Mathri.Exp
 
 open Mathri.F64 Mathri.Exp2 FloatLib.Floats
 open Mathri.IR (Mode)
-
-/-- `|2^d - 1| ≤ 1.4·2^-56` for `|d| ≤ 2^-56`. -/
-theorem two_rpow_sub_one_small56 {d : ℝ} (hd : |d| ≤ 1 / 2 ^ 56) :
-    |(2 : ℝ) ^ d - 1| ≤ 14 / 10 / 2 ^ 56 := by
-  obtain ⟨-, l2⟩ := Mathri.Real.ln2_mem
-  have hL0 := Mathri.Real.log2_pos
-  have hL : Real.log 2 ≤ 7 / 10 := by
-    have : (Mathri.Real.ln2Hi : ℝ) ≤ 7 / 10 := by unfold Mathri.Real.ln2Hi; norm_num
-    linarith
-  have hdL : |d * Real.log 2| ≤ 7 / 10 / 2 ^ 56 := by
-    rw [abs_mul, abs_of_pos hL0]
-    calc |d| * Real.log 2 ≤ 1 / 2 ^ 56 * (7 / 10) :=
-          mul_le_mul hd hL hL0.le (by positivity)
-      _ = 7 / 10 / 2 ^ 56 := by ring
-  rw [Mathri.Real.two_rpow_eq]
-  have := Real.abs_exp_sub_one_le (hdL.trans (by norm_num))
-  linarith
 
 /-- **The kernel in any mode.** -/
 theorem efKerM_spec (m : Mode) {E : EfWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il : ℚ}

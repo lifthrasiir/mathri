@@ -2,7 +2,8 @@
 The core of the binary32 `exp2` programs (`Mathri.Exp2.F32.Fn`) in a rounding mode `m`, as
 `Mathri.IR.Exp.evalM` runs it: the binary64 operations round in `m`. And the shell of the programs
 that keep their promise in every mode (`e2FGW`, `e2IRGW`): `e2IRG` without exceptions, whose last
-rounding is on the words (`Mathri.F32.rndWF`), the same in every mode.
+rounding is on the words (`Mathri.F32.rndWF`), the same in every mode; `mathri_exp2f_p0` is that
+shell around the kernel `e2KerM` (`e2FnW`).
 -/
 import Mathri.Exp2.F32.Fn
 import Mathri.F64.Mode
@@ -78,5 +79,27 @@ theorem e2IRGW_evalM (m : Mode) (hi lo : Nat) {ker : Exp [.u32, .f32] .f64}
   unfold e2IRGW
   simp only [Exp.evalM, Env.get, decide_eq_true_eq, F32.rndWIR_evalM, hk]
   rfl
+
+/-- The binary64 kernel of `exp2` in the mode `m`. -/
+def e2KerM (m : Mode) (W : E2Words) (x : Binary32) : Binary64 :=
+  let xd := extM m x
+  let s := add64M m xd (f64w wSH)
+  let r := sub64M m xd (sub64M m s (f64w wSH))
+  e2CoreM m W (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits s)) r
+
+theorem e2KerIR_evalM (m : Mode) (W : E2Words) (ux : BitVec 32) (x : Binary32) :
+    (e2KerIR W).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) =
+      e2KerM m W x := by
+  simp only [e2KerIR, Exp.evalM, Env.get, e2CoreIR_evalM]
+  rfl
+
+/-- The program with its last rounding on the words, mode-independent: `mathri_exp2f_p0`. -/
+def e2FnW (W : E2Words) (name : String) : Fn1 :=
+  ⟨name, e2IRGW wHi32 wLo32 (e2KerIR W)⟩
+
+/-- **The program in the mode `m` is the model.** -/
+theorem e2FnW_runM (m : Mode) (W : E2Words) (name : String) (x : Binary32) :
+    (e2FnW W name).runM m x = e2FGW wHi32 wLo32 (fun x => F32.rndWF (e2KerM m W x)) x :=
+  e2IRGW_evalM m wHi32 wLo32 (e2KerIR_evalM m W) x
 
 end Mathri.Exp2
