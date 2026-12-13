@@ -6,7 +6,9 @@
    them: atan2(±0, -0) = ±π, atan2(±∞, -∞) = ±3π/4, …).
    With -DMATHRI_TEST_DIR (P < 0, a function correctly rounded in every mode, Mathri.Dir32Of2; build
    with -frounding-math): also in RD, RU and RZ, bit for bit against the rounding of that mode, on
-   every pair but the NaNs.
+   every pair but the NaNs. With -DMATHRI_TEST_ANY (P >= 0, a function proved in every mode,
+   Mathri.AnyMode32Of2; build with -frounding-math): also in RD, RU and RZ, within 2^P ulp, the
+   zeros and infinities as in RN.
    With -DMATHRI_TEST_IN (FN an interval version, mathri_f32_in FN(float, float)): lo = RD and
    hi = RU of atan2(y, x), bit for bit (Mathri.Atan2.Atan2Spec32In: a strict enclosure on finite
    nonzero pairs, the ends of the rounding of C99's values elsewhere); [NaN, NaN] on a NaN.
@@ -82,10 +84,25 @@ static void check(float y, float x) {
   if (b32(got.hi) != b32(hi)) bad(y, x, got.hi, "hi");
 }
 #else
-#ifdef MATHRI_TEST_DIR
+#if defined MATHRI_TEST_DIR || defined MATHRI_TEST_ANY
 static const int dmodes[3] = {FE_DOWNWARD, FE_UPWARD, FE_TOWARDZERO};
 static const mpfr_rnd_t dmpfr[3] = {MPFR_RNDD, MPFR_RNDU, MPFR_RNDZ};
 static const char *dname[3] = {"RD", "RU", "RZ"};
+#endif
+
+#if P >= 0
+/* got within 2^P ulp of atan2(y, x), with y, x in my, mx */
+static int close_p(float got) {
+  mpfr_atan2(mh, my, mx, MPFR_RNDN); /* 64 bits */
+  /* ulp(h) = 2^max(E - 23, -149), 2^E <= |h| < 2^(E+1) */
+  long E = mpfr_get_exp(mh) - 1;
+  long ue = E - 23 < -149 ? -149 : E - 23;
+  mpfr_set_ui_2exp(mu, 1, ue + P, MPFR_RNDN); /* 2^P ulp(h) */
+  mpfr_set_flt(mt, got, MPFR_RNDN);
+  mpfr_sub(mt, mt, mh, MPFR_RNDN);
+  mpfr_abs(mt, mt, MPFR_RNDN);
+  return !isnan(got) && !isinf(got) && mpfr_cmp(mt, mu) <= 0;
+}
 #endif
 
 static void check(float y, float x) {
@@ -109,19 +126,16 @@ static void check(float y, float x) {
   }
 #endif
 #else
-  if (x == 0 || y == 0 || isinf(x) || isinf(y)) {
-    if (b32(got) != b32(want)) bad(y, x, got, "special");
-    return;
+  int special = x == 0 || y == 0 || isinf(x) || isinf(y);
+  if (special ? b32(got) != b32(want) : !close_p(got)) bad(y, x, got, special ? "special" : "ulp");
+#ifdef MATHRI_TEST_ANY
+  for (int k = 0; k < 3; k++) {
+    fesetround(dmodes[k]);
+    float g = FN(y, x);
+    fesetround(FE_TONEAREST);
+    if (special ? b32(g) != b32(want) : !close_p(g)) bad(y, x, g, dname[k]);
   }
-  mpfr_atan2(mh, my, mx, MPFR_RNDN); /* 64 bits */
-  /* ulp(h) = 2^max(E - 23, -149), 2^E <= |h| < 2^(E+1) */
-  long E = mpfr_get_exp(mh) - 1;
-  long ue = E - 23 < -149 ? -149 : E - 23;
-  mpfr_set_ui_2exp(mu, 1, ue + P, MPFR_RNDN); /* 2^P ulp(h) */
-  mpfr_set_flt(mt, got, MPFR_RNDN);
-  mpfr_sub(mt, mt, mh, MPFR_RNDN);
-  mpfr_abs(mt, mt, MPFR_RNDN);
-  if (isnan(got) || isinf(got) || mpfr_cmp(mt, mu) > 0) bad(y, x, got, "ulp");
+#endif
 #endif
 }
 #endif

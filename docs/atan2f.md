@@ -33,6 +33,8 @@ In round-down, round-up and round-toward-zero, `mathri_atan2f_cr` and its SPMD v
 | `mathri_atan2f_cr_x8` | 35.6 / 3.0 | 101.8 / 12.6 |
 | `mathri_atan2f_cr_x16` | 49.8 / 2.8 | 159.4 / 9.8 |
 
+`mathri_atan2f_p0` and its SPMD versions have no rounding-mode guard: they are faithful in every rounding mode (theorem `Mathri.Atan2.F32.Inst.atan2f_p0_any`; proofs in `Mathri/Atan2/F32/AnyMode/`). Every binary64 operation rounds in the caller's mode, the division within `2^-52` relatively of `Q = a/b` (`Q ≥ 2^-277` is far from the subnormals), and the core as in [`atanf`](atanf.md#directed-rounding-modes). The last rounding, to binary32, is on the words (`Mathri.F32.rndWF`, see [expf.md](expf.md#directed-rounding-modes)). One change to the program comes from the directed modes: the tiny branch takes `q0 < 2^-12` rather than `2^-26`. Round-up takes the core's table index to 1 for a tiny `q`, which leaves an absolute error of about `2^-48`, too large against `arctan q` below `2^-12`. There `pred64(q0)` is within `2^-25` of `arctan Q` instead (`Q - arctan Q ≤ Q³/3`). Between `2^-26` and `2^-12` round-to-nearest results can differ from before, within the same bound. The other branches are within `2^-30` of the magnitude of the result.
+
 ## Programs
 
 `atan2f(y, x)` (`Mathri/Atan2/F32/Fn.lean`) works on the magnitude and puts the sign of `y` back at the end, as a xor on the word. With `a`, `b` the smaller and the larger of `|x|` and `|y|` (compared as words, `inv` when `|y| > |x|`), converted to binary64:
@@ -45,7 +47,7 @@ In round-down, round-up and round-toward-zero, `mathri_atan2f_cr` and its SPMD v
 
 `K(q) ≈ arctan q` is the binary64 core of [`atanf`](atanf.md) (`Mathri.Atan.atKF`), within `7·2^-53·arctan q` of it, and `r` is within `12·2^-53·G` of the magnitude `G` of the result (`a2fBody_cases` in `Mathri/Atan2/F32/Kernel.lean`). The `_p0` tail rounds `r` to binary32, which is faithful with no axiom (`Mathri/Atan2/F32/Spec.lean`).
 
-The tiny branch is exact reasoning, not an error bound (`Mathri/Atan2/F32/Tiny.lean`). There `arctan Q` is below `Q` by less than `Q³/3`, at most `2^-52·Q`. A quotient of two binary32 values is never a binary32 midpoint (its odd part would need 25 bits), and its distance from one is at least `min(Q, 2^(c-1))/2^24` relative, a multiple of the quotient's grid. So `arctan Q` and `Q` round the same way, and so does the binary64 just below `q0`, which lies in `[Q(1 - 2^-50), Q)`. The branch costs one subtraction on the word.
+In `_p0` the tiny branch takes `q0 < 2^-12` and rounds on the words (see above); in `_cr` and `_in` it is as here. The tiny branch is exact reasoning, not an error bound (`Mathri/Atan2/F32/Tiny.lean`). There `arctan Q` is below `Q` by less than `Q³/3`, at most `2^-52·Q`. A quotient of two binary32 values is never a binary32 midpoint (its odd part would need 25 bits), and its distance from one is at least `min(Q, 2^(c-1))/2^24` relative, a multiple of the quotient's grid. So `arctan Q` and `Q` round the same way, and so does the binary64 just below `q0`, which lies in `[Q(1 - 2^-50), Q)`. The branch costs one subtraction on the word.
 
 Below `2^-60` the core is skipped (the clamp): `K = 0`, `r` is `RN64(π/2)` or `RN64(π)`, and `arctan Q < 2^-60` keeps it within the same bound (`clamp_C`).
 

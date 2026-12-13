@@ -565,6 +565,12 @@ def anyModes32 : List AnyMode32 :=
    Asinh.anyAtanhf Asinh.F32.Inst.atanhf_p0 Asinh.F32.Inst.atanhf_p0_any
      "Mathri.Asinh.F32.Inst.atanhf_p0_any"]
 
+/-- The binary32 programs of two arguments proved in every rounding mode (`Mathri.AnyMode32Of2`):
+printed without the rounding-mode guard. -/
+def anyModes32Of2 : List AnyMode32Of2 :=
+  [Atan2.anyAtan2f Atan2.F32.Inst.atan2f_p0 Atan2.F32.Inst.atan2f_p0_any
+     "Mathri.Atan2.F32.Inst.atan2f_p0_any"]
+
 /-- `mathri_exp2f_p1` keeps its promise in every rounding mode: `mathri_exp2f_p0` outside
 round-to-nearest. -/
 theorem exp2f_p1_any (m : IR.Mode) :

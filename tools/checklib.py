@@ -443,7 +443,8 @@ def check2(c, bits, lanes, scripts):
     function of a float or double and a long long (manifestn.txt, pown) -DMATHRI_TEST_INT. A function
     correctly rounded in every mode (MATHRI_RM_DIR2, Mathri.Dir32Of2) gets -DMATHRI_TEST_DIR in its
     harness (each directed mode against MPFR) and in tests/rmode.c (the SPMD versions as the scalar
-    function in each mode)."""
+    function in each mode); one proved in every mode without the guard (Mathri.AnyMode32Of2)
+    -DMATHRI_TEST_ANY in its harness (each directed mode within 2^p ulp) and in tests/rmode.c."""
     npairs = os.environ.get('NPAIRS') or '1000000'
     f64 = ['-DMATHRI_TEST_F64'] if bits == 64 else []
     common_c = c.common(*scripts, 'tests/vec2.c', 'tests/rmode.c', 'tests/flags_sample.c')
@@ -457,7 +458,13 @@ def check2(c, bits, lanes, scripts):
         if not c.cached(name, 'diff', c.key(common_d, name, line)):
             diffs.append(name)
         harness = next(h for pre, h in RANDOM2 if name.startswith(pre))
-        k = c.key(common_c, name, f'{line} {npairs} {file_hash("tests/" + harness)}')
+        ctext = (Path(c.src) / 'impl' / f'{name[len("mathri_"):]}.c').read_text(encoding='utf-8')
+        dirm = p == 'cr' and 'MATHRI_RM_DIR2(' in ctext
+        # a program proved in every rounding mode, printed without the guard (Mathri.AnyMode32Of2)
+        anym = (f'{c.impl(name)}: ' in ctext and 'without the rounding-mode guard' in ctext
+                and not (c.nofma and 'the FMA-free program keeps it' in ctext))
+        k = c.key(common_c, name,
+                  f'{line} {npairs} {file_hash("tests/" + harness)}{" dir" if anym else ""}')
         if c.cached(name, 'c', k):
             say(f'{name}: passed before')
             continue
@@ -466,9 +473,8 @@ def check2(c, bits, lanes, scripts):
         say(f'{name}: ', end='')
         ival = ['-DMATHRI_TEST_IN'] if p == 'in' else []
         ival += ['-DMATHRI_TEST_INT'] * (name in intargs)
-        dirm = p == 'cr' and 'MATHRI_RM_DIR2(' in (Path(c.src) / 'impl' / f'{name[len("mathri_"):]}.c').read_text(
-            encoding='utf-8')
-        dflags = ['-DMATHRI_TEST_DIR', '-frounding-math'] if dirm else []
+        dflags = (['-DMATHRI_TEST_DIR', '-frounding-math'] if dirm else
+                  ['-DMATHRI_TEST_ANY', '-frounding-math'] if anym else [])
         c.link(f'random_{name}', f'-DFN={c.impl(name)}', f'-DP={-1 if p in ("cr", "in") else p}',
                ['-DPOWR'] * (family(name) == 'powr'), ival, dflags, c.mpfr_inc,
                f'tests/{harness}', c.lib(), c.mpfr_lib, '-lm')
@@ -484,7 +490,9 @@ def check2(c, bits, lanes, scripts):
 
         # Rounding modes, as for one argument.
         c.link(f'rmode_{name}', '-frounding-math', '-DMATHRI_TEST_ARGS2', f64, ival,
-               ['-DMATHRI_TEST_DIR'] if dirm else [], f'-DFN={c.impl(name)}', c.inc, 'tests/rmode.c',
+               ['-DMATHRI_TEST_DIR'] if dirm else [],
+               ['-DMATHRI_TEST_DIR', '-DMATHRI_TEST_ANY'] if anym else [],
+               f'-DFN={c.impl(name)}', c.inc, 'tests/rmode.c',
                c.lib())
         c.run_exe(f'rmode_{name}', 65536)
         # Exception flags (C's Annex F, all but inexact), on sampled pairs; not of an interval

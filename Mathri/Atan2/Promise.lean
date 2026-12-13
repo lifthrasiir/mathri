@@ -36,6 +36,17 @@ def atan2f : Family IR.Fn2 where
 
 def ofAtan2f (c : CertifiedAtan2f) : Impl atan2f := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
+/-- The promise of `mathri_atan2f_<acc>`, of the function a program computes. -/
+def atan2fOn (g : FloatLib.Floats.Binary32 → FloatLib.Floats.Binary32 → FloatLib.Floats.Binary32) :
+    Acc → Prop
+  | .cr => Atan2Spec32CR g
+  | .p n => Atan2Spec32 g n
+
+/-- A faithful program of `atan2f` proved in every rounding mode. -/
+def anyAtan2f (c : CertifiedAtan2f) (h : ∀ m : IR.Mode, Atan2Spec32 (c.fn.runM m) c.p)
+    (thm : String) : AnyMode32Of2 :=
+  ⟨atan2f, atan2fOn, fun _ a => by cases a <;> exact Iff.rfl, ofAtan2f c, h, thm⟩
+
 def ofAtan2fCR (c : CertifiedAtan2fCR) : Impl atan2f :=
   ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.atan2f_tmd", c.sound, none⟩
 
