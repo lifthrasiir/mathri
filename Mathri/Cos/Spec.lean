@@ -6,6 +6,7 @@ the error bound covers them.
 module
 
 public import Mathri.Sin.Spec
+public import Mathri.F64.Directed
 
 @[expose] public section
 
@@ -105,6 +106,20 @@ def CosSpec64CR (f : Binary64 → Binary64) : Prop :=
     F64.Fin64 (f x) ∧
       F64.val (f x) = Formats.BinaryInterchange.Model.roundAt F64.fmt (Real.cos (F64.val x))) ∧
   (∀ x : Binary64, ¬ F64.Fin64 x → ExecFloat.Binary.isNaN (f x) = true)
+
+/-- The binary64 interval version: on every finite input a strict enclosure of `cos x`
+(`Mathri.F64.EnclX`: the ends differ only when `cos x` is no binary64, so that they are its directed
+roundings), NaN for NaN and the infinities. -/
+def CosSpec64In (f : Binary64 → Binary64 × Binary64) : Prop :=
+  (∀ x : Binary64, F64.Fin64 x → F64.EnclX (f x).1 (f x).2 (Real.cos (F64.val x))) ∧
+  (∀ x : Binary64, ¬ F64.Fin64 x →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true)
+
+/-- A binary64 MathriIR interval function together with its `CosSpec64In`. -/
+structure CertifiedCos64In where
+  fn : Mathri.IR.Fn1DI
+  theorem_ : String
+  sound : CosSpec64In fn.run
 
 /-- A binary64 MathriIR function together with its `CosSpec64CR`. -/
 structure CertifiedCos64CR where

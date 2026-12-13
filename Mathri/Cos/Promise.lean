@@ -95,4 +95,17 @@ def cosfIn : InFamily IR.Fn1I where
 def ofCosfIn (c : CertifiedCosfIn) : InImpl cosfIn :=
   ⟨c.fn, c.theorem_, some "Mathri.TMD.cosf_in_tmd", c.sound, none⟩
 
+/-- The interval version of `cos`. -/
+def cosIn : InFamily IR.Fn1DI where
+  name := "cos"
+  progs := .f64
+  promise f := CosSpec64In f.run
+  doc := "for every finite binary64 x, mathri_cos_in(x) is [lo, hi] with lo <= cos x <= hi and no
+   finite binary64 strictly between lo and hi (lo == hi only at x = ±0, which gives [1, 1]); NaN and
+   infinities give [NaN, NaN]."
+
+/-- The interval `cos`, and its FMA-free variant. -/
+def ofCosIn (c n : CertifiedCos64In) : InImpl cosIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.cos_in_tmd", c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
+
 end Mathri.Cos
