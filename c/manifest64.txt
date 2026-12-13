@@ -69,3 +69,6 @@ mathri_log_in in any
 mathri_acos_in in any
 mathri_atan_in in any
 mathri_asin_in in any
+mathri_sin_in in any
+mathri_cos_in in any
+mathri_tan_in in any

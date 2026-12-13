@@ -998,6 +998,48 @@ mathri_f64x4_in mathri_asin_in_x4(mathri_f64x4 x);
 mathri_f64x8_in mathri_asin_in_x8(mathri_f64x8 x);
 #endif
 
+/* sin_in: for every finite binary64 x, mathri_sin_in(x) is [lo, hi] with lo <= sin x <= hi and no
+   finite binary64 strictly between lo and hi (lo == hi only at x = ±0, which gives [x, x]); NaN and
+   infinities give [NaN, NaN].
+   mathri_sin_in runs mathri_sin_in (Lean: Mathri.Sin.F64.IN.Gen.certified (axiom: Mathri.TMD.sin_in_tmd)).
+   The versions _x2/_x4/_x8 run the same program lane by lane. */
+mathri_f64_in mathri_sin_in(double x);
+mathri_f64x2_in mathri_sin_in_x2(mathri_f64x2 x);
+#ifdef MATHRI_VEC256
+mathri_f64x4_in mathri_sin_in_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8_in mathri_sin_in_x8(mathri_f64x8 x);
+#endif
+
+/* cos_in: for every finite binary64 x, mathri_cos_in(x) is [lo, hi] with lo <= cos x <= hi and no
+   finite binary64 strictly between lo and hi (lo == hi only at x = ±0, which gives [1, 1]); NaN and
+   infinities give [NaN, NaN].
+   mathri_cos_in runs mathri_cos_in (Lean: Mathri.Cos.F64.IN.Gen.certified (axiom: Mathri.TMD.cos_in_tmd)).
+   The versions _x2/_x4/_x8 run the same program lane by lane. */
+mathri_f64_in mathri_cos_in(double x);
+mathri_f64x2_in mathri_cos_in_x2(mathri_f64x2 x);
+#ifdef MATHRI_VEC256
+mathri_f64x4_in mathri_cos_in_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8_in mathri_cos_in_x8(mathri_f64x8 x);
+#endif
+
+/* tan_in: for every finite binary64 x, mathri_tan_in(x) is [lo, hi] with lo <= tan x <= hi and no
+   finite binary64 strictly between lo and hi (lo == hi only at x = ±0, which gives [x, x]); NaN and
+   infinities give [NaN, NaN].
+   mathri_tan_in runs mathri_tan_in (Lean: Mathri.Tan.F64.IN.Gen.certified (axiom: Mathri.TMD.tan_in_tmd)).
+   The versions _x2/_x4/_x8 run the same program lane by lane. */
+mathri_f64_in mathri_tan_in(double x);
+mathri_f64x2_in mathri_tan_in_x2(mathri_f64x2 x);
+#ifdef MATHRI_VEC256
+mathri_f64x4_in mathri_tan_in_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8_in mathri_tan_in_x8(mathri_f64x8 x);
+#endif
+
 /* hypot_in: for every pair of finite binary64 x, y, mathri_hypot_in(x, y) is [lo, hi] with
    lo <= sqrt(x^2 + y^2) <= hi and no finite binary64 strictly between lo and hi (lo == hi when
    sqrt(x^2 + y^2) is a binary64; hi = +inf above the largest finite value); an infinite input
@@ -2558,6 +2600,30 @@ mathri_f64x4_in mathri_impl_asin_in_x4(mathri_f64x4 x);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f64x8_in mathri_impl_asin_in_x8(mathri_f64x8 x);
+#endif
+mathri_f64_in mathri_impl_sin_in(double x);
+mathri_f64x2_in mathri_impl_sin_in_x2(mathri_f64x2 x);
+#ifdef MATHRI_VEC256
+mathri_f64x4_in mathri_impl_sin_in_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8_in mathri_impl_sin_in_x8(mathri_f64x8 x);
+#endif
+mathri_f64_in mathri_impl_cos_in(double x);
+mathri_f64x2_in mathri_impl_cos_in_x2(mathri_f64x2 x);
+#ifdef MATHRI_VEC256
+mathri_f64x4_in mathri_impl_cos_in_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8_in mathri_impl_cos_in_x8(mathri_f64x8 x);
+#endif
+mathri_f64_in mathri_impl_tan_in(double x);
+mathri_f64x2_in mathri_impl_tan_in_x2(mathri_f64x2 x);
+#ifdef MATHRI_VEC256
+mathri_f64x4_in mathri_impl_tan_in_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8_in mathri_impl_tan_in_x8(mathri_f64x8 x);
 #endif
 mathri_f64_in mathri_impl_hypot_in(double x, double y);
 mathri_f64x2_in mathri_impl_hypot_in_x2(mathri_f64x2 x, mathri_f64x2 y);
