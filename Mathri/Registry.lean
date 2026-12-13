@@ -16,11 +16,13 @@ import Mathri.Sin.F32.P3.GenM32768
 import Mathri.Sin.F32.P0.GenM32768
 import Mathri.Sin.F32.P3.Gen
 import Mathri.Sin.F32.P0.Gen
+import Mathri.Sin.F32.P0.GenAny
 import Mathri.Sin.F32.P3.GenCut256
 import Mathri.Sin.F32.P3.GenCut4
 import Mathri.Sin.F32.CR.Gen
 import Mathri.Cos.F32.P0.GenM32768
 import Mathri.Cos.F32.P0.Gen
+import Mathri.Cos.F32.P0.GenAny
 import Mathri.Cos.F32.P3.Gen
 import Mathri.Cos.F32.P3.GenM256
 import Mathri.Cos.F32.P3.GenM32768
@@ -163,7 +165,8 @@ def sinf : Fam where
     mem Sin.ofSinfCR NoFma.forSinCR Sin.F32.CR.Gen.certified]
   work := [
     mem Sin.ofSinf NoFma.forSinFull Sin.F32.P3.GenCut256.certified,
-    mem Sin.ofSinf NoFma.forSinFull Sin.F32.P3.GenCut4.certified]
+    mem Sin.ofSinf NoFma.forSinFull Sin.F32.P3.GenCut4.certified,
+    sole Sin.ofSinf Sin.F32.P0.GenAny.certified]
 
 def cosf : Fam where
   F := Cos.cosf
@@ -171,6 +174,7 @@ def cosf : Fam where
     mem Cos.ofCosf NoFma.forCosFull Cos.F32.P3.Gen.certified,
     mem Cos.ofCosf NoFma.forCosFull Cos.F32.P0.Gen.certified,
     mem Cos.ofCosfCR NoFma.forCosCR Cos.F32.CR.Gen.certified]
+  work := [sole Cos.ofCosf Cos.F32.P0.GenAny.certified]
 
 def tanf : Fam where
   F := Tan.tanf
@@ -527,6 +531,8 @@ def anyModes32 : List AnyMode32 :=
    Sinh.anyTanhf Sinh.F32.Inst.tanhf_p0 Sinh.F32.Inst.tanhf_p0_any
      "Mathri.Sinh.F32.Inst.tanhf_p0_any",
    Tan.anyTanf Tan.F32.Inst.p0 Tan.F32.Inst.p0_any "Mathri.Tan.F32.Inst.p0_any",
+   Sin.anySinf Sin.F32.P0.GenAny.certified Sin.F32.P0.GenAny.any "Mathri.Sin.F32.P0.GenAny.any",
+   Cos.anyCosf Cos.F32.P0.GenAny.certified Cos.F32.P0.GenAny.any "Mathri.Cos.F32.P0.GenAny.any",
    Atan.anyAtanf Atan.F32.Inst.atanf_p0 Atan.F32.Inst.atanf_p0_any
      "Mathri.Atan.F32.Inst.atanf_p0_any",
    Atan.anyAsinf Atan.F32.Inst.asinf_p0 Atan.F32.Inst.asinf_p0_any
@@ -552,6 +558,30 @@ theorem expf_p1_any (m : IR.Mode) :
     Exp.ExpSpec32 (Exp.F32.Inst.p1.fn.runAlt Exp.F32.Inst.p0.fn m) 1 :=
   Exp.expf_alt _ _ Exp.F32.Inst.p0_any (by decide) m
 
+/-- `mathri_sinf_p0` keeps its promise in every rounding mode: `mathri_sinf_p0_any` outside
+round-to-nearest. -/
+theorem sinf_p0_any (m : IR.Mode) :
+    Sin.SinSpecFull (Sin.F32.P0.Gen.certified.fn.runAlt Sin.F32.P0.GenAny.certified.fn m) 0 :=
+  Sin.sinf_alt _ _ Sin.F32.P0.GenAny.any (by decide) m
+
+/-- `mathri_sinf_p3` keeps its promise in every rounding mode: `mathri_sinf_p0_any` outside
+round-to-nearest. -/
+theorem sinf_p3_any (m : IR.Mode) :
+    Sin.SinSpecFull (Sin.F32.P3.Gen.certified.fn.runAlt Sin.F32.P0.GenAny.certified.fn m) 3 :=
+  Sin.sinf_alt _ _ Sin.F32.P0.GenAny.any (by decide) m
+
+/-- `mathri_cosf_p0` keeps its promise in every rounding mode: `mathri_cosf_p0_any` outside
+round-to-nearest. -/
+theorem cosf_p0_any (m : IR.Mode) :
+    Cos.CosSpecFull (Cos.F32.P0.Gen.certified.fn.runAlt Cos.F32.P0.GenAny.certified.fn m) 0 :=
+  Cos.cosf_alt _ _ Cos.F32.P0.GenAny.any (by decide) m
+
+/-- `mathri_cosf_p3` keeps its promise in every rounding mode: `mathri_cosf_p0_any` outside
+round-to-nearest. -/
+theorem cosf_p3_any (m : IR.Mode) :
+    Cos.CosSpecFull (Cos.F32.P3.Gen.certified.fn.runAlt Cos.F32.P0.GenAny.certified.fn m) 3 :=
+  Cos.cosf_alt _ _ Cos.F32.P0.GenAny.any (by decide) m
+
 /-- `mathri_logf_p1` keeps its promise in every rounding mode: `mathri_logf_p0` outside
 round-to-nearest. -/
 theorem logf_p1_any (m : IR.Mode) :
@@ -566,7 +596,15 @@ def altModes32 : List AltMode32 :=
    Exp.altExpf Exp.F32.Inst.p1 Exp.F32.Inst.p0 Exp.F32.Inst.p0_any "Mathri.Exp.F32.Inst.p0_any"
      expf_p1_any "Mathri.Registry.expf_p1_any",
    Log.altLogf Log.F32.P1.Gen.p1 Log.F32.Inst.p0 Log.F32.Inst.p0_any "Mathri.Log.F32.Inst.p0_any"
-     logf_p1_any "Mathri.Registry.logf_p1_any"]
+     logf_p1_any "Mathri.Registry.logf_p1_any",
+   Sin.altSinf Sin.F32.P0.Gen.certified Sin.F32.P0.GenAny.certified Sin.F32.P0.GenAny.any
+     "Mathri.Sin.F32.P0.GenAny.any" sinf_p0_any "Mathri.Registry.sinf_p0_any",
+   Sin.altSinf Sin.F32.P3.Gen.certified Sin.F32.P0.GenAny.certified Sin.F32.P0.GenAny.any
+     "Mathri.Sin.F32.P0.GenAny.any" sinf_p3_any "Mathri.Registry.sinf_p3_any",
+   Cos.altCosf Cos.F32.P0.Gen.certified Cos.F32.P0.GenAny.certified Cos.F32.P0.GenAny.any
+     "Mathri.Cos.F32.P0.GenAny.any" cosf_p0_any "Mathri.Registry.cosf_p0_any",
+   Cos.altCosf Cos.F32.P3.Gen.certified Cos.F32.P0.GenAny.certified Cos.F32.P0.GenAny.any
+     "Mathri.Cos.F32.P0.GenAny.any" cosf_p3_any "Mathri.Registry.cosf_p3_any"]
 
 /-- The binary32 `sin` programs on a domain `|x| ≤ M`: work versions. -/
 def sinfDomain : List Sin.CertifiedSin := [

@@ -55,4 +55,21 @@ Its strict axiom `Mathri.TMD.sinf_in_tmd` ([`Mathri/Sin/F32/IN/TMD.lean`](../Mat
 
 ## Directed rounding modes
 
+`mathri_sinf_p0` and `mathri_sinf_p3` compute in binary32 arithmetic, whose error budget has no room for the directed modes. Built with FMA, outside round-to-nearest they return the hidden work program `mathri_sinf_p0_any` instead, with no mode switch (`MATHRI_RM_ALT`; theorems `Mathri.Registry.sinf_p0_any` and `sinf_p3_any`, listed in `Mathri.Registry.altModes32`). Their FMA-free programs keep the guard.
+
+`mathri_sinf_p0_any` is faithful in every rounding mode (theorem `Mathri.Sin.F32.P0.GenAny.any`; proofs in `Mathri/Sin/F32/AnyMode/`). It is the binary64 kernel of `mathri_sinf_cr`, with its tables and polynomial and no exceptions:
+- Below `2^-12` it returns `x` itself.
+- Below `2^20` it uses the Cody–Waite reduction. In a directed mode that reduction takes the floor or the ceiling of `x·128/π`, so `|t|` can approach 1. A correction then moves `t` by ±1 and the index with it when `|t| > 1/2`.
+- Above `2^20` it uses the 128-bit Payne–Hanek reduction, exact in any mode.
+- The last rounding, to binary32, is on the words (`Mathri.F32.rndWF`, see [expf.md](expf.md#directed-rounding-modes)).
+
+Each binary64 operation is bounded by twice its round-to-nearest error, and the kernel stays within `2^-25` relative.
+
+On the M4, in round-down:
+- `mathri_sinf_p0` is 19.3 / 7.7 and `mathri_sinf_p3` 19.3 / 7.8, where the guard's mode switch cost 30.9 / 30.9 and 29.6 / 29.5.
+- The scalar throughput is well below that of round-to-nearest, likely because the correction branch is taken on many inputs and mispredicts.
+- The x16 versions are slower than with the guard: 60.9 / 3.2 against 52.7 / 3.1.
+
+Round-to-nearest is unchanged.
+
 In round-down, round-up and round-toward-zero, `mathri_sinf_cr` and its SPMD versions return the end of `mathri_sinf_in` that the mode selects (`Mathri.Dir32.isRound`, see the [README](../README.md#building)); they run `mathri_sinf_cr`'s own program first in round-to-nearest, for its exception flags. `tools/check_c.py` tests them on every input in each mode, the scalar function and the widest SPMD version, against MPFR (`tests/exhaustive_dir.c`), and their flags (`tests/flags32.c`).

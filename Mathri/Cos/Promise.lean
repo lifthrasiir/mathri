@@ -27,6 +27,31 @@ def cosf : Family IR.Fn1 where
 
 def ofCosf (c : CertifiedCosFull) : Impl cosf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
+/-- The promise of `mathri_cosf_<acc>`, of the function a program computes. -/
+def cosfOn (g : FloatLib.Floats.Binary32 → FloatLib.Floats.Binary32) : Acc → Prop
+  | .cr => CosSpecCR g
+  | .p n => CosSpecFull g n
+
+/-- A program of `cosf` proved in every rounding mode. -/
+def anyCosf (c : CertifiedCosFull) (h : ∀ m : IR.Mode, CosSpecFull (c.fn.runM m) c.p)
+    (thm : String) : AnyMode32 :=
+  ⟨cosf, cosfOn, fun _ a => by cases a <;> exact Iff.rfl, ofCosf c, h, thm⟩
+
+/-- A program `c` run in round-to-nearest and `c0` elsewhere keeps `c`'s promise in every mode
+when `c0` keeps its own, at least as strong, in every mode. -/
+theorem cosf_alt (c c0 : CertifiedCosFull) (h0 : ∀ m : IR.Mode, CosSpecFull (c0.fn.runM m) c0.p)
+    (hp : c0.p ≤ c.p) (m : IR.Mode) : CosSpecFull (c.fn.runAlt c0.fn m) c.p := by
+  by_cases h : m = .nearest
+  · rw [h, IR.Fn1.runAlt_nearest]; exact c.sound
+  · rw [IR.Fn1.runAlt_ne _ _ h]
+    exact ⟨fun x hx => F32.close_mono ((h0 m).1 x hx) hp, (h0 m).2⟩
+
+/-- `c`, in binary32 arithmetic, run as `c0` outside round-to-nearest (`Mathri.AltMode32`). -/
+def altCosf (c c0 : CertifiedCosFull) (h0 : ∀ m : IR.Mode, CosSpecFull (c0.fn.runM m) c0.p)
+    (thm0 : String)
+    (h : ∀ m : IR.Mode, CosSpecFull (c.fn.runAlt c0.fn m) c.p) (thm : String) : AltMode32 :=
+  ⟨cosf, cosfOn, fun _ a => by cases a <;> exact Iff.rfl, ofCosf c, anyCosf c0 h0 thm0, h, thm⟩
+
 def ofCosfCR (c : CertifiedCosCR) : Impl cosf :=
   ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.cosf_tmd", c.sound, none⟩
 

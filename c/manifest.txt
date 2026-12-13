@@ -3,9 +3,11 @@ mathri_sinf_p0 full 0 any
 mathri_sinf_cr full cr any
 mathri_sinf_p3_cut256 full 3 any
 mathri_sinf_p3_cut4 full 3 any
+mathri_sinf_p0_any full 0 any
 mathri_cosf_p3 full 3 any
 mathri_cosf_p0 full 0 any
 mathri_cosf_cr full cr any
+mathri_cosf_p0_any full 0 any
 mathri_tanf_p0 full 0 any
 mathri_tanf_cr full cr any
 mathri_sinpif_p1 full 1 fma
