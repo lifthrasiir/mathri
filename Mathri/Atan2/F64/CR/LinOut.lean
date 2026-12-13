@@ -13,7 +13,6 @@ namespace Mathri.Atan2
 
 open Mathri.IR Mathri.IR.Lin
 open Mathri.Atan (LV Cst gConst_spec gAdd gAdd_spec gMul_spec LV.single)
-open Mathri.Log2 (ow ow_toNat ow_add ow_sub ow_shr ow_shl ow_and ow_ltu)
 
 variable {Γ₀ : List Ty}
 

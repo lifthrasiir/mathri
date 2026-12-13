@@ -8,6 +8,7 @@ import Mathri.Pow.F64.CR.MidArith
 
 namespace Mathri.Pow
 
+open Mathri.IR.Lin (bv_shr)
 set_option exponentiation.threshold 2000
 
 /-- `2^k` divides `d` where it divides `d·N` with `N` odd or `k = 0`. -/

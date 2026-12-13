@@ -8,7 +8,6 @@ import Mathri.Sinh.F64.CR.LinAcc
 namespace Mathri.Sinh
 
 open Mathri.IR Mathri.IR.Lin Mathri.Exp2 Mathri.Exp FloatLib.Floats
-open Mathri.Log2 (ow ow_toNat)
 
 /-- The accurate path on the input word `inp 0`. -/
 def gChAccX (I : ℕ) (D : A64Data) : Gen ℕ := do

@@ -11,6 +11,7 @@ import Mathri.Pow.F64.CR.TMD
 namespace Mathri.Pow
 
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.IR.Lin (bv_shr)
 
 set_option exponentiation.threshold 2000
 

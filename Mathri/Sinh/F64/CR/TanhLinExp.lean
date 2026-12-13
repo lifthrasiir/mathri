@@ -14,7 +14,6 @@ namespace Mathri.Sinh
 open Mathri.IR Mathri.IR.Lin Mathri.Exp2 Mathri.Exp
 open Mathri.Atan (LV Cst gConst_spec gAdd gAdd_spec gSubSat gSubSat_spec gSubW gSubW_spec gPow2
   gPow2_spec gMulShr gMulShr_spec)
-open Mathri.Log2 (ow ow_toNat)
 
 variable {Γ₀ : List Ty}
 

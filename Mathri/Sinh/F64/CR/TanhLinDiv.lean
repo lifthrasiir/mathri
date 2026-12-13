@@ -13,7 +13,6 @@ namespace Mathri.Sinh
 open Mathri.IR Mathri.IR.Lin
 open Mathri.Atan (aF arcOut arcRecStep ArcAccData ArcLinOK LV Cst gShr gShr_spec' gSeed gSeed_spec
   gRecIter gRecIter_spec gMulShr gMulShr_spec gArcOut gArcOut_spec rec_lt rec_fine rec_r_lt)
-open Mathri.Log2 (ow)
 
 variable {Γ₀ : List Ty}
 

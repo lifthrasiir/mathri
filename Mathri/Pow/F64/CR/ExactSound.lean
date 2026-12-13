@@ -6,10 +6,12 @@ word `pxWd` holds `RN64(x^y)`. The words' quantities as naturals, then `px_caseA
 -/
 import Mathri.Pow.F64.CR.ExactSpec
 import Mathri.Pow.F64.P0.Spec
+import Mathri.IR.LinWord
 
 namespace Mathri.Pow
 
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.IR.Lin (bv_shr)
 
 set_option exponentiation.threshold 2000
 
@@ -39,9 +41,6 @@ theorem bv_mul_small {a b : BitVec 64} (h : a.toNat * b.toNat < 2 ^ 64) :
 theorem bv_add_small {a b : BitVec 64} (h : a.toNat + b.toNat < 2 ^ 64) :
     (a + b).toNat = a.toNat + b.toNat := by
   rw [BitVec.toNat_add, Nat.mod_eq_of_lt h]
-
-theorem bv_shr (a : BitVec 64) (s : ℕ) : (a >>> s).toNat = a.toNat / 2 ^ s := by
-  rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]
 
 theorem bv_shl_small {a : BitVec 64} {s : ℕ} (h : a.toNat * 2 ^ s < 2 ^ 64) :
     (a <<< s).toNat = a.toNat * 2 ^ s := by

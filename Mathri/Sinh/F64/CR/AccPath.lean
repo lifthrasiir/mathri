@@ -17,7 +17,6 @@ import Mathri.Exp.F64.CR.AccRed
 namespace Mathri.Sinh
 
 open Mathri.F64 Mathri.Exp Mathri.Exp2 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-open Mathri.Log2 (ow ow_toNat)
 
 set_option maxRecDepth 20000
 set_option exponentiation.threshold 2000

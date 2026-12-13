@@ -14,8 +14,7 @@ import Mathri.Log2.F64.CR.LinKernel
 namespace Mathri.Asinh
 
 open Mathri.IR Mathri.IR.Lin Mathri.Atan
-open Mathri.Log2 (ow ow_toNat ow_add ow_mul ow_sub ow_shr ow_shl ow_and limbTab limbTab_lt
-  limbTab_length limbTab_val L64AccData L64LinOK L64LinOK_spec)
+open Mathri.Log2 (L64AccData L64LinOK L64LinOK_spec)
 
 variable {Γ₀ : List Ty}
 

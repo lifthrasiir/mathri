@@ -15,6 +15,7 @@ import Mathri.Pow.F64.CR.LinAcc
 namespace Mathri.Pow
 
 open Mathri.IR Mathri.F64 Mathri.Log2 FloatLib.Floats
+open Mathri.IR.Lin (ow ow_toNat)
 
 set_option maxRecDepth 100000 in
 /-- The word the core passes to the accurate path is `l64AccW x`. -/

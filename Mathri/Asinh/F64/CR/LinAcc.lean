@@ -16,8 +16,8 @@ import Mathri.Log2.F64.CR.LinAcc
 namespace Mathri.Asinh
 
 open Mathri.F64 Mathri.IR Mathri.IR.Lin Mathri.Atan FloatLib.Floats
-open Mathri.Log2 (ow ow_toNat L64AccData L64LinOK l64HorOK gDiff gDiff_spec gOutT gOutT_spec
-  l64OutT_lt L64Words L64Inst L64AccOK L64AccOK_spec AccIR64 call_top)
+open Mathri.Log2 (L64AccData L64LinOK l64HorOK gDiff gDiff_spec gOutT gOutT_spec l64OutT_lt
+  L64Words L64Inst L64AccOK L64AccOK_spec AccIR64 call_top)
 
 set_option maxRecDepth 20000
 set_option exponentiation.threshold 2000
@@ -72,7 +72,7 @@ theorem gAsAcc_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {DA : ArcAccData} {D :
     (fun vs hv => ⟨hc.1.mono (by ext_tac), hc.2.1.mono (by ext_tac), Limbs.mono hS1.1 hv,
       by rw [lval_mono hS1.1 hv, hS1.2.2], Limbs.mono hS2.1 hv, by rw [lval_mono hS2.1 hv, hS2.2.2]⟩)
     fun d vs6 e6 ⟨_, hd2, hd3, hd4⟩ => ?_
-  rw [Mathri.Exp2.ite_f (by omega)] at hd4
+  rw [Mathri.IR.Lin.ite_f (by omega)] at hd4
   have hdL : LV vs6 d.2 9 (S.1 - S.2) := ⟨hd2, hd3, hd4⟩
   refine Spec.gen_step (gConst_spec ρ₀ (c := Mathri.Real.ln2N256) (n := 8) asLn2_lt) (fun _ _ => trivial)
     fun C vs7 e7 hC => ?_

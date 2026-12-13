@@ -12,7 +12,6 @@ import Mathri.Asinh.F64.CR.LinW
 namespace Mathri.Asinh
 
 open Mathri.IR Mathri.IR.Lin Mathri.Atan
-open Mathri.Log2 (ow ow_toNat ow_add ow_mul ow_sub ow_shr ow_shl ow_sel ow_ltu)
 
 variable {Γ₀ : List Ty}
 
@@ -189,9 +188,9 @@ theorem gAtV_spec (ρ₀ : Env Γ₀) {DA : ArcAccData} (hDA : ArcLinOK DA = tru
   refine Spec.emit_step (w := ow (min (atCRt w) 138)) (fun vs hv => by
       rw [sem_sel (hlt'.mono hv) (ht.mono (by ext_tac)) (hc138.mono (by ext_tac))]
       by_cases h : atCRt w < 138
-      · rw [Mathri.Exp2.ite_t h, ow_toNat (by norm_num), Mathri.Exp2.ite_t (by norm_num : (0 : ℕ) < 1),
+      · rw [Mathri.IR.Lin.ite_t h, ow_toNat (by norm_num), Mathri.IR.Lin.ite_t (by norm_num : (0 : ℕ) < 1),
           min_eq_left h.le]
-      · rw [Mathri.Exp2.ite_f h, ow_toNat (by norm_num), Mathri.Exp2.ite_f (by norm_num : ¬ (0 : ℕ) < 0),
+      · rw [Mathri.IR.Lin.ite_f h, ow_toNat (by norm_num), Mathri.IR.Lin.ite_f (by norm_num : ¬ (0 : ℕ) < 0),
           min_eq_right (by omega)]) fun tm vs14 e14 htm => ?_
   refine Spec.emit_step (w := ow 3) (fun _ _ => rfl) fun c3 vs15 e15 hc3 => ?_
   refine Spec.emit_step (w := ow (min (atCRt w) 138 - 3)) (fun vs hv => by
@@ -207,9 +206,9 @@ theorem gAtV_spec (ρ₀ : Env Γ₀) {DA : ArcAccData} (hDA : ArcLinOK DA = tru
   refine Spec.emit_step (w := ow (atCRK w)) (fun vs hv => by
       rw [sem_sel (hbig.mono (by ext_tac)) (htk.mono hv) (hc.2.2.mono (by ext_tac))]
       by_cases h : 138 < atCRt w
-      · rw [Mathri.Exp2.ite_t h, ow_toNat (by norm_num), Mathri.Exp2.ite_t (by norm_num : (0 : ℕ) < 1),
+      · rw [Mathri.IR.Lin.ite_t h, ow_toNat (by norm_num), Mathri.IR.Lin.ite_t (by norm_num : (0 : ℕ) < 1),
           ow_sub (by omega) (by omega)]; rfl
-      · rw [Mathri.Exp2.ite_f h, ow_toNat (by norm_num), Mathri.Exp2.ite_f (by norm_num : ¬ (0 : ℕ) < 0)]
+      · rw [Mathri.IR.Lin.ite_f h, ow_toNat (by norm_num), Mathri.IR.Lin.ite_f (by norm_num : ¬ (0 : ℕ) < 0)]
         show (0 : BitVec 64) = ow (atCRt w - 138)
         rw [show atCRt w - 138 = 0 by omega]; rfl) fun K vs19 e19 hK => ?_
   have hK51 : atCRK w ≤ 51 := by unfold atCRK; omega

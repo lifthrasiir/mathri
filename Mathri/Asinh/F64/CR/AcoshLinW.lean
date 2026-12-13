@@ -10,7 +10,6 @@ import Mathri.Asinh.F64.CR.AcoshAcc
 namespace Mathri.Asinh
 
 open Mathri.IR Mathri.IR.Lin Mathri.Atan
-open Mathri.Log2 (ow ow_toNat ow_add ow_mul ow_sub ow_shr ow_shl ow_sel ow_ltu)
 
 variable {Γ₀ : List Ty}
 
@@ -57,8 +56,8 @@ theorem gAcCRW_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {xb w : ℕ} (hw
     (fun vs hv => by
       rw [sem_sel (hlt.mono hv) (hEw.mono (by ext_tac)) (hc1023.mono (by ext_tac))]
       by_cases h : arcE w < 1023
-      · rw [Mathri.Exp2.ite_t h, ow_toNat (by norm_num), Mathri.Exp2.ite_t (by norm_num : (0 : ℕ) < 1), min_eq_left h.le]
-      · rw [Mathri.Exp2.ite_f h, ow_toNat (by norm_num), Mathri.Exp2.ite_f (by norm_num : ¬ (0 : ℕ) < 0), min_eq_right (by omega)])
+      · rw [Mathri.IR.Lin.ite_t h, ow_toNat (by norm_num), Mathri.IR.Lin.ite_t (by norm_num : (0 : ℕ) < 1), min_eq_left h.le]
+      · rw [Mathri.IR.Lin.ite_f h, ow_toNat (by norm_num), Mathri.IR.Lin.ite_f (by norm_num : ¬ (0 : ℕ) < 0), min_eq_right (by omega)])
     fun Em vs4 e4 hEm => ?_
   refine Spec.emit_step (w := ow (asEa w))
     (fun vs hv => by
@@ -97,8 +96,8 @@ theorem gAcCRW_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {xb w : ℕ} (hw
     (fun vs hv => by
       rw [sem_sel (hbig.mono (by ext_tac)) (hc384.mono (by ext_tac)) (hs0.mono hv)]
       by_cases h : 376 < 2 * asEa w
-      · rw [Mathri.Exp2.ite_t h, ow_toNat (by norm_num), Mathri.Exp2.ite_t (by norm_num : (0 : ℕ) < 1), hSd, Mathri.Exp2.ite_t h]
-      · rw [Mathri.Exp2.ite_f h, ow_toNat (by norm_num), Mathri.Exp2.ite_f (by norm_num : ¬ (0 : ℕ) < 0), hSd, Mathri.Exp2.ite_f h,
+      · rw [Mathri.IR.Lin.ite_t h, ow_toNat (by norm_num), Mathri.IR.Lin.ite_t (by norm_num : (0 : ℕ) < 1), hSd, Mathri.IR.Lin.ite_t h]
+      · rw [Mathri.IR.Lin.ite_f h, ow_toNat (by norm_num), Mathri.IR.Lin.ite_f (by norm_num : ¬ (0 : ℕ) < 0), hSd, Mathri.IR.Lin.ite_f h,
           ow_sub (by omega) (by norm_num)])
     fun s vs14 e14 hs => ?_
   refine Spec.gen_step (gPow2_spec ρ₀ (c := c) (S := S) (by rw [hSd]; split_ifs <;> omega) 12

@@ -14,7 +14,6 @@ import Mathri.Atan.F64.CR.LinTheta
 namespace Mathri.Atan
 
 open Mathri.IR Mathri.IR.Lin
-open Mathri.Log2 (ow ow_toNat)
 
 variable {Γ₀ : List Ty}
 

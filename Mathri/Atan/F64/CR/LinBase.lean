@@ -16,7 +16,6 @@ import Mathri.Sin.F64.CR.LinOut
 namespace Mathri.Atan
 
 open Mathri.IR Mathri.IR.Lin
-open Mathri.Log2 (ow ow_toNat ow_add ow_mul ow_sub ow_shr ow_shl ow_and ow_and32 ow_sel lval_cons)
 
 variable {Γ₀ : List Ty}
 
@@ -47,15 +46,15 @@ theorem LV.take {vs : List (BitVec 64)} {l : List ℕ} {n v : ℕ} (h : LV vs l 
 theorem LV.limb {vs : List (BitVec 64)} {l : List ℕ} {n v k : ℕ} (h : LV vs l n v) (hk : k < n) :
     Has vs (l.getD k 0) (ow (v / 2 ^ (32 * k) % 2 ^ 32)) := by
   have hk' : k < l.length := h.2.1 ▸ hk
-  refine ⟨(Mathri.Exp2.limbs_has h.1 hk').1, BitVec.eq_of_toNat_eq ?_⟩
-  rw [Mathri.Exp2.lval_limb h.1 hk', h.2.2, ow_toNat (lt_of_lt_of_le (Nat.mod_lt _ (by norm_num))
+  refine ⟨(Mathri.IR.Lin.limbs_has h.1 hk').1, BitVec.eq_of_toNat_eq ?_⟩
+  rw [Mathri.IR.Lin.lval_limb h.1 hk', h.2.2, ow_toNat (lt_of_lt_of_le (Nat.mod_lt _ (by norm_num))
     (by norm_num))]
 
 /-- One limb. -/
 theorem LV.single {vs : List (BitVec 64)} {i x : ℕ} (h : Has vs i (ow x)) (hx : x < 2 ^ 32) :
     LV vs [i] 1 x :=
   ⟨Limbs.of_has h (by rw [ow_toNat (by omega)]; exact hx), rfl, by
-    rw [Mathri.Exp2.lval_single, h.2, ow_toNat (by omega)]⟩
+    rw [Mathri.IR.Lin.lval_single, h.2, ow_toNat (by omega)]⟩
 
 theorem LV.append {vs : List (BitVec 64)} {a b : List ℕ} {na nb va vb : ℕ} (ha : LV vs a na va)
     (hb : LV vs b nb vb) : LV vs (a ++ b) (na + nb) (va + 2 ^ (32 * na) * vb) :=
@@ -143,7 +142,7 @@ theorem subSat_top {vx vy n t : ℕ} (hx : vx < 2 ^ (32 * n))
   by_cases h : vy ≤ vx
   · have e : t = (vx - vy) + 2 ^ (32 * n) * 1 := by omega
     rw [e, Nat.add_mul_div_left _ _ (by positivity), Nat.div_eq_of_lt (by omega), Nat.add_mul_mod_self_left]
-    rw [Nat.zero_add, show 1 % 2 ^ 32 = 1 from rfl, Mathri.Exp2.ite_t Nat.one_pos]
+    rw [Nat.zero_add, show 1 % 2 ^ 32 = 1 from rfl, Mathri.IR.Lin.ite_t Nat.one_pos]
     exact Nat.mod_eq_of_lt (by omega)
   · rw [Nat.div_eq_of_lt (by omega)]; simp; omega
 
@@ -242,15 +241,15 @@ theorem gSubW_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {a b A B : ℕ} (
   refine Spec.emit_step (w := ow A - ow B) (fun vs hv => sem_sub (ha.mono hv) (hb.mono hv))
     fun t vs1 e1 ht => ?_
   refine Spec.emit_step (w := ow (if A < B then 1 else 0))
-    (fun vs hv => by rw [sem_ltu (ha.mono (by ext_tac)) (hb.mono (by ext_tac)), Mathri.Log2.ow_ltu hA hB])
+    (fun vs hv => by rw [sem_ltu (ha.mono (by ext_tac)) (hb.mono (by ext_tac)), Mathri.IR.Lin.ow_ltu hA hB])
     fun l vs2 e2 hl => ?_
   refine Spec.last (Spec.emit (F := fun _ => True) (fun _ _ _ => trivial))
     (fun vs hv => ⟨by rw [sem_sel (hl.mono hv) (hc.2.2.mono (by ext_tac)) (ht.mono (by ext_tac))], trivial⟩)
     fun o vs _ h => ⟨h.1.1, h.1.2.trans ?_⟩
   by_cases h : A < B
-  · rw [show (ow (if A < B then 1 else 0)).toNat = 1 by simp [h], Mathri.Exp2.ite_t Nat.one_pos,
+  · rw [show (ow (if A < B then 1 else 0)).toNat = 1 by simp [h], Mathri.IR.Lin.ite_t Nat.one_pos,
       Nat.sub_eq_zero_of_le h.le]; rfl
-  · rw [show (ow (if A < B then 1 else 0)).toNat = 0 by simp [h], Mathri.Exp2.ite_f (Nat.lt_irrefl 0)]
+  · rw [show (ow (if A < B then 1 else 0)).toNat = 0 by simp [h], Mathri.IR.Lin.ite_f (Nat.lt_irrefl 0)]
     exact ow_sub (by omega) hA
 
 /-! ## Powers of two -/
@@ -283,7 +282,7 @@ theorem xor_ow_lt1 {Q i : ℕ} (hQ : Q < 2 ^ 64) (hi : i < 2 ^ 64) :
   · simp only [h, ↓reduceIte]
     rw [show ((ow i) ^^^ (ow i)).toNat = 0 by simp]
     rfl
-  · rw [Mathri.Exp2.ite_f (by rw [show (1 : BitVec 64).toNat = 1 from rfl]; omega), Mathri.Exp2.ite_f h]; rfl
+  · rw [Mathri.IR.Lin.ite_f (by rw [show (1 : BitVec 64).toNat = 1 from rfl]; omega), Mathri.IR.Lin.ite_f h]; rfl
 
 theorem pow_limbs_step {Q i n Pv : ℕ} :
     (if Q = i then Pv else 0) + 2 ^ (32 * 1) *
@@ -291,11 +290,11 @@ theorem pow_limbs_step {Q i n Pv : ℕ} :
       if i ≤ Q ∧ Q < i + (n + 1) then 2 ^ (32 * (Q - i)) * Pv else 0 := by
   by_cases h : Q = i
   · subst h; simp
-  · rw [Mathri.Exp2.ite_f h, Nat.zero_add]
+  · rw [Mathri.IR.Lin.ite_f h, Nat.zero_add]
     by_cases h2 : i + 1 ≤ Q ∧ Q < i + 1 + n
-    · rw [Mathri.Exp2.ite_t h2, Mathri.Exp2.ite_t (by omega), show Q - i = (Q - (i + 1)) + 1 by omega,
+    · rw [Mathri.IR.Lin.ite_t h2, Mathri.IR.Lin.ite_t (by omega), show Q - i = (Q - (i + 1)) + 1 by omega,
         Nat.mul_add, Nat.pow_add]; ring
-    · rw [Mathri.Exp2.ite_f h2, Mathri.Exp2.ite_f (by omega), Nat.mul_zero]
+    · rw [Mathri.IR.Lin.ite_f h2, Mathri.IR.Lin.ite_f (by omega), Nat.mul_zero]
 
 theorem gPowLimbs_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {p q Pv Q : ℕ} (hP : Pv < 2 ^ 32)
     (hQ : Q < 2 ^ 64) :
@@ -344,9 +343,9 @@ theorem pow2_split (S n : ℕ) :
   have hS : 2 ^ (32 * (S / 32)) * 2 ^ (S % 32) = 2 ^ S := by
     rw [← Nat.pow_add, Nat.div_add_mod]
   by_cases h : S / 32 < n
-  · rw [Mathri.Exp2.ite_t ⟨Nat.zero_le _, by omega⟩, Nat.sub_zero, hS,
+  · rw [Mathri.IR.Lin.ite_t ⟨Nat.zero_le _, by omega⟩, Nat.sub_zero, hS,
       Nat.mod_eq_of_lt (Nat.pow_lt_pow_right (by norm_num) (by omega))]
-  · rw [Mathri.Exp2.ite_f (by omega), Nat.mod_eq_zero_of_dvd (Nat.pow_dvd_pow 2 (by omega))]
+  · rw [Mathri.IR.Lin.ite_f (by omega), Nat.mod_eq_zero_of_dvd (Nat.pow_dvd_pow 2 (by omega))]
 
 theorem gPow2_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {s S : ℕ} (hS : S < 2 ^ 32) (n : ℕ) (hn : n < 2 ^ 32) :
     Spec ρ₀ (gPow2 c s n) (fun vs => Cst vs c ∧ Has vs s (ow S))
@@ -357,7 +356,7 @@ theorem gPow2_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {s S : ℕ} (hS :
   refine Spec.emit_step (w := ow (S % 32)) (fun vs hv => by
       rw [sem_and (hs.mono (by ext_tac)) (hc31.mono hv)]
       refine BitVec.eq_of_toNat_eq ?_
-      rw [show ow 31 = BitVec.ofNat 64 (2 ^ 5 - 1) from rfl, Mathri.Exp2.bv_and_mask _ _ (by norm_num),
+      rw [show ow 31 = BitVec.ofNat 64 (2 ^ 5 - 1) from rfl, Mathri.IR.Lin.bv_and_mask _ _ (by norm_num),
         ow_toNat (by omega), ow_toNat (by omega)]; rfl) fun r vs1'' e1'' hr => ?_
   refine Spec.emit_step (w := ow (2 ^ (S % 32))) (fun vs hv => by
       rw [sem_shlv (hc.2.1.mono (by ext_tac)) (hr.mono hv)]

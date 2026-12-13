@@ -14,7 +14,6 @@ import Mathri.Atan.F64.CR.LinDec
 namespace Mathri.Atan
 
 open Mathri.IR Mathri.IR.Lin FloatLib.Floats
-open Mathri.Log2 (ow ow_toNat ow_add ow_mul ow_sub ow_shr ow_shl ow_and ow_and32 ow_ltu)
 
 variable {Γ₀ : List Ty}
 
@@ -59,7 +58,7 @@ theorem atan_xy (D : ArcAccData) (w : ℕ) :
     simp only [Xv, hinv, Bool.false_eq_true, ↓reduceIte] at hY ⊢
     rw [hY]
     refine ⟨le_rfl, by norm_num [aF], hA, ?_⟩
-    unfold atanV; rw [Mathri.Exp2.ite_t h]
+    unfold atanV; rw [Mathri.IR.Lin.ite_t h]
   · have hinv : inv = true := by simp [inv]; omega
     have hE := atan_big_E h
     have h2 : 2 ^ (1213 - arcE w) ≤ 2 ^ 190 := Nat.pow_le_pow_right (by norm_num) (by omega)
@@ -69,7 +68,7 @@ theorem atan_xy (D : ArcAccData) (w : ℕ) :
     simp only [Xv, hinv, ↓reduceIte] at hY ⊢
     rw [hY]
     refine ⟨by norm_num [aF]; omega, by norm_num [aF]; omega, by norm_num at h2 ⊢; omega, ?_⟩
-    unfold atanV; rw [Mathri.Exp2.ite_f h]
+    unfold atanV; rw [Mathri.IR.Lin.ite_f h]
 
 /-! ## The program -/
 

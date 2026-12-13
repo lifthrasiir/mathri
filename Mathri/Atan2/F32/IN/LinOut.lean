@@ -10,7 +10,7 @@ import Mathri.Atan2.F32.IN.AccOut
 namespace Mathri.Atan2
 
 open Mathri.IR Mathri.IR.Lin FloatLib.Numerics
-open Mathri.Sin (gTop gTop_spec bv_shr)
+open Mathri.Sin (gTop gTop_spec)
 
 variable {Γ₀ : List Ty}
 

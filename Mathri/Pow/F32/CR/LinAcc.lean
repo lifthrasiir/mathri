@@ -19,8 +19,8 @@ import Mathri.Exp2.F64.CR.LinAcc
 namespace Mathri.Pow
 
 open Mathri.IR Mathri.IR.Lin
-open Mathri.Log2 (ow ow_toNat L64AccData L64LinOK l64HorOK l64AccKer l64AccRed l64AccRed_bounds
-  l64W l64AccKer_S gRed gRed_spec gDiff gDiff_spec)
+open Mathri.Log2 (L64AccData L64LinOK l64HorOK l64AccKer l64AccRed l64AccRed_bounds l64W
+  l64AccKer_S gRed gRed_spec gDiff gDiff_spec)
 open Mathri.Exp2 (A64Data A64LinOK a64KerY gSplit gSplit_spec)
 open Mathri.Atan (LV Cst gCst gCst_spec)
 

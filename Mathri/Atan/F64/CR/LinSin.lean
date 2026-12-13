@@ -10,7 +10,6 @@ import Mathri.Atan.F64.CR.LinSqrtFn
 namespace Mathri.Atan
 
 open Mathri.IR Mathri.IR.Lin
-open Mathri.Log2 (ow ow_toNat ow_ltu)
 
 variable {Γ₀ : List Ty}
 
@@ -23,8 +22,8 @@ theorem arcSinXY_sel (D : ArcAccData) (w : ℕ) :
     (arcSinXY D w).2 = (if decide (w % 2 ^ 63 < wISq2N) then 2 * arcA w else 2 * arcSqrt D (arcA w)) := by
   unfold arcSinXY
   by_cases h : w % 2 ^ 63 < wISq2N
-  · rw [Mathri.Exp2.ite_t h]; simp only [decide_eq_true h, ↓reduceIte, and_self]
-  · rw [Mathri.Exp2.ite_f h]; simp only [decide_eq_false h, Bool.false_eq_true, ↓reduceIte, and_self]
+  · rw [Mathri.IR.Lin.ite_t h]; simp only [decide_eq_true h, ↓reduceIte, and_self]
+  · rw [Mathri.IR.Lin.ite_f h]; simp only [decide_eq_false h, Bool.false_eq_true, ↓reduceIte, and_self]
 
 /-- Under `ArcPreSin`, both `2S` and `2A` are below `2F`. -/
 theorem sin_two_lt {D : ArcAccData} {w : ℕ} (hP : ArcPreSin D w) :

@@ -11,7 +11,6 @@ import Mathri.Atan.F64.CR.LinSin
 namespace Mathri.Atan
 
 open Mathri.IR Mathri.IR.Lin FloatLib.Floats
-open Mathri.Log2 (ow ow_toNat)
 
 variable {Γ₀ : List Ty}
 

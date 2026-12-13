@@ -17,8 +17,6 @@ open Mathri.IR Mathri.IR.Lin
 open Mathri.Atan (LV Cst gCst gCst_spec gConst_spec gAdd gAdd_spec gSubSat gSubSat_spec gShr
   gShr_spec' gMulShr gMulShr_spec gMul_spec wTab wTab_read getD_lt_of_all rec_fine_gen LV.single
   LV.zeros)
-open Mathri.Log2 (ow ow_toNat ow_add ow_mul ow_sub ow_shr ow_shl ow_and ow_and32 limbTab limbTab_lt
-  limbTab_length limbTab_val)
 
 variable {Γ₀ : List Ty}
 

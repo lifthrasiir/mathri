@@ -81,7 +81,7 @@ theorem acCR_sign {x : Binary64} (hx : Fin64 x) (h1 : 1 ≤ val x) :
     arcS (ExecFloat.Binary.toNatBits x) = false := by
   obtain ⟨-, -, -, -, -, hsgn⟩ := arc_word hx (by rw [abs_of_nonneg (by linarith only [h1])]; linarith only [h1])
   rcases Bool.eq_false_or_eq_true (arcS (ExecFloat.Binary.toNatBits x)) with h | h
-  · rw [h, Mathri.Exp2.ite_t rfl] at hsgn
+  · rw [h, Mathri.IR.Lin.ite_t rfl] at hsgn
     have := abs_nonneg (val x)
     linarith only [hsgn, this, h1]
   · exact h
@@ -106,7 +106,7 @@ theorem acCRAcc_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
   have hYa : |Y| = Y := abs_of_nonneg hY0
   have hDo : |(if arcS w then -1 else 1) * (acCRTo DA D w : ℝ) - Y * 2 ^ 256| ≤
       |Y| * 2 ^ 256 / 2 ^ 120 + |Y| * 2 ^ 256 / 2 ^ 180 := by
-    rw [hs, Mathri.Exp2.ite_f (by decide), one_mul, hYa]; exact hT
+    rw [hs, Mathri.IR.Lin.ite_f (by decide), one_mul, hYa]; exact hT
   obtain ⟨hf, v, hv, hval⟩ := l64OutT_spec (by rw [hYa]; exact hY1)
     (Or.inr (by rw [hYa]; exact le_trans (by norm_num) hY26)) hDo
   refine ⟨hf, ?_⟩

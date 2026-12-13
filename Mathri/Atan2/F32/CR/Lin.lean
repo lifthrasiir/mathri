@@ -15,7 +15,6 @@ import Mathri.Atan2.F32.CR.LinOut
 namespace Mathri.Atan2
 
 open Mathri.IR Mathri.IR.Lin FloatLib.Floats
-open Mathri.Log2 (ow ow_toNat ow_add)
 open Mathri.Atan (ArcAccData ArcLinOK aF arcM arcE arcTheta LV Cst gCst gCst_spec gDec gDec_spec gA
   gA_spec gA_val gXB gXB_spec gTheta gTheta_spec gAdd gAdd_spec gSubSat gSubSat_spec gSel_spec
   gSubW gSubW_spec gConst_spec sel01 sel01' arcM_lt arcE_lt)

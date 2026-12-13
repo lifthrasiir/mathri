@@ -12,10 +12,8 @@ import Mathri.Asinh.F64.CR.LinRed
 namespace Mathri.Asinh
 
 open Mathri.IR Mathri.IR.Lin Mathri.Atan
-open Mathri.Log2 (ow ow_toNat ow_add ow_mul ow_sub ow_shr ow_shl ow_and ow_sel ite_pos01 limbTab
-  limbTab_lt limbTab_length limbTab_val L64AccData L64LinOK L64LinOK_spec l64HorOK l64Hor gHorL
-  gHorL_spec lval_rep bnd_sum bnd_S2)
-open Mathri.Exp2 (ite_t ite_f lval_single)
+open Mathri.Log2 (L64AccData L64LinOK L64LinOK_spec l64HorOK l64Hor gHorL gHorL_spec lval_rep
+  bnd_sum bnd_S2)
 
 variable {Γ₀ : List Ty}
 
@@ -79,9 +77,9 @@ theorem gAsWf_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {P : List ℕ} {P
   rw [lval_mono hP.1 (by ext_tac), hP.2.2, lval_mono hC.1 (by ext_tac), hC.2.2, hC.2.1] at hb3
   rw [hC.2.1] at hb2
   obtain ⟨hsgn, hTv⟩ := fin_Tn hPlt (by norm_num : 2 ^ 424 < 2 ^ (32 * 15)) ha3 hb3
-  have hA15 := Mathri.Exp2.limbs_has ha1 (k := 15) (by omega)
+  have hA15 := Mathri.IR.Lin.limbs_has ha1 (k := 15) (by omega)
   have vA15 : (vs2.getD (dPC.getD 15 0) 0).toNat = lval vs2 dPC / 2 ^ (32 * 15) % 2 ^ 32 :=
-    Mathri.Exp2.lval_limb ha1 (by omega)
+    Mathri.IR.Lin.lval_limb ha1 (by omega)
   refine Spec.emit_step (w := ow (if decide (Pv < 2 ^ 424) then 1 else 0))
     (fun vs hv => by
       rw [sem_ltu (hA15.mono (by ext_tac)) (hc.2.1.mono (by ext_tac)), vA15,

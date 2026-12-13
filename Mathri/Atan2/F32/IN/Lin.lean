@@ -9,7 +9,6 @@ import Mathri.Atan2.F32.IN.LinOut
 namespace Mathri.Atan2
 
 open Mathri.IR Mathri.IR.Lin
-open Mathri.Log2 (ow)
 open Mathri.Atan (ArcAccData ArcLinOK Cst LV)
 
 /-- The truncated output, on the limbs of `V`. -/

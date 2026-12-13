@@ -17,7 +17,6 @@ open Mathri.IR Mathri.IR.Lin FloatLib.Floats
 open Mathri.Atan (aF arcA arcM arcE arcOut LV Cst gCst gCst_spec gConst_spec gAdd gAdd_spec gMulShr
   gMulShr_spec gDec gDec_spec gA gA_spec gA_val arcM_lt arcE_lt gArcOut gArcOut_spec arcOut_lt
   prog_eval)
-open Mathri.Log2 (ow ow_toNat)
 
 variable {Γ₀ : List Ty}
 

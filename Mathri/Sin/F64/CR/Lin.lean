@@ -6,6 +6,7 @@ This file: the reduction (`gRed`), from the word of `|x|`.
 -/
 import Mathri.IR.LinMul
 import Mathri.Sin.F64.CR.AccKernel
+import Mathri.IR.LinWord
 
 namespace Mathri.Sin
 
@@ -80,38 +81,9 @@ theorem c64_Gm {low g8 : ℕ} (hl : low < 2 ^ 256) :
     have : (2 : ℕ) ^ 256 * (g8 % 2 ^ 23 + 2 ^ 23 * 1) = 2 ^ 256 * (g8 % 2 ^ 23) + 2 ^ 279 := by ring
     omega
 
-/-- A limb of a long integer, by position. -/
-theorem lval_limb {vs : List (BitVec 64)} : ∀ {l : List ℕ} {k : ℕ}, Limbs vs l → k < l.length →
-    (vs.getD (l.getD k 0) 0).toNat = lval vs l / 2 ^ (32 * k) % 2 ^ 32
-  | ix :: l, 0, h, _ => by
-      obtain ⟨⟨-, h1⟩, -⟩ := Limbs.cons.1 h
-      simp only [List.getD_cons_zero, lval, Nat.mul_zero, Nat.pow_zero, Nat.div_one]
-      rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt h1]
-  | ix :: l, k + 1, h, hk => by
-      obtain ⟨⟨-, h1⟩, h2⟩ := Limbs.cons.1 h
-      simp only [List.getD_cons_succ, lval]
-      rw [lval_limb h2 (by simpa using hk), Nat.mul_succ, Nat.pow_add, Nat.mul_comm (2 ^ (32 * k)),
-        ← Nat.div_div_eq_div_mul, Nat.add_mul_div_left _ _ (by positivity), Nat.div_eq_of_lt h1,
-        Nat.zero_add]
-
-theorem bv_shr (x : BitVec 64) (n : ℕ) : (x >>> n).toNat = x.toNat / 2 ^ n := by
-  rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]
-
-theorem bv_and_mask (x : BitVec 64) (k : ℕ) (hk : k < 64) :
-    (x &&& BitVec.ofNat 64 (2 ^ k - 1)).toNat = x.toNat % 2 ^ k := by
-  rw [BitVec.toNat_and, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by
-    have : 2 ^ k ≤ 2 ^ 64 := Nat.pow_le_pow_right (by norm_num) hk.le
-    omega), Nat.and_two_pow_sub_one_eq_mod]
-
 theorem Limbs.has_getD {vs : List (BitVec 64)} {l : List ℕ} {k : ℕ} (h : Limbs vs l) (hk : k < l.length) :
     Has vs (l.getD k 0) (vs.getD (l.getD k 0) 0) :=
   ⟨(h _ (by rw [List.getD_eq_getElem _ _ hk]; exact List.getElem_mem _)).1, rfl⟩
-
-theorem ite_t {α : Sort _} {c : Prop} [Decidable c] {a b : α} (h : c) : ite c a b = a :=
-  by simp [h]
-
-theorem ite_f {α : Sort _} {c : Prop} [Decidable c] {a b : α} (h : ¬c) : ite c a b = b :=
-  by simp [h]
 
 /-! ## The reduction program -/
 

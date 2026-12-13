@@ -15,7 +15,6 @@ namespace Mathri.Atan2
 open Mathri.IR Mathri.IR.Lin
 open Mathri.Atan (LV Cst gCst gCst_spec gConst_spec gAdd gAdd_spec gSubSat gSubSat_spec gMulShr
   gMulShr_spec gMul_spec gSubW gSubW_spec gPow2 gPow2_spec LV.single LV.zeros LV.pad)
-open Mathri.Log2 (ow ow_toNat)
 
 variable {Γ₀ : List Ty}
 

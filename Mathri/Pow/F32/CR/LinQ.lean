@@ -12,7 +12,6 @@ import Mathri.Atan.F64.CR.LinTheta
 namespace Mathri.Pow
 
 open Mathri.IR Mathri.IR.Lin
-open Mathri.Log2 (ow ow_toNat ow_add ow_shr ow_and ow_and32)
 open Mathri.Atan (LV Cst gSubW gSubW_spec gPow2 gPow2_spec gMul_spec gAdd gAdd_spec gSubSat
   gSubSat_spec gSel_spec gConst_spec)
 

@@ -9,7 +9,6 @@ import Mathri.Atan.F64.CR.LinBase
 namespace Mathri.Atan
 
 open Mathri.IR Mathri.IR.Lin
-open Mathri.Log2 (ow ow_toNat ow_add ow_shr)
 
 variable {Γ₀ : List Ty}
 

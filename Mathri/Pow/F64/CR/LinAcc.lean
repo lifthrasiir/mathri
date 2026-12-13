@@ -17,7 +17,7 @@ import Mathri.Pow.F64.CR.LinOut
 namespace Mathri.Pow
 
 open Mathri.IR Mathri.IR.Lin
-open Mathri.Log2 (ow ow_toNat l64HorOK l64AccRed l64AccRed_bounds l64W gRed gRed_spec)
+open Mathri.Log2 (l64HorOK l64AccRed l64AccRed_bounds l64W gRed gRed_spec)
 
 set_option maxRecDepth 20000
 set_option exponentiation.threshold 2000

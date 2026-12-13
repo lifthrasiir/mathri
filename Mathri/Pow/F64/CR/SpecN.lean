@@ -18,8 +18,9 @@ import Mathri.Pow.F64.Split
 namespace Mathri.Pow
 
 open Mathri.IR Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.IR.Lin (ow ow_toNat)
 open Mathri.Exp2 (E64Words E64Inst)
-open Mathri.Log2 (L64Words L64Inst L64AccData L64AccOK l64AccW ow ow_toNat l64AccLin_pre)
+open Mathri.Log2 (L64Words L64Inst L64AccData L64AccOK l64AccW l64AccLin_pre)
 
 variable {nf : Bool}
 

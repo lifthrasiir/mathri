@@ -11,8 +11,7 @@ import Mathri.Atan2.F32.CR.AccOut
 namespace Mathri.Atan2
 
 open Mathri.IR Mathri.IR.Lin FloatLib.Numerics
-open Mathri.Sin (gTop gTop_spec bv_shr bv_and_mask ite_t ite_f inc_val)
-open Mathri.Log2 (ow ow_toNat ow_add ow_shr)
+open Mathri.Sin (gTop gTop_spec inc_val)
 open Mathri.Atan (LV Cst)
 
 variable {Γ₀ : List Ty}

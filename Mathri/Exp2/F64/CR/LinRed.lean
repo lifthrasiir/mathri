@@ -10,6 +10,7 @@ returns the 4 limbs of `U = Y mod 2^122`, the word of `i0 = ⌊Y/2^122⌋ mod 64
 -/
 import Mathri.IR.LinMul
 import Mathri.Exp2.F64.CR.Acc
+import Mathri.IR.LinWord
 
 namespace Mathri.Exp2
 
@@ -18,47 +19,6 @@ open Mathri.IR Mathri.IR.Lin
 variable {Γ₀ : List Ty}
 
 /-! ## Words -/
-
-theorem bv_shr (x : BitVec 64) (n : ℕ) : (x >>> n).toNat = x.toNat / 2 ^ n := by
-  rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]
-
-theorem bv_and_mask (x : BitVec 64) (k : ℕ) (hk : k < 64) :
-    (x &&& BitVec.ofNat 64 (2 ^ k - 1)).toNat = x.toNat % 2 ^ k := by
-  rw [BitVec.toNat_and, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by
-    have : 2 ^ k ≤ 2 ^ 64 := Nat.pow_le_pow_right (by norm_num) hk.le
-    omega), Nat.and_two_pow_sub_one_eq_mod]
-
-theorem bv_shl {x : BitVec 64} {n : ℕ} (h : x.toNat * 2 ^ n < 2 ^ 64) :
-    (x <<< n).toNat = x.toNat * 2 ^ n := by
-  rw [BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, Nat.mod_eq_of_lt h]
-
-theorem bv_add {x y : BitVec 64} (h : x.toNat + y.toNat < 2 ^ 64) : (x + y).toNat = x.toNat + y.toNat := by
-  rw [BitVec.toNat_add, Nat.mod_eq_of_lt h]
-
-/-- A limb of a long integer, by position. -/
-theorem lval_limb {vs : List (BitVec 64)} : ∀ {l : List ℕ} {k : ℕ}, Limbs vs l → k < l.length →
-    (vs.getD (l.getD k 0) 0).toNat = lval vs l / 2 ^ (32 * k) % 2 ^ 32
-  | ix :: l, 0, h, _ => by
-      obtain ⟨⟨-, h1⟩, -⟩ := Limbs.cons.1 h
-      simp only [List.getD_cons_zero, lval, Nat.mul_zero, Nat.pow_zero, Nat.div_one]
-      rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt h1]
-  | ix :: l, k + 1, h, hk => by
-      obtain ⟨⟨-, h1⟩, h2⟩ := Limbs.cons.1 h
-      simp only [List.getD_cons_succ, lval]
-      rw [lval_limb h2 (by simpa using hk), Nat.mul_succ, Nat.pow_add, Nat.mul_comm (2 ^ (32 * k)),
-        ← Nat.div_div_eq_div_mul, Nat.add_mul_div_left _ _ (by positivity), Nat.div_eq_of_lt h1,
-        Nat.zero_add]
-
-theorem limbs_has {vs : List (BitVec 64)} {l : List ℕ} {k : ℕ} (h : Limbs vs l) (hk : k < l.length) :
-    Has vs (l.getD k 0) (vs.getD (l.getD k 0) 0) :=
-  ⟨(h _ (by rw [List.getD_eq_getElem _ _ hk]; exact List.getElem_mem _)).1, rfl⟩
-
-theorem ite_t {α : Sort _} {c : Prop} [Decidable c] {a b : α} (h : c) : ite c a b = a := by simp [h]
-
-theorem ite_f {α : Sort _} {c : Prop} [Decidable c] {a b : α} (h : ¬c) : ite c a b = b := by simp [h]
-
-theorem lval_single (vs : List (BitVec 64)) (i : ℕ) : lval vs [i] = (vs.getD i 0).toNat := by
-  simp [lval]
 
 /-! ## The table of powers of two -/
 

@@ -12,6 +12,7 @@ import Mathri.Pow.F64.CR.Mid
 namespace Mathri.Pow
 
 open Mathri.F64 Mathri.Exp2 Mathri.Log2 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.IR.Lin (ow)
 
 variable {nf : Bool}
 

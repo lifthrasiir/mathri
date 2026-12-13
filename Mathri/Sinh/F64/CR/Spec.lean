@@ -13,6 +13,7 @@ import Mathri.Sinh.F64.CR.AccPath
 namespace Mathri.Sinh
 
 open Mathri.F64 Mathri.Exp Mathri.Exp2 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.IR.Lin (ite_f ite_t)
 
 set_option exponentiation.threshold 2000
 

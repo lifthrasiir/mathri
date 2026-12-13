@@ -9,7 +9,6 @@ import Mathri.Pow.F32.CR.LinQ
 namespace Mathri.Pow
 
 open Mathri.IR Mathri.IR.Lin
-open Mathri.Log2 (ow ow_toNat ow_add ow_shr ow_shl ow_and ow_sub)
 open Mathri.Atan (LV Cst gSubW gSubW_spec gAdd gAdd_spec gConst_spec)
 
 variable {Γ₀ : List Ty}
@@ -102,7 +101,7 @@ theorem gOut32_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {R : List ℕ} {
   refine Spec.emit_step (w := ow 26) (fun _ _ => rfl) fun c26 vs5 e5 hc26 => ?_
   refine Spec.emit_step (w := ow (if 1922 - IE < 26 then 1 else 0))
     (fun vs hv => by
-      rw [sem_ltu (ht.mono (by ext_tac)) (hc26.mono hv), Mathri.Log2.ow_ltu (by omega) (by norm_num)])
+      rw [sem_ltu (ht.mono (by ext_tac)) (hc26.mono hv), Mathri.IR.Lin.ow_ltu (by omega) (by norm_num)])
     fun lt vs6 e6 hlt => ?_
   set a := pfA IE with ha
   have hae : a = if 1922 - IE < 26 then 1922 - IE else 26 := by
@@ -110,7 +109,7 @@ theorem gOut32_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {R : List ℕ} {
   refine Spec.emit_step (w := ow a)
     (fun vs hv => by
       rw [sem_sel (hlt.mono hv) (ht.mono (by ext_tac)) (hc26.mono (by ext_tac)),
-        Mathri.Log2.ow_sel (by split_ifs <;> norm_num), hae]
+        Mathri.IR.Lin.ow_sel (by split_ifs <;> norm_num), hae]
       split_ifs <;> simp_all)
     fun aw vs7 e7 haw => ?_
   have ha26 : a ≤ 26 := by rw [hae]; split_ifs <;> omega
@@ -189,12 +188,12 @@ theorem gOut32_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {R : List ℕ} {
   refine Spec.emit_step (w := ow 0x7f800000) (fun _ _ => rfl) fun cinf vs24 e24 hcinf => ?_
   refine Spec.emit_step (w := ow (if Wd < 0x7f800000 then 1 else 0))
     (fun vs hv => by
-      rw [sem_ltu (hwd.mono (by ext_tac)) (hcinf.mono hv), Mathri.Log2.ow_ltu hWd (by norm_num)])
+      rw [sem_ltu (hwd.mono (by ext_tac)) (hcinf.mono hv), Mathri.IR.Lin.ow_ltu hWd (by norm_num)])
     fun lt2 vs25 e25 hlt2 => ?_
   refine Spec.last (Spec.emit (F := fun _ => True) (fun _ _ _ => trivial))
     (fun vs hv => ⟨by
       rw [sem_sel (hlt2.mono hv) (hwd.mono (by ext_tac)) (hcinf.mono (by ext_tac)),
-        Mathri.Log2.ow_sel (by split_ifs <;> norm_num)], trivial⟩)
+        Mathri.IR.Lin.ow_sel (by split_ifs <;> norm_num)], trivial⟩)
     fun o vs _ h => ⟨h.1.1, h.1.2.trans ?_⟩
   unfold pfOut
   rw [← ha, ← hWdd]
