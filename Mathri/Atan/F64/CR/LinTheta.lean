@@ -20,17 +20,6 @@ variable {Γ₀ : List Ty}
 set_option maxRecDepth 20000
 set_option exponentiation.threshold 2000
 
-/-- The full product. -/
-theorem gMul_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {a b : List ℕ} {na nb va vb : ℕ}
-    (hab : na * nb ≤ 2 ^ 20) :
-    Spec ρ₀ (mulLimbs c.1 a b) (fun vs => Cst vs c ∧ LV vs a na va ∧ LV vs b nb vb)
-      (fun o vs => LV vs o (na + nb) (va * vb)) := by
-  refine Spec.start fun vs0 ⟨hc, ha, hb⟩ => ?_
-  refine Spec.last (mulLimbs_spec ρ₀ (mask := c.1) a b (by rw [ha.2.1, hb.2.1]; exact hab))
-    (fun vs hv => ⟨hc.1.mono hv, Limbs.mono ha.1 hv, Limbs.mono hb.1 hv⟩)
-    fun o vs hv ⟨h1, h2, h3⟩ => ⟨h1, by rw [h2, ha.2.1, hb.2.1], ?_⟩
-  rw [h3, lval_mono ha.1 hv, lval_mono hb.1 hv, ha.2.2, hb.2.2]
-
 /-! ## The rotation -/
 
 /-- From the 6 limbs of `X` and `Y`: the word of `j`, the 6 limbs of `T[j]` and of `⌊X1/2^9⌋`,
@@ -115,19 +104,19 @@ theorem gRot_spec (ρ₀ : Env Γ₀) {D : ArcAccData} (hD : ArcLinOK D = true) 
   refine Spec.emit_step (w := ow 128) (fun _ _ => rfl) fun c128 vs11 e11 hc128 => ?_
   have h128 : LV vs11 [c128] 1 128 := LV.single hc128 (by norm_num)
   have hjv : LV vs11 [j] 1 J := LV.single (hj.mono (by ext_tac)) (by omega)
-  refine Spec.gen_step (gMul_spec ρ₀ (c := c) (by norm_num))
+  refine Spec.gen_step (gMulLV_spec ρ₀ (c := c) (by norm_num))
     (fun vs hv => ⟨hc.mono (by ext_tac), h128.mono hv, hX.mono (by ext_tac)⟩)
     fun x128 vs12 e12 hx128 => ?_
-  refine Spec.gen_step (gMul_spec ρ₀ (c := c) (by norm_num))
+  refine Spec.gen_step (gMulLV_spec ρ₀ (c := c) (by norm_num))
     (fun vs hv => ⟨hc.mono (by ext_tac), hjv.mono (by ext_tac), hYl.mono (by ext_tac)⟩)
     fun jy vs13 e13 hjy => ?_
   refine Spec.gen_step (gAdd_spec ρ₀ (c := c))
     (fun vs hv => ⟨hc.mono (by ext_tac), hx128.mono (by ext_tac), hjy.mono hv⟩)
     fun X1 vs14 e14 hX1 => ?_
-  refine Spec.gen_step (gMul_spec ρ₀ (c := c) (by norm_num))
+  refine Spec.gen_step (gMulLV_spec ρ₀ (c := c) (by norm_num))
     (fun vs hv => ⟨hc.mono (by ext_tac), h128.mono (by ext_tac), hYl.mono (by ext_tac)⟩)
     fun y128 vs15 e15 hy128 => ?_
-  refine Spec.gen_step (gMul_spec ρ₀ (c := c) (by norm_num))
+  refine Spec.gen_step (gMulLV_spec ρ₀ (c := c) (by norm_num))
     (fun vs hv => ⟨hc.mono (by ext_tac), hjv.mono (by ext_tac), hX.mono (by ext_tac)⟩)
     fun jx vs16 e16 hjx => ?_
   refine Spec.gen_step (gSubSat_spec ρ₀ (c := c))

@@ -139,7 +139,7 @@ theorem gAsRed_spec (ρ₀ : Env Γ₀) {D : L64AccData} (hD : L64LinOK D = true
   refine Spec.gen_step (gPow2_spec ρ₀ (c := c) (S := 1029 - asQ Vv) (by omega) 1 (by norm_num))
     (fun vs hv => ⟨hc.mono (by ext_tac), he5.mono hv⟩) fun pw vs20 e20 hpw => ?_
   rw [Nat.mod_eq_of_lt (Nat.pow_lt_pow_right (by norm_num) (by omega))] at hpw
-  refine Spec.gen_step (gMul_spec ρ₀ (c := c) (by norm_num))
+  refine Spec.gen_step (gMulLV_spec ρ₀ (c := c) (by norm_num))
     (fun vs hv => ⟨hc.mono (by ext_tac), hV.mono (by ext_tac), hpw.mono hv⟩) fun Vs vs21 e21 hVs => ?_
   refine Spec.emit_step (w := ow 2) (fun _ _ => rfl) fun c2 vs22 e22 hc2 => ?_
   refine Spec.emit_step (w := ow (asJ Vv * 2))
@@ -149,7 +149,7 @@ theorem gAsRed_spec (ρ₀ : Env Γ₀) {D : L64AccData} (hD : L64LinOK D = true
     (limbTab_lt D.Rn 2 256) 0 2 (by rw [vb, limbTab_length]; omega) (by rw [limbTab_length]; norm_num))
     (fun vs hv => hb.mono hv) fun R vs24 e24 ⟨hR1, hR2, hR3⟩ => ?_
   rw [vb, Nat.add_zero, limbTab_val _ hj (by norm_num), Nat.mod_eq_of_lt (by simpa using hRn)] at hR3
-  refine Spec.gen_step (gMul_spec ρ₀ (c := c) (by norm_num))
+  refine Spec.gen_step (gMulLV_spec ρ₀ (c := c) (by norm_num))
     (fun vs hv => ⟨hc.mono (by ext_tac), hVs.mono (by ext_tac), LV.mono (v := D.Rn.getD (asJ Vv) 0) ⟨hR1, hR2, hR3⟩ hv⟩)
     fun P vs25 e25 hP => ?_
   exact Spec.ret fun vs hv => ⟨hq.mono (by ext_tac), hjw.mono (by ext_tac), (hP.mono hv).eq rfl⟩

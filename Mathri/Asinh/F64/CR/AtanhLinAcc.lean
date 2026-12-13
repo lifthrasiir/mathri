@@ -70,7 +70,7 @@ theorem gAtAcc_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {DA : ArcAccData} {D :
   have hdL : LV vs6 d.2 9 (S.1 - S.2) := ⟨hd2, hd3, hd4⟩
   refine Spec.gen_step (gConst_spec ρ₀ (c := Mathri.Real.ln2N256) (n := 8) asLn2_lt) (fun _ _ => trivial)
     fun C vs7 e7 hC => ?_
-  refine Spec.gen_step (gMul_spec ρ₀ (c := c) (by norm_num))
+  refine Spec.gen_step (gMulLV_spec ρ₀ (c := c) (by norm_num))
     (fun vs hv => ⟨hc.mono (by ext_tac), hdL.mono (by ext_tac), hC.mono hv⟩) fun P vs8 e8 hPm => ?_
   have hTo : (S.1 - S.2) * Mathri.Real.ln2N256 / 2 ^ (32 * 8 + 1) = atCRTo DA D w := rfl
   have hTlt : atCRTo DA D w < 2 ^ (32 * 9) := by

@@ -49,7 +49,7 @@ theorem gSqrtBody_spec {D : ArcAccData} (hD : ArcLinOK D = true) {Av : ℕ} (h0 
   unfold gSqrtBody
   refine Spec.start fun vs0 ⟨hA, _⟩ => ?_
   refine Spec.gen_step (gCst_spec .nil) (fun _ _ => trivial) fun c vs1 e1 hc => ?_
-  refine Spec.gen_step (gMul_spec .nil (c := c) (by norm_num))
+  refine Spec.gen_step (gMulLV_spec .nil (c := c) (by norm_num))
     (fun vs hv => ⟨hc.mono hv, hA.mono (by ext_tac), hA.mono (by ext_tac)⟩) fun AA vs2 e2 hAA => ?_
   refine Spec.gen_step (gConst_spec .nil (c := aF * aF) (n := 12) (by norm_num [aF])) (fun _ _ => trivial)
     fun FF vs3 e3 hFF => ?_
@@ -75,7 +75,7 @@ theorem gSqrtBody_spec {D : ArcAccData} (hD : ArcLinOK D = true) {Av : ℕ} (h0 
   have h4k : 2 ^ (2 * k) % 2 ^ (32 * 2) = 4 ^ k := by
     rw [Nat.mod_eq_of_lt (Nat.pow_lt_pow_right (by norm_num) (by omega)), Nat.pow_mul]
   rw [h4k] at hP
-  refine Spec.gen_step (gMul_spec .nil (c := c) (by norm_num))
+  refine Spec.gen_step (gMulLV_spec .nil (c := c) (by norm_num))
     (fun vs hv => ⟨hc.mono (by ext_tac), hW.mono (by ext_tac), hP.mono hv⟩) fun WP vs11 e11 hWP => ?_
   have hwtb : Wv * 4 ^ k / 2 ^ (32 * 5 + 30) < 2 ^ 190 := by
     rw [Nat.div_lt_iff_lt_mul (by positivity)]; norm_num at hk2 ⊢; omega

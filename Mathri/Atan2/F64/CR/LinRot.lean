@@ -14,7 +14,7 @@ import Mathri.Atan.F64.CR.LinTheta
 namespace Mathri.Atan2
 
 open Mathri.IR Mathri.IR.Lin
-open Mathri.Atan (gMul_spec wTab wTab_read rec_fine_gen)
+open Mathri.Atan (wTab wTab_read rec_fine_gen)
 
 variable {Γ₀ : List Ty}
 
@@ -139,19 +139,19 @@ theorem gBRot_spec (ρ₀ : Env Γ₀) {D : A2AccData} (hD : A2LinOK D = true) {
   refine Spec.emit_step (w := ow 128) (fun _ _ => rfl) fun c128 vs11 e11 hc128 => ?_
   have h128 : LV vs11 [c128] 1 128 := LV.single hc128 (by norm_num)
   have hjv : LV vs11 [j] 1 J := LV.single (hj.mono (by ext_tac)) (by omega)
-  refine Spec.gen_step (gMul_spec ρ₀ (c := c) (by norm_num))
+  refine Spec.gen_step (gMulLV_spec ρ₀ (c := c) (by norm_num))
     (fun vs hv => ⟨hc.mono (by ext_tac), h128.mono hv, hX.mono (by ext_tac)⟩)
     fun x128 vs12 e12 hx128 => ?_
-  refine Spec.gen_step (gMul_spec ρ₀ (c := c) (by norm_num))
+  refine Spec.gen_step (gMulLV_spec ρ₀ (c := c) (by norm_num))
     (fun vs hv => ⟨hc.mono (by ext_tac), hjv.mono (by ext_tac), hYl.mono (by ext_tac)⟩)
     fun jy vs13 e13 hjy => ?_
   refine Spec.gen_step (gAdd_spec ρ₀ (c := c))
     (fun vs hv => ⟨hc.mono (by ext_tac), hx128.mono (by ext_tac), hjy.mono hv⟩)
     fun X1 vs14 e14 hX1 => ?_
-  refine Spec.gen_step (gMul_spec ρ₀ (c := c) (by norm_num))
+  refine Spec.gen_step (gMulLV_spec ρ₀ (c := c) (by norm_num))
     (fun vs hv => ⟨hc.mono (by ext_tac), h128.mono (by ext_tac), hYl.mono (by ext_tac)⟩)
     fun y128 vs15 e15 hy128 => ?_
-  refine Spec.gen_step (gMul_spec ρ₀ (c := c) (by norm_num))
+  refine Spec.gen_step (gMulLV_spec ρ₀ (c := c) (by norm_num))
     (fun vs hv => ⟨hc.mono (by ext_tac), hjv.mono (by ext_tac), hX.mono (by ext_tac)⟩)
     fun jx vs16 e16 hjx => ?_
   refine Spec.gen_step (gSubSat_spec ρ₀ (c := c))

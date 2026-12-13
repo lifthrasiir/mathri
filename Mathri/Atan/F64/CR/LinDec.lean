@@ -152,7 +152,7 @@ theorem gA_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {E : ℕ} {m : List 
     (fun vs hv => ⟨hc.mono (by ext_tac), hEw.mono (by ext_tac), hc885.mono hv⟩) fun s vs2 e2 hs => ?_
   refine Spec.gen_step (gPow2_spec ρ₀ (c := c) (S := Ev - 885) (by omega) 6 (by norm_num))
     (fun vs hv => ⟨hc.mono (by ext_tac), hs.mono hv⟩) fun pw vs3 e3 hpw => ?_
-  refine Spec.gen_step (gMul_spec ρ₀ (c := c) (by norm_num))
+  refine Spec.gen_step (gMulLV_spec ρ₀ (c := c) (by norm_num))
     (fun vs hv => ⟨hc.mono (by ext_tac), hm.mono (by ext_tac), hpw.mono hv⟩) fun p vs4 e4 hp => ?_
   refine Spec.ret fun vs hv => ?_
   have hp' := hp.mono hv

@@ -13,7 +13,6 @@ import Mathri.Atan2.F64.CR.LinRot
 namespace Mathri.Atan2
 
 open Mathri.IR Mathri.IR.Lin
-open Mathri.Atan (gMul_spec)
 
 variable {Γ₀ : List Ty}
 
@@ -132,7 +131,7 @@ theorem gBTheta_spec (ρ₀ : Env Γ₀) {D : A2AccData} (hD : A2LinOK D = true)
   refine Spec.gen_step (gPow2_spec ρ₀ (c := c) (S := d) (by omega) 2 (by norm_num))
     (fun vs hv => ⟨hc.mono (by ext_tac), hdw.mono (by ext_tac)⟩) fun pd vs4 e4 hpd => ?_
   rw [Nat.mod_eq_of_lt (Nat.pow_lt_pow_right (by norm_num) (by omega))] at hpd
-  refine Spec.gen_step (gMul_spec ρ₀ (c := c) (by norm_num))
+  refine Spec.gen_step (gMulLV_spec ρ₀ (c := c) (by norm_num))
     (fun vs hv => ⟨hc.mono (by ext_tac), hY1.mono (by ext_tac), hpd.mono hv⟩) fun y1 vs5 e5 hy1 => ?_
   set Y1 := (Yv * 128 - J * Xv) * 2 ^ d with hY1d
   have hY1b : Y1 < 2 ^ 262 := by
@@ -153,7 +152,7 @@ theorem gBTheta_spec (ρ₀ : Env Γ₀) {D : A2AccData} (hD : A2LinOK D = true)
   refine Spec.gen_step (gPow2_spec ρ₀ (c := c) (S := 57 - d) (by omega) 2 (by norm_num))
     (fun vs hv => ⟨hc.mono (by ext_tac), hs2.mono hv⟩) fun pq vs9 e9 hpq => ?_
   rw [Nat.mod_eq_of_lt (Nat.pow_lt_pow_right (by norm_num) (by omega))] at hpq
-  refine Spec.gen_step (gMul_spec ρ₀ (c := c) (by norm_num))
+  refine Spec.gen_step (gMulLV_spec ρ₀ (c := c) (by norm_num))
     (fun vs hv => ⟨hc.mono (by ext_tac), hrr.mono (by ext_tac), hpq.mono hv⟩) fun r2 vs10 e10 hr2 => ?_
   have hu : rv * 2 ^ (57 - d) * (rv * 2 ^ (57 - d)) / 2 ^ (32 * 11 + 16) < 2 ^ (32 * 9) := by
     rw [Nat.div_lt_iff_lt_mul (by positivity)]
@@ -174,7 +173,7 @@ theorem gBTheta_spec (ρ₀ : Env Γ₀) {D : A2AccData} (hD : A2LinOK D = true)
       _ = _ := by norm_num
   refine Spec.gen_step (gMulShr_spec ρ₀ (c := c) (by norm_num) 7 (by norm_num) 8 hm)
     (fun vs hv => ⟨hc.mono (by ext_tac), hrr.mono (by ext_tac), hh.mono hv⟩) fun m vs13 e13 hM => ?_
-  refine Spec.gen_step (gMul_spec ρ₀ (c := c) (by norm_num))
+  refine Spec.gen_step (gMulLV_spec ρ₀ (c := c) (by norm_num))
     (fun vs hv => ⟨hc.mono (by ext_tac), hT.mono (by ext_tac), hpd.mono (by ext_tac)⟩)
     fun tp vs14 e14 htp => ?_
   have hM10 := (hM.mono e14).pad (hc.2.2.mono (by ext_tac)) 2

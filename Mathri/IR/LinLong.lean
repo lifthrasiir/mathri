@@ -190,6 +190,17 @@ theorem gShr_spec' (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {X : List ℕ} {n
       (fun o vs => LV vs o n (vx / 2 ^ (32 * k + r))) :=
   (gShr_spec ρ₀ k hr n).conseq (fun _ h => h) fun _ _ h => h.eq (Nat.mod_eq_of_lt hb)
 
+/-- The full product. -/
+theorem gMulLV_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {a b : List ℕ} {na nb va vb : ℕ}
+    (hab : na * nb ≤ 2 ^ 20) :
+    Spec ρ₀ (mulLimbs c.1 a b) (fun vs => Cst vs c ∧ LV vs a na va ∧ LV vs b nb vb)
+      (fun o vs => LV vs o (na + nb) (va * vb)) := by
+  refine Spec.start fun vs0 ⟨hc, ha, hb⟩ => ?_
+  refine Spec.last (mulLimbs_spec ρ₀ (mask := c.1) a b (by rw [ha.2.1, hb.2.1]; exact hab))
+    (fun vs hv => ⟨hc.1.mono hv, Limbs.mono ha.1 hv, Limbs.mono hb.1 hv⟩)
+    fun o vs hv ⟨h1, h2, h3⟩ => ⟨h1, by rw [h2, ha.2.1, hb.2.1], ?_⟩
+  rw [h3, lval_mono ha.1 hv, lval_mono hb.1 hv, ha.2.2, hb.2.2]
+
 /-- The truncated product `⌊a·b/2^(32k + r)⌋` in `n` limbs. -/
 def gMulShr (c : ℕ × ℕ × ℕ) (a b : List ℕ) (k r n : ℕ) : Gen (List ℕ) := do
   let p ← mulLimbs c.1 a b

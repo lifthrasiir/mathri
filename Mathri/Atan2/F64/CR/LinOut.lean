@@ -12,7 +12,6 @@ import Mathri.Atan2.F64.CR.LinTheta
 namespace Mathri.Atan2
 
 open Mathri.IR Mathri.IR.Lin
-open Mathri.Atan (gMul_spec)
 
 variable {Γ₀ : List Ty}
 
@@ -150,7 +149,7 @@ theorem gA2Out_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {N : List ℕ} {
     fun p vs9 e9 hp => ?_
   have hpv : LV vs9 [p] 1 (2 ^ a2K Nv) :=
     LV.single hp (lt_of_le_of_lt (Nat.pow_le_pow_right (by norm_num) hKle) (by norm_num))
-  refine Spec.gen_step (gMul_spec ρ₀ (c := c) (by norm_num))
+  refine Spec.gen_step (gMulLV_spec ρ₀ (c := c) (by norm_num))
     (fun vs hv => ⟨hc.mono (by ext_tac), hpv.mono hv, hN.mono (by ext_tac)⟩) fun Np vs10 e10 hNp => ?_
   set Npv := Nv * 2 ^ a2K Nv with hNpv
   have hNpb : Npv < 2 ^ 256 := a2K_shift hNlt

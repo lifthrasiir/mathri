@@ -16,7 +16,7 @@ import Mathri.Atan.F64.CR.LinAtan
 namespace Mathri.Atan2
 
 open Mathri.IR Mathri.IR.Lin
-open Mathri.Atan (gMul_spec gDec gDec_spec arcM_lt arcE_lt)
+open Mathri.Atan (gDec gDec_spec arcM_lt arcE_lt)
 
 variable {Γ₀ : List Ty}
 
@@ -152,7 +152,7 @@ theorem gA2_spec (ρ₀ : Env Γ₀) {D : A2AccData} (hD : A2LinOK D = true) {wa
   refine Spec.gen_step (gPow2_spec ρ₀ (c := c) (S := 202 - d) (by omega) 7 (by norm_num))
     (fun vs hv => ⟨hc.mono (by ext_tac), hs.mono hv⟩) fun pw vs8 e8 hpw => ?_
   rw [Nat.mod_eq_of_lt (Nat.pow_lt_pow_right (by norm_num) (by omega))] at hpw
-  refine Spec.gen_step (gMul_spec ρ₀ (c := c) (by norm_num))
+  refine Spec.gen_step (gMulLV_spec ρ₀ (c := c) (by norm_num))
     (fun vs hv => ⟨hc.mono (by ext_tac), hma.mono (by ext_tac), hpw.mono hv⟩) fun p vs9 e9 hp => ?_
   have hMa : a2M Wa < 2 ^ 53 := arcM_lt Wa
   have hYb : a2M Wa * 2 ^ (202 - d) < 2 ^ (32 * 8) := by
@@ -176,7 +176,7 @@ theorem gA2_spec (ρ₀ : Env Γ₀) {D : A2AccData} (hD : A2LinOK D = true) {wa
   refine Spec.gen_step (gPow2_spec ρ₀ (c := c) (S := 57 - d) (by omega) 2 (by norm_num))
     (fun vs hv => ⟨hc.mono (by ext_tac), hs2.mono hv⟩) fun pq vs13 e13 hpq => ?_
   rw [Nat.mod_eq_of_lt (Nat.pow_lt_pow_right (by norm_num) (by omega))] at hpq
-  refine Spec.gen_step (gMul_spec ρ₀ (c := c) (by norm_num))
+  refine Spec.gen_step (gMulLV_spec ρ₀ (c := c) (by norm_num))
     (fun vs hv => ⟨hc.mono (by ext_tac), hth8.mono (by ext_tac), hpq.mono hv⟩) fun tq vs14 e14 htq => ?_
   set Q := a2Th D Wa Wb / 2 ^ d with hQ
   have hQb : Q < 2 ^ (32 * 8) := lt_of_le_of_lt (Nat.div_le_self _ _) hth

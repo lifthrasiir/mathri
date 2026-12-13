@@ -167,7 +167,7 @@ theorem gAtV_spec (ρ₀ : Env Γ₀) {DA : ArcAccData} (hDA : ArcLinOK DA = tru
   refine Spec.gen_step (gPow2_spec ρ₀ (c := c) (S := atCRt w) (by omega) 6 (by norm_num))
     (fun vs hv => ⟨hc.mono (by ext_tac), ht.mono hv⟩) fun Pt vs8 e8 hPt => ?_
   rw [Nat.mod_eq_of_lt (Nat.pow_lt_pow_right (by norm_num) (by omega))] at hPt
-  refine Spec.gen_step (gMul_spec ρ₀ (c := c) (by norm_num))
+  refine Spec.gen_step (gMulLV_spec ρ₀ (c := c) (by norm_num))
     (fun vs hv => ⟨hc.mono (by ext_tac), hd.mono (by ext_tac), hPt.mono hv⟩) fun Dl vs9 e9 hDl => ?_
   have hDd : LV vs9 (Dl.take 6) 6 (atCRDd w) := hDl.take 6 (by norm_num) (by
     show atCRDd w < 2 ^ (32 * 6); exact lt_trans hD2 (by norm_num))
@@ -219,10 +219,10 @@ theorem gAtV_spec (ρ₀ : Env Γ₀) {DA : ArcAccData} (hDA : ArcLinOK DA = tru
   refine Spec.gen_step (gPow2_spec ρ₀ (c := c) (S := min (atCRt w) 138 - 3) (by omega) 5 (by norm_num))
     (fun vs hv => ⟨hc.mono (by ext_tac), hmw.mono (by ext_tac)⟩) fun Pm vs22 e22 hPm => ?_
   rw [Nat.mod_eq_of_lt (Nat.pow_lt_pow_right (by norm_num) (by omega))] at hPm
-  refine Spec.gen_step (gMul_spec ρ₀ (c := c) (by norm_num))
+  refine Spec.gen_step (gMulLV_spec ρ₀ (c := c) (by norm_num))
     (fun vs hv => ⟨hc.mono (by ext_tac), hm.mono (by ext_tac), hR.mono (by ext_tac)⟩)
     fun MR vs23 e23 hMR => ?_
-  refine Spec.gen_step (gMul_spec ρ₀ (c := c) (by norm_num))
+  refine Spec.gen_step (gMulLV_spec ρ₀ (c := c) (by norm_num))
     (fun vs hv => ⟨hc.mono (by ext_tac), hMR.mono hv, hPm.mono (by ext_tac)⟩)
     fun MRP vs24 e24 hMRP => ?_
   have hVd : atCRV DA w = 2 ^ (376 - atCRK w) + arcM w * atCRR DA w * 2 ^ (min (atCRt w) 138 - 3) :=

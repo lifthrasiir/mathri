@@ -161,7 +161,7 @@ theorem gAsKer_spec (ρ₀ : Env Γ₀) {D : L64AccData} (hD : L64LinOK D = true
   set HV := l64Hor nb (asWf Pv / 2 ^ 64) D.C with hHV
   have hHL' : LV vs2 H 4 HV := ⟨hH1, hH2, hH3⟩
   have hHb := hHL'.lt
-  refine Spec.gen_step (gMul_spec ρ₀ (c := c) (by norm_num))
+  refine Spec.gen_step (gMulLV_spec ρ₀ (c := c) (by norm_num))
     (fun vs hv => ⟨hc.mono (by ext_tac), hW.mono (by ext_tac), hHL'.mono hv⟩) fun MH vs3 e3 hMH => ?_
   have hMd : LV vs3 (MH.drop 2) 8 (asWf Pv * HV / 2 ^ 64) :=
     ⟨Limbs.drop hMH.1 2, by simp [hMH.2.1], by rw [lval_drop hMH.1, hMH.2.2]⟩

@@ -12,7 +12,6 @@ import Mathri.Atan.F64.CR.LinTheta
 namespace Mathri.Pow
 
 open Mathri.IR Mathri.IR.Lin
-open Mathri.Atan (gMul_spec)
 
 variable {Γ₀ : List Ty}
 
@@ -86,9 +85,9 @@ theorem gQ_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {T : List ℕ} {yb T
     have h1 := LV.single (hhi.mono (by ext_tac : Ext vs6 vs12))
       (by rw [Nat.div_lt_iff_lt_mul (by norm_num)]; omega)
     exact (h0.append h1).eq (by have := Nat.mod_add_div (w % 2 ^ 52 + 2 ^ 52) (2 ^ 32); omega)
-  refine Spec.gen_step (gMul_spec ρ₀ (c := c) (na := 2) (nb := 10) (by norm_num))
+  refine Spec.gen_step (gMulLV_spec ρ₀ (c := c) (na := 2) (nb := 10) (by norm_num))
     (fun vs hv => ⟨hc.mono (by ext_tac), hM2.mono hv, hpw.mono hv⟩) fun B vs13 e13 hB => ?_
-  refine Spec.gen_step (gMul_spec ρ₀ (c := c) (na := 9) (nb := 12) (by norm_num))
+  refine Spec.gen_step (gMulLV_spec ρ₀ (c := c) (na := 9) (nb := 12) (by norm_num))
     (fun vs hv => ⟨hc.mono (by ext_tac), hT.mono (by ext_tac), hB.mono hv⟩) fun P vs14 e14 hP => ?_
   refine Spec.ret fun vs hv => ?_
   have hP' := hP.mono hv

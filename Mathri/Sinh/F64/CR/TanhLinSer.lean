@@ -11,7 +11,7 @@ import Mathri.Atan.F64.CR.LinDec
 namespace Mathri.Sinh
 
 open Mathri.IR Mathri.IR.Lin
-open Mathri.Atan (aF arcA arcE arcM gMul_spec gDec gDec_spec gA gA_spec gA_val arcE_lt arcM_lt)
+open Mathri.Atan (aF arcA arcE arcM gDec gDec_spec gA gA_spec gA_val arcE_lt arcM_lt)
 
 variable {Γ₀ : List Ty}
 
@@ -107,7 +107,7 @@ theorem gThSer_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {xb w : ℕ} (hw
   refine Spec.gen_step (gThHor_spec ρ₀ (c := c) hU64 (fun k => 2 * k + 1) 11 0)
     (fun vs hv => ⟨hc.mono (by ext_tac), hUl.mono (by ext_tac)⟩) fun Hs vs5 e5 hHs => ?_
   refine Spec.emit_step (w := ow 128) (fun _ _ => rfl) fun c128 vs6 e6 h128 => ?_
-  refine Spec.gen_step (gMul_spec ρ₀ (c := c) (na := 1) (nb := 6) (by norm_num))
+  refine Spec.gen_step (gMulLV_spec ρ₀ (c := c) (na := 1) (nb := 6) (by norm_num))
     (fun vs hv => ⟨hc.mono (by ext_tac), (LV.single h128 (by norm_num)).mono hv, hHc.mono (by ext_tac)⟩)
     fun X1 vs7 e7 hX1 => ?_
   have hHsb := thCRHor_le hU64 (fun k => 2 * k + 1) 11 0

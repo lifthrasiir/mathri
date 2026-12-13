@@ -35,7 +35,7 @@ theorem gAsV_spec (ρ₀ : Env Γ₀) {D : ArcAccData} (hD : ArcLinOK D = true) 
   set Sv := asSqrt D (Av * Av + P2v) with hSv
   refine Spec.gen_step (gAdd_spec ρ₀ (c := c) (n := 6))
     (fun vs hv => ⟨hc.mono (by ext_tac), hA.mono (by ext_tac), hS.mono hv⟩) fun T vs2 e2 hT => ?_
-  refine Spec.gen_step (gMul_spec ρ₀ (c := c) (by norm_num))
+  refine Spec.gen_step (gMulLV_spec ρ₀ (c := c) (by norm_num))
     (fun vs hv => ⟨hc.mono (by ext_tac), hA.mono (by ext_tac), hT.mono hv⟩) fun AT vs3 e3 hAT => ?_
   have hb1 : Av * (Av + Sv) < 2 ^ (32 * 12) := by
     have : 2 * (Av * (Av + Sv)) < 2 ^ 381 := by
