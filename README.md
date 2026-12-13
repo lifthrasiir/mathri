@@ -62,7 +62,7 @@ An `_in` name returns an enclosure `[lo, hi]` of the exact result: `lo ≤ f(x) 
 | **[`cos`](docs/cos.md)** | 15.9 / 4.5 | 16.6 / 5.4 | 10.8 / 2.9 |  | [`cos_tmd`](Mathri/Cos/F64/CR/TMD.lean#L39) |
 | **[`cosf`](docs/cosf.md)** | 11.0 / 3.7 | 11.3 / 2.0 | 11.7 / 2.1 | 15.6 / 3.0 | ([`cosf_tmd`](Mathri/Cos/F32/CR/TMD.lean#L94)) |
 | **[`cosh`](docs/sinh.md)** | 12.8 / 3.2 | 37.3 / 27.4 | 13.1 / 3.5 |  | [`cosh_tmd`](Mathri/Sinh/F64/CR/TMD.lean#L36) |
-| **[`coshf`](docs/sinhf.md)** | 8.7 / 1.8 | 15.8 / 3.0 | 15.7 / 2.9 | 21.5 / 4.4 | ([`coshf_tmd`](Mathri/Sinh/F32/CR/TMD.lean#L92)) |
+| **[`coshf`](docs/sinhf.md)** | 8.7 / 1.8 | 15.8 / 3.0 | 17.3 / 3.3 | 21.5 / 4.4 | ([`coshf_tmd`](Mathri/Sinh/F32/CR/TMD.lean#L92)) |
 | **[`cospi`](docs/pi.md)** | 11.6 / 3.9 | 20.0 / 6.4 | 14.4 / 2.8 |  | [`sinpi_tmd`](Mathri/Pi/F64/CR/TMD.lean#L55), [`cospi_tmd`](Mathri/Pi/F64/CR/TMD.lean#L58), [`pix_tmd`](Mathri/Pi/F64/CR/TMD.lean#L70) |
 | **[`cospif`](docs/pif.md)** | 10.4 / 3.9 | 11.7 / 1.7 | 11.7 / 1.5 | 17.3 / 2.9 | ([`cospif_tmd`](Mathri/Pi/F32/CR/TMD.lean#L116)) |
 | **[`exp`](docs/exp.md)** | 14.6 / 3.6 | 13.2 / 3.2 | 13.6 / 2.9 |  | [`exp_tmd`](Mathri/Exp/F64/CR/TMD.lean#L38) |
@@ -84,13 +84,13 @@ An `_in` name returns an enclosure `[lo, hi]` of the exact result: `lo ≤ f(x) 
 | **[`sin`](docs/sin.md)** | 15.9 / 4.2 | 16.6 / 5.4 | 10.0 / 2.5 |  | [`sin_tmd`](Mathri/Sin/F64/CR/TMD.lean#L39) |
 | **[`sinf`](docs/sinf.md)** | 10.4 / 3.5 | 11.1 / 2.0 | 11.6 / 2.3 | 14.9 / 3.0 | ([`sinf_tmd`](Mathri/Sin/F32/CR/TMD.lean#L91)) |
 | **[`sinh`](docs/sinh.md)** | 13.3 / 3.2 | 17.4 / 5.9 | 14.9 / 3.9 |  | [`sinh_tmd`](Mathri/Sinh/F64/CR/SinhTMD.lean#L36) |
-| **[`sinhf`](docs/sinhf.md)** | 9.4 / 2.4 | 18.6 / 3.7 | 18.6 / 3.5 | 22.5 / 4.8 | ([`sinhf_tmd`](Mathri/Sinh/F32/CR/TMD.lean#L87)) |
+| **[`sinhf`](docs/sinhf.md)** | 9.4 / 2.4 | 18.6 / 3.7 | 17.6 / 3.6 | 22.5 / 4.8 | ([`sinhf_tmd`](Mathri/Sinh/F32/CR/TMD.lean#L87)) |
 | **[`sinpi`](docs/pi.md)** | 11.4 / 3.9 | 20.0 / 6.1 | 16.0 / 2.9 |  | [`sinpi_tmd`](Mathri/Pi/F64/CR/TMD.lean#L55), [`cospi_tmd`](Mathri/Pi/F64/CR/TMD.lean#L58), [`pix_tmd`](Mathri/Pi/F64/CR/TMD.lean#L70) |
 | **[`sinpif`](docs/pif.md)** | 10.5 / 3.8 | 13.8 / 1.7 | 13.7 / 1.5 | 18.1 / 2.9 | ([`sinpif_tmd`](Mathri/Pi/F32/CR/TMD.lean#L111)) |
 | **[`tan`](docs/tan.md)** | 18.6 / 4.6 | 30.9 / 17.5 | 17.3 / 6.9 |  | [`tan_tmd`](Mathri/Tan/F64/CR/TMD.lean#L51) |
 | **[`tanf`](docs/tanf.md)** | 13.3 / 3.7 | 14.0 / 2.7 | 14.0 / 2.5 | 17.9 / 3.6 | ([`tanf_tmd`](Mathri/Tan/F32/CR/TMD.lean#L124)) |
 | **[`tanh`](docs/sinh.md)** | 13.1 / 3.1 | 59.2 / 42.5 | 21.0 / 3.7 |  | [`tanh_tmd`](Mathri/Sinh/F64/CR/TanhTMD.lean#L40) |
-| **[`tanhf`](docs/sinhf.md)** | 15.6 / 3.8 | 20.0 / 4.6 | 19.7 / 4.5 | 25.0 / 5.2 | ([`tanhf_tmd`](Mathri/Sinh/F32/CR/TMD.lean#L97)) |
+| **[`tanhf`](docs/sinhf.md)** | 15.6 / 3.8 | 20.0 / 4.6 | 20.0 / 4.1 | 25.0 / 5.2 | ([`tanhf_tmd`](Mathri/Sinh/F32/CR/TMD.lean#L97)) |
 | **[`tanpi`](docs/pi.md)** | 13.1 / 3.8 | 34.5 / 19.6 | 23.4 / 8.1 |  | [`tanpi_tmd`](Mathri/Pi/F64/CR/TMD.lean#L61), [`pix_tmd`](Mathri/Pi/F64/CR/TMD.lean#L70) |
 | **[`tanpif`](docs/pif.md)** | 11.8 / 3.8 | 16.9 / 2.1 | 16.8 / 2.0 | 20.5 / 3.4 | ([`tanpif_tmd`](Mathri/Pi/F32/CR/TMD.lean#L121)) |
 

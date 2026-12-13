@@ -31,6 +31,16 @@ def sinhf : Family IR.Fn1 where
 
 def ofSinhf (c : CertifiedSinhf) : Impl sinhf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
+/-- The promise of `mathri_sinhf_<acc>`, of the function a program computes. -/
+def sinhfOn (g : FloatLib.Floats.Binary32 → FloatLib.Floats.Binary32) : Acc → Prop
+  | .cr => SinhSpec32CR g
+  | .p n => SinhSpec32 g n
+
+/-- A faithful program of `sinhf` proved in every rounding mode. -/
+def anySinhf (c : CertifiedSinhf) (h : ∀ m : IR.Mode, SinhSpec32 (c.fn.runM m) c.p)
+    (thm : String) : AnyMode32 :=
+  ⟨sinhf, sinhfOn, fun _ a => by cases a <;> exact Iff.rfl, ofSinhf c, h, thm⟩
+
 def ofSinhfCR (c : CertifiedSinhfCR) : Impl sinhf :=
   ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.sinhf_tmd", c.sound, none⟩
 
@@ -57,6 +67,16 @@ def coshf : Family IR.Fn1 where
 
 def ofCoshf (c : CertifiedCoshf) : Impl coshf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
+/-- The promise of `mathri_coshf_<acc>`, of the function a program computes. -/
+def coshfOn (g : FloatLib.Floats.Binary32 → FloatLib.Floats.Binary32) : Acc → Prop
+  | .cr => CoshSpec32CR g
+  | .p n => CoshSpec32 g n
+
+/-- A faithful program of `coshf` proved in every rounding mode. -/
+def anyCoshf (c : CertifiedCoshf) (h : ∀ m : IR.Mode, CoshSpec32 (c.fn.runM m) c.p)
+    (thm : String) : AnyMode32 :=
+  ⟨coshf, coshfOn, fun _ a => by cases a <;> exact Iff.rfl, ofCoshf c, h, thm⟩
+
 def ofCoshfCR (c : CertifiedCoshfCR) : Impl coshf :=
   ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.coshf_tmd", c.sound, none⟩
 
@@ -82,6 +102,16 @@ def tanhf : Family IR.Fn1 where
    +-0 give +-0, NaN gives NaN."
 
 def ofTanhf (c : CertifiedTanhf) : Impl tanhf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
+
+/-- The promise of `mathri_tanhf_<acc>`, of the function a program computes. -/
+def tanhfOn (g : FloatLib.Floats.Binary32 → FloatLib.Floats.Binary32) : Acc → Prop
+  | .cr => TanhSpec32CR g
+  | .p n => TanhSpec32 g n
+
+/-- A faithful program of `tanhf` proved in every rounding mode. -/
+def anyTanhf (c : CertifiedTanhf) (h : ∀ m : IR.Mode, TanhSpec32 (c.fn.runM m) c.p)
+    (thm : String) : AnyMode32 :=
+  ⟨tanhf, tanhfOn, fun _ a => by cases a <;> exact Iff.rfl, ofTanhf c, h, thm⟩
 
 def ofTanhfCR (c : CertifiedTanhfCR) : Impl tanhf :=
   ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.tanhf_tmd", c.sound, none⟩
