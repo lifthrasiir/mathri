@@ -11,10 +11,10 @@ On an Apple M4, `|x|, |y| ≤ 1`, measured as in the [README](../README.md#funct
 | `mathri_atan2f_cr_x4` | 26.3 / 3.2 |
 | `mathri_atan2f_cr_x8` | 36.7 / 3.1 |
 | `mathri_atan2f_cr_x16` | 51.5 / 2.9 |
-| `mathri_atan2f_p0` | 24.9 / 6.7 |
-| `mathri_atan2f_p0_x4` | 24.9 / 2.7 |
-| `mathri_atan2f_p0_x8` | 34.8 / 2.9 |
-| `mathri_atan2f_p0_x16` | 55.2 / 3.1 |
+| `mathri_atan2f_p0` | 25.0 / 6.9 |
+| `mathri_atan2f_p0_x4` | 28.8 / 3.8 |
+| `mathri_atan2f_p0_x8` | 41.3 / 3.6 |
+| `mathri_atan2f_p0_x16` | 60.8 / 3.4 |
 | `mathri_atan2f_in` | 29.3 / 7.6 |
 | `mathri_atan2f_in_x4` | 32.1 / 4.2 |
 | `mathri_atan2f_in_x8` | 42.1 / 4.1 |
@@ -33,7 +33,7 @@ In round-down, round-up and round-toward-zero, `mathri_atan2f_cr` and its SPMD v
 | `mathri_atan2f_cr_x8` | 35.6 / 3.0 | 101.8 / 12.6 |
 | `mathri_atan2f_cr_x16` | 49.8 / 2.8 | 159.4 / 9.8 |
 
-`mathri_atan2f_p0` and its SPMD versions have no rounding-mode guard: they are faithful in every rounding mode (theorem `Mathri.Atan2.F32.Inst.atan2f_p0_any`; proofs in `Mathri/Atan2/F32/AnyMode/`). Every binary64 operation rounds in the caller's mode, the division within `2^-52` relatively of `Q = a/b` (`Q ≥ 2^-277` is far from the subnormals), and the core as in [`atanf`](atanf.md#directed-rounding-modes). The last rounding, to binary32, is on the words (`Mathri.F32.rndWF`, see [expf.md](expf.md#directed-rounding-modes)). One change to the program comes from the directed modes: the tiny branch takes `q0 < 2^-12` rather than `2^-26`. Round-up takes the core's table index to 1 for a tiny `q`, which leaves an absolute error of about `2^-48`, too large against `arctan q` below `2^-12`. There `pred64(q0)` is within `2^-25` of `arctan Q` instead (`Q - arctan Q ≤ Q³/3`). Between `2^-26` and `2^-12` round-to-nearest results can differ from before, within the same bound. The other branches are within `2^-30` of the magnitude of the result.
+`mathri_atan2f_p0` and its SPMD versions have no rounding-mode guard: they are faithful in every rounding mode (theorem `Mathri.Atan2.F32.Inst.atan2f_p0_any`; proofs in `Mathri/Atan2/F32/AnyMode/`). Every binary64 operation rounds in the caller's mode, the division within `2^-52` relatively of `Q = a/b` (`Q ≥ 2^-277` is far from the subnormals), and the core as in [`atanf`](atanf.md#directed-rounding-modes). The last rounding, to binary32, is on the words (`Mathri.F32.rndWF`, see [expf.md](expf.md#directed-rounding-modes)). One change to the program comes from the directed modes: the tiny branch takes `q0 < 2^-12` rather than `2^-26`. Round-up takes the core's table index to 1 for a tiny `q`, which leaves an absolute error of about `2^-48`, too large against `arctan q` below `2^-12`. There `pred64(q0)` is within `2^-25` of `arctan Q` instead (`Q - arctan Q ≤ Q³/3`). Between `2^-26` and `2^-12` round-to-nearest results can differ from before, within the same bound. The other branches are within `2^-30` of the magnitude of the result. In round-down `mathri_atan2f_p0` takes 25.2 / 6.7 ns, and its SPMD versions run as in round-to-nearest. Against the guarded program it replaces, timed the same day, round-to-nearest costs more: 25.0 / 6.9 ns against 23.5 / 6.3 for the scalar function, 3.8 ns per element against 2.8 at `x4` and 3.4 against 2.8 at `x16`.
 
 ## Programs
 

@@ -55,7 +55,7 @@ An `_in` name returns an enclosure `[lo, hi]` of the exact result: `lo ≤ f(x) 
 | **[`asinhf`](docs/asinhf.md)** | 11.2 / 2.5 | 30.7 / 6.7 | 28.4 / 6.1 | 34.6 / 7.7 | ([`asinhf_tmd`](Mathri/Asinh/F32/CR/TMD.lean#L90)) |
 | **[`atan`](docs/atan.md)** | 18.4 / 8.3 | 26.1 / 6.4 | 21.5 / 3.8 |  | [`atan_tmd`](Mathri/Atan/F64/CR/TMD.lean#L38) |
 | **[`atan2`](docs/atan2.md)** | 24.6 / 14.0 | 31.6 / 8.9 | 26.2 / 6.7 |  | [`atan2_tmd`](Mathri/Atan2/F64/CR/TMD.lean#L39) |
-| **[`atan2f`](docs/atan2f.md)** | 14.9 / 5.5 | 25.9 / 7.8 | 24.9 / 6.7 | 29.3 / 7.6 | [`atan2f_tmd`](Mathri/Atan2/F32/CR/TMD.lean#L36) |
+| **[`atan2f`](docs/atan2f.md)** | 14.9 / 5.5 | 25.9 / 7.8 | 25.0 / 6.9 | 29.3 / 7.6 | [`atan2f_tmd`](Mathri/Atan2/F32/CR/TMD.lean#L36) |
 | **[`atanf`](docs/atanf.md)** | 11.9 / 3.8 | 21.2 / 4.0 | 21.7 / 4.1 | 26.2 / 5.3 | ([`atanf_tmd`](Mathri/Atan/F32/CR/TMD.lean#L98)) |
 | **[`atanh`](docs/asinh.md)** | 17.9 / 5.1 | 25.5 / 6.5 | 25.0 / 5.7 |  | [`atanh_tmd`](Mathri/Asinh/F64/CR/AtanhTMD.lean#L40) |
 | **[`atanhf`](docs/asinhf.md)** | 12.5 / 3.3 | 26.8 / 6.1 | 24.4 / 5.6 | 30.2 / 7.0 | ([`atanhf_tmd`](Mathri/Asinh/F32/CR/TMD.lean#L169)) |
