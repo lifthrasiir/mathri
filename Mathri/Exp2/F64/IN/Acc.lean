@@ -16,7 +16,11 @@ module
 
 public import Mathri.Exp2.F64.CR.AccSpec
 public import Mathri.Exp2.F64.IN.Fn
-public import Mathri.Exp2.F64.Spec
+import Mathri.Exp2.F64.Spec
+public import Mathri.Exp2.F64.CR.AccOut
+import Mathri.F64.Bits
+import Mathri.F64.Ends
+import Mathri.Real.Exp2
 
 @[expose] public section
 

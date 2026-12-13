@@ -15,7 +15,7 @@ module
 
 public import Mathri.Exp.F32.P1.Red
 public import Mathri.Exp.F32.Spec
-public import Mathri.Sin.F32.OddPolyIR
+import Mathri.Sin.F32.OddPolyIR
 
 @[expose] public section
 

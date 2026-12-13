@@ -10,8 +10,8 @@ within `2ρ^23` of `arctan ρ`.
 module
 
 public import Mathri.Atan.F64.CR.AccThetaRec
-public import Mathri.Atan.F64.CR.AccThetaHor
-public import Mathri.Atan.F64.CR.AccThetaFin
+import Mathri.Atan.F64.CR.AccThetaHor
+import Mathri.Atan.F64.CR.AccThetaFin
 
 @[expose] public section
 

@@ -11,8 +11,8 @@ public import Mathri.Atan.F64.CR.AccCall
 public import Mathri.Atan.F64.CR.AccData
 public import Mathri.Atan.F64.CR.FastData
 public import Mathri.Atan.F64.CR.FastSpecAcos
-public import Mathri.Atan.F64.CR.FastSpecAsin
-public import Mathri.Atan.F64.CR.FastSpecAtan
+import Mathri.Atan.F64.CR.FastSpecAsin
+import Mathri.Atan.F64.CR.FastSpecAtan
 
 @[expose] public section
 

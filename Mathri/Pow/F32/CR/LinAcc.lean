@@ -13,7 +13,7 @@ It is printed as the cold C function `powf_accurate` (`pfAccCall`).
 -/
 module
 
-public import Mathri.IR.LinInline
+import Mathri.IR.LinInline
 public import Mathri.Pow.F32.CR.LinOut
 public import Mathri.Log2.F64.CR.LinAcc
 public import Mathri.Exp2.F64.CR.LinAcc

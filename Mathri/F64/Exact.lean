@@ -11,7 +11,7 @@ Operations of binary64 values below `2^64`, finite and rounded once, and the exa
 -/
 module
 
-public import Mathri.F64.Split
+import Mathri.F64.Split
 public import Mathri.F64.FastSum
 
 @[expose] public section

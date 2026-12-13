@@ -14,7 +14,10 @@ index `k mod 256` and `(rh, rl)` with `rh + rl = x - kπ/128` to `2^-104·|r| + 
 module
 
 public import Mathri.Sin.F32.CR.Fast
-public import Mathri.Sin.F64.Kernel
+import Mathri.Sin.F64.Kernel
+public import Mathri.F64.Bits
+import Mathri.F64.Err
+import Mathri.Real.PiBounds
 
 @[expose] public section
 

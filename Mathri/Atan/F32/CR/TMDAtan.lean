@@ -11,6 +11,7 @@ module
 
 public import Mathri.Atan.F32.CR.TMDAtanNear
 public import Mathri.Atan.F32.CR.TMDProof
+import Mathri.F32.Hard
 
 @[expose] public section
 

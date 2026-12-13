@@ -18,8 +18,9 @@ The shells pass `RN` through the sign (`rn32_neg`).
 module
 
 public import Mathri.Pow.F32.CR.Fn
-public import Mathri.Pow.F32.CR.AccSpec
-public import Mathri.Pow.F32.CR.Far
+import Mathri.Pow.F32.CR.AccSpec
+import Mathri.Pow.F32.CR.Far
+public import Mathri.Pow.F32.ShellR
 
 @[expose] public section
 

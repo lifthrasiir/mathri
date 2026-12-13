@@ -11,6 +11,10 @@ which is `e^x`.
 module
 
 public import Mathri.Exp.F64.Kernel
+public import Mathri.Exp.Spec
+import Mathri.F64.Bits
+import Mathri.F64.Exact
+import Mathri.F64.Word
 
 @[expose] public section
 

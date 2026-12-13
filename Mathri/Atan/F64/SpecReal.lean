@@ -12,7 +12,7 @@ Real facts behind the binary64 `atan`, `asin` and `acos` proofs:
 module
 
 public import Mathri.Real.Atan
-public import Mathri.Real.PiBounds
+import Mathri.Real.PiBounds
 
 @[expose] public section
 

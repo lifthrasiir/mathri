@@ -11,7 +11,7 @@ numbers. With `c` the high part of `LH` and `cr ≈ LH - c + LL`:
 module
 
 public import Mathri.Log2.F64.Err
-public import Mathri.Sin.F64.CR.FastKernel
+import Mathri.Sin.F64.CR.FastKernel
 
 @[expose] public section
 

@@ -14,7 +14,11 @@ module
 
 public import Mathri.Exp.F32.Kernel
 public import Mathri.Exp.F32.CR.TMD
-public import Mathri.Exp2.F32.Spec
+import Mathri.Exp2.F32.Spec
+public import Mathri.Exp.Spec
+import Mathri.F32.Decode
+import Mathri.F32.Hard
+import Mathri.F32.Word
 
 @[expose] public section
 

@@ -10,7 +10,8 @@ The general case of the binary64 `atan2` (`Mathri.Atan2.a2Gen`) on finite `x ≠
 module
 
 public import Mathri.Atan2.F64.Word
-public import Mathri.Real.Atan2
+import Mathri.Real.Atan2
+import Mathri.F64.Sign
 
 @[expose] public section
 

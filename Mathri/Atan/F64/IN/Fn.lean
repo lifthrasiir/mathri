@@ -23,6 +23,7 @@ module
 
 public import Mathri.Atan.F64.CR.FnRun
 public import Mathri.Log2.F64.IN.Fn
+import Mathri.Atan.F64.FnEval
 
 @[expose] public section
 

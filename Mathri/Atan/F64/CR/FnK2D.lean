@@ -5,7 +5,7 @@ The steps of the core `K2` of the binary64 `atan_cr`, `asin_cr` and `acos_cr` fa
 module
 
 public import Mathri.Atan.F64.CR.Fn
-public import Mathri.Atan.F64.FnEval
+import Mathri.Atan.F64.FnEval
 
 @[expose] public section
 

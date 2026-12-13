@@ -10,8 +10,8 @@ The squares of the correctly rounded binary64 `hypot`, on `X ≥ Y` with `2^-480
 module
 
 public import Mathri.F64.Dekker
-public import Mathri.F64.FastSum
-public import Mathri.F64.Ovf
+import Mathri.F64.FastSum
+import Mathri.F64.Ovf
 
 @[expose] public section
 

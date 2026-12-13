@@ -10,7 +10,7 @@ rounding cell of the output, by enclosures of `sin` at the cell's two midpoints
 module
 
 public import Mathri.Log.F32.CR.Cell
-public import Mathri.Atan.F32.CR.TMD
+import Mathri.Atan.F32.CR.TMD
 public import Mathri.F32.TrigEnc
 
 @[expose] public section

@@ -12,9 +12,14 @@ value within `2^-119·|artanh x|` of `artanh x`. Also what the word program need
 module
 
 public import Mathri.Asinh.F64.CR.AtanhAccW
-public import Mathri.Asinh.F64.CR.AtanhTMD
-public import Mathri.Asinh.F64.CR.AtanhTiny
-public import Mathri.Asinh.F64.CR.LinPre
+import Mathri.Asinh.F64.CR.AtanhTMD
+import Mathri.Asinh.F64.CR.AtanhTiny
+import Mathri.Asinh.F64.CR.LinPre
+public import Mathri.Asinh.F64.CR.AccLogV
+import Mathri.Asinh.F64.CR.AccOut
+import Mathri.Asinh.Spec
+import Mathri.Atan.F64.CR.AccSpecWord
+import Mathri.F64.Exact
 
 @[expose] public section
 

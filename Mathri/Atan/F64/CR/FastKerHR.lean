@@ -10,7 +10,7 @@ real numbers: with `N = n + ℓ` and `D ≈ dh + dl` (within `2^-72`),
 -/
 module
 
-public import Mathri.Atan.F64.CR.FastKerP
+import Mathri.Atan.F64.CR.FastKerP
 public import Mathri.Sin.F32.CR.Kernel
 
 @[expose] public section

@@ -15,9 +15,10 @@ word of `RN(log2 x)`, for data `D` that passes `L64AccOK` and fast-path data tha
 module
 
 public import Mathri.Log2.F64.CR.AccKernel
-public import Mathri.Log2.F64.CR.TMD
+import Mathri.Log2.F64.CR.TMD
 public import Mathri.Log2.F64.Spec
 public import Mathri.Sin.F64.CR.AccRound
+import Mathri.F64.Exact
 
 @[expose] public section
 

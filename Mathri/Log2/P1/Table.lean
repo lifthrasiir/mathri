@@ -6,6 +6,7 @@ against FloatLib's enclosure of `log r` (and, in base `2`, the enclosure of `log
 module
 
 public import Mathri.Log2.Table
+import Mathri.Real.Log2
 
 @[expose] public section
 

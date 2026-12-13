@@ -12,6 +12,7 @@ module
 public import Mathri.Exp2.F32.IN.Spec
 public import Mathri.Exp.F32.Spec
 public import Mathri.Exp.F32.IN.TMD
+import Mathri.F32.Decode
 
 @[expose] public section
 

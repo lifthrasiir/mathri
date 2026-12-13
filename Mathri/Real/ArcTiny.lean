@@ -5,7 +5,7 @@
 module
 
 public import Mathri.Real.Atan
-public import Mathri.Real.PiBounds
+import Mathri.Real.PiBounds
 
 @[expose] public section
 

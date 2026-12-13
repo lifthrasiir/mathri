@@ -8,6 +8,8 @@ before the last rounding.
 module
 
 public import Mathri.Atan.F64.P0.SpecAsin
+public import Mathri.Atan.F64.SpecHi
+import Mathri.Atan.F64.SpecReal
 
 @[expose] public section
 

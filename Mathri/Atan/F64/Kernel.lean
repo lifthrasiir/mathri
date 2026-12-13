@@ -21,6 +21,7 @@ subtract the result from `π/2` or `π` (or add it to `π/2`) with one exact Fas
 module
 
 public import Mathri.F64.Split
+public import Mathri.F64.Word
 
 @[expose] public section
 

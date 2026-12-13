@@ -10,7 +10,7 @@ are within `4` of `F·Ce` and `F·So`, which moves the quotient by less than `2^
 module
 
 public import Mathri.Sinh.F64.CR.TanhAccPoly
-public import Mathri.Real.Tanh
+import Mathri.Real.Tanh
 
 @[expose] public section
 

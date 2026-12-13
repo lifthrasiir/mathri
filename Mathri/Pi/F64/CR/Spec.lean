@@ -8,6 +8,7 @@ on any table whose fast kernel keeps its promise (`C64KerPOK`), under `Mathri.TM
 module
 
 public import Mathri.Pi.F64.CR.Fn
+public import Mathri.Pi.F32.Spec
 
 @[expose] public section
 

@@ -9,10 +9,16 @@ accurate path's otherwise (`a64AccInY_spec`, under `Mathri.TMD.exp2_in_tmd` off 
 -/
 module
 
-public import Mathri.Exp2.F64.IN.Fast
+import Mathri.Exp2.F64.IN.Fast
 public import Mathri.Exp2.F64.IN.LinAcc
 public import Mathri.Exp2.F64.IN.TMD
 public import Mathri.Exp2.F64.CR.Spec
+public import Mathri.Exp2.F64.CR.AccRed
+import Mathri.F64.Bits
+import Mathri.F64.Ends
+import Mathri.F64.Exact
+import Mathri.F64.Word
+import Mathri.Real.Exp2
 
 @[expose] public section
 

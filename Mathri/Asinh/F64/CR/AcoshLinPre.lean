@@ -8,7 +8,8 @@ module
 
 public import Mathri.Asinh.F64.CR.AcoshAccSpec
 public import Mathri.Asinh.F64.CR.LinPre
-public import Mathri.Atan.F64.SpecWord
+import Mathri.Atan.F64.SpecWord
+import Mathri.Asinh.F64.AcoshCore
 
 @[expose] public section
 

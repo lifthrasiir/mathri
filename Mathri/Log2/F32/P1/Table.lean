@@ -18,7 +18,8 @@ module
 
 public import Mathri.Log2.P1.Table
 public import Mathri.Log2.F32.P1.Red
-public import Mathri.F32.Decode
+import Mathri.F32.Decode
+import Mathri.Real.Log2
 
 @[expose] public section
 

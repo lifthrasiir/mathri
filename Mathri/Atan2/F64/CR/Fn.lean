@@ -13,12 +13,12 @@ returns the binary64 of the word, or fails (`fail`, reporting `|y|` and `x`) whe
 -/
 module
 
-public import Mathri.Atan.F64.CR.FnEval
+import Mathri.Atan.F64.CR.FnEval
 public import Mathri.Atan.F64.CR.FnK2
-public import Mathri.Atan.F64.CR.FnRun
+import Mathri.Atan.F64.CR.FnRun
 public import Mathri.Atan2.F64.CR.Fast
 public import Mathri.Atan2.F64.CR.LinAcc
-public import Mathri.Atan2.F64.Fn
+import Mathri.Atan2.F64.Fn
 
 @[expose] public section
 

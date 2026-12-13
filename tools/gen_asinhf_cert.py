@@ -197,7 +197,7 @@ def cell_str(c):
 def emit_cells(cells):
     out = [HEADER.format(what="the inputs of the binary32 asinh and acosh checked directly: the hard "
                               "cases, and the other inputs near an excepted lane.",
-                         imports="import Mathri.Asinh.F32.CR.Cell", ns="Cells")]
+                         imports="import Mathri.Asinh.F32.CR.Cell\nimport Mathri.Asinh.F32.CR.TMD", ns="Cells")]
     out.append("open Mathri.Asinh.F32.CR Mathri.TMD\n")
     for fn in FUNCS:
         low, sg = fn.lower(), "true" if FUNCS[fn][0] else "false"
@@ -290,7 +290,8 @@ theorem near_ok : near.all (fun c => region.nearOK c.1 c.2.1 c.2.2.1 c.2.2.2 &&
   decide +kernel
 """)
     out.append(f"end Mathri.Asinh.F32.CR.Cert.{name}\n")
-    open(os.path.join(OUT, name + ".lean"), "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out), private=PRIVATE))
+    open(os.path.join(OUT, name + ".lean"), "w", encoding="utf-8", newline="\n").write(
+        as_module("\n".join(out), private=PRIVATE, private_imports=r"Mathri\.F32\.ExpEnc"))
     return name
 
 

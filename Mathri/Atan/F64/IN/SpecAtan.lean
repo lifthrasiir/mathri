@@ -13,8 +13,11 @@ the axiom `Mathri.TMD.atan_in_tmd`):
 module
 
 public import Mathri.Atan.F64.IN.FnAtan
-public import Mathri.Atan.F64.IN.Spec
+import Mathri.Atan.F64.IN.Spec
 public import Mathri.Atan.F64.CR.FastSpecAtan
+import Mathri.Atan.F64.CR.AccSpecErr
+import Mathri.Atan.F64.CR.FastSpecRound
+import Mathri.Atan.F64.SpecReal
 
 @[expose] public section
 

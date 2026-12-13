@@ -14,6 +14,9 @@ public import Mathri.Log.F32.Fn
 public import Mathri.Log.F32.CR.TMD
 public import Mathri.Log.Spec
 public import Mathri.Log2.F32.Spec
+import Mathri.Exp2.F32.Spec
+import Mathri.F32.Hard
+public import Mathri.F32.Word
 
 @[expose] public section
 
@@ -21,7 +24,6 @@ namespace Mathri.Log
 
 open Mathri.F64 Mathri.Sin Mathri.Log2 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 open Mathri.F32 (lookup_mem round_eq_of_tmd32)
-open Mathri.F32 (of_decodes)
 
 set_option exponentiation.threshold 2000
 

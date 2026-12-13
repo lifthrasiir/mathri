@@ -17,8 +17,9 @@ For each index `i`, with `[zlo, zhi]` the range of `z`, the entry `R`, `Lh`, `Ll
 module
 
 public import Mathri.Log2.Red
-public import Mathri.Real.Log2
+import Mathri.Real.Log2
 public import Mathri.F64.Ops
+public import Mathri.Real.Exp2
 
 @[expose] public section
 

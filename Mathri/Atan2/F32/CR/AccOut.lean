@@ -11,8 +11,8 @@ below `2^191` and `N = V·2^33`, `k = 223` above, so that `N < 2^225` as the wor
 module
 
 public import Mathri.Atan.F64.CR.AccOut
-public import Mathri.F32.Bits
-public import Mathri.F32.Hard
+import Mathri.F32.Bits
+import Mathri.F32.Hard
 
 @[expose] public section
 

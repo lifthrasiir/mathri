@@ -16,7 +16,7 @@ axioms as the originals.
 module
 
 public import Mathri.Sinh.F64.CR.NoFma.Fn
-public import Mathri.Sinh.F64.Inst
+import Mathri.Sinh.F64.Inst
 public import Mathri.Sinh.F64.CR.Inst
 
 @[expose] public section

@@ -9,8 +9,13 @@ test with a width that grows with `|th|` (the exponent's error is relative to it
 -/
 module
 
-public import Mathri.Pow.F64.CR.Ziv
-public import Mathri.F64.Abs
+import Mathri.Pow.F64.CR.Ziv
+import Mathri.F64.Abs
+public import Mathri.Exp2.F64.CR.Fast
+public import Mathri.Exp2.F64.Kernel
+public import Mathri.Log2.F64.Fn
+public import Mathri.Log2.F64.Kernel
+public import Mathri.Pow.F64.Core
 
 @[expose] public section
 

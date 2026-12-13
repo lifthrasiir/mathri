@@ -13,7 +13,7 @@ For `x ∈ [π·2^-26, π·2^-25]` and `τ ≤ 1`, `sin(τx)/τ` and `sin x` are
 module
 
 public import Mathri.F32.RoundScale
-public import Mathri.F32.ScaleReal
+import Mathri.F32.ScaleReal
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 @[expose] public section

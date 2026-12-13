@@ -9,6 +9,7 @@ module
 public import Mathri.Cos.F32.IN.Fn
 public import Mathri.Cos.F32.IN.TMD
 public import Mathri.Sin.F32.IN.Spec
+import Mathri.F32.Decode
 
 @[expose] public section
 

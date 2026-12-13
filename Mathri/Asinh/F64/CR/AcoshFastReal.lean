@@ -12,7 +12,7 @@ within `2^-68·acosh a` of `acosh a`, with `|c| ≤ 2^-20·acosh a` (as `asinh`'
 module
 
 public import Mathri.Asinh.F64.CR.FastReal
-public import Mathri.Asinh.F64.AcoshCore
+import Mathri.Asinh.F64.AcoshCore
 
 @[expose] public section
 

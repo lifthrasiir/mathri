@@ -13,8 +13,8 @@ module
 
 public import Mathri.Log2.F64.CR.LinKernel
 public import Mathri.F64.FixOut
-public import Mathri.Sin.F64.CR.LinKernel
-public import Mathri.Sin.F64.CR.AccOut
+import Mathri.Sin.F64.CR.LinKernel
+import Mathri.Sin.F64.CR.AccOut
 
 @[expose] public section
 

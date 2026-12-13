@@ -9,8 +9,9 @@ The reduction of the binary64 `atanh` (`Mathri.Asinh.F64.AtanhRed`) against `(1 
 module
 
 public import Mathri.Asinh.F64.AtanhRed
-public import Mathri.Asinh.F64.AtanhRedErr
-public import Mathri.Asinh.F64.RedSpec
+import Mathri.Asinh.F64.AtanhRedErr
+import Mathri.Asinh.F64.RedSpec
+import Mathri.F64.FastSum
 
 @[expose] public section
 

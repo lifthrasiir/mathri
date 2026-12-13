@@ -22,8 +22,8 @@ the rounded kernel.
 module
 
 public import Mathri.Atan.F32.Kernel
-public import Mathri.F64.Cvt
-public import Mathri.IR
+import Mathri.F64.Cvt
+import Mathri.IR
 public import Mathri.IR.ExHash
 public import Mathri.F32.Word
 

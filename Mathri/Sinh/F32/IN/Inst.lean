@@ -10,6 +10,7 @@ module
 public import Mathri.Sinh.F32.IN.Spec
 public import Mathri.Sinh.F32.Inst
 public import Mathri.Atan.F32.IN.Inst
+import Mathri.IR.ExHashNodup
 
 @[expose] public section
 

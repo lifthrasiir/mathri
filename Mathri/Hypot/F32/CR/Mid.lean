@@ -8,6 +8,7 @@ binary64 that rounds to binary32 as `h = √(x² + y²)` does (`slow_round`).
 module
 
 public import Mathri.Hypot.F32.CR.Core
+public import Mathri.F64.FastSum
 
 @[expose] public section
 

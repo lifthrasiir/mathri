@@ -12,7 +12,7 @@ The kernel checks of the binary32 `acos` table-maker's dilemma (`Mathri.Atan.F32
 module
 
 public import Mathri.Log.F32.CR.Cell
-public import Mathri.Atan.F32.CR.TMD
+import Mathri.Atan.F32.CR.TMD
 public import Mathri.F32.TrigEnc
 
 @[expose] public section

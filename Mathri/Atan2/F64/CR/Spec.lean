@@ -15,10 +15,13 @@ module
 
 public import Mathri.Atan2.F64.CR.AccSpec
 public import Mathri.Atan2.F64.CR.Fn
-public import Mathri.Atan2.F64.CR.TMD
+import Mathri.Atan2.F64.CR.TMD
 public import Mathri.Atan2.F64.CR.TinyFn
 public import Mathri.Atan2.F64.Spec
-public import Mathri.IR.LinNoFail
+import Mathri.IR.LinNoFail
+import Mathri.Atan.F64.CR.FastSpecRound
+public import Mathri.Atan.F64.CR.FnRun
+import Mathri.Sin.F64.CR.Fast
 
 @[expose] public section
 

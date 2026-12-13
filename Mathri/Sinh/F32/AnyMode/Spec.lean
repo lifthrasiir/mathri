@@ -10,7 +10,8 @@ module
 
 public import Mathri.Sinh.F32.Spec
 public import Mathri.Sinh.F32.AnyMode.Kernel
-public import Mathri.Sin.F32.P0.Faithful
+import Mathri.Sin.F32.P0.Faithful
+import Mathri.Sin.F32.P0.CW
 
 @[expose] public section
 

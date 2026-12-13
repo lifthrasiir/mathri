@@ -12,6 +12,8 @@ The ends of a binary64 interval version from a value `c` and a sign word, withou
 module
 
 public import Mathri.F64.Interval
+import Mathri.F64.Bits
+import Mathri.F64.Sign
 
 @[expose] public section
 

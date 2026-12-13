@@ -14,7 +14,9 @@ module
 public import Mathri.Sinh.F64.TanhPoly
 public import Mathri.Sinh.F64.TanhKernel
 public import Mathri.Sinh.F64.Spec
-public import Mathri.Atan.F64.SpecWord
+import Mathri.Atan.F64.SpecWord
+import Mathri.F64.Exact
+import Mathri.Real.Tanh
 
 @[expose] public section
 

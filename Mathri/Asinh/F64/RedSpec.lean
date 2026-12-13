@@ -10,9 +10,9 @@ The reduction of the binary64 `asinh` (`Mathri.Asinh.F64.Red`) against `a + √(
 module
 
 public import Mathri.Asinh.F64.Red
-public import Mathri.Asinh.F64.RedErr
-public import Mathri.F64.FastSum
-public import Mathri.F64.EFT
+import Mathri.Asinh.F64.RedErr
+import Mathri.F64.FastSum
+import Mathri.F64.EFT
 
 @[expose] public section
 

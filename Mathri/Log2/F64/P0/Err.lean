@@ -19,6 +19,8 @@ With `w = wh + zl = z·R - 1` exactly, `C1 = C1h + C1l` and `P(w) = C1 + w·(C2 
 module
 
 public import Mathri.Log2.F64.Err
+import Mathri.F64.Err
+import Mathri.Sin.F64.CR.FastKernel
 
 @[expose] public section
 

@@ -13,7 +13,8 @@ module
 public import Mathri.Sinh.F64.CR.TanhLinSer
 public import Mathri.Sinh.F64.CR.TanhLinExp
 public import Mathri.Atan.F64.CR.LinAtan
-public import Mathri.Exp2.F64.Fn
+import Mathri.Exp2.F64.Fn
+public import Mathri.Sinh.F64.CR.TanhLinDiv
 
 @[expose] public section
 

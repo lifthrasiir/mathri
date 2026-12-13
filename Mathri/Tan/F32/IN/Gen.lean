@@ -7,6 +7,7 @@ module
 
 public import Mathri.Tan.F32.IN.Spec
 public import Mathri.Tan.F32.Inst
+import Mathri.IR.ExHashNodup
 
 @[expose] public section
 

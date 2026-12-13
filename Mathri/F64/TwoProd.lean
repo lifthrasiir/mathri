@@ -13,8 +13,10 @@ zero factor `e = 0` (`dkP_zero`); for small factors, `|ab| < 2^-400`, `e` is nea
 module
 
 public import Mathri.F64.Dekker
-public import Mathri.F64.Sign
+import Mathri.F64.Sign
 public import Mathri.IR
+import Mathri.F64.EFT
+import Mathri.F64.Scale
 
 @[expose] public section
 

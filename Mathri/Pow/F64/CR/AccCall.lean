@@ -13,6 +13,7 @@ public import Mathri.Pow.F64.CR.FnEval
 public import Mathri.Pow.F64.CR.Core
 public import Mathri.Pow.F64.CR.AccSpec
 public import Mathri.Pow.F64.CR.LinAcc
+import Mathri.Pow.F64.P0.Spec
 
 @[expose] public section
 

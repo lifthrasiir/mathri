@@ -5,7 +5,7 @@ polynomial and the pointwise error of an even kernel `1 - x²/2 + x⁴·Q(x²)`.
 module
 
 public import Mathri.Sin.F32.OddPoly
-public import Mathri.Real.SinTaylor
+import Mathri.Real.SinTaylor
 
 @[expose] public section
 

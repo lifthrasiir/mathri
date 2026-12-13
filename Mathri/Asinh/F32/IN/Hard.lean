@@ -8,6 +8,7 @@ module
 public import Mathri.Asinh.F32.IN.Spec
 public import Mathri.Atan.F32.IN.Inst
 public import Mathri.Log2.F64.Data
+public import Mathri.Asinh.F32.IN.TMD
 
 @[expose] public section
 

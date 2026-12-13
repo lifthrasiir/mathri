@@ -11,7 +11,7 @@ as decidable checks and their real-valued consequences.
 -/
 module
 
-public import Mathri.Exp2.F64.Fn
+import Mathri.Exp2.F64.Fn
 public import Mathri.F64.Ops
 public import Mathri.Real.Exp2
 

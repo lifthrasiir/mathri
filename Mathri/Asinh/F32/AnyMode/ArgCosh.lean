@@ -7,6 +7,7 @@ of `acosh x`, relatively, for a binary32 `x > 1` (so `x â‰¥ 1 + 2^-23` and `u â‰
 module
 
 public import Mathri.Asinh.F32.AnyMode.Arg
+import Mathri.F64.FastSum
 
 @[expose] public section
 

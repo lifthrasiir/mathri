@@ -9,9 +9,9 @@ gives `RN(s)` when `s` is not within `2^-118·s` of a breakpoint (the TMD axiom)
 module
 
 public import Mathri.Exp2.F64.CR.Acc
-public import Mathri.Sin.F64.CR.AccOut
-public import Mathri.F64.EFT
-public import Mathri.F64.Exact
+import Mathri.Sin.F64.CR.AccOut
+import Mathri.F64.EFT
+import Mathri.F64.Exact
 
 @[expose] public section
 

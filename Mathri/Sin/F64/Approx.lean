@@ -11,7 +11,8 @@ kernel of `p = 2, 10, 29` bounds its own roundings, and the terms it drops, agai
 -/
 module
 
-public import Mathri.Sin.F64.Kernel
+import Mathri.Sin.F64.Kernel
+public import Mathri.F64.Err
 
 @[expose] public section
 

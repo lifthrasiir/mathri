@@ -9,7 +9,7 @@ remainder after the powers up to `u^D` is at most `2·|z|^(D+1)`, `|z|² = u²/(
 -/
 module
 
-public import Mathri.Real.Atan
+import Mathri.Real.Atan
 public import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 
 @[expose] public section

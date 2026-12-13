@@ -6,9 +6,9 @@ the programs compute the models (`pdMagWIR_eval`).
 -/
 module
 
-public import Mathri.Pow.F64.Big
+import Mathri.Pow.F64.Big
 public import Mathri.Pow.F64.ShellR
-public import Mathri.Atan.F64.SpecWord
+import Mathri.Atan.F64.SpecWord
 
 @[expose] public section
 

@@ -12,7 +12,9 @@ programs of `log2` and `log` need, whose results take both signs.
 module
 
 public import Mathri.F64.Ends
-public import Mathri.F64.Abs
+import Mathri.F64.Abs
+import Mathri.F64.Bits
+import Mathri.F64.Sign
 
 @[expose] public section
 

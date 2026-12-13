@@ -12,12 +12,15 @@ module
 
 public import Mathri.Exp.F64.Kernel
 public import Mathri.Exp.F64.NoFma.Red
+import Mathri.Exp.F64.Err
+import Mathri.Exp2.F64.Err
+public import Mathri.Exp2.F64.NoFma.Kernel
 
 @[expose] public section
 
 namespace Mathri.Exp
 
-open Mathri.F64 Mathri.Exp2 Mathri.NoFma Mathri.Sin FloatLib.Floats
+open Mathri.F64 Mathri.Exp2 Mathri.NoFma FloatLib.Floats
 open FloatLib.Floats.Formats.BinaryInterchange
 
 set_option exponentiation.threshold 2000

@@ -16,7 +16,7 @@ module
 
 public import Mathri.Pow.F64.CR.Acc
 public import Mathri.Log2.F64.CR.AccKernel
-public import Mathri.Real.Exp2
+import Mathri.Real.Exp2
 
 @[expose] public section
 

@@ -11,7 +11,7 @@ sign of `y·(S1 - S2)` it is within one unit of `y·(S1 - S2)/2^64`. That is wit
 module
 
 public import Mathri.Pow.F64.CR.Acc
-public import Mathri.F64.Bits
+import Mathri.F64.Bits
 
 @[expose] public section
 

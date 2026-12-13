@@ -16,7 +16,7 @@ of π. All its other hypotheses are numeric.
 module
 
 public import Mathri.Sin.F32.OddPolyIR
-public import Mathri.Real.SinTaylor
+import Mathri.Real.SinTaylor
 
 @[expose] public section
 

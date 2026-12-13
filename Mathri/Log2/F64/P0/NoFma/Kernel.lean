@@ -18,7 +18,9 @@ module
 
 public import Mathri.Log2.F64.P0.Kernel
 public import Mathri.Log2.F64.P0.NoFma.Red
-public import Mathri.Log2.F64.P0.NoFma.Err
+import Mathri.Log2.F64.P0.NoFma.Err
+import Mathri.Log2.F64.P1.Kernel
+public import Mathri.Sin.F64.CR.FastKernel
 
 @[expose] public section
 

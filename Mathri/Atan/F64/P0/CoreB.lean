@@ -17,6 +17,7 @@ In all about `10.9·2^-60·arctan q`, within `2^-56·arctan q` (`Mathri.Atan.a64
 module
 
 public import Mathri.Atan.F64.CoreT
+import Mathri.Real.Atan
 
 @[expose] public section
 

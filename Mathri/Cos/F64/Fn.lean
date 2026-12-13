@@ -17,8 +17,9 @@ reads `ax` in place of `ux`, so that it never negates.
 module
 
 public import Mathri.Sin.F64.FnIR
-public import Mathri.Cos.F64.Lower
+import Mathri.Cos.F64.Lower
 public import Mathri.Cos.Spec
+import Mathri.F64.Word
 
 @[expose] public section
 

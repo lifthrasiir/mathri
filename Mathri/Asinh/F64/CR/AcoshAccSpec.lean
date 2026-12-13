@@ -11,9 +11,13 @@ is within `2^-144·log2 u` of `log2 (V/2^376) + 2·ea` (`acCRV_word`), which the
 module
 
 public import Mathri.Asinh.F64.CR.AcoshWord
-public import Mathri.Asinh.F64.CR.AcoshTMD
-public import Mathri.Asinh.F64.CR.AccSpec
-public import Mathri.Asinh.F64.AcoshCore
+import Mathri.Asinh.F64.CR.AcoshTMD
+import Mathri.Asinh.F64.CR.AccSpec
+import Mathri.Asinh.F64.AcoshCore
+public import Mathri.Asinh.F64.CR.AccLogV
+import Mathri.Asinh.F64.CR.AccOut
+import Mathri.Atan.F64.CR.AccSpecWord
+import Mathri.F64.Exact
 
 @[expose] public section
 

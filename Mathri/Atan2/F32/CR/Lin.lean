@@ -10,7 +10,7 @@ and the binary32 word `arcOut32 V false` (`gArcOut32`), as `Mathri.Atan.gAcos` c
 -/
 module
 
-public import Mathri.IR.LinInline
+import Mathri.IR.LinInline
 public import Mathri.Atan.F64.CR.LinAsin
 public import Mathri.Atan2.F32.CR.LinOut
 

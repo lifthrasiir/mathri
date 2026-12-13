@@ -6,7 +6,7 @@ binade from `2^(q-P-1)` up, and the binade boundaries.
 module
 
 public import Mathri.F32.SinBand
-public import Mathri.F32.ScaleReal
+import Mathri.F32.ScaleReal
 public import Mathri.F32.EFT
 
 @[expose] public section

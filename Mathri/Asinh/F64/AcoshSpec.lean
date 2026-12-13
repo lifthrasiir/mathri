@@ -13,9 +13,10 @@ data of the binary64 `log2` (`Mathri.Log2.L64Inst`):
 module
 
 public import Mathri.Asinh.F64.AcoshFn
-public import Mathri.Asinh.F64.AcoshRedSpec
-public import Mathri.Asinh.F64.AcoshCore
+import Mathri.Asinh.F64.AcoshRedSpec
+import Mathri.Asinh.F64.AcoshCore
 public import Mathri.Asinh.F64.Spec
+import Mathri.F64.Sign
 
 @[expose] public section
 

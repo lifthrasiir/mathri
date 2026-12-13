@@ -7,9 +7,10 @@ then at least that far from `r`, so farther than `atB G` from `G` (`gate_enclX`)
 module
 
 public import Mathri.Atan.F32.Arc
-public import Mathri.Atan2.F32.Tiny
+import Mathri.Atan2.F32.Tiny
 public import Mathri.F32.EndsEx
 public import Mathri.F32.EndsX
+import Mathri.F64.Bits
 
 @[expose] public section
 

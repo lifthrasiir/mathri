@@ -14,10 +14,11 @@ the word of `RN(sinpi x)` or `RN(cospi x)` under the axioms `Mathri.TMD.sinpi_tm
 -/
 module
 
-public import Mathri.IR.LinInline
+import Mathri.IR.LinInline
 public import Mathri.Sin.F64.CR.LinAcc
-public import Mathri.Pi.F64.Red
+import Mathri.Pi.F64.Red
 public import Mathri.Pi.F64.CR.TMD
+import Mathri.F64.Exact
 
 @[expose] public section
 

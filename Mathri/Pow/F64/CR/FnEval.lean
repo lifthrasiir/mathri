@@ -11,6 +11,8 @@ The part after `th`, `tl` (`pcBodyIR`) is checked on any values, so that the ter
 module
 
 public import Mathri.Pow.F64.CR.Fn
+import Mathri.F64.Abs
+import Mathri.Pow.F64.P0.Spec
 
 @[expose] public section
 

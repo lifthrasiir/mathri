@@ -5,7 +5,8 @@ program (`gAsV`), from the 6 limbs of `A` and the 12 limbs of `P2` and `W = A² 
 -/
 module
 
-public import Mathri.Asinh.F64.CR.LinW
+import Mathri.Asinh.F64.CR.LinW
+public import Mathri.Asinh.F64.CR.LinSqrt
 
 @[expose] public section
 

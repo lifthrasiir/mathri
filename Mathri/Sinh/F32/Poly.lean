@@ -6,7 +6,7 @@ numbers: `sh_horner` for the Horner part, `sh_outer` for the rest.
 module
 
 public import Mathri.Sinh.F32.Fn
-public import Mathri.Real.Sinh
+import Mathri.Real.Sinh
 public import Mathri.Sin.F32.CR.Kernel
 
 @[expose] public section

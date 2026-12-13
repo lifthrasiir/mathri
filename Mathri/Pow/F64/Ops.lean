@@ -22,12 +22,13 @@ module
 public import Mathri.Log2.F64.Spec
 public import Mathri.Exp2.F64.NoFma
 public import Mathri.F64.TwoProd
+import Mathri.F64.Err
 
 @[expose] public section
 
 namespace Mathri.Pow
 
-open Mathri.IR Mathri.F64 Mathri.Sin FloatLib.Floats
+open Mathri.IR Mathri.F64 FloatLib.Floats
 open Mathri.Exp2 (E64Words E64Inst e64Ker e64nKer e64KerIR e64nKerIR e64KerIR_eval e64nKerIR_Eval
   e64Ker_spec e64nKer_spec)
 open Mathri.Log2 (L64Words L64Inst l64Ker l64KerB l64BodyP l64Pre l64KerIR l64KerIRP l64KerIR_eval

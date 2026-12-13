@@ -9,7 +9,8 @@ of `E` and the 2 limbs of `M`, the word of `K = atCRK w` and the 12 limbs of `V 
 module
 
 public import Mathri.Asinh.F64.CR.AtanhAcc
-public import Mathri.Asinh.F64.CR.LinW
+import Mathri.Asinh.F64.CR.LinW
+public import Mathri.Atan.F64.CR.LinTheta
 
 @[expose] public section
 

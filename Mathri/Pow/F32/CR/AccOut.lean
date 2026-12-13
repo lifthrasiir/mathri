@@ -17,6 +17,7 @@ which rounds to the even of `P₀` and `P₁ = P₀ + 1` (`pf_mid`, `pf_tie`). T
 module
 
 public import Mathri.Pow.F32.CR.Round
+public import Mathri.F32.RoundNear
 
 @[expose] public section
 

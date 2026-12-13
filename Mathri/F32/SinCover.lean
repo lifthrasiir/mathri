@@ -7,6 +7,7 @@ Every lane `J < 2^23` of the binade `E` outside the hard cases then rounds alike
 module
 
 public import Mathri.F32.SinHard
+import Mathri.F32.ScaleReal
 
 @[expose] public section
 

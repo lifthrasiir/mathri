@@ -8,13 +8,14 @@ error of the polynomial is small; the reduction's error is in `Ez`'s bound `3·2
 -/
 module
 
-public import Mathri.Exp2.F64.Err
+import Mathri.Exp2.F64.Err
+public import Mathri.F64.Err
 
 @[expose] public section
 
 namespace Mathri.Exp
 
-open Mathri.F64 Mathri.Sin FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 set_option maxHeartbeats 1000000 in
 /-- **The kernel's error**, on real numbers: `T` is `T0·T1`, `Ez` is `e^z - 1` (of the exact reduced

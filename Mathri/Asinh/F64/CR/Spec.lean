@@ -13,9 +13,10 @@ module
 
 public import Mathri.Asinh.F64.CR.FastArg
 public import Mathri.Asinh.F64.CR.FastZivF
-public import Mathri.Asinh.F64.CR.Tiny
+import Mathri.Asinh.F64.CR.Tiny
 public import Mathri.Asinh.F64.Spec
-public import Mathri.Log.F64.CR.Spec
+import Mathri.Log.F64.CR.Spec
+import Mathri.Asinh.F64.Core
 
 @[expose] public section
 

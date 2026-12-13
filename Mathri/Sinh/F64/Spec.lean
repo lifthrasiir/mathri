@@ -12,8 +12,10 @@ module
 
 public import Mathri.Sinh.F64.Kernel
 public import Mathri.Sinh.Spec
-public import Mathri.Exp.F64.Spec
-public import Mathri.F64.Abs
+import Mathri.Exp.F64.Spec
+import Mathri.F64.Abs
+import Mathri.F64.Bits
+import Mathri.F64.Word
 
 @[expose] public section
 

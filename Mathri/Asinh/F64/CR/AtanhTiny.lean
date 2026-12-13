@@ -8,9 +8,9 @@ here: just below `2^-26`, `artanh x - x ≈ x³/3` passes half an ulp of `x`.
 -/
 module
 
-public import Mathri.Atan.F64.CR.FastSpecRound
+import Mathri.Atan.F64.CR.FastSpecRound
 public import Mathri.Asinh.F64.AtanhCore
-public import Mathri.Asinh.Spec
+import Mathri.Asinh.Spec
 
 @[expose] public section
 

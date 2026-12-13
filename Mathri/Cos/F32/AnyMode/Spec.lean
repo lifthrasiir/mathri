@@ -7,7 +7,7 @@ computes `sin(x + π/2) = cos x` with the bound of `crKerM_spec` (`crKerM_cos`),
 module
 
 public import Mathri.Cos.F32.AnyMode.Fn
-public import Mathri.Sin.F32.AnyMode.Spec
+import Mathri.Sin.F32.AnyMode.Spec
 public import Mathri.Cos.F32.CR.Faithful
 
 @[expose] public section

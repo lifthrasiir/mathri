@@ -13,9 +13,9 @@ module
 
 public import Mathri.Pow.F32.CR.TMD
 public import Mathri.F32.Cmp
-public import Mathri.F32.Sign
-public import Mathri.F32.Class
-public import Mathri.F32.RoundNear
+import Mathri.F32.Sign
+import Mathri.F32.Class
+import Mathri.F32.RoundNear
 
 @[expose] public section
 

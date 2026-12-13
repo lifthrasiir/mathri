@@ -12,6 +12,7 @@ and `θ = T[j] + r·h/F < 2^193`.
 module
 
 public import Mathri.Atan.F64.CR.LinTheta
+public import Mathri.Atan.F64.CR.LinBound
 
 @[expose] public section
 

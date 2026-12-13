@@ -14,7 +14,7 @@ module
 
 public import Mathri.Sin.F32.CWFn
 public import Mathri.Sin.F32.PH
-public import Mathri.F32.Word
+import Mathri.F32.Word
 
 @[expose] public section
 

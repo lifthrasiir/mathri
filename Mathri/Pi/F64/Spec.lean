@@ -5,8 +5,9 @@ module
 
 public import Mathri.Pi.F64.Red
 public import Mathri.Pi.F32.CR.TMD
-public import Mathri.Pi.F32.Spec
-public import Mathri.Sin.F64.Fn
+import Mathri.Pi.F32.Spec
+import Mathri.Sin.F64.Fn
+import Mathri.Cos.F64.Fn
 
 @[expose] public section
 

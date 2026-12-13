@@ -12,7 +12,7 @@ public import Mathri.Sinh.F64.CR.Ziv
 
 namespace Mathri.Sinh
 
-open Mathri.F64 Mathri.Exp2 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 set_option exponentiation.threshold 2000
 

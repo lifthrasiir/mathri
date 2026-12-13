@@ -7,7 +7,7 @@ on naturals, so the programs need of `w` only `ArcPreAsin` or `ArcPreAcos`.
 -/
 module
 
-public import Mathri.IR.LinInline
+import Mathri.IR.LinInline
 public import Mathri.Atan.F64.CR.LinSin
 
 @[expose] public section

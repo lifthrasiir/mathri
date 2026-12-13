@@ -10,12 +10,15 @@ significant bits, `R` at most 29) and `w = z·R - 1`. Then `log2 x = k + λ + lo
 module
 
 public import Mathri.Log2.F32.Table
+public import Mathri.F64.Err
+public import Mathri.Log2.F32.Fn
+import Mathri.Log2.F32.Red
 
 @[expose] public section
 
 namespace Mathri.Log2
 
-open Mathri.F64 Mathri.Sin FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 set_option exponentiation.threshold 2000
 

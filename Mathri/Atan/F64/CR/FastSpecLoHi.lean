@@ -8,13 +8,14 @@
 module
 
 public import Mathri.Atan.F64.CR.FastSpecKer
-public import Mathri.Atan.F64.RedDivA
-public import Mathri.Atan.F64.RedDivS
-public import Mathri.Atan.F64.RedSqrt
-public import Mathri.Atan.F64.RedWHi
-public import Mathri.Atan.F64.RedWLo
-public import Mathri.Atan.F64.SpecLo
-public import Mathri.Atan.F64.SpecHi
+import Mathri.Atan.F64.RedDivA
+import Mathri.Atan.F64.RedDivS
+import Mathri.Atan.F64.RedSqrt
+import Mathri.Atan.F64.RedWHi
+import Mathri.Atan.F64.RedWLo
+import Mathri.Atan.F64.SpecLo
+import Mathri.Atan.F64.SpecHi
+import Mathri.F64.Exact
 
 @[expose] public section
 

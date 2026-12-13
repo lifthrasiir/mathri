@@ -7,6 +7,7 @@ module
 
 public import Mathri.Pow.F64.Core
 public import Mathri.F64.Next
+import Mathri.F64.Word
 
 @[expose] public section
 

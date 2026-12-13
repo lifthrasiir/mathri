@@ -7,7 +7,7 @@ significant bits) is that of a point `t = a64T k` of slot `k < 256`, which the i
 module
 
 public import Mathri.Atan.F64.Table
-public import Mathri.F64.Scale
+import Mathri.F64.Scale
 
 @[expose] public section
 

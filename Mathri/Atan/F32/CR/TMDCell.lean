@@ -7,10 +7,11 @@ What the direct checks of `Mathri.Atan.F32.CR.Cell` say about real numbers.
 module
 
 public import Mathri.Atan.F32.CR.Cell
-public import Mathri.Log.F32.CR.TMDCell
-public import Mathri.F32.TrigEncReal
+import Mathri.Log.F32.CR.TMDCell
+import Mathri.F32.TrigEncReal
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 public import Mathlib.Analysis.Real.Pi.Bounds
+public import Mathri.Atan.F32.CR.TMD
 
 @[expose] public section
 

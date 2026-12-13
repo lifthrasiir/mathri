@@ -7,8 +7,9 @@ module
 
 public import Mathri.Atan2.F32.Kernel
 public import Mathri.Atan2.Spec
-public import Mathri.Atan.F32.Spec
-public import Mathri.F32.Class
+import Mathri.Atan.F32.Spec
+import Mathri.F32.Class
+import Mathri.Sin.F32.P0.CW
 
 @[expose] public section
 

@@ -10,10 +10,11 @@ module
 
 public import Mathri.Atan2.F32.CR.Lin
 public import Mathri.Atan2.F32.Kernel
-public import Mathri.Atan.F64.CR.AccSpecSin
-public import Mathri.Atan.F64.CR.AccSpecErr
+import Mathri.Atan.F64.CR.AccSpecSin
+import Mathri.Atan.F64.CR.AccSpecErr
 public import Mathri.Atan.F64.CR.AccInst
-public import Mathri.Atan.F64.CR.LinPre
+import Mathri.Atan.F64.CR.LinPre
+import Mathri.Atan2.F32.Tiny
 
 @[expose] public section
 

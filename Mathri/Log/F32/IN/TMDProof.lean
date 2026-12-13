@@ -17,9 +17,9 @@ module
 public import Mathri.Log.F32.IN.Cert
 public import Mathri.Log.F32.IN.TMDPoint
 public import Mathri.Log.F32.Lanes
-public import Mathri.Log.F32.CR.TMDMid
-public import Mathri.F32.EndsX
-public import Mathri.F32.Hard
+import Mathri.Log.F32.CR.TMDMid
+import Mathri.F32.EndsX
+import Mathri.F32.Hard
 
 @[expose] public section
 

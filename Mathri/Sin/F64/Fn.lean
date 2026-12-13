@@ -15,7 +15,7 @@ module
 public import Mathri.Sin.F64.Core
 public import Mathri.Sin.F64.Table
 public import Mathri.Sin.F64.Poly
-public import Mathri.F64.Word
+import Mathri.F64.Word
 public import Mathri.Sin.F64.PHR
 public import Mathri.Sin.Spec
 

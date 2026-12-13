@@ -21,7 +21,7 @@ quarter-integers (`±1`). The strict axiom leaves these points out.
 module
 
 public import Mathri.Pi.F32.Fn
-public import Mathri.F32.InShell
+import Mathri.F32.InShell
 public import Mathri.Cos.F32.IN.Fn
 
 @[expose] public section

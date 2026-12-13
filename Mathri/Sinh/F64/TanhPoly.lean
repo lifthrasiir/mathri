@@ -7,8 +7,9 @@ FMA step of Horner's scheme stays within `2^-51` of `P(s)`'s (`th_step`), `z·h`
 module
 
 public import Mathri.Sinh.F64.TanhFn
-public import Mathri.Real.Tanh
+import Mathri.Real.Tanh
 public import Mathri.Sin.F64.Kernel
+import Mathri.F64.Err
 
 @[expose] public section
 

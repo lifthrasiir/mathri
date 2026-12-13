@@ -9,7 +9,7 @@ cancellation: the obligation `|hornR (subCoefs cs (logCoefs L 0 N)) w| ≤ φ` o
 module
 
 public import Mathri.Log2.Poly
-public import Mathri.Real.Log2
+import Mathri.Real.Log2
 
 @[expose] public section
 

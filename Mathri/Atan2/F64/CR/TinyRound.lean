@@ -18,7 +18,7 @@ itself one.
 module
 
 public import Mathri.F64.Next
-public import Mathri.Real.Atan
+import Mathri.Real.Atan
 
 @[expose] public section
 

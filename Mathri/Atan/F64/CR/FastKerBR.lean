@@ -11,7 +11,8 @@ real numbers. With `q = x + ℓ`, `N = x - t + ℓ` and `Q = N/(1 + q·t)`, so t
 -/
 module
 
-public import Mathri.Atan.F64.CR.FastKerE
+import Mathri.Atan.F64.CR.FastKerE
+public import Mathri.Real.Atan
 
 @[expose] public section
 

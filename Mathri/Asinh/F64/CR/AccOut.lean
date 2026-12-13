@@ -7,7 +7,7 @@ floor and `C` (`Mathri.Real.ln2_256`, within two units) add at most `1 + L` unit
 module
 
 public import Mathri.Real.Exp2
-public import Mathri.Real.Log2
+import Mathri.Real.Log2
 
 @[expose] public section
 

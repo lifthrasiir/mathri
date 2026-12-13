@@ -14,7 +14,9 @@ goes to `lo` through `cl ≈ c2 + C1l`. With `w = wh + ζ = z·R - 1` exactly, `
 module
 
 public import Mathri.Log2.F64.P0.Err
-public import Mathri.Log2.F64.P1.NoFma.Err
+import Mathri.Log2.F64.P1.NoFma.Err
+import Mathri.F64.Err
+import Mathri.Sin.F64.CR.FastKernel
 
 @[expose] public section
 

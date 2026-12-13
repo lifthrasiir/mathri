@@ -16,16 +16,17 @@ kernel meets the bound of `d1K_real` as the FMA kernel does.
 -/
 module
 
-public import Mathri.Sin.F64.Core
+import Mathri.Sin.F64.Core
 public import Mathri.F64.Split
-public import Mathri.Sin.F64.PHF
-public import Mathri.Sin.F32.CR.Fast
+import Mathri.Sin.F64.PHF
+import Mathri.Sin.F32.CR.Fast
+public import Mathri.F64.Err
 
 @[expose] public section
 
 namespace Mathri.NoFma
 
-open Mathri.Sin Mathri.F64 Mathri.Real FloatLib.Floats
+open Mathri.Sin Mathri.F64 FloatLib.Floats
 
 /-! ## The polynomials, on real numbers -/
 

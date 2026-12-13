@@ -8,7 +8,7 @@ module
 
 public import Mathri.Log2.F32.IN.Spec
 public import Mathri.Log2.F32.Inst
-public import Mathri.Log2.Promise
+import Mathri.Log2.Promise
 
 @[expose] public section
 

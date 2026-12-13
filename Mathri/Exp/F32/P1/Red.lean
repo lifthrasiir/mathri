@@ -20,6 +20,7 @@ module
 
 public import Mathri.Exp.F32.P1.Poly
 public import Mathri.Exp2.F32.P1.Red
+import Mathri.Real.Exp2
 
 @[expose] public section
 

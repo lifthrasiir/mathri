@@ -9,6 +9,10 @@ Two facts of the accurate path of the binary64 `exp2`, as the binary64 `cosh` us
 module
 
 public import Mathri.Exp2.F64.CR.AccSpec
+public import Mathri.Exp2.F64.CR.AccOut
+import Mathri.F64.EFT
+import Mathri.F64.Exact
+import Mathri.Real.Exp2
 
 @[expose] public section
 

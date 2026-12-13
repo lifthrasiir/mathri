@@ -12,13 +12,14 @@ the bits `2^179`, `2^180` that `P` reaches, the word of `RN(v)` is
 -/
 module
 
-public import Mathri.Sin.F64.CR.AccOut
+import Mathri.Sin.F64.CR.AccOut
 public import Mathri.F64.Bits
 public import Mathri.Real.PiBounds
-public import Mathri.Pi.F64.CR.TMD
-public import Mathri.Sin.F64.CR.AccRound
-public import Mathri.F64.Word
-public import Mathri.Sin.F64.PHR
+import Mathri.Pi.F64.CR.TMD
+import Mathri.Sin.F64.CR.AccRound
+import Mathri.F64.Word
+import Mathri.Sin.F64.PHR
+import Mathri.F64.Exact
 
 @[expose] public section
 

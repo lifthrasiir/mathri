@@ -11,8 +11,10 @@ rounding of `p`, the binary64 below `q0 = RN64(Q)`.
 -/
 module
 
-public import Mathri.Hypot.F32.CR.Round
-public import Mathri.Real.Atan
+import Mathri.Hypot.F32.CR.Round
+import Mathri.Real.Atan
+public import Mathri.F64.EFT
+public import Mathri.F64.Scale
 
 @[expose] public section
 

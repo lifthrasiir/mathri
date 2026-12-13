@@ -9,7 +9,7 @@ module
 
 public import Mathri.Pi.F64.Fn
 public import Mathri.Pi.F32.Red
-public import Mathri.Real.PiBounds
+import Mathri.Real.PiBounds
 
 @[expose] public section
 

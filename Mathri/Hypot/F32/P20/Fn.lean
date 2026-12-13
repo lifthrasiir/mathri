@@ -7,7 +7,8 @@ The line is `Mathri.Hypot.ab_real`, within `h/25`; `2^24/25 < 2^20 - 2`.
 module
 
 public import Mathri.Hypot.F32.Coarse
-public import Mathri.Hypot.F32.Dot
+import Mathri.Hypot.F32.Dot
+public import Mathri.Hypot.Lines
 
 @[expose] public section
 

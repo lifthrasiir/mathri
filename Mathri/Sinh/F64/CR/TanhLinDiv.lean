@@ -9,6 +9,7 @@ module
 public import Mathri.Sinh.F64.CR.TanhAcc
 public import Mathri.Atan.F64.CR.LinTheta
 public import Mathri.Atan.F64.CR.LinOut
+public import Mathri.Atan.F64.CR.LinBound
 
 @[expose] public section
 

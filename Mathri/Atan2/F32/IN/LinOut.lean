@@ -6,7 +6,7 @@ jammed top 64 bits `M` of `N` (`Mathri.F64.gTop`) by 40 bits and puts the expone
 -/
 module
 
-public import Mathri.Atan2.F32.CR.LinOut
+import Mathri.Atan2.F32.CR.LinOut
 public import Mathri.Atan2.F32.IN.AccOut
 
 @[expose] public section

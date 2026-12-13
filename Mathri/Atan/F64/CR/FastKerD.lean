@@ -9,15 +9,17 @@ within `2^-72`, with `|dl| ≤ 21·2^-54` (`a64K2D_spec`).
 -/
 module
 
-public import Mathri.Atan.F64.CR.FastKerP
-public import Mathri.Atan.F64.RedEFT
+import Mathri.Atan.F64.CR.FastKerP
+import Mathri.Atan.F64.RedEFT
 public import Mathri.Atan.F64.CR.Fast
+import Mathri.F64.Err
+import Mathri.F64.Exact
 
 @[expose] public section
 
 namespace Mathri.Atan
 
-open Mathri.F64 Mathri.Sin FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 set_option exponentiation.threshold 2000
 

@@ -10,9 +10,10 @@ The slow path of the `hypotf` kernel (`Mathri.Hypot.F32.CR.Kernel`): the exact s
 module
 
 public import Mathri.F64.Cvt
-public import Mathri.F64.EFT
-public import Mathri.F64.FastSum
-public import Mathri.F64.Scale
+import Mathri.F64.EFT
+import Mathri.F64.FastSum
+import Mathri.F64.Scale
+import Mathri.F64.Bits
 
 @[expose] public section
 

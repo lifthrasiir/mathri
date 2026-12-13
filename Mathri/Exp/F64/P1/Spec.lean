@@ -9,6 +9,8 @@ module
 
 public import Mathri.Exp.F64.P1.Kernel
 public import Mathri.Exp.F64.Spec
+import Mathri.F64.Bits
+import Mathri.F64.Word
 
 @[expose] public section
 

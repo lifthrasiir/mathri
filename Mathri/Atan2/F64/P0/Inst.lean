@@ -6,7 +6,7 @@ The binary64 `atan2` p0 (`Mathri.Atan2.atan2Fn` with the tiny branch `a2DivIR` a
 module
 
 public import Mathri.Atan2.F64.P0.Spec
-public import Mathri.Atan2.Promise
+import Mathri.Atan2.Promise
 public import Mathri.Atan.F64.P0.Inst
 
 @[expose] public section

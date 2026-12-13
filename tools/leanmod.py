@@ -9,6 +9,9 @@ unless told that it is a whole Lean file.
 The generators pass what they write through it. `private`, a regular expression, marks `private` the
 top-level theorems whose names it matches in full: the lemmas a generated module uses only itself,
 which then stay out of its public `.olean`, so that importers neither load nor depend on them.
+`private_imports`, a regular expression, leaves the imports of the modules whose names it matches in
+full private (`import`): those the module's statements do not mention, which its importers then
+neither load nor depend on.
 
 Usage: tools/leanmod.py FILE...   converts the files in place.
 """
@@ -39,13 +42,13 @@ def _privatize(text, private):
     return '\n'.join(lines)
 
 
-def as_module(text, lean=False, private=None):
+def as_module(text, lean=False, private=None, private_imports=None):
     """`lean`: the text is a whole Lean file, so convert it even without imports.
-    `private`: see the module docstring."""
-    return _privatize(_as_module(text, lean), private)
+    `private`, `private_imports`: see the module docstring."""
+    return _privatize(_as_module(text, lean, private_imports), private)
 
 
-def _as_module(text, lean):
+def _as_module(text, lean, private_imports=None):
     lines = text.split('\n')
     i, in_block, first, last = 0, False, None, None
     while i < len(lines):
@@ -75,8 +78,10 @@ def _as_module(text, lean):
         lines[i:i] = ['module', '', '@[expose] public section', '']
         return '\n'.join(lines)
     for k in range(first, last + 1):
-        if lines[k].lstrip().startswith('import '):
-            lines[k] = 'public ' + lines[k].lstrip()
+        s = lines[k].lstrip()
+        if s.startswith('import '):
+            if private_imports is None or not re.fullmatch(private_imports, s.split()[1]):
+                lines[k] = 'public ' + s
     lines[last + 1:last + 1] = ['', '@[expose] public section']
     lines[first:first] = ['module', '']
     return '\n'.join(lines)

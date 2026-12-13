@@ -11,7 +11,7 @@ module
 
 public import Mathri.Asinh.F32.CR.TMDCell
 public import Mathri.Asinh.F32.CR.Cert
-public import Mathri.Log.F32.CR.TMDMid
+import Mathri.Log.F32.CR.TMDMid
 public import Mathri.Sinh.F32.CR.TMDNear
 public import Mathri.F32.HypPt
 

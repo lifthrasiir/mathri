@@ -5,7 +5,7 @@ checks pass, `pxOKA` where `mx = 1` (`px_midA`) and `pxOKB` elsewhere (`px_midB`
 -/
 module
 
-public import Mathri.Pow.F64.CR.ExactSound
+import Mathri.Pow.F64.CR.ExactSound
 public import Mathri.Pow.F64.CR.MidArith
 
 @[expose] public section

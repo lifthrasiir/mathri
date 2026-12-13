@@ -6,7 +6,7 @@ magnitude word with the sign of `x^n` (`pownG_dom`). A port of the binary32 shel
 module
 
 public import Mathri.Pow.F64.FnN
-public import Mathri.Pow.F64.ShellR
+import Mathri.Pow.F64.ShellR
 public import Mathri.Pow.ShellN
 
 @[expose] public section

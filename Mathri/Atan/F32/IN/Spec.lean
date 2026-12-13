@@ -18,13 +18,16 @@ public import Mathri.Atan.F32.IN.TMD
 public import Mathri.Atan.F32.Spec
 public import Mathri.Atan.F32.AsinKer
 public import Mathri.F32.InTiny
-public import Mathri.Real.ArcTiny
+import Mathri.Real.ArcTiny
+import Mathri.F32.Class
+import Mathri.F32.Decode
+import Mathri.F32.Hard
 
 @[expose] public section
 
 namespace Mathri.Atan
 
-open Mathri.IR Mathri.F64 Mathri.Sin FloatLib.Floats
+open Mathri.IR Mathri.F64 FloatLib.Floats
 open Mathri.F32 (absExF absInShell absInShell_nan absInShell_zero absTailF absTail_enclX endsIs
   endsIs_eq hardWords inHardOK inMainV tinyAboveF tinyAbove_enclX tinyBelowF tinyBelow_enclX
   tiny_test word_lt_fin)

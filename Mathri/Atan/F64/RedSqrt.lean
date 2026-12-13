@@ -11,6 +11,7 @@ leaves `(sh - √w)²/(2sh)`: `sh + sl` is `√(wh + wl)` within about `2^-72` r
 module
 
 public import Mathri.Atan.F64.RedEFT
+import Mathri.F64.Exact
 
 @[expose] public section
 

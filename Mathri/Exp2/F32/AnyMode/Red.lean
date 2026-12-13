@@ -15,7 +15,9 @@ module
 
 public import Mathri.Exp2.F32.Red
 public import Mathri.Exp2.F32.AnyMode.Fn
-public import Mathri.Real.Exp
+import Mathri.Real.Exp
+import Mathri.F64.Bits
+import Mathri.F64.Err
 
 @[expose] public section
 

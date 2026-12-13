@@ -11,7 +11,10 @@ about `2^-27.2·|sin x|`: within `2^26` ulps.
 module
 
 public import Mathri.Sin.F64.P9.Kernel
-public import Mathri.Sin.F32.CR.Poly
+import Mathri.Sin.F32.CR.Poly
+public import Mathri.F64.Err
+import Mathri.Real.CosTaylor
+import Mathri.Sin.OddPolyApprox
 
 @[expose] public section
 

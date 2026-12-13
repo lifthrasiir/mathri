@@ -7,7 +7,7 @@ and `a64Red` gives `(x + 2048)·2^128` exactly, so `ie' = ⌊Y/2^128⌋ = ⌊x�
 module
 
 public import Mathri.Exp2.F64.CR.Acc
-public import Mathri.Sin.F64.CR.AccOut
+import Mathri.Sin.F64.CR.AccOut
 
 @[expose] public section
 

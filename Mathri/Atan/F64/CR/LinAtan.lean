@@ -12,6 +12,7 @@ module
 
 public import Mathri.IR.LinInline
 public import Mathri.Atan.F64.CR.LinDec
+public import Mathri.Atan.F64.CR.LinThetaFn
 
 @[expose] public section
 

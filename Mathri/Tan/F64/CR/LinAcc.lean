@@ -8,10 +8,12 @@ restoring division (`gStep`), eight per call of the C function `c64_tan_div8`; `
 -/
 module
 
-public import Mathri.IR.LinInline
+import Mathri.IR.LinInline
 public import Mathri.Cos.F64.CR.Acc
 public import Mathri.Tan.F64.CR.Acc
-public import Mathri.IR.LinLong
+import Mathri.IR.LinLong
+import Mathri.Cos.F64.Lower
+import Mathri.Sin.F64.PHR
 
 @[expose] public section
 

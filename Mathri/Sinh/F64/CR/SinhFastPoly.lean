@@ -11,7 +11,10 @@ module
 
 public import Mathri.Sinh.F64.CR.SinhFastFn
 public import Mathri.Sinh.F64.CR.Ziv
-public import Mathri.Sinh.F64.SinhPoly
+import Mathri.Sinh.F64.SinhPoly
+import Mathri.Exp2.F64.CR.Fast
+import Mathri.Real.Sinh
+import Mathri.Sinh.F32.Poly
 
 @[expose] public section
 

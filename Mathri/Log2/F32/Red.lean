@@ -9,8 +9,9 @@ word `zw` is `x·2^-k` (`l2_red`). Everything is read off the words, through `wo
 -/
 module
 
-public import Mathri.Log2.F32.Fn
+import Mathri.Log2.F32.Fn
 public import Mathri.Log2.Red
+public import Mathri.F64.Bits
 
 @[expose] public section
 

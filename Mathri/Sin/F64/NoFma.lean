@@ -12,7 +12,7 @@ module
 
 public import Mathri.Sin.F64.CR.NoFma.Fn
 public import Mathri.Sin.F64.NoFma.FnIR
-public import Mathri.Sin.F64.TableData
+import Mathri.Sin.F64.TableData
 
 @[expose] public section
 

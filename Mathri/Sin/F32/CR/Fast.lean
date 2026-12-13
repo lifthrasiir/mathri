@@ -13,9 +13,9 @@ is within `u·|T| + 2^-77·|x|` of the exact reduced argument `T = x·128/π - K
 module
 
 public import Mathri.F64.Cvt
-public import Mathri.F64.Bits
+import Mathri.F64.Bits
 public import Mathri.F32.EFT
-public import Mathri.Real.PiBounds
+import Mathri.Real.PiBounds
 
 @[expose] public section
 

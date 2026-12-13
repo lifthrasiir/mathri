@@ -12,8 +12,8 @@ module
 
 public import Mathri.Hypot.F32.Fn
 public import Mathri.F64.Cvt
-public import Mathri.F64.Ovf
-public import Mathri.F64.Scale
+import Mathri.F64.Ovf
+import Mathri.F64.Scale
 
 @[expose] public section
 

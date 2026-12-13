@@ -6,7 +6,7 @@ double-double table of `arctan t` on `t = 2^-8·(1 + k/64)`, `k = 1 … 448`, an
 module
 
 public import Mathri.Atan.F64.CR.Fast
-public import Mathri.Real.Atan
+import Mathri.Real.Atan
 
 @[expose] public section
 

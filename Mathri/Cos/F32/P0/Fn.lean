@@ -12,6 +12,7 @@ module
 
 public import Mathri.Cos.F32.P0.CW
 public import Mathri.Sin.F32.P0.Fn
+import Mathri.F32.Word
 
 @[expose] public section
 

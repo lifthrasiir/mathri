@@ -10,6 +10,7 @@ of the 8 of the full product (`gMul4`). The Horner scheme (`gHor`) needs every p
 module
 
 public import Mathri.Exp2.F64.CR.LinRed
+import Mathri.IR.LinWord
 
 @[expose] public section
 

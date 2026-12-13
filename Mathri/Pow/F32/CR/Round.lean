@@ -16,6 +16,7 @@ module
 public import Mathri.Pow.F32.CR.Far
 public import Mathri.F32.Bits
 public import FloatLib.Numerics.Quantization.Deterministic.ShiftRight
+import Mathri.F32.RoundNear
 
 @[expose] public section
 

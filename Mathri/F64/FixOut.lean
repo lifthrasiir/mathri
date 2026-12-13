@@ -7,7 +7,7 @@ straight-line word program `gFixOut` that computes it from the 32-bit limbs of `
 module
 
 public import Mathri.F64.Bits
-public import Mathri.F64.Scale
+import Mathri.F64.Scale
 public import Mathri.IR.LinLong
 
 @[expose] public section

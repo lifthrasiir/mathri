@@ -13,7 +13,8 @@ For `a = M·2^E` (`2^52 ≤ M < 2^53`), `ah = K·2^(E+27)` with `K ≤ 2^26` and
 -/
 module
 
-public import Mathri.F64.Scale
+import Mathri.F64.Scale
+public import Mathri.F64.Bits
 
 @[expose] public section
 

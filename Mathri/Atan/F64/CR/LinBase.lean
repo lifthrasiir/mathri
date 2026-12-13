@@ -6,11 +6,11 @@ Newton's iteration (`gSeed`). The generic generators are in `Mathri.IR.LinLong`.
 module
 
 public import Mathri.Atan.F64.CR.Acc
-public import Mathri.Log2.F64.CR.LinRed
-public import Mathri.F64.FixOut
-public import Mathri.Sin.F64.CR.LinKernel
-public import Mathri.Sin.F64.CR.AccOut
-public import Mathri.IR.LinLong
+import Mathri.Log2.F64.CR.LinRed
+import Mathri.F64.FixOut
+import Mathri.Sin.F64.CR.LinKernel
+import Mathri.Sin.F64.CR.AccOut
+import Mathri.IR.LinLong
 
 @[expose] public section
 

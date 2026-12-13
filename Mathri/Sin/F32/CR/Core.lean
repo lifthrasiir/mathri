@@ -10,7 +10,7 @@ where `δ` is the absolute error of the reduction. The relative part comes from 
 module
 
 public import Mathri.Sin.F32.CR.Kernel
-public import Mathri.Sin.F32.CR.Poly
+import Mathri.Sin.F32.CR.Poly
 public import Mathri.Sin.F32.CR.Table
 
 @[expose] public section

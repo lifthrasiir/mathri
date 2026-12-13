@@ -18,9 +18,11 @@ module
 
 public import Mathri.F32.Interval
 public import Mathri.F64.Cvt
-public import Mathri.F64.FastSum
+import Mathri.F64.FastSum
 public import Mathri.F64.Interval
 public import Mathri.IR
+import Mathri.F64.Bits
+import Mathri.F64.Sign
 
 @[expose] public section
 

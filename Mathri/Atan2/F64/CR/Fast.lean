@@ -13,6 +13,8 @@ module
 
 public import Mathri.Atan.F64.CR.FastSpecAtan
 public import Mathri.Atan2.F64.Gen
+import Mathri.Atan.F64.RedDivS
+import Mathri.Atan.F64.SpecKer
 
 @[expose] public section
 

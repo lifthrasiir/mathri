@@ -8,7 +8,7 @@ obligations.
 module
 
 public import Mathri.Atan.F64.CR.AccInst
-public import Mathri.Real.Atan
+import Mathri.Real.Atan
 
 @[expose] public section
 

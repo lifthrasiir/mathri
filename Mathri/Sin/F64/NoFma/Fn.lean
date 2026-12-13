@@ -14,6 +14,7 @@ module
 public import Mathri.Sin.F64.Fn
 public import Mathri.Sin.F64.NoFma.Kernel
 public import Mathri.Sin.F64.NoFma.PHR
+public import Mathri.F64.Word
 
 @[expose] public section
 

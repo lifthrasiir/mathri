@@ -344,7 +344,7 @@ def b(x):
 
 def emit_cells(hc):
     out = [HEADER.format(what="the hard cases of the binary32 acos, checked directly.",
-                         imports="import Mathri.Atan.F32.CR.AcosCell", ns="AcosCells")]
+                         imports="import Mathri.Atan.F32.CR.AcosCell\nimport Mathri.Atan.F32.CR.TMD", ns="AcosCells")]
     out.append("open Mathri.Atan.F32.CR Mathri.TMD\n")
     cells = [f"⟨{w}, {Ng}, {kk}, {b(nlo)}, {rq(a)}, {b(nhi)}, {rq(bb)}⟩" for w, Ng, kk, nlo, a, nhi, bb in hc]
     out.append(f"/-- The hard cases of `acos`. -/\ndef acosHard : List CCell := {lst(cells)}\n")

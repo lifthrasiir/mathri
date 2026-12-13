@@ -17,7 +17,7 @@ gives `q + ql` within `2^-56·|S/C|` of `S/C` (`tqn_real`, `tqn_spec`): enough f
 -/
 module
 
-public import Mathri.Tan.Quot
+import Mathri.Tan.Quot
 public import Mathri.Sin.F64.NoFma.Kernel
 
 @[expose] public section

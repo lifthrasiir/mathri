@@ -8,6 +8,9 @@ keeps the ends of `Log2SpecEnds64` and is within 1 ulp (`lq64F_spec`).
 module
 
 public import Mathri.Log2.F64.P1.Core
+import Mathri.F64.Bits
+import Mathri.F64.Special
+public import Mathri.Log2.Spec
 
 @[expose] public section
 

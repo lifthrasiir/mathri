@@ -13,7 +13,7 @@ public import Mathri.Pi.F32.Inst
 
 namespace Mathri.Pi.F32.IN.Inst
 
-open Mathri.Sin Mathri.Tan Mathri.Cos Mathri.Exp2 Mathri.F64 Mathri.TMD Mathri.Pi
+open Mathri.Sin Mathri.Tan Mathri.Cos Mathri.F64 Mathri.TMD Mathri.Pi
 open Mathri.F32 (absExF absTailF endsIs hardWords inHardOK signHard)
 open Mathri.F32 (endsW exEnds exNone exWordF k46 m63)
 open Mathri.Sin.F32.CR.Gen Mathri.Pi.F32.Inst

@@ -7,7 +7,7 @@ returns a NaN on a NaN, and the odd ones (`atan`, `asin`) return `±0` on `±0`.
 -/
 module
 
-public import Mathri.F32.Ops
+import Mathri.F32.Ops
 public import Mathri.F32.Directed
 public import Mathri.F64.EFT
 public import Mathri.F64.Interval

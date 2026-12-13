@@ -14,9 +14,10 @@ within `2^-80` of `1/log 2`, checked against the enclosure of `log 2`.
 module
 
 public import Mathri.Exp.F32.Fn
-public import Mathri.Exp2.F32.Red
+import Mathri.Exp2.F32.Red
 public import Mathri.Real.Exp
-public import Mathri.Sin.F32.CR.Kernel
+import Mathri.Sin.F32.CR.Kernel
+import Mathri.F64.Bits
 
 @[expose] public section
 

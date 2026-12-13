@@ -5,6 +5,7 @@ compute their models (`Mathri.Atan.F64.CR.Fast`).
 module
 
 public import Mathri.Atan.F64.CR.FnK2
+import Mathri.Atan.F64.FnEval
 
 @[expose] public section
 

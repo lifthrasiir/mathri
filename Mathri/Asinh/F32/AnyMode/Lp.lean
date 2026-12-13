@@ -9,7 +9,8 @@ absolute error of the kernel is then larger than `log(1 + u)` (the programs retu
 module
 
 public import Mathri.Asinh.F32.AnyMode.Ker
-public import Mathri.Asinh.F32.Kernel
+import Mathri.Asinh.F32.Kernel
+import Mathri.Log2.F64.Spec
 
 @[expose] public section
 

@@ -13,9 +13,10 @@ the sign of `x` put back (`Mathri.F64.sp64_odd`). `±1` give `±∞`, every othe
 module
 
 public import Mathri.Asinh.F64.AtanhFn
-public import Mathri.Asinh.F64.AtanhRedSpec
-public import Mathri.Asinh.F64.AtanhCore
+import Mathri.Asinh.F64.AtanhRedSpec
+import Mathri.Asinh.F64.AtanhCore
 public import Mathri.Asinh.F64.Spec
+import Mathri.Atan.F64.SpecWord
 
 @[expose] public section
 

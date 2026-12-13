@@ -199,7 +199,7 @@ def crNoFma : CertifiedExpCR where
 end Mathri.Exp.F64.Inst
 '''
     with open(OUT, 'w', encoding='utf-8', newline='\n') as f:
-        f.write(as_module(text))
+        f.write(as_module(text, private_imports=r"Mathri\.Exp\.F64\.Spec|Mathri\.Exp2\.F64\.P1\.Data"))
 
 
 if __name__ == '__main__':

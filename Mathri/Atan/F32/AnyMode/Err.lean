@@ -11,6 +11,7 @@ index rounded up from a tiny `Q` (`t = 1/64`, then `arctan Q` is a difference of
 module
 
 public import Mathri.Atan.F32.Err
+import Mathri.Real.Atan
 
 @[expose] public section
 

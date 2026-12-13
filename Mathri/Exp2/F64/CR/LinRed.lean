@@ -12,7 +12,7 @@ module
 
 public import Mathri.IR.LinMul
 public import Mathri.Exp2.F64.CR.Acc
-public import Mathri.IR.LinWord
+import Mathri.IR.LinWord
 
 @[expose] public section
 

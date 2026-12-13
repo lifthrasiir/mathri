@@ -8,8 +8,8 @@ module
 public import Mathri.Atan.F64.CR.AccSpec
 public import Mathri.Atan.F64.CR.FnRun
 public import Mathri.Atan.F64.CR.LinAsin
-public import Mathri.Atan.F64.CR.LinAtan
-public import Mathri.Atan.F64.CR.LinPreSin
+import Mathri.Atan.F64.CR.LinAtan
+import Mathri.Atan.F64.CR.LinPreSin
 
 @[expose] public section
 

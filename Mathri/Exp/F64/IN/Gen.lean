@@ -9,7 +9,7 @@ module
 
 public import Mathri.Exp.F64.Inst
 public import Mathri.Exp.F64.IN.Spec
-public import Mathri.Exp2.F64.IN.LinAcc
+import Mathri.Exp2.F64.IN.LinAcc
 
 @[expose] public section
 

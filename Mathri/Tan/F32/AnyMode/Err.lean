@@ -11,7 +11,7 @@ module
 public import Mathri.Tan.F32.Core
 public import Mathri.Tan.F32.AnyMode.Core
 public import Mathri.Tan.F32.AnyMode.Red
-public import Mathri.Sin.F32.AnyMode.Slow
+import Mathri.Sin.F32.AnyMode.Slow
 
 @[expose] public section
 

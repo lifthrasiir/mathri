@@ -15,12 +15,13 @@ it compared projections of the triple with those of `e64Ker` by evaluating `e64K
 module
 
 public import Mathri.Pow.F64.Ops
+import Mathri.F64.Err
 
 @[expose] public section
 
 namespace Mathri.Pow
 
-open Mathri.F64 Mathri.Sin Mathri.Exp2 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.F64 Mathri.Exp2 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 variable {nf : Bool}
 

@@ -7,7 +7,7 @@ in `[2^128, 2^129)` within `2^23` units of `2^t·2^(128-ie)`, `ie = ⌊Y/2^128�
 module
 
 public import Mathri.Exp2.F64.CR.AccKernel
-public import Mathri.Pow.F32.Kernel
+import Mathri.Pow.F32.Kernel
 
 @[expose] public section
 

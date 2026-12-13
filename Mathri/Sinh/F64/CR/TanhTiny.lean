@@ -12,10 +12,10 @@ The ends of the correctly rounded binary64 `tanh` that need no axiom:
 -/
 module
 
-public import Mathri.Atan.F64.CR.FastSpecRound
+import Mathri.Atan.F64.CR.FastSpecRound
 public import Mathri.Real.Tanh
 public import Mathri.Sin.F64.CR.Tiny
-public import Mathri.Exp.F64.CR.AccRed
+import Mathri.Exp.F64.CR.AccRed
 
 @[expose] public section
 

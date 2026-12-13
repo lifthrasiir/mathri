@@ -18,7 +18,7 @@ the smaller of `P` and `Q`) and `d = m² - s`, exact: `m²` has 50 bits and is w
 -/
 module
 
-public import Mathri.F64.Cvt
+import Mathri.F64.Cvt
 public import Mathri.IR
 
 @[expose] public section

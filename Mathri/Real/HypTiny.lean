@@ -5,8 +5,8 @@ and their inverses, `t - t³/2 ≤ arsinh t < t` and `t < artanh t ≤ t + t³/2
 -/
 module
 
-public import Mathri.Real.Sinh
-public import Mathri.Real.Tanh
+import Mathri.Real.Sinh
+import Mathri.Real.Tanh
 public import FloatLib.Numerics.Exact.Hyperbolic.Proof
 
 @[expose] public section

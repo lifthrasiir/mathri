@@ -8,8 +8,9 @@ What a passing `Mathri.LaneGeo.checkT` says about real numbers: the lanes of a b
 module
 
 public import Mathri.F32.LaneTanh
-public import Mathri.F32.HypPt
+import Mathri.F32.HypPt
 public import Mathri.F32.ExpEncReal
+public import Mathri.F32.ScalePt
 
 @[expose] public section
 

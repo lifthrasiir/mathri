@@ -6,7 +6,7 @@ then the accurate path of `Mathri.Atan2.F32.CR.Lin` on the data of `Mathri.Atan.
 -/
 module
 
-public import Mathri.Atan2.F32.Spec
+import Mathri.Atan2.F32.Spec
 public import Mathri.Atan2.F32.AnyMode.Spec
 public import Mathri.Atan2.F32.CR.Spec
 public import Mathri.Atan.F32.Data

@@ -12,9 +12,11 @@ module
 
 public import Mathri.Pow.F64.CR.AccCall
 public import Mathri.Pow.F64.CR.ExactOK
-public import Mathri.IR.LinNoFail
+import Mathri.IR.LinNoFail
 public import Mathri.Pow.F64.CR.Shell
-public import Mathri.Pow.F64.Big
+import Mathri.Pow.F64.Big
+import Mathri.Pow.F64.CR.Edge
+import Mathri.Pow.F64.P0.Spec
 
 @[expose] public section
 

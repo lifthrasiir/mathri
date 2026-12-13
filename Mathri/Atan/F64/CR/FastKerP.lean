@@ -10,8 +10,9 @@ Rounding facts for the binary64 `atan` fast-path core (`Mathri.Atan.a64K2`):
 module
 
 public import Mathri.Atan.F64.RedEFT
-public import Mathri.F64.Word
-public import Mathri.Sin.F64.PHR
+import Mathri.F64.Word
+import Mathri.Sin.F64.PHR
+import Mathri.F64.Exact
 
 @[expose] public section
 

@@ -10,10 +10,12 @@ same way, so `rnd(r) = RN(sin x)` (`round_eq_of_tmd32`).
 module
 
 public import Mathri.Sin.F32.CR.Fn
-public import Mathri.Sin.F32.Fn
+import Mathri.Sin.F32.Fn
 public import Mathri.Sin.Spec
 public import Mathri.Sin.F32.CR.TMD
-public import Mathri.F32.Hard
+import Mathri.F32.Hard
+public import Mathri.F32.Word
+import Mathri.Sin.F32.CR.Tiny
 
 @[expose] public section
 

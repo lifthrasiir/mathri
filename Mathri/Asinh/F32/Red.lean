@@ -16,7 +16,7 @@ relative error `δ` of `u` into `δ·(1 + 2δ)` of `log(1 + u)`. `x - 1` is exac
 module
 
 public import Mathri.Asinh.F32.Fn
-public import Mathri.F64.FastSum
+import Mathri.F64.FastSum
 
 @[expose] public section
 

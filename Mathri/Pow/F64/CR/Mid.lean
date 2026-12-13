@@ -6,9 +6,15 @@ finite `x > 0` and finite `y ≠ 0`, where `x^y` is a midpoint of binary64, its 
 -/
 module
 
-public import Mathri.Pow.F64.CR.MidReal
+import Mathri.Pow.F64.CR.MidReal
 public import Mathri.Pow.F64.CR.MidWord
 public import Mathri.Pow.F64.CR.TMD
+public import Mathri.F64.Sign
+import Mathri.F64.Word
+import Mathri.IR.LinWord
+import Mathri.Pow.F64.CR.ExactSpec
+public import Mathri.Pow.F64.Fn
+import Mathri.Pow.F64.P0.Spec
 
 @[expose] public section
 

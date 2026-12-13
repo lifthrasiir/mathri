@@ -5,7 +5,7 @@ module
 
 public import Mathri.F32.Ops
 public import Mathri.F32.Bits
-public import Mathri.IR
+import Mathri.IR
 
 @[expose] public section
 

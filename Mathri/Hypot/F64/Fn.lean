@@ -13,8 +13,8 @@ module
 
 public import Mathri.Hypot.Spec
 public import Mathri.F64.Abs
-public import Mathri.F64.Scale
-public import Mathri.F64.Sign
+import Mathri.F64.Scale
+import Mathri.F64.Sign
 
 @[expose] public section
 

@@ -11,7 +11,7 @@ taken as a hypothesis, and the core on a double-double within `3·2^-67` relativ
 module
 
 public import Mathri.Atan.F64.CR.FastInst
-public import Mathri.Atan.F64.SpecReal
+import Mathri.Atan.F64.SpecReal
 
 @[expose] public section
 

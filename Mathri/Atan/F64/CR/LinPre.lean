@@ -10,7 +10,9 @@ module
 
 public import Mathri.Atan.F64.CR.LinDec
 public import Mathri.Atan.F64.CR.AccSpecSin
-public import Mathri.Atan.F64.CR.AccSpecErr
+import Mathri.Atan.F64.CR.AccSpecErr
+import Mathri.Atan.F64.CR.AccSpecSq
+import Mathri.Real.Atan
 
 @[expose] public section
 

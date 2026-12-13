@@ -12,9 +12,13 @@ The binary64 `log_in` keeps its promise (`lnInFn_spec`), for any accurate path w
 module
 
 public import Mathri.Log.F64.IN.Fn
-public import Mathri.Log.F64.Spec
-public import Mathri.Log.F64.CR.Acc
+import Mathri.Log.F64.Spec
+import Mathri.Log.F64.CR.Acc
 public import Mathri.Log2.F64.IN.Spec
+import Mathri.F64.Err
+import Mathri.F64.Word
+public import Mathri.Log.Spec
+import Mathri.Log2.F64.IN.Fast
 
 @[expose] public section
 

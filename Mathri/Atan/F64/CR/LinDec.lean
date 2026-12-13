@@ -8,7 +8,7 @@ rounds (`atanV`, `asinV`, `acosV`) and, for `asin` and `acos`, on `A` and the ar
 -/
 module
 
-public import Mathri.Atan.F64.CR.LinThetaFn
+import Mathri.Atan.F64.CR.LinThetaFn
 public import Mathri.Atan.F64.CR.LinOut
 
 @[expose] public section

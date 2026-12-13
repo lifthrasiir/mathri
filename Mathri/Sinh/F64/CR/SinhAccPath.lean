@@ -11,14 +11,18 @@ difference rounds right by `Mathri.Sinh.shAccB_spec`, on the reductions of `exp`
 -/
 module
 
-public import Mathri.Sinh.F64.CR.SinhAccSSpec
+import Mathri.Sinh.F64.CR.SinhAccSSpec
 public import Mathri.Sinh.F64.CR.SinhLinAccS
-public import Mathri.Sinh.F64.CR.SinhAccBSpec
+import Mathri.Sinh.F64.CR.SinhAccBSpec
 public import Mathri.Sinh.F64.CR.SinhLinAccB
-public import Mathri.Sinh.F64.CR.SinhTMD
+import Mathri.Sinh.F64.CR.SinhTMD
 public import Mathri.Sinh.F64.CR.AccPath
-public import Mathri.Atan.F64.CR.AccSpecWord
-public import Mathri.Sinh.F64.SinhSpec
+import Mathri.Atan.F64.CR.AccSpecWord
+import Mathri.Sinh.F64.SinhSpec
+import Mathri.Atan.F64.CR.AccOut
+import Mathri.F64.Abs
+import Mathri.F64.Exact
+import Mathri.F64.Word
 
 @[expose] public section
 

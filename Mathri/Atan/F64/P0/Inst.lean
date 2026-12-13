@@ -5,11 +5,11 @@ FMA, and without (`…NoFma`), each with the program its SPMD versions run (`…
 -/
 module
 
-public import Mathri.Atan.F64.P0.Core
+import Mathri.Atan.F64.P0.Core
 public import Mathri.Atan.F64.P0.Data
 public import Mathri.Atan.F64.P0.FnRun
-public import Mathri.Atan.F64.P0.SpecAtan
-public import Mathri.Atan.F64.P0.SpecAsin
+import Mathri.Atan.F64.P0.SpecAtan
+import Mathri.Atan.F64.P0.SpecAsin
 public import Mathri.Atan.F64.P0.SpecAcos
 
 @[expose] public section

@@ -12,8 +12,10 @@ module
 
 public import Mathri.Atan.F32.AnyMode.Kernel
 public import Mathri.Atan.F32.AnyMode.Tiny
-public import Mathri.Sin.F32.P0.Faithful
-public import Mathri.F32.RndW
+import Mathri.Sin.F32.P0.Faithful
+import Mathri.F32.RndW
+import Mathri.F64.Err
+import Mathri.Sin.F32.P0.CW
 
 @[expose] public section
 

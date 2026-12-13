@@ -12,9 +12,11 @@
 module
 
 public import Mathri.Asinh.F64.CR.AtanhFn
-public import Mathri.Asinh.F64.CR.AtanhTiny
-public import Mathri.Asinh.F64.CR.Spec
+import Mathri.Asinh.F64.CR.AtanhTiny
+import Mathri.Asinh.F64.CR.Spec
 public import Mathri.Asinh.F64.AtanhSpec
+import Mathri.Atan.F64.SpecWord
+import Mathri.Log.F64.CR.Spec
 
 @[expose] public section
 

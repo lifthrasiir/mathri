@@ -11,7 +11,8 @@ Real error bounds of the binary64 `atan`/`asin`/`acos` accurate path (`F = 2^190
 -/
 module
 
-public import Mathri.Atan.F64.SpecReal
+import Mathri.Atan.F64.SpecReal
+public import Mathlib.Analysis.Real.Pi.Bounds
 
 @[expose] public section
 

@@ -20,7 +20,8 @@ the word of `c` plus a step computed from its sign, without a branch.
 module
 
 public import Mathri.Hypot.F32.CR.Kernel
-public import Mathri.F32.Cmp
+import Mathri.F32.Cmp
+public import Mathri.F64.Cvt
 
 @[expose] public section
 

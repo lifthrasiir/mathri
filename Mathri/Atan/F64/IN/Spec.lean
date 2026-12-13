@@ -13,9 +13,11 @@ module
 
 public import Mathri.Atan.F64.IN.Fn
 public import Mathri.Atan.F64.CR.FastSpecAcos
-public import Mathri.Atan.F64.CR.AccSpec
-public import Mathri.Log2.F64.IN.Fast
-public import Mathri.Atan.Spec
+import Mathri.Atan.F64.CR.AccSpec
+import Mathri.Log2.F64.IN.Fast
+import Mathri.Atan.Spec
+import Mathri.Atan.F64.SpecKer
+import Mathri.Atan.F64.SpecReal
 
 @[expose] public section
 

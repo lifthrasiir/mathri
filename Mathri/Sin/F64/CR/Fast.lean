@@ -13,6 +13,7 @@ module
 public import Mathri.Sin.F64.CR.FastKernel
 public import Mathri.Sin.F64.CR.FastTable
 public import Mathri.Sin.F64.Fn
+import Mathri.F64.Word
 
 @[expose] public section
 

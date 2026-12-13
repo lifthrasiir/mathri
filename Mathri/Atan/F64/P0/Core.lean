@@ -10,7 +10,7 @@ the table point from `Mathri.Atan.a64TW_spec` and the entries from
 module
 
 public import Mathri.Atan.F64.CoreW
-public import Mathri.Atan.F64.P0.CoreBF
+import Mathri.Atan.F64.P0.CoreBF
 
 @[expose] public section
 

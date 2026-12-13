@@ -6,6 +6,7 @@ module
 
 public import Mathri.Sin.F64.CR.AccKernel
 public import Mathri.F64.FixOut
+import Mathri.Sin.F64.Core
 
 @[expose] public section
 

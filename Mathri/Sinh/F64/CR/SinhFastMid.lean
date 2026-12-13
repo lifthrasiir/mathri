@@ -12,8 +12,9 @@ only on `RN(A - B)` (`shMidCR_spec`). Relative to `A - B`, the width is `2^-61/(
 module
 
 public import Mathri.Sinh.F64.CR.SinhFastFn
-public import Mathri.Sinh.F64.CR.Ziv
+import Mathri.Sinh.F64.CR.Ziv
 public import Mathri.Sinh.F64.SinhKernel
+import Mathri.Exp2.F64.CR.Fast
 
 @[expose] public section
 

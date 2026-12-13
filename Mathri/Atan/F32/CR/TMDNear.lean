@@ -10,8 +10,9 @@ module
 
 public import Mathri.Atan.F32.CR.TMDCell
 public import Mathri.Atan.F32.CR.Cert
-public import Mathri.Log.F32.CR.TMDMid
+import Mathri.Log.F32.CR.TMDMid
 public import Mathri.F32.RotReal
+import Mathri.F32.TrigEncReal
 
 @[expose] public section
 

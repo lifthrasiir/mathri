@@ -9,7 +9,7 @@ What the direct checks of `Mathri.Pi.F32.CR.PiCell` say about real numbers.
 module
 
 public import Mathri.Pi.F32.CR.PiCell
-public import Mathri.Pi.F32.CR.PiEncReal
+import Mathri.Pi.F32.CR.PiEncReal
 public import Mathri.Log.F32.CR.TMDCell
 
 @[expose] public section

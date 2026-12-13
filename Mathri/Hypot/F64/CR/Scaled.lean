@@ -10,6 +10,7 @@ module
 
 public import Mathri.Hypot.F64.CR.Clamp
 public import Mathri.Hypot.F64.CR.Kernel
+public import Mathri.F64.Ovf
 
 @[expose] public section
 

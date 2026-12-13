@@ -14,9 +14,11 @@ Each result is within one ulp of `r = T·2^ie` (`+∞` only beyond the largest f
 module
 
 public import Mathri.Exp2.F64.Spec
-public import Mathri.F64.Ovf
-public import Mathri.F64.FastSum
+import Mathri.F64.Ovf
+import Mathri.F64.FastSum
 public import Mathri.Pow.Spec
+import Mathri.F64.Exact
+import Mathri.F64.Word
 
 @[expose] public section
 

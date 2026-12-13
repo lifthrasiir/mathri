@@ -10,7 +10,7 @@ The rows of a tile of the binary32 `tan` TMD proof (`Mathri.LaneGeo.tfRows`): ov
 module
 
 public import Mathri.Tan.F32.CR.TMDPoint
-public import Mathri.F32.TanhReal
+import Mathri.F32.TanhReal
 
 @[expose] public section
 

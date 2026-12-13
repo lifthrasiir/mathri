@@ -6,9 +6,9 @@ Words of the binary64 `atan`, `asin` and `acos` (`Mathri.Atan.atan64F`, …): th
 module
 
 public import Mathri.Atan.F64.Kernel
-public import Mathri.F64.Scale
-public import Mathri.F64.Sign
-public import Mathri.Real.PiBounds
+import Mathri.F64.Scale
+import Mathri.F64.Sign
+import Mathri.Real.PiBounds
 
 @[expose] public section
 

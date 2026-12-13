@@ -14,7 +14,7 @@ module
 
 public import Mathri.Atan2.F64.Spec
 public import Mathri.Atan.F64.SpecKer
-public import Mathri.Atan.F64.RedDivS
+import Mathri.Atan.F64.RedDivS
 
 @[expose] public section
 

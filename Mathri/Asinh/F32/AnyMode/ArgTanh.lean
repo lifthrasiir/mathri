@@ -6,6 +6,8 @@ The argument `u = (a + a)/(1 - a)` of the binary32 `atanh` kernel in any roundin
 module
 
 public import Mathri.Asinh.F32.AnyMode.Arg
+import Mathri.Asinh.F32.AnyMode.Ops
+import Mathri.F64.FastSum
 
 @[expose] public section
 

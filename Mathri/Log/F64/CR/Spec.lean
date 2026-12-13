@@ -8,6 +8,10 @@ must give.
 module
 
 public import Mathri.Log.F64.Spec
+public import Mathri.F64.Bits
+public import Mathri.Log.Spec
+public import Mathri.Log2.F64.Kernel
+import Mathri.Log2.F64.Spec
 
 @[expose] public section
 

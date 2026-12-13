@@ -10,7 +10,7 @@ module
 
 public import Mathri.Asinh.F64.CR.AccLogRed
 public import Mathri.Atan.F64.CR.LinSqrt
-public import Mathri.Atan.F64.CR.LinTheta
+import Mathri.Atan.F64.CR.LinTheta
 public import Mathri.Log2.F64.CR.LinKernel
 
 @[expose] public section

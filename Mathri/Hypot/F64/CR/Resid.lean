@@ -6,7 +6,7 @@ exact by Sterbenz's lemma and `dkE(th) = th² - th·th` by Dekker's square.
 module
 
 public import Mathri.F64.Dekker
-public import Mathri.F64.FastSum
+import Mathri.F64.FastSum
 
 @[expose] public section
 

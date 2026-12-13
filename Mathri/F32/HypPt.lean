@@ -7,7 +7,7 @@ What a passing `Mathri.LaneGeo.checkH` of points (`HCfg.pt`) says about real num
 module
 
 public import Mathri.F32.HypReal
-public import Mathri.F32.ScalePt
+import Mathri.F32.ScalePt
 
 @[expose] public section
 

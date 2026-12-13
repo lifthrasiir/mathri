@@ -9,6 +9,9 @@ rounds to `RN(arccos x)`, and otherwise the answer is `acc`'s.
 module
 
 public import Mathri.Atan.F64.CR.FastSpecAsin
+import Mathri.Atan.F64.CR.FastSpecRound
+import Mathri.Atan.F64.SpecKer
+import Mathri.Atan.F64.SpecReal
 
 @[expose] public section
 

@@ -20,9 +20,10 @@ module
 public import Mathri.Pow.F64.CR.SpecR
 public import Mathri.Pow.F64.CR.SpecN
 public import Mathri.Pow.F64.CR.AccData
-public import Mathri.Pow.Promise
+import Mathri.Pow.Promise
 public import Mathri.Log2.F64.Inst
 public import Mathri.Exp2.F64.Inst
+public import Mathri.Pow.F64.ShellN
 
 @[expose] public section
 

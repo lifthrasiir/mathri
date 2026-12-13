@@ -16,6 +16,8 @@ public import Mathri.Pow.F64.CR.FnN
 public import Mathri.Pow.F64.CR.ShellN
 public import Mathri.Pow.F64.CR.NoFail
 public import Mathri.Pow.F64.Split
+import Mathri.Pow.F64.CR.Edge
+import Mathri.Pow.F64.ShellN
 
 @[expose] public section
 

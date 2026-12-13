@@ -6,7 +6,7 @@ The obligations of the data of the binary64 `atan`/`asin`/`acos` accurate path
 module
 
 public import Mathri.Atan.F64.CR.Acc
-public import Mathri.Real.Atan
+import Mathri.Real.Atan
 
 @[expose] public section
 

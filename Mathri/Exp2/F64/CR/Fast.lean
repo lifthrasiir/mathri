@@ -11,6 +11,10 @@ The fast path of the correctly rounded binary64 `exp2`: the kernel of `p0`, then
 module
 
 public import Mathri.Exp2.F64.Spec
+import Mathri.F64.Err
+import Mathri.F64.Exact
+import Mathri.F64.Word
+import Mathri.Real.Exp2
 
 @[expose] public section
 

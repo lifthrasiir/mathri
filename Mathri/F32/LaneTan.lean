@@ -23,6 +23,7 @@ module
 
 public import Mathri.F32.LaneAtan
 public import Mathri.Real.TanTaylor
+import Mathri.F32.Ops
 
 @[expose] public section
 

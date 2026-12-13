@@ -185,7 +185,7 @@ def rq(c):
 
 def emit_cells(hc):
     out = [HEADER.format(what="the hard cases of the binary32 asin, checked directly.",
-                         imports="import Mathri.Atan.F32.CR.Cell", ns="Cells")]
+                         imports="import Mathri.Atan.F32.CR.Cell\nimport Mathri.Atan.F32.CR.TMD", ns="Cells")]
     out.append("open Mathri.Atan.F32.CR Mathri.TMD\n")
     cells = [f"⟨{w}, {Ng}, {kk}, {rq(a)}, {rq(b)}⟩" for w, Ng, kk, a, b in hc]
     out.append(f"/-- The hard cases of `asin`. -/\ndef asinHard : List TCell := {lst(cells)}\n")

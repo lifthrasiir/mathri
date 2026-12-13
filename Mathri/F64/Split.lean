@@ -7,9 +7,10 @@ Products of two high parts of at most 53 bits in all are then exact: the steps a
 -/
 module
 
-public import Mathri.F64.Word
-public import Mathri.F64.Scale
+import Mathri.F64.Word
+import Mathri.F64.Scale
 public import Mathri.IR
+public import Mathri.F64.Bits
 
 @[expose] public section
 

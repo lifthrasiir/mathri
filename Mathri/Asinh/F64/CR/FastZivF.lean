@@ -5,6 +5,7 @@ ends are the same binary64, it is `RN(ℓ)`. See `Mathri.Asinh.F64.CR.FastZiv`.
 module
 
 public import Mathri.Asinh.F64.CR.FastZiv
+import Mathri.Log2.F64.CR.Spec
 
 @[expose] public section
 

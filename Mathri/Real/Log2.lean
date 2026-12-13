@@ -5,7 +5,7 @@ rational enclosures of `log q` (FloatLib's `logSeries`), which the kernel evalua
 -/
 module
 
-public import Mathri.Real.Exp2
+import Mathri.Real.Exp2
 public import FloatLib.Numerics.Enclosure.Elementary.Proof
 public import Mathri.F64.Ops
 

@@ -7,8 +7,9 @@
 module
 
 public import Mathri.Atan.F64.SpecLo
-public import Mathri.Atan.F64.SpecHi
+import Mathri.Atan.F64.SpecHi
 public import Mathri.Atan.F64.P0.SpecAtan
+import Mathri.Atan.F64.SpecReal
 
 @[expose] public section
 

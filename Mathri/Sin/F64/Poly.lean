@@ -6,6 +6,7 @@ remainders (`cos_taylor6`, `sin_taylor7`) plus the coefficients' rounding errors
 module
 
 public import Mathri.Sin.F32.CR.Poly
+public import Mathlib.Algebra.Order.Star.Real
 
 @[expose] public section
 

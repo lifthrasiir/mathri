@@ -7,6 +7,7 @@ module
 
 public import Mathri.F32.SinRegion
 public import Mathri.F32.Bits
+import Mathri.F32.ScaleReal
 
 @[expose] public section
 

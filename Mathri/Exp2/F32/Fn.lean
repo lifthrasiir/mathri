@@ -19,7 +19,7 @@ so `y ≈ 2^(k/64)·2^r = 2^x`. It uses no FMA, and it is the same program on ev
 -/
 module
 
-public import Mathri.Exp2.Spec
+import Mathri.Exp2.Spec
 public import Mathri.F64.Cvt
 public import Mathri.IR
 public import Mathri.IR.ExHash

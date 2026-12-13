@@ -10,9 +10,10 @@ The FMA-free variants (`pow_p0NoFma`, …) run the same steps with the operation
 module
 
 public import Mathri.Pow.F64.P0.SpecN
-public import Mathri.Pow.Promise
+import Mathri.Pow.Promise
 public import Mathri.Log2.F64.Inst
 public import Mathri.Exp2.F64.Inst
+public import Mathri.Pow.F64.P0.Spec
 
 @[expose] public section
 

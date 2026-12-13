@@ -11,6 +11,7 @@ rounding error of `s`, so `s + e = ch ∓ H`; the two roundings of `cl ∓ L` an
 module
 
 public import Mathri.Atan.F64.RedEFT
+import Mathri.F64.Exact
 
 @[expose] public section
 

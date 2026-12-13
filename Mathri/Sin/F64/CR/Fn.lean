@@ -11,6 +11,7 @@ module
 
 public import Mathri.Sin.F64.CR.FastKernelIR
 public import Mathri.Sin.F64.CR.FnAcc
+public import Mathri.F64.Word
 
 @[expose] public section
 

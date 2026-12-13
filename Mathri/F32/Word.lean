@@ -5,10 +5,10 @@ on `|x|`'s word.
 -/
 module
 
-public import Mathri.F32.Bits
-public import Mathri.F32.Cmp
-public import Mathri.F32.Class
-public import Mathri.F32.Sign
+import Mathri.F32.Bits
+import Mathri.F32.Cmp
+import Mathri.F32.Class
+import Mathri.F32.Sign
 public import Mathri.F64.Cvt
 
 @[expose] public section

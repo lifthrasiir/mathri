@@ -4,8 +4,11 @@ within `2^-39·|sin(πA)| + 2^-189` of `sin(πA)` (`pfKerM_spec`); see `Mathri.P
 -/
 module
 
-public import Mathri.Pi.F32.AnyMode.Kernel
-public import Mathri.Pi.F32.Err
+import Mathri.Pi.F32.AnyMode.Kernel
+import Mathri.Pi.F32.Err
+public import Mathri.F64.Mode
+public import Mathri.Pi.F32.AnyMode.Fn
+import Mathri.Sin.F32.CR.Poly
 
 @[expose] public section
 

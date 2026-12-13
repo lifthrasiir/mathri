@@ -29,7 +29,7 @@ and tables (`l64KerB`) with a shorter body, and returns `h + l`.
 -/
 module
 
-public import Mathri.Log2.Spec
+import Mathri.Log2.Spec
 public import Mathri.Log2.Red
 public import Mathri.IR
 public import Mathri.F64.Cvt

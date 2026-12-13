@@ -8,12 +8,12 @@ The binary64 `sinpi`, `cospi` and `tanpi` on the table of the binary64 `sin`
 -/
 module
 
-public import Mathri.Pi.F64.Spec
+import Mathri.Pi.F64.Spec
 public import Mathri.Pi.F64.CR.Spec
 public import Mathri.Pi.F64.CR.NoFma
 public import Mathri.Pi.F64.NoFma
-public import Mathri.Sin.F64.CR.FastTable
-public import Mathri.Sin.F64.TableData
+import Mathri.Sin.F64.CR.FastTable
+import Mathri.Sin.F64.TableData
 public import Mathri.Tan.F64.Div
 
 @[expose] public section

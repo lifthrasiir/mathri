@@ -6,7 +6,8 @@ with the sign of `x^n` (`pownfG_dom`).
 module
 
 public import Mathri.Pow.F32.Shell
-public import Mathri.Pow.ShellN
+import Mathri.Pow.ShellN
+public import Mathri.F32.Class
 
 @[expose] public section
 

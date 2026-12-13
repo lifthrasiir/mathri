@@ -15,8 +15,10 @@ most `2` below `(x/log 2 + 2048)·2^128` and not above it (`ae64Red_spec`). The 
 -/
 module
 
-public import Mathri.Exp2.F64.CR.AccRed
-public import Mathri.Real.Exp
+import Mathri.Exp2.F64.CR.AccRed
+import Mathri.Real.Exp
+public import Mathri.F64.Bits
+import Mathri.F64.FixOut
 
 @[expose] public section
 

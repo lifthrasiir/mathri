@@ -8,6 +8,9 @@ module
 public import Mathri.Log2.F64.P1.NoFma.Kernel
 public import Mathri.Log2.F64.P1.NoFma.Red
 public import Mathri.Log2.F64.P1.Core
+import Mathri.Log2.F64.P1.NoFma.Err
+public import Mathri.Log2.F64.Red
+import Mathri.Log2.F64.Spec
 
 @[expose] public section
 

@@ -13,7 +13,7 @@ With `f = i0/64 + i1/4096 + u`, `u = v/2^256 < 2^-12`, every approximation is fr
 module
 
 public import Mathri.Pow.F64.CR.AccCheck
-public import Mathri.Exp2.F64.CR.AccKernel
+import Mathri.Exp2.F64.CR.AccKernel
 
 @[expose] public section
 

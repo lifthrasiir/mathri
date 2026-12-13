@@ -13,7 +13,7 @@ module
 public import Mathri.F32.HypReal
 public import Mathri.F32.ExpEncReal
 public import Mathri.Sinh.F32.CR.Cert
-public import Mathri.Sinh.F32.Spec
+import Mathri.Sinh.F32.Spec
 
 @[expose] public section
 

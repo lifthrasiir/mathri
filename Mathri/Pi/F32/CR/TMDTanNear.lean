@@ -12,6 +12,7 @@ For `x ∈ [π·2^-26, π·2^-25]` and `τ ≤ 1`, `tan(τx)/τ` lies in `[x, x 
 module
 
 public import Mathri.Pi.F32.CR.TMDPiNear
+import Mathri.F32.ScaleReal
 
 @[expose] public section
 

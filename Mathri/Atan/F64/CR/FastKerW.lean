@@ -8,7 +8,7 @@ significant bits) is that of a point `t = a64T2 k` of slot `k < 512`, which the 
 module
 
 public import Mathri.Atan.F64.CR.FastInst
-public import Mathri.Atan.F64.CoreW
+import Mathri.Atan.F64.CoreW
 
 @[expose] public section
 

@@ -12,6 +12,7 @@ module
 public import Mathri.F32.HypPt
 public import Mathri.F32.LaneRot
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+public import Mathri.F32.ScalePt
 
 @[expose] public section
 

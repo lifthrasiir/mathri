@@ -15,6 +15,7 @@ module
 public import Mathri.Tan.F32.Fn
 public import Mathri.Tan.F32.AnyMode.Err
 public import Mathri.F32.RndW
+public import Mathri.Sin.F32.AnyMode.Slow
 
 @[expose] public section
 

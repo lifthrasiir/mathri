@@ -24,7 +24,7 @@ nearer to `th + fl` than `y` is. The accurate path truncates where `cr`'s rounds
 module
 
 public import Mathri.Exp2.F64.Fn
-public import Mathri.F64.Ends
+import Mathri.F64.Ends
 
 @[expose] public section
 

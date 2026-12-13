@@ -9,7 +9,7 @@ the table entries `k` and `k + 64`, and divides as double-doubles (`Mathri.Tan.t
 module
 
 public import Mathri.Tan.F64.Fn
-public import Mathri.Sin.F64.TableData
+import Mathri.Sin.F64.TableData
 
 @[expose] public section
 

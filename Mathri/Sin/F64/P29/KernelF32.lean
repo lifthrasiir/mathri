@@ -17,6 +17,8 @@ module
 public import Mathri.Sin.F64.P26.Kernel
 public import Mathri.F64.Cvt
 public import Mathri.F32.Decode
+import Mathri.Real.SinTaylor
+import Mathri.Sin.F32.P0.Faithful
 
 @[expose] public section
 

@@ -8,9 +8,9 @@ module
 
 public import Mathri.Hypot.Spec
 public import Mathri.F64.Next
-public import Mathri.F64.Ovf
-public import Mathri.F64.Scale
-public import Mathri.F64.Sign
+import Mathri.F64.Ovf
+import Mathri.F64.Scale
+import Mathri.F64.Sign
 
 @[expose] public section
 

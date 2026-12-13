@@ -5,7 +5,7 @@ The binary64 `pown` within an ulp: the core's word (`pnMagW`) is below `2^63` an
 -/
 module
 
-public import Mathri.Pow.F64.P0.Spec
+import Mathri.Pow.F64.P0.Spec
 public import Mathri.Pow.F64.ShellN
 
 @[expose] public section

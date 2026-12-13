@@ -14,8 +14,10 @@ module
 public import Mathri.Asinh.F32.CR.TMDNear
 public import Mathri.Asinh.F32.CR.TMDSmall
 public import Mathri.Asinh.F32.CR.AtanhTMDNear
-public import Mathri.F32.Cmp
-public import Mathri.F32.Hard
+import Mathri.F32.Cmp
+import Mathri.F32.Hard
+import Mathri.Log.F32.CR.TMDMid
+import Mathri.Real.Tanh
 
 @[expose] public section
 

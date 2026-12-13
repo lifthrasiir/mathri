@@ -6,6 +6,7 @@ the core's word (`powrG_domD`).
 module
 
 public import Mathri.Pow.F64.Shell
+public import Mathri.F64.Class
 
 @[expose] public section
 

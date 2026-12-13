@@ -13,6 +13,8 @@ module
 
 public import Mathri.Log2.F64.IN.Fn
 public import Mathri.Exp2.F64.IN.Fast
+import Mathri.F64.Err
+import Mathri.F64.FastSum
 
 @[expose] public section
 

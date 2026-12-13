@@ -9,6 +9,7 @@ module
 public import Mathri.Atan2.F64.CR.AccTheta
 public import Mathri.Atan2.F64.CR.AccOut
 public import Mathri.Atan2.F64.Gen
+import Mathri.Atan.F64.CR.AccThetaJ
 
 @[expose] public section
 

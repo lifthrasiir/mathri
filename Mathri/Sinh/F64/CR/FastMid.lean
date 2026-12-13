@@ -8,6 +8,7 @@ module
 
 public import Mathri.Sinh.F64.CR.FastFn
 public import Mathri.Sinh.F64.Kernel
+import Mathri.Exp2.F64.CR.Fast
 
 @[expose] public section
 

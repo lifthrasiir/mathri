@@ -9,7 +9,7 @@ inequality, which `Mathri.Sin.sin_lower` uses, loses too much here, so the bound
 -/
 module
 
-public import Mathri.F64.PiDistHCert
+import Mathri.F64.PiDistHCert
 public import Mathri.Sin.F64.Core
 
 @[expose] public section

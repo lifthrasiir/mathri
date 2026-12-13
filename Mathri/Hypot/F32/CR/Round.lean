@@ -16,8 +16,9 @@ values around it are the multiples of `2^(e+29)`, and the midpoints between them
 -/
 module
 
-public import Mathri.F64.Scale
+import Mathri.F64.Scale
 public import Mathri.F32.EFT
+public import Mathri.F64.Bits
 
 @[expose] public section
 

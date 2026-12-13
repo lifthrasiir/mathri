@@ -14,9 +14,12 @@
 module
 
 public import Mathri.Asinh.F32.IN.Fn
-public import Mathri.Asinh.F32.IN.TMD
+import Mathri.Asinh.F32.IN.TMD
 public import Mathri.Asinh.F32.Spec
 public import Mathri.Sinh.F32.IN.Spec
+import Mathri.F32.Decode
+import Mathri.F32.Hard
+import Mathri.Real.HypTiny
 
 @[expose] public section
 

@@ -12,7 +12,11 @@ module
 
 public import Mathri.Sinh.F64.CR.SinhFastFn
 public import Mathri.Sinh.F64.SinhSpec
-public import Mathri.Sin.F64.CR.Tiny
+import Mathri.Sin.F64.CR.Tiny
+public import Mathri.F64.Abs
+import Mathri.F64.Sign
+import Mathri.F64.Word
+import Mathri.Real.Sinh
 
 @[expose] public section
 

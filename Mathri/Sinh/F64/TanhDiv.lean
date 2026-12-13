@@ -10,7 +10,8 @@ module
 
 public import Mathri.Sinh.F64.TanhFn
 public import Mathri.Sin.F64.Kernel
-public import Mathri.Atan.F32.Core
+import Mathri.Atan.F32.Core
+import Mathri.F64.Err
 
 @[expose] public section
 

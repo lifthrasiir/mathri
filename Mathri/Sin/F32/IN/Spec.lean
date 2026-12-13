@@ -13,6 +13,8 @@ public import Mathri.Sin.F32.IN.Fn
 public import Mathri.Sin.F32.IN.TMD
 public import Mathri.Sin.F32.CR.Spec
 public import Mathri.F32.InShellSpec
+import Mathri.F32.Decode
+import Mathri.Sin.F32.CR.Tiny
 
 @[expose] public section
 
@@ -23,7 +25,6 @@ open Mathri.F32 (absInHardOK absInShell absInShellIR absInShellIR_eval absInShel
   absInShell_nan absInShell_zero hardWords inMain rn_side_dn rn_side_up tinyBelowF tinyBelowIR
   tinyBelowIR_eval)
 open Mathri.F32 (Ends32 endsW_eq exNone exWordF exWordF_look word32_lit word_and_abs)
-open Mathri.F32 (lookup_mem)
 open Mathri.F32 (word32_toNat)
 
 set_option maxRecDepth 8000

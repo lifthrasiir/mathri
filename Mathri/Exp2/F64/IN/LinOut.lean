@@ -8,6 +8,7 @@ module
 
 public import Mathri.Exp2.F64.CR.LinAcc
 public import Mathri.Exp2.F64.IN.Acc
+import Mathri.IR.LinWord
 
 @[expose] public section
 

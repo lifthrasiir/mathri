@@ -17,12 +17,12 @@ module
 public import Mathri.Log2.F32.IN.Cert
 public import Mathri.Log2.F32.IN.TMD
 public import Mathri.Log2.F32.Lanes
-public import Mathri.Log.F32.CR.TMDMid
+import Mathri.Log.F32.CR.TMDMid
 public import Mathri.Log.F32.IN.TMDPoint
-public import Mathri.Log2.F32.CR.TMDCell
-public import Mathri.F32.EFT
-public import Mathri.F32.Interval
-public import Mathri.F32.Hard
+import Mathri.Log2.F32.CR.TMDCell
+import Mathri.F32.EFT
+import Mathri.F32.Interval
+import Mathri.F32.Hard
 
 @[expose] public section
 

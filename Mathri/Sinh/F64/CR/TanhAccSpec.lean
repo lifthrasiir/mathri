@@ -17,9 +17,11 @@ module
 public import Mathri.Sinh.F64.CR.TanhLinAcc
 public import Mathri.Sinh.F64.CR.TanhAccSer
 public import Mathri.Sinh.F64.CR.TanhAccExp
-public import Mathri.Sinh.F64.CR.TanhTiny
+import Mathri.Sinh.F64.CR.TanhTiny
 public import Mathri.Sinh.F64.CR.TanhTMD
 public import Mathri.Atan.F64.CR.AccSpecWord
+import Mathri.Atan.F64.SpecWord
+import Mathri.Sinh.F64.TanhKernel
 
 @[expose] public section
 

@@ -10,9 +10,9 @@ optional target `MathriTMD` builds this module and checks it against the axiom.
 module
 
 public import Mathri.Exp2.F32.CR.TMDNear
-public import Mathri.F32.Cmp
-public import Mathri.Sin.F32.CWFn
-public import Mathri.F32.Hard
+import Mathri.F32.Cmp
+import Mathri.Sin.F32.CWFn
+import Mathri.F32.Hard
 
 @[expose] public section
 

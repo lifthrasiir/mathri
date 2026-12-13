@@ -11,7 +11,7 @@ and the word of `s` holds `n` in its low bits (`p1_red`): `n = 256·k + j`, with
 module
 
 public import Mathri.Exp2.F64.P1.Fn
-public import Mathri.F64.Bits
+import Mathri.F64.Bits
 
 @[expose] public section
 

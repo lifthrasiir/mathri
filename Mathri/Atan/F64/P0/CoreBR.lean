@@ -6,6 +6,7 @@ in all, within `2^-56·arctan q`.
 module
 
 public import Mathri.Atan.F64.P0.CoreB
+import Mathri.Real.Atan
 
 @[expose] public section
 

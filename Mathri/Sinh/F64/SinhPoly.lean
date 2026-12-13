@@ -7,7 +7,8 @@ The binary64 `sinh` polynomial (`Mathri.Sinh.shPoly64F`) is faithful on `[2^-26,
 module
 
 public import Mathri.Sinh.F64.SinhFn
-public import Mathri.Sinh.F32.Poly
+import Mathri.Sinh.F32.Poly
+import Mathri.Real.Sinh
 
 @[expose] public section
 

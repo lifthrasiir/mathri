@@ -8,10 +8,10 @@ The start of the binary64 `asinh_cr`'s accurate path as a straight-line word pro
 -/
 module
 
-public import Mathri.Asinh.F64.CR.LinSqrt
+import Mathri.Asinh.F64.CR.LinSqrt
 public import Mathri.Asinh.F64.CR.AccWord
 public import Mathri.Atan.F64.CR.LinDec
-public import Mathri.Atan.F64.CR.LinTheta
+import Mathri.Atan.F64.CR.LinTheta
 
 @[expose] public section
 

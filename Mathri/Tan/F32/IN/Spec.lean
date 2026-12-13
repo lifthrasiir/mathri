@@ -9,6 +9,7 @@ module
 public import Mathri.Tan.F32.IN.Fn
 public import Mathri.Tan.F32.IN.TMD
 public import Mathri.Sin.F32.IN.Spec
+import Mathri.Tan.F32.Tiny
 
 @[expose] public section
 

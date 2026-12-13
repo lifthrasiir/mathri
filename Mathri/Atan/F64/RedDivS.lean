@@ -10,6 +10,7 @@ within about `2^-70` relative (stated `2^-67`).
 module
 
 public import Mathri.Atan.F64.RedEFT
+import Mathri.F64.Exact
 
 @[expose] public section
 

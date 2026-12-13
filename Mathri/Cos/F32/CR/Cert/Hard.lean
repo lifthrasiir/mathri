@@ -4,8 +4,8 @@ computed alone at 400 bits within less than half an ulp of the value of its word
 -/
 module
 
-public import Mathri.F32.SinTMD
-public import Mathri.F32.SinChainData
+import Mathri.F32.SinTMD
+import Mathri.F32.SinChainData
 public import Mathri.Cos.F32.CR.TMD
 
 @[expose] public section

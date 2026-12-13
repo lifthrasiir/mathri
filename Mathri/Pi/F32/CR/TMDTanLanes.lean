@@ -9,7 +9,7 @@ What a region of `Mathri.Pi.F32.CR.TanCert` (`TanOK`) says about real numbers: l
 module
 
 public import Mathri.Pi.F32.CR.TanStart
-public import Mathri.F32.RoundScale
+import Mathri.F32.RoundScale
 public import Mathri.Sin.F32.CWFn
 
 @[expose] public section

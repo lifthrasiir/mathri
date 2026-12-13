@@ -8,7 +8,7 @@ module
 
 public import Mathri.Cos.F32.CR.Faithful
 public import Mathri.Sin.F32.CR.Gen
-public import Mathri.Cos.F32.P0.Gen
+import Mathri.Cos.F32.P0.Gen
 public import Mathri.Sin.F32.NoFma
 
 @[expose] public section

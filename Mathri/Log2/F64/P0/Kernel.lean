@@ -20,8 +20,10 @@ run beside the sum `h`. `l64pBody_ok`: `h + l` is within `2^-55·|w| + …` of
 -/
 module
 
-public import Mathri.Log2.F64.P0.Err
+import Mathri.Log2.F64.P0.Err
 public import Mathri.Log2.F64.Kernel
+public import Mathri.F64.Err
+import Mathri.Sin.F64.CR.FastKernel
 
 @[expose] public section
 

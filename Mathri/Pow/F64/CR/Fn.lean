@@ -22,8 +22,8 @@ computes them).
 module
 
 public import Mathri.Pow.F64.CR.Fast
-public import Mathri.Pow.F64.CR.Acc
-public import Mathri.Pow.F64.P0.Spec
+import Mathri.Pow.F64.CR.Acc
+import Mathri.Pow.F64.P0.Spec
 
 @[expose] public section
 

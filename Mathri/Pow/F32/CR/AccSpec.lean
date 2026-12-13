@@ -6,6 +6,7 @@
 module
 
 public import Mathri.Pow.F32.CR.Acc
+import Mathri.Pow.F32.Kernel
 
 @[expose] public section
 

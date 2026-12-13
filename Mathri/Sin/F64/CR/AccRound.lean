@@ -10,9 +10,9 @@ module
 
 public import Mathri.Sin.F64.CR.Acc
 public import Mathri.Sin.F64.Core
-public import Mathri.Sin.F64.PHR
+import Mathri.Sin.F64.PHR
 public import Mathri.Sin.F64.CR.TMD
-public import Mathri.F64.Exact
+import Mathri.F64.Exact
 
 @[expose] public section
 

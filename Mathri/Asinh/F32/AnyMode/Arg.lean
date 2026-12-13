@@ -15,7 +15,8 @@ round once in the mode (`Mathri.F64.sqrtM_spec`, `Mathri.F64.divM_spec`).
 module
 
 public import Mathri.Asinh.F32.Red
-public import Mathri.Asinh.F32.AnyMode.Ops
+import Mathri.Asinh.F32.AnyMode.Ops
+public import Mathri.F64.ModeSqrt
 
 @[expose] public section
 

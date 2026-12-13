@@ -16,6 +16,7 @@ module
 
 public import Mathri.Log2.F64.CR.AccSpec
 public import Mathri.Log.F64.CR.TMD
+import Mathri.F64.Exact
 
 @[expose] public section
 

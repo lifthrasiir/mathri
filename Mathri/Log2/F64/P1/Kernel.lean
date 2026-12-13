@@ -19,7 +19,7 @@ public import Mathri.Log2.F64.P1.Fn
 public import Mathri.Log2.F64.P1.Table
 public import Mathri.Log2.F64.P1.Err
 public import Mathri.Log2.P1.Poly
-public import Mathri.Log2.F64.Red
+import Mathri.Log2.F64.Red
 
 @[expose] public section
 

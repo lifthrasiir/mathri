@@ -8,9 +8,11 @@ module
 
 public import Mathri.Tan.F32.CR.TMDCover
 public import Mathri.F32.SinTMD
-public import Mathri.F32.SinHard
+import Mathri.F32.SinHard
 public import Mathri.F32.SinChainData
 public import Mathri.Tan.F32.CR.TMD
+import Mathri.F32.Cmp
+import Mathri.F32.Interval
 
 @[expose] public section
 

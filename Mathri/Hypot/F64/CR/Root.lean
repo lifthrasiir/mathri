@@ -14,7 +14,8 @@ module
 public import Mathri.Hypot.F64.CR.Sq
 public import Mathri.Hypot.F64.CR.Resid
 public import Mathri.Hypot.F64.CR.Err
-public import Mathri.F64.Scale
+import Mathri.F64.Scale
+import Mathri.F64.FastSum
 
 @[expose] public section
 

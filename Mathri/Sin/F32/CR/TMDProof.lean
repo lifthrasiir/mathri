@@ -9,7 +9,9 @@ optional target `MathriTMD` builds this module and checks it against the axiom.
 -/
 module
 
-public import Mathri.Sin.F32.CR.Cert
+import Mathri.Sin.F32.CR.Cert
+import Mathri.F32.SinTMD
+public import Mathri.Sin.F32.CR.Cert.Hard
 
 @[expose] public section
 

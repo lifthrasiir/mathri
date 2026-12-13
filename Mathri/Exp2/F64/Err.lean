@@ -15,7 +15,7 @@ The error of the binary64 `exp2` kernel (`Mathri.Exp2.e64Ker`), on real numbers.
 module
 
 public import Mathri.F64.EFT
-public import Mathri.Sin.F32.CR.Kernel
+import Mathri.Sin.F32.CR.Kernel
 
 @[expose] public section
 

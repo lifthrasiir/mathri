@@ -8,7 +8,8 @@ table.
 -/
 module
 
-public import Mathri.Atan.F64.CR.FastKerBR
+import Mathri.Atan.F64.CR.FastKerBR
+public import Mathri.Atan.F64.CR.FastKerE
 
 @[expose] public section
 

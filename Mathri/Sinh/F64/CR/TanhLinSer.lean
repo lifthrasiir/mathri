@@ -7,7 +7,7 @@ schemes `Hc`, `Hs` (`gThHor`, every partial value below `2F`), and the 7 limbs o
 module
 
 public import Mathri.Sinh.F64.CR.TanhAccPoly
-public import Mathri.Sinh.F64.CR.TanhLinDiv
+import Mathri.Sinh.F64.CR.TanhLinDiv
 public import Mathri.Atan.F64.CR.LinDec
 
 @[expose] public section

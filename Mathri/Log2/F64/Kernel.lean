@@ -14,6 +14,10 @@ At `z·R = 1` every rounding is exact, and `(h, l) = (s0, Ll)`.
 module
 
 public import Mathri.Log2.F64.Err
+import Mathri.F64.Err
+import Mathri.IR
+public import Mathri.Log2.F64.Fn
+import Mathri.Sin.F64.CR.FastKernel
 
 @[expose] public section
 

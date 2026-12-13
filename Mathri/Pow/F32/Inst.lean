@@ -8,7 +8,7 @@ core of `exp2f` (`Mathri.Exp2.F32.Inst`): `mathri_powf_p0`, `mathri_pownf_p0` an
 -/
 module
 
-public import Mathri.Pow.F32.P0.Spec
+import Mathri.Pow.F32.P0.Spec
 public import Mathri.Pow.F32.CR.SpecN
 public import Mathri.Log2.F32.Inst
 public import Mathri.Exp2.F32.Inst

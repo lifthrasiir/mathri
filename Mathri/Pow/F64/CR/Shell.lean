@@ -5,8 +5,9 @@ Where a run of the binary64 `pow` shell fails: only in the core's branch, where 
 -/
 module
 
-public import Mathri.Pow.F64.Shell
+import Mathri.Pow.F64.Shell
 public import Mathri.Pow.F64.Fn
+public import Mathri.F64.Class
 
 @[expose] public section
 

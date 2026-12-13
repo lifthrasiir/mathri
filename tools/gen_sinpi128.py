@@ -55,7 +55,7 @@ theorem encl : ∀ j < 65, ((sLo.getD j 0 : ℚ) : ℝ) ≤ Real.sin (j * Real.p
 end Mathri.Sin.TableEncl
 """)
     with open(path, 'w', encoding='utf-8', newline='\n') as f:
-        f.write(as_module(''.join(o), private=PRIVATE))
+        f.write(as_module(''.join(o), private=PRIVATE, private_imports=r'Mathri\.Real\.PiBounds'))
 
 
 def main():

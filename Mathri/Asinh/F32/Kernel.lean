@@ -12,9 +12,9 @@ The rest is `lp_real`.
 module
 
 public import Mathri.Asinh.F32.Fn
-public import Mathri.Asinh.F32.Err
-public import Mathri.Log2.F64.Spec
-public import Mathri.Log2.F64.P0.NoFma.Kernel
+import Mathri.Asinh.F32.Err
+import Mathri.Log2.F64.Spec
+import Mathri.Log2.F64.P0.NoFma.Kernel
 
 @[expose] public section
 

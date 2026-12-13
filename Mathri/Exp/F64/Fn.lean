@@ -23,7 +23,7 @@ and the word of `s` ends in `k` as that of `exp2`'s `s` does, so `exp2`'s main p
 -/
 module
 
-public import Mathri.Exp.Spec
+import Mathri.Exp.Spec
 public import Mathri.Exp2.F64.Fn
 
 @[expose] public section

@@ -8,7 +8,8 @@ What the direct checks of `Mathri.Asinh.F32.CR.AtanhCell` say about real numbers
 module
 
 public import Mathri.Asinh.F32.CR.AtanhCell
-public import Mathri.Asinh.F32.CR.TMDCell
+import Mathri.Asinh.F32.CR.TMDCell
+import Mathri.Log.F32.CR.TMDCell
 
 @[expose] public section
 

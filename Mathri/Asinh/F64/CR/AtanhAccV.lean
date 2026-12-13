@@ -10,8 +10,8 @@ from `q ∈ (2^(t-137), 2^(t-135))`, and below `t = 138` from `q > 2a·(1 + 2^-2
 -/
 module
 
-public import Mathri.Asinh.F64.CR.AtanhAcc
-public import Mathri.Atan.F64.CR.AccThetaRec
+import Mathri.Asinh.F64.CR.AtanhAcc
+import Mathri.Atan.F64.CR.AccThetaRec
 public import Mathri.Real.Log2
 
 @[expose] public section

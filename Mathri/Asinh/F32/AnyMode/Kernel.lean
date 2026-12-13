@@ -7,9 +7,9 @@ argument is within a few `2^-52` (`asinhArgM_spec` and the like), `L` within `2^
 module
 
 public import Mathri.Asinh.F32.AnyMode.Lp
-public import Mathri.Asinh.F32.AnyMode.ArgCosh
-public import Mathri.Asinh.F32.AnyMode.ArgTanh
-public import Mathri.Asinh.F32.Core
+import Mathri.Asinh.F32.AnyMode.ArgCosh
+import Mathri.Asinh.F32.AnyMode.ArgTanh
+import Mathri.Asinh.F32.Core
 
 @[expose] public section
 

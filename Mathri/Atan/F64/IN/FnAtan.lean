@@ -14,6 +14,7 @@ accurate path on bits(x), which truncates the signed value (`Mathri.Atan.atanAcc
 module
 
 public import Mathri.Atan.F64.IN.Fn
+import Mathri.Atan.F64.FnEval
 
 @[expose] public section
 

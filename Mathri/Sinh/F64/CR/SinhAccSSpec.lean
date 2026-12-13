@@ -10,7 +10,7 @@ which is below `2^-163·a`; Taylor's remainder after `a^17` is below `a^19·20/(
 module
 
 public import Mathri.Sinh.F64.CR.SinhAccS
-public import Mathri.Real.Sinh
+import Mathri.Real.Sinh
 
 @[expose] public section
 

@@ -11,7 +11,8 @@ within `2^-60` of a nonzero multiple of π (`F64.PiDist`).
 module
 
 public import Mathri.Sin.F64.Kernel
-public import Mathri.F64.PiDistCert
+import Mathri.F64.PiDistCert
+import Mathri.F64.Err
 
 @[expose] public section
 

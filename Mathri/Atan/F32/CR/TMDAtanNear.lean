@@ -12,6 +12,7 @@ module
 public import Mathri.F32.AtanReal
 public import Mathri.Atan.F32.CR.AtanCert
 public import Mathri.Atan.F32.CR.TMDAtanSmall
+import Mathri.Real.Atan
 
 @[expose] public section
 

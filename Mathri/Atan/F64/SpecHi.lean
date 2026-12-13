@@ -8,9 +8,11 @@ The one step that is not a contract is `sh = RN(√wh) ≤ a`, which `a64DivS` a
 module
 
 public import Mathri.Atan.F64.SpecKer
-public import Mathri.Atan.F64.RedWHi
-public import Mathri.Atan.F64.RedSqrt
-public import Mathri.Atan.F64.RedDivS
+import Mathri.Atan.F64.RedWHi
+import Mathri.Atan.F64.RedSqrt
+import Mathri.Atan.F64.RedDivS
+import Mathri.Atan.F64.SpecReal
+import Mathri.F64.Exact
 
 @[expose] public section
 

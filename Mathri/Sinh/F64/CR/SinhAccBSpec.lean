@@ -12,10 +12,11 @@ scales it to `RN(D·c⁺/2)` (`shCR_scaleRN`), below the largest finite value si
 module
 
 public import Mathri.Sinh.F64.CR.SinhAccB
-public import Mathri.Sinh.F64.CR.SinhFastBig
-public import Mathri.Atan.F64.CR.AccOut
-public import Mathri.Atan.F64.CR.LinOut
+import Mathri.Sinh.F64.CR.SinhFastBig
+import Mathri.Atan.F64.CR.AccOut
+import Mathri.Atan.F64.CR.LinOut
 public import Mathri.Exp2.F64.CR.AccOut
+import Mathri.F64.Exact
 
 @[expose] public section
 

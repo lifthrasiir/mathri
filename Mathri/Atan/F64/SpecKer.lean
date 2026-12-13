@@ -11,8 +11,8 @@ rounded from it, each within an ulp:
 -/
 module
 
-public import Mathri.Atan.F64.Comb
-public import Mathri.Atan.F64.SpecReal
+import Mathri.Atan.F64.Comb
+import Mathri.Atan.F64.SpecReal
 public import Mathri.Atan.F64.SpecWord
 
 @[expose] public section

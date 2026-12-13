@@ -14,6 +14,7 @@ module
 
 public import Mathri.Log2.F64.P0.Fn
 public import Mathri.Log.F64.Spec
+public import Mathri.Log.Spec
 
 @[expose] public section
 

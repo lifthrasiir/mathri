@@ -12,6 +12,7 @@ within one ulp of `a^y = 2^(y·log2 a)`, or `+∞` beyond the largest finite val
 module
 
 public import Mathri.Pow.F64.Err
+import Mathri.F64.Word
 
 @[expose] public section
 

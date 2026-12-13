@@ -5,6 +5,7 @@ with `2^-480 ≤ Y`, `X ≤ 2^424` and exponent fields at most 26 apart.
 module
 
 public import Mathri.Hypot.F64.CR.Hard
+public import Mathri.F64.FastSum
 
 @[expose] public section
 

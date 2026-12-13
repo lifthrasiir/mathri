@@ -10,9 +10,12 @@ the core, at least `π/4` (`outM_real`).
 -/
 module
 
-public import Mathri.Atan.F32.AnyMode.Core
+import Mathri.Atan.F32.AnyMode.Core
 public import Mathri.Atan.F32.AnyMode.AsinRed
-public import Mathri.Atan.F32.AsinKer
+import Mathri.Atan.F32.AsinKer
+import Mathri.Atan.F32.AnyMode.Err
+public import Mathri.Atan.F32.AtanKer
+import Mathri.F64.ModeDiv
 
 @[expose] public section
 

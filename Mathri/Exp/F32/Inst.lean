@@ -9,7 +9,7 @@ axiom: binary32 arithmetic on `|x| < 87` (`Mathri.Exp.F32.P1.Fn`), `mathri_expf_
 -/
 module
 
-public import Mathri.Exp.F32.Spec
+import Mathri.Exp.F32.Spec
 public import Mathri.Exp.F32.AnyMode.Spec
 public import Mathri.Exp2.F32.Inst
 public import Mathri.Exp.F32.P1.Fn

@@ -11,6 +11,8 @@ module
 public import Mathri.Sinh.F32.Kernel
 public import Mathri.Sinh.F32.AnyMode.Poly
 public import Mathri.Exp.F32.AnyMode.Kernel
+import Mathri.Atan.F32.Arc
+import Mathri.Real.Sinh
 
 @[expose] public section
 

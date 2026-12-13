@@ -10,7 +10,7 @@ no axiom: binary32 arithmetic on `|x| < 126` (`Mathri.Exp2.F32.P1.Fn`), `mathri_
 -/
 module
 
-public import Mathri.Exp2.F32.Spec
+import Mathri.Exp2.F32.Spec
 public import Mathri.Exp2.F32.AnyMode.Spec
 public import Mathri.Exp2.F32.P1.Fn
 public import Mathri.Exp2.F32.P1.Cert

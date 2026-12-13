@@ -22,7 +22,8 @@ module
 public import Mathri.Log2.F64.CR.Acc
 public import Mathri.Log2.F64.Fn
 public import Mathri.Log2.Table
-public import Mathri.Exp2.F64.CR.AccKernel
+import Mathri.Exp2.F64.CR.AccKernel
+public import Mathri.Real.Log2
 
 @[expose] public section
 

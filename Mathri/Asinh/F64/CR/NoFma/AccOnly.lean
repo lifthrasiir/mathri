@@ -18,6 +18,8 @@ module
 public import Mathri.Asinh.F64.CR.Spec
 public import Mathri.Asinh.F64.CR.AcoshSpec
 public import Mathri.Asinh.F64.CR.AtanhSpec
+import Mathri.Asinh.F64.CR.AtanhTiny
+import Mathri.Asinh.F64.CR.Tiny
 
 @[expose] public section
 

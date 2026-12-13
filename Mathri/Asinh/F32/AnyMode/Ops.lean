@@ -7,8 +7,9 @@ one rounding of a value of magnitude at most `M` errs by at most `M/2^52 + 2^-10
 module
 
 public import Mathri.F64.ModeDiv
-public import Mathri.F64.ModeSqrt
+import Mathri.F64.ModeSqrt
 public import Mathri.F64.Split
+public import Mathri.F64.Err
 
 @[expose] public section
 

@@ -21,7 +21,7 @@ module
 
 public import Mathri.Pi.F32.CR.TMDPiCore
 public import Mathri.Pi.F32.CR.TMDPiCell
-public import Mathri.Log.F32.CR.TMDMid
+import Mathri.Log.F32.CR.TMDMid
 public import Mathri.F32.Hard
 
 @[expose] public section

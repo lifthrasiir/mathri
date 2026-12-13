@@ -10,11 +10,13 @@ of `RN(cos x)` under the axiom `Mathri.TMD.cos_tmd`; `accCallC` is the C functio
 -/
 module
 
-public import Mathri.IR.LinInline
+import Mathri.IR.LinInline
 public import Mathri.Sin.F64.CR.LinAcc
-public import Mathri.Sin.F64.CR.Tiny
-public import Mathri.Cos.F64.Lower
+import Mathri.Sin.F64.CR.Tiny
+import Mathri.Cos.F64.Lower
 public import Mathri.Cos.F64.CR.TMD
+import Mathri.F64.Exact
+import Mathri.Sin.F64.PHR
 
 @[expose] public section
 

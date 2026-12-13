@@ -8,6 +8,7 @@ module
 
 public import Mathri.Pow.F64.CR.NoFail
 public import Mathri.Pow.F64.ShellR
+import Mathri.Pow.F64.P0.Spec
 
 @[expose] public section
 

@@ -6,9 +6,9 @@ at `q = 0` it is `±0` (`atKM_zero`).
 module
 
 public import Mathri.Atan.F32.AnyMode.Red
-public import Mathri.Atan.F32.AnyMode.Err
+import Mathri.Atan.F32.AnyMode.Err
 public import Mathri.Atan.F32.Core
-public import Mathri.F64.ModeDiv
+import Mathri.F64.ModeDiv
 
 @[expose] public section
 

@@ -10,13 +10,14 @@ module
 
 public import Mathri.Exp2.F64.Data
 public import Mathri.Exp2.F64.Kernel
-public import Mathri.Exp2.F64.Spec
+import Mathri.Exp2.F64.Spec
 public import Mathri.Exp2.F64.CR.Spec
 public import Mathri.Exp2.F64.CR.AccSpec
 public import Mathri.Exp2.F64.CR.LinAcc
 public import Mathri.Exp2.F64.NoFma
 public import Mathri.Exp2.F64.P1.Data
 public import Mathri.Exp2.F64.P1.Spec
+import Mathri.Exp2.F64.CR.AccRed
 
 @[expose] public section
 

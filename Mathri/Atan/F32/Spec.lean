@@ -11,13 +11,14 @@ module
 
 public import Mathri.Atan.Spec
 public import Mathri.Atan.F32.AtanKer
-public import Mathri.Atan.F32.AsinKer
+import Mathri.Atan.F32.AsinKer
 public import Mathri.Atan.F32.CR.TMD
-public import Mathri.F32.Sign
-public import Mathri.F32.Class
-public import Mathri.Sin.F32.CR.Spec
-public import Mathri.Sin.F32.P0.Faithful
-public import Mathri.Sin.F32.P0.CW
+import Mathri.F32.Sign
+import Mathri.F32.Class
+import Mathri.Sin.F32.CR.Spec
+import Mathri.Sin.F32.P0.Faithful
+import Mathri.Sin.F32.P0.CW
+import Mathri.F32.Hard
 
 @[expose] public section
 

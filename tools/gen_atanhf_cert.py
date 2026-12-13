@@ -263,7 +263,8 @@ theorem near_ok : near.all (fun c => region.nearOK c.1 c.2.1 c.2.2 &&
   decide +kernel
 """)
     out.append(f"end Mathri.Asinh.F32.CR.AtanhCert.{name}\n")
-    open(os.path.join(OUT, name + ".lean"), "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out), private=PRIVATE))
+    open(os.path.join(OUT, name + ".lean"), "w", encoding="utf-8", newline="\n").write(
+        as_module("\n".join(out), private=PRIVATE, private_imports=r"Mathri\.F32\.ExpEnc"))
     return name
 
 

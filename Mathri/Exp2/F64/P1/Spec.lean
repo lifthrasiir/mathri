@@ -8,6 +8,8 @@ within 1 ulp (`e64F_spec`).
 module
 
 public import Mathri.Exp2.F64.P1.Kernel
+import Mathri.F64.Bits
+import Mathri.F64.Word
 
 @[expose] public section
 

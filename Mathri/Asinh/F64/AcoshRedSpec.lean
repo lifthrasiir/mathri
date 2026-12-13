@@ -11,8 +11,9 @@ The reduction of the binary64 `acosh` (`Mathri.Asinh.F64.AcoshRed`) against `x +
 module
 
 public import Mathri.Asinh.F64.AcoshRed
-public import Mathri.Asinh.F64.AcoshRedErr
-public import Mathri.Asinh.F64.RedSpec
+import Mathri.Asinh.F64.AcoshRedErr
+import Mathri.Asinh.F64.RedSpec
+import Mathri.F64.FastSum
 
 @[expose] public section
 

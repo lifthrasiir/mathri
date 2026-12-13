@@ -7,9 +7,9 @@ for any `t ≥ 1` with `log t ≥ 2^-26`).
 -/
 module
 
-public import Mathri.Asinh.F64.CR.FastReal
+import Mathri.Asinh.F64.CR.FastReal
 public import Mathri.Asinh.F64.AtanhRedSpec
-public import Mathri.Asinh.F64.AtanhCore
+import Mathri.Asinh.F64.AtanhCore
 
 @[expose] public section
 

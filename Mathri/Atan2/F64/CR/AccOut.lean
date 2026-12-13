@@ -8,7 +8,8 @@ everything between.
 module
 
 public import Mathri.Atan2.F64.CR.Acc
-public import Mathri.Sin.F64.CR.AccOut
+import Mathri.Sin.F64.CR.AccOut
+import Mathri.F64.Exact
 
 @[expose] public section
 

@@ -7,7 +7,7 @@ module
 
 public import Mathri.Pow.F64.CR.Exact
 -- `Exp.evalP`'s equations, generated there (about 9 s in a module that generates them itself)
-public import Mathri.Pow.F64.Fn
+import Mathri.Pow.F64.Fn
 
 @[expose] public section
 

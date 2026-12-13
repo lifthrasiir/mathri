@@ -6,10 +6,10 @@
 module
 
 public import Mathri.Atan2.F32.IN.Spec
-public import Mathri.Atan2.Promise
+import Mathri.Atan2.Promise
 public import Mathri.Atan.F32.Data
 public import Mathri.Atan.F64.CR.AccData
-public import Mathri.Atan.F64.CR.Inst
+import Mathri.Atan.F64.CR.Inst
 
 @[expose] public section
 

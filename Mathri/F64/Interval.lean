@@ -13,8 +13,8 @@ Binary64 enclosures, the promise of the interval versions `mathri_<func>_in` on 
 module
 
 public import Mathri.F64.Scale
-public import Mathri.F64.Sign
-public import Mathri.F64.Ovf
+import Mathri.F64.Sign
+import Mathri.F64.Ovf
 
 @[expose] public section
 

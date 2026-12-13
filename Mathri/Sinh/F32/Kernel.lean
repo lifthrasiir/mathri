@@ -9,10 +9,10 @@ module
 public import Mathri.Sinh.F32.Fn
 public import Mathri.Sinh.F32.Poly
 public import Mathri.Exp.F32.Kernel
-public import Mathri.Real.Sinh
-public import Mathri.F32.Cmp
-public import Mathri.Atan.F32.Arc
-public import Mathri.Sin.F32.CR.Kernel
+import Mathri.Real.Sinh
+import Mathri.F32.Cmp
+import Mathri.Atan.F32.Arc
+import Mathri.Sin.F32.CR.Kernel
 public import Mathri.F32.Word
 
 @[expose] public section

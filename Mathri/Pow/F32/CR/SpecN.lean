@@ -12,7 +12,7 @@ The core with the correctly rounded tail runs on `Y = (double)n` (`pwnMag_cr`):
 module
 
 public import Mathri.Pow.F32.CR.Spec
-public import Mathri.Pow.F32.CR.TMD
+import Mathri.Pow.F32.CR.TMD
 public import Mathri.Pow.F32.PownBig
 public import Mathri.Pow.F32.ShellN
 

@@ -6,7 +6,7 @@ every double (`Mathri.Sin.d1_sin_lower`, `Mathri.Cos.d1_cos_lower`).
 -/
 module
 
-public import Mathri.F32.PiDistHCert
+import Mathri.F32.PiDistHCert
 public import Mathri.Cos.F64.Lower
 public import Mathri.F32.Bits
 

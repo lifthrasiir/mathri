@@ -14,6 +14,7 @@ public import Mathri.Asinh.F64.CR.LinKer
 public import Mathri.Asinh.F64.CR.LinPre
 public import Mathri.Asinh.F64.CR.Spec
 public import Mathri.Log2.F64.CR.LinAcc
+public import Mathri.Asinh.F64.CR.LinW
 
 @[expose] public section
 

@@ -7,7 +7,7 @@ from the seed `RD` bring `R·D/F²` within `2^-252` of `1` (`bRec_iter`), and
 module
 
 public import Mathri.Atan2.F64.CR.AccInst
-public import Mathri.Atan.F64.CR.AccThetaRec
+import Mathri.Atan.F64.CR.AccThetaRec
 
 @[expose] public section
 

@@ -8,6 +8,7 @@ module
 
 public import Mathri.Pi.F64.NoFma.Red
 public import Mathri.Tan.F64.NoFma
+public import Mathri.Cos.F64.Fn
 
 @[expose] public section
 

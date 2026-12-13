@@ -8,7 +8,7 @@ The table-maker's dilemma of the binary32 `log2`, from the output side: what the
 -/
 module
 
-public import Mathri.Log.F32.CR.TMDMid
+import Mathri.Log.F32.CR.TMDMid
 public import Mathri.Log2.F32.CR.TMDCell
 public import Mathri.Log2.F32.CR.Cert
 public import Mathri.Log2.F32.Lanes

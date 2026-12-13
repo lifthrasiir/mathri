@@ -125,7 +125,7 @@ def p1 : CertifiedExpf where
 end Mathri.Exp.F32.Inst
 '''
     with open(OUT, 'w', encoding='utf-8', newline='\n') as f:
-        f.write(as_module(text))
+        f.write(as_module(text, private_imports=r"Mathri\.Exp\.F32\.Spec"))
 
 
 if __name__ == '__main__':

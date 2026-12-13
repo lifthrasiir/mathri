@@ -10,12 +10,14 @@
 -/
 module
 
-public import Mathri.Asinh.F64.CR.AccLogV
+import Mathri.Asinh.F64.CR.AccLogV
 public import Mathri.Asinh.F64.CR.AccWord
-public import Mathri.Asinh.F64.CR.AccOut
-public import Mathri.Asinh.F64.CR.TMD
-public import Mathri.Asinh.F64.Core
+import Mathri.Asinh.F64.CR.AccOut
+import Mathri.Asinh.F64.CR.TMD
+import Mathri.Asinh.F64.Core
 public import Mathri.Log2.F64.CR.AccSpec
+import Mathri.Atan.F64.CR.AccSpecWord
+import Mathri.F64.Exact
 
 @[expose] public section
 

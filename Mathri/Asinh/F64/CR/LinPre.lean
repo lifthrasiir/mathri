@@ -6,6 +6,9 @@ that every finite `x` with `|x| ≥ 2^-26` meets it (`asPre_of`): the exponent f
 module
 
 public import Mathri.Asinh.F64.CR.AccSpec
+public import Mathri.Asinh.F64.CR.AccLogRed
+import Mathri.Asinh.F64.CR.AccLogV
+import Mathri.Asinh.F64.Core
 
 @[expose] public section
 

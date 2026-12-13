@@ -10,6 +10,7 @@ module
 
 public import Mathri.Exp2.F64.CR.LinRed
 public import Mathri.Exp.F64.CR.AccRed
+import Mathri.IR.LinWord
 
 @[expose] public section
 

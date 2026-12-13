@@ -12,7 +12,7 @@ inequality in `r` with `interval` (`Real.log 2` an atom it encloses) to get the 
 module
 
 public import Mathri.Sin.F32.CWFn
-public import Mathri.Real.Exp2
+import Mathri.Real.Exp2
 
 @[expose] public section
 

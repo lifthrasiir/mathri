@@ -10,9 +10,9 @@ Boolean check (`CRTab.ok`, decided by the kernel) give, for every entry: the rel
 -/
 module
 
-public import Mathri.Sin.F32.CR.Kernel
+import Mathri.Sin.F32.CR.Kernel
 public import Mathri.Real.PiBounds
-public import Mathri.Real.SinTaylor
+import Mathri.Real.SinTaylor
 
 @[expose] public section
 

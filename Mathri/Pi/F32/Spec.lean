@@ -6,6 +6,7 @@ exceptions (`pfFn_cr`), and the IEEE values at the zeros and poles in both cases
 module
 
 public import Mathri.Pi.F32.Fn
+import Mathri.Sin.F32.P0.CW
 
 @[expose] public section
 

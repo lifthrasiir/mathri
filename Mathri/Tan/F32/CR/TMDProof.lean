@@ -9,7 +9,8 @@ The default build keeps the axiom: the certificates take hours of kernel time. T
 -/
 module
 
-public import Mathri.Tan.F32.CR.Cert
+import Mathri.Tan.F32.CR.Cert
+public import Mathri.Tan.F32.CR.Cert.Hard
 
 @[expose] public section
 

@@ -24,7 +24,7 @@ Audit: each list between the markers is the tool's output, byte for byte,
 module
 
 public import Mathri.Sinh.F32.IN.TMD
-public import Mathri.Asinh.Spec
+import Mathri.Asinh.Spec
 
 @[expose] public section
 

@@ -6,8 +6,8 @@ polynomial is a cubic in `S` with small coefficients, and boxes see no cancellat
 -/
 module
 
-public import Mathri.Sin.OddPolyApprox
-public import Mathri.Real.CosTaylor
+import Mathri.Sin.OddPolyApprox
+import Mathri.Real.CosTaylor
 public import Mathri.Real.PiBounds
 
 @[expose] public section

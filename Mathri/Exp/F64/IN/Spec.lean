@@ -16,6 +16,8 @@ public import Mathri.Exp.F64.IN.TMD
 public import Mathri.Exp.F64.CR.AccSpec
 public import Mathri.Exp.F64.CR.Spec
 public import Mathri.Exp2.F64.IN.Spec
+import Mathri.F64.Exact
+import Mathri.F64.Word
 
 @[expose] public section
 

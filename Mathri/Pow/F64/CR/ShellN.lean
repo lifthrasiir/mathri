@@ -5,8 +5,8 @@ Where a run of the binary64 `pown` shell fails: only in the core's branch, where
 module
 
 public import Mathri.Pow.F64.FnN
-public import Mathri.Pow.F64.ShellN
-public import Mathri.Pow.F64.P0.Spec
+import Mathri.Pow.F64.ShellN
+import Mathri.Pow.F64.P0.Spec
 
 @[expose] public section
 

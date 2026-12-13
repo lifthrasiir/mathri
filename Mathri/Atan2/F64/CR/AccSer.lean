@@ -8,7 +8,7 @@ module
 
 public import Mathri.Atan2.F64.CR.AccInst
 public import Mathri.Atan.F64.CR.AccThetaSer
-public import Mathri.Atan.F64.CR.AccThetaJ
+import Mathri.Atan.F64.CR.AccThetaJ
 
 @[expose] public section
 

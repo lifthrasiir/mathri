@@ -23,8 +23,10 @@ public import Mathri.F32.RoundNear
 public import Mathri.F32.Interval
 public import Mathri.F64.Interval
 public import Mathri.IR.Mode
-public import Mathri.F64.Abs
-public import Mathri.F32.Class
+import Mathri.F64.Abs
+import Mathri.F32.Class
+import Mathri.F64.Bits
+import Mathri.F64.Sign
 
 @[expose] public section
 

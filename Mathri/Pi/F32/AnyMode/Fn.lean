@@ -24,7 +24,7 @@ module
 public import Mathri.Pi.F32.Fn
 public import Mathri.F64.Mode
 public import Mathri.F32.RndW
-public import Mathri.Exp2.F32.AnyMode.Fn
+import Mathri.Exp2.F32.AnyMode.Fn
 
 @[expose] public section
 

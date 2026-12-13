@@ -6,7 +6,7 @@ with its hard cases as exceptions.
 -/
 module
 
-public import Mathri.Atan.F32.Spec
+import Mathri.Atan.F32.Spec
 public import Mathri.Atan.F32.AnyMode.Spec
 public import Mathri.Atan.F32.Data
 

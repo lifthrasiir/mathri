@@ -7,6 +7,7 @@ from the specifications of its steps (`k2B_real`): with `q = x + ℓ` and
 module
 
 public import Mathri.Atan.F64.CR.FastKerBE
+import Mathri.Atan.F64.CR.FastKerBR
 
 @[expose] public section
 

@@ -6,7 +6,8 @@ kernel (`Mathri.Hypot.F32.P20`) is such a line.
 module
 
 public import Mathri.Hypot.F32.Err
-public import Mathri.Hypot.Lines
+import Mathri.Hypot.Lines
+public import Mathri.F64.Ovf
 
 @[expose] public section
 

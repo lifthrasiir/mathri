@@ -9,7 +9,7 @@ one above).
 module
 
 public import Mathri.Atan.F64.CR.FastSpecRound
-public import Mathri.Real.Sinh
+import Mathri.Real.Sinh
 
 @[expose] public section
 

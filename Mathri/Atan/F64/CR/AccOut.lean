@@ -7,7 +7,8 @@ exponent raised by one.
 module
 
 public import Mathri.Atan.F64.CR.Acc
-public import Mathri.F64.Scale
+import Mathri.F64.Scale
+import Mathri.F64.Exact
 
 @[expose] public section
 

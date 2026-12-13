@@ -7,7 +7,7 @@ round-to-nearest; the rest is `l64nBodyM_spec`.
 module
 
 public import Mathri.Asinh.F32.AnyMode.Body
-public import Mathri.Log2.F64.Spec
+import Mathri.Log2.F64.Spec
 
 @[expose] public section
 

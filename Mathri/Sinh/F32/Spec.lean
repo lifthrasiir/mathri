@@ -15,6 +15,9 @@ public import Mathri.Sinh.Spec
 public import Mathri.Sinh.F32.Kernel
 public import Mathri.Sinh.F32.CR.TMD
 public import Mathri.Atan.F32.Spec
+import Mathri.F32.Hard
+import Mathri.Real.Sinh
+import Mathri.Sin.F32.P0.CW
 
 @[expose] public section
 

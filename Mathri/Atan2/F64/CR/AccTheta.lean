@@ -12,7 +12,8 @@ error, scaled by `2^d`, stays below `96`; for `j = 0`, `T[0] = 0`.
 module
 
 public import Mathri.Atan2.F64.CR.AccRec
-public import Mathri.Atan2.F64.CR.AccThetaReal
+import Mathri.Atan2.F64.CR.AccThetaReal
+import Mathri.Atan.F64.CR.AccThetaJ
 
 @[expose] public section
 

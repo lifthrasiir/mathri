@@ -12,9 +12,12 @@ module
 
 public import Mathri.Sinh.F64.CR.AccSpec
 public import Mathri.Sinh.F64.CR.Fn
-public import Mathri.Sinh.F64.CR.TMD
-public import Mathri.Sinh.F64.Spec
+import Mathri.Sinh.F64.CR.TMD
+import Mathri.Sinh.F64.Spec
 public import Mathri.Exp.F64.CR.AccRed
+import Mathri.Exp.F64.Spec
+import Mathri.F64.Abs
+import Mathri.F64.Word
 
 @[expose] public section
 

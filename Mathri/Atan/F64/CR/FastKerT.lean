@@ -10,8 +10,9 @@ as `k2T_real` collects them.
 -/
 module
 
-public import Mathri.Atan.F64.CR.FastKerP
+import Mathri.Atan.F64.CR.FastKerP
 public import Mathri.Atan.F64.CoreT
+import Mathri.Real.Atan
 
 @[expose] public section
 

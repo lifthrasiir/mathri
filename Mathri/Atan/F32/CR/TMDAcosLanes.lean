@@ -7,6 +7,9 @@ the midpoint near `arccos x` is a lane of one region (`Jtop = 4788186` is the la
 module
 
 public import Mathri.Atan.F32.CR.TMDAcosNear
+public import Mathri.Atan.F32.CR.AcosCells
+import Mathri.Atan.F32.CR.AcosCert
+import Mathri.Log.F32.CR.TMDMid
 
 @[expose] public section
 

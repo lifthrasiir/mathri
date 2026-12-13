@@ -10,6 +10,8 @@ The big fast path of the correctly rounded binary64 `sinh`, which is `cosh`'s
 module
 
 public import Mathri.Sinh.F64.CR.FastBig
+import Mathri.Exp2.F64.CR.Fast
+import Mathri.F64.Word
 
 @[expose] public section
 

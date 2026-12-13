@@ -11,6 +11,10 @@ Below `2^-26` the shell returns `1`, which is `RN(cosh x)` there: the largest su
 module
 
 public import Mathri.Sinh.F64.CR.AccPath
+import Mathri.Exp.F64.Spec
+public import Mathri.F64.Exact
+public import Mathri.F64.Word
+public import Mathri.Sinh.F64.Spec
 
 @[expose] public section
 

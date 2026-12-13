@@ -15,6 +15,9 @@ public import Mathri.Log2.F32.IN.Fn
 public import Mathri.Log2.F32.Spec
 public import Mathri.Log2.F32.IN.TMD
 public import Mathri.F32.EndsEx
+import Mathri.F32.Decode
+import Mathri.F32.Hard
+import Mathri.F32.Word
 
 @[expose] public section
 

@@ -7,8 +7,9 @@ half the spacing of its binade (`rn_below`) (`a64K2T_spec`).
 -/
 module
 
-public import Mathri.Atan.F64.CR.FastKerTA
+import Mathri.Atan.F64.CR.FastKerTA
 public import Mathri.Atan.F64.CR.FastInst
+import Mathri.Atan.F64.CR.FastKerP
 
 @[expose] public section
 

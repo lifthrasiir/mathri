@@ -8,6 +8,7 @@ module
 
 public import Mathri.Exp2.F32.Red
 public import Mathri.Exp2.F32.Err
+import Mathri.F64.Bits
 
 @[expose] public section
 

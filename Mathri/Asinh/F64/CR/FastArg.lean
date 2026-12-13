@@ -6,8 +6,9 @@ The arguments `(c, X)` of Ziv's test in the binary64 `asinh_cr` (`asArgCR_spec`)
 module
 
 public import Mathri.Asinh.F64.CR.Fn
-public import Mathri.Asinh.F64.CR.FastReal
-public import Mathri.Asinh.F64.RedSpec
+import Mathri.Asinh.F64.CR.FastReal
+import Mathri.Asinh.F64.RedSpec
+import Mathri.F64.FastSum
 
 @[expose] public section
 

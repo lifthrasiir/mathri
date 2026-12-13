@@ -16,7 +16,8 @@ only give `2^3` ulps.
 module
 
 public import Mathri.Tan.F64.Fn
-public import Mathri.Sin.F64.P26.Kernel
+import Mathri.Sin.F64.P26.Kernel
+public import Mathri.Cos.F64.Fn
 
 @[expose] public section
 

@@ -7,8 +7,10 @@ rounded (`a ≤ 1`) or `π/2 - K(1/a)` (`a > 1`), within `2^-54` relative before
 module
 
 public import Mathri.Atan.F64.SpecKer
-public import Mathri.Atan.F64.RedDivS
+import Mathri.Atan.F64.RedDivS
 public import Mathri.Atan.Spec
+import Mathri.Atan.F64.SpecReal
+import Mathri.F64.Exact
 
 @[expose] public section
 

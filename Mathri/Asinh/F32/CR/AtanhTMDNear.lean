@@ -12,8 +12,9 @@ module
 public import Mathri.F32.TanhReal
 public import Mathri.Asinh.F32.CR.AtanhTMDCell
 public import Mathri.Asinh.F32.CR.AtanhCert
-public import Mathri.Asinh.F32.CR.TMDNear
-public import Mathri.Real.Tanh
+import Mathri.Asinh.F32.CR.TMDNear
+import Mathri.Real.Tanh
+import Mathri.Log.F32.CR.TMDMid
 
 @[expose] public section
 

@@ -10,9 +10,10 @@ Without exceptions it is faithful with no axiom (`tfFn_faithful`): `q` is within
 module
 
 public import Mathri.Tan.F32.Core
-public import Mathri.Tan.F32.Tiny
+import Mathri.Tan.F32.Tiny
 public import Mathri.Tan.Spec
 public import Mathri.Sin.F32.CR.Faithful
+public import Mathri.F32.Hard
 
 @[expose] public section
 

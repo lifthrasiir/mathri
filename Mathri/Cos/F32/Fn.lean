@@ -10,6 +10,8 @@ module
 public import Mathri.Cos.F32.CWFn
 public import Mathri.Cos.F32.PH
 public import Mathri.Sin.F32.Fn
+import Mathri.Cos.F32.P0.CW
+import Mathri.F32.Word
 
 @[expose] public section
 

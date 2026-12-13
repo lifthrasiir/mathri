@@ -11,7 +11,7 @@ module
 
 public import Mathri.Pow.F64.CR.Acc
 public import Mathri.Pow.Spec
-public import Mathri.Exp2.F64.CR.AccOut
+import Mathri.Exp2.F64.CR.AccOut
 
 @[expose] public section
 

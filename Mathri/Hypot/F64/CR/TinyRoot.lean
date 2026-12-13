@@ -8,9 +8,10 @@ module
 
 public import Mathri.Hypot.F64.CR.Test
 public import Mathri.F64.Cvt
-public import Mathri.F64.Next
-public import Mathri.Hypot.F64.CR.Err
-public import Mathri.F64.Ovf
+import Mathri.F64.Next
+import Mathri.Hypot.F64.CR.Err
+import Mathri.F64.Ovf
+import Mathri.F64.Bits
 
 @[expose] public section
 

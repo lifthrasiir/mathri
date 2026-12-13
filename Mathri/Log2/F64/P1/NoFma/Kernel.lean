@@ -6,7 +6,7 @@ The tail of the FMA-free binary64 `p1` (`Mathri.Log2.F64.P1.NoFma.Fn`) on binary
 module
 
 public import Mathri.Log2.F64.P1.Kernel
-public import Mathri.Log2.F64.P1.NoFma.Err
+import Mathri.Log2.F64.P1.NoFma.Err
 public import Mathri.Log2.F64.P1.NoFma.Fn
 public import Mathri.F64.Split
 

@@ -5,6 +5,7 @@ The core `K2` of the binary64 `atan_cr`, `asin_cr` and `acos_cr` fast paths, as 
 module
 
 public import Mathri.Atan.F64.CR.FnK2D
+import Mathri.Atan.F64.FnEval
 
 @[expose] public section
 

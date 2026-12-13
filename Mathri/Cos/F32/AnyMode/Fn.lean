@@ -13,7 +13,7 @@ its bound in every rounding mode, without the exceptions, as `Mathri.Sin.anySinF
 module
 
 public import Mathri.Sin.F32.AnyMode.Fn
-public import Mathri.Cos.F32.CR.Fn
+import Mathri.Cos.F32.CR.Fn
 
 @[expose] public section
 

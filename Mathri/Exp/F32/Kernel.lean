@@ -11,6 +11,7 @@ module
 
 public import Mathri.Exp.F32.Red
 public import Mathri.Exp2.F32.Kernel
+import Mathri.F64.Bits
 
 @[expose] public section
 

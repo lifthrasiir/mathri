@@ -5,7 +5,9 @@ the error on real numbers (`a64T_real`), then every operation finite and within 
 -/
 module
 
-public import Mathri.Atan.F64.CoreT
+import Mathri.Atan.F64.CoreT
+public import Mathri.Atan.F64.Kernel
+public import Mathri.Atan.F64.Table
 
 @[expose] public section
 

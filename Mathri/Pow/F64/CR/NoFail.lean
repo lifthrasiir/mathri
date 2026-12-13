@@ -10,6 +10,7 @@ module
 public import Mathri.Pow.F64.CR.Spec
 public import Mathri.Pow.F64.CR.Und
 public import Mathri.Pow.F64.CR.Mid
+import Mathri.Pow.F64.P0.Spec
 
 @[expose] public section
 

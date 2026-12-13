@@ -10,8 +10,10 @@ module
 
 public import Mathri.Exp2.F64.Red
 public import Mathri.Exp2.F64.Table
-public import Mathri.Exp2.F64.Err
-public import Mathri.Sin.F64.Kernel
+import Mathri.Exp2.F64.Err
+import Mathri.Sin.F64.Kernel
+import Mathri.F64.Bits
+import Mathri.F64.Err
 
 @[expose] public section
 

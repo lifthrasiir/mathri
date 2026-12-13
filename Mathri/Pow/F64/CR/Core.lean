@@ -14,7 +14,8 @@ module
 
 public import Mathri.Pow.F64.CR.Fn
 public import Mathri.Pow.F64.CR.Fast
-public import Mathri.Pow.F64.CR.Edge
+import Mathri.Pow.F64.CR.Edge
+import Mathri.Pow.F64.P0.Spec
 
 @[expose] public section
 

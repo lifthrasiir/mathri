@@ -9,7 +9,8 @@ the program returns `x`, faithful in every mode.
 module
 
 public import Mathri.Tan.F32.AnyMode.Fn
-public import Mathri.Sin.F32.P0.Faithful
+import Mathri.Sin.F32.P0.Faithful
+public import Mathri.Tan.F32.Tiny
 
 @[expose] public section
 

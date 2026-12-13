@@ -14,7 +14,8 @@ Also here: a finite binary64 word of value zero is `±0`, and the lower bounds o
 module
 
 public import Mathri.Sin.F32.CR.Fast
-public import Mathri.Sin.F32.CR.Fn
+import Mathri.Sin.F32.CR.Fn
+public import Mathri.F64.Bits
 
 @[expose] public section
 

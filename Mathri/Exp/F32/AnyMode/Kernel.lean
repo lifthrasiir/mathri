@@ -9,7 +9,8 @@ module
 public import Mathri.Exp.F32.Kernel
 public import Mathri.Exp.F32.AnyMode.Red
 public import Mathri.Exp2.F32.AnyMode.Kernel
-public import Mathri.Exp2.F32.AnyMode.Red
+import Mathri.Exp2.F32.AnyMode.Red
+import Mathri.F64.Bits
 
 @[expose] public section
 

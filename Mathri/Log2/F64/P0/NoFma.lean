@@ -6,6 +6,7 @@ The kernel is `p0`'s with the body `l64nBody`, which meets the same obligation a
 module
 
 public import Mathri.Log2.F64.P0.NoFma.Fn
+public import Mathri.Log2.F64.Spec
 
 @[expose] public section
 

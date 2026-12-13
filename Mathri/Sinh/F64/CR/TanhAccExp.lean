@@ -12,8 +12,10 @@ module
 
 public import Mathri.Sinh.F64.CR.TanhAcc
 public import Mathri.Sinh.F64.CR.AccKer
-public import Mathri.Sinh.F64.TanhKernel
-public import Mathri.Real.Exp
+import Mathri.Sinh.F64.TanhKernel
+import Mathri.Real.Exp
+public import Mathri.Exp.F64.CR.AccRed
+import Mathri.Real.Tanh
 
 @[expose] public section
 

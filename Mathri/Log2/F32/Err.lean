@@ -11,8 +11,9 @@ The last two operations, `t = p + Ll` and `y = (k + Lh) + t`, give the bound aga
 -/
 module
 
-public import Mathri.Sin.F32.CR.Kernel
+import Mathri.Sin.F32.CR.Kernel
 public import Mathri.Real.Log2
+public import Mathri.Real.Exp2
 
 @[expose] public section
 

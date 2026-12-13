@@ -12,8 +12,10 @@ module
 
 public import Mathri.Asinh.F64.CR.AcoshFastArg
 public import Mathri.Asinh.F64.CR.AcoshLinPre
-public import Mathri.Asinh.F64.CR.Spec
+import Mathri.Asinh.F64.CR.Spec
 public import Mathri.Asinh.F64.AcoshSpec
+import Mathri.Asinh.F64.AcoshCore
+import Mathri.Log.F64.CR.Spec
 
 @[expose] public section
 

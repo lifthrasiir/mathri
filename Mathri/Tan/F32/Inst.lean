@@ -6,10 +6,10 @@ with its hard cases as exceptions.
 -/
 module
 
-public import Mathri.Tan.F32.Fn
+import Mathri.Tan.F32.Fn
 public import Mathri.Tan.F32.AnyMode.Spec
 public import Mathri.Sin.F32.CR.Gen
-public import Mathri.Tan.F32.CR.TMD
+import Mathri.Tan.F32.CR.TMD
 
 @[expose] public section
 

@@ -17,7 +17,9 @@ public import Mathri.Sinh.F32.IN.Fn
 public import Mathri.Sinh.F32.IN.TMD
 public import Mathri.Sinh.F32.Spec
 public import Mathri.Atan.F32.IN.Spec
-public import Mathri.Real.HypTiny
+import Mathri.Real.HypTiny
+import Mathri.F32.Decode
+import Mathri.Real.Sinh
 
 @[expose] public section
 

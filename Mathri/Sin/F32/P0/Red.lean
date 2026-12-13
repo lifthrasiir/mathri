@@ -14,7 +14,7 @@ Reduction modulo π/2 into a pair `hi + lo`, for the faithful (`p = 0`) sine.
 -/
 module
 
-public import Mathri.Sin.F32.CW
+import Mathri.Sin.F32.CW
 public import Mathri.F32.EFT
 
 @[expose] public section

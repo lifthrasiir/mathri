@@ -13,6 +13,8 @@ module
 public import Mathri.IR.LinInline
 public import Mathri.Pi.F64.CR.Acc
 public import Mathri.Tan.F64.CR.LinAcc
+public import Mathri.F64.Exact
+import Mathri.Pi.F64.Red
 
 @[expose] public section
 

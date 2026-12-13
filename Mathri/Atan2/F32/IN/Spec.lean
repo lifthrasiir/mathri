@@ -13,11 +13,12 @@ The sign of `y` negates and swaps the ends (`enclX_neg`).
 module
 
 public import Mathri.Atan2.F32.IN.Fn
-public import Mathri.Atan2.F32.IN.Tiny
-public import Mathri.Atan2.F32.IN.TMD
+import Mathri.Atan2.F32.IN.Tiny
+import Mathri.Atan2.F32.IN.TMD
 public import Mathri.Atan2.F32.CR.Spec
 public import Mathri.Atan2.F32.Spec
-public import Mathri.F32.InShellSpec
+import Mathri.F32.InShellSpec
+import Mathri.F32.Class
 
 @[expose] public section
 

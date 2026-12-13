@@ -10,7 +10,9 @@ The program uses no FMA: it is the binary32 `sin` for targets without one, in ev
 module
 
 public import Mathri.Sin.F32.CR.Spec
-public import Mathri.Sin.F32.P0.CW
+import Mathri.Sin.F32.P0.CW
+public import Mathri.F32.Decode
+import Mathri.Sin.F32.CR.Tiny
 
 @[expose] public section
 

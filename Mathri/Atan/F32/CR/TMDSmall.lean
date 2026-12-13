@@ -5,6 +5,8 @@ The binary32 `asin` below the regions of `Mathri.Atan.F32.CR.Cert`: for `0 ≤ x
 module
 
 public import Mathri.Atan.F32.CR.TMDCell
+import Mathri.F32.RoundNear
+public import Mathri.F32.ScaleReal
 
 @[expose] public section
 

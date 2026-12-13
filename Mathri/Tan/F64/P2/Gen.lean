@@ -7,7 +7,7 @@ Do not edit: rerun the script.
 module
 
 public import Mathri.Tan.F64.Div
-public import Mathri.Sin.F64.TableData
+import Mathri.Sin.F64.TableData
 
 @[expose] public section
 

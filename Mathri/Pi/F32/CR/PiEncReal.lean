@@ -6,7 +6,7 @@ the Taylor sums at `θ = N·2^-T` as in `Mathri.F32.trigOK_sound` (`trigT_bounds
 module
 
 public import Mathri.Pi.F32.CR.PiEnc
-public import Mathri.F32.TrigEncReal
+import Mathri.F32.TrigEncReal
 public import Mathri.Real.PiBounds
 public import Mathri.F32.RotReal
 

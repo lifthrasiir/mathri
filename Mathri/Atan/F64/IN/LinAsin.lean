@@ -6,7 +6,7 @@ program (`Mathri.Atan.gAsin`) with the truncating output `gArcOutZ`, printed as 
 -/
 module
 
-public import Mathri.Atan.F64.CR.LinAsin
+import Mathri.Atan.F64.CR.LinAsin
 public import Mathri.Atan.F64.CR.LinPreSin
 public import Mathri.Atan.F64.IN.LinAcc
 

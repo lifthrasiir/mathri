@@ -17,6 +17,7 @@ An entry `R`, `Lh`, `Ll` of the interval `i` satisfies (`lq64EntryOK b2 i`):
 module
 
 public import Mathri.Log2.P1.Table
+import Mathri.Real.Log2
 
 @[expose] public section
 

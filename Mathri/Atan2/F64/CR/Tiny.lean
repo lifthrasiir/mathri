@@ -15,11 +15,11 @@ The test takes `1 ≤ k ≤ 2^52`, `S < 53` (which a tie needs: `2^S` divides `M
 -/
 module
 
-public import Mathri.Atan2.F64.CR.TinyRound
-public import Mathri.Atan.F64.Kernel
+import Mathri.Atan2.F64.CR.TinyRound
+import Mathri.Atan.F64.Kernel
 public import Mathri.F64.Cvt
-public import Mathri.F64.Abs
-public import Mathri.F64.Scale
+import Mathri.F64.Abs
+import Mathri.F64.Scale
 
 @[expose] public section
 

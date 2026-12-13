@@ -6,8 +6,9 @@ in `FastKerB`).
 -/
 module
 
-public import Mathri.Atan.F64.CR.FastKerB
+import Mathri.Atan.F64.CR.FastKerB
 public import Mathri.Atan.F64.CR.FastKerTF
+import Mathri.Atan.F64.CR.FastKerW
 
 @[expose] public section
 

@@ -17,7 +17,7 @@ With `w = wh + zl = z·R - 1` (exactly), `C1 = C1h + C1l`, `C2 = C2h + C2l` and
 module
 
 public import Mathri.Log2.F64.Table
-public import Mathri.Sin.F64.CR.FastKernel
+import Mathri.Sin.F64.CR.FastKernel
 
 @[expose] public section
 

@@ -19,8 +19,12 @@ module
 
 public import Mathri.Atan2.F32.AnyMode.Fn
 public import Mathri.Atan2.F32.Kernel
-public import Mathri.Atan.F32.AnyMode.Kernel
-public import Mathri.F32.RndW
+import Mathri.Atan.F32.AnyMode.Kernel
+import Mathri.F32.RndW
+import Mathri.Atan.F32.AnyMode.Core
+import Mathri.Atan2.F32.Tiny
+import Mathri.F64.Err
+import Mathri.F64.ModeDiv
 
 @[expose] public section
 

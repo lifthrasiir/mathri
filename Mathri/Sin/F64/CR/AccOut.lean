@@ -6,7 +6,8 @@ rounded by 11 bits to nearest-even, and the exponent `log₂N + 799`.
 module
 
 public import Mathri.Sin.F64.CR.AccRound
-public import Mathri.F64.Bits
+import Mathri.F64.Bits
+import Mathri.Sin.F64.PHR
 
 @[expose] public section
 

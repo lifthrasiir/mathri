@@ -11,7 +11,8 @@ Words of the binary64 `atan2` (`Mathri.Atan2.atan2G`, `Mathri.Atan2.a2Gen`):
 module
 
 public import Mathri.Atan2.F64.Fn
-public import Mathri.Atan.F64.SpecWord
+import Mathri.Atan.F64.SpecWord
+import Mathri.F64.Sign
 
 @[expose] public section
 

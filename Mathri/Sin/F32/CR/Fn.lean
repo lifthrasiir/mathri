@@ -15,7 +15,7 @@ module
 public import Mathri.Sin.F32.CR.Core
 public import Mathri.Sin.F32.CR.Fast
 public import Mathri.Sin.F32.CR.Slow
-public import Mathri.Sin.F32.CR.Tiny
+import Mathri.Sin.F32.CR.Tiny
 public import Mathri.F64.Cvt
 public import Mathri.IR
 public import Mathri.IR.ExHash

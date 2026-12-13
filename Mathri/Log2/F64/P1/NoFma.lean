@@ -9,7 +9,8 @@ fast path is within 2 ulp of `log_b(x'·2^(1024 - a)) = log_b x` (`lq64nFast_spe
 module
 
 public import Mathri.Log2.F64.P1.NoFma.Core
-public import Mathri.Log2.F64.P1.Spec
+import Mathri.Log2.F64.P1.Spec
+public import Mathri.Log2.F64.Spec
 
 @[expose] public section
 

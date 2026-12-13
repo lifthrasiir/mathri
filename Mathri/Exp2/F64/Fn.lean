@@ -30,7 +30,7 @@ The programs need FMA (in `tl`).
 module
 
 public import Mathri.Exp2.Spec
-public import Mathri.IR
+import Mathri.IR
 
 @[expose] public section
 

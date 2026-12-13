@@ -8,8 +8,9 @@ module
 
 public import Mathri.Exp.F32.Spec
 public import Mathri.Exp.F32.AnyMode.Kernel
-public import Mathri.Exp2.F32.AnyMode.Spec
-public import Mathri.Sin.F32.P0.Faithful
+import Mathri.Exp2.F32.AnyMode.Spec
+import Mathri.Sin.F32.P0.Faithful
+import Mathri.F32.Decode
 
 @[expose] public section
 

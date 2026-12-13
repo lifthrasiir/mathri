@@ -12,12 +12,12 @@ rounded under `Mathri.TMD.exp_tmd`, and the FMA-free variants of `p0` and `cr`
 -/
 module
 
-public import Mathri.Exp.F64.Spec
+import Mathri.Exp.F64.Spec
 public import Mathri.Exp.F64.CR.LinAcc
 public import Mathri.Exp.F64.NoFma
 public import Mathri.Exp.F64.P1.Spec
 public import Mathri.Exp2.F64.Inst
-public import Mathri.Exp2.F64.P1.Data
+import Mathri.Exp2.F64.P1.Data
 
 @[expose] public section
 

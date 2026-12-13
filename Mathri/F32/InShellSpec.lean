@@ -8,9 +8,10 @@ within `b` of the exact result (`inMainV`, `inMain`).
 module
 
 public import Mathri.F32.InShell
-public import Mathri.F32.Hard
-public import Mathri.IR.ExHashNodup
-public import Mathri.F32.Word
+import Mathri.F32.Hard
+import Mathri.IR.ExHashNodup
+import Mathri.F32.Word
+import Mathri.F32.Decode
 
 @[expose] public section
 

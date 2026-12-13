@@ -8,7 +8,7 @@ module
 
 public import Mathri.Asinh.F32.Spec
 public import Mathri.Asinh.F32.Kernel
-public import Mathri.Asinh.F32.Red
+import Mathri.Asinh.F32.Red
 
 @[expose] public section
 

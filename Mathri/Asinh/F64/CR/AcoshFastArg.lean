@@ -6,9 +6,10 @@ The arguments `(c, X)` of Ziv's test in the binary64 `acosh_cr` (`acCRArg_spec`)
 module
 
 public import Mathri.Asinh.F64.CR.AcoshFn
-public import Mathri.Asinh.F64.CR.AcoshFastReal
-public import Mathri.Asinh.F64.CR.FastArg
-public import Mathri.Asinh.F64.AcoshRedSpec
+import Mathri.Asinh.F64.CR.AcoshFastReal
+import Mathri.Asinh.F64.CR.FastArg
+import Mathri.Asinh.F64.AcoshRedSpec
+import Mathri.F64.FastSum
 
 @[expose] public section
 

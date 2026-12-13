@@ -8,15 +8,17 @@ kernels (`Mathri.Exp2.E64KerOK`) on `x/log 2` (`efKer64_spec`), under the obliga
 module
 
 public import Mathri.Exp.F64.Red
-public import Mathri.Exp.F64.Err
+import Mathri.Exp.F64.Err
 public import Mathri.Exp2.F64.Kernel
 public import Mathri.Exp2.F64.Spec
+import Mathri.Exp2.F64.Err
+import Mathri.F64.Bits
 
 @[expose] public section
 
 namespace Mathri.Exp
 
-open Mathri.F64 Mathri.Exp2 Mathri.Sin FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.F64 Mathri.Exp2 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 set_option exponentiation.threshold 2000
 

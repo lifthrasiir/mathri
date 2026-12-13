@@ -10,14 +10,14 @@ The polynomial obligation bounds the coefficients against `(-1)^(j+1)/(j·log 2)
 module
 
 public import Mathri.Log2.Table
-public import Mathri.Log2.F32.Red
+import Mathri.Log2.F32.Red
 public import Mathri.Log2.F32.Err
 
 @[expose] public section
 
 namespace Mathri.Log2
 
-open Mathri.F64 Mathri.Sin FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 set_option exponentiation.threshold 2000
 

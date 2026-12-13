@@ -6,6 +6,7 @@ with the kernel `crKFM m` and a reduced argument within `2u·|T| + δ`, the kern
 module
 
 public import Mathri.Sin.F32.AnyMode.Kernel
+import Mathri.Sin.F32.CR.Poly
 
 @[expose] public section
 

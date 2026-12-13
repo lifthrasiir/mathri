@@ -13,9 +13,13 @@ module
 
 public import Mathri.Exp2.F64.IN.Fn
 public import Mathri.Exp2.F64.CR.Fast
-public import Mathri.F64.Abs
-public import Mathri.F64.FastSum
-public import Mathri.F64.Scale
+import Mathri.F64.Abs
+import Mathri.F64.FastSum
+import Mathri.F64.Scale
+import Mathri.F64.Bits
+import Mathri.F64.Ends
+import Mathri.F64.Err
+import Mathri.F64.Exact
 
 @[expose] public section
 

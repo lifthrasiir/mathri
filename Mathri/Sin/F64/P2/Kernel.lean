@@ -12,7 +12,7 @@ and the result is `sh + a5`. The leading product `ch·rh` is now rounded once, i
 -/
 module
 
-public import Mathri.Sin.F64.Approx
+import Mathri.Sin.F64.Approx
 public import Mathri.Sin.F64.Fn
 
 @[expose] public section

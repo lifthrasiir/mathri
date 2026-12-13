@@ -7,7 +7,7 @@ value; exact at `j = 0`.
 -/
 module
 
-public import Mathri.Real.PiBounds
+import Mathri.Real.PiBounds
 public import FloatLib.Tactic.Interval
 
 @[expose] public section

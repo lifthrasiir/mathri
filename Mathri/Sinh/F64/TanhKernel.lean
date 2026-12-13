@@ -14,9 +14,11 @@ The exp path of the binary64 `tanh` (`Mathri.Sinh.thExpF`) on `1/8 ≤ a ≤ 20`
 module
 
 public import Mathri.Sinh.F64.TanhDiv
-public import Mathri.Real.Tanh
+import Mathri.Real.Tanh
 public import Mathri.Sinh.F64.Kernel
 public import Mathri.Atan.F64.RedEFT
+import Mathri.F64.Err
+import Mathri.F64.Exact
 
 @[expose] public section
 

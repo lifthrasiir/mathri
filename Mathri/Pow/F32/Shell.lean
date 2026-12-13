@@ -7,7 +7,7 @@ integer `y`, `|x|^y` otherwise (`powR_sign`).
 module
 
 public import Mathri.Pow.F32.Word
-public import Mathri.F32.Class
+import Mathri.F32.Class
 public import Mathri.F64.Cvt
 public import Mathri.F32.Word
 

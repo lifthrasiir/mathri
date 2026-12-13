@@ -11,7 +11,8 @@ at most `1.1·|ℓ|`, and `3·u + A/8` when `|ℓ| ≥ 1/32` (`l2FarM`), for a t
 -/
 module
 
-public import Mathri.Log2.F32.Err
+import Mathri.Log2.F32.Err
+public import Mathri.F64.Err
 
 @[expose] public section
 
@@ -19,7 +20,7 @@ namespace Mathri.Log2
 
 set_option exponentiation.threshold 2000
 
-open Mathri.F64 Mathri.Sin
+open Mathri.F64
 
 /-- **Near `1`, in any mode**: the last two operations, with `|w| ≤ 1.1·|ℓ|`, the table's
 contributions small against `|ℓ|`, and the tail's approximation `p` within `A·|w| + 4η` of

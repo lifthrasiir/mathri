@@ -13,8 +13,10 @@ module
 
 public import Mathri.Cos.F64.CR.Acc
 public import Mathri.Tan.F64.CR.AccDiv
-public import Mathri.Tan.F64.Fn
+import Mathri.Tan.F64.Fn
 public import Mathri.Tan.F64.CR.TMD
+import Mathri.Cos.F64.Lower
+import Mathri.F64.Exact
 
 @[expose] public section
 

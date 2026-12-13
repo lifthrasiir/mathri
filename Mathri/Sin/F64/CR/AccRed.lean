@@ -12,7 +12,7 @@ The same window serves every exponent, from `2^-27` to the largest binade.
 -/
 module
 
-public import Mathri.Sin.F64.PHR
+import Mathri.Sin.F64.PHR
 public import Mathri.Sin.F64.CR.AccTableData
 
 @[expose] public section

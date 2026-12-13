@@ -10,7 +10,8 @@ rather than `h`.
 -/
 module
 
-public import Mathri.Exp2.F64.CR.Fast
+import Mathri.Exp2.F64.CR.Fast
+public import Mathri.F64.Err
 
 @[expose] public section
 

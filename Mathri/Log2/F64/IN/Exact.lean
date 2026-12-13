@@ -8,8 +8,9 @@ fast and accurate paths need.
 module
 
 public import Mathri.Log2.F64.IN.Fn
-public import Mathri.Log2.F64.Spec
-public import Mathri.Log2.Red
+import Mathri.Log2.F64.Spec
+import Mathri.Log2.Red
+public import Mathri.F64.Exact
 
 @[expose] public section
 

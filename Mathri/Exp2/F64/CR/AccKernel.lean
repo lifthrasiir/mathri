@@ -14,7 +14,7 @@ natural numbers, and `K[j-1]` lies within two units below `(log 2)^j/j!·2^128`,
 module
 
 public import Mathri.Exp2.F64.CR.Acc
-public import Mathri.Real.Exp2
+import Mathri.Real.Exp2
 
 @[expose] public section
 

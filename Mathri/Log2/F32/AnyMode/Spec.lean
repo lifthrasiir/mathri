@@ -8,8 +8,10 @@ last rounding, on the words, is at least as close as rounding to nearest
 module
 
 public import Mathri.Log2.F32.AnyMode.Poly
-public import Mathri.Log2.F32.Spec
-public import Mathri.Sin.F32.P0.Faithful
+import Mathri.Log2.F32.Spec
+import Mathri.Sin.F32.P0.Faithful
+public import Mathri.F32.Decode
+import Mathri.F32.Word
 
 @[expose] public section
 

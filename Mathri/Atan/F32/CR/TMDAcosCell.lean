@@ -8,6 +8,8 @@ module
 
 public import Mathri.Atan.F32.CR.AcosCell
 public import Mathri.Atan.F32.CR.TMDCell
+import Mathri.F32.TrigEncReal
+import Mathri.Log.F32.CR.TMDCell
 
 @[expose] public section
 

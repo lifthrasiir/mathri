@@ -12,8 +12,9 @@ module
 
 public import Mathri.Log2.F32.P1.Fn
 public import Mathri.Log2.F32.P1.Table
-public import Mathri.Log2.F32.P1.Err
+import Mathri.Log2.F32.P1.Err
 public import Mathri.Log2.P1.Poly
+public import Mathri.F32.Decode
 
 @[expose] public section
 

@@ -12,6 +12,7 @@ module
 
 public import Mathri.Atan.F32.Red
 public import Mathri.Atan.F32.AnyMode.Fn
+import Mathri.F64.Bits
 
 @[expose] public section
 

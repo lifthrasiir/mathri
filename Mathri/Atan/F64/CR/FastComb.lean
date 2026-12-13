@@ -11,7 +11,8 @@ The combinations of the binary64 `atan`, `asin`, `acos` fast path: `C ∓ (H + L
 module
 
 public import Mathri.Atan.F64.CR.Fast
-public import Mathri.Atan.F64.Comb
+import Mathri.Atan.F64.Comb
+import Mathri.F64.Exact
 
 @[expose] public section
 

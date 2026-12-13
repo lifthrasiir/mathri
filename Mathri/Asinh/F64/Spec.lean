@@ -13,10 +13,10 @@ the sign of `x` put back (`Mathri.F64.sp64_odd`). `±∞` and NaN return `x`.
 module
 
 public import Mathri.Asinh.F64.Fn
-public import Mathri.Asinh.F64.RedSpec
-public import Mathri.Asinh.F64.Core
+import Mathri.Asinh.F64.RedSpec
+import Mathri.Asinh.F64.Core
 public import Mathri.Asinh.Spec
-public import Mathri.Atan.F64.SpecWord
+import Mathri.Atan.F64.SpecWord
 
 @[expose] public section
 

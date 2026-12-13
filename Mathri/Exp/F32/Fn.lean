@@ -19,7 +19,7 @@ program on every target.
 -/
 module
 
-public import Mathri.Exp.Spec
+import Mathri.Exp.Spec
 public import Mathri.Exp2.F32.Fn
 
 @[expose] public section

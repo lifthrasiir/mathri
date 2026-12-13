@@ -8,7 +8,10 @@
 -/
 module
 
-public import Mathri.Asinh.F64.CR.AtanhAccV
+import Mathri.Asinh.F64.CR.AtanhAccV
+public import Mathri.Asinh.F64.CR.AtanhAcc
+public import Mathri.Atan.F64.CR.AccInst
+import Mathri.Atan.F64.CR.AccThetaRec
 
 @[expose] public section
 

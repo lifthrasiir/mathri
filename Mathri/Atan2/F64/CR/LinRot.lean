@@ -12,6 +12,7 @@ module
 
 public import Mathri.Atan2.F64.CR.Acc
 public import Mathri.Atan.F64.CR.LinTheta
+import Mathri.Atan.F64.CR.LinBound
 
 @[expose] public section
 

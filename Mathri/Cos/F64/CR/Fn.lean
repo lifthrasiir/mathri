@@ -13,6 +13,7 @@ module
 public import Mathri.Sin.F64.CR.Fn
 public import Mathri.Cos.F64.Fn
 public import Mathri.Cos.F64.CR.Acc
+import Mathri.Cos.F64.Lower
 
 @[expose] public section
 

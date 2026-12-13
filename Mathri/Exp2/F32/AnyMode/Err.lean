@@ -7,7 +7,7 @@ argument within `|r| ≤ 1/63` (a directed rounding may pick the other neighbour
 module
 
 public import Mathri.Exp2.F32.Kernel
-public import Mathri.F64.Mode
+import Mathri.F64.Mode
 
 @[expose] public section
 

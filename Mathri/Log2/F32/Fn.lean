@@ -22,7 +22,7 @@ program on every target.
 -/
 module
 
-public import Mathri.Log2.Spec
+import Mathri.Log2.Spec
 public import Mathri.Log2.Red
 public import Mathri.Exp2.F32.Fn
 

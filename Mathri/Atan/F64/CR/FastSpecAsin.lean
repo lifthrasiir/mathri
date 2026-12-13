@@ -9,6 +9,9 @@ module
 
 public import Mathri.Atan.F64.CR.FastSpecAtan
 public import Mathri.Atan.F64.CR.FastSpecLoHi
+import Mathri.Atan.F64.CR.FastSpecRound
+import Mathri.Atan.F64.SpecKer
+import Mathri.Real.Atan
 
 @[expose] public section
 

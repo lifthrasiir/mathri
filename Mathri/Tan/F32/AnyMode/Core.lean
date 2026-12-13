@@ -12,6 +12,7 @@ module
 
 public import Mathri.Sin.F32.AnyMode.Kernel
 public import Mathri.Sin.F32.CR.Spec
+import Mathri.Sin.F32.CR.Poly
 
 @[expose] public section
 

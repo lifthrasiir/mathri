@@ -14,8 +14,10 @@ The product's rounding adds at most `2^-59` to each step (`|z·h| ≤ 1/63`), so
 -/
 module
 
-public import Mathri.Sinh.F64.TanhSpec
+import Mathri.Sinh.F64.TanhSpec
 public import Mathri.Sinh.F64.CR.TanhSpec
+public import Mathri.Exp2.F64.CR.Fast
+import Mathri.Real.Tanh
 
 @[expose] public section
 

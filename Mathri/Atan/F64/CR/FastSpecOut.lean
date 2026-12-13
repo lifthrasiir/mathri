@@ -9,8 +9,8 @@ module
 
 public import Mathri.Atan.F64.CR.FastSpecKer
 public import Mathri.Atan.F64.CR.FastComb
-public import Mathri.Atan.F64.SpecKer
-public import Mathri.Sin.F64.CR.Fast
+import Mathri.Atan.F64.SpecKer
+import Mathri.Sin.F64.CR.Fast
 
 @[expose] public section
 

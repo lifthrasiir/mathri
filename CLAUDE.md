@@ -67,13 +67,17 @@ Every file under `Mathri/`, and `Mathri.lean`, is a module of the Lean module sy
     module
 
     public import Mathri.F64.Ops
+    import Mathri.F64.Err
 
     @[expose] public section
 
-- An importer depends only on a module's public `.olean`, which does not hold proofs. An edit to a proof or a comment rebuilds only its own module. A new or changed statement still rebuilds every importer.
-- Give a new file this header. `python3 tools/leanmod.py FILE…` adds it.
-  - Generators write theirs through `as_module` from `tools/leanmod.py`.
-- A module sees only what its imports export. When a name is reached only through another package's private import, import the module that declares it.
+- An importer depends only on a module's public `.olean`, which does not hold proofs. An edit to a proof or a comment rebuilds only its own module. A new or changed statement rebuilds the modules that import it, directly or through `public import`s.
+- Give a new file this header. `python3 tools/leanmod.py FILE…` adds it (every import `public`; narrow them after).
+  - Generators write theirs through `as_module` from `tools/leanmod.py`; `private=` and `private_imports=` (regular expressions) mark lemmas and imports private.
+- `public import` only what the module's public part mentions: statements, and the bodies of definitions, proofs inside them included (`sound := …` is elaborated in the public scope). Everything else is a plain `import`, which the module's importers neither load nor depend on.
+- A module sees only what its imports export, so import directly what you use, not what an import happens to pass on. An `open N` of a namespace nothing visible declares fails, and with it the rest of that `open` line.
+- Mark `private` a lemma or definition used only in its own module. Not one a proof in an exposed definition uses, nor one another file names.
+- `Mathri.lean` keeps its imports public: it is the library.
 - `MathriEmit`, `MathriTMD` and `tests/` are not modules. A file that is not a module rebuilds when anything it imports changes, proofs included. That is cheap for these leaves.
 
 ## Generated C and its performance

@@ -9,7 +9,7 @@ The table-maker's dilemma of the binary32 `exp`, input by input: what each regio
 -/
 module
 
-public import Mathri.F32.ScaleReal
+import Mathri.F32.ScaleReal
 public import Mathri.Exp.F32.Lanes
 public import Mathri.Exp.F32.CR.Cert
 

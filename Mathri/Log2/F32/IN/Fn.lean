@@ -13,7 +13,7 @@ the program (`l2InOneOK`).
 -/
 module
 
-public import Mathri.Log2.F32.Fn
+import Mathri.Log2.F32.Fn
 public import Mathri.F32.EndsEx
 
 @[expose] public section

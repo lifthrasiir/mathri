@@ -5,6 +5,7 @@ public import FloatLib.Floats.Formats.BinaryInterchange.DirectedSemantics.Square
 public import FloatLib.Floats.Formats.BinaryInterchange.DirectedSemantics.Rounded
 public import FloatLib.Floats.Formats.BinaryInterchange.DirectedSemantics.Positive
 public import FloatLib.Floats.Formats.BinaryInterchange.Arithmetic.SqrtSemantics
+public import Mathri.F64.EFT
 
 @[expose] public section
 

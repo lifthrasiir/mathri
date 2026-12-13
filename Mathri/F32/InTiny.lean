@@ -10,6 +10,8 @@ side of `F(x)`, strictly (`Mathri.F32.EnclX`), since no binary32 but `x` lies wi
 module
 
 public import Mathri.F32.InShellSpec
+import Mathri.F32.Decode
+import Mathri.F32.Word
 
 @[expose] public section
 

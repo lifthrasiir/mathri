@@ -9,7 +9,9 @@ binary32 `x` with `|x| ≥ 2^-12` has `|sin x| ≥ 2^-30`, so the binary64 resul
 module
 
 public import Mathri.Sin.F32.AnyMode.Fn
-public import Mathri.Sin.F32.CR.Faithful
+import Mathri.Sin.F32.CR.Faithful
+public import Mathri.Sin.F32.CR.Tiny
+import Mathri.Sin.F32.P0.CW
 
 @[expose] public section
 

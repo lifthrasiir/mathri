@@ -10,7 +10,7 @@ promise.
 -/
 module
 
-public import Mathri.F32.EFT
+import Mathri.F32.EFT
 public import Mathri.F64.EFT
 public import Mathri.F32.Directed
 public import Mathri.IR

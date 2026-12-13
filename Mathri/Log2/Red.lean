@@ -16,7 +16,8 @@ module
 
 public import Mathri.F64.Scale
 public import Mathri.F64.Cvt
-public import Mathri.Real.Log2
+import Mathri.Real.Log2
+import Mathri.F64.Bits
 
 @[expose] public section
 

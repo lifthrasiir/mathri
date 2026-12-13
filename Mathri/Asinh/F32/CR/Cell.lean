@@ -12,7 +12,7 @@ both sides, by enclosures of `e^(±μ)` at the cell's two midpoints `μ` (`Mathr
 module
 
 public import Mathri.Log.F32.CR.Cell
-public import Mathri.Asinh.F32.CR.TMD
+import Mathri.Asinh.F32.CR.TMD
 
 @[expose] public section
 

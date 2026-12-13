@@ -10,7 +10,7 @@ The binary32 `sin(πr)`, `r ∈ (0, 1/2]`, and `cos(πa)`, `a ∈ [0, 1/4)`, dec
 module
 
 public import Mathri.Pi.F32.CR.PiCert
-public import Mathri.Pi.F32.CR.TMDPiLanes
+import Mathri.Pi.F32.CR.TMDPiLanes
 public import Mathri.Pi.F32.CR.TMDPiNear
 
 @[expose] public section

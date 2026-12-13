@@ -19,6 +19,7 @@ lie on the grid of `2^-52`), so `t` has one rounding: within `2u·|T| + 2^-74·|
 module
 
 public import Mathri.Sin.F32.AnyMode.Core
+public import Mathri.F64.Bits
 
 @[expose] public section
 

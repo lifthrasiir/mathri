@@ -22,8 +22,9 @@ module
 public import Mathri.Atan.F64.CR.AccThetaRec
 public import Mathri.Atan.F64.CR.AccOut
 public import Mathri.Exp2.F64.CR.Acc
-public import Mathri.Exp.F64.CR.AccRed
-public import Mathri.Sin.F64.CR.AccRound
+import Mathri.Exp.F64.CR.AccRed
+import Mathri.Sin.F64.CR.AccRound
+import Mathri.F64.Exact
 
 @[expose] public section
 

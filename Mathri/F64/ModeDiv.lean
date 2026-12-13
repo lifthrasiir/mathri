@@ -10,6 +10,7 @@ public import FloatLib.Floats.Formats.BinaryInterchange.DirectedSemantics.Ration
 public import FloatLib.Floats.Formats.BinaryInterchange.DirectedSemantics.Rational.Quotient
 public import FloatLib.Floats.Formats.BinaryInterchange.DirectedSemantics.Rounded
 public import FloatLib.Floats.Formats.BinaryInterchange.DirectedSemantics.Positive
+import Mathri.F64.EFT
 
 @[expose] public section
 

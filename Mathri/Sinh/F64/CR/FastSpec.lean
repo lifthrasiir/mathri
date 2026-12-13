@@ -9,7 +9,9 @@ module
 
 public import Mathri.Sinh.F64.CR.Spec
 public import Mathri.Sinh.F64.CR.FastMid
-public import Mathri.Sinh.F64.CR.FastBig
+import Mathri.Sinh.F64.CR.FastBig
+import Mathri.Exp.F64.Spec
+import Mathri.F64.Abs
 
 @[expose] public section
 

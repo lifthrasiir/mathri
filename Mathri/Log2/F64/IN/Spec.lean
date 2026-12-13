@@ -9,9 +9,13 @@ enclose `log2 x` off the powers of two (`L64InAccSpec`), with FMA or without:
 -/
 module
 
-public import Mathri.Log2.F64.IN.Fast
+import Mathri.Log2.F64.IN.Fast
 public import Mathri.Log2.F64.IN.Exact
 public import Mathri.Log2.Spec
+import Mathri.F64.Bits
+import Mathri.F64.Sign
+public import Mathri.Log2.F64.Kernel
+import Mathri.Log2.F64.Spec
 
 @[expose] public section
 

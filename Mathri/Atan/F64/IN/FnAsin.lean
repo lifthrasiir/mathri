@@ -13,6 +13,7 @@ The main path is that of `atan_in` (`Mathri.Atan.F64.IN.FnAtan`) on the fast pat
 module
 
 public import Mathri.Atan.F64.IN.Fn
+import Mathri.Atan.F64.FnEval
 
 @[expose] public section
 

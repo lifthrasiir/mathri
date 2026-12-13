@@ -15,8 +15,9 @@ so that `|tl| ≤ 4208·2^-53`, below the kernel's bound `2^-40`, and `th + tl` 
 -/
 module
 
-public import Mathri.Pow.F64.Core
+import Mathri.Pow.F64.Core
 public import Mathri.Pow.F64.Split
+import Mathri.F64.Word
 
 @[expose] public section
 

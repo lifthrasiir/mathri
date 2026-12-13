@@ -8,6 +8,7 @@ difference (never underflowing in the kernel) `gSub`, the Horner scheme `gHor`.
 module
 
 public import Mathri.Sin.F64.CR.Lin
+public import Mathri.IR.LinWord
 
 @[expose] public section
 

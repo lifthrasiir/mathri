@@ -7,8 +7,8 @@ module
 
 public import Mathri.Sin.F64.CR.LinAcc
 public import Mathri.Sin.F64.CR.Tiny
-public import Mathri.F64.Word
-public import Mathri.Sin.F64.PHR
+import Mathri.F64.Word
+import Mathri.Sin.F64.PHR
 public import Mathri.Sin.Spec
 
 @[expose] public section

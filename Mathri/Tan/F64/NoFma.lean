@@ -11,7 +11,9 @@ public import Mathri.Tan.F64.NoFma.Quot
 public import Mathri.Tan.F64.Fn
 public import Mathri.Sin.F64.CR.NoFma.FastKernelIR
 public import Mathri.Sin.F64.NoFma.FnIR
-public import Mathri.Sin.F64.CR.FastTable
+import Mathri.Sin.F64.CR.FastTable
+import Mathri.Cos.F64.Fn
+public import Mathri.Cos.F64.Lower
 
 @[expose] public section
 

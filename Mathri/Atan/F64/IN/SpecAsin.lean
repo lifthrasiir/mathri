@@ -12,9 +12,10 @@ axiom `Mathri.TMD.asin_in_tmd`):
 module
 
 public import Mathri.Atan.F64.IN.FnAsin
-public import Mathri.Atan.F64.IN.Spec
+import Mathri.Atan.F64.IN.Spec
 public import Mathri.Atan.F64.CR.FastSpecAsin
-public import Mathri.Real.ArcTiny
+import Mathri.Real.ArcTiny
+import Mathri.Atan.F64.CR.FastSpecRound
 
 @[expose] public section
 

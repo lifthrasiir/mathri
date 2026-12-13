@@ -8,6 +8,7 @@ module
 
 public import Mathri.Sin.F64.NoFma
 public import Mathri.Cos.F64.Fn
+import Mathri.Cos.F64.Lower
 
 @[expose] public section
 

@@ -11,7 +11,7 @@ Scaling binary64 values by powers of two: through the word, through rounding and
 -/
 module
 
-public import Mathri.F64.Bits
+import Mathri.F64.Bits
 public import Mathri.F64.EFT
 
 @[expose] public section

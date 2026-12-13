@@ -12,7 +12,7 @@ table indices `i1 = k mod 64`, `i0 = ⌊k/64⌋ mod 64` and `ie·2^52` modulo `2
 module
 
 public import Mathri.Exp2.F64.Fn
-public import Mathri.F64.Bits
+import Mathri.F64.Bits
 
 @[expose] public section
 

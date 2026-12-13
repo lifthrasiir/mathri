@@ -11,8 +11,9 @@ binary64 below `q0 = RN64(Q)` (`Mathri.F32.tailF`), enclose `atan Q` strictly (`
 -/
 module
 
-public import Mathri.Atan2.F32.Tiny
+import Mathri.Atan2.F32.Tiny
 public import Mathri.F32.EndsX
+import Mathri.Real.Atan
 
 @[expose] public section
 

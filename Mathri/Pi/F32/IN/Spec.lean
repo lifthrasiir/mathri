@@ -17,7 +17,8 @@ public import Mathri.Pi.F32.IN.Fn
 public import Mathri.Pi.F32.IN.TMD
 public import Mathri.Pi.F32.Spec
 public import Mathri.F32.InShellSpec
-public import Mathri.Cos.F32.IN.Spec
+import Mathri.Cos.F32.IN.Spec
+import Mathri.F64.Sign
 
 @[expose] public section
 

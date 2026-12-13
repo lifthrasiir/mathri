@@ -218,7 +218,7 @@ def certified : CertifiedTan64 where
 end Mathri.Tan.F64.P0.Gen
 """
     with open(module_path('Mathri.Tan.F64.P0.Gen'), 'w', encoding='utf-8', newline='\n') as f:
-        f.write(as_module(src))
+        f.write(as_module(src, private_imports=r"Mathri\.Sin\.F64\.TableData"))
 
     for name, p, sin, kir, krel, what in TAN_VARIANTS:
         mod = instance_module(name)
@@ -248,7 +248,7 @@ def certified : CertifiedTan64 where
 end {mod}
 '''
         with open(module_path(mod), 'w', encoding='utf-8', newline='\n') as f:
-            f.write(as_module(src))
+            f.write(as_module(src, private_imports=r"Mathri\.Sin\.F64\.TableData"))
 
 
 if __name__ == '__main__':

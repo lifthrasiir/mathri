@@ -10,6 +10,7 @@ target `MathriTMD` builds this module and checks it against the axiom.
 module
 
 public import Mathri.Log2.F32.CR.TMDNear
+public import Mathri.Log.F32.CR.TMDMid
 
 @[expose] public section
 

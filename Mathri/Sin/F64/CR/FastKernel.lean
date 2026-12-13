@@ -29,9 +29,11 @@ second-order error.
 -/
 module
 
-public import Mathri.Sin.F64.Kernel
-public import Mathri.Real.CosTaylor
-public import Mathri.Sin.F32.CR.Poly
+import Mathri.Sin.F64.Kernel
+import Mathri.Real.CosTaylor
+import Mathri.Sin.F32.CR.Poly
+public import Mathri.F64.Err
+import Mathri.Sin.F32.P0.Faithful
 
 @[expose] public section
 

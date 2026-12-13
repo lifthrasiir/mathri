@@ -10,8 +10,9 @@ Ziv's test of the fast path of the correctly rounded binary64 `pow`, with a widt
 -/
 module
 
-public import Mathri.Pow.F64.Core
-public import Mathri.Exp2.F64.CR.Fast
+import Mathri.Pow.F64.Core
+import Mathri.Exp2.F64.CR.Fast
+public import Mathri.F64.Exact
 
 @[expose] public section
 

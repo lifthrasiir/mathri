@@ -15,6 +15,7 @@ module
 
 public import Mathri.Sinh.F64.CR.AccT
 public import Mathri.Atan.F64.CR.Acc
+import Mathri.Real.Exp2
 
 @[expose] public section
 

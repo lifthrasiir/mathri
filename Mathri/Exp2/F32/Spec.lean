@@ -11,10 +11,12 @@ module
 public import Mathri.Exp2.F32.Kernel
 public import Mathri.Exp2.Spec
 public import Mathri.Exp2.F32.CR.TMD
-public import Mathri.F64.Cvt
-public import Mathri.Sin.F32.CR.Spec
-public import Mathri.Sin.F32.P0.Faithful
-public import Mathri.F32.Word
+import Mathri.F64.Cvt
+import Mathri.Sin.F32.CR.Spec
+import Mathri.Sin.F32.P0.Faithful
+import Mathri.F32.Word
+import Mathri.F32.Decode
+import Mathri.F32.Hard
 
 @[expose] public section
 

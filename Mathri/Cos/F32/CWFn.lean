@@ -11,7 +11,7 @@ relative error is taken against `δ/2`.
 module
 
 public import Mathri.Cos.F32.CW
-public import Mathri.Cos.F32.P0.CW
+import Mathri.Cos.F32.P0.CW
 public import Mathri.Cos.Spec
 public import Mathri.Sin.F32.CWFn
 

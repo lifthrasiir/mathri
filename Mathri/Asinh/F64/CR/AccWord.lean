@@ -6,8 +6,8 @@
 module
 
 public import Mathri.Asinh.F64.CR.AccSqrt
-public import Mathri.Asinh.F64.CR.AccVLog
-public import Mathri.Atan.F64.CR.AccSpecWord
+import Mathri.Asinh.F64.CR.AccVLog
+import Mathri.Atan.F64.CR.AccSpecWord
 
 @[expose] public section
 

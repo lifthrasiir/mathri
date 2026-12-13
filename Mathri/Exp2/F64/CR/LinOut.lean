@@ -9,6 +9,7 @@ program (`gOut`), proved to compute `Mathri.Exp2.a64Out`.
 module
 
 public import Mathri.Exp2.F64.CR.LinRed
+import Mathri.IR.LinWord
 
 @[expose] public section
 

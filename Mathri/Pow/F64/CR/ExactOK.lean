@@ -5,7 +5,7 @@ returns the correctly rounded `x^y` (`px_ex`), the hypothesis `pcAc_ok` takes.
 module
 
 public import Mathri.Pow.F64.CR.ExactEval
-public import Mathri.Pow.F64.CR.ExactSound
+import Mathri.Pow.F64.CR.ExactSound
 public import Mathri.Pow.F64.CR.FnEval
 
 @[expose] public section

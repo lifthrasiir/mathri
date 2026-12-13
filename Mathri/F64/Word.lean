@@ -4,10 +4,10 @@ binary64 comparison): finiteness, the binades of `|x|` and the sign.
 -/
 module
 
-public import Mathri.F64.Bits
+import Mathri.F64.Bits
 public import Mathri.F64.EFT
 public import Mathri.F64.Scale
-public import Mathri.F64.Sign
+import Mathri.F64.Sign
 
 @[expose] public section
 

@@ -11,7 +11,7 @@ From the 6 limbs of `X` and `Y` (`Y < 2^191`), `gRot` computes the word of `j = 
 module
 
 public import Mathri.Atan.F64.CR.LinBase
-public import Mathri.Atan.F64.CR.LinBound
+import Mathri.Atan.F64.CR.LinBound
 
 @[expose] public section
 

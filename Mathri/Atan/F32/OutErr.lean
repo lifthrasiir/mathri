@@ -10,7 +10,7 @@ the addition (`at_out0_real`).
 -/
 module
 
-public import Mathri.Real.Atan
+import Mathri.Real.Atan
 public import Mathri.Sin.F32.CR.Kernel
 
 @[expose] public section

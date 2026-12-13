@@ -10,7 +10,7 @@ and the low bits of the word of `s` are `i`. Also `i = 0` or `q ≥ 1/128`.
 module
 
 public import Mathri.Atan.F32.Kernel
-public import Mathri.F64.Bits
+import Mathri.F64.Bits
 
 @[expose] public section
 

@@ -14,7 +14,9 @@ module
 
 public import Mathri.Atan.F64.CR.AccOut
 public import Mathri.Atan.F64.CR.AccSpecSin
-public import Mathri.Atan.F64.CR.TMD
+import Mathri.Atan.F64.CR.TMD
+import Mathri.Atan.F64.CR.AccSpecErr
+import Mathri.Real.Atan
 
 @[expose] public section
 

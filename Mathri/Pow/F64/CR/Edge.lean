@@ -10,9 +10,11 @@ kernel: `RN64(x^y)` for `x > 0` finite and `y` finite, `|y| < 2^64`, from `th = 
 -/
 module
 
-public import Mathri.Pow.F64.CR.AccOut
-public import Mathri.Pow.F64.P0.Spec
-public import Mathri.Exp2.F64.CR.Spec
+import Mathri.Pow.F64.CR.AccOut
+import Mathri.Pow.F64.P0.Spec
+import Mathri.Exp2.F64.CR.Spec
+public import Mathri.F64.Exact
+public import Mathri.Pow.F64.Core
 
 @[expose] public section
 

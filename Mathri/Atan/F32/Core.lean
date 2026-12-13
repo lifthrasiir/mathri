@@ -7,7 +7,7 @@ module
 
 public import Mathri.Atan.F32.Red
 public import Mathri.Atan.F32.Table
-public import Mathri.Atan.F32.Err
+import Mathri.Atan.F32.Err
 
 @[expose] public section
 

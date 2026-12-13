@@ -11,7 +11,7 @@ module
 
 public import Mathri.F32.TanhReal
 public import Mathri.Sinh.F32.CR.TanhCert
-public import Mathri.Sinh.F32.CR.TMDNear
+import Mathri.Sinh.F32.CR.TMDNear
 
 @[expose] public section
 

@@ -9,7 +9,8 @@ half the smallest subnormal.
 module
 
 public import Mathri.Exp.F64.Spec
-public import Mathri.Exp2.F64.CR.Spec
+import Mathri.Exp2.F64.CR.Spec
+import Mathri.F64.Exact
 
 @[expose] public section
 

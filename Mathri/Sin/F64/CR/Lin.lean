@@ -8,7 +8,7 @@ module
 
 public import Mathri.IR.LinMul
 public import Mathri.Sin.F64.CR.AccKernel
-public import Mathri.IR.LinWord
+import Mathri.IR.LinWord
 
 @[expose] public section
 

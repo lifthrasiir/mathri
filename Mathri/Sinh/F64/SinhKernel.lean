@@ -13,12 +13,15 @@ module
 
 public import Mathri.Sinh.F64.SinhFn
 public import Mathri.Sinh.F64.Kernel
+import Mathri.F64.Err
+import Mathri.F64.FastSum
+import Mathri.F64.Word
 
 @[expose] public section
 
 namespace Mathri.Sinh
 
-open Mathri.F64 Mathri.Exp Mathri.Exp2 Mathri.Sin FloatLib.Floats
+open Mathri.F64 Mathri.Exp Mathri.Exp2 FloatLib.Floats
 open FloatLib.Floats.Formats.BinaryInterchange
 
 set_option exponentiation.threshold 2000

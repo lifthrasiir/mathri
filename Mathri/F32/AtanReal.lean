@@ -13,6 +13,7 @@ module
 public import Mathri.F32.LaneAtan
 public import Mathri.F32.TanhReal
 public import Mathri.Real.AtanTaylor
+public import Mathri.F32.HypReal
 
 @[expose] public section
 

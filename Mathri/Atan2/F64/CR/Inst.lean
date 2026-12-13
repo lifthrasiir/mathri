@@ -9,7 +9,7 @@ module
 
 public import Mathri.Atan2.F64.CR.AccData
 public import Mathri.Atan2.F64.CR.Spec
-public import Mathri.Atan2.Promise
+import Mathri.Atan2.Promise
 public import Mathri.Atan.F64.CR.FastData
 
 @[expose] public section

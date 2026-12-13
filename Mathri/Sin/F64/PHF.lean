@@ -11,6 +11,8 @@ The floating-point half of the binary64 Payne–Hanek reduction: from the chunks
 module
 
 public import Mathri.Sin.F64.CW
+public import Mathri.F64.EFT
+import Mathri.F64.Err
 
 @[expose] public section
 

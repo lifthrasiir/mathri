@@ -15,9 +15,9 @@ decrease and `z ≤ 2^-12`.
 module
 
 public import Mathri.Sin.F64.CR.AccRed
-public import Mathri.Sin.F64.Core
-public import Mathri.Sin.OddPolyApprox
-public import Mathri.Real.CosTaylor
+import Mathri.Sin.F64.Core
+import Mathri.Sin.OddPolyApprox
+import Mathri.Real.CosTaylor
 
 @[expose] public section
 

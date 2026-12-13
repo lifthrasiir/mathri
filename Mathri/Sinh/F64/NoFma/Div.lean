@@ -18,6 +18,8 @@ module
 
 public import Mathri.Sinh.F64.CR.TanhFastExp
 public import Mathri.F64.Split
+import Mathri.Exp2.F64.CR.Fast
+import Mathri.Sinh.F64.CR.TanhZiv
 
 @[expose] public section
 

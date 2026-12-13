@@ -7,7 +7,7 @@ below `2^31`.
 module
 
 public import Mathri.Pow.F32.P0.Spec
-public import Mathri.Atan2.F32.CR.Ziv
+import Mathri.Atan2.F32.CR.Ziv
 
 @[expose] public section
 

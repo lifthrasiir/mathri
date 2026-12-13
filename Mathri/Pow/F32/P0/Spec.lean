@@ -6,9 +6,9 @@ module
 
 public import Mathri.Pow.F32.Kernel
 public import Mathri.Pow.F32.ShellN
-public import Mathri.Pow.F32.ShellR
-public import Mathri.Pow.F32.PownBig
-public import Mathri.F64.Cvt
+import Mathri.Pow.F32.ShellR
+import Mathri.Pow.F32.PownBig
+import Mathri.F64.Cvt
 
 @[expose] public section
 

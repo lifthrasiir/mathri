@@ -5,6 +5,7 @@ The binary64 `atan_cr`, `asin_cr` and `acos_cr` programs compute their models
 module
 
 public import Mathri.Atan.F64.CR.FnEval
+import Mathri.Atan.F64.FnEval
 
 @[expose] public section
 

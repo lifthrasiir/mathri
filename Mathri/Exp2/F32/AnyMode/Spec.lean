@@ -7,9 +7,12 @@ the binary32 range.
 module
 
 public import Mathri.Exp2.F32.Spec
-public import Mathri.Exp2.F32.AnyMode.Fn
-public import Mathri.Exp2.F32.AnyMode.Red
+import Mathri.Exp2.F32.AnyMode.Fn
+import Mathri.Exp2.F32.AnyMode.Red
 public import Mathri.Exp2.F32.AnyMode.Kernel
+import Mathri.F32.Decode
+import Mathri.F32.Word
+import Mathri.F64.Bits
 
 @[expose] public section
 

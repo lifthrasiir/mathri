@@ -9,10 +9,10 @@ from it, `|y| = M·2^(be - 1075)` with `M = 2^52 + f`.
 module
 
 public import Mathri.Pow.F64.Fn
-public import Mathri.Pow.F32.Word
+import Mathri.Pow.F32.Word
 public import Mathri.F64.Bits
-public import Mathri.F64.Sign
-public import Mathri.F64.Scale
+import Mathri.F64.Sign
+import Mathri.F64.Scale
 
 @[expose] public section
 

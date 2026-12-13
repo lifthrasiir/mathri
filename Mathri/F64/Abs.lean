@@ -4,7 +4,7 @@ absolute value (`abs_fin`, `val_abs`).
 -/
 module
 
-public import Mathri.F64.Bits
+import Mathri.F64.Bits
 public import Mathri.F64.Ops
 
 @[expose] public section

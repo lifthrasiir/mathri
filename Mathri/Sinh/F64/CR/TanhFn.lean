@@ -16,7 +16,7 @@ module
 public import Mathri.Sinh.F64.CR.TanhFastPoly
 public import Mathri.Sinh.F64.CR.TanhFastExp
 public import Mathri.Sinh.F64.CR.TanhLinAcc
-public import Mathri.Sinh.F64.TanhFn
+import Mathri.Sinh.F64.TanhFn
 
 @[expose] public section
 

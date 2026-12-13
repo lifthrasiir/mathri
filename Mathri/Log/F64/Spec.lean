@@ -14,9 +14,9 @@ The binary64 `log` of `Mathri.Log.F64.Fn` against its promise, on the fast path.
 module
 
 public import Mathri.Log.F64.Fn
-public import Mathri.Log.F64.Err
-public import Mathri.Log.Spec
-public import Mathri.Log2.F64.CR.Spec
+import Mathri.Log.F64.Err
+import Mathri.Log.Spec
+import Mathri.Log2.F64.CR.Spec
 
 @[expose] public section
 

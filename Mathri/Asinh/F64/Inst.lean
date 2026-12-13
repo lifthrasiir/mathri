@@ -6,7 +6,7 @@ The binary64 `asinh`, `acosh` and `atanh` (`Mathri.Asinh.F64.Fn`, `AcoshFn`, `At
 -/
 module
 
-public import Mathri.Asinh.F64.Spec
+import Mathri.Asinh.F64.Spec
 public import Mathri.Log2.F64.Inst
 public import Mathri.Asinh.F64.AcoshSpec
 public import Mathri.Asinh.F64.AtanhSpec

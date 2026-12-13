@@ -6,8 +6,8 @@ passes (the word is not `0`), `a2Acc` gives the word of `RN(a2G xpos inv (arctan
 module
 
 public import Mathri.Atan2.F64.CR.AccQuad
-public import Mathri.Real.Atan
-public import Mathri.F64.Scale
+import Mathri.Real.Atan
+import Mathri.F64.Scale
 
 @[expose] public section
 

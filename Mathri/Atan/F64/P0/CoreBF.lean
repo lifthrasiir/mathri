@@ -5,9 +5,9 @@ and the table entries (`Mathri.Atan.a64TW_spec`, `Mathri.Atan.A64Inst.tab_spec`)
 -/
 module
 
-public import Mathri.Atan.F64.P0.CoreBR
+import Mathri.Atan.F64.P0.CoreBR
 public import Mathri.Atan.F64.P0.CoreTF
-public import Mathri.Atan.F64.CoreW
+import Mathri.Atan.F64.CoreW
 
 @[expose] public section
 

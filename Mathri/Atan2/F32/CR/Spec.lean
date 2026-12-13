@@ -8,7 +8,7 @@ module
 
 public import Mathri.Atan2.F32.CR.AccSpec
 public import Mathri.Atan2.F32.CR.Ziv
-public import Mathri.Atan2.F32.CR.TMD
+import Mathri.Atan2.F32.CR.TMD
 public import Mathri.Atan2.F32.Spec
 
 @[expose] public section

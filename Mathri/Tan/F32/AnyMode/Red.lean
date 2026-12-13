@@ -18,6 +18,7 @@ module
 
 public import Mathri.Sin.F32.CR.Fast
 public import Mathri.F64.ModeDiv
+public import Mathri.F64.Bits
 
 @[expose] public section
 

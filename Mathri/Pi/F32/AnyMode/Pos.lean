@@ -6,7 +6,9 @@ multiples of `1/2` (`pfPosM_grid`), where the reduction is exact and the value i
 -/
 module
 
-public import Mathri.Pi.F32.AnyMode.Val
+import Mathri.Pi.F32.AnyMode.Val
+public import Mathri.Pi.F32.AnyMode.Red
+public import Mathri.Pi.F32.Spec
 
 @[expose] public section
 

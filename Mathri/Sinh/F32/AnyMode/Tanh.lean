@@ -9,7 +9,8 @@ at `+0` rounds to `+0` in each mode (checked by evaluation in the instance).
 module
 
 public import Mathri.Sinh.F32.AnyMode.Spec
-public import Mathri.F64.ModeDiv
+import Mathri.F64.ModeDiv
+import Mathri.Sin.F32.P0.CW
 
 @[expose] public section
 

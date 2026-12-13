@@ -13,6 +13,7 @@ module
 public import Mathri.Pow.F32.Fn
 public import Mathri.Exp2.F32.Kernel
 public import Mathri.Exp.F32.Red
+import Mathri.F64.Bits
 
 @[expose] public section
 

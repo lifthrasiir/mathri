@@ -11,13 +11,13 @@ target `MathriTMD` builds this module and checks it against the axiom.
 -/
 module
 
-public import Mathri.Exp.F32.Lanes
+import Mathri.Exp.F32.Lanes
 public import Mathri.Exp.F32.IN.Cert
-public import Mathri.F32.ScaleIn
-public import Mathri.F32.EndsX
-public import Mathri.F32.Cmp
+import Mathri.F32.ScaleIn
+import Mathri.F32.EndsX
+import Mathri.F32.Cmp
 public import Mathri.Sin.F32.CWFn
-public import Mathri.F32.Hard
+import Mathri.F32.Hard
 
 @[expose] public section
 

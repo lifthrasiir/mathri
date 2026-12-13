@@ -7,7 +7,7 @@ module
 
 public import Mathri.Exp.F32.IN.Spec
 public import Mathri.Exp.F32.Inst
-public import Mathri.Exp.Promise
+import Mathri.Exp.Promise
 
 @[expose] public section
 

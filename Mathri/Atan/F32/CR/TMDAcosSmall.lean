@@ -12,7 +12,7 @@ module
 
 public import Mathri.Atan.F32.CR.TMDAcosCell
 public import Mathri.Atan.F32.CR.TMDSmall
-public import Mathri.Atan.F32.CR.TMDProof
+import Mathri.Atan.F32.CR.TMDProof
 
 @[expose] public section
 

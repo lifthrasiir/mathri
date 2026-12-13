@@ -12,7 +12,8 @@ module
 public import Mathri.Pow.F32.Fn
 public import Mathri.Pow.Spec
 public import Mathri.F32.Bits
-public import Mathri.F32.Sign
+import Mathri.F32.Sign
+public import Mathri.F32.Cmp
 
 @[expose] public section
 

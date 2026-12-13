@@ -12,10 +12,10 @@ module
 
 public import Mathri.Sinh.F32.CR.TMDNear
 public import Mathri.Sinh.F32.CR.TanhTMDNear
-public import Mathri.Sinh.F32.CR.TMD
-public import Mathri.F32.Cmp
+import Mathri.Sinh.F32.CR.TMD
+import Mathri.F32.Cmp
 public import Mathri.Sin.F32.CWFn
-public import Mathri.F32.Hard
+import Mathri.F32.Hard
 
 @[expose] public section
 

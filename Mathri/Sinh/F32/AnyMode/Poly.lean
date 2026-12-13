@@ -8,6 +8,7 @@ module
 
 public import Mathri.Sinh.F32.Poly
 public import Mathri.Sinh.F32.AnyMode.Fn
+import Mathri.Real.Sinh
 
 @[expose] public section
 

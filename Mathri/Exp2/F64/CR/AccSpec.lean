@@ -15,8 +15,9 @@ rounds `z` half up on the binary64 grid (`a64Out_spec`), which is `RN(2^X)` by t
 module
 
 public import Mathri.Exp2.F64.CR.AccKernel
-public import Mathri.Exp2.F64.CR.AccRed
-public import Mathri.Exp2.F64.CR.AccOut
+import Mathri.Exp2.F64.CR.AccRed
+import Mathri.Exp2.F64.CR.AccOut
+import Mathri.Real.Exp2
 
 @[expose] public section
 

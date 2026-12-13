@@ -14,7 +14,8 @@ module
 public import Mathri.Sinh.F64.CR.TanhAccSpec
 public import Mathri.Sinh.F64.CR.TanhFn
 public import Mathri.Sinh.F64.TanhSpec
-public import Mathri.Atan.F64.CR.FastSpecOut
+import Mathri.Atan.F64.CR.FastSpecOut
+import Mathri.Sinh.F64.CR.TanhTiny
 
 @[expose] public section
 

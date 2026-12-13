@@ -14,8 +14,9 @@ for `x > 0`, `φ0 = μ_Jst - π/2` and `μ_J = π/2 + φ` for `x < 0`; so `|cos 
 module
 
 public import Mathri.Atan.F32.CR.TMDAcosCell
-public import Mathri.Atan.F32.CR.AcosCert
+import Mathri.Atan.F32.CR.AcosCert
 public import Mathri.Atan.F32.CR.TMDNear
+import Mathri.F32.TrigEncReal
 
 @[expose] public section
 

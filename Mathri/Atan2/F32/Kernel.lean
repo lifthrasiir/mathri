@@ -6,10 +6,12 @@ it is either the word of `RN(F)` (the tiny branch) or the tail on `r` within `at
 module
 
 public import Mathri.Atan2.F32.Fn
-public import Mathri.Atan2.F32.Tiny
+import Mathri.Atan2.F32.Tiny
 public import Mathri.Atan.F32.AsinKer
 public import Mathri.Atan.F32.AtanKer
-public import Mathri.Real.Atan2
+import Mathri.Real.Atan2
+import Mathri.F32.EFT
+import Mathri.F64.Bits
 
 @[expose] public section
 

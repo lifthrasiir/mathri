@@ -8,7 +8,8 @@ module
 
 public import Mathri.Pow.F64.CR.ExactSpec
 public import Mathri.Pow.F64.P0.Spec
-public import Mathri.IR.LinWord
+import Mathri.IR.LinWord
+public import Mathri.F64.Word
 
 @[expose] public section
 

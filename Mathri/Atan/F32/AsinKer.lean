@@ -5,6 +5,7 @@ The binary32 `asin` and `acos` kernels (`Mathri.Atan.asinKerF`, `Mathri.Atan.aco
 module
 
 public import Mathri.Atan.F32.AsinRed
+import Mathri.Atan.F32.OutErr
 
 @[expose] public section
 

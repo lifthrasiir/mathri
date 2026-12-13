@@ -13,8 +13,8 @@ function of `S = r²` (`sA`, `sB`; `hornerE`), so an instance checks one inequal
 module
 
 public import Mathri.Sin.F32.OddPoly
-public import Mathri.Sin.OddPolyApprox
-public import Mathri.Real.CosTaylor
+import Mathri.Sin.OddPolyApprox
+import Mathri.Real.CosTaylor
 
 @[expose] public section
 

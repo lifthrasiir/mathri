@@ -14,10 +14,10 @@ the function (`pfValM_spec`), so the last rounding on the words is faithful (`pf
 module
 
 public import Mathri.Pi.F32.AnyMode.KerSpec
-public import Mathri.Pi.F32.AnyMode.Red
-public import Mathri.Pi.F32.Spec
+import Mathri.Pi.F32.AnyMode.Red
+import Mathri.Pi.F32.Spec
 public import Mathri.F64.ModeDiv
-public import Mathri.Sin.F32.P0.Faithful
+import Mathri.Sin.F32.P0.Faithful
 
 @[expose] public section
 

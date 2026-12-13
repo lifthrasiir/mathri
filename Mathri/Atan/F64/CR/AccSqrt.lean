@@ -10,7 +10,7 @@ within `√W·(13/16)·2^-145 + 4` of `√W = √V/2^k`.
 module
 
 public import Mathri.Atan.F64.CR.AccInst
-public import Mathri.Atan.F64.CR.AccSqrtNewton
+import Mathri.Atan.F64.CR.AccSqrtNewton
 
 @[expose] public section
 

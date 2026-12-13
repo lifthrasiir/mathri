@@ -16,8 +16,8 @@ exactly, everything else is small.
 module
 
 public import Mathri.F64.EFT
-public import Mathri.Sin.F32.CR.Kernel
-public import Mathri.Sin.F32.P0.Faithful
+import Mathri.Sin.F32.CR.Kernel
+import Mathri.Sin.F32.P0.Faithful
 
 @[expose] public section
 

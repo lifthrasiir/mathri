@@ -9,12 +9,13 @@ module
 
 public import Mathri.Atan.F32.IN.Spec
 public import Mathri.Atan.F32.Inst
+import Mathri.IR.ExHashNodup
 
 @[expose] public section
 
 namespace Mathri.Atan.F32.IN.Inst
 
-open FloatLib.Floats Mathri.Sin Mathri.Atan Mathri.F64 Mathri.Atan.F32.Data
+open FloatLib.Floats Mathri.Atan Mathri.F64 Mathri.Atan.F32.Data
 open Mathri.F32 (absExF absInShell absTailF endsIs hardWords inHardOK signHard tinyAboveF
   tinyBelowF)
 open Mathri.F32 (endsW exEnds exNone exWordF k46 m63)

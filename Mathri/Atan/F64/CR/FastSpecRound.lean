@@ -12,8 +12,9 @@ rounded:
 module
 
 public import Mathri.Atan.F64.SpecWord
-public import Mathri.Atan.F64.SpecReal
-public import Mathri.Sin.F64.CR.Tiny
+import Mathri.Atan.F64.SpecReal
+import Mathri.Sin.F64.CR.Tiny
+import Mathri.Real.PiBounds
 
 @[expose] public section
 

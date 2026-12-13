@@ -6,8 +6,8 @@ twice the bound of round-to-nearest, `roundAtM_err`), and exact when the exact o
 module
 
 public import Mathri.F64.Cvt
-public import Mathri.F64.EFT
-public import Mathri.F64.Err
+import Mathri.F64.EFT
+import Mathri.F64.Err
 public import Mathri.IR.Mode
 
 @[expose] public section

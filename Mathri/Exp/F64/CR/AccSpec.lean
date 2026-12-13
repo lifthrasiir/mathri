@@ -11,9 +11,10 @@ with `e^x = 2^(x/log 2)`. Its integer part `ie'` stays in `[973, 3071]`: the bin
 module
 
 public import Mathri.Exp.F64.CR.AccRed
-public import Mathri.Exp.F64.CR.TMD
-public import Mathri.Exp.F64.Spec
+import Mathri.Exp.F64.CR.TMD
+import Mathri.Exp.F64.Spec
 public import Mathri.Exp2.F64.CR.AccSpec
+import Mathri.F64.Word
 
 @[expose] public section
 

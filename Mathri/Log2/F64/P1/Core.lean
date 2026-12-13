@@ -5,7 +5,7 @@ positive normal `x` (`lq64Fast_spec`).
 module
 
 public import Mathri.Log2.F64.P1.Kernel
-public import Mathri.Log2.F64.Spec
+import Mathri.Log2.F64.Spec
 
 @[expose] public section
 

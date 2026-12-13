@@ -13,7 +13,7 @@ coefficients (`d3_polys`, `d3_polyc`); the error is `2^-46·|sin a| + 2^-48·|rh
 -/
 module
 
-public import Mathri.Sin.F64.Approx
+import Mathri.Sin.F64.Approx
 public import Mathri.Sin.F64.Fn
 
 @[expose] public section

@@ -10,7 +10,8 @@ not too small (`QOk`).
 module
 
 public import Mathri.Atan.F32.Arc
-public import Mathri.F64.Sqrt
+import Mathri.F64.Sqrt
+import Mathri.F64.Err
 
 @[expose] public section
 
@@ -18,7 +19,7 @@ namespace Mathri.Atan
 
 set_option exponentiation.threshold 2000
 
-open Mathri.F64 Mathri.Sin FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 open Mathri.F32 (wordOf word_abs_toNat)
 
 /-! ## The word tests -/

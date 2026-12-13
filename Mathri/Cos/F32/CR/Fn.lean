@@ -18,6 +18,8 @@ module
 public import Mathri.Sin.F32.CR.Spec
 public import Mathri.Cos.F32.CR.TMD
 public import Mathri.Cos.Spec
+import Mathri.F32.Decode
+import Mathri.F32.Hard
 
 @[expose] public section
 

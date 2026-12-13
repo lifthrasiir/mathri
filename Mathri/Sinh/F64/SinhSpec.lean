@@ -13,7 +13,11 @@ module
 public import Mathri.Sinh.F64.SinhPoly
 public import Mathri.Sinh.F64.SinhKernel
 public import Mathri.Sinh.F64.Spec
-public import Mathri.F64.Sign
+import Mathri.F64.Sign
+public import Mathri.Exp.F64.Spec
+import Mathri.F64.Abs
+import Mathri.F64.Word
+import Mathri.Real.Sinh
 
 @[expose] public section
 

@@ -12,10 +12,11 @@ The binary32 `sinpi`, `cospi` and `tanpi` before their final rounding. At `a ≥
 module
 
 public import Mathri.Pi.F32.Red
-public import Mathri.Pi.Spec
+import Mathri.Pi.Spec
 public import Mathri.Pi.F32.CR.TMD
 public import Mathri.Tan.F32.Core
 public import Mathri.Cos.F32.CR.Fn
+import Mathri.Tan.Quot
 
 @[expose] public section
 

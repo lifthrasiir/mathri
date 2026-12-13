@@ -7,11 +7,14 @@ point `t` (`a64TW2_spec`) and the table entries (`A64CRInst.tab`).
 -/
 module
 
-public import Mathri.Atan.F64.CR.FastKerBF
+import Mathri.Atan.F64.CR.FastKerBF
 public import Mathri.Atan.F64.CR.FastKerD
-public import Mathri.Atan.F64.CR.FastKerH
-public import Mathri.Atan.F64.CR.FastKerW
+import Mathri.Atan.F64.CR.FastKerH
+import Mathri.Atan.F64.CR.FastKerW
 public import Mathri.Atan.F64.CR.FastInst
+import Mathri.Atan.F64.CR.FastKerBR
+import Mathri.Atan.F64.RedEFT
+import Mathri.F64.Exact
 
 @[expose] public section
 

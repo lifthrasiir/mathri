@@ -9,7 +9,7 @@ The programs need FMA.
 -/
 module
 
-public import Mathri.Asinh.F64.CR.LinAcc
+import Mathri.Asinh.F64.CR.LinAcc
 public import Mathri.Log2.F64.Inst
 public import Mathri.Atan.F64.CR.Inst
 public import Mathri.Asinh.F64.CR.AcoshLinAcc

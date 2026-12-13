@@ -10,8 +10,11 @@ target `MathriTMD` builds this module and checks it against the axiom.
 -/
 module
 
-public import Mathri.Atan.F32.CR.TMDAcosLanes
+import Mathri.Atan.F32.CR.TMDAcosLanes
 public import Mathri.Atan.F32.CR.TMDAcosSmall
+public import Mathri.Atan.F32.CR.TMDProof
+import Mathri.F32.Hard
+import Mathri.Log.F32.CR.TMDMid
 
 @[expose] public section
 

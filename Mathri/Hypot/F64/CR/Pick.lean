@@ -8,7 +8,7 @@ The choice of the correctly rounded binary64 `hypot` between the ends of its int
 -/
 module
 
-public import Mathri.F64.Next
+import Mathri.F64.Next
 public import Mathri.F64.Ops
 
 @[expose] public section

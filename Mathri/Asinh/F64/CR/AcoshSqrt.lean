@@ -7,7 +7,8 @@ module
 
 public import Mathri.Asinh.F64.CR.Acc
 public import Mathri.Atan.F64.CR.AccSqrt
-public import Mathri.Atan.F64.CR.LinSqrt
+import Mathri.Atan.F64.CR.LinSqrt
+import Mathri.Atan.F64.CR.AccSqrtNewton
 
 @[expose] public section
 

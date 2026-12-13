@@ -10,8 +10,12 @@ module
 
 public import Mathri.Log2.F32.Kernel
 public import Mathri.Log2.F32.CR.TMD
-public import Mathri.F32.Sign
-public import Mathri.Exp2.F32.Spec
+import Mathri.F32.Sign
+import Mathri.Exp2.F32.Spec
+import Mathri.F32.Hard
+import Mathri.F32.Word
+import Mathri.Log2.F32.Red
+public import Mathri.Log2.Spec
 
 @[expose] public section
 

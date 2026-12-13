@@ -21,6 +21,7 @@ module
 public import Mathri.F32.LaneTan
 public import Mathri.F32.LaneSin
 public import Mathri.F32.SinEnc
+import Mathri.F32.Ops
 
 @[expose] public section
 

@@ -17,6 +17,7 @@ module
 
 public import Mathri.Sin.F64.PHF
 public import Mathri.F64.Split
+public import Mathri.F64.Err
 
 @[expose] public section
 

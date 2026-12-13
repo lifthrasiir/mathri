@@ -10,10 +10,11 @@ The angle of the binary64 `asin`/`acos` accurate path (`arcSinTheta`), with `a =
 -/
 module
 
-public import Mathri.Atan.F64.CR.AccSpecSq
+import Mathri.Atan.F64.CR.AccSpecSq
 public import Mathri.Atan.F64.CR.AccSpecWord
 public import Mathri.Atan.F64.CR.AccSqrt
-public import Mathri.Atan.F64.CR.AccTheta
+import Mathri.Atan.F64.CR.AccTheta
+import Mathri.Real.Atan
 
 @[expose] public section
 

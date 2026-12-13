@@ -9,11 +9,14 @@ module
 
 public import Mathri.Atan.F64.CR.FastKer
 public import Mathri.Atan.F64.CR.FastSpecOut
-public import Mathri.Atan.F64.CR.FastSpecRound
-public import Mathri.Atan.F64.RedDivA
-public import Mathri.Atan.F64.RedDivS
-public import Mathri.Atan.F64.SpecWord
+import Mathri.Atan.F64.CR.FastSpecRound
+import Mathri.Atan.F64.RedDivA
+import Mathri.Atan.F64.RedDivS
+import Mathri.Atan.F64.SpecWord
 public import Mathri.Atan.Spec
+import Mathri.Atan.F64.CoreW
+import Mathri.Atan.F64.SpecKer
+import Mathri.Atan.F64.SpecReal
 
 @[expose] public section
 

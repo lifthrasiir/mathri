@@ -17,7 +17,8 @@ module
 public import Mathri.Pow.F32.Red
 public import Mathri.Pow.Spec
 public import Mathri.Log2.F32.Spec
-public import Mathri.Real.Exp2
+import Mathri.Real.Exp2
+import Mathri.F64.Bits
 
 @[expose] public section
 

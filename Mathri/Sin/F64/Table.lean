@@ -11,6 +11,9 @@ module
 
 public import Mathri.Sin.F32.CR.Table
 public import Mathri.Sin.TableEncl
+public import FloatLib.Floats.Formats.BinaryInterchange.Configured.NativeDispatch
+public import FloatLib.Floats.Formats.BinaryInterchange.Configured.Operations.Proof
+public import Mathri.F64.Ops
 
 @[expose] public section
 

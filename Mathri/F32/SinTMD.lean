@@ -6,8 +6,8 @@ of its exponent field, `x = (2^23 + J)·2^(E-150)`, `115 ≤ E ≤ 254`.
 module
 
 public import Mathri.F32.SinCover
-public import Mathri.F32.Interval
-public import Mathri.F32.Cmp
+import Mathri.F32.Interval
+import Mathri.F32.Cmp
 public import Mathri.F32.Hard
 
 @[expose] public section

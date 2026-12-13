@@ -13,8 +13,8 @@ The budget, with `q = qh + ql`, in units of `qh·2^-60`: the series truncated af
 -/
 module
 
-public import Mathri.Atan.F64.Table
-public import Mathri.Real.Atan
+import Mathri.Atan.F64.Table
+import Mathri.Real.Atan
 public import Mathri.Sin.F32.CR.Kernel
 
 @[expose] public section

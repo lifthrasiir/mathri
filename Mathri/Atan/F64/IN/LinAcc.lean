@@ -6,7 +6,7 @@ passes it, it gives the word `acosAccIn D w` (`acosAccInF_spec`).
 -/
 module
 
-public import Mathri.Atan.F64.CR.LinAsin
+import Mathri.Atan.F64.CR.LinAsin
 public import Mathri.Atan.F64.CR.LinOut
 public import Mathri.Atan.F64.CR.AccCall
 public import Mathri.Atan.F64.CR.LinPreSin

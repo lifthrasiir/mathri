@@ -11,8 +11,11 @@ has the sign of `e^x - c` by the bounds of `Mathri.Exp.F64.IN.TinyErr`.
 module
 
 public import Mathri.Exp.F64.IN.Fn
-public import Mathri.Exp.F64.IN.TinyErr
-public import Mathri.Exp2.F64.IN.Fast
+import Mathri.Exp.F64.IN.TinyErr
+import Mathri.Exp2.F64.IN.Fast
+public import Mathri.F64.Ends
+import Mathri.F64.Err
+import Mathri.F64.Exact
 
 @[expose] public section
 

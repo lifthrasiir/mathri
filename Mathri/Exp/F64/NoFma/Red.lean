@@ -13,13 +13,15 @@ The reduction of the binary64 `exp` without FMA (`Mathri.Exp.efnKer64`): `ef64_r
 module
 
 public import Mathri.Exp.F64.Red
-public import Mathri.Exp2.F64.NoFma
+import Mathri.Exp2.F64.NoFma
+import Mathri.Exp2.F64.Err
+import Mathri.F64.Err
 
 @[expose] public section
 
 namespace Mathri.Exp
 
-open Mathri.F64 Mathri.Exp2 Mathri.Sin FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.F64 Mathri.Exp2 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 set_option exponentiation.threshold 2000
 

@@ -7,6 +7,7 @@ its word as in the binary32 `log2` (`Mathri.Log2.l2_red_word`): `x' = 2^(q-1024)
 module
 
 public import Mathri.Log2.F64.Fn
+public import Mathri.F64.Bits
 
 @[expose] public section
 

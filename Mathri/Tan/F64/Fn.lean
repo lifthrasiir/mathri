@@ -18,8 +18,10 @@ module
 
 public import Mathri.Tan.Quot
 public import Mathri.Tan.Spec
-public import Mathri.Cos.F64.Fn
+import Mathri.Cos.F64.Fn
 public import Mathri.Sin.F64.CR.FastKernelIR
+import Mathri.Cos.F64.Lower
+public import Mathri.F64.Word
 
 @[expose] public section
 

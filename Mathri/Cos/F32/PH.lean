@@ -16,7 +16,7 @@ multiples of π/2. With `y = |x|/π`, `sin` takes the word `G = H + 2^62` (its q
 module
 
 public import Mathri.Sin.F32.PH
-public import Mathri.Cos.F32.CW
+import Mathri.Cos.F32.CW
 
 @[expose] public section
 

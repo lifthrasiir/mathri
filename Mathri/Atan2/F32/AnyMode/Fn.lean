@@ -16,7 +16,7 @@ module
 
 public import Mathri.Atan2.F32.Fn
 public import Mathri.Atan.F32.AnyMode.Fn
-public import Mathri.F32.RndW
+import Mathri.F32.RndW
 
 @[expose] public section
 

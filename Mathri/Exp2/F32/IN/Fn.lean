@@ -15,7 +15,7 @@ neighbour on the side of `x`.
 -/
 module
 
-public import Mathri.Exp2.F32.Fn
+import Mathri.Exp2.F32.Fn
 public import Mathri.F32.EndsEx
 
 @[expose] public section

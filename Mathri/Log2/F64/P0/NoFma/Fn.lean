@@ -15,7 +15,7 @@ The words `c1 = hi(C1h, 30)` and `cl = RN((C1h - c1) + C1l)` are computed from `
 -/
 module
 
-public import Mathri.Log2.F64.P0.Fn
+import Mathri.Log2.F64.P0.Fn
 public import Mathri.Log2.F64.P0.NoFma.Kernel
 public import Mathri.Log2.F64.P1.NoFma.Fn
 

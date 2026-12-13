@@ -10,7 +10,7 @@ module
 public import Mathri.Asinh.F32.Core
 public import Mathri.Asinh.F32.AnyMode.Spec
 public import Mathri.Asinh.F32.CR.TMD
-public import Mathri.Asinh.Promise
+import Mathri.Asinh.Promise
 public import Mathri.Log2.F64.Inst
 
 @[expose] public section

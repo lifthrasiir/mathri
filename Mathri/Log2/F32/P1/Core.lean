@@ -12,7 +12,8 @@ With `x = 2^k·z` and `1 + w* = z·R`, `w = RN(w*)` and `log_b x = k·log_b 2 + 
 module
 
 public import Mathri.Log2.F32.P1.Kernel
-public import Mathri.F32.EFT
+import Mathri.F32.EFT
+import Mathri.Log2.F32.P1.Err
 
 @[expose] public section
 

@@ -5,8 +5,10 @@ The quotient of the table branch of the binary64 `atan` fast-path core as a bina
 -/
 module
 
-public import Mathri.Atan.F64.CR.FastKerHR
+import Mathri.Atan.F64.CR.FastKerHR
 public import Mathri.Atan.F64.CR.Fast
+import Mathri.Atan.F64.CR.FastKerP
+import Mathri.F64.Exact
 
 @[expose] public section
 

@@ -9,7 +9,7 @@ Two real lemmas of the table branch of the binary64 `atan` fast-path core (`Math
 module
 
 public import Mathri.Atan.F64.CoreT
-public import Mathri.Real.Atan
+import Mathri.Real.Atan
 
 @[expose] public section
 

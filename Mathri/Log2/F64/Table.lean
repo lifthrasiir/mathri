@@ -12,7 +12,7 @@ kernel, and what they give on real numbers.
 module
 
 public import Mathri.Log2.Table
-public import Mathri.Log2.F64.Red
+import Mathri.Log2.F64.Red
 public import Mathri.Log2.Poly
 
 @[expose] public section

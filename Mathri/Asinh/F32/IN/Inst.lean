@@ -9,13 +9,14 @@ module
 
 public import Mathri.Asinh.F32.IN.Spec
 public import Mathri.Asinh.F32.Inst
-public import Mathri.Atan.F32.IN.Inst
+import Mathri.Atan.F32.IN.Inst
 public import Mathri.Asinh.F32.IN.HardAsinh0
-public import Mathri.Asinh.F32.IN.HardAsinh1
-public import Mathri.Asinh.F32.IN.HardAsinh2
-public import Mathri.Asinh.F32.IN.HardAsinh3
-public import Mathri.Asinh.F32.IN.HardAcosh0
-public import Mathri.Asinh.F32.IN.HardAcosh1
+import Mathri.Asinh.F32.IN.HardAsinh1
+import Mathri.Asinh.F32.IN.HardAsinh2
+import Mathri.Asinh.F32.IN.HardAsinh3
+import Mathri.Asinh.F32.IN.HardAcosh0
+import Mathri.Asinh.F32.IN.HardAcosh1
+import Mathri.IR.ExHashNodup
 
 @[expose] public section
 

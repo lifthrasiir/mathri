@@ -8,6 +8,7 @@ module
 
 public import Mathri.Atan2.F64.Gen
 public import Mathri.Atan2.Spec
+import Mathri.F64.Sign
 
 @[expose] public section
 

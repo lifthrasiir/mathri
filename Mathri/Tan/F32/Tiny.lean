@@ -5,7 +5,7 @@ is below half its spacing there.
 -/
 module
 
-public import Mathri.Tan.F64.Fn
+import Mathri.Tan.F64.Fn
 public import Mathri.Sin.F32.CR.Tiny
 
 @[expose] public section

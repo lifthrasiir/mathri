@@ -11,7 +11,7 @@ normal (`IE ≥ 2047`) and below `2^1024`: `c ≤ 2^1024·(1 - 2^-47) + 1/2`.
 module
 
 public import Mathri.Sinh.F64.CR.AccT
-public import Mathri.Sinh.F64.Kernel
+import Mathri.Sinh.F64.Kernel
 
 @[expose] public section
 

@@ -10,9 +10,11 @@ module
 
 public import Mathri.Asinh.F32.AnyMode.Kernel
 public import Mathri.Asinh.F32.AnyMode.Fn
-public import Mathri.F32.EFT
-public import Mathri.F32.InShellSpec
-public import Mathri.Real.HypTiny
+import Mathri.F32.EFT
+import Mathri.F32.InShellSpec
+import Mathri.Real.HypTiny
+public import Mathri.Asinh.F32.Spec
+import Mathri.Sin.F32.P0.CW
 
 @[expose] public section
 

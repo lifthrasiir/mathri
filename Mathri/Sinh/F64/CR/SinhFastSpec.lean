@@ -11,9 +11,9 @@ module
 public import Mathri.Sinh.F64.CR.SinhAccPath
 public import Mathri.Sinh.F64.CR.SinhSpec
 public import Mathri.Sinh.F64.CR.SinhFastPoly
-public import Mathri.Sinh.F64.CR.SinhFastMid
+import Mathri.Sinh.F64.CR.SinhFastMid
 public import Mathri.Sinh.F64.CR.SinhFastBig
-public import Mathri.Sinh.F64.CR.FastSpec
+import Mathri.Sinh.F64.CR.FastSpec
 
 @[expose] public section
 

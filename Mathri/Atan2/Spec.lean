@@ -10,7 +10,7 @@ gives `±RN(π/2)` at `x = ±0`, and `±0` or `±RN(π)` at `x = +∞` or `-∞`
 module
 
 public import Mathri.F32.Directed
-public import Mathri.F32.Ops
+import Mathri.F32.Ops
 public import Mathri.F64.EFT
 public import Mathri.IR
 public import Mathri.Real.Atan2

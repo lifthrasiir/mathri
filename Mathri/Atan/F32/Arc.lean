@@ -6,11 +6,11 @@ margin `atB` of the axioms.
 module
 
 public import Mathri.Atan.F32.Core
-public import Mathri.Atan.F32.OutErr
+import Mathri.Atan.F32.OutErr
 public import Mathri.Atan.F32.Fn
-public import Mathri.F64.Cvt
-public import Mathri.F32.Bits
-public import Mathri.Sin.F32.Fn
+import Mathri.F64.Cvt
+import Mathri.F32.Bits
+import Mathri.Sin.F32.Fn
 
 @[expose] public section
 

@@ -17,6 +17,7 @@ module
 public import Mathri.Pi.F32.PolyFn
 public import Mathri.Pi.F32.CR.TMD
 public import FloatLib.Floats.Formats.BinaryInterchange.DirectedSemantics.Rational.RoundingSemantics.Value
+import Mathri.Sin.F32.P0.CW
 
 @[expose] public section
 

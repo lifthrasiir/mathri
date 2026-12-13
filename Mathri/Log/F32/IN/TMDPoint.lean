@@ -10,8 +10,8 @@ module
 
 public import Mathri.Log.F32.IN.Cell
 public import Mathri.Log.F32.CR.TMDCell
-public import Mathri.F32.EFT
-public import Mathri.F32.Interval
+import Mathri.F32.EFT
+import Mathri.F32.Interval
 
 @[expose] public section
 

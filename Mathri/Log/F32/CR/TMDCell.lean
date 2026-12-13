@@ -10,7 +10,7 @@ rounding cell of the output.
 -/
 module
 
-public import Mathri.F32.ScaleReal
+import Mathri.F32.ScaleReal
 public import Mathri.F32.ExpEncReal
 public import Mathri.Log.F32.CR.Cell
 

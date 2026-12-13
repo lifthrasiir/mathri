@@ -7,8 +7,9 @@ module
 
 public import Mathri.Asinh.F64.CR.AcoshAcc
 public import Mathri.Asinh.F64.CR.AcoshSqrt
-public import Mathri.Asinh.F64.CR.AcoshVLog
-public import Mathri.Asinh.F64.CR.AccWord
+import Mathri.Asinh.F64.CR.AcoshVLog
+import Mathri.Asinh.F64.CR.AccWord
+import Mathri.Atan.F64.CR.AccSpecWord
 
 @[expose] public section
 

@@ -20,8 +20,8 @@ public import Mathri.Pi.F64.Spec
 public import Mathri.Pi.F64.CR.Acc
 public import Mathri.Pi.F64.CR.AccTan
 public import Mathri.Pi.F64.CR.LinTiny
-public import Mathri.Sin.F64.CR.FastKernelIR
-public import Mathri.Cos.F64.CR.Acc
+import Mathri.Sin.F64.CR.FastKernelIR
+import Mathri.Cos.F64.CR.Acc
 public import Mathri.Tan.F64.CR.Fn
 
 @[expose] public section

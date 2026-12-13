@@ -8,7 +8,7 @@ The exact and rounded steps shared by the reductions and combinations of the bin
 module
 
 public import Mathri.Atan.F64.Kernel
-public import Mathri.F64.Exact
+import Mathri.F64.Exact
 
 @[expose] public section
 

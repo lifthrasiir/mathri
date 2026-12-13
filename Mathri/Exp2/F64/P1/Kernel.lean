@@ -16,9 +16,12 @@ module
 
 public import Mathri.Exp2.F64.P1.Red
 public import Mathri.Exp2.F64.P1.Table
-public import Mathri.Exp2.F64.Err
+import Mathri.Exp2.F64.Err
 public import Mathri.Exp2.F64.Spec
-public import Mathri.Sin.F64.Kernel
+import Mathri.Sin.F64.Kernel
+import Mathri.F64.Bits
+import Mathri.F64.Err
+import Mathri.F64.Word
 
 @[expose] public section
 

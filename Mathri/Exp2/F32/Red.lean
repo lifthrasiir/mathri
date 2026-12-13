@@ -10,7 +10,7 @@ field, the word of `2^⌊k/64⌋` (`e2_scale`).
 module
 
 public import Mathri.Exp2.F32.Fn
-public import Mathri.F64.Bits
+import Mathri.F64.Bits
 
 @[expose] public section
 

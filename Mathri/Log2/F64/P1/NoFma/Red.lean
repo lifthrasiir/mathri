@@ -6,7 +6,7 @@ multiple of `2^-106`.
 -/
 module
 
-public import Mathri.Log2.F64.P1.Kernel
+import Mathri.Log2.F64.P1.Kernel
 public import Mathri.F64.Split
 
 @[expose] public section
