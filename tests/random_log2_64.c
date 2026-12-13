@@ -5,8 +5,13 @@
  * With P = cr the promise is `Log2Spec64CR f`: every finite x > 0 gives log2(x) rounded to nearest-even.
  * With -DMATHRI_TEST_LOG, the same for log (`LogSpec64`, `LogSpec64CR`): the special inputs are
  * those of log2.
+ * With -DMATHRI_TEST_IN (P = in), FN is an interval version (`Log2Spec64In`, `LogSpec64In`): on
+ * every finite x > 0, lo must be f(x) rounded down and hi f(x) rounded up (MPFR at 256 bits; hi the
+ * next binary64 above lo when f(x) is no binary64 but within 2^-256 of one), so lo == hi exactly
+ * on the exact results; +-0 give [-inf, -inf], +inf gives [+inf, +inf], x < 0, -inf and NaN give
+ * [NaN, NaN].
  *
- * Usage: random_log2_64 P N THREADS   (P an integer or cr; N inputs per class)
+ * Usage: random_log2_64 P N THREADS   (P an integer, cr or in; N inputs per class)
  * Build: see tools/check_c64.py.
  */
 #include <math.h>
@@ -44,9 +49,10 @@ static double unif(uint64_t *s, double lo, double hi) {
   return lo + (double)(next(s) >> 11) * 0x1p-53 * (hi - lo);
 }
 
-enum { C_BITS, C_POS, C_ONE, C_NEAR1, C_SUB, C_GRID, C_FIXED, NCLASS };
+enum { C_BITS, C_POS, C_ONE, C_NEAR1, C_SUB, C_GRID, C_POW2, C_FIXED, NCLASS };
 static const char *names[NCLASS] = {"any word", "any positive word", "[1/2, 2]", "1 + [-2^-20, 2^-20]",
-                                    "subnormal", "near 1 + k/128, scaled", "fixed cases"};
+                                    "subnormal", "near 1 + k/128, scaled", "near powers of two",
+                                    "fixed cases"};
 
 /* The ends of the domain and of its branches, both sides. */
 static const uint64_t fixed[] = {
@@ -63,7 +69,7 @@ static const uint64_t fixed[] = {
 typedef struct {
   int cls, p, cr;
   uint64_t seed, n;
-  uint64_t count, bad, special;
+  uint64_t count, bad, special, exact;
   double max_ulp;
   uint64_t argmax, first_bad;
 } job;
@@ -89,8 +95,37 @@ static void *run(void *arg) {
       xd = ldexp(d_of(u_of(1 + (double)k / 128) + (uint64_t)d), e);
       break;
     }
+    case C_POW2: {
+      /* 2^k, k in [-1074, 1023], moved by up to 2 ulps: the exact results of log2 */
+      int k = (int)(next(&st) % 2098) - 1074;
+      int64_t d = (int64_t)(next(&st) % 5) - 2;
+      xd = d_of(u_of(ldexp(1, k)) + (uint64_t)d);
+      break;
+    }
     default: xd = d_of(fixed[it]); break;
     }
+#ifdef MATHRI_TEST_IN
+    mathri_f64_in r = FN(xd);
+    j->count++;
+    if (isnan(xd) || xd < 0) {
+      if (!isnan(r.lo) || !isnan(r.hi)) j->special++;
+      continue;
+    }
+    if (xd == 0) {
+      if (u_of(r.lo) != 0xfff0000000000000u || u_of(r.hi) != 0xfff0000000000000u) j->special++;
+      continue;
+    }
+    if (isinf(xd)) {
+      if (u_of(r.lo) != 0x7ff0000000000000u || u_of(r.hi) != 0x7ff0000000000000u) j->special++;
+      continue;
+    }
+    mpfr_set_d(x, xd, MPFR_RNDN);
+    int inex = MPFR_F(s, x, MPFR_RNDD);
+    double lo = mpfr_get_d(s, MPFR_RNDD), hi = mpfr_get_d(s, MPFR_RNDU);
+    if (inex != 0 && lo == hi) hi = nextafter(hi, INFINITY);
+    if (lo == hi) j->exact++;
+    if (u_of(r.lo) != u_of(lo) || u_of(r.hi) != u_of(hi)) { if (!j->bad++) j->first_bad = u_of(xd); }
+#else
     double yd = FN(xd);
     j->count++;
     if (isnan(xd) || xd < 0) { if (!isnan(yd)) j->special++; continue; }
@@ -114,6 +149,7 @@ static void *run(void *arg) {
       mpfr_set_ui_2exp(b, 1, j->p, MPFR_RNDN);
       if (mpfr_cmp(e, b) > 0) { if (!j->bad++) j->first_bad = u_of(xd); }
     }
+#endif
   }
   mpfr_clears(x, s, y, e, b, (mpfr_ptr)0);
   mpfr_free_cache();
@@ -134,14 +170,24 @@ int main(int argc, char **argv) {
       jobs[i] = (job){.cls = c, .p = p, .cr = cr, .seed = 0x6c6f673200u + (uint64_t)(c * 1000 + i),
                       .n = pool_share(n, i, J)};
     pool_run(jobs, sizeof *jobs, J, T, run);
-    uint64_t cnt = 0, bad = 0, sp = 0, am = 0, fb = 0;
+    uint64_t cnt = 0, bad = 0, sp = 0, am = 0, fb = 0, ex = 0;
     double mx = 0;
     for (int i = 0; i < J; i++) {
-      cnt += jobs[i].count; sp += jobs[i].special;
+      cnt += jobs[i].count; sp += jobs[i].special; ex += jobs[i].exact;
       if (jobs[i].bad && !bad) fb = jobs[i].first_bad;
       bad += jobs[i].bad;
       if (jobs[i].max_ulp > mx) { mx = jobs[i].max_ulp; am = jobs[i].argmax; }
     }
+#ifdef MATHRI_TEST_IN
+    (void)mx; (void)am;
+    printf("%-26s %10llu inputs, %llu exact", names[c], (unsigned long long)cnt, (unsigned long long)ex);
+    if (sp) printf(", %llu wrong specials", (unsigned long long)sp);
+    if (bad) printf(", %llu not [RD, RU] (first at %a)", (unsigned long long)bad, d_of(fb));
+    printf("\n");
+    fail |= sp || bad;
+    free(jobs);
+    continue;
+#endif
     printf("%-26s %10llu inputs, max %.4f ulp (at %a)", names[c], (unsigned long long)cnt, mx,
            d_of(am));
     if (sp) printf(", %llu wrong specials", (unsigned long long)sp);
