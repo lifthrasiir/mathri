@@ -16,8 +16,9 @@ set_option exponentiation.threshold 2000
 set_option maxRecDepth 10000
 
 open Mathri.IR Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.F32 (inf32 ninf32)
 open Mathri.Atan (wordOf sgnOr odd_sign fin_ax nan_ax nan32_isNaN zeros_of bits32_lt sign_mask32)
-open Mathri.Exp2 (inf32 ninf32 e2PolyOK63)
+open Mathri.Exp2 (e2PolyOK63)
 
 /-! ## sinhf -/
 

@@ -17,7 +17,6 @@ import Mathri.F32.Directed
 namespace Mathri.Sinh
 
 open Mathri.F32 FloatLib.Floats
-open Mathri.Exp2 (inf32 ninf32)
 
 /-- `1` in binary32. -/
 def one32 : Binary32 := ExecFloat.Binary.ofNatBits 0x3f800000
@@ -165,9 +164,9 @@ structure CertifiedTanhfIn where
 
 /-- `cosh` past the overflow threshold, on NaN and `±∞` (binary64). -/
 def CoshEnds64 (f : Binary64 → Binary64) : Prop :=
-  (∀ x : Binary64, F64.Fin64 x → 2 ^ 1024 ≤ Real.cosh (F64.val x) → f x = Exp2.inf64) ∧
+  (∀ x : Binary64, F64.Fin64 x → 2 ^ 1024 ≤ Real.cosh (F64.val x) → f x = F64.inf64) ∧
   (∀ x : Binary64, ExecFloat.Binary.isNaN x = true → ExecFloat.Binary.isNaN (f x) = true) ∧
-  f Exp2.inf64 = Exp2.inf64 ∧ f Exp2.ninf64 = Exp2.inf64
+  f F64.inf64 = F64.inf64 ∧ f F64.ninf64 = F64.inf64
 
 /-- Within `2^p` binary64 ulp of `cosh x` where `cosh x < 2^1024`. -/
 def CoshSpec64 (f : Binary64 → Binary64) (p : ℤ) : Prop :=
@@ -197,9 +196,9 @@ structure CertifiedCoshCR where
 
 /-- `sinh` past the overflow threshold, on NaN, `±∞` and `±0` (binary64). -/
 def SinhEnds64 (f : Binary64 → Binary64) : Prop :=
-  (∀ x : Binary64, F64.Fin64 x → 2 ^ 1024 ≤ Real.sinh (F64.val x) → f x = Exp2.inf64) ∧
-  (∀ x : Binary64, F64.Fin64 x → Real.sinh (F64.val x) ≤ -2 ^ 1024 → f x = Exp2.ninf64) ∧
-  f Exp2.inf64 = Exp2.inf64 ∧ f Exp2.ninf64 = Exp2.ninf64 ∧
+  (∀ x : Binary64, F64.Fin64 x → 2 ^ 1024 ≤ Real.sinh (F64.val x) → f x = F64.inf64) ∧
+  (∀ x : Binary64, F64.Fin64 x → Real.sinh (F64.val x) ≤ -2 ^ 1024 → f x = F64.ninf64) ∧
+  f F64.inf64 = F64.inf64 ∧ f F64.ninf64 = F64.ninf64 ∧
   (∀ x : Binary64, ExecFloat.Binary.isNaN x = true → ExecFloat.Binary.isNaN (f x) = true) ∧
   (∀ x : Binary64, F64.Fin64 x → F64.val x = 0 → f x = x)
 
@@ -237,7 +236,7 @@ def none64 : Binary64 := ExecFloat.Binary.ofNatBits 0xbff0000000000000
 
 /-- `tanh` on NaN, `±∞` and `±0` (binary64). -/
 def TanhEnds64 (f : Binary64 → Binary64) : Prop :=
-  f Exp2.inf64 = one64 ∧ f Exp2.ninf64 = none64 ∧
+  f F64.inf64 = one64 ∧ f F64.ninf64 = none64 ∧
   (∀ x : Binary64, ExecFloat.Binary.isNaN x = true → ExecFloat.Binary.isNaN (f x) = true) ∧
   (∀ x : Binary64, F64.Fin64 x → F64.val x = 0 → f x = x)
 

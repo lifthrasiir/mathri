@@ -11,7 +11,6 @@ import Mathri.Atan.F64.SpecWord
 namespace Mathri.Pow
 
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-open Mathri.Exp2 (ulp64_ge_min zero64_spec)
 open Mathri.Exp2 (E64Words E64Inst e64KerIR_eval)
 open Mathri.Log2 (L64Words L64Inst l64KerIR_eval)
 open Mathri.IR

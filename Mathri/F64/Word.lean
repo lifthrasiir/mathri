@@ -266,4 +266,47 @@ theorem sp64_inf_val : ExecFloat.Binary.toNatBits (ExecFloat.Binary.ofNatBits 0x
 theorem sp64_ninf_val : ExecFloat.Binary.toNatBits (ExecFloat.Binary.ofNatBits 0xfff0000000000000 : Binary64) =
     0xfff0000000000000 := toNatBits_ofNatBits_lt _ (by norm_num)
 
+theorem m1022_le : (2 : ℝ) ^ (-1022 : ℤ) ≤ 1 / 2 ^ 56 := by
+  rw [show (1 : ℝ) / 2 ^ 56 = 2 ^ (-56 : ℤ) by norm_num]
+  exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
+
+/-- Every `ulp` is at least the subnormal spacing. -/
+theorem ulp64_ge_min (v : ℝ) : (2 : ℝ) ^ (-1074 : ℤ) ≤ ulp v := by
+  obtain ⟨c, hc, hu, -⟩ := ulp_spec v
+  rw [hu]; exact zpow_le_zpow_right₀ (by norm_num) hc
+
+/-- `¬ a < c` reads as `wordAbs c ≤ |x|`. -/
+theorem word_ge {x : Binary64} (hx : Fin64 x) {c : ℕ} (hc : 2 ^ 52 ≤ c)
+    (h : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < c) : wordAbs c ≤ |val x| := by
+  obtain ⟨-, h2, h3⟩ := word_cmp hx hc
+  rcases lt_or_eq_of_le (not_lt.1 h) with h' | h'
+  · exact (h3 h').le
+  · exact (h2 h'.symm).ge
+
+theorem word64_toNat (x : Binary64) :
+    (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)).toNat = ExecFloat.Binary.toNatBits x := by
+  rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (toNatBits_lt64 x)
+
+theorem word64_abs_toNat (x : Binary64) :
+    (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat =
+      ExecFloat.Binary.toNatBits x % 2 ^ 63 := by
+  rw [BitVec.toNat_and, BitVec.toNat_ofNat, show (0x7fffffffffffffff#64).toNat = 2 ^ 63 - 1 from rfl,
+    Nat.and_two_pow_sub_one_eq_mod, Nat.mod_mod_of_dvd _ (by norm_num)]
+
+set_option maxRecDepth 100000 in
+/-- From `2^-56` up, the word of `x` has a nonzero exponent field. -/
+theorem word_normal {x : Binary64} (htiny : 1 / 2 ^ 56 ≤ |val x|) :
+    2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 := by
+  by_contra h
+  have := abs_val_lt_of_word (x := x) (by omega)
+  exact lt_irrefl _ (htiny.trans_lt (this.trans_le m1022_le))
+
+/-- `ux < c` bounds `|x|` by the binary64 just below `c`. -/
+theorem abs_le_of_word_lt {x : Binary64} (hx : Fin64 x) {c : ℕ} (hc : 2 ^ 52 < c)
+    (h : ExecFloat.Binary.toNatBits x % 2 ^ 63 < c) : |val x| ≤ wordAbs (c - 1) := by
+  obtain ⟨h1, h2, -⟩ := word_cmp hx (c := c - 1) (by omega)
+  rcases lt_or_eq_of_le (show ExecFloat.Binary.toNatBits x % 2 ^ 63 ≤ c - 1 by omega) with h' | h'
+  · exact (h1 h').le
+  · exact (h2 h').le
+
 end Mathri.F64

@@ -143,7 +143,7 @@ theorem shMidCRK_spec {ker : Ker64} {acc : BitVec 64 → Binary64} {a : Binary64
   rw [abs_of_nonneg hP61] at ee
   obtain ⟨ve1, ve2⟩ := abs_le.1 ee
   have hu := u_val
-  have hη := η_small
+  have hη := η_le
   have hl1 := abs_nonneg (val (P - (P - N) - N + (F - G)))
   exact ziv_e fs fl fe key (by linarith only [ve1, hP0, hη, hu])
     (by linarith only [ve2, hPb, hη, hu]) (by linarith only [kl, hA2, hB1])

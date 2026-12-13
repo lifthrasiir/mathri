@@ -49,7 +49,7 @@ theorem pc_one {x y : Binary64} (hx : Fin64 x) (hpos : 0 < val x) (fy : Fin64 y)
     have h2 : |val y| * |Real.logb 2 (val x)| ≤ 1 / 2 ^ 70 * 1074 := this
     linarith only [h2]
   have h1 := roundAt_two_rpow_tiny64 hX
-  obtain ⟨f1, v1⟩ := one64_spec
+  obtain ⟨f1, v1⟩ := wOne64_spec
   have hp := Mathri.Real.two_rpow_pos (val y * Real.logb 2 (val x))
   refine rn64_fin hp.le ?_ f1 (by rw [h1]; exact v1)
   have := two_rpow_hi (X := val y * Real.logb 2 (val x)) (by linarith only [(abs_lt.1 hX).2])

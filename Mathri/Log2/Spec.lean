@@ -6,7 +6,8 @@ is at most `149` for binary32 and `1074` for binary64). The functions return it 
 ulps, or correctly rounded. The other inputs follow ISO C: `±0` give `-∞`, negative inputs (`-∞`
 included) give NaN, `+∞` gives `+∞`, and NaN gives NaN.
 -/
-import Mathri.F32.Ops
+import Mathri.F32.Special
+import Mathri.F64.Special
 import Mathri.F32.Interval
 import Mathri.F32.Directed
 import Mathri.F64.EFT
@@ -15,12 +16,7 @@ import Mathri.IR
 namespace Mathri.Log2
 
 open Mathri.F32 FloatLib.Floats
-
-/-- `+∞` in binary32. -/
-def inf32 : Binary32 := ExecFloat.Binary.ofNatBits 0x7f800000
-
-/-- `-∞` in binary32. -/
-def ninf32 : Binary32 := ExecFloat.Binary.ofNatBits 0xff800000
+open Mathri.F64 (inf64 ninf64)
 
 /-- The special inputs, common to every binary32 promise. -/
 def Log2SpecEnds32 (f : Binary32 → Binary32) : Prop :=
@@ -77,12 +73,6 @@ structure CertifiedLog2fIn where
   sound : Log2Spec32In fn.run
 
 /-! ## binary64 -/
-
-/-- `+∞` in binary64. -/
-def inf64 : Binary64 := ExecFloat.Binary.ofNatBits 0x7ff0000000000000
-
-/-- `-∞` in binary64. -/
-def ninf64 : Binary64 := ExecFloat.Binary.ofNatBits 0xfff0000000000000
 
 /-- The special inputs, common to every binary64 promise. -/
 def Log2SpecEnds64 (f : Binary64 → Binary64) : Prop :=

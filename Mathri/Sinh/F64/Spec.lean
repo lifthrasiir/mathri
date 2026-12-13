@@ -64,7 +64,7 @@ theorem coshG_fin (mid big : Binary64 → Binary64) {x : Binary64} (hx : Fin64 x
         ExecFloat.Binary.toNatBits x % 2 ^ 63 ≤ 0x408633ce8fb9f87d ∧
         coshG mid big x = big (ExecFloat.Binary.abs x)) ∨
       (¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x408633ce8fb9f87e ∧ coshG mid big x = inf64) := by
-  have hf := fin_word hx
+  have hf := sp64_fin_lt hx
   unfold coshG
   simp only [word64_abs_toNat, ← abs_eq_word, c_midC, c_hiC, c_inf1]
   by_cases h1 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x403a000000000000

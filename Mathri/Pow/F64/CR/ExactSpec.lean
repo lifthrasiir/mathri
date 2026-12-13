@@ -134,7 +134,7 @@ theorem px_caseA {x y e : ℝ} (hx : x = 2 ^ e) (he : e * y = -1075) :
     RN64 (ExecFloat.Binary.ofNatBits 0) (x ^ y) := by
   rw [hx, ← Real.rpow_mul (by norm_num), he]
   have hp : (0 : ℝ) < 2 ^ (-1075 : ℝ) := Real.rpow_pos_of_pos (by norm_num) _
-  obtain ⟨fz, vz⟩ := Mathri.Exp2.zero64_spec
+  obtain ⟨fz, vz⟩ := Mathri.F64.zero64_spec
   refine rn64_fin hp.le ?_ fz (by rw [Mathri.Exp2.roundAt_two_rpow_m1075 le_rfl]; exact vz)
   have := Mathri.Exp2.two_rpow_le_m1075 (X := -1075) le_rfl
   have h3 : (2 : ℝ) ^ (-1075 : ℤ) < ovf64 := by rw [ovf64_def]; norm_num

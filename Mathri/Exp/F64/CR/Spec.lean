@@ -44,7 +44,7 @@ theorem efCRFG_spec {ker : Ker64} (hK : EfKerGood ker) {acc : BitVec 64 → Bina
   · rw [he, Mathri.Real.exp_eq_two_rpow,
       roundAt_two_rpow_m1075 (by rw [div_le_iff₀ hL]; exact hl)]
     exact zero64_spec
-  · rw [he, roundAt_exp_tiny64 ht]; exact one64_spec
+  · rw [he, roundAt_exp_tiny64 ht]; exact wOne64_spec
   · rw [he]
     have hhi' : val x / Real.log 2 ≤ 1024 - 1 / 2 ^ 45 := by rw [div_le_iff₀ hL]; exact hX
     have hA' := hA x hx hl hX ht

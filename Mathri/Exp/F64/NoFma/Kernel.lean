@@ -60,7 +60,7 @@ theorem ef64nFl {th tl z q : Binary64} {T sex Ez : ℝ} (fth : Fin64 th) (ftl : 
     have h1' : u * |val (th * z) * val q| ≤ u * (7 / 40000 * (1 / 19999)) :=
       mul_le_mul_of_nonneg_left htzq (by rw [u_val]; norm_num)
     rw [u_val] at ew h1'
-    linarith only [ew, h1', η_small]
+    linarith only [ew, h1', η_le]
   have hwa : |val (th * z * q)| ≤ 1 := by
     have := abs_le_of_sub ew'; linarith only [this, htzq]
   -- m = RN(tz + w)
@@ -75,7 +75,7 @@ theorem ef64nFl {th tl z q : Binary64} {T sex Ez : ℝ} (fth : Fin64 th) (ftl : 
     have := abs_sub_le (val (th * z + th * z * q)) (val (th * z) + val (th * z * q))
       (val (th * z) * (1 + val q))
     rw [u_val] at em
-    linarith only [this, em, a, ed, η_small]
+    linarith only [this, em, a, ed, η_le]
   have eC' : |val (th * z) * (1 + val q)| ≤ 1 / 8192 - 1 / 2 ^ 70 →
       |val (th * z + th * z * q) - val (th * z) * (1 + val q)| ≤ 1 / 2 ^ 67 + 1 / 2 ^ 78 := by
     intro h

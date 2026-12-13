@@ -77,7 +77,7 @@ set_option maxRecDepth 8000 in
 /-- `acosh` off its domain, on NaN and `+∞`. -/
 theorem acosh64F_ends (W : L64Words) : AcoshEnds64 (acosh64F W) := by
   refine ⟨?_, fun x hx hi => ?_⟩
-  · unfold acosh64F Mathri.Exp2.inf64
+  · unfold acosh64F Mathri.F64.inf64
     rw [sp64_bits, sp64_inf_val]; norm_num
   have hw := toNatBits_lt64 x
   unfold acosh64F

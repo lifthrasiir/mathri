@@ -69,7 +69,7 @@ theorem pn_round (t : ℤ) (ht : |t| ≤ 2 ^ 63) :
   have : (0 : ℝ) < 1 := one_pos
   linarith only [this, h3, hη, ‹|Model.roundAt fmt (t : ℝ) - t| ≤ _›]
 
-theorem zero_w64 : Fin64 (ofW64 0#64) ∧ val (ofW64 0#64) = 0 := Mathri.Exp2.zero64_spec
+theorem zero_w64 : Fin64 (ofW64 0#64) ∧ val (ofW64 0#64) = 0 := Mathri.F64.zero64_spec
 
 set_option maxRecDepth 10000 in
 /-- **The split of `n`**: `nh + nl = n` exactly, with `|nl| ≤ 2^10` and `|nl| ≤ 2^-43·|nh|`. -/

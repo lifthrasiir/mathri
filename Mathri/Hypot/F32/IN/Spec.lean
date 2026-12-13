@@ -16,6 +16,7 @@ import Mathri.F32.EndsX
 namespace Mathri.Hypot.F32
 
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.F32 (zero32)
 
 /-! ## `r` and `c` -/
 

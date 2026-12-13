@@ -56,9 +56,9 @@ def nfAsFn (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) (name : String) : Fn
 set_option maxRecDepth 8000 in
 theorem nfAsF_ends (acc : BitVec 64 → Binary64) : AsinhEnds64 (nfAsF acc) := by
   refine ⟨?_, ?_, fun x hx => ?_, fun x hx h0 => ?_⟩
-  · unfold nfAsF Mathri.Exp2.inf64
+  · unfold nfAsF Mathri.F64.inf64
     rw [sp64_absW, sp64_inf_val]; norm_num
-  · unfold nfAsF Mathri.Exp2.ninf64
+  · unfold nfAsF Mathri.F64.ninf64
     rw [sp64_absW, sp64_ninf_val]; norm_num
   · have h := sp64_nan_word hx
     unfold nfAsF
@@ -131,7 +131,7 @@ def nfAcFn (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) (name : String) : Fn
 set_option maxRecDepth 8000 in
 theorem nfAcF_ends (acc : BitVec 64 → Binary64) : AcoshEnds64 (nfAcF acc) := by
   refine ⟨?_, fun x hx hi => ?_⟩
-  · unfold nfAcF Mathri.Exp2.inf64
+  · unfold nfAcF Mathri.F64.inf64
     rw [sp64_bits, sp64_inf_val]; norm_num
   have hw := toNatBits_lt64 x
   unfold nfAcF

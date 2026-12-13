@@ -10,7 +10,8 @@ within `2^p` ulp of the norm lies beyond the largest finite value. The special i
 ISO C: an infinity gives `+∞` whatever the other input is (NaN included), and otherwise a NaN
 gives NaN. Two zeros give `+0`, whatever their signs.
 -/
-import Mathri.F32.Ops
+import Mathri.F32.Special
+import Mathri.F64.Special
 import Mathri.F32.Directed
 import Mathri.F64.Interval
 import Mathri.F64.EFT
@@ -19,18 +20,10 @@ import Mathri.IR
 namespace Mathri.Hypot
 
 open Mathri.F32 FloatLib.Floats
+open Mathri.F64 (inf64 ninf64 zero64)
 
 /-- The norm of a pair of reals. -/
 noncomputable def norm (x y : ℝ) : ℝ := Real.sqrt (x ^ 2 + y ^ 2)
-
-/-- `+∞` in binary32. -/
-def inf32 : Binary32 := ExecFloat.Binary.ofNatBits 0x7f800000
-
-/-- `-∞` in binary32. -/
-def ninf32 : Binary32 := ExecFloat.Binary.ofNatBits 0xff800000
-
-/-- `+0` in binary32. -/
-def zero32 : Binary32 := ExecFloat.Binary.ofNatBits 0
 
 /-- Whether a binary32 value is an infinity. -/
 def IsInf32 (x : Binary32) : Prop := x = inf32 ∨ x = ninf32
@@ -94,15 +87,6 @@ structure CertifiedHypotfIn where
   sound : HypotSpec32In fn.run
 
 /-! ## binary64 -/
-
-/-- `+∞` in binary64. -/
-def inf64 : Binary64 := ExecFloat.Binary.ofNatBits 0x7ff0000000000000
-
-/-- `-∞` in binary64. -/
-def ninf64 : Binary64 := ExecFloat.Binary.ofNatBits 0xfff0000000000000
-
-/-- `+0` in binary64. -/
-def zero64 : Binary64 := ExecFloat.Binary.ofNatBits 0
 
 /-- Whether a binary64 value is an infinity. -/
 def IsInf64 (x : Binary64) : Prop := x = inf64 ∨ x = ninf64

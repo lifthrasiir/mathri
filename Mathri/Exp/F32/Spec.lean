@@ -19,6 +19,7 @@ namespace Mathri.Exp
 set_option exponentiation.threshold 2000
 
 open Mathri.IR Mathri.Sin Mathri.F64 Mathri.Exp2 FloatLib.Floats
+open Mathri.F32 (zero32)
   FloatLib.Floats.Formats.BinaryInterchange
 
 /-! ## The ends of the range -/

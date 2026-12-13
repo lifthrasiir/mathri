@@ -12,6 +12,7 @@ import Mathri.Sin.F32.P0.Faithful
 namespace Mathri.Exp
 
 open Mathri.IR Mathri.F64 Mathri.Exp2 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.F32 (zero32)
 
 /-- The ends and the non-finite inputs, for any last step. -/
 theorem efW_ends (fin : Binary32 → Binary32) : ExpSpecEnds32 (e2FGW wHiE32 wLoE32 fin) := by

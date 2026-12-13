@@ -12,6 +12,7 @@ import Mathri.Exp2.F32.AnyMode.Kernel
 namespace Mathri.Exp2
 
 open Mathri.IR Mathri.Sin Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.F32 (inf32 ninf32 zero32)
 
 /-- The shell from `hi` up. -/
 theorem e2FGW_hi {hi lo : ℕ} (fin : Binary32 → Binary32)

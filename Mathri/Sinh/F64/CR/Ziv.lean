@@ -53,7 +53,7 @@ theorem ch_ziv {h l E : Binary64} {y δ : ℝ} (fh : Fin64 h) (fl : Fin64 l) (fE
     (heq : val (h + (l - h * E)) = val (h + (l + h * E))) :
     Fin64 (h + (l - h * E)) ∧ val (h + (l - h * E)) = Model.roundAt fmt y := by
   have hu := u_val
-  have hη := η_small
+  have hη := η_le
   have hη0 : (0 : ℝ) ≤ η := by positivity
   set H := val h with hHd
   set L := val l with hLd
@@ -124,7 +124,7 @@ theorem ch_zivG {h l E : Binary64} {y δ κ : ℝ} (fh : Fin64 h) (fl : Fin64 l)
     (heq : val (h + (l - h * E)) = val (h + (l + h * E))) :
     Fin64 (h + (l - h * E)) ∧ val (h + (l - h * E)) = Model.roundAt fmt y := by
   have hu := u_val
-  have hη := η_small
+  have hη := η_le
   have hη0 : (0 : ℝ) ≤ η := by positivity
   set H := val h with hHd
   set L := val l with hLd
@@ -212,7 +212,7 @@ theorem ziv_e {h l e : Binary64} {y δ : ℝ} (fh : Fin64 h) (fl : Fin64 l) (fe 
     (heq : val (h + (l - e)) = val (h + (l + e))) :
     Fin64 (h + (l - e)) ∧ val (h + (l - e)) = Model.roundAt fmt y := by
   have hu := u_val
-  have hη := η_small
+  have hη := η_le
   set H := val h with hHd
   set L := val l with hLd
   set ev := val e with hev

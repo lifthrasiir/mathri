@@ -16,7 +16,7 @@ import Mathri.Exp2.Spec
 namespace Mathri.Exp
 
 open Mathri.F32 FloatLib.Floats
-open Mathri.Exp2 (inf32 ninf32 zero32 inf64 ninf64 zero64)
+open Mathri.F64 (inf64 ninf64 zero64)
 
 /-- The special inputs and the ends of the range, common to every binary32 promise. -/
 def ExpSpecEnds32 (f : Binary32 → Binary32) : Prop :=

@@ -78,7 +78,7 @@ theorem coshCRG_spec {mid big : Binary64 → Binary64}
       rw [word64_abs_toNat, show wTinyCh64.toNat = 0x3e50000000000000 from rfl, ite_t ht]
       have hy := word_le hx (c := 0x3e4fffffffffffff) (by norm_num) (by omega)
       rw [wordAbs_tinyC''] at hy
-      rw [roundAt_cosh_tiny hy]; exact one64_spec
+      rw [roundAt_cosh_tiny hy]; exact wOne64_spec
     · rw [hT x ht]
       rcases coshG_fin mid big hx with ⟨hw, he⟩ | ⟨hw1, hw2, he⟩ | ⟨hw, -⟩
       · rw [he]; exact hm x hx ht (by omega)

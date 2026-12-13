@@ -277,7 +277,7 @@ theorem sinhF64K_main {ker : Ker64} {sq : Binary64 → Binary64} (hK : ChKerGood
 
 theorem fin_lt_inf1 {x : Binary64} (hx : Fin64 x) :
     ExecFloat.Binary.toNatBits x % 2 ^ 63 < 2047 * 2 ^ 52 + 1 := by
-  have := fin_word hx; omega
+  have := sp64_fin_lt hx; omega
 
 
 /-- The paths, with the sign put back, below the word `wHiCh64`. -/

@@ -115,7 +115,7 @@ theorem ef64n_z {En : E64enWords} {N : ℕ} {l2l : ℚ} (hN : Ef64nRedInst En N 
     have h1 : 1 / 2 ^ 53 * |(k : ℝ) * l2l| ≤ 1 / 2 ^ 53 * (4408863 * (1 / 2 ^ 43)) :=
       mul_le_mul_of_nonneg_left hp2r (by norm_num)
     rw [u_val] at ep2
-    linarith only [ep2, h1, η_small]
+    linarith only [ep2, h1, η_le]
   -- z = RN(zh - p2)
   have ezz : X - k * ((N : ℝ) / 2 ^ 42) - k * l2l - (X - k * L / 4096) =
       k * (L / 4096 - ((N : ℝ) / 2 ^ 42 + l2l)) := by ring

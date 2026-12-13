@@ -67,7 +67,7 @@ theorem px_mid {ax : BitVec 64} {y : Binary64} (hx : Fin64 (ofW64 ax)) (hpos : 0
     rw [hxw] at this
     by_contra h; push Not at h; linarith only [this h, hpos]
   set wy := BitVec.ofNat 64 (ExecFloat.Binary.toNatBits y) with hwyd
-  have hwy : wy.toNat = ExecFloat.Binary.toNatBits y := Mathri.Exp2.word64_toNat y
+  have hwy : wy.toNat = ExecFloat.Binary.toNatBits y := Mathri.F64.word64_toNat y
   obtain ⟨hxv, -⟩ := px_word (ofW64 ax) hx
   rw [hxw, abs_of_pos hpos] at hxv
   obtain ⟨hyv, hys⟩ := px_word y fy

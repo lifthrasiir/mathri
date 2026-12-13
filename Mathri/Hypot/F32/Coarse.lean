@@ -9,6 +9,7 @@ import Mathri.F64.Cvt
 namespace Mathri.Hypot.F32
 
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.F32 (zero32)
 
 set_option maxRecDepth 8000 in
 /-- **A coarse kernel.** `kerF` returns, on finite inputs, a nonnegative binary64 within `ε·h` of `h`

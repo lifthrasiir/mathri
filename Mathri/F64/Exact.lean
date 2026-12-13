@@ -101,4 +101,9 @@ theorem div_rn_mul {x y : ℝ} (hy : 0 < y) :
         mul_le_mul_of_nonneg_left h hy.le
     _ = _ := by rw [abs_div, abs_of_pos hy]; field_simp
 
+/-- `|v| ≤ 4` is far from overflow. -/
+theorem le_2_1023 {v : ℝ} (h : |v| ≤ 4) : |v| ≤ 2 ^ (1023 : ℤ) :=
+  h.trans (le_of_eq_of_le (by norm_num : (4 : ℝ) = 2 ^ (2 : ℤ))
+    (zpow_le_zpow_right₀ (by norm_num) (by norm_num)))
+
 end Mathri.F64

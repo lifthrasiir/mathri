@@ -80,9 +80,9 @@ set_option maxRecDepth 8000 in
 /-- `asinh` on NaN, `±∞` and `±0`. -/
 theorem asinh64F_ends (W : L64Words) : AsinhEnds64 (asinh64F W) := by
   refine ⟨?_, ?_, fun x hx => ?_, fun x hx h0 => ?_⟩
-  · unfold asinh64F Mathri.Exp2.inf64
+  · unfold asinh64F Mathri.F64.inf64
     rw [sp64_absW, sp64_inf_val]; norm_num
-  · unfold asinh64F Mathri.Exp2.ninf64
+  · unfold asinh64F Mathri.F64.ninf64
     rw [sp64_absW, sp64_ninf_val]; norm_num
   · have h := sp64_nan_word hx
     unfold asinh64F

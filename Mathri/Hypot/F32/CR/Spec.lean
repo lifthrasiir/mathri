@@ -8,6 +8,7 @@ import Mathri.Hypot.F32.CR.Near
 namespace Mathri.Hypot.F32
 
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.F32 (inf32 zero32)
 
 /-- The binary32 kernel: `|x|`, `|y|` to binary64, `hkF`, and back. -/
 def crKer (x y : Binary32) : Binary32 := rndF (hkF (X64 x) (X64 y))

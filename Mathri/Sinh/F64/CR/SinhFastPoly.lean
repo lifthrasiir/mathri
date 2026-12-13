@@ -14,7 +14,7 @@ import Mathri.Sinh.F64.SinhPoly
 namespace Mathri.Sinh
 
 open Mathri.F64 Mathri.Sin FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-open Mathri.Exp2 (eq_of_xor u_val)
+open Mathri.Exp2 (eq_of_xor)
 
 set_option exponentiation.threshold 2000
 

@@ -71,7 +71,7 @@ theorem e64CRFG_spec {ker : Ker64} {acc : BitVec 64 → Binary64} (hK : E64KerGo
   refine ⟨fun x hx hhi => ?_, e64Shell_ends _⟩
   rcases e64Shell_fin (e64CRMainG wSub64 ker acc) hx hhi with ⟨hl, he⟩ | ⟨ht, he⟩ | ⟨hl, ht, he⟩
   · rw [he, roundAt_two_rpow_m1075 hl]; exact zero64_spec
-  · rw [he, roundAt_two_rpow_tiny64 ht]; exact one64_spec
+  · rw [he, roundAt_two_rpow_tiny64 ht]; exact wOne64_spec
   · rw [he]; exact e64CRMainF_spec hK hA hx hl hhi ht
 
 /-- **`cr` is correctly rounded.** -/

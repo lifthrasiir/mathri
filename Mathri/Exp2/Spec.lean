@@ -9,7 +9,8 @@ binary32, which rounds to the even `+0`), and the functions return `+0` there. N
 `+∞` gives `+∞` and `-∞` gives `+0`, as in ISO C. For binary64 the ends are `1024` and
 `-1075` (`2^-1075 = (0 + 2^-1074)/2`).
 -/
-import Mathri.F32.Ops
+import Mathri.F32.Special
+import Mathri.F64.Special
 import Mathri.F32.Interval
 import Mathri.F32.Directed
 import Mathri.F64.EFT
@@ -18,15 +19,7 @@ import Mathri.IR
 namespace Mathri.Exp2
 
 open Mathri.F32 FloatLib.Floats
-
-/-- `+∞` in binary32. -/
-def inf32 : Binary32 := ExecFloat.Binary.ofNatBits 0x7f800000
-
-/-- `-∞` in binary32. -/
-def ninf32 : Binary32 := ExecFloat.Binary.ofNatBits 0xff800000
-
-/-- `+0` in binary32. -/
-def zero32 : Binary32 := ExecFloat.Binary.ofNatBits 0
+open Mathri.F64 (inf64 ninf64 zero64)
 
 /-- The special inputs and the ends of the range, common to every binary32 promise. -/
 def Exp2SpecEnds32 (f : Binary32 → Binary32) : Prop :=
@@ -76,15 +69,6 @@ structure CertifiedExp2fIn where
   sound : Exp2Spec32In fn.run
 
 /-! ## binary64 -/
-
-/-- `+∞` in binary64. -/
-def inf64 : Binary64 := ExecFloat.Binary.ofNatBits 0x7ff0000000000000
-
-/-- `-∞` in binary64. -/
-def ninf64 : Binary64 := ExecFloat.Binary.ofNatBits 0xfff0000000000000
-
-/-- `+0` in binary64. -/
-def zero64 : Binary64 := ExecFloat.Binary.ofNatBits 0
 
 /-- The special inputs and the ends of the range, common to every binary64 promise. -/
 def Exp2SpecEnds64 (f : Binary64 → Binary64) : Prop :=

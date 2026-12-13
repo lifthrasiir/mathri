@@ -150,4 +150,6 @@ theorem rn_div {a b : Binary64} {A : ℝ} (ha : Fin64 a) (hb : Fin64 b) (hA : |v
   have : u * |val a / val b| ≤ 2 * A := (mul_le_of_le_one_left (abs_nonneg _) hu).trans hq
   linarith
 
+theorem u_val : u = 1 / 2 ^ 53 := by norm_num
+
 end Mathri.F64

@@ -365,9 +365,9 @@ theorem l64OutT_spec {T : ℕ} {s : Bool} {Y : ℝ} (hY : |Y| ≤ 1100) (hY0 : Y
       exact_mod_cast this
     have hout : l64OutT T s = 0 := by unfold l64OutT; rw [hT]; simp
     rw [hout]
-    obtain ⟨hf, hv⟩ := Mathri.Exp2.zero64_spec
+    obtain ⟨hf, hv⟩ := Mathri.F64.zero64_spec
     refine ⟨hf, 0, by rw [h0]; simp, ?_⟩
-    rw [show (ExecFloat.Binary.ofNatBits 0 : Binary64) = Mathri.Exp2.zero64 from rfl, hv,
+    rw [show (ExecFloat.Binary.ofNatBits 0 : Binary64) = Mathri.F64.zero64 from rfl, hv,
       roundAt_of_onGrid onGrid_zero]
   · -- `T` against `|Y|·2^256`, and the sign of `Y`
     set B := |Y| * 2 ^ 136 + |Y| * 2 ^ 76 with hB

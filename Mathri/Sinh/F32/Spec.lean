@@ -20,9 +20,9 @@ set_option exponentiation.threshold 2000
 set_option maxRecDepth 10000
 
 open Mathri.IR Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.F32 (inf32 ninf32)
 open Mathri.Atan (wordOf sgnOr atExF exOf HardOK atExF_exOf hard_fin odd_sign fin_ax nan_ax
   nan32_isNaN ZeroOK zeros_of_ok toNatBits_abs bits32_lt sign_mask32 sgnOr_eq)
-open Mathri.Exp2 (inf32 ninf32)
 
 /-! ## Rounding a kernel -/
 

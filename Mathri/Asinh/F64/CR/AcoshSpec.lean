@@ -43,7 +43,7 @@ set_option maxRecDepth 8000 in
 /-- `acosh_cr` off its domain, on NaN and `+∞`. -/
 theorem acCRF_ends (W : L64Words) (acc : BitVec 64 → Binary64) : AcoshEnds64 (acCRF W acc) := by
   refine ⟨?_, fun x hx hi => ?_⟩
-  · unfold acCRF Mathri.Exp2.inf64
+  · unfold acCRF Mathri.F64.inf64
     rw [sp64_bits, sp64_inf_val]; norm_num
   have hw := toNatBits_lt64 x
   unfold acCRF

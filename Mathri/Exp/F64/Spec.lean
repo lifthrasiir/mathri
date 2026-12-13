@@ -84,7 +84,7 @@ theorem efShell_fin (main : Binary64 → Binary64) {x : Binary64} (hx : Fin64 x)
       (|val x| < 1 / 2 ^ 56 ∧ e64ShellG wHiE64 wLoE64 main x = d64 wOne64) ∨
       (-1075 * Real.log 2 < val x ∧ val x ≤ (1024 - 1 / 2 ^ 45) * Real.log 2 ∧
         1 / 2 ^ 56 ≤ |val x| ∧ e64ShellG wHiE64 wLoE64 main x = main x) := by
-  have hf := fin_word hx
+  have hf := sp64_fin_lt hx
   have hw := toNatBits_lt64 x
   have hL := Mathri.Real.log2_pos
   rcases e64ShellG_fin wHiE64 wLoE64 main hx hiE_ok.1 hiE_ok.2 loE_ok with
@@ -212,7 +212,7 @@ theorem efFG_spec {ker : Ker64} (hK : EfKerGood ker) :
     have : (2 : ℝ) ^ (-1075 : ℤ) ≤ 2 ^ (-1074 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
     linarith
   · rw [he]
-    obtain ⟨f1, v1⟩ := one64_spec
+    obtain ⟨f1, v1⟩ := wOne64_spec
     refine ⟨f1, ?_⟩
     have ht' : |Real.exp (val x) - 1| ≤ 1 / 2 ^ 55 := by
       have := Real.abs_exp_sub_one_le (x := val x) (by linarith only [ht])

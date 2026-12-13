@@ -136,7 +136,7 @@ theorem efP1Q_round {E : E64eWords} {inv0 : ℚ} {M0 : ℕ} {l2l0 c3 c4 : ℚ}
   obtain ⟨f2, v2⟩ := of_decodes d2
   obtain ⟨f3, v3⟩ := of_decodes d3
   obtain ⟨f4, v4⟩ := of_decodes d4
-  obtain ⟨f1, v1⟩ := one64_spec
+  obtain ⟨f1, v1⟩ := wOne64_spec
   push_cast at v2
   have r3 : |(c3 : ℝ) - 1 / 6| ≤ 1 / 2 ^ 50 := by
     have := (Rat.cast_le (K := ℝ)).2 hI.c3; push_cast at this; exact this

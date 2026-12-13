@@ -12,7 +12,6 @@ import Mathri.F32.Directed
 namespace Mathri.Asinh
 
 open Mathri.F32 FloatLib.Floats
-open Mathri.Exp2 (inf32 ninf32)
 open Mathri.Sinh (OddEnds32)
 
 /-- `asinhf` on NaN, `±∞` and `±0`. -/
@@ -151,7 +150,7 @@ structure CertifiedAtanhfIn where
 
 /-- `asinh` on NaN, `±∞` and `±0`. -/
 def AsinhEnds64 (f : Binary64 → Binary64) : Prop :=
-  f Mathri.Exp2.inf64 = Mathri.Exp2.inf64 ∧ f Mathri.Exp2.ninf64 = Mathri.Exp2.ninf64 ∧
+  f Mathri.F64.inf64 = Mathri.F64.inf64 ∧ f Mathri.F64.ninf64 = Mathri.F64.ninf64 ∧
   (∀ x : Binary64, ExecFloat.Binary.isNaN x = true → ExecFloat.Binary.isNaN (f x) = true) ∧
   (∀ x : Binary64, F64.Fin64 x → F64.val x = 0 → f x = x)
 
@@ -184,8 +183,8 @@ structure CertifiedAsinhCR where
 /-- `acosh` off its domain, on NaN and `+∞`: a NaN on every input that is neither `+∞` nor a
 finite one at least `1`. -/
 def AcoshEnds64 (f : Binary64 → Binary64) : Prop :=
-  f Mathri.Exp2.inf64 = Mathri.Exp2.inf64 ∧
-  ∀ x : Binary64, ¬ (F64.Fin64 x ∧ 1 ≤ F64.val x) → x ≠ Mathri.Exp2.inf64 →
+  f Mathri.F64.inf64 = Mathri.F64.inf64 ∧
+  ∀ x : Binary64, ¬ (F64.Fin64 x ∧ 1 ≤ F64.val x) → x ≠ Mathri.F64.inf64 →
     ExecFloat.Binary.isNaN (f x) = true
 
 /-- Within `2^p` binary64 ulp of `arcosh x` on every finite input of `[1, ∞)`. -/
@@ -217,8 +216,8 @@ structure CertifiedAcoshCR where
 /-- `atanh` at the poles, off its domain, on NaN and `±0`: `±∞` on `±1`, a NaN on every input
 that is not a finite one of `[-1, 1]`. -/
 def AtanhEnds64 (f : Binary64 → Binary64) : Prop :=
-  f (ExecFloat.Binary.ofNatBits 0x3ff0000000000000) = Mathri.Exp2.inf64 ∧
-  f (ExecFloat.Binary.ofNatBits 0xbff0000000000000) = Mathri.Exp2.ninf64 ∧
+  f (ExecFloat.Binary.ofNatBits 0x3ff0000000000000) = Mathri.F64.inf64 ∧
+  f (ExecFloat.Binary.ofNatBits 0xbff0000000000000) = Mathri.F64.ninf64 ∧
   (∀ x : Binary64, ¬ (F64.Fin64 x ∧ |F64.val x| ≤ 1) → ExecFloat.Binary.isNaN (f x) = true) ∧
   (∀ x : Binary64, F64.Fin64 x → F64.val x = 0 → f x = x)
 

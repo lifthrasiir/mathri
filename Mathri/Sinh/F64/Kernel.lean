@@ -302,7 +302,7 @@ theorem chFinal {y : Binary64} {z T T' c : ℝ} {k : ℤ} (fy : Fin64 y)
     rw [abs_le]; constructor <;> linarith only [this, hu, hTT1, hTT2, hT1]
   have hf := faithful hv
   rw [← vy] at hf
-  have hη := η_small
+  have hη := η_le
   have e1 := roundAt_err z
   have hz' := abs_le.1 hz
   rw [u_val, abs_of_pos (show 0 < z by linarith only [hz'.1, hT1])] at e1

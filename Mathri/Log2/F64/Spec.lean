@@ -257,7 +257,7 @@ theorem abs_logb2_le64 {x : Binary64} (hx : Fin64 x) (hpos : 0 < val x) :
     |Real.logb 2 (val x)| ≤ 1074 := by
   have hlo := f64_pos_ge hx hpos
   have hhi : val x < 2 ^ (1024 : ℤ) := by
-    have := (word_cmp hx (c := 2047 * 2 ^ 52) (by norm_num)).1 (Mathri.Exp2.fin_word hx)
+    have := (word_cmp hx (c := 2047 * 2 ^ 52) (by norm_num)).1 (sp64_fin_lt hx)
     have e : wordAbs (2047 * 2 ^ 52) = 2 ^ (1024 : ℤ) := by unfold wordAbs; norm_num
     rw [e, abs_of_pos hpos] at this; exact this
   have e : ∀ n : ℤ, Real.logb 2 ((2 : ℝ) ^ n) = n := fun n => by
@@ -318,7 +318,7 @@ theorem l64Main_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
 theorem word_pos64 {x : Binary64} (hx : Fin64 x) (hpos : 0 < val x) :
     1 ≤ ExecFloat.Binary.toNatBits x ∧ ExecFloat.Binary.toNatBits x < 0x7ff0000000000000 := by
   obtain ⟨h1, h2, h3, h4⟩ := val_word_sign x hx
-  have hf := Mathri.Exp2.fin_word hx
+  have hf := sp64_fin_lt hx
   have hs : ExecFloat.Binary.toNatBits x < 2 ^ 63 := by
     by_contra h; push Not at h; linarith [h2 h]
   have hz : ExecFloat.Binary.toNatBits x % 2 ^ 63 ≠ 0 := by
@@ -364,7 +364,7 @@ theorem l64Shell_ends (main : Binary64 → Binary64) : Log2SpecEnds64 (l64Shell 
       ¬ BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) = c := by
     intro x hx c hc hxc
     have : x = ExecFloat.Binary.ofNatBits c.toNat := by
-      rw [← hxc, Mathri.Exp2.word64_toNat, ExecFloat.Binary.ofNatBits_toNatBits]
+      rw [← hxc, Mathri.F64.word64_toNat, ExecFloat.Binary.ofNatBits_toNatBits]
     rw [this, hc] at hx; exact Bool.false_ne_true hx
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro x hx h0
@@ -374,7 +374,7 @@ theorem l64Shell_ends (main : Binary64 → Binary64) : Log2SpecEnds64 (l64Shell 
     have ht := hmain x (by omega)
     have ha : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat <
         (1#64).toNat := by
-      rw [Mathri.Exp2.word64_abs_toNat, hz]; decide
+      rw [Mathri.F64.word64_abs_toNat, hz]; decide
     unfold l64Shell; simp only [ht, ha, ite_false, ite_true]; rfl
   · intro x hx hneg
     obtain ⟨h1, -, h3, h4⟩ := val_word_sign x hx
@@ -385,11 +385,11 @@ theorem l64Shell_ends (main : Binary64 → Binary64) : Log2SpecEnds64 (l64Shell 
     have ht := hmain x (by omega)
     have ha : ¬ (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat <
         (1#64).toNat := by
-      rw [Mathri.Exp2.word64_abs_toNat]; simp only [BitVec.toNat_ofNat]; omega
+      rw [Mathri.F64.word64_abs_toNat]; simp only [BitVec.toNat_ofNat]; omega
     have hi : ¬ BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) = 0x7ff0000000000000#64 := by
       intro h
       have := congrArg BitVec.toNat h
-      rw [Mathri.Exp2.word64_toNat] at this
+      rw [Mathri.F64.word64_toNat] at this
       simp only [BitVec.toNat_ofNat] at this; omega
     unfold l64Shell; simp only [ht, ha, hi, ite_false]; decide
   · intro x hx
@@ -402,7 +402,7 @@ theorem l64Shell_ends (main : Binary64 → Binary64) : Log2SpecEnds64 (l64Shell 
     have ht := hmain x (by have := hw x; omega)
     have ha : ¬ (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat <
         (1#64).toNat := by
-      rw [Mathri.Exp2.word64_abs_toNat]; simp only [BitVec.toNat_ofNat]; omega
+      rw [Mathri.F64.word64_abs_toNat]; simp only [BitVec.toNat_ofNat]; omega
     unfold l64Shell
     simp only [ht, ha, hne x hx 0x7ff0000000000000#64 (by decide), ite_false]
     decide

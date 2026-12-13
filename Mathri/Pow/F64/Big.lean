@@ -9,7 +9,6 @@ import Mathri.F64.Next
 namespace Mathri.Pow
 
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-open Mathri.Exp2 (ulp64_ge_min zero64_spec)
 
 set_option exponentiation.threshold 2000
 
