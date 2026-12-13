@@ -533,6 +533,9 @@ def anyModes32 : List AnyMode32 :=
    Tan.anyTanf Tan.F32.Inst.p0 Tan.F32.Inst.p0_any "Mathri.Tan.F32.Inst.p0_any",
    Sin.anySinf Sin.F32.P0.GenAny.certified Sin.F32.P0.GenAny.any "Mathri.Sin.F32.P0.GenAny.any",
    Cos.anyCosf Cos.F32.P0.GenAny.certified Cos.F32.P0.GenAny.any "Mathri.Cos.F32.P0.GenAny.any",
+   Pi.anyPi32 Pi.F32.Inst.sinpif_p0 Pi.F32.Inst.sinpif_p0_any "Mathri.Pi.F32.Inst.sinpif_p0_any",
+   Pi.anyPi32 Pi.F32.Inst.cospif_p0 Pi.F32.Inst.cospif_p0_any "Mathri.Pi.F32.Inst.cospif_p0_any",
+   Pi.anyPi32 Pi.F32.Inst.tanpif_p0 Pi.F32.Inst.tanpif_p0_any "Mathri.Pi.F32.Inst.tanpif_p0_any",
    Atan.anyAtanf Atan.F32.Inst.atanf_p0 Atan.F32.Inst.atanf_p0_any
      "Mathri.Atan.F32.Inst.atanf_p0_any",
    Atan.anyAsinf Atan.F32.Inst.asinf_p0 Atan.F32.Inst.asinf_p0_any
@@ -582,6 +585,30 @@ theorem cosf_p3_any (m : IR.Mode) :
     Cos.CosSpecFull (Cos.F32.P3.Gen.certified.fn.runAlt Cos.F32.P0.GenAny.certified.fn m) 3 :=
   Cos.cosf_alt _ _ Cos.F32.P0.GenAny.any (by decide) m
 
+/-- `mathri_sinpif_p1` keeps its promise in every rounding mode: `mathri_sinpif_p0` outside
+round-to-nearest. -/
+theorem sinpif_p1_any (m : IR.Mode) :
+    Pi.PiSpec32 .sin (Pi.F32.Inst.sinpif_p1.fn.runAlt Pi.F32.Inst.sinpif_p0.fn m) (some 1) :=
+  Pi.pi32_alt Pi.F32.Inst.sinpif_p1 _ (by simp only [Pi.F32.Inst.sinpif_p0, Pi.F32.Inst.sinpif_p1])
+    Pi.F32.Inst.sinpif_p0_any
+    (by simp only [Pi.F32.Inst.sinpif_p0, Pi.F32.Inst.sinpif_p1, Acc.ofOpt, Acc.le]; norm_num) m
+
+/-- `mathri_cospif_p1` keeps its promise in every rounding mode: `mathri_cospif_p0` outside
+round-to-nearest. -/
+theorem cospif_p1_any (m : IR.Mode) :
+    Pi.PiSpec32 .cos (Pi.F32.Inst.cospif_p1.fn.runAlt Pi.F32.Inst.cospif_p0.fn m) (some 1) :=
+  Pi.pi32_alt Pi.F32.Inst.cospif_p1 _ (by simp only [Pi.F32.Inst.cospif_p0, Pi.F32.Inst.cospif_p1])
+    Pi.F32.Inst.cospif_p0_any
+    (by simp only [Pi.F32.Inst.cospif_p0, Pi.F32.Inst.cospif_p1, Acc.ofOpt, Acc.le]; norm_num) m
+
+/-- `mathri_tanpif_p3` keeps its promise in every rounding mode: `mathri_tanpif_p0` outside
+round-to-nearest. -/
+theorem tanpif_p3_any (m : IR.Mode) :
+    Pi.PiSpec32 .tan (Pi.F32.Inst.tanpif_p3.fn.runAlt Pi.F32.Inst.tanpif_p0.fn m) (some 3) :=
+  Pi.pi32_alt Pi.F32.Inst.tanpif_p3 _ (by simp only [Pi.F32.Inst.tanpif_p0, Pi.F32.Inst.tanpif_p3])
+    Pi.F32.Inst.tanpif_p0_any
+    (by simp only [Pi.F32.Inst.tanpif_p0, Pi.F32.Inst.tanpif_p3, Acc.ofOpt, Acc.le]; norm_num) m
+
 /-- `mathri_logf_p1` keeps its promise in every rounding mode: `mathri_logf_p0` outside
 round-to-nearest. -/
 theorem logf_p1_any (m : IR.Mode) :
@@ -604,7 +631,13 @@ def altModes32 : List AltMode32 :=
    Cos.altCosf Cos.F32.P0.Gen.certified Cos.F32.P0.GenAny.certified Cos.F32.P0.GenAny.any
      "Mathri.Cos.F32.P0.GenAny.any" cosf_p0_any "Mathri.Registry.cosf_p0_any",
    Cos.altCosf Cos.F32.P3.Gen.certified Cos.F32.P0.GenAny.certified Cos.F32.P0.GenAny.any
-     "Mathri.Cos.F32.P0.GenAny.any" cosf_p3_any "Mathri.Registry.cosf_p3_any"]
+     "Mathri.Cos.F32.P0.GenAny.any" cosf_p3_any "Mathri.Registry.cosf_p3_any",
+   Pi.altPi32 Pi.F32.Inst.sinpif_p1 Pi.F32.Inst.sinpif_p0 Pi.F32.Inst.sinpif_p0_any
+     "Mathri.Pi.F32.Inst.sinpif_p0_any" sinpif_p1_any "Mathri.Registry.sinpif_p1_any",
+   Pi.altPi32 Pi.F32.Inst.cospif_p1 Pi.F32.Inst.cospif_p0 Pi.F32.Inst.cospif_p0_any
+     "Mathri.Pi.F32.Inst.cospif_p0_any" cospif_p1_any "Mathri.Registry.cospif_p1_any",
+   Pi.altPi32 Pi.F32.Inst.tanpif_p3 Pi.F32.Inst.tanpif_p0 Pi.F32.Inst.tanpif_p0_any
+     "Mathri.Pi.F32.Inst.tanpif_p0_any" tanpif_p3_any "Mathri.Registry.tanpif_p3_any"]
 
 /-- The binary32 `sin` programs on a domain `|x| ≤ M`: work versions. -/
 def sinfDomain : List Sin.CertifiedSin := [

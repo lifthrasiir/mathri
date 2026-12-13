@@ -67,6 +67,37 @@ def ofPi32 (c : CertifiedPi32) : Impl (pi32 c.which) :=
       show PiSpec32 c.which c.fn.run (Acc.ofOpt c.p).opt
       rw [Acc.opt_ofOpt]; exact c.sound }
 
+/-- The promise of `pi32 w` on a function `Binary32 → Binary32`. -/
+def pi32On (w : PiFn) (g : Binary32 → Binary32) (a : Acc) : Prop := PiSpec32 w g a.opt
+
+/-- A program of `pi32 c.which` that keeps its promise in every rounding mode
+(`Mathri.AnyMode32`). -/
+def anyPi32 (c : CertifiedPi32) (h : ∀ m : IR.Mode, PiSpec32 c.which (c.fn.runM m) c.p)
+    (thm : String) : AnyMode32 :=
+  ⟨pi32 c.which, pi32On c.which, fun _ _ => Iff.rfl, ofPi32 c,
+    fun m => by show PiSpec32 c.which _ (Acc.ofOpt c.p).opt; rw [Acc.opt_ofOpt]; exact h m, thm⟩
+
+/-- A program `c` run in round-to-nearest and `c0`, of the same function, elsewhere keeps `c`'s
+promise in every mode when `c0` keeps its own, at least as strong, in every mode. -/
+theorem pi32_alt (c c0 : CertifiedPi32) (hw : c0.which = c.which)
+    (h0 : ∀ m : IR.Mode, PiSpec32 c0.which (c0.fn.runM m) c0.p)
+    (hp : (Acc.ofOpt c0.p).le (Acc.ofOpt c.p)) (m : IR.Mode) :
+    PiSpec32 c.which (c.fn.runAlt c0.fn m) c.p := by
+  by_cases h : m = .nearest
+  · rw [h, IR.Fn1.runAlt_nearest]; exact c.sound
+  · rw [IR.Fn1.runAlt_ne _ _ h]
+    have h1 : PiSpec32 c.which (c0.fn.runM m) (Acc.ofOpt c0.p).opt := by
+      rw [Acc.opt_ofOpt, ← hw]; exact h0 m
+    have h2 := piSpec32_weaken h1 hp
+    rwa [Acc.opt_ofOpt] at h2
+
+/-- `c`, in binary32 arithmetic, run as `c0` outside round-to-nearest (`Mathri.AltMode32`). -/
+def altPi32 (c c0 : CertifiedPi32) (h0 : ∀ m : IR.Mode, PiSpec32 c0.which (c0.fn.runM m) c0.p)
+    (thm0 : String) (h : ∀ m : IR.Mode, PiSpec32 c.which (c.fn.runAlt c0.fn m) c.p)
+    (thm : String) : AltMode32 :=
+  ⟨pi32 c.which, pi32On c.which, fun _ _ => Iff.rfl, ofPi32 c, anyPi32 c0 h0 thm0,
+    fun m => by show PiSpec32 c.which _ (Acc.ofOpt c.p).opt; rw [Acc.opt_ofOpt]; exact h m, thm⟩
+
 /-- The IEEE ends at the zeros and poles of the interval versions, for the documentation. -/
 def piSpecialIn : PiFn → String
   | .sin => "[+-0, +-0] with the sign of x at every integer"

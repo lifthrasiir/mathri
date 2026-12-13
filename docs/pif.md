@@ -13,10 +13,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_sinpif_cr_x4` | 16.6 / 1.4 |
 | `mathri_sinpif_cr_x8` | 21.7 / 1.3 |
 | `mathri_sinpif_cr_x16` | 29.3 / 1.3 |
-| `mathri_sinpif_p0` | 13.7 / 1.5 |
-| `mathri_sinpif_p0_x4` | 15.1 / 1.1 |
-| `mathri_sinpif_p0_x8` | 20.6 / 1.1 |
-| `mathri_sinpif_p0_x16` | 25.8 / 1.1 |
+| `mathri_sinpif_p0` | 13.9 / 2.5 |
+| `mathri_sinpif_p0_x4` | 21.5 / 2.3 |
+| `mathri_sinpif_p0_x8` | 28.0 / 2.0 |
+| `mathri_sinpif_p0_x16` | 40.3 / 2.0 |
 | `mathri_sinpif_p1` | 13.9 / 1.7 |
 | `mathri_sinpif_p1_x4` | 13.4 / 0.87 |
 | `mathri_sinpif_p1_x8` | 18.5 / 0.90 |
@@ -29,10 +29,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_cospif_cr_x4` | 15.5 / 1.3 |
 | `mathri_cospif_cr_x8` | 23.1 / 1.3 |
 | `mathri_cospif_cr_x16` | 28.8 / 1.3 |
-| `mathri_cospif_p0` | 11.7 / 1.5 |
-| `mathri_cospif_p0_x4` | 16.3 / 1.1 |
-| `mathri_cospif_p0_x8` | 21.5 / 1.2 |
-| `mathri_cospif_p0_x16` | 24.6 / 1.1 |
+| `mathri_cospif_p0` | 13.8 / 3.1 |
+| `mathri_cospif_p0_x4` | 21.8 / 2.3 |
+| `mathri_cospif_p0_x8` | 28.2 / 2.1 |
+| `mathri_cospif_p0_x16` | 40.9 / 2.0 |
 | `mathri_cospif_p1` | 11.4 / 1.6 |
 | `mathri_cospif_p1_x4` | 11.4 / 0.72 |
 | `mathri_cospif_p1_x8` | 18.2 / 0.75 |
@@ -45,10 +45,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_tanpif_cr_x4` | 20.1 / 2.0 |
 | `mathri_tanpif_cr_x8` | 27.2 / 1.9 |
 | `mathri_tanpif_cr_x16` | 38.2 / 1.9 |
-| `mathri_tanpif_p0` | 16.8 / 2.0 |
-| `mathri_tanpif_p0_x4` | 18.6 / 1.7 |
-| `mathri_tanpif_p0_x8` | 26.7 / 1.6 |
-| `mathri_tanpif_p0_x16` | 36.5 / 1.8 |
+| `mathri_tanpif_p0` | 18.5 / 3.2 |
+| `mathri_tanpif_p0_x4` | 24.9 / 3.2 |
+| `mathri_tanpif_p0_x8` | 35.6 / 3.0 |
+| `mathri_tanpif_p0_x16` | 54.3 / 2.9 |
 | `mathri_tanpif_p3` | 15.9 / 2.1 |
 | `mathri_tanpif_p3_x4` | 14.7 / 0.98 |
 | `mathri_tanpif_p3_x8` | 20.4 / 1.0 |
@@ -149,6 +149,23 @@ The `p0` programs give the correctly rounded result on all 2^32 inputs too, as t
 Their strict axioms `Mathri.TMD.{sin,cos,tan}pif_in_tmd` ([`Mathri/Pi/F32/IN/TMD.lean`](../Mathri/Pi/F32/IN/TMD.lean), `tools/tmd_pif.c FN in`) say that no binary32 lies within the kernel's bound `pifB` of `f(a)`, for `0 < a < 2^24` off those exact points (and `a ≥ 2^-14` for `cospi`), except at 4, 5 and 22 inputs, listed with their ends and taken as exceptions keyed by the word of `|x|`. There `|f(a)| ≥ 2^-148` and the bound is at most `|f(a)|/2` (`pifB_half`), so the kernel's value never rounds to zero: unlike `sinf`, the axioms need no margin of 2<sup>-150</sup>, which `sinpi` and `tanpi` could not afford, since their values reach the subnormals.
 
 ## Directed rounding modes
+
+`mathri_{sin,cos,tan}pif_p0` and their SPMD versions have no rounding-mode guard: they are faithful in every rounding mode (theorems `Mathri.Pi.F32.Inst.{sin,cos,tan}pif_p0_any`, listed in `Mathri.Registry.anyModes32`; proofs in `Mathri/Pi/F32/AnyMode/`). Three changes come from the directed modes:
+- **The reduction picks the nearest `K` in every mode.** After `y = a·128`, `kf = y + C` and `d = y - (kf - C)`, the program moves `kf` by ±1 when `|d| > 1/2`. Then `t = y - (kf - C)`, with `|t| ≤ 1/2`, exact.
+- **Exact zeros come out `+0`.** Each kernel's result has its `-0` turned into `+0` before the sign of `x` is applied, since round-down gives `-0` at the exact points.
+- **The last rounding, to binary32, is on the words** (`Mathri.F32.rndWF`, see [expf.md](expf.md#directed-rounding-modes)). An infinite `tanpi` quotient at a pole becomes the binary32 infinity of the same sign.
+
+The kernel is within `2^-39·|f| + 2^-189` of `sin(πa)` (and of `cos(πa)` through entry `K + 64`). The `tanpi` quotient is within `2^-34·|tan|`, with the division bounded by `Mathri.F64.divM_err` ([`Mathri/F64/ModeDiv.lean`](../Mathri/F64/ModeDiv.lean)). Round-to-nearest results are those of before.
+
+This costs more than the other `_p0` programs. On the M4, in round-to-nearest:
+- `sinpif`: 12.8 / 1.8 with the guard, 13.9 / 2.5 without.
+- `cospif`: 10.8 / 1.8 with the guard, 13.8 / 3.1 without.
+- `tanpif`: 15.3 / 2.3 with the guard, 18.5 / 3.2 without.
+- The x16 versions go from 0.97 to 2.0 ns per element (`sinpif`, `cospif`) and from 1.7 to 2.9 (`tanpif`): every lane runs both selects of the correction.
+
+In round-down the scalar functions are 19.9 / 7.2, 19.4 / 7.2 and 23.9 / 7.5, where the guard's mode switch cost 31.3 / 30.9, 29.3 / 30.0 and 33.5 / 33.7. The correction branch, taken on many inputs there, likely mispredicts.
+
+`mathri_{sin,cos}pif_p1` and `mathri_tanpif_p3` compute in binary32 arithmetic. Outside round-to-nearest they return the `_p0` program of their function instead, with no mode switch (theorems `Mathri.Registry.{sin,cos}pif_p1_any` and `tanpif_p3_any`, listed in `Mathri.Registry.altModes32`). In round-down the scalar functions are 19.5 / 7.1, 19.7 / 7.6 and 24.0 / 7.5, where the guard's mode switch cost 32.3 / 32.2, 30.7 / 31.1 and 34.4 / 34.4. Round-to-nearest is unchanged.
 
 In round-down, round-up and round-toward-zero, `mathri_{sin,cos,tan}pif_cr` and their SPMD versions return the end of `mathri_{sin,cos,tan}pif_in` that the mode selects (`Mathri.Dir32.isRound` off the zeros and poles, see the [README](../README.md#building)); at the zeros and poles both ends are the IEEE word. They run their own program first in round-to-nearest, for its exception flags.
 

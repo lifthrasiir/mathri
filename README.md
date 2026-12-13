@@ -64,7 +64,7 @@ An `_in` name returns an enclosure `[lo, hi]` of the exact result: `lo ≤ f(x) 
 | **[`cosh`](docs/sinh.md)** | 12.8 / 3.2 | 37.3 / 27.4 | 13.1 / 3.5 |  | [`cosh_tmd`](Mathri/Sinh/F64/CR/TMD.lean#L36) |
 | **[`coshf`](docs/sinhf.md)** | 8.7 / 1.8 | 15.8 / 3.0 | 17.3 / 3.3 | 21.5 / 4.4 | ([`coshf_tmd`](Mathri/Sinh/F32/CR/TMD.lean#L92)) |
 | **[`cospi`](docs/pi.md)** | 11.6 / 3.9 | 20.0 / 6.4 | 14.4 / 2.8 |  | [`sinpi_tmd`](Mathri/Pi/F64/CR/TMD.lean#L55), [`cospi_tmd`](Mathri/Pi/F64/CR/TMD.lean#L58), [`pix_tmd`](Mathri/Pi/F64/CR/TMD.lean#L70) |
-| **[`cospif`](docs/pif.md)** | 10.4 / 3.9 | 11.7 / 1.7 | 11.7 / 1.5 | 17.3 / 2.9 | ([`cospif_tmd`](Mathri/Pi/F32/CR/TMD.lean#L116)) |
+| **[`cospif`](docs/pif.md)** | 10.4 / 3.9 | 11.7 / 1.7 | 13.8 / 3.1 | 17.3 / 2.9 | ([`cospif_tmd`](Mathri/Pi/F32/CR/TMD.lean#L116)) |
 | **[`exp`](docs/exp.md)** | 14.6 / 3.6 | 13.2 / 3.2 | 13.6 / 2.9 |  | [`exp_tmd`](Mathri/Exp/F64/CR/TMD.lean#L38) |
 | **[`exp2`](docs/exp2.md)** | 10.1 / 1.5 | 11.7 / 3.1 | 12.1 / 2.5 |  | [`exp2_tmd`](Mathri/Exp2/F64/CR/TMD.lean#L38) |
 | **[`exp2f`](docs/exp2f.md)** | 7.9 / 1.1 | 11.3 / 2.5 | 13.9 / 2.1 | 16.1 / 3.0 | ([`exp2f_tmd`](Mathri/Exp2/F32/CR/TMD.lean#L47)) |
@@ -86,13 +86,13 @@ An `_in` name returns an enclosure `[lo, hi]` of the exact result: `lo ≤ f(x) 
 | **[`sinh`](docs/sinh.md)** | 13.3 / 3.2 | 17.4 / 5.9 | 14.9 / 3.9 |  | [`sinh_tmd`](Mathri/Sinh/F64/CR/SinhTMD.lean#L36) |
 | **[`sinhf`](docs/sinhf.md)** | 9.4 / 2.4 | 18.6 / 3.7 | 17.6 / 3.6 | 22.5 / 4.8 | ([`sinhf_tmd`](Mathri/Sinh/F32/CR/TMD.lean#L87)) |
 | **[`sinpi`](docs/pi.md)** | 11.4 / 3.9 | 20.0 / 6.1 | 16.0 / 2.9 |  | [`sinpi_tmd`](Mathri/Pi/F64/CR/TMD.lean#L55), [`cospi_tmd`](Mathri/Pi/F64/CR/TMD.lean#L58), [`pix_tmd`](Mathri/Pi/F64/CR/TMD.lean#L70) |
-| **[`sinpif`](docs/pif.md)** | 10.5 / 3.8 | 13.8 / 1.7 | 13.7 / 1.5 | 18.1 / 2.9 | ([`sinpif_tmd`](Mathri/Pi/F32/CR/TMD.lean#L111)) |
+| **[`sinpif`](docs/pif.md)** | 10.5 / 3.8 | 13.8 / 1.7 | 13.9 / 2.5 | 18.1 / 2.9 | ([`sinpif_tmd`](Mathri/Pi/F32/CR/TMD.lean#L111)) |
 | **[`tan`](docs/tan.md)** | 18.6 / 4.6 | 30.9 / 17.5 | 17.3 / 6.9 |  | [`tan_tmd`](Mathri/Tan/F64/CR/TMD.lean#L51) |
 | **[`tanf`](docs/tanf.md)** | 13.3 / 3.7 | 14.0 / 2.7 | 18.2 / 3.1 | 17.9 / 3.6 | ([`tanf_tmd`](Mathri/Tan/F32/CR/TMD.lean#L124)) |
 | **[`tanh`](docs/sinh.md)** | 13.1 / 3.1 | 59.2 / 42.5 | 21.0 / 3.7 |  | [`tanh_tmd`](Mathri/Sinh/F64/CR/TanhTMD.lean#L40) |
 | **[`tanhf`](docs/sinhf.md)** | 15.6 / 3.8 | 20.0 / 4.6 | 20.0 / 4.1 | 25.0 / 5.2 | ([`tanhf_tmd`](Mathri/Sinh/F32/CR/TMD.lean#L97)) |
 | **[`tanpi`](docs/pi.md)** | 13.1 / 3.8 | 34.5 / 19.6 | 23.4 / 8.1 |  | [`tanpi_tmd`](Mathri/Pi/F64/CR/TMD.lean#L61), [`pix_tmd`](Mathri/Pi/F64/CR/TMD.lean#L70) |
-| **[`tanpif`](docs/pif.md)** | 11.8 / 3.8 | 16.9 / 2.1 | 16.8 / 2.0 | 20.5 / 3.4 | ([`tanpif_tmd`](Mathri/Pi/F32/CR/TMD.lean#L121)) |
+| **[`tanpif`](docs/pif.md)** | 11.8 / 3.8 | 16.9 / 2.1 | 18.5 / 3.2 | 20.5 / 3.4 | ([`tanpif_tmd`](Mathri/Pi/F32/CR/TMD.lean#L121)) |
 
 Each timing reads <small>latency / throughput</small> on an Apple M4, `|x| ≤ π/2` (`|x| ≤ 1` for `asinf`, `acosf`, `atanhf`, `asin`, `acos` and `atanh`, `1 ≤ x ≤ 1 + π/2` for `acoshf` and `acosh`, `|x|` for the logarithms, `|x|, |y| ≤ 1` for `hypotf`, `hypot`, `atan2f` and `atan2`, `0 < x ≤ π/2`, `|y| ≤ 4` for `pow`, `powr`, `powf` and `powrf` and the integers `|n| ≤ 4` for `pownf` and `pown`, with the latency chained through the first argument; `pownf`, `pown`, `powrf` and `powr` have no system libm), measured with `tests/bench_table.c`: latency is ns per call with each input depending on the previous result, throughput ns per element. The system libm's column is the system's function (`__sinpif` and the like for the π functions); the faithfully rounded column is `_p0`. How each family is built and proved, and the timings of every function, SPMD versions and FMA-free programs included, are in its notes, linked from its name.
 

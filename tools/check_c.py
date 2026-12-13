@@ -120,7 +120,7 @@ def main():
         # the guard stays where the FMA-free program has its own)
         anym = (f'{c.impl(name)}: ' in ctext and 'without the rounding-mode guard' in ctext
                 and not (c.nofma and 'the FMA-free program keeps it' in ctext))
-        k = c.key(common_c, name, f'{line} {file_hash("tests/" + harness)} '
+        k = c.key(common_c, name, f'{line} {file_hash("tests/" + harness)}{" dir" if anym else ""} '
                   f'{header(tabs / f"{tab}.rt")[3]:016x}')
         if c.cached(name, 'c', k):
             say(f'{name}: passed before')
@@ -139,6 +139,13 @@ def main():
             c.link(exe, common, f'-DKIND={kind}', f'-DLANES={wide}', c.inc,
                    'tests/exhaustive_pif.c', c.lib(), '-lm', '-lpthread')
             c.run_exe(exe, p, c.ncpu)
+            # without the guard: the same bound and IEEE zeros and poles in each directed mode
+            for mode in ('FE_UPWARD', 'FE_DOWNWARD', 'FE_TOWARDZERO') if anym else ():
+                c.link(f'{exe}_{mode}', common, f'-DKIND={kind}', f'-DLANES={wide}',
+                       f'-DMATHRI_TEST_RMODE={mode}', '-frounding-math', c.inc,
+                       'tests/exhaustive_pif.c', c.lib(), '-lm', '-lpthread')
+                say(f'{name} (x{wide}, {mode}): ', end='')
+                c.run_exe(f'{exe}_{mode}', p, c.ncpu)
         else:
             if ival:
                 c.link(exe, common, fdef, f'-DLANES={wide}', c.inc, c.mpfr_inc,
