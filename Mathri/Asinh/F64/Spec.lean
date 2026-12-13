@@ -8,7 +8,7 @@ data of the binary64 `log2` (`Mathri.Log2.L64Inst`):
 * `a ≥ 2^25`: `log a + RN(log 2)` (`lnAdd_spec`), within `arsinh a/2^54` before the last rounding
   (`asinh_big_real`);
 
-the sign of `x` put back (`Mathri.Atan.sp64_odd`). `±∞` and NaN return `x`.
+the sign of `x` put back (`Mathri.F64.sp64_odd`). `±∞` and NaN return `x`.
 -/
 import Mathri.Asinh.F64.Fn
 import Mathri.Asinh.F64.RedSpec
@@ -19,8 +19,7 @@ import Mathri.Atan.F64.SpecWord
 namespace Mathri.Asinh
 
 open Mathri.F64 Mathri.Log2 Mathri.Log FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-open Mathri.Atan (sp64_absW sp64_abs sp64_odd sp64_bits sp64_le sp64_lt sp64_abs_le_of sp64_inf_val
-  sp64_ninf_val sp64_nan_word sp64_zero sp64_fin_lt sp64_sgn sp64_wa_as)
+open Mathri.Atan (sp64_wa_as)
 
 set_option exponentiation.threshold 2000
 

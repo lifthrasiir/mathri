@@ -7,7 +7,7 @@ data of the binary64 `log2` (`Mathri.Log2.L64Inst`):
   `log t/2^54` of `log t = 2·artanh a` before its last rounding (`atanh_mid_real`), and the halving
   is exact;
 
-the sign of `x` put back (`Mathri.Atan.sp64_odd`). `±1` give `±∞`, every other input outside
+the sign of `x` put back (`Mathri.F64.sp64_odd`). `±1` give `±∞`, every other input outside
 `(-1, 1)` a NaN.
 -/
 import Mathri.Asinh.F64.AtanhFn
@@ -18,8 +18,7 @@ import Mathri.Asinh.F64.Spec
 namespace Mathri.Asinh
 
 open Mathri.F64 Mathri.Log2 Mathri.Log FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-open Mathri.Atan (sp64_absW sp64_abs sp64_odd sp64_bits sp64_le sp64_abs_le_of sp64_zero
-  sp64_fin_lt sp64_wa_as sp64_wa_one sp64_wa_one1 sp64_dom sp64_isNaN_nan)
+open Mathri.Atan (sp64_wa_as sp64_dom)
 
 set_option exponentiation.threshold 2000
 

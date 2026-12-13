@@ -18,7 +18,7 @@ variable {fm : Bool}
 
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 open Mathri.Atan (A64CRWords A64K2OK ZivIn a64DivS a64K2 a64Comb2Sub a64Comb2Add a64Sel wPI2h wPI2l
-  wPIh wPIl wZero64)
+  wPIh wPIl)
 
 set_option exponentiation.threshold 2000
 
@@ -46,7 +46,7 @@ theorem a2Fast_zin {W : A64CRWords} (hK : A64K2OK W) {A B : Binary64} (fA : Fin6
   have hA : 0 < val A := by
     have : 0 < val A / val B := lt_of_lt_of_le (by positivity) hq
     exact (div_pos_iff_of_pos_right hB).1 this
-  obtain ⟨fz, vz⟩ := Mathri.Atan.sp64_zero64
+  obtain ⟨fz, vz⟩ := Mathri.F64.sp64_zero64
   obtain ⟨fqh, fql, hq0, hq1, hql, hQ⟩ := Mathri.Atan.a64DivS_spec67 (fm := fm) fA fz fB
     (by linarith only [hAB, hB2]) (by rw [vz]; simp; positivity) hB1 (by linarith only [hB2]) hq hAB
   rw [vz, add_zero] at hQ

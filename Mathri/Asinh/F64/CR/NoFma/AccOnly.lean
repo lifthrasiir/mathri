@@ -20,9 +20,7 @@ import Mathri.Asinh.F64.CR.AtanhSpec
 namespace Mathri.Asinh
 
 open Mathri.IR Mathri.F64 Mathri.Log2 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-open Mathri.Atan (sp64_absW sp64_abs sp64_bits sp64_le sp64_abs_le_of sp64_zero sp64_fin_lt
-  sp64_wa_as sp64_wa_one sp64_inf_val sp64_ninf_val sp64_nan_word sp64_val_sign sp64_zero64
-  sp64_dom sp64_isNaN_nan)
+open Mathri.Atan (sp64_wa_as sp64_dom)
 
 set_option exponentiation.threshold 2000
 
@@ -30,8 +28,8 @@ set_option exponentiation.threshold 2000
 
 /-- `asinh_cr` without its fast path, around the accurate path `acc` on the word of `x`. -/
 def nfAsF (acc : BitVec 64 → Binary64) (x : Binary64) : Binary64 :=
-  if (Mathri.Atan.absW x).toNat < 0x7ff0000000000000 then
-    if (Mathri.Atan.absW x).toNat < wTiny.toNat then x else acc (F64.bits64 x)
+  if (Mathri.F64.absW x).toNat < 0x7ff0000000000000 then
+    if (Mathri.F64.absW x).toNat < wTiny.toNat then x else acc (F64.bits64 x)
   else x
 
 /-- The program. -/
@@ -181,7 +179,7 @@ theorem nfAcF_spec {acc : BitVec 64 → Binary64} (hA : AcCRAccSpec acc) :
     rw [wa_one, abs_of_nonneg (by linarith only [h1])] at hv
     obtain ⟨f0, v0⟩ := sp64_zero64
     refine ⟨f0, ?_⟩
-    show val (d64 Mathri.Atan.wZero64) = _
+    show val (d64 Mathri.F64.wZero64) = _
     rw [v0, hv, Real.arcosh_zero]
     exact (roundAt_of_onGrid onGrid_zero).symm
   · rw [ite_eq_right h2]
@@ -202,10 +200,10 @@ theorem nfAcFn_spec {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64} {accF : Bit
 
 /-- `atanh_cr` without its fast path, around the accurate path `acc` on the word of `x`. -/
 def nfAtF (acc : BitVec 64 → Binary64) (x : Binary64) : Binary64 :=
-  if (Mathri.Atan.absW x).toNat < 0x3ff0000000000000 then
-    if (Mathri.Atan.absW x).toNat < atCRwTiny.toNat then x else acc (F64.bits64 x)
-  else if (Mathri.Atan.absW x).toNat < 0x3ff0000000000001 then Mathri.Atan.a64Sgn (d64 wInfAt) x
-  else d64 Mathri.Atan.wNaN64
+  if (Mathri.F64.absW x).toNat < 0x3ff0000000000000 then
+    if (Mathri.F64.absW x).toNat < atCRwTiny.toNat then x else acc (F64.bits64 x)
+  else if (Mathri.F64.absW x).toNat < 0x3ff0000000000001 then Mathri.F64.a64Sgn (d64 wInfAt) x
+  else d64 Mathri.F64.wNaN64
 
 /-- The program. -/
 def nfAtIR (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) : Exp [.f64] .f64 :=

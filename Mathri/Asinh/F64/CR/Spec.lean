@@ -18,8 +18,7 @@ import Mathri.Log.F64.CR.Spec
 namespace Mathri.Asinh
 
 open Mathri.F64 Mathri.Log2 Mathri.Log FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-open Mathri.Atan (sp64_absW sp64_abs sp64_bits sp64_le sp64_lt sp64_abs_le_of sp64_inf_val
-  sp64_ninf_val sp64_nan_word sp64_zero sp64_fin_lt sp64_wa_as sp64_sgn sp64_val_sign)
+open Mathri.Atan (sp64_wa_as)
 
 set_option exponentiation.threshold 2000
 
@@ -55,7 +54,7 @@ theorem asL_le {X c ℓ : ℝ} (hX : |Real.logb 2 X| ≤ 1074) (hℓ : 0 ≤ ℓ
 theorem as_odd_cr {g : ℝ → ℝ} (hodd : ∀ t, g (-t) = -g t) {x z : Binary64} (hx : Fin64 x)
     (hn : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63) (fz : Fin64 z)
     (hv : val z = Model.roundAt fmt (g (wordAbs (ExecFloat.Binary.toNatBits x % 2 ^ 63)))) :
-    Fin64 (Mathri.Atan.a64Sgn z x) ∧ val (Mathri.Atan.a64Sgn z x) = Model.roundAt fmt (g (val x)) := by
+    Fin64 (Mathri.F64.a64Sgn z x) ∧ val (Mathri.F64.a64Sgn z x) = Model.roundAt fmt (g (val x)) := by
   rw [sp64_sgn, sp64_val_sign hx hn]
   split_ifs
   · rw [one_mul]; exact ⟨fz, hv⟩

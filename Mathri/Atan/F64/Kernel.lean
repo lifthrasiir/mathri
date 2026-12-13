@@ -38,9 +38,6 @@ structure A64Words where
   Th : List (BitVec 64)
   Tl : List (BitVec 64)
 
-/-- `0`. -/
-def wZero64 : Nat := 0
-
 /-- `RN(π/2)` and the rest `RN(π/2 - RN(π/2))`. -/
 def wPI2h : Nat := 0x3ff921fb54442d18
 def wPI2l : Nat := 0x3c91a62633145c07
@@ -183,19 +180,6 @@ def a64AcosK (fm : Bool) (W : A64Words) (a : Binary64) (neg : Bool) : Binary64 :
     else a64Sum (a64KHi fm W a)
 
 /-! ## The whole functions -/
-
-/-- The quiet NaN returned off the domain. -/
-def wNaN64 : Nat := 0x7ff8000000000000
-
-/-- The sign bit. -/
-def wSgn64 : BitVec 64 := 0x8000000000000000#64
-
-/-- `|x|`'s word. -/
-abbrev absW (x : Binary64) : BitVec 64 := bits64 x &&& 0x7fffffffffffffff#64
-
-/-- `r` with the sign of `x` flipped in: `r`'s word XOR `x`'s sign bit. -/
-def a64Sgn (r x : Binary64) : Binary64 :=
-  ExecFloat.Binary.ofNatBits (bits64 r ^^^ (bits64 x &&& wSgn64)).toNat
 
 /-- `atan`. -/
 def atan64F (fm : Bool) (W : A64Words) (x : Binary64) : Binary64 :=

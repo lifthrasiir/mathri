@@ -36,15 +36,15 @@ def asArgCR (a : Binary64) : Binary64 × Binary64 :=
 /-- The fast path's answer when Ziv's test passes, else the accurate path on `x`'s word. -/
 def asSel (z : Binary64 × Binary64) (acc : BitVec 64 → Binary64) (x : Binary64) : Binary64 :=
   if 0 < (F64.bits64 z.1 ^^^ F64.bits64 z.2).toNat then acc (F64.bits64 x)
-  else Mathri.Atan.a64Sgn z.1 x
+  else Mathri.F64.a64Sgn z.1 x
 
 /-- `asinh_cr`, around the accurate path `acc` on the word of `x`. -/
 def asinhCRF (W : L64Words) (acc : BitVec 64 → Binary64) (x : Binary64) : Binary64 :=
-  if (Mathri.Atan.absW x).toNat < 0x7ff0000000000000 then
-    if (Mathri.Atan.absW x).toNat < wTiny.toNat then x
-    else if (Mathri.Atan.absW x).toNat < wHuge.toNat then
-      asSel (asZiv W (asArgCR (F64.d64 (Mathri.Atan.absW x).toNat)).2
-        (asArgCR (F64.d64 (Mathri.Atan.absW x).toNat)).1) acc x
+  if (Mathri.F64.absW x).toNat < 0x7ff0000000000000 then
+    if (Mathri.F64.absW x).toNat < wTiny.toNat then x
+    else if (Mathri.F64.absW x).toNat < wHuge.toNat then
+      asSel (asZiv W (asArgCR (F64.d64 (Mathri.F64.absW x).toNat)).2
+        (asArgCR (F64.d64 (Mathri.F64.absW x).toNat)).1) acc x
     else acc (F64.bits64 x)
   else x
 

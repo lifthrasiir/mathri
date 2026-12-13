@@ -37,9 +37,9 @@ def asinhKF (W : L64Words) (a : Binary64) : Binary64 :=
 
 /-- `asinh`. -/
 def asinh64F (W : L64Words) (x : Binary64) : Binary64 :=
-  if (Mathri.Atan.absW x).toNat < 0x7ff0000000000000 then
-    if (Mathri.Atan.absW x).toNat < wTiny.toNat then x
-    else Mathri.Atan.a64Sgn (asinhKF W (F64.d64 (Mathri.Atan.absW x).toNat)) x
+  if (Mathri.F64.absW x).toNat < 0x7ff0000000000000 then
+    if (Mathri.F64.absW x).toNat < wTiny.toNat then x
+    else Mathri.F64.a64Sgn (asinhKF W (F64.d64 (Mathri.F64.absW x).toNat)) x
   else x
 
 /-! ## The program -/

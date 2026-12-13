@@ -51,7 +51,7 @@ theorem ofW64_or_sign {m : BitVec 64} (hm : m.toNat < 2 ^ 63) :
     · subst h; rw [Nat.testBit_lt_two_pow hm]; rfl
     · have : decide (63 = i) = false := by simp; omega
       rw [this, Bool.or_false, Bool.xor_false]
-  rw [e, ← Mathri.Atan.sp64_xor_neg, show BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (ofW64 m)) = m
+  rw [e, ← Mathri.F64.sp64_xor_neg, show BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (ofW64 m)) = m
     from word64_ofW64 m]
 
 theorem ulp64_neg (v : ℝ) : ulp (-v) = ulp v := by
@@ -89,7 +89,7 @@ theorem close64_neg {m : BitVec 64} {r : ℝ} {p : ℤ} (hm : m.toNat < 2 ^ 63) 
     rw [hi]
     unfold infOf64
     rw [ite_eq_right (not_lt.2 hr.le), ite_eq_left (by linarith)]
-    rw [← Mathri.Atan.sp64_xor_neg, toNatBits_ofNatBits_lt _ (by norm_num)]
+    rw [← Mathri.F64.sp64_xor_neg, toNatBits_ofNatBits_lt _ (by norm_num)]
     rfl
 
 /-! ## The core's word -/

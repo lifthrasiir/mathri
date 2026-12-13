@@ -1,6 +1,6 @@
 /-
 The binary64 `tanh` as a MathriIR program, and its Lean model. `tanh` is odd: the paths work on
-`a = |x|` and the sign of `x` is flipped into the result's word (`Mathri.Atan.a64Sgn`).
+`a = |x|` and the sign of `x` is flipped into the result's word (`Mathri.F64.a64Sgn`).
 
     ux = bits(x), ax = ux & 0x7fffffffffffffff, a = ofBits(ax) = |x|
     ax < 0x3e40000000000000 (|x| < 2^-27)    → x
@@ -95,12 +95,12 @@ theorem thExpF_eq (E : E64eWords) : thExpF E = thExpK (efKer64 E) thDivF := rfl
 
 /-- The whole function around the paths on `a = |x|`. -/
 def tanhG (poly ex : Binary64 → Binary64) (x : Binary64) : Binary64 :=
-  if (Atan.absW x).toNat < wPolyTh64 then
-    if (Atan.absW x).toNat < wTinyTh64 then x
-    else Atan.a64Sgn (poly (F64.d64 (Atan.absW x).toNat)) x
-  else if (Atan.absW x).toNat < wOneTh64 then Atan.a64Sgn (ex (F64.d64 (Atan.absW x).toNat)) x
-  else if (Atan.absW x).toNat < 0x7ff0000000000001 then Atan.a64Sgn (F64.d64 F64.wOne64) x
-  else F64.d64 Atan.wNaN64
+  if (F64.absW x).toNat < wPolyTh64 then
+    if (F64.absW x).toNat < wTinyTh64 then x
+    else F64.a64Sgn (poly (F64.d64 (F64.absW x).toNat)) x
+  else if (F64.absW x).toNat < wOneTh64 then F64.a64Sgn (ex (F64.d64 (F64.absW x).toNat)) x
+  else if (F64.absW x).toNat < 0x7ff0000000000001 then F64.a64Sgn (F64.d64 F64.wOne64) x
+  else F64.d64 F64.wNaN64
 
 /-- `p0`. -/
 abbrev tanhF64 (E : E64eWords) : Binary64 → Binary64 := tanhG thPolyF (thExpF E)

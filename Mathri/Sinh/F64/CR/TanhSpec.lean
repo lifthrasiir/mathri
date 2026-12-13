@@ -34,16 +34,16 @@ theorem thCR_poly_brK {pf : (BitVec 64 → Binary64) → Binary64 → Binary64}
     (hAL : ArcLinOK D = true) {x : Binary64} (hx : Fin64 x)
     (h1 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3fc0000000000000)
     (h2 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3e40000000000000) :
-    Fin64 (Atan.a64Sgn (pf (thAccF I EA D) (d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))) x) ∧
-      val (Atan.a64Sgn (pf (thAccF I EA D) (d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))) x) =
+    Fin64 (F64.a64Sgn (pf (thAccF I EA D) (d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))) x) ∧
+      val (F64.a64Sgn (pf (thAccF I EA D) (d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))) x) =
         Model.roundAt fmt (Real.tanh (val x)) := by
   have hn : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 := by omega
-  obtain ⟨fa, -, va, -⟩ := Atan.sp64_abs hx hn
-  rw [Atan.sp64_absW] at fa va
+  obtain ⟨fa, -, va, -⟩ := F64.sp64_abs hx hn
+  rw [F64.sp64_absW] at fa va
   have h0 : 1 / 2 ^ 27 ≤ val (d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63)) := by
-    rw [va, ← th_wa_tiny]; exact Atan.sp64_le (by norm_num) (by omega)
+    rw [va, ← th_wa_tiny]; exact F64.sp64_le (by norm_num) (by omega)
   have h1' : val (d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63)) < 1 / 8 := by
-    rw [va, ← th_wa_poly]; exact Atan.sp64_lt hn h1
+    rw [va, ← th_wa_poly]; exact F64.sp64_lt hn h1
   have hm : Fin64 (pf (thAccF I EA D) (d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))) ∧
       val (pf (thAccF I EA D) (d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))) =
         Model.roundAt fmt (Real.tanh (val (d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63)))) := by
@@ -58,8 +58,8 @@ theorem thCR_poly_br {I : ℕ} (EA : A64Data) {D : ArcAccData} (hA : ArcAccInst 
     (hAL : ArcLinOK D = true) {x : Binary64} (hx : Fin64 x)
     (h1 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3fc0000000000000)
     (h2 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3e40000000000000) :
-    Fin64 (Atan.a64Sgn (thPolyCRF (thAccF I EA D) (d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))) x) ∧
-      val (Atan.a64Sgn (thPolyCRF (thAccF I EA D) (d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))) x) =
+    Fin64 (F64.a64Sgn (thPolyCRF (thAccF I EA D) (d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))) x) ∧
+      val (F64.a64Sgn (thPolyCRF (thAccF I EA D) (d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))) x) =
         Model.roundAt fmt (Real.tanh (val x)) :=
   thCR_poly_brK (fun _ _ fa h0 h1 => thPolyCR_spec fa h0 h1) EA hA hAL hx h1 h2
 
@@ -70,16 +70,16 @@ theorem thCR_exp_brK {ker : Ker64} {dv : (BitVec 64 → Binary64) → BitVec 64 
     (hA : ArcAccInst D) (hAL : ArcLinOK D = true) {x : Binary64} (hx : Fin64 x)
     (h1 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3fc0000000000000)
     (h3 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x40330fc1931f09ca) :
-    Fin64 (Atan.a64Sgn (thExpCRK ker dv (thAccF I EA D) (d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))) x) ∧
-      val (Atan.a64Sgn (thExpCRK ker dv (thAccF I EA D) (d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))) x) =
+    Fin64 (F64.a64Sgn (thExpCRK ker dv (thAccF I EA D) (d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))) x) ∧
+      val (F64.a64Sgn (thExpCRK ker dv (thAccF I EA D) (d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))) x) =
         Model.roundAt fmt (Real.tanh (val x)) := by
   have hn : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 := by omega
-  obtain ⟨fa, ta, va, -⟩ := Atan.sp64_abs hx hn
-  rw [Atan.sp64_absW] at fa ta va
+  obtain ⟨fa, ta, va, -⟩ := F64.sp64_abs hx hn
+  rw [F64.sp64_absW] at fa ta va
   have hlo : 1 / 8 ≤ val (d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63)) := by
-    rw [va, ← th_wa_poly]; exact Atan.sp64_le (by norm_num) (by omega)
+    rw [va, ← th_wa_poly]; exact F64.sp64_le (by norm_num) (by omega)
   have hhi : val (d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63)) ≤ 20 := by
-    have := Atan.sp64_lt hn h3
+    have := F64.sp64_lt hn h3
     rw [th_wa_one] at this; rw [va]; exact le_of_lt (lt_of_lt_of_le this (by norm_num))
   have aa : |val (d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))| ≤ 2 ^ 60 := by
     rw [abs_of_pos (lt_of_lt_of_le (by norm_num) hlo)]; exact le_trans hhi (by norm_num)
@@ -101,8 +101,8 @@ theorem thCR_exp_br {E : E64eWords} (hK : ChKerGood (efKer64 E)) {I : ℕ} (hI :
     (hA : ArcAccInst D) (hAL : ArcLinOK D = true) {x : Binary64} (hx : Fin64 x)
     (h1 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3fc0000000000000)
     (h3 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x40330fc1931f09ca) :
-    Fin64 (Atan.a64Sgn (thExpCRF E (thAccF I EA D) (d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))) x) ∧
-      val (Atan.a64Sgn (thExpCRF E (thAccF I EA D) (d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))) x) =
+    Fin64 (F64.a64Sgn (thExpCRF E (thAccF I EA D) (d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))) x) ∧
+      val (F64.a64Sgn (thExpCRF E (thAccF I EA D) (d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))) x) =
         Model.roundAt fmt (Real.tanh (val x)) := by
   rw [thExpCRF_eq]
   exact thCR_exp_brK hK thDivCRF_good hI hD hL hA hAL hx h1 h3
@@ -110,13 +110,13 @@ theorem thCR_exp_br {E : E64eWords} (hK : ChKerGood (efKer64 E)) {I : ℕ} (hI :
 /-- The branch of `±1`. -/
 theorem thCR_one_br {x : Binary64} (hx : Fin64 x)
     (h3 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x40330fc1931f09ca) :
-    Fin64 (Atan.a64Sgn (d64 wOne64) x) ∧
-      val (Atan.a64Sgn (d64 wOne64) x) = Model.roundAt fmt (Real.tanh (val x)) := by
+    Fin64 (F64.a64Sgn (d64 wOne64) x) ∧
+      val (F64.a64Sgn (d64 wOne64) x) = Model.roundAt fmt (Real.tanh (val x)) := by
   have hn : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 := by omega
   obtain ⟨f1, v1⟩ := th_one64
   refine Atan.fk_odd_cr Real.tanh_neg hx hn f1 ?_
   rw [v1, thCR_one]
-  have := Atan.sp64_le (by norm_num) (not_lt.1 h3)
+  have := F64.sp64_le (by norm_num) (not_lt.1 h3)
   rw [th_wa_one] at this; exact this
 
 set_option maxRecDepth 100000 in
@@ -129,13 +129,13 @@ theorem tanhCRK_spec {pf : (BitVec 64 → Binary64) → Binary64 → Binary64} {
     TanhSpec64CR (tanhG (pf (thAccF I EA D)) (thExpCRK ker dv (thAccF I EA D))) := by
   refine ⟨fun x hx => ?_, tanhG_ends _ _⟩
   unfold tanhG
-  rw [Atan.sp64_absW]
+  rw [F64.sp64_absW]
   simp only [wTinyTh64, wPolyTh64, wOneTh64]
   by_cases h1 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3fc0000000000000
   · simp only [h1, ↓reduceIte]
     by_cases h2 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3e40000000000000
     · simp only [h2, ↓reduceIte]
-      have := Atan.sp64_abs_le_of hx (c := 0x3e40000000000000) (by norm_num) h2
+      have := F64.sp64_abs_le_of hx (c := 0x3e40000000000000) (by norm_num) h2
       rw [th_wa_tiny, max_eq_left (by norm_num)] at this
       exact ⟨hx, (thCR_tiny hx this).symm⟩
     · simp only [h2, ↓reduceIte]
@@ -145,7 +145,7 @@ theorem tanhCRK_spec {pf : (BitVec 64 → Binary64) → Binary64 → Binary64} {
     · simp only [h3, ↓reduceIte]
       exact thCR_exp_brK hK hdv hI hD hL hA hAL hx h1 h3
     · have h4 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x7ff0000000000001 := by
-        have := Atan.sp64_fin_lt hx; omega
+        have := F64.sp64_fin_lt hx; omega
       simp only [h3, h4, ↓reduceIte]
       exact thCR_one_br hx h3
 

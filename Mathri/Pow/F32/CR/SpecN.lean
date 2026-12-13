@@ -17,7 +17,7 @@ import Mathri.Pow.F32.ShellN
 namespace Mathri.Pow
 
 open Mathri.F64 Mathri.Exp2 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-open Mathri.Log2 hiding f64w
+open Mathri.Log2
 
 set_option exponentiation.threshold 2000
 set_option maxRecDepth 10000

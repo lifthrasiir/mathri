@@ -23,7 +23,7 @@ namespace Mathri.Atan2
 variable {fm : Bool}
 
 open Mathri.IR Mathri.IR.Lin Mathri.F64 Mathri.Real FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-open Mathri.Atan (A64CRWords A64K2OK a64Ziv a64Pool wE63A wPI2h wPIh sp64_bits)
+open Mathri.Atan (A64CRWords A64K2OK a64Ziv a64Pool wE63A wPI2h wPIh)
 
 set_option exponentiation.threshold 2000
 
@@ -230,7 +230,7 @@ theorem atan2Fails_gen (gF : BitVec 64 → BitVec 64 → BitVec 64 → Bool) {y 
   have h3 := w64_fin hx
   have h4 := w64_nonzero hx hx0
   unfold atan2Fails a2MagFails
-  simp only [Mathri.Atan.sp64_absW, BitVec.toNat_ofNat]
+  simp only [Mathri.F64.sp64_absW, BitVec.toNat_ofNat]
   rw [ite_eq_left (by omega), ite_eq_left (by omega), ite_eq_left (by omega),
     ite_eq_left (by omega), ite_eq_right (by omega), ite_eq_right (by omega)]
 
@@ -240,7 +240,7 @@ theorem atan2Fails_true {gF : BitVec 64 → BitVec 64 → BitVec 64 → Bool} {y
     Fin64 y ∧ Fin64 x ∧ val y ≠ 0 ∧ val x ≠ 0 ∧
       gF (bits64 x) (bits64 x &&& 0x7fffffffffffffff#64) (bits64 y &&& 0x7fffffffffffffff#64) = true := by
   unfold atan2Fails a2MagFails at h
-  simp only [Mathri.Atan.sp64_absW, BitVec.toNat_ofNat] at h
+  simp only [Mathri.F64.sp64_absW, BitVec.toNat_ofNat] at h
   have hly := toNatBits_lt64 y
   have hlx := toNatBits_lt64 x
   split_ifs at h with c1 c2 c3 c4 c5

@@ -17,8 +17,7 @@ import Mathri.Asinh.F64.AtanhSpec
 namespace Mathri.Asinh
 
 open Mathri.F64 Mathri.Log2 Mathri.Log FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-open Mathri.Atan (sp64_absW sp64_abs sp64_bits sp64_le sp64_abs_le_of sp64_zero sp64_fin_lt
-  sp64_wa_as sp64_wa_one sp64_wa_one1 sp64_dom sp64_isNaN_nan)
+open Mathri.Atan (sp64_wa_as sp64_dom)
 
 set_option exponentiation.threshold 2000
 

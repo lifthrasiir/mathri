@@ -14,7 +14,6 @@ import Mathri.Atan.F64.SpecWord
 namespace Mathri.Atan2
 
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-open Mathri.Atan (absW sp64_bits sp64_absW sp64_xor_neg sp64_sign_mask)
 
 set_option exponentiation.threshold 2000
 
@@ -51,10 +50,10 @@ theorem w64_inf {x : Binary64} (hf : ExecFloat.Binary.isFinite x = false)
 
 theorem w64_fin {x : Binary64} (hf : Fin64 x) :
     ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x7ff0000000000000 := by
-  have := Mathri.Atan.sp64_fin_lt hf; omega
+  have := Mathri.F64.sp64_fin_lt hf; omega
 
 theorem w64_zero {x : Binary64} (hf : Fin64 x) (h0 : val x = 0) :
-    ExecFloat.Binary.toNatBits x % 2 ^ 63 = 0 := Mathri.Atan.sp64_zero hf h0
+    ExecFloat.Binary.toNatBits x % 2 ^ 63 = 0 := Mathri.F64.sp64_zero hf h0
 
 theorem w64_nonzero {x : Binary64} (hf : Fin64 x) (h0 : val x ≠ 0) :
     ExecFloat.Binary.toNatBits x % 2 ^ 63 ≠ 0 := fun h => h0 ((val_word_sign x hf).2.2.2 h)
@@ -62,7 +61,7 @@ theorem w64_nonzero {x : Binary64} (hf : Fin64 x) (h0 : val x ≠ 0) :
 theorem w64_not_nan_of_fin {x : Binary64} (h : Fin64 x) : ExecFloat.Binary.isNaN x = false := by
   cases hn : ExecFloat.Binary.isNaN x
   · rfl
-  · exact absurd h (Mathri.Atan.sp64_nan_not_fin hn)
+  · exact absurd h (Mathri.F64.sp64_nan_not_fin hn)
 
 /-! ## Bits -/
 

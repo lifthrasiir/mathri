@@ -111,18 +111,18 @@ theorem thAccPoly_spec {I : ℕ} (E : A64Data) {D : ArcAccData} (hD : ArcAccInst
   have hlt : w < 0x40330fc1931f09ca := by
     by_contra hc
     rw [← hwd, Nat.mod_eq_of_lt hw63] at hn52
-    obtain ⟨-, -, -, hv⟩ := Mathri.Atan.sp64_abs fa (by rw [← hwd, Nat.mod_eq_of_lt hw63]; exact hn52)
+    obtain ⟨-, -, -, hv⟩ := Mathri.F64.sp64_abs fa (by rw [← hwd, Nat.mod_eq_of_lt hw63]; exact hn52)
     rw [← hwd, Nat.mod_eq_of_lt hw63, abs_of_pos ha] at hv
-    have := Mathri.Atan.sp64_le (a := 0x3fc0000000000000) (c := w) (by norm_num) (by omega)
+    have := Mathri.F64.sp64_le (a := 0x3fc0000000000000) (c := w) (by norm_num) (by omega)
     rw [← hv, show wordAbs 0x3fc0000000000000 = 1 / 8 by unfold wordAbs; norm_num] at this
     linarith only [this, h1]
   by_cases hh : w = wThHard
   · -- the listed input
     have htmd := Mathri.TMD.tanh_tmd a fa (by
       have : (2 : ℝ) ^ (-26 : ℤ) ≤ val a := by
-        have := Mathri.Atan.sp64_le (a := 0x3e50000000000000) (c := w) (by norm_num) (by rw [hh]; norm_num)
+        have := Mathri.F64.sp64_le (a := 0x3e50000000000000) (c := w) (by norm_num) (by rw [hh]; norm_num)
         rw [Mathri.Atan.sp64_wa_as] at this
-        obtain ⟨-, -, -, hv⟩ := Mathri.Atan.sp64_abs fa (by rw [Nat.mod_eq_of_lt hw63, hh]; norm_num)
+        obtain ⟨-, -, -, hv⟩ := Mathri.F64.sp64_abs fa (by rw [Nat.mod_eq_of_lt hw63, hh]; norm_num)
         rw [Nat.mod_eq_of_lt hw63, abs_of_pos ha] at hv
         rw [hv]; norm_num at this ⊢; exact this
       norm_num at this ⊢; exact this) hlt
@@ -176,14 +176,14 @@ theorem thAccExp_spec {I : ℕ} (hI : AE64Inst I) {E : A64Data} (hE : A64DataOK 
   have hne : ExecFloat.Binary.toNatBits a ≠ 0x3e9e0000000000e1 := by
     intro hc
     have : val a < 1 / 8 := by
-      obtain ⟨-, -, -, hv⟩ := Mathri.Atan.sp64_abs fa (by
+      obtain ⟨-, -, -, hv⟩ := Mathri.F64.sp64_abs fa (by
         have : ExecFloat.Binary.toNatBits a % 2 ^ 63 = 0x3e9e0000000000e1 := by
           rw [hc]; exact Nat.mod_eq_of_lt (by norm_num)
         rw [this]; norm_num)
       have hw' : ExecFloat.Binary.toNatBits a % 2 ^ 63 = 0x3e9e0000000000e1 := by
         rw [hc]; exact Nat.mod_eq_of_lt (by norm_num)
       rw [hw', abs_of_pos ha] at hv
-      have := Mathri.Atan.sp64_lt (a := 0x3e9e0000000000e1) (c := 0x3fc0000000000000) (by norm_num)
+      have := Mathri.F64.sp64_lt (a := 0x3e9e0000000000e1) (c := 0x3fc0000000000000) (by norm_num)
         (by norm_num)
       rw [← hv, show wordAbs 0x3fc0000000000000 = 1 / 8 by unfold wordAbs; norm_num] at this
       exact this

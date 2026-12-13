@@ -18,7 +18,6 @@ import Mathri.Asinh.F64.Spec
 namespace Mathri.Asinh
 
 open Mathri.F64 Mathri.Log2 Mathri.Log FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-open Mathri.Atan (sp64_bits sp64_le sp64_inf_val sp64_fin_lt sp64_val_sign sp64_zero64)
 
 set_option exponentiation.threshold 2000
 
@@ -127,7 +126,7 @@ theorem acosh64F_faithful {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 :
     rw [wa_one, abs_of_nonneg (by linarith only [h1])] at hv
     obtain ⟨f0, v0⟩ := sp64_zero64
     refine ⟨f0, ?_⟩
-    show |val (d64 Mathri.Atan.wZero64) - _| ≤ _
+    show |val (d64 Mathri.F64.wZero64) - _| ≤ _
     rw [v0, hv, Real.arcosh_zero, sub_zero, abs_zero]
     have := ulp_ge 0
     rw [abs_zero, mul_zero] at this
