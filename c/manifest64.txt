@@ -64,3 +64,5 @@ mathri_atanh_p0 0 fma
 mathri_atanh_cr cr any
 mathri_exp2_in in any
 mathri_exp_in in any
+mathri_log2_in in any
+mathri_log_in in any
