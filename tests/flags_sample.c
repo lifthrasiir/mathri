@@ -20,8 +20,13 @@
  * With -DINTARG (and -DARGS2) the second argument is a long long (pown): the sampled values are
  * rounded to integers below 2^62 in magnitude, infinities and NaN dropped.
  *
+ * With -DMATHRI_TEST_DIR (a function correctly rounded in every mode; -frounding-math), every input
+ * is also checked in round-down, round-up and round-toward-zero, where an overflow may give the
+ * largest finite value: overflow is required where the result is infinite, and not reported as
+ * spurious where it is the largest finite value.
+ *
  * Usage: flags_sample N   Build: -DFN=name [-DF64] [-DARGS2 [-DINTARG]] [-DPOLE=k] [-DZERO_UF]
- * [-DHYPOT] [-DEXP2] [-DPOW]
+ * [-DHYPOT] [-DEXP2] [-DPOW] [-DMATHRI_TEST_DIR]
  * (tools/check_c64.py, tools/checklib.py).
  */
 #include <fenv.h>
@@ -147,7 +152,20 @@ static void note(int k, const T *a) {
   if (count[k]++ == 0) memcpy(first[k], a, sizeof first[k]);
 }
 
+#ifdef MATHRI_TEST_DIR
+static const int modes[4] = {FE_TONEAREST, FE_DOWNWARD, FE_UPWARD, FE_TOWARDZERO};
+#define NMODES 4
+#else
+#define NMODES 1
+#endif
+
+static void check1(const T *a0, int m);
+
 static void check(const T *a0) {
+  for (int m = 0; m < NMODES; m++) check1(a0, m);
+}
+
+static void check1(const T *a0, int m) {
   T a[NARG];
   memcpy(a, a0, sizeof a);
 #ifdef INTARG
@@ -162,6 +180,9 @@ static void check(const T *a0) {
     fin &= isfinite(a[i]) != 0;
   }
   if (snan) return;
+#ifdef MATHRI_TEST_DIR
+  fesetround(modes[m]);
+#endif
   FL_CLEAR();
 #ifdef INTARG
   T y = FN(a[0], (long long)a[1]);
@@ -171,6 +192,10 @@ static void check(const T *a0) {
   T y = FN(a[0]);
 #endif
   int fl = FL_TEST();
+#ifdef MATHRI_TEST_DIR
+  fesetround(FE_TONEAREST);
+#endif
+  int maxf = m != 0 && fabs((double)y) == (double)MAXF; /* an overflow in a directed mode, or not */
   /* hypot(inf, NaN) is inf, but a NaN argument raises nothing either way */
   if (nan) {
     if (fl & (F_INV | F_DZ | F_OF | F_UF)) note(NAN_FLAG, a);
@@ -184,7 +209,7 @@ static void check(const T *a0) {
   if (of && !(fl & F_OF)) note(MISS_OF, a);
   if (!inv && (fl & F_INV)) note(SPUR_INV, a);
   if (!dz && (fl & F_DZ)) note(SPUR_DZ, a);
-  if (!of && (fl & F_OF)) note(SPUR_OF, a);
+  if (!of && !maxf && (fl & F_OF)) note(SPUR_OF, a);
   int uf = !inv && y != 0 && fabs((double)y) < MINN && tiny_inexact(a, y);
 #ifdef ZERO_UF
   uf |= y == 0 && fin && a[0] != 0;

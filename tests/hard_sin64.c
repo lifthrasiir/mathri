@@ -12,10 +12,13 @@
  * With -DMATHRI_TEST_IN, FN is an interval version (mathri_f64_in): on each input and its two
  * neighbours, lo must be f(x) rounded down and hi f(x) rounded up (hi the next binary64 above lo
  * when f(x) is no binary64 but within 2^-256 of one).
+ * With -DMATHRI_TEST_DIR (and -frounding-math), FN is also called in round-down, round-up and
+ * round-toward-zero on each input and its two neighbours, and must give f(x) rounded in that mode.
  *
  * Usage: hard_sin64 < sin.wc
  * Build: see tools/check_c64.py (FN names the function).
  */
+#include <fenv.h>
 #include <math.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -76,7 +79,7 @@ int main(void) {
   mpfr_t x, s;
   mpfr_inits2(256, x, s, (mpfr_ptr)0);
   char line[256];
-  unsigned long n = 0, bad = 0;
+  unsigned long n = 0, bad = 0, nd = 0, dbad = 0;
   while (fgets(line, sizeof line, stdin)) {
     char *h = strchr(line, '#');
     if (h) *h = 0;
@@ -105,12 +108,38 @@ int main(void) {
       n++;
       if (u_of(y) != u_of(r) && !(isnan(y) && isnan(r)) && bad++ < 10) printf("  %a: %a, not %a\n", xd, y, r);
 #endif
+#ifdef MATHRI_TEST_DIR
+      for (int k = -1; k <= 1; k++) {
+        double xk = k == 0 ? xd : nextafter(xd, k < 0 ? -INFINITY : INFINITY);
+        mpfr_set_d(x, xk, MPFR_RNDN);
+        int inex = MPFR_F(s, x, MPFR_RNDD);
+        double lo = mpfr_get_d(s, MPFR_RNDD), hi = mpfr_get_d(s, MPFR_RNDU);
+        if (inex != 0 && lo == hi) hi = nextafter(hi, INFINITY);
+        static const int modes[3] = {FE_DOWNWARD, FE_UPWARD, FE_TOWARDZERO};
+        static const char *mn[3] = {"RD", "RU", "RZ"};
+        double want[3] = {lo, hi, signbit(lo) ? hi : lo};
+        for (int m = 0; m < 3; m++) {
+          fesetround(modes[m]);
+          double yk = FN(xk);
+          fesetround(FE_TONEAREST);
+          nd++;
+          if (u_of(yk) != u_of(want[m]) && !(isnan(yk) && isnan(want[m])) && dbad++ < 10)
+            printf("  %a in %s: %a, not %a\n", xk, mn[m], yk, want[m]);
+        }
+      }
+#endif
     }
   }
 #ifdef MATHRI_TEST_IN
   printf("hard cases and neighbours  %10lu inputs, %lu not [RD, RU]\n", n, bad);
 #else
   printf("hard cases                 %10lu inputs, %lu not correctly rounded\n", n, bad);
+#endif
+#ifdef MATHRI_TEST_DIR
+  printf("directed, with neighbours  %10lu calls, %lu not correctly rounded\n", nd, dbad);
+  bad += dbad;
+#else
+  (void)nd; (void)dbad;
 #endif
   mpfr_clears(x, s, (mpfr_ptr)0);
   return bad != 0;

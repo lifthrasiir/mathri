@@ -84,7 +84,7 @@ structure Prog where
   /-- An interval version (`mathri_<func>_in`, `Mathri.InFamily`): `acc` is not its promise. -/
   ival : Bool := false
   /-- The strict interval version whose ends the directed modes return (`Mathri.Dir32`,
-  `Mathri.Dir32Of2`): its public name and the theorem. -/
+  `Mathri.Dir32Of2`, `Mathri.Dir64`): its public name and the theorem. -/
   dir : Option (String × String) := none
   /-- The theorem that the program keeps its promise in every rounding mode
   (`Mathri.Registry.anyModes32`, `anyModes32Of2`): it is printed without the rounding-mode
@@ -200,36 +200,44 @@ def dirCode (g : String) (is64 two : Bool) (L : Option Nat) (c : Code) : Code :=
       s!"MATHRI_RM_DIRV{n}({st}, {ty}, {I}, {f}, {g}_x{L}, {ty}_in)"
   return ({ p with defn := "\n".intercalate (line :: rest) }, fs')
 
-/-- A family's entry in `Mathri.Registry.dirs32` or `Mathri.Registry.dirs32Of2`: its name, the name
-of its interval family, the public name of the interval version, its arguments and the theorem. -/
+/-- A family's entry in `Mathri.Registry.dirs32`, `Mathri.Registry.dirs32Of2` or
+`Mathri.Registry.dirs64`: its name, the name of its interval family, the public name of the interval
+version, its arguments, its format, the theorem and the list. -/
 structure DirRef where
   func : String
   inName : String
   g : String
   two : Bool
+  is64 : Bool
   theorem_ : String
+  reg : String
 
 def DirRef.of1 (d : Dir32) : DirRef :=
-  ⟨d.func, d.inF.name, d.inF.progs.name d.impl.fn, false,
-   s!"Mathri.Dir32.isRound ({d.func} in Mathri.Registry.dirs32)"⟩
+  ⟨d.func, d.inF.name, d.inF.progs.name d.impl.fn, false, false,
+   s!"Mathri.Dir32.isRound ({d.func} in Mathri.Registry.dirs32)", "dirs32"⟩
 
 def DirRef.of2 (d : Dir32Of2) : DirRef :=
-  ⟨d.func, d.inF.name, d.inF.progs.name d.impl.fn, true,
-   s!"Mathri.Dir32Of2.isRound ({d.func} in Mathri.Registry.dirs32Of2)"⟩
+  ⟨d.func, d.inF.name, d.inF.progs.name d.impl.fn, true, false,
+   s!"Mathri.Dir32Of2.isRound ({d.func} in Mathri.Registry.dirs32Of2)", "dirs32Of2"⟩
 
-/-- Every directed-mode entry, of one argument and of two. -/
-def dirRefs : List DirRef := Registry.dirs32.map .of1 ++ Registry.dirs32Of2.map .of2
+def DirRef.of64 (d : Dir64) : DirRef :=
+  ⟨d.func, d.inF.name, d.inF.progs.name d.impl.fn, false, true,
+   s!"Mathri.Dir64.isRound ({d.func} in Mathri.Registry.dirs64)", "dirs64"⟩
+
+/-- Every directed-mode entry: binary32 of one argument and of two, binary64 of one. -/
+def dirRefs : List DirRef :=
+  Registry.dirs32.map .of1 ++ Registry.dirs32Of2.map .of2 ++ Registry.dirs64.map .of64
 
 /-- `p` with the directed modes of `d`, when it is the correctly rounded program of `d`'s family. -/
 def withDir (p : Prog) (d : Option DirRef) : Except String Prog := do
   let some d := d | return p
   if p.acc != .cr || p.work || p.ival then return p
-  if p.is64 || p.sig != (if d.two then .two else .one) then
-    throw s!"{p.name}: directed modes for a program that is not binary32 of {if d.two then 2 else 1} argument(s)"
+  if p.is64 != d.is64 || p.sig != (if d.two then .two else .one) then
+    throw s!"{p.name}: directed modes for a program that is not binary{if d.is64 then 64 else 32} of {if d.two then 2 else 1} argument(s)"
   if p.fails then throw s!"{p.name}: directed modes for a program that can fail"
   let g := d.g
   if g != s!"mathri_{d.inName}_in" then throw s!"{g}: not the interval version of {d.inName}"
-  let wrap (c : Code) (L : Option Nat) : Code := dirCode g false d.two L c
+  let wrap (c : Code) (L : Option Nat) : Code := dirCode g d.is64 d.two L c
   return { p with code := wrap p.code none, vcode := fun L => wrap (p.vcode L) (some L),
                   nf := p.nf.map fun (c, v, t) => (wrap c none, fun L => wrap (v L) (some L), t),
                   dir := some (g, d.theorem_) }
@@ -782,11 +790,11 @@ def main (args : List String) : IO UInt32 := do
   -- every directed-mode entry pairs a family with its own interval version, and reaches a program
   for d in dirRefs do
     if d.inName != d.func then
-      IO.eprintln s!"Registry.dirs32: {d.func} with the interval version of {d.inName}"; return 1
+      IO.eprintln s!"Registry.{d.reg}: {d.func} with the interval version of {d.inName}"; return 1
     if (dirRefs.filter (·.func == d.func)).length > 1 then
-      IO.eprintln s!"Registry.dirs32: {d.func} twice"; return 1
+      IO.eprintln s!"Registry.{d.reg}: {d.func} twice"; return 1
     if !progs.any (·.dir.map (·.1) == some s!"mathri_{d.func}_in") then
-      IO.eprintln s!"Registry.dirs32: {d.func} reaches no correctly rounded program"; return 1
+      IO.eprintln s!"Registry.{d.reg}: {d.func} reaches no correctly rounded program"; return 1
   -- every entry of `anyModes32` and `anyModes32Of2` reaches a program
   for a in anyRefs do
     if !progs.any (fun q => q.anyMode.isSome && q.name == a.name) then

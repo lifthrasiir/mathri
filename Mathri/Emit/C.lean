@@ -1038,11 +1038,11 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
    rounded in the caller's mode: in round-to-nearest it runs f, for the exception flags, and g, a
    strict interval version of the same function (result R), whose ends are the directed roundings
    (its flags, which no promise states, are dropped: mathri_fl_get, mathri_fl_set), and returns
-   the end the mode selects (Mathri.F32.sel): lo down, hi up, toward zero lo when its sign bit is
-   clear and hi otherwise, with overflow and underflow as that mode has them
-   (mathri_rm_dir_flags_f). MATHRI_RM_DIRV does the same on vectors, I the signed integer vectors
-   of the lanes' width, with the flags of the round-to-nearest program. MATHRI_RM_DIR2 and
-   MATHRI_RM_DIRV2 are for `f(T x, T y)`. */
+   the end the mode selects (Mathri.F32.sel, Mathri.F64.sel): lo down, hi up, toward zero lo when
+   its sign bit is clear and hi otherwise, with overflow and underflow as that mode has them
+   (mathri_rm_dir_flags_f, mathri_rm_dir_flags_d). MATHRI_RM_DIRV does the same on vectors, I the
+   signed integer vectors of the lanes' width, with the flags of the round-to-nearest program.
+   MATHRI_RM_DIR2 and MATHRI_RM_DIRV2 are for `f(T x, T y)`. */
 #if MATHRI_RM_GUARD
 #define MATHRI_RM_RUN(T, call, ...) \\
   mathri_rm_t c = mathri_rm_set_rn(); \\

@@ -28,6 +28,11 @@ checked again (tools/checklib.py; CHECK_ALL=1 checks every function).
 An interval version (p = in) gets -DMATHRI_TEST_IN in every test: both ends against RD and RU
 (the random test, and the file of hard cases with each input's neighbours), the SPMD versions, the
 rounding modes and the differential test, and no flag test (it is not a C function).
+A correctly rounded function that takes the directed modes from an interval version (its C has
+MATHRI_RM_DIR) gets -DMATHRI_TEST_DIR in the random test, the file of hard cases (with each
+input's neighbours), the rounding-mode test and the flag test: called in RD, RU and RZ, it must give
+the value rounded in that mode, its SPMD versions the scalar function's bits, and its flags those
+of that mode.
 ONLY=REGEX checks only the binary64 functions whose name matches REGEX from the start, and skips the
 two-argument tests. Run under tools/leanw.py: it builds and runs Lean (unless LEAN=0).
 """
@@ -138,12 +143,18 @@ def main():
         else:
             todo.append((name, p, req))
 
+    def dirm(name, p):
+        """Whether a correctly rounded function takes the directed modes from an interval version."""
+        return p == 'cr' and 'MATHRI_RM_DIR(' in (Path(c.src) / 'impl' / f'{name[len("mathri_"):]}.c').read_text(
+            encoding='utf-8')
+
     # Random words, and with the file of hard cases (p = cr) those, against MPFR.
     mathri_o = c.lib()
     for name, p, req in todo:
         say(f'{name} (p = {p}):')
         rdef, hdef = test_defs(name)
         ival = ['-DMATHRI_TEST_IN'] if p == 'in' else []
+        ival += ['-DMATHRI_TEST_DIR', '-frounding-math'] if dirm(name, p) else []
         c.link(f'random_{name}', POSIX, f'-DFN={c.impl(name)}', rdef, ival, c.inc, c.mpfr_inc,
                f'tests/{random_test(name)}', mathri_o, c.mpfr_lib, '-lpthread')
         c.run_exe(f'random_{name}', p, n, c.ncpu)
@@ -173,13 +184,15 @@ def main():
     c.objects(('mathri_norm', '-DMATHRI_RM_GUARD=0'))
     for name, p, req in todo:
         ival = ['-DMATHRI_TEST_IN'] if p == 'in' else []
+        ival += ['-DMATHRI_TEST_DIR'] if dirm(name, p) else []
         c.link(f'rmode_{name}', '-frounding-math', '-DMATHRI_TEST_F64', ival, f'-DFN={c.impl(name)}', c.inc,
                'tests/rmode.c', mathri_o)
         c.run_exe(f'rmode_{name}', 16384 if name.endswith('cr_acc') else 65536)
         # Exception flags (C's Annex F, all but inexact), on sampled inputs; an interval version
         # has none (it is not a C function).
         if p != 'in':
-            c.link(f'flags64_{name}', '-DF64', *flag_defs(name), f'-DFN={c.impl(name)}', c.inc,
+            dflags = ['-DMATHRI_TEST_DIR', '-frounding-math'] if dirm(name, p) else []
+            c.link(f'flags64_{name}', '-DF64', *flag_defs(name), dflags, f'-DFN={c.impl(name)}', c.inc,
                    'tests/flags_sample.c', mathri_o, '-lm')
             say('flags: ', end='')
             c.run_exe(f'flags64_{name}', 1000000)

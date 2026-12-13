@@ -539,6 +539,19 @@ def dirs32Of2 : List Dir32Of2 :=
      Atan2.ofAtan2fIn Atan2.F32.IN.Gen.certified,
      fun _ h y x hy hx hd => by rw [Erased.out_mk]; exact h.1 y x hy hx hd.1 hd.2⟩]
 
+/-- The binary64 families whose `mathri_<func>_cr` takes the directed rounding modes from a strict
+interval version (`Mathri.Dir64`), in the order of the C. -/
+def dirs64 : List Dir64 :=
+  [⟨"sin", .mk Real.sin, fun _ => True, Sin.sinIn,
+     Sin.ofSinIn Sin.F64.IN.Gen.certified Sin.F64.IN.Gen.inNoFma,
+     fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
+   ⟨"cos", .mk Real.cos, fun _ => True, Cos.cosIn,
+     Cos.ofCosIn Cos.F64.IN.Gen.certified Cos.F64.IN.Gen.inNoFma,
+     fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
+   ⟨"tan", .mk Real.tan, fun _ => True, Tan.tanIn,
+     Tan.ofTanIn Tan.F64.IN.Gen.certified Tan.F64.IN.Gen.inNoFma,
+     fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩]
+
 /-- The binary32 programs proved in every rounding mode (`Mathri.AnyMode32`): printed without the
 rounding-mode guard. -/
 def anyModes32 : List AnyMode32 :=

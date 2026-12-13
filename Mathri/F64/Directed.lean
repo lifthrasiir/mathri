@@ -321,7 +321,7 @@ private theorem lo_of_neg {lo hi : Binary64} {v : ℝ} (h : EnclX lo hi v) (hv :
   · exact signBit_of_neg hlf (hlv.trans_lt hv)
 
 /-- **The selection is the rounding** in each direction but to nearest. -/
-private theorem sel_spec {m : Model.IEEERoundingMode}
+theorem sel_spec {m : Model.IEEERoundingMode}
     (hm : m = .down ∨ m = .up ∨ m = .towardZero) {lo hi : Binary64} {v : ℝ} (h : EnclX lo hi v) (hv : v ≠ 0) :
     IsRound m v (sel m lo hi) := by
   rcases hm with rfl | rfl | rfl
