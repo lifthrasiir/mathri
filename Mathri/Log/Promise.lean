@@ -95,4 +95,17 @@ def logfIn : InFamily IR.Fn1I where
 def ofLogfIn (c : CertifiedLogfIn) : InImpl logfIn :=
   ⟨c.fn, c.theorem_, some "Mathri.TMD.logf_in_tmd", c.sound, none⟩
 
+/-- The interval version of `log`. -/
+def logIn : InFamily IR.Fn1DI where
+  name := "log"
+  progs := .f64
+  promise f := LogSpec64In f.run
+  doc := "for every finite binary64 x > 0, mathri_log_in(x) is [lo, hi] with lo <= log x <= hi and
+   no finite binary64 strictly between lo and hi (lo == hi when x = 1); ±0 give [-inf, -inf], +inf
+   gives [+inf, +inf], x < 0, -inf and NaN give [NaN, NaN]."
+
+/-- The interval `log` with FMA, and its FMA-free variant. -/
+def ofLogIn (c n : CertifiedLogIn) : InImpl logIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.log_in_tmd", c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
+
 end Mathri.Log

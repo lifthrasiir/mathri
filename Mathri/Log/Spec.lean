@@ -79,4 +79,16 @@ structure CertifiedLogCR where
   theorem_ : String
   sound : LogSpec64CR fn.run
 
+/-- The binary64 interval version: on every finite positive input an enclosure of `log x`
+(`Mathri.F64.Encl`), and the special inputs of `log2`'s. -/
+def LogSpec64In (f : Binary64 → Binary64 × Binary64) : Prop :=
+  (∀ x : Binary64, F64.Fin64 x → 0 < F64.val x → F64.Encl (f x).1 (f x).2 (Real.log (F64.val x))) ∧
+  Log2SpecEnds64In f
+
+/-- A binary64 MathriIR interval function together with its `LogSpec64In`. -/
+structure CertifiedLogIn where
+  fn : Mathri.IR.Fn1DI
+  theorem_ : String
+  sound : LogSpec64In fn.run
+
 end Mathri.Log

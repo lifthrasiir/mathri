@@ -58,3 +58,18 @@ Otherwise it calls the accurate path on the word `log2`'s would get (that of `x'
 with the full product by `mulLimbs` and its 8 low limbs dropped, and `log2`'s output rounds `T'/2^256` to nearest-even with the sign (`Mathri.Log2.gOutT`). `±T'` is within (2<sup>-120</sup> + 2<sup>-180</sup>)·|log x|·2<sup>256</sup> of `log x·2^256` (`lnT_err` in `Mathri/Log/F64/CR/Acc.lean`), and the output is `RN(v)` for a `v` within 2<sup>-119</sup>·|log x| of `log x` (`Mathri.Log2.l64OutT_spec`). `C` comes from FloatLib's enclosure of `log 2`, checked by the kernel at 256 bits (`Mathri.Real.ln2_256`). The word program (`gLnAcc`) is printed as the cold function `log_accurate`.
 
 It rests on `Mathri.TMD.log_tmd` in [`Mathri/Log/F64/CR/TMD.lean`](../Mathri/Log/F64/CR/TMD.lean): no finite binary64 `x > 0` has `log x` within 2<sup>-119</sup>·|log x| of a rounding boundary. CORE-MATH's hard cases of `log` (`src/binary64/log/log.wc`) come no closer than 2<sup>-115.02</sup>·|log x| (at `0x1.fd15daa6ce332p+732`), the axiom keeps four bits of margin, and [`tools/tmd_log.c`](../tools/tmd_log.c) re-checks the list with MPFR, along with 2<sup>21</sup> inputs around 1 and around 2<sup>-1022</sup>.
+
+## Interval version
+
+`mathri_log_in` (`Mathri/Log/F64/IN/`, theorem `Mathri.Log.F64.IN.Gen.certified`) returns an enclosure `[lo, hi]` of log x with no finite binary64 strictly inside (`LogSpec64In`). It runs the main path and the accurate path of `mathri_log_cr` without their last rounding, in the shell of `mathri_log2_in` ([log2.md](log2.md#interval-version)): each returns a binary64 `c` and a word `e` whose sign is that of log x - `c`, and the ends are `endsSF(c, e)`.
+
+    x = 1                                  → [+0, +0]
+    l' = fma(l, LH, t);  y = rh + l';  d = (rh - y) + l'
+    |d| > |y|·2^-62                        → endsSF(y, d)
+    else the accurate path, truncated: c = RZ(log x), e = bits(c)
+
+`x = 1` is the only exact result. `rh + l'` is within 60·2<sup>-69</sup>·|log x| of log x: the 43 of `ln_sum` and the rounding of `l·LH + t` into `l'`; past the test, log x is nearer to `rh + l'` than `y` is, so no binary64 lies between them, with no axiom (`lnInFast_encl`, through `log2_in`'s `l64InFast_encl`). The accurate path rounds `T'/2^256` toward zero with `log2_in`'s output (`lnAccIn`, `Mathri/Log/F64/IN/AccOut.lean`) and is printed as the cold function `log_accurate_in`; the truncation is `RZ(log x)` when no binary64 lies within 2<sup>-119</sup>·|log x| of log x.
+
+That is `Mathri.TMD.log_in_tmd` in [`Mathri/Log/F64/IN/TMD.lean`](../Mathri/Log/F64/IN/TMD.lean): `log_tmd` with binary64 numbers in place of midpoints, off `x = 1`. CORE-MATH's list holds the cases of every rounding mode; the closest is `0x1.62a88613629b6p+678`, at 2<sup>-118.03</sup>·|log x|, one bit inside the bound, and `tools/tmd_log.c in` re-checks the list.
+
+Without FMA, `mathri_log_in` runs the accurate path on every input but `1`, as `mathri_log_cr` does.
