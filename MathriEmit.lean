@@ -86,6 +86,9 @@ structure Prog where
   /-- The strict interval version whose ends the directed modes return (`Mathri.Dir32`,
   `Mathri.Dir32Of2`): its public name and the theorem. -/
   dir : Option (String × String) := none
+  /-- The theorem that the program keeps its promise in every rounding mode
+  (`Mathri.Registry.anyModes32`): it is printed without the rounding-mode guard. -/
+  anyMode : Option String := none
 
 def lanesOf (is64 : Bool) : List Nat := if is64 then Vec.lanes64 else Vec.lanes32
 
@@ -224,6 +227,40 @@ def withDir (p : Prog) (d : Option DirRef) : Except String Prog := do
   return { p with code := wrap p.code none, vcode := fun L => wrap (p.vcode L) (some L),
                   nf := p.nf.map fun (c, v, t) => (wrap c none, fun L => wrap (v L) (some L), t),
                   dir := some (g, d.theorem_) }
+
+/-- `c` without the rounding-mode guard (`MATHRI_RM_RETRY…`, `MATHRI_RM_ENTRY`): for a program proved
+in every rounding mode. -/
+def anyCode (n : String) (c : Code) : Code := fun fs => do
+  let (p, fs') ← c fs
+  let ls := p.defn.splitOn "\n"
+  let keep := ls.filter fun l => !l.startsWith "MATHRI_RM_RETRY" && !l.startsWith "  MATHRI_RM_ENTRY("
+  if ls.length != keep.length + 2 then throw s!"{n}: no plain rounding-mode guard to drop"
+  return ({ p with defn := "\n".intercalate keep }, fs')
+
+/-- An entry of `Mathri.Registry.anyModes32`: the program's name, its own theorem and the theorem
+for every mode. -/
+structure AnyRef where
+  name : String
+  implThm : String
+  acc : Acc
+  theorem_ : String
+
+def AnyRef.of (a : AnyMode32) : AnyRef :=
+  ⟨a.F.progs.name a.impl.fn, a.impl.theorem_, a.impl.acc, a.theorem_⟩
+
+def anyRefs : List AnyRef := Registry.anyModes32.map .of
+
+/-- `p` without the rounding-mode guard when an entry of `Mathri.Registry.anyModes32` proves it in
+every mode: the scalar program, and the SPMD versions when they run the same program. An FMA-free
+variant keeps the guard. -/
+def withAny (p : Prog) : Except String Prog := do
+  let some a := anyRefs.find? (·.name == p.name) | return p
+  if a.implThm != p.theorem_ || a.acc != p.acc then
+    throw s!"{p.name}: the program proved in every mode is not the one printed"
+  if p.is64 || p.sig != .one || p.ival || p.dir.isSome then
+    throw s!"{p.name}: every mode for a program that is not binary32 of one argument"
+  let vcode := if p.vtheorem.isNone then fun L => anyCode p.name (p.vcode L) else p.vcode
+  return { p with code := anyCode p.name p.code, vcode, anyMode := some a.theorem_ }
 
 /-- The program of an interval version, checked to have its name and no `fail` node. -/
 def progOfIn {Fn : Type} (F : InFamily Fn) (i : InImpl F) : Except String Prog := do
@@ -669,7 +706,7 @@ def main (args : List String) : IO UInt32 := do
       | .error e => IO.eprintln e; return 1
     let d := dirRefs.find? (·.func == φ.F.name)
     for (work, m) in φ.ladder.map (false, ·) ++ φ.work.map (true, ·) do
-      match progOf φ.F work m >>= (withDir · d) with
+      match progOf φ.F work m >>= (withDir · d) >>= withAny with
       | .ok p => progs := progs.push p
       | .error e => IO.eprintln e; return 1
   -- every directed-mode entry pairs a family with its own interval version, and reaches a program
@@ -680,6 +717,10 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln s!"Registry.dirs32: {d.func} twice"; return 1
     if !progs.any (·.dir.map (·.1) == some s!"mathri_{d.func}_in") then
       IO.eprintln s!"Registry.dirs32: {d.func} reaches no correctly rounded program"; return 1
+  -- every entry of `anyModes32` reaches a program
+  for a in anyRefs do
+    if !progs.any (fun q => q.anyMode.isSome && q.name == a.name) then
+      IO.eprintln s!"Registry.anyModes32: {a.name} reaches no program"; return 1
   progs := progs ++ (Registry.sinfDomain.map progSinM).toArray ++ (Registry.cosfDomain.map progCosM).toArray
   -- the interval versions
   let mut ins : Array (Prog × String) := #[]
@@ -713,6 +754,9 @@ def main (args : List String) : IO UInt32 := do
        | none => if p.fma then "\n   Only with hardware FMA (MATHRI_FMA)." else "") ++
       (match p.dir with
        | some (g, t) => s!"\n   In the directed rounding modes: the end of {g} the mode selects, Lean: {t}"
+       | none => "") ++
+      (match p.anyMode with
+       | some t => s!"\n   In every rounding mode, without the rounding-mode guard, Lean: {t}"
        | none => "") ++ " */\n"
     let mut refs : Array String := #[]
     match emitOne p.name p.fma p.code (p.nf.map (·.1)) funs with

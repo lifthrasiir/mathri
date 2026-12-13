@@ -114,8 +114,10 @@ def main():
         tab = table_of(name)
         # a correctly rounded function in every mode: its C takes the directed modes from an
         # interval version (MATHRI_RM_DIR)
-        dirm = p == 'cr' and 'MATHRI_RM_DIR(' in (Path(c.src) / 'impl' / f'{name[len("mathri_"):]}.c').read_text(
-            encoding='utf-8')
+        ctext = (Path(c.src) / 'impl' / f'{name[len("mathri_"):]}.c').read_text(encoding='utf-8')
+        dirm = p == 'cr' and 'MATHRI_RM_DIR(' in ctext
+        # a program proved in every rounding mode, printed without the guard
+        anym = f'{c.impl(name)}: ' in ctext and 'without the rounding-mode guard' in ctext
         k = c.key(common_c, name, f'{line} {file_hash("tests/" + harness)} '
                   f'{header(tabs / f"{tab}.rt")[3]:016x}')
         if c.cached(name, 'c', k):
@@ -148,6 +150,13 @@ def main():
                 c.link(exe, common, fdef, f'-DLANES={wide}', c.inc,
                        'tests/exhaustive_sinf.c', c.lib(), '-lm', '-lpthread')
                 c.run_exe(exe, M, p, c.ncpu)
+                # without the guard: the same bound in each directed mode
+                for mode in ('FE_UPWARD', 'FE_DOWNWARD', 'FE_TOWARDZERO') if anym else ():
+                    c.link(f'{exe}_{mode}', common, fdef, f'-DLANES={wide}',
+                           f'-DMATHRI_TEST_RMODE={mode}', '-frounding-math', c.inc,
+                           'tests/exhaustive_sinf.c', c.lib(), '-lm', '-lpthread')
+                    say(f'{name} (x{wide}, {mode}): ', end='')
+                    c.run_exe(f'{exe}_{mode}', M, p, c.ncpu)
         if dirm:
             # the directed modes, the scalar function and the widest SPMD version
             for L in (1, wide):
@@ -176,10 +185,12 @@ def main():
             say('flags: ', end='')
             c.run_exe(f'flags_{name}', c.ncpu)
 
-        # Rounding modes: in RU, RD and RZ the function and its SPMD versions give the RN bits.
+        # Rounding modes: in RU, RD and RZ the function and its SPMD versions give the RN bits; a
+        # function without the guard, the scalar function's bits in that mode.
         # A function without its guard differs on most inexact results, so a few thousand words would show it.
         c.link(f'rmode_{name}', '-frounding-math', f'-DFN={c.impl(name)}', ival,
-               ['-DMATHRI_TEST_DIR'] if dirm else [], c.inc, 'tests/rmode.c', c.lib())
+               ['-DMATHRI_TEST_DIR'] if dirm else [],
+               ['-DMATHRI_TEST_DIR', '-DMATHRI_TEST_ANY'] if anym else [], c.inc, 'tests/rmode.c', c.lib())
         c.run_exe(f'rmode_{name}', 65536)
         c.passed(name, 'c', k)
 

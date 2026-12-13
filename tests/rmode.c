@@ -5,7 +5,8 @@
  * long long, which gets an integer; -DMATHRI_TEST_IN for an interval version, both ends compared)
  * and -frounding-math. With -DMATHRI_TEST_DIR (a function correctly rounded in every mode,
  * tests/exhaustive_dir.c) every FN_xL gives in each mode the bits of FN in that mode, and FN differs
- * from RN on some words of each directed mode.
+ * from RN on some words of each directed mode. With -DMATHRI_TEST_ANY as well (a function proved
+ * in every mode, without the guard, whose results may or may not differ from RN) only the first.
  * Usage: rmode N */
 #include <fenv.h>
 #include <stdint.h>
@@ -145,10 +146,14 @@ int main(int argc, char **argv) {
     fesetround(FE_TONEAREST);
     long d = 0;
     for (long i = 0; i < NE * n; i++) d += memcmp(&rm[m][i], &r[i], sizeof(T)) != 0;
+#ifndef MATHRI_TEST_ANY
     if (d == 0) {
       bad = 1;
       printf("%s in %s: every result as in RN\n", STR(FN), mname[m]);
     }
+#else
+    (void)d;
+#endif
   }
 #endif
   for (int v = 0; v < 4; v++)
@@ -183,7 +188,10 @@ int main(int argc, char **argv) {
                     (double)x[first]);
       }
     }
-#ifdef MATHRI_TEST_DIR
+#if defined MATHRI_TEST_ANY
+  if (!bad) printf("%s: RU, RD, RZ without the guard on %ld words, x%d/x%d/x%d as the scalar\n",
+                   STR(FN), n, lanes[1], lanes[2], lanes[3]);
+#elif defined MATHRI_TEST_DIR
   if (!bad) printf("%s: RU, RD, RZ directed on %ld words, x%d/x%d/x%d as the scalar\n", STR(FN), n,
                    lanes[1], lanes[2], lanes[3]);
 #else

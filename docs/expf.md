@@ -11,10 +11,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_expf_cr_x4` | 16.5 / 1.5 |
 | `mathri_expf_cr_x8` | 23.6 / 1.4 |
 | `mathri_expf_cr_x16` | 30.4 / 1.5 |
-| `mathri_expf_p0` | 12.4 / 2.2 |
-| `mathri_expf_p0_x4` | 14.3 / 1.2 |
-| `mathri_expf_p0_x8` | 22.1 / 1.2 |
-| `mathri_expf_p0_x16` | 27.6 / 1.2 |
+| `mathri_expf_p0` | 14.7 / 2.6 |
+| `mathri_expf_p0_x4` | 16.8 / 1.7 |
+| `mathri_expf_p0_x8` | 25.1 / 1.7 |
+| `mathri_expf_p0_x16` | 32.6 / 1.6 |
 | `mathri_expf_p1` | 8.8 / 1.2 |
 | `mathri_expf_p1_x4` | 9.1 / 0.40 |
 | `mathri_expf_p1_x8` | 14.7 / 0.51 |
@@ -39,7 +39,7 @@ Against `mathri_exp2f_*` the reduction costs two multiplications and an addition
 
 The ends of the range are irrational, and the program tests `x` against the binary32 values around them: `x ≥ 0x1.62e43p6` (the least binary32 above 128·log 2) and `+∞` give `+∞`; `x < -0x1.9fe368p6` (the binary32 values at or below −150·log 2) and `-∞` give `+0`; NaN gives NaN.
 
-So `mathri_expf_p0` is faithful with no axiom (0.5000 ulp at most, exhaustively). `mathri_expf_cr` is the same program with the hard cases of its TMD axiom as exceptions. Neither uses an FMA, so each is its own FMA-free program and gives the same bits on every target.
+So the program is faithful with no axiom (0.5000 ulp at most, exhaustively). `mathri_expf_cr` is that program with the hard cases of its TMD axiom as exceptions; `mathri_expf_p0` is that program rounded to binary32 on the words, for every rounding mode (below). Neither uses an FMA, so each is its own FMA-free program and gives the same bits on every target.
 
 ## `p1` in binary32
 
@@ -69,6 +69,14 @@ The proof is that of `exp2f` ([`exp2f.md`](exp2f.md#correct-rounding)), with one
 The strict axiom is also proved, in `MathriTMD`: `Mathri.TMD.expf_in_tmd_proved` in [`Mathri/Exp/F32/IN/TMDProof.lean`](../Mathri/Exp/F32/IN/TMDProof.lean), restated with `mathri_expf_in` by `MathriTMD.expf_in`. The regions are those of `_cr` from `|x| ≥ 2^-24` up, written by `tools/gen_expf_cert.py in` ([`Mathri/Exp/F32/IN/Cert/`](../Mathri/Exp/F32/IN/Cert)), and checked against the binary32 numbers instead of the midpoints (`SCfg.pt`, as for `logf`): a lane that passes has no binary32 within its margin (`Mathri.F32.RegionS.farVal` in [`Mathri/F32/ScaleIn.lean`](../Mathri/F32/ScaleIn.lean)). The lanes flagged are exactly the 27 hard cases; each is checked with no margin to lie strictly between the two listed ends (`Mathri.LaneGeo.betweenS`), which are neighbours, so they enclose `e^x` strictly.
 
 ## Directed rounding modes
+
+`mathri_expf_p0` and its SPMD versions have no rounding-mode guard: they are faithful in every rounding mode (theorem `Mathri.Exp.F32.Inst.p0_any`, listed in `Mathri.Registry.anyModes32`). The binary64 operations of the program round in the caller's mode, and the proof bounds them in any mode (`Mathri/Exp/F32/AnyMode/`, `Mathri/Exp2/F32/AnyMode/`): `|y - e^x| ≤ 2^-45·e^x`, against `13·2^-55·e^x` in round-to-nearest. The last rounding, to binary32, is done on the words instead of by the hardware (`Mathri.F32.rndWF` in [`Mathri/F32/RndW.lean`](../Mathri/F32/RndW.lean)), the same in every mode and at least as close as round-to-nearest (`rndWF_spec`), ties away from zero:
+
+    A = |y| word;  E = A >> 52                     897: the exponent field of 2^-126
+    E ≥ 897:  R = (A - 896·2^52 + 2^28) >> 29      a carry moves into the exponent field
+    E < 897:  R = ((m >> (925 - max(E, 863))) + 1) >> 1,   m = A mod 2^52 + 2^52
+
+The SPMD versions skip the second line when no lane needs it. In round-to-nearest the results are those of before; in the directed modes they may differ from them and from `mathri_expf_cr`, within 1 ulp. `tools/check_c.py` tests every input in round-up, round-down and round-toward-zero, the widest SPMD version against MPFR (`tests/exhaustive_sinf.c` under `MATHRI_TEST_RMODE`), the SPMD versions against the scalar function in those modes (`tests/rmode.c`), and the flags in round-to-nearest. On the M4 the rounding costs about 2 ns of latency and 0.4 ns of throughput against the hardware's (the scalar function was 12.4 / 2.2 with the guard); in round-down the scalar function is 14.6 / 2.6, where the guard's mode switch cost 33.5 / 33.7.
 
 In round-down, round-up and round-toward-zero, `mathri_expf_cr` and its SPMD versions return the end of `mathri_expf_in` that the mode selects (`Mathri.Dir32.isRound`, see the [README](../README.md#building)); they run `mathri_expf_cr`'s own program first in round-to-nearest, for its exception flags. `tools/check_c.py` tests them on every input in each mode, the scalar function and the widest SPMD version, against MPFR (`tests/exhaustive_dir.c`), and their flags (`tests/flags32.c`).
 

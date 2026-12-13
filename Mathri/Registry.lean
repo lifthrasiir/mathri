@@ -513,6 +513,11 @@ def dirs32Of2 : List Dir32Of2 :=
      Atan2.ofAtan2fIn Atan2.F32.IN.Gen.certified,
      fun _ h y x hy hx hd => by rw [Erased.out_mk]; exact h.1 y x hy hx hd.1 hd.2⟩]
 
+/-- The binary32 programs proved in every rounding mode (`Mathri.AnyMode32`): printed without the
+rounding-mode guard. -/
+def anyModes32 : List AnyMode32 :=
+  [Exp.anyExpf Exp.F32.Inst.p0 Exp.F32.Inst.p0_any "Mathri.Exp.F32.Inst.p0_any"]
+
 /-- The binary32 `sin` programs on a domain `|x| ≤ M`: work versions. -/
 def sinfDomain : List Sin.CertifiedSin := [
   Sin.F32.P3.GenM256.certified,
