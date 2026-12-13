@@ -1,6 +1,6 @@
 /-
 The binary32 output of the accurate path of `atan2f` as a word program: `gOut32` rounds the jammed
-top 64 bits `M` of `N` (`Mathri.Sin.gTop`) by 40 bits to nearest-even and puts the exponent field
+top 64 bits `M` of `N` (`Mathri.F64.gTop`) by 40 bits to nearest-even and puts the exponent field
 `log₂N + 126 - k` (from the word `k - 190`) above them, giving the word `c32Bits N k s`;
 `gArcOut32` picks `N = V·2^33`, `k = 223` or `N = V·2^34`, `k = 224` by the bit 191 of `V`, as
 `Mathri.Atan.gArcOut` does, and gives the word `arcOut32 V s`.
@@ -11,7 +11,7 @@ import Mathri.Atan2.F32.CR.AccOut
 namespace Mathri.Atan2
 
 open Mathri.IR Mathri.IR.Lin FloatLib.Numerics
-open Mathri.Sin (gTop gTop_spec inc_val)
+open Mathri.F64 (gTop gTop_spec inc_val)
 
 variable {Γ₀ : List Ty}
 

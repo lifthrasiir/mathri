@@ -6,11 +6,13 @@ program (`gFin`), proved to compute the word `l64Out S1 S2`, in two parts:
   sign, and `T = |S1 - S2|`;
 * `gOutT`: from `T` and the sign, the word `l64OutT T s`. `T - 1` gives `T ≠ 0`, and the top limb of
   `T` gives `T ≥ 2^256`. The 8 limbs of `⌊T/2^64⌋` or `⌊T/2^32⌋` (replaced by `2^200` for `T = 0`)
-  go to the output of the binary64 `sin` (`Mathri.Sin.gOut`), which needs them in
+  go to the output of the binary64 `sin` (`Mathri.F64.gFixOut`), which needs them in
   `[2^162, 2^225)`: hence `T = 0` or `T ≥ 2^194`. The binary64 `log` runs it on `T·log 2`.
 -/
 import Mathri.Log2.F64.CR.LinKernel
-import Mathri.Sin.F64.CR.LinOut
+import Mathri.F64.FixOut
+import Mathri.Sin.F64.CR.LinKernel
+import Mathri.Sin.F64.CR.AccOut
 
 namespace Mathri.Log2
 
@@ -87,13 +89,13 @@ theorem l64OutT_lt {T : ℕ} (hTlt : T < 2 ^ (32 * 9)) (hT0 : T = 0 ∨ 2 ^ 194 
   unfold l64OutT
   split_ifs with h0 hb
   · norm_num
-  · have := Mathri.Sin.c64Bits_le (N := T / 2 ^ 64) (s := s)
+  · have := Mathri.F64.c64Bits_le (N := T / 2 ^ 64) (s := s)
       (by rw [Nat.le_div_iff_mul_le (by positivity)]; exact le_trans (by norm_num) hb)
       (by rw [Nat.div_lt_iff_lt_mul (by positivity)]; exact lt_of_lt_of_le hTlt (by norm_num))
     calc _ ≤ 2 ^ 63 + 1024 * 2 ^ 52 + 32 * 2 ^ 52 := Nat.add_le_add_right this _
       _ < 2 ^ 64 := by norm_num
   · have hT' : 2 ^ 194 ≤ T := by omega
-    have := Mathri.Sin.c64Bits_le (N := T / 2 ^ 32) (s := s)
+    have := Mathri.F64.c64Bits_le (N := T / 2 ^ 32) (s := s)
       (by rw [Nat.le_div_iff_mul_le (by positivity)]; exact le_trans (by norm_num) hT')
       (by rw [Nat.div_lt_iff_lt_mul (by positivity)]; exact lt_of_lt_of_le (not_le.1 hb) (by norm_num))
     exact lt_of_le_of_lt this (by norm_num)
@@ -107,7 +109,7 @@ theorem l64Out_lt {S1 S2 : ℕ} (h1 : S1 < 2 ^ (32 * 9)) (h2 : S2 < 2 ^ (32 * 9)
 /-- The output word. -/
 theorem fin_out {T : ℕ} (s : Bool) (hT : T < 2 ^ (32 * 9)) (bits : BitVec 64)
     (hbits : 0 < T → bits = BitVec.ofNat 64
-      (Mathri.Sin.c64Bits (if 0 < T / 2 ^ 256 then T / 2 ^ 64 else T / 2 ^ 32) s)) :
+      (Mathri.F64.c64Bits (if 0 < T / 2 ^ 256 then T / 2 ^ 64 else T / 2 ^ 32) s)) :
     (if 0 < T then bits + (if 0 < T / 2 ^ 256 then ow (32 * 2 ^ 52) else 0) else 0) =
       ow (l64OutT T s) := by
   have hbig : 0 < T / 2 ^ 256 ↔ 2 ^ 256 ≤ T := by
@@ -144,7 +146,7 @@ def gOutT (mask one s : ℕ) (T : List ℕ) : Gen ℕ := do
   let N ← selLimbs (T.getD 8 0) (T.drop 2 ++ [zr]) (T.drop 1)
   let C ← constLimbs (2 ^ 200) 8
   let N' ← selLimbs (tm.getD 9 0) N C
-  let bits ← Mathri.Sin.gOut N' s
+  let bits ← Mathri.F64.gFixOut N' s
   let c32 ← Gen.emit (.const (ow (32 * 2 ^ 52)))
   let inc ← Gen.emit (.sel (T.getD 8 0) c32 zr)
   let b2 ← Gen.emit (.add bits inc)
@@ -251,7 +253,7 @@ theorem gOutT_spec (ρ₀ : Env Γ₀) {mask one s : ℕ} {T : List ℕ} {TV : �
   rw [vnz, ite_pos01, lval_mono hN1 (by ext_tac), hN3', lval_mono hC1 e10, hC3] at hN'3
   rw [hN2] at hN'2
   obtain ⟨hlo, hhi⟩ := fin_N hTlt hT0'
-  refine Spec.gen_step (Mathri.Sin.gOut_spec ρ₀ hN'2 hlo hhi)
+  refine Spec.gen_step (Mathri.F64.gFixOut_spec ρ₀ hN'2 hlo hhi)
     (fun vs hv => ⟨Limbs.mono hN'1 hv, by rw [lval_mono hN'1 hv, hN'3], hs.mono (by ext_tac)⟩)
     fun bits vs11 e11 hbits => ?_
   refine Spec.emit_step (w := ow (32 * 2 ^ 52)) (fun _ _ => rfl) fun c32 vs12 e12 hc32 => ?_
@@ -259,7 +261,7 @@ theorem gOutT_spec (ρ₀ : Env Γ₀) {mask one s : ℕ} {T : List ℕ} {TV : �
     (fun vs hv => by
       rw [sem_sel (hT8.mono (by ext_tac)) (hc32.mono (by ext_tac)) (hzr.mono (by ext_tac)), vT8])
     fun inc vs13 e13 hinc => ?_
-  set BW := BitVec.ofNat 64 (Mathri.Sin.c64Bits
+  set BW := BitVec.ofNat 64 (Mathri.F64.c64Bits
     (if 0 < TV then (if 0 < TV / 2 ^ 256 then TV / 2 ^ 64 else TV / 2 ^ 32) else 2 ^ 200) b) with hBW
   refine Spec.emit_step (w := BW + if 0 < TV / 2 ^ 256 then ow (32 * 2 ^ 52) else 0)
     (fun vs hv => sem_add (hbits.mono (by ext_tac)) (hinc.mono (by ext_tac))) fun b2 vs14 e14 hb2 => ?_

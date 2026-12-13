@@ -475,7 +475,7 @@ theorem gKer_spec (ρ₀ : Env Γ₀) {j bit : ℕ} {f : List ℕ} {J : BitVec 6
   rw [hl8] at hsm2
   norm_num only at hdab3 hdba3
   -- the comparison word: the top limb of `a - b + 2^256`
-  have hge := Limbs.has_getD hdab1 (k := 8) (by omega)
+  have hge := limbs_has hdab1 (k := 8) (by omega)
   set GW := vs31.getD (dab.getD 8 0) 0 with hGW
   have vGW : GW = BitVec.ofNat 64 (if Bv ≤ Av then 1 else 0) := by
     refine BitVec.eq_of_toNat_eq ?_

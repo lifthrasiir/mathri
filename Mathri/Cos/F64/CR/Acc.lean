@@ -129,7 +129,7 @@ def gAccC (xb : ℕ) : Gen ℕ := do
   let c255 ← Gen.emit (.const 255)
   let j ← Gen.emit (.and j1 c255)
   let k ← gKer j o.2.1 o.2.2
-  gOut k.1 k.2
+  gFixOut k.1 k.2
 
 /-- **The accurate path as a word program**: from the word `X` with exponent field `E` in
 `[996, 2046]`, with `(N, s) = c64AccC E (F + 2^52)` and `N ∈ [2^162, 2^225)`, `gAccC` computes the
@@ -174,7 +174,7 @@ theorem gAccC_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {xb : ℕ} {X : BitVec 
       by rw [lval_mono hf (by ext_tac), hfv]; exact hR2⟩)
     fun k vs9 e9 ⟨hk, hk8, hkv, hks⟩ => ?_
   rw [hJ, lval_mono hf (by ext_tac), hfv] at hkv hks
-  exact Spec.last (gOut_spec ρ₀ hk8 hlo hhi)
+  exact Spec.last (gFixOut_spec ρ₀ hk8 hlo hhi)
     (fun vs hv => ⟨hk.mono (by ext_tac), by rw [lval_mono hk (by ext_tac), hkv], hks.mono hv⟩)
     fun _ _ _ h => h
 

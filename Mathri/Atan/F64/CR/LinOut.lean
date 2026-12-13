@@ -2,7 +2,7 @@
 The output of the binary64 `atan`/`asin`/`acos` accurate path as a word program (`gArcOut`): from
 the 6 limbs of `V ∈ [2^134, 2^192)` and the word of the sign, the word `arcOut V s`. The bit 191
 of `V` picks the shift: `N = V·2^33` (then the exponent goes up by one) or `V·2^34`, shifted in
-one pass by the word `31` or `30` (`shrWin`); `Mathri.Sin.gOut` rounds `N ∈ [2^162, 2^225)`.
+one pass by the word `31` or `30` (`shrWin`); `Mathri.F64.gFixOut` rounds `N ∈ [2^162, 2^225)`.
 -/
 import Mathri.Atan.F64.CR.LinBase
 
@@ -22,7 +22,7 @@ def gArcOut (c : ℕ × ℕ × ℕ) (V : List ℕ) (sg : ℕ) : Gen ℕ := do
   let c30 ← Gen.emit (.const (ow 30))
   let r ← Gen.emit (.sel big c31 c30)
   let N ← shrWin c.1 r ([c.2.2, c.2.2] ++ V ++ [c.2.2])
-  let bits ← Mathri.Sin.gOut N sg
+  let bits ← Mathri.F64.gFixOut N sg
   let c52 ← Gen.emit (.const (ow (2 ^ 52)))
   let inc ← Gen.emit (.sel big c52 c.2.2)
   Gen.emit (.add bits inc)
@@ -30,10 +30,10 @@ def gArcOut (c : ℕ × ℕ × ℕ) (V : List ℕ) (sg : ℕ) : Gen ℕ := do
 theorem arcOut_lt {V : ℕ} (hlo : 2 ^ 134 ≤ V) (hhi : V < 2 ^ 192) (s : Bool) : arcOut V s < 2 ^ 64 := by
   unfold arcOut
   split_ifs with h
-  · have := Mathri.Sin.c64Bits_le (N := V * 2 ^ 33) (s := s) (by norm_num [aF] at h ⊢; omega)
+  · have := Mathri.F64.c64Bits_le (N := V * 2 ^ 33) (s := s) (by norm_num [aF] at h ⊢; omega)
       (by norm_num at hhi ⊢; omega)
     omega
-  · exact Mathri.Sin.c64Bits_lt (by norm_num at hlo ⊢; omega) (by norm_num [aF] at h ⊢; omega) s
+  · exact Mathri.F64.c64Bits_lt (by norm_num at hlo ⊢; omega) (by norm_num [aF] at h ⊢; omega) s
 
 theorem out_big {V : ℕ} (hV : V < 2 ^ 192) :
     V / 2 ^ (32 * 5) % 2 ^ 32 / 2 ^ 31 = if 2 * aF ≤ V then 1 else 0 := by
@@ -91,7 +91,7 @@ theorem gArcOut_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {V : List ℕ} 
     by_cases h : 2 * aF ≤ Vv
     · simp only [h, decide_true, ↓reduceIte]; norm_num at hhi ⊢; omega
     · simp only [h, decide_false, Bool.false_eq_true, ↓reduceIte]; norm_num [aF] at h ⊢; omega
-  refine Spec.gen_step (Mathri.Sin.gOut_spec ρ₀ (by simpa using hN2) hNlo hNhi (sb := s))
+  refine Spec.gen_step (Mathri.F64.gFixOut_spec ρ₀ (by simpa using hN2) hNlo hNhi (sb := s))
     (fun vs hv => ⟨Limbs.mono hN1 hv, by rw [lval_mono hN1 hv, hN3], hsg.mono (by ext_tac)⟩)
     fun bits vs6 e6 hbits => ?_
   refine Spec.emit_step (w := ow (2 ^ 52)) (fun _ _ => rfl) fun c52 vs7 e7 hc52 => ?_

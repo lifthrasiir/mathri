@@ -80,18 +80,4 @@ theorem faithful_of_near {s v : ℝ} (hv : |v - s| ≤ |s| / 2 ^ 126) :
     rw [div_le_iff₀ (by norm_num)]; nlinarith [show (0 : ℝ) < 2 ^ 126 by positivity]
   exact this.trans (div_le_div_of_nonneg_right (ulp_ge s) (by norm_num))
 
-/-- Rounding a fixed-point magnitude: `RN(N/2^224) = `roundMantissaToLeadingBitEven N 52 · 2^(log₂N - 276)`. -/
-theorem c64_round_fixed (N : ℕ) :
-    Model.roundAt fmt ((N : ℝ) / 2 ^ 224) =
-      (Model.roundMantissaToLeadingBitEven N 52 : ℝ) * (2 : ℝ) ^ ((N.log2 : ℤ) - 276) := by
-  have h := Model.roundAt_dyadic_normal fmt (FloatLib.Numerics.Dyadic.mk false N (-224)) (by
-    change (-1022 : ℤ) ≤ _; simp only; omega)
-  simp only [FloatLib.Numerics.Dyadic.toReal_mk_false, ite_false, Bool.false_eq_true, one_mul] at h
-  rw [show (N : ℝ) / 2 ^ 224 = (N : ℝ) * (2 : ℝ) ^ (-224 : ℤ) by
-    rw [zpow_neg, div_eq_mul_inv]; norm_num]
-  rw [h]
-  congr 1
-  change (2 : ℝ) ^ ((N.log2 : ℤ) + -224 - 52) = _
-  congr 1; ring
-
 end Mathri.Sin

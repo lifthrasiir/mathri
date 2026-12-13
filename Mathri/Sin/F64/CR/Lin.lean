@@ -79,10 +79,6 @@ theorem c64_Gm {low g8 : ℕ} (hl : low < 2 ^ 256) :
     have : (2 : ℕ) ^ 256 * (g8 % 2 ^ 23 + 2 ^ 23 * 1) = 2 ^ 256 * (g8 % 2 ^ 23) + 2 ^ 279 := by ring
     omega
 
-theorem Limbs.has_getD {vs : List (BitVec 64)} {l : List ℕ} {k : ℕ} (h : Limbs vs l) (hk : k < l.length) :
-    Has vs (l.getD k 0) (vs.getD (l.getD k 0) 0) :=
-  ⟨(h _ (by rw [List.getD_eq_getElem _ _ hk]; exact List.getElem_mem _)).1, rfl⟩
-
 /-! ## The reduction program -/
 
 /-- The reduction, from the word `xb` of `|x|`: the word of `j`, a word that is `0` when the reduced
@@ -187,7 +183,7 @@ theorem gRedB_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) (Bn : ℕ) {xb e mant :
     (fun vs hv => ⟨hmask.mono (by ext_tac), hlohi.mono hv, Limbs.mono hW1 hv⟩)
     fun prod vs19 e19 ⟨hp1, hp2, hp3⟩ => ?_
   simp only [List.length_cons, List.length_nil, hWl] at hp2
-  have hP8 := Limbs.has_getD hp1 (k := 8) (by omega)
+  have hP8 := limbs_has hp1 (k := 8) (by omega)
   set P8 := vs19.getD (prod.getD 8 0) 0 with hP8def
   refine Spec.emit_step (w := 0x800000) (fun _ _ => rfl) fun c23 vs20 e20 hc23 => ?_
   refine Spec.emit_step (w := P8 + 0x800000)

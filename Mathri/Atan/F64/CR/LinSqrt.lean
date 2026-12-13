@@ -3,7 +3,7 @@ The square root `S = arcSqrt D A` of the binary64 `asin`/`acos` accurate path as
 the C function `arc_sqrt` (`gSqrt`), from the 6 limbs of `A` with `0 < A ≤ F - 2^137`.
 
 `W = F² - A²` is exact in 12 limbs and at least `2^327`, so its top limb `11` or `10` gives
-`log₂ W` (`gLogW`, by `Mathri.Sin.gLog`), hence `k`. `wt = ⌊W·4^k/F⌋ ∈ [2^188, 2^190)` comes from
+`log₂ W` (`gLogW`, by `Mathri.F64.gLog`), hence `k`. `wt = ⌊W·4^k/F⌋ ∈ [2^188, 2^190)` comes from
 the product of `W` by the 2 limbs of `4^k`; the four Newton steps of `1/√z` run on 6 limbs (their
 squares and products in 7), each landing below `2^192` (`Mathri.Atan.rsq_lt`); `⌊S'/2^k⌋` is a
 shift by the word `k` (`Mathri.IR.Lin.shrWin`).
@@ -27,7 +27,7 @@ def gLogW (c : ℕ × ℕ × ℕ) (W : List ℕ) : Gen ℕ := do
   let b1 ← Gen.emit (.const (ow 352))
   let b0 ← Gen.emit (.const (ow 320))
   let base ← Gen.emit (.sel (W.getD 11 0) b1 b0)
-  let lg ← Mathri.Sin.gLog c.2.2 cur
+  let lg ← Mathri.F64.gLog c.2.2 cur
   Gen.emit (.add base lg)
 
 theorem logW_facts {Wv : ℕ} (h1 : 2 ^ 320 ≤ Wv) (h2 : Wv < 2 ^ (32 * 12)) :
@@ -42,7 +42,7 @@ theorem logW_facts {Wv : ℕ} (h1 : 2 ^ 320 ≤ Wv) (h2 : Wv < 2 ^ (32 * 12)) :
     have hb : 2 ^ 352 ≤ Wv := by
       by_contra hc; rw [Nat.div_eq_of_lt (by omega)] at h; omega
     refine ⟨h, by rw [Nat.div_lt_iff_lt_mul (by positivity)]; omega, ?_⟩
-    have := Mathri.Sin.log2_shift hb; omega
+    have := Mathri.F64.log2_shift hb; omega
   · simp only [C, h, ↓reduceIte]
     have hlt : Wv < 2 ^ 352 := by
       by_contra hc; exact h (by rw [ht]; exact Nat.div_pos (by omega) (by positivity))
@@ -50,7 +50,7 @@ theorem logW_facts {Wv : ℕ} (h1 : 2 ^ 320 ≤ Wv) (h2 : Wv < 2 ^ (32 * 12)) :
       Nat.mod_eq_of_lt (by rw [Nat.div_lt_iff_lt_mul (by positivity)]; omega)
     rw [e]
     refine ⟨Nat.div_pos h1 (by positivity), by rw [Nat.div_lt_iff_lt_mul (by positivity)]; omega, ?_⟩
-    have := Mathri.Sin.log2_shift h1; omega
+    have := Mathri.F64.log2_shift h1; omega
 
 theorem gLogW_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {W : List ℕ} {Wv : ℕ} (h1 : 2 ^ 320 ≤ Wv) :
     Spec ρ₀ (gLogW c W) (fun vs => Cst vs c ∧ LV vs W 12 Wv) (fun o vs => Has vs o (ow Wv.log2)) := by
@@ -71,7 +71,7 @@ theorem gLogW_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {W : List ℕ} {W
       rw [sem_sel (h11.mono (by ext_tac)) (hb1.mono (by ext_tac)) (hb0.mono hv), ow_toNat ht64]
       split_ifs <;> rfl) fun base vs4 e4 hbase => ?_
   have hcw : (ow C).toNat = C := ow_toNat (by omega)
-  refine Spec.gen_step (Mathri.Sin.gLog_spec ρ₀ (zr := c.2.2) (cur := cur) (C := ow C)
+  refine Spec.gen_step (Mathri.F64.gLog_spec ρ₀ (zr := c.2.2) (cur := cur) (C := ow C)
       (by rw [hcw]; exact hC1) (by rw [hcw]; exact hC2))
     (fun vs hv => ⟨hc.2.2.mono (by ext_tac), hcur.mono (by ext_tac)⟩) fun lg vs5 e5 hlg => ?_
   refine Spec.last (Spec.emit (F := fun _ => True) (fun _ _ _ => trivial))

@@ -172,7 +172,7 @@ def gAccP (cos : Bool) (xb : ℕ) : Gen ℕ := do
   let z ← Gen.emit (.const 0)
   let sm ← Gen.emit (.sel (if cos then z else sx) sx z)
   let s ← Gen.emit (.xor k.2 sm)
-  gOut k.1 s
+  gFixOut k.1 s
 
 /-- **The accurate path as a word program**: from the word `X` with exponent field `E` in
 `[844, 1075]`, with `(N, s) = ppAcc cos E (F + 2^52)` and `N ∈ [2^162, 2^225)`, `gAccP` computes
@@ -251,7 +251,7 @@ theorem gAccP_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) (cos : Bool) {xb : ℕ}
     generalize (c64Ker (if cos then (R.1 + 64) % 256 else R.1) R.2.1 R.2.2).2 = b
     generalize (!cos && decide (X.toNat / 2 ^ 63 = 1)) = b'
     cases b <;> cases b' <;> rfl
-  exact Spec.last (gOut_spec ρ₀ hk8 hlo hhi)
+  exact Spec.last (gFixOut_spec ρ₀ hk8 hlo hhi)
     (fun vs hv => ⟨hk.mono (by ext_tac), by rw [lval_mono hk (by ext_tac), hkv], hs.mono hv⟩)
     fun _ _ _ h => h
 

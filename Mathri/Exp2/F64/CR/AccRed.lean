@@ -19,7 +19,7 @@ theorem a64Red_spec {x : Binary64} (hx : Fin64 x) (hlo : -1075 < val x) (hhi : v
     (htiny : 1 / 2 ^ 56 ≤ |val x|) :
     967 ≤ ExecFloat.Binary.toNatBits x / 2 ^ 52 % 2048 ∧ ExecFloat.Binary.toNatBits x / 2 ^ 52 % 2048 ≤ 1033 ∧
       ((a64Red (ExecFloat.Binary.toNatBits x) : ℕ) : ℝ) = (val x + 2048) * 2 ^ 128 := by
-  obtain ⟨hE1, -, -, -⟩ := Mathri.Sin.acc_word_input_k (k := 56) (by norm_num) hx htiny
+  obtain ⟨hE1, -, -, -⟩ := Mathri.F64.acc_word_input_k (k := 56) (by norm_num) hx htiny
   have hv := val_of_word x hx (by omega)
   have hw64 := toNatBits_lt64 x
   unfold a64Red

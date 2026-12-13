@@ -3,7 +3,7 @@
 of `E` and the 2 limbs of `M`, the word of `K = atCRK w` and the 12 limbs of `V = atCRV DA w`.
 
 `d = 2^s - M` in 3 limbs (`s = 1075 - E ≤ 79`), `⌊log2 d⌋` from its top nonzero limb (`gAtLog3`, by
-`Mathri.Sin.gLog`), `Dd = d·2^t` in 6 limbs, `atan`'s seed and four Newton steps of `1/Dd`
+`Mathri.F64.gLog`), `Dd = d·2^t` in 6 limbs, `atan`'s seed and four Newton steps of `1/Dd`
 (`Mathri.Atan.gRecIter`), and `V = 2^(376 - K) + M·R·2^m` with `m = min(t, 138) - 3`.
 -/
 import Mathri.Asinh.F64.CR.AtanhAcc
@@ -28,7 +28,7 @@ def gAtLog3 (c : ℕ × ℕ × ℕ) (d : List ℕ) : Gen ℕ := do
   let b64 ← Gen.emit (.const (ow 64))
   let b1 ← Gen.emit (.sel (d.getD 1 0) b32 c.2.2)
   let base ← Gen.emit (.sel (d.getD 2 0) b64 b1)
-  let lg ← Mathri.Sin.gLog c.2.2 cur
+  let lg ← Mathri.F64.gLog c.2.2 cur
   Gen.emit (.add base lg)
 
 theorem atCR_log3 {v : ℕ} (h1 : 1 ≤ v) (h2 : v < 2 ^ (32 * 3)) :
@@ -46,7 +46,7 @@ theorem atCR_log3 {v : ℕ} (h1 : 1 ≤ v) (h2 : v < 2 ^ (32 * 3)) :
     have hb : 2 ^ 64 ≤ v := by
       by_contra hc; rw [Nat.div_eq_of_lt (by omega)] at h; omega
     refine ⟨h, by rw [Nat.div_lt_iff_lt_mul (by positivity)]; norm_num at h2 ⊢; omega, ?_⟩
-    have := Mathri.Sin.log2_shift hb; omega
+    have := Mathri.F64.log2_shift hb; omega
   · have hlt : v < 2 ^ 64 := by
       by_contra hc; exact h (by rw [ht2]; exact Nat.div_pos (by omega) (by positivity))
     have ht1 : t1 = v / 2 ^ 32 :=
@@ -57,7 +57,7 @@ theorem atCR_log3 {v : ℕ} (h1 : 1 ≤ v) (h2 : v < 2 ^ (32 * 3)) :
       have hb : 2 ^ 32 ≤ v := by
         by_contra hc; rw [Nat.div_eq_of_lt (by omega)] at h'; omega
       refine ⟨h', by rw [Nat.div_lt_iff_lt_mul (by positivity)]; omega, ?_⟩
-      have := Mathri.Sin.log2_shift hb; omega
+      have := Mathri.F64.log2_shift hb; omega
     · simp only [C, h, h', ↓reduceIte]
       have hlt' : v < 2 ^ 32 := by
         by_contra hc; exact h' (by rw [ht1]; exact Nat.div_pos (by omega) (by positivity))
@@ -98,7 +98,7 @@ theorem gAtLog3_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {d : List ℕ} 
       rw [sem_sel (h2.mono (by ext_tac)) (hb64.mono (by ext_tac)) (hb1.mono hv), ow_toNat l2]
       split_ifs <;> rfl) fun base vs6 e6 hbase => ?_
   have hcw : (ow C).toNat = C := ow_toNat (by omega)
-  refine Spec.gen_step (Mathri.Sin.gLog_spec ρ₀ (zr := c.2.2) (cur := cur) (C := ow C)
+  refine Spec.gen_step (Mathri.F64.gLog_spec ρ₀ (zr := c.2.2) (cur := cur) (C := ow C)
       (by rw [hcw]; exact hC1) (by rw [hcw]; exact hC2))
     (fun vs hv => ⟨hc.2.2.mono (by ext_tac), hcur.mono (by ext_tac)⟩) fun lg vs7 e7 hlg => ?_
   refine Spec.last (Spec.emit (F := fun _ => True) (fun _ _ _ => trivial))

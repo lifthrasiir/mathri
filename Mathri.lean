@@ -663,7 +663,7 @@ import Mathri.Sin.F64.CR.FastKernelIR
 import Mathri.Sin.F64.CR.Lin
 import Mathri.Sin.F64.CR.LinAcc
 import Mathri.Sin.F64.CR.LinKernel
-import Mathri.Sin.F64.CR.LinOut
+import Mathri.F64.FixOut
 import Mathri.Sin.F64.CR.NoFma.Fast
 import Mathri.Sin.F64.CR.NoFma.Fn
 import Mathri.Sin.F64.CR.NoFma.FastKernelIR

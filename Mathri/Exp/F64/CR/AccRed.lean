@@ -103,7 +103,7 @@ theorem ae64Red_spec_abs {I : ℕ} (hI : AE64Inst I) {x : Binary64} (hx : Fin64 
       ExecFloat.Binary.toNatBits x / 2 ^ 52 % 2048 ≤ 1032 ∧
       ((ae64Red I (ExecFloat.Binary.toNatBits x) : ℕ) : ℝ) ≤ (val x / Real.log 2 + 2048) * 2 ^ 128 ∧
       (val x / Real.log 2 + 2048) * 2 ^ 128 ≤ ((ae64Red I (ExecFloat.Binary.toNatBits x) : ℕ) : ℝ) + 2 := by
-  obtain ⟨hE1, -, -, -⟩ := Mathri.Sin.acc_word_input_k (k := 56) (by norm_num) hx htiny
+  obtain ⟨hE1, -, -, -⟩ := Mathri.F64.acc_word_input_k (k := 56) (by norm_num) hx htiny
   have hv := val_of_word x hx (by omega)
   have hL1 : 6931 / 10000 < Real.log 2 := by have := Real.log_two_gt_d9; linarith only [this]
   have hL2 : Real.log 2 < 6932 / 10000 := by have := Real.log_two_lt_d9; linarith only [this]

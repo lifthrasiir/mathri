@@ -3,10 +3,12 @@ The accurate path of the correctly rounded binary64 `sin` as one straight-line w
 (`gAcc`): from the word of a finite `x` with `|x| ≥ 2^-26`, it computes the word of `RN(sin x)`.
 
 It strips the sign, runs the reduction (`gRed`), the kernel (`gKer`) and the output rounding
-(`gOut`), and gives the result the sign of the kernel's result times that of `x` (`sin` is odd).
+(`gFixOut`), and gives the result the sign of the kernel's result times that of `x` (`sin` is odd).
 -/
 import Mathri.IR.LinInline
-import Mathri.Sin.F64.CR.LinOut
+import Mathri.F64.FixOut
+import Mathri.Sin.F64.CR.LinKernel
+import Mathri.Sin.F64.CR.AccOut
 
 namespace Mathri.Sin
 
@@ -23,7 +25,7 @@ def gAcc (xb : ℕ) : Gen ℕ := do
   let o ← gRed ax
   let k ← gKer o.1 o.2.1 o.2.2
   let s ← Gen.emit (.xor k.2 sx)
-  gOut k.1 s
+  gFixOut k.1 s
 
 /-- The magnitude part of a word: exponent and fraction fields. -/
 theorem abs_word (X : BitVec 64) :
@@ -95,7 +97,7 @@ theorem gAcc_spec {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {xb : ℕ} {X : BitVec 6
     (w := if ((c64Ker R.1 R.2.1 R.2.2).2 ^^ decide (X.toNat / 2 ^ 63 = 1)) then 1 else 0)
     (fun vs hv => by rw [sem_xor (hks.mono hv) (hsx.mono (by ext_tac)), sign_xor])
     fun s vs6 e6 hs => ?_
-  exact Spec.last (gOut_spec ρ₀ hk8 hlo hhi)
+  exact Spec.last (gFixOut_spec ρ₀ hk8 hlo hhi)
     (fun vs hv => ⟨hk.mono (by ext_tac), by rw [lval_mono hk (by ext_tac), hkv], hs.mono hv⟩)
     fun _ _ _ h => h
 

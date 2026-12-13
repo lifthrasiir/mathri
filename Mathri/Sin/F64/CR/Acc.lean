@@ -3,16 +3,15 @@ The accurate path of the correctly rounded binary64 `sin`, on natural numbers: t
 `Mathri.Sin.F64.CR.AccRed` and the kernel of `Mathri.Sin.F64.CR.AccKernel`, within `2^-126·|sin X|` of `sin X`.
 -/
 import Mathri.Sin.F64.CR.AccKernel
+import Mathri.F64.FixOut
 
 namespace Mathri.Sin
 
 open Mathri.Sin.F64.CR.AccTableData
+open Mathri.F64 (c64Val)
 
 set_option maxRecDepth 20000
 set_option exponentiation.threshold 2000
-
-/-- The signed value of a kernel result. -/
-noncomputable def c64Val (R : ℕ × Bool) : ℝ := (if R.2 then -(R.1 : ℝ) else R.1) / 2 ^ 224
 
 /-- The accurate path on `X = m·2^(e-1075)`. -/
 def c64Acc (e m : ℕ) : ℕ × Bool :=

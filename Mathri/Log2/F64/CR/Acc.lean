@@ -17,7 +17,7 @@ of `1`, where `R = 1`), `log2 x = k + λ + log2(1 + w)` is
     S1 - S2,  S1 = (k + 2048)·2^256 + Λ[j] (+ M for w ≥ 0),  S2 = 2049·2^256 (+ M for w < 0)
 
 over `2^256`. The output takes `T = |S1 - S2|` and its sign: for `T ≥ 2^256` (`|log2 x| ≥ 1`) the
-word of `RN(⌊T/2^64⌋/2^224)` (`Mathri.Sin.c64Bits`) plus `32·2^52`, which is `RN(T/2^256)`; below,
+word of `RN(⌊T/2^64⌋/2^224)` (`Mathri.F64.c64Bits`) plus `32·2^52`, which is `RN(T/2^256)`; below,
 the word of `RN(⌊T/2^32⌋/2^224)`; for `T = 0` (`x = 1`) the word of `+0`.
 -/
 import Mathri.Sin.F64.CR.AccOut
@@ -65,8 +65,8 @@ def l64AccKer (D : L64AccData) (W : ℕ) : ℕ × ℕ :=
 /-- The output word from `T ≈ |y|·2^256` and the sign `s` of `y`. -/
 def l64OutT (T : ℕ) (s : Bool) : ℕ :=
   if T = 0 then 0
-  else if 2 ^ 256 ≤ T then Mathri.Sin.c64Bits (T / 2 ^ 64) s + 32 * 2 ^ 52
-  else Mathri.Sin.c64Bits (T / 2 ^ 32) s
+  else if 2 ^ 256 ≤ T then Mathri.F64.c64Bits (T / 2 ^ 64) s + 32 * 2 ^ 52
+  else Mathri.F64.c64Bits (T / 2 ^ 32) s
 
 /-- The output word from `S1` and `S2`. -/
 def l64Out (S1 S2 : ℕ) : ℕ :=

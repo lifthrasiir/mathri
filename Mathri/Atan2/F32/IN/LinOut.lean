@@ -1,6 +1,6 @@
 /-
 The binary32 output of the accurate path of `atan2f_in` as a word program: `gOut32T` truncates the
-jammed top 64 bits `M` of `N` (`Mathri.Sin.gTop`) by 40 bits and puts the exponent field
+jammed top 64 bits `M` of `N` (`Mathri.F64.gTop`) by 40 bits and puts the exponent field
 `log₂N + 126 - k` (from the word `k - 190`) above them, giving the word `c32BitsT N k`
 (`Mathri.Atan2.F32.IN.AccOut`), the binary32 below `N/2^k`.
 -/
@@ -10,7 +10,7 @@ import Mathri.Atan2.F32.IN.AccOut
 namespace Mathri.Atan2
 
 open Mathri.IR Mathri.IR.Lin FloatLib.Numerics
-open Mathri.Sin (gTop gTop_spec)
+open Mathri.F64 (gTop gTop_spec)
 
 variable {Γ₀ : List Ty}
 

@@ -1,15 +1,221 @@
 /-
-The output of the accurate path of the correctly rounded binary64 `sin` as a straight-line word
-program (`gOut`), proved to compute the word `c64Bits N s` of `±RN(N/2^224)`.
+Rounding a fixed-point magnitude `N / 2^224` (the end of the accurate paths) to binary64: the word
+`c64Bits N s` of `±RN(N/2^224)`, built from the top 64 bits of `N` (jammed: the discarded bits
+leave a sticky bit), rounded by 11 bits to nearest-even, with the exponent `log₂N + 799`; and the
+straight-line word program `gFixOut` that computes it from the 32-bit limbs of `N`.
 -/
-import Mathri.Sin.F64.CR.LinKernel
-import Mathri.Sin.F64.CR.AccOut
+import Mathri.F64.Bits
+import Mathri.F64.Scale
+import Mathri.IR.LinLong
 
-namespace Mathri.Sin
+namespace Mathri.F64
 
-open Mathri.IR Mathri.IR.Lin FloatLib.Numerics
+open Mathri.IR Mathri.IR.Lin FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open FloatLib.Floats.Formats.Flocq FloatLib.Numerics
 
 set_option maxRecDepth 20000
+set_option exponentiation.threshold 2000
+
+/-! ## The fixed-point value and its rounding -/
+
+/-- The signed value of a kernel result. -/
+noncomputable def c64Val (R : ℕ × Bool) : ℝ := (if R.2 then -(R.1 : ℝ) else R.1) / 2 ^ 224
+
+/-- Rounding a fixed-point magnitude: `RN(N/2^224) = `roundMantissaToLeadingBitEven N 52 · 2^(log₂N - 276)`. -/
+theorem c64_round_fixed (N : ℕ) :
+    Model.roundAt fmt ((N : ℝ) / 2 ^ 224) =
+      (Model.roundMantissaToLeadingBitEven N 52 : ℝ) * (2 : ℝ) ^ ((N.log2 : ℤ) - 276) := by
+  have h := Model.roundAt_dyadic_normal fmt (FloatLib.Numerics.Dyadic.mk false N (-224)) (by
+    change (-1022 : ℤ) ≤ _; simp only; omega)
+  simp only [FloatLib.Numerics.Dyadic.toReal_mk_false, ite_false, Bool.false_eq_true, one_mul] at h
+  rw [show (N : ℝ) / 2 ^ 224 = (N : ℝ) * (2 : ℝ) ^ (-224 : ℤ) by
+    rw [zpow_neg, div_eq_mul_inv]; norm_num]
+  rw [h]
+  congr 1
+  change (2 : ℝ) ^ ((N.log2 : ℤ) + -224 - 52) = _
+  congr 1; ring
+
+/-- The binary64 word of `±RN(N/2^224)` for `2^162 ≤ N < 2^225`. -/
+def c64Bits (N : ℕ) (s : Bool) : ℕ :=
+  (if s then 2 ^ 63 else 0) + (N.log2 + 798) * 2 ^ 52 + roundShiftRightEven (shiftRightJam N (N.log2 - 63)) 11
+
+theorem c64Bits_spec {N : ℕ} (hlo : 2 ^ 162 ≤ N) (hhi : N < 2 ^ 225) (s : Bool) :
+    Fin64 (ExecFloat.Binary.ofNatBits (c64Bits N s) : Binary64) ∧
+      val (ExecFloat.Binary.ofNatBits (c64Bits N s) : Binary64) =
+        (if s then -1 else 1) * Model.roundAt fmt ((N : ℝ) / 2 ^ 224) := by
+  have hN0 : N ≠ 0 := by positivity
+  set L := N.log2 with hL
+  have hL1 : 162 ≤ L := (Nat.le_log2 hN0).2 hlo
+  have hL2 : L < 225 := (Nat.log2_lt hN0).2 hhi
+  have hH : roundShiftRightEven (shiftRightJam N (L - 63)) 11 = Model.roundMantissaToLeadingBitEven N 52 := by
+    rw [show 11 = (L - 52) - (L - 63) by omega, roundShiftRightEven_shiftRightJam _ _ _ (by omega),
+      Model.roundMantissaToLeadingBitEven]
+    simp only [show (52 ≤ N.log2) = True from eq_true (by omega), ite_true]
+    rfl
+  set H := Model.roundMantissaToLeadingBitEven N 52 with hHdef
+  have hH1 : 2 ^ 52 ≤ H := by
+    have := Model.pow2_le_roundMantissaToLeadingBitEven N 52 hN0; simpa [Model.pow2] using this
+  have hH2 : H ≤ 2 ^ 53 := by
+    have := Model.roundMantissaToLeadingBitEven_le_pow2_succ N 52; simpa [Model.pow2] using this
+  rw [c64_round_fixed, ← hL]
+  unfold c64Bits
+  rw [← hL, hH]
+  rcases Nat.lt_or_ge H (2 ^ 53) with h | h
+  · obtain ⟨hf, hv⟩ := val_ofNatBits_normal s (L + 799) (H - 2 ^ 52) (by omega) (by omega) (by omega)
+    rw [show (if s then 2 ^ 63 else 0) + (L + 798) * 2 ^ 52 + H =
+      (if s then 2 ^ 63 else 0) + (L + 799) * 2 ^ 52 + (H - 2 ^ 52) by omega]
+    refine ⟨hf, ?_⟩
+    have he : ((L + 799 : ℕ) : ℤ) - 1075 = (L : ℤ) - 276 := by push_cast; ring
+    rw [hv, show 2 ^ 52 + (H - 2 ^ 52) = H by omega, mul_assoc, he]
+  · have hH53 : H = 2 ^ 53 := by omega
+    obtain ⟨hf, hv⟩ := val_ofNatBits_normal s (L + 800) 0 (by omega) (by omega) (by norm_num)
+    rw [show (if s then 2 ^ 63 else 0) + (L + 798) * 2 ^ 52 + H =
+      (if s then 2 ^ 63 else 0) + (L + 800) * 2 ^ 52 + 0 by omega]
+    refine ⟨hf, ?_⟩
+    have he : ((L + 800 : ℕ) : ℤ) - 1075 = ((L : ℤ) - 276) + 1 := by push_cast; ring
+    rw [hv, ← hHdef, hH53, mul_assoc, he, zpow_add₀ (by norm_num)]
+    rw [show ((2 ^ 52 + 0 : ℕ) : ℝ) = 2 ^ 52 by norm_num, show ((2 ^ 53 : ℕ) : ℝ) = 2 ^ 53 by norm_num]
+    ring
+
+/-- The word is at most that of `-2`. -/
+theorem c64Bits_le {N : ℕ} (hlo : 2 ^ 162 ≤ N) (hhi : N < 2 ^ 225) (s : Bool) :
+    c64Bits N s ≤ 2 ^ 63 + 1024 * 2 ^ 52 := by
+  have hN0 : N ≠ 0 := by positivity
+  set L := N.log2 with hL
+  have hL2 : L < 225 := (Nat.log2_lt hN0).2 hhi
+  have hL1 : 162 ≤ L := (Nat.le_log2 hN0).2 hlo
+  have hH : roundShiftRightEven (shiftRightJam N (L - 63)) 11 = Model.roundMantissaToLeadingBitEven N 52 := by
+    rw [show 11 = (L - 52) - (L - 63) by omega, roundShiftRightEven_shiftRightJam _ _ _ (by omega),
+      Model.roundMantissaToLeadingBitEven]
+    simp only [show (52 ≤ N.log2) = True from eq_true (by omega), ite_true]
+    rfl
+  have hH2 : Model.roundMantissaToLeadingBitEven N 52 ≤ 2 ^ 53 := by
+    have := Model.roundMantissaToLeadingBitEven_le_pow2_succ N 52; simpa [Model.pow2] using this
+  unfold c64Bits
+  rw [← hL, hH]
+  split <;> omega
+
+/-- The word fits in 64 bits. -/
+theorem c64Bits_lt {N : ℕ} (hlo : 2 ^ 162 ≤ N) (hhi : N < 2 ^ 225) (s : Bool) : c64Bits N s < 2 ^ 64 :=
+  lt_of_le_of_lt (c64Bits_le hlo hhi s) (by norm_num)
+
+/-- `±RN` of a fixed-point magnitude with a sign. -/
+theorem roundAt_c64Val (R : ℕ × Bool) :
+    Model.roundAt fmt (c64Val R) = (if R.2 then -1 else 1) * Model.roundAt fmt ((R.1 : ℝ) / 2 ^ 224) := by
+  unfold c64Val
+  by_cases h : R.2 = true
+  · rw [ite_eq_left h, ite_eq_left h, neg_div, Model.roundAt_neg_nearest]; ring
+  · rw [ite_eq_right h, ite_eq_right h]; ring
+
+/-- **The input of an accurate path**: on a finite `x` with `|x| ≥ 2^-k`, the biased exponent
+`E` of its word lies in `[1023 - k, 2046]`, `|x| = (F + 2^52)·2^(E-1075)` for the fraction `F`, and
+the sign bit gives the sign of `x`. -/
+theorem acc_word_input_k {k : ℕ} (hk : k ≤ 1022) {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ k ≤ |val x|) :
+    let w := ExecFloat.Binary.toNatBits x
+    let E := w / 2 ^ 52 % 2048
+    1023 - k ≤ E ∧ E ≤ 2046 ∧
+      |val x| * 128 * 2 ^ (2046 - E) * 2 ^ 280 = ((w % 2 ^ 52 + 2 ^ 52 : ℕ) : ℝ) * 2 ^ 1258 ∧
+      val x = (if w / 2 ^ 63 = 1 then -1 else 1) * |val x| := by
+  intro w E
+  -- the exponent field is neither 0 nor all ones
+  obtain ⟨m, hm⟩ : ∃ m : Model fmt, ExecFloat.Binary.toModel x = m := ⟨_, rfl⟩
+  have hb : w = m.bits.toNat := by rw [← hm]; rfl
+  obtain ⟨-, hEf, -⟩ := fields_of_word m
+  rw [← hb] at hEf
+  have hfin' : m.isFinite = true := by rw [← hm]; exact hx
+  have hE0 : E ≠ 0 := by
+    intro h0
+    have := model_abs_toReal_lt_of_expField_eq_zero m (by rw [hEf]; exact h0)
+    have hv : val x = m.toReal := by rw [← hm]; rfl
+    rw [← hv] at this
+    have : (1 : ℝ) / 2 ^ k < 2 ^ (-1022 : ℤ) := lt_of_le_of_lt hlo this
+    have h2 : (2 : ℝ) ^ (-1022 : ℤ) ≤ 1 / 2 ^ k := by
+      rw [zpow_neg, one_div, show (2 : ℝ) ^ (1022 : ℤ) = 2 ^ (1022 : ℕ) from zpow_natCast 2 1022]
+      exact inv_anti₀ (by positivity) (pow_le_pow_right₀ (by norm_num) hk)
+    linarith
+  have hE2047 : E ≠ 2047 := by
+    have henc : fmt.encoding = .ieee := by decide
+    have h2047 : (2 : ℕ) ^ fmt.expWidth - 1 = 2047 := by decide
+    have : m.expField ≠ 2047 := by
+      simpa [Model.isFinite, henc, Model.IEEE.isFinite, FloatFormat.expAllOnesNat, h2047] using hfin'
+    exact fun h => this (hEf.trans h)
+  have hE2046 : E ≤ 2046 := by have := Nat.mod_lt (w / 2 ^ 52) (show 0 < 2048 by norm_num); omega
+  -- the value of `x`
+  have hv := val_of_word x hx hE0
+  set M := ((2 ^ 52 + w % 2 ^ 52 : ℕ) : ℝ) * (2 : ℝ) ^ ((E : ℤ) - 1075) with hMdef
+  have hM0 : 0 < M := by positivity
+  have habs : |val x| = M := by
+    change val x = _ at hv
+    rw [hv, mul_assoc]
+    by_cases hs : w / 2 ^ 63 = 1
+    · rw [ite_eq_left hs, neg_one_mul, abs_neg, abs_of_pos hM0]
+    · rw [ite_eq_right hs, one_mul, abs_of_pos hM0]
+  -- `E ≥ 1023 - k`
+  have hE996 : 1023 - k ≤ E := by
+    by_contra hlt
+    have hM53 : M < 2 ^ ((E : ℤ) - 1022) := by
+      rw [hMdef, show ((E : ℤ) - 1022) = 53 + ((E : ℤ) - 1075) by ring, zpow_add₀ (by norm_num)]
+      gcongr
+      exact_mod_cast (show 2 ^ 52 + w % 2 ^ 52 < 2 ^ 53 by omega)
+    have h27 : (2 : ℝ) ^ ((E : ℤ) - 1022) ≤ 1 / 2 ^ k :=
+      le_trans (zpow_le_zpow_right₀ (by norm_num) (by omega : (E : ℤ) - 1022 ≤ -(k : ℤ)))
+        (le_of_eq (by rw [zpow_neg, one_div]; norm_cast))
+    rw [← habs] at hM53
+    linarith
+  refine ⟨hE996, hE2046, ?_, ?_⟩
+  · rw [habs, hMdef]
+    have e1 : ((2 : ℝ) ^ (2046 - E) : ℝ) = (2 : ℝ) ^ ((2046 : ℤ) - E) := by
+      rw [← zpow_natCast]; congr 1; push_cast [show E ≤ 2046 from hE2046]; ring
+    rw [e1, show (128 : ℝ) = 2 ^ (7 : ℤ) by norm_num, show (2 : ℝ) ^ 280 = 2 ^ (280 : ℤ) by norm_num,
+      show (2 : ℝ) ^ 1258 = 2 ^ (1258 : ℤ) by norm_num]
+    rw [show ((2 ^ 52 + w % 2 ^ 52 : ℕ) : ℝ) = ((w % 2 ^ 52 + 2 ^ 52 : ℕ) : ℝ) by push_cast; ring]
+    rw [mul_assoc, mul_assoc, mul_assoc, ← zpow_add₀ (by norm_num), ← zpow_add₀ (by norm_num),
+      ← zpow_add₀ (by norm_num)]
+    congr 2; ring
+  · rw [habs]
+    change val x = _ at hv
+    rw [hv, mul_assoc]
+
+/-- **The input of the accurate path**: on a finite `x` with `|x| ≥ 2^-27`, the biased exponent
+`E` of its word lies in `[996, 2046]`, `|x| = (F + 2^52)·2^(E-1075)` for the fraction `F`, and the
+sign bit gives the sign of `x`. -/
+theorem acc_word_input {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|) :
+    let w := ExecFloat.Binary.toNatBits x
+    let E := w / 2 ^ 52 % 2048
+    996 ≤ E ∧ E ≤ 2046 ∧
+      |val x| * 128 * 2 ^ (2046 - E) * 2 ^ 280 = ((w % 2 ^ 52 + 2 ^ 52 : ℕ) : ℝ) * 2 ^ 1258 ∧
+      val x = (if w / 2 ^ 63 = 1 then -1 else 1) * |val x| :=
+  acc_word_input_k (k := 27) (by norm_num) hx hlo
+
+/-- **The range of the accurate magnitude**: a kernel result within `2^-126·|s|` of an `s` with
+`2^-61 ≤ |s| ≤ 1` has its magnitude `N` in `[2^162, 2^225)`. -/
+theorem acc_N_bounds {s : ℝ} {A : ℕ × Bool} (hsl : 1 / 2 ^ 61 ≤ |s|) (hs1 : |s| ≤ 1)
+    (hacc : |c64Val A - s| ≤ |s| / 2 ^ 126) : 2 ^ 162 ≤ A.1 ∧ A.1 < 2 ^ 225 := by
+  have hNv : |c64Val A| = (A.1 : ℝ) / 2 ^ 224 := by
+    unfold c64Val; split_ifs <;> simp [abs_div, abs_neg]
+  have hNlo : (A.1 : ℝ) / 2 ^ 224 ≥ |s| - |s| / 2 ^ 126 := by
+    rw [← hNv]; have := abs_sub_abs_le_abs_sub s (c64Val A)
+    rw [abs_sub_comm] at hacc; linarith
+  have hNhi : (A.1 : ℝ) / 2 ^ 224 ≤ |s| + |s| / 2 ^ 126 := by
+    rw [← hNv]; have := abs_sub_abs_le_abs_sub (c64Val A) s; linarith
+  constructor
+  · have : ((2 : ℝ) ^ 162) / 2 ^ 224 < (A.1 : ℝ) / 2 ^ 224 := by
+      have : (2 : ℝ) ^ 162 / 2 ^ 224 = 1 / 2 ^ 62 := by norm_num
+      rw [this]
+      have : (1 : ℝ) / 2 ^ 62 < |s| - |s| / 2 ^ 126 := by
+        have hd : |s| / 2 ^ 126 ≤ 1 / 2 ^ 126 := by gcongr
+        have hn : (1 : ℝ) / 2 ^ 62 + 1 / 2 ^ 126 < 1 / 2 ^ 61 := by norm_num
+        linarith
+      linarith
+    have := (div_lt_div_iff_of_pos_right (by positivity : (0 : ℝ) < 2 ^ 224)).1 this
+    exact_mod_cast this.le
+  · have : (A.1 : ℝ) / 2 ^ 224 < 2 ^ 225 / 2 ^ 224 := by
+      have : (2 : ℝ) ^ 225 / 2 ^ 224 = 2 := by norm_num
+      rw [this]
+      have : |s| / 2 ^ 126 ≤ 1 / 2 ^ 126 := by gcongr
+      have : (1 : ℝ) / 2 ^ 126 < 1 := by norm_num
+      linarith
+    exact_mod_cast (div_lt_div_iff_of_pos_right (by positivity : (0 : ℝ) < 2 ^ 224)).1 this
 
 /-! ## The arithmetic -/
 
@@ -111,22 +317,22 @@ theorem mod_zero_succ (N k : ℕ) : N % 2 ^ (32 * (k + 1)) = 0 ↔ N % 2 ^ (32 *
   · rintro ⟨h1, h2⟩; rw [h1, h2]; simp
 
 /-- Choose by the position of the top digit of `N`: `a` if it is digit 7, `b` if 6, `c` if 5. -/
-def pick (N : ℕ) {α : Type} (a b c : α) : α := if dg N 7 ≠ 0 then a else if dg N 6 ≠ 0 then b else c
+def dgPick (N : ℕ) {α : Type} (a b c : α) : α := if dg N 7 ≠ 0 then a else if dg N 6 ≠ 0 then b else c
 
-theorem pick_cases (N : ℕ) {α : Type} (a b c : α) :
-    (dg N 7 ≠ 0 ∧ pick N a b c = a) ∨ (dg N 7 = 0 ∧ dg N 6 ≠ 0 ∧ pick N a b c = b) ∨
-      (dg N 7 = 0 ∧ dg N 6 = 0 ∧ pick N a b c = c) := by
-  unfold pick
+theorem dgPick_cases (N : ℕ) {α : Type} (a b c : α) :
+    (dg N 7 ≠ 0 ∧ dgPick N a b c = a) ∨ (dg N 7 = 0 ∧ dg N 6 ≠ 0 ∧ dgPick N a b c = b) ∨
+      (dg N 7 = 0 ∧ dg N 6 = 0 ∧ dgPick N a b c = c) := by
+  unfold dgPick
   by_cases h7 : dg N 7 = 0 <;> by_cases h6 : dg N 6 = 0 <;> simp [h7, h6]
 
 /-- The output arithmetic: where the top digit of `N` is, the exponent and the jammed top 64 bits. -/
 theorem c64_out_nat {N : ℕ} (hlo : 2 ^ 162 ≤ N) (hhi : N < 2 ^ 225) :
-    let t := pick N 7 6 5
+    let t := dgPick N 7 6 5
     let G := dg N t
     1 ≤ G ∧ N.log2 = 32 * (t - 2) + G.log2 + 64 ∧ 5 ≤ t ∧ t ≤ 7 ∧
       shiftRightJam N (N.log2 - 63) =
         (dg N (t - 2) + 2 ^ 32 * (dg N (t - 1) + 2 ^ 32 * G)) / 2 ^ (G.log2 + 1) |||
-          (if pick N (dg N 0 ||| dg N 1 ||| dg N 2 ||| dg N 3 ||| dg N 4) (dg N 0 ||| dg N 1 ||| dg N 2 ||| dg N 3)
+          (if dgPick N (dg N 0 ||| dg N 1 ||| dg N 2 ||| dg N 3 ||| dg N 4) (dg N 0 ||| dg N 1 ||| dg N 2 ||| dg N 3)
               (dg N 0 ||| dg N 1 ||| dg N 2) = 0 ∧ dg N (t - 2) % 2 ^ (G.log2 + 1) = 0 then 0 else 1) := by
   intro t G
   -- the cases
@@ -138,12 +344,12 @@ theorem c64_out_nat {N : ℕ} (hlo : 2 ^ 162 ≤ N) (hhi : N < 2 ^ 225) :
   have hlow5 : N % 2 ^ (32 * 5) = 0 ↔ (dg N 0 ||| dg N 1 ||| dg N 2 ||| dg N 3 ||| dg N 4) = 0 := by
     rw [mod_zero_succ, hlow4]; simp [Nat.or_eq_zero_iff, and_assoc]
   have main : ∀ t' : ℕ, 5 ≤ t' → t' ≤ 7 → dg N t' ≠ 0 → N < 2 ^ (32 * (t' + 1)) → t = t' →
-      (N % 2 ^ (32 * (t' - 2)) = 0 ↔ pick N (dg N 0 ||| dg N 1 ||| dg N 2 ||| dg N 3 ||| dg N 4)
+      (N % 2 ^ (32 * (t' - 2)) = 0 ↔ dgPick N (dg N 0 ||| dg N 1 ||| dg N 2 ||| dg N 3 ||| dg N 4)
         (dg N 0 ||| dg N 1 ||| dg N 2 ||| dg N 3) (dg N 0 ||| dg N 1 ||| dg N 2) = 0) →
       1 ≤ G ∧ N.log2 = 32 * (t - 2) + G.log2 + 64 ∧ 5 ≤ t ∧ t ≤ 7 ∧
         shiftRightJam N (N.log2 - 63) =
           (dg N (t - 2) + 2 ^ 32 * (dg N (t - 1) + 2 ^ 32 * G)) / 2 ^ (G.log2 + 1) |||
-            (if pick N (dg N 0 ||| dg N 1 ||| dg N 2 ||| dg N 3 ||| dg N 4) (dg N 0 ||| dg N 1 ||| dg N 2 ||| dg N 3)
+            (if dgPick N (dg N 0 ||| dg N 1 ||| dg N 2 ||| dg N 3 ||| dg N 4) (dg N 0 ||| dg N 1 ||| dg N 2 ||| dg N 3)
                 (dg N 0 ||| dg N 1 ||| dg N 2) = 0 ∧ dg N (t - 2) % 2 ^ (G.log2 + 1) = 0 then 0 else 1) := by
     intro t' h5 h7 hd hN htt hlow
     have hG : G = dg N t' := by rw [show G = dg N t from rfl, htt]
@@ -172,13 +378,13 @@ theorem c64_out_nat {N : ℕ} (hlo : 2 ^ 162 ≤ N) (hhi : N < 2 ^ 225) :
     rw [dg, Nat.mod_eq_of_lt (Nat.div_lt_of_lt_mul h256)]
   have e6 : N / 2 ^ 192 = dg N 6 + 2 ^ 32 * (N / 2 ^ 224) := div_digit N 6
   have e5 : N / 2 ^ 160 = dg N 5 + 2 ^ 32 * (N / 2 ^ 192) := div_digit N 5
-  rcases pick_cases N (7 : ℕ) 6 5 with ⟨h7, ht⟩ | ⟨h7, h6, ht⟩ | ⟨h7, h6, ht⟩
-  · exact main 7 (by norm_num) le_rfl h7 (lt_of_lt_of_le hhi (by norm_num)) ht (by rw [show 32 * (7 - 2) = 32 * 5 from rfl, hlow5]; simp [pick, h7])
+  rcases dgPick_cases N (7 : ℕ) 6 5 with ⟨h7, ht⟩ | ⟨h7, h6, ht⟩ | ⟨h7, h6, ht⟩
+  · exact main 7 (by norm_num) le_rfl h7 (lt_of_lt_of_le hhi (by norm_num)) ht (by rw [show 32 * (7 - 2) = 32 * 5 from rfl, hlow5]; simp [dgPick, h7])
   · have hN : N < 2 ^ 224 := by
       have : N / 2 ^ 224 = 0 := by rw [← d7]; exact h7
       exact (Nat.div_eq_zero_iff_lt (by positivity)).1 this
     exact main 6 (by norm_num) (by norm_num) h6 hN ht
-      (by rw [show 32 * (6 - 2) = 32 * 4 from rfl, hlow4]; simp [pick, h7, h6])
+      (by rw [show 32 * (6 - 2) = 32 * 4 from rfl, hlow4]; simp [dgPick, h7, h6])
   · have h224 : N / 2 ^ 224 = 0 := by rw [← d7]; exact h7
     have hN : N < 2 ^ 192 := by
       have : N / 2 ^ 192 = 0 := by rw [e6, h6, h224]; rfl
@@ -189,7 +395,7 @@ theorem c64_out_nat {N : ℕ} (hlo : 2 ^ 162 ≤ N) (hhi : N < 2 ^ 225) :
       exact (Nat.div_pos (le_trans (Nat.pow_le_pow_right (by norm_num) (by norm_num)) hlo)
         (by positivity)).ne'
     exact main 5 le_rfl (by norm_num) h5 hN ht
-      (by rw [show 32 * (5 - 2) = 32 * 3 from rfl, hlow3]; simp [pick, h7, h6])
+      (by rw [show 32 * (5 - 2) = 32 * 3 from rfl, hlow3]; simp [dgPick, h7, h6])
 
 variable {Γ₀ : List Ty}
 
@@ -287,11 +493,6 @@ theorem gLog_spec (ρ₀ : Env Γ₀) {zr cur : ℕ} {C : BitVec 64} (hC1 : 1 �
     have := (Nat.log2_lt (by omega : C.toNat ≠ 0)).2 hC2; omega)]
   omega
 
-end Mathri.Sin
-
-namespace Mathri.Sin
-
-open Mathri.IR Mathri.IR.Lin FloatLib.Numerics
 
 set_option maxRecDepth 20000
 
@@ -353,7 +554,7 @@ def gTop (Nl : List ℕ) : Gen (ℕ × ℕ × ℕ × ℕ) := do
 
 /-- The output: from the 8 limbs of `N` and a word that is `1` for a negative result, the word of
 `±RN(N/2^224)`. -/
-def gOut (Nl : List ℕ) (sg : ℕ) : Gen ℕ := do
+def gFixOut (Nl : List ℕ) (sg : ℕ) : Gen ℕ := do
   let o ← gTop Nl
   let q ← Gen.emit (.shr o.1 11)
   let g1 ← Gen.emit (.shr o.1 10)
@@ -382,12 +583,12 @@ theorem gTop_spec (ρ₀ : Env Γ₀) {Nl : List ℕ} {N : ℕ} (hl : Nl.length 
   unfold gTop
   refine Spec.start fun vs0 ⟨hN1, hN2⟩ => ?_
   have hD : ∀ i < 8, Has vs0 (Nl.getD i 0) (BitVec.ofNat 64 (dg N i)) := fun i hi => by
-    refine ⟨(Limbs.has_getD hN1 (by omega)).1, BitVec.eq_of_toNat_eq ?_⟩
+    refine ⟨(limbs_has hN1 (by omega)).1, BitVec.eq_of_toNat_eq ?_⟩
     rw [lval_limb hN1 (by omega), hN2, BitVec.toNat_ofNat, dg]
     exact (Nat.mod_eq_of_lt (lt_of_lt_of_le (Nat.mod_lt _ (by positivity)) (by norm_num))).symm
   have hDl : ∀ i, dg N i < 2 ^ 64 := fun i => lt_of_lt_of_le (dg_lt N i) (by norm_num)
   obtain ⟨hG1, hL, ht5, ht7, hjam⟩ := c64_out_nat hlo hhi
-  set t := pick N 7 6 5 with ht
+  set t := dgPick N 7 6 5 with ht
   set G := dg N t with hGdef
   refine Spec.emit_step (w := 0xffffffff) (fun _ _ => rfl) fun mask vs1 e1 hmask => ?_
   refine Spec.emit_step (w := 0) (fun _ _ => rfl) fun zr vs2 e2 hzr => ?_
@@ -399,7 +600,7 @@ theorem gTop_spec (ρ₀ : Env Γ₀) {Nl : List ℕ} {N : ℕ} (hl : Nl.length 
       split_ifs <;> rfl) fun x2 vs4 e4 hx2 => ?_
   refine Spec.emit_step (w := BitVec.ofNat 64 G) (fun vs hv => by
       rw [sem_sel ((hD 7 (by norm_num)).mono (by ext_tac)) ((hD 7 (by norm_num)).mono (by ext_tac))
-        (hx2.mono hv), sel_ofNat (hDl 7), hGdef, ht, pick]
+        (hx2.mono hv), sel_ofNat (hDl 7), hGdef, ht, dgPick]
       split_ifs <;> rfl) fun a2 vs5 e5 ha2 => ?_
   refine Spec.emit_step (w := BitVec.ofNat 64 (if dg N 6 ≠ 0 then dg N 5 else dg N 4)) (fun vs hv => by
       rw [sem_sel ((hD 6 (by norm_num)).mono (by ext_tac)) ((hD 5 (by norm_num)).mono (by ext_tac))
@@ -407,7 +608,7 @@ theorem gTop_spec (ρ₀ : Env Γ₀) {Nl : List ℕ} {N : ℕ} (hl : Nl.length 
       split_ifs <;> rfl) fun x1 vs6 e6 hx1 => ?_
   refine Spec.emit_step (w := BitVec.ofNat 64 (dg N (t - 1))) (fun vs hv => by
       rw [sem_sel ((hD 7 (by norm_num)).mono (by ext_tac)) ((hD 6 (by norm_num)).mono (by ext_tac))
-        (hx1.mono hv), sel_ofNat (hDl 7), ht, pick]
+        (hx1.mono hv), sel_ofNat (hDl 7), ht, dgPick]
       split_ifs <;> rfl) fun a1 vs7 e7 ha1 => ?_
   refine Spec.emit_step (w := BitVec.ofNat 64 (if dg N 6 ≠ 0 then dg N 4 else dg N 3)) (fun vs hv => by
       rw [sem_sel ((hD 6 (by norm_num)).mono (by ext_tac)) ((hD 4 (by norm_num)).mono (by ext_tac))
@@ -415,7 +616,7 @@ theorem gTop_spec (ρ₀ : Env Γ₀) {Nl : List ℕ} {N : ℕ} (hl : Nl.length 
       split_ifs <;> rfl) fun x0 vs8 e8 hx0 => ?_
   refine Spec.emit_step (w := BitVec.ofNat 64 (dg N (t - 2))) (fun vs hv => by
       rw [sem_sel ((hD 7 (by norm_num)).mono (by ext_tac)) ((hD 5 (by norm_num)).mono (by ext_tac))
-        (hx0.mono hv), sel_ofNat (hDl 7), ht, pick]
+        (hx0.mono hv), sel_ofNat (hDl 7), ht, dgPick]
       split_ifs <;> rfl) fun a0 vs9 e9 ha0 => ?_
   have hor : ∀ a b : ℕ, a < 2 ^ 32 → b < 2 ^ 32 → (a ||| b) < 2 ^ 32 := fun a b ha hb => Nat.or_lt_two_pow ha hb
   have l01 := hor _ _ (dg_lt N 0) (dg_lt N 1)
@@ -441,12 +642,12 @@ theorem gTop_spec (ρ₀ : Env Γ₀) {Nl : List ℕ} {N : ℕ} (hl : Nl.length 
       rw [sem_sel ((hD 6 (by norm_num)).mono (by ext_tac)) (hs6.mono (by ext_tac)) (hs5.mono (by ext_tac)),
         sel_ofNat (hDl 6)]
       split_ifs <;> rfl) fun y vs14 e14 hy => ?_
-  set LS := pick N (dg N 0 ||| dg N 1 ||| dg N 2 ||| dg N 3 ||| dg N 4) (dg N 0 ||| dg N 1 ||| dg N 2 ||| dg N 3)
+  set LS := dgPick N (dg N 0 ||| dg N 1 ||| dg N 2 ||| dg N 3 ||| dg N 4) (dg N 0 ||| dg N 1 ||| dg N 2 ||| dg N 3)
     (dg N 0 ||| dg N 1 ||| dg N 2) with hLS
-  have hLSb : LS < 2 ^ 32 := by rw [hLS, pick]; split_ifs <;> assumption
+  have hLSb : LS < 2 ^ 32 := by rw [hLS, dgPick]; split_ifs <;> assumption
   refine Spec.emit_step (w := BitVec.ofNat 64 LS) (fun vs hv => by
       rw [sem_sel ((hD 7 (by norm_num)).mono (by ext_tac)) (hs7.mono (by ext_tac)) (hy.mono hv),
-        sel_ofNat (hDl 7), hLS, pick]
+        sel_ofNat (hDl 7), hLS, dgPick]
       split_ifs <;> rfl) fun ls vs15 e15 hls => ?_
   refine Spec.emit_step (w := 96) (fun _ _ => rfl) fun c96 vs16 e16 hc96 => ?_
   refine Spec.emit_step (w := 128) (fun _ _ => rfl) fun c128 vs17 e17 hc128 => ?_
@@ -456,7 +657,7 @@ theorem gTop_spec (ρ₀ : Env Γ₀) {Nl : List ℕ} {N : ℕ} (hl : Nl.length 
         sel_ofNat (hDl 6)]) fun yb vs19 e19 hyb => ?_
   refine Spec.emit_step (w := BitVec.ofNat 64 (32 * (t - 2))) (fun vs hv => by
       rw [sem_sel ((hD 7 (by norm_num)).mono (by ext_tac)) (hc160.mono (by ext_tac)) (hyb.mono hv),
-        sel_ofNat (hDl 7), ht, pick]
+        sel_ofNat (hDl 7), ht, dgPick]
       split_ifs <;> rfl) fun bw vs20 e20 hbw => ?_
   -- `log₂` of the top digit and the shift multiplier
   have hGb : G < 2 ^ 32 := dg_lt N t
@@ -549,8 +750,8 @@ theorem gTop_spec (ρ₀ : Env Γ₀) {Nl : List ℕ} {N : ℕ} (hl : Nl.length 
       · rw [ite_f (by rw [hz.2 h]; omega), ite_t h]; rfl
       · rw [ite_t (Nat.pos_of_ne_zero (mt hz.1 h)), ite_f h]; rfl) fun stb vs27 e27 hstb => ?_
   -- `M`: the jammed top 64 bits
-  have hW0 := Limbs.has_getD hW1 (k := 0) (by omega)
-  have hW1' := Limbs.has_getD hW1 (k := 1) (by omega)
+  have hW0 := limbs_has hW1 (k := 0) (by omega)
+  have hW1' := limbs_has hW1 (k := 1) (by omega)
   have vW0 : (vs23.getD (W.getD 0 0) 0).toNat = lval vs23 W % 2 ^ 32 := by
     rw [lval_limb hW1 (by omega)]; simp
   have vW1 : (vs23.getD (W.getD 1 0) 0).toNat = lval vs23 W / 2 ^ 32 := by
@@ -584,11 +785,11 @@ theorem gTop_spec (ρ₀ : Env Γ₀) {Nl : List ℕ} {N : ℕ} (hl : Nl.length 
   refine Spec.ret fun vs hv => ⟨by rw [← hMjam]; exact hM.mono (by ext_tac), he1.mono hv,
     hzr.mono (by ext_tac), hone.mono (by ext_tac), by rw [← hMjam]; exact hMb⟩
 
-theorem gOut_spec (ρ₀ : Env Γ₀) {Nl : List ℕ} {sg N : ℕ} {sb : Bool} (hl : Nl.length = 8)
+theorem gFixOut_spec (ρ₀ : Env Γ₀) {Nl : List ℕ} {sg N : ℕ} {sb : Bool} (hl : Nl.length = 8)
     (hlo : 2 ^ 162 ≤ N) (hhi : N < 2 ^ 225) :
-    Spec ρ₀ (gOut Nl sg) (fun vs => Limbs vs Nl ∧ lval vs Nl = N ∧ Has vs sg (if sb then 1 else 0))
+    Spec ρ₀ (gFixOut Nl sg) (fun vs => Limbs vs Nl ∧ lval vs Nl = N ∧ Has vs sg (if sb then 1 else 0))
       (fun o vs => Has vs o (BitVec.ofNat 64 (c64Bits N sb))) := by
-  unfold gOut
+  unfold gFixOut
   refine Spec.start fun vs0 ⟨hN1, hN2, hsg⟩ => ?_
   refine Spec.gen_step (gTop_spec ρ₀ hl hlo hhi) (fun vs hv => ⟨Limbs.mono hN1 hv, by rw [lval_mono hN1 hv, hN2]⟩)
     fun o vs30 e30 ⟨hM, he1, hzr, hone, hMb⟩ => ?_
@@ -661,4 +862,4 @@ theorem gOut_spec (ρ₀ : Env Γ₀) {Nl : List ℕ} {sg N : ℕ} {sb : Bool} (
       rw [sem_add (hb1.mono hv) (hH.mono (by ext_tac)), ← BitVec.ofNat_add, ← BitVec.ofNat_add,
         c64Bits], trivial⟩) fun bits vs _ h => h.1
 
-end Mathri.Sin
+end Mathri.F64

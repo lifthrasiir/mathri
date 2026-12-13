@@ -75,7 +75,7 @@ theorem has_nat {vs : List (BitVec 64)} {i n : ℕ} (h : Has vs i (BitVec.ofNat 
 
 theorem limb_val {vs : List (BitVec 64)} {l : List ℕ} {k : ℕ} (hl : Limbs vs l) (hk : k < l.length) :
     Has vs (l.getD k 0) (BitVec.ofNat 64 (lval vs l / 2 ^ (32 * k) % 2 ^ 32)) :=
-  ⟨(Limbs.has_getD hl hk).1, bv64_eq (by
+  ⟨(limbs_has hl hk).1, bv64_eq (by
     rw [lval_limb hl hk]; exact (Nat.mod_eq_of_lt (lt_of_lt_of_le (Nat.mod_lt _ (by positivity))
       (by norm_num))).symm)⟩
 

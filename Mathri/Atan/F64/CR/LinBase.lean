@@ -5,7 +5,9 @@ Newton's iteration (`gSeed`). The generic generators are in `Mathri.IR.LinLong`.
 -/
 import Mathri.Atan.F64.CR.Acc
 import Mathri.Log2.F64.CR.LinRed
-import Mathri.Sin.F64.CR.LinOut
+import Mathri.F64.FixOut
+import Mathri.Sin.F64.CR.LinKernel
+import Mathri.Sin.F64.CR.AccOut
 import Mathri.IR.LinLong
 
 namespace Mathri.Atan

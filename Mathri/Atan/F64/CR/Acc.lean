@@ -89,8 +89,8 @@ def arcTheta (D : ArcAccData) (X Y : ℕ) : ℕ :=
 
 /-- The word of `±RN(V/F)` (`s` the sign), for `2^134 ≤ V < 2^192`. -/
 def arcOut (V : ℕ) (s : Bool) : ℕ :=
-  if 2 * aF ≤ V then Mathri.Sin.c64Bits (V * 2 ^ 33) s + 2 ^ 52
-  else Mathri.Sin.c64Bits (V * 2 ^ 34) s
+  if 2 * aF ≤ V then Mathri.F64.c64Bits (V * 2 ^ 33) s + 2 ^ 52
+  else Mathri.F64.c64Bits (V * 2 ^ 34) s
 
 /-! ## The functions on the word `w` of `x` -/
 

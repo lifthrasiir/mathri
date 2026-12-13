@@ -4,7 +4,7 @@ proved to compute `Mathri.Tan.tanAccBits`.
 
 The reduction (`gRed`) runs once; the kernels of `sin` and `cos` (`gKer`) at the table entries `j`
 and `j + 64`; each magnitude is normalized to six limbs (`gNorm`); the quotient takes 136 steps of
-restoring division (`gStep`), eight per call of the C function `c64_tan_div8`; `gOut` rounds it.
+restoring division (`gStep`), eight per call of the C function `c64_tan_div8`; `gFixOut` rounds it.
 -/
 import Mathri.IR.LinInline
 import Mathri.Cos.F64.CR.Acc
@@ -67,7 +67,7 @@ theorem gStep_spec (ρ₀ : Env Γ₀) {mask one : ℕ} (R Q D : List ℕ) (hR :
     split_ifs with h
     · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
     · rw [Nat.mod_eq_of_lt (by omega)]; simp
-  have hHW : Has vs1 (T.getD 6 0) W := Limbs.has_getD hT1 (by omega)
+  have hHW : Has vs1 (T.getD 6 0) W := limbs_has hT1 (by omega)
   refine Spec.gen_step (selLimbs_spec ρ₀ (c := T.getD 6 0) (w := W) (T.take 6) R
       (by rw [List.length_take, hT2, hR]; rfl))
     (fun vs hv => ⟨hHW.mono hv, (Limbs.take hT1 6).mono hv, hRl.mono (e1.trans hv)⟩)
@@ -307,7 +307,7 @@ def gWin (Nl : List ℕ) : ℕ → ℕ → Gen (List ℕ)
 theorem gWin_spec (ρ₀ : Env Γ₀) (Nl : List ℕ) (N : ℕ) : ∀ (n k : ℕ), k + n ≤ 6 →
     Spec ρ₀ (gWin Nl k n) (fun vs => ∀ i < 8, Has vs (Nl.getD i 0) (BitVec.ofNat 64 (dg N i)))
       (fun r vs => r.length = n ∧
-        ∀ j < n, Has vs (r.getD j 0) (BitVec.ofNat 64 (dg N (k + j + pick N 2 1 0))))
+        ∀ j < n, Has vs (r.getD j 0) (BitVec.ofNat 64 (dg N (k + j + dgPick N 2 1 0))))
   | 0, k, _ => by
       unfold gWin
       exact Spec.pure fun vs _ => ⟨rfl, fun j hj => absurd hj (Nat.not_lt_zero _)⟩
@@ -320,10 +320,10 @@ theorem gWin_spec (ρ₀ : Env Γ₀) (Nl : List ℕ) (N : ℕ) : ∀ (n k : ℕ
           rw [sem_sel ((hD 6 (by norm_num)).mono hv) ((hD (k + 1) (by omega)).mono hv)
             ((hD k (by omega)).mono hv), sel_ofNat (hDl 6)]
           split_ifs <;> rfl) fun x vs1 e1 hx => ?_
-      refine Spec.emit_step (w := BitVec.ofNat 64 (dg N (k + 0 + pick N 2 1 0)))
+      refine Spec.emit_step (w := BitVec.ofNat 64 (dg N (k + 0 + dgPick N 2 1 0)))
         (fun vs hv => by
           rw [sem_sel ((hD 7 (by norm_num)).mono (e1.trans hv)) ((hD (k + 2) (by omega)).mono (e1.trans hv))
-            (hx.mono hv), sel_ofNat (hDl 7), pick]
+            (hx.mono hv), sel_ofNat (hDl 7), dgPick]
           split_ifs <;> rfl) fun y vs2 e2 hy => ?_
       refine Spec.gen_step (gWin_spec ρ₀ Nl N n (k + 1) (by omega))
         (fun vs hv i hi => (hD i hi).mono (e1.trans (e2.trans hv)))
@@ -371,8 +371,8 @@ def gNorm (mask zr : ℕ) (Nl : List ℕ) : Gen (List ℕ × ℕ) := do
   let sh ← Gen.emit (.add b lg)
   return (M, sh)
 
-theorem pick_t (N : ℕ) : pick N 7 6 5 = pick N 2 1 0 + 5 := by
-  unfold pick; split_ifs <;> rfl
+theorem pick_t (N : ℕ) : dgPick N 7 6 5 = dgPick N 2 1 0 + 5 := by
+  unfold dgPick; split_ifs <;> rfl
 
 theorem gNorm_spec (ρ₀ : Env Γ₀) {mask zr : ℕ} {Nl : List ℕ} {N : ℕ} (hl : Nl.length = 8)
     (hlo : 2 ^ 162 ≤ N) (hhi : N < 2 ^ 225) :
@@ -383,14 +383,14 @@ theorem gNorm_spec (ρ₀ : Env Γ₀) {mask zr : ℕ} {Nl : List ℕ} {N : ℕ}
   unfold gNorm
   refine Spec.start fun vs0 ⟨hmask, hzr, hN1, hN2⟩ => ?_
   have hD : ∀ i < 8, Has vs0 (Nl.getD i 0) (BitVec.ofNat 64 (dg N i)) := fun i hi => by
-    refine ⟨(Limbs.has_getD hN1 (by omega)).1, BitVec.eq_of_toNat_eq ?_⟩
+    refine ⟨(limbs_has hN1 (by omega)).1, BitVec.eq_of_toNat_eq ?_⟩
     rw [lval_limb hN1 (by omega), hN2, BitVec.toNat_ofNat, dg]
     exact (Nat.mod_eq_of_lt (lt_of_lt_of_le (Nat.mod_lt _ (by positivity)) (by norm_num))).symm
   have hDl : ∀ i, dg N i < 2 ^ 64 := fun i => lt_of_lt_of_le (dg_lt N i) (by norm_num)
   obtain ⟨hG1, hL, ht5, ht7, -⟩ := c64_out_nat hlo hhi
-  set t := pick N 7 6 5 with ht
+  set t := dgPick N 7 6 5 with ht
   set G := dg N t with hGdef
-  set sb := pick N 2 1 0 with hsb
+  set sb := dgPick N 2 1 0 with hsb
   have hts : t = sb + 5 := pick_t N
   have hGb : G < 2 ^ 32 := dg_lt N t
   set g := G.log2 with hg
@@ -428,7 +428,7 @@ theorem gNorm_spec (ρ₀ : Env Γ₀) {mask zr : ℕ} {Nl : List ℕ} {N : ℕ}
         (hzr.mono (e06.trans hv)), sel_ofNat (hDl 6)]) fun y vs7 e7 hy => ?_
   refine Spec.emit_step (w := BitVec.ofNat 64 (32 * sb)) (fun vs hv => by
       rw [sem_sel ((hD 7 (by norm_num)).mono (e06.trans (e7.trans hv))) (hc64.mono (e7.trans hv))
-        (hy.mono hv), sel_ofNat (hDl 7), hsb, pick]
+        (hy.mono hv), sel_ofNat (hDl 7), hsb, dgPick]
       split_ifs <;> rfl) fun b vs8 e8 hb => ?_
   refine Spec.emit_step (w := BitVec.ofNat 64 (32 * sb + g)) (fun vs hv => by
       rw [sem_add (hb.mono hv) (hlg.mono (e4.trans (e5.trans (e6.trans (e7.trans
@@ -474,7 +474,7 @@ def gTanQ (Bn ax sx : ℕ) : Gen ℕ := do
   let q ← gDivLoop nc.1 17 ns.1 [zr, zr, zr, zr, zr]
   let s1 ← Gen.emit (.xor ks.2 kc.2)
   let sg ← Gen.emit (.xor s1 sx)
-  let bits ← gOut ([zr, zr] ++ q.2 ++ [zr]) sg
+  let bits ← gFixOut ([zr, zr] ++ q.2 ++ [zr]) sg
   let c25 ← Gen.emit (.const 25)
   let e1 ← Gen.emit (.add ns.2 c25)
   let e2 ← Gen.emit (.shl e1 52)
@@ -635,7 +635,7 @@ theorem gTanQ_spec (ρ₀ : Env Γ₀) (Bn : ℕ) {ax sx E F : ℕ} {A X : BitVe
     calc Q * 2 ^ 64 < 2 ^ 136 * 2 ^ 64 := Nat.mul_lt_mul_of_pos_right hQ2 (by positivity)
       _ ≤ 2 ^ 225 := by norm_num
   set sb := (S.2 ^^ C.2) ^^ decide (X.toNat / 2 ^ 63 = 1)
-  refine Spec.gen_step (gOut_spec ρ₀ (Nl := [zr, zr] ++ q.2 ++ [zr]) (sg := sg) (sb := sb)
+  refine Spec.gen_step (gFixOut_spec ρ₀ (Nl := [zr, zr] ++ q.2 ++ [zr]) (sg := sg) (sb := sb)
       (by simp [hq2l]) hN1 hN2)
     (fun vs hv => ⟨hNl.mono hv, by rw [lval_mono hNl hv, hNv], hsg.mono hv⟩)
     fun bits vs18 e18 hbits => ?_

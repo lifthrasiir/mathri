@@ -57,7 +57,7 @@ theorem asWv_facts {V : ℕ} (hV0 : 2 ^ 376 ≤ V) (hV1 : V < 2 ^ 381) :
   have hV : V ≠ 0 := by positivity
   have h1 : 376 ≤ V.log2 := (Nat.le_log2 hV).2 hV0
   have h2 : V.log2 < 381 := (Nat.log2_lt hV).2 hV1
-  have hs := Mathri.Sin.log2_shift (C := V) (k := 320) (le_trans (by norm_num) hV0)
+  have hs := Mathri.F64.log2_shift (C := V) (k := 320) (le_trans (by norm_num) hV0)
   have hev : asEv V = V.log2 - 376 := by unfold asEv; omega
   have hlt : V < 2 ^ (V.log2 + 1) := Nat.lt_log2_self
   have e : V / 2 ^ 320 / 2 ^ (V.log2 - 372) = V / 2 ^ (324 + asEv V) := by
