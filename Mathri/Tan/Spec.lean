@@ -6,6 +6,7 @@ binary64 input is an odd multiple of `π/2`, so `tan` is finite on every finite 
 module
 
 public import Mathri.Sin.Spec
+public import Mathri.F64.Directed
 
 @[expose] public section
 
@@ -43,6 +44,21 @@ structure CertifiedTan64CR where
   fn : Mathri.IR.Fn1D
   theorem_ : String
   sound : TanSpec64CR fn.run
+
+/-- The binary64 interval version: on every finite input a strict enclosure of `tan x`
+(`Mathri.F64.EnclX`: the ends differ only when `tan x` is no binary64, so that they are its directed
+roundings), NaN for NaN and the infinities, and `[x, x]` at the signed zeros. -/
+def TanSpec64In (f : Binary64 → Binary64 × Binary64) : Prop :=
+  (∀ x : Binary64, F64.Fin64 x → F64.EnclX (f x).1 (f x).2 (Real.tan (F64.val x))) ∧
+  (∀ x : Binary64, ¬ F64.Fin64 x →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true) ∧
+  (∀ x : Binary64, F64.Fin64 x → F64.val x = 0 → f x = (x, x))
+
+/-- A binary64 MathriIR interval function together with its `TanSpec64In`. -/
+structure CertifiedTan64In where
+  fn : Mathri.IR.Fn1DI
+  theorem_ : String
+  sound : TanSpec64In fn.run
 
 /-! ## binary32 -/
 

@@ -94,7 +94,7 @@ private theorem roundAt_near_tiny64 {x y : ℝ} (hg : OnGrid x) (hx0 : x ≠ 0) 
     · linarith
 
 /-- **Tiny inputs**: `RN(tan x) = x` for a grid point `0 < |x| < 2^-27`. -/
-private theorem roundAt_tan_tiny64 {x : ℝ} (hg : OnGrid x) (hx0 : x ≠ 0) (hx : |x| < 1 / 2 ^ 27) :
+theorem roundAt_tan_tiny64 {x : ℝ} (hg : OnGrid x) (hx0 : x ≠ 0) (hx : |x| < 1 / 2 ^ 27) :
     Model.roundAt fmt (Real.tan x) = x := by
   refine roundAt_near_tiny64 hg hx0 hx ?_
   have := (tan_sub_le (hx.le.trans (by norm_num))).1
@@ -105,7 +105,7 @@ private theorem roundAt_tan_tiny64 {x : ℝ} (hg : OnGrid x) (hx0 : x ≠ 0) (hx
 
 def wE60 : ℕ := 0x3c30000000000000
 
-private theorem wE60_val :
+theorem wE60_val :
     Fin64 (ExecFloat.Binary.ofNatBits wE60 : Binary64) ∧
       val (ExecFloat.Binary.ofNatBits wE60 : Binary64) = ((1 / 2 ^ 60 : ℚ) : ℝ) :=
   of_decodes (by decide +kernel)
@@ -411,7 +411,7 @@ def tanFastIR (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64)
     Exp [.u64, .u64, .f64] .f64 :=
   .ite (.ult (v# 0) (.word (0x41d0000000000000#64))) (d1CWIR kerIR) (d1PHIR kerIR)
 
-private theorem tanFastIR_eval {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
+theorem tanFastIR_eval {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
     {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hk : D1KerIR kerIR ker) :
     TanFastIR (tanFastIR kerIR) (c64FastG d1CWF ker) := by
   intro x

@@ -83,4 +83,17 @@ def tanfIn : InFamily IR.Fn1I where
 def ofTanfIn (c : CertifiedTanfIn) : InImpl tanfIn :=
   ⟨c.fn, c.theorem_, some "Mathri.TMD.tanf_in_tmd", c.sound, none⟩
 
+/-- The interval version of `tan`. -/
+def tanIn : InFamily IR.Fn1DI where
+  name := "tan"
+  progs := .f64
+  promise f := TanSpec64In f.run
+  doc := "for every finite binary64 x, mathri_tan_in(x) is [lo, hi] with lo <= tan x <= hi and no
+   finite binary64 strictly between lo and hi (lo == hi only at x = ±0, which gives [x, x]); NaN and
+   infinities give [NaN, NaN]."
+
+/-- The interval `tan`, and its FMA-free variant. -/
+def ofTanIn (c n : CertifiedTan64In) : InImpl tanIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.tan_in_tmd", c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
+
 end Mathri.Tan

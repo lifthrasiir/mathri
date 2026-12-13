@@ -840,6 +840,13 @@ public import Mathri.Tan.F64.CR.LinAcc
 public import Mathri.Tan.F64.CR.TMD
 public import Mathri.Tan.F64.Div
 public import Mathri.Tan.F64.Fn
+public import Mathri.Tan.F64.IN.Acc
+public import Mathri.Tan.F64.IN.AccOut
+public import Mathri.Tan.F64.IN.Fast
+public import Mathri.Tan.F64.IN.FastIR
+public import Mathri.Tan.F64.IN.Fn
+public import Mathri.Tan.F64.IN.Gen
+public import Mathri.Tan.F64.IN.LinAcc
 public import Mathri.Tan.F64.IN.TMD
 public import Mathri.Tan.F64.NoFma
 public import Mathri.Tan.F64.NoFma.Quot
