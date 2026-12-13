@@ -86,7 +86,9 @@ static void check(float y, float x) {
 #else
 #if defined MATHRI_TEST_DIR || defined MATHRI_TEST_ANY
 static const int dmodes[3] = {FE_DOWNWARD, FE_UPWARD, FE_TOWARDZERO};
+#ifdef MATHRI_TEST_DIR
 static const mpfr_rnd_t dmpfr[3] = {MPFR_RNDD, MPFR_RNDU, MPFR_RNDZ};
+#endif
 static const char *dname[3] = {"RD", "RU", "RZ"};
 #endif
 
