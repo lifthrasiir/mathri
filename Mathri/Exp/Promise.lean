@@ -28,6 +28,16 @@ def expf : Family IR.Fn1 where
 
 def ofExpf (c : CertifiedExpf) : Impl expf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
+/-- The promise of `mathri_expf_<acc>`, of the function a program computes. -/
+def expfOn (g : FloatLib.Floats.Binary32 → FloatLib.Floats.Binary32) : Acc → Prop
+  | .cr => ExpSpec32CR g
+  | .p n => ExpSpec32 g n
+
+/-- A faithful program of `expf` proved in every rounding mode. -/
+def anyExpf (c : CertifiedExpf) (h : ∀ m : IR.Mode, ExpSpec32 (c.fn.runM m) c.p) (thm : String) :
+    AnyMode32 :=
+  ⟨expf, expfOn, fun _ a => by cases a <;> exact Iff.rfl, ofExpf c, h, thm⟩
+
 def ofExpfCR (c : CertifiedExpfCR) : Impl expf :=
   ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.expf_tmd", c.sound, none⟩
 
