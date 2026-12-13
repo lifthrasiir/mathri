@@ -37,7 +37,7 @@ def endsSF (c : Binary64) (e : BitVec 64) : Binary64 × Binary64 :=
 
 /-- **A word with the sign bit** is finite with the word without it, and its value is the
 negation. -/
-private theorem neg_word {w : ℕ} (h1 : 2 ^ 63 ≤ w) (h2 : w < 2 ^ 64) :
+theorem neg_word {w : ℕ} (h1 : 2 ^ 63 ≤ w) (h2 : w < 2 ^ 64) :
     (Fin64 (ExecFloat.Binary.ofNatBits w : Binary64) ↔
       Fin64 (ExecFloat.Binary.ofNatBits (w - 2 ^ 63) : Binary64)) ∧
     (Fin64 (ExecFloat.Binary.ofNatBits w : Binary64) →

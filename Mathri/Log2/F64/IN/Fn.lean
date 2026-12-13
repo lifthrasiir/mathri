@@ -21,7 +21,7 @@ module
 
 public import Mathri.Log2.F64.Fn
 public import Mathri.Exp2.F64.IN.Fn
-public import Mathri.F64.EndsS
+public import Mathri.F64.EndsSIR
 
 @[expose] public section
 
@@ -71,24 +71,6 @@ def l64InF (nf : Bool) (W : L64Words) (acc : BitVec 64 → Binary64) : Binary64 
   l64InShell (l64InMainF nf W acc)
 
 /-! ## The program -/
-
-/-- The ends from `[e, c, …]` (`endsSF`). -/
-def endsSIR {Γ : List Ty} : Exp (.u64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
-  -- wc: [wc, e, c]
-  .let_ (.bits64 (v# 1))
-  -- nz: [nz, wc, e, c]
-  (.let_ (.shr (.iadd (.and (v# 1) (.word 0x7fffffffffffffff#64)) (.word 0x7fffffffffffffff#64)) 63)
-  -- dn: [dn, nz, wc, e, c]
-  (.let_ (.shr (.iadd (v# 0) (.shr (v# 2) 63)) 1)
-  -- m: [m, dn, nz, wc, e, c]
-  (.let_ (.isub (.word 0#64) (.shr (v# 2) 63))
-    (.tcons (.ofBits64 (.isub (v# 3) (.isub (.xor (v# 1) (v# 0)) (v# 0))))
-      (.tcons (.ofBits64 (.iadd (v# 3) (.isub (.xor (.isub (v# 2) (v# 1)) (v# 0)) (v# 0)))) .tnil)))))
-
-theorem endsSIR_eval {Γ : List Ty} (c : Binary64) (e : BitVec 64) (ρ : Env Γ) :
-    endsSIR.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons e (.cons c ρ)) =
-      ((endsSF c e).1, (endsSF c e).2, ()) := by
-  simp only [endsSIR, endsSF, Exp.evalP, Env.get]
 
 /-- `(c, bits(c))` of a program. -/
 def withBitsIR {Γ : List Ty} (r : Exp Γ .f64) : Exp Γ (.tup [.f64, .u64]) :=

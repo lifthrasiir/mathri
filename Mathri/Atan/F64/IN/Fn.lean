@@ -23,6 +23,7 @@ module
 
 public import Mathri.Atan.F64.CR.FnRun
 public import Mathri.Log2.F64.IN.Fn
+public import Mathri.F64.EndsSIR
 import Mathri.Atan.F64.FnEval
 
 @[expose] public section
@@ -115,14 +116,14 @@ theorem arc64InSelIR_eval {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
 
 /-- The ends `endsSF c e` of a main path `m` giving `(c, e)`. -/
 def arcEndsIR (m : Exp Γ (.tup [.f64, .u64])) : Exp Γ (.tup [.f64, .f64]) :=
-  .unpack m Mathri.Log2.endsSIR
+  .unpack m Mathri.F64.endsSIR
 
 theorem arcEndsIR_eval (m : Exp Γ (.tup [.f64, .u64])) (ρ : Env Γ) {c : Binary64} {e : BitVec 64}
     (hm : m.evalP a64Pool ρ = (c, e, ())) :
     (arcEndsIR m).evalP a64Pool ρ = ((endsSF c e).1, (endsSF c e).2, ()) := by
-  show Mathri.Log2.endsSIR.evalP a64Pool (Env.pushT (m.evalP a64Pool ρ) ρ) = _
+  show Mathri.F64.endsSIR.evalP a64Pool (Env.pushT (m.evalP a64Pool ρ) ρ) = _
   rw [hm]
-  exact Mathri.Log2.endsSIR_eval c e ρ
+  exact Mathri.F64.endsSIR_eval c e ρ
 
 /-- The pair `k` with the sign of `ux` on both words, on `[ux, …]`. -/
 def sgnPairIR (k : Exp (.u64 :: Γ) (.tup [.f64, .f64])) : Exp (.u64 :: Γ) (.tup [.f64, .f64]) :=

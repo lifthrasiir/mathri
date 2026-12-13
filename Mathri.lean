@@ -375,6 +375,9 @@ public import Mathri.F64.Directed
 public import Mathri.F64.EFT
 public import Mathri.F64.Ends
 public import Mathri.F64.EndsS
+public import Mathri.F64.EndsSIR
+public import Mathri.F64.EndsZ
+public import Mathri.F64.ExcIR
 public import Mathri.F64.FastSum
 public import Mathri.F64.Next
 public import Mathri.F64.Ops
