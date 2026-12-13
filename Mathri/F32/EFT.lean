@@ -288,8 +288,10 @@ theorem ulp_ge_pow {v : ℝ} {E : ℤ} (h : (2 : ℝ) ^ E ≤ |v|) : (2 : ℝ) ^
   obtain ⟨c, -, hc, -, hE⟩ := ulp_spec v
   rw [hc]; exact zpow_le_zpow_right₀ (by norm_num) (hE E h)
 
-/-- **Faithful rounding.** A real within half an ulp of `s` rounds to within one ulp of `s`. -/
-theorem faithful {z s : ℝ} (h : |z - s| ≤ ulp s / 2) : |Model.roundAt fmt z - s| ≤ ulp s := by
+/-- **Faithful rounding.** A real within half an ulp of `s` rounds to within one ulp of `s`: by
+any `w` at least as close to it as rounding to nearest (`faithful` for rounding to nearest). -/
+theorem faithful_of_le {z s w : ℝ} (hw : |w - z| ≤ |Model.roundAt fmt z - z|)
+    (h : |z - s| ≤ ulp s / 2) : |w - s| ≤ ulp s := by
   obtain ⟨c, hc, hu, hs, -⟩ := ulp_spec s
   rw [hu] at h ⊢
   have hg := two_zpow_pos c
@@ -327,11 +329,10 @@ theorem faithful {z s : ℝ} (h : |z - s| ≤ ulp s / 2) : |Model.roundAt fmt z 
   have hb : s ≤ a + g := by
     have := mul_le_mul_of_nonneg_right hf1.le hg.le
     rw [div_mul_cancel₀ _ hg.ne'] at this; linarith
-  have da := round_nearest ga z
-  have db := round_nearest gb z
+  have da := hw.trans (round_nearest ga z)
+  have db := hw.trans (round_nearest gb z)
   push_cast at db
   rw [add_mul, one_mul] at db
-  set w := Model.roundAt fmt z
   have h' := abs_le.1 h
   rw [abs_le]
   rcases le_or_gt z a with hz | hz
@@ -350,5 +351,9 @@ theorem faithful {z s : ℝ} (h : |z - s| ≤ ulp s / 2) : |Model.roundAt fmt z 
     rw [abs_of_neg (by linarith : a + g - z < 0)] at db
     have e2 := abs_le.1 (show |w - z| ≤ -(a + g - z) from db)
     constructor <;> linarith
+
+/-- **Faithful rounding.** A real within half an ulp of `s` rounds to within one ulp of `s`. -/
+theorem faithful {z s : ℝ} (h : |z - s| ≤ ulp s / 2) : |Model.roundAt fmt z - s| ≤ ulp s :=
+  faithful_of_le le_rfl h
 
 end Mathri.F32

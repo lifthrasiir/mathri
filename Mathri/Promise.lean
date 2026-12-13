@@ -12,6 +12,7 @@ import Mathri.F32.EFT
 import Mathri.F64.EFT
 import Mathri.F32.Directed
 import Mathri.IR
+import Mathri.IR.Mode
 
 namespace Mathri
 
@@ -389,5 +390,24 @@ end Dir32Of2
 (`p` the precision) leaves at least one correct bit, `N ≤ p - 2`. -/
 def grid (is64 : Bool) : List Acc :=
   .cr :: (List.range (if is64 then 52 else 23)).map fun n => .p n
+
+/-! ## Programs for every rounding mode
+
+The C runs a program behind a rounding-mode guard (`MATHRI_RM_RETRY`, `MATHRI_RM_ENTRY`): in any mode
+but round-to-nearest it runs again in round-to-nearest, since the theorems are about `run`. A program
+proved for every mode (`IR.Fn1.runM`) needs no guard: `mathri-emit` prints it without one. Its result
+may differ from round-to-nearest's; its promise holds in each mode. -/
+
+/-- A binary32 program of one argument that keeps its promise in every rounding mode. The family's
+promise is a property of the function the program computes (`onRun`, `promise_iff`), which holds of
+the program run in each mode. -/
+structure AnyMode32 where
+  F : Family IR.Fn1
+  onRun : (Binary32 → Binary32) → Acc → Prop
+  promise_iff : ∀ f a, F.promise f a ↔ onRun f.run a
+  impl : Impl F
+  anyMode : ∀ m : IR.Mode, onRun (impl.fn.runM m) impl.acc
+  /-- The theorem of `anyMode`, for the C file. -/
+  theorem_ : String
 
 end Mathri
