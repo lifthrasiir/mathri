@@ -22,7 +22,6 @@ import Mathri.F64.Scale
 namespace Mathri.Atan2
 
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-open Mathri.Atan (d64 bits64)
 
 set_option exponentiation.threshold 2000
 set_option maxRecDepth 100000

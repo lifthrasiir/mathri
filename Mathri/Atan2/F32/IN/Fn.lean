@@ -20,7 +20,7 @@ namespace Mathri.Atan2
 
 open Mathri.IR Mathri.F64 FloatLib.Floats
 open Mathri.Exp2 (Ends32 endsW endsWIR m63 k46)
-open Mathri.Atan (AtWords ArcAccData ofW f64w nan32 wordOf)
+open Mathri.Atan (AtWords ArcAccData ofW nan32 wordOf)
 
 /-! ## The Lean model -/
 

@@ -159,7 +159,7 @@ theorem nfThDiv_ops {nh nl dh dl : Binary64} (fnh : Fin64 nh) (fnl : Fin64 nl) (
   simp only [nfRem]
   have ann : |val nh| ≤ 1 / 2 := by rw [abs_of_nonneg (by linarith only [hnh0])]; exact hnh1
   have adh : |val dh| ≤ 1 := by rw [abs_of_pos (by linarith only [hdh1])]; exact hdh2
-  obtain ⟨fq, eq, aq⟩ := Mathri.Atan.rn_div fnh fdh ann hdh1 (by norm_num)
+  obtain ⟨fq, eq, aq⟩ := Mathri.F64.rn_div fnh fdh ann hdh1 (by norm_num)
   have eq' := weaken_η eq
   -- `q0 ≥ 1/64`: `nh/dh ≥ 1/32`
   have hd0 : 0 < val dh := by linarith only [hdh1]
@@ -192,7 +192,7 @@ theorem nfThDiv_ops {nh nl dh dl : Binary64} (fnh : Fin64 nh) (fnl : Fin64 nl) (
   obtain ⟨fm, em, am⟩ := rn_mul fq fdl hq2 hdl (by norm_num)
   obtain ⟨fk, ek, ak⟩ := rn_sub fnl fm hnl am (by norm_num)
   obtain ⟨fs, es, as2⟩ := rn_add fr fk ar ak (by norm_num)
-  obtain ⟨fql, eql, aql⟩ := Mathri.Atan.rn_div fs fdh as2 hdh1 (by norm_num)
+  obtain ⟨fql, eql, aql⟩ := Mathri.F64.rn_div fs fdh as2 hdh1 (by norm_num)
   have key := nfThDiv_real hdh1 hdh2 (by linarith only [hnh0]) hnh1 hnl hdl eq' hp hpe
     (weaken_η ea1) (weaken_η er) (weaken_η em) (weaken_η ek) (weaken_η es) (weaken_η eql)
   exact ⟨fq, by linarith only [hq2], eq', fql, key.2, key.1⟩

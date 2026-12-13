@@ -15,7 +15,8 @@ import Mathri.F64.Bits
 import Mathri.Real.PiBounds
 import Mathri.Pi.F64.CR.TMD
 import Mathri.Sin.F64.CR.AccRound
-import Mathri.Sin.F64.Word
+import Mathri.F64.Word
+import Mathri.Sin.F64.PHR
 
 namespace Mathri.Pi
 

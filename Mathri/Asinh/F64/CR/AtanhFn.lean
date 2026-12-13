@@ -30,16 +30,16 @@ def atCRwTiny : BitVec 64 := 0x3e40000000000000#64
 
 /-- The fast path's answer when Ziv's test passes (halved), else the accurate path on `x`'s word. -/
 def atCRSel (z : Binary64 × Binary64) (acc : BitVec 64 → Binary64) (x : Binary64) : Binary64 :=
-  if 0 < (Mathri.Atan.bits64 z.1 ^^^ Mathri.Atan.bits64 z.2).toNat then acc (Mathri.Atan.bits64 x)
+  if 0 < (F64.bits64 z.1 ^^^ F64.bits64 z.2).toNat then acc (F64.bits64 x)
   else Mathri.Atan.a64Sgn (z.1 * d64 wHalfAt) x
 
 /-- `atanh_cr`, around the accurate path `acc` on the word of `x`. -/
 def atanhCRF (W : L64Words) (acc : BitVec 64 → Binary64) (x : Binary64) : Binary64 :=
   if (Mathri.Atan.absW x).toNat < 0x3ff0000000000000 then
     if (Mathri.Atan.absW x).toNat < atCRwTiny.toNat then x
-    else if (Mathri.Atan.absW x).toNat < wTiny.toNat then acc (Mathri.Atan.bits64 x)
-    else atCRSel (asZiv W (atCRArg (Mathri.Atan.d64 (Mathri.Atan.absW x).toNat)).2
-        (atCRArg (Mathri.Atan.d64 (Mathri.Atan.absW x).toNat)).1) acc x
+    else if (Mathri.Atan.absW x).toNat < wTiny.toNat then acc (F64.bits64 x)
+    else atCRSel (asZiv W (atCRArg (F64.d64 (Mathri.Atan.absW x).toNat)).2
+        (atCRArg (F64.d64 (Mathri.Atan.absW x).toNat)).1) acc x
   else if (Mathri.Atan.absW x).toNat < 0x3ff0000000000001 then Mathri.Atan.a64Sgn (d64 wInfAt) x
   else d64 Mathri.Atan.wNaN64
 

@@ -30,7 +30,7 @@ theorem lfKer_fin {W : L2Words} {c1 c2 c3 c4 c5 c6 c7 : ℚ} (hI : L2Inst W c1 c
   have hu : u = 1 / 2 ^ 53 := by norm_num
   rw [hu] at hb
   set y2 := val (l2KerF W x)
-  set L := val (Log2.f64w wLn2)
+  set L := val (F64.f64w wLn2)
   have hy2 : |y2| ≤ 152 := by
     have := abs_sub_abs_le_abs_sub y2 ℓ2
     have : c * (1 / 2 ^ 53) * |ℓ2| ≤ 1 := by nlinarith only [hc7, hc0, hℓ150, abs_nonneg ℓ2]

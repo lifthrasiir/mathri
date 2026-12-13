@@ -24,8 +24,8 @@ set_option maxRecDepth 40000 in
 /-- **The arguments of Ziv's test**, given the branch the word test takes. -/
 theorem asArgCR_spec {a : Binary64} (fa : Fin64 a) (ha0 : 1 / 2 ^ 26 ≤ val a)
     (ha1 : val a < 2 ^ 1022)
-    (hs : (Mathri.Atan.bits64 a).toNat < wBig.toNat → val a ≤ 2 ^ 25)
-    (hb : ¬ (Mathri.Atan.bits64 a).toNat < wBig.toNat → 2 ^ 25 ≤ val a) :
+    (hs : (F64.bits64 a).toNat < wBig.toNat → val a ≤ 2 ^ 25)
+    (hb : ¬ (F64.bits64 a).toNat < wBig.toNat → 2 ^ 25 ≤ val a) :
     Fin64 (asArgCR a).1 ∧ Fin64 (asArgCR a).2 ∧ 2 ^ (-1022 : ℤ) ≤ val (asArgCR a).2 ∧
       |Real.log (val (asArgCR a).2) + val (asArgCR a).1 - Real.arsinh (val a)| ≤
         Real.arsinh (val a) / 2 ^ 68 ∧
@@ -35,7 +35,7 @@ theorem asArgCR_spec {a : Binary64} (fa : Fin64 a) (ha0 : 1 / 2 ^ 26 ≤ val a)
   have hη0 : 0 ≤ η := by positivity
   have hA0 : 0 < val a := lt_of_lt_of_le (by norm_num) ha0
   unfold asArgCR
-  by_cases h : (Mathri.Atan.bits64 a).toNat < wBig.toNat
+  by_cases h : (F64.bits64 a).toNat < wBig.toNat
   · simp only [h, ↓reduceIte]
     obtain ⟨fth, ftl, h1, -, htl, ht⟩ := asinhT_spec fa ha0 (hs h)
     set th := (asinhT a).1

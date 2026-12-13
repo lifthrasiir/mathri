@@ -166,7 +166,7 @@ theorem e2CoreM_spec (m : Mode) {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hI : E2Ins
     rw [e]; exact (abs_add_le _ _).trans (add_le_add hpoly happrox)
   have hε : 1 / 2 ^ 55 + (((1 / 2 ^ 50 : ℚ) : ℝ) + 1 / 2 ^ 48) ≤ 1 / 2 ^ 47 := by norm_num
   have hqa : |val q| ≤ 1 / 44 := by
-    have := abs_le_of_sub' hq; linarith only [this, hQ, hε]
+    have := abs_le_of_sub hq; linarith only [this, hQ, hε]
   -- tq = te·q, y = te + tq
   have hAq : |A * val q| ≤ 2 ^ (131 : ℤ) := by
     rw [abs_mul, abs_of_pos hA0]
@@ -179,7 +179,7 @@ theorem e2CoreM_spec (m : Mode) {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hI : E2Ins
   rw [htev] at etq
   set tq := ExecFloat.Binary.mul te q m with htqd
   have htqa : |val tq| ≤ 2 ^ (133 : ℤ) := by
-    have := abs_le_of_sub' etq
+    have := abs_le_of_sub etq
     have h1 : 2 * u * |A * val q| ≤ 2 ^ (131 : ℤ) := by
       have hu1 : 2 * u ≤ 1 := by norm_num
       calc 2 * u * |A * val q| ≤ 1 * |A * val q| :=

@@ -33,7 +33,7 @@ namespace Mathri.Pow
 
 open Mathri.IR Mathri.F64 FloatLib.Floats
 open Mathri.Log2 (L2Words l2KerF l2KerIR)
-open Mathri.Exp2 (E2Words e2CoreF e2CoreIR wSH f64w)
+open Mathri.Exp2 (E2Words e2CoreF e2CoreIR wSH)
 
 /-- The word of a binary32 value. -/
 abbrev wordOf (x : Binary32) : BitVec 32 := BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)

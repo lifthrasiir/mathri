@@ -13,8 +13,8 @@ namespace Mathri.Asinh
 
 open Mathri.IR Mathri.IR.Lin Mathri.Atan
 open Mathri.Log2 (ow ow_toNat ow_add ow_mul ow_sub ow_shr ow_shl ow_and ow_sel ite_pos01 limbTab
-  limbTab_lt limbTab_length limbTab_val L64AccData L64LinOK L64LinOK_spec l64HorOK l64Hor gHorL gHorL_spec
-  lval_rep bnd_sum bnd_S2)
+  limbTab_lt limbTab_length limbTab_val L64AccData L64LinOK L64LinOK_spec l64HorOK l64Hor gHorL
+  gHorL_spec lval_rep bnd_sum bnd_S2)
 open Mathri.Exp2 (ite_t ite_f lval_single)
 
 variable {Γ₀ : List Ty}

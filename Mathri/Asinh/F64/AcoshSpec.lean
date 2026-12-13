@@ -27,13 +27,13 @@ set_option maxRecDepth 8000 in
 theorem acoshKF_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {x : Binary64} (fx : Fin64 x)
     (hx0 : 1 + 1 / 2 ^ 52 ≤ val x)
-    (hs : (Mathri.Atan.bits64 x).toNat < wBig.toNat → val x ≤ 2 ^ 25)
-    (hb : ¬ (Mathri.Atan.bits64 x).toNat < wBig.toNat → 2 ^ 25 ≤ val x) :
+    (hs : (F64.bits64 x).toNat < wBig.toNat → val x ≤ 2 ^ 25)
+    (hb : ¬ (F64.bits64 x).toNat < wBig.toNat → 2 ^ 25 ≤ val x) :
     Fin64 (acoshKF W x) ∧ |val (acoshKF W x) - Real.arcosh (val x)| ≤ ulp (Real.arcosh (val x)) := by
   have hL := arcosh_ge hx0
   have hL0 : 0 ≤ Real.arcosh (val x) := le_trans (by norm_num) hL
   unfold acoshKF acoshArg
-  by_cases h : (Mathri.Atan.bits64 x).toNat < wBig.toNat
+  by_cases h : (F64.bits64 x).toNat < wBig.toNat
   · simp only [h, ↓reduceIte]
     obtain ⟨fth, ftl, h1, htl, ht⟩ := acoshT_spec fx hx0 (hs h)
     obtain ⟨fy, v, hv, ev⟩ := lnDD_spec hI fth ftl h1 htl
@@ -136,7 +136,7 @@ theorem acosh64F_faithful {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 :
     have hn : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 := by omega
     have va : val x = wordAbs (ExecFloat.Binary.toNatBits x) := by
       rw [sp64_val_sign hx hn, ite_eq_left hp, one_mul, hm]
-    have hb : (Mathri.Atan.bits64 x).toNat = ExecFloat.Binary.toNatBits x := sp64_bits x
+    have hb : (F64.bits64 x).toNat = ExecFloat.Binary.toNatBits x := sp64_bits x
     exact acoshKF_spec hI hx
       (by rw [va, ← wa_one1]; exact sp64_le (by norm_num) (by omega))
       (fun h => by

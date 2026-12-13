@@ -130,9 +130,9 @@ theorem atanh64F_ends (W : L64Words) : AtanhEnds64 (atanh64F W) := by
   · unfold atanh64F; rfl
   · unfold atanh64F
     rw [sp64_absW]
-    have h1 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < Mathri.Atan.wOne64 + 1 :=
+    have h1 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < F64.wOne64 + 1 :=
       fun h => hx (sp64_dom h)
-    unfold Mathri.Atan.wOne64 at h1
+    unfold F64.wOne64 at h1
     rw [ite_eq_right_of_eq_false _ _ (eq_false (by omega)),
       ite_eq_right_of_eq_false _ _ (eq_false (by omega))]
     exact sp64_isNaN_nan
@@ -163,15 +163,15 @@ theorem atanh64F_faithful {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 :
   · exfalso
     have hn : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 := by omega
     obtain ⟨-, -, -, hv⟩ := sp64_abs hx hn
-    have he : ExecFloat.Binary.toNatBits x % 2 ^ 63 = Mathri.Atan.wOne64 := by
-      unfold Mathri.Atan.wOne64; omega
+    have he : ExecFloat.Binary.toNatBits x % 2 ^ 63 = F64.wOne64 := by
+      unfold F64.wOne64; omega
     rw [he, sp64_wa_one] at hv
     exact absurd hx1 (by rw [hv]; norm_num)
   · exfalso
     have hn : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 := by omega
     obtain ⟨-, -, -, hv⟩ := sp64_abs hx hn
-    have := sp64_le (a := Mathri.Atan.wOne64 + 1) (c := ExecFloat.Binary.toNatBits x % 2 ^ 63)
-      (by unfold Mathri.Atan.wOne64; norm_num) (by unfold Mathri.Atan.wOne64; omega)
+    have := sp64_le (a := F64.wOne64 + 1) (c := ExecFloat.Binary.toNatBits x % 2 ^ 63)
+      (by unfold F64.wOne64; norm_num) (by unfold F64.wOne64; omega)
     rw [sp64_wa_one1, ← hv] at this
     exact absurd (lt_of_lt_of_le (by norm_num : (1 : ℝ) < 1 + 1 / 2 ^ 52) this) (not_lt.2 hx1.le)
 

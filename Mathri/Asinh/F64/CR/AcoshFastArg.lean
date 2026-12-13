@@ -18,8 +18,8 @@ set_option maxRecDepth 40000 in
 /-- **The arguments of Ziv's test**, given the branch the word test takes. -/
 theorem acCRArg_spec {a : Binary64} (fa : Fin64 a) (ha0 : 1 + 1 / 2 ^ 52 ≤ val a)
     (ha1 : val a < 2 ^ 1022)
-    (hs : (Mathri.Atan.bits64 a).toNat < wBig.toNat → val a ≤ 2 ^ 25)
-    (hb : ¬ (Mathri.Atan.bits64 a).toNat < wBig.toNat → 2 ^ 25 ≤ val a) :
+    (hs : (F64.bits64 a).toNat < wBig.toNat → val a ≤ 2 ^ 25)
+    (hb : ¬ (F64.bits64 a).toNat < wBig.toNat → 2 ^ 25 ≤ val a) :
     Fin64 (acCRArg a).1 ∧ Fin64 (acCRArg a).2 ∧ 2 ^ (-1022 : ℤ) ≤ val (acCRArg a).2 ∧
       |Real.log (val (acCRArg a).2) + val (acCRArg a).1 - Real.arcosh (val a)| ≤
         Real.arcosh (val a) / 2 ^ 68 ∧
@@ -29,7 +29,7 @@ theorem acCRArg_spec {a : Binary64} (fa : Fin64 a) (ha0 : 1 + 1 / 2 ^ 52 ≤ val
   have hη0 : 0 ≤ η := by positivity
   have hA0 : 0 < val a := lt_of_lt_of_le (by norm_num) ha0
   unfold acCRArg
-  by_cases h : (Mathri.Atan.bits64 a).toNat < wBig.toNat
+  by_cases h : (F64.bits64 a).toNat < wBig.toNat
   · simp only [h, ↓reduceIte]
     obtain ⟨fth, ftl, h1, htl, ht⟩ := acoshT_spec fa ha0 (hs h)
     set th := (acoshT a).1

@@ -44,9 +44,6 @@ theorem horner_add {U H c m M a e B : ℝ} (hU : 0 ≤ U) (hm : |m - M| ≤ e) (
 
 /-! ## The polynomial -/
 
-theorem pm' {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) : |x * y| ≤ X * Y := by
-  rw [abs_mul]; exact mul_le_mul hx hy (abs_nonneg _) ((abs_nonneg _).trans hx)
-
 /-- The rounding error of the polynomial in any mode, on `|r| ≤ 1/63`. -/
 theorem e2PolyM_real {r c1 c2 c3 c4 c5 m5 a4 m4 a3 m3 a2 m2 a1 q : ℝ}
     (hr : |r| ≤ 1 / 63) (hc1 : |c1| ≤ 7 / 10) (hc2 : |c2| ≤ 1 / 4) (hc3 : |c3| ≤ 1 / 16)
@@ -71,16 +68,16 @@ theorem e2PolyM_real {r c1 c2 c3 c4 c5 m5 a4 m4 a3 m3 a2 m2 a1 q : ℝ}
   set P3 := c3 + r * P4 with hP3
   set P2 := c2 + r * P3 with hP2
   set P1 := c1 + r * P2 with hP1
-  have b5 : |r * c5| ≤ 1 / 63 * (1 / 512) := pm' hr hc5
+  have b5 : |r * c5| ≤ 1 / 63 * (1 / 512) := pm hr hc5
   have b4 : |P4| ≤ 1 / 64 + 1 / 63 * (1 / 512) := (abs_add_le _ _).trans (by linarith only [hc4, b5])
-  have b4' : |r * P4| ≤ 1 / 63 * (1 / 64 + 1 / 63 * (1 / 512)) := pm' hr b4
+  have b4' : |r * P4| ≤ 1 / 63 * (1 / 64 + 1 / 63 * (1 / 512)) := pm hr b4
   have b3 : |P3| ≤ 1 / 16 + 1 / 63 * (1 / 64 + 1 / 63 * (1 / 512)) :=
     (abs_add_le _ _).trans (by linarith only [hc3, b4'])
-  have b3' : |r * P3| ≤ 1 / 63 * (1 / 16 + 1 / 63 * (1 / 64 + 1 / 63 * (1 / 512))) := pm' hr b3
+  have b3' : |r * P3| ≤ 1 / 63 * (1 / 16 + 1 / 63 * (1 / 64 + 1 / 63 * (1 / 512))) := pm hr b3
   have b2 : |P2| ≤ 1 / 4 + 1 / 63 * (1 / 16 + 1 / 63 * (1 / 64 + 1 / 63 * (1 / 512))) :=
     (abs_add_le _ _).trans (by linarith only [hc2, b3'])
   have b2' : |r * P2| ≤ 1 / 63 * (1 / 4 + 1 / 63 * (1 / 16 + 1 / 63 * (1 / 64 + 1 / 63 * (1 / 512)))) :=
-    pm' hr b2
+    pm hr b2
   have b1 : |P1| ≤ 7 / 10 + 1 / 63 * (1 / 4 + 1 / 63 * (1 / 16 + 1 / 63 * (1 / 64 + 1 / 63 * (1 / 512)))) :=
     (abs_add_le _ _).trans (by linarith only [hc1, b2'])
   -- each step: `m5` … `q` against the exact partial polynomials

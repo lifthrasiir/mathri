@@ -31,7 +31,7 @@ set_option exponentiation.threshold 2000
 /-- `asinh_cr` without its fast path, around the accurate path `acc` on the word of `x`. -/
 def nfAsF (acc : BitVec 64 → Binary64) (x : Binary64) : Binary64 :=
   if (Mathri.Atan.absW x).toNat < 0x7ff0000000000000 then
-    if (Mathri.Atan.absW x).toNat < wTiny.toNat then x else acc (Mathri.Atan.bits64 x)
+    if (Mathri.Atan.absW x).toNat < wTiny.toNat then x else acc (F64.bits64 x)
   else x
 
 /-- The program. -/
@@ -98,12 +98,12 @@ theorem nfAsFn_spec {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64} {accF : Bit
 
 /-- `acosh_cr` without its fast path, around the accurate path `acc` on the word of `x`. -/
 def nfAcF (acc : BitVec 64 → Binary64) (x : Binary64) : Binary64 :=
-  if (Mathri.Atan.bits64 x).toNat < 0x7ff0000000000000 then
-    if (Mathri.Atan.bits64 x).toNat < 0x3ff0000000000001 then
-      if (Mathri.Atan.bits64 x).toNat < 0x3ff0000000000000 then d64 0x7ff8000000000000
+  if (F64.bits64 x).toNat < 0x7ff0000000000000 then
+    if (F64.bits64 x).toNat < 0x3ff0000000000001 then
+      if (F64.bits64 x).toNat < 0x3ff0000000000000 then d64 0x7ff8000000000000
       else d64 0
-    else acc (Mathri.Atan.bits64 x)
-  else if (Mathri.Atan.bits64 x).toNat < 0x7ff0000000000001 then x
+    else acc (F64.bits64 x)
+  else if (F64.bits64 x).toNat < 0x7ff0000000000001 then x
   else d64 0x7ff8000000000000
 
 /-- The program. -/
@@ -203,7 +203,7 @@ theorem nfAcFn_spec {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64} {accF : Bit
 /-- `atanh_cr` without its fast path, around the accurate path `acc` on the word of `x`. -/
 def nfAtF (acc : BitVec 64 → Binary64) (x : Binary64) : Binary64 :=
   if (Mathri.Atan.absW x).toNat < 0x3ff0000000000000 then
-    if (Mathri.Atan.absW x).toNat < atCRwTiny.toNat then x else acc (Mathri.Atan.bits64 x)
+    if (Mathri.Atan.absW x).toNat < atCRwTiny.toNat then x else acc (F64.bits64 x)
   else if (Mathri.Atan.absW x).toNat < 0x3ff0000000000001 then Mathri.Atan.a64Sgn (d64 wInfAt) x
   else d64 Mathri.Atan.wNaN64
 
@@ -239,9 +239,9 @@ theorem nfAtF_ends (acc : BitVec 64 → Binary64) : AtanhEnds64 (nfAtF acc) := b
   · unfold nfAtF; rfl
   · unfold nfAtF
     rw [sp64_absW]
-    have h1 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < Mathri.Atan.wOne64 + 1 :=
+    have h1 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < F64.wOne64 + 1 :=
       fun h => hx (sp64_dom h)
-    unfold Mathri.Atan.wOne64 at h1
+    unfold F64.wOne64 at h1
     rw [ite_eq_right_of_eq_false _ _ (eq_false (by omega)),
       ite_eq_right_of_eq_false _ _ (eq_false (by omega))]
     exact sp64_isNaN_nan
@@ -271,8 +271,8 @@ theorem nfAtF_spec {acc : BitVec 64 → Binary64} (hA : AtAccSpec acc) :
   · exfalso
     have hn : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 := by omega
     obtain ⟨-, -, -, hv⟩ := sp64_abs hx hn
-    have := sp64_le (a := Mathri.Atan.wOne64) (c := ExecFloat.Binary.toNatBits x % 2 ^ 63)
-      (by unfold Mathri.Atan.wOne64; norm_num) (by unfold Mathri.Atan.wOne64; omega)
+    have := sp64_le (a := F64.wOne64) (c := ExecFloat.Binary.toNatBits x % 2 ^ 63)
+      (by unfold F64.wOne64; norm_num) (by unfold F64.wOne64; omega)
     rw [sp64_wa_one, ← hv] at this
     exact absurd hx1 (not_lt.2 this)
 

@@ -14,7 +14,7 @@ import Mathri.Atan2.F32.CR.Lin
 namespace Mathri.Atan2
 
 open Mathri.IR Mathri.F64 FloatLib.Floats
-open Mathri.Atan (ArcAccData f64w)
+open Mathri.Atan (ArcAccData)
 
 /-- `1 - 2^-47` and `1 + 2^-47` in binary64. -/
 def wZlo : Nat := 0x3fefffffffffffc0

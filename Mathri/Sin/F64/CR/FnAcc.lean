@@ -5,7 +5,8 @@ itself below `2^-26` (where `RN(sin x) = x`, `roundAt_sin_tiny64`), and the accu
 -/
 import Mathri.Sin.F64.CR.LinAcc
 import Mathri.Sin.F64.CR.Tiny
-import Mathri.Sin.F64.Word
+import Mathri.F64.Word
+import Mathri.Sin.F64.PHR
 import Mathri.Sin.Spec
 
 namespace Mathri.Sin

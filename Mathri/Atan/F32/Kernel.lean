@@ -26,9 +26,6 @@ structure AtWords where
   wC3 : Nat
   T : List (BitVec 64)
 
-/-- The binary64 value of a word. -/
-abbrev f64w (w : Nat) : Binary64 := ExecFloat.Binary.ofNatBits w
-
 /-- `1.5·2^52`: adding it to `0 ≤ z ≤ 64` rounds `z` to an integer, held in the low bits. -/
 def wSH : Nat := 0x4338000000000000
 

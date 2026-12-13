@@ -13,7 +13,7 @@ namespace Mathri.Pow
 
 open Mathri.IR Mathri.F64 FloatLib.Floats
 open Mathri.Log2 (L64AccData)
-open Mathri.Exp2 (A64Data f64w)
+open Mathri.Exp2 (A64Data)
 
 /-- The words of the accurate path's arguments: `(double)|x|` and `yd`. -/
 def pfEnv (ax : BitVec 32) (yd : Binary64) : Env [.u64, .u64] :=

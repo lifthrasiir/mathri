@@ -1,9 +1,9 @@
 /-
-What the faithful binary64 `sin` reads off the word of `x` instead of comparing doubles (MathriIR
-has no binary64 comparison): finiteness, the binades of `|x|` and the sign.
+What a program reads off the word of a binary64 `x` instead of comparing doubles (MathriIR has no
+binary64 comparison): finiteness, the binades of `|x|` and the sign.
 -/
 import Mathri.F64.Bits
-import Mathri.Sin.F64.PHR
+import Mathri.F64.EFT
 
 namespace Mathri.F64
 

@@ -23,8 +23,8 @@ namespace Mathri.Atan2
 variable {fm : Bool}
 
 open Mathri.IR Mathri.F64 FloatLib.Floats
-open Mathri.Atan (A64CRWords d64 bits64 a64DivS a64K2 a64Comb2Sub a64Comb2Add a64Ziv a64Sel wE63A
-  wPI2h wPI2l wPIh wPIl wZero64 a64DivSIR a64K2IR a64Comb2SubIR a64Comb2AddIR a64PairIR)
+open Mathri.Atan (A64CRWords a64DivS a64K2 a64Comb2Sub a64Comb2Add a64Ziv a64Sel wE63A wPI2h wPI2l
+  wPIh wPIl wZero64 a64DivSIR a64K2IR a64Comb2SubIR a64Comb2AddIR a64PairIR)
 
 /-! ## The program -/
 

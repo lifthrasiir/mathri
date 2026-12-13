@@ -44,9 +44,6 @@ structure L2Words where
 /-- The word of `1`. -/
 def wOne : Nat := 0x3ff0000000000000
 
-/-- The binary64 value of a word. -/
-abbrev f64w (w : Nat) : Binary64 := ExecFloat.Binary.ofNatBits w
-
 /-! ## The Lean model -/
 
 /-- The table entry at `i mod #T`. -/

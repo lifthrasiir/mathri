@@ -17,8 +17,8 @@ namespace Mathri.Atan2
 variable {fm : Bool}
 
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-open Mathri.Atan (A64CRWords A64K2OK ZivIn d64 bits64 a64DivS a64K2 a64Comb2Sub a64Comb2Add a64Sel
-  wPI2h wPI2l wPIh wPIl wZero64)
+open Mathri.Atan (A64CRWords A64K2OK ZivIn a64DivS a64K2 a64Comb2Sub a64Comb2Add a64Sel wPI2h wPI2l
+  wPIh wPIl wZero64)
 
 set_option exponentiation.threshold 2000
 

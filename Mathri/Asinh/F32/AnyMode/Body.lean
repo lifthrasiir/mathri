@@ -36,18 +36,18 @@ theorem hornDiff {x w c1 c2 c3 c4 c5 c6 c7 : ℝ} (hx : |x| ≤ 1 / 128) (hw : |
   rw [e]
   have hd := abs_nonneg d
   have hP : |c2 + x * Rx| ≤ 3 / 4 + 1 / 128 * (51 / 100) := by
-    have := abs_add_le c2 (x * Rx); have := pmA hx hR; linarith only [this, ‹|c2 + x * Rx| ≤ _›, h2]
+    have := abs_add_le c2 (x * Rx); have := pm hx hR; linarith only [this, ‹|c2 + x * Rx| ≤ _›, h2]
   have hxw : |x + w| ≤ 1 / 64 := by have := abs_add_le x w; linarith only [this, hx, hw]
-  have t1 : |d * c1| ≤ |d| * (1444 / 1000) := pmA le_rfl h1
+  have t1 : |d * c1| ≤ |d| * (1444 / 1000) := pm le_rfl h1
   have t2 : |d * (x + w) * (c2 + x * Rx)| ≤ |d| * (1 / 64) * (3 / 4 + 1 / 128 * (51 / 100)) :=
-    pmA (pmA le_rfl hxw) hP
-  have hww : |w * w| ≤ 1 / 128 * (1 / 128) := pmA hw hw
-  have t3a : |d * Rx| ≤ |d| * (51 / 100) := pmA le_rfl hR
-  have t3b : |w * (Rx - Rw)| ≤ 1 / 128 * (52 / 100 * |d|) := pmA hw hRR
+    pm (pm le_rfl hxw) hP
+  have hww : |w * w| ≤ 1 / 128 * (1 / 128) := pm hw hw
+  have t3a : |d * Rx| ≤ |d| * (51 / 100) := pm le_rfl hR
+  have t3b : |w * (Rx - Rw)| ≤ 1 / 128 * (52 / 100 * |d|) := pm hw hRR
   have t3 : |d * Rx + w * (Rx - Rw)| ≤ |d| * (51 / 100) + 1 / 128 * (52 / 100 * |d|) := by
     have := abs_add_le (d * Rx) (w * (Rx - Rw)); linarith only [this, t3a, t3b]
   have t3' : |w * w * (d * Rx + w * (Rx - Rw))| ≤
-      1 / 128 * (1 / 128) * (|d| * (51 / 100) + 1 / 128 * (52 / 100 * |d|)) := pmA hww t3
+      1 / 128 * (1 / 128) * (|d| * (51 / 100) + 1 / 128 * (52 / 100 * |d|)) := pm hww t3
   have s1 := abs_add_le (d * c1 + d * (x + w) * (c2 + x * Rx)) (w * w * (d * Rx + w * (Rx - Rw)))
   have s2 := abs_add_le (d * c1) (d * (x + w) * (c2 + x * Rx))
   linarith only [s1, s2, t1, t2, t3', hd]
@@ -111,8 +111,8 @@ theorem bodyCoreM (m : Mode) {wh zl c1 cl C1h C1l C2 C3 C4 C5 C6 C7 s0 ll w1 wd 
   obtain ⟨ft1, et1⟩ := mulA m fwd fc1 (ex0 wd) hwd' (ex0 c1) hc1 (S := 1 / 2 ^ 31) (by norm_num)
     (by norm_num)
   rw [dt1] at ft1 et1
-  have pth : |val w1 * val c1| ≤ 1 / 128 * (1443 / 1000) := pmA hw1' hc1
-  have pt1 : |val wd * val c1| ≤ 1 / 2 ^ 32 * (1443 / 1000) := pmA hwd' hc1
+  have pth : |val w1 * val c1| ≤ 1 / 128 * (1443 / 1000) := pm hw1' hc1
+  have pt1 : |val wd * val c1| ≤ 1 / 2 ^ 32 * (1443 / 1000) := pm hwd' hc1
   have hth : |val th| ≤ 1 / 88 := by
     have := abs_sub_abs_le_abs_sub (val th) (val w1 * val c1); linarith only [this, eth, pth]
   have ht1 : |val t1| ≤ 1 / 2 ^ 31 := by
@@ -132,7 +132,7 @@ theorem bodyCoreM (m : Mode) {wh zl c1 cl C1h C1l C2 C3 C4 C5 C6 C7 s0 ll w1 wd 
     simp only [hornR, mul_zero, add_zero] at hR
     have k1 := abs_add_le (val C2) (x * (val C3 + x * (val C4 + x * (val C5 + x * (val C6 +
       x * val C7)))))
-    have k2 := pmA hx hR
+    have k2 := pm hx hR
     linarith only [k1, k2, b2]
   obtain ⟨flo, elo, blo, zlo⟩ := loM m fwh fzl fcl f1h fq hx hzl bcl b1h eq hP dm0 dm df dg dg2 dm1
     db dlo
@@ -178,11 +178,11 @@ theorem bodyCoreM (m : Mode) {wh zl c1 cl C1h C1l C2 C3 C4 C5 C6 C7 s0 ll w1 wd 
     have hHP : Hx = x * (val c1 + K) + x * x * P := by rw [hHx, hPd, hKd]; ring
     -- the remainder of `lo`
     have r1 : |x * (val cl - K)| ≤ 1 / 128 * (1 / 9007199254740992 * (1 / 2 ^ 21) + 1 / 2 ^ 200) := by
-      refine pmA hx ?_; unfold RE at rcl; linarith only [rcl, hK]
-    have r2 : |val zl * val C1h| ≤ 1 / 2 ^ 58 * (1443 / 1000) := pmA hzl b1h
+      refine pm hx ?_; unfold RE at rcl; linarith only [rcl, hK]
+    have r2 : |val zl * val C1h| ≤ 1 / 2 ^ 58 * (1443 / 1000) := pm hzl b1h
     have r3 : |2 * x * val zl * P| ≤ 2 * (1 / 128) * (1 / 2 ^ 58) * (76 / 100) := by
       rw [show 2 * x * val zl * P = 2 * (x * val zl * P) by ring, abs_mul, abs_two]
-      have := pmA (pmA hx hzl) hP
+      have := pm (pm hx hzl) hP
       linarith only [this]
     have k : val h + val l - (val s0 + val ll + Real.logb 2 (1 + w)) =
         (val l - (val f2 + val ll)) + (val f2 - (val f1 + val lo)) + (val f1 - (val e + val t1)) +

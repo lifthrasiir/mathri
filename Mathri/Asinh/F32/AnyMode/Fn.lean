@@ -29,7 +29,7 @@ def l64nRedM (m : Mode) (z r : Binary64) : Binary64 × Binary64 :=
   let zh := hi z 29
   let zo := sub64M m z zh
   let rh := hi r 31
-  let a := sub64M m (mul64M m zh r) (Log2.d64 Log2.wOne64)
+  let a := sub64M m (mul64M m zh r) (F64.d64 F64.wOne64)
   let b := mul64M m zo r
   let e := sub64M m (mul64M m zo (sub64M m r rh)) (sub64M m b (mul64M m zo rh))
   let wh := add64M m a b
@@ -40,13 +40,13 @@ def l64nBodyM (m : Mode) (W : L64Words) (z r s0 ll : Binary64) : Binary64 × Bin
   let wh := (l64nRedM m z r).1
   let zl := (l64nRedM m z r).2
   let w1 := hi wh 27
-  let th := mul64M m w1 (Log2.d64 (wC1a W))
-  let t1 := mul64M m (sub64M m wh w1) (Log2.d64 (wC1a W))
+  let th := mul64M m w1 (F64.d64 (wC1a W))
+  let t1 := mul64M m (sub64M m wh w1) (F64.d64 (wC1a W))
   let w2 := mul64M m wh wh
-  let q := add64M m (mul64M m w2 (add64M m (mul64M m w2 (add64M m (mul64M m wh (Log2.d64 W.wC7))
-      (Log2.d64 W.wC6))) (add64M m (mul64M m wh (Log2.d64 W.wC5)) (Log2.d64 W.wC4))))
-    (add64M m (mul64M m wh (Log2.d64 W.wC3)) (Log2.d64 W.wC2h))
-  let lo := add64M m (add64M m (mul64M m wh (Log2.d64 (wC1b W))) (mul64M m zl (Log2.d64 W.wC1h)))
+  let q := add64M m (mul64M m w2 (add64M m (mul64M m w2 (add64M m (mul64M m wh (F64.d64 W.wC7))
+      (F64.d64 W.wC6))) (add64M m (mul64M m wh (F64.d64 W.wC5)) (F64.d64 W.wC4))))
+    (add64M m (mul64M m wh (F64.d64 W.wC3)) (F64.d64 W.wC2h))
+  let lo := add64M m (add64M m (mul64M m wh (F64.d64 (wC1b W))) (mul64M m zl (F64.d64 W.wC1h)))
     (mul64M m (mul64M m wh (add64M m wh (add64M m zl zl))) q)
   let h := add64M m s0 th
   let e := add64M m (sub64M m s0 h) th
@@ -73,8 +73,8 @@ def lpM (m : Mode) (W : L64Words) (u : Binary64) : Binary64 :=
   let vh := add64M m (f64w wOne) u
   let q := ExecFloat.Binary.div (sub64M m u (sub64M m vh (f64w wOne))) vh m
   let small := (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits vh)).toNat < wMinN.toNat
-  let a : Binary64 := if small then Log2.d64 w1076 else Log2.d64 w1024
-  let x' : Binary64 := if small then mul64M m vh (Log2.d64 w2p52) else vh
+  let a : Binary64 := if small then F64.d64 w1076 else F64.d64 w1024
+  let x' : Binary64 := if small then mul64M m vh (F64.d64 w2p52) else vh
   let r := l64nKerM m W x' a
   add64M m (mul64M m r.1 (f64w wLn2)) (add64M m (mul64M m r.2 (f64w wLn2)) q)
 

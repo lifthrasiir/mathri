@@ -14,8 +14,8 @@ import Mathri.Atan.F64.CR.LinAtan
 namespace Mathri.Sinh
 
 open Mathri.IR Mathri.IR.Lin Mathri.Exp2 Mathri.Exp FloatLib.Floats
-open Mathri.Atan (LV Cst gCst gCst_spec gConst_spec gAdd gAdd_spec gSubSat gSubSat_spec gSubW gSubW_spec
-  gPow2 gPow2_spec gMulShr gMulShr_spec gArcOut gArcOut_spec prog_eval)
+open Mathri.Atan (LV Cst gCst gCst_spec gConst_spec gAdd gAdd_spec gSubSat gSubSat_spec gSubW
+  gSubW_spec gPow2 gPow2_spec gMulShr gMulShr_spec gArcOut gArcOut_spec prog_eval)
 open Mathri.Log2 (ow ow_toNat ow_add ow_sub ow_shl)
 
 variable {Γ₀ : List Ty}

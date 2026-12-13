@@ -16,8 +16,8 @@ import Mathri.Atan.F64.CR.LinPre
 namespace Mathri.Atan2
 
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange _root_.Real
-open Mathri.Atan (ArcAccData ArcAccInst aF arcM arcE arcTheta arc_theta_gen arc_comb_id arc_comb_sub
-  arc_comb_add)
+open Mathri.Atan (ArcAccData ArcAccInst aF arcM arcE arcTheta arc_theta_gen arc_comb_id
+  arc_comb_sub arc_comb_add)
 
 set_option exponentiation.threshold 2000
 set_option maxRecDepth 20000

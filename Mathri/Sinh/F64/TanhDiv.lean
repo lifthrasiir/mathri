@@ -105,14 +105,14 @@ theorem thDiv_spec {nh nl dh dl : Binary64} (fnh : Fin64 nh) (fnl : Fin64 nl) (f
     Fin64 (thDivF nh nl dh dl) ∧ |val (thDivF nh nl dh dl) - T| ≤ ulp T := by
   have ann : |val nh| ≤ 1 / 2 := by rw [abs_of_nonneg hnh0]; exact hnh1
   have adh : |val dh| ≤ 1 := by rw [abs_of_pos (by linarith only [hdh1])]; exact hdh2
-  obtain ⟨fq, eq, aq⟩ := Mathri.Atan.rn_div fnh fdh ann hdh1 (by norm_num)
+  obtain ⟨fq, eq, aq⟩ := Mathri.F64.rn_div fnh fdh ann hdh1 (by norm_num)
   have fnq := neg_fin fq
   have aq3 : |val (-(nh / dh))| ≤ 3 := by rw [val_neg fq, abs_neg]; linarith only [aq]
   obtain ⟨fr, er, ar⟩ := rn_fma fnq fdh fnh aq3 adh ann (by norm_num)
   obtain ⟨fm, em, am⟩ := rn_mul fq fdl aq hdl (by norm_num)
   obtain ⟨fk, ek, ak⟩ := rn_sub fnl fm hnl am (by norm_num)
   obtain ⟨fs, es, as2⟩ := rn_add fr fk ar ak (by norm_num)
-  obtain ⟨fql, eql, aql⟩ := Mathri.Atan.rn_div fs fdh as2 hdh1 (by norm_num)
+  obtain ⟨fql, eql, aql⟩ := Mathri.F64.rn_div fs fdh as2 hdh1 (by norm_num)
   obtain ⟨fy, -, -⟩ := rn_add fq fql aq aql (by norm_num)
   rw [val_neg fq] at er
   have key := thDiv_real hdh1 hdh2 hnh0 hnh1 hnl hdl (weaken_η eq) (weaken_η er) (weaken_η em)

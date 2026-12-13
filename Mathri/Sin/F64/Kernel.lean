@@ -500,25 +500,6 @@ theorem d1K_real {S C SH SL CH CL h l pc ps p pe s0 se a1 a2 a3 a4 a5 t εt εc 
 
 /-! ## The binary64 program -/
 
-/-- One rounded FMA: finite, within `u·|z| + η`, and at most `2|z| + 1`. -/
-theorem rn_fma {a b c : Binary64} {A B C : ℝ} (ha : Fin64 a) (hb : Fin64 b) (hc : Fin64 c)
-    (hA : |val a| ≤ A) (hB : |val b| ≤ B) (hC : |val c| ≤ C) (hAB : A * B + C ≤ 2 ^ 64) :
-    Fin64 (ExecFloat.Binary.fma a b c) ∧
-      |val (ExecFloat.Binary.fma a b c) - (val a * val b + val c)| ≤ u * |val a * val b + val c| + η ∧
-      |val (ExecFloat.Binary.fma a b c)| ≤ 2 * (A * B + C) + 1 := by
-  have hp : |val a * val b + val c| ≤ A * B + C := (abs_add_le _ _).trans (add_le_add (pm hA hB) hC)
-  have hf : Fin64 (ExecFloat.Binary.fma a b c) := fma_fin ha hb hc (hp.trans (hAB.trans two64_le))
-  have he : |val (ExecFloat.Binary.fma a b c) - (val a * val b + val c)| ≤
-      u * |val a * val b + val c| + η := by
-    rw [fma_val hf]; exact roundAt_err _
-  refine ⟨hf, he, ?_⟩
-  have := abs_le_of_sub he
-  have h1 : u * |val a * val b + val c| ≤ A * B + C := by
-    have : u ≤ 1 := by norm_num
-    nlinarith [abs_nonneg (val a * val b + val c)]
-  have h2 : η ≤ 1 := η_le.trans (by norm_num)
-  linarith
-
 /-- The kernel: `(s0, t)`; the result is `s0 + t`. -/
 def d1KS (S1 S2 S3 C2 C3 MH sh sl ch cl rh rl : Binary64) : Binary64 × Binary64 :=
   let z := rh * rh
@@ -620,23 +601,6 @@ theorem d1_eft {sh ch rh : Binary64} (hsh : Fin64 sh) (hch : Fin64 ch) (hrh : Fi
     have := add_err_onGrid gsh gp
     rw [← hs0v] at this
     convert this using 1; ring
-
-/-- One rounded subtraction: finite, within `u·|z| + η`, and at most `2|z| + 1`. -/
-theorem rn_sub {a b : Binary64} {A B : ℝ} (ha : Fin64 a) (hb : Fin64 b) (hA : |val a| ≤ A)
-    (hB : |val b| ≤ B) (hAB : A + B ≤ 2 ^ 64) :
-    Fin64 (a - b) ∧ |val (a - b) - (val a - val b)| ≤ u * |val a - val b| + η ∧
-      |val (a - b)| ≤ 2 * (A + B) + 1 := by
-  have hp : |val a - val b| ≤ A + B := (abs_sub _ _).trans (add_le_add hA hB)
-  have hf : Fin64 (a - b) := sub_fin ha hb (hp.trans (hAB.trans two64_le))
-  have he : |val (a - b) - (val a - val b)| ≤ u * |val a - val b| + η := by
-    rw [sub_val hf]; exact roundAt_err _
-  refine ⟨hf, he, ?_⟩
-  have := abs_le_of_sub he
-  have h1 : u * |val a - val b| ≤ A + B := by
-    have : u ≤ 1 := by norm_num
-    nlinarith [abs_nonneg (val a - val b)]
-  have h2 : η ≤ 1 := η_le.trans (by norm_num)
-  linarith
 
 set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 20000 in

@@ -107,7 +107,7 @@ theorem sinh_errM {P N s A B E : ℝ} (hE : E ≤ 1 / 2 ^ 199) (hAB : 1 / 4 ≤ 
 theorem two_η_le : 2 * η ≤ 1 / 2 ^ 199 := by
   have := η_tiny; linarith only [this]
 
-theorem two_u_eq : 2 * u = 1 / 4503599627370496 := by rw [Mathri.Sin.u_eq]; norm_num
+theorem two_u_eq : 2 * u = 1 / 4503599627370496 := by rw [Mathri.F64.u_eq]; norm_num
 
 /-- **`cosh`'s kernel in any mode**, below the overflow threshold. -/
 theorem coshKerM_spec (m : Mode) {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il : ℚ}

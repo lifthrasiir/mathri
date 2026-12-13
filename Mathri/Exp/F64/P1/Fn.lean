@@ -21,6 +21,7 @@ import Mathri.Exp2.F64.P1.Fn
 namespace Mathri.Exp
 
 open Mathri.IR Mathri.Exp2 FloatLib.Floats
+open Mathri.F64 (d64 f64w wOne64 bits64)
 
 /-- The words of `p1`: `p0`'s (for the coefficients and the slow path), the table and the
 reduction's constants. -/

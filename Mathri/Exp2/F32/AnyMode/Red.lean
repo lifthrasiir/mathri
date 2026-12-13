@@ -141,7 +141,7 @@ theorem e2RedM (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hlo : -150 < F32.va
     have : (1 : ℝ) / 2 ^ 52 * (1 / 64) = 1 / 2 ^ 58 := by norm_num
     linarith
   refine ⟨k, hk1, hk2, hrf, ?_, er'.trans (by norm_num), ?_⟩
-  · have := abs_le_of_sub' er'
+  · have := abs_le_of_sub er'
     have : (1 : ℝ) / 64 + (1 / 2 ^ 58 + 1 / 2 ^ 200) ≤ 1 / 63 := by norm_num
     linarith
   · have hbits := toNatBits_mod_normal s hsf (6755399441055744 + k) (-6)

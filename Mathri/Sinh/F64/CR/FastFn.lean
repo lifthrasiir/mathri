@@ -15,6 +15,7 @@ import Mathri.Sinh.F64.CR.Ziv
 namespace Mathri.Sinh
 
 open Mathri.IR Mathri.Exp Mathri.Exp2 FloatLib.Floats
+open Mathri.F64 (d64 f64w wOne64 bits64)
 
 /-- Ziv's test on `(h, l)`: `lb` when `lb = ub`, else the accurate path on `w`. -/
 def chZivF (fin : Binary64 → Binary64) (acc : BitVec 64 → Binary64) (w : BitVec 64)

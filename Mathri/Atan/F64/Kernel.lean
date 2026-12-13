@@ -38,15 +38,6 @@ structure A64Words where
   Th : List (BitVec 64)
   Tl : List (BitVec 64)
 
-/-- The binary64 value of a word. -/
-abbrev d64 (w : Nat) : Binary64 := ExecFloat.Binary.ofNatBits w
-
-/-- The word of a binary64 value. -/
-abbrev bits64 (x : Binary64) : BitVec 64 := BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)
-
-/-- `1`. -/
-def wOne64 : Nat := 0x3ff0000000000000
-
 /-- `0`. -/
 def wZero64 : Nat := 0
 

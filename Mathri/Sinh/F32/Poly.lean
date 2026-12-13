@@ -10,7 +10,6 @@ import Mathri.Sin.F32.CR.Kernel
 namespace Mathri.Sinh
 
 open Mathri.F64 Mathri.Sin FloatLib.Floats
-open Mathri.Exp2 (f64w)
 
 set_option exponentiation.threshold 2000
 

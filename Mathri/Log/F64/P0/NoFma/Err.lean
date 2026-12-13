@@ -14,6 +14,7 @@ import Mathri.Sin.F64.CR.FastKernel
 namespace Mathri.Log
 
 open Mathri.Log2 Mathri.Sin
+open Mathri.F64 (pm abs_add4)
 
 set_option exponentiation.threshold 2000
 

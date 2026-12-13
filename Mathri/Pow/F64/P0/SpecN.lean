@@ -26,7 +26,7 @@ theorem pnMagWord_eq (L : L64Words) (E : E64Words) (ax n : BitVec 64) :
   simp only [hw]
   by_cases hx : ax.toNat < Mathri.Log2.wMinN.toNat <;>
     simp only [hx, decide_true, decide_false, ite_true, ite_false, Bool.false_eq_true] <;>
-    split_ifs <;> (try rw [ofW64_word64]) <;> simp only [Exp2.d64, Log2.d64]
+    split_ifs <;> (try rw [ofW64_word64]) <;> simp only [F64.d64]
 
 /-- **The core's word**: below `2^63` and within an ulp of `|x|^n`, or `+∞` past the largest finite
 value. -/

@@ -19,6 +19,7 @@ import Mathri.Sinh.F64.TanhFn
 namespace Mathri.Sinh
 
 open Mathri.IR Mathri.Exp Mathri.Exp2 FloatLib.Floats
+open Mathri.F64 (d64 f64w wOne64 bits64)
 open Mathri.Atan (ArcAccData)
 
 /-- The polynomial fast path on `a` on top of the context. -/

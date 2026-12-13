@@ -27,13 +27,13 @@ theorem exH_ok : exH.use ex = true := by decide +kernel
 set_option maxRecDepth 100000 in
 theorem hard_ok : l2InHardOK (lfKerF W) ex Mathri.TMD.logfInHard = true := by
   float_decide [l2InHardOK, l2InShell, inTailF, m63, k46, e2InExF, exWordF, exEnds, exNone, endsW, Mathri.F32.tailF, lfKerF, l2KerF, l2KerG, wLn2, Mathri.Log2.F32.Inst.W, l2PolyTail, l2PolyF,
-    l2Tab, extF, rndF, cvt64F, Log2.f64w, wAdd, w1024, wOne, W, ex, Mathri.TMD.logfInHard]
+    l2Tab, extF, rndF, cvt64F, F64.f64w, wAdd, w1024, wOne, W, ex, Mathri.TMD.logfInHard]
 
 set_option maxRecDepth 100000 in
 /-- At `1` the program returns `[+0, +0]`. -/
 theorem one_ok : l2InHardOK (lfKerF W) ex [(0x3f800000, 0, 0)] = true := by
   float_decide [l2InHardOK, l2InShell, inTailF, m63, k46, e2InExF, exWordF, exEnds, exNone, endsW, Mathri.F32.tailF, lfKerF, l2KerF, l2KerG, wLn2, Mathri.Log2.F32.Inst.W, l2PolyTail, l2PolyF,
-    l2Tab, extF, rndF, cvt64F, Log2.f64w, wAdd, w1024, wOne, W, ex, Mathri.TMD.logfInHard]
+    l2Tab, extF, rndF, cvt64F, F64.f64w, wAdd, w1024, wOne, W, ex, Mathri.TMD.logfInHard]
 
 /-- The enclosure. -/
 def certified : CertifiedLogfIn where

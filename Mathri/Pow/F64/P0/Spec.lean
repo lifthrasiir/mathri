@@ -103,7 +103,7 @@ theorem pdMagWord_eq (L : L64Words) (E : E64Words) (ax : BitVec 64) (y : Binary6
   simp only [hw]
   by_cases hx : ax.toNat < Mathri.Log2.wMinN.toNat <;>
     simp only [hx, decide_true, decide_false, ite_true, ite_false, Bool.false_eq_true] <;>
-    split_ifs <;> (try rw [ofW64_word64]) <;> simp only [Exp2.d64, Log2.d64]
+    split_ifs <;> (try rw [ofW64_word64]) <;> simp only [F64.d64]
 
 
 /-- `|z|` keeps `Close64` to a positive value. -/

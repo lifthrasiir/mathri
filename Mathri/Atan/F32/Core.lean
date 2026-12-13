@@ -13,27 +13,6 @@ open Mathri.F64 Mathri.Sin FloatLib.Floats FloatLib.Floats.Formats.BinaryInterch
 
 set_option exponentiation.threshold 2000
 
-theorem rn_div {a b : Binary64} {A : ℝ} (ha : Fin64 a) (hb : Fin64 b) (hA : |val a| ≤ A)
-    (hb0 : 1 / 2 ≤ val b) (hAB : A ≤ 2 ^ 60) :
-    Fin64 (a / b) ∧ |val (a / b) - val a / val b| ≤ u * |val a / val b| + η ∧
-      |val (a / b)| ≤ 2 * (2 * A) + 1 := by
-  have hb0' : 0 < val b := by linarith
-  have hq : |val a / val b| ≤ 2 * A := by
-    rw [abs_div, abs_of_pos hb0', div_le_iff₀ hb0']
-    have := abs_nonneg (val a); nlinarith
-  have hf : Fin64 (a / b) := div_fin ha hb hb0'.ne' (hq.trans (by
-    rw [show (2 : ℝ) ^ (1023 : ℤ) = 2 ^ (1023 : ℕ) by norm_cast]
-    calc 2 * A ≤ 2 * 2 ^ 60 := by linarith
-      _ ≤ 2 ^ 1023 := by norm_num))
-  have he : |val (a / b) - val a / val b| ≤ u * |val a / val b| + η := by
-    rw [div_val hb hf]; exact roundAt_err _
-  refine ⟨hf, he, ?_⟩
-  have := abs_le_of_sub he
-  have hu : u ≤ 1 := by unfold u; exact zpow_le_one_of_nonpos₀ (by norm_num) (by norm_num)
-  have hη : η ≤ 1 := by unfold η; exact zpow_le_one_of_nonpos₀ (by norm_num) (by norm_num)
-  have : u * |val a / val b| ≤ 2 * A := (mul_le_of_le_one_left (abs_nonneg _) hu).trans hq
-  linarith
-
 theorem cast_abs_le' {q c : ℚ} (h : |q| ≤ c) : |(q : ℝ)| ≤ c := by
   rw [← Rat.cast_abs]; exact_mod_cast h
 

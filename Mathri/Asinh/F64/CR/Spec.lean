@@ -26,8 +26,8 @@ set_option exponentiation.threshold 2000
 /-- What the accurate path promises, on the word of `x`. -/
 def AsAccSpec (acc : BitVec 64 → Binary64) : Prop :=
   ∀ x : Binary64, Fin64 x → 1 / 2 ^ 26 ≤ |val x| →
-    Fin64 (acc (Mathri.Atan.bits64 x)) ∧
-      val (acc (Mathri.Atan.bits64 x)) = Model.roundAt fmt (Real.arsinh (val x))
+    Fin64 (acc (F64.bits64 x)) ∧
+      val (acc (F64.bits64 x)) = Model.roundAt fmt (Real.arsinh (val x))
 
 theorem wHuge_toNat : wHuge.toNat = 0x7fd0000000000000 := rfl
 
@@ -70,8 +70,8 @@ theorem asSel_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hn : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63) (fa : Fin64 a)
     (va : val a = wordAbs (ExecFloat.Binary.toNatBits x % 2 ^ 63)) (hxa : |val x| = val a)
     (ha0 : 1 / 2 ^ 26 ≤ val a) (ha1 : val a < 2 ^ 1022)
-    (hs : (Mathri.Atan.bits64 a).toNat < wBig.toNat → val a ≤ 2 ^ 25)
-    (hb : ¬ (Mathri.Atan.bits64 a).toNat < wBig.toNat → 2 ^ 25 ≤ val a) :
+    (hs : (F64.bits64 a).toNat < wBig.toNat → val a ≤ 2 ^ 25)
+    (hb : ¬ (F64.bits64 a).toNat < wBig.toNat → 2 ^ 25 ≤ val a) :
     Fin64 (asSel (asZiv W (asArgCR a).2 (asArgCR a).1) acc x) ∧
       val (asSel (asZiv W (asArgCR a).2 (asArgCR a).1) acc x) =
         Model.roundAt fmt (Real.arsinh (val x)) := by
@@ -119,7 +119,7 @@ theorem asinhCRF_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ
   · have hn : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 := by omega
     obtain ⟨fa, ta, va, hxa⟩ := sp64_abs hx hn
     rw [sp64_absW] at fa ta va
-    have hb : (Mathri.Atan.bits64 (Mathri.Atan.d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))).toNat =
+    have hb : (F64.bits64 (F64.d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))).toNat =
         ExecFloat.Binary.toNatBits x % 2 ^ 63 := by rw [sp64_bits, ta]
     exact asSel_spec hI hA hx hn fa va (by rw [hxa, va])
       (by rw [va, ← sp64_wa_as]; exact sp64_le (by norm_num) (by omega))

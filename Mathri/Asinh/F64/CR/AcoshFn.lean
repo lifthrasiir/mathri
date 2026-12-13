@@ -26,24 +26,24 @@ open Mathri.IR Mathri.F64 Mathri.Log2 Mathri.Log FloatLib.Floats
 
 /-- The arguments `(c, X)` of Ziv's test on `log X + c ≈ acosh x`. -/
 def acCRArg (a : Binary64) : Binary64 × Binary64 :=
-  if (Mathri.Atan.bits64 a).toNat < wBig.toNat then ((acoshT a).2 / (acoshT a).1, (acoshT a).1)
+  if (F64.bits64 a).toNat < wBig.toNat then ((acoshT a).2 / (acoshT a).1, (acoshT a).1)
   else (-(d64 wQuarter / a / a), a + a)
 
 /-- The fast path's answer when Ziv's test passes, else the accurate path on `x`'s word. -/
 def acCRSel (z : Binary64 × Binary64) (acc : BitVec 64 → Binary64) (x : Binary64) : Binary64 :=
-  if 0 < (Mathri.Atan.bits64 z.1 ^^^ Mathri.Atan.bits64 z.2).toNat then acc (Mathri.Atan.bits64 x)
+  if 0 < (F64.bits64 z.1 ^^^ F64.bits64 z.2).toNat then acc (F64.bits64 x)
   else z.1
 
 /-- `acosh_cr`, around the accurate path `acc` on the word of `x`. -/
 def acCRF (W : L64Words) (acc : BitVec 64 → Binary64) (x : Binary64) : Binary64 :=
-  if (Mathri.Atan.bits64 x).toNat < 0x7ff0000000000000 then
-    if (Mathri.Atan.bits64 x).toNat < 0x3ff0000000000001 then
-      if (Mathri.Atan.bits64 x).toNat < 0x3ff0000000000000 then d64 0x7ff8000000000000
+  if (F64.bits64 x).toNat < 0x7ff0000000000000 then
+    if (F64.bits64 x).toNat < 0x3ff0000000000001 then
+      if (F64.bits64 x).toNat < 0x3ff0000000000000 then d64 0x7ff8000000000000
       else d64 0
-    else if (Mathri.Atan.bits64 x).toNat < wHuge.toNat then
+    else if (F64.bits64 x).toNat < wHuge.toNat then
       acCRSel (asZiv W (acCRArg x).2 (acCRArg x).1) acc x
-    else acc (Mathri.Atan.bits64 x)
-  else if (Mathri.Atan.bits64 x).toNat < 0x7ff0000000000001 then x
+    else acc (F64.bits64 x)
+  else if (F64.bits64 x).toNat < 0x7ff0000000000001 then x
   else d64 0x7ff8000000000000
 
 /-! ## The program -/
@@ -101,7 +101,7 @@ def acCRIR (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) : Exp
 theorem acCRArgIR_eval (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64) (ρ : Env Γ) :
     acCRArgIR.evalP pool (.cons a ρ) = ((acCRArg a).1, (acCRArg a).2, ()) := by
   unfold acCRArgIR acCRArg
-  by_cases h : (Mathri.Atan.bits64 a).toNat < wBig.toNat
+  by_cases h : (F64.bits64 a).toNat < wBig.toNat
   · simp only [Exp.evalP, Env.get, decide_eq_true_eq, h, ↓reduceIte, acoshTIR_eval, Env.pushT,
       List.reverseAux]
   · simp only [Exp.evalP, Env.get, decide_eq_true_eq, h, ↓reduceIte]

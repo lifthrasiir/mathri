@@ -53,11 +53,6 @@ structure L64Words where
   Lh : List (BitVec 64)
   Ll : List (BitVec 64)
 
-/-- The binary64 value of a word. -/
-abbrev d64 (w : Nat) : Binary64 := ExecFloat.Binary.ofNatBits w
-
-/-- `1`. -/
-def wOne64 : Nat := 0x3ff0000000000000
 /-- `1076 = 1024 + 52`. -/
 def w1076 : Nat := 0x4090d00000000000
 /-- `2^52`. -/

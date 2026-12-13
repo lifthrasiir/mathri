@@ -29,7 +29,7 @@ theorem estrinM (m : Mode) {wh C2 C3 C4 C5 C6 C7 w2 m3 a1 m5 a2 m7 a3 n1 bq n2 q
     Fin64 q ∧ |val q - (val C2 + val wh * (val C3 + val wh * (val C4 + val wh * (val C5 +
       val wh * (val C6 + val wh * val C7)))))| ≤ 1 / 2 ^ 50 := by
   set x := val wh
-  have hxx : |x * x| ≤ 1 / 128 * (1 / 128) := pmA hw hw
+  have hxx : |x * x| ≤ 1 / 128 * (1 / 128) := pm hw hw
   obtain ⟨fw2, ew2⟩ := mulA m fwh fwh (ex0 wh) hw (ex0 wh) hw (S := 1 / 2 ^ 14) (by norm_num)
     (by norm_num)
   rw [dw2] at fw2 ew2
@@ -37,7 +37,7 @@ theorem estrinM (m : Mode) {wh C2 C3 C4 C5 C6 C7 w2 m3 a1 m5 a2 m7 a3 n1 bq n2 q
   obtain ⟨fm7, em7⟩ := mulA m fwh f7 (ex0 wh) hw (ex0 C7) b7 (S := 1 / 2 ^ 8) (by norm_num)
     (by norm_num)
   rw [dm7] at fm7 em7
-  have h7 : |x * val C7| ≤ 1 / 128 * (1 / 2) := pmA hw b7
+  have h7 : |x * val C7| ≤ 1 / 128 * (1 / 2) := pm hw b7
   obtain ⟨fa3, ea3⟩ := addA m fm7 f6 em7 (ex0 C6) (S := 1) (by
     norm_num at h7 b6 ⊢; linarith only [h7, b6]) (by norm_num)
   rw [da3] at fa3 ea3
@@ -50,7 +50,7 @@ theorem estrinM (m : Mode) {wh C2 C3 C4 C5 C6 C7 w2 m3 a1 m5 a2 m7 a3 n1 bq n2 q
   obtain ⟨fm5, em5⟩ := mulA m fwh f5 (ex0 wh) hw (ex0 C5) b5 (S := 1 / 2 ^ 8) (by norm_num)
     (by norm_num)
   rw [dm5] at fm5 em5
-  have h5 : |x * val C5| ≤ 1 / 128 * (1 / 2) := pmA hw b5
+  have h5 : |x * val C5| ≤ 1 / 128 * (1 / 2) := pm hw b5
   obtain ⟨fa2, ea2⟩ := addA m fm5 f4 em5 (ex0 C4) (S := 1) (by
     norm_num at h5 b4 ⊢; linarith only [h5, b4]) (by norm_num)
   rw [da2] at fa2 ea2
@@ -58,7 +58,7 @@ theorem estrinM (m : Mode) {wh C2 C3 C4 C5 C6 C7 w2 m3 a1 m5 a2 m7 a3 n1 bq n2 q
     have := abs_add_le (x * val C5) (val C4); linarith only [this, h5, b4]
   -- `bq = n1 + a2`
   have hN1 : |x * x * (x * val C7 + val C6)| ≤ 1 / 128 * (1 / 128) * (1 / 2 + 1 / 256) :=
-    pmA hxx hA3
+    pm hxx hA3
   obtain ⟨fbq, ebq⟩ := addA m fn1 fa2 en1 ea2 (S := 1) (by
     norm_num at hN1 hA2 ⊢; linarith only [hN1, hA2]) (by norm_num)
   rw [dbq] at fbq ebq
@@ -72,14 +72,14 @@ theorem estrinM (m : Mode) {wh C2 C3 C4 C5 C6 C7 w2 m3 a1 m5 a2 m7 a3 n1 bq n2 q
   obtain ⟨fm3, em3⟩ := mulA m fwh f3 (ex0 wh) hw (ex0 C3) b3 (S := 1 / 2 ^ 8) (by norm_num)
     (by norm_num)
   rw [dm3] at fm3 em3
-  have h3 : |x * val C3| ≤ 1 / 128 * (1 / 2) := pmA hw b3
+  have h3 : |x * val C3| ≤ 1 / 128 * (1 / 2) := pm hw b3
   obtain ⟨fa1, ea1⟩ := addA m fm3 f2 em3 (ex0 C2) (S := 1) (by
     norm_num at h3 b2 ⊢; linarith only [h3, b2]) (by norm_num)
   rw [da1] at fa1 ea1
   have hA1 : |x * val C3 + val C2| ≤ 3 / 4 + 1 / 256 := by
     have := abs_add_le (x * val C3) (val C2); linarith only [this, h3, b2]
   have hN2 : |x * x * (x * x * (x * val C7 + val C6) + (x * val C5 + val C4))| ≤
-      1 / 128 * (1 / 128) * (52 / 100) := pmA hxx hBQ
+      1 / 128 * (1 / 128) * (52 / 100) := pm hxx hBQ
   obtain ⟨fq, eq⟩ := addA m fn2 fa1 en2 ea1 (S := 1) (by
     norm_num at hN2 hA1 ⊢; linarith only [hN2, hA1]) (by norm_num)
   rw [dq] at fq eq
@@ -112,8 +112,8 @@ theorem loM (m : Mode) {wh zl cl C1h q m0 mm f g g2 m1 b lo : Binary64} {P : ℝ
   obtain ⟨fm, em⟩ := mulA m fzl f1h (ex0 zl) hzl (ex0 C1h) h1h (S := 1 / 2 ^ 57) (by norm_num)
     (by norm_num)
   rw [dm] at fm em
-  have p0 : |x * val cl| ≤ 1 / 128 * (1 / 2 ^ 20) := pmA hw hcl
-  have p1 : |y * val C1h| ≤ 1 / 2 ^ 58 * (1443 / 1000) := pmA hzl h1h
+  have p0 : |x * val cl| ≤ 1 / 128 * (1 / 2 ^ 20) := pm hw hcl
+  have p1 : |y * val C1h| ≤ 1 / 2 ^ 58 * (1443 / 1000) := pm hzl h1h
   obtain ⟨ff, ef⟩ := addA m fm0 fm em0 em (S := 1 / 2 ^ 26) (by
     norm_num at p0 p1 ⊢; linarith only [p0, p1]) (by norm_num)
   rw [df] at ff ef
@@ -130,14 +130,14 @@ theorem loM (m : Mode) {wh zl cl C1h q m0 mm f g g2 m1 b lo : Binary64} {P : ℝ
   obtain ⟨fm1, em1⟩ := mulA m fwh fg2 (ex0 wh) hw eg2 hB (S := 1 / 2 ^ 13) (by norm_num)
     (by norm_num)
   rw [dm1] at fm1 em1
-  have hM1 : |x * (x + (y + y))| ≤ 1 / 128 * (1 / 128 + 1 / 2 ^ 57) := pmA hw hB
+  have hM1 : |x * (x + (y + y))| ≤ 1 / 128 * (1 / 128 + 1 / 2 ^ 57) := pm hw hB
   obtain ⟨fb, eb⟩ := mulA m fm1 fq em1 hM1 hq hP (S := 1 / 2 ^ 13) (by norm_num) (by norm_num)
   rw [db] at fb eb
   have hF : |x * val cl + y * val C1h| ≤ 1 / 2 ^ 26 := by
     have := abs_add_le (x * val cl) (y * val C1h)
     linarith only [this, p0, p1]
   have hBB : |x * (x + (y + y)) * P| ≤ 1 / 2 ^ 13 := by
-    have := pmA hM1 hP; norm_num at this ⊢; linarith only [this]
+    have := pm hM1 hP; norm_num at this ⊢; linarith only [this]
   obtain ⟨flo, elo⟩ := addA m ff fb ef eb (S := 1 / 2 ^ 12) (by
     norm_num at hF hBB ⊢; linarith only [hF, hBB]) (by norm_num)
   rw [dlo] at flo elo

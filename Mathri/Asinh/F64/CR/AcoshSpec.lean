@@ -26,8 +26,8 @@ theorem acCRSel_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {acc : BitVec 64 → Binary64}
     (hA : AcCRAccSpec acc) {x : Binary64} (hx : Fin64 x) (h1 : 1 + 1 / 2 ^ 52 ≤ val x)
     (h2 : val x < 2 ^ 1022)
-    (hs : (Mathri.Atan.bits64 x).toNat < wBig.toNat → val x ≤ 2 ^ 25)
-    (hb : ¬ (Mathri.Atan.bits64 x).toNat < wBig.toNat → 2 ^ 25 ≤ val x) :
+    (hs : (F64.bits64 x).toNat < wBig.toNat → val x ≤ 2 ^ 25)
+    (hb : ¬ (F64.bits64 x).toNat < wBig.toNat → 2 ^ 25 ≤ val x) :
     Fin64 (acCRSel (asZiv W (acCRArg x).2 (acCRArg x).1) acc x) ∧
       val (acCRSel (asZiv W (acCRArg x).2 (acCRArg x).1) acc x) =
         Model.roundAt fmt (Real.arcosh (val x)) := by
@@ -100,7 +100,7 @@ theorem acCRF_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     have hn : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 := by omega
     have va : val x = wordAbs (ExecFloat.Binary.toNatBits x) := by
       rw [sp64_val_sign hx hn, ite_eq_left hp, one_mul, hm]
-    have hb : (Mathri.Atan.bits64 x).toNat = ExecFloat.Binary.toNatBits x := sp64_bits x
+    have hb : (F64.bits64 x).toNat = ExecFloat.Binary.toNatBits x := sp64_bits x
     have hx1 : 1 + 1 / 2 ^ 52 ≤ val x := by
       rw [va, ← wa_one1]; exact sp64_le (by norm_num) (by omega)
     split_ifs with h3

@@ -28,7 +28,7 @@ def wTiny : BitVec 64 := 0x3e50000000000000#64
 
 /-- The arguments `(c, x)` of `lnAddF` for `asinh a`. -/
 def asinhArg (a : Binary64) : Binary64 × Binary64 :=
-  if (Mathri.Atan.bits64 a).toNat < wBig.toNat then ((asinhT a).2 / (asinhT a).1, (asinhT a).1)
+  if (F64.bits64 a).toNat < wBig.toNat then ((asinhT a).2 / (asinhT a).1, (asinhT a).1)
   else (d64 wLnH, a)
 
 /-- `asinh a`, for a finite `a ≥ 2^-26`. -/
@@ -39,7 +39,7 @@ def asinhKF (W : L64Words) (a : Binary64) : Binary64 :=
 def asinh64F (W : L64Words) (x : Binary64) : Binary64 :=
   if (Mathri.Atan.absW x).toNat < 0x7ff0000000000000 then
     if (Mathri.Atan.absW x).toNat < wTiny.toNat then x
-    else Mathri.Atan.a64Sgn (asinhKF W (Mathri.Atan.d64 (Mathri.Atan.absW x).toNat)) x
+    else Mathri.Atan.a64Sgn (asinhKF W (F64.d64 (Mathri.Atan.absW x).toNat)) x
   else x
 
 /-! ## The program -/
@@ -71,7 +71,7 @@ def asinh64IR (W : L64Words) : Exp [.f64] .f64 :=
 theorem asinhArgIR_eval (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64) (ρ : Env Γ) :
     asinhArgIR.evalP pool (.cons a ρ) = ((asinhArg a).1, (asinhArg a).2, ()) := by
   unfold asinhArgIR asinhArg
-  by_cases h : (Mathri.Atan.bits64 a).toNat < wBig.toNat
+  by_cases h : (F64.bits64 a).toNat < wBig.toNat
   · simp only [Exp.evalP, Env.get, decide_eq_true_eq, h, ↓reduceIte, asinhTIR_eval, Env.pushT,
       List.reverseAux]
   · simp only [Exp.evalP, Env.get, decide_eq_true_eq, h, ↓reduceIte]

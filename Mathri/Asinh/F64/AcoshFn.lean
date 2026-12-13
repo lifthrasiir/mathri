@@ -22,7 +22,7 @@ open Mathri.IR Mathri.F64 Mathri.Log2 Mathri.Log FloatLib.Floats
 
 /-- The arguments `(c, x)` of `lnAddF` for `acosh x`. -/
 def acoshArg (x : Binary64) : Binary64 × Binary64 :=
-  if (Mathri.Atan.bits64 x).toNat < wBig.toNat then ((acoshT x).2 / (acoshT x).1, (acoshT x).1)
+  if (F64.bits64 x).toNat < wBig.toNat then ((acoshT x).2 / (acoshT x).1, (acoshT x).1)
   else (d64 wLnH, x)
 
 /-- `acosh x`, for a finite `x > 1`. -/
@@ -31,12 +31,12 @@ def acoshKF (W : L64Words) (x : Binary64) : Binary64 :=
 
 /-- `acosh`. -/
 def acosh64F (W : L64Words) (x : Binary64) : Binary64 :=
-  if (Mathri.Atan.bits64 x).toNat < 0x7ff0000000000000 then
-    if (Mathri.Atan.bits64 x).toNat < 0x3ff0000000000001 then
-      if (Mathri.Atan.bits64 x).toNat < 0x3ff0000000000000 then d64 0x7ff8000000000000
+  if (F64.bits64 x).toNat < 0x7ff0000000000000 then
+    if (F64.bits64 x).toNat < 0x3ff0000000000001 then
+      if (F64.bits64 x).toNat < 0x3ff0000000000000 then d64 0x7ff8000000000000
       else d64 0
     else acoshKF W x
-  else if (Mathri.Atan.bits64 x).toNat < 0x7ff0000000000001 then x
+  else if (F64.bits64 x).toNat < 0x7ff0000000000001 then x
   else d64 0x7ff8000000000000
 
 /-! ## The program -/
@@ -68,7 +68,7 @@ def acosh64IR (W : L64Words) : Exp [.f64] .f64 :=
 theorem acoshArgIR_eval (pool : Nat → Binary32) {Γ : List Ty} (x : Binary64) (ρ : Env Γ) :
     acoshArgIR.evalP pool (.cons x ρ) = ((acoshArg x).1, (acoshArg x).2, ()) := by
   unfold acoshArgIR acoshArg
-  by_cases h : (Mathri.Atan.bits64 x).toNat < wBig.toNat
+  by_cases h : (F64.bits64 x).toNat < wBig.toNat
   · simp only [Exp.evalP, Env.get, decide_eq_true_eq, h, ↓reduceIte, acoshTIR_eval, Env.pushT,
       List.reverseAux]
   · simp only [Exp.evalP, Env.get, decide_eq_true_eq, h, ↓reduceIte]

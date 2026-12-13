@@ -118,7 +118,7 @@ theorem half_exact {s : Binary64} (hs : Fin64 s) (h1 : 1 / 2 ^ 100 ≤ |val s|)
 
 /-! ## The real error bounds -/
 
-theorem η_tiny : η ≤ 1 / 2 ^ 200 := Mathri.Sin.η_le
+theorem η_tiny : η ≤ 1 / 2 ^ 200 := Mathri.F64.η_le
 
 /-- `cosh`: `(E⁺ + E⁻)/2` with one rounding. -/
 theorem cosh_err {P N s A B E : ℝ} (hE : E ≤ 1 / 2 ^ 200) (hA : 1 ≤ A)
@@ -180,7 +180,7 @@ theorem coshKer_spec {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il : ℚ}
   have fs := add_fin fP fN hbig
   have es := roundAt_err (val (shEP S ax) + val (shEN S ax))
   rw [← add_val fs] at es
-  obtain ⟨e1, e2, e3⟩ := cosh_err η_tiny hA hB eP eN (Mathri.Sin.u_eq ▸ es)
+  obtain ⟨e1, e2, e3⟩ := cosh_err η_tiny hA hB eP eN (Mathri.F64.u_eq ▸ es)
   obtain ⟨fh, vh⟩ := half_exact fs (by
     rw [abs_of_pos (by linarith only [e3])]
     linarith only [e3]) (by
@@ -222,7 +222,7 @@ theorem sinhBig_spec {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il : ℚ}
   have fs := sub_fin fP fN hbig
   have es := roundAt_err (val (shEP S ax) - val (shEN S ax))
   rw [← sub_val fs] at es
-  obtain ⟨e1, e2, e3⟩ := sinh_err η_tiny hAB hcoth eP eN (Mathri.Sin.u_eq ▸ es)
+  obtain ⟨e1, e2, e3⟩ := sinh_err η_tiny hAB hcoth eP eN (Mathri.F64.u_eq ▸ es)
   obtain ⟨fh, vh⟩ := half_exact fs (by
     rw [abs_of_pos (by linarith only [e3])]
     linarith only [e3]) (by
@@ -275,7 +275,7 @@ theorem sinhKer_spec {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il d3 d5 d7
     obtain ⟨fa, va⟩ := Mathri.Atan.ofW_spec hx
     obtain ⟨f, e⟩ := shPoly_spec hI.poly fa (by rw [va]; exact f32_min hx h0) (by rw [va]; exact hlt.le)
     rw [va] at e
-    have hu : 2 * u = 2 / 2 ^ 53 := by rw [Mathri.Sin.u_eq]; norm_num
+    have hu : 2 * u = 2 / 2 ^ 53 := by rw [Mathri.F64.u_eq]; norm_num
     rw [hu] at e
     have h3 := sinh_le_three (by linarith only [hlt])
     refine ⟨f, e.trans (by linarith only [hs0]), ?_⟩
@@ -398,7 +398,7 @@ theorem tanhKer_spec {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il d3 d5 d7
   have eT := roundAt_err (val (sinhKerF S (wordOf x &&& 0x7fffffff#32)) /
     val (coshKerF S (wordOf x &&& 0x7fffffff#32)))
   unfold tanhKerF at hfd ⊢
-  rw [← div_val fC hfd, Mathri.Sin.u_eq] at eT
+  rw [← div_val fC hfd, Mathri.F64.u_eq] at eT
   have hE : η ≤ Real.tanh a / 2 ^ 700 := by
     have : η ≤ 1 / 2 ^ 1000 := by unfold η; norm_num
     have h1 : (1 : ℝ) / 2 ^ 149 / 2 ^ 15 / 2 ^ 700 ≤ Real.tanh a / 2 ^ 700 := by

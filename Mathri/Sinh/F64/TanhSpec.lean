@@ -28,11 +28,11 @@ theorem th_wa_one : wordAbs 0x40330fc1931f09ca = 2682674314446053 / 2 ^ 47 := by
   unfold wordAbs; norm_num
 
 set_option maxRecDepth 10000 in
-theorem th_one64 : Fin64 (Atan.d64 Atan.wOne64) ∧ val (Atan.d64 Atan.wOne64) = 1 := Atan.one64
+theorem th_one64 : Fin64 (F64.d64 F64.wOne64) ∧ val (F64.d64 F64.wOne64) = 1 := Atan.one64
 
 set_option maxRecDepth 10000 in
-theorem th_neg_one : -(Atan.d64 Atan.wOne64) = none64 := by
-  rw [← Atan.sp64_xor_neg, toNatBits_ofNatBits_lt _ (by unfold Atan.wOne64; norm_num)]
+theorem th_neg_one : -(F64.d64 F64.wOne64) = none64 := by
+  rw [← Atan.sp64_xor_neg, toNatBits_ofNatBits_lt _ (by unfold F64.wOne64; norm_num)]
   rfl
 
 /-! ## The ends -/
@@ -102,8 +102,8 @@ def ThPolyGood (poly : Binary64 → Binary64) : Prop :=
 theorem th_poly_brK {poly : Binary64 → Binary64} (hp : ThPolyGood poly) {x : Binary64} (hx : Fin64 x)
     (h1 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3fc0000000000000)
     (h2 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3e40000000000000) :
-    Fin64 (Atan.a64Sgn (poly (Atan.d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))) x) ∧
-      |val (Atan.a64Sgn (poly (Atan.d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))) x) -
+    Fin64 (Atan.a64Sgn (poly (F64.d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))) x) ∧
+      |val (Atan.a64Sgn (poly (F64.d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))) x) -
         Real.tanh (val x)| ≤ 2 ^ (0 : ℤ) * ulp (Real.tanh (val x)) := by
   have hn : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 := by omega
   obtain ⟨fa, -, va, ha⟩ := Atan.sp64_abs hx hn
@@ -118,8 +118,8 @@ theorem th_poly_brK {poly : Binary64 → Binary64} (hp : ThPolyGood poly) {x : B
 theorem th_poly_br {x : Binary64} (hx : Fin64 x)
     (h1 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3fc0000000000000)
     (h2 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3e40000000000000) :
-    Fin64 (Atan.a64Sgn (thPolyF (Atan.d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))) x) ∧
-      |val (Atan.a64Sgn (thPolyF (Atan.d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))) x) -
+    Fin64 (Atan.a64Sgn (thPolyF (F64.d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))) x) ∧
+      |val (Atan.a64Sgn (thPolyF (F64.d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))) x) -
         Real.tanh (val x)| ≤ 2 ^ (0 : ℤ) * ulp (Real.tanh (val x)) :=
   th_poly_brK (fun _ fa h0 h1 => thPoly_spec fa h0 h1) hx h1 h2
 
@@ -134,18 +134,18 @@ theorem th_exp_brK {ker : Ker64} {dv : Binary64 → Binary64 → Binary64 → Bi
     (hK : ChKerGood ker) (hdv : ThDivGood dv) {x : Binary64} (hx : Fin64 x)
     (h1 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3fc0000000000000)
     (h3 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x40330fc1931f09ca) :
-    Fin64 (Atan.a64Sgn (thExpK ker dv (Atan.d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))) x) ∧
-      |val (Atan.a64Sgn (thExpK ker dv (Atan.d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))) x) -
+    Fin64 (Atan.a64Sgn (thExpK ker dv (F64.d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))) x) ∧
+      |val (Atan.a64Sgn (thExpK ker dv (F64.d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))) x) -
         Real.tanh (val x)| ≤ 2 ^ (0 : ℤ) * ulp (Real.tanh (val x)) := by
   have hn : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 := by omega
   obtain ⟨fa, -, va, ha⟩ := Atan.sp64_abs hx hn
   rw [Atan.sp64_absW] at fa va
-  have hlo : 1 / 8 ≤ val (Atan.d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63)) := by
+  have hlo : 1 / 8 ≤ val (F64.d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63)) := by
     rw [va, ← th_wa_poly]; exact Atan.sp64_le (by norm_num) (by omega)
-  have hhi : val (Atan.d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63)) ≤ 20 := by
+  have hhi : val (F64.d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63)) ≤ 20 := by
     have := Atan.sp64_lt hn h3
     rw [th_wa_one] at this; rw [va]; exact le_of_lt (lt_of_lt_of_le this (by norm_num))
-  have aa : |val (Atan.d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))| ≤ 2 ^ 60 := by
+  have aa : |val (F64.d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))| ≤ 2 ^ 60 := by
     rw [abs_of_pos (lt_of_lt_of_le (by norm_num) hlo)]; exact le_trans hhi (by norm_num)
   obtain ⟨fm, vm⟩ := th_m fa aa
   have kp := hK _ fm (by rw [vm]; exact (th_kb hlo hhi).1) (by rw [vm]; exact (th_kb hlo hhi).2)
@@ -158,8 +158,8 @@ theorem th_exp_brK {ker : Ker64} {dv : Binary64 → Binary64 → Binary64 → Bi
 theorem th_exp_br {E : E64eWords} (hK : ChKerGood (efKer64 E)) {x : Binary64} (hx : Fin64 x)
     (h1 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x3fc0000000000000)
     (h3 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x40330fc1931f09ca) :
-    Fin64 (Atan.a64Sgn (thExpF E (Atan.d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))) x) ∧
-      |val (Atan.a64Sgn (thExpF E (Atan.d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))) x) -
+    Fin64 (Atan.a64Sgn (thExpF E (F64.d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))) x) ∧
+      |val (Atan.a64Sgn (thExpF E (F64.d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))) x) -
         Real.tanh (val x)| ≤ 2 ^ (0 : ℤ) * ulp (Real.tanh (val x)) := by
   rw [thExpF_eq]
   exact th_exp_brK hK thDivF_good hx h1 h3
@@ -167,8 +167,8 @@ theorem th_exp_br {E : E64eWords} (hK : ChKerGood (efKer64 E)) {x : Binary64} (h
 /-- The branch of `±1`. -/
 theorem th_one_br {x : Binary64} (hx : Fin64 x)
     (h3 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 0x40330fc1931f09ca) :
-    Fin64 (Atan.a64Sgn (Atan.d64 Atan.wOne64) x) ∧
-      |val (Atan.a64Sgn (Atan.d64 Atan.wOne64) x) - Real.tanh (val x)| ≤
+    Fin64 (Atan.a64Sgn (F64.d64 F64.wOne64) x) ∧
+      |val (Atan.a64Sgn (F64.d64 F64.wOne64) x) - Real.tanh (val x)| ≤
         2 ^ (0 : ℤ) * ulp (Real.tanh (val x)) := by
   have hn : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 := by omega
   obtain ⟨f1, v1⟩ := th_one64

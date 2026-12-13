@@ -8,7 +8,8 @@ Rounding facts for the binary64 `atan` fast-path core (`Mathri.Atan.a64K2`):
   the absolute `2^-190` covering the tiny (even subnormal) `a`.
 -/
 import Mathri.Atan.F64.RedEFT
-import Mathri.Sin.F64.Word
+import Mathri.F64.Word
+import Mathri.Sin.F64.PHR
 
 namespace Mathri.Atan
 

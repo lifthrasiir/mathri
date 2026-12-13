@@ -16,51 +16,13 @@ The bound is proved on real numbers from the error of each operation (`crK_real`
 binary64 program (`crK_round`). With `u` and `η` as numerals every intermediate bound is linear in
 `|sn|`, `|cs·t|` and `|F|`, which is what `linarith` needs.
 -/
-import Mathri.F64.Ops
+import Mathri.F64.Err
 
 namespace Mathri.Sin
 
 open Mathri.F64 FloatLib.Floats
 
 /-! ## Error propagation on real numbers -/
-
-theorem err_mul {x x' y y' a b X Y : ℝ} (hx : |x - x'| ≤ a) (hy : |y - y'| ≤ b) (hX : |x'| ≤ X)
-    (hY : |y| ≤ Y) : |x * y - x' * y'| ≤ a * Y + X * b := by
-  have e : x * y - x' * y' = (x - x') * y + x' * (y - y') := by ring
-  rw [e]
-  refine (abs_add_le _ _).trans ?_
-  rw [abs_mul, abs_mul]
-  exact add_le_add (mul_le_mul hx hY (abs_nonneg _) ((abs_nonneg _).trans hx))
-    (mul_le_mul hX hy (abs_nonneg _) ((abs_nonneg _).trans hX))
-
-theorem err_rnd {r z z' a U E : ℝ} (hU : 0 ≤ U) (h : |r - z| ≤ U * |z| + E) (hz : |z - z'| ≤ a) :
-    |r - z'| ≤ a + U * (|z'| + a) + E := by
-  have h1 : |z| ≤ |z'| + a := by have := abs_sub_abs_le_abs_sub z z'; linarith
-  have h2 : U * |z| ≤ U * (|z'| + a) := mul_le_mul_of_nonneg_left h1 hU
-  have e : r - z' = (r - z) + (z - z') := by ring
-  rw [e]; exact (abs_add_le _ _).trans (by linarith)
-
-theorem pm {a b A B : ℝ} (ha : |a| ≤ A) (hb : |b| ≤ B) : |a * b| ≤ A * B := by
-  rw [abs_mul]; exact mul_le_mul ha hb (abs_nonneg _) ((abs_nonneg _).trans ha)
-
-theorem abs_le_of_sub {x y a : ℝ} (h : |x - y| ≤ a) : |x| ≤ |y| + a := by
-  have := abs_sub_abs_le_abs_sub x y; linarith
-
-theorem abs_add4 (a b c d : ℝ) : |a + b + c + d| ≤ |a| + |b| + |c| + |d| := by
-  have h1 := abs_add_le (a + b + c) d
-  have h2 := abs_add_le (a + b) c
-  have h3 := abs_add_le a b
-  linarith
-
-theorem u_eq : u = 1 / 9007199254740992 := by norm_num
-theorem η_le : η ≤ 1 / 2 ^ 200 := by
-  rw [show (1 : ℝ) / 2 ^ 200 = 2 ^ (-200 : ℤ) by norm_num]
-  exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
-
-/-- An operation error with `η` replaced by the numeral `2^-200`. -/
-theorem weaken_η {x z : ℝ} (h : |x - z| ≤ u * |z| + η) :
-    |x - z| ≤ 1 / 9007199254740992 * |z| + 1 / 2 ^ 200 := by
-  have := η_le; rw [u_eq] at h; linarith
 
 /-- The rounding error of the kernel, on real numbers: each hypothesis is one operation. -/
 theorem crK_real {T SN CS d0 d1 s0 s1 t2 cst m1 c m2 s a1 a2 tc b1 b2 ts r : ℝ}
@@ -205,44 +167,6 @@ theorem crK_real {T SN CS d0 d1 s0 s1 t2 cst m1 c m2 s a1 a2 tc b1 b2 ts r : ℝ
   linarith only [this, hS0, hQ0, hη0]
 
 /-! ## The binary64 program -/
-
-theorem two64_le : (2 : ℝ) ^ 64 ≤ 2 ^ (1023 : ℤ) := by
-  rw [show (2 : ℝ) ^ 64 = 2 ^ (64 : ℤ) by norm_num]
-  exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
-
-/-- One rounded multiplication: finite, within `u·|z| + η`, and at most `2|z| + 1`. -/
-theorem rn_mul {a b : Binary64} {A B : ℝ} (ha : Fin64 a) (hb : Fin64 b) (hA : |val a| ≤ A)
-    (hB : |val b| ≤ B) (hAB : A * B ≤ 2 ^ 64) :
-    Fin64 (a * b) ∧ |val (a * b) - val a * val b| ≤ u * |val a * val b| + η ∧
-      |val (a * b)| ≤ 2 * (A * B) + 1 := by
-  have hp := pm hA hB
-  have hf : Fin64 (a * b) := mul_fin ha hb (hp.trans (hAB.trans two64_le))
-  have he : |val (a * b) - val a * val b| ≤ u * |val a * val b| + η := by
-    rw [mul_val hf]; exact roundAt_err _
-  refine ⟨hf, he, ?_⟩
-  have := abs_le_of_sub he
-  have h1 : u * |val a * val b| ≤ A * B := by
-    have : u ≤ 1 := by norm_num
-    nlinarith [abs_nonneg (val a * val b)]
-  have h2 : η ≤ 1 := η_le.trans (by norm_num)
-  linarith
-
-/-- One rounded addition: finite, within `u·|z| + η`, and at most `2|z| + 1`. -/
-theorem rn_add {a b : Binary64} {A B : ℝ} (ha : Fin64 a) (hb : Fin64 b) (hA : |val a| ≤ A)
-    (hB : |val b| ≤ B) (hAB : A + B ≤ 2 ^ 64) :
-    Fin64 (a + b) ∧ |val (a + b) - (val a + val b)| ≤ u * |val a + val b| + η ∧
-      |val (a + b)| ≤ 2 * (A + B) + 1 := by
-  have hp : |val a + val b| ≤ A + B := (abs_add_le _ _).trans (add_le_add hA hB)
-  have hf : Fin64 (a + b) := add_fin ha hb (hp.trans (hAB.trans two64_le))
-  have he : |val (a + b) - (val a + val b)| ≤ u * |val a + val b| + η := by
-    rw [add_val hf]; exact roundAt_err _
-  refine ⟨hf, he, ?_⟩
-  have := abs_le_of_sub he
-  have h1 : u * |val a + val b| ≤ A + B := by
-    have : u ≤ 1 := by norm_num
-    nlinarith [abs_nonneg (val a + val b)]
-  have h2 : η ≤ 1 := η_le.trans (by norm_num)
-  linarith
 
 /-- The kernel as a binary64 program. -/
 def crKF (D0 D1 S0 S1 sn cs t : Binary64) : Binary64 :=

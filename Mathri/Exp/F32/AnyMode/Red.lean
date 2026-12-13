@@ -186,7 +186,7 @@ theorem efRedM (m : Mode) {E : EfWords} {n : ℕ} {il : ℚ} (hI : EfRedInst E n
     have : (1 : ℝ) / 2 ^ 52 * (1 / 64) = 1 / 2 ^ 58 := by norm_num
     linarith
   have hrha : |val rh| ≤ 1 / 64 + 1 / 2 ^ 57 := by
-    have := abs_le_of_sub' erh'
+    have := abs_le_of_sub erh'
     have : (1 : ℝ) / 64 + (1 / 2 ^ 58 + 1 / 2 ^ 200) ≤ 1 / 64 + 1 / 2 ^ 57 := by norm_num
     linarith
   -- p = x·IL, rounded
@@ -201,7 +201,7 @@ theorem efRedM (m : Mode) {E : EfWords} {n : ℕ} {il : ℚ} (hI : EfRedInst E n
     have : (1 : ℝ) / 2 ^ 52 * (105 / 2 ^ 30) + 1 / 2 ^ 200 ≤ 1 / 2 ^ 74 := by norm_num
     linarith
   have hpa : |val p| ≤ 1 / 2 ^ 23 := by
-    have := abs_le_of_sub' hep
+    have := abs_le_of_sub hep
     have : (105 : ℝ) / 2 ^ 30 + 1 / 2 ^ 74 ≤ 1 / 2 ^ 23 := by norm_num
     linarith
   -- r = rh + p, rounded
@@ -216,7 +216,7 @@ theorem efRedM (m : Mode) {E : EfWords} {n : ℕ} {il : ℚ} (hI : EfRedInst E n
       norm_num
     linarith
   refine ⟨k, hk1, hk2, gr, ?_, ?_, ?_⟩
-  · have := abs_le_of_sub' her
+  · have := abs_le_of_sub her
     have : (1 : ℝ) / 64 + 1 / 2 ^ 57 + 1 / 2 ^ 23 + 1 / 2 ^ 57 ≤ 1 / 63 := by norm_num
     linarith
   · have e : val (add64M m rh p) - (X / L - k / 64) =

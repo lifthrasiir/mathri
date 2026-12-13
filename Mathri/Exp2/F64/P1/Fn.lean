@@ -18,6 +18,7 @@ import Mathri.Exp2.F64.Fn
 namespace Mathri.Exp2
 
 open Mathri.IR FloatLib.Floats
+open Mathri.F64 (d64 f64w wOne64 bits64)
 
 /-- `1.5·2^44`: adding it to `|x| < 2^43` rounds `x` to a multiple of `2^-8`. -/
 def wSH44 : Nat := 0x42b8000000000000

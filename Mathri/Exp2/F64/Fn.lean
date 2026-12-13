@@ -33,6 +33,7 @@ import Mathri.IR
 namespace Mathri.Exp2
 
 open Mathri.IR FloatLib.Floats
+open Mathri.F64 (d64 f64w wOne64 bits64)
 
 /-- The words of the fast path: the coefficients of `P` and the four tables. -/
 structure E64Words where
@@ -45,8 +46,12 @@ structure E64Words where
   T1h : List (BitVec 64)
   T1l : List (BitVec 64)
 
-/-- The binary64 value of a word. -/
-abbrev d64 (w : Nat) : Binary64 := ExecFloat.Binary.ofNatBits w
+/-- `2^-64`. -/
+def wM64 : Nat := 0x3bf0000000000000
+/-- `2^-63`, the width of Ziv's test. -/
+def wE63 : Nat := 0x3c00000000000000
+/-- `|x| < 2^-56` is `ax < wTiny64`. -/
+def wTiny64 : BitVec 64 := 0x3c70000000000000#64
 
 /-- `1.5·2^40`: adding it to `|x| < 2^39` rounds `x` to a multiple of `2^-12`. -/
 def wSH64 : Nat := 0x4278000000000000
@@ -56,15 +61,6 @@ def wHi64 : BitVec 64 := 0x4090000000000000#64
 def wLo64 : BitVec 64 := 0xc090cc0000000000#64
 /-- The word after that of `-1022`: below it, `x ≥ -1022` (or `x` is nonnegative). -/
 def wSub64 : BitVec 64 := 0xc08ff00000000001#64
-/-- `1`. -/
-def wOne64 : Nat := 0x3ff0000000000000
-/-- `2^-64`. -/
-def wM64 : Nat := 0x3bf0000000000000
-/-- `2^-63`, the width of Ziv's test. -/
-def wE63 : Nat := 0x3c00000000000000
-/-- `|x| < 2^-56` is `ax < wTiny64`. -/
-def wTiny64 : BitVec 64 := 0x3c70000000000000#64
-
 /-! ## The Lean model -/
 
 /-- The table entry at `i mod #T`. -/

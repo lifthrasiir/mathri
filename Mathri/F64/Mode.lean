@@ -5,6 +5,7 @@ twice the bound of round-to-nearest, `roundAtM_err`), and exact when the exact o
 -/
 import Mathri.F64.Cvt
 import Mathri.F64.EFT
+import Mathri.F64.Err
 import Mathri.IR.Mode
 
 namespace Mathri.F64
@@ -50,9 +51,6 @@ theorem roundAtM_relErr (m : Mode) {z : ℝ} (hz : (2 : ℝ) ^ (-1022 : ℤ) ≤
   rw [bpow_binaryRadix, fmt_frac] at h
   refine h.trans (le_of_eq ?_)
   rw [u]; norm_num
-
-theorem abs_le_of_sub' {x y e : ℝ} (h : |x - y| ≤ e) : |x| ≤ |y| + e := by
-  have := abs_sub_abs_le_abs_sub x y; linarith
 
 /-- On the grid, rounding in any mode is exact. -/
 theorem roundAtM_of_onGrid (m : Mode) {x : ℝ} (h : OnGrid x) : Model.roundAt fmt x m = x :=
@@ -148,7 +146,7 @@ theorem rm_mul {A B : ℝ} (ha : Fin64 a) (hb : Fin64 b) (hA : |val a| ≤ A) (h
     exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
   obtain ⟨hf, he⟩ := mulM_err m ha hb (hp.trans (hAB.trans h64))
   refine ⟨hf, he, ?_⟩
-  have := abs_le_of_sub' he
+  have := abs_le_of_sub he
   have h1 : 2 * u * |val a * val b| ≤ A * B := by
     have : 2 * u ≤ 1 := by norm_num
     nlinarith [abs_nonneg (val a * val b)]
@@ -167,7 +165,7 @@ theorem rm_add {A B : ℝ} (ha : Fin64 a) (hb : Fin64 b) (hA : |val a| ≤ A) (h
     exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
   obtain ⟨hf, he⟩ := addM_err m ha hb (hp.trans (hAB.trans h64))
   refine ⟨hf, he, ?_⟩
-  have := abs_le_of_sub' he
+  have := abs_le_of_sub he
   have h1 : 2 * u * |val a + val b| ≤ A + B := by
     have : 2 * u ≤ 1 := by norm_num
     nlinarith [abs_nonneg (val a + val b)]
@@ -192,7 +190,7 @@ theorem rm_fma {A B C : ℝ} (ha : Fin64 a) (hb : Fin64 b) (hc : Fin64 c) (hA : 
       2 * u * |val a * val b + val c| + 2 * η := by
     rw [hv]; exact roundAtM_err m _
   refine ⟨hf, he, ?_⟩
-  have := abs_le_of_sub' he
+  have := abs_le_of_sub he
   have h1 : 2 * u * |val a * val b + val c| ≤ A * B + C := by
     have : 2 * u ≤ 1 := by norm_num
     nlinarith [abs_nonneg (val a * val b + val c)]

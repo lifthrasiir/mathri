@@ -13,7 +13,8 @@ The kernel at index `k` takes the table words `4(k mod 256) .. 4(k mod 256) + 3`
 import Mathri.Sin.F64.Core
 import Mathri.Sin.F64.Table
 import Mathri.Sin.F64.Poly
-import Mathri.Sin.F64.Word
+import Mathri.F64.Word
+import Mathri.Sin.F64.PHR
 import Mathri.Sin.Spec
 
 namespace Mathri.Sin

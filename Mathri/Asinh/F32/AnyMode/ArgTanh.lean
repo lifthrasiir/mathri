@@ -9,7 +9,6 @@ namespace Mathri.Asinh
 
 open Mathri.F64 Mathri.NoFma FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 open Mathri.IR (Mode)
-open Mathri.Exp2 (f64w)
 
 set_option exponentiation.threshold 2000
 set_option maxRecDepth 8000

@@ -13,7 +13,7 @@ namespace Mathri.Asinh
 
 open Mathri.F64 Mathri.Log2 Mathri.NoFma FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 open Mathri.IR (Mode)
-open Mathri.Exp2 (f64w)
+
 open Mathri.Atan (wordOf ofNatBits_abs32)
 
 set_option exponentiation.threshold 2000

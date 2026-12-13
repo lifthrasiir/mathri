@@ -11,7 +11,7 @@ import Mathri.F64.Cvt
 namespace Mathri.Pow
 
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-open Mathri.Exp2 (E2Words E2Inst f64w)
+open Mathri.Exp2 (E2Words E2Inst)
 
 set_option exponentiation.threshold 2000
 

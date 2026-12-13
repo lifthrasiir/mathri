@@ -10,7 +10,6 @@ import Mathri.Atan2.F64.Fn
 namespace Mathri.Atan2
 
 open Mathri.IR Mathri.F64 FloatLib.Floats
-open Mathri.Atan (d64 bits64)
 
 /-- `wExp` on words. -/
 def wExpIR {Γ : List Ty} (w : Exp Γ .u64) : Exp Γ .u64 :=

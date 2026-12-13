@@ -18,8 +18,8 @@ set_option maxRecDepth 20000
 /-- What the accurate path promises, on the word of `x`. -/
 def AcCRAccSpec (acc : BitVec 64 → Binary64) : Prop :=
   ∀ x : Binary64, Fin64 x → 1 + 1 / 2 ^ 52 ≤ val x →
-    Fin64 (acc (Mathri.Atan.bits64 x)) ∧
-      val (acc (Mathri.Atan.bits64 x)) = Model.roundAt fmt (Real.arcosh (val x))
+    Fin64 (acc (F64.bits64 x)) ∧
+      val (acc (F64.bits64 x)) = Model.roundAt fmt (Real.arcosh (val x))
 
 /-- What the word program needs of the word `w`. -/
 def AcCRPre (DA : ArcAccData) (D : L64AccData) (w : ℕ) : Prop :=

@@ -185,7 +185,7 @@ theorem lpIR_eval (W : L64Words) {Γ : List Ty} (u : Binary64) (ρ : Env Γ) :
   simp only [lpIR, lpF, l64Pre, Exp.evalP, l64nKerIR_eval, Env.pushT, List.reverseAux, Env.get,
     decide_eq_true_eq]
   by_cases hs : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (f64w wOne + u))).toNat < wMinN.toNat <;>
-    simp only [hs, ↓reduceIte, f64w, Log2.d64]
+    simp only [hs, ↓reduceIte, f64w, F64.d64]
 
 theorem asinhKerIR_eval (W : L64Words) {Γ : List Ty} (ax : BitVec 32) (ρ : Env Γ) :
     (asinhKerIR W).evalP pool (.cons ax ρ) = asinhKerF W ax := by

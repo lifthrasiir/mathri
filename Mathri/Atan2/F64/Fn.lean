@@ -35,8 +35,8 @@ namespace Mathri.Atan2
 variable {fm : Bool}
 
 open Mathri.IR Mathri.F64 FloatLib.Floats
-open Mathri.Atan (A64Words d64 bits64 a64DivS a64Ker a64Sum a64CombSub a64CombAdd wPI2h wPI2l
-  wPIh wPIl wZero64 wNaN64 a64DivSIR a64KerIR a64SumIR a64CombSubIR a64CombAddIR a64PairIR)
+open Mathri.Atan (A64Words a64DivS a64Ker a64Sum a64CombSub a64CombAdd wPI2h wPI2l wPIh wPIl
+  wZero64 wNaN64 a64DivSIR a64KerIR a64SumIR a64CombSubIR a64CombAddIR a64PairIR)
 
 /-- `RN(π/4)` and `RN(3π/4)`. -/
 def wPI4h : Nat := 0x3fe921fb54442d18

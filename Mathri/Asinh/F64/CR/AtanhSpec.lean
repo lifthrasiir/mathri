@@ -25,8 +25,8 @@ set_option exponentiation.threshold 2000
 /-- What the accurate path promises, on the word of `x`. -/
 def AtAccSpec (acc : BitVec 64 → Binary64) : Prop :=
   ∀ x : Binary64, Fin64 x → 1 / 2 ^ 27 ≤ |val x| → |val x| < 1 →
-    Fin64 (acc (Mathri.Atan.bits64 x)) ∧
-      val (acc (Mathri.Atan.bits64 x)) = Model.roundAt fmt (Real.artanh (val x))
+    Fin64 (acc (F64.bits64 x)) ∧
+      val (acc (F64.bits64 x)) = Model.roundAt fmt (Real.artanh (val x))
 
 theorem atCRwTiny_toNat : atCRwTiny.toNat = 0x3e40000000000000 := rfl
 
@@ -115,9 +115,9 @@ theorem atanhCRF_ends (W : L64Words) (acc : BitVec 64 → Binary64) : AtanhEnds6
   · unfold atanhCRF; rfl
   · unfold atanhCRF
     rw [sp64_absW]
-    have h1 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < Mathri.Atan.wOne64 + 1 :=
+    have h1 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < F64.wOne64 + 1 :=
       fun h => hx (sp64_dom h)
-    unfold Mathri.Atan.wOne64 at h1
+    unfold F64.wOne64 at h1
     rw [ite_eq_right_of_eq_false _ _ (eq_false (by omega)),
       ite_eq_right_of_eq_false _ _ (eq_false (by omega))]
     exact sp64_isNaN_nan
@@ -156,8 +156,8 @@ theorem atanhCRF_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ
   · exfalso
     have hn : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 := by omega
     obtain ⟨-, -, -, hv⟩ := sp64_abs hx hn
-    have := sp64_le (a := Mathri.Atan.wOne64) (c := ExecFloat.Binary.toNatBits x % 2 ^ 63)
-      (by unfold Mathri.Atan.wOne64; norm_num) (by unfold Mathri.Atan.wOne64; omega)
+    have := sp64_le (a := F64.wOne64) (c := ExecFloat.Binary.toNatBits x % 2 ^ 63)
+      (by unfold F64.wOne64; norm_num) (by unfold F64.wOne64; omega)
     rw [sp64_wa_one, ← hv] at this
     exact absurd hx1 (not_lt.2 this)
 

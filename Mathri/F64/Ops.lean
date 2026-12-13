@@ -237,4 +237,16 @@ theorem of_decodes {w : Nat} {q : ℚ} (h : decodes w q = true) :
     (value := ExecFloat.Binary.toModel (ExecFloat.Binary.ofNatBits w : Binary64)) h',
     ExecFloat.Binary.toReal_of_toRat?_eq_some h'⟩
 
+/-! ## Words -/
+
+/-- The binary64 of a word (`f64w` is the same, under the name the binary32 programs use). -/
+abbrev d64 (w : Nat) : Binary64 := ExecFloat.Binary.ofNatBits w
+abbrev f64w (w : Nat) : Binary64 := ExecFloat.Binary.ofNatBits w
+
+/-- The word of a binary64. -/
+abbrev bits64 (x : Binary64) : BitVec 64 := BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)
+
+/-- The word of `1`. -/
+def wOne64 : Nat := 0x3ff0000000000000
+
 end Mathri.F64

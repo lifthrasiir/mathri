@@ -39,7 +39,7 @@ theorem l64nRedM_spec (m : Mode) {z r : Binary64} (fz : Fin64 z) (fr : Fin64 r)
     push Not at h
     have : val z * val r ≤ 3 / 2 * (66 / 100) := mul_le_mul hz15 h.le hr0.le (by norm_num)
     linarith only [this, hzr.1]
-  obtain ⟨f1, v1⟩ := F64.of_decodes (w := Log2.wOne64) (q := 1) (by decide +kernel)
+  obtain ⟨f1, v1⟩ := F64.of_decodes (w := F64.wOne64) (q := 1) (by decide +kernel)
   push_cast at v1
   have hza : |val z| = val z := abs_of_pos (by linarith only [hz7])
   have hra : |val r| = val r := abs_of_pos hr0
@@ -82,7 +82,7 @@ theorem l64nRedM_spec (m : Mode) {z r : Binary64} (fz : Fin64 z) (fr : Fin64 r)
   have hrh1 : |val rh| ≤ 1443 / 1000 := by linarith only [hrh, hr1]
   have hzh1 : |val zh| ≤ 3 / 2 := by rw [abs_of_pos (by linarith only [hzh0])]; linarith only [hzhb, hz15]
   -- `P = zh·r`
-  have hZR : |val zo * val r| ≤ 3 / 2 ^ 24 * (1443 / 1000) := pmA hzo' hr1'
+  have hZR : |val zo * val r| ≤ 3 / 2 ^ 24 * (1443 / 1000) := pm hzo' hr1'
   have hzhr : val zh * val r - 1 = (val z * val r - 1) - val zo * val r := by rw [vzo]; ring
   have hP1 : |val zh * val r - 1| ≤ 1 / 255 := by
     rw [hzhr]; have := abs_sub (val z * val r - 1) (val zo * val r)
@@ -95,14 +95,14 @@ theorem l64nRedM_spec (m : Mode) {z r : Binary64} (fz : Fin64 z) (fr : Fin64 r)
   have mP : IsMul (-52) (val P) := by
     rw [vP]; exact roundM_isMul m (by norm_num) ((mzh.mul mr).mono (by norm_num))
   -- `A = P - 1`
-  have hA1 : |val P - val (d64 Log2.wOne64)| ≤ 1 / 254 := by
+  have hA1 : |val P - val (d64 F64.wOne64)| ≤ 1 / 254 := by
     rw [v1]
     have e : val P - 1 = (val P - val zh * val r) + (val zh * val r - 1) := by ring
     rw [e]; have := abs_add_le (val P - val zh * val r) (val zh * val r - 1)
     linarith only [this, eP, hP1]
   obtain ⟨fA, vA⟩ := subM_spec m fP f1 (hA1.trans (by norm_num))
   obtain ⟨-, eA, bA⟩ := subS m fP f1 hA1 (by norm_num)
-  set A := ExecFloat.Binary.sub P (d64 Log2.wOne64) m with hAd
+  set A := ExecFloat.Binary.sub P (d64 F64.wOne64) m with hAd
   have mA : IsMul (-52) (val A) := by
     rw [vA, v1]; exact roundM_isMul m (by norm_num) (mP.sub (IsMul.one (by norm_num)))
   rw [v1] at eA
@@ -113,10 +113,10 @@ theorem l64nRedM_spec (m : Mode) {z r : Binary64} (fz : Fin64 z) (fr : Fin64 r)
   have mB : IsMul (-81) (val B) := by
     rw [vB]; exact roundM_isMul m (by norm_num) ((mzo.mul mr).mono (by norm_num))
   -- `C = zo·rl`, `BH = zo·rh`, `D = B - BH`, `E = C - D`
-  have hC : |val zo * val rl| ≤ 3 / 2 ^ 24 * (1443 / 1000 / 2 ^ 21) := pmA hzo' hrl''
+  have hC : |val zo * val rl| ≤ 3 / 2 ^ 24 * (1443 / 1000 / 2 ^ 21) := pm hzo' hrl''
   obtain ⟨fC, eC, -⟩ := mulS m fzo frl hC (by norm_num)
   set C := ExecFloat.Binary.mul zo rl m with hCd
-  have hBH : |val zo * val rh| ≤ 3 / 2 ^ 24 * (1443 / 1000) := pmA hzo' hrh1
+  have hBH : |val zo * val rh| ≤ 3 / 2 ^ 24 * (1443 / 1000) := pm hzo' hrh1
   obtain ⟨fBH, eBH, -⟩ := mulS m fzo frh hBH (by norm_num)
   set BH := ExecFloat.Binary.mul zo rh m with hBHd
   have hrlz : val zo * val rl = val zo * val r - val zo * val rh := by rw [vrl]; ring

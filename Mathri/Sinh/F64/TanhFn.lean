@@ -32,6 +32,7 @@ import Mathri.Atan.F64.Kernel
 namespace Mathri.Sinh
 
 open Mathri.IR Mathri.Exp Mathri.Exp2 FloatLib.Floats
+open Mathri.F64 (d64 f64w wOne64 bits64)
 
 /-! ## Words -/
 
@@ -96,10 +97,10 @@ theorem thExpF_eq (E : E64eWords) : thExpF E = thExpK (efKer64 E) thDivF := rfl
 def tanhG (poly ex : Binary64 → Binary64) (x : Binary64) : Binary64 :=
   if (Atan.absW x).toNat < wPolyTh64 then
     if (Atan.absW x).toNat < wTinyTh64 then x
-    else Atan.a64Sgn (poly (Atan.d64 (Atan.absW x).toNat)) x
-  else if (Atan.absW x).toNat < wOneTh64 then Atan.a64Sgn (ex (Atan.d64 (Atan.absW x).toNat)) x
-  else if (Atan.absW x).toNat < 0x7ff0000000000001 then Atan.a64Sgn (Atan.d64 Atan.wOne64) x
-  else Atan.d64 Atan.wNaN64
+    else Atan.a64Sgn (poly (F64.d64 (Atan.absW x).toNat)) x
+  else if (Atan.absW x).toNat < wOneTh64 then Atan.a64Sgn (ex (F64.d64 (Atan.absW x).toNat)) x
+  else if (Atan.absW x).toNat < 0x7ff0000000000001 then Atan.a64Sgn (F64.d64 F64.wOne64) x
+  else F64.d64 Atan.wNaN64
 
 /-- `p0`. -/
 abbrev tanhF64 (E : E64eWords) : Binary64 → Binary64 := tanhG thPolyF (thExpF E)
@@ -165,7 +166,7 @@ def tanhIRG (poly ex : Exp [.f64, .u64, .u64, .f64] .f64) : Exp [.f64] .f64 :=
     (.ite (.ult (v# 0) (.word (BitVec.ofNat 64 wOneTh64)))
       (thSgnIR (.let_ (.ofBits64 (v# 0)) ex) (v# 1))
       (.ite (.ult (v# 0) (.word 0x7ff0000000000001#64))
-        (thSgnIR (.f64 Atan.wOne64) (v# 1))
+        (thSgnIR (.f64 F64.wOne64) (v# 1))
         (.ofBits64 (.word 0x7ff8000000000000#64))))))
 
 theorem thPolyIR_eval (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64) (ρ : Env Γ) :

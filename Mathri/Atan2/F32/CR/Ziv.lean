@@ -10,7 +10,7 @@ import Mathri.Atan.F32.Spec
 namespace Mathri.Atan2
 
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-open Mathri.Atan (f64w atB)
+open Mathri.Atan (atB)
 
 set_option exponentiation.threshold 2000
 

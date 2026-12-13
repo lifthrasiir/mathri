@@ -13,7 +13,7 @@ import Mathri.Pow.F32.Shell
 namespace Mathri.Pow
 
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-open Mathri.Exp2 (E2Words f64w)
+open Mathri.Exp2 (E2Words)
 
 set_option exponentiation.threshold 2000
 
@@ -151,7 +151,7 @@ end Mathri.Pow
 namespace Mathri.Pow
 
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-open Mathri.Exp2 (E2Words f64w)
+open Mathri.Exp2 (E2Words)
 
 /-- **The core on `|n| ≥ 2^53`**, for `|x| ≠ 1`, with any tail: `+0` where `|x|^n < 2^-150`, `+∞`
 where `|x|^n ≥ 2^128`. -/

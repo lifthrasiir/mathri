@@ -15,9 +15,9 @@ set_option exponentiation.threshold 2000
 
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 open FloatLib.Floats.Formats.Flocq FloatLib.Numerics
-open Mathri.Atan (AtWords AtInst atKF ofW f64w wOne wPI2 wPI wordOf atB QOk out_K out_sub out_add
-  atK_zero ofW_spec abs_spec wPI2_spec wPI_spec wOne_spec sign_nonneg sign_nonpos pos_ge
-  η_tiny roundAt_zero big1023 atK_zero)
+open Mathri.Atan (AtWords AtInst atKF ofW wOne wPI2 wPI wordOf atB QOk out_K out_sub out_add
+  atK_zero ofW_spec abs_spec wPI2_spec wPI_spec wOne_spec sign_nonneg sign_nonpos pos_ge η_tiny
+  roundAt_zero big1023 atK_zero)
 
 set_option maxRecDepth 20000
 

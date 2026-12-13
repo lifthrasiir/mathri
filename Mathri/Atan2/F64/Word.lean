@@ -14,7 +14,7 @@ import Mathri.Atan.F64.SpecWord
 namespace Mathri.Atan2
 
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-open Mathri.Atan (d64 bits64 absW sp64_bits sp64_absW sp64_xor_neg sp64_sign_mask)
+open Mathri.Atan (absW sp64_bits sp64_absW sp64_xor_neg sp64_sign_mask)
 
 set_option exponentiation.threshold 2000
 

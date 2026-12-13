@@ -12,7 +12,7 @@ import Mathri.Atan.F64.CR.Inst
 namespace Mathri.Atan2.F32.IN.Gen
 
 open Mathri.Atan2 Mathri.Atan.F32.Data
-open Mathri.Atan (f64w)
+open Mathri.F64 (d64 f64w wOne64 bits64)
 
 /-- The clamp (`r = π/2` or `π`) passes the gate. -/
 theorem clamp_gate : ∀ xpos inv : Bool, (xpos = true → inv = true) →

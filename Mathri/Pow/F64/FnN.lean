@@ -10,7 +10,7 @@ import Mathri.Pow.F64.CoreN
 namespace Mathri.Pow
 
 open Mathri.IR Mathri.F64 FloatLib.Floats
-open Mathri.Exp2 (E64Words e64Ker d64 wM64 e64KerIR e64KerIR_eval)
+open Mathri.Exp2 (E64Words e64Ker wM64 e64KerIR e64KerIR_eval)
 open Mathri.Log2 (L64Words l64Ker l64Pre l64KerIR l64KerIR_eval wMinN w1076 w1024 w2p52)
 
 variable {nf : Bool}

@@ -24,6 +24,7 @@ import Mathri.Sinh.F64.SinhFn
 namespace Mathri.Sinh
 
 open Mathri.IR Mathri.Exp Mathri.Exp2 FloatLib.Floats
+open Mathri.F64 (d64 f64w wOne64 bits64)
 
 /-- `1/16`: below it, the polynomial. -/
 def wPolyShCR : BitVec 64 := 0x3fb0000000000000#64

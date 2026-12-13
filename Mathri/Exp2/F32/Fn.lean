@@ -41,9 +41,6 @@ def wSH : Nat := 0x42d8000000000000
 /-- The biased exponent `1023` in place: added to `e·2^52` it makes the word of `2^e`. -/
 def wBias : BitVec 64 := 0x3ff0000000000000#64
 
-/-- The binary64 value of a word. -/
-abbrev f64w (w : Nat) : Binary64 := ExecFloat.Binary.ofNatBits w
-
 /-! ## The Lean model -/
 
 /-- The power of two `2^⌊k/64⌋`, from the word `sb` of `s`. -/

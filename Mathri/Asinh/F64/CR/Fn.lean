@@ -30,12 +30,12 @@ def wQuarter : Nat := 0x3fd0000000000000
 
 /-- The arguments `(c, X)` of Ziv's test on `log X + c ≈ asinh a`. -/
 def asArgCR (a : Binary64) : Binary64 × Binary64 :=
-  if (Mathri.Atan.bits64 a).toNat < wBig.toNat then ((asinhT a).2 / (asinhT a).1, (asinhT a).1)
+  if (F64.bits64 a).toNat < wBig.toNat then ((asinhT a).2 / (asinhT a).1, (asinhT a).1)
   else (d64 wQuarter / a / a, a + a)
 
 /-- The fast path's answer when Ziv's test passes, else the accurate path on `x`'s word. -/
 def asSel (z : Binary64 × Binary64) (acc : BitVec 64 → Binary64) (x : Binary64) : Binary64 :=
-  if 0 < (Mathri.Atan.bits64 z.1 ^^^ Mathri.Atan.bits64 z.2).toNat then acc (Mathri.Atan.bits64 x)
+  if 0 < (F64.bits64 z.1 ^^^ F64.bits64 z.2).toNat then acc (F64.bits64 x)
   else Mathri.Atan.a64Sgn z.1 x
 
 /-- `asinh_cr`, around the accurate path `acc` on the word of `x`. -/
@@ -43,9 +43,9 @@ def asinhCRF (W : L64Words) (acc : BitVec 64 → Binary64) (x : Binary64) : Bina
   if (Mathri.Atan.absW x).toNat < 0x7ff0000000000000 then
     if (Mathri.Atan.absW x).toNat < wTiny.toNat then x
     else if (Mathri.Atan.absW x).toNat < wHuge.toNat then
-      asSel (asZiv W (asArgCR (Mathri.Atan.d64 (Mathri.Atan.absW x).toNat)).2
-        (asArgCR (Mathri.Atan.d64 (Mathri.Atan.absW x).toNat)).1) acc x
-    else acc (Mathri.Atan.bits64 x)
+      asSel (asZiv W (asArgCR (F64.d64 (Mathri.Atan.absW x).toNat)).2
+        (asArgCR (F64.d64 (Mathri.Atan.absW x).toNat)).1) acc x
+    else acc (F64.bits64 x)
   else x
 
 /-! ## The program -/
@@ -100,7 +100,7 @@ def asinhCRIR (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) : 
 theorem asArgCRIR_eval (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64) (ρ : Env Γ) :
     asArgCRIR.evalP pool (.cons a ρ) = ((asArgCR a).1, (asArgCR a).2, ()) := by
   unfold asArgCRIR asArgCR
-  by_cases h : (Mathri.Atan.bits64 a).toNat < wBig.toNat
+  by_cases h : (F64.bits64 a).toNat < wBig.toNat
   · simp only [Exp.evalP, Env.get, decide_eq_true_eq, h, ↓reduceIte, asinhTIR_eval, Env.pushT,
       List.reverseAux]
   · simp only [Exp.evalP, Env.get, decide_eq_true_eq, h, ↓reduceIte]

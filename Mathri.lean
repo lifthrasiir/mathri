@@ -688,7 +688,7 @@ import Mathri.Sin.F64.PHF
 import Mathri.Sin.F64.PHR
 import Mathri.Sin.F64.Poly
 import Mathri.Sin.F64.Table
-import Mathri.Sin.F64.Word
+import Mathri.F64.Word
 import Mathri.Sin.OddPolyApprox
 import Mathri.Sin.Promise
 import Mathri.Sin.Spec

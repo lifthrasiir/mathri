@@ -10,8 +10,8 @@ import Mathri.Atan2.Spec
 namespace Mathri.Atan2
 
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-open Mathri.Atan (d64 bits64 sp64_bits sp64_absW sp64_sign_mask wPI2h wPIh wZero64 wNaN64
-  sp64_isNaN_nan sp64_nan_word)
+open Mathri.Atan (sp64_bits sp64_absW sp64_sign_mask wPI2h wPIh wZero64 wNaN64 sp64_isNaN_nan
+  sp64_nan_word)
 open Mathri.Real (atan2R)
 
 set_option exponentiation.threshold 2000

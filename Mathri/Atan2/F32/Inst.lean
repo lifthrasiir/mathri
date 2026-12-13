@@ -13,7 +13,7 @@ import Mathri.Atan.F64.CR.Inst
 namespace Mathri.Atan2.F32.Inst
 
 open Mathri.Atan2 Mathri.Atan.F32.Data
-open Mathri.Atan (f64w)
+open Mathri.F64 (d64 f64w wOne64 bits64)
 
 def atan2f_p0 : CertifiedAtan2f where
   fn := atan2fFn W a2fTailP0IR "mathri_atan2f_p0"

@@ -27,14 +27,11 @@ theorem rM (m : Mode) {X M : ℝ} (hX : |X| ≤ M) :
   have e1 : |Model.roundAt fmt X m - X| ≤ M / 2 ^ 52 + 1 / 2 ^ 1000 := by
     linarith only [h, h1, hη]
   refine ⟨e1, ?_⟩
-  have := abs_le_of_sub' e1
+  have := abs_le_of_sub e1
   linarith only [this, hX]
 
 theorem h64_1023 {B : ℝ} (h : B ≤ 2 ^ 1000) : B ≤ 2 ^ (1023 : ℤ) :=
   h.trans (by norm_num)
-
-theorem pmA {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) : |x * y| ≤ X * Y := by
-  rw [abs_mul]; exact mul_le_mul hx hy (abs_nonneg _) ((abs_nonneg _).trans hx)
 
 section
 variable (m : Mode) {a b : Binary64} {A B : ℝ}
@@ -44,7 +41,7 @@ theorem mulB (fa : Fin64 a) (fb : Fin64 b) (hA : |val a| ≤ A) (hB : |val b| �
     Fin64 (ExecFloat.Binary.mul a b m) ∧
       |val (ExecFloat.Binary.mul a b m) - val a * val b| ≤ A * B / 2 ^ 52 + 1 / 2 ^ 1000 ∧
       |val (ExecFloat.Binary.mul a b m)| ≤ A * B + A * B / 2 ^ 52 + 1 / 2 ^ 1000 := by
-  have hp := pmA hA hB
+  have hp := pm hA hB
   obtain ⟨f, v⟩ := mulM_spec m fa fb (hp.trans (h64_1023 hAB))
   rw [v]; exact ⟨f, rM m hp⟩
 
@@ -173,11 +170,11 @@ theorem mulA (fa : Fin64 a) (fb : Fin64 b) {ea eb MA MB S : ℝ} (ha : |val a - 
     have := abs_sub_abs_le_abs_sub (val a) A; linarith only [this, ha, hA]
   have h2 : |val b| ≤ MB + eb := by
     have := abs_sub_abs_le_abs_sub (val b) B; linarith only [this, hb, hB]
-  have hs : |val a * val b| ≤ S := (pmA h1 h2).trans hS
+  have hs : |val a * val b| ≤ S := (pm h1 h2).trans hS
   obtain ⟨f, e, -⟩ := mulS m fa fb hs h64
   refine ⟨f, ?_⟩
-  have p1 : |(val a - A) * val b| ≤ ea * (MB + eb) := pmA ha h2
-  have p2 : |A * (val b - B)| ≤ MA * eb := pmA hA hb
+  have p1 : |(val a - A) * val b| ≤ ea * (MB + eb) := pm ha h2
+  have p2 : |A * (val b - B)| ≤ MA * eb := pm hA hb
   have k := abs_add_le (val (ExecFloat.Binary.mul a b m) - val a * val b)
     ((val a - A) * val b + A * (val b - B))
   have k2 := abs_add_le ((val a - A) * val b) (A * (val b - B))

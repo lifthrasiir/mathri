@@ -12,8 +12,8 @@ import Mathri.Asinh.F64.CR.LinAcc
 namespace Mathri.Asinh
 
 open Mathri.F64 Mathri.IR Mathri.IR.Lin Mathri.Atan FloatLib.Floats
-open Mathri.Log2 (ow ow_toNat L64AccData L64LinOK l64HorOK gDiff gDiff_spec gOutT gOutT_spec l64OutT_lt
-  L64Words L64Inst L64AccOK L64AccOK_spec AccIR64 call_top)
+open Mathri.Log2 (ow ow_toNat L64AccData L64LinOK l64HorOK gDiff gDiff_spec gOutT gOutT_spec
+  l64OutT_lt L64Words L64Inst L64AccOK L64AccOK_spec AccIR64 call_top)
 
 set_option maxRecDepth 20000
 set_option exponentiation.threshold 2000

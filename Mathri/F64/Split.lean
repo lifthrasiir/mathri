@@ -6,7 +6,7 @@ Products of two high parts of at most 53 bits in all are then exact: the steps a
 `TwoProd`, here done by plain products.
 -/
 import Mathri.Sin.F64.CR.AccOut
-import Mathri.Sin.F64.Word
+import Mathri.F64.Word
 import Mathri.F64.Scale
 import Mathri.IR
 

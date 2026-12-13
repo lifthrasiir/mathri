@@ -27,6 +27,7 @@ import Mathri.Exp2.F64.Fn
 namespace Mathri.Exp
 
 open Mathri.IR Mathri.Exp2 FloatLib.Floats
+open Mathri.F64 (d64 f64w wOne64 bits64)
 
 /-- The words of the kernel: `exp2`'s (only its tables are read), `INV`, `L2H`, `L2L` and the
 coefficients. -/

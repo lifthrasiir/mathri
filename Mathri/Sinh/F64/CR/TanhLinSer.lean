@@ -11,8 +11,8 @@ import Mathri.Atan.F64.CR.LinDec
 namespace Mathri.Sinh
 
 open Mathri.IR Mathri.IR.Lin
-open Mathri.Atan (aF arcA arcE arcM LV Cst gConst_spec gAdd gAdd_spec gMulShr gMulShr_spec gMul_spec
-  gDec gDec_spec gA gA_spec gA_val arcE_lt arcM_lt)
+open Mathri.Atan (aF arcA arcE arcM LV Cst gConst_spec gAdd gAdd_spec gMulShr gMulShr_spec
+  gMul_spec gDec gDec_spec gA gA_spec gA_val arcE_lt arcM_lt)
 open Mathri.Log2 (ow)
 
 variable {Γ₀ : List Ty}

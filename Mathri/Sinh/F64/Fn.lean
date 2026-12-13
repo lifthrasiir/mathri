@@ -29,6 +29,7 @@ import Mathri.Exp.F64.Fn
 namespace Mathri.Sinh
 
 open Mathri.IR Mathri.Exp Mathri.Exp2 FloatLib.Floats
+open Mathri.F64 (d64 f64w wOne64 bits64)
 
 /-- `0.5`. -/
 def wHalf64 : Nat := 0x3fe0000000000000

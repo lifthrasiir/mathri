@@ -43,13 +43,13 @@ set_option maxRecDepth 8000 in
 theorem asinhKF_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {a : Binary64} (fa : Fin64 a)
     (ha0 : 1 / 2 ^ 26 ≤ val a)
-    (hs : (Mathri.Atan.bits64 a).toNat < wBig.toNat → val a ≤ 2 ^ 25)
-    (hb : ¬ (Mathri.Atan.bits64 a).toNat < wBig.toNat → 2 ^ 25 ≤ val a) :
+    (hs : (F64.bits64 a).toNat < wBig.toNat → val a ≤ 2 ^ 25)
+    (hb : ¬ (F64.bits64 a).toNat < wBig.toNat → 2 ^ 25 ≤ val a) :
     Fin64 (asinhKF W a) ∧ |val (asinhKF W a) - Real.arsinh (val a)| ≤ ulp (Real.arsinh (val a)) := by
   have hL := arsinh_ge ha0
   have hL0 : 0 ≤ Real.arsinh (val a) := le_trans (by norm_num) hL
   unfold asinhKF asinhArg
-  by_cases h : (Mathri.Atan.bits64 a).toNat < wBig.toNat
+  by_cases h : (F64.bits64 a).toNat < wBig.toNat
   · simp only [h, ↓reduceIte]
     obtain ⟨fth, ftl, h1, -, htl, ht⟩ := asinhT_spec fa ha0 (hs h)
     obtain ⟨fy, v, hv, ev⟩ := lnDD_spec hI fth ftl h1 htl
@@ -109,7 +109,7 @@ theorem asinh64F_faithful {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 :
   · have hn : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 := by omega
     obtain ⟨fa, ta, va, -⟩ := sp64_abs hx hn
     rw [sp64_absW] at fa ta va
-    have hb : (Mathri.Atan.bits64 (Mathri.Atan.d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))).toNat =
+    have hb : (F64.bits64 (F64.d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))).toNat =
         ExecFloat.Binary.toNatBits x % 2 ^ 63 := by rw [sp64_bits, ta]
     have hm := asinhKF_spec (W := W) hI fa
       (by rw [va, ← sp64_wa_as]; exact sp64_le (by norm_num) (by omega))
