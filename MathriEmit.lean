@@ -87,7 +87,8 @@ structure Prog where
   `Mathri.Dir32Of2`): its public name and the theorem. -/
   dir : Option (String × String) := none
   /-- The theorem that the program keeps its promise in every rounding mode
-  (`Mathri.Registry.anyModes32`): it is printed without the rounding-mode guard. -/
+  (`Mathri.Registry.anyModes32`, `anyModes32Of2`): it is printed without the rounding-mode
+  guard. -/
   anyMode : Option String := none
   /-- The program run outside round-to-nearest in place of the guard and the theorem
   (`Mathri.Registry.altModes32`). -/
@@ -242,28 +243,33 @@ def anyCode (n : String) (c : Code) : Code := fun fs => do
   if ls.length != keep.length + 2 then throw s!"{n}: no plain rounding-mode guard to drop"
   return ({ p with defn := "\n".intercalate keep }, fs')
 
-/-- An entry of `Mathri.Registry.anyModes32`: the program's name, its own theorem and the theorem
-for every mode. -/
+/-- An entry of `Mathri.Registry.anyModes32` or `anyModes32Of2` (`two`): the program's name, its
+own theorem and the theorem for every mode. -/
 structure AnyRef where
   name : String
   implThm : String
   acc : Acc
   theorem_ : String
+  two : Bool := false
 
 def AnyRef.of (a : AnyMode32) : AnyRef :=
-  ⟨a.F.progs.name a.impl.fn, a.impl.theorem_, a.impl.acc, a.theorem_⟩
+  ⟨a.F.progs.name a.impl.fn, a.impl.theorem_, a.impl.acc, a.theorem_, false⟩
 
-def anyRefs : List AnyRef := Registry.anyModes32.map .of
+def AnyRef.of2 (a : AnyMode32Of2) : AnyRef :=
+  ⟨a.F.progs.name a.impl.fn, a.impl.theorem_, a.impl.acc, a.theorem_, true⟩
 
-/-- `p` without the rounding-mode guard when an entry of `Mathri.Registry.anyModes32` proves it in
-every mode: the scalar program, and the SPMD versions when they run the same program. An FMA-free
-variant keeps the guard. -/
+def anyRefs : List AnyRef := Registry.anyModes32.map .of ++ Registry.anyModes32Of2.map .of2
+
+/-- `p` without the rounding-mode guard when an entry of `Mathri.Registry.anyModes32` (or
+`anyModes32Of2`) proves it in every mode: the scalar program, and the SPMD versions when they run
+the same program. An FMA-free variant keeps the guard. -/
 def withAny (p : Prog) : Except String Prog := do
   let some a := anyRefs.find? (·.name == p.name) | return p
   if a.implThm != p.theorem_ || a.acc != p.acc then
     throw s!"{p.name}: the program proved in every mode is not the one printed"
-  if p.is64 || p.sig != .one || p.ival || p.dir.isSome then
-    throw s!"{p.name}: every mode for a program that is not binary32 of one argument"
+  if p.is64 || p.sig != (if a.two then .two else .one) || p.ival || p.dir.isSome then
+    throw s!"{p.name}: every mode for a program that is not binary32 of \
+      {if a.two then "two arguments" else "one argument"}"
   let vcode := if p.vtheorem.isNone then fun L => anyCode p.name (p.vcode L) else p.vcode
   return { p with code := anyCode p.name p.code, vcode, anyMode := some a.theorem_ }
 
@@ -781,7 +787,7 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln s!"Registry.dirs32: {d.func} twice"; return 1
     if !progs.any (·.dir.map (·.1) == some s!"mathri_{d.func}_in") then
       IO.eprintln s!"Registry.dirs32: {d.func} reaches no correctly rounded program"; return 1
-  -- every entry of `anyModes32` reaches a program
+  -- every entry of `anyModes32` and `anyModes32Of2` reaches a program
   for a in anyRefs do
     if !progs.any (fun q => q.anyMode.isSome && q.name == a.name) then
       IO.eprintln s!"Registry.anyModes32: {a.name} reaches no program"; return 1

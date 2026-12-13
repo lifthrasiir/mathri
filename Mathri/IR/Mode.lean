@@ -102,4 +102,11 @@ def Fn1.runM (f : Fn1) (m : Mode) (x : Binary32) : Binary32 :=
 theorem Fn1.runM_nearest (f : Fn1) (x : Binary32) : f.runM .nearest x = f.run x :=
   Exp.evalM_nearest _ _ _
 
+/-- Run a function of two binary32 arguments in the rounding mode `m`. -/
+def Fn2.runM (f : Fn2) (m : Mode) (x y : Binary32) : Binary32 :=
+  f.body.evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons x .nil))
+
+theorem Fn2.runM_nearest (f : Fn2) (x y : Binary32) : f.runM .nearest x y = f.run x y :=
+  Exp.evalM_nearest _ _ _
+
 end Mathri.IR

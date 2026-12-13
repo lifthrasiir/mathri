@@ -420,6 +420,17 @@ structure AnyMode32 where
   /-- The theorem of `anyMode`, for the C file. -/
   theorem_ : String
 
+/-- A binary32 program of two arguments that keeps its promise in every rounding mode, as
+`AnyMode32`. -/
+structure AnyMode32Of2 where
+  F : Family IR.Fn2
+  onRun : (Binary32 → Binary32 → Binary32) → Acc → Prop
+  promise_iff : ∀ f a, F.promise f a ↔ onRun f.run a
+  impl : Impl F
+  anyMode : ∀ m : IR.Mode, onRun (impl.fn.runM m) impl.acc
+  /-- The theorem of `anyMode`, for the C file. -/
+  theorem_ : String
+
 /-- What a program does behind the C entry `MATHRI_RM_ALT(g)`: in round-to-nearest its own `run`,
 in every other mode the program `g` run in that mode. -/
 def IR.Fn1.runAlt (f g : IR.Fn1) (m : IR.Mode) (x : Binary32) : Binary32 :=
