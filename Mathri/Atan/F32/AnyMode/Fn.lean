@@ -21,6 +21,7 @@ import Mathri.F32.RndW
 namespace Mathri.Atan
 
 open Mathri.IR Mathri.F64 FloatLib.Floats
+open Mathri.F32 (nan32 sgnOr wordOf)
 
 section
 variable (m : Mode)

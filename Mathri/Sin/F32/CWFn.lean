@@ -8,6 +8,7 @@ import Mathri.Sin.F32.CW
 import Mathri.Sin.Spec
 import Mathri.F32.PiDist
 import Mathri.Sin.OddPolyApprox
+import Mathri.F32.Decode
 
 namespace Mathri.Sin
 
@@ -41,42 +42,6 @@ theorem sinCWIR_eval (pool : Nat → Binary32) (wT wIP wSH wP1 wP2 wP3 c : Nat) 
   simp only [sinCWIR, Exp.evalP, Env.get, oddPolyIR_eval, sinCWF, flipSign]
 
 /-! ## Rational checks -/
-
-/-- The binary32 word `w` is finite with exact value `q`. -/
-def decodes (w : Nat) (q : ℚ) : Bool :=
-  ExecFloat.Binary.toRat? (ExecFloat.Binary.ofNatBits w : Binary32) == some q
-
-theorem of_decodes {w : Nat} {q : ℚ} (h : decodes w q = true) :
-    Fin32 (ExecFloat.Binary.ofNatBits w : Binary32) ∧
-      val (ExecFloat.Binary.ofNatBits w : Binary32) = q := by
-  have h' : ExecFloat.Binary.toRat? (ExecFloat.Binary.ofNatBits w : Binary32) = some q := by
-    simpa [decodes] using h
-  exact ⟨Model.Algebraic.isFinite_of_toRat?_eq_some
-    (value := ExecFloat.Binary.toModel (ExecFloat.Binary.ofNatBits w : Binary32)) h',
-    ExecFloat.Binary.toReal_of_toRat?_eq_some h'⟩
-
-theorem of_decodes_list {ws : List Nat} {qs : List ℚ} (hl : ws.length = qs.length)
-    (h : (ws.zip qs).all (fun wq => decodes wq.1 wq.2) = true) :
-    (∀ d ∈ ws.map (fun w => (ExecFloat.Binary.ofNatBits w : Binary32)), Fin32 d) ∧
-      (ws.map (fun w => (ExecFloat.Binary.ofNatBits w : Binary32))).map val = qs.map (↑) := by
-  induction ws generalizing qs with
-  | nil => cases qs <;> simp_all
-  | cons w ws ih =>
-    cases qs with
-    | nil => simp at hl
-    | cons q qs =>
-      simp only [List.zip_cons_cons, List.all_cons, Bool.and_eq_true] at h
-      obtain ⟨hw, hws⟩ := of_decodes h.1
-      obtain ⟨h1, h2⟩ := ih (by simpa using hl) h.2
-      refine ⟨?_, ?_⟩
-      · intro d hd
-        simp only [List.map_cons, List.mem_cons] at hd
-        rcases hd with rfl | hd
-        · exact hw
-        · exact h1 d hd
-      · simp only [List.map_cons, List.map_map] at h2 ⊢
-        rw [hws]
-        simpa using h2
 
 /-- A bound on `|a - c|` for `a ∈ (lo, hi)`. -/
 def absDist (lo hi c : ℚ) : ℚ := max (hi - c) (c - lo)

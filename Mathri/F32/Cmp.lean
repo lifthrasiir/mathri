@@ -45,14 +45,14 @@ theorem wordAbs32_lt {a c : ℕ} (h : a < c) : wordAbs32 a < wordAbs32 c := by
     apply mul_lt_mul_of_pos_right _ (two_zpow_pos _)
     exact_mod_cast (by omega : 2 ^ 23 + a % 2 ^ 23 < 2 ^ 23 + c % 2 ^ 23)
 
-theorem bits32_lt' (x : Binary32) : ExecFloat.Binary.toNatBits x < 2 ^ 32 :=
+theorem bits32_lt (x : Binary32) : ExecFloat.Binary.toNatBits x < 2 ^ 32 :=
   (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
 
 /-- The magnitude of a finite word with a nonzero exponent field. -/
 theorem abs_val_word {x : Binary32} (hx : Fin32 x)
     (h0 : 2 ^ 23 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 31) :
     |val x| = wordAbs32 (ExecFloat.Binary.toNatBits x % 2 ^ 31) := by
-  have hw := bits32_lt' x
+  have hw := bits32_lt x
   rw [val_of_word x hx (by omega), abs_mul, abs_mul]
   have hs : |(if ExecFloat.Binary.toNatBits x / 2 ^ 31 = 1 then (-1 : ℝ) else 1)| = 1 := by
     split_ifs <;> simp
@@ -68,7 +68,7 @@ set_option maxRecDepth 4000 in
 /-- A finite word with a zero exponent field is below `2^-126`. -/
 theorem abs_val_lt_of_word32 {x : Binary32} (h0 : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 2 ^ 23) :
     |val x| < 2 ^ (-126 : ℤ) := by
-  have hw := bits32_lt' x
+  have hw := bits32_lt x
   obtain ⟨m, hm⟩ : ∃ m : Model fmt, ExecFloat.Binary.toModel x = m := ⟨_, rfl⟩
   have hb : ExecFloat.Binary.toNatBits x = m.bits.toNat := by rw [← hm]; rfl
   have he0 : m.expField = 0 := by rw [(fields_of_word m).2.1, ← hb]; omega

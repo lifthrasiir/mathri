@@ -112,7 +112,7 @@ theorem tail_sign {v : Binary64} (hc : Fin32 (F64.rndF v)) :
   set c := F64.rndF v with hcd
   set we := BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (v - F64.extF c)) with hwe
   obtain ⟨t0, tp, tn⟩ := F64.steps we _ (F64.and_mask we)
-  have hw := bits32_lt' c
+  have hw := bits32_lt c
   have hwc : (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits c)).toNat = ExecFloat.Binary.toNatBits c := by
     rw [BitVec.toNat_ofNat]; omega
   obtain ⟨n0, n1⟩ := neg_steps (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits c)) 0 (.inl rfl)

@@ -23,7 +23,8 @@ import Mathri.Atan.F32.Fn
 namespace Mathri.Sinh
 
 open Mathri.IR Mathri.F64 Mathri.Exp Mathri.Exp2 FloatLib.Floats
-open Mathri.Atan (ofW atExF atExIR atExIR_eval sgnOr wordOf nan32)
+open Mathri.F32 (nan32 ofW sgnOr wordOf)
+open Mathri.Atan (atExF atExIR atExIR_eval)
 
 /-- The words of an instance: the `exp` kernel's, and the coefficients of the odd polynomial. -/
 structure ShWords where

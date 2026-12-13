@@ -22,7 +22,8 @@ import Mathri.Atan.F32.IN.Fn
 namespace Mathri.Asinh
 
 open Mathri.IR Mathri.F64 Mathri.Exp2 Mathri.Log2 Mathri.Sin Mathri.Tan FloatLib.Floats
-open Mathri.Atan (signedKerF signedKerIR signedKerIR_eval wordOf)
+open Mathri.F32 (wordOf)
+open Mathri.Atan (signedKerF signedKerIR signedKerIR_eval)
 
 /-! ## The Lean models -/
 

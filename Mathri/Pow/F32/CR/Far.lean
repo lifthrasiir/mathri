@@ -291,7 +291,7 @@ theorem powf_far {x y : Binary32} (hx : Fin32 x) (h0 : 0 < val x) (hy : Fin32 y)
   by_cases hs : Mathri.TMD.powfSearched (ExecFloat.Binary.toNatBits y)
   · exact Mathri.TMD.powf_tmd x y hx h0 hy hs hv1 hv2
   unfold Mathri.TMD.powfSearched at hs
-  have hw := bits32_lt' y
+  have hw := bits32_lt y
   have hm := word_fin hy
   obtain ⟨sg0, sg1, -, -⟩ := val_word_sign y hy
   rcases Nat.lt_or_ge (ExecFloat.Binary.toNatBits y) (2 ^ 31) with hp | hn

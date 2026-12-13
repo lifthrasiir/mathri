@@ -20,7 +20,7 @@ open Mathri.F32 Mathri.Kernel FloatLib.Floats Finset
 def e2ONE : Binary32 := ExecFloat.Binary.ofNatBits 0x3f800000
 
 theorem e2ONE_dec : Fin32 e2ONE ∧ val e2ONE = 1 := by
-  have h := Mathri.Sin.of_decodes (w := 0x3f800000) (q := 1) (by decide +kernel)
+  have h := Mathri.F32.of_decodes (w := 0x3f800000) (q := 1) (by decide +kernel)
   exact ⟨h.1, by rw [e2ONE, h.2]; norm_num⟩
 
 /-- `p ≈ 2^r`: Horner on `1, c1, …` in `r`. -/

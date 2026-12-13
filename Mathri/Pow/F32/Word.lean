@@ -89,7 +89,7 @@ theorem abs_val_word {y : Binary32} (hf : F32.Fin32 y) :
     (a < 127 * 2 ^ 23 → |F32.val y| < 1) ∧
       (127 * 2 ^ 23 ≤ a → |F32.val y| = ((2 ^ 23 + a % 2 ^ 23 : ℕ) : ℝ) * 2 ^ ((a / 2 ^ 23 : ℕ) - 150 : ℤ)) := by
   intro a
-  have hlt : ExecFloat.Binary.toNatBits y < 2 ^ 32 := F32.bits32_lt' y
+  have hlt : ExecFloat.Binary.toNatBits y < 2 ^ 32 := F32.bits32_lt y
   constructor
   · intro ha
     by_cases he : ExecFloat.Binary.toNatBits y / 2 ^ 23 % 256 = 0

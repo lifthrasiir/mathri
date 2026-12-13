@@ -11,6 +11,7 @@ namespace Mathri.Pi
 set_option exponentiation.threshold 2000
 
 open Mathri.IR Mathri.Sin Mathri.Tan Mathri.Cos Mathri.TMD Mathri.F64 FloatLib.Floats
+open Mathri.F32 (of_decodes)
 open FloatLib.Floats.Formats.BinaryInterchange
 
 /-! ## The positive path -/

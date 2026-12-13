@@ -42,23 +42,23 @@ theorem far_region {R : RegionS} {neg : Bool} {k M0 kp kn : ℕ} (h : Cert.ExpOK
 of the word `l`, `N·2^U`, and the next one, `(N+1)·2^U`, and so is no binary32. -/
 theorem hard_case {R : RegionS} {neg : Bool} {k M0 kp kn : ℕ} (h : Cert.ExpOK R neg k M0 kp kn)
     {J s N E : ℕ} (hh : R.betweenOK J s N E = true) {w l : ℕ}
-    (hw : Mathri.Sin.decodes w ((((J : ℚ) + (if neg then -1 else 1) * M0) * 2 ^ k / 2 ^ 48)) = true)
+    (hw : Mathri.F32.decodes w ((((J : ℚ) + (if neg then -1 else 1) * M0) * 2 ^ k / 2 ^ 48)) = true)
     (hl : l + 1 < 0x7f800000) (hN : 0 < N)
-    (hlo : Mathri.Sin.decodes l ((N : ℚ) * 2 ^ ((s : ℤ) + E - 150 - 96)) = true)
-    (hhi : Mathri.Sin.decodes (l + 1) (((N : ℚ) + 1) * 2 ^ ((s : ℤ) + E - 150 - 96)) = true) :
+    (hlo : Mathri.F32.decodes l ((N : ℚ) * 2 ^ ((s : ℤ) + E - 150 - 96)) = true)
+    (hhi : Mathri.F32.decodes (l + 1) (((N : ℚ) + 1) * 2 ^ ((s : ℤ) + E - 150 - 96)) = true) :
     Encl (ExecFloat.Binary.ofNatBits l) (ExecFloat.Binary.ofNatBits (l + 1))
       (Real.exp (val (ExecFloat.Binary.ofNatBits w : Binary32))) ∧
       (l ≠ l + 1 → ∀ z : Binary32, Fin32 z →
         val z ≠ Real.exp (val (ExecFloat.Binary.ofNatBits w : Binary32))) := by
   have hc := lanesEnc h.len h.cs h.r h.a
   rw [show (96 : ℕ) = R.C.P by rw [h.C]] at hc
-  obtain ⟨-, vx⟩ := Mathri.Sin.of_decodes hw
+  obtain ⟨-, vx⟩ := Mathri.F32.of_decodes hw
   have hval := lanes_val (R := R) (k := k) (M0 := M0) h.E0 (neg := neg) (J := J)
     (v := val (ExecFloat.Binary.ofNatBits w : Binary32)) (by rw [vx]; split_ifs <;> push_cast <;> ring)
   obtain ⟨b1, b2⟩ := RegionS.between h.ok h.parts hc hh hval
   rw [h.C] at b1 b2
-  obtain ⟨fl, vl⟩ := Mathri.Sin.of_decodes hlo
-  obtain ⟨fh, vh⟩ := Mathri.Sin.of_decodes hhi
+  obtain ⟨fl, vl⟩ := Mathri.F32.of_decodes hlo
+  obtain ⟨fh, vh⟩ := Mathri.F32.of_decodes hhi
   have hb : ExecFloat.Binary.toNatBits (ExecFloat.Binary.ofNatBits l : Binary32) = l :=
     bits_lt32 l (by omega)
   have hpos : (0 : ℝ) < val (ExecFloat.Binary.ofNatBits l : Binary32) := by
@@ -123,7 +123,7 @@ set_option maxRecDepth 4000 in
 theorem far_word (x : Binary32) (hx : Fin32 x) (h1 : -150 * Real.log 2 < val x)
     (h2 : val x < 128 * Real.log 2) (h3 : 2 ^ (-24 : ℤ) ≤ |val x|)
     (hl : expfInHard.lookup (ExecFloat.Binary.toNatBits x) = none) : Far (val x) := by
-  have hw := bits32_lt' x
+  have hw := bits32_lt x
   have hl1 := Real.log_two_lt_d9
   by_cases hE0 : ExecFloat.Binary.toNatBits x / 2 ^ 23 % 256 = 0
   · exfalso

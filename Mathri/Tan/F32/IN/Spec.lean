@@ -11,6 +11,7 @@ import Mathri.Sin.F32.IN.Spec
 namespace Mathri.Tan
 
 open Mathri.Sin Mathri.IR Mathri.F64 Mathri.Exp2 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.F32 (word32_toNat)
 
 set_option maxRecDepth 8000
 

@@ -14,7 +14,8 @@ set_option maxRecDepth 10000
 set_option exponentiation.threshold 2000
 
 open Mathri.F64 FloatLib.Floats Mathri.Log2 Mathri.Exp2
-open Mathri.Atan (wordOf ofW ofW_spec ax_toNat wordOf_toNat bits32_lt)
+open Mathri.F32 (ax_toNat ofW wordOf wordOf_toNat)
+open Mathri.Atan (ofW_spec)
 
 /-- The two errors together. -/
 theorem comb {y L F c : ℝ} (hc : 0 < c) (hc7 : c ≤ 7) (h1 : |y - L| ≤ 8 / 2 ^ 53 * L)

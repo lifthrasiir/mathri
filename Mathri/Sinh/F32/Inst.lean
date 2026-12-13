@@ -13,7 +13,8 @@ import Mathri.Sinh.F32.AnyMode.Tanh
 namespace Mathri.Sinh.F32.Inst
 
 open FloatLib.Floats Mathri.Sinh Mathri.Exp Mathri.Exp2 Mathri.F64
-open Mathri.Atan (HardOK ZeroOK exOf ofW sgnOr atExF nan32 wordOf)
+open Mathri.F32 (nan32 ofW sgnOr)
+open Mathri.Atan (HardOK ZeroOK exOf atExF)
 
 set_option maxRecDepth 100000
 

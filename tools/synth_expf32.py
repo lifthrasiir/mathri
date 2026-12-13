@@ -156,7 +156,7 @@ def main():
         q = F(x)
         dec.append(f"theorem d_c{i + 1} : Fin32 (ExecFloat.Binary.ofNatBits 0x{word(x):08X} : Binary32) ∧\n"
                    f"    val (ExecFloat.Binary.ofNatBits 0x{word(x):08X} : Binary32) = {lq(q)} := by\n"
-                   f"  have h := Mathri.Sin.of_decodes (w := 0x{word(x):08X}) (q := {q.numerator}/{q.denominator})"
+                   f"  have h := Mathri.F32.of_decodes (w := 0x{word(x):08X}) (q := {q.numerator}/{q.denominator})"
                    f" (by decide +kernel)\n  push_cast at h; exact h\n")
         if q.denominator == 1:
             dec[-1] = dec[-1].replace(f"(q := {q.numerator}/1)", f"(q := {q.numerator})")

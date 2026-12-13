@@ -13,6 +13,7 @@ import Mathri.Sin.F32.P0.CW
 namespace Mathri.Sin
 
 open Mathri.IR Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.F32 (word_abs_toNat)
 
 /-- `|sin x| ≥ 2δ/π` when `x` is at least `δ` from every multiple of π (zero included). -/
 theorem abs_sin_ge_of_dist {x δ : ℝ} (hx : δ ≤ |x|)
@@ -85,7 +86,7 @@ theorem crMain_faithful {P : CRTab} {W : CRWords} {hard : List (ℕ × ℕ)} (hP
         Real.sin (F32.val x)| ≤ F32.ulp (Real.sin (F32.val x)) := by
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, l0, l1, l2, l3, -, hrows, -, -⟩ :=
     crWords_spec hW
-  obtain ⟨h20f, h20v⟩ := Mathri.Sin.of_decodes (w := 0x49800000) (q := 2 ^ 20) (by decide +kernel)
+  obtain ⟨h20f, h20v⟩ := Mathri.F32.of_decodes (w := 0x49800000) (q := 2 ^ 20) (by decide +kernel)
   have hp := Real.pi_pos
   have hp4 := Real.pi_lt_d2
   have hS1 := Real.abs_sin_le_one (F32.val x)
@@ -138,7 +139,7 @@ theorem crMain_faithful {P : CRTab} {W : CRWords} {hard : List (ℕ × ℕ)} (hP
       rw [h25, hsa]
       have : 3 * (Real.pi / 128 * (1 / 2 ^ 95)) + 1 / 2 ^ 190 ≤ (1 : ℝ) / 2 ^ 90 := by nlinarith
       linarith))
-    obtain ⟨h0f, h0v⟩ := Mathri.Sin.of_decodes (w := 0) (q := 0) (by decide +kernel)
+    obtain ⟨h0f, h0v⟩ := Mathri.F32.of_decodes (w := 0) (q := 0) (by decide +kernel)
     by_cases hn : x < (ExecFloat.Binary.ofNatBits 0 : Binary32)
     · simp only [hn, ite_true]
       have hneg : F32.val x < 0 := by
@@ -179,7 +180,7 @@ theorem crNF_spec (P : CRTab) (W : CRWords) (name : String) {hard : List (ℕ ×
   have hw : ∀ x : Binary32, ExecFloat.Binary.toNatBits x < 2 ^ 32 := fun x =>
     (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
   have hinf : (0x7f800000#32).toNat = 255 * 2 ^ 23 := rfl
-  obtain ⟨htf, htv⟩ := Mathri.Sin.of_decodes (w := 0x39800000) (q := 1 / 4096) (by decide +kernel)
+  obtain ⟨htf, htv⟩ := Mathri.F32.of_decodes (w := 0x39800000) (q := 1 / 4096) (by decide +kernel)
   have hfinlt : ∀ x : Binary32, F32.Fin32 x → ExecFloat.Binary.toNatBits x % 2 ^ 31 < 255 * 2 ^ 23 := by
     intro x hx
     have hfw := (F32.fin_iff_word x).1 hx

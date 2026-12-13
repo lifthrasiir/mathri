@@ -15,6 +15,7 @@ namespace Mathri.Atan
 set_option exponentiation.threshold 2000
 
 open Mathri.F64 Mathri.Sin FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.F32 (ofW of_decodes wordOf word_abs_toNat)
 
 /-- The margin of the axioms: every kernel is within `12·2^-53` of its function, relatively. -/
 noncomputable def atB (F : ℝ) : ℝ := 12 / 2 ^ 53 * F

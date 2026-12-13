@@ -200,8 +200,8 @@ def sinhCells : List HardCell := [
 /-- Each hard case of `sinh` is its lane, rounding to the listed word. -/
 theorem sinhCells_ok : sinhCells.all (fun c => decide (c.k ≤ 19) &&
     (sinh c.k).hardOK c.J c.dd c.N c.E &&
-    Mathri.Sin.decodes c.w (((2 ^ 23 + c.J : ℕ) : ℚ) * 2 ^ c.k / 2 ^ 36) &&
-    Mathri.Sin.decodes c.y ((c.N : ℚ) * 2 ^ ulpE ((c.E : ℤ) - 151 + c.dd))) = true := by
+    Mathri.F32.decodes c.w (((2 ^ 23 + c.J : ℕ) : ℚ) * 2 ^ c.k / 2 ^ 36) &&
+    Mathri.F32.decodes c.y ((c.N : ℚ) * 2 ^ ulpE ((c.E : ℤ) - 151 + c.dd))) = true := by
   decide +kernel
 
 theorem sinhCells_cover :
@@ -316,8 +316,8 @@ def coshCells : List HardCell := [
 /-- Each hard case of `cosh` is its lane, rounding to the listed word. -/
 theorem coshCells_ok : coshCells.all (fun c => decide (c.k ≤ 19) &&
     (cosh c.k).hardOK c.J c.dd c.N c.E &&
-    Mathri.Sin.decodes c.w (((2 ^ 23 + c.J : ℕ) : ℚ) * 2 ^ c.k / 2 ^ 36) &&
-    Mathri.Sin.decodes c.y ((c.N : ℚ) * 2 ^ ulpE ((c.E : ℤ) - 151 + c.dd))) = true := by
+    Mathri.F32.decodes c.w (((2 ^ 23 + c.J : ℕ) : ℚ) * 2 ^ c.k / 2 ^ 36) &&
+    Mathri.F32.decodes c.y ((c.N : ℚ) * 2 ^ ulpE ((c.E : ℤ) - 151 + c.dd))) = true := by
   decide +kernel
 
 theorem coshCells_cover :

@@ -17,6 +17,7 @@ namespace Mathri.Tan
 set_option exponentiation.threshold 2000
 
 open Mathri.IR Mathri.Sin Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.F32 (word_abs_toNat)
 
 /-! ## The Lean model -/
 
@@ -259,7 +260,7 @@ theorem tfF_special (W : CRWords) (ex : List (BitVec 32 × BitVec 32)) :
   have hw : ∀ x : Binary32, ExecFloat.Binary.toNatBits x < 2 ^ 32 := fun x =>
     (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
   have hinf : (0x7f800000#32).toNat = 255 * 2 ^ 23 := rfl
-  obtain ⟨htf, htv⟩ := Mathri.Sin.of_decodes (w := 0x39800000) (q := 1 / 4096) (by decide +kernel)
+  obtain ⟨htf, htv⟩ := Mathri.F32.of_decodes (w := 0x39800000) (q := 1 / 4096) (by decide +kernel)
   refine ⟨?_, ?_⟩
   · intro x hx
     have hfw : ExecFloat.Binary.toNatBits x / 2 ^ 23 % 256 = 255 := by
@@ -283,7 +284,7 @@ theorem tfFn_faithful {P : CRTab} {W : CRWords} (hI : CRInst P W) (name : String
   have hw : ∀ x : Binary32, ExecFloat.Binary.toNatBits x < 2 ^ 32 := fun x =>
     (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
   have hinf : (0x7f800000#32).toNat = 255 * 2 ^ 23 := rfl
-  obtain ⟨htf, htv⟩ := Mathri.Sin.of_decodes (w := 0x39800000) (q := 1 / 4096) (by decide +kernel)
+  obtain ⟨htf, htv⟩ := Mathri.F32.of_decodes (w := 0x39800000) (q := 1 / 4096) (by decide +kernel)
   have hrun : (tfFn W [] name).run = tfF W [] := funext (tfFn_run W [] name _)
   rw [hrun]
   refine ⟨?_, (tfF_special W []).1, (tfF_special W []).2⟩
@@ -323,7 +324,7 @@ theorem tfFn_cr {P : CRTab} {W : CRWords} (hI : CRInst P W) (ex : List (BitVec 3
   have hw : ∀ x : Binary32, ExecFloat.Binary.toNatBits x < 2 ^ 32 := fun x =>
     (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
   have hinf : (0x7f800000#32).toNat = 255 * 2 ^ 23 := rfl
-  obtain ⟨htf, htv⟩ := Mathri.Sin.of_decodes (w := 0x39800000) (q := 1 / 4096) (by decide +kernel)
+  obtain ⟨htf, htv⟩ := Mathri.F32.of_decodes (w := 0x39800000) (q := 1 / 4096) (by decide +kernel)
   have hrun : (tfFn W ex name H).run = tfF W ex := funext (tfFn_run W ex name H)
   rw [hrun]
   refine ⟨?_, (tfF_special W ex).1, (tfF_special W ex).2⟩

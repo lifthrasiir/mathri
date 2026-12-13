@@ -54,7 +54,7 @@ def cellOK (sg : Bool) (c : HCell) (xn xd bn bd : ℕ) : Bool :=
 def hardCellOK (sg : Bool) (hard : List (ℕ × ℕ)) (c : HCell) : Bool :=
   wordOK c.w && cellOK sg c (wordQ c.w).1 (wordQ c.w).2 0 1 &&
     hard.lookup c.w == some (cellWord false c.Ng c.kk) &&
-    Mathri.Sin.decodes (cellWord false c.Ng c.kk) (cellQ false c.Ng c.kk)
+    Mathri.F32.decodes (cellWord false c.Ng c.kk) (cellQ false c.Ng c.kk)
 
 /-- Any other input: `F(x) ± b` lie in one cell, `b ≤ 16·2^-53·F(x)` and `F(x) < μ_hi`. -/
 def goodCellOK (sg : Bool) (c : HCell) : Bool :=

@@ -28,15 +28,14 @@ its low `s` bits are zero; odd when moreover `be ≤ 150` and bit `s` is set.
 -/
 import Mathri.Log2.F32.Fn
 import Mathri.Exp2.F32.Fn
+import Mathri.F32.Word
 
 namespace Mathri.Pow
 
 open Mathri.IR Mathri.F64 FloatLib.Floats
+open Mathri.F32 (wordOf)
 open Mathri.Log2 (L2Words l2KerF l2KerIR)
 open Mathri.Exp2 (E2Words e2CoreF e2CoreIR wSH)
-
-/-- The word of a binary32 value. -/
-abbrev wordOf (x : Binary32) : BitVec 32 := BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)
 
 /-- The binary32 value of a word. -/
 abbrev ofW32 (w : BitVec 32) : Binary32 := ExecFloat.Binary.ofNatBits w.toNat

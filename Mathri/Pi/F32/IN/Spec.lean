@@ -143,7 +143,7 @@ theorem pi_tiny_test {x : Binary32} (hx : F32.Fin32 x) :
     (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat < (0x38800000#32).toNat ↔
       |F32.val x| < 1 / 16384 := by
   have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
-  obtain ⟨htf, htv⟩ := Mathri.Sin.of_decodes (w := 0x38800000) (q := 1 / 16384) (by decide +kernel)
+  obtain ⟨htf, htv⟩ := Mathri.F32.of_decodes (w := 0x38800000) (q := 1 / 16384) (by decide +kernel)
   have fa := F32.abs_fin hx
   have va := F32.val_abs hx
   have hwa : ExecFloat.Binary.toNatBits (ExecFloat.Binary.abs x) = ExecFloat.Binary.toNatBits x % 2 ^ 31 :=

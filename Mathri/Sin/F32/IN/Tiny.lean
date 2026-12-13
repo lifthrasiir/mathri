@@ -47,13 +47,13 @@ theorem grid_gap {a b : ℝ} (ha : OnGrid a) (hb : OnGrid b) (hb0 : b ≠ 0) (hb
 /-- The binary32 `1`. -/
 theorem one32 : F32.Fin32 (ExecFloat.Binary.ofNatBits 0x3f800000 : Binary32) ∧
     F32.val (ExecFloat.Binary.ofNatBits 0x3f800000 : Binary32) = 1 := by
-  obtain ⟨f, v⟩ := Mathri.Sin.of_decodes (w := 0x3f800000) (q := 1) (by decide +kernel)
+  obtain ⟨f, v⟩ := Mathri.F32.of_decodes (w := 0x3f800000) (q := 1) (by decide +kernel)
   exact ⟨f, by rw [v]; norm_num⟩
 
 /-- The binary32 `-1`. -/
 theorem mone32 : F32.Fin32 (ExecFloat.Binary.ofNatBits 0xbf800000 : Binary32) ∧
     F32.val (ExecFloat.Binary.ofNatBits 0xbf800000 : Binary32) = -1 := by
-  obtain ⟨f, v⟩ := Mathri.Sin.of_decodes (w := 0xbf800000) (q := -1) (by decide +kernel)
+  obtain ⟨f, v⟩ := Mathri.F32.of_decodes (w := 0xbf800000) (q := -1) (by decide +kernel)
   exact ⟨f, by rw [v]; norm_num⟩
 
 /-- A value strictly between two binary32 numbers with none between them is no binary32. -/

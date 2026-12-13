@@ -16,8 +16,8 @@ namespace Mathri.Asinh
 set_option maxRecDepth 10000
 
 open Mathri.IR Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-open Mathri.Atan (wordOf sgnOr atExF exOf HardOK fin_ax nan_ax nan32_isNaN ZeroOK zeros_of_ok
-  bits32_lt ax_toNat wordOf_toNat dom_ax nan32)
+open Mathri.F32 (ax_toNat bits32_lt fin_ax nan32_isNaN sgnOr wordOf wordOf_toNat)
+open Mathri.Atan (atExF exOf HardOK ZeroOK zeros_of_ok dom_ax)
 open Mathri.Sinh (sgnInf odd_faithful2 odd_cr2 rnd_faithful2 rnd_cr2 nan_ge ulp_nonneg rn_zero)
 
 /-- A kernel `ker` on the word `wd x`, within `16·2^-53` of `F x ≥ 0` on the inputs `dom`, and

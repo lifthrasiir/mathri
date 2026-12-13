@@ -56,9 +56,9 @@ def pcellOK (fn : PiFn) (c : PCell) : Bool :=
 result. -/
 def hardPCellOK (fn : PiFn) (hard : List (ℕ × ℕ)) (c : PCell) : Bool :=
   Nat.blt c.w 0x4b800000 &&
-    Mathri.Sin.decodes c.w ((wordQ c.w).1 / (wordQ c.w).2 : ℚ) && pcellOK fn c &&
+    Mathri.F32.decodes c.w ((wordQ c.w).1 / (wordQ c.w).2 : ℚ) && pcellOK fn c &&
     hard.lookup c.w == some (cellWord (c.mode == 2) c.Ng c.kk) &&
-    Mathri.Sin.decodes (cellWord (c.mode == 2) c.Ng c.kk) (cellQ (c.mode == 2) c.Ng c.kk)
+    Mathri.F32.decodes (cellWord (c.mode == 2) c.Ng c.kk) (cellQ (c.mode == 2) c.Ng c.kk)
 
 /-! ## The reduced hard arguments -/
 

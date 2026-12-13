@@ -19,8 +19,8 @@ namespace Mathri.Asinh
 set_option maxRecDepth 4000
 
 open Mathri.IR Mathri.F64 Mathri.Exp2 Mathri.Log2 Mathri.NoFma FloatLib.Floats
+open Mathri.F32 (nan32 sgnOr wordOf)
 open FloatLib.Floats.Formats.BinaryInterchange (FloatFormat Model)
-open Mathri.Atan (ofW sgnOr wordOf nan32)
 open Mathri.Sinh (sgnInf wHalf)
 
 

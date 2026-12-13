@@ -72,8 +72,8 @@ theorem ziv_sand {r : Binary64} (hr : Fin64 r) {G : ℝ} (hG0 : 1 / 2 ^ 60 ≤ G
 theorem val_of_word_eq {p q : Binary32}
     (h : BitVec.ofNat 32 (ExecFloat.Binary.toNatBits p) =
       BitVec.ofNat 32 (ExecFloat.Binary.toNatBits q)) : p = q := by
-  have hp := Mathri.Atan.bits32_lt p
-  have hq := Mathri.Atan.bits32_lt q
+  have hp := Mathri.F32.bits32_lt p
+  have hq := Mathri.F32.bits32_lt q
   have hn := congrArg BitVec.toNat h
   simp only [BitVec.toNat_ofNat] at hn
   rw [Nat.mod_eq_of_lt hp, Nat.mod_eq_of_lt hq] at hn

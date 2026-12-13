@@ -359,7 +359,7 @@ def pow2Exp (w : ℕ) : ℤ := if w < 2 ^ 23 then (lg w 32 : ℤ) - 149 else ((w
 
 /-- **The listed inputs**: `x = 2^n`, with the word of `n` as both ends. -/
 theorem exact_ok : log2fInHard.all (fun p => p.2.1 == p.2.2 &&
-    Mathri.Sin.decodes p.1 ((2 : ℚ) ^ pow2Exp p.1) && Mathri.Sin.decodes p.2.1 (pow2Exp p.1 : ℚ)) =
+    Mathri.F32.decodes p.1 ((2 : ℚ) ^ pow2Exp p.1) && Mathri.F32.decodes p.2.1 (pow2Exp p.1 : ℚ)) =
     true := by
   decide +kernel
 
@@ -368,7 +368,7 @@ def pw (i : ℕ) : ℕ := if i < 23 then 2 ^ i else (i - 22) * 2 ^ 23
 
 /-- **Every power of two is listed**, from `2^-149` to `2^127`. -/
 theorem pow2_listed : (List.range 277).all (fun i => decide (pw i < 2 ^ 32) &&
-    Mathri.Sin.decodes (pw i) ((2 : ℚ) ^ ((i : ℤ) - 149)) && (log2fInHard.lookup (pw i)).isSome) =
+    Mathri.F32.decodes (pw i) ((2 : ℚ) ^ ((i : ℤ) - 149)) && (log2fInHard.lookup (pw i)).isSome) =
     true := by
   decide +kernel
 
@@ -379,7 +379,7 @@ theorem not_pow2 (x : Binary32) (hl : log2fInHard.lookup (ExecFloat.Binary.toNat
   have hi := List.all_eq_true.1 pow2_listed (t + 149).toNat (List.mem_range.2 (by omega))
   simp only [Bool.and_eq_true, decide_eq_true_eq] at hi
   obtain ⟨⟨hw32, hd⟩, hs⟩ := hi
-  obtain ⟨-, vw⟩ := Mathri.Sin.of_decodes hd
+  obtain ⟨-, vw⟩ := Mathri.F32.of_decodes hd
   rw [show (((t + 149).toNat : ℕ) : ℤ) - 149 = t by omega] at vw
   have hb := bits_of_val (x := x) (y := ExecFloat.Binary.ofNatBits (pw (t + 149).toNat))
     (by rw [ht, vw]; push_cast; rfl)
@@ -408,8 +408,8 @@ theorem hard_word (x : Binary32) {l h : ℕ}
   have hc := List.all_eq_true.1 exact_ok _ (lookup_mem hl)
   simp only [Bool.and_eq_true, beq_iff_eq] at hc
   obtain ⟨⟨rfl, hw⟩, hd⟩ := hc
-  obtain ⟨-, vw⟩ := Mathri.Sin.of_decodes hw
-  obtain ⟨fl, vl⟩ := Mathri.Sin.of_decodes hd
+  obtain ⟨-, vw⟩ := Mathri.F32.of_decodes hw
+  obtain ⟨fl, vl⟩ := Mathri.F32.of_decodes hd
   rw [ExecFloat.Binary.ofNatBits_toNatBits] at vw
   have e : Real.logb 2 (val x) = val (ExecFloat.Binary.ofNatBits l : Binary32) := by
     rw [vw, vl]; push_cast

@@ -14,10 +14,11 @@ namespace Mathri.Atan2
 set_option exponentiation.threshold 2000
 
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.F32 (ofW wordOf)
 open FloatLib.Floats.Formats.Flocq FloatLib.Numerics
-open Mathri.Atan (AtWords AtInst atKF ofW wOne wPI2 wPI wordOf atB QOk out_K out_sub out_add
-  atK_zero ofW_spec abs_spec wPI2_spec wPI_spec wOne_spec sign_nonneg sign_nonpos pos_ge η_tiny
-  roundAt_zero big1023 atK_zero)
+open Mathri.Atan (AtWords AtInst atKF wOne wPI2 wPI atB QOk out_K out_sub out_add atK_zero ofW_spec
+  abs_spec wPI2_spec wPI_spec wOne_spec sign_nonneg sign_nonpos pos_ge η_tiny roundAt_zero big1023
+  atK_zero)
 
 set_option maxRecDepth 20000
 
@@ -415,9 +416,9 @@ theorem a2fGen_setup {α : Type} (W : AtWords) (tiny : Binary64 → α)
     · intro h; exact lt_of_le_of_ne (sign_nonneg h) (Ne.symm hx0)
     · intro h; by_contra hc; have := sign_nonpos hc; linarith only [this, h]
   have hwx : ax.toNat = ExecFloat.Binary.toNatBits x % 2 ^ 31 :=
-    Mathri.Sin.word_abs_toNat _ (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
+    Mathri.F32.word_abs_toNat _ (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
   have hwy : ay.toNat = ExecFloat.Binary.toNatBits y % 2 ^ 31 :=
-    Mathri.Sin.word_abs_toNat _ (ExecFloat.Binary.toModel y).toNatBits_lt_two_pow
+    Mathri.F32.word_abs_toNat _ (ExecFloat.Binary.toModel y).toNatBits_lt_two_pow
   set A := ofW (if inv then ax else ay) with hA
   set B := ofW (if inv then ay else ax) with hB
   have hfacts : Fin64 A ∧ Fin64 B ∧ F32.OnGrid (val A) ∧ F32.OnGrid (val B) ∧

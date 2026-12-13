@@ -121,9 +121,9 @@ theorem hard_pcell {fn : PiFn} (hfn : fn = .sin ∨ fn = .cos) {hard : List (ℕ
     obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩ := hc
     exact ⟨h1, h2, h3⟩
   obtain ⟨hs1, hs2⟩ := pcell_between hc
-  have hv := (Mathri.Sin.of_decodes hw).2
+  have hv := (Mathri.F32.of_decodes hw).2
   push_cast at hv
-  rw [hv, pcell_val hfn hc, hy', (Mathri.Sin.of_decodes hd).2]
+  rw [hv, pcell_val hfn hc, hy', (Mathri.F32.of_decodes hd).2]
   unfold cellQ
   by_cases hm : c.mode = 2
   · simp only [hm, ↓reduceIte, beq_self_eq_true, neg_mul, one_mul, Model.roundAt_neg_nearest]

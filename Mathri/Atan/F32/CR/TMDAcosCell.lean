@@ -151,13 +151,13 @@ theorem hard_ccell {hard : List (ℕ × ℕ)} {c : CCell} (h : hardCCellOK hard 
   have hy' : y = cellWord false c.Ng c.kk := Option.some.inj (hy.symm.trans hl)
   obtain ⟨h1, h2, hk⟩ := ccellOK_facts hc
   obtain ⟨hs1, hs2⟩ := ccellOK_sound hc
-  have hv := (Mathri.Sin.of_decodes hw).2
+  have hv := (Mathri.F32.of_decodes hw).2
   have e : (((if Nat.ble (2 ^ 31) c.w then -1 else 1) * ((wordQ (c.w % 2 ^ 31)).1 : ℚ) /
       (wordQ (c.w % 2 ^ 31)).2 : ℚ) : ℝ) =
       (if Nat.ble (2 ^ 31) c.w then -1 else 1) * (((wordQ (c.w % 2 ^ 31)).1 : ℝ) /
         (wordQ (c.w % 2 ^ 31)).2) := by
     split_ifs <;> push_cast <;> ring
-  rw [hv, e, hy', (Mathri.Sin.of_decodes hd).2, round_cell h1 h2 hk hs1 hs2]
+  rw [hv, e, hy', (Mathri.F32.of_decodes hd).2, round_cell h1 h2 hk hs1 hs2]
   unfold cellQ; push_cast
   rw [zpow_sub₀ (by norm_num), zpow_natCast]; ring
 

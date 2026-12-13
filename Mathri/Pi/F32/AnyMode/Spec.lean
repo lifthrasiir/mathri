@@ -12,6 +12,7 @@ namespace Mathri.Pi
 set_option exponentiation.threshold 2000
 
 open Mathri.IR Mathri.Sin Mathri.Tan Mathri.TMD Mathri.F64 FloatLib.Floats
+open Mathri.F32 (word_abs_toNat)
 open FloatLib.Floats.Formats.BinaryInterchange
 
 /-- What the shell needs of a positive path `pos` at `0 ≤ a < 2^24`. -/

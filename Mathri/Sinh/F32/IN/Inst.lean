@@ -12,8 +12,9 @@ import Mathri.Atan.F32.IN.Inst
 namespace Mathri.Sinh.F32.IN.Inst
 
 open FloatLib.Floats Mathri.Sin Mathri.Tan Mathri.Sinh Mathri.Exp Mathri.Exp2 Mathri.F64
+open Mathri.F32 (ofW wordOf)
 open Mathri.Sinh.F32.Inst
-open Mathri.Atan (signedKerF wordOf ofW)
+open Mathri.Atan (signedKerF)
 open Mathri.Atan.F32.IN.Inst (exIn)
 
 set_option maxRecDepth 100000

@@ -36,6 +36,6 @@ def cellOK (c : TCell) (xn xd : ℕ) : Bool :=
 def hardCellOK (hard : List (ℕ × ℕ)) (c : TCell) : Bool :=
   wordOK c.w && cellOK c (wordQ c.w).1 (wordQ c.w).2 &&
     hard.lookup c.w == some (cellWord false c.Ng c.kk) &&
-    Mathri.Sin.decodes (cellWord false c.Ng c.kk) (cellQ false c.Ng c.kk)
+    Mathri.F32.decodes (cellWord false c.Ng c.kk) (cellQ false c.Ng c.kk)
 
 end Mathri.Atan.F32.CR

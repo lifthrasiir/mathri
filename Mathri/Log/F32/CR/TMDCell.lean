@@ -224,7 +224,7 @@ theorem val_wordOK {w : ℕ} (h : wordOK w = true) :
     Fin32 (ExecFloat.Binary.ofNatBits w : Binary32) ∧
       val (ExecFloat.Binary.ofNatBits w : Binary32) = ((wordQ w).1 : ℝ) / (wordQ w).2 := by
   simp only [wordOK, Bool.and_eq_true] at h
-  have := Mathri.Sin.of_decodes h.1
+  have := Mathri.F32.of_decodes h.1
   refine ⟨this.1, ?_⟩; rw [this.2]; push_cast; rfl
 
 /-- **A hard case**, checked directly: `RN(log x)` is the listed word. -/
@@ -236,7 +236,7 @@ theorem hard_cell {c : ℕ × Bool × ℕ × ℕ} (h : hardCellOK c = true) {y :
   simp only [hardCellOK, Bool.and_eq_true, beq_iff_eq, Nat.ble_eq] at h
   obtain ⟨⟨⟨⟨hw, hc⟩, hl⟩, hd⟩, hk⟩ := h
   have hy' : y = cellWord neg Ng kk := Option.some.inj (hy.symm.trans hl)
-  rw [hy', (val_wordOK hw).2, (Mathri.Sin.of_decodes hd).2,
+  rw [hy', (val_wordOK hw).2, (Mathri.F32.of_decodes hd).2,
     round_of_cell hc le_rfl (by simp) (Or.inl (by simp [lam]))]
   unfold cellQ; push_cast
   rw [zpow_sub₀ (by norm_num), zpow_natCast]; split_ifs <;> ring

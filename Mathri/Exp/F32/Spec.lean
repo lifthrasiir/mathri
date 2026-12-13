@@ -19,19 +19,19 @@ namespace Mathri.Exp
 set_option exponentiation.threshold 2000
 
 open Mathri.IR Mathri.Sin Mathri.F64 Mathri.Exp2 FloatLib.Floats
-open Mathri.F32 (zero32)
   FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.F32 (word32_toNat zero32)
 
 /-! ## The ends of the range -/
 
 theorem wHiE_spec : F32.Fin32 (ExecFloat.Binary.ofNatBits wHiE32 : Binary32) ∧
     F32.val (ExecFloat.Binary.ofNatBits wHiE32 : Binary32) = 11629080 / 2 ^ 17 := by
-  have := Mathri.Sin.of_decodes (w := wHiE32) (q := 11629080 / 2 ^ 17) (by decide +kernel)
+  have := Mathri.F32.of_decodes (w := wHiE32) (q := 11629080 / 2 ^ 17) (by decide +kernel)
   exact ⟨this.1, by rw [this.2]; norm_num⟩
 
 theorem wLoE_spec : F32.Fin32 (ExecFloat.Binary.ofNatBits wLoE32 : Binary32) ∧
     F32.val (ExecFloat.Binary.ofNatBits wLoE32 : Binary32) = -13627828 / 2 ^ 17 := by
-  have := Mathri.Sin.of_decodes (w := wLoE32) (q := -13627828 / 2 ^ 17) (by decide +kernel)
+  have := Mathri.F32.of_decodes (w := wLoE32) (q := -13627828 / 2 ^ 17) (by decide +kernel)
   exact ⟨this.1, by rw [this.2]; norm_num⟩
 
 /-- A binary32 below `m·2^-17`, `2^23 < m`, is at most `(m - 1)·2^-17`. -/
@@ -209,7 +209,7 @@ theorem efFn_faithful {E : EfWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il : ℚ}
   have h1 := ef_hi_of hhi
   by_cases h2 : F32.val x < F32.val (ExecFloat.Binary.ofNatBits wLoE32 : Binary32)
   · rw [efF, e2FG_lo _ [] hHf hLf hx h1 h2]
-    obtain ⟨hzf, hzv⟩ := Mathri.Sin.of_decodes (w := 0) (q := 0) (by decide +kernel)
+    obtain ⟨hzf, hzv⟩ := Mathri.F32.of_decodes (w := 0) (q := 0) (by decide +kernel)
     refine ⟨hzf, ?_⟩
     have h0 := Real.exp_pos (F32.val x)
     have := F32.faithful (z := Real.exp (F32.val x)) (s := Real.exp (F32.val x))
@@ -243,7 +243,7 @@ theorem efFn_cr {E : EfWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il : ℚ}
   have h1 := ef_hi_of hhi
   by_cases h2 : F32.val x < F32.val (ExecFloat.Binary.ofNatBits wLoE32 : Binary32)
   · rw [efF, e2FG_lo _ ex hHf hLf hx h1 h2]
-    obtain ⟨hzf, hzv⟩ := Mathri.Sin.of_decodes (w := 0) (q := 0) (by decide +kernel)
+    obtain ⟨hzf, hzv⟩ := Mathri.F32.of_decodes (w := 0) (q := 0) (by decide +kernel)
     refine ⟨hzf, ?_⟩
     rw [zero32, hzv, roundAt_exp_tiny (ef_lo hx h2)]; push_cast; rfl
   push Not at h2

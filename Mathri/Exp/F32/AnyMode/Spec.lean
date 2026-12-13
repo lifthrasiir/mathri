@@ -43,7 +43,7 @@ theorem efFnW_faithful {E : EfWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il : ℚ}
   have h1 := ef_hi_of hhi
   by_cases h2 : F32.val x < F32.val (ExecFloat.Binary.ofNatBits wLoE32 : Binary32)
   · rw [e2FGW_lo _ hHf hLf hx h1 h2]
-    obtain ⟨hzf, hzv⟩ := Mathri.Sin.of_decodes (w := 0) (q := 0) (by decide +kernel)
+    obtain ⟨hzf, hzv⟩ := Mathri.F32.of_decodes (w := 0) (q := 0) (by decide +kernel)
     refine ⟨hzf, ?_⟩
     have h0 := Real.exp_pos (F32.val x)
     have := F32.faithful (z := Real.exp (F32.val x)) (s := Real.exp (F32.val x))

@@ -119,7 +119,7 @@ theorem ikEnds_arith (c : Binary32) (we : BitVec 64) :
   obtain ⟨h0, hp, hn⟩ := ends_bits we _ (and_mask we)
   have hc : (ExecFloat.Binary.ofNatBits
       (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits c)).toNat : Binary32) = c := by
-    rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (Mathri.F32.bits32_lt' c), ExecFloat.Binary.ofNatBits_toNatBits]
+    rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (Mathri.F32.bits32_lt c), ExecFloat.Binary.ofNatBits_toNatBits]
   unfold ikEnds
   dsimp only
   split_ifs with h1 h2

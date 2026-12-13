@@ -7,12 +7,13 @@ integer `y`, `|x|^y` otherwise (`powR_sign`).
 import Mathri.Pow.F32.Word
 import Mathri.F32.Class
 import Mathri.F64.Cvt
+import Mathri.F32.Word
 
 namespace Mathri.Pow
 
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-open Mathri.F32 (nan_of_word word_not_nan word_inf word_fin word_zero word_nonzero not_nan_of_fin
-  fin_of_magword inf_of_magword zero_of_magword nan_not_fin)
+open Mathri.F32 (ax_toNat wordOf nan_of_word word_not_nan word_inf word_fin word_zero word_nonzero
+  not_nan_of_fin fin_of_magword inf_of_magword zero_of_magword nan_not_fin)
 
 set_option exponentiation.threshold 2000
 
@@ -25,18 +26,13 @@ theorem of_toRat32' {v : Binary32} {q : ℚ} (h : ExecFloat.Binary.toRat? v = so
 
 
 theorem ux_toNat (x : Binary32) : (wordOf x).toNat = ExecFloat.Binary.toNatBits x := by
-  rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (F32.bits32_lt' x)]
-
-theorem ax_toNat (x : Binary32) :
-    (wordOf x &&& 0x7fffffff#32).toNat = ExecFloat.Binary.toNatBits x % 2 ^ 31 := by
-  rw [BitVec.toNat_and, show (0x7fffffff#32).toNat = 2 ^ 31 - 1 from rfl,
-    Nat.and_two_pow_sub_one_eq_mod, ux_toNat]
+  rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (F32.bits32_lt x)]
 
 theorem sx_toNat (x : Binary32) :
     (wordOf x &&& 0x80000000#32).toNat =
       if ExecFloat.Binary.toNatBits x < 2 ^ 31 then 0 else 2 ^ 31 := by
   rw [BitVec.toNat_and, ux_toNat, show (0x80000000#32).toNat = 2 ^ 31 from rfl, Nat.and_two_pow]
-  have := F32.bits32_lt' x
+  have := F32.bits32_lt x
   split_ifs with h
   · have : (ExecFloat.Binary.toNatBits x).testBit 31 = false := Nat.testBit_lt_two_pow h
     simp [this]
@@ -157,9 +153,9 @@ theorem sx_inf (x : Binary32) :
 
 theorem powfG_eq (x y : Binary32) : powfG mag x y = powfN mag x y := by
   have hB : ExecFloat.Binary.toNatBits x % 4294967296 = ExecFloat.Binary.toNatBits x :=
-    Nat.mod_eq_of_lt (F32.bits32_lt' x)
+    Nat.mod_eq_of_lt (F32.bits32_lt x)
   have hC : ExecFloat.Binary.toNatBits y % 4294967296 = ExecFloat.Binary.toNatBits y :=
-    Nat.mod_eq_of_lt (F32.bits32_lt' y)
+    Nat.mod_eq_of_lt (F32.bits32_lt y)
   unfold powfG powfN
   simp only [ax_toNat, BitVec.toNat_ofNat, Nat.reducePow, Nat.reduceMod,
     bv32_eq_dec _ _ (by norm_num : 0x3f800000 < 2 ^ 32), bv32_eq_dec _ _ (by norm_num : 0x7f800000 < 2 ^ 32),
@@ -203,7 +199,7 @@ theorem powfN_yinf {x y : Binary32} (hyf : ExecFloat.Binary.isFinite y = false)
   have hX1 := word_fin hxf
   have hX2 := word_nonzero hxf hx0
   obtain ⟨hlo, heq, hhi⟩ := abs_one_word hxf
-  have hC := F32.bits32_lt' y
+  have hC := F32.bits32_lt y
   have hz' : ¬ ExecFloat.Binary.toNatBits y % 2 ^ 31 < 1 := by omega
   have hYn : ¬ 0x7f800000 < ExecFloat.Binary.toNatBits y % 2 ^ 31 := by omega
   have hXn : ¬ 0x7f800000 < ExecFloat.Binary.toNatBits x % 2 ^ 31 := by omega
@@ -279,15 +275,15 @@ theorem powfG_ends : PowEnds32 (powfG mag) := by
     have hz' := notZero_word hz
     have hY := word_not_nan hyn
     have hx1 : ¬ ExecFloat.Binary.toNatBits x = 0x3f800000 := by
-      have := F32.bits32_lt' x; omega
+      have := F32.bits32_lt x; omega
     have hY' : ¬ 0x7f800000 < ExecFloat.Binary.toNatBits y % 2 ^ 31 := by omega
     have hyo := yo_iff hz
     simp only [powfN, hz', hx1, hX, hY', decide_false, Bool.false_eq_true, ite_false,
       show ¬ 0x7f800000 < 0 by norm_num, show 0 < 1 by norm_num, decide_true, ite_true]
     unfold PSg PNeg
     simp only [pw32]
-    have hB := F32.bits32_lt' x
-    have hC := F32.bits32_lt' y
+    have hB := F32.bits32_lt x
+    have hC := F32.bits32_lt y
     by_cases hyo' : ExecFloat.Binary.isFinite y = true ∧ IsOddInt (F32.val y)
     · rw [ite_eq_left hyo', hyo.2 hyo']
       by_cases hs : ExecFloat.Binary.toNatBits x < 2 ^ 31 <;>
@@ -312,8 +308,8 @@ theorem powfG_ends : PowEnds32 (powfG mag) := by
     have hX := word_inf hxf hxn
     have hz' := notZero_word hz
     have hY := word_not_nan hyn
-    have hB := F32.bits32_lt' x
-    have hC := F32.bits32_lt' y
+    have hB := F32.bits32_lt x
+    have hC := F32.bits32_lt y
     have hx1 : ¬ ExecFloat.Binary.toNatBits x = 0x3f800000 := by omega
     have hYn : ¬ 0x7f800000 < ExecFloat.Binary.toNatBits y % 2 ^ 31 := by omega
     have hXn : ¬ 0x7f800000 < ExecFloat.Binary.toNatBits x % 2 ^ 31 := by omega
@@ -348,7 +344,7 @@ theorem powfG_ends : PowEnds32 (powfG mag) := by
     have hX1 := word_fin hxf
     have hX2 := word_nonzero hxf hx0.ne
     have hs := neg_word hxf hx0
-    have hB := F32.bits32_lt' x
+    have hB := F32.bits32_lt x
     have hx1 : ¬ ExecFloat.Binary.toNatBits x = 0x3f800000 := by omega
     have hXn : ¬ 0x7f800000 < ExecFloat.Binary.toNatBits x % 2 ^ 31 := by omega
     have hX0 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 31 < 1 := by omega
@@ -428,7 +424,7 @@ theorem powfG_dom (Q : Binary32 → ℝ → Prop) (hQ1 : Q (ExecFloat.Binary.ofN
     exact hQ1
   have hX1 := word_fin hxf
   have hX2 := word_nonzero hxf hx0
-  have hB := F32.bits32_lt' x
+  have hB := F32.bits32_lt x
   have hXn : ¬ 0x7f800000 < ExecFloat.Binary.toNatBits x % 2 ^ 31 := by omega
   have hX0 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 31 < 1 := by omega
   have hXi : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 31 = 0x7f800000 := by omega

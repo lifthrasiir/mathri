@@ -23,6 +23,7 @@ import Mathri.IR.ExHashNodup
 namespace Mathri.Sin
 
 open Mathri.IR Mathri.F64 Mathri.Exp2 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.F32 (word32_toNat)
 
 set_option maxRecDepth 8000
 
@@ -131,7 +132,7 @@ theorem tiny_test {x : Binary32} (hx : F32.Fin32 x) :
     (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat < (0x39800000#32).toNat ↔
       |F32.val x| < 1 / 4096 := by
   have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
-  obtain ⟨htf, htv⟩ := Mathri.Sin.of_decodes (w := 0x39800000) (q := 1 / 4096) (by decide +kernel)
+  obtain ⟨htf, htv⟩ := Mathri.F32.of_decodes (w := 0x39800000) (q := 1 / 4096) (by decide +kernel)
   have fa := F32.abs_fin hx
   have va := F32.val_abs hx
   have hwa : ExecFloat.Binary.toNatBits (ExecFloat.Binary.abs x) = ExecFloat.Binary.toNatBits x % 2 ^ 31 :=
@@ -496,7 +497,7 @@ theorem crSinV_spec {P : CRTab} {W : CRWords} {hard : List (ℕ × ℕ)} (hP : P
       |val (crSinVF W x) - Real.sin (F32.val x)| ≤ Mathri.TMD.sinfB |F32.val x| := by
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, l0, l1, l2, l3, -, hrows, -, -⟩ :=
     crWords_spec hW
-  obtain ⟨h20f, h20v⟩ := Mathri.Sin.of_decodes (w := 0x49800000) (q := 2 ^ 20) (by decide +kernel)
+  obtain ⟨h20f, h20v⟩ := Mathri.F32.of_decodes (w := 0x49800000) (q := 2 ^ 20) (by decide +kernel)
   have hp := Real.pi_pos
   have hp4 := Real.pi_lt_d2
   unfold crSinVF
@@ -554,7 +555,7 @@ theorem crSinV_spec {P : CRTab} {W : CRWords} {hard : List (ℕ × ℕ)} (hP : P
       rw [hB]
       have : 3 * (Real.pi / 128 * (1 / 2 ^ 95)) + 1 / 2 ^ 190 ≤ (1 : ℝ) / 2 ^ 90 := by nlinarith
       linarith)
-    obtain ⟨h0f, h0v⟩ := Mathri.Sin.of_decodes (w := 0) (q := 0) (by decide +kernel)
+    obtain ⟨h0f, h0v⟩ := Mathri.F32.of_decodes (w := 0) (q := 0) (by decide +kernel)
     by_cases hn : x < (ExecFloat.Binary.ofNatBits 0 : Binary32)
     · simp only [hn, ite_true]
       have hneg : F32.val x < 0 := by
@@ -586,7 +587,7 @@ theorem inMainV {v : Binary64} {f b : ℝ} (kf : Fin64 v) (kb : |val v - f| ≤ 
                                    linarith), ?_⟩
   by_contra hz
   rw [not_lt] at hz
-  obtain ⟨h0f, h0v⟩ := Mathri.Sin.of_decodes (w := 0) (q := 0) (by decide +kernel)
+  obtain ⟨h0f, h0v⟩ := Mathri.F32.of_decodes (w := 0) (q := 0) (by decide +kernel)
   apply hf0
   have := hp _ h0f (by
     rw [h0v, Rat.cast_zero, zero_sub, abs_neg]

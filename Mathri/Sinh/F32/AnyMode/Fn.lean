@@ -13,7 +13,7 @@ import Mathri.Exp.F32.AnyMode.Fn
 namespace Mathri.Sinh
 
 open Mathri.IR Mathri.F64 Mathri.Exp Mathri.Exp2 FloatLib.Floats
-open Mathri.Atan (sgnOr wordOf nan32)
+open Mathri.F32 (nan32 sgnOr wordOf)
 
 /-! ## The Lean models -/
 

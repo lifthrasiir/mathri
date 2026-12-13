@@ -21,6 +21,7 @@ import Mathri.Tan.F32.IN.Fn
 namespace Mathri.Atan
 
 open Mathri.IR Mathri.F64 Mathri.Exp2 Mathri.Sin Mathri.Tan FloatLib.Floats
+open Mathri.F32 (wordOf)
 
 /-! ## The Lean models -/
 

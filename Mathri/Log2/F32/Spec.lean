@@ -14,7 +14,7 @@ import Mathri.Exp2.F32.Spec
 namespace Mathri.Log2
 
 open Mathri.F64 Mathri.Sin FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-open Mathri.F32 (inf32 ninf32)
+open Mathri.F32 (word_abs_toNat inf32 ninf32)
 
 set_option exponentiation.threshold 2000
 
@@ -200,7 +200,7 @@ theorem l2Shell_ends (ker : Binary32 → Binary64) (ex : List (BitVec 32 × BitV
       ¬ BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) = c := by
     intro x hx c hc hxc
     have : x = ExecFloat.Binary.ofNatBits c.toNat := by
-      rw [← hxc, Mathri.Exp2.word32_toNat, ExecFloat.Binary.ofNatBits_toNatBits]
+      rw [← hxc, Mathri.F32.word32_toNat, ExecFloat.Binary.ofNatBits_toNatBits]
     rw [this, hc] at hx; exact Bool.false_ne_true hx
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro x hx h0
@@ -225,7 +225,7 @@ theorem l2Shell_ends (ker : Binary32 → Binary64) (ex : List (BitVec 32 × BitV
     have hi : ¬ BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) = 0x7f800000#32 := by
       intro h
       have := congrArg BitVec.toNat h
-      rw [Mathri.Exp2.word32_toNat] at this
+      rw [Mathri.F32.word32_toNat] at this
       simp only [BitVec.toNat_ofNat] at this; omega
     unfold l2Shell; simp only [ht, ha, hi, ite_false]; decide
   · intro x hx
@@ -381,7 +381,7 @@ theorem l2Fn_cr {W : L2Words} {c1 c2 c3 c4 c5 c6 c7 : ℚ} (hI : L2Inst W c1 c2 
         exact round_eq_of_tmd hB0 h (hb hx1)
     · intro p hp he
       have := List.all_eq_true.1 hex p hp
-      rw [he, Mathri.Exp2.word32_toNat, hl] at this
+      rw [he, Mathri.F32.word32_toNat, hl] at this
       simp at this
   | some y =>
     rw [hl] at h

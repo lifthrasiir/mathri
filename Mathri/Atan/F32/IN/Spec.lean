@@ -21,6 +21,7 @@ import Mathri.Real.ArcTiny
 namespace Mathri.Atan
 
 open Mathri.IR Mathri.F64 Mathri.Exp2 Mathri.Sin Mathri.Tan FloatLib.Floats
+open Mathri.F32 (fin_ax nan_ax word32_toNat wordOf wordOf_toNat)
 open FloatLib.Floats.Formats.BinaryInterchange
 
 set_option maxRecDepth 8000
@@ -277,7 +278,7 @@ theorem acosIn_enclX {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 
   by_cases hone : wordOf x = 0x3f800000#32
   · unfold acosInF acosInG
     rw [ite_eq_left hd, ite_eq_left hone, (val_one_iff hx).2 hone, Real.arccos_one]
-    obtain ⟨z0, v0⟩ := Mathri.Sin.of_decodes (w := 0) (q := 0) (by decide +kernel)
+    obtain ⟨z0, v0⟩ := Mathri.F32.of_decodes (w := 0) (q := 0) (by decide +kernel)
     have := F32.enclX_self z0
     rw [v0, Rat.cast_zero] at this
     exact this

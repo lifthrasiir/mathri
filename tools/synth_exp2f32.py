@@ -152,7 +152,7 @@ def main():
         q = F(x)
         dec.append(f"theorem d_c{i + 1} : Fin32 (ExecFloat.Binary.ofNatBits 0x{word(x):08X} : Binary32) ∧\n"
                    f"    val (ExecFloat.Binary.ofNatBits 0x{word(x):08X} : Binary32) = {lq(q)} := by\n"
-                   f"  have h := Mathri.Sin.of_decodes (w := 0x{word(x):08X}) (q := {q.numerator}/{q.denominator})"
+                   f"  have h := Mathri.F32.of_decodes (w := 0x{word(x):08X}) (q := {q.numerator}/{q.denominator})"
                    f" (by decide +kernel)\n  push_cast at h; exact h\n")
     fmt = dict(rfls=" | ".join(["rfl"] * len(cs)),
                fins=", ".join(f"d_c{i + 1}.1" for i in range(len(cs))),

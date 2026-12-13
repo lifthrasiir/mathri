@@ -20,6 +20,7 @@ import Mathri.Cos.Spec
 namespace Mathri.Cos
 
 open Mathri.Sin Mathri.IR Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.F32 (word_abs_toNat)
 
 /-! ## The Lean model -/
 
@@ -252,7 +253,7 @@ theorem crCosMain_spec {P : CRTab} {W : CRWords} {hard : List (ℕ × ℕ)} (hP 
         Model.roundAt F32.fmt (Real.cos (F32.val x)) := by
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, l0, l1, l2, l3, -, hrows, -, -⟩ :=
     crWords_spec hW
-  obtain ⟨h20f, h20v⟩ := Mathri.Sin.of_decodes (w := 0x49800000) (q := 2 ^ 20) (by decide +kernel)
+  obtain ⟨h20f, h20v⟩ := Mathri.F32.of_decodes (w := 0x49800000) (q := 2 ^ 20) (by decide +kernel)
   have hp := Real.pi_pos
   have hB0 := cosfB_nonneg (abs_nonneg (F32.val x))
   have hC1 := Real.abs_cos_le_one |F32.val x|
@@ -341,8 +342,8 @@ theorem crCosFn_spec (P : CRTab) (W : CRWords) (name : String) {hard : List (ℕ
   have hw : ∀ x : Binary32, ExecFloat.Binary.toNatBits x < 2 ^ 32 := fun x =>
     (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
   have hinf : (0x7f800000#32).toNat = 255 * 2 ^ 23 := rfl
-  obtain ⟨htf, htv⟩ := Mathri.Sin.of_decodes (w := 0x39800000) (q := 1 / 4096) (by decide +kernel)
-  obtain ⟨h1f, h1v⟩ := Mathri.Sin.of_decodes (w := 0x3f800000) (q := 1) (by decide +kernel)
+  obtain ⟨htf, htv⟩ := Mathri.F32.of_decodes (w := 0x39800000) (q := 1 / 4096) (by decide +kernel)
+  obtain ⟨h1f, h1v⟩ := Mathri.F32.of_decodes (w := 0x3f800000) (q := 1) (by decide +kernel)
   have hfinlt : ∀ x : Binary32, F32.Fin32 x → ExecFloat.Binary.toNatBits x % 2 ^ 31 < 255 * 2 ^ 23 := by
     intro x hx
     have hfw := (F32.fin_iff_word x).1 hx

@@ -21,7 +21,7 @@ theorem cosTiny_encl_at {x : Binary32} (hx : F32.Fin32 x) {t : ℝ} (ht : |t| < 
       (cosTinyF (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))).2.1 (Real.cos t) := by
   have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
   obtain ⟨-, -, -, s4⟩ := F32.val_word_sign x hx
-  obtain ⟨hof, hov⟩ := Mathri.Sin.of_decodes (w := 0x3f800000) (q := 1) (by decide +kernel)
+  obtain ⟨hof, hov⟩ := Mathri.F32.of_decodes (w := 0x3f800000) (q := 1) (by decide +kernel)
   have hone : (0x3f800000#32).toNat = 0x3f800000 := rfl
   unfold cosTinyF
   rw [word_and_abs _ hw]
@@ -33,7 +33,7 @@ theorem cosTiny_encl_at {x : Binary32} (hx : F32.Fin32 x) {t : ℝ} (ht : |t| < 
   have hz' : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 31 < (1#32).toNat := by
     rw [show (1#32).toNat = 1 from rfl]; omega
   simp only [hz', ite_false, endsW_eq, hone]
-  obtain ⟨hpf, hpv⟩ := Mathri.Sin.of_decodes (w := 0x3f7fffff) (q := 1 - 1 / 2 ^ 24)
+  obtain ⟨hpf, hpv⟩ := Mathri.F32.of_decodes (w := 0x3f7fffff) (q := 1 - 1 / 2 ^ 24)
     (by decide +kernel)
   have h1 := Real.one_sub_sq_div_two_le_cos (x := t)
   have hx2 : t ^ 2 < 1 / 2 ^ 24 := by
@@ -54,7 +54,7 @@ theorem cosTiny_enclX_at {x : Binary32} (hx : F32.Fin32 x) {t : ℝ} (ht : |t| <
   have hE := cosTiny_encl_at hx ht h0
   have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
   obtain ⟨-, -, s3, s4⟩ := F32.val_word_sign x hx
-  obtain ⟨hof, hov⟩ := Mathri.Sin.of_decodes (w := 0x3f800000) (q := 1) (by decide +kernel)
+  obtain ⟨hof, hov⟩ := Mathri.F32.of_decodes (w := 0x3f800000) (q := 1) (by decide +kernel)
   have hone : (0x3f800000#32).toNat = 0x3f800000 := rfl
   by_cases hz : ExecFloat.Binary.toNatBits x % 2 ^ 31 = 0
   · unfold cosTinyF
@@ -118,7 +118,7 @@ theorem crCosV_spec {P : CRTab} {W : CRWords} {hard : List (ℕ × ℕ)} (hP : P
       |val (crCosVF W x) - Real.cos (F32.val x)| ≤ Mathri.TMD.cosfB |F32.val x| := by
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, l0, l1, l2, l3, -, hrows, -, -⟩ :=
     crWords_spec hW
-  obtain ⟨h20f, h20v⟩ := Mathri.Sin.of_decodes (w := 0x49800000) (q := 2 ^ 20) (by decide +kernel)
+  obtain ⟨h20f, h20v⟩ := Mathri.F32.of_decodes (w := 0x49800000) (q := 2 ^ 20) (by decide +kernel)
   have hp := Real.pi_pos
   rw [← Real.cos_abs]
   unfold crCosVF

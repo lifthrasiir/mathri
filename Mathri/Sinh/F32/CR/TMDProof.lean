@@ -44,8 +44,8 @@ structure Family (sg : Bool) (c : ℕ) (hard : List (ℕ × ℕ)) where
   regions : ∀ k, k ≤ 19 → Cert.HypOK (reg k) sg c k (kp k) (kn k) ∧ (reg k).nb = nbList.getD k 0 ∧
     ∀ J ∈ (reg k).hard, (hard.lookup ((k + 114) * 2 ^ 23 + J)).isSome
   ok : cells.all (fun c => decide (c.k ≤ 19) && (reg c.k).hardOK c.J c.dd c.N c.E &&
-    Mathri.Sin.decodes c.w (((2 ^ 23 + c.J : ℕ) : ℚ) * 2 ^ c.k / 2 ^ 36) &&
-    Mathri.Sin.decodes c.y ((c.N : ℚ) * 2 ^ ulpE ((c.E : ℤ) - 151 + c.dd))) = true
+    Mathri.F32.decodes c.w (((2 ^ 23 + c.J : ℕ) : ℚ) * 2 ^ c.k / 2 ^ 36) &&
+    Mathri.F32.decodes c.y ((c.N : ℚ) * 2 ^ ulpE ((c.E : ℤ) - 151 + c.dd))) = true
   cover : hard.all (fun p => cells.any (fun c => c.w == p.1 && c.y == p.2)) = true
 
 def sinhFam : Family false 28 sinhfHard :=
@@ -69,7 +69,7 @@ theorem hard_word {sg : Bool} {c : ℕ} {hard : List (ℕ × ℕ)} (F : Family s
   obtain ⟨⟨⟨hk, hh⟩, hdw⟩, hdy⟩ := hok
   have hx : x = ExecFloat.Binary.ofNatBits cc.w := by
     rw [hw, ExecFloat.Binary.ofNatBits_toNatBits]
-  rw [hx, (Mathri.Sin.of_decodes hdw).2, ← hy, (Mathri.Sin.of_decodes hdy).2]
+  rw [hx, (Mathri.F32.of_decodes hdw).2, ← hy, (Mathri.F32.of_decodes hdy).2]
   have := round_region (F.regions cc.k hk).1 hh
   push_cast at this ⊢
   exact this
@@ -174,7 +174,7 @@ theorem hard_word_tanh (x : Binary32) {y : ℕ}
   obtain ⟨⟨⟨hk, hh⟩, hdw⟩, hdy⟩ := hok
   have hx : x = ExecFloat.Binary.ofNatBits cc.w := by
     rw [hw, ExecFloat.Binary.ofNatBits_toNatBits]
-  rw [hx, (Mathri.Sin.of_decodes hdw).2, ← hy, (Mathri.Sin.of_decodes hdy).2]
+  rw [hx, (Mathri.F32.of_decodes hdw).2, ← hy, (Mathri.F32.of_decodes hdy).2]
   have := round_tanh_region (TanhCert.tanh_spec cc.k hk).1 hh
   push_cast at this ⊢
   exact this

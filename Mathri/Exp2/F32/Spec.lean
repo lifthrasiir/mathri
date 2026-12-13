@@ -12,24 +12,25 @@ import Mathri.Exp2.F32.CR.TMD
 import Mathri.F64.Cvt
 import Mathri.Sin.F32.CR.Spec
 import Mathri.Sin.F32.P0.Faithful
+import Mathri.F32.Word
 
 namespace Mathri.Exp2
 
 set_option exponentiation.threshold 2000
 
 open Mathri.IR Mathri.Sin Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-open Mathri.F32 (inf32 ninf32 zero32)
+open Mathri.F32 (word32_toNat word_abs_toNat inf32 ninf32 zero32)
 
 /-! ## The ends of the range -/
 
 theorem wHi_spec : F32.Fin32 (ExecFloat.Binary.ofNatBits wHi32 : Binary32) ∧
     F32.val (ExecFloat.Binary.ofNatBits wHi32 : Binary32) = 128 := by
-  have := Mathri.Sin.of_decodes (w := wHi32) (q := 128) (by decide +kernel)
+  have := Mathri.F32.of_decodes (w := wHi32) (q := 128) (by decide +kernel)
   exact ⟨this.1, by rw [this.2]; norm_num⟩
 
 theorem wLo_spec : F32.Fin32 (ExecFloat.Binary.ofNatBits wLo32 : Binary32) ∧
     F32.val (ExecFloat.Binary.ofNatBits wLo32 : Binary32) = -9830399 / 65536 := by
-  have := Mathri.Sin.of_decodes (w := wLo32) (q := -9830399 / 65536) (by decide +kernel)
+  have := Mathri.F32.of_decodes (w := wLo32) (q := -9830399 / 65536) (by decide +kernel)
   exact ⟨this.1, by rw [this.2]; norm_num⟩
 
 /-- A binary32 below `128` is at most `128 - 2^-17`. -/
@@ -152,11 +153,6 @@ theorem e2ExF_skip (l : List (BitVec 32 × BitVec 32)) (ux : BitVec 32) (d : Bin
     (h : ∀ p ∈ l, p.1 ≠ ux) : e2ExF l ux d = d := by
   rw [e2ExF_look, exLook_none h]
 
-theorem word32_toNat (x : Binary32) :
-    (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)).toNat = ExecFloat.Binary.toNatBits x := by
-  have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
-  rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hw]
-
 /-- A finite `x` passes the program's finiteness test. -/
 theorem e2_finlt {x : Binary32} (hx : F32.Fin32 x) :
     (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat <
@@ -248,7 +244,7 @@ theorem e2Fn_faithful {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hI : E2Inst W c1 c2 
   by_cases h2 : F32.val x < F32.val (ExecFloat.Binary.ofNatBits wLo32 : Binary32)
   · rw [e2F, e2FG_lo _ [] hHf hLf hx h1 h2]
     have hl : F32.val x ≤ -150 := f32_le_m150 hx (by rw [hLv] at h2; exact h2)
-    obtain ⟨hzf, hzv⟩ := Mathri.Sin.of_decodes (w := 0) (q := 0) (by decide +kernel)
+    obtain ⟨hzf, hzv⟩ := Mathri.F32.of_decodes (w := 0) (q := 0) (by decide +kernel)
     refine ⟨hzf, ?_⟩
     have := F32.faithful (z := (2 : ℝ) ^ F32.val x) (s := (2 : ℝ) ^ F32.val x)
       (by rw [sub_self, abs_zero]; linarith [le_trans (by positivity) (F32.ulp_ge ((2 : ℝ) ^ F32.val x))])
@@ -283,7 +279,7 @@ theorem e2Fn_cr {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hI : E2Inst W c1 c2 c3 c4 
   by_cases h2 : F32.val x < F32.val (ExecFloat.Binary.ofNatBits wLo32 : Binary32)
   · rw [e2F, e2FG_lo _ ex hHf hLf hx h1 h2]
     have hl : F32.val x ≤ -150 := f32_le_m150 hx (by rw [hLv] at h2; exact h2)
-    obtain ⟨hzf, hzv⟩ := Mathri.Sin.of_decodes (w := 0) (q := 0) (by decide +kernel)
+    obtain ⟨hzf, hzv⟩ := Mathri.F32.of_decodes (w := 0) (q := 0) (by decide +kernel)
     refine ⟨hzf, ?_⟩
     rw [zero32, hzv, roundAt_two_rpow_tiny hl]; push_cast; rfl
   push Not at h2

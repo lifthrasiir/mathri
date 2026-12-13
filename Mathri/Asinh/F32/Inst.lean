@@ -14,7 +14,8 @@ import Mathri.Log2.F64.Inst
 namespace Mathri.Asinh.F32.Inst
 
 open Mathri.Asinh Mathri.Exp2 Mathri.F64 Mathri.Log2 Mathri.Log2.F64.Data
-open Mathri.Atan (HardOK ZeroOK exOf ofW sgnOr atExF nan32 wordOf)
+open Mathri.F32 (nan32 ofW sgnOr)
+open Mathri.Atan (HardOK ZeroOK exOf atExF)
 
 set_option maxRecDepth 100000
 

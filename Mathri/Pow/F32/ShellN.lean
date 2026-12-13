@@ -9,8 +9,8 @@ import Mathri.Pow.ShellN
 namespace Mathri.Pow
 
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-open Mathri.F32 (word_not_nan word_inf word_fin word_zero word_nonzero fin_of_magword
-  inf_of_magword nan_not_fin)
+open Mathri.F32 (ax_toNat wordOf word_not_nan word_inf word_fin word_zero word_nonzero
+  fin_of_magword inf_of_magword nan_not_fin)
 
 set_option exponentiation.threshold 2000
 
@@ -47,7 +47,7 @@ theorem sx_word (x : Binary32) :
 
 theorem pownfG_eq (x : Binary32) (n : BitVec 64) : pownfG mag x n = pownfN mag x n := by
   have hB : ExecFloat.Binary.toNatBits x % 4294967296 = ExecFloat.Binary.toNatBits x :=
-    Nat.mod_eq_of_lt (F32.bits32_lt' x)
+    Nat.mod_eq_of_lt (F32.bits32_lt x)
   have hn : decide (9223372036854775807 < n.toNat) = decide (n.toInt < 0) :=
     decide_eq_decide.2 (nneg_iff n)
   unfold pownfG pownfN
@@ -81,7 +81,7 @@ theorem pownfN_xzero {x : Binary32} {n : BitVec 64} (hxf : F32.Fin32 x) (hx0 : F
   have hX := word_zero hxf hx0
   simp only [pownfN, n_ne_dec n hn, hX, show ¬ 0x7f800000 < 0 by norm_num, show 0 < 1 by norm_num,
     decide_true, decide_false, Bool.false_eq_true, ite_true, ite_false]
-  have hB := F32.bits32_lt' x
+  have hB := F32.bits32_lt x
   by_cases h1 : n.toInt < 0 <;> by_cases h2 : n.toInt % 2 = 1 <;>
     simp only [h1, h2, decide_true, decide_false, ite_true, ite_false, Bool.false_eq_true]
   by_cases hs : ExecFloat.Binary.toNatBits x < 2 ^ 31
@@ -101,7 +101,7 @@ theorem pownfN_xinf {x : Binary32} {n : BitVec 64} (hxf : ExecFloat.Binary.isFin
     intro h; apply hn; exact BitVec.eq_of_toInt_eq (by rw [h]; rfl)
   simp only [pownfN, n_ne_dec n hn, hX, show ¬ 0x7f800000 < 0x7f800000 by norm_num,
     show ¬ 0x7f800000 < 1 by norm_num, decide_true, decide_false, Bool.false_eq_true, ite_true, ite_false]
-  have hB := F32.bits32_lt' x
+  have hB := F32.bits32_lt x
   by_cases h1 : n.toInt < 0
   · have h1' : ¬ 0 < n.toInt := by omega
     by_cases h2 : n.toInt % 2 = 1 <;>

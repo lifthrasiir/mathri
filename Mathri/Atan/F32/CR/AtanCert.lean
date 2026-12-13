@@ -195,8 +195,8 @@ def atanCells : List HardCell := [
 /-- Each hard case of `arctan` is its lane, rounding to the listed word. -/
 theorem atanCells_ok : atanCells.all (fun c => decide (c.k ≤ 37) && decide (c.J < 2 ^ 23) &&
     (atan c.k).hardOK c.J c.dd c.N &&
-    Mathri.Sin.decodes c.w (((2 ^ 23 + c.J : ℕ) : ℚ) * 2 ^ c.k / 2 ^ 35) &&
-    Mathri.Sin.decodes c.y ((c.N : ℚ) * 2 ^ ulpE (((atan c.k).C.E : ℤ) - 151 + c.dd))) = true := by
+    Mathri.F32.decodes c.w (((2 ^ 23 + c.J : ℕ) : ℚ) * 2 ^ c.k / 2 ^ 35) &&
+    Mathri.F32.decodes c.y ((c.N : ℚ) * 2 ^ ulpE (((atan c.k).C.E : ℤ) - 151 + c.dd))) = true := by
   decide +kernel
 
 theorem atanCells_cover :

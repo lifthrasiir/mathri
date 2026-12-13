@@ -18,6 +18,7 @@ namespace Mathri.Atan
 set_option exponentiation.threshold 2000
 
 open Mathri.IR Mathri.Sin Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.F32 (ax_toNat fin_ax nan32_isNaN nan_ax sgnOr wordOf)
 
 /-- A kernel within `2^-30·F` of `F ∈ [0, 4]`, rounded on the words and made nonnegative: within
 an ulp of `F`. -/

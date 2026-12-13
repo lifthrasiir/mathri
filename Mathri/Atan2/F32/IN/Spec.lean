@@ -20,7 +20,8 @@ import Mathri.Sin.F32.IN.Spec
 namespace Mathri.Atan2
 
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange Mathri.Real
-open Mathri.Atan (AtWords AtInst ArcAccData ArcAccInst ArcLinOK atB pos_ge wordOf)
+open Mathri.F32 (wordOf)
+open Mathri.Atan (AtWords AtInst ArcAccData ArcAccInst ArcLinOK atB pos_ge)
 open Mathri.Exp2 (Ends32 endsW)
 
 set_option exponentiation.threshold 2000
@@ -31,7 +32,7 @@ local notation "pool₀" => (fun w => ExecFloat.Binary.ofNatBits w : Nat → Bin
 /-! ## Negation -/
 
 theorem signBit_neg {z : Binary32} (h : F32.signBit z = false) : F32.signBit (-z) = true := by
-  have hw := F32.bits32_lt' z
+  have hw := F32.bits32_lt z
   have h31 : ExecFloat.Binary.toNatBits z < 2 ^ 31 := by
     unfold F32.signBit at h; simpa using h
   rw [← F32.ofNatBits_xor_sign z]
@@ -187,10 +188,10 @@ theorem atan2fGI_nan : ∀ y x : Binary32,
     decide +kernel
   unfold atan2fGI
   rcases h with h | h
-  · rw [ite_eq_right (Mathri.Atan.nan_ax h)]; exact ⟨hn, hn⟩
+  · rw [ite_eq_right (Mathri.F32.nan_ax h)]; exact ⟨hn, hn⟩
   · dsimp only
     by_cases h1 : (wordOf y &&& 0x7fffffff#32).toNat < (0x7f800001#32).toNat
-    · rw [ite_eq_left h1, ite_eq_right (Mathri.Atan.nan_ax h)]; exact ⟨hn, hn⟩
+    · rw [ite_eq_left h1, ite_eq_right (Mathri.F32.nan_ax h)]; exact ⟨hn, hn⟩
     · rw [ite_eq_right h1]; exact ⟨hn, hn⟩
 
 /-- The magnitude ends of `a2fMagI` on the numbers of `ux`, `ax`, `ay`, around `g`. -/
@@ -209,7 +210,7 @@ theorem magI_eq (y x : Binary32) :
         (ExecFloat.Binary.toNatBits x) (ExecFloat.Binary.toNatBits x % 2147483648)
         (ExecFloat.Binary.toNatBits y % 2147483648) := by
   have h32 : ExecFloat.Binary.toNatBits x % 4294967296 = ExecFloat.Binary.toNatBits x :=
-    Nat.mod_eq_of_lt (F32.bits32_lt' x)
+    Nat.mod_eq_of_lt (F32.bits32_lt x)
   unfold a2fMagI magIN
   simp only [ax_nat, BitVec.toNat_ofNat, Nat.reduceMod, Nat.reducePow, h32]
 
@@ -290,7 +291,7 @@ theorem atan2fGI_spec {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1
     intro y x hyf hy0 hxn
     have hw := F32.word_zero hyf hy0
     have hY : ExecFloat.Binary.toNatBits y % 2147483648 = 0 := by omega
-    have hly := F32.bits32_lt' y
+    have hly := F32.bits32_lt y
     have hyn := F32.not_nan_of_fin hyf
     by_cases hs : ExecFloat.Binary.toNatBits x < 2147483648
     · have : ¬ (0x80000000 ≤ ExecFloat.Binary.toNatBits x) := by omega

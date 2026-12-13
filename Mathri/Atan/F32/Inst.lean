@@ -11,6 +11,7 @@ import Mathri.Atan.F32.Data
 namespace Mathri.Atan.F32.Inst
 
 open Mathri.Atan Mathri.F64 Mathri.Atan.F32.Data
+open Mathri.F32 (nan32 ofW sgnOr)
 
 set_option maxRecDepth 100000
 

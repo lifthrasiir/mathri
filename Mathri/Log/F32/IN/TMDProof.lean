@@ -273,8 +273,8 @@ theorem hard_encl {c : ℕ × Bool × ℕ × ℕ} (h : hardPtOK c = true) {l u :
   simp only [sub_zero, add_zero, lam, Bool.false_eq_true, ↓reduceIte, div_one] at h0
   rw [(val_wordOK hw).2]
   set L := Real.log (((wordQ w).1 : ℝ) / (wordQ w).2)
-  obtain ⟨fA, vA⟩ := Mathri.Sin.of_decodes hdA
-  obtain ⟨fB, vB⟩ := Mathri.Sin.of_decodes hdB
+  obtain ⟨fA, vA⟩ := Mathri.F32.of_decodes hdA
+  obtain ⟨fB, vB⟩ := Mathri.F32.of_decodes hdB
   have hq : ∀ n : ℕ, ((cellQ neg n kk : ℚ) : ℝ) = (if neg then -1 else 1) * (2 * n * 2 ^ kk / 2 ^ 48) := by
     intro n; unfold cellQ; push_cast; split_ifs <;> ring
   rw [hq] at vA vB
@@ -331,7 +331,7 @@ theorem lookup_mem {hard : List (ℕ × ℕ × ℕ)} {w : ℕ} {y : ℕ × ℕ} 
 
 /-- The exact entry: `1`, with `+0` as both ends. -/
 theorem one_word : logfInHard.lookup 0x3f800000 = some (0, 0) ∧
-    Mathri.Sin.decodes 0x3f800000 1 = true ∧ Mathri.Sin.decodes 0 0 = true := by
+    Mathri.F32.decodes 0x3f800000 1 = true ∧ Mathri.F32.decodes 0 0 = true := by
   decide +kernel
 
 /-- The only exact entry is `1`, with `+0` as both ends. -/
@@ -341,7 +341,7 @@ theorem exact_ok : logfInHard.all (fun p => p.2.1 != p.2.2 || (p.1 == 0x3f800000
 
 /-- The word of `1`. -/
 theorem bits_one {x : Binary32} (h1 : val x = 1) : ExecFloat.Binary.toNatBits x = 0x3f800000 := by
-  obtain ⟨-, v1⟩ := Mathri.Sin.of_decodes one_word.2.1
+  obtain ⟨-, v1⟩ := Mathri.F32.of_decodes one_word.2.1
   rw [bits_of_val (y := ExecFloat.Binary.ofNatBits 0x3f800000) (by rw [h1, v1]; norm_num)
     (by rw [v1]; norm_num)]
   exact bits_lt32 _ (by norm_num)
@@ -412,8 +412,8 @@ theorem logf_in_tmd_proved : LogfInTMD logfInHard := by
       have he := List.all_eq_true.1 Mathri.Log.F32.IN.exact_ok _ (Mathri.Log.F32.IN.lookup_mem hl)
       simp only [bne_self_eq_false, Bool.false_or, Bool.and_eq_true, beq_iff_eq] at he
       obtain ⟨hw, rfl⟩ := he
-      obtain ⟨-, v1⟩ := Mathri.Sin.of_decodes Mathri.Log.F32.IN.one_word.2.1
-      obtain ⟨f0, v0⟩ := Mathri.Sin.of_decodes Mathri.Log.F32.IN.one_word.2.2
+      obtain ⟨-, v1⟩ := Mathri.F32.of_decodes Mathri.Log.F32.IN.one_word.2.1
+      obtain ⟨f0, v0⟩ := Mathri.F32.of_decodes Mathri.Log.F32.IN.one_word.2.2
       have hx1 : val x = 1 := by
         rw [← ExecFloat.Binary.ofNatBits_toNatBits x, hw, v1]; norm_num
       refine ⟨?_, fun h => (h rfl).elim⟩

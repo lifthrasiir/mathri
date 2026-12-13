@@ -50,13 +50,13 @@ def cellQ (neg : Bool) (Ng kk : ℕ) : ℚ := (if neg then -1 else 1) * Ng * 2 ^
 
 /-- The word `w` is finite with the value `wordQ w`. -/
 def wordOK (w : ℕ) : Bool :=
-  Mathri.Sin.decodes w ((wordQ w).1 / (wordQ w).2 : ℚ) && Nat.blt 0 (wordQ w).1
+  Mathri.F32.decodes w ((wordQ w).1 / (wordQ w).2 : ℚ) && Nat.blt 0 (wordQ w).1
 
 /-- A hard case `(w, neg, Ng, kk)`: `log x` lies in the cell of its listed result. -/
 def hardCellOK (c : ℕ × Bool × ℕ × ℕ) : Bool :=
   wordOK c.1 && cellOK false c.2.1 c.2.2.1 c.2.2.2 (wordQ c.1).1 (wordQ c.1).2 0 1 &&
     Mathri.TMD.logfHard.lookup c.1 == some (cellWord c.2.1 c.2.2.1 c.2.2.2) &&
-    Mathri.Sin.decodes (cellWord c.2.1 c.2.2.1 c.2.2.2) (cellQ c.2.1 c.2.2.1 c.2.2.2) &&
+    Mathri.F32.decodes (cellWord c.2.1 c.2.2.1 c.2.2.2) (cellQ c.2.1 c.2.2.1 c.2.2.2) &&
     Nat.ble c.2.2.2 30
 
 /-- Any other input `(w, neg, Ng, kk, c)`: `log x ± b(x)` lie in one cell, `b(x) ≤ c·2^-53·|log x|`

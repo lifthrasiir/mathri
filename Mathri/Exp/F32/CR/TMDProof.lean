@@ -37,15 +37,15 @@ theorem hard_word (x : Binary32) {y : ℕ}
   simp only [expfHard, List.mem_cons, Prod.mk.injEq, List.not_mem_nil, or_false] at hm
   rcases hm with ⟨hw, rfl⟩ | ⟨hw, rfl⟩
   · rw [hw] at hx; subst hx
-    rw [(Mathri.Sin.of_decodes (w := 0xbbf0edf1) (q := -(15789553 / 2 ^ 31)) (by decide +kernel)).2,
-      (Mathri.Sin.of_decodes (w := 0x3f7e1fe9) (q := 16654313 / 2 ^ 24) (by decide +kernel)).2,
+    rw [(Mathri.F32.of_decodes (w := 0xbbf0edf1) (q := -(15789553 / 2 ^ 31)) (by decide +kernel)).2,
+      (Mathri.F32.of_decodes (w := 0x3f7e1fe9) (q := 16654313 / 2 ^ 24) (by decide +kernel)).2,
       round_region ((Cert.neg_spec 17 (by norm_num)).1) (J := 987662) (dd := 1) (N := 16654313)
         (E := 149) Cert.NegM8.hard_bbf0edf1 (v := ((-(15789553 / 2 ^ 31) : ℚ) : ℝ))
         (by simp only [Cert.negM0, ↓reduceIte]; push_cast; norm_num)]
     unfold ulpE; push_cast; norm_num
   · rw [hw] at hx; subst hx
-    rw [(Mathri.Sin.of_decodes (w := 0xc16912cd) (q := -(15274701 / 2 ^ 20)) (by decide +kernel)).2,
-      (Mathri.Sin.of_decodes (w := 0x34fd331b) (q := 16593691 / 2 ^ 45) (by decide +kernel)).2,
+    rw [(Mathri.F32.of_decodes (w := 0xc16912cd) (q := -(15274701 / 2 ^ 20)) (by decide +kernel)).2,
+      (Mathri.F32.of_decodes (w := 0x34fd331b) (q := 16593691 / 2 ^ 45) (by decide +kernel)).2,
       round_region ((Cert.neg_spec 28 (by norm_num)).1) (J := 1502514) (dd := 1) (N := 16593691)
         (E := 128) Cert.Neg3.hard_c16912cd (v := ((-(15274701 / 2 ^ 20) : ℚ) : ℝ))
         (by simp only [Cert.negM0, ↓reduceIte]; push_cast; norm_num)]
@@ -102,7 +102,7 @@ set_option maxRecDepth 4000 in
 theorem good_word (x : Binary32) (hx : Fin32 x) (h1 : -150 * Real.log 2 < val x)
     (h2 : val x < 128 * Real.log 2)
     (hl : expfHard.lookup (ExecFloat.Binary.toNatBits x) = none) : Good (val x) := by
-  have hw := bits32_lt' x
+  have hw := bits32_lt x
   have hl0 := Real.log_two_gt_d9
   have hl1 := Real.log_two_lt_d9
   by_cases hE0 : ExecFloat.Binary.toNatBits x / 2 ^ 23 % 256 = 0

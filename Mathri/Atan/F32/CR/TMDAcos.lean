@@ -47,7 +47,7 @@ theorem acos_good (x : Binary32) (hx : Fin32 x)
     (hdom : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x3f800001)
     (hl : acosfHard.lookup (ExecFloat.Binary.toNatBits x) = none) : GoodC (val x) := by
   set w := ExecFloat.Binary.toNatBits x with hw
-  have hw32 : w < 2 ^ 32 := bits32_lt' x
+  have hw32 : w < 2 ^ 32 := bits32_lt x
   set xa := ExecFloat.Binary.abs x
   have hxa : Fin32 xa := abs_fin hx
   have hwa : ExecFloat.Binary.toNatBits xa = w % 2 ^ 31 := toNatBits_abs32 x

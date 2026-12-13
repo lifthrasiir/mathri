@@ -23,10 +23,12 @@ import Mathri.Atan.F32.Kernel
 import Mathri.F64.Cvt
 import Mathri.IR
 import Mathri.IR.ExHash
+import Mathri.F32.Word
 
 namespace Mathri.Atan
 
 open Mathri.IR Mathri.F64 FloatLib.Floats
+open Mathri.F32 (nan32 ofW sgnOr wordOf)
 
 /-- `RN(π/2)` in binary64. -/
 def wPI2 : Nat := 0x3ff921fb54442d18
@@ -37,13 +39,7 @@ def wPI : Nat := 0x400921fb54442d18
 /-- `RN(π/2)` in binary32. -/
 def wPI2f : BitVec 32 := 0x3fc90fdb#32
 
-/-- The quiet NaN of binary32. -/
-def nan32 : Binary32 := ExecFloat.Binary.ofNatBits 0x7fc00000
-
 /-! ## The Lean model -/
-
-/-- The binary64 value of the binary32 of word `w`. -/
-def ofW (w : BitVec 32) : Binary64 := extF (ExecFloat.Binary.ofNatBits w.toNat)
 
 /-- `|atan|` on `ax`. -/
 def atanKerF (W : AtWords) (ax : BitVec 32) : Binary64 :=
@@ -88,14 +84,6 @@ theorem atExF_look (l : List (BitVec 32 × BitVec 32)) (k : BitVec 32) (d : Bina
   | cons p l ih =>
     obtain ⟨w, y⟩ := p
     by_cases h : k = w <;> simp [atExF, exLook, h, ih]
-
-/-- `r`, negated when `ux` has its sign bit set. -/
-def sgnOr (r : Binary32) (ux : BitVec 32) : Binary32 :=
-  ExecFloat.Binary.ofNatBits
-    ((BitVec.ofNat 32 (ExecFloat.Binary.toNatBits r) ^^^ (ux &&& 0x80000000#32)).toNat)
-
-/-- The word of `x`. -/
-abbrev wordOf (x : Binary32) : BitVec 32 := BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)
 
 /-- The whole `atanf` around a kernel on `ax`. -/
 def atanfG (ker : BitVec 32 → Binary64) (ex : List (BitVec 32 × BitVec 32)) (x : Binary32) :

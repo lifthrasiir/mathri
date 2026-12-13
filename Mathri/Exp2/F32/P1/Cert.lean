@@ -19,32 +19,32 @@ def cw : List Nat := [0x3F317218, 0x3E75FDEE, 0x3D63576B, 0x3C1D9662, 0x3AAFA26E
 
 theorem d_c1 : Fin32 (ExecFloat.Binary.ofNatBits 0x3F317218 : Binary32) ∧
     val (ExecFloat.Binary.ofNatBits 0x3F317218 : Binary32) = (1453635/2097152 : ℝ) := by
-  have h := Mathri.Sin.of_decodes (w := 0x3F317218) (q := 1453635/2097152) (by decide +kernel)
+  have h := Mathri.F32.of_decodes (w := 0x3F317218) (q := 1453635/2097152) (by decide +kernel)
   push_cast at h; exact h
 
 theorem d_c2 : Fin32 (ExecFloat.Binary.ofNatBits 0x3E75FDEE : Binary32) ∧
     val (ExecFloat.Binary.ofNatBits 0x3E75FDEE : Binary32) = (8060663/33554432 : ℝ) := by
-  have h := Mathri.Sin.of_decodes (w := 0x3E75FDEE) (q := 8060663/33554432) (by decide +kernel)
+  have h := Mathri.F32.of_decodes (w := 0x3E75FDEE) (q := 8060663/33554432) (by decide +kernel)
   push_cast at h; exact h
 
 theorem d_c3 : Fin32 (ExecFloat.Binary.ofNatBits 0x3D63576B : Binary32) ∧
     val (ExecFloat.Binary.ofNatBits 0x3D63576B : Binary32) = (14899051/268435456 : ℝ) := by
-  have h := Mathri.Sin.of_decodes (w := 0x3D63576B) (q := 14899051/268435456) (by decide +kernel)
+  have h := Mathri.F32.of_decodes (w := 0x3D63576B) (q := 14899051/268435456) (by decide +kernel)
   push_cast at h; exact h
 
 theorem d_c4 : Fin32 (ExecFloat.Binary.ofNatBits 0x3C1D9662 : Binary32) ∧
     val (ExecFloat.Binary.ofNatBits 0x3C1D9662 : Binary32) = (5163825/536870912 : ℝ) := by
-  have h := Mathri.Sin.of_decodes (w := 0x3C1D9662) (q := 5163825/536870912) (by decide +kernel)
+  have h := Mathri.F32.of_decodes (w := 0x3C1D9662) (q := 5163825/536870912) (by decide +kernel)
   push_cast at h; exact h
 
 theorem d_c5 : Fin32 (ExecFloat.Binary.ofNatBits 0x3AAFA26E : Binary32) ∧
     val (ExecFloat.Binary.ofNatBits 0x3AAFA26E : Binary32) = (5755191/4294967296 : ℝ) := by
-  have h := Mathri.Sin.of_decodes (w := 0x3AAFA26E) (q := 5755191/4294967296) (by decide +kernel)
+  have h := Mathri.F32.of_decodes (w := 0x3AAFA26E) (q := 5755191/4294967296) (by decide +kernel)
   push_cast at h; exact h
 
 theorem d_c6 : Fin32 (ExecFloat.Binary.ofNatBits 0x39212C6C : Binary32) ∧
     val (ExecFloat.Binary.ofNatBits 0x39212C6C : Binary32) = (2640667/17179869184 : ℝ) := by
-  have h := Mathri.Sin.of_decodes (w := 0x39212C6C) (q := 2640667/17179869184) (by decide +kernel)
+  have h := Mathri.F32.of_decodes (w := 0x39212C6C) (q := 2640667/17179869184) (by decide +kernel)
   push_cast at h; exact h
 
 /-! ## The certificate -/

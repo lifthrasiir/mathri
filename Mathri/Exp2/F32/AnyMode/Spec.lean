@@ -12,7 +12,7 @@ import Mathri.Exp2.F32.AnyMode.Kernel
 namespace Mathri.Exp2
 
 open Mathri.IR Mathri.Sin Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-open Mathri.F32 (inf32 ninf32 zero32)
+open Mathri.F32 (word32_toNat word_abs_toNat inf32 ninf32 zero32)
 
 /-- The shell from `hi` up. -/
 theorem e2FGW_hi {hi lo : ℕ} (fin : Binary32 → Binary32)
@@ -167,7 +167,7 @@ theorem e2FnW_faithful {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hI : E2Inst W c1 c2
   by_cases h2 : F32.val x < F32.val (ExecFloat.Binary.ofNatBits wLo32 : Binary32)
   · rw [e2FGW_lo _ hHf hLf hx h1 h2]
     have hl : F32.val x ≤ -150 := f32_le_m150 hx (by rw [hLv] at h2; exact h2)
-    obtain ⟨hzf, hzv⟩ := Mathri.Sin.of_decodes (w := 0) (q := 0) (by decide +kernel)
+    obtain ⟨hzf, hzv⟩ := Mathri.F32.of_decodes (w := 0) (q := 0) (by decide +kernel)
     refine ⟨hzf, ?_⟩
     have := F32.faithful (z := (2 : ℝ) ^ F32.val x) (s := (2 : ℝ) ^ F32.val x)
       (by rw [sub_self, abs_zero]

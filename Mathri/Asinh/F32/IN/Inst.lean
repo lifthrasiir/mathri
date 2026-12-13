@@ -19,7 +19,7 @@ namespace Mathri.Asinh.F32.IN.Inst
 
 open FloatLib.Floats Mathri.Sin Mathri.Tan Mathri.Asinh Mathri.Exp2 Mathri.F64 Mathri.Log2
 open Mathri.Log2.F64.Data
-open Mathri.Atan (signedKerF wordOf ofW acosInHardOK)
+open Mathri.Atan (signedKerF acosInHardOK)
 open Mathri.Atan.F32.IN.Inst (exIn)
 
 set_option maxRecDepth 100000

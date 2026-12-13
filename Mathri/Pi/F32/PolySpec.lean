@@ -8,6 +8,7 @@ import Mathri.Pi.F32.Poly
 namespace Mathri.Pi
 
 open Mathri.IR Mathri.Sin Mathri.TMD FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.F32 (word_abs_toNat)
 
 theorem pqF_nan (ks kc : Binary32 → Binary32) (wPI : Nat) (fn : PiFn) {x : Binary32}
     (hx : ¬ F32.Fin32 x) : ExecFloat.Binary.isNaN (pqF ks kc wPI fn x) = true := by

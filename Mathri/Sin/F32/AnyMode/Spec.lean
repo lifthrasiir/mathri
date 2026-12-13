@@ -12,6 +12,7 @@ import Mathri.Sin.F32.CR.Faithful
 namespace Mathri.Sin
 
 open Mathri.IR Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.F32 (word_abs_toNat)
 
 /-- A binary64 `r` within `2^-25·|s|` of `s`, `|s| ≤ 1`, rounds on the words within one ulp of `s`. -/
 theorem rndW_faithful {r : Binary64} (hr : Fin64 r) {s : ℝ} (hs1 : |s| ≤ 1)
@@ -145,9 +146,9 @@ theorem anySinFn_faithful (P : CRTab) (W : CRWords) (name : String) {hard : List
   have hw : ∀ x : Binary32, ExecFloat.Binary.toNatBits x < 2 ^ 32 := fun x =>
     (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
   have hinf : (0x7f800000#32).toNat = 255 * 2 ^ 23 := rfl
-  obtain ⟨htf, htv⟩ := Mathri.Sin.of_decodes (w := 0x39800000) (q := 1 / 4096) (by decide +kernel)
-  obtain ⟨h20f, h20v⟩ := Mathri.Sin.of_decodes (w := 0x49800000) (q := 2 ^ 20) (by decide +kernel)
-  obtain ⟨h0f, h0v⟩ := Mathri.Sin.of_decodes (w := 0) (q := 0) (by decide +kernel)
+  obtain ⟨htf, htv⟩ := Mathri.F32.of_decodes (w := 0x39800000) (q := 1 / 4096) (by decide +kernel)
+  obtain ⟨h20f, h20v⟩ := Mathri.F32.of_decodes (w := 0x49800000) (q := 2 ^ 20) (by decide +kernel)
+  obtain ⟨h0f, h0v⟩ := Mathri.F32.of_decodes (w := 0) (q := 0) (by decide +kernel)
   have hfinlt : ∀ x : Binary32, F32.Fin32 x → ExecFloat.Binary.toNatBits x % 2 ^ 31 < 255 * 2 ^ 23 := by
     intro x hx
     have hfw := (F32.fin_iff_word x).1 hx

@@ -45,7 +45,7 @@ def tcellOK (c : TCell) (xn xd bn bd : ℕ) : Bool :=
 def hardTCellOK (c : TCell) : Bool :=
   wordOK c.w && tcellOK c (wordQ c.w).1 (wordQ c.w).2 0 1 &&
     Mathri.TMD.atanhfHard.lookup c.w == some (cellWord false c.Ng c.kk) &&
-    Mathri.Sin.decodes (cellWord false c.Ng c.kk) (cellQ false c.Ng c.kk)
+    Mathri.F32.decodes (cellWord false c.Ng c.kk) (cellQ false c.Ng c.kk)
 
 /-- Any other input: `artanh x ± b` lie in one cell, `b ≤ 16·2^-53·artanh x` and
 `artanh x < μ_hi`. -/

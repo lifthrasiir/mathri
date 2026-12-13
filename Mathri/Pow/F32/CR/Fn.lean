@@ -12,6 +12,7 @@ import Mathri.Pow.F32.CR.Ziv
 namespace Mathri.Pow
 
 open Mathri.IR Mathri.F64 FloatLib.Floats
+open Mathri.F32 (wordOf)
 open Mathri.Log2 (L64AccData)
 open Mathri.Exp2 (A64Data)
 

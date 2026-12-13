@@ -9,6 +9,7 @@ namespace Mathri.Atan
 set_option exponentiation.threshold 2000
 
 open Mathri.F64 Mathri.Sin FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.F32 (ofW wordOf)
 
 /-- The core on `q`, against `arctan Q`, without an addition. -/
 theorem out_K {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 c2 c3 d) {q : Binary64}

@@ -11,6 +11,7 @@ namespace Mathri.Atan
 set_option exponentiation.threshold 2000
 
 open FloatLib.Floats
+open Mathri.F32 (ax_toNat bits32_lt wordOf)
 
 set_option maxRecDepth 4000 in
 /-- Below the word `0x39800000`, `|x| < 2^-12`. -/

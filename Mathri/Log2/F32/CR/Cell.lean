@@ -18,7 +18,7 @@ open Mathri.F32 Mathri.Log.F32.CR
 def hardCellOK (c : ℕ × Bool × ℕ × ℕ) : Bool :=
   wordOK c.1 && cellOK true c.2.1 c.2.2.1 c.2.2.2 (wordQ c.1).1 (wordQ c.1).2 0 1 &&
     Mathri.TMD.log2fHard.lookup c.1 == some (cellWord c.2.1 c.2.2.1 c.2.2.2) &&
-    Mathri.Sin.decodes (cellWord c.2.1 c.2.2.1 c.2.2.2) (cellQ c.2.1 c.2.2.1 c.2.2.2) &&
+    Mathri.F32.decodes (cellWord c.2.1 c.2.2.1 c.2.2.2) (cellQ c.2.1 c.2.2.1 c.2.2.2) &&
     Nat.ble c.2.2.2 31
 
 /-- Any other input `(w, neg, Ng, kk, c)`: `log2 x ± b(x)` lie in one cell,

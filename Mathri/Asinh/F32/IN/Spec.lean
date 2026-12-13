@@ -19,9 +19,9 @@ import Mathri.Sinh.F32.IN.Spec
 namespace Mathri.Asinh
 
 open Mathri.IR Mathri.F64 Mathri.Exp2 Mathri.Log2 Mathri.Sin Mathri.Tan FloatLib.Floats
+open Mathri.F32 (ax_toNat fin_ax nan_ax word32_toNat wordOf wordOf_toNat)
 open FloatLib.Floats.Formats.BinaryInterchange
-open Mathri.Atan (wordOf signedKerF signedKer_close fin_ax nan_ax wordOf_toNat ax_toNat dom_ax
-  acosInHardOK val_one_iff)
+open Mathri.Atan (signedKerF signedKer_close dom_ax acosInHardOK val_one_iff)
 open Mathri.Sinh (kerMain signedKer_abs)
 
 set_option maxRecDepth 8000
@@ -267,7 +267,7 @@ theorem acoshIn_enclX {ker : BitVec 32 → Binary64}
   · unfold acoshInG
     rw [ite_eq_left hd, ite_eq_left hone, (val_one_iff hx).2 hone,
       (Real.arcosh_eq_zero_iff (le_refl 1)).2 rfl]
-    obtain ⟨z0, v0⟩ := Mathri.Sin.of_decodes (w := 0) (q := 0) (by decide +kernel)
+    obtain ⟨z0, v0⟩ := Mathri.F32.of_decodes (w := 0) (q := 0) (by decide +kernel)
     have := F32.enclX_self z0
     rw [v0, Rat.cast_zero] at this
     exact this
@@ -339,7 +339,7 @@ theorem acoshInFn_spec {W : L64Words} {ker : BitVec 32 → Binary64} (hker : ker
       have ew : ExecFloat.Binary.toNatBits x = 0x7f800000 := by
         have e' := congrArg BitVec.toNat e
         rw [BitVec.toNat_sub, wordOf_toNat] at e'
-        have hb := Mathri.Atan.bits32_lt x
+        have hb := Mathri.F32.bits32_lt x
         simp only [BitVec.toNat_ofNat] at e'
         omega
       apply hi

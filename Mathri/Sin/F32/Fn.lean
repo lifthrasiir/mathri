@@ -12,6 +12,7 @@ Cody–Waite instance checks, `PHParams.ok` and the same four obligations as `si
 -/
 import Mathri.Sin.F32.CWFn
 import Mathri.Sin.F32.PH
+import Mathri.F32.Word
 
 namespace Mathri.Sin
 
@@ -68,12 +69,6 @@ def sinFullIR (P : CWParams) (K : KParams) (Q : PHParams) (lo : ℚ) : Exp [.f32
 /-- The function an instance names. -/
 def sinFullFn (P : CWParams) (K : KParams) (Q : PHParams) (name : String) : Fn1 :=
   ⟨name, sinFullIR P K Q P.lo⟩
-
-theorem word_abs_toNat (w : ℕ) (hw : w < 2 ^ 32) :
-    (BitVec.ofNat 32 w &&& 0x7fffffff#32).toNat = w % 2 ^ 31 := by
-  have c : (0x7fffffff#32).toNat = 2 ^ 31 - 1 := rfl
-  rw [BitVec.toNat_and, c, Nat.and_two_pow_sub_one_eq_mod, BitVec.toNat_ofNat,
-    Nat.mod_eq_of_lt hw]
 
 /-- A relative error of `2^(p-24)` is within `2^p` ulp. -/
 theorem ulp_of_rel {y s : ℝ} {p : ℤ} (h : |y - s| ≤ 2 ^ (p - 24) * |s|) :

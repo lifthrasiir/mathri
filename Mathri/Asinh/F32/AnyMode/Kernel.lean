@@ -12,9 +12,10 @@ import Mathri.Asinh.F32.Core
 namespace Mathri.Asinh
 
 open Mathri.F64 Mathri.Log2 Mathri.NoFma FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.F32 (wordOf)
 open Mathri.IR (Mode)
 
-open Mathri.Atan (wordOf ofNatBits_abs32)
+open Mathri.Atan (ofNatBits_abs32)
 
 set_option exponentiation.threshold 2000
 set_option maxRecDepth 8000
@@ -116,7 +117,7 @@ theorem acoshKerM_ok (m : Mode) {W : L64Words}
   obtain ⟨fa, va⟩ := extM_spec m hx
   simp only [acoshKerM, add64M, sub64M, mul64M]
   rw [show (ExecFloat.Binary.ofNatBits (wordOf x).toNat : Binary32) = x by
-    rw [Mathri.Atan.wordOf_toNat]; exact ExecFloat.Binary.ofNatBits_toNatBits x, ← va]
+    rw [Mathri.F32.wordOf_toNat]; exact ExecFloat.Binary.ofNatBits_toNatBits x, ← va]
   rcases eq_or_lt_of_le h1 with e1 | e1
   · obtain ⟨fw, vw⟩ := acoshArgM_one m fa (by rw [va]; exact e1.symm)
     obtain ⟨fy, vy⟩ := lpM_zero m hI hP fw vw

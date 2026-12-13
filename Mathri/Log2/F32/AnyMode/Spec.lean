@@ -12,7 +12,7 @@ import Mathri.Sin.F32.P0.Faithful
 namespace Mathri.Log2
 
 open Mathri.IR Mathri.F64 Mathri.Sin FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-open Mathri.F32 (inf32 ninf32)
+open Mathri.F32 (word_abs_toNat inf32 ninf32)
 
 set_option exponentiation.threshold 2000
 
@@ -29,7 +29,7 @@ theorem l2ShellW_ends (ker : Binary32 → Binary64) : Log2SpecEnds32 (l2ShellW k
       ¬ BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) = c := by
     intro x hx c hc hxc
     have : x = ExecFloat.Binary.ofNatBits c.toNat := by
-      rw [← hxc, Mathri.Exp2.word32_toNat, ExecFloat.Binary.ofNatBits_toNatBits]
+      rw [← hxc, Mathri.F32.word32_toNat, ExecFloat.Binary.ofNatBits_toNatBits]
     rw [this, hc] at hx; exact Bool.false_ne_true hx
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro x hx h0
@@ -54,7 +54,7 @@ theorem l2ShellW_ends (ker : Binary32 → Binary64) : Log2SpecEnds32 (l2ShellW k
     have hi : ¬ BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) = 0x7f800000#32 := by
       intro h
       have := congrArg BitVec.toNat h
-      rw [Mathri.Exp2.word32_toNat] at this
+      rw [Mathri.F32.word32_toNat] at this
       simp only [BitVec.toNat_ofNat] at this; omega
     unfold l2ShellW; simp only [ht, ha, hi, ite_false]; decide
   · intro x hx
@@ -97,14 +97,14 @@ theorem l2ShellW_faithful {ker : Binary32 → Binary64} {g : ℝ → ℝ} {e : �
       |F32.val (l2ShellW ker x) - g (F32.val x)| ≤ 2 ^ (0 : ℤ) * F32.ulp (g (F32.val x)) := by
   rw [l2ShellW_pos _ hx hpos, zpow_zero, one_mul]
   obtain ⟨hg150, hg1, hgne⟩ := hg x hx hpos
-  obtain ⟨hzf, hzv⟩ := Mathri.Sin.of_decodes (w := 0) (q := 0) (by decide +kernel)
+  obtain ⟨hzf, hzv⟩ := Mathri.F32.of_decodes (w := 0) (q := 0) (by decide +kernel)
   split_ifs with h1
   · -- `x = 1`: `+0`
     have hx1 : F32.val x = 1 := by
       have hb : ExecFloat.Binary.toNatBits x = 0x3f800000 := by
         have := congrArg BitVec.toNat h1
-        rwa [Mathri.Exp2.word32_toNat] at this
-      obtain ⟨-, hv⟩ := Mathri.Sin.of_decodes (w := 0x3f800000) (q := 1) (by decide +kernel)
+        rwa [Mathri.F32.word32_toNat] at this
+      obtain ⟨-, hv⟩ := Mathri.F32.of_decodes (w := 0x3f800000) (q := 1) (by decide +kernel)
       rw [← hb, ExecFloat.Binary.ofNatBits_toNatBits] at hv
       rw [hv]; norm_num
     refine ⟨hzf, ?_⟩

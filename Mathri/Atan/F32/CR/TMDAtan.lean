@@ -27,7 +27,7 @@ theorem hard_word_atan (x : Binary32) {y : ℕ}
   obtain ⟨⟨⟨⟨hk, hJ⟩, hh⟩, hdw⟩, hdy⟩ := hok
   have hx : x = ExecFloat.Binary.ofNatBits cc.w := by
     rw [hw, ExecFloat.Binary.ofNatBits_toNatBits]
-  rw [hx, (Mathri.Sin.of_decodes hdw).2, ← hy, (Mathri.Sin.of_decodes hdy).2]
+  rw [hx, (Mathri.F32.of_decodes hdw).2, ← hy, (Mathri.F32.of_decodes hdy).2]
   have := round_atan_region hk hJ hh
   push_cast at this ⊢
   exact this

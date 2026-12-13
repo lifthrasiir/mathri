@@ -49,11 +49,11 @@ def ccellOK (c : CCell) (sg : Bool) (xn xd : ℕ) : Bool :=
 
 /-- A hard case of `hard`: `arccos x` lies in the cell of its listed result. -/
 def hardCCellOK (hard : List (ℕ × ℕ)) (c : CCell) : Bool :=
-  Mathri.Sin.decodes c.w ((if Nat.ble (2 ^ 31) c.w then -1 else 1) * (wordQ (c.w % 2 ^ 31)).1 /
+  Mathri.F32.decodes c.w ((if Nat.ble (2 ^ 31) c.w then -1 else 1) * (wordQ (c.w % 2 ^ 31)).1 /
       (wordQ (c.w % 2 ^ 31)).2) &&
     ccellOK c (Nat.ble (2 ^ 31) c.w) (wordQ (c.w % 2 ^ 31)).1 (wordQ (c.w % 2 ^ 31)).2 &&
     hard.lookup c.w == some (cellWord false c.Ng c.kk) &&
-    Mathri.Sin.decodes (cellWord false c.Ng c.kk) (cellQ false c.Ng c.kk)
+    Mathri.F32.decodes (cellWord false c.Ng c.kk) (cellQ false c.Ng c.kk)
 
 /-! ## Regions -/
 

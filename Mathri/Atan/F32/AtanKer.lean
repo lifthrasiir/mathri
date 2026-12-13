@@ -9,6 +9,7 @@ namespace Mathri.Atan
 set_option exponentiation.threshold 2000
 
 open Mathri.F64 Mathri.Sin FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.F32 (wordOf word_abs_toNat)
 
 /-! ## The word test -/
 

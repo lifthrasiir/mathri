@@ -11,6 +11,7 @@ import Mathri.F64.Cvt
 namespace Mathri.Pow
 
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.F32 (wordOf)
 open Mathri.Exp2 (E2Words E2Inst)
 
 set_option exponentiation.threshold 2000
@@ -77,7 +78,7 @@ theorem pwMag_p0 {W : Mathri.Log2.L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ}
         have : 1 / 2 ^ 41 * R < R := by nlinarith only [hR0]
         linarith only [hEb'.1, this]
       have hw : (wordOf (rndF e)).toNat = ExecFloat.Binary.toNatBits (rndF e) := by
-        rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (F32.bits32_lt' _)
+        rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (F32.bits32_lt _)
       have hofw : ofW32 (wordOf (rndF e)) = rndF e := by
         show ExecFloat.Binary.ofNatBits (wordOf (rndF e)).toNat = _
         rw [hw]; exact ExecFloat.Binary.ofNatBits_toNatBits _

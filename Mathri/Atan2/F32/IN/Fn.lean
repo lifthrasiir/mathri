@@ -19,8 +19,9 @@ import Mathri.Atan2.F32.IN.Lin
 namespace Mathri.Atan2
 
 open Mathri.IR Mathri.F64 FloatLib.Floats
+open Mathri.F32 (wordOf)
 open Mathri.Exp2 (Ends32 endsW endsWIR m63 k46)
-open Mathri.Atan (AtWords ArcAccData ofW nan32 wordOf)
+open Mathri.Atan (AtWords ArcAccData)
 
 /-! ## The Lean model -/
 

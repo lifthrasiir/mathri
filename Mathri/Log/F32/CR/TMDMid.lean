@@ -239,7 +239,7 @@ theorem word_of_val (x : Binary32) (hx : Fin32 x) {N E dd : ℕ}
     (hv : val x = N * 2 ^ ((E : ℤ) - 151 + dd - 23)) (hK : -126 ≤ (E : ℤ) - 151 + dd)
     (hN1 : 2 ^ 23 ≤ N) (hN2 : N < 2 ^ 24) :
     ExecFloat.Binary.toNatBits x = (E + dd - 24) * 2 ^ 23 + (N - 2 ^ 23) := by
-  have hw := bits32_lt' x
+  have hw := bits32_lt x
   have hp : (0 : ℝ) < 2 ^ ((E : ℤ) - 151 + dd - 23) := zpow_pos (by norm_num) _
   have hN : (2 : ℝ) ^ 23 ≤ N := by exact_mod_cast hN1
   have hpos : (2 : ℝ) ^ ((E : ℤ) - 151 + dd) ≤ val x := by
@@ -282,7 +282,7 @@ theorem word_of_near (x : Binary32) (hx : Fin32 x) (hpos : 0 < val x) {N E dd : 
   simp only [h25, ↓reduceIte]
   have hU : ulpE ((E : ℤ) - 151 + dd) = -149 := by unfold ulpE; omega
   rw [hU] at hv
-  have hw := bits32_lt' x
+  have hw := bits32_lt x
   have hp : (0 : ℝ) < 2 ^ (-149 : ℤ) := zpow_pos (by norm_num) _
   by_cases hE0 : ExecFloat.Binary.toNatBits x / 2 ^ 23 % 256 = 0
   · have hv' := val_of_word_sub x hE0
@@ -323,7 +323,7 @@ theorem word_of_near (x : Binary32) (hx : Fin32 x) (hpos : 0 < val x) {N E dd : 
 
 /-- A finite binary32 is below `2^128`. -/
 theorem val_lt_128 (x : Binary32) (hx : Fin32 x) : val x < 2 ^ 128 := by
-  have hw := bits32_lt' x
+  have hw := bits32_lt x
   by_cases hE0 : ExecFloat.Binary.toNatBits x / 2 ^ 23 % 256 = 0
   · have h := (le_abs_self (val x)).trans_lt (abs_val_lt_of_word32 (x := x) (by omega))
     have : (2 : ℝ) ^ (-126 : ℤ) ≤ 1 := zpow_le_one_of_nonpos₀ (by norm_num) (by norm_num)

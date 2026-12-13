@@ -17,6 +17,7 @@ import Mathri.Pi.F32.Red
 namespace Mathri.Pi
 
 open Mathri.Sin Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.F32 (of_decodes)
 open Mathri.IR (Mode)
 
 set_option exponentiation.threshold 2000

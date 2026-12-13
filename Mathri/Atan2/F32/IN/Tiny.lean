@@ -145,7 +145,7 @@ theorem tailF_zero {v : Binary64} (hv : Fin64 v) (h0 : 0 < val v) (hc : F32.Fin3
   have hz : ¬ we &&& 0x7fffffffffffffff#64 = 0 := fun h => by linarith only [s0 h, h0]
   have hlt : we < 0x8000000000000000#64 := by
     by_contra h; linarith only [sn hz h, h0]
-  have hw := F32.bits32_lt' c
+  have hw := F32.bits32_lt c
   have hwc : (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits c)).toNat = ExecFloat.Binary.toNatBits c := by
     rw [BitVec.toNat_ofNat]; omega
   obtain ⟨n0, -⟩ := F32.neg_steps (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits c)) 0 (.inl rfl)

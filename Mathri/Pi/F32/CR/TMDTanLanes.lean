@@ -68,15 +68,15 @@ theorem TanOK.far (h : TanOK H R s n0 cnt e0 E K lin true) {J : ℕ} (hJ : J < c
 /-- **A hard lane**: the input `w` is `(n0 + J)·2^-s`, and `RN(tan(πa))` is the word `y`. -/
 theorem TanOK.round_word (h : TanOK H R s n0 cnt e0 E K false false) {J dd N w y : ℕ}
     (hJ : J < cnt) (hh : R.hardOK J dd N = true)
-    (hw : Mathri.Sin.decodes w (((n0 + J : ℕ) : ℚ) / 2 ^ s) = true)
-    (hy : Mathri.Sin.decodes y ((N : ℚ) * 2 ^ ulpE ((E : ℤ) - 151 + dd) * 2 ^ e0) = true)
+    (hw : Mathri.F32.decodes w (((n0 + J : ℕ) : ℚ) / 2 ^ s) = true)
+    (hy : Mathri.F32.decodes y ((N : ℚ) * 2 ^ ulpE ((E : ℤ) - 151 + dd) * 2 ^ e0) = true)
     (hE : 30 ≤ E) :
     Model.roundAt fmt (Real.tan (Real.pi * val (ExecFloat.Binary.ofNatBits w : Binary32))) =
       val (ExecFloat.Binary.ofNatBits y : Binary32) := by
   obtain ⟨d, hU, h0, hv⟩ := h.setup
   obtain ⟨r1, r2⟩ := RegionTn.round (d := d) h.ok hU h0 (by rw [h.lanes]; exact hJ) hh
   rw [hv J hJ, h.hE] at r1 r2
-  rw [(Mathri.Sin.of_decodes hw).2, (Mathri.Sin.of_decodes hy).2]
+  rw [(Mathri.F32.of_decodes hw).2, (Mathri.F32.of_decodes hy).2]
   have hq : ((((n0 + J : ℕ) : ℚ) / 2 ^ s : ℚ) : ℝ) = ((n0 + J : ℕ) : ℝ) / 2 ^ s := by push_cast; ring
   rw [hq]
   unfold tanV fTn at r1 r2

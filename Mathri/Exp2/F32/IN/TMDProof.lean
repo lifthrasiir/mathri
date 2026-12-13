@@ -89,23 +89,23 @@ theorem far_region {R : RegionS} {neg : Bool} {k M0 kp kn : ℕ} (h : Cert.Exp2O
 of the word `l`, `N·2^U`, and the next one, `(N+1)·2^U`, and so is no binary32. -/
 theorem hard_case {R : RegionS} {neg : Bool} {k M0 kp kn : ℕ} (h : Cert.Exp2OK R neg k M0 kp kn)
     {J s N E : ℕ} (hh : R.betweenOK J s N E = true) {w l : ℕ}
-    (hw : Mathri.Sin.decodes w ((((J : ℚ) + (if neg then -1 else 1) * M0) * 2 ^ k / 2 ^ 48)) = true)
+    (hw : Mathri.F32.decodes w ((((J : ℚ) + (if neg then -1 else 1) * M0) * 2 ^ k / 2 ^ 48)) = true)
     (hl : l + 1 < 0x7f800000) (hN : 0 < N)
-    (hlo : Mathri.Sin.decodes l ((N : ℚ) * 2 ^ ((s : ℤ) + E - 150 - 96)) = true)
-    (hhi : Mathri.Sin.decodes (l + 1) (((N : ℚ) + 1) * 2 ^ ((s : ℤ) + E - 150 - 96)) = true) :
+    (hlo : Mathri.F32.decodes l ((N : ℚ) * 2 ^ ((s : ℤ) + E - 150 - 96)) = true)
+    (hhi : Mathri.F32.decodes (l + 1) (((N : ℚ) + 1) * 2 ^ ((s : ℤ) + E - 150 - 96)) = true) :
     Encl (ExecFloat.Binary.ofNatBits l) (ExecFloat.Binary.ofNatBits (l + 1))
       ((2 : ℝ) ^ (val (ExecFloat.Binary.ofNatBits w : Binary32))) ∧
       (l ≠ l + 1 → ∀ z : Binary32, Fin32 z →
         val z ≠ (2 : ℝ) ^ (val (ExecFloat.Binary.ofNatBits w : Binary32))) := by
   have hc := constEnc h
   rw [show (96 : ℕ) = R.C.P by rw [h.C]] at hc
-  obtain ⟨-, vx⟩ := Mathri.Sin.of_decodes hw
+  obtain ⟨-, vx⟩ := Mathri.F32.of_decodes hw
   have hval := region_val h (neg := neg) (J := J)
     (v := val (ExecFloat.Binary.ofNatBits w : Binary32)) (by rw [vx]; split_ifs <;> push_cast <;> ring)
   obtain ⟨b1, b2⟩ := RegionS.between h.ok h.parts hc hh hval
   rw [h.C] at b1 b2
-  obtain ⟨fl, vl⟩ := Mathri.Sin.of_decodes hlo
-  obtain ⟨fh, vh⟩ := Mathri.Sin.of_decodes hhi
+  obtain ⟨fl, vl⟩ := Mathri.F32.of_decodes hlo
+  obtain ⟨fh, vh⟩ := Mathri.F32.of_decodes hhi
   have hb : ExecFloat.Binary.toNatBits (ExecFloat.Binary.ofNatBits l : Binary32) = l :=
     bits_lt32 l (by omega)
   have hpos : (0 : ℝ) < val (ExecFloat.Binary.ofNatBits l : Binary32) := by
@@ -167,7 +167,7 @@ set_option maxRecDepth 4000 in
 theorem far_word (x : Binary32) (hx : Fin32 x) (h1 : -150 < val x) (h2 : val x < 128)
     (h3 : 2 ^ (-24 : ℤ) ≤ |val x|)
     (hl : exp2fInHard.lookup (ExecFloat.Binary.toNatBits x) = none) : Far (val x) := by
-  have hw := bits32_lt' x
+  have hw := bits32_lt x
   by_cases hE0 : ExecFloat.Binary.toNatBits x / 2 ^ 23 % 256 = 0
   · exfalso
     have h := abs_val_lt_of_word32 (x := x) (by omega)
@@ -256,7 +256,7 @@ def intOf (w : ℕ) : ℤ :=
 
 /-- **The exact entries**: `x` is the integer `n = intOf x`, and both ends are the word of `2^n`. -/
 theorem exact_ok : exp2fInHard.all (fun p => p.2.1 != p.2.2 ||
-    (Mathri.Sin.decodes p.1 (intOf p.1 : ℚ) && Mathri.Sin.decodes p.2.1 ((2 : ℚ) ^ intOf p.1))) =
+    (Mathri.F32.decodes p.1 (intOf p.1 : ℚ) && Mathri.F32.decodes p.2.1 ((2 : ℚ) ^ intOf p.1))) =
     true := by
   decide +kernel
 
@@ -279,8 +279,8 @@ theorem hard_word (x : Binary32) {l h : ℕ}
   · subst hlh
     have hc := List.all_eq_true.1 exact_ok _ hm
     simp only [bne_self_eq_false, Bool.false_or, Bool.and_eq_true] at hc
-    obtain ⟨-, vw⟩ := Mathri.Sin.of_decodes hc.1
-    obtain ⟨fl, vl⟩ := Mathri.Sin.of_decodes hc.2
+    obtain ⟨-, vw⟩ := Mathri.F32.of_decodes hc.1
+    obtain ⟨fl, vl⟩ := Mathri.F32.of_decodes hc.2
     rw [← hx] at vw
     have e : (2 : ℝ) ^ val x = val (ExecFloat.Binary.ofNatBits l : Binary32) := by
       rw [vw, vl]; push_cast; exact Real.rpow_intCast 2 _

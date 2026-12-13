@@ -127,7 +127,7 @@ theorem fin_of_word {n : ℕ} (hn : n < 0x7f800000) : Fin32 (ExecFloat.Binary.of
 /-- A positive finite value has a word below that of `+∞`, without its sign bit. -/
 theorem word_pos {c : Binary32} (hc : Fin32 c) (h0 : 0 < val c) :
     0 < ExecFloat.Binary.toNatBits c ∧ ExecFloat.Binary.toNatBits c < 0x7f800000 := by
-  have hw := bits32_lt' c
+  have hw := bits32_lt c
   have hs := val_word_sign c hc
   have h31 : ExecFloat.Binary.toNatBits c < 2 ^ 31 := by
     by_contra h; exact absurd (hs.2.1 (by omega)) (not_le.2 h0)
@@ -203,7 +203,7 @@ theorem prev_spec {c : Binary32} (hc : (Fin32 c ∧ 0 < val c) ∨ c = pinf) :
     obtain ⟨-, w1⟩ := word_pos hf h0
     rw [vp, val_eq_wordVal hf (by omega)]
     exact wordVal_lt (by omega)
-  · have hwz := bits32_lt' z
+  · have hwz := bits32_lt z
     by_cases zs : ExecFloat.Binary.toNatBits z < 2 ^ 31
     · have hzw : ExecFloat.Binary.toNatBits z < w := by
         rcases hzc with hp | hzc

@@ -11,17 +11,15 @@ import Mathri.Real.Sinh
 import Mathri.F32.Cmp
 import Mathri.Atan.F32.Arc
 import Mathri.Sin.F32.CR.Kernel
+import Mathri.F32.Word
 
 namespace Mathri.Sinh
 
 open Mathri.F64 Mathri.Exp Mathri.Exp2 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-open Mathri.Atan (wordOf ofNatBits_abs32)
+open Mathri.F32 (ax_toNat wordOf)
+open Mathri.Atan (ofNatBits_abs32)
 
 set_option exponentiation.threshold 2000
-
-theorem ax_toNat (x : Binary32) :
-    (wordOf x &&& 0x7fffffff#32).toNat = ExecFloat.Binary.toNatBits x % 2 ^ 31 :=
-  Mathri.Sin.word_abs_toNat _ (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
 
 /-! ## The arguments of the `exp` kernel -/
 

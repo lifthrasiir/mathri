@@ -39,15 +39,15 @@ def epFast (cs : List Binary32) (x : Binary32) : Binary32 :=
   e2pK cs (ExecFloat.Binary.fma n cLN2L (ExecFloat.Binary.fma n cMLN2H x)) * e2pScale t
 
 theorem cIL2E_dec : Fin32 cIL2E ∧ val cIL2E = 12102203 / 8388608 := by
-  have h := Mathri.Sin.of_decodes (w := 0x3fb8aa3b) (q := 12102203 / 8388608) (by decide +kernel)
+  have h := Mathri.F32.of_decodes (w := 0x3fb8aa3b) (q := 12102203 / 8388608) (by decide +kernel)
   push_cast at h; exact h
 
 theorem cMLN2H_dec : Fin32 cMLN2H ∧ val cMLN2H = -1453635 / 2097152 := by
-  have h := Mathri.Sin.of_decodes (w := 0xbf317218) (q := -1453635 / 2097152) (by decide +kernel)
+  have h := Mathri.F32.of_decodes (w := 0xbf317218) (q := -1453635 / 2097152) (by decide +kernel)
   push_cast at h; exact h
 
 theorem cLN2L_dec : Fin32 cLN2L ∧ val cLN2L = 1072225 / 562949953421312 := by
-  have h := Mathri.Sin.of_decodes (w := 0x3102e308) (q := 1072225 / 562949953421312)
+  have h := Mathri.F32.of_decodes (w := 0x3102e308) (q := 1072225 / 562949953421312)
     (by decide +kernel)
   push_cast at h; exact h
 

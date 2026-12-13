@@ -8,8 +8,8 @@ import Mathri.Pow.F32.Shell
 namespace Mathri.Pow
 
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-open Mathri.F32 (word_not_nan word_inf word_fin word_zero word_nonzero fin_of_magword
-  inf_of_magword zero_of_magword nan_not_fin)
+open Mathri.F32 (ax_toNat wordOf word_not_nan word_inf word_fin word_zero word_nonzero
+  fin_of_magword inf_of_magword zero_of_magword nan_not_fin)
 
 set_option exponentiation.threshold 2000
 
@@ -42,9 +42,9 @@ def powrfN (x y : Binary32) : Binary32 :=
 
 theorem powrfG_eq (x y : Binary32) : powrfG mag x y = powrfN mag x y := by
   have hB : ExecFloat.Binary.toNatBits x % 4294967296 = ExecFloat.Binary.toNatBits x :=
-    Nat.mod_eq_of_lt (F32.bits32_lt' x)
+    Nat.mod_eq_of_lt (F32.bits32_lt x)
   have hC : ExecFloat.Binary.toNatBits y % 4294967296 = ExecFloat.Binary.toNatBits y :=
-    Nat.mod_eq_of_lt (F32.bits32_lt' y)
+    Nat.mod_eq_of_lt (F32.bits32_lt y)
   unfold powrfG powrfN
   simp only [ax_toNat, BitVec.toNat_ofNat, Nat.reducePow, Nat.reduceMod,
     bv32_eq_dec _ _ (by norm_num : 0x3f800000 < 2 ^ 32), bv32_eq_dec _ _ (by norm_num : 0x7f800000 < 2 ^ 32),
@@ -120,7 +120,7 @@ theorem powrfG_ends : PowrEnds32 (powrfG mag) := by
     have hyn := Mathri.F32.not_nan_of_fin hyf
     rcases hx with ⟨hxf, hx0⟩ | ⟨⟨hxf, hxn⟩, hneg⟩
     · have hX := word_zero hxf hx0
-      have hB := F32.bits32_lt' x
+      have hB := F32.bits32_lt x
       have hs : ¬ 0x80000000 < ExecFloat.Binary.toNatBits x := by omega
       rw [powrfN_num mag (Mathri.F32.not_nan_of_fin hxf) hyn hs]
       simp only [hX, hY, show (0 : ℕ) < 1 by norm_num, decide_true, ite_true]
@@ -146,7 +146,7 @@ theorem powrfG_ends : PowrEnds32 (powrfG mag) := by
   · rintro x y ⟨hxf, hx0⟩ hyn hz
     have hX := word_zero hxf hx0
     have hz' := notZero_word hz
-    have hB := F32.bits32_lt' x
+    have hB := F32.bits32_lt x
     rw [powrfN_num mag (Mathri.F32.not_nan_of_fin hxf) hyn (by omega)]
     simp only [hX, hz', show (0 : ℕ) < 1 by norm_num, decide_true, decide_false, Bool.false_eq_true,
       ite_true, ite_false]

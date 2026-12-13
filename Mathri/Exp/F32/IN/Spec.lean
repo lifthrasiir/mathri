@@ -22,7 +22,7 @@ def wLoEI32 : Nat := 0xc2ce8ecf
 
 theorem wLoEI_spec : F32.Fin32 (ExecFloat.Binary.ofNatBits wLoEI32 : Binary32) ∧
     F32.val (ExecFloat.Binary.ofNatBits wLoEI32 : Binary32) = -13536975 / 2 ^ 17 := by
-  have := Mathri.Sin.of_decodes (w := wLoEI32) (q := -13536975 / 2 ^ 17) (by decide +kernel)
+  have := Mathri.F32.of_decodes (w := wLoEI32) (q := -13536975 / 2 ^ 17) (by decide +kernel)
   exact ⟨this.1, by rw [this.2]; norm_num⟩
 
 /-- Below the lower threshold, `x/log 2 < -149`. -/

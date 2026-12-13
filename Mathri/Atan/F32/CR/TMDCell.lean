@@ -99,7 +99,7 @@ theorem hard_cell {hard : List (ℕ × ℕ)} {c : TCell} (h : hardCellOK hard c 
   have hy' : y = cellWord false c.Ng c.kk := Option.some.inj (hy.symm.trans hl)
   obtain ⟨h1, h2, hk⟩ := cellOK_facts hc
   obtain ⟨hs1, hs2⟩ := cellOK_sound hc
-  rw [hy', (val_wordOK hw).2, (Mathri.Sin.of_decodes hd).2, round_cell h1 h2 hk hs1 hs2]
+  rw [hy', (val_wordOK hw).2, (Mathri.F32.of_decodes hd).2, round_cell h1 h2 hk hs1 hs2]
   unfold cellQ; push_cast
   rw [zpow_sub₀ (by norm_num), zpow_natCast]; ring
 

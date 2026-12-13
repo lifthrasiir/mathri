@@ -361,7 +361,7 @@ theorem abs_lt_of_word {x : Binary32} {M : ℕ} (hM1 : 2 ^ 23 ≤ M) (hM2 : M �
     have hM : (8388608 : ℝ) ≤ M := by exact_mod_cast hM1
     rw [le_div_iff₀ (by norm_num)]; linarith only [hM]
   have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
-  rw [Mathri.Sin.word_abs_toNat _ hw] at h
+  rw [Mathri.F32.word_abs_toNat _ hw] at h
   have hfin : Fin32 x := (fin_iff_word x).2 (by omega)
   refine ⟨hfin, ?_⟩
   by_cases h0 : ExecFloat.Binary.toNatBits x / 2 ^ 23 % 256 = 0

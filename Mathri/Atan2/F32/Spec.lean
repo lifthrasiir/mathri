@@ -13,8 +13,8 @@ namespace Mathri.Atan2
 set_option exponentiation.threshold 2000
 
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-open Mathri.Atan (AtWords AtInst wordOf atB sgnOr sgnOr_eq sign_mask32 bits32_lt nan_ax nan32
-  nan32_isNaN rnd_faithful)
+open Mathri.F32 (bits32_lt nan32_isNaN nan_ax sgnOr sgnOr_eq sign_mask32 wordOf)
+open Mathri.Atan (AtWords AtInst atB rnd_faithful)
 open Mathri.Real (atan2R)
 open Mathri.F32 (nan_of_word word_not_nan word_inf word_fin word_zero word_nonzero not_nan_of_fin)
 
@@ -22,7 +22,7 @@ open Mathri.F32 (nan_of_word word_not_nan word_inf word_fin word_zero word_nonze
 
 theorem ax_nat (x : Binary32) :
     (wordOf x &&& 0x7fffffff#32).toNat = ExecFloat.Binary.toNatBits x % 2 ^ 31 :=
-  Mathri.Sin.word_abs_toNat _ (bits32_lt x)
+  Mathri.F32.word_abs_toNat _ (bits32_lt x)
 
 theorem ux_nat (x : Binary32) : (wordOf x).toNat = ExecFloat.Binary.toNatBits x := by
   rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (bits32_lt x)]

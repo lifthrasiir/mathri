@@ -13,7 +13,8 @@ import Mathri.Exp.F32.AnyMode.Kernel
 namespace Mathri.Sinh
 
 open Mathri.F64 Mathri.Exp Mathri.Exp2 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-open Mathri.Atan (wordOf ofNatBits_abs32)
+open Mathri.F32 (ax_toNat wordOf)
+open Mathri.Atan (ofNatBits_abs32)
 open Mathri.IR (Mode)
 
 set_option exponentiation.threshold 2000

@@ -45,7 +45,7 @@ def hardPtOK (c : ℕ × Bool × ℕ × ℕ) : Bool :=
     Mathri.TMD.logfInHard.lookup c.1 == some (if c.2.1 then
       (cellWord true (c.2.2.1 + 1) c.2.2.2, cellWord true c.2.2.1 c.2.2.2) else
       (cellWord false c.2.2.1 c.2.2.2, cellWord false (c.2.2.1 + 1) c.2.2.2)) &&
-    Mathri.Sin.decodes (cellWord c.2.1 c.2.2.1 c.2.2.2) (cellQ c.2.1 c.2.2.1 c.2.2.2) &&
-    Mathri.Sin.decodes (cellWord c.2.1 (c.2.2.1 + 1) c.2.2.2) (cellQ c.2.1 (c.2.2.1 + 1) c.2.2.2)
+    Mathri.F32.decodes (cellWord c.2.1 c.2.2.1 c.2.2.2) (cellQ c.2.1 c.2.2.1 c.2.2.2) &&
+    Mathri.F32.decodes (cellWord c.2.1 (c.2.2.1 + 1) c.2.2.2) (cellQ c.2.1 (c.2.2.1 + 1) c.2.2.2)
 
 end Mathri.Log.F32.IN

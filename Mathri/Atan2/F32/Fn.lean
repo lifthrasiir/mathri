@@ -27,7 +27,8 @@ import Mathri.Atan.F32.Fn
 namespace Mathri.Atan2
 
 open Mathri.IR Mathri.F64 FloatLib.Floats
-open Mathri.Atan (AtWords atKF atKIR atKIR_eval ofW wOne wPI2 wPI nan32 wordOf)
+open Mathri.F32 (nan32 ofW wordOf)
+open Mathri.Atan (AtWords atKF atKIR atKIR_eval wOne wPI2 wPI)
 
 /-- The magnitude words of `RN(π)`, `RN(π/2)`, `RN(π/4)`, `RN(3π/4)` in binary32. -/
 def wPIf : BitVec 32 := 0x40490fdb#32

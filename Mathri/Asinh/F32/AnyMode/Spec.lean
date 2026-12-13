@@ -15,7 +15,8 @@ import Mathri.Real.HypTiny
 namespace Mathri.Asinh
 
 open Mathri.IR Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-open Mathri.Atan (wordOf sgnOr fin_ax nan32_isNaN odd_sign dom_ax nan32)
+open Mathri.F32 (fin_ax nan32_isNaN sgnOr wordOf)
+open Mathri.Atan (odd_sign dom_ax)
 open Mathri.Sinh (sgnInf nan_ge ulp_nonneg)
 
 set_option maxRecDepth 10000
@@ -155,7 +156,7 @@ theorem atanhfGW_faithful {ker : BitVec 32 → Binary64}
 theorem acoshfGW_ends (ker : BitVec 32 → Binary64) : AcoshEnds32 (acoshfGW ker) := by
   refine ⟨?_, fun x hx hi => ?_⟩
   · unfold acoshfGW; simp +decide only [ite_true, ite_false]
-  have hb := Mathri.Atan.bits32_lt x
+  have hb := Mathri.F32.bits32_lt x
   have h1 : ¬ (wordOf x - 0x3f800000#32).toNat < (0x40000000#32).toNat :=
     fun h => hx (acosh_dom.1 h)
   have h2 : ¬ (wordOf x - 0x3f800000#32).toNat < (0x40000001#32).toNat := by
@@ -164,7 +165,7 @@ theorem acoshfGW_ends (ker : BitVec 32 → Binary64) : AcoshEnds32 (acoshfGW ker
       have := h1; simp only [show (0x40000000#32).toNat = 0x40000000 from rfl,
         show (0x40000001#32).toNat = 0x40000001 from rfl] at this h; omega
     have ew : ExecFloat.Binary.toNatBits x = 0x7f800000 := by
-      rw [BitVec.toNat_sub, Mathri.Atan.wordOf_toNat] at e; simp only [BitVec.toNat_ofNat] at e
+      rw [BitVec.toNat_sub, Mathri.F32.wordOf_toNat] at e; simp only [BitVec.toNat_ofNat] at e
       omega
     apply hi
     rw [← ExecFloat.Binary.ofNatBits_toNatBits x, ew]; rfl

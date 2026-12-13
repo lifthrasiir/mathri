@@ -15,7 +15,7 @@ theorem nan_of_word {x : Binary32} (h : 0x7f800000 < ExecFloat.Binary.toNatBits 
   have hb : ExecFloat.Binary.toNatBits x = m.bits.toNat := by rw [← hm]; rfl
   have hn : ExecFloat.Binary.isNaN x = m.isNaN := by rw [← hm]; rfl
   obtain ⟨-, hE, hF⟩ := fields_of_word m
-  have hlt := bits32_lt' x
+  have hlt := bits32_lt x
   have he : m.expField = 255 := by rw [hE, ← hb]; omega
   have hf : m.fracField ≠ 0 := by rw [hF, ← hb]; omega
   have henc : fmt.encoding = .ieee := by decide
@@ -45,13 +45,13 @@ theorem word_inf {x : Binary32} (hf : ExecFloat.Binary.isFinite x = false)
   have h1 := word_not_nan hn
   have h2 : ExecFloat.Binary.toNatBits x / 2 ^ 23 % 256 = 255 := by
     by_contra h; rw [(fin_iff_word x).2 h] at hf; exact Bool.noConfusion hf
-  have := bits32_lt' x
+  have := bits32_lt x
   omega
 
 theorem word_fin {x : Binary32} (hf : ExecFloat.Binary.isFinite x = true) :
     ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x7f800000 := by
   have h := (fin_iff_word x).1 hf
-  have := bits32_lt' x
+  have := bits32_lt x
   omega
 
 theorem word_zero {x : Binary32} (hf : ExecFloat.Binary.isFinite x = true) (h0 : val x = 0) :
@@ -67,7 +67,7 @@ theorem word_nonzero {x : Binary32} (hf : ExecFloat.Binary.isFinite x = true) (h
 /-- The converses: below the word of `∞` finite, at it an infinity. -/
 theorem fin_of_magword {x : Binary32} (h : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 0x7f800000) :
     ExecFloat.Binary.isFinite x = true :=
-  (fin_iff_word x).2 (by have := bits32_lt' x; omega)
+  (fin_iff_word x).2 (by have := bits32_lt x; omega)
 
 theorem inf_of_magword {x : Binary32} (h : ExecFloat.Binary.toNatBits x % 2 ^ 31 = 0x7f800000) :
     ExecFloat.Binary.isFinite x = false ∧ ExecFloat.Binary.isNaN x = false := by
@@ -76,7 +76,7 @@ theorem inf_of_magword {x : Binary32} (h : ExecFloat.Binary.toNatBits x % 2 ^ 31
     · rfl
     · have := word_fin hf; omega
   refine ⟨h1, ?_⟩
-  have := bits32_lt' x
+  have := bits32_lt x
   rcases (by omega : ExecFloat.Binary.toNatBits x = 0x7f800000 ∨
       ExecFloat.Binary.toNatBits x = 0xff800000) with h | h
   · rw [← ExecFloat.Binary.ofNatBits_toNatBits x, h]; decide

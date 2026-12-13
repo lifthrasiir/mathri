@@ -95,7 +95,7 @@ theorem tfMainQ_spec {P : CRTab} {W : CRWords} (hI : CRInst P W) (x : Binary32) 
   obtain ⟨-, ⟨hard, hW⟩, -, -, -⟩ := hI'
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, l0, l1, l2, l3, -, hrows, -, -⟩ :=
     crWords_spec hW
-  obtain ⟨h20f, h20v⟩ := Mathri.Sin.of_decodes (w := 0x49800000) (q := 2 ^ 20) (by decide +kernel)
+  obtain ⟨h20f, h20v⟩ := Mathri.F32.of_decodes (w := 0x49800000) (q := 2 ^ 20) (by decide +kernel)
   have hp := Real.pi_pos
   have hp4 := Real.pi_lt_d2
   have hlo12 : 1 / 2 ^ 12 ≤ |F32.val x| := by norm_num at hlo ⊢; exact hlo
@@ -156,7 +156,7 @@ theorem tfMainQ_spec {P : CRTab} {W : CRWords} (hI : CRInst P W) (x : Binary32) 
       (by rw [hCa]; nlinarith)
     rw [hCa] at eq
     rw [hH]
-    obtain ⟨h0f, h0v⟩ := Mathri.Sin.of_decodes (w := 0) (q := 0) (by decide +kernel)
+    obtain ⟨h0f, h0v⟩ := Mathri.F32.of_decodes (w := 0) (q := 0) (by decide +kernel)
     by_cases hn : x < (ExecFloat.Binary.ofNatBits 0 : Binary32)
     · simp only [hn, ite_true]
       have hneg : F32.val x < 0 := by

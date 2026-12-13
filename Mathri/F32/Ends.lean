@@ -123,7 +123,7 @@ theorem signW_word {e : Binary64} (fe : F64.Fin64 e) :
 
 theorem neg_bits {c : Binary32} (h : 2 ^ 31 ≤ ExecFloat.Binary.toNatBits c) :
     ExecFloat.Binary.toNatBits (-c) = ExecFloat.Binary.toNatBits c - 2 ^ 31 := by
-  have hw := bits32_lt' c
+  have hw := bits32_lt c
   rw [← ofNatBits_xor_sign c]
   set M := BitVec.ofNat 32 (ExecFloat.Binary.toNatBits c) - 0x80000000#32 with hM
   have hMt : M.toNat = ExecFloat.Binary.toNatBits c - 2 ^ 31 := by
@@ -158,7 +158,7 @@ theorem next_neg {c : Binary32} (hc : Fin32 c) (h0 : val c < 0) :
       ∀ z : Binary32, Fin32 z → val c < val z →
         val (ExecFloat.Binary.ofNatBits (ExecFloat.Binary.toNatBits c - 1) : Binary32) ≤ val z := by
   have ws := word_neg hc h0
-  have hw := bits32_lt' c
+  have hw := bits32_lt c
   have fp := neg_fin hc
   have vp : val (-c) = -val c := val_neg hc
   obtain ⟨fP, -, lP, aP⟩ := prev_spec (c := -c) (.inl ⟨fp, by rw [vp]; linarith only [h0]⟩)
@@ -194,7 +194,7 @@ theorem prev_neg {c : Binary32} (hc : Fin32 c) (h0 : val c < 0) :
         Fin32 (ExecFloat.Binary.ofNatBits (ExecFloat.Binary.toNatBits c + 1) : Binary32) ∧
         val z ≤ val (ExecFloat.Binary.ofNatBits (ExecFloat.Binary.toNatBits c + 1) : Binary32) := by
   have ws := word_neg hc h0
-  have hw := bits32_lt' c
+  have hw := bits32_lt c
   have fp := neg_fin hc
   have vp : val (-c) = -val c := val_neg hc
   obtain ⟨n1, n2⟩ := next_spec (c := -c) fp (by rw [vp]; linarith only [h0])
@@ -345,7 +345,7 @@ theorem neg_steps (wc d : BitVec 32) (hd : d = 0 ∨ d = 1) :
 
 theorem word32_eq (c : Binary32) :
     (ExecFloat.Binary.ofNatBits (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits c)).toNat : Binary32) = c := by
-  rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (bits32_lt' c), ExecFloat.Binary.ofNatBits_toNatBits]
+  rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (bits32_lt c), ExecFloat.Binary.ofNatBits_toNatBits]
 
 theorem word32_add_one {w : ℕ} (hw : w + 1 < 2 ^ 32) : (BitVec.ofNat 32 w + 1).toNat = w + 1 := by
   rw [BitVec.toNat_add, BitVec.toNat_ofNat, show (1 : BitVec 32).toNat = 1 from rfl]; omega
@@ -371,7 +371,7 @@ theorem tail_encl {v : Binary64} {f b : ℝ} (hv : F64.Fin64 v) (hc : Fin32 (F64
   set c := F64.rndF v with hcd
   set we := BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (v - F64.extF c)) with hwe
   obtain ⟨t0, tp, tn⟩ := F64.steps we _ (F64.and_mask we)
-  have hw := bits32_lt' c
+  have hw := bits32_lt c
   have hwc : (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits c)).toNat = ExecFloat.Binary.toNatBits c := by
     rw [BitVec.toNat_ofNat]; omega
   obtain ⟨n0, n1⟩ := neg_steps (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits c)) 0 (.inl rfl)
@@ -424,7 +424,7 @@ theorem tail_encl {v : Binary64} {f b : ℝ} (hv : F64.Fin64 v) (hc : Fin32 (F64
       rw [show BitVec.ofNat 32 (ExecFloat.Binary.toNatBits c) - (0 - 1) =
         BitVec.ofNat 32 (ExecFloat.Binary.toNatBits c) + 1 by bv_omega,
         word32_add_one (by
-        have h1 := (fin_iff_word c).1 hc; have h2 := bits32_lt' c
+        have h1 := (fin_iff_word c).1 hc; have h2 := bits32_lt c
         generalize ExecFloat.Binary.toNatBits c = w at h1 h2 ⊢; omega)]
       obtain ⟨a1, a2⟩ := prev_neg hc cn
       exact encl_dn hc a1 a2 h1 h2

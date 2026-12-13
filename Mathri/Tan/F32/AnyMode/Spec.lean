@@ -14,6 +14,7 @@ namespace Mathri.Tan
 set_option exponentiation.threshold 2000
 
 open Mathri.IR Mathri.Sin Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.F32 (word_abs_toNat)
 
 set_option maxHeartbeats 1000000 in
 /-- The fast path's reduction error is within `tanfH`. -/
@@ -47,7 +48,7 @@ theorem tfMainQM_spec (m : Mode) {P : CRTab} {W : CRWords} (hI : CRInst P W) (x 
   obtain ⟨-, ⟨hard, hW⟩, -, -, -⟩ := hI'
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, l0, l1, l2, l3, -, hrows, -, -⟩ :=
     crWords_spec hW
-  obtain ⟨h20f, h20v⟩ := Mathri.Sin.of_decodes (w := 0x49800000) (q := 2 ^ 20) (by decide +kernel)
+  obtain ⟨h20f, h20v⟩ := Mathri.F32.of_decodes (w := 0x49800000) (q := 2 ^ 20) (by decide +kernel)
   have hp := Real.pi_pos
   have hlo12 : 1 / 2 ^ 12 ≤ |F32.val x| := by norm_num at hlo ⊢; exact hlo
   have hu0 : (0 : ℝ) ≤ u := by unfold u; positivity
@@ -112,7 +113,7 @@ theorem tfMainQM_spec (m : Mode) {P : CRTab} {W : CRWords} (hI : CRInst P W) (x 
       (by rw [hCa]; exact hC) (by rw [hCa]; nlinarith) (by rw [hSa]; linarith only [hS])
     rw [hCa] at eq
     rw [hH]
-    obtain ⟨h0f, h0v⟩ := Mathri.Sin.of_decodes (w := 0) (q := 0) (by decide +kernel)
+    obtain ⟨h0f, h0v⟩ := Mathri.F32.of_decodes (w := 0) (q := 0) (by decide +kernel)
     by_cases hn : x < (ExecFloat.Binary.ofNatBits 0 : Binary32)
     · simp only [hn, ite_true]
       have hneg : F32.val x < 0 := by
@@ -167,7 +168,7 @@ theorem tfFW_special (m : Mode) (W : CRWords) :
   have hw : ∀ x : Binary32, ExecFloat.Binary.toNatBits x < 2 ^ 32 := fun x =>
     (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
   have hinf : (0x7f800000#32).toNat = 255 * 2 ^ 23 := rfl
-  obtain ⟨htf, htv⟩ := Mathri.Sin.of_decodes (w := 0x39800000) (q := 1 / 4096) (by decide +kernel)
+  obtain ⟨htf, htv⟩ := Mathri.F32.of_decodes (w := 0x39800000) (q := 1 / 4096) (by decide +kernel)
   refine ⟨?_, ?_⟩
   · intro x hx
     have hfw : ExecFloat.Binary.toNatBits x / 2 ^ 23 % 256 = 255 := by
@@ -191,7 +192,7 @@ theorem tfFnW_faithful {P : CRTab} {W : CRWords} (hI : CRInst P W) (name : Strin
   have hw : ∀ x : Binary32, ExecFloat.Binary.toNatBits x < 2 ^ 32 := fun x =>
     (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
   have hinf : (0x7f800000#32).toNat = 255 * 2 ^ 23 := rfl
-  obtain ⟨htf, htv⟩ := Mathri.Sin.of_decodes (w := 0x39800000) (q := 1 / 4096) (by decide +kernel)
+  obtain ⟨htf, htv⟩ := Mathri.F32.of_decodes (w := 0x39800000) (q := 1 / 4096) (by decide +kernel)
   have hrun : (tfFnW W name).runM m = tfFW m W := funext (tfFnW_runM m W name)
   rw [hrun]
   refine ⟨?_, (tfFW_special m W).1, (tfFW_special m W).2⟩

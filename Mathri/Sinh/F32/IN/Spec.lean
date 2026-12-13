@@ -20,8 +20,9 @@ import Mathri.Real.HypTiny
 namespace Mathri.Sinh
 
 open Mathri.IR Mathri.F64 Mathri.Exp2 Mathri.Sin Mathri.Tan FloatLib.Floats
+open Mathri.F32 (ax_toNat fin_ax nan_ax word32_toNat wordOf wordOf_toNat)
 open FloatLib.Floats.Formats.BinaryInterchange
-open Mathri.Atan (wordOf signedKerF signedKer_close fin_ax nan_ax wordOf_toNat ax_toNat)
+open Mathri.Atan (signedKerF signedKer_close)
 
 set_option maxRecDepth 8000
 
@@ -41,7 +42,7 @@ theorem kerMain {v : Binary64} {F c : ℝ} (kf : Fin64 v) (kb : |val v - F| ≤ 
   refine ⟨kf, rf, rv, kb.trans hB, .inr (rv ▸ F32.rn_ne_zero ?_)⟩
   by_contra hz
   rw [not_lt] at hz
-  obtain ⟨h0f, h0v⟩ := Mathri.Sin.of_decodes (w := 0) (q := 0) (by decide +kernel)
+  obtain ⟨h0f, h0v⟩ := Mathri.F32.of_decodes (w := 0) (q := 0) (by decide +kernel)
   apply hF0
   have := hp _ h0f (by
     rw [h0v, Rat.cast_zero, zero_sub, abs_neg]
@@ -89,7 +90,7 @@ theorem enclX_open {lo hi : Binary32} {v : ℝ} (fl : F32.Fin32 lo) (fh : F32.Fi
 /-- `[M, +∞]` encloses strictly every value from `2^128` up. -/
 theorem enclX_big {f : ℝ} (h : 2 ^ 128 ≤ f) :
     F32.EnclX (ExecFloat.Binary.ofNatBits 0x7f7fffff) (ExecFloat.Binary.ofNatBits 0x7f800000) f := by
-  obtain ⟨hMf, hMv⟩ := Mathri.Sin.of_decodes (w := 0x7f7fffff) (q := (2 ^ 24 - 1) * 2 ^ 104)
+  obtain ⟨hMf, hMv⟩ := Mathri.F32.of_decodes (w := 0x7f7fffff) (q := (2 ^ 24 - 1) * 2 ^ 104)
     (by decide +kernel)
   have hE := encl_max (f := f) (by rw [hMv]; push_cast; linarith only [h])
   refine F32.enclX_of hE (fun z hz e => ?_) (fun _ _ e => ?_) (fun hn => absurd hn (by
@@ -104,10 +105,10 @@ theorem enclX_big {f : ℝ} (h : 2 ^ 128 ≤ f) :
 /-- `[-∞, -M]` encloses strictly every value from `-2^128` down. -/
 theorem enclX_nbig {f : ℝ} (h : f ≤ -2 ^ 128) :
     F32.EnclX (ExecFloat.Binary.ofNatBits 0xff800000) (ExecFloat.Binary.ofNatBits 0xff7fffff) f := by
-  obtain ⟨hMf, hMv⟩ := Mathri.Sin.of_decodes (w := 0xff7fffff) (q := -((2 ^ 24 - 1) * 2 ^ 104))
+  obtain ⟨hMf, hMv⟩ := Mathri.F32.of_decodes (w := 0xff7fffff) (q := -((2 ^ 24 - 1) * 2 ^ 104))
     (by decide +kernel)
   have hE := encl_neg (encl_max (f := -f) (by
-    obtain ⟨-, v⟩ := Mathri.Sin.of_decodes (w := 0x7f7fffff) (q := (2 ^ 24 - 1) * 2 ^ 104)
+    obtain ⟨-, v⟩ := Mathri.F32.of_decodes (w := 0x7f7fffff) (q := (2 ^ 24 - 1) * 2 ^ 104)
       (by decide +kernel)
     rw [v]; push_cast; linarith only [h]))
   rw [neg_neg, show -(ExecFloat.Binary.ofNatBits 0x7f800000 : Binary32) =
@@ -245,7 +246,7 @@ theorem coshTiny_enclX {x : Binary32} (hx : F32.Fin32 x) (ht : |F32.val x| < 1 /
   simp only [hz', ite_false, endsW_eq]
   show F32.EnclX (ExecFloat.Binary.ofNatBits 0x3f800000) (ExecFloat.Binary.ofNatBits 0x3f800001) _
   obtain ⟨c1, c2⟩ := Mathri.Real.cosh_tiny (s3 hz) ht
-  obtain ⟨n1, n2⟩ := Mathri.Sin.of_decodes (w := 0x3f800001) (q := 1 + 1 / 2 ^ 23) (by decide +kernel)
+  obtain ⟨n1, n2⟩ := Mathri.F32.of_decodes (w := 0x3f800001) (q := 1 + 1 / 2 ^ 23) (by decide +kernel)
   have hN := F32.next_spec o1 (by rw [o2]; norm_num)
   rw [word32_lit _ (by norm_num)] at hN
   refine enclX_open o1 n1 (by rw [o2]; exact c1) (by rw [n2]; push_cast; exact c2)
@@ -328,8 +329,8 @@ theorem tanhBig_enclX {t : ℝ} (h : 10 ≤ t) :
   obtain ⟨g1, g2⟩ := Mathri.Real.tanh_ge_ten h
   obtain ⟨o1, o2⟩ := Mathri.Sin.one32
   obtain ⟨m1, m2⟩ := Mathri.Sin.mone32
-  obtain ⟨p1, p2⟩ := Mathri.Sin.of_decodes (w := 0x3f7fffff) (q := 1 - 1 / 2 ^ 24) (by decide +kernel)
-  obtain ⟨q1, q2⟩ := Mathri.Sin.of_decodes (w := 0xbf7fffff) (q := -(1 - 1 / 2 ^ 24))
+  obtain ⟨p1, p2⟩ := Mathri.F32.of_decodes (w := 0x3f7fffff) (q := 1 - 1 / 2 ^ 24) (by decide +kernel)
+  obtain ⟨q1, q2⟩ := Mathri.F32.of_decodes (w := 0xbf7fffff) (q := -(1 - 1 / 2 ^ 24))
     (by decide +kernel)
   have hP := F32.prev_spec (.inl ⟨o1, by rw [o2]; norm_num⟩)
   rw [word32_lit _ (by norm_num)] at hP

@@ -22,6 +22,7 @@ import Mathri.Pow.F32.CR.Far
 namespace Mathri.Pow
 
 open Mathri.F64 Mathri.Exp2 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.F32 (wordOf)
 open Mathri.Log2
 
 set_option exponentiation.threshold 2000
@@ -178,7 +179,7 @@ theorem pwMag_crG {W : L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ} (hL : L2Inst W a1 a
         obtain ⟨hb, hrn⟩ := pw_ziv hEf hRlo hRhi hEb hp
         have hw : (wordOf (rndF (e * f64w wPhi))).toNat =
             ExecFloat.Binary.toNatBits (rndF (e * f64w wPhi)) := by
-          rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (F32.bits32_lt' _)
+          rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (F32.bits32_lt _)
         have hofw : ofW32 (wordOf (rndF (e * f64w wPhi))) = rndF (e * f64w wPhi) := by
           show ExecFloat.Binary.ofNatBits (wordOf (rndF (e * f64w wPhi))).toNat = _
           rw [hw]; exact ExecFloat.Binary.ofNatBits_toNatBits _

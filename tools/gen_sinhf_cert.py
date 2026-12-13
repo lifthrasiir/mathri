@@ -243,8 +243,8 @@ theorem {low}_spec : ∀ k, k ≤ {K} →
         out.append(f"""/-- Each hard case of `{low}` is its lane, rounding to the listed word. -/
 theorem {low}Cells_ok : {low}Cells.all (fun c => decide (c.k ≤ {K}) &&
     ({low} c.k).hardOK c.J c.dd c.N c.E &&
-    Mathri.Sin.decodes c.w (((2 ^ 23 + c.J : ℕ) : ℚ) * 2 ^ c.k / 2 ^ {23 - EMIN}) &&
-    Mathri.Sin.decodes c.y ((c.N : ℚ) * 2 ^ ulpE ((c.E : ℤ) - 151 + c.dd))) = true := by
+    Mathri.F32.decodes c.w (((2 ^ 23 + c.J : ℕ) : ℚ) * 2 ^ c.k / 2 ^ {23 - EMIN}) &&
+    Mathri.F32.decodes c.y ((c.N : ℚ) * 2 ^ ulpE ((c.E : ℤ) - 151 + c.dd))) = true := by
   decide +kernel
 
 theorem {low}Cells_cover :
