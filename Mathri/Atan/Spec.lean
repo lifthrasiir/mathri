@@ -254,4 +254,37 @@ structure CertifiedAcosIn where
   theorem_ : String
   sound : AcosSpec64In fn.run
 
+/-- The binary64 interval version of `atan`: on every finite input an enclosure of `arctan x`
+(`Mathri.F64.Encl`), `[x, x]` at the signed zeros, the binary64 numbers around `±π/2` at `±∞`, and
+`[NaN, NaN]` on NaNs. -/
+def AtanSpec64In (f : Binary64 → Binary64 × Binary64) : Prop :=
+  (∀ x : Binary64, F64.Fin64 x → F64.Encl (f x).1 (f x).2 (Real.arctan (F64.val x))) ∧
+  f (ExecFloat.Binary.ofNatBits 0x7ff0000000000000) =
+    (ExecFloat.Binary.ofNatBits 0x3ff921fb54442d18, ExecFloat.Binary.ofNatBits 0x3ff921fb54442d19) ∧
+  f (ExecFloat.Binary.ofNatBits 0xfff0000000000000) =
+    (ExecFloat.Binary.ofNatBits 0xbff921fb54442d19, ExecFloat.Binary.ofNatBits 0xbff921fb54442d18) ∧
+  (∀ x : Binary64, ExecFloat.Binary.isNaN x = true →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true) ∧
+  (∀ x : Binary64, F64.Fin64 x → F64.val x = 0 → f x = (x, x))
+
+/-- A binary64 MathriIR interval function together with its `AtanSpec64In`. -/
+structure CertifiedAtanIn where
+  fn : Mathri.IR.Fn1DI
+  theorem_ : String
+  sound : AtanSpec64In fn.run
+
+/-- The binary64 interval version of `asin`: on every finite input of `[-1, 1]` an enclosure of
+`arcsin x` (`Mathri.F64.Encl`), `[x, x]` at the signed zeros, `[NaN, NaN]` on every other input. -/
+def AsinSpec64In (f : Binary64 → Binary64 × Binary64) : Prop :=
+  (∀ x : Binary64, F64.Fin64 x → |F64.val x| ≤ 1 → F64.Encl (f x).1 (f x).2 (Real.arcsin (F64.val x))) ∧
+  (∀ x : Binary64, ¬ (F64.Fin64 x ∧ |F64.val x| ≤ 1) →
+    ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true) ∧
+  (∀ x : Binary64, F64.Fin64 x → F64.val x = 0 → f x = (x, x))
+
+/-- A binary64 MathriIR interval function together with its `AsinSpec64In`. -/
+structure CertifiedAsinIn where
+  fn : Mathri.IR.Fn1DI
+  theorem_ : String
+  sound : AsinSpec64In fn.run
+
 end Mathri.Atan

@@ -14,6 +14,10 @@ The main path runs the fast path of `cr` (`Mathri.Atan.a64AcosFIR`): a double-do
 
 The accurate path truncates (`Mathri.Atan.F64.IN.AccOut`): `c` is `RZ(acos x)`, and `acos x - c` is
 positive. Without FMA (`fm = false`) the fast path is `cr`'s FMA-free one.
+
+The selection (`arc64InSel`), the pairs and the ends are shared with `atan_in` and `asin_in`
+(`Mathri.Atan.F64.IN.FnAtan`, `FnAsin`), whose fast paths compute `f(|x|)` and take the sign of `x`
+on both words (`arcSgnPair`).
 -/
 import Mathri.Atan.F64.CR.FnRun
 import Mathri.Log2.F64.IN.Fn
@@ -30,21 +34,31 @@ def wPI2hU : Nat := 0x3ff921fb54442d19
 /-- The word of the successor of `RN(π)`. -/
 def wPIhU : Nat := 0x400921fb54442d19
 
+/-- The word of `-RN(π/2)`. -/
+def wNPI2h : Nat := 0xbff921fb54442d18
+
+/-- The word of the predecessor of `-RN(π/2)`. -/
+def wNPI2hU : Nat := 0xbff921fb54442d19
+
 /-! ## The Lean model -/
 
 /-- The fast path's test on `k = (h, l)`: `(y, bits(d))`, or `(ca, bits(ca))` for the accurate
 path's result `ca`. -/
-def acos64InSel (k : Binary64 × Binary64) (ca : Binary64) : Binary64 × BitVec 64 :=
+def arc64InSel (k : Binary64 × Binary64) (ca : Binary64) : Binary64 × BitVec 64 :=
   let y := k.1 + k.2
   let d := k.1 - y + k.2
   if Mathri.Exp2.absF y * d64 Mathri.Exp2.wE62 < Mathri.Exp2.absF d then
     (y, BitVec.ofNat 64 (ExecFloat.Binary.toNatBits d))
   else Mathri.Log2.withBits ca
 
+/-- The fast path's pair `k` with the sign of `x` on both words. -/
+def arcSgnPair (k : Binary64 × Binary64) (x : Binary64) : Binary64 × Binary64 :=
+  (a64Sgn k.1 x, a64Sgn k.2 x)
+
 /-- The main path of `acos_in` on `x`, `2^-55 ≤ |x| < 1`: `(c, e)`. -/
 def acos64InMainF (fm : Bool) (W : A64CRWords) (acc : BitVec 64 → Binary64) (x : Binary64) :
     Binary64 × BitVec 64 :=
-  acos64InSel (a64AcosF fm W (d64 (absW x).toNat) (!decide ((bits64 x).toNat < 2 ^ 63))) (acc (bits64 x))
+  arc64InSel (a64AcosF fm W (d64 (absW x).toNat) (!decide ((bits64 x).toNat < 2 ^ 63))) (acc (bits64 x))
 
 /-- `acos_in`, around the accurate path `acc`. -/
 def acos64InF (fm : Bool) (W : A64CRWords) (acc : BitVec 64 → Binary64) (x : Binary64) :
@@ -62,10 +76,10 @@ section
 variable {Γ : List Ty}
 
 /-- The pair `(a, b)`. -/
-def acosPairIR (a b : Exp Γ .f64) : Exp Γ (.tup [.f64, .f64]) := .tcons a (.tcons b .tnil)
+def arcPairIR (a b : Exp Γ .f64) : Exp Γ (.tup [.f64, .f64]) := .tcons a (.tcons b .tnil)
 
 /-- The fast path's test on `k`, on `[ux, …]`, with the accurate path `acc` on `ux`. -/
-def acos64InSelIR (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) (k : Exp (.u64 :: Γ) (.tup [.f64, .f64])) :
+def arc64InSelIR (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) (k : Exp (.u64 :: Γ) (.tup [.f64, .f64])) :
     Exp (.u64 :: Γ) (.tup [.f64, .u64]) :=
   -- [l, h, ux, …]
   .unpack k
@@ -79,13 +93,13 @@ def acos64InSelIR (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) (k : Exp (.u6
       (.tcons (v# 1) (.tcons (.bits64 (v# 0)) .tnil))
       (Mathri.Log2.withBitsIR (.let_ (v# 4) (acc _))))))
 
-theorem acos64InSelIR_eval {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
+theorem arc64InSelIR_eval {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
     {accF : BitVec 64 → Binary64} (hacc : ArcAccIR acc accF)
     (k : Exp (.u64 :: Γ) (.tup [.f64, .f64])) (x : Binary64) (ρ : Env Γ) {H L : Binary64}
     (hk : k.evalP a64Pool (.cons (bits64 x) ρ) = (H, L, ())) :
-    (acos64InSelIR acc k).evalP a64Pool (.cons (bits64 x) ρ) =
-      ((acos64InSel (H, L) (accF (bits64 x))).1, (acos64InSel (H, L) (accF (bits64 x))).2, ()) := by
-  unfold acos64InSelIR acos64InSel
+    (arc64InSelIR acc k).evalP a64Pool (.cons (bits64 x) ρ) =
+      ((arc64InSel (H, L) (accF (bits64 x))).1, (arc64InSel (H, L) (accF (bits64 x))).2, ()) := by
+  unfold arc64InSelIR arc64InSel
   rw [a64unpack_eval, hk]
   unfold ArcAccIR at hacc
   simp only [Exp.evalP, Env.pushT, List.reverseAux, Env.get, decide_eq_true_eq, hacc,
@@ -95,15 +109,28 @@ theorem acos64InSelIR_eval {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
     simp only [hc, ↓reduceIte]
 
 /-- The ends `endsSF c e` of a main path `m` giving `(c, e)`. -/
-def acosEndsIR (m : Exp Γ (.tup [.f64, .u64])) : Exp Γ (.tup [.f64, .f64]) :=
+def arcEndsIR (m : Exp Γ (.tup [.f64, .u64])) : Exp Γ (.tup [.f64, .f64]) :=
   .unpack m Mathri.Log2.endsSIR
 
-theorem acosEndsIR_eval (m : Exp Γ (.tup [.f64, .u64])) (ρ : Env Γ) {c : Binary64} {e : BitVec 64}
+theorem arcEndsIR_eval (m : Exp Γ (.tup [.f64, .u64])) (ρ : Env Γ) {c : Binary64} {e : BitVec 64}
     (hm : m.evalP a64Pool ρ = (c, e, ())) :
-    (acosEndsIR m).evalP a64Pool ρ = ((endsSF c e).1, (endsSF c e).2, ()) := by
+    (arcEndsIR m).evalP a64Pool ρ = ((endsSF c e).1, (endsSF c e).2, ()) := by
   show Mathri.Log2.endsSIR.evalP a64Pool (Env.pushT (m.evalP a64Pool ρ) ρ) = _
   rw [hm]
   exact Mathri.Log2.endsSIR_eval c e ρ
+
+/-- The pair `k` with the sign of `ux` on both words, on `[ux, …]`. -/
+def sgnPairIR (k : Exp (.u64 :: Γ) (.tup [.f64, .f64])) : Exp (.u64 :: Γ) (.tup [.f64, .f64]) :=
+  -- [l, h, ux, …]
+  .unpack k (arcPairIR (a64SgnIR (v# 1) (v# 2)) (a64SgnIR (v# 0) (v# 2)))
+
+theorem sgnPairIR_eval (k : Exp (.u64 :: Γ) (.tup [.f64, .f64])) (x : Binary64) (ρ : Env Γ)
+    {H L : Binary64} (hk : k.evalP a64Pool (.cons (bits64 x) ρ) = (H, L, ())) :
+    (sgnPairIR k).evalP a64Pool (.cons (bits64 x) ρ) =
+      ((arcSgnPair (H, L) x).1, (arcSgnPair (H, L) x).2, ()) := by
+  unfold sgnPairIR
+  rw [a64unpack_eval, hk]
+  rfl
 
 end
 
@@ -114,13 +141,13 @@ def acos64InIR (fm : Bool) (W : A64CRWords) (acc : (Γ : List Ty) → Exp (.u64 
   .let_ (.bits64 (v# 0))
   (.let_ (.and (v# 0) (.word 0x7fffffffffffffff#64))
   (.ite (.ult (v# 0) (.word 0x3ff0000000000000#64))
-    (.ite (.ult (v# 0) (.word 0x3c80000000000000#64)) (acosPairIR (.f64 wPI2h) (.f64 wPI2hU))
+    (.ite (.ult (v# 0) (.word 0x3c80000000000000#64)) (arcPairIR (.f64 wPI2h) (.f64 wPI2hU))
       -- [ux, ax, ux, x], then [a, ux, ax, ux, x] for the fast path
-      (.let_ (v# 1) (acosEndsIR (acos64InSelIR acc (.let_ (.ofBits64 (v# 1)) (a64AcosFIR fm W))))))
+      (.let_ (v# 1) (arcEndsIR (arc64InSelIR acc (.let_ (.ofBits64 (v# 1)) (a64AcosFIR fm W))))))
     (.ite (.ult (v# 0) (.word 0x3ff0000000000001#64))
-      (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (acosPairIR (.f64 wZero64) (.f64 wZero64))
-        (acosPairIR (.f64 wPIh) (.f64 wPIhU)))
-      (.let_ (.ofBits64 (.word 0x7ff8000000000000#64)) (acosPairIR (v# 0) (v# 0))))))
+      (.ite (.ult (v# 1) (.word 0x8000000000000000#64)) (arcPairIR (.f64 wZero64) (.f64 wZero64))
+        (arcPairIR (.f64 wPIh) (.f64 wPIhU)))
+      (.let_ (.ofBits64 (.word 0x7ff8000000000000#64)) (arcPairIR (v# 0) (v# 0))))))
 
 /-- Take the true arm of the `ite` at the head of the left side. -/
 local macro "iteT " h:term : tactic =>
@@ -141,7 +168,7 @@ theorem acos64InIR_eval (W : A64CRWords) {acc : (Γ : List Ty) → Exp (.u64 :: 
     by_cases h3 : (absW x).toNat < 0x3c80000000000000
     · iteT h3; rw [ite_eq_left h3]; rfl
     · iteF h3; rw [ite_eq_right h3, a64let_eval]
-      exact acosEndsIR_eval _ _ (acos64InSelIR_eval hacc _ x _
+      exact arcEndsIR_eval _ _ (arc64InSelIR_eval hacc _ x _
         ((a64let_eval _ _ _ _).trans (a64AcosFIR_eval (fm := fm) _ W _ (bits64 x) _)))
   · iteF h1; rw [ite_eq_right h1]
     by_cases h2 : (absW x).toNat < wOne64 + 1

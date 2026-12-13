@@ -162,6 +162,32 @@ def acosIn : InFamily IR.Fn1DI where
 def ofAcosIn (c n : CertifiedAcosIn) : InImpl acosIn :=
   ⟨c.fn, c.theorem_, some "Mathri.TMD.acos_in_tmd", c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
 
+/-- The binary64 interval version of `atan`. -/
+def atanIn : InFamily IR.Fn1DI where
+  name := "atan"
+  progs := .f64
+  promise f := AtanSpec64In f.run
+  doc := "for every finite binary64 x, mathri_atan_in(x) is [lo, hi] with lo <= atan(x) <= hi and no
+   finite binary64 strictly between lo and hi (lo == hi only at x = ±0, which gives [x, x]); ±inf give
+   the binary64 numbers around ±pi/2; NaN gives [NaN, NaN]."
+
+/-- The interval `atan` with FMA, and its FMA-free variant. -/
+def ofAtanIn (c n : CertifiedAtanIn) : InImpl atanIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.atan_in_tmd", c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
+
+/-- The binary64 interval version of `asin`. -/
+def asinIn : InFamily IR.Fn1DI where
+  name := "asin"
+  progs := .f64
+  promise f := AsinSpec64In f.run
+  doc := "for every finite binary64 x in [-1, 1], mathri_asin_in(x) is [lo, hi] with
+   lo <= asin(x) <= hi and no finite binary64 strictly between lo and hi (lo == hi only at x = ±0,
+   which gives [x, x]); every other input gives [NaN, NaN]."
+
+/-- The interval `asin` with FMA, and its FMA-free variant. -/
+def ofAsinIn (c n : CertifiedAsinIn) : InImpl asinIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.asin_in_tmd", c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
+
 /-- The promise of `mathri_atan_<acc>`. -/
 def atanPromise (f : IR.Fn1D) : Acc → Prop
   | .cr => AtanSpec64CR f.run

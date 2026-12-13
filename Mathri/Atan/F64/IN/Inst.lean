@@ -1,12 +1,18 @@
 /-
-`mathri_acos_in`, the enclosure of the binary64 `acos` under the axiom `Mathri.TMD.acos_in_tmd`
-(`Mathri.Atan.acos64InFn_spec`): the fast path and the data of `mathri_acos_cr`
-(`Mathri.Atan.F64.CR.Inst`), and the accurate path with the truncating output (`acos_accurate_in`),
-with FMA in the fast path, and without (`acos_inNoFma`).
+`mathri_acos_in`, `mathri_atan_in` and `mathri_asin_in`, the enclosures of the binary64 `acos`,
+`atan` and `asin` under the axioms `Mathri.TMD.acos_in_tmd`, `atan_in_tmd` and `asin_in_tmd`
+(`Mathri.Atan.acos64InFn_spec`, `atan64InFn_spec`, `asin64InFn_spec`): the fast paths and the data
+of `cr` (`Mathri.Atan.F64.CR.Inst`), and the accurate paths with the truncating output
+(`acos_accurate_in`, `atan_accurate_in`, `asin_accurate_in`), with FMA in the fast path, and
+without (`…NoFma`).
 -/
 import Mathri.Atan.F64.CR.Inst
 import Mathri.Atan.F64.IN.Spec
+import Mathri.Atan.F64.IN.SpecAtan
+import Mathri.Atan.F64.IN.SpecAsin
 import Mathri.Atan.F64.IN.LinAcc
+import Mathri.Atan.F64.IN.LinAtan
+import Mathri.Atan.F64.IN.LinAsin
 
 namespace Mathri.Atan.F64.IN.Inst
 
@@ -32,5 +38,51 @@ def acos_inNoFma : CertifiedAcosIn where
   fn := acos64InFn false CR.FastData.W (CR.Inst.accCall "acos_accurate_in" acosBody) "mathri_acos_in"
   theorem_ := "Mathri.Atan.F64.IN.Inst.acos_inNoFma"
   sound := acos64InFn_spec CR.FastData.inst acosCall_ir accIn _
+
+/-! ## `atan` -/
+
+/-- The accurate path of `atan_in`, built once and shared by both programs. -/
+def atanBody : Exp [.u64] .f64 := atanAccInIR CR.AccData.D [.u64]
+
+theorem atanCall_ir : ArcAccIR (CR.Inst.accCall "atan_accurate_in" atanBody) (atanAccInF CR.AccData.D) :=
+  arc_call_ir _ _ _
+
+theorem accInAtan : Atan64InAccSpec (atanAccInF CR.AccData.D) := fun x hx hlo hhi =>
+  atanAccInF_spec CR.AccData.inst CR.Inst.lin x hx hlo hhi
+
+/-- `mathri_atan_in` with FMA. -/
+def atan_in : CertifiedAtanIn where
+  fn := atan64InFn true CR.FastData.W (CR.Inst.accCall "atan_accurate_in" atanBody) "mathri_atan_in"
+  theorem_ := "Mathri.Atan.F64.IN.Inst.atan_in"
+  sound := atan64InFn_spec CR.FastData.inst atanCall_ir accInAtan _
+
+/-- `mathri_atan_in` without FMA. -/
+def atan_inNoFma : CertifiedAtanIn where
+  fn := atan64InFn false CR.FastData.W (CR.Inst.accCall "atan_accurate_in" atanBody) "mathri_atan_in"
+  theorem_ := "Mathri.Atan.F64.IN.Inst.atan_inNoFma"
+  sound := atan64InFn_spec CR.FastData.inst atanCall_ir accInAtan _
+
+/-! ## `asin` -/
+
+/-- The accurate path of `asin_in`, built once and shared by both programs. -/
+def asinBody : Exp [.u64] .f64 := asinAccInIR CR.AccData.D [.u64]
+
+theorem asinCall_ir : ArcAccIR (CR.Inst.accCall "asin_accurate_in" asinBody) (asinAccInF CR.AccData.D) :=
+  arc_call_ir _ _ _
+
+theorem accInAsin : Asin64InAccSpec (asinAccInF CR.AccData.D) := fun x hx hlo hhi =>
+  asinAccInF_spec CR.AccData.inst CR.Inst.lin x hx hlo hhi
+
+/-- `mathri_asin_in` with FMA. -/
+def asin_in : CertifiedAsinIn where
+  fn := asin64InFn true CR.FastData.W (CR.Inst.accCall "asin_accurate_in" asinBody) "mathri_asin_in"
+  theorem_ := "Mathri.Atan.F64.IN.Inst.asin_in"
+  sound := asin64InFn_spec CR.FastData.inst asinCall_ir accInAsin _
+
+/-- `mathri_asin_in` without FMA. -/
+def asin_inNoFma : CertifiedAsinIn where
+  fn := asin64InFn false CR.FastData.W (CR.Inst.accCall "asin_accurate_in" asinBody) "mathri_asin_in"
+  theorem_ := "Mathri.Atan.F64.IN.Inst.asin_inNoFma"
+  sound := asin64InFn_spec CR.FastData.inst asinCall_ir accInAsin _
 
 end Mathri.Atan.F64.IN.Inst

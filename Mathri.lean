@@ -169,9 +169,15 @@ import Mathri.Atan.F64.Fn
 import Mathri.Atan.F64.FnEval
 import Mathri.Atan.F64.IN.AccOut
 import Mathri.Atan.F64.IN.Fn
+import Mathri.Atan.F64.IN.FnAsin
+import Mathri.Atan.F64.IN.FnAtan
 import Mathri.Atan.F64.IN.Inst
 import Mathri.Atan.F64.IN.LinAcc
+import Mathri.Atan.F64.IN.LinAsin
+import Mathri.Atan.F64.IN.LinAtan
 import Mathri.Atan.F64.IN.Spec
+import Mathri.Atan.F64.IN.SpecAsin
+import Mathri.Atan.F64.IN.SpecAtan
 import Mathri.Atan.F64.IN.TMD
 import Mathri.Atan.F64.Kernel
 import Mathri.Atan.F64.P0.Core

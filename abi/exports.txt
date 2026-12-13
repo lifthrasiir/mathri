@@ -7494,6 +7494,14 @@ mathri_acos_in any
 mathri_acos_in_x2 any
 mathri_acos_in_x4 any
 mathri_acos_in_x8 any
+mathri_atan_in any
+mathri_atan_in_x2 any
+mathri_atan_in_x4 any
+mathri_atan_in_x8 any
+mathri_asin_in any
+mathri_asin_in_x2 any
+mathri_asin_in_x4 any
+mathri_asin_in_x8 any
 mathri_hypot_in any
 mathri_hypot_in_x2 any
 mathri_hypot_in_x4 any
