@@ -60,8 +60,16 @@ A module's path says which function, format and accuracy need it:
 - Declarations keep family-level namespaces (`Mathri.Sin`, `Mathri.F64`, …). Only modules of certified functions (`Gen…`, `Inst`) and generated tables, certificates and enclosures use their module name as their namespace.
 - Place a new module by these rules. When its users change (e.g. a second accuracy starts using it), move it.
 
+## Generated C and its performance
+
+- For a choice on an unpredictable condition, write both arms in the IR as `let`s and `ite` on the two variables. The printer then gives `?:`, which compiles to a select (`fcsel`, a blend), not a branch.
+- Integer division by zero traps (SIGFPE) on x86 but gives 0 on AArch64: C that passes on the Mac can crash on x86.
+- To compare the performance of several builds, run every build once, then all of them again in the same order, and report the minimum of each cell. Flag cells whose runs differ by more than 15%, and keep both raw runs. Code layout alone (e.g. link order of the same object) moves results by 5–10%, so a single-digit difference between separate builds is unproven unless it survives a different layout.
+
 ## Documentation and commits
 
-- `README.md` holds only what applies to every function: the timing method, what the theorems promise, the scheme of the TMD axioms, FMA selection and the build.
+- `README.md` is written for users of the generated mathri library: what it offers, what the theorems promise, how to build and call it. Everything needed only to develop mathri goes under `docs/` or in an upper-case file in the root (`UPPER_CASE.md`), out of the README.
+  - Within that, the README holds only what applies to every function: the timing method, what the theorems promise, the scheme of the TMD axioms, FMA selection and the build.
+  - No per-axiom proof times in the README: one average (about 10 minutes per axiom), changed only when a new axiom is far from it. Per-function times go in `docs/<func>.md`.
 - How a family is built and proved goes in `docs/<iso-c-name>.md` (e.g. `docs/sin.md`, `docs/pif.md`), linked from its row in the README table. That row also carries the libm timings. Never add paragraphs about one function to the README.
 - Split commits by topic, into reviewable steps (e.g. the TMD axiom, the function, the FMA-free variant). A reorganization goes in its own commit.
