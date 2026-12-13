@@ -43,7 +43,7 @@ theorem atanhM_d (m : Mode) {a : Binary64} (ha : Fin64 a) (ha0 : 0 ≤ val a) (h
     linarith only [this]
 
 /-- **The argument of `atanh` in any mode**, for `2^-12 ≤ a < 1`. -/
-theorem atanhArgM_spec (m : Mode) (hD : DivMOK) {a : Binary64} (ha : Fin64 a)
+theorem atanhArgM_spec (m : Mode) {a : Binary64} (ha : Fin64 a)
     (ha0 : 1 / 2 ^ 12 ≤ val a) (ha1 : val a < 1) :
     Fin64 (ExecFloat.Binary.div (ExecFloat.Binary.add a a m)
       (ExecFloat.Binary.sub (f64w wOne) a m) m) ∧
@@ -76,7 +76,7 @@ theorem atanhArgM_spec (m : Mode) (hD : DivMOK) {a : Binary64} (ha : Fin64 a)
     rw [div_le_iff₀ hDp]; linarith only [hD0, ha1]
   obtain ⟨q1, q2⟩ := rel_bounds (by linarith only [hQl]) hv0 hv (by norm_num) hq
   obtain ⟨d1, -⟩ := rel_bounds hDp.le hv0 hv (by norm_num) hd
-  obtain ⟨fw, vw⟩ := hD m fn fd (by linarith only [d1, hDp]) (by
+  obtain ⟨fw, vw⟩ := divM_spec m fn fd (by linarith only [d1, hDp]) (by
     rw [abs_of_nonneg (by linarith only [q1, hQl])]; linarith only [q2, hQu, bigM, q300.2.1])
   have hw : |val (ExecFloat.Binary.div n d m) - 2 * A / D| ≤ 202 / 100 * vM * (2 * A / D) := by
     rw [vw]

@@ -10,7 +10,7 @@ the chains (`rn_step`, `sqrt_step`, `mul_step`, `div_step`, `log_step`) give
 
 The steps exact in round-to-nearest (`x - 1` up to `x = 2`, `a + a`, `1 - a` from `a = 1/2` on)
 are exact in every mode: their exact values are on the grid. The binary64 square root and division
-are taken as `SqrtMOK` and `DivMOK`.
+round once in the mode (`Mathri.F64.sqrtM_spec`, `Mathri.F64.divM_spec`).
 -/
 import Mathri.Asinh.F32.Red
 import Mathri.Asinh.F32.AnyMode.Ops
@@ -55,7 +55,7 @@ theorem exactM (m : Mode) {z : ℝ} (h : Model.roundAt fmt z = z) : Model.roundA
 /-! ## `asinh` -/
 
 /-- `a·a` within `vM`, and `1 + √(1 + a·a)` within `3.03·vM`. -/
-theorem asinhM_d (m : Mode) (hQ : SqrtMOK) {a : Binary64} (ha : Fin64 a)
+theorem asinhM_d (m : Mode) {a : Binary64} (ha : Fin64 a)
     (ha0 : 1 / 2 ^ 149 ≤ val a) (ha1 : val a < 2 ^ 128) :
     Fin64 (ExecFloat.Binary.mul a a m) ∧
       |val (ExecFloat.Binary.mul a a m) - val a ^ 2| ≤ 1 * vM * val a ^ 2 ∧
@@ -107,7 +107,7 @@ theorem asinhM_d (m : Mode) (hQ : SqrtMOK) {a : Binary64} (ha : Fin64 a)
   -- `r = √s`
   set R := √(1 + A ^ 2) with hR
   have hs0 : 0 ≤ val s := by linarith only [hs1, sq_nonneg A]
-  obtain ⟨fr, vr⟩ := hQ m fs hs0
+  obtain ⟨fr, vr⟩ := sqrtM_spec m fs hs0
   have hq := sqrt_step (k' := 101 / 100) (by positivity) hv0 hv (by norm_num) (by norm_num)
     (by norm_num) hs
   rw [← hR] at hq
@@ -132,7 +132,7 @@ theorem asinhM_d (m : Mode) (hQ : SqrtMOK) {a : Binary64} (ha : Fin64 a)
   linarith only [hr, e]
 
 /-- `q = p/d` within `5.05·vM` of `a²/(1 + √(1 + a²))`. -/
-theorem asinhM_q (m : Mode) (hD : DivMOK) {p d : Binary64} {A R : ℝ} (ha0 : 1 / 2 ^ 149 ≤ A)
+theorem asinhM_q (m : Mode) {p d : Binary64} {A R : ℝ} (ha0 : 1 / 2 ^ 149 ≤ A)
     (ha1 : A < 2 ^ 128) (hR1 : 1 ≤ R) (hRA : R ≤ 1 + A) (fp : Fin64 p)
     (hp : |val p - A ^ 2| ≤ 1 * vM * A ^ 2)
     (fd : Fin64 d) (hd : |val d - (1 + R)| ≤ 303 / 100 * vM * (1 + R)) :
@@ -159,7 +159,7 @@ theorem asinhM_q (m : Mode) (hD : DivMOK) {p d : Binary64} {A R : ℝ} (ha0 : 1 
     linarith only [e, hAl]
   obtain ⟨z1, z2⟩ := rel_bounds (by linarith only [hQl]) hv0 hv (by norm_num) hpd
   obtain ⟨d1, -⟩ := rel_bounds hDp.le hv0 hv (by norm_num) hd
-  obtain ⟨fq, vq⟩ := hD m fp fd (by linarith only [d1, hDp]) (by
+  obtain ⟨fq, vq⟩ := divM_spec m fp fd (by linarith only [d1, hDp]) (by
     rw [abs_of_nonneg (by linarith only [z1, hQl])]
     linarith only [z2, hQu, hAu, bigM, q300.1])
   refine ⟨fq, ?_⟩
@@ -168,7 +168,7 @@ theorem asinhM_q (m : Mode) (hD : DivMOK) {p d : Binary64} {A R : ℝ} (ha0 : 1 
     (rnM_rel' m (by linarith only [z1, hQl]))
 
 /-- **The argument of `asinh` in any mode**: `log(1 + u)` within `4·2^-52` of `asinh a`. -/
-theorem asinhArgM_spec (m : Mode) (hD : DivMOK) (hQ : SqrtMOK) {a : Binary64} (ha : Fin64 a)
+theorem asinhArgM_spec (m : Mode) {a : Binary64} (ha : Fin64 a)
     (ha0 : 1 / 2 ^ 12 ≤ val a) (ha1 : val a < 2 ^ 128) :
     Fin64 (ExecFloat.Binary.add a (ExecFloat.Binary.div (ExecFloat.Binary.mul a a m)
       (ExecFloat.Binary.add (f64w wOne) (ExecFloat.Binary.sqrt
@@ -187,9 +187,9 @@ theorem asinhArgM_spec (m : Mode) (hD : DivMOK) (hQ : SqrtMOK) {a : Binary64} (h
   have hv := vM_le
   have ha0' : 1 / 2 ^ 149 ≤ val a := le_trans (by norm_num) ha0
   have hA0 : 0 ≤ val a := le_trans (by norm_num) ha0
-  obtain ⟨fp, hp, fd, hd⟩ := asinhM_d m hQ ha ha0' ha1
+  obtain ⟨fp, hp, fd, hd⟩ := asinhM_d m ha ha0' ha1
   obtain ⟨R1, RA, AR⟩ := sqrt_facts hA0
-  obtain ⟨fq, hq⟩ := asinhM_q m hD ha0' ha1 R1 RA fp hp fd hd
+  obtain ⟨fq, hq⟩ := asinhM_q m ha0' ha1 R1 RA fp hp fd hd
   generalize ExecFloat.Binary.div (ExecFloat.Binary.mul a a m)
     (ExecFloat.Binary.add (f64w wOne) (ExecFloat.Binary.sqrt
       (ExecFloat.Binary.add (f64w wOne) (ExecFloat.Binary.mul a a m) m) m) m) m = q at fq hq ⊢

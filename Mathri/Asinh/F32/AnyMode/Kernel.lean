@@ -43,7 +43,7 @@ theorem combM {y L F c : ℝ} (hc : 0 < c) (hc5 : c ≤ 5) (h1 : |y - L| ≤ L /
   refine ⟨hF, ?_, by linarith only [a2, hL]⟩
   rw [abs_le]; constructor <;> linarith only [a1, a2, b1, b2, e, hF]
 
-theorem asinhKerM_ok (m : Mode) (hD : DivMOK) (hQ : SqrtMOK) {W : L64Words}
+theorem asinhKerM_ok (m : Mode) {W : L64Words}
     {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ} (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
     (hP : l64PolyOK7 [c1h + c1l, c2h, c3, c4, c5, c6, c7] = true) :
     KerMOK (asinhKerM m W) (fun x => wordOf x &&& 0x7fffffff#32)
@@ -55,18 +55,18 @@ theorem asinhKerM_ok (m : Mode) (hD : DivMOK) (hQ : SqrtMOK) {W : L64Words}
   rw [show (2 : ℝ) ^ (128 : ℤ) = 2 ^ 128 by norm_num, ← va] at r2
   simp only [asinhKerM, add64M, mul64M]
   rw [ofNatBits_abs32, ← va]
-  obtain ⟨fw, w0, w1, ew⟩ := asinhArgM_spec m hD hQ fa (by rw [va]; exact ht) r2
+  obtain ⟨fw, w0, w1, ew⟩ := asinhArgM_spec m fa (by rw [va]; exact ht) r2
   generalize ExecFloat.Binary.add (extM m (ExecFloat.Binary.abs x)) (ExecFloat.Binary.div
     (ExecFloat.Binary.mul (extM m (ExecFloat.Binary.abs x)) (extM m (ExecFloat.Binary.abs x)) m)
     (ExecFloat.Binary.add (f64w wOne) (ExecFloat.Binary.sqrt (ExecFloat.Binary.add (f64w wOne)
       (ExecFloat.Binary.mul (extM m (ExecFloat.Binary.abs x)) (extM m (ExecFloat.Binary.abs x)) m)
         m) m) m) m) m = w at fw w0 w1 ew ⊢
-  obtain ⟨fy, ey⟩ := lpM_spec m hD hI hP fw w0 w1
+  obtain ⟨fy, ey⟩ := lpM_spec m hI hP fw w0 w1
   have hw0 : (0 : ℝ) ≤ val w := le_trans (by positivity) w0
   obtain ⟨hF, e, hy⟩ := combM (by norm_num) (by norm_num) ey ew (log_le_100 hw0 w1)
   exact ⟨fy, hF, e, hy⟩
 
-theorem atanhKerM_ok (m : Mode) (hD : DivMOK) {W : L64Words}
+theorem atanhKerM_ok (m : Mode) {W : L64Words}
     {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ} (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
     (hP : l64PolyOK7 [c1h + c1l, c2h, c3, c4, c5, c6, c7] = true) :
     KerMOK (atanhKerM m W) (fun x => wordOf x &&& 0x7fffffff#32)
@@ -77,11 +77,11 @@ theorem atanhKerM_ok (m : Mode) (hD : DivMOK) {W : L64Words}
   rw [F32.val_abs hx] at va
   simp only [atanhKerM, add64M, sub64M, mul64M]
   rw [ofNatBits_abs32, ← va]
-  obtain ⟨fw, w0, w1, ew⟩ := atanhArgM_spec m hD fa (by rw [va]; exact ht) (by rw [va]; exact h1)
+  obtain ⟨fw, w0, w1, ew⟩ := atanhArgM_spec m fa (by rw [va]; exact ht) (by rw [va]; exact h1)
   generalize ExecFloat.Binary.div (ExecFloat.Binary.add (extM m (ExecFloat.Binary.abs x))
     (extM m (ExecFloat.Binary.abs x)) m) (ExecFloat.Binary.sub (f64w wOne)
       (extM m (ExecFloat.Binary.abs x)) m) m = w at fw w0 w1 ew ⊢
-  obtain ⟨fy, ey⟩ := lpM_spec m hD hI hP fw w0 w1
+  obtain ⟨fy, ey⟩ := lpM_spec m hI hP fw w0 w1
   have hw0 : (0 : ℝ) ≤ val w := le_trans (by positivity) w0
   obtain ⟨hF, e, hy⟩ := combM (by norm_num) (by norm_num) ey ew (log_le_100 hw0 w1)
   generalize lpM m W w = y at fy e hy ⊢
@@ -108,7 +108,7 @@ theorem atanhKerM_ok (m : Mode) (hD : DivMOK) {W : L64Words}
     abs_two]
   linarith only [e]
 
-theorem acoshKerM_ok (m : Mode) (hD : DivMOK) (hQ : SqrtMOK) {W : L64Words}
+theorem acoshKerM_ok (m : Mode) {W : L64Words}
     {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ} (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
     (hP : l64PolyOK7 [c1h + c1l, c2h, c3, c4, c5, c6, c7] = true) :
     KerMOK (acoshKerM m W) wordOf (fun x => Real.arcosh (F32.val x)) (fun x => 1 ≤ F32.val x) := by
@@ -118,8 +118,8 @@ theorem acoshKerM_ok (m : Mode) (hD : DivMOK) (hQ : SqrtMOK) {W : L64Words}
   rw [show (ExecFloat.Binary.ofNatBits (wordOf x).toNat : Binary32) = x by
     rw [Mathri.Atan.wordOf_toNat]; exact ExecFloat.Binary.ofNatBits_toNatBits x, ← va]
   rcases eq_or_lt_of_le h1 with e1 | e1
-  · obtain ⟨fw, vw⟩ := acoshArgM_one m hQ fa (by rw [va]; exact e1.symm)
-    obtain ⟨fy, vy⟩ := lpM_zero m hD hI hP fw vw
+  · obtain ⟨fw, vw⟩ := acoshArgM_one m fa (by rw [va]; exact e1.symm)
+    obtain ⟨fy, vy⟩ := lpM_zero m hI hP fw vw
     rw [vy, va, ← e1, Real.arcosh_zero]
     exact ⟨fy, le_refl _, by norm_num, by norm_num⟩
   have r2 := F32.abs_val_lt x hx
@@ -135,12 +135,12 @@ theorem acoshKerM_ok (m : Mode) (hD : DivMOK) (hQ : SqrtMOK) {W : L64Words}
     have hn2 : (8388608 : ℤ) < n := by exact_mod_cast hn1
     have hn3 : (8388609 : ℝ) ≤ n := by exact_mod_cast (show (8388609 : ℤ) ≤ n by omega)
     linarith only [hn, hn3]
-  obtain ⟨fw, w0, w1, ew⟩ := acoshArgM_spec m hQ fa hx23 r2
+  obtain ⟨fw, w0, w1, ew⟩ := acoshArgM_spec m fa hx23 r2
   generalize ExecFloat.Binary.add (ExecFloat.Binary.sub (extM m x) (f64w wOne) m)
     (ExecFloat.Binary.sqrt (ExecFloat.Binary.mul (ExecFloat.Binary.sub (extM m x) (f64w wOne) m)
       (ExecFloat.Binary.add (ExecFloat.Binary.sub (extM m x) (f64w wOne) m) (f64w wTwo) m) m) m)
     m = w at fw w0 w1 ew ⊢
-  obtain ⟨fy, ey⟩ := lpM_spec m hD hI hP fw w0 w1
+  obtain ⟨fy, ey⟩ := lpM_spec m hI hP fw w0 w1
   have hw0 : (0 : ℝ) ≤ val w := le_trans (by positivity) w0
   obtain ⟨hF, e, hy⟩ := combM (by norm_num) (by norm_num) ey ew (log_le_100 hw0 w1)
   exact ⟨fy, hF, e, hy⟩

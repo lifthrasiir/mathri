@@ -27,7 +27,7 @@ theorem log1p_ge14 {U : ℝ} (hU : 1 / 2 ^ 13 ≤ U) : 1 / 2 ^ 14 ≤ Real.log (
 set_option maxRecDepth 8000 in
 /-- **The front of `L` in any mode**: `vh = 1 + u` rounded, `log vh` within `3·2^-52` of
 `log(1 + u)`, and `|q| ≤ 7·2^-52`. -/
-theorem lpFrontM (m : Mode) (hD : DivMOK) {u : Binary64} (hu : Fin64 u) (hu0 : 0 ≤ val u)
+theorem lpFrontM (m : Mode) {u : Binary64} (hu : Fin64 u) (hu0 : 0 ≤ val u)
     (hu1 : val u ≤ 2 ^ 130) :
     Fin64 (add64M m (f64w wOne) u) ∧ 1 ≤ val (add64M m (f64w wOne) u) ∧
       |Real.log (1 + val u) - Real.log (val (add64M m (f64w wOne) u))| ≤ 3 / 2 ^ 52 ∧
@@ -80,7 +80,7 @@ theorem lpFrontM (m : Mode) (hD : DivMOK) {u : Binary64} (hu : Fin64 u) (hu0 : 0
   have hvh0 : 0 < val vh := by linarith only [hV1]
   have hq : |val w / val vh| ≤ 6 / 2 ^ 52 := by
     rw [abs_div, abs_of_pos hvh0, div_le_iff₀ hvh0]; exact hw
-  obtain ⟨fq, -, bq⟩ := divS m hD fw fvh hvh0.ne' hq (by norm_num)
+  obtain ⟨fq, -, bq⟩ := divS m fw fvh hvh0.ne' hq (by norm_num)
   exact ⟨fq, by linarith only [bq]⟩
 
 set_option maxRecDepth 8000 in
@@ -101,13 +101,13 @@ theorem not_small {vh : Binary64} (hV1 : 1 ≤ val vh) :
 
 set_option maxRecDepth 8000 in
 /-- **`L(u)` in any mode**: within `2^-30·log(1 + u)` of `log(1 + u)` for `2^-13 ≤ u ≤ 2^130`. -/
-theorem lpM_spec (m : Mode) (hD : DivMOK) {W : L64Words}
+theorem lpM_spec (m : Mode) {W : L64Words}
     {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ} (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
     (hP : l64PolyOK7 [c1h + c1l, c2h, c3, c4, c5, c6, c7] = true)
     {u : Binary64} (hu : Fin64 u) (hu0 : 1 / 2 ^ 13 ≤ val u) (hu1 : val u ≤ 2 ^ 130) :
     Fin64 (lpM m W u) ∧
       |val (lpM m W u) - Real.log (1 + val u)| ≤ Real.log (1 + val u) / 2 ^ 30 := by
-  obtain ⟨fvh, hV1, hlg, fq, bq⟩ := lpFrontM m hD hu (by linarith only [hu0]) hu1
+  obtain ⟨fvh, hV1, hlg, fq, bq⟩ := lpFrontM m hu (by linarith only [hu0]) hu1
   have hF := log1p_ge14 hu0
   unfold lpM
   dsimp only
@@ -160,7 +160,7 @@ theorem lpM_spec (m : Mode) (hD : DivMOK) {W : L64Words}
 
 set_option maxRecDepth 8000 in
 /-- **`L(0) = 0`** in any mode, exactly. -/
-theorem lpM_zero (m : Mode) (hD : DivMOK) {W : L64Words}
+theorem lpM_zero (m : Mode) {W : L64Words}
     {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ} (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
     (hP : l64PolyOK7 [c1h + c1l, c2h, c3, c4, c5, c6, c7] = true)
     {u : Binary64} (hu : Fin64 u) (hu0 : val u = 0) : Fin64 (lpM m W u) ∧ val (lpM m W u) = 0 := by
@@ -175,7 +175,7 @@ theorem lpM_zero (m : Mode) (hD : DivMOK) {W : L64Words}
   rw [vvh, v1, sub_self, g0] at vt
   obtain ⟨fw, vw⟩ := subM_spec m hu ft (b (by rw [hu0, vt]; norm_num))
   rw [hu0, vt, sub_self, g0] at vw
-  obtain ⟨fq, vq⟩ := hD m fw fvh (by rw [vvh]; norm_num) (by rw [vw, vvh]; norm_num)
+  obtain ⟨fq, vq⟩ := divM_spec m fw fvh (by rw [vvh]; norm_num) (by rw [vw, vvh]; norm_num)
   rw [vw, vvh, zero_div, g0] at vq
   unfold lpM
   dsimp only

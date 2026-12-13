@@ -72,7 +72,7 @@ theorem acoshM_m (m : Mode) {t : Binary64} {T : ℝ} (ft : Fin64 t) (ht : |val t
     (rnM_rel' m (by linarith only [m1, hTl, hT0]))
 
 /-- **The argument of `acosh` in any mode**, for `x ≥ 1 + 2^-23`. -/
-theorem acoshArgM_spec (m : Mode) (hQ : SqrtMOK) {x : Binary64} (hx : Fin64 x)
+theorem acoshArgM_spec (m : Mode) {x : Binary64} (hx : Fin64 x)
     (hx1 : 1 + 1 / 2 ^ 23 ≤ val x) (hx2 : val x < 2 ^ 128) :
     Fin64 (ExecFloat.Binary.add (ExecFloat.Binary.sub x (f64w wOne) m) (ExecFloat.Binary.sqrt
       (ExecFloat.Binary.mul (ExecFloat.Binary.sub x (f64w wOne) m) (ExecFloat.Binary.add
@@ -107,7 +107,7 @@ theorem acoshArgM_spec (m : Mode) (hQ : SqrtMOK) {x : Binary64} (hx : Fin64 x)
   have hq := sqrt_step (k' := 202 / 100) hM hv0 hv (by norm_num) (by norm_num) (by norm_num) hm
   rw [← hS] at hq
   obtain ⟨q1, -⟩ := rel_bounds (by linarith only [TS, hT']) hv0 hv (by norm_num) hq
-  obtain ⟨fr, vr⟩ := hQ m fm hm0
+  obtain ⟨fr, vr⟩ := sqrtM_spec m fm hm0
   have hr : |val (ExecFloat.Binary.sqrt mm m) - S| ≤ 303 / 100 * vM * S := by
     rw [vr]
     exact rn_step (by linarith only [TS, hT']) hv0 hv (by norm_num) (by norm_num) hq
@@ -140,7 +140,7 @@ theorem acoshArgM_spec (m : Mode) (hQ : SqrtMOK) {x : Binary64} (hx : Fin64 x)
   exact hl.trans (mul_le_mul_of_nonneg_right hk hL)
 
 /-- At `x = 1`, `u = 0` in any mode. -/
-theorem acoshArgM_one (m : Mode) (hQ : SqrtMOK) {x : Binary64} (hx : Fin64 x) (h1 : val x = 1) :
+theorem acoshArgM_one (m : Mode) {x : Binary64} (hx : Fin64 x) (h1 : val x = 1) :
     Fin64 (ExecFloat.Binary.add (ExecFloat.Binary.sub x (f64w wOne) m) (ExecFloat.Binary.sqrt
       (ExecFloat.Binary.mul (ExecFloat.Binary.sub x (f64w wOne) m) (ExecFloat.Binary.add
         (ExecFloat.Binary.sub x (f64w wOne) m) (f64w wTwo) m) m) m) m) ∧
@@ -158,7 +158,7 @@ theorem acoshArgM_one (m : Mode) (hQ : SqrtMOK) {x : Binary64} (hx : Fin64 x) (h
   rw [vt, v2, zero_add, exactM m (by simpa using roundAt_int 2 (by norm_num))] at vc
   obtain ⟨fm, vm⟩ := mulM_spec m ft fc (b (by rw [vt, vc]; norm_num))
   rw [vt, zero_mul, g0] at vm
-  obtain ⟨fr, vr⟩ := hQ m fm (by rw [vm])
+  obtain ⟨fr, vr⟩ := sqrtM_spec m fm (by rw [vm])
   rw [vm, Real.sqrt_zero, g0] at vr
   obtain ⟨fw, vw⟩ := addM_spec m ft fr (b (by rw [vt, vr]; norm_num))
   rw [vt, vr, add_zero, g0] at vw

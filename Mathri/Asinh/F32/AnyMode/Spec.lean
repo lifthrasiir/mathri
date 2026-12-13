@@ -8,8 +8,6 @@ function and so within one ulp, and `±0` exactly.
 -/
 import Mathri.Asinh.F32.AnyMode.Kernel
 import Mathri.Asinh.F32.AnyMode.Fn
-import Mathri.F64.ModeDiv
-import Mathri.F64.ModeSqrt
 import Mathri.F32.EFT
 import Mathri.Sin.F32.IN.Spec
 import Mathri.Real.HypTiny
@@ -21,12 +19,6 @@ open Mathri.Atan (wordOf sgnOr fin_ax nan32_isNaN odd_sign dom_ax nan32)
 open Mathri.Sinh (sgnInf nan_ge ulp_nonneg)
 
 set_option maxRecDepth 10000
-
-/-- Binary64 division in any mode (`Mathri.F64.divM_spec`). -/
-theorem divMOK : DivMOK := fun m _ _ fa fb hb hr => divM_spec m fa fb hb hr
-
-/-- Binary64 square root in any mode (`Mathri.F64.sqrtM_spec`). -/
-theorem sqrtMOK : SqrtMOK := fun m _ fa h0 => sqrtM_spec m fa h0
 
 /-- **The last rounding on the words**, faithful from a kernel within `2^-28`. -/
 theorem rndW_faithful {K : Binary64} {F : ℝ} (hK : Fin64 K) (hF0 : 0 ≤ F)
@@ -215,7 +207,7 @@ include hI hP
 theorem asinhfFnW_any (m : Mode) : AsinhSpec32 ((asinhfFnW W name).runM m) 0 := by
   rw [show (asinhfFnW W name).runM m = asinhfGW (asinhKerM m W) from
     funext (asinhfFnW_runM m W name)]
-  exact asinhfGW_faithful (asinhKerM_ok m divMOK sqrtMOK hI hP)
+  exact asinhfGW_faithful (asinhKerM_ok m hI hP)
 
 theorem asinhfFnW_rn : AsinhSpec32 (asinhfFnW W name).run 0 := by
   have h := asinhfFnW_any hI hP name .nearest
@@ -226,7 +218,7 @@ theorem asinhfFnW_rn : AsinhSpec32 (asinhfFnW W name).run 0 := by
 theorem atanhfFnW_any (m : Mode) : AtanhSpec32 ((atanhfFnW W name).runM m) 0 := by
   rw [show (atanhfFnW W name).runM m = atanhfGW (atanhKerM m W) from
     funext (atanhfFnW_runM m W name)]
-  exact atanhfGW_faithful (atanhKerM_ok m divMOK hI hP)
+  exact atanhfGW_faithful (atanhKerM_ok m hI hP)
 
 theorem atanhfFnW_rn : AtanhSpec32 (atanhfFnW W name).run 0 := by
   have h := atanhfFnW_any hI hP name .nearest
@@ -237,7 +229,7 @@ theorem atanhfFnW_rn : AtanhSpec32 (atanhfFnW W name).run 0 := by
 theorem acoshfFnW_any (m : Mode) : AcoshSpec32 ((acoshfFnW W name).runM m) 0 := by
   rw [show (acoshfFnW W name).runM m = acoshfGW (acoshKerM m W) from
     funext (acoshfFnW_runM m W name)]
-  exact acoshfGW_faithful (acoshKerM_ok m divMOK sqrtMOK hI hP)
+  exact acoshfGW_faithful (acoshKerM_ok m hI hP)
 
 theorem acoshfFnW_rn : AcoshSpec32 (acoshfFnW W name).run 0 := by
   have h := acoshfFnW_any hI hP name .nearest

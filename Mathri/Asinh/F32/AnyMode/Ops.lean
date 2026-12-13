@@ -1,14 +1,12 @@
 /-
 Binary64 operations in any rounding mode, with absolute error bounds from bounds on the operands:
 one rounding of a value of magnitude at most `M` errs by at most `M/2^52 + 2^-1000`
-(`Mathri.F64.roundAtM_err`). The division and the square root in a mode `m` are taken as
-hypotheses (`DivMOK`, `SqrtMOK`: finite, and the rounding in `m` of the exact value), so that the
-proofs do not depend on how they are proved; `roundM_isMul`: a rounding in any mode keeps a
-multiple of `2^K`.
+(`Mathri.F64.roundAtM_err`), the division and the square root included (`Mathri.F64.divM_spec`,
+`Mathri.F64.sqrtM_spec`); `roundM_isMul`: a rounding in any mode keeps a multiple of `2^K`.
 -/
-import Mathri.F64.Mode
+import Mathri.F64.ModeDiv
+import Mathri.F64.ModeSqrt
 import Mathri.F64.Split
-import Mathri.Exp2.F32.AnyMode.Fn
 
 namespace Mathri.Asinh
 
@@ -16,19 +14,6 @@ open Mathri.F64 Mathri.NoFma FloatLib.Floats FloatLib.Floats.Formats.BinaryInter
 open Mathri.IR (Mode)
 
 set_option exponentiation.threshold 2000
-
-/-- Binary64 division in any mode: finite, and the rounding in the mode of the exact quotient. -/
-def DivMOK : Prop :=
-  ∀ (m : Mode) {a b : Binary64}, Fin64 a → Fin64 b → val b ≠ 0 →
-    |val a / val b| ≤ 2 ^ (1023 : ℤ) →
-    Fin64 (ExecFloat.Binary.div a b m) ∧
-      val (ExecFloat.Binary.div a b m) = Model.roundAt fmt (val a / val b) m
-
-/-- Binary64 square root in any mode: finite, and the rounding in the mode of the exact root. -/
-def SqrtMOK : Prop :=
-  ∀ (m : Mode) {a : Binary64}, Fin64 a → 0 ≤ val a →
-    Fin64 (ExecFloat.Binary.sqrt a m) ∧
-      val (ExecFloat.Binary.sqrt a m) = Model.roundAt fmt (Real.sqrt (val a)) m
 
 /-- One rounding in any mode of a value of magnitude at most `M`. -/
 theorem rM (m : Mode) {X M : ℝ} (hX : |X| ≤ M) :
@@ -103,19 +88,19 @@ theorem mulS (fa : Fin64 a) (fb : Fin64 b) {S : ℝ} (hS : |val a * val b| ≤ S
   obtain ⟨f, v⟩ := mulM_spec m fa fb (hS.trans (h64_1023 h64))
   rw [v]; exact ⟨f, rM m hS⟩
 
-theorem divS (hD : DivMOK) (fa : Fin64 a) (fb : Fin64 b) (hb : val b ≠ 0) {S : ℝ}
+theorem divS (fa : Fin64 a) (fb : Fin64 b) (hb : val b ≠ 0) {S : ℝ}
     (hS : |val a / val b| ≤ S) (h64 : S ≤ 2 ^ 1000) :
     Fin64 (ExecFloat.Binary.div a b m) ∧
       |val (ExecFloat.Binary.div a b m) - val a / val b| ≤ S / 2 ^ 52 + 1 / 2 ^ 1000 ∧
       |val (ExecFloat.Binary.div a b m)| ≤ S + S / 2 ^ 52 + 1 / 2 ^ 1000 := by
-  obtain ⟨f, v⟩ := hD m fa fb hb (hS.trans (h64_1023 h64))
+  obtain ⟨f, v⟩ := divM_spec m fa fb hb (hS.trans (h64_1023 h64))
   rw [v]; exact ⟨f, rM m hS⟩
 
-theorem sqrtS (hQ : SqrtMOK) (fa : Fin64 a) (ha : 0 ≤ val a) {S : ℝ}
+theorem sqrtS (fa : Fin64 a) (ha : 0 ≤ val a) {S : ℝ}
     (hS : Real.sqrt (val a) ≤ S) :
     Fin64 (ExecFloat.Binary.sqrt a m) ∧
       |val (ExecFloat.Binary.sqrt a m) - Real.sqrt (val a)| ≤ S / 2 ^ 52 + 1 / 2 ^ 1000 := by
-  obtain ⟨f, v⟩ := hQ m fa ha
+  obtain ⟨f, v⟩ := sqrtM_spec m fa ha
   rw [v]
   exact ⟨f, (rM m (by rw [abs_of_nonneg (Real.sqrt_nonneg _)]; exact hS)).1⟩
 
