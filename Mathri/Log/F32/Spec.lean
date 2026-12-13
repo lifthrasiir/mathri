@@ -321,7 +321,7 @@ theorem lfFn_faithful {W : L2Words} {c1 c2 c3 c4 c5 c6 c7 : ℚ} (hI : L2Inst W 
     obtain ⟨c, -, hu, -⟩ := F32.ulp_spec 0
     rw [hu]; positivity
   · refine F32.faithful ((hb hx1).trans ?_)
-    have h := half_ulp_rel (Real.log (F32.val x))
+    have h := F32.half_ulp_rel (Real.log (F32.val x))
     unfold Mathri.TMD.logfB
     have : ((if |F32.val x - 1| < 1 / 32 then (9 : ℝ) else 4) / 2 ^ 53) ≤ 2 ^ (-25 : ℤ) := by
       split_ifs <;> norm_num

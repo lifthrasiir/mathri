@@ -17,16 +17,13 @@ open Mathri.IR Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryIntercha
 theorem rndW_faithful {r : Binary64} (hr : Fin64 r) {s : ℝ} (hs1 : |s| ≤ 1)
     (h : |val r - s| ≤ 2 ^ (-25 : ℤ) * |s|) :
     F32.Fin32 (F32.rndWF r) ∧ |F32.val (F32.rndWF r) - s| ≤ F32.ulp s := by
-  have hr2 : |val r| ≤ (Model.posMaxFinite F32.fmt).toReal := by
-    rw [F32.posMax_eq]
-    have h1 := abs_le_of_sub h
-    have h2 : (2 : ℝ) ^ (-25 : ℤ) * |s| ≤ 1 := by
-      rw [show (2 : ℝ) ^ (-25 : ℤ) = 1 / 2 ^ 25 by norm_num]
-      nlinarith [abs_nonneg s]
-    have h3 : (2 : ℝ) ≤ 16777215 * 2 ^ (104 : ℤ) := by norm_num
-    linarith
-  obtain ⟨f, hw⟩ := F32.rndWF_spec hr hr2
-  exact ⟨f, F32.faithful_of_le hw (h.trans (half_ulp_rel s))⟩
+  refine F32.rndWF_faithful hr ?_ h
+  have h1 := abs_le_of_sub h
+  have h2 : (2 : ℝ) ^ (-25 : ℤ) * |s| ≤ 1 := by
+    rw [show (2 : ℝ) ^ (-25 : ℤ) = 1 / 2 ^ 25 by norm_num]
+    nlinarith [abs_nonneg s]
+  have h3 : (2 : ℝ) ≤ 16777215 * 2 ^ (104 : ℤ) := by norm_num
+  linarith
 
 /-- The absolute part of the kernel's bound, against `2^-25·|s|`. -/
 theorem anyKer_rel {s δ D : ℝ} (hs : D ≤ |s|) (hD : 1 / 2 ^ 31 ≤ D)

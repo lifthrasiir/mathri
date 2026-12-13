@@ -301,7 +301,7 @@ theorem l2Shell_faithful {ker : Binary32 → Binary64} {g : ℝ → ℝ} {e : �
     rw [h0, hG, sub_zero, abs_zero]
     obtain ⟨c, -, hu, -⟩ := F32.ulp_spec 0
     rw [hu]; positivity
-  · refine F32.faithful (le_trans ?_ (half_ulp_rel G))
+  · refine F32.faithful (le_trans ?_ (F32.half_ulp_rel G))
     have hlo := hgne hx1
     have h8 : 8 * E ≤ 1 / 2 ^ 26 * |G| := by
       have : (8 : ℝ) / 2 ^ 1000 ≤ 1 / 2 ^ 26 * (1 / 2 ^ 26) := by norm_num
@@ -343,7 +343,7 @@ theorem l2Fn_faithful {W : L2Words} {c1 c2 c3 c4 c5 c6 c7 : ℚ} (hI : L2Inst W 
     obtain ⟨c, -, hu, -⟩ := F32.ulp_spec 0
     rw [hu]; positivity
   · refine F32.faithful ((hb hx1).trans ?_)
-    have h := half_ulp_rel (Real.logb 2 (F32.val x))
+    have h := F32.half_ulp_rel (Real.logb 2 (F32.val x))
     unfold Mathri.TMD.log2fB
     have : ((if |F32.val x - 1| < 1 / 32 then (8 : ℝ) else 2) / 2 ^ 53) ≤ 2 ^ (-25 : ℤ) := by
       split_ifs <;> norm_num

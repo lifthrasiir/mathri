@@ -138,7 +138,7 @@ theorem e2Main {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hI : E2Inst W c1 c2 c3 c4 c
 theorem e2_faithful_of {X y : ℝ} (hy : |y - (2 : ℝ) ^ X| ≤ Mathri.TMD.exp2fB X) :
     |Model.roundAt F32.fmt y - (2 : ℝ) ^ X| ≤ F32.ulp ((2 : ℝ) ^ X) := by
   refine F32.faithful (hy.trans ?_)
-  have h := half_ulp_rel ((2 : ℝ) ^ X)
+  have h := F32.half_ulp_rel ((2 : ℝ) ^ X)
   have h0 := Mathri.Real.two_rpow_pos X
   rw [abs_of_pos h0] at h
   unfold Mathri.TMD.exp2fB

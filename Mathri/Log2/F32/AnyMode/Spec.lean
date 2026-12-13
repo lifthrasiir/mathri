@@ -138,7 +138,7 @@ theorem l2ShellW_faithful {ker : Binary32 → Binary64} {g : ℝ → ℝ} {e : �
     generalize (2 : ℝ) ^ (-149 : ℤ) = P at h1 h2
     generalize (2 : ℝ) ^ c = Q at h1 ⊢
     linarith
-  · refine le_trans ?_ (half_ulp_rel G)
+  · refine le_trans ?_ (F32.half_ulp_rel G)
     have hlo := hgne hx1
     have h8 : 16 * E ≤ 1 / 2 ^ 26 * |G| := by
       have : (16 : ℝ) / 2 ^ 1000 ≤ 1 / 2 ^ 26 * (1 / 2 ^ 26) := by norm_num

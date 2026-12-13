@@ -39,7 +39,7 @@ theorem rnd_faithful2 {K : Binary64} {F B : ℝ} (hK : Fin64 K) (hF0 : 0 ≤ F)
     F32.Fin32 (rndF K) ∧ |F32.val (rndF K) - F| ≤ F32.ulp F := by
   obtain ⟨f, v⟩ := rnd_ker2 hK hF0 hb hB hhi
   refine ⟨f, v ▸ F32.faithful (hb.trans ?_)⟩
-  have h := Mathri.Sin.half_ulp_rel F
+  have h := F32.half_ulp_rel F
   rw [abs_of_nonneg hF0] at h
   have e : (2 : ℝ) ^ (-25 : ℤ) = 1 / 2 ^ 25 := by norm_num
   rw [e] at h

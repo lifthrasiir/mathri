@@ -48,14 +48,6 @@ theorem cos_add_err (h l : ℝ) :
       _ = _ := one_mul _
   · rw [abs_mul]; exact mul_le_mul_of_nonneg_left (abs_sin_sub_self_le l) (abs_nonneg _)
 
-/-- Half an ulp is at least `2^-25·|v|`. -/
-theorem half_ulp_rel (v : ℝ) : 2 ^ (-25 : ℤ) * |v| ≤ ulp v / 2 := by
-  have := ulp_ge v
-  rw [show (2 : ℝ) ^ (-25 : ℤ) * |v| = 2 ^ (-24 : ℤ) * |v| / 2 by
-    rw [show (2 : ℝ) ^ (-25 : ℤ) = 2 ^ (-24 : ℤ) / 2 by norm_num]; ring]
-  generalize (2 : ℝ) ^ (-24 : ℤ) * |v| = a at this ⊢
-  linarith
-
 /-- Half an ulp is at least `2^-25` once `|v| ≥ 1/2`. -/
 theorem half_ulp_abs {v : ℝ} (h : 1 / 2 ≤ |v|) : 2 ^ (-25 : ℤ) ≤ ulp v / 2 := by
   have := ulp_ge_pow (v := v) (E := -1) (by norm_num; linarith)
@@ -214,7 +206,7 @@ theorem sinBranch {MH c : Binary32} {cs : List Binary32} (hMH : Fin32 MH) (hMHv 
       have h3 := mul_le_mul_of_nonneg_left hsin (by norm_num : (0 : ℝ) ≤ 2 ^ (-25 : ℤ))
       have h4 := mul_le_mul_of_nonneg_left (Real.abs_sin_le_one ρ)
         (by norm_num : (0 : ℝ) ≤ 2 ^ (-25 : ℤ))
-      refine ⟨hm.trans (h3.trans (half_ulp_rel _)), ?_⟩
+      refine ⟨hm.trans (h3.trans (F32.half_ulp_rel _)), ?_⟩
       generalize (2 : ℝ) ^ (-25 : ℤ) = c at hm h3 h4 hp25
       linarith
     · have hh' : h ∈ Set.Icc h1 Bh := ⟨hgt.le, hBh⟩

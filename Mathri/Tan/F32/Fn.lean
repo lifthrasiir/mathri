@@ -191,7 +191,7 @@ theorem tfMain_faithful {P : CRTab} {W : CRWords} (hI : CRInst P W) (x : Binary3
       exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
     nlinarith
   obtain ⟨f, v⟩ := rnd_spec fq hr2
-  exact ⟨f, v ▸ F32.faithful (hq.trans (Mathri.Sin.half_ulp_rel t))⟩
+  exact ⟨f, v ▸ F32.faithful (hq.trans (F32.half_ulp_rel t))⟩
 
 /-- The axiom at `tan x` from the axiom at `tan |x|`. -/
 theorem tanf_tmd_abs {v : ℝ}

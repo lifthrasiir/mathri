@@ -19,26 +19,6 @@ open Mathri.IR Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryIntercha
 open Mathri.Atan (wordOf sgnOr odd_sign fin_ax nan_ax nan32_isNaN zeros_of bits32_lt sign_mask32)
 open Mathri.Exp2 (inf32 ninf32 e2PolyOK63)
 
-/-- A kernel within `2^-26` of `F ≥ 0` and below `2^128·(1 - 2^-21)`, rounded on the words: within an
-ulp of `F`. -/
-theorem rndW_faithful {K : Binary64} {F c : ℝ} (hK : Fin64 K) (hF0 : 0 ≤ F)
-    (hb : |val K - F| ≤ c * F) (hc : c ≤ 1 / 2 ^ 26) (hhi : val K ≤ 2 ^ 128 * (1 - 1 / 2 ^ 21)) :
-    F32.Fin32 (F32.rndWF K) ∧ |F32.val (F32.rndWF K) - F| ≤ F32.ulp F := by
-  have hcF : c * F ≤ F / 2 ^ 26 := by
-    have := mul_le_mul_of_nonneg_right hc hF0; linarith only [this]
-  have hlo := (abs_le.1 hb).1
-  have hr : |val K| ≤ (Model.posMaxFinite F32.fmt).toReal := by
-    rw [F32.posMax_eq, abs_of_nonneg (by linarith only [hlo, hcF, hF0])]
-    have : (2 : ℝ) ^ (104 : ℤ) = 2 ^ 104 := by norm_num
-    rw [this]; linarith only [hhi]
-  obtain ⟨f, hw⟩ := F32.rndWF_spec hK hr
-  refine ⟨f, F32.faithful_of_le hw (hb.trans ?_)⟩
-  have h := Mathri.Sin.half_ulp_rel F
-  rw [abs_of_nonneg hF0] at h
-  have e : (2 : ℝ) ^ (-25 : ℤ) = 1 / 2 ^ 25 := by norm_num
-  rw [e] at h
-  linarith only [h, hcF, hF0]
-
 /-! ## sinhf -/
 
 theorem sinhfGW_ends (fin : BitVec 32 → Binary32) :
@@ -105,7 +85,7 @@ theorem sinhfFnW_faithful {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il d3 
   rw [e]
   obtain ⟨fK, eK, hK⟩ := sinhKerM_spec m hI hP hx (abs_le_thr hx hb) h0
   have hF0 : 0 ≤ Real.sinh (|F32.val x|) := Real.sinh_nonneg_iff.2 (abs_nonneg _)
-  obtain ⟨f, eW⟩ := rndW_faithful fK hF0 eK (by norm_num) hK
+  obtain ⟨f, eW⟩ := F32.rndWF_faithful_nonneg fK hF0 eK (by norm_num) hK
   obtain ⟨f', e'⟩ := odd_sign Real.sinh_neg hx f
   refine ⟨f', ?_⟩
   rw [e', abs_mul, zpow_zero, one_mul]
@@ -159,7 +139,7 @@ theorem coshfFnW_faithful {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il : �
   rw [e]
   obtain ⟨fK, eK, hK⟩ := coshKerM_spec m hI hP hx (abs_le_thr hx hb)
   have hF0 : 0 ≤ Real.cosh (F32.val x) := (Real.cosh_pos _).le
-  obtain ⟨f, eW⟩ := rndW_faithful fK hF0 eK (by norm_num) hK
+  obtain ⟨f, eW⟩ := F32.rndWF_faithful_nonneg fK hF0 eK (by norm_num) hK
   exact ⟨f, by rw [zpow_zero, one_mul]; exact eW⟩
 
 /-- The same in round-to-nearest, for `Mathri.Sinh.CertifiedCoshf`. -/

@@ -185,7 +185,7 @@ theorem tanhfFnW_faithful {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il d3 
       have := (abs_le.1 eK).2
       have h1 := Real.tanh_lt_one (|F32.val x|)
       linarith only [this, h1, hF0]
-    obtain ⟨f, eW⟩ := rndW_faithful fK hF0 eK (by norm_num) hK
+    obtain ⟨f, eW⟩ := F32.rndWF_faithful_nonneg fK hF0 eK (by norm_num) hK
     obtain ⟨f', e'⟩ := odd_sign Real.tanh_neg hx f
     refine ⟨f', ?_⟩
     rw [e', abs_mul, zpow_zero, one_mul]

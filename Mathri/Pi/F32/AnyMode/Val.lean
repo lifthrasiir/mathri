@@ -234,7 +234,7 @@ theorem pfValM_spec (m : Mode) {P : CRTab} {W : CRWords} (hI : CRInst P W) (fn :
     refine ⟨fq, ?_, ?_⟩
     · simp only [pfValM]; rw [hT]
       refine hq.trans ?_
-      have u := half_ulp_rel (S / C)
+      have u := F32.half_ulp_rel (S / C)
       rw [show (2 : ℝ) ^ (-25 : ℤ) = 1 / 2 ^ 25 by norm_num] at u
       have := abs_nonneg (S / C)
       linarith only [u, this]

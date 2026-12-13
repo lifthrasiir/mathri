@@ -20,19 +20,6 @@ open Mathri.Sinh (sgnInf nan_ge ulp_nonneg)
 
 set_option maxRecDepth 10000
 
-/-- **The last rounding on the words**, faithful from a kernel within `2^-28`. -/
-theorem rndW_faithful {K : Binary64} {F : ℝ} (hK : Fin64 K) (hF0 : 0 ≤ F)
-    (hb : |val K - F| ≤ F / 2 ^ 28) (hhi : val K ≤ 2 ^ 7) :
-    F32.Fin32 (F32.rndWF K) ∧ |F32.val (F32.rndWF K) - F| ≤ F32.ulp F := by
-  have hK0 : 0 ≤ val K := by have := (abs_le.1 hb).1; linarith only [this, hF0]
-  have hr : |val K| ≤ (Model.posMaxFinite F32.fmt).toReal := by
-    rw [F32.posMax_eq, abs_of_nonneg hK0]; norm_num; linarith only [hhi]
-  obtain ⟨f, hw⟩ := F32.rndWF_spec hK hr
-  refine ⟨f, F32.faithful_of_le hw ?_⟩
-  have h := Mathri.Sin.half_ulp_rel F
-  rw [abs_of_nonneg hF0, show (2 : ℝ) ^ (-25 : ℤ) = 1 / 2 ^ 25 by norm_num] at h
-  linarith only [h, hb, hF0]
-
 /-- `sgnOr` of the rounded kernel at `|x|`, for an odd function. -/
 theorem oddW_faithful {g : ℝ → ℝ} (hodd : ∀ t, g (-t) = -g t) {x : Binary32} (hx : F32.Fin32 x)
     {K : Binary64} (hK : Fin64 K) (hF0 : 0 ≤ g (|F32.val x|))
@@ -40,7 +27,8 @@ theorem oddW_faithful {g : ℝ → ℝ} (hodd : ∀ t, g (-t) = -g t) {x : Binar
     F32.Fin32 (sgnOr (F32.rndWF K) (wordOf x)) ∧
       |F32.val (sgnOr (F32.rndWF K) (wordOf x)) - g (F32.val x)| ≤
         2 ^ (0 : ℤ) * F32.ulp (g (F32.val x)) := by
-  obtain ⟨f, e⟩ := rndW_faithful hK hF0 hb hhi
+  obtain ⟨f, e⟩ := F32.rndWF_faithful_nonneg (c := 1 / 2 ^ 28) hK hF0 (by linarith only [hb])
+    (by norm_num) (by linarith only [hhi])
   obtain ⟨f', e'⟩ := odd_sign hodd hx f
   refine ⟨f', ?_⟩
   rw [e', abs_mul, zpow_zero, one_mul]
@@ -77,7 +65,7 @@ theorem tinyW_faithful {g : ℝ → ℝ} (hodd : ∀ t, g (-t) = -g t)
 where
   tiny_core {t G : ℝ} (h0 : 0 < t) (ht : t < 1 / 4096) (h1 : |G - t| ≤ t ^ 3 / 2)
       (h2 : t * (1 - 1 / 2 ^ 24) ≤ G) : |G - t| ≤ F32.ulp G := by
-    have hu := Mathri.Sin.half_ulp_rel G
+    have hu := F32.half_ulp_rel G
     rw [abs_of_nonneg (by nlinarith only [h0, h2]),
       show (2 : ℝ) ^ (-25 : ℤ) = 1 / 2 ^ 25 by norm_num] at hu
     have ht2 : t ^ 3 ≤ t * (1 / 2 ^ 24) := by
@@ -192,7 +180,8 @@ theorem acoshfGW_faithful {ker : BitVec 32 → Binary64}
   unfold acoshfGW
   rw [ite_eq_left_of_eq_true _ _ (eq_true (acosh_dom.2 ⟨hx, h1⟩)), zpow_zero, one_mul]
   obtain ⟨fK, hF0, eK, hK⟩ := hk x hx h1
-  exact rndW_faithful fK hF0 eK hK
+  exact F32.rndWF_faithful_nonneg (c := 1 / 2 ^ 28) fK hF0 (by linarith only [eK]) (by norm_num)
+    (by linarith only [hK])
 
 /-! ## The programs -/
 

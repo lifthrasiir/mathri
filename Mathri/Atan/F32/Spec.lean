@@ -124,7 +124,7 @@ theorem rnd_ker {K : Binary64} {F : ℝ} (hK : Fin64 K) (hF0 : 0 ≤ F) (hF2 : F
   linarith
 
 theorem atB_le_half_ulp (F : ℝ) (hF0 : 0 ≤ F) : atB F ≤ F32.ulp F / 2 := by
-  have h := half_ulp_rel F
+  have h := F32.half_ulp_rel F
   rw [abs_of_nonneg hF0] at h
   unfold atB
   have : (12 : ℝ) / 2 ^ 53 ≤ 2 ^ (-25 : ℤ) := by norm_num

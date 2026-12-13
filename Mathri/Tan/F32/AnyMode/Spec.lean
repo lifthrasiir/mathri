@@ -158,7 +158,7 @@ theorem tfMainM_faithful (m : Mode) {P : CRTab} {W : CRWords} (hI : CRInst P W) 
     have := F32.big_le_posMax
     nlinarith
   obtain ⟨f, hw⟩ := F32.rndWF_spec fq hr2
-  exact ⟨f, F32.faithful_of_le hw (hq.trans (Mathri.Sin.half_ulp_rel t))⟩
+  exact ⟨f, F32.faithful_of_le hw (hq.trans (F32.half_ulp_rel t))⟩
 
 /-- The non-finite inputs and the signed zeros, in every mode. -/
 theorem tfFW_special (m : Mode) (W : CRWords) :

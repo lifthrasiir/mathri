@@ -444,6 +444,29 @@ theorem rndWF_spec {y : Binary64} (hy : F64.Fin64 y)
         -(Model.roundAt fmt (F64.wordVal A) - F64.wordVal A) by ring, abs_neg, abs_neg]
     exact hle
 
+/-- **`rndWF` is faithful** for a binary64 within `2^-25` of `F`, relatively, up to the largest
+finite binary32. -/
+theorem rndWF_faithful {K : Binary64} {F : ℝ} (hK : F64.Fin64 K)
+    (hr : |F64.val K| ≤ 16777215 * 2 ^ (104 : ℤ)) (hb : |F64.val K - F| ≤ 2 ^ (-25 : ℤ) * |F|) :
+    Fin32 (rndWF K) ∧ |val (rndWF K) - F| ≤ ulp F := by
+  obtain ⟨f, hw⟩ := rndWF_spec hK (by rw [posMax_eq]; exact hr)
+  exact ⟨f, faithful_of_le hw (hb.trans (half_ulp_rel F))⟩
+
+/-- A kernel within `2^-26` of `F ≥ 0` and below `2^128·(1 - 2^-21)`, rounded on the words: within an
+ulp of `F`. -/
+theorem rndWF_faithful_nonneg {K : Binary64} {F c : ℝ} (hK : F64.Fin64 K) (hF0 : 0 ≤ F)
+    (hb : |F64.val K - F| ≤ c * F) (hc : c ≤ 1 / 2 ^ 26)
+    (hhi : F64.val K ≤ 2 ^ 128 * (1 - 1 / 2 ^ 21)) :
+    Fin32 (rndWF K) ∧ |val (rndWF K) - F| ≤ ulp F := by
+  have hcF : c * F ≤ F / 2 ^ 26 := by
+    have := mul_le_mul_of_nonneg_right hc hF0; linarith only [this]
+  have hlo := (abs_le.1 hb).1
+  refine rndWF_faithful hK ?_ ?_
+  · rw [abs_of_nonneg (by linarith only [hlo, hcF, hF0])]
+    rw [show (2 : ℝ) ^ (104 : ℤ) = 2 ^ 104 by norm_num]; linarith only [hhi]
+  · rw [abs_of_nonneg hF0, show (2 : ℝ) ^ (-25 : ℤ) = 1 / 2 ^ 25 by norm_num]
+    linarith only [hb, hcF, hF0]
+
 open Mathri.IR in
 /-- The MathriIR of `rndWF`, raising underflow (`flag`) below `2^-126`: C's Annex F asks for it where
 the result is below `2^-126` and inexact. -/

@@ -162,7 +162,7 @@ theorem efMain {E : EfWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il : ℚ}
 theorem ef_faithful_of {X y : ℝ} (hy : |y - Real.exp X| ≤ Mathri.TMD.expfB X) :
     |Model.roundAt F32.fmt y - Real.exp X| ≤ F32.ulp (Real.exp X) := by
   refine F32.faithful (hy.trans ?_)
-  have h := half_ulp_rel (Real.exp X)
+  have h := F32.half_ulp_rel (Real.exp X)
   have h0 := Real.exp_pos X
   rw [abs_of_pos h0] at h
   unfold Mathri.TMD.expfB

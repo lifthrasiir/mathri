@@ -103,4 +103,12 @@ theorem ulp_ge (v : ℝ) : 2 ^ (-24 : ℤ) * |v| ≤ ulp v := by
     rw [show M - 24 = -24 + M by ring, zpow_add₀ (by norm_num)]
     exact mul_le_mul_of_nonneg_left hm.le (by positivity)
 
+/-- Half an ulp is at least `2^-25·|v|`. -/
+theorem half_ulp_rel (v : ℝ) : 2 ^ (-25 : ℤ) * |v| ≤ ulp v / 2 := by
+  have := ulp_ge v
+  rw [show (2 : ℝ) ^ (-25 : ℤ) * |v| = 2 ^ (-24 : ℤ) * |v| / 2 by
+    rw [show (2 : ℝ) ^ (-25 : ℤ) = 2 ^ (-24 : ℤ) / 2 by norm_num]; ring]
+  generalize (2 : ℝ) ^ (-24 : ℤ) * |v| = a at this ⊢
+  linarith
+
 end Mathri.F32

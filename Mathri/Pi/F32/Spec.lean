@@ -221,7 +221,7 @@ theorem bnd_tan {S C T : ℝ} (hT : T = S / C) (hSC : 1 / 2 ^ 148 ≤ |S| * |C|)
   have eT : |T| * |C| = |S| := by rw [hT, abs_div]; field_simp
   have hT0 : 0 ≤ |T| := abs_nonneg _
   have hTb : |T| ≤ 2 ^ 24 := by nlinarith
-  have u := half_ulp_rel T
+  have u := F32.half_ulp_rel T
   rw [show (2 : ℝ) ^ (-25 : ℤ) = 1 / 2 ^ 25 by norm_num] at u
   refine ⟨by positivity, hrel.trans u, hTb, by nlinarith⟩
 

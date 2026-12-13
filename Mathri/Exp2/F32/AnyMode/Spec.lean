@@ -179,7 +179,7 @@ theorem e2FnW_faithful {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hI : E2Inst W c1 c2
     obtain ⟨hf, hb⟩ := e2KerM_spec m hI hP hx hlo hhi
     obtain ⟨f', hw⟩ := F32.rndWF_spec hf (e2_range45 (f32_lt_128 hx hhi) hb)
     refine ⟨f', F32.faithful_of_le hw (hb.trans ?_)⟩
-    have h := half_ulp_rel ((2 : ℝ) ^ F32.val x)
+    have h := F32.half_ulp_rel ((2 : ℝ) ^ F32.val x)
     have h0 := Mathri.Real.two_rpow_pos (F32.val x)
     rw [abs_of_pos h0] at h
     have : (1 : ℝ) / 2 ^ 45 ≤ 2 ^ (-25 : ℤ) := by norm_num

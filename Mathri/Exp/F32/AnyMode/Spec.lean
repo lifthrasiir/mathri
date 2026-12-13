@@ -58,7 +58,7 @@ theorem efFnW_faithful {E : EfWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il : ℚ}
       rw [← Mathri.Real.exp_eq_two_rpow]; exact hb
     obtain ⟨f', hw⟩ := F32.rndWF_spec hf (e2_range45 hX hr)
     refine ⟨f', F32.faithful_of_le hw (hb.trans ?_)⟩
-    have h := Mathri.Sin.half_ulp_rel (Real.exp (F32.val x))
+    have h := F32.half_ulp_rel (Real.exp (F32.val x))
     have h0 := Real.exp_pos (F32.val x)
     rw [abs_of_pos h0] at h
     have : (1 : ℝ) / 2 ^ 45 ≤ 2 ^ (-25 : ℤ) := by norm_num

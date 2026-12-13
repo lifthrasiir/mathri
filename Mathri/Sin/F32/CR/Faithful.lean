@@ -60,7 +60,7 @@ theorem rnd_faithful {r : Binary64} (hr : Fin64 r) {s : ℝ} (hs1 : |s| ≤ 1)
         _ ≤ 2 ^ (127 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
     linarith
   obtain ⟨f, v⟩ := rnd_spec hr hr2
-  exact ⟨f, v ▸ F32.faithful (h.trans (half_ulp_rel s))⟩
+  exact ⟨f, v ▸ F32.faithful (h.trans (F32.half_ulp_rel s))⟩
 
 theorem ulp_nonneg32 (v : ℝ) : 0 ≤ F32.ulp v :=
   le_trans (by positivity) (F32.ulp_ge v)

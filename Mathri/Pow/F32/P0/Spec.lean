@@ -69,7 +69,7 @@ theorem pwMag_p0 {W : Mathri.Log2.L2Words} {a1 a2 a3 a4 a5 a6 a7 : ℚ}
       generalize pwE E t = e at hEf hEb
       have hEb' := abs_le.1 hEb
       have hε : 1 / 2 ^ 41 * R ≤ F32.ulp R / 2 := by
-        have := Mathri.Sin.half_ulp_rel R
+        have := F32.half_ulp_rel R
         rw [abs_of_pos hR0] at this
         have h25 : (1 / 2 ^ 41 : ℝ) ≤ 2 ^ (-25 : ℤ) := by norm_num
         nlinarith only [this, h25, hR0]

@@ -28,7 +28,7 @@ theorem rndW_abs {K : Binary64} {F : ℝ} (hK : Fin64 K) (hF0 : 0 ≤ F) (hF4 : 
   have hKa : |val K| ≤ 5 := by
     have := abs_le_of_sub hb; rw [abs_of_nonneg hF0] at this; linarith only [this, hF4]
   obtain ⟨f, hw⟩ := F32.rndWF_spec hK (hKa.trans (by rw [F32.posMax_eq]; norm_num))
-  have hu := half_ulp_rel F
+  have hu := F32.half_ulp_rel F
   rw [abs_of_nonneg hF0] at hu
   have h1 : F / 2 ^ 30 ≤ 2 ^ (-25 : ℤ) * F := by
     rw [show (2 : ℝ) ^ (-25 : ℤ) = 1 / 2 ^ 25 by norm_num]; linarith only [hF0]
