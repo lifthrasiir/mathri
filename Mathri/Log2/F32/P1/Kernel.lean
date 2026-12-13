@@ -21,8 +21,9 @@ set_option exponentiation.threshold 2000
 
 /-- The obligations of an instance, in base `b2`, with the values of its words. -/
 structure LQ32Inst (b2 : Bool) (P : LQ32Words) (ch cl c0 c1 c2 c3 : ℚ) : Prop where
-  dec : (dec32 P.wCH ch && dec32 P.wCL cl && dec32 P.c0 c0 && dec32 P.c1 c1 && dec32 P.c2 c2 &&
-    dec32 P.c3 c3) = true
+  dec : (F32.decodes P.wCH ch && F32.decodes P.wCL cl && F32.decodes P.c0 c0 &&
+      F32.decodes P.c1 c1 && F32.decodes P.c2 c2 &&
+    F32.decodes P.c3 c3) = true
   base : lq32BaseOK b2 ch cl = true
   bnd : |c0| ≤ 3 / 2 ∧ |c1| ≤ 3 / 4 ∧ |c2| ≤ 1 / 2 ∧ |c3| ≤ 3 / 8
   tab : lq32TabOK b2 P.R P.Lh P.Ll = true
@@ -39,7 +40,8 @@ theorem LQ32Inst.words {b2 : Bool} {P : LQ32Words} {ch cl c0 c1 c2 c3 : ℚ}
   have h := hI.dec
   simp only [Bool.and_eq_true] at h
   obtain ⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩ := h
-  exact ⟨of_dec32 h1, of_dec32 h2, of_dec32 h3, of_dec32 h4, of_dec32 h5, of_dec32 h6⟩
+  exact ⟨F32.of_decodes h1, F32.of_decodes h2, F32.of_decodes h3, F32.of_decodes h4,
+      F32.of_decodes h5, F32.of_decodes h6⟩
 
 /-! ## One rounding at a time -/
 

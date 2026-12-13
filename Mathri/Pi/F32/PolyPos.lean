@@ -46,10 +46,12 @@ def wPI32 : Nat := 0x40490fdb
 /-! ## Words and signs -/
 
 theorem zero_dec : Fin32 (ExecFloat.Binary.ofNatBits 0 : Binary32) ∧
-    val (ExecFloat.Binary.ofNatBits 0 : Binary32) = ((0 : ℚ) : ℝ) := of_dec32 (by decide +kernel)
+    val (ExecFloat.Binary.ofNatBits 0 : Binary32) = ((0 : ℚ) : ℝ) :=
+        F32.of_decodes (by decide +kernel)
 
 theorem nzero_dec : Fin32 (ExecFloat.Binary.ofNatBits (2 ^ 31) : Binary32) ∧
-    val (ExecFloat.Binary.ofNatBits (2 ^ 31) : Binary32) = ((0 : ℚ) : ℝ) := of_dec32 (by decide +kernel)
+    val (ExecFloat.Binary.ofNatBits (2 ^ 31) : Binary32) = ((0 : ℚ) : ℝ) :=
+        F32.of_decodes (by decide +kernel)
 
 /-- A finite binary32 zero is the word `0` or `2^31`. -/
 theorem eq_zero_word32 {t : Binary32} (ht : Fin32 t) (h0 : val t = 0) :
@@ -81,7 +83,7 @@ theorem mask30 (x : BitVec 32) : ((x <<< 30) &&& 0x80000000#32) =
     if x.toNat / 2 % 2 = 1 then 0x80000000#32 else 0#32 := by
   have e : x <<< 30 = BitVec.ofNat 32 (x <<< 30).toNat := by
     rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]
-  rw [e, sign_mask _ (BitVec.isLt _), BitVec.toNat_shiftLeft, Nat.shiftLeft_eq]
+  rw [e, F32.sign_mask32 _ (BitVec.isLt _), BitVec.toNat_shiftLeft, Nat.shiftLeft_eq]
   have := x.isLt
   split_ifs with h1 h2 h2 <;> first | rfl | (norm_num at h1 h2; omega)
 
@@ -96,7 +98,7 @@ theorem sel_eq (q u v j : _) : pqSel q u v j =
     apply propext; omega
   simp only [h1, mask30]
   generalize (if q.toNat % 2 = 0 then u else v) = w
-  have hd := bits_lt w
+  have hd := F32.bits32_lt w
   split_ifs
   · exact congrArg (· + _) (F32.ofNatBits_xor_sign w)
   · rw [BitVec.xor_zero, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hd, ExecFloat.Binary.ofNatBits_toNatBits]
@@ -467,11 +469,11 @@ theorem main_tan {ks kc : Binary32 → Binary32} {εs εc εa : ℝ} (hK : PQKer
 
 theorem pi_dec : Fin32 (ExecFloat.Binary.ofNatBits wPI32 : Binary32) ∧
     val (ExecFloat.Binary.ofNatBits wPI32 : Binary32) = ((13176795 / 4194304 : ℚ) : ℝ) :=
-  of_dec32 (by decide +kernel)
+  F32.of_decodes (by decide +kernel)
 
 theorem tiny_dec : Fin32 (ExecFloat.Binary.ofNatBits wTiny : Binary32) ∧
     val (ExecFloat.Binary.ofNatBits wTiny : Binary32) = ((1 / 65536 : ℚ) : ℝ) :=
-  of_dec32 (by decide +kernel)
+  F32.of_decodes (by decide +kernel)
 
 /-- The positive path of the program in the form on `a` that the proofs take. -/
 theorem pqPos_eq {ks kc : Binary32 → Binary32} {wPI : Nat} {fn : PiFn} {ax : BitVec 32}
@@ -596,7 +598,7 @@ theorem int_bit {a : Binary32} (ha : Fin32 a) {n : ℤ} (hv : val a = n) (hlo : 
     (hhi : n < 2 ^ 24) :
     (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits a) &&& 1#32) = if n % 2 = 0 then 0#32 else 1#32 := by
   have h := toNatBits_mod_two a ha n hv (by simpa using hlo) (by simpa using hhi)
-  have hw := bits_lt a
+  have hw := F32.bits32_lt a
   apply BitVec.eq_of_toNat_eq
   rw [BitVec.toNat_and, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hw]
   simp only [BitVec.toNat_ofNat]
@@ -635,7 +637,7 @@ theorem int_cos {a : Binary32} (ha : Fin32 a) (h23 : 2 ^ 23 ≤ val a) (h24 : va
     obtain ⟨m, rfl⟩ : ∃ m, n = 2 * m + 1 := ⟨n / 2, by omega⟩
     obtain ⟨f, v⟩ : Fin32 (ExecFloat.Binary.ofNatBits 0xbf800000 : Binary32) ∧
         val (ExecFloat.Binary.ofNatBits 0xbf800000 : Binary32) = ((-1 : ℚ) : ℝ) :=
-      of_dec32 (by decide +kernel)
+      F32.of_decodes (by decide +kernel)
     refine ⟨f, ?_⟩
     rw [v]; push_cast; rw [cos_pi_odd]
 
@@ -684,7 +686,7 @@ theorem eq_pm1 {y : Binary32} (b : Prop) [Decidable b] (hv : val y = if b then -
   obtain ⟨-, v1⟩ := one_decodes
   obtain ⟨-, v2⟩ : Fin32 (ExecFloat.Binary.ofNatBits 0xbf800000 : Binary32) ∧
       val (ExecFloat.Binary.ofNatBits 0xbf800000 : Binary32) = ((-1 : ℚ) : ℝ) :=
-    of_dec32 (by decide +kernel)
+    F32.of_decodes (by decide +kernel)
   push_cast at v1 v2
   split_ifs at hv ⊢
   · exact eq_of_val32 (hv.trans v2.symm) (by rw [v2]; norm_num)

@@ -12,7 +12,7 @@ open Mathri.F32 (word_abs_toNat)
 
 theorem pqF_nan (ks kc : Binary32 → Binary32) (wPI : Nat) (fn : PiFn) {x : Binary32}
     (hx : ¬ F32.Fin32 x) : ExecFloat.Binary.isNaN (pqF ks kc wPI fn x) = true := by
-  have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := bits_lt x
+  have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := F32.bits32_lt x
   have hinf : (0x7f800000#32).toNat = 255 * 2 ^ 23 := rfl
   have hfw : ExecFloat.Binary.toNatBits x / 2 ^ 23 % 256 = 255 := by
     by_contra h; exact hx ((F32.fin_iff_word x).2 h)
@@ -26,7 +26,7 @@ theorem pqF_main (ks kc : Binary32 → Binary32) (wPI : Nat) (fn : PiFn) {x : Bi
     pqF ks kc wPI fn x = pfSign fn (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))
       (pqPos ks kc wPI fn (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits (ExecFloat.Binary.abs x)))
         (ExecFloat.Binary.abs x)) := by
-  have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := bits_lt x
+  have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := F32.bits32_lt x
   have hinf : (0x7f800000#32).toNat = 255 * 2 ^ 23 := rfl
   have hfw := (F32.fin_iff_word x).1 hx
   have hfinlt : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 255 * 2 ^ 23 := by omega
@@ -41,7 +41,7 @@ theorem pqF_main (ks kc : Binary32 → Binary32) (wPI : Nat) (fn : PiFn) {x : Bi
 theorem pqF_big (ks kc : Binary32 → Binary32) (wPI : Nat) (fn : PiFn) {x : Binary32}
     (hx : F32.Fin32 x) (hs : ¬ |F32.val x| < 2 ^ 24) :
     pqF ks kc wPI fn x = pfBig fn (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) := by
-  have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := bits_lt x
+  have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := F32.bits32_lt x
   have hinf : (0x7f800000#32).toNat = 255 * 2 ^ 23 := rfl
   have hfw := (F32.fin_iff_word x).1 hx
   have hfinlt : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 255 * 2 ^ 23 := by omega
@@ -125,7 +125,7 @@ theorem pqF_tan_int (hK : PQKerOK ks kc εs εc εa) {x : Binary32} (hx : F32.Fi
     (hn : F32.val x = n) :
     ExecFloat.Binary.toNatBits (pqF ks kc wPI32 .tan x) =
       (ExecFloat.Binary.toNatBits x / 2 ^ 31 + n.natAbs) % 2 * 2 ^ 31 := by
-  have hs01 : ExecFloat.Binary.toNatBits x / 2 ^ 31 < 2 := by have := bits_lt x; omega
+  have hs01 : ExecFloat.Binary.toNatBits x / 2 ^ 31 < 2 := by have := F32.bits32_lt x; omega
   by_cases hs : |F32.val x| < 2 ^ 24
   · rw [pqF_main ks kc wPI32 .tan hx hs]
     obtain ⟨haf, hw31, -, -, ha24⟩ := abs_facts hx hs

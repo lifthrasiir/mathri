@@ -13,10 +13,6 @@ open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 set_option exponentiation.threshold 2000
 
-/-- The word of `qh` as a number. -/
-theorem bits64_toNat (x : Binary64) : (bits64 x).toNat = ExecFloat.Binary.toNatBits x := by
-  rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (toNatBits_lt64 x)]
-
 set_option maxRecDepth 8000 in
 /-- A finite `x ≥ 2^-56` has a positive normal word. -/
 theorem a64_word_pos {x : Binary64} (fx : Fin64 x) (h0 : 1 / 2 ^ 56 ≤ val x) :
@@ -58,7 +54,7 @@ theorem wOne64_spec : Fin64 (d64 wOne64) ∧ val (d64 wOne64) = 1 := by
 theorem a64_tay_lt {x : Binary64} (fx : Fin64 x) (h0 : 1 / 2 ^ 56 ≤ val x)
     (h : (bits64 x).toNat < wTay) : val x < 129 / 2048 := by
   obtain ⟨-, hs, -⟩ := a64_word_pos fx h0
-  rw [bits64_toNat] at h
+  rw [F64.sp64_bits] at h
   have := (word_cmp fx (c := wTay) (by unfold wTay; norm_num)).1 (by rw [Nat.mod_eq_of_lt hs]; exact h)
   rw [wordAbs_wTay] at this
   exact (le_abs_self _).trans_lt this
@@ -123,7 +119,7 @@ theorem a64TW_spec {qh : Binary64} (fqh : Fin64 qh) (h0 : 1 / 2 ^ 56 ≤ val qh)
       |val qh - (a64T k : ℝ)| ≤ val qh / 2 ^ 7 ∧ OnGrid (val qh - (a64T k : ℝ)) ∧
       1 / 16 < (a64T k : ℝ) ∧ (a64T k : ℝ) ≤ 1 ∧ 129 / 2048 ≤ val qh := by
   obtain ⟨hn, hs, hv⟩ := a64_word_pos fqh h0
-  rw [bits64_toNat] at hb
+  rw [F64.sp64_bits] at hb
   set b := ExecFloat.Binary.toNatBits qh with hbd
   have hb1 : b ≤ wOne64 := by
     by_contra hc

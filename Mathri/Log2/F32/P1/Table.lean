@@ -16,6 +16,7 @@ An entry `R`, `Lh`, `Ll` of the interval `i` satisfies (`lq32EntryOK b2 i`):
 -/
 import Mathri.Log2.P1.Table
 import Mathri.Log2.F32.P1.Red
+import Mathri.F32.Decode
 
 namespace Mathri.Log2
 
@@ -61,15 +62,6 @@ theorem of_toRat32 {v : Binary32} {q : ℚ} (h : ExecFloat.Binary.toRat? v = som
     Fin32 v ∧ val v = q :=
   ⟨Model.Algebraic.isFinite_of_toRat?_eq_some (value := ExecFloat.Binary.toModel v) h,
     ExecFloat.Binary.toReal_of_toRat?_eq_some h⟩
-
-/-- The binary32 word `w` is finite with exact value `q`. -/
-def dec32 (w : Nat) (q : ℚ) : Bool :=
-  ExecFloat.Binary.toRat? (ExecFloat.Binary.ofNatBits w : Binary32) == some q
-
-theorem of_dec32 {w : Nat} {q : ℚ} (h : dec32 w q = true) :
-    Fin32 (ExecFloat.Binary.ofNatBits w : Binary32) ∧
-      val (ExecFloat.Binary.ofNatBits w : Binary32) = q :=
-  of_toRat32 (by simpa [dec32] using h)
 
 /-- The table words at `i < 128`: finite, with values satisfying the entry's obligations. -/
 theorem lq32Tab_spec {b2 : Bool} {R Lh Ll : List (BitVec 32)} (h : lq32TabOK b2 R Lh Ll = true) :

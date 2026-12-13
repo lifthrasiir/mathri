@@ -51,47 +51,48 @@ theorem kcIR_ok : PKerIR kcIR kc := by
 
 theorem d_PH : Fin32 (ExecFloat.Binary.ofNatBits 0x40490FDB : Binary32) ∧
     val (ExecFloat.Binary.ofNatBits 0x40490FDB : Binary32) = (13176795/4194304 : ℝ) := by
-  have h := of_dec32 (w := 0x40490FDB) (q := 13176795/4194304) (by decide +kernel)
+  have h := Mathri.F32.of_decodes (w := 0x40490FDB) (q := 13176795/4194304) (by decide +kernel)
   push_cast at h; exact h
 
 theorem d_PL : Fin32 (ExecFloat.Binary.ofNatBits 0xB3BBBD2E : Binary32) ∧
     val (ExecFloat.Binary.ofNatBits 0xB3BBBD2E : Binary32) = (-6151831/70368744177664 : ℝ) := by
-  have h := of_dec32 (w := 0xB3BBBD2E) (q := -6151831/70368744177664) (by decide +kernel)
+  have h := Mathri.F32.of_decodes (w := 0xB3BBBD2E) (q :=
+      -6151831/70368744177664) (by decide +kernel)
   push_cast at h; exact h
 
 theorem d_s0 : Fin32 (ExecFloat.Binary.ofNatBits 0xC0A55DDF : Binary32) ∧
     val (ExecFloat.Binary.ofNatBits 0xC0A55DDF : Binary32) = (-10837471/2097152 : ℝ) := by
-  have h := of_dec32 (w := 0xC0A55DDF) (q := -10837471/2097152) (by decide +kernel)
+  have h := Mathri.F32.of_decodes (w := 0xC0A55DDF) (q := -10837471/2097152) (by decide +kernel)
   push_cast at h; exact h
 
 theorem d_s1 : Fin32 (ExecFloat.Binary.ofNatBits 0x40232FF2 : Binary32) ∧
     val (ExecFloat.Binary.ofNatBits 0x40232FF2 : Binary32) = (5347321/2097152 : ℝ) := by
-  have h := of_dec32 (w := 0x40232FF2) (q := 5347321/2097152) (by decide +kernel)
+  have h := Mathri.F32.of_decodes (w := 0x40232FF2) (q := 5347321/2097152) (by decide +kernel)
   push_cast at h; exact h
 
 theorem d_s2 : Fin32 (ExecFloat.Binary.ofNatBits 0xBF16E17A : Binary32) ∧
     val (ExecFloat.Binary.ofNatBits 0xBF16E17A : Binary32) = (-4944061/8388608 : ℝ) := by
-  have h := of_dec32 (w := 0xBF16E17A) (q := -4944061/8388608) (by decide +kernel)
+  have h := Mathri.F32.of_decodes (w := 0xBF16E17A) (q := -4944061/8388608) (by decide +kernel)
   push_cast at h; exact h
 
 theorem d_c0 : Fin32 (ExecFloat.Binary.ofNatBits 0xC09DE9E6 : Binary32) ∧
     val (ExecFloat.Binary.ofNatBits 0xC09DE9E6 : Binary32) = (-5174515/1048576 : ℝ) := by
-  have h := of_dec32 (w := 0xC09DE9E6) (q := -5174515/1048576) (by decide +kernel)
+  have h := Mathri.F32.of_decodes (w := 0xC09DE9E6) (q := -5174515/1048576) (by decide +kernel)
   push_cast at h; exact h
 
 theorem d_c1 : Fin32 (ExecFloat.Binary.ofNatBits 0x4081E0EF : Binary32) ∧
     val (ExecFloat.Binary.ofNatBits 0x4081E0EF : Binary32) = (8511727/2097152 : ℝ) := by
-  have h := of_dec32 (w := 0x4081E0EF) (q := 8511727/2097152) (by decide +kernel)
+  have h := Mathri.F32.of_decodes (w := 0x4081E0EF) (q := 8511727/2097152) (by decide +kernel)
   push_cast at h; exact h
 
 theorem d_c2 : Fin32 (ExecFloat.Binary.ofNatBits 0xBFAAE2E3 : Binary32) ∧
     val (ExecFloat.Binary.ofNatBits 0xBFAAE2E3 : Binary32) = (-11199203/8388608 : ℝ) := by
-  have h := of_dec32 (w := 0xBFAAE2E3) (q := -11199203/8388608) (by decide +kernel)
+  have h := Mathri.F32.of_decodes (w := 0xBFAAE2E3) (q := -11199203/8388608) (by decide +kernel)
   push_cast at h; exact h
 
 theorem d_c3 : Fin32 (ExecFloat.Binary.ofNatBits 0x3E6CE799 : Binary32) ∧
     val (ExecFloat.Binary.ofNatBits 0x3E6CE799 : Binary32) = (15525785/67108864 : ℝ) := by
-  have h := of_dec32 (w := 0x3E6CE799) (q := 15525785/67108864) (by decide +kernel)
+  have h := Mathri.F32.of_decodes (w := 0x3E6CE799) (q := 15525785/67108864) (by decide +kernel)
   push_cast at h; exact h
 
 /-! ## The certificates -/

@@ -21,23 +21,6 @@ set_option exponentiation.threshold 2000
 
 /-! ## Fast2Sum on a difference -/
 
-/-- One rounded subtraction: finite, within `u·|z| + η`, and at most `2|z| + 1`. -/
-theorem shRnSub {a b : Binary64} {A B : ℝ} (ha : Fin64 a) (hb : Fin64 b) (hA : |val a| ≤ A)
-    (hB : |val b| ≤ B) (hAB : A + B ≤ 2 ^ 64) :
-    Fin64 (a - b) ∧ |val (a - b) - (val a - val b)| ≤ u * |val a - val b| + η ∧
-      |val (a - b)| ≤ 2 * (A + B) + 1 := by
-  have hp : |val a - val b| ≤ A + B := (abs_sub _ _).trans (add_le_add hA hB)
-  have hf : Fin64 (a - b) := sub_fin ha hb (hp.trans (hAB.trans two64_le))
-  have he : |val (a - b) - (val a - val b)| ≤ u * |val a - val b| + η := by
-    rw [sub_val hf]; exact roundAt_err _
-  refine ⟨hf, he, ?_⟩
-  have := abs_le_of_sub he
-  have h1 : u * |val a - val b| ≤ A + B := by
-    have : u ≤ 1 := by norm_num
-    nlinarith [abs_nonneg (val a - val b)]
-  have h2 : η ≤ 1 := η_le.trans (by norm_num)
-  linarith
-
 set_option maxRecDepth 10000 in
 /-- **Fast2Sum on `P - N`**, `0 ≤ N ≤ P`: `(P - s) - N` is the error of `s = RN(P - N)`, exactly. -/
 theorem shErr_spec {P N s : Binary64} (fP : Fin64 P) (fN : Fin64 N) (fs : Fin64 s)
@@ -174,7 +157,7 @@ theorem shMidK_spec {ker : Ker64} {a : Binary64} {X : ℝ} (hp : E64KerOK X (ker
   have h1000 : (2 : ℝ) ^ 39 ≤ 2 ^ (1000 : ℤ) := by
     rw [show (2 : ℝ) ^ 39 = 2 ^ (39 : ℤ) by norm_num]
     exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
-  obtain ⟨fs, es, -⟩ := shRnSub fP fN (A := 2 ^ 39) (B := 1)
+  obtain ⟨fs, es, -⟩ := F64.rn_sub fP fN (A := 2 ^ 39) (B := 1)
     (by rw [abs_of_pos (by linarith only [hP0])]; exact hPb) (by rw [abs_of_pos hN0]; exact hNb)
     (by norm_num)
   obtain ⟨fe, ve⟩ := shErr_spec fP fN fs (sub_val fs) hN0.le hNP hP0 (hPb.trans h1000)
@@ -182,7 +165,7 @@ theorem shMidK_spec {ker : Ker64} {a : Binary64} {X : ℝ} (hp : E64KerOK X (ker
     have c1 := abs_le_of_sub hF; have c2 := abs_nonneg f; linarith only [c1, c2, hf, hA2]
   have bG : |val G| ≤ 1 := by
     have c1 := abs_le_of_sub hG; have c2 := abs_nonneg g; linarith only [c1, c2, hg, hB1]
-  obtain ⟨fh, eh, ah⟩ := shRnSub fF fG bF bG (by norm_num)
+  obtain ⟨fh, eh, ah⟩ := F64.rn_sub fF fG bF bG (by norm_num)
   have bPN : |val P - val N| ≤ 2 ^ 40 := by
     rw [abs_of_nonneg (by linarith only [hNP])]; linarith only [hPb, hN0]
   have bE : |val (P - (P - N) - N)| ≤ 1 := by

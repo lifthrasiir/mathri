@@ -25,7 +25,7 @@ structure PosOK (pos : Binary32 → Binary32) (fn : PiFn) : Prop where
 
 theorem pfFG_nan (pos : Binary32 → Binary32) (fn : PiFn) {x : Binary32} (hx : ¬ F32.Fin32 x) :
     ExecFloat.Binary.isNaN (pfFG pos fn x) = true := by
-  have hw := bits_lt x
+  have hw := F32.bits32_lt x
   have hinf : (0x7f800000#32).toNat = 255 * 2 ^ 23 := rfl
   have hfw : ExecFloat.Binary.toNatBits x / 2 ^ 23 % 256 = 255 := by
     by_contra h; exact hx ((F32.fin_iff_word x).2 h)
@@ -38,7 +38,7 @@ theorem pfFG_main (pos : Binary32 → Binary32) (fn : PiFn) {x : Binary32} (hx :
     (hs : |F32.val x| < 2 ^ 24) :
     pfFG pos fn x = pfSign fn (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))
       (pos (ExecFloat.Binary.abs x)) := by
-  have hw := bits_lt x
+  have hw := F32.bits32_lt x
   have hinf : (0x7f800000#32).toNat = 255 * 2 ^ 23 := rfl
   have hfw := (F32.fin_iff_word x).1 hx
   have hfinlt : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 255 * 2 ^ 23 := by omega
@@ -52,7 +52,7 @@ theorem pfFG_main (pos : Binary32 → Binary32) (fn : PiFn) {x : Binary32} (hx :
 theorem pfFG_big (pos : Binary32 → Binary32) (fn : PiFn) {x : Binary32} (hx : F32.Fin32 x)
     (hs : ¬ |F32.val x| < 2 ^ 24) :
     pfFG pos fn x = pfBig fn (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) := by
-  have hw := bits_lt x
+  have hw := F32.bits32_lt x
   have hinf : (0x7f800000#32).toNat = 255 * 2 ^ 23 := rfl
   have hfw := (F32.fin_iff_word x).1 hx
   have hfinlt : ExecFloat.Binary.toNatBits x % 2 ^ 31 < 255 * 2 ^ 23 := by omega
@@ -137,7 +137,7 @@ theorem pfFG_tan_int {pos : Binary32 → Binary32} (h : PosOK pos .tan) {x : Bin
     (hx : F32.Fin32 x) {n : ℤ} (hn : F32.val x = n) :
     ExecFloat.Binary.toNatBits (pfFG pos .tan x) =
       (ExecFloat.Binary.toNatBits x / 2 ^ 31 + n.natAbs) % 2 * 2 ^ 31 := by
-  have hs01 : ExecFloat.Binary.toNatBits x / 2 ^ 31 < 2 := by have := bits_lt x; omega
+  have hs01 : ExecFloat.Binary.toNatBits x / 2 ^ 31 < 2 := by have := F32.bits32_lt x; omega
   by_cases hs : |F32.val x| < 2 ^ 24
   · obtain ⟨hL, hi, -⟩ := int_entry hx hn
     have hmem : (PiFn.tan, ((128 * (n.natAbs : ℤ)) % 256).toNat, n.natAbs % 2 * 2 ^ 31) ∈

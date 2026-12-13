@@ -14,6 +14,7 @@ within `2^-28·|S| + 2^-29·|h|`); the leading `sh + ch·rh` and the reduction's
 -/
 import Mathri.Sin.F64.P26.Kernel
 import Mathri.F64.Cvt
+import Mathri.F32.Decode
 
 namespace Mathri.Sin
 
@@ -381,19 +382,6 @@ theorem d4K_real {S C SH SL CH CL h l c a1 a2 y εt : ℝ}
     (add_le_add ey ea2)) ea1)) hSS)) t1)) t2)) hc)) t3)) t4) |>.trans ?_
   linarith
 
-/-- The word `w` is a finite binary32 of value `q`. -/
-def decodes32 (w : Nat) (q : ℚ) : Bool :=
-  ExecFloat.Binary.toRat? (ExecFloat.Binary.ofNatBits w : Binary32) == some q
-
-theorem of_decodes32 {w : Nat} {q : ℚ} (h : decodes32 w q = true) :
-    F32.Fin32 (ExecFloat.Binary.ofNatBits w : Binary32) ∧
-      F32.val (ExecFloat.Binary.ofNatBits w : Binary32) = q := by
-  have h' : ExecFloat.Binary.toRat? (ExecFloat.Binary.ofNatBits w : Binary32) = some q := by
-    simpa [decodes32] using h
-  exact ⟨FloatLib.Floats.Formats.BinaryInterchange.Model.Algebraic.isFinite_of_toRat?_eq_some
-    (value := ExecFloat.Binary.toModel (ExecFloat.Binary.ofNatBits w : Binary32)) h',
-    ExecFloat.Binary.toReal_of_toRat?_eq_some h'⟩
-
 /-- `-1/6` and `-1/2` in binary32. -/
 def wS1f : Nat := 0xbe2aaaab
 def wMHf : Nat := 0xbf000000
@@ -403,7 +391,7 @@ theorem d4_consts :
       F32.val (ExecFloat.Binary.ofNatBits wS1f : Binary32) = ((-11184811 : ℚ) / 67108864 : ℚ)) ∧
     (F32.Fin32 (ExecFloat.Binary.ofNatBits wMHf : Binary32) ∧
       F32.val (ExecFloat.Binary.ofNatBits wMHf : Binary32) = ((-1 : ℚ) / 2 : ℚ)) :=
-  ⟨of_decodes32 (by decide +kernel), of_decodes32 (by decide +kernel)⟩
+  ⟨F32.of_decodes (by decide +kernel), F32.of_decodes (by decide +kernel)⟩
 
 /-- The `p = 29` kernel. -/
 def d4KS (S1f MHf : Binary32) (sh ch rh rl : Binary64) : Binary64 :=

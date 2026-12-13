@@ -14,23 +14,6 @@ open Mathri.F64 Mathri.Sin FloatLib.Floats FloatLib.Floats.Formats.BinaryInterch
 
 set_option exponentiation.threshold 2000
 
-/-- One rounded subtraction: finite, within `u·|z| + η`, and at most `2|z| + 1`. -/
-theorem a64_rn_sub {a b : Binary64} {A B : ℝ} (ha : Fin64 a) (hb : Fin64 b) (hA : |val a| ≤ A)
-    (hB : |val b| ≤ B) (hAB : A + B ≤ 2 ^ 64) :
-    Fin64 (a - b) ∧ |val (a - b) - (val a - val b)| ≤ u * |val a - val b| + η ∧
-      |val (a - b)| ≤ 2 * (A + B) + 1 := by
-  have hp : |val a - val b| ≤ A + B := (abs_sub _ _).trans (add_le_add hA hB)
-  have hf : Fin64 (a - b) := sub_fin ha hb (hp.trans (hAB.trans two64_le))
-  have he : |val (a - b) - (val a - val b)| ≤ u * |val a - val b| + η := by
-    rw [sub_val hf]; exact roundAt_err _
-  refine ⟨hf, he, ?_⟩
-  have := abs_le_of_sub he
-  have h1 : u * |val a - val b| ≤ A + B := by
-    have : u ≤ 1 := by norm_num
-    nlinarith [abs_nonneg (val a - val b)]
-  have h2 : η ≤ 1 := η_le.trans (by norm_num)
-  linarith
-
 /-- `rn_below` with the bound as a fraction. -/
 theorem rn_below' {v : ℝ} (k : ℕ) (hk : k ≤ 1000) (hk1 : 1 ≤ k) (h : |v| < 1 / 2 ^ (k - 1)) :
     |Model.roundAt fmt v - v| ≤ 1 / 2 ^ (k + 53) := by
@@ -199,7 +182,7 @@ theorem a64K2T_spec {W : A64CRWords} (hI : A64CRInst W) {qh ql : Binary64} (fqh 
   obtain ⟨gm, em, am⟩ := rn_mul gS gP aS aP (by norm_num)
   obtain ⟨gy, ey, ay⟩ := rn_mul fqh gm hQa am (by norm_num)
   obtain ⟨gz, ez, az⟩ := rn_mul gS fql aS hla (by norm_num)
-  obtain ⟨gw, ew, aw⟩ := a64_rn_sub gy gz ay az (by norm_num)
+  obtain ⟨gw, ew, aw⟩ := F64.rn_sub gy gz ay az (by norm_num)
   obtain ⟨gL, eL, -⟩ := rn_add fql gw hla aw (by norm_num)
   obtain ⟨c1, c2⟩ := a64K2T_core h0 h1 hl r3 r5 r7 r9 eS (mul_val gS) eb9 ea7 eb7 ea5 eb5
     (add_val gP) em (mul_val gm) ey (mul_val gy) ez ew (sub_val gw) eL (add_val gL)

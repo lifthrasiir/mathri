@@ -297,7 +297,7 @@ theorem tanFast_ok {cw : Binary64 → Binary64 × Binary64 × Binary64}
   have hS := sin_lower27 hx hlo
   have hC := d1_cos_lower (onGrid_val hx) (abs_val_lt_1024 hx)
   unfold c64FastG
-  rw [c64_hax, c3, hux, c4]
+  rw [F64.word64_abs_toNat, c3, hux, c4]
   by_cases hc : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 1053 * 2 ^ 52
   · -- Cody–Waite
     simp only [hc, ↓reduceIte]
@@ -473,7 +473,7 @@ theorem tanCRFnG_spec {fast : Exp [.u64, .u64, .f64] .f64} {F : Binary64 → Bin
     rw [tanCRFnG_run hf]
     have hf1 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 2047 * 2 ^ 52 := by omega
     simp only
-    rw [c64_hax, c1, c2]
+    rw [F64.word64_abs_toNat, c1, c2]
     simp only [hf1, ↓reduceIte]
     by_cases ht : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 996 * 2 ^ 52
     · -- tiny: `RN(tan x) = x`
@@ -489,7 +489,7 @@ theorem tanCRFnG_spec {fast : Exp [.u64, .u64, .f64] .f64} {F : Binary64 → Bin
     rw [e27] at hlo
     have hfast := hF hx hlo
     generalize F x = y at hfast ⊢
-    rw [c64_hax]
+    rw [F64.word64_abs_toNat]
     by_cases hy : ExecFloat.Binary.toNatBits y % 2 ^ 63 < 2047 * 2 ^ 52
     · simp only [hy, ↓reduceIte]
       have hyf : Fin64 y := (fin_iff_word64 y).2 (by have := toNatBits_lt64 y; omega)
@@ -505,7 +505,7 @@ theorem tanCRFnG_spec {fast : Exp [.u64, .u64, .f64] .f64} {F : Binary64 → Bin
     have hf1 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 2047 * 2 ^ 52 := by
       have := toNatBits_lt64 x; omega
     simp only
-    rw [c64_hax, c1]
+    rw [F64.word64_abs_toNat, c1]
     simp only [hf1, ↓reduceIte]
     decide
   · -- zeros
@@ -520,7 +520,7 @@ theorem tanCRFnG_spec {fast : Exp [.u64, .u64, .f64] .f64} {F : Binary64 → Bin
     have hf1 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 2047 * 2 ^ 52 := by
       have := toNatBits_lt64 x; omega
     simp only
-    rw [c64_hax, c1, c2]
+    rw [F64.word64_abs_toNat, c1, c2]
     simp only [hf1, ht, ↓reduceIte]
 
 set_option compiler.extract_closed false in

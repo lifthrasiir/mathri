@@ -44,7 +44,7 @@ theorem nfCosFast_ok {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (h
   have hfw := (fin_iff_word64 x).1 hx
   have hw := toNatBits_lt64 x
   unfold nfCosFast
-  rw [c64_hax, c2]
+  rw [F64.word64_abs_toNat, c2]
   by_cases ht : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 997 * 2 ^ 52
   · simp only [ht, ↓reduceIte]
     exact Or.inl (by decide)

@@ -44,7 +44,7 @@ theorem lq32_kf {kk : BitVec 32} {q : ℕ} (hq : kk.toNat = q) (hq2 : q ≤ 256)
     rw [vc, hi]
     have := roundAt_int_mul (q : ℤ) 0 (by rw [abs_of_nonneg (by omega)]; omega) (by norm_num)
     simpa using this
-  obtain ⟨fa, va⟩ := of_dec32 (w := w128f) (q := 128) (by decide +kernel)
+  obtain ⟨fa, va⟩ := F32.of_decodes (w := w128f) (q := 128) (by decide +kernel)
   push_cast at va
   have hd : |val (cvtF (kk.setWidth 64)) - val (d32 w128f)| ≤ 2 ^ (127 : ℤ) := by
     rw [hqv, va]
@@ -161,7 +161,7 @@ theorem lq32Fast_spec {b2 : Bool} {P : LQ32Words} {ch cl c0 c1 c2 c3 : ℚ}
       linarith only [this, hk0]
     linarith only [this, elo, h1, hklb, abs_nonneg (k : ℝ)]
   -- `w`
-  obtain ⟨fm1, vm1⟩ := of_dec32 (w := wMOne32) (q := -1) (by decide +kernel)
+  obtain ⟨fm1, vm1⟩ := F32.of_decodes (w := wMOne32) (q := -1) (by decide +kernel)
   push_cast at vm1
   set ws := z * r - 1 with hwsd
   have hr0' : (0 : ℝ) < r := hr0

@@ -18,49 +18,16 @@ set_option exponentiation.threshold 2000
 
 /-! ## Words -/
 
-/-- Flipping bit 63 of a word is IEEE negation. -/
-theorem ofNatBits_xor_sign64 (y : Binary64) :
-    (ExecFloat.Binary.ofNatBits
-      ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits y) ^^^ 0x8000000000000000#64).toNat) : Binary64) =
-      -y := by
-  apply Configured.Family.toModel_injective
-  change Model.ofNatBits _ = ExecFloat.Binary.toModel (-y)
-  rw [ExecFloat.Binary.toModel_neg]
-  have hb : ExecFloat.Binary.toNatBits y = (ExecFloat.Binary.toModel y).bits.toNat := rfl
-  rw [hb]
-  generalize ExecFloat.Binary.toModel y = m
-  simp only [Model.neg, Model.toggleSign, Model.ofNatBits]
-  congr 1
-  obtain ⟨b⟩ := m
-  have key : ∀ c : BitVec 64, BitVec.ofNat 64
-      (BitVec.ofNat 64 (BitVec.ofNat 64 c.toNat ^^^ 0x8000000000000000#64).toNat).toNat =
-      c ^^^ BitVec.ofNat 64 (2 ^ 63) := by
-    intro c; simp only [BitVec.ofNat_toNat, BitVec.setWidth_eq]; rfl
-  exact key b
-
-theorem sign_mask64 (w : ℕ) (hw : w < 2 ^ 64) :
-    (BitVec.ofNat 64 w &&& 0x8000000000000000#64) =
-      if w < 2 ^ 63 then 0#64 else 0x8000000000000000#64 := by
-  apply BitVec.eq_of_toNat_eq
-  rw [BitVec.toNat_and, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hw,
-    show (0x8000000000000000#64).toNat = 2 ^ 63 from rfl, Nat.and_two_pow]
-  split_ifs with h
-  · have : w.testBit 63 = false := Nat.testBit_lt_two_pow h
-    simp [this]
-  · have : w.testBit 63 = true := by
-      rw [Nat.testBit_eq_decide_div_mod_eq]; simp; omega
-    simp [this]
-
 /-- The sign of `x` put on `d`: `d` for a positive word, `-d` for a negative one. -/
 theorem xor_sign_eq (x d : Binary64) :
     (ExecFloat.Binary.ofNatBits ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits d) ^^^
       (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x8000000000000000#64)).toNat) : Binary64) =
       if ExecFloat.Binary.toNatBits x < 2 ^ 63 then d else -d := by
-  rw [sign_mask64 _ (toNatBits_lt64 x)]
+  rw [F64.sp64_sign_mask _ (toNatBits_lt64 x)]
   split_ifs
   · rw [BitVec.xor_zero, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (toNatBits_lt64 d),
       ExecFloat.Binary.ofNatBits_toNatBits]
-  · exact ofNatBits_xor_sign64 d
+  · exact F64.sp64_xor_neg d
 
 /-- The word of `|x|` (bit 63 cleared) is finite of value `|x|`, off the subnormals and zeros. -/
 theorem absw_spec {x : Binary64} (hx : Fin64 x) (he : ExecFloat.Binary.toNatBits x / 2 ^ 52 % 2048 ≠ 0) :

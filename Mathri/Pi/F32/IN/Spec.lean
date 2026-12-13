@@ -143,7 +143,7 @@ theorem pi_tiny_test {x : Binary32} (hx : F32.Fin32 x) :
     (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat < (0x38800000#32).toNat ↔
       |F32.val x| < 1 / 16384 := by
   have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
-  obtain ⟨htf, htv⟩ := Mathri.F32.of_decodes (w := 0x38800000) (q := 1 / 16384) (by decide +kernel)
+  obtain ⟨htf, htv⟩ := F32.of_decodes (w := 0x38800000) (q := 1 / 16384) (by decide +kernel)
   have fa := F32.abs_fin hx
   have va := F32.val_abs hx
   have hwa : ExecFloat.Binary.toNatBits (ExecFloat.Binary.abs x) = ExecFloat.Binary.toNatBits x % 2 ^ 31 :=
@@ -177,7 +177,7 @@ theorem pifR_exact {fn : PiFn} {L : ℤ} (hm : L % (pfExM fn : ℤ) = 0)
     ∃ w : ℕ, (fn, (L % 256).toNat, w) ∈ pfExact ∧ F32.Fin32 (ExecFloat.Binary.ofNatBits w : Binary32) ∧
       F32.val (ExecFloat.Binary.ofNatBits w : Binary32) = pifR fn (L / 128) := by
   obtain ⟨p1, v1⟩ := one_decodes
-  obtain ⟨m1, w1⟩ := of_dec32 (w := 0xbf800000) (q := -1) (by decide +kernel)
+  obtain ⟨m1, w1⟩ := F32.of_decodes (w := 0xbf800000) (q := -1) (by decide +kernel)
   push_cast at v1 w1
   set q := L / 256 with hq
   have hLq : (L : ℝ) = ((L % 256 : ℤ) : ℝ) + 256 * q := by
@@ -368,7 +368,7 @@ theorem pfSV_spec {P : CRTab} {W : CRWords} (hI : CRInst P W) (fn : PiFn) {x : B
   have hnsa : ¬ pifSpecial fn (F32.val a) := hav ▸ pifSpecial_abs hns
   obtain ⟨hvf, hvb, -, -, hv2⟩ := pfKer_spec hI fn haf ha0 ha24 hnsa
   rw [← hav]
-  have hw := bits_lt x
+  have hw := F32.bits32_lt x
   by_cases hc : fn = .cos
   · subst hc
     have e : pifR .cos (F32.val x) = pifR .cos (F32.val a) := by

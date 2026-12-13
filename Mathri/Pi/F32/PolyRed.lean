@@ -37,12 +37,17 @@ def pqR (a : Binary32) : Binary32 := ExecFloat.Binary.fma (pqT a - c15) mhalf (p
 /-- The quadrant in the two low bits. -/
 def pqQ (a : Binary32) : BitVec 32 := BitVec.ofNat 32 (ExecFloat.Binary.toNatBits (pqT a))
 
-theorem c21_dec : Fin32 c21 ∧ val c21 = ((2 ^ 21 : ℚ) : ℝ) := of_dec32 (by decide +kernel)
-theorem c23_dec : Fin32 c23 ∧ val c23 = ((2 ^ 23 : ℚ) : ℝ) := of_dec32 (by decide +kernel)
-theorem c25_dec : Fin32 c25 ∧ val c25 = ((2 ^ 25 : ℚ) : ℝ) := of_dec32 (by decide +kernel)
-theorem c15_dec : Fin32 c15 ∧ val c15 = ((12582912 : ℚ) : ℝ) := of_dec32 (by decide +kernel)
-theorem two_dec : Fin32 two ∧ val two = ((2 : ℚ) : ℝ) := of_dec32 (by decide +kernel)
-theorem mhalf_dec : Fin32 mhalf ∧ val mhalf = ((-1 / 2 : ℚ) : ℝ) := of_dec32 (by decide +kernel)
+theorem c21_dec : Fin32 c21 ∧ val c21 = ((2 ^ 21 : ℚ) : ℝ) :=
+    F32.of_decodes (by decide +kernel)
+theorem c23_dec : Fin32 c23 ∧ val c23 = ((2 ^ 23 : ℚ) : ℝ) :=
+    F32.of_decodes (by decide +kernel)
+theorem c25_dec : Fin32 c25 ∧ val c25 = ((2 ^ 25 : ℚ) : ℝ) :=
+    F32.of_decodes (by decide +kernel)
+theorem c15_dec : Fin32 c15 ∧ val c15 = ((12582912 : ℚ) : ℝ) :=
+    F32.of_decodes (by decide +kernel)
+theorem two_dec : Fin32 two ∧ val two = ((2 : ℚ) : ℝ) := F32.of_decodes (by decide +kernel)
+theorem mhalf_dec : Fin32 mhalf ∧ val mhalf = ((-1 / 2 : ℚ) : ℝ) :=
+    F32.of_decodes (by decide +kernel)
 
 /-! ## Rounding to a multiple of `2^e` -/
 

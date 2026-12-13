@@ -15,6 +15,7 @@ conversions and both scalings are exact: one rounding in all.
 -/
 import Mathri.Sin.F32.CR.Fast
 import Mathri.Sin.F32.PH
+import Mathri.F64.EFT
 
 namespace Mathri.Sin
 
@@ -243,11 +244,6 @@ theorem crPH_consts :
       val (ExecFloat.Binary.ofNatBits w2m101 : Binary64) = ((1 / 2 ^ 101 : ℚ) : ℝ)) :=
   ⟨of_decodes (by decide +kernel), of_decodes (by decide +kernel)⟩
 
-/-- An integer times `2^e` is exact in binary64 when the integer has at most 53 bits. -/
-theorem roundAt_int_mul (n e : ℤ) (hn : |n| < 2 ^ 53) (he : -1074 ≤ e) :
-    Model.roundAt fmt ((n : ℝ) * 2 ^ e) = n * 2 ^ e :=
-  roundAt_of_onGrid (onGrid_of_int n e hn he)
-
 set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 10000 in
 /-- The slow reduction: `t` is within `u·|T| + 2^-95` of `T = |x|·128/π - K`, `K ≡ idx (mod 256)`. -/
@@ -357,11 +353,11 @@ theorem crPH_spec {lo hi : ℚ} (hlo : (lo : ℝ) < Real.pi) (hhi : Real.pi < hi
   obtain ⟨hBf, hBv⟩ := hB
   have hAv' : val (cvt64F (rem - lb)) = qq * 2 ^ (8 : ℤ) := by
     rw [hAv]; push_cast; rw [show ((qq : ℝ) * 256) = qq * 2 ^ (8 : ℤ) by norm_num]
-    exact roundAt_int_mul qq 8 hqqb (by norm_num)
+    exact F64.roundAt_int_mul qq 8 hqqb (by norm_num)
   have hLb : |((lbN * 2 ^ 45 + F2q : ℕ) : ℤ)| < 2 ^ 53 := crPH_low hlb hF2qb
   have hBv' : val (cvt64F ((lb <<< 45) + (f.2 >>> 19))) = ((lbN * 2 ^ 45 + F2q : ℕ) : ℤ) * 2 ^ (0 : ℤ) := by
     rw [hBv, zpow_zero, mul_one]
-    have := roundAt_int_mul ((lbN * 2 ^ 45 + F2q : ℕ) : ℤ) 0 hLb (by norm_num)
+    have := F64.roundAt_int_mul ((lbN * 2 ^ 45 + F2q : ℕ) : ℤ) 0 hLb (by norm_num)
     rw [zpow_zero, mul_one] at this; exact_mod_cast this
   have hAm : Fin64 (cvt64F (rem - lb) * ExecFloat.Binary.ofNatBits w2m56) :=
     mul_fin hAf h56f (by
@@ -374,7 +370,7 @@ theorem crPH_spec {lo hi : ℚ} (hlo : (lo : ℝ) < Real.pi) (hhi : Real.pi < hi
   have hAmv : val (cvt64F (rem - lb) * ExecFloat.Binary.ofNatBits w2m56) = qq * 2 ^ (-48 : ℤ) := by
     rw [mul_val hAm, hAv', h56v]
     rw [show (qq : ℝ) * 2 ^ (8 : ℤ) * (1 / 2 ^ 56) = qq * 2 ^ (-48 : ℤ) by norm_num; ring]
-    exact roundAt_int_mul qq (-48) hqqb (by norm_num)
+    exact F64.roundAt_int_mul qq (-48) hqqb (by norm_num)
   have hBm : Fin64 (cvt64F ((lb <<< 45) + (f.2 >>> 19)) * ExecFloat.Binary.ofNatBits w2m101) :=
     mul_fin hBf h101f (by
       rw [hBv', h101v]; refine fin_le ?_
@@ -389,7 +385,7 @@ theorem crPH_spec {lo hi : ℚ} (hlo : (lo : ℝ) < Real.pi) (hhi : Real.pi < hi
     rw [mul_val hBm, hBv', h101v]
     rw [show (((lbN * 2 ^ 45 + F2q : ℕ) : ℤ) : ℝ) * 2 ^ (0 : ℤ) * (1 / 2 ^ 101) =
       ((lbN * 2 ^ 45 + F2q : ℕ) : ℤ) * 2 ^ (-101 : ℤ) by norm_num]
-    exact roundAt_int_mul _ (-101) hLb (by norm_num)
+    exact F64.roundAt_int_mul _ (-101) hLb (by norm_num)
   obtain ⟨Tc, hTc⟩ : ∃ Tc : ℝ,
       Tc = qq * 2 ^ (-48 : ℤ) + ((lbN * 2 ^ 45 + F2q : ℕ) : ℤ) * 2 ^ (-101 : ℤ) := ⟨_, rfl⟩
   have hTc' : Tc = ((rr : ℝ) - 2 ^ 55) / 2 ^ 56 + F2q / 2 ^ 101 := hTc.trans (crPH_tc hqq)

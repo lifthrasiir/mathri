@@ -452,11 +452,6 @@ theorem tiny_cos {X : ℝ} (hs : |X| < 1 / 2 ^ 60) : |1 - Real.cos (Real.pi * X)
 
 /-! ## The branches of the whole function -/
 
-theorem hax64 (x : Binary64) : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&&
-    0x7fffffffffffffff#64).toNat = ExecFloat.Binary.toNatBits x % 2 ^ 63 := by
-  rw [BitVec.toNat_and, BitVec.toNat_ofNat, show (0x7fffffffffffffff#64).toNat = 2 ^ 63 - 1 from rfl,
-    Nat.and_two_pow_sub_one_eq_mod, Nat.mod_mod_of_dvd _ (by norm_num)]
-
 set_option maxRecDepth 10000 in
 theorem ppFG_nan (fn : PiFn) (main : BitVec 64 → Binary64 → Binary64) (tiny : Binary64 → Binary64)
     {x : Binary64} (hx : ¬ Fin64 x) : ExecFloat.Binary.isNaN (ppFG fn main tiny x) = true := by
@@ -465,7 +460,7 @@ theorem ppFG_nan (fn : PiFn) (main : BitVec 64 → Binary64 → Binary64) (tiny 
   have hf1 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 2047 * 2 ^ 52 := by
     have := toNatBits_lt64 x; omega
   unfold ppFG; dsimp only
-  rw [hax64, show (0x7ff0000000000000#64).toNat = 2047 * 2 ^ 52 from rfl]
+  rw [F64.word64_abs_toNat, show (0x7ff0000000000000#64).toNat = 2047 * 2 ^ 52 from rfl]
   simp only [hf1, ↓reduceIte]
   decide
 
@@ -481,7 +476,7 @@ theorem ppFG_tiny (fn : PiFn) (main : BitVec 64 → Binary64 → Binary64) (tiny
   have hf2 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 1075 * 2 ^ 52 := by omega
   refine ⟨?_, ?_⟩
   · unfold ppFG; dsimp only
-    rw [hax64, show (0x7ff0000000000000#64).toNat = 2047 * 2 ^ 52 from rfl,
+    rw [F64.word64_abs_toNat, show (0x7ff0000000000000#64).toNat = 2047 * 2 ^ 52 from rfl,
       show (0x4330000000000000#64).toNat = 1075 * 2 ^ 52 from rfl,
       show (0x3c30000000000000#64).toNat = 963 * 2 ^ 52 from rfl]
     simp only [hf1, hf2, h, ↓reduceIte]
@@ -510,7 +505,7 @@ theorem ppFG_main (fn : PiFn) (main : BitVec 64 → Binary64 → Binary64) (tiny
   obtain ⟨haf, hav⟩ := absw_spec hx (by omega)
   refine ⟨?_, haf, hav, ?_, ?_⟩
   · unfold ppFG; dsimp only
-    rw [hax64, show (0x7ff0000000000000#64).toNat = 2047 * 2 ^ 52 from rfl,
+    rw [F64.word64_abs_toNat, show (0x7ff0000000000000#64).toNat = 2047 * 2 ^ 52 from rfl,
       show (0x4330000000000000#64).toNat = 1075 * 2 ^ 52 from rfl,
       show (0x3c30000000000000#64).toNat = 963 * 2 ^ 52 from rfl]
     simp only [hf1, h2, hh, ↓reduceIte]
@@ -540,7 +535,7 @@ theorem ppFG_big (fn : PiFn) (main : BitVec 64 → Binary64 → Binary64) (tiny 
   have hh : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 1075 * 2 ^ 52 := by omega
   refine ⟨?_, ?_⟩
   · unfold ppFG; dsimp only
-    rw [hax64, show (0x7ff0000000000000#64).toNat = 2047 * 2 ^ 52 from rfl,
+    rw [F64.word64_abs_toNat, show (0x7ff0000000000000#64).toNat = 2047 * 2 ^ 52 from rfl,
       show (0x4330000000000000#64).toNat = 1075 * 2 ^ 52 from rfl]
     simp only [hf1, hh, ↓reduceIte]
   · have := (le_abs_of_word hx (T := 1075) (by norm_num) (by omega)).1
@@ -564,7 +559,7 @@ theorem big_int {x : Binary64} (hx : Fin64 x) (hb : (2 : ℝ) ^ 52 ≤ |val x|) 
   rw [show (52 - 52 : ℤ) = 0 by norm_num, zpow_zero, mul_one] at hn
   refine ⟨n, hn, ?_⟩
   unfold ppPar
-  rw [hax64, show (0x4340000000000000#64).toNat = 1076 * 2 ^ 52 from rfl]
+  rw [F64.word64_abs_toNat, show (0x4340000000000000#64).toNat = 1076 * 2 ^ 52 from rfl]
   by_cases hs : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 1076 * 2 ^ 52
   · simp only [hs, ↓reduceIte]
     have hlt := abs_lt_of_word hx (T := 1076) (by norm_num) (by omega)
@@ -776,7 +771,7 @@ theorem sgn_word {fn : PiFn} (hfn : fn ≠ .cos) (x d : Binary64) :
   have e : ppSgn fn (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) =
       BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x8000000000000000#64 := by
     cases fn <;> first | rfl | exact absurd rfl hfn
-  rw [e, sign_mask64 _ hw, ExecFloat.Binary.toNatBits_ofNatBits_of_lt _ (by
+  rw [e, F64.sp64_sign_mask _ hw, ExecFloat.Binary.toNatBits_ofNatBits_of_lt _ (by
     change _ < 2 ^ 64; exact BitVec.isLt _)]
   split_ifs with h
   · rw [BitVec.xor_zero, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hd,
@@ -811,13 +806,13 @@ theorem main_wordG (fn : PiFn) (rest : BitVec 64 → BitVec 32 → Binary64 → 
   | cos => simp [ppSgn]
   | sin =>
     simp only [ppSgn, show (PiFn.sin = PiFn.cos) = False from by simp, ite_false]
-    rw [sign_mask64 _ hw]
+    rw [F64.sp64_sign_mask _ hw]
     split_ifs with h
     · rw [show ExecFloat.Binary.toNatBits x / 2 ^ 63 = 0 by omega]; simp
     · rw [show ExecFloat.Binary.toNatBits x / 2 ^ 63 = 1 by omega]; rfl
   | tan =>
     simp only [ppSgn, show (PiFn.tan = PiFn.cos) = False from by simp, ite_false]
-    rw [sign_mask64 _ hw]
+    rw [F64.sp64_sign_mask _ hw]
     split_ifs with h
     · rw [show ExecFloat.Binary.toNatBits x / 2 ^ 63 = 0 by omega]; simp
     · rw [show ExecFloat.Binary.toNatBits x / 2 ^ 63 = 1 by omega]; rfl
@@ -866,7 +861,7 @@ theorem ppFG_sin_int (rest : BitVec 64 → BitVec 32 → Binary64 → Binary64)
     show ExecFloat.Binary.toNatBits (ExecFloat.Binary.ofNatBits
       (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x8000000000000000#64).toNat : Binary64) = _
     rw [ExecFloat.Binary.toNatBits_ofNatBits_of_lt _ (by change _ < 2 ^ 64; exact BitVec.isLt _),
-      sign_mask64 _ hw]
+      F64.sp64_sign_mask _ hw]
     split_ifs with h
     · rw [show ExecFloat.Binary.toNatBits x / 2 ^ 63 = 0 by omega]; rfl
     · rw [show ExecFloat.Binary.toNatBits x / 2 ^ 63 = 1 by omega]; rfl
@@ -966,7 +961,7 @@ theorem ppFG_tan_int (rest : BitVec 64 → BitVec 32 → Binary64 → Binary64)
       BitVec.toNat_xor, BitVec.toNat_shiftLeft, hpar, hMN]
     have hsm : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x8000000000000000#64).toNat =
         ExecFloat.Binary.toNatBits x / 2 ^ 63 * 2 ^ 63 := by
-      rw [sign_mask64 _ hw]
+      rw [F64.sp64_sign_mask _ hw]
       split_ifs with h
       · rw [show ExecFloat.Binary.toNatBits x / 2 ^ 63 = 0 by omega]; rfl
       · rw [show ExecFloat.Binary.toNatBits x / 2 ^ 63 = 1 by omega]; rfl

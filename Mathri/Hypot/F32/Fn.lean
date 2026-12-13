@@ -118,18 +118,15 @@ theorem hShellIRI_run {ker : Exp KCtx (.tup [.f32, .f32])}
 
 /-! ## The special inputs -/
 
-theorem word_lt (x : Binary32) : ExecFloat.Binary.toNatBits x < 2 ^ 32 :=
-  (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
-
 theorem wAbs_toNat (x : Binary32) : (wAbs x).toNat = ExecFloat.Binary.toNatBits x % 2 ^ 31 := by
   have c : (0x7fffffff#32).toNat = 2 ^ 31 - 1 := rfl
   rw [wAbs, BitVec.toNat_and, c, Nat.and_two_pow_sub_one_eq_mod, BitVec.toNat_ofNat,
-    Nat.mod_eq_of_lt (word_lt x)]
+    Nat.mod_eq_of_lt (Mathri.F32.bits32_lt x)]
 
 /-- Finite exactly when the word of `|x|` is below that of `+∞`. -/
 theorem fin_iff_wAbs (x : Binary32) : Fin32 x ↔ (wAbs x).toNat < 0x7f800000 := by
   rw [Fin32, fin_iff_word, wAbs_toNat]
-  have := word_lt x
+  have := Mathri.F32.bits32_lt x
   omega
 
 /-- The test of the main path: both words below that of `+∞`. -/
@@ -157,7 +154,7 @@ theorem main_iff (x y : Binary32) :
 /-- The word of `|x|` is that of `+∞` exactly at the infinities. -/
 theorem inf_iff_wAbs (x : Binary32) : IsInf32 x ↔ wAbs x = 0x7f800000#32 := by
   have hx := wAbs_toNat x
-  have hw := word_lt x
+  have hw := Mathri.F32.bits32_lt x
   constructor
   · rintro (h | h) <;> subst h <;> decide
   · intro h

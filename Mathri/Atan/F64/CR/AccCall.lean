@@ -38,28 +38,28 @@ theorem asinAccCall_ir (D : ArcAccData) : ArcAccIR (asinAccCall D) (asinAccF D) 
 theorem acosAccCall_ir (D : ArcAccData) : ArcAccIR (acosAccCall D) (acosAccF D) :=
   arc_call_ir _ _ _
 
-theorem bits64_toNat (x : Binary64) : (bits64 x).toNat = ExecFloat.Binary.toNatBits x := by
-  rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (toNatBits_lt64 x)]
-
 theorem atanAccF_spec {D : ArcAccData} (hI : ArcAccInst D) (hL : ArcLinOK D = true) (x : Binary64)
     (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|) (hhi : |val x| < 2 ^ 54) :
     Fin64 (atanAccF D (bits64 x)) ∧ val (atanAccF D (bits64 x)) = Model.roundAt fmt (Real.arctan (val x)) := by
-  have h := atanAccIR_eval a64Pool hL _ (word_cons_zero .nil (bits64 x)) (by rw [bits64_toNat]; exact arcPreAtan_of hI hx hlo hhi)
-  rw [atanAccF, h, bits64_toNat]
+  have h := atanAccIR_eval a64Pool hL _ (word_cons_zero .nil (bits64 x))
+      (by rw [F64.sp64_bits]; exact arcPreAtan_of hI hx hlo hhi)
+  rw [atanAccF, h, F64.sp64_bits]
   exact atanAcc_spec hI hx hlo hhi
 
 theorem asinAccF_spec {D : ArcAccData} (hI : ArcAccInst D) (hL : ArcLinOK D = true) (x : Binary64)
     (hx : Fin64 x) (hlo : 1 / 2 ^ 26 ≤ |val x|) (hhi : |val x| < 1) :
     Fin64 (asinAccF D (bits64 x)) ∧ val (asinAccF D (bits64 x)) = Model.roundAt fmt (Real.arcsin (val x)) := by
-  have h := asinAccIR_eval a64Pool hL _ (word_cons_zero .nil (bits64 x)) (by rw [bits64_toNat]; exact arcPreAsin_of hI hx hlo hhi)
-  rw [asinAccF, h, bits64_toNat]
+  have h := asinAccIR_eval a64Pool hL _ (word_cons_zero .nil (bits64 x))
+      (by rw [F64.sp64_bits]; exact arcPreAsin_of hI hx hlo hhi)
+  rw [asinAccF, h, F64.sp64_bits]
   exact asinAcc_spec hI hx hlo hhi
 
 theorem acosAccF_spec {D : ArcAccData} (hI : ArcAccInst D) (hL : ArcLinOK D = true) (x : Binary64)
     (hx : Fin64 x) (hlo : 1 / 2 ^ 55 ≤ |val x|) (hhi : |val x| < 1) :
     Fin64 (acosAccF D (bits64 x)) ∧ val (acosAccF D (bits64 x)) = Model.roundAt fmt (Real.arccos (val x)) := by
-  have h := acosAccIR_eval a64Pool hL _ (word_cons_zero .nil (bits64 x)) (by rw [bits64_toNat]; exact arcPreAcos_of hI hx hlo hhi)
-  rw [acosAccF, h, bits64_toNat]
+  have h := acosAccIR_eval a64Pool hL _ (word_cons_zero .nil (bits64 x))
+      (by rw [F64.sp64_bits]; exact arcPreAcos_of hI hx hlo hhi)
+  rw [acosAccF, h, F64.sp64_bits]
   exact acosAcc_spec hI hx hlo hhi
 
 end Mathri.Atan

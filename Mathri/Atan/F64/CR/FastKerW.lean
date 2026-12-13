@@ -24,7 +24,7 @@ def a64T2J (j : ℕ) : ℚ := 2 ^ (j / 64) * ((64 + j % 64 : ℕ) : ℚ) / 16384
 theorem a64_tay2_lt {x : Binary64} (fx : Fin64 x) (h0 : 1 / 2 ^ 56 ≤ val x)
     (h : (bits64 x).toNat < wTay2) : val x < 129 / 32768 := by
   obtain ⟨-, hs, -⟩ := a64_word_pos fx h0
-  rw [bits64_toNat] at h
+  rw [F64.sp64_bits] at h
   have := (word_cmp fx (c := wTay2) (by unfold wTay2; norm_num)).1 (by rw [Nat.mod_eq_of_lt hs]; exact h)
   rw [wordAbs_wTay2] at this
   exact (le_abs_self _).trans_lt this
@@ -55,7 +55,7 @@ theorem a64TW2_spec {qh : Binary64} (fqh : Fin64 qh) (h0 : 1 / 2 ^ 56 ≤ val qh
       |val qh - (a64T2 k : ℝ)| ≤ val qh / 2 ^ 7 ∧ OnGrid (val qh - (a64T2 k : ℝ)) ∧
       1 / 256 < (a64T2 k : ℝ) ∧ (a64T2 k : ℝ) ≤ 1 ∧ 129 / 32768 ≤ val qh := by
   obtain ⟨hn, hs, hv⟩ := a64_word_pos fqh h0
-  rw [bits64_toNat] at hb
+  rw [F64.sp64_bits] at hb
   set b := ExecFloat.Binary.toNatBits qh with hbd
   have hb1 : b ≤ wOne64 := by
     by_contra hc

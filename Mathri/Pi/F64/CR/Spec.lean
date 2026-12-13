@@ -15,16 +15,11 @@ set_option maxRecDepth 10000
 
 /-! ## Below `2^-60` -/
 
-/-- The word of `x` as the program reads it. -/
-theorem ux_toNat (x : Binary64) :
-    (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)).toNat = ExecFloat.Binary.toNatBits x := by
-  rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (toNatBits_lt64 x)
-
 /-- The integer path of `sinpi` below `2^-60` is `tinyWord`. -/
 theorem ppTinyCR_sin {x : Binary64} (ht : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 963 * 2 ^ 52) :
     ppTinyCR false x = ExecFloat.Binary.ofNatBits (tinyWord (ExecFloat.Binary.toNatBits x)) := by
   show (tinyCallP []).evalP _ _ = _
-  rw [tinyCallP_eval _ _ (by rw [ux_toNat]; exact ht), ux_toNat]
+  rw [tinyCallP_eval _ _ (by rw [F64.word64_toNat]; exact ht), F64.word64_toNat]
 
 /-- At `±0` the word is `±0`. -/
 theorem tinyWord_zero {X : ℕ} (h : X % 2 ^ 63 = 0) : tinyWord X = X / 2 ^ 63 * 2 ^ 63 := by
@@ -72,7 +67,7 @@ theorem acc_none_grid {d : Binary64} {v : ℝ} (hf : Fin64 d) (hv : val d = v) :
 theorem fin_of_test {k : Binary64}
     (h : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits k) &&& 0x7fffffffffffffff#64).toNat <
       (0x7ff0000000000000#64).toNat) : Fin64 k := by
-  rw [hax64, show (0x7ff0000000000000#64).toNat = 2047 * 2 ^ 52 from rfl] at h
+  rw [F64.word64_abs_toNat, show (0x7ff0000000000000#64).toNat = 2047 * 2 ^ 52 from rfl] at h
   exact (fin_iff_word64 k).2 (by omega)
 
 /-- **A correctly rounded `sin` kernel's promise** on a double-double within `ε·|r| + δ` of `r`:

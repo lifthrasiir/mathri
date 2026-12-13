@@ -63,18 +63,6 @@ theorem abs_cases32 (x : Binary32) :
       change ExecFloat.Binary.toNatBits xa < 2 ^ 32; omega), toNat_xor_sign hw31, ← hxw,
       ExecFloat.Binary.ofNatBits_toNatBits]
 
-theorem sign_mask (w : ℕ) (hw : w < 2 ^ 32) :
-    (BitVec.ofNat 32 w &&& 0x80000000#32) = if w < 2 ^ 31 then 0#32 else 0x80000000#32 := by
-  apply BitVec.eq_of_toNat_eq
-  rw [BitVec.toNat_and, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hw,
-    show (0x80000000#32).toNat = 2 ^ 31 from rfl, Nat.and_two_pow]
-  split_ifs with h
-  · have : w.testBit 31 = false := Nat.testBit_lt_two_pow h
-    simp [this]
-  · have : w.testBit 31 = true := by
-      rw [Nat.testBit_eq_decide_div_mod_eq]; simp; omega
-    simp [this]
-
 /-- The sign of `x` on `d`: `d` for a positive `x`, `-d` for a negative one. -/
 theorem pfSign_eq {fn : PiFn} (hfn : fn ≠ .cos) (x d : Binary32) :
     pfSign fn (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) d =
@@ -85,7 +73,7 @@ theorem pfSign_eq {fn : PiFn} (hfn : fn ≠ .cos) (x d : Binary32) :
       pfSign fn ux d = ExecFloat.Binary.ofNatBits
         ((BitVec.ofNat 32 (ExecFloat.Binary.toNatBits d) ^^^ (ux &&& 0x80000000#32)).toNat) := by
     intro ux _; cases fn <;> first | rfl | exact absurd rfl hfn
-  rw [e _ rfl, sign_mask _ hw]
+  rw [e _ rfl, F32.sign_mask32 _ hw]
   split_ifs
   · rw [BitVec.xor_zero, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hd, ExecFloat.Binary.ofNatBits_toNatBits]
   · exact F32.ofNatBits_xor_sign d
@@ -100,7 +88,7 @@ theorem pfSign_word {fn : PiFn} (hfn : fn ≠ .cos) (x d : Binary32) :
       pfSign fn ux d = ExecFloat.Binary.ofNatBits
         ((BitVec.ofNat 32 (ExecFloat.Binary.toNatBits d) ^^^ (ux &&& 0x80000000#32)).toNat) := by
     intro ux _; cases fn <;> first | rfl | exact absurd rfl hfn
-  rw [e _ rfl, sign_mask _ hw]
+  rw [e _ rfl, F32.sign_mask32 _ hw]
   have hlt : ∀ v : BitVec 32, v.toNat < 2 ^ 32 := fun v => v.isLt
   rw [ExecFloat.Binary.toNatBits_ofNatBits_of_lt _ (hlt _)]
   split_ifs with h
@@ -426,26 +414,13 @@ theorem ax_eq (x : Binary32) :
   apply BitVec.eq_of_toNat_eq
   rw [word_abs_toNat _ hw, F32.toNatBits_abs32, BitVec.toNat_ofNat]; omega
 
-/-- The word `w` is a finite binary32 of value `q`. -/
-def dec32 (w : Nat) (q : ℚ) : Bool :=
-  ExecFloat.Binary.toRat? (ExecFloat.Binary.ofNatBits w : Binary32) == some q
-
-theorem of_dec32 {w : Nat} {q : ℚ} (h : dec32 w q = true) :
-    F32.Fin32 (ExecFloat.Binary.ofNatBits w : Binary32) ∧
-      F32.val (ExecFloat.Binary.ofNatBits w : Binary32) = q := by
-  have h' : ExecFloat.Binary.toRat? (ExecFloat.Binary.ofNatBits w : Binary32) = some q := by
-    simpa [dec32] using h
-  exact ⟨Model.Algebraic.isFinite_of_toRat?_eq_some
-    (value := ExecFloat.Binary.toModel (ExecFloat.Binary.ofNatBits w : Binary32)) h',
-    ExecFloat.Binary.toReal_of_toRat?_eq_some h'⟩
-
 theorem h24_decodes : F32.Fin32 (ExecFloat.Binary.ofNatBits 0x4b800000 : Binary32) ∧
     F32.val (ExecFloat.Binary.ofNatBits 0x4b800000 : Binary32) = ((2 ^ 24 : ℚ) : ℝ) :=
-  of_dec32 (by decide +kernel)
+  F32.of_decodes (by decide +kernel)
 
 theorem one_decodes : F32.Fin32 (ExecFloat.Binary.ofNatBits 0x3f800000 : Binary32) ∧
     F32.val (ExecFloat.Binary.ofNatBits 0x3f800000 : Binary32) = ((1 : ℚ) : ℝ) :=
-  of_dec32 (by decide +kernel)
+  F32.of_decodes (by decide +kernel)
 
 theorem pfF_main (W : CRWords) (fn : PiFn) (ex : List (BitVec 32 × BitVec 32)) {x : Binary32}
     (hx : F32.Fin32 x) (hs : |F32.val x| < 2 ^ 24) :
@@ -537,9 +512,6 @@ theorem pfPos_grid {W : CRWords} (hSN : W.SN.length = 256) (hCS : W.CS.length = 
   subst hK
   refine pfPos_word hSN hCS hZ hok hmem hw31 hft (by rw [htv, hL]; ring) hidx (by omega)
 
-theorem bits_lt (x : Binary32) : ExecFloat.Binary.toNatBits x < 2 ^ 32 :=
-  (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
-
 /-- The word of `pfBig` for the odd functions: a zero with the sign of `x`. -/
 theorem pfBig_word {fn : PiFn} (hfn : fn ≠ .cos) (x : Binary32) :
     ExecFloat.Binary.toNatBits (pfBig fn (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x))) =
@@ -547,9 +519,9 @@ theorem pfBig_word {fn : PiFn} (hfn : fn ≠ .cos) (x : Binary32) :
   have e : pfBig fn (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) =
       ExecFloat.Binary.ofNatBits (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x80000000#32).toNat := by
     cases fn <;> first | rfl | exact absurd rfl hfn
-  have hw := bits_lt x
+  have hw := F32.bits32_lt x
   have hlt : ∀ v : BitVec 32, v.toNat < 2 ^ 32 := fun v => v.isLt
-  rw [e, ExecFloat.Binary.toNatBits_ofNatBits_of_lt _ (hlt _), sign_mask _ hw, zeroOf32]
+  rw [e, ExecFloat.Binary.toNatBits_ofNatBits_of_lt _ (hlt _), F32.sign_mask32 _ hw, zeroOf32]
   split_ifs with h
   · rw [Nat.div_eq_of_lt h]; rfl
   · rw [show ExecFloat.Binary.toNatBits x / 2 ^ 31 = 1 by omega]; rfl
@@ -741,7 +713,7 @@ theorem pfF_tan_int {P : CRTab} {W : CRWords} {hard : List (ℕ × ℕ)} {p : Op
     (h : PfOK P W .tan hard p) {x : Binary32} (hx : F32.Fin32 x) {n : ℤ} (hn : F32.val x = n) :
     ExecFloat.Binary.toNatBits (pfF W .tan (pfEx hard) x) =
       (ExecFloat.Binary.toNatBits x / 2 ^ 31 + n.natAbs) % 2 * 2 ^ 31 := by
-  have hs01 : ExecFloat.Binary.toNatBits x / 2 ^ 31 < 2 := by have := bits_lt x; omega
+  have hs01 : ExecFloat.Binary.toNatBits x / 2 ^ 31 < 2 := by have := F32.bits32_lt x; omega
   by_cases hs : |F32.val x| < 2 ^ 24
   · obtain ⟨hL, hi, hj⟩ := int_entry hx hn
     have hmem : (PiFn.tan, ((128 * (n.natAbs : ℤ)) % 256).toNat, n.natAbs % 2 * 2 ^ 31) ∈

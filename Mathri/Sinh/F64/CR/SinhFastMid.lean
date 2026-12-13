@@ -113,7 +113,7 @@ theorem shMidCRK_spec {ker : Ker64} {acc : BitVec 64 → Binary64} {a : Binary64
   have h1000 : (2 : ℝ) ^ 39 ≤ 2 ^ (1000 : ℤ) := by
     rw [show (2 : ℝ) ^ 39 = 2 ^ (39 : ℤ) by norm_num]
     exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
-  obtain ⟨fs, es, -⟩ := shRnSub fP fN (A := 2 ^ 39) (B := 1)
+  obtain ⟨fs, es, -⟩ := F64.rn_sub fP fN (A := 2 ^ 39) (B := 1)
     (by rw [abs_of_pos (by linarith only [hP0])]; exact hPb) (by rw [abs_of_pos hN0]; exact hNb)
     (by norm_num)
   obtain ⟨fe, ve⟩ := shErr_spec fP fN fs (sub_val fs) hN0.le hNP hP0 (hPb.trans h1000)
@@ -121,7 +121,7 @@ theorem shMidCRK_spec {ker : Ker64} {acc : BitVec 64 → Binary64} {a : Binary64
     have c1 := abs_le_of_sub hF; have c2 := abs_nonneg f; linarith only [c1, c2, hf, hA2]
   have bG : |val G| ≤ 1 := by
     have c1 := abs_le_of_sub hG; have c2 := abs_nonneg g; linarith only [c1, c2, hg, hB1]
-  obtain ⟨fh, eh, ah⟩ := shRnSub fF fG bF bG (by norm_num)
+  obtain ⟨fh, eh, ah⟩ := F64.rn_sub fF fG bF bG (by norm_num)
   have bE : |val (P - (P - N) - N)| ≤ 1 := by
     rw [ve]
     have := weaken_η es

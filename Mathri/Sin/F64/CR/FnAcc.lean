@@ -42,12 +42,6 @@ theorem c64FnG_run (name : String) (acc : Exp [.u64, .u64, .f64] .f64) (x : Bina
   unfold c64FnG Fn1D.run Exp.eval c64IRG
   simp only [Exp.evalP, Env.get, decide_eq_true_eq]
 
-/-- The magnitude bits of a word. -/
-theorem c64_hax (x : Binary64) : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&&
-    0x7fffffffffffffff#64).toNat = ExecFloat.Binary.toNatBits x % 2 ^ 63 := by
-  rw [BitVec.toNat_and, BitVec.toNat_ofNat, show (0x7fffffffffffffff#64).toNat = 2 ^ 63 - 1 from rfl,
-    Nat.and_two_pow_sub_one_eq_mod, Nat.mod_mod_of_dvd _ (by norm_num)]
-
 set_option maxRecDepth 10000 in
 /-- A finite input either is returned as it is, where `RN(sin x) = x`, or goes through the accurate
 path (`AccNear`, no axiom). -/
@@ -62,7 +56,7 @@ theorem c64Fn_fin (name : String) (x : Binary64) (hx : Fin64 x) :
   rw [c64Fn, c64FnG_run]
   have hf1 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 2047 * 2 ^ 52 := by omega
   simp only
-  rw [c64_hax, c1, c2]
+  rw [F64.word64_abs_toNat, c1, c2]
   simp only [hf1, ↓reduceIte]
   by_cases ht : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 997 * 2 ^ 52
   · simp only [ht, ↓reduceIte]
@@ -88,7 +82,7 @@ theorem c64Fn_nan (name : String) : ∀ x : Binary64, ¬ Fin64 x → ExecFloat.B
   have hf1 : ¬ ExecFloat.Binary.toNatBits x % 2 ^ 63 < 2047 * 2 ^ 52 := by
     have := toNatBits_lt64 x; omega
   simp only
-  rw [c64_hax, c1]
+  rw [F64.word64_abs_toNat, c1]
   simp only [hf1, ↓reduceIte]
   decide
 
@@ -109,7 +103,7 @@ theorem c64Fn_zero (name : String) : ∀ x : Binary64, Fin64 x → val x = 0 →
   have hf1 : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 2047 * 2 ^ 52 := by
     have := toNatBits_lt64 x; omega
   simp only
-  rw [c64_hax, c1, c2]
+  rw [F64.word64_abs_toNat, c1, c2]
   simp only [hf1, ht, ↓reduceIte]
 
 set_option maxRecDepth 10000 in
