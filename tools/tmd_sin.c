@@ -14,17 +14,45 @@
 
      cc -O2 -o tmd_sin tools/tmd_sin.c -lmpfr -lgmp
      ./tmd_sin core-math/src/binary64/sin/sin.wc
+
+   With the argument `in` it audits instead the strict axiom of `mathri_sin_in`
+   (Mathri/Sin/F64/IN/TMD.lean): d(x) is the distance from sin x to the nearest binary64, relative
+   to |sin x|, for |x| >= 2^-26. The searches behind the list look for inputs near binary64 numbers
+   as well as midpoints (BaCSeL's -rnd_mode all). Every listed input but the axiom's 6 exceptions
+   must be farther than 2^-124·|sin x|, and for the exceptions the words of RD(sin x) and RU(sin x)
+   must be the stated ones (tools/tmd_in64.h).
+
+   Below X0 = 0x1.7137449123d0bp-26, on [2^-26, X0): there x - x^3/6 < sin x < x and x^3/6 is
+   below the spacing of the binary64 numbers under x, so sin x lies strictly between x and the one
+   below it, pred(x). Its distance to x, x - sin x, grows with x, and its distance to pred(x)
+   shrinks: d(x) is smallest at one end, and the tool checks both.
+
+     ./tmd_sin in core-math/src/binary64/sin/sin.wc   # prints OK and exits with 0
 */
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <mpfr.h>
+#include "tmd_in64.h"
 
 #define BITS 120
 
+/* The exceptions of the strict axiom (Mathri/Sin/F64/IN/TMD.lean). */
+static const in64_exc IN_EXC[] = {
+  {0x3ebe0000000001c2, 0x3ebdfffffffff02e, 0x3ebdfffffffff02f}, /* 0x1.e0000000001c2p-20 */
+  {0x3ece000000000708, 0x3ecdffffffffc0b8, 0x3ecdffffffffc0b9}, /* 0x1.e000000000708p-19 */
+  {0x3fdfe767739d0f6d, 0x3fde9950730c4695, 0x3fde9950730c4696}, /* 0x1.fe767739d0f6dp-2 */
+  {0x4046c6cbc45dc8de, 0x3fefffffffffffff, 0x3ff0000000000000}, /* 0x1.6c6cbc45dc8dep+5 */
+  {0x416b951f1572eba5, 0xbff0000000000000, 0xbfefffffffffffff}, /* 0x1.b951f1572eba5p+23 */
+  {0x7506ac5b262ca1ff, 0x3fefffffffffffff, 0x3ff0000000000000}, /* 0x1.6ac5b262ca1ffp+849 */
+};
+
 int main(int argc, char **argv) {
-  if (argc != 2) { fprintf(stderr, "usage: %s sin.wc\n", argv[0]); return 2; }
+  if (argc == 3 && !strcmp(argv[1], "in"))
+    return in64_run("sin", mpfr_sin, argv[2], 0x1p-26, 0x1.7137449123d0bp-26, 124, IN_EXC,
+                    (int)(sizeof IN_EXC / sizeof IN_EXC[0])) != 0;
+  if (argc != 2) { fprintf(stderr, "usage: %s [in] sin.wc\n", argv[0]); return 2; }
   FILE *in = fopen(argv[1], "r");
   if (!in) { perror(argv[1]); return 2; }
   mpfr_t X, S, F, T;

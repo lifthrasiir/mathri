@@ -21,12 +21,27 @@
 
      cc -O2 -o tmd_tan tools/tmd_tan.c -lmpfr -lgmp
      ./tmd_tan core-math/src/binary64/tan/tan.wc
+
+   With the argument `in` it audits instead the strict axiom of `mathri_tan_in`
+   (Mathri/Tan/F64/IN/TMD.lean): d(x) is the distance from tan x to the nearest binary64, relative
+   to |tan x|, for |x| >= 2^-27. The searches behind the list look for inputs near binary64 numbers
+   as well as midpoints (BaCSeL's -rnd_mode all). Every listed input but the axiom's 2 exceptions
+   must be farther than 2^-122·|tan x|, and for the exceptions the words of RD(tan x) and RU(tan x)
+   must be the stated ones (tools/tmd_in64.h).
+
+   Below X0 = 0x1.d12ed0af1a27ep-27, on [2^-27, X0): there x < tan x < x + x^3/2 and x^3/2 is below
+   the spacing 2^-79 of the binary64 numbers above x, so tan x lies strictly between x and the next
+   one, succ(x). Its distance to x, tan x - x, grows with x, and its distance to succ(x) shrinks:
+   d(x) is smallest at one end, and the tool checks both.
+
+     ./tmd_tan in core-math/src/binary64/tan/tan.wc   # prints OK and exits with 0
 */
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <mpfr.h>
+#include "tmd_in64.h"
 
 #define BITS 122
 #define HARD_X 0x1.dffffffffff1fp-22
@@ -52,8 +67,17 @@ static double dist(double x, int *above) {
   return -log2(mpfr_get_d(T, MPFR_RNDN));
 }
 
+/* The exceptions of the strict axiom (Mathri/Tan/F64/IN/TMD.lean). */
+static const in64_exc IN_EXC[] = {
+  {0x3eadfffffffffc7c, 0x3eae000000000545, 0x3eae000000000546}, /* 0x1.dfffffffffc7cp-21 */
+  {0x3ebdfffffffff1f0, 0x3ebe000000001517, 0x3ebe000000001518}, /* 0x1.dfffffffff1fp-20 */
+};
+
 int main(int argc, char **argv) {
-  if (argc != 2) { fprintf(stderr, "usage: %s tan.wc\n", argv[0]); return 2; }
+  if (argc == 3 && !strcmp(argv[1], "in"))
+    return in64_run("tan", mpfr_tan, argv[2], 0x1p-27, 0x1.d12ed0af1a27ep-27, 122, IN_EXC,
+                    (int)(sizeof IN_EXC / sizeof IN_EXC[0])) != 0;
+  if (argc != 2) { fprintf(stderr, "usage: %s [in] tan.wc\n", argv[0]); return 2; }
   FILE *in = fopen(argv[1], "r");
   if (!in) { perror(argv[1]); return 2; }
   mpfr_init2(X, 53);

@@ -14,17 +14,47 @@
 
      cc -O2 -o tmd_cos tools/tmd_cos.c -lmpfr -lgmp
      ./tmd_cos core-math/src/binary64/cos/cos.wc
+
+   With the argument `in` it audits instead the strict axiom of `mathri_cos_in`
+   (Mathri/Cos/F64/IN/TMD.lean): d(x) is the distance from cos x to the nearest binary64, relative
+   to |cos x|, for |x| >= 2^-27. The searches behind the list look for inputs near binary64 numbers
+   as well as midpoints (BaCSeL's -rnd_mode all). Every listed input but the axiom's 9 exceptions
+   must be farther than 2^-124·|cos x|, and for the exceptions the words of RD(cos x) and RU(cos x)
+   must be the stated ones (tools/tmd_in64.h).
+
+   Below X0 = 0x1.6a09e667f3a63p-27, on [2^-27, X0): there 1 - x^2/2 < cos x < 1 and x^2/2 < 2^-54,
+   so cos x lies strictly between 1 - 2^-53 and 1, at least 2^-54 from the first and x^2/2 - x^4/24
+   from the second, which grows with x: d(x) is smallest at one end, and the tool checks both.
+
+     ./tmd_cos in core-math/src/binary64/cos/cos.wc   # prints OK and exits with 0
 */
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <mpfr.h>
+#include "tmd_in64.h"
 
 #define BITS 120
 
+/* The exceptions of the strict axiom (Mathri/Cos/F64/IN/TMD.lean). */
+static const in64_exc IN_EXC[] = {
+  {0x3e88000000000009, 0x3fefffffffffff70, 0x3fefffffffffff71}, /* 0x1.8000000000009p-23 */
+  {0x3e98000000000024, 0x3feffffffffffdc0, 0x3feffffffffffdc1}, /* 0x1.8000000000024p-22 */
+  {0x3ea8000000000090, 0x3feffffffffff700, 0x3feffffffffff701}, /* 0x1.800000000009p-21 */
+  {0x3eb20000000000f3, 0x3fefffffffffebc0, 0x3fefffffffffebc1}, /* 0x1.20000000000f3p-20 */
+  {0x3eb8000000000240, 0x3fefffffffffdc00, 0x3fefffffffffdc01}, /* 0x1.800000000024p-20 */
+  {0x3ebe000000000465, 0x3fefffffffffc7c0, 0x3fefffffffffc7c1}, /* 0x1.e000000000465p-20 */
+  {0x3ec20000000003cc, 0x3fefffffffffaf00, 0x3fefffffffffaf01}, /* 0x1.20000000003ccp-19 */
+  {0x4056c6cbc45dc8de, 0xbff0000000000000, 0xbfefffffffffffff}, /* 0x1.6c6cbc45dc8dep+6 */
+  {0x7516ac5b262ca1ff, 0xbff0000000000000, 0xbfefffffffffffff}, /* 0x1.6ac5b262ca1ffp+850 */
+};
+
 int main(int argc, char **argv) {
-  if (argc != 2) { fprintf(stderr, "usage: %s cos.wc\n", argv[0]); return 2; }
+  if (argc == 3 && !strcmp(argv[1], "in"))
+    return in64_run("cos", mpfr_cos, argv[2], 0x1p-27, 0x1.6a09e667f3a63p-27, 124, IN_EXC,
+                    (int)(sizeof IN_EXC / sizeof IN_EXC[0])) != 0;
+  if (argc != 2) { fprintf(stderr, "usage: %s [in] cos.wc\n", argv[0]); return 2; }
   FILE *in = fopen(argv[1], "r");
   if (!in) { perror(argv[1]); return 2; }
   mpfr_t X, S, F, T;
