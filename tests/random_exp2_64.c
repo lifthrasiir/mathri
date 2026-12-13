@@ -61,6 +61,10 @@ static const uint64_t fixed[] = {
     0xc0874910d52d3051, 0xc0874910d52d3052, 0xc0874910d52d3053, /* -1075·log 2 */
     0xc0874385446d71c3, 0xc0874385446d71c4,                     /* -1074·log 2 */
     0xc086232bdd7abcd2, 0xc086232bdd7abcd3, 0xc086232bdd7abcd1, /* -1022·log 2 */
+    0xc0874385446d71c2, 0xc0861da04cbafe43, 0xc0861da04cbafe44, /* -1074·log 2, -1021·log 2 */
+    0x3d90000000000000, 0x3d8fffffffffffff, 0xbd90000000000000, 0xbd8fffffffffffff, /* 2^-38 */
+    0x3ca0000000000000, 0x3c9fffffffffffff, 0xbca0000000000000, 0xbc9fffffffffffff, /* 2^-53 */
+    0x3cb0000000000000, 0xbcb0000000000000, 0xbd8ffffffffffff0, 0x3d8ffffffffffff0,
 #else
 #define MPFR_F mpfr_exp2
 #define X_HI 1024.0

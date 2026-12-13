@@ -276,7 +276,12 @@ import Mathri.Exp.F64.CR.Spec
 import Mathri.Exp.F64.CR.TMD
 import Mathri.Exp.F64.Err
 import Mathri.Exp.F64.Fn
+import Mathri.Exp.F64.IN.Fn
+import Mathri.Exp.F64.IN.Gen
+import Mathri.Exp.F64.IN.Spec
 import Mathri.Exp.F64.IN.TMD
+import Mathri.Exp.F64.IN.Tiny
+import Mathri.Exp.F64.IN.TinyErr
 import Mathri.Exp.F64.Inst
 import Mathri.Exp.F64.Kernel
 import Mathri.Exp.F64.NoFma

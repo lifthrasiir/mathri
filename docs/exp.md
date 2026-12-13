@@ -65,6 +65,29 @@ It uses FMA; without it, `mathri_exp_p1` is served as described in [Without FMA]
 
 It rests on `Mathri.TMD.exp_tmd` in [`Mathri/Exp/F64/CR/TMD.lean`](../Mathri/Exp/F64/CR/TMD.lean): no binary64 `x` in `(-1075·log 2, 1024·log 2)` with `|x| ≥ 2^-56` has `e^x` within 2<sup>-118</sup>·e<sup>x</sup> of a rounding boundary. CORE-MATH's hard cases of `exp` (`src/binary64/exp/exp.wc`) come no closer than 2<sup>-111.69</sup>·e<sup>x</sup>, and [`tools/tmd_exp.c`](../tools/tmd_exp.c) re-checks the list with MPFR, along with the inputs around the two crossings of tiny inputs with a midpoint and around both ends of the range.
 
+## Interval version
+
+`mathri_exp_in` (`Mathri/Exp/F64/IN/`, theorem `Mathri.Exp.F64.IN.Gen.certified`) returns an enclosure `[lo, hi]` of e<sup>x</sup> with no finite binary64 strictly inside (`ExpSpec64In`). It runs the shell and the main path of `mathri_exp2_in` ([exp2.md](exp2.md#interval-version)) on `x/log 2`, around `cr`'s kernel and the accurate path above with the truncating output (`exp_accurate_in`), and a tiny path in front:
+
+    x ≥ 0x1.62e42fefa39fp9      → [MAX, +∞]              the least binary64 above 1024·log 2
+    x < -0x1.74385446d71c3p9    → [+0, 2^-1074]          the greatest binary64 up to 1074·log 2
+    |x| < 2^-56                 → endsF(1, x)
+    |x| < 2^-38                 → the tiny path
+    otherwise                   → exp2_in's fast path from -1021·log 2 up, its accurate path else
+
+The tiny path takes `c = RN(1 + x)` and the sign of `e^x - c` from a Taylor polynomial (`tinyF` in `Fn.lean`):
+
+    c = 1 + x;  D = x - (c - 1)                          D = 1 + x - c, exact (Fast2Sum)
+    p = |x|·|x|;  pl = fma(|x|, |x|, -p)                 pl = x² - p, exact
+    m = x·(p·(C3 + x·C4))                                ≈ x³/6 + x⁴/24, within 2^-164
+    e = (D + p·0.5) + (pl·0.5 + m)                       the sign of e^x - c
+
+With `g = e^x - 1 - x - x²/2`, `e^x - c = (D + p/2) + pl/2 + g`. Either `-D` and `p/2` are within a factor of two and `D + p/2` is exact (Sterbenz), or `|D + p/2| ≥ p/4`, far above every rounding error; either way `e` has the sign of `e^x - c` once `|e^x - c| > 2^-161` (`TinyErr.lean`). `c` is a nearest binary64 to `1 + x`, within `x²` of `e^x`, and the binary64 numbers there are 2<sup>-54</sup> apart, so none lies between `c` and `e^x` (`gap_tiny`, `Tiny.lean`).
+
+It rests on `Mathri.TMD.exp_in_tmd` in [`Mathri/Exp/F64/IN/TMD.lean`](../Mathri/Exp/F64/IN/TMD.lean), in two tiers: from `|x| ≥ 2^-38` up, no binary64 within 2<sup>-118</sup>·e<sup>x</sup> of e<sup>x</sup> (for the accurate path, which truncates); for `2^-53 ≤ |x| < 2^-38`, none within 2<sup>-160</sup>·e<sup>x</sup> (for the tiny path). Near `±2^-k`, e<sup>x</sup> comes much closer to the binary64 numbers around `1` than elsewhere. CORE-MATH's list holds the cases of every rounding mode down to 2<sup>-53</sup>; the closest are `-0x1.0000000002p-38` at 2<sup>-115.58</sup>·e<sup>x</sup> and `0x1.fffffffffffffp-53` at 2<sup>-157.58</sup>·e<sup>x</sup>, and `tools/tmd_exp.c in` re-checks the list along with the inputs around each `±2^k` for `-53 ≤ k ≤ -38`, the crossings of tiny inputs with `1 - 2^-53` and `1 + 2^-52`, and both ends of the range. Below 2<sup>-53</sup> no axiom is needed: e<sup>x</sup> lies between `1` and a neighbour of `1`, at least 2<sup>-114</sup> from both (`tiny_far`).
+
+Without FMA, `mathri_exp_in` runs the FMA-free kernel below, and Dekker's square for `pl` (`dkE`, `Mathri/F64/Dekker.lean`).
+
 ## Without FMA
 
 Without FMA, `mathri_exp_p0` and `mathri_exp_cr` run the same programs with three changes to the kernel (`efnKer64` in `Mathri/Exp/F64/NoFma/Kernel.lean`):

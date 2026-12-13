@@ -93,4 +93,17 @@ def expfIn : InFamily IR.Fn1I where
 def ofExpfIn (c : CertifiedExpfIn) : InImpl expfIn :=
   ⟨c.fn, c.theorem_, some "Mathri.TMD.expf_in_tmd", c.sound, none⟩
 
+/-- The interval version of `exp`. -/
+def expIn : InFamily IR.Fn1DI where
+  name := "exp"
+  progs := .f64
+  promise f := ExpSpec64In f.run
+  doc := "for every finite binary64 x, mathri_exp_in(x) is [lo, hi] with lo <= e^x <= hi and no
+   finite binary64 strictly between lo and hi (lo == hi when x = 0; hi = +inf above the largest
+   finite value); +inf gives [+inf, +inf], -inf gives [+0, +0], NaN gives [NaN, NaN]."
+
+/-- The interval `exp` with FMA, and its FMA-free variant. -/
+def ofExpIn (c n : CertifiedExpIn) : InImpl expIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.exp_in_tmd", c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
+
 end Mathri.Exp
