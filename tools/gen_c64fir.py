@@ -12,6 +12,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from gen_d1ir import Prog, table_loads  # noqa: E402
+from leanmod import as_module
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'Mathri', 'Sin', 'F64', 'CR', 'FastKernelIR.lean')
@@ -94,7 +95,7 @@ def main():
     P = Prog(K.ctx)
     P.lets = [x for x in K.lets if x[0] not in ('e', 'lb', 'ub')]
     with open(OUT, 'w', encoding='utf-8', newline='\n') as f:
-        f.write(SRC.replace('PBODY', P.emit(PAIR)).replace('BODY', K.emit(FINAL)))
+        f.write(as_module(SRC.replace('PBODY', P.emit(PAIR)).replace('BODY', K.emit(FINAL))))
 
 
 if __name__ == '__main__':

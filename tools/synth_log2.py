@@ -28,6 +28,7 @@ import random
 import struct
 import sys
 from fractions import Fraction as F
+from leanmod import as_module
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'Mathri', 'Log2', 'F64', 'Data.lean')
@@ -346,7 +347,7 @@ def D : L64AccData where
 end Mathri.Log2.F64.Data
 '''
     with open(OUT, 'w', encoding='utf-8', newline='\n') as f:
-        f.write(out)
+        f.write(as_module(out))
     cs = ' '.join(rat(c) for c in C)
     c7s = ', '.join([rat(C[0]) + ' + ' + rat(C[1]), rat(C[2])] + [rat(c) for c in C[4:9]])
     inst = f'''/-
@@ -413,7 +414,7 @@ def crNoFma : CertifiedLog2CR where
 end Mathri.Log2.F64.Inst
 '''
     with open(OUT_INST, 'w', encoding='utf-8', newline='\n') as f:
-        f.write(inst)
+        f.write(as_module(inst))
 
 
 if __name__ == '__main__':

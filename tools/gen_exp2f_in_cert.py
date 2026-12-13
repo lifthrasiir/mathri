@@ -24,6 +24,7 @@ import sys
 from decimal import Decimal
 
 from lanescale import L, LN2, N, P, W, constants, grid, lane, lst, ename, simulate
+from leanmod import as_module
 
 K, M = 3, 53           # margin: b(x) = 3 2^-53 2^x
 PART = 64              # blocks per kernel check
@@ -150,7 +151,7 @@ def region : RegionS where
         out.append(f"/-- The hard case `0x{w:08x}`, between `0x{y:08x}` and the next binary32. -/\n"
                    f"theorem hard_{w:08x} : region.betweenOK {J} {s} {Nn} {E} = true := by\n  decide +kernel\n")
     out.append(f"end Mathri.Exp2.F32.IN.Cert.{name}\n")
-    open(os.path.join(OUT, name + ".lean"), "w", encoding="utf-8", newline="\n").write("\n".join(out))
+    open(os.path.join(OUT, name + ".lean"), "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out)))
     return name
 
 
@@ -230,7 +231,7 @@ theorem {low}_spec : ∀ k, 1 ≤ k → k ≤ {kmax} →
         out.append("  | 0, h, _ => absurd h (by decide)\n")
     out.append("end Mathri.Exp2.F32.IN.Cert\n")
     path = os.path.join(ROOT, "Mathri", "Exp2", "F32", "IN", "Cert.lean")
-    open(path, "w", encoding="utf-8", newline="\n").write("\n".join(out))
+    open(path, "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out)))
 
 
 main()

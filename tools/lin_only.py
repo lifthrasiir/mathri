@@ -12,7 +12,9 @@ pat = re.compile(r'(?<![\w?.])linarith(?![\w?!])(?!\s+only)(?![ \t]*\[)')
 occ = [m.start() for m in pat.finditer(src)]
 k = iter(range(len(occ)))
 probe = re.sub(r'maxHeartbeats \d+', 'maxHeartbeats 0', pat.sub(lambda m: f'linarith_min {next(k)}', src))
-lines = probe.split('\n')
+# the probe is not a `module`, so the inserted `elab` needs no `meta` (it still imports modules)
+lines = [l.removeprefix('public ') if l.startswith('public import ') else l
+         for l in probe.split('\n') if l not in ('module', '@[expose] public section')]
 idx = max(i for i, l in enumerate(lines) if l.startswith('import '))
 lines.insert(idx + 1, open(os.path.join(os.path.dirname(sys.argv[0]), 'LinMin.lean'), encoding='utf-8').read())
 tmp = os.path.join(os.path.dirname(p), 'LinOnlyProbe.lean')

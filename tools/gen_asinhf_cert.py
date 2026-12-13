@@ -24,6 +24,7 @@ from decimal import Decimal, getcontext
 
 from lanescale import L, N, P, cl, enc, ename, grid, lst
 from lanehyp import lane, lane_ok, simulate
+from leanmod import as_module
 
 getcontext().prec = 80
 EMIN = -13
@@ -209,7 +210,7 @@ def emit_cells(cells):
                    f"  ({low}fHard.lookup w).isSome || {low}Good.any (·.w == w)\n")
     out.append("end Mathri.Asinh.F32.CR.Cells\n")
     open(os.path.join(ROOT, "Mathri", "Asinh", "F32", "CR", "Cells.lean"), "w", encoding="utf-8",
-         newline="\n").write("\n".join(out))
+         newline="\n").write(as_module("\n".join(out)))
 
 
 def emit(d, exc, near):
@@ -286,7 +287,7 @@ theorem near_ok : near.all (fun c => region.nearOK c.1 c.2.1 c.2.2.1 c.2.2.2 &&
   decide +kernel
 """)
     out.append(f"end Mathri.Asinh.F32.CR.Cert.{name}\n")
-    open(os.path.join(OUT, name + ".lean"), "w", encoding="utf-8", newline="\n").write("\n".join(out))
+    open(os.path.join(OUT, name + ".lean"), "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out)))
     return name
 
 
@@ -363,7 +364,7 @@ theorem {low}_spec : ∀ k, {kmin} ≤ k → k ≤ 19 →
         out.append("")
     out.append("end Mathri.Asinh.F32.CR.Cert\n")
     open(os.path.join(ROOT, "Mathri", "Asinh", "F32", "CR", "Cert.lean"), "w", encoding="utf-8",
-         newline="\n").write("\n".join(out))
+         newline="\n").write(as_module("\n".join(out)))
 
 
 def main():

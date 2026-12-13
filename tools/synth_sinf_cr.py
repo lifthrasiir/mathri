@@ -21,6 +21,7 @@ import mpmath as mp
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from synth_sinf import ROOT, PI_LO, PI_HI  # noqa: E402
+from leanmod import as_module
 
 mp.mp.prec = 320
 
@@ -276,7 +277,7 @@ def certified : CertifiedSinCR where
 end {mod}
 """)
     with open(path, 'w', encoding='utf-8', newline='\n') as f:
-        f.write(''.join(o))
+        f.write(as_module(''.join(o)))
 
 
 def main():

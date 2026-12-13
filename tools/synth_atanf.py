@@ -15,6 +15,7 @@ enclosure of the arctangent (`Mathri.Atan.atTabOK`, the series of degree `D`).
 import os
 import struct
 from fractions import Fraction as F
+from leanmod import as_module
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'Mathri', 'Atan', 'F32', 'Data.lean')
@@ -88,7 +89,7 @@ theorem inst : AtInst W ({cq[0].numerator} / {cq[0].denominator} : ℚ) ({cq[1].
 end Mathri.Atan.F32.Data
 '''
     with open(OUT, 'w') as f:
-        f.write(out)
+        f.write(as_module(out))
 
 
 if __name__ == '__main__':

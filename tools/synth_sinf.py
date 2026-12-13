@@ -18,6 +18,7 @@ from fractions import Fraction as F
 
 import mpmath as mp
 from modname import instance_module, module_path  # noqa: E402
+from leanmod import as_module
 
 mp.mp.prec = 256
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -578,7 +579,7 @@ end {mod}
     out = module_path(mod)
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "w") as f:
-        f.write(lean)
+        f.write(as_module(lean))
     log(f"wrote {os.path.relpath(out, ROOT)}")
 
 

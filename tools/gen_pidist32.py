@@ -14,6 +14,7 @@ Usage: tools/gen_pidist32.py
 import math
 import os
 from fractions import Fraction as F
+from leanmod import as_module
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'Mathri', 'F32', 'PiDistHCert.lean')
@@ -99,7 +100,7 @@ def main():
     rows = [binade_row(E) for E in range(EMIN, EMAX + 1)]
     body = ',\n  '.join(f'({E}, {a1}, {b1}, {a2}, {b2})' for E, a1, b1, a2, b2 in rows)
     with open(OUT, 'w', encoding='utf-8', newline='\n') as f:
-        f.write(SRC.replace('{body}', body).replace('{{', '{').replace('}}', '}'))
+        f.write(as_module(SRC.replace('{body}', body).replace('{{', '{').replace('}}', '}')))
 
 
 if __name__ == '__main__':

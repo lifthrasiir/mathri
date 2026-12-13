@@ -23,6 +23,7 @@ import os
 import re
 import struct
 from fractions import Fraction as F
+from leanmod import as_module
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'Mathri', 'Log2', 'F32', 'Inst.lean')
@@ -263,7 +264,7 @@ def cr : CertifiedLog2fCR where
 end Mathri.Log2.F32.Inst
 '''
     with open(OUT, 'w', encoding='utf-8', newline='\n') as f:
-        f.write(out)
+        f.write(as_module(out))
 
 
 if __name__ == '__main__':

@@ -15,6 +15,7 @@ import struct
 from fractions import Fraction as F
 
 import mpmath as mp
+from leanmod import as_module
 
 mp.mp.dps = 60
 
@@ -75,7 +76,7 @@ theorem tabOK : p1TabOK T = true := by decide +kernel
 end Mathri.Exp2.F64.P1.Data
 '''
     with open(OUT, 'w', encoding='utf-8', newline='\n') as f:
-        f.write(out)
+        f.write(as_module(out))
 
 
 if __name__ == '__main__':

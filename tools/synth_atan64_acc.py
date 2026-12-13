@@ -20,6 +20,7 @@ from fractions import Fraction as Fr
 
 import gmpy2
 from gmpy2 import mpfr
+from leanmod import as_module
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'Mathri', 'Atan', 'F64', 'CR', 'AccData.lean')
@@ -184,7 +185,7 @@ theorem inst : ArcAccInst D :=
 end Mathri.Atan.F64.CR.AccData
 '''
     with open(OUT, 'w') as f:
-        f.write(out)
+        f.write(as_module(out))
 
 
 if __name__ == '__main__':

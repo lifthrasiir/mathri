@@ -73,7 +73,7 @@ def src(mod):
 
 
 def imports(mod):
-    return re.findall(r'^import\s+(Mathri\S*)', src(mod).read_text(encoding='utf-8'), re.M)
+    return re.findall(r'^(?:(?:public|meta|private)\s+)*import\s+(Mathri\S*)', src(mod).read_text(encoding='utf-8'), re.M)
 
 
 def graph(root='Mathri'):
@@ -150,22 +150,31 @@ def _trace(m):
     return _leaves(json.loads(path.read_text(encoding='utf-8'))['inputs'], [])
 
 
-def _legacy(m):
-    """Lake's hash of a module's transitive imports (`legacyTransTrace`): its imports' own such
-    hashes and .olean hashes, mixed in order, as its .trace records them. It is current when the
-    module is up to date."""
+def _transitive(m, public):
+    """Lake's hash of a module's transitive imports, as its importers record it: its imports' own
+    such hashes and artifact hashes, mixed in order, as its .trace records them. `public` for a
+    `module` (`transitive imports (public)`, `:importArts`), else the legacy captions. It is current
+    when the module is up to date."""
+    keys = ((' transitive imports (public)', ':importArts') if public
+            else (' transitive imports (legacy)', ':importAllArts'))
     h = _NIL
     for k, v in _trace(m):
-        if k.endswith(' transitive imports (legacy)') or k.endswith(':importAllArts'):
+        if k.endswith(keys):
             h = _mix(h, int(v, 16))
     return _hex(h)
+
+
+def _hash_file(m, ext):
+    return int((OLEAN / (m.replace('.', '/') + ext + '.hash')).read_text(encoding='utf-8').strip(), 16)
 
 
 def up_to_date(m, deps):
     """Whether Lake would replay the module: its .trace records the hash of its current source and,
     for each Mathri import, of its current .olean and of its transitive imports (so a change deep
     below that leaves the imports' .olean files as they were still counts). The test is Lake's (as
-    of Lean 4.36, for non-`module` files), so a checkout that only touches sources costs nothing; if
+    of Lean 4.36: a `module` records its imports' public .olean; a file that is not one, all of
+    their artifacts, which is tested exactly only when the import is not a `module` either, and
+    otherwise counts as outdated), so a checkout that only touches sources costs nothing; if
     Lake's hashing changes, every module looks outdated and the build is merely slower. It reads
     the imports' traces, so it holds only once they are up to date (`outdated` goes in order)."""
     base = OLEAN / m.replace('.', '/')
@@ -174,12 +183,20 @@ def up_to_date(m, deps):
         text = src(m).read_bytes().replace(b'\r\n', b'\n')
         if not any(k.endswith('.lean') and v == _hex(_mix(_NIL, _murmur(text))) for k, v in rec.items()):
             return False
+        module = rec.get('isModule: true') is not None
         for d in deps[m]:
-            olean = int((OLEAN / (d.replace('.', '/') + '.olean.hash')).read_text(encoding='utf-8').strip(), 16)
-            if rec.get(f'{d}:importAllArts') != _hex(_mix(_NIL, olean)):
-                return False
-            if rec.get(f'{d} transitive imports (legacy)') != _legacy(d):
-                return False
+            olean = _hash_file(d, '.olean')
+            if module:
+                # a `module` sees only the public .olean of its imports
+                if rec.get(f'{d}:importArts') != _hex(_mix(_NIL, olean)):
+                    return False
+                if rec.get(f'{d} transitive imports (public)') != _transitive(d, True):
+                    return False
+            else:
+                if rec.get(f'{d}:importAllArts') != _hex(_mix(_NIL, olean)):
+                    return False  # also when `d` is a `module`: Lake mixes in all its artifacts
+                if rec.get(f'{d} transitive imports (legacy)') != _transitive(d, False):
+                    return False
         return base.with_suffix('.olean').exists()
     except (OSError, ValueError, KeyError, TypeError):
         return False
@@ -249,6 +266,7 @@ def schedule(deps, order, todo, costs, budget, jobs, dry):
         prio[m] = cost(costs, m)['time'] + max((prio[u] for u in users[m]), default=0)
     done = set(deps) - todo
     running = {}
+    failed = set()
     total = len(todo)
 
     def tag(extra=0):  # the progress: modules built of those to build
@@ -282,10 +300,14 @@ def schedule(deps, order, todo, costs, budget, jobs, dry):
                     print(f'{tag(rc == 0)} {"built" if rc == 0 else "FAILED"} {m}{note}', flush=True)
                     if rc != 0 or re.search(r'warning|error', text):
                         sys.stdout.write(text)
-                if rc != 0:
-                    for k in running.values():
-                        k.kill()
-                    return rc
+                if rc != 0:  # keep going: drop the module and everything above it
+                    failed.add(m)
+                    stack = [m]
+                    while stack:
+                        x = stack.pop()
+                        todo.discard(x)
+                        stack += [u for u in users[x] if u in todo]
+                    continue
                 done.add(m)
                 todo.discard(m)
         # over the budget: kill the newest module and queue it again
@@ -303,6 +325,15 @@ def schedule(deps, order, todo, costs, budget, jobs, dry):
                                       for m, j in running.items())
         ready = sorted((m for m in todo if m not in running and all(d in done for d in deps[m])),
                        key=lambda m: -prio[m])
+        # a module whose imports came out of their builds with the same public .olean (a `module`
+        # importing a changed proof) is up to date after all: skip it without starting Lake
+        while not dry and ready and (fresh := [m for m in ready if up_to_date(m, deps)]):
+            for m in fresh:
+                print(f'{tag(1)} up to date {m}', flush=True)
+                done.add(m)
+                todo.discard(m)
+            ready = sorted((m for m in todo if m not in running and all(d in done for d in deps[m])),
+                           key=lambda m: -prio[m])
         for m in ready:
             c = cost(costs, m)['mem'] + LAKE
             if running and (est + c > budget or jobs and len(running) >= jobs):
@@ -314,7 +345,9 @@ def schedule(deps, order, todo, costs, budget, jobs, dry):
                 running[m] = type('J', (), {'t0': 0, 'peak': 0})()
         if not dry:
             time.sleep(1)
-    return 0
+    if failed:
+        print('buildpar: FAILED', ' '.join(sorted(failed)), flush=True)
+    return 1 if failed else 0
 
 
 def reconfigure(*opts):

@@ -22,6 +22,7 @@ import sys
 from fractions import Fraction as Fr
 
 import mpmath as mp
+from leanmod import as_module
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'Mathri', 'Pow', 'F64', 'CR', 'AccData.lean')
@@ -189,7 +190,7 @@ theorem ok : PAccOK D := PAccOK.of_checks lam0 lam1 coef a0 a1 e
 end Mathri.Pow.F64.CR.AccData
 '''
     with open(OUT, 'w', encoding='utf-8', newline='\n') as f:
-        f.write(out)
+        f.write(as_module(out))
 
 
 if __name__ == '__main__':

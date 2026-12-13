@@ -20,6 +20,7 @@ import struct
 from fractions import Fraction as F
 
 import mpmath as mp
+from leanmod import as_module
 
 mp.mp.dps = 50
 
@@ -204,7 +205,7 @@ theorem ε_le : ε ≤ 1 / 2 ^ 23 := by unfold ε; norm_num
 ''' + KEROK.format(**fmt) + '''end Mathri.Exp2.F32.P1.Cert
 ''')
     with open(OUT, 'w', encoding='utf-8', newline='\n') as f:
-        f.write(text)
+        f.write(as_module(text))
     print("wrote", os.path.relpath(OUT, ROOT))
 
 

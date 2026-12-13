@@ -28,6 +28,7 @@ import sys
 from decimal import Decimal
 
 from lanescale import L, LN2, N, P, W, constants, grid, lane, lst, ename, simulate
+from leanmod import as_module
 
 K, M = 13, 55          # margin: b(x) = 13 2^-55 e^x
 PART = 64              # blocks per kernel check
@@ -185,7 +186,7 @@ def region : RegionS where
                        f"theorem hard_{w:08x} : region.hardOK {J} {dd} {Nn} {E} = true := by\n"
                        f"  decide +kernel\n")
     out.append(f"end Mathri.Exp.F32.{SUB}.Cert.{name}\n")
-    open(os.path.join(OUT, name + ".lean"), "w", encoding="utf-8", newline="\n").write("\n".join(out))
+    open(os.path.join(OUT, name + ".lean"), "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out)))
     return name
 
 
@@ -282,7 +283,7 @@ theorem {low}_spec : ∀ k, {rng} →
             out.append("  | k + 32, h => absurd h (by omega)\n")
     out.append(f"end Mathri.Exp.F32.{SUB}.Cert\n")
     path = os.path.join(ROOT, "Mathri", "Exp", "F32", SUB, "Cert.lean")
-    open(path, "w", encoding="utf-8", newline="\n").write("\n".join(out))
+    open(path, "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out)))
 
 
 main()

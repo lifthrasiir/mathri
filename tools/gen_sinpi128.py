@@ -10,6 +10,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from synth_sinf_cr import sin_encl, lean_q, lean_qs  # noqa: E402
+from leanmod import as_module
 
 
 def emit(path, cmd):
@@ -51,7 +52,7 @@ theorem encl : ∀ j < 65, ((sLo.getD j 0 : ℚ) : ℝ) ≤ Real.sin (j * Real.p
 end Mathri.Sin.TableEncl
 """)
     with open(path, 'w', encoding='utf-8', newline='\n') as f:
-        f.write(''.join(o))
+        f.write(as_module(''.join(o)))
 
 
 def main():

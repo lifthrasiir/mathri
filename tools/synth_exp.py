@@ -26,6 +26,7 @@ against both ends of the enclosure (`Ef64RedInst`): nothing here is trusted.
 import os
 import struct
 from fractions import Fraction as F
+from leanmod import as_module
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'Mathri', 'Exp', 'F64', 'Inst.lean')
@@ -198,7 +199,7 @@ def crNoFma : CertifiedExpCR where
 end Mathri.Exp.F64.Inst
 '''
     with open(OUT, 'w', encoding='utf-8', newline='\n') as f:
-        f.write(text)
+        f.write(as_module(text))
 
 
 if __name__ == '__main__':

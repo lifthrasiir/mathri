@@ -11,6 +11,7 @@ checked by Lean.
 """
 import ast
 import os
+from leanmod import as_module
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'Mathri', 'Sin', 'F64', 'FnIR.lean')
@@ -347,7 +348,7 @@ def main():
             .replace('TOPBODY', whole))
     src = src.replace('KTY', KTY).replace('KER_T', KER_T).replace('POOL', POOL)
     with open(OUT, 'w', encoding='utf-8', newline='\n') as f:
-        f.write(src)
+        f.write(as_module(src))
 
 
 if __name__ == '__main__':

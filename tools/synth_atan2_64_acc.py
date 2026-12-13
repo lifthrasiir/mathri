@@ -17,6 +17,7 @@ import sys
 from fractions import Fraction as Fr
 
 import mpmath as mp
+from leanmod import as_module
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'Mathri', 'Atan2', 'F64', 'CR', 'AccData.lean')
@@ -130,7 +131,7 @@ theorem inst : A2AccInst D :=
 end Mathri.Atan2.F64.CR.AccData
 '''
     with open(OUT, 'w', encoding='utf-8', newline='\n') as f:
-        f.write(out)
+        f.write(as_module(out))
 
 
 if __name__ == '__main__':

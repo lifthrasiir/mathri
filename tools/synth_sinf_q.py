@@ -26,6 +26,7 @@ from modname import instance_module, module_path  # noqa: E402
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from synth_sinf import (ROOT, PI_LO, PI_HI, U, ETA, f32_word, f32_val, f32_round, up, down,  # noqa: E402
                         absdist, pow2, floor_log2, lean_q, make_binade)
+from leanmod import as_module
 
 mp.mp.prec = 256
 
@@ -486,7 +487,7 @@ end {mod}
     out = module_path(mod)
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "w") as f:
-        f.write(lean)
+        f.write(as_module(lean))
     log(f"wrote {os.path.relpath(out, ROOT)}")
 
 

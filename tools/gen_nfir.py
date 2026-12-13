@@ -16,6 +16,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from gen_d1ir import Prog, table_loads, PH, KTY, KER_T, POOL  # noqa: E402
+from leanmod import as_module
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'Mathri', 'Sin', 'F64', 'NoFma', 'FnIR.lean')
@@ -181,11 +182,11 @@ def main():
            .replace('TOPBODY', whole))
     src = src.replace('KTY', KTY).replace('KER_T', KER_T).replace('POOL', POOL)
     with open(OUT, 'w', encoding='utf-8', newline='\n') as f:
-        f.write(src)
+        f.write(as_module(src))
     with open(OUT_CR, 'w', encoding='utf-8', newline='\n') as f:
         P = Prog(KCR.ctx)
         P.lets = [x for x in KCR.lets if x[0] not in ('e', 'lb', 'ub')]
-        f.write(SRC_CR.replace('PBODY', P.emit(KCR_PAIR)).replace('KERBODY', KCR.emit(KCR_FINAL)))
+        f.write(as_module(SRC_CR.replace('PBODY', P.emit(KCR_PAIR)).replace('KERBODY', KCR.emit(KCR_FINAL))))
 
 
 if __name__ == '__main__':

@@ -19,6 +19,7 @@ from fractions import Fraction as F
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from synth_atan64 import atan, enclosure, rn, wval, word  # noqa: E402
+from leanmod import as_module
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'Mathri', 'Atan', 'F64', 'CR', 'FastData.lean')
@@ -114,7 +115,7 @@ theorem inst : A64CRInst W :=
 end Mathri.Atan.F64.CR.FastData
 '''
     with open(OUT, 'w') as f:
-        f.write(out)
+        f.write(as_module(out))
 
 
 if __name__ == '__main__':

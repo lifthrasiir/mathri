@@ -25,6 +25,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lanesin as S  # noqa: E402
 import lanetanf as T  # noqa: E402
 from lanetan import TANQ  # noqa: E402
+from leanmod import as_module
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE = os.path.join(ROOT, ".lake", "gen_tanf_cert")
@@ -568,7 +569,7 @@ def emit_region(E, res, lone):
               f"end {ns}", ""]
     path = os.path.join(ROOT, "Mathri", "Tan", "F32", "CR", "Cert", f"E{E}.lean")
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    open(path, "w", encoding="utf-8", newline="\n").write("\n".join(lines))
+    open(path, "w", encoding="utf-8", newline="\n").write(as_module("\n".join(lines)))
 
 
 def emit_hard():
@@ -616,7 +617,7 @@ def emit_hard():
         "",
         f"end {MOD}.Hard", ""]
     path = os.path.join(ROOT, "Mathri", "Tan", "F32", "CR", "Cert", "Hard.lean")
-    open(path, "w", encoding="utf-8", newline="\n").write("\n".join(lines))
+    open(path, "w", encoding="utf-8", newline="\n").write(as_module("\n".join(lines)))
 
 
 def emit_index():
@@ -641,7 +642,7 @@ def emit_index():
               "",
               f"end {MOD}", ""]
     path = os.path.join(ROOT, "Mathri", "Tan", "F32", "CR", "Cert.lean")
-    open(path, "w", encoding="utf-8", newline="\n").write("\n".join(lines))
+    open(path, "w", encoding="utf-8", newline="\n").write(as_module("\n".join(lines)))
 
 
 # --- the driver ------------------------------------------------------------------------------------------

@@ -16,6 +16,7 @@ mirrors that enclosure to check that `D` suffices.
 import os
 import struct
 from fractions import Fraction as F
+from leanmod import as_module
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'Mathri', 'Atan', 'F64', 'P0', 'Data.lean')
@@ -158,7 +159,7 @@ theorem inst : A64Inst W
 end Mathri.Atan.F64.P0.Data
 '''
     with open(OUT, 'w') as f:
-        f.write(out)
+        f.write(as_module(out))
 
 
 if __name__ == '__main__':

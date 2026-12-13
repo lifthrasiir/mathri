@@ -37,6 +37,7 @@ import sys
 from fractions import Fraction as F
 
 import mpmath as mp
+from leanmod import as_module
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT64 = os.path.join(ROOT, 'Mathri', 'Log2', 'F64', 'P1', 'Data.lean')
@@ -308,7 +309,7 @@ open Mathri.Log2 Mathri.F32
 end Mathri.Log2.F32.P1.Data
 '''
     with open(OUT32, 'w', encoding='utf-8', newline='\n') as f:
-        f.write(out)
+        f.write(as_module(out))
 
 
 def main():
@@ -335,7 +336,7 @@ open Mathri.Log2 Mathri.F64
 end Mathri.Log2.F64.P1.Data
 '''
     with open(OUT64, 'w', encoding='utf-8', newline='\n') as f:
-        f.write(out)
+        f.write(as_module(out))
 
 
 if __name__ == '__main__':

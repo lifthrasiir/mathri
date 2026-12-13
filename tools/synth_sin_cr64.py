@@ -14,6 +14,7 @@ Usage: tools/synth_sin_cr64.py --lean Mathri/Sin/F64/CR/AccTableData.lean
 import argparse
 
 import mpmath as mp
+from leanmod import as_module
 
 mp.mp.prec = 3000
 FB = 224
@@ -87,7 +88,7 @@ theorem c64CS_ok : c64CS.length = 6 ∧ (List.range 6).all (fun k => c64CoefOK (
 end Mathri.Sin.F64.CR.AccTableData
 """
     with open(path, "w") as f:
-        f.write(out)
+        f.write(as_module(out))
 
 
 def main():

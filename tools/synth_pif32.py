@@ -19,6 +19,7 @@ import struct
 from fractions import Fraction as F
 
 import mpmath as mp
+from leanmod import as_module
 
 mp.mp.dps = 50
 
@@ -327,7 +328,7 @@ noncomputable def εa : ℝ := {ea.numerator} / {ea.denominator} / 2 ^ 24
 ''' + KEROK.format(**fmt) + '''end Mathri.Pi.F32.PolyCert
 ''')
     with open(OUT, 'w') as f:
-        f.write(text)
+        f.write(as_module(text))
     print("wrote", os.path.relpath(OUT, ROOT))
 
 
