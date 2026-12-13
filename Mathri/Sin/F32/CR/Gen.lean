@@ -10,6 +10,7 @@ module
 public import Mathri.Sin.F32.CR.Spec
 public import Mathri.Sin.TableEncl
 public import FloatLib.Tactic.Interval
+public import FloatLib.Tactic.Interval.Constraints
 public import FloatLib.Tactic.FloatDecide
 
 @[expose] public section

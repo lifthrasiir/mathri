@@ -521,6 +521,7 @@ kernel, three-constant Cody–Waite{red}).
 import Mathri.{inst}
 import Mathri.Real.PiBounds
 import FloatLib.Tactic.Interval
+import FloatLib.Tactic.Interval.Constraints
 
 namespace {mod}
 

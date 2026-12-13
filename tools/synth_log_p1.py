@@ -297,6 +297,7 @@ kernel's checks of it against the obligations of `Mathri.Log2.LQ32Inst` (`inst2`
 -/
 import Mathri.Log2.F32.P1.Kernel
 import FloatLib.Tactic.Interval
+import FloatLib.Tactic.Interval.Constraints
 
 namespace Mathri.Log2.F32.P1.Data
 
@@ -324,6 +325,7 @@ kernel's checks of it against the obligations of `Mathri.Log2.LQ64Inst` (`inst2`
 -/
 import Mathri.Log2.F64.P1.Kernel
 import FloatLib.Tactic.Interval
+import FloatLib.Tactic.Interval.Constraints
 
 namespace Mathri.Log2.F64.P1.Data
 

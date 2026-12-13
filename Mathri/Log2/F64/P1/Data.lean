@@ -8,6 +8,7 @@ module
 
 public import Mathri.Log2.F64.P1.Kernel
 public import FloatLib.Tactic.Interval
+public import FloatLib.Tactic.Interval.Constraints
 
 @[expose] public section
 

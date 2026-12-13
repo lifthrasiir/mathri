@@ -412,6 +412,7 @@ even degree-{args.cdeg} cosine kernels).
 import Mathri.{"Cos.F32.P0.Fn" if args.cos else "Sin.F32.P0.Fn" if args.full else "Sin.F32.P0.CWFn"}
 import Mathri.Real.PiBounds
 import FloatLib.Tactic.Interval
+import FloatLib.Tactic.Interval.Constraints
 
 namespace {mod}
 

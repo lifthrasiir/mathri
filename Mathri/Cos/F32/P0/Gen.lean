@@ -11,6 +11,7 @@ module
 public import Mathri.Cos.F32.P0.Fn
 public import Mathri.Real.PiBounds
 public import FloatLib.Tactic.Interval
+public import FloatLib.Tactic.Interval.Constraints
 
 @[expose] public section
 

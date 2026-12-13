@@ -10,6 +10,7 @@ module
 public import Mathri.Sin.F32.Fn
 public import Mathri.Real.PiBounds
 public import FloatLib.Tactic.Interval
+public import FloatLib.Tactic.Interval.Constraints
 
 @[expose] public section
 

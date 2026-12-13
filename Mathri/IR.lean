@@ -67,7 +67,25 @@ it, and the printer keeps every tuple as separate scalars, outside a function's 
 -/
 module
 
-public import FloatLib
+public import FloatLib.Floats.ExecFloat.Backends.Kernel.Exact
+public import FloatLib.Floats.ExecFloat.Backends.Kernel.Plumbing
+public import FloatLib.Floats.Formats.BinaryInterchange.Analysis.Rational
+public import FloatLib.Floats.Formats.BinaryInterchange.Analysis.RoundedDifference
+public import FloatLib.Floats.Formats.BinaryInterchange.Arithmetic.SignedSemantics.CopySign
+public import FloatLib.Floats.Formats.BinaryInterchange.Configured.NativeDispatch
+public import FloatLib.Floats.Formats.BinaryInterchange.Configured.Operations.Proof
+public import FloatLib.Floats.Formats.BinaryInterchange.Configured.Real
+public import FloatLib.Floats.Formats.BinaryInterchange.Configured.Recommended.KernelPath
+public import FloatLib.Floats.Formats.BinaryInterchange.Conversion.Cast.Through
+public import FloatLib.Floats.Formats.BinaryInterchange.DType.Semantics
+public import FloatLib.Numerics.Enclosure.Expression.ConstraintProof
+public import Mathlib.Algebra.Order.Star.Real
+public import Mathlib.Analysis.Complex.ExponentialBounds
+public import Mathlib.Analysis.Real.Pi.Bounds
+public import Mathlib.Analysis.Real.Pi.Irrational
+public import Mathlib.Analysis.SpecialFunctions.Arcosh
+public import Mathlib.Analysis.SpecialFunctions.Arsinh
+public import Mathlib.Analysis.SpecialFunctions.Artanh
 
 @[expose] public section
 

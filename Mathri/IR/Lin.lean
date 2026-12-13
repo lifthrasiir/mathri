@@ -16,6 +16,7 @@ The chain grows its context by consing (`.u64 :: Γ`), so contexts share their t
 module
 
 public import Mathri.IR
+public import Mathlib.Data.List.GetD
 
 @[expose] public section
 

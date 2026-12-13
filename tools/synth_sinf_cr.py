@@ -191,6 +191,7 @@ explicit axiom `Mathri.TMD.sinf_tmd`.
 import Mathri.Sin.F32.CR.Spec
 import Mathri.Sin.TableEncl
 import FloatLib.Tactic.Interval
+import FloatLib.Tactic.Interval.Constraints
 import FloatLib.Tactic.FloatDecide
 
 namespace {mod}
