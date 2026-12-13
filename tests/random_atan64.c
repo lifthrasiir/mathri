@@ -7,10 +7,12 @@
  * With -DMATHRI_TEST_ASIN, the same for asin on finite |x| <= 1 (+-0 give +-0, the same word; every
  * input outside [-1, 1], NaN and +-inf included, gives NaN); with -DMATHRI_TEST_ACOS, for acos
  * (acos(1) = +0 as a word; the same domain).
- * With -DMATHRI_TEST_IN (P = in, with -DMATHRI_TEST_ACOS only), FN is an interval version
- * (`AcosSpec64In`): on every finite x in [-1, 1], lo must be f(x) rounded down and hi f(x) rounded up
- * (MPFR at 256 bits; hi the next binary64 above lo when f(x) is no binary64 but within 2^-256 of
- * one), so lo == hi exactly on the exact results (acos(1) = +0); every other input gives [NaN, NaN].
+ * With -DMATHRI_TEST_IN (P = in), FN is an interval version (`AtanSpec64In`, `AsinSpec64In`,
+ * `AcosSpec64In`): on every finite x of the domain, lo must be f(x) rounded down and hi f(x) rounded
+ * up (MPFR at 256 bits; hi the next binary64 above lo when f(x) is no binary64 but within 2^-256 of
+ * one), so lo == hi exactly on the exact results (atan and asin at +-0, the same words as x; acos(1)
+ * = +0); +-inf give the binary64 numbers around +-pi/2 for atan; every other input gives
+ * [NaN, NaN].
  *
  * Usage: random_atan64 P N THREADS   (P an integer, cr or in; N inputs per class)
  * Build: see tools/check_c64.py.
@@ -45,10 +47,6 @@
 #define ODD 1
 #define INV 0
 #define SEED 0x6174616e00u
-#endif
-
-#if defined(MATHRI_TEST_IN) && !defined(MATHRI_TEST_ACOS)
-#error "the interval mode covers acos only"
 #endif
 
 static double d_of(uint64_t u) { double d; memcpy(&d, &u, 8); return d; }
@@ -152,8 +150,20 @@ static void *run(void *arg) {
 #ifdef MATHRI_TEST_IN
     mathri_f64_in r = FN(xd);
     j->count++;
-    if (isnan(xd) || isinf(xd) || fabs(xd) > 1) {
+    uint64_t xs = u_of(xd) & 0x8000000000000000u;
+    if (isnan(xd) || (INV && (isinf(xd) || fabs(xd) > 1))) {
       if (!isnan(r.lo) || !isnan(r.hi)) j->special++;
+      continue;
+    }
+    if (isinf(xd)) { /* atan: [RN(pi/2), its successor], negated for -inf */
+      uint64_t a = 0x3ff921fb54442d18u, b = a + 1;
+      if (xs) { uint64_t t = a; a = b; b = t; }
+      if (u_of(r.lo) != (a | xs) || u_of(r.hi) != (b | xs)) j->special++;
+      continue;
+    }
+    if (xd == 0 && ODD) {
+      if (u_of(r.lo) != u_of(xd) || u_of(r.hi) != u_of(xd)) j->special++;
+      j->exact++;
       continue;
     }
     mpfr_set_d(x, xd, MPFR_RNDN); /* exact */
