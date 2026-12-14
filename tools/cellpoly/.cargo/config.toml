@@ -1,0 +1,5 @@
+# The generator's exact products (fp::two_prod) and remainders call f64::mul_add, which must be a
+# true FMA. Without the target feature, Rust calls libm's fma, and MinGW's is not exact. AArch64
+# always has it.
+[target.'cfg(target_arch = "x86_64")']
+rustflags = ["-C", "target-feature=+fma"]
