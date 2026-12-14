@@ -7,22 +7,13 @@ rational arithmetic by `cpNearOK` (`cpNearOK_spec`).
 module
 
 public import Mathri.Exp2.F32.CR.Err
-public import Mathri.F32.Cell
+public import Mathri.F32.CellPoly
 
 @[expose] public section
 
 namespace Mathri.Exp2
 
-open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-
-/-- `Mathri.F32.g25` in `ℚ`. -/
-def g25Q (n : ℕ) : ℚ :=
-  if n < 2 ^ 24 then (n : ℚ) * 2 ^ (-150 : ℤ)
-  else ((2 ^ 24 + n % 2 ^ 24 : ℕ) : ℚ) * 2 ^ (((n / 2 ^ 24 : ℕ) : ℤ) - 151)
-
-theorem g25Q_eq (n : ℕ) : ((g25Q n : ℚ) : ℝ) = F32.g25 n := by
-  unfold g25Q F32.g25
-  split_ifs <;> push_cast <;> rfl
+open Mathri.F64 Mathri.CellPoly FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 /-- The real polynomial in `ℚ`. -/
 def e2PolyQ (c1 c2 c3 c4 c5 r : ℚ) : ℚ := r * (c1 + r * (c2 + r * (c3 + r * (c4 + r * c5))))

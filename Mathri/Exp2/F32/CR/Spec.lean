@@ -38,68 +38,12 @@ import Mathri.Real.Exp2
 
 namespace Mathri.Exp2
 
-open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
+open Mathri.F64 Mathri.CellPoly FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 open Mathri.IR (Mode ExHash)
 open Mathri.F32 (inf32 ninf32 zero32)
 
 /-! ## The checks -/
 
-/-- A binary64 strictly inside the cell `n` of the 25-bit grid, at most the largest binary32. -/
-def cpInCell (n : ℕ) (z : Binary64) : Bool :=
-  match ExecFloat.Binary.toRat? z with
-  | some q => decide (g25Q n < q) && decide (q < g25Q (n + 1)) && decide (q ≤ 16777215 * 2 ^ 104)
-  | none => false
-
-/-- The binary32 of the word `w` is finite and no integer. -/
-def cpNonInt (w : ℕ) : Bool :=
-  match ExecFloat.Binary.toRat? (ExecFloat.Binary.ofNatBits w : Binary32) with
-  | some q => q.den != 1
-  | none => false
-
-/-- Every exception `(w, z)` is a binary32 word, no integer, listed in `near` with a cell `n` that
-holds the binary64 `z`. -/
-def cpExcOK (E near : List (ℕ × ℕ)) : Bool :=
-  E.all fun p => decide (p.1 < 2 ^ 32) && cpNonInt p.1 &&
-    match near.lookup p.1 with
-    | some n => cpInCell n (f64w p.2)
-    | none => false
-
-/-- The position of the mode `m` in the lists of `cpHardOK`. -/
-def modeIx : Mode → ℕ
-  | .nearest => 0
-  | .nearestAway => 1
-  | .down => 2
-  | .up => 3
-  | .towardZero => 4
-  | .away => 5
-
-theorem modeIx_lt (m : Mode) : modeIx m < 6 := by cases m <;> decide
-
-/-- The six modes, in the order of `modeIx`. -/
-def allModes : List Mode := [.nearest, .nearestAway, .down, .up, .towardZero, .away]
-
-theorem mem_allModes (m : Mode) : m ∈ allModes := by cases m <;> decide
-
-/-- A positive binary64 in the cell `n`, at most the largest binary32; at the lower end of the
-cell for `down` and `towardZero`, at its upper end for `up` and `away`, where it rounds as the
-interior (`F32.roundAt_cell_closed`). -/
-def cpInCellM (m : Mode) (n : ℕ) (z : Binary64) : Bool :=
-  match ExecFloat.Binary.toRat? z with
-  | some q =>
-    decide (0 < q) &&
-    (decide (g25Q n < q) || decide (g25Q n = q ∧ (m = .down ∨ m = .towardZero))) &&
-    (decide (q < g25Q (n + 1)) || decide (q = g25Q (n + 1) ∧ (m = .up ∨ m = .away))) &&
-    decide (q ≤ 16777215 * 2 ^ 104)
-  | none => false
-
-/-- Every hard input `(w, ys)`: `w` is no integer, and listed in `near` with a cell `n` that holds
-the binary64 word of `ys` at `modeIx m` in each mode `m` (`cpInCellM`): the kernel's results
-(`cpHardEval`). -/
-def cpHardOK (near : List (ℕ × ℕ)) (hard : List (ℕ × List ℕ)) : Bool :=
-  (hard.all fun p => cpNonInt p.1) &&
-    hard.all fun p => match near.lookup p.1 with
-      | some n => allModes.all fun m => cpInCellM m n (f64w (p.2.getD (modeIx m) 0))
-      | none => false
 
 /-- At every hard input `(w, ys)` the kernel's result in the mode `m` is the word of `ys` at
 `modeIx m`: a check by evaluation, apart from the rational one of `cpHardOK`. -/
@@ -179,113 +123,6 @@ theorem exp2Spec32CR_of_RM {f : Binary32 → Binary32} (h : Exp2Spec32RM .neares
 
 /-! ## Their meaning -/
 
-private theorem g25_nonneg (n : ℕ) : 0 ≤ F32.g25 n := by
-  unfold F32.g25; split_ifs <;> positivity
-
-theorem cpInCell_spec {n : ℕ} {z : Binary64} (h : cpInCell n z = true) :
-    Fin64 z ∧ F32.g25 n < val z ∧ val z < F32.g25 (n + 1) ∧ val z ≤ F32.maxR := by
-  unfold cpInCell at h
-  generalize hq : ExecFloat.Binary.toRat? z = o at h
-  cases o with
-  | none => exact absurd h (by simp)
-  | some q =>
-    simp only [Bool.and_eq_true, decide_eq_true_eq] at h
-    obtain ⟨⟨h1, h2⟩, h3⟩ := h
-    have hf : Fin64 z :=
-      Model.Algebraic.isFinite_of_toRat?_eq_some (value := ExecFloat.Binary.toModel z) hq
-    have hv : val z = q := ExecFloat.Binary.toReal_of_toRat?_eq_some hq
-    refine ⟨hf, ?_, ?_, ?_⟩
-    · rw [hv, ← g25Q_eq]; exact_mod_cast h1
-    · rw [hv, ← g25Q_eq]; exact_mod_cast h2
-    · rw [hv, F32.maxR, F32.posMax_eq]
-      have := (Rat.cast_le (K := ℝ)).2 h3
-      push_cast at this
-      rw [show (2 : ℝ) ^ (104 : ℤ) = 2 ^ (104 : ℕ) by norm_num]; exact this
-
-theorem cpInCellM_spec {m : Mode} {n : ℕ} {z : Binary64} (h : cpInCellM m n z = true) :
-    Fin64 z ∧ 0 < val z ∧ F32.g25 n ≤ val z ∧ val z ≤ F32.g25 (n + 1) ∧
-      (F32.g25 n = val z → m = .down ∨ m = .towardZero) ∧
-      (val z = F32.g25 (n + 1) → m = .up ∨ m = .away) ∧ val z ≤ F32.maxR := by
-  unfold cpInCellM at h
-  generalize hq : ExecFloat.Binary.toRat? z = o at h
-  cases o with
-  | none => exact absurd h (by simp)
-  | some q =>
-    simp only [Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq] at h
-    obtain ⟨⟨⟨h0, h1⟩, h2⟩, h3⟩ := h
-    have hf : Fin64 z :=
-      Model.Algebraic.isFinite_of_toRat?_eq_some (value := ExecFloat.Binary.toModel z) hq
-    have hv : val z = q := ExecFloat.Binary.toReal_of_toRat?_eq_some hq
-    have c1 : ∀ a b : ℚ, ((a : ℝ) < b ↔ a < b) := fun a b => Rat.cast_lt
-    have c2 : ∀ a b : ℚ, ((a : ℝ) = b ↔ a = b) := fun a b => Rat.cast_inj
-    rw [hv, ← g25Q_eq, ← g25Q_eq]
-    refine ⟨hf, by exact_mod_cast h0, ?_, ?_, ?_, ?_, ?_⟩
-    · rcases h1 with h1 | h1
-      · exact ((c1 _ _).2 h1).le
-      · exact ((c2 _ _).2 h1.1).le
-    · rcases h2 with h2 | h2
-      · exact ((c1 _ _).2 h2).le
-      · exact ((c2 _ _).2 h2.1).le
-    · intro he
-      rcases h1 with h1 | h1
-      · exact absurd ((c2 _ _).1 he) (ne_of_lt h1)
-      · exact h1.2
-    · intro he
-      rcases h2 with h2 | h2
-      · exact absurd ((c2 _ _).1 he) (ne_of_lt h2)
-      · exact h2.2
-    · rw [F32.maxR, F32.posMax_eq]
-      have := (Rat.cast_le (K := ℝ)).2 h3
-      push_cast at this
-      rw [show (2 : ℝ) ^ (104 : ℤ) = 2 ^ (104 : ℕ) by norm_num]; exact this
-
-theorem cpNonInt_spec {x : Binary32} (h : cpNonInt (ExecFloat.Binary.toNatBits x) = true) :
-    ∀ k : ℤ, F32.val x ≠ k := by
-  unfold cpNonInt at h
-  rw [ExecFloat.Binary.ofNatBits_toNatBits] at h
-  generalize hq : ExecFloat.Binary.toRat? x = o at h
-  cases o with
-  | none => exact absurd h (by simp)
-  | some q =>
-    have hv : F32.val x = q := ExecFloat.Binary.toReal_of_toRat?_eq_some hq
-    intro k hk
-    rw [hv] at hk
-    have : q = k := by exact_mod_cast hk
-    subst this
-    simp at h
-
-private theorem mem_of_lookup {l : List (ℕ × ℕ)} {a b : ℕ} (h : l.lookup a = some b) :
-    (a, b) ∈ l := by
-  induction l with
-  | nil => simp at h
-  | cons p l ih =>
-    obtain ⟨p1, p2⟩ := p
-    by_cases hp : a = p1
-    · subst hp
-      simp only [List.lookup, BEq.rfl, Option.some.injEq] at h
-      subst h; exact List.mem_cons_self
-    · have : (a == p1) = false := by simpa using hp
-      simp only [List.lookup, this] at h
-      exact List.mem_cons_of_mem _ (ih h)
-
-/-- The exceptions leave `k` unless the word is listed, and then give that entry's `rnd(z)`. -/
-theorem e2CPExc_cases (m : Mode) (E : List (ℕ × ℕ)) (ux : BitVec 32) (k : Binary32) :
-    (e2CPExc m E ux k = k ∧ ∀ p ∈ E, ux ≠ BitVec.ofNat 32 p.1) ∨
-      ∃ p ∈ E, ux = BitVec.ofNat 32 p.1 ∧ e2CPExc m E ux k = rndM m (f64w p.2) := by
-  induction E with
-  | nil => exact Or.inl ⟨rfl, by simp⟩
-  | cons p E ih =>
-    by_cases h : ux = BitVec.ofNat 32 p.1
-    · exact Or.inr ⟨p, List.mem_cons_self, h, by simp only [e2CPExc, List.foldr_cons, h, ite_true]⟩
-    · rcases ih with ⟨h1, h2⟩ | ⟨q, hq, hq1, hq2⟩
-      · refine Or.inl ⟨?_, fun q hq => ?_⟩
-        · simp only [e2CPExc, List.foldr_cons, h, ite_false]; exact h1
-        · rcases List.mem_cons.1 hq with rfl | hq
-          · exact h
-          · exact h2 q hq
-      · refine Or.inr ⟨q, List.mem_cons_of_mem _ hq, hq1, ?_⟩
-        simp only [e2CPExc, List.foldr_cons, h, ite_false]; exact hq2
-
 /-! ## The kernel path -/
 
 /-- The kernel's error against `2^x`, from its error against `Q` and that of `Q`. -/
@@ -301,13 +138,6 @@ private theorem err_total {Q y X : ℝ} (hX : 0 < X) (hQ : |Q - X| ≤ 19 / 2 ^ 
     have : (1 / 2 ^ 51 * (1 + 19 / 2 ^ 54) + 19 / 2 ^ 54 : ℝ) ≤ 7 / 2 ^ 52 := by norm_num
     nlinarith only [this, hX]
   linarith only [e, hy, hQ, h1, h2]
-
-/-- A binary64 in the cell of `v` rounds like `v`, with the sign and range of `F32.IsRound`. -/
-private theorem isRound_of_cell (m : Mode) {a : Binary64} (ha : Fin64 a) (hmax : val a ≤ F32.maxR)
-    {v : ℝ} {n : ℕ} (ha1 : F32.g25 n < val a) (ha2 : val a < F32.g25 (n + 1))
-    (hv1 : F32.g25 n < v) (hv2 : v < F32.g25 (n + 1)) : F32.IsRound m v (rndM m a) :=
-  rndM_isRound m ha ((g25_nonneg n).trans_lt ha1) hmax ((g25_nonneg n).trans_lt hv1)
-    (F32.roundAt_eq_of_cell m n ha1 ha2 hv1 hv2)
 
 /-- The cell of `2^x` for a listed input, from the axiom. -/
 private theorem cell_of_lookup {near : List (ℕ × ℕ)} (hax : Mathri.TMD.Exp2fCell near)
@@ -327,12 +157,12 @@ theorem e2CP_main {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} {E near : List (ℕ × �
     {x : Binary32} (hx : F32.Fin32 x) (hlo : -150 ≤ F32.val x) (hhi : F32.val x < 128)
     (hn : 1 / 2 ^ 26 ≤ |F32.val x|) :
     F32.IsRound m ((2 : ℝ) ^ F32.val x)
-      (e2CPExc m E (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (rndM m (e2KerM m W x))) := by
+      (cpExc m E (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (rndM m (e2KerM m W x))) := by
   have hX0 := Mathri.Real.two_rpow_pos (F32.val x)
   have hlo' : (∀ k : ℤ, F32.val x ≠ k) → -150 < F32.val x := fun hni =>
     lt_of_le_of_ne hlo (fun e => hni (-150) (by rw [← e]; norm_num))
   have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
-  rcases e2CPExc_cases m E (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (rndM m (e2KerM m W x))
+  rcases cpExc_cases m E (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x)) (rndM m (e2KerM m W x))
     with ⟨hk, hnone⟩ | ⟨p, hpE, hpu, hres⟩
   · rw [hk]
     have hn' : (2 : ℝ) ^ (-26 : ℤ) ≤ |F32.val x| := by

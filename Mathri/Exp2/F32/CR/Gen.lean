@@ -15,7 +15,7 @@ import FloatLib.Tactic.Interval
 
 namespace Mathri.Exp2.F32.CR.Gen
 
-open Mathri.Exp2 Mathri.F64
+open Mathri.Exp2 Mathri.F64 Mathri.CellPoly
 
 def W : E2Words where
   wC1 := 0x3fe62e42fefa3dea

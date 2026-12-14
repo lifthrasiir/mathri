@@ -8,7 +8,7 @@ It reads from `tools/cellpoly/generated/exp2f.c`:
 * the table `T[j] = RN(2^(j/64))` and the coefficients `c1 … c5` of `P(r) = r·(c1 + r·(c2 + …))`;
 * the exceptions (`EX`, `EZ`): words whose result is `rnd(z)`, `z` in the cell of `2^x`;
 * the hard inputs of its header, with the words of the kernel's result in the six modes (in the
-  order of `Mathri.Exp2.modeIx`): the kernel checks each word by evaluation and against the cell.
+  order of `Mathri.CellPoly.modeIx`): the kernel checks each word by evaluation and against the cell.
 
 Nothing read here is trusted: the kernel checks every word (`CPOK`). The polynomial's accuracy
 (`CPPolyOK`) is proved by `interval` on `P(r)` less the Taylor polynomial of degree 9 of
@@ -99,7 +99,7 @@ import FloatLib.Tactic.Interval
 
 namespace Mathri.Exp2.F32.CR.Gen
 
-open Mathri.Exp2 Mathri.F64
+open Mathri.Exp2 Mathri.F64 Mathri.CellPoly
 
 def W : E2Words where
 {words}

@@ -426,6 +426,7 @@ public import Mathri.Exp2.Promise
 public import Mathri.Exp2.Spec
 public import Mathri.F32.Bits
 public import Mathri.F32.Cell
+public import Mathri.F32.CellPoly
 public import Mathri.F32.Cmp
 public import Mathri.F32.Cvt
 public import Mathri.F32.EFT

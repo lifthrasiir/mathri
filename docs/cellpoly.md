@@ -181,6 +181,9 @@ alone.
   the cell `n` rounds in the mode m to `g25 (cellSel m n)`; rounding down or toward zero so does the
   lower end, up or away the upper end. Rounding a positive binary64 to binary32 in any mode is
   `IsRound` when it rounds like a positive v ([`Mathri/F64/ModeRound.lean`](../Mathri/F64/ModeRound.lean)).
+- **What every CellPoly program shares** ([`Mathri/F32/CellPoly.lean`](../Mathri/F32/CellPoly.lean)):
+  the exceptions behind a perfect hash, as MathriIR and as a model, and the rational checks of a
+  generated instance (an exception's `z` in its cell, a hard input's result in each mode).
 - **The kernel** (`CR/Fn.lean`, `CR/Err.lean`): the MathriIR program runs as its model, and
   `|y - Q| ≤ 2^-51·Q` in every mode for both reductions, with `y = Q` at `r = 0`.
 - **The accuracy of Q** (`CR/Poly.lean`): `|Q - 2^x| ≤ 19·2^-54·2^x`, from the polynomial within
