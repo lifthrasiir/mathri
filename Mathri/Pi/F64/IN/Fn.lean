@@ -20,7 +20,6 @@ Without FMA the rest is the accurate path alone (`inRestAccIR`).
 module
 
 public import Mathri.Pi.F64.CR.Fn
-public import Mathri.Pi.F64.CR.NoFma
 public import Mathri.Pi.F64.IN.AccTan
 public import Mathri.Pi.F64.IN.LinTiny
 public import Mathri.Sin.F64.IN.FastIR
@@ -210,15 +209,6 @@ private theorem inRestIRK_ok {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u
     unfold ppRestCRK ppKt ppRL ppRH ppSgn
     rfl
 
-private theorem restAccIR_ok' {accIR : Exp (.u64 :: RestCtx) .f64} {acc : BitVec 64 → Binary64}
-    (hacc : ∀ (w : BitVec 64) (ρ : Env RestCtx),
-      accIR.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons w ρ) = acc w) :
-    RestIROK (ppRestAccIR accIR) (ppRestAcc acc) := by
-  intro i t kf y a2 n2 h a ax ux x
-  simp only [ppRestAccIR, Exp.evalP, Env.get]
-  rw [hacc]
-  rfl
-
 /-- The rest of `sinpi_in` or `cospi_in`: the `sin_in` kernel, else the accurate path. -/
 def inRest (ws : List (BitVec 64)) (cos : Bool) :=
   ppRestCRK (ppKt (inKer ws cos)) (ppFnOf cos) (accZF cos)
@@ -239,11 +229,6 @@ def inTanRestIR (ws : List (BitVec 64)) : Exp RestCtx .f64 :=
 theorem inTanRestIR_ok (ws : List (BitVec 64)) : RestIROK (inTanRestIR ws) (inTanRest ws) :=
   inRestIRK_ok (kerCall_eval _ (Mathri.Tan.tanKerZInIR_eval ws)) _ fun w ρ => accZCallTP_top _ w ρ
 
-def inTanRestAccIR : Exp RestCtx .f64 := ppRestAccIR (accZCallTP _)
-
-theorem inTanRestAccIR_ok : RestIROK inTanRestAccIR (ppRestAcc accZFT) :=
-  restAccIR_ok' fun w ρ => accZCallTP_top _ w ρ
-
 /-! ## The functions -/
 
 /-- The function of a rest. -/
@@ -256,8 +241,5 @@ def inFn (ws : List (BitVec 64)) (cos : Bool) (name : String) : Fn1DI :=
 
 /-- `tanpi_in` on the table `ws`. -/
 def inTanFn (ws : List (BitVec 64)) (name : String) : Fn1DI := inFnG .tan (inTanRestIR ws) name
-
-/-- `tanpi_in` without FMA. -/
-def inTanNfFn (name : String) : Fn1DI := inFnG .tan inTanRestAccIR name
 
 end Mathri.Pi

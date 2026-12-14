@@ -145,6 +145,17 @@ theorem PPDDOK.mono {dd : Binary64 → Binary64 × Binary64} {ε δ ε' δ' : �
   exact ⟨f1, f2, h1, h2, h0, he.trans (add_le_add
     (mul_le_mul_of_nonneg_right hε (abs_nonneg _)) hδ)⟩
 
+/-- **A `tan` kernel's promise** on a double-double within `ε·|r| + δ` of `r = x - Kπ/128`: a
+non-finite value (the test failed) or a value `R`-related to `tan x`. -/
+def TanKerOKe (R : Binary64 → ℝ → Prop) (ker : BitVec 32 → Binary64 → Binary64 → Binary64)
+    (ε δ : ℝ) : Prop :=
+  ∀ {i : BitVec 32} {K : ℤ} {rh rl : Binary64} {x : ℝ}, (i.toNat : ℤ) % 256 = K % 256 →
+    Fin64 rh → Fin64 rl → |val rh| ≤ 1 / 80 → |val rl| ≤ 1 / 2 ^ 51 * |val rh| + 1 / 2 ^ 76 →
+    (val rh = 0 ∨ 1 / 2 ^ 200 ≤ |val rh|) → |x - K * Real.pi / 128| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10) →
+    |val rh + val rl - (x - K * Real.pi / 128)| ≤ ε * |x - K * Real.pi / 128| + δ →
+    1 / 2 ^ 61 ≤ |Real.sin x| → 1 / 2 ^ 61 ≤ |Real.cos x| →
+    ¬ Fin64 (ker i rh rl) ∨ R (ker i rh rl) (Real.tan x)
+
 /-- **A kernel's promise on the reduced `t`** for `fn`: from the facts `pp_t_in` gives off the
 multiples of `1/2`, a finite result within `2^p` ulps. A kernel on a double-double of `t` meets it
 when the double-double meets what the kernel asks (`ppKt_ok`). -/

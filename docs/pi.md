@@ -57,10 +57,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_cospi_in_x2` | 119 / 27.3<br>(172 / 54.9) | 209 / 107<br>(261 / 131) | 209 / 106<br>(261 / 131) | 211 / 107<br>(261 / 132) |
 | `mathri_cospi_in_x4` | 159 / 26.0<br>(269 / 52.9) | 252 / 62.9<br>(360 / 90.1) | 251 / 63.0<br>(360 / 90.1) | 252 / 62.9<br>(358 / 90.0) |
 | `mathri_cospi_in_x8` | 233 / 25.5<br>(446 / 53.7) | 350 / 43.0<br>(574 / 71.7) | 349 / 42.9<br>(572 / 71.8) | 350 / 43.0<br>(577 / 71.9) |
-| `mathri_tanpi_cr` | 150 / 78.5<br>(3668 / 3625) | 341 / 343<br>(7401 / 7402) | 342 / 344<br>(7399 / 7404) | 351 / 357<br>(7412 / 7411) |
-| `mathri_tanpi_cr_x2` | 207 / 74.3<br>(7290 / 3622) | 473 / 241<br>(14654 / 7329) | 476 / 241<br>(14658 / 7328) | 478 / 241<br>(14668 / 7329) |
-| `mathri_tanpi_cr_x4` | 349 / 72.6<br>(14528 / 3624) | 762 / 188<br>(29185 / 7292) | 760 / 189<br>(29192 / 7294) | 772 / 190<br>(29211 / 7296) |
-| `mathri_tanpi_cr_x8` | 601 / 71.8<br>(29061 / 3623) | 1352 / 169<br>(58309 / 7286) | 1358 / 170<br>(58287 / 7284) | 1368 / 170<br>(58324 / 7288) |
+| `mathri_tanpi_cr` | 150 / 78.1<br>(200 / 124) | 343 / 344<br>(432 / 441) | 339 / 343<br>(434 / 443) | 351 / 356<br>(443 / 453) |
+| `mathri_tanpi_cr_x2` | 207 / 74.1<br>(242 / 90.8) | 475 / 241<br>(542 / 273) | 474 / 241<br>(539 / 273) | 476 / 242<br>(546 / 272) |
+| `mathri_tanpi_cr_x4` | 350 / 72.9<br>(412 / 87.7) | 760 / 188<br>(904 / 223) | 762 / 188<br>(905 / 224) | 774 / 189<br>(914 / 225) |
+| `mathri_tanpi_cr_x8` | 600 / 71.7<br>(739 / 88.3) | 1363 / 169<br>(1624 / 203) | 1348 / 169<br>(1618 / 202) | 1371 / 170<br>(1633 / 203) |
 | `mathri_tanpi_p0` | 102 / 34.0<br>(128 / 31.0) | 177 / 186<br>(208 / 211) | 177 / 186<br>(208 / 211) | 177 / 186<br>(207 / 209) |
 | `mathri_tanpi_p0_x2` | 115 / 27.0<br>(113 / 24.1) | 200 / 104<br>(197 / 99.3) | 199 / 104<br>(196 / 100.0) | 201 / 104<br>(200 / 99.6) |
 | `mathri_tanpi_p0_x4` | 172 / 26.6<br>(163 / 22.7) | 271 / 63.9<br>(258 / 61.2) | 270 / 64.2<br>(257 / 61.1) | 271 / 64.2<br>(257 / 61.1) |
@@ -77,10 +77,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_tanpi_p27_x2` | 80.7 / 11.1<br>(—) | 163 / 81.2<br>(—) | 163 / 82.1<br>(—) | 163 / 81.5<br>(—) |
 | `mathri_tanpi_p27_x4` | 112 / 11.2<br>(—) | 211 / 48.8<br>(—) | 211 / 48.9<br>(—) | 211 / 48.9<br>(—) |
 | `mathri_tanpi_p27_x8` | 132 / 10.7<br>(—) | 236 / 28.5<br>(—) | 235 / 28.5<br>(—) | 235 / 28.4<br>(—) |
-| `mathri_tanpi_in` | 160 / 78.1<br>(3669 / 3620) | 238 / 241<br>(3743 / 3744) | 239 / 242<br>(3744 / 3744) | 240 / 242<br>(3748 / 3746) |
-| `mathri_tanpi_in_x2` | 219 / 77.1<br>(7288 / 3611) | 307 / 155<br>(7354 / 3684) | 308 / 156<br>(7373 / 3682) | 306 / 155<br>(7366 / 3685) |
-| `mathri_tanpi_in_x4` | 360 / 75.2<br>(14478 / 3610) | 448 / 112<br>(14603 / 3647) | 453 / 112<br>(14588 / 3647) | 449 / 112<br>(14602 / 3651) |
-| `mathri_tanpi_in_x8` | 621 / 73.5<br>(28921 / 3613) | 732 / 91.8<br>(29157 / 3646) | 737 / 92.3<br>(29142 / 3642) | 737 / 92.2<br>(29172 / 3645) |
+| `mathri_tanpi_in` | 159 / 78.0<br>(208 / 123) | 239 / 242<br>(298 / 301) | 241 / 242<br>(298 / 302) | 240 / 242<br>(298 / 302) |
+| `mathri_tanpi_in_x2` | 219 / 77.2<br>(255 / 94.0) | 309 / 158<br>(345 / 175) | 310 / 158<br>(346 / 175) | 308 / 158<br>(347 / 174) |
+| `mathri_tanpi_in_x4` | 360 / 75.3<br>(426 / 90.8) | 446 / 112<br>(515 / 129) | 453 / 112<br>(516 / 129) | 454 / 112<br>(517 / 129) |
+| `mathri_tanpi_in_x8` | 620 / 73.4<br>(758 / 90.4) | 729 / 91.9<br>(873 / 110) | 738 / 92.1<br>(881 / 110) | 735 / 92.3<br>(875 / 110) |
 
 ## What is promised
 
@@ -144,9 +144,9 @@ The programs need FMA in `rl` and in the kernels. Without FMA they run the same 
 * The kernels are those of `sin` and `tan` without FMA ([sin.md](sin.md), [tan.md](tan.md)), which ask the reduction for 2<sup>-62</sup> (`sin` `p0`) and 2<sup>-69</sup> (`tan` `p0`, `sin` `cr`):
   * `p0` runs the faithful kernel of `sin` at `K` or `K + 64`, and for `tanpi` the quotient kernel of `tan` (`ppnSinFn_spec`, `ppnCosFn_spec`, `ppnTanFn_spec` in [`Mathri/Pi/F64/NoFma.lean`](../Mathri/Pi/F64/NoFma.lean)). It also serves the `pN` names.
   * `cr` of `sinpi` and `cospi` runs the correctly rounded kernel of `sin` without FMA, with its Ziv test, and the same accurate path when the test fails (`ppnCRFn_spec` in [`Mathri/Pi/F64/CR/NoFma.lean`](../Mathri/Pi/F64/CR/NoFma.lean)), under the same axioms.
-  * `cr` of `tanpi` runs the accurate path alone off the exact points (`ppTanAccCRFn_spec`), as `mathri_tan_cr` does without FMA.
+  * `cr` of `tanpi` runs the quotient kernel of `tan` without FMA ([tan.md](tan.md#without-fma)), with its Ziv test, and the same accurate path when the test fails (`ppnTanCRFn_spec`).
 
-The proofs take the double-double as a parameter with its promise (`PPDDOK dd ε δ`), and each kernel with its promise at that error (`PPKerOKe`, `SinCRKerOKe`), so the FMA programs and the FMA-free ones share them.
+The proofs take the double-double as a parameter with its promise (`PPDDOK dd ε δ`), and each kernel with its promise at that error (`PPKerOKe`, `SinCRKerOKe`, `TanKerOKe`), so the FMA programs and the FMA-free ones share them.
 
 Their timings are in parentheses in the table of [Timings](#timings).
 
@@ -160,7 +160,7 @@ The largest errors measured for `p0` are those with FMA: 0.85 ulp, at the produc
 * Elsewhere on `[2^-60, 2^52)` the kernel is that of [`mathri_sin_in`](sin.md#interval-version) (`sin_in_kernel`) or [`mathri_tan_in`](tan.md) (`tan_in_kernel`): the double-double of `cr` and a test that needs no axiom, which gives `z = RZ(f(x))`. The ends are `z` and its neighbour away from zero (`endsSF(z, bits z)`). If the test fails, the accurate path of `cr` runs truncating instead of rounding (`c64_sinpi_in_accurate`, `c64_cospi_in_accurate`, `c64_tanpi_in_accurate`): `RZ(f(x))` when no binary64 lies within 2<sup>-124</sup>·|f(x)| (`tanpi`: 2<sup>-122</sup>) of `f(x)`.
 * Below `2^-60`, `cospi` gives `[1⁻, 1]` (`[1, 1]` at `±0`), and `sinpi` and `tanpi` compute `RZ(πx)` in integers (`c64_pix_in_tiny`, `Mathri/Pi/F64/IN/LinTiny.lean`): the same `2P + 1` as `cr`, shifted without its round bit.
 
-The axioms are `Mathri.TMD.sinpi_in_tmd`, `cospi_in_tmd` and `tanpi_in_tmd` (the accurate paths, `|f(x)|/2^124`, tan `/2^122`, off the exact points of each table) and `pix_in_tmd` (`|πx|/2^118` for `0 < x < 2^-60`), in [`Mathri/Pi/F64/IN/TMD.lean`](../Mathri/Pi/F64/IN/TMD.lean), with no exception. `tools/tmd_pi64.c in` re-checks CORE-MATH's lists against them. Without FMA (`…NoFma`), `sinpi_in` and `cospi_in` take the double-double of `cr` without FMA and the kernel of [`mathri_sin_in`](sin.md#without-fma) without FMA (`sin_in_nf_kernel`), whose test needs no axiom either (`Mathri.Pi.inNfFastFn_spec` in [`Mathri/Pi/F64/IN/NoFma.lean`](../Mathri/Pi/F64/IN/NoFma.lean)); `tanpi_in` runs its accurate path alone off the exact points and below `2^-60`. The proofs are `Mathri.Pi.inFn_spec`, `inTanFn_spec` and `inTanNfFn_spec` in [`Mathri/Pi/F64/IN/Spec.lean`](../Mathri/Pi/F64/IN/Spec.lean). `tests/random_pi64.c` and `tests/hard_sin64.c` check them with `-DMATHRI_TEST_IN`.
+The axioms are `Mathri.TMD.sinpi_in_tmd`, `cospi_in_tmd` and `tanpi_in_tmd` (the accurate paths, `|f(x)|/2^124`, tan `/2^122`, off the exact points of each table) and `pix_in_tmd` (`|πx|/2^118` for `0 < x < 2^-60`), in [`Mathri/Pi/F64/IN/TMD.lean`](../Mathri/Pi/F64/IN/TMD.lean), with no exception. `tools/tmd_pi64.c in` re-checks CORE-MATH's lists against them. Without FMA (`…NoFma`), `sinpi_in` and `cospi_in` take the double-double of `cr` without FMA and the kernel of [`mathri_sin_in`](sin.md#without-fma) without FMA (`sin_in_nf_kernel`), whose test needs no axiom either (`Mathri.Pi.inNfFastFn_spec` in [`Mathri/Pi/F64/IN/NoFma.lean`](../Mathri/Pi/F64/IN/NoFma.lean)); `tanpi_in` the kernel of [`mathri_tan_in`](tan.md#without-fma) without FMA (`tan_in_nf_kernel`, `Mathri.Pi.inNfTanFn_spec`). The proofs are `Mathri.Pi.inFn_spec` and `inTanFn_spec` in [`Mathri/Pi/F64/IN/Spec.lean`](../Mathri/Pi/F64/IN/Spec.lean), on the rest of `tanpi_in` for any double-double and kernel (`inTanRestD_ok`). `tests/random_pi64.c` and `tests/hard_sin64.c` check them with `-DMATHRI_TEST_IN`.
 
 ## Tests
 

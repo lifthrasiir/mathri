@@ -19,7 +19,7 @@ import Mathri.F64.Word
 import Mathri.F64.Sign
 import Mathri.F64.SignBit
 import Mathri.F64.Ends
-import Mathri.Pi.F64.Spec
+public import Mathri.Pi.F64.Spec
 
 @[expose] public section
 
@@ -284,23 +284,6 @@ theorem fin_of_test' {k : Binary64}
 private theorem hlo60 {x : Binary64} (h : (2 : ℝ) ^ (-60 : ℤ) ≤ |val x|) : 1 / 2 ^ 60 ≤ |val x| := by
   rwa [show (1 : ℝ) / 2 ^ 60 = 2 ^ (-60 : ℤ) by norm_num]
 
-/-- The accurate path alone, from its promise on the word of `x`. Stated for any `acc`, so that
-`ppRestAcc acc ux i t` unfolds to `acc ux` without unfolding the program behind `acc`. -/
-private theorem restAcc_of {fn : PiFn} {acc : BitVec 64 → Binary64}
-    (h : ∀ {x : Binary64}, Fin64 x → 1 / 2 ^ 60 ≤ |val x| → |val x| < 2 ^ 52 →
-      ¬ pifExactPt fn |val x| →
-      TruncOK (acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x))) (pifR fn (val x))) :
-    RestZOK fn (ppRestAcc acc) := by
-  intro x hx h1 h2 hne
-  obtain ⟨-, -, -, hlo, hhi⟩ := ppFG_main fn (fun _ _ => x) (fun _ => x) hx h1 h2
-  exact h hx (hlo60 hlo) hhi hne
-
-/-- The accurate path of `tanpi_in` alone keeps the promise (axiom `Mathri.TMD.tanpi_in_tmd`). -/
-theorem restAccZT_ok : RestZOK .tan (ppRestAcc accZFT) :=
-  restAcc_of (acc := accZFT) fun {x} hx hlo hhi hne =>
-    accZCallTP_eval (fun w => ExecFloat.Binary.ofNatBits w) (Γ := [])
-      (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) .nil) rfl hx hlo hhi hne
-
 set_option maxHeartbeats 1000000 in
 /-- **The rest of `sinpi_in` or `cospi_in` keeps the promise**, on a table whose kernel keeps
 `C64KerZOK` (axioms `Mathri.TMD.sinpi_in_tmd`, `cospi_in_tmd`). -/
@@ -349,17 +332,26 @@ theorem inRest_ok {ws : List (BitVec 64)} (hk : C64KerZOK (c64FKerZ ws)) (cos : 
   · rw [hav] at hlo hhi
     exact accZCallP_eval cos _ (.cons _ .nil) rfl hx (hlo60 hlo) hhi hne
 
+/-- The rest of `tanpi_in` on a double-double `dd` and a kernel `ker`: the kernel, else the
+accurate path. -/
+def inTanRestD (dd : Binary64 → Binary64 × Binary64) (ker : BitVec 32 → Binary64 → Binary64 → Binary64) :=
+  ppRestCRK (ppKtD dd ker) .tan accZFT
+
 set_option maxHeartbeats 1000000 in
-/-- **The rest of `tanpi_in` keeps the promise**, on a table whose fast kernel keeps `C64KerPOK`
-(axiom `Mathri.TMD.tanpi_in_tmd`). -/
-theorem inTanRest_ok {ws : List (BitVec 64)} (hk : C64KerPOK (c64FKP ws)) :
-    RestZOK .tan (inTanRest ws) := by
+/-- **The rest of `tanpi_in` keeps the promise**, on a double-double and a kernel that keep their
+promises at the same `ε` and `δ` (axiom `Mathri.TMD.tanpi_in_tmd`). -/
+theorem inTanRestD_ok {dd : Binary64 → Binary64 × Binary64} {ε δ : ℝ} (hd : PPDDOK dd ε δ)
+    {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hok : TanKerOKe TruncOK ker ε δ) :
+    RestZOK .tan (inTanRestD dd ker) := by
   intro x hx h1 h2 hne
   obtain ⟨-, haf, hav, hlo, hhi⟩ := ppFG_main .tan (fun _ _ => x) (fun _ => x) hx h1 h2
   set a := absW x
   rw [← hav] at hlo hhi
   have hn2 : ∀ n : ℤ, 2 * val a ≠ n := fun n h => hne ⟨2 * n, by rw [← hav]; push_cast; linarith⟩
-  obtain ⟨-, K, m, r, hidx, frh, frl, hh, hl, hrh0, hrb, hred, hX⟩ := pp_ker_in haf hlo hhi hn2
+  obtain ⟨-, K, m, hidx, hft, htb, hz, hX⟩ := pp_t_in haf hlo hhi hn2
+  obtain ⟨frh, frl, hh, hl, hrh0, hred⟩ := hd hft htb hz
+  have hrb := pp_r_le htb
+  set r := val (ppRed a).1 * Real.pi / 128
   have hgA := onGrid_val haf
   have hA0 : 0 ≤ val a := le_trans (two_zpow_pos _).le hlo
   set t := (ppRed a).1
@@ -375,11 +367,11 @@ theorem inTanRest_ok {ws : List (BitVec 64)} (hk : C64KerPOK (c64FKP ws)) :
   have hty : Real.tan y = pifR .tan |val x| := by
     show _ = Real.tan (Real.pi * |val x|)
     rw [← hav, Real.tan_eq_sin_div_cos, Real.tan_eq_sin_div_cos, hsy, hcy]
-  have hk' := Mathri.Tan.tanKerZIn_ok hk (i := i) (K := K) (x := y) hidx frh frl hh hl
+  have hk' := hok (i := i) (K := K) (x := y) hidx frh frl hh hl
     hrh0 (by rw [hyr]; exact hrb) (by rw [hyr]; exact hred) (by rw [hsy]; exact hS)
     (by rw [hcy]; exact hC)
   rw [hty] at hk'
-  unfold inTanRest ppRestCRK ppKt
+  unfold inTanRestD ppRestCRK ppKtD
   simp only
   split_ifs with hf
   · rcases hk' with h | h
@@ -387,6 +379,12 @@ theorem inTanRest_ok {ws : List (BitVec 64)} (hk : C64KerPOK (c64FKP ws)) :
     · exact truncOK_sgn _ hx h1 h
   · rw [hav] at hlo hhi
     exact accZCallTP_eval _ (.cons _ .nil) rfl hx (hlo60 hlo) hhi hne
+
+/-- **The rest of `tanpi_in` keeps the promise**, on a table whose fast kernel keeps `C64KerPOK`
+(axiom `Mathri.TMD.tanpi_in_tmd`). -/
+theorem inTanRest_ok {ws : List (BitVec 64)} (hk : C64KerPOK (c64FKP ws)) :
+    RestZOK .tan (inTanRest ws) :=
+  inTanRestD_ok ppDD_ok (Mathri.Tan.tanKerZIn_ok hk)
 
 /-! ## The branches -/
 
@@ -697,9 +695,5 @@ keeps its promise. -/
 theorem inTanFn_spec {ws : List (BitVec 64)} (hk : C64KerPOK (c64FKP ws)) (name : String) :
     PiSpec64In .tan (inTanFn ws name).run :=
   inFnG_spec _ (inTanRestIR_ok ws) (inTanRest_ok hk) name
-
-/-- **`tanpi_in` without FMA**: the accurate path alone. -/
-theorem inTanNfFn_spec (name : String) : PiSpec64In .tan (inTanNfFn name).run :=
-  inFnG_spec _ inTanRestAccIR_ok restAccZT_ok name
 
 end Mathri.Pi

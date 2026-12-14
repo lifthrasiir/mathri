@@ -3,8 +3,7 @@
 `sinpi`, `cospi` and `tanpi` on every input, the bases of `mathri_{sin,cos,tan}pi_cr` in the
 directed rounding modes. The program of `mathri_{sin,cos,tan}pi_cr` with the kernels of `sin_in`
 and `tan_in` (a test that needs no table-maker's dilemma) and the accurate paths truncating; without
-FMA (`…NoFma`), `sinpi_in` and `cospi_in` with the kernel of `sin_in` without FMA, `tanpi_in` the
-accurate path alone. Axioms: `Mathri.TMD.sinpi_in_tmd`, `cospi_in_tmd`,
+FMA (`…NoFma`), with the kernels of `sin_in` and `tan_in` without FMA. Axioms: `Mathri.TMD.sinpi_in_tmd`, `cospi_in_tmd`,
 `tanpi_in_tmd`, `pix_in_tmd`.
 -/
 module
@@ -26,6 +25,9 @@ theorem kerP_ok : C64KerPOK (c64FKP T.ws) := c64FKP_ok T_ok d1TabCR_ok
 
 theorem nfKerZ_ok : Mathri.NoFma.NfKerZOK (Mathri.NoFma.nfKerZ T.ws) :=
   Mathri.NoFma.nfKerZ_ok T_ok d1TabCR_ok
+
+theorem nfKerP_ok : Mathri.NoFma.C64NfKerPOK (c64FKPN true T.ws) :=
+  Mathri.NoFma.nfFKP_ok T_ok d1TabCR_ok
 
 /-- The axioms the three functions rest on: their proof is one, generic in the function. -/
 def inAxioms : String :=
@@ -76,9 +78,9 @@ def cospi_inNoFma : CertifiedPi64In where
 set_option compiler.extract_closed false in
 def tanpi_inNoFma : CertifiedPi64In where
   which := .tan
-  fn := inTanNfFn "mathri_tanpi_in"
+  fn := inNfTanFn T.ws "mathri_tanpi_in"
   theorem_ := "Mathri.Pi.F64.IN.Inst.tanpi_inNoFma"
   axiom_ := inAxioms
-  sound := inTanNfFn_spec _
+  sound := inNfTanFn_spec nfKerP_ok _
 
 end Mathri.Pi.F64.IN.Inst

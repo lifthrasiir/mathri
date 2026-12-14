@@ -1,15 +1,17 @@
 /-
-The binary64 `sinpi_in` and `cospi_in` without FMA, with a fast path: the program of
-`Mathri.Pi.F64.IN.Fn` (`inFnG`) with the rest of the correctly rounded `sinpi` and `cospi` without
-FMA (`ppnRestCRIRK`: the double-double `t·π/128` without FMA, `ppnDD`) and the kernel of `sin_in`
-without FMA (`Mathri.NoFma.nfKerZ`), at the table entry `k` (`sinpi`) or `k + 64` (`cospi`), the
-accurate path when its test fails.
+The binary64 `sinpi_in`, `cospi_in` and `tanpi_in` without FMA, with a fast path: the program of
+`Mathri.Pi.F64.IN.Fn` (`inFnG`) with the rest of the correctly rounded `sinpi`, `cospi` and `tanpi`
+without FMA (`ppnRestCRIRK`: the double-double `t·π/128` without FMA, `ppnDD`) and the kernel of
+`sin_in` without FMA (`Mathri.NoFma.nfKerZ`), at the table entry `k` (`sinpi`) or `k + 64`
+(`cospi`), or that of `tan_in` without FMA (`Mathri.Tan.nfTanKerZIn`, `tanpi`); the accurate path
+when its test fails.
 -/
 module
 
 public import Mathri.Pi.F64.IN.Spec
 public import Mathri.Pi.F64.CR.NoFma
 public import Mathri.Sin.F64.IN.NoFma
+public import Mathri.Tan.F64.IN.NoFma
 import Mathri.Pi.F64.Spec
 import Mathri.Pi.F64.Red
 
@@ -108,5 +110,29 @@ without FMA keeps its promise. -/
 theorem inNfFastFn_spec {ws : List (BitVec 64)} (hk : NfKerZOK (nfKerZ ws)) (cos : Bool)
     (name : String) : PiSpec64In (ppFnOf cos) (inNfFastFn ws cos name).run :=
   inFnG_spec _ (inNfRestIR_ok ws cos) (inNfRest_ok hk cos) name
+
+/-! ## `tanpi_in` -/
+
+/-- The rest of `tanpi_in` without FMA: the kernel of `tan_in` without FMA
+(`Mathri.Tan.nfTanKerZIn`, as the C function `tan_in_nf_kernel`) on `ppnDD`, else the accurate
+path. -/
+def inNfTanRestIR (ws : List (BitVec 64)) : Exp RestCtx .f64 :=
+  ppnRestCRIRK (kerCall "tan_in_nf_kernel" (Mathri.Tan.nfTanKerZInIR ws)) .tan (accZCallTP _)
+
+theorem inNfTanRestIR_ok (ws : List (BitVec 64)) :
+    RestIROK (inNfTanRestIR ws) (inTanRestD ppnDD (Mathri.Tan.nfTanKerZIn (c64FKPN true ws))) :=
+  ppnRestCRIRK_ok (kerCall_eval _ (Mathri.Tan.nfTanKerZInIR_eval ws)) _
+    fun w ρ => accZCallTP_top _ w ρ
+
+/-- `tanpi_in` without FMA, on the table `ws`. -/
+def inNfTanFn (ws : List (BitVec 64)) (name : String) : Fn1DI := inFnG .tan (inNfTanRestIR ws) name
+
+/-- **`tanpi_in` without FMA, with its fast path** (axioms `Mathri.TMD.tanpi_in_tmd`,
+`pix_in_tmd`), on a table whose pair kernel without FMA keeps its promise. -/
+theorem inNfTanFn_spec {ws : List (BitVec 64)} (hk : C64NfKerPOK (c64FKPN true ws)) (name : String) :
+    PiSpec64In .tan (inNfTanFn ws name).run :=
+  inFnG_spec _ (inNfTanRestIR_ok ws)
+    (inTanRestD_ok (PPDDOK.mono @ppnDD_ok (by norm_num) (by norm_num) :
+      PPDDOK ppnDD (1 / 2 ^ 69) (1 / 2 ^ 126)) (Mathri.Tan.nfTanKerZIn_ok hk)) name
 
 end Mathri.Pi

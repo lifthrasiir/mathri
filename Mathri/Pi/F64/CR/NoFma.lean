@@ -5,14 +5,15 @@ The FMA-free variants of the correctly rounded binary64 `sinpi`, `cospi` and `ta
   without FMA (`ppnDD`, within `2^-71` relative) and the correctly rounded kernel of `sin` without
   FMA (`Mathri.NoFma.nfCRKer`, Ziv's test), which asks the reduction for `2^-69`; the accurate path
   when the test fails. Correctly rounded under the same axioms (`ppnCRFn_spec`).
-* `tanpi`: the accurate path alone off the exact points, as for `tan`, whose correctly rounded kernel
-  needs FMA (`ppTanAccCRFn_spec`). Slow: every input off the exact points takes the accurate path.
+* `tanpi`: the same double-double on the quotient kernel of `tan` without FMA
+  (`Mathri.Tan.nfTanKerZ`, Ziv's test); the accurate path when the test fails (`ppnTanCRFn_spec`).
 -/
 module
 
 public import Mathri.Pi.F64.CR.Spec
 public import Mathri.Pi.F64.NoFma.Red
 public import Mathri.Sin.F64.CR.NoFma.FastKernelIR
+public import Mathri.Tan.F64.CR.NoFma
 
 @[expose] public section
 
@@ -21,42 +22,6 @@ namespace Mathri.Pi
 open Mathri.Sin Mathri.F64 Mathri.IR Mathri.TMD Mathri.NoFma FloatLib.Floats Formats.BinaryInterchange
 
 set_option maxRecDepth 10000
-
-/-! ## The programs -/
-
-/-- The rest of the main path: the accurate path `acc` on the word `ux`. -/
-def ppRestAcc (acc : BitVec 64 → Binary64) (ux : BitVec 64) (_ : BitVec 32) (_ : Binary64) :
-    Binary64 := acc ux
-
-/-- The rest as a program, for an accurate path program on the word on top of its context. -/
-def ppRestAccIR (accIR : Exp (.u64 :: RestCtx) .f64) : Exp RestCtx .f64 :=
-  -- [i, t, kf, y, a2, n2, h, a, ax, ux, x]
-  .let_ (v# 9)
-    accIR
-
-private theorem ppRestAccIR_ok {accIR : Exp (.u64 :: RestCtx) .f64} {acc : BitVec 64 → Binary64}
-    (hacc : ∀ (w : BitVec 64) (ρ : Env RestCtx),
-      accIR.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons w ρ) = acc w) :
-    RestIROK (ppRestAccIR accIR) (ppRestAcc acc) := by
-  intro i t kf y a2 n2 h a ax ux x
-  simp only [ppRestAccIR, Exp.evalP, Env.get]
-  rw [hacc]
-  rfl
-
-/-- The program of `tanpi`. -/
-def ppTanAccCRIR : Exp [.f64] .f64 :=
-  ppIRG .tan (ppMainIRG .tan (ppRestAccIR (accCallTP _))) (ppTinyCRIR false)
-
-/-- The function an instance names. -/
-def ppTanAccCRFn (name : String) : Fn1D := ⟨name, ppTanAccCRIR⟩
-
-/-- The function as a model. -/
-def ppTanAccCRF : Binary64 → Binary64 :=
-  ppFG .tan (ppMainG .tan (ppRestAcc accFT)) (ppTinyCR false)
-
-private theorem ppTanAccCRFn_run (name : String) (x : Binary64) :
-    (ppTanAccCRFn name).run x = ppTanAccCRF x :=
-  ppIRG_run _ (ppRestAccIR_ok fun w ρ => accCallTP_top _ w ρ) (ppTinyCRIR_ok false) name x
 
 /-! ## `sinpi` and `cospi` -/
 
@@ -140,48 +105,22 @@ theorem ppnCRFn_spec {ws : List (BitVec 64)} (hok : NfCRKerOK (nfCRKer ws)) (cos
 
 /-! ## `tanpi` -/
 
-set_option maxHeartbeats 1000000 in
-/-- **The correctly rounded `tanpi` off the zeros and poles.** -/
-private theorem ppTanAccCRF_acc {x : Binary64} (hx : Fin64 x) (hns : ¬ pifSpecial .tan (val x)) :
-    Acc64 none (ppTanAccCRF x) (pifR .tan (val x)) := by
-  have hfw := (fin_iff_word64 x).1 hx
-  unfold ppTanAccCRF
-  by_cases ht : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 963 * 2 ^ 52
-  · obtain ⟨e, hs⟩ := ppFG_tiny _ _ _ hx ht
-    rw [e]
-    have h0 : val x ≠ 0 := fun h => hns ⟨0, by rw [h]; simp⟩
-    rw [ppTinyCR_sin ht]
-    obtain ⟨hf, hv⟩ := tinyWord_pix hx ht hs h0
-    refine ⟨hf, ?_⟩
-    rw [hv]
-    exact (tiny_tanpi_rn hx hs h0).symm
-  by_cases hm : ExecFloat.Binary.toNatBits x % 2 ^ 63 < 1075 * 2 ^ 52
-  · obtain ⟨e, haf, hav, hlo, hhi⟩ := ppFG_main _ _ _ hx (by omega) hm
-    rw [e]
-    have hnsA := pifSpecial_abs hns
-    set a := absW x
-    rw [← hav] at hlo hhi hnsA
-    obtain ⟨hne, -⟩ := pp_ker_in haf hlo hhi
-      (fun n h => hnsA ⟨n, by rw [← h]⟩)
-    unfold ppMainG
-    simp only [hne, ite_false]
-    rw [ppRestAcc]
-    unfold accFT
-    rw [hav] at hlo hhi hnsA
-    exact accCallTP_eval _ (.cons _ .nil) rfl hx
-      (by rw [show (1 : ℝ) / 2 ^ 60 = 2 ^ (-60 : ℤ) by norm_num]; exact hlo) hhi hnsA
-  · obtain ⟨-, hb⟩ := ppFG_big .tan (ppMainG .tan (ppRestAcc accFT)) (ppTinyCR false) hx
-      (by omega)
-    obtain ⟨N, hN, -⟩ := big_int hx hb
-    exact absurd ⟨2 * N, by rw [hN]; push_cast; ring⟩ hns
+/-- The program of `tanpi` without FMA: the quotient kernel of `tan` without FMA
+(`Mathri.Tan.nfTanKerZ`, as the C function `tan_cr_nf_kernel`). -/
+def ppnTanCRIR (ws : List (BitVec 64)) : Exp [.f64] .f64 :=
+  ppIRG .tan (ppMainIRG .tan (ppnRestCRIRK (kerCall "tan_cr_nf_kernel" (Mathri.Tan.nfTanKerZIR ws))
+    .tan (accCallTP _))) (ppTinyCRIR false)
+
+/-- The function an instance names. -/
+def ppnTanCRFn (ws : List (BitVec 64)) (name : String) : Fn1D := ⟨name, ppnTanCRIR ws⟩
 
 /-- **The correctly rounded binary64 `tanpi` without FMA** (axioms `Mathri.TMD.tanpi_tmd`,
-`pix_tmd`). -/
-theorem ppTanAccCRFn_spec (name : String) : PiSpec64 .tan (ppTanAccCRFn name).run none := by
-  rw [funext (ppTanAccCRFn_run name)]
-  exact ⟨fun x hx hn => ppTanAccCRF_acc hx (fun ⟨n, h⟩ => hn n h),
-    fun x hx _ hN => ppFG_tan_int _ _ ppTinyCR_zero hx hN,
-    fun x hx _ hN => ppFG_tan_half _ _ hx hN,
-    fun x hx => ppFG_nan _ _ _ hx⟩
+`pix_tmd`), on any table whose pair kernel without FMA keeps its promise. -/
+theorem ppnTanCRFn_spec {ws : List (BitVec 64)} (hk : C64NfKerPOK (c64FKPN true ws)) (name : String) :
+    PiSpec64 .tan (ppnTanCRFn ws name).run none :=
+  ppTanCRFD_spec (PPDDOK.mono @ppnDD_ok (by norm_num) (by norm_num) : PPDDOK ppnDD (1 / 2 ^ 69) (1 / 2 ^ 126))
+    (Mathri.Tan.nfTanKerZ_ok hk)
+    (funext (ppIRG_run _ (ppnRestCRIRK_ok (kerCall_eval _ (Mathri.Tan.nfTanKerZIR_eval ws)) _
+      fun w ρ => accCallTP_top _ w ρ) (ppTinyCRIR_ok false) name))
 
 end Mathri.Pi
