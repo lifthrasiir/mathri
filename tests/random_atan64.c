@@ -68,7 +68,7 @@ enum { C_BITS, C_DOM, C_WIDE, C_NEAR1, C_TINY, C_SUB, C_AROUND, C_GRID, C_FIXED,
 static const char *names[NCLASS] = {
     "any word", "any word, |x| <= 1", INV ? "[-1, 1]" : "log-uniform 2^[-30, 60]",
     INV ? "1 - 2^-k u, k <= 53" : "1 + [-2^-20, 2^-20]", "|x| < 2^-20", "subnormal",
-    INV ? "around 1/sqrt 2" : "around 2^-27 and 2^54", "near the table points", "fixed cases"};
+    INV ? "around 1/sqrt 2 and 1/2" : "around 2^-27 and 2^54", "near the table points", "fixed cases"};
 /* The classes that make no sense for the function are skipped. */
 static int used(int c) { return c != C_DOM || INV; }
 
@@ -84,7 +84,8 @@ static const uint64_t fixed[] = {
     0x3fe6a09e667f3bcc, 0x3fe6a09e667f3bcd, 0x3fe6a09e667f3bce, /* 1/sqrt 2 */
     0x3fb0200000000000, 0x3fb01fffffffffff, 0x3fb0200000000001, /* 2^-4 (1 + 1/64) */
     0x3fb0000000000000, 0x3fafffffffffffff, 0x3fb0000000000001, /* 2^-4 */
-    0x3fb0100000000000, 0x3fb0300000000000, 0x3fe0000000000000, 0x3fd0000000000000,
+    0x3fe0000000000000, 0x3fdfffffffffffff, 0x3fe0000000000001, /* 1/2 */
+    0x3fb0100000000000, 0x3fb0300000000000, 0x3fd0000000000000,
 };
 #define NFIXED (sizeof fixed / sizeof fixed[0])
 
@@ -121,7 +122,8 @@ static double input(int cls, uint64_t *st, uint64_t it) {
   case C_AROUND: {
     int64_t d = (int64_t)(next(st) % 2001) - 1000;
     uint64_t w;
-    if (INV) w = 0x3fe6a09e667f3bcdu + (uint64_t)d;
+    /* asin and acos: the switch of the atan-based programs (1/sqrt 2) and of the square-root one (1/2) */
+    if (INV) w = ((next(st) & 1) ? 0x3fe6a09e667f3bcdu : 0x3fe0000000000000u) + (uint64_t)d;
     else w = ((next(st) & 1) ? 0x3e40000000000000u : 0x4350000000000000u) + (uint64_t)d;
     x = d_of(w);
     return (next(st) & 1) ? -x : x;
