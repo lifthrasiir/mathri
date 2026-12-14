@@ -161,7 +161,7 @@ MATHRI_GRID32(MATHRI_DECL32, cosf)
    mathri_tanf_cr(x) is tan(x) correctly rounded to nearest-even; NaN and infinities give NaN; +-0
    give +-0.
    mathri_tanf_cr runs mathri_tanf_cr (Lean: Mathri.Tan.F32.Inst.cr (axiom: Mathri.TMD.tanf_tmd)),
-   mathri_tanf_p0..p22 run mathri_tanf_p0 (Lean: Mathri.Tan.F32.Inst.p0).
+   mathri_tanf_p0..p22 run mathri_tanf_p0 (Lean: Mathri.Tan.F32.P0.Gen.certified).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, tanf)
 
@@ -169,10 +169,10 @@ MATHRI_GRID32(MATHRI_DECL32, tanf)
    2^N ulp of sin(pi x), and mathri_sinpif_cr(x) is sin(pi x) correctly rounded to
    nearest-even; sinpi(n) = +-0 with the sign of x for every integer n; NaN and infinities give NaN.
    mathri_sinpif_cr runs mathri_sinpif_cr (Lean: Mathri.Pi.F32.Inst.sinpif_cr (axiom: Mathri.TMD.sinpif_tmd)),
-   mathri_sinpif_p0 runs mathri_sinpif_p0 (Lean: Mathri.Pi.F32.Inst.sinpif_p0),
+   mathri_sinpif_p0 runs mathri_sinpif_p0 (Lean: Mathri.Pi.F32.P0.Inst.sinpif_p0),
    mathri_sinpif_p1..p22 run mathri_sinpif_p1 (Lean: Mathri.Pi.F32.Inst.sinpif_p1).
    Without hardware FMA: mathri_sinpif_cr runs mathri_sinpif_cr (Lean: Mathri.Pi.F32.Inst.sinpif_cr (axiom: Mathri.TMD.sinpif_tmd)),
-   mathri_sinpif_p0..p22 run mathri_sinpif_p0 (Lean: Mathri.Pi.F32.Inst.sinpif_p0).
+   mathri_sinpif_p0..p22 run mathri_sinpif_p0 (Lean: Mathri.Pi.F32.P0.Inst.sinpif_p0NoFma).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, sinpif)
 
@@ -180,10 +180,10 @@ MATHRI_GRID32(MATHRI_DECL32, sinpif)
    2^N ulp of cos(pi x), and mathri_cospif_cr(x) is cos(pi x) correctly rounded to
    nearest-even; cospi(n + 1/2) = +0 for every integer n; NaN and infinities give NaN.
    mathri_cospif_cr runs mathri_cospif_cr (Lean: Mathri.Pi.F32.Inst.cospif_cr (axiom: Mathri.TMD.cospif_tmd)),
-   mathri_cospif_p0 runs mathri_cospif_p0 (Lean: Mathri.Pi.F32.Inst.cospif_p0),
+   mathri_cospif_p0 runs mathri_cospif_p0 (Lean: Mathri.Pi.F32.P0.Inst.cospif_p0),
    mathri_cospif_p1..p22 run mathri_cospif_p1 (Lean: Mathri.Pi.F32.Inst.cospif_p1).
    Without hardware FMA: mathri_cospif_cr runs mathri_cospif_cr (Lean: Mathri.Pi.F32.Inst.cospif_cr (axiom: Mathri.TMD.cospif_tmd)),
-   mathri_cospif_p0..p22 run mathri_cospif_p0 (Lean: Mathri.Pi.F32.Inst.cospif_p0).
+   mathri_cospif_p0..p22 run mathri_cospif_p0 (Lean: Mathri.Pi.F32.P0.Inst.cospif_p0NoFma).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, cospif)
 
@@ -192,10 +192,10 @@ MATHRI_GRID32(MATHRI_DECL32, cospif)
    nearest-even; tanpi(n) = +-0 (+0 for x = +n even or -n odd) and tanpi(n + 1/2) = +inf for even n,
    -inf for odd n; NaN and infinities give NaN.
    mathri_tanpif_cr runs mathri_tanpif_cr (Lean: Mathri.Pi.F32.Inst.tanpif_cr (axiom: Mathri.TMD.tanpif_tmd)),
-   mathri_tanpif_p0..p2 run mathri_tanpif_p0 (Lean: Mathri.Pi.F32.Inst.tanpif_p0),
+   mathri_tanpif_p0..p2 run mathri_tanpif_p0 (Lean: Mathri.Pi.F32.P0.Inst.tanpif_p0),
    mathri_tanpif_p3..p22 run mathri_tanpif_p3 (Lean: Mathri.Pi.F32.Inst.tanpif_p3).
    Without hardware FMA: mathri_tanpif_cr runs mathri_tanpif_cr (Lean: Mathri.Pi.F32.Inst.tanpif_cr (axiom: Mathri.TMD.tanpif_tmd)),
-   mathri_tanpif_p0..p22 run mathri_tanpif_p0 (Lean: Mathri.Pi.F32.Inst.tanpif_p0).
+   mathri_tanpif_p0..p22 run mathri_tanpif_p0 (Lean: Mathri.Pi.F32.P0.Inst.tanpif_p0NoFma).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, tanpif)
 
@@ -225,10 +225,10 @@ MATHRI_GRID32(MATHRI_DECL32, expf)
    log2(x), and mathri_log2f_cr(x) is log2(x) correctly rounded to nearest-even; +-0 give -inf,
    x < 0 and -inf give NaN, +inf gives +inf, NaN gives NaN.
    mathri_log2f_cr runs mathri_log2f_cr (Lean: Mathri.Log2.F32.Inst.cr (axiom: Mathri.TMD.log2f_tmd)),
-   mathri_log2f_p0 runs mathri_log2f_p0 (Lean: Mathri.Log2.F32.Inst.p0),
+   mathri_log2f_p0 runs mathri_log2f_p0 (Lean: Mathri.Log2.F32.P0.Gen.certified),
    mathri_log2f_p1..p22 run mathri_log2f_p1 (Lean: Mathri.Log2.F32.P1.Gen.p1).
    Without hardware FMA: mathri_log2f_cr runs mathri_log2f_cr (Lean: Mathri.Log2.F32.Inst.cr (axiom: Mathri.TMD.log2f_tmd)),
-   mathri_log2f_p0..p22 run mathri_log2f_p0 (Lean: Mathri.Log2.F32.Inst.p0NoFma).
+   mathri_log2f_p0..p22 run mathri_log2f_p0 (Lean: Mathri.Log2.F32.P0.Gen.noFma).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, log2f)
 
@@ -236,10 +236,10 @@ MATHRI_GRID32(MATHRI_DECL32, log2f)
    log(x), and mathri_logf_cr(x) is log(x) correctly rounded to nearest-even; +-0 give -inf,
    x < 0 and -inf give NaN, +inf gives +inf, NaN gives NaN.
    mathri_logf_cr runs mathri_logf_cr (Lean: Mathri.Log.F32.Inst.cr (axiom: Mathri.TMD.logf_tmd)),
-   mathri_logf_p0 runs mathri_logf_p0 (Lean: Mathri.Log.F32.Inst.p0),
+   mathri_logf_p0 runs mathri_logf_p0 (Lean: Mathri.Log.F32.P0.Gen.certified),
    mathri_logf_p1..p22 run mathri_logf_p1 (Lean: Mathri.Log.F32.P1.Gen.p1).
    Without hardware FMA: mathri_logf_cr runs mathri_logf_cr (Lean: Mathri.Log.F32.Inst.cr (axiom: Mathri.TMD.logf_tmd)),
-   mathri_logf_p0..p22 run mathri_logf_p0 (Lean: Mathri.Log.F32.Inst.p0NoFma).
+   mathri_logf_p0..p22 run mathri_logf_p0 (Lean: Mathri.Log.F32.P0.Gen.noFma).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, logf)
 
@@ -257,7 +257,7 @@ MATHRI_GRID32(MATHRI_DECL32_2, hypotf)
    and mathri_atanf_cr(x) is atan(x) correctly rounded to nearest-even; +-inf give +-RN(pi/2),
    +-0 give +-0, NaN gives NaN.
    mathri_atanf_cr runs mathri_atanf_cr (Lean: Mathri.Atan.F32.Inst.atanf_cr (axiom: Mathri.TMD.atanf_tmd)),
-   mathri_atanf_p0..p22 run mathri_atanf_p0 (Lean: Mathri.Atan.F32.Inst.atanf_p0).
+   mathri_atanf_p0..p22 run mathri_atanf_p0 (Lean: Mathri.Atan.F32.P0.Inst.atanf_p0).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, atanf)
 
@@ -282,7 +282,7 @@ MATHRI_GRID32(MATHRI_DECL32, acosf)
    atan2(y, x) correctly rounded to nearest-even; zeros, infinities and NaN follow ISO C Annex F
    (atan2(+-0, x) is +-0 for x with a clear sign bit, +-RN(pi) otherwise).
    mathri_atan2f_cr runs mathri_atan2f_cr (Lean: Mathri.Atan2.F32.Inst.atan2f_cr (axiom: Mathri.TMD.atan2f_tmd)),
-   mathri_atan2f_p0..p22 run mathri_atan2f_p0 (Lean: Mathri.Atan2.F32.Inst.atan2f_p0).
+   mathri_atan2f_p0..p22 run mathri_atan2f_p0 (Lean: Mathri.Atan2.F32.P0.Gen.certified).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32_2, atan2f)
 
@@ -290,7 +290,7 @@ MATHRI_GRID32(MATHRI_DECL32_2, atan2f)
    within 2^N ulp of sinh(x), and mathri_sinhf_cr(x) is sinh(x) correctly rounded to nearest-even;
    past that it returns +-inf, as do +-inf; +-0 give +-0, NaN gives NaN.
    mathri_sinhf_cr runs mathri_sinhf_cr (Lean: Mathri.Sinh.F32.Inst.sinhf_cr (axiom: Mathri.TMD.sinhf_tmd)),
-   mathri_sinhf_p0..p22 run mathri_sinhf_p0 (Lean: Mathri.Sinh.F32.Inst.sinhf_p0).
+   mathri_sinhf_p0..p22 run mathri_sinhf_p0 (Lean: Mathri.Sinh.F32.P0.Inst.sinhf_p0).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, sinhf)
 
@@ -298,7 +298,7 @@ MATHRI_GRID32(MATHRI_DECL32, sinhf)
    within 2^N ulp of cosh(x), and mathri_coshf_cr(x) is cosh(x) correctly rounded to nearest-even;
    past that it returns +inf, as do +-inf; NaN gives NaN.
    mathri_coshf_cr runs mathri_coshf_cr (Lean: Mathri.Sinh.F32.Inst.coshf_cr (axiom: Mathri.TMD.coshf_tmd)),
-   mathri_coshf_p0..p22 run mathri_coshf_p0 (Lean: Mathri.Sinh.F32.Inst.coshf_p0).
+   mathri_coshf_p0..p22 run mathri_coshf_p0 (Lean: Mathri.Sinh.F32.P0.Inst.coshf_p0).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, coshf)
 
@@ -306,7 +306,7 @@ MATHRI_GRID32(MATHRI_DECL32, coshf)
    tanh(x), and mathri_tanhf_cr(x) is tanh(x) correctly rounded to nearest-even; +-inf give +-1,
    +-0 give +-0, NaN gives NaN.
    mathri_tanhf_cr runs mathri_tanhf_cr (Lean: Mathri.Sinh.F32.Inst.tanhf_cr (axiom: Mathri.TMD.tanhf_tmd)),
-   mathri_tanhf_p0..p22 run mathri_tanhf_p0 (Lean: Mathri.Sinh.F32.Inst.tanhf_p0).
+   mathri_tanhf_p0..p22 run mathri_tanhf_p0 (Lean: Mathri.Sinh.F32.P0.Inst.tanhf_p0).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, tanhf)
 
@@ -314,7 +314,7 @@ MATHRI_GRID32(MATHRI_DECL32, tanhf)
    asinh(x), and mathri_asinhf_cr(x) is asinh(x) correctly rounded to nearest-even; +-inf give
    +-inf, +-0 give +-0, NaN gives NaN.
    mathri_asinhf_cr runs mathri_asinhf_cr (Lean: Mathri.Asinh.F32.Inst.asinhf_cr (axiom: Mathri.TMD.asinhf_tmd)),
-   mathri_asinhf_p0..p22 run mathri_asinhf_p0 (Lean: Mathri.Asinh.F32.Inst.asinhf_p0).
+   mathri_asinhf_p0..p22 run mathri_asinhf_p0 (Lean: Mathri.Asinh.F32.P0.Inst.asinhf_p0).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, asinhf)
 
@@ -322,7 +322,7 @@ MATHRI_GRID32(MATHRI_DECL32, asinhf)
    acosh(x), and mathri_acoshf_cr(x) is acosh(x) correctly rounded to nearest-even; +inf gives
    +inf, every other input (x < 1, -inf, NaN) a NaN.
    mathri_acoshf_cr runs mathri_acoshf_cr (Lean: Mathri.Asinh.F32.Inst.acoshf_cr (axiom: Mathri.TMD.acoshf_tmd)),
-   mathri_acoshf_p0..p22 run mathri_acoshf_p0 (Lean: Mathri.Asinh.F32.Inst.acoshf_p0).
+   mathri_acoshf_p0..p22 run mathri_acoshf_p0 (Lean: Mathri.Asinh.F32.P0.Inst.acoshf_p0).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, acoshf)
 
@@ -330,7 +330,7 @@ MATHRI_GRID32(MATHRI_DECL32, acoshf)
    ulp of atanh(x), and mathri_atanhf_cr(x) is atanh(x) correctly rounded to nearest-even; +-1
    give +-inf, every input outside [-1, 1] a NaN; +-0 give +-0, NaN gives NaN.
    mathri_atanhf_cr runs mathri_atanhf_cr (Lean: Mathri.Asinh.F32.Inst.atanhf_cr (axiom: Mathri.TMD.atanhf_tmd)),
-   mathri_atanhf_p0..p22 run mathri_atanhf_p0 (Lean: Mathri.Asinh.F32.Inst.atanhf_p0).
+   mathri_atanhf_p0..p22 run mathri_atanhf_p0 (Lean: Mathri.Asinh.F32.P0.Inst.atanhf_p0).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, atanhf)
 
@@ -1537,14 +1537,6 @@ mathri_f32x8 mathri_impl_sinhf_cr_x8(mathri_f32x8 x);
 #ifdef MATHRI_VEC512
 mathri_f32x16 mathri_impl_sinhf_cr_x16(mathri_f32x16 x);
 #endif
-float mathri_impl_sinhf_p0_any(float x);
-mathri_f32x4 mathri_impl_sinhf_p0_any_x4(mathri_f32x4 x);
-#ifdef MATHRI_VEC256
-mathri_f32x8 mathri_impl_sinhf_p0_any_x8(mathri_f32x8 x);
-#endif
-#ifdef MATHRI_VEC512
-mathri_f32x16 mathri_impl_sinhf_p0_any_x16(mathri_f32x16 x);
-#endif
 float mathri_impl_coshf_p0(float x);
 mathri_f32x4 mathri_impl_coshf_p0_x4(mathri_f32x4 x);
 #ifdef MATHRI_VEC256
@@ -1560,14 +1552,6 @@ mathri_f32x8 mathri_impl_coshf_cr_x8(mathri_f32x8 x);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f32x16 mathri_impl_coshf_cr_x16(mathri_f32x16 x);
-#endif
-float mathri_impl_coshf_p0_any(float x);
-mathri_f32x4 mathri_impl_coshf_p0_any_x4(mathri_f32x4 x);
-#ifdef MATHRI_VEC256
-mathri_f32x8 mathri_impl_coshf_p0_any_x8(mathri_f32x8 x);
-#endif
-#ifdef MATHRI_VEC512
-mathri_f32x16 mathri_impl_coshf_p0_any_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_tanhf_p0(float x);
 mathri_f32x4 mathri_impl_tanhf_p0_x4(mathri_f32x4 x);
