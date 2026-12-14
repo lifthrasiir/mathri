@@ -95,7 +95,7 @@ private theorem lane_bandB (hW : 1 ≤ W) {G n K0 lo hi q q' : Nat} {f g : Nat �
     by_cases c : K0 + 1 - 2 ^ q ≤ g k <;> by_cases d : K0 + 1 - 2 ^ q' ≤ f k <;>
     simp [a, b, c, d]
 
-private theorem lane_wide (hW : 1 ≤ W) {bb : Nat} (h : ∀ j, lane W j bb ≤ 1) (k : Nat) :
+private theorem lane_wide (_hW : 1 ≤ W) {bb : Nat} (h : ∀ j, lane W j bb ≤ 1) (k : Nat) :
     lane W k (wide W bb) = lane W k bb * (2 ^ W - 1) := by
   unfold wide
   rw [pow2_eq]
@@ -211,7 +211,7 @@ theorem bandsOK_sound (hW : 1 ≤ W) {G K0 H n lo hi : Nat} {f g : Nat → Nat} 
         have hmgr : Row W n (fun _ => mg) (ones W n * mg) := row_const hW (by omega) n
         rw [lane_land, lane_land, lane_allow hW ks hk hks, lane_zero',
           lane_wide hW (fun j => lane_bandB_le hW j), h1, Nat.one_mul] at h0
-        simp only [Nat.and_two_pow_sub_one_eq_mod, Nat.mod_mod,
+        simp only [Nat.and_two_pow_sub_one_eq_mod,
           Nat.mod_eq_of_lt (lane_lt W k _), pow2_eq] at h0
         have := flagsC_lane hW hsW hlo hhi hmgr (c₁ := 2 ^ s - 1) (c₂ := 2 ^ s) (by omega) (by omega)
           (fun _ _ => by omega) (fun j hj => by have := hf j hj; omega)

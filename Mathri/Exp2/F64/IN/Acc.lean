@@ -129,7 +129,7 @@ private theorem a64OutIn_spec {R ie' : ℕ} (hR : R < 2 ^ 128) (h1 : 973 ≤ ie'
     simp only [one_mul]
     congr 1
     push_cast [show 1026 ≤ ie' from hn]
-    ring
+    ring_nf
   · have hk : k = 1102 - ie' := ite_eq_right hn
     have hQ52 : Q ≤ 2 ^ 52 := by
       rw [hQd, Nat.le_iff_lt_add_one, Nat.div_lt_iff_lt_mul (by positivity)]
