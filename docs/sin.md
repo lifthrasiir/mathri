@@ -7,10 +7,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
 | libm `sin` | 69.2 / 21.2 | 68.8 / 20.3 | 68.7 / 20.5 | 69.0 / 20.4 |
-| `mathri_sin_cr` | 72.2 / 21.8<br>(166 / 70.0) | 218 / 220<br>(1014 / 1017) | 218 / 222<br>(1015 / 1018) | 230 / 232<br>(1027 / 1030) |
-| `mathri_sin_cr_x2` | 80.2 / 18.0<br>(216 / 72.4) | 234 / 123<br>(1878 / 943) | 235 / 124<br>(1882 / 944) | 237 / 124<br>(1885 / 944) |
-| `mathri_sin_cr_x4` | 119 / 17.0<br>(330 / 69.0) | 323 / 80.7<br>(3646 / 908) | 325 / 81.1<br>(3650 / 909) | 335 / 81.2<br>(3657 / 909) |
-| `mathri_sin_cr_x8` | 167 / 17.1<br>(548 / 65.3) | 469 / 57.2<br>(7127 / 889) | 469 / 57.4<br>(7122 / 889) | 479 / 57.8<br>(7131 / 889) |
+| `mathri_sin_cr` | 72.1 / 21.8<br>(166 / 70.0) | 218 / 222<br>(343 / 346) | 218 / 222<br>(344 / 346) | 230 / 232<br>(355 / 359) |
+| `mathri_sin_cr_x2` | 80.1 / 17.9<br>(216 / 72.6) | 234 / 123<br>(470 / 239) | 234 / 124<br>(471 / 240) | 237 / 124<br>(474 / 240) |
+| `mathri_sin_cr_x4` | 119 / 17.0<br>(330 / 68.7) | 323 / 80.7<br>(727 / 181) | 325 / 80.7<br>(731 / 181) | 334 / 81.0<br>(742 / 181) |
+| `mathri_sin_cr_x8` | 167 / 17.1<br>(543 / 64.3) | 468 / 57.2<br>(1219 / 151) | 469 / 57.5<br>(1230 / 152) | 479 / 58.0<br>(1239 / 153) |
 | `mathri_sin_p0` | 44.8 / 10.5<br>(119 / 31.5) | 129 / 130<br>(195 / 196) | 129 / 130<br>(195 / 196) | 129 / 129<br>(195 / 196) |
 | `mathri_sin_p0_x2` | 59.7 / 8.6<br>(143 / 35.5) | 145 / 73.5<br>(221 / 113) | 144 / 73.7<br>(222 / 113) | 145 / 73.2<br>(221 / 113) |
 | `mathri_sin_p0_x4` | 91.1 / 9.0<br>(191 / 32.6) | 183 / 42.7<br>(282 / 68.0) | 183 / 42.2<br>(282 / 68.3) | 186 / 42.2<br>(282 / 68.0) |
@@ -27,10 +27,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_sin_p26_x2` | 48.2 / 5.4<br>(143 / 35.5) | 133 / 67.6<br>(220 / 113) | 133 / 67.2<br>(220 / 113) | 133 / 67.2<br>(220 / 114) |
 | `mathri_sin_p26_x4` | 72.6 / 5.5<br>(190 / 32.6) | 169 / 37.6<br>(282 / 68.2) | 169 / 37.7<br>(282 / 68.3) | 169 / 37.8<br>(282 / 68.1) |
 | `mathri_sin_p26_x8` | 81.0 / 5.6<br>(272 / 28.2) | 182 / 21.6<br>(374 / 45.8) | 183 / 21.8<br>(374 / 45.8) | 182 / 21.6<br>(374 / 45.8) |
-| `mathri_sin_in` | 93.4 / 26.1<br>(841 / 795) | 181 / 183<br>(920 / 922) | 181 / 183<br>(920 / 922) | 181 / 184<br>(920 / 922) |
-| `mathri_sin_in_x2` | 97.2 / 23.0<br>(1637 / 793) | 190 / 98.0<br>(1725 / 865) | 189 / 98.0<br>(1725 / 864) | 190 / 97.8<br>(1725 / 864) |
-| `mathri_sin_in_x4` | 141 / 21.8<br>(3220 / 797) | 232 / 59.5<br>(3342 / 835) | 233 / 59.5<br>(3343 / 836) | 233 / 59.5<br>(3344 / 835) |
-| `mathri_sin_in_x8` | 204 / 21.9<br>(6417 / 800) | 305 / 37.7<br>(6562 / 820) | 304 / 37.5<br>(6562 / 820) | 305 / 37.6<br>(6558 / 820) |
+| `mathri_sin_in` | 93.4 / 26.1<br>(184 / 79.8) | 181 / 183<br>(263 / 264) | 181 / 184<br>(263 / 264) | 181 / 184<br>(264 / 264) |
+| `mathri_sin_in_x2` | 97.1 / 22.9<br>(230 / 75.6) | 189 / 98.0<br>(317 / 162) | 189 / 98.0<br>(319 / 162) | 189 / 97.9<br>(319 / 162) |
+| `mathri_sin_in_x4` | 141 / 21.8<br>(343 / 71.5) | 232 / 59.7<br>(436 / 109) | 232 / 59.5<br>(435 / 109) | 233 / 59.5<br>(437 / 109) |
+| `mathri_sin_in_x8` | 204 / 21.9<br>(574 / 67.6) | 304 / 37.6<br>(683 / 85.4) | 305 / 37.5<br>(686 / 85.2) | 304 / 37.6<br>(684 / 85.3) |
 
 ## Programs
 
@@ -63,7 +63,7 @@ That is `Mathri.TMD.sin_in_tmd` in [`Mathri/Sin/F64/IN/TMD.lean`](../Mathri/Sin/
 
 ## Directed rounding modes
 
-In round-down, round-up and round-toward-zero, `mathri_sin_cr` and its SPMD versions return the end of `mathri_sin_in` that the mode selects (`Mathri.Dir64.isRound`, see the [README](../README.md#building)). They first run `mathri_sin_cr`'s own program in round-to-nearest, for its exception flags. Without FMA, `mathri_sin_in` runs its accurate path alone (`inNoFma`), which has no FMA: correct as well, and slower only in the directed modes. `tools/check_c64.py` tests them in each mode against MPFR on random inputs and on CORE-MATH's hard cases with their neighbours (`-DMATHRI_TEST_DIR` in `tests/random_sin64.c` and `tests/hard_sin64.c`), the SPMD versions against the scalar function (`tests/rmode.c`), and the flags on sampled inputs (`tests/flags_sample.c`).
+In round-down, round-up and round-toward-zero, `mathri_sin_cr` and its SPMD versions return the end of `mathri_sin_in` that the mode selects (`Mathri.Dir64.isRound`, see the [README](../README.md#building)). They first run `mathri_sin_cr`'s own program in round-to-nearest, for its exception flags. Without FMA, `mathri_sin_in` (`inNoFma`) runs the fast path of `mathri_sin_cr` without FMA with its own test ([below](#without-fma)). `tools/check_c64.py` tests them in each mode against MPFR on random inputs and on CORE-MATH's hard cases with their neighbours (`-DMATHRI_TEST_DIR` in `tests/random_sin64.c` and `tests/hard_sin64.c`), the SPMD versions against the scalar function (`tests/rmode.c`), and the flags on sampled inputs (`tests/flags_sample.c`).
 
 On an AMD Zen 5 (x86-64, AVX-512), with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (or `FE_TOWARDZERO`) and `-frounding-math`, latency / throughput in ns, the minimum of two alternating runs:
 
@@ -81,6 +81,7 @@ Most of the cost is the mode switch, as in binary32 ([expf.md](expf.md#directed-
 
 * Every faithful accuracy uses one FMA-free program: a Payne–Hanek reduction on every `|x| ≥ 2^-26` and a kernel whose products are split by clearing bits.
 * `mathri_sin_cr` uses the same reduction and kernel with a wider Ziv test (`3·2^-60`), before the same integer accurate path. It is correctly rounded under the same axiom.
+* `mathri_sin_in` uses the same reduction and kernel with the test of `sin_in` at `e = 3·2^-60` (`Mathri.NoFma.nfKerZ`, `sin_in_nf_kernel`, in [`Mathri/Sin/F64/IN/NoFma.lean`](../Mathri/Sin/F64/IN/NoFma.lean)): the kernel's two parts are within 41·2<sup>-64</sup>·|sin x| of `sin x`, under the 2<sup>-58</sup> that `zStep_ok` asks. It used to run the accurate path alone, about 840 cycles a call, now about 180.
 
 The code is in [`Mathri/Sin/F64/NoFma/`](../Mathri/Sin/F64/NoFma/) and [`Mathri/Sin/F64/CR/NoFma/`](../Mathri/Sin/F64/CR/NoFma/). Their timings are in parentheses in the table of [Timings](#timings).
 

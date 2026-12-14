@@ -84,7 +84,7 @@ def ppnRestCRIRK (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f
     (.ofBits64 (.xor (.bits64 (v# 0)) (ppSgnIR fn (v# 15))))
     (.let_ (v# 15) accIR)
 
-private theorem ppnRestCRIRK_ok {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
+theorem ppnRestCRIRK_ok {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
     {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hk : D1KerIR kerIR ker) (fn : PiFn)
     {accIR : Exp NAccCtx .f64} {acc : BitVec 64 → Binary64}
     (hacc : ∀ (w : BitVec 64) (ρ : Env (.f64 :: .f64 :: .f64 :: .u32 :: .f64 :: .f64 :: RestCtx)),

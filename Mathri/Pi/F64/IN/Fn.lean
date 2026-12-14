@@ -239,12 +239,6 @@ def inTanRestIR (ws : List (BitVec 64)) : Exp RestCtx .f64 :=
 theorem inTanRestIR_ok (ws : List (BitVec 64)) : RestIROK (inTanRestIR ws) (inTanRest ws) :=
   inRestIRK_ok (kerCall_eval _ (Mathri.Tan.tanKerZInIR_eval ws)) _ fun w ρ => accZCallTP_top _ w ρ
 
-/-- The rest without FMA: the accurate path alone. -/
-def inRestAccIR (cos : Bool) : Exp RestCtx .f64 := ppRestAccIR (accZCallP cos _)
-
-theorem inRestAccIR_ok (cos : Bool) : RestIROK (inRestAccIR cos) (ppRestAcc (accZF cos)) :=
-  restAccIR_ok' fun w ρ => accZCallP_top cos _ w ρ
-
 def inTanRestAccIR : Exp RestCtx .f64 := ppRestAccIR (accZCallTP _)
 
 theorem inTanRestAccIR_ok : RestIROK inTanRestAccIR (ppRestAcc accZFT) :=
@@ -262,9 +256,6 @@ def inFn (ws : List (BitVec 64)) (cos : Bool) (name : String) : Fn1DI :=
 
 /-- `tanpi_in` on the table `ws`. -/
 def inTanFn (ws : List (BitVec 64)) (name : String) : Fn1DI := inFnG .tan (inTanRestIR ws) name
-
-/-- `sinpi_in` or `cospi_in` without FMA. -/
-def inNfFn (cos : Bool) (name : String) : Fn1DI := inFnG (ppFnOf cos) (inRestAccIR cos) name
 
 /-- `tanpi_in` without FMA. -/
 def inTanNfFn (name : String) : Fn1DI := inFnG .tan inTanRestAccIR name

@@ -67,7 +67,7 @@ def nfCosFastIR (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f6
   .ite (.ult (v# 0) (.word (0x3e50000000000000#64))) (.ofBits64 (.word (0x7ff8000000000000#64)))
     (nfPHIR kerIR)
 
-private theorem nfCosFastIR_eval {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
+theorem nfCosFastIR_eval {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
     {ker : BitVec 32 → Binary64 → Binary64 → Binary64} (hk : D1KerIR kerIR (fun i => ker (i + 64#32))) :
     CosFastIR (nfCosFastIR kerIR) (nfCosFast ker) := by
   intro x

@@ -9,7 +9,8 @@ in the directed rounding modes.
     NaN, ±∞            → [NaN, NaN]
 
 The program is generic in the fast path (a program on `[ax, ux, x]`: the faithful family's
-reductions and the kernel of `sin_in`, or none without FMA) and in the accurate path.
+reductions and the kernel of `sin_in`, or without FMA those of `mathri_sin_cr` with the same
+test, `Mathri.Sin.F64.IN.NoFma`) and in the accurate path.
 -/
 module
 
@@ -49,16 +50,6 @@ theorem d1FastIR_eval {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: �
   unfold d1FastIR c64FastG
   simp only [Exp.evalP, Env.get, d1PHIR_eval hk, decide_eq_true_eq]
   rw [d1CWIR_eval hk]
-
-/-- No fast path: a NaN, so that every input goes to the accurate path. -/
-def nanFastIR : Exp [.u64, .u64, .f64] .f64 := .ofBits64 (.word (0x7ff8000000000000#64))
-
-theorem nanFastIR_eval :
-    SinFastIR nanFastIR (fun _ => ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat) :=
-  fun _ => rfl
-
-theorem nanFast_ok : SinFastZOK (fun _ => ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat) :=
-  fun _ _ => Or.inl (show ¬ Fin64 (ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat : Binary64) by decide)
 
 /-- The whole program, for a fast path `fast` on `[ax, ux, x]` and an accurate path `acc` whose
 context holds, on top, the word of `x`. -/
@@ -226,13 +217,5 @@ theorem s64InFn_spec (name : String) : SinSpec64In (s64InFn name).run :=
   s64InFnG_spec (d1FastIR_eval (kerCall_eval _ (c64FKerZIR_eval _)))
     (fun hx hlo => c64FastZ_spec c64CW_ok (c64FKerZ_ok Mathri.Sin.F64.TableData.T_ok d1TabCR_ok) hx hlo)
     (fun ρ _ hw hx hlo => accInCall_eval _ ρ hw hx hlo) name
-
-set_option compiler.extract_closed false in
-/-- The FMA-free function: the accurate path alone (it has no FMA). -/
-def s64InNfFn (name : String) : Fn1DI := s64InFnG name nanFastIR (accInCall _)
-
-/-- **The binary64 `sin_in` without FMA** (axiom `Mathri.TMD.sin_in_tmd`). -/
-theorem s64InNfFn_spec (name : String) : SinSpec64In (s64InNfFn name).run :=
-  s64InFnG_spec nanFastIR_eval nanFast_ok (fun ρ _ hw hx hlo => accInCall_eval _ ρ hw hx hlo) name
 
 end Mathri.Sin

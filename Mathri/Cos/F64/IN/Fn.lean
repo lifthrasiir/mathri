@@ -227,15 +227,4 @@ theorem c64CosInFn_spec (name : String) : CosSpec64In (c64CosInFn name).run :=
     (c64CosFastZ_ok c64CW_ok (c64FKerZ_ok Mathri.Sin.F64.TableData.T_ok d1TabCR_ok))
     (fun ρ _ hw hx hlo => accCInCall_eval _ ρ hw hx hlo) name
 
-set_option compiler.extract_closed false in
-/-- The FMA-free function: the accurate path alone (it has no FMA); the fast path is a NaN. -/
-def c64CosInNfFn (name : String) : Fn1DI :=
-  c64CosInFnG name (.ofBits64 (.word (0x7ff8000000000000#64))) (accCInCall _)
-
-/-- **The binary64 `cos_in` without FMA** (axiom `Mathri.TMD.cos_in_tmd`). -/
-theorem c64CosInNfFn_spec (name : String) : CosSpec64In (c64CosInNfFn name).run :=
-  c64CosInFnG_spec (F := fun _ => ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat)
-    (fun _ => rfl) (fun _ _ => Or.inl (show ¬ Fin64 (ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat : Binary64) by decide))
-    (fun ρ _ hw hx hlo => accCInCall_eval _ ρ hw hx hlo) name
-
 end Mathri.Cos

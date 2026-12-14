@@ -2,11 +2,12 @@
 `mathri_sin_in`: a strict enclosure of the binary64 `sin` on every input, the base of
 `mathri_sin_cr` in the directed rounding modes. The fast path of `mathri_sin_cr` with a test that
 needs no table-maker's dilemma, and its accurate path truncating; without FMA (`inNoFma`), the
-accurate path alone. Axiom: `Mathri.TMD.sin_in_tmd`.
+fast path of `mathri_sin_cr` without FMA with the same test. Axiom: `Mathri.TMD.sin_in_tmd`.
 -/
 module
 
 public import Mathri.Sin.F64.IN.Fn
+public import Mathri.Sin.F64.IN.NoFma
 public import Mathri.Sin.Spec
 
 @[expose] public section
@@ -23,10 +24,11 @@ def certified : CertifiedSin64In where
   sound := s64InFn_spec "mathri_sin_in"
 
 set_option compiler.extract_closed false in
-/-- The FMA-free variant: the accurate path alone, which has no FMA. -/
+/-- The FMA-free variant: Payne–Hanek and the kernel of `mathri_sin_cr` without FMA, then the
+test of `sin_in`. -/
 def inNoFma : CertifiedSin64In where
-  fn := s64InNfFn "mathri_sin_in"
+  fn := Mathri.NoFma.s64InNfFastFn "mathri_sin_in"
   theorem_ := "Mathri.Sin.F64.IN.Gen.inNoFma"
-  sound := s64InNfFn_spec "mathri_sin_in"
+  sound := Mathri.NoFma.s64InNfFastFn_spec "mathri_sin_in"
 
 end Mathri.Sin.F64.IN.Gen

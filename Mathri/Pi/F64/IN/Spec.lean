@@ -243,7 +243,7 @@ private theorem pifR_cos_abs' (X : ℝ) : pifR .cos |X| = pifR .cos X := by
   simp [pifR, mul_neg, Real.cos_neg]
 
 /-- **A truncation with the sign `ppSgn`.** -/
-private theorem truncOK_sgn (fn : PiFn) {x k : Binary64} (hx : Fin64 x)
+theorem truncOK_sgn (fn : PiFn) {x k : Binary64} (hx : Fin64 x)
     (h1 : 963 * 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63) (hk : TruncOK k (pifR fn |val x|)) :
     TruncOK (ExecFloat.Binary.ofNatBits ((BitVec.ofNat 64 (ExecFloat.Binary.toNatBits k) ^^^
       ppSgn fn (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x))).toNat)) (pifR fn (val x)) := by
@@ -275,7 +275,7 @@ def RestZOK (fn : PiFn) (rest : BitVec 64 → BitVec 32 → Binary64 → Binary6
     TruncOK (rest (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) (ppIdx (ppRed (absW x)).2)
       (ppRed (absW x)).1) (pifR fn (val x))
 
-private theorem fin_of_test' {k : Binary64}
+theorem fin_of_test' {k : Binary64}
     (h : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits k) &&& 0x7fffffffffffffff#64).toNat <
       (0x7ff0000000000000#64).toNat) : Fin64 k := by
   rw [F64.word64_abs_toNat, show (0x7ff0000000000000#64).toNat = 2047 * 2 ^ 52 from rfl] at h
@@ -294,12 +294,6 @@ private theorem restAcc_of {fn : PiFn} {acc : BitVec 64 → Binary64}
   intro x hx h1 h2 hne
   obtain ⟨-, -, -, hlo, hhi⟩ := ppFG_main fn (fun _ _ => x) (fun _ => x) hx h1 h2
   exact h hx (hlo60 hlo) hhi hne
-
-/-- The accurate path alone keeps the promise (axioms `Mathri.TMD.sinpi_in_tmd`, `cospi_in_tmd`). -/
-theorem restAccZ_ok (cos : Bool) : RestZOK (ppFnOf cos) (ppRestAcc (accZF cos)) :=
-  restAcc_of (acc := accZF cos) fun {x} hx hlo hhi hne =>
-    accZCallP_eval cos (fun w => ExecFloat.Binary.ofNatBits w) (Γ := [])
-      (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) .nil) rfl hx hlo hhi hne
 
 /-- The accurate path of `tanpi_in` alone keeps the promise (axiom `Mathri.TMD.tanpi_in_tmd`). -/
 theorem restAccZT_ok : RestZOK .tan (ppRestAcc accZFT) :=
@@ -703,10 +697,6 @@ keeps its promise. -/
 theorem inTanFn_spec {ws : List (BitVec 64)} (hk : C64KerPOK (c64FKP ws)) (name : String) :
     PiSpec64In .tan (inTanFn ws name).run :=
   inFnG_spec _ (inTanRestIR_ok ws) (inTanRest_ok hk) name
-
-/-- **`sinpi_in` and `cospi_in` without FMA**: the accurate path alone. -/
-theorem inNfFn_spec (cos : Bool) (name : String) : PiSpec64In (ppFnOf cos) (inNfFn cos name).run :=
-  inFnG_spec _ (inRestAccIR_ok cos) (restAccZ_ok cos) name
 
 /-- **`tanpi_in` without FMA**: the accurate path alone. -/
 theorem inTanNfFn_spec (name : String) : PiSpec64In .tan (inTanNfFn name).run :=

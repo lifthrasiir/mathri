@@ -9,10 +9,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | libm `__sinpi` | 47.6 / 19.9 | 47.5 / 19.7 | 47.5 / 19.9 | 47.6 / 19.9 |
 | libm `__cospi` | 48.1 / 20.6 | 48.1 / 20.5 | 48.1 / 20.5 | 48.1 / 20.5 |
 | libm `__tanpi` | 56.0 / 20.0 | 56.0 / 19.9 | 56.0 / 19.9 | 56.0 / 20.0 |
-| `mathri_sinpi_cr` | 88.6 / 25.0<br>(132 / 54.1) | 220 / 224<br>(981 / 980) | 221 / 227<br>(981 / 981) | 231 / 238<br>(994 / 993) |
-| `mathri_sinpi_cr_x2` | 102 / 22.7<br>(160 / 51.7) | 259 / 136<br>(1852 / 926) | 260 / 136<br>(1854 / 927) | 262 / 135<br>(1859 / 927) |
-| `mathri_sinpi_cr_x4` | 143 / 21.3<br>(258 / 50.9) | 360 / 87.5<br>(3559 / 886) | 361 / 87.8<br>(3562 / 886) | 371 / 88.5<br>(3571 / 888) |
-| `mathri_sinpi_cr_x8` | 197 / 20.6<br>(424 / 50.0) | 545 / 66.9<br>(6940 / 866) | 545 / 67.1<br>(6951 / 867) | 558 / 67.7<br>(6954 / 867) |
+| `mathri_sinpi_cr` | 88.7 / 25.0<br>(132 / 54.2) | 220 / 224<br>(287 / 292) | 220 / 225<br>(289 / 293) | 231 / 238<br>(299 / 304) |
+| `mathri_sinpi_cr_x2` | 103 / 22.8<br>(160 / 51.8) | 260 / 136<br>(379 / 194) | 259 / 136<br>(380 / 193) | 262 / 135<br>(383 / 193) |
+| `mathri_sinpi_cr_x4` | 143 / 21.2<br>(258 / 50.8) | 360 / 87.5<br>(594 / 146) | 361 / 87.6<br>(597 / 146) | 371 / 88.5<br>(603 / 147) |
+| `mathri_sinpi_cr_x8` | 197 / 20.6<br>(425 / 50.0) | 545 / 66.9<br>(998 / 124) | 546 / 67.2<br>(1005 / 124) | 558 / 67.5<br>(1011 / 125) |
 | `mathri_sinpi_p0` | 71.5 / 11.8<br>(95.0 / 18.9) | 150 / 153<br>(174 / 174) | 150 / 153<br>(174 / 174) | 150 / 153<br>(174 / 175) |
 | `mathri_sinpi_p0_x2` | 82.2 / 12.5<br>(86.8 / 15.9) | 164 / 83.5<br>(171 / 86.7) | 164 / 83.6<br>(170 / 86.6) | 164 / 83.5<br>(170 / 86.7) |
 | `mathri_sinpi_p0_x4` | 115 / 12.8<br>(118 / 15.5) | 211 / 49.8<br>(217 / 51.3) | 210 / 49.8<br>(217 / 51.3) | 210 / 49.7<br>(217 / 50.9) |
@@ -29,14 +29,14 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_sinpi_p26_x2` | 71.3 / 9.1<br>(—) | 156 / 79.5<br>(—) | 156 / 79.5<br>(—) | 156 / 79.6<br>(—) |
 | `mathri_sinpi_p26_x4` | 98.0 / 9.4<br>(—) | 195 / 44.5<br>(—) | 195 / 44.5<br>(—) | 198 / 44.6<br>(—) |
 | `mathri_sinpi_p26_x8` | 116 / 8.8<br>(—) | 214 / 25.6<br>(—) | 214 / 25.7<br>(—) | 213 / 25.6<br>(—) |
-| `mathri_sinpi_in` | 99.7 / 27.6<br>(838 / 795) | 181 / 183<br>(923 / 926) | 181 / 183<br>(923 / 926) | 181 / 183<br>(923 / 926) |
-| `mathri_sinpi_in_x2` | 117 / 27.1<br>(1634 / 792) | 206 / 106<br>(1718 / 861) | 206 / 106<br>(1718 / 860) | 206 / 106<br>(1718 / 860) |
-| `mathri_sinpi_in_x4` | 159 / 26.0<br>(3199 / 795) | 250 / 63.6<br>(3332 / 832) | 250 / 63.5<br>(3332 / 832) | 251 / 63.6<br>(3333 / 832) |
-| `mathri_sinpi_in_x8` | 230 / 24.4<br>(6336 / 792) | 343 / 42.4<br>(6543 / 819) | 343 / 42.4<br>(6542 / 818) | 343 / 42.3<br>(6548 / 819) |
-| `mathri_cospi_cr` | 87.5 / 25.8<br>(131 / 55.0) | 226 / 232<br>(976 / 977) | 227 / 235<br>(977 / 977) | 235 / 242<br>(985 / 985) |
-| `mathri_cospi_cr_x2` | 103 / 23.0<br>(158 / 51.9) | 270 / 140<br>(1822 / 912) | 269 / 141<br>(1823 / 912) | 272 / 141<br>(1827 / 912) |
-| `mathri_cospi_cr_x4` | 141 / 21.3<br>(259 / 51.2) | 362 / 88.7<br>(3526 / 879) | 363 / 89.0<br>(3529 / 879) | 374 / 89.3<br>(3538 / 880) |
-| `mathri_cospi_cr_x8` | 193 / 20.3<br>(425 / 50.3) | 542 / 66.4<br>(6942 / 866) | 543 / 66.6<br>(6936 / 866) | 553 / 67.1<br>(6941 / 867) |
+| `mathri_sinpi_in` | 99.7 / 27.5<br>(143 / 57.0) | 181 / 183<br>(220 / 221) | 181 / 183<br>(220 / 221) | 181 / 183<br>(220 / 221) |
+| `mathri_sinpi_in_x2` | 117 / 27.1<br>(173 / 55.3) | 206 / 106<br>(258 / 133) | 206 / 106<br>(259 / 133) | 206 / 106<br>(258 / 133) |
+| `mathri_sinpi_in_x4` | 159 / 26.0<br>(272 / 53.6) | 250 / 63.5<br>(363 / 91.2) | 250 / 63.6<br>(362 / 91.2) | 250 / 63.7<br>(364 / 91.2) |
+| `mathri_sinpi_in_x8` | 230 / 24.4<br>(452 / 53.4) | 341 / 42.4<br>(575 / 72.4) | 341 / 42.3<br>(577 / 72.3) | 340 / 42.4<br>(576 / 72.4) |
+| `mathri_cospi_cr` | 88.1 / 26.0<br>(131 / 54.9) | 223 / 233<br>(295 / 300) | 224 / 234<br>(295 / 301) | 233 / 241<br>(305 / 309) |
+| `mathri_cospi_cr_x2` | 103 / 23.1<br>(157 / 51.8) | 263 / 138<br>(373 / 192) | 269 / 141<br>(374 / 192) | 272 / 141<br>(379 / 192) |
+| `mathri_cospi_cr_x4` | 141 / 21.3<br>(257 / 51.0) | 363 / 88.6<br>(589 / 147) | 363 / 88.5<br>(591 / 147) | 374 / 89.3<br>(602 / 147) |
+| `mathri_cospi_cr_x8` | 192 / 20.4<br>(422 / 49.8) | 542 / 66.4<br>(1009 / 125) | 545 / 66.7<br>(1020 / 126) | 555 / 67.2<br>(1027 / 126) |
 | `mathri_cospi_p0` | 62.5 / 11.1<br>(84.6 / 18.4) | 142 / 144<br>(164 / 168) | 142 / 144<br>(164 / 168) | 142 / 144<br>(164 / 168) |
 | `mathri_cospi_p0_x2` | 86.0 / 12.8<br>(84.6 / 15.7) | 167 / 85.1<br>(168 / 85.7) | 168 / 85.2<br>(167 / 85.6) | 168 / 83.4<br>(167 / 85.7) |
 | `mathri_cospi_p0_x4` | 117 / 13.1<br>(117 / 15.5) | 210 / 48.8<br>(217 / 51.3) | 209 / 49.0<br>(218 / 51.2) | 209 / 49.1<br>(217 / 51.1) |
@@ -53,10 +53,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_cospi_p26_x2` | 70.0 / 9.3<br>(—) | 153 / 77.1<br>(—) | 153 / 77.1<br>(—) | 154 / 77.5<br>(—) |
 | `mathri_cospi_p26_x4` | 96.9 / 9.5<br>(—) | 194 / 44.4<br>(—) | 193 / 45.0<br>(—) | 193 / 44.8<br>(—) |
 | `mathri_cospi_p26_x8` | 115 / 8.9<br>(—) | 215 / 25.6<br>(—) | 215 / 25.5<br>(—) | 215 / 25.8<br>(—) |
-| `mathri_cospi_in` | 109 / 29.5<br>(831 / 787) | 193 / 195<br>(905 / 909) | 193 / 195<br>(904 / 908) | 193 / 195<br>(905 / 908) |
-| `mathri_cospi_in_x2` | 119 / 27.3<br>(1627 / 788) | 209 / 107<br>(1714 / 860) | 209 / 106<br>(1714 / 860) | 209 / 107<br>(1714 / 860) |
-| `mathri_cospi_in_x4` | 159 / 25.9<br>(3179 / 788) | 251 / 62.9<br>(3293 / 824) | 251 / 63.0<br>(3300 / 824) | 252 / 62.7<br>(3301 / 824) |
-| `mathri_cospi_in_x8` | 232 / 25.4<br>(6353 / 791) | 350 / 43.0<br>(6519 / 815) | 350 / 43.0<br>(6520 / 814) | 350 / 43.0<br>(6514 / 814) |
+| `mathri_cospi_in` | 109 / 29.4<br>(152 / 58.1) | 191 / 192<br>(230 / 233) | 191 / 192<br>(231 / 233) | 191 / 192<br>(230 / 233) |
+| `mathri_cospi_in_x2` | 119 / 27.3<br>(172 / 54.9) | 209 / 107<br>(261 / 131) | 209 / 106<br>(261 / 131) | 211 / 107<br>(261 / 132) |
+| `mathri_cospi_in_x4` | 159 / 26.0<br>(269 / 52.9) | 252 / 62.9<br>(360 / 90.1) | 251 / 63.0<br>(360 / 90.1) | 252 / 62.9<br>(358 / 90.0) |
+| `mathri_cospi_in_x8` | 233 / 25.5<br>(446 / 53.7) | 350 / 43.0<br>(574 / 71.7) | 349 / 42.9<br>(572 / 71.8) | 350 / 43.0<br>(577 / 71.9) |
 | `mathri_tanpi_cr` | 150 / 78.5<br>(3668 / 3625) | 341 / 343<br>(7401 / 7402) | 342 / 344<br>(7399 / 7404) | 351 / 357<br>(7412 / 7411) |
 | `mathri_tanpi_cr_x2` | 207 / 74.3<br>(7290 / 3622) | 473 / 241<br>(14654 / 7329) | 476 / 241<br>(14658 / 7328) | 478 / 241<br>(14668 / 7329) |
 | `mathri_tanpi_cr_x4` | 349 / 72.6<br>(14528 / 3624) | 762 / 188<br>(29185 / 7292) | 760 / 189<br>(29192 / 7294) | 772 / 190<br>(29211 / 7296) |
@@ -160,7 +160,7 @@ The largest errors measured for `p0` are those with FMA: 0.85 ulp, at the produc
 * Elsewhere on `[2^-60, 2^52)` the kernel is that of [`mathri_sin_in`](sin.md#interval-version) (`sin_in_kernel`) or [`mathri_tan_in`](tan.md) (`tan_in_kernel`): the double-double of `cr` and a test that needs no axiom, which gives `z = RZ(f(x))`. The ends are `z` and its neighbour away from zero (`endsSF(z, bits z)`). If the test fails, the accurate path of `cr` runs truncating instead of rounding (`c64_sinpi_in_accurate`, `c64_cospi_in_accurate`, `c64_tanpi_in_accurate`): `RZ(f(x))` when no binary64 lies within 2<sup>-124</sup>·|f(x)| (`tanpi`: 2<sup>-122</sup>) of `f(x)`.
 * Below `2^-60`, `cospi` gives `[1⁻, 1]` (`[1, 1]` at `±0`), and `sinpi` and `tanpi` compute `RZ(πx)` in integers (`c64_pix_in_tiny`, `Mathri/Pi/F64/IN/LinTiny.lean`): the same `2P + 1` as `cr`, shifted without its round bit.
 
-The axioms are `Mathri.TMD.sinpi_in_tmd`, `cospi_in_tmd` and `tanpi_in_tmd` (the accurate paths, `|f(x)|/2^124`, tan `/2^122`, off the exact points of each table) and `pix_in_tmd` (`|πx|/2^118` for `0 < x < 2^-60`), in [`Mathri/Pi/F64/IN/TMD.lean`](../Mathri/Pi/F64/IN/TMD.lean), with no exception. `tools/tmd_pi64.c in` re-checks CORE-MATH's lists against them. Without FMA (`…NoFma`) each runs its accurate path alone off the exact points and below `2^-60`, as `mathri_sin_in` does. The proofs are `Mathri.Pi.inFn_spec`, `inTanFn_spec`, `inNfFn_spec` and `inTanNfFn_spec` in [`Mathri/Pi/F64/IN/Spec.lean`](../Mathri/Pi/F64/IN/Spec.lean). `tests/random_pi64.c` and `tests/hard_sin64.c` check them with `-DMATHRI_TEST_IN`.
+The axioms are `Mathri.TMD.sinpi_in_tmd`, `cospi_in_tmd` and `tanpi_in_tmd` (the accurate paths, `|f(x)|/2^124`, tan `/2^122`, off the exact points of each table) and `pix_in_tmd` (`|πx|/2^118` for `0 < x < 2^-60`), in [`Mathri/Pi/F64/IN/TMD.lean`](../Mathri/Pi/F64/IN/TMD.lean), with no exception. `tools/tmd_pi64.c in` re-checks CORE-MATH's lists against them. Without FMA (`…NoFma`), `sinpi_in` and `cospi_in` take the double-double of `cr` without FMA and the kernel of [`mathri_sin_in`](sin.md#without-fma) without FMA (`sin_in_nf_kernel`), whose test needs no axiom either (`Mathri.Pi.inNfFastFn_spec` in [`Mathri/Pi/F64/IN/NoFma.lean`](../Mathri/Pi/F64/IN/NoFma.lean)); `tanpi_in` runs its accurate path alone off the exact points and below `2^-60`. The proofs are `Mathri.Pi.inFn_spec`, `inTanFn_spec` and `inTanNfFn_spec` in [`Mathri/Pi/F64/IN/Spec.lean`](../Mathri/Pi/F64/IN/Spec.lean). `tests/random_pi64.c` and `tests/hard_sin64.c` check them with `-DMATHRI_TEST_IN`.
 
 ## Tests
 
