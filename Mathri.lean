@@ -512,9 +512,9 @@ public import Mathri.Log.F64.IN.LinAcc
 public import Mathri.Log.F64.IN.Spec
 public import Mathri.Log.F64.IN.TMD
 public import Mathri.Log.F64.Inst
+public import Mathri.Log.F64.NoFma.Err
 public import Mathri.Log.F64.P0.Fn
 public import Mathri.Log.F64.P0.NoFma
-public import Mathri.Log.F64.P0.NoFma.Err
 public import Mathri.Log.F64.P1.Gen
 public import Mathri.Log.F64.P1.NoFma
 public import Mathri.Log.F64.P1.Spec

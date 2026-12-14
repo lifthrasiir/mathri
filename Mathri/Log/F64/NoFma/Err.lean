@@ -1,6 +1,8 @@
 /-
-The product by `log 2` of the FMA-free binary64 `log_p0` (`Mathri.Log.F64.P0.NoFma`), on real
-numbers. With `c` the high part of `LH` and `cr ≈ LH - c + LL`:
+The product by `log 2` without FMA of the binary64 `log` (`log_p0`'s in `Mathri.Log.F64.P0.NoFma`,
+`log_cr`'s in `Mathri.Log.F64.CR.NoFma`). `c = hi(LH, 30)` has 23 bits (`wLnHa`), so `h1·c` and
+`(h - h1)·c` are exact for `h1 = hi(h, 27)` (`Mathri.Log2.l64n_th`), and `cr = RN((LH - c) + LL)`
+(`wLnHb`) carries the rest of `log 2` (`lnSplit_spec`). On real numbers:
 
     rh + e1 = h·c                exact
     m = RN(h·cr),  t = RN(m + e1),  n = RN(l·LH),  d = RN(n + t)
@@ -11,6 +13,7 @@ numbers. With `c` the high part of `LH` and `cr ≈ LH - c + LL`:
 module
 
 public import Mathri.Log2.F64.Err
+public import Mathri.Log.F64.Fn
 import Mathri.Sin.F64.CR.FastKernel
 
 @[expose] public section
@@ -83,5 +86,31 @@ theorem ln_sumN {Λ y H Lw LH LL c cr rh e1 m t n d K Lr : ℝ} (hΛ1 : 6931 / 1
   rw [hR]
   linarith only [s1, s2, s3, ed', en', et', em', bm, bn, bt, p1, p2, p3, p4, hYΛ, hLYΛ, hη, hY0,
     hLY0, hLY]
+
+/-- `c = hi(LH, 30) = 5814539·2^-23`. -/
+def wLnHa : Nat := 0x3fe62e42c0000000
+/-- `cr = RN((LH - c) + LL) = 4431643822349903·2^-75`. -/
+def wLnHb : Nat := 0x3e7f7d1cf79abc9e
+
+open Mathri.F64 FloatLib.Floats in
+set_option maxRecDepth 8000 in
+/-- **The split of `log 2`**: `c` with 23 bits, `c + cr` within `2^-70` of `LH + LL`. -/
+theorem lnSplit_spec : Fin64 (d64 wLnHa) ∧ Fin64 (d64 wLnHb) ∧
+    val (d64 wLnHa) = (5814539 : ℤ) * 2 ^ (-23 : ℤ) ∧ 1 / 2 ≤ val (d64 wLnHa) ∧
+    val (d64 wLnHa) ≤ 1443 / 1000 ∧
+    |val (d64 wLnHb) - (val (d64 wLnH) - val (d64 wLnHa) + val (d64 wLnL))| ≤ 1 / 2 ^ 70 ∧
+    |val (d64 wLnHb)| ≤ 1 / 2 ^ 20 := by
+  obtain ⟨fa, va⟩ := F64.of_decodes (w := wLnHa) (q := 5814539 / 2 ^ 23) (by decide +kernel)
+  obtain ⟨fb, vb⟩ := F64.of_decodes (w := wLnHb) (q := 4431643822349903 / 2 ^ 75)
+    (by decide +kernel)
+  obtain ⟨-, vH⟩ := F64.of_decodes (w := wLnH) (q := 6243314768165359 / 2 ^ 53) (by decide +kernel)
+  obtain ⟨-, vL⟩ := F64.of_decodes (w := wLnL) (q := 7525737178955839 / 2 ^ 108)
+    (by decide +kernel)
+  push_cast at va vb vH vL
+  refine ⟨fa, fb, by rw [va]; norm_num, by rw [va]; norm_num, by rw [va]; norm_num, ?_, ?_⟩
+  · rw [vb, show d64 wLnH = ExecFloat.Binary.ofNatBits wLnH from rfl,
+      show d64 wLnL = ExecFloat.Binary.ofNatBits wLnL from rfl, vH, va, vL]
+    rw [abs_le]; constructor <;> norm_num
+  · rw [vb, abs_of_pos (by norm_num)]; norm_num
 
 end Mathri.Log

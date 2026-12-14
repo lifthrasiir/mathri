@@ -15,7 +15,7 @@ module
 
 public import Mathri.Log2.F64.P0.NoFma.Fn
 public import Mathri.Log.F64.P0.Fn
-public import Mathri.Log.F64.P0.NoFma.Err
+public import Mathri.Log.F64.NoFma.Err
 
 @[expose] public section
 
@@ -24,11 +24,6 @@ namespace Mathri.Log
 open Mathri.IR Mathri.F64 Mathri.Log2 Mathri.Sin Mathri.NoFma FloatLib.Floats
 
 set_option exponentiation.threshold 2000
-
-/-- `c = hi(LH, 30) = 5814539·2^-23`. -/
-def wLnHa : Nat := 0x3fe62e42c0000000
-/-- `cr = RN((LH - c) + LL) = 4431643822349903·2^-75`. -/
-def wLnHb : Nat := 0x3e7f7d1cf79abc9e
 
 /-! ## The Lean model -/
 
@@ -55,23 +50,7 @@ private theorem lnP0N {h l : Binary64} {y K Lr : ℝ} (hLr0 : 0 ≤ Lr) (hLr : L
     (hy : y = 0 ∨ 1 / 2 ^ 54 ≤ |y|) (hy1 : |y| ≤ 1074) :
     Fin64 (lnHeadN h l) ∧ |val (lnHeadN h l) - y * Real.log 2| ≤ ulp (y * Real.log 2) := by
   obtain ⟨fH, -, hL, hLL, hLH1, hLH2⟩ := lnw64_spec
-  obtain ⟨fa, va⟩ := F64.of_decodes (w := wLnHa) (q := 5814539 / 2 ^ 23) (by decide +kernel)
-  obtain ⟨fb, vb⟩ := F64.of_decodes (w := wLnHb) (q := 4431643822349903 / 2 ^ 75)
-    (by decide +kernel)
-  obtain ⟨-, vH⟩ := F64.of_decodes (w := wLnH) (q := 6243314768165359 / 2 ^ 53) (by decide +kernel)
-  obtain ⟨-, vL⟩ := F64.of_decodes (w := wLnL) (q := 7525737178955839 / 2 ^ 108)
-    (by decide +kernel)
-  push_cast at va vb vH vL
-  have hc1 : (1 : ℝ) / 2 ≤ val (d64 wLnHa) := by rw [va]; norm_num
-  have hc2 : val (d64 wLnHa) ≤ 1443 / 1000 := by rw [va]; norm_num
-  have hcM : val (d64 wLnHa) = (5814539 : ℤ) * 2 ^ (-23 : ℤ) := by rw [va]; norm_num
-  have hcr : |val (d64 wLnHb) - (val (d64 wLnH) - val (d64 wLnHa) + val (d64 wLnL))| ≤
-      1 / 2 ^ 70 := by
-    rw [vb, show d64 wLnH = ExecFloat.Binary.ofNatBits wLnH from rfl,
-      show d64 wLnL = ExecFloat.Binary.ofNatBits wLnL from rfl, vH, va, vL]
-    rw [abs_le]; constructor <;> norm_num
-  have hcrb : |val (d64 wLnHb)| ≤ 1 / 2 ^ 20 := by
-    rw [vb, abs_of_pos (by norm_num)]; norm_num
+  obtain ⟨fa, fb, hcM, hc1, hc2, hcr, hcrb⟩ := lnSplit_spec
   have hLH : |val (d64 wLnH)| ≤ 7 / 10 := by
     rw [abs_le]; constructor <;> linarith only [hLH1, hLH2]
   unfold lnHeadN
