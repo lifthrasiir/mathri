@@ -2,27 +2,27 @@
 
 ## Timings
 
-On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is ns per call with each input depending on the previous result, throughput ns per element.
+On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`; — where that build has no such program), the system libm's once: in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs.
 
-| Function | Latency / throughput (ns) |
-|---|---|
-| libm `exp2f` | 7.9 / 1.1 |
-| `mathri_exp2f_cr` | 11.3 / 2.5 |
-| `mathri_exp2f_cr_x4` | 16.6 / 1.7 |
-| `mathri_exp2f_cr_x8` | 26.1 / 1.7 |
-| `mathri_exp2f_cr_x16` | 37.6 / 2.1 |
-| `mathri_exp2f_p0` | 13.9 / 2.1 |
-| `mathri_exp2f_p0_x4` | 16.3 / 1.7 |
-| `mathri_exp2f_p0_x8` | 23.4 / 1.6 |
-| `mathri_exp2f_p0_x16` | 31.3 / 1.5 |
-| `mathri_exp2f_p1` | 7.6 / 0.98 |
-| `mathri_exp2f_p1_x4` | 8.1 / 0.37 |
-| `mathri_exp2f_p1_x8` | 14.1 / 0.45 |
-| `mathri_exp2f_p1_x16` | 16.4 / 0.43 |
-| `mathri_exp2f_in` | 16.1 / 3.0 |
-| `mathri_exp2f_in_x4` | 18.0 / 2.2 |
-| `mathri_exp2f_in_x8` | 28.5 / 2.2 |
-| `mathri_exp2f_in_x16` | 38.8 / 2.1 |
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| libm `exp2f` | 34.8 / 4.6 | 34.8 / 5.0 | 34.8 / 5.0 | 34.8 / 5.0 |
+| `mathri_exp2f_cr` | 50.0 / 10.3<br>(50.5 / 10.3) | 177 / 179<br>(180 / 181) | 178 / 179<br>(179 / 179) | 178 / 178<br>(180 / 182) |
+| `mathri_exp2f_cr_x4` | 75.2 / 7.4<br>(73.2 / 7.4) | 235 / 60.6<br>(234 / 60.7) | 235 / 60.7<br>(235 / 60.8) | 236 / 60.4<br>(235 / 59.6) |
+| `mathri_exp2f_cr_x8` | 116 / 7.7<br>(116 / 7.7) | 322 / 38.1<br>(322 / 38.3) | 323 / 38.3<br>(323 / 38.2) | 331 / 39.0<br>(330 / 39.0) |
+| `mathri_exp2f_cr_x16` | 158 / 8.7<br>(160 / 8.8) | 489 / 29.9<br>(490 / 29.8) | 489 / 29.9<br>(490 / 30.0) | 499 / 30.4<br>(501 / 30.4) |
+| `mathri_exp2f_p0` | 38.7 / 9.0<br>(49.4 / 9.0) | 50.6 / 10.0<br>(61.5 / 11.0) | 50.7 / 9.0<br>(61.6 / 11.0) | 50.7 / 9.0<br>(61.6 / 11.0) |
+| `mathri_exp2f_p0_x4` | 51.0 / 5.0<br>(61.9 / 5.8) | 68.2 / 10.1<br>(77.8 / 10.9) | 68.7 / 10.1<br>(77.8 / 10.8) | 68.0 / 10.1<br>(77.9 / 10.8) |
+| `mathri_exp2f_p0_x8` | 78.6 / 4.5<br>(88.4 / 5.2) | 111 / 9.5<br>(115 / 10.1) | 111 / 9.5<br>(116 / 10.1) | 111 / 9.5<br>(115 / 10.1) |
+| `mathri_exp2f_p0_x16` | 111 / 4.7<br>(118 / 5.3) | 183 / 9.7<br>(196 / 10.3) | 180 / 9.7<br>(197 / 10.3) | 181 / 9.6<br>(196 / 10.4) |
+| `mathri_exp2f_p1` | 33.1 / 5.0<br>(—) | 50.5 / 12.1<br>(—) | 50.6 / 12.0<br>(—) | 50.5 / 12.0<br>(—) |
+| `mathri_exp2f_p1_x4` | 34.5 / 1.5<br>(—) | 68.3 / 10.1<br>(—) | 67.7 / 10.1<br>(—) | 68.5 / 10.1<br>(—) |
+| `mathri_exp2f_p1_x8` | 57.3 / 1.8<br>(—) | 132 / 9.7<br>(—) | 132 / 9.7<br>(—) | 131 / 9.7<br>(—) |
+| `mathri_exp2f_p1_x16` | 60.6 / 1.6<br>(—) | 189 / 9.2<br>(—) | 194 / 9.3<br>(—) | 190 / 9.2<br>(—) |
+| `mathri_exp2f_in` | 71.7 / 12.1<br>(71.7 / 12.0) | 152 / 152<br>(153 / 153) | 152 / 152<br>(153 / 153) | 152 / 152<br>(153 / 153) |
+| `mathri_exp2f_in_x4` | 79.8 / 9.2<br>(80.8 / 9.2) | 181 / 46.4<br>(182 / 46.3) | 181 / 46.2<br>(181 / 46.7) | 182 / 46.6<br>(178 / 45.6) |
+| `mathri_exp2f_in_x8` | 118 / 8.7<br>(118 / 8.7) | 229 / 27.9<br>(230 / 27.8) | 230 / 28.0<br>(229 / 28.0) | 230 / 27.9<br>(230 / 27.9) |
+| `mathri_exp2f_in_x16` | 151 / 8.1<br>(152 / 8.1) | 307 / 18.8<br>(307 / 18.8) | 307 / 18.8<br>(307 / 18.8) | 307 / 18.8<br>(308 / 18.8) |
 
 The six exceptions of `mathri_exp2f_cr` are printed as nested selects, which is what its vector versions pay over `mathri_exp2f_p0`.
 

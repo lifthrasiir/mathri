@@ -2,23 +2,23 @@
 
 ## Timings
 
-On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is ns per call with each input depending on the previous result, throughput ns per element.
+On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`; — where that build has no such program), the system libm's once: in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs.
 
-| Function | Latency / throughput (ns) |
-|---|---|
-| libm `tanf` | 13.3 / 3.7 |
-| `mathri_tanf_cr` | 14.0 / 2.7 |
-| `mathri_tanf_cr_x4` | 18.0 / 2.0 |
-| `mathri_tanf_cr_x8` | 29.6 / 2.0 |
-| `mathri_tanf_cr_x16` | 42.2 / 2.2 |
-| `mathri_tanf_p0` | 18.2 / 3.1 |
-| `mathri_tanf_p0_x4` | 22.3 / 2.6 |
-| `mathri_tanf_p0_x8` | 30.7 / 2.4 |
-| `mathri_tanf_p0_x16` | 46.3 / 2.6 |
-| `mathri_tanf_in` | 17.9 / 3.6 |
-| `mathri_tanf_in_x4` | 22.4 / 2.8 |
-| `mathri_tanf_in_x8` | 32.1 / 2.6 |
-| `mathri_tanf_in_x16` | 47.0 / 2.7 |
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| libm `tanf` | 58.5 / 19.0 | 58.5 / 18.9 | 58.4 / 18.9 | 58.5 / 18.9 |
+| `mathri_tanf_cr` | 55.8 / 11.5<br>(55.8 / 11.5) | 185 / 186<br>(187 / 187) | 188 / 186<br>(187 / 187) | 196 / 197<br>(198 / 199) |
+| `mathri_tanf_cr_x4` | 78.0 / 8.3<br>(78.0 / 8.3) | 236 / 62.3<br>(237 / 62.5) | 236 / 62.2<br>(237 / 62.2) | 236 / 61.7<br>(239 / 62.2) |
+| `mathri_tanf_cr_x8` | 117 / 7.9<br>(117 / 8.0) | 326 / 39.2<br>(327 / 39.2) | 327 / 39.4<br>(327 / 39.3) | 336 / 39.7<br>(336 / 39.7) |
+| `mathri_tanf_cr_x16` | 168 / 8.8<br>(168 / 8.7) | 517 / 31.6<br>(517 / 32.0) | 517 / 31.9<br>(517 / 31.8) | 528 / 32.1<br>(527 / 32.0) |
+| `mathri_tanf_p0` | 80.6 / 13.0<br>(80.5 / 13.0) | 80.6 / 13.1<br>(80.6 / 13.0) | 80.6 / 13.1<br>(80.6 / 13.0) | 80.5 / 13.0<br>(80.6 / 13.0) |
+| `mathri_tanf_p0_x4` | 95.2 / 10.9<br>(95.1 / 10.8) | 95.5 / 13.0<br>(96.1 / 13.1) | 95.3 / 13.1<br>(96.3 / 13.2) | 95.3 / 13.0<br>(96.6 / 13.1) |
+| `mathri_tanf_p0_x8` | 135 / 10.2<br>(134 / 10.1) | 141 / 11.9<br>(138 / 11.8) | 141 / 11.7<br>(140 / 11.8) | 140 / 11.7<br>(140 / 11.8) |
+| `mathri_tanf_p0_x16` | 188 / 9.9<br>(186 / 10.1) | 217 / 11.8<br>(219 / 11.7) | 219 / 11.9<br>(219 / 11.8) | 218 / 11.7<br>(219 / 11.7) |
+| `mathri_tanf_in` | 77.8 / 14.5<br>(77.5 / 14.5) | 159 / 159<br>(159 / 159) | 159 / 159<br>(159 / 159) | 159 / 159<br>(159 / 159) |
+| `mathri_tanf_in_x4` | 92.4 / 11.3<br>(92.4 / 11.3) | 184 / 48.3<br>(184 / 48.1) | 183 / 48.3<br>(184 / 47.9) | 184 / 48.3<br>(183 / 47.5) |
+| `mathri_tanf_in_x8` | 131 / 10.8<br>(130 / 10.9) | 226 / 27.8<br>(226 / 27.9) | 226 / 27.8<br>(226 / 27.9) | 226 / 27.8<br>(226 / 27.9) |
+| `mathri_tanf_in_x16` | 190 / 10.9<br>(190 / 10.8) | 318 / 19.9<br>(319 / 19.8) | 320 / 19.8<br>(317 / 19.9) | 320 / 19.8<br>(319 / 19.8) |
 
 The 79 exceptions of `mathri_tanf_cr` are printed as nested selects, which cost its vector versions much more than the scalar one.
 

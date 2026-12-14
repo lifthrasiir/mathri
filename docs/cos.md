@@ -2,31 +2,35 @@
 
 ## Timings
 
-On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is ns per call with each input depending on the previous result, throughput ns per element.
+On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`; — where that build has no such program), the system libm's once: in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs.
 
-| Function | Latency / throughput (ns) |
-|---|---|
-| libm `cos` | 15.9 / 4.5 |
-| `mathri_cos_cr` | 16.6 / 5.4 |
-| `mathri_cos_cr_x2` | 20.6 / 4.7 |
-| `mathri_cos_cr_x4` | 30.5 / 4.4 |
-| `mathri_cos_cr_x8` | 42.6 / 4.5 |
-| `mathri_cos_p0` | 10.8 / 2.9 |
-| `mathri_cos_p0_x2` | 15.2 / 2.3 |
-| `mathri_cos_p0_x4` | 21.5 / 2.3 |
-| `mathri_cos_p0_x8` | 27.6 / 2.3 |
-| `mathri_cos_p2` | 10.4 / 2.4 |
-| `mathri_cos_p2_x2` | 13.0 / 2.0 |
-| `mathri_cos_p2_x4` | 20.0 / 2.1 |
-| `mathri_cos_p2_x8` | 25.4 / 2.1 |
-| `mathri_cos_p9` | 9.5 / 2.2 |
-| `mathri_cos_p9_x2` | 12.2 / 1.6 |
-| `mathri_cos_p9_x4` | 18.1 / 1.6 |
-| `mathri_cos_p9_x8` | 23.0 / 1.7 |
-| `mathri_cos_p26` | 9.0 / 2.0 |
-| `mathri_cos_p26_x2` | 11.2 / 1.4 |
-| `mathri_cos_p26_x4` | 16.9 / 1.4 |
-| `mathri_cos_p26_x8` | 20.0 / 1.5 |
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| libm `cos` | 69.9 / 21.3 | 69.7 / 20.7 | 69.9 / 20.7 | 69.9 / 20.7 |
+| `mathri_cos_cr` | 72.4 / 22.1<br>(162 / 69.1) | 216 / 223<br>(1010 / 1015) | 218 / 224<br>(1010 / 1016) | 217 / 224<br>(1010 / 1016) |
+| `mathri_cos_cr_x2` | 82.8 / 18.4<br>(219 / 73.7) | 237 / 124<br>(1874 / 942) | 238 / 124<br>(1874 / 942) | 241 / 124<br>(1880 / 943) |
+| `mathri_cos_cr_x4` | 123 / 17.4<br>(332 / 69.6) | 326 / 82.1<br>(3613 / 901) | 329 / 81.9<br>(3614 / 901) | 340 / 82.1<br>(3625 / 902) |
+| `mathri_cos_cr_x8` | 168 / 17.4<br>(549 / 65.4) | 470 / 57.7<br>(7073 / 883) | 474 / 58.0<br>(7067 / 883) | 485 / 58.4<br>(7079 / 884) |
+| `mathri_cos_p0` | 46.3 / 12.0<br>(115 / 30.2) | 132 / 132<br>(196 / 190) | 132 / 132<br>(191 / 195) | 132 / 132<br>(194 / 189) |
+| `mathri_cos_p0_x2` | 61.5 / 8.9<br>(143 / 35.7) | 147 / 74.2<br>(227 / 114) | 147 / 73.9<br>(224 / 114) | 147 / 73.8<br>(227 / 114) |
+| `mathri_cos_p0_x4` | 91.4 / 9.1<br>(191 / 32.8) | 183 / 41.7<br>(286 / 69.9) | 183 / 41.9<br>(286 / 69.9) | 185 / 42.1<br>(286 / 69.7) |
+| `mathri_cos_p0_x8` | 109 / 8.8<br>(272 / 28.3) | 220 / 25.9<br>(374 / 45.6) | 219 / 25.9<br>(374 / 45.7) | 219 / 25.9<br>(375 / 45.6) |
+| `mathri_cos_p2` | 45.4 / 10.0<br>(115 / 30.4) | 132 / 132<br>(192 / 195) | 132 / 132<br>(192 / 195) | 134 / 132<br>(192 / 192) |
+| `mathri_cos_p2_x2` | 54.3 / 7.9<br>(145 / 35.7) | 140 / 71.2<br>(223 / 114) | 140 / 71.5<br>(224 / 114) | 140 / 71.2<br>(225 / 114) |
+| `mathri_cos_p2_x4` | 84.2 / 8.3<br>(191 / 32.9) | 182 / 41.4<br>(286 / 69.7) | 181 / 41.4<br>(286 / 69.6) | 181 / 41.5<br>(286 / 69.9) |
+| `mathri_cos_p2_x8` | 100 / 8.5<br>(273 / 28.3) | 207 / 24.6<br>(374 / 45.7) | 206 / 24.6<br>(373 / 45.7) | 206 / 24.7<br>(374 / 45.6) |
+| `mathri_cos_p9` | 42.0 / 8.5<br>(115 / 30.2) | 130 / 129<br>(195 / 192) | 130 / 129<br>(194 / 192) | 130 / 129<br>(192 / 192) |
+| `mathri_cos_p9_x2` | 50.0 / 6.4<br>(142 / 35.8) | 134 / 67.7<br>(225 / 114) | 136 / 68.5<br>(226 / 113) | 135 / 68.6<br>(221 / 114) |
+| `mathri_cos_p9_x4` | 77.2 / 6.6<br>(190 / 32.8) | 177 / 41.2<br>(287 / 69.2) | 177 / 41.0<br>(287 / 69.3) | 177 / 40.8<br>(286 / 69.2) |
+| `mathri_cos_p9_x8` | 91.0 / 6.8<br>(273 / 28.3) | 200 / 23.5<br>(374 / 45.7) | 200 / 23.4<br>(374 / 45.8) | 200 / 23.3<br>(374 / 45.7) |
+| `mathri_cos_p26` | 39.4 / 8.0<br>(115 / 30.3) | 124 / 124<br>(191 / 195) | 124 / 124<br>(191 / 193) | 124 / 124<br>(196 / 195) |
+| `mathri_cos_p26_x2` | 47.5 / 5.5<br>(144 / 35.7) | 134 / 68.2<br>(225 / 113) | 134 / 68.4<br>(226 / 114) | 134 / 68.3<br>(225 / 114) |
+| `mathri_cos_p26_x4` | 72.5 / 5.8<br>(190 / 32.8) | 169 / 38.2<br>(286 / 69.9) | 170 / 38.3<br>(286 / 69.8) | 169 / 38.3<br>(286 / 69.6) |
+| `mathri_cos_p26_x8` | 81.7 / 5.9<br>(273 / 28.3) | 185 / 21.7<br>(373 / 45.7) | 187 / 22.1<br>(373 / 45.7) | 186 / 21.7<br>(374 / 45.7) |
+| `mathri_cos_in` | 91.6 / 25.5<br>(836 / 791) | 181 / 183<br>(907 / 910) | 181 / 183<br>(907 / 910) | 181 / 183<br>(907 / 910) |
+| `mathri_cos_in_x2` | 98.9 / 23.4<br>(1629 / 789) | 193 / 99.0<br>(1711 / 858) | 193 / 98.9<br>(1711 / 858) | 193 / 98.9<br>(1711 / 858) |
+| `mathri_cos_in_x4` | 140 / 21.9<br>(3202 / 791) | 233 / 59.0<br>(3313 / 827) | 234 / 59.0<br>(3313 / 827) | 234 / 59.1<br>(3313 / 827) |
+| `mathri_cos_in_x8` | 211 / 22.3<br>(6411 / 797) | 308 / 37.9<br>(6517 / 815) | 310 / 37.9<br>(6517 / 815) | 309 / 37.7<br>(6517 / 815) |
 
 ## Programs
 
@@ -65,15 +69,5 @@ As for `sin`, most of the cost is the mode switch; the round-to-nearest path is 
 
 ## Without FMA
 
-The FMA-free programs of [`mathri_sin_*`](sin.md) run at the entry `k + 64`. For `mathri_cos_cr` the accurate path takes over below 2<sup>-26</sup>. Their timings, with `mathri_cos_p0` for every faithful accuracy:
+The FMA-free programs of [`mathri_sin_*`](sin.md) run at the entry `k + 64`. For `mathri_cos_cr` the accurate path takes over below 2<sup>-26</sup>. Their timings are in parentheses in the table of [Timings](#timings).
 
-| Function | Latency / throughput (ns) |
-|---|---|
-| `mathri_cos_cr` | 36.9 / 16.6 |
-| `mathri_cos_cr_x2` | 52.6 / 17.9 |
-| `mathri_cos_cr_x4` | 78.8 / 16.3 |
-| `mathri_cos_cr_x8` | 129.9 / 15.3 |
-| `mathri_cos_p0` | 26.0 / 7.1 |
-| `mathri_cos_p0_x2` | 33.8 / 9.2 |
-| `mathri_cos_p0_x4` | 46.3 / 8.0 |
-| `mathri_cos_p0_x8` | 68.7 / 7.1 |

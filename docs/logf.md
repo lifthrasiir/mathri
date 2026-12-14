@@ -2,27 +2,27 @@
 
 ## Timings
 
-On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for the `|x| ≤ π/2` inputs of the other functions: latency is ns per call with each input depending on the previous result, throughput ns per element.
+On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for the `|x| ≤ π/2` inputs of the other functions: latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`; — where that build has no such program), the system libm's once: in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs.
 
-| Function | Latency / throughput (ns) |
-|---|---|
-| libm `logf` | 8.2 / 1.5 |
-| `mathri_logf_cr` | 16.9 / 2.7 |
-| `mathri_logf_cr_x4` | 20.3 / 1.8 |
-| `mathri_logf_cr_x8` | 27.9 / 1.8 |
-| `mathri_logf_cr_x16` | 33.1 / 1.8 |
-| `mathri_logf_p0` | 13.4 / 2.1 |
-| `mathri_logf_p0_x4` | 16.8 / 1.7 |
-| `mathri_logf_p0_x8` | 24.9 / 1.7 |
-| `mathri_logf_p0_x16` | 30.7 / 1.6 |
-| `mathri_logf_p1` | 8.5 / 1.3 |
-| `mathri_logf_p1_x4` | 11.4 / 0.80 |
-| `mathri_logf_p1_x8` | 18.7 / 0.90 |
-| `mathri_logf_p1_x16` | 23.3 / 1.1 |
-| `mathri_logf_in` | 22.0 / 3.6 |
-| `mathri_logf_in_x4` | 23.8 / 2.6 |
-| `mathri_logf_in_x8` | 31.9 / 2.3 |
-| `mathri_logf_in_x16` | 41.1 / 2.2 |
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| libm `logf` | 36.0 / 6.0 | 35.9 / 6.0 | 35.9 / 6.0 | 35.9 / 6.0 |
+| `mathri_logf_cr` | 75.5 / 11.4<br>(75.5 / 11.5) | 203 / 204<br>(203 / 205) | 203 / 205<br>(204 / 206) | 211 / 213<br>(213 / 214) |
+| `mathri_logf_cr_x4` | 89.3 / 7.5<br>(89.5 / 7.5) | 231 / 59.6<br>(227 / 59.5) | 231 / 59.5<br>(228 / 59.3) | 230 / 59.5<br>(230 / 59.5) |
+| `mathri_logf_cr_x8` | 119 / 7.2<br>(119 / 7.2) | 309 / 37.4<br>(309 / 37.4) | 310 / 37.5<br>(310 / 37.5) | 319 / 38.5<br>(319 / 38.5) |
+| `mathri_logf_cr_x16` | 138 / 6.9<br>(138 / 7.1) | 418 / 25.2<br>(422 / 25.5) | 415 / 25.5<br>(421 / 25.6) | 429 / 25.8<br>(432 / 26.0) |
+| `mathri_logf_p0` | 59.1 / 9.0<br>(53.1 / 8.0) | 59.1 / 9.0<br>(133 / 134) | 59.1 / 9.0<br>(132 / 134) | 59.1 / 9.0<br>(133 / 134) |
+| `mathri_logf_p0_x4` | 73.8 / 6.9<br>(64.2 / 4.3) | 74.0 / 7.0<br>(145 / 37.0) | 74.0 / 7.0<br>(145 / 36.9) | 73.9 / 7.0<br>(145 / 37.0) |
+| `mathri_logf_p0_x8` | 103 / 6.8<br>(88.2 / 4.6) | 103 / 6.8<br>(188 / 21.8) | 103 / 6.8<br>(188 / 21.8) | 103 / 6.8<br>(188 / 21.8) |
+| `mathri_logf_p0_x16` | 124 / 6.3<br>(98.7 / 4.3) | 125 / 6.4<br>(204 / 12.1) | 124 / 6.4<br>(203 / 12.1) | 124 / 6.4<br>(203 / 11.9) |
+| `mathri_logf_p1` | 38.9 / 5.5<br>(—) | 58.9 / 11.0<br>(—) | 58.9 / 11.0<br>(—) | 58.9 / 11.0<br>(—) |
+| `mathri_logf_p1_x4` | 50.4 / 3.3<br>(—) | 73.6 / 7.1<br>(—) | 73.5 / 7.1<br>(—) | 73.6 / 7.1<br>(—) |
+| `mathri_logf_p1_x8` | 76.6 / 3.7<br>(—) | 116 / 7.4<br>(—) | 116 / 7.5<br>(—) | 116 / 7.6<br>(—) |
+| `mathri_logf_p1_x16` | 94.5 / 4.4<br>(—) | 143 / 7.0<br>(—) | 142 / 6.9<br>(—) | 143 / 7.0<br>(—) |
+| `mathri_logf_in` | 97.1 / 15.1<br>(97.2 / 15.2) | 174 / 174<br>(174 / 174) | 174 / 174<br>(174 / 174) | 173 / 174<br>(174 / 174) |
+| `mathri_logf_in_x4` | 105 / 10.6<br>(105 / 10.6) | 194 / 49.7<br>(191 / 49.5) | 192 / 49.2<br>(191 / 49.5) | 194 / 49.6<br>(191 / 49.6) |
+| `mathri_logf_in_x8` | 138 / 9.7<br>(139 / 9.6) | 235 / 28.9<br>(236 / 29.0) | 235 / 29.0<br>(235 / 28.9) | 235 / 28.9<br>(236 / 29.0) |
+| `mathri_logf_in_x16` | 165 / 8.7<br>(165 / 8.7) | 275 / 16.9<br>(276 / 16.9) | 276 / 16.9<br>(276 / 16.9) | 276 / 16.9<br>(278 / 16.9) |
 
 Against `mathri_log2f_cr` and `_p0` each costs one multiplication more; `mathri_logf_p1` runs the same program as `mathri_log2f_p1`, with other constants. The 27 exceptions of `mathri_logf_cr` are a chain of compares and selects, which its vector versions run in full on every lane.
 
@@ -40,15 +40,6 @@ That is `mathri_logf_cr`'s program, with the hard cases of its TMD axiom as exce
 `mathri_logf_p0` runs the kernel of `mathri_log2f_p0` instead (degree 3, with FMA; [log2f.md](log2f.md#the-faithful-program)), within `0.6·2^-26·|log2 x| + 8η`, times the same `LN2` (`Mathri/Log/F32/P0/Fn.lean`). The product adds `7/4·2^-53` relatively (`lf_errG`), and the result is faithful with no axiom (`lfShell_faithful`). The largest error over all 2<sup>32</sup> words is 0.562 ulp. Its FMA-free variant (`Mathri/Log/F32/P0/NoFma.lean`) runs the FMA-free kernel of `log2f_p0`, with the same bound.
 
 `mathri_logf_p1` is `mathri_log2f_p1`'s binary32 program in base `e` ([log2f.md](log2f.md#within-2-ulp)), with its own tables and coefficients (`PE` in `Mathri/Log2/F32/P1/Data.lean`): `CH` the multiple of 2<sup>-16</sup> nearest to `log 2`, so that `k·CH + Lh[j]` stays exact, `CL = RN(log 2 - CH)`, and `C0 = 1`. Off the positive normal numbers it runs `mathri_logf_p0`. It is within 2 ulp with no axiom (`Mathri.Log.lq32F_log`); the largest error over all 2<sup>32</sup> words is 0.624 ulp. It needs FMA; without FMA its names run `mathri_logf_p0`'s FMA-free variant.
-
-Without FMA:
-
-| Function | Latency / throughput (ns) |
-|---|---|
-| `mathri_logf_p0` | 12.2 / 1.9 |
-| `mathri_logf_p0_x4` | 14.9 / 1.1 |
-| `mathri_logf_p0_x8` | 20.4 / 1.1 |
-| `mathri_logf_p0_x16` | 24.5 / 1.1 |
 
 ## Correct rounding
 

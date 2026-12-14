@@ -2,23 +2,27 @@
 
 ## Timings
 
-On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is ns per call with each input depending on the previous result, throughput ns per element.
+On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`; — where that build has no such program), the system libm's once: in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs.
 
-| Function | Latency / throughput (ns) |
-|---|---|
-| libm `exp` | 14.6 / 3.6 |
-| `mathri_exp_cr` | 13.2 / 3.2 |
-| `mathri_exp_cr_x2` | 14.0 / 2.5 |
-| `mathri_exp_cr_x4` | 20.1 / 2.5 |
-| `mathri_exp_cr_x8` | 26.3 / 2.5 |
-| `mathri_exp_p0` | 13.6 / 2.9 |
-| `mathri_exp_p0_x2` | 14.0 / 1.8 |
-| `mathri_exp_p0_x4` | 19.2 / 1.8 |
-| `mathri_exp_p0_x8` | 23.2 / 1.8 |
-| `mathri_exp_p1` | 7.7 / 1.5 |
-| `mathri_exp_p1_x2` | 7.8 / 0.86 |
-| `mathri_exp_p1_x4` | 12.5 / 0.98 |
-| `mathri_exp_p1_x8` | 16.6 / 1.0 |
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| libm `exp` | 64.8 / 19.1 | 64.8 / 18.7 | 64.8 / 18.7 | 64.8 / 18.6 |
+| `mathri_exp_cr` | 79.2 / 25.0<br>(90.3 / 26.1) | 160 / 160<br>(170 / 170) | 160 / 160<br>(170 / 171) | 160 / 160<br>(170 / 170) |
+| `mathri_exp_cr_x2` | 72.8 / 15.1<br>(83.4 / 16.5) | 163 / 83.3<br>(175 / 89.1) | 164 / 83.0<br>(174 / 88.9) | 164 / 83.1<br>(175 / 89.0) |
+| `mathri_exp_cr_x4` | 90.5 / 11.9<br>(102 / 14.1) | 200 / 46.6<br>(213 / 50.9) | 200 / 46.6<br>(213 / 51.0) | 200 / 46.7<br>(214 / 50.9) |
+| `mathri_exp_cr_x8` | 118 / 11.1<br>(126 / 13.2) | 240 / 28.4<br>(255 / 30.3) | 240 / 28.6<br>(255 / 30.4) | 239 / 28.5<br>(255 / 30.4) |
+| `mathri_exp_p0` | 73.3 / 23.5<br>(85.8 / 24.5) | 152 / 153<br>(164 / 165) | 153 / 153<br>(165 / 164) | 152 / 153<br>(165 / 164) |
+| `mathri_exp_p0_x2` | 72.0 / 11.9<br>(81.2 / 13.5) | 155 / 77.9<br>(166 / 84.0) | 155 / 77.8<br>(166 / 84.1) | 156 / 77.8<br>(165 / 83.8) |
+| `mathri_exp_p0_x4` | 89.7 / 9.5<br>(101 / 11.3) | 186 / 42.9<br>(200 / 46.7) | 185 / 42.8<br>(200 / 46.8) | 186 / 42.8<br>(200 / 46.6) |
+| `mathri_exp_p0_x8` | 100 / 8.6<br>(112 / 11.0) | 210 / 25.2<br>(238 / 29.0) | 210 / 25.3<br>(238 / 28.9) | 209 / 25.1<br>(239 / 29.1) |
+| `mathri_exp_p1` | 34.5 / 6.0<br>(—) | 117 / 117<br>(—) | 117 / 117<br>(—) | 117 / 117<br>(—) |
+| `mathri_exp_p1_x2` | 34.6 / 3.5<br>(—) | 117 / 59.0<br>(—) | 117 / 59.0<br>(—) | 117 / 59.0<br>(—) |
+| `mathri_exp_p1_x4` | 55.8 / 4.0<br>(—) | 151 / 33.7<br>(—) | 151 / 33.8<br>(—) | 151 / 33.8<br>(—) |
+| `mathri_exp_p1_x8` | 59.7 / 3.5<br>(—) | 160 / 18.6<br>(—) | 160 / 18.9<br>(—) | 160 / 18.7<br>(—) |
+| `mathri_exp_in` | 83.8 / 27.1<br>(98.0 / 28.1) | 164 / 163<br>(177 / 177) | 164 / 163<br>(177 / 177) | 164 / 163<br>(177 / 177) |
+| `mathri_exp_in_x2` | 82.1 / 18.0<br>(92.8 / 19.8) | 180 / 91.5<br>(193 / 98.2) | 181 / 91.5<br>(192 / 98.1) | 181 / 91.5<br>(193 / 98.1) |
+| `mathri_exp_in_x4` | 115 / 15.8<br>(126 / 17.5) | 210 / 52.1<br>(222 / 55.1) | 211 / 52.1<br>(223 / 55.1) | 210 / 52.0<br>(222 / 55.1) |
+| `mathri_exp_in_x8` | 147 / 16.8<br>(165 / 19.2) | 266 / 32.8<br>(273 / 33.9) | 269 / 33.0<br>(275 / 33.7) | 266 / 32.8<br>(274 / 33.7) |
 
 Against `mathri_exp2_*` the reduction takes five operations (a multiplication, an addition, a subtraction and two FMAs) where `exp2`'s takes three.
 

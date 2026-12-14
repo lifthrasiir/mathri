@@ -2,19 +2,19 @@
 
 ## Timings
 
-On an Apple M4, `|x|, |y| ≤ 1`, measured as in the [README](../README.md#functions) with the latency chained through `y`. Latency is ns per call with each input depending on the previous result, throughput ns per element. The first column runs the programs with FMA, the second the FMA-free ones (`-DMATHRI_NO_FMA`).
+On an Apple M4, `|x|, |y| ≤ 1`, measured as in the [README](../README.md#functions) with the latency chained through `y`. Latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`; — where that build has no such program), the system libm's once: in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs.
 
-| Function | With FMA (ns) | Without FMA (ns) |
-|---|---|---|
-| libm `atan2` | 24.6 / 14.0 | |
-| `mathri_atan2_cr` | 31.6 / 8.9 | 34.4 / 9.7 |
-| `mathri_atan2_cr_x2` | 36.8 / 9.5 | 37.7 / 9.8 |
-| `mathri_atan2_cr_x4` | 51.5 / 9.0 | 52.5 / 9.2 |
-| `mathri_atan2_cr_x8` | 70.0 / 8.2 | 73.4 / 8.6 |
-| `mathri_atan2_p0` | 26.2 / 6.7 | 29.0 / 6.9 |
-| `mathri_atan2_p0_x2` | 30.4 / 6.4 | 31.1 / 6.2 |
-| `mathri_atan2_p0_x4` | 45.1 / 6.6 | 42.3 / 6.4 |
-| `mathri_atan2_p0_x8` | 51.8 / 5.7 | 53.0 / 5.9 |
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| libm `atan2` | 119 / 79.0 | 119 / 78.8 | 119 / 78.8 | 119 / 78.8 |
+| `mathri_atan2_cr` | 135 / 42.0<br>(145 / 42.5) | 222 / 225<br>(232 / 236) | 222 / 225<br>(233 / 236) | 222 / 225<br>(233 / 236) |
+| `mathri_atan2_cr_x2` | 152 / 44.1<br>(153 / 44.5) | 236 / 120<br>(238 / 121) | 235 / 119<br>(238 / 121) | 235 / 120<br>(238 / 120) |
+| `mathri_atan2_cr_x4` | 217 / 37.8<br>(220 / 39.1) | 323 / 77.8<br>(324 / 78.2) | 324 / 78.1<br>(324 / 78.2) | 325 / 78.0<br>(325 / 78.2) |
+| `mathri_atan2_cr_x8` | 292 / 33.5<br>(294 / 34.3) | 424 / 52.7<br>(430 / 53.3) | 426 / 52.7<br>(432 / 53.2) | 426 / 52.7<br>(432 / 53.3) |
+| `mathri_atan2_p0` | 110 / 36.3<br>(121 / 36.9) | 196 / 198<br>(209 / 210) | 196 / 198<br>(209 / 210) | 196 / 198<br>(209 / 210) |
+| `mathri_atan2_p0_x2` | 127 / 37.4<br>(128 / 37.4) | 210 / 106<br>(212 / 106) | 210 / 106<br>(212 / 106) | 210 / 106<br>(212 / 106) |
+| `mathri_atan2_p0_x4` | 179 / 29.9<br>(181 / 30.6) | 271 / 65.0<br>(276 / 65.8) | 271 / 65.0<br>(276 / 65.9) | 272 / 65.2<br>(276 / 65.9) |
+| `mathri_atan2_p0_x8` | 229 / 26.0<br>(237 / 26.4) | 360 / 44.1<br>(366 / 44.9) | 360 / 44.0<br>(366 / 44.9) | 359 / 44.1<br>(366 / 44.9) |
 
 ## Programs
 

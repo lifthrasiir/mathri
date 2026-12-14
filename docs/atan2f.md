@@ -2,36 +2,29 @@
 
 ## Timings
 
-On an Apple M4, `|x|, |y| ≤ 1`, measured as in the [README](../README.md#functions) with the latency chained through `y`: latency is ns per call with each input depending on the previous result, throughput ns per element. The division `a / b` is on that chain, and the core is the binary64 one of `atanf`.
+On an Apple M4, `|x|, |y| ≤ 1`, measured as in the [README](../README.md#functions) with the latency chained through `y`: latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). The division `a / b` is on that chain, and the core is the binary64 one of `atanf`. Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`; — where that build has no such program), the system libm's once: in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs.
 
-| Function | Latency / throughput (ns) |
-|---|---|
-| libm `atan2f` | 14.9 / 5.5 |
-| `mathri_atan2f_cr` | 25.9 / 7.8 |
-| `mathri_atan2f_cr_x4` | 26.3 / 3.2 |
-| `mathri_atan2f_cr_x8` | 36.7 / 3.1 |
-| `mathri_atan2f_cr_x16` | 51.5 / 2.9 |
-| `mathri_atan2f_p0` | 25.0 / 6.9 |
-| `mathri_atan2f_p0_x4` | 28.8 / 3.8 |
-| `mathri_atan2f_p0_x8` | 41.3 / 3.6 |
-| `mathri_atan2f_p0_x16` | 60.8 / 3.4 |
-| `mathri_atan2f_in` | 29.3 / 7.6 |
-| `mathri_atan2f_in_x4` | 32.1 / 4.2 |
-| `mathri_atan2f_in_x8` | 42.1 / 4.1 |
-| `mathri_atan2f_in_x16` | 67.3 / 3.9 |
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| libm `atan2f` | 72.9 / 33.5 | 73.6 / 32.7 | 73.5 / 32.6 | 73.4 / 32.7 |
+| `mathri_atan2f_cr` | 104 / 35.0<br>(104 / 34.9) | 247 / 247<br>(250 / 249) | 251 / 253<br>(252 / 255) | 261 / 262<br>(262 / 262) |
+| `mathri_atan2f_cr_x4` | 111 / 13.3<br>(111 / 13.2) | 302 / 77.5<br>(302 / 77.4) | 302 / 77.5<br>(304 / 77.3) | 304 / 77.3<br>(306 / 77.4) |
+| `mathri_atan2f_cr_x8` | 145 / 12.3<br>(145 / 12.3) | 411 / 50.4<br>(413 / 50.2) | 413 / 50.4<br>(414 / 50.2) | 423 / 50.9<br>(425 / 51.0) |
+| `mathri_atan2f_cr_x16` | 201 / 11.2<br>(201 / 11.2) | 644 / 40.0<br>(644 / 39.8) | 647 / 40.1<br>(645 / 39.8) | 658 / 40.5<br>(653 / 40.3) |
+| `mathri_atan2f_p0` | 104 / 33.2<br>(103 / 33.5) | 103 / 33.5<br>(103 / 33.4) | 103 / 33.5<br>(103 / 33.3) | 103 / 33.4<br>(103 / 33.3) |
+| `mathri_atan2f_p0_x4` | 120 / 15.3<br>(120 / 15.4) | 135 / 17.3<br>(135 / 17.4) | 135 / 17.3<br>(135 / 17.3) | 135 / 17.3<br>(135 / 17.3) |
+| `mathri_atan2f_p0_x8` | 167 / 14.7<br>(167 / 14.7) | 182 / 16.3<br>(181 / 16.2) | 182 / 16.4<br>(182 / 16.3) | 181 / 16.3<br>(181 / 16.2) |
+| `mathri_atan2f_p0_x16` | 245 / 13.7<br>(243 / 13.8) | 262 / 14.7<br>(262 / 14.8) | 260 / 14.7<br>(263 / 14.7) | 262 / 14.6<br>(262 / 14.7) |
+| `mathri_atan2f_in` | 118 / 37.6<br>(118 / 37.6) | 204 / 206<br>(205 / 206) | 205 / 206<br>(205 / 206) | 205 / 206<br>(204 / 206) |
+| `mathri_atan2f_in_x4` | 130 / 17.1<br>(130 / 17.1) | 232 / 60.6<br>(236 / 60.8) | 231 / 60.8<br>(236 / 60.7) | 236 / 60.7<br>(236 / 60.6) |
+| `mathri_atan2f_in_x8` | 171 / 16.4<br>(172 / 16.4) | 288 / 35.4<br>(288 / 35.4) | 286 / 35.4<br>(287 / 35.5) | 288 / 35.4<br>(287 / 35.4) |
+| `mathri_atan2f_in_x16` | 271 / 15.8<br>(270 / 15.6) | 404 / 24.9<br>(396 / 24.9) | 404 / 24.9<br>(402 / 25.1) | 401 / 24.6<br>(400 / 25.1) |
 
 The latency of `_in` is chained through `lo`, and its throughput includes storing both ends.
 
 ## Directed rounding modes
 
-In round-down, round-up and round-toward-zero, `mathri_atan2f_cr` and its SPMD versions return the end of `mathri_atan2f_in` that the mode selects (`Mathri.Dir32Of2.isRound`, `atan2f` in `Mathri.Registry.dirs32Of2`, on finite nonzero `y` and `x`; on the zeros and infinities the ends are the directed roundings of C99's values). They run `mathri_atan2f_cr`'s own program first in round-to-nearest, for its exception flags. Latency / throughput in ns on the same M4, `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` and `-frounding-math`:
-
-| Function | RN | RD |
-|---|---|---|
-| `mathri_atan2f_cr` | 25.8 / 6.0 | 61.1 / 61.0 |
-| `mathri_atan2f_cr_x4` | 27.4 / 3.2 | 74.5 / 19.2 |
-| `mathri_atan2f_cr_x8` | 35.6 / 3.0 | 101.8 / 12.6 |
-| `mathri_atan2f_cr_x16` | 49.8 / 2.8 | 159.4 / 9.8 |
+In round-down, round-up and round-toward-zero, `mathri_atan2f_cr` and its SPMD versions return the end of `mathri_atan2f_in` that the mode selects (`Mathri.Dir32Of2.isRound`, `atan2f` in `Mathri.Registry.dirs32Of2`, on finite nonzero `y` and `x`; on the zeros and infinities the ends are the directed roundings of C99's values). They run `mathri_atan2f_cr`'s own program first in round-to-nearest, for its exception flags. Their timings in each mode are in the table of [Timings](#timings).
 
 `mathri_atan2f_p0` and its SPMD versions have no rounding-mode guard: they are faithful in every rounding mode (theorem `Mathri.Atan2.F32.Inst.atan2f_p0_any`; proofs in `Mathri/Atan2/F32/AnyMode/`). Every binary64 operation rounds in the caller's mode, the division within `2^-52` relatively of `Q = a/b` (`Q ≥ 2^-277` is far from the subnormals), and the core as in [`atanf`](atanf.md#directed-rounding-modes). The last rounding, to binary32, is on the words (`Mathri.F32.rndWF`, see [expf.md](expf.md#directed-rounding-modes)). One change to the program comes from the directed modes: the tiny branch takes `q0 < 2^-12` rather than `2^-26`. Round-up takes the core's table index to 1 for a tiny `q`, which leaves an absolute error of about `2^-48`, too large against `arctan q` below `2^-12`. There `pred64(q0)` is within `2^-25` of `arctan Q` instead (`Q - arctan Q ≤ Q³/3`). Between `2^-26` and `2^-12` round-to-nearest results can differ from before, within the same bound. The other branches are within `2^-30` of the magnitude of the result. In round-down `mathri_atan2f_p0` takes 25.2 / 6.7 ns, and its SPMD versions run as in round-to-nearest. Against the guarded program it replaces, timed the same day, round-to-nearest costs more: 25.0 / 6.9 ns against 23.5 / 6.3 for the scalar function, 3.8 ns per element against 2.8 at `x4` and 3.4 against 2.8 at `x16`.
 

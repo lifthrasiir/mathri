@@ -2,27 +2,27 @@
 
 ## Timings
 
-On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is ns per call with each input depending on the previous result, throughput ns per element.
+On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`; — where that build has no such program), the system libm's once: in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs.
 
-| Function | Latency / throughput (ns) |
-|---|---|
-| libm `sinf` | 10.4 / 3.5 |
-| `mathri_sinf_cr` | 11.1 / 2.0 |
-| `mathri_sinf_cr_x4` | 14.7 / 1.4 |
-| `mathri_sinf_cr_x8` | 22.8 / 1.5 |
-| `mathri_sinf_cr_x16` | 28.7 / 1.5 |
-| `mathri_sinf_p0` | 11.6 / 2.3 |
-| `mathri_sinf_p0_x4` | 11.2 / 0.82 |
-| `mathri_sinf_p0_x8` | 18.2 / 0.84 |
-| `mathri_sinf_p0_x16` | 20.9 / 0.84 |
-| `mathri_sinf_p3` | 10.5 / 1.4 |
-| `mathri_sinf_p3_x4` | 9.7 / 0.49 |
-| `mathri_sinf_p3_x8` | 15.4 / 0.54 |
-| `mathri_sinf_p3_x16` | 17.9 / 0.57 |
-| `mathri_sinf_in` | 14.9 / 3.0 |
-| `mathri_sinf_in_x4` | 17.8 / 2.1 |
-| `mathri_sinf_in_x8` | 25.7 / 2.0 |
-| `mathri_sinf_in_x16` | 38.9 / 2.1 |
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| libm `sinf` | 46.1 / 17.7 | 46.1 / 17.6 | 46.1 / 17.6 | 46.1 / 17.6 |
+| `mathri_sinf_cr` | 44.1 / 10.0<br>(44.1 / 10.1) | 172 / 172<br>(171 / 172) | 172 / 172<br>(172 / 172) | 182 / 182<br>(182 / 182) |
+| `mathri_sinf_cr_x4` | 64.1 / 5.9<br>(64.3 / 5.9) | 214 / 55.2<br>(213 / 56.3) | 215 / 56.2<br>(215 / 56.0) | 216 / 56.0<br>(216 / 56.0) |
+| `mathri_sinf_cr_x8` | 89.5 / 6.1<br>(89.8 / 6.0) | 287 / 34.4<br>(287 / 34.4) | 288 / 34.5<br>(288 / 34.5) | 297 / 35.1<br>(298 / 35.0) |
+| `mathri_sinf_cr_x16` | 116 / 5.6<br>(115 / 5.5) | 430 / 26.4<br>(432 / 26.5) | 434 / 26.4<br>(437 / 26.6) | 442 / 26.6<br>(446 / 26.7) |
+| `mathri_sinf_p0` | 51.3 / 9.4<br>(44.1 / 10.0) | 83.1 / 33.5<br>(126 / 127) | 82.4 / 33.1<br>(126 / 127) | 82.4 / 33.4<br>(126 / 127) |
+| `mathri_sinf_p0_x4` | 48.5 / 3.4<br>(59.2 / 4.8) | 113 / 15.2<br>(147 / 37.5) | 111 / 14.6<br>(147 / 37.4) | 113 / 15.2<br>(147 / 37.8) |
+| `mathri_sinf_p0_x8` | 73.5 / 3.5<br>(83.7 / 5.0) | 169 / 14.3<br>(194 / 22.4) | 169 / 14.1<br>(194 / 22.4) | 169 / 14.3<br>(194 / 22.3) |
+| `mathri_sinf_p0_x16` | 83.8 / 3.4<br>(105 / 4.8) | 250 / 13.5<br>(242 / 14.6) | 248 / 13.4<br>(242 / 14.5) | 251 / 13.4<br>(243 / 14.6) |
+| `mathri_sinf_p3` | 46.3 / 6.0<br>(44.2 / 10.0) | 82.2 / 33.5<br>(126 / 127) | 82.3 / 33.2<br>(126 / 127) | 82.2 / 33.5<br>(126 / 127) |
+| `mathri_sinf_p3_x4` | 43.0 / 2.0<br>(59.1 / 4.8) | 113 / 15.2<br>(146 / 37.7) | 112 / 14.6<br>(147 / 37.8) | 113 / 15.2<br>(146 / 37.8) |
+| `mathri_sinf_p3_x8` | 68.1 / 2.4<br>(83.6 / 5.0) | 168 / 14.2<br>(194 / 22.4) | 169 / 14.2<br>(194 / 22.4) | 168 / 14.2<br>(194 / 22.3) |
+| `mathri_sinf_p3_x16` | 71.7 / 2.3<br>(105 / 4.8) | 247 / 13.3<br>(243 / 14.5) | 249 / 13.3<br>(242 / 14.6) | 248 / 13.3<br>(242 / 14.6) |
+| `mathri_sinf_in` | 65.9 / 12.1<br>(65.9 / 12.1) | 147 / 147<br>(147 / 147) | 147 / 147<br>(147 / 147) | 147 / 147<br>(147 / 147) |
+| `mathri_sinf_in_x4` | 77.3 / 8.8<br>(77.3 / 8.8) | 169 / 43.1<br>(169 / 43.8) | 168 / 43.9<br>(167 / 43.8) | 169 / 43.8<br>(169 / 43.8) |
+| `mathri_sinf_in_x8` | 107 / 8.3<br>(107 / 8.3) | 205 / 24.7<br>(204 / 24.6) | 205 / 24.6<br>(204 / 24.6) | 205 / 24.7<br>(204 / 24.6) |
+| `mathri_sinf_in_x16` | 157 / 8.3<br>(157 / 8.4) | 284 / 17.5<br>(283 / 17.3) | 281 / 17.5<br>(282 / 17.4) | 282 / 17.3<br>(282 / 17.3) |
 
 ## Programs
 
@@ -38,14 +38,7 @@ The axiom is also proved, in the optional target `MathriTMD` (`python tools/buil
 
 ## Without FMA
 
-The program of `mathri_sinf_cr` uses no FMA. Without its hard cases it is faithful with no axiom, because every binary32 value is at least 2<sup>-29</sup> from the nonzero multiples of π (`Mathri/Sin/F32/NoFma.lean`). It is the FMA-free program of every binary32 `sin`: one shared C function, `mathri_sinf_nofma`. Without FMA every accuracy but `cr` times as `mathri_sinf_p0` here, and `mathri_sinf_cr` as with FMA:
-
-| Function | Latency / throughput (ns) |
-|---|---|
-| `mathri_sinf_p0` | 10.9 / 1.7 |
-| `mathri_sinf_p0_x4` | 14.2 / 1.2 |
-| `mathri_sinf_p0_x8` | 20.9 / 1.3 |
-| `mathri_sinf_p0_x16` | 26.3 / 1.2 |
+The program of `mathri_sinf_cr` uses no FMA. Without its hard cases it is faithful with no axiom, because every binary32 value is at least 2<sup>-29</sup> from the nonzero multiples of π (`Mathri/Sin/F32/NoFma.lean`). It is the FMA-free program of every binary32 `sin`: one shared C function, `mathri_sinf_nofma`. The timings without FMA are in parentheses in the table of [Timings](#timings).
 
 ## Interval version
 

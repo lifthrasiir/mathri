@@ -2,27 +2,27 @@
 
 ## Timings
 
-On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for the `|x| ≤ π/2` inputs of the other functions: latency is ns per call with each input depending on the previous result, throughput ns per element.
+On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for the `|x| ≤ π/2` inputs of the other functions: latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`; — where that build has no such program), the system libm's once: in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs.
 
-| Function | Latency / throughput (ns) |
-|---|---|
-| libm `log2f` | 10.1 / 1.3 |
-| `mathri_log2f_cr` | 16.0 / 2.5 |
-| `mathri_log2f_cr_x4` | 19.2 / 1.4 |
-| `mathri_log2f_cr_x8` | 26.4 / 1.4 |
-| `mathri_log2f_cr_x16` | 29.8 / 1.3 |
-| `mathri_log2f_p0` | 12.6 / 2.1 |
-| `mathri_log2f_p0_x4` | 15.9 / 1.6 |
-| `mathri_log2f_p0_x8` | 23.0 / 1.6 |
-| `mathri_log2f_p0_x16` | 30.2 / 1.6 |
-| `mathri_log2f_p1` | 8.8 / 1.2 |
-| `mathri_log2f_p1_x4` | 11.8 / 0.81 |
-| `mathri_log2f_p1_x8` | 18.7 / 0.90 |
-| `mathri_log2f_p1_x16` | 22.3 / 1.1 |
-| `mathri_log2f_in` | 21.4 / 3.2 |
-| `mathri_log2f_in_x4` | 23.2 / 2.2 |
-| `mathri_log2f_in_x8` | 31.4 / 2.0 |
-| `mathri_log2f_in_x16` | 36.2 / 1.8 |
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| libm `log2f` | 43.3 / 5.5 | 43.3 / 6.0 | 43.3 / 6.0 | 43.3 / 6.0 |
+| `mathri_log2f_cr` | 68.9 / 10.0<br>(69.2 / 10.0) | 195 / 195<br>(195 / 195) | 196 / 197<br>(196 / 197) | 204 / 204<br>(204 / 204) |
+| `mathri_log2f_cr_x4` | 83.5 / 6.2<br>(83.5 / 6.1) | 222 / 57.8<br>(222 / 57.7) | 223 / 57.8<br>(223 / 57.8) | 225 / 56.4<br>(223 / 56.6) |
+| `mathri_log2f_cr_x8` | 110 / 6.0<br>(110 / 6.1) | 288 / 35.0<br>(287 / 35.0) | 289 / 35.2<br>(289 / 35.3) | 298 / 35.9<br>(299 / 35.9) |
+| `mathri_log2f_cr_x16` | 123 / 5.6<br>(123 / 5.6) | 356 / 21.8<br>(356 / 21.7) | 357 / 21.6<br>(356 / 21.6) | 368 / 21.9<br>(367 / 21.8) |
+| `mathri_log2f_p0` | 55.6 / 9.0<br>(50.5 / 7.0) | 55.5 / 9.1<br>(131 / 130) | 55.6 / 9.0<br>(129 / 128) | 55.6 / 9.0<br>(128 / 130) |
+| `mathri_log2f_p0_x4` | 70.8 / 6.7<br>(61.6 / 4.1) | 71.2 / 6.7<br>(140 / 36.5) | 71.9 / 6.8<br>(140 / 36.4) | 71.7 / 6.8<br>(140 / 36.5) |
+| `mathri_log2f_p0_x8` | 99.8 / 6.5<br>(83.2 / 4.3) | 99.8 / 6.6<br>(184 / 20.9) | 99.8 / 6.5<br>(184 / 20.8) | 99.6 / 6.6<br>(184 / 20.8) |
+| `mathri_log2f_p0_x16` | 121 / 6.0<br>(95.0 / 4.0) | 121 / 6.1<br>(200 / 11.8) | 122 / 6.1<br>(199 / 11.8) | 121 / 6.1<br>(199 / 11.8) |
+| `mathri_log2f_p1` | 39.0 / 5.5<br>(—) | 116 / 119<br>(—) | 116 / 117<br>(—) | 116 / 119<br>(—) |
+| `mathri_log2f_p1_x4` | 50.5 / 3.3<br>(—) | 132 / 33.1<br>(—) | 131 / 33.0<br>(—) | 132 / 33.0<br>(—) |
+| `mathri_log2f_p1_x8` | 76.9 / 3.7<br>(—) | 171 / 19.4<br>(—) | 172 / 19.6<br>(—) | 172 / 19.6<br>(—) |
+| `mathri_log2f_p1_x16` | 94.6 / 4.5<br>(—) | 213 / 12.9<br>(—) | 213 / 12.9<br>(—) | 213 / 12.9<br>(—) |
+| `mathri_log2f_in` | 92.3 / 13.5<br>(92.3 / 13.5) | 171 / 171<br>(171 / 171) | 171 / 171<br>(171 / 171) | 171 / 171<br>(171 / 171) |
+| `mathri_log2f_in_x4` | 102 / 9.1<br>(102 / 9.1) | 187 / 47.5<br>(187 / 47.5) | 187 / 47.6<br>(187 / 47.5) | 187 / 47.5<br>(187 / 47.5) |
+| `mathri_log2f_in_x8` | 131 / 8.2<br>(132 / 8.2) | 221 / 27.5<br>(222 / 27.6) | 222 / 27.5<br>(222 / 27.5) | 222 / 27.6<br>(221 / 27.6) |
+| `mathri_log2f_in_x16` | 148 / 7.5<br>(148 / 7.5) | 248 / 15.4<br>(249 / 15.5) | 248 / 15.4<br>(249 / 15.5) | 249 / 15.4<br>(250 / 15.5) |
 
 ## Programs
 
@@ -58,15 +58,6 @@ The tail is a parameter of the kernel (`l2KerG`), and its proof (`l2KerG_spec` i
 `Q1..Q3` are fitted by [`tools/synth_log2f.py`](../tools/synth_log2f.py) by least squares at 64 Chebyshev nodes of `|w| ≤ 1/256`. `L2QInst.approx` checks with `interval` that they are within `3/4·2^-27` of the Taylor polynomial of degree 7 of `log2(1 + w)/w` (whose own remainder is below 2<sup>-55</sup>); with the three roundings the tail meets `A = 2^-27` (`l2qTail_ok`), the kernel is within `0.6·2^-26·|log2 x| + 8η` (`l2qKer_spec`), and the function is faithful with no axiom (`l2qFn_faithful`). The largest error over all 2<sup>32</sup> words is 0.581 ulp.
 
 The program uses FMA. Its FMA-free variant (`Mathri/Log2/F32/P0/NoFma.lean`) evaluates `w·(Q1 + w·(Q2 + w·Q3)) + Ll` with separate roundings, which meet the same `A` (`l2nTail_ok`), so the variant is faithful with the same proof of the kernel.
-
-Without FMA:
-
-| Function | Latency / throughput (ns) |
-|---|---|
-| `mathri_log2f_p0` | 11.7 / 1.7 |
-| `mathri_log2f_p0_x4` | 14.7 / 1.0 |
-| `mathri_log2f_p0_x8` | 19.4 / 1.0 |
-| `mathri_log2f_p0_x16` | 23.6 / 1.00 |
 
 ### Within 2 ulp
 

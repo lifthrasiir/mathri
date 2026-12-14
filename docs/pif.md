@@ -2,61 +2,61 @@
 
 ## Timings
 
-On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is ns per call with each input depending on the previous result, throughput ns per element.
+On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`; — where that build has no such program), the system libm's once: in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs.
 
-| Function | Latency / throughput (ns) |
-|---|---|
-| libm `__sinpif` | 10.5 / 3.8 |
-| libm `__cospif` | 10.4 / 3.9 |
-| libm `__tanpif` | 11.8 / 3.8 |
-| `mathri_sinpif_cr` | 13.8 / 1.7 |
-| `mathri_sinpif_cr_x4` | 16.6 / 1.4 |
-| `mathri_sinpif_cr_x8` | 21.7 / 1.3 |
-| `mathri_sinpif_cr_x16` | 29.3 / 1.3 |
-| `mathri_sinpif_p0` | 13.9 / 2.5 |
-| `mathri_sinpif_p0_x4` | 21.5 / 2.3 |
-| `mathri_sinpif_p0_x8` | 28.0 / 2.0 |
-| `mathri_sinpif_p0_x16` | 40.3 / 2.0 |
-| `mathri_sinpif_p1` | 13.9 / 1.7 |
-| `mathri_sinpif_p1_x4` | 13.4 / 0.87 |
-| `mathri_sinpif_p1_x8` | 18.5 / 0.90 |
-| `mathri_sinpif_p1_x16` | 22.6 / 0.91 |
-| `mathri_sinpif_in` | 18.1 / 2.9 |
-| `mathri_sinpif_in_x4` | 21.2 / 2.5 |
-| `mathri_sinpif_in_x8` | 29.1 / 2.4 |
-| `mathri_sinpif_in_x16` | 43.1 / 2.4 |
-| `mathri_cospif_cr` | 11.7 / 1.7 |
-| `mathri_cospif_cr_x4` | 15.5 / 1.3 |
-| `mathri_cospif_cr_x8` | 23.1 / 1.3 |
-| `mathri_cospif_cr_x16` | 28.8 / 1.3 |
-| `mathri_cospif_p0` | 13.8 / 3.1 |
-| `mathri_cospif_p0_x4` | 21.8 / 2.3 |
-| `mathri_cospif_p0_x8` | 28.2 / 2.1 |
-| `mathri_cospif_p0_x16` | 40.9 / 2.0 |
-| `mathri_cospif_p1` | 11.4 / 1.6 |
-| `mathri_cospif_p1_x4` | 11.4 / 0.72 |
-| `mathri_cospif_p1_x8` | 18.2 / 0.75 |
-| `mathri_cospif_p1_x16` | 19.4 / 0.75 |
-| `mathri_cospif_in` | 17.3 / 2.9 |
-| `mathri_cospif_in_x4` | 21.4 / 2.6 |
-| `mathri_cospif_in_x8` | 31.7 / 2.6 |
-| `mathri_cospif_in_x16` | 44.7 / 2.5 |
-| `mathri_tanpif_cr` | 16.9 / 2.1 |
-| `mathri_tanpif_cr_x4` | 20.1 / 2.0 |
-| `mathri_tanpif_cr_x8` | 27.2 / 1.9 |
-| `mathri_tanpif_cr_x16` | 38.2 / 1.9 |
-| `mathri_tanpif_p0` | 18.5 / 3.2 |
-| `mathri_tanpif_p0_x4` | 24.9 / 3.2 |
-| `mathri_tanpif_p0_x8` | 35.6 / 3.0 |
-| `mathri_tanpif_p0_x16` | 54.3 / 2.9 |
-| `mathri_tanpif_p3` | 15.9 / 2.1 |
-| `mathri_tanpif_p3_x4` | 14.7 / 0.98 |
-| `mathri_tanpif_p3_x8` | 20.4 / 1.0 |
-| `mathri_tanpif_p3_x16` | 24.1 / 0.98 |
-| `mathri_tanpif_in` | 20.5 / 3.4 |
-| `mathri_tanpif_in_x4` | 24.6 / 3.1 |
-| `mathri_tanpif_in_x8` | 35.0 / 3.0 |
-| `mathri_tanpif_in_x16` | 51.3 / 3.0 |
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| libm `__sinpif` | 43.2 / 20.0 | 43.3 / 20.1 | 43.1 / 20.1 | 43.2 / 20.1 |
+| libm `__cospif` | 43.6 / 20.4 | 43.5 / 20.5 | 43.7 / 20.5 | 43.5 / 20.5 |
+| libm `__tanpif` | 50.0 / 19.9 | 50.0 / 20.0 | 50.0 / 20.0 | 50.0 / 19.9 |
+| `mathri_sinpif_cr` | 56.5 / 8.5<br>(56.5 / 8.5) | 175 / 175<br>(175 / 175) | 176 / 176<br>(176 / 176) | 186 / 187<br>(186 / 187) |
+| `mathri_sinpif_cr_x4` | 65.1 / 5.3<br>(65.1 / 5.3) | 217 / 56.5<br>(217 / 56.8) | 219 / 56.4<br>(218 / 56.7) | 220 / 56.2<br>(219 / 56.0) |
+| `mathri_sinpif_cr_x8` | 93.7 / 5.4<br>(93.9 / 5.4) | 299 / 35.6<br>(299 / 35.4) | 301 / 35.5<br>(301 / 35.5) | 310 / 36.2<br>(311 / 36.3) |
+| `mathri_sinpif_cr_x16` | 115 / 5.2<br>(115 / 5.1) | 445 / 27.2<br>(443 / 27.1) | 442 / 27.1<br>(443 / 27.1) | 458 / 27.7<br>(457 / 27.7) |
+| `mathri_sinpif_p0` | 61.0 / 10.0<br>(61.0 / 10.1) | 85.5 / 30.9<br>(85.2 / 31.1) | 85.6 / 30.4<br>(85.1 / 30.6) | 85.8 / 30.8<br>(85.4 / 31.2) |
+| `mathri_sinpif_p0_x4` | 90.7 / 9.4<br>(90.6 / 9.4) | 113 / 13.1<br>(112 / 13.0) | 111 / 12.4<br>(111 / 12.5) | 113 / 13.1<br>(113 / 13.1) |
+| `mathri_sinpif_p0_x8` | 122 / 8.8<br>(122 / 8.8) | 156 / 12.4<br>(156 / 12.4) | 156 / 12.4<br>(156 / 12.4) | 155 / 12.4<br>(156 / 12.4) |
+| `mathri_sinpif_p0_x16` | 163 / 8.1<br>(164 / 8.1) | 197 / 10.7<br>(197 / 10.7) | 197 / 10.6<br>(197 / 10.6) | 197 / 10.7<br>(197 / 10.7) |
+| `mathri_sinpif_p1` | 61.1 / 7.1<br>(—) | 83.9 / 32.0<br>(—) | 84.5 / 31.6<br>(—) | 84.0 / 32.2<br>(—) |
+| `mathri_sinpif_p1_x4` | 52.3 / 3.3<br>(—) | 114 / 13.1<br>(—) | 112 / 12.5<br>(—) | 114 / 13.1<br>(—) |
+| `mathri_sinpif_p1_x8` | 75.8 / 3.4<br>(—) | 171 / 12.8<br>(—) | 171 / 12.8<br>(—) | 172 / 12.8<br>(—) |
+| `mathri_sinpif_p1_x16` | 96.8 / 3.6<br>(—) | 218 / 11.1<br>(—) | 218 / 11.1<br>(—) | 218 / 11.1<br>(—) |
+| `mathri_sinpif_in` | 71.8 / 11.5<br>(71.9 / 11.5) | 152 / 153<br>(152 / 152) | 152 / 152<br>(152 / 152) | 152 / 152<br>(151 / 152) |
+| `mathri_sinpif_in_x4` | 85.2 / 10.1<br>(84.3 / 10.1) | 177 / 45.8<br>(175 / 45.1) | 175 / 45.8<br>(175 / 45.3) | 176 / 45.8<br>(175 / 45.1) |
+| `mathri_sinpif_in_x8` | 115 / 9.4<br>(115 / 9.4) | 225 / 27.8<br>(226 / 27.8) | 225 / 27.9<br>(226 / 27.9) | 226 / 27.8<br>(225 / 27.7) |
+| `mathri_sinpif_in_x16` | 172 / 9.7<br>(171 / 9.8) | 312 / 19.3<br>(313 / 19.2) | 312 / 19.3<br>(312 / 19.3) | 312 / 19.2<br>(313 / 19.2) |
+| `mathri_cospif_cr` | 47.1 / 9.0<br>(47.3 / 9.0) | 171 / 172<br>(171 / 172) | 171 / 170<br>(171 / 172) | 179 / 180<br>(179 / 180) |
+| `mathri_cospif_cr_x4` | 65.5 / 5.3<br>(65.4 / 5.3) | 223 / 58.0<br>(223 / 57.8) | 224 / 58.2<br>(224 / 58.6) | 227 / 58.4<br>(226 / 58.1) |
+| `mathri_cospif_cr_x8` | 92.4 / 5.4<br>(91.1 / 5.4) | 302 / 35.9<br>(301 / 35.9) | 303 / 36.0<br>(302 / 35.9) | 312 / 36.7<br>(313 / 36.6) |
+| `mathri_cospif_cr_x16` | 113 / 5.1<br>(113 / 5.0) | 441 / 26.9<br>(441 / 27.0) | 443 / 27.1<br>(442 / 27.1) | 452 / 27.4<br>(454 / 27.4) |
+| `mathri_cospif_p0` | 61.1 / 14.0<br>(60.9 / 13.0) | 83.3 / 31.9<br>(83.7 / 31.7) | 83.4 / 31.4<br>(82.4 / 31.5) | 83.5 / 32.0<br>(83.6 / 31.9) |
+| `mathri_cospif_p0_x4` | 91.6 / 9.5<br>(91.4 / 9.5) | 114 / 13.3<br>(114 / 13.3) | 112 / 12.7<br>(112 / 12.7) | 114 / 13.3<br>(114 / 13.2) |
+| `mathri_cospif_p0_x8` | 123 / 8.9<br>(123 / 8.9) | 164 / 13.1<br>(163 / 13.1) | 163 / 13.1<br>(163 / 13.1) | 163 / 13.1<br>(163 / 13.1) |
+| `mathri_cospif_p0_x16` | 166 / 8.1<br>(166 / 8.2) | 198 / 10.7<br>(198 / 10.7) | 197 / 10.7<br>(199 / 10.6) | 198 / 10.7<br>(199 / 10.7) |
+| `mathri_cospif_p1` | 50.4 / 6.8<br>(—) | 82.1 / 33.3<br>(—) | 80.8 / 32.7<br>(—) | 82.2 / 33.3<br>(—) |
+| `mathri_cospif_p1_x4` | 48.5 / 2.8<br>(—) | 114 / 13.2<br>(—) | 113 / 12.6<br>(—) | 114 / 13.3<br>(—) |
+| `mathri_cospif_p1_x8` | 71.9 / 2.9<br>(—) | 180 / 13.6<br>(—) | 180 / 13.5<br>(—) | 180 / 13.6<br>(—) |
+| `mathri_cospif_p1_x16` | 76.0 / 2.8<br>(—) | 213 / 10.9<br>(—) | 211 / 10.9<br>(—) | 214 / 10.9<br>(—) |
+| `mathri_cospif_in` | 69.0 / 12.0<br>(69.3 / 11.6) | 146 / 147<br>(146 / 147) | 146 / 148<br>(146 / 147) | 146 / 148<br>(146 / 147) |
+| `mathri_cospif_in_x4` | 85.1 / 10.4<br>(85.4 / 10.4) | 181 / 46.5<br>(181 / 46.8) | 181 / 46.7<br>(181 / 46.9) | 180 / 46.9<br>(181 / 46.6) |
+| `mathri_cospif_in_x8` | 126 / 10.4<br>(126 / 10.3) | 229 / 28.0<br>(230 / 28.1) | 230 / 27.8<br>(230 / 28.1) | 230 / 28.0<br>(231 / 28.2) |
+| `mathri_cospif_in_x16` | 178 / 9.9<br>(177 / 10.0) | 322 / 19.9<br>(322 / 19.9) | 322 / 19.9<br>(323 / 19.9) | 322 / 19.8<br>(323 / 19.8) |
+| `mathri_tanpif_cr` | 67.8 / 10.3<br>(67.8 / 10.3) | 191 / 189<br>(190 / 189) | 190 / 190<br>(190 / 191) | 200 / 199<br>(201 / 199) |
+| `mathri_tanpif_cr_x4` | 80.3 / 7.6<br>(80.1 / 7.6) | 243 / 64.1<br>(243 / 63.2) | 247 / 63.8<br>(244 / 63.1) | 248 / 63.6<br>(245 / 63.0) |
+| `mathri_tanpif_cr_x8` | 108 / 7.5<br>(108 / 7.5) | 332 / 39.5<br>(333 / 39.3) | 334 / 39.5<br>(333 / 39.5) | 343 / 40.3<br>(343 / 40.4) |
+| `mathri_tanpif_cr_x16` | 145 / 7.4<br>(145 / 7.4) | 518 / 32.0<br>(522 / 32.1) | 522 / 32.3<br>(523 / 32.0) | 533 / 32.3<br>(536 / 32.5) |
+| `mathri_tanpif_p0` | 82.1 / 13.0<br>(81.9 / 13.1) | 104 / 31.9<br>(104 / 32.6) | 103 / 32.3<br>(104 / 32.3) | 104 / 32.0<br>(104 / 32.8) |
+| `mathri_tanpif_p0_x4` | 111 / 13.9<br>(111 / 13.7) | 133 / 18.1<br>(133 / 18.1) | 131 / 17.5<br>(131 / 17.4) | 133 / 18.0<br>(133 / 18.1) |
+| `mathri_tanpif_p0_x8` | 151 / 12.6<br>(151 / 12.6) | 175 / 15.5<br>(176 / 15.5) | 174 / 15.4<br>(175 / 15.5) | 176 / 15.5<br>(176 / 15.5) |
+| `mathri_tanpif_p0_x16` | 220 / 11.8<br>(220 / 11.9) | 253 / 14.1<br>(253 / 14.0) | 253 / 14.1<br>(254 / 14.1) | 253 / 14.1<br>(254 / 14.0) |
+| `mathri_tanpif_p3` | 70.3 / 8.6<br>(—) | 103 / 33.3<br>(—) | 103 / 33.3<br>(—) | 103 / 33.6<br>(—) |
+| `mathri_tanpif_p3_x4` | 60.9 / 3.8<br>(—) | 133 / 18.1<br>(—) | 132 / 17.4<br>(—) | 133 / 18.1<br>(—) |
+| `mathri_tanpif_p3_x8` | 83.9 / 4.0<br>(—) | 189 / 16.0<br>(—) | 191 / 16.5<br>(—) | 189 / 16.0<br>(—) |
+| `mathri_tanpif_p3_x16` | 95.6 / 3.7<br>(—) | 277 / 14.6<br>(—) | 277 / 14.6<br>(—) | 278 / 14.7<br>(—) |
+| `mathri_tanpif_in` | 83.0 / 14.0<br>(83.1 / 13.9) | 160 / 162<br>(161 / 162) | 162 / 162<br>(161 / 161) | 162 / 162<br>(162 / 161) |
+| `mathri_tanpif_in_x4` | 99.2 / 12.7<br>(99.5 / 12.7) | 192 / 49.7<br>(193 / 50.0) | 192 / 49.4<br>(194 / 49.9) | 192 / 49.8<br>(193 / 50.0) |
+| `mathri_tanpif_in_x8` | 141 / 12.2<br>(141 / 12.2) | 246 / 30.4<br>(246 / 30.3) | 246 / 30.4<br>(245 / 30.5) | 245 / 30.4<br>(245 / 30.5) |
+| `mathri_tanpif_in_x16` | 206 / 12.2<br>(206 / 12.3) | 342 / 21.5<br>(343 / 21.3) | 343 / 21.4<br>(343 / 21.4) | 343 / 21.4<br>(344 / 21.4) |
 
 ## What is promised
 
@@ -169,16 +169,7 @@ In round-down the scalar functions are 19.9 / 7.2, 19.4 / 7.2 and 23.9 / 7.5, wh
 
 In round-down, round-up and round-toward-zero, `mathri_{sin,cos,tan}pif_cr` and their SPMD versions return the end of `mathri_{sin,cos,tan}pif_in` that the mode selects (`Mathri.Dir32.isRound` off the zeros and poles, see the [README](../README.md#building)); at the zeros and poles both ends are the IEEE word. They run their own program first in round-to-nearest, for its exception flags.
 
-On an Apple M4, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` and `-frounding-math`, latency / throughput in ns (round-up and round-toward-zero within 7% of round-down):
-
-| Function | RN | RD |
-|---|---|---|
-| `mathri_sinpif_cr` | 14.2 / 2.1 | 43.1 / 43.3 |
-| `mathri_sinpif_cr_x16` | 28.7 / 1.3 | 100.6 / 6.1 |
-| `mathri_cospif_cr` | 11.8 / 2.1 | 41.9 / 42.1 |
-| `mathri_cospif_cr_x16` | 28.4 / 1.3 | 99.2 / 6.0 |
-| `mathri_tanpif_cr` | 17.0 / 2.6 | 46.8 / 46.8 |
-| `mathri_tanpif_cr_x16` | 36.4 / 1.9 | 118.7 / 7.3 |
+Their timings in each mode are in the table of [Timings](#timings).
 
 ## Tests
 

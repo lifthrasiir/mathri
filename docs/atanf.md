@@ -2,49 +2,49 @@
 
 ## Timings
 
-On an Apple M4, measured as in the [README](../README.md#functions): `atanf` on `|x| ≤ π/2`, `asinf` and `acosf` on `|x| ≤ 1`. Latency is ns per call with each input depending on the previous result, throughput ns per element.
+On an Apple M4, measured as in the [README](../README.md#functions): `atanf` on `|x| ≤ π/2`, `asinf` and `acosf` on `|x| ≤ 1`. Latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`; — where that build has no such program), the system libm's once: in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs.
 
-| Function | Latency / throughput (ns) |
-|---|---|
-| libm `atanf` | 11.9 / 3.8 |
-| `mathri_atanf_cr` | 21.2 / 4.0 |
-| `mathri_atanf_cr_x4` | 21.6 / 2.5 |
-| `mathri_atanf_cr_x8` | 33.6 / 2.4 |
-| `mathri_atanf_cr_x16` | 49.8 / 2.6 |
-| `mathri_atanf_p0` | 21.7 / 4.1 |
-| `mathri_atanf_p0_x4` | 24.0 / 2.9 |
-| `mathri_atanf_p0_x8` | 33.2 / 2.9 |
-| `mathri_atanf_p0_x16` | 48.5 / 2.8 |
-| `mathri_atanf_in` | 26.2 / 5.3 |
-| `mathri_atanf_in_x4` | 27.6 / 3.5 |
-| `mathri_atanf_in_x8` | 39.2 / 3.6 |
-| `mathri_atanf_in_x16` | 57.5 / 3.3 |
-| libm `asinf` | 10.9 / 3.8 |
-| `mathri_asinf_cr` | 26.6 / 4.8 |
-| `mathri_asinf_cr_x4` | 29.8 / 3.4 |
-| `mathri_asinf_cr_x8` | 42.0 / 3.5 |
-| `mathri_asinf_cr_x16` | 74.1 / 4.3 |
-| `mathri_asinf_p0` | 24.9 / 4.0 |
-| `mathri_asinf_p0_x4` | 28.5 / 3.2 |
-| `mathri_asinf_p0_x8` | 39.6 / 3.2 |
-| `mathri_asinf_p0_x16` | 55.4 / 3.0 |
-| `mathri_asinf_in` | 29.8 / 4.9 |
-| `mathri_asinf_in_x4` | 33.3 / 4.1 |
-| `mathri_asinf_in_x8` | 44.3 / 3.8 |
-| `mathri_asinf_in_x16` | 62.1 / 3.6 |
-| libm `acosf` | 10.8 / 4.4 |
-| `mathri_acosf_cr` | 23.2 / 3.7 |
-| `mathri_acosf_cr_x4` | 26.0 / 2.9 |
-| `mathri_acosf_cr_x8` | 36.7 / 2.9 |
-| `mathri_acosf_cr_x16` | 56.4 / 2.9 |
-| `mathri_acosf_p0` | 24.9 / 4.5 |
-| `mathri_acosf_p0_x4` | 28.6 / 3.2 |
-| `mathri_acosf_p0_x8` | 40.2 / 3.3 |
-| `mathri_acosf_p0_x16` | 58.2 / 3.2 |
-| `mathri_acosf_in` | 29.2 / 5.9 |
-| `mathri_acosf_in_x4` | 32.3 / 3.9 |
-| `mathri_acosf_in_x8` | 43.2 / 3.7 |
-| `mathri_acosf_in_x16` | 62.3 / 3.6 |
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| libm `atanf` | 50.0 / 16.4 | 49.9 / 16.2 | 49.8 / 16.2 | 49.9 / 16.3 |
+| `mathri_atanf_cr` | 92.5 / 17.4<br>(93.3 / 17.6) | 208 / 208<br>(208 / 208) | 207 / 208<br>(207 / 208) | 218 / 217<br>(218 / 217) |
+| `mathri_atanf_cr_x4` | 89.2 / 11.0<br>(89.2 / 10.9) | 259 / 66.7<br>(259 / 66.7) | 260 / 66.7<br>(260 / 66.4) | 261 / 66.3<br>(261 / 66.8) |
+| `mathri_atanf_cr_x8` | 138 / 10.0<br>(139 / 10.0) | 353 / 41.8<br>(350 / 41.9) | 351 / 42.1<br>(352 / 42.1) | 361 / 42.9<br>(361 / 43.0) |
+| `mathri_atanf_cr_x16` | 201 / 10.1<br>(201 / 10.0) | 567 / 34.8<br>(564 / 34.9) | 571 / 35.0<br>(570 / 35.0) | 584 / 35.6<br>(584 / 35.5) |
+| `mathri_atanf_p0` | 95.0 / 18.0<br>(96.4 / 18.0) | 95.4 / 18.2<br>(94.9 / 18.4) | 95.3 / 18.5<br>(94.9 / 18.0) | 95.4 / 18.2<br>(94.8 / 18.2) |
+| `mathri_atanf_p0_x4` | 103 / 12.4<br>(103 / 12.4) | 103 / 12.4<br>(103 / 12.3) | 103 / 12.4<br>(103 / 12.4) | 103 / 12.4<br>(103 / 12.4) |
+| `mathri_atanf_p0_x8` | 143 / 12.2<br>(143 / 12.1) | 143 / 12.1<br>(143 / 12.1) | 143 / 12.1<br>(143 / 12.1) | 143 / 12.1<br>(143 / 12.1) |
+| `mathri_atanf_p0_x16` | 207 / 11.5<br>(206 / 11.3) | 209 / 11.6<br>(208 / 11.4) | 208 / 11.6<br>(208 / 11.4) | 208 / 11.7<br>(208 / 11.3) |
+| `mathri_atanf_in` | 106 / 21.5<br>(106 / 21.3) | 181 / 180<br>(182 / 180) | 181 / 180<br>(182 / 180) | 181 / 180<br>(182 / 180) |
+| `mathri_atanf_in_x4` | 112 / 14.6<br>(112 / 14.7) | 206 / 52.6<br>(206 / 52.5) | 206 / 52.6<br>(207 / 52.5) | 206 / 52.6<br>(206 / 52.8) |
+| `mathri_atanf_in_x8` | 159 / 14.6<br>(159 / 14.6) | 251 / 30.8<br>(251 / 30.9) | 251 / 30.9<br>(251 / 30.8) | 251 / 30.9<br>(251 / 31.0) |
+| `mathri_atanf_in_x16` | 231 / 13.2<br>(230 / 13.1) | 354 / 22.0<br>(354 / 21.9) | 352 / 22.0<br>(354 / 22.0) | 355 / 21.9<br>(355 / 21.8) |
+| libm `asinf` | 48.6 / 19.2 | 48.6 / 19.0 | 48.5 / 19.1 | 48.5 / 19.0 |
+| `mathri_asinf_cr` | 122 / 26.2<br>(122 / 26.4) | 245 / 243<br>(244 / 244) | 245 / 244<br>(243 / 243) | 254 / 253<br>(254 / 253) |
+| `mathri_asinf_cr_x4` | 128 / 14.8<br>(128 / 14.7) | 286 / 74.1<br>(287 / 74.3) | 288 / 74.0<br>(289 / 74.5) | 291 / 73.9<br>(290 / 73.7) |
+| `mathri_asinf_cr_x8` | 167 / 13.3<br>(167 / 13.3) | 388 / 46.4<br>(389 / 46.4) | 389 / 46.5<br>(390 / 46.6) | 397 / 47.4<br>(398 / 47.5) |
+| `mathri_asinf_cr_x16` | 262 / 15.2<br>(262 / 15.1) | 620 / 38.1<br>(621 / 38.1) | 619 / 38.1<br>(620 / 38.1) | 630 / 38.3<br>(632 / 38.4) |
+| `mathri_asinf_p0` | 110 / 16.8<br>(110 / 16.8) | 110 / 16.9<br>(110 / 17.0) | 110 / 17.0<br>(110 / 17.0) | 110 / 17.0<br>(110 / 17.0) |
+| `mathri_asinf_p0_x4` | 126 / 14.2<br>(126 / 14.2) | 126 / 14.2<br>(126 / 14.1) | 126 / 14.1<br>(126 / 14.1) | 126 / 14.1<br>(126 / 14.1) |
+| `mathri_asinf_p0_x8` | 168 / 13.2<br>(168 / 13.2) | 168 / 13.0<br>(168 / 13.0) | 168 / 13.0<br>(168 / 13.0) | 168 / 13.0<br>(168 / 13.0) |
+| `mathri_asinf_p0_x16` | 224 / 12.3<br>(225 / 12.3) | 225 / 12.3<br>(225 / 12.3) | 225 / 12.3<br>(225 / 12.3) | 225 / 12.3<br>(225 / 12.3) |
+| `mathri_asinf_in` | 121 / 20.5<br>(121 / 20.5) | 199 / 199<br>(199 / 199) | 199 / 199<br>(199 / 199) | 199 / 199<br>(199 / 199) |
+| `mathri_asinf_in_x4` | 133 / 16.9<br>(133 / 16.9) | 222 / 56.5<br>(221 / 56.0) | 221 / 56.2<br>(220 / 56.0) | 221 / 56.3<br>(221 / 56.1) |
+| `mathri_asinf_in_x8` | 176 / 15.2<br>(176 / 15.2) | 269 / 33.1<br>(271 / 33.1) | 270 / 33.1<br>(270 / 33.0) | 270 / 33.1<br>(269 / 33.1) |
+| `mathri_asinf_in_x16` | 247 / 14.3<br>(247 / 14.2) | 363 / 22.3<br>(362 / 22.3) | 363 / 22.3<br>(362 / 22.3) | 363 / 22.3<br>(364 / 22.3) |
+| libm `acosf` | 47.8 / 25.5 | 47.7 / 25.5 | 47.8 / 25.6 | 47.8 / 25.7 |
+| `mathri_acosf_cr` | 97.1 / 25.3<br>(97.2 / 25.3) | 239 / 238<br>(238 / 237) | 239 / 235<br>(239 / 238) | 239 / 238<br>(238 / 237) |
+| `mathri_acosf_cr_x4` | 113 / 13.4<br>(113 / 13.5) | 280 / 72.9<br>(279 / 73.2) | 281 / 73.3<br>(281 / 73.0) | 282 / 73.1<br>(282 / 73.0) |
+| `mathri_acosf_cr_x8` | 155 / 12.1<br>(155 / 12.1) | 381 / 46.2<br>(382 / 46.3) | 383 / 46.5<br>(382 / 46.5) | 391 / 47.2<br>(390 / 47.0) |
+| `mathri_acosf_cr_x16` | 231 / 12.0<br>(231 / 12.1) | 608 / 36.9<br>(609 / 36.6) | 610 / 36.8<br>(609 / 37.0) | 621 / 37.5<br>(620 / 37.5) |
+| `mathri_acosf_p0` | 110 / 26.2<br>(110 / 26.3) | 111 / 26.2<br>(110 / 26.4) | 110 / 26.1<br>(110 / 26.4) | 111 / 26.2<br>(110 / 26.4) |
+| `mathri_acosf_p0_x4` | 126 / 14.7<br>(127 / 14.7) | 125 / 14.7<br>(125 / 14.7) | 125 / 14.7<br>(125 / 14.6) | 125 / 14.7<br>(125 / 14.7) |
+| `mathri_acosf_p0_x8` | 167 / 13.4<br>(167 / 13.4) | 164 / 13.3<br>(164 / 13.3) | 164 / 13.4<br>(164 / 13.3) | 164 / 13.3<br>(164 / 13.3) |
+| `mathri_acosf_p0_x16` | 236 / 12.8<br>(235 / 12.7) | 245 / 13.3<br>(245 / 13.3) | 245 / 13.3<br>(245 / 13.4) | 243 / 13.3<br>(245 / 13.4) |
+| `mathri_acosf_in` | 119 / 28.6<br>(119 / 28.7) | 198 / 197<br>(197 / 197) | 198 / 196<br>(198 / 197) | 197 / 196<br>(198 / 197) |
+| `mathri_acosf_in_x4` | 131 / 16.4<br>(131 / 16.3) | 220 / 56.3<br>(219 / 56.1) | 220 / 55.9<br>(220 / 56.0) | 220 / 56.1<br>(220 / 56.2) |
+| `mathri_acosf_in_x8` | 174 / 14.8<br>(175 / 14.9) | 265 / 32.2<br>(265 / 32.2) | 265 / 32.2<br>(266 / 32.2) | 265 / 32.2<br>(265 / 32.2) |
+| `mathri_acosf_in_x16` | 253 / 14.5<br>(253 / 14.5) | 390 / 23.9<br>(390 / 24.0) | 390 / 23.9<br>(390 / 23.9) | 389 / 23.8<br>(391 / 24.0) |
 
 The latency is mostly the two binary64 divisions in series (the quotient, then `h`), with the square root before them for `asinf` and `acosf`.
 
@@ -121,13 +121,5 @@ In round-down the scalar functions are 21.3 / 4.0, 24.9 / 4.1 and 24.7 / 4.4, wh
 
 In round-down, round-up and round-toward-zero, `mathri_<f>_cr` and its SPMD versions return the end of `mathri_<f>_in` that the mode selects (`Mathri.Dir32.isRound`, see the [README](../README.md#building)), on `|x| ≤ 1` for `asinf` and `acosf`. They run `mathri_<f>_cr`'s own program first in round-to-nearest, for its exception flags.
 
-On an Apple M4, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` and `-frounding-math`, latency / throughput in ns (round-up and round-toward-zero within 7% of round-down):
+Their timings in each mode are in the table of [Timings](#timings).
 
-| Function | RN | RD |
-|---|---|---|
-| `mathri_atanf_cr` | 22.9 / 4.3 | 52.4 / 52.3 |
-| `mathri_atanf_cr_x16` | 49.7 / 2.6 | 146.5 / 9.0 |
-| `mathri_asinf_cr` | 29.2 / 6.0 | 59.6 / 59.6 |
-| `mathri_asinf_cr_x16` | 64.7 / 3.8 | 155.2 / 9.5 |
-| `mathri_acosf_cr` | 23.9 / 5.1 | 58.5 / 58.3 |
-| `mathri_acosf_cr_x16` | 58.3 / 3.0 | 149.7 / 9.2 |

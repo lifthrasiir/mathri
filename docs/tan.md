@@ -2,31 +2,35 @@
 
 ## Timings
 
-On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is ns per call with each input depending on the previous result, throughput ns per element.
+On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`; — where that build has no such program), the system libm's once: in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs.
 
-| Function | Latency / throughput (ns) |
-|---|---|
-| libm `tan` | 18.6 / 4.6 |
-| `mathri_tan_cr` | 30.9 / 17.5 |
-| `mathri_tan_cr_x2` | 45.0 / 16.6 |
-| `mathri_tan_cr_x4` | 77.6 / 16.4 |
-| `mathri_tan_cr_x8` | 136.3 / 16.6 |
-| `mathri_tan_p0` | 17.3 / 6.9 |
-| `mathri_tan_p0_x2` | 23.0 / 6.0 |
-| `mathri_tan_p0_x4` | 37.5 / 5.7 |
-| `mathri_tan_p0_x8` | 56.4 / 6.0 |
-| `mathri_tan_p2` | 15.0 / 2.9 |
-| `mathri_tan_p2_x2` | 18.2 / 3.4 |
-| `mathri_tan_p2_x4` | 27.7 / 3.5 |
-| `mathri_tan_p2_x8` | 36.2 / 3.3 |
-| `mathri_tan_p10` | 12.2 / 2.3 |
-| `mathri_tan_p10_x2` | 14.5 / 2.1 |
-| `mathri_tan_p10_x4` | 22.4 / 2.2 |
-| `mathri_tan_p10_x8` | 28.4 / 2.2 |
-| `mathri_tan_p27` | 12.3 / 2.0 |
-| `mathri_tan_p27_x2` | 13.9 / 1.9 |
-| `mathri_tan_p27_x4` | 21.1 / 2.0 |
-| `mathri_tan_p27_x8` | 27.9 / 2.1 |
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| libm `tan` | 78.7 / 22.3 | 78.5 / 21.7 | 78.6 / 21.7 | 78.6 / 21.7 |
+| `mathri_tan_cr` | 130 / 71.3<br>(3641 / 3594) | 334 / 339<br>(7410 / 7412) | 334 / 339<br>(7410 / 7410) | 346 / 350<br>(7422 / 7425) |
+| `mathri_tan_cr_x2` | 182 / 66.2<br>(7244 / 3599) | 443 / 226<br>(14648 / 7324) | 443 / 226<br>(14644 / 7318) | 448 / 225<br>(14657 / 7325) |
+| `mathri_tan_cr_x4` | 317 / 65.1<br>(14393 / 3598) | 725 / 180<br>(29175 / 7289) | 729 / 180<br>(29178 / 7288) | 736 / 180<br>(29200 / 7295) |
+| `mathri_tan_cr_x8` | 546 / 66.0<br>(28813 / 3597) | 1351 / 168<br>(58222 / 7276) | 1364 / 169<br>(58218 / 7277) | 1371 / 169<br>(58235 / 7278) |
+| `mathri_tan_p0` | 76.8 / 28.9<br>(153 / 40.9) | 158 / 165<br>(233 / 236) | 160 / 165<br>(233 / 236) | 159 / 165<br>(233 / 236) |
+| `mathri_tan_p0_x2` | 93.8 / 22.7<br>(181 / 44.5) | 182 / 93.6<br>(246 / 125) | 182 / 92.5<br>(245 / 125) | 182 / 93.2<br>(245 / 125) |
+| `mathri_tan_p0_x4` | 146 / 21.5<br>(233 / 40.2) | 242 / 57.0<br>(321 / 77.3) | 242 / 57.2<br>(322 / 77.5) | 245 / 58.0<br>(321 / 77.2) |
+| `mathri_tan_p0_x8` | 220 / 23.1<br>(333 / 35.6) | 327 / 40.1<br>(446 / 54.5) | 327 / 40.2<br>(446 / 54.6) | 328 / 40.1<br>(447 / 54.6) |
+| `mathri_tan_p2` | 56.4 / 13.0<br>(153 / 40.3) | 143 / 143<br>(229 / 230) | 143 / 144<br>(229 / 230) | 143 / 144<br>(229 / 230) |
+| `mathri_tan_p2_x2` | 76.4 / 12.8<br>(182 / 44.5) | 163 / 84.1<br>(245 / 124) | 163 / 84.0<br>(246 / 125) | 162 / 84.0<br>(241 / 125) |
+| `mathri_tan_p2_x4` | 113 / 13.3<br>(233 / 40.0) | 209 / 48.2<br>(322 / 77.0) | 208 / 48.4<br>(321 / 77.2) | 209 / 48.4<br>(321 / 77.3) |
+| `mathri_tan_p2_x8` | 141 / 12.5<br>(333 / 35.7) | 253 / 30.2<br>(448 / 54.4) | 253 / 30.2<br>(447 / 54.4) | 253 / 30.4<br>(448 / 54.4) |
+| `mathri_tan_p10` | 53.4 / 9.0<br>(154 / 40.7) | 136 / 137<br>(229 / 230) | 136 / 137<br>(229 / 230) | 136 / 137<br>(229 / 230) |
+| `mathri_tan_p10_x2` | 61.6 / 8.2<br>(183 / 44.8) | 146 / 74.4<br>(244 / 124) | 146 / 74.4<br>(245 / 125) | 146 / 74.4<br>(246 / 125) |
+| `mathri_tan_p10_x4` | 94.6 / 8.5<br>(233 / 40.1) | 190 / 43.4<br>(321 / 77.4) | 190 / 43.5<br>(322 / 77.4) | 190 / 43.8<br>(322 / 77.1) |
+| `mathri_tan_p10_x8` | 113 / 8.6<br>(333 / 35.6) | 217 / 26.0<br>(445 / 54.1) | 217 / 26.0<br>(445 / 54.3) | 217 / 26.0<br>(445 / 54.2) |
+| `mathri_tan_p27` | 54.3 / 9.0<br>(154 / 40.3) | 137 / 137<br>(229 / 230) | 137 / 138<br>(229 / 230) | 137 / 138<br>(229 / 230) |
+| `mathri_tan_p27_x2` | 61.8 / 7.5<br>(182 / 44.5) | 148 / 76.6<br>(246 / 125) | 148 / 75.1<br>(246 / 125) | 149 / 75.4<br>(244 / 125) |
+| `mathri_tan_p27_x4` | 92.3 / 7.5<br>(233 / 40.3) | 185 / 42.2<br>(321 / 77.8) | 185 / 42.5<br>(321 / 77.8) | 186 / 42.5<br>(321 / 77.5) |
+| `mathri_tan_p27_x8` | 108 / 7.7<br>(333 / 35.8) | 207 / 25.1<br>(446 / 54.2) | 207 / 25.2<br>(446 / 54.3) | 208 / 25.2<br>(446 / 54.3) |
+| `mathri_tan_in` | 153 / 75.6<br>(3665 / 3617) | 240 / 245<br>(3750 / 3751) | 241 / 245<br>(3749 / 3750) | 240 / 245<br>(3751 / 3751) |
+| `mathri_tan_in_x2` | 203 / 73.0<br>(7267 / 3605) | 294 / 151<br>(7376 / 3684) | 294 / 150<br>(7367 / 3686) | 295 / 150<br>(7376 / 3686) |
+| `mathri_tan_in_x4` | 340 / 71.7<br>(14482 / 3612) | 437 / 109<br>(14599 / 3648) | 441 / 109<br>(14585 / 3644) | 441 / 110<br>(14604 / 3649) |
+| `mathri_tan_in_x8` | 600 / 72.1<br>(28913 / 3616) | 693 / 87.2<br>(29115 / 3637) | 701 / 87.2<br>(29074 / 3634) | 690 / 87.2<br>(29109 / 3637) |
 
 ## Programs
 
@@ -97,15 +101,5 @@ The FMA-free program divides the two parts of the FMA-free correctly rounded ker
 
 `mathri_tan_p2`, `p10` and `p27` run that same faithful program without FMA.
 
-Its quotient is within only 2<sup>-56</sup>, too loose for a useful Ziv test, so `mathri_tan_cr` without FMA is the accurate path alone. Their timings, with `mathri_tan_p0` for every faithful accuracy:
+Its quotient is within only 2<sup>-56</sup>, too loose for a useful Ziv test, so `mathri_tan_cr` without FMA is the accurate path alone. Their timings are in parentheses in the table of [Timings](#timings).
 
-| Function | Latency / throughput (ns) |
-|---|---|
-| `mathri_tan_cr` | 905.4 / 898.9 |
-| `mathri_tan_cr_x2` | 1801.1 / 893.4 |
-| `mathri_tan_cr_x4` | 3579.6 / 893.1 |
-| `mathri_tan_cr_x8` | 7130.8 / 889.9 |
-| `mathri_tan_p0` | 33.6 / 9.4 |
-| `mathri_tan_p0_x2` | 44.2 / 11.4 |
-| `mathri_tan_p0_x4` | 56.7 / 10.1 |
-| `mathri_tan_p0_x8` | 84.2 / 9.2 |

@@ -4,27 +4,27 @@
 
 ## Timings
 
-On an Apple M4, `|x|, |y| ≤ 1`, measured as in the [README](../README.md#functions) with the latency chained through `x`: latency is ns per call with each input depending on the previous result, throughput ns per element.
+On an Apple M4, `|x|, |y| ≤ 1`, measured as in the [README](../README.md#functions) with the latency chained through `x`: latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`; — where that build has no such program), the system libm's once: in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs.
 
-| Function | Latency / throughput (ns) |
-|---|---|
-| libm `hypot` | 9.9 / 1.2 |
-| `mathri_hypot_cr` | 13.6 / 1.8 |
-| `mathri_hypot_cr_x2` | 15.8 / 2.7 |
-| `mathri_hypot_cr_x4` | 25.1 / 2.7 |
-| `mathri_hypot_cr_x8` | 32.1 / 3.4 |
-| `mathri_hypot_in` | 18.0 / 2.9 |
-| `mathri_hypot_in_x2` | 19.9 / 4.1 |
-| `mathri_hypot_in_x4` | 33.7 / 4.6 |
-| `mathri_hypot_in_x8` | 39.3 / 4.8 |
-| `mathri_hypot_p45` | 6.1 / 1.6 |
-| `mathri_hypot_p45_x2` | 7.1 / 1.0 |
-| `mathri_hypot_p45_x4` | 12.1 / 1.1 |
-| `mathri_hypot_p45_x8` | 15.7 / 1.2 |
-| `mathri_hypot_p49` | 4.0 / 0.95 |
-| `mathri_hypot_p49_x2` | 4.2 / 0.72 |
-| `mathri_hypot_p49_x4` | 9.8 / 0.63 |
-| `mathri_hypot_p49_x8` | 10.2 / 0.70 |
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| libm `hypot` | 43.7 / 5.0 | 43.9 / 5.0 | 43.9 / 5.0 | 43.8 / 5.0 |
+| `mathri_hypot_cr` | 59.9 / 8.1<br>(80.1 / 14.0) | 150 / 150<br>(167 / 168) | 148 / 150<br>(166 / 167) | 150 / 150<br>(165 / 168) |
+| `mathri_hypot_cr_x2` | 77.8 / 11.2<br>(91.6 / 15.3) | 174 / 86.7<br>(189 / 95.8) | 174 / 86.7<br>(187 / 95.8) | 174 / 86.8<br>(193 / 99.1) |
+| `mathri_hypot_cr_x4` | 103 / 10.9<br>(115 / 14.8) | 217 / 51.5<br>(237 / 56.4) | 217 / 51.6<br>(237 / 56.2) | 217 / 51.4<br>(237 / 56.2) |
+| `mathri_hypot_cr_x8` | 129 / 13.2<br>(164 / 18.3) | 285 / 34.7<br>(292 / 35.3) | 283 / 37.1<br>(292 / 35.5) | 284 / 34.8<br>(291 / 35.4) |
+| `mathri_hypot_in` | 78.6 / 12.1<br>(101 / 17.6) | 162 / 166<br>(184 / 186) | 162 / 166<br>(183 / 186) | 164 / 166<br>(182 / 186) |
+| `mathri_hypot_in_x2` | 84.5 / 15.8<br>(97.3 / 20.4) | 197 / 99.6<br>(212 / 107) | 197 / 99.2<br>(212 / 107) | 197 / 99.5<br>(213 / 107) |
+| `mathri_hypot_in_x4` | 144 / 18.1<br>(137 / 20.8) | 255 / 62.7<br>(258 / 63.4) | 255 / 62.6<br>(258 / 63.3) | 255 / 62.6<br>(257 / 63.3) |
+| `mathri_hypot_in_x8` | 160 / 18.3<br>(197 / 22.8) | 310 / 38.2<br>(337 / 41.7) | 309 / 38.4<br>(337 / 41.7) | 311 / 38.3<br>(336 / 41.8) |
+| `mathri_hypot_p45` | 26.4 / 7.0<br>(26.3 / 7.0) | 108 / 108<br>(110 / 111) | 108 / 108<br>(110 / 111) | 109 / 108<br>(110 / 113) |
+| `mathri_hypot_p45_x2` | 31.4 / 4.2<br>(31.4 / 4.2) | 157 / 78.4<br>(158 / 77.7) | 157 / 78.5<br>(158 / 78.3) | 157 / 78.5<br>(156 / 78.2) |
+| `mathri_hypot_p45_x4` | 52.6 / 4.5<br>(52.6 / 4.4) | 194 / 45.8<br>(197 / 45.7) | 195 / 45.7<br>(197 / 45.7) | 196 / 45.7<br>(196 / 45.8) |
+| `mathri_hypot_p45_x8` | 63.5 / 4.6<br>(63.5 / 4.7) | 215 / 25.6<br>(214 / 25.7) | 216 / 25.7<br>(214 / 25.7) | 216 / 25.7<br>(214 / 25.7) |
+| `mathri_hypot_p49` | 17.8 / 4.0<br>(17.8 / 4.0) | 103 / 103<br>(104 / 104) | 103 / 103<br>(103 / 97.3) | 102 / 103<br>(104 / 104) |
+| `mathri_hypot_p49_x2` | 18.7 / 2.5<br>(18.7 / 3.0) | 117 / 58.1<br>(116 / 57.6) | 117 / 58.1<br>(116 / 57.5) | 117 / 58.1<br>(116 / 57.6) |
+| `mathri_hypot_p49_x4` | 39.7 / 2.5<br>(39.7 / 2.6) | 152 / 34.1<br>(152 / 34.0) | 152 / 34.0<br>(152 / 34.0) | 152 / 34.0<br>(151 / 34.1) |
+| `mathri_hypot_p49_x8` | 41.3 / 2.8<br>(41.3 / 2.8) | 164 / 19.4<br>(165 / 19.7) | 164 / 19.5<br>(191 / 20.4) | 164 / 19.5<br>(164 / 19.5) |
 
 Without FMA (`-DMATHRI_NO_FMA`), `mathri_hypot_cr` takes 18.9 / 3.1 ns, and its vector versions 19.4 / 3.7 (`_x2`), 29.0 / 3.7 (`_x4`) and 40.5 / 4.5 (`_x8`); `mathri_hypot_in` takes 25.4 / 4.1 ns, and its vector versions 24.4 / 5.0 (`_x2`), 33.6 / 5.1 (`_x4`) and 50.4 / 6.1 (`_x8`); the other two are unchanged.
 

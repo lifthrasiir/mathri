@@ -2,27 +2,27 @@
 
 ## Timings
 
-On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is ns per call with each input depending on the previous result, throughput ns per element.
+On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`; — where that build has no such program), the system libm's once: in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs.
 
-| Function | Latency / throughput (ns) |
-|---|---|
-| libm `cosf` | 11.0 / 3.7 |
-| `mathri_cosf_cr` | 11.3 / 2.0 |
-| `mathri_cosf_cr_x4` | 15.2 / 1.3 |
-| `mathri_cosf_cr_x8` | 22.1 / 1.4 |
-| `mathri_cosf_cr_x16` | 26.8 / 1.3 |
-| `mathri_cosf_p0` | 11.7 / 2.1 |
-| `mathri_cosf_p0_x4` | 10.7 / 0.75 |
-| `mathri_cosf_p0_x8` | 16.3 / 0.74 |
-| `mathri_cosf_p0_x16` | 19.5 / 0.78 |
-| `mathri_cosf_p3` | 11.7 / 1.4 |
-| `mathri_cosf_p3_x4` | 10.9 / 0.48 |
-| `mathri_cosf_p3_x8` | 16.0 / 0.54 |
-| `mathri_cosf_p3_x16` | 18.6 / 0.57 |
-| `mathri_cosf_in` | 15.6 / 3.0 |
-| `mathri_cosf_in_x4` | 19.4 / 2.2 |
-| `mathri_cosf_in_x8` | 27.3 / 2.1 |
-| `mathri_cosf_in_x16` | 38.6 / 2.1 |
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| libm `cosf` | 46.5 / 18.9 | 46.5 / 18.9 | 46.5 / 18.9 | 46.5 / 18.9 |
+| `mathri_cosf_cr` | 45.1 / 10.1<br>(45.1 / 10.0) | 172 / 172<br>(172 / 172) | 172 / 172<br>(173 / 173) | 173 / 173<br>(173 / 173) |
+| `mathri_cosf_cr_x4` | 64.6 / 5.4<br>(64.7 / 5.3) | 213 / 55.3<br>(212 / 55.8) | 215 / 56.1<br>(214 / 55.7) | 216 / 55.7<br>(216 / 55.7) |
+| `mathri_cosf_cr_x8` | 89.0 / 5.6<br>(89.2 / 5.7) | 288 / 34.9<br>(290 / 35.2) | 288 / 34.9<br>(292 / 35.3) | 297 / 35.5<br>(301 / 36.0) |
+| `mathri_cosf_cr_x16` | 108 / 5.3<br>(108 / 5.3) | 423 / 25.9<br>(426 / 26.0) | 428 / 26.0<br>(428 / 26.2) | 436 / 26.3<br>(437 / 26.3) |
+| `mathri_cosf_p0` | 51.5 / 9.1<br>(45.1 / 10.0) | 83.3 / 34.9<br>(127 / 127) | 82.1 / 34.1<br>(127 / 127) | 83.0 / 35.0<br>(127 / 127) |
+| `mathri_cosf_p0_x4` | 46.9 / 3.1<br>(61.9 / 4.9) | 114 / 15.3<br>(149 / 38.9) | 112 / 14.7<br>(149 / 38.8) | 114 / 15.3<br>(149 / 38.6) |
+| `mathri_cosf_p0_x8` | 71.3 / 3.2<br>(87.0 / 5.1) | 166 / 14.2<br>(192 / 22.1) | 166 / 14.2<br>(193 / 22.1) | 166 / 14.2<br>(192 / 22.0) |
+| `mathri_cosf_p0_x16` | 79.9 / 3.1<br>(106 / 4.9) | 252 / 13.8<br>(247 / 14.8) | 253 / 13.7<br>(248 / 14.9) | 251 / 13.7<br>(247 / 14.8) |
+| `mathri_cosf_p3` | 51.5 / 5.6<br>(45.1 / 10.0) | 83.3 / 35.0<br>(127 / 127) | 82.2 / 34.1<br>(127 / 127) | 83.3 / 34.7<br>(127 / 127) |
+| `mathri_cosf_p3_x4` | 47.1 / 2.0<br>(61.9 / 4.9) | 114 / 15.3<br>(149 / 38.6) | 112 / 14.7<br>(149 / 39.0) | 114 / 15.3<br>(149 / 38.2) |
+| `mathri_cosf_p3_x8` | 70.5 / 2.4<br>(87.2 / 5.2) | 166 / 14.2<br>(193 / 22.2) | 166 / 14.1<br>(193 / 22.3) | 166 / 14.1<br>(193 / 22.1) |
+| `mathri_cosf_p3_x16` | 75.5 / 2.3<br>(106 / 4.9) | 253 / 13.7<br>(247 / 14.7) | 251 / 13.7<br>(247 / 14.8) | 252 / 13.8<br>(247 / 14.8) |
+| `mathri_cosf_in` | 67.1 / 12.1<br>(67.0 / 12.1) | 148 / 149<br>(148 / 148) | 148 / 148<br>(148 / 148) | 148 / 148<br>(148 / 148) |
+| `mathri_cosf_in_x4` | 80.2 / 9.1<br>(80.2 / 9.1) | 167 / 43.9<br>(167 / 44.0) | 167 / 44.3<br>(167 / 44.2) | 167 / 44.2<br>(167 / 44.0) |
+| `mathri_cosf_in_x8` | 111 / 8.4<br>(110 / 8.4) | 209 / 25.4<br>(210 / 25.4) | 211 / 25.4<br>(209 / 25.5) | 209 / 25.3<br>(209 / 25.5) |
+| `mathri_cosf_in_x16` | 157 / 8.5<br>(156 / 8.4) | 279 / 17.4<br>(284 / 17.5) | 282 / 17.5<br>(282 / 17.3) | 283 / 17.4<br>(283 / 17.4) |
 
 ## Programs
 
@@ -43,14 +43,7 @@ The axiom is also proved, in the optional target `MathriTMD`, as `sinf_tmd` is (
 
 ## Without FMA
 
-The program of `mathri_cosf_cr` uses no FMA. Without its exception it is faithful with no axiom, because every binary32 value is at least 2<sup>-30</sup> from the odd multiples of π/2 (the binade rows of `mathri_cosf_p0`; `Mathri/Cos/F32/CR/Faithful.lean`). It is the FMA-free program of every binary32 `cos`: one shared C function, `mathri_cosf_nofma` (`Mathri/Cos/F32/NoFma.lean`). Without FMA every accuracy but `cr` times as `mathri_cosf_p0` here, and `mathri_cosf_cr` as with FMA:
-
-| Function | Latency / throughput (ns) |
-|---|---|
-| `mathri_cosf_p0` | 11.3 / 2.0 |
-| `mathri_cosf_p0_x4` | 14.6 / 1.2 |
-| `mathri_cosf_p0_x8` | 20.9 / 1.3 |
-| `mathri_cosf_p0_x16` | 26.2 / 1.2 |
+The program of `mathri_cosf_cr` uses no FMA. Without its exception it is faithful with no axiom, because every binary32 value is at least 2<sup>-30</sup> from the odd multiples of π/2 (the binade rows of `mathri_cosf_p0`; `Mathri/Cos/F32/CR/Faithful.lean`). It is the FMA-free program of every binary32 `cos`: one shared C function, `mathri_cosf_nofma` (`Mathri/Cos/F32/NoFma.lean`). The timings without FMA are in parentheses in the table of [Timings](#timings).
 
 ## Interval version
 

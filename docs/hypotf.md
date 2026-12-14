@@ -4,23 +4,23 @@
 
 ## Timings
 
-On an Apple M4, `|x|, |y| ≤ 1`, measured as in the [README](../README.md#functions) with the latency chained through `x`: latency is ns per call with each input depending on the previous result, throughput ns per element.
+On an Apple M4, `|x|, |y| ≤ 1`, measured as in the [README](../README.md#functions) with the latency chained through `x`: latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`; — where that build has no such program), the system libm's once: in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs.
 
-| Function | Latency / throughput (ns) |
-|---|---|
-| libm `hypotf` | 7.0 / 0.92 |
-| `mathri_hypotf_cr` | 7.6 / 0.94 |
-| `mathri_hypotf_cr_x4` | 11.0 / 0.77 |
-| `mathri_hypotf_cr_x8` | 17.2 / 0.90 |
-| `mathri_hypotf_cr_x16` | 21.1 / 1.2 |
-| `mathri_hypotf_p20` | 5.5 / 0.94 |
-| `mathri_hypotf_p20_x4` | 6.4 / 0.45 |
-| `mathri_hypotf_p20_x8` | 10.8 / 0.43 |
-| `mathri_hypotf_p20_x16` | 15.0 / 0.61 |
-| `mathri_hypotf_in` | 13.4 / 1.6 |
-| `mathri_hypotf_in_x4` | 15.1 / 1.3 |
-| `mathri_hypotf_in_x8` | 20.7 / 1.3 |
-| `mathri_hypotf_in_x16` | 26.4 / 1.2 |
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| libm `hypotf` | 31.0 / 4.0 | 31.0 / 4.0 | 31.0 / 4.0 | 31.0 / 4.0 |
+| `mathri_hypotf_cr` | 33.0 / 4.0<br>(33.0 / 4.0) | 160 / 161<br>(161 / 160) | 162 / 163<br>(162 / 163) | 162 / 164<br>(164 / 165) |
+| `mathri_hypotf_cr_x4` | 44.6 / 2.9<br>(44.7 / 3.0) | 174 / 43.1<br>(171 / 43.0) | 171 / 42.6<br>(171 / 42.6) | 173 / 43.0<br>(172 / 42.8) |
+| `mathri_hypotf_cr_x8` | 66.9 / 3.1<br>(66.8 / 3.1) | 231 / 27.7<br>(231 / 27.6) | 233 / 27.9<br>(232 / 27.8) | 243 / 28.1<br>(242 / 28.3) |
+| `mathri_hypotf_cr_x16` | 80.7 / 3.7<br>(80.7 / 3.7) | 305 / 18.8<br>(304 / 18.8) | 306 / 18.9<br>(306 / 18.8) | 313 / 19.0<br>(315 / 18.9) |
+| `mathri_hypotf_p20` | 24.0 / 4.0<br>(24.2 / 4.0) | 107 / 107<br>(107 / 107) | 106 / 107<br>(107 / 107) | 106 / 107<br>(107 / 107) |
+| `mathri_hypotf_p20_x4` | 26.9 / 1.8<br>(26.8 / 1.8) | 130 / 32.3<br>(130 / 32.3) | 130 / 32.3<br>(129 / 32.3) | 130 / 32.3<br>(129 / 32.3) |
+| `mathri_hypotf_p20_x8` | 48.0 / 1.8<br>(47.5 / 1.8) | 173 / 19.3<br>(170 / 19.3) | 173 / 19.3<br>(172 / 19.3) | 173 / 19.3<br>(173 / 19.4) |
+| `mathri_hypotf_p20_x16` | 51.9 / 2.0<br>(51.9 / 2.0) | 186 / 11.1<br>(188 / 11.2) | 184 / 11.0<br>(189 / 11.1) | 188 / 11.1<br>(188 / 11.1) |
+| `mathri_hypotf_in` | 59.4 / 6.5<br>(59.4 / 6.6) | 142 / 142<br>(144 / 145) | 142 / 142<br>(144 / 145) | 141 / 143<br>(144 / 145) |
+| `mathri_hypotf_in_x4` | 62.2 / 5.0<br>(61.9 / 5.1) | 148 / 37.0<br>(148 / 37.2) | 148 / 37.2<br>(148 / 37.2) | 148 / 37.1<br>(148 / 37.1) |
+| `mathri_hypotf_in_x8` | 89.7 / 5.2<br>(88.4 / 5.1) | 184 / 22.2<br>(183 / 22.4) | 183 / 22.5<br>(182 / 22.2) | 183 / 21.8<br>(180 / 22.5) |
+| `mathri_hypotf_in_x16` | 105 / 4.8<br>(104 / 4.8) | 210 / 12.9<br>(210 / 12.9) | 211 / 13.0<br>(210 / 12.9) | 211 / 13.0<br>(211 / 13.0) |
 
 The latency of `_in` is chained through `lo`, and its throughput includes storing both ends.
 

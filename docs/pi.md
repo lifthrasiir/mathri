@@ -2,73 +2,85 @@
 
 ## Timings
 
-On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is ns per call with each input depending on the previous result, throughput ns per element.
+On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functions): latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`; — where that build has no such program), the system libm's once: in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs.
 
-| Function | Latency / throughput (ns) |
-|---|---|
-| libm `__sinpi` | 11.4 / 3.9 |
-| libm `__cospi` | 11.6 / 3.9 |
-| libm `__tanpi` | 13.1 / 3.8 |
-| `mathri_sinpi_cr` | 20.0 / 6.1 |
-| `mathri_sinpi_cr_x2` | 25.5 / 5.9 |
-| `mathri_sinpi_cr_x4` | 35.1 / 5.5 |
-| `mathri_sinpi_cr_x8` | 50.7 / 5.4 |
-| `mathri_sinpi_p0` | 16.0 / 2.9 |
-| `mathri_sinpi_p0_x2` | 20.1 / 3.3 |
-| `mathri_sinpi_p0_x4` | 29.9 / 3.5 |
-| `mathri_sinpi_p0_x8` | 35.5 / 3.2 |
-| `mathri_sinpi_p2` | 16.2 / 2.5 |
-| `mathri_sinpi_p2_x2` | 18.5 / 3.0 |
-| `mathri_sinpi_p2_x4` | 28.9 / 3.2 |
-| `mathri_sinpi_p2_x8` | 33.5 / 3.1 |
-| `mathri_sinpi_p9` | 15.5 / 2.2 |
-| `mathri_sinpi_p9_x2` | 16.8 / 2.4 |
-| `mathri_sinpi_p9_x4` | 23.9 / 2.7 |
-| `mathri_sinpi_p9_x8` | 30.3 / 2.6 |
-| `mathri_sinpi_p26` | 15.3 / 1.9 |
-| `mathri_sinpi_p26_x2` | 16.7 / 2.3 |
-| `mathri_sinpi_p26_x4` | 23.1 / 2.5 |
-| `mathri_sinpi_p26_x8` | 29.5 / 2.5 |
-| `mathri_cospi_cr` | 20.0 / 6.4 |
-| `mathri_cospi_cr_x2` | 24.5 / 5.7 |
-| `mathri_cospi_cr_x4` | 34.3 / 5.4 |
-| `mathri_cospi_cr_x8` | 47.9 / 5.1 |
-| `mathri_cospi_p0` | 14.4 / 2.8 |
-| `mathri_cospi_p0_x2` | 20.1 / 3.2 |
-| `mathri_cospi_p0_x4` | 29.3 / 3.3 |
-| `mathri_cospi_p0_x8` | 34.0 / 3.0 |
-| `mathri_cospi_p2` | 13.8 / 2.5 |
-| `mathri_cospi_p2_x2` | 17.3 / 2.9 |
-| `mathri_cospi_p2_x4` | 26.4 / 2.9 |
-| `mathri_cospi_p2_x8` | 32.6 / 2.9 |
-| `mathri_cospi_p9` | 12.9 / 2.1 |
-| `mathri_cospi_p9_x2` | 16.3 / 2.4 |
-| `mathri_cospi_p9_x4` | 23.8 / 2.5 |
-| `mathri_cospi_p9_x8` | 29.3 / 2.4 |
-| `mathri_cospi_p26` | 13.0 / 2.0 |
-| `mathri_cospi_p26_x2` | 16.0 / 2.2 |
-| `mathri_cospi_p26_x4` | 22.5 / 2.4 |
-| `mathri_cospi_p26_x8` | 28.7 / 2.3 |
-| `mathri_tanpi_cr` | 34.5 / 19.6 |
-| `mathri_tanpi_cr_x2` | 52.0 / 19.2 |
-| `mathri_tanpi_cr_x4` | 87.5 / 18.5 |
-| `mathri_tanpi_cr_x8` | 153.6 / 18.3 |
-| `mathri_tanpi_p0` | 23.4 / 8.1 |
-| `mathri_tanpi_p0_x2` | 29.3 / 7.1 |
-| `mathri_tanpi_p0_x4` | 42.8 / 6.8 |
-| `mathri_tanpi_p0_x8` | 61.2 / 6.5 |
-| `mathri_tanpi_p2` | 21.0 / 3.6 |
-| `mathri_tanpi_p2_x2` | 23.4 / 4.5 |
-| `mathri_tanpi_p2_x4` | 34.0 / 4.5 |
-| `mathri_tanpi_p2_x8` | 43.7 / 4.1 |
-| `mathri_tanpi_p10` | 18.0 / 2.7 |
-| `mathri_tanpi_p10_x2` | 19.5 / 3.0 |
-| `mathri_tanpi_p10_x4` | 28.7 / 3.1 |
-| `mathri_tanpi_p10_x8` | 35.0 / 3.0 |
-| `mathri_tanpi_p27` | 17.9 / 2.3 |
-| `mathri_tanpi_p27_x2` | 18.8 / 2.8 |
-| `mathri_tanpi_p27_x4` | 26.3 / 2.8 |
-| `mathri_tanpi_p27_x8` | 33.2 / 2.7 |
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| libm `__sinpi` | 47.6 / 19.9 | 47.5 / 19.7 | 47.5 / 19.9 | 47.6 / 19.9 |
+| libm `__cospi` | 48.1 / 20.6 | 48.1 / 20.5 | 48.1 / 20.5 | 48.1 / 20.5 |
+| libm `__tanpi` | 56.0 / 20.0 | 56.0 / 19.9 | 56.0 / 19.9 | 56.0 / 20.0 |
+| `mathri_sinpi_cr` | 88.6 / 25.0<br>(132 / 54.1) | 220 / 224<br>(981 / 980) | 221 / 227<br>(981 / 981) | 231 / 238<br>(994 / 993) |
+| `mathri_sinpi_cr_x2` | 102 / 22.7<br>(160 / 51.7) | 259 / 136<br>(1852 / 926) | 260 / 136<br>(1854 / 927) | 262 / 135<br>(1859 / 927) |
+| `mathri_sinpi_cr_x4` | 143 / 21.3<br>(258 / 50.9) | 360 / 87.5<br>(3559 / 886) | 361 / 87.8<br>(3562 / 886) | 371 / 88.5<br>(3571 / 888) |
+| `mathri_sinpi_cr_x8` | 197 / 20.6<br>(424 / 50.0) | 545 / 66.9<br>(6940 / 866) | 545 / 67.1<br>(6951 / 867) | 558 / 67.7<br>(6954 / 867) |
+| `mathri_sinpi_p0` | 71.5 / 11.8<br>(95.0 / 18.9) | 150 / 153<br>(174 / 174) | 150 / 153<br>(174 / 174) | 150 / 153<br>(174 / 175) |
+| `mathri_sinpi_p0_x2` | 82.2 / 12.5<br>(86.8 / 15.9) | 164 / 83.5<br>(171 / 86.7) | 164 / 83.6<br>(170 / 86.6) | 164 / 83.5<br>(170 / 86.7) |
+| `mathri_sinpi_p0_x4` | 115 / 12.8<br>(118 / 15.5) | 211 / 49.8<br>(217 / 51.3) | 210 / 49.8<br>(217 / 51.3) | 210 / 49.7<br>(217 / 50.9) |
+| `mathri_sinpi_p0_x8` | 140 / 11.9<br>(152 / 14.5) | 243 / 29.6<br>(258 / 31.3) | 243 / 29.6<br>(257 / 31.3) | 243 / 29.5<br>(258 / 31.3) |
+| `mathri_sinpi_p2` | 72.2 / 10.6<br>(—) | 149 / 151<br>(—) | 149 / 151<br>(—) | 149 / 151<br>(—) |
+| `mathri_sinpi_p2_x2` | 75.8 / 11.1<br>(—) | 161 / 81.1<br>(—) | 161 / 81.1<br>(—) | 160 / 80.8<br>(—) |
+| `mathri_sinpi_p2_x4` | 109 / 11.5<br>(—) | 204 / 48.0<br>(—) | 205 / 47.8<br>(—) | 203 / 47.8<br>(—) |
+| `mathri_sinpi_p2_x8` | 134 / 11.3<br>(—) | 242 / 29.3<br>(—) | 244 / 29.4<br>(—) | 244 / 29.4<br>(—) |
+| `mathri_sinpi_p9` | 67.9 / 9.0<br>(—) | 146 / 147<br>(—) | 146 / 147<br>(—) | 146 / 148<br>(—) |
+| `mathri_sinpi_p9_x2` | 69.8 / 9.6<br>(—) | 155 / 78.6<br>(—) | 154 / 78.5<br>(—) | 155 / 78.5<br>(—) |
+| `mathri_sinpi_p9_x4` | 102 / 10.1<br>(—) | 197 / 45.6<br>(—) | 198 / 46.0<br>(—) | 196 / 45.5<br>(—) |
+| `mathri_sinpi_p9_x8` | 118 / 9.4<br>(—) | 217 / 25.9<br>(—) | 218 / 26.4<br>(—) | 216 / 26.3<br>(—) |
+| `mathri_sinpi_p26` | 67.8 / 7.9<br>(—) | 147 / 147<br>(—) | 148 / 146<br>(—) | 147 / 146<br>(—) |
+| `mathri_sinpi_p26_x2` | 71.3 / 9.1<br>(—) | 156 / 79.5<br>(—) | 156 / 79.5<br>(—) | 156 / 79.6<br>(—) |
+| `mathri_sinpi_p26_x4` | 98.0 / 9.4<br>(—) | 195 / 44.5<br>(—) | 195 / 44.5<br>(—) | 198 / 44.6<br>(—) |
+| `mathri_sinpi_p26_x8` | 116 / 8.8<br>(—) | 214 / 25.6<br>(—) | 214 / 25.7<br>(—) | 213 / 25.6<br>(—) |
+| `mathri_sinpi_in` | 99.7 / 27.6<br>(838 / 795) | 181 / 183<br>(923 / 926) | 181 / 183<br>(923 / 926) | 181 / 183<br>(923 / 926) |
+| `mathri_sinpi_in_x2` | 117 / 27.1<br>(1634 / 792) | 206 / 106<br>(1718 / 861) | 206 / 106<br>(1718 / 860) | 206 / 106<br>(1718 / 860) |
+| `mathri_sinpi_in_x4` | 159 / 26.0<br>(3199 / 795) | 250 / 63.6<br>(3332 / 832) | 250 / 63.5<br>(3332 / 832) | 251 / 63.6<br>(3333 / 832) |
+| `mathri_sinpi_in_x8` | 230 / 24.4<br>(6336 / 792) | 343 / 42.4<br>(6543 / 819) | 343 / 42.4<br>(6542 / 818) | 343 / 42.3<br>(6548 / 819) |
+| `mathri_cospi_cr` | 87.5 / 25.8<br>(131 / 55.0) | 226 / 232<br>(976 / 977) | 227 / 235<br>(977 / 977) | 235 / 242<br>(985 / 985) |
+| `mathri_cospi_cr_x2` | 103 / 23.0<br>(158 / 51.9) | 270 / 140<br>(1822 / 912) | 269 / 141<br>(1823 / 912) | 272 / 141<br>(1827 / 912) |
+| `mathri_cospi_cr_x4` | 141 / 21.3<br>(259 / 51.2) | 362 / 88.7<br>(3526 / 879) | 363 / 89.0<br>(3529 / 879) | 374 / 89.3<br>(3538 / 880) |
+| `mathri_cospi_cr_x8` | 193 / 20.3<br>(425 / 50.3) | 542 / 66.4<br>(6942 / 866) | 543 / 66.6<br>(6936 / 866) | 553 / 67.1<br>(6941 / 867) |
+| `mathri_cospi_p0` | 62.5 / 11.1<br>(84.6 / 18.4) | 142 / 144<br>(164 / 168) | 142 / 144<br>(164 / 168) | 142 / 144<br>(164 / 168) |
+| `mathri_cospi_p0_x2` | 86.0 / 12.8<br>(84.6 / 15.7) | 167 / 85.1<br>(168 / 85.7) | 168 / 85.2<br>(167 / 85.6) | 168 / 83.4<br>(167 / 85.7) |
+| `mathri_cospi_p0_x4` | 117 / 13.1<br>(117 / 15.5) | 210 / 48.8<br>(217 / 51.3) | 209 / 49.0<br>(218 / 51.2) | 209 / 49.1<br>(217 / 51.1) |
+| `mathri_cospi_p0_x8` | 135 / 11.9<br>(150 / 14.7) | 241 / 29.2<br>(259 / 31.3) | 241 / 29.2<br>(260 / 31.4) | 242 / 29.1<br>(260 / 31.3) |
+| `mathri_cospi_p2` | 60.5 / 10.1<br>(—) | 141 / 142<br>(—) | 141 / 141<br>(—) | 141 / 141<br>(—) |
+| `mathri_cospi_p2_x2` | 75.0 / 11.3<br>(—) | 156 / 78.8<br>(—) | 155 / 79.0<br>(—) | 157 / 79.1<br>(—) |
+| `mathri_cospi_p2_x4` | 108 / 11.5<br>(—) | 202 / 46.9<br>(—) | 202 / 46.8<br>(—) | 200 / 46.8<br>(—) |
+| `mathri_cospi_p2_x8` | 129 / 11.5<br>(—) | 232 / 28.0<br>(—) | 232 / 28.0<br>(—) | 232 / 28.0<br>(—) |
+| `mathri_cospi_p9` | 57.0 / 8.2<br>(—) | 137 / 138<br>(—) | 137 / 139<br>(—) | 137 / 139<br>(—) |
+| `mathri_cospi_p9_x2` | 69.8 / 9.7<br>(—) | 152 / 77.1<br>(—) | 152 / 77.0<br>(—) | 152 / 77.1<br>(—) |
+| `mathri_cospi_p9_x4` | 99.6 / 10.2<br>(—) | 196 / 45.4<br>(—) | 196 / 45.6<br>(—) | 195 / 45.5<br>(—) |
+| `mathri_cospi_p9_x8` | 121 / 9.8<br>(—) | 228 / 27.1<br>(—) | 226 / 27.3<br>(—) | 228 / 27.4<br>(—) |
+| `mathri_cospi_p26` | 57.2 / 8.0<br>(—) | 141 / 140<br>(—) | 142 / 139<br>(—) | 141 / 141<br>(—) |
+| `mathri_cospi_p26_x2` | 70.0 / 9.3<br>(—) | 153 / 77.1<br>(—) | 153 / 77.1<br>(—) | 154 / 77.5<br>(—) |
+| `mathri_cospi_p26_x4` | 96.9 / 9.5<br>(—) | 194 / 44.4<br>(—) | 193 / 45.0<br>(—) | 193 / 44.8<br>(—) |
+| `mathri_cospi_p26_x8` | 115 / 8.9<br>(—) | 215 / 25.6<br>(—) | 215 / 25.5<br>(—) | 215 / 25.8<br>(—) |
+| `mathri_cospi_in` | 109 / 29.5<br>(831 / 787) | 193 / 195<br>(905 / 909) | 193 / 195<br>(904 / 908) | 193 / 195<br>(905 / 908) |
+| `mathri_cospi_in_x2` | 119 / 27.3<br>(1627 / 788) | 209 / 107<br>(1714 / 860) | 209 / 106<br>(1714 / 860) | 209 / 107<br>(1714 / 860) |
+| `mathri_cospi_in_x4` | 159 / 25.9<br>(3179 / 788) | 251 / 62.9<br>(3293 / 824) | 251 / 63.0<br>(3300 / 824) | 252 / 62.7<br>(3301 / 824) |
+| `mathri_cospi_in_x8` | 232 / 25.4<br>(6353 / 791) | 350 / 43.0<br>(6519 / 815) | 350 / 43.0<br>(6520 / 814) | 350 / 43.0<br>(6514 / 814) |
+| `mathri_tanpi_cr` | 150 / 78.5<br>(3668 / 3625) | 341 / 343<br>(7401 / 7402) | 342 / 344<br>(7399 / 7404) | 351 / 357<br>(7412 / 7411) |
+| `mathri_tanpi_cr_x2` | 207 / 74.3<br>(7290 / 3622) | 473 / 241<br>(14654 / 7329) | 476 / 241<br>(14658 / 7328) | 478 / 241<br>(14668 / 7329) |
+| `mathri_tanpi_cr_x4` | 349 / 72.6<br>(14528 / 3624) | 762 / 188<br>(29185 / 7292) | 760 / 189<br>(29192 / 7294) | 772 / 190<br>(29211 / 7296) |
+| `mathri_tanpi_cr_x8` | 601 / 71.8<br>(29061 / 3623) | 1352 / 169<br>(58309 / 7286) | 1358 / 170<br>(58287 / 7284) | 1368 / 170<br>(58324 / 7288) |
+| `mathri_tanpi_p0` | 102 / 34.0<br>(128 / 31.0) | 177 / 186<br>(208 / 211) | 177 / 186<br>(208 / 211) | 177 / 186<br>(207 / 209) |
+| `mathri_tanpi_p0_x2` | 115 / 27.0<br>(113 / 24.1) | 200 / 104<br>(197 / 99.3) | 199 / 104<br>(196 / 100.0) | 201 / 104<br>(200 / 99.6) |
+| `mathri_tanpi_p0_x4` | 172 / 26.6<br>(163 / 22.7) | 271 / 63.9<br>(258 / 61.2) | 270 / 64.2<br>(257 / 61.1) | 271 / 64.2<br>(257 / 61.1) |
+| `mathri_tanpi_p0_x8` | 242 / 25.8<br>(212 / 21.4) | 369 / 44.7<br>(322 / 39.0) | 369 / 44.7<br>(322 / 38.9) | 369 / 44.8<br>(321 / 39.0) |
+| `mathri_tanpi_p2` | 83.4 / 15.5<br>(—) | 160 / 162<br>(—) | 160 / 163<br>(—) | 160 / 162<br>(—) |
+| `mathri_tanpi_p2_x2` | 96.5 / 17.4<br>(—) | 178 / 91.0<br>(—) | 178 / 90.9<br>(—) | 178 / 90.9<br>(—) |
+| `mathri_tanpi_p2_x4` | 134 / 17.7<br>(—) | 228 / 54.3<br>(—) | 232 / 54.4<br>(—) | 232 / 54.5<br>(—) |
+| `mathri_tanpi_p2_x8` | 173 / 16.2<br>(—) | 289 / 34.8<br>(—) | 289 / 34.7<br>(—) | 289 / 34.6<br>(—) |
+| `mathri_tanpi_p10` | 79.1 / 10.8<br>(—) | 157 / 159<br>(—) | 157 / 158<br>(—) | 157 / 158<br>(—) |
+| `mathri_tanpi_p10_x2` | 82.5 / 11.8<br>(—) | 165 / 84.5<br>(—) | 165 / 84.5<br>(—) | 165 / 84.5<br>(—) |
+| `mathri_tanpi_p10_x4` | 119 / 12.3<br>(—) | 211 / 51.8<br>(—) | 217 / 52.0<br>(—) | 213 / 50.0<br>(—) |
+| `mathri_tanpi_p10_x8` | 137 / 11.5<br>(—) | 244 / 29.3<br>(—) | 244 / 29.1<br>(—) | 244 / 29.3<br>(—) |
+| `mathri_tanpi_p27` | 79.1 / 9.5<br>(—) | 157 / 160<br>(—) | 158 / 160<br>(—) | 158 / 160<br>(—) |
+| `mathri_tanpi_p27_x2` | 80.7 / 11.1<br>(—) | 163 / 81.2<br>(—) | 163 / 82.1<br>(—) | 163 / 81.5<br>(—) |
+| `mathri_tanpi_p27_x4` | 112 / 11.2<br>(—) | 211 / 48.8<br>(—) | 211 / 48.9<br>(—) | 211 / 48.9<br>(—) |
+| `mathri_tanpi_p27_x8` | 132 / 10.7<br>(—) | 236 / 28.5<br>(—) | 235 / 28.5<br>(—) | 235 / 28.4<br>(—) |
+| `mathri_tanpi_in` | 160 / 78.1<br>(3669 / 3620) | 238 / 241<br>(3743 / 3744) | 239 / 242<br>(3744 / 3744) | 240 / 242<br>(3748 / 3746) |
+| `mathri_tanpi_in_x2` | 219 / 77.1<br>(7288 / 3611) | 307 / 155<br>(7354 / 3684) | 308 / 156<br>(7373 / 3682) | 306 / 155<br>(7366 / 3685) |
+| `mathri_tanpi_in_x4` | 360 / 75.2<br>(14478 / 3610) | 448 / 112<br>(14603 / 3647) | 453 / 112<br>(14588 / 3647) | 449 / 112<br>(14602 / 3651) |
+| `mathri_tanpi_in_x8` | 621 / 73.5<br>(28921 / 3613) | 732 / 91.8<br>(29157 / 3646) | 737 / 92.3<br>(29142 / 3642) | 737 / 92.2<br>(29172 / 3645) |
 
 ## What is promised
 
@@ -136,10 +148,7 @@ The programs need FMA in `rl` and in the kernels. Without FMA they run the same 
 
 The proofs take the double-double as a parameter with its promise (`PPDDOK dd ε δ`), and each kernel with its promise at that error (`PPKerOKe`, `SinCRKerOKe`), so the FMA programs and the FMA-free ones share them.
 
-| Without FMA (with FMA) | `sinpi` | `cospi` | `tanpi` |
-|---|---|---|---|
-| `p0` | 21.1 / 4.6 ns (15.8 / 2.9) | 18.6 / 4.6 ns (13.7 / 2.8) | 27.4 / 7.4 ns (22.8 / 8.2) |
-| `cr` | 30.1 / 13.4 ns (19.6 / 6.1) | 30.1 / 13.7 ns (19.4 / 6.4) | 905 / 892 ns (34.9 / 19.6) |
+Their timings are in parentheses in the table of [Timings](#timings).
 
 The largest errors measured for `p0` are those with FMA: 0.85 ulp, at the product `x·RN(π)` below 2<sup>-60</sup>.
 

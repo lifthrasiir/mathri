@@ -4,37 +4,37 @@ Each function has its public names: `mathri_<f>_p0` (faithful, no axiom) and `ma
 
 ## Timings
 
-On an Apple M4, measured as in the [README](../README.md#functions): `asinh` on `|x| ≤ π/2`, `atanh` on `|x| ≤ 1`, `acosh` on `1 ≤ x ≤ 1 + π/2`. Latency is ns per call with each input depending on the previous result, throughput ns per element. The first column runs the programs with FMA, the second the FMA-free ones (`-DMATHRI_NO_FMA`).
+On an Apple M4, measured as in the [README](../README.md#functions): `asinh` on `|x| ≤ π/2`, `atanh` on `|x| ≤ 1`, `acosh` on `1 ≤ x ≤ 1 + π/2`. Latency is core cycles per call with each input depending on the previous result, throughput cycles per element (the M4's performance cores run at up to 4.4 GHz, about 4.4 cycles per ns). Each cell gives the program with FMA and, in parentheses, its FMA-free variant (`-DMATHRI_NO_FMA`; — where that build has no such program), the system libm's once: in round-to-nearest (RN) and, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, in round-down (RD), round-up (RU) and round-toward-zero (RZ). Each value is the minimum of two alternating runs.
 
-| Function | With FMA (ns) | Without FMA (ns) |
-|---|---|---|
-| libm `asinh` | 24.5 / 7.7 | |
-| `mathri_asinh_cr` | 26.3 / 7.1 | 310.0 / 302.4 |
-| `mathri_asinh_cr_x2` | 30.9 / 6.2 | 612.8 / 302.4 |
-| `mathri_asinh_cr_x4` | 38.9 / 5.9 | 1210.2 / 302.4 |
-| `mathri_asinh_cr_x8` | 48.6 / 5.0 | 2416.2 / 302.4 |
-| `mathri_asinh_p0` | 25.8 / 6.0 |  |
-| `mathri_asinh_p0_x2` | 28.2 / 4.5 |  |
-| `mathri_asinh_p0_x4` | 35.5 / 4.5 |  |
-| `mathri_asinh_p0_x8` | 40.8 / 3.8 |  |
-| libm `atanh` | 17.9 / 5.1 | |
-| `mathri_atanh_cr` | 25.5 / 6.5 | 237.8 / 228.7 |
-| `mathri_atanh_cr_x2` | 27.5 / 5.0 | 465.0 / 228.3 |
-| `mathri_atanh_cr_x4` | 35.4 / 4.9 | 917.7 / 228.9 |
-| `mathri_atanh_cr_x8` | 42.1 / 4.2 | 1832.3 / 229.2 |
-| `mathri_atanh_p0` | 25.0 / 5.7 |  |
-| `mathri_atanh_p0_x2` | 25.5 / 4.0 |  |
-| `mathri_atanh_p0_x4` | 32.4 / 3.9 |  |
-| `mathri_atanh_p0_x8` | 36.1 / 3.2 |  |
-| libm `acosh` | 19.1 / 4.1 | |
-| `mathri_acosh_cr` | 24.6 / 7.0 | 310.7 / 301.5 |
-| `mathri_acosh_cr_x2` | 30.1 / 6.3 | 611.3 / 301.1 |
-| `mathri_acosh_cr_x4` | 39.5 / 5.8 | 1204.6 / 301.0 |
-| `mathri_acosh_cr_x8` | 48.9 / 5.1 | 2408.2 / 300.8 |
-| `mathri_acosh_p0` | 24.0 / 6.0 |  |
-| `mathri_acosh_p0_x2` | 27.6 / 4.8 |  |
-| `mathri_acosh_p0_x4` | 34.1 / 4.4 |  |
-| `mathri_acosh_p0_x8` | 40.5 / 3.8 |  |
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| libm `asinh` | 109 / 37.1 | 109 / 37.3 | 109 / 37.3 | 109 / 37.2 |
+| `mathri_asinh_cr` | 124 / 30.3<br>(1216 / 1187) | 204 / 205<br>(1298 / 1302) | 203 / 203<br>(1300 / 1303) | 204 / 205<br>(1299 / 1304) |
+| `mathri_asinh_cr_x2` | 130 / 24.7<br>(2415 / 1190) | 230 / 116<br>(2496 / 1252) | 230 / 116<br>(2497 / 1253) | 230 / 116<br>(2496 / 1252) |
+| `mathri_asinh_cr_x4` | 162 / 22.5<br>(4771 / 1190) | 285 / 68.2<br>(4924 / 1226) | 285 / 68.2<br>(4927 / 1227) | 284 / 68.1<br>(4926 / 1226) |
+| `mathri_asinh_cr_x8` | 190 / 19.3<br>(9536 / 1190) | 316 / 38.1<br>(9708 / 1211) | 315 / 38.1<br>(9714 / 1212) | 314 / 38.2<br>(9715 / 1211) |
+| `mathri_asinh_p0` | 121 / 26.4<br>(—) | 200 / 201<br>(—) | 200 / 200<br>(—) | 199 / 200<br>(—) |
+| `mathri_asinh_p0_x2` | 120 / 18.2<br>(—) | 225 / 114<br>(—) | 225 / 114<br>(—) | 225 / 113<br>(—) |
+| `mathri_asinh_p0_x4` | 149 / 18.5<br>(—) | 267 / 63.7<br>(—) | 267 / 63.6<br>(—) | 267 / 63.5<br>(—) |
+| `mathri_asinh_p0_x8` | 161 / 14.5<br>(—) | 283 / 34.5<br>(—) | 283 / 34.4<br>(—) | 282 / 34.5<br>(—) |
+| libm `atanh` | 77.8 / 21.3 | 77.8 / 21.1 | 77.8 / 21.3 | 77.8 / 21.2 |
+| `mathri_atanh_cr` | 113 / 26.7<br>(959 / 924) | 192 / 194<br>(1024 / 1027) | 191 / 195<br>(1025 / 1027) | 192 / 195<br>(1024 / 1026) |
+| `mathri_atanh_cr_x2` | 119 / 20.2<br>(1881 / 923) | 202 / 102<br>(1958 / 980) | 202 / 102<br>(1959 / 980) | 202 / 102<br>(1959 / 980) |
+| `mathri_atanh_cr_x4` | 149 / 19.7<br>(3696 / 921) | 253 / 60.1<br>(3846 / 957) | 252 / 60.2<br>(3848 / 957) | 253 / 60.1<br>(3848 / 956) |
+| `mathri_atanh_cr_x8` | 171 / 17.0<br>(7384 / 921) | 286 / 34.5<br>(7548 / 942) | 286 / 34.6<br>(7552 / 942) | 286 / 34.7<br>(7548 / 942) |
+| `mathri_atanh_p0` | 110 / 23.7<br>(—) | 187 / 187<br>(—) | 187 / 187<br>(—) | 187 / 187<br>(—) |
+| `mathri_atanh_p0_x2` | 111 / 16.0<br>(—) | 196 / 97.4<br>(—) | 196 / 97.3<br>(—) | 196 / 97.3<br>(—) |
+| `mathri_atanh_p0_x4` | 138 / 16.3<br>(—) | 234 / 56.8<br>(—) | 233 / 56.6<br>(—) | 234 / 56.7<br>(—) |
+| `mathri_atanh_p0_x8` | 150 / 13.1<br>(—) | 251 / 30.8<br>(—) | 252 / 30.8<br>(—) | 251 / 31.0<br>(—) |
+| libm `acosh` | 84.3 / 17.6 | 84.3 / 17.7 | 84.2 / 17.7 | 84.2 / 17.6 |
+| `mathri_acosh_cr` | 113 / 30.2<br>(1248 / 1218) | 199 / 199<br>(1324 / 1329) | 199 / 199<br>(1325 / 1329) | 199 / 199<br>(1324 / 1329) |
+| `mathri_acosh_cr_x2` | 128 / 24.9<br>(2484 / 1225) | 233 / 118<br>(2567 / 1286) | 233 / 119<br>(2566 / 1286) | 233 / 119<br>(2566 / 1286) |
+| `mathri_acosh_cr_x4` | 161 / 22.9<br>(4893 / 1220) | 286 / 68.7<br>(5041 / 1255) | 285 / 68.6<br>(5043 / 1254) | 286 / 68.7<br>(5044 / 1255) |
+| `mathri_acosh_cr_x8` | 189 / 19.6<br>(9782 / 1225) | 321 / 38.5<br>(9941 / 1242) | 320 / 38.5<br>(9947 / 1242) | 320 / 38.5<br>(9945 / 1242) |
+| `mathri_acosh_p0` | 110 / 26.0<br>(—) | 194 / 194<br>(—) | 194 / 195<br>(—) | 194 / 194<br>(—) |
+| `mathri_acosh_p0_x2` | 117 / 18.4<br>(—) | 220 / 111<br>(—) | 222 / 112<br>(—) | 222 / 112<br>(—) |
+| `mathri_acosh_p0_x4` | 145 / 18.3<br>(—) | 262 / 63.3<br>(—) | 265 / 63.4<br>(—) | 263 / 63.5<br>(—) |
+| `mathri_acosh_p0_x8` | 160 / 14.9<br>(—) | 283 / 34.2<br>(—) | 283 / 34.6<br>(—) | 283 / 34.5<br>(—) |
 
 ## Programs
 
