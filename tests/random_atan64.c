@@ -232,8 +232,9 @@ int main(int argc, char **argv) {
       bad += jobs[i].bad;
       if (jobs[i].max_ulp > mx) { mx = jobs[i].max_ulp; am = jobs[i].argmax; }
     }
+    (void)ex; /* reported by the interval versions only */
 #ifdef MATHRI_TEST_IN
-    (void)mx; (void)am; (void)ex;
+    (void)mx; (void)am;
     printf("%-26s %10llu inputs, %llu exact", names[c], (unsigned long long)cnt, (unsigned long long)ex);
     if (sp) printf(", %llu wrong specials", (unsigned long long)sp);
     if (bad) printf(", %llu not [RD, RU] (first at %a)", (unsigned long long)bad, d_of(fb));
