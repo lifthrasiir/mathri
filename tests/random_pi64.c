@@ -7,8 +7,12 @@
  * elsewhere a finite result within 2^p ulp of MPFR's value at 256 bits (ulp(v) = 2^(max(e, -1022)
  * - 52) for 2^e <= |v| < 2^(e+1)), or with p = cr MPFR's value rounded to nearest-even (with
  * subnormals), bit for bit.
+ * With -DMATHRI_TEST_IN (P = in), FN is an interval version (`Mathri.Pi.SinPiSpec64In` and the
+ * like): [NaN, NaN] for NaN and infinities, [w, w] with the word w above at the zeros and poles, and
+ * elsewhere lo = f(x) rounded down and hi = f(x) rounded up (MPFR at 256 bits; hi the next binary64
+ * above lo when f(x) is no binary64 but within 2^-256 of one).
  *
- * Usage: random_pi64 P N THREADS   (P an integer or cr; N inputs per class)
+ * Usage: random_pi64 P N THREADS   (P an integer, cr or in; N inputs per class)
  * Build: see tools/check_c64.py.
  */
 #include <math.h>
@@ -126,6 +130,21 @@ static void *run(void *arg) {
   uint64_t s = j->seed;
   for (uint64_t k = 0; k < j->n; k++) {
     double x = gen(j->cls, &s);
+#ifdef MATHRI_TEST_IN
+    mathri_f64_in r = FN(x);
+    if (!isfinite(x)) { if (!isnan(r.lo) || !isnan(r.hi)) j->special++; continue; }
+    uint64_t sw;
+    if (special(x, &sw)) {
+      if (u_of(r.lo) != sw || u_of(r.hi) != sw) { if (!j->special && !j->bad) j->first_bad = u_of(x); j->special++; }
+      continue;
+    }
+    mpfr_set_d(xm, x, MPFR_RNDN);
+    int inex = MPFR_F(ym, xm, MPFR_RNDD);
+    double lo = mpfr_get_d(ym, MPFR_RNDD), hi = mpfr_get_d(ym, MPFR_RNDU);
+    if (inex != 0 && lo == hi) hi = nextafter(hi, INFINITY);
+    if (u_of(r.lo) != u_of(lo) || u_of(r.hi) != u_of(hi)) { if (!j->bad && !j->special) j->first_bad = u_of(x); j->bad++; }
+    continue;
+#else
     double y = FN(x);
     if (!isfinite(x)) { if (!isnan(y)) j->special++; continue; }
     uint64_t sw;
@@ -158,6 +177,7 @@ static void *run(void *arg) {
     double ed = mpfr_get_d(err, MPFR_RNDU);
     if (ed > j->worst) { j->worst = ed; j->worst_x = u_of(x); }
     if (ed > ldexp(1.0, j->p)) { if (!j->bad) j->first_bad = u_of(x); j->bad++; }
+#endif
   }
   mpfr_clears(xm, ym, ulp, err, y53, (mpfr_ptr)0);
   mpfr_free_cache();
@@ -167,6 +187,11 @@ static void *run(void *arg) {
 int main(int argc, char **argv) {
   if (argc < 4) { fprintf(stderr, "usage: %s P N THREADS\n", argv[0]); return 2; }
   int cr = strcmp(argv[1], "cr") == 0;
+#ifdef MATHRI_TEST_IN
+  const char *what = "not [RD, RU]";
+#else
+  const char *what = cr ? "not correctly rounded" : "over 2^p ulp";
+#endif
   int p = cr ? 0 : atoi(argv[1]);
   uint64_t n = strtoull(argv[2], NULL, 10);
   int T = atoi(argv[3]);
@@ -185,8 +210,12 @@ int main(int argc, char **argv) {
       if (jobs[i].worst > worst) { worst = jobs[i].worst; wx = jobs[i].worst_x; }
     }
     printf("  %-26s %llu inputs, %llu wrong specials, %llu %s", names[c], (unsigned long long)tot,
-           (unsigned long long)sp, (unsigned long long)bad, cr ? "not correctly rounded" : "over 2^p ulp");
+           (unsigned long long)sp, (unsigned long long)bad, what);
+#ifdef MATHRI_TEST_IN
+    (void)worst; (void)wx;
+#else
     if (!cr) printf(", max %.4f ulp at %a", worst, d_of(wx));
+#endif
     if (bad || sp) printf(" (first at %a)", d_of(fb));
     printf("\n");
     if (bad || sp) fail = 1;
