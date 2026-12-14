@@ -15,6 +15,14 @@
 #include <string.h>
 #include "mathri.h"
 
+/* NV: the scalar function and the SPMD versions the target has (mathri.h) */
+#if defined(MATHRI_VEC512)
+#define NV 4
+#elif defined(MATHRI_VEC256)
+#define NV 3
+#else
+#define NV 2
+#endif
 #define CAT_(a, b) a##b
 #define CAT(a, b) CAT_(a, b)
 #ifdef MATHRI_TEST_F64
@@ -112,7 +120,13 @@ static void run(int v, const T *x, const T2 *x2, T *y, long n) {
   case k: for (long i = 0; i < n; i += (long)(sizeof(VT) / sizeof(T))) { \
       VT a; BT b; memcpy(&a, x + i, sizeof a); memcpy(&b, x2 + i, sizeof b); VR r = APPLY(F, a, b); \
       STORE(r) } break;
-  VEC(1, VT1, IVT1, VR1, V1) VEC(2, VT2, IVT2, VR2, V2) VEC(3, VT3, IVT3, VR3, V3)
+  VEC(1, VT1, IVT1, VR1, V1)
+#ifdef MATHRI_VEC256
+  VEC(2, VT2, IVT2, VR2, V2)
+#endif
+#ifdef MATHRI_VEC512
+  VEC(3, VT3, IVT3, VR3, V3)
+#endif
   }
 }
 
@@ -156,7 +170,7 @@ int main(int argc, char **argv) {
 #endif
   }
 #endif
-  for (int v = 0; v < 4; v++)
+  for (int v = 0; v < NV; v++)
     for (int m = 0; m < 3; m++) {
 #ifdef MATHRI_TEST_DIR
       const T *ref = rm[m];
@@ -188,15 +202,15 @@ int main(int argc, char **argv) {
                     (double)x[first]);
       }
     }
+  char vs[32] = "";
+  for (int v = 1; v < NV; v++)
+    snprintf(vs + strlen(vs), sizeof vs - strlen(vs), "%sx%d", v > 1 ? "/" : "", lanes[v]);
 #if defined MATHRI_TEST_ANY
-  if (!bad) printf("%s: RU, RD, RZ without the guard on %ld words, x%d/x%d/x%d as the scalar\n",
-                   STR(FN), n, lanes[1], lanes[2], lanes[3]);
+  if (!bad) printf("%s: RU, RD, RZ without the guard on %ld words, %s as the scalar\n", STR(FN), n, vs);
 #elif defined MATHRI_TEST_DIR
-  if (!bad) printf("%s: RU, RD, RZ directed on %ld words, x%d/x%d/x%d as the scalar\n", STR(FN), n,
-                   lanes[1], lanes[2], lanes[3]);
+  if (!bad) printf("%s: RU, RD, RZ directed on %ld words, %s as the scalar\n", STR(FN), n, vs);
 #else
-  if (!bad) printf("%s: RU, RD, RZ as RN on %ld words, scalar and x%d/x%d/x%d\n", STR(FN), n,
-                   lanes[1], lanes[2], lanes[3]);
+  if (!bad) printf("%s: RU, RD, RZ as RN on %ld words, scalar and %s\n", STR(FN), n, vs);
 #endif
   return bad;
 }
