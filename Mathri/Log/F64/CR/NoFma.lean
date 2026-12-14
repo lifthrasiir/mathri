@@ -16,9 +16,6 @@ test:
 `2^-61·|rh|` (`256` units) covers the error and the roundings of `d ∓ e` (`Mathri.Sinh.ziv_e`).
 With FMA the product and the test share one rounding, and `2^-63` suffices
 (`Mathri.Log.F64.Fn`). Correctly rounded under the axiom `Mathri.TMD.log_tmd` (`lnnCRFn_spec`).
-
-`lnAccOnlyFn_spec`: the accurate path alone, in the shell of `Mathri.Log2.F64.CR.NoFma`
-(`l64AccOnlyFn`).
 -/
 module
 
@@ -37,16 +34,6 @@ open FloatLib.Floats.Formats.BinaryInterchange
 open Mathri.Sinh (wE61 wE61_spec ziv_e)
 
 set_option exponentiation.threshold 2000
-
-/-- **Correctly rounded**, from the promise of the accurate path. -/
-theorem lnAccOnlyFn_spec {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
-    {accF : BitVec 64 → Binary64} (hacc : AccIR64 acc accF) (hA : LnAccSpec accF)
-    (name : String) : LogSpec64CR (l64AccOnlyFn acc name).run := by
-  rw [show (l64AccOnlyFn acc name).run = l64Shell (l64AccOnlyMainF accF) from
-    funext (l64AccOnlyFn_run hacc name)]
-  refine ⟨fun x hx hpos => ?_, l64Shell_ends _⟩
-  rw [l64Shell_pos _ hx hpos]
-  exact hA x hx hpos
 
 /-! ## The fast path without FMA -/
 
