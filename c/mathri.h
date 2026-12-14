@@ -203,10 +203,10 @@ MATHRI_GRID32(MATHRI_DECL32, tanpif)
    and mathri_exp2f_cr(x) is 2^x correctly rounded to nearest-even; x >= 128 and +inf give +inf,
    x <= -150 and -inf give +0, NaN gives NaN.
    mathri_exp2f_cr runs mathri_exp2f_cr (Lean: Mathri.Exp2.F32.Inst.cr (axiom: Mathri.TMD.exp2f_tmd)),
-   mathri_exp2f_p0 runs mathri_exp2f_p0 (Lean: Mathri.Exp2.F32.Inst.p0),
+   mathri_exp2f_p0 runs mathri_exp2f_p0 (Lean: Mathri.Exp2.F32.P0.Gen.certified),
    mathri_exp2f_p1..p22 run mathri_exp2f_p1 (Lean: Mathri.Exp2.F32.Inst.p1).
    Without hardware FMA: mathri_exp2f_cr runs mathri_exp2f_cr (Lean: Mathri.Exp2.F32.Inst.cr (axiom: Mathri.TMD.exp2f_tmd)),
-   mathri_exp2f_p0..p22 run mathri_exp2f_p0 (Lean: Mathri.Exp2.F32.Inst.p0).
+   mathri_exp2f_p0..p22 run mathri_exp2f_p0 (Lean: Mathri.Exp2.F32.P0.Gen.noFma).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, exp2f)
 
@@ -214,10 +214,10 @@ MATHRI_GRID32(MATHRI_DECL32, exp2f)
    e^x, and mathri_expf_cr(x) is e^x correctly rounded to nearest-even; x > 128 log 2 and +inf give
    +inf, x < -150 log 2 and -inf give +0, NaN gives NaN.
    mathri_expf_cr runs mathri_expf_cr (Lean: Mathri.Exp.F32.Inst.cr (axiom: Mathri.TMD.expf_tmd)),
-   mathri_expf_p0 runs mathri_expf_p0 (Lean: Mathri.Exp.F32.Inst.p0),
+   mathri_expf_p0 runs mathri_expf_p0 (Lean: Mathri.Exp.F32.P0.Gen.certified),
    mathri_expf_p1..p22 run mathri_expf_p1 (Lean: Mathri.Exp.F32.Inst.p1).
    Without hardware FMA: mathri_expf_cr runs mathri_expf_cr (Lean: Mathri.Exp.F32.Inst.cr (axiom: Mathri.TMD.expf_tmd)),
-   mathri_expf_p0..p22 run mathri_expf_p0 (Lean: Mathri.Exp.F32.Inst.p0).
+   mathri_expf_p0..p22 run mathri_expf_p0 (Lean: Mathri.Exp.F32.P0.Gen.noFma).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, expf)
 
@@ -495,14 +495,14 @@ MATHRI_GRID64(MATHRI_DECL64, atan)
 /* asin: for every finite binary64 x in [-1, 1], mathri_asin_pN(x) is finite and within 2^N ulp of
    asin(x), and mathri_asin_cr(x) is asin(x) correctly rounded to nearest-even; +-0 give +-0, every other input gives NaN.
    mathri_asin_cr runs mathri_asin_cr (Lean: Mathri.Atan.F64.CR.Inst.asin_cr (axiom: Mathri.TMD.asin_tmd)),
-   mathri_asin_p0..p51 run mathri_asin_p0 (Lean: Mathri.Atan.F64.P0.Inst.asin_p0).
+   mathri_asin_p0..p51 run mathri_asin_p0 (Lean: Mathri.Atan.F64.P0.SqInst.asin_p0).
    The versions _x2/_x4/_x8 run the same programs lane by lane. */
 MATHRI_GRID64(MATHRI_DECL64, asin)
 
 /* acos: for every finite binary64 x in [-1, 1], mathri_acos_pN(x) is finite and within 2^N ulp of
    acos(x), and mathri_acos_cr(x) is acos(x) correctly rounded to nearest-even; every other input gives NaN.
    mathri_acos_cr runs mathri_acos_cr (Lean: Mathri.Atan.F64.CR.Inst.acos_cr (axiom: Mathri.TMD.acos_tmd)),
-   mathri_acos_p0..p51 run mathri_acos_p0 (Lean: Mathri.Atan.F64.P0.Inst.acos_p0).
+   mathri_acos_p0..p51 run mathri_acos_p0 (Lean: Mathri.Atan.F64.P0.SqInst.acos_p0).
    The versions _x2/_x4/_x8 run the same programs lane by lane. */
 MATHRI_GRID64(MATHRI_DECL64, acos)
 
@@ -535,7 +535,7 @@ MATHRI_GRID64(MATHRI_DECL64, cosh)
    tanh(x), and mathri_tanh_cr(x) is tanh(x) correctly rounded to nearest-even; +-inf give +-1,
    +-0 give +-0, NaN gives NaN.
    mathri_tanh_cr runs mathri_tanh_cr (Lean: Mathri.Sinh.F64.CR.Inst.tanh_cr (axiom: Mathri.TMD.tanh_tmd)),
-   mathri_tanh_p0..p51 run mathri_tanh_p0 (Lean: Mathri.Sinh.F64.Inst.tanh_p0).
+   mathri_tanh_p0..p51 run mathri_tanh_p0 (Lean: Mathri.Sinh.F64.P0.GenTanh.tanh_p0).
    The versions _x2/_x4/_x8 run the same programs lane by lane. */
 MATHRI_GRID64(MATHRI_DECL64, tanh)
 
@@ -1038,6 +1038,54 @@ mathri_f64x4_in mathri_tan_in_x4(mathri_f64x4 x);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f64x8_in mathri_tan_in_x8(mathri_f64x8 x);
+#endif
+
+/* sinpi_in: for every finite binary64 x off the zeros and poles, mathri_sinpi_in(x) is
+   [lo, hi] with lo <= sin(pi x) <= hi and no finite binary64 strictly between lo and hi
+   (lo == hi only where sin(pi x) is a binary64);
+   [+-0, +-0] with the sign of x at every integer;
+   NaN and infinities give [NaN, NaN].
+   mathri_sinpi_in runs mathri_sinpi_in (Lean: Mathri.Pi.F64.IN.Inst.sinpi_in (axiom: Mathri.TMD.sinpi_in_tmd, Mathri.TMD.cospi_in_tmd, Mathri.TMD.tanpi_in_tmd, Mathri.TMD.pix_in_tmd)).
+   The versions _x2/_x4/_x8 run the same program lane by lane. */
+mathri_f64_in mathri_sinpi_in(double x);
+mathri_f64x2_in mathri_sinpi_in_x2(mathri_f64x2 x);
+#ifdef MATHRI_VEC256
+mathri_f64x4_in mathri_sinpi_in_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8_in mathri_sinpi_in_x8(mathri_f64x8 x);
+#endif
+
+/* cospi_in: for every finite binary64 x off the zeros and poles, mathri_cospi_in(x) is
+   [lo, hi] with lo <= cos(pi x) <= hi and no finite binary64 strictly between lo and hi
+   (lo == hi only where cos(pi x) is a binary64);
+   [+0, +0] at every half-integer;
+   NaN and infinities give [NaN, NaN].
+   mathri_cospi_in runs mathri_cospi_in (Lean: Mathri.Pi.F64.IN.Inst.cospi_in (axiom: Mathri.TMD.sinpi_in_tmd, Mathri.TMD.cospi_in_tmd, Mathri.TMD.tanpi_in_tmd, Mathri.TMD.pix_in_tmd)).
+   The versions _x2/_x4/_x8 run the same program lane by lane. */
+mathri_f64_in mathri_cospi_in(double x);
+mathri_f64x2_in mathri_cospi_in_x2(mathri_f64x2 x);
+#ifdef MATHRI_VEC256
+mathri_f64x4_in mathri_cospi_in_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8_in mathri_cospi_in_x8(mathri_f64x8 x);
+#endif
+
+/* tanpi_in: for every finite binary64 x off the zeros and poles, mathri_tanpi_in(x) is
+   [lo, hi] with lo <= tan(pi x) <= hi and no finite binary64 strictly between lo and hi
+   (lo == hi only where tan(pi x) is a binary64);
+   [r, r] at the zeros and poles, with r the value of mathri_tanpi_cr;
+   NaN and infinities give [NaN, NaN].
+   mathri_tanpi_in runs mathri_tanpi_in (Lean: Mathri.Pi.F64.IN.Inst.tanpi_in (axiom: Mathri.TMD.sinpi_in_tmd, Mathri.TMD.cospi_in_tmd, Mathri.TMD.tanpi_in_tmd, Mathri.TMD.pix_in_tmd)).
+   The versions _x2/_x4/_x8 run the same program lane by lane. */
+mathri_f64_in mathri_tanpi_in(double x);
+mathri_f64x2_in mathri_tanpi_in_x2(mathri_f64x2 x);
+#ifdef MATHRI_VEC256
+mathri_f64x4_in mathri_tanpi_in_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8_in mathri_tanpi_in_x8(mathri_f64x8 x);
 #endif
 
 /* hypot_in: for every pair of finite binary64 x, y, mathri_hypot_in(x, y) is [lo, hi] with
@@ -2624,6 +2672,30 @@ mathri_f64x4_in mathri_impl_tan_in_x4(mathri_f64x4 x);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f64x8_in mathri_impl_tan_in_x8(mathri_f64x8 x);
+#endif
+mathri_f64_in mathri_impl_sinpi_in(double x);
+mathri_f64x2_in mathri_impl_sinpi_in_x2(mathri_f64x2 x);
+#ifdef MATHRI_VEC256
+mathri_f64x4_in mathri_impl_sinpi_in_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8_in mathri_impl_sinpi_in_x8(mathri_f64x8 x);
+#endif
+mathri_f64_in mathri_impl_cospi_in(double x);
+mathri_f64x2_in mathri_impl_cospi_in_x2(mathri_f64x2 x);
+#ifdef MATHRI_VEC256
+mathri_f64x4_in mathri_impl_cospi_in_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8_in mathri_impl_cospi_in_x8(mathri_f64x8 x);
+#endif
+mathri_f64_in mathri_impl_tanpi_in(double x);
+mathri_f64x2_in mathri_impl_tanpi_in_x2(mathri_f64x2 x);
+#ifdef MATHRI_VEC256
+mathri_f64x4_in mathri_impl_tanpi_in_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8_in mathri_impl_tanpi_in_x8(mathri_f64x8 x);
 #endif
 mathri_f64_in mathri_impl_hypot_in(double x, double y);
 mathri_f64x2_in mathri_impl_hypot_in_x2(mathri_f64x2 x, mathri_f64x2 y);

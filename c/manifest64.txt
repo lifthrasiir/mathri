@@ -72,3 +72,6 @@ mathri_asin_in in any
 mathri_sin_in in any
 mathri_cos_in in any
 mathri_tan_in in any
+mathri_sinpi_in in any
+mathri_cospi_in in any
+mathri_tanpi_in in any
