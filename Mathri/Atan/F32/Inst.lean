@@ -3,11 +3,17 @@ The binary32 `atan`, `asin` and `acos` (`Mathri.Atan.F32.Fn`) on the core of
 `Mathri.Atan.F32.Data`: `mathri_<f>_p0`, faithful in every rounding mode with no axiom
 (`Mathri.Atan.F32.AnyMode`), and `mathri_<f>_cr`, correctly rounded under `Mathri.TMD.<f>_tmd`,
 with its hard cases as exceptions.
+
+`mathri_asinf_p0` and `mathri_acosf_p0` are instead the programs of round-to-nearest on the
+square-root reduction (`Mathri.Atan.F32.P0.Fn`, with FMA); the registry runs `asinf_p0w` and
+`acosf_p0w` (`mathri_<f>_p0_any`) outside round-to-nearest, and `asinf_p0nf`, `acosf_p0nf` (the same
+programs under the public name) without FMA.
 -/
 module
 
 import Mathri.Atan.F32.Spec
 public import Mathri.Atan.F32.AnyMode.Spec
+public import Mathri.Atan.F32.P0.Fn
 public import Mathri.Atan.F32.Data
 
 @[expose] public section
@@ -51,12 +57,29 @@ def atanf_cr : CertifiedAtanfCR where
   sound := atanfFn_cr inst _ atanf_hard Mathri.TMD.atanf_tmd atanf_zero
 
 def asinf_p0 : CertifiedAsinf where
-  fn := asinfFnW W "mathri_asinf_p0"
+  fn := asinfFnR "mathri_asinf_p0"
   p := 0
   theorem_ := "Mathri.Atan.F32.Inst.asinf_p0"
+  sound := asinfFnR_faithful _
+
+/-- What `mathri_asinf_p0` runs outside round-to-nearest. -/
+def asinf_p0w : CertifiedAsinf where
+  fn := asinfFnW W "mathri_asinf_p0_any"
+  p := 0
+  theorem_ := "Mathri.Atan.F32.Inst.asinf_p0w"
   sound := asinfFnW_faithful_rn inst _
 
-theorem asinf_p0_any (m : Mathri.IR.Mode) : AsinSpec32 (asinf_p0.fn.runM m) 0 :=
+theorem asinf_p0w_any (m : Mathri.IR.Mode) : AsinSpec32 (asinf_p0w.fn.runM m) 0 :=
+  asinfFnW_faithful inst _ m
+
+/-- `mathri_asinf_p0` without FMA: the program of `asinf_p0w`. -/
+def asinf_p0nf : CertifiedAsinf where
+  fn := asinfFnW W "mathri_asinf_p0"
+  p := 0
+  theorem_ := "Mathri.Atan.F32.Inst.asinf_p0nf"
+  sound := asinfFnW_faithful_rn inst _
+
+theorem asinf_p0nf_any (m : Mathri.IR.Mode) : AsinSpec32 (asinf_p0nf.fn.runM m) 0 :=
   asinfFnW_faithful inst _ m
 
 def asinf_cr : CertifiedAsinfCR where
@@ -65,12 +88,29 @@ def asinf_cr : CertifiedAsinfCR where
   sound := asinfFn_cr inst _ asinf_hard Mathri.TMD.asinf_tmd asinf_zero
 
 def acosf_p0 : CertifiedAcosf where
-  fn := acosfFnW W "mathri_acosf_p0"
+  fn := acosfFnR "mathri_acosf_p0"
   p := 0
   theorem_ := "Mathri.Atan.F32.Inst.acosf_p0"
+  sound := acosfFnR_faithful _
+
+/-- What `mathri_acosf_p0` runs outside round-to-nearest. -/
+def acosf_p0w : CertifiedAcosf where
+  fn := acosfFnW W "mathri_acosf_p0_any"
+  p := 0
+  theorem_ := "Mathri.Atan.F32.Inst.acosf_p0w"
   sound := acosfFnW_faithful_rn inst _
 
-theorem acosf_p0_any (m : Mathri.IR.Mode) : AcosSpec32 (acosf_p0.fn.runM m) 0 :=
+theorem acosf_p0w_any (m : Mathri.IR.Mode) : AcosSpec32 (acosf_p0w.fn.runM m) 0 :=
+  acosfFnW_faithful inst _ m
+
+/-- `mathri_acosf_p0` without FMA: the program of `acosf_p0w`. -/
+def acosf_p0nf : CertifiedAcosf where
+  fn := acosfFnW W "mathri_acosf_p0"
+  p := 0
+  theorem_ := "Mathri.Atan.F32.Inst.acosf_p0nf"
+  sound := acosfFnW_faithful_rn inst _
+
+theorem acosf_p0nf_any (m : Mathri.IR.Mode) : AcosSpec32 (acosf_p0nf.fn.runM m) 0 :=
   acosfFnW_faithful inst _ m
 
 /-- The hash of the exceptions of `acosf_cr` (`tools/exhash.py --list acosfHard`). -/

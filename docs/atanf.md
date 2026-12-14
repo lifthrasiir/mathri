@@ -24,10 +24,10 @@ On an Apple M4, measured as in the [README](../README.md#functions): `atanf` on 
 | `mathri_asinf_cr_x4` | 128 / 14.8<br>(128 / 14.7) | 286 / 74.1<br>(287 / 74.3) | 288 / 74.0<br>(289 / 74.5) | 291 / 73.9<br>(290 / 73.7) |
 | `mathri_asinf_cr_x8` | 167 / 13.3<br>(167 / 13.3) | 388 / 46.4<br>(389 / 46.4) | 389 / 46.5<br>(390 / 46.6) | 397 / 47.4<br>(398 / 47.5) |
 | `mathri_asinf_cr_x16` | 262 / 15.2<br>(262 / 15.1) | 620 / 38.1<br>(621 / 38.1) | 619 / 38.1<br>(620 / 38.1) | 630 / 38.3<br>(632 / 38.4) |
-| `mathri_asinf_p0` | 110 / 16.8<br>(110 / 16.8) | 110 / 16.9<br>(110 / 17.0) | 110 / 17.0<br>(110 / 17.0) | 110 / 17.0<br>(110 / 17.0) |
-| `mathri_asinf_p0_x4` | 126 / 14.2<br>(126 / 14.2) | 126 / 14.2<br>(126 / 14.1) | 126 / 14.1<br>(126 / 14.1) | 126 / 14.1<br>(126 / 14.1) |
-| `mathri_asinf_p0_x8` | 168 / 13.2<br>(168 / 13.2) | 168 / 13.0<br>(168 / 13.0) | 168 / 13.0<br>(168 / 13.0) | 168 / 13.0<br>(168 / 13.0) |
-| `mathri_asinf_p0_x16` | 224 / 12.3<br>(225 / 12.3) | 225 / 12.3<br>(225 / 12.3) | 225 / 12.3<br>(225 / 12.3) | 225 / 12.3<br>(225 / 12.3) |
+| `mathri_asinf_p0` | 52.7 / 9.0<br>(110 / 16.9) | 110 / 18.3<br>(110 / 16.9) | 110 / 18.3<br>(110 / 16.9) | 110 / 18.3<br>(110 / 16.9) |
+| `mathri_asinf_p0_x4` | 62.0 / 4.3<br>(126 / 14.2) | 126 / 14.0<br>(126 / 14.1) | 126 / 14.1<br>(126 / 14.1) | 126 / 14.1<br>(126 / 14.1) |
+| `mathri_asinf_p0_x8` | 93.7 / 4.6<br>(168 / 13.2) | 182 / 13.8<br>(168 / 13.0) | 182 / 13.8<br>(168 / 13.0) | 182 / 13.8<br>(168 / 13.0) |
+| `mathri_asinf_p0_x16` | 108 / 4.3<br>(224 / 12.4) | 241 / 12.7<br>(225 / 12.3) | 241 / 12.7<br>(225 / 12.3) | 241 / 12.6<br>(225 / 12.3) |
 | `mathri_asinf_in` | 121 / 20.5<br>(121 / 20.5) | 199 / 199<br>(199 / 199) | 199 / 199<br>(199 / 199) | 199 / 199<br>(199 / 199) |
 | `mathri_asinf_in_x4` | 133 / 16.9<br>(133 / 16.9) | 222 / 56.5<br>(221 / 56.0) | 221 / 56.2<br>(220 / 56.0) | 221 / 56.3<br>(221 / 56.1) |
 | `mathri_asinf_in_x8` | 176 / 15.2<br>(176 / 15.2) | 269 / 33.1<br>(271 / 33.1) | 270 / 33.1<br>(270 / 33.0) | 270 / 33.1<br>(269 / 33.1) |
@@ -37,16 +37,16 @@ On an Apple M4, measured as in the [README](../README.md#functions): `atanf` on 
 | `mathri_acosf_cr_x4` | 113 / 13.4<br>(113 / 13.5) | 280 / 72.9<br>(279 / 73.2) | 281 / 73.3<br>(281 / 73.0) | 282 / 73.1<br>(282 / 73.0) |
 | `mathri_acosf_cr_x8` | 155 / 12.1<br>(155 / 12.1) | 381 / 46.2<br>(382 / 46.3) | 383 / 46.5<br>(382 / 46.5) | 391 / 47.2<br>(390 / 47.0) |
 | `mathri_acosf_cr_x16` | 231 / 12.0<br>(231 / 12.1) | 608 / 36.9<br>(609 / 36.6) | 610 / 36.8<br>(609 / 37.0) | 621 / 37.5<br>(620 / 37.5) |
-| `mathri_acosf_p0` | 110 / 26.2<br>(110 / 26.3) | 111 / 26.2<br>(110 / 26.4) | 110 / 26.1<br>(110 / 26.4) | 111 / 26.2<br>(110 / 26.4) |
-| `mathri_acosf_p0_x4` | 126 / 14.7<br>(127 / 14.7) | 125 / 14.7<br>(125 / 14.7) | 125 / 14.7<br>(125 / 14.6) | 125 / 14.7<br>(125 / 14.7) |
-| `mathri_acosf_p0_x8` | 167 / 13.4<br>(167 / 13.4) | 164 / 13.3<br>(164 / 13.3) | 164 / 13.4<br>(164 / 13.3) | 164 / 13.3<br>(164 / 13.3) |
-| `mathri_acosf_p0_x16` | 236 / 12.8<br>(235 / 12.7) | 245 / 13.3<br>(245 / 13.3) | 245 / 13.3<br>(245 / 13.4) | 243 / 13.3<br>(245 / 13.4) |
+| `mathri_acosf_p0` | 50.5 / 9.4<br>(110 / 26.4) | 110 / 27.1<br>(110 / 26.3) | 110 / 27.0<br>(110 / 26.4) | 110 / 27.1<br>(110 / 26.3) |
+| `mathri_acosf_p0_x4` | 56.0 / 4.5<br>(127 / 14.7) | 125 / 14.6<br>(125 / 14.6) | 125 / 14.7<br>(125 / 14.7) | 125 / 14.6<br>(125 / 14.6) |
+| `mathri_acosf_p0_x8` | 79.8 / 4.7<br>(167 / 13.4) | 178 / 13.9<br>(164 / 13.3) | 178 / 14.0<br>(164 / 13.3) | 178 / 14.0<br>(164 / 13.3) |
+| `mathri_acosf_p0_x16` | 106 / 4.8<br>(236 / 12.8) | 261 / 14.3<br>(244 / 13.3) | 261 / 14.1<br>(242 / 13.2) | 262 / 14.3<br>(244 / 13.3) |
 | `mathri_acosf_in` | 119 / 28.6<br>(119 / 28.7) | 198 / 197<br>(197 / 197) | 198 / 196<br>(198 / 197) | 197 / 196<br>(198 / 197) |
 | `mathri_acosf_in_x4` | 131 / 16.4<br>(131 / 16.3) | 220 / 56.3<br>(219 / 56.1) | 220 / 55.9<br>(220 / 56.0) | 220 / 56.1<br>(220 / 56.2) |
 | `mathri_acosf_in_x8` | 174 / 14.8<br>(175 / 14.9) | 265 / 32.2<br>(265 / 32.2) | 265 / 32.2<br>(266 / 32.2) | 265 / 32.2<br>(265 / 32.2) |
 | `mathri_acosf_in_x16` | 253 / 14.5<br>(253 / 14.5) | 390 / 23.9<br>(390 / 24.0) | 390 / 23.9<br>(390 / 23.9) | 389 / 23.8<br>(391 / 24.0) |
 
-The latency is mostly the two binary64 divisions in series (the quotient, then `h`), with the square root before them for `asinf` and `acosf`.
+The latency of the programs on the arctangent core is mostly the two binary64 divisions in series (the quotient, then `h`), with the square root before them for `asinf` and `acosf`. `mathri_asinf_p0` and `mathri_acosf_p0` avoid both divisions (see [below](#asinf-and-acosf-p0)).
 
 The exceptions of the `_cr` functions are a chain of compares and selects, which their vector versions run in full on every lane.
 
@@ -77,9 +77,21 @@ The wrappers bring every input to such a `q`, as `atan2` does in the first octan
 
 `atanf` and `asinf` are odd: they flip the sign of the result for a negative `x`. The tests against `1` and `1/√2` are on the word of `a` (`0x3f3504f3` is the binary32 below `1/√2`), so the quotient is below `1` with room to spare. `a·a` is exact for a binary32 `a`, and so is `1 - a·a` above `1/√2`; the square root is the IEEE operation, a new MathriIR node (`sqrt64`), printed as an SSE2 or AArch64 instruction so that the C depends neither on libm nor on `errno`. `π/2` and `π` are their binary64 roundings, within `2^-54` relatively.
 
-With the quotient within `2.9·2^-53` relatively, every kernel is within `12·2^-53·|F|` of its function `F` (`atanKer_spec` in `AtanKer.lean`, `asinKer_spec` and `acosKer_spec` in `AsinKer.lean`; the outer error is `at_out_real` in `OutErr.lean`). The worst case is `π/2 - K(s/a)`, about `11.9·2^-53`. That is far below half an ulp, so the `_p0` programs are faithful with no axiom (`Mathri/Atan/F32/Spec.lean`); over all 2<sup>32</sup> words their largest error is 0.5000 ulp. NaN gives NaN, `atanf(±∞) = ±RN(π/2)`, `asinf` and `acosf` give NaN outside `[-1, 1]`, and `atanf` and `asinf` return `±0` as they are.
+With the quotient within `2.9·2^-53` relatively, every kernel is within `12·2^-53·|F|` of its function `F` (`atanKer_spec` in `AtanKer.lean`, `asinKer_spec` and `acosKer_spec` in `AsinKer.lean`; the outer error is `at_out_real` in `OutErr.lean`). The worst case is `π/2 - K(s/a)`, about `11.9·2^-53`. That is far below half an ulp, so the programs are faithful with no axiom (`Mathri/Atan/F32/Spec.lean`); over all 2<sup>32</sup> words their largest error is 0.5000 ulp. NaN gives NaN, `atanf(±∞) = ±RN(π/2)`, `asinf` and `acosf` give NaN outside `[-1, 1]`, and `atanf` and `asinf` return `±0` as they are.
 
-The programs use no FMA, so each is its own FMA-free program and gives the same bits on every target.
+These programs use no FMA, so each is its own FMA-free program and gives the same bits on every target.
+
+### `asinf` and `acosf` p0
+
+`mathri_asinf_p0` and `mathri_acosf_p0` run another kernel, with no division, as the binary64 [`asin`](atan.md) does (`Mathri/Atan/F32/P0/`). With `a = |x|`:
+
+    a < 1/2:   w = RN(a·a),          u = a
+    a ≥ 1/2:   w = (1 - a)·0.5,      exact,  u = RN(√w)
+    t = fma(u·w, P(w), u) ≈ arcsin u
+
+and `arcsin a = π/2 - 2·arcsin √w` above 1/2. `asinf` returns `t` below 1/2 and `fma(t, -2, π/2)` above; `acosf` returns `fma(t, k, c)` with `(k, c) = (∓1, π/2)` below 1/2, `(2, 0)` for `x ≥ 1/2` and `(-2, π)` for `x ≤ -1/2`. Both arms are computed and selected, so the kernels have no branch. `P` has degree 6 in `w` (`arcsin z ≈ z + z³·P(z²)` on `[0, 1/2]` within `1.01·2^-30·z`), is evaluated by Estrin's scheme, and comes from a Remez fit by [`tools/synth_asinf_p0.py`](../tools/synth_asinf_p0.py). The kernel checks the fit, on its derivative `1/√(1 - v)`, on boxes (`SqCert.lean`, `SqApprox.lean`). The kernels are within `2^-26` of `arcsin a` and `arccos x`, relatively (`sfAsinK_spec`, `sfAcosK_spec` in `SqKer.lean`). At `|x| = 1` they are evaluated: `π/2`, `0` and `π`.
+
+The result is rounded by the hardware's conversion, which is faithful in round-to-nearest (`asinfFnR_faithful`, `acosfFnR_faithful` in `Mathri/Atan/F32/P0/Fn.lean`). Outside round-to-nearest the two programs return `mathri_asinf_p0_any` and `mathri_acosf_p0_any`, the programs on the arctangent core described [below](#directed-rounding-modes), with no mode switch (`MATHRI_RM_ALT`; theorems `Mathri.Registry.asinf_p0_any` and `acosf_p0_any`). The kernels use FMA: without it, `mathri_asinf_p0` and `mathri_acosf_p0` are the programs on the arctangent core (`Mathri.Atan.F32.Inst.asinf_p0nf`, `acosf_p0nf`).
 
 ## Correct rounding
 
@@ -103,7 +115,7 @@ The 2<sup>-150</sup> keeps `+0` out of reach of the kernels' values. `arccos x` 
 
 ## Directed rounding modes
 
-`mathri_atanf_p0`, `mathri_asinf_p0`, `mathri_acosf_p0` and their SPMD versions have no rounding-mode guard: they are faithful in every rounding mode (theorems `Mathri.Atan.F32.Inst.{atanf,asinf,acosf}_p0_any`; proofs in `Mathri/Atan/F32/AnyMode/`). Each binary64 operation rounds in the caller's mode and is bounded by twice its round-to-nearest error. Division and square root are bounded by `Mathri.F64.divM_spec` ([`Mathri/F64/ModeDiv.lean`](../Mathri/F64/ModeDiv.lean)) and `Mathri.F64.sqrtM_err` ([`Mathri/F64/ModeSqrt.lean`](../Mathri/F64/ModeSqrt.lean)). The last rounding, to binary32, is on the words (`Mathri.F32.rndWF`, see [expf.md](expf.md#directed-rounding-modes)).
+`mathri_atanf_p0`, `mathri_asinf_p0_any`, `mathri_acosf_p0_any` (and, without FMA, `mathri_asinf_p0` and `mathri_acosf_p0`) and their SPMD versions have no rounding-mode guard: they are faithful in every rounding mode (theorems `Mathri.Atan.F32.Inst.{atanf_p0,asinf_p0w,acosf_p0w}_any`; proofs in `Mathri/Atan/F32/AnyMode/`). Each binary64 operation rounds in the caller's mode and is bounded by twice its round-to-nearest error. Division and square root are bounded by `Mathri.F64.divM_spec` ([`Mathri/F64/ModeDiv.lean`](../Mathri/F64/ModeDiv.lean)) and `Mathri.F64.sqrtM_err` ([`Mathri/F64/ModeSqrt.lean`](../Mathri/F64/ModeSqrt.lean)). The last rounding, to binary32, is on the words (`Mathri.F32.rndWF`, see [expf.md](expf.md#directed-rounding-modes)).
 
 Two changes to the programs come from the directed modes:
 - **Tiny inputs.** In a directed mode, `s = RM(64q + SH)` takes `i = ⌊64q⌋` or `⌈64q⌉`. For a tiny `q`, round-up gives `i = 1`, and `arctan Q` becomes a difference of two terms near 1/64. So `atanf_p0` and `asinf_p0` return `x` itself below `2^-12`, which is what round-to-nearest returned there. This branch alone raises underflow.

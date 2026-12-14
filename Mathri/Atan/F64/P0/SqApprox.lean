@@ -23,12 +23,12 @@ namespace Mathri.Atan
 
 open Mathri.Sinh Mathri.Atan.F64.P0.SqData Mathri.Atan.F64.P0.SqCertA Mathri.Atan.F64.P0.SqCertB
 
-/-- `D` with `d/dz (z·hb l (z²)) = sqDer l (z²)`. -/
+/-- `D` with `d/dz (z·hb l (z²)) = sqDer l (z²)` (`sq_hasDeriv`). -/
 noncomputable def sqDer : List ℚ → ℝ → ℝ
   | [], _ => 0
   | a :: as, v => a + v * (2 * hb as v + sqDer as v)
 
-private theorem sq_hasDeriv (l : List ℚ) (z : ℝ) :
+theorem sq_hasDeriv (l : List ℚ) (z : ℝ) :
     HasDerivAt (fun t => t * hb l (t ^ 2)) (sqDer l (z ^ 2)) z := by
   induction l generalizing z with
   | nil =>
@@ -49,7 +49,8 @@ private theorem sq_hasDeriv (l : List ℚ) (z : ℝ) :
 private theorem sqDer_eq (v : ℝ) : zev sqR v = 2 ^ 60 * sqDer sqA v := by
   simp only [sqR, sqA, sqT, sqDer, hb, zev]; push_cast; ring
 
-private theorem sq_box (p : List ℤ) {m n : ℕ} (hn : 0 < n) (h : zboxes (zscale m p) n = true)
+/-- A polynomial checked nonnegative on the boxes of `[0, 2n/2^m] = [0, 1/4]` is nonnegative there. -/
+theorem sq_box (p : List ℤ) {m n : ℕ} (hn : 0 < n) (h : zboxes (zscale m p) n = true)
     (hmn : (2 * n / 2 ^ m : ℝ) = 1 / 4) {v : ℝ} (h0 : 0 ≤ v) (h1 : v ≤ 1 / 4) : 0 ≤ zev p v :=
   zpos hn h h0 (by rw [hmn]; exact h1)
 

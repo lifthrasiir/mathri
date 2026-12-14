@@ -39,11 +39,11 @@ When `MATHRI_IMPLS` is set to 1 (typically for tests), `mathri.h` also declares 
 | Function | System libm | `_cr` | `_p0` | `_in` | Assumptions for `_cr` |
 |----------|-------------|-------|-------|-------|-----------------------|
 | **[`acos`](docs/atan.md)** | 82.9 / 29.8 | 146 / 42.8 | 57.1 / 16.6 | 168 / 48.6 | [`acos_tmd`](Mathri/Atan/F64/CR/TMD.lean#L44) |
-| **[`acosf`](docs/atanf.md)** | 47.8 / 25.5 | 97.1 / 25.3 | 110 / 26.2 | 119 / 28.6 | ([`acosf_tmd`](Mathri/Atan/F32/CR/TMD.lean#L108)) |
+| **[`acosf`](docs/atanf.md)** | 47.8 / 25.5 | 97.1 / 25.3 | 50.5 / 9.4 | 119 / 28.6 | ([`acosf_tmd`](Mathri/Atan/F32/CR/TMD.lean#L108)) |
 | **[`acosh`](docs/asinh.md)** | 84.3 / 17.6 | 113 / 30.2 | 110 / 26.0 |  | [`acosh_tmd`](Mathri/Asinh/F64/CR/AcoshTMD.lean#L35) |
 | **[`acoshf`](docs/asinhf.md)** | 45.0 / 6.0 | 99.5 / 22.7 | 111 / 23.7 | 121 / 28.2 | ([`acoshf_tmd`](Mathri/Asinh/F32/CR/TMD.lean#L152)) |
 | **[`asin`](docs/atan.md)** | 82.6 / 22.9 | 154 / 38.5 | 64.3 / 14.2 | 175 / 44.6 | [`asin_tmd`](Mathri/Atan/F64/CR/TMD.lean#L41) |
-| **[`asinf`](docs/atanf.md)** | 48.6 / 19.2 | 122 / 26.2 | 110 / 16.8 | 121 / 20.5 | ([`asinf_tmd`](Mathri/Atan/F32/CR/TMD.lean#L103)) |
+| **[`asinf`](docs/atanf.md)** | 48.6 / 19.2 | 122 / 26.2 | 52.7 / 9.0 | 121 / 20.5 | ([`asinf_tmd`](Mathri/Atan/F32/CR/TMD.lean#L103)) |
 | **[`asinh`](docs/asinh.md)** | 109 / 37.1 | 124 / 30.3 | 121 / 26.4 |  | [`asinh_tmd`](Mathri/Asinh/F64/CR/TMD.lean#L36) |
 | **[`asinhf`](docs/asinhf.md)** | 50.4 / 11.1 | 122 / 25.6 | 126 / 25.9 | 138 / 30.9 | ([`asinhf_tmd`](Mathri/Asinh/F32/CR/TMD.lean#L90)) |
 | **[`atan`](docs/atan.md)** | 87.0 / 45.1 | 120 / 29.2 | 97.0 / 19.0 | 140 / 34.7 | [`atan_tmd`](Mathri/Atan/F64/CR/TMD.lean#L38) |
