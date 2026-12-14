@@ -50,15 +50,20 @@ Its strict axiom `Mathri.TMD.sinf_in_tmd` ([`Mathri/Sin/F32/IN/TMD.lean`](../Mat
 
 `mathri_sinf_p0` and `mathri_sinf_p3` compute in binary32 arithmetic, whose error budget has no room for the directed modes. Built with FMA, outside round-to-nearest they return the hidden work program `mathri_sinf_p0_any` instead, with no mode switch (`MATHRI_RM_ALT`; theorems `Mathri.Registry.sinf_p0_any` and `sinf_p3_any`, listed in `Mathri.Registry.altModes32`). Their FMA-free programs keep the guard.
 
-`mathri_sinf_p0_any` is faithful in every rounding mode (theorem `Mathri.Sin.F32.P0.GenAny.any`; proofs in `Mathri/Sin/F32/AnyMode/`). It is the binary64 kernel of `mathri_sinf_cr`, with its tables and polynomial and no exceptions:
+`mathri_sinf_p0_any` is faithful in every rounding mode, with FMA and in its FMA-free variant (theorems `Mathri.Sin.F32.P0.GenAny.any` and `noFma_any`, listed in `Mathri.Registry.anyModes32` and `anyModes32NoFma`; proofs in `Mathri/Sin/F32/AnyMode/` and `Mathri/Sin/F32/P0/Any*.lean`). It is the binary64 kernel of `mathri_sinf_cr`, with its tables and polynomial and no exceptions:
 - Below `2^-12` it returns `x` itself.
 - Below `2^20` it uses the Cody–Waite reduction. In a directed mode that reduction takes the floor or the ceiling of `x·128/π`, so `|t|` can approach 1. A correction then moves `t` by ±1 and the index with it when `|t| > 1/2`.
 - Above `2^20` it uses the 128-bit Payne–Hanek reduction, exact in any mode.
-- The last rounding, to binary32, is on the words (`F32.rndWF`, see [expf.md](expf.md#directed-rounding-modes)).
+- With FMA the kernel runs its two even polynomials and its two Horner steps one FMA each (`Mathri.Sin.KerImpl.fma`, `Mathri/Sin/F32/P0/AnyKerFma.lean`); the FMA-free variant runs it as it is (`KerImpl.plain`):
 
-Each binary64 operation is bounded by twice its round-to-nearest error, and the kernel stays within `2^-25` relative.
+      t2 = t·t;  cst = cs·t
+      r  = fma(sn·t2, fma(D1, t2, D0), sn) + fma(cst·t2, fma(S1, t2, S0), cst)
 
-On the M4, in round-down:
+- The last rounding, to binary32, is `Mathri.F32.rndBIR`: the hardware's conversion in round-to-nearest, the rounding on the words in the other modes (see [expf.md](expf.md#directed-rounding-modes)).
+
+Each binary64 operation is bounded by twice its round-to-nearest error. In any mode the rounding error of the kernel with FMA is within that of the FMA-free kernel (`crKFma_roundM`), so one proof covers both (`anyKerM_spec`), and the kernel stays within `2^-25` relative. The same kernels serve `mathri_cosf_p0_any`, `mathri_tanf_p0` and `mathri_{sin,cos,tan}pif_p0`.
+
+On the M4, in round-down, before the kernel with FMA and the last rounding `rndBIR`:
 - `mathri_sinf_p0` is 19.3 / 7.7 and `mathri_sinf_p3` 19.3 / 7.8, where the guard's mode switch cost 30.9 / 30.9 and 29.6 / 29.5.
 - The scalar throughput is well below that of round-to-nearest, likely because the correction branch is taken on many inputs and mispredicts.
 - The x16 versions are slower than with the guard: 60.9 / 3.2 against 52.7 / 3.1.
