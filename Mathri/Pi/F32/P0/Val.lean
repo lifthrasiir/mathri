@@ -2,8 +2,7 @@
 The value of the binary32 `sinpi`, `cospi` and `tanpi` before their last rounding, with a kernel
 `K` with the rounding error `PfKerOK` (with FMA or without) in a rounding mode `m`
 (`Mathri.Pi.pfValGM`), at `0 ≤ a < 2^24` off the zeros and poles: within half an ulp of the
-function (`pfValGM_spec`), so the last rounding is faithful (`pfPosGM_acc`); as
-`Mathri.Pi.pfValM_spec`.
+function (`pfValGM_spec`), so the last rounding is faithful (`pfPosGM_acc`).
 
 * `sinpi`, `cospi`: the kernel at the exact reduced argument is within `2^-39·|f| + 2^-189`
   (`pfKerGM_spec`), below half an ulp of `f ≠ 0`.

@@ -1,9 +1,9 @@
 /-
 The binary32 `atan` `p0` program is faithful in every rounding mode, with no axiom, around any core
-`K` of `Mathri.Atan.AtCoreOK` (`atanfGB_faithful`, as `Mathri.Atan.F32.AnyMode.Spec` has it, with
-the last rounding `Mathri.F32.rndBF`, at least as close as `RN`, `Mathri.F32.rndBF_spec`): around
-the core with FMA it is `mathri_atanf_p0` (`atanfFnFma_faithful`), around the FMA-free core its
-FMA-free variant (`atanfFnB_faithful`).
+`K` of `Mathri.Atan.AtCoreOK` (`atanfGB_faithful`, with the last rounding `Mathri.F32.rndBF`, at
+least as close as `RN`, `Mathri.F32.rndBF_spec`): around the core with FMA it is
+`mathri_atanf_p0` (`atanfFnFma_faithful`), around the FMA-free core its FMA-free variant
+(`atanfFnB_faithful`).
 -/
 module
 

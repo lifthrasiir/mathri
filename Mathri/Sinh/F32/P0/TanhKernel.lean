@@ -2,8 +2,7 @@
 The kernel of the binary32 `tanh` in any rounding mode `m` on any `exp` kernel `EK` and odd
 polynomial `P` (`tanhKerGM`): `sinh a / cosh a` from `Mathri.Sinh.sinhKerGM` and
 `Mathri.Sinh.coshKerGM`, with one rounding in `m`. On a nonzero `x` below `10` it is within
-`2^-34·tanh a` (`tanhKerGM_spec`): the proof of `Mathri.Sinh.F32.AnyMode.Tanh`, whose private steps
-are copied here.
+`2^-34·tanh a` (`tanhKerGM_spec`).
 -/
 module
 

@@ -1,7 +1,6 @@
 /-
-`mathri_atanf_p0`, `mathri_asinf_p0_any` and `mathri_acosf_p0_any` are faithful in every rounding
-mode (`atanfFnW_faithful`, `asinfFnW_faithful`, `acosfFnW_faithful`), with no axiom, and so in
-round-to-nearest (`…_rn`).
+`mathri_asinf_p0_any` and `mathri_acosf_p0_any` are faithful in every rounding mode
+(`asinfFnW_faithful`, `acosfFnW_faithful`), with no axiom, and so in round-to-nearest (`…_rn`).
 
 A kernel within `2^-26·F` of `F ≥ 0` (`Mathri.Atan.F32.AnyMode.Kernel` gives `2^-30`), rounded at
 least as close as `RN` (`F32.NearLast`: on the words, `F32.rndWF_spec`, or by the hardware in
@@ -100,53 +99,6 @@ private theorem zero_tiny {x : Binary32} (hx : F32.Fin32 x) (h0 : F32.val x = 0)
   obtain ⟨-, -, hnz, -⟩ := F32.val_word_sign x hx
   have hw : ExecFloat.Binary.toNatBits x % 2 ^ 31 = 0 := by by_contra h; exact hnz h h0
   rw [ax_toNat, hw]; decide
-
-/-! ## atanf -/
-
-private theorem atanfGW_ends (ker : BitVec 32 → Binary64) : AtanEnds32 (atanfGW ker) := by
-  refine ⟨fun x hx => ?_, ?_, ?_, fun x hx h0 => ?_⟩
-  · have h1 := nan_ax hx
-    have h0 : ¬ (wordOf x &&& 0x7fffffff#32).toNat < (0x7f800000#32).toNat := fun h =>
-      h1 (lt_of_lt_of_le h (by decide))
-    have h2 : ¬ (wordOf x &&& 0x7fffffff#32).toNat < (0x39800000#32).toNat := fun h =>
-      h1 (lt_of_lt_of_le h (by decide))
-    unfold atanfGW
-    rw [ite_eq_right_of_eq_false _ _ (eq_false h2), ite_eq_right_of_eq_false _ _ (eq_false h0),
-      ite_eq_right_of_eq_false _ _ (eq_false h1)]
-    exact nan32_isNaN
-  · unfold atanfGW; simp +decide only [ite_true, ite_false]
-  · unfold atanfGW; simp +decide only [ite_true, ite_false]
-  · unfold atanfGW; rw [ite_eq_left_of_eq_true _ _ (eq_true (zero_tiny hx h0))]
-
-/-- **`mathri_atanf_p0` is faithful in every rounding mode**, with no axiom. -/
-theorem atanfFnW_faithful {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 c2 c3 d)
-    (name : String) (m : Mode) : AtanSpec32 ((atanfFnW W name).runM m) 0 := by
-  have hrun : (atanfFnW W name).runM m = atanfGW (atanKerM m W) :=
-    funext (atanfFnW_runM m W name)
-  rw [hrun]
-  refine ⟨fun x hx => ?_, atanfGW_ends _⟩
-  have hA0 := abs_nonneg (F32.val x)
-  obtain ⟨h0, h2⟩ := atan_bnd _ hA0
-  by_cases ht : (wordOf x &&& 0x7fffffff#32).toNat < (0x39800000#32).toNat
-  · have e : atanfGW (atanKerM m W) x = x := by
-      unfold atanfGW; rw [ite_eq_left_of_eq_true _ _ (eq_true ht)]
-    rw [e]
-    exact ⟨hx, oddW_tiny Real.arctan_neg h0 (tiny_atan_real hA0 (tiny_lt hx ht))⟩
-  · have e : atanfGW (atanKerM m W) x = sgnOr (ExecFloat.Binary.abs (F32.rndWF
-        (atanKerM m W (wordOf x &&& 0x7fffffff#32)))) (wordOf x) := by
-      unfold atanfGW
-      rw [ite_eq_right_of_eq_false _ _ (eq_false ht),
-        ite_eq_left_of_eq_true _ _ (eq_true (fin_ax hx))]
-    rw [e]
-    obtain ⟨hK, hb⟩ := atanKerM_spec m hI hx (tiny_ge hx ht)
-    exact oddW_faithful F32.rndWF_near Real.arctan_neg hx hK h0 h2 (rel30 h0 hb)
-
-/-- The same in round-to-nearest, for `Mathri.Atan.CertifiedAtanf`. -/
-theorem atanfFnW_faithful_rn {W : AtWords} {c1 c2 c3 : ℚ} {d : ℕ} (hI : AtInst W c1 c2 c3 d)
-    (name : String) : AtanSpec32 (atanfFnW W name).run 0 := by
-  have h := atanfFnW_faithful hI name .nearest
-  rwa [show (atanfFnW W name).runM .nearest = (atanfFnW W name).run from
-    funext (Fn1.runM_nearest _)] at h
 
 /-! ## asinf and acosf -/
 

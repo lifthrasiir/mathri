@@ -1,9 +1,9 @@
 /-
 The general case of `atan2f` around any core `K` of `Mathri.Atan.AtCoreOK` in a rounding mode `m`
 (`Mathri.Atan2.a2fGenGM`), with the last rounding `Mathri.F32.rndBF`, on finite `x ≠ 0`,
-`y ≠ 0`: the word of a binary32 within an ulp of `F` (`a2fGenGM_cases`), as
-`Mathri.Atan2.F32.AnyMode.Kernel` has it for the FMA-free core and the rounding on the words, with
-the same proof: `rndBF` is at least as close as `RN` (`Mathri.F32.rndBF_spec`).
+`y ≠ 0`: the word of a binary32 within an ulp of `F` (`a2fGenGM_cases`), with the
+proof of the old program on the FMA-free core and the rounding on the words: `rndBF` is at least as
+close as `RN` (`Mathri.F32.rndBF_spec`).
 -/
 module
 

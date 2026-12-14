@@ -5,8 +5,7 @@ The binary32 `sinh`, `cosh` and `tanh` with their last rounding on the words (`s
 underflow below `2^-126`, so the shell's own underflow flag on a subnormal `x` goes). The kernels
 `sinhKerM m`, `coshKerM m`, `tanhKerM m` have every binary64 operation and the extensions round in
 `m` (`E⁺`, `E⁻` are `Mathri.Exp.efKerM m`); the last rounding (`Mathri.F32.rndWF`) has no mode.
-`…FnW_runM`: the program run in `m` (`Mathri.IR.Fn1.runM`) is the model. `sinhfFnR` and `coshfFnR`
-are the same programs with the hardware's last rounding, for round-to-nearest (`…FnR_run`).
+`…FnW_runM`: the program run in `m` (`Mathri.IR.Fn1.runM`) is the model.
 -/
 module
 
@@ -77,29 +76,25 @@ def tanhfGW (fin : BitVec 32 → Binary32) (x : Binary32) : Binary32 :=
 
 /-! ## The programs -/
 
-/-- `oddIR` without exceptions, the kernel rounded by `rd`: on the words (`F32.rndWIR`, which raises
-underflow where the result is below `2^-126`), or by the hardware (`.rnd`, for round-to-nearest). -/
+/-- `oddIR` without exceptions, the kernel rounded on the words (`F32.rndWIR`, which raises
+underflow where the result is below `2^-126`). -/
 def oddIRW (lim big : BitVec 32) (ker : Exp [.u32, .u32, .f32] .f64)
-    (fl : Exp [.u32, .u32, .f32] .f32 → Exp [.u32, .u32, .f32] .f32 := id)
-    (rd : Exp [.u32, .u32, .f32] .f64 → Exp [.u32, .u32, .f32] .f32 := F32.rndWIR) :
-    Exp [.f32] .f32 :=
+    (fl : Exp [.u32, .u32, .f32] .f32 → Exp [.u32, .u32, .f32] .f32 := id) : Exp [.f32] .f32 :=
   -- [ux, x], then [ax, ux, x]
   .let_ (.bits (.var .zero))
   (.let_ (.and (.var .zero) (.word 0x7fffffff#32))
   (.ite (.ult (.var .zero) (.word lim))
-    (.ofBits (.xor (.bits (rd ker)) (.and (.var (.succ .zero)) (.word 0x80000000#32))))
+    (.ofBits (.xor (.bits (F32.rndWIR ker)) (.and (.var (.succ .zero)) (.word 0x80000000#32))))
     (.ite (.ult (.var .zero) (.word 0x7f800001#32))
       (fl (.ofBits (.xor (.word big) (.and (.var (.succ .zero)) (.word 0x80000000#32)))))
       (.ofBits (.word 0x7fc00000#32)))))
 
-/-- `coshfIR` without exceptions, the kernel rounded by `rd` (as `oddIRW`). -/
-def coshfIRW (S : ShWords)
-    (rd : Exp [.u32, .u32, .f32] .f64 → Exp [.u32, .u32, .f32] .f32 := F32.rndWIR) :
-    Exp [.f32] .f32 :=
+/-- `coshfIR` without exceptions, the kernel rounded on the words. -/
+def coshfIRW (S : ShWords) : Exp [.f32] .f32 :=
   .let_ (.bits (.var .zero))
   (.let_ (.and (.var .zero) (.word 0x7fffffff#32))
   (.ite (.ult (.var .zero) (.word 0x42b2d4fd#32))
-    (rd (coshKerIR S))
+    (F32.rndWIR (coshKerIR S))
     (.ite (.ult (.var .zero) (.word 0x7f800001#32))
       (ovfIR (.ofBits (.word 0x7f800000#32)))
       (.ofBits (.word 0x7fc00000#32)))))
@@ -111,19 +106,6 @@ def sinhfFnW (S : ShWords) (name : String) : Fn1 :=
 /-- `mathri_coshf_p0`. -/
 def coshfFnW (S : ShWords) (name : String) : Fn1 :=
   ⟨name, coshfIRW S⟩
-
-/-- The hardware's conversion, raising underflow on a result below `2^-126` (Annex F: `sinh` of a
-subnormal `x` is `x` rounded, exactly, but the function is inexact there). -/
-def rndUfIR {Γ : List Ty} (a : Exp Γ .f64) : Exp Γ .f32 :=
-  .let_ (.rnd a) (.flag .underflow (.var .zero) (.var .zero))
-
-/-- `mathri_sinhf_p0` for round-to-nearest: the kernel rounded by the hardware. -/
-def sinhfFnR (S : ShWords) (name : String) : Fn1 :=
-  ⟨name, oddIRW 0x42b2d4fd#32 0x7f800000#32 (sinhKerIR S) ovfIR rndUfIR⟩
-
-/-- `mathri_coshf_p0` for round-to-nearest: the kernel rounded by the hardware. -/
-def coshfFnR (S : ShWords) (name : String) : Fn1 :=
-  ⟨name, coshfIRW S .rnd⟩
 
 /-- `mathri_tanhf_p0`. -/
 def tanhfFnW (S : ShWords) (name : String) : Fn1 :=
@@ -188,22 +170,6 @@ theorem coshfFnW_runM (m : Mode) (S : ShWords) (name : String) (x : Binary32) :
     (coshfFnW S name).runM m x = coshfGW (fun ax => F32.rndWF (coshKerM m S ax)) x := by
   unfold Fn1.runM coshfFnW coshfIRW
   simp only [Exp.evalM, Env.get, F32.rndWIR_evalM, coshKerIR_evalM, decide_eq_true_eq]
-  rfl
-
-/-- **`sinhfFnR` is the model** in round-to-nearest. -/
-theorem sinhfFnR_run (S : ShWords) (name : String) (x : Binary32) :
-    (sinhfFnR S name).run x = sinhfGW (fun ax => F64.rndF (sinhKerM .nearest S ax)) x := by
-  rw [← Fn1.runM_nearest]
-  unfold Fn1.runM sinhfFnR oddIRW rndUfIR
-  simp only [Exp.evalM, Env.get, sinhKerIR_evalM, decide_eq_true_eq]
-  rfl
-
-/-- **`coshfFnR` is the model** in round-to-nearest. -/
-theorem coshfFnR_run (S : ShWords) (name : String) (x : Binary32) :
-    (coshfFnR S name).run x = coshfGW (fun ax => F64.rndF (coshKerM .nearest S ax)) x := by
-  rw [← Fn1.runM_nearest]
-  unfold Fn1.runM coshfFnR coshfIRW
-  simp only [Exp.evalM, Env.get, coshKerIR_evalM, decide_eq_true_eq]
   rfl
 
 end Mathri.Sinh

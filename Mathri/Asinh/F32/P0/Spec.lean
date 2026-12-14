@@ -1,8 +1,7 @@
 /-
 The binary32 `asinh`, `acosh` and `atanh` `p0` programs are faithful in every rounding mode, with
-no axiom, around any binary64 `log2` kernel of `Mathri.Asinh.LKerOK` (`asinhfGB_faithful`, …, as
-`Mathri.Asinh.F32.AnyMode.Spec` has them, with the last rounding `Mathri.F32.rndBF`, at least as
-close as `RN`, `Mathri.F32.rndBF_spec`): around the kernel with FMA they are `mathri_asinhf_p0`,
+no axiom, around any binary64 `log2` kernel of `Mathri.Asinh.LKerOK` (`asinhfGB_faithful`, …, with
+the last rounding `Mathri.F32.rndBF`, at least as close as `RN`, `Mathri.F32.rndBF_spec`): around the kernel with FMA they are `mathri_asinhf_p0`,
 `mathri_acoshf_p0`, `mathri_atanhf_p0` (`asinhfFnFma_faithful`, …), around the FMA-free kernel
 their FMA-free variants (`asinhfFnB_faithful`, …).
 -/

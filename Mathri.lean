@@ -491,7 +491,6 @@ public import Mathri.Log.F32.CR.TMD
 public import Mathri.Log.F32.Fn
 public import Mathri.Log.F32.Inst
 public import Mathri.Log.F32.P0.Fn
-public import Mathri.Log.F32.P0.NoFma
 public import Mathri.Log.F32.P0.Gen
 public import Mathri.Log.F32.P0.Spec
 public import Mathri.Log.F32.P1.Gen

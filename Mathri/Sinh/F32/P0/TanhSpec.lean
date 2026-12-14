@@ -4,7 +4,7 @@ mode, with no axiom, with FMA (`tanhfFnFma_faithful`) and without (`tanhfFnB_fai
 kernel is within `2^-34·tanh a` (`Mathri.Sinh.tanhKerGM_spec`), and the last rounding
 `Mathri.F32.rndBF` is at least as close as rounding to nearest. From `|x| ≥ 10` the program returns
 `±1`, which is `RN(tanh x)`. At `±0` it returns `x` once the kernel at `+0` rounds to `+0` in each
-mode. The shell's ends are those of `Mathri.Sinh.F32.AnyMode.Tanh`, copied here.
+mode.
 -/
 module
 

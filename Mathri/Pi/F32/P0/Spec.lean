@@ -3,8 +3,8 @@
 with the rounding error `PfKerOK` in every mode and the zero check `pfZeroOKG` (`pfFnG_spec`): with
 FMA and without, faithful off the zeros and poles, and the IEEE words there. The shell of
 `Mathri.Pi.pfFG` around a positive path that is faithful (`PosOKGG.acc`) and gives the words of
-`pfExact` at the multiples of `1/2` (`PosOKGG.grid`), as in `Mathri.Pi.pfFnW_spec`; the proofs
-follow `Mathri.Pi.pfF_acc` and its neighbours.
+`pfExact` at the multiples of `1/2` (`PosOKGG.grid`); the proofs follow
+`Mathri.Pi.pfF_acc` and its neighbours.
 -/
 module
 

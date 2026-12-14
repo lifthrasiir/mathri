@@ -1,17 +1,18 @@
 /-
 The binary32 `atan`, `asin` and `acos` (`Mathri.Atan.F32.Fn`) on the core of
-`Mathri.Atan.F32.Data`: `mathri_<f>_p0`, faithful in every rounding mode with no axiom
-(`Mathri.Atan.F32.AnyMode`), and `mathri_<f>_cr`, correctly rounded under `Mathri.TMD.<f>_tmd`,
-with its hard cases as exceptions.
+`Mathri.Atan.F32.Data`: `mathri_<f>_cr`, correctly rounded under `Mathri.TMD.<f>_tmd`, with its
+hard cases as exceptions, and the `p0` programs of `asinf` and `acosf`. The `p0` program of `atanf`
+is in `Mathri.Atan.F32.P0.Inst`.
 
-`mathri_asinf_p0` and `mathri_acosf_p0` are instead the programs of round-to-nearest on the
-square-root reduction (`Mathri.Atan.F32.P0.Fn`, with FMA); the registry runs `asinf_p0w` and
-`acosf_p0w` (`mathri_<f>_p0_any`) outside round-to-nearest, and `asinf_p0nf`, `acosf_p0nf` (the same
-programs under the public name) without FMA.
+`mathri_asinf_p0` and `mathri_acosf_p0` are the programs of round-to-nearest on the square-root
+reduction (`Mathri.Atan.F32.P0.Fn`, with FMA); the registry runs `asinf_p0w` and `acosf_p0w`
+(`mathri_<f>_p0_any`, faithful in every rounding mode with no axiom, `Mathri.Atan.F32.AnyMode`)
+outside round-to-nearest, and `asinf_p0nf`, `acosf_p0nf` (the same programs under the public name)
+without FMA.
 -/
 module
 
-import Mathri.Atan.F32.Spec
+public import Mathri.Atan.F32.Spec
 public import Mathri.Atan.F32.AnyMode.Spec
 public import Mathri.Atan.F32.P0.Fn
 public import Mathri.Atan.F32.Data
@@ -36,15 +37,6 @@ theorem atanf_zero : ZeroOK (atanfF W (exOf Mathri.TMD.atanfHard)) = true := by
 theorem asinf_zero : ZeroOK (asinfF W (exOf Mathri.TMD.asinfHard)) = true := by
   float_decide [ZeroOK, asinfG, asinKerF, atCoF, atKF, atTab, atPolyF, atRedF, ofW, sgnOr, atExF,
     exOf, extF, rndF, f64w, wSH, w64, wI64, wOne, wPI2, nan32, W, Mathri.TMD.asinfHard]
-
-def atanf_p0 : CertifiedAtanf where
-  fn := atanfFnW W "mathri_atanf_p0"
-  p := 0
-  theorem_ := "Mathri.Atan.F32.Inst.atanf_p0"
-  sound := atanfFnW_faithful_rn inst _
-
-theorem atanf_p0_any (m : Mathri.IR.Mode) : AtanSpec32 (atanf_p0.fn.runM m) 0 :=
-  atanfFnW_faithful inst _ m
 
 /-- The hash of the exceptions of `atanf_cr` (`tools/exhash.py --list atanfHard`). -/
 def atanfH : Mathri.IR.ExHash := ⟨0x3f063c8d#32, 5⟩

@@ -1,7 +1,8 @@
 /-
-The binary32 `atan`, `asin` and `acos` programs that keep their promise in every rounding mode
-(`mathri_atanf_p0`, `mathri_asinf_p0_any`, `mathri_acosf_p0_any`), and their models in a rounding
-mode `m` (`Mathri.IR.Exp.evalM`). Against the programs of `Mathri.Atan.F32.Fn`:
+The binary32 `asin` and `acos` programs that keep their promise in every rounding mode
+(`mathri_asinf_p0_any`, `mathri_acosf_p0_any`), the kernels in a rounding mode `m` that
+`mathri_atanf_p0` shares (`Mathri.Atan.F32.P0.AtanFn`), and their models in `m`
+(`Mathri.IR.Exp.evalM`). Against the programs of `Mathri.Atan.F32.Fn`:
 
 * no exceptions, and the binary64 kernel is rounded to binary32 on the words
   (`Mathri.F32.rndWIR`), the same in every mode;
@@ -78,15 +79,6 @@ end
 
 /-! ## The shells -/
 
-/-- `atanf` around a kernel on `ax`, its last rounding on the words. -/
-def atanfGW (ker : BitVec 32 → Binary64) (x : Binary32) : Binary32 :=
-  if (wordOf x &&& 0x7fffffff#32).toNat < (0x39800000#32).toNat then x
-  else if (wordOf x &&& 0x7fffffff#32).toNat < (0x7f800000#32).toNat then
-    sgnOr (ExecFloat.Binary.abs (F32.rndWF (ker (wordOf x &&& 0x7fffffff#32)))) (wordOf x)
-  else if (wordOf x &&& 0x7fffffff#32).toNat < (0x7f800001#32).toNat then
-    ExecFloat.Binary.ofNatBits ((wPI2f ^^^ (wordOf x &&& 0x80000000#32)).toNat)
-  else nan32
-
 /-- `asinf` around a kernel on `ax`, its last rounding `R`. -/
 def asinfGW (R : Binary64 → Binary32) (ker : BitVec 32 → Binary64) (x : Binary32) : Binary32 :=
   if (wordOf x &&& 0x7fffffff#32).toNat < (0x39800000#32).toNat then x
@@ -101,20 +93,6 @@ def acosfGW (R : Binary64 → Binary32) (ker : BitVec 32 → Binary64) (x : Bina
   else nan32
 
 /-! ## The programs -/
-
-/-- `mathri_atanf_p0`. -/
-def atanfIRW (W : AtWords) : Exp [.f32] .f32 :=
-  -- [ux, x], then [ax, ux, x]
-  .let_ (.bits (v# 0))
-  (.let_ (.and (v# 0) (.word 0x7fffffff#32))
-  (.ite (.ult (v# 0) (.word 0x39800000#32))
-    (.flag .underflow (v# 2) (v# 2))
-    (.ite (.ult (v# 0) (.word 0x7f800000#32))
-      (.ofBits (.xor (.bits (.abs (F32.rndWIR (atanKerIR W))))
-        (.and (v# 1) (.word 0x80000000#32))))
-      (.ite (.ult (v# 0) (.word 0x7f800001#32))
-        (.ofBits (.xor (.word wPI2f) (.and (v# 1) (.word 0x80000000#32))))
-        (.ofBits (.word 0x7fc00000#32))))))
 
 /-- `asinf` around a kernel on `[ax, ux, x]`, its last rounding `rd`. -/
 def asinfIRG (ker : Exp [.u32, .u32, .f32] .f64)
@@ -143,7 +121,6 @@ def asinfIRW (W : AtWords) : Exp [.f32] .f32 := asinfIRG (asinKerIR W) F32.rndWI
 /-- `mathri_acosf_p0_any`. -/
 def acosfIRW (W : AtWords) : Exp [.f32] .f32 := acosfIRG (acosKerIR W) F32.rndWIR
 
-def atanfFnW (W : AtWords) (name : String) : Fn1 := ⟨name, atanfIRW W⟩
 def asinfFnW (W : AtWords) (name : String) : Fn1 := ⟨name, asinfIRW W⟩
 def acosfFnW (W : AtWords) (name : String) : Fn1 := ⟨name, acosfIRW W⟩
 
@@ -162,11 +139,6 @@ theorem atKIR_evalM (W : AtWords) {Γ : List Ty} (q : Binary64) (ρ : Env Γ) :
   simp only [atKIR, Exp.evalM, Env.get, atPolyIR_evalM]
   rfl
 
-private theorem atanKerIR_evalM (W : AtWords) {Γ : List Ty} (ax : BitVec 32) (ρ : Env Γ) :
-    (atanKerIR W).evalM m pool (.cons ax ρ) = atanKerM m W ax := by
-  simp only [atanKerIR, Exp.evalM, Env.get, atKIR_evalM, decide_eq_true_eq]
-  rfl
-
 private theorem asinKerIR_evalM (W : AtWords) {Γ : List Ty} (ax : BitVec 32) (ρ : Env Γ) :
     (asinKerIR W).evalM m pool (.cons ax ρ) = asinKerM m W ax := by
   simp only [asinKerIR, atCoIR, Exp.evalM, Env.get, atKIR_evalM, decide_eq_true_eq]
@@ -178,12 +150,6 @@ private theorem acosKerIR_evalM (W : AtWords) {Γ : List Ty} (ux : BitVec 32) (�
   rfl
 
 end
-
-theorem atanfFnW_runM (m : Mode) (W : AtWords) (name : String) (x : Binary32) :
-    (atanfFnW W name).runM m x = atanfGW (atanKerM m W) x := by
-  unfold Fn1.runM atanfFnW atanfIRW
-  simp only [Exp.evalM, Env.get, F32.rndWIR_evalM, atanKerIR_evalM, decide_eq_true_eq]
-  rfl
 
 theorem asinfFnW_runM (m : Mode) (W : AtWords) (name : String) (x : Binary32) :
     (asinfFnW W name).runM m x = asinfGW F32.rndWF (asinKerM m W) x := by

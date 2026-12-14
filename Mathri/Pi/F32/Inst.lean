@@ -1,17 +1,15 @@
 /-
 The binary32 `sinpi`, `cospi` and `tanpi`, on the tables and the kernel of the correctly rounded
-`sinf` (`Mathri.Sin.F32.CR.Gen`): `mathri_{sin,cos,tan}pif_p0`, faithful in every rounding mode
-with no axiom (`Mathri.Pi.F32.AnyMode`), and
-`mathri_{sin,cos,tan}pif_cr`, correctly rounded under `Mathri.TMD.{sin,cos,tan}pif_tmd`, with their
-hard cases as exceptions.
+`sinf` (`Mathri.Sin.F32.CR.Gen`): `mathri_{sin,cos,tan}pif_cr`, correctly rounded under
+`Mathri.TMD.{sin,cos,tan}pif_tmd`, with their hard cases as exceptions. Their `p0` programs are in
+`Mathri.Pi.F32.P0.Inst`.
 
 And in binary32 arithmetic on the polynomial kernels of `Mathri.Pi.F32.PolyCert`
 (`Mathri.Pi.F32.PolyFn`): `mathri_{sin,cos}pif_p1` and `mathri_tanpif_p3`.
 -/
 module
 
-import Mathri.Pi.F32.Spec
-public import Mathri.Pi.F32.AnyMode.Spec
+public import Mathri.Pi.F32.Spec
 public import Mathri.Sin.F32.CR.Gen
 public import Mathri.Pi.F32.PolyCert
 
@@ -46,41 +44,6 @@ interval versions (`Mathri.Pi.F32.IN.Inst`) build on. -/
 theorem ok_p0 (fn : PiFn) : PfOK P W fn [] (some 0) :=
   ⟨inst, sn, cs, zero_ok, rfl, ⟨rfl, rfl⟩⟩
 
-/-! The positive path at the exact points, in each mode (checked in parallel). -/
-
-set_option maxRecDepth 100000 in
-private theorem zero_ok_rn : pfZeroOKM1 .nearest W = true := by
-  float_decide [pfZeroOKM1, pfExact, pfValM, pfClean, pfKerM, pfKFM, pfRndF, pfRndInf, F32.rndWF, W]
-
-set_option maxRecDepth 100000 in
-private theorem zero_ok_na : pfZeroOKM1 .nearestAway W = true := by
-  float_decide [pfZeroOKM1, pfExact, pfValM, pfClean, pfKerM, pfKFM, pfRndF, pfRndInf, F32.rndWF, W]
-
-set_option maxRecDepth 100000 in
-private theorem zero_ok_rz : pfZeroOKM1 .towardZero W = true := by
-  float_decide [pfZeroOKM1, pfExact, pfValM, pfClean, pfKerM, pfKFM, pfRndF, pfRndInf, F32.rndWF, W]
-
-set_option maxRecDepth 100000 in
-private theorem zero_ok_ru : pfZeroOKM1 .up W = true := by
-  float_decide [pfZeroOKM1, pfExact, pfValM, pfClean, pfKerM, pfKFM, pfRndF, pfRndInf, F32.rndWF, W]
-
-set_option maxRecDepth 100000 in
-private theorem zero_ok_rd : pfZeroOKM1 .down W = true := by
-  float_decide [pfZeroOKM1, pfExact, pfValM, pfClean, pfKerM, pfKFM, pfRndF, pfRndInf, F32.rndWF, W]
-
-set_option maxRecDepth 100000 in
-private theorem zero_ok_ra : pfZeroOKM1 .away W = true := by
-  float_decide [pfZeroOKM1, pfExact, pfValM, pfClean, pfKerM, pfKFM, pfRndF, pfRndInf, F32.rndWF, W]
-
-theorem zero_okM : pfZeroOKM W := fun m => by
-  cases m
-  · exact zero_ok_rn
-  · exact zero_ok_na
-  · exact zero_ok_rz
-  · exact zero_ok_ru
-  · exact zero_ok_rd
-  · exact zero_ok_ra
-
 /-- The hashes of the exceptions (`tools/exhash.py --list sinpifHard`, and so on). -/
 def sinH : Mathri.IR.ExHash := ⟨0x995975b5#32, 3⟩
 def cosH : Mathri.IR.ExHash := ⟨0xf53f8385#32, 4⟩
@@ -89,40 +52,6 @@ def tanH : Mathri.IR.ExHash := ⟨0xc94bdd21#32, 5⟩
 private theorem sinH_ok : sinH.use (pfEx sinpifHard) = true := by decide +kernel
 private theorem cosH_ok : cosH.use (pfEx cospifHard) = true := by decide +kernel
 private theorem tanH_ok : tanH.use (pfEx tanpifHard) = true := by decide +kernel
-
-/-- The faithful functions, the same in every rounding mode. -/
-def sinpif_p0 : CertifiedPi32 where
-  which := .sin
-  fn := pfFnW W .sin "mathri_sinpif_p0"
-  p := some 0
-  theorem_ := "Mathri.Pi.F32.Inst.sinpif_p0"
-  sound := pfFnW_spec_rn inst sn cs zero_okM .sin _
-
-def cospif_p0 : CertifiedPi32 where
-  which := .cos
-  fn := pfFnW W .cos "mathri_cospif_p0"
-  p := some 0
-  theorem_ := "Mathri.Pi.F32.Inst.cospif_p0"
-  sound := pfFnW_spec_rn inst sn cs zero_okM .cos _
-
-def tanpif_p0 : CertifiedPi32 where
-  which := .tan
-  fn := pfFnW W .tan "mathri_tanpif_p0"
-  p := some 0
-  theorem_ := "Mathri.Pi.F32.Inst.tanpif_p0"
-  sound := pfFnW_spec_rn inst sn cs zero_okM .tan _
-
-/-- **`mathri_sinpif_p0` is faithful in every rounding mode.** -/
-theorem sinpif_p0_any (m : Mathri.IR.Mode) : PiSpec32 .sin (sinpif_p0.fn.runM m) (some 0) :=
-  pfFnW_spec m inst sn cs zero_okM .sin _
-
-/-- **`mathri_cospif_p0` is faithful in every rounding mode.** -/
-theorem cospif_p0_any (m : Mathri.IR.Mode) : PiSpec32 .cos (cospif_p0.fn.runM m) (some 0) :=
-  pfFnW_spec m inst sn cs zero_okM .cos _
-
-/-- **`mathri_tanpif_p0` is faithful in every rounding mode.** -/
-theorem tanpif_p0_any (m : Mathri.IR.Mode) : PiSpec32 .tan (tanpif_p0.fn.runM m) (some 0) :=
-  pfFnW_spec m inst sn cs zero_okM .tan _
 
 /-- The correctly rounded functions. -/
 def sinpif_cr : CertifiedPi32 where

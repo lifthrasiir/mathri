@@ -17,11 +17,11 @@ public import Mathri.Sin.F32.P5.GenM256
 public import Mathri.Sin.F32.P3.GenM32768
 public import Mathri.Sin.F32.P0.GenM32768
 public import Mathri.Sin.F32.P3.Gen
-import Mathri.Sin.F32.P0.Gen
+public import Mathri.Sin.F32.P0.Gen
 public import Mathri.Sin.F32.P0.GenAny
 public import Mathri.Sin.F32.P3.GenCut256
 public import Mathri.Sin.F32.P3.GenCut4
-import Mathri.Sin.F32.CR.Gen
+public import Mathri.Sin.F32.CR.Gen
 public import Mathri.Cos.F32.P0.GenM32768
 public import Mathri.Cos.F32.P0.Gen
 public import Mathri.Cos.F32.P0.GenAny
@@ -49,49 +49,49 @@ public import Mathri.Tan.F64.P10.Gen
 public import Mathri.Tan.F64.P27.Gen
 public import Mathri.Tan.F64.CR.Gen
 public import Mathri.Tan.F64.CR.GenAcc
-import Mathri.Tan.F32.Inst
+public import Mathri.Tan.F32.Inst
 public import Mathri.Tan.F32.P0.Gen
 public import Mathri.Pi.F32.Inst
 public import Mathri.Pi.F32.P0.Inst
 public import Mathri.Pi.F32.IN.Inst
-import Mathri.Atan.F32.IN.Inst
+public import Mathri.Atan.F32.IN.Inst
 public import Mathri.Sinh.F32.IN.Inst
 public import Mathri.Asinh.F32.IN.Inst
 public import Mathri.Pi.F64.Inst
 public import Mathri.Pi.F64.IN.Inst
-import Mathri.Exp.F32.Inst
+public import Mathri.Exp.F32.Inst
 public import Mathri.Exp.F32.P0.Gen
-import Mathri.Exp2.F32.Inst
+public import Mathri.Exp2.F32.Inst
 public import Mathri.Exp2.F32.P0.Gen
-import Mathri.Exp2.F64.Inst
-import Mathri.Exp.F64.Inst
-import Mathri.Log2.F32.Inst
+public import Mathri.Exp2.F64.Inst
+public import Mathri.Exp.F64.Inst
+public import Mathri.Log2.F32.Inst
 public import Mathri.Log2.F32.P0.Gen
-import Mathri.Log2.F64.Inst
+public import Mathri.Log2.F64.Inst
 public import Mathri.Log2.F64.P1.Gen
 public import Mathri.Log2.F32.P1.Gen
-import Mathri.Log.F32.Inst
+public import Mathri.Log.F32.Inst
 public import Mathri.Log.F32.P0.Gen
-import Mathri.Log.F64.Inst
-import Mathri.Atan.F32.Inst
+public import Mathri.Log.F64.Inst
+public import Mathri.Atan.F32.Inst
 public import Mathri.Atan.F32.P0.Inst
-import Mathri.Atan.F64.CR.Inst
+public import Mathri.Atan.F64.CR.Inst
 public import Mathri.Atan.F64.IN.Inst
 public import Mathri.Atan2.F64.CR.Inst
 public import Mathri.Atan2.F64.P0.Inst
 public import Mathri.Atan.F64.P0.Inst
 public import Mathri.Atan.F64.P0.SqInst
 public import Mathri.Atan.Promise
-import Mathri.Asinh.F32.Inst
+public import Mathri.Asinh.F32.Inst
 public import Mathri.Asinh.F32.P0.Inst
 public import Mathri.Asinh.F64.Inst
 public import Mathri.Asinh.F64.CR.Inst
 public import Mathri.Asinh.Promise
-import Mathri.Sinh.F32.Inst
+public import Mathri.Sinh.F32.Inst
 public import Mathri.Sinh.F32.P0.Inst
 public import Mathri.Sinh.F64.Inst
 public import Mathri.Sinh.F64.P0.GenTanh
-import Mathri.Sinh.F64.CR.Inst
+public import Mathri.Sinh.F64.CR.Inst
 public import Mathri.Sinh.Promise
 public import Mathri.Log.F64.P1.Gen
 public import Mathri.Log.F32.P1.Gen

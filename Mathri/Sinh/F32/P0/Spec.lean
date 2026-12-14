@@ -6,8 +6,7 @@ rounding mode, with no axiom, with FMA (`sinhfFnFma_faithful`, `coshfFnFma_faith
 of `Mathri.Exp.F32.P0.Spec` and the polynomials of `Mathri.Sinh.F32.P0.Poly` and
 `Mathri.Sinh.F32.AnyMode.Poly`, and the last rounding `Mathri.F32.rndBF` is at least as close as
 rounding to nearest, so faithful (`rndBF_faithful_nonneg`). The ends of the range do not round; at
-`±0` the program returns `x` once the kernel at `+0` rounds to `+0` in each mode. The shells' ends
-are those of `Mathri.Sinh.F32.AnyMode.Spec`, copied here.
+`±0` the program returns `x` once the kernel at `+0` rounds to `+0` in each mode.
 -/
 module
 

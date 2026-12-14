@@ -9,7 +9,8 @@ Faithful results need far less than the correctly rounded `sinf`, so the bound i
   `(u + G)·|sin(πA)| + 2^-190`;
 * `|sin a| + |θ| ≤ 256·|sin(a + θ)|` for `a = jπ/128`, `|θ| ≤ π/256` (`sin_sum_le`),
 
-so the kernel is within `2^-39·|sin(πA)| + 2^-189` of `sin(πA)` (`pfKerM_spec`).
+so the kernel is within `2^-39·|sin(πA)| + 2^-189` of `sin(πA)` (`Mathri.Pi.pfKerGM_spec` in
+`Mathri.Pi.F32.P0.KerSpec`, for this kernel and the one with FMA).
 -/
 module
 

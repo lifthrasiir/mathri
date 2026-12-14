@@ -1,7 +1,7 @@
 /-
 A kernel `K` with the rounding error `PfKerOK` (the kernel of `sinf_cr` in any mode, with FMA,
 `pfKerOK_fma`, or without, `pfKerOK_plain`) at the exact reduced argument of the π functions: within
-`2^-39·|sin(πA)| + 2^-189` of `sin(πA)` (`pfKerGM_spec`), as `Mathri.Pi.pfKerM_spec`.
+`2^-39·|sin(πA)| + 2^-189` of `sin(πA)` (`pfKerGM_spec`).
 -/
 module
 
