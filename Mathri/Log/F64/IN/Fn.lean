@@ -10,19 +10,21 @@ The shell is `log2_in`'s (`Mathri.Log2.l64InShell`), and the main path that of `
     |y|·2^-62 < |d|                        → c = y, e = bits(d)
     otherwise                              → c = the accurate path on bits(x') | flag, e = bits(c)
 
-The accurate path truncates (`Mathri.Log.F64.IN.AccOut`). Without FMA (`nf`) the kernel is left
-out: every input but `1` takes the accurate path, as in `cr`'s FMA-free variant.
+The accurate path truncates (`Mathri.Log.F64.IN.AccOut`). Without FMA (`nf`), `h, l` come from
+log2's kernel with Dekker's products (`Mathri.Log2.l64dKer`) and `rh, l'` are `rh, d` of the head
+and tail without FMA (`Mathri.Log.lnHeadD`), as in `cr`'s FMA-free variant.
 -/
 module
 
 public import Mathri.Log.F64.Fn
 public import Mathri.Log2.F64.IN.Fn
+public import Mathri.Log.F64.NoFma.Core
 
 @[expose] public section
 
 namespace Mathri.Log
 
-open Mathri.IR Mathri.F64 Mathri.Log2 FloatLib.Floats
+open Mathri.IR Mathri.F64 Mathri.Log2 Mathri.NoFma FloatLib.Floats
 
 /-! ## The Lean model -/
 
@@ -34,7 +36,7 @@ def lnInFast (h l ca : Binary64) : Binary64 × BitVec 64 :=
     (y, BitVec.ofNat 64 (ExecFloat.Binary.toNatBits d))
   else withBits ca
 
-/-- The main path of `log_in` (`nf`: without the kernel), for an accurate path `acc` on a word:
+/-- The main path of `log_in` (`nf`: without FMA), for an accurate path `acc` on a word:
 `(c, e)`. -/
 def lnInMainF (nf : Bool) (W : L64Words) (acc : BitVec 64 → Binary64) (x : Binary64) :
     Binary64 × BitVec 64 :=
@@ -42,7 +44,10 @@ def lnInMainF (nf : Bool) (W : L64Words) (acc : BitVec 64 → Binary64) (x : Bin
   else
     let p := l64Pre x
     let w := BitVec.ofNat 64 (ExecFloat.Binary.toNatBits p.1) ||| p.2.2
-    if nf then withBits (acc w)
+    if nf then
+      let r := l64dKer W p.1 p.2.1
+      let q := lnHeadD r.1 r.2
+      lnInFast q.1 q.2 (acc w)
     else
       let r := l64Ker W p.1 p.2.1
       let q := lnHead r.1
@@ -64,12 +69,28 @@ def lnInMainIR (nf : Bool) (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 ::
   -- [x', a, ux, x]
   (.let_ (.or (.bits64 (v# 0)) (.ite (.ult (v# 2) (.word wMinN)) (.word 0x8000000000000000#64) (.word 0#64)))
   -- [w, x', a, ux, x]
-    (if nf then withBitsIR (.let_ (v# 0) (acc _))
+    (if nf then
+    (.let_ (v# 2) (.let_ (v# 2) (.unpack (l64dKerIR W)
+    -- [l, h, x', a, w, x', a, ux, x]
+    (.let_ (hiIR (v# 1) 27)
+    -- [h1, l, h, …]
+    (.let_ (.mul64 (v# 0) (.f64 wLnHa))
+    -- [rh, h1, l, h, …]
+    (.let_ (.add64 (.mul64 (v# 2) (.f64 wLnH))
+        (.add64 (.mul64 (v# 3) (.f64 wLnHb)) (.mul64 (.sub64 (v# 3) (v# 1)) (.f64 wLnHa))))
+    -- [d, rh, h1, l, h, …]
+    (.let_ (.add64 (v# 1) (v# 0))
+    -- [y, d, rh, h1, l, h, …]
+    (.let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
+    -- [dd, y, d, rh, h1, l, h, x', a, w, …]
+      (.ite (.lt64 (.mul64 (.ofBits64 (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)))
+            (.f64 Mathri.Exp2.wE62))
+          (.ofBits64 (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))))
+        (.tcons (v# 1) (.tcons (.bits64 (v# 0)) .tnil))
+        (withBitsIR (.let_ (v# 9) (acc _))))))))))))
     else
-    (.let_ (.let_ (v# 0) (acc _))
-    -- [ca, w, x', a, ux, x]
-    (.let_ (v# 3) (.let_ (v# 3) (.unpack (l64KerIR W)
-    -- [l, h, x', a, ca, w, x', a, ux, x]
+    (.let_ (v# 2) (.let_ (v# 2) (.unpack (l64KerIR W)
+    -- [l, h, x', a, w, x', a, ux, x]
     (.let_ (.mul64 (v# 1) (.f64 wLnH))
     -- [rh, l, h, …]
     (.let_ (.fma64 (v# 2) (.f64 wLnL) (.fma64 (v# 2) (.f64 wLnH) (.neg64 (v# 0))))
@@ -79,12 +100,12 @@ def lnInMainIR (nf : Bool) (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 ::
     (.let_ (.add64 (v# 2) (v# 0))
     -- [y, l', t, rh, l, h, …]
     (.let_ (.add64 (.sub64 (v# 3) (v# 0)) (v# 1))
-    -- [d, y, l', t, rh, l, h, x', a, ca, …]
+    -- [d, y, l', t, rh, l, h, x', a, w, …]
       (.ite (.lt64 (.mul64 (.ofBits64 (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)))
             (.f64 Mathri.Exp2.wE62))
           (.ofBits64 (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))))
         (.tcons (v# 1) (.tcons (.bits64 (v# 0)) .tnil))
-        (withBitsIR (v# 9))))))))))))))))
+        (withBitsIR (.let_ (v# 9) (acc _))))))))))))))))
 
 private theorem lnInMainIR_eval (nf : Bool) (W : L64Words) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
     {accF : BitVec 64 → Binary64} (hacc : AccIR64 acc accF) (x : Binary64) :
@@ -94,7 +115,7 @@ private theorem lnInMainIR_eval (nf : Bool) (W : L64Words) {acc : (Γ : List Ty)
   unfold AccIR64 at hacc
   unfold lnInMainF lnInFast l64Pre lnHead
   cases nf <;>
-  simp only [lnInMainIR, Exp.evalP, l64KerIR_eval, Env.pushT, List.reverseAux, Env.get,
+  simp only [lnInMainIR, Exp.evalP, l64KerIR_eval, l64dKerIR_eval, lnHeadD, hiIR, hi, hiWord, Env.pushT, List.reverseAux, Env.get,
     decide_eq_true_eq, hacc, withBitsIR_eval, withBits, Mathri.Exp2.absF, ite_true,
     Bool.false_eq_true, ite_false] <;>
   by_cases h1 : BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) = 0x3ff0000000000000#64 <;>

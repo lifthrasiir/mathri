@@ -64,7 +64,7 @@ When `MATHRI_IMPLS` is set to 1 (typically for tests), `mathri.h` also declares 
 | **[`expf`](docs/expf.md)** | 35.6 / 4.5 | 55.4 / 11.0 | 44.3 / 11.0 | 76.5 / 13.0 | ([`expf_tmd`](Mathri/Exp/F32/CR/TMD.lean#L43)) |
 | **[`hypot`](docs/hypot.md)** | 43.7 / 5.0 | 59.9 / 8.1 | 59.9 / 8.1 | 78.6 / 12.1 | — |
 | **[`hypotf`](docs/hypotf.md)** | 31.0 / 4.0 | 33.0 / 4.0 | 33.0 / 4.0 | 59.4 / 6.5 | — |
-| **[`log`](docs/log.md)** | 49.6 / 18.4 | 83.5 / 19.6 | 53.9 / 13.0 | 536 / 446 | [`log_tmd`](Mathri/Log/F64/CR/TMD.lean#L35) |
+| **[`log`](docs/log.md)** | 49.6 / 18.4 | 83.5 / 19.6 | 53.9 / 13.0 | 104 / 24.7 | [`log_tmd`](Mathri/Log/F64/CR/TMD.lean#L35) |
 | **[`log2`](docs/log2.md)** | 50.2 / 18.8 | 82.4 / 17.6 | 50.6 / 12.0 | 100 / 22.5 | [`log2_tmd`](Mathri/Log2/F64/CR/TMD.lean#L36) |
 | **[`log2f`](docs/log2f.md)** | 43.3 / 5.5 | 68.9 / 10.0 | 55.6 / 9.0 | 92.3 / 13.5 | ([`log2f_tmd`](Mathri/Log2/F32/CR/TMD.lean#L44)) |
 | **[`logf`](docs/logf.md)** | 36.0 / 6.0 | 75.5 / 11.4 | 59.1 / 9.0 | 97.1 / 15.1 | ([`logf_tmd`](Mathri/Log/F32/CR/TMD.lean#L70)) |

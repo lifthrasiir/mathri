@@ -2,7 +2,7 @@
 `mathri_log_in`, the enclosure of the binary64 `log` under the axiom `Mathri.TMD.log_in_tmd`
 (`Mathri.Log.lnInFn_spec`): the kernel and the data of `mathri_log_cr` (`Mathri.Log2.F64.Inst`),
 the accurate path with the truncating output (`log_accurate_in`), with FMA, and without (`inNoFma`:
-the accurate path alone off `x = 1`, as in `cr`'s FMA-free variant).
+log2's kernel and the product by `log 2` without FMA, as in `cr`'s FMA-free variant).
 -/
 module
 
@@ -26,7 +26,7 @@ def certified : CertifiedLogIn where
   theorem_ := "Mathri.Log.F64.IN.Gen.certified"
   sound := lnInFn_spec false inst (lnAccInCall_ir D) accIn _
 
-/-- The FMA-free variant: the accurate path alone off `x = 1`. -/
+/-- The FMA-free variant: the kernel and the product by `log 2` without FMA. -/
 def inNoFma : CertifiedLogIn where
   fn := lnInFn true W (lnAccInCall D) "mathri_log_in"
   theorem_ := "Mathri.Log.F64.IN.Gen.inNoFma"

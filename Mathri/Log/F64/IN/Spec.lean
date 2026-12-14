@@ -19,6 +19,7 @@ import Mathri.F64.Err
 import Mathri.F64.Word
 public import Mathri.Log.Spec
 import Mathri.Log2.F64.IN.Fast
+import Mathri.Log.F64.NoFma.Core
 
 @[expose] public section
 
@@ -132,6 +133,41 @@ private theorem lnInFast_encl {h l : Binary64} {y : ℝ} (fh : Fin64 h) (fl : Fi
     rw [← hA]
     linarith only [this, hel, hs, hA0]
 
+/-- **The fast path without FMA encloses `log x`**: `rh + d` within `117·2^-69·|log x|` and
+`|d| ≤ 2^-11·|log x|` meet `log2_in`'s test (`l64InFast_encl`). -/
+private theorem lnnInFast_encl {h l : Binary64} {y : ℝ} (fh : Fin64 h) (fl : Fin64 l)
+    (hrel : |val h + val l - y| ≤ 37 / 2 ^ 69 * |y|) (hlr : |val l| ≤ 1 / 2 ^ 12 * |y|)
+    (hy : 1 / 2 ^ 54 ≤ |y|) (hy1 : |y| ≤ 1074) (ca : Binary64)
+    (ht : Mathri.Exp2.absF ((lnHeadD h l).1 + (lnHeadD h l).2) * d64 Mathri.Exp2.wE62 <
+      Mathri.Exp2.absF ((lnHeadD h l).1 - ((lnHeadD h l).1 + (lnHeadD h l).2) + (lnHeadD h l).2)) :
+    Encl (endsSF (lnInFast (lnHeadD h l).1 (lnHeadD h l).2 ca).1
+        (lnInFast (lnHeadD h l).1 (lnHeadD h l).2 ca).2).1
+      (endsSF (lnInFast (lnHeadD h l).1 (lnHeadD h l).2 ca).1
+        (lnInFast (lnHeadD h l).1 (lnHeadD h l).2 ca).2).2
+      (y * Real.log 2) := by
+  have hf : lnInFast (lnHeadD h l).1 (lnHeadD h l).2 ca =
+      ((lnHeadD h l).1 + (lnHeadD h l).2, BitVec.ofNat 64 (ExecFloat.Binary.toNatBits
+        ((lnHeadD h l).1 - ((lnHeadD h l).1 + (lnHeadD h l).2) + (lnHeadD h l).2))) :=
+    ite_eq_left ht
+  rw [hf]
+  obtain ⟨f1, f2, E, hd, -⟩ := lnHeadD_spec fh fl hrel hlr hy hy1
+  obtain ⟨hb1, hb0⟩ := ln_bounds (hy1.trans (by norm_num)) (.inr hy)
+  have hΛ := Mathri.Real.log2_gt
+  have hP : |y * Real.log 2| = |y| * Real.log 2 := by
+    rw [abs_mul, abs_of_pos Mathri.Real.log2_pos]
+  have hP1 : 6931 / 10000 * |y| ≤ |y| * Real.log 2 := by nlinarith only [hΛ, abs_nonneg y]
+  have hYl : 1 / 2 ^ 55 ≤ |y * Real.log 2| := by
+    rcases hb0 with h0 | h0
+    · exfalso
+      rcases mul_eq_zero.1 h0 with h | h
+      · rw [h, abs_zero] at hy; norm_num at hy
+      · linarith only [h, Mathri.Real.log2_pos]
+    · exact h0
+  refine l64InFast_encl f1 f2 (K := 37 / 2 ^ 69 + 1 / 2 ^ 12 / 2 ^ 51 + 1 / 2 ^ 65) (by norm_num) E
+    ?_ hYl hb1 ht
+  rw [hP]
+  linarith only [hd, hP1, abs_nonneg y]
+
 /-- The branches of the main path. -/
 private theorem lnInMainF_one (nf : Bool) (W : L64Words) (acc : BitVec 64 → Binary64) {x : Binary64}
     (h : BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) = 0x3ff0000000000000#64) :
@@ -141,7 +177,11 @@ private theorem lnInMainF_one (nf : Bool) (W : L64Words) (acc : BitVec 64 → Bi
 private theorem lnInMainF_nf (W : L64Words) (acc : BitVec 64 → Binary64) {x : Binary64}
     (h : ¬ BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) = 0x3ff0000000000000#64) :
     lnInMainF true W acc x =
-      withBits (acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (l64Pre x).1) ||| (l64Pre x).2.2)) :=
+      lnInFast (lnHeadD (l64dKer W (l64Pre x).1 (l64Pre x).2.1).1
+          (l64dKer W (l64Pre x).1 (l64Pre x).2.1).2).1
+        (lnHeadD (l64dKer W (l64Pre x).1 (l64Pre x).2.1).1
+          (l64dKer W (l64Pre x).1 (l64Pre x).2.1).2).2
+        (acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (l64Pre x).1) ||| (l64Pre x).2.2)) :=
   (ite_eq_right h).trans (ite_eq_left rfl)
 
 private theorem lnInMainF_fma (W : L64Words) (acc : BitVec 64 → Binary64) {x : Binary64}
@@ -191,7 +231,19 @@ private theorem lnInMain_encl (nf : Bool) {W : L64Words} {c1h c1l c2h c2l c3 c4 
     · rw [lnInFast_fail _ _ _ ht]
       exact (hacc x hx hpos hne).2
   · rw [lnInMainF_nf W acc h1]
-    exact (hacc x hx hpos hne).2
+    set r := l64dKer W (l64Pre x).1 (l64Pre x).2.1
+    by_cases ht : Mathri.Exp2.absF ((lnHeadD r.1 r.2).1 + (lnHeadD r.1 r.2).2) *
+        d64 Mathri.Exp2.wE62 < Mathri.Exp2.absF ((lnHeadD r.1 r.2).1 -
+          ((lnHeadD r.1 r.2).1 + (lnHeadD r.1 r.2).2) + (lnHeadD r.1 r.2).2)
+    · obtain ⟨fh, fl, hrel, hlr, hy0⟩ := l64dMain_ok hI hx hpos
+      have hy : 1 / 2 ^ 54 ≤ |Real.logb 2 (val x)| := by
+        rcases hy0 with h | h
+        · exact absurd h (Real.logb_ne_zero_of_pos_of_ne_one one_lt_two hpos hne)
+        · exact h
+      rw [Mathri.Real.log_eq_logb2]
+      exact lnnInFast_encl fh fl hrel hlr hy (abs_logb2_le64 hx hpos) _ ht
+    · rw [lnInFast_fail _ _ _ ht]
+      exact (hacc x hx hpos hne).2
 
 /-- `log_in` keeps its promise. -/
 private theorem lnInF_spec (nf : Bool) {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
