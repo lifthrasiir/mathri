@@ -17,7 +17,7 @@ set_option maxRecDepth 100000
 namespace Mathri.Cos.F32.CR.Cert.E129
 
 /-- The bands of each block, in chunks. -/
-def qs : List (List (List ℕ)) := [
+private def qs : List (List (List ℕ)) := [
   [[96, 95], [96, 95], [96, 95], [96, 95]],
   [[96, 95], [96, 95], [96, 95, 94], [95, 94]],
   [[95, 94], [95, 94], [95, 94], [95, 94]],
@@ -52,7 +52,7 @@ def qs : List (List (List ℕ)) := [
   [[92, 91, 90], [93, 92, 91], [93, 92], [94, 93, 92]]]
 
 /-- The lanes checked alone (block, lane, binade) or hard (binade 0). -/
-def xs : List (ℕ × ℕ × ℕ) := [
+private def xs : List (ℕ × ℕ × ℕ) := [
   (1, 18136, 95), (22, 29656, 89), (123, 15270, 87)]
 
 private theorem c0 : checkSin (sinCfg true 129) (csAt 96 SinChainData.chain 129) (dsAt 96 SinChainData.chain 129) (x0At 96 SinChainData.chain 129) (excKeys xs) (4 * 0) (qs.getD 0 []) = true := by decide +kernel

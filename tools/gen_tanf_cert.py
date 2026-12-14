@@ -28,8 +28,8 @@ import lanetanf as T  # noqa: E402
 from lanetan import TANQ  # noqa: E402
 from leanmod import as_module
 
-# The lemmas these modules use only themselves (see `as_module`).
-PRIVATE = r't_c\d+_\d+|tiles_ok|lone_ok|cover|hard_ok|r_[0-9a-f]{8}'
+# The lemmas and data these modules use only themselves (see `as_module`).
+PRIVATE = r't_c\d+_\d+|tiles_ok|lone_ok|cover|hard_ok|r_[0-9a-f]{8}|c\d+_\d+|s\d+|cs|sts|lone'
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE = os.path.join(ROOT, ".lake", "gen_tanf_cert")

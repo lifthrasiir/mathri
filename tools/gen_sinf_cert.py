@@ -24,8 +24,8 @@ import time
 import lanesin as S
 from leanmod import as_module
 
-# The lemmas these modules use only themselves (see `as_module`).
-PRIVATE = r'c\d+|xs_ok|r_[0-9a-f]{8}'
+# The lemmas and data these modules use only themselves (see `as_module`).
+PRIVATE = r'c\d+|xs_ok|r_[0-9a-f]{8}|xs|qs'
 
 DELTA = 8               # binades per band
 PART = 4                # blocks per kernel check

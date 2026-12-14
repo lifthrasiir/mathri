@@ -7,8 +7,9 @@ in `@[expose] public section` (definitions keep their bodies visible to importer
 leaves any other text (C, a file already converted, a part of a file without imports) as it is,
 unless told that it is a whole Lean file.
 The generators pass what they write through it. `private`, a regular expression, marks `private` the
-top-level theorems whose names it matches in full: the lemmas a generated module uses only itself,
-which then stay out of its public `.olean`, so that importers neither load nor depend on them.
+top-level theorems and definitions whose names it matches in full: the lemmas and data a generated
+module uses only itself, which then stay out of its public `.olean`, so that importers neither load
+nor depend on them.
 `private_imports`, a regular expression, leaves the imports of the modules whose names it matches in
 full private (`import`): those the module's statements do not mention, which its importers then
 neither load nor depend on.
@@ -27,7 +28,7 @@ def _is_import(s):
     return s.startswith('import ')
 
 
-_THEOREM = re.compile(r'theorem (\S+)')
+_THEOREM = re.compile(r'(?:theorem|def) (\S+)')
 
 
 def _privatize(text, private):
