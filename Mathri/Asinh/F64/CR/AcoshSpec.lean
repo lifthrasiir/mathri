@@ -27,27 +27,28 @@ set_option exponentiation.threshold 2000
 
 set_option maxRecDepth 20000 in
 /-- **Ziv's test and the choice** on `1 + 2^-52 ≤ x < 2^1022`. -/
-private theorem acCRSel_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+private theorem acCRSel_spec (nf : Bool) {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {acc : BitVec 64 → Binary64}
     (hA : AcCRAccSpec acc) {x : Binary64} (hx : Fin64 x) (h1 : 1 + 1 / 2 ^ 52 ≤ val x)
     (h2 : val x < 2 ^ 1022)
     (hs : (F64.bits64 x).toNat < wBig.toNat → val x ≤ 2 ^ 25)
     (hb : ¬ (F64.bits64 x).toNat < wBig.toNat → 2 ^ 25 ≤ val x) :
-    Fin64 (acCRSel (asZiv W (acCRArg x).2 (acCRArg x).1) acc x) ∧
-      val (acCRSel (asZiv W (acCRArg x).2 (acCRArg x).1) acc x) =
+    Fin64 (acCRSel (asZivN nf W (acCRArg nf x).2 (acCRArg nf x).1) acc x) ∧
+      val (acCRSel (asZivN nf W (acCRArg nf x).2 (acCRArg nf x).1) acc x) =
         Model.roundAt fmt (Real.arcosh (val x)) := by
   unfold acCRSel
   split_ifs with hxor
   · exact hA x hx h1
   · have heq := eq_of_xor hxor
-    obtain ⟨fc, fX, hlo, r1, r2⟩ := acCRArg_spec hx h1 h2 hs hb
+    obtain ⟨fc, fX, hlo, r1, r2⟩ := acCRArg_spec nf hx h1 h2 hs hb
     have hL := arcosh_ge h1
     have hℓ1 := asL_le (abs_logb2_normal fX hlo) (le_trans (by norm_num) hL) r1 r2
-    exact asZiv_spec hI fX hlo fc (le_trans (by norm_num) hL) hℓ1 r2 r1 heq
+    exact asZivN_spec nf hI fX hlo fc (le_trans (by norm_num) hL) hℓ1 r2 r1 heq
 
 set_option maxRecDepth 8000 in
 /-- `acosh_cr` off its domain, on NaN and `+∞`. -/
-private theorem acCRF_ends (W : L64Words) (acc : BitVec 64 → Binary64) : AcoshEnds64 (acCRF W acc) := by
+private theorem acCRF_ends (nf : Bool) (W : L64Words) (acc : BitVec 64 → Binary64) :
+    AcoshEnds64 (acCRF nf W acc) := by
   refine ⟨?_, fun x hx hi => ?_⟩
   · unfold acCRF Mathri.F64.inf64
     rw [sp64_bits, sp64_inf_val]; norm_num
@@ -71,10 +72,10 @@ private theorem acCRF_ends (W : L64Words) (acc : BitVec 64 → Binary64) : Acosh
 
 set_option maxRecDepth 8000 in
 /-- **`acosh_cr` is correctly rounded**, given its accurate path. -/
-private theorem acCRF_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+private theorem acCRF_spec (nf : Bool) {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {acc : BitVec 64 → Binary64}
-    (hA : AcCRAccSpec acc) : AcoshSpec64CR (acCRF W acc) := by
-  refine ⟨fun x hx h1 => ?_, acCRF_ends W acc⟩
+    (hA : AcCRAccSpec acc) : AcoshSpec64CR (acCRF nf W acc) := by
+  refine ⟨fun x hx h1 => ?_, acCRF_ends nf W acc⟩
   have hw := toNatBits_lt64 x
   have hp : ExecFloat.Binary.toNatBits x < 2 ^ 63 := by
     by_contra hc
@@ -109,7 +110,7 @@ private theorem acCRF_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 
     have hx1 : 1 + 1 / 2 ^ 52 ≤ val x := by
       rw [va, ← wa_one1]; exact sp64_le (by norm_num) (by omega)
     split_ifs with h3
-    · exact acCRSel_spec hI hA hx hx1
+    · exact acCRSel_spec nf hI hA hx hx1
         (by rw [va, ← wa_huge]; exact sp64_lt (by omega) (by omega))
         (fun h => by
           rw [hb, wBig_toNat] at h; rw [va, ← wa_big]; exact sp64_le (by omega) h.le)
@@ -119,12 +120,12 @@ private theorem acCRF_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 
 
 /-- **`acosh_cr` as a program is correctly rounded**, for an accurate path program that computes
 `accF`. -/
-theorem acCRFn_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+theorem acCRFn_spec (nf : Bool) {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
     {acc : (Γ : List Mathri.IR.Ty) → Mathri.IR.Exp (.u64 :: Γ) .f64} {accF : BitVec 64 → Binary64}
     (hacc : AccIR64 acc accF) (hA : AcCRAccSpec accF) (name : String) :
-    AcoshSpec64CR (acCRFn W acc name).run := by
-  rw [show (acCRFn W acc name).run = acCRF W accF from funext (acCRFn_run W hacc name)]
-  exact acCRF_spec hI hA
+    AcoshSpec64CR (acCRFn nf W acc name).run := by
+  rw [show (acCRFn nf W acc name).run = acCRF nf W accF from funext (acCRFn_run nf W hacc name)]
+  exact acCRF_spec nf hI hA
 
 end Mathri.Asinh

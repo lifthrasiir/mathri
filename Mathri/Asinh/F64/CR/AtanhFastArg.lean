@@ -76,21 +76,22 @@ private theorem atCR_mid_real {T th tl c E : ℝ} (hT : 1 ≤ T) (hL : 1 / 2 ^ 2
     linarith only [h, k3, hε, k, k']
 
 /-- The arguments `(c, X)` of Ziv's test on `log X + c ≈ log((1 + a)/(1 - a))`. -/
-def atCRArg (a : Binary64) : Binary64 × Binary64 := ((atanhT a).2 / (atanhT a).1, (atanhT a).1)
+def atCRArg (nf : Bool) (a : Binary64) : Binary64 × Binary64 :=
+  ((atanhT nf a).2 / (atanhT nf a).1, (atanhT nf a).1)
 
 set_option maxRecDepth 8000 in
 /-- **The arguments of Ziv's test**, for a finite `2^-26 ≤ a ≤ 1 - 2^-53`. -/
-theorem atCRArg_spec {a : Binary64} (fa : Fin64 a) (ha0 : 1 / 2 ^ 26 ≤ val a)
+theorem atCRArg_spec (nf : Bool) {a : Binary64} (fa : Fin64 a) (ha0 : 1 / 2 ^ 26 ≤ val a)
     (ha1 : val a ≤ 1 - 1 / 2 ^ 53) :
-    Fin64 (atCRArg a).1 ∧ Fin64 (atCRArg a).2 ∧ 2 ^ (-1022 : ℤ) ≤ val (atCRArg a).2 ∧
-      |Real.log (val (atCRArg a).2) + val (atCRArg a).1 -
+    Fin64 (atCRArg nf a).1 ∧ Fin64 (atCRArg nf a).2 ∧ 2 ^ (-1022 : ℤ) ≤ val (atCRArg nf a).2 ∧
+      |Real.log (val (atCRArg nf a).2) + val (atCRArg nf a).1 -
           Real.log ((1 + val a) / (1 - val a))| ≤ Real.log ((1 + val a) / (1 - val a)) / 2 ^ 68 ∧
-      |val (atCRArg a).1| ≤ Real.log ((1 + val a) / (1 - val a)) / 2 ^ 20 := by
+      |val (atCRArg nf a).1| ≤ Real.log ((1 + val a) / (1 - val a)) / 2 ^ 20 := by
   have hu : u = 1 / 2 ^ 53 := by norm_num
   have hη : η ≤ 1 / 2 ^ 1000 := by norm_num
-  obtain ⟨fth, ftl, h1, -, htl, ht⟩ := atanhT_spec fa ha0 ha1
-  set th := (atanhT a).1
-  set tl := (atanhT a).2
+  obtain ⟨fth, ftl, h1, -, htl, ht⟩ := atanhT_spec nf fa ha0 ha1
+  set th := (atanhT nf a).1
+  set tl := (atanhT nf a).2
   have hth : 0 < val th := by linarith only [h1]
   have hε : |val tl / val th| ≤ 1 := by
     rw [abs_div, abs_of_pos hth, div_le_iff₀ hth]

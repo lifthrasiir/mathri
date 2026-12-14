@@ -54,10 +54,10 @@ private theorem asinhKF_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c
   unfold asinhKF asinhArg
   by_cases h : (F64.bits64 a).toNat < wBig.toNat
   · simp only [h, ↓reduceIte]
-    obtain ⟨fth, ftl, h1, -, htl, ht⟩ := asinhT_spec fa ha0 (hs h)
+    obtain ⟨fth, ftl, h1, -, htl, ht⟩ := asinhT_spec false fa ha0 (hs h)
     obtain ⟨fy, v, hv, ev⟩ := lnDD_spec hI fth ftl h1 htl
     refine ⟨fy, ?_⟩
-    show |val (lnDD W (asinhT a).1 (asinhT a).2) - _| ≤ _
+    show |val (lnDD W (asinhT false a).1 (asinhT false a).2) - _| ≤ _
     rw [hv]
     exact rn_faithful hL0 (asinh_mid_real ha0 h1 htl ht ev)
   · simp only [h, ↓reduceIte]

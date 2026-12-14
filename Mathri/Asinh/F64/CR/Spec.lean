@@ -68,7 +68,7 @@ theorem as_odd_cr {g : ℝ → ℝ} (hodd : ∀ t, g (-t) = -g t) {x z : Binary6
 
 set_option maxRecDepth 20000 in
 /-- **Ziv's test and the choice** on `a = |x|`, `2^-26 ≤ a < 2^1022`. -/
-private theorem asSel_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+private theorem asSel_spec (nf : Bool) {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {acc : BitVec 64 → Binary64}
     (hA : AsAccSpec acc) {x a : Binary64} (hx : Fin64 x)
     (hn : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63) (fa : Fin64 a)
@@ -76,23 +76,24 @@ private theorem asSel_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 
     (ha0 : 1 / 2 ^ 26 ≤ val a) (ha1 : val a < 2 ^ 1022)
     (hs : (F64.bits64 a).toNat < wBig.toNat → val a ≤ 2 ^ 25)
     (hb : ¬ (F64.bits64 a).toNat < wBig.toNat → 2 ^ 25 ≤ val a) :
-    Fin64 (asSel (asZiv W (asArgCR a).2 (asArgCR a).1) acc x) ∧
-      val (asSel (asZiv W (asArgCR a).2 (asArgCR a).1) acc x) =
+    Fin64 (asSel (asZivN nf W (asArgCR nf a).2 (asArgCR nf a).1) acc x) ∧
+      val (asSel (asZivN nf W (asArgCR nf a).2 (asArgCR nf a).1) acc x) =
         Model.roundAt fmt (Real.arsinh (val x)) := by
   unfold asSel
   split_ifs with hxor
   · exact hA x hx (by rw [hxa]; exact ha0)
   · have heq := eq_of_xor hxor
-    obtain ⟨fc, fX, hlo, h1, h2⟩ := asArgCR_spec fa ha0 ha1 hs hb
+    obtain ⟨fc, fX, hlo, h1, h2⟩ := asArgCR_spec nf fa ha0 ha1 hs hb
     have hL := arsinh_ge ha0
     have hℓ1 := asL_le (abs_logb2_normal fX hlo) (le_trans (by norm_num) hL) h1 h2
-    obtain ⟨fz, vz⟩ := asZiv_spec hI fX hlo fc (le_trans (by norm_num) hL) hℓ1 h2 h1 heq
+    obtain ⟨fz, vz⟩ := asZivN_spec nf hI fX hlo fc (le_trans (by norm_num) hL) hℓ1 h2 h1 heq
     rw [va] at vz
     exact as_odd_cr Real.arsinh_neg hx hn fz vz
 
 set_option maxRecDepth 8000 in
 /-- `asinh_cr` on NaN, `±∞` and `±0`. -/
-private theorem asinhCRF_ends (W : L64Words) (acc : BitVec 64 → Binary64) : AsinhEnds64 (asinhCRF W acc) := by
+private theorem asinhCRF_ends (nf : Bool) (W : L64Words) (acc : BitVec 64 → Binary64) :
+    AsinhEnds64 (asinhCRF nf W acc) := by
   refine ⟨?_, ?_, fun x hx => ?_, fun x hx h0 => ?_⟩
   · unfold asinhCRF Mathri.F64.inf64
     rw [sp64_absW, sp64_inf_val]; norm_num
@@ -107,10 +108,10 @@ private theorem asinhCRF_ends (W : L64Words) (acc : BitVec 64 → Binary64) : As
 
 set_option maxRecDepth 8000 in
 /-- **`asinh_cr` is correctly rounded**, given its accurate path. -/
-private theorem asinhCRF_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+private theorem asinhCRF_spec (nf : Bool) {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {acc : BitVec 64 → Binary64}
-    (hA : AsAccSpec acc) : AsinhSpec64CR (asinhCRF W acc) := by
-  refine ⟨fun x hx => ?_, asinhCRF_ends W acc⟩
+    (hA : AsAccSpec acc) : AsinhSpec64CR (asinhCRF nf W acc) := by
+  refine ⟨fun x hx => ?_, asinhCRF_ends nf W acc⟩
   have hfl := sp64_fin_lt hx
   unfold asinhCRF
   rw [sp64_absW, ite_eq_left_of_eq_true _ _ (eq_true (by omega)), wTiny_toNat, wHuge_toNat]
@@ -125,7 +126,7 @@ private theorem asinhCRF_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 
     rw [sp64_absW] at fa ta va
     have hb : (F64.bits64 (F64.d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63))).toNat =
         ExecFloat.Binary.toNatBits x % 2 ^ 63 := by rw [sp64_bits, ta]
-    exact asSel_spec hI hA hx hn fa va (by rw [hxa, va])
+    exact asSel_spec nf hI hA hx hn fa va (by rw [hxa, va])
       (by rw [va, ← sp64_wa_as]; exact sp64_le (by norm_num) (by omega))
       (by rw [va, ← wa_huge]; exact sp64_lt hn h3)
       (fun h => by
@@ -139,12 +140,13 @@ private theorem asinhCRF_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 
 
 /-- **`asinh_cr` as a program is correctly rounded**, for an accurate path program that computes
 `accF`. -/
-theorem asinhCRFn_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+theorem asinhCRFn_spec (nf : Bool) {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
     {acc : (Γ : List Mathri.IR.Ty) → Mathri.IR.Exp (.u64 :: Γ) .f64} {accF : BitVec 64 → Binary64}
     (hacc : AccIR64 acc accF) (hA : AsAccSpec accF) (name : String) :
-    AsinhSpec64CR (asinhCRFn W acc name).run := by
-  rw [show (asinhCRFn W acc name).run = asinhCRF W accF from funext (asinhCRFn_run W hacc name)]
-  exact asinhCRF_spec hI hA
+    AsinhSpec64CR (asinhCRFn nf W acc name).run := by
+  rw [show (asinhCRFn nf W acc name).run = asinhCRF nf W accF from
+    funext (asinhCRFn_run nf W hacc name)]
+  exact asinhCRF_spec nf hI hA
 
 end Mathri.Asinh

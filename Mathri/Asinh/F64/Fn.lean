@@ -32,7 +32,7 @@ def wTiny : BitVec 64 := 0x3e50000000000000#64
 
 /-- The arguments `(c, x)` of `lnAddF` for `asinh a`. -/
 def asinhArg (a : Binary64) : Binary64 × Binary64 :=
-  if (F64.bits64 a).toNat < wBig.toNat then ((asinhT a).2 / (asinhT a).1, (asinhT a).1)
+  if (F64.bits64 a).toNat < wBig.toNat then ((asinhT false a).2 / (asinhT false a).1, (asinhT false a).1)
   else (d64 wLnH, a)
 
 /-- `asinh a`, for a finite `a ≥ 2^-26`. -/
@@ -52,7 +52,7 @@ def asinh64F (W : L64Words) (x : Binary64) : Binary64 :=
 def asinhArgIR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
   .ite (.ult (.bits64 (v# 0)) (.word wBig))
     -- [th, tl, a, …]
-    (.unpack asinhTIR (.tcons (.div64 (v# 1) (v# 0)) (.tcons (v# 0) .tnil)))
+    (.unpack (asinhTIR false) (.tcons (.div64 (v# 1) (v# 0)) (.tcons (v# 0) .tnil)))
     (.tcons (.f64 wLnH) (.tcons (v# 0) .tnil))
 
 /-- `asinh a`, on `[a, …]`. -/

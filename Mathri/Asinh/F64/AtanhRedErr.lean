@@ -74,7 +74,7 @@ theorem atr_q {NH DH Q E : ℝ} (hn1 : 1 - 1 / 2 ^ 52 ≤ NH) (hn2 : NH ≤ 2 + 
 
 set_option maxRecDepth 8000 in
 /-- **The double-double quotient** `Q + QL` against `(1 + a)/(1 - a)`. -/
-theorem atanh_div_real {A NH NL DH DL Q R S S2 QL E : ℝ} (hA0 : 0 ≤ A)
+theorem atanh_div_real {A NH NL DH DL Q R S P S2 QL E : ℝ} (hA0 : 0 ≤ A)
     (hA1 : A ≤ 1 - 1 / 2 ^ 53)
     (hNH : |NH - (1 + A)| ≤ 1 / 2 ^ 53 * |1 + A| + E) (hN : NH + NL = 1 + A)
     (hDH : |DH - (1 - A)| ≤ 1 / 2 ^ 53 * |1 - A| + E)
@@ -82,7 +82,8 @@ theorem atanh_div_real {A NH NL DH DL Q R S S2 QL E : ℝ} (hA0 : 0 ≤ A)
     (hQ : |Q - NH / DH| ≤ 1 / 2 ^ 53 * |NH / DH| + E)
     (hR : |R - (-Q * DH + NH)| ≤ 1 / 2 ^ 53 * |-Q * DH + NH| + E)
     (hS : |S - (R + NL)| ≤ 1 / 2 ^ 53 * |R + NL| + E)
-    (hS2 : |S2 - (-Q * DL + S)| ≤ 1 / 2 ^ 53 * |-Q * DL + S| + E)
+    (hP : |P - Q * DL| ≤ 1 / 2 ^ 53 * |Q * DL| + E)
+    (hS2 : |S2 - (S - P)| ≤ 1 / 2 ^ 53 * |S - P| + E)
     (hQL : |QL - S2 / DH| ≤ 1 / 2 ^ 53 * |S2 / DH| + E)
     (hE0 : 0 ≤ E) (hE : E ≤ 1 / 2 ^ 1000) :
     |Q + QL - (1 + A) / (1 - A)| ≤ (1 + A) / (1 - A) / 2 ^ 98 ∧ |QL| ≤ Q / 2 ^ 48 := by
@@ -126,12 +127,20 @@ theorem atanh_div_real {A NH NL DH DL Q R S S2 QL E : ℝ} (hA0 : 0 ≤ A)
     have := mul_le_mul_of_nonneg_left eDL hQ0.le
     linarith only [this, hQD]
   -- `S2`
-  rw [show -Q * DL + S = S - Q * DL by ring] at hS2
   have bX3 : |S - Q * DL| ≤ 652 / 100 / 2 ^ 53 := by
     have := abs_sub S (Q * DL); linarith only [this, bS, bQDL]
-  have eS2 : |S2 - (S - Q * DL)| ≤ 7 / 2 ^ 106 := by
-    have := mul_le_mul_of_nonneg_left bX3 (by norm_num : (0 : ℝ) ≤ 1 / 2 ^ 53)
-    linarith only [hS2, this, hE]
+  have eP : |P - Q * DL| ≤ 3 / 2 ^ 106 := by
+    have := mul_le_mul_of_nonneg_left bQDL (by norm_num : (0 : ℝ) ≤ 1 / 2 ^ 53)
+    linarith only [hP, this, hE]
+  have bX4 : |S - P| ≤ 653 / 100 / 2 ^ 53 := by
+    have := abs_sub_abs_le_abs_sub (S - P) (S - Q * DL)
+    rw [show S - P - (S - Q * DL) = -(P - Q * DL) by ring, abs_neg] at this
+    linarith only [this, bX3, eP]
+  have eS2 : |S2 - (S - Q * DL)| ≤ 10 / 2 ^ 106 := by
+    have := mul_le_mul_of_nonneg_left bX4 (by norm_num : (0 : ℝ) ≤ 1 / 2 ^ 53)
+    have k := abs_add_le (S2 - (S - P)) (Q * DL - P)
+    rw [show S2 - (S - P) + (Q * DL - P) = S2 - (S - Q * DL) by ring, abs_sub_comm (Q * DL)] at k
+    linarith only [hS2, this, hE, k, eP]
   have bS2 : |S2| ≤ 66 / 10 / 2 ^ 53 := by
     have := abs_sub_abs_le_abs_sub S2 (S - Q * DL); linarith only [this, eS2, bX3]
   -- `QL`

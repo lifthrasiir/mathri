@@ -58,7 +58,7 @@ public import Mathri.Asinh.F64.CR.AtanhTiny
 public import Mathri.Asinh.F64.CR.Fn
 public import Mathri.Asinh.F64.CR.Inst
 public import Mathri.Asinh.F64.CR.NoFma
-public import Mathri.Asinh.F64.CR.NoFma.AccOnly
+public import Mathri.Asinh.F64.CR.NoFma.Ziv
 public import Mathri.Asinh.F64.CR.LinAcc
 public import Mathri.Asinh.F64.CR.LinKer
 public import Mathri.Asinh.F64.CR.LinPre
@@ -429,6 +429,7 @@ public import Mathri.F64.EndsSIR
 public import Mathri.F64.EndsZ
 public import Mathri.F64.ExcIR
 public import Mathri.F64.FastSum
+public import Mathri.F64.FmaN
 public import Mathri.F64.Horner
 public import Mathri.F64.Next
 public import Mathri.F64.Ops

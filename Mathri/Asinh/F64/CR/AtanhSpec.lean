@@ -86,35 +86,36 @@ private theorem atCR_half {z : Binary64} (fz : Fin64 z) {ℓ : ℝ} (hz : val z 
 
 set_option maxRecDepth 20000 in
 /-- **Ziv's test, the halving and the choice** on `a = |x|`, `2^-26 ≤ a ≤ 1 - 2^-53`. -/
-private theorem atCRSel_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+private theorem atCRSel_spec (nf : Bool) {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {acc : BitVec 64 → Binary64}
     (hA : AtAccSpec acc) {x a : Binary64} (hx : Fin64 x)
     (hn : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63) (fa : Fin64 a)
     (va : val a = wordAbs (ExecFloat.Binary.toNatBits x % 2 ^ 63)) (hxa : |val x| = val a)
     (ha0 : 1 / 2 ^ 26 ≤ val a) (ha1 : val a ≤ 1 - 1 / 2 ^ 53) :
-    Fin64 (atCRSel (asZiv W (atCRArg a).2 (atCRArg a).1) acc x) ∧
-      val (atCRSel (asZiv W (atCRArg a).2 (atCRArg a).1) acc x) =
+    Fin64 (atCRSel (asZivN nf W (atCRArg nf a).2 (atCRArg nf a).1) acc x) ∧
+      val (atCRSel (asZivN nf W (atCRArg nf a).2 (atCRArg nf a).1) acc x) =
         Model.roundAt fmt (Real.artanh (val x)) := by
   unfold atCRSel
   split_ifs with hxor
   · exact hA x hx (by rw [hxa]; exact le_trans (by norm_num) ha0)
       (by rw [hxa]; linarith only [ha1])
   · have heq := eq_of_xor hxor
-    obtain ⟨fc, fX, hlo, h1, h2⟩ := atCRArg_spec fa ha0 ha1
+    obtain ⟨fc, fX, hlo, h1, h2⟩ := atCRArg_spec nf fa ha0 ha1
     have hA0 : 0 ≤ val a := le_trans (by norm_num) ha0
     have hA1 : val a < 1 := by linarith only [ha1]
     have hTL : 1 / 2 ^ 26 ≤ Real.log ((1 + val a) / (1 - val a)) :=
       ha0.trans (log_atanhT_ge hA0 hA1)
     have hℓ0 : 0 ≤ Real.log ((1 + val a) / (1 - val a)) := le_trans (by norm_num) hTL
     have hℓ1 := asL_le (abs_logb2_normal fX hlo) hℓ0 h1 h2
-    obtain ⟨fz, vz⟩ := asZiv_spec hI fX hlo fc (le_trans (by norm_num) hTL) hℓ1 h2 h1 heq
+    obtain ⟨fz, vz⟩ := asZivN_spec nf hI fX hlo fc (le_trans (by norm_num) hTL) hℓ1 h2 h1 heq
     obtain ⟨fh, vh⟩ := atCR_half fz vz (le_trans (by norm_num) hTL) (by linarith only [hℓ1])
     rw [← artanh_half hA0 hA1, va] at vh
     exact as_odd_cr artanh_odd hx hn fh vh
 
 set_option maxRecDepth 8000 in
 /-- `atanh_cr` at `±1`, off `[-1, 1]` and on `±0`. -/
-private theorem atanhCRF_ends (W : L64Words) (acc : BitVec 64 → Binary64) : AtanhEnds64 (atanhCRF W acc) := by
+private theorem atanhCRF_ends (nf : Bool) (W : L64Words) (acc : BitVec 64 → Binary64) :
+    AtanhEnds64 (atanhCRF nf W acc) := by
   refine ⟨?_, ?_, fun x hx => ?_, fun x hx h0 => ?_⟩
   · unfold atanhCRF; rfl
   · unfold atanhCRF; rfl
@@ -131,10 +132,10 @@ private theorem atanhCRF_ends (W : L64Words) (acc : BitVec 64 → Binary64) : At
 
 set_option maxRecDepth 8000 in
 /-- **`atanh_cr` is correctly rounded**, given its accurate path. -/
-private theorem atanhCRF_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+private theorem atanhCRF_spec (nf : Bool) {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {acc : BitVec 64 → Binary64}
-    (hA : AtAccSpec acc) : AtanhSpec64CR (atanhCRF W acc) := by
-  refine ⟨fun x hx hx1 => ?_, atanhCRF_ends W acc⟩
+    (hA : AtAccSpec acc) : AtanhSpec64CR (atanhCRF nf W acc) := by
+  refine ⟨fun x hx hx1 => ?_, atanhCRF_ends nf W acc⟩
   have hfl := sp64_fin_lt hx
   unfold atanhCRF
   rw [sp64_absW, atCRwTiny_toNat, wTiny_toNat]
@@ -155,7 +156,7 @@ private theorem atanhCRF_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 
       · rw [ite_eq_left_of_eq_true _ _ (eq_true h3)]
         exact hA x hx (by rw [hxa, ← atCR_wa27]; exact sp64_le (by norm_num) (by omega)) hx1
       · rw [ite_eq_right_of_eq_false _ _ (eq_false h3)]
-        exact atCRSel_spec hI hA hx hn fa va (by rw [hxa, va])
+        exact atCRSel_spec nf hI hA hx hn fa va (by rw [hxa, va])
           (by rw [va, ← sp64_wa_as]; exact sp64_le (by norm_num) (by omega))
           (by rw [va, ← atanh_wa_lt1]; exact sp64_le hn (by omega))
   · exfalso
@@ -168,12 +169,13 @@ private theorem atanhCRF_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 
 
 /-- **`atanh_cr` as a program is correctly rounded**, for an accurate path program that computes
 `accF`. -/
-theorem atanhCRFn_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+theorem atanhCRFn_spec (nf : Bool) {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
     {acc : (Γ : List Mathri.IR.Ty) → Mathri.IR.Exp (.u64 :: Γ) .f64} {accF : BitVec 64 → Binary64}
     (hacc : AccIR64 acc accF) (hA : AtAccSpec accF) (name : String) :
-    AtanhSpec64CR (atanhCRFn W acc name).run := by
-  rw [show (atanhCRFn W acc name).run = atanhCRF W accF from funext (atanhCRFn_run W hacc name)]
-  exact atanhCRF_spec hI hA
+    AtanhSpec64CR (atanhCRFn nf W acc name).run := by
+  rw [show (atanhCRFn nf W acc name).run = atanhCRF nf W accF from
+    funext (atanhCRFn_run nf W hacc name)]
+  exact atanhCRF_spec nf hI hA
 
 end Mathri.Asinh

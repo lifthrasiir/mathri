@@ -26,7 +26,7 @@ open Mathri.IR Mathri.F64 Mathri.Log2 Mathri.Log FloatLib.Floats
 
 /-- The arguments `(c, x)` of `lnAddF` for `acosh x`. -/
 def acoshArg (x : Binary64) : Binary64 × Binary64 :=
-  if (F64.bits64 x).toNat < wBig.toNat then ((acoshT x).2 / (acoshT x).1, (acoshT x).1)
+  if (F64.bits64 x).toNat < wBig.toNat then ((acoshT false x).2 / (acoshT false x).1, (acoshT false x).1)
   else (d64 wLnH, x)
 
 /-- `acosh x`, for a finite `x > 1`. -/
@@ -49,7 +49,7 @@ def acosh64F (W : L64Words) (x : Binary64) : Binary64 :=
 def acoshArgIR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
   .ite (.ult (.bits64 (v# 0)) (.word wBig))
     -- [th, tl, x, …]
-    (.unpack acoshTIR (.tcons (.div64 (v# 1) (v# 0)) (.tcons (v# 0) .tnil)))
+    (.unpack (acoshTIR false) (.tcons (.div64 (v# 1) (v# 0)) (.tcons (v# 0) .tnil)))
     (.tcons (.f64 wLnH) (.tcons (v# 0) .tnil))
 
 /-- `acosh x`, on `[x, …]`. -/

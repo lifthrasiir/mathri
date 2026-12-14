@@ -21,14 +21,14 @@ set_option exponentiation.threshold 2000
 
 set_option maxRecDepth 40000 in
 /-- **The arguments of Ziv's test**, given the branch the word test takes. -/
-theorem acCRArg_spec {a : Binary64} (fa : Fin64 a) (ha0 : 1 + 1 / 2 ^ 52 ≤ val a)
+theorem acCRArg_spec (nf : Bool) {a : Binary64} (fa : Fin64 a) (ha0 : 1 + 1 / 2 ^ 52 ≤ val a)
     (ha1 : val a < 2 ^ 1022)
     (hs : (F64.bits64 a).toNat < wBig.toNat → val a ≤ 2 ^ 25)
     (hb : ¬ (F64.bits64 a).toNat < wBig.toNat → 2 ^ 25 ≤ val a) :
-    Fin64 (acCRArg a).1 ∧ Fin64 (acCRArg a).2 ∧ 2 ^ (-1022 : ℤ) ≤ val (acCRArg a).2 ∧
-      |Real.log (val (acCRArg a).2) + val (acCRArg a).1 - Real.arcosh (val a)| ≤
+    Fin64 (acCRArg nf a).1 ∧ Fin64 (acCRArg nf a).2 ∧ 2 ^ (-1022 : ℤ) ≤ val (acCRArg nf a).2 ∧
+      |Real.log (val (acCRArg nf a).2) + val (acCRArg nf a).1 - Real.arcosh (val a)| ≤
         Real.arcosh (val a) / 2 ^ 68 ∧
-      |val (acCRArg a).1| ≤ Real.arcosh (val a) / 2 ^ 20 := by
+      |val (acCRArg nf a).1| ≤ Real.arcosh (val a) / 2 ^ 20 := by
   have hu : u = 1 / 2 ^ 53 := by norm_num
   have hη := η_tiny
   have hη0 : 0 ≤ η := by positivity
@@ -36,9 +36,9 @@ theorem acCRArg_spec {a : Binary64} (fa : Fin64 a) (ha0 : 1 + 1 / 2 ^ 52 ≤ val
   unfold acCRArg
   by_cases h : (F64.bits64 a).toNat < wBig.toNat
   · simp only [h, ↓reduceIte]
-    obtain ⟨fth, ftl, h1, htl, ht⟩ := acoshT_spec fa ha0 (hs h)
-    set th := (acoshT a).1
-    set tl := (acoshT a).2
+    obtain ⟨fth, ftl, h1, htl, ht⟩ := acoshT_spec nf fa ha0 (hs h)
+    set th := (acoshT nf a).1
+    set tl := (acoshT nf a).2
     have hth : 0 < val th := by linarith only [h1]
     have hε : |val tl / val th| ≤ 1 := by
       rw [abs_div, abs_of_pos hth, div_le_iff₀ hth]

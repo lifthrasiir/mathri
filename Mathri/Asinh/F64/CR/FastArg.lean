@@ -27,14 +27,14 @@ theorem quarter_spec : Fin64 (d64 wQuarter) ∧ val (d64 wQuarter) = 1 / 4 := by
 
 set_option maxRecDepth 40000 in
 /-- **The arguments of Ziv's test**, given the branch the word test takes. -/
-theorem asArgCR_spec {a : Binary64} (fa : Fin64 a) (ha0 : 1 / 2 ^ 26 ≤ val a)
+theorem asArgCR_spec (nf : Bool) {a : Binary64} (fa : Fin64 a) (ha0 : 1 / 2 ^ 26 ≤ val a)
     (ha1 : val a < 2 ^ 1022)
     (hs : (F64.bits64 a).toNat < wBig.toNat → val a ≤ 2 ^ 25)
     (hb : ¬ (F64.bits64 a).toNat < wBig.toNat → 2 ^ 25 ≤ val a) :
-    Fin64 (asArgCR a).1 ∧ Fin64 (asArgCR a).2 ∧ 2 ^ (-1022 : ℤ) ≤ val (asArgCR a).2 ∧
-      |Real.log (val (asArgCR a).2) + val (asArgCR a).1 - Real.arsinh (val a)| ≤
+    Fin64 (asArgCR nf a).1 ∧ Fin64 (asArgCR nf a).2 ∧ 2 ^ (-1022 : ℤ) ≤ val (asArgCR nf a).2 ∧
+      |Real.log (val (asArgCR nf a).2) + val (asArgCR nf a).1 - Real.arsinh (val a)| ≤
         Real.arsinh (val a) / 2 ^ 68 ∧
-      |val (asArgCR a).1| ≤ Real.arsinh (val a) / 2 ^ 20 := by
+      |val (asArgCR nf a).1| ≤ Real.arsinh (val a) / 2 ^ 20 := by
   have hu : u = 1 / 2 ^ 53 := by norm_num
   have hη := η_tiny
   have hη0 : 0 ≤ η := by positivity
@@ -42,9 +42,9 @@ theorem asArgCR_spec {a : Binary64} (fa : Fin64 a) (ha0 : 1 / 2 ^ 26 ≤ val a)
   unfold asArgCR
   by_cases h : (F64.bits64 a).toNat < wBig.toNat
   · simp only [h, ↓reduceIte]
-    obtain ⟨fth, ftl, h1, -, htl, ht⟩ := asinhT_spec fa ha0 (hs h)
-    set th := (asinhT a).1
-    set tl := (asinhT a).2
+    obtain ⟨fth, ftl, h1, -, htl, ht⟩ := asinhT_spec nf fa ha0 (hs h)
+    set th := (asinhT nf a).1
+    set tl := (asinhT nf a).2
     have hth : 0 < val th := by linarith only [h1]
     have hε : |val tl / val th| ≤ 1 := by
       rw [abs_div, abs_of_pos hth, div_le_iff₀ hth]

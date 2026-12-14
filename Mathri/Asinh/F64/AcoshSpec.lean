@@ -39,10 +39,10 @@ private theorem acoshKF_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c
   unfold acoshKF acoshArg
   by_cases h : (F64.bits64 x).toNat < wBig.toNat
   · simp only [h, ↓reduceIte]
-    obtain ⟨fth, ftl, h1, htl, ht⟩ := acoshT_spec fx hx0 (hs h)
+    obtain ⟨fth, ftl, h1, htl, ht⟩ := acoshT_spec false fx hx0 (hs h)
     obtain ⟨fy, v, hv, ev⟩ := lnDD_spec hI fth ftl h1 htl
     refine ⟨fy, ?_⟩
-    show |val (lnDD W (acoshT x).1 (acoshT x).2) - _| ≤ _
+    show |val (lnDD W (acoshT false x).1 (acoshT false x).2) - _| ≤ _
     rw [hv]
     exact rn_faithful hL0 (acosh_mid_real hx0 h1 htl ht ev)
   · simp only [h, ↓reduceIte]

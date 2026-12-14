@@ -106,7 +106,7 @@ private theorem atanhKF_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c
     (ha0 : 1 / 2 ^ 26 ≤ val a) (ha1 : val a ≤ 1 - 1 / 2 ^ 53) :
     Fin64 (atanhKF W a) ∧
       |val (atanhKF W a) - Real.artanh (val a)| ≤ ulp (Real.artanh (val a)) := by
-  obtain ⟨fq, fql, hQ1, -, hQL, ht⟩ := atanhT_spec fa ha0 ha1
+  obtain ⟨fq, fql, hQ1, -, hQL, ht⟩ := atanhT_spec false fa ha0 ha1
   obtain ⟨fy, v, hv, ev⟩ := lnDD_spec hI fq fql hQ1 hQL
   set A := val a
   have hA0 : 0 ≤ A := le_trans (by norm_num) ha0

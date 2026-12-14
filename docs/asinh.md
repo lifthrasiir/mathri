@@ -1,6 +1,6 @@
 # `mathri_asinh_*`, `mathri_acosh_*`, `mathri_atanh_*`: binary64 inverse hyperbolic functions
 
-Each function has its public names: `mathri_<f>_p0` (faithful, no axiom) and `mathri_<f>_cr` (correctly rounded under `Mathri.TMD.<f>_tmd`), the ladders in [`Mathri/Registry.lean`](../Mathri/Registry.lean). The `p0` and `cr` programs need an FMA; see [Without FMA](#without-fma).
+Each function has its public names: `mathri_<f>_p0` (faithful, no axiom) and `mathri_<f>_cr` (correctly rounded under `Mathri.TMD.<f>_tmd`), the ladders in [`Mathri/Registry.lean`](../Mathri/Registry.lean). The `p0` programs need FMA; the `cr` programs also run without it ([Without FMA](#without-fma)).
 
 ## Timings
 
@@ -9,32 +9,32 @@ On an Apple M4, measured as in the [README](../README.md#functions): `asinh` on 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
 | libm `asinh` | 109 / 37.1 | 109 / 37.3 | 109 / 37.3 | 109 / 37.2 |
-| `mathri_asinh_cr` | 124 / 30.3<br>(1216 / 1187) | 204 / 205<br>(1298 / 1302) | 203 / 203<br>(1300 / 1303) | 204 / 205<br>(1299 / 1304) |
-| `mathri_asinh_cr_x2` | 130 / 24.7<br>(2415 / 1190) | 230 / 116<br>(2496 / 1252) | 230 / 116<br>(2497 / 1253) | 230 / 116<br>(2496 / 1252) |
-| `mathri_asinh_cr_x4` | 162 / 22.5<br>(4771 / 1190) | 285 / 68.2<br>(4924 / 1226) | 285 / 68.2<br>(4927 / 1227) | 284 / 68.1<br>(4926 / 1226) |
-| `mathri_asinh_cr_x8` | 190 / 19.3<br>(9536 / 1190) | 316 / 38.1<br>(9708 / 1211) | 315 / 38.1<br>(9714 / 1212) | 314 / 38.2<br>(9715 / 1211) |
-| `mathri_asinh_p0` | 121 / 26.4<br>(—) | 200 / 201<br>(—) | 200 / 200<br>(—) | 199 / 200<br>(—) |
-| `mathri_asinh_p0_x2` | 120 / 18.2<br>(—) | 225 / 114<br>(—) | 225 / 114<br>(—) | 225 / 113<br>(—) |
-| `mathri_asinh_p0_x4` | 149 / 18.5<br>(—) | 267 / 63.7<br>(—) | 267 / 63.6<br>(—) | 267 / 63.5<br>(—) |
-| `mathri_asinh_p0_x8` | 161 / 14.5<br>(—) | 283 / 34.5<br>(—) | 283 / 34.4<br>(—) | 282 / 34.5<br>(—) |
+| `mathri_asinh_cr` | 124 / 30.3<br>(139 / 50.7) | 199 / 202<br>(216 / 223) | 201 / 202<br>(216 / 223) | 199 / 202<br>(216 / 223) |
+| `mathri_asinh_cr_x2` | 130 / 24.8<br>(148 / 37.4) | 230 / 116<br>(251 / 128) | 230 / 116<br>(252 / 128) | 230 / 116<br>(251 / 128) |
+| `mathri_asinh_cr_x4` | 162 / 22.5<br>(195 / 34.9) | 285 / 68.1<br>(320 / 77.0) | 285 / 68.2<br>(320 / 76.8) | 284 / 68.0<br>(319 / 76.9) |
+| `mathri_asinh_cr_x8` | 190 / 19.3<br>(282 / 31.1) | 315 / 38.1<br>(409 / 49.6) | 316 / 38.1<br>(410 / 49.6) | 315 / 38.2<br>(409 / 50.0) |
+| `mathri_asinh_p0` | 121 / 26.4<br>(—) | 201 / 203<br>(—) | 201 / 204<br>(—) | 201 / 203<br>(—) |
+| `mathri_asinh_p0_x2` | 121 / 18.2<br>(—) | 225 / 114<br>(—) | 225 / 114<br>(—) | 225 / 114<br>(—) |
+| `mathri_asinh_p0_x4` | 149 / 18.4<br>(—) | 268 / 63.6<br>(—) | 268 / 64.0<br>(—) | 268 / 63.8<br>(—) |
+| `mathri_asinh_p0_x8` | 161 / 14.5<br>(—) | 284 / 34.5<br>(—) | 284 / 34.6<br>(—) | 284 / 34.5<br>(—) |
 | libm `atanh` | 77.8 / 21.3 | 77.8 / 21.1 | 77.8 / 21.3 | 77.8 / 21.2 |
-| `mathri_atanh_cr` | 113 / 26.7<br>(959 / 924) | 192 / 194<br>(1024 / 1027) | 191 / 195<br>(1025 / 1027) | 192 / 195<br>(1024 / 1026) |
-| `mathri_atanh_cr_x2` | 119 / 20.2<br>(1881 / 923) | 202 / 102<br>(1958 / 980) | 202 / 102<br>(1959 / 980) | 202 / 102<br>(1959 / 980) |
-| `mathri_atanh_cr_x4` | 149 / 19.7<br>(3696 / 921) | 253 / 60.1<br>(3846 / 957) | 252 / 60.2<br>(3848 / 957) | 253 / 60.1<br>(3848 / 956) |
-| `mathri_atanh_cr_x8` | 171 / 17.0<br>(7384 / 921) | 286 / 34.5<br>(7548 / 942) | 286 / 34.6<br>(7552 / 942) | 286 / 34.7<br>(7548 / 942) |
-| `mathri_atanh_p0` | 110 / 23.7<br>(—) | 187 / 187<br>(—) | 187 / 187<br>(—) | 187 / 187<br>(—) |
-| `mathri_atanh_p0_x2` | 111 / 16.0<br>(—) | 196 / 97.4<br>(—) | 196 / 97.3<br>(—) | 196 / 97.3<br>(—) |
-| `mathri_atanh_p0_x4` | 138 / 16.3<br>(—) | 234 / 56.8<br>(—) | 233 / 56.6<br>(—) | 234 / 56.7<br>(—) |
-| `mathri_atanh_p0_x8` | 150 / 13.1<br>(—) | 251 / 30.8<br>(—) | 252 / 30.8<br>(—) | 251 / 31.0<br>(—) |
+| `mathri_atanh_cr` | 113 / 26.8<br>(128 / 44.1) | 192 / 195<br>(206 / 209) | 191 / 195<br>(206 / 209) | 192 / 196<br>(206 / 209) |
+| `mathri_atanh_cr_x2` | 119 / 20.1<br>(136 / 31.5) | 202 / 102<br>(217 / 114) | 202 / 102<br>(217 / 114) | 202 / 102<br>(218 / 114) |
+| `mathri_atanh_cr_x4` | 149 / 19.7<br>(181 / 30.6) | 253 / 60.2<br>(283 / 67.4) | 252 / 60.1<br>(281 / 67.4) | 253 / 60.2<br>(283 / 67.3) |
+| `mathri_atanh_cr_x8` | 172 / 17.0<br>(256 / 28.0) | 287 / 34.5<br>(372 / 45.0) | 285 / 34.6<br>(368 / 45.0) | 286 / 34.6<br>(371 / 45.0) |
+| `mathri_atanh_p0` | 110 / 23.8<br>(—) | 189 / 191<br>(—) | 189 / 191<br>(—) | 189 / 191<br>(—) |
+| `mathri_atanh_p0_x2` | 111 / 15.9<br>(—) | 196 / 99.1<br>(—) | 196 / 99.5<br>(—) | 196 / 99.1<br>(—) |
+| `mathri_atanh_p0_x4` | 138 / 16.1<br>(—) | 234 / 56.0<br>(—) | 234 / 55.7<br>(—) | 234 / 56.1<br>(—) |
+| `mathri_atanh_p0_x8` | 150 / 13.0<br>(—) | 251 / 30.4<br>(—) | 251 / 30.4<br>(—) | 251 / 30.2<br>(—) |
 | libm `acosh` | 84.3 / 17.6 | 84.3 / 17.7 | 84.2 / 17.7 | 84.2 / 17.6 |
-| `mathri_acosh_cr` | 113 / 30.2<br>(1248 / 1218) | 199 / 199<br>(1324 / 1329) | 199 / 199<br>(1325 / 1329) | 199 / 199<br>(1324 / 1329) |
-| `mathri_acosh_cr_x2` | 128 / 24.9<br>(2484 / 1225) | 233 / 118<br>(2567 / 1286) | 233 / 119<br>(2566 / 1286) | 233 / 119<br>(2566 / 1286) |
-| `mathri_acosh_cr_x4` | 161 / 22.9<br>(4893 / 1220) | 286 / 68.7<br>(5041 / 1255) | 285 / 68.6<br>(5043 / 1254) | 286 / 68.7<br>(5044 / 1255) |
-| `mathri_acosh_cr_x8` | 189 / 19.6<br>(9782 / 1225) | 321 / 38.5<br>(9941 / 1242) | 320 / 38.5<br>(9947 / 1242) | 320 / 38.5<br>(9945 / 1242) |
-| `mathri_acosh_p0` | 110 / 26.0<br>(—) | 194 / 194<br>(—) | 194 / 195<br>(—) | 194 / 194<br>(—) |
-| `mathri_acosh_p0_x2` | 117 / 18.4<br>(—) | 220 / 111<br>(—) | 222 / 112<br>(—) | 222 / 112<br>(—) |
-| `mathri_acosh_p0_x4` | 145 / 18.3<br>(—) | 262 / 63.3<br>(—) | 265 / 63.4<br>(—) | 263 / 63.5<br>(—) |
-| `mathri_acosh_p0_x8` | 160 / 14.9<br>(—) | 283 / 34.2<br>(—) | 283 / 34.6<br>(—) | 283 / 34.5<br>(—) |
+| `mathri_acosh_cr` | 113 / 30.2<br>(129 / 51.7) | 199 / 199<br>(212 / 217) | 199 / 199<br>(213 / 217) | 199 / 199<br>(212 / 217) |
+| `mathri_acosh_cr_x2` | 128 / 24.9<br>(147 / 38.4) | 234 / 118<br>(257 / 131) | 233 / 119<br>(257 / 130) | 234 / 118<br>(257 / 131) |
+| `mathri_acosh_cr_x4` | 161 / 22.9<br>(196 / 35.3) | 285 / 68.7<br>(320 / 77.1) | 285 / 68.7<br>(320 / 77.1) | 286 / 68.6<br>(320 / 77.0) |
+| `mathri_acosh_cr_x8` | 189 / 19.6<br>(286 / 32.0) | 320 / 38.6<br>(416 / 50.5) | 320 / 38.5<br>(415 / 50.5) | 320 / 38.4<br>(415 / 50.4) |
+| `mathri_acosh_p0` | 110 / 25.8<br>(—) | 194 / 194<br>(—) | 194 / 194<br>(—) | 194 / 194<br>(—) |
+| `mathri_acosh_p0_x2` | 117 / 18.4<br>(—) | 222 / 112<br>(—) | 222 / 112<br>(—) | 222 / 112<br>(—) |
+| `mathri_acosh_p0_x4` | 145 / 18.4<br>(—) | 262 / 63.6<br>(—) | 262 / 63.5<br>(—) | 262 / 63.5<br>(—) |
+| `mathri_acosh_p0_x8` | 160 / 14.9<br>(—) | 283 / 34.2<br>(—) | 283 / 34.2<br>(—) | 283 / 34.2<br>(—) |
 
 ## Programs
 
@@ -147,7 +147,12 @@ The accurate path (`AtanhAcc.lean`, `AtanhLinV.lean`, `AtanhLinAcc.lean`, the C 
 
 ### Without FMA
 
-Without FMA each function's `cr` runs its accurate path alone, behind the same shell (`nfAsFn`, `nfAcFn`, `nfAtFn` in [`Mathri/Asinh/F64/NoFma/AccOnly.lean`](../Mathri/Asinh/F64/NoFma/AccOnly.lean), the variants in [`Mathri/Asinh/F64/NoFma.lean`](../Mathri/Asinh/F64/NoFma.lean)), as `log2`'s does ([log2.md](log2.md#without-fma)). The accurate paths work on integers and need no FMA, and each covers every input its shell sends it (`|x| ≥ 2^-26`, `x > 1`, `2^-27 ≤ |x| < 1`), so the proofs are the originals' without Ziv's test: correctly rounded under the same axioms, but slow (roughly 400, 380 and 270 ns per call on Zen 5). There is no FMA-free `p0`: `mathri_<f>_p0` runs `cr` there, whose promise implies `p0`'s.
+Without FMA each function's `cr` runs the same program with Dekker's products in place of the FMAs (`nf`; the variants in [`Mathri/Asinh/F64/CR/NoFma.lean`](../Mathri/Asinh/F64/CR/NoFma.lean)):
+
+* The reductions keep their values. `a² - RN(a²)` is Dekker's product (`fmsN` in [`Mathri/F64/FmaN.lean`](../Mathri/F64/FmaN.lean)). The Newton residual `sh - r²` becomes `(sh - RN(r²)) - (r² - RN(r²))` (`resN`): the first difference is exact by Sterbenz and the second is Dekker's product, so the one rounding left gives `RN(sh - r²)`, as the FMA does. `asinh`'s and `acosh`'s double-doubles are therefore the same values, and so is `atanh`'s remainder `nh - q·dh`. `atanh`'s `fma(-q, dl, r + nl)` becomes `(r + nl) - RN(q·dl)` (`fnmaN`). That adds one rounding of at most `2^-105`, well within the `2^-98` bound (`atanh_div_real`).
+* Ziv's test (`asnZiv` in [`Mathri/Asinh/F64/CR/NoFma/Ziv.lean`](../Mathri/Asinh/F64/CR/NoFma/Ziv.lean)) runs `log2`'s kernel without FMA ([log2.md](log2.md#without-fma)) and `log`'s FMA-free product by `log 2` as a head `rh` and a tail `d` ([log.md](log.md#correct-rounding)). `m = RN(d + c)`, `lb = rh + (m - e)`, `ub = rh + (m + e)`. `rh + m` is within `143·2^-69·ℓ` of `ℓ`, so `e = RN(rh·2^-61)` (`256` units) covers it and the roundings of `m ∓ e` (`asn_cover`).
+
+They are correctly rounded under the same axioms. There is no FMA-free `p0`: `mathri_<f>_p0` runs `cr` there, whose promise implies `p0`'s.
 
 ### Tests
 

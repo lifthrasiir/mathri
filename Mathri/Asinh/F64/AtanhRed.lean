@@ -1,6 +1,7 @@
 /-
 The reduction of the binary64 `atanh`: `t = (1 + a)/(1 - a)` as a double-double `q + ql`, for
-`2^-26 ≤ a < 1`, with FMA.
+`2^-26 ≤ a < 1`, with FMA, or without (`nf`): `r` by `Mathri.F64.resN`, the same value, and
+`ql`'s numerator in two roundings (`fnmaN`).
 
     nh = 1 + a,  nl = a - (nh - 1)                Fast2Sum: nh + nl = 1 + a exactly
     dh = 1 - a,  dl = (1 - dh) - a                1 - dh is exact: dl ≈ (1 - a) - dh
@@ -14,6 +15,7 @@ The reduction of the binary64 `atanh`: `t = (1 + a)/(1 - a)` as a double-double 
 module
 
 public import Mathri.Log2.F64.Fn
+public import Mathri.F64.FmaN
 
 @[expose] public section
 
@@ -22,17 +24,17 @@ namespace Mathri.Asinh
 open Mathri.IR Mathri.F64 Mathri.Log2 FloatLib.Floats
 
 /-- `(1 + a)/(1 - a)` as `(q, ql)`. -/
-def atanhT (a : Binary64) : Binary64 × Binary64 :=
+def atanhT (nf : Bool) (a : Binary64) : Binary64 × Binary64 :=
   let nh := d64 wOne64 + a
   let nl := a - (nh - d64 wOne64)
   let dh := d64 wOne64 - a
   let dl := (d64 wOne64 - dh) - a
   let q := nh / dh
-  let r := ExecFloat.Binary.fma (-q) dh nh
-  (q, ExecFloat.Binary.fma (-q) dl (r + nl) / dh)
+  let r := resN nf q dh nh
+  (q, fnmaN nf q dl (r + nl) / dh)
 
 /-- `(ql, q)`, on `[a, …]` (`unpack` binds `q` on top). -/
-def atanhTIR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
+def atanhTIR (nf : Bool) {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
   -- [nh, a, …]
   .let_ (.add64 (.f64 wOne64) (v# 0))
   -- [nl, nh, a, …]
@@ -43,12 +45,13 @@ def atanhTIR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
   (.let_ (.sub64 (.sub64 (.f64 wOne64) (v# 0)) (v# 3))
   -- [q, dl, dh, nl, nh, a, …]
   (.let_ (.div64 (v# 3) (v# 1))
-  (.tcons (.div64 (.fma64 (.neg64 (v# 0)) (v# 1)
-      (.add64 (.fma64 (.neg64 (v# 0)) (v# 2) (v# 4)) (v# 3))) (v# 2))
+  (.tcons (.div64 (fnmaNIR nf (v# 0) (v# 1)
+      (.add64 (resNIR nf (v# 0) (v# 2) (v# 4)) (v# 3))) (v# 2))
     (.tcons (v# 0) .tnil))))))
 
-theorem atanhTIR_eval (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64) (ρ : Env Γ) :
-    atanhTIR.evalP pool (.cons a ρ) = ((atanhT a).2, (atanhT a).1, ()) := by
-  simp only [atanhTIR, atanhT, Exp.evalP, Env.get]
+theorem atanhTIR_eval (nf : Bool) (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64)
+    (ρ : Env Γ) :
+    (atanhTIR nf).evalP pool (.cons a ρ) = ((atanhT nf a).2, (atanhT nf a).1, ()) := by
+  simp only [atanhTIR, atanhT, Exp.evalP, Env.get, fnmaNIR_eval, resNIR_eval]
 
 end Mathri.Asinh

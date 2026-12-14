@@ -18,6 +18,7 @@ kernel of the binary64 `log2_cr` once. The program needs FMA.
 module
 
 public import Mathri.Asinh.F64.CR.Fn
+public import Mathri.Asinh.F64.CR.NoFma.Ziv
 public import Mathri.Asinh.F64.AcoshFn
 
 @[expose] public section
@@ -29,8 +30,8 @@ open Mathri.IR Mathri.F64 Mathri.Log2 Mathri.Log FloatLib.Floats
 /-! ## The Lean model -/
 
 /-- The arguments `(c, X)` of Ziv's test on `log X + c ≈ acosh x`. -/
-def acCRArg (a : Binary64) : Binary64 × Binary64 :=
-  if (F64.bits64 a).toNat < wBig.toNat then ((acoshT a).2 / (acoshT a).1, (acoshT a).1)
+def acCRArg (nf : Bool) (a : Binary64) : Binary64 × Binary64 :=
+  if (F64.bits64 a).toNat < wBig.toNat then ((acoshT nf a).2 / (acoshT nf a).1, (acoshT nf a).1)
   else (-(d64 wQuarter / a / a), a + a)
 
 /-- The fast path's answer when Ziv's test passes, else the accurate path on `x`'s word. -/
@@ -39,13 +40,13 @@ def acCRSel (z : Binary64 × Binary64) (acc : BitVec 64 → Binary64) (x : Binar
   else z.1
 
 /-- `acosh_cr`, around the accurate path `acc` on the word of `x`. -/
-def acCRF (W : L64Words) (acc : BitVec 64 → Binary64) (x : Binary64) : Binary64 :=
+def acCRF (nf : Bool) (W : L64Words) (acc : BitVec 64 → Binary64) (x : Binary64) : Binary64 :=
   if (F64.bits64 x).toNat < 0x7ff0000000000000 then
     if (F64.bits64 x).toNat < 0x3ff0000000000001 then
       if (F64.bits64 x).toNat < 0x3ff0000000000000 then d64 0x7ff8000000000000
       else d64 0
     else if (F64.bits64 x).toNat < wHuge.toNat then
-      acCRSel (asZiv W (acCRArg x).2 (acCRArg x).1) acc x
+      acCRSel (asZivN nf W (acCRArg nf x).2 (acCRArg nf x).1) acc x
     else acc (F64.bits64 x)
   else if (F64.bits64 x).toNat < 0x7ff0000000000001 then x
   else d64 0x7ff8000000000000
@@ -53,16 +54,23 @@ def acCRF (W : L64Words) (acc : BitVec 64 → Binary64) (x : Binary64) : Binary6
 /-! ## The program -/
 
 /-- The arguments `(c, X)`, on `[x, …]`. -/
-def acCRArgIR {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
+def acCRArgIR (nf : Bool) {Γ : List Ty} : Exp (.f64 :: Γ) (.tup [.f64, .f64]) :=
   .ite (.ult (.bits64 (v# 0)) (.word wBig))
     -- [th, tl, x, …]
-    (.unpack acoshTIR (.tcons (.div64 (v# 1) (v# 0)) (.tcons (v# 0) .tnil)))
+    (.unpack (acoshTIR nf) (.tcons (.div64 (v# 1) (v# 0)) (.tcons (v# 0) .tnil)))
     (.tcons (.neg64 (.div64 (.div64 (.f64 wQuarter) (v# 0)) (v# 0)))
       (.tcons (.add64 (v# 0) (v# 0)) .tnil))
 
 /-- Ziv's test and the choice, on `[X, c, x, ux, x]`. -/
-def acCRZivSelIR (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) :
+def acCRZivSelIR (nf : Bool) (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) :
     Exp [.f64, .f64, .f64, .u64, .f64] .f64 :=
+  if nf then
+  -- [ub, lb, X, c, x, ux, x]
+  .unpack (asnZivIR W)
+  (.ite (.ult (.word 0#64) (.xor (.bits64 (v# 1)) (.bits64 (v# 0))))
+    (.let_ (v# 5) (acc _))
+    (v# 1))
+  else
   -- [A, X, c, x, ux, x]
   .let_ (.f64 w1024)
   -- [X, A, X, c, …]
@@ -86,7 +94,7 @@ def acCRZivSelIR (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64)
     (v# 1))))))))))
 
 /-- `acosh_cr`. -/
-def acCRIR (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) : Exp [.f64] .f64 :=
+def acCRIR (nf : Bool) (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) : Exp [.f64] .f64 :=
   -- [ux, x]
   .let_ (.bits64 (v# 0))
   (.ite (.ult (v# 0) (.word 0x7ff0000000000000#64))
@@ -95,36 +103,44 @@ def acCRIR (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) : Exp
         (.f64 0))
       (.ite (.ult (v# 0) (.word wHuge))
         -- [x, ux, x], then [X, c, x, ux, x]
-        (.let_ (v# 1) (.unpack acCRArgIR (acCRZivSelIR W acc)))
+        (.let_ (v# 1) (.unpack (acCRArgIR nf) (acCRZivSelIR nf W acc)))
         (acc _)))
     (.ite (.ult (v# 0) (.word 0x7ff0000000000001#64)) (v# 1)
       (.flag .invalid (v# 1) (.ofBits64 (.word 0x7ff8000000000000#64)))))
 
 /-! ## The program computes the model -/
 
-private theorem acCRArgIR_eval (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64) (ρ : Env Γ) :
-    acCRArgIR.evalP pool (.cons a ρ) = ((acCRArg a).1, (acCRArg a).2, ()) := by
+private theorem acCRArgIR_eval (nf : Bool) (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64)
+    (ρ : Env Γ) :
+    (acCRArgIR nf).evalP pool (.cons a ρ) = ((acCRArg nf a).1, (acCRArg nf a).2, ()) := by
   unfold acCRArgIR acCRArg
   by_cases h : (F64.bits64 a).toNat < wBig.toNat
   · simp only [Exp.evalP, Env.get, decide_eq_true_eq, h, ↓reduceIte, acoshTIR_eval, Env.pushT,
       List.reverseAux]
   · simp only [Exp.evalP, Env.get, decide_eq_true_eq, h, ↓reduceIte]
 
-private theorem acCRIR_eval (W : L64Words) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
-    {accF : BitVec 64 → Binary64} (hacc : AccIR64 acc accF) (x : Binary64) :
-    (acCRIR W acc).eval (.cons x .nil) = acCRF W accF x := by
+private theorem acCRIR_eval (nf : Bool) (W : L64Words)
+    {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64} {accF : BitVec 64 → Binary64}
+    (hacc : AccIR64 acc accF) (x : Binary64) :
+    (acCRIR nf W acc).eval (.cons x .nil) = acCRF nf W accF x := by
   unfold AccIR64 at hacc
-  unfold Exp.eval acCRIR acCRF acCRSel asZiv
-  simp only [acCRZivSelIR, Exp.evalP, Env.get, decide_eq_true_eq, acCRArgIR_eval, Env.pushT,
-    List.reverseAux, l64KerIR_eval, lnHead, hacc]
-  rfl
+  cases nf
+  · unfold Exp.eval acCRIR acCRF acCRSel asZivN asZiv
+    simp only [acCRZivSelIR, Bool.false_eq_true, ↓reduceIte, Exp.evalP, Env.get,
+      decide_eq_true_eq, acCRArgIR_eval, Env.pushT, List.reverseAux, l64KerIR_eval, lnHead, hacc]
+    rfl
+  · unfold Exp.eval acCRIR acCRF acCRSel asZivN
+    simp only [acCRZivSelIR, ↓reduceIte, Exp.evalP, Env.get, decide_eq_true_eq, acCRArgIR_eval,
+      Env.pushT, List.reverseAux, asnZivIR_eval, hacc]
+    rfl
 
 /-- The function an instance names. -/
-def acCRFn (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) (name : String) : Fn1D :=
-  ⟨name, acCRIR W acc⟩
+def acCRFn (nf : Bool) (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64)
+    (name : String) : Fn1D :=
+  ⟨name, acCRIR nf W acc⟩
 
-theorem acCRFn_run (W : L64Words) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
+theorem acCRFn_run (nf : Bool) (W : L64Words) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
     {accF : BitVec 64 → Binary64} (hacc : AccIR64 acc accF) (name : String) (x : Binary64) :
-    (acCRFn W acc name).run x = acCRF W accF x := acCRIR_eval W hacc x
+    (acCRFn nf W acc name).run x = acCRF nf W accF x := acCRIR_eval nf W hacc x
 
 end Mathri.Asinh

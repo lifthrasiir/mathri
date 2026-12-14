@@ -32,7 +32,7 @@ def wInfAt : Nat := 0x7ff0000000000000
 
 /-- `atanh a`, for a finite `2^-26 ≤ a < 1`. -/
 def atanhKF (W : L64Words) (a : Binary64) : Binary64 :=
-  lnDD W (atanhT a).1 (atanhT a).2 * d64 wHalfAt
+  lnDD W (atanhT false a).1 (atanhT false a).2 * d64 wHalfAt
 
 /-- `atanh`. -/
 def atanh64F (W : L64Words) (x : Binary64) : Binary64 :=
@@ -46,7 +46,7 @@ def atanh64F (W : L64Words) (x : Binary64) : Binary64 :=
 
 /-- `atanh a`, on `[a, …]`. -/
 def atanhKIR (W : L64Words) {Γ : List Ty} : Exp (.f64 :: Γ) .f64 :=
-  .mul64 (.unpack atanhTIR (lnDDIR W)) (.f64 wHalfAt)
+  .mul64 (.unpack (atanhTIR false) (lnDDIR W)) (.f64 wHalfAt)
 
 /-- `atanh`. -/
 def atanh64IR (W : L64Words) : Exp [.f64] .f64 :=

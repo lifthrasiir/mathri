@@ -14,6 +14,7 @@ public import Mathri.Asinh.F64.AcoshRed
 import Mathri.Asinh.F64.AcoshRedErr
 import Mathri.Asinh.F64.RedSpec
 import Mathri.F64.FastSum
+import Mathri.F64.FmaN
 
 @[expose] public section
 
@@ -87,12 +88,12 @@ private theorem acosh_q_ge {X : ℝ} (hx : 1 + 1 / 2 ^ 52 ≤ X) : 1 / 2 ^ 26 �
 
 set_option maxRecDepth 8000 in
 /-- **`√(x² - 1)`** as `r + rl`. -/
-private theorem acoshR_spec {x : Binary64} (fx : Fin64 x) (hx0 : 1 + 1 / 2 ^ 52 ≤ val x)
+private theorem acoshR_spec (nf : Bool) {x : Binary64} (fx : Fin64 x) (hx0 : 1 + 1 / 2 ^ 52 ≤ val x)
     (hx1 : val x ≤ 2 ^ 25) :
-    Fin64 (acoshR x).1 ∧ Fin64 (acoshR x).2 ∧ 0 ≤ val (acoshR x).1 ∧ val (acoshR x).1 ≤ val x ∧
-      |val (acoshR x).1 - √(val x ^ 2 - 1)| ≤ √(val x ^ 2 - 1) / 2 ^ 50 ∧
-      |val (acoshR x).1 + val (acoshR x).2 - √(val x ^ 2 - 1)| ≤ √(val x ^ 2 - 1) / 2 ^ 99 ∧
-      |val (acoshR x).2| ≤ 6 * √(val x ^ 2 - 1) / 2 ^ 52 := by
+    Fin64 (acoshR nf x).1 ∧ Fin64 (acoshR nf x).2 ∧ 0 ≤ val (acoshR nf x).1 ∧ val (acoshR nf x).1 ≤ val x ∧
+      |val (acoshR nf x).1 - √(val x ^ 2 - 1)| ≤ √(val x ^ 2 - 1) / 2 ^ 50 ∧
+      |val (acoshR nf x).1 + val (acoshR nf x).2 - √(val x ^ 2 - 1)| ≤ √(val x ^ 2 - 1) / 2 ^ 99 ∧
+      |val (acoshR nf x).2| ≤ 6 * √(val x ^ 2 - 1) / 2 ^ 52 := by
   set X := val x with hXd
   have hu : u = 1 / 2 ^ 53 := by norm_num
   have hη : η ≤ 1 / 2 ^ 1000 := by norm_num
@@ -117,25 +118,17 @@ private theorem acoshR_spec {x : Binary64} (fx : Fin64 x) (hx0 : 1 + 1 / 2 ^ 52 
   have vP := mul_val fP
   have eP := roundAt_err (U * U)
   rw [← vP, hu, ← sq] at eP
-  have hg : OnGrid (U * U + val (-((x - d64 wOne64) * (x - d64 wOne64)))) := by
-    rw [val_neg fP, vP, ← sub_eq_add_neg]
-    have h52 : (2 : ℝ) ^ (-52 : ℤ) ≤ |U| := by
-      rw [abs_of_pos hUp, show (2 : ℝ) ^ (-52 : ℤ) = 1 / 2 ^ 52 by norm_num]; exact hU0
-    have := onGrid_neg (mul_err_onGrid (onGrid_val fU) (onGrid_val fU) h52 h52 (by norm_num))
-    rwa [neg_sub] at this
   set P := val ((x - d64 wOne64) * (x - d64 wOne64)) with hPd
   have hP0 : 0 ≤ P := by rw [vP]; exact rn_nonneg (mul_self_nonneg U)
   have bP : |P| ≤ 2 ^ 52 := by
     have := rn_abs eP hη1; rw [abs_of_nonneg (sq_nonneg U)] at this; linarith only [this, hU2]
-  have fQ : Fin64 (ExecFloat.Binary.fma (x - d64 wOne64) (x - d64 wOne64)
-      (-((x - d64 wOne64) * (x - d64 wOne64)))) := fma_fin fU fU (neg_fin fP) (big_fin (by
-    rw [val_neg fP, ← sq, ← sub_eq_add_neg]
-    have := abs_sub (U ^ 2) P
-    rw [abs_of_nonneg (sq_nonneg U)] at this; linarith only [this, hU2, bP]))
-  have vQ := fma_exact fQ hg
-  rw [val_neg fP] at vQ
-  set Q := val (ExecFloat.Binary.fma (x - d64 wOne64) (x - d64 wOne64)
-      (-((x - d64 wOne64) * (x - d64 wOne64))))
+  have hU484 : (2 : ℝ) ^ (-484 : ℤ) ≤ |U| := by
+    rw [abs_of_pos hUp]; exact le_trans (by norm_num) hU0
+  have hU500 : |U| ≤ 2 ^ (500 : ℤ) := by rw [abs_of_pos hUp]; exact hU1.trans (by norm_num)
+  obtain ⟨-, fQ, vQ⟩ := fmsN_spec nf fU fU hU484 hU500 hU484 hU500 (by
+    rw [← sq, abs_of_nonneg (sq_nonneg U)]; exact hU2.trans (by norm_num))
+  set Q := val (fmsN nf (x - d64 wOne64) (x - d64 wOne64)
+      ((x - d64 wOne64) * (x - d64 wOne64)))
   have hPQ : P + Q = U ^ 2 := by rw [vQ]; ring
   -- `v = 2u`, exact
   have fV : Fin64 ((x - d64 wOne64) + (x - d64 wOne64)) := add_fin fU fU (big_fin (by
@@ -179,33 +172,33 @@ private theorem acoshR_spec {x : Binary64} (fx : Fin64 x) (hx0 : 1 + 1 / 2 ^ 52 
       rw [← Real.sqrt_sq (show 0 ≤ X by linarith only [hx0])]; exact Real.sqrt_le_sqrt hSX)
     rwa [roundAt_of_onGrid (onGrid_val fx)] at this
   -- `e`, `n`, `E2`
-  have fe : Fin64 (ExecFloat.Binary.fma (-ExecFloat.Binary.sqrt (sumTwo ((x - d64 wOne64) *
-      (x - d64 wOne64)) ((x - d64 wOne64) + (x - d64 wOne64))).1)
-      (ExecFloat.Binary.sqrt (sumTwo ((x - d64 wOne64) * (x - d64 wOne64))
-      ((x - d64 wOne64) + (x - d64 wOne64))).1)
-      (sumTwo ((x - d64 wOne64) * (x - d64 wOne64)) ((x - d64 wOne64) + (x - d64 wOne64))).1) :=
-    fma_fin (neg_fin fr) fr fsh (big_fin (by
-      rw [val_neg fr, show -R * R + S1 = S1 - R ^ 2 by ring]; linarith only [h13, hU2, hU1]))
+  have hR26 : |R| ≤ 2 ^ 26 := by
+    rw [abs_of_nonneg (by linarith only [hR0])]; linarith only [hRX, hx1]
+  have hR484 : (2 : ℝ) ^ (-484 : ℤ) ≤ |R| := by
+    rw [abs_of_nonneg (by linarith only [hR0])]; exact le_trans (by norm_num) hR0
+  obtain ⟨fe, ve⟩ := resN_spec nf fr fr fsh hR484 (hR26.trans (by norm_num)) hR484
+    (hR26.trans (by norm_num)) (by rw [abs_mul]; nlinarith only [hR26, abs_nonneg R])
+    (by linarith only [(abs_le.1 hs0).1, hSlo, hU2, hUp])
+    (by rw [abs_sub_comm, ← sq]; linarith only [h13, (abs_le.1 hs0).1, hSlo, hU2, hUp])
   have ee := roundAt_err (S1 - R ^ 2)
-  rw [show S1 - R ^ 2 = -R * R + S1 by ring, ← val_neg fr, ← fma_val fe, hu,
-    val_neg fr, show -R * R + S1 = S1 - R ^ 2 by ring] at ee
+  rw [show S1 - R ^ 2 = S1 - R * R by ring, ← ve, hu, show S1 - R * R = S1 - R ^ 2 by ring] at ee
   have hSQ : |S2 + Q| ≤ 1 := by
     rw [show S2 + Q = -(S1 - (U ^ 2 + 2 * U)) by linarith only [hsum, hPQ], abs_neg]
     linarith only [hs0, hU2, hU1]
   have fn : Fin64 ((sumTwo ((x - d64 wOne64) * (x - d64 wOne64))
-      ((x - d64 wOne64) + (x - d64 wOne64))).2 + ExecFloat.Binary.fma (x - d64 wOne64)
-      (x - d64 wOne64) (-((x - d64 wOne64) * (x - d64 wOne64)))) :=
+      ((x - d64 wOne64) + (x - d64 wOne64))).2 + fmsN nf (x - d64 wOne64)
+      (x - d64 wOne64) ((x - d64 wOne64) * (x - d64 wOne64))) :=
     add_fin fsl fQ (big_fin (by linarith only [hSQ]))
   have en := roundAt_err (S2 + Q)
   rw [← add_val fn, hu] at en
-  set ev := val (ExecFloat.Binary.fma (-ExecFloat.Binary.sqrt (sumTwo ((x - d64 wOne64) *
-      (x - d64 wOne64)) ((x - d64 wOne64) + (x - d64 wOne64))).1)
+  set ev := val (resN nf (ExecFloat.Binary.sqrt (sumTwo ((x - d64 wOne64) * (x - d64 wOne64))
+      ((x - d64 wOne64) + (x - d64 wOne64))).1)
       (ExecFloat.Binary.sqrt (sumTwo ((x - d64 wOne64) * (x - d64 wOne64))
       ((x - d64 wOne64) + (x - d64 wOne64))).1)
       (sumTwo ((x - d64 wOne64) * (x - d64 wOne64)) ((x - d64 wOne64) + (x - d64 wOne64))).1)
   set nv := val ((sumTwo ((x - d64 wOne64) * (x - d64 wOne64))
-      ((x - d64 wOne64) + (x - d64 wOne64))).2 + ExecFloat.Binary.fma (x - d64 wOne64)
-      (x - d64 wOne64) (-((x - d64 wOne64) * (x - d64 wOne64))))
+      ((x - d64 wOne64) + (x - d64 wOne64))).2 + fmsN nf (x - d64 wOne64)
+      (x - d64 wOne64) ((x - d64 wOne64) * (x - d64 wOne64)))
   have be : |ev| ≤ 2 ^ 3 := by
     have := rn_abs ee hη1; linarith only [this, h13, hU2, hU1]
   have bn := rn_abs en hη1
@@ -222,78 +215,76 @@ private theorem acoshR_spec {x : Binary64} (fx : Fin64 x) (hx0 : 1 + 1 / 2 ^ 52 
       (x - d64 wOne64)) ((x - d64 wOne64) + (x - d64 wOne64))).1) = R + R := by
     rw [add_exact fd (by rw [← two_mul]; exact onGrid_two_mul (onGrid_val fr))]
   have bE2 := rn_abs eE2 hη1
-  have frl : Fin64 (acoshR x).2 := by
+  have frl : Fin64 (acoshR nf x).2 := by
     refine div_fin fE2 fd (by rw [vd]; linarith only [hR0]) (big_fin ?_)
     rw [vd, abs_div, abs_of_pos (by linarith only [hR0] : (0 : ℝ) < R + R),
       div_le_iff₀ (by linarith only [hR0])]
     have := abs_add_le ev nv
     linarith only [this, be, bn, hSQ, bE2, hR0]
-  have vrl : val (acoshR x).2 = Model.roundAt fmt (val (ExecFloat.Binary.fma
-      (-ExecFloat.Binary.sqrt (sumTwo ((x - d64 wOne64) * (x - d64 wOne64))
+  have vrl : val (acoshR nf x).2 = Model.roundAt fmt (val (resN nf (ExecFloat.Binary.sqrt (sumTwo ((x - d64 wOne64) * (x - d64 wOne64))
       ((x - d64 wOne64) + (x - d64 wOne64))).1)
       (ExecFloat.Binary.sqrt (sumTwo ((x - d64 wOne64) * (x - d64 wOne64))
       ((x - d64 wOne64) + (x - d64 wOne64))).1)
       (sumTwo ((x - d64 wOne64) * (x - d64 wOne64)) ((x - d64 wOne64) + (x - d64 wOne64))).1 +
       ((sumTwo ((x - d64 wOne64) * (x - d64 wOne64)) ((x - d64 wOne64) + (x - d64 wOne64))).2 +
-      ExecFloat.Binary.fma (x - d64 wOne64) (x - d64 wOne64)
-      (-((x - d64 wOne64) * (x - d64 wOne64))))) / (R + R)) := by
+      fmsN nf (x - d64 wOne64) (x - d64 wOne64)
+      ((x - d64 wOne64) * (x - d64 wOne64)))) / (R + R)) := by
     rw [← vd]; exact div_val fd frl
-  have erl := roundAt_err (val (ExecFloat.Binary.fma
-      (-ExecFloat.Binary.sqrt (sumTwo ((x - d64 wOne64) * (x - d64 wOne64))
+  have erl := roundAt_err (val (resN nf (ExecFloat.Binary.sqrt (sumTwo ((x - d64 wOne64) * (x - d64 wOne64))
       ((x - d64 wOne64) + (x - d64 wOne64))).1)
       (ExecFloat.Binary.sqrt (sumTwo ((x - d64 wOne64) * (x - d64 wOne64))
       ((x - d64 wOne64) + (x - d64 wOne64))).1)
       (sumTwo ((x - d64 wOne64) * (x - d64 wOne64)) ((x - d64 wOne64) + (x - d64 wOne64))).1 +
       ((sumTwo ((x - d64 wOne64) * (x - d64 wOne64)) ((x - d64 wOne64) + (x - d64 wOne64))).2 +
-      ExecFloat.Binary.fma (x - d64 wOne64) (x - d64 wOne64)
-      (-((x - d64 wOne64) * (x - d64 wOne64))))) / (R + R))
+      fmsN nf (x - d64 wOne64) (x - d64 wOne64)
+      ((x - d64 wOne64) * (x - d64 wOne64)))) / (R + R))
   rw [← vrl, hu] at erl
   obtain ⟨k1, k2⟩ := acosh_rl hq hqS (by linarith only [hsum, hPQ]) hs0 hRq h13 ee en eE2 erl hη
   have kn := red_newton hq0 hRq
   refine ⟨fr, frl, (show 0 ≤ R by linarith only [hR0]), hRX, hRq, ?_, k2⟩
-  show |R + val (acoshR x).2 - q| ≤ q / 2 ^ 99
-  have := abs_add_le (R + (q ^ 2 - R ^ 2) / (2 * R) - q) (val (acoshR x).2 - (q ^ 2 - R ^ 2) / (2 * R))
-  rw [show R + (q ^ 2 - R ^ 2) / (2 * R) - q + (val (acoshR x).2 - (q ^ 2 - R ^ 2) / (2 * R)) =
-    R + val (acoshR x).2 - q by ring] at this
+  show |R + val (acoshR nf x).2 - q| ≤ q / 2 ^ 99
+  have := abs_add_le (R + (q ^ 2 - R ^ 2) / (2 * R) - q) (val (acoshR nf x).2 - (q ^ 2 - R ^ 2) / (2 * R))
+  rw [show R + (q ^ 2 - R ^ 2) / (2 * R) - q + (val (acoshR nf x).2 - (q ^ 2 - R ^ 2) / (2 * R)) =
+    R + val (acoshR nf x).2 - q by ring] at this
   linarith only [this, kn, k1]
 
 set_option maxRecDepth 8000 in
 /-- **`x + √(x² - 1)`** as `th + tl`. -/
-theorem acoshT_spec {x : Binary64} (fx : Fin64 x) (hx0 : 1 + 1 / 2 ^ 52 ≤ val x)
+theorem acoshT_spec (nf : Bool) {x : Binary64} (fx : Fin64 x) (hx0 : 1 + 1 / 2 ^ 52 ≤ val x)
     (hx1 : val x ≤ 2 ^ 25) :
-    Fin64 (acoshT x).1 ∧ Fin64 (acoshT x).2 ∧ 1 ≤ val (acoshT x).1 ∧
-      |val (acoshT x).2| ≤ val (acoshT x).1 / 2 ^ 48 ∧
-      |val (acoshT x).1 + val (acoshT x).2 - (val x + √(val x ^ 2 - 1))| ≤
+    Fin64 (acoshT nf x).1 ∧ Fin64 (acoshT nf x).2 ∧ 1 ≤ val (acoshT nf x).1 ∧
+      |val (acoshT nf x).2| ≤ val (acoshT nf x).1 / 2 ^ 48 ∧
+      |val (acoshT nf x).1 + val (acoshT nf x).2 - (val x + √(val x ^ 2 - 1))| ≤
         (val x + √(val x ^ 2 - 1)) / 2 ^ 98 := by
-  obtain ⟨fr, frl, hR0, hRX, hRq, hnew, hrl⟩ := acoshR_spec fx hx0 hx1
+  obtain ⟨fr, frl, hR0, hRX, hRq, hnew, hrl⟩ := acoshR_spec nf fx hx0 hx1
   set X := val x with hXd
   have hu : u = 1 / 2 ^ 53 := by norm_num
   have hη : η ≤ 1 / 2 ^ 1000 := by norm_num
   have hη0 : (0 : ℝ) ≤ η := by positivity
   set q := √(X ^ 2 - 1) with hqd
   have hq0 : 0 ≤ q := Real.sqrt_nonneg _
-  set R := val (acoshR x).1
-  have fth : Fin64 (x + (acoshR x).1) := add_fin fx fr (big_fin (by
+  set R := val (acoshR nf x).1
+  have fth : Fin64 (x + (acoshR nf x).1) := add_fin fx fr (big_fin (by
     rw [abs_of_nonneg (by linarith only [hR0, hx0])]; linarith only [hRX, hx1]))
   have vth := add_val fth
   obtain ⟨ft0, vt0⟩ := f2s fx fr fth vth hR0 (Or.inl hRX) (by linarith only [hx1])
     (by linarith only [hRX, hx1])
   have eth := roundAt_err (X + R)
   rw [← vth, hu] at eth
-  have bt0 : |val ((acoshR x).1 - (x + (acoshR x).1 - x))| ≤ 1 := by
-    rw [vt0, show X + R - val (x + (acoshR x).1) = -(val (x + (acoshR x).1) - (X + R)) by ring,
+  have bt0 : |val ((acoshR nf x).1 - (x + (acoshR nf x).1 - x))| ≤ 1 := by
+    rw [vt0, show X + R - val (x + (acoshR nf x).1) = -(val (x + (acoshR nf x).1) - (X + R)) by ring,
       abs_neg]
     rw [abs_of_nonneg (by linarith only [hR0, hx0] : (0 : ℝ) ≤ X + R)] at eth
     linarith only [eth, hRX, hx1, hη]
-  have ftl : Fin64 (acoshT x).2 := add_fin ft0 frl (big_fin (by
-    have := abs_add_le (val ((acoshR x).1 - (x + (acoshR x).1 - x))) (val (acoshR x).2)
+  have ftl : Fin64 (acoshT nf x).2 := add_fin ft0 frl (big_fin (by
+    have := abs_add_le (val ((acoshR nf x).1 - (x + (acoshR nf x).1 - x))) (val (acoshR nf x).2)
     obtain ⟨r1, r2⟩ := abs_le.1 hRq
     linarith only [this, bt0, hrl, r2, r1, hRX, hx1]))
-  have etl := roundAt_err (val ((acoshR x).1 - (x + (acoshR x).1 - x)) + val (acoshR x).2)
+  have etl := roundAt_err (val ((acoshR nf x).1 - (x + (acoshR nf x).1 - x)) + val (acoshR nf x).2)
   rw [← add_val ftl, hu] at etl
   obtain ⟨t1, t2⟩ := acosh_t64 (by linarith only [hx0]) hq0 hRq hnew hrl (by rw [vt0]; ring) eth etl hη
-  have hth1 : 1 ≤ val (acoshT x).1 := by
-    show 1 ≤ val (x + (acoshR x).1)
+  have hth1 : 1 ≤ val (acoshT nf x).1 := by
+    show 1 ≤ val (x + (acoshR nf x).1)
     rw [vth]; exact rn_one_le (by linarith only [hR0, hx0])
   exact ⟨fth, ftl, hth1, t2, t1⟩
 
