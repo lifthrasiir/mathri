@@ -1,5 +1,5 @@
-/* The tables of README.md and docs/: latency (ns per call, each input depending on the previous
- * result) and throughput (ns per element) of every scalar and SPMD function and of the system libm,
+/* The tables of README.md and docs/: latency (per call, each input depending on the previous
+ * result) and throughput (per element) of every scalar and SPMD function and of the system libm,
  * on |x| <= pi/2 (log2 and log: on |x|; asin, acos and atanh: on |x| <= 1; acosh: on 1 + |x|; hypotf,
  * hypot, atan2f and atan2: on |x|, |y| <= 1, the powers: on 0 < x <= pi/2, |y| <= 4, pown on the
  * integers |n| <= 4, the latency chained through the first argument). Needs every
@@ -7,7 +7,14 @@
  * leaving out the functions that need FMA. An argument times only the functions whose names contain
  * it (e.g. `bench_table hypot`). An interval version (`_in`) stores both ends, its latency chained
  * through lo. With -DMATHRI_BENCH_RM=FE_DOWNWARD (or FE_UPWARD, FE_TOWARDZERO) and -frounding-math it
- * times every function in that rounding mode. */
+ * times every function in that rounding mode. Each line gives the latency and the throughput in ns, then in
+ * core cycles where the process can read its own counter (macOS: proc_pid_rusage; Linux: perf_event_open,
+ * user mode only), "-" elsewhere. Each is the minimum over the repetitions. The tables give the cycles: by
+ * default the repetitions are too few for the time, which the clock frequency moves (more, for the time:
+ * -DMATHRI_BENCH_REPS=20 -DMATHRI_BENCH_PASSES=20 -DMATHRI_BENCH_SHUFFLE=0). */
+#ifdef __linux__
+#define _GNU_SOURCE
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -19,16 +26,77 @@
 #define MATHRI_IMPLS 1 /* every program, under its own name (mathri_impls) */
 #include "mathri.h"
 static double now(void){struct timespec t;clock_gettime(CLOCK_MONOTONIC,&t);return t.tv_sec+1e-9*t.tv_nsec;}
+/* The core cycles this process has run, or -1 where they cannot be read. */
+#if defined(__APPLE__)
+#include <libproc.h>
+#include <unistd.h>
+static void cyc_init(void){}
+static double cyc(void){ struct rusage_info_v4 r;
+  return proc_pid_rusage(getpid(), RUSAGE_INFO_V4, (rusage_info_t *)&r) ? -1 : (double)r.ri_cycles; }
+#elif defined(__linux__)
+#include <linux/perf_event.h>
+#include <sys/syscall.h>
+#include <unistd.h>
+static int cyc_fd=-1;
+static void cyc_init(void){ struct perf_event_attr a; memset(&a,0,sizeof a); a.type=PERF_TYPE_HARDWARE; a.size=sizeof a;
+  a.config=PERF_COUNT_HW_CPU_CYCLES; a.exclude_kernel=1; a.exclude_hv=1; cyc_fd=(int)syscall(SYS_perf_event_open,&a,0,-1,-1,0); }
+static double cyc(void){ unsigned long long v; return cyc_fd>=0 && read(cyc_fd,&v,sizeof v)==(ssize_t)sizeof v ? (double)v : -1; }
+#else
+static void cyc_init(void){}
+static double cyc(void){ return -1; }
+#endif
+static void pcyc(double c){ if(c<0) printf(" %8s","-"); else printf(" %8.2f",c); }
+/* The best of up to MATHRI_BENCH_REPS repetitions, fewer for slow functions (at least 3, or 2 s), each of
+   MATHRI_BENCH_PASSES passes over the N inputs. With MATHRI_BENCH_SHUFFLE (the default) the passes run over
+   as many shuffled copies of the inputs (NA of them), shuffled again before each repetition, so that no
+   sequence of inputs repeats: the branch predictor learns a repeated sequence, and a branchy function
+   (libm's atan2, asin, ...) then times up to a third faster than on fresh inputs. With 3 repetitions of 4
+   passes two runs agree on the cycles within 3% for 99% of the functions. The cost of reading the counter
+   (about 1,400 cycles on the M4) adds about 0.2% to the fastest functions. */
+#ifndef MATHRI_BENCH_REPS
+#define MATHRI_BENCH_REPS 3
+#endif
+#ifndef MATHRI_BENCH_PASSES
+#define MATHRI_BENCH_PASSES 4
+#endif
+#ifndef MATHRI_BENCH_SHUFFLE
+#define MATHRI_BENCH_SHUFFLE 1
+#endif
+#define PS MATHRI_BENCH_PASSES
 #define N (1<<16)
-static float fi[N], fj[N], fo[N], fp[N]; static double di[N], dj[N], dO[N], dp[N]; static long long nj[N];
+#if MATHRI_BENCH_SHUFFLE
+#define NA (MATHRI_BENCH_PASSES*N)
+#define PL 1
+#else
+#define NA N
+#define PL MATHRI_BENCH_PASSES
+#endif
+static float fi[NA], fj[NA], fo[NA], fp[NA]; static double di[NA], dj[NA], dO[NA], dp[NA]; static long long nj[NA];
+static void shuffle(void){
+#if MATHRI_BENCH_SHUFFLE
+  static unsigned long long s=0x9e3779b97f4a7c15ull;
+  for(int i=NA-1;i>0;i--){ s^=s<<13; s^=s>>7; s^=s<<17; int j=(int)(s%(unsigned long long)(i+1));
+    float f=fi[i]; fi[i]=fi[j]; fi[j]=f; f=fj[i]; fj[i]=fj[j]; fj[j]=f;
+    double d=di[i]; di[i]=di[j]; di[j]=d; d=dj[i]; dj[i]=dj[j]; dj[j]=d; long long n=nj[i]; nj[i]=nj[j]; nj[j]=n; }
+#endif
+}
 volatile double sink;
+/* The rounding mode of the timing, set only around it: the inputs are made in round-to-nearest, the same in
+   every mode (rounded upward, 2*rand()/RAND_MAX - 1 can exceed 1, and asinf's latency chain becomes NaN). */
+#ifdef MATHRI_BENCH_RM
+static void rm_on(void){ if(fesetround(MATHRI_BENCH_RM)){ fprintf(stderr, "fesetround failed\n"); exit(1); } }
+static void rm_off(void){ fesetround(FE_TONEAREST); }
+#else
+static void rm_on(void){}
+static void rm_off(void){}
+#endif
 static const char *filt;
 static int skip(const char *name){ return filt && !strstr(name, filt); }
-/* The best of up to 20 repetitions, fewer for slow functions (at least 3, or 2 s). */
-#define LOOP(T, in, out, body, lbody, L) do{ double best=1e9, lat=1e9, t00=now(); for(int rep=0;rep<20 && (rep<3 || now()-t00<2.0);rep++){ double t0=now(); \
-  for(int r=0;r<20;r++) for(int i=0;i<N;i+=L){ body; } double t=(now()-t0)/(20.0*N); if(t<best)best=t; \
-  t0=now(); for(int r=0;r<20;r++) for(int i=0;i<N;i+=L){ lbody; } t=(now()-t0)/(20.0*N)*L; if(t<lat)lat=t;} \
-  double a=0; for(int i=0;i<N;i++) a+=out[i]; sink=a; printf("%-28s %8.3f %8.3f\n", name, lat*1e9, best*1e9); fflush(stdout);}while(0)
+#define LOOP(T, in, out, body, lbody, L) do{ double best=1e9, lat=1e9, cbest=1e30, clat=1e30, t00=now(); rm_on(); for(int rep=0;rep<MATHRI_BENCH_REPS && (rep<3 || now()-t00<2.0);rep++){ shuffle(); \
+  double c0=cyc(), t0=now(); for(int r=0;r<PL;r++) for(int i=0;i<NA;i+=L){ body; } double t=(now()-t0)/((double)PS*N), c=(cyc()-c0)/((double)PS*N); if(t<best)best=t; if(c<cbest)cbest=c; \
+  c0=cyc(); t0=now(); for(int r=0;r<PL;r++) for(int i=0;i<NA;i+=L){ lbody; } t=(now()-t0)/((double)PS*N)*L; c=(cyc()-c0)/((double)PS*N)*L; if(t<lat)lat=t; if(c<clat)clat=c;} rm_off(); \
+  double a=0; for(int i=0;i<N;i++) a+=out[i]; sink=a; printf("%-28s %8.3f %8.3f", name, lat*1e9, best*1e9); \
+  if(cyc()<0) cbest=clat=-1; pcyc(clat); pcyc(cbest); printf("\n"); fflush(stdout);}while(0)
 #define S32N(f,nm) do{const char*name=nm; if(skip(name)) break; float y=0; LOOP(float,fi,fo, fo[i]=f(fi[i]), y=f(fi[i]+y*0x1p-100f), 1); sink+=y;}while(0)
 #define V32N(f,VT,L,nm) do{const char*name=nm; if(skip(name)) break; VT y={0}; LOOP(float,fi,fo, {VT v; memcpy(&v,fi+i,sizeof v); v=f(v); memcpy(fo+i,&v,sizeof v);}, {VT v; memcpy(&v,fi+i,sizeof v); y=f(v+y*0x1p-100f);}, L); sink+=y[0];}while(0)
 #define S64N(f,nm) do{const char*name=nm; if(skip(name)) break; double y=0; LOOP(double,di,dO, dO[i]=f(di[i]), y=f(di[i]+y*0x1p-200), 1); sink+=y;}while(0)
@@ -147,29 +215,27 @@ static void impls(int c){
 }
 int main(int argc, char **argv){
   if(argc>1) filt=argv[1];
-#ifdef MATHRI_BENCH_RM
-  if(fesetround(MATHRI_BENCH_RM)) return 1;
-#endif
-  srand(1); for(int i=0;i<N;i++){ fi[i]=0x1.921fb6p0f*(2.0f*rand()/(float)RAND_MAX-1.0f); di[i]=0x1.921fb54442d18p0*(2.0*rand()/(double)RAND_MAX-1.0);}
+  cyc_init();
+  srand(1); for(int i=0;i<NA;i++){ fi[i]=0x1.921fb6p0f*(2.0f*rand()/(float)RAND_MAX-1.0f); di[i]=0x1.921fb54442d18p0*(2.0*rand()/(double)RAND_MAX-1.0);}
   S32(sinf); S32(cosf); S32(tanf); S32(exp2f); S32(expf); S32(atanf); S64(atan); S64(sin); S64(cos); S64(tan); S64(exp2); S64(exp);
   S32(sinhf); S32(coshf); S32(tanhf); S32(asinhf); S64(sinh); S64(cosh); S64(tanh); S64(asinh);
 #ifdef __APPLE__
   S32(__sinpif); S32(__cospif); S32(__tanpif); S64(__sinpi); S64(__cospi); S64(__tanpi);
 #endif
   impls(0);
-  for(int i=0;i<N;i++){ fi[i]=fabsf(fi[i]); di[i]=fabs(di[i]); }
+  for(int i=0;i<NA;i++){ fi[i]=fabsf(fi[i]); di[i]=fabs(di[i]); }
   S32(log2f); S32(logf); S64(log2); S64(log);
   impls(1);
-  srand(1); for(int i=0;i<N;i++){ fi[i]=2.0f*rand()/(float)RAND_MAX-1.0f; di[i]=2.0*rand()/(double)RAND_MAX-1.0;}
+  srand(1); for(int i=0;i<NA;i++){ fi[i]=2.0f*rand()/(float)RAND_MAX-1.0f; di[i]=2.0*rand()/(double)RAND_MAX-1.0;}
   S32(asinf); S32(acosf); S64(asin); S64(acos); S32(atanhf); S64(atanh);
   impls(2);
-  srand(2); for(int i=0;i<N;i++){ fj[i]=2.0f*rand()/(float)RAND_MAX-1.0f; dj[i]=2.0*rand()/(double)RAND_MAX-1.0;}
+  srand(2); for(int i=0;i<NA;i++){ fj[i]=2.0f*rand()/(float)RAND_MAX-1.0f; dj[i]=2.0*rand()/(double)RAND_MAX-1.0;}
   S32N2(hypotf,"hypotf"); S64N2(hypot,"hypot"); S32N2(atan2f,"atan2f"); S64N2(atan2,"atan2");
   impls(3);
-  for(int i=0;i<N;i++){ fi[i]=1.0f+0x1.921fb6p0f*fabsf(fi[i]); di[i]=1.0+0x1.921fb54442d18p0*fabs(di[i]); }
+  for(int i=0;i<NA;i++){ fi[i]=1.0f+0x1.921fb6p0f*fabsf(fi[i]); di[i]=1.0+0x1.921fb54442d18p0*fabs(di[i]); }
   S32(acoshf); S64(acosh);
   impls(4);
-  srand(3); for(int i=0;i<N;i++){ fi[i]=0x1.921fb6p0f*((rand()+1.0f)/((float)RAND_MAX+1.0f)); di[i]=0x1.921fb54442d18p0*((rand()+1.0)/((double)RAND_MAX+1.0));
+  srand(3); for(int i=0;i<NA;i++){ fi[i]=0x1.921fb6p0f*((rand()+1.0f)/((float)RAND_MAX+1.0f)); di[i]=0x1.921fb54442d18p0*((rand()+1.0)/((double)RAND_MAX+1.0));
     fj[i]=4.0f*(2.0f*rand()/(float)RAND_MAX-1.0f); dj[i]=4.0*(2.0*rand()/(double)RAND_MAX-1.0); nj[i]=rand()%9-4;}
   S32N2(powf,"powf"); S64N2(pow,"pow");
   impls(5);
