@@ -956,6 +956,49 @@ mathri_f64x4_in mathri_log_in_x4(mathri_f64x4 x);
 mathri_f64x8_in mathri_log_in_x8(mathri_f64x8 x);
 #endif
 
+/* cosh_in: for every finite binary64 x, mathri_cosh_in(x) is [lo, hi] with lo <= cosh(x) <= hi and no
+   finite binary64 strictly between lo and hi (lo == hi only at x = ±0, which gives [1, 1]);
+   [largest finite, +inf] where cosh(x) >= 2^1024; ±inf give [+inf, +inf]; NaN gives [NaN, NaN].
+   mathri_cosh_in runs mathri_cosh_in (Lean: Mathri.Sinh.F64.IN.Inst.cosh_in (axiom: Mathri.TMD.cosh_in_tmd)).
+   The versions _x2/_x4/_x8 run the same program lane by lane. */
+mathri_f64_in mathri_cosh_in(double x);
+mathri_f64x2_in mathri_cosh_in_x2(mathri_f64x2 x);
+#ifdef MATHRI_VEC256
+mathri_f64x4_in mathri_cosh_in_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8_in mathri_cosh_in_x8(mathri_f64x8 x);
+#endif
+
+/* sinh_in: for every finite binary64 x, mathri_sinh_in(x) is [lo, hi] with lo <= sinh(x) <= hi and no
+   finite binary64 strictly between lo and hi (lo == hi only at x = ±0, which gives [x, x]);
+   [largest finite, +inf] where sinh(x) >= 2^1024, negated for the negative ones; ±inf give [x, x];
+   NaN gives [NaN, NaN].
+   mathri_sinh_in runs mathri_sinh_in (Lean: Mathri.Sinh.F64.IN.Inst.sinh_in (axiom: Mathri.TMD.sinh_in_tmd)).
+   The versions _x2/_x4/_x8 run the same program lane by lane. */
+mathri_f64_in mathri_sinh_in(double x);
+mathri_f64x2_in mathri_sinh_in_x2(mathri_f64x2 x);
+#ifdef MATHRI_VEC256
+mathri_f64x4_in mathri_sinh_in_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8_in mathri_sinh_in_x8(mathri_f64x8 x);
+#endif
+
+/* tanh_in: for every finite binary64 x, mathri_tanh_in(x) is [lo, hi] with lo <= tanh(x) <= hi and no
+   finite binary64 strictly between lo and hi (lo == hi only at x = ±0, which gives [x, x]); ±inf
+   give [±1, ±1]; NaN gives [NaN, NaN].
+   mathri_tanh_in runs mathri_tanh_in (Lean: Mathri.Sinh.F64.IN.Inst.tanh_in (axiom: Mathri.TMD.tanh_in_tmd)).
+   The versions _x2/_x4/_x8 run the same program lane by lane. */
+mathri_f64_in mathri_tanh_in(double x);
+mathri_f64x2_in mathri_tanh_in_x2(mathri_f64x2 x);
+#ifdef MATHRI_VEC256
+mathri_f64x4_in mathri_tanh_in_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8_in mathri_tanh_in_x8(mathri_f64x8 x);
+#endif
+
 /* acos_in: for every finite binary64 x in [-1, 1], mathri_acos_in(x) is [lo, hi] with
    lo <= acos(x) <= hi and no finite binary64 strictly between lo and hi (lo == hi only at x = 1,
    which gives [+0, +0]); every other input gives [NaN, NaN].
@@ -1101,6 +1144,48 @@ mathri_f64x4_in mathri_hypot_in_x4(mathri_f64x4 x, mathri_f64x4 y);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f64x8_in mathri_hypot_in_x8(mathri_f64x8 x, mathri_f64x8 y);
+#endif
+
+/* asinh_in: for every finite binary64 x, mathri_asinh_in(x) is [lo, hi] with lo <= asinh(x) <= hi and
+   no finite binary64 strictly between lo and hi (lo == hi only at x = ±0, which gives [x, x]); ±inf
+   give [x, x]; NaN gives [NaN, NaN].
+   mathri_asinh_in runs mathri_asinh_in (Lean: Mathri.Asinh.F64.IN.Inst.asinh_in (axiom: Mathri.TMD.asinh_in_tmd)).
+   The versions _x2/_x4/_x8 run the same program lane by lane. */
+mathri_f64_in mathri_asinh_in(double x);
+mathri_f64x2_in mathri_asinh_in_x2(mathri_f64x2 x);
+#ifdef MATHRI_VEC256
+mathri_f64x4_in mathri_asinh_in_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8_in mathri_asinh_in_x8(mathri_f64x8 x);
+#endif
+
+/* acosh_in: for every finite binary64 x >= 1, mathri_acosh_in(x) is [lo, hi] with
+   lo <= acosh(x) <= hi and no finite binary64 strictly between lo and hi (lo == hi only at x = 1,
+   which gives [+0, +0]); +inf gives [+inf, +inf]; every other input gives [NaN, NaN].
+   mathri_acosh_in runs mathri_acosh_in (Lean: Mathri.Asinh.F64.IN.Inst.acosh_in (axiom: Mathri.TMD.acosh_in_tmd)).
+   The versions _x2/_x4/_x8 run the same program lane by lane. */
+mathri_f64_in mathri_acosh_in(double x);
+mathri_f64x2_in mathri_acosh_in_x2(mathri_f64x2 x);
+#ifdef MATHRI_VEC256
+mathri_f64x4_in mathri_acosh_in_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8_in mathri_acosh_in_x8(mathri_f64x8 x);
+#endif
+
+/* atanh_in: for every finite binary64 x with |x| < 1, mathri_atanh_in(x) is [lo, hi] with
+   lo <= atanh(x) <= hi and no finite binary64 strictly between lo and hi (lo == hi only at x = ±0,
+   which gives [x, x]); ±1 give [±inf, ±inf]; |x| > 1 and NaN give [NaN, NaN].
+   mathri_atanh_in runs mathri_atanh_in (Lean: Mathri.Asinh.F64.IN.Inst.atanh_in (axiom: Mathri.TMD.atanh_in_tmd)).
+   The versions _x2/_x4/_x8 run the same program lane by lane. */
+mathri_f64_in mathri_atanh_in(double x);
+mathri_f64x2_in mathri_atanh_in_x2(mathri_f64x2 x);
+#ifdef MATHRI_VEC256
+mathri_f64x4_in mathri_atanh_in_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8_in mathri_atanh_in_x8(mathri_f64x8 x);
 #endif
 
 #if MATHRI_IMPLS
@@ -2641,6 +2726,30 @@ mathri_f64x4_in mathri_impl_log_in_x4(mathri_f64x4 x);
 #ifdef MATHRI_VEC512
 mathri_f64x8_in mathri_impl_log_in_x8(mathri_f64x8 x);
 #endif
+mathri_f64_in mathri_impl_cosh_in(double x);
+mathri_f64x2_in mathri_impl_cosh_in_x2(mathri_f64x2 x);
+#ifdef MATHRI_VEC256
+mathri_f64x4_in mathri_impl_cosh_in_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8_in mathri_impl_cosh_in_x8(mathri_f64x8 x);
+#endif
+mathri_f64_in mathri_impl_sinh_in(double x);
+mathri_f64x2_in mathri_impl_sinh_in_x2(mathri_f64x2 x);
+#ifdef MATHRI_VEC256
+mathri_f64x4_in mathri_impl_sinh_in_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8_in mathri_impl_sinh_in_x8(mathri_f64x8 x);
+#endif
+mathri_f64_in mathri_impl_tanh_in(double x);
+mathri_f64x2_in mathri_impl_tanh_in_x2(mathri_f64x2 x);
+#ifdef MATHRI_VEC256
+mathri_f64x4_in mathri_impl_tanh_in_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8_in mathri_impl_tanh_in_x8(mathri_f64x8 x);
+#endif
 mathri_f64_in mathri_impl_acos_in(double x);
 mathri_f64x2_in mathri_impl_acos_in_x2(mathri_f64x2 x);
 #ifdef MATHRI_VEC256
@@ -2720,6 +2829,30 @@ mathri_f64x4_in mathri_impl_hypot_in_x4(mathri_f64x4 x, mathri_f64x4 y);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f64x8_in mathri_impl_hypot_in_x8(mathri_f64x8 x, mathri_f64x8 y);
+#endif
+mathri_f64_in mathri_impl_asinh_in(double x);
+mathri_f64x2_in mathri_impl_asinh_in_x2(mathri_f64x2 x);
+#ifdef MATHRI_VEC256
+mathri_f64x4_in mathri_impl_asinh_in_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8_in mathri_impl_asinh_in_x8(mathri_f64x8 x);
+#endif
+mathri_f64_in mathri_impl_acosh_in(double x);
+mathri_f64x2_in mathri_impl_acosh_in_x2(mathri_f64x2 x);
+#ifdef MATHRI_VEC256
+mathri_f64x4_in mathri_impl_acosh_in_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8_in mathri_impl_acosh_in_x8(mathri_f64x8 x);
+#endif
+mathri_f64_in mathri_impl_atanh_in(double x);
+mathri_f64x2_in mathri_impl_atanh_in_x2(mathri_f64x2 x);
+#ifdef MATHRI_VEC256
+mathri_f64x4_in mathri_impl_atanh_in_x4(mathri_f64x4 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8_in mathri_impl_atanh_in_x8(mathri_f64x8 x);
 #endif
 
 /* The enumeration (MATHRI_IMPLS), for the tests: no promise on its contents or its order. Call

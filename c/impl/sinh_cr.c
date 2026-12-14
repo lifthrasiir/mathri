@@ -2068,9 +2068,10 @@ static __attribute__((noinline, cold, unused)) double mathri_sinh_accurate(uint6
 
 /* mathri_impl_sinh_cr: mathri_sinh_cr, correctly rounded.
    Lean: Mathri.Sinh.F64.CR.Inst.sinh_cr (axiom: Mathri.TMD.sinh_tmd)
-   Without hardware FMA: an FMA-free program, Lean: Mathri.Sinh.F64.NoFma.sinh_crNoFma */
+   Without hardware FMA: an FMA-free program, Lean: Mathri.Sinh.F64.NoFma.sinh_crNoFma
+   In the directed rounding modes: the end of mathri_sinh_in the mode selects, Lean: Mathri.Dir64.isRound (sinh in Mathri.Registry.dirs64) */
 #if MATHRI_FMA
-MATHRI_RM_RETRY(MATHRI_IMPL, double, mathri_impl_sinh_cr)
+MATHRI_RM_DIR(MATHRI_IMPL, double, mathri_impl_sinh_cr, mathri_sinh_in, mathri_f64_in)
 MATHRI_IMPL double mathri_impl_sinh_cr(double x) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_sinh_cr, x);
@@ -2208,7 +2209,7 @@ MATHRI_IMPL double mathri_impl_sinh_cr(double x) {
   }
 }
 #else
-MATHRI_RM_RETRY(MATHRI_IMPL, double, mathri_impl_sinh_cr)
+MATHRI_RM_DIR(MATHRI_IMPL, double, mathri_impl_sinh_cr, mathri_sinh_in, mathri_f64_in)
 MATHRI_IMPL double mathri_impl_sinh_cr(double x) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_sinh_cr, x);
@@ -2363,7 +2364,7 @@ MATHRI_IMPL double mathri_impl_sinh_cr(double x) {
 
 /* mathri_impl_sinh_cr, lane by lane on 2 lanes. */
 #if MATHRI_FMA
-MATHRI_RM_RETRY(MATHRI_IMPL, mathri_f64x2, mathri_impl_sinh_cr_x2)
+MATHRI_RM_DIRV(MATHRI_IMPL, mathri_f64x2, mathri_i64x2, mathri_impl_sinh_cr_x2, mathri_sinh_in_x2, mathri_f64x2_in)
 MATHRI_IMPL mathri_f64x2 mathri_impl_sinh_cr_x2(mathri_f64x2 x) {
   MATHRI_RM_ENTRY(mathri_impl_sinh_cr_x2, x);
   const mv_f64x2 xv = mv_in_f64x2(x);
@@ -2551,7 +2552,7 @@ MATHRI_IMPL mathri_f64x2 mathri_impl_sinh_cr_x2(mathri_f64x2 x) {
   return mv_out_f64x2(v127);
 }
 #else
-MATHRI_RM_RETRY(MATHRI_IMPL, mathri_f64x2, mathri_impl_sinh_cr_x2)
+MATHRI_RM_DIRV(MATHRI_IMPL, mathri_f64x2, mathri_i64x2, mathri_impl_sinh_cr_x2, mathri_sinh_in_x2, mathri_f64x2_in)
 MATHRI_IMPL mathri_f64x2 mathri_impl_sinh_cr_x2(mathri_f64x2 x) {
   MATHRI_RM_ENTRY(mathri_impl_sinh_cr_x2, x);
   const mv_f64x2 xv = mv_in_f64x2(x);
@@ -2757,7 +2758,7 @@ MATHRI_IMPL mathri_f64x2 mathri_impl_sinh_cr_x2(mathri_f64x2 x) {
 /* mathri_impl_sinh_cr, lane by lane on 4 lanes. */
 #ifdef MATHRI_VEC256
 #if MATHRI_FMA
-MATHRI_RM_RETRY(MATHRI_IMPL, mathri_f64x4, mathri_impl_sinh_cr_x4)
+MATHRI_RM_DIRV(MATHRI_IMPL, mathri_f64x4, mathri_i64x4, mathri_impl_sinh_cr_x4, mathri_sinh_in_x4, mathri_f64x4_in)
 MATHRI_IMPL mathri_f64x4 mathri_impl_sinh_cr_x4(mathri_f64x4 x) {
   MATHRI_RM_ENTRY(mathri_impl_sinh_cr_x4, x);
   const mv_f64x4 xv = mv_in_f64x4(x);
@@ -2945,7 +2946,7 @@ MATHRI_IMPL mathri_f64x4 mathri_impl_sinh_cr_x4(mathri_f64x4 x) {
   return mv_out_f64x4(v127);
 }
 #else
-MATHRI_RM_RETRY(MATHRI_IMPL, mathri_f64x4, mathri_impl_sinh_cr_x4)
+MATHRI_RM_DIRV(MATHRI_IMPL, mathri_f64x4, mathri_i64x4, mathri_impl_sinh_cr_x4, mathri_sinh_in_x4, mathri_f64x4_in)
 MATHRI_IMPL mathri_f64x4 mathri_impl_sinh_cr_x4(mathri_f64x4 x) {
   MATHRI_RM_ENTRY(mathri_impl_sinh_cr_x4, x);
   const mv_f64x4 xv = mv_in_f64x4(x);
@@ -3152,7 +3153,7 @@ MATHRI_IMPL mathri_f64x4 mathri_impl_sinh_cr_x4(mathri_f64x4 x) {
 /* mathri_impl_sinh_cr, lane by lane on 8 lanes. */
 #ifdef MATHRI_VEC512
 #if MATHRI_FMA
-MATHRI_RM_RETRY(MATHRI_IMPL, mathri_f64x8, mathri_impl_sinh_cr_x8)
+MATHRI_RM_DIRV(MATHRI_IMPL, mathri_f64x8, mathri_i64x8, mathri_impl_sinh_cr_x8, mathri_sinh_in_x8, mathri_f64x8_in)
 MATHRI_IMPL mathri_f64x8 mathri_impl_sinh_cr_x8(mathri_f64x8 x) {
   MATHRI_RM_ENTRY(mathri_impl_sinh_cr_x8, x);
   const mv_f64x8 xv = mv_in_f64x8(x);
@@ -3340,7 +3341,7 @@ MATHRI_IMPL mathri_f64x8 mathri_impl_sinh_cr_x8(mathri_f64x8 x) {
   return mv_out_f64x8(v127);
 }
 #else
-MATHRI_RM_RETRY(MATHRI_IMPL, mathri_f64x8, mathri_impl_sinh_cr_x8)
+MATHRI_RM_DIRV(MATHRI_IMPL, mathri_f64x8, mathri_i64x8, mathri_impl_sinh_cr_x8, mathri_sinh_in_x8, mathri_f64x8_in)
 MATHRI_IMPL mathri_f64x8 mathri_impl_sinh_cr_x8(mathri_f64x8 x) {
   MATHRI_RM_ENTRY(mathri_impl_sinh_cr_x8, x);
   const mv_f64x8 xv = mv_in_f64x8(x);
