@@ -120,7 +120,7 @@ private theorem ppTan_word {x : Binary64} (hx : Fin64 x) (hlo : 1 / 2 ^ 60 ≤ |
 
 /-- The kernels of `tan` after the reduction by `ppBn` are those of `sinpi` and `cospi`. (By `rfl`,
 the elaborator runs out of memory.) -/
-private theorem tanKers_pp (e m : ℕ) : tanKers ppBn e m = (ppAcc false e m, ppAcc true e m) := by
+theorem tanKers_pp (e m : ℕ) : tanKers ppBn e m = (ppAcc false e m, ppAcc true e m) := by
   unfold tanKers ppAcc
   simp only [Bool.false_eq_true, ite_false, ite_true]
 

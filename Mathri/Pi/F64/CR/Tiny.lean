@@ -37,7 +37,7 @@ set_option maxRecDepth 20000
 /-- `⌊π·2^126⌋`. -/
 def piC : ℕ := 267257146016241686964920093290467695825
 
-private theorem piC_bounds : (piC : ℝ) ≤ Real.pi * 2 ^ 126 ∧ Real.pi * 2 ^ 126 < piC + 1 := by
+theorem piC_bounds : (piC : ℝ) ≤ Real.pi * 2 ^ 126 ∧ Real.pi * 2 ^ 126 < piC + 1 := by
   have h1 := Mathri.Real.piLo_lt
   have h2 := Mathri.Real.lt_piHi
   simp only [Mathri.Real.piLo, Mathri.Real.piHi] at h1 h2
@@ -208,7 +208,7 @@ theorem tiny_round {X : ℕ} (hE : tE X ≤ 962) :
 /-! ## The word and its value -/
 
 /-- A finite `x` is `±tM·2^(tEE - 1075)`. -/
-private theorem val_tM {x : Binary64} (hx : Fin64 x) :
+theorem val_tM {x : Binary64} (hx : Fin64 x) :
     val x = (if ExecFloat.Binary.toNatBits x / 2 ^ 63 = 1 then -1 else 1) *
       (tM (ExecFloat.Binary.toNatBits x) : ℝ) * (2 : ℝ) ^ ((tEE (ExecFloat.Binary.toNatBits x) : ℤ) - 1075) := by
   set X := ExecFloat.Binary.toNatBits x
@@ -241,7 +241,7 @@ private theorem tinyWord_val {x : Binary64}
   rw [hv, hr, mul_assoc]
 
 /-- The dyadic is within `2^-126·π|x|` of `π|x|`. -/
-private theorem tiny_near (X : ℕ) :
+theorem tiny_near (X : ℕ) :
     |((2 * (tM X * piC) + 1 : ℕ) : ℝ) * (2 : ℝ) ^ ((tEE X : ℤ) - 1202) -
         Real.pi * ((tM X : ℝ) * (2 : ℝ) ^ ((tEE X : ℤ) - 1075))| ≤
       Real.pi * ((tM X : ℝ) * (2 : ℝ) ^ ((tEE X : ℤ) - 1075)) / 2 ^ 126 ∨ tM X = 0 := by

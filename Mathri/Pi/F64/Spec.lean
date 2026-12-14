@@ -319,7 +319,7 @@ theorem one_decodes64 : Fin64 (ExecFloat.Binary.ofNatBits 0x3ff0000000000000 : B
   have := of_decodes (w := 0x3ff0000000000000) (q := 1) (by decide +kernel)
   exact_mod_cast this
 
-private theorem mone_decodes64 : Fin64 (ExecFloat.Binary.ofNatBits 0xbff0000000000000 : Binary64) ∧
+theorem mone_decodes64 : Fin64 (ExecFloat.Binary.ofNatBits 0xbff0000000000000 : Binary64) ∧
     val (ExecFloat.Binary.ofNatBits 0xbff0000000000000 : Binary64) = -1 := by
   have := of_decodes (w := 0xbff0000000000000) (q := -1) (by decide +kernel)
   exact_mod_cast this

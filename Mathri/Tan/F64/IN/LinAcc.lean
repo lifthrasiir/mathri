@@ -20,7 +20,7 @@ open Mathri.Sin Mathri.Sin.F64.CR.AccTableData Mathri.Cos Mathri.F64 Mathri.IR M
 set_option maxRecDepth 20000
 
 /-- The exponent field of `c64BitsZ N s` is at least `log2 N`. -/
-private theorem c64BitsZ_ge (N : ℕ) (s : Bool) : N.log2 * 2 ^ 52 ≤ c64BitsZ N s := by
+theorem c64BitsZ_ge (N : ℕ) (s : Bool) : N.log2 * 2 ^ 52 ≤ c64BitsZ N s := by
   unfold c64BitsZ
   calc N.log2 * 2 ^ 52 ≤ (N.log2 + 798) * 2 ^ 52 := Nat.mul_le_mul_right _ (Nat.le_add_right _ _)
     _ ≤ (if s then 2 ^ 63 else 0) + (N.log2 + 798) * 2 ^ 52 := Nat.le_add_left _ _

@@ -5,6 +5,7 @@ module
 
 public import Mathri.Pi.Spec
 public import Mathri.Promise
+public import Mathri.Pi.F64.IN.Promise
 
 @[expose] public section
 
@@ -135,5 +136,26 @@ def ofPi64 (c : CertifiedPi64) : Impl (pi64 c.which) :=
     sound := by
       show PiSpec64 c.which c.fn.run (Acc.ofOpt c.p).opt
       rw [Acc.opt_ofOpt]; exact c.sound }
+
+/-- The special points of a binary64 interval version, for its comment in C. -/
+def piSpecialIn64 : PiFn → String
+  | .sin => "[+-0, +-0] with the sign of x at every integer"
+  | .cos => "[+0, +0] at every half-integer"
+  | .tan => "[r, r] at the zeros and poles, with r the value of mathri_tanpi_cr"
+
+/-- The interval version of `sinpi`, `cospi` or `tanpi`. -/
+def pi64In (w : PiFn) : InFamily IR.Fn1DI where
+  name := piName w ++ "pi"
+  progs := .f64
+  promise f := PiSpec64In w f.run
+  doc := s!"for every finite binary64 x off the zeros and poles, mathri_{piName w}pi_in(x) is
+   [lo, hi] with lo <= {piName w}(pi x) <= hi and no finite binary64 strictly between lo and hi
+   (lo == hi only where {piName w}(pi x) is a binary64);
+   {piSpecialIn64 w};
+   NaN and infinities give [NaN, NaN]."
+
+/-- The binary64 interval version of `c.which`, and its FMA-free variant `n`. -/
+def ofPi64In (c n : CertifiedPi64In) (h : n.which = c.which := by rfl) : InImpl (pi64In c.which) :=
+  ⟨c.fn, c.theorem_, some c.axiom_, c.sound, some ⟨n.fn, n.theorem_, h ▸ n.sound⟩⟩
 
 end Mathri.Pi

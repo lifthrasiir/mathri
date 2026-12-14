@@ -591,6 +591,15 @@ public import Mathri.Pi.F64.CR.NoFma
 public import Mathri.Pi.F64.CR.Spec
 public import Mathri.Pi.F64.CR.Tiny
 public import Mathri.Pi.F64.CR.TMD
+public import Mathri.Pi.F64.IN.Acc
+public import Mathri.Pi.F64.IN.AccTan
+public import Mathri.Pi.F64.IN.Fn
+public import Mathri.Pi.F64.IN.Inst
+public import Mathri.Pi.F64.IN.LinTiny
+public import Mathri.Pi.F64.IN.Promise
+public import Mathri.Pi.F64.IN.Spec
+public import Mathri.Pi.F64.IN.TMD
+public import Mathri.Pi.F64.IN.Tiny
 public import Mathri.Pi.F64.Fn
 public import Mathri.Pi.F64.Inst
 public import Mathri.Pi.F64.NoFma

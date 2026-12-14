@@ -63,7 +63,7 @@ set_option maxHeartbeats 1000000 in
 /-- **The truncated core is a strict truncation**: from kernel results `S`, `C` within `2^-126` of
 `s`, `c` (relative), with magnitudes in `[2^162, 2^225)`, and every binary64 farther than
 `2^-122·|s/c|` from `|s/c|`, `tanCoreG c64BitsZ S C sx` is a strict truncation of `±s/c`. -/
-private theorem tanCoreZ_spec {S C : ℕ × Bool} {s c : ℝ} (hS1 : 2 ^ 162 ≤ S.1) (hS2 : S.1 < 2 ^ 225)
+theorem tanCoreZ_spec {S C : ℕ × Bool} {s c : ℝ} (hS1 : 2 ^ 162 ≤ S.1) (hS2 : S.1 < 2 ^ 225)
     (hC1 : 2 ^ 162 ≤ C.1) (hC2 : C.1 < 2 ^ 225) (hS : |c64Val S - s| ≤ |s| / 2 ^ 126)
     (hC : |c64Val C - c| ≤ |c| / 2 ^ 126) (hc0 : c ≠ 0) (hsc0 : s / c ≠ 0)
     (hfar : ∀ w : Binary64, Fin64 w → |s / c| / 2 ^ 122 < abs (val w - |s / c|)) (sx : Bool) :
