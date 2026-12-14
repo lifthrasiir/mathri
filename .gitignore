@@ -4,3 +4,4 @@
 __pycache__/
 # staging of new public names by mathri-emit; the record is abi/exports.txt
 /c/exports.txt
+/tools/cellpoly/target/

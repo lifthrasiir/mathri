@@ -1,0 +1,17 @@
+[package]
+name = "mathri-cellpoly"
+version = "0.0.0"
+edition = "2024"
+publish = false
+description = "Polynomial generator for mathri's binary32 functions after the RLIBM approach (LP over rounding intervals)"
+license-file = "../../LICENSE.txt"
+
+[dependencies]
+soplex-rs = "0.3.4"
+num-bigint = "0.4"
+
+[build-dependencies]
+cc = "1"
+
+[profile.release]
+debug = 1
