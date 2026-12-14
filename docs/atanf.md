@@ -79,7 +79,7 @@ The wrappers bring every input to such a `q`, as `atan2` does in the first octan
 
 With the quotient within `2.9·2^-53` relatively, every kernel is within `12·2^-53·|F|` of its function `F` (`atanKer_spec` in `AtanKer.lean`, `asinKer_spec` and `acosKer_spec` in `AsinKer.lean`; the outer error is `at_out_real` in `OutErr.lean`). The worst case is `π/2 - K(s/a)`, about `11.9·2^-53`. That is far below half an ulp, so the programs are faithful with no axiom (`Mathri/Atan/F32/Spec.lean`); over all 2<sup>32</sup> words their largest error is 0.5000 ulp. NaN gives NaN, `atanf(±∞) = ±RN(π/2)`, `asinf` and `acosf` give NaN outside `[-1, 1]`, and `atanf` and `asinf` return `±0` as they are.
 
-These programs use no FMA, so each is its own FMA-free program and gives the same bits on every target.
+These programs use no FMA. `mathri_<f>_cr` is such a program, so it is its own FMA-free program and gives the same bits on every target. `mathri_atanf_p0` runs it with a core with FMA and another last rounding, and its FMA-free variant with this core ([below](#directed-rounding-modes)).
 
 ### `asinf` and `acosf` p0
 
@@ -115,21 +115,28 @@ The 2<sup>-150</sup> keeps `+0` out of reach of the kernels' values. `arccos x` 
 
 ## Directed rounding modes
 
-`mathri_atanf_p0`, `mathri_asinf_p0_any`, `mathri_acosf_p0_any` (and, without FMA, `mathri_asinf_p0` and `mathri_acosf_p0`) and their SPMD versions have no rounding-mode guard: they are faithful in every rounding mode (theorems `Mathri.Atan.F32.Inst.{atanf_p0,asinf_p0w,acosf_p0w}_any`; proofs in `Mathri/Atan/F32/AnyMode/`). Each binary64 operation rounds in the caller's mode and is bounded by twice its round-to-nearest error. Division and square root are bounded by `Mathri.F64.divM_spec` ([`Mathri/F64/ModeDiv.lean`](../Mathri/F64/ModeDiv.lean)) and `Mathri.F64.sqrtM_err` ([`Mathri/F64/ModeSqrt.lean`](../Mathri/F64/ModeSqrt.lean)). The last rounding, to binary32, is on the words (`Mathri.F32.rndWF`, see [expf.md](expf.md#directed-rounding-modes)).
+`mathri_atanf_p0`, `mathri_asinf_p0_any`, `mathri_acosf_p0_any` (and, without FMA, `mathri_asinf_p0` and `mathri_acosf_p0`) and their SPMD versions have no rounding-mode guard: they are faithful in every rounding mode. `mathri_atanf_p0` is, with FMA or without (theorems `Mathri.Atan.F32.P0.Inst.atanf_p0_any` and `atanf_p0NoFma_any`, listed in `Mathri.Registry.anyModes32` and `anyModes32NoFma`; proofs in `Mathri/Atan/F32/AnyMode/` and `Mathri/Atan/F32/P0/`); the programs of `asinf` and `acosf` are those on the arctangent core with the last rounding on the words (theorems `Mathri.Atan.F32.Inst.{asinf_p0w,acosf_p0w}_any` and, without FMA, `…_p0nf_any`; proofs in `Mathri/Atan/F32/AnyMode/`). With FMA the core of `mathri_atanf_p0` takes three more FMAs (`Mathri.Atan.atKFmaIR` in `Mathri/Atan/F32/P0/Core.lean`, shared with `mathri_atan2f_p0`):
+
+    s = fma(q, 64, SH)                 t = (s - SH)·2^-6
+    h = (q - t)/fma(q, t, 1)           S = h·h
+    y = fma(h·S, fma(S, fma(S, C3, C2), C1), h)
+    K = T[i] + y
+
+In any mode it keeps the bound of the FMA-free core, `arctan q/2^50 + 2^-48` (`atKFmaM_spec`, `atKM_spec`), and the kernels take the core as a parameter (`Mathri.Atan.AtCoreOK`), so one proof covers both. Each binary64 operation rounds in the caller's mode and is bounded by twice its round-to-nearest error. Division and square root are bounded by `Mathri.F64.divM_spec` ([`Mathri/F64/ModeDiv.lean`](../Mathri/F64/ModeDiv.lean)) and `Mathri.F64.sqrtM_err` ([`Mathri/F64/ModeSqrt.lean`](../Mathri/F64/ModeSqrt.lean)). The last rounding, to binary32, is on the words (`Mathri.F32.rndWF`, see [expf.md](expf.md#directed-rounding-modes)); in `mathri_atanf_p0` it is `Mathri.F32.rndBIR`, the hardware's conversion in round-to-nearest and the rounding on the words in the other modes.
 
 Two changes to the programs come from the directed modes:
 - **Tiny inputs.** In a directed mode, `s = RM(64q + SH)` takes `i = ⌊64q⌋` or `⌈64q⌉`. For a tiny `q`, round-up gives `i = 1`, and `arctan Q` becomes a difference of two terms near 1/64. So `atanf_p0` and `asinf_p0` return `x` itself below `2^-12`, which is what round-to-nearest returned there. This branch alone raises underflow.
 - **Signed zeros.** In round-down, `+0 + -0 = -0`. So the programs clear the sign of the kernel's result before they apply that of `x`, and `acosf(1)` is `+0` in every mode.
 
-Every kernel is within `2^-30` relative. Round-to-nearest results are those of before.
+Every kernel is within `2^-30` relative. Round-to-nearest results stay faithful, but with FMA those of `mathri_atanf_p0` may differ from those of before.
 
-On the M4, in round-to-nearest:
+On the M4, without FMA and with the rounding on the words in every mode, in round-to-nearest:
 - `atanf`: 19.7 / 3.4 with the guard, 21.7 / 4.1 without.
 - `asinf`: 23.8 / 3.6 with the guard, 24.9 / 4.0 without.
 - `acosf`: 21.6 / 3.7 with the guard, 24.9 / 4.5 without.
 - The x16 versions go from about 2.2–2.7 to 2.8–3.2 ns per element.
 
-In round-down the scalar functions are 21.3 / 4.0, 24.9 / 4.1 and 24.7 / 4.4, where the guard's mode switch cost 37.4 / 37.1, 41.1 / 41.4 and 40.0 / 39.8.
+In round-down the scalar functions were 21.3 / 4.0, 24.9 / 4.1 and 24.7 / 4.4, where the guard's mode switch cost 37.4 / 37.1, 41.1 / 41.4 and 40.0 / 39.8.
 
 In round-down, round-up and round-toward-zero, `mathri_<f>_cr` and its SPMD versions return the end of `mathri_<f>_in` that the mode selects (`Mathri.Dir32.isRound`, see the [README](../README.md#building)), on `|x| ≤ 1` for `asinf` and `acosf`. They run `mathri_<f>_cr`'s own program first in round-to-nearest, for its exception flags.
 

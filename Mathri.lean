@@ -96,6 +96,14 @@ public import Mathri.Atan.F32.Fn
 public import Mathri.Atan.F32.Inst
 public import Mathri.Atan.F32.Kernel
 public import Mathri.Atan.F32.OutErr
+public import Mathri.Atan.F32.P0.AtanFn
+public import Mathri.Atan.F32.P0.AtanSpec
+public import Mathri.Atan.F32.P0.Core
+public import Mathri.Atan.F32.P0.Err
+public import Mathri.Atan.F32.P0.Fn
+public import Mathri.Atan.F32.P0.Inst
+public import Mathri.Atan.F32.P0.Kernel
+public import Mathri.Atan.F32.P0.Red
 public import Mathri.Atan.F32.Red
 public import Mathri.Atan.F32.Spec
 public import Mathri.Atan.F32.Table
