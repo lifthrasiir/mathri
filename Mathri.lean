@@ -239,6 +239,10 @@ public import Mathri.Atan2.F32.CR.Ziv
 public import Mathri.Atan2.F32.Fn
 public import Mathri.Atan2.F32.Inst
 public import Mathri.Atan2.F32.Kernel
+public import Mathri.Atan2.F32.P0.Fn
+public import Mathri.Atan2.F32.P0.Gen
+public import Mathri.Atan2.F32.P0.Kernel
+public import Mathri.Atan2.F32.P0.Spec
 public import Mathri.Atan2.F32.Spec
 public import Mathri.Atan2.F32.Tiny
 public import Mathri.Atan2.F64.CR.Acc
