@@ -38,6 +38,18 @@ impl Oracle {
 }
 
 impl Exact {
+    /// The open interval between consecutive binary32 values and midpoints that holds f(x), or
+    /// None if f(x) is a binary32 value. Its ends are binary64 values.
+    pub fn cell(self) -> Option<(f64, f64)> {
+        if self.side == 0 {
+            return None;
+        }
+        let rn = self.rn as f64;
+        let o = of_ord32(ord32(self.rn) + self.side as i64) as f64;
+        let mid = (rn + o) / 2.0; // exact: a binary32 midpoint fits in binary64
+        Some(if self.side > 0 { (rn, mid) } else { (mid, rn) })
+    }
+
     /// f(x) rounded to binary32 in mode `m` (as `reftab_dir`: a zero below a positive value is
     /// +0, above a negative one -0).
     pub fn round(self, m: Mode) -> f32 {
@@ -65,6 +77,15 @@ impl Exact {
                     ru
                 } else {
                     rd
+                }
+            }
+            // f(x) is no midpoint (side ≠ 0 only where f(x) is irrational)
+            Mode::RA => self.rn,
+            Mode::AW => {
+                if rd.is_sign_negative() {
+                    rd
+                } else {
+                    ru
                 }
             }
         }

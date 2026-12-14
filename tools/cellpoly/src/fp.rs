@@ -8,26 +8,20 @@
 //! floating-point environment, which Rust (like C without `-frounding-math`) does not promise to
 //! respect.
 
+/// The rounding attributes of Lean's `Mode` (FloatLib's `IEEERoundingMode`): the four of the
+/// hardware, ties away from zero (`RA`, IEEE 754's roundTiesToAway) and away from zero (`AW`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Mode {
     RN,
     RD,
     RU,
     RZ,
+    RA,
+    AW,
 }
 
-pub const MODES: [Mode; 4] = [Mode::RN, Mode::RD, Mode::RU, Mode::RZ];
+pub const MODES: [Mode; 6] = [Mode::RN, Mode::RD, Mode::RU, Mode::RZ, Mode::RA, Mode::AW];
 
-impl Mode {
-    pub fn name(self) -> &'static str {
-        match self {
-            Mode::RN => "RN",
-            Mode::RD => "RD",
-            Mode::RU => "RU",
-            Mode::RZ => "RZ",
-        }
-    }
-}
 
 #[inline]
 pub fn two_sum(a: f64, b: f64) -> (f64, f64) {
@@ -71,6 +65,23 @@ fn dir64(s: f64, e: f64, m: Mode) -> f64 {
                 s
             }
         }
+        Mode::RA => {
+            // a tie: the exact value is halfway to the neighbour n toward it
+            if e != 0.0 {
+                let n = if e > 0.0 { s.next_up() } else { s.next_down() };
+                if n - s == 2.0 * e && n.abs() > s.abs() {
+                    return n;
+                }
+            }
+            s
+        }
+        Mode::AW => {
+            if s > 0.0 {
+                dir64(s, e, Mode::RU)
+            } else {
+                dir64(s, e, Mode::RD)
+            }
+        }
     }
 }
 
@@ -80,6 +91,12 @@ fn dir64(s: f64, e: f64, m: Mode) -> f64 {
 pub fn add(a: f64, b: f64, m: Mode) -> f64 {
     let (s, e) = two_sum(a, b);
     dir64(s, e, m)
+}
+
+/// `a - b` rounded in mode `m`.
+#[inline]
+pub fn sub(a: f64, b: f64, m: Mode) -> f64 {
+    add(a, -b, m)
 }
 
 /// `a * b` rounded in mode `m`, for products whose error `two_prod` represents (no underflow).
@@ -124,6 +141,15 @@ pub fn cvt32(y: f64, m: Mode) -> f32 {
                 f
             }
         }
+        Mode::RA => {
+            let n = if e > 0.0 { f.next_up() } else { f.next_down() };
+            if n as f64 - f as f64 == 2.0 * e && n.abs() > f.abs() {
+                n
+            } else {
+                f
+            }
+        }
+        Mode::AW => cvt32(y, if y > 0.0 { Mode::RU } else { Mode::RD }),
     }
 }
 
@@ -184,6 +210,15 @@ impl DD {
         DD { hi: s, lo: e }
     }
 
+    /// `self / b`, within about 2^-104 relative.
+    pub fn div_d(self, b: f64) -> DD {
+        let q1 = self.hi / b;
+        let r = self.sub(DD::new(q1).mul_d(b));
+        let q2 = r.hi / b;
+        let (s, e) = fast_two_sum(q1, q2);
+        DD { hi: s, lo: e }
+    }
+
     pub fn to_f64(self) -> f64 {
         self.hi + self.lo
     }
@@ -213,6 +248,11 @@ mod tests {
         assert_eq!(add(a, -b, Mode::RD), 1.0f64.next_down());
         assert_eq!(add(a, -b, Mode::RZ), 1.0f64.next_down());
         assert_eq!(add(a, -b, Mode::RU), 1.0);
+        assert_eq!(add(a, -b, Mode::AW), 1.0);
+        assert_eq!(add(-a, -b, Mode::AW), -(1.0f64.next_up()));
+        // 1 + 2^-53 is a tie
+        assert_eq!(add(a, f64::EPSILON / 2.0, Mode::RN), 1.0);
+        assert_eq!(add(a, f64::EPSILON / 2.0, Mode::RA), 1.0f64.next_up());
     }
 
     #[test]
@@ -226,5 +266,9 @@ mod tests {
         assert_eq!(cvt32(2f64.powi(-200), Mode::RU), f32::from_bits(1));
         assert_eq!(cvt32(2f64.powi(-200), Mode::RN), 0.0);
         assert_eq!(cvt32(2f64.powi(-150), Mode::RN), 0.0); // the tie goes to the even +0
+        assert_eq!(cvt32(2f64.powi(-150), Mode::RA), f32::from_bits(1));
+        assert_eq!(cvt32(-1.0 - 2f64.powi(-30), Mode::AW), -1.0f32.next_up());
+        assert_eq!(cvt32(1.0 + 2f64.powi(-24), Mode::RA), 1.0f32.next_up());
+        assert_eq!(cvt32(1.0 + 2f64.powi(-24), Mode::RN), 1.0);
     }
 }

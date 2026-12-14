@@ -8,29 +8,28 @@
 //!
 //! The loop (counterexample-guided, as in RLIBM):
 //!
-//! 1. For each input of a sample, and for each mode m, the set of binary64 values v of the
-//!    polynomial for which the program returns f(x) rounded in mode m: an interval [lo_m, hi_m]
-//!    (the output compensation and the conversion are monotone), found by bisection on the
-//!    program's own arithmetic. Inputs with the same reduced argument r intersect theirs.
-//! 2. The real value P(r) must then lie in [lo_m - δ_m, hi_m - δ_m] for every m, where δ_m is
-//!    the error of Horner's scheme at r in mode m with the current coefficients. A linear
-//!    program finds the coefficients (src/lp.rs).
-//! 3. Every input of the domain is run in every mode against the reference table. Failures join
-//!    the sample (an input that fails again is shrunk further); repeat until none.
+//! 1. For each input of a sample, the open cell of f(x) between consecutive binary32 values and
+//!    midpoints, and each reduction `(k, r)` that some mode takes, give an interval for the real
+//!    polynomial `P(r)`: `te·(1 + P(r))·(1 ± EPS)` must lie in the cell (src/func.rs). Inputs with
+//!    the same r intersect theirs.
+//! 2. A linear program finds the coefficients (src/lp.rs).
+//! 3. Every input of the domain is checked: the criterion of step 1, in double-double, and the
+//!    program itself in every mode against the reference table. Failures join the sample;
+//!    repeat until none.
 //!
-//! For debugging: `CELLPOLY_PROBE=WORD,…` prints the reduction, the values in each mode and the
-//! intervals of these input words (hex) with the starting coefficients; `CELLPOLY_CHECK_START=1`
-//! only checks the starting coefficients.
+//! The last check also reports what the proof needs: the largest error of the polynomial against
+//! its ideal (`2^r - 1` for exp2f), and of the program's real result against f(x), and how many
+//! inputs lie near a rounding boundary.
 
 mod fp;
 mod func;
 mod lp;
 mod oracle;
 
-use fp::{DD, MODES, Mode, cvt32, ord32};
-use func::{Exp2f, Func, Red, hexf, horner, horner_dd};
+use fp::{DD, MODES, Mode};
+use func::{EPS, Exp2f, Func, Red, finish, hexf, poly, poly_dd};
 use oracle::Oracle;
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Instant;
@@ -83,25 +82,87 @@ fn parse() -> Opts {
     o
 }
 
-/// The constraints of one input: its reduced argument and, per mode, the interval of the
-/// polynomial's binary64 values that give the right result.
-type Cons = (f64, [f64; 4], [f64; 4]);
+/// The distinct reductions of x over the four modes.
+fn reductions(f: &dyn Func, x: f32) -> Vec<Red> {
+    let mut v: Vec<Red> = Vec::with_capacity(2);
+    for m in MODES {
+        let red = f.reduce(x, m);
+        if !v.contains(&red) {
+            v.push(red);
+        }
+    }
+    v
+}
 
-/// The constraints at one reduced argument.
+/// The interval for `P(r)` at one reduction: `te·(1 + P)·(1 - EPS) ≥ lo` and
+/// `te·(1 + P)·(1 + EPS) ≤ hi`.
+fn bounds(te: f64, (lo, hi): (f64, f64)) -> (DD, DD) {
+    let one = DD::new(1.0);
+    (
+        DD::new(lo).div_d(te).div_d(1.0 - EPS).sub(one),
+        DD::new(hi).div_d(te).div_d(1.0 + EPS).sub(one),
+    )
+}
+
+/// Inputs whose f(x) lies within `HARD·f(x)` of a binary32 value or midpoint are left out of the
+/// linear program: the criterion would hold `Q` away from f(x) by about `EPS·f(x)`, which no
+/// polynomial does at every such input. They are checked by running the program instead (the Lean
+/// proof evaluates it there), and listed at the end.
+/// `HARD` is `CELLPOLY_HARD` (default 4) times `EPS`.
+fn hard() -> f64 {
+    std::env::var("CELLPOLY_HARD")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(4.0)
+        * EPS
+}
+
+/// The relative distance of f(x) to the ends of its cell, at a reduction of x.
+fn dist(f: &dyn Func, red: Red, cell: (f64, f64)) -> f64 {
+    let te = f.scale(red);
+    let t = f.target(red);
+    // f(x) = te·(1 + t)
+    let fx = DD::new(te).add(DD::new(te).mul_d(t.hi)).add(DD::new(te).mul_d(t.lo));
+    fx.sub(DD::new(cell.0))
+        .to_f64()
+        .min(DD::new(cell.1).sub(fx).to_f64())
+        / fx.hi
+}
+
+/// The constraints at one reduced argument: bounds on the real `P(r)`.
 struct Entry {
     r: f64,
-    /// Per mode, the binary64 values of the polynomial that give the right result for every
-    /// input with this r.
-    lo: [f64; 4],
-    hi: [f64; 4],
-    /// How often an input with this r failed after it joined the sample.
-    fails: u32,
+    lo: DD,
+    hi: DD,
+    lo_x: u32,
+    hi_x: u32,
 }
 
 struct Gen<'a> {
     f: &'a dyn Func,
     oracle: &'a Oracle,
-    entries: HashMap<u64, Entry>,
+    entries: BTreeMap<u64, Entry>,
+    /// The hard inputs of the sample.
+    hard: Vec<f32>,
+    /// The exceptions: hard inputs at which no polynomial near the ideal one makes the program
+    /// right, and the binary64 in the interior of the cell of f(x) that the program returns there
+    /// (it rounds to f(x)'s rounding in every mode). Sorted by word.
+    exc: Vec<(u32, f64)>,
+}
+
+/// How far inside the exact interval of a hard input the target of `P(r)` must lie for the
+/// input to stay in the linear program: about what the best polynomial misses the target by
+/// (its approximation error and the table's error, 0.16 U and 0.13 U at degree 5).
+const EXC_MARGIN: f64 = 0.5 / (1u64 << 50) as f64;
+
+/// The binary64 values as consecutive integers, in order.
+fn ord64(x: f64) -> i64 {
+    let b = x.to_bits() as i64;
+    if b < 0 { i64::MIN - b } else { b }
+}
+
+fn of_ord64(o: i64) -> f64 {
+    f64::from_bits(if o < 0 { (i64::MIN - o) as u64 } else { o as u64 })
 }
 
 fn key(r: f64) -> u64 {
@@ -109,162 +170,156 @@ fn key(r: f64) -> u64 {
 }
 
 impl<'a> Gen<'a> {
-    /// The binary64 values v for which the program returns `want` in mode m, at an input with
-    /// reduction `red`. None if there is none.
-    fn v_interval(&self, red: Red, m: Mode, want: f32) -> Option<(f64, f64)> {
-        let g = |v: f64| ord32(cvt32(self.f.compensate(red, v, m), m));
-        let w = ord32(want);
-        let scale = self.f.compensate(red, 1.0, Mode::RN);
-        let target = if want == 0.0 {
-            2f64.powi(-150)
-        } else if want.is_infinite() {
-            f32::MAX as f64
-        } else {
-            want.abs() as f64
-        };
-        let v0 = target / scale;
-        assert!(v0 > 0.0 && v0.is_finite(), "{}: v0 = {v0}", self.f.name());
-        let (a, z) = ((v0 / 4.0).to_bits(), (v0 * 4.0).to_bits());
-        // The least v with g(v) ≥ w, and the greatest with g(v) ≤ w (g is nondecreasing in v > 0).
-        if g(f64::from_bits(z)) < w || g(f64::from_bits(a)) > w {
-            return None;
-        }
-        let (mut l, mut h) = (a, z);
-        while l < h {
-            let mid = l + (h - l) / 2;
-            if g(f64::from_bits(mid)) >= w {
-                h = mid
-            } else {
-                l = mid + 1
+    /// Adds the constraints of the inputs `xs`.
+    fn add_all(&mut self, xs: &[f32]) {
+        for &x in xs {
+            let ex = self
+                .oracle
+                .get(x)
+                .expect("input outside the reference table");
+            let Some(cell) = ex.cell() else { continue };
+            if self.exc.binary_search_by_key(&x.to_bits(), |e| e.0).is_ok() {
+                continue;
             }
-        }
-        let lo = l;
-        let (mut l, mut h) = (a, z);
-        while l < h {
-            let mid = l + (h - l).div_ceil(2);
-            if g(f64::from_bits(mid)) <= w {
-                l = mid
-            } else {
-                h = mid - 1
+            if dist(self.f, self.f.reduce(x, fp::Mode::RN), cell) < hard() {
+                if !self.hard.contains(&x) {
+                    self.hard.push(x);
+                }
+                continue;
             }
-        }
-        let hi = l;
-        (lo <= hi).then(|| (f64::from_bits(lo), f64::from_bits(hi)))
-    }
-
-    /// The constraints of input x: its reduced argument and, per mode, the values of the
-    /// polynomial that give the right result. None if some mode admits no value.
-    fn constraints(&self, x: f32) -> Option<Cons> {
-        let ex = self
-            .oracle
-            .get(x)
-            .expect("input outside the reference table");
-        let red = self.f.reduce(x);
-        let mut lo = [0f64; 4];
-        let mut hi = [0f64; 4];
-        for (i, &m) in MODES.iter().enumerate() {
-            match self.v_interval(red, m, ex.round(m)) {
-                Some((l, h)) => (lo[i], hi[i]) = (l, h),
-                None => {
-                    eprintln!(
-                        "  {:08x} ({:e}) admits no value in {}",
-                        x.to_bits(),
-                        x,
-                        m.name()
-                    );
-                    return None;
+            for red in reductions(self.f, x) {
+                let (lo, hi) = bounds(self.f.scale(red), cell);
+                let w = x.to_bits();
+                let e = self.entries.entry(key(red.r)).or_insert(Entry {
+                    r: red.r,
+                    lo,
+                    hi,
+                    lo_x: w,
+                    hi_x: w,
+                });
+                if e.lo.lt(lo) {
+                    e.lo = lo;
+                    e.lo_x = w;
+                }
+                if hi.lt(e.hi) {
+                    e.hi = hi;
+                    e.hi_x = w;
                 }
             }
         }
-        Some((red.r, lo, hi))
     }
 
-    /// Adds the constraints of the inputs `xs`, computed on `threads` threads; returns false if
-    /// one admits no value. With `failed`, the inputs failed the current coefficients: an r that
-    /// is already in the sample is shrunk further.
-    fn add_all(&mut self, xs: &[f32], threads: usize, failed: bool) -> bool {
-        let chunk = xs.len().div_ceil(threads.max(1)).max(1);
-        let this = &*self;
-        let found: Vec<Option<Cons>> = std::thread::scope(|s| {
-            let hs: Vec<_> = xs
-                .chunks(chunk)
-                .map(|part| {
-                    s.spawn(move || {
-                        part.iter()
-                            .map(|&x| this.constraints(x))
-                            .collect::<Vec<_>>()
-                    })
-                })
-                .collect();
-            hs.into_iter().flat_map(|h| h.join().unwrap()).collect()
-        });
-        let mut seen = std::collections::HashSet::new();
-        for c in found {
-            let Some((r, lo, hi)) = c else { return false };
-            let k = key(r);
-            let existed = self.entries.contains_key(&k);
-            let e = self.entries.entry(k).or_insert(Entry {
-                r: if r == 0.0 { 0.0 } else { r },
-                lo: [f64::NEG_INFINITY; 4],
-                hi: [f64::INFINITY; 4],
-                fails: 0,
-            });
-            if failed && existed && seen.insert(k) {
-                e.fails += 1;
-            }
-            for i in 0..4 {
-                e.lo[i] = e.lo[i].max(lo[i]);
-                e.hi[i] = e.hi[i].min(hi[i]);
-            }
-        }
-        true
-    }
-
-    /// The rows of the linear program for the coefficients `c`.
-    fn rows(&self, c: &[f64]) -> Vec<lp::Row> {
-        let c0 = self.f.c0();
-        self.entries
+    /// The rows: the criterion's, and for each hard input and mode, the real `P(r)` for which the
+    /// program returns the right result: its binary64 value `q` must lie in an interval
+    /// `[q_lo, q_hi]` (found by bisection on the program's own arithmetic), and `q - P(r)` is the
+    /// rounding error δ of the evaluation with the coefficients `c`. A hard input whose interval
+    /// in some mode leaves out the target, or holds it within `EXC_MARGIN` of an end, becomes an
+    /// exception instead.
+    ///
+    /// Such inputs exist in the modes to nearest: when f(x) lies within half a binary64 ulp of a
+    /// binary32 midpoint, `te + te·q` rounds to the midpoint itself for every `q` near the target,
+    /// and the final rounding then goes by the midpoint's tie rule, not by the side of f(x).
+    fn rows(&mut self, c: &[f64]) -> Vec<lp::Row> {
+        let mut rows: Vec<lp::Row> = self
+            .entries
             .values()
-            .map(|e| {
-                let real = horner_dd(c0, c, e.r);
-                // (double-doubles hold no infinities: start from the first mode)
-                let (mut lo, mut hi) = (None::<DD>, None::<DD>);
-                let mut spread = 0f64;
-                for (i, &m) in MODES.iter().enumerate() {
-                    // δ_m: Horner's error in mode m; P(r) + δ_m must lie in [lo_m, hi_m]
-                    let delta = DD::new(horner(c0, c, e.r, m)).sub(real);
-                    spread = spread.max(delta.to_f64().abs());
-                    let l = DD::new(e.lo[i]).sub(delta);
-                    let h = DD::new(e.hi[i]).sub(delta);
-                    if lo.is_none_or(|lo| lo.lt(l)) {
-                        lo = Some(l);
-                    }
-                    if hi.is_none_or(|hi| h.lt(hi)) {
-                        hi = Some(h);
-                    }
-                }
-                let (lo, hi) = (lo.unwrap(), hi.unwrap());
-                // an r that keeps failing: keep away from the ends by its evaluation error
-                let shrink = DD::new(spread.max(f64::EPSILON * real.hi) * e.fails as f64);
-                lp::Row {
-                    r: e.r,
-                    lo: lo.add(shrink),
-                    hi: hi.sub(shrink),
-                }
+            .map(|e| lp::Row {
+                r: e.r,
+                lo: e.lo,
+                hi: e.hi,
+                lo_x: e.lo_x,
+                hi_x: e.hi_x,
+                hard: false,
             })
-            .collect()
+            .collect();
+        let mut keep = Vec::with_capacity(self.hard.len());
+        for &x in &self.hard {
+            let ex = self.oracle.get(x).unwrap();
+            let mut mine = Vec::with_capacity(MODES.len());
+            let mut ok = true;
+            for m in MODES {
+                let red = self.f.reduce(x, m);
+                let te = self.f.scale(red);
+                let want = fp::ord32(ex.round(m));
+                let g = |q: f64| fp::ord32(fp::cvt32(finish(te, q, m), m));
+                let q0 = poly(c, red.r, m);
+                let (a, z) = (ord64(q0 - 1.0 / 1048576.0), ord64(q0 + 1.0 / 1048576.0));
+                if g(of_ord64(a)) > want || g(of_ord64(z)) < want {
+                    ok = false;
+                    break;
+                }
+                let (mut l, mut h) = (a, z);
+                while l < h {
+                    let mid = l + (h - l) / 2;
+                    if g(of_ord64(mid)) >= want { h = mid } else { l = mid + 1 }
+                }
+                let lo = l;
+                let (mut l, mut h) = (a, z);
+                while l < h {
+                    let mid = l + (h - l + 1) / 2;
+                    if g(of_ord64(mid)) <= want { l = mid } else { h = mid - 1 }
+                }
+                let delta = DD::new(q0).sub(poly_dd(c, red.r));
+                let (rlo, rhi) = (DD::new(of_ord64(lo)).sub(delta), DD::new(of_ord64(l)).sub(delta));
+                let t = self.f.target(red);
+                if t.sub(rlo).to_f64() < EXC_MARGIN || rhi.sub(t).to_f64() < EXC_MARGIN {
+                    ok = false;
+                    break;
+                }
+                mine.push(lp::Row {
+                    r: red.r,
+                    lo_x: x.to_bits(),
+                    hi_x: x.to_bits(),
+                    hard: true,
+                    lo: rlo,
+                    hi: rhi,
+                });
+            }
+            if ok {
+                rows.extend(mine);
+                keep.push(x);
+            } else {
+                let (a, b) = ex.cell().expect("a hard input off the grid");
+                let w = x.to_bits();
+                let i = self.exc.binary_search_by_key(&w, |e| e.0).unwrap_err();
+                self.exc.insert(i, (w, 0.5 * (a + b)));
+            }
+        }
+        self.hard = keep;
+        rows
     }
 }
 
-/// Failures of the program with coefficients `c` on every input, per mode, and up to `cap` of the
-/// failing inputs.
+/// What a check found.
+#[derive(Default)]
+struct Report {
+    /// Inputs whose criterion fails, and the hard ones among them.
+    crit: u64,
+    hard: Vec<u32>,
+    /// Failures of the program per mode.
+    wrong: [u64; 6],
+    /// With `collect`: the inputs with either failure, sorted.
+    failed: Vec<u32>,
+    /// With `stats`: max |P(r) - ideal(r)|, max |P(r) - target| (the program's real result
+    /// against f(x), relative), and per threshold 2^-n (n = 44..52), the inputs whose f(x) lies
+    /// within 2^-n·f(x) of a binary32 value or midpoint.
+    poly_err: f64,
+    total_err: f64,
+    near: [u64; 9],
+    /// Inputs among the exceptions.
+    exc: u64,
+}
+
+/// Checks the program with coefficients `c` on every input.
 fn check(
     f: &dyn Func,
     oracle: &Oracle,
     c: &[f64],
+    exc: &[(u32, f64)],
     threads: usize,
-    cap: usize,
-) -> ([u64; 4], Vec<u32>) {
+    collect: bool,
+    stats: bool,
+) -> Report {
     const BLOCK: u64 = 1 << 16;
     let blocks: Vec<(u32, u32)> = f
         .ranges()
@@ -276,13 +331,11 @@ fn check(
         })
         .collect();
     let next = AtomicU64::new(0);
-    let counts: [AtomicU64; 4] = Default::default();
-    let failed = Mutex::new(Vec::new());
-    let c0 = f.c0();
+    let total = Mutex::new(Report::default());
     std::thread::scope(|s| {
         for _ in 0..threads {
             s.spawn(|| {
-                let mut mine = Vec::new();
+                let mut mine = Report::default();
                 loop {
                     let b = next.fetch_add(1, Ordering::Relaxed) as usize;
                     let Some(&(lo, hi)) = blocks.get(b) else {
@@ -291,29 +344,79 @@ fn check(
                     for w in lo..hi {
                         let x = f32::from_bits(w);
                         let ex = oracle.get(x).expect("input outside the reference table");
-                        let red = f.reduce(x);
                         let mut bad = false;
+                        let z = exc.binary_search_by_key(&w, |e| e.0).ok().map(|i| exc[i].1);
                         for (i, &m) in MODES.iter().enumerate() {
-                            let v = horner(c0, c, red.r, m);
-                            let y = cvt32(f.compensate(red, v, m), m);
+                            let red = f.reduce(x, m);
+                            let y = match z {
+                                Some(z) => fp::cvt32(z, m),
+                                None => fp::cvt32(finish(f.scale(red), poly(c, red.r, m), m), m),
+                            };
                             if y.to_bits() != ex.round(m).to_bits() {
-                                counts[i].fetch_add(1, Ordering::Relaxed);
+                                mine.wrong[i] += 1;
                                 bad = true;
                             }
                         }
-                        if bad && mine.len() < cap {
-                            mine.push(w);
+                        if z.is_some() {
+                            mine.exc += 1;
+                        } else if let Some(cell) = ex.cell() {
+                            let mut crit_ok = true;
+                            for red in reductions(f, x) {
+                                let te = f.scale(red);
+                                let (blo, bhi) = bounds(te, cell);
+                                let p = poly_dd(c, red.r);
+                                if !(blo.lt(p) && p.lt(bhi)) {
+                                    crit_ok = false;
+                                }
+                                if stats {
+                                    let e1 = p.sub(f.ideal(red.r)).to_f64().abs();
+                                    let e2 = p.sub(f.target(red)).to_f64().abs();
+                                    mine.poly_err = mine.poly_err.max(e1);
+                                    mine.total_err = mine.total_err.max(e2);
+                                    if red == f.reduce(x, fp::Mode::RN) {
+                                        let d = dist(f, red, cell);
+                                        for (n, cnt) in mine.near.iter_mut().enumerate() {
+                                            if d < 2f64.powi(-44 - n as i32) {
+                                                *cnt += 1;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            if !crit_ok {
+                                if dist(f, f.reduce(x, fp::Mode::RN), cell) < hard() {
+                                    mine.hard.push(w);
+                                } else {
+                                    mine.crit += 1;
+                                    bad = true;
+                                }
+                            }
+                        }
+                        if bad && collect {
+                            mine.failed.push(w);
                         }
                     }
                 }
-                failed.lock().unwrap().extend(mine);
+                let mut t = total.lock().unwrap();
+                t.crit += mine.crit;
+                t.exc += mine.exc;
+                for i in 0..6 {
+                    t.wrong[i] += mine.wrong[i];
+                }
+                for i in 0..9 {
+                    t.near[i] += mine.near[i];
+                }
+                t.poly_err = t.poly_err.max(mine.poly_err);
+                t.total_err = t.total_err.max(mine.total_err);
+                t.failed.extend(mine.failed);
+                t.hard.extend(mine.hard);
             });
         }
     });
-    let counts = counts.map(|a| a.into_inner());
-    let mut failed = failed.into_inner().unwrap();
-    failed.sort_unstable();
-    (counts, failed)
+    let mut t = total.into_inner().unwrap();
+    t.failed.sort_unstable();
+    t.hard.sort_unstable();
+    t
 }
 
 /// xorshift64*: a fixed sample for a given seed.
@@ -341,33 +444,10 @@ fn main() {
     let mut g = Gen {
         f,
         oracle: &oracle,
-        entries: HashMap::new(),
+        entries: BTreeMap::new(),
+        hard: Vec::new(),
+        exc: Vec::new(),
     };
-
-    if let Ok(words) = std::env::var("CELLPOLY_PROBE") {
-        let c = f.start(o.deg);
-        for w in words.split(',') {
-            let x = f32::from_bits(u32::from_str_radix(w, 16).unwrap());
-            let ex = oracle.get(x).unwrap();
-            let red = f.reduce(x);
-            println!(
-                "x = {x:e} ({w}): rn = {:e} side {}, r = {:e}, k = {}",
-                ex.rn, ex.side, red.r, red.k
-            );
-            for m in MODES {
-                let v = horner(f.c0(), &c, red.r, m);
-                let y = f.compensate(red, v, m);
-                println!(
-                    "  {}: v = {v:e}, y = {y:e}, out = {:e}, want = {:e}, interval {:?}",
-                    m.name(),
-                    cvt32(y, m),
-                    ex.round(m),
-                    g.v_interval(red, m, ex.round(m))
-                );
-            }
-        }
-        return;
-    }
 
     // the sample: uniform over the input words of the domain
     let total: u64 = f.ranges().iter().map(|&(lo, hi)| (hi - lo) as u64).sum();
@@ -384,20 +464,35 @@ fn main() {
             i -= n;
         }
     }
-    if !g.add_all(&xs, o.threads, false) {
-        std::process::exit(1);
-    }
+    g.add_all(&xs);
 
     let mut c = f.start(o.deg);
-    if std::env::var("CELLPOLY_CHECK_START").is_ok() {
-        let (counts, failed) = check(f, &oracle, &c, o.threads, 8);
-        println!("start: {counts:?} {:x?}", failed);
-        return;
-    }
     for it in 1..=o.iters {
         let t0 = Instant::now();
         let rows = g.rows(&c);
-        let sol = match lp::solve(&rows, f.c0(), &c, f.radius()) {
+        if let Ok(p) = std::env::var("CELLPOLY_PROBE") {
+            // the margin of a given polynomial on these rows (for diagnosis)
+            let pc: Vec<f64> = p.split(',').map(|v| v.trim().parse().unwrap()).collect();
+            let u = 1.0 / (1u64 << 50) as f64;
+            let mut ms: Vec<(f64, &lp::Row)> = rows
+                .iter()
+                .filter(|r| r.hi.sub(r.lo).to_f64() > 0.0)
+                .map(|row| {
+                    let v = poly_dd(&pc, row.r);
+                    (v.sub(row.lo).to_f64().min(row.hi.sub(v).to_f64()) / u, row)
+                })
+                .collect();
+            ms.sort_by(|a, b| a.0.total_cmp(&b.0));
+            for (m, row) in ms.iter().take(6) {
+                eprintln!(
+                    "  probe: margin {m:.3} U at r = {:e} from {:08x}{}",
+                    row.r,
+                    row.lo_x,
+                    if row.hard { " (hard)" } else { "" }
+                );
+            }
+        }
+        let sol = match lp::solve(&rows, &c, f.radius()) {
             Ok(s) => s,
             Err(e) => {
                 eprintln!("iteration {it}: {e}");
@@ -410,18 +505,21 @@ fn main() {
             c.iter().map(|x| hexf(*x)).collect::<Vec<_>>().join(" ")
         );
         let t1 = Instant::now();
-        let (counts, failed) = check(f, &oracle, &c, o.threads, 1 << 12);
+        let rep = check(f, &oracle, &c, &g.exc, o.threads, true, false);
         let t2 = Instant::now();
-        let n: u64 = counts.iter().sum();
         println!(
-            "iteration {it}: {} rows, margin {:.4}, {} failures (RN {}, RD {}, RU {}, RZ {}); LP {:.1} s, check {:.1} s",
+            "iteration {it}: {} rows, margin {:.3} U, criterion fails on {} (and {} hard, {} exceptions), program fails RN {} RD {} RU {} RZ {} RA {} AW {}; LP {:.1} s, check {:.1} s",
             g.entries.len(),
             sol.margin,
-            n,
-            counts[0],
-            counts[1],
-            counts[2],
-            counts[3],
+            rep.crit,
+            rep.hard.len(),
+            g.exc.len(),
+            rep.wrong[0],
+            rep.wrong[1],
+            rep.wrong[2],
+            rep.wrong[3],
+            rep.wrong[4],
+            rep.wrong[5],
             (t1 - t0).as_secs_f64(),
             (t2 - t1).as_secs_f64()
         );
@@ -431,20 +529,64 @@ fn main() {
                 o.deg
             );
         }
-        if n == 0 {
-            println!("coefficients (c0 = {}):", hexf(f.c0()));
+        if rep.failed.is_empty() {
+            println!("coefficients:");
             for (k, ck) in c.iter().enumerate() {
                 println!("  c{} = {}", k + 1, hexf(*ck));
             }
+            let st = check(f, &oracle, &c, &g.exc, o.threads, false, true);
+            println!(
+                "max |P(r) - ideal(r)| = 2^{:.3}, max |T(1 + P)/f - 1| ≈ 2^{:.3}",
+                st.poly_err.log2(),
+                st.total_err.log2()
+            );
+            println!(
+                "hard inputs, where the criterion fails (the program is right there in every mode): {}",
+                st.hard
+                    .iter()
+                    .map(|w| format!("{w:08x}"))
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            );
+            println!(
+                "exceptions (returned from a table): {}",
+                g.exc
+                    .iter()
+                    .map(|(w, z)| format!("{w:08x} -> {}", hexf(*z)))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            );
+            for (n, cnt) in st.near.iter().enumerate() {
+                println!("  f(x) within 2^-{} f(x) of the grid: {cnt}", 44 + n);
+            }
             if let Some(path) = &o.out {
+                // the kernel's y at each hard input, in the order of Lean's `modeIx`
+                let lean_modes = [Mode::RN, Mode::RA, Mode::RD, Mode::RU, Mode::RZ, Mode::AW];
+                let hard_ys: String = st
+                    .hard
+                    .iter()
+                    .map(|&w| {
+                        let x = f32::from_bits(w);
+                        let ys = lean_modes
+                            .iter()
+                            .map(|&m| {
+                                let red = f.reduce(x, m);
+                                let y = finish(f.scale(red), poly(&c, red.r, m), m);
+                                format!(" 0x{:016x}", y.to_bits())
+                            })
+                            .collect::<String>();
+                        format!(" *   0x{w:08x}{ys}\n")
+                    })
+                    .collect();
                 let header = format!(
-                    "/* Generated by tools/cellpoly (mathri-cellpoly {} --deg {} --sample {} --seed {}): do not edit.\n * Correctly rounded in RN, RD, RU and RZ on every input, checked against the reference table. */\n",
+                    "/* Generated by tools/cellpoly (mathri-cellpoly {} --deg {} --sample {} --seed {}): do not edit.\n * Correctly rounded in RN, RD, RU and RZ on every input, checked against the reference table.\n * Hard inputs, with the kernel's y in RN, RA, RD, RU, RZ and AW (in the cell of f(x) in each):\n{} */\n",
                     f.name(),
                     o.deg,
                     o.sample,
-                    o.seed
+                    o.seed,
+                    hard_ys
                 );
-                std::fs::write(path, f.emit_c(&c, &header)).expect("cannot write the C");
+                std::fs::write(path, f.emit_c(&c, &g.exc, &header)).expect("cannot write the C");
                 println!("wrote {path}");
             }
             return;
@@ -452,15 +594,14 @@ fn main() {
         // at most ADD failures join the sample (evenly spread over the failing words), so that
         // the linear program, which SoPlex solves on one thread, stays small
         const ADD: usize = 1000;
-        let step = failed.len().div_ceil(ADD).max(1);
-        let xs: Vec<f32> = failed
+        let step = rep.failed.len().div_ceil(ADD).max(1);
+        let xs: Vec<f32> = rep
+            .failed
             .iter()
             .step_by(step)
             .map(|&w| f32::from_bits(w))
             .collect();
-        if !g.add_all(&xs, o.threads, true) {
-            std::process::exit(1);
-        }
+        g.add_all(&xs);
     }
     eprintln!("no polynomial after {} iterations", o.iters);
     std::process::exit(1)
