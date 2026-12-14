@@ -8,6 +8,9 @@
 //! floating-point environment, which Rust (like C without `-frounding-math`) does not promise to
 //! respect.
 
+// The operations serve every family; a build with one family uses only some of them.
+#![allow(dead_code)]
+
 /// The rounding attributes of Lean's `Mode` (FloatLib's `IEEERoundingMode`): the four of the
 /// hardware, ties away from zero (`RA`, IEEE 754's roundTiesToAway) and away from zero (`AW`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -21,7 +24,6 @@ pub enum Mode {
 }
 
 pub const MODES: [Mode; 6] = [Mode::RN, Mode::RD, Mode::RU, Mode::RZ, Mode::RA, Mode::AW];
-
 
 #[inline]
 pub fn two_sum(a: f64, b: f64) -> (f64, f64) {
@@ -208,6 +210,11 @@ impl DD {
         let (p, e) = two_prod(self.hi, b);
         let (s, e) = fast_two_sum(p, e + self.lo * b);
         DD { hi: s, lo: e }
+    }
+
+    /// `self·b`, within about 2^-104 relative.
+    pub fn mul(self, b: DD) -> DD {
+        self.mul_d(b.hi).add(self.mul_d(b.lo))
     }
 
     /// `self / b`, within about 2^-104 relative.

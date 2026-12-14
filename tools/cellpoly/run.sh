@@ -3,6 +3,8 @@
 # On Windows the crate builds for x86_64-pc-windows-gnu with MSYS2's MinGW-w64 toolchain (soplex-sys
 # expects GCC's library names and libclang for bindgen; the MSVC target does not link).
 # MSYS2 is found from MSYS2_ROOT, by default where its gcc is.
+# CELLPOLY_FEATURES (e.g. `log` or `log,exp`) builds only those families (cargo features); by
+# default, all of them.
 set -e
 cd "$(dirname "$0")"
 : "${MATHRI_REFTAB:=../../build/reftab}"
@@ -17,4 +19,7 @@ MINGW*|MSYS*|CYGWIN*)
   set -- -- "$@"
   ;;
 esac
+if [ -n "${CELLPOLY_FEATURES:-}" ]; then
+  set -- --no-default-features --features "$CELLPOLY_FEATURES" "$@"
+fi
 exec cargo run -q --release "$@"

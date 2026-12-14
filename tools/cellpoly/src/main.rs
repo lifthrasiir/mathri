@@ -9,25 +9,30 @@
 //! The loop (counterexample-guided, as in RLIBM):
 //!
 //! 1. For each input of a sample, the open cell of f(x) between consecutive binary32 values and
-//!    midpoints, and each reduction `(k, r)` that some mode takes, give an interval for the real
-//!    polynomial `P(r)`: `te·(1 + P(r))·(1 ± EPS)` must lie in the cell (src/func.rs). Inputs with
-//!    the same r intersect theirs.
+//!    midpoints, and each reduction that some mode takes, give an interval for the real
+//!    polynomial `P(r)`: the program's real result, with its error model, must lie in the cell
+//!    (`Func::bounds`; for exp2f, `te·(1 + P(r))·(1 ± 2^-51)`). Inputs with the same r intersect
+//!    theirs. Inputs too close to the grid for that get exact rows instead (`Gen::rows`).
 //! 2. A linear program finds the coefficients (src/lp.rs).
 //! 3. Every input of the domain is checked: the criterion of step 1, in double-double, and the
 //!    program itself in every mode against the reference table. Failures join the sample;
 //!    repeat until none.
 //!
 //! The last check also reports what the proof needs: the largest error of the polynomial against
-//! its ideal (`2^r - 1` for exp2f), and of the program's real result against f(x), and how many
-//! inputs lie near a rounding boundary.
+//! its ideal (`2^r - 1` for exp2f), and against its target at each input, and how many inputs lie
+//! near a rounding boundary.
+//!
+//! The functions are in src/funcs/ (one file per family), the contract they meet in src/func.rs.
+//! Everything here is the same for every function.
 
 mod fp;
 mod func;
+mod funcs;
 mod lp;
 mod oracle;
 
 use fp::{DD, MODES, Mode};
-use func::{EPS, Exp2f, Func, Red, finish, hexf, poly, poly_dd};
+use func::{Func, Red, hexf, poly_dd};
 use oracle::Oracle;
 use std::collections::BTreeMap;
 use std::sync::Mutex;
@@ -82,7 +87,7 @@ fn parse() -> Opts {
     o
 }
 
-/// The distinct reductions of x over the four modes.
+/// The distinct reductions of x over the six modes, in the order of `MODES`.
 fn reductions(f: &dyn Func, x: f32) -> Vec<Red> {
     let mut v: Vec<Red> = Vec::with_capacity(2);
     for m in MODES {
@@ -94,39 +99,31 @@ fn reductions(f: &dyn Func, x: f32) -> Vec<Red> {
     v
 }
 
-/// The interval for `P(r)` at one reduction: `te·(1 + P)·(1 - EPS) ≥ lo` and
-/// `te·(1 + P)·(1 + EPS) ≤ hi`.
-fn bounds(te: f64, (lo, hi): (f64, f64)) -> (DD, DD) {
-    let one = DD::new(1.0);
-    (
-        DD::new(lo).div_d(te).div_d(1.0 - EPS).sub(one),
-        DD::new(hi).div_d(te).div_d(1.0 + EPS).sub(one),
-    )
+/// The distance of f(x) to the ends of its cell, and |f(x)|, from a reduction of x
+/// (`f(x) = real(target)`).
+fn dist(f: &dyn Func, x: f32, red: Red, cell: (f64, f64)) -> (f64, f64) {
+    let fx = f.real(x, red, f.target(x, red));
+    let d = fx
+        .sub(DD::new(cell.0))
+        .to_f64()
+        .min(DD::new(cell.1).sub(fx).to_f64());
+    (d, fx.hi.abs())
 }
 
-/// Inputs whose f(x) lies within `HARD·f(x)` of a binary32 value or midpoint are left out of the
-/// linear program: the criterion would hold `Q` away from f(x) by about `EPS·f(x)`, which no
-/// polynomial does at every such input. They are checked by running the program instead (the Lean
-/// proof evaluates it there), and listed at the end.
-/// `HARD` is `CELLPOLY_HARD` (default 4) times `EPS`.
-fn hard() -> f64 {
-    std::env::var("CELLPOLY_HARD")
+/// Whether x is hard: f(x) lies within `CELLPOLY_HARD` (default `Func::hard_factor`) times the
+/// error model of the grid. Such inputs are left out of the criterion's rows: it would hold `Q`
+/// away from f(x) by about the error bound, which no polynomial does at every such input. They get
+/// exact rows (`Gen::rows`) and are checked by running the program instead (the Lean proof
+/// evaluates it there), and listed at the end.
+fn is_hard(f: &dyn Func, x: f32, cell: (f64, f64)) -> bool {
+    let factor = std::env::var("CELLPOLY_HARD")
         .ok()
         .and_then(|v| v.parse().ok())
-        .unwrap_or(4.0)
-        * EPS
-}
-
-/// The relative distance of f(x) to the ends of its cell, at a reduction of x.
-fn dist(f: &dyn Func, red: Red, cell: (f64, f64)) -> f64 {
-    let te = f.scale(red);
-    let t = f.target(red);
-    // f(x) = te·(1 + t)
-    let fx = DD::new(te).add(DD::new(te).mul_d(t.hi)).add(DD::new(te).mul_d(t.lo));
-    fx.sub(DD::new(cell.0))
-        .to_f64()
-        .min(DD::new(cell.1).sub(fx).to_f64())
-        / fx.hi
+        .unwrap_or_else(|| f.hard_factor());
+    let red = f.reduce(x, fp::Mode::RN);
+    let (d, fx) = dist(f, x, red, cell);
+    let e = f.eps(x, red);
+    d / (e.rel * fx + e.abs) < factor
 }
 
 /// The constraints at one reduced argument: bounds on the real `P(r)`.
@@ -151,9 +148,10 @@ struct Gen<'a> {
 }
 
 /// How far inside the exact interval of a hard input the target of `P(r)` must lie for the
-/// input to stay in the linear program: about what the best polynomial misses the target by
-/// (its approximation error and the table's error, 0.16 U and 0.13 U at degree 5).
-const EXC_MARGIN: f64 = 0.5 / (1u64 << 50) as f64;
+/// input to stay in the linear program, in units of `Func::unit`: about what the best polynomial
+/// misses the target by (for exp2f, its approximation error and the table's error, 0.16 U and
+/// 0.13 U at degree 5).
+const EXC_MARGIN: f64 = 0.5;
 
 /// The binary64 values as consecutive integers, in order.
 fn ord64(x: f64) -> i64 {
@@ -162,7 +160,11 @@ fn ord64(x: f64) -> i64 {
 }
 
 fn of_ord64(o: i64) -> f64 {
-    f64::from_bits(if o < 0 { (i64::MIN - o) as u64 } else { o as u64 })
+    f64::from_bits(if o < 0 {
+        (i64::MIN - o) as u64
+    } else {
+        o as u64
+    })
 }
 
 fn key(r: f64) -> u64 {
@@ -178,17 +180,17 @@ impl<'a> Gen<'a> {
                 .get(x)
                 .expect("input outside the reference table");
             let Some(cell) = ex.cell() else { continue };
-            if self.exc.binary_search_by_key(&x.to_bits(), |e| e.0).is_ok() {
+            if self.f.special(x) || self.exc.binary_search_by_key(&x.to_bits(), |e| e.0).is_ok() {
                 continue;
             }
-            if dist(self.f, self.f.reduce(x, fp::Mode::RN), cell) < hard() {
+            if is_hard(self.f, x, cell) {
                 if !self.hard.contains(&x) {
                     self.hard.push(x);
                 }
                 continue;
             }
             for red in reductions(self.f, x) {
-                let (lo, hi) = bounds(self.f.scale(red), cell);
+                let (lo, hi) = self.f.bounds(x, red, cell);
                 let w = x.to_bits();
                 let e = self.entries.entry(key(red.r)).or_insert(Entry {
                     r: red.r,
@@ -214,12 +216,16 @@ impl<'a> Gen<'a> {
     /// `[q_lo, q_hi]` (found by bisection on the program's own arithmetic), and `q - P(r)` is the
     /// rounding error δ of the evaluation with the coefficients `c`. A hard input whose interval
     /// in some mode leaves out the target, or holds it within `EXC_MARGIN` of an end, becomes an
-    /// exception instead.
+    /// exception instead. The bisection runs on the binary64 values of q within `2^-20·max(1, |q|)`
+    /// of the current polynomial's value, and needs `finish` monotone (`Func::increasing`).
     ///
     /// Such inputs exist in the modes to nearest: when f(x) lies within half a binary64 ulp of a
-    /// binary32 midpoint, `te + te·q` rounds to the midpoint itself for every `q` near the target,
-    /// and the final rounding then goes by the midpoint's tie rule, not by the side of f(x).
+    /// binary32 midpoint, `y` (exp2f: `te + te·q`) rounds to the midpoint itself for every `q`
+    /// near the target, and the final rounding then goes by the midpoint's tie rule, not by the
+    /// side of f(x).
     fn rows(&mut self, c: &[f64]) -> Vec<lp::Row> {
+        let pw = self.f.powers();
+        let margin = EXC_MARGIN * self.f.unit();
         let mut rows: Vec<lp::Row> = self
             .entries
             .values()
@@ -239,11 +245,14 @@ impl<'a> Gen<'a> {
             let mut ok = true;
             for m in MODES {
                 let red = self.f.reduce(x, m);
-                let te = self.f.scale(red);
-                let want = fp::ord32(ex.round(m));
-                let g = |q: f64| fp::ord32(fp::cvt32(finish(te, q, m), m));
-                let q0 = poly(c, red.r, m);
-                let (a, z) = (ord64(q0 - 1.0 / 1048576.0), ord64(q0 + 1.0 / 1048576.0));
+                // g increases with q: the result's place on the binary32 grid, negated if
+                // `finish` decreases
+                let sgn = if self.f.increasing(x, red) { 1 } else { -1 };
+                let want = sgn * fp::ord32(ex.round(m));
+                let g = |q: f64| sgn * fp::ord32(fp::cvt32(self.f.finish(x, red, q, m), m));
+                let q0 = self.f.poly(c, red.r, m);
+                let w = q0.abs().max(1.0) / 1048576.0;
+                let (a, z) = (ord64(q0 - w), ord64(q0 + w));
                 if g(of_ord64(a)) > want || g(of_ord64(z)) < want {
                     ok = false;
                     break;
@@ -251,18 +260,29 @@ impl<'a> Gen<'a> {
                 let (mut l, mut h) = (a, z);
                 while l < h {
                     let mid = l + (h - l) / 2;
-                    if g(of_ord64(mid)) >= want { h = mid } else { l = mid + 1 }
+                    if g(of_ord64(mid)) >= want {
+                        h = mid
+                    } else {
+                        l = mid + 1
+                    }
                 }
                 let lo = l;
                 let (mut l, mut h) = (a, z);
                 while l < h {
                     let mid = l + (h - l + 1) / 2;
-                    if g(of_ord64(mid)) <= want { l = mid } else { h = mid - 1 }
+                    if g(of_ord64(mid)) <= want {
+                        l = mid
+                    } else {
+                        h = mid - 1
+                    }
                 }
-                let delta = DD::new(q0).sub(poly_dd(c, red.r));
-                let (rlo, rhi) = (DD::new(of_ord64(lo)).sub(delta), DD::new(of_ord64(l)).sub(delta));
-                let t = self.f.target(red);
-                if t.sub(rlo).to_f64() < EXC_MARGIN || rhi.sub(t).to_f64() < EXC_MARGIN {
+                let delta = DD::new(q0).sub(poly_dd(pw, c, red.r));
+                let (rlo, rhi) = (
+                    DD::new(of_ord64(lo)).sub(delta),
+                    DD::new(of_ord64(l)).sub(delta),
+                );
+                let t = self.f.target(x, red);
+                if t.sub(rlo).to_f64() < margin || rhi.sub(t).to_f64() < margin {
                     ok = false;
                     break;
                 }
@@ -300,9 +320,9 @@ struct Report {
     wrong: [u64; 6],
     /// With `collect`: the inputs with either failure, sorted.
     failed: Vec<u32>,
-    /// With `stats`: max |P(r) - ideal(r)|, max |P(r) - target| (the program's real result
-    /// against f(x), relative), and per threshold 2^-n (n = 44..52), the inputs whose f(x) lies
-    /// within 2^-n·f(x) of a binary32 value or midpoint.
+    /// With `stats`: max |P(r) - ideal(r)|, max |P(r) - target(x)| (exp2f: the program's real
+    /// result against f(x), relative), and per threshold 2^-n (n = 44..52), the inputs whose f(x)
+    /// lies within 2^-n·|f(x)| of a binary32 value or midpoint.
     poly_err: f64,
     total_err: f64,
     near: [u64; 9],
@@ -321,6 +341,7 @@ fn check(
     stats: bool,
 ) -> Report {
     const BLOCK: u64 = 1 << 16;
+    let pw = f.powers();
     let blocks: Vec<(u32, u32)> = f
         .ranges()
         .iter()
@@ -343,6 +364,9 @@ fn check(
                     };
                     for w in lo..hi {
                         let x = f32::from_bits(w);
+                        if f.special(x) {
+                            continue;
+                        }
                         let ex = oracle.get(x).expect("input outside the reference table");
                         let mut bad = false;
                         let z = exc.binary_search_by_key(&w, |e| e.0).ok().map(|i| exc[i].1);
@@ -350,7 +374,7 @@ fn check(
                             let red = f.reduce(x, m);
                             let y = match z {
                                 Some(z) => fp::cvt32(z, m),
-                                None => fp::cvt32(finish(f.scale(red), poly(c, red.r, m), m), m),
+                                None => fp::cvt32(f.finish(x, red, f.poly(c, red.r, m), m), m),
                             };
                             if y.to_bits() != ex.round(m).to_bits() {
                                 mine.wrong[i] += 1;
@@ -362,19 +386,19 @@ fn check(
                         } else if let Some(cell) = ex.cell() {
                             let mut crit_ok = true;
                             for red in reductions(f, x) {
-                                let te = f.scale(red);
-                                let (blo, bhi) = bounds(te, cell);
-                                let p = poly_dd(c, red.r);
+                                let (blo, bhi) = f.bounds(x, red, cell);
+                                let p = poly_dd(pw, c, red.r);
                                 if !(blo.lt(p) && p.lt(bhi)) {
                                     crit_ok = false;
                                 }
                                 if stats {
                                     let e1 = p.sub(f.ideal(red.r)).to_f64().abs();
-                                    let e2 = p.sub(f.target(red)).to_f64().abs();
+                                    let e2 = p.sub(f.target(x, red)).to_f64().abs();
                                     mine.poly_err = mine.poly_err.max(e1);
                                     mine.total_err = mine.total_err.max(e2);
                                     if red == f.reduce(x, fp::Mode::RN) {
-                                        let d = dist(f, red, cell);
+                                        let (d, fx) = dist(f, x, red, cell);
+                                        let d = d / fx;
                                         for (n, cnt) in mine.near.iter_mut().enumerate() {
                                             if d < 2f64.powi(-44 - n as i32) {
                                                 *cnt += 1;
@@ -384,7 +408,7 @@ fn check(
                                 }
                             }
                             if !crit_ok {
-                                if dist(f, f.reduce(x, fp::Mode::RN), cell) < hard() {
+                                if is_hard(f, x, cell) {
                                     mine.hard.push(w);
                                 } else {
                                     mine.crit += 1;
@@ -432,14 +456,13 @@ impl Rng {
 
 fn main() {
     let o = parse();
-    let f: Box<dyn Func> = match o.func.as_str() {
-        "exp2f" => Box::new(Exp2f::new()),
-        other => {
-            eprintln!("mathri-cellpoly: no function {other}");
-            std::process::exit(2)
-        }
-    };
+    let f = funcs::by_name(&o.func).unwrap_or_else(|e| {
+        eprintln!("mathri-cellpoly: {e}");
+        std::process::exit(2)
+    });
     let f = f.as_ref();
+    let pw = f.powers();
+    let exps = pw.exps(o.deg);
     let oracle = Oracle::load(f.name());
     let mut g = Gen {
         f,
@@ -467,18 +490,24 @@ fn main() {
     g.add_all(&xs);
 
     let mut c = f.start(o.deg);
+    assert_eq!(
+        c.len(),
+        exps.len(),
+        "{}: start gives a coefficient per power",
+        f.name()
+    );
     for it in 1..=o.iters {
         let t0 = Instant::now();
         let rows = g.rows(&c);
         if let Ok(p) = std::env::var("CELLPOLY_PROBE") {
             // the margin of a given polynomial on these rows (for diagnosis)
             let pc: Vec<f64> = p.split(',').map(|v| v.trim().parse().unwrap()).collect();
-            let u = 1.0 / (1u64 << 50) as f64;
+            let u = f.unit();
             let mut ms: Vec<(f64, &lp::Row)> = rows
                 .iter()
                 .filter(|r| r.hi.sub(r.lo).to_f64() > 0.0)
                 .map(|row| {
-                    let v = poly_dd(&pc, row.r);
+                    let v = poly_dd(pw, &pc, row.r);
                     (v.sub(row.lo).to_f64().min(row.hi.sub(v).to_f64()) / u, row)
                 })
                 .collect();
@@ -492,7 +521,7 @@ fn main() {
                 );
             }
         }
-        let sol = match lp::solve(&rows, &c, f.radius()) {
+        let sol = match lp::solve(&rows, &c, f.radius(), pw, f.unit()) {
             Ok(s) => s,
             Err(e) => {
                 eprintln!("iteration {it}: {e}");
@@ -531,12 +560,12 @@ fn main() {
         }
         if rep.failed.is_empty() {
             println!("coefficients:");
-            for (k, ck) in c.iter().enumerate() {
-                println!("  c{} = {}", k + 1, hexf(*ck));
+            for (e, ck) in exps.iter().zip(&c) {
+                println!("  c{e} = {}", hexf(*ck));
             }
             let st = check(f, &oracle, &c, &g.exc, o.threads, false, true);
             println!(
-                "max |P(r) - ideal(r)| = 2^{:.3}, max |T(1 + P)/f - 1| ≈ 2^{:.3}",
+                "max |P(r) - ideal(r)| = 2^{:.3}, max |P(r) - target(x)| ≈ 2^{:.3}",
                 st.poly_err.log2(),
                 st.total_err.log2()
             );
@@ -571,7 +600,7 @@ fn main() {
                             .iter()
                             .map(|&m| {
                                 let red = f.reduce(x, m);
-                                let y = finish(f.scale(red), poly(&c, red.r, m), m);
+                                let y = f.finish(x, red, f.poly(&c, red.r, m), m);
                                 format!(" 0x{:016x}", y.to_bits())
                             })
                             .collect::<String>();

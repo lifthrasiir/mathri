@@ -1,316 +1,325 @@
-//! The functions: range reduction, output compensation and the C they print.
+//! What a function supplies to the generator: the trait [`Func`], and the helpers its
+//! implementations share. The functions themselves live in `src/funcs/` (one file per family).
 //!
-//! A function's program on the inputs `ranges()` is, in the caller's rounding mode m,
+//! A function's program, on the inputs of [`Func::ranges`] that are not [`Func::special`], is, in
+//! the caller's rounding mode m (any of FloatLib's six, [`MODES`](crate::fp::MODES)):
 //!
-//!     (k, r) = reduce(x, m)               r exact; k may depend on m
-//!     q  = r·(c1 + r·(c2 + … + r·cd))     Horner's scheme in binary64 (`poly`)
-//!     te = scale(k)                       exact
-//!     y  = te + te·q                      in binary64 (`finish`)
-//!     return (float)y                     the hardware's conversion
+//!     red = reduce(x, m)          the reduced argument r (binary64) and whatever else the
+//!                                 compensation needs; may depend on m, and need not be exact
+//!     q   = poly(c, r, m)         the polynomial in binary64, in mode m (Horner's scheme by default)
+//!     y   = finish(x, red, q, m)  the output compensation in binary64, in mode m
+//!     return (float)y             the hardware's conversion, in mode m
 //!
-//! and every other input is a special case of the C. The real result of the program is
-//! `Q = te·(1 + P(r))`, with `P` the polynomial; its evaluation in any mode is within `EPS·Q` of
-//! `Q` (proved in Lean). The generator finds `c1, …, cd` such that `[Q·(1 - EPS), Q·(1 + EPS)]`
-//! lies in the open cell of f(x) between consecutive binary32 values and midpoints, for every
-//! input and the `k` of every mode: the program is then correctly rounded in all four modes, with
-//! a proof that needs no evaluation of the program per input.
+//! and every other input is a special case of the C. With `P` the real value of the polynomial
+//! (`Σ ck·r^ek` with the binary64 coefficients and the binary64 r), the program's real result is
+//! `Q = real(x, red, P)`, and its binary64 `y` is within the error model of `Q`:
+//! `|y - Q| ≤ rel·|Q| + abs` ([`Eps`]; proved in Lean for the kernel). The generator finds the
+//! coefficients such that every `y` the model allows lies in the open cell of f(x) between
+//! consecutive binary32 values and midpoints (the 25-bit grid), for every input and every
+//! reduction some mode takes. Then the program is correctly rounded in all six modes, with a proof
+//! that needs no evaluation of the program per input (docs/cellpoly.md, "The criterion"). The
+//! inputs too close to the grid for that ("hard" inputs) get exact rows from the program's own
+//! arithmetic instead, or become exceptions that the C returns from a table.
 
-use crate::fp::{DD, Mode, add, mul, sub};
-use num_bigint::BigUint;
+// The helpers serve every family; a build with one family uses only some of them.
+#![allow(dead_code)]
 
-/// The bound on the relative error of the evaluation in any mode, `|y - Q| ≤ EPS·Q`.
-pub const EPS: f64 = 1.0 / (1u64 << 51) as f64;
+use crate::fp::{DD, Mode, add, mul};
 
+/// One reduction of an input in one mode: the reduced argument and what the output compensation
+/// needs. Two modes that give equal `Red`s count as one reduction (one row per input); give
+/// different `Red`s when the compensation differs.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Red {
-    /// The reduced argument.
+    /// The reduced argument at which the program evaluates the polynomial, the binary64 that the
+    /// program computes in this mode (exactly that value: rows are keyed by it).
     pub r: f64,
-    /// What the output compensation needs (for exp2f, `k` of `x = k/64 + r`).
-    pub k: i32,
+    /// An integer for the compensation (exp2f: `k` of `x = k/64 + r`; a quadrant, a table index…).
+    pub k: i64,
+    /// A binary64 for the compensation, if the integer is not enough (e.g. the low part of a
+    /// reduction that is not exact); 0 if unused.
+    pub aux: f64,
 }
 
+impl Red {
+    pub fn new(r: f64, k: i64) -> Red {
+        Red { r, k, aux: 0.0 }
+    }
+}
+
+/// The error model of the program's binary64 result `y` against its real result `Q`, in any mode:
+/// `|y - Q| ≤ rel·|Q| + abs`. It is the kernel's error bound of the Lean proof (for exp2f,
+/// `Mathri.Exp2.e2CPKer_spec`: `rel = 2^-51`, `abs = 0`), so it must cover the rounding errors of
+/// the polynomial's evaluation and of the compensation in every mode, but not the error of the
+/// polynomial against f, nor that of an inexact reduction: those are what the rows constrain.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Eps {
+    pub rel: f64,
+    pub abs: f64,
+}
+
+/// The real output compensation in the affine form `Q = s·(a + P)`, with `s ≠ 0` a binary64 and
+/// `a` a double-double (exp2f: `s = te`, `a = 1`; a logarithm: `s = 1`, `a = k·ln 2 + log T[j]`;
+/// `π/2 - P`: `s = -1`, `a = -π/2`). `s < 0` makes the compensation decreasing in P.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Affine {
+    pub s: f64,
+    pub a: DD,
+}
+
+impl Affine {
+    /// `s·(a + p)`, in double-double.
+    pub fn apply(self, p: DD) -> DD {
+        // in this order, so that exp2f's rows stay what they were before the trait was general
+        self.a
+            .mul_d(self.s)
+            .add(DD::new(self.s).mul_d(p.hi))
+            .add(DD::new(self.s).mul_d(p.lo))
+    }
+
+    /// The interval of real `P` for which every `y` within `eps` of `Q = s·(a + P)` lies in the
+    /// open `cell` `(lo, hi)` (whose ends have one sign): `Q - rel·|Q| - abs ≥ lo` and
+    /// `Q + rel·|Q| + abs ≤ hi`. Empty (`lo > hi`) if the cell is too narrow.
+    pub fn bounds(self, eps: Eps, (lo, hi): (f64, f64)) -> (DD, DD) {
+        let (dlo, dhi) = if lo + hi > 0.0 {
+            (1.0 - eps.rel, 1.0 + eps.rel)
+        } else {
+            (1.0 + eps.rel, 1.0 - eps.rel)
+        };
+        let shift = |v: f64, e: f64| {
+            if e == 0.0 {
+                DD::new(v)
+            } else {
+                DD::new(v).add(DD::new(e))
+            }
+        };
+        let p_lo = shift(lo, eps.abs).div_d(self.s).div_d(dlo).sub(self.a);
+        let p_hi = shift(hi, -eps.abs).div_d(self.s).div_d(dhi).sub(self.a);
+        if self.s > 0.0 {
+            (p_lo, p_hi)
+        } else {
+            (p_hi, p_lo)
+        }
+    }
+}
+
+/// The powers of r that the polynomial has: `first, first + step, …, deg` (the degree `--deg`),
+/// one free coefficient each, which the linear program finds. exp2f: `first = 1, step = 1`
+/// (`r·(c1 + r·(c2 + …))`); an odd function: `first = 1, step = 2` (`r·(c1 + r²·(c3 + …))`), or
+/// `first = 3, step = 2` with the `r` term put into the compensation (`y = r + q`); a constant
+/// term: `first = 0`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Powers {
+    pub first: u32,
+    pub step: u32,
+}
+
+impl Powers {
+    /// The exponents up to degree `deg`; `deg - first` must be a multiple of `step`.
+    pub fn exps(self, deg: usize) -> Vec<u32> {
+        let deg = deg as u32;
+        assert!(
+            self.step >= 1 && deg >= self.first && (deg - self.first) % self.step == 0,
+            "degree {deg} is not first + k·step for {self:?}"
+        );
+        (self.first..=deg).step_by(self.step as usize).collect()
+    }
+}
+
+/// The contract of a function. The methods with `x` and `red` describe the input `x` at the
+/// reduction `red = reduce(x, m)` of some mode; the generator calls them for every distinct
+/// reduction of x over the six modes.
 pub trait Func: Sync {
-    /// The name of the binary32 function, and of its reference table.
+    /// The name of the binary32 function (`exp2f`), which is also that of its reference table.
     fn name(&self) -> &'static str;
-    /// The half-open ranges of input words that the polynomial serves.
+
+    /// The half-open ranges `[lo, hi)` of input words that the polynomial serves (words in
+    /// unsigned order, so the negative inputs are a range of their own). Every word in them must
+    /// be in the reference table. Everything else is a special case of the C, and not checked.
     fn ranges(&self) -> &'static [(u32, u32)];
-    /// The reduction in the mode `m`.
+
+    /// Inputs inside `ranges` that the C handles apart (e.g. where f(x) is exact: the criterion
+    /// cannot hold there, as f(x) is on the grid, and the polynomial would have to hit it).
+    /// They are neither sampled nor checked.
+    fn special(&self, _x: f32) -> bool {
+        false
+    }
+
+    /// The reduction of `x` in mode `m`, as the program computes it in that mode, with all its
+    /// roundings ([`crate::fp`] has the binary64 operations in each mode). `red.r` must lie within
+    /// [`radius`](Func::radius).
     fn reduce(&self, x: f32, m: Mode) -> Red;
-    /// The exact scale `te` of `y = te·(1 + q)`.
-    fn scale(&self, red: Red) -> f64;
-    /// `f(x)/te - 1` at the input of `red`, in double-double: what the polynomial approximates at
-    /// `red.r` (for the report of its error).
-    fn target(&self, red: Red) -> DD;
-    /// What the polynomial approximates at r, without the table's error (for exp2f, `2^r - 1`).
-    fn ideal(&self, r: f64) -> DD;
-    /// The radius of the reduced domain: |r| ≤ radius.
+
+    /// The radius R of the reduced domain, `|r| ≤ R`. The LP scales the coefficient of `r^e` by
+    /// `R^-e`; a polynomial with a constant term or an asymmetric domain still uses one R.
     fn radius(&self) -> f64;
-    /// A starting point for c1, …, cd.
+
+    /// The powers of r in the polynomial (default `r·(c1 + r·(c2 + …))`).
+    fn powers(&self) -> Powers {
+        Powers { first: 1, step: 1 }
+    }
+
+    /// A starting point for the coefficients up to degree `deg`, one per exponent of
+    /// `powers().exps(deg)` (e.g. Taylor's). The LP moves them by small corrections only, so it
+    /// should be within about 2^-20 of a solution.
     fn start(&self, deg: usize) -> Vec<f64>;
-    /// A C program with these coefficients.
+
+    /// The polynomial in binary64 in mode `m`, as the program evaluates it, with the coefficients
+    /// `c` of `powers()`. The default is [`horner`]; [`horner_c`] prints the same in C. Override it
+    /// (and the C) for another scheme; its real value is always [`poly_dd`].
+    fn poly(&self, c: &[f64], r: f64, m: Mode) -> f64 {
+        horner(self.powers(), c, r, m)
+    }
+
+    /// The output compensation in binary64 in mode `m`: the program's `y` from the polynomial's
+    /// value `q`. It must be monotone in `q` for fixed `x` and `red`, increasing or decreasing as
+    /// [`increasing`](Func::increasing) says (the exact rows of the hard inputs bisect on q).
+    fn finish(&self, x: f32, red: Red, q: f64, m: Mode) -> f64;
+
+    /// The real compensation `Q = s·(a + P)` at this input (see [`Affine`]). It gives the defaults
+    /// of `real`, `bounds` and `increasing`; a compensation that is not affine in P (e.g.
+    /// `-1/P`) overrides those three instead and leaves this one out.
+    fn affine(&self, _x: f32, _red: Red) -> Affine {
+        unimplemented!(
+            "{}: give `affine`, or override `real`, `bounds` and `increasing`",
+            self.name()
+        )
+    }
+
+    /// The program's real result `Q` from the real value `p` of the polynomial (exactly what `finish`
+    /// computes, without its roundings), in double-double. Monotone in p as `increasing` says.
+    fn real(&self, x: f32, red: Red, p: DD) -> DD {
+        self.affine(x, red).apply(p)
+    }
+
+    /// Whether `finish` and `real` increase with q and p at this input (`s > 0` by default).
+    fn increasing(&self, x: f32, red: Red) -> bool {
+        self.affine(x, red).s > 0.0
+    }
+
+    /// The error model of the program at this input, in every mode (see [`Eps`]). It must be the
+    /// kernel's error bound that the Lean proof establishes, as the criterion is exactly what the
+    /// proof checks per input: every `y` with `|y - Q| ≤ rel·|Q| + abs` lies in the cell.
+    fn eps(&self, x: f32, red: Red) -> Eps;
+
+    /// The interval `[lo, hi]` (double-double) of real `P(r)` for which every `y` that `eps`
+    /// allows around `Q = real(x, red, P)` lies in the open `cell` of f(x). The rows of the LP.
+    /// Default: [`Affine::bounds`].
+    fn bounds(&self, x: f32, red: Red, cell: (f64, f64)) -> (DD, DD) {
+        self.affine(x, red).bounds(self.eps(x, red), cell)
+    }
+
+    /// The real P that makes `real(x, red, P) = f(x)` exactly, in double-double (within about
+    /// 2^-100 relative): what the polynomial approximates at this input, tables' errors and an
+    /// inexact reduction included. Used to tell hard inputs (with `real`, it gives f(x)), to
+    /// decide the exceptions, and for the report.
+    fn target(&self, x: f32, red: Red) -> DD;
+
+    /// What the polynomial approximates at r without the tables' errors (exp2f: `2^r - 1`): only
+    /// for the report of the polynomial's error, which the proof bounds.
+    fn ideal(&self, r: f64) -> DD;
+
+    /// Inputs whose f(x) lies within `hard_factor` times the error model (`rel·|f(x)| + abs`) of
+    /// the grid are hard: they get exact rows per mode instead of the criterion's
+    /// (`CELLPOLY_HARD` overrides it).
+    fn hard_factor(&self) -> f64 {
+        4.0
+    }
+
+    /// The unit U of the LP: the corrections to the coefficients are in units of `U/R^e`, and an
+    /// exception is a hard input whose exact interval holds the target within `U/2` of an end.
+    /// About the absolute accuracy P must reach, i.e. `rel·|a + P|` of the criterion.
+    fn unit(&self) -> f64 {
+        1.0 / (1u64 << 50) as f64
+    }
+
+    /// The C program with these coefficients (of `powers()`), the exceptions `exc` (input word,
+    /// and a binary64 in the interior of the cell of f(x) to return, which rounds right in every
+    /// mode; sorted by word), and `header` (a comment to put first).
     fn emit_c(&self, coeffs: &[f64], exc: &[(u32, f64)], header: &str) -> String;
 }
 
-/// `r·(c1 + r·(c2 + … + r·cd))` in binary64 in mode `m`, as the program evaluates it (no FMA).
+/// `r^e` in binary64 in mode `m`, by products from the left: `((r·r)·r)…`.
 #[inline]
-pub fn poly(c: &[f64], r: f64, m: Mode) -> f64 {
-    let d = c.len();
-    let mut p = mul(r, c[d - 1], m);
-    for k in (0..d - 1).rev() {
-        p = mul(r, add(c[k], p, m), m);
+pub fn rpow(r: f64, e: u32, m: Mode) -> f64 {
+    let mut p = r;
+    for _ in 1..e {
+        p = mul(p, r, m);
     }
     p
 }
 
-/// The same polynomial in double-double: its real value within about 2^-100 relative.
-pub fn poly_dd(c: &[f64], r: f64) -> DD {
-    let d = c.len();
-    let mut p = DD::new(c[d - 1]).mul_d(r);
-    for k in (0..d - 1).rev() {
-        p = p.add(DD::new(c[k])).mul_d(r);
-    }
-    p
-}
-
-/// `te + te·q` in mode `m`.
+/// Horner's scheme in binary64 in mode `m`, no FMA: with `rs = r^step` and `rf = r^first` (by
+/// [`rpow`]), `rf·(c1 + rs·(c2 + … + rs·cn))`, each product and sum rounded in m; no `rf` if
+/// `first = 0`.
 #[inline]
-pub fn finish(te: f64, q: f64, m: Mode) -> f64 {
-    add(te, mul(te, q, m), m)
+pub fn horner(pw: Powers, c: &[f64], r: f64, m: Mode) -> f64 {
+    let n = c.len();
+    let rs = rpow(r, pw.step, m);
+    let mut t = c[n - 1];
+    for k in (0..n - 1).rev() {
+        t = add(c[k], mul(rs, t, m), m);
+    }
+    match pw.first {
+        0 => t,
+        f if f == pw.step => mul(rs, t, m),
+        f => mul(rpow(r, f, m), t, m),
+    }
 }
 
-/// `2^x` in binary32.
-pub struct Exp2f {
-    /// `T[j]`: 2^(j/64) rounded to nearest binary64.
-    t: [f64; 64],
-    /// 2^(j/64) in double-double.
-    t_dd: [DD; 64],
-}
-
-impl Exp2f {
-    pub fn new() -> Exp2f {
-        let mut t = [0f64; 64];
-        let mut t_dd = [DD::new(0.0); 64];
-        for j in 0..64 {
-            t[j] = exp2_64th(j as u32);
-            t_dd[j] = exp2_64th_dd(j as u32);
+/// The real value of the polynomial, `Σ ck·r^ek`, in double-double (within about 2^-100
+/// relative): what the LP's rows constrain.
+pub fn poly_dd(pw: Powers, c: &[f64], r: f64) -> DD {
+    let n = c.len();
+    let mut t = DD::new(c[n - 1]);
+    for k in (0..n - 1).rev() {
+        for _ in 0..pw.step {
+            t = t.mul_d(r);
         }
-        Exp2f { t, t_dd }
+        t = t.add(DD::new(c[k]));
     }
+    for _ in 0..pw.first {
+        t = t.mul_d(r);
+    }
+    t
 }
 
-/// The shifter `1.5·2^46`: `x + SH` rounds `x` to a multiple of 1/64 in the mode of the sum.
-pub const SH: f64 = 105553116266496.0;
-
-/// 2^(j/64) rounded to nearest binary64, decided exactly: with `t = M·2^-52` in `[1, 2)`, the
-/// midpoint `(2M + 1)·2^-53` lies below 2^(j/64) exactly when `(2M + 1)^64 < 2^(j + 53·64)`
-/// (2^(j/64) is irrational for 0 < j < 64, so it is never a midpoint).
-fn exp2_64th(j: u32) -> f64 {
-    if j == 0 {
-        return 1.0;
-    }
-    let pow = BigUint::from(1u32) << (j as usize + 53 * 64);
-    let below = |m: u64| BigUint::from(2 * m + 1).pow(64) < pow; // midpoint above M is below 2^(j/64)
-    let mut m = (2f64.powf(j as f64 / 64.0) * 2f64.powi(52)) as u64;
-    while below(m) {
-        m += 1;
-    }
-    while !below(m - 1) {
-        m -= 1;
-    }
-    m as f64 * 2f64.powi(-52)
-}
-
-/// 2^(j/64) in double-double, within 2^-104: `⌊2^(j/64)·2^105⌋` by bisection on its 64th power.
-fn exp2_64th_dd(j: u32) -> DD {
-    let pow = BigUint::from(1u32) << (j as usize + 105 * 64);
-    let (mut lo, mut hi) = (BigUint::from(1u32) << 105usize, BigUint::from(1u32) << 106usize);
-    // lo^64 ≤ pow < hi^64
-    while &hi - &lo > BigUint::from(1u32) {
-        let mid = (&lo + &hi) >> 1usize;
-        if mid.pow(64) <= pow {
-            lo = mid
-        } else {
-            hi = mid
-        }
-    }
-    let hi_part = (&lo >> 53usize) << 53usize;
-    let lo_part = &lo - &hi_part;
-    let to_f = |b: &BigUint| -> f64 {
-        let mut v = 0f64;
-        for (i, d) in b.to_u64_digits().iter().enumerate() {
-            v += *d as f64 * 2f64.powi(64 * i as i32);
-        }
+/// The C of [`horner`] on the binary64 variable `r`, assigning `double q`, as statements indented
+/// by two spaces. `r^step` is a variable `r2` (`r3`, …) when step > 1.
+pub fn horner_c(pw: Powers, c: &[f64], r: &str) -> String {
+    let prod = |e: u32| vec![r; e as usize].join(" * ");
+    let mut s = String::new();
+    let rs = if pw.step == 1 {
+        r.to_string()
+    } else {
+        let v = format!("{r}{}", pw.step);
+        s += &format!("  double {v} = {};\n", prod(pw.step));
         v
     };
-    DD::new(to_f(&hi_part) * 2f64.powi(-105)).add(DD::new(to_f(&lo_part) * 2f64.powi(-105)))
-}
-
-/// 2^r - 1 for |r| ≤ 1/64 in double-double, by Taylor's series of e^(r·ln 2).
-fn exp2m1_dd(r: f64) -> DD {
-    const LN2_HI: f64 = 0.6931471805599453; // 0x1.62e42fefa39efp-1
-    const LN2_LO: f64 = 2.3190468138462996e-17; // 0x1.abc9e3b39803fp-56
-    let t = DD::new(LN2_HI).mul_d(r).add(DD::new(LN2_LO * r));
-    // Σ t^n/n!, n ≥ 1; |t| < 0.011, so 14 terms are far below 2^-106
-    let mut term = t;
-    let mut sum = t;
-    for n in 2..=14 {
-        term = dd_mul(term, t).div_d(n as f64);
-        sum = sum.add(term);
+    let n = c.len();
+    if pw.first == pw.step {
+        s += &format!("  double q = {rs} * {};\n", hexf(c[n - 1]));
+        for k in (0..n - 1).rev() {
+            s += &format!("  q = {rs} * ({} + q);\n", hexf(c[k]));
+        }
+    } else {
+        s += &format!("  double q = {};\n", hexf(c[n - 1]));
+        for k in (0..n - 1).rev() {
+            s += &format!("  q = {} + {rs} * q;\n", hexf(c[k]));
+        }
+        if pw.first > 0 {
+            s += &format!("  q = ({}) * q;\n", prod(pw.first));
+        }
     }
-    sum
-}
-
-fn dd_mul(a: DD, b: DD) -> DD {
-    a.mul_d(b.hi).add(a.mul_d(b.lo))
+    s
 }
 
 /// The binary64 of 2^n, for -1022 ≤ n ≤ 1023.
-fn pow2(n: i32) -> f64 {
+pub fn pow2(n: i32) -> f64 {
     f64::from_bits(((1023 + n) as u64) << 52)
 }
 
-impl Func for Exp2f {
-    fn name(&self) -> &'static str {
-        "exp2f"
-    }
-
-    /// `2^-26 ≤ |x|` and `-150 < x < 128`: below 2^-26 the C returns `1 + x` (in the caller's
-    /// mode, correctly rounded there); below -150, `2^-200` rounded in the caller's mode; at 128
-    /// and above, `2^200` rounded in the caller's mode.
-    ///
-    /// At -150 the C runs the kernel, which is exact there (`r = 0`, `y = T[0]·2^-150`) whatever
-    /// the polynomial: `2^-150` is the midpoint between +0 and the least subnormal, which only
-    /// itself rounds like in every mode (to nearest-away, `2^-200` rounds to +0). It stays out of
-    /// the ranges because the oracle cannot hold it: a reference table gives `RN(f)` and the
-    /// side of `f`, not a tie.
-    fn ranges(&self) -> &'static [(u32, u32)] {
-        &[(0x3280_0000, 0x4300_0000), (0xb280_0000, 0xc316_0000)]
-    }
-
-    /// `s = x + SH` in mode `m` holds `k = round_m(64x)` in its last bits; `r = x - (s - SH)` is
-    /// exact in every mode (`s - SH` by Sterbenz; `r` a multiple of ulp(x) ≥ 2^-49 below 2^-6).
-    /// So `k` is ⌊64x⌋ or ⌈64x⌉ and |r| ≤ 1/64.
-    fn reduce(&self, x: f32, m: Mode) -> Red {
-        let xd = x as f64;
-        let s = add(xd, SH, m);
-        let t = sub(s, SH, m);
-        let r = sub(xd, t, m);
-        Red {
-            r,
-            k: (t * 64.0) as i32,
-        }
-    }
-
-    /// `te = T[k mod 64]·2^⌊k/64⌋`, exact (2^-150 ≤ te < 2^128).
-    fn scale(&self, red: Red) -> f64 {
-        self.t[(red.k & 63) as usize] * pow2(red.k >> 6)
-    }
-
-    /// `2^(j/64 + r)/T[j] - 1`.
-    fn target(&self, red: Red) -> DD {
-        let j = (red.k & 63) as usize;
-        let e = exp2m1_dd(red.r);
-        let g = self.t_dd[j];
-        g.add(dd_mul(g, e)).sub(DD::new(self.t[j])).div_d(self.t[j])
-    }
-
-    fn ideal(&self, r: f64) -> DD {
-        exp2m1_dd(r)
-    }
-
-    fn radius(&self) -> f64 {
-        0.015625
-    }
-
-    /// Taylor's coefficients of 2^r - 1, (ln 2)^k / k!.
-    fn start(&self, deg: usize) -> Vec<f64> {
-        let ln2 = std::f64::consts::LN_2;
-        let mut c = Vec::with_capacity(deg);
-        let mut t = 1.0;
-        for k in 1..=deg {
-            t *= ln2 / k as f64;
-            c.push(t);
-        }
-        c
-    }
-
-    fn emit_c(&self, coeffs: &[f64], exc: &[(u32, f64)], header: &str) -> String {
-        let mut s = String::new();
-        s += header;
-        s += "#include <stdint.h>\n#include <string.h>\n\n";
-        s += "/* T[j] = 2^(j/64), rounded to nearest. */\n";
-        s += "static const double mathri_cellpoly_exp2f_T[64] = {\n";
-        for row in self.t.chunks(3) {
-            s += "   ";
-            for t in row {
-                s += &format!(" {},", hexf(*t));
-            }
-            s += "\n";
-        }
-        s += "};\n\n";
-        if !exc.is_empty() {
-            s += "/* The exceptions: inputs and a binary64 inside the cell of 2^x on the 25-bit grid. */\n";
-            s += &format!("static const uint32_t mathri_cellpoly_exp2f_EX[{}] = {{", exc.len());
-            for (i, (w, _)) in exc.iter().enumerate() {
-                s += if i % 6 == 0 { "\n   " } else { "" };
-                s += &format!(" 0x{w:08x},");
-            }
-            s += "\n};\n";
-            s += &format!("static const double mathri_cellpoly_exp2f_EZ[{}] = {{", exc.len());
-            for (i, (_, z)) in exc.iter().enumerate() {
-                s += if i % 3 == 0 { "\n   " } else { "" };
-                s += &format!(" {},", hexf(*z));
-            }
-            s += "\n};\n\n";
-        }
-        s += "float mathri_cellpoly_exp2f(float x) {\n";
-        s += "  uint32_t ux;\n";
-        s += "  memcpy(&ux, &x, 4);\n";
-        s += "  uint32_t ax = ux & 0x7fffffff;\n";
-        s += "  /* |x| < 2^-26: 1 + x, correctly rounded in the caller's mode */\n";
-        s += "  if (ax < 0x32800000) return (float)(1.0 + (double)x);\n";
-        s += "  if (ax >= 0x7f800000) {\n";
-        s += "    if (ux == 0x7f800000) return x;\n";
-        s += "    if (ux == 0xff800000) return 0.0f;\n";
-        s += "    return x + x;\n";
-        s += "  }\n";
-        s += "  /* x >= 128: an overflow in the caller's mode */\n";
-        s += "  if (!(x < 128.0f)) {\n";
-        s += "    volatile double big = 0x1p200;\n";
-        s += "    return (float)big;\n";
-        s += "  }\n";
-        s += "  /* x < -150: 0 < 2^x < 2^-150, which rounds as 2^-200 in every mode */\n";
-        s += "  if (x < -150.0f) {\n";
-        s += "    volatile double tiny = 0x1p-200;\n";
-        s += "    return (float)tiny;\n";
-        s += "  }\n";
-        if !exc.is_empty() {
-            s += &format!("  for (int i = 0; i < {}; i++)\n", exc.len());
-            s += "    if (ux == mathri_cellpoly_exp2f_EX[i]) return (float)mathri_cellpoly_exp2f_EZ[i];\n";
-        }
-        s += "  double xd = x;\n";
-        s += "  double sh = 0x1.8p46;\n";
-        s += "  double sx = xd + sh;              /* k = 64x rounded in the caller's mode */\n";
-        s += "  double r = xd - (sx - sh);        /* exact, |r| <= 1/64 */\n";
-        s += "  uint64_t sb;\n";
-        s += "  memcpy(&sb, &sx, 8);\n";
-        s += "  int64_t k = (int64_t)(sb & 0xfffffffffffff) - 0x8000000000000;\n";
-        let d = coeffs.len();
-        s += &format!("  double q = r * {};\n", hexf(coeffs[d - 1]));
-        for k in (0..d - 1).rev() {
-            s += &format!("  q = r * ({} + q);\n", hexf(coeffs[k]));
-        }
-        s += "  uint64_t eb = (uint64_t)(1023 + (k >> 6)) << 52; /* 2^floor(k/64) */\n";
-        s += "  double sc;\n";
-        s += "  memcpy(&sc, &eb, 8);\n";
-        s += "  double te = mathri_cellpoly_exp2f_T[k & 63] * sc;\n";
-        s += "  return (float)(te + te * q);\n";
-        s += "}\n";
-        s
-    }
-}
-
-/// C99's `%a` for a finite nonzero binary64 (normal).
+/// C99's `%a` for a binary64 (normal, or zero).
 pub fn hexf(x: f64) -> String {
     if x == 0.0 {
         return if x.is_sign_negative() {
@@ -341,52 +350,86 @@ mod tests {
     use crate::fp::MODES;
 
     #[test]
-    fn table() {
-        // 2^(1/2) and 2^(1/64), rounded to nearest
-        assert_eq!(exp2_64th(32), std::f64::consts::SQRT_2);
-        assert_eq!(hexf(exp2_64th(1)), "0x1.02c9a3e778061p+0");
-        // the double-double rounds to the table's entry
-        for j in 0..64 {
-            assert_eq!(exp2_64th_dd(j).to_f64(), exp2_64th(j));
-        }
-        let s = exp2_64th_dd(32);
-        let sq = dd_mul(s, s).sub(DD::new(2.0));
-        assert!(sq.to_f64().abs() < 1e-30, "{sq:?}");
-    }
-
-    #[test]
     fn hex() {
         assert_eq!(hexf(1.0), "0x1p+0");
         assert_eq!(hexf(-0.75), "-0x1.8p-1");
         assert_eq!(hexf(std::f64::consts::LN_2), "0x1.62e42fefa39efp-1");
     }
 
+    /// Horner's scheme against the real polynomial, for the forms of the doc.
     #[test]
-    fn reduction() {
-        let f = Exp2f::new();
-        for &x in &[
-            1.0f32, -1.0, 0.01, -0.01, 127.99, -149.99, 1e-7, -1e-7, 0.0078125, 0.0234375,
+    fn horner_forms() {
+        let c = [0.5, -0.25, 0.125];
+        let r: f64 = 0.01;
+        for (pw, want) in [
+            (
+                Powers { first: 1, step: 1 },
+                0.5 * r - 0.25 * r * r + 0.125 * r * r * r,
+            ),
+            (Powers { first: 0, step: 1 }, 0.5 - 0.25 * r + 0.125 * r * r),
+            (
+                Powers { first: 1, step: 2 },
+                0.5 * r - 0.25 * r.powi(3) + 0.125 * r.powi(5),
+            ),
+            (
+                Powers { first: 3, step: 2 },
+                0.5 * r.powi(3) - 0.25 * r.powi(5) + 0.125 * r.powi(7),
+            ),
+            (
+                Powers { first: 0, step: 2 },
+                0.5 - 0.25 * r * r + 0.125 * r.powi(4),
+            ),
         ] {
+            let p = poly_dd(pw, &c, r).to_f64();
+            assert!((p - want).abs() <= 1e-15 * want.abs(), "{pw:?}: {p} {want}");
             for m in MODES {
-                let red = f.reduce(x, m);
-                assert!(red.r.abs() <= 0.015625, "{x} {m:?} {red:?}");
-                assert_eq!(red.k as f64 / 64.0 + red.r, x as f64);
-                let fl = (x as f64 * 64.0).floor() as i32;
-                assert!(red.k == fl || red.k == fl + 1);
+                let q = horner(pw, &c, r, m);
+                assert!((q - p).abs() <= 1e-15 * p.abs(), "{pw:?} {m:?}: {q} {p}");
             }
         }
-        // the mode picks k
-        assert_eq!(f.reduce(0.01, Mode::RD).k, 0);
-        assert_eq!(f.reduce(0.01, Mode::RU).k, 1);
-        assert_eq!(f.reduce(-0.01, Mode::RZ).k, -1); // the sum is positive: RZ is RD
+        assert_eq!(Powers { first: 1, step: 2 }.exps(7), vec![1, 3, 5, 7]);
+        assert_eq!(Powers { first: 0, step: 1 }.exps(2), vec![0, 1, 2]);
     }
 
     #[test]
-    fn exp2m1() {
-        // 2^(±1/64) against the table
-        let e = exp2m1_dd(1.0 / 64.0).add(DD::new(1.0));
-        assert!(e.sub(exp2_64th_dd(1)).to_f64().abs() < 1e-31);
-        let e = exp2m1_dd(-1.0 / 64.0).add(DD::new(1.0));
-        assert!(dd_mul(e, exp2_64th_dd(1)).sub(DD::new(1.0)).to_f64().abs() < 1e-31);
+    fn horner_text() {
+        let c = [1.0, 0.5];
+        assert_eq!(
+            horner_c(Powers { first: 1, step: 1 }, &c, "r"),
+            "  double q = r * 0x1p-1;\n  q = r * (0x1p+0 + q);\n"
+        );
+        assert_eq!(
+            horner_c(Powers { first: 3, step: 2 }, &c, "r"),
+            "  double r2 = r * r;\n  double q = 0x1p-1;\n  q = 0x1p+0 + r2 * q;\n  q = (r * r * r) * q;\n"
+        );
+    }
+
+    /// The affine bounds: the ends of the interval put `Q·(1 ± rel) ± abs` on the cell's ends,
+    /// for either sign of the cell and of s.
+    #[test]
+    fn affine_bounds() {
+        let eps = Eps {
+            rel: 2f64.powi(-40),
+            abs: 2f64.powi(-60),
+        };
+        for (s, cell) in [
+            (3.0, (1.0, 1.0 + 2f64.powi(-24))),
+            (-3.0, (1.0, 1.0 + 2f64.powi(-24))),
+            (3.0, (-1.0 - 2f64.powi(-24), -1.0)),
+            (-3.0, (-1.0 - 2f64.powi(-24), -1.0)),
+        ] {
+            let af = Affine {
+                s,
+                a: DD::new(0.25),
+            };
+            let (lo, hi) = af.bounds(eps, cell);
+            assert!(lo.lt(hi));
+            let (qa, qb) = (af.apply(lo).to_f64(), af.apply(hi).to_f64());
+            let (qlo, qhi) = if qa < qb { (qa, qb) } else { (qb, qa) };
+            let lo_end = qlo - eps.rel * qlo.abs() - eps.abs;
+            let hi_end = qhi + eps.rel * qhi.abs() + eps.abs;
+            assert!((lo_end - cell.0).abs() < 1e-15, "{s} {cell:?}: {lo_end}");
+            assert!((hi_end - cell.1).abs() < 1e-15, "{s} {cell:?}: {hi_end}");
+        }
     }
 }

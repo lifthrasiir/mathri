@@ -6,6 +6,19 @@ publish = false
 description = "Polynomial generator for mathri's binary32 functions after the RLIBM approach (LP over rounding intervals)"
 license-file = "../../LICENSE.txt"
 
+# One feature per family of functions (src/funcs/FAMILY.rs); build one alone with
+# `--no-default-features --features FAMILY` (run.sh: CELLPOLY_FEATURES=FAMILY).
+[features]
+default = ["exp2", "exp", "log", "sinh", "trig", "pi", "atan", "asinh"]
+exp2 = []
+exp = []
+log = []
+sinh = []
+trig = []
+pi = []
+atan = []
+asinh = []
+
 [dependencies]
 soplex-rs = "0.3.4"
 num-bigint = "0.4"
