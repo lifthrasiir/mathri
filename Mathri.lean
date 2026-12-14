@@ -568,6 +568,7 @@ public import Mathri.Log2.F64.IN.Spec
 public import Mathri.Log2.F64.IN.TMD
 public import Mathri.Log2.F64.Inst
 public import Mathri.Log2.F64.Kernel
+public import Mathri.Log2.F64.NoFma.Kernel
 public import Mathri.Log2.F64.P0.Err
 public import Mathri.Log2.F64.P0.Fn
 public import Mathri.Log2.F64.P0.NoFma

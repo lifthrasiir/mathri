@@ -53,15 +53,16 @@ private theorem zero_ziv {h l E : Binary64} (fh : Fin64 h) (fl : Fin64 l) (fE : 
 
 set_option maxRecDepth 20000 in
 /-- **`cr`'s main path is correctly rounded.** -/
-private theorem l64CRMainF_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
-    (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {acc : BitVec 64 → Binary64}
+private theorem l64CRMainFK_spec {ker : Binary64 → Binary64 → Binary64 × Binary64}
+    (hM : L64MainOK ker) {acc : BitVec 64 → Binary64}
     (hA : L64AccSpec acc) {x : Binary64} (hx : Fin64 x) (hpos : 0 < val x) :
-    Fin64 (l64CRMainF W acc x) ∧ val (l64CRMainF W acc x) = Model.roundAt fmt (Real.logb 2 (val x)) := by
-  obtain ⟨fh, fl, hrel, hlr, hy0⟩ := l64Main_spec hI hx hpos
+    Fin64 (l64CRMainFK ker acc x) ∧
+      val (l64CRMainFK ker acc x) = Model.roundAt fmt (Real.logb 2 (val x)) := by
+  obtain ⟨fh, fl, hrel, hlr, hy0⟩ := hM hx hpos
   obtain ⟨fE, vE⟩ := e63_spec
-  unfold l64CRMainF
+  unfold l64CRMainFK
   dsimp only
-  generalize l64Ker W (l64Pre x).1 (l64Pre x).2.1 = hl at fh fl hrel hlr
+  generalize ker (l64Pre x).1 (l64Pre x).2.1 = hl at fh fl hrel hlr
   obtain ⟨h, l⟩ := hl
   dsimp only at fh fl hrel hlr ⊢
   split_ifs with hb
@@ -96,14 +97,26 @@ private theorem l64CRMainF_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c
     · exact Mathri.Sin.c64_ziv fh fl fE vE hrel hlr (le_trans (by norm_num) hlow)
         ((abs_logb2_le64 hx hpos).trans (by norm_num)) (by rw [heq])
 
-/-- **`cr` is correctly rounded.** -/
-private theorem l64CRF_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
-    (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {acc : BitVec 64 → Binary64}
-    (hA : L64AccSpec acc) : Log2Spec64CR (l64CRF W acc) := by
+/-- **`cr` around a kernel is correctly rounded.** -/
+private theorem l64CRFK_spec {ker : Binary64 → Binary64 → Binary64 × Binary64}
+    (hM : L64MainOK ker) {acc : BitVec 64 → Binary64}
+    (hA : L64AccSpec acc) : Log2Spec64CR (l64CRFK ker acc) := by
   refine ⟨fun x hx hpos => ?_, l64Shell_ends _⟩
-  unfold l64CRF
+  unfold l64CRFK
   rw [l64Shell_pos _ hx hpos]
-  exact l64CRMainF_spec hI hA hx hpos
+  exact l64CRMainFK_spec hM hA hx hpos
+
+/-- **`cr` around a kernel program is correctly rounded**, for a kernel that keeps `L64MainOK` and
+an accurate path program that computes `accF`. -/
+theorem l64CRFnK_spec {kerIR : Mathri.IR.Exp [.f64, .f64, .u64, .f64] (.tup [.f64, .f64])}
+    {ker : Binary64 → Binary64 → Binary64 × Binary64} (hker : L64KerIR kerIR ker)
+    (hM : L64MainOK ker)
+    {acc : (Γ : List Mathri.IR.Ty) → Mathri.IR.Exp (.u64 :: Γ) .f64} {accF : BitVec 64 → Binary64}
+    (hacc : AccIR64 acc accF) (hA : L64AccSpec accF) (name : String) :
+    Log2Spec64CR (l64CRFnK kerIR acc name).run := by
+  rw [show (l64CRFnK kerIR acc name).run = l64CRFK ker accF from
+    funext (l64CRFnK_run hker hacc name)]
+  exact l64CRFK_spec hM hA
 
 /-- **`cr` as a program is correctly rounded**, for an accurate path program that computes
 `accF`. -/
@@ -111,8 +124,7 @@ theorem l64CRFn_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9)
     {acc : (Γ : List Mathri.IR.Ty) → Mathri.IR.Exp (.u64 :: Γ) .f64} {accF : BitVec 64 → Binary64}
     (hacc : AccIR64 acc accF) (hA : L64AccSpec accF) (name : String) :
-    Log2Spec64CR (l64CRFn W acc name).run := by
-  rw [show (l64CRFn W acc name).run = l64CRF W accF from funext (l64CRFn_run W hacc name)]
-  exact l64CRF_spec hI hA
+    Log2Spec64CR (l64CRFn W acc name).run :=
+  l64CRFnK_spec (l64KerIR_ok W) (fun hx hpos => l64Main_spec hI hx hpos) hacc hA name
 
 end Mathri.Log2

@@ -24,6 +24,7 @@ public import Mathri.Pow.F64.CoreN
 
 namespace Mathri.Pow
 
+open Mathri.Log2 (l64KerN l64KerNIR l64KerNIR_eval l64KerN_main)
 open Mathri.IR Mathri.F64 FloatLib.Floats
 open Mathri.Exp2 (E64Words e64Ker e64KerIR e64KerIR_eval)
 open Mathri.Log2 (L64Words l64Ker l64KerIR l64KerIR_eval wMinN w1076 w1024 w2p52)
@@ -93,7 +94,7 @@ def pncBigIR (nf : Bool) (acc : Exp [.u64, .u64, .u64] .u64) (L : L64Words) (E :
   -- x': [a, n, ax]
   (.let_ (.ite (.ult (v# 2) (.word wMinN)) (.mul64 (.ofBits64 (v# 2)) (.f64 w2p52)) (.ofBits64 (v# 2)))
   -- [x', a, n, ax]
-  (.unpack (pdLKIR nf L)
+  (.unpack (l64KerNIR nf L)
   -- hn: [l, h, x', a, n, ax]
   (.let_ (.add64 (v# 1) (v# 0))
   -- ln: [hn, l, h, x', a, n, ax]
@@ -236,7 +237,7 @@ theorem pncBigIR_eval (acc : Exp [.u64, .u64, .u64] .u64) (L : L64Words) (E : E6
       else ExecFloat.Binary.ofNatBits ax.toNat : Binary64) = pcX ax := rfl
   have hA : (if decide (ax.toNat < wMinN.toNat) = true then ExecFloat.Binary.ofNatBits w1076
       else ExecFloat.Binary.ofNatBits w1024 : Binary64) = pcA ax := rfl
-  simp only [pncBigIR, Exp.evalP, Env.get, Env.pushT, List.reverseAux, pdLKIR_eval, pdTPIR_eval]
+  simp only [pncBigIR, Exp.evalP, Env.get, Env.pushT, List.reverseAux, l64KerNIR_eval, pdTPIR_eval]
   rw [pncBodyIR_eval, hX, hA]
   unfold pncBigW pnTl pnTh pnC pdTl pdLn pcWW pdTh pdHn
   rw [pdLog_eq]
@@ -252,8 +253,8 @@ theorem pncBigIR_fails {acc : Exp [.u64, .u64, .u64] .u64} (hacc : ∀ ρ, acc.f
       else ExecFloat.Binary.ofNatBits ax.toNat : Binary64) = pcX ax := rfl
   have hA : (if decide (ax.toNat < wMinN.toNat) = true then ExecFloat.Binary.ofNatBits w1076
       else ExecFloat.Binary.ofNatBits w1024 : Binary64) = pcA ax := rfl
-  simp only [pncBigIR, Exp.failsP, Exp.evalP, Env.get, Env.pushT, List.reverseAux, pdLKIR_eval,
-    pdLKIR_nf, Bool.false_or, Bool.or_false, ite_self, pdTPIR_eval, pdTPIR_fails]
+  simp only [pncBigIR, Exp.failsP, Exp.evalP, Env.get, Env.pushT, List.reverseAux, l64KerNIR_eval,
+    l64KerNIR_nf, Bool.false_or, Bool.or_false, ite_self, pdTPIR_eval, pdTPIR_fails]
   rw [pncBodyIR_fails pool hacc, hX, hA]
   unfold pncBigFails pnTl pnTh pnC pdTl pdLn pcWW pdTh pdHn
   rw [pdLog_eq]

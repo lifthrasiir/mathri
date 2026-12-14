@@ -303,6 +303,16 @@ theorem l64MainB_spec {body : Binary64 → Binary64 → Binary64 → Binary64 �
     have := l64KerB_spec hc hL hB htab f1 hlo fa (A := 1076) (by rw [va]; norm_num) (Or.inr rfl)
     rwa [hy] at this
 
+/-- What `cr` and the powers need of a kernel, as `l64Main_spec` gives it: on a finite `x > 0`, `h + l`
+within `37·2^-69·|log2 x|` of `log2 x`, with `|l| ≤ 2^-12·|log2 x|`. -/
+def L64MainOK (ker : Binary64 → Binary64 → Binary64 × Binary64) : Prop :=
+  ∀ {x : Binary64}, Fin64 x → 0 < val x →
+    Fin64 (ker (l64Pre x).1 (l64Pre x).2.1).1 ∧ Fin64 (ker (l64Pre x).1 (l64Pre x).2.1).2 ∧
+      |val (ker (l64Pre x).1 (l64Pre x).2.1).1 + val (ker (l64Pre x).1 (l64Pre x).2.1).2 -
+        Real.logb 2 (val x)| ≤ 37 / 2 ^ 69 * |Real.logb 2 (val x)| ∧
+      |val (ker (l64Pre x).1 (l64Pre x).2.1).2| ≤ 1 / 2 ^ 12 * |Real.logb 2 (val x)| ∧
+      (Real.logb 2 (val x) = 0 ∨ 1 / 2 ^ 54 ≤ |Real.logb 2 (val x)|)
+
 /-- **The main path** on a finite `x > 0`: `h + l` within `37·2^-69` of `log2 x`, relatively. -/
 theorem l64Main_spec {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {x : Binary64} (hx : Fin64 x)

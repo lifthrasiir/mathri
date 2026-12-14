@@ -13,6 +13,7 @@ public import Mathri.Pow.F64.CoreN
 
 namespace Mathri.Pow
 
+open Mathri.Log2 (l64KerN l64KerNIR l64KerNIR_eval l64KerN_main)
 open Mathri.IR Mathri.F64 FloatLib.Floats
 open Mathri.Exp2 (E64Words e64Ker wM64 e64KerIR e64KerIR_eval)
 open Mathri.Log2 (L64Words l64Ker l64Pre l64KerIR l64KerIR_eval wMinN w1076 w1024 w2p52)
@@ -25,7 +26,7 @@ variable {nf : Bool}
 def pnMagWord (nf : Bool) (L : L64Words) (E : E64Words) (ax n : BitVec 64) : BitVec 64 :=
   let a := if decide (ax.toNat < wMinN.toNat) then d64 w1076 else d64 w1024
   let x' := if decide (ax.toNat < wMinN.toNat) then ofW64 ax * d64 w2p52 else ofW64 ax
-  let r := pdLK nf L x' a
+  let r := l64KerN nf L x' a
   let hn := r.1 + r.2
   let ln := (r.1 - hn) + r.2
   let nh := cvt64F n
@@ -77,7 +78,7 @@ def pnMagIR (nf : Bool) (L : L64Words) (E : E64Words) : Exp [.u64, .u64] .u64 :=
   -- x': [a, n, ax]
   (.let_ (.ite (.ult (v# 2) (.word wMinN)) (.mul64 (.ofBits64 (v# 2)) (.f64 w2p52)) (.ofBits64 (v# 2)))
   -- [x', a, n, ax]
-  (.unpack (pdLKIR nf L)
+  (.unpack (l64KerNIR nf L)
   -- hn: [l, h, x', a, n, ax]
   (.let_ (.add64 (v# 1) (v# 0))
   -- ln: [hn, l, h, x', a, n, ax]
@@ -177,7 +178,7 @@ set_option maxRecDepth 100000 in
 private theorem pnMagIR_eval (L : L64Words) (E : E64Words) (ax n : BitVec 64) :
     (pnMagIR nf L E).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons n (.cons ax .nil)) =
       pnMagWord nf L E ax n := by
-  simp only [pnMagIR, Exp.evalP, Env.get, Env.pushT, List.reverseAux, pdLKIR_eval,
+  simp only [pnMagIR, Exp.evalP, Env.get, Env.pushT, List.reverseAux, l64KerNIR_eval,
     pdEKIR_eval, ite_self, pdTPIR_eval, pdMAIR_eval]
   rfl
 

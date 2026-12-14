@@ -14,6 +14,7 @@ import Mathri.Atan.F64.SpecWord
 
 namespace Mathri.Pow
 
+open Mathri.Log2 (l64KerN l64KerNIR l64KerNIR_eval l64KerN_main)
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 open Mathri.Exp2 (E64Words E64Inst e64KerIR_eval)
 open Mathri.Log2 (L64Words L64Inst l64KerIR_eval)
@@ -257,7 +258,7 @@ set_option maxRecDepth 100000 in
 private theorem pdMagIR_eval (L : L64Words) (E : E64Words) (ax : BitVec 64) (y : Binary64) :
     (pdMagIR nf L E).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons y (.cons ax .nil)) =
       pdMagWord nf L E ax y := by
-  simp only [pdMagIR, Exp.evalP, Env.get, Env.pushT, List.reverseAux, pdLKIR_eval,
+  simp only [pdMagIR, Exp.evalP, Env.get, Env.pushT, List.reverseAux, l64KerNIR_eval,
     pdEKIR_eval, ite_self, pdTPIR_eval, pdMAIR_eval]
   rfl
 

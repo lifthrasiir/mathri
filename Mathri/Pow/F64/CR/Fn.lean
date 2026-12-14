@@ -29,6 +29,7 @@ import Mathri.Pow.F64.P0.Spec
 
 namespace Mathri.Pow
 
+open Mathri.Log2 (l64KerN l64KerNIR l64KerNIR_eval l64KerN_main)
 open Mathri.IR Mathri.F64 FloatLib.Floats
 open Mathri.Exp2 (E64Words e64Ker e64KerIR e64KerIR_eval)
 open Mathri.Log2 (L64Words l64Ker l64KerIR l64KerIR_eval wMinN w1076 w1024 w2p52)
@@ -117,7 +118,7 @@ def pcCoreIR (nf : Bool) (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f64, .u
   -- x': [a, y, ax]
   (.let_ (.ite (.ult (v# 2) (.word wMinN)) (.mul64 (.ofBits64 (v# 2)) (.f64 w2p52)) (.ofBits64 (v# 2)))
   -- [x', a, y, ax]
-  (.unpack (pdLKIR nf L)
+  (.unpack (l64KerNIR nf L)
   -- hn: [l, h, x', a, y, ax]
   (.let_ (.add64 (v# 1) (v# 0))
   -- ln: [hn, l, h, x', a, y, ax]

@@ -405,11 +405,11 @@ def cr : CertifiedLog2CR where
   theorem_ := "Mathri.Log2.F64.Inst.cr"
   sound := l64CRFn_spec inst (accCall_ir D) (accCall_spec inst accOK linOK) _
 
-/-- The FMA-free variant of the correctly rounded function: the accurate path alone. -/
+/-- The FMA-free variant of the correctly rounded function: its kernel without FMA. -/
 def crNoFma : CertifiedLog2CR where
-  fn := l64AccOnlyFn (accCall D) "mathri_log2_cr"
+  fn := l64nCRFn W (accCall D) "mathri_log2_cr"
   theorem_ := "Mathri.Log2.F64.Inst.crNoFma"
-  sound := l64AccOnlyFn_spec (accCall_ir D) (accCall_spec inst accOK linOK) _
+  sound := l64nCRFn_spec inst (accCall_ir D) (accCall_spec inst accOK linOK) _
 
 end Mathri.Log2.F64.Inst
 '''

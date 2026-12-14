@@ -13,13 +13,14 @@ of `log2 x - c`:
     otherwise                             → c = the accurate path on bits(x') | flag, e = bits(c)
 
 The accurate path truncates (`Mathri.Log2.F64.IN.AccOut`): `c` is `RZ(log2 x)`, and `log2 x - c` has
-the sign of `c`. Without FMA (`nf`) the kernel is left out: every input that is no power of two
-takes the accurate path, as in `cr`'s FMA-free variant. `log_in` (`Mathri.Log.F64.IN.Fn`) runs the
-same shell.
+the sign of `c`. Without FMA (`nf`) the kernel is the one with Dekker's products
+(`Mathri.Log2.l64KerN`), within the same bound. `log_in` (`Mathri.Log.F64.IN.Fn`) runs the same
+shell.
 -/
 module
 
 public import Mathri.Log2.F64.Fn
+public import Mathri.Log2.F64.NoFma.Kernel
 public import Mathri.Exp2.F64.IN.Fn
 public import Mathri.F64.EndsSIR
 
@@ -42,23 +43,21 @@ def l64Pow2 (x' a : Binary64) : Binary64 :=
 def withBits (c : Binary64) : Binary64 × BitVec 64 := (c, BitVec.ofNat 64 (ExecFloat.Binary.toNatBits c))
 
 /-- The fast path, or the accurate path's result `ca`. -/
-def l64InFast (W : L64Words) (x' a ca : Binary64) : Binary64 × BitVec 64 :=
-  let r := l64Ker W x' a
+def l64InFast (nf : Bool) (W : L64Words) (x' a ca : Binary64) : Binary64 × BitVec 64 :=
+  let r := l64KerN nf W x' a
   let y := r.1 + r.2
   let d := r.1 - y + r.2
   if Mathri.Exp2.absF y * d64 Mathri.Exp2.wE62 < Mathri.Exp2.absF d then
     (y, BitVec.ofNat 64 (ExecFloat.Binary.toNatBits d))
   else withBits ca
 
-/-- The main path of `log2_in` (`nf`: without the kernel), for an accurate path `acc` on a word:
-`(c, e)`. -/
+/-- The main path of `log2_in` (`nf`: without FMA), for an accurate path `acc` on a word: `(c, e)`. -/
 def l64InMainF (nf : Bool) (W : L64Words) (acc : BitVec 64 → Binary64) (x : Binary64) :
     Binary64 × BitVec 64 :=
   let p := l64Pre x
   let ix := BitVec.ofNat 64 (ExecFloat.Binary.toNatBits p.1)
   if (ix &&& wFrac64).toNat < (1#64).toNat then (l64Pow2 p.1 p.2.1, 0#64)
-  else if nf then withBits (acc (ix ||| p.2.2))
-  else l64InFast W p.1 p.2.1 (acc (ix ||| p.2.2))
+  else l64InFast nf W p.1 p.2.1 (acc (ix ||| p.2.2))
 
 /-- The whole function around a main path: the ends on finite `x > 0`, else `cr`'s shell twice. -/
 def l64InShell (main : Binary64 → Binary64 × BitVec 64) (x : Binary64) : Binary64 × Binary64 :=
@@ -94,21 +93,17 @@ def l64InMainIR (nf : Bool) (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 :
   -- [w, ix, x', a, ux, x]
   (.ite (.ult (.and (v# 1) (.word wFrac64)) (.word 1#64))
     (.tcons (.sub64 (.add64 (.cvt64 (.shr (v# 1) 52)) (.f64 wOne64)) (v# 3)) (.tcons (.word 0#64) .tnil))
-    (if nf then withBitsIR (.let_ (v# 0) (acc _))
-    else
-    (.let_ (.let_ (v# 0) (acc _))
-    -- [ca, w, ix, x', a, ux, x]
-    (.let_ (v# 4) (.let_ (v# 4) (.unpack (l64KerIR W)
-    -- [l, h, x', a, ca, w, ix, x', a, ux, x]
+    (.let_ (v# 3) (.let_ (v# 3) (.unpack (l64KerNIR nf W)
+    -- [l, h, x', a, w, ix, x', a, ux, x]
     (.let_ (.add64 (v# 1) (v# 0))
     -- [y, l, h, …]
     (.let_ (.add64 (.sub64 (v# 2) (v# 0)) (v# 1))
-    -- [d, y, l, h, x', a, ca, …]
+    -- [d, y, l, h, x', a, w, …]
       (.ite (.lt64 (.mul64 (.ofBits64 (.and (.bits64 (v# 1)) (.word 0x7fffffffffffffff#64)))
             (.f64 Mathri.Exp2.wE62))
           (.ofBits64 (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64))))
         (.tcons (v# 1) (.tcons (.bits64 (v# 0)) .tnil))
-        (withBitsIR (v# 6))))))))))))))
+        (withBitsIR (.let_ (v# 6) (acc _)))))))))))))
 
 private theorem l64InMainIR_eval (nf : Bool) (W : L64Words) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
     {accF : BitVec 64 → Binary64} (hacc : AccIR64 acc accF) (x : Binary64) :
@@ -117,10 +112,8 @@ private theorem l64InMainIR_eval (nf : Bool) (W : L64Words) {acc : (Γ : List Ty
       ((l64InMainF nf W accF x).1, (l64InMainF nf W accF x).2, ()) := by
   unfold AccIR64 at hacc
   unfold l64InMainF l64InFast l64Pre
-  cases nf <;>
-  simp only [l64InMainIR, Exp.evalP, l64KerIR_eval, Env.pushT, List.reverseAux, Env.get,
-    decide_eq_true_eq, hacc, withBitsIR_eval, withBits, l64Pow2, Mathri.Exp2.absF, ite_true,
-    Bool.false_eq_true, ite_false] <;>
+  simp only [l64InMainIR, Exp.evalP, l64KerNIR_eval, Env.pushT, List.reverseAux, Env.get,
+    decide_eq_true_eq, hacc, withBitsIR_eval, withBits, l64Pow2, Mathri.Exp2.absF]
   by_cases hs : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)).toNat < wMinN.toNat <;>
   simp only [hs, ↓reduceIte] <;>
   split_ifs <;> rfl

@@ -18,6 +18,7 @@ public import Mathri.Sin.F32.CR.Kernel
 
 namespace Mathri.Pow
 
+open Mathri.Log2 (l64KerN l64KerNIR l64KerNIR_eval l64KerN_main)
 open Mathri.F64 Mathri.Sin FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 variable {nf : Bool}
@@ -162,7 +163,7 @@ theorem pd_hn {L : Mathri.Log2.L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 :
         37 / 2 ^ 69 * |Real.logb 2 (val (ofW64 ax))| ∧
       |val (pdLn nf L ax)| ≤ 1 / 9007199254740992 * |val (pdHn nf L ax) + val (pdLn nf L ax)| + η ∧
       |val (pdHn nf L ax) + val (pdLn nf L ax)| ≤ 1100 ∧ |val (pdLn nf L ax)| ≤ 1 ∧ |val (pdHn nf L ax)| ≤ 1101 := by
-  obtain ⟨fh, fl, hK, hl, hL0⟩ := pdLK_main nf hI hx hpos
+  obtain ⟨fh, fl, hK, hl, hL0⟩ := l64KerN_main nf hI hx hpos
   have hLb := Mathri.Log2.abs_logb2_le64 hx hpos
   set Lg := Real.logb 2 (val (ofW64 ax)) with hLgd
   clear_value Lg

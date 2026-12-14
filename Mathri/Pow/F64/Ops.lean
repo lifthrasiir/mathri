@@ -2,16 +2,14 @@
 The operations of the binary64 powers that use FMA, and their FMA-free replacements, chosen by
 `nf` (`true`: without FMA):
 
-    pdLK   log2's kernel          `l64Ker`, or its body with Dekker's products (`l64dKer`)
     pdEK   exp2's kernel          `e64Ker`, or `e64nKer`
     pdTP   ab - RN(ab) from RN(ab) `fma(a, b, -p)`, or Dekker's product (`dkP`)
     pdMA   ab + c                 `fma(a, b, c)`, or `RN(RN(ab) + c)`
 
-with their programs (`pdLKIR`, `pdEKIR`, `pdTPIR`, `pdMAIR`) and the bounds the proofs take from
-them, the same for both (`pdLK_main`, `pdEK_spec`, `pdTP_spec`, `pdMA_spec`):
+with their programs (`pdEKIR`, `pdTPIR`, `pdMAIR`) and the bounds the proofs take from them, the
+same for both (`pdEK_spec`, `pdTP_spec`, `pdMA_spec`):
 
-* log2's kernel keeps its bound, `37·2^-69` (`Mathri.Log2.l64BodyP_ok`): Dekker's products are
-  exact where the kernel's FMAs are;
+* log2's kernel is `Mathri.Log2.l64KerN`, which keeps its bound, `37·2^-69`, without FMA too;
 * exp2's kernel without FMA keeps `37·2^-69` (`Mathri.Exp2.e64nKer_spec`);
 * `pdTP` is within `2^-94` of `ab - RN(ab)` (an FMA rounds that difference; Dekker's product is
   exact unless a factor is below `2^-484`, then within `2^-300`);
@@ -19,7 +17,7 @@ them, the same for both (`pdLK_main`, `pdEK_spec`, `pdTP_spec`, `pdMA_spec`):
 -/
 module
 
-public import Mathri.Log2.F64.Spec
+public import Mathri.Log2.F64.NoFma.Kernel
 public import Mathri.Exp2.F64.NoFma
 public import Mathri.F64.TwoProd
 import Mathri.F64.Err
@@ -28,68 +26,14 @@ import Mathri.F64.Err
 
 namespace Mathri.Pow
 
+open Mathri.Log2 (L64Words l64KerN l64KerNIR l64KerNIR_eval l64KerN_main)
 open Mathri.IR Mathri.F64 FloatLib.Floats
 open Mathri.Exp2 (E64Words E64Inst e64Ker e64nKer e64KerIR e64nKerIR e64KerIR_eval e64nKerIR_Eval
   e64Ker_spec e64nKer_spec)
-open Mathri.Log2 (L64Words L64Inst l64Ker l64KerB l64BodyP l64Pre l64KerIR l64KerIRP l64KerIR_eval
-  l64KerIRP_eval)
 
 set_option exponentiation.threshold 2000
 
 /-! ## log2's kernel -/
-
-/-- log2's kernel with Dekker's products in place of its three FMAs. -/
-def l64dKer (W : L64Words) : Binary64 → Binary64 → Binary64 × Binary64 :=
-  l64KerB (l64BodyP dkP W) W
-
-/-- Dekker's product is exact where log2's kernel needs it. -/
-private theorem l64_dkTP : Mathri.Log2.L64TP dkP := by
-  intro a b fa fb ha hb hab h0
-  have h8 : ∀ {v : ℝ}, |v| ≤ 8 → |v| < 2 ^ (65 : ℤ) := fun h => h.trans_lt (by norm_num)
-  rcases h0 with h0 | ⟨ha0, hb0⟩
-  · obtain ⟨f1, f2, v, vp⟩ := dkP_zero fa fb (h8 ha) (h8 hb) (mul_eq_zero.1 h0)
-    exact ⟨f1, f2, by rw [v, vp, h0, sub_zero]⟩
-  · have e60 : (2 : ℝ) ^ (-484 : ℤ) ≤ 1 / 2 ^ 60 := by norm_num
-    have e500 : (8 : ℝ) ≤ 2 ^ (500 : ℤ) := by norm_num
-    obtain ⟨f1, f2, v⟩ := dkP_spec fa fb (e60.trans ha0) (ha.trans e500) (e60.trans hb0)
-      (hb.trans e500) (hab.trans (by norm_num))
-    exact ⟨f1, f2, v⟩
-
-/-- log2's kernel: with FMA, or with Dekker's products. -/
-def pdLK : Bool → L64Words → Binary64 → Binary64 → Binary64 × Binary64
-  | false => l64Ker
-  | true => l64dKer
-
-/-- **log2's main path** on a finite `x > 0`, as `Mathri.Log2.l64Main_spec`, with either kernel. -/
-theorem pdLK_main (nf : Bool) {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
-    (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {x : Binary64} (hx : Fin64 x)
-    (hpos : 0 < val x) :
-    Fin64 (pdLK nf W (l64Pre x).1 (l64Pre x).2.1).1 ∧
-      Fin64 (pdLK nf W (l64Pre x).1 (l64Pre x).2.1).2 ∧
-      |val (pdLK nf W (l64Pre x).1 (l64Pre x).2.1).1 + val (pdLK nf W (l64Pre x).1 (l64Pre x).2.1).2 -
-        Real.logb 2 (val x)| ≤ 37 / 2 ^ 69 * |Real.logb 2 (val x)| ∧
-      |val (pdLK nf W (l64Pre x).1 (l64Pre x).2.1).2| ≤ 1 / 2 ^ 12 * |Real.logb 2 (val x)| ∧
-      (Real.logb 2 (val x) = 0 ∨ 1 / 2 ^ 54 ≤ |Real.logb 2 (val x)|) := by
-  cases nf
-  · exact Mathri.Log2.l64Main_spec hI hx hpos
-  · obtain ⟨g1, g2, e1, e2, e3⟩ := Mathri.Log2.l64MainB_spec (by norm_num) (by norm_num)
-      (Mathri.Log2.l64BodyP_ok (P := dkP) hI l64_dkTP) hI.tab hx hpos
-    have hy := abs_nonneg (Real.logb 2 (val x))
-    exact ⟨g1, g2, e1.trans (mul_le_mul_of_nonneg_right (by norm_num) hy),
-      e2.trans (mul_le_mul_of_nonneg_right (by norm_num) hy), e3⟩
-
-/-- log2's kernel as a program, on `[x, a, …]`. -/
-def pdLKIR (nf : Bool) (W : L64Words) {Γ : List Ty} : Exp (.f64 :: .f64 :: Γ) (.tup [.f64, .f64]) :=
-  match nf with
-  | false => l64KerIR W
-  | true => l64KerIRP (fun a b p => dkPCall a b p) W
-
-theorem pdLKIR_eval (nf : Bool) (W : L64Words) (pool : Nat → Binary32) {Γ : List Ty} (x a : Binary64)
-    (ρ : Env Γ) :
-    (pdLKIR nf W).evalP pool (.cons x (.cons a ρ)) = ((pdLK nf W x a).1, (pdLK nf W x a).2, ()) := by
-  cases nf
-  · exact l64KerIR_eval W pool x a ρ
-  · exact l64KerIRP_eval _ dkP (fun a b p ρ => dkPCall_eval a b p pool ρ) W x a ρ
 
 /-! ## exp2's kernel -/
 
@@ -230,8 +174,8 @@ theorem pdMAIR_eval (nf : Bool) {Γ : List Ty} (a b c : Exp Γ .f64) (pool : Nat
 
 /-! ## Where the programs fail -/
 
-theorem pdLKIR_nf (nf : Bool) (W : L64Words) (pool : Nat → Binary32) {Γ : List Ty}
-    (ρ : Env (.f64 :: .f64 :: Γ)) : (pdLKIR nf W).failsP pool ρ = false :=
+theorem l64KerNIR_nf (nf : Bool) (W : L64Words) (pool : Nat → Binary32) {Γ : List Ty}
+    (ρ : Env (.f64 :: .f64 :: Γ)) : (l64KerNIR nf W).failsP pool ρ = false :=
   Exp.failsP_of_hasFail pool _ (by cases nf <;> rfl) ρ
 
 theorem pdEKIR_nf (nf : Bool) (W : E64Words) (pool : Nat → Binary32) {Γ : List Ty}

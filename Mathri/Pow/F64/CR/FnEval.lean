@@ -18,6 +18,7 @@ import Mathri.Pow.F64.P0.Spec
 
 namespace Mathri.Pow
 
+open Mathri.Log2 (l64KerN l64KerNIR l64KerNIR_eval l64KerN_main)
 open Mathri.IR Mathri.F64 FloatLib.Floats
 open Mathri.Exp2 (E64Words e64Ker e64KerIR e64KerIR_eval)
 open Mathri.Log2 (L64Words l64Ker l64KerIR l64KerIR_eval wMinN w1076 w1024 w2p52)
@@ -61,7 +62,7 @@ theorem ofBits_abs (x : Binary64) :
 
 set_option maxRecDepth 100000 in
 /-- `log2|x|` from `x'` and `a`. -/
-theorem pdLog_eq (L : L64Words) (ax : BitVec 64) : pdLog nf L ax = pdLK nf L (pcX ax) (pcA ax) := by
+theorem pdLog_eq (L : L64Words) (ax : BitVec 64) : pdLog nf L ax = l64KerN nf L (pcX ax) (pcA ax) := by
   have hw : BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (ofW64 ax)) = ax := word64_ofW64 ax
   unfold pdLog Mathri.Log2.l64Pre pcX pcA
   simp only [hw]
@@ -91,7 +92,7 @@ private theorem pcCoreIR_eval (acc : Exp [.u64, .u64, .u64] .u64) (ex : Exp [.f6
       else ExecFloat.Binary.ofNatBits ax.toNat : Binary64) = pcX ax := rfl
   have hA : (if decide (ax.toNat < wMinN.toNat) = true then ExecFloat.Binary.ofNatBits w1076
       else ExecFloat.Binary.ofNatBits w1024 : Binary64) = pcA ax := rfl
-  simp only [pcCoreIR, Exp.evalP, Env.get, Env.pushT, List.reverseAux, pdLKIR_eval, pdTPIR_eval]
+  simp only [pcCoreIR, Exp.evalP, Env.get, Env.pushT, List.reverseAux, l64KerNIR_eval, pdTPIR_eval]
   rw [pcBodyIR_eval, hX, hA]
   unfold pcCoreW pcTiny pdTl pdLn pcAcW pcWW
   unfold pdTh pdHn
@@ -127,8 +128,8 @@ private theorem pcCoreIR_fails {acc : Exp [.u64, .u64, .u64] .u64} (hacc : âˆ€ Ï
       else ExecFloat.Binary.ofNatBits ax.toNat : Binary64) = pcX ax := rfl
   have hA : (if decide (ax.toNat < wMinN.toNat) = true then ExecFloat.Binary.ofNatBits w1076
       else ExecFloat.Binary.ofNatBits w1024 : Binary64) = pcA ax := rfl
-  simp only [pcCoreIR, Exp.failsP, Exp.evalP, Env.get, Env.pushT, List.reverseAux, pdLKIR_eval,
-    pdLKIR_nf, Bool.false_or, Bool.or_false, pdTPIR_eval, pdTPIR_fails]
+  simp only [pcCoreIR, Exp.failsP, Exp.evalP, Env.get, Env.pushT, List.reverseAux, l64KerNIR_eval,
+    l64KerNIR_nf, Bool.false_or, Bool.or_false, pdTPIR_eval, pdTPIR_fails]
   rw [pcBodyIR_fails pool hacc, hX, hA]
   unfold pcCoreFails pcTiny pdTl pdLn pcAcFails pcWW
   unfold pdTh pdHn

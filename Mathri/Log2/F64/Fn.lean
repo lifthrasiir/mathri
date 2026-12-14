@@ -20,7 +20,7 @@ The main path scales a subnormal `x` by `2^52` (exactly), then runs the kernel o
     h  = s0 + th,  e = (s0 - h) + th                        Fast2Sum: |th| ≤ |s0| or s0 = 0
     l  = (e + tl) + Ll[j]
 
-* `cr` (`l64CRF`): Ziv's test, `e = h·2^-63`, `lb = h + (l - e)`, `ub = h + (l + e)`; if they are
+* `cr` (`l64CRFK`): Ziv's test, `e = h·2^-63`, `lb = h + (l - e)`, `ub = h + (l + e)`; if they are
   the same word, `lb`; else the accurate path on the word of `x'`, its sign bit set when `x` was
   scaled.
 
@@ -102,10 +102,11 @@ def l64Pre (x : Binary64) : Binary64 × Binary64 × BitVec 64 :=
     (x * d64 w2p52, d64 w1076, 0x8000000000000000#64)
   else (x, d64 w1024, 0#64)
 
-/-- `cr`'s main path, for an accurate path `acc` on a word. -/
-def l64CRMainF (W : L64Words) (acc : BitVec 64 → Binary64) (x : Binary64) : Binary64 :=
+/-- `cr`'s main path around a kernel `ker`, for an accurate path `acc` on a word. -/
+def l64CRMainFK (ker : Binary64 → Binary64 → Binary64 × Binary64) (acc : BitVec 64 → Binary64)
+    (x : Binary64) : Binary64 :=
   let p := l64Pre x
-  let r := l64Ker W p.1 p.2.1
+  let r := ker p.1 p.2.1
   let e := r.1 * d64 wE63
   let lb := r.1 + (r.2 - e)
   let ub := r.1 + (r.2 + e)
@@ -124,9 +125,10 @@ def l64Shell (main : Binary64 → Binary64) (x : Binary64) : Binary64 :=
     ExecFloat.Binary.ofNatBits (0x7ff0000000000000#64).toNat
   else ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat
 
-/-- `cr`. -/
-def l64CRF (W : L64Words) (acc : BitVec 64 → Binary64) : Binary64 → Binary64 :=
-  l64Shell (l64CRMainF W acc)
+/-- `cr` around a kernel. -/
+def l64CRFK (ker : Binary64 → Binary64 → Binary64 × Binary64) (acc : BitVec 64 → Binary64) :
+    Binary64 → Binary64 :=
+  l64Shell (l64CRMainFK ker acc)
 
 /-! ## The programs -/
 
@@ -190,14 +192,15 @@ theorem l64KerIR_eval (W : L64Words) (pool : Nat → Binary32) {Γ : List Ty} (x
   simp only [l64KerIR, l64KerIRP, l64TabIR, Exp.evalP, Env.get]
   rfl
 
-/-- `cr`'s main path, for an accurate path program on the word on top of the context. -/
-def l64CRMainIR (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) :
-    Exp [.u64, .f64] .f64 :=
+/-- `cr`'s main path around a kernel program, for an accurate path program on the word on top of
+the context. -/
+def l64CRMainIRK (kerIR : Exp [.f64, .f64, .u64, .f64] (.tup [.f64, .f64]))
+    (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) : Exp [.u64, .f64] .f64 :=
   .let_ (.ite (.ult (v# 0) (.word wMinN)) (.f64 w1076) (.f64 w1024))
   (.let_ (.ite (.ult (v# 1) (.word wMinN)) (.mul64 (v# 2)
       (.f64 w2p52)) (v# 2))
   -- [x', a, ux, x]
-  (.unpack (l64KerIR W)
+  (.unpack kerIR
   -- [l, h, x', a, ux, x]
   (.let_ (.mul64 (v# 1) (.f64 wE63))
   -- [e, l, h, x', a, ux, x]
@@ -218,13 +221,23 @@ def AccIR64 (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) (accF : BitVec 64 �
   ∀ (Γ : List Ty) (ρ : Env Γ) (w : BitVec 64),
     (acc Γ).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons w ρ) = accF w
 
-private theorem l64CRMainIR_eval (W : L64Words) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
+/-- A kernel program that computes `ker` on the two values on top of `cr`'s context. -/
+def L64KerIR (kerIR : Exp [.f64, .f64, .u64, .f64] (.tup [.f64, .f64]))
+    (ker : Binary64 → Binary64 → Binary64 × Binary64) : Prop :=
+  ∀ (x a : Binary64) (ρ : Env [.u64, .f64]),
+    kerIR.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons x (.cons a ρ)) =
+      ((ker x a).1, (ker x a).2, ())
+
+private theorem l64CRMainIRK_eval {kerIR : Exp [.f64, .f64, .u64, .f64] (.tup [.f64, .f64])}
+    {ker : Binary64 → Binary64 → Binary64 × Binary64} (hker : L64KerIR kerIR ker)
+    {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
     {accF : BitVec 64 → Binary64} (hacc : AccIR64 acc accF) (x : Binary64) :
-    (l64CRMainIR W acc).evalP (fun w => ExecFloat.Binary.ofNatBits w)
+    (l64CRMainIRK kerIR acc).evalP (fun w => ExecFloat.Binary.ofNatBits w)
       (.cons (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)) (.cons x .nil)) =
-      l64CRMainF W accF x := by
+      l64CRMainFK ker accF x := by
   unfold AccIR64 at hacc
-  simp only [l64CRMainIR, l64CRMainF, l64Pre, Exp.evalP, l64KerIR_eval, Env.pushT,
+  unfold L64KerIR at hker
+  simp only [l64CRMainIRK, l64CRMainFK, l64Pre, Exp.evalP, hker, Env.pushT,
     List.reverseAux, Env.get, decide_eq_true_eq, hacc]
   by_cases hs : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)).toNat < wMinN.toNat <;>
     simp only [hs, ↓reduceIte] <;> rfl
@@ -247,13 +260,23 @@ theorem l64ShellIR_eval {main : Exp [.u64, .f64] .f64} {mainF : Binary64 → Bin
   unfold l64ShellIR l64Shell Exp.eval
   simp only [Exp.evalP, Env.get, decide_eq_true_eq, hm]
 
-/-- `cr` as a function. -/
-def l64CRFn (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) (name : String) : Fn1D :=
-  ⟨name, l64ShellIR (l64CRMainIR W acc)⟩
+/-- `cr` as a function, around a kernel program. -/
+def l64CRFnK (kerIR : Exp [.f64, .f64, .u64, .f64] (.tup [.f64, .f64]))
+    (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) (name : String) : Fn1D :=
+  ⟨name, l64ShellIR (l64CRMainIRK kerIR acc)⟩
 
-theorem l64CRFn_run (W : L64Words) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
+theorem l64CRFnK_run {kerIR : Exp [.f64, .f64, .u64, .f64] (.tup [.f64, .f64])}
+    {ker : Binary64 → Binary64 → Binary64 × Binary64} (hker : L64KerIR kerIR ker)
+    {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
     {accF : BitVec 64 → Binary64} (hacc : AccIR64 acc accF) (name : String) (x : Binary64) :
-    (l64CRFn W acc name).run x = l64CRF W accF x :=
-  l64ShellIR_eval (fun x => l64CRMainIR_eval W hacc x) x
+    (l64CRFnK kerIR acc name).run x = l64CRFK ker accF x :=
+  l64ShellIR_eval (fun x => l64CRMainIRK_eval hker hacc x) x
+
+/-- `cr` as a function, with the kernel of FMA. -/
+def l64CRFn (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) (name : String) : Fn1D :=
+  l64CRFnK (l64KerIR W) acc name
+
+theorem l64KerIR_ok (W : L64Words) : L64KerIR (l64KerIR W) (l64Ker W) :=
+  fun x a ρ => l64KerIR_eval W _ x a ρ
 
 end Mathri.Log2

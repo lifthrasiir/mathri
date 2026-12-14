@@ -7,10 +7,10 @@ On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
 | libm `log2` | 50.2 / 18.8 | 50.2 / 18.9 | 50.2 / 18.8 | 50.4 / 18.8 |
-| `mathri_log2_cr` | 82.4 / 17.6<br>(407 / 374) | 165 / 167<br>(476 / 479) | 165 / 167<br>(476 / 479) | 165 / 167<br>(477 / 479) |
-| `mathri_log2_cr_x2` | 100 / 14.7<br>(789 / 376) | 190 / 96.2<br>(866 / 435) | 190 / 96.2<br>(867 / 435) | 190 / 96.2<br>(865 / 435) |
-| `mathri_log2_cr_x4` | 129 / 15.2<br>(1510 / 375) | 240 / 56.9<br>(1648 / 407) | 239 / 56.9<br>(1647 / 407) | 239 / 56.8<br>(1647 / 407) |
-| `mathri_log2_cr_x8` | 139 / 12.8<br>(3007 / 375) | 263 / 32.0<br>(3154 / 393) | 263 / 32.0<br>(3154 / 393) | 263 / 31.9<br>(3153 / 393) |
+| `mathri_log2_cr` | 82.5 / 17.6<br>(86.3 / 24.9) | 165 / 168<br>(168 / 173) | 165 / 168<br>(168 / 173) | 165 / 168<br>(169 / 173) |
+| `mathri_log2_cr_x2` | 100 / 14.6<br>(102 / 18.4) | 190 / 96.2<br>(194 / 100) | 190 / 96.1<br>(194 / 100) | 190 / 96.1<br>(194 / 100) |
+| `mathri_log2_cr_x4` | 129 / 15.2<br>(133 / 17.8) | 239 / 57.0<br>(241 / 58.1) | 239 / 57.1<br>(241 / 58.2) | 239 / 57.1<br>(241 / 58.2) |
+| `mathri_log2_cr_x8` | 139 / 12.8<br>(161 / 16.0) | 262 / 31.7<br>(280 / 33.6) | 262 / 31.7<br>(281 / 33.5) | 265 / 31.8<br>(281 / 33.4) |
 | `mathri_log2_p0` | 50.6 / 12.0<br>(61.4 / 15.0) | 130 / 131<br>(140 / 144) | 130 / 130<br>(140 / 142) | 130 / 130<br>(140 / 142) |
 | `mathri_log2_p0_x2` | 62.5 / 7.7<br>(70.2 / 10.6) | 145 / 74.3<br>(157 / 79.5) | 146 / 74.0<br>(157 / 79.3) | 146 / 74.2<br>(157 / 79.3) |
 | `mathri_log2_p0_x4` | 87.5 / 8.3<br>(97.8 / 10.5) | 184 / 42.0<br>(196 / 45.1) | 184 / 41.7<br>(196 / 45.1) | 184 / 41.8<br>(196 / 44.9) |
@@ -19,10 +19,10 @@ On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for
 | `mathri_log2_p1_x2` | 50.7 / 5.0<br>(72.0 / 9.8) | 132 / 66.3<br>(157 / 79.1) | 132 / 66.4<br>(157 / 79.1) | 133 / 66.8<br>(157 / 79.9) |
 | `mathri_log2_p1_x4` | 72.7 / 6.0<br>(96.5 / 9.7) | 171 / 38.9<br>(193 / 44.3) | 171 / 39.0<br>(193 / 44.1) | 171 / 39.0<br>(193 / 44.3) |
 | `mathri_log2_p1_x8` | 77.6 / 5.5<br>(109 / 9.0) | 183 / 22.2<br>(213 / 25.5) | 186 / 22.4<br>(213 / 25.6) | 184 / 22.2<br>(213 / 25.6) |
-| `mathri_log2_in` | 466 / 375<br>(417 / 375) | 546 / 546<br>(487 / 491) | 546 / 544<br>(487 / 490) | 546 / 546<br>(488 / 491) |
-| `mathri_log2_in_x2` | 850 / 375<br>(789 / 370) | 953 / 477<br>(871 / 436) | 954 / 477<br>(871 / 437) | 952 / 477<br>(871 / 436) |
-| `mathri_log2_in_x4` | 1601 / 379<br>(1506 / 370) | 1708 / 426<br>(1627 / 405) | 1708 / 426<br>(1627 / 405) | 1708 / 426<br>(1627 / 405) |
-| `mathri_log2_in_x8` | 3075 / 381<br>(2984 / 370) | 3208 / 402<br>(3119 / 390) | 3208 / 401<br>(3121 / 390) | 3211 / 401<br>(3122 / 390) |
+| `mathri_log2_in` | 100 / 22.5<br>(104 / 28.8) | 180 / 183<br>(186 / 188) | 180 / 183<br>(189 / 188) | 180 / 183<br>(189 / 187) |
+| `mathri_log2_in_x2` | 111 / 19.6<br>(113 / 24.0) | 208 / 105<br>(216 / 110) | 208 / 105<br>(216 / 110) | 208 / 105<br>(216 / 110) |
+| `mathri_log2_in_x4` | 142 / 18.5<br>(148 / 22.4) | 246 / 61.1<br>(252 / 62.7) | 246 / 61.1<br>(252 / 62.8) | 247 / 61.1<br>(252 / 62.7) |
+| `mathri_log2_in_x8` | 173 / 16.5<br>(189 / 19.9) | 282 / 34.9<br>(304 / 37.4) | 282 / 34.9<br>(303 / 37.3) | 284 / 35.3<br>(305 / 37.2) |
 
 ## Programs
 
@@ -76,7 +76,7 @@ Either way the result is within `2u·|log_b x|`, hence 2 ulp, with no axiom (`lq
 
 ### Without FMA
 
-`p0` and `cr` need an FMA (`zl`, `w` and the exact products). Without FMA, `mathri_log2_cr` runs the accurate path alone (`l64AccOnlyFn` in `Mathri/Log2/F64/CR/NoFma.lean`), which works on integers: correctly rounded under the same axiom, but slow (113 / 97 ns on an Apple M4).
+`p0` and `cr` use FMA for three exact products: `zl`, `ul` and the low part of `th`. Without FMA, `mathri_log2_cr` runs the same program with Dekker's products in their place (`l64dKer` in `Mathri/Log2/F64/NoFma/Kernel.lean`). Every factor is at most 8, and a product is zero or has both factors at least 2<sup>-60</sup>, so Dekker's product is exact there (`l64dTP`). The kernel therefore keeps its bound of 37·2<sup>-69</sup>·|log2 x| (`l64dMain_ok`), and Ziv's test and the accurate path are unchanged: correctly rounded under the same axiom (`l64nCRFn_spec` in `Mathri/Log2/F64/CR/NoFma.lean`). The FMA-free binary64 powers run the same kernel.
 
 `mathri_log2_p0` has its own FMA-free program (`Mathri/Log2/F64/P0/NoFma`): `p0`'s shell, tables and coefficients, with a body without FMA. `R` is a multiple of 2<sup>-28</sup> with at most 29 bits, so the reduction splits `z` and `R` and keeps every part but one exact (`l64n_red` in `Red.lean`):
 
@@ -132,4 +132,4 @@ The exact results are those at the powers of two (`l64Pow2_spec`); every other i
 
 That is `Mathri.TMD.log2_in_tmd` in [`Mathri/Log2/F64/IN/TMD.lean`](../Mathri/Log2/F64/IN/TMD.lean): `log2_tmd` with binary64 numbers in place of midpoints, off the powers of two. CORE-MATH's list holds the cases of every rounding mode; the closest is `0x0.585557dd6216dp-1022`, at 2<sup>-109.37</sup>·|log2 x|, and `tools/tmd_log2.c in` re-checks the list at every exponent.
 
-Without FMA, `mathri_log2_in` runs the accurate path on every input but the powers of two, as `mathri_log2_cr` does.
+Without FMA, `mathri_log2_in` runs the kernel with Dekker's products, as `mathri_log2_cr` does, with the same test and bound.

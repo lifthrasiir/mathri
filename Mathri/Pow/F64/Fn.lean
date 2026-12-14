@@ -24,6 +24,7 @@ public import Mathri.Exp2.F64.Fn
 
 namespace Mathri.Pow
 
+open Mathri.Log2 (l64KerN l64KerNIR l64KerNIR_eval l64KerN_main)
 open Mathri.IR Mathri.F64 FloatLib.Floats
 open Mathri.Exp2 (E64Words e64Ker wM64 e64KerIR e64KerIR_eval)
 open Mathri.Log2 (L64Words l64Ker l64Pre l64KerIR l64KerIR_eval wMinN w1076 w1024 w2p52)
@@ -46,7 +47,7 @@ def w1022 : Nat := 0x408ff00000000000
 
 /-- `log2|x|` as `(h, l)`. -/
 abbrev pdLog (nf : Bool) (L : L64Words) (ax : BitVec 64) : Binary64 × Binary64 :=
-  pdLK nf L (l64Pre (ofW64 ax)).1 (l64Pre (ofW64 ax)).2.1
+  l64KerN nf L (l64Pre (ofW64 ax)).1 (l64Pre (ofW64 ax)).2.1
 
 def pdHn (nf : Bool) (L : L64Words) (ax : BitVec 64) : Binary64 := (pdLog nf L ax).1 + (pdLog nf L ax).2
 
@@ -86,7 +87,7 @@ def pdMag (nf : Bool) (L : L64Words) (E : E64Words) (ax : BitVec 64) (y : Binary
 def pdMagWord (nf : Bool) (L : L64Words) (E : E64Words) (ax : BitVec 64) (y : Binary64) : BitVec 64 :=
   let a := if decide (ax.toNat < wMinN.toNat) then d64 w1076 else d64 w1024
   let x' := if decide (ax.toNat < wMinN.toNat) then ofW64 ax * d64 w2p52 else ofW64 ax
-  let r := pdLK nf L x' a
+  let r := l64KerN nf L x' a
   let hn := r.1 + r.2
   let ln := (r.1 - hn) + r.2
   let th := y * hn
@@ -233,7 +234,7 @@ def pdMagIR (nf : Bool) (L : L64Words) (E : E64Words) : Exp [.f64, .u64] .u64 :=
   -- x': [a, y, ax]
   (.let_ (.ite (.ult (v# 2) (.word wMinN)) (.mul64 (.ofBits64 (v# 2)) (.f64 w2p52)) (.ofBits64 (v# 2)))
   -- [x', a, y, ax]
-  (.unpack (pdLKIR nf L)
+  (.unpack (l64KerNIR nf L)
   -- hn: [l, h, x', a, y, ax]
   (.let_ (.add64 (v# 1) (v# 0))
   -- ln: [hn, l, h, x', a, y, ax]
