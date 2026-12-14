@@ -23,7 +23,16 @@
  * |x| ≥ 2^-24 (below, 2^x is within b of 1, and `mathri_exp2f_in` takes its own path):
  *
  *   ./tmd_exp2f in | diff - <(sed -n '/^-- BEGIN exp2fInHard/,/^-- END exp2fInHard/p' Mathri/Exp2/F32/IN/TMD.lean)
+ *
+ * With the arguments `cell K M` it decides instead the fact behind `mathri_exp2f_cr_cp`
+ * (`Mathri.TMD.exp2f_cell`), on the grid of binary32 values and midpoints (the 25-bit grid, whose
+ * n-th point is `Mathri.F32.g25 n`), for 2^-26 ≤ |x| and x not an integer: x is listed in
+ * `exp2fCellNear` with n exactly when some point of the grid lies within b = K·2^-M·2^x of 2^x,
+ * and 2^x lies strictly between the points n and n + 1:
+ *
+ *   ./tmd_exp2f cell 1 49 | diff - <(sed -n '/^-- BEGIN exp2fCellNear/,/^-- END exp2fCellNear/p' Mathri/Exp2/F32/CR/CellPoly/TMD.lean)
  */
+#include <math.h>
 #include <mpfr.h>
 #include <pthread.h>
 #include <stdint.h>
@@ -33,7 +42,7 @@
 #include "tmd_in.h"
 
 #define NT 16
-#define MAXE 4096
+#define MAXE 65536
 /* the words of the domain: +0 up to below 128, and -0 up to above -150 */
 #define PHI 0x43000000u /* 128 */
 #define NLO 0x80000000u /* -0 */
@@ -43,7 +52,26 @@
 
 typedef struct { uint32_t x, y, z; } entry;
 
-static int in_mode = 0;
+static int in_mode = 0, cell_mode = 0;
+static unsigned long cell_k = 0;
+static long cell_m = 0;
+
+/* The index n of the greatest point of the 25-bit grid at or below v > 0, with *on set when v is
+ * that point; t is scratch. Exits if v is not below the largest finite binary32. */
+static uint32_t idx25(mpfr_t v, mpfr_t t, int *on) {
+  float w = mpfr_get_flt(v, MPFR_RNDD);
+  uint32_t u;
+  memcpy(&u, &w, 4);
+  if (u >= 0x7f7fffffu) { fprintf(stderr, "beyond the grid\n"); exit(1); }
+  float w1 = nextafterf(w, 2 * w + 1);
+  /* t = (w + w1)/2, exact at 128 bits */
+  mpfr_set_flt(t, w, MPFR_RNDN);
+  mpfr_add_d(t, t, (double)w1, MPFR_RNDN);
+  mpfr_div_2ui(t, t, 1, MPFR_RNDN);
+  int c = mpfr_cmp(v, t);
+  *on = c == 0 || mpfr_cmp_d(v, (double)w) == 0;
+  return 2 * u + (c >= 0);
+}
 
 static uint32_t next_chunk = 0;
 static pthread_mutex_t mu = PTHREAD_MUTEX_INITIALIZER;
@@ -68,6 +96,28 @@ static void *run(void *arg) {
     for (uint32_t u = c; u < e; u++) {
       float xf; memcpy(&xf, &u, 4);
       mpfr_set_flt(x, xf, MPFR_RNDN); /* exact */
+      if (cell_mode) {
+        if ((u & 0x7fffffffu) < 0x32800000u) continue; /* |x| < 2^-26 */
+        if (mpfr_integer_p(x)) continue;
+        if (mpfr_exp2(lo, x, MPFR_RNDD) == 0) { fprintf(stderr, "exact 2^x at 0x%08x\n", u); exit(1); }
+        mpfr_exp2(hi, x, MPFR_RNDU);
+        mpfr_mul_ui(b, hi, cell_k, MPFR_RNDU);
+        mpfr_mul_2si(b, b, -cell_m, MPFR_RNDU);
+        int on1, on2, on3, on4;
+        uint32_t n = idx25(lo, t, &on1);
+        if (idx25(hi, t, &on2) != n || on1 || on2) {
+          fprintf(stderr, "cell not decided at 0x%08x\n", u); exit(1);
+        }
+        mpfr_sub(lo, lo, b, MPFR_RNDD);
+        mpfr_add(hi, hi, b, MPFR_RNDU);
+        if (idx25(lo, t, &on3) != n || on3 || idx25(hi, t, &on4) != n || on4) {
+          pthread_mutex_lock(&mu);
+          if (nfound >= MAXE) { fprintf(stderr, "too many\n"); exit(1); }
+          found[nfound].x = u; found[nfound].y = n; nfound++;
+          pthread_mutex_unlock(&mu);
+        }
+        continue;
+      }
       if (in_mode) {
         if ((u & 0x7fffffffu) < 0x33800000u) continue; /* |x| < 2^-24 */
         int ex = mpfr_exp2(lo, x, MPFR_RNDD) == 0;
@@ -119,15 +169,19 @@ static int cmp(const void *a, const void *b) {
 
 int main(int argc, char **argv) {
   in_mode = argc > 1 && strcmp(argv[1], "in") == 0;
+  cell_mode = argc > 3 && strcmp(argv[1], "cell") == 0;
+  if (cell_mode) { cell_k = strtoul(argv[2], 0, 10); cell_m = strtol(argv[3], 0, 10); }
   pthread_t th[NT];
   for (int i = 0; i < NT; i++) pthread_create(&th[i], 0, run, 0);
   for (int i = 0; i < NT; i++) pthread_join(th[i], 0);
   qsort(found, nfound, sizeof found[0], cmp);
-  const char *list = in_mode ? "exp2fInHard" : "exp2fHard";
+  const char *list = cell_mode ? "exp2fCellNear" : in_mode ? "exp2fInHard" : "exp2fHard";
   printf("-- BEGIN %s\n", list);
   for (int i = 0; i < nfound; i++) {
     if (in_mode)
       printf("  (0x%08x, 0x%08x, 0x%08x)%s\n", found[i].x, found[i].y, found[i].z, i + 1 < nfound ? "," : "");
+    else if (cell_mode)
+      printf("  (0x%08x, %u)%s\n", found[i].x, found[i].y, i + 1 < nfound ? "," : "");
     else
       printf("  (0x%08x, 0x%08x)%s\n", found[i].x, found[i].y, i + 1 < nfound ? "," : "");
   }

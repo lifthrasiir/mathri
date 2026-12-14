@@ -362,6 +362,7 @@ public import Mathri.Exp.F64.Red
 public import Mathri.Exp.F64.Spec
 public import Mathri.Exp.Promise
 public import Mathri.Exp.Spec
+public import Mathri.Exp2.F32.CR.CellPoly.TMD
 public import Mathri.Exp2.F32.CR.TMD
 public import Mathri.Exp2.F32.Err
 public import Mathri.Exp2.F32.Fn
