@@ -272,8 +272,10 @@ def AnyRef.of2 (a : AnyMode32Of2) : AnyRef :=
 
 def anyRefs : List AnyRef := Registry.anyModes32.map .of ++ Registry.anyModes32Of2.map .of2
 
-/-- The entries of `Mathri.Registry.anyModes32NoFma`: FMA-free variants. -/
-def anyNfRefs : List AnyRef := Registry.anyModes32NoFma.map .of
+/-- The entries of `Mathri.Registry.anyModes32NoFma` and `anyModes32Of2NoFma`: FMA-free
+variants. -/
+def anyNfRefs : List AnyRef :=
+  Registry.anyModes32NoFma.map .of ++ Registry.anyModes32Of2NoFma.map .of2
 
 /-- `p` without the rounding-mode guard when an entry of `Mathri.Registry.anyModes32` (or
 `anyModes32Of2`) proves it in every mode: the scalar program, and the SPMD versions when they run
