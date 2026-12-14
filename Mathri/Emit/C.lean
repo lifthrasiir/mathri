@@ -237,13 +237,17 @@ file: a `funs` entry, so that it comes before the first function that reads it, 
 program that does (`MathriEmit.calls`, through `Fun.refs`). Its name `tab_<h>` comes from a hash of
 its contents, so that it does not change when other tables come or go. -/
 def table (w len : Nat) (ws : List Nat) : M String := do
-  let tab (n : String) : Fun :=
-    { name := n, proto := s!"const uint{w}_t mathri_{n}[{len}]", body := s!" = {tabInit ws};\n" }
+  -- the initializer once: comparing whole texts, each rebuilt from `ws`, was quadratic
+  let init := tabInit ws
+  let body := s!" = {init};\n"
+  let proto (n : String) := s!"const uint{w}_t mathri_{n}[{len}]"
+  let tab (n : String) : Fun := { name := n, proto := proto n, body }
   let st ← get
-  if let some f := st.funs.find? fun f => f.hint.isNone && f.text == (tab f.name).text then
+  if let some f := st.funs.find? fun f =>
+      f.hint.isNone && f.body == body && f.proto == proto f.name && f.struct_.isEmpty then
     noteRef f.name
     return s!"mathri_{f.name}"
-  let h := hash s!"{w} {len} {tabInit ws}"
+  let h := hash s!"{w} {len} {init}"
   let hex := String.ofList (Nat.toDigits 16 (h.toNat % 2 ^ 32 + 2 ^ 32)) |>.drop 1
   -- a clash of two hashes (not seen) gets a suffix
   let taken (n : String) := st.funs.any (·.name == n)
