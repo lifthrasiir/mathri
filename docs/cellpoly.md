@@ -7,12 +7,13 @@ program is correctly rounded in every rounding mode, under one TMD axiom ([The p
 
 ## Why
 
-Today a binary32 `_cr` function is built like a binary64 one: a kernel accurate to about 2<sup>-50</sup>,
-a TMD axiom that no rounding boundary lies closer to f(x) (with a few hard inputs as exceptions),
-and a single rounding at the end. That rounding is only proved in round-to-nearest. In the other
-modes `_cr` runs `_in` with round-to-nearest set for the call ([DEVELOPING.md](../DEVELOPING.md#rounding-modes)).
-The mode switch dominates its cost: `mathri_exp2f_cr` takes 50 cycles of latency in RN and 177 in RD
-on the M4 ([exp2f.md](exp2f.md#timings)).
+The other binary32 `_cr` functions are built like a binary64 one: a kernel accurate to about
+2<sup>-50</sup>, a TMD axiom that no rounding boundary lies closer to f(x) (with a few hard inputs as
+exceptions), and a single rounding at the end. That rounding is only proved in round-to-nearest. In
+the other modes `_cr` runs `_in` with round-to-nearest set for the call
+([DEVELOPING.md](../DEVELOPING.md#rounding-modes)). The mode switch dominates its cost: the previous
+`mathri_exp2f_cr`, built that way, took 50 cycles of latency in RN and 177 in RD on the M4
+([exp2f.md](exp2f.md#timings)).
 
 The RLIBM papers go the other way. They do not approximate f; they approximate the correctly
 rounded result. Each input gets the interval of values that round to the right result. A linear
@@ -167,7 +168,9 @@ by more than 15%, here from a slow first run):
 `Mathri.Exp2.F32.CR.GenCP.spec`, for each of FloatLib's six modes m: on every finite x the program
 run in m returns the rounding of 2^x in m (`F32.IsRound`: overflow, and the sign of a zero, as
 IEEE 754 has them), and NaN, +inf and -inf give NaN, +inf and +0. It depends on Lean's three axioms
-and `Mathri.TMD.exp2f_cell`.
+and `Mathri.TMD.exp2f_cell`, which the optional target `MathriTMD` proves in the kernel
+([docs/exp2f.md](exp2f.md#correct-rounding)): there `MathriTMD.exp2f_cr` rests on Lean's axioms
+alone.
 
 - **The axiom** ([`CellPoly/TMD.lean`](../Mathri/Exp2/F32/CR/CellPoly/TMD.lean)): for finite non-integer x with
   `-150 < x < 128` and `2^-26 ≤ |x|`, 2^x lies in a cell of the 25-bit grid with a margin of
@@ -198,8 +201,6 @@ and `Mathri.TMD.exp2f_cell`.
 - The generator does not bound `|P(r) - (2^r - 1)|`, which the proof needs below 2<sup>-50</sup> (here
   3.51·2<sup>-52</sup>). Rows for it would keep a new polynomial inside the proof's budget; today only
   the instance's `interval` check would catch it.
-- A kernel proof of `exp2f_cell` by geometric lanes, as `exp2f_tmd_proved` does for the current
-  axiom, would leave Lean's three axioms alone.
 
 - FMA: Horner's scheme with FMA, and Estrin's scheme (CGO 2023), need an exact emulation of FMA in
   the directed modes (the sign of `a·b + c - RN(a·b + c)`).

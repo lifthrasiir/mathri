@@ -5,8 +5,8 @@ input by `tools/tmd_exp2f.c in` with MPFR (`tools/tmd_in.h`).
 For a finite binary32 `x` with `-150 < x < 128` and `|x| ≥ 2^-24`, either `x` is listed in
 `exp2fInHard` together with the words of `RD(2^x)` and `RU(2^x)`, which differ only when `2^x` is no
 binary32 (the integers `x` are listed, with `RD(2^x) = RU(2^x) = 2^x`), or no binary32 at all lies
-within `b(x) = 3·2^-53·2^x` of `2^x` (`b` is the error bound of the binary64 kernel, as for
-`mathri_exp2f_cr`, `Mathri.TMD.exp2f_tmd`). Below `2^-24`, `2^x` lies within `b` of `1` and the
+within `b(x) = 3·2^-53·2^x` of `2^x` (`exp2fB`, the error bound of the binary64 kernel,
+`Mathri.Exp2.e2Ker_spec`). Below `2^-24`, `2^x` lies within `b` of `1` and the
 program takes its own path; outside the range the result is beyond the finite binary32 values.
 
 Audit: the list between the markers is the tool's output, byte for byte,
@@ -16,7 +16,6 @@ Audit: the list between the markers is the tool's output, byte for byte,
 -/
 module
 
-public import Mathri.Exp2.F32.CR.TMD
 public import Mathri.F32.Interval
 
 @[expose] public section
@@ -24,6 +23,10 @@ public import Mathri.F32.Interval
 namespace Mathri.TMD
 
 open Mathri.F32 FloatLib.Floats Formats.BinaryInterchange
+
+/-- The half-width of the interval that the axiom says holds no binary32: the error bound of the
+binary64 kernel. -/
+noncomputable def exp2fB (x : ℝ) : ℝ := 3 / 2 ^ 53 * (2 : ℝ) ^ x
 
 /-- The inputs with a binary32 within `b` of `2^x`, with the words of the ends. -/
 def exp2fInHard : List (Nat × Nat × Nat) := [

@@ -9,7 +9,7 @@ module
 
 public import Mathri.Exp2.F32.Kernel
 public import Mathri.Exp2.Spec
-public import Mathri.Exp2.F32.CR.TMD
+public import Mathri.Exp2.F32.IN.TMD
 import Mathri.F64.Cvt
 import Mathri.Sin.F32.CR.Spec
 import Mathri.Sin.F32.P0.Faithful
