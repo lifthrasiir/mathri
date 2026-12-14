@@ -187,15 +187,4 @@ theorem t64InFn_spec (name : String) : TanSpec64In (t64InFn name).run :=
     (tanFastZ_ok c64CW_ok (tanKerZIn_ok (c64FKP_ok Mathri.Sin.F64.TableData.T_ok d1TabCR_ok)))
     (fun ρ _ hw hx hlo => accTInCall_eval _ ρ hw hx hlo) name
 
-set_option compiler.extract_closed false in
-/-- The FMA-free function: the accurate path alone (it has no FMA); the fast path is a NaN. -/
-def t64InNfFn (name : String) : Fn1DI :=
-  t64InFnG name (.ofBits64 (.word (0x7ff8000000000000#64))) (accTInCall _)
-
-/-- **The binary64 `tan_in` without FMA** (axiom `Mathri.TMD.tan_in_tmd`). -/
-theorem t64InNfFn_spec (name : String) : TanSpec64In (t64InNfFn name).run :=
-  t64InFnG_spec (F := fun _ => ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat)
-    (fun _ => rfl) (fun _ _ => Or.inl (show ¬ Fin64 (ExecFloat.Binary.ofNatBits (0x7ff8000000000000#64).toNat : Binary64) by decide))
-    (fun ρ _ hw hx hlo => accTInCall_eval _ ρ hw hx hlo) name
-
 end Mathri.Tan

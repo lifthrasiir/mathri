@@ -932,6 +932,7 @@ public import Mathri.Tan.F64.CR.Acc
 public import Mathri.Tan.F64.CR.AccDiv
 public import Mathri.Tan.F64.CR.Fn
 public import Mathri.Tan.F64.CR.LinAcc
+public import Mathri.Tan.F64.CR.NoFma
 public import Mathri.Tan.F64.CR.TMD
 public import Mathri.Tan.F64.Div
 public import Mathri.Tan.F64.Fn
@@ -942,6 +943,7 @@ public import Mathri.Tan.F64.IN.FastIR
 public import Mathri.Tan.F64.IN.Fn
 public import Mathri.Tan.F64.IN.Gen
 public import Mathri.Tan.F64.IN.LinAcc
+public import Mathri.Tan.F64.IN.NoFma
 public import Mathri.Tan.F64.IN.TMD
 public import Mathri.Tan.F64.NoFma
 public import Mathri.Tan.F64.NoFma.Quot

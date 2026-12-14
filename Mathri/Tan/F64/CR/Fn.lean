@@ -233,12 +233,13 @@ def TanKerCROK (ker : BitVec 32 → Binary64 → Binary64 → Binary64) : Prop :
     ¬ Fin64 (ker i rh rl) ∨ (Fin64 (ker i rh rl) ∧ val (ker i rh rl) = Model.roundAt fmt (Real.tan x))
 
 set_option maxRecDepth 10000 in
-/-- **The kernel with its test is correctly rounded or not finite.** -/
-theorem tanKerZ_ok {kp : BitVec 32 → Binary64 → Binary64 → Binary64 × Binary64}
-    (hk : C64KerPOK kp) : TanKerCROK (tanKerZ kp) := by
-  intro i K rh rl x hi frh frl hh hl hrh0 hr hred hS hC
+/-- **Ziv's test on a quotient within `2^-61·|tan x|` is correctly rounded or not finite.** -/
+theorem tanZiv_ok {h l : Binary64} {x : ℝ} (fh : Fin64 h) (fl : Fin64 l)
+    (hrel : |val h + val l - Real.tan x| ≤ 1 / 2 ^ 61 * |Real.tan x|)
+    (hlr : |val l| ≤ 1 / 2 ^ 10 * |Real.tan x|)
+    (hS : 1 / 2 ^ 61 ≤ |Real.sin x|) (hC : 1 / 2 ^ 61 ≤ |Real.cos x|) :
+    ¬ Fin64 (tanZiv h l) ∨ (Fin64 (tanZiv h l) ∧ val (tanZiv h l) = Model.roundAt fmt (Real.tan x)) := by
   obtain ⟨fE, vE⟩ := wE60_val
-  obtain ⟨fh, fl, hrel, hlr⟩ := tanPair_spec hk hi frh frl hh hl hrh0 hr hred hS hC
   have hT : |Real.tan x| ≤ 2 ^ 61 := by
     rw [Real.tan_eq_sin_div_cos, abs_div, div_le_iff₀ (lt_of_lt_of_le (by norm_num) hC)]
     have := Real.abs_sin_le_one x
@@ -249,10 +250,8 @@ theorem tanKerZ_ok {kp : BitVec 32 → Binary64 → Binary64 → Binary64 × Bin
     rw [Real.tan_eq_sin_div_cos, abs_div, le_div_iff₀ (lt_of_lt_of_le (by norm_num) hC)]
     have := Real.abs_cos_le_one x
     nlinarith
-  unfold tanKerZ tanZiv
-  generalize tanPair kp i rh rl = hl2 at fh fl hrel hlr
-  obtain ⟨h, l⟩ := hl2
-  dsimp only at fh fl hrel hlr ⊢
+  unfold tanZiv
+  dsimp only
   split_ifs with hb
   · left; unfold Fin64; decide
   · right
@@ -277,6 +276,14 @@ theorem tanKerZ_ok {kp : BitVec 32 → Binary64 → Binary64 → Binary64 × Bin
       rw [← h1, ← h2, hbits]
     exact tan_ziv fh fl fE (by rw [vE]; push_cast; ring) hrel hlr hTl (hT.trans (by norm_num))
       (by rw [heq])
+
+set_option maxRecDepth 10000 in
+/-- **The kernel with its test is correctly rounded or not finite.** -/
+theorem tanKerZ_ok {kp : BitVec 32 → Binary64 → Binary64 → Binary64 × Binary64}
+    (hk : C64KerPOK kp) : TanKerCROK (tanKerZ kp) := by
+  intro i K rh rl x hi frh frl hh hl hrh0 hr hred hS hC
+  obtain ⟨fh, fl, hrel, hlr⟩ := tanPair_spec hk hi frh frl hh hl hrh0 hr hred hS hC
+  exact tanZiv_ok fh fl hrel hlr hS hC
 
 /-! ## The fast path -/
 
@@ -351,12 +358,12 @@ def tanZivIR : Exp [.f64, .f64] .f64 :=
     (.ite (.ult (.word (0x0#64)) (.xor (.bits64 (v# 1)) (.bits64 (v# 0))))
       (.ofBits64 (.word (0x7ff8000000000000#64))) (v# 1))))
 
-private theorem tanZivIR_eval (q ql : Binary64) :
+theorem tanZivIR_eval (q ql : Binary64) :
     tanZivIR.evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons ql (.cons q .nil)) = tanZiv q ql := by
   simp only [tanZivIR, Exp.evalP, Env.get, tanZiv, decide_eq_true_eq]
   rfl
 
-private theorem tanZivIR_eval' (e : Env [.f64, .f64]) :
+theorem tanZivIR_eval' (e : Env [.f64, .f64]) :
     tanZivIR.evalP (fun w => ExecFloat.Binary.ofNatBits w) e =
       tanZiv (e.get (.succ .zero)) (e.get .zero) := by
   cases e with
@@ -461,7 +468,7 @@ private theorem tanCRFnG_run {fast : Exp [.u64, .u64, .f64] .f64} {F : Binary64 
 set_option maxRecDepth 10000 in
 /-- **The correctly rounded binary64 `tan`**, for a fast path that is correctly rounded or not
 finite and an accurate path that is `RN(tan x)` on the word of `x`. -/
-private theorem tanCRFnG_spec {fast : Exp [.u64, .u64, .f64] .f64} {F : Binary64 → Binary64}
+theorem tanCRFnG_spec {fast : Exp [.u64, .u64, .f64] .f64} {F : Binary64 → Binary64}
     (hf : TanFastIR fast F) (hF : TanFastOK F) {acc : Exp [.u64, .f64, .u64, .u64, .f64] .f64}
     (hacc : ∀ (ρ : Env [.u64, .f64, .u64, .u64, .f64]) {x : Binary64},
       ρ.word 0 = BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) → Fin64 x → 1 / 2 ^ 27 ≤ |val x| →

@@ -1358,25 +1358,25 @@ const mathri_impl mathri_impls[] = {
 #if MATHRI_FMA
   {"mathri_tan_cr", "tan", 64, -1, 0.0, 1, 1, 0u, "Mathri.Tan.F64.CR.Gen.certified", "Mathri.TMD.tan_tmd", (mathri_fnptr)mathri_impl_tan_cr},
 #else
-  {"mathri_tan_cr", "tan", 64, -1, 0.0, 1, 1, MATHRI_IMPL_NOFMA, "Mathri.Tan.tanAccFn_spec", "Mathri.TMD.tan_tmd", (mathri_fnptr)mathri_impl_tan_cr},
+  {"mathri_tan_cr", "tan", 64, -1, 0.0, 1, 1, MATHRI_IMPL_NOFMA, "Mathri.Tan.nfTanCRFn_spec", "Mathri.TMD.tan_tmd", (mathri_fnptr)mathri_impl_tan_cr},
 #endif
 #if MATHRI_FMA
   {"mathri_tan_cr", "tan", 64, -1, 0.0, 2, 1, 0u, "Mathri.Tan.F64.CR.Gen.certified", "Mathri.TMD.tan_tmd", (mathri_fnptr)mathri_impl_tan_cr_x2},
 #else
-  {"mathri_tan_cr", "tan", 64, -1, 0.0, 2, 1, MATHRI_IMPL_NOFMA, "Mathri.Tan.tanAccFn_spec", "Mathri.TMD.tan_tmd", (mathri_fnptr)mathri_impl_tan_cr_x2},
+  {"mathri_tan_cr", "tan", 64, -1, 0.0, 2, 1, MATHRI_IMPL_NOFMA, "Mathri.Tan.nfTanCRFn_spec", "Mathri.TMD.tan_tmd", (mathri_fnptr)mathri_impl_tan_cr_x2},
 #endif
 #ifdef MATHRI_VEC256
 #if MATHRI_FMA
   {"mathri_tan_cr", "tan", 64, -1, 0.0, 4, 1, 0u, "Mathri.Tan.F64.CR.Gen.certified", "Mathri.TMD.tan_tmd", (mathri_fnptr)mathri_impl_tan_cr_x4},
 #else
-  {"mathri_tan_cr", "tan", 64, -1, 0.0, 4, 1, MATHRI_IMPL_NOFMA, "Mathri.Tan.tanAccFn_spec", "Mathri.TMD.tan_tmd", (mathri_fnptr)mathri_impl_tan_cr_x4},
+  {"mathri_tan_cr", "tan", 64, -1, 0.0, 4, 1, MATHRI_IMPL_NOFMA, "Mathri.Tan.nfTanCRFn_spec", "Mathri.TMD.tan_tmd", (mathri_fnptr)mathri_impl_tan_cr_x4},
 #endif
 #endif
 #ifdef MATHRI_VEC512
 #if MATHRI_FMA
   {"mathri_tan_cr", "tan", 64, -1, 0.0, 8, 1, 0u, "Mathri.Tan.F64.CR.Gen.certified", "Mathri.TMD.tan_tmd", (mathri_fnptr)mathri_impl_tan_cr_x8},
 #else
-  {"mathri_tan_cr", "tan", 64, -1, 0.0, 8, 1, MATHRI_IMPL_NOFMA, "Mathri.Tan.tanAccFn_spec", "Mathri.TMD.tan_tmd", (mathri_fnptr)mathri_impl_tan_cr_x8},
+  {"mathri_tan_cr", "tan", 64, -1, 0.0, 8, 1, MATHRI_IMPL_NOFMA, "Mathri.Tan.nfTanCRFn_spec", "Mathri.TMD.tan_tmd", (mathri_fnptr)mathri_impl_tan_cr_x8},
 #endif
 #endif
   {"mathri_tan_cr_acc", "tan", 64, -1, 0.0, 1, 1, MATHRI_IMPL_WORK, "Mathri.Tan.F64.CR.GenAcc.certified", "Mathri.TMD.tan_tmd", (mathri_fnptr)mathri_impl_tan_cr_acc},

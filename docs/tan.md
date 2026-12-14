@@ -7,10 +7,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
 | libm `tan` | 78.7 / 22.3 | 78.5 / 21.7 | 78.6 / 21.7 | 78.6 / 21.7 |
-| `mathri_tan_cr` | 130 / 71.3<br>(3641 / 3594) | 334 / 339<br>(7410 / 7412) | 334 / 339<br>(7410 / 7410) | 346 / 350<br>(7422 / 7425) |
-| `mathri_tan_cr_x2` | 182 / 66.2<br>(7244 / 3599) | 443 / 226<br>(14648 / 7324) | 443 / 226<br>(14644 / 7318) | 448 / 225<br>(14657 / 7325) |
-| `mathri_tan_cr_x4` | 317 / 65.1<br>(14393 / 3598) | 725 / 180<br>(29175 / 7289) | 729 / 180<br>(29178 / 7288) | 736 / 180<br>(29200 / 7295) |
-| `mathri_tan_cr_x8` | 546 / 66.0<br>(28813 / 3597) | 1351 / 168<br>(58222 / 7276) | 1364 / 169<br>(58218 / 7277) | 1371 / 169<br>(58235 / 7278) |
+| `mathri_tan_cr` | 130 / 71.3<br>(229 / 123) | 334 / 336<br>(470 / 471) | 335 / 337<br>(470 / 471) | 347 / 349<br>(481 / 482) |
+| `mathri_tan_cr_x2` | 182 / 66.2<br>(298 / 116) | 442 / 230<br>(651 / 330) | 444 / 229<br>(653 / 329) | 449 / 229<br>(653 / 330) |
+| `mathri_tan_cr_x4` | 317 / 65.1<br>(481 / 104) | 730 / 180<br>(1041 / 258) | 729 / 180<br>(1049 / 259) | 737 / 180<br>(1058 / 259) |
+| `mathri_tan_cr_x8` | 546 / 65.9<br>(832 / 100) | 1268 / 158<br>(1829 / 228) | 1280 / 158<br>(1847 / 229) | 1280 / 158<br>(1859 / 230) |
 | `mathri_tan_p0` | 76.8 / 28.9<br>(153 / 40.9) | 158 / 165<br>(233 / 236) | 160 / 165<br>(233 / 236) | 159 / 165<br>(233 / 236) |
 | `mathri_tan_p0_x2` | 93.8 / 22.7<br>(181 / 44.5) | 182 / 93.6<br>(246 / 125) | 182 / 92.5<br>(245 / 125) | 182 / 93.2<br>(245 / 125) |
 | `mathri_tan_p0_x4` | 146 / 21.5<br>(233 / 40.2) | 242 / 57.0<br>(321 / 77.3) | 242 / 57.2<br>(322 / 77.5) | 245 / 58.0<br>(321 / 77.2) |
@@ -27,10 +27,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_tan_p27_x2` | 61.8 / 7.5<br>(182 / 44.5) | 148 / 76.6<br>(246 / 125) | 148 / 75.1<br>(246 / 125) | 149 / 75.4<br>(244 / 125) |
 | `mathri_tan_p27_x4` | 92.3 / 7.5<br>(233 / 40.3) | 185 / 42.2<br>(321 / 77.8) | 185 / 42.5<br>(321 / 77.8) | 186 / 42.5<br>(321 / 77.5) |
 | `mathri_tan_p27_x8` | 108 / 7.7<br>(333 / 35.8) | 207 / 25.1<br>(446 / 54.2) | 207 / 25.2<br>(446 / 54.3) | 208 / 25.2<br>(446 / 54.3) |
-| `mathri_tan_in` | 153 / 75.6<br>(3665 / 3617) | 240 / 245<br>(3750 / 3751) | 241 / 245<br>(3749 / 3750) | 240 / 245<br>(3751 / 3751) |
-| `mathri_tan_in_x2` | 203 / 73.0<br>(7267 / 3605) | 294 / 151<br>(7376 / 3684) | 294 / 150<br>(7367 / 3686) | 295 / 150<br>(7376 / 3686) |
-| `mathri_tan_in_x4` | 340 / 71.7<br>(14482 / 3612) | 437 / 109<br>(14599 / 3648) | 441 / 109<br>(14585 / 3644) | 441 / 110<br>(14604 / 3649) |
-| `mathri_tan_in_x8` | 600 / 72.1<br>(28913 / 3616) | 693 / 87.2<br>(29115 / 3637) | 701 / 87.2<br>(29074 / 3634) | 690 / 87.2<br>(29109 / 3637) |
+| `mathri_tan_in` | 153 / 75.6<br>(252 / 134) | 240 / 245<br>(332 / 333) | 241 / 245<br>(332 / 333) | 240 / 245<br>(332 / 332) |
+| `mathri_tan_in_x2` | 203 / 72.9<br>(318 / 120) | 293 / 149<br>(405 / 206) | 295 / 150<br>(406 / 206) | 293 / 150<br>(406 / 206) |
+| `mathri_tan_in_x4` | 340 / 71.8<br>(506 / 110) | 440 / 109<br>(604 / 150) | 443 / 109<br>(598 / 150) | 440 / 110<br>(599 / 150) |
+| `mathri_tan_in_x8` | 600 / 72.0<br>(874 / 105) | 696 / 87.2<br>(977 / 123) | 696 / 87.1<br>(984 / 123) | 691 / 87.2<br>(984 / 123) |
 
 ## Programs
 
@@ -101,5 +101,12 @@ The FMA-free program divides the two parts of the FMA-free correctly rounded ker
 
 `mathri_tan_p2`, `p10` and `p27` run that same faithful program without FMA.
 
-Its quotient is within only 2<sup>-56</sup>, too loose for a useful Ziv test, so `mathri_tan_cr` without FMA is the accurate path alone. Their timings are in parentheses in the table of [Timings](#timings).
+That quotient is within only 2<sup>-56</sup>, too loose for a useful Ziv test. `mathri_tan_cr` and `mathri_tan_in` without FMA therefore run another fast path, as precise as the one with FMA ([`Mathri/Tan/F64/CR/NoFma.lean`](../Mathri/Tan/F64/CR/NoFma.lean), [`Mathri/Tan/F64/IN/NoFma.lean`](../Mathri/Tan/F64/IN/NoFma.lean)):
+
+* the Payne–Hanek reduction without FMA of `mathri_sin`, on every `|x| ≥ 2^-26` (below, the fast path fails and the accurate path takes over), within 2<sup>-69</sup>·|r| + 2<sup>-126</sup>;
+* the pair kernel of `mathri_sin_cr` with its six exact products `fma(a, b, -ab)` by Dekker's product and its other FMAs as a product and a sum (`Mathri.Sin.c64FKPN`, `sin_cr_nf_pair`). The proof is that of the kernel with FMA: each FMA's error is stated as a product within its own bound and a sum (`Mathri.F64.fmaN_spec`, `fmsN_near`), and the FMA case takes the exact product. `h + l` is within 51·2<sup>-69</sup>·|sin X|, against 37 with FMA (`Mathri.NoFma.nfFKP_ok`); at |sin X| = 2<sup>-61</sup> the absolute errors of the kernel and the reduction dominate;
+* the quotient with the remainder `sh - q·ch` by Dekker's product and `(t + sl) - q·cl` in two roundings (`Mathri.Tan.tanQN`), still within 2<sup>-61</sup>·|tan x| (`tq_specN`);
+* Ziv's test at 2<sup>-60</sup> (`cr`) or the test and step toward zero (`in`), unchanged.
+
+Both run the same accurate paths, under the same axioms. They used to run the accurate path alone, about 3,650 cycles a call, now about 230 (`cr`) and 250 (`in`). Their timings are in parentheses in the table of [Timings](#timings).
 

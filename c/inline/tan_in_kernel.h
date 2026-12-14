@@ -3,19 +3,7 @@
 #define MATHRI_INLINE_TAN_IN_KERNEL_H
 #include "../internal.h"
 #include "../inline/sin_cr_pair.h"
-
-static inline __attribute__((always_inline, unused)) double mathri_tan_in_step(double p0, double p1) {
-  MATHRI_FP_EXCEPT
-  const double v0 = p0 + p1;
-  const double v1 = p0 - v0 + p1;
-  const uint64_t v2 = mathri_bits64(v1);
-  const uint64_t v3 = mathri_bits64(v0);
-  if ((mathri_bits64(p0 * 0x1p-60) & UINT64_C(0x7fffffffffffffff)) < (v2 & UINT64_C(0x7fffffffffffffff))) {
-    return mathri_double(v3 - ((v2 ^ v3) >> 63));
-  } else {
-    return mathri_double(UINT64_C(0x7ff8000000000000));
-  }
-}
+#include "../inline/tan_in_step.h"
 
 #if MATHRI_FMA
 static inline __attribute__((always_inline, unused)) double mathri_tan_in_kernel(uint32_t p0, double p1, double p2) {

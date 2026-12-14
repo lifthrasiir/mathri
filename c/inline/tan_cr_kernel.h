@@ -3,18 +3,7 @@
 #define MATHRI_INLINE_TAN_CR_KERNEL_H
 #include "../internal.h"
 #include "../inline/sin_cr_pair.h"
-
-static inline __attribute__((always_inline, unused)) double mathri_tan_cr_ziv(double p0, double p1) {
-  MATHRI_FP_EXCEPT
-  const double v0 = p0 * 0x1p-60;
-  const double v1 = p0 + (p1 - v0);
-  const double v2 = p0 + (p1 + v0);
-  if (0 < (mathri_bits64(v1) ^ mathri_bits64(v2))) {
-    return mathri_double(UINT64_C(0x7ff8000000000000));
-  } else {
-    return v1;
-  }
-}
+#include "../inline/tan_cr_ziv.h"
 
 #if MATHRI_FMA
 static inline __attribute__((always_inline, unused)) double mathri_tan_cr_kernel(uint32_t p0, double p1, double p2) {

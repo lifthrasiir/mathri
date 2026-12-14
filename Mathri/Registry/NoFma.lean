@@ -14,7 +14,7 @@ import Mathri.Sin.F64.NoFma
 import Mathri.Cos.F64.NoFma
 public import Mathri.Cos.F64.CR.NoFma
 public import Mathri.Tan.F64.NoFma
-public import Mathri.Tan.F64.CR.Fn
+public import Mathri.Tan.F64.CR.NoFma
 public import Mathri.Log.F32.Inst
 public import Mathri.Log.F64.Inst
 public import Mathri.Log2.F64.P1.Gen
@@ -59,11 +59,11 @@ def forCos64CR (c : Mathri.Cos.CertifiedCos64CR) : Option Mathri.Cos.CertifiedCo
 def forTan64 (c : Mathri.Tan.CertifiedTan64) : Option Mathri.Tan.CertifiedTan64 :=
   if c.fn.body.hasFma then Mathri.Tan.tanOf c else none
 
-/-- Without FMA the fast path's quotient is too loose for a useful test (`nfTanPair_spec`, `2^-56`):
-the correctly rounded `tan` runs its accurate path alone, which has no FMA. -/
+/-- The correctly rounded binary64 `tan`'s variant: Payne–Hanek, the pair kernel and the quotient
+without FMA (Dekker's products), Ziv's test, then the accurate path. -/
 def forTan64CR (c : Mathri.Tan.CertifiedTan64CR) : Option Mathri.Tan.CertifiedTan64CR :=
   if c.fn.body.hasFma then
-    some ⟨Mathri.Tan.tanAccFn c.fn.name, "Mathri.Tan.tanAccFn_spec", Mathri.Tan.tanAccFn_spec c.fn.name⟩
+    some ⟨Mathri.Tan.nfTanCRFn c.fn.name, "Mathri.Tan.nfTanCRFn_spec", Mathri.Tan.nfTanCRFn_spec c.fn.name⟩
   else none
 
 /-- The binary64 `log2_p0`'s variant: the same tables and coefficients, the body without FMA. -/

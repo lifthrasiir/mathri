@@ -33,13 +33,15 @@ def TanKerZOK (ker : BitVec 32 → Binary64 → Binary64 → Binary64) : Prop :=
     1 / 2 ^ 61 ≤ |Real.sin x| → 1 / 2 ^ 61 ≤ |Real.cos x| →
     ¬ Fin64 (ker i rh rl) ∨ TruncOK (ker i rh rl) (Real.tan x)
 
-set_option maxRecDepth 10000 in
-/-- **The kernel of `tan_in` keeps its promise.** -/
-theorem tanKerZIn_ok {kp : BitVec 32 → Binary64 → Binary64 → Binary64 × Binary64}
-    (hk : C64KerPOK kp) : TanKerZOK (tanKerZIn kp) := by
-  intro i K rh rl x hi frh frl hh hl hrh0 hr hred hS hC
+/-- **The test and step toward zero on a quotient within `2^-61·|tan x|`** give a strict truncation
+of `tan x` or a non-finite value. -/
+theorem tanZStep_ok {h l : Binary64} {x : ℝ} (fh : Fin64 h) (fl : Fin64 l)
+    (hrel : |val h + val l - Real.tan x| ≤ 1 / 2 ^ 61 * |Real.tan x|)
+    (hlr : |val l| ≤ 1 / 2 ^ 10 * |Real.tan x|)
+    (hS : 1 / 2 ^ 61 ≤ |Real.sin x|) (hC : 1 / 2 ^ 61 ≤ |Real.cos x|) :
+    ¬ Fin64 (zStep (ExecFloat.Binary.ofNatBits wE60) h l) ∨
+      TruncOK (zStep (ExecFloat.Binary.ofNatBits wE60) h l) (Real.tan x) := by
   obtain ⟨fE, vE⟩ := wE60_val
-  obtain ⟨fh, fl, hrel, hlr⟩ := tanPair_spec hk hi frh frl hh hl hrh0 hr hred hS hC
   have hC0 : (0 : ℝ) < |Real.cos x| := lt_of_lt_of_le (by norm_num) hC
   have hT : |Real.tan x| ≤ 2 ^ 61 := by
     rw [Real.tan_eq_sin_div_cos, abs_div, div_le_iff₀ hC0]
@@ -54,6 +56,13 @@ theorem tanKerZIn_ok {kp : BitVec 32 → Binary64 → Binary64 → Binary64 × B
     linarith only [this, hS]
   exact zStep_ok fh fl fE (by rw [vE]) (by norm_num) (by norm_num) (by norm_num)
     (by norm_num) (by norm_num) hrel hlr hTl (hT.trans (by norm_num))
+
+/-- **The kernel of `tan_in` keeps its promise.** -/
+theorem tanKerZIn_ok {kp : BitVec 32 → Binary64 → Binary64 → Binary64 × Binary64}
+    (hk : C64KerPOK kp) : TanKerZOK (tanKerZIn kp) := by
+  intro i K rh rl x hi frh frl hh hl hrh0 hr hred hS hC
+  obtain ⟨fh, fl, hrel, hlr⟩ := tanPair_spec hk hi frh frl hh hl hrh0 hr hred hS hC
+  exact tanZStep_ok fh fl hrel hlr hS hC
 
 /-- A fast path's promise for `tan_in`: on a finite `x` with `|x| ≥ 2^-27`, a non-finite value or
 a strict truncation of `tan x`. -/

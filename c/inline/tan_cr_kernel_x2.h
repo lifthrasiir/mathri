@@ -3,21 +3,7 @@
 #define MATHRI_INLINE_TAN_CR_KERNEL_X2_H
 #include "../internal.h"
 #include "../inline/sin_cr_pair_x2.h"
-
-static inline __attribute__((always_inline, unused)) mv_f64x2 mathri_tan_cr_ziv_x2(mv_f64x2 p0, mv_f64x2 p1, mv_mx2 act) {
-  static const mv_u64x2 mv_u64x2_k[2] = {MV_K_u64x2(0), MV_K_u64x2(UINT64_C(0x7ff8000000000000))};
-  const mv_u64x2 *k_u64x2 = mv_u64x2_k;
-  __asm__("" : "+r"(k_u64x2));
-  static const mv_f64x2 mv_f64x2_k[1] = {MV_K_f64x2(0x1p-60)};
-  const mv_f64x2 *k_f64x2 = mv_f64x2_k;
-  __asm__("" : "+r"(k_f64x2));
-  (void)act;
-  const mv_f64x2 v0 = mv_mul_f64x2(p0, k_f64x2[0]);
-  const mv_f64x2 v1 = mv_add_f64x2(p0, mv_sub_f64x2(p1, v0));
-  const mv_f64x2 v2 = mv_add_f64x2(p0, mv_add_f64x2(p1, v0));
-  const mv_mdx2 v3 = mv_ult_u64x2(k_u64x2[0], mv_xor_u64x2(mv_bits_f64x2(v1), mv_bits_f64x2(v2)));
-  return mv_seld_f64x2(v3, mv_ofbits_u64x2(k_u64x2[1]), v1);
-}
+#include "../inline/tan_cr_ziv_x2.h"
 
 #if MATHRI_FMA
 static inline __attribute__((always_inline, unused)) mv_f64x2 mathri_tan_cr_kernel_x2(mv_u32x2 p0, mv_f64x2 p1, mv_f64x2 p2, mv_mx2 act) {
