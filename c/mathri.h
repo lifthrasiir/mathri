@@ -202,10 +202,10 @@ MATHRI_GRID32(MATHRI_DECL32, tanpif)
 /* exp2f: for every finite binary32 x < 128, mathri_exp2f_pN(x) is finite and within 2^N ulp of 2^x,
    and mathri_exp2f_cr(x) is 2^x correctly rounded to nearest-even; x >= 128 and +inf give +inf,
    x <= -150 and -inf give +0, NaN gives NaN.
-   mathri_exp2f_cr runs mathri_exp2f_cr (Lean: Mathri.Exp2.F32.Inst.cr (axiom: Mathri.TMD.exp2f_tmd)),
+   mathri_exp2f_cr runs mathri_exp2f_cr (Lean: Mathri.Exp2.F32.CR.GenCP.cr (axiom: Mathri.TMD.exp2f_cell)),
    mathri_exp2f_p0 runs mathri_exp2f_p0 (Lean: Mathri.Exp2.F32.P0.Gen.certified),
    mathri_exp2f_p1..p22 run mathri_exp2f_p1 (Lean: Mathri.Exp2.F32.Inst.p1).
-   Without hardware FMA: mathri_exp2f_cr runs mathri_exp2f_cr (Lean: Mathri.Exp2.F32.Inst.cr (axiom: Mathri.TMD.exp2f_tmd)),
+   Without hardware FMA: mathri_exp2f_cr runs mathri_exp2f_cr (Lean: Mathri.Exp2.F32.CR.GenCP.cr (axiom: Mathri.TMD.exp2f_cell)),
    mathri_exp2f_p0..p22 run mathri_exp2f_p0 (Lean: Mathri.Exp2.F32.P0.Gen.noFma).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, exp2f)

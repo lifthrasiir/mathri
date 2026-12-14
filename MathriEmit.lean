@@ -97,6 +97,9 @@ structure Prog where
   /-- The program run outside round-to-nearest in place of the guard and the theorem
   (`Mathri.Registry.altModes32`). -/
   alt : Option (String × String) := none
+  /-- The theorem that the correctly rounded program rounds in every mode itself
+  (`Mathri.Registry.crModes32`): it is printed without the guard and without a cold path. -/
+  crMode : Option String := none
 
 def lanesOf (is64 : Bool) : List Nat := if is64 then Vec.lanes64 else Vec.lanes32
 
@@ -255,6 +258,27 @@ def anyCode (n : String) (c : Code) : Code := fun fs => do
   if ls.length != keep.length + 2 then throw s!"{n}: no plain rounding-mode guard to drop"
   return ({ p with defn := "\n".intercalate keep }, fs')
 
+/-- The entries of `Mathri.Registry.crModes32`: the program's name, its own theorem and the theorem
+for the directed modes. -/
+def crRefs : List (String × String × String) :=
+  Registry.crModes32.map fun c => (c.F.progs.name c.impl.fn, c.impl.theorem_, c.theorem_)
+
+/-- `p` without the rounding-mode guard when an entry of `Mathri.Registry.crModes32` proves that the
+correctly rounded program rounds in every mode itself: the scalar program, and the SPMD versions
+when they run the same program. -/
+def withCR (p : Prog) : Except String Prog := do
+  let some (_, implThm, t) := crRefs.find? (·.1 == p.name) | return p
+  if p.is64 || p.sig != .one || p.ival || p.acc != .cr || p.work then
+    throw s!"{p.name}: rounding in every mode for a program that is not a correctly rounded \
+      binary32 program of one argument"
+  if p.dir.isSome then throw s!"{p.name}: in Registry.crModes32 and with directed modes from an \
+      interval version"
+  if p.nf.isSome then throw s!"{p.name}: rounding in every mode with an FMA-free variant"
+  if implThm != p.theorem_ then
+    throw s!"{p.name}: the program proved in every mode is not the one printed"
+  let vcode := if p.vtheorem.isNone then fun L => anyCode p.name (p.vcode L) else p.vcode
+  return { p with code := anyCode p.name p.code, vcode, crMode := some t }
+
 /-- An entry of `Mathri.Registry.anyModes32` or `anyModes32Of2` (`two`): the program's name, its
 own theorem and the theorem for every mode. -/
 structure AnyRef where
@@ -286,7 +310,7 @@ def withAny (p : Prog) : Except String Prog := do
   let n? := anyNfRefs.find? (·.name == p.name)
   if a?.isNone && n?.isNone then return p
   let two := a?.any (·.two)
-  if p.is64 || p.sig != (if two then .two else .one) || p.ival || p.dir.isSome then
+  if p.is64 || p.sig != (if two then .two else .one) || p.ival || p.dir.isSome || p.crMode.isSome then
     throw s!"{p.name}: every mode for a program that is not binary32 of \
       {if two then "two arguments" else "one argument"}"
   let mut q := p
@@ -354,7 +378,7 @@ def withAlt (p : Prog) : Except String Prog := do
   let some a := altRefs.find? (·.name == p.name) | return p
   if a.implThm != p.theorem_ || a.acc != p.acc then
     throw s!"{p.name}: the program proved in every mode is not the one printed"
-  if p.is64 || p.sig != .one || p.ival || p.dir.isSome || p.anyMode.isSome then
+  if p.is64 || p.sig != .one || p.ival || p.dir.isSome || p.anyMode.isSome || p.crMode.isSome then
     throw s!"{p.name}: a fallback for a program that is not binary32 of one argument"
   if !anyRefs.any (fun r => r.name == a.alt.name && r.theorem_ == a.alt.theorem_) then
     throw s!"{p.name}: its fallback {a.alt.name} is not in Registry.anyModes32"
@@ -807,7 +831,7 @@ def main (args : List String) : IO UInt32 := do
       | .error e => IO.eprintln e; return 1
     let d := dirRefs.find? (·.func == φ.F.name)
     for (work, m) in φ.ladder.map (false, ·) ++ φ.work.map (true, ·) do
-      match progOf φ.F work m >>= (withDir · d) >>= withAny >>= withAlt with
+      match progOf φ.F work m >>= (withDir · d) >>= withCR >>= withAny >>= withAlt with
       | .ok p => progs := progs.push p
       | .error e => IO.eprintln e; return 1
   -- every directed-mode entry pairs a family with its own interval version, and reaches a program
@@ -818,6 +842,10 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln s!"Registry.{d.reg}: {d.func} twice"; return 1
     if !progs.any (·.dir.map (·.1) == some s!"mathri_{d.func}_in") then
       IO.eprintln s!"Registry.{d.reg}: {d.func} reaches no correctly rounded program"; return 1
+  -- every entry of `crModes32` reaches a program
+  for (n, _, _) in crRefs do
+    if !progs.any (fun q => q.crMode.isSome && q.name == n) then
+      IO.eprintln s!"Registry.crModes32: {n} reaches no program"; return 1
   -- every entry of `anyModes32` and `anyModes32Of2` reaches a program
   for a in anyRefs do
     if !progs.any (fun q => q.anyMode.isSome && q.name == a.name) then
@@ -880,6 +908,9 @@ def main (args : List String) : IO UInt32 := do
        | none => if p.fma then "\n   Only with hardware FMA (MATHRI_FMA)." else "") ++
       (match p.dir with
        | some (g, t) => s!"\n   In the directed rounding modes: the end of {g} the mode selects, Lean: {t}"
+       | none => "") ++
+      (match p.crMode with
+       | some t => s!"\n   In the directed rounding modes: correctly rounded in that mode, by the same program without the rounding-mode guard, Lean: {t}"
        | none => "") ++
       (match p.anyMode with
        | some t => s!"\n   In every rounding mode, without the rounding-mode guard{if p.nf.isSome && p.nfAnyMode.isNone then " (with hardware FMA; the FMA-free program keeps it)" else ""}, Lean: {t}"

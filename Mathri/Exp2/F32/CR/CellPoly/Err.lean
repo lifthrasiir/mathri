@@ -1,5 +1,5 @@
 /-
-The kernel of `mathri_exp2f_cr_cp` in any rounding mode `m` (`Mathri.Exp2.e2KerM`), against the
+The kernel of `mathri_exp2f_cr` in any rounding mode `m` (`Mathri.Exp2.e2KerM`), against the
 real value of its own polynomial: for a finite binary32 `x` with `2^-26 ≤ |x|` and
 `-150 < x < 128`, the reduction is exact, `x = k/64 + r` with `k = ⌊64x⌋` or `⌈64x⌉`, and the result is
 within `2^-51·Q` of

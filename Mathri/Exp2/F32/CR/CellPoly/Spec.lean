@@ -1,5 +1,5 @@
 /-
-`mathri_exp2f_cr_cp` is correctly rounded in every rounding mode (`e2CPF_isRound`), from the axiom
+`mathri_exp2f_cr` is correctly rounded in every rounding mode (`e2CPF_isRound`), from the axiom
 `Mathri.TMD.exp2f_cell` and the checks of `CPOK`:
 
 * away from the 25-bit grid (the axiom's unlisted inputs), the kernel's `y` lies within
@@ -18,10 +18,12 @@ module
 
 public import Mathri.Exp2.F32.CR.CellPoly.Fn
 public import Mathri.Exp2.F32.CR.CellPoly.Near
+public import Mathri.Exp2.Spec
 public import Mathri.Exp2.F32.CR.CellPoly.Poly
 public import Mathri.Exp2.F32.CR.CellPoly.TMD
 public import Mathri.F32.Directed
 public import Mathri.F32.Special
+import Mathri.F32.Class
 import Mathri.Exp2.F32.AnyMode.Spec
 import Mathri.Exp2.F32.CR.CellPoly.Tiny
 import Mathri.Exp2.F32.Spec
@@ -37,7 +39,7 @@ import Mathri.Real.Exp2
 namespace Mathri.Exp2
 
 open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
-open Mathri.IR (Mode)
+open Mathri.IR (Mode ExHash)
 open Mathri.F32 (inf32 ninf32 zero32)
 
 /-! ## The checks -/
@@ -105,7 +107,7 @@ def cpHardEval (m : Mode) (W : E2Words) (hard : List (ℕ × List ℕ)) : Bool :
   hard.all fun p =>
     decide (e2KerM m W (ExecFloat.Binary.ofNatBits p.1) = f64w (p.2.getD (modeIx m) 0))
 
-/-- The checks of one instance of `mathri_exp2f_cr_cp`, beside the axiom. -/
+/-- The checks of one instance of `mathri_exp2f_cr`, beside the axiom. -/
 structure CPOK (W : E2Words) (c1 c2 c3 c4 c5 : ℚ) (E near : List (ℕ × ℕ))
     (hard : List (ℕ × List ℕ)) : Prop where
   inst : CPInst W c1 c2 c3 c4 c5
@@ -116,12 +118,64 @@ structure CPOK (W : E2Words) (c1 c2 c3 c4 c5 : ℚ) (E near : List (ℕ × ℕ))
   hardOK : cpHardOK near hard = true
   hardEval : ∀ m : Mode, cpHardEval m W hard = true
 
-/-- What `mathri_exp2f_cr_cp` promises in the mode `m`: on every finite input the rounding of
+/-- What `mathri_exp2f_cr` promises in the mode `m`: on every finite input the rounding of
 `2^x` in `m` (`F32.IsRound`, overflow and the sign of zero included), and the ends of `exp2f`. -/
 def Exp2Spec32RM (m : Mode) (f : Binary32 → Binary32) : Prop :=
   (∀ x : Binary32, F32.Fin32 x → F32.IsRound m ((2 : ℝ) ^ F32.val x) (f x)) ∧
   (∀ x : Binary32, ExecFloat.Binary.isNaN x = true → ExecFloat.Binary.isNaN (f x) = true) ∧
   f inf32 = inf32 ∧ f ninf32 = zero32
+
+/-- **Round-to-nearest**: a function that rounds `2^x` in `.nearest` keeps the family's promise
+`.cr` (`Exp2Spec32CR`): `+∞` from `128` up and `+0` from `-150` down follow from the rounding. -/
+theorem exp2Spec32CR_of_RM {f : Binary32 → Binary32} (h : Exp2Spec32RM .nearest f) :
+    Exp2Spec32CR f := by
+  have hM : Model.roundAt F32.fmt F32.maxR .nearest = F32.maxR := by
+    rw [F32.maxR, F32.posMax_eq]
+    exact Model.roundAt_of_genericFormat F32.fmt
+      ((F32.onGrid_iff _).2 ⟨16777215, 104, by norm_num, by norm_num, by norm_num⟩) _
+  have hz : Model.roundAt F32.fmt (0 : ℝ) .nearest = 0 :=
+    Model.roundAt_of_genericFormat F32.fmt ((F32.onGrid_iff _).2 ⟨0, 0, by norm_num, by norm_num,
+      by norm_num⟩) _
+  have hmax : F32.maxR < 2 ^ 128 := by rw [F32.maxR, F32.posMax_eq]; norm_num
+  refine ⟨fun x hx hlt => ?_, fun x hx hge => ?_, fun x hx hle => ?_, h.2⟩
+  · have hv := e2_range (y := (2 : ℝ) ^ F32.val x) (f32_lt_128 hx hlt)
+      (by simpa using (Mathri.Real.two_rpow_pos (F32.val x)).le)
+    rw [abs_of_pos (Mathri.Real.two_rpow_pos _)] at hv
+    have h1 : Model.roundAt F32.fmt ((2 : ℝ) ^ F32.val x) .nearest ≤ F32.maxR :=
+      hM ▸ Model.roundAt_mono F32.fmt hv _
+    have h0 : 0 ≤ Model.roundAt F32.fmt ((2 : ℝ) ^ F32.val x) .nearest :=
+      hz ▸ Model.roundAt_mono F32.fmt (Mathri.Real.two_rpow_pos _).le _
+    have hr := h.1 x hx
+    unfold F32.IsRound at hr
+    rw [ite_eq_left (by rw [abs_of_nonneg h0]; exact h1)] at hr
+    exact ⟨hr.1, hr.2.1⟩
+  · have hg : Model.roundAt F32.fmt ((2 : ℝ) ^ 128) .nearest = 2 ^ 128 :=
+      Model.roundAt_of_genericFormat F32.fmt
+        ((F32.onGrid_iff _).2 ⟨1, 128, by norm_num, by norm_num, by norm_num⟩) _
+    have hv : (2 : ℝ) ^ 128 ≤ (2 : ℝ) ^ F32.val x := by
+      have e : (2 : ℝ) ^ (128 : ℕ) = (2 : ℝ) ^ ((128 : ℤ) : ℝ) := by
+        rw [Mathri.Real.two_rpow_int]; norm_num
+      rw [e]; exact Mathri.Real.two_rpow_le (by push_cast; exact hge)
+    have hr' : (2 : ℝ) ^ 128 ≤ Model.roundAt F32.fmt ((2 : ℝ) ^ F32.val x) .nearest :=
+      hg ▸ Model.roundAt_mono F32.fmt hv _
+    have hr := h.1 x hx
+    unfold F32.IsRound at hr
+    rw [ite_eq_right (by rw [abs_of_pos (by linarith only [hr'])]; linarith only [hr', hmax]),
+      ite_eq_left (by linarith only [hr']), ite_eq_right (by decide)] at hr
+    exact hr
+  · have hr := h.1 x hx
+    unfold F32.IsRound at hr
+    rw [roundAt_two_rpow_tiny hle] at hr
+    rw [ite_eq_left (by rw [abs_zero, F32.maxR, F32.posMax_eq]; positivity)] at hr
+    obtain ⟨hf, hv0, hs⟩ := hr
+    have hs' : F32.signBit (f x) = false := by
+      have := (hs rfl).not.2 (not_lt.2 (Mathri.Real.two_rpow_pos _).le)
+      simpa using this
+    have hw := F32.word_zero hf (hv0.trans (by rfl))
+    unfold F32.signBit at hs'
+    simp only [decide_eq_false_iff_not, not_le] at hs'
+    have hb : ExecFloat.Binary.toNatBits (f x) = 0 := by omega
+    rw [← ExecFloat.Binary.ofNatBits_toNatBits (f x), hb]; rfl
 
 /-! ## Their meaning -/
 
@@ -470,12 +524,13 @@ theorem e2CPF_special (m : Mode) (W : E2Words) (E : List (ℕ × ℕ)) :
   · unfold e2CPF inf32; simp +decide only [ite_true, ite_false]
   · unfold e2CPF ninf32 zero32; simp +decide only [ite_true, ite_false]
 
-/-- **`mathri_exp2f_cr_cp` in every mode**, from the checks and the axiom's statement. -/
+/-- **`mathri_exp2f_cr` in every mode**, from the checks and the axiom's statement. -/
 theorem e2CPFn_spec {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} {E near : List (ℕ × ℕ)}
     {hard : List (ℕ × List ℕ)}
-    (h : CPOK W c1 c2 c3 c4 c5 E near hard) (hax : Mathri.TMD.Exp2fCell near) (name : String)
-    (m : Mode) : Exp2Spec32RM m ((e2CPFn W E name).runM m) := by
-  rw [show (e2CPFn W E name).runM m = e2CPF m W E from funext (e2CPFn_runM m W E name)]
+    (h : CPOK W c1 c2 c3 c4 c5 E near hard) (hax : Mathri.TMD.Exp2fCell near) {H : ExHash}
+    (hH : cpHashOK H E = true) (name : String) (m : Mode) :
+    Exp2Spec32RM m ((e2CPFn W E H name).runM m) := by
+  rw [show (e2CPFn W E H name).runM m = e2CPF m W E from funext (e2CPFn_runM m W hH name)]
   exact ⟨fun x hx => e2CPF_isRound h hax m hx, e2CPF_special m W E⟩
 
 end Mathri.Exp2

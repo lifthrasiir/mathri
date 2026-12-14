@@ -31,12 +31,12 @@ A plain `lake build` starts every ready module at once and can go past that limi
 The proofs assume round-to-nearest. Which functions handle the other modes, and how, is listed in [`Mathri/Registry.lean`](Mathri/Registry.lean) and stated in [`Mathri/Promise.lean`](Mathri/Promise.lean):
 
 * `dirs32`, `dirs32Of2`, `dirs64`: correctly rounded in every mode, by running the interval version in a directed mode;
+* `crModes32`: correctly rounded in every mode by the same program, no guard (`exp2f`, [docs/cellpoly.md](docs/cellpoly.md));
 * `anyModes32`, `anyModes32Of2`: no guard, the error bound proved in every mode;
 * `altModes32`: outside round-to-nearest, a program of the same function from `anyModes32` with a promise at least as strong;
 * the others: round-to-nearest is set for the call and restored afterwards.
 
 On AArch64 the guard reads FPCR; on x86, where reading MXCSR is slow, it is one addition whose rounding tells the mode.
 
-A sketch of correctly rounded binary32 functions with one polynomial for every mode and no guard
-(CellPoly, after RLIBM) is in [`docs/cellpoly.md`](docs/cellpoly.md): the generator `tools/cellpoly/` and an `exp2f`
-prototype, not yet proved or emitted.
+CellPoly, the method behind `crModes32` (one polynomial for every mode, after RLIBM), is in
+[`docs/cellpoly.md`](docs/cellpoly.md), with its generator `tools/cellpoly/`.

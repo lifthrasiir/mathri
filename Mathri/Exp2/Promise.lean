@@ -60,7 +60,7 @@ def altExp2f (c c0 : CertifiedExp2f) (h0 : ∀ m : IR.Mode, Exp2Spec32 (c0.fn.ru
     thm⟩
 
 def ofExp2fCR (c : CertifiedExp2fCR) : Impl exp2f :=
-  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.exp2f_tmd", c.sound, none⟩
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.exp2f_cell", c.sound, none⟩
 
 /-- The promise of `mathri_exp2_<acc>`. -/
 def exp2Promise (f : IR.Fn1D) : Acc → Prop

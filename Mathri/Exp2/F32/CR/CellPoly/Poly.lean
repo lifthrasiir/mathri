@@ -1,5 +1,5 @@
 /-
-The accuracy of the kernel's real result `Q = T[j]·2^e·(1 + P(r))` of `mathri_exp2f_cr_cp`, for
+The accuracy of the kernel's real result `Q = T[j]·2^e·(1 + P(r))` of `mathri_exp2f_cr`, for
 `x = k/64 + r` with `k = 64e + j` and `|r| ≤ 1/64`: `|Q - 2^x| ≤ 19·2^-54·2^x` (`e2CPQ_acc`).
 
 The polynomial is compared with the Taylor polynomial of degree 9 of `exp(r·L₀)`, `L₀ = ln2Lo`

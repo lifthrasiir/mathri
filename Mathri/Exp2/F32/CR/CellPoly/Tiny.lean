@@ -1,5 +1,5 @@
 /-
-The branch `|x| < 2^-26` of `mathri_exp2f_cr_cp`: `rnd(1 + x)`, with the sum in binary64 in the
+The branch `|x| < 2^-26` of `mathri_exp2f_cr`: `rnd(1 + x)`, with the sum in binary64 in the
 mode `m`, is the rounding of `2^x` in `m`.
 
 `2^x` lies within `2^-25` of 1, in the cell `(1, 1 + 2^-24)` of the 25-bit grid for `x > 0` and

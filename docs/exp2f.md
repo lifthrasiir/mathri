@@ -7,10 +7,6 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
 | libm `exp2f` | 34.8 / 4.6 | 34.8 / 5.0 | 34.8 / 5.0 | 34.8 / 5.0 |
-| `mathri_exp2f_cr` | 50.0 / 10.3<br>(50.5 / 10.3) | 177 / 179<br>(180 / 181) | 178 / 179<br>(179 / 179) | 178 / 178<br>(180 / 182) |
-| `mathri_exp2f_cr_x4` | 75.2 / 7.4<br>(73.2 / 7.4) | 235 / 60.6<br>(234 / 60.7) | 235 / 60.7<br>(235 / 60.8) | 236 / 60.4<br>(235 / 59.6) |
-| `mathri_exp2f_cr_x8` | 116 / 7.7<br>(116 / 7.7) | 322 / 38.1<br>(322 / 38.3) | 323 / 38.3<br>(323 / 38.2) | 331 / 39.0<br>(330 / 39.0) |
-| `mathri_exp2f_cr_x16` | 158 / 8.7<br>(160 / 8.8) | 489 / 29.9<br>(490 / 29.8) | 489 / 29.9<br>(490 / 30.0) | 499 / 30.4<br>(501 / 30.4) |
 | `mathri_exp2f_p0` | 38.7 / 9.0<br>(49.4 / 9.0) | 50.6 / 10.0<br>(61.5 / 11.0) | 50.7 / 9.0<br>(61.6 / 11.0) | 50.7 / 9.0<br>(61.6 / 11.0) |
 | `mathri_exp2f_p0_x4` | 51.0 / 5.0<br>(61.9 / 5.8) | 68.2 / 10.1<br>(77.8 / 10.9) | 68.7 / 10.1<br>(77.8 / 10.8) | 68.0 / 10.1<br>(77.9 / 10.8) |
 | `mathri_exp2f_p0_x8` | 78.6 / 4.5<br>(88.4 / 5.2) | 111 / 9.5<br>(115 / 10.1) | 111 / 9.5<br>(116 / 10.1) | 111 / 9.5<br>(115 / 10.1) |
@@ -24,7 +20,7 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_exp2f_in_x8` | 118 / 8.7<br>(118 / 8.7) | 229 / 27.9<br>(230 / 27.8) | 230 / 28.0<br>(229 / 28.0) | 230 / 27.9<br>(230 / 27.9) |
 | `mathri_exp2f_in_x16` | 151 / 8.1<br>(152 / 8.1) | 307 / 18.8<br>(307 / 18.8) | 307 / 18.8<br>(307 / 18.8) | 307 / 18.8<br>(308 / 18.8) |
 
-The six exceptions of `mathri_exp2f_cr` are printed as nested selects, which is what its vector versions pay over `mathri_exp2f_p0`.
+`mathri_exp2f_cr` is the one-polynomial program of [Correct rounding](#correct-rounding), not yet timed on the M4; the previous program, the kernel below with six exceptions, took 50.0 / 10.3 in round-to-nearest and about 178 / 179 in the directed modes, through the interval version.
 
 ## Programs
 
@@ -39,7 +35,7 @@ The six exceptions of `mathri_exp2f_cr` are printed as nested selects, which is 
 
 Outside the kernel's range the results are fixed: `x ≥ 128` and `+∞` give `+∞`, `x ≤ -150` and `-∞` give `+0` (2<sup>-150</sup> is the tie between `+0` and the least subnormal, and rounds to the even `+0`), NaN gives NaN.
 
-So the program is faithful with no axiom (0.5000 ulp at most, exhaustively). `mathri_exp2f_cr` is that program with the hard cases of its TMD axiom as exceptions; it uses no FMA, so it is its own FMA-free program and gives the same bits on every target. `mathri_exp2f_p0` is that program with an FMA core and a last rounding for every rounding mode ([below](#directed-rounding-modes)).
+So the program is faithful with no axiom (0.5000 ulp at most, exhaustively). `mathri_exp2f_p0` is that program with an FMA core and a last rounding for every rounding mode ([below](#directed-rounding-modes)).
 
 ## `p1` in binary32
 
@@ -59,9 +55,17 @@ It uses FMA, and has no FMA-free variant yet: without `MATHRI_FMA` it is not com
 
 ## Correct rounding
 
-`mathri_exp2f_cr` rests on `Mathri.TMD.exp2f_tmd` in [`Mathri/Exp2/F32/CR/TMD.lean`](../Mathri/Exp2/F32/CR/TMD.lean): its 6 hard inputs and the margin `3·2^-53·2^x` around every other input in `(-150, 128)` were decided for all binary32 inputs with MPFR by [`tools/tmd_exp2f.c`](../tools/tmd_exp2f.c). The whole function was checked against MPFR on all 2<sup>32</sup> words, bit for bit.
+`mathri_exp2f_cr` is one program for every rounding mode, with no rounding-mode guard: a polynomial fitted so that the binary64 result lies in the rounding cell of `2^x` (the open interval between two neighbouring binary32 values or midpoints), which rounds as `2^x` does in every mode. [cellpoly.md](cellpoly.md) has the method, after the RLIBM papers, the generator (`tools/cellpoly`) and the proof:
 
-The axiom is also proved, in the optional target `MathriTMD` (`python tools/buildpar.py --root MathriTMD`): `Mathri.TMD.exp2f_tmd_proved` in [`Mathri/Exp2/F32/CR/TMDProof.lean`](../Mathri/Exp2/F32/CR/TMDProof.lean) has the axiom's statement and rests on Lean's standard axioms alone, and `MathriTMD.exp2f_cr` restates `mathri_exp2f_cr` with it. The default build keeps the axiom, because the proof costs about 10 minutes of kernel time.
+    |x| < 2^-26:        (float)(1 + x)
+    x ≥ 128, x < -150:  (float)2^200, (float)2^-200   in the caller's mode: overflow, underflow
+    x listed:           (float)z, z in the cell of 2^x  10 exceptions
+    otherwise:          the kernel above with k = 64x rounded in the caller's mode and the
+                        generator's coefficients; y = te + te·q, (float)y in the caller's mode
+
+`Mathri.Exp2.F32.CR.GenCP.spec` proves it correctly rounded in each of FloatLib's six rounding modes, `GenCP.cr` keeps the family's promise in round-to-nearest, and `Mathri.Registry.crModes32` prints it without the guard (`Mathri.CRMode32`). It rests on `Mathri.TMD.exp2f_cell` in [`Mathri/Exp2/F32/CR/CellPoly/TMD.lean`](../Mathri/Exp2/F32/CR/CellPoly/TMD.lean): every input in `(-150, 128)` with `|x| ≥ 2^-26` that is not an integer has `2^x` inside a cell with a margin of 2<sup>-49</sup>·2<sup>x</sup>, but the 37 it lists with their cells, as [`tools/tmd_exp2f.c`](../tools/tmd_exp2f.c) `cell 1 49` decided with MPFR. The function was checked against the reference table on all 2<sup>32</sup> words in each of the hardware's four modes, bit for bit.
+
+The previous program's axiom, `Mathri.TMD.exp2f_tmd` in [`Mathri/Exp2/F32/CR/TMD.lean`](../Mathri/Exp2/F32/CR/TMD.lean) (6 hard inputs, a margin of `3·2^-53·2^x` around every other), no function uses any longer. It is proved in the optional target `MathriTMD` (`python tools/buildpar.py --root MathriTMD`): `Mathri.TMD.exp2f_tmd_proved` in [`Mathri/Exp2/F32/CR/TMDProof.lean`](../Mathri/Exp2/F32/CR/TMDProof.lean), in about 10 minutes of kernel time, the way `exp2f_cell` can be.
 
 The proof splits the inputs so that `2^x` runs along a geometric sequence `A·ρ^j` over each part:
 
@@ -76,7 +80,7 @@ Each of the 52 certificate modules takes 10–14 s and 4–5.5 GB. A search with
 
 ## Interval version
 
-`mathri_exp2f_in` returns a strict enclosure `[lo, hi]` of `2^x` (`Exp2Spec32In`, theorem `Mathri.Exp2.e2InFn_spec`): `lo = hi` exactly when `2^x` is a binary32, so `lo` and `hi` are `RD(2^x)` and `RU(2^x)` (`Mathri.F32.EnclX` in [`Mathri/F32/Directed.lean`](../Mathri/F32/Directed.lean)), which `mathri_exp2f_cr` returns in the directed rounding modes. It runs the kernel of `mathri_exp2f_cr` inside a shell with both ends (`e2InFG` in `Mathri/Exp2/F32/IN/Fn.lean`, shared with `mathri_expf_in`):
+`mathri_exp2f_in` returns a strict enclosure `[lo, hi]` of `2^x` (`Exp2Spec32In`, theorem `Mathri.Exp2.e2InFn_spec`): `lo = hi` exactly when `2^x` is a binary32, so `lo` and `hi` are `RD(2^x)` and `RU(2^x)` (`Mathri.F32.EnclX` in [`Mathri/F32/Directed.lean`](../Mathri/F32/Directed.lean)), the directed roundings of `2^x`. It runs the kernel above inside a shell with both ends (`e2InFG` in `Mathri/Exp2/F32/IN/Fn.lean`, shared with `mathri_expf_in`):
 
     x ≥ 128                  [0x1.fffffep127, +∞]
     x < -149                 [+0, 2^-149]
@@ -92,20 +96,19 @@ The strict axiom is also proved, in `MathriTMD`: `Mathri.TMD.exp2f_in_tmd_proved
 
 ## Directed rounding modes
 
-`mathri_exp2f_p0` and its SPMD versions have no rounding-mode guard: they are faithful in every rounding mode, with FMA (theorem `Mathri.Exp2.F32.P0.Gen.any`) and without it (the FMA-free variant, theorem `Mathri.Exp2.F32.P0.Gen.noFma_any`, listed in `Mathri.Registry.anyModes32NoFma`), in `Mathri/Exp2/F32/P0/`, as `mathri_expf_p0` ([expf.md](expf.md#directed-rounding-modes)): the same FMA core (`e2CoreFmaIR` in `Mathri/Exp2/F32/P0/Core.lean`), or without FMA the core of `mathri_exp2f_cr`, and the same last rounding (`Mathri.F32.rndBIR`: the hardware's conversion in round-to-nearest-even, told by binary64 arithmetic on 1 behind a barrier, the rounding on the words in the other modes). In any mode `s = x + SH` lies between the multiples of `1/64` around `x + SH`, so `|x - k/64| ≤ 1/64`, and `r = x - k/64` is rounded (`e2RedM` in `Mathri/Exp2/F32/AnyMode/Red.lean`); the kernel is within `2^-45·2^x` of `2^x` (`e2KerFmaM_spec`, `e2KerM_spec`; the FMA core's error in `Mathri/Exp2/F32/P0/Err.lean`). Before the FMA core and the test of the mode (with the rounding on the words in every mode), on the M4 the rounding cost about 2.4 ns of latency and 0.3 ns of throughput against the hardware's rounding (the scalar function was 11.2 / 1.9 with the guard); in round-down the scalar function is 13.7 / 2.2, where the guard's mode switch cost 31.3 / 31.4.
+`mathri_exp2f_p0` and its SPMD versions have no rounding-mode guard: they are faithful in every rounding mode, with FMA (theorem `Mathri.Exp2.F32.P0.Gen.any`) and without it (the FMA-free variant, theorem `Mathri.Exp2.F32.P0.Gen.noFma_any`, listed in `Mathri.Registry.anyModes32NoFma`), in `Mathri/Exp2/F32/P0/`, as `mathri_expf_p0` ([expf.md](expf.md#directed-rounding-modes)): the same FMA core (`e2CoreFmaIR` in `Mathri/Exp2/F32/P0/Core.lean`), or without FMA the core above, and the same last rounding (`Mathri.F32.rndBIR`: the hardware's conversion in round-to-nearest-even, told by binary64 arithmetic on 1 behind a barrier, the rounding on the words in the other modes). In any mode `s = x + SH` lies between the multiples of `1/64` around `x + SH`, so `|x - k/64| ≤ 1/64`, and `r = x - k/64` is rounded (`e2RedM` in `Mathri/Exp2/F32/AnyMode/Red.lean`); the kernel is within `2^-45·2^x` of `2^x` (`e2KerFmaM_spec`, `e2KerM_spec`; the FMA core's error in `Mathri/Exp2/F32/P0/Err.lean`). Before the FMA core and the test of the mode (with the rounding on the words in every mode), on the M4 the rounding cost about 2.4 ns of latency and 0.3 ns of throughput against the hardware's rounding (the scalar function was 11.2 / 1.9 with the guard); in round-down the scalar function is 13.7 / 2.2, where the guard's mode switch cost 31.3 / 31.4.
 
 `mathri_exp2f_p1` computes in binary32 arithmetic; outside round-to-nearest it returns `mathri_exp2f_p0` instead, as `mathri_expf_p1` does `mathri_expf_p0` ([expf.md](expf.md#directed-rounding-modes); theorem `Mathri.Registry.exp2f_p1_any`). In round-down the scalar function is 13.9 / 2.6, where the guard's mode switch cost 26.3 / 26.3.
 
-In round-down, round-up and round-toward-zero, `mathri_exp2f_cr` and its SPMD versions return the end of `mathri_exp2f_in` that the mode selects (`Mathri.Dir32.isRound`, see the [README](../README.md#building)); they run `mathri_exp2f_cr`'s own program first in round-to-nearest, for its exception flags. `tools/check_c.py` tests them on every input in each mode, the scalar function and the widest SPMD version, against MPFR (`tests/exhaustive_dir.c`), and their flags (`tests/flags32.c`).
+`mathri_exp2f_cr` and its SPMD versions have no rounding-mode guard either: the same program is correctly rounded in each mode ([Correct rounding](#correct-rounding); `Mathri.Registry.crModes32`). `tools/check_c.py` tests them on every input in round-down, round-up and round-toward-zero, the scalar function and the widest SPMD version, against MPFR (`tests/exhaustive_dir.c`), and their flags (`tests/flags32.c`). The exceptions are read through a perfect hash of their words (`tools/exhash.py`): a table of keys, and one of the words of their binary64 `z`, which the SPMD versions read only when a lane is an exception.
 
-On an AMD Zen 5 (x86-64, AVX-512), with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (or `FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, latency / throughput in ns, the minimum of two alternating runs:
+On an AMD Zen 5 (Ryzen 7 9700X, x86-64, AVX-512, GCC 15 `-O2 -march=native`), with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (or `FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, latency / throughput in ns, the minimum of two alternating runs:
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
-| `mathri_exp2f_cr` | 9.3 / 1.7 | 21.7 / 21.7 | 21.7 / 21.6 | 21.4 / 21.5 |
-| `mathri_exp2f_cr_x16` | 24.7 / 0.8 | 54.6 / 2.5 | 55.1 / 2.5 | 55.1 / 2.4 |
-| `mathri_exp2f_in` | 13.0 / 3.8 | 16.0 / 15.8 | ≈ RD | ≈ RD |
-| libm `exp2f` | 25.0 / 6.9 | 25.0 / 6.9 | ≈ RD | ≈ RD |
+| `mathri_exp2f_cr` | 9.8 / 1.6 | 9.8 / 1.6 | 9.8 / 1.6 | 9.8 / 1.6 |
+| `mathri_exp2f_cr_x16` | 26.9 / 0.94 | 26.9 / 0.95 | 26.8 / 0.94 | 27.2 / 0.95 |
+| `mathri_exp2f_in` | 13.3 / 3.8 | 16.3 / 15.8 | 16.2 / 15.8 | 16.4 / 15.8 |
+| libm `exp2f` | 25.4 / 6.9 | 25.4 / 7.0 | 25.4 / 6.8 | 25.4 / 6.9 |
 
-Most of the cost is the mode switch: each write of MXCSR serializes, so in a directed mode the throughput falls to the latency. `mathri_exp2f_in` shows it alone: it only switches to round-to-nearest and back, and costs about 16 ns of throughput there. The program and the interval version add about 5 ns on top. The round-to-nearest path is unchanged.
-
+The previous `mathri_exp2f_cr`, which took the directed modes from `mathri_exp2f_in` behind a mode switch, ran at 9.3 / 1.7 in round-to-nearest and 21.7 / 21.7 in round-down, and its `_x16` at 24.7 / 0.8 and 54.6 / 2.5: each write of MXCSR serializes, so in a directed mode the throughput fell to the latency. `mathri_exp2f_in` still shows that cost: it switches to round-to-nearest and back.

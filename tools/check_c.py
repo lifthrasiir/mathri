@@ -16,8 +16,9 @@
 - the rounding-mode guard, and the differential test of the printer;
 - an interval version (p = in): both ends on every word against RD and RU (tests/exhaustive_in.c),
   and both ends in the SPMD, rounding-mode and differential tests (-DMATHRI_TEST_IN);
-- a correctly rounded function that takes the directed modes from an interval version (its C has
-  MATHRI_RM_DIR): the scalar function and its widest SPMD version on every word in RD, RU and RZ
+- a correctly rounded function in every mode, which takes the directed modes from an interval
+  version (its C has MATHRI_RM_DIR) or rounds in every mode itself (Mathri.Registry.crModes32):
+  the scalar function and its widest SPMD version on every word in RD, RU and RZ
   (tests/exhaustive_dir.c), its flags in every mode, and its SPMD versions against it in each mode
   (-DMATHRI_TEST_DIR);
 - every public name against the program it runs (tests/exports.c, both formats);
@@ -113,9 +114,11 @@ def main():
                    'exhaustive_sinf_cr.c' if p == 'cr' else 'exhaustive_sinf.c')
         tab = table_of(name)
         # a correctly rounded function in every mode: its C takes the directed modes from an
-        # interval version (MATHRI_RM_DIR)
+        # interval version (MATHRI_RM_DIR), or its program rounds in every mode itself
+        # (Mathri.Registry.crModes32, mathri-emit's comment)
         ctext = (Path(c.src) / 'impl' / f'{name[len("mathri_"):]}.c').read_text(encoding='utf-8')
-        dirm = p == 'cr' and 'MATHRI_RM_DIR(' in ctext
+        dirm = p == 'cr' and ('MATHRI_RM_DIR(' in ctext or
+                              'by the same program without the rounding-mode guard' in ctext)
         # a program proved in every rounding mode, printed without the guard (in the FMA-free build
         # the guard stays where the FMA-free program has its own, unless the variant is proved in
         # every mode too)

@@ -24,7 +24,7 @@
  *
  *   ./tmd_exp2f in | diff - <(sed -n '/^-- BEGIN exp2fInHard/,/^-- END exp2fInHard/p' Mathri/Exp2/F32/IN/TMD.lean)
  *
- * With the arguments `cell K M` it decides instead the fact behind `mathri_exp2f_cr_cp`
+ * With the arguments `cell K M` it decides instead the fact behind `mathri_exp2f_cr`
  * (`Mathri.TMD.exp2f_cell`), on the grid of binary32 values and midpoints (the 25-bit grid, whose
  * n-th point is `Mathri.F32.g25 n`), for 2^-26 ≤ |x| and x not an integer: x is listed in
  * `exp2fCellNear` with n exactly when some point of the grid lies within b = K·2^-M·2^x of 2^x,

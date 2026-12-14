@@ -427,6 +427,24 @@ private theorem isRound_nf (d : Dir64) {v : InNf d.inF} (_ : d.impl.nf = some v)
 
 end Dir64
 
+/-- A correctly rounded binary32 program of one argument that rounds in every mode itself: in
+round-to-nearest it keeps the family's promise `.cr` (`impl.sound`), and in the directed modes its
+result is `F` rounded in that mode (`isRound`, as `Dir32.isRound` states of an interval version's
+end). The C runs it without the rounding-mode guard and without a cold path
+(`Mathri.Registry.crModes32`). -/
+structure CRMode32 where
+  F : Family IR.Fn1
+  /-- The function (erased: it is not computed, only stated). -/
+  f : Erased (ℝ → ℝ)
+  dom : ℝ → Prop
+  impl : Impl F
+  cr : impl.acc = .cr
+  isRound : ∀ {m : F32.Mode}, (m = .down ∨ m = .up ∨ m = .towardZero) →
+    ∀ x : Binary32, F32.Fin32 x → dom (F32.val x) → f.out (F32.val x) ≠ 0 →
+      F32.IsRound m (f.out (F32.val x)) (impl.fn.runM m x)
+  /-- The theorem of `isRound`, for the C file. -/
+  theorem_ : String
+
 /-- The accuracies every family exports: `cr`, and `2^N` ulp while a relative error of `2^(N-p+1)`
 (`p` the precision) leaves at least one correct bit, `N ≤ p - 2`. -/
 def grid (is64 : Bool) : List Acc :=

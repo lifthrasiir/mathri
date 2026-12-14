@@ -1,6 +1,6 @@
 # CellPoly: one polynomial for every rounding mode (sketch)
 
-This is a sketch of where the binary32 `_cr` functions could go; nothing in `c/` uses it yet. It
+This is where the binary32 `_cr` functions are going; `mathri_exp2f_cr` is the first. It
 consists of a generator in [`tools/cellpoly/`](../tools/cellpoly), the program it prints for `exp2f`, an
 exhaustive test, [`tests/exhaustive_cellpoly.c`](../tests/exhaustive_cellpoly.c), and the proof that the
 program is correctly rounded in every rounding mode, under one TMD axiom ([The proof](#the-proof)).
@@ -195,9 +195,6 @@ and `Mathri.TMD.exp2f_cell`.
 
 ## Next steps
 
-- Registration: `GenCP.spec` is not yet a `Mathri.Promise` entry, and `mathri-emit` does not print
-  this program. A family promise "correctly rounded in every mode" would let `mathri_exp2f_cr` run
-  it with no rounding-mode guard.
 - The generator does not bound `|P(r) - (2^r - 1)|`, which the proof needs below 2<sup>-50</sup> (here
   3.51·2<sup>-52</sup>). Rows for it would keep a new polynomial inside the proof's budget; today only
   the instance's `interval` check would catch it.

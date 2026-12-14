@@ -1,5 +1,5 @@
 /-
-The axiom of `mathri_exp2f_cr_cp` (docs/cellpoly.md): the table-maker's dilemma on the 25-bit grid
+The axiom of `mathri_exp2f_cr` (docs/cellpoly.md): the table-maker's dilemma on the 25-bit grid
 (binary32's values and their midpoints, `Mathri.F32.g25`), decided for every binary32 input by
 `tools/tmd_exp2f.c cell 1 49` with MPFR.
 

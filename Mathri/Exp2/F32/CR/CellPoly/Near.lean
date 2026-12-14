@@ -1,5 +1,5 @@
 /-
-The inputs of `mathri_exp2f_cr_cp` whose `2^x` lies near a point of the 25-bit grid (the list of
+The inputs of `mathri_exp2f_cr` whose `2^x` lies near a point of the 25-bit grid (the list of
 `Mathri.TMD.exp2f_cell`): the kernel's real result `Q`, widened by its error `2^-51·Q`, lies in the
 cell of `2^x`, for both reductions `k = ⌊64x⌋` and `k = ⌈64x⌉` that a mode may take. Decided in
 rational arithmetic by `cpNearOK` (`cpNearOK_spec`).
