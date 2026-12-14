@@ -21,6 +21,7 @@ public import Mathri.Cos.Spec
 import Mathri.Cos.F64.Lower
 import Mathri.F64.Word
 import Mathri.F64.Sign
+import Mathri.F64.SignBit
 
 @[expose] public section
 
@@ -82,14 +83,6 @@ private theorem c64CosInFnG_run {fast : Exp [.u64, .u64, .f64] .f64} {F : Binary
   rw [hf]
   split_ifs <;> rfl
 
-private theorem or_sign_mask (u : BitVec 64) :
-    ((u &&& 0x7fffffffffffffff#64) ||| 0x8000000000000000#64) &&& 0x7fffffffffffffff#64 =
-      u &&& 0x7fffffffffffffff#64 := by bv_decide
-
-private theorem or_sign_ge (u : BitVec 64) :
-    ¬ ((u &&& 0x7fffffffffffffff#64) ||| 0x8000000000000000#64) < 0x8000000000000000#64 := by
-  bv_decide
-
 /-- `cos x < 1` on `0 < |x| < 2^-27`. -/
 private theorem cos_lt_one_tiny {x : ℝ} (h0 : x ≠ 0) (hx : |x| < 1 / 2 ^ 27) : Real.cos x < 1 := by
   have hpi := Real.pi_gt_three
@@ -126,7 +119,7 @@ theorem c64CosInFnG_spec {fast : Exp [.u64, .u64, .f64] .f64} {F : Binary64 → 
       set e := (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64) |||
         0x8000000000000000#64 with he
       have hem : (e &&& 0x7fffffffffffffff#64).toNat = ExecFloat.Binary.toNatBits x % 2 ^ 63 := by
-        rw [he, or_sign_mask, word64_abs_toNat]
+        rw [he, mag_or_sign_mag64, word64_abs_toNat]
       have hsx := val_word_sign x hx
       by_cases h0 : val x = 0
       · have hz : e &&& 0x7fffffffffffffff#64 = 0 := by
@@ -146,7 +139,7 @@ theorem c64CosInFnG_spec {fast : Exp [.u64, .u64, .f64] .f64} {F : Binary64 → 
         (by rw [sub_self, abs_zero, v1']; exact abs_pos.2 (by linarith only [hcos])) ⟨fun h => ?_,
           fun _ h => ?_, fun _ _ => by rw [v1']; linarith only [hcos]⟩)
       · exact absurd (by rw [← hem, h]; rfl) (fun h' => h0 (hsx.2.2.2 h'))
-      · exact absurd h (by rw [he]; exact or_sign_ge _)
+      · exact absurd h (by rw [he]; exact mag_or_sign_ge64 _)
     simp only [ht, ↓reduceIte]
     have hlo := (le_abs_of_word hx (T := 996) (by norm_num) (by omega)).1
     rw [e27] at hlo

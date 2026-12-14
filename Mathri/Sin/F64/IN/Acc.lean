@@ -9,6 +9,7 @@ module
 public import Mathri.Sin.F64.IN.LinAcc
 public import Mathri.F64.ExcIR
 import Mathri.F64.Sign
+import Mathri.F64.SignBit
 import Mathri.F64.Abs
 
 @[expose] public section
@@ -32,12 +33,6 @@ private theorem sinInZ_ok : ∀ p ∈ sinInZ, p.1 < 2 ^ 63 ∧ p.2 < 2 ^ 64 ∧
   obtain ⟨hadj, hb1, hb2⟩ := sinInHard_adj h hh
   obtain ⟨a1, a2⟩ := (Mathri.TMD.sin_in_tmd).2 h hh
   exact ⟨hb1, hb2, truncOK_of_adjW hadj a1 a2⟩
-
-theorem sign_lt (z : BitVec 64) (h : z < 0x8000000000000000#64) :
-    z &&& 0x8000000000000000#64 = 0 := by bv_decide
-
-theorem sign_ge (z : BitVec 64) (h : ¬ z < 0x8000000000000000#64) :
-    z &&& 0x8000000000000000#64 = 0x8000000000000000#64 := by bv_decide
 
 /-- The body of the cold function on `[ux]`, for an accurate path `acc` on `[ux, ax, ux]`. -/
 def accInIRG (acc : Exp [.u64, .u64, .u64] .f64) : Exp [.u64] .f64 :=
@@ -81,12 +76,12 @@ theorem accInIRG_eval (pool : ℕ → FloatLib.Floats.Binary32) {acc : Exp [.u64
     have hz : (BitVec.ofNat 64 p.2).toNat = p.2 := by rw [BitVec.toNat_ofNat]; omega
     by_cases hs : ExecFloat.Binary.toNatBits x < 2 ^ 63
     · have hsg : ux &&& 0x8000000000000000#64 = 0 :=
-        sign_lt ux (by rw [BitVec.lt_def, hux]; exact hs)
+        and_sign_lt ux (by rw [BitVec.lt_def, hux]; exact hs)
       rw [hsg, show BitVec.ofNat 64 p.2 ^^^ 0 = BitVec.ofNat 64 p.2 from BitVec.xor_zero, hz,
         ← abs_of_nonneg (hsx.1 hs)]
       exact htr
     · have hsg : ux &&& 0x8000000000000000#64 = 0x8000000000000000#64 :=
-        sign_ge ux (by rw [BitVec.lt_def, hux]; exact hs)
+        and_sign_ge ux (by rw [BitVec.lt_def, hux]; exact hs)
       rw [hsg]
       obtain ⟨f', v'⟩ := val_xor_sign (BitVec.ofNat 64 p.2) (by rw [hz]; exact fz)
       have hn := truncOK_neg htr

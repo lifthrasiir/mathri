@@ -412,6 +412,7 @@ public import Mathri.F64.Ovf
 public import Mathri.F64.PiDist
 public import Mathri.F64.Scale
 public import Mathri.F64.Sign
+public import Mathri.F64.SignBit
 public import Mathri.F64.Split
 public import Mathri.F64.Sqrt
 public import Mathri.Hypot.F32.CR.Core

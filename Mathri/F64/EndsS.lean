@@ -15,6 +15,7 @@ public import Mathri.F64.Ends
 import Mathri.F64.Abs
 import Mathri.F64.Bits
 import Mathri.F64.Sign
+import Mathri.F64.SignBit
 
 @[expose] public section
 
@@ -155,10 +156,8 @@ theorem gap_neg {c c' : Binary64} {h : ℝ} (hg : Gap c h) (hv : val c' = -val c
 /-- Flipping the sign bit of a sign word flips its sign. -/
 private theorem signW_flip {e : BitVec 64} {r : ℝ} (h : SignW e r) :
     SignW (e ^^^ 0x8000000000000000#64) (-r) := by
-  have hm : (e ^^^ 0x8000000000000000#64) &&& 0x7fffffffffffffff#64 = e &&& 0x7fffffffffffffff#64 := by
-    bv_decide
-  have hl : e ^^^ 0x8000000000000000#64 < 0x8000000000000000#64 ↔ ¬ e < 0x8000000000000000#64 := by
-    bv_decide
+  have hm := xor_sign_and_mag64 e
+  have hl := xor_sign_lt_iff64 e
   unfold SignW
   rw [hm]
   refine ⟨fun a => by rw [h.1 a, neg_zero], fun a b => ?_, fun a b => ?_⟩
@@ -170,13 +169,11 @@ private theorem signW_flip {e : BitVec 64} {r : ℝ} (h : SignW e r) :
 /-- The words of `endsSF` for a word without the sign bit (`d = dn` and `nz - dn`). -/
 private theorem steps_pos (wc d : BitVec 64) (hw : wc.toNat < 2 ^ 63) :
     (d ^^^ (0#64 - (wc >>> 63))) - (0#64 - (wc >>> 63)) = d := by
-  have : wc >>> 63 = 0 := by bv_omega
-  rw [this]; simp
+  rw [steps_sign64, ite_eq_left (by rw [BitVec.lt_def]; exact hw)]
 
 private theorem steps_neg (wc d : BitVec 64) (hw : 2 ^ 63 ≤ wc.toNat) :
     (d ^^^ (0#64 - (wc >>> 63))) - (0#64 - (wc >>> 63)) = 0 - d := by
-  have : wc >>> 63 = 1 := by bv_omega
-  rw [this]; bv_decide
+  rw [steps_sign64, ite_eq_right (by rw [BitVec.lt_def]; exact Nat.not_lt.2 hw)]
 
 /-- **The ends enclose `h`**: from a finite nonzero `c` of either sign with no binary64 strictly
 between it and `h`, and the sign word of `h - c`. -/
@@ -227,10 +224,8 @@ theorem ends_encl_gapS {c : Binary64} {e : BitVec 64} {h : ℝ} (fc : Fin64 c) (
     simp only [hs]
     obtain ⟨s0, sp, sn⟩ := steps e _ (and_mask e)
     obtain ⟨t0, tp, tn⟩ := steps (e ^^^ 0x8000000000000000#64) _ (and_mask _)
-    have hm : (e ^^^ 0x8000000000000000#64) &&& 0x7fffffffffffffff#64 = e &&& 0x7fffffffffffffff#64 := by
-      bv_decide
-    have hl : e ^^^ 0x8000000000000000#64 < 0x8000000000000000#64 ↔ ¬ e < 0x8000000000000000#64 := by
-      bv_decide
+    have hm := xor_sign_and_mag64 e
+    have hl := xor_sign_lt_iff64 e
     rw [hm] at t0 tp tn E
     -- the words of the ends of `c'` and of `c`
     have key : ∀ dn' up' dn up : BitVec 64,

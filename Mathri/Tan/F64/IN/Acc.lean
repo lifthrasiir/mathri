@@ -10,6 +10,7 @@ public import Mathri.Tan.F64.IN.LinAcc
 public import Mathri.Sin.F64.IN.Acc
 import Mathri.F64.Abs
 import Mathri.F64.Sign
+import Mathri.F64.SignBit
 
 @[expose] public section
 
@@ -75,12 +76,12 @@ theorem accTInIRG_eval (pool : ℕ → FloatLib.Floats.Binary32) {acc : Exp [.u6
     have hz : (BitVec.ofNat 64 p.2).toNat = p.2 := by rw [BitVec.toNat_ofNat]; omega
     by_cases hs : ExecFloat.Binary.toNatBits x < 2 ^ 63
     · have hsg : ux &&& 0x8000000000000000#64 = 0 :=
-        sign_lt ux (by rw [BitVec.lt_def, hux]; exact hs)
+        and_sign_lt ux (by rw [BitVec.lt_def, hux]; exact hs)
       rw [hsg, show BitVec.ofNat 64 p.2 ^^^ 0 = BitVec.ofNat 64 p.2 from BitVec.xor_zero, hz,
         ← abs_of_nonneg (hsx.1 hs)]
       exact htr
     · have hsg : ux &&& 0x8000000000000000#64 = 0x8000000000000000#64 :=
-        sign_ge ux (by rw [BitVec.lt_def, hux]; exact hs)
+        and_sign_ge ux (by rw [BitVec.lt_def, hux]; exact hs)
       rw [hsg]
       obtain ⟨f', v'⟩ := val_xor_sign (BitVec.ofNat 64 p.2) (by rw [hz]; exact fz)
       have hn := truncOK_neg htr

@@ -18,6 +18,7 @@ public import Mathri.F64.Directed
 import Mathri.F64.Abs
 import Mathri.F64.Bits
 import Mathri.F64.Sign
+import Mathri.F64.SignBit
 
 @[expose] public section
 
@@ -317,7 +318,13 @@ private theorem endsSF_sign_words (wc e : BitVec 64) (h0 : wc &&& 0x7fffffffffff
     (wc < 0x8000000000000000#64 → wc - ((dn ^^^ m) - m) < 0x8000000000000000#64) ∧
       (¬ wc < 0x8000000000000000#64 → ¬ wc + (((nz - dn) ^^^ m) - m) < 0x8000000000000000#64) := by
   intro nz dn m
-  constructor <;> intro h <;> bv_decide
+  have ha := toNat_and_mag64 e
+  have hw := toNat_and_mag64 wc
+  have h0' : (wc &&& 0x7fffffffffffffff#64).toNat ≠ 0 := fun h => h0 (BitVec.eq_of_toNat_eq h)
+  simp only [nz, dn, m, steps_sign64]
+  generalize e &&& 0x7fffffffffffffff#64 = a at ha ⊢
+  generalize wc &&& 0x7fffffffffffffff#64 = b at hw h0'
+  constructor <;> intro h <;> simp only [h, ↓reduceIte] <;> bv_omega
 
 set_option maxRecDepth 10000 in
 /-- **Strict ends give a strict enclosure**: `endsSF c e` from `EndsOK c e v`. -/
@@ -379,12 +386,6 @@ theorem truncOK_congr {c c' : Binary64} {v : ℝ} (h : TruncOK c v) (fc' : Fin64
   obtain ⟨-, h1, h2, h3, h4⟩ := h
   exact ⟨fc', hv ▸ h1, hv ▸ h2, fun w hw hw' => h3 w hw (hv ▸ hw'), h4⟩
 
-private theorem xor_sign_lt (z : BitVec 64) (h : z < 0x8000000000000000#64) :
-    z ^^^ 0x8000000000000000#64 = z + 0x8000000000000000#64 := by bv_decide
-
-private theorem xor_sign_ge (z : BitVec 64) (h : ¬ z < 0x8000000000000000#64) :
-    z ^^^ 0x8000000000000000#64 = z - 0x8000000000000000#64 := by bv_decide
-
 /-- The sign bit flipped: a finite word negates. -/
 theorem val_xor_sign (z : BitVec 64) (fz : Fin64 (ExecFloat.Binary.ofNatBits z.toNat : Binary64)) :
     Fin64 (ExecFloat.Binary.ofNatBits (z ^^^ 0x8000000000000000#64).toNat : Binary64) ∧
@@ -394,13 +395,13 @@ theorem val_xor_sign (z : BitVec 64) (fz : Fin64 (ExecFloat.Binary.ofNatBits z.t
   have c : (0x8000000000000000#64).toNat = 2 ^ 63 := rfl
   by_cases h : z.toNat < 2 ^ 63
   · have hx : (z ^^^ 0x8000000000000000#64).toNat = z.toNat + 2 ^ 63 := by
-      rw [xor_sign_lt z (by rw [BitVec.lt_def, c]; exact h), BitVec.toNat_add, c]; omega
+      rw [toNat_xor_sign64]; omega
     obtain ⟨n1, n2⟩ := neg_word (w := z.toNat + 2 ^ 63) (by omega) (by omega)
     rw [Nat.add_sub_cancel] at n1 n2
     rw [hx]
     exact ⟨n1.2 fz, n2 (n1.2 fz)⟩
   · have hx : (z ^^^ 0x8000000000000000#64).toNat = z.toNat - 2 ^ 63 := by
-      rw [xor_sign_ge z (by rw [BitVec.lt_def, c]; exact h), BitVec.toNat_sub, c]; omega
+      rw [toNat_xor_sign64]; omega
     obtain ⟨n1, n2⟩ := neg_word (w := z.toNat) (by omega) hz
     rw [hx]
     refine ⟨n1.1 fz, ?_⟩
@@ -485,7 +486,8 @@ private theorem endsSF_zero_words (wc e : BitVec 64) (h0 : e &&& 0x7ffffffffffff
     let m := 0#64 - (wc >>> 63)
     wc - ((dn ^^^ m) - m) = wc ∧ wc + (((nz - dn) ^^^ m) - m) = wc := by
   intro nz dn m
-  constructor <;> bv_decide
+  simp only [nz, dn, m, steps_sign64, h0]
+  split <;> constructor <;> bv_omega
 
 /-- With a sign word of magnitude zero (an exact `c`, of either sign), both ends are `c`. -/
 theorem endsSF_zero_mag (c : Binary64) {e : BitVec 64} (h0 : e &&& 0x7fffffffffffffff#64 = 0) :

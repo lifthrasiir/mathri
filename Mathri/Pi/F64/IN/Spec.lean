@@ -17,6 +17,7 @@ import Mathri.Cos.F64.CR.Acc
 import Mathri.Cos.F64.Fn
 import Mathri.F64.Word
 import Mathri.F64.Sign
+import Mathri.F64.SignBit
 import Mathri.F64.Ends
 import Mathri.Pi.F64.Spec
 
@@ -479,14 +480,6 @@ private theorem inTiny_zero {fn : PiFn} (hfn : fn ≠ .cos) {x : Binary64} (hx :
     cases fn <;> first | exact absurd rfl hfn | rfl
   rw [e, endsSF_zero_mag _ hm]
 
-private theorem or_sign_mask' (u : BitVec 64) :
-    ((u &&& 0x7fffffffffffffff#64) ||| 0x8000000000000000#64) &&& 0x7fffffffffffffff#64 =
-      u &&& 0x7fffffffffffffff#64 := by bv_decide
-
-private theorem or_sign_ge' (u : BitVec 64) :
-    ¬ ((u &&& 0x7fffffffffffffff#64) ||| 0x8000000000000000#64) < 0x8000000000000000#64 := by
-  bv_decide
-
 private theorem cos_lt_one_tiny' {y : ℝ} (h0 : y ≠ 0) (hy : |y| < 1 / 2 ^ 27) : Real.cos y < 1 := by
   have hpi := Real.pi_gt_three
   have h1 := abs_lt.1 hy
@@ -511,7 +504,7 @@ private theorem inTiny_cos {x : Binary64} (hx : Fin64 x) (hs : |val x| < 1 / 2 ^
   set e := (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64) |||
     0x8000000000000000#64 with he
   have hem : (e &&& 0x7fffffffffffffff#64).toNat = ExecFloat.Binary.toNatBits x % 2 ^ 63 := by
-    rw [he, or_sign_mask', F64.word64_abs_toNat]
+    rw [he, mag_or_sign_mag64, F64.word64_abs_toNat]
   have hsx := val_word_sign x hx
   by_cases h0 : val x = 0
   · have hz : e &&& 0x7fffffffffffffff#64 = 0 := by
@@ -530,7 +523,7 @@ private theorem inTiny_cos {x : Binary64} (hx : Fin64 x) (hs : |val x| < 1 / 2 ^
     (by rw [sub_self, abs_zero, v1]; exact abs_pos.2 (by linarith only [hcos])) ⟨fun h => ?_,
       fun _ h => ?_, fun _ _ => by rw [v1]; linarith only [hcos]⟩)
   · exact absurd (by rw [← hem, h]; rfl) (fun h' => h0 (hsx.2.2.2 h'))
-  · exact absurd h (by rw [he]; exact or_sign_ge' _)
+  · exact absurd h (by rw [he]; exact mag_or_sign_ge64 _)
 
 /-! ## The enclosure -/
 
