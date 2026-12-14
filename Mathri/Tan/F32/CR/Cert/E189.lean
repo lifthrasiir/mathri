@@ -534,7 +534,7 @@ private theorem lone_ok : lone.all (fun J => hard.contains J || tfLone 189 J (tf
 
 private theorem cover : tfCoverOK sts lone = true := by decide +kernel
 
-theorem hard_ok : hard.all (hardAt Mathri.TMD.tanfHard 189) = true := by decide +kernel
+private theorem hard_ok : hard.all (hardAt Mathri.TMD.tanfHard 189) = true := by decide +kernel
 
 /-- **The binade**: every lane but the axiom's hard cases is decided. -/
 theorem good : ∀ J < 2 ^ 23, hardAt Mathri.TMD.tanfHard 189 J = false → TfGood (xOf 189 J) :=

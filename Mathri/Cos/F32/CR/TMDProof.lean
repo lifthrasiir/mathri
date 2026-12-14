@@ -11,6 +11,7 @@ module
 
 public import Mathri.Cos.F32.CR.Cert
 import Mathri.F32.SinTMD
+import Mathri.Cos.F32.CR.Cert.Hard
 
 @[expose] public section
 

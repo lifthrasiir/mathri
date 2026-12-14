@@ -154,7 +154,7 @@ def goodCells : List (ℕ × Bool × ℕ × ℕ × ℕ) := [
 /-- The inputs checked one by one. -/
 def listed (w : ℕ) : Bool := (log2fHard.lookup w).isSome || goodCells.any (·.1 == w)
 
-theorem hard_ok : hardCells.all hardCellOK = true := by
+private theorem hard_ok : hardCells.all hardCellOK = true := by
   decide +kernel
 
 private theorem hard_cover : log2fHard.all (fun p => hardCells.any (·.1 == p.1)) = true := by
