@@ -889,6 +889,10 @@ public import Mathri.Tan.F32.Err
 public import Mathri.Tan.F32.Fn
 public import Mathri.Tan.F32.Inst
 public import Mathri.Tan.F32.Lower
+public import Mathri.Tan.F32.P0.Err
+public import Mathri.Tan.F32.P0.Fn
+public import Mathri.Tan.F32.P0.Gen
+public import Mathri.Tan.F32.P0.Spec
 public import Mathri.Tan.F32.Tiny
 public import Mathri.Tan.F64.CR.Acc
 public import Mathri.Tan.F64.CR.AccDiv
