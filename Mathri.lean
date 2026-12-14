@@ -797,6 +797,13 @@ public import Mathri.Sinh.F32.CR.TMD
 public import Mathri.Sinh.F32.Fn
 public import Mathri.Sinh.F32.Inst
 public import Mathri.Sinh.F32.Kernel
+public import Mathri.Sinh.F32.P0.Fn
+public import Mathri.Sinh.F32.P0.Inst
+public import Mathri.Sinh.F32.P0.Kernel
+public import Mathri.Sinh.F32.P0.Poly
+public import Mathri.Sinh.F32.P0.Spec
+public import Mathri.Sinh.F32.P0.TanhKernel
+public import Mathri.Sinh.F32.P0.TanhSpec
 public import Mathri.Sinh.F32.Poly
 public import Mathri.Sinh.F32.Spec
 public import Mathri.Sinh.F64.CR.Acc

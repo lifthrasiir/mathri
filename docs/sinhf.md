@@ -11,10 +11,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_sinhf_cr_x4` | 106 / 14.3<br>(106 / 14.4) | 271 / 70.3<br>(272 / 70.2) | 273 / 70.2<br>(273 / 70.2) | 273 / 70.0<br>(274 / 70.1) |
 | `mathri_sinhf_cr_x8` | 168 / 14.0<br>(169 / 14.0) | 400 / 48.0<br>(400 / 48.1) | 400 / 48.1<br>(400 / 48.1) | 410 / 48.9<br>(411 / 49.0) |
 | `mathri_sinhf_cr_x16` | 231 / 12.5<br>(231 / 12.4) | 603 / 37.2<br>(600 / 36.8) | 604 / 37.1<br>(600 / 37.0) | 614 / 37.8<br>(611 / 37.4) |
-| `mathri_sinhf_p0` | 75.0 / 15.4<br>(75.0 / 15.4) | 77.4 / 16.7<br>(77.4 / 16.7) | 77.4 / 16.7<br>(77.4 / 16.7) | 77.3 / 16.7<br>(77.4 / 16.7) |
-| `mathri_sinhf_p0_x4` | 90.8 / 11.2<br>(90.8 / 11.3) | 103 / 14.1<br>(103 / 14.1) | 103 / 14.1<br>(102 / 14.1) | 103 / 14.1<br>(102 / 14.1) |
-| `mathri_sinhf_p0_x8` | 148 / 11.2<br>(148 / 11.5) | 177 / 14.1<br>(176 / 14.2) | 177 / 14.1<br>(176 / 14.1) | 176 / 14.1<br>(176 / 14.3) |
-| `mathri_sinhf_p0_x16` | 205 / 11.0<br>(205 / 11.0) | 245 / 12.9<br>(245 / 12.9) | 245 / 13.0<br>(244 / 13.0) | 244 / 12.9<br>(244 / 13.0) |
+| `mathri_sinhf_p0` | 77.7 / 15.5<br>(77.7 / 15.5) | 77.7 / 16.2<br>(77.8 / 15.5) | 77.7 / 16.2<br>(77.7 / 15.5) | 77.6 / 16.2<br>(77.7 / 15.5) |
+| `mathri_sinhf_p0_x4` | 103 / 14.1<br>(103 / 14.1) | 103 / 14.1<br>(103 / 14.1) | 103 / 14.1<br>(103 / 14.1) | 103 / 14.0<br>(103 / 14.1) |
+| `mathri_sinhf_p0_x8` | 163 / 13.7<br>(163 / 13.5) | 163 / 13.6<br>(163 / 13.6) | 162 / 13.6<br>(163 / 13.6) | 163 / 13.6<br>(163 / 13.6) |
+| `mathri_sinhf_p0_x16` | 231 / 12.7<br>(233 / 12.7) | 231 / 12.8<br>(231 / 12.8) | 231 / 12.8<br>(231 / 12.8) | 231 / 12.7<br>(231 / 12.8) |
 | `mathri_sinhf_in` | 90.0 / 19.3<br>(90.1 / 19.3) | 175 / 175<br>(174 / 175) | 175 / 175<br>(174 / 175) | 174 / 175<br>(174 / 175) |
 | `mathri_sinhf_in_x4` | 120 / 17.3<br>(120 / 17.3) | 213 / 54.0<br>(213 / 54.0) | 213 / 54.0<br>(213 / 54.0) | 214 / 54.2<br>(213 / 53.9) |
 | `mathri_sinhf_in_x8` | 181 / 16.3<br>(181 / 16.4) | 281 / 34.3<br>(282 / 34.4) | 281 / 34.3<br>(282 / 34.3) | 282 / 34.3<br>(281 / 34.5) |
@@ -24,10 +24,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_coshf_cr_x4` | 81.2 / 9.8<br>(81.1 / 9.8) | 240 / 61.9<br>(240 / 61.3) | 241 / 61.8<br>(241 / 62.2) | 243 / 61.6<br>(242 / 61.4) |
 | `mathri_coshf_cr_x8` | 125 / 8.8<br>(125 / 8.8) | 329 / 39.0<br>(329 / 39.1) | 330 / 39.2<br>(330 / 39.2) | 339 / 39.9<br>(339 / 40.0) |
 | `mathri_coshf_cr_x16` | 197 / 9.9<br>(195 / 10.0) | 524 / 32.2<br>(524 / 32.2) | 527 / 32.0<br>(524 / 31.9) | 536 / 32.4<br>(535 / 32.5) |
-| `mathri_coshf_p0` | 64.2 / 13.1<br>(64.1 / 13.1) | 76.9 / 14.2<br>(76.8 / 14.3) | 76.8 / 14.3<br>(76.9 / 14.2) | 76.9 / 14.3<br>(76.9 / 14.3) |
-| `mathri_coshf_p0_x4` | 73.2 / 8.4<br>(72.9 / 8.4) | 85.9 / 11.6<br>(85.9 / 11.6) | 85.9 / 11.6<br>(86.0 / 11.6) | 85.8 / 11.6<br>(85.8 / 11.6) |
-| `mathri_coshf_p0_x8` | 116 / 8.0<br>(116 / 8.0) | 145 / 11.0<br>(145 / 11.0) | 145 / 11.0<br>(145 / 11.0) | 145 / 11.1<br>(145 / 11.0) |
-| `mathri_coshf_p0_x16` | 157 / 8.2<br>(157 / 8.1) | 202 / 11.2<br>(202 / 11.2) | 202 / 11.5<br>(202 / 11.2) | 202 / 11.4<br>(203 / 11.1) |
+| `mathri_coshf_p0` | 76.1 / 13.8<br>(76.0 / 13.8) | 76.1 / 13.8<br>(76.1 / 13.9) | 76.1 / 13.8<br>(76.1 / 13.8) | 76.1 / 13.8<br>(76.1 / 13.9) |
+| `mathri_coshf_p0_x4` | 85.6 / 11.4<br>(85.6 / 11.4) | 85.6 / 11.5<br>(85.6 / 11.5) | 85.6 / 11.5<br>(85.7 / 11.5) | 85.6 / 11.5<br>(85.7 / 11.4) |
+| `mathri_coshf_p0_x8` | 131 / 10.7<br>(131 / 10.6) | 131 / 10.7<br>(131 / 10.6) | 132 / 10.7<br>(131 / 10.7) | 131 / 10.8<br>(131 / 10.7) |
+| `mathri_coshf_p0_x16` | 187 / 10.3<br>(187 / 10.8) | 187 / 10.2<br>(187 / 10.6) | 187 / 10.1<br>(187 / 10.6) | 187 / 10.2<br>(187 / 10.7) |
 | `mathri_coshf_in` | 85.5 / 17.4<br>(85.5 / 17.4) | 170 / 171<br>(170 / 171) | 170 / 171<br>(170 / 170) | 170 / 171<br>(170 / 170) |
 | `mathri_coshf_in_x4` | 96.9 / 13.9<br>(96.9 / 13.9) | 192 / 49.4<br>(192 / 49.4) | 191 / 48.7<br>(192 / 48.9) | 192 / 49.1<br>(192 / 48.9) |
 | `mathri_coshf_in_x8` | 142 / 12.7<br>(142 / 12.8) | 238 / 29.3<br>(238 / 29.2) | 238 / 29.3<br>(238 / 29.2) | 238 / 29.2<br>(237 / 29.3) |
@@ -80,7 +80,7 @@ The ends of the range:
 
 With the kernels within `28`, `5` and `36·2^-53` of the functions, far below half an ulp, `mathri_sinhf_p0`, `mathri_coshf_p0` and `mathri_tanhf_p0` are faithful with no axiom (`sinhfFn_faithful`, `coshfFn_faithful` and `tanhfFn_faithful` in [`Mathri/Sinh/F32/Spec.lean`](../Mathri/Sinh/F32/Spec.lean); the programs are `Mathri.Sinh.F32.Inst`). The exhaustive test `tests/exhaustive_sinf.c` checks them on all 2<sup>32</sup> words against MPFR (through the reference table of the function, `tests/reftab.h`), with the special inputs above.
 
-The programs use no FMA, so each is its own FMA-free program and gives the same bits on every target.
+These programs use no FMA. `mathri_<f>_cr` is such a program (below), so it is its own FMA-free program and gives the same bits on every target. `mathri_<f>_p0` runs them with an FMA core and another last rounding, and their FMA-free variants run them as they are ([below](#directed-rounding-modes)).
 
 ## Correct rounding
 
@@ -111,9 +111,19 @@ The strict axioms `Mathri.TMD.sinhf_in_tmd`, `coshf_in_tmd` and `tanhf_in_tmd` (
 
 ## Directed rounding modes
 
-`mathri_tanhf_p0`, the hidden work programs `mathri_sinhf_p0_any` and `mathri_coshf_p0_any`, and their SPMD versions have no rounding-mode guard: they are faithful in every rounding mode (theorems `Mathri.Sinh.F32.Inst.{sinhf_p0w,coshf_p0w,tanhf_p0}_any`, listed in `Mathri.Registry.anyModes32`; proofs in `Mathri/Sinh/F32/AnyMode/`). Each binary64 operation rounds in the caller's mode and is bounded by twice its round-to-nearest error. In any mode the kernel of `cosh` is within `2^-44·cosh a` and that of `sinh` within `2^-41·sinh a` (`2^-51` on the polynomial below 1/8). `tanh`, their quotient, is within `2^-34·tanh a`, with the division bounded by `Mathri.F64.divM_err` ([`Mathri/F64/ModeDiv.lean`](../Mathri/F64/ModeDiv.lean)). The last rounding, to binary32, is on the words (`F32.rndWF`, see [expf.md](expf.md#directed-rounding-modes)). It also raises underflow on a subnormal result, so the programs no longer raise it separately. Round-to-nearest results are those of before.
+`mathri_sinhf_p0`, `mathri_coshf_p0`, `mathri_tanhf_p0` and their SPMD versions have no rounding-mode guard, with FMA or without: the programs and their FMA-free variants are faithful in every rounding mode (theorems `Mathri.Sinh.F32.P0.Inst.{sinhf,coshf,tanhf}_p0_any` and `…_p0NoFma_any`, listed in `Mathri.Registry.anyModes32` and `anyModes32NoFma`; proofs in `Mathri/Sinh/F32/AnyMode/` and `Mathri/Sinh/F32/P0/`). With FMA the exponentials run the kernel of `mathri_expf_p0` (`Mathri.Exp.efKerFmaM`, [expf.md](expf.md#directed-rounding-modes)), and the polynomial below 1/8 runs Horner's scheme in `a²` one FMA per step, with its last step one FMA:
 
-The last rounding on the words costs about 11 cycles of latency against the hardware's conversion. So `mathri_sinhf_p0` and `mathri_coshf_p0` are the same kernels rounded by the conversion, which is faithful only in round-to-nearest (`sinhfFnR_faithful`, `coshfFnR_faithful` in `Mathri/Sinh/F32/AnyMode/Spec.lean`, from `Mathri.F32.NearLast`). Outside round-to-nearest they return `mathri_<f>_p0_any` instead, with no mode switch (`MATHRI_RM_ALT`; theorems `Mathri.Registry.sinhf_p0_any` and `coshf_p0_any`, listed in `Mathri.Registry.altModes32`). `sinhf` raises underflow on a subnormal result through the conversion's result, since that conversion is exact there.
+    a2 = a·a,  q = fma(a2, fma(a2, fma(a2, S9, S7), S5), S3),  y = fma(a·a2, q, a)
+
+The FMA-free variants run the kernels of `mathri_<f>_cr`. Each binary64 operation rounds in the caller's mode and is bounded by twice its round-to-nearest error; the kernels take the exponential and the polynomial as parameters (`sinhKerGM`, `coshKerGM`, `tanhKerGM`), so one proof covers both. In any mode the kernel of `cosh` is within `2^-44·cosh a` and that of `sinh` within `2^-41·sinh a` (`2^-51` on the polynomial below 1/8, `shPolyFmaM_spec` with FMA). `tanh`, their quotient, is within `2^-34·tanh a`, with the division bounded by `Mathri.F64.divM_err` ([`Mathri/F64/ModeDiv.lean`](../Mathri/F64/ModeDiv.lean)). The last rounding, to binary32, is `Mathri.F32.rndBIR`: the hardware's conversion in round-to-nearest, the rounding on the words in the other modes (see [expf.md](expf.md#directed-rounding-modes)). The rounding on the words raises underflow on a subnormal result, but in round-to-nearest the binary64 value there is often `x` itself, whose conversion is exact, so `sinhf` and `tanhf` raise it on the rounded result (`oddIRB`; Annex F requires it). Round-to-nearest results stay faithful, but with FMA they may differ from those of before.
+
+On the M4, with the rounding on the words in every mode and without FMA, in round-to-nearest:
+- `sinhf`: 17.1 / 3.7 with the guard, 17.6 / 3.6 without.
+- `coshf`: 14.4 / 3.0 with the guard, 17.3 / 3.3 without.
+- `tanhf`: 19.3 / 4.0 with the guard, 20.0 / 4.2 without.
+- The x16 versions lose about 0.5 ns per element.
+
+In round-down the three scalar functions were 17.5 / 3.7, 17.1 / 3.4 and 20.1 / 4.0, where the guard's mode switch cost 35.1 / 35.6, 33.2 / 34.3 and 37.6 / 38.6.
 
 In round-down, round-up and round-toward-zero, `mathri_<f>_cr` and its SPMD versions return the end of `mathri_<f>_in` that the mode selects (`Mathri.Dir32.isRound`, see the [README](../README.md#building)). Past the overflow threshold that end is the largest finite binary32 or `±∞`, as IEEE 754 rounds in those modes. They run `mathri_<f>_cr`'s own program first in round-to-nearest, for its exception flags.
 
