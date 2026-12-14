@@ -76,7 +76,7 @@ The other inputs are fixed, on the words:
 
 `acoshf` tests `ux - 0x3f800000` against `0x40000000` and `0x40000001`, which separates the finite `x ≥ 1` and `+∞` from the rest with one subtraction.
 
-The programs use no FMA (the `log2` kernel is its FMA-free one), so each is its own FMA-free program and gives the same bits on every target. The exhaustive test `tests/exhaustive_sinf.c` checks the `_p0` programs on all 2<sup>32</sup> words against MPFR (through the reference table of the function, `tests/reftab.h`), with the special inputs above.
+These programs use no FMA (the `log2` kernel is its FMA-free one). `mathri_<f>_cr` is such a program, so it is its own FMA-free program and gives the same bits on every target; `mathri_<f>_p0` runs it with a `log2` kernel with FMA and another last rounding, and its FMA-free variant as it is ([below](#directed-rounding-modes)). The exhaustive test `tests/exhaustive_sinf.c` checks the `_p0` programs on all 2<sup>32</sup> words against MPFR (through the reference table of the function, `tests/reftab.h`), with the special inputs above.
 
 ## Correct rounding
 
@@ -105,17 +105,22 @@ The 2<sup>-150</sup> keeps `+0` out of reach of the kernels' values. The kernel 
 
 ## Directed rounding modes
 
-`mathri_asinhf_p0`, `mathri_acoshf_p0`, `mathri_atanhf_p0` and their SPMD versions have no rounding-mode guard: they are faithful in every rounding mode (theorems `Mathri.Asinh.F32.Inst.{asinhf,acoshf,atanhf}_p0_any`; proofs in `Mathri/Asinh/F32/AnyMode/`). Each binary64 operation rounds in the caller's mode and is bounded by twice its round-to-nearest error. Division and square root are bounded by `Mathri.F64.divM_spec` and `sqrtM_spec` ([`Mathri/F64/ModeDiv.lean`](../Mathri/F64/ModeDiv.lean), [`ModeSqrt.lean`](../Mathri/F64/ModeSqrt.lean)). The log kernel is within `2^-47` of `log2 x`, the `log1p` step within `2^-30` relative, and every kernel within `2^-28` relative. The last rounding, to binary32, is on the words (`Mathri.F32.rndWF`, see [expf.md](expf.md#directed-rounding-modes)).
+`mathri_asinhf_p0`, `mathri_acoshf_p0`, `mathri_atanhf_p0` and their SPMD versions have no rounding-mode guard, with FMA or without: the programs and their FMA-free variants are faithful in every rounding mode (theorems `Mathri.Asinh.F32.P0.Inst.{asinhf,acoshf,atanhf}_p0_any` and `…_p0NoFma_any`, listed in `Mathri.Registry.anyModes32` and `anyModes32NoFma`; proofs in `Mathri/Asinh/F32/AnyMode/` and `Mathri/Asinh/F32/P0/`). With FMA the binary64 `log2` kernel runs an FMA at each step of its polynomial (Estrin's scheme) and two in its low part (`l64fKerIR` in `Mathri/Asinh/F32/P0/Fn.lean`):
+
+    q  = fma(w2, fma(w2, fma(wh, C7, C6), fma(wh, C5, C4)), fma(wh, C3, C2)),  w2 = wh·wh
+    lo = fma(wh·(wh + (zl + zl)), q, fma(wh, cl, zl·C1h))
+
+The FMA-free variants run the FMA-free kernel. In any mode either kernel is within `2^-47` of `log2 x` (`l64fKerM_spec`, `l64nKerM_spec`), and the rest of the proof takes the kernel as a parameter (`LKerOK`). Each binary64 operation rounds in the caller's mode and is bounded by twice its round-to-nearest error. Division and square root are bounded by `Mathri.F64.divM_spec` and `sqrtM_spec` ([`Mathri/F64/ModeDiv.lean`](../Mathri/F64/ModeDiv.lean), [`ModeSqrt.lean`](../Mathri/F64/ModeSqrt.lean)). The `log1p` step within `2^-30` relative, and every kernel within `2^-28` relative. The last rounding, to binary32, is `Mathri.F32.rndBIR`: the hardware's conversion in round-to-nearest, the rounding on the words in the other modes (see [expf.md](expf.md#directed-rounding-modes)).
 
 In round-up, the old kernels of `asinhf` and `atanhf` lost accuracy below about `2^-65`, through a cancellation around `1 + 2^-52`. Below `2^-12` they now return `x` itself, which is `RN(f(x))` there.
 
-On the M4, in round-to-nearest:
+On the M4, without FMA and with the rounding on the words in every mode, in round-to-nearest:
 - `asinhf`: 27.9 / 6.0 with the guard, 28.4 / 6.1 without.
 - `acoshf`: 22.5 / 5.3 with the guard, 25.2 / 5.8 without.
 - `atanhf`: 23.7 / 5.5 with the guard, 24.4 / 5.6 without.
 - The x16 versions go from about 2.6–3.0 to 3.2–3.5 ns per element.
 
-In round-down the scalar functions are 28.5 / 6.3, 25.3 / 5.7 and 24.4 / 5.5, where the guard's mode switch cost 44.7 / 44.9, 40.0 / 40.7 and 40.9 / 41.6.
+In round-down the scalar functions were 28.5 / 6.3, 25.3 / 5.7 and 24.4 / 5.5, where the guard's mode switch cost 44.7 / 44.9, 40.0 / 40.7 and 40.9 / 41.6.
 
 In round-down, round-up and round-toward-zero, `mathri_<f>_cr` and its SPMD versions return the end of `mathri_<f>_in` that the mode selects (`Mathri.Dir32.isRound`, see the [README](../README.md#building)), on the domain of the function. They run `mathri_<f>_cr`'s own program first in round-to-nearest, for its exception flags.
 
