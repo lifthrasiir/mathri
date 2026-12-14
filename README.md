@@ -55,7 +55,7 @@ When `MATHRI_IMPLS` is set to 1 (typically for tests), `mathri.h` also declares 
 | **[`cos`](docs/cos.md)** | 69.9 / 21.3 | 72.4 / 22.1 | 46.3 / 12.0 | 91.6 / 25.5 | [`cos_tmd`](Mathri/Cos/F64/CR/TMD.lean#L39) |
 | **[`cosf`](docs/cosf.md)** | 46.5 / 18.9 | 45.1 / 10.1 | 51.5 / 9.1 | 67.1 / 12.1 | ([`cosf_tmd`](Mathri/Cos/F32/CR/TMD.lean#L94)) |
 | **[`cosh`](docs/sinh.md)** | 58.3 / 15.3 | 61.5 / 19.3 | 57.3 / 15.3 |  | [`cosh_tmd`](Mathri/Sinh/F64/CR/TMD.lean#L36) |
-| **[`coshf`](docs/sinhf.md)** | 38.6 / 8.1 | 63.7 / 13.4 | 76.1 / 13.8 | 85.5 / 17.4 | ([`coshf_tmd`](Mathri/Sinh/F32/CR/TMD.lean#L92)) |
+| **[`coshf`](docs/sinhf.md)** | 38.6 / 8.1 | 63.7 / 13.4 | 64.2 / 13.1 | 85.5 / 17.4 | ([`coshf_tmd`](Mathri/Sinh/F32/CR/TMD.lean#L92)) |
 | **[`cospi`](docs/pi.md)** | 48.1 / 20.6 | 87.5 / 25.8 | 62.5 / 11.1 | 109 / 29.5 | [`sinpi_tmd`](Mathri/Pi/F64/CR/TMD.lean#L55), [`cospi_tmd`](Mathri/Pi/F64/CR/TMD.lean#L58), [`pix_tmd`](Mathri/Pi/F64/CR/TMD.lean#L70) |
 | **[`cospif`](docs/pif.md)** | 43.6 / 20.4 | 47.1 / 9.0 | 61.1 / 14.0 | 69.0 / 12.0 | ([`cospif_tmd`](Mathri/Pi/F32/CR/TMD.lean#L116)) |
 | **[`exp`](docs/exp.md)** | 64.8 / 19.1 | 79.2 / 25.0 | 73.3 / 23.5 | 83.8 / 27.1 | [`exp_tmd`](Mathri/Exp/F64/CR/TMD.lean#L38) |
@@ -77,7 +77,7 @@ When `MATHRI_IMPLS` is set to 1 (typically for tests), `mathri.h` also declares 
 | **[`sin`](docs/sin.md)** | 69.2 / 21.2 | 72.2 / 21.8 | 44.8 / 10.5 | 93.4 / 26.1 | [`sin_tmd`](Mathri/Sin/F64/CR/TMD.lean#L39) |
 | **[`sinf`](docs/sinf.md)** | 46.1 / 17.7 | 44.1 / 10.0 | 51.3 / 9.4 | 65.9 / 12.1 | ([`sinf_tmd`](Mathri/Sin/F32/CR/TMD.lean#L91)) |
 | **[`sinh`](docs/sinh.md)** | 59.6 / 15.5 | 70.4 / 24.2 | 61.8 / 16.7 |  | [`sinh_tmd`](Mathri/Sinh/F64/CR/SinhTMD.lean#L36) |
-| **[`sinhf`](docs/sinhf.md)** | 42.1 / 11.8 | 75.2 / 16.0 | 77.7 / 15.5 | 90.0 / 19.3 | ([`sinhf_tmd`](Mathri/Sinh/F32/CR/TMD.lean#L87)) |
+| **[`sinhf`](docs/sinhf.md)** | 42.1 / 11.8 | 75.2 / 16.0 | 75.0 / 15.4 | 90.0 / 19.3 | ([`sinhf_tmd`](Mathri/Sinh/F32/CR/TMD.lean#L87)) |
 | **[`sinpi`](docs/pi.md)** | 47.6 / 19.9 | 88.6 / 25.0 | 71.5 / 11.8 | 99.7 / 27.6 | [`sinpi_tmd`](Mathri/Pi/F64/CR/TMD.lean#L55), [`cospi_tmd`](Mathri/Pi/F64/CR/TMD.lean#L58), [`pix_tmd`](Mathri/Pi/F64/CR/TMD.lean#L70) |
 | **[`sinpif`](docs/pif.md)** | 43.2 / 20.0 | 56.5 / 8.5 | 61.0 / 10.0 | 71.8 / 11.5 | ([`sinpif_tmd`](Mathri/Pi/F32/CR/TMD.lean#L111)) |
 | **[`tan`](docs/tan.md)** | 78.7 / 22.3 | 130 / 71.3 | 76.8 / 28.9 | 153 / 75.6 | [`tan_tmd`](Mathri/Tan/F64/CR/TMD.lean#L51) |

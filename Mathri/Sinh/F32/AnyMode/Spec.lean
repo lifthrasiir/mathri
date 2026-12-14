@@ -3,7 +3,8 @@
 rounding mode, with no axiom: the kernels in the mode `m` are within `2^-41·sinh a` and
 `2^-44·cosh a` (`sinhKerM_spec`, `coshKerM_spec`), and the last rounding, on the words, is at least
 as close as rounding to nearest (`Mathri.F32.rndWF_spec`), so faithful
-(`Mathri.F32.faithful_of_le`). The ends of the range do not round; at `±0` the program returns `x`
+(`Mathri.F32.faithful_of_le`); so is the hardware's rounding in round-to-nearest, which
+`sinhfFnR` and `coshfFnR` end in (`Mathri.F32.NearLast`). The ends of the range do not round; at `±0` the program returns `x`
 once the kernel at `+0` rounds to `+0` in each mode (checked by evaluation in the instance).
 -/
 module
@@ -11,6 +12,7 @@ module
 public import Mathri.Sinh.F32.Spec
 public import Mathri.Sinh.F32.AnyMode.Kernel
 import Mathri.Sin.F32.P0.Faithful
+public import Mathri.F32.LastRnd
 import Mathri.Sin.F32.P0.CW
 
 @[expose] public section
@@ -69,29 +71,27 @@ private theorem sinhfGW_zeros {fin : BitVec 32 → Binary32} (h : fin 0#32 = Exe
       decide
     unfold sinhfGW; rw [e, h]; decide
 
-/-- **`sinhf`, faithful in every rounding mode**, with no axiom. -/
-theorem sinhfFnW_faithful {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il d3 d5 d7 d9 : ℚ}
+/-- **`sinhf`, faithful**, the kernel run in `m` and rounded last by any `R` at least as close as
+`RN` (`F32.NearLast`). -/
+theorem sinhfGW_faithful {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il d3 d5 d7 d9 : ℚ}
     (hI : ShInst S c1 c2 c3 c4 c5 n il d3 d5 d7 d9)
-    (hP : e2PolyOK63 c1 c2 c3 c4 c5 (1 / 2 ^ 50) = true) (name : String) (m : Mode)
-    (hz : F32.rndWF (sinhKerM m S 0#32) = ExecFloat.Binary.ofNatBits 0) :
-    SinhSpec32 ((sinhfFnW S name).runM m) 0 := by
-  have hrun : (sinhfFnW S name).runM m = sinhfGW (fun ax => F32.rndWF (sinhKerM m S ax)) :=
-    funext (sinhfFnW_runM m S name)
-  rw [hrun]
-  have hzs := sinhfGW_zeros (fin := fun ax => F32.rndWF (sinhKerM m S ax)) hz
-  obtain ⟨hn, hi, hni, ho, hno⟩ := sinhfGW_ends (fun ax => F32.rndWF (sinhKerM m S ax))
+    (hP : e2PolyOK63 c1 c2 c3 c4 c5 (1 / 2 ^ 50) = true) {R : Binary64 → Binary32}
+    (hR : F32.NearLast R) (m : Mode) (hz : R (sinhKerM m S 0#32) = ExecFloat.Binary.ofNatBits 0) :
+    SinhSpec32 (sinhfGW (fun ax => R (sinhKerM m S ax))) 0 := by
+  have hzs := sinhfGW_zeros (fin := fun ax => R (sinhKerM m S ax)) hz
+  obtain ⟨hn, hi, hni, ho, hno⟩ := sinhfGW_ends (fun ax => R (sinhKerM m S ax))
   refine ⟨fun x hx hs => ?_, ho, hno, hi, hni, hn, hzs⟩
   by_cases h0 : F32.val x = 0
   · rw [hzs x hx h0, h0, Real.sinh_zero, sub_zero, abs_zero]
     exact ⟨hx, mul_nonneg (by positivity) (ulp_nonneg 0)⟩
   have hb := below_thr_sinh hx hs
-  have e : sinhfGW (fun ax => F32.rndWF (sinhKerM m S ax)) x =
-      sgnOr (F32.rndWF (sinhKerM m S (wordOf x &&& 0x7fffffff#32))) (wordOf x) := by
+  have e : sinhfGW (fun ax => R (sinhKerM m S ax)) x =
+      sgnOr (R (sinhKerM m S (wordOf x &&& 0x7fffffff#32))) (wordOf x) := by
     unfold sinhfGW; rw [ite_eq_left_of_eq_true _ _ (eq_true hb)]
   rw [e]
   obtain ⟨fK, eK, hK⟩ := sinhKerM_spec m hI hP hx (abs_le_thr hx hb) h0
   have hF0 : 0 ≤ Real.sinh (|F32.val x|) := Real.sinh_nonneg_iff.2 (abs_nonneg _)
-  obtain ⟨f, eW⟩ := F32.rndWF_faithful_nonneg fK hF0 eK (by norm_num) hK
+  obtain ⟨f, eW⟩ := hR.faithful_nonneg fK hF0 eK (by norm_num) hK
   obtain ⟨f', e'⟩ := odd_sign Real.sinh_neg hx f
   refine ⟨f', ?_⟩
   rw [e', abs_mul, zpow_zero, one_mul]
@@ -104,6 +104,26 @@ theorem sinhfFnW_faithful {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il d3 
   have : |(if ExecFloat.Binary.toNatBits x < 2 ^ 31 then (1 : ℝ) else -1)| = 1 := by
     split_ifs <;> simp
   rw [this, one_mul]; exact eW
+
+/-- **`sinhf`, faithful in every rounding mode**, with no axiom. -/
+theorem sinhfFnW_faithful {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il d3 d5 d7 d9 : ℚ}
+    (hI : ShInst S c1 c2 c3 c4 c5 n il d3 d5 d7 d9)
+    (hP : e2PolyOK63 c1 c2 c3 c4 c5 (1 / 2 ^ 50) = true) (name : String) (m : Mode)
+    (hz : F32.rndWF (sinhKerM m S 0#32) = ExecFloat.Binary.ofNatBits 0) :
+    SinhSpec32 ((sinhfFnW S name).runM m) 0 := by
+  rw [show (sinhfFnW S name).runM m = sinhfGW (fun ax => F32.rndWF (sinhKerM m S ax)) from
+    funext (sinhfFnW_runM m S name)]
+  exact sinhfGW_faithful hI hP F32.rndWF_near m hz
+
+/-- **`sinhf` with the hardware's last rounding, faithful** in round-to-nearest. -/
+theorem sinhfFnR_faithful {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il d3 d5 d7 d9 : ℚ}
+    (hI : ShInst S c1 c2 c3 c4 c5 n il d3 d5 d7 d9)
+    (hP : e2PolyOK63 c1 c2 c3 c4 c5 (1 / 2 ^ 50) = true) (name : String)
+    (hz : F64.rndF (sinhKerM .nearest S 0#32) = ExecFloat.Binary.ofNatBits 0) :
+    SinhSpec32 (sinhfFnR S name).run 0 := by
+  rw [show (sinhfFnR S name).run = sinhfGW (fun ax => F64.rndF (sinhKerM .nearest S ax)) from
+    funext (sinhfFnR_run S name)]
+  exact sinhfGW_faithful hI hP F32.rndF_near .nearest hz
 
 /-! ## coshf -/
 
@@ -129,24 +149,41 @@ private theorem coshfGW_ends (fin : BitVec 32 → Binary32) :
   · unfold coshfGW; simp +decide only [ite_true, ite_false]
   · unfold coshfGW; simp +decide only [ite_true, ite_false]
 
+/-- **`coshf`, faithful**, the kernel run in `m` and rounded last by any `R` at least as close as
+`RN` (`F32.NearLast`). -/
+theorem coshfGW_faithful {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il : ℚ}
+    (hI : Mathri.Exp.EfInst S.E c1 c2 c3 c4 c5 n il)
+    (hP : e2PolyOK63 c1 c2 c3 c4 c5 (1 / 2 ^ 50) = true) {R : Binary64 → Binary32}
+    (hR : F32.NearLast R) (m : Mode) :
+    CoshSpec32 (coshfGW (fun ax => R (coshKerM m S ax))) 0 := by
+  refine ⟨fun x hx hs => ?_, coshfGW_ends _⟩
+  have hb := below_thr hx hs
+  have e : coshfGW (fun ax => R (coshKerM m S ax)) x =
+      R (coshKerM m S (wordOf x &&& 0x7fffffff#32)) := by
+    unfold coshfGW; rw [ite_eq_left_of_eq_true _ _ (eq_true hb)]
+  rw [e]
+  obtain ⟨fK, eK, hK⟩ := coshKerM_spec m hI hP hx (abs_le_thr hx hb)
+  have hF0 : 0 ≤ Real.cosh (F32.val x) := (Real.cosh_pos _).le
+  obtain ⟨f, eW⟩ := hR.faithful_nonneg fK hF0 eK (by norm_num) hK
+  exact ⟨f, by rw [zpow_zero, one_mul]; exact eW⟩
+
 /-- **`coshf`, faithful in every rounding mode**, with no axiom. -/
 theorem coshfFnW_faithful {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il : ℚ}
     (hI : Mathri.Exp.EfInst S.E c1 c2 c3 c4 c5 n il)
     (hP : e2PolyOK63 c1 c2 c3 c4 c5 (1 / 2 ^ 50) = true) (name : String) (m : Mode) :
     CoshSpec32 ((coshfFnW S name).runM m) 0 := by
-  have hrun : (coshfFnW S name).runM m = coshfGW (fun ax => F32.rndWF (coshKerM m S ax)) :=
-    funext (coshfFnW_runM m S name)
-  rw [hrun]
-  refine ⟨fun x hx hs => ?_, coshfGW_ends _⟩
-  have hb := below_thr hx hs
-  have e : coshfGW (fun ax => F32.rndWF (coshKerM m S ax)) x =
-      F32.rndWF (coshKerM m S (wordOf x &&& 0x7fffffff#32)) := by
-    unfold coshfGW; rw [ite_eq_left_of_eq_true _ _ (eq_true hb)]
-  rw [e]
-  obtain ⟨fK, eK, hK⟩ := coshKerM_spec m hI hP hx (abs_le_thr hx hb)
-  have hF0 : 0 ≤ Real.cosh (F32.val x) := (Real.cosh_pos _).le
-  obtain ⟨f, eW⟩ := F32.rndWF_faithful_nonneg fK hF0 eK (by norm_num) hK
-  exact ⟨f, by rw [zpow_zero, one_mul]; exact eW⟩
+  rw [show (coshfFnW S name).runM m = coshfGW (fun ax => F32.rndWF (coshKerM m S ax)) from
+    funext (coshfFnW_runM m S name)]
+  exact coshfGW_faithful hI hP F32.rndWF_near m
+
+/-- **`coshf` with the hardware's last rounding, faithful** in round-to-nearest. -/
+theorem coshfFnR_faithful {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il : ℚ}
+    (hI : Mathri.Exp.EfInst S.E c1 c2 c3 c4 c5 n il)
+    (hP : e2PolyOK63 c1 c2 c3 c4 c5 (1 / 2 ^ 50) = true) (name : String) :
+    CoshSpec32 (coshfFnR S name).run 0 := by
+  rw [show (coshfFnR S name).run = coshfGW (fun ax => F64.rndF (coshKerM .nearest S ax)) from
+    funext (coshfFnR_run S name)]
+  exact coshfGW_faithful hI hP F32.rndF_near .nearest
 
 /-- The same in round-to-nearest, for `Mathri.Sinh.CertifiedCoshf`. -/
 theorem coshfFnW_faithful_rn {S : ShWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il : ℚ}

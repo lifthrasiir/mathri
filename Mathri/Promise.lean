@@ -488,4 +488,18 @@ structure AltMode32 where
   /-- The theorem of `anyMode`, for the C file. -/
   theorem_ : String
 
+/-- A program `impl` run in round-to-nearest and `a`'s elsewhere keeps `impl`'s promise in every
+mode when `a`'s program promises the same accuracy in every mode. -/
+theorem AnyMode32.alt_any (a : AnyMode32) (impl : Impl a.F) (hacc : a.impl.acc = impl.acc)
+    (m : IR.Mode) : a.onRun (impl.fn.runAlt a.impl.fn m) impl.acc := by
+  by_cases h : m = .nearest
+  · rw [h, IR.Fn1.runAlt_nearest]; exact (a.promise_iff _ _).1 impl.sound
+  · rw [IR.Fn1.runAlt_ne _ _ h, ← hacc]; exact a.anyMode m
+
+/-- `impl`, run as `a`'s program outside round-to-nearest, `thm` naming `AnyMode32.alt_any` for
+the two (`Mathri.AltMode32`). -/
+def AnyMode32.alt (a : AnyMode32) (impl : Impl a.F) (hacc : a.impl.acc = impl.acc) (thm : String) :
+    AltMode32 :=
+  ⟨a.F, a.onRun, a.promise_iff, impl, a, a.alt_any impl hacc, thm⟩
+
 end Mathri

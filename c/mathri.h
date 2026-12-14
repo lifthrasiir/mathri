@@ -1537,6 +1537,14 @@ mathri_f32x8 mathri_impl_coshf_cr_x8(mathri_f32x8 x);
 #ifdef MATHRI_VEC512
 mathri_f32x16 mathri_impl_coshf_cr_x16(mathri_f32x16 x);
 #endif
+float mathri_impl_sinhf_p0_any(float x);
+mathri_f32x4 mathri_impl_sinhf_p0_any_x4(mathri_f32x4 x);
+#ifdef MATHRI_VEC256
+mathri_f32x8 mathri_impl_sinhf_p0_any_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16 mathri_impl_sinhf_p0_any_x16(mathri_f32x16 x);
+#endif
 float mathri_impl_tanhf_p0(float x);
 mathri_f32x4 mathri_impl_tanhf_p0_x4(mathri_f32x4 x);
 #ifdef MATHRI_VEC256
@@ -1552,6 +1560,14 @@ mathri_f32x8 mathri_impl_tanhf_cr_x8(mathri_f32x8 x);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f32x16 mathri_impl_tanhf_cr_x16(mathri_f32x16 x);
+#endif
+float mathri_impl_coshf_p0_any(float x);
+mathri_f32x4 mathri_impl_coshf_p0_any_x4(mathri_f32x4 x);
+#ifdef MATHRI_VEC256
+mathri_f32x8 mathri_impl_coshf_p0_any_x8(mathri_f32x8 x);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16 mathri_impl_coshf_p0_any_x16(mathri_f32x16 x);
 #endif
 float mathri_impl_asinhf_p0(float x);
 mathri_f32x4 mathri_impl_asinhf_p0_x4(mathri_f32x4 x);

@@ -271,10 +271,12 @@ def atan2f : Fam where
 def sinhf : Fam where
   F := Sinh.sinhf
   ladder := [sole Sinh.ofSinhf Sinh.F32.Inst.sinhf_p0, sole Sinh.ofSinhfCR Sinh.F32.Inst.sinhf_cr]
+  work := [sole Sinh.ofSinhf Sinh.F32.Inst.sinhf_p0w]
 
 def coshf : Fam where
   F := Sinh.coshf
   ladder := [sole Sinh.ofCoshf Sinh.F32.Inst.coshf_p0, sole Sinh.ofCoshfCR Sinh.F32.Inst.coshf_cr]
+  work := [sole Sinh.ofCoshf Sinh.F32.Inst.coshf_p0w]
 
 def tanhf : Fam where
   F := Sinh.tanhf
@@ -576,6 +578,28 @@ def dirs64 : List Dir64 :=
      Pi.ofPi64In Pi.F64.IN.Inst.tanpi_in Pi.F64.IN.Inst.tanpi_inNoFma,
      fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx fun n e => hd ⟨n, e⟩⟩]
 
+/-- The program run outside round-to-nearest by `mathri_sinhf_p0`. -/
+def sinhfAny : AnyMode32 :=
+  Sinh.anySinhf Sinh.F32.Inst.sinhf_p0w Sinh.F32.Inst.sinhf_p0w_any
+    "Mathri.Sinh.F32.Inst.sinhf_p0w_any"
+
+/-- `mathri_sinhf_p0` keeps its promise in every rounding mode: `mathri_sinhf_p0_any` outside
+round-to-nearest. -/
+theorem sinhf_p0_any (m : IR.Mode) :
+    Sinh.SinhSpec32 (Sinh.F32.Inst.sinhf_p0.fn.runAlt Sinh.F32.Inst.sinhf_p0w.fn m) 0 :=
+  sinhfAny.alt_any (Sinh.ofSinhf Sinh.F32.Inst.sinhf_p0) rfl m
+
+/-- The program run outside round-to-nearest by `mathri_coshf_p0`. -/
+def coshfAny : AnyMode32 :=
+  Sinh.anyCoshf Sinh.F32.Inst.coshf_p0w Sinh.F32.Inst.coshf_p0w_any
+    "Mathri.Sinh.F32.Inst.coshf_p0w_any"
+
+/-- `mathri_coshf_p0` keeps its promise in every rounding mode: `mathri_coshf_p0_any` outside
+round-to-nearest. -/
+theorem coshf_p0_any (m : IR.Mode) :
+    Sinh.CoshSpec32 (Sinh.F32.Inst.coshf_p0.fn.runAlt Sinh.F32.Inst.coshf_p0w.fn m) 0 :=
+  coshfAny.alt_any (Sinh.ofCoshf Sinh.F32.Inst.coshf_p0) rfl m
+
 /-- The binary32 programs proved in every rounding mode (`Mathri.AnyMode32`): printed without the
 rounding-mode guard. -/
 def anyModes32 : List AnyMode32 :=
@@ -583,10 +607,8 @@ def anyModes32 : List AnyMode32 :=
    Exp.anyExpf Exp.F32.P0.Gen.certified Exp.F32.P0.Gen.any "Mathri.Exp.F32.P0.Gen.any",
    Log2.anyLog2f Log2.F32.Inst.p0 Log2.F32.Inst.p0_any "Mathri.Log2.F32.Inst.p0_any",
    Log.anyLogf Log.F32.Inst.p0 Log.F32.Inst.p0_any "Mathri.Log.F32.Inst.p0_any",
-   Sinh.anySinhf Sinh.F32.Inst.sinhf_p0 Sinh.F32.Inst.sinhf_p0_any
-     "Mathri.Sinh.F32.Inst.sinhf_p0_any",
-   Sinh.anyCoshf Sinh.F32.Inst.coshf_p0 Sinh.F32.Inst.coshf_p0_any
-     "Mathri.Sinh.F32.Inst.coshf_p0_any",
+   sinhfAny,
+   coshfAny,
    Sinh.anyTanhf Sinh.F32.Inst.tanhf_p0 Sinh.F32.Inst.tanhf_p0_any
      "Mathri.Sinh.F32.Inst.tanhf_p0_any",
    Tan.anyTanf Tan.F32.Inst.p0 Tan.F32.Inst.p0_any "Mathri.Tan.F32.Inst.p0_any",
@@ -688,8 +710,8 @@ theorem logf_p1_any (m : IR.Mode) :
     Log.LogSpec32 (Log.F32.P1.Gen.p1.fn.runAlt Log.F32.Inst.p0.fn m) 1 :=
   Log.logf_alt _ _ Log.F32.Inst.p0_any (by decide) m
 
-/-- The binary32 programs in binary32 arithmetic that run, outside round-to-nearest, a program of
-`anyModes32` (`Mathri.AltMode32`): printed with `MATHRI_RM_ALT` in place of the guard. -/
+/-- The binary32 programs that run, outside round-to-nearest, a program of `anyModes32`
+(`Mathri.AltMode32`): printed with `MATHRI_RM_ALT` in place of the guard. -/
 def altModes32 : List AltMode32 :=
   [Exp2.altExp2f Exp2.F32.Inst.p1 Exp2.F32.P0.Gen.certified Exp2.F32.P0.Gen.any
      "Mathri.Exp2.F32.P0.Gen.any" exp2f_p1_any "Mathri.Registry.exp2f_p1_any",
@@ -710,7 +732,9 @@ def altModes32 : List AltMode32 :=
    Pi.altPi32 Pi.F32.Inst.cospif_p1 Pi.F32.Inst.cospif_p0 Pi.F32.Inst.cospif_p0_any
      "Mathri.Pi.F32.Inst.cospif_p0_any" cospif_p1_any "Mathri.Registry.cospif_p1_any",
    Pi.altPi32 Pi.F32.Inst.tanpif_p3 Pi.F32.Inst.tanpif_p0 Pi.F32.Inst.tanpif_p0_any
-     "Mathri.Pi.F32.Inst.tanpif_p0_any" tanpif_p3_any "Mathri.Registry.tanpif_p3_any"]
+     "Mathri.Pi.F32.Inst.tanpif_p0_any" tanpif_p3_any "Mathri.Registry.tanpif_p3_any",
+   sinhfAny.alt (Sinh.ofSinhf Sinh.F32.Inst.sinhf_p0) rfl "Mathri.Registry.sinhf_p0_any",
+   coshfAny.alt (Sinh.ofCoshf Sinh.F32.Inst.coshf_p0) rfl "Mathri.Registry.coshf_p0_any"]
 
 /-- The binary32 `sin` programs on a domain `|x| ≤ M`: work versions. -/
 def sinfDomain : List Sin.CertifiedSin := [

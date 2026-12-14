@@ -41,8 +41,10 @@ mathri_sinhf_p0 full 0 any
 mathri_sinhf_cr full cr any
 mathri_coshf_p0 full 0 any
 mathri_coshf_cr full cr any
+mathri_sinhf_p0_any full 0 any
 mathri_tanhf_p0 full 0 any
 mathri_tanhf_cr full cr any
+mathri_coshf_p0_any full 0 any
 mathri_asinhf_p0 full 0 any
 mathri_asinhf_cr full cr any
 mathri_acoshf_p0 full 0 any

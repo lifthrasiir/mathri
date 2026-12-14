@@ -627,6 +627,14 @@ const mathri_impl mathri_impls[] = {
 #ifdef MATHRI_VEC512
   {"mathri_asinhf_cr", "asinhf", 32, -1, 0.0, 16, 1, 0u, "Mathri.Asinh.F32.Inst.asinhf_cr", "Mathri.TMD.asinhf_tmd", (mathri_fnptr)mathri_impl_asinhf_cr_x16},
 #endif
+  {"mathri_sinhf_p0_any", "sinhf", 32, 0, 0.0, 1, 1, MATHRI_IMPL_WORK, "Mathri.Sinh.F32.Inst.sinhf_p0w", 0, (mathri_fnptr)mathri_impl_sinhf_p0_any},
+  {"mathri_sinhf_p0_any", "sinhf", 32, 0, 0.0, 4, 1, MATHRI_IMPL_WORK, "Mathri.Sinh.F32.Inst.sinhf_p0w", 0, (mathri_fnptr)mathri_impl_sinhf_p0_any_x4},
+#ifdef MATHRI_VEC256
+  {"mathri_sinhf_p0_any", "sinhf", 32, 0, 0.0, 8, 1, MATHRI_IMPL_WORK, "Mathri.Sinh.F32.Inst.sinhf_p0w", 0, (mathri_fnptr)mathri_impl_sinhf_p0_any_x8},
+#endif
+#ifdef MATHRI_VEC512
+  {"mathri_sinhf_p0_any", "sinhf", 32, 0, 0.0, 16, 1, MATHRI_IMPL_WORK, "Mathri.Sinh.F32.Inst.sinhf_p0w", 0, (mathri_fnptr)mathri_impl_sinhf_p0_any_x16},
+#endif
   {"mathri_acoshf_p0", "acoshf", 32, 0, 0.0, 1, 1, 0u, "Mathri.Asinh.F32.Inst.acoshf_p0", 0, (mathri_fnptr)mathri_impl_acoshf_p0},
   {"mathri_acoshf_p0", "acoshf", 32, 0, 0.0, 4, 1, 0u, "Mathri.Asinh.F32.Inst.acoshf_p0", 0, (mathri_fnptr)mathri_impl_acoshf_p0_x4},
 #ifdef MATHRI_VEC256
@@ -642,6 +650,14 @@ const mathri_impl mathri_impls[] = {
 #endif
 #ifdef MATHRI_VEC512
   {"mathri_acoshf_cr", "acoshf", 32, -1, 0.0, 16, 1, 0u, "Mathri.Asinh.F32.Inst.acoshf_cr", "Mathri.TMD.acoshf_tmd", (mathri_fnptr)mathri_impl_acoshf_cr_x16},
+#endif
+  {"mathri_coshf_p0_any", "coshf", 32, 0, 0.0, 1, 1, MATHRI_IMPL_WORK, "Mathri.Sinh.F32.Inst.coshf_p0w", 0, (mathri_fnptr)mathri_impl_coshf_p0_any},
+  {"mathri_coshf_p0_any", "coshf", 32, 0, 0.0, 4, 1, MATHRI_IMPL_WORK, "Mathri.Sinh.F32.Inst.coshf_p0w", 0, (mathri_fnptr)mathri_impl_coshf_p0_any_x4},
+#ifdef MATHRI_VEC256
+  {"mathri_coshf_p0_any", "coshf", 32, 0, 0.0, 8, 1, MATHRI_IMPL_WORK, "Mathri.Sinh.F32.Inst.coshf_p0w", 0, (mathri_fnptr)mathri_impl_coshf_p0_any_x8},
+#endif
+#ifdef MATHRI_VEC512
+  {"mathri_coshf_p0_any", "coshf", 32, 0, 0.0, 16, 1, MATHRI_IMPL_WORK, "Mathri.Sinh.F32.Inst.coshf_p0w", 0, (mathri_fnptr)mathri_impl_coshf_p0_any_x16},
 #endif
   {"mathri_atanhf_p0", "atanhf", 32, 0, 0.0, 1, 1, 0u, "Mathri.Asinh.F32.Inst.atanhf_p0", 0, (mathri_fnptr)mathri_impl_atanhf_p0},
   {"mathri_atanhf_p0", "atanhf", 32, 0, 0.0, 4, 1, 0u, "Mathri.Asinh.F32.Inst.atanhf_p0", 0, (mathri_fnptr)mathri_impl_atanhf_p0_x4},
