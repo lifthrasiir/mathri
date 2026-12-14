@@ -87,6 +87,7 @@ public import Mathri.Asinh.F32.Inst
 public import Mathri.Asinh.F32.P0.Inst
 public import Mathri.Asinh.F64.Inst
 public import Mathri.Asinh.F64.CR.Inst
+public import Mathri.Asinh.F64.IN.Inst
 public import Mathri.Asinh.Promise
 public import Mathri.Sinh.F32.Inst
 public import Mathri.Sinh.F32.P0.Inst
@@ -526,7 +527,10 @@ def inFams : List InFam :=
    ⟨Pi.pi64In .sin, Pi.ofPi64In Pi.F64.IN.Inst.sinpi_in Pi.F64.IN.Inst.sinpi_inNoFma⟩,
    ⟨Pi.pi64In .cos, Pi.ofPi64In Pi.F64.IN.Inst.cospi_in Pi.F64.IN.Inst.cospi_inNoFma⟩,
    ⟨Pi.pi64In .tan, Pi.ofPi64In Pi.F64.IN.Inst.tanpi_in Pi.F64.IN.Inst.tanpi_inNoFma⟩,
-   ⟨Hypot.hypotIn, Hypot.ofHypotIn Hypot.F64.IN.Gen.certified Hypot.F64.IN.Gen.inNoFma⟩]
+   ⟨Hypot.hypotIn, Hypot.ofHypotIn Hypot.F64.IN.Gen.certified Hypot.F64.IN.Gen.inNoFma⟩,
+   ⟨Asinh.asinhIn, Asinh.ofAsinhIn Asinh.F64.IN.Inst.asinh_in Asinh.F64.IN.Inst.asinh_inNoFma⟩,
+   ⟨Asinh.acoshIn, Asinh.ofAcoshIn Asinh.F64.IN.Inst.acosh_in Asinh.F64.IN.Inst.acosh_inNoFma⟩,
+   ⟨Asinh.atanhIn, Asinh.ofAtanhIn Asinh.F64.IN.Inst.atanh_in Asinh.F64.IN.Inst.atanh_inNoFma⟩]
 
 /-- The families whose `mathri_<func>_cr` takes the directed rounding modes from a strict interval
 version (`Mathri.Dir32`), in the order of the C. -/

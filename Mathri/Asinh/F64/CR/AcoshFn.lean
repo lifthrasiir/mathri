@@ -110,7 +110,7 @@ def acCRIR (nf : Bool) (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 :: Γ)
 
 /-! ## The program computes the model -/
 
-private theorem acCRArgIR_eval (nf : Bool) (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64)
+theorem acCRArgIR_eval (nf : Bool) (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64)
     (ρ : Env Γ) :
     (acCRArgIR nf).evalP pool (.cons a ρ) = ((acCRArg nf a).1, (acCRArg nf a).2, ()) := by
   unfold acCRArgIR acCRArg

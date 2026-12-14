@@ -107,7 +107,7 @@ private theorem atCR_Y_le {a : ℝ} (h0 : 0 ≤ a) (h1 : a ≤ 1 - 1 / 2 ^ 53) :
   linarith only [k, hL]
 
 /-- **`T'` against `artanh |x|·2^256`**, with `S2 ≤ S1` and `artanh |x| ≤ 1100`. -/
-private theorem atCRTo_core {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+theorem atCRTo_core {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {D : L64AccData}
     (hD : L64AccOK W D = true) {DA : ArcAccData} (hDA : ArcAccInst DA) {x : Binary64}
     (hx : Fin64 x) (hlo : 1 / 2 ^ 27 ≤ |val x|) (hhi : |val x| < 1) :

@@ -4,6 +4,7 @@ The `asinhf`, `acoshf` and `atanhf` families (`Mathri.Promise`).
 module
 
 public import Mathri.Asinh.Spec
+public import Mathri.Asinh.F64.IN.Promise
 public import Mathri.Promise
 
 @[expose] public section
@@ -233,5 +234,44 @@ def ofAtanh (c : CertifiedAtanh) : Impl atanh := ⟨c.fn, .p c.p, c.theorem_, no
 
 def ofAtanhCR (c : CertifiedAtanhCR) : Impl atanh :=
   ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.atanh_tmd", c.sound, none⟩
+
+/-- The binary64 interval version of `asinh`. -/
+def asinhIn : InFamily IR.Fn1DI where
+  name := "asinh"
+  progs := .f64
+  promise f := AsinhSpec64In f.run
+  doc := "for every finite binary64 x, mathri_asinh_in(x) is [lo, hi] with lo <= asinh(x) <= hi and
+   no finite binary64 strictly between lo and hi (lo == hi only at x = ±0, which gives [x, x]); ±inf
+   give [x, x]; NaN gives [NaN, NaN]."
+
+/-- The interval `asinh` with FMA, and its FMA-free variant. -/
+def ofAsinhIn (c n : CertifiedAsinhIn) : InImpl asinhIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.asinh_in_tmd", c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
+
+/-- The binary64 interval version of `acosh`. -/
+def acoshIn : InFamily IR.Fn1DI where
+  name := "acosh"
+  progs := .f64
+  promise f := AcoshSpec64In f.run
+  doc := "for every finite binary64 x >= 1, mathri_acosh_in(x) is [lo, hi] with
+   lo <= acosh(x) <= hi and no finite binary64 strictly between lo and hi (lo == hi only at x = 1,
+   which gives [+0, +0]); +inf gives [+inf, +inf]; every other input gives [NaN, NaN]."
+
+/-- The interval `acosh` with FMA, and its FMA-free variant. -/
+def ofAcoshIn (c n : CertifiedAcoshIn) : InImpl acoshIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.acosh_in_tmd", c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
+
+/-- The binary64 interval version of `atanh`. -/
+def atanhIn : InFamily IR.Fn1DI where
+  name := "atanh"
+  progs := .f64
+  promise f := AtanhSpec64In f.run
+  doc := "for every finite binary64 x with |x| < 1, mathri_atanh_in(x) is [lo, hi] with
+   lo <= atanh(x) <= hi and no finite binary64 strictly between lo and hi (lo == hi only at x = ±0,
+   which gives [x, x]); ±1 give [±inf, ±inf]; |x| > 1 and NaN give [NaN, NaN]."
+
+/-- The interval `atanh` with FMA, and its FMA-free variant. -/
+def ofAtanhIn (c n : CertifiedAtanhIn) : InImpl atanhIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.atanh_in_tmd", c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
 
 end Mathri.Asinh

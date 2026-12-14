@@ -1,6 +1,6 @@
 # `mathri_asinh_*`, `mathri_acosh_*`, `mathri_atanh_*`: binary64 inverse hyperbolic functions
 
-Each function has its public names: `mathri_<f>_p0` (faithful, no axiom) and `mathri_<f>_cr` (correctly rounded under `Mathri.TMD.<f>_tmd`), the ladders in [`Mathri/Registry.lean`](../Mathri/Registry.lean). The `p0` programs need FMA; the `cr` programs also run without it ([Without FMA](#without-fma)).
+Each function has its public names: `mathri_<f>_p0` (faithful, no axiom) and `mathri_<f>_cr` (correctly rounded under `Mathri.TMD.<f>_tmd`), the ladders in [`Mathri/Registry.lean`](../Mathri/Registry.lean), and an interval version `mathri_<f>_in` (see [Interval versions](#interval-versions)). The `p0` programs need FMA; the `cr` and `in` programs also run without it ([Without FMA](#without-fma)).
 
 ## Timings
 
@@ -145,6 +145,43 @@ The accurate path (`AtanhAcc.lean`, `AtanhLinV.lean`, `AtanhLinAcc.lean`, the C 
 
 `Mathri.TMD.atanh_tmd` ([`AtanhTMD.lean`](../Mathri/Asinh/F64/CR/AtanhTMD.lean)): for a finite `x` with `2^-27 ≤ |x| < 1`, every real within `2^-118·|artanh x|` of `artanh x` rounds to nearest as `artanh x`. CORE-MATH's list (`src/binary64/atanh/atanh.wc`) comes no closer than `2^-109.20`, at `0x1.447027c857b99p-12`. On `[2^-27, 2^-26)`, below the list, `artanh x - x` runs from `0.08` to `0.67` ulp of `x` and crosses a rounding boundary once, near `0x1.d12ed0af1a27fp-27` (`x³/3 = 2^-80`); [`tools/tmd_hyp64.c`](../tools/tmd_hyp64.c) checks the `2^20` words around it and around `2^-27`. The theorem is `atanhCRFn_spec` (`AtanhSpec.lean`).
 
+### Interval versions
+
+`mathri_asinh_in`, `mathri_acosh_in` and `mathri_atanh_in` (`Mathri/Asinh/F64/IN/`, theorems `Mathri.Asinh.F64.IN.Inst.asinh_in`, `acosh_in`, `atanh_in`) return a strict enclosure `[lo, hi]` of `f(x)` (`AsinhSpec64In`, `AcoshSpec64In`, `AtanhSpec64In`, `Mathri.F64.EnclX`), so that `lo` and `hi` are its directed roundings. `lo = hi` only on the exact results: `±0` (`[x, x]`) and `acosh(1)` (`[+0, +0]`); `±∞`, `atanh(±1)` and the NaNs are those of `cr`, at both ends. Every other path yields `z = RZ(f(x))` (`Mathri.F64.TruncOK`), and the ends are `z` and its neighbour away from zero (`endsSF(z, bits z)`):
+
+    asinh:  |x| < 2^-26            → endsSF(x, bits(-x))       RN(asinh x) = x, asinh x - x has the sign of -x
+            |x| < 2^1022           → z = the fast path, if finite, else the accurate path
+            otherwise              → z = the accurate path
+    acosh:  1 < x < 2^1022         → the fast path, else the accurate path; from 2^1022 the accurate path
+    atanh:  |x| < 2^-27            → endsSF(x, bits(x))
+            2^-27 ≤ |x| < 2^-26    → the accurate path
+            2^-26 ≤ |x| < 1        → the fast path, halved, else the accurate path
+
+The fast path takes `cr`'s `(X, c)` (`asArgCR`, `acCRArg`, `atCRArg`) and `log X + c` without Ziv's test: `rh + l'` is within `64·2^-69·ℓ` of `ℓ = f(|x|)` (`arInParts_spec`, `arInZ_ok` in `Fast.lean`; for `atanh`, `100·2^-69` after halving, `atInZ_ok`). Then the test and the step toward zero of [`mathri_sin_in`](sin.md#interval-version) (`zStep`, the hot C function `asinh_in_step` and the like): when `d = RN((rh - y) + l')` exceeds `|rh|·2^-62`, `f(|x|)` lies strictly on the side of `y = RN(rh + l')` that `d` says, so `z` follows with no axiom; the sign of `x` is put back last. The test fails on about 0.3% of the inputs (measured on `2^[-30, 60]`, `[-30, 30]`, the ranges of the timings and random words), which go to the accurate path.
+
+The accurate paths are those of `cr` (`asTo`, `acCRTo`, `atCRTo`) with `log2_in`'s output toward zero (`l64OutTZ`, `AccOut.lean`) in place of `log2_cr`'s rounding, printed as the cold C functions `asinh_in_accurate`, `acosh_in_accurate` and `atanh_in_accurate` (`AccIn.lean`, `LinAcc.lean`): their `T'` is `f(x)·2^256` within about `2^-120`, so the truncation is `RZ(f(x))` when no binary64 lies within 2<sup>-118</sup>·|f(x)| of `f(x)`. The few inputs where one does are answered from a table, as in [`mathri_sin_in`](sin.md#interval-version).
+
+The axioms are `Mathri.TMD.asinh_in_tmd` (`|x| ≥ 2^-26`), `acosh_in_tmd` (`x > 1`) and `atanh_in_tmd` (`2^-27 ≤ |x| < 1`) in [`Mathri/Asinh/F64/IN/TMD.lean`](../Mathri/Asinh/F64/IN/TMD.lean): those of `cr` with binary64 numbers in place of midpoints, but for the listed exceptions (`asinhInHard`, `acoshInHard`, `atanhInHard`), whose ends the axioms give. `tools/tmd_hyp64.c in asinh asinh.wc` (`acosh`, `atanh`) re-checks CORE-MATH's lists and the words around the branch points against them:
+
+| | inputs | exceptions | closest other |
+|---|---|---|---|
+| `asinh` | 6,417,774 | 3: `0x3ebe000000000fd2` (2<sup>-126.01</sup>), `0x3ece000000003f48` (2<sup>-120.01</sup>), `0x6a462a88613629b6` (2<sup>-118.03</sup>) | `0x1.c90810d354618p+244`, 2<sup>-117.03</sup> |
+| `acosh` | 4,267,152 | 1: `0x6a462a88613629b6` | the same |
+| `atanh` | 8,419,705 | 2: `0x3eadfffffffffaba` (2<sup>-126.43</sup>), `0x3ebdffffffffeae8` (2<sup>-120.43</sup>) | `0x1.dffffffffabap-19`, 2<sup>-114.43</sup> |
+
+The proofs are `asInFn_spec`, `acInFn_spec` and `atInFn_spec` in [`Mathri/Asinh/F64/IN/Spec.lean`](../Mathri/Asinh/F64/IN/Spec.lean). Without FMA (`…NoFma`) every finite input past the tiny ones runs the accurate path alone; the fast path of `cr` without FMA (`nf`) is not used by the interval versions yet.
+
+On Zen 5 (ns per call, throughput / latency, minimum of two alternating runs, the ranges of the timings above, with FMA; without FMA both run the accurate path):
+
+| Function | with FMA | without FMA |
+|---|---|---|
+| `mathri_asinh_cr` | 11.6 / 25.3 | 394 / 393 |
+| `mathri_asinh_in` | 13.1 / 30.6 | 402 / 403 |
+| `mathri_acosh_cr` | 11.9 / 23.1 | 394 / 401 |
+| `mathri_acosh_in` | 12.5 / 29.4 | 406 / 404 |
+| `mathri_atanh_cr` | 10.0 / 23.1 | 274 / 274 |
+| `mathri_atanh_in` | 10.8 / 28.4 | 277 / 277 |
+
 ### Without FMA
 
 Without FMA each function's `cr` runs the same program with Dekker's products in place of the FMAs (`nf`; the variants in [`Mathri/Asinh/F64/CR/NoFma.lean`](../Mathri/Asinh/F64/CR/NoFma.lean)):
@@ -159,3 +196,5 @@ They are correctly rounded under the same axioms. There is no FMA-free `p0`: `ma
 `tests/random_hyp64.c`, run by `tools/check_c64.py`, checks each function against MPFR at 256 bits, with the error in ulps of the true value compared in MPFR: on every finite `x` in the domain where the result is finite, the result must be finite and within `2^p` ulp (`p = 0` here). Its input classes are random words, `2^[-30, 60]` log-uniform, `[-30, 30]`, `1 + [-2^-10, 2^-10]`, `|x| < 2^-20`, subnormals, a thousand words either side of the branch points (`1/8`, `26`, `2^28`, `2^-26`, `1/2`, `1`, `2` and the thresholds of `sinh` and `tanh`, both signs), and fixed cases. The special inputs are checked to the bit: `acosh(1) = +0`, `acosh` of every input below 1 a NaN, `atanh(±1) = ±∞`, every `|x| > 1` a NaN, `±∞`, `±0` and NaN. The largest errors measured are 0.5888 ulp for `asinh`, 0.5814 for `acosh` and 0.6667 for `atanh`.
 
 `mathri_asinh_cr` gives `RN(asinh x)` on every random input and on all 2,349,802 inputs of CORE-MATH's list (both signs), run by `tests/hard_sin64.c` with `-DMATHRI_TEST_ASINH` when `ASINH_WC` names the file. `mathri_acosh_cr` gives `RN(acosh x)` on all 1,121,435 inputs of the list of `acosh` (`ACOSH_WC`). `mathri_atanh_cr` gives `RN(artanh x)` on all 62,214 inputs of the list of `atanh` (`ATANH_WC`).
+
+With `-DMATHRI_TEST_IN`, `tests/random_hyp64.c` checks the interval versions on the same classes: both ends to the bit against `f(x)` rounded down and up by MPFR at 256 bits, and the special inputs to the bit at both ends. `tests/hard_sin64.c` runs them on each input of CORE-MATH's lists and its two neighbours: 7,049,406 inputs for `asinh`, 3,364,305 for `acosh` and 186,642 for `atanh`, every one `[RD, RU]`, with and without FMA. An exception word one ulp off, or the fast path rounding to nearest instead of toward zero, fails these tests.

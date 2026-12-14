@@ -110,7 +110,7 @@ def asinhCRIR (nf : Bool) (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 :: 
 
 /-! ## The program computes the model -/
 
-private theorem asArgCRIR_eval (nf : Bool) (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64)
+theorem asArgCRIR_eval (nf : Bool) (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64)
     (ρ : Env Γ) :
     (asArgCRIR nf).evalP pool (.cons a ρ) = ((asArgCR nf a).1, (asArgCR nf a).2, ()) := by
   unfold asArgCRIR asArgCR

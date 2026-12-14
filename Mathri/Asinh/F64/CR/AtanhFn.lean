@@ -107,7 +107,7 @@ def atanhCRIR (nf : Bool) (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 :: 
 
 /-! ## The program computes the model -/
 
-private theorem atCRArgIR_eval (nf : Bool) (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64)
+theorem atCRArgIR_eval (nf : Bool) (pool : Nat → Binary32) {Γ : List Ty} (a : Binary64)
     (ρ : Env Γ) :
     (atCRArgIR nf).evalP pool (.cons a ρ) = ((atCRArg nf a).1, (atCRArg nf a).2, ()) := by
   simp only [atCRArgIR, atCRArg, Exp.evalP, Env.get, atanhTIR_eval, Env.pushT, List.reverseAux]

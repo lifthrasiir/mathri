@@ -7542,3 +7542,15 @@ mathri_hypot_in any
 mathri_hypot_in_x2 any
 mathri_hypot_in_x4 any
 mathri_hypot_in_x8 any
+mathri_asinh_in any
+mathri_asinh_in_x2 any
+mathri_asinh_in_x4 any
+mathri_asinh_in_x8 any
+mathri_acosh_in any
+mathri_acosh_in_x2 any
+mathri_acosh_in_x4 any
+mathri_acosh_in_x8 any
+mathri_atanh_in any
+mathri_atanh_in_x2 any
+mathri_atanh_in_x4 any
+mathri_atanh_in_x8 any
