@@ -11,8 +11,12 @@
  *   acosh: +inf gives +inf, every other input below 1 (-inf included) NaN; acosh(1) = +0;
  *   atanh: +-1 give +-inf, every input outside [-1, 1] NaN; +-0 give +-0;
  * and NaN gives NaN.
+ * With -DMATHRI_TEST_IN (P = in), FN is an interval version (`SinhSpec64In` and the like): on every
+ * input lo must be F(x) rounded down and hi F(x) rounded up (MPFR at 256 bits, which also gives the
+ * values at +-inf and the overflows; hi the next binary64 above lo when F(x) is no binary64 but
+ * within 2^-256 of one), so lo == hi exactly on the exact results; where MPFR gives NaN, [NaN, NaN].
  *
- * Usage: random_hyp64 P N THREADS   (P an integer or cr; N inputs per class)
+ * Usage: random_hyp64 P N THREADS   (P an integer, cr or in; N inputs per class)
  * Build: see tools/check_c64.py.
  */
 #include <math.h>
@@ -102,7 +106,7 @@ static const uint64_t fixed[] = {
 typedef struct {
   int cls, p, cr;
   uint64_t seed, n;
-  uint64_t count, bad, special;
+  uint64_t count, bad, special, exact;
   double max_ulp;
   uint64_t argmax, first_bad;
 } job;
@@ -126,6 +130,7 @@ static double input(int cls, uint64_t *st, uint64_t it) {
   return (next(st) & 1) ? -x : x;
 }
 
+#ifndef MATHRI_TEST_IN
 /* The special inputs: 1 when handled (special counts a wrong result). */
 static int special(double xd, double yd, const mpfr_t s, uint64_t *sp) {
   uint64_t xw = u_of(xd), sign = xw & 0x8000000000000000u;
@@ -148,6 +153,7 @@ static int special(double xd, double yd, const mpfr_t s, uint64_t *sp) {
   if (bad) ++*sp;
   return done;
 }
+#endif
 
 static void *run(void *arg) {
   job *j = arg;
@@ -157,6 +163,17 @@ static void *run(void *arg) {
   uint64_t n = j->cls == C_FIXED ? 2 * NFIXED : j->n;
   for (uint64_t it = 0; it < n; it++) {
     double xd = input(j->cls, &st, it);
+#ifdef MATHRI_TEST_IN
+    mathri_f64_in r = FN(xd);
+    j->count++;
+    mpfr_set_d(x, xd, MPFR_RNDN); /* exact, +-inf and NaN included */
+    int inex = MPFR_F(s, x, MPFR_RNDD);
+    if (mpfr_nan_p(s)) { if (!isnan(r.lo) || !isnan(r.hi)) j->special++; continue; }
+    double lo = mpfr_get_d(s, MPFR_RNDD), hi = mpfr_get_d(s, MPFR_RNDU);
+    if (inex != 0 && lo == hi) hi = nextafter(hi, INFINITY);
+    if (lo == hi) j->exact++;
+    if (u_of(r.lo) != u_of(lo) || u_of(r.hi) != u_of(hi)) { if (!j->bad++) j->first_bad = u_of(xd); }
+#else
     double yd = FN(xd);
     j->count++;
     uint64_t xw = u_of(xd);
@@ -181,6 +198,7 @@ static void *run(void *arg) {
       mpfr_set_ui_2exp(b, 1, j->p, MPFR_RNDN);
       if (mpfr_cmp(e, b) > 0) { if (!j->bad++) j->first_bad = xw; }
     }
+#endif
   }
   mpfr_clears(x, s, y, e, b, (mpfr_ptr)0);
   mpfr_free_cache();
@@ -201,14 +219,25 @@ int main(int argc, char **argv) {
       jobs[i] = (job){.cls = c, .p = p, .cr = cr, .seed = SEED + (uint64_t)(c * 1000 + i),
                       .n = pool_share(n, i, J)};
     pool_run(jobs, sizeof *jobs, J, T, run);
-    uint64_t cnt = 0, bad = 0, sp = 0, am = 0, fb = 0;
+    uint64_t cnt = 0, bad = 0, sp = 0, am = 0, fb = 0, ex = 0;
     double mx = 0;
     for (int i = 0; i < J; i++) {
-      cnt += jobs[i].count; sp += jobs[i].special;
+      cnt += jobs[i].count; sp += jobs[i].special; ex += jobs[i].exact;
       if (jobs[i].bad && !bad) fb = jobs[i].first_bad;
       bad += jobs[i].bad;
       if (jobs[i].max_ulp > mx) { mx = jobs[i].max_ulp; am = jobs[i].argmax; }
     }
+    (void)ex; /* reported by the interval versions only */
+#ifdef MATHRI_TEST_IN
+    (void)mx; (void)am;
+    printf("%-26s %10llu inputs, %llu exact", names[c], (unsigned long long)cnt, (unsigned long long)ex);
+    if (sp) printf(", %llu wrong NaNs", (unsigned long long)sp);
+    if (bad) printf(", %llu not [RD, RU] (first at %a)", (unsigned long long)bad, d_of(fb));
+    printf("\n");
+    fail |= sp || bad;
+    free(jobs);
+    continue;
+#endif
     printf("%-26s %10llu inputs, max %.4f ulp (at %a)", names[c], (unsigned long long)cnt, mx,
            d_of(am));
     if (sp) printf(", %llu wrong specials", (unsigned long long)sp);
