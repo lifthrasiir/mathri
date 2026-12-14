@@ -53,7 +53,7 @@ def gShAccB (I : ℕ) (D : A64Data) (xb : ℕ) : Gen ℕ := do
   let ies ← Gen.emit (.shl ie 52)
   Gen.emit (.add o ies)
 
-private theorem ow_mod64 (x : ℕ) : ow (x % 2 ^ 64) = ow x := by
+theorem ow_mod64 (x : ℕ) : ow (x % 2 ^ 64) = ow x := by
   apply BitVec.eq_of_toNat_eq; simp
 
 /-- **The accurate path on `[1/16, ∞)` as a word program**: it computes the word

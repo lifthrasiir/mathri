@@ -124,7 +124,7 @@ theorem thCR_polyR3 {a s z H5 h3 w l T : ℝ} (ha0 : 1 / 2 ^ 27 ≤ a) (ha1 : a 
 
 /-- **The pair on reals**: each hypothesis is one operation, `H₅` the exact Horner value after
 `C₃`, `T` within `p0`'s bound of `a·(1 + s·(C₃ + s·H₅))`. -/
-private theorem thCR_polyR {a s z h5 H5 h3 w l T : ℝ} (ha0 : 1 / 2 ^ 27 ≤ a) (ha1 : a < 1 / 8)
+theorem thCR_polyR {a s z h5 H5 h3 w l T : ℝ} (ha0 : 1 / 2 ^ 27 ≤ a) (ha1 : a < 1 / 8)
     (hs : s = a ^ 2) (hz : |z - s| ≤ 1 / 9007199254740992 * |s| + 1 / 2 ^ 200)
     (hh5 : |h5 - H5| ≤ 1 / 2 ^ 51) (hH5 : |H5| ≤ 1 / 2)
     (e3 : |h3 - (z * h5 + -6004799503160661 / 2 ^ 54)| ≤

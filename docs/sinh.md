@@ -1,6 +1,6 @@
 # `mathri_sinh_*`, `mathri_cosh_*`, `mathri_tanh_*`: binary64 hyperbolic functions
 
-Each function has its public names: `mathri_<f>_p0` (faithful, no axiom) and `mathri_<f>_cr` (correctly rounded under `Mathri.TMD.<f>_tmd`), the ladders in [`Mathri/Registry.lean`](../Mathri/Registry.lean). The programs use FMA; without it each runs its own FMA-free program ([Without FMA](#without-fma)).
+Each function has its public names: `mathri_<f>_p0` (faithful, no axiom) and `mathri_<f>_cr` (correctly rounded under `Mathri.TMD.<f>_tmd`), the ladders in [`Mathri/Registry.lean`](../Mathri/Registry.lean), and the interval version `mathri_<f>_in` ([Interval versions](#interval-versions)). The programs use FMA; without it each runs its own FMA-free program ([Without FMA](#without-fma)).
 
 ## Timings
 
@@ -157,3 +157,27 @@ On random inputs against MPFR the largest errors without FMA are 0.5002 (`cosh_p
 ### Tests
 
 `tests/random_hyp64.c`, run by `tools/check_c64.py`, checks each function against MPFR at 256 bits, with the error in ulps of the true value compared in MPFR: on every finite `x` where the result is finite, the result must be finite and within `2^p` ulp (`p = 0` here). Its input classes are random words, `2^[-30, 60]` log-uniform, `[-30, 30]`, `1 + [-2^-10, 2^-10]`, `|x| < 2^-20`, subnormals, a thousand words either side of the branch points (`1/8`, `26`, the overflow threshold, the word where `tanh` rounds to 1, `2^28`, `2^-26`, `1/2`, `1`, `2`, both signs), and fixed cases: `±0`, the extremes, `±∞` and NaNs, and the words around each threshold. The special inputs are checked to the bit (`±∞`, `±0`, the overflow of `sinh` and `cosh`). The largest errors measured are 0.6968 ulp for `sinh`, 0.5003 for `cosh` and 0.5254 for `tanh`. `mathri_cosh_cr` gives `RN(cosh x)` on every random input and on all 73,372 inputs of CORE-MATH's list (both signs), run by `tests/hard_sin64.c` with `-DMATHRI_TEST_COSH` when `COSH_WC` names the file; `mathri_sinh_cr` on all 581,078 of the list of `sinh` (`SINH_WC`), and `mathri_tanh_cr` on all 62,888 of that of `tanh` (`TANH_WC`).
+
+## Interval versions
+
+`mathri_sinh_in`, `mathri_cosh_in` and `mathri_tanh_in` (`Mathri/Sinh/F64/IN/`, theorems `Mathri.Sinh.F64.IN.Inst.sinh_in`, `cosh_in`, `tanh_in`) return an enclosure `[lo, hi]` of f(x) with no finite binary64 strictly inside (`SinhSpec64In`, `CoshSpec64In`, `TanhSpec64In`). They share one shell on `a = |x|` (`Mathri.Sinh.hypInFnG`): a binary64 `z` that truncates f(a) strictly (`TruncOK`: RZ(f(a)), or f(a) itself), then `endsSF(±z, bits(±z))`, with the sign of `x` for `sinh` and `tanh`:
+
+    |x| < 2^-26     sinh: endsSF(x, bits(x)) = [x, x⁺] for x > 0        (sinh x - x has the sign of x)
+                    tanh: endsSF(x, bits(-x)) = [x⁻, x] for x > 0       (tanh x - x that of -x)
+                    cosh: [1, 1⁺]                                       ([x, x] at ±0 for sinh and tanh)
+    the fast paths  cr's, up to the pair (h, l) of Ziv's test; y = h + l, d = (h - y) + l:
+                    |d| > |W| → z = y stepped toward zero when d has the other sign (`zStepW`),
+                    W the width of cr's test (`RN(h·2^-56)` for tanh)
+                    otherwise the accurate path of cr, truncated toward zero (`atan`'s `arcOutZ`)
+    sinh, cosh: from the overflow word, z = the largest finite binary64 (`[max, +∞]`)
+    tanh: from 19, z = 1 - 2^-53 (`[1 - 2^-53, 1]`), and [±1, ±1] at ±∞
+
+The tiny and big branches need no axiom (`Mathri/Sinh/F64/IN/{Tiny,Big}.lean`). Neither does the fast test: it asks of `(h, l)` what Ziv's test of `cr` asks (`Mathri.Sinh.zStepW_ok`: `|h + l - f| ≤ 2^-57·|f|`, `|l| ≤ |f|/8`, and a width above the error). The accurate paths compute the same values as `cr`'s, within 2<sup>-118</sup>·f(a) of f(a), and truncate them (`sinh_accurate_small_in`, `sinh_accurate_in`, `cosh_accurate_in`, `tanh_accurate_in`); behind them, the listed exceptions of the axioms return their stated ends.
+
+The axioms (`Mathri.TMD.sinh_in_tmd`, `cosh_in_tmd`, `tanh_in_tmd` in [`Mathri/Sinh/F64/IN/TMD.lean`](../Mathri/Sinh/F64/IN/TMD.lean)) are the `cr` axioms with binary64 numbers in place of midpoints, at 2<sup>-118</sup>·|f(x)|, from 2<sup>-26</sup> up, with 2, 8 and 2 listed exceptions: the families `1.875·2^-k` (`sinh`, `tanh`) and `1.5·2^-k`, `1.125·2^-k`, … (`cosh`), where the first terms of the series are nearly a binary64, the closest at 2<sup>-142.23</sup> (`cosh`, `0x1.7fffffffffff7p-23`). `tools/tmd_hyp64.c in` checks them, and every other input of CORE-MATH's lists and of 2<sup>20</sup> words on each side of the branch points.
+
+The fast test of `tanh_in`, as Ziv's test of `tanh_cr`, rests on the bound 2<sup>-57</sup>·tanh a of the pair's error, a sixteenth of an ulp at most: both send about a fifth of the inputs in `[-5, 5]` to the accurate path (`sinh_in` and `cosh_in` under 1%). A tighter bound for the polynomial (about a²·2<sup>-51</sup>·tanh a) and for the exp path's quotient would serve both.
+
+Without FMA, `sinh_in` and `cosh_in` run the kernel of `exp` without FMA and Dekker's square, as `cr` does; `tanh_in` the FMA-free polynomial and quotient of `cr` (`Mathri/Sinh/F64/IN/NoFma/`).
+
+`tests/random_hyp64.c` with `-DMATHRI_TEST_IN` checks that both ends are RD and RU of f(x) on every random input, and `tests/hard_sin64.c` on CORE-MATH's lists with their neighbours, with and without FMA; the SPMD versions agree with the scalar ones lane by lane.

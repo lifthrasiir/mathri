@@ -39,7 +39,7 @@ def gShHor (c : ℕ × ℕ × ℕ) (u : List ℕ) : List ℕ → Gen (List ℕ)
       let t ← gAdd c k p
       return t.take 6
 
-private theorem gShHor_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {u : List ℕ} {U : ℕ} (hU : U ≤ 2 ^ 188) :
+theorem gShHor_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {u : List ℕ} {U : ℕ} (hU : U ≤ 2 ^ 188) :
     ∀ cs : List ℕ, (∀ a ∈ cs, a < 2 ^ 188) →
       Spec ρ₀ (gShHor c u cs) (fun vs => Cst vs c ∧ LV vs u 6 U)
         (fun o vs => LV vs o 6 (shCRHor U cs) ∧ shCRHor U cs < 2 ^ 189)
@@ -75,7 +75,7 @@ private theorem gShHor_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {u : Lis
       exact Spec.ret fun vs hv => ⟨(ht.take 6 (by norm_num) (lt_of_lt_of_le hle (by norm_num))).mono hv, hle⟩
 
 /-- The coefficients are below `2^188`. -/
-private theorem shCRc_lt (k : ℕ) : shCRc k < 2 ^ 188 := by
+theorem shCRc_lt (k : ℕ) : shCRc k < 2 ^ 188 := by
   have h := abs_le.1 (shCRc_err k)
   have hf := shCR_fact6 k
   have hd : (2 : ℝ) ^ 190 / ((2 * k + 3).factorial : ℝ) ≤ 2 ^ 190 / 6 :=
@@ -83,7 +83,7 @@ private theorem shCRc_lt (k : ℕ) : shCRc k < 2 ^ 188 := by
   have : (shCRc k : ℝ) < 2 ^ 188 := by linarith only [h.2, hd]
   exact_mod_cast this
 
-private theorem shCRCs_lt : ∀ (m k : ℕ), ∀ a ∈ shCRCs k m, a < 2 ^ 188
+theorem shCRCs_lt : ∀ (m k : ℕ), ∀ a ∈ shCRCs k m, a < 2 ^ 188
   | 0, _, a, h => by simp [shCRCs] at h
   | m + 1, k, a, h => by
       rcases List.mem_cons.1 h with h | h

@@ -26,7 +26,7 @@ set_option exponentiation.threshold 2000
 
 /-- The rounding errors of the middle path, on real numbers: `s + l` within `3·(A + B)·2^-64` of
 `A - B`, and `|l| ≤ (2^-12 + 2^-20)·(A + B)`. -/
-private theorem shMidCR_real {A B P N f g F G s e h l : ℝ} (h1 : 1 / 2 ≤ A + B)
+theorem shMidCR_real {A B P N f g F G s e h l : ℝ} (h1 : 1 / 2 ≤ A + B)
     (hP : |P + f - A| ≤ 44 / 2 ^ 69 * A) (hf : |f| ≤ A / 2 ^ 12)
     (hF : |F - f| ≤ 1 / 9007199254740992 * |f| + 1 / 2 ^ 200)
     (hN : |N + g - B| ≤ 44 / 2 ^ 69 * B) (hg : |g| ≤ B / 2 ^ 12)

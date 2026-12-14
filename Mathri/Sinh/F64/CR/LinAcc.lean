@@ -57,12 +57,12 @@ theorem exp_neg_word (W : ℕ) : (W + 2 ^ 63) / 2 ^ 52 % 2048 = W / 2 ^ 52 % 204
     Nat.add_mod_right]
 
 /-- One limb of `T`, as a `0`/`1` word. -/
-private theorem big_ltu (L : ℕ) (hL : L < 2 ^ 64) :
+theorem big_ltu (L : ℕ) (hL : L < 2 ^ 64) :
     (if (0 : BitVec 64).toNat < (ow L).toNat then (1 : BitVec 64) else 0) =
       ow (if 0 < L then 1 else 0) := by
   rw [ow_toNat hL, show (0 : BitVec 64).toNat = 0 from rfl]; split_ifs <;> rfl
 
-private theorem sel_ow01 {α : Type} (L : ℕ) (x y : α) :
+theorem sel_ow01 {α : Type} (L : ℕ) (x y : α) :
     (if 0 < (ow (if 0 < L then 1 else 0)).toNat then x else y) = if 0 < L then x else y := by
   by_cases h : 0 < L <;> simp [h]
 

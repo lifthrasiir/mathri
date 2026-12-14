@@ -29,7 +29,7 @@ open Mathri.Atan (ArcAccData ArcAccInst ArcLinOK)
 set_option exponentiation.threshold 2000
 
 /-- Dekker's square is `lo`'s exact square error. -/
-private theorem nfSq_good : SqGood dkE := by
+theorem nfSq_good : SqGood dkE := by
   intro t ft h1 h4
   obtain ⟨-, fd, -, vd⟩ := dk_spec ft (le_trans (by norm_num) h1) (le_trans h4 (by norm_num))
   exact ⟨fd, by rw [vd, sq]⟩

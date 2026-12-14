@@ -59,6 +59,7 @@ public import Mathri.Sinh.F32.IN.Inst
 public import Mathri.Asinh.F32.IN.Inst
 public import Mathri.Pi.F64.Inst
 public import Mathri.Pi.F64.IN.Inst
+public import Mathri.Sinh.F64.IN.Inst
 public import Mathri.Exp.F32.Inst
 public import Mathri.Exp.F32.P0.Gen
 public import Mathri.Exp2.F32.Inst
@@ -513,6 +514,9 @@ def inFams : List InFam :=
    ⟨Exp.expIn, Exp.ofExpIn Exp.F64.IN.Gen.certified Exp.F64.IN.Gen.inNoFma⟩,
    ⟨Log2.log2In, Log2.ofLog2In Log2.F64.IN.Gen.certified Log2.F64.IN.Gen.inNoFma⟩,
    ⟨Log.logIn, Log.ofLogIn Log.F64.IN.Gen.certified Log.F64.IN.Gen.inNoFma⟩,
+   ⟨Sinh.coshIn, Sinh.ofCoshIn Sinh.F64.IN.Inst.cosh_in Sinh.F64.IN.Inst.cosh_inNoFma⟩,
+   ⟨Sinh.sinhIn, Sinh.ofSinhIn Sinh.F64.IN.Inst.sinh_in Sinh.F64.IN.Inst.sinh_inNoFma⟩,
+   ⟨Sinh.tanhIn, Sinh.ofTanhIn Sinh.F64.IN.Inst.tanh_in Sinh.F64.IN.Inst.tanh_inNoFma⟩,
    ⟨Atan.acosIn, Atan.ofAcosIn Atan.F64.IN.Inst.acos_in Atan.F64.IN.Inst.acos_inNoFma⟩,
    ⟨Atan.atanIn, Atan.ofAtanIn Atan.F64.IN.Inst.atan_in Atan.F64.IN.Inst.atan_inNoFma⟩,
    ⟨Atan.asinIn, Atan.ofAsinIn Atan.F64.IN.Inst.asin_in Atan.F64.IN.Inst.asin_inNoFma⟩,

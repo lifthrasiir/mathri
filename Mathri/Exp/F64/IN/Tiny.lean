@@ -156,7 +156,7 @@ theorem below_one {z : Binary64} (hz : Fin64 z) (h1 : 1 / 2 ≤ val z) (h2 : val
     _ = 1 - 1 / 2 ^ 53 := by norm_num
 
 /-- A binary64 above `1` is at least `1 + 2^-52`. -/
-private theorem above_one {z : Binary64} (hz : Fin64 z) (h : 1 < val z) : 1 + 1 / 2 ^ 52 ≤ val z := by
+theorem above_one {z : Binary64} (hz : Fin64 z) (h : 1 < val z) : 1 + 1 / 2 ^ 52 ≤ val z := by
   obtain ⟨n, hn⟩ := exists_int_of_le (onGrid_val hz) 0
     (by rw [abs_of_pos (by linarith only [h])]; norm_num; linarith only [h])
   rw [hn, show (2 : ℝ) ^ ((0 : ℤ) - 52) = 1 / 2 ^ 52 by norm_num] at h ⊢

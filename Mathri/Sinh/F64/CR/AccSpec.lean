@@ -23,7 +23,7 @@ set_option maxRecDepth 20000
 set_option exponentiation.threshold 2000
 
 /-- The two cases of the output: `N = 2^128 + R` at `IE` against `2^128 + T` at `ie⁺ - 1`. -/
-private theorem chOut_cases {T ip Yp : ℕ} (hip : ip = Yp / 2 ^ 128) (hip1 : 1 ≤ ip) (hT : T < 2 ^ 129) :
+theorem chOut_cases {T ip Yp : ℕ} (hip : ip = Yp / 2 ^ 128) (hip1 : 1 ≤ ip) (hT : T < 2 ^ 129) :
     chR T < 2 ^ 128 ∧ ip - 1 ≤ chIE Yp T ∧
       (2 ^ 128 + (T : ℝ)) * 2 ^ ((ip : ℤ) - 2048 - 128) / 2 - 2 ^ ((ip : ℤ) - 2048 - 128) / 2 ≤
         (2 ^ 128 + (chR T : ℝ)) * 2 ^ ((chIE Yp T : ℤ) - 2048 - 128) ∧
@@ -61,7 +61,7 @@ private theorem chOut_cases {T ip Yp : ℕ} (hip : ip = Yp / 2 ^ 128) (hip1 : 1 
     · have := mul_le_mul_of_nonneg_right r1 hc0.le; linarith only [this]
 
 /-- `c = 2^X/2 + 2^-X/2 ≤ 2^1024·(1 - 2^-47) + 1/2` up to `X = 1025 - 2^-44`. -/
-private theorem chC_hi {X : ℝ} (hX0 : 0 ≤ X) (hX1 : X ≤ 1025 - 1 / 2 ^ 44) :
+theorem chC_hi {X : ℝ} (hX0 : 0 ≤ X) (hX1 : X ≤ 1025 - 1 / 2 ^ 44) :
     (2 : ℝ) ^ X / 2 + (2 : ℝ) ^ (-X) / 2 ≤ 2 ^ (1024 : ℤ) * (1 - 1 / 2 ^ 47) + 1 / 2 := by
   have c1 := two_rpow_hi1025 hX1
   have c2 : (2 : ℝ) ^ (-X) ≤ 2 ^ (0 : ℤ) := two_rpow_zpow (by push_cast; linarith only [hX0])

@@ -61,7 +61,7 @@ private theorem thAccSer_ok {D : ArcAccData} (hD : ArcAccInst D) {a : Binary64} 
     exact_mod_cast this
   exact ⟨⟨ha8, hx1, hx2, hyx, hv1, hv2⟩, hf, hv⟩
 
-private theorem thCR_tanh_ninth {a : ℝ} (h0 : 1 / 8 ≤ a) : 1 / 9 ≤ Real.tanh a := by
+theorem thCR_tanh_ninth {a : ℝ} (h0 : 1 / 8 ≤ a) : 1 / 9 ≤ Real.tanh a := by
   have hE := exp_m2a_le h0
   have hE0 := Real.exp_pos (-2 * a)
   rw [tanh_exp, le_div_iff₀ (by linarith only [hE0])]

@@ -4,6 +4,7 @@ The `sinhf`, `coshf`, `tanhf`, `sinh`, `cosh` and `tanh` families (`Mathri.Promi
 module
 
 public import Mathri.Sinh.Spec
+public import Mathri.Sinh.F64.IN.Promise
 public import Mathri.Promise
 
 @[expose] public section
@@ -234,5 +235,45 @@ def ofTanh (c : CertifiedTanh) : Impl tanh := ⟨c.fn, .p c.p, c.theorem_, none,
 
 def ofTanhCR (c : CertifiedTanhCR) : Impl tanh :=
   ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.tanh_tmd", c.sound, none⟩
+
+/-- The binary64 interval version of `sinh`. -/
+def sinhIn : InFamily IR.Fn1DI where
+  name := "sinh"
+  progs := .f64
+  promise f := SinhSpec64In f.run
+  doc := "for every finite binary64 x, mathri_sinh_in(x) is [lo, hi] with lo <= sinh(x) <= hi and no
+   finite binary64 strictly between lo and hi (lo == hi only at x = ±0, which gives [x, x]);
+   [largest finite, +inf] where sinh(x) >= 2^1024, negated for the negative ones; ±inf give [x, x];
+   NaN gives [NaN, NaN]."
+
+/-- The interval `sinh` with FMA, and its FMA-free variant. -/
+def ofSinhIn (c n : CertifiedSinhIn) : InImpl sinhIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.sinh_in_tmd", c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
+
+/-- The binary64 interval version of `cosh`. -/
+def coshIn : InFamily IR.Fn1DI where
+  name := "cosh"
+  progs := .f64
+  promise f := CoshSpec64In f.run
+  doc := "for every finite binary64 x, mathri_cosh_in(x) is [lo, hi] with lo <= cosh(x) <= hi and no
+   finite binary64 strictly between lo and hi (lo == hi only at x = ±0, which gives [1, 1]);
+   [largest finite, +inf] where cosh(x) >= 2^1024; ±inf give [+inf, +inf]; NaN gives [NaN, NaN]."
+
+/-- The interval `cosh` with FMA, and its FMA-free variant. -/
+def ofCoshIn (c n : CertifiedCoshIn) : InImpl coshIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.cosh_in_tmd", c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
+
+/-- The binary64 interval version of `tanh`. -/
+def tanhIn : InFamily IR.Fn1DI where
+  name := "tanh"
+  progs := .f64
+  promise f := TanhSpec64In f.run
+  doc := "for every finite binary64 x, mathri_tanh_in(x) is [lo, hi] with lo <= tanh(x) <= hi and no
+   finite binary64 strictly between lo and hi (lo == hi only at x = ±0, which gives [x, x]); ±inf
+   give [±1, ±1]; NaN gives [NaN, NaN]."
+
+/-- The interval `tanh` with FMA, and its FMA-free variant. -/
+def ofTanhIn (c n : CertifiedTanhIn) : InImpl tanhIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.tanh_in_tmd", c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
 
 end Mathri.Sinh

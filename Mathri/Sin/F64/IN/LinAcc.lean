@@ -19,7 +19,7 @@ set_option maxRecDepth 20000
 set_option exponentiation.threshold 2000
 
 /-- The jammed top 64 bits of `N`, shifted by 11, are its top 53 bits. -/
-private theorem jam_div11 {N : ℕ} (hL : 63 ≤ N.log2) :
+theorem jam_div11 {N : ℕ} (hL : 63 ≤ N.log2) :
     shiftRightJam N (N.log2 - 63) / 2 ^ 11 = N / 2 ^ (N.log2 - 52) := by
   have hq : N / 2 ^ (N.log2 - 63) / 2 ^ 11 = N / 2 ^ (N.log2 - 52) := by
     rw [Nat.div_div_eq_div_mul, ← pow_add]; congr 2; omega
