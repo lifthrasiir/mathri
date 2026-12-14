@@ -418,6 +418,7 @@ public import Mathri.Exp2.F64.Table
 public import Mathri.Exp2.Promise
 public import Mathri.Exp2.Spec
 public import Mathri.F32.Bits
+public import Mathri.F32.Cell
 public import Mathri.F32.Cmp
 public import Mathri.F32.Cvt
 public import Mathri.F32.EFT
@@ -440,6 +441,7 @@ public import Mathri.F64.ExcIR
 public import Mathri.F64.FastSum
 public import Mathri.F64.FmaN
 public import Mathri.F64.Horner
+public import Mathri.F64.ModeRound
 public import Mathri.F64.Next
 public import Mathri.F64.Ops
 public import Mathri.F64.Ovf

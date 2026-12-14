@@ -1,11 +1,12 @@
 /-
 The reduction of the binary32 `exp2` kernel in any rounding mode `m` (`e2KerM`): for a finite
-binary32 `x` with `-150 < x < 128`,
+binary32 `x` with `-150 ≤ x < 128`,
 
     s = x + SH          is SH + k/64 with |x - k/64| ≤ 1/64: the rounding of x + SH in m lies
                         between the multiples of 1/64 around it
     s - SH              exactly k/64
-    r = x - k/64        rounded; |r| ≤ 1/63, within 2^-58 of x - k/64
+    r = x - k/64        rounded in m (exact where x - k/64 is a binary64); |r| ≤ 1/63, within
+                        2^-58 of x - k/64
 
 `x - k/64` is not exact here: in a directed mode `k/64` may be the multiple of `1/64` on the far
 side of a small `x`. The word of `s` holds `k` in its low bits, as in round-to-nearest.
@@ -47,7 +48,7 @@ theorem two_rpow_sub_one_small56 {d : ℝ} (hd : |d| ≤ 1 / 2 ^ 56) :
 
 set_option maxHeartbeats 1000000 in
 /-- **The reduction in any mode.** -/
-theorem e2RedM (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hlo : -150 < F32.val x)
+theorem e2RedM (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hlo : -150 ≤ F32.val x)
     (hhi : F32.val x < 128) :
     ∃ k : ℤ, -9600 ≤ k ∧ k ≤ 8192 ∧
       Fin64 (sub64M m (extM m x) (sub64M m (add64M m (extM m x) (f64w wSH)) (f64w wSH))) ∧
@@ -56,7 +57,10 @@ theorem e2RedM (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hlo : -150 < F32.va
       |val (sub64M m (extM m x) (sub64M m (add64M m (extM m x) (f64w wSH)) (f64w wSH))) -
         (F32.val x - k / 64)| ≤ 1 / 2 ^ 56 ∧
       (ExecFloat.Binary.toNatBits (add64M m (extM m x) (f64w wSH)) : ℤ) % 4503599627370496 =
-        2251799813685248 + k := by
+        2251799813685248 + k ∧
+      (k = ⌊64 * F32.val x⌋ ∨ k = ⌈64 * F32.val x⌉) ∧ |F32.val x - k / 64| ≤ 1 / 64 ∧
+      val (sub64M m (extM m x) (sub64M m (add64M m (extM m x) (f64w wSH)) (f64w wSH))) =
+        Model.roundAt fmt (F32.val x - k / 64) m := by
   set X := F32.val x with hXd
   obtain ⟨hxf, hxv⟩ := extM_spec m hx
   obtain ⟨hSf, hSv⟩ := wSH_spec
@@ -117,6 +121,26 @@ theorem e2RedM (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hlo : -150 < F32.va
     have : (k : ℝ) ≤ k0 + 1 := by rw [hsk] at hb1; push_cast at hb1; linarith
     have : k ≤ k0 + 1 := by exact_mod_cast this
     omega
+  -- k is ⌊64X⌋ or ⌈64X⌉: on a multiple of 1/64, the sum is exact
+  have hkfc : k = ⌊64 * X⌋ ∨ k = ⌈64 * X⌉ := by
+    have h1 : (k0 : ℝ) ≤ k := by rw [hsk] at hb0; linarith
+    have h2 : (k : ℝ) ≤ k0 + 1 := by rw [hsk] at hb1; push_cast at hb1; linarith
+    have h1' : k0 ≤ k := by exact_mod_cast h1
+    have h2' : k ≤ k0 + 1 := by exact_mod_cast h2
+    rcases (show k = k0 ∨ k = k0 + 1 by omega) with h | h
+    · exact Or.inl h
+    · right
+      by_cases hi : 64 * X = k0
+      · exfalso
+        have hX : X + SH = SH + k0 / 64 := by linarith
+        have hs : val s = X + SH := by rw [hsv0, hX, roundAtM_of_onGrid m hg0]
+        rw [hsk, h] at hs
+        push_cast at hs
+        linarith
+      · have hlt : (k0 : ℝ) < 64 * X := lt_of_le_of_ne hk0a (Ne.symm hi)
+        rw [h, eq_comm, Int.ceil_eq_iff]
+        push_cast
+        constructor <;> linarith
   -- kd = s - SH = k/64, exactly
   have hkg : OnGrid ((k : ℝ) / 64) :=
     ⟨k, -6, by rw [h64]; ring, by rw [abs_lt]; constructor <;> omega, by norm_num⟩
@@ -146,7 +170,11 @@ theorem e2RedM (m : Mode) {x : Binary32} (hx : F32.Fin32 x) (hlo : -150 < F32.va
       mul_le_mul_of_nonneg_left hkX (by norm_num)
     have : (1 : ℝ) / 2 ^ 52 * (1 / 64) = 1 / 2 ^ 58 := by norm_num
     linarith
-  refine ⟨k, hk1, hk2, hrf, ?_, er'.trans (by norm_num), ?_⟩
+  have hrv : val r = Model.roundAt fmt (X - k / 64) m := by
+    obtain ⟨-, v⟩ := subM_spec m hxf hkdf (hXk.trans (by
+      rw [show (2 : ℝ) ^ (1023 : ℤ) = 2 ^ (1023 : ℕ) by norm_cast]; norm_num))
+    rw [hrd, v, hkdv, hxv]
+  refine ⟨k, hk1, hk2, hrf, ?_, er'.trans (by norm_num), ?_, hkfc, hkX, hrv⟩
   · have := abs_le_of_sub er'
     have : (1 : ℝ) / 64 + (1 / 2 ^ 58 + 1 / 2 ^ 200) ≤ 1 / 63 := by norm_num
     linarith

@@ -41,7 +41,7 @@ theorem e2KerFmaM_spec (m : Mode) {W : E2Words} {c1 c2 c3 c4 c5 : ℚ}
     (hI : E2Inst W c1 c2 c3 c4 c5) (hP : e2PolyOK63 c1 c2 c3 c4 c5 (1 / 2 ^ 50) = true) :
     E2KerOK (e2KerFmaM m W) := by
   intro x hx hlo hhi
-  obtain ⟨k, hk1, hk2, hrf, hra, hrd, hbits⟩ := e2RedM m hx hlo hhi
+  obtain ⟨k, hk1, hk2, hrf, hra, hrd, hbits, -, -, -⟩ := e2RedM m hx hlo.le hhi
   obtain ⟨hf, hc⟩ := e2CoreFmaM_spec m hI hP (toNatBits_lt64 _) (by omega) (by omega) hbits hrf hra
   refine ⟨hf, e2Ker_close ?_ hc⟩
   convert hrd using 2; ring
@@ -51,7 +51,7 @@ theorem e2KerM_ok (m : Mode) {W : E2Words} {c1 c2 c3 c4 c5 : ℚ}
     (hI : E2Inst W c1 c2 c3 c4 c5) (hP : e2PolyOK63 c1 c2 c3 c4 c5 (1 / 2 ^ 50) = true) :
     E2KerOK (e2KerM m W) := by
   intro x hx hlo hhi
-  obtain ⟨k, hk1, hk2, hrf, hra, hrd, hbits⟩ := e2RedM m hx hlo hhi
+  obtain ⟨k, hk1, hk2, hrf, hra, hrd, hbits, -, -, -⟩ := e2RedM m hx hlo.le hhi
   obtain ⟨hf, hc⟩ := e2CoreM_spec m hI hP (toNatBits_lt64 _) (by omega) (by omega) hbits hrf hra
   refine ⟨hf, e2Ker_close ?_ hc⟩
   convert hrd using 2; ring

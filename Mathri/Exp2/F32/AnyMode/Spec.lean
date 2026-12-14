@@ -114,7 +114,7 @@ private theorem e2KerM_spec (m : Mode) {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hI 
     {x : Binary32} (hx : F32.Fin32 x) (hlo : -150 < F32.val x) (hhi : F32.val x < 128) :
     Fin64 (e2KerM m W x) ∧
       |val (e2KerM m W x) - (2 : ℝ) ^ F32.val x| ≤ 1 / 2 ^ 45 * (2 : ℝ) ^ F32.val x := by
-  obtain ⟨k, hk1, hk2, hrf, hra, hrd, hbits⟩ := e2RedM m hx hlo hhi
+  obtain ⟨k, hk1, hk2, hrf, hra, hrd, hbits, -, -, -⟩ := e2RedM m hx hlo.le hhi
   obtain ⟨hf, hc⟩ := e2CoreM_spec m hI hP (toNatBits_lt64 _) (by omega) (by omega) hbits hrf hra
   refine ⟨hf, ?_⟩
   set y := val (e2KerM m W x)
