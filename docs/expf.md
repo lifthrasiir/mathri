@@ -70,7 +70,7 @@ The strict axiom is also proved, in `MathriTMD`: `Mathri.TMD.expf_in_tmd_proved`
 
 ## Directed rounding modes
 
-`mathri_expf_p0` and its SPMD versions have no rounding-mode guard: they are faithful in every rounding mode, with FMA (theorem `Mathri.Exp.F32.P0.Gen.any`, listed in `Mathri.Registry.anyModes32`) and without it (the FMA-free variant, theorem `Mathri.Exp.F32.P0.Gen.noFma_any`), in `Mathri/Exp/F32/P0/`. With FMA the core runs Horner's scheme one FMA per step and its last step as one FMA (`e2CoreFmaIR` in `Mathri/Exp2/F32/P0/Core.lean`, shared with `mathri_exp2f_p0`):
+`mathri_expf_p0` and its SPMD versions have no rounding-mode guard: they are faithful in every rounding mode, with FMA (theorem `Mathri.Exp.F32.P0.Gen.any`, listed in `Mathri.Registry.anyModes32`) and without it (the FMA-free variant, theorem `Mathri.Exp.F32.P0.Gen.noFma_any`, listed in `Mathri.Registry.anyModes32NoFma`), in `Mathri/Exp/F32/P0/`. With FMA the core runs Horner's scheme one FMA per step and its last step as one FMA (`e2CoreFmaIR` in `Mathri/Exp2/F32/P0/Core.lean`, shared with `mathri_exp2f_p0`):
 
     q = r·fma(r, fma(r, fma(r, fma(r, C5, C4), C3), C2), C1)
     y = fma(te, q, te)

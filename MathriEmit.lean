@@ -90,6 +90,9 @@ structure Prog where
   (`Mathri.Registry.anyModes32`, `anyModes32Of2`): it is printed without the rounding-mode
   guard. -/
   anyMode : Option String := none
+  /-- The same for the FMA-free variant (`Mathri.Registry.anyModes32NoFma`): printed without the
+  guard as well. -/
+  nfAnyMode : Option String := none
   /-- The program run outside round-to-nearest in place of the guard and the theorem
   (`Mathri.Registry.altModes32`). -/
   alt : Option (String × String) := none
@@ -268,18 +271,35 @@ def AnyRef.of2 (a : AnyMode32Of2) : AnyRef :=
 
 def anyRefs : List AnyRef := Registry.anyModes32.map .of ++ Registry.anyModes32Of2.map .of2
 
+/-- The entries of `Mathri.Registry.anyModes32NoFma`: FMA-free variants. -/
+def anyNfRefs : List AnyRef := Registry.anyModes32NoFma.map .of
+
 /-- `p` without the rounding-mode guard when an entry of `Mathri.Registry.anyModes32` (or
 `anyModes32Of2`) proves it in every mode: the scalar program, and the SPMD versions when they run
-the same program. An FMA-free variant keeps the guard. -/
+the same program. Its FMA-free variant keeps the guard, unless an entry of
+`Mathri.Registry.anyModes32NoFma` proves the variant in every mode too. -/
 def withAny (p : Prog) : Except String Prog := do
-  let some a := anyRefs.find? (·.name == p.name) | return p
-  if a.implThm != p.theorem_ || a.acc != p.acc then
-    throw s!"{p.name}: the program proved in every mode is not the one printed"
-  if p.is64 || p.sig != (if a.two then .two else .one) || p.ival || p.dir.isSome then
+  let a? := anyRefs.find? (·.name == p.name)
+  let n? := anyNfRefs.find? (·.name == p.name)
+  if a?.isNone && n?.isNone then return p
+  let two := a?.any (·.two)
+  if p.is64 || p.sig != (if two then .two else .one) || p.ival || p.dir.isSome then
     throw s!"{p.name}: every mode for a program that is not binary32 of \
-      {if a.two then "two arguments" else "one argument"}"
-  let vcode := if p.vtheorem.isNone then fun L => anyCode p.name (p.vcode L) else p.vcode
-  return { p with code := anyCode p.name p.code, vcode, anyMode := some a.theorem_ }
+      {if two then "two arguments" else "one argument"}"
+  let mut q := p
+  if let some a := a? then
+    if a.implThm != p.theorem_ || a.acc != p.acc then
+      throw s!"{p.name}: the program proved in every mode is not the one printed"
+    let vcode := if p.vtheorem.isNone then fun L => anyCode p.name (p.vcode L) else p.vcode
+    q := { q with code := anyCode p.name p.code, vcode, anyMode := some a.theorem_ }
+  if let some n := n? then
+    let some (c, v, t) := p.nf
+      | throw s!"{p.name}: an FMA-free variant proved in every mode, but none printed"
+    if n.implThm != t || n.acc != p.acc then
+      throw s!"{p.name}: the FMA-free variant proved in every mode is not the one printed"
+    let v' := if p.nvtheorem.isNone then fun L => anyCode p.name (v L) else v
+    q := { q with nf := some (anyCode p.name c, v', t), nfAnyMode := some n.theorem_ }
+  return q
 
 /-- `c` with `MATHRI_RM_ALT(g, x)` in place of the rounding-mode guard, `g` declared before it:
 for a program run as `g` outside round-to-nearest. -/
@@ -799,6 +819,9 @@ def main (args : List String) : IO UInt32 := do
   for a in anyRefs do
     if !progs.any (fun q => q.anyMode.isSome && q.name == a.name) then
       IO.eprintln s!"Registry.anyModes32: {a.name} reaches no program"; return 1
+  for a in anyNfRefs do
+    if !progs.any (fun q => q.nfAnyMode.isSome && q.name == a.name) then
+      IO.eprintln s!"Registry.anyModes32NoFma: {a.name} reaches no program"; return 1
   -- every entry of `altModes32` reaches a program; its fallback is printed hidden, guard-free on
   -- every width the caller calls it
   for a in altRefs do
@@ -809,12 +832,16 @@ def main (args : List String) : IO UInt32 := do
     if altRefs.any (·.alt.name == q.name) then
       if q.anyMode.isNone || q.vtheorem.isSome then
         IO.eprintln s!"{q.name}: a fallback, but not guard-free on every width"; return 1
-      -- an FMA-free variant keeps its guard: only programs that need FMA may fall back on it
-      if q.nf.isSome && progs.any (fun r => r.alt.map (·.1) == some q.name && !r.fma) then
-        IO.eprintln s!"{q.name}: a fallback with an FMA-free variant, for a program without FMA"
+      -- an FMA-free variant with its guard: only programs that need FMA may fall back on it
+      if q.nf.isSome && (q.nfAnyMode.isNone || q.nvtheorem.isSome) &&
+          progs.any (fun r => r.alt.map (·.1) == some q.name && !r.fma) then
+        IO.eprintln s!"{q.name}: a fallback with an FMA-free variant with its guard, for a program \
+          without FMA"
         return 1
+      let nf := if q.nfAnyMode.isNone then q.nf else q.nf.map fun (c, v, t) =>
+        (altTargetCode q.name c, fun L => altTargetCode q.name (v L), t)
       progs' := progs'.push { q with code := altTargetCode q.name q.code,
-                                     vcode := fun L => altTargetCode q.name (q.vcode L) }
+                                     vcode := fun L => altTargetCode q.name (q.vcode L), nf }
     else progs' := progs'.push q
   progs := progs'
   progs := progs ++ (Registry.sinfDomain.map progSinM).toArray ++ (Registry.cosfDomain.map progCosM).toArray
@@ -852,7 +879,10 @@ def main (args : List String) : IO UInt32 := do
        | some (g, t) => s!"\n   In the directed rounding modes: the end of {g} the mode selects, Lean: {t}"
        | none => "") ++
       (match p.anyMode with
-       | some t => s!"\n   In every rounding mode, without the rounding-mode guard{if p.nf.isSome then " (with hardware FMA; the FMA-free program keeps it)" else ""}, Lean: {t}"
+       | some t => s!"\n   In every rounding mode, without the rounding-mode guard{if p.nf.isSome && p.nfAnyMode.isNone then " (with hardware FMA; the FMA-free program keeps it)" else ""}, Lean: {t}"
+       | none => "") ++
+      (match p.nfAnyMode with
+       | some t => s!"\n   Without hardware FMA, in every rounding mode, without the rounding-mode guard, Lean: {t}"
        | none => "") ++
       (match p.alt with
        | some (g, t) => s!"\n   In every rounding mode, without the rounding-mode guard{if p.nf.isSome then " (with hardware FMA; the FMA-free program keeps it)" else ""}: {g} outside round-to-nearest, Lean: {t}"

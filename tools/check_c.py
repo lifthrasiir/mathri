@@ -51,7 +51,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from checklib import POLES, Check, check2, fail, family, file_hash, say  # noqa: E402
+from checklib import POLES, Check, any_mode, check2, fail, family, file_hash, say  # noqa: E402
 from reftab import fresh, header, table_dir  # noqa: E402
 
 LAYERS = [('mathri', None), ('mathri_ref', '-DMATHRI_VEC_REFERENCE'),
@@ -117,9 +117,9 @@ def main():
         ctext = (Path(c.src) / 'impl' / f'{name[len("mathri_"):]}.c').read_text(encoding='utf-8')
         dirm = p == 'cr' and 'MATHRI_RM_DIR(' in ctext
         # a program proved in every rounding mode, printed without the guard (in the FMA-free build
-        # the guard stays where the FMA-free program has its own)
-        anym = (f'{c.impl(name)}: ' in ctext and 'without the rounding-mode guard' in ctext
-                and not (c.nofma and 'the FMA-free program keeps it' in ctext))
+        # the guard stays where the FMA-free program has its own, unless the variant is proved in
+        # every mode too)
+        anym = any_mode(ctext, c.impl(name), c.nofma)
         k = c.key(common_c, name, f'{line} {file_hash("tests/" + harness)}{" dir" if anym else ""} '
                   f'{header(tabs / f"{tab}.rt")[3]:016x}')
         if c.cached(name, 'c', k):

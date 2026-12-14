@@ -421,6 +421,20 @@ POLES = {'log': 1, 'log2': 1, 'atanh': 2, 'tanpi': 3, 'pow': 4, 'pown': 4, 'powr
 ZERO_UF = ('exp', 'exp2', 'atan2', 'pow', 'pown', 'powr')
 
 
+def any_mode(ctext, impl, nofma):
+    """Whether the program `impl` of the C file `ctext` is printed without the rounding-mode guard in
+    this build (mathri-emit's comment): with FMA, a program of `Mathri.Registry.anyModes32` (or
+    `anyModes32Of2`, `altModes32`); without, the same when it has no FMA-free variant or when the
+    variant is in `anyModes32NoFma` (otherwise the FMA-free program keeps its guard)."""
+    if f'{impl}: ' not in ctext:
+        return False
+    main = 'In every rounding mode, without the rounding-mode guard' in ctext
+    if not nofma:
+        return main
+    return ('Without hardware FMA, in every rounding mode, without the rounding-mode guard' in ctext
+            or (main and 'the FMA-free program keeps it' not in ctext))
+
+
 def family(name):
     """A function's family, either format: mathri_log2_p0 and mathri_log2f_cr -> log2."""
     return name.removeprefix('mathri_').split('_')[0].removesuffix('f')
@@ -461,8 +475,7 @@ def check2(c, bits, lanes, scripts):
         ctext = (Path(c.src) / 'impl' / f'{name[len("mathri_"):]}.c').read_text(encoding='utf-8')
         dirm = p == 'cr' and 'MATHRI_RM_DIR2(' in ctext
         # a program proved in every rounding mode, printed without the guard (Mathri.AnyMode32Of2)
-        anym = (f'{c.impl(name)}: ' in ctext and 'without the rounding-mode guard' in ctext
-                and not (c.nofma and 'the FMA-free program keeps it' in ctext))
+        anym = any_mode(ctext, c.impl(name), c.nofma)
         k = c.key(common_c, name,
                   f'{line} {npairs} {file_hash("tests/" + harness)}{" dir" if anym else ""}')
         if c.cached(name, 'c', k):

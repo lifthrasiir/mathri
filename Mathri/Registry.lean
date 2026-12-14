@@ -601,6 +601,14 @@ def anyModes32Of2 : List AnyMode32Of2 :=
   [Atan2.anyAtan2f Atan2.F32.Inst.atan2f_p0 Atan2.F32.Inst.atan2f_p0_any
      "Mathri.Atan2.F32.Inst.atan2f_p0_any"]
 
+/-- The FMA-free variants (`Member.nofma`) proved in every rounding mode, each as the program it is
+(`Mathri.AnyMode32`): printed without the rounding-mode guard too, where `anyModes32` covers only
+the program with FMA. -/
+def anyModes32NoFma : List AnyMode32 :=
+  [Exp2.anyExp2f Exp2.F32.P0.Gen.noFma Exp2.F32.P0.Gen.noFma_any
+     "Mathri.Exp2.F32.P0.Gen.noFma_any",
+   Exp.anyExpf Exp.F32.P0.Gen.noFma Exp.F32.P0.Gen.noFma_any "Mathri.Exp.F32.P0.Gen.noFma_any"]
+
 /-- `mathri_exp2f_p1` keeps its promise in every rounding mode: `mathri_exp2f_p0` outside
 round-to-nearest. -/
 theorem exp2f_p1_any (m : IR.Mode) :
