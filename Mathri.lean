@@ -363,6 +363,7 @@ public import Mathri.Exp2.F32.P0.Fn
 public import Mathri.Exp2.F32.P0.Gen
 public import Mathri.Exp2.F32.P0.Spec
 public import Mathri.Exp2.F32.P1.Cert
+public import Mathri.Exp2.F32.P1.Estrin
 public import Mathri.Exp2.F32.P1.Fn
 public import Mathri.Exp2.F32.P1.Poly
 public import Mathri.Exp2.F32.P1.Red

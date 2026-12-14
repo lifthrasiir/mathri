@@ -2,7 +2,8 @@
 The binary32 `exp2f_p1` as a MathriIR program, and its promise: within 2 ulp.
 
     if (bits(x) & 0x7fffffff) < 0x42fc0000     -- |x| < 126, also excludes NaN and ±∞
-      the fast path of `Mathri.Exp2.F32.P1.Red`: p(r)·2^k, in binary32
+      the fast path of `Mathri.Exp2.F32.P1.Red`: p(r)·2^k, in binary32, the kernel `p` by
+      Horner's scheme (`hornerIR`) or Estrin's (`estrinIR`)
     else
       the faithful `exp2f_p0` (`Mathri.Exp2.F32.Fn`), on the same `x`
 
@@ -13,8 +14,8 @@ relative error `ε ≤ 2^-23` of `2^x`, so within 2 ulp (`e2p1Fn_spec`).
 module
 
 public import Mathri.Exp2.F32.P1.Red
+public import Mathri.Exp2.F32.P1.Estrin
 public import Mathri.Exp2.F32.Spec
-import Mathri.Sin.F32.OddPolyIR
 
 @[expose] public section
 
@@ -24,39 +25,58 @@ open Mathri.IR Mathri.F32 Mathri.Kernel FloatLib.Floats FloatLib.Floats.Formats.
 
 /-! ## The Lean model -/
 
-/-- The whole function: the fast path with coefficients `cs` below `126` in magnitude, the faithful
+/-- The whole function: the fast path on the kernel `K` below `126` in magnitude, the faithful
 function of `W` otherwise. -/
-def e2p1F (W : E2Words) (cs : List Binary32) (x : Binary32) : Binary32 :=
+def e2p1F (W : E2Words) (K : Binary32 → Binary32) (x : Binary32) : Binary32 :=
   if (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat <
-      (0x42fc0000#32).toNat then e2pFast cs x
+      (0x42fc0000#32).toNat then e2pFast K x
   else e2F W [] x
 
 /-! ## The program -/
 
-/-- The fast path on `x` (variable 0), with the coefficient words `cs = [c1, …]`. -/
-def e2pFastIR {Γ : List Ty} (cs : List Nat) : Exp (.f32 :: Γ) .f32 :=
+/-- The kernel by Estrin's scheme on `r` (variable 0), with the coefficient words
+`[c1, …, c6]` (`Mathri.Exp2.e2pE`). -/
+def estrinIR {Γ : List Ty} : List Nat → Exp (.f32 :: Γ) .f32
+  | [c1, c2, c3, c4, c5, c6] =>
+    -- s: context [s, r, …]
+    .let_ (.mul (v# 0) (v# 0))
+      (.fma (v# 1) (.fma (v# 0) (.fma (v# 0) (.fma (v# 1) (.f32 c6) (.f32 c5))
+        (.fma (v# 1) (.f32 c4) (.f32 c3))) (.fma (v# 1) (.f32 c2) (.f32 c1))) (.f32 0x3f800000))
+  | _ => v# 0
+
+theorem estrinIR_eval {Γ : List Ty} (r : Binary32) (ρ : Env Γ) (c1 c2 c3 c4 c5 c6 : Nat) :
+    (estrinIR [c1, c2, c3, c4, c5, c6]).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons r ρ) =
+      e2pE ([c1, c2, c3, c4, c5, c6].map fun w => (ExecFloat.Binary.ofNatBits w : Binary32)) r := by
+  simp only [estrinIR, Exp.evalP, Env.get, List.map_cons, List.map_nil]
+  rfl
+
+/-- The fast path on `x` (variable 0), with the kernel `ker` on `r` (variable 0). -/
+def e2pFastIR {Γ : List Ty} (ker : ∀ {Δ : List Ty}, Exp (.f32 :: Δ) .f32) : Exp (.f32 :: Γ) .f32 :=
   -- t: context [t, x]
   .let_ (.add (v# 0) (.f32 0x4b400000))
   -- r: context [r, t, x]
   (.let_ (.sub (v# 1) (.sub (v# 0) (.f32 0x4b400000)))
-    (.mul (hornerIR 0x3f800000 cs) (.ofBits (.shl (.iadd (.bits (v# 1)) (.word wK)) 23))))
+    (.mul ker (.ofBits (.shl (.iadd (.bits (v# 1)) (.word wK)) 23))))
 
 /-- The whole program. -/
-def e2p1IR (W : E2Words) (cs : List Nat) : Exp [.f32] .f32 :=
+def e2p1IR (W : E2Words) (ker : ∀ {Δ : List Ty}, Exp (.f32 :: Δ) .f32) : Exp [.f32] .f32 :=
   .ite (.ult (.and (.bits (v# 0)) (.word 0x7fffffff#32)) (.word 0x42fc0000#32))
-    (e2pFastIR cs) (e2IR W [] .empty)
+    (e2pFastIR ker) (e2IR W [] .empty)
 
 /-- The function an instance names. -/
-def e2p1Fn (W : E2Words) (cs : List Nat) (name : String) : Fn1 :=
-  ⟨name, e2p1IR W cs⟩
+def e2p1Fn (W : E2Words) (ker : ∀ {Δ : List Ty}, Exp (.f32 :: Δ) .f32) (name : String) : Fn1 :=
+  ⟨name, e2p1IR W ker⟩
 
-private theorem e2p1Fn_run (W : E2Words) (cs : List Nat) (name : String) (x : Binary32) :
-    (e2p1Fn W cs name).run x =
-      e2p1F W (cs.map fun w => (ExecFloat.Binary.ofNatBits w : Binary32)) x := by
+private theorem e2p1Fn_run (W : E2Words) {ker : ∀ {Δ : List Ty}, Exp (.f32 :: Δ) .f32}
+    {K : Binary32 → Binary32}
+    (hker : ∀ {Δ : List Ty} (r : Binary32) (ρ : Env Δ),
+      (ker (Δ := Δ)).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons r ρ) = K r)
+    (name : String) (x : Binary32) :
+    (e2p1Fn W ker name).run x = e2p1F W K x := by
   have h0 := e2IRG_eval wHi32 wLo32 (e2KerIR_eval W) [] .empty x
   unfold Exp.eval at h0
   unfold e2p1Fn Fn1.run Exp.eval e2p1IR e2pFastIR
-  simp only [Exp.evalP, Env.get, hornerIR_eval, decide_eq_true_eq, h0]
+  simp only [Exp.evalP, Env.get, hker, decide_eq_true_eq, h0]
   rfl
 
 /-! ## The test on the word -/
@@ -72,22 +92,21 @@ private theorem e2p1_cond {x : Binary32}
 
 /-- **Within 2 ulp**, from the kernel's relative error `ε ≤ 2^-23` on `|r| ≤ 1/2`, with no axiom. -/
 theorem e2p1Fn_spec {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hI : E2Inst W c1 c2 c3 c4 c5)
-    (cs : List Nat) (name : String) {ε : ℝ} (hε : ε ≤ 1 / 2 ^ 23)
+    {ker : ∀ {Δ : List Ty}, Exp (.f32 :: Δ) .f32} {K : Binary32 → Binary32}
+    (hker : ∀ {Δ : List Ty} (r : Binary32) (ρ : Env Δ),
+      (ker (Δ := Δ)).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons r ρ) = K r)
+    (name : String) {ε : ℝ} (hε : ε ≤ 1 / 2 ^ 23)
     (hK : ∀ r : Binary32, Fin32 r → |val r| ≤ 1 / 2 →
-      Fin32 (e2pK (cs.map fun w => (ExecFloat.Binary.ofNatBits w : Binary32)) r) ∧
-        |val (e2pK (cs.map fun w => (ExecFloat.Binary.ofNatBits w : Binary32)) r) -
-          (2 : ℝ) ^ val r| ≤ ε * (2 : ℝ) ^ val r) :
-    Exp2Spec32 (e2p1Fn W cs name).run 1 := by
-  have hrun : (e2p1Fn W cs name).run =
-      e2p1F W (cs.map fun w => (ExecFloat.Binary.ofNatBits w : Binary32)) :=
-    funext (e2p1Fn_run W cs name)
+      Fin32 (K r) ∧ |val (K r) - (2 : ℝ) ^ val r| ≤ ε * (2 : ℝ) ^ val r) :
+    Exp2Spec32 (e2p1Fn W ker name).run 1 := by
+  have hrun : (e2p1Fn W ker name).run = e2p1F W K :=
+    funext (e2p1Fn_run W hker name)
   obtain ⟨hp0, hhi, hlo, hnan, hinf, hninf⟩ := e2Fn_faithful hI name
   have hrun0 : (e2Fn W [] name).run = e2F W [] := funext (e2Fn_run W [] name _)
   rw [hrun0] at hp0 hhi hlo hnan hinf hninf
   rw [hrun]
-  set C := cs.map fun w => (ExecFloat.Binary.ofNatBits w : Binary32)
   -- off the fast path, the faithful function
-  have hslow : ∀ x : Binary32, ¬ (Fin32 x ∧ |val x| < 126) → e2p1F W C x = e2F W [] x := by
+  have hslow : ∀ x : Binary32, ¬ (Fin32 x ∧ |val x| < 126) → e2p1F W K x = e2F W [] x := by
     intro x hx
     unfold e2p1F
     rw [ite_eq_right (fun h => hx (e2p1_cond h))]
@@ -95,7 +114,7 @@ theorem e2p1Fn_spec {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hI : E2Inst W c1 c2 c3
   · by_cases hc : (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffff#32).toNat <
         (0x42fc0000#32).toNat
     · obtain ⟨hf, hb⟩ := e2pFast_spec hε hK hx (e2p1_cond hc).2
-      have he : e2p1F W C x = e2pFast C x := by unfold e2p1F; rw [ite_eq_left hc]
+      have he : e2p1F W K x = e2pFast K x := by unfold e2p1F; rw [ite_eq_left hc]
       rw [he]
       refine ⟨hf, hb.trans ?_⟩
       have hT := Mathri.Real.two_rpow_pos (val x)
@@ -107,7 +126,7 @@ theorem e2p1Fn_spec {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hI : E2Inst W c1 c2 c3
       have e2 : (2 : ℝ) ^ (-24 : ℤ) = 1 / 2 ^ 24 := by norm_num
       rw [e]; rw [e2] at hu
       linarith only [this, hu]
-    · have he : e2p1F W C x = e2F W [] x := by unfold e2p1F; rw [ite_eq_right hc]
+    · have he : e2p1F W K x = e2F W [] x := by unfold e2p1F; rw [ite_eq_right hc]
       rw [he]
       obtain ⟨hf, hb⟩ := hp0 x hx h128
       refine ⟨hf, hb.trans ?_⟩

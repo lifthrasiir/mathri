@@ -4,7 +4,7 @@ The fast path of the binary32 `exp2f_p1`, on `|x| < 126`, all in binary32:
     t = x + 1.5·2^23                 -- 1.5·2^23 + k, k = round(x) ∈ [-126, 126]
     r = x - (t - 1.5·2^23)           -- x - k, exact, |r| ≤ 1/2
     s = ofBits((bits(t) + 127 - 0x4b400000) << 23)    -- 2^k, a normal power of two
-    p·s                              -- p = e2pK(r) ≈ 2^r, exact
+    p·s                              -- p = K(r) ≈ 2^r (the kernel), exact
 
 `p·s` is exact: `p ∈ [1/2, 2)` is a multiple of `2^-24` (of `2^-23` from `1` up), and at `k = -126`
 the input is above `-126`, so `r ≥ 2^-17` and `p ≥ 1`. The result is then within the kernel's
@@ -31,10 +31,10 @@ def wK : BitVec 32 := 0xb4c0007f#32
 def e2pScale (t : Binary32) : Binary32 :=
   ExecFloat.Binary.ofNatBits (((BitVec.ofNat 32 (ExecFloat.Binary.toNatBits t) + wK) <<< 23).toNat)
 
-/-- The fast path on `|x| < 126`. -/
-def e2pFast (cs : List Binary32) (x : Binary32) : Binary32 :=
+/-- The fast path on `|x| < 126`, on the kernel `K`. -/
+def e2pFast (K : Binary32 → Binary32) (x : Binary32) : Binary32 :=
   let t := x + Mathri.Pi.c15
-  e2pK cs (x - (t - Mathri.Pi.c15)) * e2pScale t
+  K (x - (t - Mathri.Pi.c15)) * e2pScale t
 
 /-! ## Words -/
 
@@ -294,18 +294,18 @@ theorem mul_pow2_onGrid {p : Binary32} (hpf : Fin32 p) (hplo : 1 / 2 ≤ val p) 
     exact_mod_cast this
 
 /-- **The fast path**: within the kernel's relative error `ε ≤ 2^-23` of `2^x`. -/
-theorem e2pFast_spec {cs : List Binary32} {ε : ℝ} (hε : ε ≤ 1 / 2 ^ 23)
+theorem e2pFast_spec {K : Binary32 → Binary32} {ε : ℝ} (hε : ε ≤ 1 / 2 ^ 23)
     (hK : ∀ r : Binary32, Fin32 r → |val r| ≤ 1 / 2 →
-      Fin32 (e2pK cs r) ∧ |val (e2pK cs r) - (2 : ℝ) ^ val r| ≤ ε * (2 : ℝ) ^ val r)
+      Fin32 (K r) ∧ |val (K r) - (2 : ℝ) ^ val r| ≤ ε * (2 : ℝ) ^ val r)
     {x : Binary32} (hx : Fin32 x) (h : |val x| < 126) :
-    Fin32 (e2pFast cs x) ∧ |val (e2pFast cs x) - (2 : ℝ) ^ val x| ≤ ε * (2 : ℝ) ^ val x := by
+    Fin32 (e2pFast K x) ∧ |val (e2pFast K x) - (2 : ℝ) ^ val x| ≤ ε * (2 : ℝ) ^ val x := by
   obtain ⟨k, hk, htf, htv, hrf, hrv, hxk, hk126⟩ := e2pRed_spec hx h
   obtain ⟨hsf, hsv⟩ := e2pScale_spec htf htv hk
   set r := x - (x + Mathri.Pi.c15 - Mathri.Pi.c15) with hr
   set R := val x - k with hRd
   obtain ⟨hpf, hp⟩ := hK r hrf (by rw [hrv]; exact hxk)
   rw [hrv] at hp
-  set p := e2pK cs r with hpd
+  set p := K r with hpd
   -- `2^R` and `p`
   have hR := abs_le.1 hxk
   obtain ⟨hs1, hs2⟩ := two_rpow_half
@@ -342,7 +342,7 @@ theorem e2pFast_spec {cs : List Binary32} {ε : ℝ} (hε : ε ≤ 1 / 2 ^ 23)
       _ = 2 ^ (127 : ℤ) := by norm_num)
   have hmv : val (p * e2pScale (x + Mathri.Pi.c15)) = val p * 2 ^ k := by
     rw [mul_val hmf, hsv, roundAt_of_onGrid hgrid]
-  have hfast : e2pFast cs x = p * e2pScale (x + Mathri.Pi.c15) := rfl
+  have hfast : e2pFast K x = p * e2pScale (x + Mathri.Pi.c15) := rfl
   rw [hfast]
   refine ⟨hmf, ?_⟩
   -- `2^x = 2^k·2^R`

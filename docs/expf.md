@@ -15,10 +15,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_expf_p0_x4` | 56.0 / 5.4<br>(66.9 / 6.3) | 72.7 / 10.5<br>(84.0 / 11.4) | 72.4 / 10.5<br>(84.0 / 11.5) | 72.2 / 10.5<br>(84.0 / 11.5) |
 | `mathri_expf_p0_x8` | 82.4 / 5.0<br>(96.2 / 5.8) | 114 / 9.8<br>(119 / 10.6) | 114 / 9.9<br>(119 / 10.5) | 113 / 9.9<br>(120 / 10.6) |
 | `mathri_expf_p0_x16` | 108 / 5.2<br>(120 / 5.7) | 193 / 10.6<br>(206 / 10.7) | 192 / 10.6<br>(207 / 10.8) | 193 / 10.6<br>(207 / 11.0) |
-| `mathri_expf_p1` | 38.7 / 4.2<br>(—) | 58.3 / 14.0<br>(—) | 58.3 / 14.0<br>(—) | 58.2 / 14.0<br>(—) |
-| `mathri_expf_p1_x4` | 39.9 / 1.6<br>(—) | 74.0 / 10.5<br>(—) | 73.2 / 10.6<br>(—) | 73.0 / 10.5<br>(—) |
-| `mathri_expf_p1_x8` | 61.7 / 2.1<br>(—) | 130 / 10.0<br>(—) | 130 / 10.0<br>(—) | 130 / 10.0<br>(—) |
-| `mathri_expf_p1_x16` | 65.3 / 1.8<br>(—) | 205 / 10.0<br>(—) | 202 / 9.8<br>(—) | 204 / 9.8<br>(—) |
+| `mathri_expf_p1` | 33.7 / 5.0<br>(—) | 57.6 / 13.0<br>(—) | 58.3 / 13.0<br>(—) | 58.3 / 13.0<br>(—) |
+| `mathri_expf_p1_x4` | 35.6 / 1.6<br>(—) | 73.4 / 10.5<br>(—) | 73.4 / 10.5<br>(—) | 73.6 / 10.6<br>(—) |
+| `mathri_expf_p1_x8` | 57.7 / 2.0<br>(—) | 129 / 10.0<br>(—) | 129 / 10.1<br>(—) | 130 / 10.1<br>(—) |
+| `mathri_expf_p1_x16` | 60.1 / 1.8<br>(—) | 198 / 9.7<br>(—) | 201 / 9.7<br>(—) | 202 / 9.7<br>(—) |
 | `mathri_expf_in` | 76.5 / 13.0<br>(76.4 / 13.0) | 160 / 162<br>(160 / 162) | 160 / 162<br>(160 / 162) | 161 / 161<br>(160 / 161) |
 | `mathri_expf_in_x4` | 84.8 / 9.8<br>(84.9 / 9.8) | 186 / 47.7<br>(185 / 47.3) | 185 / 47.7<br>(186 / 48.2) | 185 / 47.0<br>(186 / 47.9) |
 | `mathri_expf_in_x8` | 128 / 9.2<br>(128 / 9.2) | 236 / 28.9<br>(237 / 28.8) | 235 / 28.8<br>(237 / 28.9) | 237 / 28.6<br>(236 / 28.9) |
@@ -47,10 +47,11 @@ So the program is faithful with no axiom (0.5000 ulp at most, exhaustively). `ma
 
     t = fma(x, IL2E, 1.5·2^23);  n = t - 1.5·2^23     n an integer near x/log 2, in the word of t
     r = fma(n, -LN2L, fma(n, -LN2H, x))              the inner fma exact; |r| ≤ 0.3466
-    p = fma(r, fma(r, … fma(r, c6, c5) …, 1), 1)     ≈ e^r, Horner
+    s = r·r                                          Estrin's scheme:
+    p = fma(r, fma(s, fma(s, fma(r, c6, c5), fma(r, c4, c3)), fma(r, c2, 1)), 1)   ≈ e^r
     y = p·2^n                                        2^n from the word of t; exact: a normal result
 
-`IL2E` is RN(1/log 2), `LN2H` RN(log 2) and `LN2L` the binary32 value nearest to the rest, so `LN2H + LN2L` is within 2<sup>-53</sup> of log 2. The coefficients are a relative least-squares fit by [`tools/synth_expf32.py`](../tools/synth_expf32.py), which also writes their certificate (`Mathri/Exp/F32/P1/Cert.lean`): `p` is within 1.56·2<sup>-24</sup>·e<sup>r</sup> of e<sup>r</sup>, rounding included. The rounding of the outer fma and the error of `LN2H + LN2L` change e<sup>r</sup> by a factor within 0.347·2<sup>-24</sup> of 1, so the fast path is within 1.91 ulp of e<sup>x</sup>: `p1`. The exhaustive test finds at most 0.889 ulp.
+`IL2E` is RN(1/log 2), `LN2H` RN(log 2) and `LN2L` the binary32 value nearest to the rest, so `LN2H + LN2L` is within 2<sup>-53</sup> of log 2. The coefficients are a relative least-squares fit by [`tools/synth_expf32.py`](../tools/synth_expf32.py), which also writes their certificate (`Mathri/Exp/F32/P1/Cert.lean`, `--estrin`): `p` is within 1.61·2<sup>-24</sup>·e<sup>r</sup> of e<sup>r</sup>, rounding included, by the error bound of Estrin's scheme that `mathri_exp2f_p1` uses ([exp2f.md](exp2f.md#p1-in-binary32); `Mathri.Exp.epE_rel`). The rounding of the outer fma and the error of `LN2H + LN2L` change e<sup>r</sup> by a factor within 0.347·2<sup>-24</sup> of 1, so the fast path is within 1.96 ulp of e<sup>x</sup>: `p1`. Horner's scheme was within 1.56·2<sup>-24</sup> but 5 cycles slower (38.7 → 33.8 in round-to-nearest on the M4). The exhaustive test finds at most 1.010 ulp (Horner's scheme: 0.889).
 
 It uses FMA, and has no FMA-free variant yet: without `MATHRI_FMA` it is not compiled.
 

@@ -15,10 +15,10 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 | `mathri_exp2f_p0_x4` | 51.0 / 5.0<br>(61.9 / 5.8) | 68.2 / 10.1<br>(77.8 / 10.9) | 68.7 / 10.1<br>(77.8 / 10.8) | 68.0 / 10.1<br>(77.9 / 10.8) |
 | `mathri_exp2f_p0_x8` | 78.6 / 4.5<br>(88.4 / 5.2) | 111 / 9.5<br>(115 / 10.1) | 111 / 9.5<br>(116 / 10.1) | 111 / 9.5<br>(115 / 10.1) |
 | `mathri_exp2f_p0_x16` | 111 / 4.7<br>(118 / 5.3) | 183 / 9.7<br>(196 / 10.3) | 180 / 9.7<br>(197 / 10.3) | 181 / 9.6<br>(196 / 10.4) |
-| `mathri_exp2f_p1` | 33.1 / 5.0<br>(—) | 50.5 / 12.1<br>(—) | 50.6 / 12.0<br>(—) | 50.5 / 12.0<br>(—) |
-| `mathri_exp2f_p1_x4` | 34.5 / 1.5<br>(—) | 68.3 / 10.1<br>(—) | 67.7 / 10.1<br>(—) | 68.5 / 10.1<br>(—) |
-| `mathri_exp2f_p1_x8` | 57.3 / 1.8<br>(—) | 132 / 9.7<br>(—) | 132 / 9.7<br>(—) | 131 / 9.7<br>(—) |
-| `mathri_exp2f_p1_x16` | 60.6 / 1.6<br>(—) | 189 / 9.2<br>(—) | 194 / 9.3<br>(—) | 190 / 9.2<br>(—) |
+| `mathri_exp2f_p1` | 29.6 / 4.0<br>(—) | 50.6 / 12.0<br>(—) | 50.5 / 12.1<br>(—) | 50.6 / 12.0<br>(—) |
+| `mathri_exp2f_p1_x4` | 29.9 / 1.5<br>(—) | 67.7 / 10.1<br>(—) | 68.3 / 10.1<br>(—) | 68.2 / 10.1<br>(—) |
+| `mathri_exp2f_p1_x8` | 52.0 / 1.8<br>(—) | 129 / 9.6<br>(—) | 129 / 9.6<br>(—) | 128 / 9.6<br>(—) |
+| `mathri_exp2f_p1_x16` | 62.0 / 1.9<br>(—) | 187 / 9.1<br>(—) | 188 / 9.2<br>(—) | 189 / 9.2<br>(—) |
 | `mathri_exp2f_in` | 71.7 / 12.1<br>(71.7 / 12.0) | 152 / 152<br>(153 / 153) | 152 / 152<br>(153 / 153) | 152 / 152<br>(153 / 153) |
 | `mathri_exp2f_in_x4` | 79.8 / 9.2<br>(80.8 / 9.2) | 181 / 46.4<br>(182 / 46.3) | 181 / 46.2<br>(181 / 46.7) | 182 / 46.6<br>(178 / 45.6) |
 | `mathri_exp2f_in_x8` | 118 / 8.7<br>(118 / 8.7) | 229 / 27.9<br>(230 / 27.8) | 230 / 28.0<br>(229 / 28.0) | 230 / 27.9<br>(230 / 27.9) |
@@ -46,11 +46,14 @@ So the program is faithful with no axiom (0.5000 ulp at most, exhaustively). `ma
 `mathri_exp2f_p1` computes in binary32 with FMA where `|x| < 126`, and is `mathri_exp2f_p0` elsewhere (`Mathri/Exp2/F32/P1/Fn.lean`):
 
     t = x + 1.5·2^23;  r = x - (t - 1.5·2^23)       k = round(x) in the word of t, r = x - k exactly, |r| ≤ 1/2
-    p = fma(r, fma(r, … fma(r, c6, c5) …, c1), 1)    ≈ 2^r, Horner
+    s = r·r                                          Estrin's scheme:
+    p = fma(r, fma(s, fma(s, fma(r, c6, c5), fma(r, c4, c3)), fma(r, c2, c1)), 1)   ≈ 2^r
     s = ofBits((bits(t) + 127 - bits(1.5·2^23)) << 23)   = 2^k, -126 ≤ k ≤ 126
     y = p·s                                          exact: a normal result
 
-The coefficients are a relative least-squares fit by [`tools/synth_exp2f32.py`](../tools/synth_exp2f32.py), which also writes their certificate (`Mathri/Exp2/F32/P1/Cert.lean`): with the rounding of each Horner step, `p` is within 1.79·2<sup>-24</sup>·2<sup>r</sup> of 2<sup>r</sup> for `|r| ≤ 1/2`, checked by `interval` against the Taylor series of `exp(r·log 2)` to degree 9 and Mathlib's bound on its tail. The product is exact, as `p ≥ 1` at `k = -126` (`x > -126` is a multiple of 2<sup>-17</sup>). So the fast path is within 1.79 ulp of 2<sup>x</sup>: `p1`. The exhaustive test finds at most 0.948 ulp.
+The coefficients are a relative least-squares fit by [`tools/synth_exp2f32.py`](../tools/synth_exp2f32.py), which also writes their certificate (`Mathri/Exp2/F32/P1/Cert.lean`, `--estrin`): with the rounding of each step, `p` is within 1.84·2<sup>-24</sup>·2<sup>r</sup> of 2<sup>r</sup> for `|r| ≤ 1/2`, checked by `interval` against the Taylor series of `exp(r·log 2)` to degree 9 and Mathlib's bound on its tail. The product is exact, as `p ≥ 1` at `k = -126` (`x > -126` is a multiple of 2<sup>-17</sup>). So the fast path is within 1.84 ulp of 2<sup>x</sup>: `p1`. The exhaustive test finds at most 1.166 ulp (Horner's scheme: 0.948).
+
+Estrin's scheme has 3 dependent FMAs after `s` where Horner's has 6, and saves about 4 cycles of latency (33.5 → 29.6 in round-to-nearest on the M4). Its error bound is generic (`Mathri.Exp2.e2pE_spec` in [`Mathri/Exp2/F32/P1/Estrin.lean`](../Mathri/Exp2/F32/P1/Estrin.lean)): each FMA is within `u·|z| + η` of its exact argument `z`, the last one within half an ulp of `z ∈ (0, 2)`: at most `u`, and `u/2` for `r ≤ 0`, where `z ≤ 1` (`halfUlp_lt_pow`). The certificate checks the error function in `r` that it gives, with the side conditions that keep `s·d + a` within `[1/8, 3/2]`. Horner's scheme was within 1.79·2<sup>-24</sup>; `tools/synth_exp2f32.py` without `--estrin` still writes its certificate.
 
 It uses FMA, and has no FMA-free variant yet: without `MATHRI_FMA` it is not compiled.
 

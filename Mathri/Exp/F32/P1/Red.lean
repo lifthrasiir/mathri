@@ -6,7 +6,7 @@ The fast path of the binary32 `expf_p1`, on `|x| < 87`, all in binary32:
     r1 = fma(n, -LN2H, x)            -- x - n·LN2H, exact
     r  = fma(n, LN2L, r1)            -- x - n·(LN2H - LN2L), rounded once
     s  = ofBits((bits(t) + 127 - 0x4b400000) << 23)    -- 2^n (`Mathri.Exp2.e2pScale`)
-    p·s                              -- p = e2pK(r) ≈ e^r, exact
+    p·s                              -- p = K(r) ≈ e^r (the kernel), exact
 
 with `IL2E = RN(1/log 2)` and `LN2H - LN2L` within `2^-53` of `log 2`. `r` is within
 `Δ = 0.3466·2^-24` of `x - n·log 2` (the rounding of the last FMA and the error of `LN2H - LN2L`),
@@ -37,11 +37,11 @@ def cMLN2H : Binary32 := ExecFloat.Binary.ofNatBits 0xbf317218
 /-- `LN2L = 0x1.05c610p-29`: `LN2H - LN2L ≈ log 2`. -/
 def cLN2L : Binary32 := ExecFloat.Binary.ofNatBits 0x3102e308
 
-/-- The fast path on `|x| < 87`. -/
-def epFast (cs : List Binary32) (x : Binary32) : Binary32 :=
+/-- The fast path on `|x| < 87`, on the kernel `K`. -/
+def epFast (K : Binary32 → Binary32) (x : Binary32) : Binary32 :=
   let t := ExecFloat.Binary.fma x cIL2E Mathri.Pi.c15
   let n := t - Mathri.Pi.c15
-  e2pK cs (ExecFloat.Binary.fma n cLN2L (ExecFloat.Binary.fma n cMLN2H x)) * e2pScale t
+  K (ExecFloat.Binary.fma n cLN2L (ExecFloat.Binary.fma n cMLN2H x)) * e2pScale t
 
 private theorem cIL2E_dec : Fin32 cIL2E ∧ val cIL2E = 12102203 / 8388608 := by
   have h := Mathri.F32.of_decodes (w := 0x3fb8aa3b) (q := 12102203 / 8388608) (by decide +kernel)
@@ -250,12 +250,12 @@ private theorem exp_near_one {δ Δ : ℝ} (h : |δ| ≤ Δ) (h1 : Δ ≤ 1) : |
 
 /-- **The fast path**: within `εk + 0.347·2^-24` of `e^x`, relatively, `εk ≤ 2^-23` the kernel's
 relative error on `|r| ≤ 0.3466`. -/
-theorem epFast_spec {cs : List Binary32} {εk : ℝ} (hε0 : 0 ≤ εk) (hε : εk ≤ 1 / 2 ^ 23)
+theorem epFast_spec {K : Binary32 → Binary32} {εk : ℝ} (hε0 : 0 ≤ εk) (hε : εk ≤ 1 / 2 ^ 23)
     (hK : ∀ r : Binary32, Fin32 r → |val r| ≤ 1733 / 5000 →
-      Fin32 (e2pK cs r) ∧ |val (e2pK cs r) - Real.exp (val r)| ≤ εk * Real.exp (val r))
+      Fin32 (K r) ∧ |val (K r) - Real.exp (val r)| ≤ εk * Real.exp (val r))
     {x : Binary32} (hx : Fin32 x) (h : |val x| < 87) :
-    Fin32 (epFast cs x) ∧
-      |val (epFast cs x) - Real.exp (val x)| ≤ (εk + 347 / 1000 / 2 ^ 24) * Real.exp (val x) := by
+    Fin32 (epFast K x) ∧
+      |val (epFast K x) - Real.exp (val x)| ≤ (εk + 347 / 1000 / 2 ^ 24) * Real.exp (val x) := by
   obtain ⟨n, hn, htf, htv, hrf, hrd, hrb, hn126⟩ := epRed_spec hx h
   obtain ⟨hsf, hsv⟩ := e2pScale_spec htf htv hn
   set r := ExecFloat.Binary.fma (ExecFloat.Binary.fma x cIL2E Mathri.Pi.c15 - Mathri.Pi.c15) cLN2L
@@ -263,7 +263,7 @@ theorem epFast_spec {cs : List Binary32} {εk : ℝ} (hε0 : 0 ≤ εk) (hε : �
     with hr
   set R := val x - n * Real.log 2 with hRd
   obtain ⟨hpf, hp⟩ := hK r hrf hrb
-  set p := e2pK cs r with hpd
+  set p := K r with hpd
   -- `e^r` and `p`
   have hrb' := abs_le.1 hrb
   have hE0 := Real.exp_pos (val r)
@@ -298,7 +298,7 @@ theorem epFast_spec {cs : List Binary32} {εk : ℝ} (hε0 : 0 ≤ εk) (hε : �
       _ = 2 ^ (127 : ℤ) := by norm_num)
   have hmv : val (p * e2pScale (ExecFloat.Binary.fma x cIL2E Mathri.Pi.c15)) = val p * 2 ^ n := by
     rw [mul_val hmf, hsv, roundAt_of_onGrid hgrid]
-  have hfast : epFast cs x = p * e2pScale (ExecFloat.Binary.fma x cIL2E Mathri.Pi.c15) := rfl
+  have hfast : epFast K x = p * e2pScale (ExecFloat.Binary.fma x cIL2E Mathri.Pi.c15) := rfl
   rw [hfast]
   refine ⟨hmf, ?_⟩
   -- `p` against `e^R`

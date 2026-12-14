@@ -85,9 +85,10 @@ def cr : CertifiedExp2fCR where
 
 /-- Within 2 ulp, in binary32 arithmetic below `126` in magnitude. -/
 def p1 : CertifiedExp2f where
-  fn := e2p1Fn W Mathri.Exp2.F32.P1.Cert.cw "mathri_exp2f_p1"
+  fn := e2p1Fn W (estrinIR Mathri.Exp2.F32.P1.Cert.cw) "mathri_exp2f_p1"
   p := 1
   theorem_ := "Mathri.Exp2.F32.Inst.p1"
-  sound := e2p1Fn_spec inst _ _ Mathri.Exp2.F32.P1.Cert.ε_le Mathri.Exp2.F32.P1.Cert.ker_ok
+  sound := e2p1Fn_spec inst (fun r ρ => estrinIR_eval r ρ ..) _ Mathri.Exp2.F32.P1.Cert.ε_le
+    Mathri.Exp2.F32.P1.Cert.ker_ok
 
 end Mathri.Exp2.F32.Inst
