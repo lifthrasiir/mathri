@@ -17,7 +17,12 @@
    widens the filter to 2^-F, to check it against MPFR on more pairs.
 
    cc -O2 -o tmd_pownf tools/tmd_pownf.c -lmpfr -lgmp -lpthread
-   ./tmd_pownf [T] [THREADS] [F]     # 10 threads: about 30 s */
+   ./tmd_pownf [T] [THREADS] [F]     # 10 threads: about 30 s
+
+   With `in` first (./tmd_pownf in [T] [THREADS] [F]) it audits the strict axiom of the interval
+   version (`mathri_pownf_in`) instead: the distance is to the nearest binary32 (the integer
+   multiples of the ulp), not to the nearest midpoint, with the same pairs, filter and T = 100. The
+   closest is 2^-59.43, at x = 0x1.fffffep-1, n = 595995026 (2^-61.40 for the midpoints). */
 #include <math.h>
 #include <mpfr.h>
 #include <pthread.h>
@@ -27,7 +32,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-static int T = 100, NT = 10;
+static int T = 100, NT = 10, in_mode;
 #define M0 16777216L        /* 2^24 */
 #define CHUNK (1L << 22)    /* steps per job */
 #define SYNC (1L << 16)     /* steps between restarts from MPFR */
@@ -69,7 +74,8 @@ static void sync(mpfr_t v, mpfr_t t, float x, long n, double *h, double *l, long
   *E = e;
 }
 
-/* the relative distance from x^n to the nearest binary32 midpoint, exactly at 256 bits */
+/* the relative distance from x^n to the nearest binary32 midpoint (in mode: binary32), exactly at
+   256 bits */
 static double exact_dist(float x, long n) {
   mpfr_t v, t, r;
   mpfr_inits2(256, v, t, r, (mpfr_ptr)0);
@@ -78,7 +84,7 @@ static double exact_dist(float x, long n) {
   long e = mpfr_get_exp(v) - 1;
   long q = e >= -126 ? e - 23 : -149;
   mpfr_mul_2si(r, v, -q, MPFR_RNDN); /* v / ulp */
-  mpfr_sub_d(r, r, 0.5, MPFR_RNDN);
+  if (!in_mode) mpfr_sub_d(r, r, 0.5, MPFR_RNDN);
   mpfr_rint(t, r, MPFR_RNDN);
   mpfr_sub(r, r, t, MPFR_RNDN);
   mpfr_abs(r, r, MPFR_RNDN);
@@ -119,7 +125,7 @@ static void *run(void *arg) {
       if (E >= -151 && E <= 127) {
         lpairs++;
         long q = E >= -126 ? E - 23 : -149;
-        double a = ldexp(h, (int)(E - q)), w = a - 0.5, r = nearbyint(w);
+        double a = ldexp(h, (int)(E - q)), w = in_mode ? a : a - 0.5, r = nearbyint(w);
         double d = fabs((w - r) + ldexp(l, (int)(E - q))) / a;
         if (d < FILTER) {
           double de = exact_dist(I->x, I->s * m);
@@ -178,6 +184,9 @@ static int in_range(float x, long n) {
 }
 
 int main(int argc, char **argv) {
+  in_mode = argc > 1 && !strcmp(argv[1], "in");
+  argc -= in_mode;
+  argv += in_mode;
   if (argc > 1) T = atoi(argv[1]);
   if (argc > 2) NT = atoi(argv[2]);
   if (argc > 3) FILTER = ldexp(1, -atoi(argv[3]));
@@ -217,10 +226,11 @@ int main(int argc, char **argv) {
       printf("# not ended: x = %a, sign %d\n", (double)items[i].x, items[i].s);
       ok = 0;
     }
-  printf("# |n| >= 2^24, T = 2^-%d: %ld pair(s) in [2^-151, 2^128], %ld checked with MPFR, %ld "
+  printf("# |n| >= 2^24, T = 2^-%d%s: %ld pair(s) in [2^-151, 2^128], %ld checked with MPFR, %ld "
          "within 2^-T, closest 2^%.2f at x = %a, n = %ld; ranges %s; filter 2^%.0f off by at most "
          "2^%.2f relatively\n",
-         T, npairs, nflag, nclose, best, (double)bestx, bestn, ok ? "complete" : "INCOMPLETE",
-         log2(FILTER), maxdev > 0 ? log2(exp2(maxdev) - 1) : -1e9);
+         T, in_mode ? ", distance to a binary32" : "", npairs, nflag, nclose, best, (double)bestx,
+         bestn, ok ? "complete" : "INCOMPLETE", log2(FILTER),
+         maxdev > 0 ? log2(exp2(maxdev) - 1) : -1e9);
   return !ok || nclose != 0;
 }
