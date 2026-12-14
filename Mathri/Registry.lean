@@ -79,6 +79,7 @@ public import Mathri.Asinh.F64.CR.Inst
 public import Mathri.Asinh.Promise
 import Mathri.Sinh.F32.Inst
 public import Mathri.Sinh.F64.Inst
+public import Mathri.Sinh.F64.P0.GenTanh
 import Mathri.Sinh.F64.CR.Inst
 public import Mathri.Sinh.Promise
 public import Mathri.Log.F64.P1.Gen
@@ -417,7 +418,7 @@ def cosh : Fam where
 
 def tanh : Fam where
   F := Sinh.tanh
-  ladder := [mem Sinh.ofTanh NoFma.forTanhP0 Sinh.F64.Inst.tanh_p0, mem Sinh.ofTanhCR NoFma.forTanhCR Sinh.F64.CR.Inst.tanh_cr]
+  ladder := [mem Sinh.ofTanh NoFma.forTanhP0 Sinh.F64.P0.GenTanh.tanh_p0, mem Sinh.ofTanhCR NoFma.forTanhCR Sinh.F64.CR.Inst.tanh_cr]
 
 def asinh : Fam where
   F := Asinh.asinh

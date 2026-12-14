@@ -814,6 +814,11 @@ public import Mathri.Sinh.F64.CR.Ziv
 public import Mathri.Sinh.F64.Fn
 public import Mathri.Sinh.F64.Inst
 public import Mathri.Sinh.F64.Kernel
+public import Mathri.Sinh.F64.P0.GenTanh
+public import Mathri.Sinh.F64.P0.TanhDiv
+public import Mathri.Sinh.F64.P0.TanhFn
+public import Mathri.Sinh.F64.P0.TanhPoly
+public import Mathri.Sinh.F64.P0.TanhSpec
 public import Mathri.Sinh.F64.SinhFn
 public import Mathri.Sinh.F64.SinhKernel
 public import Mathri.Sinh.F64.SinhPoly

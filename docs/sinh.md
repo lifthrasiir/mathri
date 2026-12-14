@@ -74,14 +74,16 @@ The ends of the range are on the words: `ax ≥ 0x408633ce8fb9f87e` (`≥ 1025·
 
 ### `tanh`
 
-`Mathri/Sinh/F64/TanhFn.lean`, `TanhPoly.lean`, `TanhKernel.lean`, `TanhDiv.lean` and `TanhSpec.lean`:
+`Mathri/Sinh/F64/P0/TanhFn.lean`, `TanhPoly.lean`, `TanhDiv.lean` and `TanhSpec.lean`, on the shell, the exp path and the real facts of `Mathri/Sinh/F64/TanhFn.lean`, `TanhKernel.lean` and `TanhSpec.lean`:
 
     a < 2^-27:   x
-    a < 1/8:     z = a·a,  h = fma(z, … fma(z, fma(z, C15, C13), C11) …, C3),  y = fma(a, z·h, a)
+    a < 1/8:     z = a·a,  az = a·z,  z2 = z·z
+                 h = fma(z2·z2, fma(z2, C15, fma(z, C13, C11)), fma(z2, fma(z, C9, C7), fma(z, C5, C3)))
+                 y = fma(az, h, a)
     a < 19.06…:  the exp path below                       (word 0x40330fc1931f09ca)
     otherwise:   ±1                                       (±∞ included)
 
-`C3 … C15` are the binary64 Taylor coefficients of `tanh` (`-1/3, 2/15, -17/315, …`, rounded). On the polynomial path each FMA step of Horner's scheme stays within `2^-51` of `P(s)`'s (`th_step`), `z·h` within `s·2^-50` of `s·P(s)`, so `a + a·(z·h)` is within `a·2^-56` of `a·(1 + s·P(s))`, itself within `a·2^-58` of `tanh a` (`tanh_poly` in `Mathri/Real/Tanh.lean`, from Taylor's polynomials of `e^±a` to degree 13), and the last FMA rounds faithfully (`thPoly_spec`). Below `2^-27`, `x` is within `|x|³/2` of `tanh x` (`tanh_tiny`), so within `2^-53` relatively.
+`C3 … C15` are the binary64 Taylor coefficients of `tanh` (`-1/3, 2/15, -17/315, …`, rounded). On the polynomial path Estrin's scheme puts `h` within `2^-52` of `P(s)`, `s = a²` (`th_estrin` in `P0/TanhPoly.lean`, each step's error listed in the file's header), and `az·h` within `a·s·2^-50` of `a·s·P(s)` (`th_azh`), so `a + az·h` is within `a·2^-56` of `a·(1 + s·P(s))`, itself within `a·2^-58` of `tanh a` (`tanh_poly` in `Mathri/Real/Tanh.lean`, from Taylor's polynomials of `e^±a` to degree 13), and the last FMA rounds faithfully (`thPolyE_spec`). Below `2^-27`, `x` is within `|x|³/2` of `tanh x` (`tanh_tiny`), so within `2^-53` relatively.
 
 The exp path runs the kernel at `-2a = -(a + a)` (exact): `(th, fl, sb)`, `th + fl ≈ 2^(-2a/log 2 - ie)`, and `tanh a = (1/2 - A)/(1/2 + A)` with `A = e^(-2a)/2` (`tanh_exp`):
 
@@ -89,10 +91,10 @@ The exp path runs the kernel at `-2a = -(a + a)` (exact): `(th, fl, sb)`, `th + 
     Ph = P + F,  Pl = F - (Ph - P)                          Fast2Sum, exact
     nh = 0.5 - Ph,  nl = ((0.5 - nh) - Ph) - Pl             (0.5 - nh) - Ph exact
     dh = 0.5 + Ph,  dl = (Ph - (dh - 0.5)) + Pl             Ph - (dh - 0.5) exact
-    q0 = nh/dh,  r = fma(-q0, dh, nh)
-    y  = q0 + (r + (nl - q0·dl))/dh                         ≈ (nh + nl)/(dh + dl)
+    inv = 1/dh,  q0 = nh·inv
+    y  = fma(fma(-q0, dh, nh) + fma(-q0, dl, nl), inv, q0)  ≈ (nh + nl)/(dh + dl)
 
-`Ph + Pl` is within `60·2^-69·A + 2^-200` of `A` (`th_V`), so `nh + nl` and `dh + dl` are within `2^-64` of `1/2 - A` and `1/2 + A` and their quotient within `2^-61` of `tanh a` (`th_ratio`). The quotient `q0 + ql` is within `2^-95` of `(nh + nl)/(dh + dl)` (`thDiv_real` in `TanhDiv.lean`: `r + (nl - q0·dl)` is the remainder to `2^-100`, and replacing `dh + dl` by `dh` in the correction costs less than `2^-98`), and the last addition rounds faithfully (`thDiv_spec`): `tanh a ≥ 1/9` there, so half an ulp is at least `2^-57.2` (`thExp_spec`). From `a = 19` up, `tanh a` is within `2^-53` below 1 (`tanh_big`), so `1` is within an ulp. `0x40330fc1931f09ca` is the least word with `RN(tanh a) = 1`. `±∞` give `±1`, NaN gives NaN, `±0` give `±0`. `tanhF64_spec` and `tanhFn64_spec` in `TanhSpec.lean`; the program is `Mathri.Sinh.F64.Inst.tanh_p0`. The largest error measured is 0.5205 ulp.
+`Ph + Pl` is within `60·2^-69·A + 2^-200` of `A` (`th_V`), so `nh + nl` and `dh + dl` are within `2^-64` of `1/2 - A` and `1/2 + A` and their quotient within `2^-61` of `tanh a` (`th_ratio`). The quotient takes one division: with `D = dh + dl`, `Q = (nh + nl)/D` and `|inv·D - 1| ≤ e`, the sum `s` of the two FMA remainders is `D·(Q - q0)` up to its rounding, and `s·inv + q0 - Q = (s - R)·inv + (Q - q0)·(inv·D - 1)`, so the result before the last rounding is within `|Q|·e·(e + 2^-52) + 2^-71` of `Q` (`thDiv1_real` in `P0/TanhDiv.lean`). `inv = RN(1/dh)` gives `e = 2^-49`, and the last FMA rounds faithfully (`thDiv1F_good`): `tanh a ≥ 1/9` there, so half an ulp is at least `2^-57.2`. From `a = 19` up, `tanh a` is within `2^-53` below 1 (`tanh_big`), so `1` is within an ulp. `0x40330fc1931f09ca` is the least word with `RN(tanh a) = 1`. `±∞` give `±1`, NaN gives NaN, `±0` give `±0`. `tanhP0Fn64_spec` in `P0/TanhSpec.lean`; the program is `Mathri.Sinh.F64.P0.GenTanh.tanh_p0`. The largest error measured is 0.5254 ulp.
 
 ### `cosh`: correct rounding
 
@@ -140,7 +142,7 @@ each quotient by a Newton reciprocal (`TanhLinDiv.lean`) and rounded by `atan`'s
 
 ### Faithful, with no axiom
 
-Every branch is within `2^-54` of its function relatively before the last rounding, or is `x` or `±1` within `2^-53`, so `sinh_p0`, `cosh_p0` and `tanh_p0` are faithful with no axiom (`sinhFn64_spec`, `coshFn64_spec` and `tanhFn64_spec`: the programs `Mathri.Sinh.F64.Inst`). The FMA is used by the kernel of `exp` and, outside it, by `lo` of `cosh`'s big path, and by `tanh`'s polynomial and `r`.
+Every branch is within `2^-54` of its function relatively before the last rounding, or is `x` or `±1` within `2^-53`, so `sinh_p0`, `cosh_p0` and `tanh_p0` are faithful with no axiom (`sinhFn64_spec`, `coshFn64_spec` and `tanhP0Fn64_spec`: the programs `Mathri.Sinh.F64.Inst` and `Mathri.Sinh.F64.P0.GenTanh`). The FMA is used by the kernel of `exp` and, outside it, by `lo` of `cosh`'s big path, and by `tanh`'s polynomial and quotient.
 
 ### Without FMA
 
@@ -154,4 +156,4 @@ On random inputs against MPFR the largest errors without FMA are 0.5002 (`cosh_p
 
 ### Tests
 
-`tests/random_hyp64.c`, run by `tools/check_c64.py`, checks each function against MPFR at 256 bits, with the error in ulps of the true value compared in MPFR: on every finite `x` where the result is finite, the result must be finite and within `2^p` ulp (`p = 0` here). Its input classes are random words, `2^[-30, 60]` log-uniform, `[-30, 30]`, `1 + [-2^-10, 2^-10]`, `|x| < 2^-20`, subnormals, a thousand words either side of the branch points (`1/8`, `26`, the overflow threshold, the word where `tanh` rounds to 1, `2^28`, `2^-26`, `1/2`, `1`, `2`, both signs), and fixed cases: `±0`, the extremes, `±∞` and NaNs, and the words around each threshold. The special inputs are checked to the bit (`±∞`, `±0`, the overflow of `sinh` and `cosh`). The largest errors measured are 0.6968 ulp for `sinh`, 0.5003 for `cosh` and 0.5205 for `tanh`. `mathri_cosh_cr` gives `RN(cosh x)` on every random input and on all 73,372 inputs of CORE-MATH's list (both signs), run by `tests/hard_sin64.c` with `-DMATHRI_TEST_COSH` when `COSH_WC` names the file; `mathri_sinh_cr` on all 581,078 of the list of `sinh` (`SINH_WC`), and `mathri_tanh_cr` on all 62,888 of that of `tanh` (`TANH_WC`).
+`tests/random_hyp64.c`, run by `tools/check_c64.py`, checks each function against MPFR at 256 bits, with the error in ulps of the true value compared in MPFR: on every finite `x` where the result is finite, the result must be finite and within `2^p` ulp (`p = 0` here). Its input classes are random words, `2^[-30, 60]` log-uniform, `[-30, 30]`, `1 + [-2^-10, 2^-10]`, `|x| < 2^-20`, subnormals, a thousand words either side of the branch points (`1/8`, `26`, the overflow threshold, the word where `tanh` rounds to 1, `2^28`, `2^-26`, `1/2`, `1`, `2`, both signs), and fixed cases: `±0`, the extremes, `±∞` and NaNs, and the words around each threshold. The special inputs are checked to the bit (`±∞`, `±0`, the overflow of `sinh` and `cosh`). The largest errors measured are 0.6968 ulp for `sinh`, 0.5003 for `cosh` and 0.5254 for `tanh`. `mathri_cosh_cr` gives `RN(cosh x)` on every random input and on all 73,372 inputs of CORE-MATH's list (both signs), run by `tests/hard_sin64.c` with `-DMATHRI_TEST_COSH` when `COSH_WC` names the file; `mathri_sinh_cr` on all 581,078 of the list of `sinh` (`SINH_WC`), and `mathri_tanh_cr` on all 62,888 of that of `tanh` (`TANH_WC`).
