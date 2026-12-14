@@ -41,23 +41,23 @@ When `MATHRI_IMPLS` is set to 1 (typically for tests), `mathri.h` also declares 
 | **[`acos`](docs/atan.md)** | 82.9 / 29.8 | 146 / 42.8 | 57.1 / 16.6 | 168 / 48.6 | [`acos_tmd`](Mathri/Atan/F64/CR/TMD.lean#L44) |
 | **[`acosf`](docs/atanf.md)** | 47.8 / 25.5 | 97.1 / 25.3 | 50.5 / 9.4 | 119 / 28.6 | ([`acosf_tmd`](Mathri/Atan/F32/CR/TMD.lean#L108)) |
 | **[`acosh`](docs/asinh.md)** | 84.3 / 17.6 | 113 / 30.2 | 110 / 26.0 |  | [`acosh_tmd`](Mathri/Asinh/F64/CR/AcoshTMD.lean#L35) |
-| **[`acoshf`](docs/asinhf.md)** | 45.0 / 6.0 | 99.5 / 22.7 | 111 / 23.7 | 121 / 28.2 | ([`acoshf_tmd`](Mathri/Asinh/F32/CR/TMD.lean#L152)) |
+| **[`acoshf`](docs/asinhf.md)** | 45.0 / 6.0 | 99.5 / 22.7 | 97.9 / 21.2 | 121 / 28.2 | ([`acoshf_tmd`](Mathri/Asinh/F32/CR/TMD.lean#L152)) |
 | **[`asin`](docs/atan.md)** | 82.6 / 22.9 | 154 / 38.5 | 64.3 / 14.2 | 175 / 44.6 | [`asin_tmd`](Mathri/Atan/F64/CR/TMD.lean#L41) |
 | **[`asinf`](docs/atanf.md)** | 48.6 / 19.2 | 122 / 26.2 | 52.7 / 9.0 | 121 / 20.5 | ([`asinf_tmd`](Mathri/Atan/F32/CR/TMD.lean#L103)) |
 | **[`asinh`](docs/asinh.md)** | 109 / 37.1 | 124 / 30.3 | 121 / 26.4 |  | [`asinh_tmd`](Mathri/Asinh/F64/CR/TMD.lean#L36) |
-| **[`asinhf`](docs/asinhf.md)** | 50.4 / 11.1 | 122 / 25.6 | 126 / 25.9 | 138 / 30.9 | ([`asinhf_tmd`](Mathri/Asinh/F32/CR/TMD.lean#L90)) |
+| **[`asinhf`](docs/asinhf.md)** | 50.4 / 11.1 | 122 / 25.6 | 123 / 24.6 | 138 / 30.9 | ([`asinhf_tmd`](Mathri/Asinh/F32/CR/TMD.lean#L90)) |
 | **[`atan`](docs/atan.md)** | 87.0 / 45.1 | 120 / 29.2 | 97.0 / 19.0 | 140 / 34.7 | [`atan_tmd`](Mathri/Atan/F64/CR/TMD.lean#L38) |
 | **[`atan2`](docs/atan2.md)** | 119 / 79.0 | 135 / 42.0 | 110 / 36.3 |  | [`atan2_tmd`](Mathri/Atan2/F64/CR/TMD.lean#L39) |
-| **[`atan2f`](docs/atan2f.md)** | 72.9 / 33.5 | 104 / 35.0 | 104 / 33.2 | 118 / 37.6 | [`atan2f_tmd`](Mathri/Atan2/F32/CR/TMD.lean#L36) |
-| **[`atanf`](docs/atanf.md)** | 50.0 / 16.4 | 92.5 / 17.4 | 95.0 / 18.0 | 106 / 21.5 | ([`atanf_tmd`](Mathri/Atan/F32/CR/TMD.lean#L98)) |
+| **[`atan2f`](docs/atan2f.md)** | 72.9 / 33.5 | 104 / 35.0 | 89.2 / 33.0 | 118 / 37.6 | [`atan2f_tmd`](Mathri/Atan2/F32/CR/TMD.lean#L36) |
+| **[`atanf`](docs/atanf.md)** | 50.0 / 16.4 | 92.5 / 17.4 | 83.8 / 18.0 | 106 / 21.5 | ([`atanf_tmd`](Mathri/Atan/F32/CR/TMD.lean#L98)) |
 | **[`atanh`](docs/asinh.md)** | 77.8 / 21.3 | 113 / 26.7 | 110 / 23.7 |  | [`atanh_tmd`](Mathri/Asinh/F64/CR/AtanhTMD.lean#L40) |
-| **[`atanhf`](docs/asinhf.md)** | 58.7 / 16.4 | 104 / 23.0 | 107 / 22.9 | 120 / 28.0 | ([`atanhf_tmd`](Mathri/Asinh/F32/CR/TMD.lean#L169)) |
+| **[`atanhf`](docs/asinhf.md)** | 58.7 / 16.4 | 104 / 23.0 | 105 / 21.7 | 120 / 28.0 | ([`atanhf_tmd`](Mathri/Asinh/F32/CR/TMD.lean#L169)) |
 | **[`cos`](docs/cos.md)** | 69.9 / 21.3 | 72.4 / 22.1 | 46.3 / 12.0 | 91.6 / 25.5 | [`cos_tmd`](Mathri/Cos/F64/CR/TMD.lean#L39) |
-| **[`cosf`](docs/cosf.md)** | 46.5 / 18.9 | 45.1 / 10.1 | 51.5 / 9.1 | 67.1 / 12.1 | ([`cosf_tmd`](Mathri/Cos/F32/CR/TMD.lean#L94)) |
+| **[`cosf`](docs/cosf.md)** | 46.5 / 18.9 | 45.1 / 10.1 | 51.6 / 9.1 | 67.1 / 12.1 | ([`cosf_tmd`](Mathri/Cos/F32/CR/TMD.lean#L94)) |
 | **[`cosh`](docs/sinh.md)** | 58.3 / 15.3 | 61.5 / 19.3 | 57.3 / 15.3 |  | [`cosh_tmd`](Mathri/Sinh/F64/CR/TMD.lean#L36) |
-| **[`coshf`](docs/sinhf.md)** | 38.6 / 8.1 | 63.7 / 13.4 | 76.1 / 13.8 | 85.5 / 17.4 | ([`coshf_tmd`](Mathri/Sinh/F32/CR/TMD.lean#L92)) |
+| **[`coshf`](docs/sinhf.md)** | 38.6 / 8.1 | 63.7 / 13.4 | 53.7 / 12.0 | 85.5 / 17.4 | ([`coshf_tmd`](Mathri/Sinh/F32/CR/TMD.lean#L92)) |
 | **[`cospi`](docs/pi.md)** | 48.1 / 20.6 | 87.5 / 25.8 | 62.5 / 11.1 | 109 / 29.5 | [`sinpi_tmd`](Mathri/Pi/F64/CR/TMD.lean#L55), [`cospi_tmd`](Mathri/Pi/F64/CR/TMD.lean#L58), [`pix_tmd`](Mathri/Pi/F64/CR/TMD.lean#L70) |
-| **[`cospif`](docs/pif.md)** | 43.6 / 20.4 | 47.1 / 9.0 | 61.1 / 14.0 | 69.0 / 12.0 | ([`cospif_tmd`](Mathri/Pi/F32/CR/TMD.lean#L116)) |
+| **[`cospif`](docs/pif.md)** | 43.6 / 20.4 | 47.1 / 9.0 | 56.1 / 10.0 | 69.0 / 12.0 | ([`cospif_tmd`](Mathri/Pi/F32/CR/TMD.lean#L116)) |
 | **[`exp`](docs/exp.md)** | 64.8 / 19.1 | 79.2 / 25.0 | 73.3 / 23.5 | 83.8 / 27.1 | [`exp_tmd`](Mathri/Exp/F64/CR/TMD.lean#L38) |
 | **[`exp2`](docs/exp2.md)** | 44.1 / 6.0 | 70.2 / 25.7 | 63.5 / 22.9 | 76.5 / 25.5 | [`exp2_tmd`](Mathri/Exp2/F64/CR/TMD.lean#L38) |
 | **[`exp2f`](docs/exp2f.md)** | 34.8 / 4.6 | 50.0 / 10.3 | 38.7 / 9.0 | 71.7 / 12.1 | ([`exp2f_tmd`](Mathri/Exp2/F32/CR/TMD.lean#L47)) |
@@ -66,8 +66,8 @@ When `MATHRI_IMPLS` is set to 1 (typically for tests), `mathri.h` also declares 
 | **[`hypotf`](docs/hypotf.md)** | 31.0 / 4.0 | 33.0 / 4.0 | 33.0 / 4.0 | 59.4 / 6.5 | — |
 | **[`log`](docs/log.md)** | 49.6 / 18.4 | 83.5 / 19.6 | 53.9 / 13.0 | 104 / 24.7 | [`log_tmd`](Mathri/Log/F64/CR/TMD.lean#L35) |
 | **[`log2`](docs/log2.md)** | 50.2 / 18.8 | 82.4 / 17.6 | 50.6 / 12.0 | 100 / 22.5 | [`log2_tmd`](Mathri/Log2/F64/CR/TMD.lean#L36) |
-| **[`log2f`](docs/log2f.md)** | 43.3 / 5.5 | 68.9 / 10.0 | 55.6 / 9.0 | 92.3 / 13.5 | ([`log2f_tmd`](Mathri/Log2/F32/CR/TMD.lean#L44)) |
-| **[`logf`](docs/logf.md)** | 36.0 / 6.0 | 75.5 / 11.4 | 59.1 / 9.0 | 97.1 / 15.1 | ([`logf_tmd`](Mathri/Log/F32/CR/TMD.lean#L70)) |
+| **[`log2f`](docs/log2f.md)** | 43.3 / 5.5 | 68.9 / 10.0 | 44.0 / 9.0 | 92.3 / 13.5 | ([`log2f_tmd`](Mathri/Log2/F32/CR/TMD.lean#L44)) |
+| **[`logf`](docs/logf.md)** | 36.0 / 6.0 | 75.5 / 11.4 | 47.3 / 9.0 | 97.1 / 15.1 | ([`logf_tmd`](Mathri/Log/F32/CR/TMD.lean#L70)) |
 | **[`pow`](docs/pow.md)** | 91.0 / 32.1 | 149 / 59.7 | 132 / 40.4 |  | [`pow_tmd`](Mathri/Pow/F64/CR/TMD.lean#L50) |
 | **[`powf`](docs/powf.md)** | 72.3 / 9.3 | 128 / 34.0 | 124 / 30.4 |  | [`powf_tmd`](Mathri/Pow/F32/CR/TMD.lean#L69) |
 | **[`pown`](docs/pow.md)** | — | 114 / 49.5 | 98.9 / 33.0 |  | [`pow_tmd`](Mathri/Pow/F64/CR/TMD.lean#L50) (`\|n\| ≤ 2^53`) |
@@ -75,17 +75,17 @@ When `MATHRI_IMPLS` is set to 1 (typically for tests), `mathri.h` also declares 
 | **[`pownf`](docs/powf.md)** | — | 84.3 / 24.3 | 79.6 / 21.5 |  | [`powf_tmd`](Mathri/Pow/F32/CR/TMD.lean#L69), [`pownf_tmd`](Mathri/Pow/F32/CR/TMD.lean#L80) |
 | **[`powrf`](docs/powf.md)** | — | 118 / 24.3 | 113 / 21.9 |  | [`powf_tmd`](Mathri/Pow/F32/CR/TMD.lean#L69) |
 | **[`sin`](docs/sin.md)** | 69.2 / 21.2 | 72.2 / 21.8 | 44.8 / 10.5 | 93.4 / 26.1 | [`sin_tmd`](Mathri/Sin/F64/CR/TMD.lean#L39) |
-| **[`sinf`](docs/sinf.md)** | 46.1 / 17.7 | 44.1 / 10.0 | 51.3 / 9.4 | 65.9 / 12.1 | ([`sinf_tmd`](Mathri/Sin/F32/CR/TMD.lean#L91)) |
+| **[`sinf`](docs/sinf.md)** | 46.1 / 17.7 | 44.1 / 10.0 | 51.3 / 9.5 | 65.9 / 12.1 | ([`sinf_tmd`](Mathri/Sin/F32/CR/TMD.lean#L91)) |
 | **[`sinh`](docs/sinh.md)** | 59.6 / 15.5 | 70.4 / 24.2 | 61.8 / 16.7 |  | [`sinh_tmd`](Mathri/Sinh/F64/CR/SinhTMD.lean#L36) |
-| **[`sinhf`](docs/sinhf.md)** | 42.1 / 11.8 | 75.2 / 16.0 | 77.7 / 15.5 | 90.0 / 19.3 | ([`sinhf_tmd`](Mathri/Sinh/F32/CR/TMD.lean#L87)) |
+| **[`sinhf`](docs/sinhf.md)** | 42.1 / 11.8 | 75.2 / 16.0 | 65.1 / 14.9 | 90.0 / 19.3 | ([`sinhf_tmd`](Mathri/Sinh/F32/CR/TMD.lean#L87)) |
 | **[`sinpi`](docs/pi.md)** | 47.6 / 19.9 | 88.6 / 25.0 | 71.5 / 11.8 | 99.7 / 27.6 | [`sinpi_tmd`](Mathri/Pi/F64/CR/TMD.lean#L55), [`cospi_tmd`](Mathri/Pi/F64/CR/TMD.lean#L58), [`pix_tmd`](Mathri/Pi/F64/CR/TMD.lean#L70) |
-| **[`sinpif`](docs/pif.md)** | 43.2 / 20.0 | 56.5 / 8.5 | 61.0 / 10.0 | 71.8 / 11.5 | ([`sinpif_tmd`](Mathri/Pi/F32/CR/TMD.lean#L111)) |
+| **[`sinpif`](docs/pif.md)** | 43.2 / 20.0 | 56.5 / 8.5 | 65.5 / 10.0 | 71.8 / 11.5 | ([`sinpif_tmd`](Mathri/Pi/F32/CR/TMD.lean#L111)) |
 | **[`tan`](docs/tan.md)** | 78.7 / 22.3 | 130 / 71.3 | 76.8 / 28.9 | 153 / 75.6 | [`tan_tmd`](Mathri/Tan/F64/CR/TMD.lean#L51) |
-| **[`tanf`](docs/tanf.md)** | 58.5 / 19.0 | 55.8 / 11.5 | 80.6 / 13.0 | 77.8 / 14.5 | ([`tanf_tmd`](Mathri/Tan/F32/CR/TMD.lean#L124)) |
+| **[`tanf`](docs/tanf.md)** | 58.5 / 19.0 | 55.8 / 11.5 | 65.2 / 13.0 | 77.8 / 14.5 | ([`tanf_tmd`](Mathri/Tan/F32/CR/TMD.lean#L124)) |
 | **[`tanh`](docs/sinh.md)** | 56.9 / 13.0 | 257 / 183 | 91.0 / 15.6 |  | [`tanh_tmd`](Mathri/Sinh/F64/CR/TanhTMD.lean#L40) |
-| **[`tanhf`](docs/sinhf.md)** | 70.2 / 20.9 | 85.1 / 16.9 | 88.3 / 16.7 | 100 / 21.0 | ([`tanhf_tmd`](Mathri/Sinh/F32/CR/TMD.lean#L97)) |
+| **[`tanhf`](docs/sinhf.md)** | 70.2 / 20.9 | 85.1 / 16.9 | 75.4 / 16.1 | 100 / 21.0 | ([`tanhf_tmd`](Mathri/Sinh/F32/CR/TMD.lean#L97)) |
 | **[`tanpi`](docs/pi.md)** | 56.0 / 20.0 | 150 / 78.5 | 102 / 34.0 | 160 / 78.1 | [`tanpi_tmd`](Mathri/Pi/F64/CR/TMD.lean#L61), [`pix_tmd`](Mathri/Pi/F64/CR/TMD.lean#L70) |
-| **[`tanpif`](docs/pif.md)** | 50.0 / 19.9 | 67.8 / 10.3 | 82.1 / 13.0 | 83.0 / 14.0 | ([`tanpif_tmd`](Mathri/Pi/F32/CR/TMD.lean#L121)) |
+| **[`tanpif`](docs/pif.md)** | 50.0 / 19.9 | 67.8 / 10.3 | 77.0 / 13.0 | 83.0 / 14.0 | ([`tanpif_tmd`](Mathri/Pi/F32/CR/TMD.lean#L121)) |
 
 Here each timing reads **latency / throughput** on an Apple M4 in cycles; latency is calculated from cycles per call each input depending on the previous result, throughput is from cycles per element. All figures are measured from the M4's performance cores (~4.4 GHz) and every set of inputs are randomized to avoid the branch predictor from learning their order. The minimum of three repetitions over 2<sup>18</sup> inputs, then of two alternating runs, are shown here. The testing domain is limited to typical inputs (e.g. `|y| ≤ 4` for power functions). More timings and detailed notes are linked from its name.
 
