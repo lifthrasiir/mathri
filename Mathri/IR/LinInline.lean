@@ -7,7 +7,7 @@ read once then print inline, and a program prints as expressions over its shared
 becomes a `call` of the callee's chain (on its arguments as a tuple, returning the tuple of its
 `outs`), whose components are bound by `unpack`.
 
-The policy is any function: `compileI_spec` holds for every choice, so the choice (`stdPol`: from
+The policy (`Pol`) is any: `compileI_spec` holds for every choice, so the choice (`stdPol`: from
 how often each word is read) is no part of the proof.
 -/
 module
@@ -363,15 +363,24 @@ def tupE (Γ : List Ty) (m : ℕ) (σ : ℕ → WE) :
   | [] => .tnil
   | i :: is => .tcons ((σ i).exp Γ m) (tupE Γ m σ is)
 
+/-- The decisions of a chain: whether to inline word `n`, of expression `e` (`dec n e`), else bind
+it; `uses`, what they were computed from (`stdPol`: the reads of each word). A structure of two
+fields, not a function: the compiler eta-expands a definition of function type (a structure of
+one field is one) to its full arity, so that `stdPol p` would count the reads of `p` again at every
+word, which made `mathri-emit` start in two minutes. -/
+structure Pol where
+  dec : ℕ → WE → Bool
+  uses : Array ℕ := #[]
+
 /-- The chain of a program in `Γ`, with `m` words bound and `n` computed, `σ` giving each word as
 an expression over the bound ones, continued by `k`. A word is bound when `inl` says no; a callee
 is compiled with its own decisions `pol body`. -/
-def compileI {t : Ty} (pol : List Step → ℕ → WE → Bool) (inl : ℕ → WE → Bool)
+def compileI {t : Ty} (pol : List Step → Pol) (inl : Pol)
     (k : (Γ' : List Ty) → ℕ → (ℕ → WE) → Exp Γ' t) :
     (Γ : List Ty) → (m n : ℕ) → (σ : ℕ → WE) → List Step → Exp Γ t
   | Γ, m, _, σ, [] => k Γ m σ
   | Γ, m, n, σ, .ins i :: p =>
-      if inl n (i.toWE.subst σ).norm then compileI pol inl k Γ m (n + 1) (upd σ n (i.toWE.subst σ).norm) p
+      if inl.dec n (i.toWE.subst σ).norm then compileI pol inl k Γ m (n + 1) (upd σ n (i.toWE.subst σ).norm) p
       else .let_ ((i.toWE.subst σ).norm.exp Γ m)
         (compileI pol inl k (.u64 :: Γ) (m + 1) (n + 1) (upd σ n (.ref m)) p)
   | Γ, m, n, σ, .call name hint body outs args :: p =>
@@ -469,9 +478,9 @@ private theorem σ_eval (pool : Nat → FloatLib.Floats.Binary32) {ρ₀ : Env �
   rw [WE.exp_eval pool hr, h.2.2 i]
 
 /-- **The chain means the run**, whatever the decisions. -/
-private theorem compileI_spec (pool : Nat → FloatLib.Floats.Binary32) (pol : List Step → ℕ → WE → Bool) :
+private theorem compileI_spec (pool : Nat → FloatLib.Floats.Binary32) (pol : List Step → Pol) :
     ∀ (p : List Step) {Γ₀ : List Ty} (ρ₀ : Env Γ₀) {t : Ty} (Q : t.denote → Prop)
-      (inl : ℕ → WE → Bool) (k : (Γ' : List Ty) → ℕ → (ℕ → WE) → Exp Γ' t)
+      (inl : Pol) (k : (Γ' : List Ty) → ℕ → (ℕ → WE) → Exp Γ' t)
       (Γ : List Ty) (m n : ℕ) (σ : ℕ → WE) (ρ : Env Γ) (bs vs : List (BitVec 64)),
       Rel ρ₀ m ρ bs → Inv ρ₀ m n σ bs vs →
       (∀ (Γ' : List Ty) (m' n' : ℕ) (σ' : ℕ → WE) (ρ' : Env Γ') (bs' : List (BitVec 64)),
@@ -520,11 +529,11 @@ decreasing_by all_goals first | (simp_wf; done) | (simp_wf; omega)
 /-! ## The program -/
 
 /-- A program's chain in `Γ`, with the decisions `pol p`, continued by `k`. -/
-def compileT {t : Ty} (pol : List Step → ℕ → WE → Bool) (k : (Γ' : List Ty) → ℕ → (ℕ → WE) → Exp Γ' t)
+def compileT {t : Ty} (pol : List Step → Pol) (k : (Γ' : List Ty) → ℕ → (ℕ → WE) → Exp Γ' t)
     (Γ : List Ty) (p : List Step) : Exp Γ t :=
   compileI pol (pol p) k Γ 0 0 (fun _ => .const 0) p
 
-private theorem compileT_spec (pool : Nat → FloatLib.Floats.Binary32) (pol : List Step → ℕ → WE → Bool)
+private theorem compileT_spec (pool : Nat → FloatLib.Floats.Binary32) (pol : List Step → Pol)
     {Γ : List Ty} (ρ : Env Γ) {t : Ty} (Q : t.denote → Prop)
     (k : (Γ' : List Ty) → ℕ → (ℕ → WE) → Exp Γ' t) (p : List Step)
     (hk : ∀ (Γ' : List Ty) (m' n' : ℕ) (σ' : ℕ → WE) (ρ' : Env Γ') (bs' : List (BitVec 64)),
@@ -546,9 +555,9 @@ def useCounts (p : List Step) : Array ℕ := Id.run do
   return u
 
 /-- The standard decisions: inline leaves, and expressions of at most `cap` nodes read at most once. -/
-def stdPol (p : List Step) (cap : ℕ := 40) : ℕ → WE → Bool :=
+def stdPol (p : List Step) (cap : ℕ := 40) : Pol :=
   let u := useCounts p
-  fun n e => e.leaf || (u.getD n 0 ≤ 1 && e.size ≤ cap)
+  ⟨fun n e => e.leaf || (u.getD n 0 ≤ 1 && e.size ≤ cap), u⟩
 
 /-! ## The compiler of every program -/
 
