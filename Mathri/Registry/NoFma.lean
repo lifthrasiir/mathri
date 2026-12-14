@@ -83,11 +83,13 @@ def forLog2P1 (_ : Mathri.Log2.CertifiedLog2) : Option Mathri.Log2.CertifiedLog2
 def forLogP1 (_ : Mathri.Log.CertifiedLog) : Option Mathri.Log.CertifiedLog :=
   some Mathri.Log.F64.P1.Gen.p1NoFma
 
-/-- The correctly rounded binary64 `log2`'s variant: the accurate path alone. -/
+/-- The correctly rounded binary64 `log2`'s variant: the fast path on the kernel without FMA
+(Dekker's products), then the accurate path. -/
 def forLog2CR (_ : Mathri.Log2.CertifiedLog2CR) : Option Mathri.Log2.CertifiedLog2CR :=
   some Mathri.Log2.F64.Inst.crNoFma
 
-/-- The correctly rounded binary64 `log`'s variant: the accurate path alone. -/
+/-- The correctly rounded binary64 `log`'s variant: the fast path on `log2`'s kernel without FMA
+and `log`'s head, then the accurate path. -/
 def forLogCR (_ : Mathri.Log.CertifiedLogCR) : Option Mathri.Log.CertifiedLogCR :=
   some Mathri.Log.F64.Inst.crNoFma
 
@@ -112,15 +114,16 @@ square. -/
 def forHypotCR (_ : Mathri.Hypot.CertifiedHypotCR) : Option Mathri.Hypot.CertifiedHypotCR :=
   some Mathri.Hypot.F64.CR.Gen.crNoFma
 
-/-- The correctly rounded binary64 `asinh`'s variant: the accurate path alone. -/
+/-- The correctly rounded binary64 `asinh`'s variant: the reduction and Ziv's test without FMA
+(Dekker's products), then the accurate path. -/
 def forAsinhCR (_ : Mathri.Asinh.CertifiedAsinhCR) : Option Mathri.Asinh.CertifiedAsinhCR :=
   some Mathri.Asinh.F64.CR.NoFma.asinh_crNoFma
 
-/-- The correctly rounded binary64 `acosh`'s variant: the accurate path alone. -/
+/-- The correctly rounded binary64 `acosh`'s variant: as `forAsinhCR`. -/
 def forAcoshCR (_ : Mathri.Asinh.CertifiedAcoshCR) : Option Mathri.Asinh.CertifiedAcoshCR :=
   some Mathri.Asinh.F64.CR.NoFma.acosh_crNoFma
 
-/-- The correctly rounded binary64 `atanh`'s variant: the accurate path alone. -/
+/-- The correctly rounded binary64 `atanh`'s variant: as `forAsinhCR`. -/
 def forAtanhCR (_ : Mathri.Asinh.CertifiedAtanhCR) : Option Mathri.Asinh.CertifiedAtanhCR :=
   some Mathri.Asinh.F64.CR.NoFma.atanh_crNoFma
 
