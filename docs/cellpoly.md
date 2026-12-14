@@ -46,7 +46,7 @@ the `soplex-rs` bindings), is only a tool of the generator and none of its code 
 ## The program
 
 For `exp2f` (`mathri_cellpoly_exp2f`, printed by the generator; its Lean model is
-`Mathri.Exp2.e2CPF` in [`Mathri/Exp2/F32/CR/CellPoly/Fn.lean`](../Mathri/Exp2/F32/CR/CellPoly/Fn.lean)):
+`Mathri.Exp2.e2CPF` in [`Mathri/Exp2/F32/CR/Fn.lean`](../Mathri/Exp2/F32/CR/Fn.lean)):
 
     |x| < 2^-26:        (float)(1 + x)
     x ≥ 128, x < -150:  2^200 or 2^-200 converted in the caller's mode (overflow, underflow)
@@ -165,14 +165,14 @@ by more than 15%, here from a slow first run):
 
 ## The proof
 
-`Mathri.Exp2.F32.CR.GenCP.spec`, for each of FloatLib's six modes m: on every finite x the program
+`Mathri.Exp2.F32.CR.Gen.spec`, for each of FloatLib's six modes m: on every finite x the program
 run in m returns the rounding of 2^x in m (`F32.IsRound`: overflow, and the sign of a zero, as
 IEEE 754 has them), and NaN, +inf and -inf give NaN, +inf and +0. It depends on Lean's three axioms
 and `Mathri.TMD.exp2f_cell`, which the optional target `MathriTMD` proves in the kernel
 ([docs/exp2f.md](exp2f.md#correct-rounding)): there `MathriTMD.exp2f_cr` rests on Lean's axioms
 alone.
 
-- **The axiom** ([`CellPoly/TMD.lean`](../Mathri/Exp2/F32/CR/CellPoly/TMD.lean)): for finite non-integer x with
+- **The axiom** ([`CR/TMD.lean`](../Mathri/Exp2/F32/CR/TMD.lean)): for finite non-integer x with
   `-150 < x < 128` and `2^-26 ≤ |x|`, 2^x lies in a cell of the 25-bit grid with a margin of
   2<sup>-49</sup>·2^x, unless x is listed with its cell (37 inputs). `tools/tmd_exp2f cell 1 49`
   decides it with MPFR. It lists more inputs than the generator's 27 within
@@ -181,19 +181,19 @@ alone.
   the cell `n` rounds in the mode m to `g25 (cellSel m n)`; rounding down or toward zero so does the
   lower end, up or away the upper end. Rounding a positive binary64 to binary32 in any mode is
   `IsRound` when it rounds like a positive v ([`Mathri/F64/ModeRound.lean`](../Mathri/F64/ModeRound.lean)).
-- **The kernel** (`CellPoly/Fn.lean`, `CellPoly/Err.lean`): the MathriIR program runs as its model, and
+- **The kernel** (`CR/Fn.lean`, `CR/Err.lean`): the MathriIR program runs as its model, and
   `|y - Q| ≤ 2^-51·Q` in every mode for both reductions, with `y = Q` at `r = 0`.
-- **The accuracy of Q** (`CellPoly/Poly.lean`): `|Q - 2^x| ≤ 19·2^-54·2^x`, from the polynomial within
+- **The accuracy of Q** (`CR/Poly.lean`): `|Q - 2^x| ≤ 19·2^-54·2^x`, from the polynomial within
   2<sup>-50</sup> of the Taylor polynomial of degree 9 of `exp(r·ln2Lo)` (FloatLib's `interval`, on the
   polynomial expanded into monomials), the Taylor remainder, and the table. With the kernel's error,
   `|y - 2^x| ≤ 7·2^-52·2^x`, inside the axiom's margin.
-- **The listed inputs** (`CellPoly/Near.lean`, `CellPoly/Spec.lean`): a rational check that `Q·(1 ± 2^-51)`
+- **The listed inputs** (`CR/Near.lean`, `CR/Spec.lean`): a rational check that `Q·(1 ± 2^-51)`
   lies in the listed cell for both reductions; the hard inputs' `y` in six modes, by evaluation
   (`float_decide`) and against the cell; the exceptions' z in the cell.
-- **The rest** (`CellPoly/Tiny.lean`, `CellPoly/Spec.lean`): `rnd(1 + x)` for `|x| < 2^-26`, the integers
+- **The rest** (`CR/Tiny.lean`, `CR/Spec.lean`): `rnd(1 + x)` for `|x| < 2^-26`, the integers
   (`y = 2^x` exactly, as `T[0] = 1`), overflow and underflow in each mode, and the non-finite inputs.
-- **The instance** ([`GenCP.lean`](../Mathri/Exp2/F32/CR/GenCP.lean)) is written by
-  `tools/gen_exp2f_cp.py` from the C, whose header lists the hard inputs with their six `y`. The
+- **The instance** ([`Gen.lean`](../Mathri/Exp2/F32/CR/Gen.lean)) is written by
+  `tools/gen_exp2f_cr.py` from the C, whose header lists the hard inputs with their six `y`. The
   kernel checks every word in it; it compiles in about 12 s.
 
 ## Next steps

@@ -60,7 +60,7 @@ When `MATHRI_IMPLS` is set to 1 (typically for tests), `mathri.h` also declares 
 | **[`cospif`](docs/pif.md)** | 43.6 / 20.4 | 47.1 / 9.0 | 56.1 / 10.0 | 69.0 / 12.0 | ([`cospif_tmd`](Mathri/Pi/F32/CR/TMD.lean#L116)) |
 | **[`exp`](docs/exp.md)** | 64.8 / 19.1 | 79.2 / 25.0 | 73.3 / 23.5 | 83.8 / 27.1 | [`exp_tmd`](Mathri/Exp/F64/CR/TMD.lean#L38) |
 | **[`exp2`](docs/exp2.md)** | 44.1 / 6.0 | 70.2 / 25.7 | 63.5 / 22.9 | 76.5 / 25.5 | [`exp2_tmd`](Mathri/Exp2/F64/CR/TMD.lean#L38) |
-| **[`exp2f`](docs/exp2f.md)** | 34.8 / 4.6 | not yet measured | 38.7 / 9.0 | 71.7 / 12.1 | ([`exp2f_cell`](Mathri/Exp2/F32/CR/CellPoly/TMD.lean#L87)) |
+| **[`exp2f`](docs/exp2f.md)** | 34.8 / 4.6 | not yet measured | 38.7 / 9.0 | 71.7 / 12.1 | ([`exp2f_cell`](Mathri/Exp2/F32/CR/TMD.lean#L87)) |
 | **[`expf`](docs/expf.md)** | 35.6 / 4.5 | 55.4 / 11.0 | 44.3 / 11.0 | 76.5 / 13.0 | ([`expf_tmd`](Mathri/Exp/F32/CR/TMD.lean#L43)) |
 | **[`hypot`](docs/hypot.md)** | 43.7 / 5.0 | 59.9 / 8.1 | 59.9 / 8.1 | 78.6 / 12.1 | — |
 | **[`hypotf`](docs/hypotf.md)** | 31.0 / 4.0 | 33.0 / 4.0 | 33.0 / 4.0 | 59.4 / 6.5 | — |

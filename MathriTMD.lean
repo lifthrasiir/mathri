@@ -11,7 +11,7 @@ The README marks these axioms in parentheses. Build with
 (a plain `lake build MathriTMD` starts every certificate at once, past the memory cap).
 -/
 import Mathri.Exp2.F32.CR.TMDProof
-import Mathri.Exp2.F32.CR.GenCP
+import Mathri.Exp2.F32.CR.Gen
 import Mathri.Exp2.F32.Inst
 import Mathri.Exp2.F32.IN.TMDProof
 import Mathri.Exp2.F32.IN.Gen
@@ -52,8 +52,8 @@ theorem exp2f_cell : type_of% Mathri.TMD.exp2f_cell := Mathri.TMD.exp2f_cell_pro
 
 /-- `mathri_exp2f_cr` is correctly rounded in every rounding mode, with no axiom beyond Lean's. -/
 theorem exp2f_cr (m : Mathri.IR.Mode) :
-    Mathri.Exp2.Exp2Spec32RM m (Mathri.Exp2.F32.CR.GenCP.fn.runM m) :=
-  Mathri.Exp2.e2CPFn_spec Mathri.Exp2.F32.CR.GenCP.ok exp2f_cell Mathri.Exp2.F32.CR.GenCP.hashOK _ m
+    Mathri.Exp2.Exp2Spec32RM m (Mathri.Exp2.F32.CR.Gen.fn.runM m) :=
+  Mathri.Exp2.e2CPFn_spec Mathri.Exp2.F32.CR.Gen.ok exp2f_cell Mathri.Exp2.F32.CR.Gen.hashOK _ m
 
 /-- `Mathri.TMD.exp2f_in_tmd`, proved (`Mathri.Exp2.F32.IN.TMDProof`). -/
 theorem exp2f_in_tmd : type_of% Mathri.TMD.exp2f_in_tmd := Mathri.TMD.exp2f_in_tmd_proved

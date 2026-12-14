@@ -9,7 +9,7 @@ The Taylor remainder and the error of `L₀` add less than `2^-80`.
 -/
 module
 
-public import Mathri.Exp2.F32.CR.CellPoly.Err
+public import Mathri.Exp2.F32.CR.Err
 import Mathri.Exp2.F32.Kernel
 import Mathri.Real.Exp2
 

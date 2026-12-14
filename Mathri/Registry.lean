@@ -63,7 +63,7 @@ public import Mathri.Sinh.F64.IN.Inst
 public import Mathri.Exp.F32.Inst
 public import Mathri.Exp.F32.P0.Gen
 public import Mathri.Exp2.F32.Inst
-public import Mathri.Exp2.F32.CR.GenCP
+public import Mathri.Exp2.F32.CR.Gen
 public import Mathri.Exp2.F32.P0.Gen
 public import Mathri.Exp2.F64.Inst
 public import Mathri.Exp.F64.Inst
@@ -241,7 +241,7 @@ def exp2f : Fam where
   F := Exp2.exp2f
   ladder := [sole Exp2.ofExp2f Exp2.F32.Inst.p1,
     memN Exp2.ofExp2f Exp2.F32.P0.Gen.certified Exp2.F32.P0.Gen.noFma,
-    sole Exp2.ofExp2fCR Exp2.F32.CR.GenCP.cr]
+    sole Exp2.ofExp2fCR Exp2.F32.CR.Gen.cr]
 
 def expf : Fam where
   F := Exp.expf
@@ -653,9 +653,9 @@ theorem acosf_p0_any (m : IR.Mode) :
 /-- The correctly rounded binary32 programs that round in every mode themselves
 (`Mathri.CRMode32`): printed without the rounding-mode guard and without a cold path. -/
 def crModes32 : List CRMode32 :=
-  [⟨Exp2.exp2f, .mk fun x => 2 ^ x, fun _ => True, Exp2.ofExp2fCR Exp2.F32.CR.GenCP.cr, rfl,
-     fun {m} _ x hx _ _ => by rw [Erased.out_mk]; exact (Exp2.F32.CR.GenCP.spec m).1 x hx,
-     "Mathri.Exp2.F32.CR.GenCP.spec"⟩]
+  [⟨Exp2.exp2f, .mk fun x => 2 ^ x, fun _ => True, Exp2.ofExp2fCR Exp2.F32.CR.Gen.cr, rfl,
+     fun {m} _ x hx _ _ => by rw [Erased.out_mk]; exact (Exp2.F32.CR.Gen.spec m).1 x hx,
+     "Mathri.Exp2.F32.CR.Gen.spec"⟩]
 
 /-- The binary32 programs proved in every rounding mode (`Mathri.AnyMode32`): printed without the
 rounding-mode guard. -/

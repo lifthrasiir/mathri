@@ -6,7 +6,7 @@ rational arithmetic by `cpNearOK` (`cpNearOK_spec`).
 -/
 module
 
-public import Mathri.Exp2.F32.CR.CellPoly.Err
+public import Mathri.Exp2.F32.CR.Err
 public import Mathri.F32.Cell
 
 @[expose] public section

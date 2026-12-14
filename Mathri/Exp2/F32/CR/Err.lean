@@ -7,7 +7,7 @@ within `2^-51·Q` of
     Q = T[k mod 64]·2^⌊k/64⌋·(1 + P(r)),     P(r) = r·(c1 + r·(c2 + … + r·c5))
 
 (`e2CPKer_spec`). No accuracy of `P` against `2^r - 1` is assumed: where `Q` lies is the subject
-of the certificate (`Mathri.Exp2.F32.CR.CellPoly.Spec`).
+of the certificate (`Mathri.Exp2.F32.CR.Spec`).
 -/
 module
 

@@ -57,7 +57,7 @@ public import Mathri.Exp2.F32.CR.Cert.Neg25
 public import Mathri.Exp2.F32.CR.Cert.Neg26
 public import Mathri.Exp2.F32.CR.Cert.Frac
 public import Mathri.Exp2.F32.CR.Cert.Sub
-public import Mathri.Exp2.F32.CR.CellPoly.TMD
+public import Mathri.Exp2.F32.CR.TMD
 
 @[expose] public section
 

@@ -16,16 +16,16 @@ A binary64 in the cell of `2^x` on the 25-bit grid rounds like `2^x` in every mo
 -/
 module
 
-public import Mathri.Exp2.F32.CR.CellPoly.Fn
-public import Mathri.Exp2.F32.CR.CellPoly.Near
+public import Mathri.Exp2.F32.CR.Fn
+public import Mathri.Exp2.F32.CR.Near
 public import Mathri.Exp2.Spec
-public import Mathri.Exp2.F32.CR.CellPoly.Poly
-public import Mathri.Exp2.F32.CR.CellPoly.TMD
+public import Mathri.Exp2.F32.CR.Poly
+public import Mathri.Exp2.F32.CR.TMD
 public import Mathri.F32.Directed
 public import Mathri.F32.Special
 import Mathri.F32.Class
 import Mathri.Exp2.F32.AnyMode.Spec
-import Mathri.Exp2.F32.CR.CellPoly.Tiny
+import Mathri.Exp2.F32.CR.Tiny
 import Mathri.Exp2.F32.Spec
 import Mathri.F32.Cell
 import Mathri.F32.Cmp

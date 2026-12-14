@@ -9,7 +9,7 @@ monotone); otherwise the sum is past `1 + x`, strictly inside the cell of `2^x`.
 -/
 module
 
-public import Mathri.Exp2.F32.CR.CellPoly.Fn
+public import Mathri.Exp2.F32.CR.Fn
 public import Mathri.F64.ModeRound
 import Mathri.F32.Cell
 import Mathri.Real.Exp2

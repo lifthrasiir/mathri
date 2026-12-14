@@ -9,7 +9,7 @@
  * and 2^x lies strictly between the points n and n + 1:
  *
  *   cc -O2 -o tmd_exp2f tools/tmd_exp2f.c -lmpfr -lgmp -lpthread
- *   ./tmd_exp2f cell 1 49 | diff - <(sed -n '/^-- BEGIN exp2fCellNear/,/^-- END exp2fCellNear/p' Mathri/Exp2/F32/CR/CellPoly/TMD.lean)
+ *   ./tmd_exp2f cell 1 49 | diff - <(sed -n '/^-- BEGIN exp2fCellNear/,/^-- END exp2fCellNear/p' Mathri/Exp2/F32/CR/TMD.lean)
  *
  * With the argument `in` it decides the strict fact behind `mathri_exp2f_in`
  * (`Mathri.TMD.exp2f_in_tmd`, tools/tmd_in.h): x is listed in `exp2fInHard` with the words of

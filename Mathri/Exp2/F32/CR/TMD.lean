@@ -13,7 +13,7 @@ program has its own branch for `|x| < 2^-26`.
 Audit: the list between the markers is the tool's output, byte for byte,
 
     cc -O2 -o tmd_exp2f tools/tmd_exp2f.c -lmpfr -lgmp -lpthread
-    ./tmd_exp2f cell 1 49 | diff - <(sed -n '/^-- BEGIN exp2fCellNear/,/^-- END exp2fCellNear/p' Mathri/Exp2/F32/CR/CellPoly/TMD.lean)
+    ./tmd_exp2f cell 1 49 | diff - <(sed -n '/^-- BEGIN exp2fCellNear/,/^-- END exp2fCellNear/p' Mathri/Exp2/F32/CR/TMD.lean)
 -/
 module
 

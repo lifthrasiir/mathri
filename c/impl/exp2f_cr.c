@@ -2,8 +2,8 @@
 #include "../internal.h"
 
 /* mathri_impl_exp2f_cr: mathri_exp2f_cr, correctly rounded.
-   Lean: Mathri.Exp2.F32.CR.GenCP.cr (axiom: Mathri.TMD.exp2f_cell)
-   In the directed rounding modes: correctly rounded in that mode, by the same program without the rounding-mode guard, Lean: Mathri.Exp2.F32.CR.GenCP.spec */
+   Lean: Mathri.Exp2.F32.CR.Gen.cr (axiom: Mathri.TMD.exp2f_cell)
+   In the directed rounding modes: correctly rounded in that mode, by the same program without the rounding-mode guard, Lean: Mathri.Exp2.F32.CR.Gen.spec */
 MATHRI_IMPL float mathri_impl_exp2f_cr(float x) {
   MATHRI_FP_EXCEPT
   static const float k_f32_tab[1] = {-0x1.2cp7f};
