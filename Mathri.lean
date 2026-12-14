@@ -281,6 +281,9 @@ public import Mathri.Exp.F32.CR.TMD
 public import Mathri.Exp.F32.Fn
 public import Mathri.Exp.F32.Inst
 public import Mathri.Exp.F32.Kernel
+public import Mathri.Exp.F32.P0.Fn
+public import Mathri.Exp.F32.P0.Gen
+public import Mathri.Exp.F32.P0.Spec
 public import Mathri.Exp.F32.P1.Cert
 public import Mathri.Exp.F32.P1.Fn
 public import Mathri.Exp.F32.P1.Poly
@@ -319,6 +322,11 @@ public import Mathri.Exp2.F32.Err
 public import Mathri.Exp2.F32.Fn
 public import Mathri.Exp2.F32.Inst
 public import Mathri.Exp2.F32.Kernel
+public import Mathri.Exp2.F32.P0.Core
+public import Mathri.Exp2.F32.P0.Err
+public import Mathri.Exp2.F32.P0.Fn
+public import Mathri.Exp2.F32.P0.Gen
+public import Mathri.Exp2.F32.P0.Spec
 public import Mathri.Exp2.F32.P1.Cert
 public import Mathri.Exp2.F32.P1.Fn
 public import Mathri.Exp2.F32.P1.Poly
@@ -370,6 +378,7 @@ public import Mathri.F32.EFT
 public import Mathri.F32.Grid
 public import Mathri.F32.Ops
 public import Mathri.F32.PiDist
+public import Mathri.F32.RndB
 public import Mathri.F32.Sign
 public import Mathri.F64.Abs
 public import Mathri.F64.Bits
@@ -383,6 +392,7 @@ public import Mathri.F64.EndsSIR
 public import Mathri.F64.EndsZ
 public import Mathri.F64.ExcIR
 public import Mathri.F64.FastSum
+public import Mathri.F64.Horner
 public import Mathri.F64.Next
 public import Mathri.F64.Ops
 public import Mathri.F64.Ovf

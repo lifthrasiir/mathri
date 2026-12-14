@@ -39,7 +39,7 @@ Against `mathri_exp2f_*` the reduction costs two multiplications and an addition
 
 The ends of the range are irrational, and the program tests `x` against the binary32 values around them: `x ≥ 0x1.62e43p6` (the least binary32 above 128·log 2) and `+∞` give `+∞`; `x < -0x1.9fe368p6` (the binary32 values at or below −150·log 2) and `-∞` give `+0`; NaN gives NaN.
 
-So the program is faithful with no axiom (0.5000 ulp at most, exhaustively). `mathri_expf_cr` is that program with the hard cases of its TMD axiom as exceptions; `mathri_expf_p0` is that program rounded to binary32 on the words, for every rounding mode (below). Neither uses an FMA, so each is its own FMA-free program and gives the same bits on every target.
+So the program is faithful with no axiom (0.5000 ulp at most, exhaustively). `mathri_expf_cr` is that program with the hard cases of its TMD axiom as exceptions; it uses no FMA, so it is its own FMA-free program and gives the same bits on every target. `mathri_expf_p0` is that program with an FMA core and a last rounding for every rounding mode ([below](#directed-rounding-modes)).
 
 ## `p1` in binary32
 
@@ -70,13 +70,24 @@ The strict axiom is also proved, in `MathriTMD`: `Mathri.TMD.expf_in_tmd_proved`
 
 ## Directed rounding modes
 
-`mathri_expf_p0` and its SPMD versions have no rounding-mode guard: they are faithful in every rounding mode (theorem `Mathri.Exp.F32.Inst.p0_any`, listed in `Mathri.Registry.anyModes32`). The binary64 operations of the program round in the caller's mode, and the proof bounds them in any mode (`Mathri/Exp/F32/AnyMode/`, `Mathri/Exp2/F32/AnyMode/`): `|y - e^x| ≤ 2^-45·e^x`, against `13·2^-55·e^x` in round-to-nearest. The last rounding, to binary32, is done on the words instead of by the hardware (`Mathri.F32.rndWF` in [`Mathri/F32/RndW.lean`](../Mathri/F32/RndW.lean)), the same in every mode and at least as close as round-to-nearest (`rndWF_spec`), with ties to even as round-to-nearest:
+`mathri_expf_p0` and its SPMD versions have no rounding-mode guard: they are faithful in every rounding mode, with FMA (theorem `Mathri.Exp.F32.P0.Gen.any`, listed in `Mathri.Registry.anyModes32`) and without it (the FMA-free variant, theorem `Mathri.Exp.F32.P0.Gen.noFma_any`), in `Mathri/Exp/F32/P0/`. With FMA the core runs Horner's scheme one FMA per step and its last step as one FMA (`e2CoreFmaIR` in `Mathri/Exp2/F32/P0/Core.lean`, shared with `mathri_exp2f_p0`):
+
+    q = r·fma(r, fma(r, fma(r, fma(r, C5, C4), C3), C2), C1)
+    y = fma(te, q, te)
+
+The FMA-free variant runs the core of `mathri_expf_cr`. The binary64 operations round in the caller's mode, and the proof bounds them in any mode (`Mathri/Exp/F32/AnyMode/`, `Mathri/Exp2/F32/AnyMode/`, and for the FMA steps `Mathri.F64.horner_fma` in [`Mathri/F64/Horner.lean`](../Mathri/F64/Horner.lean)): the core is within `2^-46·2^(k/64 + r)` of `2^(k/64 + r)` either way (`e2CoreFmaM_spec`, `e2CoreM_spec`), so `|y - e^x| ≤ 2^-45·e^x` (`efKerFmaM_spec`, `efKerM_spec`), against `13·2^-55·e^x` in round-to-nearest.
+
+The last rounding, to binary32, is `Mathri.F32.rndBIR` ([`Mathri/F32/RndB.lean`](../Mathri/F32/RndB.lean)). It tells the mode by binary64 arithmetic, without reading a mode register: with `a = 1` behind an optimization barrier (`opq64`),
+
+    a - 2^-60 < a + 2^-53
+
+is false in round-to-nearest-even only (both sides round to 1; with ties away the right side is `1 + 2^-52`, upward the same, downward and toward zero the left side is `1 - 2^-53`). In round-to-nearest-even the rounding is the hardware's conversion, `RN` itself; in every other mode it is done on the words (`Mathri.F32.rndWF` in [`Mathri/F32/RndW.lean`](../Mathri/F32/RndW.lean)), the same in every mode and at least as close as round-to-nearest (`rndWF_spec`; `rndBF_spec` for both), with ties to even as round-to-nearest:
 
     A = |y| word;  E = A >> 52                     897: the exponent field of 2^-126
     E ≥ 897:  R = (A - 896·2^52 + 2^28 - 1 + ((A >> 29) & 1)) >> 29    a carry moves into the exponent field
     E < 897:  R = (m + 2^(s-1) - 1 + ((m >> s) & 1)) >> s,   m = A mod 2^52 + 2^52,  s = 926 - max(E, 863)
 
-The SPMD versions skip the second line when no lane needs it. In round-to-nearest the results are those of before; in the directed modes they may differ from them and from `mathri_expf_cr`, within 1 ulp. `tools/check_c.py` tests every input in round-up, round-down and round-toward-zero, the widest SPMD version against MPFR (`tests/exhaustive_sinf.c` under `MATHRI_TEST_RMODE`), the SPMD versions against the scalar function in those modes (`tests/rmode.c`), and the flags in round-to-nearest. On the M4 the rounding costs about 2 ns of latency and 0.4 ns of throughput against the hardware's (the scalar function was 12.4 / 2.2 with the guard); in round-down the scalar function is 14.6 / 2.6, where the guard's mode switch cost 33.5 / 33.7.
+The SPMD versions skip the second line when no lane needs it. In the directed modes the results may differ from round-to-nearest's and from `mathri_expf_cr`, within 1 ulp. `tools/check_c.py` tests every input in round-up, round-down and round-toward-zero, the widest SPMD version against MPFR (`tests/exhaustive_sinf.c` under `MATHRI_TEST_RMODE`), the SPMD versions against the scalar function in those modes (`tests/rmode.c`), and the flags in round-to-nearest. On the M4, before the FMA core and the test of the mode (with the rounding on the words in every mode), the rounding cost about 2 ns of latency and 0.4 ns of throughput against the hardware's (the scalar function was 12.4 / 2.2 with the guard); in round-down the scalar function was 14.6 / 2.6, where the guard's mode switch cost 33.5 / 33.7.
 
 `mathri_expf_p1` computes in binary32 arithmetic, whose error budget has no room for the directed modes. It has no mode switch either: outside round-to-nearest it returns `mathri_expf_p0` (`MATHRI_RM_ALT` in `c/internal.h`), which is faithful in every mode, so its promise holds in every mode (theorem `Mathri.Registry.expf_p1_any`, listed in `Mathri.Registry.altModes32`; `Mathri.AltMode32` in [`Mathri/Promise.lean`](../Mathri/Promise.lean)). Round-to-nearest is unchanged. In round-down the scalar function is 15.1 / 3.0, where the guard's mode switch cost 27.2 / 27.2.
 
