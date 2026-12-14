@@ -134,7 +134,7 @@ A plain `lake build` starts every ready module at once and can go past that limi
 
 `python tools/buildpar.py --root MathriTMD` builds the optional target `MathriTMD`, the proofs of the axioms in parentheses in the table above (around 10 minutes of kernel time on one core per axiom, at most about 6 GB per module); `lake build` alone never builds it.
 
-The emitter only prints functions whose proofs have been checked. The generated C is plain C99 with no dependencies (not even libm) beyond `fprintf` and `exit`, with which a correctly rounded program that may fail (`mathri_atan2_cr`, `mathri_pow_cr`, `mathri_powr_cr`, and `mathri_pown_cr` for `|n| > 2^53`, where it has no axiom) reports an input harder to round than its proof allows. But the proofs rely on IEEE 754 binary32 and binary64 semantics, so the C has to be compiled with:
+The emitter only prints functions whose proofs have been checked, and it does not compile if any of them rests on an axiom beyond Lean's three and the `Mathri.TMD` axioms. The generated C is plain C99 with no dependencies (not even libm) beyond `fprintf` and `exit`, with which a correctly rounded program that may fail (`mathri_atan2_cr`, `mathri_pow_cr`, `mathri_powr_cr`, and `mathri_pown_cr` for `|n| > 2^53`, where it has no axiom) reports an input harder to round than its proof allows. But the proofs rely on IEEE 754 binary32 and binary64 semantics, so the C has to be compiled with:
 
 * `-ffp-contract=off`, and no `-ffast-math`,
 * `FLT_EVAL_METHOD == 0`.

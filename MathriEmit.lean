@@ -36,7 +36,8 @@ Programs and names (`Mathri.Registry`, `Mathri.Promise`):
 
 Only values of `Mathri.Impl` (and `CertifiedSin`, `CertifiedCos` for the work versions on a domain)
 are printed, and building one needs its proof, so this program does not build unless every proof
-below it does.
+below it does, nor if a proof rests on an axiom beyond Lean's three and `Mathri.TMD.*` (`The axioms`,
+at the end).
 
 FMA: a program with an FMA is printed under `#if MATHRI_FMA` (hardware FMA), followed by `#else`
 and its FMA-free variant (`Mathri.Registry.NoFma`, a program with no FMA proved to keep the same
@@ -1004,3 +1005,32 @@ def main (args : List String) : IO UInt32 := do
   IO.FS.writeFile (dir / "manifestn.txt") manifestN
   IO.println s!"wrote {progs.size} program(s) and {exports.splitOn "\n" |>.length |> (· - 1)} public name(s) to {dir}"
   return 0
+
+/-! ## The axioms
+
+What this program prints rests on Lean's three axioms (`propext`, `Classical.choice`,
+`Quot.sound`) and the table-maker's-dilemma axioms `Mathri.TMD.*`, nothing else (`README.md`).
+Checked here, on `main` and so on every program it prints and its proof: this file does not compile
+otherwise. `bv_decide`, for one, adds an axiom `….bv_decide.ax_…` for its native evaluation. -/
+
+open Lean Elab Command in
+run_cmd do
+  let ok (a : Name) : Bool :=
+    a == ``propext || a == ``Classical.choice || a == ``Quot.sound || (`Mathri.TMD).isPrefixOf a
+  let bad := (← collectAxioms ``main).filter (!ok ·)
+  unless bad.isEmpty do
+    -- the certified functions (modules `Gen…`, `Inst`) and the registry entries that rest on them
+    let env ← getEnv
+    let mods := env.header.moduleNames
+    let culprit (n : Name) : Bool := match env.getModuleIdxFor? n with
+      | some i => match mods[i.toNat]? with
+        | some m@(.str _ s) => m.getRoot == `Mathri && !n.isInternal &&
+            (s.startsWith "Gen" || s == "Inst" || (`Mathri.Registry).isPrefixOf m)
+        | _ => false
+      | none => false
+    let cs := env.constants.fold (init := #[]) fun acc n _ => if culprit n then acc.push n else acc
+    let mut msg := m!"mathri-emit would print programs resting on axioms other than propext, \
+      Classical.choice, Quot.sound and Mathri.TMD.*: {bad}\nThey rest on them:"
+    for n in cs.qsort Name.lt do
+      if (← collectAxioms n).any (!ok ·) then msg := msg ++ m!"\n  {n}"
+    throwError msg
