@@ -796,6 +796,8 @@ public import Mathri.F64.FixOut
 public import Mathri.Sin.F64.CR.NoFma.Fast
 public import Mathri.Sin.F64.CR.NoFma.Fn
 public import Mathri.Sin.F64.CR.NoFma.FastKernelIR
+public import Mathri.Sin.F64.CR.NoFma.Pair
+public import Mathri.Sin.F64.CR.NoFma.PairIR
 public import Mathri.Sin.F64.CR.Tiny
 public import Mathri.Sin.F64.CR.TMD
 public import Mathri.Sin.F64.CW

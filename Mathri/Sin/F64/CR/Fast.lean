@@ -213,6 +213,21 @@ def c64FKP (ws : List (BitVec 64)) (i : BitVec 32) (rh rl : Binary64) : Binary64
     (ExecFloat.Binary.ofNatBits (ws.getD (((i <<< 2) + 2#32).toNat % ws.length) 0).toNat)
     (ExecFloat.Binary.ofNatBits (ws.getD (((i <<< 2) + 3#32).toNat % ws.length) 0).toNat) rh rl
 
+/-- The kernel at the table entry `i mod 256`, with FMA or without (`nf`); `c64FKP` with FMA. -/
+def c64FKPN (nf : Bool) (ws : List (BitVec 64)) (i : BitVec 32) (rh rl : Binary64) :
+    Binary64 × Binary64 :=
+  c64FKSN nf (ExecFloat.Binary.ofNatBits wNH) (ExecFloat.Binary.ofNatBits wS1)
+    (ExecFloat.Binary.ofNatBits wS1l) (ExecFloat.Binary.ofNatBits wS2) (ExecFloat.Binary.ofNatBits wS3)
+    (ExecFloat.Binary.ofNatBits wS4) (ExecFloat.Binary.ofNatBits wC2) (ExecFloat.Binary.ofNatBits wC3)
+    (ExecFloat.Binary.ofNatBits wC4)
+    (ExecFloat.Binary.ofNatBits (ws.getD ((i <<< 2).toNat % ws.length) 0).toNat)
+    (ExecFloat.Binary.ofNatBits (ws.getD (((i <<< 2) + 1#32).toNat % ws.length) 0).toNat)
+    (ExecFloat.Binary.ofNatBits (ws.getD (((i <<< 2) + 2#32).toNat % ws.length) 0).toNat)
+    (ExecFloat.Binary.ofNatBits (ws.getD (((i <<< 2) + 3#32).toNat % ws.length) 0).toNat) rh rl
+
+theorem c64FKPN_false (ws : List (BitVec 64)) (i : BitVec 32) (rh rl : Binary64) :
+    c64FKPN false ws i rh rl = c64FKP ws i rh rl := rfl
+
 /-- The kernel at the table entry `i mod 256` with Ziv's test: `RN(h + RN(l - e))` if it agrees
 with `RN(h + RN(l + e))`, else NaN. -/
 def c64FKer (ws : List (BitVec 64)) (i : BitVec 32) (rh rl : Binary64) : Binary64 :=
@@ -250,10 +265,22 @@ def C64KerOK (ker : BitVec 32 → Binary64 → Binary64 → Binary64) : Prop :=
 
 set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 20000 in
-/-- **The kernel is within `37·2^-69` relative before its test.** -/
-theorem c64FKP_ok {T : D1Tab} (hok : T.ok = true)
-    (hcr : d1TabCR T.qs Mathri.Sin.F64.CR.AccTableData.c64T = true) : C64KerPOK (c64FKP T.ws) := by
-  intro i K rh rl X r hi frh frl hh hl hrh0 hX hr hred hlow
+/-- **The kernel against the table's values**, with FMA or without (`nf`), on a reduction within
+`2^-69·|r| + 2^-126` (`c64FK_spec`, with the table's entries for `sin` and `cos` at `Kπ/128`). -/
+theorem c64FKPN_pre (nf : Bool) {T : D1Tab} (hok : T.ok = true)
+    (hcr : d1TabCR T.qs Mathri.Sin.F64.CR.AccTableData.c64T = true) {i : BitVec 32} {K : ℤ}
+    {rh rl : Binary64} {X r : ℝ} (hi : (i.toNat : ℤ) % 256 = K % 256) (frh : Fin64 rh)
+    (frl : Fin64 rl) (hh : |val rh| ≤ 1 / 80) (hl : |val rl| ≤ 1 / 2 ^ 51 * |val rh| + 1 / 2 ^ 76)
+    (hrh0 : val rh = 0 ∨ 1 / 2 ^ 200 ≤ |val rh|) (hX : Real.sin X = Real.sin (K * Real.pi / 128 + r))
+    (hr : |r| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10))
+    (hred : |val rh + val rl - r| ≤ 1 / 2 ^ 69 * |r| + 1 / 2 ^ 126) (hlow : 1 / 2 ^ 61 ≤ |Real.sin X|) :
+    ∃ sh sl ch cl : ℝ, Fin64 (c64FKPN nf T.ws i rh rl).1 ∧ Fin64 (c64FKPN nf T.ws i rh rl).2 ∧
+      |val (c64FKPN nf T.ws i rh rl).1 + val (c64FKPN nf T.ws i rh rl).2 -
+        ((sh + sl) * Real.cos (val rh + val rl) + (ch + cl) * Real.sin (val rh + val rl))| ≤
+        1 / 2 ^ 74 * (|sh| + |val rh|) + 1 / 2 ^ 125 ∧
+      |val (c64FKPN nf T.ws i rh rl).2| ≤ 1 / 2 ^ 25 * (|sh| + |val rh|) + 1 / 2 ^ 74 ∧
+      |sh + sl - Real.sin (K * Real.pi / 128)| ≤ 1 / 2 ^ 100 * |Real.sin (K * Real.pi / 128)| ∧
+      |ch + cl - Real.cos (K * Real.pi / 128)| ≤ 1 / 2 ^ 100 ∧ |sl| ≤ 1 / 2 ^ 52 * |sh| := by
   have hlen : T.ws.length = 1024 := by
     simp only [D1Tab.ok, Bool.and_eq_true, decide_eq_true_eq, and_assoc] at hok
     exact hok.1
@@ -323,7 +350,7 @@ theorem c64FKP_ok {T : D1Tab} (hok : T.ok = true)
     have h3 : |r| ≤ 1 := hr.trans (by linarith only [Real.pi_le_four])
     linarith only [hlow, hsr, h1, hred, h2, hl, h3]
   -- the kernel
-  obtain ⟨fh, fl, hk, hlk⟩ := c64FK_spec fNH fS1 fS1l fS2 fS3 fS4 fC2 fC3 fC4 f0 f1 f2 f3 frh frl
+  obtain ⟨fh, fl, hk, hlk⟩ := c64FKN_spec nf fNH fS1 fS1l fS2 fS3 fS4 fC2 fC3 fC4 f0 f1 f2 f3 frh frl
     (by rw [vNH]; norm_num)
     (by rw [vS1]; unfold d1S1; push_cast; norm_num [abs_le])
     (by rw [vS1l]; push_cast; norm_num [abs_le])
@@ -334,9 +361,20 @@ theorem c64FKP_ok {T : D1Tab} (hok : T.ok = true)
     (by rw [vC3]; unfold d1C3; push_cast; norm_num [abs_le])
     (by rw [vC4]; push_cast; norm_num [abs_le])
     hpc hps hSH hSL hCH hCL hch0 hsh0 hh hl hrh0 hrh1
-  obtain ⟨hrel, hlr⟩ := c64_fast_rel (k := K) hk hlk tS tC hSL hl hX hr hred hlow
-  unfold c64FKP
+  unfold c64FKPN
   simp only [hlen, e0, e1, e2, e3]
+  exact ⟨_, _, _, _, fh, fl, hk, hlk, tS, tC, hSL⟩
+
+set_option maxRecDepth 20000 in
+/-- **The kernel is within `37·2^-69` relative before its test.** -/
+theorem c64FKP_ok {T : D1Tab} (hok : T.ok = true)
+    (hcr : d1TabCR T.qs Mathri.Sin.F64.CR.AccTableData.c64T = true) : C64KerPOK (c64FKP T.ws) := by
+  intro i K rh rl X r hi frh frl hh hl hrh0 hX hr hred hlow
+  have hred' : |val rh + val rl - r| ≤ 1 / 2 ^ 69 * |r| + 1 / 2 ^ 126 := by
+    have := abs_nonneg r; linarith only [hred, this]
+  obtain ⟨sh, sl, ch, cl, fh, fl, hk, hlk, tS, tC, hSL⟩ :=
+    c64FKPN_pre false hok hcr hi frh frl hh hl hrh0 hX hr hred' hlow
+  obtain ⟨hrel, hlr⟩ := c64_fast_rel (k := K) hk hlk tS tC hSL hl hX hr hred hlow
   exact ⟨fh, fl, hrel, hlr⟩
 
 set_option maxRecDepth 20000 in

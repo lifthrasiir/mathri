@@ -66,6 +66,8 @@ def emit_node(n, ctx):
     if f in ('fma64', 'fma32'):
         op = '.fma64' if f == 'fma64' else '.fma'
         return f'{op} ({emit_node(a[0], ctx)}) ({emit_node(a[1], ctx)}) ({emit_node(a[2], ctx)})'
+    if f == 'dk':  # Dekker's product `ab - p` (`Mathri.F64.dkPCall`)
+        return f'dkPCall ({emit_node(a[0], ctx)}) ({emit_node(a[1], ctx)}) ({emit_node(a[2], ctx)})'
     if f in ('shl', 'shr'):
         return f'.{f} ({emit_node(a[0], ctx)}) {a[1].value}'
     if f == 'ite':

@@ -6,7 +6,11 @@ product (`Mathri.F64.dkP`), with the same values:
 * `resN nf q d n` is `RN(n - qd)` (`resN_spec`): with FMA in one rounding, without as
   `(n - RN(qd)) - (qd - RN(qd))`, where `n - RN(qd)` is exact for `qd` near `n` (Sterbenz) and
   `qd - RN(qd)` is Dekker's product, so that the last subtraction rounds `n - qd` itself;
-* `fnmaN nf q d s` is `s - qd`: with FMA in one rounding, without in two (`fnmaN_spec`).
+* `fnmaN nf q d s` is `s - qd`: with FMA in one rounding, without in two (`fnmaN_spec`);
+* `fmaN nf a b c` is `ab + c`: with FMA in one rounding, without in two (`fmaN_spec`).
+
+Where the operands may be tiny, `fmsN_near` bounds Dekker's error by `2^-300`, and
+`fmsN_exact0` admits zero operands.
 -/
 module
 
@@ -32,6 +36,19 @@ def resN (nf : Bool) (q d n : Binary64) : Binary64 :=
 /-- `s - qd`: by FMA in one rounding, or (`nf`) in two. -/
 def fnmaN (nf : Bool) (q d s : Binary64) : Binary64 :=
   if nf then s - q * d else ExecFloat.Binary.fma (-q) d s
+
+/-- `ab + c`: by FMA in one rounding, or (`nf`) in two. -/
+def fmaN (nf : Bool) (a b c : Binary64) : Binary64 :=
+  if nf then a * b + c else ExecFloat.Binary.fma a b c
+
+/-- `fmaN` in a program. -/
+def fmaNIR (nf : Bool) {Γ : List Ty} (a b c : Exp Γ .f64) : Exp Γ .f64 :=
+  if nf then .add64 (.mul64 a b) c else .fma64 a b c
+
+theorem fmaNIR_eval (nf : Bool) {Γ : List Ty} (a b c : Exp Γ .f64) (pool : Nat → Binary32)
+    (ρ : Env Γ) :
+    (fmaNIR nf a b c).evalP pool ρ = fmaN nf (a.evalP pool ρ) (b.evalP pool ρ) (c.evalP pool ρ) := by
+  cases nf <;> simp only [fmaNIR, fmaN, Bool.false_eq_true, ↓reduceIte, Exp.evalP]
 
 /-- `fmsN` in a program. -/
 def fmsNIR (nf : Bool) {Γ : List Ty} (a b p : Exp Γ .f64) : Exp Γ .f64 :=
@@ -102,23 +119,40 @@ theorem fmsN_spec (nf : Bool) {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b)
     ring
   · exact ⟨fp, fd, vd⟩
 
+/-- `u - v` is exact for `v` within `|u|/2` of `u` (Sterbenz, either sign). -/
+private theorem sterbenz_near {u v : ℝ} (hu : OnGrid u) (hv : OnGrid v) (h : |v - u| ≤ |u| / 2) :
+    Model.roundAt fmt (u - v) = u - v := by
+  obtain ⟨h1, h2⟩ := abs_le.1 h
+  rcases lt_trichotomy u 0 with hn | h0 | hp
+  · rw [abs_of_neg hn] at h1 h2
+    have := sterbenz (onGrid_neg hv) (onGrid_neg hu) (by linarith only [h1, h2, hn])
+      (by linarith only [h1, h2, hn])
+    rwa [show -v - -u = u - v by ring] at this
+  · subst h0
+    have hv0 : v = 0 := by rw [abs_zero] at h1 h2; linarith only [h1, h2]
+    subst hv0
+    rw [sub_zero]; exact roundAt_of_onGrid onGrid_zero
+  · rw [abs_of_pos hp] at h1 h2
+    exact sterbenz hu hv (by linarith only [h1, h2, hp]) (by linarith only [h1, h2, hp])
+
 set_option maxRecDepth 8000 in
 /-- **`RN(n - qd)`**, with FMA or without, for `2^-484 ≤ |q|, |d| ≤ 2^500`, `|qd| ≤ 2^1000` and
-`qd` within `n/4` of `n ≥ 2^-1000`. -/
-theorem resN_spec (nf : Bool) {q d n : Binary64} (fq : Fin64 q) (fd : Fin64 d) (fn : Fin64 n)
+`qd` within `|n|/4` of `n`, `|n| ≥ 2^-1000`, of either sign. -/
+theorem resN_specS (nf : Bool) {q d n : Binary64} (fq : Fin64 q) (fd : Fin64 d) (fn : Fin64 n)
     (hq0 : (2 : ℝ) ^ (-484 : ℤ) ≤ |val q|) (hq1 : |val q| ≤ 2 ^ (500 : ℤ))
     (hd0 : (2 : ℝ) ^ (-484 : ℤ) ≤ |val d|) (hd1 : |val d| ≤ 2 ^ (500 : ℤ))
-    (hqd : |val q * val d| ≤ 2 ^ (1000 : ℤ)) (hn : 1 / 2 ^ 1000 ≤ val n)
-    (hc : |val q * val d - val n| ≤ val n / 4) :
+    (hqd : |val q * val d| ≤ 2 ^ (1000 : ℤ)) (hn : 1 / 2 ^ 1000 ≤ |val n|)
+    (hc : |val q * val d - val n| ≤ |val n| / 4) :
     Fin64 (resN nf q d n) ∧ val (resN nf q d n) = Model.roundAt fmt (val n - val q * val d) := by
   have hη := fmsN_η
   have hu : u = 1 / 2 ^ 53 := by norm_num [u]
-  obtain ⟨c1, c2⟩ := abs_le.1 hc
-  have hn1 : val n ≤ 2 ^ (1000 : ℤ) + 2 ^ (1000 : ℤ) / 3 := by
-    have := (abs_le.1 hqd).2; linarith only [this, c1]
+  have hn1 : |val n| ≤ 2 ^ (1000 : ℤ) + 2 ^ (1000 : ℤ) / 3 := by
+    have := abs_sub_abs_le_abs_sub (val n) (val q * val d)
+    rw [abs_sub_comm] at this
+    linarith only [this, hqd, hc]
   have bS : |val n - val q * val d| ≤ 4 * 2 ^ (1000 : ℤ) + 1 := by
     rw [abs_sub_comm]; have : (0 : ℝ) ≤ 2 ^ (1000 : ℤ) := by positivity
-    have : val n / 4 ≤ 2 ^ (1000 : ℤ) := by linarith only [hn1, this]
+    have : |val n| / 4 ≤ 2 ^ (1000 : ℤ) := by linarith only [hn1, this]
     linarith only [hc, this, ‹(0 : ℝ) ≤ 2 ^ (1000 : ℤ)›]
   cases nf
   · simp only [resN, Bool.false_eq_true, ↓reduceIte]
@@ -132,31 +166,40 @@ theorem resN_spec (nf : Bool) {q d n : Binary64} (fq : Fin64 q) (fd : Fin64 d) (
     have e := roundAt_err (val q * val d)
     rw [← mul_val fp, hu] at e
     set P := val (q * d)
-    have hn0 : 0 < val n := lt_of_lt_of_le (by positivity) hn
-    have bqd : |val q * val d| ≤ 2 * val n := by
-      rw [abs_le]; constructor <;> linarith only [c1, c2, hn0]
-    obtain ⟨e1, e2⟩ := abs_le.1 e
-    have k1 : P ≤ 2 * val n := by
+    have bqd : |val q * val d| ≤ 2 * |val n| := by
+      have := abs_sub_abs_le_abs_sub (val q * val d) (val n)
+      linarith only [this, hc, abs_nonneg (val n)]
+    have hηn : η ≤ |val n| / 2 ^ 10 := by
+      have : η ≤ 1 / 2 ^ 1000 / 2 ^ 10 := by show (2 : ℝ) ^ (-1075 : ℤ) ≤ _; norm_num
+      linarith only [this, hn]
+    have hPn : |P - val n| ≤ |val n| / 2 := by
+      rw [show P - val n = (P - val q * val d) + (val q * val d - val n) by ring]
+      refine (abs_add_le _ _).trans ?_
       have := mul_le_mul_of_nonneg_left bqd (by norm_num : (0 : ℝ) ≤ 1 / 2 ^ 53)
-      have : η ≤ val n / 2 ^ 10 := by
-        have : η ≤ 1 / 2 ^ 1000 / 2 ^ 10 := by show (2 : ℝ) ^ (-1075 : ℤ) ≤ _; norm_num
-        linarith only [this, hn]
-      linarith only [e2, c2, ‹1 / 2 ^ 53 * |val q * val d| ≤ 1 / 2 ^ 53 * (2 * val n)›, this, hn0]
-    have k2 : val n ≤ 2 * P := by
-      have := mul_le_mul_of_nonneg_left bqd (by norm_num : (0 : ℝ) ≤ 1 / 2 ^ 53)
-      have : η ≤ val n / 2 ^ 10 := by
-        have : η ≤ 1 / 2 ^ 1000 / 2 ^ 10 := by show (2 : ℝ) ^ (-1075 : ℤ) ≤ _; norm_num
-        linarith only [this, hn]
-      linarith only [e1, c1, ‹1 / 2 ^ 53 * |val q * val d| ≤ 1 / 2 ^ 53 * (2 * val n)›, this, hn0]
+      linarith only [e, hc, this, hηn, abs_nonneg (val n)]
     have vs : Model.roundAt fmt (val n - P) = val n - P :=
-      sterbenz (onGrid_val fn) (onGrid_val fp) k2 k1
+      sterbenz_near (onGrid_val fn) (onGrid_val fp) hPn
     have fs : Fin64 (n - q * d) := sub_fin fn fp (by
-      rw [abs_le]; constructor <;> nlinarith only [k1, k2, hn0, hn1])
+      rw [abs_sub_comm]
+      have : (2 : ℝ) ^ (1000 : ℤ) + 2 ^ (1000 : ℤ) / 3 ≤ 2 ^ (1023 : ℤ) := by norm_num
+      linarith only [hPn, hn1, this])
     have vs' : val (n - q * d) = val n - P := by rw [sub_val fs, vs]
     have hx : val (n - q * d) - val (dkP q d (q * d)) = val n - val q * val d := by
       rw [vs', vl]; ring
     have ff : Fin64 (n - q * d - dkP q d (q * d)) := sub_fin fs fl (by rw [hx]; exact fmsN_big bS)
     exact ⟨ff, by rw [sub_val ff, hx]⟩
+
+/-- **`RN(n - qd)`**, with FMA or without, for `2^-484 ≤ |q|, |d| ≤ 2^500`, `|qd| ≤ 2^1000` and
+`qd` within `n/4` of `n ≥ 2^-1000`. -/
+theorem resN_spec (nf : Bool) {q d n : Binary64} (fq : Fin64 q) (fd : Fin64 d) (fn : Fin64 n)
+    (hq0 : (2 : ℝ) ^ (-484 : ℤ) ≤ |val q|) (hq1 : |val q| ≤ 2 ^ (500 : ℤ))
+    (hd0 : (2 : ℝ) ^ (-484 : ℤ) ≤ |val d|) (hd1 : |val d| ≤ 2 ^ (500 : ℤ))
+    (hqd : |val q * val d| ≤ 2 ^ (1000 : ℤ)) (hn : 1 / 2 ^ 1000 ≤ val n)
+    (hc : |val q * val d - val n| ≤ val n / 4) :
+    Fin64 (resN nf q d n) ∧ val (resN nf q d n) = Model.roundAt fmt (val n - val q * val d) := by
+  have hn0 : 0 < val n := lt_of_lt_of_le (by positivity) hn
+  exact resN_specS nf fq fd fn hq0 hq1 hd0 hd1 hqd (by rwa [abs_of_pos hn0])
+    (by rwa [abs_of_pos hn0])
 
 /-- **`s - qd`**, with FMA or without: `s - P` rounded once, for `P` the product, rounded without
 FMA. -/
@@ -194,5 +237,109 @@ theorem fnmaN_spec (nf : Bool) {q d s : Binary64} (fq : Fin64 q) (fd : Fin64 d) 
       linarith only [this, bP, hs, hZ])
     refine ⟨ff, val (q * d), e, ?_⟩
     rw [sub_val ff]; exact roundAt_err _
+
+/-- **`ab + c`**, with FMA or without: `P + c` rounded once, for `P` the product, rounded without
+FMA. -/
+theorem fmaN_spec (nf : Bool) {a b c : Binary64} (fa : Fin64 a) (fb : Fin64 b) (fc : Fin64 c)
+    (hab : |val a * val b| ≤ 2 ^ (1000 : ℤ)) (hc : |val c| ≤ 2 ^ (1000 : ℤ)) :
+    Fin64 (fmaN nf a b c) ∧ ∃ P : ℝ, |P - val a * val b| ≤ u * |val a * val b| + η ∧
+      |val (fmaN nf a b c) - (P + val c)| ≤ u * |P + val c| + η := by
+  have hη := fmsN_η
+  have hu : u ≤ 1 := by norm_num [u]
+  have h2 : η ≤ 1 := hη.trans (by norm_num)
+  have hZ : (0 : ℝ) ≤ 2 ^ (1000 : ℤ) := by positivity
+  cases nf
+  · simp only [fmaN, Bool.false_eq_true, ↓reduceIte]
+    have ff : Fin64 (ExecFloat.Binary.fma a b c) := fma_fin fa fb fc (by
+      apply fmsN_big
+      have := abs_add_le (val a * val b) (val c)
+      linarith only [this, hab, hc, hZ])
+    refine ⟨ff, val a * val b, by rw [sub_self, abs_zero]; positivity, ?_⟩
+    rw [fma_val ff]
+    exact roundAt_err _
+  · simp only [fmaN, ↓reduceIte]
+    have fp : Fin64 (a * b) := mul_fin fa fb (by
+      have : (2 : ℝ) ^ (1000 : ℤ) ≤ 2 ^ (1023 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by norm_num)
+      linarith only [hab, this])
+    have e := roundAt_err (val a * val b)
+    rw [← mul_val fp] at e
+    have bP : |val (a * b)| ≤ 2 * 2 ^ (1000 : ℤ) + 1 := by
+      have := abs_sub_abs_le_abs_sub (val (a * b)) (val a * val b)
+      have : u * |val a * val b| ≤ |val a * val b| := mul_le_of_le_one_left (abs_nonneg _) hu
+      linarith only [this, e, hab, h2, ‹|val (a * b)| - |val a * val b| ≤ _›]
+    have ff : Fin64 (a * b + c) := add_fin fp fc (by
+      apply fmsN_big
+      have := abs_add_le (val (a * b)) (val c)
+      linarith only [this, bP, hc, hZ])
+    refine ⟨ff, val (a * b), e, ?_⟩
+    rw [add_val ff]; exact roundAt_err _
+
+set_option maxRecDepth 8000 in
+/-- **`ab - RN(ab)`** within `2^-300`, with FMA or without, for `|a|, |b| ≤ 2^64` and
+`|ab| ≤ 2^11`, however small the operands: Dekker's product loses its exactness only where its
+error terms underflow. -/
+theorem fmsN_near (nf : Bool) {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b)
+    (ha : |val a| ≤ 2 ^ (64 : ℤ)) (hb : |val b| ≤ 2 ^ (64 : ℤ)) (hab : |val a * val b| ≤ 2 ^ (11 : ℤ)) :
+    Fin64 (a * b) ∧ Fin64 (fmsN nf a b (a * b)) ∧
+      |val (fmsN nf a b (a * b)) - (val a * val b - val (a * b))| ≤
+        u * |val a * val b - val (a * b)| + 1 / 2 ^ 300 := by
+  obtain ⟨fp, fd, ed⟩ := dkP_near fa fb ha hb hab
+  have hu0 : 0 ≤ u * |val a * val b - val (a * b)| := by positivity
+  cases nf
+  · simp only [fmsN, Bool.false_eq_true, ↓reduceIte]
+    have hη : η ≤ 1 / 2 ^ 300 := fmsN_η.trans (by norm_num)
+    have hη1 : η ≤ 1 := fmsN_η.trans (by norm_num)
+    have hu : u ≤ 1 := by norm_num [u]
+    have e := roundAt_err (val a * val b)
+    rw [← mul_val fp] at e
+    have h11 : (2 : ℝ) ^ (11 : ℤ) = 2048 := by norm_num
+    rw [h11] at hab
+    have bX : |val a * val b - val (a * b)| ≤ 8192 := by
+      have : u * |val a * val b| ≤ |val a * val b| := mul_le_of_le_one_left (abs_nonneg _) hu
+      have k := abs_sub (val a * val b) (val (a * b))
+      have k2 := abs_sub_abs_le_abs_sub (val (a * b)) (val a * val b)
+      linarith only [this, e, hab, hη1, k, k2]
+    have ff : Fin64 (ExecFloat.Binary.fma a b (-(a * b))) := fma_fin fa fb (neg_fin fp) (by
+      rw [val_neg fp, ← sub_eq_add_neg]
+      have : (8192 : ℝ) ≤ 2 ^ (1023 : ℤ) := by norm_num
+      linarith only [bX, this])
+    refine ⟨fp, ff, ?_⟩
+    rw [fma_val ff, val_neg fp, ← sub_eq_add_neg]
+    exact (roundAt_err _).trans (add_le_add le_rfl hη)
+  · simp only [fmsN, ↓reduceIte]
+    exact ⟨fp, fd, ed.trans (le_add_of_nonneg_left hu0)⟩
+
+set_option maxRecDepth 8000 in
+/-- **`ab - RN(ab)`**, exactly, with FMA or without, for `|a|, |b| ≤ 1` each zero or at least
+`2^-484`. -/
+theorem fmsN_exact0 (nf : Bool) {a b : Binary64} (fa : Fin64 a) (fb : Fin64 b)
+    (ha0 : val a = 0 ∨ (2 : ℝ) ^ (-484 : ℤ) ≤ |val a|) (ha1 : |val a| ≤ 1)
+    (hb0 : val b = 0 ∨ (2 : ℝ) ^ (-484 : ℤ) ≤ |val b|) (hb1 : |val b| ≤ 1) :
+    Fin64 (a * b) ∧ Fin64 (fmsN nf a b (a * b)) ∧
+      val (fmsN nf a b (a * b)) = val a * val b - val (a * b) := by
+  have h1 : (1 : ℝ) ≤ 2 ^ (500 : ℤ) := by norm_num
+  by_cases h0 : val a = 0 ∨ val b = 0
+  · have h65 : (1 : ℝ) < 2 ^ (65 : ℤ) := by norm_num
+    obtain ⟨fp, fd, vd, vp⟩ := dkP_zero fa fb (by linarith only [ha1, h65])
+      (by linarith only [hb1, h65]) h0
+    have X0 : val a * val b - val (a * b) = 0 := by
+      rcases h0 with h | h <;> simp [h, vp]
+    cases nf
+    · simp only [fmsN, Bool.false_eq_true, ↓reduceIte]
+      have ff : Fin64 (ExecFloat.Binary.fma a b (-(a * b))) := fma_fin fa fb (neg_fin fp) (by
+        rw [val_neg fp, ← sub_eq_add_neg, X0, abs_zero]; positivity)
+      refine ⟨fp, ff, ?_⟩
+      rw [fma_exact ff (by rw [val_neg fp, ← sub_eq_add_neg, X0]; exact onGrid_zero), val_neg fp]
+      ring
+    · simp only [fmsN, ↓reduceIte]
+      exact ⟨fp, fd, by rw [vd, X0]⟩
+  · push Not at h0
+    have hab : |val a * val b| ≤ 2 ^ (1000 : ℤ) := by
+      rw [abs_mul]
+      have : |val a| * |val b| ≤ 1 * 1 := mul_le_mul ha1 hb1 (abs_nonneg _) zero_le_one
+      have h2 : (1 : ℝ) ≤ 2 ^ (1000 : ℤ) := by norm_num
+      linarith only [this, h2]
+    exact fmsN_spec nf fa fb (ha0.resolve_left h0.1) (ha1.trans h1) (hb0.resolve_left h0.2)
+      (hb1.trans h1) hab
 
 end Mathri.F64
