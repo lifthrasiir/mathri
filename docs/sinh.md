@@ -181,3 +181,5 @@ The fast test of `tanh_in`, as Ziv's test of `tanh_cr`, rests on the bound 2<sup
 Without FMA, `sinh_in` and `cosh_in` run the kernel of `exp` without FMA and Dekker's square, as `cr` does; `tanh_in` the FMA-free polynomial and quotient of `cr` (`Mathri/Sinh/F64/IN/NoFma/`).
 
 `tests/random_hyp64.c` with `-DMATHRI_TEST_IN` checks that both ends are RD and RU of f(x) on every random input, and `tests/hard_sin64.c` on CORE-MATH's lists with their neighbours, with and without FMA; the SPMD versions agree with the scalar ones lane by lane.
+
+`Mathri.Registry.dirs64` has `mathri_sinh_cr`, `mathri_cosh_cr` and `mathri_tanh_cr` take the directed rounding modes from them: in RD, RU and RZ, `cr` returns the end of `mathri_<f>_in` the mode selects (`Mathri.Dir64.isRound`), on the domain of `cr`'s promise (`|sinh x| < 2^1024`, `cosh x < 2^1024`, every finite `x` for `tanh`). The round-to-nearest path is unchanged. `tests/random_hyp64.c` with `-DMATHRI_TEST_DIR` calls `cr` in each of the three modes on every random input against MPFR, overflows and special inputs included; `tests/hard_sin64.c` does so on CORE-MATH's lists with their neighbours.

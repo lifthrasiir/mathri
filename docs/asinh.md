@@ -1,6 +1,6 @@
 # `mathri_asinh_*`, `mathri_acosh_*`, `mathri_atanh_*`: binary64 inverse hyperbolic functions
 
-Each function has its public names: `mathri_<f>_p0` (faithful, no axiom) and `mathri_<f>_cr` (correctly rounded under `Mathri.TMD.<f>_tmd`), the ladders in [`Mathri/Registry.lean`](../Mathri/Registry.lean), and an interval version `mathri_<f>_in` (see [Interval versions](#interval-versions)). The `p0` programs need FMA; the `cr` and `in` programs also run without it ([Without FMA](#without-fma)).
+Each function has its public names: `mathri_<f>_p0` (faithful, no axiom) and `mathri_<f>_cr` (correctly rounded under `Mathri.TMD.<f>_tmd`), the ladders in [`Mathri/Registry.lean`](../Mathri/Registry.lean), and an interval version `mathri_<f>_in` (see [Interval versions](#interval-versions)), from which `mathri_<f>_cr` takes the directed rounding modes. The `p0` programs need FMA; the `cr` and `in` programs also run without it ([Without FMA](#without-fma)).
 
 ## Timings
 
@@ -171,7 +171,9 @@ The axioms are `Mathri.TMD.asinh_in_tmd` (`|x| ≥ 2^-26`), `acosh_in_tmd` (`x >
 
 The proofs are `asInFn_spec`, `acInFn_spec` and `atInFn_spec` in [`Mathri/Asinh/F64/IN/Spec.lean`](../Mathri/Asinh/F64/IN/Spec.lean). Without FMA (`…NoFma`) every finite input past the tiny ones runs the accurate path alone; the fast path of `cr` without FMA (`nf`) is not used by the interval versions yet.
 
-On Zen 5 (ns per call, throughput / latency, minimum of two alternating runs, the ranges of the timings above, with FMA; without FMA both run the accurate path):
+`Mathri.Registry.dirs64` has `mathri_asinh_cr`, `mathri_acosh_cr` and `mathri_atanh_cr` take the directed rounding modes from them: in RD, RU and RZ, `cr` returns the end of `mathri_<f>_in` the mode selects (`Mathri.Dir64.isRound`). The round-to-nearest path is unchanged. `tests/random_hyp64.c` with `-DMATHRI_TEST_DIR` checks it on every random input against MPFR, in each of the three modes.
+
+On Zen 5 (ns per call, throughput / latency, minimum of two alternating runs, the ranges of the timings above, with FMA; without FMA measured before `cr` had its FMA-free fast path, when both ran the accurate path alone):
 
 | Function | with FMA | without FMA |
 |---|---|---|

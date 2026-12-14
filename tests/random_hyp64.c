@@ -15,10 +15,15 @@
  * input lo must be F(x) rounded down and hi F(x) rounded up (MPFR at 256 bits, which also gives the
  * values at +-inf and the overflows; hi the next binary64 above lo when F(x) is no binary64 but
  * within 2^-256 of one), so lo == hi exactly on the exact results; where MPFR gives NaN, [NaN, NaN].
+ * With -DMATHRI_TEST_DIR (P = cr, a function that takes the directed modes from an interval version,
+ * build with -frounding-math), FN called in round-down, round-up and round-toward-zero must also give
+ * F(x) rounded in that mode (MPFR, as for -DMATHRI_TEST_IN, specials and overflows included), and
+ * leave the mode as it was.
  *
  * Usage: random_hyp64 P N THREADS   (P an integer, cr or in; N inputs per class)
  * Build: see tools/check_c64.py.
  */
+#include <fenv.h>
 #include <math.h>
 #include <mpfr.h>
 #include <pthread.h>
@@ -106,7 +111,7 @@ static const uint64_t fixed[] = {
 typedef struct {
   int cls, p, cr;
   uint64_t seed, n;
-  uint64_t count, bad, special, exact;
+  uint64_t count, bad, special, exact, dbad, first_dbad;
   double max_ulp;
   uint64_t argmax, first_bad;
 } job;
@@ -163,6 +168,26 @@ static void *run(void *arg) {
   uint64_t n = j->cls == C_FIXED ? 2 * NFIXED : j->n;
   for (uint64_t it = 0; it < n; it++) {
     double xd = input(j->cls, &st, it);
+#ifdef MATHRI_TEST_DIR
+    {
+      /* the directed roundings of F(x), and FN in each mode */
+      mpfr_set_d(x, xd, MPFR_RNDN); /* exact, +-inf and NaN included */
+      int inex = MPFR_F(s, x, MPFR_RNDD);
+      double lo = mpfr_get_d(s, MPFR_RNDD), hi = mpfr_get_d(s, MPFR_RNDU);
+      if (inex != 0 && lo == hi) hi = nextafter(hi, INFINITY);
+      static const int modes[3] = {FE_DOWNWARD, FE_UPWARD, FE_TOWARDZERO};
+      double want[3] = {lo, hi, signbit(lo) ? hi : lo};
+      for (int m = 0; m < 3; m++) {
+        fesetround(modes[m]);
+        double yd = FN(xd);
+        int kept = fegetround() == modes[m];
+        fesetround(FE_TONEAREST);
+        if (!kept || (u_of(yd) != u_of(want[m]) && !(isnan(yd) && isnan(want[m])))) {
+          if (!j->dbad++) j->first_dbad = u_of(xd);
+        }
+      }
+    }
+#endif
 #ifdef MATHRI_TEST_IN
     mathri_f64_in r = FN(xd);
     j->count++;
@@ -219,12 +244,14 @@ int main(int argc, char **argv) {
       jobs[i] = (job){.cls = c, .p = p, .cr = cr, .seed = SEED + (uint64_t)(c * 1000 + i),
                       .n = pool_share(n, i, J)};
     pool_run(jobs, sizeof *jobs, J, T, run);
-    uint64_t cnt = 0, bad = 0, sp = 0, am = 0, fb = 0, ex = 0;
+    uint64_t cnt = 0, bad = 0, sp = 0, am = 0, fb = 0, ex = 0, db = 0, fdb = 0;
     double mx = 0;
     for (int i = 0; i < J; i++) {
       cnt += jobs[i].count; sp += jobs[i].special; ex += jobs[i].exact;
       if (jobs[i].bad && !bad) fb = jobs[i].first_bad;
       bad += jobs[i].bad;
+      if (jobs[i].dbad && !db) fdb = jobs[i].first_dbad;
+      db += jobs[i].dbad;
       if (jobs[i].max_ulp > mx) { mx = jobs[i].max_ulp; am = jobs[i].argmax; }
     }
     (void)ex; /* reported by the interval versions only */
@@ -243,8 +270,14 @@ int main(int argc, char **argv) {
     if (sp) printf(", %llu wrong specials", (unsigned long long)sp);
     if (bad && cr) printf(", %llu not correctly rounded (first at %a)", (unsigned long long)bad, d_of(fb));
     else if (bad) printf(", %llu over 2^%d ulp (first at %a)", (unsigned long long)bad, p, d_of(fb));
+#ifdef MATHRI_TEST_DIR
+    if (db) printf(", %llu wrong in RD, RU or RZ (first at %a)", (unsigned long long)db, d_of(fdb));
+    else printf(", RD, RU, RZ correct");
+#else
+    (void)db; (void)fdb;
+#endif
     printf("\n");
-    fail |= sp || bad;
+    fail |= sp || bad || db;
     free(jobs);
   }
   return fail;
