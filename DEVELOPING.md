@@ -36,3 +36,7 @@ The proofs assume round-to-nearest. Which functions handle the other modes, and 
 * the others: round-to-nearest is set for the call and restored afterwards.
 
 On AArch64 the guard reads FPCR; on x86, where reading MXCSR is slow, it is one addition whose rounding tells the mode.
+
+A sketch of correctly rounded binary32 functions with one polynomial for every mode and no guard
+(CellPoly, after RLIBM) is in [`docs/cellpoly.md`](docs/cellpoly.md): the generator `tools/cellpoly/` and an `exp2f`
+prototype, not yet proved or emitted.
