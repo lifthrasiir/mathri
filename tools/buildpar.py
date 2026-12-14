@@ -76,6 +76,12 @@ def imports(mod):
     return re.findall(r'^(?:(?:public|meta|private)\s+)*import\s+(Mathri\S*)', src(mod).read_text(encoding='utf-8'), re.M)
 
 
+def public_imports(mod):
+    """Every module, Mathri or not, that `mod` imports with `public import`."""
+    return set(re.findall(r'^(?:meta\s+)?public\s+(?:meta\s+)?import\s+(\S+)',
+                          src(mod).read_text(encoding='utf-8'), re.M))
+
+
 def graph(root='Mathri'):
     deps, todo = {}, [root]
     while todo:
@@ -153,14 +159,16 @@ def _trace(m):
 def _transitive(m, public):
     """Lake's hash of a module's transitive imports, as its importers record it: its imports' own
     such hashes and artifact hashes, mixed in order, as its .trace records them. `public` for a
-    `module` (`transitive imports (public)`, `:importArts`), else the legacy captions. It is current
-    when the module is up to date."""
+    `module` (`transitive imports (public)`, `:importArts`, of its `public import`s only), else the
+    legacy captions (of every import). It is current when the module is up to date."""
     keys = ((' transitive imports (public)', ':importArts') if public
             else (' transitive imports (legacy)', ':importAllArts'))
+    shown = public_imports(m) if public else None
     h = _NIL
     for k, v in _trace(m):
-        if k.endswith(keys):
-            h = _mix(h, int(v, 16))
+        for key in keys:
+            if k.endswith(key) and (shown is None or k[:-len(key)] in shown):
+                h = _mix(h, int(v, 16))
     return _hex(h)
 
 
