@@ -245,6 +245,34 @@ fn fast_two_sum(a: f64, b: f64) -> (f64, f64) {
 mod tests {
     use super::*;
 
+    /// Dekker's product: exact without FMA (no overflow or underflow here).
+    fn dekker(a: f64, b: f64) -> (f64, f64) {
+        let split = |x: f64| {
+            let c = 134217729.0 * x; // 2^27 + 1
+            let hi = c - (c - x);
+            (hi, x - hi)
+        };
+        let p = a * b;
+        let ((ah, al), (bh, bl)) = (split(a), split(b));
+        (p, ((ah * bh - p) + ah * bl + al * bh) + al * bl)
+    }
+
+    /// `mul_add` must be a true FMA at run time: MinGW's libm `fma`, which it calls without the
+    /// target feature, is not exact (see `.cargo/config.toml`).
+    #[test]
+    fn two_prod_exact() {
+        let mut x: u64 = 0x9e3779b97f4a7c15;
+        for _ in 0..100_000 {
+            x = x.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            let a = f64::from_bits(0x3fe0000000000000 | (x >> 12));
+            let b = f64::from_bits(0x3f80000000000000 | (x & 0xfffffffffffff));
+            let (a, b) = (std::hint::black_box(a), std::hint::black_box(b));
+            assert_eq!(two_prod(a, b), dekker(a, b), "{a:e} * {b:e}");
+        }
+        let (a, b) = (std::hint::black_box(0.01), std::hint::black_box(0.01 * 0.01));
+        assert_eq!(two_prod(a, b), dekker(a, b));
+    }
+
     #[test]
     fn directed_add() {
         let a = 1.0;
