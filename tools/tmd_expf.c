@@ -10,7 +10,7 @@
  * between the points n and n + 1 (e^x is never on the grid: x != 0 is rational):
  *
  *   cc -O2 -o tmd_expf tools/tmd_expf.c -lmpfr -lgmp -lpthread
- *   ./tmd_expf cell 1 49 | diff - <(sed -n '/^-- BEGIN expfCellNear/,/^-- END expfCellNear/p' Mathri/Exp/F32/CR/CellPoly/TMD.lean)
+ *   ./tmd_expf cell 1 49 | diff - <(sed -n '/^-- BEGIN expfCellNear/,/^-- END expfCellNear/p' Mathri/Exp/F32/CR/TMD.lean)
  *
  * With the argument `in` it decides the strict fact behind `mathri_expf_in`
  * (`Mathri.TMD.expf_in_tmd`, tools/tmd_in.h): x is listed in `expfInHard` with the words of

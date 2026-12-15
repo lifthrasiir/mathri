@@ -61,7 +61,7 @@ public import Mathri.Pi.F64.Inst
 public import Mathri.Pi.F64.IN.Inst
 public import Mathri.Sinh.F64.IN.Inst
 public import Mathri.Exp.F32.Inst
-public import Mathri.Exp.F32.CR.CellPoly.Gen
+public import Mathri.Exp.F32.CR.Gen
 public import Mathri.Exp.F32.P0.Gen
 public import Mathri.Exp2.F32.Inst
 public import Mathri.Exp2.F32.CR.Gen
@@ -248,7 +248,7 @@ def expf : Fam where
   F := Exp.expf
   ladder := [sole Exp.ofExpf Exp.F32.Inst.p1,
     memN Exp.ofExpf Exp.F32.P0.Gen.certified Exp.F32.P0.Gen.noFma,
-    sole Exp.ofExpfCR Exp.F32.CR.CellPoly.Gen.cr]
+    sole Exp.ofExpfCR Exp.F32.CR.Gen.cr]
 
 def log2f : Fam where
   F := Log2.log2f
@@ -655,9 +655,9 @@ def crModes32 : List CRMode32 :=
   [⟨Exp2.exp2f, .mk fun x => 2 ^ x, fun _ => True, Exp2.ofExp2fCR Exp2.F32.CR.Gen.cr, rfl,
      fun {m} _ x hx _ _ => by rw [Erased.out_mk]; exact (Exp2.F32.CR.Gen.spec m).1 x hx,
      "Mathri.Exp2.F32.CR.Gen.spec"⟩,
-   ⟨Exp.expf, .mk Real.exp, fun _ => True, Exp.ofExpfCR Exp.F32.CR.CellPoly.Gen.cr, rfl,
-     fun {m} _ x hx _ _ => by rw [Erased.out_mk]; exact (Exp.F32.CR.CellPoly.Gen.spec m).1 x hx,
-     "Mathri.Exp.F32.CR.CellPoly.Gen.spec"⟩]
+   ⟨Exp.expf, .mk Real.exp, fun _ => True, Exp.ofExpfCR Exp.F32.CR.Gen.cr, rfl,
+     fun {m} _ x hx _ _ => by rw [Erased.out_mk]; exact (Exp.F32.CR.Gen.spec m).1 x hx,
+     "Mathri.Exp.F32.CR.Gen.spec"⟩]
 
 /-- The binary32 programs proved in every rounding mode (`Mathri.AnyMode32`): printed without the
 rounding-mode guard. -/

@@ -15,8 +15,8 @@ import Mathri.Exp2.F32.CR.Gen
 import Mathri.Exp2.F32.Inst
 import Mathri.Exp2.F32.IN.TMDProof
 import Mathri.Exp2.F32.IN.Gen
-import Mathri.Exp.F32.CR.CellPoly.TMDProof
-import Mathri.Exp.F32.CR.CellPoly.Gen
+import Mathri.Exp.F32.CR.TMDProof
+import Mathri.Exp.F32.CR.Gen
 import Mathri.Exp.F32.Inst
 import Mathri.Exp.F32.IN.TMDProof
 import Mathri.Exp.F32.IN.Gen
@@ -66,14 +66,14 @@ theorem exp2f_in : Mathri.Exp2.Exp2Spec32In
     Mathri.Exp2.F32.IN.Gen.ex_ok exp2f_in_tmd Mathri.Exp2.F32.IN.Gen.hard_ok
     Mathri.Exp2.F32.IN.Gen.sgn_ok
 
-/-- `Mathri.TMD.expf_cell`, proved (`Mathri.Exp.F32.CR.CellPoly.TMDProof`). -/
+/-- `Mathri.TMD.expf_cell`, proved (`Mathri.Exp.F32.CR.TMDProof`). -/
 theorem expf_cell : type_of% Mathri.TMD.expf_cell := Mathri.TMD.expf_cell_proved
 
 /-- `mathri_expf_cr` is correctly rounded in every rounding mode, with no axiom beyond Lean's. -/
 theorem expf_cr (m : Mathri.IR.Mode) :
-    Mathri.Exp.ExpSpec32RM m (Mathri.Exp.F32.CR.CellPoly.Gen.fn.runM m) :=
-  Mathri.Exp.efCPFn_spec Mathri.Exp.F32.CR.CellPoly.Gen.ok expf_cell
-    Mathri.Exp.F32.CR.CellPoly.Gen.hashOK _ m
+    Mathri.Exp.ExpSpec32RM m (Mathri.Exp.F32.CR.Gen.fn.runM m) :=
+  Mathri.Exp.efCPFn_spec Mathri.Exp.F32.CR.Gen.ok expf_cell
+    Mathri.Exp.F32.CR.Gen.hashOK _ m
 
 /-- `Mathri.TMD.expf_in_tmd`, proved (`Mathri.Exp.F32.IN.TMDProof`). -/
 theorem expf_in_tmd : type_of% Mathri.TMD.expf_in_tmd := Mathri.TMD.expf_in_tmd_proved
