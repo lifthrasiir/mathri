@@ -126,3 +126,57 @@ In round-down, round-up and round-toward-zero, `mathri_<f>_cr` and its SPMD vers
 
 Their timings in each mode are in the table of [Timings](#timings).
 
+
+## CellPoly
+
+A one-polynomial `mathri_<f>_cr` for each function, after [cellpoly.md](cellpoly.md): one binary64 program with no rounding-mode guard whose result lies in the rounding cell of `F(x)` on the 25-bit grid (`Mathri.F32.g25`), so that its last conversion rounds as `F(x)` does in each of FloatLib's six modes. It is written by the generator (`tools/cellpoly`, `src/funcs/asinh.rs`) as `tools/cellpoly/generated/{asinhf,acoshf,atanhf}.c`; it is not yet the library's `mathri_<f>_cr`.
+
+    asinh, atanh: |x| < 2^-12    (float)(x·(1 ∓ 2^-26))           exact; inside the cell next to x
+    acosh: x = 1                 +0
+    special words                NaN, ±inf, ±1 for atanh (±inf by division), x < 1 for acosh (NaN)
+    |x| listed, an exception     (float)(±z), z the middle of the listed cell (perfect hash on |x|)
+    otherwise:
+      asinh  u = a + a²/(1 + √(1 + a²))      a = |x|, in the caller's mode
+      acosh  u = t + √(t·(t + 2))            t = x - 1
+      atanh  u = 2a/(1 - a), y·1/2 at the end
+      v = 1 + u;  k = exponent of v;  j = its 7 leading fraction bits;  T = 2^k·t_j (low 45 bits cleared)
+      r = ((u - (T - 1))·2^-k)·IT[j]         u - (T - 1) exact
+      q = r²·((c2 + r·c3 + r²·(c4 + r·c5)) + r⁴·(c6 + r·c7))     Estrin's scheme, no FMA
+      y = (k·L2H + LH[j]) + ((k·L2L + LL[j]) + (r + q))           the first sum exact
+      return (float)(±y)                     the sign of x before the rounding, in the caller's mode
+
+Every operation rounds in the caller's mode, the conversion included. The 128-entry tables, for `t_j = 1 + j/128`: `IT[j] = RN(1/t_j)`, `LH[j] + LL[j] ≈ log t_j` with `LH[j]` a multiple of 2<sup>-44</sup>, and `L2H + L2L ≈ log 2` likewise. The generator's LP fits `c2 … c7` so that every input's `y`, computed in each of the six modes (by emulation), lies in its cell. It also keeps `|P(r) - (log(1 + r) - r)| ≤ 2^-54·|r| + 2^-66` at every input's `r` (`Hyp::bounds`), so that the polynomial stays within the a-priori bound of the proof; the LP alone moved it to 2<sup>-45</sup> relative. Estrin's scheme rather than Horner's (both without FMA) cuts the latency by about 15 cycles (atanhf, all four modes: 98.5 → 84 cycles, throughput 13.4 → 12.8); its rounding errors, as Horner's, stay below 2<sup>-56</sup>·|y|, as `|q| ≤ r²/2` with `|r| ≤ 2^-7`.
+
+| | `asinhf` | `acoshf` | `atanhf` |
+|---|---|---|---|
+| inputs listed by the axiom (keyed on the absolute value) | 163 | 144 | 13 |
+| of which exceptions | 13 | 12 | 0 |
+| other inputs with `F(x)` within 2<sup>-48</sup>·F of the grid (none within 2<sup>-49</sup>) | 94 | 39 | 6 |
+
+The listed inputs that are no exception are those where the program's `y` lies strictly inside the listed cell in all six modes; the C header lists them with their six `y`.
+
+Each function was checked against the reference table (`tools/reftab.py`) on all 2<sup>32</sup> words in each of the hardware's four modes, bit for bit: 0 wrong. On the M4, latency / throughput in cycles (minimum of two alternating runs, `x` uniform in the timing ranges above; `tests/` has no bench for them yet, so these come from a scratch bench with the same method):
+
+| | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| libm `asinhf` | 45.0 / 7.4 | 45.0 / 7.3 | 44.9 / 7.4 | 45.0 / 7.4 |
+| `mathri_asinhf_cr` | 125 / 25.6 | 270 / 269 | 263 / 269 | 281 / 281 |
+| CellPoly `asinhf` | 102 / 15.6 | 102 / 15.6 | 102 / 15.6 | 99.8 / 15.6 |
+| libm `acoshf` | 44.9 / 6.0 | 45.1 / 6.0 | 45.0 / 6.0 | 45.0 / 6.0 |
+| `mathri_acoshf_cr` | 103 / 22.3 | 248 / 249 | 248 / 251 | 250 / 247 |
+| CellPoly `acoshf` | 86.4 / 13.9 | 86.4 / 13.9 | 85.9 / 13.9 | 86.4 / 13.9 |
+| libm `atanhf` | 45.7 / 6.6 | 47.9 / 6.6 | 45.7 / 6.6 | 45.9 / 6.6 |
+| `mathri_atanhf_cr` | 107 / 23.1 | 243 / 251 | 247 / 250 | 255 / 261 |
+| CellPoly `atanhf` | 84.3 / 13.3 | 83.9 / 13.3 | 83.8 / 13.3 | 82.3 / 13.3 |
+
+The scalar functions only, with FMA available but unused (the C has no FMA). The machine was loaded by other builds during these runs; the two runs of each cell agree within 3%, except the throughput of `mathri_asinhf_cr` in RN (25.6 and 28.1).
+
+**The axioms** `Mathri.TMD.asinhf_cell`, `acoshf_cell` and `atanhf_cell` in [`Mathri/Asinh/F32/CR/CellPoly/TMD.lean`](../Mathri/Asinh/F32/CR/CellPoly/TMD.lean): on the main path (`2^-12 ≤ x` for `asinh`, `1 < x` for `acosh`, `2^-12 ≤ x < 1` for `atanh`), `F(x)` lies inside a cell of the 25-bit grid with a margin of 3·2<sup>-50</sup>·F, unless `x` is listed with its cell. [`tools/tmd_asinhf_cell.c`](../tools/tmd_asinhf_cell.c) `<f> 3 50` decided them with MPFR (a 64-bit filter, then 128-bit directed enclosures). The margin covers the a-priori error of `y`: about 7, 8 and 6·2<sup>-52</sup>·F (arguments 4, 5 and 3·2<sup>-52</sup> by the AnyMode lemmas, the log kernel about 2·2<sup>-52</sup>, the polynomial 2<sup>-52</sup>·|r| at most).
+
+**The proof** (`Mathri/Asinh/F32/CR/CellPoly/`), so far:
+- `Fn.lean`: the models (`cpAsinhF`, `cpAcoshF`, `cpAtanhF`) and the MathriIR programs, and that each program runs as its model in every mode (`cp*Fn_runM`).
+- `Check.lean`: the rational checks of the exceptions (`z` inside the listed cell) and of the evaluated listed inputs.
+- `Poly.lean`: `CPPolyOK`, the polynomial within 2<sup>-52</sup>·|r| of the Taylor polynomial of degree 14 of `log(1 + r) - r` on `[-2^-50, 2^-7 + 2^-50]`, and with the Taylor remainder, of `log(1 + r) - r` (`cpPoly_real`).
+- `Inst.lean`, written by [`tools/gen_asinhf_cr.py`](../tools/gen_asinhf_cr.py) from the C: the words, exceptions and hashes; `<f>_poly` (`CPPolyOK` by FloatLib's `interval`; the module builds in about 2 minutes, nearly all of it these checks); the checks of the exceptions and of the evaluated listed inputs against the axioms; their `y` in the six modes by `float_decide`.
+
+Not yet proved: the kernel's error in every mode (the exact steps of the reduction, the tables against `log`, the sum), and from it `Spec` (`(m : Mode) → AsinhSpec32RM m (fn.runM m)` and the like) and the `cr` values; the tiny paths and the special inputs.
