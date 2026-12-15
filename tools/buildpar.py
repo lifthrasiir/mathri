@@ -27,7 +27,8 @@ The budget is --budget GB, else BUILDPAR_BUDGET (GB), else the larger of 80% of 
 at the start and 8 GB.
 
 --root M builds M and its Mathri imports instead of the default target `Mathri`: e.g. `MathriTMD`, the
-optional proofs of axioms that are too costly for the default build.
+optional proofs of axioms that are too costly for the default build. Given several times, it builds every
+root named, so a large set of certificates can be split across machines.
 
 --jobs N (else BUILDPAR_JOBS) builds at most N modules at once, each `lean` on one thread, and runs
 Lake's own work on N threads: about N threads in all, for a machine that must stay responsive. The
@@ -36,7 +37,7 @@ Lake keeps for later runs: the run sets it at the start and elaborates the confi
 it at the end. A run killed in between leaves it set until the next `lake -R` (or edit of
 lakefile.lean).
 
-Usage: tools/buildpar.py [--budget GB] [--jobs N] [--root M] [--dry-run]
+Usage: tools/buildpar.py [--budget GB] [--jobs N] [--root M]... [--dry-run]
 """
 import argparse
 import json
@@ -82,8 +83,8 @@ def public_imports(mod):
                           src(mod).read_text(encoding='utf-8'), re.M))
 
 
-def graph(root='Mathri'):
-    deps, todo = {}, [root]
+def graph(roots=('Mathri',)):
+    deps, todo = {}, list(roots)
     while todo:
         m = todo.pop()
         if m in deps:
@@ -369,7 +370,7 @@ def main():
                     default=float(os.environ.get('BUILDPAR_BUDGET') or 0) or None)
     ap.add_argument('--jobs', type=int, metavar='N',
                     default=int(os.environ.get('BUILDPAR_JOBS') or 0) or None)
-    ap.add_argument('--root', default='Mathri', metavar='M')
+    ap.add_argument('--root', action='append', metavar='M')
     ap.add_argument('--dry-run', action='store_true')
     args = ap.parse_args()
     for f in (sys.stdout, sys.stderr):  # Lake's output may not fit the console's code page
@@ -385,6 +386,7 @@ def main():
                 '--budget', str(args.budget)]
         sys.exit(subprocess.run(argv, env=env).returncode)
 
+    args.root = args.root or ['Mathri']
     deps = graph(args.root)
     order = topo(deps)
     todo = outdated(deps, order)
@@ -399,7 +401,7 @@ def main():
     try:
         rc = schedule(deps, order, todo, costs, args.budget - MARGIN, args.jobs, args.dry_run)
         if rc == 0 and not args.dry_run:
-            target = [] if args.root == 'Mathri' else [args.root]
+            target = [] if args.root == ['Mathri'] else args.root
             rc = subprocess.run(['lake', 'build', *target], cwd=ROOT).returncode
     finally:
         if limited:
