@@ -25,7 +25,11 @@ strictly between its two listed ends (`Mathri.Log.F32.IN.hardPtOK`), or an input
 between two binary32 numbers with room b on both sides (`Mathri.Log.F32.IN.ptCellOK`), in
 Cert/Cells.lean. The exact entry of the list, x = 1, is proved apart.
 
-Usage: python tools/gen_logf_cert.py [in]   (writes Mathri/Log/F32/{CR,IN}/Cert/*.lean and Cert.lean;
+With the argument `cell`, the certificate of `Mathri.TMD.logf_cell`, the axiom of the CellPoly
+`mathri_logf_cr` (Mathri.Log.F32.CR.CellPoly.Cert): written by `main_cell` of
+tools/gen_log2f_cert.py, which describes it.
+
+Usage: python tools/gen_logf_cert.py [in|cell]   (writes Mathri/Log/F32/{CR,IN}/Cert/*.lean and Cert.lean;
 checks every region with the kernel's arithmetic first, which takes a few minutes)
 """
 import math
@@ -477,4 +481,11 @@ theorem {low}_spec : ∀ k, k ≤ 30 →
     open(path, "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out), private=PRIVATE))
 
 
-main()
+if __name__ == "__main__":
+    if sys.argv[1:] == ["cell"]:
+        # the cell certificates are those of log2f in base e (tools/gen_log2f_cert.py)
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        from gen_log2f_cert import main_cell
+        main_cell("logf")
+    else:
+        main()
