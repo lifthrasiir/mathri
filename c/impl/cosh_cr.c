@@ -1267,7 +1267,7 @@ static __attribute__((noinline, cold, unused)) double mathri_cosh_accurate(uint6
    Without hardware FMA: an FMA-free program, Lean: Mathri.Sinh.F64.NoFma.cosh_crNoFma
    In the directed rounding modes: the end of mathri_cosh_in the mode selects, Lean: Mathri.Dir64.isRound (cosh in Mathri.Registry.dirs64) */
 #if MATHRI_FMA
-MATHRI_RM_DIR(MATHRI_IMPL, double, mathri_impl_cosh_cr, mathri_cosh_in, mathri_f64_in)
+MATHRI_RM_DIR(MATHRI_IMPL, double, mathri_impl_cosh_cr, mathri_cosh_in, mathri_f64_in, __builtin_fabs(x) > 0x1.633ce8fb9f87dp+9)
 MATHRI_IMPL double mathri_impl_cosh_cr(double x) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_cosh_cr, x);
@@ -1375,7 +1375,7 @@ MATHRI_IMPL double mathri_impl_cosh_cr(double x) {
   }
 }
 #else
-MATHRI_RM_DIR(MATHRI_IMPL, double, mathri_impl_cosh_cr, mathri_cosh_in, mathri_f64_in)
+MATHRI_RM_DIR(MATHRI_IMPL, double, mathri_impl_cosh_cr, mathri_cosh_in, mathri_f64_in, __builtin_fabs(x) > 0x1.633ce8fb9f87dp+9)
 MATHRI_IMPL double mathri_impl_cosh_cr(double x) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_cosh_cr, x);

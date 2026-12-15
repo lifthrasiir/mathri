@@ -354,4 +354,15 @@ theorem sel_spec {m : Model.IEEERoundingMode}
       simp only [ha, hp', ↓reduceIte] at hd ⊢
       simpa using hd
 
+/-- **Exactness from the ends**: the ends of a strict enclosure are equal exactly when `v` is a
+binary64 value. The directed modes take the inexact flag from it (`lo ≠ hi`). -/
+theorem enclX_eq_iff {lo hi : Binary64} {v : ℝ} (h : EnclX lo hi v) :
+    lo = hi ↔ ∃ z : Binary64, Fin64 z ∧ val z = v := by
+  constructor
+  · rintro rfl
+    exact ⟨lo, eq_case h⟩
+  · rintro ⟨z, hz, hv⟩
+    by_contra hne
+    exact h.2.1 hne z hz hv
+
 end Mathri.F64

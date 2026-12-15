@@ -899,7 +899,7 @@ static __attribute__((noinline, cold, unused)) double mathri_c64_tanpi_accurate(
    Without hardware FMA: an FMA-free program, Lean: Mathri.Pi.F64.Inst.tanpi_crNoFma
    In the directed rounding modes: the end of mathri_tanpi_in the mode selects, Lean: Mathri.Dir64.isRound (tanpi in Mathri.Registry.dirs64) */
 #if MATHRI_FMA
-MATHRI_RM_DIR(MATHRI_IMPL, double, mathri_impl_tanpi_cr, mathri_tanpi_in, mathri_f64_in)
+MATHRI_RM_DIR(MATHRI_IMPL, double, mathri_impl_tanpi_cr, mathri_tanpi_in, mathri_f64_in, 0)
 MATHRI_IMPL double mathri_impl_tanpi_cr(double x) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_tanpi_cr, x);
@@ -954,7 +954,7 @@ MATHRI_IMPL double mathri_impl_tanpi_cr(double x) {
   }
 }
 #else
-MATHRI_RM_DIR(MATHRI_IMPL, double, mathri_impl_tanpi_cr, mathri_tanpi_in, mathri_f64_in)
+MATHRI_RM_DIR(MATHRI_IMPL, double, mathri_impl_tanpi_cr, mathri_tanpi_in, mathri_f64_in, 0)
 MATHRI_IMPL double mathri_impl_tanpi_cr(double x) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_tanpi_cr, x);

@@ -26,7 +26,7 @@ The latency of `_in` is chained through `lo`, and its throughput includes storin
 
 ## Directed rounding modes
 
-In round-down, round-up and round-toward-zero, `mathri_hypotf_cr` and its SPMD versions return the end of `mathri_hypotf_in` that the mode selects (`Mathri.Dir32Of2.isRound`, `hypotf` in `Mathri.Registry.dirs32Of2`); they run `mathri_hypotf_cr`'s own program first in round-to-nearest, for its exception flags. Strictness costs nothing new in the proof: every end of `mathri_hypotf_in` was already a rounding of a value on the right side of the norm (`ik_enclX` in [`Mathri/Hypot/F32/IN/Spec.lean`](../Mathri/Hypot/F32/IN/Spec.lean)), and `Mathri.F32.rn_above`/`rn_below` now say so strictly.
+In round-down, round-up and round-toward-zero, `mathri_hypotf_cr` and its SPMD versions return the end of `mathri_hypotf_in` that the mode selects (`Mathri.Dir32Of2.isRound`, `hypotf` in `Mathri.Registry.dirs32Of2`); their exception flags come from the ends and the arguments, with no run of the round-to-nearest program (`MATHRI_RM_DIR` in c/internal.h). Strictness costs nothing new in the proof: every end of `mathri_hypotf_in` was already a rounding of a value on the right side of the norm (`ik_enclX` in [`Mathri/Hypot/F32/IN/Spec.lean`](../Mathri/Hypot/F32/IN/Spec.lean)), and `Mathri.F32.rn_above`/`rn_below` now say so strictly.
 
 ## Programs
 

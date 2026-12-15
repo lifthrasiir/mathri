@@ -1959,7 +1959,7 @@ static __attribute__((noinline, cold, unused)) double mathri_acosh_accurate(uint
    Without hardware FMA: an FMA-free program, Lean: Mathri.Asinh.F64.CR.NoFma.acosh_crNoFma
    In the directed rounding modes: the end of mathri_acosh_in the mode selects, Lean: Mathri.Dir64.isRound (acosh in Mathri.Registry.dirs64) */
 #if MATHRI_FMA
-MATHRI_RM_DIR(MATHRI_IMPL, double, mathri_impl_acosh_cr, mathri_acosh_in, mathri_f64_in)
+MATHRI_RM_DIR(MATHRI_IMPL, double, mathri_impl_acosh_cr, mathri_acosh_in, mathri_f64_in, 0)
 MATHRI_IMPL double mathri_impl_acosh_cr(double x) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_acosh_cr, x);
@@ -2047,7 +2047,7 @@ MATHRI_IMPL double mathri_impl_acosh_cr(double x) {
   }
 }
 #else
-MATHRI_RM_DIR(MATHRI_IMPL, double, mathri_impl_acosh_cr, mathri_acosh_in, mathri_f64_in)
+MATHRI_RM_DIR(MATHRI_IMPL, double, mathri_impl_acosh_cr, mathri_acosh_in, mathri_f64_in, 0)
 MATHRI_IMPL double mathri_impl_acosh_cr(double x) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_acosh_cr, x);

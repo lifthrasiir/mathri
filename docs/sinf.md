@@ -70,4 +70,4 @@ On the M4, in round-down, before the kernel with FMA and the last rounding `rndB
 
 Round-to-nearest is unchanged.
 
-In round-down, round-up and round-toward-zero, `mathri_sinf_cr` and its SPMD versions return the end of `mathri_sinf_in` that the mode selects (`Mathri.Dir32.isRound`, see the [README](../README.md#building)); they run `mathri_sinf_cr`'s own program first in round-to-nearest, for its exception flags. `tools/check_c.py` tests them on every input in each mode, the scalar function and the widest SPMD version, against MPFR (`tests/exhaustive_dir.c`), and their flags (`tests/flags32.c`).
+In round-down, round-up and round-toward-zero, `mathri_sinf_cr` and its SPMD versions return the end of `mathri_sinf_in` that the mode selects (`Mathri.Dir32.isRound`, see the [README](../README.md#building)); their exception flags come from the ends and the arguments, with no run of the round-to-nearest program (`MATHRI_RM_DIR` in c/internal.h). `tools/check_c.py` tests them on every input in each mode, the scalar function and the widest SPMD version, against MPFR (`tests/exhaustive_dir.c`), and their flags (`tests/flags32.c`).

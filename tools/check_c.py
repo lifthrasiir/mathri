@@ -34,7 +34,7 @@ A function whose C, test sources and compiler have not changed since it passed i
 Usage: tools/check_c.py [OUTDIR]   (objects and tests; default build/c)
 
 With LEAN=0 the C in c/ is checked as it is, without Lean: nothing is emitted and the differential
-tests are skipped. Two runs at once must not both emit (they would rewrite c/ under each other).
+tests are skipped. MATHRI_C=DIR takes the C in DIR in place of c/. Two runs at once must not both emit (they would rewrite c/ under each other).
 With NOFMA=1 (default OUTDIR build/c-nofma) the C is compiled with -DMATHRI_NO_FMA, as for a target
 without FMA: the functions that exist only with FMA (manifest field `fma`) are skipped, the objects
 are checked to have no FMA instruction, and the differential test runs the FMA-free variants.

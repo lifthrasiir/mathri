@@ -97,7 +97,7 @@ class Check:
         os.chdir(ROOT)
         self.nofma = os.environ.get('NOFMA', '0') == '1'
         self.lean = os.environ.get('LEAN', '1') != '0'
-        self.src = Path('c')
+        self.src = Path(os.environ.get('MATHRI_C') or 'c')
         self.out = Path(sys.argv[1] if len(sys.argv) > 1 else
                         default_out + ('-nofma' if self.nofma else ''))
         self.out.mkdir(parents=True, exist_ok=True)

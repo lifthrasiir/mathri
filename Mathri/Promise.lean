@@ -348,7 +348,14 @@ the name; the directed modes (down, up, toward zero) take
 a cold path that runs, in round-to-nearest, the interval version of a family whose promise implies a
 strict enclosure (`Mathri.F32.EnclX`, `Mathri.F64.EnclX`) of the same function, and returns the end
 the mode selects (`Mathri.F32.sel_spec`, `Mathri.F64.sel_spec`). A zero result is exact, and the
-interval version returns it as both ends. -/
+interval version returns it as both ends.
+
+The exception flags of the directed modes come from the ends too, with no run of the
+round-to-nearest program: the ends are equal exactly when the result is a binary value (`exact_iff`),
+so `lo ≠ hi` is the inexact flag, with overflow and underflow from the end selected; invalid is a
+NaN from arguments none of which is a NaN, divide-by-zero equal infinite ends from finite arguments.
+The C states the flags (`mathri_rm_dir_flags_f` in c/internal.h), and the tests check them; Lean
+does not model them. -/
 
 /-- The directed roundings of a binary32 family of one argument: an interval family whose promise
 implies a strict enclosure of `F`, the function of the family `func`, on the finite inputs of its
@@ -380,6 +387,15 @@ private theorem isRound_nf (d : Dir32) {v : InNf d.inF} (_ : d.impl.nf = some v)
     F32.IsRound m (d.F.out (F32.val x)) (F32.sel m (v.fn.run x).1 (v.fn.run x).2) :=
   F32.sel_spec hm (d.strict _ v.sound x hx hd) h0
 
+/-- **The inexact flag**: on a finite input of the domain, the ends of a program that keeps the
+interval promise (the interval version or its FMA-free variant) are equal exactly when the result is
+a binary32 value (`Mathri.F32.enclX_eq_iff`). -/
+theorem exact_iff (d : Dir32) {f : IR.Fn1I} (hf : d.inF.promise f) {x : Binary32} (hx : F32.Fin32 x)
+    (hd : d.dom (F32.val x)) :
+    (f.run x).1 = (f.run x).2 ↔
+      ∃ z : Binary32, F32.Fin32 z ∧ F32.val z = d.F.out (F32.val x) :=
+  F32.enclX_eq_iff (d.strict f hf x hx hd)
+
 end Dir32
 
 /-- The directed roundings of a binary32 family of two arguments, as `Dir32` for one: an interval
@@ -410,6 +426,16 @@ private theorem isRound_nf (d : Dir32Of2) {v : InNf d.inF} (_ : d.impl.nf = some
     F32.IsRound m (d.F.out (F32.val x) (F32.val y)) (F32.sel m (v.fn.run x y).1 (v.fn.run x y).2) :=
   F32.sel_spec hm (d.strict _ v.sound x y hx hy hd) h0
 
+/-- **The inexact flag**: on a finite input of the domain, the ends of a program that keeps the
+interval promise (the interval version or its FMA-free variant) are equal exactly when the result is
+a binary32 value (`Mathri.F32.enclX_eq_iff`). -/
+theorem exact_iff (d : Dir32Of2) {f : IR.Fn2I} (hf : d.inF.promise f) {x y : Binary32}
+    (hx : F32.Fin32 x) (hy : F32.Fin32 y)
+    (hd : d.dom (F32.val x) (F32.val y)) :
+    (f.run x y).1 = (f.run x y).2 ↔
+      ∃ z : Binary32, F32.Fin32 z ∧ F32.val z = d.F.out (F32.val x) (F32.val y) :=
+  F32.enclX_eq_iff (d.strict f hf x y hx hy hd)
+
 end Dir32Of2
 
 /-- The directed roundings of a binary32 family of a float and an integer (`pownf`), as
@@ -433,6 +459,16 @@ theorem isRound (d : Dir32N) {m : F32.Mode} (hm : m = .down ∨ m = .up ∨ m = 
     F32.IsRound m (d.F.out (F32.val x) n.toInt)
       (F32.sel m (d.impl.fn.run x n).1 (d.impl.fn.run x n).2) :=
   F32.sel_spec hm (d.strict _ d.impl.sound x n hx hd) h0
+
+/-- **The inexact flag**: on a finite input of the domain, the ends of a program that keeps the
+interval promise (the interval version or its FMA-free variant) are equal exactly when the result is
+a binary32 value (`Mathri.F32.enclX_eq_iff`). -/
+theorem exact_iff (d : Dir32N) {f : IR.Fn2NI} (hf : d.inF.promise f) {x : Binary32} {n : BitVec 64}
+    (hx : F32.Fin32 x)
+    (hd : d.dom (F32.val x) n.toInt) :
+    (f.run x n).1 = (f.run x n).2 ↔
+      ∃ z : Binary32, F32.Fin32 z ∧ F32.val z = d.F.out (F32.val x) n.toInt :=
+  F32.enclX_eq_iff (d.strict f hf x n hx hd)
 
 end Dir32N
 
@@ -464,6 +500,16 @@ private theorem isRound_nf (d : Dir64) {v : InNf d.inF} (_ : d.impl.nf = some v)
     F64.IsRound m (d.F.out (F64.val x)) (F64.sel m (v.fn.run x).1 (v.fn.run x).2) :=
   F64.sel_spec hm (d.strict _ v.sound x hx hd) h0
 
+/-- **The inexact flag**: on a finite input of the domain, the ends of a program that keeps the
+interval promise (the interval version or its FMA-free variant) are equal exactly when the result is
+a binary64 value (`Mathri.F64.enclX_eq_iff`). -/
+theorem exact_iff (d : Dir64) {f : IR.Fn1DI} (hf : d.inF.promise f) {x : Binary64}
+    (hx : F64.Fin64 x)
+    (hd : d.dom (F64.val x)) :
+    (f.run x).1 = (f.run x).2 ↔
+      ∃ z : Binary64, F64.Fin64 z ∧ F64.val z = d.F.out (F64.val x) :=
+  F64.enclX_eq_iff (d.strict f hf x hx hd)
+
 end Dir64
 
 /-- The directed roundings of a binary64 family of two arguments, as `Dir32Of2`. -/
@@ -492,6 +538,16 @@ private theorem isRound_nf (d : Dir64Of2) {v : InNf d.inF} (_ : d.impl.nf = some
     (hy : F64.Fin64 y) (hd : d.dom (F64.val x) (F64.val y)) (h0 : d.F.out (F64.val x) (F64.val y) ≠ 0) :
     F64.IsRound m (d.F.out (F64.val x) (F64.val y)) (F64.sel m (v.fn.run x y).1 (v.fn.run x y).2) :=
   F64.sel_spec hm (d.strict _ v.sound x y hx hy hd) h0
+
+/-- **The inexact flag**: on a finite input of the domain, the ends of a program that keeps the
+interval promise (the interval version or its FMA-free variant) are equal exactly when the result is
+a binary64 value (`Mathri.F64.enclX_eq_iff`). -/
+theorem exact_iff (d : Dir64Of2) {f : IR.Fn2DI} (hf : d.inF.promise f) {x y : Binary64}
+    (hx : F64.Fin64 x) (hy : F64.Fin64 y)
+    (hd : d.dom (F64.val x) (F64.val y)) :
+    (f.run x y).1 = (f.run x y).2 ↔
+      ∃ z : Binary64, F64.Fin64 z ∧ F64.val z = d.F.out (F64.val x) (F64.val y) :=
+  F64.enclX_eq_iff (d.strict f hf x y hx hy hd)
 
 end Dir64Of2
 

@@ -1813,7 +1813,7 @@ static __attribute__((noinline, cold, unused)) double mathri_asinh_accurate(uint
    Without hardware FMA: an FMA-free program, Lean: Mathri.Asinh.F64.CR.NoFma.asinh_crNoFma
    In the directed rounding modes: the end of mathri_asinh_in the mode selects, Lean: Mathri.Dir64.isRound (asinh in Mathri.Registry.dirs64) */
 #if MATHRI_FMA
-MATHRI_RM_DIR(MATHRI_IMPL, double, mathri_impl_asinh_cr, mathri_asinh_in, mathri_f64_in)
+MATHRI_RM_DIR(MATHRI_IMPL, double, mathri_impl_asinh_cr, mathri_asinh_in, mathri_f64_in, 0)
 MATHRI_IMPL double mathri_impl_asinh_cr(double x) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_asinh_cr, x);
@@ -1892,7 +1892,7 @@ MATHRI_IMPL double mathri_impl_asinh_cr(double x) {
   }
 }
 #else
-MATHRI_RM_DIR(MATHRI_IMPL, double, mathri_impl_asinh_cr, mathri_asinh_in, mathri_f64_in)
+MATHRI_RM_DIR(MATHRI_IMPL, double, mathri_impl_asinh_cr, mathri_asinh_in, mathri_f64_in, 0)
 MATHRI_IMPL double mathri_impl_asinh_cr(double x) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_asinh_cr, x);

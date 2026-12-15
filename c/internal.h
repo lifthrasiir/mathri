@@ -137,16 +137,20 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
    f__rn(args). MATHRI_RM_ALT(g, args) begins a program in binary32 arithmetic instead: in any mode
    but round-to-nearest it returns g(args), a program of the same function that keeps a promise at
    least as strong in every mode (Mathri.AltMode32), with no change of mode.
-   MATHRI_RM_DIR(S, T, f, g, R) declares `S T f(T x)` too, but its cold f__rn returns the result
-   rounded in the caller's mode: in round-to-nearest it runs f, for the exception flags, and g, a
-   strict interval version of the same function (result R), whose ends are the directed roundings
-   (its flags, which no promise states, are dropped: mathri_fl_get, mathri_fl_set), and returns
-   the end the mode selects (Mathri.F32.sel, Mathri.F64.sel): lo down, hi up, toward zero lo when
-   its sign bit is clear and hi otherwise, with overflow and underflow as that mode has them
-   (mathri_rm_dir_flags_f, mathri_rm_dir_flags_d). MATHRI_RM_DIRV does the same on vectors, I the
-   signed integer vectors of the lanes' width, with the flags of the round-to-nearest program.
-   MATHRI_RM_DIR2 and MATHRI_RM_DIRV2 are for `f(T x, T y)`, MATHRI_RM_DIRI2 and MATHRI_RM_DIRVI2 for
-   `f(T x, I n)` (M the signed integer vectors of the float lanes' width). */
+   MATHRI_RM_DIR(S, T, f, g, R, O) declares `S T f(T x)` too, but its cold f__rn returns the result
+   rounded in the caller's mode: in round-to-nearest it runs g, a strict interval version of the
+   same function (result R), whose ends are the directed roundings (its flags, which no promise
+   states, are dropped: mathri_fl_get, mathri_fl_set), and returns the end the mode selects
+   (Mathri.F32.sel, Mathri.F64.sel): lo down, hi up, toward zero lo when its sign bit is clear and hi
+   otherwise. Its flags come from the ends and the arguments (mathri_rm_dir_flags_f,
+   mathri_rm_dir_flags_d), with no call of the round-to-nearest program f. O, an expression of the
+   arguments that runs in round-to-nearest when one end only is infinite, tells whether the exact
+   result then reaches 2^128 (binary64: 2^1024) in magnitude, where the end of the largest finite
+   magnitude overflows too (0 for a function whose result never passes the largest finite value).
+   MATHRI_RM_DIRV does the same on vectors, I the signed integer vectors of the lanes' width, with
+   unspecified flags (no O). MATHRI_RM_DIR2 and MATHRI_RM_DIRV2 are for `f(T x, T y)`,
+   MATHRI_RM_DIRI2 and MATHRI_RM_DIRVI2 for `f(T x, I n)` (M the signed integer vectors of the float
+   lanes' width). */
 #if MATHRI_RM_GUARD
 #define MATHRI_RM_RUN(T, call, ...) \
   mathri_rm_t c = mathri_rm_set_rn(); \
@@ -191,58 +195,69 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
   static __attribute__((noinline, cold)) R f##__rn(T x, I n) { \
     MATHRI_RM_RUN(R, f(x, n), __asm__ volatile("" : "+m"(x)); __asm__ volatile("" : "+m"(n));) \
   }
-#define MATHRI_RM_DIR_RUN(T, f, g, R, args, ...) \
+#define MATHRI_RM_DIR_RUN(g, R, args, O, ...) \
   mathri_rm_t c = mathri_rm_set_rn(); \
   __VA_ARGS__ \
-  T r = f args; \
-  __asm__ volatile("" : "+m"(r)); \
   mathri_fl_t k = mathri_fl_get(); \
   R e = g args; \
   __asm__ volatile("" : "+m"(e)); \
+  int o = __builtin_isinf(e.lo) != __builtin_isinf(e.hi) && (O); \
   mathri_fl_set(k); \
   mathri_rm_restore(c); \
   int d = mathri_rm_dir(c);
-#define MATHRI_RM_DIR_SEL(T) \
+#define MATHRI_RM_DIR_RUNV(g, R, args, ...) \
+  mathri_rm_t c = mathri_rm_set_rn(); \
+  __VA_ARGS__ \
+  R e = g args; \
+  __asm__ volatile("" : "+m"(e)); \
+  mathri_rm_restore(c); \
+  int d = mathri_rm_dir(c);
+#define MATHRI_RM_DIR_SEL(T, nan, fin) \
     T z = d == 2 || (d == 3 && __builtin_signbit(e.lo)) ? e.hi : e.lo; \
-    _Generic(z, float: mathri_rm_dir_flags_f, double: mathri_rm_dir_flags_d)(z, e.lo, e.hi); \
+    _Generic(z, float: mathri_rm_dir_flags_f, double: mathri_rm_dir_flags_d)(z, e.lo, e.hi, nan, fin, o); \
     return z;
+/* Whether an argument is a NaN, whether it is finite: tests of its bits, which raise no flag (a
+   signaling NaN argument raises nothing in the directed modes; Annex F leaves it unspecified). */
+#define MATHRI_RM_DIR_NAN(x) _Generic(x, float: mathri_rm_dir_nan_f, double: mathri_rm_dir_nan_d)(x)
+#define MATHRI_RM_DIR_FIN(x) _Generic(x, float: mathri_rm_dir_fin_f, double: mathri_rm_dir_fin_d)(x)
 #define MATHRI_RM_DIR_SELV(T, I) \
     if (d == 1) return e.lo; \
     if (d == 2) return e.hi; \
     I m = (I)e.lo < 0; \
     return (T)(((I)e.hi & m) | ((I)e.lo & ~m));
-#define MATHRI_RM_DIR(S, T, f, g, R) S T f(T x); \
+#define MATHRI_RM_DIR(S, T, f, g, R, O) S T f(T x); \
   static __attribute__((noinline, cold)) T f##__rn(T x) { \
-    MATHRI_RM_DIR_RUN(T, f, g, R, (x), __asm__ volatile("" : "+m"(x));) \
-    MATHRI_RM_DIR_SEL(T) \
+    MATHRI_RM_DIR_RUN(g, R, (x), O, __asm__ volatile("" : "+m"(x));) \
+    MATHRI_RM_DIR_SEL(T, MATHRI_RM_DIR_NAN(x), MATHRI_RM_DIR_FIN(x)) \
   }
 #define MATHRI_RM_DIRV(S, T, I, f, g, R) S T f(T x); \
   static __attribute__((noinline, cold)) T f##__rn(T x) { \
-    MATHRI_RM_DIR_RUN(T, f, g, R, (x), __asm__ volatile("" : "+m"(x));) \
+    MATHRI_RM_DIR_RUNV(g, R, (x), __asm__ volatile("" : "+m"(x));) \
     MATHRI_RM_DIR_SELV(T, I) \
   }
-#define MATHRI_RM_DIR2(S, T, f, g, R) S T f(T x, T y); \
+#define MATHRI_RM_DIR2(S, T, f, g, R, O) S T f(T x, T y); \
   static __attribute__((noinline, cold)) T f##__rn(T x, T y) { \
-    MATHRI_RM_DIR_RUN(T, f, g, R, (x, y), \
+    MATHRI_RM_DIR_RUN(g, R, (x, y), O, \
                       __asm__ volatile("" : "+m"(x)); __asm__ volatile("" : "+m"(y));) \
-    MATHRI_RM_DIR_SEL(T) \
+    MATHRI_RM_DIR_SEL(T, MATHRI_RM_DIR_NAN(x) || MATHRI_RM_DIR_NAN(y), \
+                      MATHRI_RM_DIR_FIN(x) && MATHRI_RM_DIR_FIN(y)) \
   }
 #define MATHRI_RM_DIRV2(S, T, I, f, g, R) S T f(T x, T y); \
   static __attribute__((noinline, cold)) T f##__rn(T x, T y) { \
-    MATHRI_RM_DIR_RUN(T, f, g, R, (x, y), \
-                      __asm__ volatile("" : "+m"(x)); __asm__ volatile("" : "+m"(y));) \
+    MATHRI_RM_DIR_RUNV(g, R, (x, y), \
+                       __asm__ volatile("" : "+m"(x)); __asm__ volatile("" : "+m"(y));) \
     MATHRI_RM_DIR_SELV(T, I) \
   }
-#define MATHRI_RM_DIRI2(S, T, I, f, g, R) S T f(T x, I n); \
+#define MATHRI_RM_DIRI2(S, T, I, f, g, R, O) S T f(T x, I n); \
   static __attribute__((noinline, cold)) T f##__rn(T x, I n) { \
-    MATHRI_RM_DIR_RUN(T, f, g, R, (x, n), \
+    MATHRI_RM_DIR_RUN(g, R, (x, n), O, \
                       __asm__ volatile("" : "+m"(x)); __asm__ volatile("" : "+m"(n));) \
-    MATHRI_RM_DIR_SEL(T) \
+    MATHRI_RM_DIR_SEL(T, MATHRI_RM_DIR_NAN(x), MATHRI_RM_DIR_FIN(x)) \
   }
 #define MATHRI_RM_DIRVI2(S, T, I, M, f, g, R) S T f(T x, I n); \
   static __attribute__((noinline, cold)) T f##__rn(T x, I n) { \
-    MATHRI_RM_DIR_RUN(T, f, g, R, (x, n), \
-                      __asm__ volatile("" : "+m"(x)); __asm__ volatile("" : "+m"(n));) \
+    MATHRI_RM_DIR_RUNV(g, R, (x, n), \
+                       __asm__ volatile("" : "+m"(x)); __asm__ volatile("" : "+m"(n));) \
     MATHRI_RM_DIR_SELV(T, M) \
   }
 #define MATHRI_RM_ENTRY(f, ...) if (__builtin_expect(MATHRI_RM_NOT_RN(), 0)) return f##__rn(__VA_ARGS__)
@@ -257,11 +272,11 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
 #define MATHRI_RM_RETRYR(S, R, T, f)
 #define MATHRI_RM_RETRYR2(S, R, T, f)
 #define MATHRI_RM_RETRYRI2(S, R, T, I, f)
-#define MATHRI_RM_DIR(S, T, f, g, R)
+#define MATHRI_RM_DIR(S, T, f, g, R, O)
 #define MATHRI_RM_DIRV(S, T, I, f, g, R)
-#define MATHRI_RM_DIR2(S, T, f, g, R)
+#define MATHRI_RM_DIR2(S, T, f, g, R, O)
 #define MATHRI_RM_DIRV2(S, T, I, f, g, R)
-#define MATHRI_RM_DIRI2(S, T, I, f, g, R)
+#define MATHRI_RM_DIRI2(S, T, I, f, g, R, O)
 #define MATHRI_RM_DIRVI2(S, T, I, M, f, g, R)
 #define MATHRI_RM_ENTRY(f, ...) (void)0
 #define MATHRI_RM_ALT(g, ...) (void)0
@@ -362,19 +377,55 @@ MATHRI_FLAG(mathri_flag_invalid_d, double, (b - b) * __builtin_inf())
 MATHRI_FLAG(mathri_flag_divbyzero_d, double, 1.0 / b)
 MATHRI_FLAG(mathri_flag_overflow_d, double, b * b)
 MATHRI_FLAG(mathri_flag_underflow_d, double, b * 0x1.fffffffffffffp-1)
-/* The flags of a result y rounded in a directed mode from the ends [lo, hi] of an exact result
-   (MATHRI_RM_DIR): over the round-to-nearest program's, overflow on an infinite y and underflow on
-   a y below the least normal value, when the result is inexact (lo != hi); none on a NaN (the
-   comparisons are quiet). */
-static inline __attribute__((unused)) void mathri_rm_dir_flags_f(float y, float lo, float hi) {
-  if (lo == hi) return;
-  if (__builtin_isinf(y)) mathri_flag_overflow_f(0x1.fffffep127f);
-  else if (__builtin_isless(__builtin_fabsf(y), 0x1p-126f)) mathri_flag_underflow_f(0x1p-149f);
+MATHRI_FLAG(mathri_flag_inexact_f, float, b + 0x1p-100f)
+MATHRI_FLAG(mathri_flag_inexact_d, double, b + 0x1p-1000)
+static inline __attribute__((unused)) int mathri_rm_dir_nan_f(float a) {
+  uint32_t u;
+  __builtin_memcpy(&u, &a, 4);
+  return (u & 0x7fffffffu) > 0x7f800000u;
 }
-static inline __attribute__((unused)) void mathri_rm_dir_flags_d(double y, double lo, double hi) {
-  if (lo == hi) return;
-  if (__builtin_isinf(y)) mathri_flag_overflow_d(0x1.fffffffffffffp1023);
+static inline __attribute__((unused)) int mathri_rm_dir_fin_f(float a) {
+  uint32_t u;
+  __builtin_memcpy(&u, &a, 4);
+  return (u & 0x7fffffffu) < 0x7f800000u;
+}
+static inline __attribute__((unused)) int mathri_rm_dir_nan_d(double a) {
+  uint64_t u;
+  __builtin_memcpy(&u, &a, 8);
+  return (u & UINT64_C(0x7fffffffffffffff)) > UINT64_C(0x7ff0000000000000);
+}
+static inline __attribute__((unused)) int mathri_rm_dir_fin_d(double a) {
+  uint64_t u;
+  __builtin_memcpy(&u, &a, 8);
+  return (u & UINT64_C(0x7fffffffffffffff)) < UINT64_C(0x7ff0000000000000);
+}
+/* The flags of a result y rounded in a directed mode from the ends [lo, hi] of the strict interval
+   version (MATHRI_RM_DIR), with no call of the round-to-nearest program: nan whether an argument
+   is a NaN, fin whether every argument is finite, o whether the exact result, beyond the largest
+   finite value, reaches 2^128 (binary64: 2^1024) in magnitude. Invalid on a NaN from arguments none
+   of which is a NaN; divide-by-zero on an exact infinity from finite arguments (a pole); and on an
+   inexact result (lo != hi): overflow on an infinite y or on o, underflow on a y below the least
+   normal value, inexact otherwise (the overflow and the underflow raise it too). None on an exact
+   result. */
+static inline __attribute__((unused)) void mathri_rm_dir_flags_f(float y, float lo, float hi, int nan,
+                                                                  int fin, int o) {
+  if (lo == hi) {
+    if (fin && __builtin_isinf(lo)) mathri_flag_divbyzero_f(0.0f);
+  } else if (__builtin_isnan(lo)) {
+    if (!nan) mathri_flag_invalid_f(0.0f);
+  } else if (o || __builtin_isinf(y)) mathri_flag_overflow_f(0x1.fffffep127f);
+  else if (__builtin_isless(__builtin_fabsf(y), 0x1p-126f)) mathri_flag_underflow_f(0x1p-149f);
+  else mathri_flag_inexact_f(1.0f);
+}
+static inline __attribute__((unused)) void mathri_rm_dir_flags_d(double y, double lo, double hi,
+                                                                  int nan, int fin, int o) {
+  if (lo == hi) {
+    if (fin && __builtin_isinf(lo)) mathri_flag_divbyzero_d(0.0);
+  } else if (__builtin_isnan(lo)) {
+    if (!nan) mathri_flag_invalid_d(0.0);
+  } else if (o || __builtin_isinf(y)) mathri_flag_overflow_d(0x1.fffffffffffffp1023);
   else if (__builtin_isless(__builtin_fabs(y), 0x1p-1022)) mathri_flag_underflow_d(0x1p-1074);
+  else mathri_flag_inexact_d(1.0);
 }
 
 /* The square root, IEEE 754 squareRoot: one instruction, never a call of the library's sqrt, which

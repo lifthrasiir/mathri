@@ -197,7 +197,7 @@ def printInVec : {Fn : Type} → InKind Fn → Fn → Nat → Code
 `MATHRI_RM_DIR2`, `MATHRI_RM_DIRV2` for two arguments) in place of the rounding-mode guard's
 (`MATHRI_RM_RETRY`, `MATHRI_RM_RETRY2`): it returns the end of `g`, the public name of a strict
 interval version, that the mode selects. -/
-def dirCode (g : String) (is64 two : Bool) (L : Option Nat) (c : Code) (int : Bool := false) :
+def dirCode (g o : String) (is64 two : Bool) (L : Option Nat) (c : Code) (int : Bool := false) :
     Code := fun fs => do
   let (p, fs') ← c fs
   let n := if int then "I2" else if two then "2" else ""
@@ -214,11 +214,44 @@ def dirCode (g : String) (is64 two : Bool) (L : Option Nat) (c : Code) (int : Bo
         if int then pure (st, ty, ni ++ ", ", f) else throw s!"{g}: an unexpected guard: {first}"
     | _ => throw s!"{g}: an unexpected guard: {first}"
   let line := match L with
-    | none => s!"MATHRI_RM_DIR{n}({st}, {ty}, {ni}{f}, {g}, mathri_f{if is64 then 64 else 32}_in)"
+    | none => s!"MATHRI_RM_DIR{n}({st}, {ty}, {ni}{f}, {g}, mathri_f{if is64 then 64 else 32}_in, {o})"
     | some L =>
       let I := if is64 then s!"mathri_i64x{L}" else s!"mathri_m32x{L}"
       s!"MATHRI_RM_DIRV{n}({st}, {ty}, {ni}{I}, {f}, {g}_x{L}, {ty}_in)"
   return ({ p with defn := "\n".intercalate (line :: rest) }, fs')
+
+/-- The overflow test of a family's directed modes, `O` of `MATHRI_RM_DIR` (c/internal.h): a C
+expression of the arguments (`x`; `y` or `n`) that tells whether the exact result reaches `2^128`
+(binary64: `2^1024`) in magnitude, where the end of the largest finite magnitude overflows too. The
+C runs it in round-to-nearest, only when one end of the interval version is infinite and the other
+finite (the exact result is past the largest finite value). The exception flags are not stated in
+Lean: the tests check them (tests/flags32.c, tests/flags_sample.c).
+- `0`: the results of finite arguments stay below the largest finite value.
+- `exp`, `exp2`, `sinh`, `cosh`: a threshold on `x`: the greatest binary64 below `ln 2^1024`, `1024`,
+  and the greatest binary64 below `arsinh 2^1024` and `arcosh 2^1024` (the same one).
+- `hypot`, `hypotf`: homogeneous, so the interval version on the halved arguments against `2^1023`
+  (`2^127`); halving is exact but for a subnormal argument, which moves the result by far less than
+  its distance to `2^1023`.
+- `powf`, `powrf`: `|x|^y ≥ 2^128` exactly when `|x|^(y/2) ≥ 2^64`, from the interval version
+  (`y/2` is exact: a subnormal `y` gives a result near 1). `pownf`: the same for an even `n`, and
+  for an odd `n` below `2^24` in magnitude from `powf` (`n/2` exact); a larger odd `n` overflows
+  everywhere past the largest finite value (`|x|^n` would have to be within a factor `1 + 2^-23`
+  of `2^128`). -/
+def dirOverflow : String → Except String String
+  | "sinf" | "cosf" | "tanf" | "atan2f" | "sin" | "cos" | "tan" | "sinpi" | "cospi" | "tanpi"
+  | "log2" | "log" | "atan" | "asin" | "acos" | "tanh" | "asinh" | "acosh" | "atanh" | "atan2" =>
+      pure "0"
+  | "exp" => pure "x > 0x1.62e42fefa39efp+9"
+  | "exp2" => pure "x >= 0x1p10"
+  | "sinh" | "cosh" => pure "__builtin_fabs(x) > 0x1.633ce8fb9f87dp+9"
+  | "hypot" => pure "mathri_hypot_in(x * 0.5, y * 0.5).lo >= 0x1p1023"
+  | "hypotf" => pure "mathri_hypotf_in(x * 0.5f, y * 0.5f).lo >= 0x1p127f"
+  | "powf" => pure "mathri_powf_in(__builtin_fabsf(x), y * 0.5f).lo >= 0x1p64f"
+  | "powrf" => pure "mathri_powrf_in(x, y * 0.5f).lo >= 0x1p64f"
+  | "pownf" => pure ("(n & 1) == 0 ? mathri_pownf_in(__builtin_fabsf(x), n / 2).lo >= 0x1p64f : " ++
+      "n > -0x1000000 && n < 0x1000000 ? " ++
+      "mathri_powf_in(__builtin_fabsf(x), (float)n * 0.5f).lo >= 0x1p64f : 1")
+  | f => throw s!"{f}: no overflow test for the directed modes (MathriEmit.dirOverflow)"
 
 /-- A family's entry in `Mathri.Registry.dirs32`, `Mathri.Registry.dirs32Of2`,
 `Mathri.Registry.dirs64` or `Mathri.Registry.dirs64Of2`: its name, the name of its interval family,
@@ -269,7 +302,8 @@ def withDir (p : Prog) (d : Option DirRef) : Except String Prog := do
   if p.fails then throw s!"{p.name}: directed modes for a program that can fail"
   let g := d.g
   if g != s!"mathri_{d.inName}_in" then throw s!"{g}: not the interval version of {d.inName}"
-  let wrap (c : Code) (L : Option Nat) : Code := dirCode g d.is64 d.two L c d.int
+  let o ← dirOverflow d.func
+  let wrap (c : Code) (L : Option Nat) : Code := dirCode g o d.is64 d.two L c d.int
   return { p with code := wrap p.code none, vcode := fun L => wrap (p.vcode L) (some L),
                   nf := p.nf.map fun (c, v, t) => (wrap c none, fun L => wrap (v L) (some L), t),
                   dir := some (g, d.theorem_) }
