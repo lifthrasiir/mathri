@@ -167,9 +167,7 @@ In round-down the scalar functions were 19.9 / 7.2, 19.4 / 7.2 and 23.9 / 7.5, w
 
 `mathri_{sin,cos}pif_p1` and `mathri_tanpif_p3` compute in binary32 arithmetic. Outside round-to-nearest they return the `_p0` program of their function instead, with no mode switch (theorems `Mathri.Registry.{sin,cos}pif_p1_any` and `tanpif_p3_any`, listed in `Mathri.Registry.altModes32`). In round-down the scalar functions are 19.5 / 7.1, 19.7 / 7.6 and 24.0 / 7.5, where the guard's mode switch cost 32.3 / 32.2, 30.7 / 31.1 and 34.4 / 34.4. Round-to-nearest is unchanged.
 
-In round-down, round-up and round-toward-zero, `mathri_{sin,cos,tan}pif_cr` and their SPMD versions return the end of `mathri_{sin,cos,tan}pif_in` that the mode selects (`Mathri.Dir32.isRound` off the zeros and poles, see the [README](../README.md#building)); at the zeros and poles both ends are the IEEE word. They run their own program first in round-to-nearest, for its exception flags.
-
-Their timings in each mode are in the table of [Timings](#timings).
+`mathri_{sin,cos,tan}pif_cr` and their SPMD versions have no guard: outside round-to-nearest-even they run the CellPoly programs of [CellPoly](#cellpoly), correctly rounded in every mode. The M4 timings of [Timings](#timings) in RD, RU and RZ are those of the previous program, which returned the end of `mathri_{sin,cos,tan}pif_in` that the mode selects behind a mode switch; the Zen 5 timings of both are in [CellPoly](#timings-1).
 
 ## CellPoly
 
@@ -183,7 +181,7 @@ MathriIR cannot read the mode, so the program tests it by arithmetic (`Mathri.F3
 
 The first sum is a tie: ties-to-even gives 1, ties-away and up `1 + 2^-52`, down and toward zero 1. The second sum then gives `1 + 2^-52` only to nearest-even (`1 + 2·2^-52` from `1 + 2^-52` to nearest, up or away; 1 down or toward zero). `opq` keeps the compiler from folding it. The C is one `if`/`else` on the test: two additions and a comparison off the path of `x`, and only one of the two programs runs.
 
-Why not one CellPoly program for every mode: a single polynomial costs a Horner chain of 7 (8) steps on `r²`, about 1.5× the latency and 2× the throughput of the table programs to nearest. A piecewise polynomial (32 pieces of degree 4 in `r²`) gained nothing: 18.3 / 3.2 for `sinpif` even with FMA contraction, against 18.0 / 3.9 for the single polynomial without. A table program correct in every mode (256 or 512 entries of `sin`/`cos`, a short polynomial pair, the octant fixed up in any mode) matched the current `_cr` to nearest in a prototype (12.0 / 2.4 for `sinpif`, 10.5 / 2.2 for `cospif`), but the CellPoly generator cannot express it: its `Func` gives each LP row one basis on `r`, while this kernel's rows are two polynomials weighted by the table's values at `K`, and its exact rows need bisection on a non-scalar quotient. It would also need a proof of its own.
+Why not one CellPoly program for every mode: a single polynomial costs a Horner chain of 7 (8) steps on `r²`, about 1.5× the latency and 2× the throughput of the table programs to nearest. A piecewise polynomial (32 pieces of degree 4 in `r²`) gained nothing: 18.3 / 3.2 for `sinpif` even with FMA contraction, against 18.0 / 3.9 for the single polynomial without. A table program correct in every mode (256 or 512 entries of `sin`/`cos`, a short polynomial pair, the octant fixed up in any mode) matched the table `_cr` to nearest in a prototype (12.0 / 2.4 for `sinpif`, 10.5 / 2.2 for `cospif`), but the CellPoly generator cannot express it: its `Func` gives each LP row one basis on `r`, while this kernel's rows are two polynomials weighted by the table's values at `K`, and its exact rows need bisection on a non-scalar quotient. It would also need a proof of its own.
 
 ### The programs
 
@@ -210,18 +208,18 @@ Checked against the reference tables on all 2<sup>32</sup> words in round-to-nea
 
 ### Timings
 
-Latency / throughput in ns on this machine (x86-64 Zen 5, MinGW gcc 15, `-O2 -march=native -ffp-contract=off -frounding-math`, `|x| ≤ 8` uniform), the minimum of two alternating runs. Both rows are the C that `Mathri.Emit` prints from the MathriIR (perfect hashes included); the current `_cr` with its rounding-mode guard and cold path, the new program without (it is correct in every mode). The machine was shared, so only the ratios mean much:
+Latency / throughput in ns on this machine (x86-64 Zen 5, MinGW gcc 15, `-O2 -march=native -ffp-contract=off -frounding-math`, `|x| ≤ 8` uniform), the minimum of two alternating runs. Both rows are the C that `Mathri.Emit` prints from the MathriIR (perfect hashes included); the previous `_cr` with its rounding-mode guard and cold path, the new program without (it is correct in every mode). The machine was shared, so only the ratios mean much:
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
 | `mathri_sinpif_cr`, both programs | 12.1 / 3.4 | 20.1 / 5.4* | 19.7 / 5.9 | 19.6 / 4.4* |
-| current `mathri_sinpif_cr` | 12.1 / 3.1 | 16.1 / 16.7 | 16.1 / 15.7 | 15.8 / 16.2 |
+| previous `mathri_sinpif_cr` | 12.1 / 3.1 | 16.1 / 16.7 | 16.1 / 15.7 | 15.8 / 16.2 |
 | `mathri_cospif_cr`, both programs | 10.8 / 2.2* | 19.2 / 4.2* | 19.2 / 4.7* | 19.2 / 5.3 |
-| current `mathri_cospif_cr` | 10.4 / 2.7 | 16.8 / 16.7 | 16.6 / 15.9 | 17.1 / 16.3* |
+| previous `mathri_cospif_cr` | 10.4 / 2.7 | 16.8 / 16.7 | 16.6 / 15.9 | 17.1 / 16.3* |
 | `mathri_tanpif_cr`, both programs | 15.1 / 4.6 | 23.0 / 8.7 | 22.5 / 6.9* | 23.2 / 8.8 |
-| current `mathri_tanpif_cr` | 15.6 / 4.6 | 19.2 / 29.0* | 18.8 / 34.0 | 19.4 / 34.4 |
+| previous `mathri_tanpif_cr` | 15.6 / 4.6 | 19.2 / 29.0* | 18.8 / 34.0 | 19.4 / 34.4 |
 
-\* the two runs differ by more than 15%. To nearest the two are the same program: the mode test costs nothing measurable. In the directed modes the CellPoly arm trades 15–20% of latency against 3–4× the throughput: the current `_cr` switches the mode to nearest and back on every call.
+\* the two runs differ by more than 15%. To nearest the two are the same program: the mode test costs nothing measurable. In the directed modes the CellPoly arm trades 15–20% of latency against 3–4× the throughput: the previous `_cr` switched the mode to nearest and back on every call.
 
 ### The axioms
 

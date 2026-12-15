@@ -2,8 +2,9 @@
 
 This is where the binary32 `_cr` functions are going; `mathri_exp2f_cr` is the first, then
 `mathri_expf_cr` ([expf.md](expf.md#correct-rounding)), `mathri_log2f_cr` and `mathri_logf_cr`
-([log2f.md](log2f.md#correct-rounding), [logf.md](logf.md#correct-rounding)), and `mathri_atanf_cr`,
-`mathri_asinf_cr` and `mathri_acosf_cr` ([atanf.md](atanf.md#correct-rounding)). It
+([log2f.md](log2f.md#correct-rounding), [logf.md](logf.md#correct-rounding)), `mathri_atanf_cr`,
+`mathri_asinf_cr` and `mathri_acosf_cr` ([atanf.md](atanf.md#correct-rounding)), and, outside
+round-to-nearest-even, `mathri_{sin,cos,tan}pif_cr` ([pif.md](pif.md#cellpoly)). It
 consists of a generator in [`tools/cellpoly/`](../tools/cellpoly), the program it prints for `exp2f`, an
 exhaustive test, [`tests/exhaustive_cellpoly.c`](../tests/exhaustive_cellpoly.c), and the proof that the
 program is correctly rounded in every rounding mode, under one TMD axiom ([The proof](#the-proof)).

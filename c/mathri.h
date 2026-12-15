@@ -168,10 +168,10 @@ MATHRI_GRID32(MATHRI_DECL32, tanf)
 /* sinpif: for every finite binary32 x off the zeros and poles, mathri_sinpif_pN(x) is finite and within
    2^N ulp of sin(pi x), and mathri_sinpif_cr(x) is sin(pi x) correctly rounded to
    nearest-even; sinpi(n) = +-0 with the sign of x for every integer n; NaN and infinities give NaN.
-   mathri_sinpif_cr runs mathri_sinpif_cr (Lean: Mathri.Pi.F32.Inst.sinpif_cr (axiom: Mathri.TMD.sinpif_tmd)),
+   mathri_sinpif_cr runs mathri_sinpif_cr (Lean: Mathri.Pi.F32.CR.CellPoly.Inst.sinpif_spec (axiom: Mathri.TMD.sinpif_tmd, Mathri.TMD.sinpif_cell)),
    mathri_sinpif_p0 runs mathri_sinpif_p0 (Lean: Mathri.Pi.F32.P0.Inst.sinpif_p0),
    mathri_sinpif_p1..p22 run mathri_sinpif_p1 (Lean: Mathri.Pi.F32.Inst.sinpif_p1).
-   Without hardware FMA: mathri_sinpif_cr runs mathri_sinpif_cr (Lean: Mathri.Pi.F32.Inst.sinpif_cr (axiom: Mathri.TMD.sinpif_tmd)),
+   Without hardware FMA: mathri_sinpif_cr runs mathri_sinpif_cr (Lean: Mathri.Pi.F32.CR.CellPoly.Inst.sinpif_spec (axiom: Mathri.TMD.sinpif_tmd, Mathri.TMD.sinpif_cell)),
    mathri_sinpif_p0..p22 run mathri_sinpif_p0 (Lean: Mathri.Pi.F32.P0.Inst.sinpif_p0NoFma).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, sinpif)
@@ -179,10 +179,10 @@ MATHRI_GRID32(MATHRI_DECL32, sinpif)
 /* cospif: for every finite binary32 x off the zeros and poles, mathri_cospif_pN(x) is finite and within
    2^N ulp of cos(pi x), and mathri_cospif_cr(x) is cos(pi x) correctly rounded to
    nearest-even; cospi(n + 1/2) = +0 for every integer n; NaN and infinities give NaN.
-   mathri_cospif_cr runs mathri_cospif_cr (Lean: Mathri.Pi.F32.Inst.cospif_cr (axiom: Mathri.TMD.cospif_tmd)),
+   mathri_cospif_cr runs mathri_cospif_cr (Lean: Mathri.Pi.F32.CR.CellPoly.Inst.cospif_spec (axiom: Mathri.TMD.cospif_tmd, Mathri.TMD.cospif_cell)),
    mathri_cospif_p0 runs mathri_cospif_p0 (Lean: Mathri.Pi.F32.P0.Inst.cospif_p0),
    mathri_cospif_p1..p22 run mathri_cospif_p1 (Lean: Mathri.Pi.F32.Inst.cospif_p1).
-   Without hardware FMA: mathri_cospif_cr runs mathri_cospif_cr (Lean: Mathri.Pi.F32.Inst.cospif_cr (axiom: Mathri.TMD.cospif_tmd)),
+   Without hardware FMA: mathri_cospif_cr runs mathri_cospif_cr (Lean: Mathri.Pi.F32.CR.CellPoly.Inst.cospif_spec (axiom: Mathri.TMD.cospif_tmd, Mathri.TMD.cospif_cell)),
    mathri_cospif_p0..p22 run mathri_cospif_p0 (Lean: Mathri.Pi.F32.P0.Inst.cospif_p0NoFma).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, cospif)
@@ -191,10 +191,10 @@ MATHRI_GRID32(MATHRI_DECL32, cospif)
    2^N ulp of tan(pi x), and mathri_tanpif_cr(x) is tan(pi x) correctly rounded to
    nearest-even; tanpi(n) = +-0 (+0 for x = +n even or -n odd) and tanpi(n + 1/2) = +inf for even n,
    -inf for odd n; NaN and infinities give NaN.
-   mathri_tanpif_cr runs mathri_tanpif_cr (Lean: Mathri.Pi.F32.Inst.tanpif_cr (axiom: Mathri.TMD.tanpif_tmd)),
+   mathri_tanpif_cr runs mathri_tanpif_cr (Lean: Mathri.Pi.F32.CR.CellPoly.Inst.tanpif_spec (axiom: Mathri.TMD.tanpif_tmd, Mathri.TMD.tanpif_cell)),
    mathri_tanpif_p0..p2 run mathri_tanpif_p0 (Lean: Mathri.Pi.F32.P0.Inst.tanpif_p0),
    mathri_tanpif_p3..p22 run mathri_tanpif_p3 (Lean: Mathri.Pi.F32.Inst.tanpif_p3).
-   Without hardware FMA: mathri_tanpif_cr runs mathri_tanpif_cr (Lean: Mathri.Pi.F32.Inst.tanpif_cr (axiom: Mathri.TMD.tanpif_tmd)),
+   Without hardware FMA: mathri_tanpif_cr runs mathri_tanpif_cr (Lean: Mathri.Pi.F32.CR.CellPoly.Inst.tanpif_spec (axiom: Mathri.TMD.tanpif_tmd, Mathri.TMD.tanpif_cell)),
    mathri_tanpif_p0..p22 run mathri_tanpif_p0 (Lean: Mathri.Pi.F32.P0.Inst.tanpif_p0NoFma).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, tanpif)
