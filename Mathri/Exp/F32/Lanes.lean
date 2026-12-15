@@ -1,5 +1,6 @@
 /-
-The lanes of the binary32 `exp` certificates (`Mathri.Exp.F32.CR.Cert` and `Mathri.Exp.F32.IN.Cert`):
+The lanes of the binary32 `exp` certificates (`Mathri.Exp.F32.CR.CellPoly.Cert` and
+`Mathri.Exp.F32.IN.Cert`):
 a region of `x = (±M0 + J)·2^(k-48)` holds `e^x = A·ρ^J·2^(E0-150)`, with constants checked by
 `Mathri.F32.expOK`.
 

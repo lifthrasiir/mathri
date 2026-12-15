@@ -475,13 +475,13 @@ const mathri_impl mathri_impls[] = {
   {"mathri_expf_p0", "expf", 32, 0, 0.0, 16, 1, MATHRI_IMPL_NOFMA, "Mathri.Exp.F32.P0.Gen.noFma", 0, (mathri_fnptr)mathri_impl_expf_p0_x16},
 #endif
 #endif
-  {"mathri_expf_cr", "expf", 32, -1, 0.0, 1, 1, 0u, "Mathri.Exp.F32.Inst.cr", "Mathri.TMD.expf_tmd", (mathri_fnptr)mathri_impl_expf_cr},
-  {"mathri_expf_cr", "expf", 32, -1, 0.0, 4, 1, 0u, "Mathri.Exp.F32.Inst.cr", "Mathri.TMD.expf_tmd", (mathri_fnptr)mathri_impl_expf_cr_x4},
+  {"mathri_expf_cr", "expf", 32, -1, 0.0, 1, 1, 0u, "Mathri.Exp.F32.CR.CellPoly.Gen.cr", "Mathri.TMD.expf_cell", (mathri_fnptr)mathri_impl_expf_cr},
+  {"mathri_expf_cr", "expf", 32, -1, 0.0, 4, 1, 0u, "Mathri.Exp.F32.CR.CellPoly.Gen.cr", "Mathri.TMD.expf_cell", (mathri_fnptr)mathri_impl_expf_cr_x4},
 #ifdef MATHRI_VEC256
-  {"mathri_expf_cr", "expf", 32, -1, 0.0, 8, 1, 0u, "Mathri.Exp.F32.Inst.cr", "Mathri.TMD.expf_tmd", (mathri_fnptr)mathri_impl_expf_cr_x8},
+  {"mathri_expf_cr", "expf", 32, -1, 0.0, 8, 1, 0u, "Mathri.Exp.F32.CR.CellPoly.Gen.cr", "Mathri.TMD.expf_cell", (mathri_fnptr)mathri_impl_expf_cr_x8},
 #endif
 #ifdef MATHRI_VEC512
-  {"mathri_expf_cr", "expf", 32, -1, 0.0, 16, 1, 0u, "Mathri.Exp.F32.Inst.cr", "Mathri.TMD.expf_tmd", (mathri_fnptr)mathri_impl_expf_cr_x16},
+  {"mathri_expf_cr", "expf", 32, -1, 0.0, 16, 1, 0u, "Mathri.Exp.F32.CR.CellPoly.Gen.cr", "Mathri.TMD.expf_cell", (mathri_fnptr)mathri_impl_expf_cr_x16},
 #endif
 #if MATHRI_FMA
   {"mathri_log2f_p1", "log2f", 32, 1, 0.0, 1, 1, 0u, "Mathri.Log2.F32.P1.Gen.p1", 0, (mathri_fnptr)mathri_impl_log2f_p1},

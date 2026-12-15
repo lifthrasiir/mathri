@@ -3,8 +3,9 @@ The statement of the axiom `Mathri.TMD.expf_in_tmd`, proved in the kernel (`expf
 every finite binary32 `x` with `-150·log 2 < x < 128·log 2` and `|x| ≥ 2^-24` is a hard case of
 `Mathri.TMD.expfInHard`, whose lane lies strictly between the two listed ends (`hard_word`), or lies in a
 region of `Mathri.Exp.F32.IN.Cert`, whose lane has no binary32 within the margin `b(x)`
-(`far_word`). The regions are those of `Mathri.Exp.F32.CR.Cert` from `|x| ≥ 2^-24` up, checked
-against the binary32 points instead of the midpoints.
+(`far_word`). The regions are those of `Mathri.Exp.F32.CR.CellPoly.Cert` from `|x| ≥ 2^-24` up,
+checked against the binary32 points with the kernel's margin instead of every point of the 25-bit
+grid.
 
 The default build keeps the axiom: the certificates take minutes of kernel time. The optional
 target `MathriTMD` builds this module and checks it against the axiom.

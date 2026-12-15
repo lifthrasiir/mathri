@@ -7,13 +7,12 @@ The thresholds are binary32 words around the irrational ends: `x < 0x1.62e43p6` 
 `x ≤ -150·log 2` (that word is above `-150·log 2`, the one below it below).
 
 Without exceptions it is faithful with no axiom (`efFn_faithful`): `y` is within `13·2^-55·e^x` of
-`e^x`. With the hard cases of `Mathri.TMD.expf_tmd` as its exceptions it is correctly rounded
-(`efFn_cr`).
+`e^x` (`efMain`), which the interval version also builds on.
 -/
 module
 
 public import Mathri.Exp.F32.Kernel
-public import Mathri.Exp.F32.CR.TMD
+public import Mathri.Exp.F32.IN.TMD
 import Mathri.Exp2.F32.Spec
 public import Mathri.Exp.Spec
 import Mathri.F32.Decode
@@ -229,58 +228,5 @@ theorem efFn_faithful {E : EfWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il : ℚ}
     rw [efF, e2FG_main _ [] hHf hLf hx h1 h2, e2ExF]
     obtain ⟨f', v', hb⟩ := efMain hI hx (ef_lo' h2) (ef_hi hx h1)
     exact ⟨f', v' ▸ ef_faithful_of hb⟩
-
-/-- The program on the hard cases. -/
-def efHardOK (E : EfWords) (ex : List (BitVec 32 × BitVec 32)) (hard : List (ℕ × ℕ)) : Bool :=
-  hard.all fun p =>
-    ExecFloat.Binary.isFinite (ExecFloat.Binary.ofNatBits p.2 : Binary32) &&
-    ExecFloat.Binary.toNatBits (efF E ex (ExecFloat.Binary.ofNatBits p.1)) == p.2
-
-/-- **Correctly rounded** with the hard cases as exceptions, given the axiom. -/
-theorem efFn_cr {E : EfWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il : ℚ}
-    (hI : EfInst E c1 c2 c3 c4 c5 n il)
-    (ex : List (BitVec 32 × BitVec 32)) (name : String) {H : ExHash} {hard : List (ℕ × ℕ)}
-    (hex : ex.all (fun p => (hard.lookup p.1.toNat).isSome) = true)
-    (htmd : Mathri.TMD.ExpfTMD hard) (hhard : efHardOK E ex hard = true) :
-    ExpSpec32CR (efFn E ex name H).run := by
-  obtain ⟨hHf, -⟩ := wHiE_spec
-  obtain ⟨hLf, -⟩ := wLoE_spec
-  have hrun : (efFn E ex name H).run = efF E ex := funext (efFn_run E ex name H)
-  rw [hrun]
-  refine ⟨?_, efF_ends E ex⟩
-  intro x hx hhi
-  have h1 := ef_hi_of hhi
-  by_cases h2 : F32.val x < F32.val (ExecFloat.Binary.ofNatBits wLoE32 : Binary32)
-  · rw [efF, e2FG_lo _ ex hHf hLf hx h1 h2]
-    obtain ⟨hzf, hzv⟩ := Mathri.F32.of_decodes (w := 0) (q := 0) (by decide +kernel)
-    refine ⟨hzf, ?_⟩
-    rw [zero32, hzv, roundAt_exp_tiny (ef_lo hx h2)]; push_cast; rfl
-  push Not at h2
-  have hlo := ef_lo' h2
-  have hlo' : -150 * Real.log 2 < F32.val x := by
-    have := (lt_div_iff₀ Mathri.Real.log2_pos).1 hlo; linarith
-  have h := htmd x hx hlo' hhi
-  cases hl : hard.lookup (ExecFloat.Binary.toNatBits x) with
-  | none =>
-    rw [hl] at h
-    rw [efF, e2FG_main _ ex hHf hLf hx h1 h2, e2ExF_skip]
-    · obtain ⟨f', v', hb⟩ := efMain hI hx hlo (ef_hi hx h1)
-      have hB0 : 0 ≤ Mathri.TMD.expfB (F32.val x) := by
-        unfold Mathri.TMD.expfB; have := Real.exp_pos (F32.val x); positivity
-      exact ⟨f', v'.trans (round_eq_of_tmd32 hB0 h hb)⟩
-    · intro p hp he
-      have := List.all_eq_true.1 hex p hp
-      rw [he, word32_toNat, hl] at this
-      simp at this
-  | some y =>
-    rw [hl] at h
-    have hm := List.all_eq_true.1 hhard _ (lookup_mem hl)
-    simp only [Bool.and_eq_true, beq_iff_eq] at hm
-    obtain ⟨hyf, hval⟩ := hm
-    rw [ExecFloat.Binary.ofNatBits_toNatBits] at hval
-    have e : efF E ex x = ExecFloat.Binary.ofNatBits y := by
-      rw [← hval, ExecFloat.Binary.ofNatBits_toNatBits]
-    rw [e]
-    exact ⟨hyf, h.symm⟩
 
 end Mathri.Exp

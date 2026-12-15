@@ -58,7 +58,7 @@ def altExpf (c c0 : CertifiedExpf) (h0 : ∀ m : IR.Mode, ExpSpec32 (c0.fn.runM 
   ⟨expf, expfOn, fun _ a => by cases a <;> exact Iff.rfl, ofExpf c, anyExpf c0 h0 thm0, h, thm⟩
 
 def ofExpfCR (c : CertifiedExpfCR) : Impl expf :=
-  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.expf_tmd", c.sound, none⟩
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.expf_cell", c.sound, none⟩
 
 /-- The promise of `mathri_exp_<acc>`. -/
 def expPromise (f : IR.Fn1D) : Acc → Prop

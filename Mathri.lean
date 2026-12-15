@@ -329,7 +329,6 @@ public import Mathri.Exp.F32.CR.CellPoly.Poly
 public import Mathri.Exp.F32.CR.CellPoly.Spec
 public import Mathri.Exp.F32.CR.CellPoly.TMD
 public import Mathri.Exp.F32.CR.CellPoly.Tiny
-public import Mathri.Exp.F32.CR.TMD
 public import Mathri.Exp.F32.Fn
 public import Mathri.Exp.F32.Inst
 public import Mathri.Exp.F32.Kernel

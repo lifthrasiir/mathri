@@ -61,6 +61,7 @@ public import Mathri.Pi.F64.Inst
 public import Mathri.Pi.F64.IN.Inst
 public import Mathri.Sinh.F64.IN.Inst
 public import Mathri.Exp.F32.Inst
+public import Mathri.Exp.F32.CR.CellPoly.Gen
 public import Mathri.Exp.F32.P0.Gen
 public import Mathri.Exp2.F32.Inst
 public import Mathri.Exp2.F32.CR.Gen
@@ -247,7 +248,7 @@ def expf : Fam where
   F := Exp.expf
   ladder := [sole Exp.ofExpf Exp.F32.Inst.p1,
     memN Exp.ofExpf Exp.F32.P0.Gen.certified Exp.F32.P0.Gen.noFma,
-    sole Exp.ofExpfCR Exp.F32.Inst.cr]
+    sole Exp.ofExpfCR Exp.F32.CR.CellPoly.Gen.cr]
 
 def log2f : Fam where
   F := Log2.log2f
@@ -551,8 +552,6 @@ def dirs32 : List Dir32 :=
    ⟨"tanpif", .mk fun x => Real.tan (Real.pi * x), (¬ TMD.pifSpecial .tan ·), Pi.pi32In .tan,
      Pi.ofPi32In Pi.F32.IN.Inst.tanpif_in,
      fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx fun n e => hd ⟨n, e⟩⟩,
-   ⟨"expf", .mk Real.exp, fun _ => True, Exp.expfIn, Exp.ofExpfIn Exp.F32.IN.Gen.certified,
-     fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
    ⟨"log2f", .mk (Real.logb 2), (0 < ·), Log2.log2fIn, Log2.ofLog2fIn Log2.F32.IN.Gen.certified,
      fun _ h x hx hp => by rw [Erased.out_mk]; exact h.1 x hx hp⟩,
    ⟨"logf", .mk Real.log, (0 < ·), Log.logfIn, Log.ofLogfIn Log.F32.IN.Gen.certified,
@@ -655,7 +654,10 @@ theorem acosf_p0_any (m : IR.Mode) :
 def crModes32 : List CRMode32 :=
   [⟨Exp2.exp2f, .mk fun x => 2 ^ x, fun _ => True, Exp2.ofExp2fCR Exp2.F32.CR.Gen.cr, rfl,
      fun {m} _ x hx _ _ => by rw [Erased.out_mk]; exact (Exp2.F32.CR.Gen.spec m).1 x hx,
-     "Mathri.Exp2.F32.CR.Gen.spec"⟩]
+     "Mathri.Exp2.F32.CR.Gen.spec"⟩,
+   ⟨Exp.expf, .mk Real.exp, fun _ => True, Exp.ofExpfCR Exp.F32.CR.CellPoly.Gen.cr, rfl,
+     fun {m} _ x hx _ _ => by rw [Erased.out_mk]; exact (Exp.F32.CR.CellPoly.Gen.spec m).1 x hx,
+     "Mathri.Exp.F32.CR.CellPoly.Gen.spec"⟩]
 
 /-- The binary32 programs proved in every rounding mode (`Mathri.AnyMode32`): printed without the
 rounding-mode guard. -/

@@ -1,6 +1,7 @@
 # CellPoly: one polynomial for every rounding mode (sketch)
 
-This is where the binary32 `_cr` functions are going; `mathri_exp2f_cr` is the first. It
+This is where the binary32 `_cr` functions are going; `mathri_exp2f_cr` is the first, and
+`mathri_expf_cr` ([expf.md](expf.md#correct-rounding)) the second. It
 consists of a generator in [`tools/cellpoly/`](../tools/cellpoly), the program it prints for `exp2f`, an
 exhaustive test, [`tests/exhaustive_cellpoly.c`](../tests/exhaustive_cellpoly.c), and the proof that the
 program is correctly rounded in every rounding mode, under one TMD axiom ([The proof](#the-proof)).
