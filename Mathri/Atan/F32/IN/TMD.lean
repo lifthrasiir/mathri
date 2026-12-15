@@ -5,9 +5,9 @@ dilemma, decided for every binary32 input of their domains by `tools/tmd_atanf.c
 
 For each enumerated `x`, with `F` the function at `x`, either `x` is listed together with the words
 of `RD(F)` and `RU(F)`, which differ only when `F` is no binary32, or no binary32 at all lies within
-`b(F) = 12·2^-53·|F| + 2^-150` of `F` (`12·2^-53·|F|` bounds the error of the binary64 kernels of
-`mathri_<f>f_cr`, `Mathri.TMD.atanfB`; the `2^-150` keeps `+0` out of reach, so the kernel's value
-never rounds to zero). The enumerated words:
+`b(F) = 12·2^-53·|F| + 2^-150` of `F` (`12·2^-53·|F|` bounds the error of the binary64 kernels,
+`Mathri.TMD.atanfB`; the `2^-150` keeps `+0` out of reach, so the kernel's value never rounds to
+zero). The enumerated words:
 - `atan`: the finite `x ≥ 2^-12` (negative inputs follow as `atan` is odd; below `2^-12` the program
   takes its own path, `arctan x` lying within `x³/2` below `x`);
 - `asin`: `2^-12 ≤ x ≤ 1` (likewise);
@@ -23,7 +23,6 @@ Audit: each list between the markers is the tool's output, byte for byte,
 -/
 module
 
-public import Mathri.Atan.F32.CR.TMD
 public import Mathri.F32.Interval
 
 @[expose] public section
@@ -31,6 +30,9 @@ public import Mathri.F32.Interval
 namespace Mathri.TMD
 
 open Mathri.F32 FloatLib.Floats Formats.BinaryInterchange
+
+/-- The error bound of the binary64 kernels (`Mathri.Atan.atB`). -/
+noncomputable def atanfB (F : ℝ) : ℝ := 12 / 2 ^ 53 * |F|
 
 /-- The half-width of the interval free of binary32 values. -/
 noncomputable def arcInB (F : ℝ) : ℝ := atanfB F + 1 / 2 ^ 150

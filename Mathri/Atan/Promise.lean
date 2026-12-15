@@ -34,7 +34,7 @@ def atanf : Family IR.Fn1 where
 def ofAtanf (c : CertifiedAtanf) : Impl atanf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
 def ofAtanfCR (c : CertifiedAtanfCR) : Impl atanf :=
-  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.atanf_tmd", c.sound, none⟩
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.atanf_cell", c.sound, none⟩
 
 /-- The promise of `mathri_atanf_<acc>`, of the function a program computes. -/
 def atanfOn (g : FloatLib.Floats.Binary32 → FloatLib.Floats.Binary32) : Acc → Prop
@@ -70,7 +70,7 @@ def asinf : Family IR.Fn1 where
 def ofAsinf (c : CertifiedAsinf) : Impl asinf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
 def ofAsinfCR (c : CertifiedAsinfCR) : Impl asinf :=
-  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.asinf_tmd", c.sound, none⟩
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.asinf_cell", c.sound, none⟩
 
 /-- The promise of `mathri_asinf_<acc>`, of the function a program computes. -/
 def asinfOn (g : FloatLib.Floats.Binary32 → FloatLib.Floats.Binary32) : Acc → Prop
@@ -106,7 +106,7 @@ def acosf : Family IR.Fn1 where
 def ofAcosf (c : CertifiedAcosf) : Impl acosf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
 def ofAcosfCR (c : CertifiedAcosfCR) : Impl acosf :=
-  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.acosf_tmd", c.sound, none⟩
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.acosf_cell", c.sound, none⟩
 
 /-- The promise of `mathri_acosf_<acc>`, of the function a program computes. -/
 def acosfOn (g : FloatLib.Floats.Binary32 → FloatLib.Floats.Binary32) : Acc → Prop

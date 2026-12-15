@@ -256,7 +256,7 @@ MATHRI_GRID32(MATHRI_DECL32_2, hypotf)
 /* atanf: for every finite binary32 x, mathri_atanf_pN(x) is finite and within 2^N ulp of atan(x),
    and mathri_atanf_cr(x) is atan(x) correctly rounded to nearest-even; +-inf give +-RN(pi/2),
    +-0 give +-0, NaN gives NaN.
-   mathri_atanf_cr runs mathri_atanf_cr (Lean: Mathri.Atan.F32.Inst.atanf_cr (axiom: Mathri.TMD.atanf_tmd)),
+   mathri_atanf_cr runs mathri_atanf_cr (Lean: Mathri.Atan.F32.CR.CellPoly.Gen.cr (axiom: Mathri.TMD.atanf_cell)),
    mathri_atanf_p0..p22 run mathri_atanf_p0 (Lean: Mathri.Atan.F32.P0.Inst.atanf_p0).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, atanf)
@@ -264,7 +264,7 @@ MATHRI_GRID32(MATHRI_DECL32, atanf)
 /* asinf: for every finite binary32 x in [-1, 1], mathri_asinf_pN(x) is finite and within 2^N ulp of
    asin(x), and mathri_asinf_cr(x) is asin(x) correctly rounded to nearest-even; +-0 give +-0,
    every other input gives NaN.
-   mathri_asinf_cr runs mathri_asinf_cr (Lean: Mathri.Atan.F32.Inst.asinf_cr (axiom: Mathri.TMD.asinf_tmd)),
+   mathri_asinf_cr runs mathri_asinf_cr (Lean: Mathri.Atan.F32.CR.CellPoly.AsinGen.cr (axiom: Mathri.TMD.asinf_cell)),
    mathri_asinf_p0..p22 run mathri_asinf_p0 (Lean: Mathri.Atan.F32.Inst.asinf_p0).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, asinf)
@@ -272,7 +272,7 @@ MATHRI_GRID32(MATHRI_DECL32, asinf)
 /* acosf: for every finite binary32 x in [-1, 1], mathri_acosf_pN(x) is finite and within 2^N ulp of
    acos(x), and mathri_acosf_cr(x) is acos(x) correctly rounded to nearest-even; every other input
    gives NaN.
-   mathri_acosf_cr runs mathri_acosf_cr (Lean: Mathri.Atan.F32.Inst.acosf_cr (axiom: Mathri.TMD.acosf_tmd)),
+   mathri_acosf_cr runs mathri_acosf_cr (Lean: Mathri.Atan.F32.CR.CellPoly.AcosGen.cr (axiom: Mathri.TMD.acosf_cell)),
    mathri_acosf_p0..p22 run mathri_acosf_p0 (Lean: Mathri.Atan.F32.Inst.acosf_p0).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, acosf)

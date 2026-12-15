@@ -7,10 +7,6 @@ On an Apple M4, measured as in the [README](../README.md#functions): `atanf` on 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
 | libm `atanf` | 50.0 / 16.4 | 49.9 / 16.2 | 49.8 / 16.2 | 49.9 / 16.3 |
-| `mathri_atanf_cr` | 92.5 / 17.4<br>(93.3 / 17.6) | 208 / 208<br>(208 / 208) | 207 / 208<br>(207 / 208) | 218 / 217<br>(218 / 217) |
-| `mathri_atanf_cr_x4` | 89.2 / 11.0<br>(89.2 / 10.9) | 259 / 66.7<br>(259 / 66.7) | 260 / 66.7<br>(260 / 66.4) | 261 / 66.3<br>(261 / 66.8) |
-| `mathri_atanf_cr_x8` | 138 / 10.0<br>(139 / 10.0) | 353 / 41.8<br>(350 / 41.9) | 351 / 42.1<br>(352 / 42.1) | 361 / 42.9<br>(361 / 43.0) |
-| `mathri_atanf_cr_x16` | 201 / 10.1<br>(201 / 10.0) | 567 / 34.8<br>(564 / 34.9) | 571 / 35.0<br>(570 / 35.0) | 584 / 35.6<br>(584 / 35.5) |
 | `mathri_atanf_p0` | 83.8 / 18.0<br>(95.2 / 18.2) | 87.2 / 17.5<br>(97.5 / 18.6) | 86.8 / 17.7<br>(97.5 / 18.5) | 87.3 / 17.5<br>(97.5 / 18.5) |
 | `mathri_atanf_p0_x4` | 80.0 / 9.2<br>(91.6 / 10.4) | 94.2 / 12.2<br>(105 / 14.0) | 94.1 / 12.2<br>(106 / 14.1) | 94.0 / 12.2<br>(106 / 14.0) |
 | `mathri_atanf_p0_x8` | 116 / 8.4<br>(129 / 9.9) | 131 / 11.7<br>(145 / 13.3) | 131 / 11.7<br>(145 / 13.3) | 131 / 11.6<br>(145 / 13.3) |
@@ -20,10 +16,6 @@ On an Apple M4, measured as in the [README](../README.md#functions): `atanf` on 
 | `mathri_atanf_in_x8` | 159 / 14.6<br>(159 / 14.6) | 251 / 30.8<br>(251 / 30.9) | 251 / 30.9<br>(251 / 30.8) | 251 / 30.9<br>(251 / 31.0) |
 | `mathri_atanf_in_x16` | 231 / 13.2<br>(230 / 13.1) | 354 / 22.0<br>(354 / 21.9) | 352 / 22.0<br>(354 / 22.0) | 355 / 21.9<br>(355 / 21.8) |
 | libm `asinf` | 48.6 / 19.2 | 48.6 / 19.0 | 48.5 / 19.1 | 48.5 / 19.0 |
-| `mathri_asinf_cr` | 122 / 26.2<br>(122 / 26.4) | 245 / 243<br>(244 / 244) | 245 / 244<br>(243 / 243) | 254 / 253<br>(254 / 253) |
-| `mathri_asinf_cr_x4` | 128 / 14.8<br>(128 / 14.7) | 286 / 74.1<br>(287 / 74.3) | 288 / 74.0<br>(289 / 74.5) | 291 / 73.9<br>(290 / 73.7) |
-| `mathri_asinf_cr_x8` | 167 / 13.3<br>(167 / 13.3) | 388 / 46.4<br>(389 / 46.4) | 389 / 46.5<br>(390 / 46.6) | 397 / 47.4<br>(398 / 47.5) |
-| `mathri_asinf_cr_x16` | 262 / 15.2<br>(262 / 15.1) | 620 / 38.1<br>(621 / 38.1) | 619 / 38.1<br>(620 / 38.1) | 630 / 38.3<br>(632 / 38.4) |
 | `mathri_asinf_p0` | 52.7 / 9.0<br>(110 / 16.9) | 110 / 18.3<br>(110 / 16.9) | 110 / 18.3<br>(110 / 16.9) | 110 / 18.3<br>(110 / 16.9) |
 | `mathri_asinf_p0_x4` | 62.0 / 4.3<br>(126 / 14.2) | 126 / 14.0<br>(126 / 14.1) | 126 / 14.1<br>(126 / 14.1) | 126 / 14.1<br>(126 / 14.1) |
 | `mathri_asinf_p0_x8` | 93.7 / 4.6<br>(168 / 13.2) | 182 / 13.8<br>(168 / 13.0) | 182 / 13.8<br>(168 / 13.0) | 182 / 13.8<br>(168 / 13.0) |
@@ -33,10 +25,6 @@ On an Apple M4, measured as in the [README](../README.md#functions): `atanf` on 
 | `mathri_asinf_in_x8` | 176 / 15.2<br>(176 / 15.2) | 269 / 33.1<br>(271 / 33.1) | 270 / 33.1<br>(270 / 33.0) | 270 / 33.1<br>(269 / 33.1) |
 | `mathri_asinf_in_x16` | 247 / 14.3<br>(247 / 14.2) | 363 / 22.3<br>(362 / 22.3) | 363 / 22.3<br>(362 / 22.3) | 363 / 22.3<br>(364 / 22.3) |
 | libm `acosf` | 47.8 / 25.5 | 47.7 / 25.5 | 47.8 / 25.6 | 47.8 / 25.7 |
-| `mathri_acosf_cr` | 97.1 / 25.3<br>(97.2 / 25.3) | 239 / 238<br>(238 / 237) | 239 / 235<br>(239 / 238) | 239 / 238<br>(238 / 237) |
-| `mathri_acosf_cr_x4` | 113 / 13.4<br>(113 / 13.5) | 280 / 72.9<br>(279 / 73.2) | 281 / 73.3<br>(281 / 73.0) | 282 / 73.1<br>(282 / 73.0) |
-| `mathri_acosf_cr_x8` | 155 / 12.1<br>(155 / 12.1) | 381 / 46.2<br>(382 / 46.3) | 383 / 46.5<br>(382 / 46.5) | 391 / 47.2<br>(390 / 47.0) |
-| `mathri_acosf_cr_x16` | 231 / 12.0<br>(231 / 12.1) | 608 / 36.9<br>(609 / 36.6) | 610 / 36.8<br>(609 / 37.0) | 621 / 37.5<br>(620 / 37.5) |
 | `mathri_acosf_p0` | 50.5 / 9.4<br>(110 / 26.4) | 110 / 27.1<br>(110 / 26.3) | 110 / 27.0<br>(110 / 26.4) | 110 / 27.1<br>(110 / 26.3) |
 | `mathri_acosf_p0_x4` | 56.0 / 4.5<br>(127 / 14.7) | 125 / 14.6<br>(125 / 14.6) | 125 / 14.7<br>(125 / 14.7) | 125 / 14.6<br>(125 / 14.6) |
 | `mathri_acosf_p0_x8` | 79.8 / 4.7<br>(167 / 13.4) | 178 / 13.9<br>(164 / 13.3) | 178 / 14.0<br>(164 / 13.3) | 178 / 14.0<br>(164 / 13.3) |
@@ -48,7 +36,7 @@ On an Apple M4, measured as in the [README](../README.md#functions): `atanf` on 
 
 The latency of the programs on the arctangent core is mostly the two binary64 divisions in series (the quotient, then `h`), with the square root before them for `asinf` and `acosf`. `mathri_asinf_p0` and `mathri_acosf_p0` avoid both divisions (see [below](#asinf-and-acosf-p0)).
 
-The exceptions of the `_cr` functions are a chain of compares and selects, which their vector versions run in full on every lane.
+`mathri_atanf_cr`, `mathri_asinf_cr` and `mathri_acosf_cr` are the one-polynomial programs of [Correct rounding](#correct-rounding), not yet timed on the M4. The previous programs were the kernels below with their hard cases as exceptions. In round-to-nearest they took 92.5 / 17.4, 122 / 26.2 and 97.1 / 25.3. In the directed modes they took 207–254 through the interval version.
 
 ## Programs
 
@@ -95,17 +83,7 @@ The result is rounded by the hardware's conversion, which is faithful in round-t
 
 ## Correct rounding
 
-`mathri_<f>_cr` is the same program with the hard cases of its TMD axiom as exceptions, keyed on the word of `|x|` for the odd functions and on the word of `x` for `acosf`. The axioms `Mathri.TMD.atanf_tmd`, `asinf_tmd` and `acosf_tmd` in [`Mathri/Atan/F32/CR/TMD.lean`](../Mathri/Atan/F32/CR/TMD.lean) take the margin `12·2^-53·|F|` around every input of the domain. [`tools/tmd_atanf.c`](../tools/tmd_atanf.c) decided them with MPFR (on an Apple M4, 5 to 20 minutes each) and found 16, 7 and 14 hard cases. The exceptions return the listed words; `HardOK` checks only that the words are finite binary32 values, and the axiom gives their values. Each function was checked against MPFR on all 2<sup>32</sup> words, bit for bit.
-
-The axiom of `asinf` is also proved, in the optional target `MathriTMD` (`python tools/buildpar.py --root MathriTMD`): `Mathri.TMD.asinf_tmd_proved` in [`Mathri/Atan/F32/CR/TMDProof.lean`](../Mathri/Atan/F32/CR/TMDProof.lean) has the axiom's statement and rests on Lean's standard axioms alone, and `MathriTMD.asinf_cr` restates the program with it. The proof works from the output side, as for `asinhf`. If `F ± b` round apart, `F = arcsin x`, a midpoint `μ = (2^24 + 2J + 1)·2^(e-24)` of the output's binade lies within `b` of `F`, and then `x = sin F` lies within `2414·2^-60·sin μ` of `sin μ`, since `|sin F - sin μ| ≤ |F - μ|` and `μ ≤ (π/2)·sin μ`. The values `sin μ` of each output binade, `2^-12 ≤ μ < 2`, are a rotation: [`tools/gen_asinf_cert.py`](../tools/gen_asinf_cert.py) writes one region per binade (`Mathri.Atan.F32.CR.Cert`), and the kernel checks that no binary32 number lies within the margin of a lane (`Mathri.LaneGeo.checkR`). Its base rows hold `cos` and `sin` of `j·d`, built by doubling from enclosures at `2^i·d` that the kernel checks against Taylor sums of `e^(iθ)` (`Mathri.F32.trigOK`), and its block scalars `sin μ_b`, `cos μ_b` rotate from block to block. The seven flagged lanes are each near exactly one binary32 number, a listed hard case, checked directly (`Mathri.Atan.F32.CR.Cells`): enclosures of `sin` at the ends of the result's rounding cell bound `arcsin x` inside the cell. One more lane, next to `π/2`, lies above every midpoint near an input below 1, since `arcsin x ≤ π/2 - 2^-12` there; `arcsin 1 = π/2` is checked against the bounds of `π`. Below the regions, `arcsin x` rounds to `x` for `x ≤ 2^-12`. The default build keeps the axiom, because the proof costs minutes of kernel time.
-
-The axiom of `acosf` is proved the same way (`Mathri.TMD.acosf_tmd_proved` in [`Mathri/Atan/F32/CR/TMDAcos.lean`](../Mathri/Atan/F32/CR/TMDAcos.lean), restated by `MathriTMD.acosf_cr`), with the lanes `|cos μ|`. As a rotation they are the sine of an angle `φ ≤ π/2` that grows along a region: `φ = π/2 - μ` for `x > 0`, walking the midpoints down, and `φ = μ - π/2` for `x < 0`. [`tools/gen_acosf_cert.py`](../tools/gen_acosf_cert.py) writes one region per binade below 1, one for `[2, π)`, and next to `π/2`, where `|cos μ|` falls to 0, dyadic bands of midpoints (`Mathri.Atan.F32.CR.AcosCert`). Each region starts from enclosures of `±cos μ` and `sin μ` at a midpoint (`Mathri.F32.trigNOK` encloses `-cos`). The margin uses `|x - cos μ| ≤ |F - μ|·(sin μ + |F - μ|/2)`, and the kernel checks it per region from the enclosures at the region's start (`marginOK`), since the lanes grow and `sin μ` shrinks along it. Of the flagged lanes, 11 are near a listed hard case and 5 are checked alone with margins of their own (`aloneOK`). One lies past `π - 2^-12`, beyond every input above -1. Below the regions: `|x| ≤ 2^-26` rounds to `RN(π/2)`; for `2^-26 ≤ x < 2^-25`, the midpoint `26353589·2^-24` next to `π/2` is kept by bounds on `arcsin x` and `π` (its three hard cases are listed); `arccos 1 = 0` and `arccos(-1) = π`.
-
-The axiom of `atanf` is proved too (`Mathri.TMD.atanf_tmd_proved` in [`Mathri/Atan/F32/CR/TMDAtan.lean`](../Mathri/Atan/F32/CR/TMDAtan.lean), restated by `MathriTMD.atanf_cr`), from the input side, as for `tanhf`. [`tools/gen_atanf_cert.py`](../tools/gen_atanf_cert.py) writes one region per binade of `x`, `2^-12 ≤ x < 2^26` (`Mathri.Atan.F32.CR.AtanCert`), whose lanes enclose `2^96·arctan x`, scaled to the binade of the result; lane `J` is the word `(2^23 + J)·2^(e-23)`. A block of `2^L` lanes, `L = 13` to `16`, starts at `c` and holds `x = c + (j/2^L)·U`. There `arctan(c + u) - arctan c` is the series `Σ a_n·u^n`, `a_n = (-1)^(n+1)·Im((c + i)^n)/(n·(1 + c²)^n)`, within `2·(u²/(1 + c²))^((D+1)/2)` after degree `D` for `u² ≤ (1 + c²)/4` (`Mathri.Real.arctan_taylor` in [`Mathri/Real/AtanTaylor.lean`](../Mathri/Real/AtanTaylor.lean), from the series of the complex logarithm). The rows hold the powers `(j/2^L)^n` exactly, the kernel computes each `a_n·U^n` as an exact fraction and rounds it outward, and the sum at `j = 2^L` carries the enclosure of `arctan` to the next block (`Mathri.LaneGeo.checkA` in [`Mathri/F32/LaneAtan.lean`](../Mathri/F32/LaneAtan.lean), sound by [`Mathri/F32/AtanReal.lean`](../Mathri/F32/AtanReal.lean)). The first region starts from the series of `arctan 2^-12`, and each region ends inside the start of the next. Of the 28 flagged lanes, 16 are the hard cases, rounded from their lanes checked with no margin, and 12 pass checked one by one. Below the regions `arctan x` rounds to `x`, since `x - 0.4·x³ ≤ arctan x ≤ x`; from `2^26` on it rounds to `RN(π/2) = 13176795·2^-23`, since `π/2 - 2^-26 ≤ arctan x < π/2`.
-
-## CellPoly
-
-A candidate replacement of `mathri_atanf_cr` after `mathri_exp2f_cr` ([exp2f.md](exp2f.md#correct-rounding), [cellpoly.md](cellpoly.md)): one binary64 program, no rounding-mode guard, correctly rounded in FloatLib's six rounding modes. Generated by `mathri-cellpoly atanf --deg 6 --sample 4000 --seed 1` ([`tools/cellpoly/src/funcs/atan.rs`](../tools/cellpoly/src/funcs/atan.rs)), stored as [`tools/cellpoly/generated/atanf.c`](../tools/cellpoly/generated/atanf.c), with `a = |x|`, all in the caller's mode:
+`mathri_atanf_cr` is one binary64 program with no rounding-mode guard, correctly rounded in FloatLib's six rounding modes ([cellpoly.md](cellpoly.md)). Generated by `mathri-cellpoly atanf --deg 6 --sample 4000 --seed 1` ([`tools/cellpoly/src/funcs/atan.rs`](../tools/cellpoly/src/funcs/atan.rs)), stored as [`tools/cellpoly/generated/atanf.c`](../tools/cellpoly/generated/atanf.c), with `a = |x|`, all in the caller's mode:
 
     |x| < 2^-12:   (float)(x·(1 - 2^-26))           exact, strictly inside the cell of atan x
     ±∞:            (float)(±RN(π/2))                 inside the cell of π/2
@@ -118,21 +96,10 @@ A candidate replacement of `mathri_atanf_cr` after `mathri_exp2f_cr` ([exp2f.md]
 
 Checked against the reference table on all 2<sup>32</sup> words in round-to-nearest, down, up and toward zero (`tests/exhaustive_cellpoly.c`): 0 wrong in each mode.
 
-Latency / throughput in ns on this machine (x86-64 Zen 5, MinGW gcc 15, `-O2 -march=native -frounding-math`, `|x|` log-uniform in `[2^-12, 2^12]`, both signs), the minimum of two alternating runs; the machine was shared, so only the ratios mean much:
-
-| Function | RN | RD | RU | RZ |
-|---|---|---|---|---|
-| CellPoly `mathri_atanf_cr` | 46.7 / 11.8* | 50.2 / 11.0* | 50.7 / 13.8 | 45.3 / 12.7* |
-| current `mathri_atanf_cr` | 58.9 / 17.5* | 126 / 119 | 138 / 130 | 136 / 145 |
-| MinGW libm `atanf` | 177 / 129 | 156 / 134 | 154 / 137* | 152 / 126 |
-
-\* the two runs differ by more than 15%. The CellPoly program costs the same in every mode; it is faster than the current `_cr` in round-to-nearest too, and removes its mode switch in the directed modes (about 2.5–10× there).
-
 ### The axiom
 
 `Mathri.TMD.atanf_cell` ([`Mathri/Atan/F32/CR/CellPoly/TMD.lean`](../Mathri/Atan/F32/CR/CellPoly/TMD.lean)): every binary32 `x ≥ 2^-12` has `arctan x ± 2^-50·arctan x` inside one cell of the 25-bit grid, but the 23 it lists with the cell of `arctan x`, as [`tools/tmd_atanf_cell.c`](../tools/tmd_atanf_cell.c) `atanf 1 50` decided with MPFR (82 minutes on this machine, shared). The negative inputs follow by oddness.
 
-The three axioms are also proved, in the optional target `MathriTMD`: `Mathri.TMD.atanf_cell_proved`, `asinf_cell_proved` and `acosf_cell_proved` in `CellPoly/TMDProofAtan.lean`, `TMDProofAsin.lean` and `TMDProofAcos.lean` have the axioms' statements and rest on Lean's three axioms alone. `atanf_cell` is proved from the input side: [`tools/gen_atanf_cert.py`](../tools/gen_atanf_cert.py) `cell` writes one region per binade of `x`, `2^-12 ≤ x < 2^26`, of the Taylor lanes of `Mathri.LaneGeo.checkA`, checked against every point of the 25-bit grid with the margin `2^-50·arctan x` (`checkCellA` in [`Mathri/F32/CertLane.lean`](../Mathri/F32/CertLane.lean)); a flagged lane must be a listed input, checked with no margin in its cell. From `2^26` on, `arctan x` lies within `2^-26` below `π/2`. `asinf_cell` and `acosf_cell` are proved from the output side, as `asinhf`'s: if `F ± b` leaves its cell, a point `μ` of the grid lies within `b` of `F`, and `x` lies near `sin μ` (`cos μ`); [`tools/gen_asinf_cert.py`](../tools/gen_asinf_cert.py) and [`gen_acosf_cert.py`](../tools/gen_acosf_cert.py) `cell` write the regions of those values as rotations (`Mathri.LaneGeo.checkR`), and an input near a flagged lane is checked directly in its cell by enclosures of `sin` and `cos` at the cell's ends (`CellPoly/CellTrig.lean`). The 38, 13 and 58 certificate modules (`CellPoly/CertAtan/`, `CertAsin/`, `CertAcos/`) take 10–50 s each.
 
 ### The proof
 
@@ -161,17 +128,6 @@ The same kernel on a binary64 `t`, generated by `mathri-cellpoly asinf|acosf --d
 
 from `asin x = atan(x/√(1 - x²))` and `acos x = atan(√(1 - x²)/x)`, `π - atan(√(1 - x²)/|x|)`. Specials: `asinf`: `|x| < 2^-12` gives `x·(1 + 2^-26)`, `±1` gives `±RN(π/2)`; `acosf`: `±0` gives `RN(π/2)`, `1` gives `+0`, `-1` gives `RN(π)`; outside `[-1, 1]` a NaN. `t` is not exact and depends on the mode (up to `2.5·2^-52` relative in the directed modes), so the generator's rows are the program's own in each mode, its hard factor is 8, and the axioms' margin is `2^-49`. `asinf`: 4 hard inputs (`±0x3de5fa1e`, `±0x3f2ab445`), 2 exceptions (`±0x3f083a1a`). `acosf`: 3 hard inputs, 2 exceptions (`0x328885a3`, `0x39826222`). The polynomials differ from atanf's in the last bits only.
 
-Latency / throughput in ns as above, `x` uniform in `(-1, 1)` (the acosf rows from a quieter machine):
-
-| Function | RN | RD | RU | RZ |
-|---|---|---|---|---|
-| CellPoly `mathri_asinf_cr` | 81.9 / 19.3 | 79.6 / 22.3 | 79.2 / 19.7 | 77.1 / 20.3* |
-| current `mathri_asinf_cr` | 83.5 / 24.6 | 163 / 146 | 159 / 123* | 140 / 138* |
-| MinGW libm `asinf` | 147 / 145* | 156 / 142 | 165 / 135 | 160 / 136* |
-| CellPoly `mathri_acosf_cr` | 23.5 / 4.6* | 23.4 / 5.2 | 23.5 / 5.1 | 23.8 / 5.0* |
-| current `mathri_acosf_cr` | 22.6 / 5.8 | 43.0 / 35.7 | 40.1 / 29.2* | 34.8 / 31.0* |
-| MinGW libm `acosf` | 47.4 / 38.0 | 48.8 / 40.1 | 60.9 / 37.9* | 48.3 / 39.2 |
-
 Checked on all 2<sup>32</sup> words in round-to-nearest, down, up and toward zero (`tests/exhaustive_cellpoly.c`, NaN outside `[-1, 1]`): 0 wrong for both.
 
 The axiom `Mathri.TMD.asinf_cell` (in the same `TMD.lean`, `tmd_atanf_cell asinf 1 49`, 6.5 minutes on 8 Colab cores) lists 12 inputs, and `Mathri.TMD.acosf_cell` (`acosf 1 49`, both signs, 68 minutes) lists 36. Under them, both programs are proved correctly rounded in every mode.
@@ -186,9 +142,13 @@ The axiom `Mathri.TMD.asinf_cell` (in the same `TMD.lean`, `tmd_atanf_cell asinf
 - `AsinSpec`, `AcosSpec`: the axioms' cells. A listed input is checked by evaluating the kernel in each mode (`asinNearEval`: in `m` and `m.negate`, for both signs, unless both are exceptions; `acosNearEval`), not in `ℚ`: `t` depends on the mode. Exceptions by their values (`acpExcOK`, `acosExcOK`).
 - `AsinGen`, `AcosGen` (written by [`tools/gen_asinf_cr.py`](../tools/gen_asinf_cr.py) `asinf|acosf`): the coefficients, `Tn` and the exceptions; the centres and `T` are atanf's (the script checks that they are equal), with their checks taken from `Gen`.
 
+### The proof of the axiom
+
+The three axioms are also proved, in the optional target `MathriTMD`; `MathriTMD.atanf_cr`, `asinf_cr` and `acosf_cr` restate the programs' theorems with the proofs: `Mathri.TMD.atanf_cell_proved`, `asinf_cell_proved` and `acosf_cell_proved` in `CellPoly/TMDProofAtan.lean`, `TMDProofAsin.lean` and `TMDProofAcos.lean` have the axioms' statements and rest on Lean's three axioms alone. `atanf_cell` is proved from the input side: [`tools/gen_atanf_cert.py`](../tools/gen_atanf_cert.py) `cell` writes one region per binade of `x`, `2^-12 ≤ x < 2^26`, of the Taylor lanes of `Mathri.LaneGeo.checkA`, checked against every point of the 25-bit grid with the margin `2^-50·arctan x` (`checkCellA` in [`Mathri/F32/CertLane.lean`](../Mathri/F32/CertLane.lean)); a flagged lane must be a listed input, checked with no margin in its cell. From `2^26` on, `arctan x` lies within `2^-26` below `π/2`. `asinf_cell` and `acosf_cell` are proved from the output side, as `asinhf`'s: if `F ± b` leaves its cell, a point `μ` of the grid lies within `b` of `F`, and `x` lies near `sin μ` (`cos μ`); [`tools/gen_asinf_cert.py`](../tools/gen_asinf_cert.py) and [`gen_acosf_cert.py`](../tools/gen_acosf_cert.py) `cell` write the regions of those values as rotations (`Mathri.LaneGeo.checkR`), and an input near a flagged lane is checked directly in its cell by enclosures of `sin` and `cos` at the cell's ends (`CellPoly/CellTrig.lean`). The 38, 13 and 58 certificate modules (`CellPoly/CertAtan/`, `CertAsin/`, `CertAcos/`) take 10–50 s each.
+
 ## Interval version
 
-`mathri_atanf_in`, `mathri_asinf_in` and `mathri_acosf_in` return strict enclosures `[lo, hi]` of their functions (`AtanSpec32In`, `AsinSpec32In`, `AcosSpec32In` in `Mathri/Atan/Spec.lean`; theorems `Mathri.Atan.atanInFn_spec`, `asinInFn_spec`, `acosInFn_spec` in [`Mathri/Atan/F32/IN/Spec.lean`](../Mathri/Atan/F32/IN/Spec.lean)). They are the binary64 kernels of `mathri_<f>_cr` without the final rounding, negated for a negative `x` in the odd `atan` and `asin`, inside the interval shell of [`mathri_sinf_in`](sinf.md#interval-version) ([`Mathri/Atan/F32/IN/Fn.lean`](../Mathri/Atan/F32/IN/Fn.lean)). Below 2<sup>-12</sup> the ends need no kernel ([`Mathri/Real/ArcTiny.lean`](../Mathri/Real/ArcTiny.lean)): `arctan x` lies strictly between `x` and its neighbour towards zero, and `arcsin x` lies strictly between `x` and its neighbour away from zero. `±0` give `[x, x]` and `acosf(1)` gives `[+0, +0]`. `atanf(±∞)` gives the binary32 numbers around `±π/2`, and `asinf` and `acosf` give NaN outside `[-1, 1]`.
+`mathri_atanf_in`, `mathri_asinf_in` and `mathri_acosf_in` return strict enclosures `[lo, hi]` of their functions (`AtanSpec32In`, `AsinSpec32In`, `AcosSpec32In` in `Mathri/Atan/Spec.lean`; theorems `Mathri.Atan.atanInFn_spec`, `asinInFn_spec`, `acosInFn_spec` in [`Mathri/Atan/F32/IN/Spec.lean`](../Mathri/Atan/F32/IN/Spec.lean)). They are the binary64 kernels of `Mathri.Atan.F32.Fn` without the final rounding, negated for a negative `x` in the odd `atan` and `asin`, inside the interval shell of [`mathri_sinf_in`](sinf.md#interval-version) ([`Mathri/Atan/F32/IN/Fn.lean`](../Mathri/Atan/F32/IN/Fn.lean)). Below 2<sup>-12</sup> the ends need no kernel ([`Mathri/Real/ArcTiny.lean`](../Mathri/Real/ArcTiny.lean)): `arctan x` lies strictly between `x` and its neighbour towards zero, and `arcsin x` lies strictly between `x` and its neighbour away from zero. `±0` give `[x, x]` and `acosf(1)` gives `[+0, +0]`. `atanf(±∞)` gives the binary32 numbers around `±π/2`, and `asinf` and `acosf` give NaN outside `[-1, 1]`.
 
 The strict axioms `Mathri.TMD.atanf_in_tmd`, `asinf_in_tmd` and `acosf_in_tmd` ([`Mathri/Atan/F32/IN/TMD.lean`](../Mathri/Atan/F32/IN/TMD.lean), `tools/tmd_atanf.c <f> in`) take the kernels' bound `12·2^-53·|F|` plus 2<sup>-150</sup>, on every input of the main paths. They list 17, 4 and 16 hard inputs with their ends, which the programs take as exceptions:
 - keyed on the word of `|x|` for `atan` and `asin`, for both signs;
@@ -221,7 +181,86 @@ On the M4, without FMA and with the rounding on the words in every mode, in roun
 
 In round-down the scalar functions were 21.3 / 4.0, 24.9 / 4.1 and 24.7 / 4.4, where the guard's mode switch cost 37.4 / 37.1, 41.1 / 41.4 and 40.0 / 39.8.
 
-In round-down, round-up and round-toward-zero, `mathri_<f>_cr` and its SPMD versions return the end of `mathri_<f>_in` that the mode selects (`Mathri.Dir32.isRound`, see the [README](../README.md#building)), on `|x| ≤ 1` for `asinf` and `acosf`. They run `mathri_<f>_cr`'s own program first in round-to-nearest, for its exception flags.
+`mathri_atanf_cr`, `mathri_asinf_cr`, `mathri_acosf_cr` and their SPMD versions have no guard either: the programs are correctly rounded in every mode ([Correct rounding](#correct-rounding)).
 
-Their timings in each mode are in the table of [Timings](#timings).
+On an AMD Zen 5 (x86-64, AVX-512, MinGW gcc 15, `-O2 -march=native -ffp-contract=off`, and `-frounding-math` for the directed modes), latency / throughput in ns, `atanf` on `|x| ≤ π/2`, `asinf` and `acosf` on `|x| ≤ 1`. The previous program is the guarded one, which took the directed modes from `mathri_<f>_in` behind a mode switch. Round-to-nearest: the minimum of six alternating runs in each of two code layouts. Directed modes: the minimum of three runs.
+
+| Function | RN | RD | RU | RZ |
+
+|---|---|---|---|---|
+
+| `mathri_atanf_cr` | 12.9 / 4.25 | 13.0 / 4.48 | 12.9 / 4.35 | 13.0 / 4.41 |
+
+| previous | 18.2 / 4.00 | 25.6 / 48.42 | 25.5 / 46.89 | 25.9 / 46.91 |
+
+| `mathri_atanf_cr_x4` | 23.6 / 1.84 | 24.2 / 1.88 | 23.9 / 1.86 | 23.8 / 1.84 |
+
+| previous | 20.1 / 2.23 | 41.9 / 7.46 | 42.8 / 7.48 | 43.3 / 7.69 |
+
+| `mathri_atanf_cr_x8` | 25.7 / 1.28 | 26.2 / 1.30 | 25.9 / 1.30 | 26.0 / 1.29 |
+
+| previous | 24.3 / 1.26 | 49.9 / 4.29 | 50.4 / 4.30 | 51.2 / 4.32 |
+
+| `mathri_atanf_cr_x16` | 31.9 / 1.03 | 32.4 / 1.08 | 32.4 / 1.07 | 31.9 / 1.06 |
+
+| previous | 33.8 / 1.25 | 71.1 / 3.38 | 71.7 / 3.41 | 72.3 / 3.40 |
+
+
+
+| Function | RN | RD | RU | RZ |
+
+|---|---|---|---|---|
+
+| `mathri_asinf_cr` | 22.2 / 5.00 | 0.9 / 5.12 † | 0.9 / 5.17 † | 22.0 / 5.11 |
+
+| previous | 22.9 / 4.90 | 21.0 / 22.45 | 20.8 / 22.46 | 31.5 / 22.42 |
+
+| `mathri_asinf_cr_x4` | 31.7 / 2.79 | 32.7 / 2.81 | 7.4 / 2.81 † | 32.1 / 2.79 |
+
+| previous | 28.1 / 3.35 | 48.5 / 8.96 | 21.2 / 8.98 | 51.2 / 9.13 |
+
+| `mathri_asinf_cr_x8` | 34.8 / 1.79 | 35.4 / 1.80 | 17.8 / 1.81 | 35.0 / 1.80 |
+
+| previous | 32.7 / 2.02 | 53.4 / 5.41 | 29.8 / 5.41 | 63.7 / 5.40 |
+
+| `mathri_asinf_cr_x16` | 40.0 / 1.62 | 41.1 / 1.64 | 41.2 / 1.66 | 40.8 / 1.65 |
+
+| previous | 38.8 / 1.57 | 81.0 / 4.02 | 82.1 / 4.03 | 82.5 / 4.02 |
+
+
+
+| Function | RN | RD | RU | RZ |
+
+|---|---|---|---|---|
+
+| `mathri_acosf_cr` | 21.9 / 4.92 | 22.0 / 5.13 | 0.9 / 5.14 † | 21.9 / 5.15 |
+
+| previous | 21.5 / 6.19 | 34.2 / 21.84 | 20.8 / 22.00 | 34.2 / 21.76 |
+
+| `mathri_acosf_cr_x4` | 32.2 / 2.93 | 32.4 / 2.96 | 7.4 / 2.97 † | 32.3 / 2.93 |
+
+| previous | 25.5 / 3.08 | 49.2 / 8.65 | 21.3 / 8.71 | 50.3 / 8.84 |
+
+| `mathri_acosf_cr_x8` | 35.2 / 2.11 | 35.1 / 2.13 | 8.7 / 2.14 † | 35.1 / 2.16 |
+
+| previous | 29.8 / 1.91 | 61.0 / 5.20 | 22.9 / 5.25 | 61.8 / 5.21 |
+
+| `mathri_acosf_cr_x16` | 40.6 / 1.68 | 41.5 / 1.70 | 31.0 / 1.70 | 41.1 / 1.70 |
+
+| previous | 39.3 / 1.64 | 83.0 / 4.10 | 60.6 / 4.12 | 84.6 / 4.16 |
+
+† The chained inputs of the latency loop fall onto a short path (asinf in round-down and round-up, acosf in round-up), so these latencies are not those of a typical input. The previous programs' round-up latencies are short in the same way.
+
+In the directed modes the new programs cost what they cost in round-to-nearest: 3–11 times the previous throughput for the scalar functions, 2.0–3.4 times at 16 lanes. In round-to-nearest most cells are within the 5–10% that code layout alone moves them, but some move further.
+
+Gains in round-to-nearest:
+- `atanf`: scalar latency 18.2 → 12.9 ns. Throughput 2.23 → 1.84 at 4 lanes and 1.25 → 1.03 at 16.
+- `asinf` and `acosf`: throughput at 4 lanes (3.35 → 2.79, 3.08 → 2.93).
+
+Known issues, in round-to-nearest:
+- `atanf`: scalar throughput 4.00 → 4.25 ns (+6%).
+- `asinf`: latency +13% at 4 lanes (28.1 → 31.7 ns) and +6% at 8.
+- `acosf`: latency +27% at 4 lanes (25.5 → 32.2 ns) and +18% at 8. Throughput +10% at 8 lanes (1.91 → 2.11), in both layouts.
+
+As for `logf` ([logf.md](logf.md#directed-rounding-modes)), these are left to the vector layer's table lookups. The vector layer does them lane by lane, without a gather instruction, and the kernels look up two tables, `c_i` and `T_i`.
 

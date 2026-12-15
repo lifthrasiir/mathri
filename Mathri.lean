@@ -106,7 +106,6 @@ public import Mathri.Atan.F32.AsinKer
 public import Mathri.Atan.F32.AsinRed
 public import Mathri.Atan.F32.AtanKer
 public import Mathri.Atan.F32.Core
-public import Mathri.Atan.F32.CR.TMD
 public import Mathri.Atan.F32.CR.CellPoly.AcosGen
 public import Mathri.Atan.F32.CR.CellPoly.AsinGen
 public import Mathri.Atan.F32.CR.CellPoly.Gen

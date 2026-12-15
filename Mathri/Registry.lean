@@ -76,6 +76,9 @@ public import Mathri.Log2.F64.P1.Gen
 public import Mathri.Log2.F32.P1.Gen
 public import Mathri.Log.F32.Inst
 public import Mathri.Log.F32.CR.CellPoly.Gen
+public import Mathri.Atan.F32.CR.CellPoly.Gen
+public import Mathri.Atan.F32.CR.CellPoly.AsinGen
+public import Mathri.Atan.F32.CR.CellPoly.AcosGen
 public import Mathri.Log.F32.P0.Gen
 public import Mathri.Log.F64.Inst
 public import Mathri.Atan.F32.Inst
@@ -267,18 +270,18 @@ def logf : Fam where
 def atanf : Fam where
   F := Atan.atanf
   ladder := [memN Atan.ofAtanf Atan.F32.P0.Inst.atanf_p0 Atan.F32.P0.Inst.atanf_p0NoFma,
-    sole Atan.ofAtanfCR Atan.F32.Inst.atanf_cr]
+    sole Atan.ofAtanfCR Atan.F32.CR.CellPoly.Gen.cr]
 
 def asinf : Fam where
   F := Atan.asinf
   ladder := [memN Atan.ofAsinf Atan.F32.Inst.asinf_p0 Atan.F32.Inst.asinf_p0nf,
-    sole Atan.ofAsinfCR Atan.F32.Inst.asinf_cr]
+    sole Atan.ofAsinfCR Atan.F32.CR.CellPoly.AsinGen.cr]
   work := [sole Atan.ofAsinf Atan.F32.Inst.asinf_p0w]
 
 def acosf : Fam where
   F := Atan.acosf
   ladder := [memN Atan.ofAcosf Atan.F32.Inst.acosf_p0 Atan.F32.Inst.acosf_p0nf,
-    sole Atan.ofAcosfCR Atan.F32.Inst.acosf_cr]
+    sole Atan.ofAcosfCR Atan.F32.CR.CellPoly.AcosGen.cr]
   work := [sole Atan.ofAcosf Atan.F32.Inst.acosf_p0w]
 
 def powf : Fam where
@@ -554,12 +557,6 @@ def dirs32 : List Dir32 :=
    ⟨"tanpif", .mk fun x => Real.tan (Real.pi * x), (¬ TMD.pifSpecial .tan ·), Pi.pi32In .tan,
      Pi.ofPi32In Pi.F32.IN.Inst.tanpif_in,
      fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx fun n e => hd ⟨n, e⟩⟩,
-   ⟨"atanf", .mk Real.arctan, fun _ => True, Atan.atanfIn, Atan.ofAtanfIn Atan.F32.IN.Inst.atanf_in,
-     fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
-   ⟨"asinf", .mk Real.arcsin, (|·| ≤ 1), Atan.asinfIn, Atan.ofAsinfIn Atan.F32.IN.Inst.asinf_in,
-     fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx hd⟩,
-   ⟨"acosf", .mk Real.arccos, (|·| ≤ 1), Atan.acosfIn, Atan.ofAcosfIn Atan.F32.IN.Inst.acosf_in,
-     fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx hd⟩,
    ⟨"sinhf", .mk Real.sinh, fun _ => True, Sinh.sinhfIn, Sinh.ofSinhfIn Sinh.F32.IN.Inst.sinhf_in,
      fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
    ⟨"coshf", .mk Real.cosh, fun _ => True, Sinh.coshfIn, Sinh.ofCoshfIn Sinh.F32.IN.Inst.coshf_in,
@@ -663,7 +660,20 @@ def crModes32 : List CRMode32 :=
    ⟨Log.logf, .mk fun x => Real.log x, fun x => 0 < x, Log.ofLogfCR Log.F32.CR.CellPoly.Gen.cr,
      rfl, fun {m} _ x hx hd _ => by
        rw [Erased.out_mk]; exact (Log.F32.CR.CellPoly.Gen.spec m).1 x hx hd,
-     "Mathri.Log.F32.CR.CellPoly.Gen.spec"⟩]
+     "Mathri.Log.F32.CR.CellPoly.Gen.spec"⟩,
+   ⟨Atan.atanf, .mk Real.arctan, fun _ => True, Atan.ofAtanfCR Atan.F32.CR.CellPoly.Gen.cr, rfl,
+     fun {m} _ x hx _ h0 => by
+       rw [Erased.out_mk] at h0 ⊢
+       exact (Atan.F32.CR.CellPoly.Gen.spec m).1 x hx fun e => h0 (by rw [e, Real.arctan_zero]),
+     "Mathri.Atan.F32.CR.CellPoly.Gen.spec"⟩,
+   ⟨Atan.asinf, .mk Real.arcsin, fun v => |v| ≤ 1, Atan.ofAsinfCR Atan.F32.CR.CellPoly.AsinGen.cr, rfl,
+     fun {m} _ x hx hd h0 => by
+       rw [Erased.out_mk] at h0 ⊢
+       exact (Atan.F32.CR.CellPoly.AsinGen.spec m).1 x hx hd fun e => h0 (by rw [e, Real.arcsin_zero]),
+     "Mathri.Atan.F32.CR.CellPoly.AsinGen.spec"⟩,
+   ⟨Atan.acosf, .mk Real.arccos, fun v => |v| ≤ 1, Atan.ofAcosfCR Atan.F32.CR.CellPoly.AcosGen.cr, rfl,
+     fun {m} _ x hx hd _ => by rw [Erased.out_mk]; exact (Atan.F32.CR.CellPoly.AcosGen.spec m).1 x hx hd,
+     "Mathri.Atan.F32.CR.CellPoly.AcosGen.spec"⟩]
 
 /-- The binary32 programs proved in every rounding mode (`Mathri.AnyMode32`): printed without the
 rounding-mode guard. -/
