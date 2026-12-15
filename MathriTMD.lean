@@ -46,6 +46,8 @@ import Mathri.Atan.F32.CR.CellPoly.TMDProofAsin
 import Mathri.Atan.F32.CR.CellPoly.TMDProofAcos
 import Mathri.Pi.F32.CR.TMDPi
 import Mathri.Pi.F32.CR.TMDTan
+import Mathri.Pi.F32.CR.CellPoly.TMDProofPi
+import Mathri.Pi.F32.CR.CellPoly.TMDProofTan
 import Mathri.Pi.F32.Inst
 import Mathri.Sin.F32.CR.TMDProof
 import Mathri.Sin.F32.CR.Gen
@@ -288,6 +290,15 @@ theorem tanpif_cr : Mathri.Pi.PiSpec32 .tan
       "mathri_tanpif_cr").run none :=
   Mathri.Pi.pfFn_spec (p := none) ⟨Mathri.Pi.F32.Inst.inst, Mathri.Pi.F32.Inst.sn, Mathri.Pi.F32.Inst.cs,
     Mathri.Pi.F32.Inst.zero_ok, Mathri.Pi.F32.Inst.tan_hard_ok, tanpif_tmd⟩ _
+
+/-- `Mathri.TMD.sinpif_cell`, proved (`Mathri.Pi.F32.CR.CellPoly.TMDProofPi`). -/
+theorem sinpif_cell : type_of% Mathri.TMD.sinpif_cell := Mathri.TMD.sinpif_cell_proved
+
+/-- `Mathri.TMD.cospif_cell`, proved (`Mathri.Pi.F32.CR.CellPoly.TMDProofPi`). -/
+theorem cospif_cell : type_of% Mathri.TMD.cospif_cell := Mathri.TMD.cospif_cell_proved
+
+/-- `Mathri.TMD.tanpif_cell`, proved (`Mathri.Pi.F32.CR.CellPoly.TMDProofTan`). -/
+theorem tanpif_cell : type_of% Mathri.TMD.tanpif_cell := Mathri.TMD.tanpif_cell_proved
 
 /-- `Mathri.TMD.sinf_tmd`, proved (`Mathri.Sin.F32.CR.TMDProof`). -/
 theorem sinf_tmd : type_of% Mathri.TMD.sinf_tmd := Mathri.TMD.sinf_tmd_proved
