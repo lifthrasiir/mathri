@@ -121,7 +121,9 @@ def ExpfCell (near : List (Nat × Nat)) : Prop :=
     | none => ∃ n : ℕ, g25 n < Real.exp (val x) - expfCellB (val x) ∧
         Real.exp (val x) + expfCellB (val x) < g25 (n + 1)
 
-/-- **The axiom**, decided by `tools/tmd_expf.c cell 1 49`. -/
+/-- **The axiom**, decided by `tools/tmd_expf.c cell 1 49`. Its statement is also proved, in the
+kernel, by `Mathri.TMD.expf_cell_proved` (`Mathri.Exp.F32.CR.CellPoly.TMDProof`, in the optional
+target `MathriTMD`). -/
 axiom expf_cell : ExpfCell expfCellNear
 
 end Mathri.TMD
