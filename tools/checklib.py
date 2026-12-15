@@ -109,11 +109,26 @@ class Check:
                        '-Wno-psabi', '-DMATHRI_IMPLS=1']
         if self.nofma:
             self.cflags.append('-DMATHRI_NO_FMA')
+        else:
+            self.target_fma()
         # NTHREADS, or the CPUs the process may run on (its affinity: taskset, start /affinity).
         self.ncpu = (int(os.environ.get('NTHREADS') or 0)
                      or getattr(os, 'process_cpu_count', os.cpu_count)() or 1)
         self.mpfr = mpfr_prefix()
         self.check_all = os.environ.get('CHECK_ALL', '0') == '1'
+
+    def target_fma(self):
+        """Without NOFMA, test the FMA build. Baseline x86-64 has no FMA, and there the C would
+        silently build without it: add -march=native, and stop if even that has none."""
+        def defined():
+            return run(self.cc, self.cflags, '-dM', '-E', '-x', 'c', '-', capture=True).split()
+        d = defined()
+        if '__FMA__' in d or not ('__x86_64__' in d or '__i386__' in d):
+            return
+        self.cflags.append('-march=native')
+        say('x86 target without FMA: adding -march=native')
+        if '__FMA__' not in defined():
+            fail('this x86 CPU has no FMA: test the FMA-free build with NOFMA=1')
 
     @staticmethod
     def impl(name):
