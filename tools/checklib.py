@@ -164,6 +164,19 @@ class Check:
         """Run a test program of the output directory (standard input empty unless `stdin`)."""
         run(self.exe(exe), *args, stdin=stdin, stdout=stdout)
 
+    def run_flags(self, exe, n, p):
+        """Run a test of the exception flags (tests/flags32.c, tests/flags_sample.c), which prints
+        a count per kind of deviation and exits 1 on any. Only `_cr` promises Annex F's flags (see
+        the README), so the deviations of another accuracy (p) are a warning; a crash still fails."""
+        cmd = flat([self.exe(exe), n])
+        sys.stdout.flush()
+        with open(os.devnull, 'rb') as fin:
+            r = subprocess.run(cmd, stdin=fin)
+        if r.returncode == 1 and p != 'cr':
+            say(f'warning: {exe}: the flags above deviate from Annex F, which _p{p} does not promise')
+        elif r.returncode != 0:
+            fail(f'{shlex.join(cmd)}: exit {r.returncode}')
+
     @property
     def mpfr_inc(self):
         return f'-I{self.mpfr}/include'
@@ -575,7 +588,7 @@ def check2(c, bits, lanes, scripts):
                    *flag_defs(name), f'-DFN={c.impl(name)}', c.inc, 'tests/flags_sample.c',
                    c.lib(), '-lm')
             say('flags: ', end='')
-            c.run_exe(f'flags2_{name}', 1000000)
+            c.run_flags(f'flags2_{name}', 1000000, p)
         c.passed(name, 'c', k)
 
     if not diffs:

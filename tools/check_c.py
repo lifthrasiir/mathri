@@ -197,7 +197,7 @@ def main():
                    f'-DPOLE={POLES.get(family(name), 0)}', f'-DM={0 if M == "full" else M}', '-Itests', c.inc,
                    dflags, 'tests/flags32.c', c.lib(), *([c.mpfr_lib] if dirm else []), '-lm', '-lpthread')
             say('flags: ', end='')
-            c.run_exe(f'flags_{name}', c.ncpu)
+            c.run_flags(f'flags_{name}', c.ncpu, p)
 
         # Rounding modes: in RU, RD and RZ the function and its SPMD versions give the RN bits; a
         # function without the guard, the scalar function's bits in that mode.

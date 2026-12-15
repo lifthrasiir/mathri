@@ -198,7 +198,7 @@ def main():
             c.link(f'flags64_{name}', '-DF64', *flag_defs(name), dflags, f'-DFN={c.impl(name)}', c.inc,
                    'tests/flags_sample.c', mathri_o, '-lm')
             say('flags: ', end='')
-            c.run_exe(f'flags64_{name}', 1000000)
+            c.run_flags(f'flags64_{name}', 1000000, p)
         c.passed(name, 'c64', key64(name, p, req))
 
     check2(c, 64, lanes, scripts)
