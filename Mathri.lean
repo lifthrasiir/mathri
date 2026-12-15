@@ -643,6 +643,7 @@ public import Mathri.Log2.Promise
 public import Mathri.Log2.Red
 public import Mathri.Log2.Spec
 public import Mathri.Log2.Table
+public import Mathri.Pi.F32.CR.CellPoly.TMD
 public import Mathri.Pi.F32.CR.TMD
 public import Mathri.Pi.F32.Err
 public import Mathri.Pi.F32.Fn
