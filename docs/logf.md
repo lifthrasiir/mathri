@@ -6,21 +6,25 @@ On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
-| libm `logf` | 36.0 / 6.0 | 35.9 / 6.0 | 35.9 / 6.0 | 35.9 / 6.0 |
-| `mathri_logf_p0` | 47.3 / 9.0<br>(54.0 / 9.3) | 59.2 / 10.1<br>(65.8 / 10.3) | 59.0 / 10.0<br>(65.8 / 10.3) | 59.2 / 10.0<br>(65.9 / 10.3) |
-| `mathri_logf_p0_x4` | 63.7 / 5.3<br>(70.0 / 5.9) | 76.6 / 8.4<br>(83.6 / 9.1) | 76.6 / 8.4<br>(83.8 / 9.1) | 76.6 / 8.4<br>(83.7 / 9.1) |
-| `mathri_logf_p0_x8` | 88.7 / 5.2<br>(96.5 / 5.8) | 115 / 8.2<br>(122 / 8.7) | 115 / 8.2<br>(122 / 8.7) | 115 / 8.2<br>(121 / 8.7) |
-| `mathri_logf_p0_x16` | 111 / 5.3<br>(121 / 5.8) | 149 / 7.7<br>(158 / 8.1) | 149 / 7.7<br>(158 / 8.2) | 151 / 7.7<br>(158 / 8.2) |
-| `mathri_logf_p1` | 38.9 / 5.5<br>(—) | 58.9 / 11.0<br>(—) | 58.9 / 11.0<br>(—) | 58.9 / 11.0<br>(—) |
-| `mathri_logf_p1_x4` | 50.4 / 3.3<br>(—) | 73.6 / 7.1<br>(—) | 73.5 / 7.1<br>(—) | 73.6 / 7.1<br>(—) |
-| `mathri_logf_p1_x8` | 76.6 / 3.7<br>(—) | 116 / 7.4<br>(—) | 116 / 7.5<br>(—) | 116 / 7.6<br>(—) |
-| `mathri_logf_p1_x16` | 94.5 / 4.4<br>(—) | 143 / 7.0<br>(—) | 142 / 6.9<br>(—) | 143 / 7.0<br>(—) |
-| `mathri_logf_in` | 97.1 / 15.1<br>(97.2 / 15.2) | 174 / 174<br>(174 / 174) | 174 / 174<br>(174 / 174) | 173 / 174<br>(174 / 174) |
-| `mathri_logf_in_x4` | 105 / 10.6<br>(105 / 10.6) | 194 / 49.7<br>(191 / 49.5) | 192 / 49.2<br>(191 / 49.5) | 194 / 49.6<br>(191 / 49.6) |
-| `mathri_logf_in_x8` | 138 / 9.7<br>(139 / 9.6) | 235 / 28.9<br>(236 / 29.0) | 235 / 29.0<br>(235 / 28.9) | 235 / 28.9<br>(236 / 29.0) |
-| `mathri_logf_in_x16` | 165 / 8.7<br>(165 / 8.7) | 275 / 16.9<br>(276 / 16.9) | 276 / 16.9<br>(276 / 16.9) | 276 / 16.9<br>(278 / 16.9) |
+| libm `logf` | 35.9 / 6.0 | 35.9 / 6.0 | 36.0 / 6.0 | 35.9 / 6.0 |
+| `mathri_logf_cr` | 69.0 / 11.0<br>(69.0 / 11.0) | 69.1 / 11.0<br>(69.0 / 11.0) | 68.9 / 11.0<br>(69.0 / 11.0) | 69.0 / 11.1<br>(69.0 / 11.1) |
+| `mathri_logf_cr_x4` | 87.1 / 7.5<br>(89.0 / 7.5) | 86.9 / 7.4<br>(85.6 / 7.4) | 89.4 / 7.5<br>(87.5 / 7.5) | 87.1 / 7.4<br>(88.3 / 7.5) |
+| `mathri_logf_cr_x8` | 115 / 7.1<br>(115 / 7.1) | 115 / 7.1<br>(115 / 7.1) | 115 / 7.1<br>(114 / 7.1) | 115 / 7.1<br>(114 / 7.1) |
+| `mathri_logf_cr_x16` | 139 / 7.6<br>(139 / 7.7) | 139 / 7.6<br>(139 / 7.7) | 139 / 7.5<br>(139 / 7.7) | 139 / 7.8<br>(139 / 7.5) |
+| `mathri_logf_p0` | 47.4 / 9.0<br>(53.9 / 9.3) | 59.3 / 10.0<br>(65.8 / 10.5) | 59.3 / 10.0<br>(65.8 / 10.5) | 59.3 / 10.0<br>(65.8 / 10.6) |
+| `mathri_logf_p0_x4` | 64.1 / 5.4<br>(70.0 / 5.9) | 76.5 / 8.0<br>(83.8 / 8.6) | 76.5 / 8.0<br>(84.1 / 8.7) | 76.5 / 8.0<br>(84.5 / 8.8) |
+| `mathri_logf_p0_x8` | 89.0 / 5.2<br>(96.5 / 5.7) | 112 / 7.6<br>(119 / 8.1) | 111 / 7.5<br>(119 / 8.1) | 112 / 7.5<br>(120 / 8.1) |
+| `mathri_logf_p0_x16` | 111 / 5.4<br>(121 / 5.8) | 144 / 7.2<br>(151 / 7.6) | 144 / 7.3<br>(152 / 7.7) | 144 / 7.3<br>(151 / 7.6) |
+| `mathri_logf_p1` | 38.8 / 5.5<br>(—) | 59.2 / 12.1<br>(—) | 59.3 / 12.0<br>(—) | 59.3 / 12.0<br>(—) |
+| `mathri_logf_p1_x4` | 50.7 / 3.2<br>(—) | 76.8 / 8.1<br>(—) | 76.7 / 8.0<br>(—) | 76.7 / 8.0<br>(—) |
+| `mathri_logf_p1_x8` | 76.8 / 3.7<br>(—) | 128 / 8.1<br>(—) | 127 / 8.1<br>(—) | 128 / 8.1<br>(—) |
+| `mathri_logf_p1_x16` | 94.5 / 4.3<br>(—) | 163 / 8.0<br>(—) | 163 / 8.0<br>(—) | 163 / 8.0<br>(—) |
+| `mathri_logf_in` | 97.2 / 15.4<br>(97.1 / 15.1) | 174 / 174<br>(174 / 174) | 174 / 174<br>(174 / 174) | 174 / 174<br>(174 / 175) |
+| `mathri_logf_in_x4` | 106 / 10.6<br>(107 / 10.7) | 194 / 49.7<br>(193 / 49.7) | 194 / 49.8<br>(193 / 49.8) | 194 / 49.6<br>(193 / 49.7) |
+| `mathri_logf_in_x8` | 139 / 9.7<br>(139 / 9.6) | 219 / 27.2<br>(219 / 27.1) | 218 / 27.2<br>(219 / 27.1) | 219 / 27.1<br>(219 / 27.1) |
+| `mathri_logf_in_x16` | 165 / 9.0<br>(165 / 9.0) | 270 / 16.6<br>(270 / 16.6) | 269 / 16.6<br>(270 / 16.6) | 269 / 16.6<br>(269 / 16.6) |
 
-`mathri_logf_cr` is the one-polynomial program of [Correct rounding](#correct-rounding), not yet timed on the M4; the previous program, the kernel below with 27 exceptions, took 75.5 / 11.4 in round-to-nearest and 203–213 in the directed modes, through the interval version.
+`mathri_logf_cr` is the one-polynomial program of [Correct rounding](#correct-rounding); the previous program, the kernel below with 27 exceptions, took 75.5 / 11.4 in round-to-nearest and 203–213 in the directed modes, through the interval version.
 
 Against `mathri_log2f_in` and `_p0` each costs one multiplication more; `mathri_logf_p1` runs the same program as `mathri_log2f_p1`, with other constants.
 
