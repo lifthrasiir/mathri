@@ -322,6 +322,7 @@ public import Mathri.Cos.Promise
 public import Mathri.Cos.Spec
 public import Mathri.Emit.C
 public import Mathri.Emit.CVec
+public import Mathri.Exp.F32.CR.CellPoly.TMD
 public import Mathri.Exp.F32.CR.TMD
 public import Mathri.Exp.F32.Fn
 public import Mathri.Exp.F32.Inst
