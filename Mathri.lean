@@ -208,6 +208,7 @@ public import Mathri.Atan.F64.IN.LinAtan
 public import Mathri.Atan.F64.IN.Spec
 public import Mathri.Atan.F64.IN.SpecAsin
 public import Mathri.Atan.F64.IN.SpecAtan
+public import Mathri.Atan.F64.IN.Strict
 public import Mathri.Atan.F64.IN.TMD
 public import Mathri.Atan.F64.Kernel
 public import Mathri.Atan.F64.P0.Core
@@ -355,6 +356,7 @@ public import Mathri.Exp.F64.Fn
 public import Mathri.Exp.F64.IN.Fn
 public import Mathri.Exp.F64.IN.Gen
 public import Mathri.Exp.F64.IN.Spec
+public import Mathri.Exp.F64.IN.Strict
 public import Mathri.Exp.F64.IN.TMD
 public import Mathri.Exp.F64.IN.Tiny
 public import Mathri.Exp.F64.IN.TinyErr
@@ -414,6 +416,7 @@ public import Mathri.Exp2.F64.IN.Gen
 public import Mathri.Exp2.F64.IN.LinAcc
 public import Mathri.Exp2.F64.IN.LinOut
 public import Mathri.Exp2.F64.IN.Spec
+public import Mathri.Exp2.F64.IN.Strict
 public import Mathri.Exp2.F64.IN.TMD
 public import Mathri.Exp2.F64.Data
 public import Mathri.Exp2.F64.Err
@@ -454,6 +457,7 @@ public import Mathri.F64.EFT
 public import Mathri.F64.Ends
 public import Mathri.F64.EndsS
 public import Mathri.F64.EndsSIR
+public import Mathri.F64.EndsX
 public import Mathri.F64.EndsZ
 public import Mathri.F64.ExcIR
 public import Mathri.F64.FastSum
@@ -543,6 +547,7 @@ public import Mathri.Log.F64.IN.Fn
 public import Mathri.Log.F64.IN.Gen
 public import Mathri.Log.F64.IN.LinAcc
 public import Mathri.Log.F64.IN.Spec
+public import Mathri.Log.F64.IN.Strict
 public import Mathri.Log.F64.IN.TMD
 public import Mathri.Log.F64.Inst
 public import Mathri.Log.F64.NoFma.Core
@@ -606,6 +611,7 @@ public import Mathri.Log2.F64.IN.Gen
 public import Mathri.Log2.F64.IN.LinAcc
 public import Mathri.Log2.F64.IN.LinOut
 public import Mathri.Log2.F64.IN.Spec
+public import Mathri.Log2.F64.IN.Strict
 public import Mathri.Log2.F64.IN.TMD
 public import Mathri.Log2.F64.Inst
 public import Mathri.Log2.F64.Kernel

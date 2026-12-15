@@ -145,6 +145,11 @@ public import Mathri.Cos.F64.IN.Gen
 public import Mathri.Tan.F64.IN.Gen
 public import Mathri.Hypot.F64.P45.Gen
 public import Mathri.Hypot.F64.P49.Gen
+public import Mathri.Exp.F64.IN.Strict
+public import Mathri.Exp2.F64.IN.Strict
+public import Mathri.Log.F64.IN.Strict
+public import Mathri.Log2.F64.IN.Strict
+public import Mathri.Atan.F64.IN.Strict
 
 @[expose] public section
 
@@ -596,6 +601,27 @@ def dirs64 : List Dir64 :=
    ⟨"tanpi", .mk fun x => Real.tan (Real.pi * x), (¬ TMD.pifSpecial .tan ·), Pi.pi64In .tan,
      Pi.ofPi64In Pi.F64.IN.Inst.tanpi_in Pi.F64.IN.Inst.tanpi_inNoFma,
      fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx fun n e => hd ⟨n, e⟩⟩,
+   ⟨"exp2", .mk fun x => (2 : ℝ) ^ x, fun t => -1074 ≤ t ∧ (1024 ≤ t ∨ ∀ n : ℤ, t ≠ n),
+     Exp2.exp2In, Exp2.ofExp2In Exp2.F64.IN.Gen.certified Exp2.F64.IN.Gen.inNoFma,
+     fun _ h x hx hd => by rw [Erased.out_mk]; exact Exp2.exp2_strict h x hx hd⟩,
+   ⟨"exp", .mk Real.exp, fun t => t ≠ 0 ∧ -1074 * Real.log 2 ≤ t, Exp.expIn,
+     Exp.ofExpIn Exp.F64.IN.Gen.certified Exp.F64.IN.Gen.inNoFma,
+     fun _ h x hx hd => by rw [Erased.out_mk]; exact Exp.exp_strict h x hx hd⟩,
+   ⟨"log2", .mk (Real.logb 2), fun t => 0 < t ∧ ∀ n : ℤ, t ≠ (2 : ℝ) ^ n, Log2.log2In,
+     Log2.ofLog2In Log2.F64.IN.Gen.certified Log2.F64.IN.Gen.inNoFma,
+     fun _ h x hx hd => by rw [Erased.out_mk]; exact Log2.log2_strict h x hx hd⟩,
+   ⟨"log", .mk Real.log, fun t => 0 < t ∧ t ≠ 1, Log.logIn,
+     Log.ofLogIn Log.F64.IN.Gen.certified Log.F64.IN.Gen.inNoFma,
+     fun _ h x hx hd => by rw [Erased.out_mk]; exact Log.log_strict h x hx hd⟩,
+   ⟨"atan", .mk Real.arctan, (|·| ≠ 2 ^ (-1074 : ℤ)), Atan.atanIn,
+     Atan.ofAtanIn Atan.F64.IN.Inst.atan_in Atan.F64.IN.Inst.atan_inNoFma,
+     fun _ h x hx hd => by rw [Erased.out_mk]; exact Atan.atan_strict h x hx hd⟩,
+   ⟨"asin", .mk Real.arcsin, (|·| ≤ 1), Atan.asinIn,
+     Atan.ofAsinIn Atan.F64.IN.Inst.asin_in Atan.F64.IN.Inst.asin_inNoFma,
+     fun _ h x hx hd => by rw [Erased.out_mk]; exact Atan.asin_strict h x hx hd⟩,
+   ⟨"acos", .mk Real.arccos, fun t => |t| ≤ 1 ∧ t ≠ 1, Atan.acosIn,
+     Atan.ofAcosIn Atan.F64.IN.Inst.acos_in Atan.F64.IN.Inst.acos_inNoFma,
+     fun _ h x hx hd => by rw [Erased.out_mk]; exact Atan.acos_strict h x hx hd⟩,
    ⟨"sinh", .mk Real.sinh, (|Real.sinh ·| < 2 ^ 1024), Sinh.sinhIn,
      Sinh.ofSinhIn Sinh.F64.IN.Inst.sinh_in Sinh.F64.IN.Inst.sinh_inNoFma,
      fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
