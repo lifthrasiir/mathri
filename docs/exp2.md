@@ -86,6 +86,14 @@ That is `Mathri.TMD.exp2_in_tmd` in [`Mathri/Exp2/F64/IN/TMD.lean`](../Mathri/Ex
 
 Without FMA, `mathri_exp2_in` runs the FMA-free kernel of [Without FMA](#without-fma); the accurate path is integer code.
 
+## Directed rounding modes
+
+In round-down, round-up and round-toward-zero, `mathri_exp2_cr` and its SPMD versions return the end of `mathri_exp2_in` that the mode selects (`Mathri.Dir64.isRound`, entry `exp2` of `Mathri.Registry.dirs64`); they first run `cr`'s own program in round-to-nearest, for its exception flags, and without FMA they take the FMA-free interval version. The round-to-nearest path is unchanged. `mathri_exp2_in` promises an enclosure (`Exp2Spec64In`), not a strict one; `Mathri.Exp2.exp2_strict` ([`Mathri/Exp2/F64/IN/Strict.lean`](../Mathri/Exp2/F64/IN/Strict.lean)) derives the strict enclosure on every finite `x ≥ -1074` but the integers below 1024: below 2<sup>-56</sup> in magnitude 2<sup>x</sup> = e<sup>x·log 2</sup> lies strictly between `1` and a neighbour (`Mathri.Exp.exp_tiny_ne`), up to 1024 the axiom `exp2_in_tmd` keeps every binary64 away, from 1024 up 2<sup>x</sup> is beyond the largest finite value, and 2<sup>x</sup> ≥ 2<sup>-1074</sup> (`Mathri.F64.enclX_of_ne`). The theorem leaves out the exact results at the integers from -1074 to 1023, where the promise does not state `[2^x, 2^x]`, and `x < -1074`, where it does not state that the lower end is `+0`; the program returns those, and the tests check them (the class of inputs near integers among them).
+
+`tools/check_c64.py` tests them in each mode against MPFR on random inputs and on CORE-MATH's hard cases with their neighbours (`-DMATHRI_TEST_DIR` in `tests/random_exp2_64.c`, `tests/dir64.h`, and in `tests/hard_sin64.c`), the SPMD versions against the scalar function (`tests/rmode.c`), and the flags on sampled inputs.
+
+On an AMD Ryzen 7 9700X (Zen 5, `-O2 -march=native`), with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, the scalar throughput in ns, the minimum of two alternating runs (on a busy machine: cells vary by up to 30%): `mathri_exp2_cr` 7.9 in RN, 38–39 in RD, RU, RZ; `mathri_exp2_in` 9.6 in RN, 26–31 in the others. That is about the cost of `mathri_exp2_in` in the same mode, which pays the mode switch, plus `cr`'s own program.
+
 ## Without FMA
 
 Only the low part `tl` of the table product needs an FMA. Without it, `mathri_exp2_p0` and `mathri_exp2_cr` run the same programs with the product split as in `log2` ([log2.md](log2.md#without-fma), `Mathri.NoFma.nf_prod2`), then summed by Fast2Sum (`e64nTT` in `Mathri/Exp2/F64/NoFma/Kernel.lean`):

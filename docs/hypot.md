@@ -108,6 +108,12 @@ The kernel (`hkSgn` in `IN/Sign.lean`) shares its first steps with `hk` (`hkPre`
 
 Past the threshold, `δ` has the sign of `h - c` (`fast_sign`). Below it, `|h - c| ≤ 75·2^-106·h` (`slow_close`), so `|X² + Y² - c²| ≤ 362·2^-106·X²` and the midpoint test's integer `D`, at `c` instead of the midpoint (`hardDk` with `k = 0` in `CR/Test.lean`), is again below `2^63` and exact. On the scaled paths `RN(h·2^k) = RN(h)·2^k`, so the scaled kernel's sign is the sign of `h - c` (`sign_scaled`). In the subnormal path `c = K·2^-1074` with `K` within 2 of `H`, and `4(a² + b²) - 4K² = 4(H - K)(H + K)` is below `2^57` (`den_sign`). `inCore_encl` puts the cases together, and `hypotIn_spec` (`IN/Spec.lean`) adds the shell. The FMA-free variant (`inNoFma`) swaps the same two FMAs as `mathri_hypot_cr`'s. No table-maker's-dilemma axiom.
 
+### Directed rounding modes
+
+In round-down, round-up and round-toward-zero, `mathri_hypot_cr` and its SPMD versions return the end of `mathri_hypot_in` that the mode selects (`Mathri.Dir64Of2.isRound`, entry `hypot` of `Mathri.Registry.dirs64Of2`, as `mathri_hypotf_cr` in binary32); they first run `cr`'s own program in round-to-nearest, for its exception flags, and without FMA they take the FMA-free interval version. The round-to-nearest path is unchanged. `HypotSpec64In` promises an enclosure, not a strict one; `Mathri.Hypot.hypot_strict` ([`Mathri/Hypot/F64/IN/Strict.lean`](../Mathri/Hypot/F64/IN/Strict.lean)) derives the strict enclosure (`Mathri.F64.EnclX`) on every pair whose √(x² + y²) is no binary64 (`Inexact64`): there the norm is at least the larger of |x| and |y|, a nonzero binary64, so at least 2<sup>-1074</sup> (`Mathri.F64.enclX_of_ne`), with no axiom. The exact results are left out, as the promise does not state `[h, h]` there; the program returns it (`e = 0` gives `[c, c]`), and the tests check it.
+
+`tests/random_hypot.c` with `-DMATHRI_TEST_DIR` (and `tests/dir64.h`) calls `cr` in each of the three modes on every pair against MPFR, specials and overflows included, with pairs aimed at binary64 values as well as midpoints; `tests/rmode.c` checks the SPMD versions against the scalar function in each mode. On an AMD Ryzen 7 9700X (`-O2 -march=native`, `tests/bench_table.c` with `-DMATHRI_BENCH_RM` and `-frounding-math`), the scalar throughput is 5.7 ns in RN and 39–53 ns in RD, RU and RZ (`mathri_hypot_in`: 9.6 and 44–45), the minimum of two alternating runs on a busy machine: the cost of `mathri_hypot_in` in the same mode, which pays the mode switch, plus `cr`'s own program.
+
 ### Within 2<sup>49</sup> ulp: α·max + β·min
 
 `mathri_hypot_p49` (`Mathri/Hypot/F64/P49/`) is the alpha-max-plus-beta-min approximation of `mathri_hypotf_p20` ([`hypotf.md`](hypotf.md)) in binary64:
@@ -134,9 +140,9 @@ Each line passes through `opq64`, the identity, which the scalar C prints as an 
 ## Tests
 
 `tools/check_c64.py` runs, for each binary64 program of `manifest2.txt`:
-- `tests/random_hypot.c` against MPFR (bit for bit for `_cr`), on these pairs:
+- `tests/random_hypot.c` against MPFR (bit for bit for `_cr`, in each directed mode as well with `-DMATHRI_TEST_DIR`), on these pairs:
   - random words and close exponents;
-  - pairs aimed at binary64 midpoints: `y` near `√(m² - x²)`, exact midpoints from Pythagorean triples, and `y` much smaller than `x`, aimed at `x + (k + 1/2)·ulp(x)`;
+  - pairs aimed at binary64 midpoints and values: `y` near `√(m² - x²)`, exact midpoints from Pythagorean triples, and `y` much smaller than `x`, aimed at `x + (k + 1/2)·ulp(x)` or `x + k·ulp(x)`;
   - near the overflow threshold, among subnormals, and around the clamp's exponent gaps;
   - every pair of special words.
 - `tests/random_hypot_in.c` for `mathri_hypot_in`: `lo = RD(h)` and `hi = RU(h)` against MPFR, bit for bit, on the same kinds of pairs aimed at binary64 values as well as midpoints, and exact norms in the normal and the subnormal range.

@@ -92,6 +92,14 @@ It rests on `Mathri.TMD.exp_in_tmd` in [`Mathri/Exp/F64/IN/TMD.lean`](../Mathri/
 
 Without FMA, `mathri_exp_in` runs the FMA-free kernel below, and Dekker's square for `pl` (`dkE`, `Mathri/F64/Dekker.lean`).
 
+## Directed rounding modes
+
+In round-down, round-up and round-toward-zero, `mathri_exp_cr` and its SPMD versions return the end of `mathri_exp_in` that the mode selects (`Mathri.Dir64.isRound`, entry `exp` of `Mathri.Registry.dirs64`); they first run `cr`'s own program in round-to-nearest, for its exception flags, and without FMA they take the FMA-free interval version. The round-to-nearest path is unchanged. `mathri_exp_in` promises an enclosure (`ExpSpec64In`), not a strict one; `Mathri.Exp.exp_strict` ([`Mathri/Exp/F64/IN/Strict.lean`](../Mathri/Exp/F64/IN/Strict.lean)) derives the strict enclosure (`Mathri.F64.EnclX`) on every finite `x ≠ 0` from `-1074·log 2` up. There e<sup>x</sup> is no binary64: below 2<sup>-53</sup> in magnitude it lies strictly between `1` and a neighbour of `1` (`exp_tiny_ne`), up to `1024·log 2` the axiom `exp_in_tmd` keeps every binary64 away, and above it e<sup>x</sup> is beyond the largest finite value; and it is at least 2<sup>-1074</sup>, so neither end is a zero of the wrong sign (`Mathri.F64.enclX_of_ne`, [`Mathri/F64/EndsX.lean`](../Mathri/F64/EndsX.lean)). The theorem leaves out `x = 0`, where the promise does not state `[1, 1]`, and `x < -1074·log 2`, where e<sup>x</sup> < 2<sup>-1074</sup> and the promise does not state that the lower end is `+0`; the program returns those (`endsF(1, ±0)` and `[+0, 2^-1074]`), and the tests check them.
+
+`tools/check_c64.py` tests them in each mode against MPFR on random inputs and on CORE-MATH's hard cases with their neighbours (`-DMATHRI_TEST_DIR` in `tests/random_exp2_64.c`, `tests/dir64.h`, and in `tests/hard_sin64.c`), the SPMD versions against the scalar function (`tests/rmode.c`), and the flags on sampled inputs.
+
+On an AMD Ryzen 7 9700X (Zen 5, `-O2 -march=native`), with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, the scalar throughput in ns, the minimum of two alternating runs (on a busy machine: cells vary by up to 30%): `mathri_exp_cr` 8.1 in RN, 32–38 in RD, RU, RZ; `mathri_exp_in` 9.9 in RN, 21–26 in the others. That is about the cost of `mathri_exp_in` in the same mode, which pays the mode switch, plus `cr`'s own program.
+
 ## Without FMA
 
 Without FMA, `mathri_exp_p0` and `mathri_exp_cr` run the same programs with three changes to the kernel (`efnKer64` in `Mathri/Exp/F64/NoFma/Kernel.lean`):
