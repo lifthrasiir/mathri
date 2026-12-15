@@ -150,6 +150,7 @@ public import Mathri.Exp2.F64.IN.Strict
 public import Mathri.Log.F64.IN.Strict
 public import Mathri.Log2.F64.IN.Strict
 public import Mathri.Atan.F64.IN.Strict
+public import Mathri.Hypot.F64.IN.Strict
 
 @[expose] public section
 
@@ -640,6 +641,13 @@ def dirs64 : List Dir64 :=
    ⟨"atanh", .mk Real.artanh, (|·| < 1), Asinh.atanhIn,
      Asinh.ofAtanhIn Asinh.F64.IN.Inst.atanh_in Asinh.F64.IN.Inst.atanh_inNoFma,
      fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx hd⟩]
+
+/-- The binary64 families of two arguments whose `mathri_<func>_cr` takes the directed rounding modes
+from a strict interval version (`Mathri.Dir64Of2`), in the order of the C. -/
+def dirs64Of2 : List Dir64Of2 :=
+  [⟨"hypot", .mk Hypot.norm, Hypot.Inexact64, Hypot.hypotIn,
+     Hypot.ofHypotIn Hypot.F64.IN.Gen.certified Hypot.F64.IN.Gen.inNoFma,
+     fun _ h x y hx hy hd => by rw [Erased.out_mk]; exact Hypot.hypot_strict h x y hx hy hd⟩]
 
 /-- The program run outside round-to-nearest by `mathri_asinf_p0`. -/
 def asinfAny : AnyMode32 :=

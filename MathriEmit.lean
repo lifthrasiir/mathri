@@ -87,7 +87,7 @@ structure Prog where
   /-- An interval version (`mathri_<func>_in`, `Mathri.InFamily`): `acc` is not its promise. -/
   ival : Bool := false
   /-- The strict interval version whose ends the directed modes return (`Mathri.Dir32`,
-  `Mathri.Dir32Of2`, `Mathri.Dir64`): its public name and the theorem. -/
+  `Mathri.Dir32Of2`, `Mathri.Dir64`, `Mathri.Dir64Of2`): its public name and the theorem. -/
   dir : Option (String × String) := none
   /-- The theorem that the program keeps its promise in every rounding mode
   (`Mathri.Registry.anyModes32`, `anyModes32Of2`): it is printed without the rounding-mode
@@ -212,9 +212,9 @@ def dirCode (g : String) (is64 two : Bool) (L : Option Nat) (c : Code) : Code :=
       s!"MATHRI_RM_DIRV{n}({st}, {ty}, {I}, {f}, {g}_x{L}, {ty}_in)"
   return ({ p with defn := "\n".intercalate (line :: rest) }, fs')
 
-/-- A family's entry in `Mathri.Registry.dirs32`, `Mathri.Registry.dirs32Of2` or
-`Mathri.Registry.dirs64`: its name, the name of its interval family, the public name of the interval
-version, its arguments, its format, the theorem and the list. -/
+/-- A family's entry in `Mathri.Registry.dirs32`, `Mathri.Registry.dirs32Of2`,
+`Mathri.Registry.dirs64` or `Mathri.Registry.dirs64Of2`: its name, the name of its interval family,
+the public name of the interval version, its arguments, its format, the theorem and the list. -/
 structure DirRef where
   func : String
   inName : String
@@ -236,9 +236,14 @@ def DirRef.of64 (d : Dir64) : DirRef :=
   ⟨d.func, d.inF.name, d.inF.progs.name d.impl.fn, false, true,
    s!"Mathri.Dir64.isRound ({d.func} in Mathri.Registry.dirs64)", "dirs64"⟩
 
-/-- Every directed-mode entry: binary32 of one argument and of two, binary64 of one. -/
+def DirRef.of64Of2 (d : Dir64Of2) : DirRef :=
+  ⟨d.func, d.inF.name, d.inF.progs.name d.impl.fn, true, true,
+   s!"Mathri.Dir64Of2.isRound ({d.func} in Mathri.Registry.dirs64Of2)", "dirs64Of2"⟩
+
+/-- Every directed-mode entry: binary32 and binary64, of one argument and of two. -/
 def dirRefs : List DirRef :=
-  Registry.dirs32.map .of1 ++ Registry.dirs32Of2.map .of2 ++ Registry.dirs64.map .of64
+  Registry.dirs32.map .of1 ++ Registry.dirs32Of2.map .of2 ++ Registry.dirs64.map .of64 ++
+    Registry.dirs64Of2.map .of64Of2
 
 /-- `p` with the directed modes of `d`, when it is the correctly rounded program of `d`'s family. -/
 def withDir (p : Prog) (d : Option DirRef) : Except String Prog := do

@@ -3,9 +3,10 @@
 
 /* mathri_impl_hypot_cr: mathri_hypot_cr, correctly rounded.
    Lean: Mathri.Hypot.F64.hypotCR_spec
-   Without hardware FMA: an FMA-free program, Lean: Mathri.Hypot.F64.hypotCR_spec */
+   Without hardware FMA: an FMA-free program, Lean: Mathri.Hypot.F64.hypotCR_spec
+   In the directed rounding modes: the end of mathri_hypot_in the mode selects, Lean: Mathri.Dir64Of2.isRound (hypot in Mathri.Registry.dirs64Of2) */
 #if MATHRI_FMA
-MATHRI_RM_RETRY2(MATHRI_IMPL, double, mathri_impl_hypot_cr)
+MATHRI_RM_DIR2(MATHRI_IMPL, double, mathri_impl_hypot_cr, mathri_hypot_in, mathri_f64_in)
 MATHRI_IMPL double mathri_impl_hypot_cr(double x, double y) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_hypot_cr, x, y);
@@ -123,7 +124,7 @@ MATHRI_IMPL double mathri_impl_hypot_cr(double x, double y) {
   }
 }
 #else
-MATHRI_RM_RETRY2(MATHRI_IMPL, double, mathri_impl_hypot_cr)
+MATHRI_RM_DIR2(MATHRI_IMPL, double, mathri_impl_hypot_cr, mathri_hypot_in, mathri_f64_in)
 MATHRI_IMPL double mathri_impl_hypot_cr(double x, double y) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_hypot_cr, x, y);
@@ -265,7 +266,7 @@ MATHRI_IMPL double mathri_impl_hypot_cr(double x, double y) {
 
 /* mathri_impl_hypot_cr, lane by lane on 2 lanes. */
 #if MATHRI_FMA
-MATHRI_RM_RETRY2(MATHRI_IMPL, mathri_f64x2, mathri_impl_hypot_cr_x2)
+MATHRI_RM_DIRV2(MATHRI_IMPL, mathri_f64x2, mathri_i64x2, mathri_impl_hypot_cr_x2, mathri_hypot_in_x2, mathri_f64x2_in)
 MATHRI_IMPL mathri_f64x2 mathri_impl_hypot_cr_x2(mathri_f64x2 x, mathri_f64x2 y) {
   MATHRI_RM_ENTRY(mathri_impl_hypot_cr_x2, x, y);
   const mv_f64x2 xv = mv_in_f64x2(x);
@@ -481,7 +482,7 @@ MATHRI_IMPL mathri_f64x2 mathri_impl_hypot_cr_x2(mathri_f64x2 x, mathri_f64x2 y)
   return mv_out_f64x2(v124);
 }
 #else
-MATHRI_RM_RETRY2(MATHRI_IMPL, mathri_f64x2, mathri_impl_hypot_cr_x2)
+MATHRI_RM_DIRV2(MATHRI_IMPL, mathri_f64x2, mathri_i64x2, mathri_impl_hypot_cr_x2, mathri_hypot_in_x2, mathri_f64x2_in)
 MATHRI_IMPL mathri_f64x2 mathri_impl_hypot_cr_x2(mathri_f64x2 x, mathri_f64x2 y) {
   MATHRI_RM_ENTRY(mathri_impl_hypot_cr_x2, x, y);
   const mv_f64x2 xv = mv_in_f64x2(x);
@@ -722,7 +723,7 @@ MATHRI_IMPL mathri_f64x2 mathri_impl_hypot_cr_x2(mathri_f64x2 x, mathri_f64x2 y)
 /* mathri_impl_hypot_cr, lane by lane on 4 lanes. */
 #ifdef MATHRI_VEC256
 #if MATHRI_FMA
-MATHRI_RM_RETRY2(MATHRI_IMPL, mathri_f64x4, mathri_impl_hypot_cr_x4)
+MATHRI_RM_DIRV2(MATHRI_IMPL, mathri_f64x4, mathri_i64x4, mathri_impl_hypot_cr_x4, mathri_hypot_in_x4, mathri_f64x4_in)
 MATHRI_IMPL mathri_f64x4 mathri_impl_hypot_cr_x4(mathri_f64x4 x, mathri_f64x4 y) {
   MATHRI_RM_ENTRY(mathri_impl_hypot_cr_x4, x, y);
   const mv_f64x4 xv = mv_in_f64x4(x);
@@ -938,7 +939,7 @@ MATHRI_IMPL mathri_f64x4 mathri_impl_hypot_cr_x4(mathri_f64x4 x, mathri_f64x4 y)
   return mv_out_f64x4(v124);
 }
 #else
-MATHRI_RM_RETRY2(MATHRI_IMPL, mathri_f64x4, mathri_impl_hypot_cr_x4)
+MATHRI_RM_DIRV2(MATHRI_IMPL, mathri_f64x4, mathri_i64x4, mathri_impl_hypot_cr_x4, mathri_hypot_in_x4, mathri_f64x4_in)
 MATHRI_IMPL mathri_f64x4 mathri_impl_hypot_cr_x4(mathri_f64x4 x, mathri_f64x4 y) {
   MATHRI_RM_ENTRY(mathri_impl_hypot_cr_x4, x, y);
   const mv_f64x4 xv = mv_in_f64x4(x);
@@ -1180,7 +1181,7 @@ MATHRI_IMPL mathri_f64x4 mathri_impl_hypot_cr_x4(mathri_f64x4 x, mathri_f64x4 y)
 /* mathri_impl_hypot_cr, lane by lane on 8 lanes. */
 #ifdef MATHRI_VEC512
 #if MATHRI_FMA
-MATHRI_RM_RETRY2(MATHRI_IMPL, mathri_f64x8, mathri_impl_hypot_cr_x8)
+MATHRI_RM_DIRV2(MATHRI_IMPL, mathri_f64x8, mathri_i64x8, mathri_impl_hypot_cr_x8, mathri_hypot_in_x8, mathri_f64x8_in)
 MATHRI_IMPL mathri_f64x8 mathri_impl_hypot_cr_x8(mathri_f64x8 x, mathri_f64x8 y) {
   MATHRI_RM_ENTRY(mathri_impl_hypot_cr_x8, x, y);
   const mv_f64x8 xv = mv_in_f64x8(x);
@@ -1396,7 +1397,7 @@ MATHRI_IMPL mathri_f64x8 mathri_impl_hypot_cr_x8(mathri_f64x8 x, mathri_f64x8 y)
   return mv_out_f64x8(v124);
 }
 #else
-MATHRI_RM_RETRY2(MATHRI_IMPL, mathri_f64x8, mathri_impl_hypot_cr_x8)
+MATHRI_RM_DIRV2(MATHRI_IMPL, mathri_f64x8, mathri_i64x8, mathri_impl_hypot_cr_x8, mathri_hypot_in_x8, mathri_f64x8_in)
 MATHRI_IMPL mathri_f64x8 mathri_impl_hypot_cr_x8(mathri_f64x8 x, mathri_f64x8 y) {
   MATHRI_RM_ENTRY(mathri_impl_hypot_cr_x8, x, y);
   const mv_f64x8 xv = mv_in_f64x8(x);

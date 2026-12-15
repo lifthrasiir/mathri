@@ -328,8 +328,9 @@ structure InImpl {Fn : Type} (F : InFamily Fn) where
 /-! ## The directed roundings
 
 For a family listed in `Mathri.Registry.dirs32` (`Mathri.Registry.dirs32Of2` for two arguments)
-or `Mathri.Registry.dirs64` (binary64), `mathri_<func>_cr` is correctly rounded in every rounding
-mode. Round-to-nearest runs the program of the name; the directed modes (down, up, toward zero) take
+or `Mathri.Registry.dirs64` (binary64; `Mathri.Registry.dirs64Of2` for two arguments),
+`mathri_<func>_cr` is correctly rounded in every rounding mode. Round-to-nearest runs the program of
+the name; the directed modes (down, up, toward zero) take
 a cold path that runs, in round-to-nearest, the interval version of a family whose promise implies a
 strict enclosure (`Mathri.F32.EnclX`, `Mathri.F64.EnclX`) of the same function, and returns the end
 the mode selects (`Mathri.F32.sel_spec`, `Mathri.F64.sel_spec`). A zero result is exact, and the
@@ -426,6 +427,35 @@ private theorem isRound_nf (d : Dir64) {v : InNf d.inF} (_ : d.impl.nf = some v)
   F64.sel_spec hm (d.strict _ v.sound x hx hd) h0
 
 end Dir64
+
+/-- The directed roundings of a binary64 family of two arguments, as `Dir32Of2`. -/
+structure Dir64Of2 where
+  func : String
+  F : Erased (ℝ → ℝ → ℝ)
+  dom : ℝ → ℝ → Prop
+  inF : InFamily IR.Fn2DI
+  impl : InImpl inF
+  strict : ∀ f, inF.promise f → ∀ x y : Binary64, F64.Fin64 x → F64.Fin64 y →
+    dom (F64.val x) (F64.val y) → F64.EnclX (f.run x y).1 (f.run x y).2 (F.out (F64.val x) (F64.val y))
+
+namespace Dir64Of2
+
+/-- **The directed roundings** of a function of two arguments (`Dir64.isRound`). -/
+theorem isRound (d : Dir64Of2) {m : IR.Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero)
+    {x y : Binary64} (hx : F64.Fin64 x) (hy : F64.Fin64 y) (hd : d.dom (F64.val x) (F64.val y))
+    (h0 : d.F.out (F64.val x) (F64.val y) ≠ 0) :
+    F64.IsRound m (d.F.out (F64.val x) (F64.val y))
+      (F64.sel m (d.impl.fn.run x y).1 (d.impl.fn.run x y).2) :=
+  F64.sel_spec hm (d.strict _ d.impl.sound x y hx hy hd) h0
+
+/-- The same for the FMA-free variant of the interval version. -/
+private theorem isRound_nf (d : Dir64Of2) {v : InNf d.inF} (_ : d.impl.nf = some v) {m : IR.Mode}
+    (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x y : Binary64} (hx : F64.Fin64 x)
+    (hy : F64.Fin64 y) (hd : d.dom (F64.val x) (F64.val y)) (h0 : d.F.out (F64.val x) (F64.val y) ≠ 0) :
+    F64.IsRound m (d.F.out (F64.val x) (F64.val y)) (F64.sel m (v.fn.run x y).1 (v.fn.run x y).2) :=
+  F64.sel_spec hm (d.strict _ v.sound x y hx hy hd) h0
+
+end Dir64Of2
 
 /-- A correctly rounded binary32 program of one argument that rounds in every mode itself: in
 round-to-nearest it keeps the family's promise `.cr` (`impl.sound`), and in the directed modes its

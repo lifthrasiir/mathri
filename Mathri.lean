@@ -509,6 +509,7 @@ public import Mathri.Hypot.F64.CR.TinyRoot
 public import Mathri.Hypot.F64.Coarse
 public import Mathri.Hypot.F64.Dot
 public import Mathri.Hypot.F64.Fn
+public import Mathri.Hypot.F64.IN.Strict
 public import Mathri.Hypot.F64.P45.Fn
 public import Mathri.Hypot.F64.P45.Gen
 public import Mathri.Hypot.F64.P45.Spec
