@@ -143,6 +143,8 @@ The SPMD versions of the dual program run the same choice (the mode is the same 
 
 In the directed modes the dual's SPMD versions take 2.3, 1.35 and 1.26 ns per element for `sinhf` (x4, x8, x16) against 8.2, 5.0 and 3.9–6.5 for `_cr`'s, which run `mathri_<f>_in`.
 
+So `mathri_<f>_cr` runs the dual program, and its SPMD versions run the CellPoly program alone, in every mode, with no guard either (`Mathri.Registry.crModes32Spmd`; theorems `Mathri.Sinh.F32.CR.CellPoly.Gen{Sinh,Cosh,Tanh}.spec`, on `Mathri.TMD.<f>_cell` alone). Both programs round correctly in round-to-nearest, so the scalar and SPMD versions return the same results.
+
 ## Interval version
 
 `mathri_sinhf_in`, `mathri_coshf_in` and `mathri_tanhf_in` return strict enclosures `[lo, hi]` of their functions (`SinhSpec32In`, `CoshSpec32In`, `TanhSpec32In` in `Mathri/Sinh/Spec.lean`; theorems `Mathri.Sinh.sinhInFn_spec`, `coshInFn_spec`, `tanhInFn_spec` in [`Mathri/Sinh/F32/IN/Spec.lean`](../Mathri/Sinh/F32/IN/Spec.lean)). They are the binary64 kernels of `mathri_<f>_cr` without the final rounding, run on `|x|` (and negated for a negative `x` in the odd `sinh` and `tanh`), inside the interval shell of [`mathri_sinf_in`](sinf.md#interval-version) (`absInShell`, [`Mathri/Sinh/F32/IN/Fn.lean`](../Mathri/Sinh/F32/IN/Fn.lean)). Below 2<sup>-12</sup> the ends need no kernel ([`Mathri/Real/HypTiny.lean`](../Mathri/Real/HypTiny.lean)):
@@ -176,7 +178,5 @@ On the M4, with the rounding on the words in every mode and without FMA, in roun
 
 In round-down the three scalar functions were 17.5 / 3.7, 17.1 / 3.4 and 20.1 / 4.0, where the guard's mode switch cost 35.1 / 35.6, 33.2 / 34.3 and 37.6 / 38.6.
 
-In round-down, round-up and round-toward-zero, `mathri_<f>_cr` and its SPMD versions return the end of `mathri_<f>_in` that the mode selects (`Mathri.Dir32.isRound`, see the [README](../README.md#building)). Past the overflow threshold that end is the largest finite binary32 or `±∞`, as IEEE 754 rounds in those modes. They run `mathri_<f>_cr`'s own program first in round-to-nearest, for its exception flags.
-
-Their timings in each mode are in the table of [Timings](#timings).
+`mathri_<f>_cr` and its SPMD versions have no guard: outside round-to-nearest-even the scalar program runs the CellPoly program, and the SPMD versions run it in every mode ([Every rounding mode](#every-rounding-mode)). The M4 timings of [Timings](#timings) in RD, RU and RZ, and those of the SPMD versions in RN, are of the previous programs, which returned the end of `mathri_<f>_in` that the mode selects behind a mode switch.
 

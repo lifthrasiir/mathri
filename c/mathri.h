@@ -289,7 +289,7 @@ MATHRI_GRID32(MATHRI_DECL32_2, atan2f)
 /* sinhf: for every finite binary32 x with |sinh(x)| < 2^128, mathri_sinhf_pN(x) is finite and
    within 2^N ulp of sinh(x), and mathri_sinhf_cr(x) is sinh(x) correctly rounded to nearest-even;
    past that it returns +-inf, as do +-inf; +-0 give +-0, NaN gives NaN.
-   mathri_sinhf_cr runs mathri_sinhf_cr (Lean: Mathri.Sinh.F32.Inst.sinhf_cr (axiom: Mathri.TMD.sinhf_tmd)),
+   mathri_sinhf_cr runs mathri_sinhf_cr (Lean: Mathri.Sinh.F32.CR.CellPoly.Inst.sinhf_spec (axiom: Mathri.TMD.sinhf_tmd, Mathri.TMD.sinhf_cell)),
    mathri_sinhf_p0..p22 run mathri_sinhf_p0 (Lean: Mathri.Sinh.F32.P0.Inst.sinhf_p0).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, sinhf)
@@ -297,7 +297,7 @@ MATHRI_GRID32(MATHRI_DECL32, sinhf)
 /* coshf: for every finite binary32 x with cosh(x) < 2^128, mathri_coshf_pN(x) is finite and
    within 2^N ulp of cosh(x), and mathri_coshf_cr(x) is cosh(x) correctly rounded to nearest-even;
    past that it returns +inf, as do +-inf; NaN gives NaN.
-   mathri_coshf_cr runs mathri_coshf_cr (Lean: Mathri.Sinh.F32.Inst.coshf_cr (axiom: Mathri.TMD.coshf_tmd)),
+   mathri_coshf_cr runs mathri_coshf_cr (Lean: Mathri.Sinh.F32.CR.CellPoly.Inst.coshf_spec (axiom: Mathri.TMD.coshf_tmd, Mathri.TMD.coshf_cell)),
    mathri_coshf_p0..p22 run mathri_coshf_p0 (Lean: Mathri.Sinh.F32.P0.Inst.coshf_p0).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, coshf)
@@ -305,7 +305,7 @@ MATHRI_GRID32(MATHRI_DECL32, coshf)
 /* tanhf: for every finite binary32 x, mathri_tanhf_pN(x) is finite and within 2^N ulp of
    tanh(x), and mathri_tanhf_cr(x) is tanh(x) correctly rounded to nearest-even; +-inf give +-1,
    +-0 give +-0, NaN gives NaN.
-   mathri_tanhf_cr runs mathri_tanhf_cr (Lean: Mathri.Sinh.F32.Inst.tanhf_cr (axiom: Mathri.TMD.tanhf_tmd)),
+   mathri_tanhf_cr runs mathri_tanhf_cr (Lean: Mathri.Sinh.F32.CR.CellPoly.Inst.tanhf_spec (axiom: Mathri.TMD.tanhf_tmd, Mathri.TMD.tanhf_cell)),
    mathri_tanhf_p0..p22 run mathri_tanhf_p0 (Lean: Mathri.Sinh.F32.P0.Inst.tanhf_p0).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, tanhf)

@@ -46,8 +46,9 @@ def anySinhf (c : CertifiedSinhf) (h : ∀ m : IR.Mode, SinhSpec32 (c.fn.runM m)
     (thm : String) : AnyMode32 :=
   ⟨sinhf, sinhfOn, fun _ a => by cases a <;> exact Iff.rfl, ofSinhf c, h, thm⟩
 
-def ofSinhfCR (c : CertifiedSinhfCR) : Impl sinhf :=
-  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.sinhf_tmd", c.sound, none⟩
+/-- A correctly rounded program of `sinhf`, resting on the axioms `ax`. -/
+def ofSinhfCR (c : CertifiedSinhfCR) (ax : String := "Mathri.TMD.sinhf_tmd") : Impl sinhf :=
+  ⟨c.fn, .cr, c.theorem_, some ax, c.sound, none⟩
 
 /-- The promise of `mathri_coshf_<acc>`. -/
 def coshfPromise (f : IR.Fn1) : Acc → Prop
@@ -82,8 +83,9 @@ def anyCoshf (c : CertifiedCoshf) (h : ∀ m : IR.Mode, CoshSpec32 (c.fn.runM m)
     (thm : String) : AnyMode32 :=
   ⟨coshf, coshfOn, fun _ a => by cases a <;> exact Iff.rfl, ofCoshf c, h, thm⟩
 
-def ofCoshfCR (c : CertifiedCoshfCR) : Impl coshf :=
-  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.coshf_tmd", c.sound, none⟩
+/-- A correctly rounded program of `coshf`, resting on the axioms `ax`. -/
+def ofCoshfCR (c : CertifiedCoshfCR) (ax : String := "Mathri.TMD.coshf_tmd") : Impl coshf :=
+  ⟨c.fn, .cr, c.theorem_, some ax, c.sound, none⟩
 
 /-- The promise of `mathri_tanhf_<acc>`. -/
 def tanhfPromise (f : IR.Fn1) : Acc → Prop
@@ -118,8 +120,9 @@ def anyTanhf (c : CertifiedTanhf) (h : ∀ m : IR.Mode, TanhSpec32 (c.fn.runM m)
     (thm : String) : AnyMode32 :=
   ⟨tanhf, tanhfOn, fun _ a => by cases a <;> exact Iff.rfl, ofTanhf c, h, thm⟩
 
-def ofTanhfCR (c : CertifiedTanhfCR) : Impl tanhf :=
-  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.tanhf_tmd", c.sound, none⟩
+/-- A correctly rounded program of `tanhf`, resting on the axioms `ax`. -/
+def ofTanhfCR (c : CertifiedTanhfCR) (ax : String := "Mathri.TMD.tanhf_tmd") : Impl tanhf :=
+  ⟨c.fn, .cr, c.theorem_, some ax, c.sound, none⟩
 
 /-- The interval version of `sinhf`. -/
 def sinhfIn : InFamily IR.Fn1I where

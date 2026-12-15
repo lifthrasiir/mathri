@@ -98,6 +98,7 @@ public import Mathri.Asinh.F64.CR.Inst
 public import Mathri.Asinh.F64.IN.Inst
 public import Mathri.Asinh.Promise
 public import Mathri.Sinh.F32.Inst
+public import Mathri.Sinh.F32.CR.CellPoly.Inst
 public import Mathri.Sinh.F32.P0.Inst
 public import Mathri.Sinh.F64.Inst
 public import Mathri.Sinh.F64.P0.GenTanh
@@ -305,17 +306,23 @@ def atan2f : Fam where
 def sinhf : Fam where
   F := Sinh.sinhf
   ladder := [memN Sinh.ofSinhf Sinh.F32.P0.Inst.sinhf_p0 Sinh.F32.P0.Inst.sinhf_p0NoFma,
-    sole Sinh.ofSinhfCR Sinh.F32.Inst.sinhf_cr]
+    { impl := Sinh.ofSinhfCR Sinh.F32.CR.CellPoly.Inst.sinhf_cr
+        "Mathri.TMD.sinhf_tmd, Mathri.TMD.sinhf_cell"
+      spmd := some (Sinh.ofSinhfCR Sinh.F32.CR.CellPoly.GenSinh.cr "Mathri.TMD.sinhf_cell") }]
 
 def coshf : Fam where
   F := Sinh.coshf
   ladder := [memN Sinh.ofCoshf Sinh.F32.P0.Inst.coshf_p0 Sinh.F32.P0.Inst.coshf_p0NoFma,
-    sole Sinh.ofCoshfCR Sinh.F32.Inst.coshf_cr]
+    { impl := Sinh.ofCoshfCR Sinh.F32.CR.CellPoly.Inst.coshf_cr
+        "Mathri.TMD.coshf_tmd, Mathri.TMD.coshf_cell"
+      spmd := some (Sinh.ofCoshfCR Sinh.F32.CR.CellPoly.GenCosh.cr "Mathri.TMD.coshf_cell") }]
 
 def tanhf : Fam where
   F := Sinh.tanhf
   ladder := [memN Sinh.ofTanhf Sinh.F32.P0.Inst.tanhf_p0 Sinh.F32.P0.Inst.tanhf_p0NoFma,
-    sole Sinh.ofTanhfCR Sinh.F32.Inst.tanhf_cr]
+    { impl := Sinh.ofTanhfCR Sinh.F32.CR.CellPoly.Inst.tanhf_cr
+        "Mathri.TMD.tanhf_tmd, Mathri.TMD.tanhf_cell"
+      spmd := some (Sinh.ofTanhfCR Sinh.F32.CR.CellPoly.GenTanh.cr "Mathri.TMD.tanhf_cell") }]
 
 def asinhf : Fam where
   F := Asinh.asinhf
@@ -549,12 +556,6 @@ def dirs32 : List Dir32 :=
      fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
    ⟨"tanf", .mk Real.tan, fun _ => True, Tan.tanfIn, Tan.ofTanfIn Tan.F32.IN.Gen.certified,
      fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
-   ⟨"sinhf", .mk Real.sinh, fun _ => True, Sinh.sinhfIn, Sinh.ofSinhfIn Sinh.F32.IN.Inst.sinhf_in,
-     fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
-   ⟨"coshf", .mk Real.cosh, fun _ => True, Sinh.coshfIn, Sinh.ofCoshfIn Sinh.F32.IN.Inst.coshf_in,
-     fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
-   ⟨"tanhf", .mk Real.tanh, fun _ => True, Sinh.tanhfIn, Sinh.ofTanhfIn Sinh.F32.IN.Inst.tanhf_in,
-     fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
    ⟨"asinhf", .mk Real.arsinh, fun _ => True, Asinh.asinhfIn,
      Asinh.ofAsinhfIn Asinh.F32.IN.Inst.asinhf_in,
      fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
@@ -677,12 +678,47 @@ def crModes32 : List CRMode32 :=
    ⟨Pi.pi32 .tan, .mk fun x => Real.tan (Real.pi * x), (¬ TMD.pifSpecial .tan ·),
      Pi.ofPi32 Pi.F32.CR.CellPoly.Inst.tanpif_cr, rfl, fun {m} _ x hx hd _ => by
        rw [Erased.out_mk]; exact (Pi.F32.CR.CellPoly.Inst.tanpif_spec m).1 x hx fun n e => hd ⟨n, e⟩,
-     "Mathri.Pi.F32.CR.CellPoly.Inst.tanpif_spec"⟩]
+     "Mathri.Pi.F32.CR.CellPoly.Inst.tanpif_spec"⟩,
+   ⟨Sinh.sinhf, .mk Real.sinh, fun _ => True,
+     Sinh.ofSinhfCR Sinh.F32.CR.CellPoly.Inst.sinhf_cr "Mathri.TMD.sinhf_tmd, Mathri.TMD.sinhf_cell",
+     rfl,
+     fun {m} _ x hx _ h0 => by
+       rw [Erased.out_mk] at h0 ⊢
+       exact (Sinh.F32.CR.CellPoly.Inst.sinhf_spec m).1 x hx fun e => h0 (by rw [e, Real.sinh_zero]),
+     "Mathri.Sinh.F32.CR.CellPoly.Inst.sinhf_spec"⟩,
+   ⟨Sinh.coshf, .mk Real.cosh, fun _ => True,
+     Sinh.ofCoshfCR Sinh.F32.CR.CellPoly.Inst.coshf_cr "Mathri.TMD.coshf_tmd, Mathri.TMD.coshf_cell",
+     rfl,
+     fun {m} _ x hx _ _ => by rw [Erased.out_mk]; exact (Sinh.F32.CR.CellPoly.Inst.coshf_spec m).1 x hx,
+     "Mathri.Sinh.F32.CR.CellPoly.Inst.coshf_spec"⟩,
+   ⟨Sinh.tanhf, .mk Real.tanh, fun _ => True,
+     Sinh.ofTanhfCR Sinh.F32.CR.CellPoly.Inst.tanhf_cr "Mathri.TMD.tanhf_tmd, Mathri.TMD.tanhf_cell",
+     rfl,
+     fun {m} _ x hx _ h0 => by
+       rw [Erased.out_mk] at h0 ⊢
+       exact (Sinh.F32.CR.CellPoly.Inst.tanhf_spec m).1 x hx fun e => h0 (by rw [e, Real.tanh_zero]),
+     "Mathri.Sinh.F32.CR.CellPoly.Inst.tanhf_spec"⟩]
 
 /-- The SPMD versions' programs (`Mathri.Member.spmd`) of entries of `crModes32` that round in every
 mode themselves (`Mathri.CRMode32`, with the SPMD program as `impl`): the SPMD versions are printed
 without the guard as well. -/
-def crModes32Spmd : List CRMode32 := []
+def crModes32Spmd : List CRMode32 :=
+  [⟨Sinh.sinhf, .mk Real.sinh, fun _ => True,
+     Sinh.ofSinhfCR Sinh.F32.CR.CellPoly.GenSinh.cr "Mathri.TMD.sinhf_cell", rfl,
+     fun {m} _ x hx _ h0 => by
+       rw [Erased.out_mk] at h0 ⊢
+       exact (Sinh.F32.CR.CellPoly.GenSinh.spec m).1 x hx fun e => h0 (by rw [e, Real.sinh_zero]),
+     "Mathri.Sinh.F32.CR.CellPoly.GenSinh.spec"⟩,
+   ⟨Sinh.coshf, .mk Real.cosh, fun _ => True,
+     Sinh.ofCoshfCR Sinh.F32.CR.CellPoly.GenCosh.cr "Mathri.TMD.coshf_cell", rfl,
+     fun {m} _ x hx _ _ => by rw [Erased.out_mk]; exact (Sinh.F32.CR.CellPoly.GenCosh.spec m).1 x hx,
+     "Mathri.Sinh.F32.CR.CellPoly.GenCosh.spec"⟩,
+   ⟨Sinh.tanhf, .mk Real.tanh, fun _ => True,
+     Sinh.ofTanhfCR Sinh.F32.CR.CellPoly.GenTanh.cr "Mathri.TMD.tanhf_cell", rfl,
+     fun {m} _ x hx _ h0 => by
+       rw [Erased.out_mk] at h0 ⊢
+       exact (Sinh.F32.CR.CellPoly.GenTanh.spec m).1 x hx fun e => h0 (by rw [e, Real.tanh_zero]),
+     "Mathri.Sinh.F32.CR.CellPoly.GenTanh.spec"⟩]
 
 /-- The binary32 programs proved in every rounding mode (`Mathri.AnyMode32`): printed without the
 rounding-mode guard. -/
