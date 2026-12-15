@@ -36,6 +36,10 @@ import Mathri.Asinh.F32.CR.TMDProof
 import Mathri.Asinh.F32.Inst
 import Mathri.Sinh.F32.CR.TMDProof
 import Mathri.Sinh.F32.Inst
+import Mathri.Sinh.F32.CR.CellPoly.TMDProof
+import Mathri.Sinh.F32.CR.CellPoly.GenSinh
+import Mathri.Sinh.F32.CR.CellPoly.GenCosh
+import Mathri.Sinh.F32.CR.CellPoly.GenTanh
 import Mathri.Atan.F32.CR.TMDProof
 import Mathri.Atan.F32.CR.TMDAcos
 import Mathri.Atan.F32.CR.TMDAtan
@@ -175,6 +179,36 @@ theorem tanhf_cr : Mathri.Sinh.TanhSpec32CR
       "mathri_tanhf_cr").run :=
   Mathri.Sinh.tanhfFn_cr Mathri.Sinh.F32.Inst.inst _ Mathri.Sinh.F32.Inst.tanhf_hard tanhf_tmd
     Mathri.Sinh.F32.Inst.tanhf_zero
+
+/-- `Mathri.TMD.sinhf_cell`, proved (`Mathri.Sinh.F32.CR.CellPoly.TMDProof`). -/
+theorem sinhf_cell : type_of% Mathri.TMD.sinhf_cell := Mathri.TMD.sinhf_cell_proved
+
+/-- The CellPoly `mathri_sinhf_cr` is correctly rounded in every rounding mode, with no axiom beyond
+Lean's. -/
+theorem sinhf_cell_cr (m : Mathri.IR.Mode) :
+    Mathri.Sinh.SinhSpec32RM m (Mathri.Sinh.F32.CR.CellPoly.GenSinh.fn.runM m) :=
+  Mathri.Sinh.hcpSinhFn_spec Mathri.Sinh.F32.CR.CellPoly.GenSinh.ok sinhf_cell
+    Mathri.Sinh.F32.CR.CellPoly.GenSinh.hashOK _ m
+
+/-- `Mathri.TMD.coshf_cell`, proved (`Mathri.Sinh.F32.CR.CellPoly.TMDProof`). -/
+theorem coshf_cell : type_of% Mathri.TMD.coshf_cell := Mathri.TMD.coshf_cell_proved
+
+/-- The CellPoly `mathri_coshf_cr` is correctly rounded in every rounding mode, with no axiom beyond
+Lean's. -/
+theorem coshf_cell_cr (m : Mathri.IR.Mode) :
+    Mathri.Sinh.CoshSpec32RM m (Mathri.Sinh.F32.CR.CellPoly.GenCosh.fn.runM m) :=
+  Mathri.Sinh.hcpCoshFn_spec Mathri.Sinh.F32.CR.CellPoly.GenCosh.ok coshf_cell
+    Mathri.Sinh.F32.CR.CellPoly.GenCosh.hashOK _ m
+
+/-- `Mathri.TMD.tanhf_cell`, proved (`Mathri.Sinh.F32.CR.CellPoly.TMDProof`). -/
+theorem tanhf_cell : type_of% Mathri.TMD.tanhf_cell := Mathri.TMD.tanhf_cell_proved
+
+/-- The CellPoly `mathri_tanhf_cr` is correctly rounded in every rounding mode, with no axiom beyond
+Lean's. -/
+theorem tanhf_cell_cr (m : Mathri.IR.Mode) :
+    Mathri.Sinh.TanhSpec32RM m (Mathri.Sinh.F32.CR.CellPoly.GenTanh.fn.runM m) :=
+  Mathri.Sinh.hcpTanhFn_spec Mathri.Sinh.F32.CR.CellPoly.GenTanh.ok tanhf_cell
+    Mathri.Sinh.F32.CR.CellPoly.GenTanh.hashOK _ m
 
 /-- `Mathri.TMD.asinhf_tmd`, proved (`Mathri.Asinh.F32.CR.TMDProof`). -/
 theorem asinhf_tmd : type_of% Mathri.TMD.asinhf_tmd := Mathri.TMD.asinhf_tmd_proved
