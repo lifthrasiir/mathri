@@ -92,6 +92,7 @@ public import Mathri.Atan.F64.P0.Inst
 public import Mathri.Atan.F64.P0.SqInst
 public import Mathri.Atan.Promise
 public import Mathri.Asinh.F32.Inst
+public import Mathri.Asinh.F32.CR.CellPoly.Inst
 public import Mathri.Asinh.F32.P0.Inst
 public import Mathri.Asinh.F64.Inst
 public import Mathri.Asinh.F64.CR.Inst
@@ -333,17 +334,17 @@ def tanhf : Fam where
 def asinhf : Fam where
   F := Asinh.asinhf
   ladder := [memN Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0 Asinh.F32.P0.Inst.asinhf_p0NoFma,
-    sole Asinh.ofAsinhfCR Asinh.F32.Inst.asinhf_cr]
+    sole Asinh.ofAsinhfCR Asinh.F32.CR.CellPoly.Inst.asinhf_cr]
 
 def acoshf : Fam where
   F := Asinh.acoshf
   ladder := [memN Asinh.ofAcoshf Asinh.F32.P0.Inst.acoshf_p0 Asinh.F32.P0.Inst.acoshf_p0NoFma,
-    sole Asinh.ofAcoshfCR Asinh.F32.Inst.acoshf_cr]
+    sole Asinh.ofAcoshfCR Asinh.F32.CR.CellPoly.Inst.acoshf_cr]
 
 def atanhf : Fam where
   F := Asinh.atanhf
   ladder := [memN Asinh.ofAtanhf Asinh.F32.P0.Inst.atanhf_p0 Asinh.F32.P0.Inst.atanhf_p0NoFma,
-    sole Asinh.ofAtanhfCR Asinh.F32.Inst.atanhf_cr]
+    sole Asinh.ofAtanhfCR Asinh.F32.CR.CellPoly.Inst.atanhf_cr]
 
 def sin : Fam where
   F := Sin.sin
@@ -561,16 +562,7 @@ def dirs32 : List Dir32 :=
    ⟨"cosf", .mk Real.cos, fun _ => True, Cos.cosfIn, Cos.ofCosfIn Cos.F32.IN.Gen.certified,
      fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
    ⟨"tanf", .mk Real.tan, fun _ => True, Tan.tanfIn, Tan.ofTanfIn Tan.F32.IN.Gen.certified,
-     fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
-   ⟨"asinhf", .mk Real.arsinh, fun _ => True, Asinh.asinhfIn,
-     Asinh.ofAsinhfIn Asinh.F32.IN.Inst.asinhf_in,
-     fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
-   ⟨"acoshf", .mk Real.arcosh, (1 ≤ ·), Asinh.acoshfIn,
-     Asinh.ofAcoshfIn Asinh.F32.IN.Inst.acoshf_in,
-     fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx hd⟩,
-   ⟨"atanhf", .mk Real.artanh, (|·| < 1), Asinh.atanhfIn,
-     Asinh.ofAtanhfIn Asinh.F32.IN.Inst.atanhf_in,
-     fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx hd⟩]
+     fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩]
 
 /-- The families of two arguments whose `mathri_<func>_cr` takes the directed rounding modes from a
 strict interval version (`Mathri.Dir32Of2`), in the order of the C. -/
@@ -731,7 +723,26 @@ def crModes32 : List CRMode32 :=
      fun {m} _ x hx _ h0 => by
        rw [Erased.out_mk] at h0 ⊢
        exact (Sinh.F32.CR.CellPoly.Inst.tanhf_spec m).1 x hx fun e => h0 (by rw [e, Real.tanh_zero]),
-     "Mathri.Sinh.F32.CR.CellPoly.Inst.tanhf_spec"⟩]
+     "Mathri.Sinh.F32.CR.CellPoly.Inst.tanhf_spec"⟩,
+   ⟨Asinh.asinhf, .mk Real.arsinh, fun _ => True,
+     Asinh.ofAsinhfCR Asinh.F32.CR.CellPoly.Inst.asinhf_cr, rfl,
+     fun {m} _ x hx _ h0 => by
+       rw [Erased.out_mk] at h0 ⊢
+       exact (Asinh.F32.CR.CellPoly.Inst.asinhf_spec m).1 x hx
+         fun e => h0 (by rw [e, Real.arsinh_zero]),
+     "Mathri.Asinh.F32.CR.CellPoly.Inst.asinhf_spec"⟩,
+   ⟨Asinh.acoshf, .mk Real.arcosh, (1 ≤ ·),
+     Asinh.ofAcoshfCR Asinh.F32.CR.CellPoly.Inst.acoshf_cr, rfl,
+     fun {m} _ x hx hd _ => by
+       rw [Erased.out_mk]; exact (Asinh.F32.CR.CellPoly.Inst.acoshf_spec m).1 x hx hd,
+     "Mathri.Asinh.F32.CR.CellPoly.Inst.acoshf_spec"⟩,
+   ⟨Asinh.atanhf, .mk Real.artanh, (|·| < 1),
+     Asinh.ofAtanhfCR Asinh.F32.CR.CellPoly.Inst.atanhf_cr, rfl,
+     fun {m} _ x hx hd h0 => by
+       rw [Erased.out_mk] at h0 ⊢
+       exact (Asinh.F32.CR.CellPoly.Inst.atanhf_spec m).1 x hx hd
+         fun e => h0 (by rw [e, Real.artanh_zero]),
+     "Mathri.Asinh.F32.CR.CellPoly.Inst.atanhf_spec"⟩]
 
 /-- The SPMD versions' programs (`Mathri.Member.spmd`) of entries of `crModes32` that round in every
 mode themselves (`Mathri.CRMode32`, with the SPMD program as `impl`): the SPMD versions are printed

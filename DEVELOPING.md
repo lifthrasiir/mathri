@@ -31,7 +31,7 @@ A plain `lake build` starts every ready module at once and can go past that limi
 The proofs assume round-to-nearest. Which functions handle the other modes, and how, is listed in [`Mathri/Registry.lean`](Mathri/Registry.lean) and stated in [`Mathri/Promise.lean`](Mathri/Promise.lean):
 
 * `dirs32`, `dirs32Of2`, `dirs64`, `dirs64Of2`: correctly rounded in every mode, by running the interval version in a directed mode;
-* `crModes32`: correctly rounded in every mode by the same program, no guard (`exp2f`, `expf`, `log2f`, `logf`, `atanf`, `asinf`, `acosf`, [docs/cellpoly.md](docs/cellpoly.md); `sinpif`, `cospif`, `tanpif`, `sinhf`, `coshf`, `tanhf` run their table program in round-to-nearest-even and CellPoly in the other modes, `Mathri.F32.dualFn`); `crModes32Spmd`: SPMD programs (`Member.spmd`) of those that round in every mode as well, also without the guard (`sinhf`, `coshf`, `tanhf`: CellPoly alone);
+* `crModes32`: correctly rounded in every mode by the same program, no guard (`exp2f`, `expf`, `log2f`, `logf`, `atanf`, `asinf`, `acosf`, `asinhf`, `acoshf`, `atanhf`, [docs/cellpoly.md](docs/cellpoly.md); `sinpif`, `cospif`, `tanpif`, `sinhf`, `coshf`, `tanhf` run their table program in round-to-nearest-even and CellPoly in the other modes, `Mathri.F32.dualFn`); `crModes32Spmd`: SPMD programs (`Member.spmd`) of those that round in every mode as well, also without the guard (`sinhf`, `coshf`, `tanhf`: CellPoly alone);
 * `anyModes32`, `anyModes32Of2`: no guard, the error bound proved in every mode;
 * `altModes32`: outside round-to-nearest, a program of the same function from `anyModes32` with a promise at least as strong;
 * the others: round-to-nearest is set for the call and restored afterwards.

@@ -243,7 +243,8 @@ def cpAsinhIR (W : CPWords) (E : List (Nat × Nat)) (H : ExHash) : Exp [.f32] .f
       (cpExcSIR H E (cpSignIR (cpKerIR W cpArgAsIR)))
       (.add (v# 2) (v# 2)))))
 
-/-- The MathriIR of `atanhf`. -/
+/-- The MathriIR of `atanhf`. Outside `[-1, 1]` and for a NaN, a quiet NaN that raises invalid for
+a non-NaN `x` (`Exp.flag`); at `±1`, `x / 0` raises divide-by-zero. -/
 def cpAtanhIR (W : CPWords) (E : List (Nat × Nat)) (H : ExHash) : Exp [.f32] .f32 :=
   .let_ (.bits (v# 0))
   (.let_ (.and (v# 0) (.word 0x7fffffff#32))
@@ -252,9 +253,10 @@ def cpAtanhIR (W : CPWords) (E : List (Nat × Nat)) (H : ExHash) : Exp [.f32] .f
     (.ite (.ult (v# 0) (.word 0x3f800000#32))
       (cpExcSIR H E (cpSignIR (.mul64 (cpKerIR W cpArgAtIR) (.f64 wHalf64))))
       (.ite (.eq (v# 0) (.word 0x3f800000#32)) (.div (v# 2) (.f32 0))
-        (.ofBits (.word 0x7fc00000#32))))))
+        (.flag .invalid (v# 2) (.ofBits (.word 0x7fc00000#32)))))))
 
-/-- The MathriIR of `acoshf`: the word of `x` serves as `ax` and `ux` (the domain is positive). -/
+/-- The MathriIR of `acoshf`: the word of `x` serves as `ax` and `ux` (the domain is positive).
+Below 1 and for a NaN, a quiet NaN that raises invalid for a non-NaN `x` (`Exp.flag`). -/
 def cpAcoshIR (W : CPWords) (E : List (Nat × Nat)) (H : ExHash) : Exp [.f32] .f32 :=
   -- [ux, x]
   .let_ (.bits (v# 0))
@@ -264,7 +266,7 @@ def cpAcoshIR (W : CPWords) (E : List (Nat × Nat)) (H : ExHash) : Exp [.f32] .f
     (cpExcSIR H E (.rnd (cpKerIR W cpArgAcIR)))
     (.ite (.eq (v# 0) (.word 0x3f800000#32)) (.f32 0)
       (.ite (.eq (v# 0) (.word 0x7f800000#32)) (.ofBits (.word 0x7f800000#32))
-        (.ofBits (.word 0x7fc00000#32))))))
+        (.flag .invalid (v# 2) (.ofBits (.word 0x7fc00000#32)))))))
 
 /-- The programs. -/
 def cpAsinhFn (W : CPWords) (E : List (Nat × Nat)) (H : ExHash) (name : String) : Fn1 :=

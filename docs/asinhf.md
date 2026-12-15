@@ -80,7 +80,7 @@ These programs use no FMA (the `log2` kernel is its FMA-free one). `mathri_<f>_c
 
 ## Correct rounding
 
-`mathri_<f>_cr` is the same program with the hard cases of its TMD axiom as exceptions, keyed on the word of `|x|` for `asinhf` and `atanhf` and on the word of `x` for `acoshf`. The axioms `Mathri.TMD.asinhf_tmd`, `acoshf_tmd` and `atanhf_tmd` in [`Mathri/Asinh/F32/CR/TMD.lean`](../Mathri/Asinh/F32/CR/TMD.lean) take the margin `16·2^-53·|F|` around every input of the domain: the kernel bound, the same for the three. The domain is the words `0 … 0x7f7fffff` for `asinhf` (the finite `x ≥ +0`), `0x3f800000 … 0x7f7fffff` for `acoshf` and `0 … 0x3f7fffff` for `atanhf` (`+0 ≤ x < 1`). [`tools/tmd_asinhf.c`](../tools/tmd_asinhf.c) decided them with MPFR, with `F` enclosed at 128 bits by directed roundings and an input listed exactly when `RN(lo - b)` and `RN(hi + b)` differ, and found 55, 50 and 5 hard cases. The exceptions return the listed words; `HardOK` checks only that the words are finite binary32 values (`asinhf_hard`, `acoshf_hard`, `atanhf_hard`), and the axiom gives their values. The three promises are `asinhfG_cr`, `acoshfG_cr` and `atanhfG_cr` in `Spec.lean`, under `HypTMD`.
+The previous `mathri_<f>_cr` (`Mathri.Asinh.F32.Inst`, replaced by the [CellPoly](#cellpoly) program) is the same program with the hard cases of its TMD axiom as exceptions, keyed on the word of `|x|` for `asinhf` and `atanhf` and on the word of `x` for `acoshf`. The axioms `Mathri.TMD.asinhf_tmd`, `acoshf_tmd` and `atanhf_tmd` in [`Mathri/Asinh/F32/CR/TMD.lean`](../Mathri/Asinh/F32/CR/TMD.lean) take the margin `16·2^-53·|F|` around every input of the domain: the kernel bound, the same for the three. The domain is the words `0 … 0x7f7fffff` for `asinhf` (the finite `x ≥ +0`), `0x3f800000 … 0x7f7fffff` for `acoshf` and `0 … 0x3f7fffff` for `atanhf` (`+0 ≤ x < 1`). [`tools/tmd_asinhf.c`](../tools/tmd_asinhf.c) decided them with MPFR, with `F` enclosed at 128 bits by directed roundings and an input listed exactly when `RN(lo - b)` and `RN(hi + b)` differ, and found 55, 50 and 5 hard cases. The exceptions return the listed words; `HardOK` checks only that the words are finite binary32 values (`asinhf_hard`, `acoshf_hard`, `atanhf_hard`), and the axiom gives their values. The three promises are `asinhfG_cr`, `acoshfG_cr` and `atanhfG_cr` in `Spec.lean`, under `HypTMD`.
 
 The exhaustive test `tests/exhaustive_sinf_cr.c` checks each function against MPFR on all 2<sup>32</sup> words, bit for bit (`tools/check_c.py`, with `ONLY` to select the function).
 
@@ -122,14 +122,24 @@ On the M4, without FMA and with the rounding on the words in every mode, in roun
 
 In round-down the scalar functions were 28.5 / 6.3, 25.3 / 5.7 and 24.4 / 5.5, where the guard's mode switch cost 44.7 / 44.9, 40.0 / 40.7 and 40.9 / 41.6.
 
-In round-down, round-up and round-toward-zero, `mathri_<f>_cr` and its SPMD versions return the end of `mathri_<f>_in` that the mode selects (`Mathri.Dir32.isRound`, see the [README](../README.md#building)), on the domain of the function. They run `mathri_<f>_cr`'s own program first in round-to-nearest, for its exception flags.
+`mathri_<f>_cr` and its SPMD versions run the [CellPoly](#cellpoly) program in every mode, with no rounding-mode guard (`Mathri.Registry.crModes32`). The previous `mathri_<f>_cr` returned, in round-down, round-up and round-toward-zero, the end of `mathri_<f>_in` that the mode selects (`Mathri.Dir32.isRound`), after running its own program in round-to-nearest for the exception flags.
 
 Their timings in each mode are in the table of [Timings](#timings).
 
 
 ## CellPoly
 
-A one-polynomial `mathri_<f>_cr` for each function, after [cellpoly.md](cellpoly.md): one binary64 program with no rounding-mode guard whose result lies in the rounding cell of `F(x)` on the 25-bit grid (`Mathri.F32.g25`), so that its last conversion rounds as `F(x)` does in each of FloatLib's six modes. It is written by the generator (`tools/cellpoly`, `src/funcs/asinh.rs`) as `tools/cellpoly/generated/{asinhf,acoshf,atanhf}.c`; it is not yet the library's `mathri_<f>_cr`.
+A one-polynomial `mathri_<f>_cr` for each function, after [cellpoly.md](cellpoly.md): one binary64 program with no rounding-mode guard whose result lies in the rounding cell of `F(x)` on the 25-bit grid (`Mathri.F32.g25`), so that its last conversion rounds as `F(x)` does in each of FloatLib's six modes. It is written by the generator (`tools/cellpoly`, `src/funcs/asinh.rs`) as `tools/cellpoly/generated/{asinhf,acoshf,atanhf}.c`. It is the library's `mathri_<f>_cr` and its SPMD versions in every mode (`Mathri.Registry.crModes32`, with the theorems `Mathri.Asinh.F32.CR.CellPoly.Inst.<f>_spec`).
+
+On a Zen 5 (MinGW gcc 15, `-O2 -march=native -ffp-contract=off`), round-to-nearest, latency / throughput in ns, the previous program → CellPoly, the minimum of three alternating runs (two sets agree):
+
+| | scalar | x4 | x8 | x16 |
+|-|-|-|-|-|
+| `asinhf` | 25.7 / 10.3 → 21.6 / 6.66 | 31.7 / 5.02 → 28.1 / 3.20 | 35.7 / 2.77 → 33.6 / 2.21 | 45.2 / 2.09 → 40.3 / 1.83 |
+| `acoshf` | 20.1 / 8.36 → 16.9 / 4.80 | 28.0 / 4.32 → 22.1 / 2.26 | 31.6 / 2.42 → 26.5 / 1.62 | 42.5 / 1.90 → 34.9 / 1.52 |
+| `atanhf` | – / 7.64 → – / 5.20 | 6.5 / 4.32 → 7.4 / 2.01 | 9.3 / 2.20 → 10.0 / 1.32 | 44.2 / 1.78 → 32.2 / 1.26 |
+
+The benchmark's latency chain of the scalar `atanhf` does not measure the function (about 1 ns either way). Other builds loaded the machine; several cells' runs differ by more than 15%.
 
     asinh, atanh: |x| < 2^-12    (float)(x·(1 ∓ 2^-26))           exact; inside the cell next to x
     acosh: x = 1                 +0

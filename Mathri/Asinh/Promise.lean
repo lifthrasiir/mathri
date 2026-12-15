@@ -47,7 +47,7 @@ def anyAsinhf (c : CertifiedAsinhf) (h : ∀ m : IR.Mode, AsinhSpec32 (c.fn.runM
   ⟨asinhf, asinhfOn, fun _ a => by cases a <;> exact Iff.rfl, ofAsinhf c, h, thm⟩
 
 def ofAsinhfCR (c : CertifiedAsinhfCR) : Impl asinhf :=
-  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.asinhf_tmd", c.sound, none⟩
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.asinhf_cell", c.sound, none⟩
 
 /-- The promise of `mathri_acoshf_<acc>`. -/
 def acoshfPromise (f : IR.Fn1) : Acc → Prop
@@ -83,7 +83,7 @@ def anyAcoshf (c : CertifiedAcoshf) (h : ∀ m : IR.Mode, AcoshSpec32 (c.fn.runM
   ⟨acoshf, acoshfOn, fun _ a => by cases a <;> exact Iff.rfl, ofAcoshf c, h, thm⟩
 
 def ofAcoshfCR (c : CertifiedAcoshfCR) : Impl acoshf :=
-  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.acoshf_tmd", c.sound, none⟩
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.acoshf_cell", c.sound, none⟩
 
 /-- The promise of `mathri_atanhf_<acc>`. -/
 def atanhfPromise (f : IR.Fn1) : Acc → Prop
@@ -119,7 +119,7 @@ def anyAtanhf (c : CertifiedAtanhf) (h : ∀ m : IR.Mode, AtanhSpec32 (c.fn.runM
   ⟨atanhf, atanhfOn, fun _ a => by cases a <;> exact Iff.rfl, ofAtanhf c, h, thm⟩
 
 def ofAtanhfCR (c : CertifiedAtanhfCR) : Impl atanhf :=
-  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.atanhf_tmd", c.sound, none⟩
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.atanhf_cell", c.sound, none⟩
 
 /-- The interval version of `asinhf`. -/
 def asinhfIn : InFamily IR.Fn1I where
