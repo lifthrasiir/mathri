@@ -1485,7 +1485,7 @@ static inline __attribute__((always_inline, unused)) mv_u64x8 mathri_pown_core_c
    Without hardware FMA: an FMA-free program, Lean: Mathri.Pow.F64.CR.Inst.pown_crNoFma
    In the directed rounding modes: the end of mathri_pown_in the mode selects, Lean: Mathri.Dir64N.isRound (pown in Mathri.Registry.dirs64N) */
 #if MATHRI_FMA
-MATHRI_RM_DIRNI2(static __attribute__((noinline, unused)), double, long long, mathri_impl_pown_cr__n, mathri_pown_in, mathri_f64_in, (n & 1) == 0 ? mathri_pown_in(__builtin_fabs(x), n / 2).lo >= 0x1p512 : n > -0x20000000000000 && n < 0x20000000000000 ? mathri_pow_in(__builtin_fabs(x), (double)n * 0.5).lo >= 0x1p512 : 1)
+MATHRI_RM_DIRNI2(static __attribute__((noinline, unused)), double, long long, mathri_impl_pown_cr__n, mathri_pown_in, mathri_f64_in, (n & 1) == 0 ? mathri_pown_in(__builtin_fabs(x), n / 2).lo >= 0x1p512 : n > -0x20000000000000 && n < 0x20000000000000 ? mathri_pow_in(__builtin_fabs(x), (double)n * 0.5).lo >= 0x1p512 : /* an odd |n| > 2^53: overflow but at the only two x^n in (DBL_MAX, 2^1024) (MathriEmit.dirOverflow, tests/pown_window.c) */ !((__builtin_fabs(x) == 0x1.fffffffffffffp-1 && n == -6393154322601327475LL) || (__builtin_fabs(x) == 0x1.ffffffffffffbp-1 && n == -1278630864520265211LL)))
 static __attribute__((noinline, unused)) double mathri_impl_pown_cr__n(const char *mathri_fn, double x, long long n) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_pown_cr__n, mathri_fn, x, n);
@@ -1543,7 +1543,7 @@ MATHRI_IMPL double mathri_impl_pown_cr(double x, long long n) {
   return mathri_impl_pown_cr__n("mathri_impl_pown_cr", x, n);
 }
 #else
-MATHRI_RM_DIRNI2(static __attribute__((noinline, unused)), double, long long, mathri_impl_pown_cr__n, mathri_pown_in, mathri_f64_in, (n & 1) == 0 ? mathri_pown_in(__builtin_fabs(x), n / 2).lo >= 0x1p512 : n > -0x20000000000000 && n < 0x20000000000000 ? mathri_pow_in(__builtin_fabs(x), (double)n * 0.5).lo >= 0x1p512 : 1)
+MATHRI_RM_DIRNI2(static __attribute__((noinline, unused)), double, long long, mathri_impl_pown_cr__n, mathri_pown_in, mathri_f64_in, (n & 1) == 0 ? mathri_pown_in(__builtin_fabs(x), n / 2).lo >= 0x1p512 : n > -0x20000000000000 && n < 0x20000000000000 ? mathri_pow_in(__builtin_fabs(x), (double)n * 0.5).lo >= 0x1p512 : /* an odd |n| > 2^53: overflow but at the only two x^n in (DBL_MAX, 2^1024) (MathriEmit.dirOverflow, tests/pown_window.c) */ !((__builtin_fabs(x) == 0x1.fffffffffffffp-1 && n == -6393154322601327475LL) || (__builtin_fabs(x) == 0x1.ffffffffffffbp-1 && n == -1278630864520265211LL)))
 static __attribute__((noinline, unused)) double mathri_impl_pown_cr__n(const char *mathri_fn, double x, long long n) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_pown_cr__n, mathri_fn, x, n);

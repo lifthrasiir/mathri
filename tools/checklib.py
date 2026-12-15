@@ -528,10 +528,13 @@ def check2(c, bits, lanes, scripts):
     correctly rounded in every mode (MATHRI_RM_DIR2, Mathri.Dir32Of2) gets -DMATHRI_TEST_DIR in its
     harness (each directed mode against MPFR) and in tests/rmode.c (the SPMD versions as the scalar
     function in each mode); one proved in every mode without the guard (Mathri.AnyMode32Of2)
-    -DMATHRI_TEST_ANY in its harness (each directed mode within 2^p ulp) and in tests/rmode.c."""
+    -DMATHRI_TEST_ANY in its harness (each directed mode within 2^p ulp) and in tests/rmode.c. A
+    correctly rounded pown or pownf runs tests/pown_window.c too: its overflow flag in the directed
+    modes where |x^n| is between the largest finite value and the next power of two."""
     npairs = os.environ.get('NPAIRS') or '1000000'
     f64 = ['-DMATHRI_TEST_F64'] if bits == 64 else []
-    common_c = c.common(*scripts, 'tests/vec2.c', 'tests/rmode.c', 'tests/flags_sample.c')
+    common_c = c.common(*scripts, 'tests/vec2.c', 'tests/rmode.c', 'tests/flags_sample.c',
+                        'tests/pown_window.c')
     common_d = c.common(*scripts, 'tests/diff2.c', 'tests/DiffEval2.lean')
     rows = rows2(c, bits)
     if not rows:
@@ -580,6 +583,12 @@ def check2(c, bits, lanes, scripts):
                f'-DFN={c.impl(name)}', c.inc, 'tests/rmode.c',
                c.lib())
         c.run_exe(f'rmode_{name}', 65536)
+        # pown and pownf in the directed modes around the overflow threshold, where overflow
+        # depends on whether |x^n| reaches 2^1024 (2^128): MathriEmit.dirOverflow's test.
+        if dirm and name in intargs:
+            c.link(f'window_{name}', '-frounding-math', f64, f'-DFN={c.impl(name)}', c.inc,
+                   c.mpfr_inc, 'tests/pown_window.c', c.lib(), c.mpfr_lib, '-lm')
+            c.run_exe(f'window_{name}')
         # Exception flags (C's Annex F, all but inexact), on sampled pairs; not of an interval
         # version, which is no C function.
         if p != 'in':

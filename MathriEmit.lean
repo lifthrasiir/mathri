@@ -248,8 +248,13 @@ Lean: the tests check them (tests/flags32.c, tests/flags_sample.c).
   cannot straddle it. A larger `n` overflows everywhere past the largest finite value: an
   `|x|^n > 1` with `|n| ≥ 2^31` is at least `(1 + 2^-23)^(2^31)` or `(1 - 2^-24)^(-2^31)`, past
   `e^128 > 2^128`. `pown`: the same as `powf` for an even `n` (`pown_in` on `n/2`), with `pow` for
-  an odd `n` below `2^53` in magnitude (`n/2` exact); a larger odd `n` is taken to overflow, which
-  is wrong where `2^1024 > |x^n| >` the largest finite value (`|x|` within about `2^-43` of 1). -/
+  an odd `n` below `2^53` in magnitude (`n/2` exact). A larger odd `n` overflows past the largest
+  finite value but at two magnitudes of `x`, listed: `|x^n|` in `(2^1024 (1 - 2^-53), 2^1024)` with
+  `|n| > 2^53` needs `|log2 |x|| < 1024 / 2^53 = 2^-43`, i.e. `|x| = 1 + k 2^-52` with `k < 355` or
+  `1 - k 2^-53` with `k < 710`, and for each such `x` only the `n` next to `1024 / log2 |x|` can
+  land there. tests/pown_window.c enumerates all of them against MPFR: the odd `n` that do are
+  `(0x1.fffffffffffffp-1, -6393154322601327475)` and `(0x1.ffffffffffffbp-1,
+  -1278630864520265211)`, each for both signs of `x`. -/
 def dirOverflow : String → Except String String
   | "sinf" | "cosf" | "tanf" | "atan2f" | "sin" | "cos" | "tan" | "sinpi" | "cospi" | "tanpi"
   | "log2" | "log" | "atan" | "asin" | "acos" | "tanh" | "asinh" | "acosh" | "atanh" | "atan2" =>
@@ -267,7 +272,11 @@ def dirOverflow : String → Except String String
       "mathri_pown_in(__builtin_fabs((double)x), n).lo >= 0x1p128 : 1")
   | "pown" => pure ("(n & 1) == 0 ? mathri_pown_in(__builtin_fabs(x), n / 2).lo >= 0x1p512 : " ++
       "n > -0x20000000000000 && n < 0x20000000000000 ? " ++
-      "mathri_pow_in(__builtin_fabs(x), (double)n * 0.5).lo >= 0x1p512 : 1")
+      "mathri_pow_in(__builtin_fabs(x), (double)n * 0.5).lo >= 0x1p512 : " ++
+      "/* an odd |n| > 2^53: overflow but at the only two x^n in (DBL_MAX, 2^1024) " ++
+      "(MathriEmit.dirOverflow, tests/pown_window.c) */ " ++
+      "!((__builtin_fabs(x) == 0x1.fffffffffffffp-1 && n == -6393154322601327475LL) || " ++
+      "(__builtin_fabs(x) == 0x1.ffffffffffffbp-1 && n == -1278630864520265211LL))")
   | f => throw s!"{f}: no overflow test for the directed modes (MathriEmit.dirOverflow)"
 
 /-- A family's entry in `Mathri.Registry.dirs32`, `Mathri.Registry.dirs32Of2`,
