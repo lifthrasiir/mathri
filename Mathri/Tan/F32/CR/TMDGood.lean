@@ -5,6 +5,9 @@ input (`tile_good`).
 module
 
 public import Mathri.Tan.F32.CR.TMDMargin
+public import Mathri.F32.Cell
+import Mathri.F32.CellReal
+import Mathri.F32.SinCell
 
 @[expose] public section
 
@@ -90,18 +93,107 @@ private theorem good_of_tfLane {E Eo J lo hi : ℕ} (hJ : J < 2 ^ 23)
   have hx0 : 0 ≤ xOf E J := le_trans (by positivity) (le_xOf E J)
   exact tfGood_of_abs (tf_round hok hK hlo hhi (tanfB_nonneg hx0) hb)
 
+/-! ## Against the 25-bit grid -/
+
+/-- The statement of the cell axiom at `V = |tan x|`, outside its listed inputs:
+`V ± 2^-47·V` lie strictly inside one cell of the 25-bit grid. -/
+def TfCellV (V : ℝ) : Prop :=
+  ∃ n : ℕ, g25 n < V - 1 / 2 ^ 47 * V ∧ V + 1 / 2 ^ 47 * V < g25 (n + 1)
+
+/-- The statement of the axiom at `x` that a lane decides: `TfGood`, or `TfCellV |tan x|`. -/
+def TfGoodG (cell : Bool) (x : ℝ) : Prop := if cell then TfCellV |tan x| else TfGood x
+
+/-- `SepPt` is `SepCell` with a tighter margin. -/
+theorem sepCell_of_sepPt {s lo hi mg : ℕ} (h : SepPt s lo hi mg) : SepCell s lo hi mg :=
+  ⟨lt_of_lt_of_le h.1 (Nat.pow_le_pow_right (by norm_num) (Nat.sub_le _ _)), h.2⟩
+
+/-- **A lane separated from the 25-bit grid** of its binade `dd`, `s = 39 + dd`, the lane
+`2^P·2^(150-Eo)·V`, with the margin of `2^-47·V`. -/
+private theorem cell_of_sep {s dd Eo lo hi mg : ℕ} (hs : s = 39 + dd) (hEo : 86 ≤ Eo)
+    (hsep : SepCell s lo hi mg) {V : ℝ} (hV0 : 0 ≤ V)
+    (hlo : (lo : ℝ) ≤ 2 ^ tfP * (2 ^ ((150 : ℤ) - Eo) * V))
+    (hhi : 2 ^ tfP * (2 ^ ((150 : ℤ) - Eo) * V) ≤ hi)
+    (hmg : 2 ^ tfP * (2 ^ ((150 : ℤ) - Eo) * (1 / 2 ^ 47 * V)) ≤ mg)
+    (hV : (2 : ℝ) ^ (tfP + dd - 1) ≤ 2 ^ tfP * (2 ^ ((150 : ℤ) - Eo) * V)) : TfCellV V := by
+  set z : ℝ := 2 ^ ((150 : ℤ) - Eo)
+  have hz : 0 < z := by positivity
+  obtain ⟨hQ1, c1, c2⟩ := sepCell_cell (P := tfP) hsep (y := z * V) (b := z * (1 / 2 ^ 47 * V))
+    hlo hhi hmg
+  set Q := (hi + mg + 2 ^ s) / 2 ^ s
+  set e : ℤ := (s : ℤ) - tfP - 150 + Eo
+  have ee : (2 : ℝ) ^ ((s : ℤ) - tfP) = z * 2 ^ e := by
+    simp only [z, e]; rw [← zpow_add₀ (by norm_num)]; congr 1; ring
+  rw [ee] at c1 c2
+  have hb0 : 0 ≤ 1 / 2 ^ 47 * V := by positivity
+  have d1 : (((Q - 1 : ℕ) : ℤ) : ℝ) * 2 ^ e < V - 1 / 2 ^ 47 * V := by
+    have : z * ((((Q - 1 : ℕ) : ℤ) : ℝ) * 2 ^ e) < z * (V - 1 / 2 ^ 47 * V) := by
+      push_cast; linarith only [c1]
+    exact lt_of_mul_lt_mul_left this hz.le
+  have d2 : V + 1 / 2 ^ 47 * V < ((((Q - 1 : ℕ) : ℤ) : ℝ) + 1) * 2 ^ e := by
+    have eQ : (((Q - 1 : ℕ) : ℤ) : ℝ) + 1 = (Q : ℝ) := by
+      push_cast [Nat.cast_sub hQ1]; ring
+    rw [eQ]
+    have : z * (V + 1 / 2 ^ 47 * V) < z * ((Q : ℝ) * 2 ^ e) := by linarith only [c2]
+    exact lt_of_mul_lt_mul_left this hz.le
+  have hP : tfP = 64 := rfl
+  have he : -150 ≤ e := by simp only [e, hP, hs]; push_cast; omega
+  have hw : (2 : ℝ) ^ (e + 24) ≤ V := by
+    have a : (2 : ℝ) ^ (tfP + dd - 1) = 2 ^ tfP * (z * 2 ^ (e + 24)) := by
+      simp only [z, e]
+      rw [← zpow_natCast, ← zpow_natCast, ← zpow_add₀ (by norm_num), ← zpow_add₀ (by norm_num)]
+      congr 1; simp only [hP, hs]; push_cast [show 1 ≤ 64 + dd by omega]; ring
+    rw [a] at hV
+    have := le_of_mul_le_mul_left hV (by positivity)
+    exact le_of_mul_le_mul_left this hz
+  exact cell_g25 he hw hb0 d1 d2
+
+/-- **A checked lane against the 25-bit grid**: `|tan x|` in its output binade `Eo`, enclosed by
+the lanes, lies with `±2^-47·|tan x|` inside one cell. -/
+private theorem cell_of_tfLane {Eo lo hi : ℕ} (hEo : 86 ≤ Eo)
+    (hok : TfLaneOK true (min Eo 150) lo hi (cdiv (2 ^ (tfP + 2) * 8192) (2 ^ tfM)))
+    {V : ℝ} (hV0 : 0 ≤ V) (hlo : (lo : ℝ) ≤ 2 ^ tfP * (2 ^ ((150 : ℤ) - Eo) * V))
+    (hhi : 2 ^ tfP * (2 ^ ((150 : ℤ) - Eo) * V) ≤ hi) : TfCellV V := by
+  have hmg : cdiv (2 ^ (tfP + 2) * 8192) (2 ^ tfM) = 2 ^ 19 := by decide
+  rw [hmg] at hok
+  set Y := 2 ^ tfP * (2 ^ ((150 : ℤ) - Eo) * V)
+  have hhi1 : (hi : ℝ) < 2 ^ (tfP + 2) := by exact_mod_cast hok.hi_lt
+  have hlo1 : (2 : ℝ) ^ (tfP - 1) ≤ lo := by exact_mod_cast hok.lo_ge
+  have hm : 2 ^ tfP * (2 ^ ((150 : ℤ) - Eo) * (1 / 2 ^ 47 * V)) ≤ ((2 ^ 19 : ℕ) : ℝ) := by
+    have : 2 ^ tfP * (2 ^ ((150 : ℤ) - Eo) * (1 / 2 ^ 47 * V)) = Y / 2 ^ 47 := by
+      simp only [Y]; ring
+    rw [this, div_le_iff₀ (by positivity)]
+    have : (2 : ℝ) ^ (tfP + 2) = ((2 ^ 19 : ℕ) : ℝ) * 2 ^ 47 := by norm_num [tfP]
+    linarith only [hhi, hhi1, this]
+  have gs : ∀ dd ≤ 2, tfGs true (min Eo 150) dd = 39 + dd := fun dd hdd => by
+    unfold tfGs gridS; simp only [↓reduceIte, tfP]; omega
+  have go : ∀ dd ≤ 2, (2 : ℝ) ^ (tfP + dd - 1) ≤ Y →
+      SepG true (tfGs true (min Eo 150) dd) lo hi (2 ^ 19) → TfCellV V := fun dd hdd hY hsp =>
+    cell_of_sep (gs dd hdd) hEo (sepCell_of_sepPt hsp) hV0 hlo hhi hm hY
+  have hly : (2 : ℝ) ^ (tfP - 1) ≤ Y := hlo1.trans hlo
+  rcases lt_or_ge Y (2 ^ tfP) with h | h
+  · refine go 0 (by norm_num) (by simpa using hly) (hok.sep0 ?_)
+    have : (lo : ℝ) < 2 ^ tfP := lt_of_le_of_lt hlo h
+    exact_mod_cast this
+  rcases lt_or_ge Y (2 ^ (tfP + 1)) with h' | h'
+  · refine go 1 (by norm_num) (by simpa using h) (hok.sep1 ?_)
+    have : (lo : ℝ) < 2 ^ (tfP + 1) := lt_of_le_of_lt hlo h'
+    exact_mod_cast this
+  · refine go 2 (by norm_num) (by rwa [show tfP + 2 - 1 = tfP + 1 by decide]) (hok.sep2 ?_)
+    have : (2 : ℝ) ^ (tfP + 1) ≤ hi := h'.trans hhi
+    exact_mod_cast this
+
 /-- **A lane of a passing tile** decides its input: lane `j` of the tile of shape `s` at `K`, at
 `J = K - 2^23 + a·m1 + b·m2`. -/
 private theorem tile_good {E K : ℕ} {cs : List SQ} {s : TfShape} {los : List ℕ} {bw : ℕ} {q : SQ}
-    {ks : List ℕ} (hcs : SEncList tfP1 cs (2 ^ ((E : ℤ) - 150))) (hl : cs.length = 25)
+    {ks : List ℕ} {cell : Bool} (hcs : SEncList tfP1 cs (2 ^ ((E : ℤ) - 150))) (hl : cs.length = 25)
     (hs : tfShapeOK cs s = true) (hr : tfRowsLo s bw = some los)
-    (hq : SEnc tfP1 q (K * 2 ^ ((E : ℤ) - 150))) (h : tfTile E s los bw q K ks = true)
+    (hq : SEnc tfP1 q (K * 2 ^ ((E : ℤ) - 150))) (h : tfTile E s los bw q K ks cell = true)
     {j : ℕ} (hj : j < s.m) (hks : j ∉ ks) {J : ℕ} (hJ : J < 2 ^ 23)
-    (hJe : (J : ℤ) = K - 2 ^ 23 + tfOff s j) : TfGood (xOf E J) := by
+    (hJe : (J : ℤ) = K - 2 ^ 23 + tfOff s j) : TfGoodG cell (xOf E J) := by
   obtain ⟨hA, hD1, hD, hgL, -, -, -, -, -⟩ := tfShapeOK_facts hs
   obtain ⟨δ1, δ2, k1, k2, e1, e2, -, -, hw, hlo⟩ := tfShape_geo hcs hl hs
-  obtain ⟨Eo, lo, hi, c, -, -, hK, hc0, hcπ, htc, hcu, hok, hl1, hl2⟩ :=
-    tfTile_lane h hq (hlo hr) hD1 hD (by omega) hj hks (hw j hj).1 (hw j hj).2
+  obtain ⟨Eo, lo, hi, c, h86, -, hK, hc0, hcπ, htc, hcu, hok, hl1, hl2⟩ :=
+    tfTile_laneG h hq (hlo hr) hD1 hD (by omega) hj hks (hw j hj).1 (hw j hj).2
   set d : ℝ := 2 ^ ((E : ℤ) - 150)
   set θ : ℝ := K * d
   set σ : ℝ := if s.neg then -1 else 1
@@ -155,7 +247,9 @@ private theorem tile_good {E K : ℕ} {cs : List SQ} {s : TfShape} {los : List �
     · simp only [hn, Bool.false_eq_true, ↓reduceIte, one_mul] at hpos ⊢
       exact abs_of_pos hpos
   rw [← habs] at hl1 hl2
-  exact good_of_tfLane hJ hok hK hl1 hl2
+  cases cell
+  · exact good_of_tfLane hJ hok.laneOK hK hl1 hl2
+  · exact cell_of_tfLane h86 hok (abs_nonneg _) hl1 hl2
 
 /-! ## Lanes alone -/
 
@@ -316,42 +410,114 @@ theorem tfLone_good {E J : ℕ} (hJ : J < 2 ^ 23) {q : SQ} (hq : SEnc tfP1 q (xO
       mul_le_mul_of_nonneg_left (by norm_num) hB0
     linarith only [this, b]
 
+/-- **A lane checked alone against the 25-bit grid** decides its input. -/
+theorem tfLoneCell_good {x : ℝ} {q : SQ} (hq : SEnc tfP1 q x) (h : tfLoneCell q = true) :
+    TfCellV |tan x| := by
+  obtain ⟨pos, t, ht⟩ : ∃ pos t, tfTanRaw q = some (pos, t) := by
+    cases e : tfTanRaw q with
+    | none => simp [tfLoneCell, e] at h
+    | some v => exact ⟨v.1, v.2, rfl⟩
+  unfold tfLoneCell at h
+  rw [ht] at h
+  simp only [Bool.and_eq_true, Bool.or_eq_true, Nat.ble_eq, Nat.blt_eq, decide_eq_true_eq] at h
+  generalize hk : Nat.log2 t.1 + 1 - tfP = k at h
+  obtain ⟨-, ⟨⟨⟨⟨⟨hlo1, hhi1⟩, hkP⟩, s0⟩, s1⟩, s2⟩⟩ := h
+  obtain ⟨-, ht1, ht2, -, -⟩ := tfTanRaw_spec hq ht
+  set V := |tan x|
+  have hσ : (2 : ℝ) ^ (tfP + 64) / 2 ^ k = ((2 ^ (tfP + 64 - k) : ℕ) : ℝ) := by
+    push_cast; rw [pow_sub₀ _ (by norm_num) hkP, div_eq_mul_inv]
+  set σ : ℝ := (2 : ℝ) ^ (tfP + 64) / 2 ^ k
+  have hσ0 : 0 < σ := by positivity
+  have es : ∀ Y : ℝ, 2 ^ tfP * (2 ^ ((150 : ℤ) - ((86 + k : ℕ) : ℤ)) * Y) = σ * Y := fun Y => by
+    rw [show (150 : ℤ) - ((86 + k : ℕ) : ℤ) = (64 : ℕ) - (k : ℤ) by push_cast; ring,
+      zpow_sub₀ (by norm_num), zpow_natCast, zpow_natCast]
+    simp only [σ, pow_add]; field_simp
+  have hk0 : (0 : ℝ) < 2 ^ k := by positivity
+  have hlo : ((t.1 / 2 ^ k : ℕ) : ℝ) ≤ σ * V := by
+    simp only [σ]
+    rw [div_mul_eq_mul_div, le_div_iff₀ hk0]
+    calc ((t.1 / 2 ^ k : ℕ) : ℝ) * 2 ^ k ≤ t.1 := by exact_mod_cast Nat.div_mul_le_self _ _
+      _ ≤ _ := ht1
+  have hhi : σ * V ≤ (cdiv t.2 (2 ^ k) : ℕ) := by
+    refine le_trans ?_ (le_cdiv_real _ _ (Nat.two_pow_pos _))
+    simp only [σ]; push_cast
+    rw [div_mul_eq_mul_div]
+    exact div_le_div_of_nonneg_right ht2 hk0.le
+  have hm : σ * (1 / 2 ^ 47 * V) ≤ (cdiv (cdiv t.2 (2 ^ k)) (2 ^ 47) : ℕ) := by
+    refine le_trans ?_ (le_cdiv_real _ _ (Nat.two_pow_pos _))
+    push_cast
+    calc σ * (1 / 2 ^ 47 * V) = σ * V / 2 ^ 47 := by ring
+      _ ≤ ((cdiv t.2 (2 ^ k) : ℕ) : ℝ) / 2 ^ 47 := div_le_div_of_nonneg_right hhi (by positivity)
+      _ = _ := by norm_num
+  have gs : ∀ dd ≤ 2, tfGs true (86 + k) dd = 39 + dd := fun dd hdd => by
+    unfold tfGs gridS; simp only [↓reduceIte, tfP]; omega
+  have go : ∀ dd ≤ 2, (2 : ℝ) ^ (tfP + dd - 1) ≤ σ * V →
+      SepCell (tfGs true (86 + k) dd) (t.1 / 2 ^ k) (cdiv t.2 (2 ^ k))
+        (cdiv (cdiv t.2 (2 ^ k)) (2 ^ 47)) → TfCellV V := fun dd hdd hY hsp =>
+    cell_of_sep (Eo := 86 + k) (gs dd hdd) (by omega) hsp (abs_nonneg _) (by rw [es]; exact hlo)
+      (by rw [es]; exact hhi) (by rw [es]; exact hm) (by rw [es]; exact hY)
+  have hlo1' : (2 : ℝ) ^ (tfP - 1) ≤ (t.1 / 2 ^ k : ℕ) := by exact_mod_cast hlo1
+  have hly : (2 : ℝ) ^ (tfP - 1) ≤ σ * V := hlo1'.trans hlo
+  rcases lt_or_ge (σ * V) (2 ^ tfP) with h | h
+  · refine go 0 (by norm_num) (by simpa using hly) (s0.resolve_left ?_)
+    have : ((t.1 / 2 ^ k : ℕ) : ℝ) < 2 ^ tfP := lt_of_le_of_lt hlo h
+    exact not_le.2 (by exact_mod_cast this)
+  rcases lt_or_ge (σ * V) (2 ^ (tfP + 1)) with h' | h'
+  · refine go 1 (by norm_num) (by simpa using h) (s1.resolve_left (not_or.2 ⟨?_, ?_⟩))
+    · have : ((t.1 / 2 ^ k : ℕ) : ℝ) < 2 ^ (tfP + 1) := lt_of_le_of_lt hlo h'
+      exact not_le.2 (by exact_mod_cast this)
+    · have : (2 : ℝ) ^ tfP ≤ (cdiv t.2 (2 ^ k) : ℕ) := h.trans hhi
+      exact not_lt.2 (by exact_mod_cast this)
+  · refine go 2 (by norm_num) (by rwa [show tfP + 2 - 1 = tfP + 1 by decide]) (s2.resolve_left ?_)
+    have : (2 : ℝ) ^ (tfP + 1) ≤ (cdiv t.2 (2 ^ k) : ℕ) := h'.trans hhi
+    exact not_lt.2 (by exact_mod_cast this)
+
 /-! ## Runs of tiles -/
 
 /-- The lane `J` of the binade: a hard case or decided. -/
 def TfLane (E : ℕ) (hard : List ℕ) (J : ℕ) : Prop := J ∈ hard ∨ TfGood (xOf E J)
 
+/-- The lane `J` of the binade: a hard case (`cell`: a listed input) or decided. -/
+def TfLaneG (cell : Bool) (E : ℕ) (hard : List ℕ) (J : ℕ) : Prop :=
+  J ∈ hard ∨ TfGoodG cell (xOf E J)
+
 private theorem one_enc : SEnc tfP1 (SQ.one tfP1) 0 := by
   refine ⟨?_, ?_, ?_, ?_⟩ <;> simp [SQ.one, pow2_eq]
 
 private theorem tfTile_K {E : ℕ} {s : TfShape} {los : List ℕ} {bw : ℕ} {q : SQ} {K : ℕ} {ks : List ℕ}
-    (h : tfTile E s los bw q K ks = true) : K < 2 ^ 25 := by
+    {cell : Bool} (h : tfTile E s los bw q K ks cell = true) : K < 2 ^ 25 := by
   unfold tfTile at h
   simp only [Bool.and_eq_true, Nat.blt_eq] at h
   exact h.1
 
 /-- A listed lane of a tile. -/
 private theorem tfExc_lane {E : ℕ} {cs : List SQ} (hcs : SEncList tfP1 cs (2 ^ ((E : ℤ) - 150)))
-    (hl : cs.length = 25) {hard : List ℕ} {J : ℕ} (hJ : J < 2 ^ 23)
-    (h : tfExc E cs hard (J : ℤ) = true) : TfLane E hard J := by
-  unfold tfExc at h
-  simp only [Bool.or_eq_true, decide_eq_true_eq, Int.toNat_natCast, List.contains_iff_mem] at h
-  rcases h with ((h | h) | h) | h
-  · omega
-  · omega
-  · exact Or.inl h
-  · refine Or.inr (tfLone_good hJ ?_ h)
+    (hl : cs.length = 25) {hard : List ℕ} {J : ℕ} {cell : Bool} (hJ : J < 2 ^ 23)
+    (h : tfExc E cs hard (J : ℤ) cell = true) : TfLaneG cell E hard J := by
+  have hq : SEnc tfP1 (tfAt cs (2 ^ 23 + J)) (xOf E J) := by
     have := tfAt_enc hcs hl (K := 2 ^ 23 + J) (by omega)
     simpa [xOf] using this
+  unfold tfExc at h
+  cases cell <;>
+  · simp only [Bool.or_eq_true, decide_eq_true_eq, Int.toNat_natCast, List.contains_iff_mem,
+      Bool.false_eq_true, ↓reduceIte] at h
+    rcases h with ((h | h) | h) | h
+    · omega
+    · omega
+    · exact Or.inl h
+    · first
+      | exact Or.inr (tfLone_good hJ hq h)
+      | exact Or.inr (tfLoneCell_good hq h)
 
 /-- **A run of tiles**: every lane of every tile is a hard case or decided. -/
 private theorem tfRun_lane {E : ℕ} {cs : List SQ} (hcs : SEncList tfP1 cs (2 ^ ((E : ℤ) - 150)))
-    (hl : cs.length = 25) {hard : List ℕ} {s : TfShape} {los : List ℕ} {bw : ℕ}
+    (hl : cs.length = 25) {hard : List ℕ} {s : TfShape} {los : List ℕ} {bw : ℕ} {cell : Bool}
     (hs : tfShapeOK cs s = true) (hr : tfRowsLo s bw = some los) {st : List (ℤ × SQ)}
     (hst : ∀ p ∈ st, SEnc tfP1 p.2 (p.1 * 2 ^ ((E : ℤ) - 150))) :
     ∀ (ts : List (ℕ × ℕ × List ℕ)) (K0 : ℕ) (q0 : SQ), SEnc tfP1 q0 (K0 * 2 ^ ((E : ℤ) - 150)) →
-      tfRun E cs hard s los bw st K0 q0 ts = true →
-      ∀ p ∈ ts, ∀ j < s.m, ∀ J : ℕ, J < 2 ^ 23 → (J : ℤ) = p.1 - 2 ^ 23 + tfOff s j → TfLane E hard J
+      tfRun E cs hard s los bw st cell K0 q0 ts = true →
+      ∀ p ∈ ts, ∀ j < s.m, ∀ J : ℕ, J < 2 ^ 23 → (J : ℤ) = p.1 - 2 ^ 23 + tfOff s j →
+        TfLaneG cell E hard J
   | [], _, _, _, _ => by simp
   | (K, i, ks) :: r, K0, q0, hq0, h => by
     simp only [tfRun, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, decide_eq_true_eq,
@@ -385,11 +551,13 @@ private theorem tfRun_lane {E : ℕ} {cs : List SQ} (hcs : SEncList tfP1 cs (2 ^
       · exact Or.inr (tile_good hcs hl hs hr hq htile hj hjk hJ hJe)
     · exact tfRun_lane hcs hl hs hr hst r K q hq hrest p hp j hj J hJ hJe
 
-/-- **A chunk of tiles**: every lane of every tile is a hard case or decided. -/
-theorem tfChunk_lane {E : ℕ} {cs : List SQ} (hcs : SEncList tfP1 cs (2 ^ ((E : ℤ) - 150)))
-    (hl : cs.length = 25) {hard : List ℕ} {c : TfChunk} (h : tfChunkOK E cs hard c = true) :
+/-- **A chunk of tiles**: every lane of every tile is a hard case (`cell`: a listed input) or
+decided. -/
+theorem tfChunk_laneG {E : ℕ} {cs : List SQ} (hcs : SEncList tfP1 cs (2 ^ ((E : ℤ) - 150)))
+    (hl : cs.length = 25) {hard : List ℕ} {c : TfChunk} {cell : Bool}
+    (h : tfChunkOK E cs hard c cell = true) :
     1 ≤ c.s.A ∧ ∀ p ∈ c.ts, ∀ j < c.s.m, ∀ J : ℕ, J < 2 ^ 23 → (J : ℤ) = p.1 - 2 ^ 23 + tfOff c.s j →
-      TfLane E hard J := by
+      TfLaneG cell E hard J := by
   unfold tfChunkOK tfTiles at h
   simp only [Bool.and_eq_true, List.all_eq_true, Nat.blt_eq] at h
   obtain ⟨⟨hs, hst⟩, h⟩ := h
@@ -401,5 +569,13 @@ theorem tfChunk_lane {E : ℕ} {cs : List SQ} (hcs : SEncList tfP1 cs (2 ^ ((E :
     obtain ⟨Δ, hΔ, rfl⟩ := List.mem_map.1 hp
     exact tfStepQ_enc hcs hl (hst Δ hΔ)
   · exact absurd h (by simp)
+
+/-- **A chunk of tiles**: every lane of every tile is a hard case or decided. -/
+theorem tfChunk_lane {E : ℕ} {cs : List SQ} (hcs : SEncList tfP1 cs (2 ^ ((E : ℤ) - 150)))
+    (hl : cs.length = 25) {hard : List ℕ} {c : TfChunk} (h : tfChunkOK E cs hard c = true) :
+    1 ≤ c.s.A ∧ ∀ p ∈ c.ts, ∀ j < c.s.m, ∀ J : ℕ, J < 2 ^ 23 → (J : ℤ) = p.1 - 2 ^ 23 + tfOff c.s j →
+      TfLane E hard J := by
+  obtain ⟨a, b⟩ := tfChunk_laneG hcs hl h
+  exact ⟨a, fun p hp j hj J hJ he => b p hp j hj J hJ he⟩
 
 end Mathri.F32

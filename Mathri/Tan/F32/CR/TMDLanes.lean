@@ -15,12 +15,17 @@ there `tan x = ±tan(y + U·w)`, `y = ±x_b`, `w = (a·δ1 + b·δ2)/U ∈ [0, 1
 * `tfLone`: a lane checked alone, from the enclosures of `cos x` and `sin x`.
 * `tfCover`: the tiles, the lanes alone and the hard cases cover the binade: a bitmap of the
   lanes, each tile's the product of two runs of ones (`tfZ`).
+
+With `cell = true` (the proof of `Mathri.TMD.tanf_cell`) the tiles and the lanes alone check
+against every multiple of half the grid spacing, the points of the 25-bit grid (`tfGs`), with the
+margin `2^-47·|tan x|` (`tfKc`, `tfLoneCell`); with `cell = false`, the default, as above.
 -/
 module
 
 public import Mathri.F32.LaneTan
 public import Mathri.F32.LaneSin
 public import Mathri.F32.SinEnc
+public import Mathri.F32.LaneCell
 import Mathri.F32.Ops
 
 @[expose] public section
@@ -88,6 +93,17 @@ def tfK (E Eo : Nat) : Nat :=
   let lh : Int := if E ≤ 146 then (E : Int) - 206 else -90
   let ex : Int := 63 + lh + max (151 - (Eo : Int)) ((Eo : Int) - 148)
   4096 + (if ex < 0 then 1 else 2 ^ ex.toNat)
+
+/-- The margin of a lane: `tfK` for the TMD axiom, `2^-47 = 8192/2^60` for the cell axiom. -/
+def tfKc (cell : Bool) (E Eo : Nat) : Nat := if cell then 8192 else tfK E Eo
+
+/-- The grid a lane avoids, in lane units: the midpoints of the binary32 grid `2^(gridS tfP E dd)`
+or, for the cell axiom, the points of the grid `2^(gridS tfP E dd - 1)`, the 25-bit grid. -/
+def tfGs (cell : Bool) (E dd : Nat) : Nat := if cell then gridS tfP E dd - 1 else gridS tfP E dd
+
+/-- `tfC` with the margin `tfKc`. -/
+def tfCc (cell : Bool) (E Eo Dn : Nat) : TCfg :=
+  ⟨tfW, tfP, tfQ, tfKc cell E Eo, tfM, 2 * Dn, min Eo 150, false⟩
 
 /-- The lanes of a block in output binade `Eo`, `Dn` powers: `2^(P + 150 - Eo)·tan`, as
 `tan/2^e0` in binade `min Eo 150`, `e0 = Eo - 150`. -/
@@ -252,8 +268,10 @@ def tfCw (Dn bw : Nat) (v : TView) : Nat :=
     rsum (fun i => cdiv (2 ^ bw * v.aHi.getD (2 * i) 0 +
       2 ^ (tfP + 1) * (v.aHi.getD (2 * i) 0 - v.aLo.getD (2 * i) 0)) (2 ^ tfP)) Dn
 
-/-- **A block** of `m` lanes, lanes `[lo, lo + tfCw]` with the margin `⌈2^(P+2)·K/2^M⌉`. -/
-def tfBlock (C : TCfg) (m Dn bw : Nat) (los : List Nat) (ks : List Nat) (v : TView) : Bool :=
+/-- **A block** of `m` lanes, lanes `[lo, lo + tfCw]` with the margin `⌈2^(P+2)·K/2^M⌉`, against
+the grid `tfGs cell`. -/
+def tfBlock (C : TCfg) (m Dn bw : Nat) (los : List Nat) (ks : List Nat) (v : TView)
+    (cell : Bool := false) : Bool :=
   let lo := tfLo m Dn los v
   let hi := lo + ones tfW m * tfCw Dn bw v
   let mg := ones tfW m * cdiv (2 ^ (tfP + 2) * C.K) (2 ^ C.M)
@@ -261,22 +279,24 @@ def tfBlock (C : TCfg) (m Dn bw : Nat) (los : List Nat) (ks : List Nat) (v : TVi
     Nat.blt (tfCw Dn bw v) (2 ^ (tfP + 2)) && (List.range Dn).all (fun i => Nat.ble (v.aLo.getD (2 * i) 0) (v.aHi.getD (2 * i) 0) &&
       Nat.blt (v.aHi.getD (2 * i) 0) (2 ^ tfQ)) &&
     small tfW (tfP + 2) m hi && allGe tfW (tfP - 1) m lo &&
-    sepRow tfW false (gridS tfP C.E 1) m lo hi mg ks &&
-    (allGe tfW tfP m lo || sepRow tfW false (gridS tfP C.E 0) m lo hi mg ks) &&
-    (small tfW (tfP + 1) m hi || sepRow tfW false (gridS tfP C.E 2) m lo hi mg ks)
+    sepRow tfW cell (tfGs cell C.E 1) m lo hi mg ks &&
+    (allGe tfW tfP m lo || sepRow tfW cell (tfGs cell C.E 0) m lo hi mg ks) &&
+    (small tfW (tfP + 1) m hi || sepRow tfW cell (tfGs cell C.E 2) m lo hi mg ks)
 
 /-! ## Tiles -/
 
 /-- **A tile** of shape `s` at `J_b = K - 2^23`, from the enclosures `q` at `x_b = K·d` and the
 rows from below: every lane but those listed (`ks`) is separated from the midpoints of its output
-binade. -/
-def tfTile (E : Nat) (s : TfShape) (los : List Nat) (bw : Nat) (q : SQ) (K : Nat) (ks : List Nat) :
-    Bool :=
+binade (`cell`: from the 25-bit grid). -/
+def tfTile (E : Nat) (s : TfShape) (los : List Nat) (bw : Nat) (q : SQ) (K : Nat) (ks : List Nat)
+    (cell : Bool := false) : Bool :=
   Nat.blt K (2 ^ 25) &&
   match tfStart (if s.neg then q.neg else q) with
   | some (Eo, t) =>
-    Nat.ble Eo 214 && Nat.ble (tfK E Eo) (2 ^ 33) && cfgOK (tfC E Eo s.Dn) && tnOK (tfC E Eo s.Dn) (tfG s.Dn s.gU Eo) t &&
-      tfBlock (tfC E Eo s.Dn) s.m s.Dn bw los ks (tfAtV (tfC E Eo s.Dn) (tfG s.Dn s.gU Eo) t)
+    Nat.ble Eo 214 && Nat.ble (tfKc cell E Eo) (2 ^ 33) && cfgOK (tfCc cell E Eo s.Dn) &&
+      tnOK (tfCc cell E Eo s.Dn) (tfG s.Dn s.gU Eo) t &&
+      tfBlock (tfCc cell E Eo s.Dn) s.m s.Dn bw los ks
+        (tfAtV (tfCc cell E Eo s.Dn) (tfG s.Dn s.gU Eo) t) cell
   | none => false
 
 /-- The offset of lane `j = a + b·A` of a tile. -/
@@ -309,31 +329,53 @@ def tfLone (E J : Nat) (q : SQ) : Bool :=
       (Nat.blt hi (2 ^ (tfP + 1)) || decide (Sep (gridS tfP Eo 2) lo hi mg))
   | _, _ => false
 
-/-- Lane `J` of a tile at `J_b`, listed: outside the binade, a hard case, or checked alone. -/
-def tfExc (E : Nat) (cs : List SQ) (hard : List Nat) (J : Int) : Bool :=
+/-- **A lane checked alone against the 25-bit grid**, from the enclosure `q` of `x`: `|tan x|` in
+its output binade, with the margin `2^-47·T` in lane units, against the points of the grid
+`tfGs true` of each binade the enclosure meets. -/
+def tfLoneCell (q : SQ) : Bool :=
+  match tfTanRaw q with
+  | some (_, t) =>
+    Nat.ble (2 ^ (tfP - 1)) t.1 &&
+    let k := Nat.log2 t.1 + 1 - tfP
+    let Eo := 86 + k
+    let lo := t.1 / 2 ^ k
+    let hi := (t.2 + 2 ^ k - 1) / 2 ^ k
+    let mg := (hi + 2 ^ 47 - 1) / 2 ^ 47
+    Nat.ble (2 ^ (tfP - 1)) lo && Nat.blt hi (2 ^ (tfP + 2)) && Nat.ble k (tfP + 64) &&
+      (Nat.ble (2 ^ tfP) lo || decide (SepCell (tfGs true Eo 0) lo hi mg)) &&
+      (Nat.ble (2 ^ (tfP + 1)) lo || Nat.blt hi (2 ^ tfP) ||
+        decide (SepCell (tfGs true Eo 1) lo hi mg)) &&
+      (Nat.blt hi (2 ^ (tfP + 1)) || decide (SepCell (tfGs true Eo 2) lo hi mg))
+  | none => false
+
+/-- Lane `J` of a tile at `J_b`, listed: outside the binade, a hard case (`cell`: a listed input),
+or checked alone. -/
+def tfExc (E : Nat) (cs : List SQ) (hard : List Nat) (J : Int) (cell : Bool := false) : Bool :=
   decide (J < 0) || decide (2 ^ 23 ≤ J) || hard.contains J.toNat ||
-    tfLone E J.toNat (tfAt cs (2 ^ 23 + J.toNat))
+    if cell then tfLoneCell (tfAt cs (2 ^ 23 + J.toNat))
+    else tfLone E J.toNat (tfAt cs (2 ^ 23 + J.toNat))
 
 /-- The tiles `(K, i, ks)` of a shape in turn, from the previous tile's `K0` and enclosures `q0`:
 the enclosures at `K·d` afresh (`i = 0`), or `q0` rotated by step `i - 1` of `st`
 (`K = K0 + Δ`). -/
 def tfRun (E : Nat) (cs : List SQ) (hard : List Nat) (s : TfShape) (los : List Nat) (bw : Nat)
-    (st : List (Int × SQ)) : Nat → SQ → List (Nat × Nat × List Nat) → Bool
+    (st : List (Int × SQ)) (cell : Bool) : Nat → SQ → List (Nat × Nat × List Nat) → Bool
   | _, _, [] => true
   | K0, q0, (K, i, ks) :: r =>
     let q := if i = 0 then tfAt cs K else rotS tfP1 q0 (st.getD (i - 1) (0, SQ.one tfP1)).2
     (i == 0 || decide ((K : Int) = K0 + (st.getD (i - 1) (0, SQ.one tfP1)).1)) &&
-      tfTile E s los bw q K ks &&
-      ks.all (fun j => Nat.blt j s.m && tfExc E cs hard ((K : Int) - 2 ^ 23 + tfOff s j)) &&
-      tfRun E cs hard s los bw st K q r
+      tfTile E s los bw q K ks cell &&
+      ks.all (fun j => Nat.blt j s.m && tfExc E cs hard ((K : Int) - 2 ^ 23 + tfOff s j) cell) &&
+      tfRun E cs hard s los bw st cell K q r
 
 /-- **The tiles of a shape**: the shape, its rows, its steps, and each tile `(K, i, ks)`,
 `K = 2^23 + J_b`, with the lanes it lists. -/
 def tfTiles (E : Nat) (cs : List SQ) (hard : List Nat) (s : TfShape) (bw : Nat) (steps : List Int)
-    (ts : List (Nat × Nat × List Nat)) : Bool :=
+    (ts : List (Nat × Nat × List Nat)) (cell : Bool := false) : Bool :=
   tfShapeOK cs s && steps.all (fun Δ => Nat.blt Δ.natAbs (2 ^ 25)) &&
   match tfRowsLo s bw with
-  | some los => tfRun E cs hard s los bw (steps.map fun Δ => (Δ, tfStepQ cs Δ)) 0 (SQ.one tfP1) ts
+  | some los =>
+    tfRun E cs hard s los bw (steps.map fun Δ => (Δ, tfStepQ cs Δ)) cell 0 (SQ.one tfP1) ts
   | none => false
 
 /-- A chunk of the tiles of a shape, checked at once: the shape, the bound `2^bw` of the widths of
@@ -344,9 +386,10 @@ structure TfChunk where
   steps : List Int
   ts : List (Nat × Nat × List Nat)
 
-/-- The tiles of a chunk pass. -/
-def tfChunkOK (E : Nat) (cs : List SQ) (hard : List Nat) (c : TfChunk) : Bool :=
-  tfTiles E cs hard c.s c.bw c.steps c.ts
+/-- The tiles of a chunk pass (`cell`: against the 25-bit grid). -/
+def tfChunkOK (E : Nat) (cs : List SQ) (hard : List Nat) (c : TfChunk) (cell : Bool := false) :
+    Bool :=
+  tfTiles E cs hard c.s c.bw c.steps c.ts cell
 
 /-! ## The cover -/
 

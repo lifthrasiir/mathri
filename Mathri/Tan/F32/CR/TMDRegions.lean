@@ -80,6 +80,34 @@ theorem tf_hard_of {E J w y : ℕ} (hw : w = E * 2 ^ 23 + J) (hJ : J < 2 ^ 23) (
   exact tfHard_sound (tfChain_enc SinChainData.chain_ok SinChainData.chain_len hE1 hE2)
     (tfChain_length _ _) hJ h
 
+/-- **A binade, from its certificate**: every lane is a listed one (the axiom's hard cases, or
+for `cell` the inputs the cell axiom lists) or decided. -/
+theorem tf_binadeG {E : ℕ} (hE1 : 115 ≤ E) (hE2 : E ≤ 254) {hard lone : List ℕ} {cell : Bool}
+    {sts : List TfChunk}
+    (htiles : sts.all (fun c => tfChunkOK E (tfChain SinChainData.chain E) hard c cell) = true)
+    (hlone : lone.all (fun J => hard.contains J ||
+      if cell then tfLoneCell (tfAt (tfChain SinChainData.chain E) (2 ^ 23 + J))
+      else tfLone E J (tfAt (tfChain SinChainData.chain E) (2 ^ 23 + J))) = true)
+    (hcov : tfCoverOK sts lone = true) :
+    ∀ J < 2 ^ 23, TfLaneG cell E hard J := by
+  intro J hJ
+  have hcs := tfChain_enc SinChainData.chain_ok SinChainData.chain_len hE1 hE2
+  have hl := tfChain_length SinChainData.chain E
+  rw [List.all_eq_true] at htiles hlone
+  rcases tfCover_lane hcov (fun c hc => (tfChunk_laneG hcs hl (htiles c hc)).1) hJ with
+    hj | ⟨c, hc, p, hp, j, hj, he⟩
+  · have hq : SEnc tfP1 (tfAt (tfChain SinChainData.chain E) (2 ^ 23 + J)) (xOf E J) := by
+      have := tfAt_enc hcs hl (K := 2 ^ 23 + J) (by omega)
+      simpa [xOf] using this
+    have := hlone J hj
+    simp only [Bool.or_eq_true, List.contains_iff_mem] at this
+    rcases this with h | h
+    · exact Or.inl h
+    · cases cell
+      · exact Or.inr (tfLone_good hJ hq h)
+      · exact Or.inr (tfLoneCell_good hq h)
+  · exact (tfChunk_laneG hcs hl (htiles c hc)).2 p hp j hj J hJ he
+
 /-- **A binade, from its certificate**: every lane but the axiom's hard cases is decided. -/
 theorem tf_binade {E : ℕ} (hE1 : 115 ≤ E) (hE2 : E ≤ 254) {hard lone : List ℕ}
     {sts : List TfChunk}
@@ -90,23 +118,58 @@ theorem tf_binade {E : ℕ} (hE1 : 115 ≤ E) (hE2 : E ≤ 254) {hard lone : Lis
     (hhard : hard.all (hardAt Mathri.TMD.tanfHard E) = true) :
     ∀ J < 2 ^ 23, hardAt Mathri.TMD.tanfHard E J = false → TfGood (xOf E J) := by
   intro J hJ hnh
-  have hcs := tfChain_enc SinChainData.chain_ok SinChainData.chain_len hE1 hE2
-  have hl := tfChain_length SinChainData.chain E
-  rw [List.all_eq_true] at htiles hlone hhard
-  have hlane : TfLane E hard J := by
-    rcases tfCover_lane hcov (fun c hc => (tfChunk_lane hcs hl (htiles c hc)).1) hJ with
-      hj | ⟨c, hc, p, hp, j, hj, he⟩
-    · have := hlone J hj
-      simp only [Bool.or_eq_true, List.contains_iff_mem] at this
-      rcases this with h | h
-      · exact Or.inl h
-      · refine Or.inr (tfLone_good hJ ?_ h)
-        have := tfAt_enc hcs hl (K := 2 ^ 23 + J) (by omega)
-        simpa [xOf] using this
-    · exact (tfChunk_lane hcs hl (htiles c hc)).2 p hp j hj J hJ he
-  rcases hlane with h | h
+  rw [List.all_eq_true] at hhard
+  rcases tf_binadeG (cell := false) hE1 hE2 htiles (by simpa using hlone) hcov J hJ with h | h
   · rw [hhard J h] at hnh; exact absurd hnh (by simp)
   · exact h
+
+/-- **A binade against the 25-bit grid, from its certificate**: every lane but the listed inputs
+`near` lies with `±2^-47·|tan x|` inside one cell. -/
+theorem tf_binade_cell {E : ℕ} (hE1 : 115 ≤ E) (hE2 : E ≤ 254) {hard lone : List ℕ}
+    {sts : List TfChunk} {near : List (ℕ × ℕ)}
+    (htiles : sts.all (fun c => tfChunkOK E (tfChain SinChainData.chain E) hard c true) = true)
+    (hlone : lone.all (fun J => hard.contains J ||
+      tfLoneCell (tfAt (tfChain SinChainData.chain E) (2 ^ 23 + J))) = true)
+    (hcov : tfCoverOK sts lone = true)
+    (hhard : hard.all (hardAt near E) = true) :
+    ∀ J < 2 ^ 23, hardAt near E J = false → TfCellV |Real.tan (xOf E J)| := by
+  intro J hJ hnh
+  rw [List.all_eq_true] at hhard
+  rcases tf_binadeG (cell := true) hE1 hE2 htiles hlone hcov J hJ with h | h
+  · rw [hhard J h] at hnh; exact absurd hnh (by simp)
+  · exact h
+
+/-- A finite binary32 `x ≥ 2^-12` is lane `J` of a binade `E` from `115` to `254`. -/
+theorem tf_word {x : Binary32} (hx : Fin32 x) (h1 : 1 / 2 ^ 12 ≤ val x) :
+    ∃ E J : ℕ, 115 ≤ E ∧ E ≤ 254 ∧ J < 2 ^ 23 ∧ ExecFloat.Binary.toNatBits x = E * 2 ^ 23 + J ∧
+      val x = xOf E J := by
+  have h0 : 0 < val x := lt_of_lt_of_le (by norm_num) h1
+  obtain ⟨-, hw⟩ := word_pos hx h0
+  have hE0 : ExecFloat.Binary.toNatBits x / 2 ^ 23 % 256 ≠ 0 := by
+    intro hE
+    have := abs_val_lt_of_word32 (x := x) (by omega)
+    rw [abs_of_pos h0] at this
+    have a : (2 : ℝ) ^ (-126 : ℤ) < 2 ^ (-12 : ℤ) := zpow_lt_zpow_right₀ (by norm_num) (by norm_num)
+    have b : (2 : ℝ) ^ (-12 : ℤ) = 1 / 2 ^ 12 := by norm_num
+    rw [b] at a
+    exact absurd h1 (not_le.2 (this.trans a))
+  have hv := val_of_word x hx hE0
+  generalize ExecFloat.Binary.toNatBits x = w at hw hE0 hv ⊢
+  have hs : ¬ w / 2 ^ 31 = 1 := by omega
+  simp only [hs, ↓reduceIte, one_mul] at hv
+  set E := w / 2 ^ 23 % 256
+  set J := w % 2 ^ 23
+  have hJ : J < 2 ^ 23 := Nat.mod_lt _ (by norm_num)
+  have hxv : val x = xOf E J := hv
+  have hE1 : 115 ≤ E := by
+    by_contra hc
+    have a := xOf_lt E J hJ
+    have b : (2 : ℝ) ^ ((E : ℤ) - 126) ≤ 2 ^ (-12 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by omega)
+    have c : (2 : ℝ) ^ (-12 : ℤ) = 1 / 2 ^ 12 := by norm_num
+    rw [c] at b
+    rw [hxv] at h1
+    exact absurd h1 (not_le.2 (a.trans_le b))
+  exact ⟨E, J, hE1, by omega, hJ, by omega, hxv⟩
 
 /-- **The statement of the axiom**, from every binade and every hard case. -/
 theorem tanf_of_regions {hard : List (ℕ × ℕ)}

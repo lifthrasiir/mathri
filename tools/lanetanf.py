@@ -127,8 +127,19 @@ def tf_k(E, Eo):
     return 4096 + (1 if ex < 0 else 1 << ex)
 
 
-def tf_c(E, Eo, Dn):
-    return Cfg(W, P, Q, tf_k(E, Eo), M, 2 * Dn, min(Eo, 150), False)
+def tf_kc(cell, E, Eo):
+    """`tfKc`: the margin of the TMD axiom, or 2^-47 = 8192/2^60 for the cell axiom."""
+    return 8192 if cell else tf_k(E, Eo)
+
+
+def tf_gs(cell, E, dd):
+    """`tfGs`: the midpoints of the grid `2^grid(E, dd)`, or its halves' points (the 25-bit grid)."""
+    return grid(E, dd) - 1 if cell else grid(E, dd)
+
+
+def tf_c(E, Eo, Dn, cell=False):
+    """`tfCc` (`tfC` without `cell`)."""
+    return Cfg(W, P, Q, tf_kc(cell, E, Eo), M, 2 * Dn, min(Eo, 150), False)
 
 
 # --- the rows of a shape -------------------------------------------------------------------------------
@@ -266,17 +277,17 @@ def tf_step_q(ch, d):
     return conj(q) if d < 0 else q
 
 
-def tf_tile(E, s, rows, q, K, ks, collect=False):
+def tf_tile(E, s, rows, q, K, ks, collect=False, cell=False):
     """`tfTile`: the tile of shape s at J_b = K - 2^23, from the enclosures q at K·d, passes, every
-    lane but those listed (`ks`) separated. With `collect`, the flagged lanes instead (None if a
-    structural check fails)."""
+    lane but those listed (`ks`) separated (`cell`: from the 25-bit grid). With `collect`, the
+    flagged lanes instead (None if a structural check fails)."""
     if not (0 <= K < 1 << 25):
         return None if collect else False
     st = tf_start(conj(q) if s.neg else q)
-    if st is None or st[0] > 214 or tf_k(E, st[0]) > 1 << 33:
+    if st is None or st[0] > 214 or tf_kc(cell, E, st[0]) > 1 << 33:
         return None if collect else False
     Eo, t = st
-    C, g = tf_c(E, Eo, s.Dn), tf_g(s, Eo)
+    C, g = tf_c(E, Eo, s.Dn, cell), tf_g(s, Eo)
     if not tn_ok(C, g, t):
         return None if collect else False
     v = view_at(C, g, t)
@@ -296,11 +307,12 @@ def tf_tile(E, s, rows, q, K, ks, collect=False):
     mg = RW.ones(m) * cdiv(C.K << (P + 2), 1 << M)
     dds = [1] + ([] if RW.all_ge(m, lo, P) else [0]) + ([] if RW.small(m, hi, P + 1) else [2])
     bad = set()
+    Cs = Cfg(C.W, C.P, C.Q, C.K, C.M, C.D, C.E, cell)
     for dd in dds:
-        sg = grid(C.E, dd)
+        sg = tf_gs(cell, C.E, dd)
         if not RW.small(m, mg, sg - 1):
             return None if collect else False
-        bad |= set(RW.nz(flags(C, RW, m, sg, lo, hi, mg)))
+        bad |= set(RW.nz(flags(Cs, RW, m, sg, lo, hi, mg)))
     return sorted(bad) if collect else bad <= set(ks)
 
 
@@ -341,6 +353,34 @@ def tf_lone(E, J, q):
 
 def tf_lone_at(E, ch, J):
     return tf_lone(E, J, tf_at(ch, (1 << 23) + J))
+
+
+def sep_cell(s, lo, hi, mg):
+    """`SepCell`: no multiple of 2^s within [lo - mg, hi + mg]."""
+    return mg < 1 << s and (lo + (1 << s) - 1 - mg) >> s == (hi + mg + (1 << s)) >> s
+
+
+def tf_lone_cell(q):
+    """`tfLoneCell`: the lane of the enclosure q checked alone against the 25-bit grid, with the
+    margin 2^-47·|tan x|."""
+    r = tf_tan_raw(q)
+    if r is None:
+        return False
+    t = r[1]
+    if t[0] < 1 << (P - 1):
+        return False
+    k = t[0].bit_length() - P
+    Eo = 86 + k
+    lo, hi = t[0] >> k, cdiv(t[1], 1 << k)
+    mg = cdiv(hi, 1 << 47)
+    return (lo >= 1 << (P - 1) and hi < 1 << (P + 2) and k <= P + 64
+            and (lo >= 1 << P or sep_cell(tf_gs(True, Eo, 0), lo, hi, mg))
+            and (lo >= 1 << (P + 1) or hi < 1 << P or sep_cell(tf_gs(True, Eo, 1), lo, hi, mg))
+            and (hi < 1 << (P + 1) or sep_cell(tf_gs(True, Eo, 2), lo, hi, mg)))
+
+
+def tf_lone_cell_at(ch, J):
+    return tf_lone_cell(tf_at(ch, (1 << 23) + J))
 
 
 
