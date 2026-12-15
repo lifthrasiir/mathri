@@ -58,7 +58,9 @@ def checkCellS (C : SCfg) (cLo cHi : List Nat) (aLo aHi E0 rLo rHi : Nat)
     blocksCellS C (pow2 cLo.length) rows.1 rows.2.1 rLo rHi exc nb b0
       (chainS C.P rLo rHi b0 (aLo, aHi, E0))
 
-instance (s lo hi mg : Nat) : Decidable (SepPt s lo hi mg) := by
+-- `Mathri.F32.LaneHyp` declares the same instance; merging both into `LaneScale` waits, since it
+-- would rebuild about 1600 modules.
+instance instDecidableSepPtS (s lo hi mg : Nat) : Decidable (SepPt s lo hi mg) := by
   unfold SepPt; infer_instance
 
 /-- The index of the cell `(N·2^s, (N+1)·2^s)` of the 25-bit grid, in lane units of block exponent
