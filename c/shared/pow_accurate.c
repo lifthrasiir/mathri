@@ -474,7 +474,7 @@ MATHRI_HIDDEN __attribute__((noinline, cold)) uint64_t mathri_pow_accurate(const
     mathri_flag_overflow_d(0x1p1023);
     return v1;
   } else {
-    if (v1 < UINT64_C(0x10000000000000)) {
+    if (v1 < UINT64_C(0x10000000000001)) {
       mathri_flag_underflow_d(0x0.0000000000001p-1022);
       return v1;
     } else {

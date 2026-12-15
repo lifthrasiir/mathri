@@ -1349,8 +1349,11 @@ static inline __attribute__((unused)) int mathri_rm_dir_fin_d(double a) {
    is a NaN, fin whether every argument is finite, o whether the exact result, beyond the largest
    finite value, reaches 2^128 (binary64: 2^1024) in magnitude. Invalid on a NaN from arguments none
    of which is a NaN; divide-by-zero on an exact infinity from finite arguments (a pole); and on an
-   inexact result (lo != hi): overflow on an infinite y or on o, underflow on a y below the least
-   normal value, inexact otherwise (the overflow and the underflow raise it too). None on an exact
+   inexact result (lo != hi): overflow on an infinite y or on o, underflow on an exact result below
+   the least normal value (an end below it: tininess before rounding, which raises it also where y
+   is the least normal value and the result rounded to the format's precision with an unbounded
+   exponent is not tiny, an undeserved underflow Annex F allows, and never misses one tiny after
+   rounding), inexact otherwise (the overflow and the underflow raise it too). None on an exact
    result. */
 static inline __attribute__((unused)) void mathri_rm_dir_flags_f(float y, float lo, float hi, int nan,
                                                                   int fin, int o) {
@@ -1359,7 +1362,8 @@ static inline __attribute__((unused)) void mathri_rm_dir_flags_f(float y, float 
   } else if (__builtin_isnan(lo)) {
     if (!nan) mathri_flag_invalid_f(0.0f);
   } else if (o || __builtin_isinf(y)) mathri_flag_overflow_f(0x1.fffffep127f);
-  else if (__builtin_isless(__builtin_fabsf(y), 0x1p-126f)) mathri_flag_underflow_f(0x1p-149f);
+  else if (__builtin_isless(__builtin_fabsf(lo), 0x1p-126f) ||
+           __builtin_isless(__builtin_fabsf(hi), 0x1p-126f)) mathri_flag_underflow_f(0x1p-149f);
   else mathri_flag_inexact_f(1.0f);
 }
 static inline __attribute__((unused)) void mathri_rm_dir_flags_d(double y, double lo, double hi,
@@ -1369,7 +1373,8 @@ static inline __attribute__((unused)) void mathri_rm_dir_flags_d(double y, doubl
   } else if (__builtin_isnan(lo)) {
     if (!nan) mathri_flag_invalid_d(0.0);
   } else if (o || __builtin_isinf(y)) mathri_flag_overflow_d(0x1.fffffffffffffp1023);
-  else if (__builtin_isless(__builtin_fabs(y), 0x1p-1022)) mathri_flag_underflow_d(0x1p-1074);
+  else if (__builtin_isless(__builtin_fabs(lo), 0x1p-1022) ||
+           __builtin_isless(__builtin_fabs(hi), 0x1p-1022)) mathri_flag_underflow_d(0x1p-1074);
   else mathri_flag_inexact_d(1.0);
 }
 

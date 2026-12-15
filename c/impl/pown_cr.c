@@ -26,7 +26,7 @@ static __attribute__((noinline, cold, unused)) uint64_t mathri_pown_accurate(con
       mathri_flag_overflow_d(0x1p1023);
       return v0;
     } else {
-      if (v0 < UINT64_C(0x10000000000000)) {
+      if (v0 < UINT64_C(0x10000000000001)) {
         mathri_flag_underflow_d(0x0.0000000000001p-1022);
         return v0;
       } else {
