@@ -241,11 +241,14 @@ Lean: the tests check them (tests/flags32.c, tests/flags_sample.c).
   (`2^127`); halving is exact but for a subnormal argument, which moves the result by far less than
   its distance to `2^1023`.
 - `powf`, `powrf`: `|x|^y ≥ 2^128` exactly when `|x|^(y/2) ≥ 2^64`, from the interval version
-  (`y/2` is exact: a subnormal `y` gives a result near 1). `pownf`: the same for an even `n`, and
-  for an odd `n` below `2^24` in magnitude from `powf` (`n/2` exact); a larger odd `n` overflows
-  everywhere past the largest finite value (`|x|^n` would have to be within a factor `1 + 2^-23`
-  of `2^128`). `pown`: the same as `pownf`, with `pow` for an odd `n` below `2^53` in magnitude; a
-  larger odd `n` would need `|x|^n` within a factor `1 + 2^-53` of `2^1024`. -/
+  (`y/2` is exact: a subnormal `y` gives a result near 1). `pownf`: for `n` below `2^53` in
+  magnitude from the binary64 `pown_in`, which never fails there: `|x|` is exact in binary64 and
+  `2^128` a binary64 value, so the strict interval (`[v, v]`, or `x^n` strictly inside one ulp)
+  cannot straddle it. A larger `n` overflows everywhere past the largest finite value: an
+  `|x|^n > 1` with `|n| ≥ 2^31` is at least `(1 + 2^-23)^(2^31)` or `(1 - 2^-24)^(-2^31)`, past
+  `e^128 > 2^128`. `pown`: the same as `powf` for an even `n` (`pown_in` on `n/2`), with `pow` for
+  an odd `n` below `2^53` in magnitude (`n/2` exact); a larger odd `n` is taken to overflow, which
+  is wrong where `2^1024 > |x^n| >` the largest finite value (`|x|` within about `2^-43` of 1). -/
 def dirOverflow : String → Except String String
   | "sinf" | "cosf" | "tanf" | "atan2f" | "sin" | "cos" | "tan" | "sinpi" | "cospi" | "tanpi"
   | "log2" | "log" | "atan" | "asin" | "acos" | "tanh" | "asinh" | "acosh" | "atanh" | "atan2" =>
@@ -259,9 +262,8 @@ def dirOverflow : String → Except String String
   | "powrf" => pure "mathri_powrf_in(x, y * 0.5f).lo >= 0x1p64f"
   | "pow" => pure "mathri_pow_in(__builtin_fabs(x), y * 0.5).lo >= 0x1p512"
   | "powr" => pure "mathri_powr_in(x, y * 0.5).lo >= 0x1p512"
-  | "pownf" => pure ("(n & 1) == 0 ? mathri_pownf_in(__builtin_fabsf(x), n / 2).lo >= 0x1p64f : " ++
-      "n > -0x1000000 && n < 0x1000000 ? " ++
-      "mathri_powf_in(__builtin_fabsf(x), (float)n * 0.5f).lo >= 0x1p64f : 1")
+  | "pownf" => pure ("n > -0x20000000000000 && n < 0x20000000000000 ? " ++
+      "mathri_pown_in(__builtin_fabs((double)x), n).lo >= 0x1p128 : 1")
   | "pown" => pure ("(n & 1) == 0 ? mathri_pown_in(__builtin_fabs(x), n / 2).lo >= 0x1p512 : " ++
       "n > -0x20000000000000 && n < 0x20000000000000 ? " ++
       "mathri_pow_in(__builtin_fabs(x), (double)n * 0.5).lo >= 0x1p512 : 1")
