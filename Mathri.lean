@@ -874,6 +874,7 @@ public import Mathri.F64.Word
 public import Mathri.Sin.OddPolyApprox
 public import Mathri.Sin.Promise
 public import Mathri.Sin.Spec
+public import Mathri.Sinh.F32.CR.CellPoly.Inst
 public import Mathri.Sinh.F32.CR.TMD
 public import Mathri.Sinh.F32.Fn
 public import Mathri.Sinh.F32.Inst

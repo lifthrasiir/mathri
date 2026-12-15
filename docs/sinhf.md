@@ -119,7 +119,29 @@ On the M4 (latency / throughput in cycles, the C built with `-O2 -ffp-contract=o
 | coshf | 86 / 12.2 | 64 / 13.7 | 206–212 / 203–212 | 46 / 8.6 |
 | tanhf | 83 / 12.8 | 85 / 16.0 | 215–237 / 222–239 | 59 / 10.6 |
 
-Built with `-frounding-math`, clang turns the select of the reduction's correction into a branch, which round-to-nearest mispredicts: 31 cycles per element.
+Built with `-frounding-math`, clang turns the select of the reduction's correction into a branch, which round-to-nearest mispredicts: 31 cycles per element. The IR names both arms of that correction (`hcpKerIR`), so that the printer writes `?:` rather than `if`/`else`; on Zen 5 with GCC 15 this changed no timing.
+
+### Every rounding mode
+
+The CellPoly program is slower than `mathri_<f>_cr` in round-to-nearest, so both are kept: `Mathri.Sinh.F32.CR.CellPoly.Inst.{sinhf,coshf,tanhf}_fn` runs the table program `_cr` of [Correct rounding](#correct-rounding) in round-to-nearest-even and the CellPoly program in the other modes, as one MathriIR program (`Mathri.F32.dualFn`, [`Mathri/F32/Dual.lean`](../Mathri/F32/Dual.lean)). It tests the mode by arithmetic, as [`sinpif`](pif.md#every-rounding-mode) does: `(opq(1) + 2^-53) + 1.5·2^-53` is `1 + 2^-52` exactly to nearest-even (`rneIR_evalM`). The theorems `{sinhf,coshf,tanhf}_spec (m : Mode) : <F>Spec32RM m (fn.runM m)` rest on `Mathri.TMD.<f>_tmd` (round-to-nearest, through `<f>Spec32RM_of_CR` in [`Mathri/Sinh/F32/CR/CellPoly/Dual.lean`](../Mathri/Sinh/F32/CR/CellPoly/Dual.lean)) and `Mathri.TMD.<f>_cell`.
+
+On Zen 5 (GCC 15, `-O2 -march=native -ffp-contract=off`, `-frounding-math` for the directed modes; `tests/bench_table.c`, `|x| ≤ π/2`; ns, latency / throughput per element; the minimum of 6 runs in round-to-nearest and 3 in the other modes, alternating, over two link orders), the scalar programs:
+
+| | `_cr` RN | dual RN | `_cr` RD, RU, RZ | dual RD, RU, RZ |
+|---|---|---|---|---|
+| sinhf | 14.8 / 4.20 | 14.8 / 4.12 | 22.1–22.4 / 22.2–22.4 | 17.1–17.4 / 4.71–4.98 |
+| coshf | 13.3 / 3.89 | 13.2 / 3.75 | 21.9–22.1 / 22.1–22.2 | 16.6–17.0 / 3.10–3.34 |
+| tanhf | 17.3 / 4.60 | 17.3 / 4.54 | 24.6–24.8 / 22.6–23.0 | 16.0–16.4 / 4.85–5.09 |
+
+The SPMD versions of the dual program run the same choice (the mode is the same in every lane, so one arm runs). In round-to-nearest they lose to `_cr`'s, while the CellPoly program alone beats both (throughput per element, `_cr` / dual / CellPoly alone):
+
+| | x4 | x8 | x16 |
+|---|---|---|---|
+| sinhf | 2.85 / 3.06 / 2.16 | 2.10 / 2.39 / 1.23 | 1.56 / 1.66 / 1.21 |
+| coshf | 1.73 / 1.73 / 1.71 | 1.09 / 1.20 / 0.92 | 1.09 / 1.14 / 1.01 |
+| tanhf | 2.47 / 2.68 / 1.84 | 1.67 / 1.94 / 0.99 | 1.33 / 1.43 / 1.05 |
+
+In the directed modes the dual's SPMD versions take 2.3, 1.35 and 1.26 ns per element for `sinhf` (x4, x8, x16) against 8.2, 5.0 and 3.9–6.5 for `_cr`'s, which run `mathri_<f>_in`.
 
 ## Interval version
 

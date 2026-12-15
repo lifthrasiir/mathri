@@ -255,10 +255,10 @@ def hcpKerIR (W : HCPWords) (kind : HKind) : Exp [.u32, .f32] .f64 :=
   (.let_ (.isub (.and (.bits64 (v# 1)) (.word 0xfffffffffffff#64)) (.word 0x8000000000000#64))
   -- back: [k1, r0a, sx, t, ad, neg, …]
   (.let_ (.lt64 (v# 1) (.f64 wH0))
-  -- r0b: [back, k1, r0a, sx, t, ad, neg, …]
-  (.let_ (.ite (v# 0) (.add64 (v# 2) (.f64 wH2m6)) (v# 2))
+  -- r0b: [back, k1, r0a, sx, t, ad, neg, …]; both arms named, so that the C selects (`?:`)
+  (.let_ (.let_ (.add64 (v# 2) (.f64 wH2m6)) (.ite (v# 1) (v# 0) (v# 3)))
   -- k2: [r0b, back, k1, r0a, sx, t, ad, neg, …]
-  (.let_ (.ite (v# 1) (.isub (v# 2) (.word 1#64)) (v# 2))
+  (.let_ (.let_ (.isub (v# 2) (.word 1#64)) (.ite (v# 2) (v# 0) (v# 3)))
   -- small: [k2, r0b, back, k1, r0a, sx, t, ad, neg, …]
   (.let_ (.lt64 (v# 6) (.f64 wH2m6))
   -- r0: [small, k2, r0b, back, k1, r0a, sx, t, ad, neg, …]
