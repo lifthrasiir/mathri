@@ -19,8 +19,10 @@ sign of a zero result on a finite input (`RN(x^y) = 0`) is not stated.
 module
 
 public import Mathri.F32.Ops
+public import Mathri.F32.Directed
 public import Mathri.F64.EFT
 public import Mathri.IR
+public import Mathri.IR.IntervalN
 
 @[expose] public section
 
@@ -248,6 +250,41 @@ structure CertifiedPownfCR where
   fn : Mathri.IR.Fn2N
   theorem_ : String
   sound : PownSpec32CR fn.run
+
+/-- The interval version of `powf`: on its domain a strict enclosure of `x^y`
+(`Mathri.F32.EnclX`; `[largest finite, +∞]` above it, `[+0, 2^-149]` below the least subnormal,
+negated and swapped for a negative `x^y`); elsewhere both ends are the special value of Annex F. -/
+def PowSpec32In (f : Binary32 → Binary32 → Binary32 × Binary32) : Prop :=
+  (∀ x y, PowDom32 x y → EnclX (f x y).1 (f x y).2 (powR (val x) (val y))) ∧
+    PowEnds32 (fun x y => (f x y).1) ∧ PowEnds32 (fun x y => (f x y).2)
+
+/-- The interval version of `powrf`, as `PowSpec32In`. -/
+def PowrSpec32In (f : Binary32 → Binary32 → Binary32 × Binary32) : Prop :=
+  (∀ x y, PowrDom32 x y → EnclX (f x y).1 (f x y).2 (powR (val x) (val y))) ∧
+    PowrEnds32 (fun x y => (f x y).1) ∧ PowrEnds32 (fun x y => (f x y).2)
+
+/-- An interval binary32 `pow`. -/
+structure CertifiedPowfIn where
+  fn : Mathri.IR.Fn2I
+  theorem_ : String
+  sound : PowSpec32In fn.run
+
+/-- An interval binary32 `powr`. -/
+structure CertifiedPowrfIn where
+  fn : Mathri.IR.Fn2I
+  theorem_ : String
+  sound : PowrSpec32In fn.run
+
+/-- The interval version of `pownf`, as `PowSpec32In`, on finite `x ≠ 0` and every `n`. -/
+def PownSpec32In (f : Binary32 → BitVec 64 → Binary32 × Binary32) : Prop :=
+  (∀ x n, Fin32 x → val x ≠ 0 → EnclX (f x n).1 (f x n).2 (val x ^ n.toInt)) ∧
+    PownEnds32 (fun x n => (f x n).1) ∧ PownEnds32 (fun x n => (f x n).2)
+
+/-- An interval binary32 `pown`. -/
+structure CertifiedPownfIn where
+  fn : Mathri.IR.Fn2NI
+  theorem_ : String
+  sound : PownSpec32In fn.run
 
 /-! ## binary64 -/
 

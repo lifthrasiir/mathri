@@ -121,6 +121,7 @@ public import Mathri.Atan2.Promise
 public import Mathri.Atan2.F32.Inst
 public import Mathri.Atan2.F32.P0.Gen
 public import Mathri.Atan2.F32.IN.Gen
+public import Mathri.Pow.F32.IN.Inst
 public import Mathri.Pow.Promise
 public import Mathri.Pow.F32.Inst
 public import Mathri.Pow.F64.P0.Inst
@@ -518,6 +519,9 @@ def inFams : List InFam :=
    ⟨Pi.pi32In .tan, Pi.ofPi32In Pi.F32.IN.Inst.tanpif_in⟩,
    ⟨Hypot.hypotfIn, Hypot.ofHypotfIn Hypot.F32.IN.Gen.certified⟩,
    ⟨Atan2.atan2fIn, Atan2.ofAtan2fIn Atan2.F32.IN.Gen.certified⟩,
+   ⟨Pow.powfIn, Pow.ofPowfIn Pow.F32.IN.Inst.powf_in⟩,
+   ⟨Pow.pownfIn, Pow.ofPownfIn Pow.F32.IN.Inst.pownf_in⟩,
+   ⟨Pow.powrfIn, Pow.ofPowrfIn Pow.F32.IN.Inst.powrf_in⟩,
    ⟨Atan.atanfIn, Atan.ofAtanfIn Atan.F32.IN.Inst.atanf_in⟩,
    ⟨Atan.asinfIn, Atan.ofAsinfIn Atan.F32.IN.Inst.asinf_in⟩,
    ⟨Atan.acosfIn, Atan.ofAcosfIn Atan.F32.IN.Inst.acosf_in⟩,
@@ -565,7 +569,19 @@ def dirs32Of2 : List Dir32Of2 :=
      fun _ h x y hx hy _ => by rw [Erased.out_mk]; exact h.1 x y hx hy⟩,
    ⟨"atan2f", .mk Real.atan2R, fun vy vx => vy ≠ 0 ∧ vx ≠ 0, Atan2.atan2fIn,
      Atan2.ofAtan2fIn Atan2.F32.IN.Gen.certified,
-     fun _ h y x hy hx hd => by rw [Erased.out_mk]; exact h.1 y x hy hx hd.1 hd.2⟩]
+     fun _ h y x hy hx hd => by rw [Erased.out_mk]; exact h.1 y x hy hx hd.1 hd.2⟩,
+   ⟨"powf", .mk Pow.powR, fun vx vy => vx ≠ 0 ∧ (0 < vx ∨ Pow.IsInt vy), Pow.powfIn,
+     Pow.ofPowfIn Pow.F32.IN.Inst.powf_in,
+     fun _ h x y hx hy hd => by rw [Erased.out_mk]; exact h.1 x y ⟨hx, hy, hd.1, hd.2⟩⟩,
+   ⟨"powrf", .mk Pow.powR, fun vx _ => 0 < vx, Pow.powrfIn, Pow.ofPowrfIn Pow.F32.IN.Inst.powrf_in,
+     fun _ h x y hx hy hd => by rw [Erased.out_mk]; exact h.1 x y ⟨hx, hy, hd⟩⟩]
+
+/-- The binary32 families of a float and an integer whose `mathri_<func>_cr` takes the directed
+rounding modes from a strict interval version (`Mathri.Dir32N`), in the order of the C. -/
+def dirs32N : List Dir32N :=
+  [⟨"pownf", .mk fun x n => x ^ n, fun vx _ => vx ≠ 0, Pow.pownfIn,
+     Pow.ofPownfIn Pow.F32.IN.Inst.pownf_in,
+     fun _ h x n hx hd => by rw [Erased.out_mk]; exact h.1 x n hx hd⟩]
 
 /-- The binary64 families whose `mathri_<func>_cr` takes the directed rounding modes from a strict
 interval version (`Mathri.Dir64`), in the order of the C. -/

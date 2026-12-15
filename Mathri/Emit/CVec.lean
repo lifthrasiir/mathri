@@ -1026,6 +1026,16 @@ lane, as a vector of the `lo` and one of the `hi`. -/
 def fn2i (L : Nat) (f : Fn2I) (funs : Funs := #[]) : Except String (Printed × Funs) :=
   defn L s!"mathri_f32x{L}_in" s!"{f.name}_x{L}" (params 2) f.body funs s!"mathri_f32x{L}"
 
+/-- `mathri_f32xL_in NAME_xL(mathri_f32xL x, mathri_i64xL n)`: the interval lane by lane. -/
+def fn2ni (L : Nat) (f : Fn2NI) (funs : Funs := #[]) : Except String (Printed × Funs) :=
+  defn L s!"mathri_f32x{L}_in" s!"{f.name}_x{L}" Sig.int.params f.body funs s!"mathri_f32x{L}"
+    (intArg := true)
+
+/-- `mathri_f64xL_in NAME_xL(mathri_f64xL x, mathri_i64xL n)`: the binary64 interval. -/
+def fn2ndi (L : Nat) (f : Fn2NDI) (funs : Funs := #[]) : Except String (Printed × Funs) :=
+  defn L s!"mathri_f64x{L}_in" s!"{f.name}_x{L}" Sig.int.params f.body funs s!"mathri_f64x{L}"
+    (intArg := true)
+
 /-- `mathri_f64xL_in NAME_xL(mathri_f64xL x, mathri_f64xL y)`: the binary64 interval. -/
 def fn2di (L : Nat) (f : Fn2DI) (funs : Funs := #[]) : Except String (Printed × Funs) :=
   defn L s!"mathri_f64x{L}_in" s!"{f.name}_x{L}" (params 2) f.body funs s!"mathri_f64x{L}"

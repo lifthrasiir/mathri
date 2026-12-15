@@ -142,6 +142,43 @@ private theorem RN64.close {z : Binary64} {r : ℝ} (h : RN64 z r) {n : ℤ} (hn
       exact sub_lt_sub_left (pow_lt_pow_right₀ (by norm_num) (by norm_num)) _
     linarith [not_lt.1 hr]
 
+/-- The interval version of `powf`. -/
+def powfIn : InFamily IR.Fn2I where
+  name := "powf"
+  progs := .f32x2
+  promise f := PowSpec32In f.run
+  doc := "for finite binary32 x != 0 and y with x > 0 or y an integer, mathri_powf_in(x, y) is
+   [lo, hi] with lo <= x^y <= hi, lo = hi exactly when x^y is a binary32, and no finite binary32
+   strictly between them ([largest finite, +-inf] beyond it, [0, 2^-149] below the least
+   subnormal, the signs of x^y); every other input gives the value of ISO C Annex F at both ends."
+
+def ofPowfIn (c : CertifiedPowfIn) : InImpl powfIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.powf_in_tmd", c.sound, none⟩
+
+/-- The interval version of `powrf`. -/
+def powrfIn : InFamily IR.Fn2I where
+  name := "powrf"
+  progs := .f32x2
+  promise f := PowrSpec32In f.run
+  doc := "for finite binary32 x > 0 and y, mathri_powrf_in(x, y) is a strict enclosure [lo, hi] of
+   x^y, as mathri_powf_in's; every other input gives the value of ISO C Annex F (F.10.4.7) at both
+   ends."
+
+def ofPowrfIn (c : CertifiedPowrfIn) : InImpl powrfIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.powf_in_tmd", c.sound, none⟩
+
+/-- The interval version of `pownf`. -/
+def pownfIn : InFamily IR.Fn2NI where
+  name := "pownf"
+  progs := .f32n
+  promise f := PownSpec32In f.run
+  doc := "for finite binary32 x != 0 and any long long n, mathri_pownf_in(x, n) is a strict
+   enclosure [lo, hi] of x^n, as mathri_powf_in's; n = 0, zeros, infinities and NaN give the value
+   of ISO C Annex F (F.10.4.6) at both ends."
+
+def ofPownfIn (c : CertifiedPownfIn) : InImpl pownfIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.powf_in_tmd, Mathri.TMD.pownf_in_tmd", c.sound, none⟩
+
 /-- The promise of `mathri_pow_<acc>`. -/
 def powPromise (f : IR.Fn2D) : Acc → Prop
   | .cr => PowSpec64CR f.run

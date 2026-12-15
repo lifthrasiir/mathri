@@ -518,6 +518,7 @@ public import Mathri.Hypot.Lines
 public import Mathri.Hypot.Promise
 public import Mathri.Hypot.Spec
 public import Mathri.IR
+public import Mathri.IR.IntervalN
 public import Mathri.IR.Lin
 public import Mathri.IR.LinGen
 public import Mathri.IR.LinLimb
@@ -711,6 +712,18 @@ public import Mathri.Pow.F32.CR.SpecN
 public import Mathri.Pow.F32.CR.TMD
 public import Mathri.Pow.F32.CR.Ziv
 public import Mathri.Pow.F32.Fn
+public import Mathri.Pow.F32.IN.AccOut
+public import Mathri.Pow.F32.IN.AccSpec
+public import Mathri.Pow.F32.IN.Ends
+public import Mathri.Pow.F32.IN.Fn
+public import Mathri.Pow.F32.IN.Gate
+public import Mathri.Pow.F32.IN.Inst
+public import Mathri.Pow.F32.IN.LinAcc
+public import Mathri.Pow.F32.IN.LinOut
+public import Mathri.Pow.F32.IN.Mag
+public import Mathri.Pow.F32.IN.Shell
+public import Mathri.Pow.F32.IN.Spec
+public import Mathri.Pow.F32.IN.TMD
 public import Mathri.Pow.F32.Inst
 public import Mathri.Pow.F32.Kernel
 public import Mathri.Pow.F32.P0.Spec

@@ -72,7 +72,7 @@ private theorem pfP_top {N : ℕ} (hN1 : 2 ^ 129 - 2 ^ 104 - 2 ^ 23 ≤ N) (hN2 
 /-! ## The word -/
 
 /-- The word `P + E·2^23` of `P·2^K`: normal with `2^23 ≤ P ≤ 2^24`, `E + 2 + ⌊P/2^24⌋ ≤ 255`... -/
-private theorem pf_word_normal {P E : ℕ} (h1 : 2 ^ 23 ≤ P) (h2 : P ≤ 2 ^ 24) (hE : P + E * 2 ^ 23 < 0x7f800000) :
+theorem pf_word_normal {P E : ℕ} (h1 : 2 ^ 23 ≤ P) (h2 : P ≤ 2 ^ 24) (hE : P + E * 2 ^ 23 < 0x7f800000) :
     Fin32 (ExecFloat.Binary.ofNatBits (P + E * 2 ^ 23) : Binary32) ∧
       val (ExecFloat.Binary.ofNatBits (P + E * 2 ^ 23) : Binary32) =
         P * (2 : ℝ) ^ ((E : ℤ) - 149) := by
@@ -96,7 +96,7 @@ private theorem pf_word_normal {P E : ℕ} (h1 : 2 ^ 23 ≤ P) (h2 : P ≤ 2 ^ 2
     push_cast; ring
 
 /-- The word `P ≤ 2^23` of `P·2^-149`. -/
-private theorem pf_word_sub {P : ℕ} (h : P ≤ 2 ^ 23) :
+theorem pf_word_sub {P : ℕ} (h : P ≤ 2 ^ 23) :
     Fin32 (ExecFloat.Binary.ofNatBits P : Binary32) ∧
       val (ExecFloat.Binary.ofNatBits P : Binary32) = P * (2 : ℝ) ^ (-149 : ℤ) := by
   rcases Nat.lt_or_ge P (2 ^ 23) with h' | h'

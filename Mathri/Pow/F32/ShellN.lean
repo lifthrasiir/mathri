@@ -131,18 +131,21 @@ theorem pownfG_ends : PownEnds32 (pownfG mag) := by
 /-! ## The domain -/
 
 open Classical in
-/-- **The shell on finite `x ≠ 0`**, for a property `Q` that holds of `1` and the core's words and
-passes to the negation. -/
-theorem pownfG_dom (Q : Binary32 → ℝ → Prop) (hQ1 : Q (ExecFloat.Binary.ofNatBits 0x3f800000) 1)
-    (hQneg : ∀ m r, m.toNat < 2 ^ 31 → Q (ofW32 m) r → Q (ofW32 (m ||| 0x80000000#32)) (-r))
+/-- **The shell on finite `x ≠ 0`, around two cores** (`powfG_dom2`). -/
+theorem pownfG_dom2 (mag₁ mag₂ : BitVec 32 → Binary64 → BitVec 32) (Q : Binary32 → Binary32 → ℝ → Prop)
+    (hQ1 : Q (ExecFloat.Binary.ofNatBits 0x3f800000) (ExecFloat.Binary.ofNatBits 0x3f800000) 1)
+    (hQneg : ∀ m₁ m₂ r, m₁.toNat < 2 ^ 31 → m₂.toNat < 2 ^ 31 → Q (ofW32 m₁) (ofW32 m₂) r →
+      Q (ofW32 (m₁ ||| 0x80000000#32)) (ofW32 (m₂ ||| 0x80000000#32)) (-r))
     {n : BitVec 64}
     (hmag : n ≠ 0 → ∀ ax, F32.Fin32 (ofW32 ax) → 0 < F32.val (ofW32 ax) →
-        (mag ax (cvt64F n)).toNat < 2 ^ 31 ∧ Q (ofW32 (mag ax (cvt64F n))) (F32.val (ofW32 ax) ^ n.toInt))
-    {x : Binary32} (hxf : F32.Fin32 x) (hx0 : F32.val x ≠ 0) : Q (pownfG mag x n) (F32.val x ^ n.toInt) := by
-  rw [pownfG_eq]
+        (mag₁ ax (cvt64F n)).toNat < 2 ^ 31 ∧ (mag₂ ax (cvt64F n)).toNat < 2 ^ 31 ∧
+        Q (ofW32 (mag₁ ax (cvt64F n))) (ofW32 (mag₂ ax (cvt64F n))) (F32.val (ofW32 ax) ^ n.toInt))
+    {x : Binary32} (hxf : F32.Fin32 x) (hx0 : F32.val x ≠ 0) :
+    Q (pownfG mag₁ x n) (pownfG mag₂ x n) (F32.val x ^ n.toInt) := by
+  rw [pownfG_eq mag₁, pownfG_eq mag₂]
   by_cases hn : n = 0
   · subst hn
-    rw [pownfN_zero, show (BitVec.toInt (0 : BitVec 64)) = 0 from rfl, zpow_zero]
+    rw [pownfN_zero, pownfN_zero, show (BitVec.toInt (0 : BitVec 64)) = 0 from rfl, zpow_zero]
     exact hQ1
   have hX1 := word_fin hxf
   have hX2 := word_nonzero hxf hx0
@@ -153,7 +156,7 @@ theorem pownfG_dom (Q : Binary32 → ℝ → Prop) (hQ1 : Q (ExecFloat.Binary.of
   have haf : F32.Fin32 (ofW32 (wordOf x &&& 0x7fffffff#32)) := by rw [hax]; exact F32.abs_fin hxf
   have hav : F32.val (ofW32 (wordOf x &&& 0x7fffffff#32)) = |F32.val x| := by
     rw [hax]; exact F32.val_abs hxf
-  obtain ⟨hm, hQ⟩ := hmag hn _ haf (by rw [hav]; exact abs_pos.2 hx0)
+  obtain ⟨hm₁, hm₂, hQ⟩ := hmag hn _ haf (by rw [hav]; exact abs_pos.2 hx0)
   rw [hav] at hQ
   rw [zpow_sign hx0]
   simp only [pownfN, n_ne_dec n hn, hXn, hX0, hXi, decide_false, Bool.false_eq_true, ite_false]
@@ -173,12 +176,24 @@ theorem pownfG_dom (Q : Binary32 → ℝ → Prop) (hQ1 : Q (ExecFloat.Binary.of
     · rw [show (if F32.val x < 0 ∧ n.toInt % 2 = 1 then (-1 : ℝ) else 1) = -1 from
         ite_eq_left_iff.2 (fun h => absurd ⟨hxn, ho⟩ h), neg_one_mul]
       simp only [ho, decide_true, ite_true]
-      exact hQneg _ _ hm hQ
+      exact hQneg _ _ _ hm₁ hm₂ hQ
     · rw [show (if F32.val x < 0 ∧ n.toInt % 2 = 1 then (-1 : ℝ) else 1) = 1 from
         ite_eq_right_iff.2 (fun h => absurd h.2 ho), one_mul]
       simp only [ho, decide_false, Bool.false_eq_true, ite_false, BitVec.or_zero]
       exact hQ
 
+
+open Classical in
+/-- **The shell on finite `x ≠ 0`**, for a property `Q` that holds of `1` and the core's words and
+passes to the negation. -/
+theorem pownfG_dom (Q : Binary32 → ℝ → Prop) (hQ1 : Q (ExecFloat.Binary.ofNatBits 0x3f800000) 1)
+    (hQneg : ∀ m r, m.toNat < 2 ^ 31 → Q (ofW32 m) r → Q (ofW32 (m ||| 0x80000000#32)) (-r))
+    {n : BitVec 64}
+    (hmag : n ≠ 0 → ∀ ax, F32.Fin32 (ofW32 ax) → 0 < F32.val (ofW32 ax) →
+        (mag ax (cvt64F n)).toNat < 2 ^ 31 ∧ Q (ofW32 (mag ax (cvt64F n))) (F32.val (ofW32 ax) ^ n.toInt))
+    {x : Binary32} (hxf : F32.Fin32 x) (hx0 : F32.val x ≠ 0) : Q (pownfG mag x n) (F32.val x ^ n.toInt) :=
+  pownfG_dom2 mag mag (fun z _ r => Q z r) hQ1 (fun m₁ _ r h1 _ h => hQneg m₁ r h1 h)
+    (fun h ax a b => ⟨(hmag h ax a b).1, (hmag h ax a b).1, (hmag h ax a b).2⟩) hxf hx0
 end
 
 end Mathri.Pow

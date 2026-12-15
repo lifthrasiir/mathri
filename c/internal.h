@@ -145,7 +145,8 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
    its sign bit is clear and hi otherwise, with overflow and underflow as that mode has them
    (mathri_rm_dir_flags_f, mathri_rm_dir_flags_d). MATHRI_RM_DIRV does the same on vectors, I the
    signed integer vectors of the lanes' width, with the flags of the round-to-nearest program.
-   MATHRI_RM_DIR2 and MATHRI_RM_DIRV2 are for `f(T x, T y)`. */
+   MATHRI_RM_DIR2 and MATHRI_RM_DIRV2 are for `f(T x, T y)`, MATHRI_RM_DIRI2 and MATHRI_RM_DIRVI2 for
+   `f(T x, I n)` (M the signed integer vectors of the float lanes' width). */
 #if MATHRI_RM_GUARD
 #define MATHRI_RM_RUN(T, call, ...) \
   mathri_rm_t c = mathri_rm_set_rn(); \
@@ -185,6 +186,10 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
 #define MATHRI_RM_RETRYR2(S, R, T, f) S R f(T x, T y); \
   static __attribute__((noinline, cold)) R f##__rn(T x, T y) { \
     MATHRI_RM_RUN(R, f(x, y), __asm__ volatile("" : "+m"(x)); __asm__ volatile("" : "+m"(y));) \
+  }
+#define MATHRI_RM_RETRYRI2(S, R, T, I, f) S R f(T x, I n); \
+  static __attribute__((noinline, cold)) R f##__rn(T x, I n) { \
+    MATHRI_RM_RUN(R, f(x, n), __asm__ volatile("" : "+m"(x)); __asm__ volatile("" : "+m"(n));) \
   }
 #define MATHRI_RM_DIR_RUN(T, f, g, R, args, ...) \
   mathri_rm_t c = mathri_rm_set_rn(); \
@@ -228,6 +233,18 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
                       __asm__ volatile("" : "+m"(x)); __asm__ volatile("" : "+m"(y));) \
     MATHRI_RM_DIR_SELV(T, I) \
   }
+#define MATHRI_RM_DIRI2(S, T, I, f, g, R) S T f(T x, I n); \
+  static __attribute__((noinline, cold)) T f##__rn(T x, I n) { \
+    MATHRI_RM_DIR_RUN(T, f, g, R, (x, n), \
+                      __asm__ volatile("" : "+m"(x)); __asm__ volatile("" : "+m"(n));) \
+    MATHRI_RM_DIR_SEL(T) \
+  }
+#define MATHRI_RM_DIRVI2(S, T, I, M, f, g, R) S T f(T x, I n); \
+  static __attribute__((noinline, cold)) T f##__rn(T x, I n) { \
+    MATHRI_RM_DIR_RUN(T, f, g, R, (x, n), \
+                      __asm__ volatile("" : "+m"(x)); __asm__ volatile("" : "+m"(n));) \
+    MATHRI_RM_DIR_SELV(T, M) \
+  }
 #define MATHRI_RM_ENTRY(f, ...) if (__builtin_expect(MATHRI_RM_NOT_RN(), 0)) return f##__rn(__VA_ARGS__)
 #define MATHRI_RM_ALT(g, ...) if (__builtin_expect(MATHRI_RM_NOT_RN(), 0)) return g(__VA_ARGS__)
 #else
@@ -239,10 +256,13 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
 #define MATHRI_RM_RETRYNI2(S, T, I, f)
 #define MATHRI_RM_RETRYR(S, R, T, f)
 #define MATHRI_RM_RETRYR2(S, R, T, f)
+#define MATHRI_RM_RETRYRI2(S, R, T, I, f)
 #define MATHRI_RM_DIR(S, T, f, g, R)
 #define MATHRI_RM_DIRV(S, T, I, f, g, R)
 #define MATHRI_RM_DIR2(S, T, f, g, R)
 #define MATHRI_RM_DIRV2(S, T, I, f, g, R)
+#define MATHRI_RM_DIRI2(S, T, I, f, g, R)
+#define MATHRI_RM_DIRVI2(S, T, I, M, f, g, R)
 #define MATHRI_RM_ENTRY(f, ...) (void)0
 #define MATHRI_RM_ALT(g, ...) (void)0
 #endif
@@ -3335,6 +3355,7 @@ MATHRI_HIDDEN extern const uint32_t mathri_tab_933c1259[512];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_0d8d4bfe[512];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_4c57ba71[1024];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_7b8b6bd8[1024];
+MATHRI_HIDDEN __attribute__((noinline, cold)) uint32_t mathri_powf_in_accurate(uint64_t p0, uint64_t p1);
 MATHRI_HIDDEN extern const uint32_t mathri_tab_33fea64c[32];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_a8507846[32];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_6242b776[32];

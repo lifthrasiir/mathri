@@ -7,7 +7,9 @@ in the searched ranges of `y`, and in closed form outside them.
   between the midpoints around `1` (`powFar_tiny`).
 * `|y|` above them (`y ≥ 0x1.9fe368p+30`, `y ≤ -0x1.62e43p+30`): for `x ≠ 1`, `x ≥ 1 + 2^-23` or
   `x ≤ 1 - 2^-24`, so `|log x| ≥ 2^-24 + 2^-49 - 2^-72` and `x^y` lies `2^-20` below `2^-150`
-  relatively or outside `[2^-151, 2^128]` (`powFar_huge`).
+  relatively or outside `[2^-151, 2^128]` (`powf_huge`, `powFar_huge`).
+
+`powf_unsearched` splits the words outside the searched ranges into these two cases.
 -/
 module
 
@@ -241,18 +243,18 @@ private theorem exp_lt_151 {a : ℝ} (h : a < -(151 * Real.log 2)) : Real.exp a 
 
 /-- **Large `|y|`**: with `2^-151 ≤ x^y ≤ 2^128`, `x^y` lies below `2^-150` by `2^-20`
 relatively, or `x = 1`. -/
-private theorem powFar_huge {x y : Binary32} (hx : Fin32 x) (h0 : 0 < val x)
+theorem powf_huge {x y : Binary32} (hx : Fin32 x) (h0 : 0 < val x)
     (hy : 0x19fe368 / 2 ^ 24 * 2 ^ 30 ≤ val y ∨ val y ≤ -(0x162e43 / 2 ^ 20 * 2 ^ 30))
     (hv1 : 1 / 2 ^ 151 ≤ powR (val x) (val y)) (hv2 : powR (val x) (val y) ≤ 2 ^ 128) :
-    PowFar (powR (val x) (val y)) := by
+    val x = 1 ∨ powR (val x) (val y) ≤ (1 - 1 / 2 ^ 20) / 2 ^ 150 := by
   by_cases h1 : val x = 1
-  · rw [h1, powR, Real.one_rpow]; exact powFar_one (by norm_num) (by norm_num)
+  · exact .inl h1
+  right
   rw [powR_eq_exp h0] at hv1 hv2 ⊢
   have L := Real.log_two_lt_d9
   have L0 : 0 < Real.log 2 := Real.log_pos one_lt_two
   rcases log_ne_one hx h0 h1 with hl | hl <;> rcases hy with hy | hy
   · -- `x < 1`, `y > 0`: below `2^-150`
-    apply powFar_zero (Real.exp_pos _).le
     apply exp_le_uf
     have y0 : 0 ≤ val y := le_trans (by norm_num) hy
     have p1 := mul_le_mul_of_nonneg_right hl y0
@@ -279,6 +281,14 @@ private theorem powFar_huge {x y : Binary32} (hx : Fin32 x) (h0 : 0 < val x)
     have := exp_lt_151 (a := Real.log (val x) * val y) (by norm_num at p1 p2 ⊢; linarith only [p1, p2, L])
     linarith only [this, hv1]
 
+private theorem powFar_huge {x y : Binary32} (hx : Fin32 x) (h0 : 0 < val x)
+    (hy : 0x19fe368 / 2 ^ 24 * 2 ^ 30 ≤ val y ∨ val y ≤ -(0x162e43 / 2 ^ 20 * 2 ^ 30))
+    (hv1 : 1 / 2 ^ 151 ≤ powR (val x) (val y)) (hv2 : powR (val x) (val y) ≤ 2 ^ 128) :
+    PowFar (powR (val x) (val y)) := by
+  rcases powf_huge hx h0 hy hv1 hv2 with h1 | h
+  · rw [h1, powR, Real.one_rpow]; exact powFar_one (by norm_num) (by norm_num)
+  · exact powFar_zero (by rw [powR_eq_exp h0]; exact (Real.exp_pos _).le) h
+
 /-! ## Every `y` -/
 
 private theorem wordAbs_ge {y : Binary32} (hy : Fin32 y) {c : ℕ} (hc : 2 ^ 23 ≤ c)
@@ -287,13 +297,11 @@ private theorem wordAbs_ge {y : Binary32} (hy : Fin32 y) {c : ℕ} (hc : 2 ^ 23 
   · exact ((word_cmp32 hy hc).2.1 h'.symm).ge
   · exact ((word_cmp32 hy hc).2.2 h').le
 
-/-- **`x^y` is far from every rounding boundary**, for positive finite `x` and finite `y` with
-`2^-151 ≤ x^y ≤ 2^128`: by the axiom in the searched ranges, in closed form outside them. -/
-theorem powf_far {x y : Binary32} (hx : Fin32 x) (h0 : 0 < val x) (hy : Fin32 y)
-    (hv1 : 1 / 2 ^ 151 ≤ powR (val x) (val y)) (hv2 : powR (val x) (val y) ≤ 2 ^ 128) :
-    PowFar (powR (val x) (val y)) := by
-  by_cases hs : Mathri.TMD.powfSearched (ExecFloat.Binary.toNatBits y)
-  · exact Mathri.TMD.powf_tmd x y hx h0 hy hs hv1 hv2
+/-- **Outside the searched ranges**, `|y|` is tiny or huge. -/
+theorem powf_unsearched {y : Binary32} (hy : Fin32 y)
+    (hs : ¬ Mathri.TMD.powfSearched (ExecFloat.Binary.toNatBits y)) :
+    ((0 ≤ val y ∧ val y ≤ 0x13d46d6 / 2 ^ 56) ∨ (-(0x1715476 / 2 ^ 56) ≤ val y ∧ val y ≤ 0)) ∨
+      (0x19fe368 / 2 ^ 24 * 2 ^ 30 ≤ val y ∨ val y ≤ -(0x162e43 / 2 ^ 20 * 2 ^ 30)) := by
   unfold Mathri.TMD.powfSearched at hs
   have hw := bits32_lt y
   have hm := word_fin hy
@@ -303,8 +311,7 @@ theorem powf_far {x y : Binary32} (hx : Fin32 x) (h0 : 0 < val x) (hy : Fin32 y)
     have hmod : ExecFloat.Binary.toNatBits y % 2 ^ 31 = ExecFloat.Binary.toNatBits y :=
       Nat.mod_eq_of_lt hp
     rcases Nat.lt_or_ge (ExecFloat.Binary.toNatBits y) 0x2f9ea36c with ht | hh
-    · apply powFar_tiny hx h0
-      left
+    · left; left
       refine ⟨y0, ?_⟩
       rcases Nat.lt_or_ge (ExecFloat.Binary.toNatBits y % 2 ^ 31) (2 ^ 23) with hz | hz
       · have := abs_val_lt_of_word32 hz
@@ -313,15 +320,13 @@ theorem powf_far {x y : Binary32} (hx : Fin32 x) (h0 : 0 < val x) (hy : Fin32 y)
       · have := word_lt_le32 hy (c := 0x2f9ea36c) (by norm_num) (by omega)
         have e : wordAbs32 (0x2f9ea36c - 1) = 0x13d46d6 / 2 ^ 56 := by unfold wordAbs32; norm_num
         rwa [abs_of_nonneg y0, e] at this
-    · apply powFar_huge hx h0 _ hv1 hv2
-      left
+    · right; left
       have := wordAbs_ge hy (c := 0x4ecff1b4) (by norm_num) (by omega)
       have e : wordAbs32 0x4ecff1b4 = 0x19fe368 / 2 ^ 24 * 2 ^ 30 := by unfold wordAbs32; norm_num
       rwa [abs_of_nonneg y0, e] at this
   · have y0 := sg1 hn
     rcases Nat.lt_or_ge (ExecFloat.Binary.toNatBits y) 0xafb8aa3c with ht | hh
-    · apply powFar_tiny hx h0
-      right
+    · left; right
       refine ⟨?_, y0⟩
       rcases Nat.lt_or_ge (ExecFloat.Binary.toNatBits y % 2 ^ 31) (2 ^ 23) with hz | hz
       · have := abs_val_lt_of_word32 hz
@@ -333,12 +338,22 @@ theorem powf_far {x y : Binary32} (hx : Fin32 x) (h0 : 0 < val x) (hy : Fin32 y)
         have e : wordAbs32 (0x2fb8aa3c - 1) = 0x1715476 / 2 ^ 56 := by unfold wordAbs32; norm_num
         rw [abs_of_nonpos y0, e] at this
         linarith only [this]
-    · apply powFar_huge hx h0 _ hv1 hv2
-      right
+    · right; right
       have := wordAbs_ge hy (c := 0x4eb17219) (by norm_num) (by omega)
       have e : wordAbs32 0x4eb17219 = 0x162e432 / 2 ^ 24 * 2 ^ 30 := by unfold wordAbs32; norm_num
       rw [abs_of_nonpos y0, e] at this
       have c : (0x162e43 / 2 ^ 20 * 2 ^ 30 : ℝ) ≤ 0x162e432 / 2 ^ 24 * 2 ^ 30 := by norm_num
       linarith only [this, c]
+
+/-- **`x^y` is far from every rounding boundary**, for positive finite `x` and finite `y` with
+`2^-151 ≤ x^y ≤ 2^128`: by the axiom in the searched ranges, in closed form outside them. -/
+theorem powf_far {x y : Binary32} (hx : Fin32 x) (h0 : 0 < val x) (hy : Fin32 y)
+    (hv1 : 1 / 2 ^ 151 ≤ powR (val x) (val y)) (hv2 : powR (val x) (val y) ≤ 2 ^ 128) :
+    PowFar (powR (val x) (val y)) := by
+  by_cases hs : Mathri.TMD.powfSearched (ExecFloat.Binary.toNatBits y)
+  · exact Mathri.TMD.powf_tmd x y hx h0 hy hs hv1 hv2
+  rcases powf_unsearched hy hs with h | h
+  · exact powFar_tiny hx h0 h
+  · exact powFar_huge hx h0 h hv1 hv2
 
 end Mathri.Pow

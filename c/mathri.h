@@ -773,6 +773,49 @@ mathri_f32x8_in mathri_atan2f_in_x8(mathri_f32x8 x, mathri_f32x8 y);
 mathri_f32x16_in mathri_atan2f_in_x16(mathri_f32x16 x, mathri_f32x16 y);
 #endif
 
+/* powf_in: for finite binary32 x != 0 and y with x > 0 or y an integer, mathri_powf_in(x, y) is
+   [lo, hi] with lo <= x^y <= hi, lo = hi exactly when x^y is a binary32, and no finite binary32
+   strictly between them ([largest finite, +-inf] beyond it, [0, 2^-149] below the least
+   subnormal, the signs of x^y); every other input gives the value of ISO C Annex F at both ends.
+   mathri_powf_in runs mathri_powf_in (Lean: Mathri.Pow.F32.IN.Inst.powf_in (axiom: Mathri.TMD.powf_in_tmd)).
+   The versions _x4/_x8/_x16 run the same program lane by lane. */
+mathri_f32_in mathri_powf_in(float x, float y);
+mathri_f32x4_in mathri_powf_in_x4(mathri_f32x4 x, mathri_f32x4 y);
+#ifdef MATHRI_VEC256
+mathri_f32x8_in mathri_powf_in_x8(mathri_f32x8 x, mathri_f32x8 y);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16_in mathri_powf_in_x16(mathri_f32x16 x, mathri_f32x16 y);
+#endif
+
+/* pownf_in: for finite binary32 x != 0 and any long long n, mathri_pownf_in(x, n) is a strict
+   enclosure [lo, hi] of x^n, as mathri_powf_in's; n = 0, zeros, infinities and NaN give the value
+   of ISO C Annex F (F.10.4.6) at both ends.
+   mathri_pownf_in runs mathri_pownf_in (Lean: Mathri.Pow.F32.IN.Inst.pownf_in (axiom: Mathri.TMD.powf_in_tmd, Mathri.TMD.pownf_in_tmd)).
+   The versions _x4/_x8/_x16 run the same program lane by lane. */
+mathri_f32_in mathri_pownf_in(float x, long long n);
+mathri_f32x4_in mathri_pownf_in_x4(mathri_f32x4 x, mathri_i64x4 n);
+#ifdef MATHRI_VEC256
+mathri_f32x8_in mathri_pownf_in_x8(mathri_f32x8 x, mathri_i64x8 n);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16_in mathri_pownf_in_x16(mathri_f32x16 x, mathri_i64x16 n);
+#endif
+
+/* powrf_in: for finite binary32 x > 0 and y, mathri_powrf_in(x, y) is a strict enclosure [lo, hi] of
+   x^y, as mathri_powf_in's; every other input gives the value of ISO C Annex F (F.10.4.7) at both
+   ends.
+   mathri_powrf_in runs mathri_powrf_in (Lean: Mathri.Pow.F32.IN.Inst.powrf_in (axiom: Mathri.TMD.powf_in_tmd)).
+   The versions _x4/_x8/_x16 run the same program lane by lane. */
+mathri_f32_in mathri_powrf_in(float x, float y);
+mathri_f32x4_in mathri_powrf_in_x4(mathri_f32x4 x, mathri_f32x4 y);
+#ifdef MATHRI_VEC256
+mathri_f32x8_in mathri_powrf_in_x8(mathri_f32x8 x, mathri_f32x8 y);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16_in mathri_powrf_in_x16(mathri_f32x16 x, mathri_f32x16 y);
+#endif
+
 /* atanf_in: for every finite binary32 x, mathri_atanf_in(x) is [lo, hi] with lo <= atan(x) <= hi and no
    finite binary32 strictly between lo and hi (lo == hi only at x = ±0, which gives [x, x]); ±inf give
    the binary32 numbers around ±pi/2; NaN gives [NaN, NaN].
@@ -901,8 +944,9 @@ mathri_f32x16_in mathri_atanhf_in_x16(mathri_f32x16 x);
 #endif
 
 /* exp2_in: for every finite binary64 x, mathri_exp2_in(x) is [lo, hi] with lo <= 2^x <= hi and no
-   finite binary64 strictly between lo and hi (lo == hi when 2^x is a binary64; hi = +inf above the
-   largest finite value); +inf gives [+inf, +inf], -inf gives [+0, +0], NaN gives [NaN, NaN].
+   finite binary64 strictly between lo and hi (lo == hi exactly when 2^x is a binary64; [+0, 2^-1074]
+   where 2^x < 2^-1074; hi = +inf above the largest finite value); +inf gives [+inf, +inf], -inf
+   gives [+0, +0], NaN gives [NaN, NaN].
    mathri_exp2_in runs mathri_exp2_in (Lean: Mathri.Exp2.F64.IN.Gen.certified (axiom: Mathri.TMD.exp2_in_tmd)).
    The versions _x2/_x4/_x8 run the same program lane by lane. */
 mathri_f64_in mathri_exp2_in(double x);
@@ -915,8 +959,9 @@ mathri_f64x8_in mathri_exp2_in_x8(mathri_f64x8 x);
 #endif
 
 /* exp_in: for every finite binary64 x, mathri_exp_in(x) is [lo, hi] with lo <= e^x <= hi and no
-   finite binary64 strictly between lo and hi (lo == hi when x = 0; hi = +inf above the largest
-   finite value); +inf gives [+inf, +inf], -inf gives [+0, +0], NaN gives [NaN, NaN].
+   finite binary64 strictly between lo and hi (lo == hi exactly when e^x is a binary64, at x = ±0;
+   [+0, 2^-1074] where e^x < 2^-1074; hi = +inf above the largest finite value); +inf gives
+   [+inf, +inf], -inf gives [+0, +0], NaN gives [NaN, NaN].
    mathri_exp_in runs mathri_exp_in (Lean: Mathri.Exp.F64.IN.Gen.certified (axiom: Mathri.TMD.exp_in_tmd)).
    The versions _x2/_x4/_x8 run the same program lane by lane. */
 mathri_f64_in mathri_exp_in(double x);
@@ -929,7 +974,8 @@ mathri_f64x8_in mathri_exp_in_x8(mathri_f64x8 x);
 #endif
 
 /* log2_in: for every finite binary64 x > 0, mathri_log2_in(x) is [lo, hi] with lo <= log2 x <= hi and
-   no finite binary64 strictly between lo and hi (lo == hi when x is a power of two); ±0 give
+   no finite binary64 strictly between lo and hi (lo == hi exactly when log2 x is a binary64, at
+   the powers of two; 1 gives [+0, +0]); ±0 give
    [-inf, -inf], +inf gives [+inf, +inf], x < 0, -inf and NaN give [NaN, NaN].
    mathri_log2_in runs mathri_log2_in (Lean: Mathri.Log2.F64.IN.Gen.certified (axiom: Mathri.TMD.log2_in_tmd)).
    The versions _x2/_x4/_x8 run the same program lane by lane. */
@@ -943,7 +989,8 @@ mathri_f64x8_in mathri_log2_in_x8(mathri_f64x8 x);
 #endif
 
 /* log_in: for every finite binary64 x > 0, mathri_log_in(x) is [lo, hi] with lo <= log x <= hi and
-   no finite binary64 strictly between lo and hi (lo == hi when x = 1); ±0 give [-inf, -inf], +inf
+   no finite binary64 strictly between lo and hi (lo == hi exactly when log x is a binary64, at
+   x = 1, which gives [+0, +0]); ±0 give [-inf, -inf], +inf
    gives [+inf, +inf], x < 0, -inf and NaN give [NaN, NaN].
    mathri_log_in runs mathri_log_in (Lean: Mathri.Log.F64.IN.Gen.certified (axiom: Mathri.TMD.log_in_tmd)).
    The versions _x2/_x4/_x8 run the same program lane by lane. */
@@ -1014,8 +1061,9 @@ mathri_f64x8_in mathri_acos_in_x8(mathri_f64x8 x);
 #endif
 
 /* atan_in: for every finite binary64 x, mathri_atan_in(x) is [lo, hi] with lo <= atan(x) <= hi and no
-   finite binary64 strictly between lo and hi (lo == hi only at x = ±0, which gives [x, x]); ±inf give
-   the binary64 numbers around ±pi/2; NaN gives [NaN, NaN].
+   finite binary64 strictly between lo and hi (lo == hi only at x = ±0, which gives [x, x]; ±2^-1074
+   give [+0, 2^-1074] and [-2^-1074, -0]); ±inf give the binary64 numbers around ±pi/2; NaN gives
+   [NaN, NaN].
    mathri_atan_in runs mathri_atan_in (Lean: Mathri.Atan.F64.IN.Inst.atan_in (axiom: Mathri.TMD.atan_in_tmd)).
    The versions _x2/_x4/_x8 run the same program lane by lane. */
 mathri_f64_in mathri_atan_in(double x);
@@ -1132,8 +1180,8 @@ mathri_f64x8_in mathri_tanpi_in_x8(mathri_f64x8 x);
 #endif
 
 /* hypot_in: for every pair of finite binary64 x, y, mathri_hypot_in(x, y) is [lo, hi] with
-   lo <= sqrt(x^2 + y^2) <= hi and no finite binary64 strictly between lo and hi (lo == hi when
-   sqrt(x^2 + y^2) is a binary64; hi = +inf above the largest finite value); an infinite input
+   lo <= sqrt(x^2 + y^2) <= hi and no finite binary64 strictly between lo and hi (lo == hi exactly
+   when sqrt(x^2 + y^2) is a binary64; hi = +inf above the largest finite value); an infinite input
    gives [+inf, +inf] (with a NaN too), else a NaN gives [NaN, NaN]; two zeros give [+0, +0].
    mathri_hypot_in runs mathri_hypot_in (Lean: Mathri.Hypot.F64.hypotIn_spec).
    The versions _x2/_x4/_x8 run the same program lane by lane. */
@@ -2621,6 +2669,30 @@ mathri_f32x8_in mathri_impl_atan2f_in_x8(mathri_f32x8 x, mathri_f32x8 y);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f32x16_in mathri_impl_atan2f_in_x16(mathri_f32x16 x, mathri_f32x16 y);
+#endif
+mathri_f32_in mathri_impl_powf_in(float x, float y);
+mathri_f32x4_in mathri_impl_powf_in_x4(mathri_f32x4 x, mathri_f32x4 y);
+#ifdef MATHRI_VEC256
+mathri_f32x8_in mathri_impl_powf_in_x8(mathri_f32x8 x, mathri_f32x8 y);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16_in mathri_impl_powf_in_x16(mathri_f32x16 x, mathri_f32x16 y);
+#endif
+mathri_f32_in mathri_impl_pownf_in(float x, long long n);
+mathri_f32x4_in mathri_impl_pownf_in_x4(mathri_f32x4 x, mathri_i64x4 n);
+#ifdef MATHRI_VEC256
+mathri_f32x8_in mathri_impl_pownf_in_x8(mathri_f32x8 x, mathri_i64x8 n);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16_in mathri_impl_pownf_in_x16(mathri_f32x16 x, mathri_i64x16 n);
+#endif
+mathri_f32_in mathri_impl_powrf_in(float x, float y);
+mathri_f32x4_in mathri_impl_powrf_in_x4(mathri_f32x4 x, mathri_f32x4 y);
+#ifdef MATHRI_VEC256
+mathri_f32x8_in mathri_impl_powrf_in_x8(mathri_f32x8 x, mathri_f32x8 y);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f32x16_in mathri_impl_powrf_in_x16(mathri_f32x16 x, mathri_f32x16 y);
 #endif
 mathri_f32_in mathri_impl_atanf_in(float x);
 mathri_f32x4_in mathri_impl_atanf_in_x4(mathri_f32x4 x);

@@ -15,6 +15,7 @@ public import Mathri.F64.EFT
 public import Mathri.F32.Directed
 public import Mathri.F64.Directed
 public import Mathri.IR
+public import Mathri.IR.IntervalN
 public import Mathri.IR.Mode
 
 @[expose] public section
@@ -269,6 +270,8 @@ inductive InKind : Type → Type where
   | f32x2 : InKind IR.Fn2I
   | f64x2 : InKind IR.Fn2DI
   | f64 : InKind IR.Fn1DI
+  | f32n : InKind IR.Fn2NI
+  | f64n : InKind IR.Fn2NDI
 
 namespace InKind
 
@@ -277,28 +280,39 @@ def name : {Fn : Type} → InKind Fn → Fn → String
   | _, .f32x2, f => f.name
   | _, .f64x2, f => f.name
   | _, .f64, f => f.name
+  | _, .f32n, f => f.name
+  | _, .f64n, f => f.name
 
 def hasFma : {Fn : Type} → InKind Fn → Fn → Bool
   | _, .f32, f => f.body.hasFma
   | _, .f32x2, f => f.body.hasFma
   | _, .f64x2, f => f.body.hasFma
   | _, .f64, f => f.body.hasFma
+  | _, .f32n, f => f.body.hasFma
+  | _, .f64n, f => f.body.hasFma
 
 def hasFail : {Fn : Type} → InKind Fn → Fn → Bool
   | _, .f32, f => f.body.hasFail
   | _, .f32x2, f => f.body.hasFail
   | _, .f64x2, f => f.body.hasFail
   | _, .f64, f => f.body.hasFail
+  | _, .f32n, f => f.body.hasFail
+  | _, .f64n, f => f.body.hasFail
 
 def is64 : {Fn : Type} → InKind Fn → Bool
-  | _, .f32 | _, .f32x2 => false
+  | _, .f32 | _, .f32x2 | _, .f32n => false
   | _, .f64x2 => true
-  | _, .f64 => true
+  | _, .f64 | _, .f64n => true
 
 def arity : {Fn : Type} → InKind Fn → Nat
   | _, .f32 => 1
-  | _, .f32x2 | _, .f64x2 => 2
+  | _, .f32x2 | _, .f64x2 | _, .f32n | _, .f64n => 2
   | _, .f64 => 1
+
+/-- Whether the second argument is an integer (`long long`). -/
+def intArg : {Fn : Type} → InKind Fn → Bool
+  | _, .f32n | _, .f64n => true
+  | _, _ => false
 
 end InKind
 
@@ -397,6 +411,30 @@ private theorem isRound_nf (d : Dir32Of2) {v : InNf d.inF} (_ : d.impl.nf = some
   F32.sel_spec hm (d.strict _ v.sound x y hx hy hd) h0
 
 end Dir32Of2
+
+/-- The directed roundings of a binary32 family of a float and an integer (`pownf`), as
+`Dir32Of2`: an interval family whose promise implies a strict enclosure of `F x n` on the finite
+`x` and the integers `n` of `dom`. -/
+structure Dir32N where
+  func : String
+  F : Erased (ℝ → ℤ → ℝ)
+  dom : ℝ → ℤ → Prop
+  inF : InFamily IR.Fn2NI
+  impl : InImpl inF
+  strict : ∀ f, inF.promise f → ∀ (x : Binary32) (n : BitVec 64), F32.Fin32 x →
+    dom (F32.val x) n.toInt → F32.EnclX (f.run x n).1 (f.run x n).2 (F.out (F32.val x) n.toInt)
+
+namespace Dir32N
+
+/-- **The directed roundings** of a function of a float and an integer (`Dir32.isRound`). -/
+theorem isRound (d : Dir32N) {m : F32.Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero)
+    {x : Binary32} {n : BitVec 64} (hx : F32.Fin32 x) (hd : d.dom (F32.val x) n.toInt)
+    (h0 : d.F.out (F32.val x) n.toInt ≠ 0) :
+    F32.IsRound m (d.F.out (F32.val x) n.toInt)
+      (F32.sel m (d.impl.fn.run x n).1 (d.impl.fn.run x n).2) :=
+  F32.sel_spec hm (d.strict _ d.impl.sound x n hx hd) h0
+
+end Dir32N
 
 /-- The directed roundings of a binary64 family of one argument, as `Dir32`. -/
 structure Dir64 where
