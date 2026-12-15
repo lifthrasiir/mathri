@@ -67,14 +67,30 @@ private theorem loG_row {P Q m D : ℕ} {los : List ℕ} {v : TView} (hW : P + Q
 
 end Block
 
+/-- `LaneOK` against the grid `tfGs cell`: the midpoints of the binary32 grid, or the points of
+the 25-bit grid. -/
+structure TfLaneOK (cell : Bool) (E lo hi mg : ℕ) : Prop where
+  lo_ge : 2 ^ (tfP - 1) ≤ lo
+  hi_lt : hi < 2 ^ (tfP + 2)
+  sep1 : lo < 2 ^ (tfP + 1) → SepG cell (tfGs cell E 1) lo hi mg
+  sep0 : lo < 2 ^ tfP → SepG cell (tfGs cell E 0) lo hi mg
+  sep2 : 2 ^ (tfP + 1) ≤ hi → SepG cell (tfGs cell E 2) lo hi mg
+
+theorem TfLaneOK.laneOK {E lo hi mg : ℕ} (h : TfLaneOK false E lo hi mg) :
+    LaneOK false tfP E lo hi mg :=
+  ⟨h.lo_ge, h.hi_lt, h.sep1, h.sep0, h.sep2⟩
+
+theorem tfGs_le (cell : Bool) (E dd : ℕ) : tfGs cell E dd ≤ gridS tfP E dd := by
+  unfold tfGs; split <;> omega
+
 /-- **A passing block**, lane by lane: its scalars are ordered, and lane `j` is separated from
-the grid of each binade it meets. -/
-theorem tfBlock_sound {C : TCfg} (hK : C.K < 2 ^ (tfP + 2)) (hM : C.M ≤ tfP + 2) {m Dn bw : ℕ}
-    {los ks : List ℕ} {v : TView} (hD : Dn ≤ 16)
+the grid `tfGs cell` of each binade it meets. -/
+theorem tfBlock_soundG {C : TCfg} (hK : C.K < 2 ^ (tfP + 2)) (hM : C.M ≤ tfP + 2) {m Dn bw : ℕ}
+    {los ks : List ℕ} {v : TView} {cell : Bool} (hD : Dn ≤ 16)
     (hrs : ∀ i < Dn, los.getD i 0 < 2 ^ (tfW * m) ∧ ∀ k < m, lane tfW k (los.getD i 0) < 2 ^ (tfP + 1))
-    (h : tfBlock C m Dn bw los ks v = true) {j : ℕ} (hj : j < m) (hks : j ∉ ks) :
+    (h : tfBlock C m Dn bw los ks v cell = true) {j : ℕ} (hj : j < m) (hks : j ∉ ks) :
     v.eps ≤ v.tLo ∧ v.tLo ≤ v.tHi ∧ (∀ i < Dn, v.aLo.getD (2 * i) 0 ≤ v.aHi.getD (2 * i) 0) ∧
-    LaneOK false tfP C.E
+    TfLaneOK cell C.E
       (rsum (fun i => lane tfW j (los.getD i 0) * v.aLo.getD (2 * i) 0) Dn / 2 ^ tfP + (v.tLo - v.eps))
       (rsum (fun i => lane tfW j (los.getD i 0) * v.aLo.getD (2 * i) 0) Dn / 2 ^ tfP + (v.tLo - v.eps) +
         tfCw Dn bw v)
@@ -118,24 +134,38 @@ theorem tfBlock_sound {C : TCfg} (hK : C.K < 2 ^ (tfP + 2)) (hM : C.M ≤ tfP + 
     have := small_sound hW (by decide) hsh k hk; rwa [rh.2 k hk] at this
   have hlo' : ∀ k < m, f k < 2 ^ B := fun k hk => by have := hhi' k hk; omega
   have rm := row_const hW hmg m
-  have sep := fun {s : ℕ} (hs : s ≤ tfP + 1) (hr' : sepRow tfW false s m _ _ _ ks = true) =>
+  have sep := fun {s : ℕ} (hs : s ≤ tfP + 1) (hr' : sepRow tfW cell s m _ _ _ ks = true) =>
     sepRow_sound hW (le_trans hs (by decide)) (B := B) (by omega) (by decide) (by decide) rl rh rm
       hlo' hhi' hr' hj hks
   have hP : 26 ≤ tfP := by decide
   have hge := allGe_sound hW (B := tfP - 1) (by decide) rl
     (fun k hk => by have := hlo' k hk; rwa [show tfP - 1 + 3 = B + 0 by decide]) hge1
   refine ⟨he, htt, fun i hi => (hav i hi).1, hge j hj, hhi' j hj,
-    fun _ => sep (gridS_le _ _ _ (by decide) hP) hs1, fun h0 => ?_, fun h2 => ?_⟩
+    fun _ => sep ((tfGs_le _ _ _).trans (gridS_le _ _ _ (by decide) hP)) hs1, fun h0 => ?_, fun h2 => ?_⟩
   · rcases hs0 with h | h
     · have := allGe_sound hW (B := tfP) (by decide) rl
         (fun k hk => lt_of_lt_of_le (hlo' k hk) (Nat.pow_le_pow_right (by decide) (by decide)))
         h j hj
       exact absurd h0 (not_lt.2 this)
-    · exact sep (gridS_le _ _ _ (by decide) hP) h
+    · exact sep ((tfGs_le _ _ _).trans (gridS_le _ _ _ (by decide) hP)) h
   · rcases hs2 with h | h
     · have := small_sound hW (by decide) h j hj; rw [rh.2 j hj] at this
       exact absurd h2 (not_le.2 this)
-    · exact sep (gridS_le _ _ _ (by decide) hP) h
+    · exact sep ((tfGs_le _ _ _).trans (gridS_le _ _ _ (by decide) hP)) h
+
+/-- `tfBlock_soundG` against the midpoints of the binary32 grid. -/
+theorem tfBlock_sound {C : TCfg} (hK : C.K < 2 ^ (tfP + 2)) (hM : C.M ≤ tfP + 2) {m Dn bw : ℕ}
+    {los ks : List ℕ} {v : TView} (hD : Dn ≤ 16)
+    (hrs : ∀ i < Dn, los.getD i 0 < 2 ^ (tfW * m) ∧ ∀ k < m, lane tfW k (los.getD i 0) < 2 ^ (tfP + 1))
+    (h : tfBlock C m Dn bw los ks v = true) {j : ℕ} (hj : j < m) (hks : j ∉ ks) :
+    v.eps ≤ v.tLo ∧ v.tLo ≤ v.tHi ∧ (∀ i < Dn, v.aLo.getD (2 * i) 0 ≤ v.aHi.getD (2 * i) 0) ∧
+    LaneOK false tfP C.E
+      (rsum (fun i => lane tfW j (los.getD i 0) * v.aLo.getD (2 * i) 0) Dn / 2 ^ tfP + (v.tLo - v.eps))
+      (rsum (fun i => lane tfW j (los.getD i 0) * v.aLo.getD (2 * i) 0) Dn / 2 ^ tfP + (v.tLo - v.eps) +
+        tfCw Dn bw v)
+      (cdiv (2 ^ (tfP + 2) * C.K) (2 ^ C.M)) := by
+  obtain ⟨a, b, c, d⟩ := tfBlock_soundG hK hM hD hrs h hj hks
+  exact ⟨a, b, c, d.laneOK⟩
 
 private theorem div_add_one_real (A B : ℕ) (hB : 0 < B) : (A : ℝ) / B ≤ ((A / B : ℕ) : ℝ) + 1 := by
   have h1 := Nat.div_add_mod A B

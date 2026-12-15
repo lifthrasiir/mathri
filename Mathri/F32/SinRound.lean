@@ -63,7 +63,7 @@ private theorem round_cell_eq {z : ℝ} {k M : ℤ} (hk : -125 ≤ k) (h1 : (2 :
 
 /-- The cell `(M·2^e, (M+1)·2^e)` refines a coarser one: `(M/c·2^(e+d), (M/c+1)·2^(e+d))`,
 `c = 2^d`. -/
-private theorem cell_coarse {z : ℝ} {M e : ℤ} {d : ℕ} (c1 : M * 2 ^ e < z) (c2 : z < (M + 1) * 2 ^ e) :
+theorem cell_coarse {z : ℝ} {M e : ℤ} {d : ℕ} (c1 : M * 2 ^ e < z) (c2 : z < (M + 1) * 2 ^ e) :
     ((M / 2 ^ d : ℤ) : ℝ) * 2 ^ (e + d) < z ∧ z < ((M / 2 ^ d : ℤ) + 1 : ℤ) * 2 ^ (e + d) := by
   have hc : (0 : ℤ) < 2 ^ d := by positivity
   have hp := two_zpow_pos' e
@@ -84,7 +84,7 @@ private theorem cell_coarse {z : ℝ} {M e : ℤ} {d : ℕ} (c1 : M * 2 ^ e < z)
       _ = _ := by ring
 
 /-- A cell `(M·2^e, (M+1)·2^e)` around `w` in the binade `2^k`, `k ≥ e`, lies in that binade. -/
-private theorem cell_binade {w : ℝ} {M e k : ℤ} (hke : e ≤ k) (h1 : (2 : ℝ) ^ k ≤ w) (h2 : w < 2 ^ (k + 1))
+theorem cell_binade {w : ℝ} {M e k : ℤ} (hke : e ≤ k) (h1 : (2 : ℝ) ^ k ≤ w) (h2 : w < 2 ^ (k + 1))
     (c1 : (M : ℝ) * 2 ^ e < w) (c2 : w < ((M : ℝ) + 1) * 2 ^ e) :
     (2 : ℝ) ^ k ≤ (M : ℝ) * 2 ^ e ∧ ((M : ℝ) + 1) * 2 ^ e ≤ 2 ^ (k + 1) := by
   have hp := two_zpow_pos' e
@@ -126,15 +126,15 @@ private theorem round_pos {w b : ℝ} {M e : ℤ} (he : -150 ≤ e) (hw : (2 : �
     refine round_cell_eq (by omega) (by linarith) (by linarith) a1 (by push_cast at a2 ⊢; linarith)
   rw [go _ c1 (by linarith), go _ (by linarith) c2]
 
-/-- **A lane of a band decides its input**: `2^P·(v + 16)` in `[lo, hi]`, the band's `BandOK`, and
-`2^P·b` below the band's margin: `v ± b` round alike. -/
-theorem band_round {P K0 H q q' lo hi : ℕ} (hK0 : K0 = 16 * 2 ^ P) (hP : P ≤ 140) (hq' : q' ≤ P + 4)
-    (hok : BandOK K0 H q q' lo hi) {v b : ℝ} (hlo : (lo : ℝ) ≤ 2 ^ P * (v + 16))
-    (hhi : 2 ^ P * (v + 16) ≤ hi) (hb0 : 0 ≤ b) (hbm : 2 ^ P * b ≤ bandMg H q') :
-    Model.roundAt fmt (v - b) = Model.roundAt fmt (v + b) := by
+/-- **A lane of a band is separated**: `2^P·(v + 16)` in `[lo, hi]`, the band's `BandOK`, and
+`2^P·b` below the band's margin: `|v| ± b` lie in one cell `(N·2^e, (N+1)·2^e)`, `|v| ≥ 2^(e+25)`. -/
+theorem band_sep {P K0 M H q q' lo hi : ℕ} (hK0 : K0 = 16 * 2 ^ P) (hP : P ≤ 140) (hq' : q' ≤ P + 4)
+    (hok : BandOK M K0 H q q' lo hi) {v b : ℝ} (hlo : (lo : ℝ) ≤ 2 ^ P * (v + 16))
+    (hhi : 2 ^ P * (v + 16) ≤ hi) (hb0 : 0 ≤ b) (hbm : 2 ^ P * b ≤ bandMg M H q') :
+    ∃ e N : ℤ, -150 ≤ e ∧ (2 : ℝ) ^ (e + 25) ≤ |v| ∧ N * 2 ^ e < |v| - b ∧ |v| + b < (N + 1) * 2 ^ e := by
   obtain ⟨h26, hqq, hmg, hband, hsep⟩ := hok
   set s := q - 25 with hs
-  set mg := bandMg H q' with hmgd
+  set mg := bandMg M H q' with hmgd
   set N := (hi + mg + 2 ^ s) / 2 ^ s with hN
   have hs0 := Nat.two_pow_pos s
   have hs1 : 2 ^ (s - 1) ≤ 2 ^ s := Nat.pow_le_pow_right (by decide) (by omega)
@@ -150,7 +150,7 @@ theorem band_round {P K0 H q q' lo hi : ℕ} (hK0 : K0 = 16 * 2 ^ P) (hP : P ≤
   have r2 : (hi : ℝ) + mg < N * 2 ^ s := by
     have : (hi : ℝ) + mg + 2 ^ s < (N + 1) * 2 ^ s := by exact_mod_cast n2
     linarith
-  -- in units `u = 2^(s-P)`: `v ± b` in the cell `(M·u, (M+1)·u)`
+  -- in units `u = 2^(s-P)`: `v ± b` in the cell `(Z·u, (Z+1)·u)`
   have hsP : s ≤ P + 4 := by omega
   set e : ℤ := (s : ℤ) - P with he
   have hu : (2 : ℝ) ^ s / 2 ^ P = 2 ^ e := by
@@ -158,15 +158,15 @@ theorem band_round {P K0 H q q' lo hi : ℕ} (hK0 : K0 = 16 * 2 ^ P) (hP : P ≤
   have h16 : (16 : ℝ) = ((2 ^ (P + 4 - s) : ℕ) : ℝ) * 2 ^ e := by
     rw [Nat.cast_pow, Nat.cast_ofNat, ← zpow_natCast, ← zpow_add₀ (by norm_num),
       show ((P + 4 - s : ℕ) : ℤ) + e = 4 by omega]; norm_num
-  set M : ℤ := (N : ℤ) - 1 - (2 ^ (P + 4 - s) : ℕ) with hM
+  set Z : ℤ := (N : ℤ) - 1 - (2 ^ (P + 4 - s) : ℕ) with hZ
   have hP0 : (0 : ℝ) < 2 ^ P := by positivity
   have hmgr : (mg : ℝ) ≥ 2 ^ P * b := hbm
-  have cl : ∀ z, (z = v - b ∨ z = v + b) → M * 2 ^ e < z ∧ z < (M + 1) * 2 ^ e := by
+  have cl : ∀ z, (z = v - b ∨ z = v + b) → Z * 2 ^ e < z ∧ z < (Z + 1) * 2 ^ e := by
     intro z hz
-    have e1 : (M : ℝ) * 2 ^ e = ((N : ℝ) - 1) * 2 ^ s / 2 ^ P - 16 := by
-      rw [hM, h16, mul_div_assoc, hu]; push_cast; ring
-    have e2 : ((M : ℝ) + 1) * 2 ^ e = (N : ℝ) * 2 ^ s / 2 ^ P - 16 := by
-      rw [hM, h16, mul_div_assoc, hu]; push_cast; ring
+    have e1 : (Z : ℝ) * 2 ^ e = ((N : ℝ) - 1) * 2 ^ s / 2 ^ P - 16 := by
+      rw [hZ, h16, mul_div_assoc, hu]; push_cast; ring
+    have e2 : ((Z : ℝ) + 1) * 2 ^ e = (N : ℝ) * 2 ^ s / 2 ^ P - 16 := by
+      rw [hZ, h16, mul_div_assoc, hu]; push_cast; ring
     rw [e1, e2]
     have a1 : ((N : ℝ) - 1) * 2 ^ s / 2 ^ P < v - b + 16 := by
       rw [div_lt_iff₀ hP0]; nlinarith
@@ -182,7 +182,9 @@ theorem band_round {P K0 H q q' lo hi : ℕ} (hK0 : K0 = 16 * 2 ^ P) (hP : P ≤
       rw [hq25, div_le_iff₀ hP0]
       have : ((K0 + 2 ^ q : ℕ) : ℝ) ≤ lo := by exact_mod_cast b1
       rw [hK0] at this; push_cast at this; linarith
-    exact round_pos he' hv hb0 (cl _ (Or.inl rfl)).1 (cl _ (Or.inr rfl)).2
+    have ha : |v| = v := abs_of_nonneg (le_trans (two_zpow_pos' _).le hv)
+    rw [ha]
+    exact ⟨e, Z, he', hv, (cl _ (Or.inl rfl)).1, (cl _ (Or.inr rfl)).2⟩
   · -- `v ≤ -2^(q-P)`
     have hq1 : 1 ≤ 2 ^ q := Nat.one_le_two_pow
     have hK : 2 ^ q ≤ K0 := by
@@ -193,9 +195,24 @@ theorem band_round {P K0 H q q' lo hi : ℕ} (hK0 : K0 = 16 * 2 ^ P) (hP : P ≤
       have : hi + 2 ^ q ≤ K0 := by omega
       have : (hi : ℝ) + 2 ^ q ≤ K0 := by exact_mod_cast this
       rw [hK0] at this; push_cast at this; linarith
-    have r := round_pos (M := -M - 1) he' hv hb0
-      (by have := (cl _ (Or.inr rfl)).2; push_cast; linarith)
-      (by have := (cl _ (Or.inl rfl)).1; push_cast; linarith)
+    have ha : |v| = -v := abs_of_nonpos (by linarith [two_zpow_pos' (e + 25)])
+    rw [ha]
+    refine ⟨e, -Z - 1, he', hv, ?_, ?_⟩
+    · have := (cl _ (Or.inr rfl)).2; push_cast; linarith
+    · have := (cl _ (Or.inl rfl)).1; push_cast; linarith
+
+/-- **A lane of a band decides its input**: `2^P·(v + 16)` in `[lo, hi]`, the band's `BandOK`, and
+`2^P·b` below the band's margin: `v ± b` round alike. -/
+theorem band_round {P K0 M H q q' lo hi : ℕ} (hK0 : K0 = 16 * 2 ^ P) (hP : P ≤ 140) (hq' : q' ≤ P + 4)
+    (hok : BandOK M K0 H q q' lo hi) {v b : ℝ} (hlo : (lo : ℝ) ≤ 2 ^ P * (v + 16))
+    (hhi : 2 ^ P * (v + 16) ≤ hi) (hb0 : 0 ≤ b) (hbm : 2 ^ P * b ≤ bandMg M H q') :
+    Model.roundAt fmt (v - b) = Model.roundAt fmt (v + b) := by
+  obtain ⟨e, N, he, hv, c1, c2⟩ := band_sep hK0 hP hq' hok hlo hhi hb0 hbm
+  rcases le_or_gt 0 v with h0 | h0
+  · rw [abs_of_nonneg h0] at hv c1 c2
+    exact round_pos he hv hb0 c1 c2
+  · rw [abs_of_neg h0] at hv c1 c2
+    have r := round_pos he hv hb0 c1 c2
     rw [show v - b = -(-v + b) by ring, show v + b = -(-v - b) by ring, Model.roundAt_neg_nearest,
       Model.roundAt_neg_nearest, r]
 
@@ -259,15 +276,15 @@ theorem hard_pow {P E : ℕ} (hE : 3 ≤ E) (hPE : 152 ≤ P + E) {F : ℝ} {lo 
 
 /-- **The top of a binade**: `2^P·F` in `[lo, hi]` just around `2^(q+1)` (`sepTop`), and `2^P·b`
 within the margin: `F ± b` round to `2^(q+1-P)`. -/
-private theorem top_round {P H q lo hi : ℕ} (hP : P ≤ 140) (h26 : 26 ≤ q)
-    (h : sepTop q lo hi (hiMg H hi) = true) {F b : ℝ}
+private theorem top_round {P M H q lo hi : ℕ} (hP : P ≤ 140) (h26 : 26 ≤ q)
+    (h : sepTop q lo hi (hiMg M H hi) = true) {F b : ℝ}
     (hlo : (lo : ℝ) ≤ 2 ^ P * F) (hhi : 2 ^ P * F ≤ hi) (hb0 : 0 ≤ b)
-    (hbm : 2 ^ P * b ≤ hiMg H hi) :
+    (hbm : 2 ^ P * b ≤ hiMg M H hi) :
     Model.roundAt fmt (F - b) = Model.roundAt fmt (F + b) := by
   unfold sepTop at h
   simp only [Bool.and_eq_true, Nat.blt_eq, FloatLib.Numerics.Packed.pow2_eq] at h
   obtain ⟨c1, c2⟩ := h
-  set mg := hiMg H hi
+  set mg := hiMg M H hi
   clear_value mg
   have hE : P + (q + 128 - P) - 151 = q - 23 := by omega
   have go : ∀ z, (z = F - b ∨ z = F + b) →
@@ -292,9 +309,9 @@ private theorem top_round {P H q lo hi : ℕ} (hP : P ≤ 140) (h26 : 26 ≤ q)
 
 /-- **A lane checked alone**: `2^P·F` in `[lo, hi]` of the binade `2^q`, away from its midpoints
 (`sepOne`), and `2^P·b` within the margin: `F ± b` round alike. -/
-theorem sep_round {P H q lo hi : ℕ} (hP : P ≤ 140) (h : sepOne H q lo hi = true) {F b : ℝ}
+theorem sep_round {P M H q lo hi : ℕ} (hP : P ≤ 140) (h : sepOne M H q lo hi = true) {F b : ℝ}
     (hlo : (lo : ℝ) ≤ 2 ^ P * F) (hhi : 2 ^ P * F ≤ hi) (hb0 : 0 ≤ b)
-    (hbm : 2 ^ P * b ≤ hiMg H hi) :
+    (hbm : 2 ^ P * b ≤ hiMg M H hi) :
     Model.roundAt fmt (F - b) = Model.roundAt fmt (F + b) := by
   unfold sepOne at h
   simp only [Bool.and_eq_true, Bool.or_eq_true, Nat.ble_eq, Nat.blt_eq, decide_eq_true_eq] at h
@@ -303,7 +320,7 @@ theorem sep_round {P H q lo hi : ℕ} (hP : P ≤ 140) (h : sepOne H q lo hi = t
   · exact top_round hP h26 htop hlo hhi hb0 hbm
   simp only [FloatLib.Numerics.Packed.pow2_eq] at h1 h2
   set s := q - 23 with hs
-  set mg := hiMg H hi
+  set mg := hiMg M H hi
   set N := (hi + mg + 2 ^ (s - 1)) / 2 ^ s with hN
   have hs0 := Nat.two_pow_pos s
   have hss : 2 ^ s = 2 * 2 ^ (s - 1) := by

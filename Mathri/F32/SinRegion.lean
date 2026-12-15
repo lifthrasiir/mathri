@@ -1,7 +1,9 @@
 /-
 What a passing `Mathri.LaneGeo.checkSin` and `Mathri.LaneGeo.laneSin` say about their lanes: the
 function `F` (`sin` or `cos`) at lane `J`, `μ + J·d`, rounds alike at both ends of
-`F ± (25·2^-54·|F| + h)`, for every `h` with `2^P·h ≤ H` (`RoundOK`).
+`F ± (M·2^-54·|F| + h)`, for every `h` with `2^P·h ≤ H` (`RoundOKM`; `RoundOK` for the axioms'
+`M = 25`). `checkSin_band` is the band of each lane, which `Mathri.F32.SinCell` turns into a cell
+of the 25-bit grid.
 -/
 module
 
@@ -18,19 +20,27 @@ open Mathri.LaneGeo FloatLib.Numerics.Packed FloatLib.Floats
 def RoundOK (F h : ℝ) : Prop :=
   Model.roundAt fmt (F - (25 / 2 ^ 54 * |F| + h)) = Model.roundAt fmt (F + (25 / 2 ^ 54 * |F| + h))
 
-private theorem RoundOK.neg {F h : ℝ} (hF : RoundOK (-F) h) : RoundOK F h := by
-  unfold RoundOK at *
+/-- Both ends of `F ± (M·2^-54·|F| + h)` round alike. -/
+def RoundOKM (M : ℕ) (F h : ℝ) : Prop :=
+  Model.roundAt fmt (F - ((M : ℝ) / 2 ^ 54 * |F| + h)) =
+    Model.roundAt fmt (F + ((M : ℝ) / 2 ^ 54 * |F| + h))
+
+theorem roundOKM_25 {F h : ℝ} : RoundOKM 25 F h ↔ RoundOK F h := by
+  unfold RoundOKM RoundOK; norm_num
+
+private theorem RoundOKM.neg {M : ℕ} {F h : ℝ} (hF : RoundOKM M (-F) h) : RoundOKM M F h := by
+  unfold RoundOKM at *
   rw [abs_neg] at hF
-  rw [show F - (25 / 2 ^ 54 * |F| + h) = -(-F + (25 / 2 ^ 54 * |F| + h)) by ring,
-    show F + (25 / 2 ^ 54 * |F| + h) = -(-F - (25 / 2 ^ 54 * |F| + h)) by ring,
+  rw [show F - ((M : ℝ) / 2 ^ 54 * |F| + h) = -(-F + ((M : ℝ) / 2 ^ 54 * |F| + h)) by ring,
+    show F + ((M : ℝ) / 2 ^ 54 * |F| + h) = -(-F - ((M : ℝ) / 2 ^ 54 * |F| + h)) by ring,
     Model.roundAt_neg_nearest, Model.roundAt_neg_nearest, hF]
 
 /-! ## One lane -/
 
 /-- A lane of positive `F`, checked alone. -/
-private theorem sepOne_ok {P H q lo hi : ℕ} (hP : P ≤ 140) (h : sepOne H q lo hi = true) {F h' : ℝ}
-    (hlo : (lo : ℝ) ≤ 2 ^ P * F) (hhi : 2 ^ P * F ≤ hi) (hH : 2 ^ P * h' ≤ H) (h0 : 0 ≤ h') :
-    RoundOK F h' := by
+private theorem sepOne_ok {P M H q lo hi : ℕ} (hP : P ≤ 140) (h : sepOne M H q lo hi = true)
+    {F h' : ℝ} (hlo : (lo : ℝ) ≤ 2 ^ P * F) (hhi : 2 ^ P * F ≤ hi) (hH : 2 ^ P * h' ≤ H)
+    (h0 : 0 ≤ h') : RoundOKM M F h' := by
   have hF : 0 ≤ F := by
     have : (0 : ℝ) ≤ lo := Nat.cast_nonneg _
     have hP0 : (0 : ℝ) < 2 ^ P := by positivity
@@ -66,7 +76,7 @@ theorem laneAt_enc {P : ℕ} {cs ds : List SQ} {x0 : SQ} {μ d : ℝ} (hcs : SEn
 theorem laneSin_sound {C : SinCfg} (hP : C.P ≤ 140) {cs ds : List SQ} {x0 : SQ} {μ d : ℝ}
     (hcs : SEncList C.P cs d) (hds : SEncList C.P ds (2 ^ cs.length * d)) (hx0 : SEnc C.P x0 μ)
     {j q : ℕ} (hj : j / 2 ^ cs.length < 2 ^ ds.length) (h : laneSin C cs ds x0 j q = true) {h' : ℝ}
-    (hH : 2 ^ C.P * h' ≤ C.H) (h0 : 0 ≤ h') : RoundOK (C.fn (μ + j * d)) h' := by
+    (hH : 2 ^ C.P * h' ≤ C.H) (h0 : 0 ≤ h') : RoundOKM C.M (C.fn (μ + j * d)) h' := by
   obtain ⟨v1, v2⟩ := C.val_enc (laneAt_enc hcs hds hx0 hj)
   unfold laneSin at h
   dsimp only at h
@@ -86,7 +96,7 @@ theorem laneSin_sound {C : SinCfg} (hP : C.P ≤ 140) {cs ds : List SQ} {x0 : SQ
       have : (v.2 : ℝ) < 0 := by exact_mod_cast hn2
       have : (v.1 : ℝ) < 0 := by linarith
       exact_mod_cast this
-    refine RoundOK.neg (sepOne_ok hP h ?_ ?_ hH h0)
+    refine RoundOKM.neg (sepOne_ok hP h ?_ ?_ hH h0)
     · rw [toNat_real (by omega)]; push_cast; linarith
     · rw [toNat_real (by omega)]; push_cast; linarith
 
@@ -109,15 +119,17 @@ private theorem blocksSin_at {C : SinCfg} {n : ℕ} {r : RQ} {x0 : SQ} {ds : Lis
     · subst e; exact ⟨qs, h.1⟩
     · exact blocksSin_at qss (b + 1) h.2 b' (by omega) (by simp at h2; omega)
 
-/-- **A region**: every lane `J = b·2^L + j` of the blocks `b0 ≤ b < b0 + |qss|`, not listed in
-`exc`, at `μ + J·d`. -/
-theorem checkSin_sound {C : SinCfg} (hP : C.P ≤ 140) {cs ds : List SQ} {x0 : SQ}
+/-- **A region, by bands**: every lane `J = b·2^L + j` of the blocks `b0 ≤ b < b0 + |qss|`, not
+listed in `exc`, lies in a band at `μ + J·d`. -/
+theorem checkSin_band {C : SinCfg} (hP : C.P ≤ 140) {cs ds : List SQ} {x0 : SQ}
     {exc : List (ℕ × ℕ)} {b0 : ℕ} {qss : List (List ℕ)} {μ d : ℝ} (hcs : SEncList C.P cs d)
     (hds : SEncList C.P ds (2 ^ cs.length * d)) (hx0 : SEnc C.P x0 μ)
     (hb : b0 + qss.length ≤ 2 ^ ds.length) (h : checkSin C cs ds x0 exc b0 qss = true)
     {b j : ℕ} (hb0 : b0 ≤ b) (hb1 : b < b0 + qss.length) (hj : j < 2 ^ cs.length)
-    (hx : (b, j) ∉ exc) {h' : ℝ} (hH : 2 ^ C.P * h' ≤ C.H) (h0 : 0 ≤ h') :
-    RoundOK (C.fn (μ + (b * 2 ^ cs.length + j : ℕ) * d)) h' := by
+    (hx : (b, j) ∉ exc) :
+    ∃ q q' lo hi : ℕ, q' ≤ C.P + 4 ∧ BandOK C.M C.K0 C.H q q' lo hi ∧
+      (lo : ℝ) ≤ 2 ^ C.P * (C.fn (μ + (b * 2 ^ cs.length + j : ℕ) * d) + 16) ∧
+      2 ^ C.P * (C.fn (μ + (b * 2 ^ cs.length + j : ℕ) * d) + 16) ≤ hi := by
   unfold checkSin at h
   simp only [Bool.and_eq_true, Nat.ble_eq, List.all_eq_true] at h
   obtain ⟨⟨⟨⟨⟨hrows, hW⟩, h30⟩, -⟩, -⟩, hblocks⟩ := h
@@ -147,11 +159,24 @@ theorem checkSin_sound {C : SinCfg} (hP : C.P ≤ 140) {cs ds : List SQ} {x0 : S
   have hxb := rgeoS_enc ds x0 μ _ b hx0 hds (by omega)
   have hjx : j ∉ excAt exc b := fun hm => hx (mem_excAt.1 hm)
   obtain ⟨q, q', lo, hi, hq', hok, hlo, hhi⟩ := blockSin_sound hL hg hge' hgb' hxb hq j (by rw [pow2_eq]; exact hj) hjx
-  have hK0 : C.K0 = 16 * 2 ^ C.P := by unfold SinCfg.K0; rw [pow2_eq]
   have e : μ + (b : ℝ) * (2 ^ cs.length * d) + j * d = μ + (b * 2 ^ cs.length + j : ℕ) * d := by
     push_cast; ring
   rw [e] at hlo hhi
-  unfold RoundOK
+  exact ⟨q, q', lo, hi, hq', hok, hlo, hhi⟩
+
+/-- **A region**: every lane `J = b·2^L + j` of the blocks `b0 ≤ b < b0 + |qss|`, not listed in
+`exc`, at `μ + J·d`. -/
+theorem checkSin_sound {C : SinCfg} (hP : C.P ≤ 140) {cs ds : List SQ} {x0 : SQ}
+    {exc : List (ℕ × ℕ)} {b0 : ℕ} {qss : List (List ℕ)} {μ d : ℝ} (hcs : SEncList C.P cs d)
+    (hds : SEncList C.P ds (2 ^ cs.length * d)) (hx0 : SEnc C.P x0 μ)
+    (hb : b0 + qss.length ≤ 2 ^ ds.length) (h : checkSin C cs ds x0 exc b0 qss = true)
+    {b j : ℕ} (hb0 : b0 ≤ b) (hb1 : b < b0 + qss.length) (hj : j < 2 ^ cs.length)
+    (hx : (b, j) ∉ exc) {h' : ℝ} (hH : 2 ^ C.P * h' ≤ C.H) (h0 : 0 ≤ h') :
+    RoundOKM C.M (C.fn (μ + (b * 2 ^ cs.length + j : ℕ) * d)) h' := by
+  obtain ⟨q, q', lo, hi, hq', hok, hlo, hhi⟩ :=
+    checkSin_band hP hcs hds hx0 hb h hb0 hb1 hj hx
+  have hK0 : C.K0 = 16 * 2 ^ C.P := by unfold SinCfg.K0; rw [pow2_eq]
+  unfold RoundOKM
   exact band_good hK0 hP hq' hok hlo hhi hH (by positivity) le_rfl
 
 end Mathri.F32

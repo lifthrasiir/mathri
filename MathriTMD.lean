@@ -53,10 +53,16 @@ import Mathri.Pi.F32.CR.CellPoly.TMDProofTan
 import Mathri.Pi.F32.Inst
 import Mathri.Sin.F32.CR.TMDProof
 import Mathri.Sin.F32.CR.Gen
+import Mathri.Sin.F32.CR.CellPoly.TMDProof
+import Mathri.Sin.F32.CR.CellPoly.Gen
 import Mathri.Cos.F32.CR.TMDProof
 import Mathri.Cos.F32.CR.Gen
+import Mathri.Cos.F32.CR.CellPoly.TMDProof
+import Mathri.Cos.F32.CR.CellPoly.Gen
 import Mathri.Tan.F32.CR.TMDProof
 import Mathri.Tan.F32.Inst
+import Mathri.Tan.F32.CR.CellPoly.TMDProof
+import Mathri.Tan.F32.CR.CellPoly.Gen
 
 namespace MathriTMD
 
@@ -352,6 +358,28 @@ theorem cosf_cr : Mathri.Cos.CosSpecCR
     Mathri.Sin.F32.CR.Gen.P_ok Mathri.Cos.F32.CR.Gen.W_ok Mathri.Sin.TableEncl.encl
     Mathri.Sin.F32.CR.Gen.hoc Mathri.Sin.F32.CR.Gen.hos cosf_tmd Mathri.Cos.F32.CR.Gen.hard_ok
 
+/-- `Mathri.TMD.sinf_cell`, proved (`Mathri.Sin.F32.CR.CellPoly.TMDProof`). -/
+theorem sinf_cell : type_of% Mathri.TMD.sinf_cell := Mathri.TMD.sinf_cell_proved
+
+/-- The CellPoly `sinf` is correctly rounded in every rounding mode, with no axiom beyond Lean's. -/
+theorem sinf_cell_cr (m : Mathri.IR.Mode) :
+    Mathri.Sin.SinSpec32RM m (Mathri.Sin.F32.CR.CellPoly.Gen.fn.runM m) := by
+  rw [show Mathri.Sin.F32.CR.CellPoly.Gen.fn.runM m = Mathri.Sin.scpF m false
+      Mathri.Sin.F32.CR.CellPoly.Data.W Mathri.Sin.F32.CR.CellPoly.Data.E from funext fun x =>
+    Mathri.Sin.scpFn_runM m false _ Mathri.Sin.F32.CR.CellPoly.Gen.hashOK _ x]
+  exact Mathri.Sin.scpF_sin Mathri.Sin.F32.CR.CellPoly.Gen.ok (fun x hx h => sinf_cell x hx h) m
+
+/-- `Mathri.TMD.cosf_cell`, proved (`Mathri.Cos.F32.CR.CellPoly.TMDProof`). -/
+theorem cosf_cell : type_of% Mathri.TMD.cosf_cell := Mathri.TMD.cosf_cell_proved
+
+/-- The CellPoly `cosf` is correctly rounded in every rounding mode, with no axiom beyond Lean's. -/
+theorem cosf_cell_cr (m : Mathri.IR.Mode) :
+    Mathri.Sin.CosSpec32RM m (Mathri.Cos.F32.CR.CellPoly.Gen.fn.runM m) := by
+  rw [show Mathri.Cos.F32.CR.CellPoly.Gen.fn.runM m = Mathri.Sin.scpF m true
+      Mathri.Cos.F32.CR.CellPoly.Data.W Mathri.Cos.F32.CR.CellPoly.Data.E from funext fun x =>
+    Mathri.Sin.scpFn_runM m true _ Mathri.Cos.F32.CR.CellPoly.Gen.hashOK _ x]
+  exact Mathri.Sin.scpF_cos Mathri.Cos.F32.CR.CellPoly.Gen.ok (fun x hx h => cosf_cell x hx h) m
+
 /-- `Mathri.TMD.tanf_tmd`, proved (`Mathri.Tan.F32.CR.TMDProof`). -/
 theorem tanf_tmd : type_of% Mathri.TMD.tanf_tmd := Mathri.TMD.tanf_tmd_proved
 
@@ -361,5 +389,16 @@ theorem tanf_cr : Mathri.Tan.TanSpecCR
       Mathri.Tan.F32.Inst.exH).run :=
   Mathri.Tan.tfFn_cr Mathri.Tan.F32.Inst.inst Mathri.Tan.F32.Inst.ex _ Mathri.Tan.F32.Inst.ex_ok
     tanf_tmd Mathri.Tan.F32.Inst.hard_ok
+
+/-- `Mathri.TMD.tanf_cell`, proved (`Mathri.Tan.F32.CR.CellPoly.TMDProof`). -/
+theorem tanf_cell : type_of% Mathri.TMD.tanf_cell := Mathri.TMD.tanf_cell_proved
+
+/-- The CellPoly `tanf` is correctly rounded in every rounding mode, with no axiom beyond Lean's. -/
+theorem tanf_cell_cr (m : Mathri.IR.Mode) :
+    Mathri.Tan.TanSpec32RM m (Mathri.Tan.F32.CR.CellPoly.Gen.fn.runM m) := by
+  rw [show Mathri.Tan.F32.CR.CellPoly.Gen.fn.runM m = Mathri.Tan.tcpF m
+      Mathri.Tan.F32.CR.CellPoly.Data.W Mathri.Tan.F32.CR.CellPoly.Data.E from funext fun x =>
+    Mathri.Tan.tcpFn_runM m _ Mathri.Tan.F32.CR.CellPoly.Gen.hashOK _ x]
+  exact Mathri.Tan.tcpF_tan Mathri.Tan.F32.CR.CellPoly.Gen.ok (fun x hx h => tanf_cell x hx h) m
 
 end MathriTMD

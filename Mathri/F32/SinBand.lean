@@ -146,20 +146,20 @@ private theorem flagsC_lane (hW : 1 ≤ W) {s n lo hi mg c₁ c₂ : Nat} {f g m
   simpa [Nat.shiftRight_eq_div_pow] using this
 
 /-- What a lane in a band of `bandsOK` satisfies. -/
-def BandOK (K0 H q q' lo hi : Nat) : Prop :=
-  26 ≤ q ∧ q < q' ∧ bandMg H q' < 2 ^ (q - 25 - 1) ∧ BandP K0 q q' lo hi ∧
-    (lo + (2 ^ (q - 25) - 1) - bandMg H q') / 2 ^ (q - 25) =
-      (hi + bandMg H q' + 2 ^ (q - 25)) / 2 ^ (q - 25)
+def BandOK (M K0 H q q' lo hi : Nat) : Prop :=
+  26 ≤ q ∧ q < q' ∧ bandMg M H q' < 2 ^ (q - 25 - 1) ∧ BandP K0 q q' lo hi ∧
+    (lo + (2 ^ (q - 25) - 1) - bandMg M H q') / 2 ^ (q - 25) =
+      (hi + bandMg M H q' + 2 ^ (q - 25)) / 2 ^ (q - 25)
 
 /-- **A passing `bandsOK`**: each lane `k < n` not listed lies in a band, separated. -/
-theorem bandsOK_sound (hW : 1 ≤ W) {G K0 H n lo hi : Nat} {f g : Nat → Nat} {ks : List Nat}
+theorem bandsOK_sound (hW : 1 ≤ W) {G K0 M H n lo hi : Nat} {f g : Nat → Nat} {ks : List Nat}
     (hGW : G + 2 ≤ W) (hlo : Row W n f lo) (hhi : Row W n g hi) (hf : ∀ k < n, f k < 2 ^ G)
     (hg : ∀ k < n, g k < 2 ^ G) (hK : ∀ q' : Nat, q' ≤ G - 3 → K0 + 2 ^ q' ≤ 2 ^ G)
     (hGW' : G + 4 ≤ W) :
     ∀ (qs : List Nat) (q' cov : Nat), q' ≤ G - 3 → (∀ j, lane W j cov ≤ 1) →
-      (∀ k < n, k ∉ ks → lane W k cov = 1 → ∃ q q', q' ≤ G - 3 ∧ BandOK K0 H q q' (f k) (g k)) →
-      bandsOK W G K0 H n lo hi ks q' cov qs = true →
-      ∀ k < n, k ∉ ks → ∃ q q', q' ≤ G - 3 ∧ BandOK K0 H q q' (f k) (g k)
+      (∀ k < n, k ∉ ks → lane W k cov = 1 → ∃ q q', q' ≤ G - 3 ∧ BandOK M K0 H q q' (f k) (g k)) →
+      bandsOK W G K0 M H n lo hi ks q' cov qs = true →
+      ∀ k < n, k ∉ ks → ∃ q q', q' ≤ G - 3 ∧ BandOK M K0 H q q' (f k) (g k)
   | [], q', cov, _, hc1, hcov, h, k, hk, hks => by
     simp only [bandsOK, Nat.beq_eq] at h
     have h0 := congrArg (lane W k) h
@@ -182,7 +182,7 @@ theorem bandsOK_sound (hW : 1 ≤ W) {G K0 H n lo hi : Nat} {f g : Nat → Nat} 
     obtain ⟨⟨⟨⟨hqq, h26⟩, hmg⟩, hfl⟩, hrest⟩ := h
     rw [pow2_eq] at hmg
     set s := q - 25
-    set mg := bandMg H q'
+    set mg := bandMg M H q'
     refine bandsOK_sound hW hGW hlo hhi hf hg hK hGW' qs q (cov ||| bandB W G n K0 lo hi q q')
       (by omega) (fun j => ?_) (fun k hk hks h1 => ?_) hrest k hk hks
     · rw [lane_lor]

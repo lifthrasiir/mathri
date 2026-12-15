@@ -40,6 +40,29 @@ The axiom is also proved, in the optional target `MathriTMD` (`python tools/buil
 
 The program of `mathri_sinf_cr` uses no FMA. Without its hard cases it is faithful with no axiom, because every binary32 value is at least 2<sup>-29</sup> from the nonzero multiples of π (`Mathri/Sin/F32/NoFma.lean`). It is the FMA-free program of every binary32 `sin`: one shared C function, `mathri_sinf_nofma`. The timings without FMA are in parentheses in the table of [Timings](#timings).
 
+## CellPoly
+
+A second program, `mathri_cellpoly_sinf` in [`tools/cellpoly/generated/sinf.c`](../tools/cellpoly/generated/sinf.c) (the generator in `tools/cellpoly/src/funcs/trig.rs`, see [cellpoly.md](cellpoly.md)), is correctly rounded in all six rounding modes with no rounding-mode guard and no accurate path: one binary64 kernel, then the hardware's conversion to binary32 in the caller's mode. The reduction is that of `mathri_sinf_cr` modulo π (`a/π = N + u`, `|u| ≤ 1/2`): Cody–Waite below 2<sup>20</sup>, the 128-bit Payne–Hanek tables above. One even polynomial of degree 14 in `u` (8 coefficients in `S = u²`), evaluated by Estrin's scheme, gives `q = u·P(S) ≈ sin(πu)`, whose sign bit is flipped by the parity of `N` and the sign of `x`. Below 2<sup>-12</sup> the program returns `x·(1 - 2^-28)`, exact in binary64 and strictly inside the cell of `sin x`.
+
+The kernel is within `2^-48·|sin x|` of `sin x` in every mode (`scpKer_spec` in `Main.lean`): the polynomial is within `2^-49.4` of `sin(πu)/u` (an `interval` proof against a Taylor polynomial, with sum-of-squares certificates), and Estrin's scheme is analysed in exact rationals on pieces of `[0, (1/2)²]` (`scpPiecesOK`). The axiom `Mathri.TMD.sinf_cell` ([`Mathri/Sin/F32/CR/CellPoly/TMD.lean`](../Mathri/Sin/F32/CR/CellPoly/TMD.lean), [`tools/tmd_sinf_cell.c`](../tools/tmd_sinf_cell.c) `sinf 1 48`) states that, for every positive input from 2<sup>-12</sup>, the cell of `|sin x|` on the 25-bit grid (binary32 values and midpoints) holds every real within `2^-48·|sin x|`, except for 273 listed inputs. The kernel is evaluated at the listed inputs in all six modes (`float_decide`, one module per mode, `CertRN` … `CertAW`) and must land strictly inside the listed cell; 90 signed inputs where it does not, or where the generator found the kernel too close to the grid, are exceptions, read from a perfect hash. `tools/gen_sinf_cr.py` turns hard inputs whose kernel result lies on an end of the cell into exceptions in the C as well, so that the C and the proof agree.
+
+The axiom is also proved, in the optional target `MathriTMD`: `Mathri.TMD.sinf_cell_proved` in [`Mathri/Sin/F32/CR/CellPoly/TMDProof.lean`](../Mathri/Sin/F32/CR/CellPoly/TMDProof.lean) has its statement and rests on Lean's standard axioms alone, and `MathriTMD.sinf_cell_cr` restates `Gen.spec` with it. [`tools/gen_sinf_cell_cert.py`](../tools/gen_sinf_cell_cert.py) writes the regions of the TMD proof ([above](#correct-rounding)) again, with the configuration `cellCfg` of [`Mathri/F32/SinCell.lean`](../Mathri/F32/SinCell.lean): the margin `2^-48·|sin x|` and no `h`, each band checked against every point of the 25-bit grid of its lanes. A flagged lane is checked alone against the points of its binade (`laneCell`) or is a listed input, whose lane at 400 bits lies strictly inside its listed cell (`nearSin`); `Mathri.F32.cell_of_regions` assembles the statement. The 140 regions and 6 modules of listed inputs ([`Mathri/Sin/F32/CR/CellPoly/Cert/`](../Mathri/Sin/F32/CR/CellPoly/Cert)) take about 45 minutes of kernel time on the M4, at most 1.5 GB a module. The proof of `cosf_cell` is the same with `cos = true` ([cosf.md](cosf.md#cellpoly)).
+
+The exhaustive test `tests/exhaustive_cellpoly.c` (RN, RD, RU, RZ, all 2<sup>32</sup> words) finds no wrong result.
+
+`mathri_sinf_cr` becomes a dual program (`Mathri.CellPoly.dualFn` in `Dual.lean`): an arithmetic test, `1 + 2^-53 + 1.5·2^-53` (the 1 opaque) rounds to `1 + 2^-52` only in round-to-nearest-even, picks the current program in round-to-nearest-even and the CellPoly program otherwise, so that `Mathri.Sin.F32.CR.CellPoly.Gen.dual_spec` holds in every mode (under `sinf_tmd` and `sinf_cell`), and `cr` keeps the family's promise. The CellPoly program alone is `Gen.fn`, with `Gen.spec` in every mode under `sinf_cell` alone.
+
+On the M4 (latency / throughput in cycles, `|x| ≤ π/2`, `-O2 -frounding-math -ffp-contract=off`, the exceptions by the perfect hash, the minimum of two alternating runs):
+
+| | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| CellPoly | 78 / 14 | 77 / 14 | 77 / 14 | 79 / 14 |
+| dual | 46 / 11 | 78 / 16 | 78 / 16 | 78 / 16 |
+| current `_cr` | 47 / 10 | 175 / 176 | 175 / 176 | 185 / 188 |
+| libm | 45 / 18 | 45 / 18 | 45 / 18 | 45 / 18 |
+
+The arithmetic test alone costs 10 / 3; reading the mode by `fegetround` makes the dual's round-to-nearest 46 / 15, by `mrs fpcr` 47 / 12.
+
 ## Interval version
 
 `mathri_sinf_in` returns a strict enclosure `[lo, hi]` of `sin x` (`SinSpec32In`, theorem `Mathri.Sin.sinInFn_spec`, [`Mathri/Sin/F32/IN/Spec.lean`](../Mathri/Sin/F32/IN/Spec.lean)) (`F32.EnclX`: `lo = hi` exactly when `sin x` is a binary32, only at `±0`, so `lo` and `hi` are its directed roundings, which `mathri_sinf_cr` returns in the directed rounding modes): the kernel of `mathri_sinf_cr` without its final rounding, its binary64 value negated on the Payne–Hanek path for a negative `x`, then the ends from that value as in every binary32 interval version (`F32.tailF`). Below 2<sup>-12</sup>, `sin x` lies strictly between `x` and its neighbour towards zero, which are the ends (`sinTiny_enclX`: `sin x` rounds to nearest to `x`, so it is no binary32); `±0` gives `[x, x]`. The shell (`absInShell`, [`Mathri/Sin/F32/IN/Fn.lean`](../Mathri/Sin/F32/IN/Fn.lean)) is shared with `mathri_cosf_in` and `mathri_tanf_in`.

@@ -13,7 +13,8 @@ Signed rotations on packed rows, checked by Lean's kernel: the lanes of `sin` an
   `√2` per step.
 * Bands (`bandsOK`): the lanes with `2^q ≤ 2^P·|v| < 2^q'` are checked against every multiple of
   `2^(q-25)`, which holds the midpoints of each binade from `2^(q-P-1)` up, with a margin that
-  bounds the axiom's `b` on the band. A lane in no band is excepted.
+  bounds the axiom's `b` on the band, `M·2^-54·|v| + h` (`M = 25` for the TMD axioms). A lane in no
+  band is excepted.
 -/
 module
 
@@ -136,31 +137,32 @@ def bandB (W G n K0 lo hi q q' : Nat) : Nat :=
 /-- The whole lanes of the set bits `0` of `bb`. -/
 def wide (W bb : Nat) : Nat := bb * (pow2 W - 1)
 
-/-- The margin of a band below `2^q'`: `2^P·(25·2^-54·2^(q'-P)) + H`, `H` bounding `2^P·h`. -/
-def bandMg (H q' : Nat) : Nat := 25 * pow2 q' / pow2 54 + 1 + H
+/-- The margin of a band below `2^q'`: `2^P·(M·2^-54·2^(q'-P)) + H`, `H` bounding `2^P·h`. -/
+def bandMg (M H q' : Nat) : Nat := M * pow2 q' / pow2 54 + 1 + H
 
 /-- The bands `q :: qs` (decreasing) below `2^q'`, each checked against every multiple of
 `2^(q-25)`; `cov` collects the lanes of the bands so far, and every other lane must be listed. -/
-def bandsOK (W G K0 H n lo hi : Nat) (ks : List Nat) : Nat → Nat → List Nat → Bool
+def bandsOK (W G K0 M H n lo hi : Nat) (ks : List Nat) : Nat → Nat → List Nat → Bool
   | _, cov, [] => Nat.beq (wide W (mask W n 1 ^^^ cov) &&& allow W n ks) 0
   | q', cov, q :: qs =>
     let bb := bandB W G n K0 lo hi q q'
     let s := q - 25
-    let mg := bandMg H q'
+    let mg := bandMg M H q'
     Nat.blt q q' && Nat.ble 26 q && Nat.blt mg (pow2 (s - 1)) &&
       Nat.beq (flagsC W s n lo hi (ones W n * mg) (pow2 s - 1) (pow2 s) &&& allow W n ks &&&
         wide W bb) 0 &&
-      bandsOK W G K0 H n lo hi ks q (cov ||| bb) qs
+      bandsOK W G K0 M H n lo hi ks q (cov ||| bb) qs
 
 /-! ## Blocks -/
 
-/-- The parameters of a check: lane width `W`, fraction bits `P`, the bound `H` on `2^P·h`, and
-which function (`cos` or `sin`). -/
+/-- The parameters of a check: lane width `W`, fraction bits `P`, the bound `H` on `2^P·h`, which
+function (`cos` or `sin`), and the numerator `M` of the relative margin `M·2^-54`. -/
 structure SinCfg where
   W : Nat
   P : Nat
   H : Nat
   cos : Bool
+  M : Nat := 25
 
 /-- The scalars `(a, b)` of `v = a·cos(j·d) + b·sin(j·d)`, from the enclosures at the block's
 start: `(sin μ, cos μ)` for `sin`, `(cos μ, -sin μ)` for `cos`. -/
@@ -187,7 +189,7 @@ def blockSin (C : SinCfg) (n : Nat) (r : RQ) (qs ks : List Nat) (x : SQ) : Bool 
   let lo := l.1 - l.2
   let hi := h.1 - h.2
   ab.bnd (C.P + 1) && rowGe C.W (C.P + 7) n l.1 l.2 && rowGe C.W (C.P + 7) n h.1 h.2 &&
-    Nat.ble (qs.headD 0) (C.P + 1) && bandsOK C.W (C.P + 7) C.K0 C.H n lo hi ks (qs.headD 0) 0 qs.tail
+    Nat.ble (qs.headD 0) (C.P + 1) && bandsOK C.W (C.P + 7) C.K0 C.M C.H n lo hi ks (qs.headD 0) 0 qs.tail
 
 /-- Blocks `b, b + 1, …`, one per list of bands, the start of block `b` rotated from `x0` by the
 enclosures `ds` at `2^i·2^L·d`. -/
@@ -216,8 +218,8 @@ def laneAt (P : Nat) (cs ds : List SQ) (x0 : SQ) (j : Nat) : SQ :=
 /-- The enclosure `[lo, hi]` of `2^P·f`, `f` the function (`sin` or `cos`) of `x`. -/
 def SinCfg.val (C : SinCfg) (x : SQ) : Int × Int := if C.cos then (x.cLo, x.cHi) else (x.sLo, x.sHi)
 
-/-- The margin of one lane, `2^P·|v| ≤ hi`: it holds `2^P·(25·2^-54·|v| + h)`. -/
-def hiMg (H hi : Nat) : Nat := 25 * hi / pow2 54 + 1 + H
+/-- The margin of one lane, `2^P·|v| ≤ hi`: it holds `2^P·(M·2^-54·|v| + h)`. -/
+def hiMg (M H hi : Nat) : Nat := M * hi / pow2 54 + 1 + H
 
 /-- `[lo - mg, hi + mg]` lies within a quarter ulp below `2^(q+1)` and half an ulp above it, so all
 of it rounds to `2^(q+1)`: `|v|` just below a power of two. -/
@@ -228,15 +230,15 @@ def sepTop (q lo hi mg : Nat) : Bool :=
 /-- `2^q ≤ |v| < 2^(q+1)` and every real within the margin rounds alike: the enclosure `[lo, hi]`
 of `2^P·|v|`, widened by the margin of the lane (`hiMg`), avoids the midpoints of the binade, or
 rounds to `2^(q+1)` (`sepTop`). -/
-def sepOne (H q lo hi : Nat) : Bool :=
-  let mg := hiMg H hi
+def sepOne (M H q lo hi : Nat) : Bool :=
+  let mg := hiMg M H hi
   Nat.ble 26 q && Nat.ble (pow2 q + mg) lo &&
     (Nat.blt (hi + mg) (pow2 (q + 1)) && decide (Sep (q - 23) lo hi mg) || sepTop q lo hi mg)
 
 /-- Lane `j` checked alone, in binade `q`. -/
 def laneSin (C : SinCfg) (cs ds : List SQ) (x0 : SQ) (j q : Nat) : Bool :=
   let v := C.val (laneAt C.P cs ds x0 j)
-  if 0 < v.1 then sepOne C.H q v.1.toNat v.2.toNat
-  else Nat.blt 0 (-v.2).toNat && sepOne C.H q (-v.2).toNat (-v.1).toNat
+  if 0 < v.1 then sepOne C.M C.H q v.1.toNat v.2.toNat
+  else Nat.blt 0 (-v.2).toNat && sepOne C.M C.H q (-v.2).toNat (-v.1).toNat
 
 end Mathri.LaneGeo

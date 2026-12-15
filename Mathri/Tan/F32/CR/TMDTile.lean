@@ -16,8 +16,8 @@ namespace Mathri.F32
 open Mathri.LaneGeo FloatLib.Numerics.Packed
 
 /-- The lanes' scale of a tile: `2^(150 - Eo)`. -/
-private theorem sigTn_tf (E Eo Dn gU : ℕ) :
-    sigTn (tfC E Eo Dn) (tfG Dn gU Eo) = (2 : ℝ) ^ ((150 : ℤ) - Eo) := by
+private theorem sigTn_tf (cell : Bool) (E Eo Dn gU : ℕ) :
+    sigTn (tfCc cell E Eo Dn) (tfG Dn gU Eo) = (2 : ℝ) ^ ((150 : ℤ) - Eo) := by
   show (2 : ℝ) ^ (150 - min Eo 150) / 2 ^ (Eo - 150) = _
   rcases le_or_gt Eo 150 with h | h
   · rw [min_eq_left h, show Eo - 150 = 0 by omega, pow_zero, div_one, ← zpow_natCast,
@@ -34,16 +34,17 @@ private theorem uEnc_tf {Dn gU Eo : ℕ} (h : gU ≤ tfGX) : UEnc (tfG Dn gU Eo)
 
 set_option maxRecDepth 20000 in
 /-- **A lane of a passing tile**: in output binade `Eo`, lane `j` holds
-`2^P·2^(150-Eo)·tan(c + w_j·2^-gU)`, `c ≡ ±θ` the base angle, and is separated from the grid. -/
-theorem tfTile_lane {E : ℕ} {s : TfShape} {los : List ℕ} {bw : ℕ} {q : SQ} {K : ℕ} {ks : List ℕ}
-    (h : tfTile E s los bw q K ks = true) {θ : ℝ} (hq : SEnc tfP1 q θ)
+`2^P·2^(150-Eo)·tan(c + w_j·2^-gU)`, `c ≡ ±θ` the base angle, and is separated from the grid
+`tfGs cell`. -/
+theorem tfTile_laneG {E : ℕ} {s : TfShape} {los : List ℕ} {bw : ℕ} {q : SQ} {K : ℕ} {ks : List ℕ}
+    {cell : Bool} (h : tfTile E s los bw q K ks cell = true) {θ : ℝ} (hq : SEnc tfP1 q θ)
     {u1 u2 : ℝ} (hlo : TfLo tfW tfP s.Dn s.m (tfw s.A u1 u2) bw los)
     (hD1 : 1 ≤ s.Dn) (hD : s.Dn ≤ 16) (hgU : s.gU ≤ tfGX)
     {j : ℕ} (hj : j < s.m) (hks : j ∉ ks)
     (hw0 : 0 ≤ tfw s.A u1 u2 j) (hw1 : tfw s.A u1 u2 j ≤ 1) :
-    ∃ Eo lo hi : ℕ, ∃ c : ℝ, 86 ≤ Eo ∧ Eo ≤ 214 ∧ tfK E Eo ≤ 2 ^ 33 ∧ 0 < c ∧ c < π / 2 ∧
+    ∃ Eo lo hi : ℕ, ∃ c : ℝ, 86 ≤ Eo ∧ Eo ≤ 214 ∧ tfKc cell E Eo ≤ 2 ^ 33 ∧ 0 < c ∧ c < π / 2 ∧
       tan c = tan (if s.neg then -θ else θ) ∧ c + tfw s.A u1 u2 j * (1 / 2 ^ s.gU) < π / 2 ∧
-      LaneOK false tfP (min Eo 150) lo hi (cdiv (2 ^ (tfP + 2) * tfK E Eo) (2 ^ tfM)) ∧
+      TfLaneOK cell (min Eo 150) lo hi (cdiv (2 ^ (tfP + 2) * tfKc cell E Eo) (2 ^ tfM)) ∧
       (lo : ℝ) ≤ 2 ^ tfP * (2 ^ ((150 : ℤ) - Eo) * tan (c + tfw s.A u1 u2 j * (1 / 2 ^ s.gU))) ∧
       2 ^ tfP * (2 ^ ((150 : ℤ) - Eo) * tan (c + tfw s.A u1 u2 j * (1 / 2 ^ s.gU))) ≤ hi := by
   unfold tfTile at h
@@ -63,11 +64,11 @@ theorem tfTile_lane {E : ℕ} {s : TfShape} {los : List ℕ} {bw : ℕ} {q : SQ}
     have hc0 : 0 < c := arctan_pos.2 hty
     have hcπ : c < π / 2 := arctan_lt_pi_div_two _
     have htc : tan c = tan y := tan_arctan _
-    set C := tfC E Eo s.Dn
+    set C := tfCc cell E Eo s.Dn
     set G := tfG s.Dn s.gU Eo
     set w := tfw s.A u1 u2 j
     set U : ℝ := 1 / 2 ^ s.gU
-    have hsig : sigTn C G = (2 : ℝ) ^ ((150 : ℤ) - Eo) := sigTn_tf E Eo s.Dn s.gU
+    have hsig : sigTn C G = (2 : ℝ) ^ ((150 : ℤ) - Eo) := sigTn_tf cell E Eo s.Dn s.gU
     have hlin : G.lin = false := rfl
     have hCP : C.P = tfP := rfl
     have hfc : fTn G.lin c = tan c := by simp [fTn, hlin]
@@ -84,7 +85,7 @@ theorem tfTile_lane {E : ℕ} {s : TfShape} {los : List ℕ} {bw : ℕ} {q : SQ}
     have hrs : ∀ i < s.Dn, los.getD i 0 < 2 ^ (tfW * s.m) ∧
         ∀ k < s.m, lane tfW k (los.getD i 0) < 2 ^ (tfP + 1) := fun i hi =>
       ⟨(hlo.2 i hi).1, fun k hk => ((hlo.2 i hi).2 k hk).1⟩
-    obtain ⟨he', htt, hal, hlane⟩ := tfBlock_sound (C := C) hK (show tfM ≤ tfP + 2 by decide) hD hrs hblk hj hks
+    obtain ⟨he', htt, hal, hlane⟩ := tfBlock_soundG (C := C) hK (show tfM ≤ tfP + 2 by decide) hD hrs hblk hj hks
     have hT2 : 2 ^ tnS C G * fTn G.lin c ≤ t.2 := by
       have e := two_pow_tnS he
       calc (2 : ℝ) ^ tnS C G * fTn G.lin c = 2 ^ C.P * (sigTn C G * fTn G.lin c) := by rw [e]; ring
@@ -125,6 +126,23 @@ theorem tfTile_lane {E : ℕ} {s : TfShape} {los : List ℕ} {bw : ℕ} {q : SQ}
     refine ⟨Eo, _, _, c, h86, hEo, hK33, hc0, hcπ, by rw [htc], by linarith only [hcu', hwU], hlane,
       hreal.1, hreal.2⟩
   · exact absurd h (by simp)
+
+set_option maxRecDepth 20000 in
+/-- `tfTile_laneG` against the midpoints of the binary32 grid. -/
+theorem tfTile_lane {E : ℕ} {s : TfShape} {los : List ℕ} {bw : ℕ} {q : SQ} {K : ℕ} {ks : List ℕ}
+    (h : tfTile E s los bw q K ks = true) {θ : ℝ} (hq : SEnc tfP1 q θ)
+    {u1 u2 : ℝ} (hlo : TfLo tfW tfP s.Dn s.m (tfw s.A u1 u2) bw los)
+    (hD1 : 1 ≤ s.Dn) (hD : s.Dn ≤ 16) (hgU : s.gU ≤ tfGX)
+    {j : ℕ} (hj : j < s.m) (hks : j ∉ ks)
+    (hw0 : 0 ≤ tfw s.A u1 u2 j) (hw1 : tfw s.A u1 u2 j ≤ 1) :
+    ∃ Eo lo hi : ℕ, ∃ c : ℝ, 86 ≤ Eo ∧ Eo ≤ 214 ∧ tfK E Eo ≤ 2 ^ 33 ∧ 0 < c ∧ c < π / 2 ∧
+      tan c = tan (if s.neg then -θ else θ) ∧ c + tfw s.A u1 u2 j * (1 / 2 ^ s.gU) < π / 2 ∧
+      LaneOK false tfP (min Eo 150) lo hi (cdiv (2 ^ (tfP + 2) * tfK E Eo) (2 ^ tfM)) ∧
+      (lo : ℝ) ≤ 2 ^ tfP * (2 ^ ((150 : ℤ) - Eo) * tan (c + tfw s.A u1 u2 j * (1 / 2 ^ s.gU))) ∧
+      2 ^ tfP * (2 ^ ((150 : ℤ) - Eo) * tan (c + tfw s.A u1 u2 j * (1 / 2 ^ s.gU))) ≤ hi := by
+  obtain ⟨Eo, lo, hi, c, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10⟩ :=
+    tfTile_laneG h hq hlo hD1 hD hgU hj hks hw0 hw1
+  exact ⟨Eo, lo, hi, c, a1, a2, a3, a4, a5, a6, a7, a8.laneOK, a9, a10⟩
 
 /-! ## The geometry of a shape -/
 
