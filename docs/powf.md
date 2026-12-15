@@ -10,7 +10,7 @@
 * `pownf`: finite `x ≠ 0`, with `x^n` as a `zpow`;
 * `powrf`: finite `x > 0` and `y` (`PowrDom32`).
 
-Every other input gets the value Annex F gives (`PowEnds32`, `PownEnds32`, `PowrEnds32`), and the flags are checked by `tests/flags_sample.c`. `powr(+1, y)` is `1` for finite `y` only. So `powr(+1, NaN)` is NaN, where MPFR's `mpfr_powr` applies `pow`'s rule and returns `1`.
+Every other input gets the value Annex F gives (`PowEnds32`, `PownEnds32`, `PowrEnds32`). Only `_cr` promises Annex F's flags as well (see the [README](../README.md)); `tests/flags_sample.c` checks them. `powr(+1, y)` is `1` for finite `y` only. So `powr(+1, NaN)` is NaN, where MPFR's `mpfr_powr` applies `pow`'s rule and returns `1`.
 
 ## Programs
 

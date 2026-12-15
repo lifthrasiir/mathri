@@ -9,7 +9,7 @@
 * `pow`: finite `x ≠ 0` and `y`, with `x > 0` or `y` an integer (`PowDom64`);
 * `powr`: finite `x > 0` and `y` (`PowrDom64`).
 
-Every other input gets the value Annex F gives (`PowEnds64`, `PowrEnds64`), and the flags are checked by `tests/flags_sample.c`.
+Every other input gets the value Annex F gives (`PowEnds64`, `PowrEnds64`). Only `_cr` promises Annex F's flags as well (see the [README](../README.md)); `tests/flags_sample.c` checks them.
 
 ## Program
 

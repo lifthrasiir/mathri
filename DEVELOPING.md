@@ -38,5 +38,14 @@ The proofs assume round-to-nearest. Which functions handle the other modes, and 
 
 On AArch64 the guard reads FPCR; on x86, where reading MXCSR is slow, it is one addition whose rounding tells the mode.
 
+### Future work: the cost of the directed modes on the Apple M4
+
+A binary64 `_cr` call in a directed mode (`dirs64`) costs far more on the M4 than in round-to-nearest: `exp_cr` takes 189 cycles of latency and 189 of throughput in RD (bench cycles), against 79 and 24.5 in RN. Deferred for now.
+
+* **Cause.** Each directed call writes FPCR twice with a changed value: to round-to-nearest for the interval version, then back. On the M4 such an `msr fpcr` drains the floating-point pipeline and blocks later work, about 45–55 cycles each, so calls do not overlap and throughput equals latency. Writing any FPCR bit with a changed value does the same, so the cost is not specific to the rounding mode. A write of the same value is cheap (about 8 cycles) and does not serialize, and reads are free. `MATHRI_RM_DIR` also saves and restores FPSR for the flags: `msr fpsr` serializes even when the value is unchanged, but it costs only about 10 cycles (6%) here.
+* **History.** The guard that switches to round-to-nearest (`RETRY`, the `_pN` and `_in` functions) already paid this: `exp_p0` takes 152/153 in RD against 74/22 in RN. `_cr` went from that switch (160/160) to `MATHRI_RM_DIR` (188/189). The extra 28 cycles come from the FPSR pair, the flags helper and one more call layer, not from the switch.
+* **What does not help.** Two changed writes per call are the minimum for a program that needs round-to-nearest. Restoring FPSR only when it changed gains nothing, because the extra `mrs fpsr` stalls as much as the write it saves. Dropping the FPSR pair saves about 10 cycles and breaks the flags of `_cr`. The vector versions amortize one switch pair over their lanes (`exp_cr_x8`: 269/32.7 in RD against 119/11.2 in RN).
+* **Fix direction.** Binary64 interval programs proved correct in any rounding mode, as `crModes32` and `anyModes32` are for binary32, would need no switch at all. As an upper bound, `exp_cr` running its interval version in the caller's mode, with no FPCR write (timing only, the results invalid), took 104/41 (`exp_cr_x8`: 177/20). Only a mode-independent program avoids the cost: AArch64 arithmetic reads the rounding mode from FPCR, and the M4 offers no per-instruction rounding for scalar binary64.
+
 CellPoly, the method behind `crModes32` (one polynomial for every mode, after RLIBM), is in
 [`docs/cellpoly.md`](docs/cellpoly.md), with its generator `tools/cellpoly/`.
