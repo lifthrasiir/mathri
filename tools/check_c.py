@@ -42,9 +42,8 @@ CC, MPFR_PREFIX, NRANDOM, NPAIRS, NM and OBJDUMP override the compiler, MPFR's p
 SPMD sample, the pairs per class of the two-argument tests and the tools. NTHREADS sets the threads
 of the compiler and the tests (default: the CPUs the process may run on), and of the Lean build:
 at most NTHREADS modules at once, each on one thread (tools/buildpar.py --jobs). ONLY=REGEX checks
-only the binary32 functions whose name matches REGEX from the start, and skips the two-argument
-tests. Run
-under tools/leanw.py: it builds and runs Lean (unless LEAN=0).
+only the binary32 functions whose name matches REGEX from the start, of one argument or two, and
+fails if none does. Run under tools/leanw.py: it builds and runs Lean (unless LEAN=0).
 """
 import os
 import re
@@ -52,7 +51,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from checklib import POLES, Check, any_mode, check2, fail, family, file_hash, say  # noqa: E402
+from checklib import POLES, Check, any_mode, check2, fail, family, file_hash, rows2, say  # noqa: E402
 from reftab import fresh, header, table_dir  # noqa: E402
 
 LAYERS = [('mathri', None), ('mathri_ref', '-DMATHRI_VEC_REFERENCE'),
@@ -97,6 +96,8 @@ def main():
     only = os.environ.get('ONLY')
     if only:
         rows = [r for r in rows if re.match(only, r[0])]
+        if not rows and not rows2(c, 32):
+            fail(f'ONLY={only}: no binary32 function matches')
     tabs = table_dir()
     os.environ['MATHRI_REFTAB'] = str(tabs)
     funcs = sorted({table_of(r[0]) for r in rows})
@@ -210,8 +211,7 @@ def main():
     # The guard compiles away with -DMATHRI_RM_GUARD=0.
     c.objects(('mathri_norm', '-DMATHRI_RM_GUARD=0'))
 
-    if not only:
-        check2(c, 32, lanes, ['tools/check_c.py', 'tools/checklib.py'])
+    check2(c, 32, lanes, ['tools/check_c.py', 'tools/checklib.py'])
 
     # Differential: the C against FloatLib's semantics, bit for bit (NaN payloads included on
     # AArch64; elsewhere any NaN for a NaN: x86 produces a different default NaN).

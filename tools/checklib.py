@@ -496,11 +496,20 @@ def flag_defs(name):
             ['-DPOW'] * (f in ('pow', 'pown', 'powr')))
 
 
+def rows2(c, bits):
+    """check2's rows (manifest2.txt and manifestn.txt) of one format; with ONLY=REGEX, those whose
+    name matches REGEX from the start."""
+    only = os.environ.get('ONLY')
+    return [r for r in c.manifest('manifest2.txt', 4) + c.manifest('manifestn.txt', 4)
+            if r[1] == str(bits) and not (c.nofma and r[3] == 'fma')
+            and not (only and not re.match(only, r[0]))]
+
+
 def check2(c, bits, lanes, scripts):
     """The functions of two arguments of one format (manifest2.txt, bits 32 or 64): against MPFR on
     random and hard pairs, the SPMD versions against the scalar function on pairs (tests/vec2.c),
     the rounding-mode guard, the exception flags (tests/flags_sample.c), and the differential test
-    (tests/DiffEval2.lean). An interval version
+    (tests/DiffEval2.lean); with ONLY=REGEX, only the rows of rows2(). An interval version
     (p = in) gets its own harness (lo = RD, hi = RU against MPFR) and -DMATHRI_TEST_IN elsewhere; a
     function of a float or double and a long long (manifestn.txt, pown) -DMATHRI_TEST_INT. A function
     correctly rounded in every mode (MATHRI_RM_DIR2, Mathri.Dir32Of2) gets -DMATHRI_TEST_DIR in its
@@ -511,8 +520,9 @@ def check2(c, bits, lanes, scripts):
     f64 = ['-DMATHRI_TEST_F64'] if bits == 64 else []
     common_c = c.common(*scripts, 'tests/vec2.c', 'tests/rmode.c', 'tests/flags_sample.c')
     common_d = c.common(*scripts, 'tests/diff2.c', 'tests/DiffEval2.lean')
-    rows = [r for r in c.manifest('manifest2.txt', 4) + c.manifest('manifestn.txt', 4)
-            if r[1] == str(bits) and not (c.nofma and r[3] == 'fma')]
+    rows = rows2(c, bits)
+    if not rows:
+        return
     intargs = {r[0] for r in c.manifest('manifestn.txt', 4)}
     diffs = []
     for name, b, p, req in rows:
@@ -521,7 +531,8 @@ def check2(c, bits, lanes, scripts):
             diffs.append(name)
         harness = next(h for pre, h in RANDOM2 if name.startswith(pre))
         ctext = (Path(c.src) / 'impl' / f'{name[len("mathri_"):]}.c').read_text(encoding='utf-8')
-        dirm = p == 'cr' and ('MATHRI_RM_DIR2(' in ctext or 'MATHRI_RM_DIRN2(' in ctext)
+        # MATHRI_RM_DIR2, MATHRI_RM_DIRN2 and, of an integer argument, MATHRI_RM_DIRI2, MATHRI_RM_DIRNI2
+        dirm = p == 'cr' and re.search(r'MATHRI_RM_DIRN?I?2\(', ctext) is not None
         # a program proved in every rounding mode, printed without the guard (Mathri.AnyMode32Of2)
         anym = any_mode(ctext, c.impl(name), c.nofma)
         k = c.key(common_c, name,

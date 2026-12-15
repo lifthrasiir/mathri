@@ -33,8 +33,8 @@ MATHRI_RM_DIR) gets -DMATHRI_TEST_DIR in the random test, the file of hard cases
 input's neighbours), the rounding-mode test and the flag test: called in RD, RU and RZ, it must give
 the value rounded in that mode, its SPMD versions the scalar function's bits, and its flags those
 of that mode.
-ONLY=REGEX checks only the binary64 functions whose name matches REGEX from the start, and skips the
-two-argument tests. Run under tools/leanw.py: it builds and runs Lean (unless LEAN=0).
+ONLY=REGEX checks only the binary64 functions whose name matches REGEX from the start, of one
+argument or two, and fails if none does. Run under tools/leanw.py: it builds and runs Lean (unless LEAN=0).
 """
 import os
 import re
@@ -42,7 +42,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from checklib import Check, check2, file_hash, flag_defs, say  # noqa: E402
+from checklib import Check, check2, fail, file_hash, flag_defs, rows2, say  # noqa: E402
 
 LAYERS = [('mathri', None), ('mathri_ref', '-DMATHRI_VEC_REFERENCE'),
           ('mathri_nb', '-DMATHRI_VEC_NO_BUILTINS'), ('mathri_fb', '-DMATHRI_VEC_FALLBACK')]
@@ -135,6 +135,8 @@ def main():
     only = os.environ.get('ONLY')
     if only:
         rows = [r for r in rows if re.match(only, r[0])]
+        if not rows and not rows2(c, 64):
+            fail(f'ONLY={only}: no binary64 function matches')
     todo, diffs = [], []
     for name, p, req in rows:
         if not c.cached(name, 'diff', c.key(common_d, name, f'{name} {p} {req}')):
@@ -199,8 +201,7 @@ def main():
             c.run_exe(f'flags64_{name}', 1000000)
         c.passed(name, 'c64', key64(name, p, req))
 
-    if not only:
-        check2(c, 64, lanes, scripts)
+    check2(c, 64, lanes, scripts)
 
     # Differential: the C against FloatLib's semantics, bit for bit. The correctly rounded
     # functions get fewer words: FloatLib's semantics is slow on their accurate path.
