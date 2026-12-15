@@ -1,6 +1,9 @@
 /* A binary32 pown (FN(x, n), n a long long) against MPFR's mpfr_pow_sj on random and aimed pairs.
 
    P < 0 (cr): bit for bit against RN(x^n).
+   With -DMATHRI_TEST_IN (an interval version, mathri_f32_in FN(float, long long)): lo = RD(x^n)
+   and hi = RU(x^n) bit for bit (Mathri.Pow.F32.IN.Inst), the special values at both ends, any NaN
+   for a NaN.
    With -DMATHRI_TEST_DIR (P < 0, a function correctly rounded in every mode; build with
    -frounding-math): also in RD, RU and RZ, bit for bit against x^n rounded in that mode by MPFR
    (the largest finite value toward zero past it, any NaN for a NaN).
@@ -24,7 +27,12 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifdef MATHRI_TEST_IN
+typedef struct mathri_f32_in { float lo, hi; } mathri_f32_in;
+mathri_f32_in FN(float, long long);
+#else
 float FN(float, long long);
+#endif
 
 static uint32_t b32(float f) { uint32_t u; memcpy(&u, &f, 4); return u; }
 static float f32(uint32_t u) { float f; memcpy(&f, &u, 4); return f; }
@@ -41,7 +49,7 @@ static double unif(void) { return (double)(rnd64() >> 11) * 0x1p-53; }
 static mpfr_t mx, mh, mt, mu, mw;
 static long nbad, ntest;
 
-static void bad(float x, long long n, float got, const char *why) {
+static __attribute__((unused)) void bad(float x, long long n, float got, const char *why) {
   if (nbad++ < 20) printf("BAD %s: x=%a n=%lld got=%a\n", why, (double)x, n, (double)got);
 }
 
@@ -68,6 +76,36 @@ static void check_dir(float x, long long n) {
 }
 #endif
 
+#ifdef MATHRI_TEST_IN
+/* x^n rounded in mode r to binary32 (24 bits in the binary32 exponent range) */
+static float rnd32(long long n, mpfr_rnd_t r) {
+  mpfr_set_emin(-148);
+  mpfr_set_emax(128);
+  int tern = mpfr_pow_sj(mw, mx, n, r);
+  mpfr_subnormalize(mw, tern, r);
+  mpfr_set_emin(mpfr_get_emin_min());
+  mpfr_set_emax(mpfr_get_emax_max());
+  return mpfr_get_flt(mw, r);
+}
+
+/* both ends against RD and RU of x^n: lo == hi exactly when it is a binary32 */
+static void check(float x, long long n) {
+  mathri_f32_in got = FN(x, n);
+  ntest++;
+  mpfr_set_flt(mx, x, MPFR_RNDN);
+  float lo = rnd32(n, MPFR_RNDD), hi = rnd32(n, MPFR_RNDU);
+  if (isnan(lo)) {
+    if (!isnan(got.lo) || !isnan(got.hi))
+      if (nbad++ < 20)
+        printf("BAD nan: x=%a n=%lld got=[%a, %a]\n", (double)x, n, (double)got.lo, (double)got.hi);
+    return;
+  }
+  if (b32(got.lo) != b32(lo) || b32(got.hi) != b32(hi))
+    if (nbad++ < 20)
+      printf("BAD encl: x=%a n=%lld got=[%a, %a] want=[%a, %a]\n", (double)x, n, (double)got.lo,
+             (double)got.hi, (double)lo, (double)hi);
+}
+#else
 static void check(float x, long long n) {
   float got = FN(x, n);
   ntest++;
@@ -125,6 +163,7 @@ static void check(float x, long long n) {
   if (isnan(got) || mpfr_cmp(mt, mu) > 0) bad(x, n, got, "ulp");
 #endif
 }
+#endif
 
 /* A random finite nonzero word other than +-1. */
 static float rfin(void) {
