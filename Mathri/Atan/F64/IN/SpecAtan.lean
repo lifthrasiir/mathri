@@ -9,6 +9,10 @@ the axiom `Mathri.TMD.atan_in_tmd`):
 * the main path: the fast path's `(h, l)` on `|x|` meets `ZivIn` (`Mathri.Atan.fk_atanF`), and so
   does the pair with the sign of `x` around `atan x` (`zivIn_sgn`);
 * `|x| ≥ 2^54`: `π/2 - 2^-54 ≤ atan |x| ≤ π/2` (`pi2_encl`, `pi2_encl_neg`).
+
+The enclosures are strict (`Mathri.F64.EnclX`): below `2^-27` `atan x` is no binary64
+(`Mathri.Atan.arctan_ne_tiny`), so the ends `endsSF(x, bits(-x))` are (`Mathri.F64.enclX_ends`),
+`[+0, 2^-1074]` at `2^-1074`; from `2^-27` up by `Mathri.Atan.atan_strict`.
 -/
 module
 
@@ -18,6 +22,9 @@ public import Mathri.Atan.F64.CR.FastSpecAtan
 import Mathri.Atan.F64.CR.AccSpecErr
 import Mathri.Atan.F64.CR.FastSpecRound
 import Mathri.Atan.F64.SpecReal
+import Mathri.Atan.F64.IN.Strict
+import Mathri.F64.EndsX
+import Mathri.F64.EndsZ
 
 @[expose] public section
 
@@ -36,9 +43,9 @@ def Atan64InAccSpec (acc : BitVec 64 → Binary64) : Prop :=
         (endsSF (acc (bits64 x)) (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (acc (bits64 x))))).2
         (Real.arctan (val x))
 
-/-- Below `2^-27`, off zero: the ends from `x` toward zero. -/
+/-- Below `2^-27`, off zero: the ends from `x` toward zero, strict. -/
 private theorem atan_tiny_encl {x : Binary64} (hx : Fin64 x) (h0 : val x ≠ 0) (h : |val x| ≤ 1 / 2 ^ 27) :
-    Encl (endsSF x (bits64 (-x))).1 (endsSF x (bits64 (-x))).2 (Real.arctan (val x)) := by
+    EnclX (endsSF x (bits64 (-x))).1 (endsSF x (bits64 (-x))).2 (Real.arctan (val x)) := by
   have hr := fk_rn_tiny (onGrid_val hx) h0 (fk_atan_small h)
   have hne : Real.arctan (val x) - val x ≠ 0 := by
     rcases lt_or_gt_of_ne h0 with hn | hp
@@ -47,8 +54,8 @@ private theorem atan_tiny_encl {x : Binary64} (hx : Fin64 x) (h0 : val x ≠ 0) 
   have gap := gap_of_near (nearest_of_rn hr.symm) (h := Real.arctan (val x))
     (by rw [sub_self, abs_zero]; exact abs_pos.2 hne)
   have vn := val_neg hx
-  refine ends_encl_gapS hx h0 (signW_of_val (neg_fin hx) (by rw [vn]; exact neg_ne_zero.2 h0)
-    (fun hp => ?_) (fun hn => ?_)) gap
+  refine enclX_ends ⟨hx, h0, gap, signW_of_val (neg_fin hx) (by rw [vn]; exact neg_ne_zero.2 h0)
+    (fun hp => ?_) (fun hn => ?_), arctan_ne_tiny hx h0 h⟩
   · rw [vn, neg_pos] at hp; exact sub_pos.2 (Real.self_lt_arctan hp)
   · rw [vn, neg_lt_zero] at hn; exact sub_neg.2 (Real.arctan_lt_self hn)
 
@@ -61,6 +68,17 @@ private theorem abs_arctan_ge {t : ℝ} (h : 1 / 2 ^ 27 ≤ |t|) : 1 / 2 ^ 28 �
     have := arc_atan_lb h
     rw [Real.arctan_neg] at this
     exact this.trans (neg_le_abs _)
+
+/-- From `2^-27` up, an enclosure of `atan x` is strict. -/
+private theorem atan_strict_big {lo hi : Binary64} {x : Binary64} (hx : Fin64 x)
+    (h : 1 / 2 ^ 27 ≤ |val x|) (hE : Encl lo hi (Real.arctan (val x))) :
+    EnclX lo hi (Real.arctan (val x)) := by
+  have hs : (2 : ℝ) ^ (-1074 : ℤ) < 1 / 2 ^ 27 := by
+    rw [show (1 : ℝ) / 2 ^ 27 = 2 ^ (-27 : ℤ) by norm_num]
+    exact zpow_lt_zpow_right₀ (by norm_num) (by norm_num)
+  refine atan_strict hx hE (fun e => ?_) (fun e => ?_)
+  · rw [e, abs_zero] at h; exact absurd h (by norm_num)
+  · rw [e] at h; exact absurd h (not_le.2 hs)
 
 /-- **`atan_in` encloses `atan x`**, given its accurate path. -/
 private theorem atan64InF_spec {W : A64CRWords} (hI : A64CRInst W) {acc : BitVec 64 → Binary64}
@@ -76,7 +94,7 @@ private theorem atan64InF_spec {W : A64CRWords} (hI : A64CRInst W) {acc : BitVec
       by_cases h0 : val x = 0
       · rw [endsSF_zero_val x (neg_fin hx) (by rw [val_neg hx, h0, neg_zero]), h0, Real.arctan_zero,
           ← h0]
-        exact encl_self hx
+        exact enclX_self hx
       · exact atan_tiny_encl hx h0 hs'
     · -- main
       have hn : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 := by omega
@@ -109,13 +127,15 @@ private theorem atan64InF_spec {W : A64CRWords} (hI : A64CRInst W) {acc : BitVec
           Real.arctan_lt_pi_div_two (val x), Real.pi_le_four]
       unfold atan64InMainF
       rw [sp64_absW]
-      exact arc64InSel_encl hz' (le_trans (by norm_num) hA0) (hA1.trans (by norm_num))
-        (hacc x hx hlo' hhi').2
+      exact atan_strict_big hx hlo' (arc64InSel_encl hz' (le_trans (by norm_num) hA0)
+        (hA1.trans (by norm_num)) (hacc x hx hlo' hhi').2)
     · -- `x ≥ 2^54`: `[RN(π/2), succ]`
       have hn : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 := by omega
       have hw : 2 ^ 54 ≤ wordAbs (ExecFloat.Binary.toNatBits x % 2 ^ 63) := by
         rw [← sp64_wa_huge]; exact sp64_le (by norm_num) (by omega)
       obtain ⟨e1, e2⟩ := sp64_atan_big hw
+      obtain ⟨-, -, -, hxa⟩ := sp64_abs hx hn
+      refine atan_strict_big hx (by rw [hxa]; exact le_trans (by norm_num) hw) ?_
       rw [sp64_bits] at hs
       rw [sp64_val_sign hx hn, ite_eq_left_of_eq_true _ _ (eq_true hs), one_mul]
       exact pi2_encl e1 e2
@@ -124,6 +144,8 @@ private theorem atan64InF_spec {W : A64CRWords} (hI : A64CRInst W) {acc : BitVec
       have hw : 2 ^ 54 ≤ wordAbs (ExecFloat.Binary.toNatBits x % 2 ^ 63) := by
         rw [← sp64_wa_huge]; exact sp64_le (by norm_num) (by omega)
       obtain ⟨e1, e2⟩ := sp64_atan_big hw
+      obtain ⟨-, -, -, hxa⟩ := sp64_abs hx hn
+      refine atan_strict_big hx (by rw [hxa]; exact le_trans (by norm_num) hw) ?_
       rw [sp64_bits] at hs
       rw [sp64_val_sign hx hn, ite_eq_right_of_eq_false _ _ (eq_false hs)]
       refine pi2_encl_neg ?_

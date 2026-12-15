@@ -17,6 +17,7 @@ import Mathri.F32.Interval
 public import Mathri.F32.Directed
 public import Mathri.F64.EFT
 public import Mathri.F64.Interval
+public import Mathri.F64.Directed
 public import Mathri.IR
 
 @[expose] public section
@@ -108,11 +109,12 @@ structure CertifiedExp2CR where
   theorem_ : String
   sound : Exp2Spec64CR fn.run
 
-/-- The binary64 interval version: on every finite input an enclosure of `2^x`
-(`Mathri.F64.Encl`), and at the special inputs both ends are the result: NaN for NaN, `+∞` for
-`+∞`, `+0` for `-∞`. -/
+/-- The binary64 interval version: on every finite input a strict enclosure of `2^x`
+(`Mathri.F64.EnclX`: `[2^x, 2^x]` at the integers from `-1074` to `1023`, and `[+0, 2^-1074]` below
+`2^-1074`), and at the special inputs both ends are the result: NaN for NaN, `+∞` for `+∞`, `+0` for
+`-∞`. -/
 def Exp2Spec64In (f : Binary64 → Binary64 × Binary64) : Prop :=
-  (∀ x : Binary64, F64.Fin64 x → F64.Encl (f x).1 (f x).2 ((2 : ℝ) ^ F64.val x)) ∧
+  (∀ x : Binary64, F64.Fin64 x → F64.EnclX (f x).1 (f x).2 ((2 : ℝ) ^ F64.val x)) ∧
   (∀ x : Binary64, ExecFloat.Binary.isNaN x = true →
     ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true) ∧
   f inf64 = (inf64, inf64) ∧ f ninf64 = (zero64, zero64)

@@ -105,7 +105,8 @@ def logIn : InFamily IR.Fn1DI where
   progs := .f64
   promise f := LogSpec64In f.run
   doc := "for every finite binary64 x > 0, mathri_log_in(x) is [lo, hi] with lo <= log x <= hi and
-   no finite binary64 strictly between lo and hi (lo == hi when x = 1); ±0 give [-inf, -inf], +inf
+   no finite binary64 strictly between lo and hi (lo == hi exactly when log x is a binary64, at
+   x = 1, which gives [+0, +0]); ±0 give [-inf, -inf], +inf
    gives [+inf, +inf], x < 0, -inf and NaN give [NaN, NaN]."
 
 /-- The interval `log` with FMA, and its FMA-free variant. -/

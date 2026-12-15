@@ -1,16 +1,12 @@
 /-
-**`exp_in` encloses `e^x` strictly** (`Mathri.F64.EnclX`) on every finite `x ≠ 0` from
-`-1074·log 2` up, from its promise (`ExpSpec64In`, an enclosure): there `e^x` is no binary64 and at
-least `2^-1074`. Below `2^-53` in magnitude `e^x` lies strictly between `1` and a neighbor of it
+**An enclosure of `e^x` is strict** (`Mathri.F64.EnclX`) on every finite `x ≠ 0` from
+`-1074·log 2` up (`exp_strict`), for `ExpSpec64In`: there `e^x` is no binary64 and at least
+`2^-1074`. Below `2^-53` in magnitude `e^x` lies strictly between `1` and a neighbor of it
 (`exp_tiny_ne`), from `2^-53` up to `1024·log 2` the axiom `Mathri.TMD.exp_in_tmd` keeps every
 binary64 away, and above it `e^x` is beyond the largest finite value.
-
-The promise leaves out `x = 0` (`[1, 1]`, which it does not state) and the inputs below
-`-1074·log 2`, where `e^x < 2^-1074` and the promise does not give the sign of a zero lower end.
 -/
 module
 
-public import Mathri.Exp.Spec
 public import Mathri.F64.Directed
 import Mathri.F64.EndsX
 import Mathri.Exp.F64.IN.TMD
@@ -43,11 +39,11 @@ theorem exp_tiny_ne {t : ℝ} (h0 : t ≠ 0) (h : |t| < 1 / 2 ^ 53) :
 theorem two_zpow_eq_exp (k : ℤ) : (2 : ℝ) ^ k = Real.exp (k * Real.log 2) := by
   rw [← Real.rpow_intCast, Real.rpow_def_of_pos (by norm_num), mul_comm]
 
-/-- **`exp_in` encloses `e^x` strictly** on every finite `x ≠ 0` from `-1074·log 2` up. -/
-theorem exp_strict {f : Binary64 → Binary64 × Binary64} (h : ExpSpec64In f) (x : Binary64)
-    (hx : Fin64 x) (hd : val x ≠ 0 ∧ -1074 * Real.log 2 ≤ val x) :
-    EnclX (f x).1 (f x).2 (Real.exp (val x)) := by
-  refine enclX_of_ne (h.1 x hx) ?_ ?_
+/-- **An enclosure of `e^x` is strict** on every finite `x ≠ 0` from `-1074·log 2` up. -/
+theorem exp_strict {lo hi : Binary64} {x : Binary64} (hx : Fin64 x)
+    (hE : Encl lo hi (Real.exp (val x))) (hd : val x ≠ 0 ∧ -1074 * Real.log 2 ≤ val x) :
+    EnclX lo hi (Real.exp (val x)) := by
+  refine enclX_of_ne hE ?_ ?_
   · by_cases hb : 1024 * Real.log 2 ≤ val x
     · apply ne_of_big
       rw [abs_of_pos (Real.exp_pos _)]

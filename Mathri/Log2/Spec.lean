@@ -14,6 +14,7 @@ import Mathri.F32.Interval
 public import Mathri.F32.Directed
 public import Mathri.F64.EFT
 public import Mathri.F64.Interval
+public import Mathri.F64.Directed
 public import Mathri.IR
 
 @[expose] public section
@@ -123,10 +124,10 @@ def Log2SpecEnds64In (f : Binary64 → Binary64 × Binary64) : Prop :=
   f inf64 = (inf64, inf64) ∧
   ExecFloat.Binary.isNaN (f ninf64).1 = true ∧ ExecFloat.Binary.isNaN (f ninf64).2 = true
 
-/-- The binary64 interval version: on every finite positive input an enclosure of `log2 x`
-(`Mathri.F64.Encl`), and the special inputs. -/
+/-- The binary64 interval version: on every finite positive input a strict enclosure of `log2 x`
+(`Mathri.F64.EnclX`: `[n, n]` at `x = 2^n`, `[+0, +0]` at `x = 1`), and the special inputs. -/
 def Log2Spec64In (f : Binary64 → Binary64 × Binary64) : Prop :=
-  (∀ x : Binary64, F64.Fin64 x → 0 < F64.val x → F64.Encl (f x).1 (f x).2 (Real.logb 2 (F64.val x))) ∧
+  (∀ x : Binary64, F64.Fin64 x → 0 < F64.val x → F64.EnclX (f x).1 (f x).2 (Real.logb 2 (F64.val x))) ∧
   Log2SpecEnds64In f
 
 /-- A binary64 MathriIR interval function together with its `Log2Spec64In`. -/

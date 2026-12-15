@@ -6,6 +6,9 @@ enclose `log2 x` off the powers of two (`L64InAccSpec`), with FMA or without:
 - past the fast path's test its ends enclose `log2 x` (`Mathri.Log2.l64InFast_encl`);
 - otherwise the accurate path's ends do;
 - the other inputs give `cr`'s results at both ends (`Mathri.Log2.l64Shell_ends`).
+
+The enclosure is strict (`Mathri.F64.EnclX`): `[n, n]` at `x = 2^n`, `Mathri.Log2.log2_strict`
+elsewhere.
 -/
 module
 
@@ -16,6 +19,8 @@ import Mathri.F64.Bits
 import Mathri.F64.Sign
 public import Mathri.Log2.F64.Kernel
 import Mathri.Log2.F64.Spec
+import Mathri.Log2.F64.IN.Strict
+import Mathri.F64.EndsX
 
 @[expose] public section
 
@@ -63,18 +68,19 @@ private theorem l64InFast_fail (nf : Bool) (W : L64Words) (x' a ca : Binary64)
     l64InFast nf W x' a ca = withBits ca :=
   ite_eq_right h
 
-/-- **The main path encloses `log2 x`.** -/
+/-- **The main path encloses `log2 x` strictly.** -/
 private theorem l64InMain_encl (nf : Bool) {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {acc : BitVec 64 → Binary64}
     (hacc : L64InAccSpec acc) {x : Binary64} (hx : Fin64 x) (hpos : 0 < val x) :
-    Encl (endsSF (l64InMainF nf W acc x).1 (l64InMainF nf W acc x).2).1
+    EnclX (endsSF (l64InMainF nf W acc x).1 (l64InMainF nf W acc x).2).1
       (endsSF (l64InMainF nf W acc x).1 (l64InMainF nf W acc x).2).2 (Real.logb 2 (val x)) := by
   by_cases h1 : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits (l64Pre x).1) &&& wFrac64).toNat <
       (1#64).toNat
   · rw [l64InMainF_pow2 nf W acc h1, endsSF_zero]
     obtain ⟨fc, vc⟩ := l64Pow2_spec hx hpos h1
-    rw [← vc]; exact encl_self fc
+    rw [← vc]; exact enclX_self fc
   have hp2 := l64_notPow2 hx hpos h1
+  refine log2_strict hx ?_ ⟨hpos, hp2⟩
   rw [l64InMainF_fast nf W acc h1]
   by_cases ht : Mathri.Exp2.absF ((l64KerN nf W (l64Pre x).1 (l64Pre x).2.1).1 +
       (l64KerN nf W (l64Pre x).1 (l64Pre x).2.1).2) * d64 Mathri.Exp2.wE62 <

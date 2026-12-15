@@ -172,8 +172,9 @@ def atanIn : InFamily IR.Fn1DI where
   progs := .f64
   promise f := AtanSpec64In f.run
   doc := "for every finite binary64 x, mathri_atan_in(x) is [lo, hi] with lo <= atan(x) <= hi and no
-   finite binary64 strictly between lo and hi (lo == hi only at x = ±0, which gives [x, x]); ±inf give
-   the binary64 numbers around ±pi/2; NaN gives [NaN, NaN]."
+   finite binary64 strictly between lo and hi (lo == hi only at x = ±0, which gives [x, x]; ±2^-1074
+   give [+0, 2^-1074] and [-2^-1074, -0]); ±inf give the binary64 numbers around ±pi/2; NaN gives
+   [NaN, NaN]."
 
 /-- The interval `atan` with FMA, and its FMA-free variant. -/
 def ofAtanIn (c n : CertifiedAtanIn) : InImpl atanIn :=

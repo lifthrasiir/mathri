@@ -1,21 +1,19 @@
 /-
-**`atan_in`, `asin_in` and `acos_in` enclose strictly** (`Mathri.F64.EnclX`), from their promises
-(`AtanSpec64In`, `AsinSpec64In`, `AcosSpec64In`, enclosures):
+**Enclosures of `atan x`, `asin x` and `acos x` are strict** (`Mathri.F64.EnclX`), for
+`AtanSpec64In`, `AsinSpec64In` and `AcosSpec64In`:
 
-* `atan`: on every finite `x` but `±2^-1074`. Below `2^-27` `atan x` rounds to nearest to `x` and
-  is not `x`; from `2^54` up it lies strictly between `RN(π/2)` and its successor (`pi2_ne`);
-  between, the axiom `Mathri.TMD.atan_in_tmd` keeps every binary64 away. At `±2^-1074`,
-  `|atan x| < 2^-1074` and the promise does not give the sign of the zero end.
-* `asin`: on `[-1, 1]`. Below `2^-26` `asin x` rounds to nearest to `x` and is not `x`; at `±1`
-  it is `±π/2`; between, the axiom `Mathri.TMD.asin_in_tmd`.
-* `acos`: on `[-1, 1)`, under the axiom `Mathri.TMD.acos_in_tmd`, with `acos x ≥ 2^-27`. At `1`,
-  `acos 1 = 0`, the promise does not state `[0, 0]`.
-
-A zero `x` gives `[x, x]` for `atan` and `asin`, which their promises state.
+* `atan`: on every finite `x` but `0` and `±2^-1074` (`atan_strict`). Below `2^-27` `atan x`
+  rounds to nearest to `x` and is not `x` (`arctan_ne_tiny`); from `2^54` up it lies strictly
+  between `RN(π/2)` and its successor (`pi2_ne`); between, the axiom `Mathri.TMD.atan_in_tmd` keeps
+  every binary64 away. At `±2^-1074`, `|atan x| < 2^-1074`: the zero end needs its sign.
+* `asin`: on `[-1, 1]` but `0` (`asin_strict`). Below `2^-26` `asin x` rounds to nearest to `x`
+  and is not `x` (`arcsin_ne_tiny`); at `±1` it is `±π/2`; between, the axiom
+  `Mathri.TMD.asin_in_tmd`.
+* `acos`: on `[-1, 1)` (`acos_strict`), under the axiom `Mathri.TMD.acos_in_tmd`, with
+  `acos x ≥ 2^-27`.
 -/
 module
 
-public import Mathri.Atan.Spec
 public import Mathri.F64.Directed
 import Mathri.F64.EndsX
 import Mathri.Atan.F64.IN.TMD
@@ -44,14 +42,6 @@ theorem pi2_ne {v : ℝ} (h1 : Real.pi / 2 - 1 / 2 ^ 54 < v) (h2 : v ≤ Real.pi
   · rw [zpow_neg]; norm_num; linarith only [hp1, h1]
   · rw [zpow_neg]; norm_num; linarith only [hp2, h2]
 
-/-- At a zero, `[x, x]` encloses `g 0 = 0` strictly. -/
-private theorem zero_enclX {g : ℝ → ℝ} (hg : g 0 = 0) {x lo hi : Binary64} (h0 : val x = 0)
-    (he : (lo, hi) = (x, x)) (h : Encl lo hi (g (val x))) : EnclX lo hi (g (val x)) := by
-  obtain ⟨rfl, rfl⟩ := Prod.mk.inj he
-  rw [h0, hg] at h ⊢
-  exact ⟨h, fun hne => absurd rfl hne, fun hv => absurd hv (lt_irrefl 0),
-    fun hv => absurd hv (lt_irrefl 0)⟩
-
 /-- `|atan t| ≥ 2^-28` for `|t| ≥ 2^-27`. -/
 private theorem abs_arctan_ge {t : ℝ} (h : 1 / 2 ^ 27 ≤ |t|) : 1 / 2 ^ 28 ≤ |Real.arctan t| := by
   rcases le_or_gt 0 t with h0 | h0
@@ -73,18 +63,21 @@ private theorem arctan_big {t : ℝ} (h : 2 ^ 54 ≤ t) :
   have h3 : 0 < Real.arctan t⁻¹ := Real.arctan_pos.2 hi
   constructor <;> linarith only [e, h1, h2, h3]
 
-/-- **`atan_in` encloses `atan x` strictly** on every finite `x` but `±2^-1074`. -/
-theorem atan_strict {f : Binary64 → Binary64 × Binary64} (h : AtanSpec64In f) (x : Binary64)
-    (hx : Fin64 x) (hd : |val x| ≠ 2 ^ (-1074 : ℤ)) :
-    EnclX (f x).1 (f x).2 (Real.arctan (val x)) := by
-  by_cases h0 : val x = 0
-  · exact zero_enclX Real.arctan_zero h0 (h.2.2.2.2 x hx h0) (h.1 x hx)
-  refine enclX_of_ne (h.1 x hx) ?_ ?_
+/-- **Below `2^-27`, off zero, `atan x` is no binary64**: it rounds to nearest to `x`. -/
+theorem arctan_ne_tiny {x : Binary64} (hx : Fin64 x) (h0 : val x ≠ 0) (ht : |val x| ≤ 1 / 2 ^ 27) :
+    ∀ z : Binary64, Fin64 z → val z ≠ Real.arctan (val x) := by
+  refine ne_of_rn (fk_rn_tiny (onGrid_val hx) h0 (fk_atan_small ht)) ?_
+  rcases lt_or_gt_of_ne h0 with hn | hp
+  · exact (Real.self_lt_arctan hn).ne'
+  · exact (Real.arctan_lt_self hp).ne
+
+/-- **An enclosure of `atan x` is strict** on every finite `x` but `0` and `±2^-1074`. -/
+theorem atan_strict {lo hi : Binary64} {x : Binary64} (hx : Fin64 x)
+    (hE : Encl lo hi (Real.arctan (val x))) (h0 : val x ≠ 0) (hd : |val x| ≠ 2 ^ (-1074 : ℤ)) :
+    EnclX lo hi (Real.arctan (val x)) := by
+  refine enclX_of_ne hE ?_ ?_
   · by_cases ht : |val x| ≤ 1 / 2 ^ 27
-    · refine ne_of_rn (fk_rn_tiny (onGrid_val hx) h0 (fk_atan_small ht)) ?_
-      rcases lt_or_gt_of_ne h0 with hn | hp
-      · exact (Real.self_lt_arctan hn).ne'
-      · exact (Real.arctan_lt_self hp).ne
+    · exact arctan_ne_tiny hx h0 ht
     by_cases hb : 2 ^ 54 ≤ |val x|
     · rcases lt_or_gt_of_ne h0 with hn | hp
       · rw [abs_of_neg hn] at hb
@@ -125,11 +118,11 @@ private theorem arccos_ge_of_le {t : ℝ} (ht : t ≤ 1 - 1 / 2 ^ 53) : 1 / 2 ^ 
       rw [sq]; exact mul_le_mul h.le h.le h0 (by norm_num)
     linarith only [hc, hsq, ht]
 
-/-- **`acos_in` encloses `acos x` strictly** on every finite `x` of `[-1, 1)`. -/
-theorem acos_strict {f : Binary64 → Binary64 × Binary64} (h : AcosSpec64In f) (x : Binary64)
-    (hx : Fin64 x) (hd : |val x| ≤ 1 ∧ val x ≠ 1) :
-    EnclX (f x).1 (f x).2 (Real.arccos (val x)) := by
-  refine enclX_of_ne (h.1 x hx hd.1) (fun z hz e => ?_) ?_
+/-- **An enclosure of `acos x` is strict** on every finite `x` of `[-1, 1)`. -/
+theorem acos_strict {lo hi : Binary64} {x : Binary64} (hx : Fin64 x)
+    (hE : Encl lo hi (Real.arccos (val x))) (hd : |val x| ≤ 1 ∧ val x ≠ 1) :
+    EnclX lo hi (Real.arccos (val x)) := by
+  refine enclX_of_ne hE (fun z hz e => ?_) ?_
   · have := Mathri.TMD.acos_in_tmd x hx hd.1 hd.2 z hz
     rw [e, sub_self, abs_zero] at this
     exact absurd this (not_lt.2 (by positivity))
@@ -152,14 +145,18 @@ private theorem arcsin_ne_self {t : ℝ} (h0 : t ≠ 0) (h1 : |t| < 1 / 4096) : 
   · rw [abs_of_pos hp] at h1
     exact (Mathri.Real.arcsin_tiny hp h1).1.ne'
 
-/-- **`asin_in` encloses `asin x` strictly** on every finite `x` of `[-1, 1]`. -/
-theorem asin_strict {f : Binary64 → Binary64 × Binary64} (h : AsinSpec64In f) (x : Binary64)
-    (hx : Fin64 x) (hd : |val x| ≤ 1) :
-    EnclX (f x).1 (f x).2 (Real.arcsin (val x)) := by
-  by_cases h0 : val x = 0
-  · exact zero_enclX Real.arcsin_zero h0 (h.2.2 x hx h0) (h.1 x hx hd)
+/-- **Below `2^-26`, off zero, `asin x` is no binary64**: it rounds to nearest to `x`. -/
+theorem arcsin_ne_tiny {x : Binary64} (hx : Fin64 x) (h0 : val x ≠ 0) (ht : |val x| ≤ 1 / 2 ^ 26) :
+    ∀ z : Binary64, Fin64 z → val z ≠ Real.arcsin (val x) :=
+  ne_of_rn (fk_rn_tiny (onGrid_val hx) h0 (fk_asin_small ht))
+    (arcsin_ne_self h0 (ht.trans_lt (by norm_num)))
+
+/-- **An enclosure of `asin x` is strict** on every finite `x` of `[-1, 1]` but `0`. -/
+theorem asin_strict {lo hi : Binary64} {x : Binary64} (hx : Fin64 x)
+    (hE : Encl lo hi (Real.arcsin (val x))) (h0 : val x ≠ 0) (hd : |val x| ≤ 1) :
+    EnclX lo hi (Real.arcsin (val x)) := by
   have hx1 := abs_le.1 hd
-  refine enclX_of_ne (h.1 x hx hd) ?_ ?_
+  refine enclX_of_ne hE ?_ ?_
   · by_cases h1 : |val x| = 1
     · have hpi := Real.pi_pos
       rcases (abs_eq (by norm_num : (0 : ℝ) ≤ 1)).1 h1 with e | e
@@ -168,8 +165,7 @@ theorem asin_strict {f : Binary64 → Binary64 × Binary64} (h : AsinSpec64In f)
       · rw [e, Real.arcsin_neg_one]
         exact ne_neg (pi2_ne (by linarith only) le_rfl)
     by_cases ht : |val x| ≤ 1 / 2 ^ 26
-    · exact ne_of_rn (fk_rn_tiny (onGrid_val hx) h0 (fk_asin_small ht))
-        (arcsin_ne_self h0 (ht.trans_lt (by norm_num)))
+    · exact arcsin_ne_tiny hx h0 ht
     · intro z hz e
       have := Mathri.TMD.asin_in_tmd x hx (not_le.1 ht).le (lt_of_le_of_ne hd h1) z hz
       rw [e, sub_self, abs_zero] at this

@@ -1,18 +1,19 @@
 /-
 The fast path of the binary64 `exp2_in` (and `exp_in`): around a kernel that keeps `E64KerOK` on
-`2^X`, when its test `|d| > th·2^-62` passes, `c = RN(th + fl)·2^ie` and the word of `d` give an
-enclosure of `2^X` (`e64InFast_encl`), with no table-maker's dilemma.
+`2^X`, when its test `|d| > th·2^-62` passes, `c = RN(th + fl)·2^ie` and the word of `d` give a
+strict enclosure of `2^X` (`e64InFast_encl`), with no table-maker's dilemma.
 
 With `v = th + fl` within `δ = 44·2^-69·T` of `T = 2^(X - ie)`, `y = RN(v)` and
 `D = v - y`: `th - y` is exact (Sterbenz), so `d = RN(D)`, and a nonzero `d` has the sign of `D`.
 Past the test `|D| > δ`, so `T` is nearer to `v` than `y` is. Scaled by `2^ie` (from `-1021` up,
-every value here is normal), `c` is a nearest binary64 to `v·2^ie`, and `Mathri.F64.ends_encl_near`
-gives the ends.
+every value here is normal), `c` is a nearest binary64 to `v·2^ie`, and `Mathri.F64.enclX_near`
+gives the ends: `2^X`, nearer to `v·2^ie` than `c` is, is no binary64.
 -/
 module
 
 public import Mathri.Exp2.F64.IN.Fn
 public import Mathri.Exp2.F64.CR.Fast
+public import Mathri.F64.EndsX
 import Mathri.F64.Abs
 import Mathri.F64.FastSum
 import Mathri.F64.Scale
@@ -46,12 +47,12 @@ private theorem two_rpow_m1021 {X : ℝ} (h : -1021 ≤ X) : (2 : ℝ) ^ (-1021 
 
 set_option maxHeartbeats 1000000 in
 set_option maxRecDepth 100000 in
-/-- **The fast path encloses `2^X` when its test passes** (from `X = -1021` up), for a kernel that
+/-- **The fast path encloses `2^X` strictly when its test passes** (from `X = -1021` up), for a kernel that
 keeps `E64KerOK`. -/
 theorem e64InFast_encl {ker : Ker64} {x : Binary64} {X : ℝ} (hK : E64KerOK X (ker x))
     (hlo : -1021 ≤ X) (hhi : X ≤ 1024 - 1 / 2 ^ 45)
     (ht : (ker x).1 * d64 wE62 < absF ((ker x).1 - ((ker x).1 + (ker x).2.1) + (ker x).2.1)) :
-    Encl (endsF (scaleF ((ker x).1 + (ker x).2.1) (ker x).2.2)
+    EnclX (endsF (scaleF ((ker x).1 + (ker x).2.1) (ker x).2.2)
         (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits ((ker x).1 - ((ker x).1 + (ker x).2.1) + (ker x).2.1)))).1
       (endsF (scaleF ((ker x).1 + (ker x).2.1) (ker x).2.2)
         (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits ((ker x).1 - ((ker x).1 + (ker x).2.1) + (ker x).2.1)))).2
@@ -185,7 +186,10 @@ theorem e64InFast_encl {ker : Ker64} {x : Binary64} {X : ℝ} (hK : E64KerOK X (
       rw [abs_of_pos (by linarith only [hv1, hT1])]; linarith only [hv1, hT1, hm4]
     rw [vc, roundAt_mul_two_zpow ie hv0 hvk, ← vy]
   have hc0 : 0 < val c := by rw [vc]; positivity
-  refine ends_encl_near (v := (TH + FL) * 2 ^ ie) fc hc0 (nearest_of_rn hrn) ?_ ?_
+  have hh : (2 : ℝ) ^ (-1074 : ℤ) ≤ |(2 : ℝ) ^ X| := by
+    rw [abs_of_pos (Real.rpow_pos_of_pos (by norm_num) X)]
+    exact (zpow_le_zpow_right₀ (by norm_num) (by norm_num)).trans (two_rpow_m1021 hlo)
+  refine enclX_near (v := (TH + FL) * 2 ^ ie) fc hc0 (nearest_of_rn hrn) ?_ ?_ hh
   · rw [vc, hX, show T * 2 ^ ie - (TH + FL) * 2 ^ ie = (T - (TH + FL)) * 2 ^ ie by ring,
       show (TH + FL) * 2 ^ ie - Y * 2 ^ ie = D * 2 ^ ie by rw [hDd]; ring, abs_mul, abs_mul,
       abs_of_pos h2e]

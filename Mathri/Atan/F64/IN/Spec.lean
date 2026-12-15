@@ -8,6 +8,8 @@ enclose `acos x` on `2^-55 ≤ |x| < 1` (`Acos64InAccSpec`, `Mathri.Atan.acosAcc
   `Mathri.Log2.l64InFast_encl` asks; the accurate path's ends enclose by `Acos64InAccSpec`;
 * `x = 1`: `[+0, +0]`; `x = -1`: `π` lies strictly between `RN(π)` and its successor;
 * off `[-1, 1]` and on NaNs, `[NaN, NaN]`.
+
+The enclosures are strict (`Mathri.F64.EnclX`): off `x = 1` by `Mathri.Atan.acos_strict`.
 -/
 module
 
@@ -18,6 +20,8 @@ import Mathri.Log2.F64.IN.Fast
 import Mathri.Atan.Spec
 import Mathri.Atan.F64.SpecKer
 import Mathri.Atan.F64.SpecReal
+import Mathri.Atan.F64.IN.Strict
+import Mathri.F64.EndsX
 
 @[expose] public section
 
@@ -234,7 +238,9 @@ private theorem acos64InF_spec {W : A64CRWords} (hI : A64CRInst W) {acc : BitVec
   · -- tiny: `[RN(π/2), succ]`
     have := sp64_abs_le_of hx (c := 0x3c80000000000000) (by norm_num) h2
     rw [sp64_wa_ac, max_self] at this
-    exact acos_tiny_encl this
+    refine acos_strict hx (acos_tiny_encl this) ⟨hx1, fun h => ?_⟩
+    rw [h, abs_one] at this
+    exact absurd this (by norm_num)
   · -- main
     have hn : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 := by omega
     obtain ⟨fa, ta, va, hxa⟩ := sp64_abs hx hn
@@ -269,6 +275,7 @@ private theorem acos64InF_spec {W : A64CRWords} (hI : A64CRInst W) {acc : BitVec
     have hAp := Real.arccos_le_pi (val x)
     unfold acos64InMainF
     rw [sp64_absW]
+    refine acos_strict hx ?_ ⟨hx1, fun h => by rw [h, abs_one] at hhi'; exact lt_irrefl _ hhi'⟩
     exact arc64InSel_encl hz (by rw [abs_of_nonneg hA]; linarith only [hA0])
       (by rw [abs_of_nonneg hA]; linarith only [hAp, Real.pi_le_four]) (hacc x hx hlo' hhi').2
   · -- `1`: `[+0, +0]`
@@ -279,13 +286,15 @@ private theorem acos64InF_spec {W : A64CRWords} (hI : A64CRInst W) {acc : BitVec
       Real.arccos_one]
     obtain ⟨f0, v0⟩ := sp64_zero64
     rw [← v0]
-    exact encl_self f0
+    exact enclX_self f0
   · -- `-1`: `[RN(π), succ]`
     have he : ExecFloat.Binary.toNatBits x % 2 ^ 63 = wOne64 := by omega
     have hn : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 := by unfold wOne64 at he; omega
     rw [sp64_bits] at h4
-    rw [sp64_val_sign hx hn, he, sp64_wa_one, ite_eq_right_of_eq_false _ _ (eq_false h4),
-      neg_one_mul, Real.arccos_neg_one]
+    have hv : val x = -1 := by
+      rw [sp64_val_sign hx hn, he, sp64_wa_one, ite_eq_right_of_eq_false _ _ (eq_false h4), neg_one_mul]
+    refine acos_strict hx ?_ ⟨hx1, by rw [hv]; norm_num⟩
+    rw [hv, Real.arccos_neg_one]
     exact acos_m1_encl
   · exfalso
     have hn : 2 ^ 52 ≤ ExecFloat.Binary.toNatBits x % 2 ^ 63 := by unfold wOne64 at h1; omega
