@@ -679,6 +679,11 @@ def crModes32 : List CRMode32 :=
        rw [Erased.out_mk]; exact (Pi.F32.CR.CellPoly.Inst.tanpif_spec m).1 x hx fun n e => hd ⟨n, e⟩,
      "Mathri.Pi.F32.CR.CellPoly.Inst.tanpif_spec"⟩]
 
+/-- The SPMD versions' programs (`Mathri.Member.spmd`) of entries of `crModes32` that round in every
+mode themselves (`Mathri.CRMode32`, with the SPMD program as `impl`): the SPMD versions are printed
+without the guard as well. -/
+def crModes32Spmd : List CRMode32 := []
+
 /-- The binary32 programs proved in every rounding mode (`Mathri.AnyMode32`): printed without the
 rounding-mode guard. -/
 def anyModes32 : List AnyMode32 :=

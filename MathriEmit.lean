@@ -80,6 +80,8 @@ structure Prog where
   vtheorem : Option String := none
   /-- The same for the FMA-free variant (`Member.nofmaSpmd`). -/
   nvtheorem : Option String := none
+  /-- The axiom of the SPMD versions' program, when it is not the scalar one (`vtheorem`). -/
+  vaxiom : Option String := none
   /-- The FMA-free variant, under the same name: its definitions and its theorem. -/
   nf : Option (Code × (Nat → Code) × String)
   /-- An interval version (`mathri_<func>_in`, `Mathri.InFamily`): `acc` is not its promise. -/
@@ -100,6 +102,9 @@ structure Prog where
   /-- The theorem that the correctly rounded program rounds in every mode itself
   (`Mathri.Registry.crModes32`): it is printed without the guard and without a cold path. -/
   crMode : Option String := none
+  /-- The same for the SPMD versions' program when it is not the scalar one
+  (`Mathri.Registry.crModes32Spmd`): they are printed without the guard as well. -/
+  vcrMode : Option String := none
 
 def lanesOf (is64 : Bool) : List Nat := if is64 then Vec.lanes64 else Vec.lanes32
 
@@ -159,18 +164,18 @@ def progOf {Fn : Type} (F : Family Fn) (work : Bool) (m : Member F) : Except Str
     if fails && i.noFail.isNone && F.mayFail.isNone then
       throw s!"{name}: can fail, without the proof that no run fails"
   -- the SPMD versions' program: the member's own, or one with the same name, promise and FMA
-  let (vfn, vtheorem) ← match m.spmd with
-    | none => pure (m.impl.fn, none)
+  let (vfn, vtheorem, vaxiom) ← match m.spmd with
+    | none => pure (m.impl.fn, none, none)
     | some v =>
       if k.name v.fn != name then throw s!"{name}: its SPMD program is named {k.name v.fn}"
       if v.acc != m.impl.acc then throw s!"{name}: its SPMD program promises something else"
       if k.hasFma v.fn != k.hasFma m.impl.fn then throw s!"{name}: its SPMD program differs in FMA"
-      pure (v.fn, some v.theorem_)
+      pure (v.fn, some v.theorem_, v.axiom_)
   return { name, func := F.name, is64 := k.is64, acc := m.impl.acc, work,
            sig := Sig.of k.arity k.intArg,
            theorem_ := m.impl.theorem_,
            axiom_ := m.impl.axiom_, fma := k.hasFma m.impl.fn, fails, code := printFn k m.impl.fn,
-           vcode := printVec k vfn, vtheorem, nvtheorem, nf }
+           vcode := printVec k vfn, vtheorem, nvtheorem, vaxiom, nf }
 
 def printInFn : {Fn : Type} → InKind Fn → Fn → Code
   | _, .f32, f => fun fs => fn1i { f with name := implName f.name } fs
@@ -263,9 +268,14 @@ for the directed modes. -/
 def crRefs : List (String × String × String) :=
   Registry.crModes32.map fun c => (c.F.progs.name c.impl.fn, c.impl.theorem_, c.theorem_)
 
+/-- The entries of `Mathri.Registry.crModes32Spmd`: the program's name, the theorem of its SPMD
+versions' program and the theorem for the directed modes. -/
+def crSpmdRefs : List (String × String × String) :=
+  Registry.crModes32Spmd.map fun c => (c.F.progs.name c.impl.fn, c.impl.theorem_, c.theorem_)
+
 /-- `p` without the rounding-mode guard when an entry of `Mathri.Registry.crModes32` proves that the
 correctly rounded program rounds in every mode itself: the scalar program, and the SPMD versions
-when they run the same program. -/
+when they run the same program or one that an entry of `crModes32Spmd` proves the same of. -/
 def withCR (p : Prog) : Except String Prog := do
   let some (_, implThm, t) := crRefs.find? (·.1 == p.name) | return p
   if p.is64 || p.sig != .one || p.ival || p.acc != .cr || p.work then
@@ -276,8 +286,15 @@ def withCR (p : Prog) : Except String Prog := do
   if p.nf.isSome then throw s!"{p.name}: rounding in every mode with an FMA-free variant"
   if implThm != p.theorem_ then
     throw s!"{p.name}: the program proved in every mode is not the one printed"
-  let vcode := if p.vtheorem.isNone then fun L => anyCode p.name (p.vcode L) else p.vcode
-  return { p with code := anyCode p.name p.code, vcode, crMode := some t }
+  let (vcode, vcrMode) ← match p.vtheorem, crSpmdRefs.find? (·.1 == p.name) with
+    | none, none => pure (fun L => anyCode p.name (p.vcode L), none)
+    | none, some _ => throw s!"{p.name}: in Registry.crModes32Spmd without an SPMD program of its own"
+    | some _, none => pure (p.vcode, none)
+    | some vt, some (_, vThm, t') =>
+      if vThm != vt then
+        throw s!"{p.name}: the SPMD program proved in every mode is not the one printed"
+      pure (fun L => anyCode p.name (p.vcode L), some t')
+  return { p with code := anyCode p.name p.code, vcode, crMode := some t, vcrMode }
 
 /-- An entry of `Mathri.Registry.anyModes32` or `anyModes32Of2` (`two`): the program's name, its
 own theorem and the theorem for every mode. -/
@@ -771,8 +788,9 @@ def implRows (p : Prog) : String := Id.run do
   let m := match p.M with
     | some M => if M.den = 1 then s!"{M.num}.0" else s!"{M.num}.0 / {M.den}.0"
     | none => "0.0"
+  let vax := if p.vtheorem.isSome then (match p.vaxiom with | some a => cstr a | none => "0") else ax
   let row (L : Nat) (sym thm : String) (nofma : Bool) :=
-    s!"  \{{cstr p.name}, {cstr p.func}, {if p.is64 then 64 else 32}, {if p.ival then -2 else p.acc.code}, {m}, {L}, {p.sig.code}, {flags nofma}, {cstr thm}, {ax}, (mathri_fnptr){sym}},\n"
+    s!"  \{{cstr p.name}, {cstr p.func}, {if p.is64 then 64 else 32}, {if p.ival then -2 else p.acc.code}, {m}, {L}, {p.sig.code}, {flags nofma}, {cstr thm}, {if L = 1 then ax else vax}, (mathri_fnptr){sym}},\n"
   let one (L : Nat) (sym : String) : String :=
     let thm := if L = 1 then p.theorem_ else p.vtheorem.getD p.theorem_
     match p.nf with
@@ -842,6 +860,10 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln s!"Registry.{d.reg}: {d.func} twice"; return 1
     if !progs.any (·.dir.map (·.1) == some s!"mathri_{d.func}_in") then
       IO.eprintln s!"Registry.{d.reg}: {d.func} reaches no correctly rounded program"; return 1
+  -- every entry of `crModes32Spmd` reaches the SPMD versions of a program
+  for (n, _, _) in crSpmdRefs do
+    if !progs.any (fun q => q.vcrMode.isSome && q.name == n) then
+      IO.eprintln s!"Registry.crModes32Spmd: {n} reaches no program"; return 1
   -- every entry of `crModes32` reaches a program
   for (n, _, _) in crRefs do
     if !progs.any (fun q => q.crMode.isSome && q.name == n) then
@@ -933,9 +955,12 @@ def main (args : List String) : IO UInt32 := do
       match emitOne p.name p.fma (p.vcode L) (p.nf.map (·.2.1 L)) funs with
       | .ok (_, s, r, fs) =>
         let vt := match p.vtheorem, p.nvtheorem with
-          | some t, some n => s!"\n   Lean: {t}\n   Without hardware FMA, Lean: {n} */\n"
-          | some t, none => s!"\n   Lean: {t} */\n"
-          | none, _ => " */\n"
+          | some t, some n => s!"\n   {lean t p.vaxiom}\n   Without hardware FMA, Lean: {n}"
+          | some t, none => s!"\n   {lean t p.vaxiom}"
+          | none, _ => ""
+        let vt := vt ++ (match p.vcrMode with
+          | some t => s!"\n   In the directed rounding modes: correctly rounded in that mode, without the rounding-mode guard, Lean: {t}"
+          | none => "") ++ " */\n"
         text := text ++ s!"\n/* {implName p.name}, lane by lane on {L} lanes.{vt}" ++ o ++ s ++ c
         funs := fs
         refs := refs ++ r
