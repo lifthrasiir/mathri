@@ -171,6 +171,77 @@ In round-down, round-up and round-toward-zero, `mathri_{sin,cos,tan}pif_cr` and 
 
 Their timings in each mode are in the table of [Timings](#timings).
 
+## CellPoly
+
+`mathri_{sin,cos,tan}pif_cr` for every rounding mode, with no mode switch: in round-to-nearest-even the table programs of [Correct rounding](#correct-rounding), in the other modes CellPoly programs ([cellpoly.md](cellpoly.md)), one binary64 polynomial kernel without a table, correctly rounded in FloatLib's six rounding modes. Each is one MathriIR program (`Mathri.F32.dualFn`, `Mathri.Pi.F32.CR.CellPoly.Inst.{sin,cos,tan}pif_fn`) that keeps `{Sin,Cos,Tan}PiSpec32RM m` in every mode `m` under two axioms: the table program's `Mathri.TMD.*pif_tmd` and the CellPoly program's `Mathri.TMD.*pif_cell`.
+
+### Every rounding mode
+
+MathriIR cannot read the mode, so the program tests it by arithmetic (`Mathri.F32.rneIR`, `rneIR_evalM`):
+
+    z = (opq(1) + 2^-53) + 1.5·2^-53,   round-to-nearest-even  ⟺  z = 1 + 2^-52
+
+The first sum is a tie: ties-to-even gives 1, ties-away and up `1 + 2^-52`, down and toward zero 1. The second sum then gives `1 + 2^-52` only to nearest-even (`1 + 2·2^-52` from `1 + 2^-52` to nearest, up or away; 1 down or toward zero). `opq` keeps the compiler from folding it. The C is one `if`/`else` on the test: two additions and a comparison off the path of `x`, and only one of the two programs runs.
+
+Why not one CellPoly program for every mode: a single polynomial costs a Horner chain of 7 (8) steps on `r²`, about 1.5× the latency and 2× the throughput of the table programs to nearest. A piecewise polynomial (32 pieces of degree 4 in `r²`) gained nothing: 18.3 / 3.2 for `sinpif` even with FMA contraction, against 18.0 / 3.9 for the single polynomial without. A table program correct in every mode (256 or 512 entries of `sin`/`cos`, a short polynomial pair, the octant fixed up in any mode) matched the current `_cr` to nearest in a prototype (12.0 / 2.4 for `sinpif`, 10.5 / 2.2 for `cospif`), but the CellPoly generator cannot express it: its `Func` gives each LP row one basis on `r`, while this kernel's rows are two polynomials weighted by the table's values at `K`, and its exact rows need bisection on a non-scalar quotient. It would also need a proof of its own.
+
+### The programs
+
+Every step is exact or rounds in the caller's mode. For `a = |x|` in binary64, `SH = 1.5·2^52`:
+
+    s = a + SH,  u = a - (s - SH)         (|u| ≤ 1/2 in RN, < 1 in any mode; exact)
+    v = 1/2 - |u|
+    sinpi:  r = 1/2 - |v|,  sign = sx ⊕ par(s) ⊕ (u < 0)
+    cospi:  r = |v|,        sign = par(s) ⊕ (v < 0)
+            y = ±r·P(r²), P of degree 7 in r² (14 in r), by Horner's rule;  (float)y
+    tanpi:  rs = 1/2 - |v|, rc = |v|,  y = ±ker(rs)/ker(rc),  ker(r) = r·P(r²) with sinpif's P,
+            sign = sign(sinpi) ⊕ sign(cospi)
+
+`par(s)` is the low bit of `s`, the parity of the integer `K` that the mode picked; whatever `K` is, `r` is the distance to the nearest integer (half-integer), so the result does not depend on the mode beyond the rounding of each operation. The exact cases:
+
+- `sinpi`: `r = 0` gives `±0` with the sign of `x`, `r = 1/2` gives `±1`; `|x| ≥ 2^23` gives `±0`; `|x| < 2^-29` gives `(float)(x·RN(π))`, strictly inside the cell of `sin(πx)`.
+- `cospi`: `r = 0` (half-integers) gives `+0`, `r = 1/2` gives `±1`; `2^23 ≤ |x| < 2^24` gives `±1` by the low bit of `x`, from `2^24` on `1`; `0 < |x| < 2^-14` gives `(float)(1 - 2^-31)`, inside the cell `(1 - 2^-25, 1)`, and `±0` gives `1`.
+- `tanpi`: `rs = 0` (integers) gives the zero of sign `sign(sinpi)`, `rc = 0` (odd half-integers) the infinity of that sign; at quarter-integers `rs = rc = 1/4` and the quotient is exactly 1. The reduction runs up to `|x| < 2^24`; above, `x` is an even integer and the result the zero of the sign of `x`. `|x| < 2^-29` gives `(float)(x·RN(π))`.
+- NaN and `±∞` give NaN.
+
+The exceptions are 6 (`sinpif`), 10 (`cospif`) and 44 (`tanpif`: 22 inputs, both signs) words, read through a perfect hash in the MathriIR (`Mathri.CellPoly.cpExcIR`). `sinpif`'s and `cospif`'s polynomials come from `mathri-cellpoly {sinpif,cospif} --deg 14 --sample 4000 --seed 1` ([`tools/cellpoly/src/funcs/pi.rs`](../tools/cellpoly/src/funcs/pi.rs)), within 2<sup>-49.8</sup> of `sin(πr)/r` relative; the generator cuts every row to `ideal·(1 ± 3·2^-52)`. `tanpif` has no polynomial of its own: [`tools/gen_tanpif_cr.py`](../tools/gen_tanpif_cr.py) writes its C ([`tools/cellpoly/generated/tanpif.c`](../tools/cellpoly/generated/tanpif.c)) and `GenTan` from `sinpif.c` and the axiom's list, and makes an exception of every listed input whose rational quotient `Qs/Qc·(1 ± 75·2^-55)` leaves its cell, with `z` the middle of the cell.
+
+Checked against the reference tables on all 2<sup>32</sup> words in round-to-nearest, down, up and toward zero ([`tools/tmd_pif_cell_exh.c`](../tools/tmd_pif_cell_exh.c), with `tests/pif_ieee.h` for the IEEE special values): 0 wrong for each function in each mode.
+
+### Timings
+
+Latency / throughput in ns on this machine (x86-64 Zen 5, MinGW gcc 15, `-O2 -march=native -ffp-contract=off -frounding-math`, `|x| ≤ 8` uniform), the minimum of two alternating runs. Both rows are the C that `Mathri.Emit` prints from the MathriIR (perfect hashes included); the current `_cr` with its rounding-mode guard and cold path, the new program without (it is correct in every mode). The machine was shared, so only the ratios mean much:
+
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| `mathri_sinpif_cr`, both programs | 12.1 / 3.4 | 20.1 / 5.4* | 19.7 / 5.9 | 19.6 / 4.4* |
+| current `mathri_sinpif_cr` | 12.1 / 3.1 | 16.1 / 16.7 | 16.1 / 15.7 | 15.8 / 16.2 |
+| `mathri_cospif_cr`, both programs | 10.8 / 2.2* | 19.2 / 4.2* | 19.2 / 4.7* | 19.2 / 5.3 |
+| current `mathri_cospif_cr` | 10.4 / 2.7 | 16.8 / 16.7 | 16.6 / 15.9 | 17.1 / 16.3* |
+| `mathri_tanpif_cr`, both programs | 15.1 / 4.6 | 23.0 / 8.7 | 22.5 / 6.9* | 23.2 / 8.8 |
+| current `mathri_tanpif_cr` | 15.6 / 4.6 | 19.2 / 29.0* | 18.8 / 34.0 | 19.4 / 34.4 |
+
+\* the two runs differ by more than 15%. To nearest the two are the same program: the mode test costs nothing measurable. In the directed modes the CellPoly arm trades 15–20% of latency against 3–4× the throughput: the current `_cr` switches the mode to nearest and back on every call.
+
+### The axioms
+
+`Mathri.TMD.{sin,cos}pif_cell` ([`Mathri/Pi/F32/CR/CellPoly/TMD.lean`](../Mathri/Pi/F32/CR/CellPoly/TMD.lean), `Mathri.TMD.PifCell`): for every finite binary32 `x` with `0 < x < 2^22` (`2^-14 ≤ x` for `cospi`) and `2x` no integer, `|f(x)|` stays `2^-49·|f(x)|` away from the 25-bit grid, except for the listed words, whose cell is given. `Mathri.TMD.tanpif_cell` (`PifCellT`) is the same for `0 < x < 2^21`, `4x` no integer, at `2^-47·|tan(πx)|`: the quotient of two kernels, each within `2^-49` of `sin`, needs the wider margin. [`tools/tmd_pif_cell.c`](../tools/tmd_pif_cell.c) `sinpif 1 49`, `cospif 1 49`, `tanpif 1 47` enumerates them with MPFR: 15, 17 and 483 words (392 of them below `2^-29`, where the tiny branch's own check covers them). Every input outside these domains is exact or handled by its own branch, so the margin is the only claim.
+
+### The proof
+
+All in [`Mathri/Pi/F32/CR/CellPoly/`](../Mathri/Pi/F32/CR/CellPoly/); `sinpif` and `cospif` share everything but the special branches:
+
+- `Fn`: the models `pcSinF`/`pcCosF` in a mode `m` and the MathriIR, with `pcSinFn_runM` (the IR evaluates to the model in every mode, given `cpHashOK`).
+- `Red`, `Path`: the reduction is exact in every mode (`s - SH` an integer `K`, `|A - K| ≤ 1`, `u`, `v`, `r` exact), `0 ≤ r ≤ 1/2`, `r` a multiple of `2^-52`, and `f(πx) = ±sin(πr)` with the program's sign word; `pcTan_path` gives both arguments of `tanpi` and its sign.
+- `Kernel`: Horner's rule in the mode `m` within an explicit real function of `S = r²` (`pcHE`, `pcKE`), and against `sin(πr)` through Taylor's remainder (`pcApprox`); `PCKerOK` collects what an instance checks with `interval`.
+- `Near`, `Check`, `Round`: the near list's cells by exact rationals (`Q(1 ± ε)` inside the cell, `ε = 33·2^-55`), the hard inputs by evaluation in each mode, the exceptions' cells and signs; `pc_kernel` and `pc_exc` give `IsRound` in every mode from the axiom.
+- `Tiny`, `Common`: the branches below `2^-29` (`sin(πx)` between `πx(1 - 2^-56)` and `πx`) and from `2^23` on, the words of the binary32 bounds.
+- `SinSpec`, `CosSpec`: `pcSinF_spec`, `pcCosF_spec`: the program keeps `SinPiSpec32RM m` (`CosPiSpec32RM m`) in every mode: `IsRound` off the integers (half-integers), the signed zero there, NaN for NaN and the infinities; and `sinPiSpec32_of_RM` (`cosPiSpec32_of_RM`) derives the family's `.cr` promise from round-to-nearest.
+- `TanFn`, `TanCheck`, `TanRound`, `TanKernel`, `TanTiny`, `TanSpec`: `tanpif`'s model `ptTanF` and MathriIR; the rational checks (the quotient `Qs/Qc·(1 ± 75·2^-55)` in the cell, the exceptions' cells and signs, `|x|·π₆₄` below `2^-29`); `pt_quot`: the rounded quotient within `2^-47` of `|tan|` and `75·2^-55` of `Qs/Qc`, from each kernel's `ε` and the division's rounding; `ptTanF_spec`: `TanPiSpec32RM m` in every mode.
+- `PiQ`: a binary `p` within `2^-65` of `π` and binary `t_j` within `2^-110` of `p^(2j+3)/(2j+3)!` in Taylor's polynomial (`piSinT_t`), so that the polynomial's residual is a polynomial with small binary coefficients.
+- `GenSin`, `GenCos`, written by [`tools/gen_sinpif_cr.py`](../tools/gen_sinpif_cr.py): the data, the kernel's relative error `≤ ε` by `interval`, the polynomial's error by sum-of-squares certificates of FloatLib's `scripts/coeff_cert.py` (the residual's coefficients cancel over `2^17`, beyond boxes), the near/hard/exception checks by `decide +kernel` and `float_decide`, and `spec (m : Mode) : SinPiSpec32RM m (fn.runM m)`. `GenTan`, written by [`tools/gen_tanpif_cr.py`](../tools/gen_tanpif_cr.py), reuses `GenSin.P` and its kernel bounds and checks its lists by `decide +kernel`.
+- `Dual`, `Inst`: the mode test and `pcDual_{sin,cos,tan}`, which join the table program's `.cr` promise (to nearest, `IsRound .nearest` for `2^-148 ≤ |f| ≤ 2^60`) with the CellPoly program's promise in the other modes; `Inst.{sin,cos,tan}pif_spec (m : Mode)` and `{sin,cos,tan}pif_cr : CertifiedPi32`. `#print axioms` shows Lean's three, `Mathri.TMD.*pif_tmd` and `Mathri.TMD.*pif_cell`.
+
 ## Tests
 
 [`tests/exhaustive_pif.c`](../tests/exhaustive_pif.c) checks all 2^32 words against MPFR's `sinpi`, `cospi` and `tanpi`, through the reference table of each function (`tests/reftab.h`). It checks the zeros and poles against the rules above, computed apart from MPFR ([`tests/pif_ieee.h`](../tests/pif_ieee.h)). `tools/check_c.py` checks `mathri_{sin,cos,tan}pif_in` with [`tests/exhaustive_in.c`](../tests/exhaustive_in.c) and the `cr` functions in the directed modes with [`tests/exhaustive_dir.c`](../tests/exhaustive_dir.c), both against the same tables and those IEEE words.
