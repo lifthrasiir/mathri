@@ -20,6 +20,7 @@ module
 
 public import Mathri.F32.Ops
 public import Mathri.F32.Directed
+public import Mathri.F64.Directed
 public import Mathri.F64.EFT
 public import Mathri.IR
 public import Mathri.IR.IntervalN
@@ -407,5 +408,46 @@ structure CertifiedPowrCR where
   noFail : ∀ x y, fn.fails x y = false
   exact : ∀ x y, fn.fails x y = false → PowrDom64 x y →
     RN64 (fn.run x y) (powR (F64.val x) (F64.val y))
+
+/-! ## binary64, interval versions -/
+
+/-- The interval version of `pow`: on its domain a strict enclosure of `x^y` (`Mathri.F64.EnclX`;
+`[largest finite, +∞]` above it, `[+0, 2^-1074]` below the least subnormal, negated and swapped
+for a negative `x^y`); elsewhere both ends are the special value of Annex F. -/
+def PowSpec64In (f : Binary64 → Binary64 → Binary64 × Binary64) : Prop :=
+  (∀ x y, PowDom64 x y → F64.EnclX (f x y).1 (f x y).2 (powR (F64.val x) (F64.val y))) ∧
+    PowEnds64 (fun x y => (f x y).1) ∧ PowEnds64 (fun x y => (f x y).2)
+
+/-- The interval version of `powr`, as `PowSpec64In`. -/
+def PowrSpec64In (f : Binary64 → Binary64 → Binary64 × Binary64) : Prop :=
+  (∀ x y, PowrDom64 x y → F64.EnclX (f x y).1 (f x y).2 (powR (F64.val x) (F64.val y))) ∧
+    PowrEnds64 (fun x y => (f x y).1) ∧ PowrEnds64 (fun x y => (f x y).2)
+
+/-- The interval version of `pown`, as `PowSpec64In`, on finite `x ≠ 0` where a run does not fail;
+no run with `|n| ≤ 2^53` fails. -/
+def PownSpec64In (f : Binary64 → BitVec 64 → Binary64 × Binary64)
+    (fails : Binary64 → BitVec 64 → Bool) : Prop :=
+  (∀ x n, F64.Fin64 x → F64.val x ≠ 0 → fails x n = false →
+      F64.EnclX (f x n).1 (f x n).2 (F64.val x ^ n.toInt)) ∧
+    PownEnds64 (fun x n => (f x n).1) ∧ PownEnds64 (fun x n => (f x n).2) ∧ PownNF64 fails
+
+/-- An interval binary64 `pow`. -/
+structure CertifiedPowIn where
+  fn : Mathri.IR.Fn2DI
+  theorem_ : String
+  sound : PowSpec64In fn.run
+
+/-- An interval binary64 `powr`. -/
+structure CertifiedPowrIn where
+  fn : Mathri.IR.Fn2DI
+  theorem_ : String
+  sound : PowrSpec64In fn.run
+
+/-- An interval binary64 `pown`. It can fail (`Mathri.IR.Exp.fail`), only for `|n| > 2^53`, where
+no search backs a TMD axiom. -/
+structure CertifiedPownIn where
+  fn : Mathri.IR.Fn2NDI
+  theorem_ : String
+  sound : PownSpec64In fn.run fn.fails
 
 end Mathri.Pow

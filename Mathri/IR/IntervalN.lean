@@ -35,4 +35,8 @@ def Fn2NDI.run (f : Fn2NDI) (x : Binary64) (n : BitVec 64) : Binary64 × Binary6
   let r := f.body.eval (.cons n (.cons x .nil))
   (r.1, r.2.1)
 
+/-- Whether a run of a binary64 interval function of an integer fails. -/
+def Fn2NDI.fails (f : Fn2NDI) (x : Binary64) (n : BitVec 64) : Bool :=
+  f.body.failsP (fun w => ExecFloat.Binary.ofNatBits w) (.cons n (.cons x .nil))
+
 end Mathri.IR

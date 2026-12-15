@@ -7,6 +7,13 @@
    Both: zeros, infinities, x = 1, y = 0, NaN and the invalid cases bit for bit against MPFR's
    mpfr_pow (C's Annex F) or mpfr_powr (IEEE 754's powr), any NaN for a NaN; powr is NaN on a NaN
    argument.
+   With -DMATHRI_TEST_DIR (P < 0, a function correctly rounded in every mode, Mathri.Dir64Of2; build
+   with -frounding-math): also in RD, RU and RZ, bit for bit against the rounding of that mode
+   (tests/dir64.h), the largest finite value toward zero past it; the special results as in RN.
+   With -DMATHRI_TEST_IN (an interval version, mathri_f64_in FN(double, double)): lo = RD(x^y) and
+   hi = RU(x^y) bit for bit, so lo == hi exactly when x^y is a binary64 ([largest finite, +inf]
+   above the range, [+0, 2^-1074] below it, negated and swapped for a negative x^y; Mathri.Pow.
+   PowSpec64In, PowrSpec64In), the special values at both ends, NaN at both ends for a NaN.
 
    The pairs: random words; x a random word and y aimed at a result anywhere in 2^-1080 .. 2^1030
    (overflow and underflow included); x < 0 with integer y, odd and even; x near 1 with large y
@@ -22,8 +29,16 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef MATHRI_TEST_DIR
+#include "dir64.h"
+#endif
 
+#ifdef MATHRI_TEST_IN
+typedef struct mathri_f64_in { double lo, hi; } mathri_f64_in;
+mathri_f64_in FN(double, double);
+#else
 double FN(double, double);
+#endif
 
 static uint64_t b64(double f) { uint64_t u; memcpy(&u, &f, 8); return u; }
 static double f64(uint64_t u) { double f; memcpy(&f, &u, 8); return f; }
@@ -37,10 +52,10 @@ static uint64_t rnd64(void) {
 }
 static double unif(void) { return (double)(rnd64() >> 11) * 0x1p-53; }
 
-static mpfr_t mx, my, mh, mt, mu, mw;
-static long nbad, ntest, nfail;
+static mpfr_t mx, my, mh, mt, mu, mw, md;
+static long nbad, ntest, nfail __attribute__((unused));
 
-static void bad(double x, double y, double got, const char *why) {
+static __attribute__((unused)) void bad(double x, double y, double got, const char *why) {
   if (nbad++ < 20) printf("BAD %s: x=%a y=%a got=%a\n", why, x, y, got);
 }
 
@@ -50,7 +65,47 @@ static void bad(double x, double y, double got, const char *why) {
 #define MPOW mpfr_pow
 #endif
 
+#ifdef MATHRI_TEST_IN
+static long nexact;
+
+/* both ends against RD and RU of x^y at 256 bits */
 static void check(double x, double y) {
+  mathri_f64_in got = FN(x, y);
+  ntest++;
+  mpfr_set_d(mx, x, MPFR_RNDN);
+  mpfr_set_d(my, y, MPFR_RNDN);
+  int inex = MPOW(md, mx, my, MPFR_RNDD);
+#ifdef POWR
+  if (isnan(x) || isnan(y)) mpfr_set_nan(md);
+#endif
+  if (mpfr_nan_p(md)) {
+    if (!isnan(got.lo) || !isnan(got.hi)) {
+      if (nbad++ < 20) printf("BAD nan: x=%a y=%a got=[%a, %a]\n", x, y, got.lo, got.hi);
+    }
+    return;
+  }
+  double lo = mpfr_get_d(md, MPFR_RNDD), hi = mpfr_get_d(md, MPFR_RNDU);
+  if (inex != 0 && lo == hi) hi = nextafter(hi, INFINITY);
+  if (lo == hi) nexact++;
+  if (b64(got.lo) != b64(lo) || b64(got.hi) != b64(hi))
+    if (nbad++ < 20) printf("BAD encl: x=%a y=%a got=[%a, %a] want=[%a, %a]\n", x, y, got.lo, got.hi, lo, hi);
+}
+#else
+static void check(double x, double y) {
+#ifdef MATHRI_TEST_DIR
+  /* the directed modes first: the specials (as in RN) and the roundings of x^y */
+  {
+    int db = 0;
+    mpfr_set_d(mx, x, MPFR_RNDN);
+    mpfr_set_d(my, y, MPFR_RNDN);
+    int inex = MPOW(md, mx, my, MPFR_RNDD); /* 256 bits, no overflow */
+#ifdef POWR
+    if (isnan(x) || isnan(y)) mpfr_set_nan(md);
+#endif
+    DIR64_CHECK(md, inex, FN(x, y), db);
+    if (db) bad(x, y, NAN, "directed");
+  }
+#endif
   double got = FN(x, y);
   ntest++;
   mpfr_set_d(mx, x, MPFR_RNDN);
@@ -100,6 +155,7 @@ static void check(double x, double y) {
   if (isnan(got) || mpfr_cmp(mt, mu) > 0) bad(x, y, got, "ulp");
 #endif
 }
+#endif
 
 /* A random positive finite word other than 1. */
 static double rpos(void) {
@@ -113,6 +169,7 @@ int main(int argc, char **argv) {
   long n = argc > 1 ? atol(argv[1]) : 1000000;
   mpfr_inits2(128, mx, my, mh, mt, mu, (mpfr_ptr)0);
   mpfr_init2(mw, 53);
+  mpfr_init2(md, 256);
   for (long i = 0; i < n; i++) check(f64(rnd64()), f64(rnd64()));
   /* y aimed at x^y = 2^t, t in [-1080, 1030] */
   for (long i = 0; i < n; i++) {
@@ -219,6 +276,10 @@ int main(int argc, char **argv) {
     }
     fclose(in);
   }
+#ifdef MATHRI_TEST_IN
+  printf("%ld tests, %ld bad, %ld exact\n", ntest, nbad, nexact);
+#else
   printf("%ld tests, %ld bad, %ld failed\n", ntest, nbad, nfail);
+#endif
   return nbad != 0;
 }

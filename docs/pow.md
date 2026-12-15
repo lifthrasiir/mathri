@@ -1,6 +1,6 @@
 # `mathri_pow_*`, `mathri_pown_*`, `mathri_powr_*`: binary64 powers
 
-`pow(x, y)`, `pown(x, n)` and `powr(x, y)` of C23 (F.10.4.5–F.10.4.7). `mathri_pow_cr`, `mathri_pown_cr` and `mathri_powr_cr` are correctly rounded; `mathri_pow_p0`, `mathri_pown_p0` and `mathri_powr_p0` are within an ulp. `mathri_pown_cr` may fail for `|n| > 2^53` ([below](#pown)). The programs use FMA; without it each runs its own FMA-free program ([Without FMA](#without-fma)).
+`pow(x, y)`, `pown(x, n)` and `powr(x, y)` of C23 (F.10.4.5–F.10.4.7). `mathri_pow_cr`, `mathri_pown_cr` and `mathri_powr_cr` are correctly rounded; `mathri_pow_p0`, `mathri_pown_p0` and `mathri_powr_p0` are within an ulp. `mathri_pown_cr` may fail for `|n| > 2^53` ([below](#pown)). `mathri_pow_in`, `mathri_powr_in` and `mathri_pown_in` are their interval versions, which `mathri_pow_cr` and `mathri_powr_cr` run in the directed rounding modes ([The interval versions and the directed modes](#the-interval-versions-and-the-directed-modes)). The programs use FMA; without it each runs its own FMA-free program ([Without FMA](#without-fma)).
 
 ## What is proved
 
@@ -101,6 +101,28 @@ Without FMA (`-DMATHRI_NO_FMA`, or a target without the instruction), the six fu
 The proofs are the FMA programs', on `nf` (`pdLK_main`, `pdEK_spec`, `pdTP_spec`, `pdMA_spec` state each operation's bound for both). The accurate and exact paths are integer programs, shared.
 
 The FMA-free programs passed the same tests as with FMA (`tests/random_pow64.c` with CORE-MATH's `pow.wc`, 13,466,190 pairs each for `pow` and `powr`, `p0` and `cr`; `tests/random_pown64.c`, 14,000,304 pairs each for `pown`), with 0 bad and no run failing. Their timings are in parentheses in the table of [Tests and timings](#tests-and-timings).
+
+## The interval versions and the directed modes
+
+`mathri_pow_in`, `mathri_powr_in` and `mathri_pown_in` (`Mathri/Pow/F64/IN/`, axiom `Mathri.TMD.pow_in_tmd`) return `[lo, hi]` with `lo ≤ x^y ≤ hi`, `lo = hi` exactly when `x^y` is a binary64, and no finite binary64 strictly between (`PowSpec64In`, `PowrSpec64In`, `PownSpec64In` in `Pow/Spec.lean`, with `Mathri.F64.EnclX`). Above the largest finite value the ends are `[0x1.fffffffffffffp1023, +∞]`, below the least subnormal `[+0, 0x1p-1074]`, negated and swapped for a negative `x^y`. Every other input gives Annex F's value at both ends. In round-down, round-up and round-toward-zero, `mathri_pow_cr` and `mathri_powr_cr` (`Mathri.Dir64Of2` in `Registry.lean`) return the end the mode selects, with the exception flags taken from the ends and the arguments, with no run of the round-to-nearest program (`MATHRI_RM_DIRN2` in `c/internal.h`: `pow_cr` holds a failing node, whose absence rests on `pow_tmd`).
+
+The core (`pcMagInWIR`, `IN/Fn.lean`) is that of `pow_cr` with the ends of `|x|^y` as one word `m` (`InN64`, `IN/Ends.lean`): `[m, m + 1]`, or `[L, L]` for `m = L + 2^63`, or `[largest finite, +∞]` for `m = 0x7ff0000000000000`:
+
+    y = 1                     → [|x|, |x|]
+    |y| ≥ 2^64                → [1, 1] for |x| = 1, else [largest finite, +∞] or [0, 2^-1074]
+    |y| < 2^-70               → [1, 1] for |x| = 1, else [1, 1⁺] or [1⁻, 1] by the sign of y·log|x|
+    th ≥ 1025                 → [largest finite, +∞]
+    th ≤ -1076                → [0, 2^-1074]
+    -1021 < th < 1023         → the fast path, when its test passes
+    otherwise                 → pow_accurate_in_word(W, wy, ax, y)
+
+The fast path (`IN/Fast.lean`, `pcFastIn_spec`) computes `y' = th' + fl'` and the error `d = (th' - y') + fl'` of that sum as `pow_cr`'s; where `RN(th'·E) < |d|`, with `pow_cr`'s width `E`, no binary64 lies between `2^(y·log2 a - ie)` and `y'`, so the word of `y'` scaled by `2^ie` (less one for a negative `d`) gives the cell (`inFast_encl`). The test never passes on an exact `x^y`, which takes the accurate path (about 2 µs on a Zen 5); `y = 1`, which `pown(x, 1)` makes common, is answered first. The accurate path is `pow_cr`'s up to its 256-bit `R` (`IN/AccOut.lean`): `2^256 + R ± paEU` truncated to the output's bits; the same cell from both means `x^y` lies strictly inside it, two cells mean a binary64 lies within `2^-248·x^y`, which `pow_in_tmd` makes `x^y` itself, returned at both ends (`paOutIn_in`). There is no exact path and no failing node.
+
+`pow_in_tmd` (`IN/TMD.lean`) is `pow_tmd` with the binary64 numbers in place of the midpoints: on the inputs of the accurate path, no finite binary64 lies within `2^-248·x^y` of `x^y` unless `x^y` is that binary64. The searches behind `pow_tmd` look near both. `tools/tmd_pow64.c in` checks the 761,975 pairs of `pow.wc` in the domain (`|x|` and both signs of `y`); 152,307 are binary64 numbers, and the closest of the others is `pow(0x1.ffffffffffff8p-1, -0x1.ffffffffffffbp-3)`, at `2^-206.46·x^y`, 41 bits from the bound.
+
+`mathri_pown_in` runs `pow_in`'s core on `(|x|, (double)n)` for `|n| ≤ 2^53`, with the same axiom. For `|n| > 2^53` it runs the interval accurate path on `Y = |n|`, `E = 1075` (`+2048` for `n < 0`), as `pown_cr` does, and fails (`mathri_fail`) where that path cannot decide, since no search covers those pairs (`IN/FnN.lean`, `IN/SpecN.lean`; `InFamily.mayFail`). `|x| = 1` gives `[1, 1]` there first. `PownSpec64In` states that a run that does not fail encloses `x^n` strictly, and that no run with `|n| ≤ 2^53` fails.
+
+The shells are those of `pow`, `powr` and `pown` run around each end (`IN/Shell.lean`, `Mathri/Pow/IN/Sel.lean`), as for binary32. Without FMA the core is the FMA-free one of `pow_cr`, and the theorems take `nf` as there.
 
 ## Tests and timings
 

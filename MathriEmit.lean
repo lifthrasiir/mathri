@@ -256,6 +256,8 @@ def dirOverflow : String → Except String String
   | "hypotf" => pure "mathri_hypotf_in(x * 0.5f, y * 0.5f).lo >= 0x1p127f"
   | "powf" => pure "mathri_powf_in(__builtin_fabsf(x), y * 0.5f).lo >= 0x1p64f"
   | "powrf" => pure "mathri_powrf_in(x, y * 0.5f).lo >= 0x1p64f"
+  | "pow" => pure "mathri_pow_in(__builtin_fabs(x), y * 0.5).lo >= 0x1p512"
+  | "powr" => pure "mathri_powr_in(x, y * 0.5).lo >= 0x1p512"
   | "pownf" => pure ("(n & 1) == 0 ? mathri_pownf_in(__builtin_fabsf(x), n / 2).lo >= 0x1p64f : " ++
       "n > -0x1000000 && n < 0x1000000 ? " ++
       "mathri_powf_in(__builtin_fabsf(x), (float)n * 0.5f).lo >= 0x1p64f : 1")
@@ -303,8 +305,8 @@ def dirRefs : List DirRef :=
 
 /-- `p` with the directed modes of `d`, when it is the correctly rounded program of `d`'s family.
 A program that can fail (`mathri_atan2_cr`) takes them too when it has two arguments: they run only
-the interval version, which for `atan2` cannot fail, so `Mathri.Dir64Of2.isRound` covers them;
-round-to-nearest still runs the program. -/
+the interval version, which for `atan2` cannot fail (its family has no `InFamily.mayFail`), so
+`Mathri.Dir64Of2.isRound` covers them; round-to-nearest still runs the program. -/
 def withDir (p : Prog) (d : Option DirRef) : Except String Prog := do
   let some d := d | return p
   if p.acc != .cr || p.work || p.ival then return p
@@ -475,17 +477,20 @@ def progOfIn {Fn : Type} (F : InFamily Fn) (i : InImpl F) : Except String Prog :
   let k := F.progs
   let name := k.name i.fn
   if name != s!"mathri_{F.name}_in" then throw s!"{name}: not the interval version of {F.name}"
-  if k.hasFail i.fn then throw s!"{name}: an interval version that can fail"
+  -- only a family whose promise says where a run may fail (`InFamily.mayFail`) can fail
+  let fails := k.hasFail i.fn
+  if fails && F.mayFail.isNone then throw s!"{name}: an interval version that can fail"
   if let some v := i.nf then
     if k.name v.fn != name then throw s!"{name}: its FMA-free variant is named {k.name v.fn}"
     if k.hasFma v.fn then throw s!"{name}: its FMA-free variant uses FMA"
-    if k.hasFail v.fn then throw s!"{name}: an interval version that can fail"
+    if k.hasFail v.fn != fails then throw s!"{name}: its variants differ in whether they can fail"
     if !k.hasFma i.fn then throw s!"{name}: an FMA-free variant of a program without FMA"
   return { name, func := F.name, is64 := k.is64, acc := .cr, work := false,
            sig := Sig.of k.arity k.intArg,
            theorem_ := i.theorem_, axiom_ := i.axiom_, fma := k.hasFma i.fn,
            code := printInFn k i.fn, vcode := printInVec k i.fn,
-           nf := i.nf.map fun v => (printInFn k v.fn, printInVec k v.fn, v.theorem_), ival := true }
+           nf := i.nf.map fun v => (printInFn k v.fn, printInVec k v.fn, v.theorem_), ival := true,
+           fails }
 
 /-- A work version of `sinf` on a domain. -/
 def progSinM (c : Mathri.Sin.CertifiedSin) : Prog :=

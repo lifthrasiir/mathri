@@ -35,7 +35,7 @@ set_option exponentiation.threshold 2000
 /-! ## `n` -/
 
 /-- The test `pncSmall`: `|n| ≤ 2^53`. -/
-private theorem pncSmall_iff (n : BitVec 64) : pncSmall n = true ↔ |n.toInt| ≤ 2 ^ 53 := by
+theorem pncSmall_iff (n : BitVec 64) : pncSmall n = true ↔ |n.toInt| ≤ 2 ^ 53 := by
   unfold pncSmall
   rw [decide_eq_true_iff, BitVec.toNat_add, BitVec.toInt_eq_toNat_cond, abs_le,
     show (0x20000000000000#64).toNat = 2 ^ 53 from rfl, show (0x40000000000001#64).toNat = 2 ^ 54 + 1 from rfl]
@@ -43,7 +43,7 @@ private theorem pncSmall_iff (n : BitVec 64) : pncSmall n = true ↔ |n.toInt| �
   split_ifs <;> constructor <;> intro h <;> omega
 
 /-- `RN(n) = n` for `|n| ≤ 2^53`. -/
-private theorem cvt64_small {n : BitVec 64} (h : |n.toInt| ≤ 2 ^ 53) :
+theorem cvt64_small {n : BitVec 64} (h : |n.toInt| ≤ 2 ^ 53) :
     Fin64 (cvt64F n) ∧ val (cvt64F n) = n.toInt := by
   obtain ⟨f, v⟩ := cvt64_spec n
   refine ⟨f, v.trans (roundAt_of_onGrid ?_)⟩
@@ -54,7 +54,7 @@ private theorem cvt64_small {n : BitVec 64} (h : |n.toInt| ≤ 2 ^ 53) :
     · exact ⟨-2 ^ 52, 1, by rw [e]; push_cast; norm_num, by norm_num, by norm_num⟩
 
 /-- `Y` and `E` of `n`: `n = ±Y·2^(E mod 2048 - 1075)` with the exponent `1075`. -/
-private theorem pncYE (n : BitVec 64) :
+theorem pncYE (n : BitVec 64) :
     (pncE n).toNat % 2048 ≤ 1086 ∧ 953 ≤ (pncE n).toNat % 2048 ∧ (pncE n).toNat < 2 ^ 12 ∧
       (n.toInt : ℝ) = (if (pncE n).toNat / 2048 % 2 = 1 then -1 else 1) * ((pncY n).toNat : ℝ) *
         (2 : ℝ) ^ ((((pncE n).toNat % 2048 : ℕ) : ℤ) - 1075) := by

@@ -323,6 +323,9 @@ structure InFamily (Fn : Type) where
   promise : Fn → Prop
   /-- The promise in words, for the C header. -/
   doc : String
+  /-- For an interval version whose promise says where a run may fail (binary64 `pown_in` for
+  `|n| > 2^53`): those inputs, in words. The printer then accepts a program with a `fail` node. -/
+  mayFail : Option String := none
 
 /-- An FMA-free program of an interval version, with its promise. -/
 structure InNf {Fn : Type} (F : InFamily Fn) where

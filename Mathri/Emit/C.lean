@@ -1099,6 +1099,10 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
   static __attribute__((noinline, cold)) R f##__rn(T x, I n) { \\
     MATHRI_RM_RUN(R, f(x, n), __asm__ volatile(\"\" : \"+m\"(x)); __asm__ volatile(\"\" : \"+m\"(n));) \\
   }
+#define MATHRI_RM_RETRYRNI2(S, R, T, I, f) S R f(const char *mathri_fn, T x, I n); \\
+  static __attribute__((noinline, cold)) R f##__rn(const char *mathri_fn, T x, I n) { \\
+    MATHRI_RM_RUN(R, f(mathri_fn, x, n), __asm__ volatile(\"\" : \"+m\"(x)); __asm__ volatile(\"\" : \"+m\"(n));) \\
+  }
 #define MATHRI_RM_DIR_RUN(g, R, args, O, ...) \\
   mathri_rm_t c = mathri_rm_set_rn(); \\
   __VA_ARGS__ \\
@@ -1191,6 +1195,7 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
 #define MATHRI_RM_RETRYR(S, R, T, f)
 #define MATHRI_RM_RETRYR2(S, R, T, f)
 #define MATHRI_RM_RETRYRI2(S, R, T, I, f)
+#define MATHRI_RM_RETRYRNI2(S, R, T, I, f)
 #define MATHRI_RM_DIR(S, T, f, g, R, O)
 #define MATHRI_RM_DIRV(S, T, I, f, g, R)
 #define MATHRI_RM_DIR2(S, T, f, g, R, O)
@@ -1438,7 +1443,7 @@ def guarded (rty name aty : String) (ps : List String) (lines : Array String)
   let two := if ps.length = 2 then (if ity.isSome then "I2" else "2") else ""
   let ity' := match ity with | some i => s!"{i}, " | none => ""
   let retry := if rty == aty then s!"MATHRI_RM_RETRY{if fails then "N" else ""}{two}({st}, {rty}, {ity'}{name})"
-    else s!"MATHRI_RM_RETRYR{two}({st}, {rty}, {aty}, {ity'}{name})"
+    else s!"MATHRI_RM_RETRYR{if fails then "N" else ""}{two}({st}, {rty}, {aty}, {ity'}{name})"
   s!"{retry}\n" ++
   s!"{st} {rty} {name}({decl}) \{\n{if scalar then "  MATHRI_FP_EXCEPT\n" else ""}  MATHRI_RM_ENTRY({name}, {args});\n" ++
   "\n".intercalate (indent lines).toList ++ "\n}\n" ++ wrap
@@ -1469,7 +1474,8 @@ def defn {Γ : List Ty} {t : Ty} (rty name : String) (ps : List String) (body : 
   let conv := if intArg then ps.getLast?.toList.map fun n => s!"const uint64_t {n}_u = (uint64_t){n};"
     else []
   let lines := skPool st.sk ++ conv.toArray ++ lines
-  if rty != aty && body.hasFail then throw s!"{name}: an interval version that can fail"
+  -- an interval version that can fail: only of a float and an integer (`MATHRI_RM_RETRYRNI2`)
+  if rty != aty && body.hasFail && !intArg then throw s!"{name}: an interval version that can fail"
   return (⟨newFuns st.funs funs.size,
     guarded rty name aty ps lines body.hasFail (ity := if intArg then some "long long" else none),
     st.refs⟩, st.funs)

@@ -127,6 +127,7 @@ public import Mathri.Pow.Promise
 public import Mathri.Pow.F32.Inst
 public import Mathri.Pow.F64.P0.Inst
 public import Mathri.Pow.F64.CR.Inst
+public import Mathri.Pow.F64.IN.Inst
 public import Mathri.Hypot.F32.CR.Gen
 public import Mathri.Hypot.F32.IN.Gen
 public import Mathri.Exp.F32.IN.Gen
@@ -523,6 +524,9 @@ def inFams : List InFam :=
    ⟨Pow.powfIn, Pow.ofPowfIn Pow.F32.IN.Inst.powf_in⟩,
    ⟨Pow.pownfIn, Pow.ofPownfIn Pow.F32.IN.Inst.pownf_in⟩,
    ⟨Pow.powrfIn, Pow.ofPowrfIn Pow.F32.IN.Inst.powrf_in⟩,
+   ⟨Pow.powIn, Pow.ofPowIn Pow.F64.IN.Inst.pow_in Pow.F64.IN.Inst.pow_inNoFma⟩,
+   ⟨Pow.pownIn, Pow.ofPownIn Pow.F64.IN.Inst.pown_in Pow.F64.IN.Inst.pown_inNoFma⟩,
+   ⟨Pow.powrIn, Pow.ofPowrIn Pow.F64.IN.Inst.powr_in Pow.F64.IN.Inst.powr_inNoFma⟩,
    ⟨Atan.atanfIn, Atan.ofAtanfIn Atan.F32.IN.Inst.atanf_in⟩,
    ⟨Atan.asinfIn, Atan.ofAsinfIn Atan.F32.IN.Inst.asinf_in⟩,
    ⟨Atan.acosfIn, Atan.ofAcosfIn Atan.F32.IN.Inst.acosf_in⟩,
@@ -652,6 +656,12 @@ def dirs64Of2 : List Dir64Of2 :=
   [⟨"hypot", .mk Hypot.norm, fun _ _ => True, Hypot.hypotIn,
      Hypot.ofHypotIn Hypot.F64.IN.Gen.certified Hypot.F64.IN.Gen.inNoFma,
      fun _ h x y hx hy _ => by rw [Erased.out_mk]; exact h.1 x y hx hy⟩,
+   ⟨"pow", .mk Pow.powR, fun vx vy => vx ≠ 0 ∧ (0 < vx ∨ Pow.IsInt vy), Pow.powIn,
+     Pow.ofPowIn Pow.F64.IN.Inst.pow_in Pow.F64.IN.Inst.pow_inNoFma,
+     fun _ h x y hx hy hd => by rw [Erased.out_mk]; exact h.1 x y ⟨hx, hy, hd.1, hd.2⟩⟩,
+   ⟨"powr", .mk Pow.powR, fun vx _ => 0 < vx, Pow.powrIn,
+     Pow.ofPowrIn Pow.F64.IN.Inst.powr_in Pow.F64.IN.Inst.powr_inNoFma,
+     fun _ h x y hx hy hd => by rw [Erased.out_mk]; exact h.1 x y ⟨hx, hy, hd⟩⟩,
    ⟨"atan2", .mk Real.atan2R, fun vy vx => vy ≠ 0 ∧ vx ≠ 0, Atan2.atan2In,
      Atan2.ofAtan2In Atan2.F64.IN.Inst.atan2_in Atan2.F64.IN.Inst.atan2_inNoFma,
      fun _ h y x hy hx hd => by rw [Erased.out_mk]; exact h.1 y x hy hx hd.1 hd.2⟩]

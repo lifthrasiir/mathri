@@ -197,6 +197,10 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
   static __attribute__((noinline, cold)) R f##__rn(T x, I n) { \
     MATHRI_RM_RUN(R, f(x, n), __asm__ volatile("" : "+m"(x)); __asm__ volatile("" : "+m"(n));) \
   }
+#define MATHRI_RM_RETRYRNI2(S, R, T, I, f) S R f(const char *mathri_fn, T x, I n); \
+  static __attribute__((noinline, cold)) R f##__rn(const char *mathri_fn, T x, I n) { \
+    MATHRI_RM_RUN(R, f(mathri_fn, x, n), __asm__ volatile("" : "+m"(x)); __asm__ volatile("" : "+m"(n));) \
+  }
 #define MATHRI_RM_DIR_RUN(g, R, args, O, ...) \
   mathri_rm_t c = mathri_rm_set_rn(); \
   __VA_ARGS__ \
@@ -289,6 +293,7 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
 #define MATHRI_RM_RETRYR(S, R, T, f)
 #define MATHRI_RM_RETRYR2(S, R, T, f)
 #define MATHRI_RM_RETRYRI2(S, R, T, I, f)
+#define MATHRI_RM_RETRYRNI2(S, R, T, I, f)
 #define MATHRI_RM_DIR(S, T, f, g, R, O)
 #define MATHRI_RM_DIRV(S, T, I, f, g, R)
 #define MATHRI_RM_DIR2(S, T, f, g, R, O)
@@ -3426,6 +3431,7 @@ MATHRI_HIDDEN extern const uint32_t mathri_tab_0d8d4bfe[512];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_4c57ba71[1024];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_7b8b6bd8[1024];
 MATHRI_HIDDEN __attribute__((noinline, cold)) uint32_t mathri_powf_in_accurate(uint64_t p0, uint64_t p1);
+MATHRI_HIDDEN __attribute__((noinline, cold)) uint64_t mathri_pow_accurate_in_word(uint64_t p0, uint64_t p1, uint64_t p2);
 MATHRI_HIDDEN extern const uint32_t mathri_tab_33fea64c[32];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_a8507846[32];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_6242b776[32];

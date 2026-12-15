@@ -179,6 +179,45 @@ def pownfIn : InFamily IR.Fn2NI where
 def ofPownfIn (c : CertifiedPownfIn) : InImpl pownfIn :=
   ⟨c.fn, c.theorem_, some "Mathri.TMD.powf_in_tmd, Mathri.TMD.pownf_in_tmd", c.sound, none⟩
 
+/-- The interval version of `pow`. -/
+def powIn : InFamily IR.Fn2DI where
+  name := "pow"
+  progs := .f64x2
+  promise f := PowSpec64In f.run
+  doc := "for finite binary64 x != 0 and y with x > 0 or y an integer, mathri_pow_in(x, y) is
+   [lo, hi] with lo <= x^y <= hi, lo = hi exactly when x^y is a binary64, and no finite binary64
+   strictly between them ([largest finite, +-inf] beyond it, [0, 2^-1074] below the least
+   subnormal, the signs of x^y); every other input gives the value of ISO C Annex F at both ends."
+
+def ofPowIn (c n : CertifiedPowIn) : InImpl powIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.pow_in_tmd", c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
+
+/-- The interval version of `powr`. -/
+def powrIn : InFamily IR.Fn2DI where
+  name := "powr"
+  progs := .f64x2
+  promise f := PowrSpec64In f.run
+  doc := "for finite binary64 x > 0 and y, mathri_powr_in(x, y) is a strict enclosure [lo, hi] of
+   x^y, as mathri_pow_in's; every other input gives the value of ISO C Annex F (F.10.4.7) at both
+   ends."
+
+def ofPowrIn (c n : CertifiedPowrIn) : InImpl powrIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.pow_in_tmd", c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
+
+/-- The interval version of `pown`. -/
+def pownIn : InFamily IR.Fn2NDI where
+  name := "pown"
+  progs := .f64n
+  promise f := PownSpec64In f.run f.fails
+  doc := "for finite binary64 x != 0 and any long long n, mathri_pown_in(x, n) is a strict
+   enclosure [lo, hi] of x^n, as mathri_pow_in's, unless the run fails, which it does not for
+   |n| <= 2^53; n = 0, zeros, infinities and NaN give the value of ISO C Annex F (F.10.4.6) at
+   both ends."
+  mayFail := some "|n| > 2^53"
+
+def ofPownIn (c n : CertifiedPownIn) : InImpl pownIn :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.pow_in_tmd", c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
+
 /-- The promise of `mathri_pow_<acc>`. -/
 def powPromise (f : IR.Fn2D) : Acc → Prop
   | .cr => PowSpec64CR f.run
