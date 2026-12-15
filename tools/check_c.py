@@ -82,6 +82,7 @@ def main():
     c.objects(*LAYERS)
     c.check_object()
     c.check_exports()
+    c.check_default_link()
 
     # The lane counts the target has, the widest last.
     macros = c.macros()

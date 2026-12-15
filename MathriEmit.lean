@@ -32,7 +32,8 @@ Programs and names (`Mathri.Registry`, `Mathri.Promise`):
   jump once compiled. Every program of a ladder must be chosen by some name. A family whose ladder
   is still empty has no public names, only its work versions;
 * the work versions (`Fam.work`, `sinfDomain`, `cosfDomain`) are printed only with `MATHRI_IMPLS`,
-  for tests and measurements.
+  for tests and measurements, except one that another program runs outside round-to-nearest
+  (`Registry.altModes32`): every build compiles that one, hidden.
 
 Only values of `Mathri.Impl` (and `CertifiedSin`, `CertifiedCos` for the work versions on a domain)
 are printed, and building one needs its proof, so this program does not build unless every proof
@@ -1123,7 +1124,10 @@ def main (args : List String) : IO UInt32 := do
       String.join ([When.any, .fma, .nofma].map fun w =>
         guardWhen w (String.join (mine.toList.filterMap fun (_, w', l) => if w' == w then some l else none)))
     let body := unitHead funs pl (.prog p.name) refs "../" ++ "\n" ++ text ++ th
-    let (wo, wc) := if p.work then ("#if MATHRI_IMPLS\n", "#endif\n") else ("", "")
+    -- a work version is compiled only with `MATHRI_IMPLS`, but not one that another program runs
+    -- outside round-to-nearest (`MATHRI_RM_ALT`): that one every build needs
+    let fallback := altRefs.any (·.alt.name == p.name)
+    let (wo, wc) := if p.work && !fallback then ("#if MATHRI_IMPLS\n", "#endif\n") else ("", "")
     IO.FS.writeFile (dir / s!"impl/{(p.name.drop 7).toString}.c") (genLine ++ wo ++ body ++ wc)
   for f in funs do
     if pl.get? f.name == some (.own f.name) then

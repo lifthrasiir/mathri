@@ -280,9 +280,9 @@ class Check:
         """The symbols an object needs from outside."""
         return set(run(os.environ.get('NM') or 'nm', '-u', obj, capture=True).split()) - {'U'}
 
-    def check_object(self):
-        """The objects need no symbol from outside but those of `mathri_fail` (the report of a program
-        that cannot round, from the C library), and without FMA they hold no FMA instruction."""
+    def outside(self, lib):
+        """The symbols the archive LIB needs from outside but those of `mathri_fail` (the report of
+        a program that cannot round, from the C library); it fails on a symbol defined twice."""
         # `mathri_fail` alone, cut from the prelude in internal.h, compiled as the reference
         src = (self.src / 'internal.h').read_text(encoding='utf-8')
         m = re.search(r'^/\* Failure \(IR `fail`\).*?^}\n', src, re.S | re.M)
@@ -294,17 +294,21 @@ class Check:
         self.compile('-c', self.o('fail_ref.c'), '-o', self.o('fail_ref.o'))
         allowed = self.undefined(self.o('fail_ref.o'))
         nm = os.environ.get('NM') or 'nm'
-        undef = self.symbols(run(nm, '-u', self.lib(), capture=True))
+        undef = self.symbols(run(nm, '-u', lib, capture=True))
         defined = [line.split()[-1] for line in
-                   run(nm, '-g', '--defined-only', self.lib(), capture=True).splitlines()
+                   run(nm, '-g', '--defined-only', lib, capture=True).splitlines()
                    if line.strip() and not line.endswith(':')]
         # MinGW's `.refptr.X`, the address of X for code that may find it in a DLL, sits in a
         # link-once section of every object that reads X: the linker keeps one
         dup = {d for d in defined if defined.count(d) > 1 and not d.startswith('.refptr.')}
         if dup:  # the archive links one of them silently
             fail('symbols defined twice: ' + ' '.join(sorted(dup)))
-        undef -= set(defined)
-        undef -= allowed
+        return undef - set(defined) - allowed
+
+    def check_object(self):
+        """The objects need no symbol from outside but those of `mathri_fail`, and without FMA they
+        hold no FMA instruction."""
+        undef = self.outside(self.lib())
         if undef:
             fail('symbols from outside: ' + ' '.join(sorted(undef)))
         say('nm -u: only those of mathri_fail')
@@ -320,6 +324,35 @@ class Check:
         exe = 'exports_' + Path(sys.argv[0]).stem
         self.link(exe, self.inc, 'tests/exports.c', self.lib())
         self.run_exe(exe, '2000')
+
+    def check_default_link(self):
+        """The library as c/Makefile builds it, without MATHRI_IMPLS, links every public name of
+        abi/exports.txt: a program that takes the address of each pulls in every object and what
+        it calls (a program another runs outside round-to-nearest, MATHRI_RM_ALT, among them)."""
+        names = [line.split()[0] for line in
+                 (ROOT / 'abi' / 'exports.txt').read_text(encoding='utf-8').splitlines()
+                 if line.strip() and not line.startswith('#')]
+        flags = self.cflags
+        self.cflags = [f for f in flags if f != '-DMATHRI_IMPLS=1']
+        try:
+            self.objects(('default', None))
+            # named here: the linker's own report can be lost (MinGW under MSYS)
+            undef = self.outside(self.lib('default'))
+            if undef:
+                fail('the default build needs symbols from outside: ' + ' '.join(sorted(undef)))
+            # declared as arrays, not by their prototypes: only the link is tested; the table is
+            # external, so that the compiler keeps every address in it
+            src = self.o('default_link.c')
+            src.write_text(''.join(f'extern char {n}[];\n' for n in names) +
+                           'void *const mathri_default_link[] = {\n' +
+                           ''.join(f'  {n},\n' for n in names) +
+                           '};\nint main(void) { return 0; }\n', encoding='utf-8')
+            exe = 'default_link_' + Path(sys.argv[0]).stem
+            self.link(exe, src, self.lib('default'))
+            self.run_exe(exe)
+        finally:
+            self.cflags = flags
+        say(f'default build (no MATHRI_IMPLS): {len(names)} public names link')
 
     def macros(self):
         return run(self.cc, self.cflags, '-E', '-dM', '-x', 'c', self.src / 'internal.h',
