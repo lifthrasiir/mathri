@@ -92,6 +92,35 @@ The axiom of `tanhf` is proved there as well (`Mathri.TMD.tanhf_tmd_proved`, res
 
 The exhaustive test `tests/exhaustive_sinf_cr.c` checks each function against MPFR on all 2<sup>32</sup> words, bit for bit (`tools/check_c.py`, with `ONLY` to select the function).
 
+## CellPoly
+
+A second program per function, `mathri_cellpoly_<f>` in [`tools/cellpoly/generated/`](../tools/cellpoly/generated/) (the generator in `tools/cellpoly/src/funcs/sinh.rs`, see [cellpoly.md](cellpoly.md)), is correctly rounded in all six rounding modes with no rounding-mode guard and no accurate path: one binary64 kernel, then the hardware's conversion to binary32 in the caller's mode. The kernel computes `em ≈ e^z - 1` with `z = |x|` (`sinh`, `cosh`) or `2|x|` (`tanh`): `t = z·IH` exactly (`IH`, `IL`: 1/ln 2 split, `IH` with 29 bits), `k = ⌊64t⌋` by the shifter `1.5·2^46` and a correction step that is a select, `r = (t - k/64) + z·IL`, `q = r·(c1 + r·(c2 + … + r·c6))` by Horner's scheme, and `em = (M[j]·s + (s - 1)) + (M[j]·s + s)·q` with `s = 2^⌊k/64⌋` and the table `M[j] = RN(2^(j/64) - 1)`, `j = k mod 64`. Then `sinh = ±½(em + em/(em + 1))`, `cosh = ½(e + 1/e)` with `e = em + 1`, `tanh = ±em/(em + 2)`. In every mode the result is within `13·2^-52·|F(x)|` of `F(x)` (`6·2^-52` for `cosh`; `hcpSinhKer`, `hcpCoshKer`, `hcpTanhKer` in `KerSpec.lean`), and the polynomial within `2^-50` relative of `2^r - 1` (`2^-59` absolute below `2^-12`), which `interval` checks on the coefficients.
+
+- Below `2^-12`: `x·(1 + 2^-28)` (`sinh`), `x·(1 - 2^-28)` (`tanh`), both exact in binary64, and `1 + 2^-28` for `cosh` (`1` at `±0`): strictly inside the cell of the result.
+- From the overflow threshold `0x42b2d4fd` up, `±2^200` (`sinh`, `cosh`); from `10` up, `±(1 - 2^-27)` (`tanh`); `±∞` and NaN as IEEE 754 requires.
+
+The axioms `Mathri.TMD.sinhf_cell`, `coshf_cell` and `tanhf_cell` ([`Mathri/Sinh/F32/CR/CellPoly/TMD.lean`](../Mathri/Sinh/F32/CR/CellPoly/TMD.lean), [`tools/tmd_sinhf_cell.c`](../tools/tmd_sinhf_cell.c) `<f> 1 48`) state, for every positive input from `2^-12` to the limits above, that the cell of `F(x)` on the 25-bit grid (binary32 values and midpoints) holds every real within `2^-48·F(x)`, except for 30, 28 and 24 listed inputs. The listed inputs and their negatives are evaluated in all six modes by the kernel (`float_decide`): the kernel's result must round like a binary64 strictly inside the cell. That holds for all but two inputs, `±0x3a1285ff` for `sinhf`, which the program returns from a table of exceptions (a perfect hash); `coshf` and `tanhf` have none. The generator's own criterion is stricter than the axiom and leaves 2, 30 and 26 hard inputs, all of them listed.
+
+| | sinhf | coshf | tanhf |
+|---|---|---|---|
+| exceptions | 2 | 0 | 0 |
+| listed (positive) | 30 | 28 | 24 |
+| largest error of the polynomial against 2<sup>r</sup> - 1 | 2<sup>-57.0</sup> | 2<sup>-56.9</sup> | 2<sup>-56.9</sup> |
+
+The proof is under [`Mathri/Sinh/F32/CR/CellPoly/`](../Mathri/Sinh/F32/CR/CellPoly/): the IR and its model (`Fn.lean`, `hcpFn_runM`), the reduction (`Red`, `RedReal`), the polynomial (`Horner`, `Poly`, `Q`), the table (`Tab`), `em` (`Em`), the finishes (`Finish`), the kernel (`Ker`, `KerSpec`), the checks of listed inputs and exceptions (`Check`), the small and large inputs (`Tiny`, `Spec`), the main path (`Main`), and round-to-nearest (`Nearest`). [`tools/gen_sinhf_cr.py`](../tools/gen_sinhf_cr.py) (and `gen_coshf_cr.py`, `gen_tanhf_cr.py`) writes the instances `GenSinh`, `GenCosh` and `GenTanh`, whose `spec (m : Mode) : <F>Spec32RM m (fn.runM m)` holds in every mode under the function's axiom alone, and whose `cr` derives the family's round-to-nearest promise from it.
+
+The exhaustive test `tests/exhaustive_cellpoly.c` (RN, RD, RU, RZ, all 2<sup>32</sup> words, against `build/reftab`) finds no wrong result for any of the three.
+
+On the M4 (latency / throughput in cycles, the C built with `-O2 -ffp-contract=off`, `|x| ≤ 89`, `|x| ≤ 10` for `tanhf`, the minimum of two alternating runs), the same in all four modes:
+
+| | CellPoly | `_cr` RN | `_cr` RD, RU, RZ | libm |
+|---|---|---|---|---|
+| sinhf | 88 / 14.0 | 74 / 14.5 | 210–225 / 212–230 | 48 / 8.5 |
+| coshf | 86 / 12.2 | 64 / 13.7 | 206–212 / 203–212 | 46 / 8.6 |
+| tanhf | 83 / 12.8 | 85 / 16.0 | 215–237 / 222–239 | 59 / 10.6 |
+
+Built with `-frounding-math`, clang turns the select of the reduction's correction into a branch, which round-to-nearest mispredicts: 31 cycles per element.
+
 ## Interval version
 
 `mathri_sinhf_in`, `mathri_coshf_in` and `mathri_tanhf_in` return strict enclosures `[lo, hi]` of their functions (`SinhSpec32In`, `CoshSpec32In`, `TanhSpec32In` in `Mathri/Sinh/Spec.lean`; theorems `Mathri.Sinh.sinhInFn_spec`, `coshInFn_spec`, `tanhInFn_spec` in [`Mathri/Sinh/F32/IN/Spec.lean`](../Mathri/Sinh/F32/IN/Spec.lean)). They are the binary64 kernels of `mathri_<f>_cr` without the final rounding, run on `|x|` (and negated for a negative `x` in the odd `sinh` and `tanh`), inside the interval shell of [`mathri_sinf_in`](sinf.md#interval-version) (`absInShell`, [`Mathri/Sinh/F32/IN/Fn.lean`](../Mathri/Sinh/F32/IN/Fn.lean)). Below 2<sup>-12</sup> the ends need no kernel ([`Mathri/Real/HypTiny.lean`](../Mathri/Real/HypTiny.lean)):
