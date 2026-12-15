@@ -554,6 +554,50 @@ theorem exact_iff (d : Dir64Of2) {f : IR.Fn2DI} (hf : d.inF.promise f) {x y : Bi
 
 end Dir64Of2
 
+/-- The directed roundings of a binary64 family of a float and an integer (`pown`), as `Dir32N`,
+for an interval version that may fail (`InFamily.mayFail`): its promise implies a strict enclosure
+of `F x n` on the finite `x` and the integers `n` of `dom` where a run does not fail. A failing run
+stops in `mathri_fail` (c/internal.h) and returns nothing. -/
+structure Dir64N where
+  func : String
+  F : Erased (ℝ → ℤ → ℝ)
+  dom : ℝ → ℤ → Prop
+  inF : InFamily IR.Fn2NDI
+  impl : InImpl inF
+  strict : ∀ f, inF.promise f → ∀ (x : Binary64) (n : BitVec 64), F64.Fin64 x →
+    dom (F64.val x) n.toInt → f.fails x n = false →
+    F64.EnclX (f.run x n).1 (f.run x n).2 (F.out (F64.val x) n.toInt)
+
+namespace Dir64N
+
+/-- **The directed roundings** of a function of a float and an integer, on a run that does not fail
+(`Dir64.isRound`). -/
+theorem isRound (d : Dir64N) {m : IR.Mode} (hm : m = .down ∨ m = .up ∨ m = .towardZero)
+    {x : Binary64} {n : BitVec 64} (hx : F64.Fin64 x) (hd : d.dom (F64.val x) n.toInt)
+    (hf : d.impl.fn.fails x n = false) (h0 : d.F.out (F64.val x) n.toInt ≠ 0) :
+    F64.IsRound m (d.F.out (F64.val x) n.toInt)
+      (F64.sel m (d.impl.fn.run x n).1 (d.impl.fn.run x n).2) :=
+  F64.sel_spec hm (d.strict _ d.impl.sound x n hx hd hf) h0
+
+/-- The same for the FMA-free variant of the interval version. -/
+private theorem isRound_nf (d : Dir64N) {v : InNf d.inF} (_ : d.impl.nf = some v) {m : IR.Mode}
+    (hm : m = .down ∨ m = .up ∨ m = .towardZero) {x : Binary64} {n : BitVec 64} (hx : F64.Fin64 x)
+    (hd : d.dom (F64.val x) n.toInt) (hf : v.fn.fails x n = false)
+    (h0 : d.F.out (F64.val x) n.toInt ≠ 0) :
+    F64.IsRound m (d.F.out (F64.val x) n.toInt) (F64.sel m (v.fn.run x n).1 (v.fn.run x n).2) :=
+  F64.sel_spec hm (d.strict _ v.sound x n hx hd hf) h0
+
+/-- **The inexact flag**: on a finite input of the domain and a run that does not fail, the ends of
+a program that keeps the interval promise are equal exactly when the result is a binary64 value
+(`Mathri.F64.enclX_eq_iff`). -/
+theorem exact_iff (d : Dir64N) {f : IR.Fn2NDI} (hf : d.inF.promise f) {x : Binary64} {n : BitVec 64}
+    (hx : F64.Fin64 x) (hd : d.dom (F64.val x) n.toInt) (hnf : f.fails x n = false) :
+    (f.run x n).1 = (f.run x n).2 ↔
+      ∃ z : Binary64, F64.Fin64 z ∧ F64.val z = d.F.out (F64.val x) n.toInt :=
+  F64.enclX_eq_iff (d.strict f hf x n hx hd hnf)
+
+end Dir64N
+
 /-- A correctly rounded binary32 program of one argument that rounds in every mode itself: in
 round-to-nearest it keeps the family's promise `.cr` (`impl.sound`), and in the directed modes its
 result is `F` rounded in that mode (`isRound`, as `Dir32.isRound` states of an interval version's

@@ -666,6 +666,15 @@ def dirs64Of2 : List Dir64Of2 :=
      Atan2.ofAtan2In Atan2.F64.IN.Inst.atan2_in Atan2.F64.IN.Inst.atan2_inNoFma,
      fun _ h y x hy hx hd => by rw [Erased.out_mk]; exact h.1 y x hy hx hd.1 hd.2⟩]
 
+/-- The binary64 families of a float and an integer whose `mathri_<func>_cr` takes the directed
+rounding modes from a strict interval version that may fail (`Mathri.Dir64N`), in the order of the
+C: `pown` for `|n| > 2^53`, where a run that returns is correctly rounded and a run that cannot
+decide aborts in `mathri_fail`. -/
+def dirs64N : List Dir64N :=
+  [⟨"pown", .mk fun x n => x ^ n, fun vx _ => vx ≠ 0, Pow.pownIn,
+     Pow.ofPownIn Pow.F64.IN.Inst.pown_in Pow.F64.IN.Inst.pown_inNoFma,
+     fun _ h x n hx hd hf => by rw [Erased.out_mk]; exact h.1 x n hx hd hf⟩]
+
 /-- The program run outside round-to-nearest by `mathri_asinf_p0`. -/
 def asinfAny : AnyMode32 :=
   Atan.anyAsinf Atan.F32.Inst.asinf_p0w Atan.F32.Inst.asinf_p0w_any

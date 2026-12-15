@@ -9,6 +9,9 @@
    With -DMATHRI_TEST_IN (an interval version, mathri_f64_in FN(double, long long)): lo = RD(x^n)
    and hi = RU(x^n) bit for bit (Mathri.Pow.PownSpec64In), the special values at both ends. A run
    that fails (only possible for |n| > 2^53) reports its arguments and exits.
+   With -DMATHRI_TEST_DIR (P < 0, a function correctly rounded in every mode, Mathri.Dir64N; build
+   with -frounding-math): also in RD, RU and RZ, bit for bit against the rounding of that mode
+   (tests/dir64.h), the largest finite value toward zero past it; the special results as in RN.
 
    The pairs: random words with small n, with n of 32 and of 64 random bits; x a random word and n
    aimed at a result anywhere in 2^-1080 .. 2^1030 (overflow and underflow included); x near +-1
@@ -23,6 +26,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef MATHRI_TEST_DIR
+#include "dir64.h"
+#endif
 
 #ifdef MATHRI_TEST_IN
 typedef struct mathri_f64_in { double lo, hi; } mathri_f64_in;
@@ -73,6 +79,16 @@ static void check(double x, long long n) {
 }
 #else
 static void check(double x, long long n) {
+#ifdef MATHRI_TEST_DIR
+  /* the directed modes first: the specials (as in RN) and the roundings of x^n */
+  {
+    int db = 0;
+    mpfr_set_d(mx, x, MPFR_RNDN);
+    int inex = mpfr_pow_sj(md, mx, n, MPFR_RNDD); /* 256 bits, no overflow */
+    DIR64_CHECK(md, inex, FN(x, n), db);
+    if (db) bad(x, n, NAN, "directed");
+  }
+#endif
   double got = FN(x, n);
   ntest++;
   mpfr_set_d(mx, x, MPFR_RNDN);

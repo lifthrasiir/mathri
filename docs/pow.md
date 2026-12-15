@@ -122,6 +122,8 @@ The fast path (`IN/Fast.lean`, `pcFastIn_spec`) computes `y' = th' + fl'` and th
 
 `mathri_pown_in` runs `pow_in`'s core on `(|x|, (double)n)` for `|n| ≤ 2^53`, with the same axiom. For `|n| > 2^53` it runs the interval accurate path on `Y = |n|`, `E = 1075` (`+2048` for `n < 0`), as `pown_cr` does, and fails (`mathri_fail`) where that path cannot decide, since no search covers those pairs (`IN/FnN.lean`, `IN/SpecN.lean`; `InFamily.mayFail`). `|x| = 1` gives `[1, 1]` there first. `PownSpec64In` states that a run that does not fail encloses `x^n` strictly, and that no run with `|n| ≤ 2^53` fails.
 
+In round-down, round-up and round-toward-zero, `mathri_pown_cr` returns the end of `mathri_pown_in` the mode selects (`Mathri.Dir64N` in `Promise.lean`, `dirs64N` in `Registry.lean`; `MATHRI_RM_DIRNI2` in `c/internal.h`), as `mathri_pow_cr` does. `Dir64N.isRound` holds on every run of the interval version that does not fail, so for `|n| ≤ 2^53` in every mode under `pow_in_tmd`. For `|n| > 2^53`, a call that returns is correctly rounded; it may abort there (`mathri_fail`, under the name `mathri_pown_in`), as in round-to-nearest. The overflow flag for an odd `|n| > 2^53` past the largest finite value is raised without a test (`MathriEmit.dirOverflow`): `|x|^n` would have to lie within a factor `1 + 2^-53` of `2^1024`.
+
 The shells are those of `pow`, `powr` and `pown` run around each end (`IN/Shell.lean`, `Mathri/Pow/IN/Sel.lean`), as for binary32. Without FMA the core is the FMA-free one of `pow_cr`, and the theorems take `nf` as there.
 
 ## Tests and timings

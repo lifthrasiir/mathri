@@ -1054,7 +1054,10 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
    MATHRI_RM_DIRI2 and MATHRI_RM_DIRVI2 for `f(T x, I n)` (M the signed integer vectors of the float
    lanes' width). MATHRI_RM_DIRN2 and MATHRI_RM_DIRVN2 are MATHRI_RM_DIR2 and MATHRI_RM_DIRV2 for a
    program that can fail, which takes the public name first and ignores it there: the interval
-   version does not fail. */
+   version does not fail. MATHRI_RM_DIRNI2 and MATHRI_RM_DIRVNI2 are MATHRI_RM_DIRI2 and
+   MATHRI_RM_DIRVI2 for a program that can fail whose interval version can fail too (`pown` for
+   |n| > 2^53): a run of the interval version that cannot decide stops in mathri_fail under the
+   interval version's name, and one that returns gives the directed rounding. */
 #if MATHRI_RM_GUARD
 #define MATHRI_RM_RUN(T, call, ...) \\
   mathri_rm_t c = mathri_rm_set_rn(); \\
@@ -1183,6 +1186,20 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
                        __asm__ volatile(\"\" : \"+m\"(x)); __asm__ volatile(\"\" : \"+m\"(n));) \\
     MATHRI_RM_DIR_SELV(T, M) \\
   }
+#define MATHRI_RM_DIRNI2(S, T, I, f, g, R, O) S T f(const char *mathri_fn, T x, I n); \\
+  static __attribute__((noinline, cold)) T f##__rn(const char *mathri_fn, T x, I n) { \\
+    (void)mathri_fn; \\
+    MATHRI_RM_DIR_RUN(g, R, (x, n), O, \\
+                      __asm__ volatile(\"\" : \"+m\"(x)); __asm__ volatile(\"\" : \"+m\"(n));) \\
+    MATHRI_RM_DIR_SEL(T, MATHRI_RM_DIR_NAN(x), MATHRI_RM_DIR_FIN(x)) \\
+  }
+#define MATHRI_RM_DIRVNI2(S, T, I, M, f, g, R) S T f(const char *mathri_fn, T x, I n); \\
+  static __attribute__((noinline, cold)) T f##__rn(const char *mathri_fn, T x, I n) { \\
+    (void)mathri_fn; \\
+    MATHRI_RM_DIR_RUNV(g, R, (x, n), \\
+                       __asm__ volatile(\"\" : \"+m\"(x)); __asm__ volatile(\"\" : \"+m\"(n));) \\
+    MATHRI_RM_DIR_SELV(T, M) \\
+  }
 #define MATHRI_RM_ENTRY(f, ...) if (__builtin_expect(MATHRI_RM_NOT_RN(), 0)) return f##__rn(__VA_ARGS__)
 #define MATHRI_RM_ALT(g, ...) if (__builtin_expect(MATHRI_RM_NOT_RN(), 0)) return g(__VA_ARGS__)
 #else
@@ -1204,6 +1221,8 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
 #define MATHRI_RM_DIRVN2(S, T, I, f, g, R)
 #define MATHRI_RM_DIRI2(S, T, I, f, g, R, O)
 #define MATHRI_RM_DIRVI2(S, T, I, M, f, g, R)
+#define MATHRI_RM_DIRNI2(S, T, I, f, g, R, O)
+#define MATHRI_RM_DIRVNI2(S, T, I, M, f, g, R)
 #define MATHRI_RM_ENTRY(f, ...) (void)0
 #define MATHRI_RM_ALT(g, ...) (void)0
 #endif

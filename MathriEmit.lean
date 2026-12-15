@@ -244,7 +244,8 @@ Lean: the tests check them (tests/flags32.c, tests/flags_sample.c).
   (`y/2` is exact: a subnormal `y` gives a result near 1). `pownf`: the same for an even `n`, and
   for an odd `n` below `2^24` in magnitude from `powf` (`n/2` exact); a larger odd `n` overflows
   everywhere past the largest finite value (`|x|^n` would have to be within a factor `1 + 2^-23`
-  of `2^128`). -/
+  of `2^128`). `pown`: the same as `pownf`, with `pow` for an odd `n` below `2^53` in magnitude; a
+  larger odd `n` would need `|x|^n` within a factor `1 + 2^-53` of `2^1024`. -/
 def dirOverflow : String → Except String String
   | "sinf" | "cosf" | "tanf" | "atan2f" | "sin" | "cos" | "tan" | "sinpi" | "cospi" | "tanpi"
   | "log2" | "log" | "atan" | "asin" | "acos" | "tanh" | "asinh" | "acosh" | "atanh" | "atan2" =>
@@ -261,6 +262,9 @@ def dirOverflow : String → Except String String
   | "pownf" => pure ("(n & 1) == 0 ? mathri_pownf_in(__builtin_fabsf(x), n / 2).lo >= 0x1p64f : " ++
       "n > -0x1000000 && n < 0x1000000 ? " ++
       "mathri_powf_in(__builtin_fabsf(x), (float)n * 0.5f).lo >= 0x1p64f : 1")
+  | "pown" => pure ("(n & 1) == 0 ? mathri_pown_in(__builtin_fabs(x), n / 2).lo >= 0x1p512 : " ++
+      "n > -0x20000000000000 && n < 0x20000000000000 ? " ++
+      "mathri_pow_in(__builtin_fabs(x), (double)n * 0.5).lo >= 0x1p512 : 1")
   | f => throw s!"{f}: no overflow test for the directed modes (MathriEmit.dirOverflow)"
 
 /-- A family's entry in `Mathri.Registry.dirs32`, `Mathri.Registry.dirs32Of2`,
@@ -297,22 +301,29 @@ def DirRef.ofN (d : Dir32N) : DirRef :=
   ⟨d.func, d.inF.name, d.inF.progs.name d.impl.fn, true, false,
    s!"Mathri.Dir32N.isRound ({d.func} in Mathri.Registry.dirs32N)", "dirs32N", true⟩
 
+def DirRef.ofN64 (d : Dir64N) : DirRef :=
+  ⟨d.func, d.inF.name, d.inF.progs.name d.impl.fn, true, true,
+   s!"Mathri.Dir64N.isRound ({d.func} in Mathri.Registry.dirs64N)", "dirs64N", true⟩
+
 /-- Every directed-mode entry: binary32 and binary64, of one argument, of two, and of a float and
 an integer. -/
 def dirRefs : List DirRef :=
   Registry.dirs32.map .of1 ++ Registry.dirs32Of2.map .of2 ++ Registry.dirs64.map .of64 ++
-    Registry.dirs64Of2.map .of64Of2 ++ Registry.dirs32N.map .ofN
+    Registry.dirs64Of2.map .of64Of2 ++ Registry.dirs32N.map .ofN ++ Registry.dirs64N.map .ofN64
 
 /-- `p` with the directed modes of `d`, when it is the correctly rounded program of `d`'s family.
 A program that can fail (`mathri_atan2_cr`) takes them too when it has two arguments: they run only
 the interval version, which for `atan2` cannot fail (its family has no `InFamily.mayFail`), so
-`Mathri.Dir64Of2.isRound` covers them; round-to-nearest still runs the program. -/
+`Mathri.Dir64Of2.isRound` covers them; round-to-nearest still runs the program. `mathri_pown_cr`
+(a float and an integer) takes them from `pown_in`, which can fail too (`Mathri.Dir64N`): a run that
+returns is the directed rounding, and one that cannot decide stops in `mathri_fail`, where the
+round-to-nearest program can as well (`|n| > 2^53`). -/
 def withDir (p : Prog) (d : Option DirRef) : Except String Prog := do
   let some d := d | return p
   if p.acc != .cr || p.work || p.ival then return p
   if p.is64 != d.is64 || p.sig != (if d.int then .int else if d.two then .two else .one) then
     throw s!"{p.name}: directed modes for a program that is not binary{if d.is64 then 64 else 32} of {if d.two then 2 else 1} argument(s)"
-  if p.fails && p.sig != .two then
+  if p.fails && p.sig != .two && p.sig != .int then
     throw s!"{p.name}: directed modes for a program that can fail, not of two arguments"
   let g := d.g
   if g != s!"mathri_{d.inName}_in" then throw s!"{g}: not the interval version of {d.inName}"
