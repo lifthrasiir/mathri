@@ -44,12 +44,24 @@ def asFn2I : {Fn : Type} → Mathri.InKind Fn → Fn → Option Mathri.IR.Fn2I
   | _, .f32x2, f => some f
   | _, .f32, _ | _, .f64x2, _ => none
   | _, .f64, _ => none
+  | _, .f32n, _ | _, .f64n, _ => none
 
 /-- The interval programs of two binary64 arguments. -/
 def asFn2DI : {Fn : Type} → Mathri.InKind Fn → Fn → Option Mathri.IR.Fn2DI
   | _, .f64x2, f => some f
   | _, .f32, _ | _, .f32x2, _ => none
   | _, .f64, _ => none
+  | _, .f32n, _ | _, .f64n, _ => none
+
+/-- The interval programs of a binary32 and an integer (`pownf_in`). -/
+def asFn2NI : {Fn : Type} → Mathri.InKind Fn → Fn → Option Mathri.IR.Fn2NI
+  | _, .f32n, f => some f
+  | _, .f32, _ | _, .f32x2, _ | _, .f64, _ | _, .f64x2, _ | _, .f64n, _ => none
+
+/-- The interval programs of a binary64 and an integer (`pown_in`). -/
+def asFn2NDI : {Fn : Type} → Mathri.InKind Fn → Fn → Option Mathri.IR.Fn2NDI
+  | _, .f64n, f => some f
+  | _, .f32, _ | _, .f32x2, _ | _, .f64, _ | _, .f64x2, _ | _, .f32n, _ => none
 
 /-- The program of an interval version: with FMA, or its FMA-free variant if it has one. -/
 def inProg (fma : Bool) (φ : Mathri.Registry.InFam) : φ.Fn :=
@@ -131,6 +143,12 @@ def main (args : List String) : IO Unit := do
       let z := f.run (ExecFloat.Binary.ofNatBits w) (BitVec.ofNat 64 v)
       IO.println
         s!"{Mathri.Emit.implName f.name} {hex 8 w} {hex 16 v} {hex 8 (ExecFloat.Binary.toNatBits z)}"
+  for φ in Mathri.Registry.inFams do
+    let some f := asFn2NI φ.F.progs (inProg fma φ) | continue
+    if !names.isEmpty && !names.contains f.name then continue
+    for (w, v) in sampleN 1 n fx32 do
+      let z := f.run (ExecFloat.Binary.ofNatBits w) (BitVec.ofNat 64 v)
+      IO.println s!"{Mathri.Emit.implName f.name} {hex 8 w} {hex 16 v} {hex 8 (ExecFloat.Binary.toNatBits z.1)} {hex 8 (ExecFloat.Binary.toNatBits z.2)}"
   let fx64 : Array Nat := #[0x0000000000000000, 0x8000000000000000, 0x7FF0000000000000,
     0xFFF0000000000000, 0x7FF8000000000000, 0x0000000000000001, 0x000FFFFFFFFFFFFF,
     0x3FF0000000000000, 0x7FEFFFFFFFFFFFFF]
@@ -140,3 +158,9 @@ def main (args : List String) : IO Unit := do
       let z := f.run (ExecFloat.Binary.ofNatBits w) (BitVec.ofNat 64 v)
       IO.println
         s!"{Mathri.Emit.implName f.name} {hex 16 w} {hex 16 v} {hex 16 (ExecFloat.Binary.toNatBits z)}"
+  for φ in Mathri.Registry.inFams do
+    let some f := asFn2NDI φ.F.progs (inProg fma φ) | continue
+    if !names.isEmpty && !names.contains f.name then continue
+    for (w, v) in sampleN 2 n fx64 do
+      let z := f.run (ExecFloat.Binary.ofNatBits w) (BitVec.ofNat 64 v)
+      IO.println s!"{Mathri.Emit.implName f.name} {hex 16 w} {hex 16 v} {hex 16 (ExecFloat.Binary.toNatBits z.1)} {hex 16 (ExecFloat.Binary.toNatBits z.2)}"

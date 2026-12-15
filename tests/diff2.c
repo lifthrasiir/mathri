@@ -37,12 +37,24 @@ static const uint64_t fixedn[] = {0, 1, (uint64_t)-1, 2, (uint64_t)-2, 3, (uint6
 enum { NN = sizeof fixedn / sizeof fixedn[0] };
 
 static void linen(W w, uint64_t v) {
-  T x, z;
+  T x;
   W u;
   memcpy(&x, &w, sizeof x);
-  z = FN(x, (long long)v);
+#ifdef MATHRI_TEST_IN
+#ifdef MATHRI_TEST_F64
+  mathri_f64_in z = FN(x, (long long)v);
+#else
+  mathri_f32_in z = FN(x, (long long)v);
+#endif
+  W u2;
+  memcpy(&u, &z.lo, sizeof u);
+  memcpy(&u2, &z.hi, sizeof u2);
+  printf("%s " FMT " %016" PRIx64 " " FMT " " FMT "\n", STR(FN), w, v, u, u2);
+#else
+  T z = FN(x, (long long)v);
   memcpy(&u, &z, sizeof u);
   printf("%s " FMT " %016" PRIx64 " " FMT "\n", STR(FN), w, v, u);
+#endif
 }
 #endif
 

@@ -33,6 +33,7 @@ def asFn1I : {Fn : Type} → Mathri.InKind Fn → Fn → Option Mathri.IR.Fn1I
   | _, .f32, f => some f
   | _, .f32x2, _ | _, .f64x2, _ => none
   | _, .f64, _ => none
+  | _, .f32n, _ | _, .f64n, _ => none
 
 /-- The program of an interval version: with FMA, or its FMA-free variant if it has one. -/
 def inProg (fma : Bool) (φ : Mathri.Registry.InFam) : φ.Fn :=
