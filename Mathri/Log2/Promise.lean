@@ -45,7 +45,7 @@ def anyLog2f (c : CertifiedLog2f)
   ⟨log2f, log2fOn, fun _ a => by cases a <;> exact Iff.rfl, ofLog2f c, h, thm⟩
 
 def ofLog2fCR (c : CertifiedLog2fCR) : Impl log2f :=
-  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.log2f_tmd", c.sound, none⟩
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.log2f_cell", c.sound, none⟩
 
 /-- The promise of `mathri_log2_<acc>`. -/
 def log2Promise (f : IR.Fn1D) : Acc → Prop

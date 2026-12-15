@@ -59,7 +59,7 @@ def altLogf (c c0 : CertifiedLogf) (h0 : ∀ m : IR.Mode, LogSpec32 (c0.fn.runM 
   ⟨logf, logfOn, fun _ a => by cases a <;> exact Iff.rfl, ofLogf c, anyLogf c0 h0 thm0, h, thm⟩
 
 def ofLogfCR (c : CertifiedLogfCR) : Impl logf :=
-  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.logf_tmd", c.sound, none⟩
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.logf_cell", c.sound, none⟩
 
 /-- The promise of `mathri_log_<acc>`. -/
 def logPromise (f : IR.Fn1D) : Acc → Prop

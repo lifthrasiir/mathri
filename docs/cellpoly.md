@@ -1,7 +1,8 @@
 # CellPoly: one polynomial for every rounding mode (sketch)
 
-This is where the binary32 `_cr` functions are going; `mathri_exp2f_cr` is the first, and
-`mathri_expf_cr` ([expf.md](expf.md#correct-rounding)) the second. It
+This is where the binary32 `_cr` functions are going; `mathri_exp2f_cr` is the first, then
+`mathri_expf_cr` ([expf.md](expf.md#correct-rounding)), `mathri_log2f_cr` and `mathri_logf_cr`
+([log2f.md](log2f.md#correct-rounding), [logf.md](logf.md#correct-rounding)). It
 consists of a generator in [`tools/cellpoly/`](../tools/cellpoly), the program it prints for `exp2f`, an
 exhaustive test, [`tests/exhaustive_cellpoly.c`](../tests/exhaustive_cellpoly.c), and the proof that the
 program is correctly rounded in every rounding mode, under one TMD axiom ([The proof](#the-proof)).
@@ -208,8 +209,9 @@ alone.
 
 - FMA: Horner's scheme with FMA, and Estrin's scheme (CGO 2023), need an exact emulation of FMA in
   the directed modes (the sign of `a·b + c - RN(a·b + c)`).
-- The other functions. `logf`, `log2f`, `sinhf` and the others need a reduction that is exact in
-  every mode. `sinf`, `cosf` and `tanf` also need Payne–Hanek reduction in every mode.
+- The other functions. `sinhf` and the others need a reduction that the proof bounds in every
+  mode, as for `expf` (rounded in the caller's mode) and `log2f` (exact in every mode). `sinf`,
+  `cosf` and `tanf` also need Payne–Hanek reduction in every mode.
 - Piecewise polynomials, split by bits of r (RLIBM-32), for the functions where one polynomial is
   not enough.
 - SPMD versions: the program has no branch on the main path besides the special inputs.

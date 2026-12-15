@@ -5,7 +5,7 @@ input by `tools/tmd_logf.c in` with MPFR (`tools/tmd_in.h`).
 For a finite binary32 `x > 0`, either `x` is listed in `logfInHard` together with the words of
 `RD(log x)` and `RU(log x)`, which differ only when `log x` is no binary32, or no binary32 at all
 lies within b(x) = c·2^-53·|log x| (c = 9 near 1, else 4) of `log x` (`b` is the error bound of the
-binary64 kernel, as for `mathri_logf_cr`, `Mathri.TMD.logf_tmd`). The list is 18 long: 17 inputs
+binary64 kernel, `logfB`). The list is 18 long: 17 inputs
 near a binary32, and `1`, where `log x = 0`.
 
 Audit: the list between the markers is the tool's output, byte for byte,
@@ -15,7 +15,7 @@ Audit: the list between the markers is the tool's output, byte for byte,
 -/
 module
 
-public import Mathri.Log.F32.CR.TMD
+public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import Mathri.F32.Interval
 
 @[expose] public section
@@ -23,6 +23,11 @@ public import Mathri.F32.Interval
 namespace Mathri.TMD
 
 open Mathri.F32 FloatLib.Floats Formats.BinaryInterchange
+
+/-- The error bound of the binary64 kernel (`Mathri.Log.F32.Spec`), the half-width `b(x)` of the
+axiom. -/
+noncomputable def logfB (x : ℝ) : ℝ :=
+  (if |x - 1| < 1 / 32 then 9 else 4) / 2 ^ 53 * |Real.log x|
 
 /-- The inputs with a binary32 other than `log x` within `b` of `log x`, with the words of the ends. -/
 def logfInHard : List (Nat × Nat × Nat) := [

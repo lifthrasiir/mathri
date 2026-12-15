@@ -33,6 +33,26 @@ open Mathri.Log.F32.IN (eq_of_near decomp ptOK ptOK_abs pt_far bits_of_val)
 open Mathri.F32 Mathri.LaneGeo Mathri.TMD Mathri.Log.F32.CR Mathri.Log2.F32 Mathri.Log2.F32.CR
   FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
+/-- `|v - 1| < 1/32` only for `|log2 v| < 1/20`. -/
+private theorem abs_logb_lt {v : ℝ} (hv : 0 < v) (h : |v - 1| < 1 / 32) : |Real.logb 2 v| < 1 / 20 := by
+  have h1 := abs_log_lt hv h
+  have l2 := Real.log_two_gt_d9
+  rw [Real.logb, abs_div, abs_of_pos (Real.log_pos one_lt_two), div_lt_iff₀ (Real.log_pos one_lt_two)]
+  linarith only [h1, l2]
+
+/-- `b(v) ≤ c·2^-53·|log2 v|`, with `c = 2` far from 1. -/
+private theorem log2fB_le {v : ℝ} (hv : 0 < v) {c : ℝ} (hc : c = 8 ∨ (c = 2 ∧ 1 / 20 ≤ |Real.logb 2 v|)) :
+    log2fB v ≤ c / 2 ^ 53 * |Real.logb 2 v| := by
+  unfold log2fB
+  have ha := abs_nonneg (Real.logb 2 v)
+  split_ifs with h1
+  · rcases hc with rfl | ⟨rfl, h⟩
+    · exact le_rfl
+    · exact absurd (abs_logb_lt hv h1) (not_lt.2 h)
+  · rcases hc with rfl | ⟨rfl, h⟩
+    · gcongr; norm_num
+    · exact le_rfl
+
 /-- What a lane says of an input within its margin: a power of two, or an input checked one by
 one. -/
 def Near (v : ℝ) : Prop :=

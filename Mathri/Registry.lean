@@ -69,11 +69,13 @@ public import Mathri.Exp2.F32.P0.Gen
 public import Mathri.Exp2.F64.Inst
 public import Mathri.Exp.F64.Inst
 public import Mathri.Log2.F32.Inst
+public import Mathri.Log2.F32.CR.CellPoly.Gen
 public import Mathri.Log2.F32.P0.Gen
 public import Mathri.Log2.F64.Inst
 public import Mathri.Log2.F64.P1.Gen
 public import Mathri.Log2.F32.P1.Gen
 public import Mathri.Log.F32.Inst
+public import Mathri.Log.F32.CR.CellPoly.Gen
 public import Mathri.Log.F32.P0.Gen
 public import Mathri.Log.F64.Inst
 public import Mathri.Atan.F32.Inst
@@ -254,13 +256,13 @@ def log2f : Fam where
   F := Log2.log2f
   ladder := [sole Log2.ofLog2f Log2.F32.P1.Gen.p1,
     memN Log2.ofLog2f Log2.F32.P0.Gen.certified Log2.F32.P0.Gen.noFma,
-    sole Log2.ofLog2fCR Log2.F32.Inst.cr]
+    sole Log2.ofLog2fCR Log2.F32.CR.CellPoly.Gen.cr]
 
 def logf : Fam where
   F := Log.logf
   ladder := [sole Log.ofLogf Log.F32.P1.Gen.p1,
     memN Log.ofLogf Log.F32.P0.Gen.certified Log.F32.P0.Gen.noFma,
-    sole Log.ofLogfCR Log.F32.Inst.cr]
+    sole Log.ofLogfCR Log.F32.CR.CellPoly.Gen.cr]
 
 def atanf : Fam where
   F := Atan.atanf
@@ -552,10 +554,6 @@ def dirs32 : List Dir32 :=
    ⟨"tanpif", .mk fun x => Real.tan (Real.pi * x), (¬ TMD.pifSpecial .tan ·), Pi.pi32In .tan,
      Pi.ofPi32In Pi.F32.IN.Inst.tanpif_in,
      fun _ h x hx hd => by rw [Erased.out_mk]; exact h.1 x hx fun n e => hd ⟨n, e⟩⟩,
-   ⟨"log2f", .mk (Real.logb 2), (0 < ·), Log2.log2fIn, Log2.ofLog2fIn Log2.F32.IN.Gen.certified,
-     fun _ h x hx hp => by rw [Erased.out_mk]; exact h.1 x hx hp⟩,
-   ⟨"logf", .mk Real.log, (0 < ·), Log.logfIn, Log.ofLogfIn Log.F32.IN.Gen.certified,
-     fun _ h x hx hp => by rw [Erased.out_mk]; exact h.1 x hx hp⟩,
    ⟨"atanf", .mk Real.arctan, fun _ => True, Atan.atanfIn, Atan.ofAtanfIn Atan.F32.IN.Inst.atanf_in,
      fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
    ⟨"asinf", .mk Real.arcsin, (|·| ≤ 1), Atan.asinfIn, Atan.ofAsinfIn Atan.F32.IN.Inst.asinf_in,
@@ -657,7 +655,15 @@ def crModes32 : List CRMode32 :=
      "Mathri.Exp2.F32.CR.Gen.spec"⟩,
    ⟨Exp.expf, .mk Real.exp, fun _ => True, Exp.ofExpfCR Exp.F32.CR.Gen.cr, rfl,
      fun {m} _ x hx _ _ => by rw [Erased.out_mk]; exact (Exp.F32.CR.Gen.spec m).1 x hx,
-     "Mathri.Exp.F32.CR.Gen.spec"⟩]
+     "Mathri.Exp.F32.CR.Gen.spec"⟩,
+   ⟨Log2.log2f, .mk fun x => Real.logb 2 x, fun x => 0 < x, Log2.ofLog2fCR Log2.F32.CR.CellPoly.Gen.cr,
+     rfl, fun {m} _ x hx hd _ => by
+       rw [Erased.out_mk]; exact (Log2.F32.CR.CellPoly.Gen.spec m).1 x hx hd,
+     "Mathri.Log2.F32.CR.CellPoly.Gen.spec"⟩,
+   ⟨Log.logf, .mk fun x => Real.log x, fun x => 0 < x, Log.ofLogfCR Log.F32.CR.CellPoly.Gen.cr,
+     rfl, fun {m} _ x hx hd _ => by
+       rw [Erased.out_mk]; exact (Log.F32.CR.CellPoly.Gen.spec m).1 x hx hd,
+     "Mathri.Log.F32.CR.CellPoly.Gen.spec"⟩]
 
 /-- The binary32 programs proved in every rounding mode (`Mathri.AnyMode32`): printed without the
 rounding-mode guard. -/

@@ -224,10 +224,10 @@ MATHRI_GRID32(MATHRI_DECL32, expf)
 /* log2f: for every finite binary32 x > 0, mathri_log2f_pN(x) is finite and within 2^N ulp of
    log2(x), and mathri_log2f_cr(x) is log2(x) correctly rounded to nearest-even; +-0 give -inf,
    x < 0 and -inf give NaN, +inf gives +inf, NaN gives NaN.
-   mathri_log2f_cr runs mathri_log2f_cr (Lean: Mathri.Log2.F32.Inst.cr (axiom: Mathri.TMD.log2f_tmd)),
+   mathri_log2f_cr runs mathri_log2f_cr (Lean: Mathri.Log2.F32.CR.CellPoly.Gen.cr (axiom: Mathri.TMD.log2f_cell)),
    mathri_log2f_p0 runs mathri_log2f_p0 (Lean: Mathri.Log2.F32.P0.Gen.certified),
    mathri_log2f_p1..p22 run mathri_log2f_p1 (Lean: Mathri.Log2.F32.P1.Gen.p1).
-   Without hardware FMA: mathri_log2f_cr runs mathri_log2f_cr (Lean: Mathri.Log2.F32.Inst.cr (axiom: Mathri.TMD.log2f_tmd)),
+   Without hardware FMA: mathri_log2f_cr runs mathri_log2f_cr (Lean: Mathri.Log2.F32.CR.CellPoly.Gen.cr (axiom: Mathri.TMD.log2f_cell)),
    mathri_log2f_p0..p22 run mathri_log2f_p0 (Lean: Mathri.Log2.F32.P0.Gen.noFma).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, log2f)
@@ -235,10 +235,10 @@ MATHRI_GRID32(MATHRI_DECL32, log2f)
 /* logf: for every finite binary32 x > 0, mathri_logf_pN(x) is finite and within 2^N ulp of
    log(x), and mathri_logf_cr(x) is log(x) correctly rounded to nearest-even; +-0 give -inf,
    x < 0 and -inf give NaN, +inf gives +inf, NaN gives NaN.
-   mathri_logf_cr runs mathri_logf_cr (Lean: Mathri.Log.F32.Inst.cr (axiom: Mathri.TMD.logf_tmd)),
+   mathri_logf_cr runs mathri_logf_cr (Lean: Mathri.Log.F32.CR.CellPoly.Gen.cr (axiom: Mathri.TMD.logf_cell)),
    mathri_logf_p0 runs mathri_logf_p0 (Lean: Mathri.Log.F32.P0.Gen.certified),
    mathri_logf_p1..p22 run mathri_logf_p1 (Lean: Mathri.Log.F32.P1.Gen.p1).
-   Without hardware FMA: mathri_logf_cr runs mathri_logf_cr (Lean: Mathri.Log.F32.Inst.cr (axiom: Mathri.TMD.logf_tmd)),
+   Without hardware FMA: mathri_logf_cr runs mathri_logf_cr (Lean: Mathri.Log.F32.CR.CellPoly.Gen.cr (axiom: Mathri.TMD.logf_cell)),
    mathri_logf_p0..p22 run mathri_logf_p0 (Lean: Mathri.Log.F32.P0.Gen.noFma).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, logf)

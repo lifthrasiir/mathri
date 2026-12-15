@@ -28,6 +28,19 @@ namespace Mathri.Log.F32.IN
 open Mathri.F32 Mathri.LaneGeo Mathri.TMD Mathri.Log.F32.CR Mathri.Log.F32
   FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
+/-- `b(v) ≤ c·2^-53·|log v|`, with `c = 4` far from 1. -/
+private theorem logfB_le {v : ℝ} (hv : 0 < v) {c : ℝ} (hc : c = 9 ∨ (c = 4 ∧ 1 / 31 ≤ |Real.log v|)) :
+    logfB v ≤ c / 2 ^ 53 * |Real.log v| := by
+  unfold logfB
+  have ha := abs_nonneg (Real.log v)
+  split_ifs with h1
+  · rcases hc with rfl | ⟨rfl, h⟩
+    · exact le_rfl
+    · exact absurd (abs_log_lt hv h1) (not_lt.2 h)
+  · rcases hc with rfl | ⟨rfl, h⟩
+    · gcongr; norm_num
+    · exact le_rfl
+
 /-- What a lane says of an input within its margin: its word is listed. -/
 def Near (v : ℝ) : Prop :=
   ∃ N E dd : ℕ, v = N * 2 ^ ulpE ((E : ℤ) - 151 + dd) ∧ N < 2 ^ 24 ∧

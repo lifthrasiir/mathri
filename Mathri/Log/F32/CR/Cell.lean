@@ -1,17 +1,15 @@
 /-
-The direct check of one input of the binary32 `log`, for the inputs that the lane checks of
-`Mathri.Log.F32.CR.Cert` leave out: `log x` lies in one rounding cell of the output, with room on
-both sides, by enclosures of `e^μ` at the cell's two midpoints (`Mathri.F32.expLt`, `expGt`).
+The direct check of one input of the binary32 `log` against one rounding cell of the output, for the
+inputs that lane checks leave out (`Mathri.Log.F32.IN.Cert` and the other families' certificates):
+`log x` lies in one rounding cell of the output, with room on both sides, by enclosures of `e^μ` at
+the cell's two midpoints (`Mathri.F32.expLt`, `expGt`).
 
 * `cellOK`: `log x ± t`, `0 ≤ t ≤ bn/bd`, lie strictly between the midpoints around `±Ng·2^(kk-47)`.
-* `hardCellOK`: a hard case of `Mathri.TMD.logfHard`, with no room.
-* `goodCellOK`: any other input, with room for `b(x)` (`Mathri.TMD.logfB`).
 * `logK`: the margin of the lane checks, `K/2^M`, `M = 82 - k`.
 -/
 module
 
 public import Mathri.F32.ExpEnc
-public import Mathri.Log.F32.CR.TMD
 public import Mathri.Sin.F32.CWFn
 
 @[expose] public section
@@ -55,20 +53,6 @@ def cellQ (neg : Bool) (Ng kk : ℕ) : ℚ := (if neg then -1 else 1) * Ng * 2 ^
 /-- The word `w` is finite with the value `wordQ w`. -/
 def wordOK (w : ℕ) : Bool :=
   Mathri.F32.decodes w ((wordQ w).1 / (wordQ w).2 : ℚ) && Nat.blt 0 (wordQ w).1
-
-/-- A hard case `(w, neg, Ng, kk)`: `log x` lies in the cell of its listed result. -/
-def hardCellOK (c : ℕ × Bool × ℕ × ℕ) : Bool :=
-  wordOK c.1 && cellOK false c.2.1 c.2.2.1 c.2.2.2 (wordQ c.1).1 (wordQ c.1).2 0 1 &&
-    Mathri.TMD.logfHard.lookup c.1 == some (cellWord c.2.1 c.2.2.1 c.2.2.2) &&
-    Mathri.F32.decodes (cellWord c.2.1 c.2.2.1 c.2.2.2) (cellQ c.2.1 c.2.2.1 c.2.2.2) &&
-    Nat.ble c.2.2.2 30
-
-/-- Any other input `(w, neg, Ng, kk, c)`: `log x ± b(x)` lie in one cell, `b(x) ≤ c·2^-53·|log x|`
-and `|log x| < (Ng + 1)·2^(kk-47)`. -/
-def goodCellOK (c : ℕ × Bool × ℕ × ℕ × ℕ) : Bool :=
-  wordOK c.1 && Nat.ble c.2.2.2.1 30 && (c.2.2.2.2 == 9 || c.2.2.2.2 == 4 && Nat.ble 20 c.2.2.2.1) &&
-    cellOK false c.2.1 c.2.2.1 c.2.2.2.1 (wordQ c.1).1 (wordQ c.1).2 (c.2.2.2.2 * (c.2.2.1 + 1))
-      (2 ^ (100 - c.2.2.2.1))
 
 /-- The margin `K` of the lane checks of the output binade `2^(k-24)`, against `M = 82 - k`:
 `(64c + 1)·2^(k-82)`, `c = 9` near 1 and 4 elsewhere. -/

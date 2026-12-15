@@ -66,8 +66,8 @@ When `MATHRI_IMPLS` is set to 1 (typically for tests), `mathri.h` also declares 
 | **[`hypotf`](docs/hypotf.md)** | 31.0 / 4.0 | 33.0 / 4.0 | 33.0 / 4.0 | 59.4 / 6.5 | — |
 | **[`log`](docs/log.md)** | 49.6 / 18.4 | 83.5 / 19.6 | 53.9 / 13.0 | 104 / 24.7 | [`log_tmd`](Mathri/Log/F64/CR/TMD.lean#L35) |
 | **[`log2`](docs/log2.md)** | 50.2 / 18.8 | 82.4 / 17.6 | 50.6 / 12.0 | 100 / 22.5 | [`log2_tmd`](Mathri/Log2/F64/CR/TMD.lean#L36) |
-| **[`log2f`](docs/log2f.md)** | 43.3 / 5.5 | 68.9 / 10.0 | 44.0 / 9.0 | 92.3 / 13.5 | ([`log2f_tmd`](Mathri/Log2/F32/CR/TMD.lean#L44)) |
-| **[`logf`](docs/logf.md)** | 36.0 / 6.0 | 75.5 / 11.4 | 47.3 / 9.0 | 97.1 / 15.1 | ([`logf_tmd`](Mathri/Log/F32/CR/TMD.lean#L70)) |
+| **[`log2f`](docs/log2f.md)** | 43.3 / 5.5 | not yet measured | 44.0 / 9.0 | 92.3 / 13.5 | ([`log2f_cell`](Mathri/Log2/F32/CR/CellPoly/TMD.lean#L255)) |
+| **[`logf`](docs/logf.md)** | 36.0 / 6.0 | not yet measured | 47.3 / 9.0 | 97.1 / 15.1 | ([`logf_cell`](Mathri/Log/F32/CR/CellPoly/TMD.lean#L144)) |
 | **[`pow`](docs/pow.md)** | 91.0 / 32.1 | 149 / 59.7 | 132 / 40.4 |  | [`pow_tmd`](Mathri/Pow/F64/CR/TMD.lean#L50) |
 | **[`powf`](docs/powf.md)** | 72.3 / 9.3 | 128 / 34.0 | 124 / 30.4 |  | [`powf_tmd`](Mathri/Pow/F32/CR/TMD.lean#L69) |
 | **[`pown`](docs/pow.md)** | — | 114 / 49.5 | 98.9 / 33.0 |  | [`pow_tmd`](Mathri/Pow/F64/CR/TMD.lean#L50) (`\|n\| ≤ 2^53`) |
