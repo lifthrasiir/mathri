@@ -4,10 +4,14 @@
    P >= 0 (pN): within 2^P ulp of sqrt(x^2 + y^2), or +inf where that bound passes the largest
    finite value (Mathri.Hypot.HypotSpec64).
    Both: +inf on an infinite input (even with a NaN), else NaN on a NaN, +0 on two zeros.
+   With -DMATHRI_TEST_DIR (P < 0, a function correctly rounded in every mode, Mathri.Dir64Of2; build
+   with -frounding-math): also in RD, RU and RZ, bit for bit against the rounding of that mode
+   (tests/dir64.h), the largest finite value toward zero past it; the special results as in RN.
 
-   The pairs: random words; close exponents; y near sqrt(m^2 - x^2) for a binary64 midpoint m
-   (the hard cases of rounding); exact midpoints from Pythagorean triples; y much smaller than x,
-   aimed at a midpoint m = x + (k + 1/2) ulp(x); near the overflow threshold; subnormals; exponent
+   The pairs: random words; close exponents; y near sqrt(m^2 - x^2) for a binary64 midpoint or
+   value m (the hard cases of rounding to nearest and of the directed roundings); exact midpoints
+   from Pythagorean triples; y much smaller than x, aimed at a midpoint m = x + (k + 1/2) ulp(x) or a
+   value x + k ulp(x); near the overflow threshold; subnormals; exponent
    gaps around the clamp; the special words.
 
    cc -O2 -DFN=mathri_impl_hypot_cr -DP=-1 random_hypot.c mathri.o -lmpfr -lgmp; ./a.out [N] */
@@ -17,6 +21,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef MATHRI_TEST_DIR
+#include "dir64.h"
+#endif
 
 double FN(double, double);
 
@@ -39,6 +46,17 @@ static void bad(double x, double y, double got, const char *why) {
 }
 
 static void check(double x, double y) {
+#ifdef MATHRI_TEST_DIR
+  /* the directed modes first: the specials (as in RN) and the roundings of sqrt(x^2 + y^2) */
+  {
+    int db = 0;
+    mpfr_set_d(mx, x, MPFR_RNDN);
+    mpfr_set_d(my, y, MPFR_RNDN);
+    int inex = mpfr_hypot(mh, mx, my, MPFR_RNDD); /* +inf on an infinite input, NaN on a NaN */
+    DIR64_CHECK(mh, inex, FN(x, y), db);
+    if (db) bad(x, y, NAN, "directed");
+  }
+#endif
   double got = FN(x, y);
   ntest++;
   uint64_t ax = b64(x) & 0x7fffffffffffffffu, ay = b64(y) & 0x7fffffffffffffffu;
@@ -81,7 +99,7 @@ static void check(double x, double y) {
 #endif
 }
 
-/* y with x^2 + y^2 close to (c2p1·2^e)^2 / 4, the square of the midpoint (c2p1 odd). */
+/* y with x^2 + y^2 close to (c2p1·2^e)^2 / 4: the square of a midpoint (c2p1 odd) or a value (even). */
 static double y_for(double X, uint64_t c2p1, int e) {
   mpfr_set_ui(mt, c2p1, MPFR_RNDN);
   mpfr_mul_2si(mt, mt, e - 1, MPFR_RNDN);
@@ -111,7 +129,7 @@ int main(int argc, char **argv) {
     double X = ldexp((double)xi, e - 52);
     uint64_t ci = (rnd64() % (1ull << 52)) | (1ull << 52);
     int f = e + (int)(rnd64() % 2);
-    double y0 = y_for(X, 2 * ci + 1, f - 52);
+    double y0 = y_for(X, 2 * ci + (i & 1), f - 52); /* a midpoint or a value */
     if (y0 <= 0 || y0 > X) continue;
     for (int k = -2; k <= 2; k++) {
       double y = f64(b64(y0) + k);
@@ -125,7 +143,7 @@ int main(int argc, char **argv) {
     uint64_t xi = (rnd64() % (1ull << 52)) | (1ull << 52);
     double X = ldexp((double)xi, e - 52);
     uint64_t k = rnd64() & 1 ? rnd64() % 4 : rnd64() % 64;
-    double y0 = y_for(X, 2 * (xi + k) + 1, e - 52);
+    double y0 = y_for(X, 2 * (xi + k) + (i & 1), e - 52); /* a midpoint or a value */
     if (y0 <= 0) continue;
     for (int j = -3; j <= 3; j++) check(X, f64(b64(y0) + j));
   }

@@ -106,8 +106,9 @@ def exp2In : InFamily IR.Fn1DI where
   progs := .f64
   promise f := Exp2Spec64In f.run
   doc := "for every finite binary64 x, mathri_exp2_in(x) is [lo, hi] with lo <= 2^x <= hi and no
-   finite binary64 strictly between lo and hi (lo == hi when 2^x is a binary64; hi = +inf above the
-   largest finite value); +inf gives [+inf, +inf], -inf gives [+0, +0], NaN gives [NaN, NaN]."
+   finite binary64 strictly between lo and hi (lo == hi exactly when 2^x is a binary64; [+0, 2^-1074]
+   where 2^x < 2^-1074; hi = +inf above the largest finite value); +inf gives [+inf, +inf], -inf
+   gives [+0, +0], NaN gives [NaN, NaN]."
 
 /-- The interval `exp2` with FMA, and its FMA-free variant. -/
 def ofExp2In (c n : CertifiedExp2In) : InImpl exp2In :=

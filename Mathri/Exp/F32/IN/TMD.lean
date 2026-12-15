@@ -2,11 +2,12 @@
 The one axiom of `mathri_expf_in`: the strict table-maker's dilemma, decided for every binary32
 input by `tools/tmd_expf.c in` with MPFR (`tools/tmd_in.h`).
 
-For a finite binary32 `x` with `-150·log 2 < x < 128·log 2` and `|x| ≥ 2^-24`, either `x` is listed in
-`expfInHard` together with the words of `RD(e^x)` and `RU(e^x)`, which differ only when `e^x` is no
-binary32, or no binary32 at all lies within `b(x) = 13·2^-55·e^x` of `e^x` (`b` is the error bound of the binary64 kernel, as for
-`mathri_expf_cr`, `Mathri.TMD.expf_tmd`). Below `2^-24`, `e^x` lies within `b` of `1` and the
-program takes its own path; outside the range the result is beyond the finite binary32 values.
+For a finite binary32 `x` with `-150·log 2 < x < 128·log 2` and `|x| ≥ 2^-24`, either `x` is
+listed in `expfInHard` together with the words of `RD(e^x)` and `RU(e^x)`, which differ only when
+`e^x` is no binary32, or no binary32 at all lies within `b(x) = 13·2^-55·e^x` of `e^x` (`expfB`,
+the error bound of the binary64 kernel, `Mathri.Exp.efKer_spec`). Below `2^-24`, `e^x` lies within
+`b` of `1` and the program takes its own path; outside the range the result is beyond the finite
+binary32 values.
 
 Audit: the list between the markers is the tool's output, byte for byte,
 
@@ -15,7 +16,6 @@ Audit: the list between the markers is the tool's output, byte for byte,
 -/
 module
 
-public import Mathri.Exp.F32.CR.TMD
 public import Mathri.F32.Interval
 
 @[expose] public section
@@ -23,6 +23,10 @@ public import Mathri.F32.Interval
 namespace Mathri.TMD
 
 open Mathri.F32 FloatLib.Floats Formats.BinaryInterchange
+
+/-- The half-width of the interval that the axiom says holds no binary32: the error bound of the
+binary64 kernel. -/
+noncomputable def expfB (x : ℝ) : ℝ := 13 / 2 ^ 55 * Real.exp x
 
 /-- The inputs with a binary32 within `b` of `e^x`, with the words of the ends. -/
 def expfInHard : List (Nat × Nat × Nat) := [

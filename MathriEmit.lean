@@ -80,12 +80,14 @@ structure Prog where
   vtheorem : Option String := none
   /-- The same for the FMA-free variant (`Member.nofmaSpmd`). -/
   nvtheorem : Option String := none
+  /-- The axiom of the SPMD versions' program, when it is not the scalar one (`vtheorem`). -/
+  vaxiom : Option String := none
   /-- The FMA-free variant, under the same name: its definitions and its theorem. -/
   nf : Option (Code × (Nat → Code) × String)
   /-- An interval version (`mathri_<func>_in`, `Mathri.InFamily`): `acc` is not its promise. -/
   ival : Bool := false
   /-- The strict interval version whose ends the directed modes return (`Mathri.Dir32`,
-  `Mathri.Dir32Of2`, `Mathri.Dir64`): its public name and the theorem. -/
+  `Mathri.Dir32Of2`, `Mathri.Dir64`, `Mathri.Dir64Of2`): its public name and the theorem. -/
   dir : Option (String × String) := none
   /-- The theorem that the program keeps its promise in every rounding mode
   (`Mathri.Registry.anyModes32`, `anyModes32Of2`): it is printed without the rounding-mode
@@ -100,6 +102,9 @@ structure Prog where
   /-- The theorem that the correctly rounded program rounds in every mode itself
   (`Mathri.Registry.crModes32`): it is printed without the guard and without a cold path. -/
   crMode : Option String := none
+  /-- The same for the SPMD versions' program when it is not the scalar one
+  (`Mathri.Registry.crModes32Spmd`): they are printed without the guard as well. -/
+  vcrMode : Option String := none
 
 def lanesOf (is64 : Bool) : List Nat := if is64 then Vec.lanes64 else Vec.lanes32
 
@@ -159,57 +164,65 @@ def progOf {Fn : Type} (F : Family Fn) (work : Bool) (m : Member F) : Except Str
     if fails && i.noFail.isNone && F.mayFail.isNone then
       throw s!"{name}: can fail, without the proof that no run fails"
   -- the SPMD versions' program: the member's own, or one with the same name, promise and FMA
-  let (vfn, vtheorem) ← match m.spmd with
-    | none => pure (m.impl.fn, none)
+  let (vfn, vtheorem, vaxiom) ← match m.spmd with
+    | none => pure (m.impl.fn, none, none)
     | some v =>
       if k.name v.fn != name then throw s!"{name}: its SPMD program is named {k.name v.fn}"
       if v.acc != m.impl.acc then throw s!"{name}: its SPMD program promises something else"
       if k.hasFma v.fn != k.hasFma m.impl.fn then throw s!"{name}: its SPMD program differs in FMA"
-      pure (v.fn, some v.theorem_)
+      pure (v.fn, some v.theorem_, v.axiom_)
   return { name, func := F.name, is64 := k.is64, acc := m.impl.acc, work,
            sig := Sig.of k.arity k.intArg,
            theorem_ := m.impl.theorem_,
            axiom_ := m.impl.axiom_, fma := k.hasFma m.impl.fn, fails, code := printFn k m.impl.fn,
-           vcode := printVec k vfn, vtheorem, nvtheorem, nf }
+           vcode := printVec k vfn, vtheorem, nvtheorem, vaxiom, nf }
 
 def printInFn : {Fn : Type} → InKind Fn → Fn → Code
   | _, .f32, f => fun fs => fn1i { f with name := implName f.name } fs
   | _, .f32x2, f => fun fs => fn2i { f with name := implName f.name } fs
   | _, .f64x2, f => fun fs => fn2di { f with name := implName f.name } fs
   | _, .f64, f => fun fs => fn1di { f with name := implName f.name } fs
+  | _, .f32n, f => fun fs => fn2ni { f with name := implName f.name } fs
+  | _, .f64n, f => fun fs => fn2ndi { f with name := implName f.name } fs
 
 def printInVec : {Fn : Type} → InKind Fn → Fn → Nat → Code
   | _, .f32, f, L => fun fs => Vec.fn1i L { f with name := implName f.name } fs
   | _, .f32x2, f, L => fun fs => Vec.fn2i L { f with name := implName f.name } fs
   | _, .f64x2, f, L => fun fs => Vec.fn2di L { f with name := implName f.name } fs
   | _, .f64, f, L => fun fs => Vec.fn1di L { f with name := implName f.name } fs
+  | _, .f32n, f, L => fun fs => Vec.fn2ni L { f with name := implName f.name } fs
+  | _, .f64n, f, L => fun fs => Vec.fn2ndi L { f with name := implName f.name } fs
 
 /-- `c` with the cold path of the directed modes (`MATHRI_RM_DIR`, `MATHRI_RM_DIRV` on `L` lanes;
 `MATHRI_RM_DIR2`, `MATHRI_RM_DIRV2` for two arguments) in place of the rounding-mode guard's
 (`MATHRI_RM_RETRY`, `MATHRI_RM_RETRY2`): it returns the end of `g`, the public name of a strict
 interval version, that the mode selects. -/
-def dirCode (g : String) (is64 two : Bool) (L : Option Nat) (c : Code) : Code := fun fs => do
+def dirCode (g : String) (is64 two : Bool) (L : Option Nat) (c : Code) (int : Bool := false) :
+    Code := fun fs => do
   let (p, fs') ← c fs
-  let n := if two then "2" else ""
+  let n := if int then "I2" else if two then "2" else ""
   let pre := s!"MATHRI_RM_RETRY{n}("
   let (first, rest) := match p.defn.splitOn "\n" with
     | f :: r => (f, r)
     | [] => ("", [])
   if !first.startsWith pre || !first.endsWith ")" then
     throw s!"{g}: the directed modes of a program without the plain guard: {first}"
-  let (st, ty, f) ← match ((first.drop pre.length).dropEnd 1).toString.splitOn ", " with
-    | [st, ty, f] => pure (st, ty, f)
+  let (st, ty, ni, f) ← match ((first.drop pre.length).dropEnd 1).toString.splitOn ", " with
+    | [st, ty, f] =>
+        if int then throw s!"{g}: an unexpected guard: {first}" else pure (st, ty, "", f)
+    | [st, ty, ni, f] =>
+        if int then pure (st, ty, ni ++ ", ", f) else throw s!"{g}: an unexpected guard: {first}"
     | _ => throw s!"{g}: an unexpected guard: {first}"
   let line := match L with
-    | none => s!"MATHRI_RM_DIR{n}({st}, {ty}, {f}, {g}, mathri_f{if is64 then 64 else 32}_in)"
+    | none => s!"MATHRI_RM_DIR{n}({st}, {ty}, {ni}{f}, {g}, mathri_f{if is64 then 64 else 32}_in)"
     | some L =>
       let I := if is64 then s!"mathri_i64x{L}" else s!"mathri_m32x{L}"
-      s!"MATHRI_RM_DIRV{n}({st}, {ty}, {I}, {f}, {g}_x{L}, {ty}_in)"
+      s!"MATHRI_RM_DIRV{n}({st}, {ty}, {ni}{I}, {f}, {g}_x{L}, {ty}_in)"
   return ({ p with defn := "\n".intercalate (line :: rest) }, fs')
 
-/-- A family's entry in `Mathri.Registry.dirs32`, `Mathri.Registry.dirs32Of2` or
-`Mathri.Registry.dirs64`: its name, the name of its interval family, the public name of the interval
-version, its arguments, its format, the theorem and the list. -/
+/-- A family's entry in `Mathri.Registry.dirs32`, `Mathri.Registry.dirs32Of2`,
+`Mathri.Registry.dirs64` or `Mathri.Registry.dirs64Of2`: its name, the name of its interval family,
+the public name of the interval version, its arguments, its format, the theorem and the list. -/
 structure DirRef where
   func : String
   inName : String
@@ -218,33 +231,45 @@ structure DirRef where
   is64 : Bool
   theorem_ : String
   reg : String
+  /-- The second argument is an integer (`Mathri.Dir32N`). -/
+  int : Bool := false
 
 def DirRef.of1 (d : Dir32) : DirRef :=
   ⟨d.func, d.inF.name, d.inF.progs.name d.impl.fn, false, false,
-   s!"Mathri.Dir32.isRound ({d.func} in Mathri.Registry.dirs32)", "dirs32"⟩
+   s!"Mathri.Dir32.isRound ({d.func} in Mathri.Registry.dirs32)", "dirs32", false⟩
 
 def DirRef.of2 (d : Dir32Of2) : DirRef :=
   ⟨d.func, d.inF.name, d.inF.progs.name d.impl.fn, true, false,
-   s!"Mathri.Dir32Of2.isRound ({d.func} in Mathri.Registry.dirs32Of2)", "dirs32Of2"⟩
+   s!"Mathri.Dir32Of2.isRound ({d.func} in Mathri.Registry.dirs32Of2)", "dirs32Of2", false⟩
 
 def DirRef.of64 (d : Dir64) : DirRef :=
   ⟨d.func, d.inF.name, d.inF.progs.name d.impl.fn, false, true,
-   s!"Mathri.Dir64.isRound ({d.func} in Mathri.Registry.dirs64)", "dirs64"⟩
+   s!"Mathri.Dir64.isRound ({d.func} in Mathri.Registry.dirs64)", "dirs64", false⟩
 
-/-- Every directed-mode entry: binary32 of one argument and of two, binary64 of one. -/
+def DirRef.of64Of2 (d : Dir64Of2) : DirRef :=
+  ⟨d.func, d.inF.name, d.inF.progs.name d.impl.fn, true, true,
+   s!"Mathri.Dir64Of2.isRound ({d.func} in Mathri.Registry.dirs64Of2)", "dirs64Of2", false⟩
+
+def DirRef.ofN (d : Dir32N) : DirRef :=
+  ⟨d.func, d.inF.name, d.inF.progs.name d.impl.fn, true, false,
+   s!"Mathri.Dir32N.isRound ({d.func} in Mathri.Registry.dirs32N)", "dirs32N", true⟩
+
+/-- Every directed-mode entry: binary32 and binary64, of one argument, of two, and of a float and
+an integer. -/
 def dirRefs : List DirRef :=
-  Registry.dirs32.map .of1 ++ Registry.dirs32Of2.map .of2 ++ Registry.dirs64.map .of64
+  Registry.dirs32.map .of1 ++ Registry.dirs32Of2.map .of2 ++ Registry.dirs64.map .of64 ++
+    Registry.dirs64Of2.map .of64Of2 ++ Registry.dirs32N.map .ofN
 
 /-- `p` with the directed modes of `d`, when it is the correctly rounded program of `d`'s family. -/
 def withDir (p : Prog) (d : Option DirRef) : Except String Prog := do
   let some d := d | return p
   if p.acc != .cr || p.work || p.ival then return p
-  if p.is64 != d.is64 || p.sig != (if d.two then .two else .one) then
+  if p.is64 != d.is64 || p.sig != (if d.int then .int else if d.two then .two else .one) then
     throw s!"{p.name}: directed modes for a program that is not binary{if d.is64 then 64 else 32} of {if d.two then 2 else 1} argument(s)"
   if p.fails then throw s!"{p.name}: directed modes for a program that can fail"
   let g := d.g
   if g != s!"mathri_{d.inName}_in" then throw s!"{g}: not the interval version of {d.inName}"
-  let wrap (c : Code) (L : Option Nat) : Code := dirCode g d.is64 d.two L c
+  let wrap (c : Code) (L : Option Nat) : Code := dirCode g d.is64 d.two L c d.int
   return { p with code := wrap p.code none, vcode := fun L => wrap (p.vcode L) (some L),
                   nf := p.nf.map fun (c, v, t) => (wrap c none, fun L => wrap (v L) (some L), t),
                   dir := some (g, d.theorem_) }
@@ -263,9 +288,14 @@ for the directed modes. -/
 def crRefs : List (String × String × String) :=
   Registry.crModes32.map fun c => (c.F.progs.name c.impl.fn, c.impl.theorem_, c.theorem_)
 
+/-- The entries of `Mathri.Registry.crModes32Spmd`: the program's name, the theorem of its SPMD
+versions' program and the theorem for the directed modes. -/
+def crSpmdRefs : List (String × String × String) :=
+  Registry.crModes32Spmd.map fun c => (c.F.progs.name c.impl.fn, c.impl.theorem_, c.theorem_)
+
 /-- `p` without the rounding-mode guard when an entry of `Mathri.Registry.crModes32` proves that the
 correctly rounded program rounds in every mode itself: the scalar program, and the SPMD versions
-when they run the same program. -/
+when they run the same program or one that an entry of `crModes32Spmd` proves the same of. -/
 def withCR (p : Prog) : Except String Prog := do
   let some (_, implThm, t) := crRefs.find? (·.1 == p.name) | return p
   if p.is64 || p.sig != .one || p.ival || p.acc != .cr || p.work then
@@ -276,8 +306,15 @@ def withCR (p : Prog) : Except String Prog := do
   if p.nf.isSome then throw s!"{p.name}: rounding in every mode with an FMA-free variant"
   if implThm != p.theorem_ then
     throw s!"{p.name}: the program proved in every mode is not the one printed"
-  let vcode := if p.vtheorem.isNone then fun L => anyCode p.name (p.vcode L) else p.vcode
-  return { p with code := anyCode p.name p.code, vcode, crMode := some t }
+  let (vcode, vcrMode) ← match p.vtheorem, crSpmdRefs.find? (·.1 == p.name) with
+    | none, none => pure (fun L => anyCode p.name (p.vcode L), none)
+    | none, some _ => throw s!"{p.name}: in Registry.crModes32Spmd without an SPMD program of its own"
+    | some _, none => pure (p.vcode, none)
+    | some vt, some (_, vThm, t') =>
+      if vThm != vt then
+        throw s!"{p.name}: the SPMD program proved in every mode is not the one printed"
+      pure (fun L => anyCode p.name (p.vcode L), some t')
+  return { p with code := anyCode p.name p.code, vcode, crMode := some t, vcrMode }
 
 /-- An entry of `Mathri.Registry.anyModes32` or `anyModes32Of2` (`two`): the program's name, its
 own theorem and the theorem for every mode. -/
@@ -399,7 +436,7 @@ def progOfIn {Fn : Type} (F : InFamily Fn) (i : InImpl F) : Except String Prog :
     if k.hasFail v.fn then throw s!"{name}: an interval version that can fail"
     if !k.hasFma i.fn then throw s!"{name}: an FMA-free variant of a program without FMA"
   return { name, func := F.name, is64 := k.is64, acc := .cr, work := false,
-           sig := Sig.of k.arity false,
+           sig := Sig.of k.arity k.intArg,
            theorem_ := i.theorem_, axiom_ := i.axiom_, fma := k.hasFma i.fn,
            code := printInFn k i.fn, vcode := printInVec k i.fn,
            nf := i.nf.map fun v => (printInFn k v.fn, printInVec k v.fn, v.theorem_), ival := true }
@@ -771,8 +808,9 @@ def implRows (p : Prog) : String := Id.run do
   let m := match p.M with
     | some M => if M.den = 1 then s!"{M.num}.0" else s!"{M.num}.0 / {M.den}.0"
     | none => "0.0"
+  let vax := if p.vtheorem.isSome then (match p.vaxiom with | some a => cstr a | none => "0") else ax
   let row (L : Nat) (sym thm : String) (nofma : Bool) :=
-    s!"  \{{cstr p.name}, {cstr p.func}, {if p.is64 then 64 else 32}, {if p.ival then -2 else p.acc.code}, {m}, {L}, {p.sig.code}, {flags nofma}, {cstr thm}, {ax}, (mathri_fnptr){sym}},\n"
+    s!"  \{{cstr p.name}, {cstr p.func}, {if p.is64 then 64 else 32}, {if p.ival then -2 else p.acc.code}, {m}, {L}, {p.sig.code}, {flags nofma}, {cstr thm}, {if L = 1 then ax else vax}, (mathri_fnptr){sym}},\n"
   let one (L : Nat) (sym : String) : String :=
     let thm := if L = 1 then p.theorem_ else p.vtheorem.getD p.theorem_
     match p.nf with
@@ -842,6 +880,10 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln s!"Registry.{d.reg}: {d.func} twice"; return 1
     if !progs.any (·.dir.map (·.1) == some s!"mathri_{d.func}_in") then
       IO.eprintln s!"Registry.{d.reg}: {d.func} reaches no correctly rounded program"; return 1
+  -- every entry of `crModes32Spmd` reaches the SPMD versions of a program
+  for (n, _, _) in crSpmdRefs do
+    if !progs.any (fun q => q.vcrMode.isSome && q.name == n) then
+      IO.eprintln s!"Registry.crModes32Spmd: {n} reaches no program"; return 1
   -- every entry of `crModes32` reaches a program
   for (n, _, _) in crRefs do
     if !progs.any (fun q => q.crMode.isSome && q.name == n) then
@@ -933,9 +975,12 @@ def main (args : List String) : IO UInt32 := do
       match emitOne p.name p.fma (p.vcode L) (p.nf.map (·.2.1 L)) funs with
       | .ok (_, s, r, fs) =>
         let vt := match p.vtheorem, p.nvtheorem with
-          | some t, some n => s!"\n   Lean: {t}\n   Without hardware FMA, Lean: {n} */\n"
-          | some t, none => s!"\n   Lean: {t} */\n"
-          | none, _ => " */\n"
+          | some t, some n => s!"\n   {lean t p.vaxiom}\n   Without hardware FMA, Lean: {n}"
+          | some t, none => s!"\n   {lean t p.vaxiom}"
+          | none, _ => ""
+        let vt := vt ++ (match p.vcrMode with
+          | some t => s!"\n   In the directed rounding modes: correctly rounded in that mode, without the rounding-mode guard, Lean: {t}"
+          | none => "") ++ " */\n"
         text := text ++ s!"\n/* {implName p.name}, lane by lane on {L} lanes.{vt}" ++ o ++ s ++ c
         funs := fs
         refs := refs ++ r

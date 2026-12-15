@@ -1,5 +1,6 @@
 module
 
+public import Mathri.Asinh.F32.CR.CellPoly.Inst
 public import Mathri.Asinh.F32.CR.TMD
 public import Mathri.Asinh.F32.Core
 public import Mathri.Asinh.F32.Err
@@ -90,6 +91,7 @@ public import Mathri.Asinh.F64.IN.Fast
 public import Mathri.Asinh.F64.IN.Fn
 public import Mathri.Asinh.F64.IN.Inst
 public import Mathri.Asinh.F64.IN.LinAcc
+public import Mathri.Asinh.F64.IN.NoFma.Fast
 public import Mathri.Asinh.F64.IN.Promise
 public import Mathri.Asinh.F64.IN.Spec
 public import Mathri.Asinh.F64.IN.TMD
@@ -106,7 +108,10 @@ public import Mathri.Atan.F32.AsinKer
 public import Mathri.Atan.F32.AsinRed
 public import Mathri.Atan.F32.AtanKer
 public import Mathri.Atan.F32.Core
-public import Mathri.Atan.F32.CR.TMD
+public import Mathri.Atan.F32.CR.CellPoly.AcosGen
+public import Mathri.Atan.F32.CR.CellPoly.AsinGen
+public import Mathri.Atan.F32.CR.CellPoly.Gen
+public import Mathri.Atan.F32.CR.CellPoly.TMD
 public import Mathri.Atan.F32.Data
 public import Mathri.Atan.F32.Err
 public import Mathri.Atan.F32.Fn
@@ -205,6 +210,7 @@ public import Mathri.Atan.F64.IN.LinAtan
 public import Mathri.Atan.F64.IN.Spec
 public import Mathri.Atan.F64.IN.SpecAsin
 public import Mathri.Atan.F64.IN.SpecAtan
+public import Mathri.Atan.F64.IN.Strict
 public import Mathri.Atan.F64.IN.TMD
 public import Mathri.Atan.F64.Kernel
 public import Mathri.Atan.F64.P0.Core
@@ -287,6 +293,7 @@ public import Mathri.Atan2.F64.CR.TinyFn
 public import Mathri.Atan2.F64.CR.TinyRound
 public import Mathri.Atan2.F64.Fn
 public import Mathri.Atan2.F64.Gen
+public import Mathri.Atan2.F64.IN.TMD
 public import Mathri.Atan2.F64.P0.Inst
 public import Mathri.Atan2.F64.P0.Spec
 public import Mathri.Atan2.F64.Spec
@@ -322,7 +329,13 @@ public import Mathri.Cos.Promise
 public import Mathri.Cos.Spec
 public import Mathri.Emit.C
 public import Mathri.Emit.CVec
+public import Mathri.Exp.F32.CR.Err
+public import Mathri.Exp.F32.CR.Fn
+public import Mathri.Exp.F32.CR.Gen
+public import Mathri.Exp.F32.CR.Poly
+public import Mathri.Exp.F32.CR.Spec
 public import Mathri.Exp.F32.CR.TMD
+public import Mathri.Exp.F32.CR.Tiny
 public import Mathri.Exp.F32.Fn
 public import Mathri.Exp.F32.Inst
 public import Mathri.Exp.F32.Kernel
@@ -346,6 +359,7 @@ public import Mathri.Exp.F64.Fn
 public import Mathri.Exp.F64.IN.Fn
 public import Mathri.Exp.F64.IN.Gen
 public import Mathri.Exp.F64.IN.Spec
+public import Mathri.Exp.F64.IN.Strict
 public import Mathri.Exp.F64.IN.TMD
 public import Mathri.Exp.F64.IN.Tiny
 public import Mathri.Exp.F64.IN.TinyErr
@@ -445,6 +459,7 @@ public import Mathri.F64.EFT
 public import Mathri.F64.Ends
 public import Mathri.F64.EndsS
 public import Mathri.F64.EndsSIR
+public import Mathri.F64.EndsX
 public import Mathri.F64.EndsZ
 public import Mathri.F64.ExcIR
 public import Mathri.F64.FastSum
@@ -505,12 +520,16 @@ public import Mathri.Hypot.Lines
 public import Mathri.Hypot.Promise
 public import Mathri.Hypot.Spec
 public import Mathri.IR
+public import Mathri.IR.IntervalN
 public import Mathri.IR.Lin
 public import Mathri.IR.LinGen
 public import Mathri.IR.LinLimb
 public import Mathri.IR.LinMul
 public import Mathri.IR.LinNoFail
-public import Mathri.Log.F32.CR.TMD
+public import Mathri.Log.F32.CR.CellPoly.Err
+public import Mathri.Log.F32.CR.CellPoly.Gen
+public import Mathri.Log.F32.CR.CellPoly.Spec
+public import Mathri.Log.F32.CR.CellPoly.TMD
 public import Mathri.Log.F32.Fn
 public import Mathri.Log.F32.Inst
 public import Mathri.Log.F32.P0.Fn
@@ -531,6 +550,7 @@ public import Mathri.Log.F64.IN.Fn
 public import Mathri.Log.F64.IN.Gen
 public import Mathri.Log.F64.IN.LinAcc
 public import Mathri.Log.F64.IN.Spec
+public import Mathri.Log.F64.IN.Strict
 public import Mathri.Log.F64.IN.TMD
 public import Mathri.Log.F64.Inst
 public import Mathri.Log.F64.NoFma.Core
@@ -543,7 +563,14 @@ public import Mathri.Log.F64.P1.Spec
 public import Mathri.Log.F64.Spec
 public import Mathri.Log.Promise
 public import Mathri.Log.Spec
-public import Mathri.Log2.F32.CR.TMD
+public import Mathri.Log2.F32.CR.CellPoly.Err
+public import Mathri.Log2.F32.CR.CellPoly.Fn
+public import Mathri.Log2.F32.CR.CellPoly.Gen
+public import Mathri.Log2.F32.CR.CellPoly.Near
+public import Mathri.Log2.F32.CR.CellPoly.Poly
+public import Mathri.Log2.F32.CR.CellPoly.Shell
+public import Mathri.Log2.F32.CR.CellPoly.Spec
+public import Mathri.Log2.F32.CR.CellPoly.TMD
 public import Mathri.Log2.F32.Err
 public import Mathri.Log2.F32.Fn
 public import Mathri.Log2.F32.Inst
@@ -587,6 +614,7 @@ public import Mathri.Log2.F64.IN.Gen
 public import Mathri.Log2.F64.IN.LinAcc
 public import Mathri.Log2.F64.IN.LinOut
 public import Mathri.Log2.F64.IN.Spec
+public import Mathri.Log2.F64.IN.Strict
 public import Mathri.Log2.F64.IN.TMD
 public import Mathri.Log2.F64.Inst
 public import Mathri.Log2.F64.Kernel
@@ -624,6 +652,8 @@ public import Mathri.Log2.Promise
 public import Mathri.Log2.Red
 public import Mathri.Log2.Spec
 public import Mathri.Log2.Table
+public import Mathri.Pi.F32.CR.CellPoly.Inst
+public import Mathri.Pi.F32.CR.CellPoly.TMD
 public import Mathri.Pi.F32.CR.TMD
 public import Mathri.Pi.F32.Err
 public import Mathri.Pi.F32.Fn
@@ -684,6 +714,18 @@ public import Mathri.Pow.F32.CR.SpecN
 public import Mathri.Pow.F32.CR.TMD
 public import Mathri.Pow.F32.CR.Ziv
 public import Mathri.Pow.F32.Fn
+public import Mathri.Pow.F32.IN.AccOut
+public import Mathri.Pow.F32.IN.AccSpec
+public import Mathri.Pow.F32.IN.Ends
+public import Mathri.Pow.F32.IN.Fn
+public import Mathri.Pow.F32.IN.Gate
+public import Mathri.Pow.F32.IN.Inst
+public import Mathri.Pow.F32.IN.LinAcc
+public import Mathri.Pow.F32.IN.LinOut
+public import Mathri.Pow.F32.IN.Mag
+public import Mathri.Pow.F32.IN.Shell
+public import Mathri.Pow.F32.IN.Spec
+public import Mathri.Pow.F32.IN.TMD
 public import Mathri.Pow.F32.Inst
 public import Mathri.Pow.F32.Kernel
 public import Mathri.Pow.F32.P0.Spec
@@ -735,6 +777,7 @@ public import Mathri.Pow.F64.CR.SpecR
 public import Mathri.Pow.F64.CR.TMD
 public import Mathri.Pow.F64.CR.Und
 public import Mathri.Pow.F64.CR.Ziv
+public import Mathri.Pow.F64.IN.TMD
 public import Mathri.Pow.F64.Core
 public import Mathri.Pow.F64.CoreN
 public import Mathri.Pow.F64.Err
@@ -853,6 +896,7 @@ public import Mathri.F64.Word
 public import Mathri.Sin.OddPolyApprox
 public import Mathri.Sin.Promise
 public import Mathri.Sin.Spec
+public import Mathri.Sinh.F32.CR.CellPoly.Inst
 public import Mathri.Sinh.F32.CR.TMD
 public import Mathri.Sinh.F32.Fn
 public import Mathri.Sinh.F32.Inst

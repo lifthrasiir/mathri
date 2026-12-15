@@ -6,57 +6,57 @@ On an Apple M4, `|x| ≤ π/2`, measured as in the [README](../README.md#functio
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
-| libm `__sinpif` | 43.2 / 20.0 | 43.3 / 20.1 | 43.1 / 20.1 | 43.2 / 20.1 |
-| libm `__cospif` | 43.6 / 20.4 | 43.5 / 20.5 | 43.7 / 20.5 | 43.5 / 20.5 |
-| libm `__tanpif` | 50.0 / 19.9 | 50.0 / 20.0 | 50.0 / 20.0 | 50.0 / 19.9 |
-| `mathri_sinpif_cr` | 56.5 / 8.5<br>(56.5 / 8.5) | 175 / 175<br>(175 / 175) | 176 / 176<br>(176 / 176) | 186 / 187<br>(186 / 187) |
-| `mathri_sinpif_cr_x4` | 65.1 / 5.3<br>(65.1 / 5.3) | 217 / 56.5<br>(217 / 56.8) | 219 / 56.4<br>(218 / 56.7) | 220 / 56.2<br>(219 / 56.0) |
-| `mathri_sinpif_cr_x8` | 93.7 / 5.4<br>(93.9 / 5.4) | 299 / 35.6<br>(299 / 35.4) | 301 / 35.5<br>(301 / 35.5) | 310 / 36.2<br>(311 / 36.3) |
-| `mathri_sinpif_cr_x16` | 115 / 5.2<br>(115 / 5.1) | 445 / 27.2<br>(443 / 27.1) | 442 / 27.1<br>(443 / 27.1) | 458 / 27.7<br>(457 / 27.7) |
-| `mathri_sinpif_p0` | 65.5 / 10.0<br>(66.9 / 10.6) | 95.0 / 31.1<br>(94.4 / 31.5) | 93.3 / 30.4<br>(93.4 / 31.8) | 95.1 / 31.1<br>(94.0 / 32.1) |
-| `mathri_sinpif_p0_x4` | 78.5 / 6.9<br>(78.8 / 7.5) | 114 / 14.2<br>(116 / 14.9) | 112 / 13.7<br>(114 / 14.4) | 114 / 14.2<br>(116 / 14.9) |
-| `mathri_sinpif_p0_x8` | 104 / 6.7<br>(107 / 7.1) | 144 / 12.5<br>(156 / 13.4) | 144 / 12.5<br>(157 / 13.4) | 145 / 12.5<br>(156 / 13.4) |
-| `mathri_sinpif_p0_x16` | 134 / 6.4<br>(148 / 7.5) | 216 / 11.7<br>(224 / 12.2) | 217 / 11.8<br>(224 / 12.3) | 216 / 11.8<br>(223 / 12.2) |
-| `mathri_sinpif_p1` | 61.1 / 7.1<br>(—) | 83.9 / 32.0<br>(—) | 84.5 / 31.6<br>(—) | 84.0 / 32.2<br>(—) |
-| `mathri_sinpif_p1_x4` | 52.3 / 3.3<br>(—) | 114 / 13.1<br>(—) | 112 / 12.5<br>(—) | 114 / 13.1<br>(—) |
-| `mathri_sinpif_p1_x8` | 75.8 / 3.4<br>(—) | 171 / 12.8<br>(—) | 171 / 12.8<br>(—) | 172 / 12.8<br>(—) |
-| `mathri_sinpif_p1_x16` | 96.8 / 3.6<br>(—) | 218 / 11.1<br>(—) | 218 / 11.1<br>(—) | 218 / 11.1<br>(—) |
-| `mathri_sinpif_in` | 71.8 / 11.5<br>(71.9 / 11.5) | 152 / 153<br>(152 / 152) | 152 / 152<br>(152 / 152) | 152 / 152<br>(151 / 152) |
-| `mathri_sinpif_in_x4` | 85.2 / 10.1<br>(84.3 / 10.1) | 177 / 45.8<br>(175 / 45.1) | 175 / 45.8<br>(175 / 45.3) | 176 / 45.8<br>(175 / 45.1) |
-| `mathri_sinpif_in_x8` | 115 / 9.4<br>(115 / 9.4) | 225 / 27.8<br>(226 / 27.8) | 225 / 27.9<br>(226 / 27.9) | 226 / 27.8<br>(225 / 27.7) |
-| `mathri_sinpif_in_x16` | 172 / 9.7<br>(171 / 9.8) | 312 / 19.3<br>(313 / 19.2) | 312 / 19.3<br>(312 / 19.3) | 312 / 19.2<br>(313 / 19.2) |
-| `mathri_cospif_cr` | 47.1 / 9.0<br>(47.3 / 9.0) | 171 / 172<br>(171 / 172) | 171 / 170<br>(171 / 172) | 179 / 180<br>(179 / 180) |
-| `mathri_cospif_cr_x4` | 65.5 / 5.3<br>(65.4 / 5.3) | 223 / 58.0<br>(223 / 57.8) | 224 / 58.2<br>(224 / 58.6) | 227 / 58.4<br>(226 / 58.1) |
-| `mathri_cospif_cr_x8` | 92.4 / 5.4<br>(91.1 / 5.4) | 302 / 35.9<br>(301 / 35.9) | 303 / 36.0<br>(302 / 35.9) | 312 / 36.7<br>(313 / 36.6) |
-| `mathri_cospif_cr_x16` | 113 / 5.1<br>(113 / 5.0) | 441 / 26.9<br>(441 / 27.0) | 443 / 27.1<br>(442 / 27.1) | 452 / 27.4<br>(454 / 27.4) |
-| `mathri_cospif_p0` | 56.1 / 10.0<br>(57.8 / 11.0) | 92.3 / 33.2<br>(93.2 / 33.5) | 91.2 / 32.8<br>(94.0 / 32.5) | 92.3 / 33.3<br>(93.3 / 33.5) |
-| `mathri_cospif_p0_x4` | 78.8 / 6.9<br>(80.1 / 7.4) | 115 / 14.4<br>(117 / 15.1) | 113 / 13.8<br>(116 / 14.6) | 115 / 14.4<br>(117 / 15.1) |
-| `mathri_cospif_p0_x8` | 105 / 6.8<br>(108 / 7.1) | 147 / 12.7<br>(164 / 14.3) | 148 / 12.9<br>(163 / 14.3) | 147 / 12.7<br>(164 / 14.4) |
-| `mathri_cospif_p0_x16` | 131 / 6.5<br>(143 / 7.1) | 214 / 11.6<br>(222 / 12.2) | 213 / 11.5<br>(223 / 12.3) | 213 / 11.6<br>(223 / 12.2) |
-| `mathri_cospif_p1` | 50.4 / 6.8<br>(—) | 82.1 / 33.3<br>(—) | 80.8 / 32.7<br>(—) | 82.2 / 33.3<br>(—) |
-| `mathri_cospif_p1_x4` | 48.5 / 2.8<br>(—) | 114 / 13.2<br>(—) | 113 / 12.6<br>(—) | 114 / 13.3<br>(—) |
-| `mathri_cospif_p1_x8` | 71.9 / 2.9<br>(—) | 180 / 13.6<br>(—) | 180 / 13.5<br>(—) | 180 / 13.6<br>(—) |
-| `mathri_cospif_p1_x16` | 76.0 / 2.8<br>(—) | 213 / 10.9<br>(—) | 211 / 10.9<br>(—) | 214 / 10.9<br>(—) |
-| `mathri_cospif_in` | 69.0 / 12.0<br>(69.3 / 11.6) | 146 / 147<br>(146 / 147) | 146 / 148<br>(146 / 147) | 146 / 148<br>(146 / 147) |
-| `mathri_cospif_in_x4` | 85.1 / 10.4<br>(85.4 / 10.4) | 181 / 46.5<br>(181 / 46.8) | 181 / 46.7<br>(181 / 46.9) | 180 / 46.9<br>(181 / 46.6) |
-| `mathri_cospif_in_x8` | 126 / 10.4<br>(126 / 10.3) | 229 / 28.0<br>(230 / 28.1) | 230 / 27.8<br>(230 / 28.1) | 230 / 28.0<br>(231 / 28.2) |
-| `mathri_cospif_in_x16` | 178 / 9.9<br>(177 / 10.0) | 322 / 19.9<br>(322 / 19.9) | 322 / 19.9<br>(323 / 19.9) | 322 / 19.8<br>(323 / 19.8) |
-| `mathri_tanpif_cr` | 67.8 / 10.3<br>(67.8 / 10.3) | 191 / 189<br>(190 / 189) | 190 / 190<br>(190 / 191) | 200 / 199<br>(201 / 199) |
-| `mathri_tanpif_cr_x4` | 80.3 / 7.6<br>(80.1 / 7.6) | 243 / 64.1<br>(243 / 63.2) | 247 / 63.8<br>(244 / 63.1) | 248 / 63.6<br>(245 / 63.0) |
-| `mathri_tanpif_cr_x8` | 108 / 7.5<br>(108 / 7.5) | 332 / 39.5<br>(333 / 39.3) | 334 / 39.5<br>(333 / 39.5) | 343 / 40.3<br>(343 / 40.4) |
-| `mathri_tanpif_cr_x16` | 145 / 7.4<br>(145 / 7.4) | 518 / 32.0<br>(522 / 32.1) | 522 / 32.3<br>(523 / 32.0) | 533 / 32.3<br>(536 / 32.5) |
-| `mathri_tanpif_p0` | 77.0 / 13.0<br>(78.9 / 12.8) | 104 / 32.7<br>(105 / 33.3) | 104 / 32.2<br>(105 / 32.8) | 105 / 32.6<br>(105 / 33.3) |
-| `mathri_tanpif_p0_x4` | 97.5 / 10.8<br>(99.2 / 11.6) | 134 / 18.5<br>(136 / 19.3) | 132 / 17.8<br>(135 / 18.6) | 134 / 18.5<br>(136 / 19.3) |
-| `mathri_tanpif_p0_x8` | 133 / 10.3<br>(138 / 10.9) | 175 / 16.1<br>(182 / 16.8) | 175 / 16.1<br>(184 / 16.7) | 175 / 16.1<br>(182 / 16.8) |
-| `mathri_tanpif_p0_x16` | 185 / 9.6<br>(204 / 10.9) | 268 / 14.6<br>(281 / 15.6) | 268 / 14.7<br>(281 / 15.6) | 268 / 14.8<br>(281 / 15.5) |
-| `mathri_tanpif_p3` | 70.3 / 8.6<br>(—) | 103 / 33.3<br>(—) | 103 / 33.3<br>(—) | 103 / 33.6<br>(—) |
-| `mathri_tanpif_p3_x4` | 60.9 / 3.8<br>(—) | 133 / 18.1<br>(—) | 132 / 17.4<br>(—) | 133 / 18.1<br>(—) |
-| `mathri_tanpif_p3_x8` | 83.9 / 4.0<br>(—) | 189 / 16.0<br>(—) | 191 / 16.5<br>(—) | 189 / 16.0<br>(—) |
-| `mathri_tanpif_p3_x16` | 95.6 / 3.7<br>(—) | 277 / 14.6<br>(—) | 277 / 14.6<br>(—) | 278 / 14.7<br>(—) |
-| `mathri_tanpif_in` | 83.0 / 14.0<br>(83.1 / 13.9) | 160 / 162<br>(161 / 162) | 162 / 162<br>(161 / 161) | 162 / 162<br>(162 / 161) |
-| `mathri_tanpif_in_x4` | 99.2 / 12.7<br>(99.5 / 12.7) | 192 / 49.7<br>(193 / 50.0) | 192 / 49.4<br>(194 / 49.9) | 192 / 49.8<br>(193 / 50.0) |
-| `mathri_tanpif_in_x8` | 141 / 12.2<br>(141 / 12.2) | 246 / 30.4<br>(246 / 30.3) | 246 / 30.4<br>(245 / 30.5) | 245 / 30.4<br>(245 / 30.5) |
-| `mathri_tanpif_in_x16` | 206 / 12.2<br>(206 / 12.3) | 342 / 21.5<br>(343 / 21.3) | 343 / 21.4<br>(343 / 21.4) | 343 / 21.4<br>(344 / 21.4) |
+| libm `__sinpif` | 43.2 / 20.0 | 43.2 / 20.0 | 43.2 / 20.1 | 43.1 / 20.1 |
+| libm `__cospif` | 43.6 / 20.3 | 43.5 / 20.4 | 43.6 / 20.4 | 43.5 / 20.5 |
+| libm `__tanpif` | 50.0 / 19.9 | 50.0 / 19.9 | 50.0 / 19.9 | 50.0 / 19.9 |
+| `mathri_sinpif_cr` | 56.4 / 9.5<br>(56.6 / 9.3) | 80.1 / 12.4<br>(79.9 / 12.4) | 80.1 / 12.4<br>(79.9 / 12.4) | 79.9 / 12.4<br>(79.8 / 12.4) |
+| `mathri_sinpif_cr_x4` | 65.7 / 6.8<br>(66.5 / 6.9) | 99.7 / 11.1<br>(99.4 / 11.1) | 99.2 / 11.1<br>(99.7 / 11.2) | 99.9 / 11.2<br>(99.6 / 11.2) |
+| `mathri_sinpif_cr_x8` | 91.0 / 6.7<br>(91.5 / 6.8) | 136 / 11.0<br>(136 / 11.1) | 136 / 11.0<br>(136 / 11.0) | 136 / 11.0<br>(136 / 11.1) |
+| `mathri_sinpif_cr_x16` | 122 / 6.5<br>(124 / 6.4) | 187 / 10.3<br>(187 / 10.3) | 188 / 10.3<br>(188 / 10.3) | 187 / 10.3<br>(188 / 10.3) |
+| `mathri_sinpif_p0` | 65.7 / 10.0<br>(67.2 / 10.0) | 94.8 / 31.0<br>(95.3 / 31.7) | 93.3 / 30.5<br>(95.0 / 31.2) | 94.3 / 30.9<br>(95.3 / 31.6) |
+| `mathri_sinpif_p0_x4` | 79.0 / 6.9<br>(80.5 / 7.5) | 93.3 / 10.3<br>(94.3 / 10.8) | 91.6 / 9.7<br>(92.2 / 10.2) | 93.5 / 10.3<br>(94.4 / 10.8) |
+| `mathri_sinpif_p0_x8` | 104 / 6.8<br>(107 / 7.1) | 122 / 9.1<br>(124 / 9.5) | 122 / 9.1<br>(124 / 9.4) | 122 / 9.0<br>(124 / 9.5) |
+| `mathri_sinpif_p0_x16` | 134 / 6.5<br>(149 / 7.5) | 166 / 8.5<br>(176 / 9.3) | 165 / 8.5<br>(176 / 9.2) | 165 / 8.5<br>(176 / 9.3) |
+| `mathri_sinpif_p1` | 61.2 / 7.1<br>(—) | 92.6 / 32.5<br>(—) | 91.9 / 32.0<br>(—) | 92.8 / 32.6<br>(—) |
+| `mathri_sinpif_p1_x4` | 52.3 / 3.3<br>(—) | 93.1 / 10.3<br>(—) | 91.7 / 9.7<br>(—) | 93.2 / 10.3<br>(—) |
+| `mathri_sinpif_p1_x8` | 75.6 / 3.5<br>(—) | 136 / 9.5<br>(—) | 136 / 9.6<br>(—) | 136 / 9.5<br>(—) |
+| `mathri_sinpif_p1_x16` | 96.7 / 3.6<br>(—) | 182 / 9.2<br>(—) | 182 / 9.2<br>(—) | 183 / 9.2<br>(—) |
+| `mathri_sinpif_in` | 71.8 / 11.5<br>(71.8 / 11.5) | 152 / 152<br>(152 / 152) | 152 / 152<br>(152 / 152) | 152 / 152<br>(152 / 152) |
+| `mathri_sinpif_in_x4` | 84.6 / 10.1<br>(84.4 / 10.1) | 168 / 43.3<br>(168 / 43.3) | 168 / 43.4<br>(167 / 43.4) | 168 / 43.4<br>(168 / 43.3) |
+| `mathri_sinpif_in_x8` | 118 / 9.7<br>(115 / 9.4) | 197 / 24.9<br>(198 / 24.9) | 198 / 24.8<br>(197 / 24.9) | 198 / 24.9<br>(197 / 24.8) |
+| `mathri_sinpif_in_x16` | 172 / 10.0<br>(172 / 10.1) | 271 / 16.5<br>(271 / 16.5) | 270 / 16.5<br>(272 / 16.6) | 271 / 16.4<br>(273 / 16.5) |
+| `mathri_cospif_cr` | 47.4 / 9.3<br>(47.5 / 9.3) | 76.4 / 12.1<br>(76.5 / 12.1) | 76.5 / 12.1<br>(76.5 / 12.1) | 76.4 / 12.1<br>(76.5 / 12.1) |
+| `mathri_cospif_cr_x4` | 66.2 / 6.8<br>(66.3 / 6.8) | 93.9 / 10.6<br>(92.8 / 10.5) | 93.3 / 10.6<br>(92.7 / 10.6) | 93.3 / 10.5<br>(92.7 / 10.5) |
+| `mathri_cospif_cr_x8` | 90.9 / 6.7<br>(90.9 / 6.7) | 130 / 10.1<br>(130 / 10.1) | 130 / 10.1<br>(130 / 10.1) | 130 / 10.1<br>(130 / 10.1) |
+| `mathri_cospif_cr_x16` | 120 / 6.4<br>(120 / 6.4) | 185 / 9.8<br>(186 / 9.8) | 186 / 10.0<br>(187 / 9.9) | 186 / 10.0<br>(187 / 9.9) |
+| `mathri_cospif_p0` | 56.1 / 10.1<br>(57.7 / 10.0) | 92.4 / 32.5<br>(93.8 / 33.4) | 91.6 / 32.2<br>(94.1 / 32.6) | 92.2 / 32.7<br>(93.7 / 33.4) |
+| `mathri_cospif_p0_x4` | 79.4 / 7.0<br>(80.0 / 7.5) | 95.2 / 10.3<br>(96.1 / 10.8) | 93.0 / 9.8<br>(95.2 / 10.3) | 95.1 / 10.3<br>(95.9 / 10.8) |
+| `mathri_cospif_p0_x8` | 105 / 6.8<br>(108 / 7.1) | 123 / 9.2<br>(126 / 9.7) | 123 / 9.2<br>(126 / 9.8) | 123 / 9.2<br>(126 / 9.7) |
+| `mathri_cospif_p0_x16` | 131 / 6.5<br>(142 / 7.1) | 164 / 8.7<br>(176 / 9.3) | 164 / 8.7<br>(176 / 9.3) | 164 / 8.7<br>(176 / 9.3) |
+| `mathri_cospif_p1` | 50.5 / 6.8<br>(—) | 91.2 / 34.1<br>(—) | 90.2 / 33.5<br>(—) | 91.5 / 34.2<br>(—) |
+| `mathri_cospif_p1_x4` | 48.0 / 2.8<br>(—) | 93.5 / 10.3<br>(—) | 92.0 / 9.8<br>(—) | 93.6 / 10.4<br>(—) |
+| `mathri_cospif_p1_x8` | 71.9 / 2.9<br>(—) | 137 / 9.7<br>(—) | 137 / 9.6<br>(—) | 137 / 9.7<br>(—) |
+| `mathri_cospif_p1_x16` | 75.6 / 2.8<br>(—) | 178 / 9.2<br>(—) | 179 / 9.2<br>(—) | 179 / 9.2<br>(—) |
+| `mathri_cospif_in` | 69.2 / 12.1<br>(69.2 / 11.6) | 146 / 146<br>(146 / 146) | 146 / 147<br>(146 / 146) | 146 / 147<br>(146 / 146) |
+| `mathri_cospif_in_x4` | 85.3 / 10.4<br>(85.4 / 10.4) | 170 / 43.8<br>(170 / 44.0) | 170 / 43.9<br>(170 / 44.1) | 170 / 43.9<br>(170 / 44.0) |
+| `mathri_cospif_in_x8` | 126 / 10.5<br>(126 / 10.4) | 211 / 26.6<br>(210 / 26.8) | 207 / 26.3<br>(211 / 26.8) | 210 / 26.5<br>(210 / 26.8) |
+| `mathri_cospif_in_x16` | 183 / 9.9<br>(182 / 9.9) | 279 / 16.9<br>(278 / 16.9) | 277 / 17.0<br>(278 / 16.9) | 279 / 17.0<br>(278 / 16.9) |
+| `mathri_tanpif_cr` | 68.3 / 11.3<br>(68.3 / 11.3) | 89.4 / 16.9<br>(88.7 / 16.9) | 88.9 / 16.9<br>(88.8 / 16.9) | 89.0 / 16.9<br>(88.9 / 16.9) |
+| `mathri_tanpif_cr_x4` | 80.5 / 9.1<br>(81.5 / 9.1) | 110 / 14.5<br>(110 / 14.6) | 110 / 14.5<br>(110 / 14.6) | 110 / 14.5<br>(110 / 14.5) |
+| `mathri_tanpif_cr_x8` | 114 / 8.7<br>(113 / 8.8) | 161 / 14.0<br>(161 / 14.0) | 162 / 14.0<br>(161 / 14.1) | 161 / 14.0<br>(161 / 14.0) |
+| `mathri_tanpif_cr_x16` | 153 / 8.8<br>(153 / 8.9) | 255 / 14.5<br>(255 / 14.6) | 255 / 14.5<br>(255 / 14.5) | 254 / 14.5<br>(256 / 14.5) |
+| `mathri_tanpif_p0` | 77.2 / 14.0<br>(78.8 / 14.0) | 105 / 32.9<br>(105 / 33.4) | 104 / 32.3<br>(105 / 32.8) | 105 / 32.6<br>(105 / 33.4) |
+| `mathri_tanpif_p0_x4` | 97.6 / 10.9<br>(99.6 / 11.6) | 113 / 14.4<br>(115 / 15.3) | 111 / 13.8<br>(114 / 14.8) | 113 / 14.4<br>(115 / 15.3) |
+| `mathri_tanpif_p0_x8` | 133 / 10.2<br>(138 / 10.9) | 150 / 12.9<br>(157 / 13.7) | 150 / 12.9<br>(157 / 13.6) | 150 / 12.9<br>(157 / 13.6) |
+| `mathri_tanpif_p0_x16` | 185 / 9.6<br>(203 / 10.8) | 216 / 11.8<br>(232 / 12.7) | 216 / 11.8<br>(230 / 12.6) | 216 / 11.6<br>(231 / 12.7) |
+| `mathri_tanpif_p3` | 70.5 / 8.7<br>(—) | 103 / 33.9<br>(—) | 103 / 33.2<br>(—) | 104 / 33.8<br>(—) |
+| `mathri_tanpif_p3_x4` | 61.9 / 3.8<br>(—) | 112 / 14.5<br>(—) | 112 / 14.1<br>(—) | 113 / 14.5<br>(—) |
+| `mathri_tanpif_p3_x8` | 83.8 / 4.0<br>(—) | 164 / 13.6<br>(—) | 165 / 13.7<br>(—) | 164 / 13.7<br>(—) |
+| `mathri_tanpif_p3_x16` | 95.3 / 3.6<br>(—) | 235 / 12.6<br>(—) | 234 / 12.7<br>(—) | 233 / 12.7<br>(—) |
+| `mathri_tanpif_in` | 83.1 / 13.9<br>(83.1 / 14.0) | 160 / 162<br>(164 / 164) | 161 / 162<br>(163 / 163) | 161 / 162<br>(163 / 164) |
+| `mathri_tanpif_in_x4` | 99.4 / 12.7<br>(99.4 / 12.7) | 184 / 47.4<br>(183 / 46.9) | 184 / 46.9<br>(182 / 46.4) | 184 / 47.0<br>(184 / 46.8) |
+| `mathri_tanpif_in_x8` | 141 / 12.2<br>(141 / 12.2) | 222 / 28.4<br>(222 / 28.4) | 222 / 28.4<br>(222 / 28.4) | 223 / 28.4<br>(222 / 28.5) |
+| `mathri_tanpif_in_x16` | 204 / 12.0<br>(203 / 12.0) | 317 / 19.5<br>(317 / 19.5) | 318 / 19.5<br>(318 / 19.5) | 316 / 19.4<br>(319 / 19.5) |
 
 ## What is promised
 
@@ -167,9 +167,82 @@ In round-down the scalar functions were 19.9 / 7.2, 19.4 / 7.2 and 23.9 / 7.5, w
 
 `mathri_{sin,cos}pif_p1` and `mathri_tanpif_p3` compute in binary32 arithmetic. Outside round-to-nearest they return the `_p0` program of their function instead, with no mode switch (theorems `Mathri.Registry.{sin,cos}pif_p1_any` and `tanpif_p3_any`, listed in `Mathri.Registry.altModes32`). In round-down the scalar functions are 19.5 / 7.1, 19.7 / 7.6 and 24.0 / 7.5, where the guard's mode switch cost 32.3 / 32.2, 30.7 / 31.1 and 34.4 / 34.4. Round-to-nearest is unchanged.
 
-In round-down, round-up and round-toward-zero, `mathri_{sin,cos,tan}pif_cr` and their SPMD versions return the end of `mathri_{sin,cos,tan}pif_in` that the mode selects (`Mathri.Dir32.isRound` off the zeros and poles, see the [README](../README.md#building)); at the zeros and poles both ends are the IEEE word. They run their own program first in round-to-nearest, for its exception flags.
+`mathri_{sin,cos,tan}pif_cr` and their SPMD versions have no guard: outside round-to-nearest-even they run the CellPoly programs of [CellPoly](#cellpoly), correctly rounded in every mode. The M4 timings of [Timings](#timings) in RD, RU and RZ are those of the previous program, which returned the end of `mathri_{sin,cos,tan}pif_in` that the mode selects behind a mode switch; the Zen 5 timings of both are in [CellPoly](#timings-1).
 
-Their timings in each mode are in the table of [Timings](#timings).
+## CellPoly
+
+`mathri_{sin,cos,tan}pif_cr` for every rounding mode, with no mode switch: in round-to-nearest-even the table programs of [Correct rounding](#correct-rounding), in the other modes CellPoly programs ([cellpoly.md](cellpoly.md)), one binary64 polynomial kernel without a table, correctly rounded in FloatLib's six rounding modes. Each is one MathriIR program (`Mathri.F32.dualFn`, `Mathri.Pi.F32.CR.CellPoly.Inst.{sin,cos,tan}pif_fn`) that keeps `{Sin,Cos,Tan}PiSpec32RM m` in every mode `m` under two axioms: the table program's `Mathri.TMD.*pif_tmd` and the CellPoly program's `Mathri.TMD.*pif_cell`.
+
+### Every rounding mode
+
+MathriIR cannot read the mode, so the program tests it by arithmetic (`Mathri.F32.rneIR`, `rneIR_evalM`):
+
+    z = (opq(1) + 2^-53) + 1.5·2^-53,   round-to-nearest-even  ⟺  z = 1 + 2^-52
+
+The first sum is a tie: ties-to-even gives 1, ties-away and up `1 + 2^-52`, down and toward zero 1. The second sum then gives `1 + 2^-52` only to nearest-even (`1 + 2·2^-52` from `1 + 2^-52` to nearest, up or away; 1 down or toward zero). `opq` keeps the compiler from folding it. The C is one `if`/`else` on the test: two additions and a comparison off the path of `x`, and only one of the two programs runs.
+
+Why not one CellPoly program for every mode: a single polynomial costs a Horner chain of 7 (8) steps on `r²`, about 1.5× the latency and 2× the throughput of the table programs to nearest. A piecewise polynomial (32 pieces of degree 4 in `r²`) gained nothing: 18.3 / 3.2 for `sinpif` even with FMA contraction, against 18.0 / 3.9 for the single polynomial without. A table program correct in every mode (256 or 512 entries of `sin`/`cos`, a short polynomial pair, the octant fixed up in any mode) matched the table `_cr` to nearest in a prototype (12.0 / 2.4 for `sinpif`, 10.5 / 2.2 for `cospif`), but the CellPoly generator cannot express it: its `Func` gives each LP row one basis on `r`, while this kernel's rows are two polynomials weighted by the table's values at `K`, and its exact rows need bisection on a non-scalar quotient. It would also need a proof of its own.
+
+### The programs
+
+Every step is exact or rounds in the caller's mode. For `a = |x|` in binary64, `SH = 1.5·2^52`:
+
+    s = a + SH,  u = a - (s - SH)         (|u| ≤ 1/2 in RN, < 1 in any mode; exact)
+    v = 1/2 - |u|
+    sinpi:  r = 1/2 - |v|,  sign = sx ⊕ par(s) ⊕ (u < 0)
+    cospi:  r = |v|,        sign = par(s) ⊕ (v < 0)
+            y = ±r·P(r²), P of degree 7 in r² (14 in r), by Horner's rule;  (float)y
+    tanpi:  rs = 1/2 - |v|, rc = |v|,  y = ±ker(rs)/ker(rc),  ker(r) = r·P(r²) with sinpif's P,
+            sign = sign(sinpi) ⊕ sign(cospi)
+
+`par(s)` is the low bit of `s`, the parity of the integer `K` that the mode picked; whatever `K` is, `r` is the distance to the nearest integer (half-integer), so the result does not depend on the mode beyond the rounding of each operation. The exact cases:
+
+- `sinpi`: `r = 0` gives `±0` with the sign of `x`, `r = 1/2` gives `±1`; `|x| ≥ 2^23` gives `±0`; `|x| < 2^-29` gives `(float)(x·RN(π))`, strictly inside the cell of `sin(πx)`.
+- `cospi`: `r = 0` (half-integers) gives `+0`, `r = 1/2` gives `±1`; `2^23 ≤ |x| < 2^24` gives `±1` by the low bit of `x`, from `2^24` on `1`; `0 < |x| < 2^-14` gives `(float)(1 - 2^-31)`, inside the cell `(1 - 2^-25, 1)`, and `±0` gives `1`.
+- `tanpi`: `rs = 0` (integers) gives the zero of sign `sign(sinpi)`, `rc = 0` (odd half-integers) the infinity of that sign; at quarter-integers `rs = rc = 1/4` and the quotient is exactly 1. The reduction runs up to `|x| < 2^24`; above, `x` is an even integer and the result the zero of the sign of `x`. `|x| < 2^-29` gives `(float)(x·RN(π))`.
+- NaN and `±∞` give NaN.
+
+The exceptions are 6 (`sinpif`), 10 (`cospif`) and 44 (`tanpif`: 22 inputs, both signs) words, read through a perfect hash in the MathriIR (`Mathri.CellPoly.cpExcIR`). `sinpif`'s and `cospif`'s polynomials come from `mathri-cellpoly {sinpif,cospif} --deg 14 --sample 4000 --seed 1` ([`tools/cellpoly/src/funcs/pi.rs`](../tools/cellpoly/src/funcs/pi.rs)), within 2<sup>-49.8</sup> of `sin(πr)/r` relative; the generator cuts every row to `ideal·(1 ± 3·2^-52)`. `tanpif` has no polynomial of its own: [`tools/gen_tanpif_cr.py`](../tools/gen_tanpif_cr.py) writes its C ([`tools/cellpoly/generated/tanpif.c`](../tools/cellpoly/generated/tanpif.c)) and `GenTan` from `sinpif.c` and the axiom's list, and makes an exception of every listed input whose rational quotient `Qs/Qc·(1 ± 75·2^-55)` leaves its cell, with `z` the middle of the cell.
+
+Checked against the reference tables on all 2<sup>32</sup> words in round-to-nearest, down, up and toward zero ([`tools/tmd_pif_cell_exh.c`](../tools/tmd_pif_cell_exh.c), with `tests/pif_ieee.h` for the IEEE special values): 0 wrong for each function in each mode.
+
+### Timings
+
+Latency / throughput in ns on this machine (x86-64 Zen 5, MinGW gcc 15, `-O2 -march=native -ffp-contract=off -frounding-math`, `|x| ≤ 8` uniform), the minimum of two alternating runs. Both rows are the C that `Mathri.Emit` prints from the MathriIR (perfect hashes included); the previous `_cr` with its rounding-mode guard and cold path, the new program without (it is correct in every mode). The machine was shared, so only the ratios mean much:
+
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| `mathri_sinpif_cr`, both programs | 12.1 / 3.4 | 20.1 / 5.4* | 19.7 / 5.9 | 19.6 / 4.4* |
+| previous `mathri_sinpif_cr` | 12.1 / 3.1 | 16.1 / 16.7 | 16.1 / 15.7 | 15.8 / 16.2 |
+| `mathri_cospif_cr`, both programs | 10.8 / 2.2* | 19.2 / 4.2* | 19.2 / 4.7* | 19.2 / 5.3 |
+| previous `mathri_cospif_cr` | 10.4 / 2.7 | 16.8 / 16.7 | 16.6 / 15.9 | 17.1 / 16.3* |
+| `mathri_tanpif_cr`, both programs | 15.1 / 4.6 | 23.0 / 8.7 | 22.5 / 6.9* | 23.2 / 8.8 |
+| previous `mathri_tanpif_cr` | 15.6 / 4.6 | 19.2 / 29.0* | 18.8 / 34.0 | 19.4 / 34.4 |
+
+\* the two runs differ by more than 15%. To nearest the two are the same program: the mode test costs nothing measurable. In the directed modes the CellPoly arm trades 15–20% of latency against 3–4× the throughput: the previous `_cr` switched the mode to nearest and back on every call.
+
+### The axioms
+
+`Mathri.TMD.{sin,cos}pif_cell` ([`Mathri/Pi/F32/CR/CellPoly/TMD.lean`](../Mathri/Pi/F32/CR/CellPoly/TMD.lean), `Mathri.TMD.PifCell`): for every finite binary32 `x` with `0 < x < 2^22` (`2^-14 ≤ x` for `cospi`) and `2x` no integer, `|f(x)|` stays `2^-49·|f(x)|` away from the 25-bit grid, except for the listed words, whose cell is given. `Mathri.TMD.tanpif_cell` (`PifCellT`) is the same for `0 < x < 2^21`, `4x` no integer, at `2^-47·|tan(πx)|`: the quotient of two kernels, each within `2^-49` of `sin`, needs the wider margin. [`tools/tmd_pif_cell.c`](../tools/tmd_pif_cell.c) `sinpif 1 49`, `cospif 1 49`, `tanpif 1 47` enumerates them with MPFR: 15, 17 and 483 words (392 of them below `2^-29`, where the tiny branch's own check covers them). Every input outside these domains is exact or handled by its own branch, so the margin is the only claim.
+
+### The proof
+
+All in [`Mathri/Pi/F32/CR/CellPoly/`](../Mathri/Pi/F32/CR/CellPoly/); `sinpif` and `cospif` share everything but the special branches:
+
+- `Fn`: the models `pcSinF`/`pcCosF` in a mode `m` and the MathriIR, with `pcSinFn_runM` (the IR evaluates to the model in every mode, given `cpHashOK`).
+- `Red`, `Path`: the reduction is exact in every mode (`s - SH` an integer `K`, `|A - K| ≤ 1`, `u`, `v`, `r` exact), `0 ≤ r ≤ 1/2`, `r` a multiple of `2^-52`, and `f(πx) = ±sin(πr)` with the program's sign word; `pcTan_path` gives both arguments of `tanpi` and its sign.
+- `Kernel`: Horner's rule in the mode `m` within an explicit real function of `S = r²` (`pcHE`, `pcKE`), and against `sin(πr)` through Taylor's remainder (`pcApprox`); `PCKerOK` collects what an instance checks with `interval`.
+- `Near`, `Check`, `Round`: the near list's cells by exact rationals (`Q(1 ± ε)` inside the cell, `ε = 33·2^-55`), the hard inputs by evaluation in each mode, the exceptions' cells and signs; `pc_kernel` and `pc_exc` give `IsRound` in every mode from the axiom.
+- `Tiny`, `Common`: the branches below `2^-29` (`sin(πx)` between `πx(1 - 2^-56)` and `πx`) and from `2^23` on, the words of the binary32 bounds.
+- `SinSpec`, `CosSpec`: `pcSinF_spec`, `pcCosF_spec`: the program keeps `SinPiSpec32RM m` (`CosPiSpec32RM m`) in every mode: `IsRound` off the integers (half-integers), the signed zero there, NaN for NaN and the infinities; and `sinPiSpec32_of_RM` (`cosPiSpec32_of_RM`) derives the family's `.cr` promise from round-to-nearest.
+- `TanFn`, `TanCheck`, `TanRound`, `TanKernel`, `TanTiny`, `TanSpec`: `tanpif`'s model `ptTanF` and MathriIR; the rational checks (the quotient `Qs/Qc·(1 ± 75·2^-55)` in the cell, the exceptions' cells and signs, `|x|·π₆₄` below `2^-29`); `pt_quot`: the rounded quotient within `2^-47` of `|tan|` and `75·2^-55` of `Qs/Qc`, from each kernel's `ε` and the division's rounding; `ptTanF_spec`: `TanPiSpec32RM m` in every mode.
+- `PiQ`: a binary `p` within `2^-65` of `π` and binary `t_j` within `2^-110` of `p^(2j+3)/(2j+3)!` in Taylor's polynomial (`piSinT_t`), so that the polynomial's residual is a polynomial with small binary coefficients.
+- `GenSin`, `GenCos`, written by [`tools/gen_sinpif_cr.py`](../tools/gen_sinpif_cr.py): the data, the kernel's relative error `≤ ε` by `interval`, the polynomial's error by sum-of-squares certificates of FloatLib's `scripts/coeff_cert.py` (the residual's coefficients cancel over `2^17`, beyond boxes), the near/hard/exception checks by `decide +kernel` and `float_decide`, and `spec (m : Mode) : SinPiSpec32RM m (fn.runM m)`. `GenTan`, written by [`tools/gen_tanpif_cr.py`](../tools/gen_tanpif_cr.py), reuses `GenSin.P` and its kernel bounds and checks its lists by `decide +kernel`.
+- `Dual`, `Inst`: the mode test and `pcDual_{sin,cos,tan}`, which join the table program's `.cr` promise (to nearest, `IsRound .nearest` for `2^-148 ≤ |f| ≤ 2^60`) with the CellPoly program's promise in the other modes; `Inst.{sin,cos,tan}pif_spec (m : Mode)` and `{sin,cos,tan}pif_cr : CertifiedPi32`. `#print axioms` shows Lean's three, `Mathri.TMD.*pif_tmd` and `Mathri.TMD.*pif_cell`.
+
+### The proof of the axioms
+
+The three axioms are also proved, in the optional target `MathriTMD`: `Mathri.TMD.sinpif_cell_proved` and `cospif_cell_proved` in [`TMDProofPi.lean`](../Mathri/Pi/F32/CR/CellPoly/TMDProofPi.lean), `tanpif_cell_proved` in [`TMDProofTan.lean`](../Mathri/Pi/F32/CR/CellPoly/TMDProofTan.lean), restated as `MathriTMD.{sin,cos,tan}pif_cell`. Every input is reduced as for the `_tmd` axioms ([Correct rounding](#correct-rounding)), and every reduced argument falls into a region of lanes, checked against every point of the 25-bit grid with the axiom's margin by the certificates `CertPi` (61 modules) and `CertTan` (69), which `tools/gen_pif_cert.py cell` and `tools/gen_tanpif_cert.py cell` write. The listed inputs are checked alone (`CertNearSin`, `CertNearCos`, `CertNearTan`). `CertDefs` states what the certificates check and `CertReal` what that means for real numbers; the lanes against the grid are shared with `atanf`'s (`Mathri.F32.CertLane`, `CertLaneReal`).
 
 ## Tests
 

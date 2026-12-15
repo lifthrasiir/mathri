@@ -6,6 +6,10 @@ The shell returns `[MAX, +∞]` from `1024` up, `[+0, 2^-1074]` below `-1074`, `
 `|x| < 2^-56` (`1 = RN(2^x)` there, and `2^x - 1` has the sign of `x`), and the main path's ends
 between. From `-1021` up the fast path's ends enclose when its test passes (`e64InFast_encl`); the
 accurate path's otherwise (`a64AccInY_spec`, under `Mathri.TMD.exp2_in_tmd` off the integers).
+
+Every enclosure is strict (`Mathri.F64.EnclX`): `2^x` is a binary64 only at the integers from
+`-1074` to `1023`, where the accurate path gives `[2^x, 2^x]`, and at `x = ±0`, where the shell
+gives `[1, 1]`; below `-1074` the lower end is `+0` (`enclX_min`).
 -/
 module
 
@@ -16,6 +20,7 @@ public import Mathri.Exp2.F64.CR.Spec
 public import Mathri.Exp2.F64.CR.AccRed
 import Mathri.F64.Bits
 import Mathri.F64.Ends
+public import Mathri.F64.EndsX
 import Mathri.F64.Exact
 import Mathri.F64.Word
 import Mathri.Real.Exp2
@@ -29,10 +34,10 @@ open Mathri.F64 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 set_option maxRecDepth 100000
 
 /-- What the accurate path of `_in` promises: on the word of `x`, its `c` and its sign word give
-ends that enclose `2^x`. -/
+ends that enclose `2^x` strictly. -/
 def E64InAccSpec (acc : BitVec 64 → Binary64) : Prop :=
   ∀ x : Binary64, Fin64 x → -1074 ≤ val x → val x < 1024 → 1 / 2 ^ 56 ≤ |val x| →
-    Encl (endsF (accSplit (acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)))).1
+    EnclX (endsF (accSplit (acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)))).1
         (accSplit (acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)))).2).1
       (endsF (accSplit (acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)))).1
         (accSplit (acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)))).2).2
@@ -40,12 +45,12 @@ def E64InAccSpec (acc : BitVec 64 → Binary64) : Prop :=
 
 /-! ## The accurate path of `exp2_in` -/
 
-/-- **The accurate path of `exp2_in` encloses `2^x`**, under the strict axiom. -/
+/-- **The accurate path of `exp2_in` encloses `2^x` strictly**, under the strict axiom. -/
 theorem a64AccIn_spec {D : A64Data} (hD : A64DataOK D = true) (htmd : Mathri.TMD.Exp2InTMD)
     {x : Binary64} (hx : Fin64 x) (hlo : -1074 ≤ val x) (hhi : val x < 1024)
     (htiny : 1 / 2 ^ 56 ≤ |val x|) :
     a64AccIn D (ExecFloat.Binary.toNatBits x) < 2 ^ 64 ∧
-      Encl (endsF (accSplit (d64 (a64AccIn D (ExecFloat.Binary.toNatBits x)))).1
+      EnclX (endsF (accSplit (d64 (a64AccIn D (ExecFloat.Binary.toNatBits x)))).1
           (accSplit (d64 (a64AccIn D (ExecFloat.Binary.toNatBits x)))).2).1
         (endsF (accSplit (d64 (a64AccIn D (ExecFloat.Binary.toNatBits x)))).1
           (accSplit (d64 (a64AccIn D (ExecFloat.Binary.toNatBits x)))).2).2
@@ -183,6 +188,19 @@ theorem encl_max64 {X : ℝ} (h : 1024 ≤ X) :
     unfold endsF pinf; decide
   rwa [e] at this
 
+/-- `[MAX, +∞]` encloses `2^x` strictly from `1024` up. -/
+theorem enclX_max64 {X : ℝ} (h : 1024 ≤ X) :
+    EnclX (ExecFloat.Binary.ofNatBits wMax64.toNat) (ExecFloat.Binary.ofNatBits (0x7ff0000000000000#64).toNat)
+      ((2 : ℝ) ^ X) := by
+  have h1 : (2 : ℝ) ^ (1024 : ℤ) ≤ 2 ^ X := zpow_two_rpow (by push_cast; exact h)
+  have hp := Real.rpow_pos_of_pos (by norm_num : (0 : ℝ) < 2) X
+  have hb : (Model.posMaxFinite fmt).toReal < |(2 : ℝ) ^ X| := by
+    rw [abs_of_pos hp]
+    exact max_lt_two_1024.trans_le (by rw [show (2 : ℝ) ^ 1024 = 2 ^ (1024 : ℤ) by norm_num]; exact h1)
+  refine enclX_of_ne (encl_max64 h) (ne_of_big hb) ?_
+  rw [abs_of_pos hp]
+  exact (zpow_le_zpow_right₀ (by norm_num) (by norm_num) : (2 : ℝ) ^ (-1074 : ℤ) ≤ 2 ^ (1024 : ℤ)).trans h1
+
 /-- `[+0, 2^-1074]` encloses `2^x` below `-1074`. -/
 theorem encl_min {X : ℝ} (h : X < -1074) : Encl (d64 0) (d64 1) ((2 : ℝ) ^ X) := by
   obtain ⟨f0, v0⟩ := zero64_spec
@@ -207,12 +225,26 @@ theorem encl_min {X : ℝ} (h : X < -1074) : Encl (d64 0) (d64 1) ((2 : ℝ) ^ X
   have b : n < (1 : ℤ) := by exact_mod_cast hn1
   omega
 
-/-- `endsF(1, x)` encloses `2^x` for `|x| < 2^-56`. -/
+/-- `[+0, 2^-1074]` encloses `2^x` strictly below `-1074`. -/
+theorem enclX_min {X : ℝ} (h : X < -1074) : EnclX (d64 0) (d64 1) ((2 : ℝ) ^ X) := by
+  have hp := Real.rpow_pos_of_pos (by norm_num : (0 : ℝ) < 2) X
+  have hlt : (2 : ℝ) ^ X < 2 ^ (-1074 : ℤ) := by
+    have := Real.rpow_lt_rpow_of_exponent_lt (by norm_num : (1 : ℝ) < 2) h
+    rwa [show ((-1074 : ℝ)) = ((-1074 : ℤ) : ℝ) by norm_num, Real.rpow_intCast] at this
+  refine enclX_tiny (encl_min h) hp hlt ?_
+  unfold signBit
+  rw [bits_lt64 0 (by norm_num)]
+  decide
+
+/-- `endsF(1, x)` encloses `2^x` strictly for `|x| < 2^-56`: `[1, 1]` at `x = ±0`. -/
 private theorem encl_tiny {x : Binary64} (hx : Fin64 x) (ht : |val x| < 1 / 2 ^ 56) :
-    Encl (endsF (d64 wOne64) (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x))).1
+    EnclX (endsF (d64 wOne64) (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x))).1
       (endsF (d64 wOne64) (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x))).2 ((2 : ℝ) ^ val x) := by
   obtain ⟨f1, v1⟩ := wOne64_spec
-  refine ends_encl (.inl ⟨f1, by rw [v1]; norm_num, by rw [v1, roundAt_two_rpow_tiny64 ht], ?_⟩)
+  have hv : (2 : ℝ) ^ (-1074 : ℤ) ≤ |(2 : ℝ) ^ val x| := by
+    rw [abs_of_pos (Mathri.Real.two_rpow_pos _)]
+    exact zpow_two_rpow (by push_cast; linarith only [(abs_lt.1 ht).1])
+  refine enclX_rn f1 (by rw [v1]; norm_num) (by rw [v1, roundAt_two_rpow_tiny64 ht]) ?_ hv
   rw [v1]
   refine signW_bits hx (fun h0 => by rw [h0, Real.rpow_zero, sub_self]) (fun hp => ?_) (fun hn => ?_)
   · have := Mathri.Real.two_rpow_lt hp; rw [Real.rpow_zero] at this; linarith only [this]
@@ -259,6 +291,24 @@ theorem e64InMainG_spec {sub : BitVec 64} {ker : Ker64} {acc : BitVec 64 → Bin
   unfold e64InMainG
   simp only [word64_toNat]
   split_ifs with h1 h2
+  · exact (e64InFast_encl hK (hsub.1 h1) hhi h2).1
+  · exact hA
+  · exact hA
+
+/-- **The main path's ends enclose `2^X` strictly**, as `e64InMainG_spec`, for an accurate path
+whose ends enclose `2^X` strictly. -/
+theorem e64InMainG_specX {sub : BitVec 64} {ker : Ker64} {acc : BitVec 64 → Binary64} {x : Binary64}
+    {X : ℝ} (hK : E64KerOK X (ker x)) (hhi : X ≤ 1024 - 1 / 2 ^ 45)
+    (hsub : ExecFloat.Binary.toNatBits x < sub.toNat ↔ -1021 ≤ X)
+    (hA : EnclX (endsF (accSplit (acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)))).1
+        (accSplit (acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)))).2).1
+      (endsF (accSplit (acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)))).1
+        (accSplit (acc (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x)))).2).2 ((2 : ℝ) ^ X)) :
+    EnclX (endsF (e64InMainG sub ker acc x).1 (e64InMainG sub ker acc x).2).1
+      (endsF (e64InMainG sub ker acc x).1 (e64InMainG sub ker acc x).2).2 ((2 : ℝ) ^ X) := by
+  unfold e64InMainG
+  simp only [word64_toNat]
+  split_ifs with h1 h2
   · exact e64InFast_encl hK (hsub.1 h1) hhi h2
   · exact hA
   · exact hA
@@ -272,11 +322,11 @@ private theorem e64InFG_spec {ker : Ker64} {acc : BitVec 64 → Binary64} (hK : 
   unfold e64InF
   rcases e64InShell_fin (e64InMainG wSubIn ker acc) hx with ⟨h, he⟩ | ⟨h, he⟩ | ⟨h, he⟩ |
     ⟨hl, hh, ht, he⟩
-  · rw [he]; exact encl_max64 h
-  · rw [he]; exact encl_min h
+  · rw [he]; exact enclX_max64 h
+  · rw [he]; exact enclX_min h
   · rw [he]; exact encl_tiny hx h
   · rw [he]
-    exact e64InMainG_spec (hK x hx (by linarith only [hl]) hh ht) (f64_lt_1024 hx hh)
+    exact e64InMainG_specX (hK x hx (by linarith only [hl]) hh ht) (f64_lt_1024 hx hh)
       (by rw [c_subIn]; exact word_subIn_iff hx ht) (hA x hx hl hh ht)
 
 /-- **`exp2_in` as a program encloses**, for an accurate path program that computes `accF`. -/

@@ -169,20 +169,22 @@ The axioms are `Mathri.TMD.asinh_in_tmd` (`|x| ≥ 2^-26`), `acosh_in_tmd` (`x >
 | `acosh` | 4,267,152 | 1: `0x6a462a88613629b6` | the same |
 | `atanh` | 8,419,705 | 2: `0x3eadfffffffffaba` (2<sup>-126.43</sup>), `0x3ebdffffffffeae8` (2<sup>-120.43</sup>) | `0x1.dffffffffabap-19`, 2<sup>-114.43</sup> |
 
-The proofs are `asInFn_spec`, `acInFn_spec` and `atInFn_spec` in [`Mathri/Asinh/F64/IN/Spec.lean`](../Mathri/Asinh/F64/IN/Spec.lean). Without FMA (`…NoFma`) every finite input past the tiny ones runs the accurate path alone; the fast path of `cr` without FMA (`nf`) is not used by the interval versions yet.
+The proofs are `asInFn_spec`, `acInFn_spec` and `atInFn_spec` in [`Mathri/Asinh/F64/IN/Spec.lean`](../Mathri/Asinh/F64/IN/Spec.lean). Without FMA (`…NoFma`) the shells run with `nf`: the arguments on Dekker's products, as in `cr`, and the fast path on the parts of `asnZiv` ([`Mathri/Asinh/F64/IN/NoFma/Fast.lean`](../Mathri/Asinh/F64/IN/NoFma/Fast.lean)): `rh` and `m = RN(d + c)` without Ziv's test, within `143·2^-69·ℓ` of `ℓ` (`arnInParts_spec`), then the same step toward zero at the width `2^-61` (`arnInZ_ok`; `atnInZ_ok` after halving, `177·2^-69`), printed as the hot C functions `asinh_in_step_nf` and the like.
 
 `Mathri.Registry.dirs64` has `mathri_asinh_cr`, `mathri_acosh_cr` and `mathri_atanh_cr` take the directed rounding modes from them: in RD, RU and RZ, `cr` returns the end of `mathri_<f>_in` the mode selects (`Mathri.Dir64.isRound`). The round-to-nearest path is unchanged. `tests/random_hyp64.c` with `-DMATHRI_TEST_DIR` checks it on every random input against MPFR, in each of the three modes.
 
-On Zen 5 (ns per call, throughput / latency, minimum of two alternating runs, the ranges of the timings above, with FMA; without FMA measured before `cr` had its FMA-free fast path, when both ran the accurate path alone):
+On Zen 5 (ns per call, throughput / latency, minimum of two alternating runs, the ranges of the timings above; the column without FMA measured with the FMA-free fast path of `in`, which the bench's latency chain does not keep inside `atanh`'s domain, hence no latency there):
 
 | Function | with FMA | without FMA |
 |---|---|---|
-| `mathri_asinh_cr` | 11.6 / 25.3 | 394 / 393 |
-| `mathri_asinh_in` | 13.1 / 30.6 | 402 / 403 |
-| `mathri_acosh_cr` | 11.9 / 23.1 | 394 / 401 |
-| `mathri_acosh_in` | 12.5 / 29.4 | 406 / 404 |
-| `mathri_atanh_cr` | 10.0 / 23.1 | 274 / 274 |
-| `mathri_atanh_in` | 10.8 / 28.4 | 277 / 277 |
+| `mathri_asinh_cr` | 11.6 / 25.3 | 19.9 / 32.6 |
+| `mathri_asinh_in` | 13.1 / 30.6 | 19.8 / 36.6 |
+| `mathri_acosh_cr` | 11.9 / 23.1 | 18.0 / 27.4 |
+| `mathri_acosh_in` | 12.5 / 29.4 | 17.9 / 32.9 |
+| `mathri_atanh_cr` | 10.0 / 23.1 | 14.9 / — |
+| `mathri_atanh_in` | 10.8 / 28.4 | 15.1 / — |
+
+Before the FMA-free fast path of `in`, the FMA-free `in` ran the accurate path alone (about 400 ns for `asinh_in` and `acosh_in`, 275 ns for `atanh_in`, and as much per lane for the SPMD versions), and so did `cr` in RD, RU and RZ. In RD, `cr` without FMA now takes 41 / 56 (`asinh`), 40 / 55 (`acosh`) and 36 (`atanh`); `asinh_cr_x8` 12.3 / 117 against 405 / 3217.
 
 ### Without FMA
 

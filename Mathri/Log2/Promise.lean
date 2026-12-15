@@ -45,7 +45,7 @@ def anyLog2f (c : CertifiedLog2f)
   ⟨log2f, log2fOn, fun _ a => by cases a <;> exact Iff.rfl, ofLog2f c, h, thm⟩
 
 def ofLog2fCR (c : CertifiedLog2fCR) : Impl log2f :=
-  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.log2f_tmd", c.sound, none⟩
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.log2f_cell", c.sound, none⟩
 
 /-- The promise of `mathri_log2_<acc>`. -/
 def log2Promise (f : IR.Fn1D) : Acc → Prop
@@ -91,7 +91,8 @@ def log2In : InFamily IR.Fn1DI where
   progs := .f64
   promise f := Log2Spec64In f.run
   doc := "for every finite binary64 x > 0, mathri_log2_in(x) is [lo, hi] with lo <= log2 x <= hi and
-   no finite binary64 strictly between lo and hi (lo == hi when x is a power of two); ±0 give
+   no finite binary64 strictly between lo and hi (lo == hi exactly when log2 x is a binary64, at
+   the powers of two; 1 gives [+0, +0]); ±0 give
    [-inf, -inf], +inf gives [+inf, +inf], x < 0, -inf and NaN give [NaN, NaN]."
 
 /-- The interval `log2` with FMA, and its FMA-free variant. -/

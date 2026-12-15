@@ -8,6 +8,11 @@ The shell of `exp2_in` returns `[MAX, +∞]` from `1024·log 2` up, `[+0, 2^-107
 under the axiom from `2^-53` up and by `tiny_far` below; above, `exp2_in`'s main path on
 `x/log 2`: its fast path from `-1021·log 2` up when its test passes, and the accurate path
 otherwise (`ae64AccIn_spec`, under `Mathri.TMD.exp_in_tmd`).
+
+The ends are strict (`Mathri.F64.EnclX`): `[1, 1]` at `x = ±0` and no binary64 at `e^x` elsewhere
+in the tiny shell (`Mathri.F64.enclX_rn`), `+0` as the lower end below `-1074·log 2`
+(`Mathri.Exp2.enclX_min`), beyond the largest finite value above `1024·log 2`, and on the main path
+`Mathri.Exp.exp_strict`.
 -/
 module
 
@@ -17,6 +22,8 @@ public import Mathri.Exp.F64.CR.AccSpec
 public import Mathri.Exp.F64.CR.Spec
 public import Mathri.Exp2.F64.IN.Spec
 import Mathri.F64.Exact
+import Mathri.F64.EndsX
+import Mathri.Exp.F64.IN.Strict
 import Mathri.F64.Word
 
 @[expose] public section
@@ -112,7 +119,8 @@ theorem ae64AccIn_spec {D : A64Data} (hD : A64DataOK D = true) {I : ℕ} (hI : A
     rw [ite_eq_right (not_lt.2 htiny), Mathri.Real.exp_eq_two_rpow] at this
     exact this
   rw [Mathri.Real.exp_eq_two_rpow]
-  exact ⟨hE1, hE2, hie1, hie2, a64AccInY_spec hD hY1 hY2 hie1 hie2 hX1 (.inl hax)⟩
+  have hA := a64AccInY_spec hD hY1 hY2 hie1 hie2 hX1 (.inl hax)
+  exact ⟨hE1, hE2, hie1, hie2, hA.1, hA.2.1⟩
 
 /-! ## The shell -/
 
@@ -240,28 +248,36 @@ private theorem expInShell_fin (main : Binary64 → Binary64 × BitVec 64) {x : 
 
 /-! ## The ends of the shell -/
 
-/-- `endsF(1, x)` encloses `e^x` for `|x| < 2^-56`. -/
+/-- `endsF(1, x)` encloses `e^x` strictly for `|x| < 2^-56`: `[1, 1]` at `x = ±0`. -/
 private theorem encl_tinyE {x : Binary64} (hx : Fin64 x) (ht : |val x| < 1 / 2 ^ 56) :
-    Encl (endsF (d64 wOne64) (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x))).1
+    EnclX (endsF (d64 wOne64) (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x))).1
       (endsF (d64 wOne64) (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x))).2 (Real.exp (val x)) := by
   obtain ⟨f1, v1⟩ := wOne64_spec
-  refine ends_encl (.inl ⟨f1, by rw [v1]; norm_num, by rw [v1, roundAt_exp_tiny64 ht], ?_⟩)
+  have he : (2 : ℝ) ^ (-1074 : ℤ) ≤ |Real.exp (val x)| := by
+    rw [abs_of_pos (Real.exp_pos _)]
+    have h1 := Real.add_one_le_exp (val x)
+    have h2 := (abs_lt.1 ht).1
+    have h3 : (2 : ℝ) ^ (-1074 : ℤ) ≤ 1 / 2 := by
+      rw [show (1 : ℝ) / 2 = 2 ^ (-1 : ℤ) by norm_num]
+      exact zpow_le_zpow_right₀ (by norm_num) (by norm_num)
+    linarith only [h1, h2, h3]
+  refine enclX_rn f1 (by rw [v1]; norm_num) (by rw [v1, roundAt_exp_tiny64 ht]) ?_ he
   rw [v1]
   refine signW_bits hx (fun h0 => by rw [h0, Real.exp_zero, sub_self]) (fun hp => ?_) (fun hn => ?_)
   · have := Real.exp_lt_exp.2 hp; rw [Real.exp_zero] at this; linarith only [this]
   · have := Real.exp_lt_exp.2 hn; rw [Real.exp_zero] at this; linarith only [this]
 
-/-- `[MAX, +∞]` encloses `e^x` from `1024·log 2` up. -/
+/-- `[MAX, +∞]` encloses `e^x` strictly from `1024·log 2` up. -/
 private theorem encl_maxE {x : ℝ} (h : 1024 * Real.log 2 ≤ x) :
-    Encl (ExecFloat.Binary.ofNatBits wMax64.toNat) (ExecFloat.Binary.ofNatBits (0x7ff0000000000000#64).toNat)
+    EnclX (ExecFloat.Binary.ofNatBits wMax64.toNat) (ExecFloat.Binary.ofNatBits (0x7ff0000000000000#64).toNat)
       (Real.exp x) := by
   rw [Mathri.Real.exp_eq_two_rpow]
-  exact encl_max64 (by rw [le_div_iff₀ Mathri.Real.log2_pos]; exact h)
+  exact enclX_max64 (by rw [le_div_iff₀ Mathri.Real.log2_pos]; exact h)
 
-/-- `[+0, 2^-1074]` encloses `e^x` below `-1074·log 2`. -/
-private theorem encl_minE {x : ℝ} (h : x < -1074 * Real.log 2) : Encl (d64 0) (d64 1) (Real.exp x) := by
+/-- `[+0, 2^-1074]` encloses `e^x` strictly below `-1074·log 2`. -/
+private theorem encl_minE {x : ℝ} (h : x < -1074 * Real.log 2) : EnclX (d64 0) (d64 1) (Real.exp x) := by
   rw [Mathri.Real.exp_eq_two_rpow]
-  exact encl_min (by rw [div_lt_iff₀ Mathri.Real.log2_pos]; exact h)
+  exact enclX_min (by rw [div_lt_iff₀ Mathri.Real.log2_pos]; exact h)
 
 /-! ## The main path -/
 
@@ -336,7 +352,10 @@ private theorem expInFG_spec (nf : Bool) {ker : Ker64} {acc : BitVec 64 → Bina
   · rw [he]; exact encl_maxE h
   · rw [he]; exact encl_minE h
   · rw [he]; exact encl_tinyE hx h
-  · rw [he]; exact expInMain_spec nf hK hA htmd hx hl hh ht
+  · rw [he]
+    have h0 : val x ≠ 0 := fun h0 => by
+      rw [h0, abs_zero] at ht; exact absurd ht (not_le.2 (by norm_num))
+    exact exp_strict hx (expInMain_spec nf hK hA htmd hx hl hh ht) ⟨h0, hl⟩
 
 /-- **`exp_in` as a program encloses**, for an accurate path program that computes `accF`. -/
 theorem expInFn_spec (nf : Bool) {ker : Ker64} {kerIR : Ker64IR}

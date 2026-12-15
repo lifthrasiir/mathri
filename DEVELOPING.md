@@ -24,14 +24,14 @@ A plain `lake build` starts every ready module at once and can go past that limi
 * Every binary32 function of one argument is tested exhaustively (its widest SPMD version; the narrower and scalar versions on a sample that includes every constant of its C), and every binary64 function and every function of two arguments on random and targeted inputs against MPFR.
 * The exhaustive tests take the exact values from a reference table per function (`tests/reftab.h`), never from libm. `tools/reftab.py` downloads the missing tables into `build/reftab` (`MATHRI_REFTAB`; 390 MB compressed, 4.9 GB unpacked) and checks their SHA-256; `--generate` makes them with MPFR instead, about 5 minutes per function on 16 cores.
 * Directed rounding modes and the exception flags are tested on every input of a binary32 function of one argument and on sampled inputs of the others.
-* `tools/check_c.py` and `tools/check_c64.py` skip a function whose C, tests and compiler have not changed since it passed (`CHECK_ALL=1` checks every one). With `LEAN=0` they test `c/` as it is, without Lean, and skip the differential tests. `NOFMA=1` tests the FMA-free build and checks that it contains no FMA instruction. `NTHREADS` sets their threads and those of `tools/buildpar.py`.
+* `tools/check_c.py` and `tools/check_c64.py` skip a function whose C, tests and compiler have not changed since it passed (`CHECK_ALL=1` checks every one). With `LEAN=0` they test `c/` as it is, without Lean, and skip the differential tests. `NOFMA=1` tests the FMA-free build and checks that it contains no FMA instruction. Otherwise they test the FMA build: on an x86 target without FMA (plain `cc`), they add `-march=native`, and stop if the CPU has none. Flags go in `CC` (`CC="cc -mfma"`). `NTHREADS` sets their threads and those of `tools/buildpar.py`.
 
 ## Rounding modes
 
 The proofs assume round-to-nearest. Which functions handle the other modes, and how, is listed in [`Mathri/Registry.lean`](Mathri/Registry.lean) and stated in [`Mathri/Promise.lean`](Mathri/Promise.lean):
 
-* `dirs32`, `dirs32Of2`, `dirs64`: correctly rounded in every mode, by running the interval version in a directed mode;
-* `crModes32`: correctly rounded in every mode by the same program, no guard (`exp2f`, [docs/cellpoly.md](docs/cellpoly.md));
+* `dirs32`, `dirs32Of2`, `dirs64`, `dirs64Of2`: correctly rounded in every mode, by running the interval version in a directed mode;
+* `crModes32`: correctly rounded in every mode by the same program, no guard (`exp2f`, `expf`, `log2f`, `logf`, `atanf`, `asinf`, `acosf`, `asinhf`, `acoshf`, `atanhf`, [docs/cellpoly.md](docs/cellpoly.md); `sinpif`, `cospif`, `tanpif`, `sinhf`, `coshf`, `tanhf` run their table program in round-to-nearest-even and CellPoly in the other modes, `Mathri.F32.dualFn`); `crModes32Spmd`: SPMD programs (`Member.spmd`) of those that round in every mode as well, also without the guard (`sinhf`, `coshf`, `tanhf`: CellPoly alone);
 * `anyModes32`, `anyModes32Of2`: no guard, the error bound proved in every mode;
 * `altModes32`: outside round-to-nearest, a program of the same function from `anyModes32` with a promise at least as strong;
 * the others: round-to-nearest is set for the call and restored afterwards.

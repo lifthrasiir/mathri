@@ -9,8 +9,9 @@ kernel of `mathri_exp2_cr`'s accurate path (`Mathri.Exp2.a64KerY`), and an outpu
 The low 63 bits hold `c = Q·2^e`, `z = N·2^(e-k)` rounded down on the binary64 grid; the top bit
 is the sign word of `2^X - c` (`accSplit`). `a64AccInY_spec`: `z` lies within `2^-124·2^X` below
 `2^X`, so under the strict axiom (no binary64 within `2^-118·2^X` of `2^X`) no binary64 lies in
-`(z, 2^X]`: `c` is `RD(2^X)`, below it, and the ends are `[c, c⁺]`. Where `Y` is exact and a multiple
-of `2^128` (`X` an integer), `R = 0`, `c = z = 2^X` and the ends are `[c, c]`.
+`(z, 2^X]`: `c` is `RD(2^X)`, below it, and the ends are `[c, c⁺]`, strict since `2^X` is no
+binary64. Where `Y` is exact and a multiple of `2^128` (`X` an integer), `R = 0`, `c = z = 2^X` and
+the ends are `[c, c]`.
 -/
 module
 
@@ -18,6 +19,7 @@ public import Mathri.Exp2.F64.CR.AccSpec
 public import Mathri.Exp2.F64.IN.Fn
 import Mathri.Exp2.F64.Spec
 public import Mathri.Exp2.F64.CR.AccOut
+public import Mathri.F64.EndsX
 import Mathri.F64.Bits
 import Mathri.F64.Ends
 import Mathri.Real.Exp2
@@ -177,7 +179,7 @@ theorem a64KerY_lt {D : A64Data} (hD : A64DataOK D = true) (Y : ℕ) : (a64KerY 
   exact_mod_cast this
 
 set_option maxHeartbeats 1000000 in
-/-- **The accurate path of `_in` encloses `2^X`**, for any `Y` at most `2` below
+/-- **The accurate path of `_in` encloses `2^X` strictly**, for any `Y` at most `2` below
 `(X + 2048)·2^128`, with `ie' = ⌊Y/2^128⌋` in `[973, 3071]`, `-1074 ≤ X ≤ 1024 - 2^-45`, and either
 no binary64 within `2^-118·2^X` of `2^X`, or `Y` exactly `(X + 2048)·2^128` and a multiple of
 `2^128`. -/
@@ -187,7 +189,7 @@ theorem a64AccInY_spec {D : A64Data} (hD : A64DataOK D = true) {Y : ℕ} {X : �
     (hax : (∀ f : Binary64, Fin64 f → (2 : ℝ) ^ X / 2 ^ 118 < |val f - (2 : ℝ) ^ X|) ∨
       ((Y : ℝ) = (X + 2048) * 2 ^ 128 ∧ Y % 2 ^ 128 = 0)) :
     a64AccInY D Y < 2 ^ 64 ∧
-      Encl (endsF (accSplit (d64 (a64AccInY D Y))).1 (accSplit (d64 (a64AccInY D Y))).2).1
+      EnclX (endsF (accSplit (d64 (a64AccInY D Y))).1 (accSplit (d64 (a64AccInY D Y))).2).1
         (endsF (accSplit (d64 (a64AccInY D Y))).1 (accSplit (d64 (a64AccInY D Y))).2).2
         ((2 : ℝ) ^ X) := by
   obtain ⟨hK1, hK2⟩ := a64KerY_spec hD Y
@@ -283,6 +285,8 @@ theorem a64AccInY_spec {D : A64Data} (hD : A64DataOK D = true) {Y : ℕ} {X : �
     push_cast at this
     nlinarith only [this, hgk]
   have hB : s / 2 ^ 124 < s / 2 ^ 118 := div_lt_div_of_pos_left hs0 (by positivity) (by norm_num)
+  have hsv : (2 : ℝ) ^ (-1074 : ℤ) ≤ |s| := by
+    rw [abs_of_pos hs0]; exact zpow_two_rpow (by push_cast; exact hlo)
   rcases hax with hax | ⟨hYe, hY0⟩
   · -- the axiom: no binary64 within `2^-118·s` of `s`
     have near : ∀ g : Binary64, Fin64 g → z ≤ val g → val g ≤ s → False := by
@@ -303,7 +307,11 @@ theorem a64AccInY_spec {D : A64Data} (hD : A64DataOK D = true) {Y : ℕ} {X : �
         refine near _ f1 (by rw [v1]; linarith only [hzc2, hneg, h2e]) ?_
         rw [v1]
         exact zpow_two_rpow (by push_cast; exact hlo)
-    refine ends_encl_gap hfin hc0' ?_ ?_
+    have hne : ∀ g : Binary64, Fin64 g → val g ≠ s := fun g fg e => by
+      have := hax g fg
+      rw [e, sub_self, abs_zero] at this
+      exact absurd this (not_lt.2 (by positivity))
+    refine enclX_gap hfin hc0' ?_ ?_ hsv fun _ => hne
     · rw [hsgn]
       split_ifs with hR0
       · -- `R = 0`: `z = 2^ie` is `c` itself, too near to `s`
@@ -380,8 +388,8 @@ theorem a64AccInY_spec {D : A64Data} (hD : A64DataOK D = true) {Y : ℕ} {X : �
       rw [hval, hQe, show s = (2 : ℝ) ^ X from rfl, hXie, Mathri.Real.two_rpow_int, hiedef]
       exact pow_mul_zpow_k hk128 _
     have hc0' : 0 < val c := by rw [hcs]; exact hs0
-    refine ends_encl_gap hfin hc0' ?_ fun g _ => ⟨fun h => by rw [← hcs]; exact h.le,
-      fun h => by rw [← hcs]; exact h.le⟩
+    refine enclX_gap hfin hc0' ?_ (fun g _ => ⟨fun h => by rw [← hcs]; exact h.le,
+      fun h => by rw [← hcs]; exact h.le⟩) hsv fun hne => absurd hcs.symm hne
     rw [hsgn, ite_eq_left hR0, hcs, sub_self]
     exact ⟨fun _ => rfl, fun a => absurd rfl a, fun a => absurd rfl a⟩
 

@@ -8,6 +8,9 @@ The binary64 `log_in` keeps its promise (`lnInFn_spec`), for any accurate path w
   `l'`), and `Mathri.Log2.l64InFast_encl` applies;
 - otherwise the accurate path's ends do;
 - the other inputs are `log2_in`'s (`Mathri.Log2.l64InShell_ends`).
+
+The enclosure is strict (`Mathri.F64.EnclX`): `[+0, +0]` at `x = 1`, `Mathri.Log.log_strict`
+elsewhere.
 -/
 module
 
@@ -20,6 +23,8 @@ import Mathri.F64.Word
 public import Mathri.Log.Spec
 import Mathri.Log2.F64.IN.Fast
 import Mathri.Log.F64.NoFma.Core
+import Mathri.Log.F64.IN.Strict
+import Mathri.F64.EndsX
 
 @[expose] public section
 
@@ -245,12 +250,26 @@ private theorem lnInMain_encl (nf : Bool) {W : L64Words} {c1h c1l c2h c2l c3 c4 
     · rw [lnInFast_fail _ _ _ ht]
       exact (hacc x hx hpos hne).2
 
+/-- **The main path encloses `log x` strictly**: `[+0, +0]` at `x = 1`. -/
+private theorem lnInMain_enclX (nf : Bool) {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+    (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {acc : BitVec 64 → Binary64}
+    (hacc : LnInAccSpec acc) {x : Binary64} (hx : Fin64 x) (hpos : 0 < val x) :
+    EnclX (endsSF (lnInMainF nf W acc x).1 (lnInMainF nf W acc x).2).1
+      (endsSF (lnInMainF nf W acc x).1 (lnInMainF nf W acc x).2).2 (Real.log (val x)) := by
+  by_cases h1 : BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) = 0x3ff0000000000000#64
+  · rw [lnInMainF_one nf W acc h1, endsSF_zero, (word_one_iff hx hpos).1 h1, Real.log_one]
+    obtain ⟨f0, v0⟩ := Mathri.F64.zero64_spec
+    have := enclX_self f0
+    rwa [v0] at this
+  exact log_strict hx (lnInMain_encl nf hI hacc hx hpos)
+    ⟨hpos, fun h => h1 ((word_one_iff hx hpos).2 h)⟩
+
 /-- `log_in` keeps its promise. -/
 private theorem lnInF_spec (nf : Bool) {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {acc : BitVec 64 → Binary64}
     (hacc : LnInAccSpec acc) : LogSpec64In (lnInF nf W acc) :=
   ⟨fun _ hx hpos => by
-    rw [lnInF, l64InShell_pos _ hx hpos]; exact lnInMain_encl nf hI hacc hx hpos, l64InShell_ends _⟩
+    rw [lnInF, l64InShell_pos _ hx hpos]; exact lnInMain_enclX nf hI hacc hx hpos, l64InShell_ends _⟩
 
 /-- **`log_in` as a program keeps its promise.** -/
 theorem lnInFn_spec (nf : Bool) {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}

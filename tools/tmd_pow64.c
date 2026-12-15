@@ -26,7 +26,7 @@
    exceptions of the table is a failure; for the exceptions the words of RD(x^y) and RU(x^y) must
    be the stated ones. It prints, besides the closest, how many inputs come within 2^-k of a
    binary64 and, for comparison, of a midpoint, k = 100, 112, ...
-   There are no exceptions at BITS = 248: of 761291 inputs 152305 are exact and the closest of the
+   There are no exceptions at BITS = 248: of 761975 inputs 152307 are exact and the closest of the
    others is pow(0x1.ffffffffffff8p-1, -0x1.ffffffffffffbp-3), at 2^-206.46·x^y, in the family
    x = 1 +- 8N ulp, y = -1/4 -+ 5N ulp (the list's comment: up to 153 identical bits).
 */

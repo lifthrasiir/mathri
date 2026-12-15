@@ -403,20 +403,25 @@ section
 variable (mag : BitVec 32 → Binary64 → BitVec 32)
 
 open Classical in
-/-- **The shell on the domain**: for a property `Q` of a result and a real value, that holds of
-`1` and the core's words, and passes to the negation, `Q` holds of `powf`. -/
-theorem powfG_dom (Q : Binary32 → ℝ → Prop) (hQ1 : Q (ExecFloat.Binary.ofNatBits 0x3f800000) 1)
-    (hQneg : ∀ m r, m.toNat < 2 ^ 31 → Q (ofW32 m) r → Q (ofW32 (m ||| 0x80000000#32)) (-r))
+/-- **The shell on the domain, around two cores**: for a property `Q` of two results and a real
+value, that holds of `1` and the cores' words, and passes to the negation, `Q` holds of the two
+`powf`. -/
+theorem powfG_dom2 (mag₁ mag₂ : BitVec 32 → Binary64 → BitVec 32) (Q : Binary32 → Binary32 → ℝ → Prop)
+    (hQ1 : Q (ExecFloat.Binary.ofNatBits 0x3f800000) (ExecFloat.Binary.ofNatBits 0x3f800000) 1)
+    (hQneg : ∀ m₁ m₂ r, m₁.toNat < 2 ^ 31 → m₂.toNat < 2 ^ 31 → Q (ofW32 m₁) (ofW32 m₂) r →
+      Q (ofW32 (m₁ ||| 0x80000000#32)) (ofW32 (m₂ ||| 0x80000000#32)) (-r))
     (hmag : ∀ ax (y : Binary32), F32.Fin32 (ofW32 ax) → 0 < F32.val (ofW32 ax) → F32.Fin32 y →
-      F32.val y ≠ 0 →
-        (mag ax (extF y)).toNat < 2 ^ 31 ∧ Q (ofW32 (mag ax (extF y))) (F32.val (ofW32 ax) ^ F32.val y))
-    {x y : Binary32} (hd : PowDom32 x y) : Q (powfG mag x y) (powR (F32.val x) (F32.val y)) := by
+      F32.val y ≠ 0 → (mag₁ ax (extF y)).toNat < 2 ^ 31 ∧ (mag₂ ax (extF y)).toNat < 2 ^ 31 ∧
+        Q (ofW32 (mag₁ ax (extF y))) (ofW32 (mag₂ ax (extF y))) (F32.val (ofW32 ax) ^ F32.val y))
+    {x y : Binary32} (hd : PowDom32 x y) :
+    Q (powfG mag₁ x y) (powfG mag₂ x y) (powR (F32.val x) (F32.val y)) := by
   obtain ⟨hxf, hyf, hx0, hdom⟩ := hd
-  rw [powfG_eq]
+  rw [powfG_eq mag₁, powfG_eq mag₂]
   by_cases hy0 : F32.val y = 0
   · have := word_zero hyf hy0
     simp only [powfN]
-    rw [ite_eq_left (by simp only [decide_eq_true_eq]; omega), hy0, powR, Real.rpow_zero]
+    rw [ite_eq_left (by simp only [decide_eq_true_eq]; omega),
+      ite_eq_left (by simp only [decide_eq_true_eq]; omega), hy0, powR, Real.rpow_zero]
     exact hQ1
   obtain ⟨hz', hYn, hfy⟩ := y_fin_words hyf hy0
   by_cases hx1 : ExecFloat.Binary.toNatBits x = 0x3f800000
@@ -440,7 +445,7 @@ theorem powfG_dom (Q : Binary32 → ℝ → Prop) (hQ1 : Q (ExecFloat.Binary.ofN
   have haf : F32.Fin32 (ofW32 (wordOf x &&& 0x7fffffff#32)) := by rw [hax]; exact F32.abs_fin hxf
   have hav : F32.val (ofW32 (wordOf x &&& 0x7fffffff#32)) = |F32.val x| := by
     rw [hax]; exact F32.val_abs hxf
-  obtain ⟨hm, hQ⟩ := hmag (wordOf x &&& 0x7fffffff#32) y haf (by rw [hav]; exact abs_pos.2 hx0) hyf hy0
+  obtain ⟨hm₁, hm₂, hQ⟩ := hmag (wordOf x &&& 0x7fffffff#32) y haf (by rw [hav]; exact abs_pos.2 hx0) hyf hy0
   rw [hav] at hQ
   rw [powR_sign hx0 hdom]
   simp only [powfN, hz', hx1, hXn, hYn, hX0, hXi, hfy, decide_false, decide_true, Bool.false_eq_true,
@@ -454,7 +459,7 @@ theorem powfG_dom (Q : Binary32 → ℝ → Prop) (hQ1 : Q (ExecFloat.Binary.ofN
     · rw [show (if F32.val x < 0 ∧ IsOddInt (F32.val y) then (-1 : ℝ) else 1) = -1 from
         ite_eq_left_iff.2 (fun h => absurd ⟨hxn, ho⟩ h), neg_one_mul]
       simp only [hyo.2 ho, ite_true]
-      exact hQneg _ _ hm hQ
+      exact hQneg _ _ _ hm₁ hm₂ hQ
     · rw [show (if F32.val x < 0 ∧ IsOddInt (F32.val y) then (-1 : ℝ) else 1) = 1 from
         ite_eq_right_iff.2 (fun h => absurd h.2 ho), one_mul]
       rw [show yoN y = false by simpa using fun h => ho (hyo.1 h)]
@@ -465,6 +470,18 @@ theorem powfG_dom (Q : Binary32 → ℝ → Prop) (hQ1 : Q (ExecFloat.Binary.ofN
       ite_eq_right (fun h : F32.val x < 0 ∧ IsOddInt (F32.val y) => hxp h.1), one_mul]
     exact hQ
 
+
+open Classical in
+/-- **The shell on the domain**: for a property `Q` of a result and a real value, that holds of
+`1` and the core's words, and passes to the negation, `Q` holds of `powf`. -/
+theorem powfG_dom (Q : Binary32 → ℝ → Prop) (hQ1 : Q (ExecFloat.Binary.ofNatBits 0x3f800000) 1)
+    (hQneg : ∀ m r, m.toNat < 2 ^ 31 → Q (ofW32 m) r → Q (ofW32 (m ||| 0x80000000#32)) (-r))
+    (hmag : ∀ ax (y : Binary32), F32.Fin32 (ofW32 ax) → 0 < F32.val (ofW32 ax) → F32.Fin32 y →
+      F32.val y ≠ 0 →
+        (mag ax (extF y)).toNat < 2 ^ 31 ∧ Q (ofW32 (mag ax (extF y))) (F32.val (ofW32 ax) ^ F32.val y))
+    {x y : Binary32} (hd : PowDom32 x y) : Q (powfG mag x y) (powR (F32.val x) (F32.val y)) :=
+  powfG_dom2 mag mag (fun z _ r => Q z r) hQ1 (fun m₁ _ r h1 _ h => hQneg m₁ r h1 h)
+    (fun ax y a b c d => ⟨(hmag ax y a b c d).1, (hmag ax y a b c d).1, (hmag ax y a b c d).2⟩) hd
 end
 
 end Mathri.Pow

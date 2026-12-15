@@ -6,27 +6,29 @@ On an Apple M4, measured as in the [README](../README.md#functions) on `|x|` for
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
-| libm `log2f` | 43.3 / 5.5 | 43.3 / 6.0 | 43.3 / 6.0 | 43.3 / 6.0 |
-| `mathri_log2f_cr` | 68.9 / 10.0<br>(69.2 / 10.0) | 195 / 195<br>(195 / 195) | 196 / 197<br>(196 / 197) | 204 / 204<br>(204 / 204) |
-| `mathri_log2f_cr_x4` | 83.5 / 6.2<br>(83.5 / 6.1) | 222 / 57.8<br>(222 / 57.7) | 223 / 57.8<br>(223 / 57.8) | 225 / 56.4<br>(223 / 56.6) |
-| `mathri_log2f_cr_x8` | 110 / 6.0<br>(110 / 6.1) | 288 / 35.0<br>(287 / 35.0) | 289 / 35.2<br>(289 / 35.3) | 298 / 35.9<br>(299 / 35.9) |
-| `mathri_log2f_cr_x16` | 123 / 5.6<br>(123 / 5.6) | 356 / 21.8<br>(356 / 21.7) | 357 / 21.6<br>(356 / 21.6) | 368 / 21.9<br>(367 / 21.8) |
-| `mathri_log2f_p0` | 44.0 / 9.0<br>(50.3 / 9.0) | 55.8 / 9.4<br>(62.4 / 10.0) | 55.8 / 9.4<br>(62.4 / 10.0) | 55.8 / 9.4<br>(62.4 / 10.0) |
-| `mathri_log2f_p0_x4` | 60.4 / 5.1<br>(66.3 / 5.7) | 74.5 / 8.2<br>(80.5 / 8.8) | 75.0 / 8.2<br>(80.5 / 8.8) | 74.2 / 8.2<br>(80.4 / 8.8) |
-| `mathri_log2f_p0_x8` | 85.6 / 4.9<br>(93.1 / 5.6) | 111 / 8.0<br>(117 / 8.4) | 110 / 7.8<br>(116 / 8.4) | 111 / 7.8<br>(116 / 8.4) |
-| `mathri_log2f_p0_x16` | 110 / 4.9<br>(114 / 5.5) | 146 / 7.4<br>(155 / 8.0) | 145 / 7.5<br>(155 / 8.0) | 147 / 7.5<br>(155 / 8.0) |
-| `mathri_log2f_p1` | 39.0 / 5.5<br>(—) | 116 / 119<br>(—) | 116 / 117<br>(—) | 116 / 119<br>(—) |
-| `mathri_log2f_p1_x4` | 50.5 / 3.3<br>(—) | 132 / 33.1<br>(—) | 131 / 33.0<br>(—) | 132 / 33.0<br>(—) |
-| `mathri_log2f_p1_x8` | 76.9 / 3.7<br>(—) | 171 / 19.4<br>(—) | 172 / 19.6<br>(—) | 172 / 19.6<br>(—) |
-| `mathri_log2f_p1_x16` | 94.6 / 4.5<br>(—) | 213 / 12.9<br>(—) | 213 / 12.9<br>(—) | 213 / 12.9<br>(—) |
-| `mathri_log2f_in` | 92.3 / 13.5<br>(92.3 / 13.5) | 171 / 171<br>(171 / 171) | 171 / 171<br>(171 / 171) | 171 / 171<br>(171 / 171) |
-| `mathri_log2f_in_x4` | 102 / 9.1<br>(102 / 9.1) | 187 / 47.5<br>(187 / 47.5) | 187 / 47.6<br>(187 / 47.5) | 187 / 47.5<br>(187 / 47.5) |
-| `mathri_log2f_in_x8` | 131 / 8.2<br>(132 / 8.2) | 221 / 27.5<br>(222 / 27.6) | 222 / 27.5<br>(222 / 27.5) | 222 / 27.6<br>(221 / 27.6) |
-| `mathri_log2f_in_x16` | 148 / 7.5<br>(148 / 7.5) | 248 / 15.4<br>(249 / 15.5) | 248 / 15.4<br>(249 / 15.5) | 249 / 15.4<br>(250 / 15.5) |
+| libm `log2f` | 43.3 / 5.5 | 43.4 / 6.0 | 43.3 / 6.0 | 43.3 / 6.0 |
+| `mathri_log2f_cr` | 66.0 / 9.4<br>(66.0 / 9.4) | 66.0 / 9.5<br>(66.1 / 9.5) | 66.1 / 9.5<br>(66.0 / 9.5) | 66.0 / 9.5<br>(66.1 / 9.5) |
+| `mathri_log2f_cr_x4` | 80.3 / 6.1<br>(80.4 / 6.1) | 80.3 / 6.1<br>(80.4 / 6.0) | 80.3 / 6.0<br>(80.3 / 6.1) | 80.3 / 6.1<br>(80.3 / 6.0) |
+| `mathri_log2f_cr_x8` | 107 / 5.9<br>(107 / 5.9) | 107 / 5.9<br>(107 / 5.9) | 107 / 6.0<br>(107 / 5.9) | 107 / 5.9<br>(107 / 5.9) |
+| `mathri_log2f_cr_x16` | 119 / 5.7<br>(123 / 5.7) | 119 / 5.6<br>(119 / 5.6) | 120 / 5.6<br>(119 / 5.6) | 120 / 5.6<br>(120 / 5.6) |
+| `mathri_log2f_p0` | 44.1 / 9.0<br>(50.3 / 9.0) | 55.9 / 9.5<br>(62.3 / 10.0) | 55.9 / 9.5<br>(62.3 / 10.0) | 55.9 / 9.5<br>(62.4 / 10.0) |
+| `mathri_log2f_p0_x4` | 59.6 / 5.1<br>(66.4 / 5.7) | 73.8 / 7.5<br>(81.0 / 8.4) | 73.3 / 7.5<br>(81.4 / 8.4) | 73.8 / 7.5<br>(81.0 / 8.4) |
+| `mathri_log2f_p0_x8` | 85.7 / 4.9<br>(94.8 / 5.7) | 108 / 7.2<br>(117 / 8.1) | 108 / 7.3<br>(116 / 7.9) | 108 / 7.3<br>(117 / 8.0) |
+| `mathri_log2f_p0_x16` | 109 / 5.0<br>(114 / 5.7) | 138 / 7.0<br>(149 / 7.6) | 137 / 7.0<br>(148 / 7.6) | 138 / 7.0<br>(148 / 7.6) |
+| `mathri_log2f_p1` | 39.0 / 5.5<br>(—) | 116 / 117<br>(—) | 116 / 117<br>(—) | 116 / 119<br>(—) |
+| `mathri_log2f_p1_x4` | 50.6 / 3.2<br>(—) | 132 / 32.8<br>(—) | 131 / 32.9<br>(—) | 131 / 32.9<br>(—) |
+| `mathri_log2f_p1_x8` | 76.7 / 3.7<br>(—) | 166 / 19.0<br>(—) | 167 / 19.1<br>(—) | 167 / 18.9<br>(—) |
+| `mathri_log2f_p1_x16` | 100 / 4.6<br>(—) | 210 / 12.7<br>(—) | 210 / 12.6<br>(—) | 210 / 12.6<br>(—) |
+| `mathri_log2f_in` | 92.3 / 13.5<br>(92.3 / 13.6) | 171 / 171<br>(171 / 171) | 171 / 171<br>(171 / 171) | 171 / 171<br>(171 / 172) |
+| `mathri_log2f_in_x4` | 102 / 9.2<br>(102 / 9.1) | 185 / 47.6<br>(185 / 47.6) | 186 / 47.9<br>(186 / 47.5) | 185 / 47.6<br>(185 / 47.8) |
+| `mathri_log2f_in_x8` | 132 / 8.2<br>(133 / 8.2) | 212 / 26.4<br>(211 / 26.6) | 213 / 26.6<br>(212 / 26.5) | 211 / 26.4<br>(212 / 26.3) |
+| `mathri_log2f_in_x16` | 148 / 7.5<br>(148 / 7.5) | 240 / 15.0<br>(240 / 15.1) | 240 / 15.1<br>(239 / 15.0) | 240 / 15.0<br>(240 / 15.0) |
+
+`mathri_log2f_cr` is the one-polynomial program of [Correct rounding](#correct-rounding); the previous program, the kernel below, took 68.9 / 10.0 in round-to-nearest and 195–204 in the directed modes, through the interval version.
 
 ## Programs
 
-`mathri_log2f_cr` and `_p0` evaluate `log2 x` in binary64 and round once to binary32 (`_p1` stays in binary32, [below](#within-2-ulp)) (`Mathri/Log2/F32/Fn.lean`). On a positive finite `x`, with `ix` the word of `x` converted to binary64:
+`mathri_log2f_in` and `_p0` evaluate `log2 x` in binary64 and round once to binary32 (`_p1` stays in binary32, [below](#within-2-ulp)) (`Mathri/Log2/F32/Fn.lean`): `mathri_log2f_cr` keeps the reduction and the tables below with a polynomial of its own ([Correct rounding](#correct-rounding)), and `mathri_powf_*` runs the kernel below. On a positive finite `x`, with `ix` the word of `x` converted to binary64:
 
     u  = ix + (2^62 - OFF)                    OFF = 0x3fe66aaaaaaaaaab, the word of ≈ 0.7
     k  = (u >> 52) - 1024,  j = (u >> 45) mod 128
@@ -45,7 +47,7 @@ All of it is produced by [`tools/synth_log2f.py`](../tools/synth_log2f.py) and c
 
 The other inputs are fixed: `±0` give `-∞`, `x < 0` and `-∞` give NaN, `+∞` gives `+∞`, NaN gives NaN.
 
-That is `mathri_log2f_cr`'s program, with the hard cases of its TMD axiom, of which there are none, as exceptions. It uses no FMA, so it is its own FMA-free program and gives the same bits on every target.
+That is the kernel of `mathri_log2f_in`. It uses no FMA, so it is its own FMA-free program and gives the same bits on every target.
 
 ### The faithful program
 
@@ -77,34 +79,62 @@ It needs FMA, and has no FMA-free variant: without FMA, `mathri_log2f_p1` and th
 
 ## Correct rounding
 
-`mathri_log2f_cr` rests on `Mathri.TMD.log2f_tmd` in [`Mathri/Log2/F32/CR/TMD.lean`](../Mathri/Log2/F32/CR/TMD.lean): the margin `8·2^-53·|log2 x|` when `|x - 1| < 1/32` and `2·2^-53·|log2 x|` otherwise around every positive finite binary32 `x` was decided with MPFR by [`tools/tmd_log2f.c`](../tools/tmd_log2f.c), which finds no hard case (`log2 x` is exact only at powers of two, and those are far from every rounding boundary). The whole function was checked against MPFR on all 2<sup>32</sup> words, bit for bit.
+`mathri_log2f_cr` is one program for every rounding mode ([cellpoly.md](cellpoly.md)): no rounding-mode guard, correctly rounded in RN, RD, RU and RZ (and the two away modes of the proof), under the one axiom `Mathri.TMD.log2f_cell`. The program, printed by [`tools/cellpoly`](../tools/cellpoly) (`--features log`, `tools/cellpoly/src/funcs/log.rs`) into [`tools/cellpoly/generated/log2f.c`](../tools/cellpoly/generated/log2f.c), keeps the reduction and the tables of the [kernel](#programs) above. Only the polynomial changes, to degree 6:
 
-The axiom is also proved, in the optional target `MathriTMD` (`python tools/buildpar.py --root MathriTMD`): `Mathri.TMD.log2f_tmd_proved` in [`Mathri/Log2/F32/CR/TMDProof.lean`](../Mathri/Log2/F32/CR/TMDProof.lean) has the axiom's statement and rests on Lean's standard axioms alone, and `MathriTMD.log2f_cr` restates `mathri_log2f_cr` with it. The default build keeps the axiom, because the proof costs minutes of kernel time.
+    x = 1:            +0 in every mode (the kernel would give -0 in round-down)
+    ±0, x < 0, ±inf, NaN: as above
+    otherwise:        k, j, z, w = z·R[j] - 1     exact in every mode
+                      q = w·(c1 + w·(c2 + … + w·c6))   Horner in binary64, in the caller's mode
+                      return (float)((k + Lh[j]) + (q + Ll[j]))
 
-The proof is that of `logf` ([logf.md](logf.md#correct-rounding)) with the lanes `2^μ = e^(μ·log 2)`, enclosed from `2^(2^-48)` by squaring (`Mathri.F32.exp2Base_ok`). If `log2 x ± b` round apart, a midpoint `μ` lies within `b` of `log2 x`, so `log x` lies within `b·log 2` of `μ·log 2` and the margins of `logf` cover it. The output binades run up to `2^7`, for `log2 x ≥ -149`. Two of the inputs near an excepted lane are subnormal, and the regions name their words as well (`Mathri.LaneGeo.nearWord`). There is no hard case. The 130 inputs near an excepted lane are checked directly, `log2 x` between the midpoints of its rounding cell ([`Mathri/Log2/F32/CR/Cell.lean`](../Mathri/Log2/F32/CR/Cell.lean)). [`tools/gen_log2f_cert.py`](../tools/gen_log2f_cert.py) writes the 64 modules of [`Mathri/Log2/F32/CR/Cert/`](../Mathri/Log2/F32/CR/Cert) and the direct checks.
+The generator's linear program holds `P(w)` within `2^-51·|w|` of `log2(1 + w)` beside the cells of the sampled inputs, so that the polynomial stays near the function where the proof needs it. It converged with no hard input and no exception. The largest `|P(w) - log2(1 + w)|` is `2^-59.05`. An exhaustive check over all 2<sup>32</sup> words found 0 wrong results in RN, RD, RU and RZ (`tests/exhaustive_cellpoly.c` checks only positive inputs, so this used a driver with the logarithm's special values).
+
+`Mathri.Log2.F32.CR.CellPoly.Gen.spec` proves it correctly rounded in each of FloatLib's six rounding modes, `Gen.cr` keeps the family's promise in round-to-nearest, and `Mathri.Registry.crModes32` prints it without the guard (`Mathri.CRMode32`). The previous program, the kernel above under the axiom `log2f_tmd` (no hard case), took the directed modes from `mathri_log2f_in` behind a mode switch; it and its axiom are gone.
+
+### The proof
+
+The modules are in [`Mathri/Log2/F32/CR/CellPoly/`](../Mathri/Log2/F32/CR/CellPoly):
+
+* `Fn`: the program in MathriIR (`lcpFn`, shared with `logf` as `lcpFnE`), its model in any mode (`lcpKerM`, `lcpShell`) and `lcpFn_runM`. The exceptions, if any, go through the perfect hash of `Mathri.F32.CellPoly`, after the kernel.
+* `Err`: the kernel in every mode. The reduction is exact in every mode (`l2KerGM`), and the polynomial is within `2^-50·|w|` of `log2(1 + w)` (`CPAcc`). Then the kernel is within `10.7·2^-52·|log2 x|` of `log2 x` when `|x - 1| < 1/32` and `2.4·2^-52·|log2 x|` otherwise, plus `16η` (`lcpKerM_err`). At `x = 2^n` it is exactly `n` (`lcpKerM_pow2`). Against its real result `Q = k + Lh + Ll + P(w)` it is within `2^-52·|Q| + 2^-52·(4.5·|w| + 2^-43)` (`lcpKerM_Q`).
+* `Poly`: `CPAcc` from a bound on `(P(w) - T(w)/ln2Lo)/w`, `T` the Taylor polynomial of degree 9, which the instance proves by `interval`.
+* `Near`: the rational check of the inputs near the grid (`lcpNearOK`). For each listed input, with the reduction `(k, j)` that the generator lists and that `red_unique` shows to be the program's own, `Q ± e` lies in the listed cell with the sign of `log2 x`. It also has the check of the exceptions (`lcpExcOK`).
+* `Shell`: the special inputs, `+0` at `1`, and the exceptions. It also has the evaluation in each mode of the inputs that the rational check leaves (`lcpHardEval`): the kernel's result must round to the same binary32 as a binary64 inside the cell, which `lcpExcOK` checks.
+* `TMD`: the axiom. For every positive finite binary32 `x` that is no power of two, either `x` is listed with the cell of `|log2 x|` on the 25-bit grid, or every real within `b(x)` of `|log2 x|` lies in one cell, with `b(x) = 2^-48·|log2 x|` near 1 and `2^-50·|log2 x|` elsewhere. [`tools/tmd_log2f_cell.c`](../tools/tmd_log2f_cell.c) (`log2f 48 50`) decided it with MPFR (101 minutes on 16 threads of a loaded machine) and lists 204 inputs.
+* `Spec`: `lcpFn_spec`, `Log2Spec32RM m` in every mode `m`, and `log2Spec32CR_of_RM` for the family's promise.
+* `Gen`, written by [`tools/gen_log2f_cr.py`](../tools/gen_log2f_cr.py): the instance. All 204 listed inputs pass the rational check, so none is evaluated. `Mathri.Log2.F32.CR.CellPoly.Gen.spec` and `.cr` depend on `propext`, `Classical.choice`, `Quot.sound` and `Mathri.TMD.log2f_cell` only.
+
+### The proof of the axiom
+
+`Mathri.TMD.log2f_cell` is also proved, in the optional target `MathriTMD`: `Mathri.TMD.log2f_cell_proved` in [`Mathri/Log2/F32/CR/CellPoly/TMDProof.lean`](../Mathri/Log2/F32/CR/CellPoly/TMDProof.lean), restated with the function by `MathriTMD.log2f_cr`. The proof works from the output side, as the previous axiom's did, with the lanes on the 25-bit grid: if no cell holds `|log2 x| ± b(x)`, a point `μ` of the grid lies within `b(x)` of `|log2 x|` (`Mathri.Log.F32.CR.CellPoly.pt_of_not_cell`), so `x` lies within the margin of the lane `2^(±μ)` of a region of points `μ = (±q0 + J)·2^(k-48)` ([`Mathri/Log/F32/CR/CellPoly/Lanes.lean`](../Mathri/Log/F32/CR/CellPoly/Lanes.lean), shared with `logf`). Each region's check (`checkS`) passes except at lanes whose inputs are checked one by one (`Cert/Cells.lean`): the listed inputs in their cells with no margin (`nearCellOK`), the powers of two, and any other input near an excepted lane with room `b(x)` (`goodCellOK`, `Mathri.Log.F32.CR.CellPoly.gcellOK` with enclosures of `2^μ`). [`tools/gen_log2f_cert.py`](../tools/gen_log2f_cert.py) `cell` writes the 65 modules of [`Mathri/Log2/F32/CR/CellPoly/Cert/`](../Mathri/Log2/F32/CR/CellPoly/Cert), 11–87 s (median 20 s) and 3–6.5 GB each on a loaded machine, about 24 minutes in all.
 
 ## Interval version
 
-`mathri_log2f_in` returns a strict enclosure `[lo, hi]` of `log2 x` (`Log2Spec32In`, theorem `Mathri.Log2.l2InFn_spec`) (`Mathri.F32.EnclX`: `lo = hi` exactly when `log2 x` is a binary32, so `lo` and `hi` are its directed roundings, which `mathri_log2f_cr` returns in the directed rounding modes). It runs the kernel of `mathri_log2f_cr` inside a shell with both ends (`l2InShell` in `Mathri/Log2/F32/IN/Fn.lean`, shared with `mathri_logf_in`): on a positive finite `x`, the ends from the kernel's value (`tailF`, as in [exp2f.md](exp2f.md#interval-version)); `±0` give `[-∞, -∞]`, `+∞` gives `[+∞, +∞]`, negative inputs and NaN give `[NaN, NaN]`.
+`mathri_log2f_in` returns a strict enclosure `[lo, hi]` of `log2 x` (`Log2Spec32In`, theorem `Mathri.Log2.l2InFn_spec`) (`Mathri.F32.EnclX`: `lo = hi` exactly when `log2 x` is a binary32, so `lo` and `hi` are its directed roundings). It runs the [kernel](#programs) above inside a shell with both ends (`l2InShell` in `Mathri/Log2/F32/IN/Fn.lean`, shared with `mathri_logf_in`): on a positive finite `x`, the ends from the kernel's value (`tailF`, as in [exp2f.md](exp2f.md#interval-version)); `±0` give `[-∞, -∞]`, `+∞` gives `[+∞, +∞]`, negative inputs and NaN give `[NaN, NaN]`.
 
 The ends enclose `log2 x` strictly when no binary32 lies within the kernel's bound of it: the strict axiom `Mathri.TMD.log2f_in_tmd` in [`Mathri/Log2/F32/IN/TMD.lean`](../Mathri/Log2/F32/IN/TMD.lean), decided by `tools/tmd_log2f.c in` on every positive binary32. It lists the 277 powers of two `2^-149` to `2^127`, where `log2 x` is an integer, with its word as both ends, and nothing else: the program needs no exception, and its result on every listed input is checked by running it (`hard_ok` in `Mathri/Log2/F32/IN/Gen.lean`). The bound is relative to `|log2 x|`, so unlike `exp2f` no input needs a path of its own: away from `x = 1`, `|log2 x| ≥ 2^-26`, so the kernel's value rounds to a nonzero binary32; at `x = 1` the program returns `[+0, +0]`, which the kernel checks by running it (`one_ok` in `Mathri/Log2/F32/IN/Gen.lean`). On the powers of two the result is exact, `[k, k]`.
 
-The strict axiom is also proved, in `MathriTMD`: `Mathri.TMD.log2f_in_tmd_proved` in [`Mathri/Log2/F32/IN/TMDProof.lean`](../Mathri/Log2/F32/IN/TMDProof.lean), restated with `mathri_log2f_in` by `MathriTMD.log2f_in`. If a binary32 `y` lies within `b` of `log2 x`, then `x` lies within the lanes' margin of `2^y`, so the regions are those of `_cr` with the lanes at the binary32 numbers `y` of the output instead of its midpoints (`tools/gen_log2f_cert.py in`, [`Mathri/Log2/F32/IN/Cert/`](../Mathri/Log2/F32/IN/Cert)). The lanes flagged are the integers `y` (`intLane`), where the only binary32 within the margin is `2^y` itself, which is listed (`pow2_listed`, `exact_ok`), one input checked directly to lie between two binary32 numbers with room `b` on both sides (`ptCellOK`, in [`Mathri/Log2/F32/IN/Cell.lean`](../Mathri/Log2/F32/IN/Cell.lean)), and one lane past 128 whose neighbour is no finite binary32.
+The strict axiom is also proved, in `MathriTMD`: `Mathri.TMD.log2f_in_tmd_proved` in [`Mathri/Log2/F32/IN/TMDProof.lean`](../Mathri/Log2/F32/IN/TMDProof.lean), restated with `mathri_log2f_in` by `MathriTMD.log2f_in`. If a binary32 `y` lies within `b` of `log2 x`, then `x` lies within the lanes' margin of `2^y`. For each sign and output binade `2^KB`, `-24 ≤ KB ≤ 7`, the binary32 numbers `y` of the output and their powers `2^y` form a geometric sequence, which one region checks against the binary32 grid of the input as for `logf` ([logf.md](logf.md#interval-version)), with the lanes `2^y = e^(y·log 2)` enclosed from `2^(2^-48)` by squaring (`Mathri.F32.exp2Base_ok`) (`tools/gen_log2f_cert.py in`, [`Mathri/Log2/F32/IN/Cert/`](../Mathri/Log2/F32/IN/Cert)). The lanes flagged are the integers `y` (`intLane`), where the only binary32 within the margin is `2^y` itself, which is listed (`pow2_listed`, `exact_ok`), one input checked directly to lie between two binary32 numbers with room `b` on both sides (`ptCellOK`, in [`Mathri/Log2/F32/IN/Cell.lean`](../Mathri/Log2/F32/IN/Cell.lean)), and one lane past 128 whose neighbour is no finite binary32.
 
 ## Directed rounding modes
 
 `mathri_log2f_p0` and its SPMD versions have no rounding-mode guard, with FMA or without: the program and its FMA-free variant are both faithful in every rounding mode (theorems `Mathri.Log2.F32.P0.Gen.any` and `Mathri.Log2.F32.P0.Gen.noFma_any`, listed in `Mathri.Registry.anyModes32` and `anyModes32NoFma`; proofs in `Mathri/Log2/F32/AnyMode/` and `Mathri/Log2/F32/P0/`). Up to the polynomial every step is exact in any mode, since each exact value lies on the binary64 grid: the extension of `x`, the conversion of `k`, `k - 1024`, `k + Lh`, `z·R` and `w = z·R - 1`. So the reduction is that of round-to-nearest. The three FMAs of the tail and the final sum round, each within `2u·|z| + 2η` instead of `u·|z|`, and the kernel stays within `0.6·2^-26·|log2 x| + 16η` (`l2qKerM_spec`). The FMA-free tail, with its products and sums rounded apart, stays within `2^-27·|w| + 4η` and keeps that bound (`l2nKerM_spec` in `Mathri/Log2/F32/P0/NoFma/Poly.lean`). The last rounding, to binary32, is `Mathri.F32.rndBIR`, as in `mathri_expf_p0`: the hardware's conversion in round-to-nearest, the rounding on the words in the other modes ([expf.md](expf.md#directed-rounding-modes)); the shell `l2ShellBIR` (`Mathri/Log2/F32/P0/Shell.lean`) is faithful around either kernel (`l2ShellR_faithful`). At `x = 1` the kernel's zero comes from a cancellation, which round-down makes `-0`, so the program tests the word of `x` and returns `+0` there. Round-to-nearest results are those of before. On the M4, with the rounding on the words in every mode and the FMA-free program still guarded, this cost 2.7 ns of latency (9.9 / 1.7 with the guard) and took the SPMD versions from about 0.9 to 1.6 ns per element; in round-down the scalar function was 12.5 / 2.2, where the guard's mode switch cost 28.0 / 27.9. `mathri_log2f_p1`, built only with FMA, keeps its guard.
 
-In round-down, round-up and round-toward-zero, `mathri_log2f_cr` and its SPMD versions return the end of `mathri_log2f_in` that the mode selects (`Mathri.Dir32.isRound`, see the [README](../README.md#building)); they run `mathri_log2f_cr`'s own program first in round-to-nearest, for its exception flags. `tools/check_c.py` tests them on every input in each mode, the scalar function and the widest SPMD version, against MPFR (`tests/exhaustive_dir.c`), and their flags (`tests/flags32.c`).
+`mathri_log2f_cr` and its SPMD versions have no guard either: the program is correctly rounded in every mode ([Correct rounding](#correct-rounding)). `tools/check_c.py` tests them on every input in each mode, the scalar function and the widest SPMD version it builds, against MPFR (`tests/exhaustive_dir.c`), and their flags (`tests/flags32.c`).
 
-On an AMD Zen 5 (x86-64, AVX-512), with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (or `FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, latency / throughput in ns, the minimum of two alternating runs:
+On an AMD Zen 5 (x86-64, AVX-512), MinGW gcc 15 with the library's flags (`-O2 -march=native -ffp-contract=off`, and `-frounding-math` for the directed modes, with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD`, `FE_UPWARD` or `FE_TOWARDZERO`), latency / throughput in ns, the minimum of four alternating runs against the previous program (guarded, which took the directed modes from `mathri_log2f_in` behind a mode switch):
 
 | Function | RN | RD | RU | RZ |
 |---|---|---|---|---|
-| `mathri_log2f_cr` | 13.2 / 2.5 | 21.4 / 43.4 | 21.2 / 43.3 | 25.1 / 47.2 |
-| `mathri_log2f_cr_x16` | 26.5 / 1.0 | 62 / 2.8 | ≈ RD | ≈ RD |
-| `mathri_log2f_in` | 17.4 / 4.5 | 20.3 / 15.3 | ≈ RD | ≈ RD |
-| libm `log2f` | 32 / 24.6 | 32 / 24.6 | ≈ RD | ≈ RD |
+| `mathri_log2f_cr` | 12.7 / 2.14 | 12.7 / 2.14 | 12.7 / 2.14 | 12.7 / 2.14 |
+| previous | 13.8 / 2.59 | 21.4 / 21.4 | 21.6 / 21.4 | 25.4 / 22.0 |
+| `mathri_log2f_cr_x4` | 19.5 / 1.36 | 19.4 / 1.35 | 19.4 / 1.35 | 19.4 / 1.35 |
+| previous | 19.0 / 1.30 | 32.5 / 5.87 | 33.3 / 5.88 | 33.6 / 5.89 |
+| `mathri_log2f_cr_x8` | 24.4 / 0.92 | 24.6 / 0.92 | 24.6 / 0.91 | 24.4 / 0.91 |
+| previous | 24.2 / 0.90 | 40.2 / 3.38 | 40.6 / 3.37 | 41.2 / 3.38 |
+| `mathri_log2f_cr_x16` | 29.1 / 1.03 | 29.4 / 1.05 | 28.9 / 1.02 | 29.0 / 1.02 |
+| previous | 29.1 / 1.01 | 64.9 / 2.93 | 65.0 / 2.85 | 65.8 / 2.88 |
+| `mathri_log2f_in` | 18.1 / 4.56 | 21.1 / 15.6 | 21.1 / 15.5 | 21.0 / 15.4 |
+| libm `log2f` | 33.6 / 25.9 | 33.5 / 25.7 | 33.4 / 25.9 | 33.5 / 25.9 |
 
-Most of the cost is the mode switch: each write of MXCSR serializes, so in a directed mode the throughput falls to the latency. `mathri_log2f_in` shows it alone: it only switches to round-to-nearest and back, and costs about 16 ns of throughput there. The program and the interval version add about 5 ns on top. The round-to-nearest path is unchanged. The throughput of the scalar function in the directed modes, about twice its latency, is not understood: `mathri_logf_cr`, built the same way, has equal latency and throughput, and repeated runs of `mathri_log2f_cr` gave 43–60 ns.
-
+The new program costs the same in every mode. In round-to-nearest the SPMD versions lose 4–5% of throughput to the previous program (two code layouts, six alternating runs each): the vector layer does its table lookups lane by lane, and GCC moves the lane indices between vector and general registers, as in `logf` ([logf.md](logf.md#directed-rounding-modes)), where it costs more. `mathri_log2f_in` still switches to round-to-nearest and back in the directed modes, about 16 ns of throughput.

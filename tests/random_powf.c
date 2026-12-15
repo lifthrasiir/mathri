@@ -1,6 +1,9 @@
 /* A binary32 pow or powr (FN(x, y); -DPOWR for powr) against MPFR on random and aimed pairs.
 
    P < 0 (cr): bit for bit against RN(x^y).
+   With -DMATHRI_TEST_DIR (P < 0, a function correctly rounded in every mode, Mathri.Dir32Of2; build
+   with -frounding-math): also in RD, RU and RZ, bit for bit against x^y rounded in that mode by
+   MPFR (the largest finite value toward zero past it, any NaN for a NaN).
    P >= 0 (pN): within 2^P ulp of x^y, or +-inf where a value within 2^P ulp of x^y is beyond the
    largest finite binary32 (Mathri.Pow.PowSpec32, PowrSpec32).
    Both: zeros, infinities, x = 1, y = 0, NaN and the invalid cases bit for bit against MPFR's
@@ -15,6 +18,7 @@
    format of CORE-MATH's powf.wc (lines `x,y # k`), its hard pairs, also with -x for integer y.
 
    cc -O2 -DFN=mathri_powf_p0 -DP=0 random_powf.c mathri.o -lmpfr -lgmp; ./a.out [N [powf.wc]] */
+#include <fenv.h>
 #include <math.h>
 #include <stdint.h>
 #include <mpfr.h>
@@ -50,6 +54,32 @@ static void bad(float x, float y, float got, const char *why) {
 #define MPOW mpfr_pow
 #endif
 
+#ifdef MATHRI_TEST_DIR
+static const int dmodes[3] = {FE_DOWNWARD, FE_UPWARD, FE_TOWARDZERO};
+static const mpfr_rnd_t drnd[3] = {MPFR_RNDD, MPFR_RNDU, MPFR_RNDZ};
+static const char *dname[3] = {"RD", "RU", "RZ"};
+
+/* FN in the directed mode k, against MPFR's x^y rounded in that mode. */
+static void check_dir(float x, float y) {
+  for (int k = 0; k < 3; k++) {
+    fesetround(dmodes[k]);
+    float got = FN(x, y);
+    fesetround(FE_TONEAREST);
+    mpfr_set_emin(-148);
+    mpfr_set_emax(128);
+    int tern = MPOW(mw, mx, my, drnd[k]);
+    mpfr_subnormalize(mw, tern, drnd[k]);
+    mpfr_set_emin(mpfr_get_emin_min());
+    mpfr_set_emax(mpfr_get_emax_max());
+    float want = mpfr_get_flt(mw, drnd[k]);
+#ifdef POWR
+    if (isnan(x) || isnan(y)) want = NAN;
+#endif
+    if (isnan(want) ? !isnan(got) : b32(got) != b32(want)) bad(x, y, got, dname[k]);
+  }
+}
+#endif
+
 static void check(float x, float y) {
   float got = FN(x, y);
   ntest++;
@@ -68,10 +98,16 @@ static void check(float x, float y) {
 #endif
   if (isnan(want)) {
     if (!isnan(got)) bad(x, y, got, "nan");
+#if defined(MATHRI_TEST_DIR) && P < 0
+    check_dir(x, y);
+#endif
     return;
   }
 #if P < 0
   if (b32(got) != b32(want)) bad(x, y, got, "cr");
+#ifdef MATHRI_TEST_DIR
+  check_dir(x, y);
+#endif
 #else
   if (x == 0 || y == 0 || x == 1 || isinf(x) || isinf(y) || isnan(x) || isnan(y)) {
     if (b32(got) != b32(want)) bad(x, y, got, "special");

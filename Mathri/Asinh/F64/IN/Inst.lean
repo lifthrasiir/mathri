@@ -4,7 +4,8 @@ of `Mathri.Asinh.F64.IN.Fn` on the kernel words of the binary64 `log2` (`Mathri.
 the accurate paths of `Mathri.Asinh.F64.IN.AccIn` (on the data of `log2`'s accurate kernel and of
 `atan`'s square root, `Mathri.Atan.F64.CR.AccData`), under the axioms `Mathri.TMD.asinh_in_tmd`,
 `acosh_in_tmd` and `atanh_in_tmd`. The programs need FMA; their FMA-free variants (`…NoFma`) run the
-accurate path alone, which is integer code.
+same shells with `nf`: the arguments on Dekker's products and the fast path of
+`Mathri.Asinh.F64.IN.NoFma.Fast`, around the same accurate paths.
 -/
 module
 
@@ -54,7 +55,7 @@ def atanh_in : CertifiedAtanhIn where
   theorem_ := "Mathri.Asinh.F64.IN.Inst.atanh_in"
   sound := atInFn_spec false Mathri.Log2.F64.Inst.inst (atInAccCall_ir _ _) atAccOK _
 
-/-! ## Without FMA: the accurate path alone -/
+/-! ## Without FMA -/
 
 /-- `mathri_asinh_in` without FMA. -/
 def asinh_inNoFma : CertifiedAsinhIn where

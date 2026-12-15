@@ -16,6 +16,7 @@ public import Mathri.F32.Special
 public import Mathri.F64.Special
 public import Mathri.F32.Directed
 public import Mathri.F64.Interval
+public import Mathri.F64.Directed
 public import Mathri.F64.EFT
 public import Mathri.IR
 
@@ -143,10 +144,11 @@ structure CertifiedHypotCR where
   theorem_ : String
   sound : HypotSpec64CR fn.run
 
-/-- The interval version: on every pair of finite inputs an enclosure of `√(x² + y²)`
-(`Mathri.F64.Encl`); at the special inputs both ends are the result of `HypotSpecEnds64`. -/
+/-- The interval version: on every pair of finite inputs a strict enclosure of `√(x² + y²)`
+(`Mathri.F64.EnclX`: `[h, h]` when `h = √(x² + y²)` is a binary64); at the special inputs both ends
+are the result of `HypotSpecEnds64`. -/
 def HypotSpec64In (f : Binary64 → Binary64 → Binary64 × Binary64) : Prop :=
-  (∀ x y : Binary64, F64.Fin64 x → F64.Fin64 y → F64.Encl (f x y).1 (f x y).2 (norm (F64.val x) (F64.val y))) ∧
+  (∀ x y : Binary64, F64.Fin64 x → F64.Fin64 y → F64.EnclX (f x y).1 (f x y).2 (norm (F64.val x) (F64.val y))) ∧
   HypotSpecEnds64 (fun x y => (f x y).1) ∧ HypotSpecEnds64 (fun x y => (f x y).2)
 
 /-- A binary64 MathriIR interval function together with its `HypotSpec64In`. -/

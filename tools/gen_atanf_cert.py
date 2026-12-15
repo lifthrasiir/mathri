@@ -1,49 +1,41 @@
 #!/usr/bin/env python3
-"""Write the kernel certificates of the binary32 atan table-maker's dilemma
-(Mathri.Atan.F32.CR.AtanCert).
+"""Write the kernel certificates of the binary32 atan cell axiom `Mathri.TMD.atanf_cell`
+(Mathri.Atan.F32.CR.CellPoly.CertAtan).
 
 Every binary32 x with 2^-12 <= x < 2^26 is x = (2^23 + J) 2^(e-23), -12 <= e <= 25. One region per e
 (k = e + 12) covers J = 0 … 2^23 - 1: x = (Cn0 + J Un/2^L)/A with A = 2^max(23-e, 0). Its lanes,
 blocks of 2^L, hold 2^P arctan x 2^sh by the Taylor series of `Mathri.LaneGeo.checkA`
-(Mathri/F32/LaneAtan.lean), with the margin 12 2^-53 of the axiom. The enclosure of arctan at the
-first block of region 0, x = 2^-12, comes from the series of arctan at 0 (`AtanCert.base`); every
-region ends inside the enclosure the next one starts from. A lane the rows flag is a listed hard case
-of `Mathri.TMD.atanfHard`, whose rounding each module states with no margin
-(`Mathri.LaneGeo.hardA`), or is checked alone with the axiom's margin (`Mathri.LaneGeo.laneA`).
+(Mathri/F32/LaneAtan.lean). The enclosure of arctan at the first block of region 0, x = 2^-12, comes
+from the series of arctan at 0 (`CertAtan.base`); every region ends inside the enclosure the next one
+starts from. The regions are checked against every point of the 25-bit grid (binary32 values and
+midpoints, `Mathri.LaneGeo.checkCellA`) with the margin 2^-50 arctan x of the axiom: every flagged
+lane must be an input of `Mathri.TMD.atanfCellNear`, whose lane each module checks with no margin in
+its listed cell (`Mathri.LaneGeo.RegionA.cellNear`).
 
-Usage: python tools/gen_atanf_cert.py [--index | --probe]
-  With no argument, writes Mathri/Atan/F32/CR/AtanCert/*.lean and AtanCert.lean, checking every
-  region with the kernel's arithmetic first (the regions chain, so all are computed); --index
-  writes only AtanCert.lean (from the cached parameters); --probe prints the parameters and the
-  flagged lanes of the first blocks of each region.
+Usage: python tools/gen_atanf_cert.py cell
+  writes Mathri/Atan/F32/CR/CellPoly/CertAtan/*.lean and CertAtan.lean.
 """
 import json
 import os
 import re
 import sys
 import time
-from decimal import Decimal, getcontext
+from decimal import getcontext
 from fractions import Fraction
 
 from lanescale import ename, lst
-from laneatan import G, a_rows, cdiv, lane, lane_ok, simulate
+from laneatan import G, a_rows, cdiv, lane
 from lanetanh import Cfg, Rows
 from leanmod import as_module
 
-# The lemmas these modules use only themselves (see `as_module`).
-PRIVATE = r'check_\d+|hard_[0-9a-f]{8}'
 
 getcontext().prec = 120
 P = 96
 Q = P + 16
 W = P + 1 + Q + 9
 KC, MC = 12, 53
-PART = 16              # blocks per kernel check
 EMIN, EMAX = -12, 25
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-OUT = os.path.join(ROOT, "Mathri", "Atan", "F32", "CR", "AtanCert")
-CACHE = os.path.join(ROOT, ".lake", "gen_atanf_cert.json")
-CACHE_DIR = os.path.join(ROOT, ".lake", "gen_atanf_cert")
 LS = {e: 16 if e <= -6 else 15 if e <= -3 else 14 if e <= -2 else 13 for e in range(EMIN, EMAX + 1)}
 
 
@@ -89,32 +81,106 @@ def region_params(e):
     return C, G(L, Dn, *geom(e, L)), 1 << (23 - L)
 
 
-def hard_list():
-    src = open(os.path.join(ROOT, "Mathri", "Atan", "F32", "CR", "TMD.lean"), encoding="utf-8").read()
-    body = re.search(r"^def atanfHard.*?\[(.*?)^\]", src, re.M | re.S).group(1)
-    return [(int(a, 16), int(b, 16)) for a, b in re.findall(r"\((0x[0-9a-f]+), (0x[0-9a-f]+)\)", body)]
+def rescale(t, sh0, sh1):
+    """An enclosure at scale 2^sh0 as one at 2^sh1, outward."""
+    if sh1 >= sh0:
+        return t[0] << (sh1 - sh0), t[1] << (sh1 - sh0)
+    d = sh0 - sh1
+    return t[0] >> d, cdiv(t[1], 1 << d)
 
 
-def hard_params(C, g, b, t, j, rows):
+# ---- the cell certificates (`cell`) ----
+
+KCELL, MCELL = 1, 50       # the margin 2^-50 arctan x of `Mathri.TMD.atanf_cell`
+PART_CELL = 16
+OUT_CELL = os.path.join(ROOT, "Mathri", "Atan", "F32", "CR", "CellPoly", "CertAtan")
+CACHE_CELL = os.path.join(ROOT, ".lake", "gen_atanf_cert_cell")
+CHUNK = 8                  # blocks per simulation job
+
+
+def cell_params(e):
+    C, g, nb = region_params(e)
+    return Cfg(C.W, C.P, C.Q, KCELL, MCELL, C.D, C.E, True), g, nb
+
+
+def near_list():
+    """The listed inputs of `Mathri.TMD.atanfCellNear`, with their cells."""
+    src = open(os.path.join(ROOT, "Mathri", "Atan", "F32", "CR", "CellPoly", "TMD.lean"),
+               encoding="utf-8").read()
+    body = re.search(r"^-- BEGIN atanfCellNear$(.*?)^-- END atanfCellNear$", src, re.M | re.S).group(1)
+    return [(int(a, 16), int(b)) for a, b in re.findall(r"\((0x[0-9a-f]+), ([0-9]+)\)", body)]
+
+
+def chain_cell():
+    """The enclosure at the start of every block of every region (the chain alone, cheap)."""
+    from laneatan import step, view_at
+    ts = {}
+    t = base_enc()
+    for e in range(EMIN, EMAX + 1):
+        C, g, nb = cell_params(e)
+        ts[e] = []
+        for b in range(nb):
+            ts[e].append(t)
+            t = step(C.D, view_at(C, g, b, t))
+        ts[e].append(t)
+        t = rescale(t, shift(e), shift(e + 1)) if e < EMAX else t
+    return ts
+
+
+def cell_job(args):
+    """Run `blockCellT` over blocks b0 … b1 - 1 of region e; return the flagged lanes."""
     from lanescale import grid
-    lo, hi = lane(C, g, b, t, j, rows)
-    P_ = C.P
-    for dd in (1, 2):
-        if lo >= 1 << (P_ + dd - 1) and hi < 1 << (P_ + dd):
-            s = grid(C.E, dd)
-            a = (lo + (1 << (s - 1)) - 1) >> s
-            bb = (hi + (1 << (s - 1))) >> s
-            assert a == bb, "hard case not separated with no margin"
-            return dd, bb
-    raise ValueError("hard case straddles a binade")
+    from lanetanh import Rows, block, flags
+    from laneatan import view_at
+    e, b0, b1, ts = args
+    path = os.path.join(CACHE_CELL, f"{e}_{b0}.json")
+    if os.path.exists(path):
+        d = json.load(open(path))
+        if d["ts"] == [list(t) for t in ts]:
+            return e, b0, d["bad"]
+    C, g, nb = cell_params(e)
+    rw = Rows(C.W)
+    rows = a_rows(C.W, C.P, g.L, g.Dn)
+    m = 1 << g.L
+    P = C.P
+    bad = []
+    for b, t in zip(range(b0, b1), ts):
+        lo, hi, ok = block(C, rw, m, rows, rows, view_at(C, g, b, t))
+        assert ok, ("view", e, b)
+        assert rw.small(m, lo, P + 2) and rw.small(m, hi, P + 2), ("lanes", e, b)
+        assert rw.all_ge(m, lo, P - 1), ("low lanes", e, b)
+        mg = rw.rcl(C.M, m, hi, C.K)
+        dds = (([] if rw.all_ge(m, lo, P + 1) else [1]) + ([] if rw.all_ge(m, lo, P) else [0])
+               + ([] if rw.small(m, hi, P + 1) else [2]))
+        for dd in dds:
+            s = grid(C.E, dd) - 1
+            assert rw.small(m, mg, s - 1), ("margin", e, b)
+            bad += [(b, l) for l in rw.nz(flags(C, rw, m, s, lo, hi, mg))]
+    bad = sorted(set(bad))
+    json.dump(dict(ts=[list(t) for t in ts], bad=bad), open(path, "w"))
+    return e, b0, bad
 
 
-HEADER = """/-
-Generated by tools/gen_atanf_cert.py: {what}
+def cell_of_lane(C, g, t, b, j):
+    """The cell of a lane checked with no margin, as `Mathri.LaneGeo.nearCellA` finds it."""
+    from lanescale import grid
+    lo, hi = lane(C, g, b, t, j)
+    P = C.P
+    for dd in (0, 1, 2):
+        if lo >= 1 << (P + dd - 1) and hi < 1 << (P + dd):
+            s = grid(C.E, dd) - 1
+            assert (lo + (1 << s) - 1) >> s == (hi + (1 << s)) >> s, "listed input on the grid"
+            Nn = ((hi + (1 << s)) >> s) - 1
+            return dd, ((s + C.E - P) * (1 << 24) + Nn if Nn >= 1 << 24 else Nn)
+    raise ValueError("listed input straddles a binade")
+
+
+CELL_HEADER = """/-
+Generated by tools/gen_atanf_cert.py cell: {what}
 -/
-import Mathri.F32.LaneAtan
+import Mathri.F32.CertLane
 
-namespace Mathri.Atan.F32.CR.AtanCert.{name}
+namespace Mathri.Atan.F32.CR.CellPoly.CertAtan.{name}
 
 open Mathri.LaneGeo
 
@@ -122,14 +188,14 @@ set_option maxRecDepth 100000
 """
 
 
-def emit(e, C, g, nb, ts, tEnd, exc, hard):
+def emit_cell(e, C, g, nb, ts, exc, near):
     name = f"Atan{ename(e)}"
     what = (f"the lanes of `x = 2^({e}) + J·2^({e - 23})`, `2^96·arctan x·2^{150 - C.E}`, in blocks of "
-            f"`2^{g.L}`, by `{g.Dn}` powers of `j`.")
-    out = [HEADER.format(name=name, what=what)]
+            f"`2^{g.L}`, by `{g.Dn}` powers of `j`, against the 25-bit grid.")
+    out = [CELL_HEADER.format(name=name, what=what)]
     out.append(f"/-- The lanes' parameters. -/\ndef cfg : TCfg := {C.lean()}\n")
     out.append(f"/-- The geometry of the region. -/\ndef geo : ACfg := {g.lean()}\n")
-    parts = [(b0, min(PART, nb - b0), ts[b0]) for b0 in range(0, nb, PART)]
+    parts = [(b0, min(PART_CELL, nb - b0), ts[b0]) for b0 in range(0, nb, PART_CELL)]
     out.append(f"/-- The excepted lanes, as (block, lane). -/\ndef exc : List (ℕ × ℕ) := "
                f"{lst(f'({b}, {l})' for b, l in exc)}\n")
     out.append(f"""/-- The region of this module. -/
@@ -137,19 +203,19 @@ def region : RegionA where
   C := cfg
   G := geo
   parts := {lst(f'({a}, {n}, ({t[0]}, {t[1]}))' for a, n, t in parts)}
-  tEnd := ({tEnd[0]}, {tEnd[1]})
+  tEnd := ({ts[nb][0]}, {ts[nb][1]})
   exc := exc
-  Kx := {KC}
-  Mx := {MC}
-  hard := {lst(J for _, _, J, _, _ in hard)}
+  Kx := {KCELL}
+  Mx := {MCELL}
+  hard := {lst(J for _, _, J in near)}
   nb := {nb}
 """)
     for i in range(len(parts)):
-        out.append(f"theorem check_{i} : checkA cfg geo exc (region.parts.getD {i} (0, 0, (0, 0))).1\n"
+        out.append(f"theorem check_{i} : checkCellA cfg geo exc (region.parts.getD {i} (0, 0, (0, 0))).1\n"
                    f"    (region.parts.getD {i} (0, 0, (0, 0))).2.1 (region.parts.getD {i} (0, 0, (0, 0))).2.2\n"
                    f"    (region.target {i}) = true := by\n  decide +kernel\n")
     cases = "\n".join(f"    · exact check_{i}" for i in range(len(parts)))
-    out.append(f"""theorem ok : region.OK where
+    out.append(f"""theorem ok : region.CellOK where
   cover := by decide +kernel
   parts := by
     intro i hi
@@ -158,64 +224,53 @@ def region : RegionA where
 {cases}
   exc := by decide +kernel
 """)
-    for (w, y, J, dd, Nn) in hard:
-        out.append(f"/-- The hard case `0x{w:08x}`, rounding to `0x{y:08x}`. -/\n"
-                   f"theorem hard_{w:08x} : region.hardOK {J} {dd} {Nn} = true := by\n  decide +kernel\n")
-    out.append(f"end Mathri.Atan.F32.CR.AtanCert.{name}\n")
-    open(os.path.join(OUT, name + ".lean"), "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out), private=PRIVATE))
+    for (w, n, J) in near:
+        out.append(f"/-- The listed input `0x{w:08x}`, in the cell `{n}`. -/\n"
+                   f"theorem near_{w:08x} : region.cellNear {J} {n} = true := by\n  decide +kernel\n")
+    out.append(f"end Mathri.Atan.F32.CR.CellPoly.CertAtan.{name}\n")
+    open(os.path.join(OUT_CELL, name + ".lean"), "w", encoding="utf-8", newline="\n").write(
+        as_module("\n".join(out), private=r'check_\d+'))
     return name
 
 
-def index(info):
-    names = [info[str(e)]["name"] for e in range(EMIN, EMAX + 1)]
+def index_cell(names, nears):
     K = EMAX - EMIN
     b = base_enc()
-    out = ["/-\nGenerated by tools/gen_atanf_cert.py: every region of the binary32 atan certificates.\n-/"]
-    out += [f"import Mathri.Atan.F32.CR.AtanCert.{m}" for m in names]
-    out += ["import Mathri.Atan.F32.CR.TMD", "import Mathri.Sin.F32.CWFn", "import Mathri.F32.ScaleReal"]
+    out = ["/-\nGenerated by tools/gen_atanf_cert.py cell: every region of the certificate of "
+           "`Mathri.TMD.atanf_cell`.\n-/"]
+    out += [f"import Mathri.Atan.F32.CR.CellPoly.CertAtan.{m}" for m in names]
+    out += ["import Mathri.Atan.F32.CR.CellPoly.TMD"]
     out.append(f"""
-namespace Mathri.Atan.F32.CR.AtanCert
+namespace Mathri.Atan.F32.CR.CellPoly.CertAtan
 
-open Mathri.LaneGeo Mathri.F32
+open Mathri.LaneGeo
 
-/-- A region of `x = 2^(k-12) + J·2^(k-35)`: its checks, with the margin `12·2^-53`, its geometry
-`x = (Cn0 + J·Un/2^L)/A` with `Cn0/A = 2^(k-12)` and `Un/A = 2^L·2^(k-35)`, and its lanes'
-scale. -/
-structure AtanOK (R : RegionA) (k : ℕ) : Prop where
-  ok : R.OK
+/-- A region of `x = 2^(k-12) + J·2^(k-35)` checked against the 25-bit grid, with the margin
+`2^-50`: its geometry `x = (Cn0 + J·Un/2^L)/A` with `Cn0/A = 2^(k-12)` and `Un/A = 2^L·2^(k-35)`,
+and its lanes' scale. -/
+structure AtanCellOK (R : RegionA) (k : ℕ) : Prop where
+  ok : R.CellOK
   P : R.C.P = {P}
-  K : R.C.K = {KC}
-  M : R.C.M = {MC}
-  pt : R.C.pt = false
-  Kx : R.Kx = {KC}
-  Mx : R.Mx = {MC}
+  K : R.C.K = {KCELL}
+  M : R.C.M = {MCELL}
   E : R.C.E = 150 - (if k ≤ 10 then 12 - k else if k = 11 then 2 else 1)
   x0 : (R.G.Cn0 : ℚ) / R.G.A = 2 ^ k / 2 ^ 12
   h : (R.G.Un : ℚ) / R.G.A = 2 ^ R.G.L * 2 ^ k / 2 ^ 35
   lanes : R.nb * 2 ^ R.G.L = 2 ^ 23
 
-/-- A hard case: the input word `w` is lane `J` of region `k`, and the rounding is `N·2^ulp` in
-binade `dd`, the value of the word `y`. -/
-structure HardCell where
-  w : ℕ
-  y : ℕ
-  k : ℕ
-  J : ℕ
-  dd : ℕ
-  N : ℕ
-
 /-- The enclosure of `2^108·arctan 2^-12` the first region starts from. -/
 def base : ℕ × ℕ := ({b[0]}, {b[1]})
 """)
-    out.append(f"/-- The region of `arctan` over `x = 2^(k-12) + J·2^(k-35)`, `k ≤ {K}`. -/\ndef atan : ℕ → RegionA")
+    out.append(f"/-- The region of `arctan` over `x = 2^(k-12) + J·2^(k-35)`, `k ≤ {K}`. -/\n"
+               "def atan : ℕ → RegionA")
     out += [f"  | {k} => {n}.region" for k, n in enumerate(names)]
     out.append(f"  | _ => {names[0]}.region\n")
-    out.append(f"""/-- The regions of `arctan`: their checks, and their hard lanes, which are listed. -/
+    out.append(f"""/-- The regions of `arctan`: their checks, and their listed lanes, which are listed inputs. -/
 theorem atan_spec : ∀ k, k ≤ {K} →
-    AtanOK (atan k) k ∧
-    ∀ J ∈ (atan k).hard, (Mathri.TMD.atanfHard.lookup ((k + {127 + EMIN}) * 2 ^ 23 + J)).isSome""")
+    AtanCellOK (atan k) k ∧
+    ∀ J ∈ (atan k).hard, (Mathri.TMD.atanfCellNear.lookup ((k + {127 + EMIN}) * 2 ^ 23 + J)).isSome""")
     for k, n in enumerate(names):
-        out.append(f"  | {k}, _ => ⟨⟨{n}.ok, rfl, rfl, rfl, rfl, rfl, rfl, rfl, by norm_num [atan, {n}.region, {n}.geo], "
+        out.append(f"  | {k}, _ => ⟨⟨{n}.ok, rfl, rfl, rfl, rfl, by norm_num [atan, {n}.region, {n}.geo], "
                    f"by norm_num [atan, {n}.region, {n}.geo], rfl⟩, by decide +kernel⟩")
     out.append(f"  | k + {K + 1}, h => absurd h (by omega)\n")
     out.append(f"""/-- The first region starts from `base`. -/
@@ -229,144 +284,83 @@ theorem atan_chain : ∀ k < {K},
       ((atan (k + 1)).parts.getD 0 (0, 0, (0, 0))).2.2.2 * 2 ^ (150 - (atan k).C.E) := by
   decide +kernel
 """)
-    cells = [c for e in range(EMIN, EMAX + 1) for c in info[str(e)]["cells"]]
-    out.append("/-- The hard cases of `arctan`. -/\ndef atanCells : List HardCell := [\n" +
-               ",\n".join(f"  ⟨0x{w:08x}, 0x{y:08x}, {k}, {J}, {dd}, {Nn}⟩" for w, y, k, J, dd, Nn in cells)
-               + "]\n")
-    out.append(f"""/-- Each hard case of `arctan` is its lane, rounding to the listed word. -/
-theorem atanCells_ok : atanCells.all (fun c => decide (c.k ≤ {K}) && decide (c.J < 2 ^ 23) &&
-    (atan c.k).hardOK c.J c.dd c.N &&
-    Mathri.F32.decodes c.w (((2 ^ 23 + c.J : ℕ) : ℚ) * 2 ^ c.k / 2 ^ {23 - EMIN}) &&
-    Mathri.F32.decodes c.y ((c.N : ℚ) * 2 ^ ulpE (((atan c.k).C.E : ℤ) - 151 + c.dd))) = true := by
-  decide +kernel
+    out.append("/-- The listed inputs: the word `w`, its cell `n`, its region `k` and its lane `J`. -/\n"
+               "def nears : List (ℕ × ℕ × ℕ × ℕ) := [\n" +
+               ",\n".join(f"  (0x{w:08x}, {n}, {k}, {J})" for w, n, k, J, _ in nears) + "]\n")
+    cases = "\n".join(f"  · exact ⟨by norm_num, by norm_num, by norm_num, {m}.near_{w:08x}⟩"
+                      for w, n, k, J, m in nears)
+    alts = " | ".join("rfl" for _ in nears)
+    out.append(f"""/-- Each listed input is its lane, in its cell with no margin. -/
+theorem nears_ok : ∀ c ∈ nears, c.2.2.1 ≤ {K} ∧ c.2.2.2 < 2 ^ 23 ∧
+    c.1 = (c.2.2.1 + {127 + EMIN}) * 2 ^ 23 + c.2.2.2 ∧ (atan c.2.2.1).cellNear c.2.2.2 c.2.1 = true := by
+  intro c hc
+  simp only [nears, List.mem_cons, List.not_mem_nil, or_false] at hc
+  rcases hc with {alts}
+{cases}
 
-theorem atanCells_cover :
-    Mathri.TMD.atanfHard.all (fun p => atanCells.any (fun c => c.w == p.1 && c.y == p.2)) = true := by
+/-- Every listed input is in `nears`. -/
+theorem nears_cover :
+    Mathri.TMD.atanfCellNear.all (fun p => nears.any (fun c => c.1 == p.1 && c.2.1 == p.2)) = true := by
   decide +kernel
 """)
-    out.append("end Mathri.Atan.F32.CR.AtanCert\n")
-    path = os.path.join(ROOT, "Mathri", "Atan", "F32", "CR", "AtanCert.lean")
-    open(path, "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out), private=PRIVATE))
+    out.append("end Mathri.Atan.F32.CR.CellPoly.CertAtan\n")
+    path = os.path.join(ROOT, "Mathri", "Atan", "F32", "CR", "CellPoly", "CertAtan.lean")
+    open(path, "w", encoding="utf-8", newline="\n").write(as_module("\n".join(out)))
 
 
-def rescale(t, sh0, sh1):
-    """An enclosure at scale 2^sh0 as one at 2^sh1, outward."""
-    if sh1 >= sh0:
-        return t[0] << (sh1 - sh0), t[1] << (sh1 - sh0)
-    d = sh0 - sh1
-    return t[0] >> d, cdiv(t[1], 1 << d)
-
-
-def probe():
-    t = base_enc()
+def main_cell():
+    os.makedirs(OUT_CELL, exist_ok=True)
+    os.makedirs(CACHE_CELL, exist_ok=True)
+    near = near_list()
+    ts = chain_cell()
+    print("chain done", file=sys.stderr, flush=True)
+    jobs = []
     for e in range(EMIN, EMAX + 1):
-        C, g, nb = region_params(e)
-        tm = time.time()
-        bad, ts, _ = simulate(C, g, t, 2)
-        print(f"e={e}: L={g.L} Dn={g.Dn} sh={150 - C.E} nb={nb} flagged(2 blocks)={len(bad)} "
-              f"{time.time() - tm:.1f}s", flush=True)
-        # jump ahead with a Decimal estimate of arctan at the next region
-        x = Decimal(2) ** (e + 1)
-        a = atan_dec(x)
-        S = Decimal(2) ** (P + shift(e + 1))
-        t = (int(a * S) - (1 << 40), int(a * S) + (1 << 40))
-
-
-def atan_dec(x):
-    # arctan by halving the argument three times, then the series
-    k = 0
-    while x > Decimal("0.1"):
-        x = x / (1 + (1 + x * x).sqrt())
-        k += 1
-    s, term, n = Decimal(0), x, 0
-    while abs(term) > Decimal(10) ** -100:
-        s += term / (2 * n + 1)
-        term *= -x * x
-        n += 1
-    return s * 2 ** k
-
-
-def chain_pass():
-    """The enclosure at the start of every region: the chain of the blocks alone, which is cheap."""
-    from laneatan import step, view_at
-    starts = {}
-    t = base_enc()
-    for e in range(EMIN, EMAX + 1):
-        C, g, nb = region_params(e)
-        starts[e] = t
-        for b in range(nb):
-            t = step(C.D, view_at(C, g, b, t))
-        t = rescale(t, shift(e), shift(e + 1)) if e < EMAX else t
-    return starts
-
-
-def region_job(args):
-    """Simulate one region; cache (flagged lanes, enclosure at each block, end)."""
-    e, t0 = args
-    path = os.path.join(CACHE_DIR, f"{e}.json")
-    C, g, nb = region_params(e)
-    if os.path.exists(path):
-        d = json.load(open(path))
-        if tuple(d["t0"]) == tuple(t0) and d["Dn"] == g.Dn and d["L"] == g.L:
-            return e, d
+        C, g, nb = cell_params(e)
+        for b0 in range(0, nb, CHUNK):
+            b1 = min(nb, b0 + CHUNK)
+            jobs.append((e, b0, b1, ts[e][b0:b1]))
+    from multiprocessing import Pool
+    bad = {e: [] for e in range(EMIN, EMAX + 1)}
     tm = time.time()
-    bad, ts, tEnd = simulate(C, g, t0, nb)
-    d = dict(t0=t0, Dn=g.Dn, L=g.L, bad=bad, ts=ts, tEnd=tEnd, secs=time.time() - tm)
-    json.dump(d, open(path, "w"))
-    return e, d
+    with Pool(int(os.environ.get("NJOBS", "8"))) as pool:
+        for i, (e, b0, bb) in enumerate(pool.imap_unordered(cell_job, jobs)):
+            bad[e] += [tuple(x) for x in bb]
+            if i % 50 == 0:
+                print(f"{i}/{len(jobs)} jobs, {time.time() - tm:.0f}s", file=sys.stderr, flush=True)
+    if os.environ.get("SIMULATE_ONLY"):
+        return
+    names, nears = [], []
+    listed = set()
+    for e in range(EMIN, EMAX + 1):
+        C, g, nb = cell_params(e)
+        w0 = (e + 127) << 23
+        rnear = []
+        for w, n in near:
+            J = w - w0
+            if 0 <= J < nb << g.L:
+                bj, j = J >> g.L, J & ((1 << g.L) - 1)
+                dd, c = cell_of_lane(C, g, ts[e][bj], bj, j)
+                assert c == n, f"{w:#x}: cell {c}, listed {n}"
+                rnear.append((w, n, J))
+                listed.add(w)
+        hj = {J for _, _, J in rnear}
+        exc = sorted(set(bad[e]))
+        for b, l in exc:
+            if (b << g.L) + l not in hj:
+                sys.exit(f"Atan{e}: lane ({b}, {l}), word {w0 + (b << g.L) + l:#x}, is flagged but not listed")
+        name = emit_cell(e, C, g, nb, ts[e], exc, rnear)
+        names.append(name)
+        nears += [(w, n, e - EMIN, J, name) for w, n, J in rnear]
+        print(f"{name}: {nb} blocks, {len(exc)} excepted, {len(rnear)} listed", file=sys.stderr, flush=True)
+    assert listed == {w for w, _ in near}, "a listed input outside the regions"
+    index_cell(names, nears)
 
 
 def main():
-    if sys.argv[1:] == ["--probe"]:
-        return probe()
-    if sys.argv[1:] == ["--index"]:
-        return index(json.load(open(CACHE)))
-    os.makedirs(OUT, exist_ok=True)
-    os.makedirs(CACHE_DIR, exist_ok=True)
-    hl = hard_list()
-    starts = chain_pass()
-    from multiprocessing import Pool
-    jobs = int(os.environ.get("NJOBS", "8"))
-    with Pool(jobs) as pool:
-        sims = {}
-        for e, d in pool.imap_unordered(region_job, [(e, starts[e]) for e in range(EMIN, EMAX + 1)]):
-            sims[e] = d
-            print(f"Atan{e}: {len(d['bad'])} flagged, {d['secs']:.0f}s", file=sys.stderr, flush=True)
-    info = {}
-    for e in range(EMIN, EMAX + 1):
-        C, g, nb = region_params(e)
-        d = sims[e]
-        ts = [tuple(t) for t in d["ts"]]
-        tEnd = tuple(d["tEnd"])
-        bad = [tuple(x) for x in d["bad"]]
-        if e < EMAX:
-            assert tuple(starts[e + 1]) == rescale(tEnd, shift(e), shift(e + 1))
-        rows = None
-        hard = []
-        w0 = (e + 127) << 23
-        for w, y in hl:
-            J = w - w0
-            if 0 <= J < nb << g.L:
-                rows = rows or a_rows(C.W, C.P, g.L, g.Dn)
-                b, j = J >> g.L, J & ((1 << g.L) - 1)
-                dd, Nn = hard_params(C, g, b, ts[b], j, rows)
-                KB = C.E - 151 + dd
-                assert KB >= -126 and y >> 23 == KB + 127 and Nn == (1 << 23) + (y & 0x7fffff), hex(w)
-                hard.append((w, y, J, dd, Nn))
-        hj = {J for _, _, J, _, _ in hard}
-        for b, l in bad:
-            J = (b << g.L) + l
-            if J not in hj:
-                rows = rows or a_rows(C.W, C.P, g.L, g.Dn)
-                if not lane_ok(C, g, b, ts[b], l, KC, MC, rows):
-                    sys.exit(f"Atan{e}: lane ({b}, {l}) fails alone: an unlisted hard case")
-        name = emit(e, C, g, nb, ts, tEnd, bad, hard)
-        info[str(e)] = dict(name=name, cells=[(w, y, e - EMIN, J, dd, Nn) for w, y, J, dd, Nn in hard])
-        print(f"Atan{e}: L={g.L} Dn={g.Dn}, {nb} blocks, {len(bad)} excepted, {len(hard)} hard",
-              file=sys.stderr, flush=True)
-    json.dump(info, open(CACHE, "w"))
-    index(info)
-
+    if sys.argv[1:] != ["cell"]:
+        sys.exit("usage: python tools/gen_atanf_cert.py cell")
+    main_cell()
 
 if __name__ == "__main__":
     main()

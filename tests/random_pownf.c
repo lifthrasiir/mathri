@@ -1,6 +1,9 @@
 /* A binary32 pown (FN(x, n), n a long long) against MPFR's mpfr_pow_sj on random and aimed pairs.
 
    P < 0 (cr): bit for bit against RN(x^n).
+   With -DMATHRI_TEST_DIR (P < 0, a function correctly rounded in every mode; build with
+   -frounding-math): also in RD, RU and RZ, bit for bit against x^n rounded in that mode by MPFR
+   (the largest finite value toward zero past it, any NaN for a NaN).
    P >= 0 (pN): within 2^P ulp of x^n, or +-inf where a value within 2^P ulp of x^n is beyond the
    largest finite binary32 (Mathri.Pow.PownSpec32).
    Both: n = 0, zeros, infinities and NaN bit for bit against mpfr_pow_sj (C's Annex F, F.10.4.6:
@@ -13,6 +16,7 @@
    subnormal); subnormal x; the special words with the special integers.
 
    cc -O2 -DFN=mathri_pownf_p0 -DP=0 random_pownf.c mathri.o -lmpfr -lgmp; ./a.out [N] */
+#include <fenv.h>
 #include <math.h>
 #include <stdint.h>
 #include <mpfr.h>
@@ -41,6 +45,29 @@ static void bad(float x, long long n, float got, const char *why) {
   if (nbad++ < 20) printf("BAD %s: x=%a n=%lld got=%a\n", why, (double)x, n, (double)got);
 }
 
+#ifdef MATHRI_TEST_DIR
+static const int dmodes[3] = {FE_DOWNWARD, FE_UPWARD, FE_TOWARDZERO};
+static const mpfr_rnd_t drnd[3] = {MPFR_RNDD, MPFR_RNDU, MPFR_RNDZ};
+static const char *dname[3] = {"RD", "RU", "RZ"};
+
+/* FN in the directed mode k, against MPFR's x^n rounded in that mode. */
+static void check_dir(float x, long long n) {
+  for (int k = 0; k < 3; k++) {
+    fesetround(dmodes[k]);
+    float got = FN(x, n);
+    fesetround(FE_TONEAREST);
+    mpfr_set_emin(-148);
+    mpfr_set_emax(128);
+    int tern = mpfr_pow_sj(mw, mx, n, drnd[k]);
+    mpfr_subnormalize(mw, tern, drnd[k]);
+    mpfr_set_emin(mpfr_get_emin_min());
+    mpfr_set_emax(mpfr_get_emax_max());
+    float want = mpfr_get_flt(mw, drnd[k]);
+    if (isnan(want) ? !isnan(got) : b32(got) != b32(want)) bad(x, n, got, dname[k]);
+  }
+}
+#endif
+
 static void check(float x, long long n) {
   float got = FN(x, n);
   ntest++;
@@ -55,10 +82,16 @@ static void check(float x, long long n) {
   float want = mpfr_get_flt(mw, MPFR_RNDN);
   if (isnan(want)) {
     if (!isnan(got)) bad(x, n, got, "nan");
+#if defined(MATHRI_TEST_DIR) && P < 0
+    check_dir(x, n);
+#endif
     return;
   }
 #if P < 0
   if (b32(got) != b32(want)) bad(x, n, got, "cr");
+#ifdef MATHRI_TEST_DIR
+  check_dir(x, n);
+#endif
 #else
   if (x == 0 || n == 0 || isinf(x) || isnan(x)) {
     if (b32(got) != b32(want)) bad(x, n, got, "special");

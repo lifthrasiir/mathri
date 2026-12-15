@@ -8,12 +8,15 @@ returns the correctly rounded `c = crCore` (`inCore_fst`) and a word whose sign 
     clamps               → 1 (`h > X = c`)
     kernel paths         → the sign of the kernel (`hkSgn_spec`), scaled by `2^±600`
 
-and `endsF` turns them into the enclosure (`inCore_encl`).
+and `endsF` turns them into the enclosure (`inCore_encl`). It is strict (`Mathri.F64.EnclX`):
+`c = RN(h)` and the sign word is exact, so `h` is a binary64 exactly when the word is zero, and the
+ends are then `[c, c]` (`Mathri.F64.enclX_rn`).
 -/
 module
 
 public import Mathri.Hypot.F64.IN.Sign
 public import Mathri.Hypot.F64.CR.Spec
+public import Mathri.F64.EndsX
 
 @[expose] public section
 
@@ -289,14 +292,14 @@ private theorem ends_zero {c : Binary64} (hw : ExecFloat.Binary.toNatBits c < 0x
   rw [d1, d0, sub_zero, add_zero, hwc, ExecFloat.Binary.ofNatBits_toNatBits]
 
 set_option maxRecDepth 8000 in
-private theorem posMax_le_ovf : (Model.posMaxFinite fmt).toReal ≤ ovf64 := by
-  rw [posMax_eq, ovf64_eq]; exact le_add_of_nonneg_right (two_zpow_pos _).le
+private theorem posMax_lt_ovf : (Model.posMaxFinite fmt).toReal < ovf64 := by
+  rw [posMax_eq, ovf64_eq]; exact lt_add_of_pos_right _ (two_zpow_pos _)
 
 set_option maxRecDepth 8000 in
-/-- **The enclosure** of `√(X² + Y²)` on the words `wM ≥ wm`. -/
+/-- **The strict enclosure** of `√(X² + Y²)` on the words `wM ≥ wm`. -/
 private theorem inCore_encl (nf : Bool) {wM wm : BitVec 64} (hM : wM.toNat < 0x7ff0000000000000)
     (hmM : wm.toNat ≤ wM.toNat) :
-    Encl (endsF (inCore nf wM wm).1 (inCore nf wM wm).2).1 (endsF (inCore nf wM wm).1 (inCore nf wM wm).2).2
+    EnclX (endsF (inCore nf wM wm).1 (inCore nf wM wm).2).1 (endsF (inCore nf wM wm).1 (inCore nf wM wm).2).2
       (Real.sqrt (val (ExecFloat.Binary.ofNatBits wM.toNat : Binary64) ^ 2 +
         val (ExecFloat.Binary.ofNatBits wm.toNat : Binary64) ^ 2)) := by
   have tX := toNatBits_ofNatBits_lt wM.toNat (by omega)
@@ -307,23 +310,28 @@ private theorem inCore_encl (nf : Bool) {wM wm : BitVec 64} (hM : wM.toNat < 0x7
     obtain ⟨-, v⟩ := val_sub_word (n := wm.toNat) (by omega)
     rw [e, ends_zero (by rw [tX]; exact hM), v, show wm.toNat = 0 by omega, Nat.cast_zero, zero_mul,
       sq (0 : ℝ), mul_zero, add_zero, Real.sqrt_sq X0]
-    exact encl_self fX
+    exact enclX_self fX
+  have kX := val_ge_tiny (ExecFloat.Binary.ofNatBits wM.toNat) (by rw [tX]; exact hM)
+    (by rw [tX]; omega)
+  have hXh : val (ExecFloat.Binary.ofNatBits wM.toNat : Binary64) ≤ Real.sqrt
+      (val (ExecFloat.Binary.ofNatBits wM.toNat : Binary64) ^ 2 +
+        val (ExecFloat.Binary.ofNatBits wm.toNat : Binary64) ^ 2) :=
+    Real.le_sqrt_of_sq_le (le_add_of_nonneg_right (sq_nonneg _))
+  have hv : (2 : ℝ) ^ (-1074 : ℤ) ≤ |Real.sqrt (val (ExecFloat.Binary.ofNatBits wM.toNat : Binary64) ^ 2 +
+      val (ExecFloat.Binary.ofNatBits wm.toNat : Binary64) ^ 2)| := by
+    rw [abs_of_nonneg (Real.sqrt_nonneg _)]; exact kX.trans hXh
   have g := crCore_good nf hM hmM
   rw [← inCore_fst] at g
   rcases g with ⟨f, v, -⟩ | ⟨e, ho⟩
-  · have kX := val_ge_tiny (ExecFloat.Binary.ofNatBits wM.toNat) (by rw [tX]; exact hM)
-      (by rw [tX]; omega)
-    have c0 : 0 < val (inCore nf wM wm).1 := by
+  · have c0 : 0 < val (inCore nf wM wm).1 := by
       rw [v]
-      have := Model.roundAt_mono fmt (Real.le_sqrt_of_sq_le (le_add_of_nonneg_right (sq_nonneg
-        (val (ExecFloat.Binary.ofNatBits wm.toNat : Binary64)))) :
-          val (ExecFloat.Binary.ofNatBits wM.toNat : Binary64) ≤ Real.sqrt
-            (val (ExecFloat.Binary.ofNatBits wM.toNat : Binary64) ^ 2 +
-              val (ExecFloat.Binary.ofNatBits wm.toNat : Binary64) ^ 2))
+      have := Model.roundAt_mono fmt hXh
       rw [roundAt_of_onGrid (onGrid_val fX)] at this
       exact (two_zpow_pos _).trans_le (kX.trans this)
-    exact ends_encl (.inl ⟨f, c0, v, inCore_sign nf hM hmM (by omega) v⟩)
-  · exact ends_encl (.inr ⟨e, posMax_le_ovf.trans ho⟩)
+    exact enclX_rn f c0 v (inCore_sign nf hM hmM (by omega) v) hv
+  · refine enclX_of_ne (ends_encl (.inr ⟨e, posMax_lt_ovf.le.trans ho⟩)) (ne_of_big ?_) hv
+    rw [abs_of_nonneg (Real.sqrt_nonneg _)]
+    exact posMax_lt_ovf.trans_le ho
 
 /-- The kernel: the ends on the larger and the smaller word of `|x|` and `|y|`. -/
 def inK (nf : Bool) (x y : Binary64) : Binary64 × Binary64 :=
@@ -332,9 +340,9 @@ def inK (nf : Bool) (x y : Binary64) : Binary64 × Binary64 :=
   else endsF (inCore nf (wAbs x) (wAbs y)).1 (inCore nf (wAbs x) (wAbs y)).2
 
 set_option maxRecDepth 8000 in
-/-- **The kernel encloses** `√(x² + y²)` on finite inputs. -/
+/-- **The kernel encloses** `√(x² + y²)` strictly on finite inputs. -/
 theorem inK_encl (nf : Bool) {x y : Binary64} (hx : Fin64 x) (hy : Fin64 y) :
-    Encl (inK nf x y).1 (inK nf x y).2 (norm (val x) (val y)) := by
+    EnclX (inK nf x y).1 (inK nf x y).2 (norm (val x) (val y)) := by
   obtain ⟨-, va⟩ := absW_spec hx
   obtain ⟨-, vb⟩ := absW_spec hy
   have wx := (fin_iff_wAbs x).1 hx

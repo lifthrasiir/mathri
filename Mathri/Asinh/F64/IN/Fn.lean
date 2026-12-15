@@ -17,12 +17,13 @@ the word `ux` of `x` and `ax = |ux|`:
 
 The fast paths take `asinh_cr`'s arguments `(c, X)` (`asArgCR`, `acCRArg`, `atCRArg`) and `log X + c`
 without Ziv's test, then the test and the step toward zero of `sin_in` (`Mathri.Tan.zStepIR`, the hot
-C function `asinh_in_step` and the like). With `nf` (no FMA) every finite input of the domain past
-the tiny ones runs the accurate path alone, which is integer code.
+C function `asinh_in_step` and the like). With `nf` (no FMA) the arguments run on Dekker's products,
+`log X + c` is that of `asnZiv` and the step has its own width (`arInZN`, `atInZN`; the hot C
+function `asinh_in_step_nf` and the like).
 -/
 module
 
-public import Mathri.Asinh.F64.IN.Fast
+public import Mathri.Asinh.F64.IN.NoFma.Fast
 public import Mathri.Asinh.F64.CR.Fn
 public import Mathri.Asinh.F64.CR.AcoshFn
 public import Mathri.Asinh.F64.CR.AtanhFn
@@ -33,7 +34,7 @@ public import Mathri.F64.EndsSIR
 
 namespace Mathri.Asinh
 
-open Mathri.IR Mathri.F64 Mathri.Log2 Mathri.Log FloatLib.Floats
+open Mathri.IR Mathri.F64 Mathri.Log2 Mathri.Log Mathri.NoFma FloatLib.Floats
 open Mathri.Tan (zStepIR zStepIR_eval)
 
 /-! ## The Lean models -/
@@ -41,11 +42,11 @@ open Mathri.Tan (zStepIR zStepIR_eval)
 /-- A finite word: its magnitude below `∞`'s. -/
 abbrev finW (z : Binary64) : Prop := (F64.bits64 z &&& 0x7fffffffffffffff#64).toNat < 0x7ff0000000000000
 
-/-- The truncation `z` of `asinh x`, for `2^-26 ≤ |x|` (`nf`: the accurate path alone). -/
+/-- The truncation `z` of `asinh x`, for `2^-26 ≤ |x|`. -/
 def asInZF (nf : Bool) (W : L64Words) (acc : BitVec 64 → Binary64) (x : Binary64) : Binary64 :=
-  if !nf && (absW x).toNat < wHuge.toNat then
-    if finW (arInZ W (asArgCR false (d64 (absW x).toNat)).2 (asArgCR false (d64 (absW x).toNat)).1) then
-      a64Sgn (arInZ W (asArgCR false (d64 (absW x).toNat)).2 (asArgCR false (d64 (absW x).toNat)).1) x
+  if (absW x).toNat < wHuge.toNat then
+    if finW (arInZN nf W (asArgCR nf (d64 (absW x).toNat)).2 (asArgCR nf (d64 (absW x).toNat)).1) then
+      a64Sgn (arInZN nf W (asArgCR nf (d64 (absW x).toNat)).2 (asArgCR nf (d64 (absW x).toNat)).1) x
     else acc (F64.bits64 x)
   else acc (F64.bits64 x)
 
@@ -59,8 +60,8 @@ def asInF (nf : Bool) (W : L64Words) (acc : BitVec 64 → Binary64) (x : Binary6
 
 /-- The truncation `z` of `acosh x`, for `1 < x`. -/
 def acInZF (nf : Bool) (W : L64Words) (acc : BitVec 64 → Binary64) (x : Binary64) : Binary64 :=
-  if !nf && (F64.bits64 x).toNat < wHuge.toNat then
-    if finW (arInZ W (acCRArg false x).2 (acCRArg false x).1) then arInZ W (acCRArg false x).2 (acCRArg false x).1
+  if (F64.bits64 x).toNat < wHuge.toNat then
+    if finW (arInZN nf W (acCRArg nf x).2 (acCRArg nf x).1) then arInZN nf W (acCRArg nf x).2 (acCRArg nf x).1
     else acc (F64.bits64 x)
   else acc (F64.bits64 x)
 
@@ -78,10 +79,9 @@ def acInF (nf : Bool) (W : L64Words) (acc : BitVec 64 → Binary64) (x : Binary6
 
 /-- The truncation `z` of `atanh x`, for `2^-27 ≤ |x| < 1`. -/
 def atInZF (nf : Bool) (W : L64Words) (acc : BitVec 64 → Binary64) (x : Binary64) : Binary64 :=
-  if nf then acc (F64.bits64 x)
-  else if (absW x).toNat < wTiny.toNat then acc (F64.bits64 x)
-  else if finW (atInZ W (atCRArg false (d64 (absW x).toNat)).2 (atCRArg false (d64 (absW x).toNat)).1) then
-    a64Sgn (atInZ W (atCRArg false (d64 (absW x).toNat)).2 (atCRArg false (d64 (absW x).toNat)).1) x
+  if (absW x).toNat < wTiny.toNat then acc (F64.bits64 x)
+  else if finW (atInZN nf W (atCRArg nf (d64 (absW x).toNat)).2 (atCRArg nf (d64 (absW x).toNat)).1) then
+    a64Sgn (atInZN nf W (atCRArg nf (d64 (absW x).toNat)).2 (atCRArg nf (d64 (absW x).toNat)).1) x
   else acc (F64.bits64 x)
 
 /-- `±∞` with the sign of `x`. -/
@@ -118,6 +118,34 @@ def arZIR (name : String) (half : Bool) (W : L64Words) {Γ : List Ty} :
         (.tcons (.mul64 (.fma64 (v# 2) (.f64 wLnH) (.add64 (v# 0) (v# 7))) (.f64 wHalfAt)) .tnil)
     else .tcons (v# 1) (.tcons (.fma64 (v# 2) (.f64 wLnH) (.add64 (v# 0) (v# 7))) .tnil)))))))
 
+/-- `log X + c` to the step toward zero without FMA, on `[X, c, …]`: the parts of `asnZivIR`, then
+the hot C function `name` on `(rh·k, m·k)`, with `k = ½` when `half`. -/
+def arnZIR (name : String) (half : Bool) (W : L64Words) {Γ : List Ty} :
+    Exp (.f64 :: .f64 :: Γ) .f64 :=
+  -- [A, X, c, …]
+  .let_ (.f64 w1024)
+  -- [X, A, X, c, …]
+  (.let_ (v# 1)
+  -- [l, h, X, A, X, c, …]
+  (.unpack (l64dKerIR W)
+  -- [h1, l, h, X, A, X, c, …]
+  (.let_ (hiIR (v# 1) 27)
+  -- [rh, h1, l, h, X, A, X, c, …]
+  (.let_ (.mul64 (v# 0) (.f64 wLnHa))
+  -- [d, rh, h1, l, h, X, A, X, c, …]
+  (.let_ (.add64 (.mul64 (v# 2) (.f64 wLnH))
+      (.add64 (.mul64 (v# 3) (.f64 wLnHb)) (.mul64 (.sub64 (v# 3) (v# 1)) (.f64 wLnHa))))
+  (.call (ps := [.f64, .f64]) name .hot (zStepIR Mathri.Sinh.wE61)
+    (if half then
+      .tcons (.mul64 (v# 1) (.f64 wHalfAt)) (.tcons (.mul64 (.add64 (v# 0) (v# 8)) (.f64 wHalfAt)) .tnil)
+    else .tcons (v# 1) (.tcons (.add64 (v# 0) (v# 8)) .tnil))))))))
+
+/-- `log X + c` to the step toward zero, with FMA (`arZIR`, the hot C function `name`) or without
+(`nf`: `arnZIR`, the hot C function `name_nf`). -/
+def arZIRN (nf : Bool) (name : String) (half : Bool) (W : L64Words) {Γ : List Ty} :
+    Exp (.f64 :: .f64 :: Γ) .f64 :=
+  if nf then arnZIR (name ++ "_nf") half W else arZIR name half W
+
 /-- The finiteness test on `[z, …]`. -/
 def finIR {Γ : List Ty} : Exp (.f64 :: Γ) .bool :=
   .ult (.and (.bits64 (v# 0)) (.word 0x7fffffffffffffff#64)) (.word 0x7ff0000000000000#64)
@@ -129,10 +157,9 @@ def nan2IR {Γ : List Ty} : Exp Γ (.tup [.f64, .f64]) :=
 /-- `asinh_in`'s `z`, on `[ax, ux, x]`. -/
 def asZIR (nf : Bool) (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) :
     Exp [.u64, .u64, .f64] .f64 :=
-  if nf then .let_ (v# 1) (acc _) else
   .ite (.ult (v# 0) (.word wHuge))
     -- [a, ax, ux, x], then [X, c, a, ax, ux, x], then [z0, X, c, a, ax, ux, x]
-    (.let_ (.ofBits64 (v# 0)) (.unpack (asArgCRIR false) (.let_ (arZIR "asinh_in_step" false W)
+    (.let_ (.ofBits64 (v# 0)) (.unpack (asArgCRIR nf) (.let_ (arZIRN nf "asinh_in_step" false W)
       (.ite finIR
         (.ofBits64 (.xor (.bits64 (v# 0)) (.and (v# 5) (.word 0x8000000000000000#64))))
         (.let_ (v# 5) (acc _))))))
@@ -153,10 +180,9 @@ def asInIR (nf : Bool) (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 :: Γ)
 /-- `acosh_in`'s `z`, on `[ux, x]`. -/
 def acZIR (nf : Bool) (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) :
     Exp [.u64, .f64] .f64 :=
-  if nf then acc _ else
   .ite (.ult (v# 0) (.word wHuge))
     -- [x, ux, x], then [X, c, x, ux, x], then [z0, X, c, x, ux, x]
-    (.let_ (v# 1) (.unpack (acCRArgIR false) (.let_ (arZIR "acosh_in_step" false W)
+    (.let_ (v# 1) (.unpack (acCRArgIR nf) (.let_ (arZIRN nf "acosh_in_step" false W)
       (.ite finIR (v# 0) (.let_ (v# 4) (acc _))))))
     (acc _)
 
@@ -176,11 +202,10 @@ def acInIR (nf : Bool) (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 :: Γ)
 /-- `atanh_in`'s `z`, on `[ax, ux, x]`. -/
 def atZIR (nf : Bool) (W : L64Words) (acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64) :
     Exp [.u64, .u64, .f64] .f64 :=
-  if nf then .let_ (v# 1) (acc _) else
   .ite (.ult (v# 0) (.word wTiny))
     (.let_ (v# 1) (acc _))
     -- [a, ax, ux, x], then [X, c, a, ax, ux, x], then [z0, X, c, a, ax, ux, x]
-    (.let_ (.ofBits64 (v# 0)) (.unpack (atCRArgIR false) (.let_ (arZIR "atanh_in_step" true W)
+    (.let_ (.ofBits64 (v# 0)) (.unpack (atCRArgIR nf) (.let_ (arZIRN nf "atanh_in_step" true W)
       (.ite finIR
         (.ofBits64 (.xor (.bits64 (v# 0)) (.and (v# 5) (.word 0x8000000000000000#64))))
         (.let_ (v# 5) (acc _))))))
@@ -242,19 +267,59 @@ private theorem atZStepIR_eval (name : String) (W : L64Words) {Γ : List Ty} (X 
   rfl
 
 set_option maxRecDepth 10000 in
+private theorem arnZIR_eval (name : String) (W : L64Words) {Γ : List Ty} (X c : Binary64)
+    (ρ : Env Γ) :
+    (arnZIR name false W).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons X (.cons c ρ)) =
+      arnInZ W X c := by
+  simp only [arnZIR, Bool.false_eq_true, ↓reduceIte]
+  simp only [Exp.evalP, Env.get, Env.pushT, List.reverseAux, l64dKerIR_eval, hiIR]
+  refine (zStepIR_eval _ _).trans ?_
+  simp only [Env.get]
+  unfold arnInZ arnInParts lnHeadD hi hiWord
+  rfl
+
+set_option maxRecDepth 10000 in
+private theorem atnZIR_eval (name : String) (W : L64Words) {Γ : List Ty} (X c : Binary64)
+    (ρ : Env Γ) :
+    (arnZIR name true W).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons X (.cons c ρ)) =
+      atnInZ W X c := by
+  simp only [arnZIR, ↓reduceIte]
+  simp only [Exp.evalP, Env.get, Env.pushT, List.reverseAux, l64dKerIR_eval, hiIR]
+  refine (zStepIR_eval _ _).trans ?_
+  simp only [Env.get]
+  unfold atnInZ arnInParts lnHeadD hi hiWord
+  rfl
+
+private theorem arZIRN_eval (nf : Bool) (name : String) (W : L64Words) {Γ : List Ty}
+    (X c : Binary64) (ρ : Env Γ) :
+    (arZIRN nf name false W).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons X (.cons c ρ)) =
+      arInZN nf W X c := by
+  cases nf
+  · simp only [arZIRN, arInZN, Bool.false_eq_true, ↓reduceIte]
+    exact arZIR_eval name W X c ρ
+  · simp only [arZIRN, arInZN, ↓reduceIte]
+    exact arnZIR_eval _ W X c ρ
+
+private theorem atZIRN_eval (nf : Bool) (name : String) (W : L64Words) {Γ : List Ty}
+    (X c : Binary64) (ρ : Env Γ) :
+    (arZIRN nf name true W).evalP (fun w => ExecFloat.Binary.ofNatBits w) (.cons X (.cons c ρ)) =
+      atInZN nf W X c := by
+  cases nf
+  · simp only [arZIRN, atInZN, Bool.false_eq_true, ↓reduceIte]
+    exact atZStepIR_eval name W X c ρ
+  · simp only [arZIRN, atInZN, ↓reduceIte]
+    exact atnZIR_eval _ W X c ρ
+
+set_option maxRecDepth 10000 in
 theorem asInFn_run (nf : Bool) (W : L64Words) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
     {accF : BitVec 64 → Binary64} (hacc : AccIR64 acc accF) (name : String) (x : Binary64) :
     (asInFn nf W acc name).run x = asInF nf W accF x := by
   unfold AccIR64 at hacc
   unfold asInFn Fn1DI.run Exp.eval asInIR asInF asInZF finW a64Sgn wSgn64
-  cases nf
-  · simp only [asZIR, finIR, Exp.evalP, Env.get, decide_eq_true_eq, asArgCRIR_eval, Env.pushT,
-      List.reverseAux, arZIR_eval, hacc, endsSIR_eval, Bool.not_false, Bool.true_and, Bool.false_eq_true,
-      ↓reduceIte, BitVec.toNat_ofNat, Nat.reduceMod, Nat.reducePow, bits64, d64, absW]
-    split_ifs <;> rfl
-  · simp only [asZIR, Exp.evalP, Env.get, decide_eq_true_eq, hacc, endsSIR_eval, Bool.not_true,
-      Bool.false_and, Bool.false_eq_true, ↓reduceIte, BitVec.toNat_ofNat, Nat.reduceMod, Nat.reducePow, bits64, absW]
-    split_ifs <;> rfl
+  simp only [asZIR, finIR, Exp.evalP, Env.get, decide_eq_true_eq, asArgCRIR_eval, Env.pushT,
+    List.reverseAux, arZIRN_eval, hacc, endsSIR_eval, BitVec.toNat_ofNat, Nat.reduceMod, Nat.reducePow,
+    bits64, d64, absW]
+  split_ifs <;> rfl
 
 set_option maxRecDepth 10000 in
 theorem acInFn_run (nf : Bool) (W : L64Words) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
@@ -262,14 +327,10 @@ theorem acInFn_run (nf : Bool) (W : L64Words) {acc : (Γ : List Ty) → Exp (.u6
     (acInFn nf W acc name).run x = acInF nf W accF x := by
   unfold AccIR64 at hacc
   unfold acInFn Fn1DI.run Exp.eval acInIR acInF acInZF finW nan2 nan2IR
-  cases nf
-  · simp only [acZIR, finIR, Exp.evalP, Env.get, decide_eq_true_eq, acCRArgIR_eval, Env.pushT,
-      List.reverseAux, arZIR_eval, hacc, endsSIR_eval, Bool.not_false, Bool.true_and, Bool.false_eq_true,
-      ↓reduceIte, BitVec.toNat_ofNat, Nat.reduceMod, Nat.reducePow, bits64, d64]
-    split_ifs <;> rfl
-  · simp only [acZIR, Exp.evalP, Env.get, decide_eq_true_eq, hacc, endsSIR_eval, Bool.not_true,
-      Bool.false_and, Bool.false_eq_true, ↓reduceIte, BitVec.toNat_ofNat, Nat.reduceMod, Nat.reducePow, bits64]
-    split_ifs <;> rfl
+  simp only [acZIR, finIR, Exp.evalP, Env.get, decide_eq_true_eq, acCRArgIR_eval, Env.pushT,
+    List.reverseAux, arZIRN_eval, hacc, endsSIR_eval, BitVec.toNat_ofNat, Nat.reduceMod, Nat.reducePow,
+    bits64, d64]
+  split_ifs <;> rfl
 
 set_option maxRecDepth 10000 in
 theorem atInFn_run (nf : Bool) (W : L64Words) {acc : (Γ : List Ty) → Exp (.u64 :: Γ) .f64}
@@ -277,13 +338,9 @@ theorem atInFn_run (nf : Bool) (W : L64Words) {acc : (Γ : List Ty) → Exp (.u6
     (atInFn nf W acc name).run x = atInF nf W accF x := by
   unfold AccIR64 at hacc
   unfold atInFn Fn1DI.run Exp.eval atInIR atInF atInZF finW nan2 nan2IR infSgn a64Sgn wSgn64
-  cases nf
-  · simp only [atZIR, finIR, Exp.evalP, Env.get, decide_eq_true_eq, atCRArgIR_eval, Env.pushT,
-      List.reverseAux, atZStepIR_eval, hacc, endsSIR_eval,
-      Bool.false_eq_true, ↓reduceIte, BitVec.toNat_ofNat, Nat.reduceMod, Nat.reducePow, bits64, d64, absW]
-    split_ifs <;> rfl
-  · simp only [atZIR, Exp.evalP, Env.get, decide_eq_true_eq, hacc, endsSIR_eval,
-      ↓reduceIte, BitVec.toNat_ofNat, Nat.reduceMod, Nat.reducePow, bits64, absW]
-    split_ifs <;> rfl
+  simp only [atZIR, finIR, Exp.evalP, Env.get, decide_eq_true_eq, atCRArgIR_eval, Env.pushT,
+    List.reverseAux, atZIRN_eval, hacc, endsSIR_eval, BitVec.toNat_ofNat, Nat.reduceMod, Nat.reducePow,
+    bits64, d64, absW]
+  split_ifs <;> rfl
 
 end Mathri.Asinh

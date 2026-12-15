@@ -16,14 +16,17 @@ import Mathri.Exp2.F32.Inst
 import Mathri.Exp2.F32.IN.TMDProof
 import Mathri.Exp2.F32.IN.Gen
 import Mathri.Exp.F32.CR.TMDProof
+import Mathri.Exp.F32.CR.Gen
 import Mathri.Exp.F32.Inst
 import Mathri.Exp.F32.IN.TMDProof
 import Mathri.Exp.F32.IN.Gen
-import Mathri.Log.F32.CR.TMDProof
+import Mathri.Log.F32.CR.CellPoly.TMDProof
+import Mathri.Log.F32.CR.CellPoly.Gen
 import Mathri.Log.F32.Inst
 import Mathri.Log.F32.IN.TMDProof
 import Mathri.Log.F32.IN.Gen
-import Mathri.Log2.F32.CR.TMDProof
+import Mathri.Log2.F32.CR.CellPoly.TMDProof
+import Mathri.Log2.F32.CR.CellPoly.Gen
 import Mathri.Log2.F32.Inst
 import Mathri.Log2.F32.IN.TMDProof
 import Mathri.Log2.F32.IN.Gen
@@ -37,12 +40,16 @@ import Mathri.Sinh.F32.CR.CellPoly.GenCosh
 import Mathri.Sinh.F32.CR.CellPoly.GenTanh
 import Mathri.Asinh.F32.CR.CellPoly.TMDProof
 import Mathri.Asinh.F32.CR.CellPoly.Inst
-import Mathri.Atan.F32.CR.TMDProof
-import Mathri.Atan.F32.CR.TMDAcos
-import Mathri.Atan.F32.CR.TMDAtan
-import Mathri.Atan.F32.Inst
+import Mathri.Atan.F32.CR.CellPoly.Gen
+import Mathri.Atan.F32.CR.CellPoly.AsinGen
+import Mathri.Atan.F32.CR.CellPoly.AcosGen
+import Mathri.Atan.F32.CR.CellPoly.TMDProofAtan
+import Mathri.Atan.F32.CR.CellPoly.TMDProofAsin
+import Mathri.Atan.F32.CR.CellPoly.TMDProofAcos
 import Mathri.Pi.F32.CR.TMDPi
 import Mathri.Pi.F32.CR.TMDTan
+import Mathri.Pi.F32.CR.CellPoly.TMDProofPi
+import Mathri.Pi.F32.CR.CellPoly.TMDProofTan
 import Mathri.Pi.F32.Inst
 import Mathri.Sin.F32.CR.TMDProof
 import Mathri.Sin.F32.CR.Gen
@@ -75,14 +82,14 @@ theorem exp2f_in : Mathri.Exp2.Exp2Spec32In
     Mathri.Exp2.F32.IN.Gen.ex_ok exp2f_in_tmd Mathri.Exp2.F32.IN.Gen.hard_ok
     Mathri.Exp2.F32.IN.Gen.sgn_ok
 
-/-- `Mathri.TMD.expf_tmd`, proved (`Mathri.Exp.F32.CR.TMDProof`). -/
-theorem expf_tmd : type_of% Mathri.TMD.expf_tmd := Mathri.TMD.expf_tmd_proved
+/-- `Mathri.TMD.expf_cell`, proved (`Mathri.Exp.F32.CR.TMDProof`). -/
+theorem expf_cell : type_of% Mathri.TMD.expf_cell := Mathri.TMD.expf_cell_proved
 
-/-- `mathri_expf_cr` is correctly rounded, with no axiom beyond Lean's. -/
-theorem expf_cr : Mathri.Exp.ExpSpec32CR
-    (Mathri.Exp.efFn Mathri.Exp.F32.Inst.E Mathri.Exp.F32.Inst.ex "mathri_expf_cr").run :=
-  Mathri.Exp.efFn_cr Mathri.Exp.F32.Inst.inst Mathri.Exp.F32.Inst.ex _
-    Mathri.Exp.F32.Inst.ex_ok expf_tmd Mathri.Exp.F32.Inst.hard_ok
+/-- `mathri_expf_cr` is correctly rounded in every rounding mode, with no axiom beyond Lean's. -/
+theorem expf_cr (m : Mathri.IR.Mode) :
+    Mathri.Exp.ExpSpec32RM m (Mathri.Exp.F32.CR.Gen.fn.runM m) :=
+  Mathri.Exp.efCPFn_spec Mathri.Exp.F32.CR.Gen.ok expf_cell
+    Mathri.Exp.F32.CR.Gen.hashOK _ m
 
 /-- `Mathri.TMD.expf_in_tmd`, proved (`Mathri.Exp.F32.IN.TMDProof`). -/
 theorem expf_in_tmd : type_of% Mathri.TMD.expf_in_tmd := Mathri.TMD.expf_in_tmd_proved
@@ -94,14 +101,14 @@ theorem expf_in : Mathri.Exp.ExpSpec32In
     Mathri.Exp.F32.IN.Gen.ex_ok expf_in_tmd Mathri.Exp.F32.IN.Gen.hard_ok
     Mathri.Exp.F32.IN.Gen.sgn_ok
 
-/-- `Mathri.TMD.logf_tmd`, proved (`Mathri.Log.F32.CR.TMDProof`). -/
-theorem logf_tmd : type_of% Mathri.TMD.logf_tmd := Mathri.TMD.logf_tmd_proved
+/-- `Mathri.TMD.logf_cell`, proved (`Mathri.Log.F32.CR.CellPoly.TMDProof`). -/
+theorem logf_cell : type_of% Mathri.TMD.logf_cell := Mathri.TMD.logf_cell_proved
 
-/-- `mathri_logf_cr` is correctly rounded, with no axiom beyond Lean's. -/
-theorem logf_cr : Mathri.Log.LogSpec32CR
-    (Mathri.Log.lfFn Mathri.Log.F32.Inst.W Mathri.Log.F32.Inst.ex "mathri_logf_cr").run :=
-  Mathri.Log.lfFn_cr Mathri.Log2.F32.Inst.inst Mathri.Log.F32.Inst.ex _
-    Mathri.Log.F32.Inst.ex_ok logf_tmd Mathri.Log.F32.Inst.hard_ok
+/-- `mathri_logf_cr` is correctly rounded in every rounding mode, with no axiom beyond Lean's. -/
+theorem logf_cr (m : Mathri.IR.Mode) :
+    Mathri.Log.LogSpec32RM m (Mathri.Log.F32.CR.CellPoly.Gen.fn.runM m) :=
+  Mathri.Log.lcpFnE_spec Mathri.Log.F32.CR.CellPoly.Gen.ok Mathri.Log.F32.CR.CellPoly.Gen.hashOK
+    logf_cell _ m
 
 /-- `Mathri.TMD.logf_in_tmd`, proved (`Mathri.Log.F32.IN.TMDProof`). -/
 theorem logf_in_tmd : type_of% Mathri.TMD.logf_in_tmd := Mathri.TMD.logf_in_tmd_proved
@@ -113,14 +120,14 @@ theorem logf_in : Mathri.Log.LogSpec32In
     Mathri.Log.F32.IN.Gen.ex_ok logf_in_tmd Mathri.Log.F32.IN.Gen.hard_ok
     Mathri.Log.F32.IN.Gen.one_ok
 
-/-- `Mathri.TMD.log2f_tmd`, proved (`Mathri.Log2.F32.CR.TMDProof`). -/
-theorem log2f_tmd : type_of% Mathri.TMD.log2f_tmd := Mathri.TMD.log2f_tmd_proved
+/-- `Mathri.TMD.log2f_cell`, proved (`Mathri.Log2.F32.CR.CellPoly.TMDProof`). -/
+theorem log2f_cell : type_of% Mathri.TMD.log2f_cell := Mathri.TMD.log2f_cell_proved
 
-/-- `mathri_log2f_cr` is correctly rounded, with no axiom beyond Lean's. -/
-theorem log2f_cr : Mathri.Log2.Log2Spec32CR
-    (Mathri.Log2.l2Fn Mathri.Log2.F32.Inst.W Mathri.Log2.F32.Inst.ex "mathri_log2f_cr").run :=
-  Mathri.Log2.l2Fn_cr Mathri.Log2.F32.Inst.inst Mathri.Log2.F32.Inst.ex _
-    Mathri.Log2.F32.Inst.ex_ok log2f_tmd Mathri.Log2.F32.Inst.hard_ok
+/-- `mathri_log2f_cr` is correctly rounded in every rounding mode, with no axiom beyond Lean's. -/
+theorem log2f_cr (m : Mathri.IR.Mode) :
+    Mathri.Log2.Log2Spec32RM m (Mathri.Log2.F32.CR.CellPoly.Gen.fn.runM m) :=
+  Mathri.Log2.lcpFn_spec Mathri.Log2.F32.CR.CellPoly.Gen.ok Mathri.Log2.F32.CR.CellPoly.Gen.hashOK
+    log2f_cell _ m
 
 /-- `Mathri.TMD.log2f_in_tmd`, proved (`Mathri.Log2.F32.IN.TMDProof`). -/
 theorem log2f_in_tmd : type_of% Mathri.TMD.log2f_in_tmd := Mathri.TMD.log2f_in_tmd_proved
@@ -263,34 +270,32 @@ theorem atanhf_cell_cr (m : Mathri.IR.Mode) :
   Mathri.Asinh.cpAtanhFn_spec Mathri.Asinh.F32.CR.CellPoly.Inst.atanhf_ok atanhf_cell
     Mathri.Asinh.F32.CR.CellPoly.Inst.atanhf_hashOK _ m
 
-/-- `Mathri.TMD.atanf_tmd`, proved (`Mathri.Atan.F32.CR.TMDAtan`). -/
-theorem atanf_tmd : type_of% Mathri.TMD.atanf_tmd := Mathri.TMD.atanf_tmd_proved
+/-- `Mathri.TMD.atanf_cell`, proved (`Mathri.Atan.F32.CR.CellPoly.TMDProofAtan`). -/
+theorem atanf_cell : type_of% Mathri.TMD.atanf_cell := Mathri.TMD.atanf_cell_proved
 
-/-- `mathri_atanf_cr` is correctly rounded, with no axiom beyond Lean's. -/
-theorem atanf_cr : Mathri.Atan.AtanSpec32CR
-    (Mathri.Atan.atanfFn Mathri.Atan.F32.Data.W (Mathri.Atan.exOf Mathri.TMD.atanfHard)
-      "mathri_atanf_cr").run :=
-  Mathri.Atan.atanfFn_cr Mathri.Atan.F32.Data.inst _ Mathri.Atan.F32.Inst.atanf_hard atanf_tmd
-    Mathri.Atan.F32.Inst.atanf_zero
+/-- `Mathri.TMD.asinf_cell`, proved (`Mathri.Atan.F32.CR.CellPoly.TMDProofAsin`). -/
+theorem asinf_cell : type_of% Mathri.TMD.asinf_cell := Mathri.TMD.asinf_cell_proved
 
-/-- `Mathri.TMD.asinf_tmd`, proved (`Mathri.Atan.F32.CR.TMDProof`). -/
-theorem asinf_tmd : type_of% Mathri.TMD.asinf_tmd := Mathri.TMD.asinf_tmd_proved
+/-- `Mathri.TMD.acosf_cell`, proved (`Mathri.Atan.F32.CR.CellPoly.TMDProofAcos`). -/
+theorem acosf_cell : type_of% Mathri.TMD.acosf_cell := Mathri.TMD.acosf_cell_proved
 
-/-- `mathri_asinf_cr` is correctly rounded, with no axiom beyond Lean's. -/
-theorem asinf_cr : Mathri.Atan.AsinSpec32CR
-    (Mathri.Atan.asinfFn Mathri.Atan.F32.Data.W (Mathri.Atan.exOf Mathri.TMD.asinfHard)
-      "mathri_asinf_cr").run :=
-  Mathri.Atan.asinfFn_cr Mathri.Atan.F32.Data.inst _ Mathri.Atan.F32.Inst.asinf_hard asinf_tmd
-    Mathri.Atan.F32.Inst.asinf_zero
+/-- `mathri_atanf_cr` is correctly rounded in every rounding mode, with no axiom beyond Lean's. -/
+theorem atanf_cr (m : Mathri.IR.Mode) :
+    Mathri.Atan.AtanSpec32RM m (Mathri.Atan.F32.CR.CellPoly.Gen.fn.runM m) :=
+  Mathri.Atan.acpFn_spec Mathri.Atan.F32.CR.CellPoly.Gen.ok atanf_cell
+    Mathri.Atan.F32.CR.CellPoly.Gen.hashOK _ m
 
-/-- `Mathri.TMD.acosf_tmd`, proved (`Mathri.Atan.F32.CR.TMDAcos`). -/
-theorem acosf_tmd : type_of% Mathri.TMD.acosf_tmd := Mathri.TMD.acosf_tmd_proved
+/-- `mathri_asinf_cr` is correctly rounded in every rounding mode, with no axiom beyond Lean's. -/
+theorem asinf_cr (m : Mathri.IR.Mode) :
+    Mathri.Atan.AsinSpec32RM m (Mathri.Atan.F32.CR.CellPoly.AsinGen.fn.runM m) :=
+  Mathri.Atan.asinCPFn_spec Mathri.Atan.F32.CR.CellPoly.AsinGen.ok asinf_cell
+    Mathri.Atan.F32.CR.CellPoly.AsinGen.hashOK _ m
 
-/-- `mathri_acosf_cr` is correctly rounded, with no axiom beyond Lean's. -/
-theorem acosf_cr : Mathri.Atan.AcosSpec32CR
-    (Mathri.Atan.acosfFn Mathri.Atan.F32.Data.W (Mathri.Atan.exOf Mathri.TMD.acosfHard)
-      "mathri_acosf_cr").run :=
-  Mathri.Atan.acosfFn_cr Mathri.Atan.F32.Data.inst _ Mathri.Atan.F32.Inst.acosf_hard acosf_tmd
+/-- `mathri_acosf_cr` is correctly rounded in every rounding mode, with no axiom beyond Lean's. -/
+theorem acosf_cr (m : Mathri.IR.Mode) :
+    Mathri.Atan.AcosSpec32RM m (Mathri.Atan.F32.CR.CellPoly.AcosGen.fn.runM m) :=
+  Mathri.Atan.acosCPFn_spec Mathri.Atan.F32.CR.CellPoly.AcosGen.ok acosf_cell
+    Mathri.Atan.F32.CR.CellPoly.AcosGen.hashOK _ m
 
 /-- `Mathri.TMD.sinpif_tmd`, proved (`Mathri.Pi.F32.CR.TMDPi`). -/
 theorem sinpif_tmd : type_of% Mathri.TMD.sinpif_tmd := Mathri.TMD.sinpif_tmd_proved
@@ -321,6 +326,15 @@ theorem tanpif_cr : Mathri.Pi.PiSpec32 .tan
       "mathri_tanpif_cr").run none :=
   Mathri.Pi.pfFn_spec (p := none) ⟨Mathri.Pi.F32.Inst.inst, Mathri.Pi.F32.Inst.sn, Mathri.Pi.F32.Inst.cs,
     Mathri.Pi.F32.Inst.zero_ok, Mathri.Pi.F32.Inst.tan_hard_ok, tanpif_tmd⟩ _
+
+/-- `Mathri.TMD.sinpif_cell`, proved (`Mathri.Pi.F32.CR.CellPoly.TMDProofPi`). -/
+theorem sinpif_cell : type_of% Mathri.TMD.sinpif_cell := Mathri.TMD.sinpif_cell_proved
+
+/-- `Mathri.TMD.cospif_cell`, proved (`Mathri.Pi.F32.CR.CellPoly.TMDProofPi`). -/
+theorem cospif_cell : type_of% Mathri.TMD.cospif_cell := Mathri.TMD.cospif_cell_proved
+
+/-- `Mathri.TMD.tanpif_cell`, proved (`Mathri.Pi.F32.CR.CellPoly.TMDProofTan`). -/
+theorem tanpif_cell : type_of% Mathri.TMD.tanpif_cell := Mathri.TMD.tanpif_cell_proved
 
 /-- `Mathri.TMD.sinf_tmd`, proved (`Mathri.Sin.F32.CR.TMDProof`). -/
 theorem sinf_tmd : type_of% Mathri.TMD.sinf_tmd := Mathri.TMD.sinf_tmd_proved

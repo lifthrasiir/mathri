@@ -11,6 +11,7 @@ import Mathri.F32.Ops
 public import Mathri.F32.Directed
 public import Mathri.F64.EFT
 public import Mathri.F64.Interval
+public import Mathri.F64.Directed
 public import Mathri.IR
 
 @[expose] public section
@@ -245,10 +246,11 @@ structure CertifiedAcosCR where
   theorem_ : String
   sound : AcosSpec64CR fn.run
 
-/-- The binary64 interval version of `acos`: on every finite input of `[-1, 1]` an enclosure of
-`arccos x` (`Mathri.F64.Encl`), `[NaN, NaN]` on every other input. -/
+/-- The binary64 interval version of `acos`: on every finite input of `[-1, 1]` a strict enclosure
+of `arccos x` (`Mathri.F64.EnclX`: `[+0, +0]` at `x = 1`, the only exact value), `[NaN, NaN]` on
+every other input. -/
 def AcosSpec64In (f : Binary64 → Binary64 × Binary64) : Prop :=
-  (∀ x : Binary64, F64.Fin64 x → |F64.val x| ≤ 1 → F64.Encl (f x).1 (f x).2 (Real.arccos (F64.val x))) ∧
+  (∀ x : Binary64, F64.Fin64 x → |F64.val x| ≤ 1 → F64.EnclX (f x).1 (f x).2 (Real.arccos (F64.val x))) ∧
   (∀ x : Binary64, ¬ (F64.Fin64 x ∧ |F64.val x| ≤ 1) →
     ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true)
 
@@ -258,11 +260,11 @@ structure CertifiedAcosIn where
   theorem_ : String
   sound : AcosSpec64In fn.run
 
-/-- The binary64 interval version of `atan`: on every finite input an enclosure of `arctan x`
-(`Mathri.F64.Encl`), `[x, x]` at the signed zeros, the binary64 numbers around `±π/2` at `±∞`, and
-`[NaN, NaN]` on NaNs. -/
+/-- The binary64 interval version of `atan`: on every finite input a strict enclosure of
+`arctan x` (`Mathri.F64.EnclX`; `[+0, 2^-1074]` at `2^-1074`), `[x, x]` at the signed zeros, the
+binary64 numbers around `±π/2` at `±∞`, and `[NaN, NaN]` on NaNs. -/
 def AtanSpec64In (f : Binary64 → Binary64 × Binary64) : Prop :=
-  (∀ x : Binary64, F64.Fin64 x → F64.Encl (f x).1 (f x).2 (Real.arctan (F64.val x))) ∧
+  (∀ x : Binary64, F64.Fin64 x → F64.EnclX (f x).1 (f x).2 (Real.arctan (F64.val x))) ∧
   f (ExecFloat.Binary.ofNatBits 0x7ff0000000000000) =
     (ExecFloat.Binary.ofNatBits 0x3ff921fb54442d18, ExecFloat.Binary.ofNatBits 0x3ff921fb54442d19) ∧
   f (ExecFloat.Binary.ofNatBits 0xfff0000000000000) =
@@ -277,10 +279,11 @@ structure CertifiedAtanIn where
   theorem_ : String
   sound : AtanSpec64In fn.run
 
-/-- The binary64 interval version of `asin`: on every finite input of `[-1, 1]` an enclosure of
-`arcsin x` (`Mathri.F64.Encl`), `[x, x]` at the signed zeros, `[NaN, NaN]` on every other input. -/
+/-- The binary64 interval version of `asin`: on every finite input of `[-1, 1]` a strict enclosure
+of `arcsin x` (`Mathri.F64.EnclX`), `[x, x]` at the signed zeros, `[NaN, NaN]` on every other
+input. -/
 def AsinSpec64In (f : Binary64 → Binary64 × Binary64) : Prop :=
-  (∀ x : Binary64, F64.Fin64 x → |F64.val x| ≤ 1 → F64.Encl (f x).1 (f x).2 (Real.arcsin (F64.val x))) ∧
+  (∀ x : Binary64, F64.Fin64 x → |F64.val x| ≤ 1 → F64.EnclX (f x).1 (f x).2 (Real.arcsin (F64.val x))) ∧
   (∀ x : Binary64, ¬ (F64.Fin64 x ∧ |F64.val x| ≤ 1) →
     ExecFloat.Binary.isNaN (f x).1 = true ∧ ExecFloat.Binary.isNaN (f x).2 = true) ∧
   (∀ x : Binary64, F64.Fin64 x → F64.val x = 0 → f x = (x, x))

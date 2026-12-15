@@ -5,7 +5,7 @@ input by `tools/tmd_log2f.c in` with MPFR (`tools/tmd_in.h`).
 For a finite binary32 `x > 0`, either `x` is listed in `log2fInHard` together with the words of
 `RD(log2 x)` and `RU(log2 x)`, which differ only when `log2 x` is no binary32, or no binary32 at all
 lies within b(x) = c·2^-53·|log2 x| (c = 8 near 1, else 2) of `log2 x` (`b` is the error bound of
-the binary64 kernel, as for `mathri_log2f_cr`, `Mathri.TMD.log2f_tmd`). The list holds the powers of
+the binary64 kernel, `log2fB`). The list holds the powers of
 two, `2^-149` to `2^127`, whose `log2` is an integer, and no other input.
 
 Audit: the list between the markers is the tool's output, byte for byte,
@@ -15,7 +15,7 @@ Audit: the list between the markers is the tool's output, byte for byte,
 -/
 module
 
-public import Mathri.Log2.F32.CR.TMD
+public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import Mathri.F32.Interval
 
 @[expose] public section
@@ -23,6 +23,11 @@ public import Mathri.F32.Interval
 namespace Mathri.TMD
 
 open Mathri.F32 FloatLib.Floats Formats.BinaryInterchange
+
+/-- The error bound of the binary64 kernel (`Mathri.Log2.F32.Spec`), the half-width `b(x)` of the
+axiom. -/
+noncomputable def log2fB (x : ℝ) : ℝ :=
+  (if |x - 1| < 1 / 32 then 8 else 2) / 2 ^ 53 * |Real.logb 2 x|
 
 /-- The inputs with a binary32 other than `log2 x` within `b` of `log2 x`, with the words of the ends. -/
 def log2fInHard : List (Nat × Nat × Nat) := [

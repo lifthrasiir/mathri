@@ -1,6 +1,6 @@
 /-
-The binary32 `log` (`Mathri.Log.F32.Fn`) is faithful with no axiom (`lfFn_faithful`), and correctly
-rounded under `Mathri.TMD.logf_tmd` with its hard cases as exceptions (`lfFn_cr`).
+The binary32 `log` (`Mathri.Log.F32.Fn`) is faithful with no axiom (`lfFn_faithful`); its kernel is
+within the bound of the interval version's axiom (`Mathri.TMD.logfB`).
 
 The kernel of `log2f` is within `c·u·|log2 x| + 8η` of `log2 x` (`Mathri.Log2.l2Ker_spec`, `c = 7`
 near `1`, `7/4` elsewhere). `LN2 = RN(log 2)` is within `2^-54` of `log 2`, and the product rounds
@@ -11,7 +11,7 @@ finite `x ≠ 1`, `|log x| ≥ 2^-25`, so that fits in the margin `Mathri.TMD.lo
 module
 
 public import Mathri.Log.F32.Fn
-public import Mathri.Log.F32.CR.TMD
+public import Mathri.Log.F32.IN.TMD
 public import Mathri.Log.Spec
 public import Mathri.Log2.F32.Spec
 import Mathri.Exp2.F32.Spec
@@ -335,49 +335,5 @@ private theorem lfFn_faithful {W : L2Words} {c1 c2 c3 c4 c5 c6 c7 : ℚ} (hI : L
       split_ifs <;> norm_num
     have := abs_nonneg (Real.log (F32.val x))
     nlinarith
-
-/-- The program on the hard cases. -/
-def lfHardOK (W : L2Words) (ex : List (BitVec 32 × BitVec 32)) (hard : List (ℕ × ℕ)) : Bool :=
-  hard.all fun p =>
-    ExecFloat.Binary.isFinite (ExecFloat.Binary.ofNatBits p.2 : Binary32) &&
-    ExecFloat.Binary.toNatBits (lfF W ex (ExecFloat.Binary.ofNatBits p.1)) == p.2
-
-/-- **Correctly rounded** with the hard cases as exceptions, given the axiom. -/
-theorem lfFn_cr {W : L2Words} {c1 c2 c3 c4 c5 c6 c7 : ℚ} (hI : L2Inst W c1 c2 c3 c4 c5 c6 c7)
-    (ex : List (BitVec 32 × BitVec 32)) (name : String) {H : Mathri.IR.ExHash} {hard : List (ℕ × ℕ)}
-    (hex : ex.all (fun p => (hard.lookup p.1.toNat).isSome) = true)
-    (htmd : Mathri.TMD.LogfTMD hard) (hhard : lfHardOK W ex hard = true) :
-    LogSpec32CR (lfFn W ex name H).run := by
-  have hrun : (lfFn W ex name H).run = lfF W ex := funext (lfFn_run W ex name H)
-  rw [hrun]
-  refine ⟨fun x hx hpos => ?_, l2Shell_ends _ ex⟩
-  have h := htmd x hx hpos
-  cases hl : hard.lookup (ExecFloat.Binary.toNatBits x) with
-  | none =>
-    rw [hl] at h
-    rw [show lfF W ex x = l2Shell (lfKerF W) ex x from rfl, l2Shell_pos _ ex hx hpos,
-      Mathri.Exp2.e2ExF_skip]
-    · obtain ⟨f', v', h1, hb⟩ := lfMain hI hx hpos
-      refine ⟨f', v'.trans ?_⟩
-      by_cases hx1 : F32.val x = 1
-      · rw [h1 hx1, hx1, Real.log_one]
-        exact (Model.roundAt_zero F32.fmt).symm
-      · have hB0 : 0 ≤ Mathri.TMD.logfB (F32.val x) := by
-          unfold Mathri.TMD.logfB; split_ifs <;> positivity
-        exact round_eq_of_tmd32 hB0 h (hb hx1)
-    · intro p hp he
-      have := List.all_eq_true.1 hex p hp
-      rw [he, Mathri.F32.word32_toNat, hl] at this
-      simp at this
-  | some y =>
-    rw [hl] at h
-    have hm := List.all_eq_true.1 hhard _ (lookup_mem hl)
-    simp only [Bool.and_eq_true, beq_iff_eq] at hm
-    obtain ⟨hyf, hval⟩ := hm
-    rw [ExecFloat.Binary.ofNatBits_toNatBits] at hval
-    have e : lfF W ex x = ExecFloat.Binary.ofNatBits y := by
-      rw [← hval, ExecFloat.Binary.ofNatBits_toNatBits]
-    rw [e]
-    exact ⟨hyf, h.symm⟩
 
 end Mathri.Log

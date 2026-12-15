@@ -26,7 +26,7 @@ def gHi (c : ℕ × ℕ × ℕ) (R : List ℕ) (C : ℕ) : Gen ℕ := do
   let h ← Gen.emit (.shl (A.getD 4 0) 32)
   Gen.emit (.add (A.getD 3 0) h)
 
-private theorem gHi_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {R : List ℕ} {Rv C : ℕ} (hR : Rv < 2 ^ 130)
+theorem gHi_spec (ρ₀ : Env Γ₀) {c : ℕ × ℕ × ℕ} {R : List ℕ} {Rv C : ℕ} (hR : Rv < 2 ^ 130)
     (hC : C < 2 ^ 130) :
     Spec ρ₀ (gHi c R C) (fun vs => Cst vs c ∧ LV vs R 6 Rv)
       (fun o vs => Has vs o (ow ((Rv + C) / 2 ^ 96))) := by

@@ -133,3 +133,11 @@ The exact results are those at the powers of two (`l64Pow2_spec`); every other i
 That is `Mathri.TMD.log2_in_tmd` in [`Mathri/Log2/F64/IN/TMD.lean`](../Mathri/Log2/F64/IN/TMD.lean): `log2_tmd` with binary64 numbers in place of midpoints, off the powers of two. CORE-MATH's list holds the cases of every rounding mode; the closest is `0x0.585557dd6216dp-1022`, at 2<sup>-109.37</sup>·|log2 x|, and `tools/tmd_log2.c in` re-checks the list at every exponent.
 
 Without FMA, `mathri_log2_in` runs the kernel with Dekker's products, as `mathri_log2_cr` does, with the same test and bound.
+
+## Directed rounding modes
+
+In round-down, round-up and round-toward-zero, `mathri_log2_cr` and its SPMD versions return the end of `mathri_log2_in` that the mode selects (`Mathri.Dir64.isRound`, entry `log2` of `Mathri.Registry.dirs64`); they first run `cr`'s own program in round-to-nearest, for its exception flags, and without FMA they take the FMA-free interval version. The round-to-nearest path is unchanged. The theorem covers every finite `x > 0`: `mathri_log2_in` promises a strict enclosure (`Log2Spec64In`, `Mathri.F64.EnclX`). At the powers of two log2 x is an integer, and the program returns `[log2 x, log2 x]` (`l64Pow2_spec`); elsewhere `Mathri.Log2.log2_strict` ([`Mathri/Log2/F64/IN/Strict.lean`](../Mathri/Log2/F64/IN/Strict.lean)) makes the enclosure strict: the axiom `log2_in_tmd` keeps every binary64 away from log2 x, and |log2 x| ≥ |log x| ≥ 2<sup>-54</sup> (`Mathri.Log.abs_log_ge`).
+
+`tools/check_c64.py` tests them in each mode against MPFR on random inputs and on CORE-MATH's hard cases with their neighbours (`-DMATHRI_TEST_DIR` in `tests/random_log2_64.c`, `tests/dir64.h`, and in `tests/hard_sin64.c`), the SPMD versions against the scalar function (`tests/rmode.c`), and the flags on sampled inputs.
+
+On an AMD Ryzen 7 9700X (Zen 5, `-O2 -march=native`), with `tests/bench_table.c` built with `-DMATHRI_BENCH_RM=FE_DOWNWARD` (`FE_UPWARD`, `FE_TOWARDZERO`) and `-frounding-math`, the scalar throughput in ns, the minimum of two alternating runs (on a busy machine: cells vary by up to 30%): `mathri_log2_cr` 7.4 in RN, 37–38 in RD, RU, RZ; `mathri_log2_in` 12.5 in RN, 25–30 in the others. That is about the cost of `mathri_log2_in` in the same mode, which pays the mode switch, plus `cr`'s own program.

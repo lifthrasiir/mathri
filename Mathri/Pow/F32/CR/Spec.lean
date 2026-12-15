@@ -34,7 +34,7 @@ set_option exponentiation.threshold 2000
 set_option maxRecDepth 10000
 
 /-- On a normal positive binary64, the word that `log2`'s accurate path takes is its own. -/
-private theorem l64AccW_normal {x : Binary64} (hx : Fin64 x) (h : (2 : ℝ) ^ (-1022 : ℤ) ≤ val x) :
+theorem l64AccW_normal {x : Binary64} (hx : Fin64 x) (h : (2 : ℝ) ^ (-1022 : ℤ) ≤ val x) :
     l64AccW x = ExecFloat.Binary.toNatBits x := by
   have hw := toNatBits_lt64 x
   have hp : (0 : ℝ) < 2 ^ (-1022 : ℤ) := by positivity
@@ -57,14 +57,14 @@ private theorem l64AccW_normal {x : Binary64} (hx : Fin64 x) (h : (2 : ℝ) ^ (-
   exact Nat.mod_eq_of_lt hw
 
 /-- `|y| ≥ 2^-149` for a nonzero finite binary32. -/
-private theorem abs_ge_149 {y : Binary32} (hf : F32.Fin32 y) (h0 : F32.val y ≠ 0) :
+theorem abs_ge_149 {y : Binary32} (hf : F32.Fin32 y) (h0 : F32.val y ≠ 0) :
     (2 : ℝ) ^ (-149 : ℤ) ≤ |F32.val y| := by
   have := (val_pos_bounds (F32.abs_fin hf) (by rw [F32.val_abs hf]; exact abs_pos.2 h0)).1
   rw [F32.val_abs hf] at this
   exact le_trans (by norm_num) this
 
 /-- The bounds of `X^y` on the middle range. -/
-private theorem pw_R_bounds {Yl : ℝ} (h1 : -152 ≤ Yl) (h2 : Yl ≤ 129) :
+theorem pw_R_bounds {Yl : ℝ} (h1 : -152 ≤ Yl) (h2 : Yl ≤ 129) :
     1 / 2 ^ 160 ≤ (2 : ℝ) ^ Yl ∧ (2 : ℝ) ^ Yl ≤ 2 ^ 129 := by
   constructor
   · calc (1 : ℝ) / 2 ^ 160 ≤ 2 ^ ((-152 : ℤ) : ℝ) := by

@@ -170,30 +170,35 @@ theorem arInZ_ok {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     (by rw [ha]; linarith only [hℓ1])
 
 set_option maxRecDepth 8000 in
-/-- **The fast path of `atanh_in`** is a strict truncation of `ℓ/2`, or not finite: `rh·½` is
-exact, and `l'·½` within half an ulp of `l'/2`. -/
-theorem atInZ_ok {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
-    (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {X c : Binary64} (fX : Fin64 X)
-    (hlo : 2 ^ (-1022 : ℤ) ≤ val X) (fc : Fin64 c) {ℓ : ℝ} (hℓ : 1 / 2 ^ 28 ≤ ℓ) (hℓ1 : ℓ ≤ 750)
-    (hc1 : |val c| ≤ ℓ / 2 ^ 20) (hc2 : |Real.log (val X) + val c - ℓ| ≤ ℓ / 2 ^ 68) :
-    ¬ Fin64 (atInZ W X c) ∨ TruncOK (atInZ W X c) (ℓ / 2) := by
-  obtain ⟨f1, f2, e1, e2⟩ := arInParts_spec hI fX hlo fc hℓ hℓ1 hc1 hc2
-  obtain ⟨fE, vE⟩ := wInE62_spec
+/-- **The step toward zero on the halved parts**: for finite `(rh, l')` within `K0·ℓ` of
+`ℓ ∈ [2^-28, 750]` and `|l'| ≤ 2^-11·ℓ`, `zStep E (rh·½) (l'·½)` is a strict truncation of `ℓ/2`,
+or not finite, when `E = e` covers `K0 + 34·2^-69` (`rh·½` is exact, and `l'·½` within half an
+ulp of `l'/2`). -/
+theorem zHalf_ok {p : Binary64 × Binary64} {E : Binary64} {e K0 ℓ : ℝ} (f1 : Fin64 p.1)
+    (f2 : Fin64 p.2) (fE : Fin64 E) (vE : val E = e) (he0 : 0 < e) (he1 : e ≤ 1 / 2 ^ 50)
+    (hK0 : 0 ≤ K0) (hK1 : K0 + 34 / 2 ^ 69 ≤ 1 / 2 ^ 58)
+    (hKe : (K0 + 34 / 2 ^ 69) * (1 + 1 / 2 ^ 9) * (1 + 1 / 2 ^ 52) + 1 / 2 ^ 120 ≤ e * (1 - 1 / 2 ^ 52))
+    (hℓ : 1 / 2 ^ 28 ≤ ℓ) (hℓ1 : ℓ ≤ 750)
+    (e1 : |val p.1 + val p.2 - ℓ| ≤ K0 * ℓ) (e2 : |val p.2| ≤ 1 / 2 ^ 11 * ℓ) :
+    ¬ Fin64 (zStep E (p.1 * d64 wHalfAt) (p.2 * d64 wHalfAt)) ∨
+      TruncOK (zStep E (p.1 * d64 wHalfAt) (p.2 * d64 wHalfAt)) (ℓ / 2) := by
   obtain ⟨fh, vh⟩ := atanh_half_spec
   have hu : u = 1 / 2 ^ 53 := by norm_num
   have hη := η_tiny
   have hℓ0 : 0 < ℓ := lt_of_lt_of_le (by positivity) hℓ
-  set p := arInParts W X c
   set rh := val p.1 with hrh
   set l' := val p.2 with hl'
   have hη' : η ≤ 1 / 2 ^ 900 * ℓ := by
     have : (1 : ℝ) / 2 ^ 1000 ≤ 1 / 2 ^ 900 * (1 / 2 ^ 28) := by norm_num
     nlinarith only [this, hη, hℓ]
+  have hKℓ : K0 * ℓ ≤ ℓ / 2 ^ 58 := by
+    have := mul_le_mul_of_nonneg_right hK1 hℓ0.le
+    linarith only [this, mul_nonneg (by norm_num : (0 : ℝ) ≤ 34 / 2 ^ 69) hℓ0.le]
   obtain ⟨a1, a2⟩ := abs_le.1 e1
   obtain ⟨b1, b2⟩ := abs_le.1 e2
   -- `rh` is normal, and `rh·½` exact
-  have hr1 : 1 / 2 ^ 29 ≤ rh := by linarith only [a1, b2, hℓ, hℓ0]
-  have hr2 : rh ≤ 751 := by linarith only [a2, b1, hℓ1, hℓ0]
+  have hr1 : 1 / 2 ^ 29 ≤ rh := by linarith only [a1, b2, hKℓ, hℓ, hℓ0]
+  have hr2 : rh ≤ 751 := by linarith only [a2, b1, hKℓ, hℓ1, hℓ0]
   have hr0 : 0 < rh := lt_of_lt_of_le (by positivity) hr1
   have p30 : (2 : ℝ) ^ (-1022 : ℤ) ≤ 1 / 2 ^ 30 := by
     rw [show (1 : ℝ) / 2 ^ 30 = 2 ^ (-30 : ℤ) by norm_num]
@@ -222,17 +227,30 @@ theorem atInZ_ok {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
     rw [show l' / 2 = l' * 2⁻¹ by ring]
     linarith only [el, this, hη', hℓ0]
   have hs : |ℓ / 2| = ℓ / 2 := abs_of_pos (by positivity)
-  refine zStep_ok fh' fl'' fE vE (by norm_num) (by norm_num) (K := 100 / 2 ^ 69) (by norm_num)
-    (by norm_num) (by norm_num) ?_ ?_ (by rw [hs]; linarith only [hℓ]) (by rw [hs]; linarith only [hℓ1])
-  · rw [hs, vh']
+  refine zStep_ok fh' fl'' fE vE he0 he1 (K := K0 + 34 / 2 ^ 69) (add_nonneg hK0 (by norm_num)) hK1 hKe ?_ ?_
+    (by rw [hs]; linarith only [hℓ]) (by rw [hs]; linarith only [hℓ1])
+  · rw [hs, vh', show (K0 + 34 / 2 ^ 69) * (ℓ / 2) = K0 * ℓ / 2 + 17 / 2 ^ 69 * ℓ by ring]
     have e : rh / 2 + l2 - ℓ / 2 = (rh + l' - ℓ) / 2 + (l2 - l' / 2) := by ring
     rw [e]
     have k1 := abs_add_le ((rh + l' - ℓ) / 2) (l2 - l' / 2)
     rw [abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 2)] at k1
-    linarith only [k1, e1, bl, hℓ0]
+    linarith only [k1, e1, bl]
   · rw [hs]
     have := abs_sub_abs_le_abs_sub l2 (l' / 2)
     rw [abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 2)] at this
     linarith only [this, bl, e2, hℓ0]
+
+set_option maxRecDepth 8000 in
+/-- **The fast path of `atanh_in`** is a strict truncation of `ℓ/2`, or not finite (`zHalf_ok`,
+`K0 = 64·2^-69`). -/
+theorem atInZ_ok {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9 : ℚ}
+    (hI : L64Inst W c1h c1l c2h c2l c3 c4 c5 c6 c7 c8 c9) {X c : Binary64} (fX : Fin64 X)
+    (hlo : 2 ^ (-1022 : ℤ) ≤ val X) (fc : Fin64 c) {ℓ : ℝ} (hℓ : 1 / 2 ^ 28 ≤ ℓ) (hℓ1 : ℓ ≤ 750)
+    (hc1 : |val c| ≤ ℓ / 2 ^ 20) (hc2 : |Real.log (val X) + val c - ℓ| ≤ ℓ / 2 ^ 68) :
+    ¬ Fin64 (atInZ W X c) ∨ TruncOK (atInZ W X c) (ℓ / 2) := by
+  obtain ⟨f1, f2, e1, e2⟩ := arInParts_spec hI fX hlo fc hℓ hℓ1 hc1 hc2
+  obtain ⟨fE, vE⟩ := wInE62_spec
+  exact zHalf_ok f1 f2 fE vE (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    hℓ hℓ1 e1 e2
 
 end Mathri.Asinh

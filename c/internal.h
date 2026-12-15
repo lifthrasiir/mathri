@@ -145,7 +145,8 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
    its sign bit is clear and hi otherwise, with overflow and underflow as that mode has them
    (mathri_rm_dir_flags_f, mathri_rm_dir_flags_d). MATHRI_RM_DIRV does the same on vectors, I the
    signed integer vectors of the lanes' width, with the flags of the round-to-nearest program.
-   MATHRI_RM_DIR2 and MATHRI_RM_DIRV2 are for `f(T x, T y)`. */
+   MATHRI_RM_DIR2 and MATHRI_RM_DIRV2 are for `f(T x, T y)`, MATHRI_RM_DIRI2 and MATHRI_RM_DIRVI2 for
+   `f(T x, I n)` (M the signed integer vectors of the float lanes' width). */
 #if MATHRI_RM_GUARD
 #define MATHRI_RM_RUN(T, call, ...) \
   mathri_rm_t c = mathri_rm_set_rn(); \
@@ -185,6 +186,10 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
 #define MATHRI_RM_RETRYR2(S, R, T, f) S R f(T x, T y); \
   static __attribute__((noinline, cold)) R f##__rn(T x, T y) { \
     MATHRI_RM_RUN(R, f(x, y), __asm__ volatile("" : "+m"(x)); __asm__ volatile("" : "+m"(y));) \
+  }
+#define MATHRI_RM_RETRYRI2(S, R, T, I, f) S R f(T x, I n); \
+  static __attribute__((noinline, cold)) R f##__rn(T x, I n) { \
+    MATHRI_RM_RUN(R, f(x, n), __asm__ volatile("" : "+m"(x)); __asm__ volatile("" : "+m"(n));) \
   }
 #define MATHRI_RM_DIR_RUN(T, f, g, R, args, ...) \
   mathri_rm_t c = mathri_rm_set_rn(); \
@@ -228,6 +233,18 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
                       __asm__ volatile("" : "+m"(x)); __asm__ volatile("" : "+m"(y));) \
     MATHRI_RM_DIR_SELV(T, I) \
   }
+#define MATHRI_RM_DIRI2(S, T, I, f, g, R) S T f(T x, I n); \
+  static __attribute__((noinline, cold)) T f##__rn(T x, I n) { \
+    MATHRI_RM_DIR_RUN(T, f, g, R, (x, n), \
+                      __asm__ volatile("" : "+m"(x)); __asm__ volatile("" : "+m"(n));) \
+    MATHRI_RM_DIR_SEL(T) \
+  }
+#define MATHRI_RM_DIRVI2(S, T, I, M, f, g, R) S T f(T x, I n); \
+  static __attribute__((noinline, cold)) T f##__rn(T x, I n) { \
+    MATHRI_RM_DIR_RUN(T, f, g, R, (x, n), \
+                      __asm__ volatile("" : "+m"(x)); __asm__ volatile("" : "+m"(n));) \
+    MATHRI_RM_DIR_SELV(T, M) \
+  }
 #define MATHRI_RM_ENTRY(f, ...) if (__builtin_expect(MATHRI_RM_NOT_RN(), 0)) return f##__rn(__VA_ARGS__)
 #define MATHRI_RM_ALT(g, ...) if (__builtin_expect(MATHRI_RM_NOT_RN(), 0)) return g(__VA_ARGS__)
 #else
@@ -239,10 +256,13 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
 #define MATHRI_RM_RETRYNI2(S, T, I, f)
 #define MATHRI_RM_RETRYR(S, R, T, f)
 #define MATHRI_RM_RETRYR2(S, R, T, f)
+#define MATHRI_RM_RETRYRI2(S, R, T, I, f)
 #define MATHRI_RM_DIR(S, T, f, g, R)
 #define MATHRI_RM_DIRV(S, T, I, f, g, R)
 #define MATHRI_RM_DIR2(S, T, f, g, R)
 #define MATHRI_RM_DIRV2(S, T, I, f, g, R)
+#define MATHRI_RM_DIRI2(S, T, I, f, g, R)
+#define MATHRI_RM_DIRVI2(S, T, I, M, f, g, R)
 #define MATHRI_RM_ENTRY(f, ...) (void)0
 #define MATHRI_RM_ALT(g, ...) (void)0
 #endif
@@ -3221,13 +3241,21 @@ MATHRI_HIDDEN extern const uint32_t mathri_tab_f3884ac8[512];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_002cb2e9[512];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_35ca895d[8];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_b4b62c91[8];
+MATHRI_HIDDEN extern const uint32_t mathri_tab_a6f99c6f[8];
+MATHRI_HIDDEN extern const uint64_t mathri_tab_13d0430f[8];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_f04b6920[16];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_cdc06299[16];
+MATHRI_HIDDEN extern const uint32_t mathri_tab_70a878cf[16];
+MATHRI_HIDDEN extern const uint64_t mathri_tab_8c09ae78[16];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_70365b36[32];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_9c409ccc[32];
+MATHRI_HIDDEN extern const uint32_t mathri_tab_d3b321f5[64];
+MATHRI_HIDDEN extern const uint64_t mathri_tab_77d6281b[64];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_15f6866a[64];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_00ebcf9d[16];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_c4a27f06[16];
+MATHRI_HIDDEN extern const uint32_t mathri_tab_47400696[16];
+MATHRI_HIDDEN extern const uint64_t mathri_tab_2b15067e[16];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_8be0faac[128];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_23150a45[128];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_666fbacd[128];
@@ -3236,13 +3264,18 @@ MATHRI_HIDDEN extern const uint64_t mathri_tab_e94b3e09[128];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_7f37d3e7[128];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_798ab13c[128];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_2f6fe9aa[128];
-MATHRI_HIDDEN extern const uint32_t mathri_tab_96fbe5ba[64];
-MATHRI_HIDDEN extern const uint32_t mathri_tab_0d48fc0c[64];
+MATHRI_HIDDEN extern const uint32_t mathri_tab_52baeafa[16];
+MATHRI_HIDDEN extern const uint64_t mathri_tab_4f8ff6ea[16];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_d1173608[128];
-MATHRI_HIDDEN extern const uint32_t mathri_tab_bc4a4158[32];
-MATHRI_HIDDEN extern const uint32_t mathri_tab_a5fd12b2[32];
-MATHRI_HIDDEN extern const uint32_t mathri_tab_63866668[16];
-MATHRI_HIDDEN extern const uint32_t mathri_tab_5baf3deb[16];
+MATHRI_HIDDEN extern const uint32_t mathri_tab_48e7edb2[8];
+MATHRI_HIDDEN extern const uint64_t mathri_tab_565345ad[8];
+MATHRI_HIDDEN extern const uint64_t mathri_tab_505c1cfc[256];
+MATHRI_HIDDEN extern const uint64_t mathri_tab_7776e431[256];
+MATHRI_HIDDEN extern const uint32_t mathri_tab_1df551fc[2];
+MATHRI_HIDDEN extern const uint64_t mathri_tab_fe836b39[2];
+MATHRI_HIDDEN extern const uint32_t mathri_tab_56360938[2];
+MATHRI_HIDDEN extern const uint64_t mathri_tab_e9b79b89[2];
+MATHRI_HIDDEN extern const uint64_t mathri_tab_b3e23a51[256];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_f23ccae3[2048];
 MATHRI_HIDDEN extern const uint16_t mathri_tab_925e9a51[1024];
 MATHRI_HIDDEN extern const uint16_t mathri_tab_24ca4895[1024];
@@ -3250,14 +3283,20 @@ struct mathri_arc_theta_r { uint64_t r0; uint64_t r1; uint64_t r2; uint64_t r3; 
 MATHRI_HIDDEN struct mathri_arc_theta_r mathri_arc_theta(uint64_t p0, uint64_t p1, uint64_t p2, uint64_t p3, uint64_t p4, uint64_t p5, uint64_t p6, uint64_t p7, uint64_t p8, uint64_t p9, uint64_t p10, uint64_t p11);
 MATHRI_HIDDEN extern const uint32_t mathri_tab_6783522c[16];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_72d8111d[16];
+MATHRI_HIDDEN extern const uint32_t mathri_tab_ab23a635[2];
+MATHRI_HIDDEN extern const uint64_t mathri_tab_4fb6d069[2];
+MATHRI_HIDDEN extern const uint64_t mathri_tab_1d94ef9b[64];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_f3118e05[16];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_c09de002[16];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_dab3b037[128];
 MATHRI_HIDDEN extern const uint64_t mathri_tab_da1f9fba[128];
-MATHRI_HIDDEN extern const uint32_t mathri_tab_891815ed[256];
-MATHRI_HIDDEN extern const uint32_t mathri_tab_5f132e24[256];
-MATHRI_HIDDEN extern const uint32_t mathri_tab_48dcbd53[128];
-MATHRI_HIDDEN extern const uint32_t mathri_tab_2d671259[128];
+MATHRI_HIDDEN extern const uint32_t mathri_tab_c2d0c1b0[16];
+MATHRI_HIDDEN extern const uint64_t mathri_tab_1d9b53d9[16];
+MATHRI_HIDDEN extern const uint64_t mathri_tab_9029cd97[128];
+MATHRI_HIDDEN extern const uint64_t mathri_tab_eca2c45c[128];
+MATHRI_HIDDEN extern const uint64_t mathri_tab_8e6e4252[128];
+MATHRI_HIDDEN extern const uint32_t mathri_tab_bc730f0e[16];
+MATHRI_HIDDEN extern const uint64_t mathri_tab_6f3dc945[16];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_86c3f86e[256];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_644cb775[2048];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_e19cba68[256];
@@ -3316,6 +3355,7 @@ MATHRI_HIDDEN extern const uint32_t mathri_tab_933c1259[512];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_0d8d4bfe[512];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_4c57ba71[1024];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_7b8b6bd8[1024];
+MATHRI_HIDDEN __attribute__((noinline, cold)) uint32_t mathri_powf_in_accurate(uint64_t p0, uint64_t p1);
 MATHRI_HIDDEN extern const uint32_t mathri_tab_33fea64c[32];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_a8507846[32];
 MATHRI_HIDDEN extern const uint32_t mathri_tab_6242b776[32];

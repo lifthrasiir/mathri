@@ -34,7 +34,7 @@ def atanf : Family IR.Fn1 where
 def ofAtanf (c : CertifiedAtanf) : Impl atanf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
 def ofAtanfCR (c : CertifiedAtanfCR) : Impl atanf :=
-  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.atanf_tmd", c.sound, none⟩
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.atanf_cell", c.sound, none⟩
 
 /-- The promise of `mathri_atanf_<acc>`, of the function a program computes. -/
 def atanfOn (g : FloatLib.Floats.Binary32 → FloatLib.Floats.Binary32) : Acc → Prop
@@ -70,7 +70,7 @@ def asinf : Family IR.Fn1 where
 def ofAsinf (c : CertifiedAsinf) : Impl asinf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
 def ofAsinfCR (c : CertifiedAsinfCR) : Impl asinf :=
-  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.asinf_tmd", c.sound, none⟩
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.asinf_cell", c.sound, none⟩
 
 /-- The promise of `mathri_asinf_<acc>`, of the function a program computes. -/
 def asinfOn (g : FloatLib.Floats.Binary32 → FloatLib.Floats.Binary32) : Acc → Prop
@@ -106,7 +106,7 @@ def acosf : Family IR.Fn1 where
 def ofAcosf (c : CertifiedAcosf) : Impl acosf := ⟨c.fn, .p c.p, c.theorem_, none, c.sound, none⟩
 
 def ofAcosfCR (c : CertifiedAcosfCR) : Impl acosf :=
-  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.acosf_tmd", c.sound, none⟩
+  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.acosf_cell", c.sound, none⟩
 
 /-- The promise of `mathri_acosf_<acc>`, of the function a program computes. -/
 def acosfOn (g : FloatLib.Floats.Binary32 → FloatLib.Floats.Binary32) : Acc → Prop
@@ -172,8 +172,9 @@ def atanIn : InFamily IR.Fn1DI where
   progs := .f64
   promise f := AtanSpec64In f.run
   doc := "for every finite binary64 x, mathri_atan_in(x) is [lo, hi] with lo <= atan(x) <= hi and no
-   finite binary64 strictly between lo and hi (lo == hi only at x = ±0, which gives [x, x]); ±inf give
-   the binary64 numbers around ±pi/2; NaN gives [NaN, NaN]."
+   finite binary64 strictly between lo and hi (lo == hi only at x = ±0, which gives [x, x]; ±2^-1074
+   give [+0, 2^-1074] and [-2^-1074, -0]); ±inf give the binary64 numbers around ±pi/2; NaN gives
+   [NaN, NaN]."
 
 /-- The interval `atan` with FMA, and its FMA-free variant. -/
 def ofAtanIn (c n : CertifiedAtanIn) : InImpl atanIn :=

@@ -218,19 +218,21 @@ theorem powrfG_ends : PowrEnds32 (powrfG mag) := by
 
 /-! ## The domain -/
 
-/-- **The shell on finite `x > 0` and finite `y`**, for a property `Q` that holds of `1` and the
-core's words. -/
-theorem powrfG_dom (Q : Binary32 → ℝ → Prop) (hQ1 : Q (ExecFloat.Binary.ofNatBits 0x3f800000) 1)
+/-- **The shell on finite `x > 0` and finite `y`, around two cores** (`powfG_dom2`). -/
+theorem powrfG_dom2 (mag₁ mag₂ : BitVec 32 → Binary64 → BitVec 32) (Q : Binary32 → Binary32 → ℝ → Prop)
+    (hQ1 : Q (ExecFloat.Binary.ofNatBits 0x3f800000) (ExecFloat.Binary.ofNatBits 0x3f800000) 1)
     (hmag : ∀ ax (y : Binary32), F32.Fin32 (ofW32 ax) → 0 < F32.val (ofW32 ax) → F32.Fin32 y →
-      F32.val y ≠ 0 → Q (ofW32 (mag ax (extF y))) (F32.val (ofW32 ax) ^ F32.val y))
-    {x y : Binary32} (hd : PowrDom32 x y) : Q (powrfG mag x y) (powR (F32.val x) (F32.val y)) := by
+      F32.val y ≠ 0 → Q (ofW32 (mag₁ ax (extF y))) (ofW32 (mag₂ ax (extF y))) (F32.val (ofW32 ax) ^ F32.val y))
+    {x y : Binary32} (hd : PowrDom32 x y) :
+    Q (powrfG mag₁ x y) (powrfG mag₂ x y) (powR (F32.val x) (F32.val y)) := by
   obtain ⟨hxf, hyf, hx0⟩ := hd
-  rw [powrfG_eq]
+  rw [powrfG_eq mag₁, powrfG_eq mag₂]
   have hX1 := word_fin hxf
   have hX2 := word_nonzero hxf hx0.ne'
   have hs := pos_word hxf hx0
   have hYf := word_fin hyf
-  rw [powrfN_num mag (Mathri.F32.not_nan_of_fin hxf) (Mathri.F32.not_nan_of_fin hyf) (by omega)]
+  rw [powrfN_num mag₁ (Mathri.F32.not_nan_of_fin hxf) (Mathri.F32.not_nan_of_fin hyf) (by omega),
+    powrfN_num mag₂ (Mathri.F32.not_nan_of_fin hxf) (Mathri.F32.not_nan_of_fin hyf) (by omega)]
   simp only [show ¬ ExecFloat.Binary.toNatBits x % 2 ^ 31 < 1 by omega,
     show ¬ ExecFloat.Binary.toNatBits x % 2 ^ 31 = 0x7f800000 by omega, hYf, decide_true, decide_false,
     Bool.false_eq_true, ite_true, ite_false]
@@ -254,6 +256,14 @@ theorem powrfG_dom (Q : Binary32 → ℝ → Prop) (hQ1 : Q (ExecFloat.Binary.of
   have := hmag _ y haf (by rw [hav]; exact hx0) hyf hy0
   rwa [hav] at this
 
+
+/-- **The shell on finite `x > 0` and finite `y`**, for a property `Q` that holds of `1` and the
+core's words. -/
+theorem powrfG_dom (Q : Binary32 → ℝ → Prop) (hQ1 : Q (ExecFloat.Binary.ofNatBits 0x3f800000) 1)
+    (hmag : ∀ ax (y : Binary32), F32.Fin32 (ofW32 ax) → 0 < F32.val (ofW32 ax) → F32.Fin32 y →
+      F32.val y ≠ 0 → Q (ofW32 (mag ax (extF y))) (F32.val (ofW32 ax) ^ F32.val y))
+    {x y : Binary32} (hd : PowrDom32 x y) : Q (powrfG mag x y) (powR (F32.val x) (F32.val y)) :=
+  powrfG_dom2 mag mag (fun z _ r => Q z r) hQ1 hmag hd
 end
 
 end Mathri.Pow

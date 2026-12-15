@@ -1,7 +1,7 @@
 /-
-The lanes of the binary32 `log2` certificates (`Mathri.Log2.F32.CR.Cert` and
-`Mathri.Log2.F32.IN.Cert`): a region of the outputs `y = (±q0 + 2J)·2^(k-48)` holds
-`2^y = A·ρ^J·2^(E0-150)`, with constants checked by `Mathri.F32.exp2OK`.
+The lanes of the binary32 `log2` certificate of the interval version (`Mathri.Log2.F32.IN.Cert`): a
+region of the outputs `y = (±q0 + 2J)·2^(k-48)` holds `2^y = A·ρ^J·2^(E0-150)`, with constants
+checked by `Mathri.F32.exp2OK`.
 
 * `lanesEnc`: the region's constants enclose `A = 2^(±q0·2^(k-48))·2^kn/2^kp` and
   `ρ = 2^(2^(k+1-48))`, written `e^(log 2·_)`.
