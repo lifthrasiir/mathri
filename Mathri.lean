@@ -516,6 +516,9 @@ public import Mathri.IR.LinGen
 public import Mathri.IR.LinLimb
 public import Mathri.IR.LinMul
 public import Mathri.IR.LinNoFail
+public import Mathri.Log.F32.CR.CellPoly.Err
+public import Mathri.Log.F32.CR.CellPoly.Gen
+public import Mathri.Log.F32.CR.CellPoly.Spec
 public import Mathri.Log.F32.CR.CellPoly.TMD
 public import Mathri.Log.F32.CR.TMD
 public import Mathri.Log.F32.Fn
@@ -550,6 +553,13 @@ public import Mathri.Log.F64.P1.Spec
 public import Mathri.Log.F64.Spec
 public import Mathri.Log.Promise
 public import Mathri.Log.Spec
+public import Mathri.Log2.F32.CR.CellPoly.Err
+public import Mathri.Log2.F32.CR.CellPoly.Fn
+public import Mathri.Log2.F32.CR.CellPoly.Gen
+public import Mathri.Log2.F32.CR.CellPoly.Near
+public import Mathri.Log2.F32.CR.CellPoly.Poly
+public import Mathri.Log2.F32.CR.CellPoly.Shell
+public import Mathri.Log2.F32.CR.CellPoly.Spec
 public import Mathri.Log2.F32.CR.CellPoly.TMD
 public import Mathri.Log2.F32.CR.TMD
 public import Mathri.Log2.F32.Err

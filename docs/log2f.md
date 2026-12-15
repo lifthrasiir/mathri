@@ -108,3 +108,36 @@ On an AMD Zen 5 (x86-64, AVX-512), with `tests/bench_table.c` built with `-DMATH
 
 Most of the cost is the mode switch: each write of MXCSR serializes, so in a directed mode the throughput falls to the latency. `mathri_log2f_in` shows it alone: it only switches to round-to-nearest and back, and costs about 16 ns of throughput there. The program and the interval version add about 5 ns on top. The round-to-nearest path is unchanged. The throughput of the scalar function in the directed modes, about twice its latency, is not understood: `mathri_logf_cr`, built the same way, has equal latency and throughput, and repeated runs of `mathri_log2f_cr` gave 43–60 ns.
 
+
+## CellPoly
+
+`mathri_log2f_cr` with one polynomial for every rounding mode ([cellpoly.md](cellpoly.md)): no rounding-mode guard, correctly rounded in RN, RD, RU and RZ (and the two away modes of the proof), under the one axiom `Mathri.TMD.log2f_cell`. The program, printed by [`tools/cellpoly`](../tools/cellpoly) (`--features log`, `tools/cellpoly/src/funcs/log.rs`) into [`tools/cellpoly/generated/log2f.c`](../tools/cellpoly/generated/log2f.c), keeps the reduction and the tables of the program above. Only the polynomial changes, to degree 6:
+
+    x = 1:            +0 in every mode (the kernel would give -0 in round-down)
+    ±0, x < 0, ±inf, NaN: as above
+    otherwise:        k, j, z, w = z·R[j] - 1     exact in every mode
+                      q = w·(c1 + w·(c2 + … + w·c6))   Horner in binary64, in the caller's mode
+                      return (float)((k + Lh[j]) + (q + Ll[j]))
+
+The generator's linear program holds `P(w)` within `2^-51·|w|` of `log2(1 + w)` beside the cells of the sampled inputs, so that the polynomial stays near the function where the proof needs it. It converged with no hard input and no exception. The largest `|P(w) - log2(1 + w)|` is `2^-59.05`. An exhaustive check over all 2<sup>32</sup> words found 0 wrong results in RN, RD, RU and RZ (`tests/exhaustive_cellpoly.c` checks only positive inputs, so this used a driver with the logarithm's special values).
+
+On an AMD Zen 5 under Windows (MinGW gcc 15, `-O2 -frounding-math -ffp-contract=off`), with `x = 2^u`, `u` uniform in `[-20, 20]`, latency / throughput in ns. Each cell is the minimum of four alternating runs on a shared machine, so the throughputs of the short programs vary by up to 30%:
+
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| CellPoly | 13.4 / 2.4 | 13.4 / 2.9 | 13.4 / 2.8 | 13.5 / 3.2 |
+| `mathri_log2f_cr` (guarded) | 14.9 / 2.9 | 23.7 / 23.8 | 24.2 / 23.6 | 33.3 / 31.1 |
+| libm `log2f` | 32.9 / 19.1 | 32.8 / 19.1 | 32.2 / 18.8 | 32.3 / 16.4 |
+
+### The proof
+
+The modules are in [`Mathri/Log2/F32/CR/CellPoly/`](../Mathri/Log2/F32/CR/CellPoly):
+
+* `Fn`: the program in MathriIR (`lcpFn`, shared with `logf` as `lcpFnE`), its model in any mode (`lcpKerM`, `lcpShell`) and `lcpFn_runM`. The exceptions, if any, go through the perfect hash of `Mathri.F32.CellPoly`, after the kernel.
+* `Err`: the kernel in every mode. The reduction is exact in every mode (`l2KerGM`), and the polynomial is within `2^-50·|w|` of `log2(1 + w)` (`CPAcc`). Then the kernel is within `10.7·2^-52·|log2 x|` of `log2 x` when `|x - 1| < 1/32` and `2.4·2^-52·|log2 x|` otherwise, plus `16η` (`lcpKerM_err`). At `x = 2^n` it is exactly `n` (`lcpKerM_pow2`). Against its real result `Q = k + Lh + Ll + P(w)` it is within `2^-52·|Q| + 2^-52·(4.5·|w| + 2^-43)` (`lcpKerM_Q`).
+* `Poly`: `CPAcc` from a bound on `(P(w) - T(w)/ln2Lo)/w`, `T` the Taylor polynomial of degree 9, which the instance proves by `interval`.
+* `Near`: the rational check of the inputs near the grid (`lcpNearOK`). For each listed input, with the reduction `(k, j)` that the generator lists and that `red_unique` shows to be the program's own, `Q ± e` lies in the listed cell with the sign of `log2 x`. It also has the check of the exceptions (`lcpExcOK`).
+* `Shell`: the special inputs, `+0` at `1`, and the exceptions. It also has the evaluation in each mode of the inputs that the rational check leaves (`lcpHardEval`): the kernel's result must round to the same binary32 as a binary64 inside the cell, which `lcpExcOK` checks.
+* `TMD`: the axiom. For every positive finite binary32 `x` that is no power of two, either `x` is listed with the cell of `|log2 x|` on the 25-bit grid, or every real within `b(x)` of `|log2 x|` lies in one cell, with `b(x) = 2^-48·|log2 x|` near 1 and `2^-50·|log2 x|` elsewhere. [`tools/tmd_log2f_cell.c`](../tools/tmd_log2f_cell.c) (`log2f 48 50`) decided it with MPFR (101 minutes on 16 threads of a loaded machine) and lists 204 inputs.
+* `Spec`: `lcpFn_spec`, `Log2Spec32RM m` in every mode `m`, and `log2Spec32CR_of_RM` for the family's promise.
+* `Gen`, written by [`tools/gen_log2f_cr.py`](../tools/gen_log2f_cr.py): the instance. All 204 listed inputs pass the rational check, so none is evaluated. `Mathri.Log2.F32.CR.CellPoly.Gen.spec` and `.cr` depend on `propext`, `Classical.choice`, `Quot.sound` and `Mathri.TMD.log2f_cell` only.

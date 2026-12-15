@@ -74,3 +74,31 @@ On an AMD Zen 5 (x86-64, AVX-512), with `tests/bench_table.c` built with `-DMATH
 
 Most of the cost is the mode switch: each write of MXCSR serializes, so in a directed mode the throughput falls to the latency. `mathri_logf_in` shows it alone: it only switches to round-to-nearest and back, and costs about 16 ns of throughput there. The program and the interval version add about 5 ns on top. The round-to-nearest path is unchanged.
 
+
+## CellPoly
+
+`mathri_logf_cr` with one polynomial for every rounding mode ([cellpoly.md](cellpoly.md), [log2f.md](log2f.md#cellpoly)), under the one axiom `Mathri.TMD.logf_cell`. Its kernel is the CellPoly kernel of `log2f`, with its own coefficients, times `LN2`. The product is rounded in the caller's mode, and so is the final conversion ([`tools/cellpoly/generated/logf.c`](../tools/cellpoly/generated/logf.c)):
+
+    y2 = (k + Lh[j]) + (w·(c1 + … + w·c6) + Ll[j])     as in log2f
+    return (float)(LN2·y2)                              LN2 = RN(log 2)
+
+`LN2·log2 x` misses `log x` by up to `2^-47.6` at the largest `|log2 x|`, far more than the polynomial may move from `log2(1 + w)`. So the generator aims the polynomial at `log2 x` (`target` in `log.rs`), and an input whose exact interval for `P(w)` leaves out that target becomes an exception. It converged with 36 hard inputs, which it checks per mode, and 10 exceptions: words whose result is a binary64 inside the cell of `log x`. All 2<sup>32</sup> words were checked: 0 wrong in RN, RD, RU and RZ (on Colab, 8 vCPUs).
+
+On an AMD Zen 5 under Windows, measured as for `log2f` (minimum of four alternating runs), latency / throughput in ns:
+
+| Function | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| CellPoly | 15.0 / 4.9 | 14.7 / 5.0 | 14.9 / 5.1 | 15.0 / 4.8 |
+| `mathri_logf_cr` (guarded) | 15.8 / 4.2 | 29.3 / 30.6 | 29.2 / 30.2 | 33.5 / 33.2 |
+| libm `logf` | 42.8 / 26.2 | 42.8 / 25.1 | 42.6 / 25.7 | 42.8 / 25.9 |
+
+The generator's C tests the 10 exceptions with a loop before the kernel, which costs throughput in round-to-nearest. The MathriIR program tests them after the kernel, through a perfect hash.
+
+### The proof
+
+The modules are in [`Mathri/Log/F32/CR/CellPoly/`](../Mathri/Log/F32/CR/CellPoly). They reuse those of `log2f` (`Mathri.Log2.F32.CR.CellPoly.*`):
+
+* `Err`: `|LN2 - log 2| ≤ 2^-55` (`ln2S_err`), and the product (`mul_ln2_err`). The kernel is within `12·2^-52·|log x|` near 1 and `3.7·2^-52·|log x|` elsewhere, plus `16η` (`lcpKerEM_err`). Against `LN2·Q` it is within `lcpE lnS`, for the rational check (`lcpKerEM_Q`).
+* `TMD`: the axiom, as for `log2f` with `log x` and the margins `2^-48·|log x|` and `2^-50·|log x|`, for every positive finite `x ≠ 1`. The powers of two are ordinary inputs here. [`tools/tmd_log2f_cell.c`](../tools/tmd_log2f_cell.c) (`logf 48 50`) decided it in 78 minutes and lists 94 inputs.
+* `Spec`: `lcpFnE_spec`, `LogSpec32RM m` in every mode, and `logSpec32CR_of_RM`.
+* `Gen`, written by [`tools/gen_logf_cr.py`](../tools/gen_logf_cr.py) (which runs `gen_log2f_cr.py`): of the 94 listed inputs, 48 pass the rational check and the 10 exceptions are checked against their cells. The other 36 are evaluated in each mode by `decide +kernel`: the kernel's result must round to the same binary32 as a binary64 in the middle of the input's cell (`Mathri.Log2.lcpHardEval`). In round-to-nearest, four of them give a kernel result exactly on a midpoint, which ties to the right side. `float_decide` ran out of memory on any round-to-nearest evaluation of this kernel (over 8 GB for one input), while `decide +kernel` takes about a second per mode.
