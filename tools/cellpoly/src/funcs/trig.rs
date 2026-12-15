@@ -28,7 +28,7 @@
 //! Below 2^-12 the C returns `x·(1 - 2^-28)` (sinf: `sin x` lies in the cell just below `|x|`) or
 //! `1 - 2^-27` (cosf), rounded in the caller's mode; `±0` gives `±0` (sinf) or `1` (cosf).
 
-use crate::fp::{DD, Mode, add, mul, sub};
+use crate::fp::{DD, MODES, Mode, add, mul, sub};
 use crate::func::{Affine, Eps, Func, Powers, Red, hexf, horner_c};
 use num_bigint::BigUint;
 
@@ -814,10 +814,29 @@ impl Func for Tan {
             all.push((w & 0x7fff_ffff, z));
             all.push((w | 0x8000_0000, -z));
         }
+        // a pre-declared input stays an exception only when the kernel's result, at x or -x in
+        // some mode, is not strictly inside the cell of tan|x| (`tcpNearOK` checks the others)
+        let inside = |w: u32, z: f64| -> bool {
+            let (lo, hi) = cell25(z);
+            [w, w | 0x8000_0000].iter().all(|&sx| {
+                let x = f32::from_bits(sx);
+                MODES.iter().all(|&m| {
+                    let red = self.reduce(x, m);
+                    let y = self.finish(x, red, self.poly(coeffs, red.r, m), m).abs();
+                    lo < y && y < hi
+                })
+            })
+        };
+        let mut kept = 0;
         for &(w, z) in &self.near {
+            if inside(w, z) {
+                continue;
+            }
+            kept += 1;
             all.push((w, z));
             all.push((w | 0x8000_0000, -z));
         }
+        eprintln!("tanf: {} of {} pre-declared exceptions kept", kept, self.near.len());
         all.sort_by_key(|e| e.0);
         all.dedup_by_key(|e| e.0);
         let mut s = String::new();

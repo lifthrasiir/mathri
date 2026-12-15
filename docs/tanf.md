@@ -39,6 +39,40 @@ So the program is faithful with no axiom (0.5000 ulp at most, exhaustively). `ma
 
 The axiom is also proved, in the optional target `MathriTMD`: `Mathri.TMD.tanf_tmd_proved` in [`Mathri/Tan/F32/CR/TMDProof.lean`](../Mathri/Tan/F32/CR/TMDProof.lean) has the axiom's statement and rests on Lean's standard axioms alone, and `MathriTMD.tanf_cr` restates `mathri_tanf_cr` with it. The lanes and the chain of `cos 2^m`, `sin 2^m` are those of `sinf` ([sinf.md](sinf.md#correct-rounding)); [`tools/gen_tanf_cert.py`](../tools/gen_tanf_cert.py) writes a region per binade, `115 ≤ E ≤ 254` ([`Mathri/Tan/F32/CR/Cert/`](../Mathri/Tan/F32/CR/Cert)), of tiles, lanes checked alone and hard cases. A tile at `J_b` is the lanes `J_b + a·m1 + b·m2`, `a < A`, `b < 2^LB`, for two offsets of its shape whose `±m_i·d` lie just above a multiple of π: `δ_i = arctan(tan(±m_i·d))` is bounded from an enclosure of `tan(±m_i·d)`, so no π is needed, and `tan x = ±tan(y + a·δ1 + b·δ2)` with `y = ±x_b` (`Mathri.LaneGeo.tfTile` in [`Mathri/Tan/F32/CR/TMDLanes.lean`](../Mathri/Tan/F32/CR/TMDLanes.lean)). The tile checks the Taylor series of `tan` at `y`, on the rows of the powers of `w = (a·δ1 + b·δ2)/U` built once per shape, against the midpoints of the output binade of `tan y`, with the margin of `b(x)` (`Mathri.F32.tanfB_le`, `Mathri.F32.tf_round`). The enclosures of `cos`, `sin` at the start of a tile, at 200 bits, come from the previous tile's by a rotation by one of a few steps of the shape, or afresh from the chain. A lane of a tile that fails, or that no tile holds, is checked alone from `cos x`, `sin x` (`tfLone`), or is a hard case, whose enclosure lies within half an ulp of the listed word (`tfHard`). A bitmap of the lanes proves the cover: a tile's lanes are the product of two runs of ones, `Σ 2^(a·m1) · Σ 2^(b·m2)`, whose bits are distinct sums as `m1` and `m2` are coprime and one run is shorter than the other's step (`Mathri.F32.tfCover_lane`). The 140 regions hold 371,842 tiles and 679 lanes checked alone. The default build keeps the axiom, because the proof costs about 7½ hours of kernel time.
 
+## CellPoly
+
+A second program, `mathri_cellpoly_tanf` in [`tools/cellpoly/generated/tanf.c`](../tools/cellpoly/generated/tanf.c) (the generator in `tools/cellpoly/src/funcs/trig.rs`, see [cellpoly.md](cellpoly.md)), is correctly rounded in all six rounding modes with no rounding-mode guard and no accurate path: one binary64 kernel, then the hardware's conversion to binary32 in the caller's mode.
+
+- **Reduction.** `2|x|/π = N + u`, `|u| ≤ 1/2`: Cody–Waite below 2<sup>20</sup>, the 128-bit Payne–Hanek tables of `mathri_sinf_cr` above.
+- **Kernel.** `u·Ps(S)` (an odd polynomial of degree 15, 8 coefficients in `S = u²`) approximates `sin(πu/2)`. The fixed `Pc(S)` (`Mathri.Tan.tcpPC`, degree 14) approximates `cos(πu/2)`. Both are evaluated by Estrin's scheme. One binary64 division gives `tan` for an even `N` and `-cot` for an odd one, and the sign follows from the parity of `N` and the sign of `x`.
+- **Tiny inputs.** Below 2<sup>-12</sup> the program returns `x·(1 + 2^-28)`, exact in binary64 and strictly inside the cell of `tan x`, just above `|x|`.
+
+**Margin.** The kernel is within `(2^-47 - 2^-60)·|tan x|` of `tan x` in every mode (`tcpKer_spec` in `Main.lean`). The relative errors of the numerator and the denominator add in the quotient, together with the division's rounding, so the bound is about twice that of `sinf`'s kernel, and the axiom's margin is `2^-47` rather than `2^-48`. Each polynomial is checked by `interval` against a Taylor polynomial, with sum-of-squares certificates, and Estrin's scheme is analysed in exact rationals (`tcpPiecesOK`).
+
+**Axiom and exceptions.**
+- The axiom `Mathri.TMD.tanf_cell` ([`Mathri/Tan/F32/CR/CellPoly/TMD.lean`](../Mathri/Tan/F32/CR/CellPoly/TMD.lean), [`tools/tmd_sinf_cell.c`](../tools/tmd_sinf_cell.c) `tanf 1 47`) lists 425 inputs.
+- The kernel is evaluated at each listed input, at `x` and `-x`, in all six modes (`tcpNearOK`, modules `CertRN0` … `CertAW4`, 90 inputs each). The result must land strictly inside the listed cell.
+- 208 inputs, keyed by the word of `|x|`, are exceptions: those where the result does not land inside the cell in some mode, and those the generator found too close to the grid. They are read from a perfect hash of 2048 slots (24 KB of tables). No multiplier of the hash's form separates them in 1024 slots.
+- The kernel builds the tables once (`CertKeys`, `CertVals`) and checks them in one pass (`Mathri.CellPoly.cpHashOK_of_lin` in `Hash.lean`). Indexing them at every slot exceeds the memory cap.
+
+The exhaustive test `tests/exhaustive_cellpoly.c` (RN, RD, RU, RZ, all 2<sup>32</sup> words) finds no wrong result. In the four modes, on the special inputs and every 997th word, the exception flags are those of `mathri_tanf_cr`, except one case: at `±2^-126`, `mathri_tanf_cr` raises underflow and CellPoly does not. `tan(±2^-126)` is normal, so CellPoly's flags are the right ones there.
+
+**The dual.** `mathri_tanf_cr` becomes a dual program (`Mathri.CellPoly.dualFn`): the arithmetic test of [sinf.md](sinf.md#cellpoly) picks the current program in round-to-nearest-even and the CellPoly program otherwise.
+- `Mathri.Tan.F32.CR.CellPoly.Gen.dual_spec` holds in every mode under `tanf_tmd` and `tanf_cell`, and `Gen.cr` keeps the family's promise.
+- The CellPoly program alone is `Gen.fn`, and `Gen.spec` holds in every mode under `tanf_cell` alone.
+- The instance is written by [`tools/gen_tanf_cr.py`](../tools/gen_tanf_cr.py).
+
+On the M4 (latency / throughput in cycles, `|x| ≤ π/2`, `-O2 -frounding-math -ffp-contract=off`, the minimum of two alternating runs):
+
+| | RN | RD | RU | RZ |
+|---|---|---|---|---|
+| CellPoly | 87 / 19 | 87 / 19 | 87 / 19 | 87 / 19 |
+| dual | 58 / 13 | 87 / 21 | 87 / 21 | 87 / 21 |
+| current `_cr` | 58 / 12 | 188 / 188 | 187 / 187 | 198 / 198 |
+| libm | 58 / 20 | 58 / 20 | 58 / 20 | 58 / 20 |
+
+These are the programs as printed from Lean, built without the rounding-mode guard (`-DMATHRI_RM_GUARD=0`). With the guard, every call in a directed mode switches to round-to-nearest, and CellPoly costs about 165 cycles there. The exception lookup costs under one cycle of throughput. Reading the mode by `fegetround` makes the dual's round-to-nearest 58 / 17, and by `mrs fpcr` 58 / 14.
+
 ## Interval version
 
 `mathri_tanf_in` returns a strict enclosure `[lo, hi]` of `tan x` (`TanSpec32In`, theorem `Mathri.Tan.tanInFn_spec`, [`Mathri/Tan/F32/IN/Spec.lean`](../Mathri/Tan/F32/IN/Spec.lean)) (`Mathri.F32.EnclX`: `lo = hi` exactly when `tan x` is a binary32, only at `±0`, so `lo` and `hi` are its directed roundings, which `mathri_tanf_cr` returns in the directed rounding modes): the binary64 quotient of `mathri_tanf_cr` without its final rounding (`tfMainQ`), in the interval shell of `mathri_sinf_in` ([sinf.md](sinf.md#interval-version)). Below 2<sup>-12</sup>, `tan x` lies strictly between `x` and its neighbour away from zero, the ends; `±0` gives `[x, x]`. Its strict axiom `Mathri.TMD.tanf_in_tmd` ([`Mathri/Tan/F32/IN/TMD.lean`](../Mathri/Tan/F32/IN/TMD.lean), `tools/tmd_tanf.c in`) has the quotient's bound plus 2<sup>-150</sup> and lists 117 positive hard inputs, taken as exceptions for both signs since `tan` is odd. `tan x ≠ 0` on a nonzero binary32 because π is irrational.
