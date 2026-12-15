@@ -35,6 +35,8 @@ import Mathri.Sinh.F32.CR.CellPoly.TMDProof
 import Mathri.Sinh.F32.CR.CellPoly.GenSinh
 import Mathri.Sinh.F32.CR.CellPoly.GenCosh
 import Mathri.Sinh.F32.CR.CellPoly.GenTanh
+import Mathri.Asinh.F32.CR.CellPoly.TMDProof
+import Mathri.Asinh.F32.CR.CellPoly.Inst
 import Mathri.Atan.F32.CR.TMDProof
 import Mathri.Atan.F32.CR.TMDAcos
 import Mathri.Atan.F32.CR.TMDAtan
@@ -226,6 +228,36 @@ theorem atanhf_cr : Mathri.Asinh.AtanhSpec32CR
   exact Mathri.Asinh.atanhfG_cr
     (Mathri.Asinh.atanhKer_ok Mathri.Log2.F64.Inst.inst Mathri.Log2.F64.Inst.pinst)
     Mathri.Asinh.F32.Inst.atanhf_hard atanhf_tmd Mathri.Asinh.F32.Inst.atanhf_zero
+
+/-- `Mathri.TMD.asinhf_cell`, proved (`Mathri.Asinh.F32.CR.CellPoly.TMDProof`). -/
+theorem asinhf_cell : type_of% Mathri.TMD.asinhf_cell := Mathri.TMD.asinhf_cell_proved
+
+/-- The CellPoly `mathri_asinhf_cr` is correctly rounded in every rounding mode, with no axiom beyond
+Lean's. -/
+theorem asinhf_cell_cr (m : Mathri.IR.Mode) :
+    Mathri.Asinh.AsinhSpec32RM m (Mathri.Asinh.F32.CR.CellPoly.Inst.asinhfFn.runM m) :=
+  Mathri.Asinh.cpAsinhFn_spec Mathri.Asinh.F32.CR.CellPoly.Inst.asinhf_ok asinhf_cell
+    Mathri.Asinh.F32.CR.CellPoly.Inst.asinhf_hashOK _ m
+
+/-- `Mathri.TMD.acoshf_cell`, proved (`Mathri.Asinh.F32.CR.CellPoly.TMDProof`). -/
+theorem acoshf_cell : type_of% Mathri.TMD.acoshf_cell := Mathri.TMD.acoshf_cell_proved
+
+/-- The CellPoly `mathri_acoshf_cr` is correctly rounded in every rounding mode, with no axiom beyond
+Lean's. -/
+theorem acoshf_cell_cr (m : Mathri.IR.Mode) :
+    Mathri.Asinh.AcoshSpec32RM m (Mathri.Asinh.F32.CR.CellPoly.Inst.acoshfFn.runM m) :=
+  Mathri.Asinh.cpAcoshFn_spec Mathri.Asinh.F32.CR.CellPoly.Inst.acoshf_ok acoshf_cell
+    Mathri.Asinh.F32.CR.CellPoly.Inst.acoshf_hashOK _ m
+
+/-- `Mathri.TMD.atanhf_cell`, proved (`Mathri.Asinh.F32.CR.CellPoly.TMDProof`). -/
+theorem atanhf_cell : type_of% Mathri.TMD.atanhf_cell := Mathri.TMD.atanhf_cell_proved
+
+/-- The CellPoly `mathri_atanhf_cr` is correctly rounded in every rounding mode, with no axiom beyond
+Lean's. -/
+theorem atanhf_cell_cr (m : Mathri.IR.Mode) :
+    Mathri.Asinh.AtanhSpec32RM m (Mathri.Asinh.F32.CR.CellPoly.Inst.atanhfFn.runM m) :=
+  Mathri.Asinh.cpAtanhFn_spec Mathri.Asinh.F32.CR.CellPoly.Inst.atanhf_ok atanhf_cell
+    Mathri.Asinh.F32.CR.CellPoly.Inst.atanhf_hashOK _ m
 
 /-- `Mathri.TMD.atanf_tmd`, proved (`Mathri.Atan.F32.CR.TMDAtan`). -/
 theorem atanf_tmd : type_of% Mathri.TMD.atanf_tmd := Mathri.TMD.atanf_tmd_proved
