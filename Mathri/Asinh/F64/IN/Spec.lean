@@ -4,8 +4,8 @@
 the like):
 
 * the tiny inputs: `endsSF(x, ∓x)`, as `RN(f x) = x` and `f x - x` has the sign the word says;
-* the fast path: a strict truncation of `f |x|` (`arInZ_ok`, `atInZ_ok`) with the sign of `x`, or a
-  non-finite value, and then the accurate path;
+* the fast path: a strict truncation of `f |x|` (`arInZN_ok`, `atInZN_ok`: with FMA or without)
+  with the sign of `x`, or a non-finite value, and then the accurate path;
 * `endsSF(z, bits(z))` encloses `f x` strictly when `z` is a strict truncation (`enclX_trunc`).
 -/
 module
@@ -120,16 +120,15 @@ private theorem asInZF_ok {nf : Bool} {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c
   unfold asInZF
   rw [sp64_absW, wHuge_toNat]
   split_ifs with h1 h2
-  · simp only [Bool.and_eq_true, Bool.not_eq_eq_eq_not, Bool.not_true, decide_eq_true_eq] at h1
-    set a := d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63)
+  · set a := d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63)
     have hb : (F64.bits64 a).toNat = ExecFloat.Binary.toNatBits x % 2 ^ 63 := by rw [sp64_bits, ta]
-    obtain ⟨fc, fX, hlX, hc2, hc1⟩ := asArgCR_spec false fa (by rw [va, ← hxa]; exact hlo)
-      (by rw [va, ← wa_huge]; exact sp64_lt hn' h1.2)
+    obtain ⟨fc, fX, hlX, hc2, hc1⟩ := asArgCR_spec nf fa (by rw [va, ← hxa]; exact hlo)
+      (by rw [va, ← wa_huge]; exact sp64_lt hn' h1)
       (fun h => by rw [hb, wBig_toNat] at h; rw [va, ← wa_big]; exact sp64_le hn' h.le)
       (fun h => by rw [hb, wBig_toNat] at h; rw [va, ← wa_big]; exact sp64_le (by norm_num) (by omega))
     have hL := arsinh_ge (a := val a) (by rw [va, ← hxa]; exact hlo)
     have hℓ1 := asL_le (abs_logb2_normal fX hlX) (le_trans (by norm_num) hL) hc2 hc1
-    rcases arInZ_ok hI fX hlX fc (le_trans (by norm_num) hL) hℓ1 hc1 hc2 with h | h
+    rcases arInZN_ok nf hI fX hlX fc (le_trans (by norm_num) hL) hℓ1 hc1 hc2 with h | h
     · exact absurd (fin_of_finW h2) h
     · rw [va, ← hxa] at h
       exact trunc_sgn Real.arsinh_neg hx h
@@ -210,14 +209,13 @@ private theorem acInZF_ok {nf : Bool} {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c
   unfold acInZF
   rw [hb, wHuge_toNat]
   split_ifs with h1 h2
-  · simp only [Bool.and_eq_true, Bool.not_eq_eq_eq_not, Bool.not_true, decide_eq_true_eq] at h1
-    obtain ⟨fc, fX, hlX, hc2, hc1⟩ := acCRArg_spec false hx hx1
-      (by rw [va, ← wa_huge]; exact sp64_lt (by omega) h1.2)
+  · obtain ⟨fc, fX, hlX, hc2, hc1⟩ := acCRArg_spec nf hx hx1
+      (by rw [va, ← wa_huge]; exact sp64_lt (by omega) h1)
       (fun h => by rw [hb, wBig_toNat] at h; rw [va, ← wa_big]; exact sp64_le (by omega) h.le)
       (fun h => by rw [hb, wBig_toNat] at h; rw [va, ← wa_big]; exact sp64_le (by norm_num) (by omega))
     have hL := arcosh_ge hx1
     have hℓ1 := asL_le (abs_logb2_normal fX hlX) (le_trans (by norm_num) hL) hc2 hc1
-    rcases arInZ_ok hI fX hlX fc (le_trans (by norm_num) hL) hℓ1 hc1 hc2 with h | h
+    rcases arInZN_ok nf hI fX hlX fc (le_trans (by norm_num) hL) hℓ1 hc1 hc2 with h | h
     · exact absurd (fin_of_finW h2) h
     · exact h
   · exact hA x hx hx1
@@ -301,21 +299,20 @@ private theorem atInZF_ok {nf : Bool} {W : L64Words} {c1h c1l c2h c2l c3 c4 c5 c
     rw [hxa, ← atCR_wa27]; exact sp64_le (by norm_num) hn
   unfold atInZF
   rw [sp64_absW, wTiny_toNat]
-  split_ifs with h1 h2 h3
-  · exact hA x hx hlo hx1
+  split_ifs with h1 h3
   · exact hA x hx hlo hx1
   · set a := d64 (ExecFloat.Binary.toNatBits x % 2 ^ 63)
     have ha0 : 1 / 2 ^ 26 ≤ val a := by
       rw [va, ← sp64_wa_as]; exact sp64_le (by norm_num) (by omega)
     have ha1 : val a ≤ 1 - 1 / 2 ^ 53 := by rw [va, ← hxa]; exact Mathri.Atan.arc_word_lt1 hx hx1 hn'
-    obtain ⟨fc, fX, hlX, hc2, hc1⟩ := atCRArg_spec false fa ha0 ha1
+    obtain ⟨fc, fX, hlX, hc2, hc1⟩ := atCRArg_spec nf fa ha0 ha1
     have hA0 : 0 ≤ val a := le_trans (by norm_num) ha0
     have hA1 : val a < 1 := by linarith only [ha1]
     have hTL : 1 / 2 ^ 26 ≤ Real.log ((1 + val a) / (1 - val a)) :=
       ha0.trans (log_atanhT_ge hA0 hA1)
     have hℓ0 : 0 ≤ Real.log ((1 + val a) / (1 - val a)) := le_trans (by norm_num) hTL
     have hℓ1 := asL_le (abs_logb2_normal fX hlX) hℓ0 hc2 hc1
-    rcases atInZ_ok hI fX hlX fc (le_trans (by norm_num) hTL) hℓ1 hc1 hc2 with h | h
+    rcases atInZN_ok nf hI fX hlX fc (le_trans (by norm_num) hTL) hℓ1 hc1 hc2 with h | h
     · exact absurd (fin_of_finW h3) h
     · rw [← artanh_half hA0 hA1, va, ← hxa] at h
       exact trunc_sgn artanh_odd hx h

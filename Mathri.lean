@@ -91,6 +91,7 @@ public import Mathri.Asinh.F64.IN.Fast
 public import Mathri.Asinh.F64.IN.Fn
 public import Mathri.Asinh.F64.IN.Inst
 public import Mathri.Asinh.F64.IN.LinAcc
+public import Mathri.Asinh.F64.IN.NoFma.Fast
 public import Mathri.Asinh.F64.IN.Promise
 public import Mathri.Asinh.F64.IN.Spec
 public import Mathri.Asinh.F64.IN.TMD
