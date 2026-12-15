@@ -777,6 +777,7 @@ public import Mathri.Pow.F64.CR.SpecR
 public import Mathri.Pow.F64.CR.TMD
 public import Mathri.Pow.F64.CR.Und
 public import Mathri.Pow.F64.CR.Ziv
+public import Mathri.Pow.F64.IN.TMD
 public import Mathri.Pow.F64.Core
 public import Mathri.Pow.F64.CoreN
 public import Mathri.Pow.F64.Err
