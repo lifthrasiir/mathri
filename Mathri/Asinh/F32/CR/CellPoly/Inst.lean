@@ -4,8 +4,9 @@ do not edit; rerun the script.
 
 The instances of the one-polynomial `mathri_asinhf_cr`, `mathri_acoshf_cr` and
 `mathri_atanhf_cr` (docs/asinhf.md, "CellPoly"): their words, exceptions and perfect hashes,
-and the checks of the exceptions and of the listed inputs that are no exception, against
-the axioms `Mathri.TMD.<f>_cell`.
+the checks of the tables, of the exceptions and of the listed inputs that are no exception,
+against the axioms `Mathri.TMD.<f>_cell`, and the theorems: `<f>_spec`, the rounding in every
+mode (`Mathri.Asinh.AsinhSpec32RM` and the like), and `<f>_cr`, the family's promise `.cr`.
 -/
 module
 
@@ -13,6 +14,10 @@ public import Mathri.Asinh.F32.CR.CellPoly.Fn
 public import Mathri.Asinh.F32.CR.CellPoly.Check
 public import Mathri.Asinh.F32.CR.CellPoly.TMD
 public import Mathri.Asinh.F32.CR.CellPoly.Poly
+public import Mathri.Asinh.F32.CR.CellPoly.AsinhSpec
+public import Mathri.Asinh.F32.CR.CellPoly.AcoshSpec
+public import Mathri.Asinh.F32.CR.CellPoly.AtanhSpec
+public import Mathri.Asinh.F32.CR.CellPoly.Nearest
 import FloatLib.Tactic.Interval
 
 @[expose] public section
@@ -337,6 +342,32 @@ theorem asinhf_evalRun (m : Mathri.IR.Mode) : cpEvalRun m (cpKerAs m asinhfW) as
 /-- `mathri_asinhf_cr`. -/
 def asinhfFn : Mathri.IR.Fn1 := cpAsinhFn asinhfW asinhfE asinhfH "mathri_asinhf_cr"
 
+set_option maxRecDepth 100000 in
+theorem asinhf_words : cpWordsOK asinhfW (-9007199254736431 / 18014398509481984 : ℚ) (6004799496503193 / 18014398509481984 : ℚ) (-4503596191955327 / 18014398509481984 : ℚ) (450258054107401 / 2251799813685248 : ℚ) (-2911651495311121 / 18014398509481984 : ℚ) (-1278936796576085 / 18014398509481984 : ℚ) = true := by decide +kernel
+
+set_option maxRecDepth 100000 in
+theorem asinhf_cover : cpCover Mathri.TMD.asinhfCellNear (asinhfEv.map Prod.fst ++ asinhfE.map Prod.fst) = true := by
+  decide +kernel
+
+theorem asinhf_ok : CPOK cpKerAs asinhfW (-9007199254736431 / 18014398509481984 : ℚ) (6004799496503193 / 18014398509481984 : ℚ) (-4503596191955327 / 18014398509481984 : ℚ) (450258054107401 / 2251799813685248 : ℚ) (-2911651495311121 / 18014398509481984 : ℚ) (-1278936796576085 / 18014398509481984 : ℚ) asinhfE Mathri.TMD.asinhfCellNear asinhfEv where
+  words := asinhf_words
+  poly := asinhf_poly
+  excOK := asinhf_excOK
+  evalOK := asinhf_evalOK
+  cover := asinhf_cover
+  run := asinhf_evalRun
+
+/-- **`mathri_asinhf_cr` rounds `asinh` in every rounding mode**, under `Mathri.TMD.asinhf_cell`. -/
+theorem asinhf_spec (m : Mathri.IR.Mode) : AsinhSpec32RM m (asinhfFn.runM m) :=
+  cpAsinhFn_spec asinhf_ok Mathri.TMD.asinhf_cell asinhf_hashOK _ m
+
+/-- `mathri_asinhf_cr` in round-to-nearest, as the family promises. -/
+def asinhf_cr : CertifiedAsinhfCR where
+  fn := asinhfFn
+  theorem_ := "Mathri.Asinh.F32.CR.CellPoly.Inst.asinhf_cr"
+  sound := (funext asinhfFn.runM_nearest : asinhfFn.runM .nearest = asinhfFn.run) ▸
+    asinhSpec32CR_of_RM (asinhf_spec .nearest)
+
 /-! ## `mathri_acoshf_cr` -/
 
 /-- The words of `mathri_acoshf_cr`. -/
@@ -634,6 +665,32 @@ theorem acoshf_evalRun (m : Mathri.IR.Mode) : cpEvalRun m (cpKerAc m acoshfW) ac
 /-- `mathri_acoshf_cr`. -/
 def acoshfFn : Mathri.IR.Fn1 := cpAcoshFn acoshfW acoshfE acoshfH "mathri_acoshf_cr"
 
+set_option maxRecDepth 100000 in
+theorem acoshf_words : cpWordsOK acoshfW (-2251799813686175 / 4503599627370496 : ℚ) (3002399753781213 / 9007199254740992 : ℚ) (-4503601483916081 / 18014398509481984 : ℚ) (225202173112873 / 1125899906842624 : ℚ) (-379174179708331 / 2251799813685248 : ℚ) (3542682776733035 / 18014398509481984 : ℚ) = true := by decide +kernel
+
+set_option maxRecDepth 100000 in
+theorem acoshf_cover : cpCover Mathri.TMD.acoshfCellNear (acoshfEv.map Prod.fst ++ acoshfE.map Prod.fst) = true := by
+  decide +kernel
+
+theorem acoshf_ok : CPOK cpKerAc acoshfW (-2251799813686175 / 4503599627370496 : ℚ) (3002399753781213 / 9007199254740992 : ℚ) (-4503601483916081 / 18014398509481984 : ℚ) (225202173112873 / 1125899906842624 : ℚ) (-379174179708331 / 2251799813685248 : ℚ) (3542682776733035 / 18014398509481984 : ℚ) acoshfE Mathri.TMD.acoshfCellNear acoshfEv where
+  words := acoshf_words
+  poly := acoshf_poly
+  excOK := acoshf_excOK
+  evalOK := acoshf_evalOK
+  cover := acoshf_cover
+  run := acoshf_evalRun
+
+/-- **`mathri_acoshf_cr` rounds `acosh` in every rounding mode**, under `Mathri.TMD.acoshf_cell`. -/
+theorem acoshf_spec (m : Mathri.IR.Mode) : AcoshSpec32RM m (acoshfFn.runM m) :=
+  cpAcoshFn_spec acoshf_ok Mathri.TMD.acoshf_cell acoshf_hashOK _ m
+
+/-- `mathri_acoshf_cr` in round-to-nearest, as the family promises. -/
+def acoshf_cr : CertifiedAcoshfCR where
+  fn := acoshfFn
+  theorem_ := "Mathri.Asinh.F32.CR.CellPoly.Inst.acoshf_cr"
+  sound := (funext acoshfFn.runM_nearest : acoshfFn.runM .nearest = acoshfFn.run) ▸
+    acoshSpec32CR_of_RM (acoshf_spec .nearest)
+
 /-! ## `mathri_atanhf_cr` -/
 
 /-- The words of `mathri_atanhf_cr`. -/
@@ -800,5 +857,31 @@ theorem atanhf_evalRun (m : Mathri.IR.Mode) : cpEvalRun m (cpKerAt m atanhfW) at
 
 /-- `mathri_atanhf_cr`. -/
 def atanhfFn : Mathri.IR.Fn1 := cpAtanhFn atanhfW atanhfE atanhfH "mathri_atanhf_cr"
+
+set_option maxRecDepth 100000 in
+theorem atanhf_words : cpWordsOK atanhfW (-4503599627370497 / 9007199254740992 : ℚ) (3002399752296889 / 9007199254740992 : ℚ) (-2251800405170425 / 9007199254740992 : ℚ) (900808209089761 / 4503599627370496 : ℚ) (-6094942795006467 / 36028797018963968 : ℚ) (2319044301820717 / 9007199254740992 : ℚ) = true := by decide +kernel
+
+set_option maxRecDepth 100000 in
+theorem atanhf_cover : cpCover Mathri.TMD.atanhfCellNear (atanhfEv.map Prod.fst ++ atanhfE.map Prod.fst) = true := by
+  decide +kernel
+
+theorem atanhf_ok : CPOK cpKerAt atanhfW (-4503599627370497 / 9007199254740992 : ℚ) (3002399752296889 / 9007199254740992 : ℚ) (-2251800405170425 / 9007199254740992 : ℚ) (900808209089761 / 4503599627370496 : ℚ) (-6094942795006467 / 36028797018963968 : ℚ) (2319044301820717 / 9007199254740992 : ℚ) atanhfE Mathri.TMD.atanhfCellNear atanhfEv where
+  words := atanhf_words
+  poly := atanhf_poly
+  excOK := atanhf_excOK
+  evalOK := atanhf_evalOK
+  cover := atanhf_cover
+  run := atanhf_evalRun
+
+/-- **`mathri_atanhf_cr` rounds `atanh` in every rounding mode**, under `Mathri.TMD.atanhf_cell`. -/
+theorem atanhf_spec (m : Mathri.IR.Mode) : AtanhSpec32RM m (atanhfFn.runM m) :=
+  cpAtanhFn_spec atanhf_ok Mathri.TMD.atanhf_cell atanhf_hashOK _ m
+
+/-- `mathri_atanhf_cr` in round-to-nearest, as the family promises. -/
+def atanhf_cr : CertifiedAtanhfCR where
+  fn := atanhfFn
+  theorem_ := "Mathri.Asinh.F32.CR.CellPoly.Inst.atanhf_cr"
+  sound := (funext atanhfFn.runM_nearest : atanhfFn.runM .nearest = atanhfFn.run) ▸
+    atanhSpec32CR_of_RM (atanhf_spec .nearest)
 
 end Mathri.Asinh.F32.CR.CellPoly.Inst

@@ -28,10 +28,10 @@ GEN = os.path.join(ROOT, 'tools', 'cellpoly', 'generated')
 OUT = os.path.join(ROOT, 'Mathri', 'Asinh', 'F32', 'CR', 'CellPoly', 'Inst.lean')
 
 FUNCS = [
-    # (C name, Lean prefix, kernel, Fn constructor, axiom list)
-    ('asinhf', 'asinhf', 'cpKerAs', 'cpAsinhFn', 'asinhfCellNear'),
-    ('acoshf', 'acoshf', 'cpKerAc', 'cpAcoshFn', 'acoshfCellNear'),
-    ('atanhf', 'atanhf', 'cpKerAt', 'cpAtanhFn', 'atanhfCellNear'),
+    # (C name, Lean prefix, kernel, Fn constructor, axiom list, family name (`Asinh` …))
+    ('asinhf', 'asinhf', 'cpKerAs', 'cpAsinhFn', 'asinhfCellNear', 'Asinh'),
+    ('acoshf', 'acoshf', 'cpKerAc', 'cpAcoshFn', 'acoshfCellNear', 'Acosh'),
+    ('atanhf', 'atanhf', 'cpKerAt', 'cpAtanhFn', 'atanhfCellNear', 'Atanh'),
 ]
 
 HEX = r'-?0x[0-9a-f.]+p[+-]?\d+'
@@ -113,13 +113,18 @@ def main():
            '',
            'The instances of the one-polynomial `mathri_asinhf_cr`, `mathri_acoshf_cr` and',
            '`mathri_atanhf_cr` (docs/asinhf.md, "CellPoly"): their words, exceptions and perfect hashes,',
-           'and the checks of the exceptions and of the listed inputs that are no exception, against',
-           'the axioms `Mathri.TMD.<f>_cell`.',
+           'the checks of the tables, of the exceptions and of the listed inputs that are no exception,',
+           'against the axioms `Mathri.TMD.<f>_cell`, and the theorems: `<f>_spec`, the rounding in every',
+           'mode (`Mathri.Asinh.AsinhSpec32RM` and the like), and `<f>_cr`, the family\'s promise `.cr`.',
            '-/',
            'import Mathri.Asinh.F32.CR.CellPoly.Fn',
            'import Mathri.Asinh.F32.CR.CellPoly.Check',
            'import Mathri.Asinh.F32.CR.CellPoly.TMD',
            'import Mathri.Asinh.F32.CR.CellPoly.Poly',
+           'import Mathri.Asinh.F32.CR.CellPoly.AsinhSpec',
+           'import Mathri.Asinh.F32.CR.CellPoly.AcoshSpec',
+           'import Mathri.Asinh.F32.CR.CellPoly.AtanhSpec',
+           'import Mathri.Asinh.F32.CR.CellPoly.Nearest',
            'import FloatLib.Tactic.Interval',
            '',
            'namespace Mathri.Asinh.F32.CR.CellPoly.Inst',
@@ -127,7 +132,7 @@ def main():
            'open Mathri.Asinh Mathri.F64 Mathri.CellPoly',
            '']
     only = os.environ.get('ONLY')  # e.g. 'acoshf,atanhf', for a test (the module lacks the others)
-    for cname, pre, ker, mk, near in FUNCS:
+    for cname, pre, ker, mk, near, fam in FUNCS:
         if only and cname not in only.split(','):
             continue
         d = parse(os.path.join(GEN, cname + '.c'))
@@ -165,6 +170,30 @@ def main():
                 '    %sEv]' % pre, '',
                 '/-- `mathri_%s_cr`. -/' % cname,
                 'def %sFn : Mathri.IR.Fn1 := %s %sW %sE %sH "mathri_%s_cr"' % (pre, mk, pre, pre, pre, cname), '']
+        args = ' '.join(rat(F(x)) for x in c)
+        out += ['set_option maxRecDepth 100000 in',
+                'theorem %s_words : cpWordsOK %sW %s = true := by decide +kernel' % (pre, pre, args), '',
+                'set_option maxRecDepth 100000 in',
+                'theorem %s_cover : cpCover Mathri.TMD.%s (%sEv.map Prod.fst ++ %sE.map Prod.fst) = true := by'
+                % (pre, near, pre, pre),
+                '  decide +kernel', '',
+                'theorem %s_ok : CPOK %s %sW %s %sE Mathri.TMD.%s %sEv where' % (pre, ker, pre, args, pre, near, pre),
+                '  words := %s_words' % pre,
+                '  poly := %s_poly' % pre,
+                '  excOK := %s_excOK' % pre,
+                '  evalOK := %s_evalOK' % pre,
+                '  cover := %s_cover' % pre,
+                '  run := %s_evalRun' % pre, '',
+                '/-- **`mathri_%s_cr` rounds `%s` in every rounding mode**, under `Mathri.TMD.%s_cell`. -/'
+                % (cname, fam.lower(), pre),
+                'theorem %s_spec (m : Mathri.IR.Mode) : %sSpec32RM m (%sFn.runM m) :=' % (pre, fam, pre),
+                '  %s_spec %s_ok Mathri.TMD.%s_cell %s_hashOK _ m' % (mk, pre, pre, pre), '',
+                '/-- `mathri_%s_cr` in round-to-nearest, as the family promises. -/' % cname,
+                'def %s_cr : Certified%sfCR where' % (pre, fam),
+                '  fn := %sFn' % pre,
+                '  theorem_ := "Mathri.Asinh.F32.CR.CellPoly.Inst.%s_cr"' % pre,
+                '  sound := (funext %sFn.runM_nearest : %sFn.runM .nearest = %sFn.run) ▸' % (pre, pre, pre),
+                '    %sSpec32CR_of_RM (%s_spec .nearest)' % (fam.lower(), pre), '']
     out.append('end Mathri.Asinh.F32.CR.CellPoly.Inst')
     text = '\n'.join(out) + '\n'
     with open(OUT, 'w') as f:
