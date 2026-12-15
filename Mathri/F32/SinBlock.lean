@@ -57,46 +57,38 @@ private theorem k0_lt {P : ℕ} {a b : ℤ} (ha : |a| < 2 ^ (P + 1)) (hb : |b| <
   rw [e2] at a1 a2 b1 b2
   exact natAbs_of_abs (abs_lt.2 ⟨by rw [e5, e1]; linarith, by rw [e5, e1]; linarith⟩)
 
-/-- The margin of a lane holds `2^P·(25·2^-54·|F| + h)`, `2^P·|F| ≤ hi`. -/
-theorem hiMg_ge {P H hi : ℕ} {F h : ℝ} (hF : 2 ^ P * |F| ≤ hi) (hH : 2 ^ P * h ≤ H) :
-    2 ^ P * (25 / 2 ^ 54 * |F| + h) ≤ hiMg H hi := by
+/-- The margin of a lane holds `2^P·(M·2^-54·|F| + h)`, `2^P·|F| ≤ hi`. -/
+theorem hiMg_ge {P M H hi : ℕ} {F h : ℝ} (hF : 2 ^ P * |F| ≤ hi) (hH : 2 ^ P * h ≤ H) :
+    2 ^ P * ((M : ℝ) / 2 ^ 54 * |F| + h) ≤ hiMg M H hi := by
   unfold hiMg
   rw [pow2_eq]
   have hd : (0 : ℝ) < 2 ^ 54 := by positivity
-  have hfl : (25 * hi : ℝ) / 2 ^ 54 < ((25 * hi / 2 ^ 54 : ℕ) : ℝ) + 1 := by
+  have hfl : ((M : ℝ) * hi) / 2 ^ 54 < ((M * hi / 2 ^ 54 : ℕ) : ℝ) + 1 := by
     rw [div_lt_iff₀ hd]
-    have := Nat.lt_div_mul_add (a := 25 * hi) (Nat.two_pow_pos 54)
-    have : ((25 * hi : ℕ) : ℝ) < ((25 * hi / 2 ^ 54 : ℕ) : ℝ) * 2 ^ 54 + 2 ^ 54 := by
+    have := Nat.lt_div_mul_add (a := M * hi) (Nat.two_pow_pos 54)
+    have : ((M * hi : ℕ) : ℝ) < ((M * hi / 2 ^ 54 : ℕ) : ℝ) * 2 ^ 54 + 2 ^ 54 := by
       exact_mod_cast this
     push_cast at this; linarith
   push_cast
-  have : 2 ^ P * (25 / 2 ^ 54 * |F|) ≤ (25 * hi : ℝ) / 2 ^ 54 := by
-    rw [le_div_iff₀ hd]; nlinarith [abs_nonneg F]
-  nlinarith
+  have hM := mul_le_mul_of_nonneg_left hF (Nat.cast_nonneg (α := ℝ) M)
+  have : 2 ^ P * ((M : ℝ) / 2 ^ 54 * |F|) ≤ ((M : ℝ) * hi) / 2 ^ 54 := by
+    rw [le_div_iff₀ hd]
+    have e : 2 ^ P * ((M : ℝ) / 2 ^ 54 * |F|) * 2 ^ 54 = M * (2 ^ P * |F|) := by field_simp
+    rw [e]; exact hM
+  linarith
 
-/-- The margin of a band holds `2^P·(25·2^-54·|F| + h)`, `2^P·|F| < 2^q'`. -/
-private theorem bandMg_ge {P H q' : ℕ} {F h : ℝ} (hF : 2 ^ P * |F| < 2 ^ q') (hH : 2 ^ P * h ≤ H) :
-    2 ^ P * (25 / 2 ^ 54 * |F| + h) ≤ bandMg H q' := by
-  unfold bandMg
-  rw [pow2_eq, pow2_eq]
-  have hd : (0 : ℝ) < 2 ^ 54 := by positivity
-  have hfl : (25 * 2 ^ q' : ℝ) / 2 ^ 54 < ((25 * 2 ^ q' / 2 ^ 54 : ℕ) : ℝ) + 1 := by
-    rw [div_lt_iff₀ hd]
-    have := Nat.lt_div_mul_add (a := 25 * 2 ^ q') (Nat.two_pow_pos 54)
-    have : ((25 * 2 ^ q' : ℕ) : ℝ) < ((25 * 2 ^ q' / 2 ^ 54 : ℕ) : ℝ) * 2 ^ 54 + 2 ^ 54 := by
-      exact_mod_cast this
-    push_cast at this; linarith
-  push_cast
-  have : 2 ^ P * (25 / 2 ^ 54 * |F|) ≤ (25 * 2 ^ q' : ℝ) / 2 ^ 54 := by
-    rw [le_div_iff₀ hd]; nlinarith [abs_nonneg F]
-  nlinarith
+/-- The margin of a band holds `2^P·(M·2^-54·|F| + h)`, `2^P·|F| < 2^q'`. -/
+private theorem bandMg_ge {P M H q' : ℕ} {F h : ℝ} (hF : 2 ^ P * |F| < 2 ^ q') (hH : 2 ^ P * h ≤ H) :
+    2 ^ P * ((M : ℝ) / 2 ^ 54 * |F| + h) ≤ bandMg M H q' := by
+  have := hiMg_ge (M := M) (H := H) (hi := 2 ^ q') (h := h) (by exact_mod_cast hF.le) hH
+  unfold hiMg at this; unfold bandMg; rw [pow2_eq] at this ⊢; exact this
 
 /-- **A block**: each lane `j < n` not listed encloses `2^P·(F(μ + j·d) + 16)` in a band. -/
 theorem blockSin_sound {C : SinCfg} (hL : LinOK C.W C.P) {n : ℕ} {r : RQ} {f : ℕ → RQ} {d : ℝ}
     (hr : RowQ C.W n f r) (he : ∀ j < n, EncOff C.P (f j) (j * d))
     (hb : ∀ j < n, BndQ (C.P + 2) (f j)) {x : SQ} {μ : ℝ} (hx : SEnc C.P x μ) {qs ks : List ℕ}
     (h : blockSin C n r qs ks x = true) :
-    ∀ j < n, j ∉ ks → ∃ q q' lo hi : ℕ, q' ≤ C.P + 4 ∧ BandOK C.K0 C.H q q' lo hi ∧
+    ∀ j < n, j ∉ ks → ∃ q q' lo hi : ℕ, q' ≤ C.P + 4 ∧ BandOK C.M C.K0 C.H q q' lo hi ∧
       (lo : ℝ) ≤ 2 ^ C.P * (C.fn (μ + j * d) + 16) ∧ 2 ^ C.P * (C.fn (μ + j * d) + 16) ≤ hi := by
   intro j hj hks
   unfold blockSin at h
@@ -144,13 +136,11 @@ theorem blockSin_sound {C : SinCfg} (hL : LinOK C.W C.P) {n : ℕ} {r : RQ} {f :
     refine le_linHiN e1 e2 e3 e4 b2 b4 ?_
     rw [Int.cast_sub, Int.cast_sub, h16]; push_cast; linarith
 
-/-- **A lane in a band decides its input**: `F ± b` round alike for `b ≤ 25·2^-54·|F| + h`. -/
-theorem band_good {P K0 H q q' lo hi : ℕ} (hK0 : K0 = 16 * 2 ^ P) (hP : P ≤ 140)
-    (hq' : q' ≤ P + 4) (hok : BandOK K0 H q q' lo hi) {F h b : ℝ}
+/-- The margin of a band holds `2^P·b` for `b ≤ M·2^-54·|F| + h`. -/
+theorem band_mg {P K0 M H q q' lo hi : ℕ} (hK0 : K0 = 16 * 2 ^ P)
+    (hq' : q' ≤ P + 4) (hok : BandOK M K0 H q q' lo hi) {F h b : ℝ}
     (hlo : (lo : ℝ) ≤ 2 ^ P * (F + 16)) (hhi : 2 ^ P * (F + 16) ≤ hi) (hH : 2 ^ P * h ≤ H)
-    (hb0 : 0 ≤ b) (hb : b ≤ 25 / 2 ^ 54 * |F| + h) :
-    Model.roundAt fmt (F - b) = Model.roundAt fmt (F + b) := by
-  refine band_round hK0 hP hq' hok hlo hhi hb0 ?_
+    (hb : b ≤ (M : ℝ) / 2 ^ 54 * |F| + h) : 2 ^ P * b ≤ bandMg M H q' := by
   have hP0 : (0 : ℝ) < 2 ^ P := by positivity
   have hF : 2 ^ P * |F| < 2 ^ q' := by
     have hq0 : 2 ^ q' ≤ K0 := by
@@ -173,7 +163,15 @@ theorem band_good {P K0 H q q' lo hi : ℕ} (hK0 : K0 = 16 * 2 ^ P) (hP : P ≤ 
       have : F ≤ 0 := by
         by_contra hc; have := mul_pos hP0 (lt_of_not_ge hc); linarith
       rw [abs_of_nonpos this]; linarith
-  calc 2 ^ P * b ≤ 2 ^ P * (25 / 2 ^ 54 * |F| + h) := by gcongr
-    _ ≤ bandMg H q' := bandMg_ge hF hH
+  calc 2 ^ P * b ≤ 2 ^ P * ((M : ℝ) / 2 ^ 54 * |F| + h) := by gcongr
+    _ ≤ bandMg M H q' := bandMg_ge hF hH
+
+/-- **A lane in a band decides its input**: `F ± b` round alike for `b ≤ M·2^-54·|F| + h`. -/
+theorem band_good {P K0 M H q q' lo hi : ℕ} (hK0 : K0 = 16 * 2 ^ P) (hP : P ≤ 140)
+    (hq' : q' ≤ P + 4) (hok : BandOK M K0 H q q' lo hi) {F h b : ℝ}
+    (hlo : (lo : ℝ) ≤ 2 ^ P * (F + 16)) (hhi : 2 ^ P * (F + 16) ≤ hi) (hH : 2 ^ P * h ≤ H)
+    (hb0 : 0 ≤ b) (hb : b ≤ (M : ℝ) / 2 ^ 54 * |F| + h) :
+    Model.roundAt fmt (F - b) = Model.roundAt fmt (F + b) :=
+  band_round hK0 hP hq' hok hlo hhi hb0 (band_mg hK0 hq' hok hlo hhi hH hb)
 
 end Mathri.F32

@@ -31,10 +31,10 @@ def hardAt (hard : List (Nat × Nat)) (E J : Nat) : Bool := hard.any fun p => p.
 def hSin (E : Nat) : Nat := if E ≤ 146 then 2 ^ (E - 110) else 2 ^ 6
 
 /-- The configuration of the binade `E`. -/
-def sinCfg (cos : Bool) (E : Nat) : SinCfg := ⟨200, 96, hSin E, cos⟩
+def sinCfg (cos : Bool) (E : Nat) : SinCfg := { W := 200, P := 96, H := hSin E, cos := cos }
 
 /-- The configuration of the hard cases: lanes at `2^400`. -/
-def hardCfg (cos : Bool) : SinCfg := ⟨0, 400, 0, cos⟩
+def hardCfg (cos : Bool) : SinCfg := { W := 0, P := 400, H := 0, cos := cos }
 
 /-- The enclosures of a binade, from the chain `ch`: at `2^i·d`, `i < 16`, at `2^16·2^i·d`,
 `i < 7`, and at `2^(E-127)`, `d = 2^(E-150)`. -/
@@ -59,7 +59,7 @@ private theorem region_cover {C : SinCfg} (hP : C.P ≤ 140) {cs ds : List SQ} {
     (hQ : ∀ i < nc, checkSin C cs ds x0 (excKeys xs) (G * i) (QS.getD i []) = true)
     (hl : ∀ i < nc, (QS.getD i []).length = G) (hx : excOK C cs ds x0 hard xs = true)
     {J : ℕ} (hJ : J < 2 ^ cs.length * 2 ^ ds.length) (hJh : hard J = false) {h' : ℝ}
-    (hH : 2 ^ C.P * h' ≤ C.H) (h0 : 0 ≤ h') : RoundOK (C.fn (μ + J * d)) h' := by
+    (hH : 2 ^ C.P * h' ≤ C.H) (h0 : 0 ≤ h') : RoundOKM C.M (C.fn (μ + J * d)) h' := by
   set L := cs.length
   have hL0 := Nat.two_pow_pos L
   have hb : J / 2 ^ L < 2 ^ ds.length := Nat.div_lt_of_lt_mul hJ
@@ -179,6 +179,7 @@ theorem regionGood_of {cos : Bool} {hard : List (ℕ × ℕ)} {E : ℕ} (hE1 : 1
   have r := region_cover (C := sinCfg cos E) (by simp [sinCfg]) hcs hds hx0 (G := 4) (nc := 32)
     (by rw [hdl]; norm_num) hQ hl hx (by rw [hcl, hdl]; omega) hJh (h' := hB (xOf E J)) hH h0
   rw [← xOf_eq] at r
+  replace r := roundOKM_25.1 r
   unfold RoundOK at r ⊢
   have e : (sinCfg cos E).fn (xOf E J) = fnB cos (xOf E J) := by
     unfold SinCfg.fn fnB sinCfg; rfl
