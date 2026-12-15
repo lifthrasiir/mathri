@@ -42,6 +42,9 @@ import Mathri.Atan.F32.CR.TMDProof
 import Mathri.Atan.F32.CR.TMDAcos
 import Mathri.Atan.F32.CR.TMDAtan
 import Mathri.Atan.F32.Inst
+import Mathri.Atan.F32.CR.CellPoly.TMDProofAtan
+import Mathri.Atan.F32.CR.CellPoly.TMDProofAsin
+import Mathri.Atan.F32.CR.CellPoly.TMDProofAcos
 import Mathri.Pi.F32.CR.TMDPi
 import Mathri.Pi.F32.CR.TMDTan
 import Mathri.Pi.F32.Inst
@@ -258,6 +261,15 @@ theorem acosf_cr : Mathri.Atan.AcosSpec32CR
     (Mathri.Atan.acosfFn Mathri.Atan.F32.Data.W (Mathri.Atan.exOf Mathri.TMD.acosfHard)
       "mathri_acosf_cr").run :=
   Mathri.Atan.acosfFn_cr Mathri.Atan.F32.Data.inst _ Mathri.Atan.F32.Inst.acosf_hard acosf_tmd
+
+/-- `Mathri.TMD.atanf_cell`, proved (`Mathri.Atan.F32.CR.CellPoly.TMDProofAtan`). -/
+theorem atanf_cell : type_of% Mathri.TMD.atanf_cell := Mathri.TMD.atanf_cell_proved
+
+/-- `Mathri.TMD.asinf_cell`, proved (`Mathri.Atan.F32.CR.CellPoly.TMDProofAsin`). -/
+theorem asinf_cell : type_of% Mathri.TMD.asinf_cell := Mathri.TMD.asinf_cell_proved
+
+/-- `Mathri.TMD.acosf_cell`, proved (`Mathri.Atan.F32.CR.CellPoly.TMDProofAcos`). -/
+theorem acosf_cell : type_of% Mathri.TMD.acosf_cell := Mathri.TMD.acosf_cell_proved
 
 /-- `Mathri.TMD.sinpif_tmd`, proved (`Mathri.Pi.F32.CR.TMDPi`). -/
 theorem sinpif_tmd : type_of% Mathri.TMD.sinpif_tmd := Mathri.TMD.sinpif_tmd_proved
