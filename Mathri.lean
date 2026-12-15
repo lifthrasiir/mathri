@@ -293,7 +293,17 @@ public import Mathri.Atan2.F64.CR.TinyFn
 public import Mathri.Atan2.F64.CR.TinyRound
 public import Mathri.Atan2.F64.Fn
 public import Mathri.Atan2.F64.Gen
+public import Mathri.Atan2.F64.IN.AccOut
+public import Mathri.Atan2.F64.IN.AccSpec
+public import Mathri.Atan2.F64.IN.Fn
+public import Mathri.Atan2.F64.IN.GenSpec
+public import Mathri.Atan2.F64.IN.Inst
+public import Mathri.Atan2.F64.IN.LinOut
+public import Mathri.Atan2.F64.IN.Spec
 public import Mathri.Atan2.F64.IN.TMD
+public import Mathri.Atan2.F64.IN.TailSpec
+public import Mathri.Atan2.F64.IN.Tiny
+public import Mathri.Atan2.F64.IN.TinyGrid
 public import Mathri.Atan2.F64.P0.Inst
 public import Mathri.Atan2.F64.P0.Spec
 public import Mathri.Atan2.F64.Spec

@@ -1236,6 +1236,22 @@ mathri_f64x4_in mathri_atanh_in_x4(mathri_f64x4 x);
 mathri_f64x8_in mathri_atanh_in_x8(mathri_f64x8 x);
 #endif
 
+/* atan2_in: for every pair of finite nonzero binary64 y, x, mathri_atan2_in(y, x) is [lo, hi] with
+   lo < atan2(y, x) < hi and no finite binary64 between them (atan2(y, x) is never a binary64
+   there); a NaN gives [NaN, NaN]; atan2(+-0, x) gives [+-0, +-0] for x with a clear sign bit, and
+   the other zeros and infinities the binary64 below and above the value of ISO C Annex F (+-pi,
+   +-pi/2, +-pi/4, +-3pi/4), or [+-0, +-0].
+   mathri_atan2_in runs mathri_atan2_in (Lean: Mathri.Atan2.F64.IN.Inst.atan2_in (axiom: Mathri.TMD.atan2_in_tmd)).
+   The versions _x2/_x4/_x8 run the same program lane by lane. */
+mathri_f64_in mathri_atan2_in(double x, double y);
+mathri_f64x2_in mathri_atan2_in_x2(mathri_f64x2 x, mathri_f64x2 y);
+#ifdef MATHRI_VEC256
+mathri_f64x4_in mathri_atan2_in_x4(mathri_f64x4 x, mathri_f64x4 y);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8_in mathri_atan2_in_x8(mathri_f64x8 x, mathri_f64x8 y);
+#endif
+
 #if MATHRI_IMPLS
 /* The programs, under their own names. */
 float mathri_impl_sinf_p3(float x);
@@ -2925,6 +2941,14 @@ mathri_f64x4_in mathri_impl_atanh_in_x4(mathri_f64x4 x);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f64x8_in mathri_impl_atanh_in_x8(mathri_f64x8 x);
+#endif
+mathri_f64_in mathri_impl_atan2_in(double x, double y);
+mathri_f64x2_in mathri_impl_atan2_in_x2(mathri_f64x2 x, mathri_f64x2 y);
+#ifdef MATHRI_VEC256
+mathri_f64x4_in mathri_impl_atan2_in_x4(mathri_f64x4 x, mathri_f64x4 y);
+#endif
+#ifdef MATHRI_VEC512
+mathri_f64x8_in mathri_impl_atan2_in_x8(mathri_f64x8 x, mathri_f64x8 y);
 #endif
 
 /* The enumeration (MATHRI_IMPLS), for the tests: no promise on its contents or its order. Call

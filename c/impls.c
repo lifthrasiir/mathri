@@ -3451,6 +3451,30 @@ const mathri_impl mathri_impls[] = {
   {"mathri_atanh_in", "atanh", 64, -2, 0.0, 8, 1, MATHRI_IMPL_NOFMA, "Mathri.Asinh.F64.IN.Inst.atanh_inNoFma", "Mathri.TMD.atanh_in_tmd", (mathri_fnptr)mathri_impl_atanh_in_x8},
 #endif
 #endif
+#if MATHRI_FMA
+  {"mathri_atan2_in", "atan2", 64, -2, 0.0, 1, 2, 0u, "Mathri.Atan2.F64.IN.Inst.atan2_in", "Mathri.TMD.atan2_in_tmd", (mathri_fnptr)mathri_impl_atan2_in},
+#else
+  {"mathri_atan2_in", "atan2", 64, -2, 0.0, 1, 2, MATHRI_IMPL_NOFMA, "Mathri.Atan2.F64.IN.Inst.atan2_inNoFma", "Mathri.TMD.atan2_in_tmd", (mathri_fnptr)mathri_impl_atan2_in},
+#endif
+#if MATHRI_FMA
+  {"mathri_atan2_in", "atan2", 64, -2, 0.0, 2, 2, 0u, "Mathri.Atan2.F64.IN.Inst.atan2_in", "Mathri.TMD.atan2_in_tmd", (mathri_fnptr)mathri_impl_atan2_in_x2},
+#else
+  {"mathri_atan2_in", "atan2", 64, -2, 0.0, 2, 2, MATHRI_IMPL_NOFMA, "Mathri.Atan2.F64.IN.Inst.atan2_inNoFma", "Mathri.TMD.atan2_in_tmd", (mathri_fnptr)mathri_impl_atan2_in_x2},
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+  {"mathri_atan2_in", "atan2", 64, -2, 0.0, 4, 2, 0u, "Mathri.Atan2.F64.IN.Inst.atan2_in", "Mathri.TMD.atan2_in_tmd", (mathri_fnptr)mathri_impl_atan2_in_x4},
+#else
+  {"mathri_atan2_in", "atan2", 64, -2, 0.0, 4, 2, MATHRI_IMPL_NOFMA, "Mathri.Atan2.F64.IN.Inst.atan2_inNoFma", "Mathri.TMD.atan2_in_tmd", (mathri_fnptr)mathri_impl_atan2_in_x4},
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+  {"mathri_atan2_in", "atan2", 64, -2, 0.0, 8, 2, 0u, "Mathri.Atan2.F64.IN.Inst.atan2_in", "Mathri.TMD.atan2_in_tmd", (mathri_fnptr)mathri_impl_atan2_in_x8},
+#else
+  {"mathri_atan2_in", "atan2", 64, -2, 0.0, 8, 2, MATHRI_IMPL_NOFMA, "Mathri.Atan2.F64.IN.Inst.atan2_inNoFma", "Mathri.TMD.atan2_in_tmd", (mathri_fnptr)mathri_impl_atan2_in_x8},
+#endif
+#endif
 };
 const unsigned mathri_nimpls = sizeof mathri_impls / sizeof mathri_impls[0];
 const mathri_export mathri_exports[] = {
@@ -7893,6 +7917,14 @@ MATHRI_EXPORT64(powr, p51, powr_p0)
 #endif
 #ifdef MATHRI_VEC512
   {"mathri_atanh_in", "mathri_atanh_in", 8, (mathri_fnptr)mathri_atanh_in_x8},
+#endif
+  {"mathri_atan2_in", "mathri_atan2_in", 1, (mathri_fnptr)mathri_atan2_in},
+  {"mathri_atan2_in", "mathri_atan2_in", 2, (mathri_fnptr)mathri_atan2_in_x2},
+#ifdef MATHRI_VEC256
+  {"mathri_atan2_in", "mathri_atan2_in", 4, (mathri_fnptr)mathri_atan2_in_x4},
+#endif
+#ifdef MATHRI_VEC512
+  {"mathri_atan2_in", "mathri_atan2_in", 8, (mathri_fnptr)mathri_atan2_in_x8},
 #endif
 };
 const unsigned mathri_nexports = sizeof mathri_exports / sizeof mathri_exports[0];

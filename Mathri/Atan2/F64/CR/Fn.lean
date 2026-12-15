@@ -164,7 +164,7 @@ private theorem a2AccBodyIR_fails (w : Exp [.u64, .u64, .u64] .u64)
   by_cases h : (w.evalP pool (.cons wa (.cons wb (.cons c .nil)))).toNat = 0 <;> simp [h, hw]
   omega
 
-private theorem a2FastIR_eval (W : A64CRWords) {Γ : List Ty} (A B : Binary64) (xp iv : Bool) (ρ : Env Γ) :
+theorem a2FastIR_eval (W : A64CRWords) {Γ : List Ty} (A B : Binary64) (xp iv : Bool) (ρ : Env Γ) :
     (a2FastIR fm W).evalP pool (.cons A (.cons B (.cons xp (.cons iv ρ)))) =
       ((a2Fast fm W A B xp iv).1, (a2Fast fm W A B xp iv).2, ()) := by
   unfold a2FastIR a2Fast a2Quad

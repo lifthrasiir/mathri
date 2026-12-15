@@ -218,10 +218,10 @@ private theorem a2GenCR {y x : Binary64} (hy : Fin64 y) (hx : Fin64 x) (hy0 : va
   · rw [hr]
     dsimp only
     rw [← hq] at hG0 ⊢
-    refine ⟨fun hf => a2TailCR_rn hK hI hL fA fB hB1 hB2 hAB hQ xpos inv hf, fun hT => ?_⟩
-    refine a2TailCR_nf hI hL fA fB hB1 hAB hQ xpos inv ?_
+    refine ⟨fun hf => a2TailCR_rn hK hI hL fA fB hB1 hB2 hAB hQ.le xpos inv hf, fun hT => ?_⟩
+    refine a2TailCR_nf hI hL fA fB hB1 hAB hQ.le xpos inv ?_
     rw [abs_of_nonneg hG0]
-    exact hT (by rw [← hQm, ← hq]; exact hQ)
+    exact hT (by rw [← hQm, ← hq]; exact hQ.le)
 
 end
 

@@ -53,3 +53,25 @@ The axiom `Mathri.TMD.atan2_tmd` in [`Mathri/Atan2/F64/CR/TMD.lean`](../Mathri/A
 The FMA-free variants (`…NoFma`, for both accuracies) differ only in the quotient `a64DivS`, whose remainder they compute by Dekker's product instead of an FMA.
 
 The test (`tests/random_atan2.c`) checks both functions against MPFR, bit for bit for `_cr`: on random pairs, close exponents, every quadrant near the axes and diagonals, ratios from `2^-120` to `1` across the tiny range and the clamp, subnormal midpoints aimed at the tiny branch's tie, pairs built from the convergents of `tan m` for random midpoints `m`, which fail Ziv's test and run the accurate path, subnormals, pairs that need the prescaling, and the special words.
+
+### Interval version
+
+`mathri_atan2_in` (`Mathri/Atan2/F64/IN/`, instances in `Inst.lean`) runs the shell and the case split of `mathri_atan2_cr` with ends in place of values (`atan2GIn` and `a2GenIn` in `IN/Fn.lean`). The constants `RN(π/2)`, `RN(π)`, `RN(π/4)` and `RN(3π/4)` all lie below their values, so each one's ends are its word `w` and `w + 1` (`a2Up`). The magnitude's ends `[lo, hi]` take the sign of `y` as `[-hi, -lo]` (`a2Neg`, `enclX_neg64`).
+
+    special words      → as atan2, with [w, w⁺] for each RN constant and [±0, ±0] for a zero
+    the clamps         → [w, w⁺], w = RN(π/2) or RN(π): π/2 ± t and π - t, t ≤ 2^-55, lie inside
+    the tiny branch    → q = RN(a/b): [+0, 2^-1074] for q = 0, [q, q⁺] for a > q·b, [q⁻, q] otherwise
+    the tail           → the fast path's pair when Ziv's test passes, else the accurate path's RZ
+
+* **The tiny branch** (`IN/Tiny.lean`, lemmas in `IN/TinyGrid.lean`) is exact, with no axiom. `arctan Q` lies in `[Q - Q/2^109, Q)`, and no binary64 lies in that interval (`tinyIn_grid_gap`: `a - g·b` would be a nonzero multiple of a lattice step larger than it), so the ends are the binary64 just below `Q` and its successor. The test `a > q·b` is one expression on 64-bit words, `A·2^s - 4·K·B` modulo `2^64` on the significands (`tinyIn_test_iff`).
+* **The tail** runs `cr`'s fast path (`a2Fast`) and the selection of the binary64 interval programs (`Mathri.Atan.arc64InSel`, as in [`atan`](atan.md)). That is the fast path's rounding `y` with the sign word of `d = (h - y) + l` when `|d| > 2^-62·|y|`. Otherwise it is the cold `atan2_in_accurate`, which runs `cr`'s straight-line program (`LinAcc.lean`, parameterised by its output: `gA2XG`) with the truncating output `a2OutZ` (`IN/AccOut.lean`, `IN/LinOut.lean`), `c = RZ(N/2^(254+e))`, and its own sign word. The ends are `endsSF` of the pair.
+
+The axiom `Mathri.TMD.atan2_in_tmd` in [`Mathri/Atan2/F64/IN/TMD.lean`](../Mathri/Atan2/F64/IN/TMD.lean) is `atan2_tmd` with binary64 values in place of the midpoints. Outside the tiny range, no finite binary64 lies within `2^-224·|atan2(y, x)|` of `atan2(y, x)`. It lets the accurate path's truncation decide the ends (`a2OutZ_encl`, through `Mathri.Log2.trunc_encl`) and makes the enclosure strict (`a2TailIn_enclX`). `tools/tmd_atan2_64.c in` checks it with MPFR on the 222504 inputs of `atan2.wc` in the domain and on 105533384 inputs of two families. The closest is `atan2(0x1.8000000000006p-51, 0x1.0000000000006p-1)`, at `2^-201.15·|atan2(y, x)|`, which leaves 22 bits. `atan2GIn_spec` (`IN/Spec.lean`) puts the three cases and the shell together.
+
+### Directed rounding modes
+
+In round-down, round-up and round-toward-zero, `mathri_atan2_cr` and its SPMD versions return the end of `mathri_atan2_in` that the mode selects (`Mathri.Dir64Of2.isRound`, entry `atan2` of `Mathri.Registry.dirs64Of2`). Without FMA they take the FMA-free interval version. The round-to-nearest path is unchanged.
+
+The theorem covers every pair of finite nonzero inputs, where `Atan2Spec64In` promises a strict enclosure (`Mathri.F64.EnclX`) under `atan2_in_tmd`. On the other inputs, `Atan2Spec64In` gives the ends word for word: a zero or NaN where `atan2` is one, and otherwise `[w, w⁺]` around one of the RN constants above (`[-w⁺, -w]` for a negative `y`), whose selection is the constant rounded in the mode.
+
+`tests/random_atan2.c` with `-DMATHRI_TEST_DIR` calls `cr` in each of the three modes on every pair against MPFR, specials included, with pairs aimed at binary64 values as well as at midpoints. Given CORE-MATH's `src/binary64/atan2/atan2.wc` as a second argument, it also checks those worst cases in all four modes. On an AMD Ryzen 7 9700X (`-O2 -march=native`, `tests/bench_table.c` with `-DMATHRI_BENCH_RM` and `-frounding-math`), `mathri_atan2_cr` takes 29 ns latency and 17 ns throughput in RN, and 40 ns and 32–37 ns in RD, RU and RZ. `mathri_atan2_in` takes 37 and 20 ns in RN, and the system `atan2` takes 43 and 36–39 ns. These are the minimum of two alternating runs on a busy machine, and runs of a cell differ by up to 25%. The directed modes cost about `mathri_atan2_in` plus the mode switch.

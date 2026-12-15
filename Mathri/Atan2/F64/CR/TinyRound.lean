@@ -30,7 +30,7 @@ set_option exponentiation.threshold 2000
 set_option maxRecDepth 100000
 
 /-- Below `2^-54`, `arctan Q` lies in `[Q - Q/2^109, Q)`. -/
-private theorem atan_tiny109 {Q : ℝ} (h0 : 0 < Q) (h : Q ≤ 1 / 2 ^ 54) :
+theorem atan_tiny109 {Q : ℝ} (h0 : 0 < Q) (h : Q ≤ 1 / 2 ^ 54) :
     Real.arctan Q < Q ∧ Q - Q / 2 ^ 109 ≤ Real.arctan Q := by
   have hs : Q ^ 2 ≤ 1 / 2 ^ 108 := by
     calc Q ^ 2 ≤ (1 / 2 ^ 54) ^ 2 := pow_le_pow_left₀ h0.le h 2

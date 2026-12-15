@@ -196,28 +196,36 @@ def printInVec : {Fn : Type} → InKind Fn → Fn → Nat → Code
 /-- `c` with the cold path of the directed modes (`MATHRI_RM_DIR`, `MATHRI_RM_DIRV` on `L` lanes;
 `MATHRI_RM_DIR2`, `MATHRI_RM_DIRV2` for two arguments) in place of the rounding-mode guard's
 (`MATHRI_RM_RETRY`, `MATHRI_RM_RETRY2`): it returns the end of `g`, the public name of a strict
-interval version, that the mode selects. -/
+interval version, that the mode selects. A program that can fail (`MATHRI_RM_RETRYN2`) gets
+`MATHRI_RM_DIRN2`, `MATHRI_RM_DIRVN2`, which take its name and ignore it: the directed modes run
+only `g`, never the program. -/
 def dirCode (g o : String) (is64 two : Bool) (L : Option Nat) (c : Code) (int : Bool := false) :
     Code := fun fs => do
   let (p, fs') ← c fs
   let n := if int then "I2" else if two then "2" else ""
-  let pre := s!"MATHRI_RM_RETRY{n}("
   let (first, rest) := match p.defn.splitOn "\n" with
     | f :: r => (f, r)
     | [] => ("", [])
+  -- a program that can fail (`MATHRI_RM_RETRYN2`): its directed modes ignore the name it takes
+  let fl := if first.startsWith s!"MATHRI_RM_RETRYN{n}(" then "N" else ""
+  let pre := s!"MATHRI_RM_RETRY{fl}{n}("
   if !first.startsWith pre || !first.endsWith ")" then
     throw s!"{g}: the directed modes of a program without the plain guard: {first}"
-  let (st, ty, ni, f) ← match ((first.drop pre.length).dropEnd 1).toString.splitOn ", " with
-    | [st, ty, f] =>
-        if int then throw s!"{g}: an unexpected guard: {first}" else pure (st, ty, "", f)
-    | [st, ty, ni, f] =>
-        if int then pure (st, ty, ni ++ ", ", f) else throw s!"{g}: an unexpected guard: {first}"
+  -- the storage class may hold ", " itself (`static __attribute__((noinline, unused))`): the other
+  -- fields are read from the end
+  let parts := ((first.drop pre.length).dropEnd 1).toString.splitOn ", "
+  let k := if int then 3 else 2
+  if parts.length < k + 1 then throw s!"{g}: an unexpected guard: {first}"
+  let st := ", ".intercalate (parts.take (parts.length - k))
+  let (ty, ni, f) ← match parts.drop (parts.length - k) with
+    | [ty, f] => pure (ty, "", f)
+    | [ty, ni, f] => pure (ty, ni ++ ", ", f)
     | _ => throw s!"{g}: an unexpected guard: {first}"
   let line := match L with
-    | none => s!"MATHRI_RM_DIR{n}({st}, {ty}, {ni}{f}, {g}, mathri_f{if is64 then 64 else 32}_in, {o})"
+    | none => s!"MATHRI_RM_DIR{fl}{n}({st}, {ty}, {ni}{f}, {g}, mathri_f{if is64 then 64 else 32}_in, {o})"
     | some L =>
       let I := if is64 then s!"mathri_i64x{L}" else s!"mathri_m32x{L}"
-      s!"MATHRI_RM_DIRV{n}({st}, {ty}, {ni}{I}, {f}, {g}_x{L}, {ty}_in)"
+      s!"MATHRI_RM_DIRV{fl}{n}({st}, {ty}, {ni}{I}, {f}, {g}_x{L}, {ty}_in)"
   return ({ p with defn := "\n".intercalate (line :: rest) }, fs')
 
 /-- The overflow test of a family's directed modes, `O` of `MATHRI_RM_DIR` (c/internal.h): a C
@@ -293,13 +301,17 @@ def dirRefs : List DirRef :=
   Registry.dirs32.map .of1 ++ Registry.dirs32Of2.map .of2 ++ Registry.dirs64.map .of64 ++
     Registry.dirs64Of2.map .of64Of2 ++ Registry.dirs32N.map .ofN
 
-/-- `p` with the directed modes of `d`, when it is the correctly rounded program of `d`'s family. -/
+/-- `p` with the directed modes of `d`, when it is the correctly rounded program of `d`'s family.
+A program that can fail (`mathri_atan2_cr`) takes them too when it has two arguments: they run only
+the interval version, which for `atan2` cannot fail, so `Mathri.Dir64Of2.isRound` covers them;
+round-to-nearest still runs the program. -/
 def withDir (p : Prog) (d : Option DirRef) : Except String Prog := do
   let some d := d | return p
   if p.acc != .cr || p.work || p.ival then return p
   if p.is64 != d.is64 || p.sig != (if d.int then .int else if d.two then .two else .one) then
     throw s!"{p.name}: directed modes for a program that is not binary{if d.is64 then 64 else 32} of {if d.two then 2 else 1} argument(s)"
-  if p.fails then throw s!"{p.name}: directed modes for a program that can fail"
+  if p.fails && p.sig != .two then
+    throw s!"{p.name}: directed modes for a program that can fail, not of two arguments"
   let g := d.g
   if g != s!"mathri_{d.inName}_in" then throw s!"{g}: not the interval version of {d.inName}"
   let o ← dirOverflow d.func

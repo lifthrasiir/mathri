@@ -150,7 +150,9 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
    MATHRI_RM_DIRV does the same on vectors, I the signed integer vectors of the lanes' width, with
    unspecified flags (no O). MATHRI_RM_DIR2 and MATHRI_RM_DIRV2 are for `f(T x, T y)`,
    MATHRI_RM_DIRI2 and MATHRI_RM_DIRVI2 for `f(T x, I n)` (M the signed integer vectors of the float
-   lanes' width). */
+   lanes' width). MATHRI_RM_DIRN2 and MATHRI_RM_DIRVN2 are MATHRI_RM_DIR2 and MATHRI_RM_DIRV2 for a
+   program that can fail, which takes the public name first and ignores it there: the interval
+   version does not fail. */
 #if MATHRI_RM_GUARD
 #define MATHRI_RM_RUN(T, call, ...) \
   mathri_rm_t c = mathri_rm_set_rn(); \
@@ -248,6 +250,21 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
                        __asm__ volatile("" : "+m"(x)); __asm__ volatile("" : "+m"(y));) \
     MATHRI_RM_DIR_SELV(T, I) \
   }
+#define MATHRI_RM_DIRN2(S, T, f, g, R, O) S T f(const char *mathri_fn, T x, T y); \
+  static __attribute__((noinline, cold)) T f##__rn(const char *mathri_fn, T x, T y) { \
+    (void)mathri_fn; \
+    MATHRI_RM_DIR_RUN(g, R, (x, y), O, \
+                      __asm__ volatile("" : "+m"(x)); __asm__ volatile("" : "+m"(y));) \
+    MATHRI_RM_DIR_SEL(T, MATHRI_RM_DIR_NAN(x) || MATHRI_RM_DIR_NAN(y), \
+                      MATHRI_RM_DIR_FIN(x) && MATHRI_RM_DIR_FIN(y)) \
+  }
+#define MATHRI_RM_DIRVN2(S, T, I, f, g, R) S T f(const char *mathri_fn, T x, T y); \
+  static __attribute__((noinline, cold)) T f##__rn(const char *mathri_fn, T x, T y) { \
+    (void)mathri_fn; \
+    MATHRI_RM_DIR_RUNV(g, R, (x, y), \
+                       __asm__ volatile("" : "+m"(x)); __asm__ volatile("" : "+m"(y));) \
+    MATHRI_RM_DIR_SELV(T, I) \
+  }
 #define MATHRI_RM_DIRI2(S, T, I, f, g, R, O) S T f(T x, I n); \
   static __attribute__((noinline, cold)) T f##__rn(T x, I n) { \
     MATHRI_RM_DIR_RUN(g, R, (x, n), O, \
@@ -276,6 +293,8 @@ static inline int mathri_rm_dir(mathri_rm_t c) { return (int)(c >> 13) & 3; }
 #define MATHRI_RM_DIRV(S, T, I, f, g, R)
 #define MATHRI_RM_DIR2(S, T, f, g, R, O)
 #define MATHRI_RM_DIRV2(S, T, I, f, g, R)
+#define MATHRI_RM_DIRN2(S, T, f, g, R, O)
+#define MATHRI_RM_DIRVN2(S, T, I, f, g, R)
 #define MATHRI_RM_DIRI2(S, T, I, f, g, R, O)
 #define MATHRI_RM_DIRVI2(S, T, I, M, f, g, R)
 #define MATHRI_RM_ENTRY(f, ...) (void)0

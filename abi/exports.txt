@@ -7566,3 +7566,7 @@ mathri_atanh_in any
 mathri_atanh_in_x2 any
 mathri_atanh_in_x4 any
 mathri_atanh_in_x8 any
+mathri_atan2_in any
+mathri_atan2_in_x2 any
+mathri_atan2_in_x4 any
+mathri_atan2_in_x8 any

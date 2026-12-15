@@ -145,7 +145,7 @@ private theorem trunc_pos {c : Binary64} {Q : ℕ} {g : ℤ} {z A B : ℝ} (fc :
 
 /-- **Truncation on the grid, either sign**: `c = σ·Q·2^g` and `σ·z` within `B` of `Y`, with no
 binary64 within `B` of `Y`: `endsSF c (bits c)` encloses `Y`. -/
-private theorem trunc_encl {c : Binary64} {Q : ℕ} {g : ℤ} {z Y B : ℝ} (s : Bool) (fc : Fin64 c)
+theorem trunc_encl {c : Binary64} {Q : ℕ} {g : ℤ} {z Y B : ℝ} (s : Bool) (fc : Fin64 c)
     (hv : val c = (if s then -1 else 1) * (Q * 2 ^ g)) (hQ : 2 ^ 52 ≤ Q) (hg : -1074 ≤ g)
     (hz1 : (Q : ℝ) * 2 ^ g ≤ z) (hz2 : z < (Q + 1) * 2 ^ g)
     (hzY : |(if s then -1 else 1) * z - Y| ≤ B)

@@ -29,16 +29,16 @@ private theorem b_top32 {N : ℕ} (hN : N < 2 ^ 256) (j : ℕ) :
   rw [Nat.mod_eq_of_lt (a := N / 2 ^ (32 * 7)) (by rw [Nat.div_lt_iff_lt_mul (by positivity)]; omega),
     Nat.div_lt_iff_lt_mul (by positivity), ← pow_add, show j + 32 * 7 = 224 + j by omega]
 
-private theorem a2K_top {N : ℕ} (hN : N < 2 ^ 256) :
+theorem a2K_top {N : ℕ} (hN : N < 2 ^ 256) :
     a2K N = (if N / 2 ^ (32 * 7) % 2 ^ 32 < 2 ^ 31 then 1 else 0) +
       (if N / 2 ^ (32 * 7) % 2 ^ 32 < 2 ^ 30 then 1 else 0) +
       (if N / 2 ^ (32 * 7) % 2 ^ 32 < 2 ^ 29 then 1 else 0) := by
   unfold a2K
   simp only [b_top32 hN]
 
-private theorem a2K_le (N : ℕ) : a2K N ≤ 3 := by unfold a2K; split_ifs <;> omega
+theorem a2K_le (N : ℕ) : a2K N ≤ 3 := by unfold a2K; split_ifs <;> omega
 
-private theorem a2K_shift {N : ℕ} (hN : N < 2 ^ 256) : N * 2 ^ a2K N < 2 ^ 256 := by
+theorem a2K_shift {N : ℕ} (hN : N < 2 ^ 256) : N * 2 ^ a2K N < 2 ^ 256 := by
   unfold a2K
   split_ifs <;> norm_num <;> omega
 
@@ -47,7 +47,7 @@ private theorem b_low203 (V : ℕ) :
   rw [Nat.mod_mod_of_dvd _ (by norm_num : 2 ^ 11 ∣ 2 ^ 32),
     show (2 : ℕ) ^ 203 = 2 ^ (32 * 6) * 2 ^ 11 by norm_num, Nat.mod_mul]
 
-private theorem b_lead {Np : ℕ} (h : Np < 2 ^ 256) :
+theorem b_lead {Np : ℕ} (h : Np < 2 ^ 256) :
     Np / 2 ^ (32 * 7) % 2 ^ 32 * 2 ^ 21 + Np / 2 ^ (32 * 6) % 2 ^ 32 / 2 ^ 11 = Np / 2 ^ 203 := by
   have h7 : Np / 2 ^ (32 * 7) = Np / 2 ^ (32 * 6) / 2 ^ 32 := by
     rw [Nat.div_div_eq_div_mul, ← pow_add]

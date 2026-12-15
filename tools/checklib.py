@@ -488,7 +488,7 @@ def check2(c, bits, lanes, scripts):
             diffs.append(name)
         harness = next(h for pre, h in RANDOM2 if name.startswith(pre))
         ctext = (Path(c.src) / 'impl' / f'{name[len("mathri_"):]}.c').read_text(encoding='utf-8')
-        dirm = p == 'cr' and 'MATHRI_RM_DIR2(' in ctext
+        dirm = p == 'cr' and ('MATHRI_RM_DIR2(' in ctext or 'MATHRI_RM_DIRN2(' in ctext)
         # a program proved in every rounding mode, printed without the guard (Mathri.AnyMode32Of2)
         anym = any_mode(ctext, c.impl(name), c.nofma)
         k = c.key(common_c, name,

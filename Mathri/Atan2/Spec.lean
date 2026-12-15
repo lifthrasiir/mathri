@@ -10,6 +10,7 @@ gives `±RN(π/2)` at `x = ±0`, and `±0` or `±RN(π)` at `x = +∞` or `-∞`
 module
 
 public import Mathri.F32.Directed
+public import Mathri.F64.Directed
 import Mathri.F32.Ops
 public import Mathri.F64.EFT
 public import Mathri.IR
@@ -157,5 +158,37 @@ structure CertifiedAtan2CR where
     F64.val x ≠ 0 → F64.Fin64 (fn.run y x) ∧
       F64.val (fn.run y x) =
         Formats.BinaryInterchange.Model.roundAt F64.fmt (atan2R (F64.val y) (F64.val x))
+
+
+/-- The interval version of `atan2`: as `Atan2Spec32In`, with the binary64 words; the roundings
+to nearest of `π`, `π/2`, `π/4` and `3π/4` lie below, so their ends are the words `[w, w + 1]`. -/
+def Atan2Spec64In (f : Binary64 → Binary64 → Binary64 × Binary64) : Prop :=
+  let neg (y : Binary64) : Bool := decide (0x8000000000000000 ≤ ExecFloat.Binary.toNatBits y)
+  let sgE (y : Binary64) (l h : ℕ) : Binary64 × Binary64 :=
+    if neg y then (ExecFloat.Binary.ofNatBits (h + 0x8000000000000000),
+      ExecFloat.Binary.ofNatBits (l + 0x8000000000000000))
+    else (ExecFloat.Binary.ofNatBits l, ExecFloat.Binary.ofNatBits h)
+  let inf (x : Binary64) : Prop :=
+    ExecFloat.Binary.isFinite x = false ∧ ExecFloat.Binary.isNaN x = false
+  (∀ y x, F64.Fin64 y → F64.Fin64 x → F64.val y ≠ 0 → F64.val x ≠ 0 →
+    F64.EnclX (f y x).1 (f y x).2 (atan2R (F64.val y) (F64.val x))) ∧
+  (∀ y x, (ExecFloat.Binary.isNaN y = true ∨ ExecFloat.Binary.isNaN x = true) →
+    ExecFloat.Binary.isNaN (f y x).1 = true ∧ ExecFloat.Binary.isNaN (f y x).2 = true) ∧
+  (∀ y x, F64.Fin64 y → F64.val y = 0 → ExecFloat.Binary.isNaN x = false →
+    f y x = if neg x then sgE y 0x400921fb54442d18 0x400921fb54442d19 else (y, y)) ∧
+  (∀ y x, F64.Fin64 y → F64.val y ≠ 0 → F64.Fin64 x → F64.val x = 0 →
+    f y x = sgE y 0x3ff921fb54442d18 0x3ff921fb54442d19) ∧
+  (∀ y x, F64.Fin64 y → F64.val y ≠ 0 → inf x →
+    f y x = if neg x then sgE y 0x400921fb54442d18 0x400921fb54442d19 else sgE y 0 0) ∧
+  (∀ y x, inf y → ExecFloat.Binary.isNaN x = false →
+    f y x = if ExecFloat.Binary.isFinite x then sgE y 0x3ff921fb54442d18 0x3ff921fb54442d19
+      else if neg x then sgE y 0x4002d97c7f3321d2 0x4002d97c7f3321d3
+      else sgE y 0x3fe921fb54442d18 0x3fe921fb54442d19)
+
+/-- A binary64 interval `atan2` (first argument `y`) with its `Atan2Spec64In`. -/
+structure CertifiedAtan2In where
+  fn : Mathri.IR.Fn2DI
+  theorem_ : String
+  sound : Atan2Spec64In fn.run
 
 end Mathri.Atan2

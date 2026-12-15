@@ -93,4 +93,18 @@ def ofAtan2 (c : CertifiedAtan2) : Impl atan2 := ⟨c.fn, .p c.p, c.theorem_, no
 def ofAtan2CR (c : CertifiedAtan2CR) : Impl atan2 :=
   ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.atan2_tmd", c.sound, some ⟨c.noFail⟩⟩
 
+def atan2In : InFamily IR.Fn2DI where
+  name := "atan2"
+  progs := .f64x2
+  promise f := Atan2Spec64In f.run
+  doc := "for every pair of finite nonzero binary64 y, x, mathri_atan2_in(y, x) is [lo, hi] with
+   lo < atan2(y, x) < hi and no finite binary64 between them (atan2(y, x) is never a binary64
+   there); a NaN gives [NaN, NaN]; atan2(+-0, x) gives [+-0, +-0] for x with a clear sign bit, and
+   the other zeros and infinities the binary64 below and above the value of ISO C Annex F (+-pi,
+   +-pi/2, +-pi/4, +-3pi/4), or [+-0, +-0]."
+
+/-- The interval `atan2` with FMA, and its FMA-free variant. -/
+def ofAtan2In (c n : CertifiedAtan2In) : InImpl atan2In :=
+  ⟨c.fn, c.theorem_, some "Mathri.TMD.atan2_in_tmd", c.sound, some ⟨n.fn, n.theorem_, n.sound⟩⟩
+
 end Mathri.Atan2
