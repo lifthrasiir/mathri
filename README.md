@@ -93,14 +93,21 @@ Each program comes with a Lean theorem (named in `mathri.h`) stating its error b
 
 ## Building
 
-The C sources in [`c/`](c/) are generated from the proofs and committed, so Lean is not needed to use them. Compile every `.c` file under `c/` (e.g. into a static library, so that only the functions in use get linked) and include `c/mathri.h`. The C is plain C99 with no dependencies, not even libm. The proofs rely on IEEE 754 binary32 and binary64 semantics, so it has to be compiled with:
+The C sources in [`c/`](c/) are generated from the proofs and committed, so Lean is not needed to use them:
+
+```sh
+make -C c -j                         # c/build/libmathri.a, with -O3 -march=native by default
+make -C c -j CFLAGS='-O2 -mfma'      # or your own flags; the required ones below are always added
+```
+
+Link `c/build/libmathri.a` and include `c/mathri.h`; the build prints `MATHRI_FMA` (below). Any other build system can do the same: compile every `.c` file under `c/`, preferably into a static library so that only the functions in use get linked. The C is plain C99 with no dependencies, not even libm. The proofs rely on IEEE 754 binary32 and binary64 semantics, so it has to be compiled with:
 
 * `-ffp-contract=off`, and no `-ffast-math`,
 * `FLT_EVAL_METHOD == 0`.
 
 The C refuses to compile when it can detect a violation.
 
-**Enable FMA whenever possible, e.g. `-mfma` on x86-64.** It is essential for the performance and alternative implementations are significantly slower. FMA is used when the target has one (`__FMA__` or `__ARM_FEATURE_FMA`, e.g. `-mfma` on x86-64) and `MATHRI_NO_FMA` is not defined; `MATHRI_FMA` tells which way it went. Each function checks the rounding mode on entry, which costs about one cycle; `-DMATHRI_RM_GUARD=0` drops the check for callers that never leave round-to-nearest. A few correctly rounded functions (`mathri_atan2_cr`, `mathri_pow_cr`, `mathri_powr_cr`, and `mathri_pown_cr` for `|n| > 2^53`) are not covered by their axioms for every input, and abort with a message on an input harder to round than their proofs allow.
+**Enable FMA whenever possible, e.g. `-mfma` on x86-64.** It is essential for the performance and alternative implementations are significantly slower. `c/Makefile` already does so with its default flags; this only matters for your own flags or build system. FMA is used when the target has one (`__FMA__` or `__ARM_FEATURE_FMA`, e.g. `-mfma` on x86-64) and `MATHRI_NO_FMA` is not defined; `MATHRI_FMA` tells which way it went. Each function checks the rounding mode on entry, which costs about one cycle; `-DMATHRI_RM_GUARD=0` drops the check for callers that never leave round-to-nearest. A few correctly rounded functions (`mathri_atan2_cr`, `mathri_pow_cr`, `mathri_powr_cr`, and `mathri_pown_cr` for `|n| > 2^53`) are not covered by their axioms for every input, and abort with a message on an input harder to round than their proofs allow.
 
 To check the proofs and generate the C again, you need Lean (the version in `lean-toolchain`) with Lake:
 
@@ -113,6 +120,8 @@ tools/reftab.py                      # downloads the reference tables for the ex
 tools/check_c.py                     # tests binary32 against MPFR (exhaustively for one argument)
 tools/check_c64.py                   # tests binary64 on random and hard-to-round inputs against MPFR
 ```
+
+The tests compile the C into their own archives under `build/` (with test-only code and `-O2`); link `c/build/libmathri.a` instead.
 
 `mathri-emit` only prints functions whose proofs have been checked, and does not compile if any of them rests on an axiom beyond Lean's three and the TMD axioms. See [`DEVELOPING.md`](DEVELOPING.md) for more.
 
