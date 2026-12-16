@@ -82,6 +82,32 @@ With the kernels within `28`, `5` and `36·2^-53` of the functions, far below ha
 
 These programs use no FMA. `mathri_<f>_cr` is such a program (below), so it is its own FMA-free program and gives the same bits on every target. `mathri_<f>_p0` runs them with an FMA core and another last rounding, and their FMA-free variants run them as they are ([below](#directed-rounding-modes)).
 
+### `mathri_sinhf_p2`, `mathri_coshf_p2`, `mathri_tanhf_p3`
+
+Faster programs in binary32 arithmetic with FMA, built on the reduction and the polynomial of [`mathri_expf_p1`](expf.md) (`Mathri/Sinh/F32/P2`, `P3`). With `a = |x|`, `t = fma(a, 1/log 2, 1.5·2^23)`, `n = t - 1.5·2^23`, `r = fma(n, LN2L, fma(n, -LN2H, a))` (`|r| ≤ 0.3466`, within `2^-26 + 126·2^-53` of `a - n·log 2`: `shRed`), and the powers of two built from the word of `t`, `hi = ±2^(n-1)` and `m = 2^-n`:
+
+    sinhf, coshf (|x| < 87):
+      w = m·m (cosh), -(m·m) (sinh)                       -- exact for n ≤ 74
+      T = fma((1+w)·s, fma(s, fma(s, E6, E4), E2), fma(((1-w)·r)·s, fma(s, E5, E3), fma(1-w, r, w)))
+      y = fma(T, hi, hi)                                  -- hi·(e^r + w·e^-r), s = r·r
+    sinhf (|x| < 1.25):  y = fma(x·x², fma(x², fma(x², fma(x², S9, S7), S5), S3), x)
+    tanhf (2^-12 ≤ |x| < 10), on z = 2|x| (t = fma(a, 2/log 2, 1.5·2^23)):
+      q = fma(s, fma(s, E6, fma(r, E5, E4)), fma(r, E3, E2))
+      y = ±fma(s, q, r + (1 - m)) / fma(s, q, r + (1 + m))   -- (e^ρ - 2^-n)/(e^ρ + 2^-n)
+    tanhf (|x| < 2^-12):  y = x
+
+`E2 … E6` are `mathri_expf_p1`'s coefficients, `S3 … S9` binary32 coefficients fitted to `sinh` on `[0, 1.25]`. Above the thresholds (`|x| ≥ 87` for `sinhf` and `coshf`, `|x| ≥ 10` for `tanhf`: overflow, `±∞`, NaN) and outside round-to-nearest, the programs run `mathri_<f>_p0`, whose promise is the stronger.
+
+The bounds hold with no axiom (`Mathri.Sinh.F32.P2.GenSinh.sinhf_p2`, `GenCosh.coshf_p2`, `Mathri.Sinh.F32.P3.GenTanh.tanhf_p3`, and their `…_any` in every mode):
+
+| | path | bound | how |
+|---|---|---|---|
+| `sinhf_p2`, `coshf_p2` | kernel | 4 ulp | the roundings of `T` as explicit functions of `r` and `w` (`shT_spec`), the Taylor remainder of `e^r` at degree 9, the reduction; `interval` checks `≤ 2.99·2^-24` relative on seven ranges of `r` and `w` (`Bound.lean`) |
+| `sinhf_p2` | polynomial | 4 ulp | `interval` against `sinh`'s Taylor polynomial of degree 13 on `[2^-12, 1.25]` (`PolySpec.lean`); below `2^-12` in closed form |
+| `tanhf_p3` | quotient | 8 ulp | `N = fma(s, q, r + (1 - m))` and `D = fma(s, q, r + (1 + m))` share `s·q`, whose error (with the polynomial's and the reduction's) enters `N/D` only through `2m/(e^ρ + m)²` (`tanh_div`); `1 - 2^-n` and `1 + 2^-n` are exact up to `n = 24` and `23`. `interval` checks the total below `7·2^-24·tanh|x| + 2^-149` for `n = 0`, `1`, `2`, `3 … 23`, `24`, `25 … 29` (`Bound*.lean`) |
+
+Exhaustively (all 2<sup>32</sup> inputs, round-to-nearest) the largest errors are 1.48 ulp (`sinhf_p2`), 1.45 ulp (`coshf_p2`) and 3.47 ulp (`tanhf_p3`).
+
 ## Correct rounding
 
 `mathri_<f>_cr` is the same program with the hard cases of its TMD axiom as exceptions, keyed on the word of `|x|`. The axioms `Mathri.TMD.sinhf_tmd`, `coshf_tmd` and `tanhf_tmd` in [`Mathri/Sinh/F32/CR/TMD.lean`](../Mathri/Sinh/F32/CR/TMD.lean) take the margin `c·2^-53·|F|` around every input of the domain, with `c` = 28, 6 and 36 (the kernel bounds, `coshf`'s rounded up from 5). The domain is the words `0 … 0x42b2d4fc` for `sinhf` and `coshf`, below the overflow threshold, and `0 … 0x411fffff` for `tanhf`, below 10: the functions are odd or even, so the words of `x ≥ +0` suffice. [`tools/tmd_sinhf.c`](../tools/tmd_sinhf.c) decided them with MPFR, with `F` enclosed at 128 bits by directed roundings and an input listed exactly when `RN(lo - b)` and `RN(hi + b)` differ, and found 13, 3 and 13 hard cases. The exceptions return the listed words; `HardOK` checks only that the words are finite binary32 values (`sinhf_hard`, `coshf_hard`, `tanhf_hard`), and the axiom gives their values. The three promises are `sinhfFn_cr`, `coshfFn_cr` and `tanhfFn_cr` in `Spec.lean`, under `HypTMD`.

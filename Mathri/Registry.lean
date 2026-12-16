@@ -104,6 +104,9 @@ public import Mathri.Asinh.Promise
 public import Mathri.Sinh.F32.Inst
 public import Mathri.Sinh.F32.CR.CellPoly.Inst
 public import Mathri.Sinh.F32.P0.Inst
+public import Mathri.Sinh.F32.P2.GenSinh
+public import Mathri.Sinh.F32.P2.GenCosh
+public import Mathri.Sinh.F32.P3.GenTanh
 public import Mathri.Sinh.F64.Inst
 public import Mathri.Sinh.F64.P0.GenTanh
 public import Mathri.Sinh.F64.CR.Inst
@@ -318,21 +321,24 @@ def atan2f : Fam where
 
 def sinhf : Fam where
   F := Sinh.sinhf
-  ladder := [memN Sinh.ofSinhf Sinh.F32.P0.Inst.sinhf_p0 Sinh.F32.P0.Inst.sinhf_p0NoFma,
+  ladder := [sole Sinh.ofSinhf Sinh.F32.P2.GenSinh.sinhf_p2,
+    memN Sinh.ofSinhf Sinh.F32.P0.Inst.sinhf_p0 Sinh.F32.P0.Inst.sinhf_p0NoFma,
     { impl := Sinh.ofSinhfCR Sinh.F32.CR.CellPoly.Inst.sinhf_cr
         "Mathri.TMD.sinhf_tmd, Mathri.TMD.sinhf_cell"
       spmd := some (Sinh.ofSinhfCR Sinh.F32.CR.CellPoly.GenSinh.cr "Mathri.TMD.sinhf_cell") }]
 
 def coshf : Fam where
   F := Sinh.coshf
-  ladder := [memN Sinh.ofCoshf Sinh.F32.P0.Inst.coshf_p0 Sinh.F32.P0.Inst.coshf_p0NoFma,
+  ladder := [sole Sinh.ofCoshf Sinh.F32.P2.GenCosh.coshf_p2,
+    memN Sinh.ofCoshf Sinh.F32.P0.Inst.coshf_p0 Sinh.F32.P0.Inst.coshf_p0NoFma,
     { impl := Sinh.ofCoshfCR Sinh.F32.CR.CellPoly.Inst.coshf_cr
         "Mathri.TMD.coshf_tmd, Mathri.TMD.coshf_cell"
       spmd := some (Sinh.ofCoshfCR Sinh.F32.CR.CellPoly.GenCosh.cr "Mathri.TMD.coshf_cell") }]
 
 def tanhf : Fam where
   F := Sinh.tanhf
-  ladder := [memN Sinh.ofTanhf Sinh.F32.P0.Inst.tanhf_p0 Sinh.F32.P0.Inst.tanhf_p0NoFma,
+  ladder := [sole Sinh.ofTanhf Sinh.F32.P3.GenTanh.tanhf_p3,
+    memN Sinh.ofTanhf Sinh.F32.P0.Inst.tanhf_p0 Sinh.F32.P0.Inst.tanhf_p0NoFma,
     { impl := Sinh.ofTanhfCR Sinh.F32.CR.CellPoly.Inst.tanhf_cr
         "Mathri.TMD.tanhf_tmd, Mathri.TMD.tanhf_cell"
       spmd := some (Sinh.ofTanhfCR Sinh.F32.CR.CellPoly.GenTanh.cr "Mathri.TMD.tanhf_cell") }]
@@ -1006,7 +1012,16 @@ def altModes32 : List AltMode32 :=
    Atan.altAcosf Atan.F32.P1.Inst.acosf_p1 Atan.F32.Inst.acosf_p0w Atan.F32.Inst.acosf_p0w_any
      "Mathri.Atan.F32.Inst.acosf_p0w_any" acosf_p1_any "Mathri.Registry.acosf_p1_any",
    Atan.altAtanf Atan.F32.P1.Inst.atanf_p1 Atan.F32.P0.Inst.atanf_p0 Atan.F32.P0.Inst.atanf_p0_any
-     "Mathri.Atan.F32.P0.Inst.atanf_p0_any" atanf_p1_any "Mathri.Registry.atanf_p1_any"]
+     "Mathri.Atan.F32.P0.Inst.atanf_p0_any" atanf_p1_any "Mathri.Registry.atanf_p1_any",
+   Sinh.altSinhf Sinh.F32.P2.GenSinh.sinhf_p2 Sinh.F32.P0.Inst.sinhf_p0
+     Sinh.F32.P0.Inst.sinhf_p0_any "Mathri.Sinh.F32.P0.Inst.sinhf_p0_any"
+     Sinh.F32.P2.GenSinh.sinhf_p2_any "Mathri.Sinh.F32.P2.GenSinh.sinhf_p2_any",
+   Sinh.altCoshf Sinh.F32.P2.GenCosh.coshf_p2 Sinh.F32.P0.Inst.coshf_p0
+     Sinh.F32.P0.Inst.coshf_p0_any "Mathri.Sinh.F32.P0.Inst.coshf_p0_any"
+     Sinh.F32.P2.GenCosh.coshf_p2_any "Mathri.Sinh.F32.P2.GenCosh.coshf_p2_any",
+   Sinh.altTanhf Sinh.F32.P3.GenTanh.tanhf_p3 Sinh.F32.P0.Inst.tanhf_p0
+     Sinh.F32.P0.Inst.tanhf_p0_any "Mathri.Sinh.F32.P0.Inst.tanhf_p0_any"
+     Sinh.F32.P3.GenTanh.tanhf_p3_any "Mathri.Sinh.F32.P3.GenTanh.tanhf_p3_any"]
 
 /-- The binary32 `sin` programs on a domain `|x| ≤ M`: work versions. -/
 def sinfDomain : List Sin.CertifiedSin := [

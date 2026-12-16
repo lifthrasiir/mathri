@@ -804,6 +804,22 @@ const mathri_impl mathri_impls[] = {
   {"mathri_atan2f_cr", "atan2f", 32, -1, 0.0, 16, 2, 0u, "Mathri.Atan2.F32.Inst.atan2f_cr", "Mathri.TMD.atan2f_tmd", (mathri_fnptr)mathri_impl_atan2f_cr_x16},
 #endif
 #if MATHRI_FMA
+  {"mathri_sinhf_p2", "sinhf", 32, 2, 0.0, 1, 1, 0u, "Mathri.Sinh.F32.P2.GenSinh.sinhf_p2", 0, (mathri_fnptr)mathri_impl_sinhf_p2},
+#endif
+#if MATHRI_FMA
+  {"mathri_sinhf_p2", "sinhf", 32, 2, 0.0, 4, 1, 0u, "Mathri.Sinh.F32.P2.GenSinh.sinhf_p2", 0, (mathri_fnptr)mathri_impl_sinhf_p2_x4},
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+  {"mathri_sinhf_p2", "sinhf", 32, 2, 0.0, 8, 1, 0u, "Mathri.Sinh.F32.P2.GenSinh.sinhf_p2", 0, (mathri_fnptr)mathri_impl_sinhf_p2_x8},
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+  {"mathri_sinhf_p2", "sinhf", 32, 2, 0.0, 16, 1, 0u, "Mathri.Sinh.F32.P2.GenSinh.sinhf_p2", 0, (mathri_fnptr)mathri_impl_sinhf_p2_x16},
+#endif
+#endif
+#if MATHRI_FMA
   {"mathri_sinhf_p0", "sinhf", 32, 0, 0.0, 1, 1, 0u, "Mathri.Sinh.F32.P0.Inst.sinhf_p0", 0, (mathri_fnptr)mathri_impl_sinhf_p0},
 #else
   {"mathri_sinhf_p0", "sinhf", 32, 0, 0.0, 1, 1, MATHRI_IMPL_NOFMA, "Mathri.Sinh.F32.P0.Inst.sinhf_p0NoFma", 0, (mathri_fnptr)mathri_impl_sinhf_p0},
@@ -836,6 +852,22 @@ const mathri_impl mathri_impls[] = {
   {"mathri_sinhf_cr", "sinhf", 32, -1, 0.0, 16, 1, 0u, "Mathri.Sinh.F32.CR.CellPoly.GenSinh.cr", "Mathri.TMD.sinhf_cell", (mathri_fnptr)mathri_impl_sinhf_cr_x16},
 #endif
 #if MATHRI_FMA
+  {"mathri_coshf_p2", "coshf", 32, 2, 0.0, 1, 1, 0u, "Mathri.Sinh.F32.P2.GenCosh.coshf_p2", 0, (mathri_fnptr)mathri_impl_coshf_p2},
+#endif
+#if MATHRI_FMA
+  {"mathri_coshf_p2", "coshf", 32, 2, 0.0, 4, 1, 0u, "Mathri.Sinh.F32.P2.GenCosh.coshf_p2", 0, (mathri_fnptr)mathri_impl_coshf_p2_x4},
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+  {"mathri_coshf_p2", "coshf", 32, 2, 0.0, 8, 1, 0u, "Mathri.Sinh.F32.P2.GenCosh.coshf_p2", 0, (mathri_fnptr)mathri_impl_coshf_p2_x8},
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+  {"mathri_coshf_p2", "coshf", 32, 2, 0.0, 16, 1, 0u, "Mathri.Sinh.F32.P2.GenCosh.coshf_p2", 0, (mathri_fnptr)mathri_impl_coshf_p2_x16},
+#endif
+#endif
+#if MATHRI_FMA
   {"mathri_coshf_p0", "coshf", 32, 0, 0.0, 1, 1, 0u, "Mathri.Sinh.F32.P0.Inst.coshf_p0", 0, (mathri_fnptr)mathri_impl_coshf_p0},
 #else
   {"mathri_coshf_p0", "coshf", 32, 0, 0.0, 1, 1, MATHRI_IMPL_NOFMA, "Mathri.Sinh.F32.P0.Inst.coshf_p0NoFma", 0, (mathri_fnptr)mathri_impl_coshf_p0},
@@ -866,6 +898,22 @@ const mathri_impl mathri_impls[] = {
 #endif
 #ifdef MATHRI_VEC512
   {"mathri_coshf_cr", "coshf", 32, -1, 0.0, 16, 1, 0u, "Mathri.Sinh.F32.CR.CellPoly.GenCosh.cr", "Mathri.TMD.coshf_cell", (mathri_fnptr)mathri_impl_coshf_cr_x16},
+#endif
+#if MATHRI_FMA
+  {"mathri_tanhf_p3", "tanhf", 32, 3, 0.0, 1, 1, 0u, "Mathri.Sinh.F32.P3.GenTanh.tanhf_p3", 0, (mathri_fnptr)mathri_impl_tanhf_p3},
+#endif
+#if MATHRI_FMA
+  {"mathri_tanhf_p3", "tanhf", 32, 3, 0.0, 4, 1, 0u, "Mathri.Sinh.F32.P3.GenTanh.tanhf_p3", 0, (mathri_fnptr)mathri_impl_tanhf_p3_x4},
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+  {"mathri_tanhf_p3", "tanhf", 32, 3, 0.0, 8, 1, 0u, "Mathri.Sinh.F32.P3.GenTanh.tanhf_p3", 0, (mathri_fnptr)mathri_impl_tanhf_p3_x8},
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+  {"mathri_tanhf_p3", "tanhf", 32, 3, 0.0, 16, 1, 0u, "Mathri.Sinh.F32.P3.GenTanh.tanhf_p3", 0, (mathri_fnptr)mathri_impl_tanhf_p3_x16},
+#endif
 #endif
 #if MATHRI_FMA
   {"mathri_tanhf_p0", "tanhf", 32, 0, 0.0, 1, 1, 0u, "Mathri.Sinh.F32.P0.Inst.tanhf_p0", 0, (mathri_fnptr)mathri_impl_tanhf_p0},
@@ -4929,75 +4977,323 @@ MATHRI_EXPORT32(atan2f, p22, atan2f_p0)
 MATHRI_EXPORT32(sinhf, cr, sinhf_cr)
 MATHRI_EXPORT32(sinhf, p0, sinhf_p0)
 MATHRI_EXPORT32(sinhf, p1, sinhf_p0)
+#if MATHRI_FMA
+MATHRI_EXPORT32(sinhf, p2, sinhf_p2)
+#else
 MATHRI_EXPORT32(sinhf, p2, sinhf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(sinhf, p3, sinhf_p2)
+#else
 MATHRI_EXPORT32(sinhf, p3, sinhf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(sinhf, p4, sinhf_p2)
+#else
 MATHRI_EXPORT32(sinhf, p4, sinhf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(sinhf, p5, sinhf_p2)
+#else
 MATHRI_EXPORT32(sinhf, p5, sinhf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(sinhf, p6, sinhf_p2)
+#else
 MATHRI_EXPORT32(sinhf, p6, sinhf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(sinhf, p7, sinhf_p2)
+#else
 MATHRI_EXPORT32(sinhf, p7, sinhf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(sinhf, p8, sinhf_p2)
+#else
 MATHRI_EXPORT32(sinhf, p8, sinhf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(sinhf, p9, sinhf_p2)
+#else
 MATHRI_EXPORT32(sinhf, p9, sinhf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(sinhf, p10, sinhf_p2)
+#else
 MATHRI_EXPORT32(sinhf, p10, sinhf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(sinhf, p11, sinhf_p2)
+#else
 MATHRI_EXPORT32(sinhf, p11, sinhf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(sinhf, p12, sinhf_p2)
+#else
 MATHRI_EXPORT32(sinhf, p12, sinhf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(sinhf, p13, sinhf_p2)
+#else
 MATHRI_EXPORT32(sinhf, p13, sinhf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(sinhf, p14, sinhf_p2)
+#else
 MATHRI_EXPORT32(sinhf, p14, sinhf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(sinhf, p15, sinhf_p2)
+#else
 MATHRI_EXPORT32(sinhf, p15, sinhf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(sinhf, p16, sinhf_p2)
+#else
 MATHRI_EXPORT32(sinhf, p16, sinhf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(sinhf, p17, sinhf_p2)
+#else
 MATHRI_EXPORT32(sinhf, p17, sinhf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(sinhf, p18, sinhf_p2)
+#else
 MATHRI_EXPORT32(sinhf, p18, sinhf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(sinhf, p19, sinhf_p2)
+#else
 MATHRI_EXPORT32(sinhf, p19, sinhf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(sinhf, p20, sinhf_p2)
+#else
 MATHRI_EXPORT32(sinhf, p20, sinhf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(sinhf, p21, sinhf_p2)
+#else
 MATHRI_EXPORT32(sinhf, p21, sinhf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(sinhf, p22, sinhf_p2)
+#else
 MATHRI_EXPORT32(sinhf, p22, sinhf_p0)
+#endif
 MATHRI_EXPORT32(coshf, cr, coshf_cr)
 MATHRI_EXPORT32(coshf, p0, coshf_p0)
 MATHRI_EXPORT32(coshf, p1, coshf_p0)
+#if MATHRI_FMA
+MATHRI_EXPORT32(coshf, p2, coshf_p2)
+#else
 MATHRI_EXPORT32(coshf, p2, coshf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(coshf, p3, coshf_p2)
+#else
 MATHRI_EXPORT32(coshf, p3, coshf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(coshf, p4, coshf_p2)
+#else
 MATHRI_EXPORT32(coshf, p4, coshf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(coshf, p5, coshf_p2)
+#else
 MATHRI_EXPORT32(coshf, p5, coshf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(coshf, p6, coshf_p2)
+#else
 MATHRI_EXPORT32(coshf, p6, coshf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(coshf, p7, coshf_p2)
+#else
 MATHRI_EXPORT32(coshf, p7, coshf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(coshf, p8, coshf_p2)
+#else
 MATHRI_EXPORT32(coshf, p8, coshf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(coshf, p9, coshf_p2)
+#else
 MATHRI_EXPORT32(coshf, p9, coshf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(coshf, p10, coshf_p2)
+#else
 MATHRI_EXPORT32(coshf, p10, coshf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(coshf, p11, coshf_p2)
+#else
 MATHRI_EXPORT32(coshf, p11, coshf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(coshf, p12, coshf_p2)
+#else
 MATHRI_EXPORT32(coshf, p12, coshf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(coshf, p13, coshf_p2)
+#else
 MATHRI_EXPORT32(coshf, p13, coshf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(coshf, p14, coshf_p2)
+#else
 MATHRI_EXPORT32(coshf, p14, coshf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(coshf, p15, coshf_p2)
+#else
 MATHRI_EXPORT32(coshf, p15, coshf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(coshf, p16, coshf_p2)
+#else
 MATHRI_EXPORT32(coshf, p16, coshf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(coshf, p17, coshf_p2)
+#else
 MATHRI_EXPORT32(coshf, p17, coshf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(coshf, p18, coshf_p2)
+#else
 MATHRI_EXPORT32(coshf, p18, coshf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(coshf, p19, coshf_p2)
+#else
 MATHRI_EXPORT32(coshf, p19, coshf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(coshf, p20, coshf_p2)
+#else
 MATHRI_EXPORT32(coshf, p20, coshf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(coshf, p21, coshf_p2)
+#else
 MATHRI_EXPORT32(coshf, p21, coshf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(coshf, p22, coshf_p2)
+#else
 MATHRI_EXPORT32(coshf, p22, coshf_p0)
+#endif
 MATHRI_EXPORT32(tanhf, cr, tanhf_cr)
 MATHRI_EXPORT32(tanhf, p0, tanhf_p0)
 MATHRI_EXPORT32(tanhf, p1, tanhf_p0)
 MATHRI_EXPORT32(tanhf, p2, tanhf_p0)
+#if MATHRI_FMA
+MATHRI_EXPORT32(tanhf, p3, tanhf_p3)
+#else
 MATHRI_EXPORT32(tanhf, p3, tanhf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(tanhf, p4, tanhf_p3)
+#else
 MATHRI_EXPORT32(tanhf, p4, tanhf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(tanhf, p5, tanhf_p3)
+#else
 MATHRI_EXPORT32(tanhf, p5, tanhf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(tanhf, p6, tanhf_p3)
+#else
 MATHRI_EXPORT32(tanhf, p6, tanhf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(tanhf, p7, tanhf_p3)
+#else
 MATHRI_EXPORT32(tanhf, p7, tanhf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(tanhf, p8, tanhf_p3)
+#else
 MATHRI_EXPORT32(tanhf, p8, tanhf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(tanhf, p9, tanhf_p3)
+#else
 MATHRI_EXPORT32(tanhf, p9, tanhf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(tanhf, p10, tanhf_p3)
+#else
 MATHRI_EXPORT32(tanhf, p10, tanhf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(tanhf, p11, tanhf_p3)
+#else
 MATHRI_EXPORT32(tanhf, p11, tanhf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(tanhf, p12, tanhf_p3)
+#else
 MATHRI_EXPORT32(tanhf, p12, tanhf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(tanhf, p13, tanhf_p3)
+#else
 MATHRI_EXPORT32(tanhf, p13, tanhf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(tanhf, p14, tanhf_p3)
+#else
 MATHRI_EXPORT32(tanhf, p14, tanhf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(tanhf, p15, tanhf_p3)
+#else
 MATHRI_EXPORT32(tanhf, p15, tanhf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(tanhf, p16, tanhf_p3)
+#else
 MATHRI_EXPORT32(tanhf, p16, tanhf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(tanhf, p17, tanhf_p3)
+#else
 MATHRI_EXPORT32(tanhf, p17, tanhf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(tanhf, p18, tanhf_p3)
+#else
 MATHRI_EXPORT32(tanhf, p18, tanhf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(tanhf, p19, tanhf_p3)
+#else
 MATHRI_EXPORT32(tanhf, p19, tanhf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(tanhf, p20, tanhf_p3)
+#else
 MATHRI_EXPORT32(tanhf, p20, tanhf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(tanhf, p21, tanhf_p3)
+#else
 MATHRI_EXPORT32(tanhf, p21, tanhf_p0)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT32(tanhf, p22, tanhf_p3)
+#else
 MATHRI_EXPORT32(tanhf, p22, tanhf_p0)
+#endif
 MATHRI_EXPORT32(asinhf, cr, asinhf_cr)
 MATHRI_EXPORT32(asinhf, p0, asinhf_p0)
 MATHRI_EXPORT32(asinhf, p1, asinhf_p0)
