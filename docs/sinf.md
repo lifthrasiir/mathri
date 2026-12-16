@@ -50,7 +50,9 @@ The axiom is also proved, in the optional target `MathriTMD`: `Mathri.TMD.sinf_c
 
 The exhaustive test `tests/exhaustive_cellpoly.c` (RN, RD, RU, RZ, all 2<sup>32</sup> words) finds no wrong result.
 
-`mathri_sinf_cr` becomes a dual program (`Mathri.CellPoly.dualFn` in `Dual.lean`): an arithmetic test, `1 + 2^-53 + 1.5·2^-53` (the 1 opaque) rounds to `1 + 2^-52` only in round-to-nearest-even, picks the current program in round-to-nearest-even and the CellPoly program otherwise, so that `Mathri.Sin.F32.CR.CellPoly.Gen.dual_spec` holds in every mode (under `sinf_tmd` and `sinf_cell`), and `cr` keeps the family's promise. The CellPoly program alone is `Gen.fn`, with `Gen.spec` in every mode under `sinf_cell` alone.
+`mathri_sinf_cr` is a dual program (`Mathri.F32.dualFn` in [`Mathri/F32/Dual.lean`](../Mathri/F32/Dual.lean)): an arithmetic test, `1 + 2^-53 + 1.5·2^-53` (the 1 opaque) rounds to `1 + 2^-52` only in round-to-nearest-even, picks the current program in round-to-nearest-even and the CellPoly program otherwise, so that `Mathri.Sin.F32.CR.CellPoly.Inst.sinf_spec` holds in every mode (under `sinf_tmd` and `sinf_cell`), and `Inst.sinf_cr` keeps the family's promise. Its SPMD versions run the same dual. The CellPoly program alone is `Gen.fn`, with `Gen.spec` in every mode under `sinf_cell` alone. The flags in round-to-nearest are those of the current program; in the other modes those of CellPoly, which the exhaustive flag test (`tests/flags32.c`) finds as Annex F requires.
+
+On an AMD Ryzen 7 9700X (Zen 5) in round-to-nearest (latency / throughput in ns, `tests/bench_table.c`, the minimum of two alternating runs), the current program is faster in the scalar function, which is why round-to-nearest keeps it: 7.7 / 1.9 against CellPoly's 12.7 / 6.0. The SPMD versions are close (throughput x4 / x8 / x16: current 1.33 / 0.93 / 0.97, CellPoly 1.54 / 0.88 / 0.82), so they run the dual as well.
 
 On the M4 (latency / throughput in cycles, `|x| ≤ π/2`, `-O2 -frounding-math -ffp-contract=off`, the exceptions by the perfect hash, the minimum of two alternating runs):
 

@@ -43,8 +43,8 @@ def anyTanf (c : CertifiedTanFull)
     AnyMode32 :=
   ⟨tanf, tanfOn, fun _ a => by cases a <;> exact Iff.rfl, ofTanf c, h, thm⟩
 
-def ofTanfCR (c : CertifiedTanCR) : Impl tanf :=
-  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.tanf_tmd", c.sound, none⟩
+def ofTanfCR (c : CertifiedTanCR) (ax : String := "Mathri.TMD.tanf_tmd") : Impl tanf :=
+  ⟨c.fn, .cr, c.theorem_, some ax, c.sound, none⟩
 
 /-- The promise of `mathri_tan_<acc>`. -/
 def tanPromise (f : IR.Fn1D) : Acc → Prop

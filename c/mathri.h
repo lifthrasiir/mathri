@@ -143,7 +143,7 @@ typedef struct mathri_f64x8_in { mathri_f64x8 lo, hi; } mathri_f64x8_in;
 /* sinf: for every finite binary32 x, mathri_sinf_pN(x) is finite and within 2^N ulp of sin(x), and
    mathri_sinf_cr(x) is sin(x) correctly rounded to nearest-even; NaN and infinities give NaN; +-0
    give +-0.
-   mathri_sinf_cr runs mathri_sinf_cr (Lean: Mathri.Sin.F32.CR.Gen.certified (axiom: Mathri.TMD.sinf_tmd)),
+   mathri_sinf_cr runs mathri_sinf_cr (Lean: Mathri.Sin.F32.CR.CellPoly.Inst.sinf_spec (axiom: Mathri.TMD.sinf_tmd, Mathri.TMD.sinf_cell)),
    mathri_sinf_p0..p2 run mathri_sinf_p0 (Lean: Mathri.Sin.F32.P0.Gen.sin_spec),
    mathri_sinf_p3..p22 run mathri_sinf_p3 (Lean: Mathri.Sin.F32.P3.Gen.sin_spec).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
@@ -151,7 +151,7 @@ MATHRI_GRID32(MATHRI_DECL32, sinf)
 
 /* cosf: for every finite binary32 x, mathri_cosf_pN(x) is finite and within 2^N ulp of cos(x), and
    mathri_cosf_cr(x) is cos(x) correctly rounded to nearest-even; NaN and infinities give NaN.
-   mathri_cosf_cr runs mathri_cosf_cr (Lean: Mathri.Cos.F32.CR.Gen.certified (axiom: Mathri.TMD.cosf_tmd)),
+   mathri_cosf_cr runs mathri_cosf_cr (Lean: Mathri.Cos.F32.CR.CellPoly.Inst.cosf_spec (axiom: Mathri.TMD.cosf_tmd, Mathri.TMD.cosf_cell)),
    mathri_cosf_p0..p2 run mathri_cosf_p0 (Lean: Mathri.Cos.F32.P0.Gen.cos_spec),
    mathri_cosf_p3..p22 run mathri_cosf_p3 (Lean: Mathri.Cos.F32.P3.Gen.cos_spec).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
@@ -160,10 +160,10 @@ MATHRI_GRID32(MATHRI_DECL32, cosf)
 /* tanf: for every finite binary32 x, mathri_tanf_pN(x) is finite and within 2^N ulp of tan(x), and
    mathri_tanf_cr(x) is tan(x) correctly rounded to nearest-even; NaN and infinities give NaN; +-0
    give +-0.
-   mathri_tanf_cr runs mathri_tanf_cr (Lean: Mathri.Tan.F32.Inst.cr (axiom: Mathri.TMD.tanf_tmd)),
+   mathri_tanf_cr runs mathri_tanf_cr (Lean: Mathri.Tan.F32.CR.CellPoly.Inst.tanf_spec (axiom: Mathri.TMD.tanf_tmd, Mathri.TMD.tanf_cell)),
    mathri_tanf_p0..p2 run mathri_tanf_p0 (Lean: Mathri.Tan.F32.P0.Gen.certified),
    mathri_tanf_p3..p22 run mathri_tanf_p3 (Lean: Mathri.Tan.F32.P3.Gen.tan_spec).
-   Without hardware FMA: mathri_tanf_cr runs mathri_tanf_cr (Lean: Mathri.Tan.F32.Inst.cr (axiom: Mathri.TMD.tanf_tmd)),
+   Without hardware FMA: mathri_tanf_cr runs mathri_tanf_cr (Lean: Mathri.Tan.F32.CR.CellPoly.Inst.tanf_spec (axiom: Mathri.TMD.tanf_tmd, Mathri.TMD.tanf_cell)),
    mathri_tanf_p0..p22 run mathri_tanf_p0 (Lean: Mathri.Tan.F32.P0.Gen.noFma).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32, tanf)

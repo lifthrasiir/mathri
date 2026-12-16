@@ -382,7 +382,6 @@ polynomial in the reduced argument, correctly rounded in every rounding mode und
 listed inputs are checked in `{base}.Cert…`; the kernel checks every word (`ScpOK`).
 -/
 import Mathri.Sin.F32.CR.CellPoly.Spec
-import Mathri.Sin.F32.CR.CellPoly.Dual
 import Mathri.{fam}.F32.CR.Gen
 import Mathri.{fam}.F32.CR.CellPoly.TMD
 {imports}import {base}.Data
@@ -483,7 +482,7 @@ theorem ok : ScpOK {cb} W E H {near} cq acc 0 rest where
 theorem cell : ScpCell {cb} {near} := fun x hx h => Mathri.TMD.{f}_cell x hx h
 
 /-- The CellPoly program alone. -/
-def fn : Mathri.IR.Fn1 := scpFn {cb} W E H "mathri_{f}_cell"
+def fn : Mathri.IR.Fn1 := scpFn {cb} W E H "mathri_{f}_cr"
 
 /-- **The CellPoly program is correctly rounded in every rounding mode**, under
 `Mathri.TMD.{f}_cell`. -/
@@ -492,21 +491,12 @@ theorem spec (m : Mathri.IR.Mode) : {spec} m (fn.runM m) := by
   rw [e]
   exact {lemma} ok cell m
 
-/-- `mathri_{f}_cr`: the current program (`{old}`) in round-to-nearest-even, the
-CellPoly program in the other modes (`Mathri.CellPoly.dualFn`). -/
-def dual : Mathri.IR.Fn1 := dualFn "mathri_{f}_cr" {old}.fn fn
-
-/-- **`mathri_{f}_cr` is correctly rounded in every rounding mode**: in round-to-nearest-even by
-the current program's proof (under `Mathri.TMD.{f}_tmd`), in the others by the CellPoly one (under
-`Mathri.TMD.{f}_cell`). -/
-theorem dual_spec (m : Mathri.IR.Mode) : {spec} m (dual.runM m) :=
-  dualFn_spec _ _ _ (fun m g => {spec} m g) ({rm_of} ok {old}.sound) (fun m _ => spec m) m
-
-/-- `mathri_{f}_cr` in round-to-nearest, as the family promises. -/
+/-- The CellPoly program in round-to-nearest, as the family promises (its dual with the current
+program is `Mathri.{fam}.F32.CR.CellPoly.Inst`). -/
 def cr : {cert} where
-  fn := dual
+  fn := fn
   theorem_ := "{mod}.cr"
-  sound := (funext dual.runM_nearest : dual.runM .nearest = dual.run) ▸ {cr_of} (dual_spec .nearest)
+  sound := (funext fn.runM_nearest : fn.runM .nearest = fn.run) ▸ {cr_of} (spec .nearest)
 """
     for name, text in files.items():
         with open(os.path.join(ddir, f'{name}.lean'), 'w', encoding='utf-8', newline='\n') as h:

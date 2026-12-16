@@ -58,8 +58,8 @@ def altSinf (c c0 : CertifiedSinFull) (h0 : ∀ m : IR.Mode, SinSpecFull (c0.fn.
     (h : ∀ m : IR.Mode, SinSpecFull (c.fn.runAlt c0.fn m) c.p) (thm : String) : AltMode32 :=
   ⟨sinf, sinfOn, fun _ a => by cases a <;> exact Iff.rfl, ofSinf c, anySinf c0 h0 thm0, h, thm⟩
 
-def ofSinfCR (c : CertifiedSinCR) : Impl sinf :=
-  ⟨c.fn, .cr, c.theorem_, some "Mathri.TMD.sinf_tmd", c.sound, none⟩
+def ofSinfCR (c : CertifiedSinCR) (ax : String := "Mathri.TMD.sinf_tmd") : Impl sinf :=
+  ⟨c.fn, .cr, c.theorem_, some ax, c.sound, none⟩
 
 /-- The promise of `mathri_sin_<acc>`. -/
 def sinPromise (f : IR.Fn1D) : Acc → Prop

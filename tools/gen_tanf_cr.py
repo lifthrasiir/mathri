@@ -402,7 +402,6 @@ every word (`TcpOK`).
 -/
 import Mathri.Tan.F32.CR.CellPoly.Spec
 import Mathri.Tan.F32.CR.CellPoly.Poly
-import Mathri.Sin.F32.CR.CellPoly.Dual
 import Mathri.Tan.F32.Inst
 import Mathri.Tan.F32.CR.CellPoly.TMD
 import {base}.Data
@@ -486,7 +485,7 @@ theorem ok : TcpOK W E H {near} cq pc acc 0 rest where
 theorem cell : TcpCell {near} := fun x hx h => Mathri.TMD.tanf_cell x hx h
 
 /-- The CellPoly program alone. -/
-def fn : Mathri.IR.Fn1 := tcpFn W E H "mathri_tanf_cell"
+def fn : Mathri.IR.Fn1 := tcpFn W E H "mathri_tanf_cr"
 
 /-- **The CellPoly program is correctly rounded in every rounding mode**, under
 `Mathri.TMD.tanf_cell`. -/
@@ -495,22 +494,12 @@ theorem spec (m : Mathri.IR.Mode) : TanSpec32RM m (fn.runM m) := by
   rw [e]
   exact tcpF_tan ok cell m
 
-/-- `mathri_tanf_cr`: the current program (`{old}`) in round-to-nearest-even, the CellPoly
-program in the other modes (`Mathri.CellPoly.dualFn`). -/
-def dual : Mathri.IR.Fn1 := dualFn "mathri_tanf_cr" {old}.fn fn
-
-/-- **`mathri_tanf_cr` is correctly rounded in every rounding mode**: in round-to-nearest-even by
-the current program's proof, in the others by the CellPoly one (under `Mathri.TMD.tanf_cell`). -/
-theorem dual_spec (m : Mathri.IR.Mode) : TanSpec32RM m (dual.runM m) :=
-  dualFn_spec _ _ _ (fun m g => TanSpec32RM m g) (tanSpecRM_of_CR ok {old}.sound)
-    (fun m _ => spec m) m
-
-/-- `mathri_tanf_cr` in round-to-nearest, as the family promises. -/
+/-- The CellPoly program in round-to-nearest, as the family promises (its dual with the current
+program is `Mathri.Tan.F32.CR.CellPoly.Inst`). -/
 def cr : CertifiedTanCR where
-  fn := dual
+  fn := fn
   theorem_ := "{mod}.cr"
-  sound := (funext dual.runM_nearest : dual.runM .nearest = dual.run) ▸
-    tanSpecCR_of_RM ok (dual_spec .nearest)
+  sound := (funext fn.runM_nearest : fn.runM .nearest = fn.run) ▸ tanSpecCR_of_RM ok (spec .nearest)
 """
     for name, text in files.items():
         with open(os.path.join(ddir, f'{name}.lean'), 'w', encoding='utf-8', newline='\n') as h:

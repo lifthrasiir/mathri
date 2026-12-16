@@ -22,6 +22,9 @@ public import Mathri.Sin.F32.P0.GenAny
 public import Mathri.Sin.F32.P3.GenCut256
 public import Mathri.Sin.F32.P3.GenCut4
 public import Mathri.Sin.F32.CR.Gen
+public import Mathri.Sin.F32.CR.CellPoly.Inst
+public import Mathri.Cos.F32.CR.CellPoly.Inst
+public import Mathri.Tan.F32.CR.CellPoly.Inst
 public import Mathri.Cos.F32.P0.GenM32768
 public import Mathri.Cos.F32.P0.Gen
 public import Mathri.Cos.F32.P0.GenAny
@@ -258,7 +261,8 @@ def sinf : Fam where
   ladder := [
     mem Sin.ofSinf NoFma.forSinFull Sin.F32.P3.Gen.certified,
     mem Sin.ofSinf NoFma.forSinFull Sin.F32.P0.Gen.certified,
-    mem Sin.ofSinfCR NoFma.forSinCR Sin.F32.CR.Gen.certified]
+    { impl := Sin.ofSinfCR Sin.F32.CR.CellPoly.Inst.sinf_cr
+        "Mathri.TMD.sinf_tmd, Mathri.TMD.sinf_cell" }]
   work := [
     mem Sin.ofSinf NoFma.forSinFull Sin.F32.P3.GenCut256.certified,
     mem Sin.ofSinf NoFma.forSinFull Sin.F32.P3.GenCut4.certified,
@@ -269,14 +273,17 @@ def cosf : Fam where
   ladder := [
     mem Cos.ofCosf NoFma.forCosFull Cos.F32.P3.Gen.certified,
     mem Cos.ofCosf NoFma.forCosFull Cos.F32.P0.Gen.certified,
-    mem Cos.ofCosfCR NoFma.forCosCR Cos.F32.CR.Gen.certified]
+    { impl := Cos.ofCosfCR Cos.F32.CR.CellPoly.Inst.cosf_cr
+        "Mathri.TMD.cosf_tmd, Mathri.TMD.cosf_cell" }]
   work := [memN Cos.ofCosf Cos.F32.P0.GenAny.certified Cos.F32.P0.GenAny.noFma]
 
 def tanf : Fam where
   F := Tan.tanf
   ladder := [sole Tan.ofTanf Tan.F32.P3.Gen.certified,
     memN Tan.ofTanf Tan.F32.P0.Gen.certified Tan.F32.P0.Gen.noFma,
-    sole Tan.ofTanfCR Tan.F32.Inst.cr]
+    { impl := Tan.ofTanfCR Tan.F32.CR.CellPoly.Inst.tanf_cr
+        "Mathri.TMD.tanf_tmd, Mathri.TMD.tanf_cell"
+      spmd := some (Tan.ofTanfCR Tan.F32.CR.CellPoly.Gen.cr "Mathri.TMD.tanf_cell") }]
 
 def sinpif : Fam where
   F := Pi.pi32 .sin
@@ -684,12 +691,7 @@ def inFams : List InFam :=
 /-- The families whose `mathri_<func>_cr` takes the directed rounding modes from a strict interval
 version (`Mathri.Dir32`), in the order of the C. -/
 def dirs32 : List Dir32 :=
-  [⟨"sinf", .mk Real.sin, fun _ => True, Sin.sinfIn, Sin.ofSinfIn Sin.F32.IN.Gen.certified,
-     fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
-   ⟨"cosf", .mk Real.cos, fun _ => True, Cos.cosfIn, Cos.ofCosfIn Cos.F32.IN.Gen.certified,
-     fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩,
-   ⟨"tanf", .mk Real.tan, fun _ => True, Tan.tanfIn, Tan.ofTanfIn Tan.F32.IN.Gen.certified,
-     fun _ h x hx _ => by rw [Erased.out_mk]; exact h.1 x hx⟩]
+  []
 
 /-- The families of two arguments whose `mathri_<func>_cr` takes the directed rounding modes from a
 strict interval version (`Mathri.Dir32Of2`), in the order of the C. -/
@@ -862,6 +864,22 @@ def crModes32 : List CRMode32 :=
      Pi.ofPi32 Pi.F32.CR.CellPoly.Inst.tanpif_cr, rfl, fun {m} _ x hx hd _ => by
        rw [Erased.out_mk]; exact (Pi.F32.CR.CellPoly.Inst.tanpif_spec m).1 x hx fun n e => hd ⟨n, e⟩,
      "Mathri.Pi.F32.CR.CellPoly.Inst.tanpif_spec"⟩,
+   ⟨Sin.sinf, .mk Real.sin, fun _ => True,
+     Sin.ofSinfCR Sin.F32.CR.CellPoly.Inst.sinf_cr "Mathri.TMD.sinf_tmd, Mathri.TMD.sinf_cell", rfl,
+     fun {m} _ x hx _ h0 => by
+       rw [Erased.out_mk] at h0 ⊢
+       exact (Sin.F32.CR.CellPoly.Inst.sinf_spec m).1 x hx fun e => h0 (by rw [e, Real.sin_zero]),
+     "Mathri.Sin.F32.CR.CellPoly.Inst.sinf_spec"⟩,
+   ⟨Cos.cosf, .mk Real.cos, fun _ => True,
+     Cos.ofCosfCR Cos.F32.CR.CellPoly.Inst.cosf_cr "Mathri.TMD.cosf_tmd, Mathri.TMD.cosf_cell", rfl,
+     fun {m} _ x hx _ _ => by rw [Erased.out_mk]; exact (Cos.F32.CR.CellPoly.Inst.cosf_spec m).1 x hx,
+     "Mathri.Cos.F32.CR.CellPoly.Inst.cosf_spec"⟩,
+   ⟨Tan.tanf, .mk Real.tan, fun _ => True,
+     Tan.ofTanfCR Tan.F32.CR.CellPoly.Inst.tanf_cr "Mathri.TMD.tanf_tmd, Mathri.TMD.tanf_cell", rfl,
+     fun {m} _ x hx _ h0 => by
+       rw [Erased.out_mk] at h0 ⊢
+       exact (Tan.F32.CR.CellPoly.Inst.tanf_spec m).1 x hx fun e => h0 (by rw [e, Real.tan_zero]),
+     "Mathri.Tan.F32.CR.CellPoly.Inst.tanf_spec"⟩,
    ⟨Sinh.sinhf, .mk Real.sinh, fun _ => True,
      Sinh.ofSinhfCR Sinh.F32.CR.CellPoly.Inst.sinhf_cr "Mathri.TMD.sinhf_tmd, Mathri.TMD.sinhf_cell",
      rfl,
@@ -920,7 +938,13 @@ def crModes32Spmd : List CRMode32 :=
      fun {m} _ x hx _ h0 => by
        rw [Erased.out_mk] at h0 ⊢
        exact (Sinh.F32.CR.CellPoly.GenTanh.spec m).1 x hx fun e => h0 (by rw [e, Real.tanh_zero]),
-     "Mathri.Sinh.F32.CR.CellPoly.GenTanh.spec"⟩]
+     "Mathri.Sinh.F32.CR.CellPoly.GenTanh.spec"⟩,
+   ⟨Tan.tanf, .mk Real.tan, fun _ => True,
+     Tan.ofTanfCR Tan.F32.CR.CellPoly.Gen.cr "Mathri.TMD.tanf_cell", rfl,
+     fun {m} _ x hx _ h0 => by
+       rw [Erased.out_mk] at h0 ⊢
+       exact (Tan.F32.CR.CellPoly.Gen.spec m).1 x hx fun e => h0 (by rw [e, Real.tan_zero]),
+     "Mathri.Tan.F32.CR.CellPoly.Gen.spec"⟩]
 
 /-- The binary32 programs proved in every rounding mode (`Mathri.AnyMode32`): printed without the
 rounding-mode guard. -/

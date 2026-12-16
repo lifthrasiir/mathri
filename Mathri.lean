@@ -432,6 +432,7 @@ public import Mathri.Atan2.F64.Spec
 public import Mathri.Atan2.F64.Word
 public import Mathri.Atan2.Promise
 public import Mathri.Atan2.Spec
+public import Mathri.Cos.F32.CR.CellPoly.Inst
 public import Mathri.Cos.F32.CR.Faithful
 public import Mathri.Cos.F32.CR.Fn
 public import Mathri.Cos.F32.CR.TMD
@@ -1031,6 +1032,7 @@ public import Mathri.Real.SinTaylor
 public import Mathri.Real.Tanh
 public import Mathri.Registry
 public import Mathri.Registry.NoFma
+public import Mathri.Sin.F32.CR.CellPoly.Inst
 public import Mathri.Sin.F32.CR.Core
 public import Mathri.Sin.F32.CR.Faithful
 public import Mathri.Sin.F32.CR.Fast
@@ -1311,6 +1313,7 @@ public import Mathri.Sinh.F64.TanhSpec
 public import Mathri.Sinh.Promise
 public import Mathri.Sinh.Spec
 public import Mathri.Tan.F32.Core
+public import Mathri.Tan.F32.CR.CellPoly.Inst
 public import Mathri.Tan.F32.CR.TMD
 public import Mathri.Tan.F32.Err
 public import Mathri.Tan.F32.Fn
