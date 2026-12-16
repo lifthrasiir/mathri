@@ -496,6 +496,11 @@ public import Mathri.Exp.F64.P1.Fn
 public import Mathri.Exp.F64.P1.Kernel
 public import Mathri.Exp.F64.P1.Red
 public import Mathri.Exp.F64.P1.Spec
+public import Mathri.Exp.F64.P9.Fn
+public import Mathri.Exp.F64.P9.Gen
+public import Mathri.Exp.F64.P9.Kernel
+public import Mathri.Exp.F64.P9.Red
+public import Mathri.Exp.F64.P9.Spec
 public import Mathri.Exp.F64.Red
 public import Mathri.Exp.F64.Spec
 public import Mathri.Exp.Promise

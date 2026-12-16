@@ -2220,6 +2220,22 @@ const mathri_impl mathri_impls[] = {
 #endif
 #endif
 #if MATHRI_FMA
+  {"mathri_exp_p9", "exp", 64, 9, 0.0, 1, 1, 0u, "Mathri.Exp.F64.P9.Gen.certified", 0, (mathri_fnptr)mathri_impl_exp_p9},
+#endif
+#if MATHRI_FMA
+  {"mathri_exp_p9", "exp", 64, 9, 0.0, 2, 1, 0u, "Mathri.Exp.F64.P9.Gen.certified", 0, (mathri_fnptr)mathri_impl_exp_p9_x2},
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+  {"mathri_exp_p9", "exp", 64, 9, 0.0, 4, 1, 0u, "Mathri.Exp.F64.P9.Gen.certified", 0, (mathri_fnptr)mathri_impl_exp_p9_x4},
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+  {"mathri_exp_p9", "exp", 64, 9, 0.0, 8, 1, 0u, "Mathri.Exp.F64.P9.Gen.certified", 0, (mathri_fnptr)mathri_impl_exp_p9_x8},
+#endif
+#endif
+#if MATHRI_FMA
   {"mathri_exp_p1", "exp", 64, 1, 0.0, 1, 1, 0u, "Mathri.Exp.F64.Inst.p1", 0, (mathri_fnptr)mathri_impl_exp_p1},
 #endif
 #if MATHRI_FMA
@@ -7780,217 +7796,217 @@ MATHRI_EXPORT64(exp, p8, exp_p1)
 MATHRI_EXPORT64(exp, p8, exp_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT64(exp, p9, exp_p1)
+MATHRI_EXPORT64(exp, p9, exp_p9)
 #else
 MATHRI_EXPORT64(exp, p9, exp_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT64(exp, p10, exp_p1)
+MATHRI_EXPORT64(exp, p10, exp_p9)
 #else
 MATHRI_EXPORT64(exp, p10, exp_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT64(exp, p11, exp_p1)
+MATHRI_EXPORT64(exp, p11, exp_p9)
 #else
 MATHRI_EXPORT64(exp, p11, exp_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT64(exp, p12, exp_p1)
+MATHRI_EXPORT64(exp, p12, exp_p9)
 #else
 MATHRI_EXPORT64(exp, p12, exp_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT64(exp, p13, exp_p1)
+MATHRI_EXPORT64(exp, p13, exp_p9)
 #else
 MATHRI_EXPORT64(exp, p13, exp_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT64(exp, p14, exp_p1)
+MATHRI_EXPORT64(exp, p14, exp_p9)
 #else
 MATHRI_EXPORT64(exp, p14, exp_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT64(exp, p15, exp_p1)
+MATHRI_EXPORT64(exp, p15, exp_p9)
 #else
 MATHRI_EXPORT64(exp, p15, exp_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT64(exp, p16, exp_p1)
+MATHRI_EXPORT64(exp, p16, exp_p9)
 #else
 MATHRI_EXPORT64(exp, p16, exp_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT64(exp, p17, exp_p1)
+MATHRI_EXPORT64(exp, p17, exp_p9)
 #else
 MATHRI_EXPORT64(exp, p17, exp_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT64(exp, p18, exp_p1)
+MATHRI_EXPORT64(exp, p18, exp_p9)
 #else
 MATHRI_EXPORT64(exp, p18, exp_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT64(exp, p19, exp_p1)
+MATHRI_EXPORT64(exp, p19, exp_p9)
 #else
 MATHRI_EXPORT64(exp, p19, exp_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT64(exp, p20, exp_p1)
+MATHRI_EXPORT64(exp, p20, exp_p9)
 #else
 MATHRI_EXPORT64(exp, p20, exp_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT64(exp, p21, exp_p1)
+MATHRI_EXPORT64(exp, p21, exp_p9)
 #else
 MATHRI_EXPORT64(exp, p21, exp_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT64(exp, p22, exp_p1)
+MATHRI_EXPORT64(exp, p22, exp_p9)
 #else
 MATHRI_EXPORT64(exp, p22, exp_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT64(exp, p23, exp_p1)
+MATHRI_EXPORT64(exp, p23, exp_p9)
 #else
 MATHRI_EXPORT64(exp, p23, exp_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT64(exp, p24, exp_p1)
+MATHRI_EXPORT64(exp, p24, exp_p9)
 #else
 MATHRI_EXPORT64(exp, p24, exp_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT64(exp, p25, exp_p1)
+MATHRI_EXPORT64(exp, p25, exp_p9)
 #else
 MATHRI_EXPORT64(exp, p25, exp_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT64(exp, p26, exp_p1)
+MATHRI_EXPORT64(exp, p26, exp_p9)
 #else
 MATHRI_EXPORT64(exp, p26, exp_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT64(exp, p27, exp_p1)
+MATHRI_EXPORT64(exp, p27, exp_p9)
 #else
 MATHRI_EXPORT64(exp, p27, exp_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT64(exp, p28, exp_p1)
+MATHRI_EXPORT64(exp, p28, exp_p9)
 #else
 MATHRI_EXPORT64(exp, p28, exp_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT64(exp, p29, exp_p1)
+MATHRI_EXPORT64(exp, p29, exp_p9)
 #else
 MATHRI_EXPORT64(exp, p29, exp_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT64(exp, p30, exp_p1)
+MATHRI_EXPORT64(exp, p30, exp_p9)
 #else
 MATHRI_EXPORT64(exp, p30, exp_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT64(exp, p31, exp_p1)
+MATHRI_EXPORT64(exp, p31, exp_p9)
 #else
 MATHRI_EXPORT64(exp, p31, exp_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT64(exp, p32, exp_p1)
+MATHRI_EXPORT64(exp, p32, exp_p9)
 #else
 MATHRI_EXPORT64(exp, p32, exp_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT64(exp, p33, exp_p1)
+MATHRI_EXPORT64(exp, p33, exp_p9)
 #else
 MATHRI_EXPORT64(exp, p33, exp_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT64(exp, p34, exp_p1)
+MATHRI_EXPORT64(exp, p34, exp_p9)
 #else
 MATHRI_EXPORT64(exp, p34, exp_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT64(exp, p35, exp_p1)
+MATHRI_EXPORT64(exp, p35, exp_p9)
 #else
 MATHRI_EXPORT64(exp, p35, exp_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT64(exp, p36, exp_p1)
+MATHRI_EXPORT64(exp, p36, exp_p9)
 #else
 MATHRI_EXPORT64(exp, p36, exp_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT64(exp, p37, exp_p1)
+MATHRI_EXPORT64(exp, p37, exp_p9)
 #else
 MATHRI_EXPORT64(exp, p37, exp_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT64(exp, p38, exp_p1)
+MATHRI_EXPORT64(exp, p38, exp_p9)
 #else
 MATHRI_EXPORT64(exp, p38, exp_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT64(exp, p39, exp_p1)
+MATHRI_EXPORT64(exp, p39, exp_p9)
 #else
 MATHRI_EXPORT64(exp, p39, exp_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT64(exp, p40, exp_p1)
+MATHRI_EXPORT64(exp, p40, exp_p9)
 #else
 MATHRI_EXPORT64(exp, p40, exp_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT64(exp, p41, exp_p1)
+MATHRI_EXPORT64(exp, p41, exp_p9)
 #else
 MATHRI_EXPORT64(exp, p41, exp_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT64(exp, p42, exp_p1)
+MATHRI_EXPORT64(exp, p42, exp_p9)
 #else
 MATHRI_EXPORT64(exp, p42, exp_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT64(exp, p43, exp_p1)
+MATHRI_EXPORT64(exp, p43, exp_p9)
 #else
 MATHRI_EXPORT64(exp, p43, exp_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT64(exp, p44, exp_p1)
+MATHRI_EXPORT64(exp, p44, exp_p9)
 #else
 MATHRI_EXPORT64(exp, p44, exp_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT64(exp, p45, exp_p1)
+MATHRI_EXPORT64(exp, p45, exp_p9)
 #else
 MATHRI_EXPORT64(exp, p45, exp_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT64(exp, p46, exp_p1)
+MATHRI_EXPORT64(exp, p46, exp_p9)
 #else
 MATHRI_EXPORT64(exp, p46, exp_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT64(exp, p47, exp_p1)
+MATHRI_EXPORT64(exp, p47, exp_p9)
 #else
 MATHRI_EXPORT64(exp, p47, exp_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT64(exp, p48, exp_p1)
+MATHRI_EXPORT64(exp, p48, exp_p9)
 #else
 MATHRI_EXPORT64(exp, p48, exp_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT64(exp, p49, exp_p1)
+MATHRI_EXPORT64(exp, p49, exp_p9)
 #else
 MATHRI_EXPORT64(exp, p49, exp_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT64(exp, p50, exp_p1)
+MATHRI_EXPORT64(exp, p50, exp_p9)
 #else
 MATHRI_EXPORT64(exp, p50, exp_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT64(exp, p51, exp_p1)
+MATHRI_EXPORT64(exp, p51, exp_p9)
 #else
 MATHRI_EXPORT64(exp, p51, exp_p0)
 #endif

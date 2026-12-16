@@ -78,6 +78,7 @@ public import Mathri.Exp2.F32.P6.Gen
 public import Mathri.Exp2.F32.P16.Gen
 public import Mathri.Exp2.F64.Inst
 public import Mathri.Exp.F64.Inst
+public import Mathri.Exp.F64.P9.Gen
 public import Mathri.Log2.F32.Inst
 public import Mathri.Log2.F32.CR.CellPoly.Gen
 public import Mathri.Log2.F32.P0.Gen
@@ -458,7 +459,8 @@ def exp2 : Fam where
 
 def exp : Fam where
   F := Exp.exp
-  ladder := [sole Exp.ofExp Exp.F64.Inst.p1, mem Exp.ofExp NoFma.forExpP0 Exp.F64.Inst.p0,
+  ladder := [sole Exp.ofExp Exp.F64.P9.Gen.certified, sole Exp.ofExp Exp.F64.Inst.p1,
+    mem Exp.ofExp NoFma.forExpP0 Exp.F64.Inst.p0,
     mem Exp.ofExpCR NoFma.forExpCR Exp.F64.Inst.cr]
 
 def log2 : Fam where

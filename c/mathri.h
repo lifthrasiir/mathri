@@ -497,7 +497,8 @@ MATHRI_GRID64(MATHRI_DECL64, exp2)
    +inf, x < -1075 log 2 and -inf give +0, NaN gives NaN.
    mathri_exp_cr runs mathri_exp_cr (Lean: Mathri.Exp.F64.Inst.cr (axiom: Mathri.TMD.exp_tmd)),
    mathri_exp_p0 runs mathri_exp_p0 (Lean: Mathri.Exp.F64.Inst.p0),
-   mathri_exp_p1..p51 run mathri_exp_p1 (Lean: Mathri.Exp.F64.Inst.p1).
+   mathri_exp_p1..p8 run mathri_exp_p1 (Lean: Mathri.Exp.F64.Inst.p1),
+   mathri_exp_p9..p51 run mathri_exp_p9 (Lean: Mathri.Exp.F64.P9.Gen.certified).
    Without hardware FMA: mathri_exp_cr runs mathri_exp_cr (Lean: Mathri.Exp.F64.Inst.crNoFma (axiom: Mathri.TMD.exp_tmd)),
    mathri_exp_p0..p51 run mathri_exp_p0 (Lean: Mathri.Exp.F64.Inst.p0NoFma).
    The versions _x2/_x4/_x8 run the same programs lane by lane. */
@@ -2742,6 +2743,22 @@ mathri_f64x4 mathri_impl_exp2_cr_x4(mathri_f64x4 x);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f64x8 mathri_impl_exp2_cr_x8(mathri_f64x8 x);
+#endif
+#if MATHRI_FMA
+double mathri_impl_exp_p9(double x);
+#endif
+#if MATHRI_FMA
+mathri_f64x2 mathri_impl_exp_p9_x2(mathri_f64x2 x);
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+mathri_f64x4 mathri_impl_exp_p9_x4(mathri_f64x4 x);
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+mathri_f64x8 mathri_impl_exp_p9_x8(mathri_f64x8 x);
+#endif
 #endif
 #if MATHRI_FMA
 double mathri_impl_exp_p1(double x);
