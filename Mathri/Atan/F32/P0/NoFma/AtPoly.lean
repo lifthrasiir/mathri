@@ -189,7 +189,7 @@ theorem ok : AtPolyOK atPoly atP (12405589 / 2 ^ 74) (3105198851315713666 / 2 ^ 
         82544728920 / 2 ^ 63 := fun v a b => by
       have h := at_der (m := 8) (n := 128) (by norm_num) (by norm_num) atR_ok atA_ok atB_ok a b
       exact h.trans_eq (by norm_num)
-    have h := at_approx hd h0 h1
+    have h := atN_approx hd h0 h1
     have e : q * hb (1 :: atP) (q ^ 2) = q + q ^ 3 * hb atP (q ^ 2) := by
       simp only [hb]; push_cast; ring
     rw [e] at h

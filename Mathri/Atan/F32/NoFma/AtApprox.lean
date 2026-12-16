@@ -6,7 +6,7 @@ The polynomials of the FMA-free binary32 `atan` programs: `arctan q ≈ T(q) = q
 nonnegative on boxes of `[0, 1]` (`Mathri.Atan.zboxes`), that `(D(v) - ε)·(1 + v) ≤ 1 ≤
 (D(v) + ε)·(1 + v)` (`atPA`, `atPB`, with `D` scaled by `2^RS` to the integer list `R`), so
 `|D(v) - 1/(1 + v)| ≤ ε` (`at_der`), and by the mean value theorem from `0`,
-`|arctan q - T(q)| ≤ ε·q` (`at_approx`). `arctan_ge` gives `arctan q ≥ 2q/3` on `[0, 1]`, which
+`|arctan q - T(q)| ≤ ε·q` (`atN_approx`). `arctan_ge` gives `arctan q ≥ 2q/3` on `[0, 1]`, which
 turns a bound in `q` into one relative to `arctan q`.
 -/
 module
@@ -71,7 +71,7 @@ theorem at_bound {l : List ℚ} {Pz : List ℤ} {B : ℤ} {RS m n : ℕ} (hn : 0
   · exact div_le_div_of_nonneg_right (by linarith only [pA]) h2.le
 
 /-- **The polynomial**: `|arctan q - q·A(q²)| ≤ ε·q` on `[0, 1]`, from a derivative within `ε`. -/
-theorem at_approx {l : List ℚ} {ε : ℝ}
+theorem atN_approx {l : List ℚ} {ε : ℝ}
     (hd : ∀ v : ℝ, 0 ≤ v → v ≤ 1 → |sqDer l v - 1 / (1 + v)| ≤ ε) {q : ℝ} (h0 : 0 ≤ q)
     (h1 : q ≤ 1) : |Real.arctan q - q * hb l (q ^ 2)| ≤ ε * q := by
   set g : ℝ → ℝ := fun t => Real.arctan t - t * hb l (t ^ 2)

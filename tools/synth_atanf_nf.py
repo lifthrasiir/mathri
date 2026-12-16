@@ -6,7 +6,7 @@
 `D(v) = T'(√v) = 1 + v·E(v)` is a minimax approximation of `1/(1 + v)` on `[0, 1]`
 (`pₖ = eₖ/(2k+3)`), rounded to binary64. The kernel checks `|D(v) - 1/(1 + v)| ≤ ε` by integer
 polynomials nonnegative on boxes (`Mathri.Atan.at_der`, `Mathri.Atan.zboxes`), so
-`|arctan q - T(q)| ≤ ε·q` (`Mathri.Atan.at_approx`).
+`|arctan q - T(q)| ≤ ε·q` (`Mathri.Atan.atN_approx`).
 
 `P` is evaluated in binary64 without FMA by Estrin's scheme (`atPoly`, `atPolyIR`); `atPoly_err`
 bounds its error by a chain of `Mathri.Atan.sq_mulB` and `Mathri.Atan.nf_addB` whose bounds and
@@ -429,7 +429,7 @@ def rung(prec, deg, p):
             f'        {E} / 2 ^ {RS} := fun v a b => by',
             f'      have h := at_der (m := {m}) (n := {n}) (by norm_num) (by norm_num) atR_ok atA_ok atB_ok a b',
             '      exact h.trans_eq (by norm_num)',
-            '    have h := at_approx hd h0 h1',
+            '    have h := atN_approx hd h0 h1',
             '    have e : q * hb (1 :: atP) (q ^ 2) = q + q ^ 3 * hb atP (q ^ 2) := by',
             '      simp only [hb]; push_cast; ring',
             '    rw [e] at h',
