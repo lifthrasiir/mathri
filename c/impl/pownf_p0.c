@@ -9,60 +9,6 @@
 #include "../inline/powf_q_core_x16.h"
 #include "../inline/powf_core_x16.h"
 
-#if MATHRI_FMA
-static __attribute__((noinline, cold, unused)) float mathri_pownf_q_slow(float p0, uint64_t p1) {
-  MATHRI_FP_EXCEPT
-  const uint32_t v0 = mathri_bits(p0);
-  const uint32_t v1 = v0 & 0x7fffffff;
-  if (p1 == 0) {
-    return mathri_float(0x3f800000);
-  } else {
-    if (0x7f800000 < v1) {
-      return mathri_float(0x7fc00000);
-    } else {
-      const int v2 = UINT64_C(0x7fffffffffffffff) < p1;
-      const int v3 = (p1 & 1) == 1;
-      const uint32_t v4 = v0 & 0x80000000;
-      if (v1 == 0) {
-        if (v2) {
-          mathri_flag_divbyzero_f(p0);
-          if (v3) {
-            return mathri_float(v4 | 0x7f800000);
-          } else {
-            return mathri_float(0x7f800000);
-          }
-        } else {
-          if (v3) {
-            return p0;
-          } else {
-            return mathri_float(0);
-          }
-        }
-      } else {
-        if (v1 == 0x7f800000) {
-          if (v2) {
-            if (v3) {
-              return mathri_float(v4);
-            } else {
-              return mathri_float(0);
-            }
-          } else {
-            if (v3) {
-              return p0;
-            } else {
-              return mathri_float(0x7f800000);
-            }
-          }
-        } else {
-          const uint32_t v5 = mathri_powf_q_core(v1, (double)mathri_i64(p1));
-          return mathri_float(v5 | (v3 ? v4 : 0));
-        }
-      }
-    }
-  }
-}
-#endif
-
 /* mathri_impl_pownf_p0: mathri_pownf_p0, within 2^0 ulp.
    Lean: Mathri.Pow.F32.P0.Inst.pownf_p0
    Without hardware FMA: an FMA-free program, Lean: Mathri.Pow.F32.Inst.pownf_p0 */
@@ -526,6 +472,7 @@ MATHRI_THUNK32_n(pownf, p5, pownf_p0)
 MATHRI_THUNK32_n(pownf, p6, pownf_p0)
 MATHRI_THUNK32_n(pownf, p7, pownf_p0)
 MATHRI_THUNK32_n(pownf, p8, pownf_p0)
+#if !MATHRI_FMA
 MATHRI_THUNK32_n(pownf, p9, pownf_p0)
 MATHRI_THUNK32_n(pownf, p10, pownf_p0)
 MATHRI_THUNK32_n(pownf, p11, pownf_p0)
@@ -540,3 +487,4 @@ MATHRI_THUNK32_n(pownf, p19, pownf_p0)
 MATHRI_THUNK32_n(pownf, p20, pownf_p0)
 MATHRI_THUNK32_n(pownf, p21, pownf_p0)
 MATHRI_THUNK32_n(pownf, p22, pownf_p0)
+#endif

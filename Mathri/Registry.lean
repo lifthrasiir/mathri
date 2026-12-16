@@ -164,6 +164,8 @@ public import Mathri.Pow.F32.IN.Inst
 public import Mathri.Pow.Promise
 public import Mathri.Pow.F32.Inst
 public import Mathri.Pow.F32.P0.Inst
+public import Mathri.Pow.F32.P9.Inst
+public import Mathri.Pow.F32.P14.Inst
 public import Mathri.Pow.F64.P0.Inst
 public import Mathri.Pow.F64.P12.Inst
 public import Mathri.Pow.F64.CR.Inst
@@ -346,17 +348,20 @@ def acosf : Fam where
 
 def powf : Fam where
   F := Pow.powf
-  ladder := [memN Pow.ofPowf Pow.F32.P0.Inst.powf_p0 Pow.F32.Inst.powf_p0,
+  ladder := [sole Pow.ofPowf Pow.F32.P14.Inst.powf_p14, sole Pow.ofPowf Pow.F32.P9.Inst.powf_p9,
+    memN Pow.ofPowf Pow.F32.P0.Inst.powf_p0 Pow.F32.Inst.powf_p0,
     sole Pow.ofPowfCR Pow.F32.Inst.powf_cr]
 
 def pownf : Fam where
   F := Pow.pownf
-  ladder := [memN Pow.ofPownf Pow.F32.P0.Inst.pownf_p0 Pow.F32.Inst.pownf_p0,
+  ladder := [sole Pow.ofPownf Pow.F32.P14.Inst.pownf_p14, sole Pow.ofPownf Pow.F32.P9.Inst.pownf_p9,
+    memN Pow.ofPownf Pow.F32.P0.Inst.pownf_p0 Pow.F32.Inst.pownf_p0,
     sole Pow.ofPownfCR Pow.F32.Inst.pownf_cr]
 
 def powrf : Fam where
   F := Pow.powrf
-  ladder := [memN Pow.ofPowrf Pow.F32.P0.Inst.powrf_p0 Pow.F32.Inst.powrf_p0,
+  ladder := [sole Pow.ofPowrf Pow.F32.P14.Inst.powrf_p14, sole Pow.ofPowrf Pow.F32.P9.Inst.powrf_p9,
+    memN Pow.ofPowrf Pow.F32.P0.Inst.powrf_p0 Pow.F32.Inst.powrf_p0,
     sole Pow.ofPowrfCR Pow.F32.Inst.powrf_cr]
 
 def atan2f : Fam where

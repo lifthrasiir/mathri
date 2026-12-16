@@ -9,141 +9,6 @@
 #include "../inline/powf_q_core_x16.h"
 #include "../inline/powf_core_x16.h"
 
-#if MATHRI_FMA
-static __attribute__((noinline, cold, unused)) float mathri_powf_q_slow(float p0, float p1) {
-  MATHRI_FP_EXCEPT
-  const uint32_t v0 = mathri_bits(p0);
-  const uint32_t v1 = mathri_bits(p1);
-  const uint32_t v2 = v0 & 0x7fffffff;
-  const uint32_t v3 = v1 & 0x7fffffff;
-  if (v3 == 0) {
-    return mathri_float(0x3f800000);
-  } else {
-    if (v0 == 0x3f800000) {
-      return mathri_float(0x3f800000);
-    } else {
-      if (0x7f800000 < v2) {
-        return mathri_float(0x7fc00000);
-      } else {
-        if (0x7f800000 < v3) {
-          return mathri_float(0x7fc00000);
-        } else {
-          const int v4 = 0x7fffffff < v1;
-          const int v5 = 0x7fffffff < v0;
-          const int v6 = v3 < 0x7f800000;
-          int v21;
-          if (v6) {
-            const uint32_t v15 = v3;
-            const uint32_t v16 = v15 >> 23;
-            const uint32_t v17 = (150 - v16) & 31;
-            int v20;
-            if (v16 < 151) {
-              int v19;
-              if (126 < v16) {
-                int v18;
-                if ((v15 & ((1u << v17) - 1)) == 0) {
-                  v18 = ((v15 >> v17) & 1) == 1;
-                } else {
-                  v18 = (v15 & ((1u << v17) - 1)) == 0;
-                }
-                v19 = v18;
-              } else {
-                v19 = 126 < v16;
-              }
-              v20 = v19;
-            } else {
-              v20 = v16 < 151;
-            }
-            v21 = v20;
-          } else {
-            v21 = v6;
-          }
-          const int v7 = v21;
-          if (v2 == 0) {
-            if (v4) {
-              if (v7) {
-                mathri_flag_divbyzero_f(p0);
-                return mathri_float((v0 & 0x80000000) | 0x7f800000);
-              } else {
-                if (v6) {
-                  mathri_flag_divbyzero_f(p0);
-                  return mathri_float(0x7f800000);
-                } else {
-                  return mathri_float(0x7f800000);
-                }
-              }
-            } else {
-              if (v7) {
-                return p0;
-              } else {
-                return mathri_float(0);
-              }
-            }
-          } else {
-            if (v2 == 0x7f800000) {
-              if (v5 ? v7 : v5) {
-                if (v4) {
-                  return mathri_float(0x80000000);
-                } else {
-                  return mathri_float(0xff800000);
-                }
-              } else {
-                if (v4) {
-                  return mathri_float(0);
-                } else {
-                  return mathri_float(0x7f800000);
-                }
-              }
-            } else {
-              if (v6) {
-                int v13;
-                if (v5) {
-                  const uint32_t v8 = v3;
-                  const uint32_t v9 = v8 >> 23;
-                  const uint32_t v10 = (150 - v9) & 31;
-                  int v12;
-                  if (v9 < 150) {
-                    int v11;
-                    if (126 < v9) {
-                      v11 = 0 < (v8 & ((1u << v10) - 1));
-                    } else {
-                      v11 = v9 < 150;
-                    }
-                    v12 = v11;
-                  } else {
-                    v12 = v9 < 150;
-                  }
-                  v13 = v12;
-                } else {
-                  v13 = v5;
-                }
-                if (v13) {
-                  mathri_flag_invalid_f(p0);
-                  return mathri_float(0x7fc00000);
-                } else {
-                  const uint32_t v14 = mathri_powf_q_core(v2, (double)p1);
-                  return mathri_float(v14 | ((v5 ? v7 : v5) ? 0x80000000 : 0));
-                }
-              } else {
-                if (v2 == 0x3f800000) {
-                  return mathri_float(0x3f800000);
-                } else {
-                  if ((v2 < 0x3f800000 ? 1 : 0) == (v4 ? 1 : 0)) {
-                    return mathri_float(0x7f800000);
-                  } else {
-                    return mathri_float(0);
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    }
-  }
-}
-#endif
-
 /* mathri_impl_powf_p0: mathri_powf_p0, within 2^0 ulp.
    Lean: Mathri.Pow.F32.P0.Inst.powf_p0
    Without hardware FMA: an FMA-free program, Lean: Mathri.Pow.F32.Inst.powf_p0 */
@@ -830,6 +695,7 @@ MATHRI_THUNK32_2(powf, p5, powf_p0)
 MATHRI_THUNK32_2(powf, p6, powf_p0)
 MATHRI_THUNK32_2(powf, p7, powf_p0)
 MATHRI_THUNK32_2(powf, p8, powf_p0)
+#if !MATHRI_FMA
 MATHRI_THUNK32_2(powf, p9, powf_p0)
 MATHRI_THUNK32_2(powf, p10, powf_p0)
 MATHRI_THUNK32_2(powf, p11, powf_p0)
@@ -844,3 +710,4 @@ MATHRI_THUNK32_2(powf, p19, powf_p0)
 MATHRI_THUNK32_2(powf, p20, powf_p0)
 MATHRI_THUNK32_2(powf, p21, powf_p0)
 MATHRI_THUNK32_2(powf, p22, powf_p0)
+#endif

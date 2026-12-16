@@ -1,3 +1,5 @@
+mathri_pownf_p14 32 14 fma
+mathri_pownf_p9 32 9 fma
 mathri_pownf_p0 32 0 any
 mathri_pownf_cr 32 cr any
 mathri_pown_p12 64 12 any

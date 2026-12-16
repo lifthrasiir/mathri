@@ -913,6 +913,11 @@ public import Mathri.Pow.F32.P0.Kernel
 public import Mathri.Pow.F32.P0.Mag
 public import Mathri.Pow.F32.P0.MagSpec
 public import Mathri.Pow.F32.P0.Spec
+public import Mathri.Pow.F32.P14.Inst
+public import Mathri.Pow.F32.P9.Inst
+public import Mathri.Pow.F32.PnErr
+public import Mathri.Pow.F32.PnFn
+public import Mathri.Pow.F32.PnSpec
 public import Mathri.Pow.F32.PownBig
 public import Mathri.Pow.F32.Red
 public import Mathri.Pow.F32.Shell
