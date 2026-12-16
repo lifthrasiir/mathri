@@ -7,6 +7,7 @@
   - one module: `tools/leanw.py lake build Mathri.X`.
 
   `tools/leanw.py` samples the memory of the whole process tree every second (via `tools/memtree.py`) and kills it above 8 GB (`LEANW_MAX_GB`) or after 1500 s (`LEANW_TIMEOUT`). `-M` alone does not cap memory: runaway proofs have reached 11 GB.
+  - A target, module or script measured above 8 GB gets its own cap in `tools/leancaps.txt` (e.g. `mathri-emit` and the `check_c` scripts at 16 GB), which `leanw` applies to any command naming it. Add a line there instead of setting `LEANW_MAX_GB` each time.
 - For a full build, use `tools/buildpar.py`. Its budget defaults to max(80% of available memory, 8 GB); override it with `--budget GB`. A plain `lake build` starts every ready module at once, and their memory adds up past the cap, especially after an edit low in the import graph.
   - Mathlib and FloatLib account for about 3.3 GB of each process's resident memory, but those are shared, memory-mapped `.olean` pages. What adds up across processes is each process's private memory. On Windows Lean reads them into private memory, so each process carries its own copy (about 6 GB).
 - Keep the hypothesis context small before `omega` or `nlinarith`: move the step into a standalone lemma, or `clear` first. With large contexts, `omega` on goals with big powers of two has exhausted memory.
@@ -42,7 +43,7 @@ A module's path says which function, format and accuracy need it:
   - `Mathri.IR`: the program language, with `IR.Lin…` for straight-line word programs;
   - `Mathri.Emit`: the C printers;
   - `Mathri.Promise`: accuracies, families, and the choice of the program behind each public name;
-  - `Mathri.Registry` lists every certified function by family (the ladder of programs its public names run, and the work versions), and `Mathri.Registry.NoFma` their FMA-free variants.
+  - `Mathri.Registry` lists every certified function by family (the ladders of programs its public names run, one with FMA and one without, and the work versions), and `Mathri.Registry.NoFma` their FMA-free variants.
 - Leaf names do not repeat what the path already says (no `C64`, `D1`, `F32` or `CR` prefixes):
   - `Spec`: at the family level, what the function promises; deeper, the proof that a program keeps that promise.
   - `Promise`: at the family level, the family's promise at each accuracy (`Mathri.Family`) and how a stronger one implies a weaker.
