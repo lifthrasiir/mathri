@@ -5,7 +5,11 @@
 
 static inline __attribute__((always_inline, unused)) double mathri_tan_cr_ziv(double p0, double p1) {
   MATHRI_FP_EXCEPT
-  const double v0 = p0 * 0x1p-60;
+  static const double k_f64_tab[1] = {0x1p-60};
+  const double *k_f64 = k_f64_tab;
+  __asm__("" : "+r"(k_f64));
+  const double kd0 = k_f64[0];
+  const double v0 = p0 * kd0;
   const double v1 = p0 + (p1 - v0);
   const double v2 = p0 + (p1 + v0);
   if (0 < (mathri_bits64(v1) ^ mathri_bits64(v2))) {

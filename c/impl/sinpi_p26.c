@@ -13,28 +13,36 @@ MATHRI_RM_RETRY(MATHRI_IMPL, double, mathri_impl_sinpi_p26)
 MATHRI_IMPL double mathri_impl_sinpi_p26(double x) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_sinpi_p26, x);
+  static const double k_f64_tab[5] = {0x1.921fb54442d18p1, 0x1.1a62633145c07p-60, 0x1.921fb54442d18p-6, 0x1.8p52, 0x1p7};
+  const double *k_f64 = k_f64_tab;
+  __asm__("" : "+r"(k_f64));
+  const double kd0 = k_f64[0];
+  const double kd1 = k_f64[1];
+  const double kd2 = k_f64[2];
+  const double kd3 = k_f64[3];
+  const double kd4 = k_f64[4];
   const uint64_t v0 = mathri_bits64(x);
   const uint64_t v1 = v0 & UINT64_C(0x7fffffffffffffff);
   if (v1 < UINT64_C(0x7ff0000000000000)) {
     if (v1 < UINT64_C(0x4330000000000000)) {
       if (v1 < UINT64_C(0x3c30000000000000)) {
-        const double v2 = x * 0x1.921fb54442d18p1;
+        const double v2 = x * kd0;
         mathri_flag_underflow_d(v2);
         return v2;
       } else {
         const double v3 = mathri_double(v1);
         const double v4 = v3 * 0x1p-1;
-        const double v5 = v4 + 0x1.8p52 - 0x1.8p52;
+        const double v5 = v4 + kd3 - kd3;
         const double v6 = v3 - (v5 + v5);
-        const double v7 = v6 * 0x1p7;
-        const double v8 = v7 + 0x1.8p52;
-        const double v9 = v7 - (v8 - 0x1.8p52);
+        const double v7 = v6 * kd4;
+        const double v8 = v7 + kd3;
+        const double v9 = v7 - (v8 - kd3);
         const uint32_t v10 = (uint32_t)mathri_bits64(v8);
         if (((mathri_bits64(v9) & UINT64_C(0x7fffffffffffffff)) | (v10 & 63)) == 0) {
           return mathri_double(mathri_tab_deef1162[(v10 >> 6) & 3] ^ (v0 & UINT64_C(0x8000000000000000)));
         } else {
-          const double v11 = v9 * 0x1.921fb54442d18p-6;
-          const double v12 = __builtin_fma(v9, 0x1.1a62633145c07p-60, __builtin_fma(v9, 0x1.921fb54442d18p-6, -v11));
+          const double v11 = v9 * kd2;
+          const double v12 = __builtin_fma(v9, kd1, __builtin_fma(v9, kd2, -v11));
           const double v13 = mathri_sin_p26_kernel(v10, v11, v12);
           return mathri_double(mathri_bits64(v13) ^ (v0 & UINT64_C(0x8000000000000000)));
         }

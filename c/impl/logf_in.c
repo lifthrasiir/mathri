@@ -7,6 +7,18 @@ MATHRI_RM_RETRYR(MATHRI_IMPL, mathri_f32_in, float, mathri_impl_logf_in)
 MATHRI_IMPL mathri_f32_in mathri_impl_logf_in(float x) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_logf_in, x);
+  static const double k_f64_tab[9] = {0x1p10, 0x1.71547652b82fep0, -0x1.71547652b82fep-1, 0x1.ec709dc3a03fdp-2, -0x1.71547652b82fep-2, 0x1.2776c50ef9bfep-2, -0x1.ec709dc3a03fdp-3, 0x1.a61762a7aded9p-3, 0x1.62e42fefa39efp-1};
+  const double *k_f64 = k_f64_tab;
+  __asm__("" : "+r"(k_f64));
+  const double kd0 = k_f64[0];
+  const double kd1 = k_f64[1];
+  const double kd2 = k_f64[2];
+  const double kd3 = k_f64[3];
+  const double kd4 = k_f64[4];
+  const double kd5 = k_f64[5];
+  const double kd6 = k_f64[6];
+  const double kd7 = k_f64[7];
+  const double kd8 = k_f64[8];
   const uint32_t v0 = mathri_bits(x);
   if (v0 - 1 < 0x7f7fffff) {
     const uint64_t v20 = mathri_bits64((double)x);
@@ -14,7 +26,7 @@ MATHRI_IMPL mathri_f32_in mathri_impl_logf_in(float x) {
     const uint64_t v22 = v21 >> 52;
     const uint64_t v23 = v21 >> 45;
     const double v24 = mathri_double(v20 - (v22 << 52) + UINT64_C(0x4000000000000000)) * mathri_double(mathri_tab_7f37d3e7[v23 & 127]) - 0x1p0;
-    const double v1 = ((double)mathri_i64(v22) - 0x1p10 + mathri_double(mathri_tab_a3766973[v23 & 127]) + (v24 * (0x1.71547652b82fep0 + v24 * (-0x1.71547652b82fep-1 + v24 * (0x1.ec709dc3a03fdp-2 + v24 * (-0x1.71547652b82fep-2 + v24 * (0x1.2776c50ef9bfep-2 + v24 * (-0x1.ec709dc3a03fdp-3 + v24 * 0x1.a61762a7aded9p-3)))))) + mathri_double(mathri_tab_e94b3e09[v23 & 127]))) * 0x1.62e42fefa39efp-1;
+    const double v1 = ((double)mathri_i64(v22) - kd0 + mathri_double(mathri_tab_a3766973[v23 & 127]) + (v24 * (kd1 + v24 * (kd2 + v24 * (kd3 + v24 * (kd4 + v24 * (kd5 + v24 * (kd6 + v24 * kd7)))))) + mathri_double(mathri_tab_e94b3e09[v23 & 127]))) * kd8;
     if ((mathri_bits64(v1) & UINT64_C(0x7fffffffffffffff)) - UINT64_C(0x2e0000000000000) < (mathri_bits64(v1 - (double)(float)v1) & UINT64_C(0x7fffffffffffffff))) {
       const float v2 = (float)v1;
       const uint64_t v3 = mathri_bits64(v1 - (double)v2);

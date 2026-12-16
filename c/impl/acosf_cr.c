@@ -6,9 +6,17 @@
    In the directed rounding modes: correctly rounded in that mode, by the same program without the rounding-mode guard, Lean: Mathri.Atan.F32.CR.CellPoly.AcosGen.spec */
 MATHRI_IMPL float mathri_impl_acosf_cr(float x) {
   MATHRI_FP_EXCEPT
+  static const double k_f64_tab[5] = {0x1.921fb54442d18p0, -0x1.5555555553be6p-2, 0x1.99999884ae28cp-3, -0x1.24760fe736b97p-3, 0x1.921fb54442d18p1};
+  const double *k_f64 = k_f64_tab;
+  __asm__("" : "+r"(k_f64));
+  const double kd0 = k_f64[0];
+  const double kd1 = k_f64[1];
+  const double kd2 = k_f64[2];
+  const double kd3 = k_f64[3];
+  const double kd4 = k_f64[4];
   const uint32_t v0 = mathri_bits(x);
   if ((v0 & 0x7fffffff) == 0) {
-    return (float)mathri_opq64(0x1.921fb54442d18p0);
+    return (float)mathri_opq64(kd0);
   } else {
     if ((v0 & 0x7fffffff) < 0x3f800000) {
       if (mathri_tab_56360938[(v0 * 0x4dffe299) >> 31] == v0) {
@@ -43,7 +51,7 @@ MATHRI_IMPL float mathri_impl_acosf_cr(float x) {
         }
         const double v9 = v15;
         const double v10 = v9 * v9;
-        const double v11 = v10 * (-0x1.5555555553be6p-2 + v10 * (0x1.99999884ae28cp-3 + v10 * (-0x1.24760fe736b97p-3)));
+        const double v11 = v10 * (kd1 + v10 * (kd2 + v10 * kd3));
         const double v12 = v9 + v9 * v11;
         const double v13 = mathri_double(mathri_tab_505c1cfc[v7 & 0xff]) + v12;
         const double v14 = mathri_double(mathri_tab_b3e23a51[v7 & 0xff]) + (-v12);
@@ -54,7 +62,7 @@ MATHRI_IMPL float mathri_impl_acosf_cr(float x) {
         return mathri_float(0);
       } else {
         if (v0 == 0xbf800000) {
-          return (float)mathri_opq64(0x1.921fb54442d18p1);
+          return (float)mathri_opq64(kd4);
         } else {
           mathri_flag_invalid_f(x);
           return mathri_float(0x7fc00000);

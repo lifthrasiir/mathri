@@ -74,6 +74,21 @@ With `x = 2^k·z`, `1 + w* = z·R` and `w = RN(w*)`, `log_b x = k·log_b 2 + λ 
 
 Either way the result is within `2u·|log_b x|`, hence 2 ulp, with no axiom (`lq64F_spec` in `Mathri/Log2/F64/P1/Spec.lean`). The largest error measured is 0.70 ulp.
 
+### Within 8 ulp and within 2<sup>26</sup> ulp
+
+`mathri_log2_p3` and `mathri_log2_p26` (`Mathri/Log2/F64/PnFn.lean`) keep `p1`'s test, shell and reduction, with one table of `-log R / L` rounded to binary64 and no correction terms:
+
+    w  = fma(z, R[j], -1),  w2 = w·w
+    s  = fma(k, C, T[j])                   C = RN(log_b 2) = 1, T[j] = RN(-log R[j] / L)
+    a  = fma(w, C0, s)                     s + w in base e (C0 = 1)
+    p3:  q = fma(w4, C5, fma(w2, fma(w, C4, C3), fma(w, C2, C1)))      w4 = w2·w2
+    p26: q = fma(w, C2, C1)
+    fma(w2, q, a)
+
+`R = 1` and `T = 0` on the interval around 1 only (`z ∈ [0.9974, 1.0026)`), so `|w| ≤ 1/255` everywhere, and the other intervals stay at least 1/385 away from 1 (`lrTabOK` in `Mathri/Log2/F64/PnTable.lean`). The same program computes `log x` (`mathri_log_p3`, `mathri_log_p26`), and the proof is generic over the base as `p1`'s. `C0 = RN(1/L)` and `C1 …` are a least-squares fit of `log(1 + w)/(L·w)` on `[-1/255, 1/255]`, which `interval` checks against the series within `φ·|w|` (`lrPoly`): about 2<sup>-54.5</sup> for `p3`, 2<sup>-27.4</sup> for `p26`. [`tools/synth_log_pn.py`](../tools/synth_log_pn.py) writes the data to `Mathri/Log2/F64/P3/Data.lean` and `P26/Data.lean`.
+
+Three cases bound the result, each within `6.3u·|log_b x| + 1.51·φ·L·|log_b x|` (`lr_one_real`, `lr_far_real`, `lr_k_real` in `Mathri/Log2/F64/PnErr.lean`, `lr64Fast_spec` in `PnCore.lean`): `k = 0` with `R = 1`, where `w = z - 1` exactly and `s = 0`; `k = 0` elsewhere, where `|log z| ≥ 1/386` against `|w| ≤ 1/256`; and `k ≠ 0`, where `|log x| ≥ 0.26·|k|`. This gives 6.8 ulp for `p3` and 2<sup>25.7</sup> ulp for `p26`, with no axiom (`lr64Fn_log2` in `PnSpec.lean`). The largest errors measured are 2.39 ulp and 2<sup>25.40</sup> ulp. Both need FMA: they have no FMA-free variant, and without FMA the names run `p1`'s.
+
 ### Without FMA
 
 `p0` and `cr` use FMA for three exact products: `zl`, `ul` and the low part of `th`. Without FMA, `mathri_log2_cr` runs the same program with Dekker's products in their place (`l64dKer` in `Mathri/Log2/F64/NoFma/Kernel.lean`). Every factor is at most 8, and a product is zero or has both factors at least 2<sup>-60</sup>, so Dekker's product is exact there (`l64dTP`). The kernel therefore keeps its bound of 37·2<sup>-69</sup>·|log2 x| (`l64dMain_ok`), and Ziv's test and the accurate path are unchanged: correctly rounded under the same axiom (`l64nCRFn_spec` in `Mathri/Log2/F64/CR/NoFma.lean`). The FMA-free binary64 powers run the same kernel.

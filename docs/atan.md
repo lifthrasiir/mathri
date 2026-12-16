@@ -76,7 +76,7 @@ The quotients are double-doubles: `qh = RN(n/d)` and `ql = ((n - p - e) + nl - q
 
 #### Scalar and SPMD programs
 
-The scalar programs branch on `a`, and each arm runs the core. An SPMD version runs both arms where its lanes disagree, four for `acos`, so it costs two to four cores. The SPMD versions therefore run their own programs (`atan64VIR`, `asin64VIR`, `acos64VIR`, and `atan64CRIR … true` in `cr`; `Member.spmd` in [`Mathri/Promise.lean`](../Mathri/Promise.lean)), proved separately to compute the same functions as the scalar ones:
+The scalar programs branch on `a`, and each arm runs the core. An SPMD version runs both arms where its lanes disagree, four for `acos`, so it costs two to four cores. The SPMD versions therefore run their own programs (`atan64VIR`, `asin64VIR`, `acos64VIR`, and `atan64CRIR … true` in `cr`; `Rung.spmd` in [`Mathri/Registry.lean`](../Mathri/Registry.lean)), proved separately to compute the same functions as the scalar ones:
 
 - `atan` selects the operand pair: `(a, 0)` or the quotient `1/a`. Only the division is in a branch.
 - `asin` and `acos` compute both `1 - a²` and the square root of the one chosen. They then select the numerator and denominator (`(a, √…)` or `(√…, a)`) and run one shared division, `ql = (lo ? x - qh·sl : x + sl)/d`, which is the step `a64DivA` or `a64DivS` of that case, word for word.
@@ -102,6 +102,35 @@ Every operand is computed and the arms are selects, so the program has no branch
 ### Faithful
 
 The result before its last rounding is within 2<sup>-54</sup>·|f| of `f`, so every program is faithful with no axiom (`atan64F_faithful`, `asin64F_faithful`, `acos64F_faithful` in `Mathri/Atan/F64/P0/Spec*.lean`; the programs are `Mathri.Atan.F64.P0.Inst`; with FMA, `asin` and `acos` are `Mathri.Atan.F64.P0.SqInst`, above). The largest errors measured by `tests/random_atan64.c` are 0.511 ulp for `atan`, 0.513 for `asin` and 0.511 for `acos` (0.62 for the programs of `SqInst`).
+
+### Within 2<sup>N</sup> ulp: `atan_p3`, `_p12`, `_p27`; `asin_p2`, `acos_p2`, `_p10`, `_p26`
+
+These tiers drop the table and the correction terms of `p0`. They keep one polynomial `T(z) = z + z³·P(z²)` and one select-based tail, `s = Ch + ku`, `e = (Ch − s) + ku`, `y = s + fma(ku·w, P(w), Cl + e)` (`pnTail` in `Mathri/Atan/F64/PnTail.lean`). The selects are as in `p0`, so the scalar and SPMD versions run the same program:
+
+    atan:   a ≤ 1: ku = a;     a > 1: ku = −RN(1/a), C = π/2;       w = RN(ku·ku), P on [0, 1]
+    asin:   the reduction of asin_p0 with FMA without its correction term: ku = a or −2·RN(√w), P on [0, 1/4]
+    acos:   likewise, with the four cases of acos_p0
+
+| Tier | `P` | Error proved | Largest measured vs `_cr` |
+|------|-----|--------------|---------------------------|
+| `atan_p3` | 22 coefficients, Estrin on `y = RN(w − 1/2)` | 2<sup>3</sup> ulp | 1 ulp |
+| `atan_p12` | 16 coefficients | 2<sup>12</sup> ulp | 749 ulp |
+| `atan_p27` | 10 coefficients | 2<sup>27</sup> ulp | 2.8·10<sup>7</sup> ulp |
+| `asin_p2`, `acos_p2` | 13 coefficients | 2<sup>2</sup> ulp | 1 ulp |
+| `asin_p10`, `acos_p10` | 10 coefficients | 2<sup>10</sup> ulp | 442 ulp |
+| `asin_p26`, `acos_p26` | 6 coefficients | 2<sup>26</sup> ulp | 2.5·10<sup>7</sup> ulp |
+
+The coefficients are fitted with rounding in the loop: each coefficient is rounded in turn and the remaining ones are refitted. The shifted `atan_p3` polynomial was then adjusted by a few ulps. Shifting to `y = w − 1/2` keeps Estrin's partial sums small for the alternating coefficients of `arctan`.
+
+[`tools/synth_atan64_pn.py`](../tools/synth_atan64_pn.py) writes, for each tier, `AtanData`/`AsinData`, `AtanCert`/`AsinCert`, `AtanPoly`/`AsinPoly` and `Inst` under `Mathri/Atan/F64/P<N>/`. Its `--fit` option recomputes the fits.
+
+- **Approximation bound `ε`.** It comes from kernel-checked positivity of integer polynomials on boxes, as for `asin_p0`. The derivative of `T` is compared against `1/(1 + v)` or `(1 − v)^(-1/2)`, and the mean value theorem turns that into `|arctan z − T(z)| ≤ ε·z` (`pn_atan_approx`, `pn_asin_approx` in `PnApprox.lean`).
+- **Lipschitz constant `L` of `v·P(v)`.** For `atan` it is checked the same way (`pn_lip`). For `asin` it is `hbLip`.
+- **Evaluation error `EP`.** `sq_mulB` and `sq_fmaB` bound each node.
+
+The generic part is in `Mathri/Atan/F64/Pn*.lean`. That part covers the shell of special inputs, which is that of `p0`, in `PnShell.lean`; the tail; and the three reductions (`pnAtanF_spec`, `pnAsinF_spec`, `pnAcosF_spec`). Each takes `AtanPolyOK` or `AsinPolyOK` and three numeric conditions on `N`.
+
+Without FMA, the `pN` names run the faithful FMA-free `p0` programs. Their promise is weakened to `2^N` (`…NoFma`, `…NoFma_spmd`, as in `sin` and `tan`).
 
 ## Correct rounding
 
