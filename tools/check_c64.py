@@ -131,7 +131,7 @@ def main():
         return c.key(common_c, name,
                      f'{name} {p} {req} {n} {file_hash("tests/" + random_test(name))} {hard}')
 
-    rows = [r for r in c.manifest('manifest64.txt', 3) if not (c.nofma and r[2] == 'fma')]
+    rows = [r for r in c.manifest('manifest64.txt', 3) if r[2] != ('fma' if c.nofma else 'nofma')]
     only = os.environ.get('ONLY')
     if only:
         rows = [r for r in rows if re.match(only, r[0])]

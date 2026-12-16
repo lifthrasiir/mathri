@@ -76,7 +76,7 @@ The quotients are double-doubles: `qh = RN(n/d)` and `ql = ((n - p - e) + nl - q
 
 #### Scalar and SPMD programs
 
-The scalar programs branch on `a`, and each arm runs the core. An SPMD version runs both arms where its lanes disagree, four for `acos`, so it costs two to four cores. The SPMD versions therefore run their own programs (`atan64VIR`, `asin64VIR`, `acos64VIR`, and `atan64CRIR … true` in `cr`; `Member.spmd` in [`Mathri/Promise.lean`](../Mathri/Promise.lean)), proved separately to compute the same functions as the scalar ones:
+The scalar programs branch on `a`, and each arm runs the core. An SPMD version runs both arms where its lanes disagree, four for `acos`, so it costs two to four cores. The SPMD versions therefore run their own programs (`atan64VIR`, `asin64VIR`, `acos64VIR`, and `atan64CRIR … true` in `cr`; `Rung.spmd` in [`Mathri/Registry.lean`](../Mathri/Registry.lean)), proved separately to compute the same functions as the scalar ones:
 
 - `atan` selects the operand pair: `(a, 0)` or the quotient `1/a`. Only the division is in a branch.
 - `asin` and `acos` compute both `1 - a²` and the square root of the one chosen. They then select the numerator and denominator (`(a, √…)` or `(√…, a)`) and run one shared division, `ql = (lo ? x - qh·sl : x + sl)/d`, which is the step `a64DivA` or `a64DivS` of that case, word for word.

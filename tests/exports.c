@@ -1,7 +1,8 @@
 /* The public names against the programs they run (mathri_exports, mathri_impls): every name and
  * SPMD version gives the bits of its program on special and random words (pairs of them for the
  * functions of two arguments, and of a float or double and a long long). Also: every program a
- * name runs is enumerated, and every program that is not a work version is run by some name.
+ * name runs is enumerated, and every program that is not a work version is run by some name, in
+ * scalar code or in an SPMD version.
  * Build with -DMATHRI_IMPLS=1. Usage: exports [WORDS] */
 #include <stdio.h>
 #include <stdint.h>
@@ -291,11 +292,19 @@ int main(int argc, char **argv) {
     }
     if (check(e, p, n)) return 1;
   }
-  for (unsigned j = 0; j < mathri_nimpls; j++)
-    if (!used[j] && !(mathri_impls[j].flags & MATHRI_IMPL_WORK)) {
-      fprintf(stderr, "%s (x%d): no public name runs it\n", mathri_impls[j].name, mathri_impls[j].lanes);
+  /* A program counts as run when a name runs it in scalar code or in some SPMD version: a rung may
+     run one program in scalar code and another in the SPMD versions (Registry.rungAt), and each
+     is tested as itself, its SPMD versions against its own scalar code. */
+  for (unsigned j = 0; j < mathri_nimpls; j++) {
+    if (mathri_impls[j].flags & MATHRI_IMPL_WORK) continue;
+    int run = 0;
+    for (unsigned k = 0; k < mathri_nimpls && !run; k++)
+      run = used[k] && !strcmp(mathri_impls[k].name, mathri_impls[j].name);
+    if (!run) {
+      fprintf(stderr, "%s: no public name runs it\n", mathri_impls[j].name);
       return 1;
     }
+  }
   printf("%u public names (%u programs): each as its program on %ld words\n", mathri_nexports,
          mathri_nimpls, n);
   return 0;
