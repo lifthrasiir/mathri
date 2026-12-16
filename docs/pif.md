@@ -142,17 +142,7 @@ The binary64 kernels are the CellPoly kernels' Horner's rule (`pcHorner`, [Corre
 
 The exhaustive test finds at most 2.50 ulp for the binary32 `sinpif` and `cospif`, 4.00 for `tanpif`, and 1.00 for the binary64 `sinpif` and `cospif`. `tanpif` on the binary64 kernels would be 4.24 ulp, `p3` as well, and slower.
 
-Like their FMA forms, these programs run only in round-to-nearest: in another mode, they switch to it and back. Zen 5, ns, no-FMA build except the FMA column, minimum of two alternating runs on a loaded machine (cells within 15% unless noted):
-
-| Name | scalar latency | scalar | x4 | x8 | x16 | `p0` without FMA, x16 | with FMA, x16 |
-|---|---|---|---|---|---|---|---|
-| `sinpif_p2` (binary32) | 17.8 | 8.4 | 1.79 | 0.71 | 0.36 | 1.88 | |
-| `sinpif_p1` (binary64) | 19.8 | 8.1 | 1.59 | 1.06 | 0.69 | 1.88 | 0.37 |
-| `cospif_p2` (binary32) | 16.4 | 8.1 | 1.53 | 0.85 | 0.42 | 1.97 | |
-| `cospif_p1` (binary64) | 17.5 | 7.9 | 1.94 | 0.94 | 0.61 | 1.97 | 0.28 |
-| `tanpif_p3` (binary32) | 17.8 | 9.4 | 2.02 | 1.06 | 0.57 | 2.55 | 0.50 |
-
-Without FMA these names otherwise ran `p0`: scalar 12.6 ns latency and 3.3 ns throughput for `sinpif`, 11.0 and 3.7 for `cospif`, 15.6 and 6.2 for `tanpif`. The SPMD versions are 2.7 to 5 times faster than `p0`; the scalar ones are slower, as with FMA (their throughput is about 8 ns there too): GCC compiles their choices of quadrant and reduction to branches, which random inputs mispredict. The binary32 kernels take half the time of the binary64 ones in x8 and x16.
+Like their FMA forms, these programs run only in round-to-nearest: in another mode, they switch to it and back. Their SPMD versions are faster than `p0` without FMA (up to 6 times in x16), but the scalar ones are slower, as with FMA: GCC compiles their choices of quadrant and reduction to branches, which random inputs mispredict. Their names run them only in SPMD code ([Timings without FMA](#timings-without-fma)).
 
 ### `p2`, `p4`, `p12` and `p13`
 
@@ -182,6 +172,54 @@ The kernel is within `ε·|sin(πr)|`, plus an underflow term. `interval` checks
 For `tanpi` the two relative errors add, with the rounding of `+ 0` and of the division. The special words come by evaluation: at `sinpi(n)`, `cospi(n + ½)`, `tanpi(n)` and `tanpi(n + ½)`, `a1` is one of `±0, ±1, ±2` or `±½, ±3/2`, and `decide` runs the program on these words (`spOK`, `Mathri/Pi/F32/Mod1/Words.lean`). The results are those of `p0`: `|sinpi|` and `|cospi|` never exceed 1, and the signs of the zeros and infinities are those above.
 
 Degree 7 (about `p5`) is 3–10% faster than `p2` and 4–13% slower than `p12`, and degree 3 (about `p17`) only 3–14% faster than `p12`: neither is a tier. `tanpif_p4` does not replace `tanpif_p3`, which is more accurate.
+
+### Without FMA
+
+The same program runs without FMA (`nf = true` in `Mathri/Pi/F32/Mod1/Fn.lean`): each step of Horner's rule is a product and a sum (`hornerMA`); the reduction has no FMA. The kernel's error is that of the FMA kernel with the error of `hornerMA` (`hornerME`) in place of that of the FMAs (`Mathri/Pi/F32/Mod1/NoFma/Kernel.lean`), checked by `interval` on the same coefficient words (`Mathri/Pi/F32/P12/NoFma/Cert.lean`, `Mathri/Pi/F32/P4/NoFma/Cert.lean`, written by [`tools/synth_pif32_pn.py`](../tools/synth_pif32_pn.py) `--nofma`):
+
+| Program | Degree | `ε` (with FMA) | Bound (ulp) | Exhaustive (ulp) |
+|---|---|---|---|---|
+| `sinpif_p12` | 5 | 2300·2^-24 (2300) | 2300.5 | 2196.0 |
+| `cospif_p12` | 5 | 2300·2^-24 (2300) | 2300.6 | 2195.0 |
+| `tanpif_p13` | 5 | 2300·2^-24 (2300) | 4605 | 2195.5 |
+| `tanpif_p4` | 9 | 4.1·2^-24 (3.42) | 12.0 | 5.00 |
+
+The proof's error function reaches 2197.9 at degree 5 (2197.4 with FMA) and 4.04 at degree 9 (3.39). Without FMA, degree 9 keeps `sinpi` and `cospi` only within 4.6 ulp, `p3`, not a tier: the FMA-free `sinpif_p2` and `cospif_p2` are the binary32 programs of [`pN` in binary32](#without-fma).
+
+### Timings without FMA
+
+Zen 5, ns: latency, then throughput per element in scalar code and in the SPMD versions; the minimum of five runs of each build, alternating (`*`: runs more than 15% apart, on a loaded machine). Build without FMA, and the x16 of the program of the same name with FMA:
+
+| Program | latency | scalar | x4 | x8 | x16 | with FMA, x16 |
+|---|---|---|---|---|---|---|
+| `sinpif_p12` | 11.7 | 1.55* | 0.47* | 0.26* | 0.15* | 0.15 |
+| `sinpif_p2` | 16.3 | 6.61 | 1.10 | 0.54* | 0.30* | 0.16 |
+| `sinpif_p1` | 17.6 | 6.54* | 1.32* | 0.64 | 0.52 | 0.24* |
+| `sinpif_p0` | 11.1 | 2.46* | 2.04* | 1.12* | 1.46* | 1.44* |
+| `sinpif_cr` | 11.1 | 2.03 | 1.50* | 1.21* | 1.14* | 1.12* |
+| `cospif_p12` | 10.7 | 1.54 | 0.46 | 0.26 | 0.15* | 0.15* |
+| `cospif_p2` | 15.0 | 6.36 | 0.96* | 0.48* | 0.27* | 0.17* |
+| `cospif_p1` | 15.5 | 6.11* | 1.20* | 0.59* | 0.49* | 0.22* |
+| `cospif_p0` | 9.5 | 2.20 | 2.02 | 1.13 | 1.46 | 1.47* |
+| `cospif_cr` | 9.6 | 1.93* | 1.41* | 1.23 | 1.11* | 1.11* |
+| `tanpif_p13` | 15.3 | 2.50 | 0.74* | 0.39* | 0.22* | 0.19* |
+| `tanpif_p4` | 17.7 | 3.56 | 0.98 | 0.52* | 0.29* | 0.23* |
+| `tanpif_p3` | 15.8 | 6.50 | 1.23 | 0.61* | 0.33* | 0.29* |
+| `tanpif_p0` | 13.8 | 3.38* | 3.38* | 2.14 | 1.87* | 1.84 |
+| `tanpif_cr` | 13.8 | 3.04* | 2.00 | 1.66* | 1.52* | 1.49* |
+
+Without FMA, the coarse programs of one odd kernel (`p12`, `p13`) are the fastest in scalar code too. The programs of two kernels (`p1`, `p2`, `p3`) and `tanpif_p4` are faster than `cr` in SPMD code (1.1 to 2 times in x4, 1.9 to 5 times in x8 and x16), but slower in scalar code, where `cr`, stronger, is the fastest (`p0` is within the noise of it, and weaker). So without FMA the names run:
+
+| Names | scalar | SPMD |
+|---|---|---|
+| `sinpif_p12`…, `cospif_p12`… | `p12` | `p12` |
+| `sinpif_p2`…`_p11`, `cospif_p2`…`_p11` | `cr` | `p2` (binary32 kernels) |
+| `sinpif_p1`, `cospif_p1` | `cr` | `p1` (binary64 kernels) |
+| `tanpif_p13`… | `p13` | `p13` |
+| `tanpif_p4`…`_p12` | `cr` | `p4` |
+| `tanpif_p3` | `cr` | `p3` |
+
+`tanpif_p4` is 12–20% faster than `tanpif_p3` in SPMD code: kept. The binary32 `p2` is 15–45% faster than the binary64 `p1`.
 
 ## Correct rounding
 
