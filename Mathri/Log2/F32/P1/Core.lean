@@ -37,7 +37,7 @@ private theorem lq32Fast_eq (P : LQ32Words) (x : Binary32) :
         lq32Tail P w (ExecFloat.Binary.fma kf (d32 P.wCL) (lq32Tab P.Ll iw)) := rfl
 
 /-- `kk - 128`, exactly, for `kk = q ≤ 256`. -/
-private theorem lq32_kf {kk : BitVec 32} {q : ℕ} (hq : kk.toNat = q) (hq2 : q ≤ 256) :
+theorem lq32_kf {kk : BitVec 32} {q : ℕ} (hq : kk.toNat = q) (hq2 : q ≤ 256) :
     Fin32 (cvtF (kk.setWidth 64) - d32 w128f) ∧
       val (cvtF (kk.setWidth 64) - d32 w128f) = (q : ℝ) - 128 := by
   obtain ⟨fc, vc⟩ := cvt_spec (kk.setWidth 64)

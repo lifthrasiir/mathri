@@ -17,7 +17,7 @@ namespace Mathri.Log2
 open Mathri.F32 FloatLib.Floats FloatLib.Floats.Formats.BinaryInterchange
 
 /-- The test of the fast path holds only on positive normal words. -/
-private theorem lq32_cond {x : Binary32}
+theorem lq32_cond {x : Binary32}
     (h : (BitVec.ofNat 32 (ExecFloat.Binary.toNatBits x) - wMinN32).toNat < wNormW32.toNat) :
     2 ^ 23 ≤ ExecFloat.Binary.toNatBits x ∧ ExecFloat.Binary.toNatBits x < 0x7f800000 := by
   have hw : ExecFloat.Binary.toNatBits x < 2 ^ 32 := (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
@@ -26,7 +26,7 @@ private theorem lq32_cond {x : Binary32}
   omega
 
 /-- A positive normal word is finite and positive. -/
-private theorem lq32_pos {x : Binary32} (h1 : 2 ^ 23 ≤ ExecFloat.Binary.toNatBits x)
+theorem lq32_pos {x : Binary32} (h1 : 2 ^ 23 ≤ ExecFloat.Binary.toNatBits x)
     (h2 : ExecFloat.Binary.toNatBits x < 0x7f800000) : Fin32 x ∧ 0 < val x := by
   obtain ⟨hf, hv⟩ := f32_self h1 h2
   refine ⟨hf, ?_⟩
