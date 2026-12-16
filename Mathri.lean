@@ -931,6 +931,14 @@ public import Mathri.Sinh.F32.Kernel
 public import Mathri.Sinh.F32.P0.Fn
 public import Mathri.Sinh.F32.P0.Inst
 public import Mathri.Sinh.F32.P0.Kernel
+public import Mathri.Sinh.F32.P0.NoFma.Err
+public import Mathri.Sinh.F32.P0.NoFma.Fn
+public import Mathri.Sinh.F32.P0.NoFma.Inst
+public import Mathri.Sinh.F32.P0.NoFma.Kernel
+public import Mathri.Sinh.F32.P0.NoFma.Poly
+public import Mathri.Sinh.F32.P0.NoFma.PolyR
+public import Mathri.Sinh.F32.P0.NoFma.Red
+public import Mathri.Sinh.F32.P0.NoFma.TanhKernel
 public import Mathri.Sinh.F32.P0.Poly
 public import Mathri.Sinh.F32.P0.Spec
 public import Mathri.Sinh.F32.P0.TanhKernel
