@@ -142,10 +142,6 @@ public import Mathri.Atan.F32.P13.NoFma
 public import Mathri.Atan.F32.P13.NoFma.AtCert
 public import Mathri.Atan.F32.P13.NoFma.AtData
 public import Mathri.Atan.F32.P13.NoFma.AtPoly
-public import Mathri.Atan.F32.P4.NoFma
-public import Mathri.Atan.F32.P4.NoFma.AtCert
-public import Mathri.Atan.F32.P4.NoFma.AtData
-public import Mathri.Atan.F32.P4.NoFma.AtPoly
 public import Mathri.Atan.F32.Red
 public import Mathri.Atan.F32.Spec
 public import Mathri.Atan.F32.Table

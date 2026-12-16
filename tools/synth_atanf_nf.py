@@ -15,7 +15,7 @@ program's promise: `Mathri.Atan.atanfFnN_spec` with the constants below, which t
 exactly before writing.
 
     tools/synth_atanf_nf.py             # every rung
-    tools/synth_atanf_nf.py P4          # one rung
+    tools/synth_atanf_nf.py P13         # one rung
 """
 import math
 import os
@@ -32,7 +32,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 mp.mp.dps = 40
 
 # rung: (degree of P, promise p)
-RUNGS = {'P0': (9, 0), 'P4': (7, 4), 'P13': (4, 13)}
+RUNGS = {'P0': (9, 0), 'P13': (4, 13)}
 
 
 # ---------------------------------------------------------------- fit

@@ -97,10 +97,10 @@ The result is rounded by the hardware's conversion, which is faithful in round-t
 
 The FMA-free programs of round-to-nearest are their own programs, not the FMA programs with each FMA split (`Mathri/Atan/F32/NoFma/`, `Mathri/Atan/F32/P0/NoFma/`):
 
-- `atanf` p0, p4 and p13 (`Mathri.Atan.F32.P0.NoFma.atanf_p0`, `Mathri.Atan.F32.P4.NoFma.atanf_p4`, `Mathri.Atan.F32.P13.NoFma.atanf_p13`) take `q = a` or `q = RN(1/a)` (both computed and selected), `t = q + (q·q²)·P(q²)` in binary64 multiplications and additions, `P` by Estrin's scheme, and `RN(π/2 - t)` above 1, with no table. `P` has degree 9, 7 and 4. [`tools/synth_atanf_nf.py`](../tools/synth_atanf_nf.py) fits it on the derivative of `arctan`, `1/(1 + v)`, and the kernel checks that fit and the bound on `|P|` on boxes (`AtCert.lean`; `at_approx` and `at_bound` in `Mathri/Atan/F32/NoFma/AtApprox.lean`). The script also writes the error chain of the evaluation (`AtPoly.lean`). The kernel is within `c·arctan a` of `arctan a`, with `c = 2^-26.15`, `2^-21.05` and `2^-13.35` (`atNK_spec` in `AtKer.lean`). `Mathri.F32.NearLast.close` turns that into `2^p` ulp once rounded: it needs `1/2 + 2^25·c ≤ 2^p`.
+- `atanf` p0 and p13 (`Mathri.Atan.F32.P0.NoFma.atanf_p0`, `Mathri.Atan.F32.P13.NoFma.atanf_p13`) take `q = a` or `q = RN(1/a)` (both computed and selected), `t = q + (q·q²)·P(q²)` in binary64 multiplications and additions, `P` by Estrin's scheme, and `RN(π/2 - t)` above 1, with no table. `P` has degree 9 and 4. [`tools/synth_atanf_nf.py`](../tools/synth_atanf_nf.py) fits it on the derivative of `arctan`, `1/(1 + v)`, and the kernel checks that fit and the bound on `|P|` on boxes (`AtCert.lean`; `at_approx` and `at_bound` in `Mathri/Atan/F32/NoFma/AtApprox.lean`). The script also writes the error chain of the evaluation (`AtPoly.lean`). The kernel is within `c·arctan a` of `arctan a`, with `c = 2^-26.15` and `2^-13.35` (`atNK_spec` in `AtKer.lean`). `Mathri.F32.NearLast.close` turns that into `2^p` ulp once rounded: it needs `1/2 + 2^25·c ≤ 2^p`.
 - `asinf` p0 and `acosf` p0 (`Mathri.Atan.F32.P0.NoFma.asinf_p0`, `acosf_p0`) run the kernel of [above](#asinf-and-acosf-p0) with `t = u + (u·w)·P(w)` (`P` by Estrin's scheme without FMA, `NoFma/SqPoly.lean`) and `RN(t·k) + c` in place of `fma(t, k, c)`. `t·k` is exact for `k = ±1, ±2`, so the last step rounds once, as the FMA does. The proofs of `SqKer.lean` take the step and the last operation as parameters (`SfStepOK`, `SfLastOK`), so the FMA kernels and these share them (`nfAsinK_spec`, `nfAcosK_spec` in `NoFma/SqKer.lean`).
 
-All five round to binary32 by the hardware's conversion, so they keep their promise in round-to-nearest only. Over all 2<sup>32</sup> words, built without FMA, the largest errors of `atanf` p0, p4 and p13 are 1, 2.5 and 418 ulp (bounds 1, 16 and 8192), and those of `asinf` and `acosf` p0 are 1 ulp each, as the test reports them.
+All four round to binary32 by the hardware's conversion, so they keep their promise in round-to-nearest only. Over all 2<sup>32</sup> words, built without FMA, the largest errors of `atanf` p0 and p13 are 1 and 418 ulp (bounds 1 and 8192), and those of `asinf` and `acosf` p0 are 1 ulp each, as the test reports them.
 
 On an AMD Ryzen 7 9700X (Windows, GCC 15.2, `-O2 -march=native`; the FMA-free builds with `-DMATHRI_NO_FMA`, checked to have no FMA instruction), in ns, latency / throughput, minimum of two alternating runs on a loaded machine. The columns are the FMA-free build before these programs, the FMA-free build with them, and the FMA build:
 
@@ -111,8 +111,6 @@ On an AMD Ryzen 7 9700X (Windows, GCC 15.2, `-O2 -march=native`; the FMA-free bu
 | `mathri_atanf_cr_x16` | 41.4 / 1.84 | 41.9 / 1.80 | 41.9 / 1.86 |
 | `mathri_atanf_p0` | 21.3 / 6.77 | 15.8 / 5.85 | 20.5 / 7.03 |
 | `mathri_atanf_p0_x16` | 40.9 / 1.85 | 24.3 / 0.70 | 37.8 / 1.76 |
-| `mathri_atanf_p4` | — | 15.4 / 5.66 | |
-| `mathri_atanf_p4_x16` | — | 22.9 / 0.62 | |
 | `mathri_atanf_p13` | — | 14.7 / 5.51 | |
 | `mathri_atanf_p13_x16` | — | 21.8 / 0.55 | |
 | libm `asinf` | 55.0 / 47.4 | | |
@@ -122,7 +120,7 @@ On an AMD Ryzen 7 9700X (Windows, GCC 15.2, `-O2 -march=native`; the FMA-free bu
 | `mathri_acosf_p0` | 27.1 / 10.9 | 16.5 / 10.6 | 16.6 / 8.92 |
 | `mathri_acosf_p0_x16` | 52.2 / 2.60 | 22.6 / 0.64 | 22.6 / 0.61 |
 
-An `asinf` at p6 on the same kernel with `P` of degree 4 was within 0.58 ulp, but it saved about 12% of the x16 throughput and nothing in scalar code, so it has no program.
+An `asinf` at p6 on the same kernel with `P` of degree 4 was within 0.58 ulp, but it saved about 12% of the x16 throughput and nothing in scalar code, so it has no program. Nor has `atanf` at p4: with `P` of degree 7 (15.4 / 5.66, x16 22.9 / 0.62) it gained too little over p0.
 
 ## Correct rounding
 
