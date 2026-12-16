@@ -381,6 +381,10 @@ public import Mathri.Exp.F64.NoFma.Kernel
 public import Mathri.Exp.F64.NoFma.Red
 public import Mathri.Exp.F64.P1.Fn
 public import Mathri.Exp.F64.P1.Kernel
+public import Mathri.Exp.F64.P1.NoFma
+public import Mathri.Exp.F64.P1.NoFma.Fn
+public import Mathri.Exp.F64.P1.NoFma.Kernel
+public import Mathri.Exp.F64.P1.NoFma.Red
 public import Mathri.Exp.F64.P1.Red
 public import Mathri.Exp.F64.P1.Spec
 public import Mathri.Exp.F64.Red
@@ -441,6 +445,9 @@ public import Mathri.Exp2.F64.NoFma.Kernel
 public import Mathri.Exp2.F64.P1.Data
 public import Mathri.Exp2.F64.P1.Fn
 public import Mathri.Exp2.F64.P1.Kernel
+public import Mathri.Exp2.F64.P1.NoFma
+public import Mathri.Exp2.F64.P1.NoFma.Fn
+public import Mathri.Exp2.F64.P1.NoFma.Kernel
 public import Mathri.Exp2.F64.P1.Red
 public import Mathri.Exp2.F64.P1.Spec
 public import Mathri.Exp2.F64.P1.Table

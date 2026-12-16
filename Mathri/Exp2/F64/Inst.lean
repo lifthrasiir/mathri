@@ -1,8 +1,8 @@
 /-
 The binary64 `exp2` (`Mathri.Exp2.F64.Fn`): `mathri_exp2_p0`, faithful with no axiom,
 `mathri_exp2_p1`, within 2 ulp with no axiom (`Mathri.Exp2.F64.P1.Fn`), and `mathri_exp2_cr`,
-correctly rounded under `Mathri.TMD.exp2_tmd`, and the FMA-free variants of `p0` and `cr`
-(`Mathri.Exp2.F64.NoFma`). The kernel checks the data of
+correctly rounded under `Mathri.TMD.exp2_tmd`, and the FMA-free variants of `p0`, `p1` and `cr`
+(`Mathri.Exp2.F64.NoFma`, `Mathri.Exp2.F64.P1.NoFma`). The kernel checks the data of
 `Mathri.Exp2.F64.Data` here: the fast path's (`E64Inst`), the accurate path's (`A64DataOK`,
 `A64LinOK`) and `p1`'s polynomial (`P1Inst`; its table is checked in `Mathri.Exp2.F64.P1.Data`).
 -/
@@ -17,6 +17,7 @@ public import Mathri.Exp2.F64.CR.LinAcc
 public import Mathri.Exp2.F64.NoFma
 public import Mathri.Exp2.F64.P1.Data
 public import Mathri.Exp2.F64.P1.Spec
+public import Mathri.Exp2.F64.P1.NoFma
 import Mathri.Exp2.F64.CR.AccRed
 
 @[expose] public section
@@ -96,5 +97,13 @@ def p0NoFma : CertifiedExp2 where
   p := 0
   theorem_ := "Mathri.Exp2.F64.Inst.p0NoFma"
   sound := e64nFn_spec inst _
+
+/-- `p1` without FMA: `p1`'s table and coefficients, Estrin's scheme, and `p0NoFma` on the other
+inputs. -/
+def p1NoFma : CertifiedExp2 where
+  fn := e64p1nFn W P1.Data.T p0NoFma.fn "mathri_exp2_p1"
+  p := 1
+  theorem_ := "Mathri.Exp2.F64.Inst.p1NoFma"
+  sound := e64p1nFn_spec instP1 p0NoFma.sound _
 
 end Mathri.Exp2.F64.Inst
