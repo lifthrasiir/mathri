@@ -1,0 +1,15 @@
+# Memory caps (GB) of tools/leanw.py above its default 8 GB, by target, module or script:
+# `NAME GB`, NAME a glob (see tools/leanw.py). List only what was measured over 8 GB, with its peak
+# and when.
+
+# The C printer and the differential tests import every certified program: 8.3-8.9 GB each on
+# Windows (2026-12-16).
+mathri-emit         16
+MathriEmit          16
+diff-eval*          16
+tests.DiffEval*     16
+
+# They build the programs above, one at a time (tools/checklib.py), and the modules by
+# tools/buildpar.py within the cap.
+tools/check_c.py    16
+tools/check_c64.py  16
