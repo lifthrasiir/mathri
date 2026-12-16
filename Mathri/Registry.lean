@@ -155,6 +155,19 @@ public import Mathri.Log.F32.P1.Gen
 public import Mathri.Log.F32.P6.Gen
 public import Mathri.Log.F32.P16.Gen
 public import Mathri.Registry.NoFma
+public import Mathri.Sin.F64.P26.NoFma
+public import Mathri.Sin.F64.P9.NoFma
+public import Mathri.Sin.F64.P2.NoFma
+public import Mathri.Sin.F64.P0.NoFma
+public import Mathri.Cos.F64.P26.NoFma
+public import Mathri.Cos.F64.P9.NoFma
+public import Mathri.Cos.F64.P2.NoFma
+public import Mathri.Cos.F64.P0.NoFma
+public import Mathri.Tan.F64.P27.NoFma
+public import Mathri.Tan.F64.P10.NoFma
+public import Mathri.Tan.F64.P2.NoFma
+public import Mathri.Tan.F64.P0.NoFma
+public import Mathri.Pi.F64.NoFma.Inst
 public import Mathri.Sin.Promise
 public import Mathri.Cos.Promise
 public import Mathri.Tan.Promise
@@ -251,7 +264,7 @@ measurements, with FMA and without.
   or once when they are the same program. A program in only one of them is printed only for its
   targets.
 - A program appears once in a ladder, under the accuracy it is proved for: not one body relabeled
-  at several rungs. `NoFma.forSin64`, `forCos64`, `forTan64`, `forSinFull`, `forCosFull` give
+  at several rungs. `NoFma.forSinFull` and `forCosFull` give
   the same faithful program whatever rung they are given, so the FMA-free ladders take them once,
   from `p0`.
 - A rung may run separate programs in scalar code and in the SPMD versions (`rungAt`), at an
@@ -527,9 +540,12 @@ def sin : Fam where
     prog Sin.ofSin Sin.F64.P2.Gen.certified,
     prog Sin.ofSin Sin.F64.P0.Gen.certified,
     prog Sin.ofSinCR Sin.F64.CR.Gen.certified]
-  ladderNoFma := List.reduceOption [
-    auto Sin.ofSin NoFma.forSin64 Sin.F64.P0.Gen.certified,
-    auto Sin.ofSinCR NoFma.forSin64CR Sin.F64.CR.Gen.certified]
+  ladderNoFma := [
+    prog Sin.ofSin Sin.F64.P26.NoFma.certified,
+    prog Sin.ofSin Sin.F64.P9.NoFma.certified,
+    prog Sin.ofSin Sin.F64.P2.NoFma.certified,
+    prog Sin.ofSin Sin.F64.P0.NoFma.certified,
+  ] ++ List.reduceOption [auto Sin.ofSinCR NoFma.forSin64CR Sin.F64.CR.Gen.certified]
   work := [
     prog Sin.ofSin Sin.F64.P29.GenF32.certified,
     prog Sin.ofSinCR Sin.F64.CR.GenAcc.certified]
@@ -543,9 +559,12 @@ def cos : Fam where
     prog Cos.ofCos Cos.F64.P2.Gen.certified,
     prog Cos.ofCos Cos.F64.P0.Gen.certified,
     prog Cos.ofCosCR Cos.F64.CR.Gen.certified]
-  ladderNoFma := List.reduceOption [
-    auto Cos.ofCos NoFma.forCos64 Cos.F64.P0.Gen.certified,
-    auto Cos.ofCosCR NoFma.forCos64CR Cos.F64.CR.Gen.certified]
+  ladderNoFma := [
+    prog Cos.ofCos Cos.F64.P26.NoFma.certified,
+    prog Cos.ofCos Cos.F64.P9.NoFma.certified,
+    prog Cos.ofCos Cos.F64.P2.NoFma.certified,
+    prog Cos.ofCos Cos.F64.P0.NoFma.certified,
+  ] ++ List.reduceOption [auto Cos.ofCosCR NoFma.forCos64CR Cos.F64.CR.Gen.certified]
   work := [prog Cos.ofCosCR Cos.F64.CR.GenAcc.certified]
   workNoFma := [prog Cos.ofCosCR Cos.F64.CR.GenAcc.certified]
 
@@ -557,9 +576,12 @@ def tan : Fam where
     prog Tan.ofTan Tan.F64.P2.Gen.certified,
     prog Tan.ofTan Tan.F64.P0.Gen.certified,
     prog Tan.ofTanCR Tan.F64.CR.Gen.certified]
-  ladderNoFma := List.reduceOption [
-    auto Tan.ofTan NoFma.forTan64 Tan.F64.P0.Gen.certified,
-    auto Tan.ofTanCR NoFma.forTan64CR Tan.F64.CR.Gen.certified]
+  ladderNoFma := [
+    prog Tan.ofTan Tan.F64.P27.NoFma.certified,
+    prog Tan.ofTan Tan.F64.P10.NoFma.certified,
+    prog Tan.ofTan Tan.F64.P2.NoFma.certified,
+    prog Tan.ofTan Tan.F64.P0.NoFma.certified,
+  ] ++ List.reduceOption [auto Tan.ofTanCR NoFma.forTan64CR Tan.F64.CR.Gen.certified]
   work := [prog Tan.ofTanCR Tan.F64.CR.GenAcc.certified]
   workNoFma := [prog Tan.ofTanCR Tan.F64.CR.GenAcc.certified]
 
@@ -567,19 +589,28 @@ def sinpi : Fam where
   F := Pi.pi64 .sin
   ladder := [pi64 .sin Pi.F64.Inst.sinpi_p26, pi64 .sin Pi.F64.Inst.sinpi_p9,
     pi64 .sin Pi.F64.Inst.sinpi_p2, pi64 .sin Pi.F64.Inst.sinpi_p0, pi64 .sin Pi.F64.Inst.sinpi_cr]
-  ladderNoFma := [pi64 .sin Pi.F64.Inst.sinpi_p0NoFma, pi64 .sin Pi.F64.Inst.sinpi_crNoFma]
+  ladderNoFma := [pi64 .sin Pi.F64.NoFma.Inst.sinpi_p26,
+    pi64 .sin Pi.F64.NoFma.Inst.sinpi_p9,
+    pi64 .sin Pi.F64.NoFma.Inst.sinpi_p2,
+    pi64 .sin Pi.F64.Inst.sinpi_p0NoFma, pi64 .sin Pi.F64.Inst.sinpi_crNoFma]
 
 def cospi : Fam where
   F := Pi.pi64 .cos
   ladder := [pi64 .cos Pi.F64.Inst.cospi_p26, pi64 .cos Pi.F64.Inst.cospi_p9,
     pi64 .cos Pi.F64.Inst.cospi_p2, pi64 .cos Pi.F64.Inst.cospi_p0, pi64 .cos Pi.F64.Inst.cospi_cr]
-  ladderNoFma := [pi64 .cos Pi.F64.Inst.cospi_p0NoFma, pi64 .cos Pi.F64.Inst.cospi_crNoFma]
+  ladderNoFma := [pi64 .cos Pi.F64.NoFma.Inst.cospi_p26,
+    pi64 .cos Pi.F64.NoFma.Inst.cospi_p9,
+    pi64 .cos Pi.F64.NoFma.Inst.cospi_p2,
+    pi64 .cos Pi.F64.Inst.cospi_p0NoFma, pi64 .cos Pi.F64.Inst.cospi_crNoFma]
 
 def tanpi : Fam where
   F := Pi.pi64 .tan
   ladder := [pi64 .tan Pi.F64.Inst.tanpi_p27, pi64 .tan Pi.F64.Inst.tanpi_p10,
     pi64 .tan Pi.F64.Inst.tanpi_p2, pi64 .tan Pi.F64.Inst.tanpi_p0, pi64 .tan Pi.F64.Inst.tanpi_cr]
-  ladderNoFma := [pi64 .tan Pi.F64.Inst.tanpi_p0NoFma, pi64 .tan Pi.F64.Inst.tanpi_crNoFma]
+  ladderNoFma := [pi64 .tan Pi.F64.NoFma.Inst.tanpi_p27,
+    pi64 .tan Pi.F64.NoFma.Inst.tanpi_p10,
+    pi64 .tan Pi.F64.NoFma.Inst.tanpi_p2,
+    pi64 .tan Pi.F64.Inst.tanpi_p0NoFma, pi64 .tan Pi.F64.Inst.tanpi_crNoFma]
 
 def exp2 : Fam where
   F := Exp2.exp2
