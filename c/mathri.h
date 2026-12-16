@@ -509,7 +509,12 @@ MATHRI_GRID64(MATHRI_DECL64, exp)
    x < 0 and -inf give NaN, +inf gives +inf, NaN gives NaN.
    mathri_log2_cr runs mathri_log2_cr (Lean: Mathri.Log2.F64.Inst.cr (axiom: Mathri.TMD.log2_tmd)),
    mathri_log2_p0 runs mathri_log2_p0 (Lean: Mathri.Log2.F64.Inst.p0),
-   mathri_log2_p1..p51 run mathri_log2_p1 (Lean: Mathri.Log2.F64.P1.Gen.p1).
+   mathri_log2_p1..p2 run mathri_log2_p1 (Lean: Mathri.Log2.F64.P1.Gen.p1),
+   mathri_log2_p3..p25 run mathri_log2_p3 (Lean: Mathri.Log2.F64.P3.Gen.p3),
+   mathri_log2_p26..p51 run mathri_log2_p26 (Lean: Mathri.Log2.F64.P26.Gen.p26).
+   Without hardware FMA: mathri_log2_cr runs mathri_log2_cr (Lean: Mathri.Log2.F64.Inst.crNoFma (axiom: Mathri.TMD.log2_tmd)),
+   mathri_log2_p0 runs mathri_log2_p0 (Lean: Mathri.Log2.F64.Inst.p0NoFma),
+   mathri_log2_p1..p51 run mathri_log2_p1 (Lean: Mathri.Log2.F64.P1.Gen.p1NoFma).
    The versions _x2/_x4/_x8 run the same programs lane by lane. */
 MATHRI_GRID64(MATHRI_DECL64, log2)
 
@@ -518,7 +523,12 @@ MATHRI_GRID64(MATHRI_DECL64, log2)
    x < 0 and -inf give NaN, +inf gives +inf, NaN gives NaN.
    mathri_log_cr runs mathri_log_cr (Lean: Mathri.Log.F64.Inst.cr (axiom: Mathri.TMD.log_tmd)),
    mathri_log_p0 runs mathri_log_p0 (Lean: Mathri.Log.F64.Inst.p0),
-   mathri_log_p1..p51 run mathri_log_p1 (Lean: Mathri.Log.F64.P1.Gen.p1).
+   mathri_log_p1..p2 run mathri_log_p1 (Lean: Mathri.Log.F64.P1.Gen.p1),
+   mathri_log_p3..p25 run mathri_log_p3 (Lean: Mathri.Log.F64.P3.Gen.p3),
+   mathri_log_p26..p51 run mathri_log_p26 (Lean: Mathri.Log.F64.P26.Gen.p26).
+   Without hardware FMA: mathri_log_cr runs mathri_log_cr (Lean: Mathri.Log.F64.Inst.crNoFma (axiom: Mathri.TMD.log_tmd)),
+   mathri_log_p0 runs mathri_log_p0 (Lean: Mathri.Log.F64.Inst.p0NoFma),
+   mathri_log_p1..p51 run mathri_log_p1 (Lean: Mathri.Log.F64.P1.Gen.p1NoFma).
    The versions _x2/_x4/_x8 run the same programs lane by lane. */
 MATHRI_GRID64(MATHRI_DECL64, log)
 
@@ -2792,6 +2802,38 @@ mathri_f64x4 mathri_impl_exp_cr_x4(mathri_f64x4 x);
 #ifdef MATHRI_VEC512
 mathri_f64x8 mathri_impl_exp_cr_x8(mathri_f64x8 x);
 #endif
+#if MATHRI_FMA
+double mathri_impl_log2_p26(double x);
+#endif
+#if MATHRI_FMA
+mathri_f64x2 mathri_impl_log2_p26_x2(mathri_f64x2 x);
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+mathri_f64x4 mathri_impl_log2_p26_x4(mathri_f64x4 x);
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+mathri_f64x8 mathri_impl_log2_p26_x8(mathri_f64x8 x);
+#endif
+#endif
+#if MATHRI_FMA
+double mathri_impl_log2_p3(double x);
+#endif
+#if MATHRI_FMA
+mathri_f64x2 mathri_impl_log2_p3_x2(mathri_f64x2 x);
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+mathri_f64x4 mathri_impl_log2_p3_x4(mathri_f64x4 x);
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+mathri_f64x8 mathri_impl_log2_p3_x8(mathri_f64x8 x);
+#endif
+#endif
 double mathri_impl_log2_p1(double x);
 mathri_f64x2 mathri_impl_log2_p1_x2(mathri_f64x2 x);
 #ifdef MATHRI_VEC256
@@ -2815,6 +2857,38 @@ mathri_f64x4 mathri_impl_log2_cr_x4(mathri_f64x4 x);
 #endif
 #ifdef MATHRI_VEC512
 mathri_f64x8 mathri_impl_log2_cr_x8(mathri_f64x8 x);
+#endif
+#if MATHRI_FMA
+double mathri_impl_log_p26(double x);
+#endif
+#if MATHRI_FMA
+mathri_f64x2 mathri_impl_log_p26_x2(mathri_f64x2 x);
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+mathri_f64x4 mathri_impl_log_p26_x4(mathri_f64x4 x);
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+mathri_f64x8 mathri_impl_log_p26_x8(mathri_f64x8 x);
+#endif
+#endif
+#if MATHRI_FMA
+double mathri_impl_log_p3(double x);
+#endif
+#if MATHRI_FMA
+mathri_f64x2 mathri_impl_log_p3_x2(mathri_f64x2 x);
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+mathri_f64x4 mathri_impl_log_p3_x4(mathri_f64x4 x);
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+mathri_f64x8 mathri_impl_log_p3_x8(mathri_f64x8 x);
+#endif
 #endif
 double mathri_impl_log_p1(double x);
 mathri_f64x2 mathri_impl_log_p1_x2(mathri_f64x2 x);

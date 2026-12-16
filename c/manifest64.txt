@@ -39,9 +39,13 @@ mathri_exp_p9 9 fma
 mathri_exp_p1 1 fma
 mathri_exp_p0 0 any
 mathri_exp_cr cr any
+mathri_log2_p26 26 fma
+mathri_log2_p3 3 fma
 mathri_log2_p1 1 any
 mathri_log2_p0 0 any
 mathri_log2_cr cr any
+mathri_log_p26 26 fma
+mathri_log_p3 3 fma
 mathri_log_p1 1 any
 mathri_log_p0 0 any
 mathri_log_cr cr any

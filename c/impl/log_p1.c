@@ -576,6 +576,7 @@ MATHRI_IMPL mathri_f64x8 mathri_impl_log_p1_x8(mathri_f64x8 x) {
 /* The public names that run it. */
 MATHRI_THUNK64(log, p1, log_p1)
 MATHRI_THUNK64(log, p2, log_p1)
+#if !MATHRI_FMA
 MATHRI_THUNK64(log, p3, log_p1)
 MATHRI_THUNK64(log, p4, log_p1)
 MATHRI_THUNK64(log, p5, log_p1)
@@ -625,3 +626,4 @@ MATHRI_THUNK64(log, p48, log_p1)
 MATHRI_THUNK64(log, p49, log_p1)
 MATHRI_THUNK64(log, p50, log_p1)
 MATHRI_THUNK64(log, p51, log_p1)
+#endif

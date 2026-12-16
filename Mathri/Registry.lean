@@ -84,6 +84,8 @@ public import Mathri.Log2.F32.CR.CellPoly.Gen
 public import Mathri.Log2.F32.P0.Gen
 public import Mathri.Log2.F64.Inst
 public import Mathri.Log2.F64.P1.Gen
+public import Mathri.Log2.F64.P3.Gen
+public import Mathri.Log2.F64.P26.Gen
 public import Mathri.Log2.F32.P1.Gen
 public import Mathri.Log2.F32.P6.Gen
 public import Mathri.Log2.F32.P16.Gen
@@ -139,6 +141,8 @@ public import Mathri.Sinh.F64.P0.GenTanh
 public import Mathri.Sinh.F64.CR.Inst
 public import Mathri.Sinh.Promise
 public import Mathri.Log.F64.P1.Gen
+public import Mathri.Log.F64.P3.Gen
+public import Mathri.Log.F64.P26.Gen
 public import Mathri.Log.F32.P1.Gen
 public import Mathri.Log.F32.P6.Gen
 public import Mathri.Log.F32.P16.Gen
@@ -465,13 +469,15 @@ def exp : Fam where
 
 def log2 : Fam where
   F := Log2.log2
-  ladder := [mem Log2.ofLog2 NoFma.forLog2P1 Log2.F64.P1.Gen.p1,
+  ladder := [sole Log2.ofLog2 Log2.F64.P26.Gen.p26, sole Log2.ofLog2 Log2.F64.P3.Gen.p3,
+    mem Log2.ofLog2 NoFma.forLog2P1 Log2.F64.P1.Gen.p1,
     mem Log2.ofLog2 NoFma.forLog2P0 Log2.F64.Inst.p0,
     mem Log2.ofLog2CR NoFma.forLog2CR Log2.F64.Inst.cr]
 
 def log : Fam where
   F := Log.log
-  ladder := [mem Log.ofLog NoFma.forLogP1 Log.F64.P1.Gen.p1,
+  ladder := [sole Log.ofLog Log.F64.P26.Gen.p26, sole Log.ofLog Log.F64.P3.Gen.p3,
+    mem Log.ofLog NoFma.forLogP1 Log.F64.P1.Gen.p1,
     mem Log.ofLog NoFma.forLogP0 Log.F64.Inst.p0,
     mem Log.ofLogCR NoFma.forLogCR Log.F64.Inst.cr]
 

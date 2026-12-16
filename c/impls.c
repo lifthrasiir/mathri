@@ -2300,6 +2300,38 @@ const mathri_impl mathri_impls[] = {
 #endif
 #endif
 #if MATHRI_FMA
+  {"mathri_log2_p26", "log2", 64, 26, 0.0, 1, 1, 0u, "Mathri.Log2.F64.P26.Gen.p26", 0, (mathri_fnptr)mathri_impl_log2_p26},
+#endif
+#if MATHRI_FMA
+  {"mathri_log2_p26", "log2", 64, 26, 0.0, 2, 1, 0u, "Mathri.Log2.F64.P26.Gen.p26", 0, (mathri_fnptr)mathri_impl_log2_p26_x2},
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+  {"mathri_log2_p26", "log2", 64, 26, 0.0, 4, 1, 0u, "Mathri.Log2.F64.P26.Gen.p26", 0, (mathri_fnptr)mathri_impl_log2_p26_x4},
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+  {"mathri_log2_p26", "log2", 64, 26, 0.0, 8, 1, 0u, "Mathri.Log2.F64.P26.Gen.p26", 0, (mathri_fnptr)mathri_impl_log2_p26_x8},
+#endif
+#endif
+#if MATHRI_FMA
+  {"mathri_log2_p3", "log2", 64, 3, 0.0, 1, 1, 0u, "Mathri.Log2.F64.P3.Gen.p3", 0, (mathri_fnptr)mathri_impl_log2_p3},
+#endif
+#if MATHRI_FMA
+  {"mathri_log2_p3", "log2", 64, 3, 0.0, 2, 1, 0u, "Mathri.Log2.F64.P3.Gen.p3", 0, (mathri_fnptr)mathri_impl_log2_p3_x2},
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+  {"mathri_log2_p3", "log2", 64, 3, 0.0, 4, 1, 0u, "Mathri.Log2.F64.P3.Gen.p3", 0, (mathri_fnptr)mathri_impl_log2_p3_x4},
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+  {"mathri_log2_p3", "log2", 64, 3, 0.0, 8, 1, 0u, "Mathri.Log2.F64.P3.Gen.p3", 0, (mathri_fnptr)mathri_impl_log2_p3_x8},
+#endif
+#endif
+#if MATHRI_FMA
   {"mathri_log2_p1", "log2", 64, 1, 0.0, 1, 1, 0u, "Mathri.Log2.F64.P1.Gen.p1", 0, (mathri_fnptr)mathri_impl_log2_p1},
 #else
   {"mathri_log2_p1", "log2", 64, 1, 0.0, 1, 1, MATHRI_IMPL_NOFMA, "Mathri.Log2.F64.P1.Gen.p1NoFma", 0, (mathri_fnptr)mathri_impl_log2_p1},
@@ -2369,6 +2401,38 @@ const mathri_impl mathri_impls[] = {
   {"mathri_log2_cr", "log2", 64, -1, 0.0, 8, 1, 0u, "Mathri.Log2.F64.Inst.cr", "Mathri.TMD.log2_tmd", (mathri_fnptr)mathri_impl_log2_cr_x8},
 #else
   {"mathri_log2_cr", "log2", 64, -1, 0.0, 8, 1, MATHRI_IMPL_NOFMA, "Mathri.Log2.F64.Inst.crNoFma", "Mathri.TMD.log2_tmd", (mathri_fnptr)mathri_impl_log2_cr_x8},
+#endif
+#endif
+#if MATHRI_FMA
+  {"mathri_log_p26", "log", 64, 26, 0.0, 1, 1, 0u, "Mathri.Log.F64.P26.Gen.p26", 0, (mathri_fnptr)mathri_impl_log_p26},
+#endif
+#if MATHRI_FMA
+  {"mathri_log_p26", "log", 64, 26, 0.0, 2, 1, 0u, "Mathri.Log.F64.P26.Gen.p26", 0, (mathri_fnptr)mathri_impl_log_p26_x2},
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+  {"mathri_log_p26", "log", 64, 26, 0.0, 4, 1, 0u, "Mathri.Log.F64.P26.Gen.p26", 0, (mathri_fnptr)mathri_impl_log_p26_x4},
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+  {"mathri_log_p26", "log", 64, 26, 0.0, 8, 1, 0u, "Mathri.Log.F64.P26.Gen.p26", 0, (mathri_fnptr)mathri_impl_log_p26_x8},
+#endif
+#endif
+#if MATHRI_FMA
+  {"mathri_log_p3", "log", 64, 3, 0.0, 1, 1, 0u, "Mathri.Log.F64.P3.Gen.p3", 0, (mathri_fnptr)mathri_impl_log_p3},
+#endif
+#if MATHRI_FMA
+  {"mathri_log_p3", "log", 64, 3, 0.0, 2, 1, 0u, "Mathri.Log.F64.P3.Gen.p3", 0, (mathri_fnptr)mathri_impl_log_p3_x2},
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+  {"mathri_log_p3", "log", 64, 3, 0.0, 4, 1, 0u, "Mathri.Log.F64.P3.Gen.p3", 0, (mathri_fnptr)mathri_impl_log_p3_x4},
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+  {"mathri_log_p3", "log", 64, 3, 0.0, 8, 1, 0u, "Mathri.Log.F64.P3.Gen.p3", 0, (mathri_fnptr)mathri_impl_log_p3_x8},
 #endif
 #endif
 #if MATHRI_FMA
@@ -8014,108 +8078,500 @@ MATHRI_EXPORT64(log2, cr, log2_cr)
 MATHRI_EXPORT64(log2, p0, log2_p0)
 MATHRI_EXPORT64(log2, p1, log2_p1)
 MATHRI_EXPORT64(log2, p2, log2_p1)
+#if MATHRI_FMA
+MATHRI_EXPORT64(log2, p3, log2_p3)
+#else
 MATHRI_EXPORT64(log2, p3, log2_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log2, p4, log2_p3)
+#else
 MATHRI_EXPORT64(log2, p4, log2_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log2, p5, log2_p3)
+#else
 MATHRI_EXPORT64(log2, p5, log2_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log2, p6, log2_p3)
+#else
 MATHRI_EXPORT64(log2, p6, log2_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log2, p7, log2_p3)
+#else
 MATHRI_EXPORT64(log2, p7, log2_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log2, p8, log2_p3)
+#else
 MATHRI_EXPORT64(log2, p8, log2_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log2, p9, log2_p3)
+#else
 MATHRI_EXPORT64(log2, p9, log2_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log2, p10, log2_p3)
+#else
 MATHRI_EXPORT64(log2, p10, log2_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log2, p11, log2_p3)
+#else
 MATHRI_EXPORT64(log2, p11, log2_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log2, p12, log2_p3)
+#else
 MATHRI_EXPORT64(log2, p12, log2_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log2, p13, log2_p3)
+#else
 MATHRI_EXPORT64(log2, p13, log2_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log2, p14, log2_p3)
+#else
 MATHRI_EXPORT64(log2, p14, log2_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log2, p15, log2_p3)
+#else
 MATHRI_EXPORT64(log2, p15, log2_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log2, p16, log2_p3)
+#else
 MATHRI_EXPORT64(log2, p16, log2_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log2, p17, log2_p3)
+#else
 MATHRI_EXPORT64(log2, p17, log2_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log2, p18, log2_p3)
+#else
 MATHRI_EXPORT64(log2, p18, log2_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log2, p19, log2_p3)
+#else
 MATHRI_EXPORT64(log2, p19, log2_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log2, p20, log2_p3)
+#else
 MATHRI_EXPORT64(log2, p20, log2_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log2, p21, log2_p3)
+#else
 MATHRI_EXPORT64(log2, p21, log2_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log2, p22, log2_p3)
+#else
 MATHRI_EXPORT64(log2, p22, log2_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log2, p23, log2_p3)
+#else
 MATHRI_EXPORT64(log2, p23, log2_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log2, p24, log2_p3)
+#else
 MATHRI_EXPORT64(log2, p24, log2_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log2, p25, log2_p3)
+#else
 MATHRI_EXPORT64(log2, p25, log2_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log2, p26, log2_p26)
+#else
 MATHRI_EXPORT64(log2, p26, log2_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log2, p27, log2_p26)
+#else
 MATHRI_EXPORT64(log2, p27, log2_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log2, p28, log2_p26)
+#else
 MATHRI_EXPORT64(log2, p28, log2_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log2, p29, log2_p26)
+#else
 MATHRI_EXPORT64(log2, p29, log2_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log2, p30, log2_p26)
+#else
 MATHRI_EXPORT64(log2, p30, log2_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log2, p31, log2_p26)
+#else
 MATHRI_EXPORT64(log2, p31, log2_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log2, p32, log2_p26)
+#else
 MATHRI_EXPORT64(log2, p32, log2_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log2, p33, log2_p26)
+#else
 MATHRI_EXPORT64(log2, p33, log2_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log2, p34, log2_p26)
+#else
 MATHRI_EXPORT64(log2, p34, log2_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log2, p35, log2_p26)
+#else
 MATHRI_EXPORT64(log2, p35, log2_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log2, p36, log2_p26)
+#else
 MATHRI_EXPORT64(log2, p36, log2_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log2, p37, log2_p26)
+#else
 MATHRI_EXPORT64(log2, p37, log2_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log2, p38, log2_p26)
+#else
 MATHRI_EXPORT64(log2, p38, log2_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log2, p39, log2_p26)
+#else
 MATHRI_EXPORT64(log2, p39, log2_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log2, p40, log2_p26)
+#else
 MATHRI_EXPORT64(log2, p40, log2_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log2, p41, log2_p26)
+#else
 MATHRI_EXPORT64(log2, p41, log2_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log2, p42, log2_p26)
+#else
 MATHRI_EXPORT64(log2, p42, log2_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log2, p43, log2_p26)
+#else
 MATHRI_EXPORT64(log2, p43, log2_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log2, p44, log2_p26)
+#else
 MATHRI_EXPORT64(log2, p44, log2_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log2, p45, log2_p26)
+#else
 MATHRI_EXPORT64(log2, p45, log2_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log2, p46, log2_p26)
+#else
 MATHRI_EXPORT64(log2, p46, log2_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log2, p47, log2_p26)
+#else
 MATHRI_EXPORT64(log2, p47, log2_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log2, p48, log2_p26)
+#else
 MATHRI_EXPORT64(log2, p48, log2_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log2, p49, log2_p26)
+#else
 MATHRI_EXPORT64(log2, p49, log2_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log2, p50, log2_p26)
+#else
 MATHRI_EXPORT64(log2, p50, log2_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log2, p51, log2_p26)
+#else
 MATHRI_EXPORT64(log2, p51, log2_p1)
+#endif
 MATHRI_EXPORT64(log, cr, log_cr)
 MATHRI_EXPORT64(log, p0, log_p0)
 MATHRI_EXPORT64(log, p1, log_p1)
 MATHRI_EXPORT64(log, p2, log_p1)
+#if MATHRI_FMA
+MATHRI_EXPORT64(log, p3, log_p3)
+#else
 MATHRI_EXPORT64(log, p3, log_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log, p4, log_p3)
+#else
 MATHRI_EXPORT64(log, p4, log_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log, p5, log_p3)
+#else
 MATHRI_EXPORT64(log, p5, log_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log, p6, log_p3)
+#else
 MATHRI_EXPORT64(log, p6, log_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log, p7, log_p3)
+#else
 MATHRI_EXPORT64(log, p7, log_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log, p8, log_p3)
+#else
 MATHRI_EXPORT64(log, p8, log_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log, p9, log_p3)
+#else
 MATHRI_EXPORT64(log, p9, log_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log, p10, log_p3)
+#else
 MATHRI_EXPORT64(log, p10, log_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log, p11, log_p3)
+#else
 MATHRI_EXPORT64(log, p11, log_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log, p12, log_p3)
+#else
 MATHRI_EXPORT64(log, p12, log_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log, p13, log_p3)
+#else
 MATHRI_EXPORT64(log, p13, log_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log, p14, log_p3)
+#else
 MATHRI_EXPORT64(log, p14, log_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log, p15, log_p3)
+#else
 MATHRI_EXPORT64(log, p15, log_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log, p16, log_p3)
+#else
 MATHRI_EXPORT64(log, p16, log_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log, p17, log_p3)
+#else
 MATHRI_EXPORT64(log, p17, log_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log, p18, log_p3)
+#else
 MATHRI_EXPORT64(log, p18, log_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log, p19, log_p3)
+#else
 MATHRI_EXPORT64(log, p19, log_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log, p20, log_p3)
+#else
 MATHRI_EXPORT64(log, p20, log_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log, p21, log_p3)
+#else
 MATHRI_EXPORT64(log, p21, log_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log, p22, log_p3)
+#else
 MATHRI_EXPORT64(log, p22, log_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log, p23, log_p3)
+#else
 MATHRI_EXPORT64(log, p23, log_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log, p24, log_p3)
+#else
 MATHRI_EXPORT64(log, p24, log_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log, p25, log_p3)
+#else
 MATHRI_EXPORT64(log, p25, log_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log, p26, log_p26)
+#else
 MATHRI_EXPORT64(log, p26, log_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log, p27, log_p26)
+#else
 MATHRI_EXPORT64(log, p27, log_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log, p28, log_p26)
+#else
 MATHRI_EXPORT64(log, p28, log_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log, p29, log_p26)
+#else
 MATHRI_EXPORT64(log, p29, log_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log, p30, log_p26)
+#else
 MATHRI_EXPORT64(log, p30, log_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log, p31, log_p26)
+#else
 MATHRI_EXPORT64(log, p31, log_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log, p32, log_p26)
+#else
 MATHRI_EXPORT64(log, p32, log_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log, p33, log_p26)
+#else
 MATHRI_EXPORT64(log, p33, log_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log, p34, log_p26)
+#else
 MATHRI_EXPORT64(log, p34, log_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log, p35, log_p26)
+#else
 MATHRI_EXPORT64(log, p35, log_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log, p36, log_p26)
+#else
 MATHRI_EXPORT64(log, p36, log_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log, p37, log_p26)
+#else
 MATHRI_EXPORT64(log, p37, log_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log, p38, log_p26)
+#else
 MATHRI_EXPORT64(log, p38, log_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log, p39, log_p26)
+#else
 MATHRI_EXPORT64(log, p39, log_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log, p40, log_p26)
+#else
 MATHRI_EXPORT64(log, p40, log_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log, p41, log_p26)
+#else
 MATHRI_EXPORT64(log, p41, log_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log, p42, log_p26)
+#else
 MATHRI_EXPORT64(log, p42, log_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log, p43, log_p26)
+#else
 MATHRI_EXPORT64(log, p43, log_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log, p44, log_p26)
+#else
 MATHRI_EXPORT64(log, p44, log_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log, p45, log_p26)
+#else
 MATHRI_EXPORT64(log, p45, log_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log, p46, log_p26)
+#else
 MATHRI_EXPORT64(log, p46, log_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log, p47, log_p26)
+#else
 MATHRI_EXPORT64(log, p47, log_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log, p48, log_p26)
+#else
 MATHRI_EXPORT64(log, p48, log_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log, p49, log_p26)
+#else
 MATHRI_EXPORT64(log, p49, log_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log, p50, log_p26)
+#else
 MATHRI_EXPORT64(log, p50, log_p1)
+#endif
+#if MATHRI_FMA
+MATHRI_EXPORT64(log, p51, log_p26)
+#else
 MATHRI_EXPORT64(log, p51, log_p1)
+#endif
 MATHRI_EXPORT64(hypot, cr, hypot_cr)
 MATHRI_EXPORT64(hypot, p0, hypot_cr)
 MATHRI_EXPORT64(hypot, p1, hypot_cr)

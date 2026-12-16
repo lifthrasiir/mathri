@@ -699,6 +699,9 @@ public import Mathri.Log.F64.P0.NoFma
 public import Mathri.Log.F64.P1.Gen
 public import Mathri.Log.F64.P1.NoFma
 public import Mathri.Log.F64.P1.Spec
+public import Mathri.Log.F64.P26.Gen
+public import Mathri.Log.F64.P3.Gen
+public import Mathri.Log.F64.PnSpec
 public import Mathri.Log.F64.Spec
 public import Mathri.Log.Promise
 public import Mathri.Log.Spec
@@ -789,6 +792,17 @@ public import Mathri.Log2.F64.P1.NoFma.Kernel
 public import Mathri.Log2.F64.P1.NoFma.Red
 public import Mathri.Log2.F64.P1.Spec
 public import Mathri.Log2.F64.P1.Table
+public import Mathri.Log2.F64.P26.Data
+public import Mathri.Log2.F64.P26.Gen
+public import Mathri.Log2.F64.P26.Kernel
+public import Mathri.Log2.F64.P3.Data
+public import Mathri.Log2.F64.P3.Gen
+public import Mathri.Log2.F64.P3.Kernel
+public import Mathri.Log2.F64.PnCore
+public import Mathri.Log2.F64.PnErr
+public import Mathri.Log2.F64.PnFn
+public import Mathri.Log2.F64.PnSpec
+public import Mathri.Log2.F64.PnTable
 public import Mathri.Log2.F64.Red
 public import Mathri.Log2.F64.Spec
 public import Mathri.Log2.F64.Table
