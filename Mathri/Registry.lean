@@ -92,6 +92,12 @@ public import Mathri.Atan2.F64.CR.Inst
 public import Mathri.Atan2.F64.P0.Inst
 public import Mathri.Atan.F64.P0.Inst
 public import Mathri.Atan.F64.P0.SqInst
+public import Mathri.Atan.F64.P2.Inst
+public import Mathri.Atan.F64.P3.Inst
+public import Mathri.Atan.F64.P10.Inst
+public import Mathri.Atan.F64.P12.Inst
+public import Mathri.Atan.F64.P26.Inst
+public import Mathri.Atan.F64.P27.Inst
 public import Mathri.Atan.Promise
 public import Mathri.Asinh.F32.Inst
 public import Mathri.Asinh.F32.CR.CellPoly.Inst
@@ -446,21 +452,42 @@ def hypot : Fam where
 
 def atan : Fam where
   F := Atan.atan
-  ladder := [memV Atan.ofAtan Atan.F64.P0.Inst.atan_p0 Atan.F64.P0.Inst.atan_p0_spmd
+  ladder := [
+    memNV Atan.ofAtan Atan.F64.P27.Inst.atan_p27 Atan.F64.P27.Inst.atan_p27NoFma
+      Atan.F64.P27.Inst.atan_p27NoFma_spmd,
+    memNV Atan.ofAtan Atan.F64.P12.Inst.atan_p12 Atan.F64.P12.Inst.atan_p12NoFma
+      Atan.F64.P12.Inst.atan_p12NoFma_spmd,
+    memNV Atan.ofAtan Atan.F64.P3.Inst.atan_p3 Atan.F64.P3.Inst.atan_p3NoFma
+      Atan.F64.P3.Inst.atan_p3NoFma_spmd,
+    memV Atan.ofAtan Atan.F64.P0.Inst.atan_p0 Atan.F64.P0.Inst.atan_p0_spmd
       Atan.F64.P0.Inst.atan_p0NoFma Atan.F64.P0.Inst.atan_p0NoFma_spmd,
     memV Atan.ofAtanCR Atan.F64.CR.Inst.atan_cr Atan.F64.CR.Inst.atan_cr_spmd
       Atan.F64.CR.Inst.atan_crNoFma Atan.F64.CR.Inst.atan_crNoFma_spmd]
 
 def asin : Fam where
   F := Atan.asin
-  ladder := [memNV Atan.ofAsin Atan.F64.P0.SqInst.asin_p0 Atan.F64.P0.Inst.asin_p0NoFma
+  ladder := [
+    memNV Atan.ofAsin Atan.F64.P26.Inst.asin_p26 Atan.F64.P26.Inst.asin_p26NoFma
+      Atan.F64.P26.Inst.asin_p26NoFma_spmd,
+    memNV Atan.ofAsin Atan.F64.P10.Inst.asin_p10 Atan.F64.P10.Inst.asin_p10NoFma
+      Atan.F64.P10.Inst.asin_p10NoFma_spmd,
+    memNV Atan.ofAsin Atan.F64.P2.Inst.asin_p2 Atan.F64.P2.Inst.asin_p2NoFma
+      Atan.F64.P2.Inst.asin_p2NoFma_spmd,
+    memNV Atan.ofAsin Atan.F64.P0.SqInst.asin_p0 Atan.F64.P0.Inst.asin_p0NoFma
       Atan.F64.P0.Inst.asin_p0NoFma_spmd,
     memV Atan.ofAsinCR Atan.F64.CR.Inst.asin_cr Atan.F64.CR.Inst.asin_cr_spmd
       Atan.F64.CR.Inst.asin_crNoFma Atan.F64.CR.Inst.asin_crNoFma_spmd]
 
 def acos : Fam where
   F := Atan.acos
-  ladder := [memNV Atan.ofAcos Atan.F64.P0.SqInst.acos_p0 Atan.F64.P0.Inst.acos_p0NoFma
+  ladder := [
+    memNV Atan.ofAcos Atan.F64.P26.Inst.acos_p26 Atan.F64.P26.Inst.acos_p26NoFma
+      Atan.F64.P26.Inst.acos_p26NoFma_spmd,
+    memNV Atan.ofAcos Atan.F64.P10.Inst.acos_p10 Atan.F64.P10.Inst.acos_p10NoFma
+      Atan.F64.P10.Inst.acos_p10NoFma_spmd,
+    memNV Atan.ofAcos Atan.F64.P2.Inst.acos_p2 Atan.F64.P2.Inst.acos_p2NoFma
+      Atan.F64.P2.Inst.acos_p2NoFma_spmd,
+    memNV Atan.ofAcos Atan.F64.P0.SqInst.acos_p0 Atan.F64.P0.Inst.acos_p0NoFma
       Atan.F64.P0.Inst.acos_p0NoFma_spmd,
     memV Atan.ofAcosCR Atan.F64.CR.Inst.acos_cr Atan.F64.CR.Inst.acos_cr_spmd
       Atan.F64.CR.Inst.acos_crNoFma Atan.F64.CR.Inst.acos_crNoFma_spmd]

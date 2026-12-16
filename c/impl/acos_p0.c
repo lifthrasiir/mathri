@@ -5,23 +5,23 @@
 #include "../inline/a64_ker_x2.h"
 #include "../inline/a64_ker_x4.h"
 #include "../inline/a64_ker_x8.h"
-#include "../inline/sq_tail.h"
 #include "../inline/a64_wlo.h"
 #include "../inline/a64_sqrt.h"
 #include "../inline/a64_diva.h"
 #include "../inline/a64_whi.h"
-#include "../inline/sq_tail_x2.h"
 #include "../inline/a64_wlo_x2.h"
 #include "../inline/a64_whi_x2.h"
 #include "../inline/a64_sqrt_x2.h"
-#include "../inline/sq_tail_x4.h"
 #include "../inline/a64_wlo_x4.h"
 #include "../inline/a64_whi_x4.h"
 #include "../inline/a64_sqrt_x4.h"
-#include "../inline/sq_tail_x8.h"
 #include "../inline/a64_wlo_x8.h"
 #include "../inline/a64_whi_x8.h"
 #include "../inline/a64_sqrt_x8.h"
+#include "../inline/sq_tail.h"
+#include "../inline/sq_tail_x2.h"
+#include "../inline/sq_tail_x4.h"
+#include "../inline/sq_tail_x8.h"
 
 /* mathri_impl_acos_p0: mathri_acos_p0, within 2^0 ulp.
    Lean: Mathri.Atan.F64.P0.SqInst.acos_p0
@@ -574,53 +574,3 @@ MATHRI_IMPL mathri_f64x8 mathri_impl_acos_p0_x8(mathri_f64x8 x) {
 /* The public names that run it. */
 MATHRI_THUNK64(acos, p0, acos_p0)
 MATHRI_THUNK64(acos, p1, acos_p0)
-MATHRI_THUNK64(acos, p2, acos_p0)
-MATHRI_THUNK64(acos, p3, acos_p0)
-MATHRI_THUNK64(acos, p4, acos_p0)
-MATHRI_THUNK64(acos, p5, acos_p0)
-MATHRI_THUNK64(acos, p6, acos_p0)
-MATHRI_THUNK64(acos, p7, acos_p0)
-MATHRI_THUNK64(acos, p8, acos_p0)
-MATHRI_THUNK64(acos, p9, acos_p0)
-MATHRI_THUNK64(acos, p10, acos_p0)
-MATHRI_THUNK64(acos, p11, acos_p0)
-MATHRI_THUNK64(acos, p12, acos_p0)
-MATHRI_THUNK64(acos, p13, acos_p0)
-MATHRI_THUNK64(acos, p14, acos_p0)
-MATHRI_THUNK64(acos, p15, acos_p0)
-MATHRI_THUNK64(acos, p16, acos_p0)
-MATHRI_THUNK64(acos, p17, acos_p0)
-MATHRI_THUNK64(acos, p18, acos_p0)
-MATHRI_THUNK64(acos, p19, acos_p0)
-MATHRI_THUNK64(acos, p20, acos_p0)
-MATHRI_THUNK64(acos, p21, acos_p0)
-MATHRI_THUNK64(acos, p22, acos_p0)
-MATHRI_THUNK64(acos, p23, acos_p0)
-MATHRI_THUNK64(acos, p24, acos_p0)
-MATHRI_THUNK64(acos, p25, acos_p0)
-MATHRI_THUNK64(acos, p26, acos_p0)
-MATHRI_THUNK64(acos, p27, acos_p0)
-MATHRI_THUNK64(acos, p28, acos_p0)
-MATHRI_THUNK64(acos, p29, acos_p0)
-MATHRI_THUNK64(acos, p30, acos_p0)
-MATHRI_THUNK64(acos, p31, acos_p0)
-MATHRI_THUNK64(acos, p32, acos_p0)
-MATHRI_THUNK64(acos, p33, acos_p0)
-MATHRI_THUNK64(acos, p34, acos_p0)
-MATHRI_THUNK64(acos, p35, acos_p0)
-MATHRI_THUNK64(acos, p36, acos_p0)
-MATHRI_THUNK64(acos, p37, acos_p0)
-MATHRI_THUNK64(acos, p38, acos_p0)
-MATHRI_THUNK64(acos, p39, acos_p0)
-MATHRI_THUNK64(acos, p40, acos_p0)
-MATHRI_THUNK64(acos, p41, acos_p0)
-MATHRI_THUNK64(acos, p42, acos_p0)
-MATHRI_THUNK64(acos, p43, acos_p0)
-MATHRI_THUNK64(acos, p44, acos_p0)
-MATHRI_THUNK64(acos, p45, acos_p0)
-MATHRI_THUNK64(acos, p46, acos_p0)
-MATHRI_THUNK64(acos, p47, acos_p0)
-MATHRI_THUNK64(acos, p48, acos_p0)
-MATHRI_THUNK64(acos, p49, acos_p0)
-MATHRI_THUNK64(acos, p50, acos_p0)
-MATHRI_THUNK64(acos, p51, acos_p0)

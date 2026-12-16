@@ -5,23 +5,23 @@
 #include "../inline/a64_ker_x2.h"
 #include "../inline/a64_ker_x4.h"
 #include "../inline/a64_ker_x8.h"
-#include "../inline/sq_tail.h"
 #include "../inline/a64_wlo.h"
 #include "../inline/a64_sqrt.h"
 #include "../inline/a64_diva.h"
 #include "../inline/a64_whi.h"
-#include "../inline/sq_tail_x2.h"
 #include "../inline/a64_wlo_x2.h"
 #include "../inline/a64_whi_x2.h"
 #include "../inline/a64_sqrt_x2.h"
-#include "../inline/sq_tail_x4.h"
 #include "../inline/a64_wlo_x4.h"
 #include "../inline/a64_whi_x4.h"
 #include "../inline/a64_sqrt_x4.h"
-#include "../inline/sq_tail_x8.h"
 #include "../inline/a64_wlo_x8.h"
 #include "../inline/a64_whi_x8.h"
 #include "../inline/a64_sqrt_x8.h"
+#include "../inline/sq_tail.h"
+#include "../inline/sq_tail_x2.h"
+#include "../inline/sq_tail_x4.h"
+#include "../inline/sq_tail_x8.h"
 
 /* mathri_impl_asin_p0: mathri_asin_p0, within 2^0 ulp.
    Lean: Mathri.Atan.F64.P0.SqInst.asin_p0
@@ -417,53 +417,3 @@ MATHRI_IMPL mathri_f64x8 mathri_impl_asin_p0_x8(mathri_f64x8 x) {
 /* The public names that run it. */
 MATHRI_THUNK64(asin, p0, asin_p0)
 MATHRI_THUNK64(asin, p1, asin_p0)
-MATHRI_THUNK64(asin, p2, asin_p0)
-MATHRI_THUNK64(asin, p3, asin_p0)
-MATHRI_THUNK64(asin, p4, asin_p0)
-MATHRI_THUNK64(asin, p5, asin_p0)
-MATHRI_THUNK64(asin, p6, asin_p0)
-MATHRI_THUNK64(asin, p7, asin_p0)
-MATHRI_THUNK64(asin, p8, asin_p0)
-MATHRI_THUNK64(asin, p9, asin_p0)
-MATHRI_THUNK64(asin, p10, asin_p0)
-MATHRI_THUNK64(asin, p11, asin_p0)
-MATHRI_THUNK64(asin, p12, asin_p0)
-MATHRI_THUNK64(asin, p13, asin_p0)
-MATHRI_THUNK64(asin, p14, asin_p0)
-MATHRI_THUNK64(asin, p15, asin_p0)
-MATHRI_THUNK64(asin, p16, asin_p0)
-MATHRI_THUNK64(asin, p17, asin_p0)
-MATHRI_THUNK64(asin, p18, asin_p0)
-MATHRI_THUNK64(asin, p19, asin_p0)
-MATHRI_THUNK64(asin, p20, asin_p0)
-MATHRI_THUNK64(asin, p21, asin_p0)
-MATHRI_THUNK64(asin, p22, asin_p0)
-MATHRI_THUNK64(asin, p23, asin_p0)
-MATHRI_THUNK64(asin, p24, asin_p0)
-MATHRI_THUNK64(asin, p25, asin_p0)
-MATHRI_THUNK64(asin, p26, asin_p0)
-MATHRI_THUNK64(asin, p27, asin_p0)
-MATHRI_THUNK64(asin, p28, asin_p0)
-MATHRI_THUNK64(asin, p29, asin_p0)
-MATHRI_THUNK64(asin, p30, asin_p0)
-MATHRI_THUNK64(asin, p31, asin_p0)
-MATHRI_THUNK64(asin, p32, asin_p0)
-MATHRI_THUNK64(asin, p33, asin_p0)
-MATHRI_THUNK64(asin, p34, asin_p0)
-MATHRI_THUNK64(asin, p35, asin_p0)
-MATHRI_THUNK64(asin, p36, asin_p0)
-MATHRI_THUNK64(asin, p37, asin_p0)
-MATHRI_THUNK64(asin, p38, asin_p0)
-MATHRI_THUNK64(asin, p39, asin_p0)
-MATHRI_THUNK64(asin, p40, asin_p0)
-MATHRI_THUNK64(asin, p41, asin_p0)
-MATHRI_THUNK64(asin, p42, asin_p0)
-MATHRI_THUNK64(asin, p43, asin_p0)
-MATHRI_THUNK64(asin, p44, asin_p0)
-MATHRI_THUNK64(asin, p45, asin_p0)
-MATHRI_THUNK64(asin, p46, asin_p0)
-MATHRI_THUNK64(asin, p47, asin_p0)
-MATHRI_THUNK64(asin, p48, asin_p0)
-MATHRI_THUNK64(asin, p49, asin_p0)
-MATHRI_THUNK64(asin, p50, asin_p0)
-MATHRI_THUNK64(asin, p51, asin_p0)
