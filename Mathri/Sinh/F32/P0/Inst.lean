@@ -1,7 +1,8 @@
 /-
 `mathri_sinhf_p0`, `mathri_coshf_p0` and `mathri_tanhf_p0`: faithful in every rounding mode with no
-axiom, with FMA (`sinhf_p0`, `coshf_p0`, `tanhf_p0` and their `…_any`), and their FMA-free variants
-(`…_p0NoFma`, `…_p0NoFma_any`). All have the words of `Mathri.Sinh.F32.Inst`, and the last
+axiom, with FMA (`sinhf_p0`, `coshf_p0`, `tanhf_p0` and their `…_any`), and FMA-free programs
+(`…_p0NoFma`, `…_p0NoFma_any`), printed as `mathri_<f>_p0_any`: without FMA the faster
+`Mathri.Sinh.F32.P0.NoFma.Inst` programs, proved in round-to-nearest, run them in the other modes. All have the words of `Mathri.Sinh.F32.Inst`, and the last
 rounding `Mathri.F32.rndBIR`: the conversion in round-to-nearest, on the words in the other modes
 (`Mathri.Sinh.F32.P0.Spec`, `Mathri.Sinh.F32.P0.TanhSpec`).
 -/
@@ -57,7 +58,7 @@ theorem sinhf_p0_any (m : Mathri.IR.Mode) : SinhSpec32 (sinhf_p0.fn.runM m) 0 :=
 
 /-- The FMA-free variant of `sinhf_p0`. -/
 def sinhf_p0NoFma : CertifiedSinhf where
-  fn := sinhfFnB S "mathri_sinhf_p0"
+  fn := sinhfFnB S "mathri_sinhf_p0_any"
   p := 0
   theorem_ := "Mathri.Sinh.F32.P0.Inst.sinhf_p0NoFma"
   sound := rn (sinhfFnB_faithful inst Mathri.Exp.F32.Inst.poly63 _ _ (sinhf_zeroB _))
@@ -79,7 +80,7 @@ theorem coshf_p0_any (m : Mathri.IR.Mode) : CoshSpec32 (coshf_p0.fn.runM m) 0 :=
 
 /-- The FMA-free variant of `coshf_p0`. -/
 def coshf_p0NoFma : CertifiedCoshf where
-  fn := coshfFnB S "mathri_coshf_p0"
+  fn := coshfFnB S "mathri_coshf_p0_any"
   p := 0
   theorem_ := "Mathri.Sinh.F32.P0.Inst.coshf_p0NoFma"
   sound := rn (coshfFnB_faithful inst.exp Mathri.Exp.F32.Inst.poly63 _ _)
@@ -101,7 +102,7 @@ theorem tanhf_p0_any (m : Mathri.IR.Mode) : TanhSpec32 (tanhf_p0.fn.runM m) 0 :=
 
 /-- The FMA-free variant of `tanhf_p0`. -/
 def tanhf_p0NoFma : CertifiedTanhf where
-  fn := tanhfFnB S "mathri_tanhf_p0"
+  fn := tanhfFnB S "mathri_tanhf_p0_any"
   p := 0
   theorem_ := "Mathri.Sinh.F32.P0.Inst.tanhf_p0NoFma"
   sound := rn (tanhfFnB_faithful inst Mathri.Exp.F32.Inst.poly63 _ _ (tanhf_zeroB _))
