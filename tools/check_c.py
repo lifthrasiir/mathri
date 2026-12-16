@@ -37,7 +37,8 @@ With LEAN=0 the C in c/ is checked as it is, without Lean: nothing is emitted an
 tests are skipped. MATHRI_C=DIR takes the C in DIR in place of c/. Two runs at once must not both emit (they would rewrite c/ under each other).
 With NOFMA=1 (default OUTDIR build/c-nofma) the C is compiled with -DMATHRI_NO_FMA, as for a target
 without FMA: the functions that exist only with FMA (manifest field `fma`) are skipped, the objects
-are checked to have no FMA instruction, and the differential test runs the FMA-free variants.
+are checked to have no FMA instruction, and the differential test runs the FMA-free ladders.
+Without NOFMA=1 the functions that exist only without FMA (manifest field `nofma`) are skipped.
 CC, MPFR_PREFIX, NRANDOM, NPAIRS, NM and OBJDUMP override the compiler, MPFR's prefix, the random
 SPMD sample, the pairs per class of the two-argument tests and the tools. NTHREADS sets the threads
 of the compiler and the tests (default: the CPUs the process may run on), and of the Lean build:
@@ -92,7 +93,7 @@ def main():
                         'tests/reftab.h', 'tests/flags32.c', 'tests/pool.h', 'tests/mpfr_ref.h',
                         'tests/exhaustive_dir.c', 'tests/pif_ieee.h')
     common_d = c.common(*scripts, 'tests/diff_sinf.c', 'tests/DiffEval.lean')
-    rows = [r for r in c.manifest('manifest.txt', 4) if not (c.nofma and r[3] == 'fma')]
+    rows = [r for r in c.manifest('manifest.txt', 4) if r[3] != ('fma' if c.nofma else 'nofma')]
     only = os.environ.get('ONLY')
     if only:
         rows = [r for r in rows if re.match(only, r[0])]

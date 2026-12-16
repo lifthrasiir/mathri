@@ -517,7 +517,7 @@ def rows2(c, bits):
     name matches REGEX from the start."""
     only = os.environ.get('ONLY')
     return [r for r in c.manifest('manifest2.txt', 4) + c.manifest('manifestn.txt', 4)
-            if r[1] == str(bits) and not (c.nofma and r[3] == 'fma')
+            if r[1] == str(bits) and r[3] != ('fma' if c.nofma else 'nofma')
             and not (only and not re.match(only, r[0]))]
 
 

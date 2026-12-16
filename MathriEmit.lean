@@ -16,7 +16,7 @@ The binary32 programs go in `DIR/manifest.txt` (`name M p T` per line, `M` = `fu
 `p` = `cr` for correct rounding), the binary64 ones in `DIR/manifest64.txt` (`name p T`), and those
 of two arguments (`hypotf`, `hypot`, `atan2f`) in `DIR/manifest2.txt` (`name bits p T`), and those of
 a float or double and a `long long` (`pownf`, `pown`) in `DIR/manifestn.txt` (same columns); `T` is `fma`
-for a program that exists only with hardware FMA, `any` else. The public names are checked against
+for a program that exists only with hardware FMA, `nofma` for one only without, `any` else. The public names are checked against
 `abi/exports.txt` when it exists: a name it lists must stay, and stay on targets without FMA (`any`)
 if it was there; new names are written to `DIR/exports.txt`, to be recorded there.
 
@@ -28,10 +28,10 @@ Programs and names (`Mathri.Registry`, `Mathri.Promise`):
   tests ask for it (`MATHRI_IMPLS`): its own name says what it is, not what it is for;
 * every family exports `mathri_<func>_cr` and `mathri_<func>_pN` for each `N` of `Mathri.grid`,
   whatever programs it has, with their SPMD versions `_xL`. Each is a call of the first program of
-  the family's ladder whose promise implies the name's (`Mathri.pick`, which carries the proof), one
+  the family's ladder for the target (with FMA or without) whose promise implies the name's (`Mathri.pick`, which carries the proof), one
   jump once compiled. Every program of a ladder must be chosen by some name. A family whose ladder
   is still empty has no public names, only its work versions;
-* the work versions (`Fam.work`, `sinfDomain`, `cosfDomain`) are printed only with `MATHRI_IMPLS`,
+* the work versions (`Fam.work`, `Fam.workNoFma`, `sinfDomain`, `cosfDomain`) are printed only with `MATHRI_IMPLS`,
   for tests and measurements, except one that another program runs outside round-to-nearest
   (`Registry.altModes32`): every build compiles that one, hidden.
 
@@ -40,11 +40,14 @@ are printed, and building one needs its proof, so this program does not build un
 below it does, nor if a proof rests on an axiom beyond Lean's three and `Mathri.TMD.*` (`The axioms`,
 at the end).
 
-FMA: a program with an FMA is printed under `#if MATHRI_FMA` (hardware FMA), followed by `#else`
-and its FMA-free variant (`Mathri.Registry.NoFma`, a program with no FMA proved to keep the same
-promise under the same name) when it has one. Without FMA a public name runs what the ladder of the
-programs that exist there picks; a family whose names cannot all be served without FMA exists only
-with it, and `mathri.h` declares it under the same condition.
+FMA: a family has two ladders (`Registry.Fam`): `ladder` for targets with hardware FMA
+(`MATHRI_FMA`) and `ladderNoFma`, whose programs have no FMA, for targets without; each public name
+runs what its ladder picks. A program of the FMA ladder alone is printed under `#if MATHRI_FMA`, one
+of the FMA-free ladder alone under `#if !MATHRI_FMA`, one in both once. When both ladders hold
+different programs under one name, which must promise the same (`progOf`), the first is printed
+under `#if MATHRI_FMA` and the second under `#else`. A family whose FMA-free ladder is empty exists
+only with FMA, and `mathri.h` declares it under the same condition. The manifests' `T` is then
+`fma`, `nofma` for a program only without FMA, `any` else.
 
 `MATHRI_IMPLS` also compiles `mathri_impls` (every program and SPMD version compiled, once) and
 `mathri_exports` (every public name and the program it runs).
@@ -56,6 +59,10 @@ import Mathri.Registry
 open Mathri Mathri.Emit
 
 abbrev Code := Funs → Except String (Printed × Funs)
+
+/-- When a line holds: on every target (`any`), only with hardware FMA, or only without. -/
+inductive When | any | fma | nofma
+  deriving BEq
 
 /-- A program as printed. -/
 structure Prog where
@@ -72,18 +79,24 @@ structure Prog where
   sig : Sig := .one
   theorem_ : String
   axiom_ : Option String
+  /-- Whether the program (`code`) has an FMA. -/
   fma : Bool
+  /-- The targets that have it: both kinds (`code`, or `code` with FMA and `nf` without), only
+  those with hardware FMA (`code`), or only those without (`code`, a program of an FMA-free ladder
+  alone). -/
+  when : When := .any
   /-- Whether it can fail (a `fail` node): then it is printed as `__n`, given the public name. -/
   fails : Bool := false
   code : Code
   vcode : Nat → Code
-  /-- The theorem of the SPMD versions' program, when it is not the scalar one (`Member.spmd`). -/
+  /-- The theorem of the SPMD versions' program, when it is not the scalar one (`Registry.Rung.spmd`). -/
   vtheorem : Option String := none
-  /-- The same for the FMA-free variant (`Member.nofmaSpmd`). -/
+  /-- The same for the FMA-free program (`nf`). -/
   nvtheorem : Option String := none
   /-- The axiom of the SPMD versions' program, when it is not the scalar one (`vtheorem`). -/
   vaxiom : Option String := none
-  /-- The FMA-free variant, under the same name: its definitions and its theorem. -/
+  /-- The program of the FMA-free ladder under the same name, when it is another program: its
+  definitions and its theorem, printed under `#else`. -/
   nf : Option (Code × (Nat → Code) × String)
   /-- An interval version (`mathri_<func>_in`, `Mathri.InFamily`): `acc` is not its promise. -/
   ival : Bool := false
@@ -100,6 +113,8 @@ structure Prog where
   /-- The program run outside round-to-nearest in place of the guard and the theorem
   (`Mathri.Registry.altModes32`). -/
   alt : Option (String × String) := none
+  /-- The same for the FMA-free program `nf` (`Mathri.Registry.altModes32NoFma`). -/
+  nfAlt : Option (String × String) := none
   /-- The theorem that the correctly rounded program rounds in every mode itself
   (`Mathri.Registry.crModes32`): it is printed without the guard and without a cold path. -/
   crMode : Option String := none
@@ -136,47 +151,75 @@ def printVec : {Fn : Type} → Kind Fn → Fn → Nat → Code
   | _, .f32n, f, L => fun fs => Vec.fn2n L { f with name := implName f.name } fs
   | _, .f64n, f, L => fun fs => Vec.fn2nd L { f with name := implName f.name } fs
 
-/-- A program of a family, with its FMA-free variant, checked to keep the name and the promise and to
-have no FMA. -/
-def progOf {Fn : Type} (F : Family Fn) (work : Bool) (m : Member F) : Except String Prog := do
+/-- The SPMD versions of a ladder entry named `name`: their code, and their program's theorem and
+axiom when it is not the scalar one, checked to have the name, the promise and the FMA of the
+scalar one. -/
+def spmdOf {Fn : Type} (F : Family Fn) (name : String) (m : Registry.Rung F) :
+    Except String ((Nat → Code) × Option String × Option String) := do
   let k := F.progs
-  let name := k.name m.impl.fn
+  match m.spmd with
+  | none => pure (printVec k m.impl.fn, none, none)
+  | some v =>
+    if k.name v.fn != name then throw s!"{name}: its SPMD program is named {k.name v.fn}"
+    if v.acc != m.impl.acc then throw s!"{name}: its SPMD program promises something else"
+    if k.hasFma v.fn != k.hasFma m.impl.fn then throw s!"{name}: its SPMD program differs in FMA"
+    pure (printVec k v.fn, some v.theorem_, v.axiom_)
+
+/-- Whether two codes print the same C, each from no functions printed yet. -/
+def samePrint (a b : Code) : Bool :=
+  match a #[], b #[] with
+  | .ok (p, fs), .ok (q, gs) =>
+    p.defn == q.defn && p.helpers == q.helpers &&
+      fs.map (fun f => (f.name, f.proto, f.body)) == gs.map (fun f => (f.name, f.proto, f.body))
+  | _, _ => false
+
+/-- The program of a family under one name: the entry `m?` of the FMA ladder (or work versions) and
+the entry `n?` of the FMA-free ones, either or both. Checked: the name is the family's; `n?` and its
+SPMD program have no FMA; under one name, one promise (the name says the family and the accuracy);
+every program that can fail carries the proof that no run fails. Printed once when both are the
+same program, else `m?` under `#if MATHRI_FMA` and `n?` under `#else`; one alone only for its
+targets. -/
+def progOf {Fn : Type} (F : Family Fn) (work : Bool) (m? n? : Option (Registry.Rung F)) :
+    Except String Prog := do
+  let k := F.progs
+  let some e := m?.orElse fun _ => n? | throw s!"{F.name}: a program in neither ladder"
+  let name := k.name e.impl.fn
   if !name.startsWith s!"mathri_{F.name}_" then throw s!"{name}: not a program of {F.name}"
-  let (nf, nvtheorem) ← match m.nofma, m.nofmaSpmd with
-    | none, none => pure (none, none)
-    | none, some _ => throw s!"{name}: an SPMD program for an FMA-free variant it lacks"
-    | some v, nv => do
-      if k.name v.fn != name then throw s!"{name}: its FMA-free variant is named {k.name v.fn}"
-      if v.acc != m.impl.acc then throw s!"{name}: its FMA-free variant promises something else"
-      if k.hasFma v.fn then throw s!"{name}: its FMA-free variant has an FMA"
-      match nv with
-      | none => pure (some (printFn k v.fn, printVec k v.fn, v.theorem_), none)
-      | some w =>
-        if k.name w.fn != name then throw s!"{name}: its FMA-free SPMD program is named {k.name w.fn}"
-        if w.acc != m.impl.acc then throw s!"{name}: its FMA-free SPMD program promises something else"
-        if k.hasFma w.fn then throw s!"{name}: its FMA-free SPMD program has an FMA"
-        pure (some (printFn k v.fn, printVec k w.fn, v.theorem_), some w.theorem_)
+  if let some n := n? then
+    if k.name n.impl.fn != name then throw s!"{name}: paired with {k.name n.impl.fn}"
+    for i in [some n.impl, n.spmd].filterMap id do
+      if k.hasFma i.fn then throw s!"{name}: in the FMA-free ladder of {F.name}, with an FMA"
+    if let some m := m? then
+      if n.impl.acc != m.impl.acc then
+        throw s!"{name}: promises something else with FMA and without (one name, one promise)"
   -- a program that can fail carries the proof that no run fails (or its family's promise says
   -- where a run may fail, `Family.mayFail`), and so do all its variants, which fail alike (the public
   -- names call them the same way)
-  let fails := k.hasFail m.impl.fn
-  for i in [some m.impl, m.nofma, m.spmd, m.nofmaSpmd].filterMap id do
+  let fails := k.hasFail e.impl.fn
+  for i in (m?.toList ++ n?.toList).flatMap fun x => [some x.impl, x.spmd].filterMap id do
     if k.hasFail i.fn != fails then throw s!"{name}: its variants differ in whether they can fail"
     if fails && i.noFail.isNone && F.mayFail.isNone then
       throw s!"{name}: can fail, without the proof that no run fails"
-  -- the SPMD versions' program: the member's own, or one with the same name, promise and FMA
-  let (vfn, vtheorem, vaxiom) ← match m.spmd with
-    | none => pure (m.impl.fn, none, none)
-    | some v =>
-      if k.name v.fn != name then throw s!"{name}: its SPMD program is named {k.name v.fn}"
-      if v.acc != m.impl.acc then throw s!"{name}: its SPMD program promises something else"
-      if k.hasFma v.fn != k.hasFma m.impl.fn then throw s!"{name}: its SPMD program differs in FMA"
-      pure (v.fn, some v.theorem_, v.axiom_)
-  return { name, func := F.name, is64 := k.is64, acc := m.impl.acc, work,
-           sig := Sig.of k.arity k.intArg,
-           theorem_ := m.impl.theorem_,
-           axiom_ := m.impl.axiom_, fma := k.hasFma m.impl.fn, fails, code := printFn k m.impl.fn,
-           vcode := printVec k vfn, vtheorem, nvtheorem, vaxiom, nf }
+  let (vcode, vtheorem, vaxiom) ← spmdOf F name e
+  let base : Prog :=
+    { name, func := F.name, is64 := k.is64, acc := e.impl.acc, work,
+      sig := Sig.of k.arity k.intArg, theorem_ := e.impl.theorem_, axiom_ := e.impl.axiom_,
+      fma := k.hasFma e.impl.fn, fails, code := printFn k e.impl.fn, vcode, vtheorem, vaxiom,
+      nf := none }
+  match m?, n? with
+  | some _, none => return { base with when := .fma }
+  | none, _ => return { base with when := .nofma }
+  | some m, some n =>
+    let (nvcode, nvtheorem, _) ← spmdOf F name n
+    let ncode := printFn k n.impl.fn
+    if !base.fma && samePrint base.code ncode then
+      -- the same program in both ladders: printed once, for every target
+      if n.impl.theorem_ != m.impl.theorem_ || nvtheorem != vtheorem then
+        throw s!"{name}: the same program in both ladders, under other theorems"
+      if !(lanesOf k.is64).all fun L => samePrint (vcode L) (nvcode L) then
+        throw s!"{name}: the same program in both ladders, with other SPMD programs"
+      return base
+    return { base with nf := some (ncode, nvcode, n.impl.theorem_), nvtheorem }
 
 def printInFn : {Fn : Type} → InKind Fn → Fn → Code
   | _, .f32, f => fun fs => fn1i { f with name := implName f.name } fs
@@ -412,12 +455,13 @@ def anyNfRefs : List AnyRef :=
 /-- `p` without the rounding-mode guard when an entry of `Mathri.Registry.anyModes32` (or
 `anyModes32Of2`) proves it in every mode: the scalar program, and the SPMD versions when they run
 the same program. Its FMA-free variant keeps the guard, unless an entry of
-`Mathri.Registry.anyModes32NoFma` proves the variant in every mode too. -/
+`Mathri.Registry.anyModes32NoFma` proves the variant in every mode too. A program of an FMA-free
+ladder alone (`When.nofma`) is the program an entry of `anyModes32NoFma` proves. -/
 def withAny (p : Prog) : Except String Prog := do
-  let a? := anyRefs.find? (·.name == p.name)
-  let n? := anyNfRefs.find? (·.name == p.name)
+  let (a?, n?) := if p.when == .nofma then (anyNfRefs.find? (·.name == p.name), none)
+    else (anyRefs.find? (·.name == p.name), anyNfRefs.find? (·.name == p.name))
   if a?.isNone && n?.isNone then return p
-  let two := a?.any (·.two)
+  let two := (a?.orElse fun _ => n?).any (·.two)
   if p.is64 || p.sig != (if two then .two else .one) || p.ival || p.dir.isSome || p.crMode.isSome then
     throw s!"{p.name}: every mode for a program that is not binary32 of \
       {if two then "two arguments" else "one argument"}"
@@ -479,21 +523,59 @@ def AltRef.of (a : AltMode32) : AltRef :=
 
 def altRefs : List AltRef := Registry.altModes32.map .of
 
+/-- The entries of `Mathri.Registry.altModes32NoFma`: programs of FMA-free ladders. -/
+def altNfRefs : List AltRef := Registry.altModes32NoFma.map .of
+
 /-- `p` running, outside round-to-nearest, the program of `Mathri.Registry.altModes32` in place of
-the guard: the scalar program, and the SPMD versions when they run the same program. An FMA-free
-variant keeps the guard. -/
+the guard: the scalar program, and the SPMD versions when they run the same program. The FMA-free
+program under its name (`nf`, or `p` itself when only FMA-free ladders have it) does the same with
+an entry of `Mathri.Registry.altModes32NoFma`, whose fallback is an FMA-free program proved in
+every mode (`anyModes32NoFma`, or a program of both ladders in `anyModes32`: `main` checks that it
+is guard-free without FMA); without one it keeps the guard. A program of both ladders alike takes
+the entry of `altModes32` in both. -/
 def withAlt (p : Prog) : Except String Prog := do
-  let some a := altRefs.find? (·.name == p.name) | return p
-  if a.implThm != p.theorem_ || a.acc != p.acc then
-    throw s!"{p.name}: the program proved in every mode is not the one printed"
-  if p.is64 || p.sig != .one || p.ival || p.dir.isSome || p.anyMode.isSome || p.crMode.isSome then
+  let a? := if p.when == .nofma then none else altRefs.find? (·.name == p.name)
+  let n? := altNfRefs.find? (·.name == p.name)
+  if a?.isNone && n?.isNone then return p
+  if p.is64 || p.sig != .one || p.ival || p.dir.isSome || p.crMode.isSome then
     throw s!"{p.name}: a fallback for a program that is not binary32 of one argument"
-  if !anyRefs.any (fun r => r.name == a.alt.name && r.theorem_ == a.alt.theorem_) then
-    throw s!"{p.name}: its fallback {a.alt.name} is not in Registry.anyModes32"
-  let g := implName a.alt.name
-  let vcode := if p.vtheorem.isNone then fun L => altCode p.name s!"{g}_x{L}" (p.vcode L)
-    else p.vcode
-  return { p with code := altCode p.name g p.code, vcode, alt := some (a.alt.name, a.theorem_) }
+  let mut q := p
+  if let some a := a? then
+    if a.implThm != p.theorem_ || a.acc != p.acc then
+      throw s!"{p.name}: the program proved in every mode is not the one printed"
+    if p.anyMode.isSome then throw s!"{p.name}: a fallback for a program proved in every mode"
+    if !anyRefs.any (fun r => r.name == a.alt.name && r.theorem_ == a.alt.theorem_) then
+      throw s!"{p.name}: its fallback {a.alt.name} is not in Registry.anyModes32"
+    let g := implName a.alt.name
+    let vcode := if p.vtheorem.isNone then fun L => altCode p.name s!"{g}_x{L}" (p.vcode L)
+      else p.vcode
+    q := { q with code := altCode p.name g p.code, vcode, alt := some (a.alt.name, a.theorem_) }
+  if let some n := n? then
+    if n.acc != p.acc then
+      throw s!"{p.name}: the FMA-free program proved in every mode is not the one printed"
+    if !(anyNfRefs ++ anyRefs).any (fun r => r.name == n.alt.name && r.theorem_ == n.alt.theorem_) then
+      throw s!"{p.name}: its FMA-free fallback {n.alt.name} is in neither Registry.anyModes32NoFma \
+        nor Registry.anyModes32"
+    let g := implName n.alt.name
+    match p.when, p.nf with
+    | .nofma, _ =>
+      if n.implThm != p.theorem_ then
+        throw s!"{p.name}: the FMA-free program proved in every mode is not the one printed"
+      if p.anyMode.isSome then throw s!"{p.name}: a fallback for a program proved in every mode"
+      let vcode := if p.vtheorem.isNone then fun L => altCode p.name s!"{g}_x{L}" (p.vcode L)
+        else p.vcode
+      q := { q with code := altCode p.name g p.code, vcode, alt := some (n.alt.name, n.theorem_) }
+    | _, some (c, v, t) =>
+      if n.implThm != t then
+        throw s!"{p.name}: the FMA-free program proved in every mode is not the one printed"
+      if p.nfAnyMode.isSome then
+        throw s!"{p.name}: a fallback for an FMA-free program proved in every mode"
+      let v' := if p.nvtheorem.isNone then fun L => altCode p.name s!"{g}_x{L}" (v L) else v
+      q := { q with nf := some (altCode p.name g c, v', t), nfAlt := some (n.alt.name, n.theorem_) }
+    | _, none =>
+      throw s!"{p.name}: in Registry.altModes32NoFma, but the same program in both ladders: \
+        list it in Registry.altModes32"
+  return q
 
 /-- The program of an interval version, checked to have its name and no `fail` node. -/
 def progOfIn {Fn : Type} (F : InFamily Fn) (i : InImpl F) : Except String Prog := do
@@ -511,6 +593,7 @@ def progOfIn {Fn : Type} (F : InFamily Fn) (i : InImpl F) : Except String Prog :
   return { name, func := F.name, is64 := k.is64, acc := .cr, work := false,
            sig := Sig.of k.arity k.intArg,
            theorem_ := i.theorem_, axiom_ := i.axiom_, fma := k.hasFma i.fn,
+           when := if k.hasFma i.fn && i.nf.isNone then .fma else .any,
            code := printInFn k i.fn, vcode := printInVec k i.fn,
            nf := i.nf.map fun v => (printInFn k v.fn, printInVec k v.fn, v.theorem_), ival := true,
            fails }
@@ -520,14 +603,16 @@ def progSinM (c : Mathri.Sin.CertifiedSin) : Prog :=
   { name := c.fn.name, func := "sinf", is64 := false, acc := .p c.p, M := some c.M, work := true,
     theorem_ := c.theorem_, axiom_ := none, fma := c.fn.body.hasFma, code := printFn .f32 c.fn,
     vcode := printVec .f32 c.fn,
-    nf := (NoFma.forSin c).map fun v => (printFn .f32 v.fn, printVec .f32 v.fn, v.theorem_) }
+    nf := (NoFma.forSin c).map fun v => (printFn .f32 v.fn, printVec .f32 v.fn, v.theorem_),
+    when := if c.fn.body.hasFma && (NoFma.forSin c).isNone then .fma else .any }
 
 /-- A work version of `cosf` on a domain. -/
 def progCosM (c : Mathri.Cos.CertifiedCos) : Prog :=
   { name := c.fn.name, func := "cosf", is64 := false, acc := .p c.p, M := some c.M, work := true,
     theorem_ := c.theorem_, axiom_ := none, fma := c.fn.body.hasFma, code := printFn .f32 c.fn,
     vcode := printVec .f32 c.fn,
-    nf := (NoFma.forCos c).map fun v => (printFn .f32 v.fn, printVec .f32 v.fn, v.theorem_) }
+    nf := (NoFma.forCos c).map fun v => (printFn .f32 v.fn, printVec .f32 v.fn, v.theorem_),
+    when := if c.fn.body.hasFma && (NoFma.forCos c).isNone then .fma else .any }
 
 def ratStr (q : ℚ) : String :=
   if q.den = 1 then toString q.num else s!"{q.num}/{q.den}"
@@ -621,17 +706,21 @@ def unitHead (funs : Funs) (pl : Std.HashMap String Unit') (unit : Unit') (refs 
   return text
 
 /-- The definitions of one program or of one of its SPMD versions: the helpers it calls that the
-file did not have yet (printed for every build, each `unused`), its definition, under `#if MATHRI_FMA`
-when it has an FMA, with the FMA-free variant under `#else`, and the functions and tables both
-name. -/
-def emitOne (name : String) (fma : Bool) (orig : Code) (nf : Option Code) (funs : Funs) :
+file did not have yet (printed for every build, each `unused`), its definition, under the condition
+of the targets that have it (`w`), or under `#if MATHRI_FMA` with the FMA-free program under
+`#else`, and the functions and tables both name. -/
+def emitOne (name : String) (w : When) (orig : Code) (nf : Option Code) (funs : Funs) :
     Except String (String × String × Array String × Funs) := do
   let (p, funs) ← orig funs
   match nf with
   | none =>
-    return (p.helpers, (if fma then "#if MATHRI_FMA\n" ++ p.defn ++ "#endif\n" else p.defn), p.refs, funs)
+    let d := match w with
+      | .any => p.defn
+      | .fma => "#if MATHRI_FMA\n" ++ p.defn ++ "#endif\n"
+      | .nofma => "#if !MATHRI_FMA\n" ++ p.defn ++ "#endif\n"
+    return (p.helpers, d, p.refs, funs)
   | some v =>
-    if !fma then throw s!"{name}: an FMA-free variant of a program without FMA"
+    if w != .any then throw s!"{name}: an FMA-free program of a program for one kind of target"
     let (q, funs) ← v funs
     return (p.helpers ++ q.helpers, "#if MATHRI_FMA\n" ++ p.defn ++ "#else\n" ++ q.defn ++ "#endif\n",
       p.refs ++ q.refs, funs)
@@ -652,12 +741,11 @@ def perFma (a b : String) : String :=
 
 /-! ## Dispatch -/
 
-/-- The program each public name of `F` runs with hardware FMA (`fma`) or without: the first of
-the ladder whose promise implies the name's. -/
-def targets {Fn : Type} (F : Family Fn) (ladder : List (Member F)) (fma : Bool) :
-    List (Acc × Option String) :=
-  let progs := ladder.filterMap (·.run fma)
-  (grid F.progs.is64).map fun a => (a, (pick F progs a).map fun t => F.progs.name t.impl.fn)
+/-- The program each public name of `F` runs on the targets of `ladder`: the first of the ladder
+whose promise implies the name's. -/
+def targets {Fn : Type} (F : Family Fn) (ladder : List (Registry.Rung F)) : List (Acc × Option String) :=
+  (grid F.progs.is64).map fun a =>
+    (a, (pick F (ladder.map (·.impl)) a).map fun t => F.progs.name t.impl.fn)
 
 /-- A family's public names and the programs behind them. -/
 structure Disp where
@@ -671,8 +759,8 @@ structure Disp where
 
 def disp (φ : Registry.Fam) : Except String Disp := do
   let F := φ.F
-  let withF := targets F φ.ladder true
-  let noFma := targets F φ.ladder false
+  let withF := targets F φ.ladder
+  let noFma := targets F φ.ladderNoFma
   let rows ← withF.mapM fun (a, t) => match t with
     | some t => pure (a, t)
     | none => throw s!"{F.name}: no program keeps the promise of mathri_{F.name}_{a.suffix}"
@@ -682,9 +770,47 @@ def disp (φ : Registry.Fam) : Except String Disp := do
   for m in φ.ladder do
     let n := F.progs.name m.impl.fn
     if !rows.any (·.2 == n) then throw s!"{n}: in the ladder of {F.name}, but no public name runs it"
+  for m in φ.ladderNoFma do
+    let n := F.progs.name m.impl.fn
+    if !nf.contains n then
+      throw s!"{n}: in the FMA-free ladder of {F.name}, but no public name runs it without FMA"
+  -- the FMA-free programs have no FMA (`progOf` checks the work versions too)
+  for m in φ.ladderNoFma ++ φ.workNoFma do
+    for i in [some m.impl, m.spmd].filterMap id do
+      if F.progs.hasFma i.fn then
+        throw s!"{F.progs.name i.fn}: in the FMA-free ladder of {F.name}, with an FMA"
   return { func := F.name, is64 := F.progs.is64, sig := Sig.of F.progs.arity F.progs.intArg,
            doc := F.doc,
            rows := (rows.zip noFma).map fun ((a, t), (_, u)) => (a, t, u) }
+
+/-- A family's programs by name, in the order of the C: those of its ladder and work versions with
+FMA, each with the entry of the same name in the FMA-free ones, if any (`work` for a work
+version), then those of the FMA-free ones alone. A name is a ladder's or a work version's in both
+lists alike, and once in each list. -/
+def pairs (φ : Registry.Fam) :
+    Except String (List (Bool × Option (Registry.Rung φ.F) × Option (Registry.Rung φ.F))) := do
+  let k := φ.F.progs
+  if φ.ladder.isEmpty && !φ.ladderNoFma.isEmpty then
+    throw s!"{φ.F.name}: an FMA-free ladder without a ladder"
+  let fl := φ.ladder.map (false, ·) ++ φ.work.map (true, ·)
+  let nl := φ.ladderNoFma.map (false, ·) ++ φ.workNoFma.map (true, ·)
+  for (l, what) in [(fl, "the programs with FMA"), (nl, "the FMA-free programs")] do
+    let names := l.map fun (_, m) => k.name m.impl.fn
+    for n in names do
+      if names.count n > 1 then throw s!"{n}: twice in {what} of {φ.F.name}"
+  let named (l : List (Bool × Registry.Rung φ.F)) (n : String) :=
+    l.find? fun (_, m) => k.name m.impl.fn == n
+  let mut out := []
+  for (w, m) in fl do
+    let n := k.name m.impl.fn
+    match named nl n with
+    | some (w', v) =>
+      if w != w' then throw s!"{n}: a work version in one list of {φ.F.name}, not in the other"
+      out := (w, some m, some v) :: out
+    | none => out := (w, some m, none) :: out
+  for (w, v) in nl do
+    if (named fl (k.name v.impl.fn)).isNone then out := (w, none, some v) :: out
+  return out.reverse
 
 def exportName (func : String) (a : Acc) : String := s!"mathri_{func}_{a.suffix}"
 
@@ -766,10 +892,6 @@ def thunkMacros : String := Id.run do
       fun L => s!"\{\"mathri_\" #f \"_\" #a, \"mathri_\" #t, {L}, (mathri_fnptr)mathri_##f##_##a##_x{L}},"
   return out
 
-/-- When a line holds: on every target (`any`), only with hardware FMA, or only without. -/
-inductive When | any | fma | nofma
-  deriving BEq
-
 /-- The lines `ls` under the condition of `w`. -/
 def guardWhen (w : When) (ls : String) : String :=
   if ls.isEmpty then "" else match w with
@@ -822,7 +944,7 @@ def emitIn (p : Prog) (doc : String) : Array (String × When × String) × Strin
   let pub := s!"mathri_{p.func}_in"
   let impl := implName p.name
   let aty := rtyOf p.is64
-  let only := p.fma && p.nf.isNone
+  let only := p.when == .fma
   let mut defs := s!"{resOf p none} {pub}({declS p.sig aty}) \{ return {impl}({p.sig.args}); }\n"
   let mut decls := s!"{resOf p none} {pub}({declS p.sig aty});\n"
   let mut rows := s!"  \{\"{pub}\", \"{p.name}\", 1, (mathri_fnptr){pub}},\n"
@@ -890,7 +1012,7 @@ def implRows (p : Prog) : String := Id.run do
     match p.nf with
     | some (_, _, nthm) =>
       perFma (row L sym thm false) (row L sym (if L = 1 then nthm else p.nvtheorem.getD nthm) true)
-    | none => fmaOnly p.fma (row L sym thm false)
+    | none => guardWhen p.when (row L sym thm (p.when == .nofma))
   let mut out := one 1 (implName p.name)
   for L in lanesOf p.is64 do
     let (o, c) := laneGuard p.is64 L
@@ -900,11 +1022,10 @@ def implRows (p : Prog) : String := Id.run do
 /-- The declarations of a program and its SPMD versions, for `mathri.h` with `MATHRI_IMPLS`. -/
 def implDecls (p : Prog) : String := Id.run do
   let rty := rtyOf p.is64
-  let only := p.fma && p.nf.isNone
-  let mut out := fmaOnly only s!"{resOf p none} {implName p.name}({declS p.sig rty});\n"
+  let mut out := guardWhen p.when s!"{resOf p none} {implName p.name}({declS p.sig rty});\n"
   for L in lanesOf p.is64 do
     let (o, c) := laneGuard p.is64 L
-    out := out ++ o ++ fmaOnly only s!"{resOf p (some L)} {implName p.name}_x{L}({declV p.sig p.is64 L});\n" ++ c
+    out := out ++ o ++ guardWhen p.when s!"{resOf p (some L)} {implName p.name}_x{L}({declV p.sig p.is64 L});\n" ++ c
   return out
 
 /-! ## The public names kept -/
@@ -942,8 +1063,11 @@ def main (args : List String) : IO UInt32 := do
       | .ok d => disps := disps.push d
       | .error e => IO.eprintln e; return 1
     let d := dirRefs.find? (·.func == φ.F.name)
-    for (work, m) in φ.ladder.map (false, ·) ++ φ.work.map (true, ·) do
-      match progOf φ.F work m >>= (withDir · d) >>= withCR >>= withAny >>= withAlt with
+    let entries ← match pairs φ with
+      | .ok es => pure es
+      | .error e => IO.eprintln e; return 1
+    for (work, m?, n?) in entries do
+      match progOf φ.F work m? n? >>= (withDir · d) >>= withCR >>= withAny >>= withAlt with
       | .ok p => progs := progs.push p
       | .error e => IO.eprintln e; return 1
   -- every directed-mode entry pairs a family with its own interval version, and reaches a program
@@ -967,29 +1091,46 @@ def main (args : List String) : IO UInt32 := do
     if !progs.any (fun q => q.anyMode.isSome && q.name == a.name) then
       IO.eprintln s!"Registry.anyModes32: {a.name} reaches no program"; return 1
   for a in anyNfRefs do
-    if !progs.any (fun q => q.nfAnyMode.isSome && q.name == a.name) then
+    if !progs.any (fun q => q.name == a.name &&
+        (q.nfAnyMode.isSome || (q.when == .nofma && q.anyMode.isSome))) then
       IO.eprintln s!"Registry.anyModes32NoFma: {a.name} reaches no program"; return 1
   -- every entry of `altModes32` reaches a program; its fallback is printed hidden, guard-free on
   -- every width the caller calls it
   for a in altRefs do
-    if !progs.any (fun q => q.alt.isSome && q.name == a.name) then
+    if !progs.any (fun q => q.alt.isSome && q.when != .nofma && q.name == a.name) then
       IO.eprintln s!"Registry.altModes32: {a.name} reaches no program"; return 1
+  for a in altNfRefs do
+    if !progs.any (fun q => q.name == a.name &&
+        (q.nfAlt.isSome || (q.when == .nofma && q.alt.isSome))) then
+      IO.eprintln s!"Registry.altModes32NoFma: {a.name} reaches no program"; return 1
   let mut progs' : Array Prog := #[]
   for q in progs do
-    if altRefs.any (·.alt.name == q.name) then
-      if q.anyMode.isNone || q.vtheorem.isSome then
-        IO.eprintln s!"{q.name}: a fallback, but not guard-free on every width"; return 1
-      -- an FMA-free variant with its guard: only programs that need FMA may fall back on it
-      if q.nf.isSome && (q.nfAnyMode.isNone || q.nvtheorem.isSome) &&
-          progs.any (fun r => r.alt.map (·.1) == some q.name && !r.fma) then
-        IO.eprintln s!"{q.name}: a fallback with an FMA-free variant with its guard, for a program \
-          without FMA"
+    let is (o : Option (String × String)) := o.map (·.1) == some q.name
+    -- the programs that fall back on `q` with hardware FMA, and without
+    let fmaCallers := progs.filter fun r => r.when != .nofma && is r.alt
+    let nfCallers := progs.filter fun r => (r.when == .nofma && is r.alt) || is r.nfAlt ||
+      (r.when == .any && r.nf.isNone && is r.alt)
+    if fmaCallers.isEmpty && nfCallers.isEmpty then progs' := progs'.push q; continue
+    if !fmaCallers.isEmpty && (q.when == .nofma || q.anyMode.isNone || q.vtheorem.isSome) then
+      IO.eprintln s!"{q.name}: a fallback, but not guard-free on every width"; return 1
+    -- without FMA the fallback is the FMA-free program under its name, which must exist there and
+    -- be guard-free on every width (and so has no FMA)
+    if !nfCallers.isEmpty then
+      let ok := q.when != .fma && match q.nf with
+        | some _ => q.nfAnyMode.isSome && q.nvtheorem.isNone
+        | none => q.anyMode.isSome && q.vtheorem.isNone
+      if !ok then
+        IO.eprintln s!"{q.name}: a fallback without FMA, but not an FMA-free program guard-free on \
+          every width"
         return 1
-      let nf := if q.nfAnyMode.isNone then q.nf else q.nf.map fun (c, v, t) =>
-        (altTargetCode q.name c, fun L => altTargetCode q.name (v L), t)
-      progs' := progs'.push { q with code := altTargetCode q.name q.code,
-                                     vcode := fun L => altTargetCode q.name (q.vcode L), nf }
-    else progs' := progs'.push q
+    let hideCode := !fmaCallers.isEmpty || (!nfCallers.isEmpty && q.nf.isNone)
+    let hideNf := !nfCallers.isEmpty || q.nfAnyMode.isSome
+    let nf := if !hideNf then q.nf else q.nf.map fun (c, v, t) =>
+      (altTargetCode q.name c, fun L => altTargetCode q.name (v L), t)
+    progs' := progs'.push <| if hideCode then
+        { q with code := altTargetCode q.name q.code,
+                 vcode := fun L => altTargetCode q.name (q.vcode L), nf }
+      else { q with nf }
   progs := progs'
   progs := progs ++ (Registry.sinfDomain.map progSinM).toArray ++ (Registry.cosfDomain.map progCosM).toArray
   -- the interval versions
@@ -1021,7 +1162,10 @@ def main (args : List String) : IO UInt32 := do
       s!"{if p.work then " (work version)" else ""}.\n   {lean p.theorem_ p.axiom_}" ++
       (match p.nf with
        | some (_, _, t) => s!"\n   Without hardware FMA: an FMA-free program, Lean: {t}"
-       | none => if p.fma then "\n   Only with hardware FMA (MATHRI_FMA)." else "") ++
+       | none => match p.when with
+         | .fma => "\n   Only with hardware FMA (MATHRI_FMA)."
+         | .nofma => "\n   Only without hardware FMA (!MATHRI_FMA)."
+         | .any => "") ++
       (match p.dir with
        | some (g, t) => s!"\n   In the directed rounding modes: the end of {g} the mode selects, Lean: {t}"
        | none => "") ++
@@ -1035,10 +1179,13 @@ def main (args : List String) : IO UInt32 := do
        | some t => s!"\n   Without hardware FMA, in every rounding mode, without the rounding-mode guard, Lean: {t}"
        | none => "") ++
       (match p.alt with
-       | some (g, t) => s!"\n   In every rounding mode, without the rounding-mode guard{if p.nf.isSome then " (with hardware FMA; the FMA-free program keeps it)" else ""}: {g} outside round-to-nearest, Lean: {t}"
+       | some (g, t) => s!"\n   In every rounding mode, without the rounding-mode guard{if p.nf.isSome && p.nfAlt.isNone then " (with hardware FMA; the FMA-free program keeps it)" else if p.nf.isSome then " (with hardware FMA)" else ""}: {g} outside round-to-nearest, Lean: {t}"
+       | none => "") ++
+      (match p.nfAlt with
+       | some (g, t) => s!"\n   Without hardware FMA, in every rounding mode, without the rounding-mode guard: {g} outside round-to-nearest, Lean: {t}"
        | none => "") ++ " */\n"
     let mut refs : Array String := #[]
-    match emitOne p.name p.fma p.code (p.nf.map (·.1)) funs with
+    match emitOne p.name p.when p.code (p.nf.map (·.1)) funs with
     | .ok (_, s, r, fs) =>
       text := text ++ s
       funs := fs
@@ -1046,7 +1193,7 @@ def main (args : List String) : IO UInt32 := do
     | .error e => IO.eprintln s!"{p.name}: {e}"; return 1
     for L in lanesOf p.is64 do
       let (o, c) := laneGuard p.is64 L
-      match emitOne p.name p.fma (p.vcode L) (p.nf.map (·.2.1 L)) funs with
+      match emitOne p.name p.when (p.vcode L) (p.nf.map (·.2.1 L)) funs with
       | .ok (_, s, r, fs) =>
         let vt := match p.vtheorem, p.nvtheorem with
           | some t, some n => s!"\n   {lean t p.vaxiom}\n   Without hardware FMA, Lean: {n}"
@@ -1062,7 +1209,7 @@ def main (args : List String) : IO UInt32 := do
     texts := texts.push (text, refs)
     implDecl := implDecl ++ implDecls p
     implRow := implRow ++ implRows p
-    let req := if p.fma && p.nf.isNone then "fma" else "any"
+    let req := match p.when with | .fma => "fma" | .nofma => "nofma" | .any => "any"
     let pstr := if p.ival then "in" else match p.acc with | .cr => "cr" | .p n => toString n
     if p.sig == .int then manifestN := manifestN ++ s!"{p.name} {bitsOf p.is64} {pstr} {req}\n"
     else if p.sig == .two then manifest2 := manifest2 ++ s!"{p.name} {bitsOf p.is64} {pstr} {req}\n"
@@ -1135,7 +1282,7 @@ def main (args : List String) : IO UInt32 := do
     let body := unitHead funs pl (.prog p.name) refs "../" ++ "\n" ++ text ++ th
     -- a work version is compiled only with `MATHRI_IMPLS`, but not one that another program runs
     -- outside round-to-nearest (`MATHRI_RM_ALT`): that one every build needs
-    let fallback := altRefs.any (·.alt.name == p.name)
+    let fallback := (altRefs ++ altNfRefs).any (·.alt.name == p.name)
     let (wo, wc) := if p.work && !fallback then ("#if MATHRI_IMPLS\n", "#endif\n") else ("", "")
     IO.FS.writeFile (dir / s!"impl/{(p.name.drop 7).toString}.c") (genLine ++ wo ++ body ++ wc)
   for f in funs do
