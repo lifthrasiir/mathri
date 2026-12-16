@@ -1,6 +1,6 @@
 # `mathri_asinh_*`, `mathri_acosh_*`, `mathri_atanh_*`: binary64 inverse hyperbolic functions
 
-Each function has its public names: `mathri_<f>_p0` (faithful, no axiom) and `mathri_<f>_cr` (correctly rounded under `Mathri.TMD.<f>_tmd`), the ladders in [`Mathri/Registry.lean`](../Mathri/Registry.lean), and an interval version `mathri_<f>_in` (see [Interval versions](#interval-versions)), from which `mathri_<f>_cr` takes the directed rounding modes. The `p0` programs need FMA; the `cr` and `in` programs also run without it ([Without FMA](#without-fma)).
+Each function has its public names: `mathri_<f>_p0` (faithful, no axiom) and `mathri_<f>_cr` (correctly rounded under `Mathri.TMD.<f>_tmd`), the ladders in [`Mathri/Registry.lean`](../Mathri/Registry.lean), and an interval version `mathri_<f>_in` (see [Interval versions](#interval-versions)), from which `mathri_<f>_cr` takes the directed rounding modes. Every program also runs without FMA, `p0` with programs of its own ([Without FMA](#without-fma)).
 
 ## Timings
 
@@ -193,7 +193,31 @@ Without FMA each function's `cr` runs the same program with Dekker's products in
 * The reductions keep their values. `a² - RN(a²)` is Dekker's product (`fmsN` in [`Mathri/F64/FmaN.lean`](../Mathri/F64/FmaN.lean)). The Newton residual `sh - r²` becomes `(sh - RN(r²)) - (r² - RN(r²))` (`resN`): the first difference is exact by Sterbenz and the second is Dekker's product, so the one rounding left gives `RN(sh - r²)`, as the FMA does. `asinh`'s and `acosh`'s double-doubles are therefore the same values, and so is `atanh`'s remainder `nh - q·dh`. `atanh`'s `fma(-q, dl, r + nl)` becomes `(r + nl) - RN(q·dl)` (`fnmaN`). That adds one rounding of at most `2^-105`, well within the `2^-98` bound (`atanh_div_real`).
 * Ziv's test (`asnZiv` in [`Mathri/Asinh/F64/CR/NoFma/Ziv.lean`](../Mathri/Asinh/F64/CR/NoFma/Ziv.lean)) runs `log2`'s kernel without FMA ([log2.md](log2.md#without-fma)) and `log`'s FMA-free product by `log 2` as a head `rh` and a tail `d` ([log.md](log.md#correct-rounding)). `m = RN(d + c)`, `lb = rh + (m - e)`, `ub = rh + (m + e)`. `rh + m` is within `143·2^-69·ℓ` of `ℓ`, so `e = RN(rh·2^-61)` (`256` units) covers it and the roundings of `m ∓ e` (`asn_cover`).
 
-They are correctly rounded under the same axioms. There is no FMA-free `p0`: `mathri_<f>_p0` runs `cr` there, whose promise implies `p0`'s.
+They are correctly rounded under the same axioms.
+
+`p0` has its own FMA-free programs ([`Mathri/Asinh/F64/P0/NoFma.lean`](../Mathri/Asinh/F64/P0/NoFma.lean), faithful with no axiom: `asinhPNF_faithful`, `acoshPNF_faithful` and `atanhPNF_faithful` in `P0/NoFma/Spec.lean`). They keep the shells of `p0` (the tiny and special inputs, the sign, `atanh`'s halving) and replace the rest with `cr`'s fast path without Ziv's test:
+
+* The argument `(c, X)` is `cr`'s FMA-free one (`asArgCR true`, `acCRArg true`, `atCRArg true`): `log X + c` within `2^-68·ℓ` of `ℓ = f(a)` (`atanh`: `2·artanh a`), `|c| ≤ ℓ/2^20`, `ℓ ∈ [2^-28, 750]`. For `a ≥ 2^1022` (`asinh`, `acosh`) the argument is `(LH, a)`: `log a + LH` is within `2^-60·ℓ` of `ℓ` (`asinh_huge_real`, `acosh_huge_real` in `P0/NoFma/Core.lean`).
+* The kernel (`lnPN` in `P0/NoFma/Kernel.lean`) is `log2_p0`'s FMA-free kernel (`Mathri.Log2.l64nKer`, [log2.md](log2.md#without-fma)), within `(1.1·2^-55 + 2^-80)·|log2 X|`, and the head and tail of `log`'s FMA-free product by `log 2` (`lnHeadD`): `rh = hi(h, 27)·LHa` exact, `d = l·LH + (h·LHb + (h - h1)·LHa)`, and the result `rh + RN(d + c)`.
+
+Budget, in units of `2^-54·ℓ` before the last rounding: `rh + d` within `0.6` of `log X` (kernel `0.55`, `l`'s share of the product `0.05`), `RN(d + c)` at most `0.15` (`|d + c| ≤ 0.075·ℓ`), the argument `0.02`: within `0.81`, under the `1` (half an ulp) that makes `RN` of it faithful (`lnPN_spec`). `atanh` halves after rounding, which keeps it faithful (`atanh_half_ulp`). The C differs from `cr`'s FMA-free fast path only by the missing test and accurate path. The measured errors, without FMA: `asinh` 0.5158 ulp, `acosh` 0.5132, `atanh` 0.6667 (the tiny path of `p0`, near `2^-27`).
+
+On Zen 5 (ns per call, throughput / latency, minimum of two alternating runs, the ranges of the timings above; `atanh` without latency as above). Without FMA the `p0` names used to run `cr`'s FMA-free program, the column "before":
+
+| Function | without FMA | before (`cr`) | with FMA | libm |
+|---|---|---|---|---|
+| `mathri_asinh_p0` | 14.6 / 25.1 | 23.8 / 37.2 | 13.3 / 29.1 | 34.5 / 51.9 |
+| `mathri_asinh_p0_x2` | 8.9 / 27.7 | 15.4 / 45.9 | 8.2 / 32.3 | |
+| `mathri_asinh_p0_x4` | 5.3 / 32.5 | 10.2 / 57.5 | 5.2 / 36.8 | |
+| `mathri_asinh_p0_x8` | 2.9 / 34.1 | 7.5 / 76.1 | 2.8 / 37.7 | |
+| `mathri_acosh_p0` | 14.7 / 21.7 | 19.8 / 30.3 | 11.9 / 24.3 | 21.6 / 41.0 |
+| `mathri_acosh_p0_x2` | 10.3 / 29.5 | 15.3 / 44.9 | 9.2 / 33.5 | |
+| `mathri_acosh_p0_x4` | 5.3 / 32.0 | 9.9 / 56.7 | 5.0 / 35.6 | |
+| `mathri_acosh_p0_x8` | 2.7 / 33.2 | 6.6 / 67.8 | 2.9 / 38.0 | |
+| `mathri_atanh_p0` | 11.6 | 18.2 | 10.5 | 23.5 |
+| `mathri_atanh_p0_x2` | 7.2 | 12.6 | 7.0 | |
+| `mathri_atanh_p0_x4` | 3.9 | 7.8 | 4.0 | |
+| `mathri_atanh_p0_x8` | 2.2 | 5.3 | 2.3 | |
 
 ### Tests
 
