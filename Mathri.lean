@@ -1058,6 +1058,8 @@ public import Mathri.Tan.F32.P0.NoFma.Kernel
 public import Mathri.Tan.F32.P0.NoFma.Poly
 public import Mathri.Tan.F32.P0.NoFma.PolyErr
 public import Mathri.Tan.F32.P0.NoFma.Spec
+public import Mathri.Tan.F32.P0.Paths
+public import Mathri.Tan.F32.P0.Shell
 public import Mathri.Tan.F32.P0.Spec
 public import Mathri.Tan.F32.Tiny
 public import Mathri.Tan.F64.CR.Acc
