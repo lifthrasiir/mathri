@@ -130,9 +130,13 @@ public import Mathri.Atan.F32.P0.Err
 public import Mathri.Atan.F32.P0.Fn
 public import Mathri.Atan.F32.P0.Inst
 public import Mathri.Atan.F32.P0.Kernel
+public import Mathri.Atan.F32.P0.NoFma
 public import Mathri.Atan.F32.P0.NoFma.AtCert
 public import Mathri.Atan.F32.P0.NoFma.AtData
 public import Mathri.Atan.F32.P0.NoFma.AtPoly
+public import Mathri.Atan.F32.P0.NoFma.SqFn
+public import Mathri.Atan.F32.P0.NoFma.SqKer
+public import Mathri.Atan.F32.P0.NoFma.SqPoly
 public import Mathri.Atan.F32.P0.Red
 public import Mathri.Atan.F32.P13.NoFma
 public import Mathri.Atan.F32.P13.NoFma.AtCert
