@@ -99,9 +99,20 @@ In a directed mode `mathri_tan_cr` runs the interval version alone, on top of th
 
 The FMA-free program divides the two parts of the FMA-free correctly rounded kernel of `mathri_sin_cr`, at `k` and `k + 64`. The product `q·ch` is split by clearing bits, as in the FMA-free kernels.
 
-`mathri_tan_p2`, `p10` and `p27` run that same faithful program without FMA.
+`mathri_tan_p2`, `p10` and `p27` have their own programs ([`Mathri/Tan/F64/NoFma/FnCW.lean`](../Mathri/Tan/F64/NoFma/FnCW.lean), theorems `Mathri.Tan.F64.P2.NoFma.certified` and so on): the reductions of [`mathri_sin_pN` without FMA](sin.md#pn-without-fma) and one division of two `sin` kernels without FMA at `k` and `k + 64`, as with FMA. `p2` divides the faithful kernel of `mathri_sin_p0` (`sin_nf_kernel`, within 23·2<sup>-57</sup> = 1.44·2<sup>-53</sup> relative, `nfKer_rel`): `RN(s/c)` is within (2·1.44 + 1)·2<sup>-53</sup>, under 4 ulps. `p10` and `p27` divide `d3nKer` and `d5nKer` of `mathri_sin_p9` and `p26`. On 3.2 million inputs per class against MPFR the largest errors are 1.93, 29.8 and 1.3·2<sup>22</sup> ulps. On an AMD Zen 5, measured as in [sin.md](sin.md#pn-without-fma), in ns, latency / throughput:
 
-That quotient is within only 2<sup>-56</sup>, too loose for a useful Ziv test. `mathri_tan_cr` and `mathri_tan_in` without FMA therefore run another fast path, as precise as the one with FMA ([`Mathri/Tan/F64/CR/NoFma.lean`](../Mathri/Tan/F64/CR/NoFma.lean), [`Mathri/Tan/F64/IN/NoFma.lean`](../Mathri/Tan/F64/IN/NoFma.lean)):
+| Function | with FMA | without FMA |
+|---|---|---|
+| `mathri_tan_p27` | 11.3 / 2.64 | 10.2 / 2.35 |
+| `mathri_tan_p27_x8` | 22.1 / 1.66 | 22.1 / 1.69 |
+| `mathri_tan_p10` | 11.7 / 2.94 | 11.1 / 2.83 |
+| `mathri_tan_p10_x8` | 25.3 / 1.63 | 24.8 / 1.78 |
+| `mathri_tan_p2` | 12.3 / 3.74 | 12.8 / 5.17 |
+| `mathri_tan_p2_x8` | 31.4 / 2.59 | 29.9 / 2.43 |
+| `mathri_tan_p0` | 17.3 / 8.44 | 27.0 / 14.6 |
+| `mathri_tan_p0_x8` | 38.8 / 3.41 | 55.0 / 5.30 |
+
+The quotient of `mathri_tan_p0` is within only 2<sup>-56</sup>, too loose for a useful Ziv test. `mathri_tan_cr` and `mathri_tan_in` without FMA therefore run another fast path, as precise as the one with FMA ([`Mathri/Tan/F64/CR/NoFma.lean`](../Mathri/Tan/F64/CR/NoFma.lean), [`Mathri/Tan/F64/IN/NoFma.lean`](../Mathri/Tan/F64/IN/NoFma.lean)):
 
 * the Payne–Hanek reduction without FMA of `mathri_sin`, on every `|x| ≥ 2^-26` (below, the fast path fails and the accurate path takes over), within 2<sup>-69</sup>·|r| + 2<sup>-126</sup>;
 * the pair kernel of `mathri_sin_cr` with its six exact products `fma(a, b, -ab)` by Dekker's product and its other FMAs as a product and a sum (`Mathri.Sin.c64FKPN`, `sin_cr_nf_pair`). The proof is that of the kernel with FMA: each FMA's error is stated as a product within its own bound and a sum (`Mathri.F64.fmaN_spec`, `fmsN_near`), and the FMA case takes the exact product. `h + l` is within 51·2<sup>-69</sup>·|sin X|, against 37 with FMA (`Mathri.NoFma.nfFKP_ok`); at |sin X| = 2<sup>-61</sup> the absolute errors of the kernel and the reduction dominate;

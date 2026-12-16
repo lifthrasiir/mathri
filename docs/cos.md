@@ -71,3 +71,16 @@ As for `sin`, most of the cost is the mode switch; the round-to-nearest path is 
 
 The FMA-free programs of [`mathri_sin_*`](sin.md) run at the entry `k + 64`. For `mathri_cos_cr` the accurate path takes over below 2<sup>-26</sup>. Their timings are in parentheses in the table of [Timings](#timings).
 
+`mathri_cos_p2`, `p9` and `p26` take the programs of [`mathri_sin_pN` without FMA](sin.md#pn-without-fma) ([`Mathri/Cos/F64/NoFma/FnCW.lean`](../Mathri/Cos/F64/NoFma/FnCW.lean), theorems `Mathri.Cos.F64.P2.NoFma.certified` and so on), with `1` below 2<sup>-27</sup>. On 3.2 million inputs per class against MPFR the largest errors are 0.999, 62.9 and 1.4·2<sup>23</sup> ulps. On an AMD Zen 5, measured as there, in ns, latency / throughput:
+
+| Function | with FMA | without FMA |
+|---|---|---|
+| `mathri_cos_p26` | 8.2 / 2.01 | 7.7 / 2.00 |
+| `mathri_cos_p26_x8` | 16.5 / 0.99 | 16.9 / 1.02 |
+| `mathri_cos_p9` | 9.1 / 2.17 | 8.6 / 2.13 |
+| `mathri_cos_p9_x8` | 18.3 / 1.10 | 17.8 / 1.12 |
+| `mathri_cos_p2` | 10.1 / 2.51 | 10.1 / 2.82 |
+| `mathri_cos_p2_x8` | 21.1 / 1.63 | 21.2 / 1.69 |
+| `mathri_cos_p0` | 9.2 / 2.51 | 20.6 / 10.1 |
+| `mathri_cos_p0_x8` | 21.6 / 1.65 | 45.2 / 4.64 |
+
