@@ -6,9 +6,18 @@
 #if MATHRI_FMA
 static inline __attribute__((always_inline, unused)) double mathri_asin_p26_poly(double p0) {
   MATHRI_FP_EXCEPT
-  const double v0 = __builtin_fma(p0, 0x1.33454bf4bd891p-4, 0x1.555521c408f9fp-3);
-  const double v1 = __builtin_fma(p0, 0x1.0eb39aed1959ap-5, 0x1.6b36d0b404ce9p-5);
-  const double v2 = __builtin_fma(p0, 0x1.5c95f7df7facap-5, 0x1.54c9acde946c6p-7);
+  static const double k_f64_tab[6] = {0x1.5c95f7df7facap-5, 0x1.54c9acde946c6p-7, 0x1.0eb39aed1959ap-5, 0x1.6b36d0b404ce9p-5, 0x1.33454bf4bd891p-4, 0x1.555521c408f9fp-3};
+  const double *k_f64 = k_f64_tab;
+  __asm__("" : "+r"(k_f64));
+  const double kd0 = k_f64[0];
+  const double kd1 = k_f64[1];
+  const double kd2 = k_f64[2];
+  const double kd3 = k_f64[3];
+  const double kd4 = k_f64[4];
+  const double kd5 = k_f64[5];
+  const double v0 = __builtin_fma(p0, kd4, kd5);
+  const double v1 = __builtin_fma(p0, kd2, kd3);
+  const double v2 = __builtin_fma(p0, kd0, kd1);
   const double v3 = p0 * p0;
   const double v4 = __builtin_fma(v3, v1, v0);
   const double v5 = v3 * v3;

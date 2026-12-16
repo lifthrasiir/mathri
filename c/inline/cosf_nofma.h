@@ -10,6 +10,19 @@ static inline __attribute__((always_inline, unused)) float mathri_cosf_nofma(flo
   __asm__("" : "+r"(k_f32));
   const float kf0 = k_f32[0];
   const float kf1 = k_f32[1];
+  static const double k_f64_tab[10] = {-0x1.a51a662515056p-14, 0x1.9f9c21837d338p-29, -0x1.3bd3cc9bb44c3p-12, 0x1.03c1705264214p-26, 0x1.45f306ep5, 0x1.8p52, -0x1.b1bbead603d8bp-26, 0x1.45f306dc9c883p5, 0x1p-56, 0x1p-101};
+  const double *k_f64 = k_f64_tab;
+  __asm__("" : "+r"(k_f64));
+  const double kd0 = k_f64[0];
+  const double kd1 = k_f64[1];
+  const double kd2 = k_f64[2];
+  const double kd3 = k_f64[3];
+  const double kd4 = k_f64[4];
+  const double kd5 = k_f64[5];
+  const double kd6 = k_f64[6];
+  const double kd7 = k_f64[7];
+  const double kd8 = k_f64[8];
+  const double kd9 = k_f64[9];
   const uint32_t v0 = mathri_bits(p0);
   const uint32_t v1 = v0 & 0x7fffffff;
   if (v1 < 0x7f800000) {
@@ -18,15 +31,15 @@ static inline __attribute__((always_inline, unused)) float mathri_cosf_nofma(flo
     } else {
       if (mathri_float(mathri_bits(p0) & 0x7fffffff) < kf1) {
         const double v2 = (double)p0;
-        const double v3 = v2 * 0x1.45f306dc9c883p5 + 0x1.8p52;
-        const double v4 = v2 * 0x1.45f306ep5 - (v3 - 0x1.8p52) + v2 * (-0x1.b1bbead603d8bp-26);
+        const double v3 = v2 * kd7 + kd5;
+        const double v4 = v2 * kd4 - (v3 - kd5) + v2 * kd6;
         const uint32_t v5 = (uint32_t)mathri_bits64(v3) + 64;
         const double v6 = mathri_double(mathri_tab_25606f28[v5 & 0xff]);
         const double v7 = mathri_double(mathri_tab_b18a7adc[v5 & 0xff]);
         const double v8 = v4 * v4;
         const double v9 = v7 * v4;
-        const double v10 = -0x1.3bd3cc9bb44c3p-12 + 0x1.03c1705264214p-26 * v8;
-        const double v11 = -0x1.a51a662515056p-14 + 0x1.9f9c21837d338p-29 * v8;
+        const double v10 = kd2 + kd3 * v8;
+        const double v11 = kd0 + kd1 * v8;
         return (float)(v6 + v6 * v8 * v10 + (v9 + v9 * v8 * v11));
       } else {
         const uint64_t v12 = (v0 & 0x7fffff) + 0x800000;
@@ -40,14 +53,14 @@ static inline __attribute__((always_inline, unused)) float mathri_cosf_nofma(flo
         const uint64_t v20 = v18 + UINT64_C(0x80000000000000);
         const uint64_t v21 = (v20 & UINT64_C(0xffffffffffffff)) - UINT64_C(0x80000000000000);
         const uint64_t v22 = v18 & 0xff;
-        const double v23 = (double)mathri_i64(v21 - v22) * 0x1p-56 + (double)mathri_i64((v22 << 45) + (v19 >> 19)) * 0x1p-101;
+        const double v23 = (double)mathri_i64(v21 - v22) * kd8 + (double)mathri_i64((v22 << 45) + (v19 >> 19)) * kd9;
         const uint32_t v24 = (uint32_t)(v20 >> 56) + 64;
         const double v25 = mathri_double(mathri_tab_25606f28[v24 & 0xff]);
         const double v26 = mathri_double(mathri_tab_b18a7adc[v24 & 0xff]);
         const double v27 = v23 * v23;
         const double v28 = v26 * v23;
-        const double v29 = -0x1.3bd3cc9bb44c3p-12 + 0x1.03c1705264214p-26 * v27;
-        const double v30 = -0x1.a51a662515056p-14 + 0x1.9f9c21837d338p-29 * v27;
+        const double v29 = kd2 + kd3 * v27;
+        const double v30 = kd0 + kd1 * v27;
         return (float)(v25 + v25 * v27 * v29 + (v28 + v28 * v27 * v30));
       }
     }

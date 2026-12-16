@@ -17,6 +17,13 @@ MATHRI_RM_RETRY(MATHRI_IMPL, double, mathri_impl_cospi_p0)
 MATHRI_IMPL double mathri_impl_cospi_p0(double x) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_cospi_p0, x);
+  static const double k_f64_tab[4] = {0x1.1a62633145c07p-60, 0x1.921fb54442d18p-6, 0x1.8p52, 0x1p7};
+  const double *k_f64 = k_f64_tab;
+  __asm__("" : "+r"(k_f64));
+  const double kd0 = k_f64[0];
+  const double kd1 = k_f64[1];
+  const double kd2 = k_f64[2];
+  const double kd3 = k_f64[3];
   const uint64_t v0 = mathri_bits64(x);
   const uint64_t v1 = v0 & UINT64_C(0x7fffffffffffffff);
   if (v1 < UINT64_C(0x7ff0000000000000)) {
@@ -28,17 +35,17 @@ MATHRI_IMPL double mathri_impl_cospi_p0(double x) {
       } else {
         const double v3 = mathri_double(v1);
         const double v4 = v3 * 0x1p-1;
-        const double v5 = v4 + 0x1.8p52 - 0x1.8p52;
+        const double v5 = v4 + kd2 - kd2;
         const double v6 = v3 - (v5 + v5);
-        const double v7 = v6 * 0x1p7;
-        const double v8 = v7 + 0x1.8p52;
-        const double v9 = v7 - (v8 - 0x1.8p52);
+        const double v7 = v6 * kd3;
+        const double v8 = v7 + kd2;
+        const double v9 = v7 - (v8 - kd2);
         const uint32_t v10 = (uint32_t)mathri_bits64(v8);
         if (((mathri_bits64(v9) & UINT64_C(0x7fffffffffffffff)) | (v10 & 63)) == 0) {
           return mathri_double(mathri_tab_500f41cc[(v10 >> 6) & 3] ^ 0);
         } else {
-          const double v11 = v9 * 0x1.921fb54442d18p-6;
-          const double v12 = __builtin_fma(v9, 0x1.1a62633145c07p-60, __builtin_fma(v9, 0x1.921fb54442d18p-6, -v11));
+          const double v11 = v9 * kd1;
+          const double v12 = __builtin_fma(v9, kd0, __builtin_fma(v9, kd1, -v11));
           const double v13 = mathri_sin_p0_kernel(v10 + 64, v11, v12);
           return mathri_double(mathri_bits64(v13) ^ 0);
         }
@@ -62,6 +69,13 @@ MATHRI_RM_RETRY(MATHRI_IMPL, double, mathri_impl_cospi_p0)
 MATHRI_IMPL double mathri_impl_cospi_p0(double x) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_cospi_p0, x);
+  static const double k_f64_tab[4] = {0x1.921fb54442d18p-6, 0x1.1a62633145c07p-60, 0x1.8p52, 0x1p7};
+  const double *k_f64 = k_f64_tab;
+  __asm__("" : "+r"(k_f64));
+  const double kd0 = k_f64[0];
+  const double kd1 = k_f64[1];
+  const double kd2 = k_f64[2];
+  const double kd3 = k_f64[3];
   const uint64_t v0 = mathri_bits64(x);
   const uint64_t v1 = v0 & UINT64_C(0x7fffffffffffffff);
   if (v1 < UINT64_C(0x7ff0000000000000)) {
@@ -73,17 +87,17 @@ MATHRI_IMPL double mathri_impl_cospi_p0(double x) {
       } else {
         const double v3 = mathri_double(v1);
         const double v4 = v3 * 0x1p-1;
-        const double v5 = v4 + 0x1.8p52 - 0x1.8p52;
+        const double v5 = v4 + kd2 - kd2;
         const double v6 = v3 - (v5 + v5);
-        const double v7 = v6 * 0x1p7;
-        const double v8 = v7 + 0x1.8p52;
-        const double v9 = v7 - (v8 - 0x1.8p52);
+        const double v7 = v6 * kd3;
+        const double v8 = v7 + kd2;
+        const double v9 = v7 - (v8 - kd2);
         const uint32_t v10 = (uint32_t)mathri_bits64(v8);
         if (((mathri_bits64(v9) & UINT64_C(0x7fffffffffffffff)) | (v10 & 63)) == 0) {
           return mathri_double(mathri_tab_500f41cc[(v10 >> 6) & 3] ^ 0);
         } else {
-          const double v11 = mathri_double((mathri_bits64(0x1.921fb54442d18p-6) >> 27) << 27) * mathri_double((mathri_bits64(v9) >> 26) << 26);
-          const double v12 = mathri_double((mathri_bits64(0x1.921fb54442d18p-6) >> 27) << 27) * (v9 - mathri_double((mathri_bits64(v9) >> 26) << 26)) + (0x1.921fb54442d18p-6 - mathri_double((mathri_bits64(0x1.921fb54442d18p-6) >> 27) << 27)) * v9 + v9 * 0x1.1a62633145c07p-60;
+          const double v11 = mathri_double((mathri_bits64(kd0) >> 27) << 27) * mathri_double((mathri_bits64(v9) >> 26) << 26);
+          const double v12 = mathri_double((mathri_bits64(kd0) >> 27) << 27) * (v9 - mathri_double((mathri_bits64(v9) >> 26) << 26)) + (kd0 - mathri_double((mathri_bits64(kd0) >> 27) << 27)) * v9 + v9 * kd1;
           const uint32_t v13 = v10;
           const double v14 = v11 + v12;
           const double v15 = v11 - v14 + v12;
