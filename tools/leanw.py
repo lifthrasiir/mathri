@@ -8,18 +8,48 @@ the exit status is 137. Prints a status line to stderr every LEANW_REPORT second
 the peak at the end. The command sees the cap in LEANW_CAP_GB (tools/checklib.py fits
 tools/buildpar.py's budget under it).
 
+A command that needs more names its target, module or script in tools/leancaps.txt (LEANW_CAPS
+names another table): a line `NAME GB`, NAME a glob. An argument matches when it is NAME or ends in
+`.NAME`, both read with `/` as `.` and without `.lean`: `MathriEmit.lean`, `F:/r/MathriEmit.lean`
+and `MathriEmit` all match `MathriEmit`. The cap is LEANW_MAX_GB if set, else the largest of the
+lines matched, else the default.
+
     tools/leanw.py lake env lean -M 8000 Foo.lean
 """
 import os
 import subprocess
 import sys
 import time
+from fnmatch import fnmatchcase
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import memtree  # noqa: E402
 
 GB = 1 << 30
+CAPS = Path(__file__).resolve().parent / 'leancaps.txt'
+DEFAULT_GB = 8
+
+
+def dotted(name):
+    name = name.replace('\\', '/')
+    return (name[:-5] if name.endswith('.lean') else name).replace('/', '.')
+
+
+def table_cap(args):
+    """The largest cap of the table's lines that an argument matches, or None."""
+    try:
+        lines = Path(os.environ.get('LEANW_CAPS') or CAPS).read_text(encoding='utf-8').splitlines()
+    except FileNotFoundError:
+        return None
+    names, caps = [dotted(a) for a in args], []
+    for line in lines:
+        if line := line.split('#', 1)[0].strip():
+            pat, gb = line.split()
+            pat = dotted(pat)
+            if any(fnmatchcase(a, pat) or fnmatchcase(a, '*.' + pat) for a in names):
+                caps.append(float(gb))
+    return max(caps, default=None)
 
 
 def setting(name, default):
@@ -34,7 +64,9 @@ def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
     interval, report = setting('LEANW_INTERVAL', 1), setting('LEANW_REPORT', 60)
-    maxgb, timeout = setting('LEANW_MAX_GB', 8), setting('LEANW_TIMEOUT', 1500)
+    timeout = setting('LEANW_TIMEOUT', 1500)
+    maxgb = (float(os.environ['LEANW_MAX_GB']) if os.environ.get('LEANW_MAX_GB') else
+             table_cap(sys.argv[1:]) or DEFAULT_GB)
     start = last = time.monotonic()
     try:
         p = subprocess.Popen(sys.argv[1:], env={**os.environ, 'LEANW_CAP_GB': str(maxgb)})
