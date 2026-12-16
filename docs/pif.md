@@ -119,7 +119,40 @@ Every nonzero `r` from `a ≥ 2^-16` is a multiple of `2^-39`. The ulp of `cos(�
 
 Scalar, they have a lower latency than `p0` and a slightly higher throughput time, as both polynomials always run where `p0` evaluates one binary64 kernel on a table. They pay off most in the SPMD versions, which have twice the lanes of the binary64 `p0`.
 
-The kernels use FMA, and there is no FMA-free variant yet: without `MATHRI_FMA` these three functions are not compiled.
+### Without FMA
+
+The same program runs without FMA (`nf = true` in `Mathri/Pi/F32/PolyFn.lean`). The reduction then rounds `2·a1` and `N/2` separately, which is exact: `2·a1` is a power-of-two scaling, `N/2` a half-integer of at most 3 bits. The kernels take two forms.
+
+In binary32 (`Mathri/Pi/F32/NoFma/`), Horner's rule with a product and a sum per step, and π in one word:
+
+    s = r·PI + (r·s²)·Qs(s²)    -- Qs of degree 2, PI = RN(π)
+    c = 1 + s²·Qc(s²)           -- Qc of degree 3
+
+In binary64 (`Mathri/Pi/F32/P1/NoFma/`), with `d = r` exact in binary64, rounded once to binary32 at the end:
+
+    s = RN32(d·P(d·d))          -- P of degree 3
+    c = RN32(1 + d²·Q(d²))      -- Q of degree 3
+
+The binary64 kernels are the CellPoly kernels' Horner's rule (`pcHorner`, [Correct rounding](#correct-rounding)) in round-to-nearest. The bounds come, as with FMA, from each rounding and the distance to the Taylor series, checked by `interval` for `S ∈ [0, 1/16]` (`NoFma/PolyCert.lean`, `P1/NoFma/PolyCert.lean`, written by [`tools/synth_pif32_nofma.py`](../tools/synth_pif32_nofma.py) and [`tools/synth_pif32_p1nofma.py`](../tools/synth_pif32_p1nofma.py)):
+
+| Kernel | `sin(πr)`, relative | `cos(πr)`, relative | `cos(πr)`, absolute | Programs |
+|---|---|---|---|---|
+| binary32 | 3.36·2^-24 | 2.58·2^-24 | 1.79·2^-24 | `sinpif_p2`, `cospif_p2`; `tanpif_p3` (7.94 ulp) |
+| binary64 | 1.20·2^-24 | 1.04·2^-24 | 1.03·2^-24 | `sinpif_p1`, `cospif_p1` |
+
+The exhaustive test finds at most 2.50 ulp for the binary32 `sinpif` and `cospif`, 4.00 for `tanpif`, and 1.00 for the binary64 `sinpif` and `cospif`. `tanpif` on the binary64 kernels would be 4.24 ulp, `p3` as well, and slower.
+
+Like their FMA forms, these programs run only in round-to-nearest: in another mode, they switch to it and back. Zen 5, ns, no-FMA build except the FMA column, minimum of two alternating runs on a loaded machine (cells within 15% unless noted):
+
+| Name | scalar latency | scalar | x4 | x8 | x16 | `p0` without FMA, x16 | with FMA, x16 |
+|---|---|---|---|---|---|---|---|
+| `sinpif_p2` (binary32) | 17.8 | 8.4 | 1.79 | 0.71 | 0.36 | 1.88 | |
+| `sinpif_p1` (binary64) | 19.8 | 8.1 | 1.59 | 1.06 | 0.69 | 1.88 | 0.37 |
+| `cospif_p2` (binary32) | 16.4 | 8.1 | 1.53 | 0.85 | 0.42 | 1.97 | |
+| `cospif_p1` (binary64) | 17.5 | 7.9 | 1.94 | 0.94 | 0.61 | 1.97 | 0.28 |
+| `tanpif_p3` (binary32) | 17.8 | 9.4 | 2.02 | 1.06 | 0.57 | 2.55 | 0.50 |
+
+Without FMA these names otherwise ran `p0`: scalar 12.6 ns latency and 3.3 ns throughput for `sinpif`, 11.0 and 3.7 for `cospif`, 15.6 and 6.2 for `tanpif`. The SPMD versions are 2.7 to 5 times faster than `p0`; the scalar ones are slower, as with FMA (their throughput is about 8 ns there too): GCC compiles their choices of quadrant and reduction to branches, which random inputs mispredict. The binary32 kernels take half the time of the binary64 ones in x8 and x16.
 
 ## Correct rounding
 
