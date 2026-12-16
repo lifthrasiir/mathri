@@ -458,6 +458,7 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_asinf_p0_x16(mathri_f32x16 x) {
 
 /* The public names that run it. */
 MATHRI_THUNK32(asinf, p0, asinf_p0)
+#if !MATHRI_FMA
 MATHRI_THUNK32(asinf, p1, asinf_p0)
 MATHRI_THUNK32(asinf, p2, asinf_p0)
 MATHRI_THUNK32(asinf, p3, asinf_p0)
@@ -480,3 +481,4 @@ MATHRI_THUNK32(asinf, p19, asinf_p0)
 MATHRI_THUNK32(asinf, p20, asinf_p0)
 MATHRI_THUNK32(asinf, p21, asinf_p0)
 MATHRI_THUNK32(asinf, p22, asinf_p0)
+#endif

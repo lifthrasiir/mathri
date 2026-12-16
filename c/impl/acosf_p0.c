@@ -452,6 +452,7 @@ MATHRI_IMPL mathri_f32x16 mathri_impl_acosf_p0_x16(mathri_f32x16 x) {
 
 /* The public names that run it. */
 MATHRI_THUNK32(acosf, p0, acosf_p0)
+#if !MATHRI_FMA
 MATHRI_THUNK32(acosf, p1, acosf_p0)
 MATHRI_THUNK32(acosf, p2, acosf_p0)
 MATHRI_THUNK32(acosf, p3, acosf_p0)
@@ -474,3 +475,4 @@ MATHRI_THUNK32(acosf, p19, acosf_p0)
 MATHRI_THUNK32(acosf, p20, acosf_p0)
 MATHRI_THUNK32(acosf, p21, acosf_p0)
 MATHRI_THUNK32(acosf, p22, acosf_p0)
+#endif
