@@ -21,7 +21,7 @@ private theorem wordAbs_p1 : wordAbs 0x408fa00000000000 = 1012 := by unfold word
 
 set_option maxRecDepth 100000 in
 /-- Below the word of `1012`, `x` is finite and `|x| < 1012`. -/
-private theorem p1_cond {x : Binary64}
+theorem p1_cond {x : Binary64}
     (h : (BitVec.ofNat 64 (ExecFloat.Binary.toNatBits x) &&& 0x7fffffffffffffff#64).toNat <
       wP1.toNat) : Fin64 x ∧ |val x| < 1012 := by
   rw [word64_abs_toNat, show wP1.toNat = 0x408fa00000000000 from rfl] at h

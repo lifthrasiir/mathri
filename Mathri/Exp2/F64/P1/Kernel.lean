@@ -10,7 +10,9 @@ coefficient words, the table (`p1TabOK`) and the polynomial (`p1PolyOK`).
   and `p` within `3·2^-56` of `2^R - 1` (`|R| ≤ 1/400`), against `2^(k + j/256 + R)`. The final
   rounding is at most `2^(k-53)` (`t·(1 + p) ≤ 2^(k+1)`), the table `2^(k-52)`, the polynomial
   `3·2^(k-55)`; for `j ≥ 1`, `2^x ≥ 2^k` and its ulp is at least `2^(k-52)`: `15/8` ulp. For
-  `j = 0` the table is exact and `2^x ≥ 2^(k-1)`: `7/4` ulp.
+  `j = 0` the table is exact and `2^x ≥ 2^(k-1)`: `7/4` ulp. `p1Fin_of` takes any `y` within
+  `2^(k-53) + 2^(k-60)` of `t·p + t`, for the last step without FMA
+  (`Mathri.Exp2.F64.P1.NoFma.Kernel`).
 -/
 module
 
@@ -189,21 +191,39 @@ private theorem p1Fin_real {s h A p E V y g : ℝ} (hs : 0 < s) (h2 : h ≤ 1995
       s * |h - A| * (1 + 1 / 499) + s * (A * (3 / 2 ^ 56)) := by ring
   linarith only [hy, m4, e2]
 
+/-- `t·(1 + p)` for `t = 2^k·h` and `p ≈ 2^R - 1`: at most `1.999·2^k`, with `|p| ≤ 1/499`. -/
+theorem p1Fin_V {t p : Binary64} {k : ℤ} {h R : ℝ} (hvt : val t = h * 2 ^ k) (h1 : 1 ≤ h)
+    (h2 : h ≤ 1995 / 1000) (hR : |R| ≤ 1 / 400)
+    (hp : |val p - ((2 : ℝ) ^ R - 1)| ≤ 3 / 2 ^ 56) :
+    |val p| ≤ 1 / 499 ∧ |val t * val p + val t| ≤ 1999 / 1000 * 2 ^ k := by
+  have hs : 0 < (2 : ℝ) ^ k := two_zpow_pos k
+  have hE := two_rpow_sub_one_small hR
+  have hpa : |val p| ≤ 1 / 499 := by have := abs_le_of_sub hp; linarith only [this, hE]
+  have hV : val t * val p + val t = 2 ^ k * (h * (1 + val p)) := by rw [hvt]; ring
+  have hhp : h * (1 + val p) ≤ 1999 / 1000 := by
+    have := mul_le_mul h2 (show 1 + val p ≤ 1 + 1 / 499 by linarith only [(abs_le.1 hpa).2])
+      (by linarith only [(abs_le.1 hpa).1]) (by norm_num)
+    linarith only [this]
+  have hhp0 : 0 ≤ h * (1 + val p) :=
+    mul_nonneg (by linarith only [h1]) (by linarith only [(abs_le.1 hpa).1])
+  refine ⟨hpa, ?_⟩
+  rw [hV, abs_mul, abs_of_pos hs, abs_of_nonneg hhp0, mul_comm]
+  exact mul_le_mul_of_nonneg_right hhp hs.le
+
 set_option maxHeartbeats 1000000 in
-/-- **The last step**: `fma(t, p, t)` for `t = 2^k·h`, `h ≈ 2^(j/256)` and `p ≈ 2^R - 1`, within
-2 ulp of `2^(k + j/256 + R)`. -/
-theorem p1Fin {t p : Binary64} {k : ℤ} {j : ℕ} {h R : ℝ} (hk1 : -1020 ≤ k) (hk2 : k ≤ 1020)
-    (hj : j < 256) (ft : Fin64 t) (hvt : val t = h * 2 ^ k) (h1 : 1 ≤ h) (h2 : h ≤ 1995 / 1000)
+/-- **The last step**, for any `y` within `2^(k-53) + 2^(k-60)` of `V = t·p + t`, `t = 2^k·h`,
+`h ≈ 2^(j/256)` and `p ≈ 2^R - 1`: within 2 ulp of `2^(k + j/256 + R)`. -/
+theorem p1Fin_of {t p : Binary64} {y : ℝ} {k : ℤ} {j : ℕ} {h R : ℝ}
+    (hj : j < 256) (hvt : val t = h * 2 ^ k) (h2 : h ≤ 1995 / 1000)
     (h0 : j = 0 → h = 1) (hT : |h - (2 : ℝ) ^ ((j : ℝ) / 256)| ≤ h / 2 ^ 53)
-    (fp : Fin64 p) (hR : |R| ≤ 1 / 400) (hp : |val p - ((2 : ℝ) ^ R - 1)| ≤ 3 / 2 ^ 56) :
-    Fin64 (ExecFloat.Binary.fma t p t) ∧
-      |val (ExecFloat.Binary.fma t p t) - (2 : ℝ) ^ ((k : ℝ) + (j : ℝ) / 256 + R)| ≤
-        2 * ulp ((2 : ℝ) ^ ((k : ℝ) + (j : ℝ) / 256 + R)) := by
+    (hR : |R| ≤ 1 / 400) (hp : |val p - ((2 : ℝ) ^ R - 1)| ≤ 3 / 2 ^ 56)
+    (hy : |y - (val t * val p + val t)| ≤ 2 ^ k / 2 ^ 53 + 2 ^ k / 2 ^ 60) :
+    |y - (2 : ℝ) ^ ((k : ℝ) + (j : ℝ) / 256 + R)| ≤
+      2 * ulp ((2 : ℝ) ^ ((k : ℝ) + (j : ℝ) / 256 + R)) := by
   set s : ℝ := 2 ^ k with hsd
   have hs : 0 < s := two_zpow_pos k
   set A := (2 : ℝ) ^ ((j : ℝ) / 256) with hAd
   have hjr : (j : ℝ) ≤ 255 := by exact_mod_cast (show j ≤ 255 by omega)
-  have hj0 : (0 : ℝ) ≤ j := Nat.cast_nonneg _
   have hA0 : 0 ≤ A := (Mathri.Real.two_rpow_pos _).le
   have hA2 : A ≤ 2 := by
     have := Mathri.Real.two_rpow_le (show (j : ℝ) / 256 ≤ 1 by
@@ -211,35 +231,13 @@ theorem p1Fin {t p : Binary64} {k : ℤ} {j : ℕ} {h R : ℝ} (hk1 : -1020 ≤ 
     rwa [Real.rpow_one] at this
   set E := (2 : ℝ) ^ R - 1 with hEd
   have hE := two_rpow_sub_one_small hR
-  have hpa : |val p| ≤ 1 / 499 := by have := abs_le_of_sub hp; linarith only [this, hE]
   -- V = t·p + t
   set V := val t * val p + val t with hVd
   have hV : V = s * h * (1 + val p) := by rw [hVd, hvt]; ring
-  have hhp : h * (1 + val p) ≤ 2 := by
-    have := mul_le_mul h2 (show 1 + val p ≤ 1 + 1 / 499 by linarith only [(abs_le.1 hpa).2])
-      (by linarith only [(abs_le.1 hpa).1]) (by norm_num)
-    linarith only [this]
-  have hhp0 : 0 ≤ h * (1 + val p) :=
-    mul_nonneg (by linarith only [h1]) (by linarith only [(abs_le.1 hpa).1])
-  have hVa : |V| ≤ 2 ^ (k + 1) := by
-    rw [hV, zpow_add₀ (by norm_num), zpow_one, mul_assoc, abs_mul, abs_of_pos hs,
-      abs_of_nonneg hhp0, ← hsd]
-    exact mul_le_mul_of_nonneg_left hhp hs.le
-  have hk1023 : (2 : ℝ) ^ (k + 1) ≤ 2 ^ (1023 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by omega)
-  have fy : Fin64 (ExecFloat.Binary.fma t p t) := fma_fin ft fp ft (hVa.trans hk1023)
-  have hy0 : |val (ExecFloat.Binary.fma t p t) - V| ≤ 2 ^ (k - 53) + η := by
-    rw [fma_val fy]; exact rnd_binade V k (by omega) hVa
-  have e53 : (2 : ℝ) ^ (k - 53) = s / 2 ^ 53 := by
-    rw [hsd, zpow_sub₀ (by norm_num)]; norm_num
-  rw [e53] at hy0
   -- 2^x = s·A·(1 + E)
   have hX : (2 : ℝ) ^ ((k : ℝ) + (j : ℝ) / 256 + R) = s * A * (1 + E) := by
     rw [Mathri.Real.two_rpow_add, Mathri.Real.two_rpow_add, Mathri.Real.two_rpow_int, hEd]; ring
-  have hη : η ≤ s / 2 ^ 55 := by
-    have : (2 : ℝ) ^ (-1075 : ℤ) ≤ 2 ^ (k - 55) := zpow_le_zpow_right₀ (by norm_num) (by omega)
-    rw [zpow_sub₀ (by norm_num)] at this; norm_num at this ⊢; exact this
-  obtain ⟨hmain, hT'⟩ := p1Fin_real hs h2 hA0 hT hE hp hV hy0
-  refine ⟨fy, ?_⟩
+  obtain ⟨hmain, hT'⟩ := p1Fin_real hs h2 hA0 hT hE hp hV hy
   rw [← hX] at hmain
   obtain ⟨hR1, -⟩ := abs_le.1 hR
   rcases Nat.eq_zero_or_pos j with hj0' | hjp
@@ -254,7 +252,7 @@ theorem p1Fin {t p : Binary64} {k : ℤ} {j : ℕ} {h R : ℝ} (hk1 : -1020 ≤ 
       rw [hsd, zpow_sub₀ (by norm_num), zpow_sub₀ (by norm_num)]; norm_num; ring
     rw [e] at hu
     rw [hh, hA1, sub_self, abs_zero] at hmain
-    linarith only [hmain, hu, hη, hs]
+    linarith only [hmain, hu, hs]
   · -- j ≥ 1: `2^x ≥ 2^k`
     have hj1 : (1 : ℝ) ≤ j := by exact_mod_cast hjp
     have hlow : (2 : ℝ) ^ k ≤ |(2 : ℝ) ^ ((k : ℝ) + (j : ℝ) / 256 + R)| := by
@@ -268,7 +266,32 @@ theorem p1Fin {t p : Binary64} {k : ℤ} {j : ℕ} {h R : ℝ} (hk1 : -1020 ≤ 
       rw [mul_assoc]; exact mul_le_mul_of_nonneg_left hT' hs.le
     have m2 : s * (A * (3 / 2 ^ 56)) ≤ s * (2 * (3 / 2 ^ 56)) :=
       mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hA2 (by norm_num)) hs.le
-    linarith only [hmain, hu, hη, m1, m2, hs]
+    linarith only [hmain, hu, m1, m2, hs]
+
+set_option maxHeartbeats 1000000 in
+/-- **The last step**: `fma(t, p, t)` for `t = 2^k·h`, `h ≈ 2^(j/256)` and `p ≈ 2^R - 1`, within
+2 ulp of `2^(k + j/256 + R)`. -/
+theorem p1Fin {t p : Binary64} {k : ℤ} {j : ℕ} {h R : ℝ} (hk1 : -1012 ≤ k) (hk2 : k ≤ 1020)
+    (hj : j < 256) (ft : Fin64 t) (hvt : val t = h * 2 ^ k) (h1 : 1 ≤ h) (h2 : h ≤ 1995 / 1000)
+    (h0 : j = 0 → h = 1) (hT : |h - (2 : ℝ) ^ ((j : ℝ) / 256)| ≤ h / 2 ^ 53)
+    (fp : Fin64 p) (hR : |R| ≤ 1 / 400) (hp : |val p - ((2 : ℝ) ^ R - 1)| ≤ 3 / 2 ^ 56) :
+    Fin64 (ExecFloat.Binary.fma t p t) ∧
+      |val (ExecFloat.Binary.fma t p t) - (2 : ℝ) ^ ((k : ℝ) + (j : ℝ) / 256 + R)| ≤
+        2 * ulp ((2 : ℝ) ^ ((k : ℝ) + (j : ℝ) / 256 + R)) := by
+  obtain ⟨-, hVa'⟩ := p1Fin_V hvt h1 h2 hR hp
+  have hVa : |val t * val p + val t| ≤ 2 ^ (k + 1) := by
+    rw [zpow_add₀ (by norm_num), zpow_one]
+    linarith only [hVa', two_zpow_pos k]
+  have hk1023 : (2 : ℝ) ^ (k + 1) ≤ 2 ^ (1023 : ℤ) := zpow_le_zpow_right₀ (by norm_num) (by omega)
+  have fy : Fin64 (ExecFloat.Binary.fma t p t) := fma_fin ft fp ft (hVa.trans hk1023)
+  have hy0 : |val (ExecFloat.Binary.fma t p t) - (val t * val p + val t)| ≤ 2 ^ (k - 53) + η := by
+    rw [fma_val fy]; exact rnd_binade _ k (by omega) hVa
+  refine ⟨fy, p1Fin_of hj hvt h2 h0 hT hR hp (hy0.trans ?_)⟩
+  have e53 : (2 : ℝ) ^ (k - 53) = 2 ^ k / 2 ^ 53 := by rw [zpow_sub₀ (by norm_num)]; norm_num
+  have hη : η ≤ 2 ^ k / 2 ^ 60 := by
+    have : (2 : ℝ) ^ (-1075 : ℤ) ≤ 2 ^ (k - 60) := zpow_le_zpow_right₀ (by norm_num) (by omega)
+    rw [zpow_sub₀ (by norm_num)] at this; norm_num at this ⊢; exact this
+  rw [e53]; linarith only [hη]
 
 /-! ## The fast path -/
 

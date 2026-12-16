@@ -148,7 +148,7 @@ private theorem efP1_s {x c : Binary64} {X C : ℝ} (hx : Fin64 x) (hc : Fin64 c
 set_option maxRecDepth 20000 in
 /-- `x - n·L2H` is a binary64 value: `L2H` is a multiple of `2^-61`, and `x` one of `2^-62`
 unless `n = 0`. -/
-private theorem efP1_zh_grid {X : ℝ} (hX : OnGrid X) (n : ℤ) (M : ℕ)
+theorem efP1_zh_grid {X : ℝ} (hX : OnGrid X) (n : ℤ) (M : ℕ)
     (hlt : |-(n : ℝ) * ((M : ℝ) / 2 ^ 61) + X| < 1 / 512)
     (hbig : n ≠ 0 → 1 / 1024 ≤ |X|) :
     OnGrid (-(n : ℝ) * ((M : ℝ) / 2 ^ 61) + X) := by
@@ -171,8 +171,8 @@ private theorem efP1_zh_grid {X : ℝ} (hX : OnGrid X) (n : ℤ) (M : ℕ)
   rw [← Int.cast_abs] at hN53; exact_mod_cast hN53
 
 /-- The real part of the reduction: `zt = x - n·log 2/256` and the bounds on it. -/
-private theorem efP1_zt {X L Y : ℝ} {n : ℤ} (hL1 : 6931 / 10000 < L) (hL2 : L < 6932 / 10000)
-    (hY : X = L * Y) (hn : |(n : ℝ) - 256 * Y| ≤ 1 / 2 + 1 / 2 ^ 37) :
+theorem efP1_zt {X L Y : ℝ} {n : ℤ} (hL1 : 6931 / 10000 < L) (hL2 : L < 6932 / 10000)
+    (hY : X = L * Y) (hn : |(n : ℝ) - 256 * Y| ≤ 1 / 2 + 1 / 2 ^ 29) :
     |X - n * L / 256| ≤ 13540 / 10 ^ 7 ∧ (n ≠ 0 → 1 / 1024 ≤ |X|) := by
   have e : X - n * L / 256 = L / 256 * (256 * Y - n) := by rw [hY]; ring
   constructor
@@ -183,11 +183,11 @@ private theorem efP1_zt {X L Y : ℝ} {n : ℤ} (hL1 : 6931 / 10000 < L) (hL2 : 
   · intro hn0
     have hn1 : (1 : ℝ) ≤ |(n : ℝ)| := by
       rw [← Int.cast_abs]; exact_mod_cast Int.one_le_abs hn0
-    have h1 : 1 / 2 - 1 / 2 ^ 37 ≤ |256 * Y| := by
+    have h1 : 1 / 2 - 1 / 2 ^ 29 ≤ |256 * Y| := by
       have := abs_sub_abs_le_abs_sub (n : ℝ) (256 * Y); linarith only [this, hn1, hn]
     rw [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 256)] at h1
     rw [hY, abs_mul, abs_of_pos (by linarith only [hL1] : (0 : ℝ) < L)]
-    have := mul_le_mul hL1.le (show (1 / 2 - 1 / 2 ^ 37) / 256 ≤ |Y| by linarith only [h1])
+    have := mul_le_mul hL1.le (show (1 / 2 - 1 / 2 ^ 29) / 256 ≤ |Y| by linarith only [h1])
       (by norm_num) (by linarith only [hL1])
     linarith only [this]
 
@@ -242,7 +242,7 @@ theorem efP1_red {V : Ef64P1Words} {inv : ℚ} {M : ℕ} {l2l : ℚ} (hR : Ef64P
     have e : (n : ℝ) - 256 * Y = ((n : ℝ) - X * inv) + (X * inv - X * (256 / L)) := by
       rw [← hXY]; ring
     rw [e]; refine (abs_add_le _ _).trans ?_; linarith only [hnXC, h1]
-  obtain ⟨hzt, hbig⟩ := efP1_zt hL1 hL2 hY hn
+  obtain ⟨hzt, hbig⟩ := efP1_zt hL1 hL2 hY (hn.trans (by norm_num))
   -- zh = x - n·L2H, exactly
   have hndn : val (-nd) = -n := by rw [val_neg hndf, hndv]
   have hdl : |(n : ℝ) * (L / 256 - ((M : ℝ) / 2 ^ 61 + l2l))| ≤ 259072 * (1 / 2 ^ 116) := by
