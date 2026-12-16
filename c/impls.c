@@ -500,6 +500,38 @@ const mathri_impl mathri_impls[] = {
   {"mathri_tanpif_cr", "tanpif", 32, -1, 0.0, 16, 1, 0u, "Mathri.Pi.F32.CR.CellPoly.Inst.tanpif_spec", "Mathri.TMD.tanpif_tmd, Mathri.TMD.tanpif_cell", (mathri_fnptr)mathri_impl_tanpif_cr_x16},
 #endif
 #if MATHRI_FMA
+  {"mathri_exp2f_p16", "exp2f", 32, 16, 0.0, 1, 1, 0u, "Mathri.Exp2.F32.P16.Gen.p16", 0, (mathri_fnptr)mathri_impl_exp2f_p16},
+#endif
+#if MATHRI_FMA
+  {"mathri_exp2f_p16", "exp2f", 32, 16, 0.0, 4, 1, 0u, "Mathri.Exp2.F32.P16.Gen.p16", 0, (mathri_fnptr)mathri_impl_exp2f_p16_x4},
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+  {"mathri_exp2f_p16", "exp2f", 32, 16, 0.0, 8, 1, 0u, "Mathri.Exp2.F32.P16.Gen.p16", 0, (mathri_fnptr)mathri_impl_exp2f_p16_x8},
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+  {"mathri_exp2f_p16", "exp2f", 32, 16, 0.0, 16, 1, 0u, "Mathri.Exp2.F32.P16.Gen.p16", 0, (mathri_fnptr)mathri_impl_exp2f_p16_x16},
+#endif
+#endif
+#if MATHRI_FMA
+  {"mathri_exp2f_p6", "exp2f", 32, 6, 0.0, 1, 1, 0u, "Mathri.Exp2.F32.P6.Gen.p6", 0, (mathri_fnptr)mathri_impl_exp2f_p6},
+#endif
+#if MATHRI_FMA
+  {"mathri_exp2f_p6", "exp2f", 32, 6, 0.0, 4, 1, 0u, "Mathri.Exp2.F32.P6.Gen.p6", 0, (mathri_fnptr)mathri_impl_exp2f_p6_x4},
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+  {"mathri_exp2f_p6", "exp2f", 32, 6, 0.0, 8, 1, 0u, "Mathri.Exp2.F32.P6.Gen.p6", 0, (mathri_fnptr)mathri_impl_exp2f_p6_x8},
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+  {"mathri_exp2f_p6", "exp2f", 32, 6, 0.0, 16, 1, 0u, "Mathri.Exp2.F32.P6.Gen.p6", 0, (mathri_fnptr)mathri_impl_exp2f_p6_x16},
+#endif
+#endif
+#if MATHRI_FMA
   {"mathri_exp2f_p1", "exp2f", 32, 1, 0.0, 1, 1, 0u, "Mathri.Exp2.F32.Inst.p1", 0, (mathri_fnptr)mathri_impl_exp2f_p1},
 #endif
 #if MATHRI_FMA
@@ -546,6 +578,38 @@ const mathri_impl mathri_impls[] = {
 #endif
 #ifdef MATHRI_VEC512
   {"mathri_exp2f_cr", "exp2f", 32, -1, 0.0, 16, 1, 0u, "Mathri.Exp2.F32.CR.Gen.cr", "Mathri.TMD.exp2f_cell", (mathri_fnptr)mathri_impl_exp2f_cr_x16},
+#endif
+#if MATHRI_FMA
+  {"mathri_expf_p16", "expf", 32, 16, 0.0, 1, 1, 0u, "Mathri.Exp.F32.P16.Gen.p16", 0, (mathri_fnptr)mathri_impl_expf_p16},
+#endif
+#if MATHRI_FMA
+  {"mathri_expf_p16", "expf", 32, 16, 0.0, 4, 1, 0u, "Mathri.Exp.F32.P16.Gen.p16", 0, (mathri_fnptr)mathri_impl_expf_p16_x4},
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+  {"mathri_expf_p16", "expf", 32, 16, 0.0, 8, 1, 0u, "Mathri.Exp.F32.P16.Gen.p16", 0, (mathri_fnptr)mathri_impl_expf_p16_x8},
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+  {"mathri_expf_p16", "expf", 32, 16, 0.0, 16, 1, 0u, "Mathri.Exp.F32.P16.Gen.p16", 0, (mathri_fnptr)mathri_impl_expf_p16_x16},
+#endif
+#endif
+#if MATHRI_FMA
+  {"mathri_expf_p6", "expf", 32, 6, 0.0, 1, 1, 0u, "Mathri.Exp.F32.P6.Gen.p6", 0, (mathri_fnptr)mathri_impl_expf_p6},
+#endif
+#if MATHRI_FMA
+  {"mathri_expf_p6", "expf", 32, 6, 0.0, 4, 1, 0u, "Mathri.Exp.F32.P6.Gen.p6", 0, (mathri_fnptr)mathri_impl_expf_p6_x4},
+#endif
+#ifdef MATHRI_VEC256
+#if MATHRI_FMA
+  {"mathri_expf_p6", "expf", 32, 6, 0.0, 8, 1, 0u, "Mathri.Exp.F32.P6.Gen.p6", 0, (mathri_fnptr)mathri_impl_expf_p6_x8},
+#endif
+#endif
+#ifdef MATHRI_VEC512
+#if MATHRI_FMA
+  {"mathri_expf_p6", "expf", 32, 6, 0.0, 16, 1, 0u, "Mathri.Exp.F32.P6.Gen.p6", 0, (mathri_fnptr)mathri_impl_expf_p6_x16},
+#endif
 #endif
 #if MATHRI_FMA
   {"mathri_expf_p1", "expf", 32, 1, 0.0, 1, 1, 0u, "Mathri.Exp.F32.Inst.p1", 0, (mathri_fnptr)mathri_impl_expf_p1},
@@ -4714,87 +4778,87 @@ MATHRI_EXPORT32(exp2f, p5, exp2f_p1)
 MATHRI_EXPORT32(exp2f, p5, exp2f_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT32(exp2f, p6, exp2f_p1)
+MATHRI_EXPORT32(exp2f, p6, exp2f_p6)
 #else
 MATHRI_EXPORT32(exp2f, p6, exp2f_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT32(exp2f, p7, exp2f_p1)
+MATHRI_EXPORT32(exp2f, p7, exp2f_p6)
 #else
 MATHRI_EXPORT32(exp2f, p7, exp2f_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT32(exp2f, p8, exp2f_p1)
+MATHRI_EXPORT32(exp2f, p8, exp2f_p6)
 #else
 MATHRI_EXPORT32(exp2f, p8, exp2f_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT32(exp2f, p9, exp2f_p1)
+MATHRI_EXPORT32(exp2f, p9, exp2f_p6)
 #else
 MATHRI_EXPORT32(exp2f, p9, exp2f_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT32(exp2f, p10, exp2f_p1)
+MATHRI_EXPORT32(exp2f, p10, exp2f_p6)
 #else
 MATHRI_EXPORT32(exp2f, p10, exp2f_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT32(exp2f, p11, exp2f_p1)
+MATHRI_EXPORT32(exp2f, p11, exp2f_p6)
 #else
 MATHRI_EXPORT32(exp2f, p11, exp2f_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT32(exp2f, p12, exp2f_p1)
+MATHRI_EXPORT32(exp2f, p12, exp2f_p6)
 #else
 MATHRI_EXPORT32(exp2f, p12, exp2f_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT32(exp2f, p13, exp2f_p1)
+MATHRI_EXPORT32(exp2f, p13, exp2f_p6)
 #else
 MATHRI_EXPORT32(exp2f, p13, exp2f_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT32(exp2f, p14, exp2f_p1)
+MATHRI_EXPORT32(exp2f, p14, exp2f_p6)
 #else
 MATHRI_EXPORT32(exp2f, p14, exp2f_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT32(exp2f, p15, exp2f_p1)
+MATHRI_EXPORT32(exp2f, p15, exp2f_p6)
 #else
 MATHRI_EXPORT32(exp2f, p15, exp2f_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT32(exp2f, p16, exp2f_p1)
+MATHRI_EXPORT32(exp2f, p16, exp2f_p16)
 #else
 MATHRI_EXPORT32(exp2f, p16, exp2f_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT32(exp2f, p17, exp2f_p1)
+MATHRI_EXPORT32(exp2f, p17, exp2f_p16)
 #else
 MATHRI_EXPORT32(exp2f, p17, exp2f_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT32(exp2f, p18, exp2f_p1)
+MATHRI_EXPORT32(exp2f, p18, exp2f_p16)
 #else
 MATHRI_EXPORT32(exp2f, p18, exp2f_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT32(exp2f, p19, exp2f_p1)
+MATHRI_EXPORT32(exp2f, p19, exp2f_p16)
 #else
 MATHRI_EXPORT32(exp2f, p19, exp2f_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT32(exp2f, p20, exp2f_p1)
+MATHRI_EXPORT32(exp2f, p20, exp2f_p16)
 #else
 MATHRI_EXPORT32(exp2f, p20, exp2f_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT32(exp2f, p21, exp2f_p1)
+MATHRI_EXPORT32(exp2f, p21, exp2f_p16)
 #else
 MATHRI_EXPORT32(exp2f, p21, exp2f_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT32(exp2f, p22, exp2f_p1)
+MATHRI_EXPORT32(exp2f, p22, exp2f_p16)
 #else
 MATHRI_EXPORT32(exp2f, p22, exp2f_p0)
 #endif
@@ -4826,87 +4890,87 @@ MATHRI_EXPORT32(expf, p5, expf_p1)
 MATHRI_EXPORT32(expf, p5, expf_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT32(expf, p6, expf_p1)
+MATHRI_EXPORT32(expf, p6, expf_p6)
 #else
 MATHRI_EXPORT32(expf, p6, expf_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT32(expf, p7, expf_p1)
+MATHRI_EXPORT32(expf, p7, expf_p6)
 #else
 MATHRI_EXPORT32(expf, p7, expf_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT32(expf, p8, expf_p1)
+MATHRI_EXPORT32(expf, p8, expf_p6)
 #else
 MATHRI_EXPORT32(expf, p8, expf_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT32(expf, p9, expf_p1)
+MATHRI_EXPORT32(expf, p9, expf_p6)
 #else
 MATHRI_EXPORT32(expf, p9, expf_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT32(expf, p10, expf_p1)
+MATHRI_EXPORT32(expf, p10, expf_p6)
 #else
 MATHRI_EXPORT32(expf, p10, expf_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT32(expf, p11, expf_p1)
+MATHRI_EXPORT32(expf, p11, expf_p6)
 #else
 MATHRI_EXPORT32(expf, p11, expf_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT32(expf, p12, expf_p1)
+MATHRI_EXPORT32(expf, p12, expf_p6)
 #else
 MATHRI_EXPORT32(expf, p12, expf_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT32(expf, p13, expf_p1)
+MATHRI_EXPORT32(expf, p13, expf_p6)
 #else
 MATHRI_EXPORT32(expf, p13, expf_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT32(expf, p14, expf_p1)
+MATHRI_EXPORT32(expf, p14, expf_p6)
 #else
 MATHRI_EXPORT32(expf, p14, expf_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT32(expf, p15, expf_p1)
+MATHRI_EXPORT32(expf, p15, expf_p6)
 #else
 MATHRI_EXPORT32(expf, p15, expf_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT32(expf, p16, expf_p1)
+MATHRI_EXPORT32(expf, p16, expf_p16)
 #else
 MATHRI_EXPORT32(expf, p16, expf_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT32(expf, p17, expf_p1)
+MATHRI_EXPORT32(expf, p17, expf_p16)
 #else
 MATHRI_EXPORT32(expf, p17, expf_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT32(expf, p18, expf_p1)
+MATHRI_EXPORT32(expf, p18, expf_p16)
 #else
 MATHRI_EXPORT32(expf, p18, expf_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT32(expf, p19, expf_p1)
+MATHRI_EXPORT32(expf, p19, expf_p16)
 #else
 MATHRI_EXPORT32(expf, p19, expf_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT32(expf, p20, expf_p1)
+MATHRI_EXPORT32(expf, p20, expf_p16)
 #else
 MATHRI_EXPORT32(expf, p20, expf_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT32(expf, p21, expf_p1)
+MATHRI_EXPORT32(expf, p21, expf_p16)
 #else
 MATHRI_EXPORT32(expf, p21, expf_p0)
 #endif
 #if MATHRI_FMA
-MATHRI_EXPORT32(expf, p22, expf_p1)
+MATHRI_EXPORT32(expf, p22, expf_p16)
 #else
 MATHRI_EXPORT32(expf, p22, expf_p0)
 #endif

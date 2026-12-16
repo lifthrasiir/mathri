@@ -26,9 +26,13 @@ mathri_tanpif_p4 full 4 fma
 mathri_tanpif_p3 full 3 fma
 mathri_tanpif_p0 full 0 any
 mathri_tanpif_cr full cr any
+mathri_exp2f_p16 full 16 fma
+mathri_exp2f_p6 full 6 fma
 mathri_exp2f_p1 full 1 fma
 mathri_exp2f_p0 full 0 any
 mathri_exp2f_cr full cr any
+mathri_expf_p16 full 16 fma
+mathri_expf_p6 full 6 fma
 mathri_expf_p1 full 1 fma
 mathri_expf_p0 full 0 any
 mathri_expf_cr full cr any
