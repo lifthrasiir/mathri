@@ -227,6 +227,10 @@ measurements, with FMA and without.
   the C prints the program of the FMA list under `#if MATHRI_FMA` and the other under `#else`,
   or once when they are the same program. A program in only one of them is printed only for its
   targets.
+- A program appears once in a ladder, under the accuracy it is proved for: not one body relabeled
+  at several rungs. `NoFma.forSin64`, `forCos64`, `forTan64`, `forSinFull`, `forCosFull` give
+  the same faithful program whatever rung they are given, so the FMA-free ladders take them once,
+  from `p0`.
 - Every program of a ladder is the choice of some public name in that ladder. Every public name has
   a program in `ladder`; in `ladderNoFma`, either every name has one or none does (the family then
   exists only with FMA).
@@ -274,7 +278,6 @@ def sinf : Fam where
     { impl := Sin.ofSinfCR Sin.F32.CR.CellPoly.Inst.sinf_cr
         "Mathri.TMD.sinf_tmd, Mathri.TMD.sinf_cell" }]
   ladderNoFma := List.reduceOption [
-    auto Sin.ofSinf NoFma.forSinFull Sin.F32.P3.Gen.certified,
     auto Sin.ofSinf NoFma.forSinFull Sin.F32.P0.Gen.certified,
     some { impl := Sin.ofSinfCR Sin.F32.CR.CellPoly.Inst.sinf_cr
              "Mathri.TMD.sinf_tmd, Mathri.TMD.sinf_cell" }]
@@ -282,10 +285,7 @@ def sinf : Fam where
     prog Sin.ofSinf Sin.F32.P3.GenCut256.certified,
     prog Sin.ofSinf Sin.F32.P3.GenCut4.certified,
     prog Sin.ofSinf Sin.F32.P0.GenAny.certified]
-  workNoFma := List.reduceOption [
-    auto Sin.ofSinf NoFma.forSinFull Sin.F32.P3.GenCut256.certified,
-    auto Sin.ofSinf NoFma.forSinFull Sin.F32.P3.GenCut4.certified,
-    some (prog Sin.ofSinf Sin.F32.P0.GenAny.noFma)]
+  workNoFma := [prog Sin.ofSinf Sin.F32.P0.GenAny.noFma]
 
 def cosf : Fam where
   F := Cos.cosf
@@ -295,7 +295,6 @@ def cosf : Fam where
     { impl := Cos.ofCosfCR Cos.F32.CR.CellPoly.Inst.cosf_cr
         "Mathri.TMD.cosf_tmd, Mathri.TMD.cosf_cell" }]
   ladderNoFma := List.reduceOption [
-    auto Cos.ofCosf NoFma.forCosFull Cos.F32.P3.Gen.certified,
     auto Cos.ofCosf NoFma.forCosFull Cos.F32.P0.Gen.certified,
     some { impl := Cos.ofCosfCR Cos.F32.CR.CellPoly.Inst.cosf_cr
              "Mathri.TMD.cosf_tmd, Mathri.TMD.cosf_cell" }]
@@ -499,17 +498,12 @@ def sin : Fam where
     prog Sin.ofSin Sin.F64.P0.Gen.certified,
     prog Sin.ofSinCR Sin.F64.CR.Gen.certified]
   ladderNoFma := List.reduceOption [
-    auto Sin.ofSin NoFma.forSin64 Sin.F64.P26.Gen.certified,
-    auto Sin.ofSin NoFma.forSin64 Sin.F64.P9.Gen.certified,
-    auto Sin.ofSin NoFma.forSin64 Sin.F64.P2.Gen.certified,
     auto Sin.ofSin NoFma.forSin64 Sin.F64.P0.Gen.certified,
     auto Sin.ofSinCR NoFma.forSin64CR Sin.F64.CR.Gen.certified]
   work := [
     prog Sin.ofSin Sin.F64.P29.GenF32.certified,
     prog Sin.ofSinCR Sin.F64.CR.GenAcc.certified]
-  workNoFma := List.reduceOption [
-    auto Sin.ofSin NoFma.forSin64 Sin.F64.P29.GenF32.certified,
-    some (prog Sin.ofSinCR Sin.F64.CR.GenAcc.certified)]
+  workNoFma := [prog Sin.ofSinCR Sin.F64.CR.GenAcc.certified]
 
 def cos : Fam where
   F := Cos.cos
@@ -520,9 +514,6 @@ def cos : Fam where
     prog Cos.ofCos Cos.F64.P0.Gen.certified,
     prog Cos.ofCosCR Cos.F64.CR.Gen.certified]
   ladderNoFma := List.reduceOption [
-    auto Cos.ofCos NoFma.forCos64 Cos.F64.P26.Gen.certified,
-    auto Cos.ofCos NoFma.forCos64 Cos.F64.P9.Gen.certified,
-    auto Cos.ofCos NoFma.forCos64 Cos.F64.P2.Gen.certified,
     auto Cos.ofCos NoFma.forCos64 Cos.F64.P0.Gen.certified,
     auto Cos.ofCosCR NoFma.forCos64CR Cos.F64.CR.Gen.certified]
   work := [prog Cos.ofCosCR Cos.F64.CR.GenAcc.certified]
@@ -537,9 +528,6 @@ def tan : Fam where
     prog Tan.ofTan Tan.F64.P0.Gen.certified,
     prog Tan.ofTanCR Tan.F64.CR.Gen.certified]
   ladderNoFma := List.reduceOption [
-    auto Tan.ofTan NoFma.forTan64 Tan.F64.P27.Gen.certified,
-    auto Tan.ofTan NoFma.forTan64 Tan.F64.P10.Gen.certified,
-    auto Tan.ofTan NoFma.forTan64 Tan.F64.P2.Gen.certified,
     auto Tan.ofTan NoFma.forTan64 Tan.F64.P0.Gen.certified,
     auto Tan.ofTanCR NoFma.forTan64CR Tan.F64.CR.Gen.certified]
   work := [prog Tan.ofTanCR Tan.F64.CR.GenAcc.certified]
