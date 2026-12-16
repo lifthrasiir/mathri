@@ -212,7 +212,10 @@ class Check:
             build += ['--jobs', n]
             env['LEAN_NUM_THREADS'] = n
         run(*build, env=env)
-        run('lake', 'build', 'mathri-emit', 'diff-eval', 'diff-eval64', 'diff-eval2', env=env)
+        # One at a time: each imports every certified program (tools/leancaps.txt), and together
+        # they reached 19 GB.
+        for exe in ('mathri-emit', 'diff-eval', 'diff-eval64', 'diff-eval2'):
+            run('lake', 'build', exe, env=env)
         h = self.src / 'internal.h'
         if (os.environ.get('FORCE_EMIT', '0') == '1' or not h.exists()
                 or self.lean_exe('mathri-emit').stat().st_mtime > h.stat().st_mtime):
