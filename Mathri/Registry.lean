@@ -17,6 +17,7 @@ public import Mathri.Sin.F32.P3.GenM256
 public import Mathri.Sin.F32.P5.GenM256
 public import Mathri.Sin.F32.P3.GenM32768
 public import Mathri.Sin.F32.P0.GenM32768
+public import Mathri.Sin.F32.P12.Gen
 public import Mathri.Sin.F32.P3.Gen
 public import Mathri.Sin.F32.P0.Gen
 public import Mathri.Sin.F32.P0.GenAny
@@ -29,6 +30,7 @@ public import Mathri.Tan.F32.CR.CellPoly.Inst
 public import Mathri.Cos.F32.P0.GenM32768
 public import Mathri.Cos.F32.P0.Gen
 public import Mathri.Cos.F32.P0.GenAny
+public import Mathri.Cos.F32.P12.Gen
 public import Mathri.Cos.F32.P3.Gen
 public import Mathri.Cos.F32.P3.GenM256
 public import Mathri.Cos.F32.P3.GenM32768
@@ -346,6 +348,7 @@ def pi64 (w : Pi.PiFn) (c : Pi.CertifiedPi64) (h : c.which = w := by rfl) : Rung
 def sinf : Fam where
   F := Sin.sinf
   ladder := [
+    prog Sin.ofSinf Sin.F32.P12.Gen.certified,
     prog Sin.ofSinf Sin.F32.P3.Gen.certified,
     prog Sin.ofSinf Sin.F32.P0.Gen.certified,
     { impl := Sin.ofSinfCR Sin.F32.CR.CellPoly.Inst.sinf_cr
@@ -363,6 +366,7 @@ def sinf : Fam where
 def cosf : Fam where
   F := Cos.cosf
   ladder := [
+    prog Cos.ofCosf Cos.F32.P12.Gen.certified,
     prog Cos.ofCosf Cos.F32.P3.Gen.certified,
     prog Cos.ofCosf Cos.F32.P0.Gen.certified,
     { impl := Cos.ofCosfCR Cos.F32.CR.CellPoly.Inst.cosf_cr
@@ -1401,6 +1405,12 @@ theorem sinf_p0_any (m : IR.Mode) :
     Sin.SinSpecFull (Sin.F32.P0.Gen.certified.fn.runAlt Sin.F32.P0.GenAny.certified.fn m) 0 :=
   Sin.sinf_alt _ _ Sin.F32.P0.GenAny.any (by decide) m
 
+/-- `mathri_sinf_p12` keeps its promise in every rounding mode: `mathri_sinf_p0_any` outside
+round-to-nearest. -/
+theorem sinf_p12_any (m : IR.Mode) :
+    Sin.SinSpecFull (Sin.F32.P12.Gen.certified.fn.runAlt Sin.F32.P0.GenAny.certified.fn m) 12 :=
+  Sin.sinf_alt _ _ Sin.F32.P0.GenAny.any (by decide) m
+
 /-- `mathri_sinf_p3` keeps its promise in every rounding mode: `mathri_sinf_p0_any` outside
 round-to-nearest. -/
 theorem sinf_p3_any (m : IR.Mode) :
@@ -1417,6 +1427,12 @@ theorem tanf_p3_any (m : IR.Mode) :
 round-to-nearest. -/
 theorem cosf_p0_any (m : IR.Mode) :
     Cos.CosSpecFull (Cos.F32.P0.Gen.certified.fn.runAlt Cos.F32.P0.GenAny.certified.fn m) 0 :=
+  Cos.cosf_alt _ _ Cos.F32.P0.GenAny.any (by decide) m
+
+/-- `mathri_cosf_p12` keeps its promise in every rounding mode: `mathri_cosf_p0_any` outside
+round-to-nearest. -/
+theorem cosf_p12_any (m : IR.Mode) :
+    Cos.CosSpecFull (Cos.F32.P12.Gen.certified.fn.runAlt Cos.F32.P0.GenAny.certified.fn m) 12 :=
   Cos.cosf_alt _ _ Cos.F32.P0.GenAny.any (by decide) m
 
 /-- `mathri_cosf_p3` keeps its promise in every rounding mode: `mathri_cosf_p0_any` outside
@@ -1681,12 +1697,16 @@ def altModes32 : List AltMode32 :=
      "Mathri.Sin.F32.P0.GenAny.any" sinf_p0_any "Mathri.Registry.sinf_p0_any",
    Sin.altSinf Sin.F32.P3.Gen.certified Sin.F32.P0.GenAny.certified Sin.F32.P0.GenAny.any
      "Mathri.Sin.F32.P0.GenAny.any" sinf_p3_any "Mathri.Registry.sinf_p3_any",
+   Sin.altSinf Sin.F32.P12.Gen.certified Sin.F32.P0.GenAny.certified Sin.F32.P0.GenAny.any
+     "Mathri.Sin.F32.P0.GenAny.any" sinf_p12_any "Mathri.Registry.sinf_p12_any",
    Tan.altTanf Tan.F32.P3.Gen.certified Tan.F32.P0.Gen.certified Tan.F32.P0.Gen.any
      "Mathri.Tan.F32.P0.Gen.any" tanf_p3_any "Mathri.Registry.tanf_p3_any",
    Cos.altCosf Cos.F32.P0.Gen.certified Cos.F32.P0.GenAny.certified Cos.F32.P0.GenAny.any
      "Mathri.Cos.F32.P0.GenAny.any" cosf_p0_any "Mathri.Registry.cosf_p0_any",
    Cos.altCosf Cos.F32.P3.Gen.certified Cos.F32.P0.GenAny.certified Cos.F32.P0.GenAny.any
      "Mathri.Cos.F32.P0.GenAny.any" cosf_p3_any "Mathri.Registry.cosf_p3_any",
+   Cos.altCosf Cos.F32.P12.Gen.certified Cos.F32.P0.GenAny.certified Cos.F32.P0.GenAny.any
+     "Mathri.Cos.F32.P0.GenAny.any" cosf_p12_any "Mathri.Registry.cosf_p12_any",
    Pi.altPi32 Pi.F32.Inst.sinpif_p1 Pi.F32.P0.Inst.sinpif_p0 Pi.F32.P0.Inst.sinpif_p0_any
      "Mathri.Pi.F32.P0.Inst.sinpif_p0_any" sinpif_p1_any "Mathri.Registry.sinpif_p1_any",
    Pi.altPi32 Pi.F32.P2.Gen.sinpif_p2 Pi.F32.P0.Inst.sinpif_p0 Pi.F32.P0.Inst.sinpif_p0_any

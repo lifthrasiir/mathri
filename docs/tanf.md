@@ -33,7 +33,22 @@ The quotient is within 2<sup>-48</sup>·|tan x| plus a term of the reduction's e
 
 So the program is faithful with no axiom (0.5000 ulp at most, exhaustively). `mathri_tanf_cr` is that program with the hard cases of its TMD axiom as exceptions; it uses no FMA, so it is its own FMA-free program. `mathri_tanf_p0` is that program with a reduction, a kernel with FMA and a last rounding for every rounding mode ([below](#directed-rounding-modes)).
 
-`mathri_tanf_p3` (run by `mathri_tanf_p3` and the weaker names) works in binary32 arithmetic with FMA. It runs the Cody–Waite reduction mod π/2 of [`mathri_sinf_p0`](sinf.md) below 2<sup>15</sup> and its Payne–Hanek reduction above, on the constants of `mathri_cosf_p0` (`Mathri.Cos.F32.P0.Gen`), and evaluates the `sin` and `cos` kernels once on the reduced `hi + lo`. The kernel at the quadrant `q` is `sin x` as `mathri_sinf_p0` gives it, at `q + 1` a faithful `cos x` (`Mathri/Tan/F32/P3/CW.lean`); one binary32 division gives the result. Both are within 2<sup>-23</sup> relative, as `|sin x|` and `|cos x|` are at least 2<sup>-61</sup> at every binary32 input from 2<sup>-26</sup> (`Mathri.Tan.f32_sincos_lower61`), so the quotient is within (2<sup>-23</sup> + 2<sup>-23</sup>)·2<sup>24</sup> + 2 = 6 ulp (`Mathri/Tan/F32/P3/Fn.lean`); exhaustively 2.29 ulp at most. Below 2<sup>-12</sup> it returns `x`. It is proved in round-to-nearest only; in the other modes it runs `mathri_tanf_p0` (`MATHRI_RM_ALT`).
+`mathri_tanf_p3` (run by `mathri_tanf_p3` and the weaker names) works in binary32 arithmetic with FMA. Below 2<sup>15</sup>, found by one test on the word of `|x|`, it reduces `x` modulo π/2 by a three-constant Cody–Waite (`t = fma(x, 2/π, 1.5·2^23)`, `k = t - 1.5·2^23`, `Mathri/Tan/F32/P3/RatRed.lean`) and evaluates a rational function of the reduced `r`, `s = r²` (`Mathri/Tan/F32/P3/RatFn.lean`):
+
+    n = fma(s·r, a1 + s·a2, r)       ≈ r·P(s)
+    d = fma(s, b1 + s·b2, 1)          ≈ Q(s)
+    k even: n / d   (tan r);   k odd: -d / n   (-cot r)
+
+`r·P(r²)/Q(r²)` is the relative minimax approximation of `tan` on [-π/4, π/4] with `deg P = deg Q = 2`, its coefficients rounded to binary32 (`tools/synth_tanf_rat.py`). The quadrant picks the numerator and the denominator by selects, then one division. Below 2<sup>-12</sup> it returns `x`, also by a select. Above 2<sup>15</sup> and on NaN and infinities it runs the former program: the reductions of [`mathri_sinf_p0`](sinf.md), its `sin` and `cos` kernels on the reduced `hi + lo` and a division (`Mathri/Tan/F32/P3/Fn.lean`, within 6 ulp as `|sin x|`, `|cos x|` ≥ 2<sup>-61</sup>).
+
+The bound below 2<sup>15</sup> (`Mathri/Tan/F32/P3/RatKer.lean`), relative, in units of 2<sup>-24</sup>:
+
+* the reduction: 2.08 against `ρ = x - k·π/2`, as `|ρ| ≥ 2^-31` (`2x` is at least 2<sup>-30</sup> away from every nonzero multiple of π, `Mathri/F32/PiDistHCert.lean`); carried through `tan` or `cot`, 3.35;
+* the roundings of `n` and `d`: 1.23 and 1.75;
+* the approximation: 0.15, one inequality in `S = r²` against the Taylor polynomials of `sin` and `cos`, checked with `interval`;
+* the division: 1.
+
+Composed (`Mathri.Tan.quot_close`), 7.48·2<sup>-24</sup>·|tan x|, within 8 ulp; exhaustively 3.17 ulp at most. The rational path is about twice as fast as the former program in the SPMD versions. It is proved in round-to-nearest only; in the other modes it runs `mathri_tanf_p0` (`MATHRI_RM_ALT`).
 
 ## Correct rounding
 
