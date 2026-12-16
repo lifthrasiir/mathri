@@ -80,6 +80,8 @@ public import Mathri.Log2.F32.P0.Gen
 public import Mathri.Log2.F64.Inst
 public import Mathri.Log2.F64.P1.Gen
 public import Mathri.Log2.F32.P1.Gen
+public import Mathri.Log2.F32.P6.Gen
+public import Mathri.Log2.F32.P16.Gen
 public import Mathri.Log.F32.Inst
 public import Mathri.Log.F32.CR.CellPoly.Gen
 public import Mathri.Atan.F32.CR.CellPoly.Gen
@@ -127,6 +129,8 @@ public import Mathri.Sinh.F64.CR.Inst
 public import Mathri.Sinh.Promise
 public import Mathri.Log.F64.P1.Gen
 public import Mathri.Log.F32.P1.Gen
+public import Mathri.Log.F32.P6.Gen
+public import Mathri.Log.F32.P16.Gen
 public import Mathri.Registry.NoFma
 public import Mathri.Sin.Promise
 public import Mathri.Cos.Promise
@@ -287,13 +291,15 @@ def expf : Fam where
 
 def log2f : Fam where
   F := Log2.log2f
-  ladder := [sole Log2.ofLog2f Log2.F32.P1.Gen.p1,
+  ladder := [sole Log2.ofLog2f Log2.F32.P16.Gen.p16, sole Log2.ofLog2f Log2.F32.P6.Gen.p6,
+    sole Log2.ofLog2f Log2.F32.P1.Gen.p1,
     memN Log2.ofLog2f Log2.F32.P0.Gen.certified Log2.F32.P0.Gen.noFma,
     sole Log2.ofLog2fCR Log2.F32.CR.CellPoly.Gen.cr]
 
 def logf : Fam where
   F := Log.logf
-  ladder := [sole Log.ofLogf Log.F32.P1.Gen.p1,
+  ladder := [sole Log.ofLogf Log.F32.P16.Gen.p16, sole Log.ofLogf Log.F32.P6.Gen.p6,
+    sole Log.ofLogf Log.F32.P1.Gen.p1,
     memN Log.ofLogf Log.F32.P0.Gen.certified Log.F32.P0.Gen.noFma,
     sole Log.ofLogfCR Log.F32.CR.CellPoly.Gen.cr]
 
@@ -1081,6 +1087,18 @@ theorem logf_p1_any (m : IR.Mode) :
     Log.LogSpec32 (Log.F32.P1.Gen.p1.fn.runAlt Log.F32.P0.Gen.certified.fn m) 1 :=
   Log.logf_alt _ _ Log.F32.P0.Gen.any (by decide) m
 
+/-- `mathri_logf_p6` keeps its promise in every rounding mode: `mathri_logf_p0` outside
+round-to-nearest. -/
+theorem logf_p6_any (m : IR.Mode) :
+    Log.LogSpec32 (Log.F32.P6.Gen.p6.fn.runAlt Log.F32.P0.Gen.certified.fn m) 6 :=
+  Log.logf_alt _ _ Log.F32.P0.Gen.any (by decide) m
+
+/-- `mathri_logf_p16` keeps its promise in every rounding mode: `mathri_logf_p0` outside
+round-to-nearest. -/
+theorem logf_p16_any (m : IR.Mode) :
+    Log.LogSpec32 (Log.F32.P16.Gen.p16.fn.runAlt Log.F32.P0.Gen.certified.fn m) 16 :=
+  Log.logf_alt _ _ Log.F32.P0.Gen.any (by decide) m
+
 /-- `mathri_asinf_p1` keeps its promise in every rounding mode: `mathri_asinf_p0w` outside
 round-to-nearest. -/
 theorem asinf_p1_any (m : IR.Mode) :
@@ -1108,6 +1126,10 @@ def altModes32 : List AltMode32 :=
      "Mathri.Exp.F32.P0.Gen.any" expf_p1_any "Mathri.Registry.expf_p1_any",
    Log.altLogf Log.F32.P1.Gen.p1 Log.F32.P0.Gen.certified Log.F32.P0.Gen.any
      "Mathri.Log.F32.P0.Gen.any" logf_p1_any "Mathri.Registry.logf_p1_any",
+   Log.altLogf Log.F32.P6.Gen.p6 Log.F32.P0.Gen.certified Log.F32.P0.Gen.any
+     "Mathri.Log.F32.P0.Gen.any" logf_p6_any "Mathri.Registry.logf_p6_any",
+   Log.altLogf Log.F32.P16.Gen.p16 Log.F32.P0.Gen.certified Log.F32.P0.Gen.any
+     "Mathri.Log.F32.P0.Gen.any" logf_p16_any "Mathri.Registry.logf_p16_any",
    Sin.altSinf Sin.F32.P0.Gen.certified Sin.F32.P0.GenAny.certified Sin.F32.P0.GenAny.any
      "Mathri.Sin.F32.P0.GenAny.any" sinf_p0_any "Mathri.Registry.sinf_p0_any",
    Sin.altSinf Sin.F32.P3.Gen.certified Sin.F32.P0.GenAny.certified Sin.F32.P0.GenAny.any

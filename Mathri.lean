@@ -613,6 +613,9 @@ public import Mathri.Log.F32.P0.Gen
 public import Mathri.Log.F32.P0.Spec
 public import Mathri.Log.F32.P1.Gen
 public import Mathri.Log.F32.P1.Spec
+public import Mathri.Log.F32.P16.Gen
+public import Mathri.Log.F32.P6.Gen
+public import Mathri.Log.F32.PnSpec
 public import Mathri.Log.F32.Spec
 public import Mathri.Log.F64.CR.Acc
 public import Mathri.Log.F64.CR.LinAcc
@@ -666,6 +669,15 @@ public import Mathri.Log2.F32.P1.Kernel
 public import Mathri.Log2.F32.P1.Red
 public import Mathri.Log2.F32.P1.Spec
 public import Mathri.Log2.F32.P1.Table
+public import Mathri.Log2.F32.P16.Data
+public import Mathri.Log2.F32.P16.Gen
+public import Mathri.Log2.F32.P6.Data
+public import Mathri.Log2.F32.P6.Gen
+public import Mathri.Log2.F32.PnCore
+public import Mathri.Log2.F32.PnErr
+public import Mathri.Log2.F32.PnFn
+public import Mathri.Log2.F32.PnKernel
+public import Mathri.Log2.F32.PnSpec
 public import Mathri.Log2.F32.Red
 public import Mathri.Log2.F32.Spec
 public import Mathri.Log2.F32.Table
