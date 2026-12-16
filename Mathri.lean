@@ -931,6 +931,9 @@ public import Mathri.Pow.F32.P0.Spec
 public import Mathri.Pow.F32.NoFma.ExpCert
 public import Mathri.Pow.F32.NoFma.Horner
 public import Mathri.Pow.F32.P14.Inst
+public import Mathri.Pow.F32.P14.NoFma
+public import Mathri.Pow.F32.P14.NoFma.Log
+public import Mathri.Pow.F32.P14.NoFma.LogCert
 public import Mathri.Pow.F32.P9.Inst
 public import Mathri.Pow.F32.P9.NoFma
 public import Mathri.Pow.F32.P9.NoFma.Log
