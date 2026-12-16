@@ -5,23 +5,23 @@
 #include "../inline/a64_ker_x2.h"
 #include "../inline/a64_ker_x4.h"
 #include "../inline/a64_ker_x8.h"
-#include "../inline/sq_tail.h"
 #include "../inline/a64_wlo.h"
 #include "../inline/a64_sqrt.h"
 #include "../inline/a64_diva.h"
 #include "../inline/a64_whi.h"
-#include "../inline/sq_tail_x2.h"
 #include "../inline/a64_wlo_x2.h"
 #include "../inline/a64_whi_x2.h"
 #include "../inline/a64_sqrt_x2.h"
-#include "../inline/sq_tail_x4.h"
 #include "../inline/a64_wlo_x4.h"
 #include "../inline/a64_whi_x4.h"
 #include "../inline/a64_sqrt_x4.h"
-#include "../inline/sq_tail_x8.h"
 #include "../inline/a64_wlo_x8.h"
 #include "../inline/a64_whi_x8.h"
 #include "../inline/a64_sqrt_x8.h"
+#include "../inline/sq_tail.h"
+#include "../inline/sq_tail_x2.h"
+#include "../inline/sq_tail_x4.h"
+#include "../inline/sq_tail_x8.h"
 
 /* mathri_impl_acos_p0: mathri_acos_p0, within 2^0 ulp.
    Lean: Mathri.Atan.F64.P0.SqInst.acos_p0
@@ -31,11 +31,18 @@ MATHRI_RM_RETRY(MATHRI_IMPL, double, mathri_impl_acos_p0)
 MATHRI_IMPL double mathri_impl_acos_p0(double x) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_acos_p0, x);
+  static const double k_f64_tab[4] = {0x1.921fb54442d18p0, 0x1.1a62633145c07p-54, 0x1.1a62633145c07p-53, 0x1.921fb54442d18p1};
+  const double *k_f64 = k_f64_tab;
+  __asm__("" : "+r"(k_f64));
+  const double kd0 = k_f64[0];
+  const double kd1 = k_f64[1];
+  const double kd2 = k_f64[2];
+  const double kd3 = k_f64[3];
   const uint64_t v0 = mathri_bits64(x);
   const uint64_t v1 = v0 & UINT64_C(0x7fffffffffffffff);
   if (v1 < UINT64_C(0x3ff0000000000000)) {
     if (v1 < UINT64_C(0x3c80000000000000)) {
-      return 0x1.921fb54442d18p0;
+      return kd0;
     } else {
       const double v2 = mathri_double(v1);
       const uint64_t v3 = v0;
@@ -54,10 +61,10 @@ MATHRI_IMPL double mathri_impl_acos_p0(double x) {
       const double v16 = v5 ? v14 : v4;
       const double v17 = v5 ? v12 : v13;
       const double v18 = v6 ? v16 : v17;
-      const double v19 = v5 ? 0.0 : 0x1.921fb54442d18p1;
-      const double v20 = v6 ? 0x1.921fb54442d18p0 : v19;
-      const double v21 = v5 ? 0.0 : 0x1.1a62633145c07p-53;
-      const double v22 = v6 ? 0x1.1a62633145c07p-54 : v21;
+      const double v19 = v5 ? 0.0 : kd3;
+      const double v20 = v6 ? kd0 : v19;
+      const double v21 = v5 ? 0.0 : kd2;
+      const double v22 = v6 ? kd1 : v21;
       const double v23 = v5 ? v11 : v15;
       const double v24 = v6 ? 0.0 : v23;
       const double v25 = mathri_sq_tail(v9, v10, v18, v20, v22, v24);
@@ -68,7 +75,7 @@ MATHRI_IMPL double mathri_impl_acos_p0(double x) {
       if (v0 < UINT64_C(0x8000000000000000)) {
         return 0.0;
       } else {
-        return 0x1.921fb54442d18p1;
+        return kd3;
       }
     } else {
       mathri_flag_invalid_d(x);
@@ -81,11 +88,18 @@ MATHRI_RM_RETRY(MATHRI_IMPL, double, mathri_impl_acos_p0)
 MATHRI_IMPL double mathri_impl_acos_p0(double x) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_acos_p0, x);
+  static const double k_f64_tab[4] = {0x1.921fb54442d18p0, 0x1.1a62633145c07p-54, 0x1.921fb54442d18p1, 0x1.1a62633145c07p-53};
+  const double *k_f64 = k_f64_tab;
+  __asm__("" : "+r"(k_f64));
+  const double kd0 = k_f64[0];
+  const double kd1 = k_f64[1];
+  const double kd2 = k_f64[2];
+  const double kd3 = k_f64[3];
   const uint64_t v0 = mathri_bits64(x);
   const uint64_t v1 = v0 & UINT64_C(0x7fffffffffffffff);
   if (v1 < UINT64_C(0x3ff0000000000000)) {
     if (v1 < UINT64_C(0x3c80000000000000)) {
-      return 0x1.921fb54442d18p0;
+      return kd0;
     } else {
       const double v2 = mathri_double(v1);
       const uint64_t v3 = v0;
@@ -96,15 +110,15 @@ MATHRI_IMPL double mathri_impl_acos_p0(double x) {
           const struct mathri_a64_sqrt_r v6 = mathri_a64_sqrt(v5.r0, v5.r1);
           const struct mathri_a64_diva_r v7 = mathri_a64_diva(v4, v6.r0, v6.r1);
           const struct mathri_a64_ker_r v8 = mathri_a64_ker(v7.r0, v7.r1);
-          const double v9 = 0x1.921fb54442d18p0 - v8.r0;
-          return v9 + (0x1.921fb54442d18p0 - v9 - v8.r0 + (0x1.1a62633145c07p-54 - v8.r1));
+          const double v9 = kd0 - v8.r0;
+          return v9 + (kd0 - v9 - v8.r0 + (kd1 - v8.r1));
         } else {
           const struct mathri_a64_wlo_r v10 = mathri_a64_wlo(v4);
           const struct mathri_a64_sqrt_r v11 = mathri_a64_sqrt(v10.r0, v10.r1);
           const struct mathri_a64_diva_r v12 = mathri_a64_diva(v4, v11.r0, v11.r1);
           const struct mathri_a64_ker_r v13 = mathri_a64_ker(v12.r0, v12.r1);
-          const double v14 = 0x1.921fb54442d18p0 + v13.r0;
-          return v14 + (0x1.921fb54442d18p0 - v14 + v13.r0 + (0x1.1a62633145c07p-54 + v13.r1));
+          const double v14 = kd0 + v13.r0;
+          return v14 + (kd0 - v14 + v13.r0 + (kd1 + v13.r1));
         }
       } else {
         if (v3 < UINT64_C(0x8000000000000000)) {
@@ -118,8 +132,8 @@ MATHRI_IMPL double mathri_impl_acos_p0(double x) {
           const struct mathri_a64_sqrt_r v20 = mathri_a64_sqrt(v19.r0, v19.r1);
           const struct mathri_a64_divs_r v21 = mathri_a64_divs(v20.r0, v20.r1, v4);
           const struct mathri_a64_ker_r v22 = mathri_a64_ker(v21.r0, v21.r1);
-          const double v23 = 0x1.921fb54442d18p1 - v22.r0;
-          return v23 + (0x1.921fb54442d18p1 - v23 - v22.r0 + (0x1.1a62633145c07p-53 - v22.r1));
+          const double v23 = kd2 - v22.r0;
+          return v23 + (kd2 - v23 - v22.r0 + (kd3 - v22.r1));
         }
       }
     }
@@ -128,7 +142,7 @@ MATHRI_IMPL double mathri_impl_acos_p0(double x) {
       if (v0 < UINT64_C(0x8000000000000000)) {
         return 0.0;
       } else {
-        return 0x1.921fb54442d18p1;
+        return kd2;
       }
     } else {
       mathri_flag_invalid_d(x);
@@ -574,53 +588,3 @@ MATHRI_IMPL mathri_f64x8 mathri_impl_acos_p0_x8(mathri_f64x8 x) {
 /* The public names that run it. */
 MATHRI_THUNK64(acos, p0, acos_p0)
 MATHRI_THUNK64(acos, p1, acos_p0)
-MATHRI_THUNK64(acos, p2, acos_p0)
-MATHRI_THUNK64(acos, p3, acos_p0)
-MATHRI_THUNK64(acos, p4, acos_p0)
-MATHRI_THUNK64(acos, p5, acos_p0)
-MATHRI_THUNK64(acos, p6, acos_p0)
-MATHRI_THUNK64(acos, p7, acos_p0)
-MATHRI_THUNK64(acos, p8, acos_p0)
-MATHRI_THUNK64(acos, p9, acos_p0)
-MATHRI_THUNK64(acos, p10, acos_p0)
-MATHRI_THUNK64(acos, p11, acos_p0)
-MATHRI_THUNK64(acos, p12, acos_p0)
-MATHRI_THUNK64(acos, p13, acos_p0)
-MATHRI_THUNK64(acos, p14, acos_p0)
-MATHRI_THUNK64(acos, p15, acos_p0)
-MATHRI_THUNK64(acos, p16, acos_p0)
-MATHRI_THUNK64(acos, p17, acos_p0)
-MATHRI_THUNK64(acos, p18, acos_p0)
-MATHRI_THUNK64(acos, p19, acos_p0)
-MATHRI_THUNK64(acos, p20, acos_p0)
-MATHRI_THUNK64(acos, p21, acos_p0)
-MATHRI_THUNK64(acos, p22, acos_p0)
-MATHRI_THUNK64(acos, p23, acos_p0)
-MATHRI_THUNK64(acos, p24, acos_p0)
-MATHRI_THUNK64(acos, p25, acos_p0)
-MATHRI_THUNK64(acos, p26, acos_p0)
-MATHRI_THUNK64(acos, p27, acos_p0)
-MATHRI_THUNK64(acos, p28, acos_p0)
-MATHRI_THUNK64(acos, p29, acos_p0)
-MATHRI_THUNK64(acos, p30, acos_p0)
-MATHRI_THUNK64(acos, p31, acos_p0)
-MATHRI_THUNK64(acos, p32, acos_p0)
-MATHRI_THUNK64(acos, p33, acos_p0)
-MATHRI_THUNK64(acos, p34, acos_p0)
-MATHRI_THUNK64(acos, p35, acos_p0)
-MATHRI_THUNK64(acos, p36, acos_p0)
-MATHRI_THUNK64(acos, p37, acos_p0)
-MATHRI_THUNK64(acos, p38, acos_p0)
-MATHRI_THUNK64(acos, p39, acos_p0)
-MATHRI_THUNK64(acos, p40, acos_p0)
-MATHRI_THUNK64(acos, p41, acos_p0)
-MATHRI_THUNK64(acos, p42, acos_p0)
-MATHRI_THUNK64(acos, p43, acos_p0)
-MATHRI_THUNK64(acos, p44, acos_p0)
-MATHRI_THUNK64(acos, p45, acos_p0)
-MATHRI_THUNK64(acos, p46, acos_p0)
-MATHRI_THUNK64(acos, p47, acos_p0)
-MATHRI_THUNK64(acos, p48, acos_p0)
-MATHRI_THUNK64(acos, p49, acos_p0)
-MATHRI_THUNK64(acos, p50, acos_p0)
-MATHRI_THUNK64(acos, p51, acos_p0)

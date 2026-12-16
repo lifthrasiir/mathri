@@ -10,25 +10,38 @@ static inline __attribute__((always_inline, unused)) uint32_t mathri_powf_core_c
   const float *k_f32 = k_f32_tab;
   __asm__("" : "+r"(k_f32));
   const float kf0 = k_f32[0];
+  static const double k_f64_tab[10] = {-0x1.2ep7, 0x1p7, 0x1.0000000001p0, 0x1.fffffffffep-1, 0x1.62e42fefa39efp-1, 0x1.ebfbdff82c58fp-3, 0x1.c6b08d704a0cp-5, 0x1.3b2ab6fba4e77p-7, 0x1.5d87fe78a6731p-10, 0x1.8p46};
+  const double *k_f64 = k_f64_tab;
+  __asm__("" : "+r"(k_f64));
+  const double kd0 = k_f64[0];
+  const double kd1 = k_f64[1];
+  const double kd2 = k_f64[2];
+  const double kd3 = k_f64[3];
+  const double kd4 = k_f64[4];
+  const double kd5 = k_f64[5];
+  const double kd6 = k_f64[6];
+  const double kd7 = k_f64[7];
+  const double kd8 = k_f64[8];
+  const double kd9 = k_f64[9];
   const double v14 = mathri_powf_log2(mathri_float(p0), p0);
   const double v0 = v14;
   const double v1 = p1 * v0;
-  if (v1 < (-0x1.2ep7)) {
+  if (v1 < kd0) {
     mathri_flag_underflow_f(kf0);
     return 0;
   } else {
-    if (v1 < 0x1p7) {
-      const double v2 = v1 + 0x1.8p46;
-      const double v3 = v1 - (v2 - 0x1.8p46);
+    if (v1 < kd1) {
+      const double v2 = v1 + kd9;
+      const double v3 = v1 - (v2 - kd9);
       const uint64_t v4 = mathri_bits64(v2);
       const double v12 = mathri_double(mathri_tab_15f6866a[v4 & 63]) * mathri_double(((v4 >> 6) << 52) + UINT64_C(0x3ff0000000000000));
-      const double v13 = v3 * (0x1.62e42fefa39efp-1 + v3 * (0x1.ebfbdff82c58fp-3 + v3 * (0x1.c6b08d704a0cp-5 + v3 * (0x1.3b2ab6fba4e77p-7 + v3 * 0x1.5d87fe78a6731p-10))));
+      const double v13 = v3 * (kd4 + v3 * (kd5 + v3 * (kd6 + v3 * (kd7 + v3 * kd8))));
       const double v5 = v12 + v12 * v13;
       const uint32_t v6 = p0;
       const double v7 = p1;
       const double v8 = v5;
-      const uint32_t v9 = mathri_bits((float)(v8 * 0x1.fffffffffep-1));
-      const uint32_t v10 = mathri_bits((float)(v8 * 0x1.0000000001p0));
+      const uint32_t v9 = mathri_bits((float)(v8 * kd3));
+      const uint32_t v10 = mathri_bits((float)(v8 * kd2));
       if (v10 == v9) {
         return v10;
       } else {

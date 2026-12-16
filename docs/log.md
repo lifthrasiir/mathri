@@ -40,6 +40,8 @@ Both functions run a kernel of the binary64 `log2` ([log2.md](log2.md)) up to it
 
 `mathri_log_p1` is `mathri_log2_p1`'s program in base `e` ([log2.md](log2.md#within-2-ulp)), with its own tables and coefficients (`PE` in `Mathri/Log2/F64/P1/Data.lean`): `CH` the multiple of 2<sup>-42</sup> nearest to `log 2`, so that `k·CH + Lh[j]` stays exact, `CL = RN(log 2 - CH)`, and `C0 = 1`. Off the positive normal numbers it runs `mathri_log_p0`. It is within 2 ulp with no axiom (`Mathri.Log.lq64F_log`); the largest error measured is 0.62 ulp. It skips the product by `log 2` and the double-double of `p0`.
 
+`mathri_log_p3` and `mathri_log_p26` are `mathri_log2_p3`'s and `mathri_log2_p26`'s program in base `e` ([log2.md](log2.md#within-8-ulp-and-within-226-ulp)), with their own tables and coefficients (`PE` in `Mathri/Log2/F64/P3/Data.lean` and `P26/Data.lean`): `T[j] = RN(-log R[j])`, `C = RN(log 2)`, and `C0 = 1`, so that `a = s + w`. Off the positive normal numbers they run `mathri_log_p0`. They are within 8 ulp and 2<sup>26</sup> ulp with no axiom (`Mathri.Log.lr64Fn_log`); the largest errors measured are 2.84 ulp and 2<sup>25.02</sup> ulp. They need FMA.
+
 `p0` and `cr` need FMA, as `log2`'s do. `mathri_log_p0` runs the FMA-free kernel of `mathri_log2_p0` ([log2.md](log2.md#without-fma)), then the product by `log 2` without FMA (`Mathri/Log/F64/P0/NoFma.lean`):
 
     h1 = hi(h, 27),  c = hi(LH, 30) = 5814539·2^-23,  cr = RN((LH - c) + LL)

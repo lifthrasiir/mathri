@@ -57,6 +57,19 @@ Estrin's scheme has 3 dependent FMAs after `s` where Horner's has 6, and saves a
 
 It uses FMA; without it, `mathri_exp2f_p1` runs the FMA-free `p0` ([Without FMA](#without-fma)).
 
+## `p6` and `p16` in binary32
+
+`mathri_exp2f_p6` and `mathri_exp2f_p16` are `mathri_exp2f_p1` with a lower degree, by Horner's scheme (`Mathri/Exp2/F32/PnFn.lean`), where `|x| < 125`, and `mathri_exp2f_p0` elsewhere:
+
+    t = x + 1.5·2^23;  r = x - (t - 1.5·2^23)       as in p1
+    p = fma(r, fma(r, fma(r, fma(r, c4, c3), c2), c1), 1)   p6: degree 4
+    p = fma(r, fma(r, c2, c1), 1)                            p16: degree 2
+    y = p·2^k                                        exact: a normal result
+
+The bound is `125`, not `126`: then `k ≥ -125`, and `p ≥ 1/2` makes `p·2^k` a normal number for any kernel within `2^-8` of `2^r` (`e2pFastL_spec` in `Mathri/Exp2/F32/PnRed.lean`), where `p1` needs `p ≥ 1` at `k = -126`. Both kernels keep the constant term `1`, so `2^0 = 1` exactly, and are a relative minimax fit by [`tools/synth_expf32_pn.py`](../tools/synth_expf32_pn.py), which also writes their certificates (`Mathri/Exp2/F32/P6/Cert.lean`, `Mathri/Exp2/F32/P16/Cert.lean`, against Horner's error bound with coefficients up to 2, `Mathri.Exp2.e2pKL_rel`): degree 4 is within 58.86·2<sup>-24</sup> of 2<sup>r</sup> on `|r| ≤ 1/2` (49.05 on a grid; the margin keeps `interval` fast), degree 2 within 39530·2<sup>-24</sup> (32942). So the fast paths are within 58.9 and 39531 ulp of 2<sup>x</sup>: `p6` and `p16` (`Mathri.Exp2.e2pLFn_spec`). The exhaustive test finds at most 43.0 and 27524 ulp. Degree 3 would be `p11` (1345 ulp exhaustively) and was not clearly faster than degree 4.
+
+Estrin's scheme gives degree 4 one FMA of latency less but one operation more, and lower SPMD throughput on the M4. Outside round-to-nearest both return `mathri_exp2f_p0`, as `mathri_exp2f_p1` does ([Directed rounding modes](#directed-rounding-modes)). They use FMA, and have no FMA-free variant: without `MATHRI_FMA` they are not compiled.
+
 ## Correct rounding
 
 `mathri_exp2f_cr` is one program for every rounding mode, with no rounding-mode guard: a polynomial fitted so that the binary64 result lies in the rounding cell of `2^x` (the open interval between two neighbouring binary32 values or midpoints), which rounds as `2^x` does in every mode. [cellpoly.md](cellpoly.md) has the method, after the RLIBM papers, the generator (`tools/cellpoly`) and the proof:

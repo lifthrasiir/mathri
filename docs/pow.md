@@ -33,6 +33,21 @@ The errors (`Err.lean`, `Core.lean`: `pd_comp`) add up to less than `7·2^-57` r
 
 The shells (`Shell.lean`, `ShellR.lean`, `Word.lean`) are those of `powf` and `powrf` on binary64 words: special values, the sign, and whether `y` is an integer and odd, from its word. `pow_p0` and `powr_p0` (`P0/Spec.lean`) prove the promise with no axiom, and `P0/Inst.lean` certifies `mathri_pow_p0` and `mathri_powr_p0` with the tables and coefficients of the binary64 `log2` and `exp2`.
 
+### Within `2^12` ulp: `p12`
+
+`mathri_pow_p12`, `mathri_powr_p12` and `mathri_pown_p12` (`Mathri/Pow/F64/P12/`) run the same shells around a core of single binary64s, `pqMagW` (`P12/Fn.lean`), built from the fast paths of `log2_p1` and `exp2_p1`:
+
+    |y| ≥ 2^64        → as p0 (+∞, +0 or 1)
+    L = log2_p1's fast path on a (Mathri.Log2.lq64Fast), within 2 ulp;
+        subnormal a scaled by 2^52 first, then L - 52
+    t = y·L
+    |t| < 1012        → exp2_p1's fast path: one table of 2^(i/256), a polynomial of degree 4
+    otherwise         → exp2_p1's slow path (p0's exp2), cold: pow_exp2_p12
+
+`L` is within `2^-51·|log2 a| + 2^-1072` of `log2 a` (`pq_log`, `P12/Core.lean`: below `2^-1022`, `log2(a·2^52)` lies in `[-1022, -970)`, where 2 ulp and the subtraction stay below `2^-51·1022`). With `|y| < 2^64`, `t` is within `5.001u·|X| + 2^-1000` of `X = y·log2 a` (`pq_t`), and `2^t` within `3748·2^-53·2^X` of `2^X`, which with the 2 ulp of `exp2_p1` stays below `2^12` ulp of `a^y` (`pq_exp`, `P12/Spec.lean`). The error grows with `|X|`: it is the price of computing `y·log2 a` in a single binary64. The tests' largest is about 1270 ulp, at `|X|` near 1074 (subnormal results).
+
+`pown` (`pqnMagW`) runs that core on `(double)n` for `|n| ≤ 2^53` (exact), and `p0`'s core, cold (`pown_core_p12_big`), above. Without FMA, the three names run `p0`'s FMA-free programs (`pow_p12NoFma`, … in `P12/Inst.lean`), whose ulp is within `2^12` ulp.
+
 ## Correct rounding
 
 `mathri_pow_cr` (`Mathri/Pow/F64/CR/`, axiom `Mathri.TMD.pow_tmd`) runs the shell of `pow_p0` around another core (`Fn.lean`):
