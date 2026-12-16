@@ -91,7 +91,7 @@ private theorem efP1Q_real {z c3 c4 a b q p : ℝ} (hz : |z| ≤ 13541 / 10 ^ 7)
   linarith only [ep', m3]
 
 /-- **The approximation**: `z·(1 + z/2 + c3·z² + c4·z³)` against `e^z - 1`. -/
-private theorem efP1Approx {z c3 c4 : ℝ} (hz : |z| ≤ 13541 / 10 ^ 7) (h3 : |c3 - 1 / 6| ≤ 1 / 2 ^ 50)
+theorem efP1Approx {z c3 c4 : ℝ} (hz : |z| ≤ 13541 / 10 ^ 7) (h3 : |c3 - 1 / 6| ≤ 1 / 2 ^ 50)
     (h4 : |c4 - 1 / 24| ≤ 1 / 2 ^ 50) :
     |z * (1 + 1 / 2 * z + c3 * z ^ 2 + c4 * z ^ 3) - (Real.exp z - 1)| ≤ 44 / 2 ^ 60 := by
   have hT := Mathri.Real.exp_taylor5 (t := z) (hz.trans (by norm_num))
@@ -118,9 +118,9 @@ private theorem efP1Approx {z c3 c4 : ℝ} (hz : |z| ≤ 13541 / 10 ^ 7) (h3 : |
       (13541 / 10 ^ 7) ^ 5 / 120 + (13541 / 10 ^ 7) ^ 6 * (7 / 4320) ≤ 44 / 2 ^ 60 := by norm_num
   linarith only [a1, a2, a3, t3, t4, t5, t6, hT, hn]
 
-/-- `e^z` against `e^zt` for `z` within `2^-63 + 2^-97` of a small `zt`. -/
-private theorem efP1_exp_near {z zt : ℝ} (hzt : |zt| ≤ 13540 / 10 ^ 7)
-    (hd : |z - zt| ≤ 1 / 2 ^ 63 + 1 / 2 ^ 97) : |Real.exp z - Real.exp zt| ≤ 1 / 2 ^ 60 := by
+/-- `e^z` against `e^zt` for `z` within `2^-63 + 2^-72` of a small `zt`. -/
+theorem efP1_exp_near {z zt : ℝ} (hzt : |zt| ≤ 13540 / 10 ^ 7)
+    (hd : |z - zt| ≤ 1 / 2 ^ 63 + 1 / 2 ^ 72) : |Real.exp z - Real.exp zt| ≤ 1 / 2 ^ 60 := by
   have h1 := Real.abs_exp_sub_one_le (x := zt) (hzt.trans (by norm_num))
   have hE : Real.exp zt ≤ 2 := by linarith only [(abs_le.1 h1).2, hzt]
   have h2 := Real.abs_exp_sub_one_le (x := z - zt) (hd.trans (by norm_num))
@@ -165,7 +165,7 @@ private theorem efP1Q_round {E : E64eWords} {inv0 : ℚ} {M0 : ℕ} {l2l0 c3 c4 
       val z * (1 + 1 / 2 * val z + c3 * val z ^ 2 + c4 * val z ^ 3)| ≤ 1 / 2 ^ 60 :=
     efP1Q_real hz a3 a4 (weaken_η ea) (weaken_η eb) (weaken_η eq) (weaken_η ep)
   have hA := efP1Approx hz r3 r4
-  have hN := efP1_exp_near hzt hd
+  have hN := efP1_exp_near hzt (hd.trans (by norm_num))
   refine ⟨gp, ?_⟩
   have e : val (z * efP1Q E z) - (Real.exp zt - 1) =
       (val (z * efP1Q E z) - val z * (1 + 1 / 2 * val z + c3 * val z ^ 2 + c4 * val z ^ 3)) +

@@ -72,7 +72,7 @@ private theorem ef64_consts {inv : ℚ} {M : ℕ} {l2l : ℚ}
 
 set_option maxHeartbeats 1000000 in
 /-- `s = RN(RN(x·INV) + SH)` is `SH + k` with `k` the integer nearest to `RN(x·INV)`. -/
-private theorem ef64_s {x c : Binary64} {X C : ℝ} (hx : Fin64 x) (hc : Fin64 (c)) (hXv : val x = X)
+theorem ef64_s {x c : Binary64} {X C : ℝ} (hx : Fin64 x) (hc : Fin64 (c)) (hXv : val x = X)
     (hCv : val c = C) (hX : |X| ≤ 746) (hC : |C| ≤ 5910) :
     ∃ k : ℤ, |(k : ℝ)| ≤ 4408863 ∧ |(k : ℝ) - X * C| ≤ 1 / 2 + 1 / 2 ^ 30 ∧
       Fin64 (x * c + d64 wSH52 - d64 wSH52) ∧ val (x * c + d64 wSH52 - d64 wSH52) = k ∧
