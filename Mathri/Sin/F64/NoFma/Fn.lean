@@ -34,14 +34,15 @@ def nfKer (ws : List (BitVec 64)) (i : BitVec 32) (rh rl : Binary64) : Binary64 
   r.1 + r.2
 
 /-- **The kernel at an index**: a reduction `rh + rl ≈ r`, `X ≡ Kπ/128 + r`, and `i ≡ K (mod 256)`
-give a faithful `sin X`. -/
+give a faithful `sin X`, within `23·2^-57·|sin X|`. -/
 private theorem nfKer_spec {T : D1Tab} (hok : T.ok = true) {i : BitVec 32} {K : ℤ}
     (hi : (i.toNat : ℤ) % 256 = K % 256) {rh rl : Binary64} {X r : ℝ} (frh : Fin64 rh)
     (frl : Fin64 rl) (hh : |val rh| ≤ 1 / 80) (hl : |val rl| ≤ 1 / 2 ^ 50 * |val rh| + 1 / 2 ^ 70)
     (hrh0 : val rh = 0 ∨ 1 / 2 ^ 200 ≤ |val rh|)
     (hX : Real.sin X = Real.sin (K * Real.pi / 128 + r)) (hr : |r| ≤ Real.pi / 256 * (1 + 1 / 2 ^ 10))
     (hred : |val rh + val rl - r| ≤ 1 / 2 ^ 62 * |r| + 1 / 2 ^ 125) (hlow : 1 / 2 ^ 61 ≤ |Real.sin X|) :
-    Fin64 (nfKer T.ws i rh rl) ∧ |val (nfKer T.ws i rh rl) - Real.sin X| ≤ ulp (Real.sin X) := by
+    Fin64 (nfKer T.ws i rh rl) ∧ |val (nfKer T.ws i rh rl) - Real.sin X| ≤ ulp (Real.sin X) ∧
+      |val (nfKer T.ws i rh rl) - Real.sin X| ≤ 23 / 2 ^ 57 * |Real.sin X| := by
   have hlen : T.ws.length = 1024 := by
     simp only [D1Tab.ok, Bool.and_eq_true, decide_eq_true_eq, and_assoc] at hok
     exact hok.1
@@ -83,12 +84,18 @@ private theorem nfKer_spec {T : D1Tab} (hok : T.ok = true) {i : BitVec 32} {K : 
     fS1 fS2 fS3 fC2 fC3 fMH f0 f1 f2 f3 frh frl hS1 hS2 hS3 hC2 hC3 hMH (by norm_num) le_rfl
     (by norm_num) le_rfl hpc hps (Real.abs_sin_le_one _) (Real.abs_cos_le_one _) hSH hCH hSL hCL
     le_rfl htS htC hch0 hsh0 hh hl hrh0
-  exact (d1_core_of f0' f1' hk hl hX hr hred le_rfl hlow).imp_right And.left
+  exact d1_core_of f0' f1' hk hl hX hr hred le_rfl hlow
 
 theorem nfKer_ok {T : D1Tab} (hok : T.ok = true) : D1KerOK (nfKer T.ws) 0 (1 / 2 ^ 62) := by
   intro i K rh rl X r hi frh frl hh hl hrh0 hX hr hred hlow
   rw [zpow_zero, one_mul]
-  exact nfKer_spec hok hi frh frl hh hl hrh0 hX hr hred hlow
+  exact (nfKer_spec hok hi frh frl hh hl hrh0 hX hr hred hlow).imp_right And.left
+
+/-- **The kernel without FMA is within `23·2^-57·|sin X|`** (`1.44·2^-53`). -/
+theorem nfKer_rel {T : D1Tab} (hok : T.ok = true) :
+    D1KerRel (nfKer T.ws) (1 / 2 ^ 62) (23 / 2 ^ 57) :=
+  fun hi frh frl hh hl hrh0 hX hr hred hlow =>
+    (nfKer_spec hok hi frh frl hh hl hrh0 hX hr hred hlow).imp_right And.right
 
 /-- The whole function, for a kernel `ker` (`D1KerOK`). -/
 def nfSinG (ker : BitVec 32 → Binary64 → Binary64 → Binary64) (x : Binary64) : Binary64 :=

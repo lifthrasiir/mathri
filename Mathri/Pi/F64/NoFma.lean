@@ -53,7 +53,7 @@ def ppnFnK (kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64) (f
 
 /-- **The binary64 `sinpi`, `cospi` and `tanpi` without FMA within `2^p` ulps**, on a kernel
 program `kerIR` that keeps the promise `PPKerOKe` on a double-double within `2^-71` relative. -/
-private theorem ppnFnK_spec (fn : PiFn) {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
+theorem ppnFnK_spec (fn : PiFn) {kerIR : {Γ : List Ty} → Exp (.f64 :: .f64 :: .u32 :: Γ) .f64}
     {ker : BitVec 32 → Binary64 → Binary64 → Binary64} {p : ℤ} (hir : D1KerIR kerIR ker)
     (hk : PPKerOKe fn ker p (1 / 2 ^ 71) (1 / 2 ^ 180)) (hp : 0 ≤ p) (name : String) :
     PiSpec64 fn (ppnFnK kerIR fn name).run (some p) := by

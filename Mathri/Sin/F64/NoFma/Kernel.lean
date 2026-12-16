@@ -32,7 +32,7 @@ open Mathri.Sin Mathri.F64 FloatLib.Floats
 
 /-- A multiply-add in two roundings: `m = RN(a)`, `c = RN(m + C)` is within the error of one
 rounding of `a + C` and `2^-52·|a|` more. -/
-private theorem two_step {m c a C : ℝ} (em : |m - a| ≤ u * |a| + η) (ec : |c - (m + C)| ≤ u * |m + C| + η) :
+theorem two_step {m c a C : ℝ} (em : |m - a| ≤ u * |a| + η) (ec : |c - (m + C)| ≤ u * |m + C| + η) :
     |c - (a + C)| ≤ 1 / 9007199254740992 * |a + C| + 1 / 2 ^ 52 * |a| + 3 * (1 / 2 ^ 200) := by
   replace em := weaken_η em; replace ec := weaken_η ec
   have h1 : |m + C| ≤ |a + C| + |m - a| := by
@@ -44,7 +44,7 @@ private theorem two_step {m c a C : ℝ} (em : |m - a| ≤ u * |a| + η) (ec : |
   nlinarith only [h1, h2, em, ec, ha, hm, abs_nonneg (a + C)]
 
 /-- `cos h - 1` from `z ≈ h²` and a Horner scheme in `z` of two roundings a step. -/
-private theorem nf_cos_poly {h z c2 c1 pc C2 C3 εc : ℝ} (hh : |h| ≤ 1 / 80) (hC2 : |C2| ≤ 1 / 16)
+theorem nf_cos_poly {h z c2 c1 pc C2 C3 εc : ℝ} (hh : |h| ≤ 1 / 80) (hC2 : |C2| ≤ 1 / 16)
     (hC3 : |C3| ≤ 1 / 256) (hεc : 0 ≤ εc)
     (ez : |z - h * h| ≤ u * |h * h| + η)
     (ec2 : |c2 - (z * C3 + C2)| ≤
@@ -130,7 +130,7 @@ private theorem nf_cos_poly {h z c2 c1 pc C2 C3 εc : ℝ} (hh : |h| ≤ 1 / 80)
 
 
 /-- `sin h - h` from `z ≈ h²`, `rz ≈ h·z` and a Horner scheme in `z` of two roundings a step. -/
-private theorem nf_sin_poly {h z rz q2 q1 ps S1 S2 S3 εs : ℝ} (hh : |h| ≤ 1 / 80) (hS1 : |S1| ≤ 1 / 5)
+theorem nf_sin_poly {h z rz q2 q1 ps S1 S2 S3 εs : ℝ} (hh : |h| ≤ 1 / 80) (hS1 : |S1| ≤ 1 / 5)
     (hS2 : |S2| ≤ 1 / 64) (hS3 : |S3| ≤ 1 / 1024) (hεs : 0 ≤ εs)
     (ez : |z - h * h| ≤ u * |h * h| + η) (erz : |rz - h * z| ≤ u * |h * z| + η)
     (eq2 : |q2 - (z * S3 + S2)| ≤
