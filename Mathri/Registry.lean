@@ -129,9 +129,15 @@ public import Mathri.Asinh.F32.P0.Inst
 public import Mathri.Asinh.F32.P2.Inst
 public import Mathri.Asinh.F32.P6.Inst
 public import Mathri.Asinh.F32.P16.Inst
+public import Mathri.Asinh.F32.P2.NoFma
+public import Mathri.Asinh.F32.P6.NoFma
+public import Mathri.Asinh.F32.P16.NoFma
 public import Mathri.Asinh.F64.Inst
 public import Mathri.Asinh.F64.P1.Inst
 public import Mathri.Asinh.F64.P26.Inst
+public import Mathri.Asinh.F64.P0.NoFma
+public import Mathri.Asinh.F64.P1.NoFma
+public import Mathri.Asinh.F64.P26.NoFma
 public import Mathri.Asinh.F64.CR.Inst
 public import Mathri.Asinh.F64.IN.Inst
 public import Mathri.Asinh.Promise
@@ -504,7 +510,10 @@ def asinhf : Fam where
     prog Asinh.ofAsinhf Asinh.F32.P2.Inst.asinhf_p2,
     prog Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0,
     prog Asinh.ofAsinhfCR Asinh.F32.CR.CellPoly.Inst.asinhf_cr]
-  ladderNoFma := [prog Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0NoFma,
+  ladderNoFma := [prog Asinh.ofAsinhf Asinh.F32.P16.NoFma.asinhf_p16NoFma,
+    prog Asinh.ofAsinhf Asinh.F32.P6.NoFma.asinhf_p6NoFma,
+    prog Asinh.ofAsinhf Asinh.F32.P2.NoFma.asinhf_p2NoFma,
+    prog Asinh.ofAsinhf Asinh.F32.P0.Inst.asinhf_p0NoFma,
     prog Asinh.ofAsinhfCR Asinh.F32.CR.CellPoly.Inst.asinhf_cr]
 
 def acoshf : Fam where
@@ -514,7 +523,10 @@ def acoshf : Fam where
     prog Asinh.ofAcoshf Asinh.F32.P2.Inst.acoshf_p2,
     prog Asinh.ofAcoshf Asinh.F32.P0.Inst.acoshf_p0,
     prog Asinh.ofAcoshfCR Asinh.F32.CR.CellPoly.Inst.acoshf_cr]
-  ladderNoFma := [prog Asinh.ofAcoshf Asinh.F32.P0.Inst.acoshf_p0NoFma,
+  ladderNoFma := [prog Asinh.ofAcoshf Asinh.F32.P16.NoFma.acoshf_p16NoFma,
+    prog Asinh.ofAcoshf Asinh.F32.P6.NoFma.acoshf_p6NoFma,
+    prog Asinh.ofAcoshf Asinh.F32.P2.NoFma.acoshf_p2NoFma,
+    prog Asinh.ofAcoshf Asinh.F32.P0.Inst.acoshf_p0NoFma,
     prog Asinh.ofAcoshfCR Asinh.F32.CR.CellPoly.Inst.acoshf_cr]
 
 def atanhf : Fam where
@@ -524,7 +536,10 @@ def atanhf : Fam where
     prog Asinh.ofAtanhf Asinh.F32.P2.Inst.atanhf_p2,
     prog Asinh.ofAtanhf Asinh.F32.P0.Inst.atanhf_p0,
     prog Asinh.ofAtanhfCR Asinh.F32.CR.CellPoly.Inst.atanhf_cr]
-  ladderNoFma := [prog Asinh.ofAtanhf Asinh.F32.P0.Inst.atanhf_p0NoFma,
+  ladderNoFma := [prog Asinh.ofAtanhf Asinh.F32.P16.NoFma.atanhf_p16NoFma,
+    prog Asinh.ofAtanhf Asinh.F32.P6.NoFma.atanhf_p6NoFma,
+    prog Asinh.ofAtanhf Asinh.F32.P2.NoFma.atanhf_p2NoFma,
+    prog Asinh.ofAtanhf Asinh.F32.P0.Inst.atanhf_p0NoFma,
     prog Asinh.ofAtanhfCR Asinh.F32.CR.CellPoly.Inst.atanhf_cr]
 
 def sin : Fam where
@@ -758,7 +773,9 @@ def asinh : Fam where
     prog Asinh.ofAsinh Asinh.F64.P1.Inst.asinh_p1,
     prog Asinh.ofAsinh Asinh.F64.Inst.asinh_p0,
     prog Asinh.ofAsinhCR Asinh.F64.CR.Inst.asinh_cr]
-  ladderNoFma := List.reduceOption [
+  ladderNoFma := List.reduceOption [some (prog Asinh.ofAsinh Asinh.F64.P26.NoFma.asinh_p26NoFma),
+    some (prog Asinh.ofAsinh Asinh.F64.P1.NoFma.asinh_p1NoFma),
+    some (prog Asinh.ofAsinh Asinh.F64.P0.NoFma.asinh_p0NoFma),
     auto Asinh.ofAsinhCR NoFma.forAsinhCR Asinh.F64.CR.Inst.asinh_cr]
 
 def acosh : Fam where
@@ -767,7 +784,9 @@ def acosh : Fam where
     prog Asinh.ofAcosh Asinh.F64.P1.Inst.acosh_p1,
     prog Asinh.ofAcosh Asinh.F64.Inst.acosh_p0,
     prog Asinh.ofAcoshCR Asinh.F64.CR.Inst.acosh_cr]
-  ladderNoFma := List.reduceOption [
+  ladderNoFma := List.reduceOption [some (prog Asinh.ofAcosh Asinh.F64.P26.NoFma.acosh_p26NoFma),
+    some (prog Asinh.ofAcosh Asinh.F64.P1.NoFma.acosh_p1NoFma),
+    some (prog Asinh.ofAcosh Asinh.F64.P0.NoFma.acosh_p0NoFma),
     auto Asinh.ofAcoshCR NoFma.forAcoshCR Asinh.F64.CR.Inst.acosh_cr]
 
 def atanh : Fam where
@@ -776,7 +795,9 @@ def atanh : Fam where
     prog Asinh.ofAtanh Asinh.F64.P1.Inst.atanh_p1,
     prog Asinh.ofAtanh Asinh.F64.Inst.atanh_p0,
     prog Asinh.ofAtanhCR Asinh.F64.CR.Inst.atanh_cr]
-  ladderNoFma := List.reduceOption [
+  ladderNoFma := List.reduceOption [some (prog Asinh.ofAtanh Asinh.F64.P26.NoFma.atanh_p26NoFma),
+    some (prog Asinh.ofAtanh Asinh.F64.P1.NoFma.atanh_p1NoFma),
+    some (prog Asinh.ofAtanh Asinh.F64.P0.NoFma.atanh_p0NoFma),
     auto Asinh.ofAtanhCR NoFma.forAtanhCR Asinh.F64.CR.Inst.atanh_cr]
 
 /-- Every family, in the order of the C. -/
@@ -1539,7 +1560,34 @@ def altModes32NoFma : List AltMode32 :=
    Log2.altLog2f Log2.F32.P6.Gen.p6NoFma Log2.F32.P0.Gen.noFma Log2.F32.P0.Gen.noFma_any
      "Mathri.Log2.F32.P0.Gen.noFma_any" log2f_p6_nf_any "Mathri.Registry.log2f_p6_nf_any",
    Log2.altLog2f Log2.F32.P16.Gen.p16NoFma Log2.F32.P0.Gen.noFma Log2.F32.P0.Gen.noFma_any
-     "Mathri.Log2.F32.P0.Gen.noFma_any" log2f_p16_nf_any "Mathri.Registry.log2f_p16_nf_any"]
+     "Mathri.Log2.F32.P0.Gen.noFma_any" log2f_p16_nf_any "Mathri.Registry.log2f_p16_nf_any",
+   Asinh.altAsinhf Asinh.F32.P2.NoFma.asinhf_p2NoFma Asinh.F32.P0.Inst.asinhf_p0NoFma
+     Asinh.F32.P0.Inst.asinhf_p0NoFma_any "Mathri.Asinh.F32.P0.Inst.asinhf_p0NoFma_any"
+     Asinh.F32.P2.NoFma.asinhf_p2NoFma_any "Mathri.Asinh.F32.P2.NoFma.asinhf_p2NoFma_any",
+   Asinh.altAsinhf Asinh.F32.P6.NoFma.asinhf_p6NoFma Asinh.F32.P0.Inst.asinhf_p0NoFma
+     Asinh.F32.P0.Inst.asinhf_p0NoFma_any "Mathri.Asinh.F32.P0.Inst.asinhf_p0NoFma_any"
+     Asinh.F32.P6.NoFma.asinhf_p6NoFma_any "Mathri.Asinh.F32.P6.NoFma.asinhf_p6NoFma_any",
+   Asinh.altAsinhf Asinh.F32.P16.NoFma.asinhf_p16NoFma Asinh.F32.P0.Inst.asinhf_p0NoFma
+     Asinh.F32.P0.Inst.asinhf_p0NoFma_any "Mathri.Asinh.F32.P0.Inst.asinhf_p0NoFma_any"
+     Asinh.F32.P16.NoFma.asinhf_p16NoFma_any "Mathri.Asinh.F32.P16.NoFma.asinhf_p16NoFma_any",
+   Asinh.altAcoshf Asinh.F32.P2.NoFma.acoshf_p2NoFma Asinh.F32.P0.Inst.acoshf_p0NoFma
+     Asinh.F32.P0.Inst.acoshf_p0NoFma_any "Mathri.Asinh.F32.P0.Inst.acoshf_p0NoFma_any"
+     Asinh.F32.P2.NoFma.acoshf_p2NoFma_any "Mathri.Asinh.F32.P2.NoFma.acoshf_p2NoFma_any",
+   Asinh.altAcoshf Asinh.F32.P6.NoFma.acoshf_p6NoFma Asinh.F32.P0.Inst.acoshf_p0NoFma
+     Asinh.F32.P0.Inst.acoshf_p0NoFma_any "Mathri.Asinh.F32.P0.Inst.acoshf_p0NoFma_any"
+     Asinh.F32.P6.NoFma.acoshf_p6NoFma_any "Mathri.Asinh.F32.P6.NoFma.acoshf_p6NoFma_any",
+   Asinh.altAcoshf Asinh.F32.P16.NoFma.acoshf_p16NoFma Asinh.F32.P0.Inst.acoshf_p0NoFma
+     Asinh.F32.P0.Inst.acoshf_p0NoFma_any "Mathri.Asinh.F32.P0.Inst.acoshf_p0NoFma_any"
+     Asinh.F32.P16.NoFma.acoshf_p16NoFma_any "Mathri.Asinh.F32.P16.NoFma.acoshf_p16NoFma_any",
+   Asinh.altAtanhf Asinh.F32.P2.NoFma.atanhf_p2NoFma Asinh.F32.P0.Inst.atanhf_p0NoFma
+     Asinh.F32.P0.Inst.atanhf_p0NoFma_any "Mathri.Asinh.F32.P0.Inst.atanhf_p0NoFma_any"
+     Asinh.F32.P2.NoFma.atanhf_p2NoFma_any "Mathri.Asinh.F32.P2.NoFma.atanhf_p2NoFma_any",
+   Asinh.altAtanhf Asinh.F32.P6.NoFma.atanhf_p6NoFma Asinh.F32.P0.Inst.atanhf_p0NoFma
+     Asinh.F32.P0.Inst.atanhf_p0NoFma_any "Mathri.Asinh.F32.P0.Inst.atanhf_p0NoFma_any"
+     Asinh.F32.P6.NoFma.atanhf_p6NoFma_any "Mathri.Asinh.F32.P6.NoFma.atanhf_p6NoFma_any",
+   Asinh.altAtanhf Asinh.F32.P16.NoFma.atanhf_p16NoFma Asinh.F32.P0.Inst.atanhf_p0NoFma
+     Asinh.F32.P0.Inst.atanhf_p0NoFma_any "Mathri.Asinh.F32.P0.Inst.atanhf_p0NoFma_any"
+     Asinh.F32.P16.NoFma.atanhf_p16NoFma_any "Mathri.Asinh.F32.P16.NoFma.atanhf_p16NoFma_any"]
 
 /-- The binary32 `sin` programs on a domain `|x| ≤ M`: work versions. -/
 def sinfDomain : List Sin.CertifiedSin := [

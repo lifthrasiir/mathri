@@ -1,6 +1,6 @@
 # `mathri_asinh_*`, `mathri_acosh_*`, `mathri_atanh_*`: binary64 inverse hyperbolic functions
 
-Each function has its public names: `mathri_<f>_p0` (faithful, no axiom) and `mathri_<f>_cr` (correctly rounded under `Mathri.TMD.<f>_tmd`), the ladders in [`Mathri/Registry.lean`](../Mathri/Registry.lean), and an interval version `mathri_<f>_in` (see [Interval versions](#interval-versions)), from which `mathri_<f>_cr` takes the directed rounding modes. The `p0` programs need FMA; the `cr` and `in` programs also run without it ([Without FMA](#without-fma)).
+Each function has its public names: `mathri_<f>_p0` (faithful, no axiom) and `mathri_<f>_cr` (correctly rounded under `Mathri.TMD.<f>_tmd`), the ladders in [`Mathri/Registry.lean`](../Mathri/Registry.lean), and an interval version `mathri_<f>_in` (see [Interval versions](#interval-versions)), from which `mathri_<f>_cr` takes the directed rounding modes. Every program also runs without FMA, `p0`, `p1` and `p26` with programs of their own ([Without FMA](#without-fma)).
 
 ## Timings
 
@@ -147,7 +147,7 @@ The accurate path (`AtanhAcc.lean`, `AtanhLinV.lean`, `AtanhLinAcc.lean`, the C 
 
 ### `p1` and `p26`: faster programs
 
-`mathri_<f>_p1` (within 2 ulp) and `mathri_<f>_p26` (within `2^26` ulp) take their logarithm from the reduction and the tables `R`, `Lh` (and `Ll`) of `mathri_log_p1` ([log.md](log.md), `Mathri.Log2.F64.P1.Data`), base `e`: `th = 2^k·z`, `z·R[j] = 1 + w*`, `w = fma(z, R, -1)` exactly as there (`lnRed_spec` in [`Mathri/Asinh/F64/LnRed.lean`](../Mathri/Asinh/F64/LnRed.lean)), with `K = k + e` from a binary64 `off = 1024 - e`, so that one kernel gives `log th + e·log 2`. Both need FMA and have no FMA-free variant: without FMA, `mathri_<f>_p1` and `_p26` run `cr` as `p0` does. The shells (tiny inputs, the special values, the sign) are those of `p0` with the kernel and the tiny threshold as parameters ([`Mathri/Asinh/F64/Shell.lean`](../Mathri/Asinh/F64/Shell.lean)).
+`mathri_<f>_p1` (within 2 ulp) and `mathri_<f>_p26` (within `2^26` ulp) take their logarithm from the reduction and the tables `R`, `Lh` (and `Ll`) of `mathri_log_p1` ([log.md](log.md), `Mathri.Log2.F64.P1.Data`), base `e`: `th = 2^k·z`, `z·R[j] = 1 + w*`, `w = fma(z, R, -1)` exactly as there (`lnRed_spec` in [`Mathri/Asinh/F64/LnRed.lean`](../Mathri/Asinh/F64/LnRed.lean)), with `K = k + e` from a binary64 `off = 1024 - e`, so that one kernel gives `log th + e·log 2`. Both have FMA-free variants ([below](#p1-and-p26-without-fma)). The shells (tiny inputs, the special values, the sign) are those of `p0` with the kernel and the tiny threshold as parameters ([`Mathri/Asinh/F64/Shell.lean`](../Mathri/Asinh/F64/Shell.lean)).
 
 `p1` keeps the double-double reductions of `p0` and folds the low word `tl` into the low part of `log_p1`'s kernel ([`Mathri/Asinh/F64/P1/Kernel.lean`](../Mathri/Asinh/F64/P1/Kernel.lean)): with `sc = 2^-k` built from the exponent word,
 
@@ -220,8 +220,62 @@ Without FMA each function's `cr` runs the same program with Dekker's products in
 * The reductions keep their values. `a² - RN(a²)` is Dekker's product (`fmsN` in [`Mathri/F64/FmaN.lean`](../Mathri/F64/FmaN.lean)). The Newton residual `sh - r²` becomes `(sh - RN(r²)) - (r² - RN(r²))` (`resN`): the first difference is exact by Sterbenz and the second is Dekker's product, so the one rounding left gives `RN(sh - r²)`, as the FMA does. `asinh`'s and `acosh`'s double-doubles are therefore the same values, and so is `atanh`'s remainder `nh - q·dh`. `atanh`'s `fma(-q, dl, r + nl)` becomes `(r + nl) - RN(q·dl)` (`fnmaN`). That adds one rounding of at most `2^-105`, well within the `2^-98` bound (`atanh_div_real`).
 * Ziv's test (`asnZiv` in [`Mathri/Asinh/F64/CR/NoFma/Ziv.lean`](../Mathri/Asinh/F64/CR/NoFma/Ziv.lean)) runs `log2`'s kernel without FMA ([log2.md](log2.md#without-fma)) and `log`'s FMA-free product by `log 2` as a head `rh` and a tail `d` ([log.md](log.md#correct-rounding)). `m = RN(d + c)`, `lb = rh + (m - e)`, `ub = rh + (m + e)`. `rh + m` is within `143·2^-69·ℓ` of `ℓ`, so `e = RN(rh·2^-61)` (`256` units) covers it and the roundings of `m ∓ e` (`asn_cover`).
 
-They are correctly rounded under the same axioms. There is no FMA-free `p0`: `mathri_<f>_p0` runs `cr` there, whose promise implies `p0`'s.
+They are correctly rounded under the same axioms.
 
+`p0` has its own FMA-free programs ([`Mathri/Asinh/F64/P0/NoFma.lean`](../Mathri/Asinh/F64/P0/NoFma.lean), faithful with no axiom: `asinhPNF_faithful`, `acoshPNF_faithful` and `atanhPNF_faithful` in `P0/NoFma/Spec.lean`). They keep the shells of `p0` (the tiny and special inputs, the sign, `atanh`'s halving) and replace the rest with `cr`'s fast path without Ziv's test:
+
+* The argument `(c, X)` is `cr`'s FMA-free one (`asArgCR true`, `acCRArg true`, `atCRArg true`): `log X + c` within `2^-68·ℓ` of `ℓ = f(a)` (`atanh`: `2·artanh a`), `|c| ≤ ℓ/2^20`, `ℓ ∈ [2^-28, 750]`. For `a ≥ 2^1022` (`asinh`, `acosh`) the argument is `(LH, a)`: `log a + LH` is within `2^-60·ℓ` of `ℓ` (`asinh_huge_real`, `acosh_huge_real` in `P0/NoFma/Core.lean`).
+* The kernel (`lnPN` in `P0/NoFma/Kernel.lean`) is `log2_p0`'s FMA-free kernel (`Mathri.Log2.l64nKer`, [log2.md](log2.md#without-fma)), within `(1.1·2^-55 + 2^-80)·|log2 X|`, and the head and tail of `log`'s FMA-free product by `log 2` (`lnHeadD`): `rh = hi(h, 27)·LHa` exact, `d = l·LH + (h·LHb + (h - h1)·LHa)`, and the result `rh + RN(d + c)`.
+
+Budget, in units of `2^-54·ℓ` before the last rounding: `rh + d` within `0.6` of `log X` (kernel `0.55`, `l`'s share of the product `0.05`), `RN(d + c)` at most `0.15` (`|d + c| ≤ 0.075·ℓ`), the argument `0.02`: within `0.81`, under the `1` (half an ulp) that makes `RN` of it faithful (`lnPN_spec`). `atanh` halves after rounding, which keeps it faithful (`atanh_half_ulp`). The C differs from `cr`'s FMA-free fast path only by the missing test and accurate path. The measured errors, without FMA: `asinh` 0.5158 ulp, `acosh` 0.5132, `atanh` 0.6667 (the tiny path of `p0`, near `2^-27`).
+
+On Zen 5 (ns per call, throughput / latency, minimum of two alternating runs, the ranges of the timings above; `atanh` without latency as above). Without FMA the `p0` names used to run `cr`'s FMA-free program, the column "before":
+
+| Function | without FMA | before (`cr`) | with FMA | libm |
+|---|---|---|---|---|
+| `mathri_asinh_p0` | 14.6 / 25.1 | 23.8 / 37.2 | 13.3 / 29.1 | 34.5 / 51.9 |
+| `mathri_asinh_p0_x2` | 8.9 / 27.7 | 15.4 / 45.9 | 8.2 / 32.3 | |
+| `mathri_asinh_p0_x4` | 5.3 / 32.5 | 10.2 / 57.5 | 5.2 / 36.8 | |
+| `mathri_asinh_p0_x8` | 2.9 / 34.1 | 7.5 / 76.1 | 2.8 / 37.7 | |
+| `mathri_acosh_p0` | 14.7 / 21.7 | 19.8 / 30.3 | 11.9 / 24.3 | 21.6 / 41.0 |
+| `mathri_acosh_p0_x2` | 10.3 / 29.5 | 15.3 / 44.9 | 9.2 / 33.5 | |
+| `mathri_acosh_p0_x4` | 5.3 / 32.0 | 9.9 / 56.7 | 5.0 / 35.6 | |
+| `mathri_acosh_p0_x8` | 2.7 / 33.2 | 6.6 / 67.8 | 2.9 / 38.0 | |
+| `mathri_atanh_p0` | 11.6 | 18.2 | 10.5 | 23.5 |
+| `mathri_atanh_p0_x2` | 7.2 | 12.6 | 7.0 | |
+| `mathri_atanh_p0_x4` | 3.9 | 7.8 | 4.0 | |
+| `mathri_atanh_p0_x8` | 2.2 | 5.3 | 2.3 | |
+
+#### `p1` and `p26` without FMA
+
+`p1` and `p26` have FMA-free variants with each FMA a product and a sum, and no axiom ([`Mathri/Asinh/F64/P1/NoFma.lean`](../Mathri/Asinh/F64/P1/NoFma.lean), [`P26/NoFma.lean`](../Mathri/Asinh/F64/P26/NoFma.lean)):
+
+* The head they share (`lnHeadN_spec` in [`Mathri/Asinh/F64/NoFma/LnRed.lean`](../Mathri/Asinh/F64/NoFma/LnRed.lean)): `w = RN(z·R[j]) - 1`, the subtraction exact (Sterbenz), so `w` is within `2u` of `w*` rather than equal to it, and `s = RN(RN(kf·CH) + Lh[j])`, exact as `kf·CH` has few bits. Away from `1` the kernel takes the extra error of `w` as it is (`ln_farN`); where `R[j] = 1` it is exact as before.
+* `p1`: `lo = RN(RN(kf·CL) + Ll[j])`, the correction `RN(RN(d·g) + d)` with `g = w·w - w`, the tail of the FMA-free `log_p1` ([log.md](log.md)), and the FMA-free double-double reductions of `p0` (Dekker's products, as in `cr`). The kernel stays within `1.86u·|y|`, as with FMA (`0.77u` before the last rounding away from `1`, `1.63u` near `1`; `P1/NoFma/KerSpec.lean`, `ErrCase.lean`), so the result is within 2 ulp (`P1/NoFma/Spec.lean`).
+* `p26`: the cubic tail with each FMA a product and a sum, and the arguments `√(RN(a·a) + 1)` and `√(RN(u·u) + RN(u + u))`, `u = x - 1`. The kernel stays within `2^-28·|y|` and the result within `2^26` ulp (`P26/NoFma/Spec.lean`).
+
+`tests/random_hyp64.c` without FMA (3,200,000 inputs per class, the scalar and x2/x4/x8 versions, against MPFR) gives at most 0.6175, 0.6281 and 0.6667 ulp (`p1`) and 2.24·10<sup>7</sup>, 1.85·10<sup>7</sup> and 4.47·10<sup>7</sup> ulp (`p26`, under `2^26 ≈ 6.7·10^7`) for `asinh`, `acosh` and `atanh`.
+
+On Zen 5, as the table above (two builds with the objects linked in opposite orders, two alternating runs of each; the machine was loaded, some cells' runs differ by up to 30%), against `p0`'s FMA-free variant, the next FMA-free rung:
+
+| Function | without FMA | `p0` without FMA | with FMA | libm |
+|---|---|---|---|---|
+| `mathri_asinh_p1` | 11.0 / 24.8 | 13.6 / 25.1 | 7.2 / 22.3 | 35.2 / 52.2 |
+| `mathri_asinh_p1_x2` | 7.5 / 26.6 | 8.9 / 27.9 | 4.8 / 23.7 | |
+| `mathri_asinh_p1_x4` | 4.3 / 31.2 | 4.9 / 30.7 | 2.8 / 27.2 | |
+| `mathri_asinh_p1_x8` | 2.2 / 31.5 | 2.5 / 32.2 | 1.7 / 28.8 | |
+| `mathri_asinh_p26` | 3.0 / 17.0 | 13.6 / 25.1 | 2.7 / 16.2 | |
+| `mathri_asinh_p26_x8` | 1.1 / 24.6 | 2.5 / 32.2 | 1.1 / 24.1 | |
+| `mathri_acosh_p1` | 10.5 / 19.8 | 12.6 / 19.8 | 5.7 / 16.8 | 20.7 / 40.1 |
+| `mathri_acosh_p1_x8` | 2.3 / 29.8 | 2.6 / 31.6 | 1.7 / 27.2 | |
+| `mathri_acosh_p26` | 2.7 / 14.4 | 12.6 / 19.8 | 2.2 / 13.6 | |
+| `mathri_acosh_p26_x8` | 1.2 / 24.4 | 2.6 / 31.6 | 1.2 / 23.4 | |
+| `mathri_atanh_p1` | 8.3 | 9.8 | 4.3 | 19.8 |
+| `mathri_atanh_p1_x8` | 1.7 | 2.0 | 1.2 | |
+| `mathri_atanh_p26` | 2.6 | 9.8 | 2.4 | |
+| `mathri_atanh_p26_x8` | 1.0 | 2.0 | 1.0 | |
+
+Without FMA `p1` gains only 12–20% in throughput over `p0` and no latency: the double-double reductions, which FMA made cheap, now cost about as much as `p0`'s. `p26` without FMA keeps nearly all of its speed.
 ### Tests
 
 `tests/random_hyp64.c`, run by `tools/check_c64.py`, checks each function against MPFR at 256 bits, with the error in ulps of the true value compared in MPFR: on every finite `x` in the domain where the result is finite, the result must be finite and within `2^p` ulp (`p = 0` here). Its input classes are random words, `2^[-30, 60]` log-uniform, `[-30, 30]`, `1 + [-2^-10, 2^-10]`, `|x| < 2^-20`, subnormals, a thousand words either side of the branch points (`1/8`, `26`, `2^28`, `2^-26`, `1/2`, `1`, `2` and the thresholds of `sinh` and `tanh`, both signs), and fixed cases. The special inputs are checked to the bit: `acosh(1) = +0`, `acosh` of every input below 1 a NaN, `atanh(±1) = ±∞`, every `|x| > 1` a NaN, `±∞`, `±0` and NaN. The largest errors measured are 0.5888 ulp for `asinh`, 0.5814 for `acosh` and 0.6667 for `atanh`.

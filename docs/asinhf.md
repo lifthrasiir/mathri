@@ -103,7 +103,7 @@ With `a = |x|`:
 
 The errors are relative to the function, in `2^-24·|f(x)|`; a relative error `δ` of `u` costs `δ·(1 + 2δ)·u/(1 + u)` relatively in `log(1 + u)` (`log_step32` in `Ops.lean`), and `u/(1 + u) ≤ log(1 + u)·(2 + u)/(2 + 2u)` keeps it within the function's own size. With the kernel's `2·2^-24` and the last rounding the total is within `4·2^-24·|f(x)|`, at most 4 ulp (`a2_combine`, `a2_ulp` in `Arg.lean`). The sign of `x` goes back on the word (`Mathri.F32.sgnOr`). The small and large arms of `asinhf` and `acoshf` both run, the small one on 0 or 1 in place of a large input so that it raises no flag, and a select picks one. Every other input (`|x| < 2^-12`, the ends `±1` of `atanhf`, `x = 1` of `acoshf`, infinities, NaNs and the outside of each domain) runs `mathri_<f>_p0`, whose values and special cases are the ones above. The theorems are `a2AsinhFn_spec`, `a2AcoshFn_spec` and `a2AtanhFn_spec` in `Spec.lean`, and the programs `Mathri.Asinh.F32.P2.Inst`.
 
-Over all 2<sup>32</sup> words the largest errors are 1.53, 1.61 and 2.00 ulp for `asinhf`, `acoshf` and `atanhf` (against the binary64 libm). The `_p2` programs need FMA, and outside round-to-nearest they return `mathri_<f>_p0` instead, with no mode switch (`Mathri.Asinh.F32.P2.Inst.{asinhf,acoshf,atanhf}_p2_any`, through `Mathri.Registry.altModes32`). Without FMA their names run `mathri_<f>_p0`'s FMA-free variant.
+Over all 2<sup>32</sup> words the largest errors are 1.53, 1.61 and 2.00 ulp for `asinhf`, `acoshf` and `atanhf` (against the binary64 libm). The `_p2` programs need FMA, and outside round-to-nearest they return `mathri_<f>_p0` instead, with no mode switch (`Mathri.Asinh.F32.P2.Inst.{asinhf,acoshf,atanhf}_p2_any`, through `Mathri.Registry.altModes32`). Without FMA they have FMA-free variants of their own ([below](#without-fma)).
 
 ### Within 2<sup>6</sup> and 2<sup>16</sup> ulp
 
@@ -131,7 +131,54 @@ The coefficients are minimax fits for the relative error, rounded to binary32 ([
 
 The log arms are within `κ·(1 + c/m) + c/m` of the function, relatively (`LogArm.lean`), with `c` the error of the argument in `log`: `2.7·2^-24` for `asinhf` and `acoshf`, whose argument `RN(a + RN(√RN(a² ± 1)))` is within `2.62·(2^-24 + 2^-50)` of its value, and `3.1·2^-24` for `atanhf` (`Arg.lean`); `m` is a lower bound of the function on the arm (`log w ≥ (w - 1)/w`). The small arms are within `(e₁ + e₂)/(1 - d - e₂)` (`Small.lean`, `small_comb`): `e₁ = 8·2^-24` for the rounding of the odd arm, `e₂` the fit and `d = 3/16` the distance of the polynomial to `a`; for `acoshf`, `(e₁ + e₂)/0.9` with `e₁ = 16·2^-24` (`p16`: `2·2^-24`) and `arcosh(1 + t) ≥ 0.9·√(2t)` for `t ≤ 1/4`. The obligations in `Pn/Spec.lean` take any data and the bounds of the tier, which `Inst.lean` checks with `norm_num`, with no axiom (`Mathri.Asinh.F32.P6.Inst`, `P16.Inst`).
 
-Over all 2<sup>32</sup> words (`tests/exhaustive_sinf.c`, the scalar and the x16 versions) the largest errors are 25.0, 7.5 and 24.0 ulp (`p6`) and 36336, 36331.5 and 36335 ulp (`p16`) for `asinhf`, `acoshf` and `atanhf`. Those of `p16` all come from the fit of `P` in the log arms; those of `p6` from the log arm of `asinhf` just above `1/4`, where the argument counts most, and from the fit of `Qt` for `atanhf`. Like `p2` they need FMA, return `mathri_<f>_p0` outside round-to-nearest (`…_p6_any`, `…_p16_any`), and without FMA their names run `mathri_<f>_p0`'s FMA-free variant. In throughput `p6` is 1.6–1.9 times as fast as `p2` in the SPMD versions and up to 25% faster in scalar, with about `p2`'s scalar latency; `p16` is a further 25–35% faster in the SPMD versions and 7–17% in scalar latency. Kernels of degree 3 to 5 gained about 10% or less each over `p6` and were not kept.
+Over all 2<sup>32</sup> words (`tests/exhaustive_sinf.c`, the scalar and the x16 versions) the largest errors are 25.0, 7.5 and 24.0 ulp (`p6`) and 36336, 36331.5 and 36335 ulp (`p16`) for `asinhf`, `acoshf` and `atanhf`. Those of `p16` all come from the fit of `P` in the log arms; those of `p6` from the log arm of `asinhf` just above `1/4`, where the argument counts most, and from the fit of `Qt` for `atanhf`. Like `p2` they need FMA, return `mathri_<f>_p0` outside round-to-nearest (`…_p6_any`, `…_p16_any`), and have FMA-free variants ([below](#without-fma)). In throughput `p6` is 1.6–1.9 times as fast as `p2` in the SPMD versions and up to 25% faster in scalar, with about `p2`'s scalar latency; `p16` is a further 25–35% faster in the SPMD versions and 7–17% in scalar latency. Kernels of degree 3 to 5 gained about 10% or less each over `p6` and were not kept.
+
+### Without FMA
+
+Each of `p2`, `p6` and `p16` has an FMA-free variant under the same name, chosen by `-DMATHRI_NO_FMA`; before, those names ran `mathri_<f>_p0`'s FMA-free variant. Outside round-to-nearest they run that variant, as with FMA (`…_p2NoFma_any`, `…_p6NoFma_any`, `…_p16NoFma_any`).
+
+`p2` (`Mathri/Asinh/F32/P2/NoFma/`) does not follow the FMA program, whose two-word argument and kernel lean on FMA at every step. It keeps the binary64 arguments of `p0` (the table [above](#programs)) and takes the logarithm from the FMA-free binary64 kernel of `logf_p0` (`Mathri.Log2.l2nKerF`, the data of `Mathri.Log2.F32.Inst`), which wants a binary32 argument:
+
+    s = RN32(1 + u),  d = ((1 - s) + u)/s       in binary64
+    L(u) = K(s)·LN2 + d                         K(s) ≈ log2 s, LN2 = RN(log 2)
+
+`|s - (1 + u)| ≤ (2^-24 + 2^-48)·(1 + u)`, so `D = (1 + u - s)/s` is at most `2^-23` and `log(1 + u) = log s + log(1 + D)` with `|log(1 + D) - D| ≤ 2D²`. `d` is within `2^-51` of `D`, the kernel within `0.6·2^-26` of `log2 s` (`l2nKer_spec`), and `L(u)` within `2^-26·log(1 + u)` of `log(1 + u)` for `log(1 + u) ≥ 2^-13` (`a2nL_spec` in `Ker.lean`). With the argument's `6·2^-53` and the last rounding the result is within `4·2^-24` of the function, `2^2` ulp (`Spec.lean`). The fast paths take `2^-12 ≤ |x| < 2^30`, `1 < x < 2^30` and `2^-12 ≤ |x| < 1`; every other input runs `p0`'s FMA-free variant. A binary32 port of the FMA program (the kernel of `logf_p1` without FMA, `w = (z - c)·R`, and `fma(-w, c, lo + c)` as a product and a sum) measured within 2 ulp and as fast in throughput, but its proof would redo `p2`'s error analysis with less room, while the binary64 program, within 0.57 ulp in a prototype, needs only coarse bounds.
+
+`p6` and `p16` (`Mathri/Asinh/F32/Pn/NoFma/`) are the programs above with each FMA a product and a sum:
+
+    ker(v, n) = RN(RN(f·P(f)) + kc)                    P by Horner, RN(RN(f·p) + c) per step
+    odd arms  = RN(RN(RN(a·t)·Q(t)) + a),  acoshf: RN(RN(RN(s·t)·R(t)) + s)
+    asinhf    = ker(a + √(RN(a·a) + 1), 0)
+    acoshf    = ker(x + √((x - 1)·(x + 1)), 0)          x - 1 and x + 1 exact up to 2^24
+
+The kernel is `logf_pN`'s FMA-free one ([log2f.md](log2f.md#without-fma)), within `κN = 1.07(φ + 2^-21) + 3·2^-21` (`ahKerN_spec` in `Ker.lean`, from `lpn32Horn_spec`). `acoshf`'s argument avoids the cancellation of `RN(x·x) - 1` near 1: its error in `log` is `3.6·2^-24`, `asinhf`'s `3.1·2^-24` (`asn_arg`, `acn_arg` in `Arg.lean`); the odd arms stay within `8·2^-24·a` and `16·2^-24·√(2t)` (`Small.lean`). `p16` keeps its data (`P16.Data`). For `p6` the extra `2^-21` leaves no room for the degree-6 kernel in the log arm of `asinhf` just above `1/4`, so it has a kernel of degree 7 (`Mathri/Asinh/F32/P6/NoFma/Data.lean`, fit `2^-22.3`, from `synth_asinhf_pn32.py nofma`) with `p6`'s small arms. `Pn/NoFma/Spec.lean` and the instances `P6/NoFma.lean`, `P16/NoFma.lean` follow `Pn/Spec.lean`.
+
+`tests/exhaustive_sinf.c` without FMA (the scalar and the x16 versions, all 2<sup>32</sup> words, against MPFR) gives at most 1, 1 and 1 ulp (`p2`), 11, 3 and 24 ulp (`p6`) and 36336, 36331.5 and 36335 ulp (`p16`) for `asinhf`, `acoshf` and `atanhf`.
+
+On Zen 5 (ns per call, throughput / latency, the minimum of two alternating runs of two builds with the objects linked in opposite orders; the ranges of the timings above; `atanhf` without latency, as the bench's chain leaves its domain). "Before" is what the names ran without FMA, `mathri_<f>_p0`'s FMA-free variant; "with FMA" the program with FMA in a build with FMA. The machine was loaded by other builds: some cells' runs differ by up to 30%.
+
+| Function | without FMA | before (`p0`) | with FMA | libm |
+|---|---|---|---|---|
+| `mathri_asinhf_p2` | 5.5 / 24.2 | 10.4 / 26.1 | 4.1 / 19.3 | 35.3 / 53.3 |
+| `mathri_asinhf_p2_x16` | 1.89 / 37.5 | 2.04 / 45.5 | 1.57 / 31.7 | |
+| `mathri_asinhf_p6` | 4.1 / 19.3 | 10.4 / 26.1 | 3.0 / 15.8 | |
+| `mathri_asinhf_p6_x16` | 0.44 / 24.2 | 2.04 / 45.5 | 0.41 / 20.8 | |
+| `mathri_asinhf_p16` | 2.2 / 14.7 | 10.4 / 26.1 | 2.2 / 13.1 | |
+| `mathri_asinhf_p16_x16` | 0.34 / 18.3 | 2.04 / 45.5 | 0.34 / 17.3 | |
+| `mathri_acoshf_p2` | 4.3 / 18.6 | 8.9 / 22.0 | 2.9 / 13.2 | 20.7 / 40.0 |
+| `mathri_acoshf_p2_x16` | 1.77 / 35.2 | 1.92 / 42.1 | 1.29 / 26.5 | |
+| `mathri_acoshf_p6` | 3.7 / 16.6 | 8.9 / 22.0 | 2.6 / 13.2 | |
+| `mathri_acoshf_p6_x16` | 0.44 / 23.9 | 1.92 / 42.1 | 0.39 / 20.2 | |
+| `mathri_acoshf_p16` | 1.7 / 11.7 | 8.9 / 22.0 | 1.5 / 10.2 | |
+| `mathri_acoshf_p16_x16` | 0.33 / 18.2 | 1.92 / 42.1 | 0.34 / 17.0 | |
+| `mathri_atanhf_p2` | 4.1 | 8.1 | 3.1 | 19.6 |
+| `mathri_atanhf_p2_x16` | 1.65 | 1.74 | 1.12 | |
+| `mathri_atanhf_p6` | 4.0 | 8.1 | 3.1 | |
+| `mathri_atanhf_p6_x16` | 0.44 | 1.74 | 0.38 | |
+| `mathri_atanhf_p16` | 2.0 | 8.1 | 1.8 | |
+| `mathri_atanhf_p16_x16` | 0.33 | 1.74 | 0.32 | |
+
+`p2` without FMA halves the scalar time of `p0`'s FMA-free variant, but its SPMD versions gain only 5–8%: they spend their time in the binary64 kernel, which `p0` runs as well. `p6` without FMA is as fast as `p2` in scalar throughput and four times as fast in the x16 versions.
 
 ## Correct rounding
 
