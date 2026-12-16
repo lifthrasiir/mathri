@@ -3,15 +3,15 @@ The fast path of the FMA-free binary64 `log2_p26` and `log_p26` (`Mathri.Log2.F6
 within `2^p` ulp on every positive normal `x` (`lr64nFast_spec`), for an instance of the FMA
 program (`Mathri.Log2.LR64Inst`) whose polynomial error `φ` also meets `2^12·u + 1.51·φ·L ≤ 2^p·u`.
 
-The three cases of `Mathri.Log2.F64.PnCore` (`Mathri.Log2.lrn_one_real`, `lrn_far_real`,
-`lrn_k_real`), each within `2^12·u·|log_b x| + 1.51·φ·L·|log_b x| + 16η`.
+The binary steps; the bound on real numbers is `Mathri.Log2.lrn_bound`
+(`Mathri.Log2.F64.P26.NoFma.Bound`).
 -/
 module
 
 public import Mathri.Log2.F64.P26.NoFma.Fn
 public import Mathri.Log2.F64.P26.NoFma.Kernel
 public import Mathri.Log2.F64.NoFma.PnInst
-import Mathri.Log2.F64.P26.NoFma.Err
+import Mathri.Log2.F64.P26.NoFma.Bound
 import Mathri.Log2.F64.Red
 import Mathri.Log2.F64.Spec
 
@@ -252,123 +252,17 @@ theorem lr64nFast_spec {b2 : Bool} {P : LR64Words} {Q : LRQ} {c c0 φ : ℚ} {p 
   refine ⟨fy, ?_⟩
   set y := w * w * Q.qf w (w * w) + a
   -- `log_b x`
-  have hdec := lq_decomp (L := L) hz0 hr0' (k := k) hzx
-  set Y := Real.log (val x) / L with hYd
-  rw [← hwsd] at hdec
   have hP := hI.poly (val w) hwb
   rw [← hLd] at hP
   simp only [List.map_cons, hornR] at hP
-  have hlz := abs_log_le hz7 hz141
-  have hlx : Real.log (val x) = k * Real.log 2 + Real.log z := by
-    rw [← hzx, Real.log_mul hz0.ne' (zpow_ne_zero _ (by norm_num)), Real.log_zpow]; ring
-  have hl2 := Real.log_two_gt_d9
-  have hYG : |Y| = |Real.log (val x)| / L := by rw [hYd, abs_div, abs_of_pos hL0]
-  have hη0 : (0 : ℝ) ≤ 1 / 2 ^ 1075 := by norm_num
-  have hη : (1 : ℝ) / 2 ^ 1075 ≤ 1 / 2 ^ 1000 := by norm_num
-  -- the bound on real numbers, in each case
-  have hR : |val y - Y| ≤ 4096 / 2 ^ 53 * |Y| + 151 / 100 * (φ * (L * |Y|)) + 16 * (1 / 2 ^ 1075) ∧
-      (Y ≠ 0 → 1 / 2 ^ 60 ≤ |Y|) := by
-    by_cases hk0 : k = 0
-    · have hk0' : (k : ℝ) = 0 := by rw [hk0]; norm_num
-      have hxz : val x = z := by rw [← hzx, hk0]; simp
-      have hYz : Y = Real.log z / L := by rw [hYd, hxz]
-      by_cases hr1 : r = 1
-      · -- near `1`
-        have hR1 : (r : ℝ) = 1 := by rw [hr1]; norm_num
-        have ht0 : (t : ℝ) = 0 := by rw [(hone hr1).1]; norm_num
-        have vw := hone' hr1
-        have hwz : val w = z - 1 := by rw [vw, hwsd, hR1, mul_one]
-        have hYw : Y = Real.log (1 + val w) / L := by rw [hYz, hwz]; ring_nf
-        have hw380 : |val w| ≤ 1 / 380 := by rw [hwz]; exact (hone hr1).2 z hzlo hzhi
-        have hsz : val s = 0 := by rw [hs0 hk0, ht0]
-        refine ⟨lrn_one_real hη0 hL1' hL2' hYw hw380 hsz hc0r ew2 eq hQ eA em ey hφ0 hP, ?_⟩
-        intro hY0
-        have hw0 : val w ≠ 0 := fun h => hY0 (by rw [hYw, h]; simp)
-        have hz1 : z ≠ 1 := fun h => hw0 (by rw [hwz, h, sub_self])
-        have h53 : 1 / 2 ^ 53 ≤ |z - 1| :=
-          near1_grid (by rw [← vZ]; exact onGrid_val fZ) (by linarith only [hz7]) hz1
-        have := abs_log_one_add_ge380 hw380
-        rw [← hwz] at h53
-        rw [hYw, abs_div, abs_of_pos hL0, le_div_iff₀ hL0]
-        nlinarith only [this, h53, hL2', hL0]
-      · -- off `1`
-        obtain ⟨hws256, hfar⟩ := hother hr1 z hzlo hzhi
-        have hlz386 : 1 / 386 ≤ |Real.log z| := by
-          obtain ⟨l1, l2⟩ := Mathri.Real.log_bounds hz0
-          rcases hfar with h | h
-          · rw [abs_of_neg (by linarith only [l2, h])]; linarith only [l2, h]
-          · have : 1 / z ≤ 385 / 386 := by rw [div_le_iff₀ hz0]; linarith only [h]
-            rw [abs_of_pos (by linarith only [l1, this])]
-            linarith only [l1, this]
-        have hLY : L * |Y| = |Real.log z| := by
-          rw [hYz, abs_div, abs_of_pos hL0]; field_simp
-        have hY' : Y = -Real.log r / L + Real.log (1 + ws) / L := by rw [hdec, hk0']; ring
-        refine ⟨lrn_far_real (T := (t : ℝ)) (lam := -Real.log r / L) hη0 hL1' hL2' hY'
-          (by rw [hLY]; exact hlz386) ew hwb hws256 hlam (hs0 hk0) hc0r ew2 eq hQ eA em ey hφ0
-          hφ1 hP, ?_⟩
-        intro _
-        have : |Real.log z| ≤ |Y| := by rw [← hLY]; exact mul_le_of_le_one_left (abs_nonneg _) hL2'
-        linarith only [this, hlz386]
-    · -- `k ≠ 0`
-      have hk1 : (1 : ℝ) ≤ |(k : ℝ)| := by
-        rw [← Int.cast_abs]; exact_mod_cast Int.one_le_abs hk0
-      have h := abs_sub_abs_le_abs_sub ((k : ℝ) * Real.log 2) (-Real.log z)
-      rw [abs_neg, sub_neg_eq_add, abs_mul, abs_of_pos (by linarith only [hl2] : (0 : ℝ) < Real.log 2),
-        ← hlx] at h
-      have hm := mul_le_mul_of_nonneg_left hl2.le (abs_nonneg (k : ℝ))
-      have hG : 26 / 100 * |(k : ℝ)| ≤ |Y| := by
-        rw [hYG, le_div_iff₀ hL0]
-        have : 26 / 100 * |(k : ℝ)| * L ≤ 26 / 100 * |(k : ℝ)| :=
-          mul_le_of_le_one_right (by positivity) hL2'
-        linarith only [h, hm, hk1, hlz, this]
-      have hY' : Y = (k : ℝ) * (Real.log 2 / L) + -Real.log r / L + Real.log (1 + ws) / L :=
-        hdec
-      have hCa : |(c : ℝ)| ≤ 1 := by rw [abs_of_nonneg hC0]; exact hC1
-      refine ⟨lrn_k_real (C := (c : ℝ)) hη0 hη hL1' hY' hk1 hG ew hwb
-        (hwsb.trans (by norm_num)) hlam htb hCb hCa hc0r es ew2 eq hQ eA em ey hφ0 hP, ?_⟩
-      intro _; linarith only [hG, hk1]
-  obtain ⟨hR1, hYm⟩ := hR
-  -- `2^p` ulp
-  have hLu : (L : ℝ) ≤ baseLUp b2 := baseL_le_up b2
   have hacc' : 4097 / 2 ^ 53 + 151 / 100 * (φ : ℝ) * baseLUp b2 ≤ 2 ^ p / 2 ^ 53 := by
     have := (Rat.cast_le (K := ℝ)).2 hacc; push_cast at this; exact this
-  have hpz : (2 : ℝ) ^ (p : ℤ) = 2 ^ p := zpow_natCast 2 p
-  rw [hpz]
-  have hLup0 : (0 : ℝ) ≤ baseLUp b2 := by unfold baseLUp; split <;> norm_num
-  have h2p : (4097 : ℝ) ≤ 2 ^ p := by
-    have : 0 ≤ 151 / 100 * (φ : ℝ) * baseLUp b2 := by positivity
-    have h3 : (4097 : ℝ) / 2 ^ 53 ≤ 2 ^ p / 2 ^ 53 := by linarith only [hacc', this]
-    have := mul_le_mul_of_nonneg_right h3 (by norm_num : (0 : ℝ) ≤ 2 ^ 53)
-    field_simp at this; linarith only [this]
-  by_cases hYz : Y = 0
-  · rw [hYz, abs_zero, mul_zero, mul_zero, mul_zero] at hR1
-    rw [hYz, sub_zero]
-    obtain ⟨cc, hc, hu, -⟩ := ulp_spec (0 : ℝ)
-    rw [hu]
-    have h1 : (2 : ℝ) ^ (-1074 : ℤ) ≤ 2 ^ cc := zpow_le_zpow_right₀ (by norm_num) hc
-    rw [show (2 : ℝ) ^ (-1074 : ℤ) = 2 / 2 ^ 1075 by norm_num] at h1
-    have h5 : 4097 * (2 / 2 ^ 1075) ≤ (2 : ℝ) ^ p * 2 ^ cc :=
-      mul_le_mul h2p h1 (by norm_num) (by positivity)
-    simp only [sub_zero, zero_add] at hR1
-    linarith only [hR1, h5]
-  · have hYm' := hYm hYz
-    have hul := ulp_ge Y
-    rw [show (2 : ℝ) ^ (-53 : ℤ) = 1 / 2 ^ 53 by norm_num] at hul
-    have hη10 : 16 * (1 / 2 ^ 1075 : ℝ) ≤ 1 / 2 ^ 53 * |Y| := by
-      have : (16 : ℝ) * (1 / 2 ^ 1075) ≤ 1 / 2 ^ 53 * (1 / 2 ^ 60) := by norm_num
-      linarith only [this, hYm']
-    have hG0 := abs_nonneg Y
-    have hφL : (φ : ℝ) * (L * |Y|) ≤ φ * baseLUp b2 * |Y| := by
-      have := mul_le_mul_of_nonneg_right hLu hG0
-      have := mul_le_mul_of_nonneg_left this hφ0; linarith only [this]
-    have htot : |val y - Y| ≤ 2 ^ p / 2 ^ 53 * |Y| := by
-      have := mul_le_mul_of_nonneg_right hacc' hG0
-      have e : (4097 / 2 ^ 53 + 151 / 100 * (φ : ℝ) * baseLUp b2) * |Y| =
-          4097 / 2 ^ 53 * |Y| + 151 / 100 * (φ * baseLUp b2 * |Y|) := by ring
-      linarith only [hR1, hη10, hφL, this, e, hG0]
-    have hp0 : (0 : ℝ) ≤ 2 ^ p := by positivity
-    have := mul_le_mul_of_nonneg_left hul hp0
-    have e : (2 : ℝ) ^ p / 2 ^ 53 * |Y| = 2 ^ p * (1 / 2 ^ 53 * |Y|) := by ring
-    linarith only [htot, this, e]
+  have hq1 : (r : ℝ) = 1 → r = 1 := fun h => by exact_mod_cast h
+  exact lrn_bound hL1' hL2' (baseL_le_up b2) hzx hz7 hz141 (by rw [← vZ]; exact onGrid_val fZ) hr0'
+    hwsd hwsb
+    (fun h => ⟨by rw [(hone (hq1 h)).1]; norm_num, (hone (hq1 h)).2 z hzlo hzhi⟩)
+    (fun h => hother (fun hr => h (by rw [hr]; norm_num)) z hzlo hzhi)
+    htb hlam hCb hC0 hC1 hc0r ew hwb (fun h => hone' (hq1 h)) hs0 es ew2 eq hQ eA em ey hφ0 hφ1
+    hP hacc'
 
 end Mathri.Log2

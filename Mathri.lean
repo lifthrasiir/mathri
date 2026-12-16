@@ -835,6 +835,7 @@ public import Mathri.Log2.F64.P26.Data
 public import Mathri.Log2.F64.P26.Gen
 public import Mathri.Log2.F64.P26.Kernel
 public import Mathri.Log2.F64.P26.NoFma
+public import Mathri.Log2.F64.P26.NoFma.Bound
 public import Mathri.Log2.F64.P26.NoFma.Core
 public import Mathri.Log2.F64.P26.NoFma.Err
 public import Mathri.Log2.F64.P26.NoFma.Fn
@@ -843,6 +844,7 @@ public import Mathri.Log2.F64.P3.Data
 public import Mathri.Log2.F64.P3.Gen
 public import Mathri.Log2.F64.P3.Kernel
 public import Mathri.Log2.F64.P3.NoFma
+public import Mathri.Log2.F64.P3.NoFma.Bound
 public import Mathri.Log2.F64.P3.NoFma.Core
 public import Mathri.Log2.F64.P3.NoFma.Err
 public import Mathri.Log2.F64.P3.NoFma.Fn
