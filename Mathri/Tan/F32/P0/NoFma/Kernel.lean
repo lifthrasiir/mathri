@@ -78,15 +78,21 @@ def nfDen (i : BitVec 32) (s c : Binary64) : Binary64 :=
 def nfDivM (m : Mode) (i : BitVec 32) (s c : Binary64) : Binary64 :=
   ExecFloat.Binary.div (nfNum i s c) (nfDen i s c) m
 
+/-- `s ≈ sin(π·y/128)` from `t` and the index `i`, in the mode `m`. -/
+def nfS (m : Mode) (P : NFPoly) (t : Binary64) (i : BitVec 32) : Binary64 :=
+  nfSinM m P (nfY m t i) (ExecFloat.Binary.mul (nfY m t i) (nfY m t i) m)
+    (ExecFloat.Binary.mul (ExecFloat.Binary.mul (nfY m t i) (nfY m t i) m)
+      (ExecFloat.Binary.mul (nfY m t i) (nfY m t i) m) m)
+
+/-- `c ≈ cos(π·y/128)` from `t` and the index `i`, in the mode `m`. -/
+def nfC (m : Mode) (P : NFPoly) (t : Binary64) (i : BitVec 32) : Binary64 :=
+  nfCosM m P (ExecFloat.Binary.mul (nfY m t i) (nfY m t i) m)
+    (ExecFloat.Binary.mul (ExecFloat.Binary.mul (nfY m t i) (nfY m t i) m)
+      (ExecFloat.Binary.mul (nfY m t i) (nfY m t i) m) m)
+
 /-- The kernel's quotient in the mode `m`: `q ≈ tan x`. -/
 def nfQM (m : Mode) (P : NFPoly) (t : Binary64) (i : BitVec 32) : Binary64 :=
-  nfDivM m i
-    (nfSinM m P (nfY m t i) (ExecFloat.Binary.mul (nfY m t i) (nfY m t i) m)
-      (ExecFloat.Binary.mul (ExecFloat.Binary.mul (nfY m t i) (nfY m t i) m)
-        (ExecFloat.Binary.mul (nfY m t i) (nfY m t i) m) m))
-    (nfCosM m P (ExecFloat.Binary.mul (nfY m t i) (nfY m t i) m)
-      (ExecFloat.Binary.mul (ExecFloat.Binary.mul (nfY m t i) (nfY m t i) m)
-        (ExecFloat.Binary.mul (nfY m t i) (nfY m t i) m) m))
+  nfDivM m i (nfS m P t i) (nfC m P t i)
 /-- Horner's rule without FMA in MathriIR (`hornM`). -/
 def hornIR {Γ : List Ty} (w : Exp Γ .f64) : Nat → List Nat → Exp Γ .f64
   | c, [] => .f64 c
@@ -138,7 +144,7 @@ def nfQIR {Γ : List Ty} (P : NFPoly) : Exp (.u32 :: .f64 :: Γ) .f64 :=
     (.div64 (v# 1) (v# 0)))))))))))
 theorem nfQIR_evalM {Γ : List Ty} (m : Mode) (pool : Nat → Binary32) (P : NFPoly) (i : BitVec 32)
     (t : Binary64) (ρ : Env Γ) : (nfQIR P).evalM m pool (.cons i (.cons t ρ)) = nfQM m P t i := by
-  simp only [nfQIR, Exp.evalM, Env.get, splitIR_evalM, nfQM, nfDivM, nfNum, nfDen, nfBits, nfMask,
+  simp only [nfQIR, Exp.evalM, Env.get, splitIR_evalM, nfQM, nfS, nfC, nfDivM, nfNum, nfDen, nfBits, nfMask,
     nfY, nfSinM, nfCosM, cvt64M]
 
 /-! ## The instance's obligations -/

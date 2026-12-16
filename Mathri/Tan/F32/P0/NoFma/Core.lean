@@ -54,7 +54,8 @@ theorem nf_index {i : BitVec 32} {K : ℤ} (hi : i.toNat % 256 = (K % 256).toNat
 
 /-! ## The choice on the words -/
 
-private theorem nf_bits (x : Binary64) :
+/-- A binary64 from its word. -/
+theorem nf_bits (x : Binary64) :
     (ExecFloat.Binary.ofNatBits (nfBits x).toNat : Binary64) = x := by
   have h : ExecFloat.Binary.toNatBits x < 2 ^ 64 := (ExecFloat.Binary.toModel x).toNatBits_lt_two_pow
   rw [nfBits, BitVec.toNat_ofNat, Nat.mod_eq_of_lt h, ExecFloat.Binary.ofNatBits_toNatBits]

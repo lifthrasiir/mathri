@@ -322,6 +322,8 @@ public import Mathri.Cos.F32.P0.AnyFn
 public import Mathri.Cos.F32.P0.AnySpec
 public import Mathri.Cos.F32.P0.CW
 public import Mathri.Cos.F32.P0.Fn
+public import Mathri.Cos.F32.P0.NoFma
+public import Mathri.Cos.F32.P0.NoFma.Spec
 public import Mathri.Cos.F32.PH
 public import Mathri.Cos.F64.CR.Acc
 public import Mathri.Cos.F64.CR.Fn
@@ -862,6 +864,11 @@ public import Mathri.Sin.F32.P0.CWFn
 public import Mathri.Sin.F32.P0.Faithful
 public import Mathri.Sin.F32.P0.Fn
 public import Mathri.Sin.F32.P0.Kernel
+public import Mathri.Sin.F32.P0.NoFma
+public import Mathri.Sin.F32.P0.NoFma.Err
+public import Mathri.Sin.F32.P0.NoFma.Fn
+public import Mathri.Sin.F32.P0.NoFma.Kernel
+public import Mathri.Sin.F32.P0.NoFma.Spec
 public import Mathri.Sin.F32.P0.PH
 public import Mathri.Sin.F32.P0.Red
 public import Mathri.Sin.F32.PH

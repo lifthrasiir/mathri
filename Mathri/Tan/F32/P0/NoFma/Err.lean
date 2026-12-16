@@ -212,24 +212,25 @@ private theorem nf_cosY_real {c cy cY k aY δ : ℝ} (hk : 0 < k) (hk1 : k ≤ 1
   linarith only [hc, h1, h30, hmove, hkδ, hk2, hcY, hka0, hkY]
 
 set_option maxHeartbeats 1000000 in
-/-- **The quotient at a reduction** in the mode `m`. -/
-theorem nfQM_spec (m : Mode) {P : NFPoly} (hP : NFInst P) {x : ℝ} {K : ℤ}
+/-- **`s` and `c` at a reduction** in the mode `m`: with `x = π/128·Y + q·π/2`
+(`q = (K + 32) div 64`), `s` and `c` are within `15·2^-31` relative plus `η` of `sin(π·Y/128)`
+and `cos(π·Y/128)`. -/
+theorem nfSC_spec (m : Mode) {P : NFPoly} (hP : NFInst P) {x : ℝ} {K : ℤ}
     {i : BitVec 32} (hi : i.toNat % 256 = (K % 256).toNat) {t : Binary64} (ht : Fin64 t) {δ : ℝ}
     (hδ0 : 0 ≤ δ) (hδ : δ ≤ 1 / 2 ^ 40) (hT : |x * (128 / Real.pi) - K| ≤ 1 / 2 + 1 / 2 ^ 20)
     (htT : |val t - (x * (128 / Real.pi) - K)| ≤ 4 * u * |x * (128 / Real.pi) - K| + δ)
-    {η : ℝ} (hη : 3 * (Real.pi / 128 * δ) + 1 / 2 ^ 189 ≤ η)
-    (hS : 1 / 2 ^ 61 ≤ |Real.sin x|) (hC : 1 / 2 ^ 61 ≤ |Real.cos x|)
-    (hηC : η ≤ 1 / 2 ^ 20 * |Real.cos x|) (hηS : η ≤ |Real.sin x| / 4) :
-    Fin64 (nfQM m P t i) ∧ |val (nfQM m P t i) - Real.tan x| ≤
-      1 / 2 ^ 26 * |Real.tan x| + 2 * (η * (1 + |Real.tan x|) / |Real.cos x|) := by
-  obtain ⟨-, hodd⟩ := nf_index hi
+    {η : ℝ} (hη : 3 * (Real.pi / 128 * δ) + 1 / 2 ^ 189 ≤ η) :
+    ∃ Y : ℝ, x = Real.pi / 128 * Y + (((K + 32) / 64 : ℤ) : ℝ) * (Real.pi / 2) ∧
+      Fin64 (nfS m P t i) ∧ Fin64 (nfC m P t i) ∧
+      |val (nfS m P t i) - Real.sin (Real.pi / 128 * Y)| ≤
+        15 / 2 ^ 31 * |Real.sin (Real.pi / 128 * Y)| + η ∧
+      |val (nfC m P t i) - Real.cos (Real.pi / 128 * Y)| ≤
+        15 / 2 ^ 31 * |Real.cos (Real.pi / 128 * Y)| + η := by
   obtain ⟨fy, ey⟩ := nfY_spec m hi ht hδ0 hδ hT htT
   obtain ⟨hx, hYb⟩ := nf_Y hT
   generalize (((K + 32) % 64 - 32 : ℤ) : ℝ) + (x * (128 / Real.pi) - K) = Y at ey hx hYb
-  generalize hqd : (K + 32) / 64 = q at hx hodd
   obtain ⟨hk0, hkY⟩ := nf_kY hYb
   have hk1 : Real.pi / 128 ≤ 1 / 40 := by have := Real.pi_lt_d2; linarith only [this]
-  have hη0 : 0 ≤ η := le_trans (by positivity) hη
   -- `|y| ≤ 2081/64`
   have hyB : |val (nfY m t i)| ≤ nfB := by
     have h1 := abs_sub_abs_le_abs_sub (val (nfY m t i)) Y
@@ -262,10 +263,28 @@ theorem nfQM_spec (m : Mode) {P : NFPoly} (hP : NFInst P) {x : ℝ} {K : ℤ}
   obtain ⟨fc, ec⟩ := nfCos_spec m hP fy hyB
   have es' := nf_sinY_real hk0 hk1 es mS hlowS hδ0
   have ec' := nf_cosY_real hk0 hk1 ec mC hkY hlowC (abs_nonneg Y) hδ0
-  unfold nfQM
-  generalize nfSinM m P (nfY m t i) _ _ = s at fs es es'
-  generalize nfCosM m P _ _ = c at fc ec ec'
   have hηr : 3 * (Real.pi / 128 * δ) + 1 / 2 ^ 189 ≤ η := hη
+  exact ⟨Y, hx, fs, fc, by unfold nfS; linarith only [es', hηr],
+    by unfold nfC; linarith only [ec', hηr]⟩
+
+set_option maxHeartbeats 1000000 in
+/-- **The quotient at a reduction** in the mode `m`. -/
+theorem nfQM_spec (m : Mode) {P : NFPoly} (hP : NFInst P) {x : ℝ} {K : ℤ}
+    {i : BitVec 32} (hi : i.toNat % 256 = (K % 256).toNat) {t : Binary64} (ht : Fin64 t) {δ : ℝ}
+    (hδ0 : 0 ≤ δ) (hδ : δ ≤ 1 / 2 ^ 40) (hT : |x * (128 / Real.pi) - K| ≤ 1 / 2 + 1 / 2 ^ 20)
+    (htT : |val t - (x * (128 / Real.pi) - K)| ≤ 4 * u * |x * (128 / Real.pi) - K| + δ)
+    {η : ℝ} (hη : 3 * (Real.pi / 128 * δ) + 1 / 2 ^ 189 ≤ η)
+    (hS : 1 / 2 ^ 61 ≤ |Real.sin x|) (hC : 1 / 2 ^ 61 ≤ |Real.cos x|)
+    (hηC : η ≤ 1 / 2 ^ 20 * |Real.cos x|) (hηS : η ≤ |Real.sin x| / 4) :
+    Fin64 (nfQM m P t i) ∧ |val (nfQM m P t i) - Real.tan x| ≤
+      1 / 2 ^ 26 * |Real.tan x| + 2 * (η * (1 + |Real.tan x|) / |Real.cos x|) := by
+  obtain ⟨-, hodd⟩ := nf_index hi
+  obtain ⟨Y, hx, fs, fc, es, ec⟩ := nfSC_spec m hP hi ht hδ0 hδ hT htT hη
+  generalize hqd : (K + 32) / 64 = q at hx hodd
+  have hη0 : 0 ≤ η := le_trans (by positivity) hη
+  unfold nfQM
+  generalize nfS m P t i = s at fs es
+  generalize nfC m P t i = c at fc ec
   unfold nfDivM
   by_cases ho : nfOdd i = true
   · obtain ⟨htan, hN, hD⟩ := (nf_trig hx).2 (hodd.1 ho)
@@ -275,11 +294,11 @@ theorem nfQM_spec (m : Mode) {P : NFPoly} (hP : NFInst P) {x : ℝ} {K : ℤ}
         15 / 2 ^ 31 * |-Real.cos (Real.pi / 128 * Y)| + η := by
       rw [vn, abs_neg, show -val c - -Real.cos (Real.pi / 128 * Y) =
         -(val c - Real.cos (Real.pi / 128 * Y)) by ring, abs_neg]
-      linarith only [ec', hηr]
+      exact ec
     obtain ⟨fq, eq⟩ := nf_divM m fn fs (by rw [hN]; exact hS)
       (by rw [hN]; exact Real.abs_sin_le_one x) (by rw [hD]; exact hC)
       (by rw [hD]; exact Real.abs_cos_le_one x) hη0 (by rw [hD]; exact hηC)
-      (by rw [hN]; exact hηS) es'' (by linarith only [es', hηr])
+      (by rw [hN]; exact hηS) es'' es
     rw [htan, hD] at eq
     exact ⟨fq, eq⟩
   · obtain ⟨htan, hN, hD⟩ := (nf_trig hx).1 (by
@@ -291,7 +310,8 @@ theorem nfQM_spec (m : Mode) {P : NFPoly} (hP : NFInst P) {x : ℝ} {K : ℤ}
     obtain ⟨fq, eq⟩ := nf_divM m fs fc (by rw [hN]; exact hS)
       (by rw [hN]; exact Real.abs_sin_le_one x) (by rw [hD]; exact hC)
       (by rw [hD]; exact Real.abs_cos_le_one x) hη0 (by rw [hD]; exact hηC)
-      (by rw [hN]; exact hηS) (by linarith only [es', hηr]) (by linarith only [ec', hηr])
+      (by rw [hN]; exact hηS) es ec
     rw [htan, hD] at eq
     exact ⟨fq, eq⟩
+
 end Mathri.Tan
