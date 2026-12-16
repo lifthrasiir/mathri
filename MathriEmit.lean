@@ -970,7 +970,9 @@ def emitDisp (d : Disp) (thm : Bool → String → String) (fails : String → B
   let doc := s!"/* {d.func}: {d.doc}
    {ranges d.func fmaRows (thm true)}." ++
     (if only then "\n   Only with hardware FMA (MATHRI_FMA)."
-     else if fmaRows == nfRows then ""
+     -- the same names, but an FMA-free program under one of them: say so, with its theorem
+     else if fmaRows == nfRows &&
+         fmaRows.all fun (_, s, v) => thm true s == thm false s && thm true v == thm false v then ""
      else s!"\n   Without hardware FMA: {ranges d.func nfRows (thm false)}.") ++
     s!"\n   The versions _x{"/_x".intercalate ((lanesOf d.is64).map toString)} run {if split then "their own programs, where named, else the same programs" else "the same programs"} lane by lane. */\n"
   return (defs,

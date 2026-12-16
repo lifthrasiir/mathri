@@ -316,6 +316,8 @@ MATHRI_GRID32(MATHRI_DECL32, acosf)
    (atan2(+-0, x) is +-0 for x with a clear sign bit, +-RN(pi) otherwise).
    mathri_atan2f_cr runs mathri_atan2f_cr (Lean: Mathri.Atan2.F32.Inst.atan2f_cr (axiom: Mathri.TMD.atan2f_tmd)),
    mathri_atan2f_p0..p22 run mathri_atan2f_p0 (Lean: Mathri.Atan2.F32.P0.Gen.certified).
+   Without hardware FMA: mathri_atan2f_cr runs mathri_atan2f_cr (Lean: Mathri.Atan2.F32.Inst.atan2f_cr (axiom: Mathri.TMD.atan2f_tmd)),
+   mathri_atan2f_p0..p22 run mathri_atan2f_p0 (Lean: Mathri.Atan2.F32.P0.Gen.noFma).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32_2, atan2f)
 
@@ -580,6 +582,11 @@ MATHRI_GRID64(MATHRI_DECL64_2, hypot)
    mathri_atan_p3..p11 run mathri_atan_p3 (Lean: Mathri.Atan.F64.P3.Inst.atan_p3),
    mathri_atan_p12..p26 run mathri_atan_p12 (Lean: Mathri.Atan.F64.P12.Inst.atan_p12),
    mathri_atan_p27..p51 run mathri_atan_p27 (Lean: Mathri.Atan.F64.P27.Inst.atan_p27).
+   Without hardware FMA: mathri_atan_cr runs mathri_atan_cr (Lean: Mathri.Atan.F64.CR.Inst.atan_crNoFma (axiom: Mathri.TMD.atan_tmd)),
+   mathri_atan_p0..p2 run mathri_atan_p0 (Lean: Mathri.Atan.F64.P0.Inst.atan_p0NoFma),
+   mathri_atan_p3..p11 run mathri_atan_p3 (Lean: Mathri.Atan.F64.P3.Inst.atan_p3NoFma),
+   mathri_atan_p12..p26 run mathri_atan_p12 (Lean: Mathri.Atan.F64.P12.Inst.atan_p12NoFma),
+   mathri_atan_p27..p51 run mathri_atan_p27 (Lean: Mathri.Atan.F64.P27.Inst.atan_p27NoFma).
    The versions _x2/_x4/_x8 run the same programs lane by lane. */
 MATHRI_GRID64(MATHRI_DECL64, atan)
 
@@ -590,6 +597,11 @@ MATHRI_GRID64(MATHRI_DECL64, atan)
    mathri_asin_p2..p9 run mathri_asin_p2 (Lean: Mathri.Atan.F64.P2.Inst.asin_p2),
    mathri_asin_p10..p25 run mathri_asin_p10 (Lean: Mathri.Atan.F64.P10.Inst.asin_p10),
    mathri_asin_p26..p51 run mathri_asin_p26 (Lean: Mathri.Atan.F64.P26.Inst.asin_p26).
+   Without hardware FMA: mathri_asin_cr runs mathri_asin_cr (Lean: Mathri.Atan.F64.CR.Inst.asin_crNoFma (axiom: Mathri.TMD.asin_tmd)),
+   mathri_asin_p0..p1 run mathri_asin_p0 (Lean: Mathri.Atan.F64.P0.Inst.asin_p0NoFma),
+   mathri_asin_p2..p9 run mathri_asin_p2 (Lean: Mathri.Atan.F64.P2.Inst.asin_p2NoFma),
+   mathri_asin_p10..p25 run mathri_asin_p10 (Lean: Mathri.Atan.F64.P10.Inst.asin_p10NoFma),
+   mathri_asin_p26..p51 run mathri_asin_p26 (Lean: Mathri.Atan.F64.P26.Inst.asin_p26NoFma).
    The versions _x2/_x4/_x8 run the same programs lane by lane. */
 MATHRI_GRID64(MATHRI_DECL64, asin)
 
@@ -600,6 +612,11 @@ MATHRI_GRID64(MATHRI_DECL64, asin)
    mathri_acos_p2..p9 run mathri_acos_p2 (Lean: Mathri.Atan.F64.P2.Inst.acos_p2),
    mathri_acos_p10..p25 run mathri_acos_p10 (Lean: Mathri.Atan.F64.P10.Inst.acos_p10),
    mathri_acos_p26..p51 run mathri_acos_p26 (Lean: Mathri.Atan.F64.P26.Inst.acos_p26).
+   Without hardware FMA: mathri_acos_cr runs mathri_acos_cr (Lean: Mathri.Atan.F64.CR.Inst.acos_crNoFma (axiom: Mathri.TMD.acos_tmd)),
+   mathri_acos_p0..p1 run mathri_acos_p0 (Lean: Mathri.Atan.F64.P0.Inst.acos_p0NoFma),
+   mathri_acos_p2..p9 run mathri_acos_p2 (Lean: Mathri.Atan.F64.P2.Inst.acos_p2NoFma),
+   mathri_acos_p10..p25 run mathri_acos_p10 (Lean: Mathri.Atan.F64.P10.Inst.acos_p10NoFma),
+   mathri_acos_p26..p51 run mathri_acos_p26 (Lean: Mathri.Atan.F64.P26.Inst.acos_p26NoFma).
    The versions _x2/_x4/_x8 run the same programs lane by lane. */
 MATHRI_GRID64(MATHRI_DECL64, acos)
 
@@ -612,6 +629,11 @@ MATHRI_GRID64(MATHRI_DECL64, acos)
    mathri_atan2_p3..p11 run mathri_atan2_p3 (Lean: Mathri.Atan2.F64.P3.Inst.atan2_p3),
    mathri_atan2_p12..p26 run mathri_atan2_p12 (Lean: Mathri.Atan2.F64.P12.Inst.atan2_p12),
    mathri_atan2_p27..p51 run mathri_atan2_p27 (Lean: Mathri.Atan2.F64.P27.Inst.atan2_p27).
+   Without hardware FMA: mathri_atan2_cr runs mathri_atan2_cr (Lean: Mathri.Atan2.F64.CR.Inst.atan2_crNoFma (axiom: Mathri.TMD.atan2_tmd)),
+   mathri_atan2_p0..p2 run mathri_atan2_p0 (Lean: Mathri.Atan2.F64.P0.Inst.atan2_p0NoFma),
+   mathri_atan2_p3..p11 run mathri_atan2_p3 (Lean: Mathri.Atan2.F64.P3.Inst.atan2_p3NoFma),
+   mathri_atan2_p12..p26 run mathri_atan2_p12 (Lean: Mathri.Atan2.F64.P12.Inst.atan2_p12NoFma),
+   mathri_atan2_p27..p51 run mathri_atan2_p27 (Lean: Mathri.Atan2.F64.P27.Inst.atan2_p27NoFma).
    The versions _x2/_x4/_x8 run the same programs lane by lane. */
 MATHRI_GRID64(MATHRI_DECL64_2, atan2)
 
@@ -689,6 +711,9 @@ MATHRI_GRID64(MATHRI_DECL64, atanh)
    mathri_pow_cr runs mathri_pow_cr (Lean: Mathri.Pow.F64.CR.Inst.pow_cr (axiom: Mathri.TMD.pow_tmd)),
    mathri_pow_p0..p11 run mathri_pow_p0 (Lean: Mathri.Pow.F64.P0.Inst.pow_p0),
    mathri_pow_p12..p51 run mathri_pow_p12 (Lean: Mathri.Pow.F64.P12.Inst.pow_p12).
+   Without hardware FMA: mathri_pow_cr runs mathri_pow_cr (Lean: Mathri.Pow.F64.CR.Inst.pow_crNoFma (axiom: Mathri.TMD.pow_tmd)),
+   mathri_pow_p0..p11 run mathri_pow_p0 (Lean: Mathri.Pow.F64.P0.Inst.pow_p0NoFma),
+   mathri_pow_p12..p51 run mathri_pow_p12 (Lean: Mathri.Pow.F64.P12.Inst.pow_p12NoFma).
    The versions _x2/_x4/_x8 run the same programs lane by lane. */
 MATHRI_GRID64(MATHRI_DECL64_2, pow)
 
@@ -701,6 +726,9 @@ MATHRI_GRID64(MATHRI_DECL64_2, pow)
    mathri_pown_cr runs mathri_pown_cr (Lean: Mathri.Pow.F64.CR.Inst.pown_cr (axiom: Mathri.TMD.pow_tmd)),
    mathri_pown_p0..p11 run mathri_pown_p0 (Lean: Mathri.Pow.F64.P0.Inst.pown_p0),
    mathri_pown_p12..p51 run mathri_pown_p12 (Lean: Mathri.Pow.F64.P12.Inst.pown_p12).
+   Without hardware FMA: mathri_pown_cr runs mathri_pown_cr (Lean: Mathri.Pow.F64.CR.Inst.pown_crNoFma (axiom: Mathri.TMD.pow_tmd)),
+   mathri_pown_p0..p11 run mathri_pown_p0 (Lean: Mathri.Pow.F64.P0.Inst.pown_p0NoFma),
+   mathri_pown_p12..p51 run mathri_pown_p12 (Lean: Mathri.Pow.F64.P12.Inst.pown_p12NoFma).
    The versions _x2/_x4/_x8 run the same programs lane by lane. */
 MATHRI_GRID64(MATHRI_DECL64_n, pown)
 
@@ -711,6 +739,9 @@ MATHRI_GRID64(MATHRI_DECL64_n, pown)
    mathri_powr_cr runs mathri_powr_cr (Lean: Mathri.Pow.F64.CR.Inst.powr_cr (axiom: Mathri.TMD.pow_tmd)),
    mathri_powr_p0..p11 run mathri_powr_p0 (Lean: Mathri.Pow.F64.P0.Inst.powr_p0),
    mathri_powr_p12..p51 run mathri_powr_p12 (Lean: Mathri.Pow.F64.P12.Inst.powr_p12).
+   Without hardware FMA: mathri_powr_cr runs mathri_powr_cr (Lean: Mathri.Pow.F64.CR.Inst.powr_crNoFma (axiom: Mathri.TMD.pow_tmd)),
+   mathri_powr_p0..p11 run mathri_powr_p0 (Lean: Mathri.Pow.F64.P0.Inst.powr_p0NoFma),
+   mathri_powr_p12..p51 run mathri_powr_p12 (Lean: Mathri.Pow.F64.P12.Inst.powr_p12NoFma).
    The versions _x2/_x4/_x8 run the same programs lane by lane. */
 MATHRI_GRID64(MATHRI_DECL64_2, powr)
 
