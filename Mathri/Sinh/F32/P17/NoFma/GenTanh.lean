@@ -8,6 +8,7 @@ round-to-nearest.
 module
 
 public import Mathri.Sinh.F32.P17.NoFma.Spec
+public import Mathri.Sinh.F32.NoFma.OddPolyKer
 public import Mathri.Sinh.F32.P2.Alt
 public import Mathri.Sinh.F32.P0.Inst
 

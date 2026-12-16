@@ -12,6 +12,7 @@ module
 public import Mathri.Sinh.F32.P17.Spec
 public import Mathri.Sinh.F32.P17.NoFma.Round
 import Mathri.Sinh.F32.P17.TCells
+import Mathri.Sinh.F32.NoFma.OddPolyKer
 
 @[expose] public section
 
