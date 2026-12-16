@@ -43,6 +43,8 @@ That is the kernel of `mathri_logf_in`. It uses no FMA, so it is its own FMA-fre
 
 `mathri_logf_p1` is `mathri_log2f_p1`'s binary32 program in base `e` ([log2f.md](log2f.md#within-2-ulp)), with its own tables and coefficients (`PE` in `Mathri/Log2/F32/P1/Data.lean`): `CH` the multiple of 2<sup>-16</sup> nearest to `log 2`, so that `k·CH + Lh[j]` stays exact, `CL = RN(log 2 - CH)`, and `C0 = 1`. Off the positive normal numbers it runs `mathri_logf_p0`. It is within 2 ulp with no axiom (`Mathri.Log.lq32F_log`); the largest error over all 2<sup>32</sup> words is 0.624 ulp. It needs FMA; without FMA its names run `mathri_logf_p0`'s FMA-free variant.
 
+`mathri_logf_p6` and `mathri_logf_p16` are `mathri_log2f_p6` and `_p16`'s table-free programs in base `e` ([log2f.md](log2f.md#within-26-and-216-ulp)), with their own coefficients (`PE` in `Mathri/Log2/F32/P6/Data.lean`, `P16/Data.lean`) and `C = RN(log 2)`, so that `kc = RN(k·C)` (within `1.6u·|k|·log 2`): within 2<sup>6</sup> and 2<sup>16</sup> ulp with no axiom (`Mathri.Log.lp32Fn_log`). The largest errors over all 2<sup>32</sup> words are 19.8 ulp and 42195 ulp. Outside round-to-nearest they return `mathri_logf_p0`, as `p1` does; they need FMA.
+
 ## Correct rounding
 
 `mathri_logf_cr` is one program for every rounding mode, with no rounding-mode guard ([cellpoly.md](cellpoly.md), [log2f.md](log2f.md#correct-rounding)), correctly rounded under the one axiom `Mathri.TMD.logf_cell`. Its kernel is the CellPoly kernel of `log2f`, with its own coefficients, times `LN2`. The product is rounded in the caller's mode, and so is the final conversion ([`tools/cellpoly/generated/logf.c`](../tools/cellpoly/generated/logf.c)):

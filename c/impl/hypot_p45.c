@@ -7,6 +7,17 @@ MATHRI_RM_RETRY2(MATHRI_IMPL, double, mathri_impl_hypot_p45)
 MATHRI_IMPL double mathri_impl_hypot_p45(double x, double y) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_hypot_p45, x, y);
+  static const double k_f64_tab[8] = {0x1.8cbc8p-2, 0x1.4597ep-2, 0x1.c4a22p-2, 0x1.e3ep-3, 0x1.eb22cp-2, 0x1.29f8p-3, 0x1.fec3ap-2, 0x1.9272p-5};
+  const double *k_f64 = k_f64_tab;
+  __asm__("" : "+r"(k_f64));
+  const double kd0 = k_f64[0];
+  const double kd1 = k_f64[1];
+  const double kd2 = k_f64[2];
+  const double kd3 = k_f64[3];
+  const double kd4 = k_f64[4];
+  const double kd5 = k_f64[5];
+  const double kd6 = k_f64[6];
+  const double kd7 = k_f64[7];
   const uint64_t v0 = mathri_bits64(x) & UINT64_C(0x7fffffffffffffff);
   const uint64_t v1 = mathri_bits64(y) & UINT64_C(0x7fffffffffffffff);
   if (((v0 + UINT64_C(0x10000000000000)) | (v1 + UINT64_C(0x10000000000000))) < UINT64_C(0x8000000000000000)) {
@@ -15,10 +26,10 @@ MATHRI_IMPL double mathri_impl_hypot_p45(double x, double y) {
     const int v5 = v3 < v4;
     const double v6 = v5 ? v4 : v3;
     const double v7 = v5 ? v3 : v4;
-    const double v8 = mathri_opq64(0x1.fec3ap-2 * v6 + 0x1.9272p-5 * v7);
-    const double v9 = mathri_opq64(0x1.eb22cp-2 * v6 + 0x1.29f8p-3 * v7);
-    const double v10 = mathri_opq64(0x1.c4a22p-2 * v6 + 0x1.e3ep-3 * v7);
-    const double v11 = mathri_opq64(0x1.8cbc8p-2 * v6 + 0x1.4597ep-2 * v7);
+    const double v8 = mathri_opq64(kd6 * v6 + kd7 * v7);
+    const double v9 = mathri_opq64(kd4 * v6 + kd5 * v7);
+    const double v10 = mathri_opq64(kd2 * v6 + kd3 * v7);
+    const double v11 = mathri_opq64(kd0 * v6 + kd1 * v7);
     const double v12 = v8 < v9 ? v9 : v8;
     const double v13 = v10 < v11 ? v11 : v10;
     const double v14 = v12 < v13 ? v13 : v12;

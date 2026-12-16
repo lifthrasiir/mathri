@@ -6,22 +6,39 @@
 #if MATHRI_FMA
 static inline __attribute__((always_inline, unused)) double mathri_sq_poly(double p0) {
   MATHRI_FP_EXCEPT
+  static const double k_f64_tab[14] = {0x1.5555555555555p-3, 0x1.344bdb300858p-5, -0x1.107631ede3a45p-5, 0x1.f388139d1c36bp-6, -0x1.030855ffc425ap-9, 0x1.62c4c44a04acp-7, 0x1.311e0c873d024p-7, 0x1.7c7a40ebde1d5p-7, 0x1.c96a93ad30afbp-7, 0x1.1c5053cada7e5p-6, 0x1.6e8b90ef777edp-6, 0x1.f1c71cf68fa01p-6, 0x1.6db6db6c9e9d5p-5, 0x1.333333333433p-4};
+  const double *k_f64 = k_f64_tab;
+  __asm__("" : "+r"(k_f64));
+  const double kd0 = k_f64[0];
+  const double kd1 = k_f64[1];
+  const double kd2 = k_f64[2];
+  const double kd3 = k_f64[3];
+  const double kd4 = k_f64[4];
+  const double kd5 = k_f64[5];
+  const double kd6 = k_f64[6];
+  const double kd7 = k_f64[7];
+  const double kd8 = k_f64[8];
+  const double kd9 = k_f64[9];
+  const double kd10 = k_f64[10];
+  const double kd11 = k_f64[11];
+  const double kd12 = k_f64[12];
+  const double kd13 = k_f64[13];
   const double v0 = p0 * p0;
   const double v1 = v0 * v0;
   const double v2 = v1 * v1;
-  const double v3 = __builtin_fma(p0, 0x1.6db6db6c9e9d5p-5, 0x1.333333333433p-4);
-  const double v4 = __builtin_fma(p0, 0x1.6e8b90ef777edp-6, 0x1.f1c71cf68fa01p-6);
-  const double v5 = __builtin_fma(p0, 0x1.c96a93ad30afbp-7, 0x1.1c5053cada7e5p-6);
-  const double v6 = __builtin_fma(p0, 0x1.311e0c873d024p-7, 0x1.7c7a40ebde1d5p-7);
-  const double v7 = __builtin_fma(p0, -0x1.030855ffc425ap-9, 0x1.62c4c44a04acp-7);
-  const double v8 = __builtin_fma(p0, -0x1.107631ede3a45p-5, 0x1.f388139d1c36bp-6);
+  const double v3 = __builtin_fma(p0, kd12, kd13);
+  const double v4 = __builtin_fma(p0, kd10, kd11);
+  const double v5 = __builtin_fma(p0, kd8, kd9);
+  const double v6 = __builtin_fma(p0, kd6, kd7);
+  const double v7 = __builtin_fma(p0, kd4, kd5);
+  const double v8 = __builtin_fma(p0, kd2, kd3);
   const double v9 = __builtin_fma(v0, v4, v3);
   const double v10 = __builtin_fma(v0, v6, v5);
   const double v11 = __builtin_fma(v0, v8, v7);
   const double v12 = __builtin_fma(v1, v10, v9);
-  const double v13 = __builtin_fma(v1, 0x1.344bdb300858p-5, v11);
+  const double v13 = __builtin_fma(v1, kd1, v11);
   const double v14 = __builtin_fma(v2, v13, v12);
-  return __builtin_fma(p0, v14, 0x1.5555555555555p-3);
+  return __builtin_fma(p0, v14, kd0);
 }
 #endif
 

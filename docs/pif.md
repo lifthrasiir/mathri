@@ -154,6 +154,35 @@ Like their FMA forms, these programs run only in round-to-nearest: in another mo
 
 Without FMA these names otherwise ran `p0`: scalar 12.6 ns latency and 3.3 ns throughput for `sinpif`, 11.0 and 3.7 for `cospif`, 15.6 and 6.2 for `tanpif`. The SPMD versions are 2.7 to 5 times faster than `p0`; the scalar ones are slower, as with FMA (their throughput is about 8 ns there too): GCC compiles their choices of quadrant and reduction to branches, which random inputs mispredict. The binary32 kernels take half the time of the binary64 ones in x8 and x16.
 
+### `p2`, `p4`, `p12` and `p13`
+
+`mathri_sinpif_p2`, `mathri_cospif_p2` and `mathri_tanpif_p4`, and the coarser `mathri_sinpif_p12`, `mathri_cospif_p12` and `mathri_tanpif_p13`, run one program (`Mathri/Pi/F32/Mod1/Fn.lean`) on one odd polynomial `K(r) = r·P(r²) ≈ sin(πr)` for `|r| ≤ 1/2`: of degree 9 for `p2` and `p4`, and of degree 5 for `p12` and `p13`. The main path has no branch, no table and no second kernel:
+
+    ax = bits(x) & 0x7fffffff     -- ax < bits(2^24), else a ≥ 2^24 or NaN as above
+    a1 = a - ((a + 2^25) - 2^25)  -- a - 4M, |a1| ≤ 2
+    w  = a1 (sinpi, tanpi), 1/2 - a1 (cospi)
+    t  = w + 1.5·2^23             -- 1.5·2^23 + n, n = round(w)
+    r  = w - (t - 1.5·2^23)       -- w = n + r, |r| ≤ 1/2
+    sinpi, cospi: flip(K(r)) + 0
+    tanpi:        (flip(K(r)) + 0) / flip(K(1/2 - |r|))
+
+`flip` changes the sign when `n` is odd, the low bit of `t`'s word (`Mathri/Pi/F32/Mod1/Red.lean`). Every step is exact but `1/2 - a1` for `cospi` at `a < 1/4`, within `2^-26`, where `cos(πa) ≥ cos(π/4)`. `1/2 - |r|` is exact, so the denominator of `tanpi` is `±cos(πr)` with the error of the kernel. The one test on the word `ax` picks the main path; it makes the SPMD versions about 10% faster than a float test `|x| < 2^24` inside the finiteness test.
+
+The kernel is within `ε·|sin(πr)|`, plus an underflow term. `interval` checks `ε` for `S = r² ∈ [0, 1/4]`, from the rounding of each operation and the distance of `P` to the Taylor series of `sin(π√S)/√S` through `S^7` (`Mathri/Pi/F32/P2/Cert.lean`, `Mathri/Pi/F32/P12/Cert.lean`, written by [`tools/synth_pif32_pn.py`](../tools/synth_pif32_pn.py)). The coefficients were fitted with `ε` as the target.
+
+| Program | Degree | `ε` | Bound (ulp) | Exhaustive (ulp) |
+|---|---|---|---|---|
+| `sinpif_p2` | 9 | 3.42·2^-24 | `ε + 1/2` = 3.92 | 2.27 |
+| `cospif_p2` | 9 | 3.42·2^-24 | `ε + 9/16` = 3.98 | 2.29 |
+| `tanpif_p4` | 9 | 3.42·2^-24 | 10.64 | 4.05 |
+| `sinpif_p12` | 5 | 2300·2^-24 | 2300.5 | 2195.7 |
+| `cospif_p12` | 5 | 2300·2^-24 | 2300.6 | 2194.8 |
+| `tanpif_p13` | 5 | 2300·2^-24 | 4605 | 2195.1 |
+
+For `tanpi` the two relative errors add, with the rounding of `+ 0` and of the division. The special words come by evaluation: at `sinpi(n)`, `cospi(n + ½)`, `tanpi(n)` and `tanpi(n + ½)`, `a1` is one of `±0, ±1, ±2` or `±½, ±3/2`, and `decide` runs the program on these words (`spOK`, `Mathri/Pi/F32/Mod1/Words.lean`). The results are those of `p0`: `|sinpi|` and `|cospi|` never exceed 1, and the signs of the zeros and infinities are those above.
+
+Degree 7 (about `p5`) is 3–10% faster than `p2` and 4–13% slower than `p12`, and degree 3 (about `p17`) only 3–14% faster than `p12`: neither is a tier. `tanpif_p4` does not replace `tanpif_p3`, which is more accurate.
+
 ## Correct rounding
 
 `mathri_{sin,cos,tan}pif_cr` are the `p0` programs with the hard cases of their TMD axioms as exceptions. The axioms, `Mathri.TMD.{sin,cos,tan}pif_tmd` in [`Mathri/Pi/F32/CR/TMD.lean`](../Mathri/Pi/F32/CR/TMD.lean), were decided for all binary32 inputs with MPFR by [`tools/tmd_pif.c`](../tools/tmd_pif.c). Their hard cases number 8, 9 and 18.
