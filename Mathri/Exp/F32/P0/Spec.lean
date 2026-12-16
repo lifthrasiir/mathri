@@ -3,8 +3,8 @@ The binary32 exponential's `p0` programs are faithful in every rounding mode, wi
 any kernel within `2^-45·e^x` of `e^x` on `-150 < x/log 2 < 129`, and any last rounding at least as
 close as `RN` (`efFGW_faithful`); the kernel with FMA in any mode (`efKerFmaM_spec`, from the
 reduction `efRedM` and the core `Mathri.Exp2.e2CoreFmaM_spec`) and the last rounding
-`Mathri.F32.rndBF` make `mathri_expf_p0` (`efFnFma_faithful`), the FMA-free kernel
-(`efKerM_spec`) its variant (`efFnB_faithful`).
+`Mathri.F32.rndBF` make `mathri_expf_p0` (`efFnFma_faithful`). The FMA-free kernel in any mode
+(`efKerM_spec`) serves `Mathri.Sinh`.
 -/
 module
 
@@ -96,13 +96,6 @@ theorem efFnFma_faithful {E : EfWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il : �
     (name : String) (m : Mode) : ExpSpec32 ((efFnFma E name).runM m) 0 := by
   rw [show (efFnFma E name).runM m = _ from funext (efFnFma_runM m E name)]
   exact efFGW_faithful (efKerFmaM_spec m hI hP) (rndBF_ok m)
-
-/-- **Its FMA-free variant is faithful in every rounding mode**, with no axiom. -/
-theorem efFnB_faithful {E : EfWords} {c1 c2 c3 c4 c5 : ℚ} {n : ℕ} {il : ℚ}
-    (hI : EfInst E c1 c2 c3 c4 c5 n il) (hP : e2PolyOK63 c1 c2 c3 c4 c5 (1 / 2 ^ 50) = true)
-    (name : String) (m : Mode) : ExpSpec32 ((efFnB E name).runM m) 0 := by
-  rw [show (efFnB E name).runM m = _ from funext (efFnB_runM m E name)]
-  exact efFGW_faithful (fun x hx hlo hhi => efKerM_spec m hI hP hx hlo hhi) (rndBF_ok m)
 
 /-- A program faithful in every mode is in round-to-nearest, for `Mathri.Exp.CertifiedExpf`. -/
 theorem expSpec32_rn {f : Fn1} (h : ExpSpec32 (f.runM .nearest) 0) : ExpSpec32 f.run 0 := by
