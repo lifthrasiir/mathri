@@ -27,10 +27,13 @@ Programs and names (`Mathri.Registry`, `Mathri.Promise`):
 * every program is printed under `mathri_impl_<name>` (`Mathri.Emit.implName`), static unless the
   tests ask for it (`MATHRI_IMPLS`): its own name says what it is, not what it is for;
 * every family exports `mathri_<func>_cr` and `mathri_<func>_pN` for each `N` of `Mathri.grid`,
-  whatever programs it has, with their SPMD versions `_xL`. Each is a call of the first program of
-  the family's ladder for the target (with FMA or without) whose promise implies the name's (`Mathri.pick`, which carries the proof), one
-  jump once compiled. Every program of a ladder must be chosen by some name. A family whose ladder
-  is still empty has no public names, only its work versions;
+  whatever programs it has, with their SPMD versions `_xL`. Each is a call of the program of the
+  first rung of the family's ladder for the target (with FMA or without) whose accuracy implies
+  the name's (as `Mathri.pick`), one jump once compiled. A rung may run one program in scalar code
+  and another in the SPMD versions (`Registry.rungAt`), each proved at an accuracy that implies the
+  rung's; each program is printed once, however many rungs run it. Every program of a ladder must be
+  chosen by some name. A family whose ladder is still empty has no public names, only its work
+  versions;
 * the work versions (`Fam.work`, `Fam.workNoFma`, `sinfDomain`, `cosfDomain`) are printed only with `MATHRI_IMPLS`,
   for tests and measurements, except one that another program runs outside round-to-nearest
   (`Registry.altModes32`): every build compiles that one, hidden.
@@ -741,11 +744,14 @@ def perFma (a b : String) : String :=
 
 /-! ## Dispatch -/
 
-/-- The program each public name of `F` runs on the targets of `ladder`: the first of the ladder
-whose promise implies the name's. -/
-def targets {Fn : Type} (F : Family Fn) (ladder : List (Registry.Rung F)) : List (Acc × Option String) :=
+/-- The programs each public name of `F` runs on the targets of `ladder`, in scalar code and in its
+SPMD versions: those of the first rung whose accuracy implies the name's (`Mathri.pick`, by
+`Registry.Rung.accuracy`). -/
+def targets {Fn : Type} (F : Family Fn) (ladder : List (Registry.Rung F)) :
+    List (Acc × Option (String × String)) :=
   (grid F.progs.is64).map fun a =>
-    (a, (pick F (ladder.map (·.impl)) a).map fun t => F.progs.name t.impl.fn)
+    (a, (ladder.find? fun r => decide (r.accuracy.le a)).map fun r =>
+      (F.progs.name r.impl.fn, F.progs.name (r.vimpl.getD r.impl).fn))
 
 /-- A family's public names and the programs behind them. -/
 structure Disp where
@@ -753,9 +759,9 @@ structure Disp where
   is64 : Bool
   sig : Sig
   doc : String
-  /-- The accuracy, the program with hardware FMA and the one without (`none`: the family exists
-  only with FMA). -/
-  rows : List (Acc × String × Option String)
+  /-- The accuracy, the programs with hardware FMA and those without (`none`: the family exists
+  only with FMA), each as the program of scalar code and that of the SPMD versions. -/
+  rows : List (Acc × (String × String) × Option (String × String))
 
 def disp (φ : Registry.Fam) : Except String Disp := do
   let F := φ.F
@@ -767,18 +773,24 @@ def disp (φ : Registry.Fam) : Except String Disp := do
   let nf := noFma.filterMap (·.2)
   if !nf.isEmpty && nf.length != noFma.length then
     throw s!"{F.name}: without FMA some public names have no program and others do"
-  for m in φ.ladder do
-    let n := F.progs.name m.impl.fn
-    if !rows.any (·.2 == n) then throw s!"{n}: in the ladder of {F.name}, but no public name runs it"
-  for m in φ.ladderNoFma do
-    let n := F.progs.name m.impl.fn
-    if !nf.contains n then
-      throw s!"{n}: in the FMA-free ladder of {F.name}, but no public name runs it without FMA"
+  let runs (l : List (String × String)) (n : String) := l.any fun (s, v) => s == n || v == n
+  for (l, nfl) in [(φ.ladder, false), (φ.ladderNoFma, true)] do
+    for r in l do
+      for q in r.progs do
+        let n := F.progs.name q.impl.fn
+        -- a program keeps the accuracy it is proved for; only the rung's may be weaker
+        if !decide (q.impl.acc.le r.accuracy) then
+          throw s!"{n}: at a rung {r.accuracy.suffix} of {F.name} its own accuracy does not imply"
+        if nfl && !runs nf n then
+          throw s!"{n}: in the FMA-free ladder of {F.name}, but no public name runs it without FMA"
+        if !nfl && !runs (rows.map (·.2)) n then
+          throw s!"{n}: in the ladder of {F.name}, but no public name runs it"
   -- the FMA-free programs have no FMA (`progOf` checks the work versions too)
   for m in φ.ladderNoFma ++ φ.workNoFma do
-    for i in [some m.impl, m.spmd].filterMap id do
-      if F.progs.hasFma i.fn then
-        throw s!"{F.progs.name i.fn}: in the FMA-free ladder of {F.name}, with an FMA"
+    for q in m.progs do
+      for i in [some q.impl, q.spmd].filterMap id do
+        if F.progs.hasFma i.fn then
+          throw s!"{F.progs.name i.fn}: in the FMA-free ladder of {F.name}, with an FMA"
   return { func := F.name, is64 := F.progs.is64, sig := Sig.of F.progs.arity F.progs.intArg,
            doc := F.doc,
            rows := (rows.zip noFma).map fun ((a, t), (_, u)) => (a, t, u) }
@@ -792,8 +804,16 @@ def pairs (φ : Registry.Fam) :
   let k := φ.F.progs
   if φ.ladder.isEmpty && !φ.ladderNoFma.isEmpty then
     throw s!"{φ.F.name}: an FMA-free ladder without a ladder"
-  let fl := φ.ladder.map (false, ·) ++ φ.work.map (true, ·)
-  let nl := φ.ladderNoFma.map (false, ·) ++ φ.workNoFma.map (true, ·)
+  -- a program several rungs run (`Registry.rungAt`) is one program, printed once
+  for l in [φ.ladder, φ.work, φ.ladderNoFma, φ.workNoFma] do
+    let ps := l.flatMap (·.progs)
+    for q in ps do
+      for q' in ps do
+        if k.name q.impl.fn == k.name q'.impl.fn && (q.impl.theorem_ != q'.impl.theorem_ ||
+            q.spmd.map (·.theorem_) != q'.spmd.map (·.theorem_)) then
+          throw s!"{k.name q.impl.fn}: two programs under one name in {φ.F.name}"
+  let fl := (φ.progsOf φ.ladder).map (false, ·) ++ (φ.progsOf φ.work).map (true, ·)
+  let nl := (φ.progsOf φ.ladderNoFma).map (false, ·) ++ (φ.progsOf φ.workNoFma).map (true, ·)
   for (l, what) in [(fl, "the programs with FMA"), (nl, "the FMA-free programs")] do
     let names := l.map fun (_, m) => k.name m.impl.fn
     for n in names do
@@ -814,17 +834,20 @@ def pairs (φ : Registry.Fam) :
 
 def exportName (func : String) (a : Acc) : String := s!"mathri_{func}_{a.suffix}"
 
-/-- `mathri_f_p0..p2 run mathri_f_p0`, … : the names grouped by the program they run. -/
-def ranges (func : String) (rows : List (Acc × String)) (thm : String → String) : String :=
-  let groups := rows.foldl (fun (acc : List (List Acc × String)) (a, t) =>
+/-- `mathri_f_p0..p2 run mathri_f_p0`, … : the names grouped by the programs they run, in scalar
+code and in their SPMD versions. -/
+def ranges (func : String) (rows : List (Acc × String × String)) (thm : String → String) : String :=
+  let groups := rows.foldl (fun (acc : List (List Acc × (String × String))) (a, t) =>
     match acc with
     | (accs, t') :: rest => if t == t' then (accs ++ [a], t') :: rest else ([a], t) :: acc
     | [] => [([a], t)]) []
-  ",\n   ".intercalate <| groups.reverse.map fun (accs, t) =>
+  ",\n   ".intercalate <| groups.reverse.map fun (accs, (s, v)) =>
     let names := match accs.head?, accs.getLast? with
       | some a, some b => if a == b then exportName func a else s!"{exportName func a}..{b.suffix}"
       | _, _ => ""
-    s!"{names} run{if accs.length == 1 then "s" else ""} {t} ({thm t})"
+    let runs := if s == v then s!"{s} ({thm s})"
+      else s!"{s} ({thm s}), in the SPMD versions {v} ({thm v})"
+    s!"{names} run{if accs.length == 1 then "s" else ""} {runs}"
 
 /-- `#define NAME(ARGS)` as the scalar text `s` followed by `v L` for each lane count; the lane
 counts the target may lack (`Vec.guard`) go through `NAME_L`, empty without the guard's macro. -/
@@ -873,23 +896,34 @@ def declMacros : String := Id.run do
   return out
 
 /-- For `internal.h`: `MATHRI_THUNKb(f, a, t)` defines `mathri_<f>_<a>` and its SPMD versions as calls
-of the program `mathri_impl_<t>`; `MATHRI_EXPORTb(f, a, t)` their rows of `mathri_exports`. -/
-def thunkMacros : String := Id.run do
+of the program `mathri_impl_<t>`; `MATHRI_EXPORTb(f, a, t)` their rows of `mathri_exports`. With
+`split` (a rung that runs other programs in its SPMD versions, `Registry.rungAt`), also the scalar
+name alone (`MATHRI_THUNKSb`, `MATHRI_EXPORTSb`) and the SPMD versions alone (`MATHRI_THUNKVb`,
+`MATHRI_EXPORTVb`), each defined in the file of the program it calls. -/
+def thunkMacros (split : Bool) : String := Id.run do
   let mut out := ""
   for is64 in [false, true] do
     let b := bitsOf is64
     let t := rtyOf is64
     for n in [Sig.one, .two, .int] do
-      out := out ++ laneMacro s!"MATHRI_THUNK{b}{n.sfx}" "f, a, t" is64
-        s!"{t} mathri_##f##_##a({declS n t}) \{ return mathri_impl_##t({n.args}); }"
-        fun L => s!"{vtyOf is64 L} mathri_##f##_##a##_x{L}({declV n is64 L}) \{ return mathri_impl_##t##_x{L}({n.args}); }"
+      let s := s!"{t} mathri_##f##_##a({declS n t}) \{ return mathri_impl_##t({n.args}); }"
+      let v := fun L => s!"{vtyOf is64 L} mathri_##f##_##a##_x{L}({declV n is64 L}) \{ return mathri_impl_##t##_x{L}({n.args}); }"
       -- a program that can fail is given the public name, for its report
-      out := out ++ laneMacro s!"MATHRI_THUNKN{b}{n.sfx}" "f, a, t" is64
-        s!"{t} mathri_##f##_##a({declS n t}) \{ return mathri_impl_##t##__n(\"mathri_\" #f \"_\" #a, {n.args}); }"
-        fun L => s!"{vtyOf is64 L} mathri_##f##_##a##_x{L}({declV n is64 L}) \{ return mathri_impl_##t##_x{L}__n(\"mathri_\" #f \"_\" #a \"_x{L}\", {n.args}); }"
-    out := out ++ laneMacro s!"MATHRI_EXPORT{b}" "f, a, t" is64
-      "{\"mathri_\" #f \"_\" #a, \"mathri_\" #t, 1, (mathri_fnptr)mathri_##f##_##a},"
-      fun L => s!"\{\"mathri_\" #f \"_\" #a, \"mathri_\" #t, {L}, (mathri_fnptr)mathri_##f##_##a##_x{L}},"
+      let sN := s!"{t} mathri_##f##_##a({declS n t}) \{ return mathri_impl_##t##__n(\"mathri_\" #f \"_\" #a, {n.args}); }"
+      let vN := fun L => s!"{vtyOf is64 L} mathri_##f##_##a##_x{L}({declV n is64 L}) \{ return mathri_impl_##t##_x{L}__n(\"mathri_\" #f \"_\" #a \"_x{L}\", {n.args}); }"
+      out := out ++ laneMacro s!"MATHRI_THUNK{b}{n.sfx}" "f, a, t" is64 s v
+      out := out ++ laneMacro s!"MATHRI_THUNKN{b}{n.sfx}" "f, a, t" is64 sN vN
+      if split then
+        out := out ++ s!"#define MATHRI_THUNKS{b}{n.sfx}(f, a, t) {s}\n"
+        out := out ++ s!"#define MATHRI_THUNKNS{b}{n.sfx}(f, a, t) {sN}\n"
+        out := out ++ laneMacro s!"MATHRI_THUNKV{b}{n.sfx}" "f, a, t" is64 "" v
+        out := out ++ laneMacro s!"MATHRI_THUNKNV{b}{n.sfx}" "f, a, t" is64 "" vN
+    let s := "{\"mathri_\" #f \"_\" #a, \"mathri_\" #t, 1, (mathri_fnptr)mathri_##f##_##a},"
+    let v := fun L => s!"\{\"mathri_\" #f \"_\" #a, \"mathri_\" #t, {L}, (mathri_fnptr)mathri_##f##_##a##_x{L}},"
+    out := out ++ laneMacro s!"MATHRI_EXPORT{b}" "f, a, t" is64 s v
+    if split then
+      out := out ++ s!"#define MATHRI_EXPORTS{b}(f, a, t) {s}\n"
+      out := out ++ laneMacro s!"MATHRI_EXPORTV{b}" "f, a, t" is64 "" v
   return out
 
 /-- The lines `ls` under the condition of `w`. -/
@@ -904,6 +938,7 @@ declarations, `exports.txt` lines and `mathri_exports` rows. -/
 def emitDisp (d : Disp) (thm : Bool → String → String) (fails : String → Bool) :
     Array (String × When × String) × String × String × String := Id.run do
   let only := d.rows.any (·.2.2.isNone)
+  let split := d.rows.any fun (_, t, u) => t.1 != t.2 || u.any fun u => u.1 != u.2
   let b := bitsOf d.is64
   let tag := if only then "fma" else "any"
   let short (t : String) := (t.drop 7).toString
@@ -913,13 +948,19 @@ def emitDisp (d : Disp) (thm : Bool → String → String) (fails : String → B
   for (a, t, u) in d.rows do
     let call (m t : String) := s!"{m}{b}({d.func}, {a.suffix}, {short t})\n"
     let call' (m t : String) := s!"{m}({d.func}, {a.suffix}, {short t})\n"
-    let thunk (t : String) := s!"MATHRI_THUNK{if fails t then "N" else ""}{b}{d.sig.sfx}"
-    -- each name is defined in the file of the program it runs, under the condition it runs it
+    let thunk (t k : String) := s!"MATHRI_THUNK{if fails t then "N" else ""}{k}{b}{d.sig.sfx}"
+    -- each name is defined in the file of the program it runs, under the condition it runs it; a
+    -- rung that runs another program in its SPMD versions, in the files of both
+    let place (w : When) (st : String × String) : Array (String × When × String) :=
+      if st.1 == st.2 then #[(st.1, w, call' (thunk st.1 "") st.1)]
+      else #[(st.1, w, call' (thunk st.1 "S") st.1), (st.2, w, call' (thunk st.2 "V") st.2)]
+    let exportOf (st : String × String) : String :=
+      if st.1 == st.2 then call "MATHRI_EXPORT" st.1
+      else call "MATHRI_EXPORTS" st.1 ++ call "MATHRI_EXPORTV" st.2
     defs := match u with
-      | some u => if u == t then defs.push (t, .any, call' (thunk t) t)
-        else (defs.push (t, .fma, call' (thunk t) t)).push (u, .nofma, call' (thunk u) u)
-      | none => defs.push (t, .fma, call' (thunk t) t)
-    rows := rows ++ perFma (call "MATHRI_EXPORT" t) (call "MATHRI_EXPORT" (u.getD t))
+      | some u => if u == t then defs ++ place .any t else defs ++ place .fma t ++ place .nofma u
+      | none => defs ++ place .fma t
+    rows := rows ++ perFma (exportOf t) (exportOf (u.getD t))
     let n := exportName d.func a
     lines := lines ++ s!"{n} {tag}\n"
     for L in lanesOf d.is64 do
@@ -931,7 +972,7 @@ def emitDisp (d : Disp) (thm : Bool → String → String) (fails : String → B
     (if only then "\n   Only with hardware FMA (MATHRI_FMA)."
      else if fmaRows == nfRows then ""
      else s!"\n   Without hardware FMA: {ranges d.func nfRows (thm false)}.") ++
-    s!"\n   The versions _x{"/_x".intercalate ((lanesOf d.is64).map toString)} run the same programs lane by lane. */\n"
+    s!"\n   The versions _x{"/_x".intercalate ((lanesOf d.is64).map toString)} run {if split then "their own programs, where named, else the same programs" else "the same programs"} lane by lane. */\n"
   return (defs,
     doc ++ fmaOnly only s!"MATHRI_GRID{b}(MATHRI_DECL{b}{d.sig.sfx}, {d.func})\n",
     lines, fmaOnly only rows)
@@ -1267,7 +1308,8 @@ def main (args : List String) : IO UInt32 := do
 " ++ String.join (funs.toList.filterMap fun f =>
       if pl.get? f.name == some (.own f.name) && f.hint != some .hot then some f.decl else none) ++
     "\n/* The public names: each calls the program its promise picks (one jump). */\n" ++
-    thunkMacros ++ "\n#endif\n"
+    thunkMacros (disps.any fun d => d.rows.any fun (_, t, u) => t.1 != t.2 || u.any fun u => u.1 != u.2) ++
+    "\n#endif\n"
   for sub in ["impl", "shared", "inline", "table"] do
     clearDir (dir / sub)
     IO.FS.createDirAll (dir / sub)

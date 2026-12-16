@@ -213,6 +213,29 @@ structure Rung {Fn : Type} (F : Family Fn) where
   on its own, whose shape suits lanes that disagree (e.g. one core instead of a branch with a core
   in each arm, which SPMD code runs twice). -/
   spmd : Option (Impl F) := none
+  /-- The program the SPMD versions of the rung's public names run, when another than `impl`
+  (`rungAt`): a program of its own, printed once like any other, whose own SPMD versions run
+  `vspmd` (as `spmd` for `impl`). -/
+  vimpl : Option (Impl F) := none
+  vspmd : Option (Impl F) := none
+  /-- The rung's accuracy, when weaker than its programs' (`rungAt`): the public names it serves are
+  those whose promise it implies. Each program keeps the accuracy it is proved for. -/
+  acc : Option Acc := none
+
+/-- The accuracy of a rung: its own, else its program's. -/
+def Rung.accuracy {Fn : Type} {F : Family Fn} (r : Rung F) : Acc := r.acc.getD r.impl.acc
+
+/-- The programs of a rung, each as a rung of its own: the scalar one and, if another, the SPMD
+one. -/
+def Rung.progs {Fn : Type} {F : Family Fn} (r : Rung F) : List (Rung F) :=
+  { impl := r.impl, spmd := r.spmd } :: (r.vimpl.map fun v => { impl := v, spmd := r.vspmd }).toList
+
+/-- A rung at accuracy `a` whose public names run `scalar` in their scalar code and `spmd` in their
+SPMD versions: two programs, each proved at an accuracy that implies `a` (by `Family.weaken`), each
+printed once however many rungs run it. E.g. the FMA-free `tanf` at `p0`: `tanf_cr` in scalar code,
+an FMA-free `p0` program in the SPMD versions. -/
+def rungAt {Fn : Type} {F : Family Fn} (a : Acc) (scalar spmd : Rung F) : Rung F :=
+  { scalar with vimpl := some spmd.impl, vspmd := spmd.spmd, acc := some a }
 
 /-- A family and its programs. Its public names run `ladder` on targets with hardware FMA and
 `ladderNoFma` on targets without, preferred first (`Mathri.pick`): two lists of their own,
@@ -231,6 +254,8 @@ measurements, with FMA and without.
   at several rungs. `NoFma.forSin64`, `forCos64`, `forTan64`, `forSinFull`, `forCosFull` give
   the same faithful program whatever rung they are given, so the FMA-free ladders take them once,
   from `p0`.
+- A rung may run separate programs in scalar code and in the SPMD versions (`rungAt`), at an
+  accuracy each of them implies. Only a rung's accuracy may be weaker than its programs'.
 - Every program of a ladder is the choice of some public name in that ladder. Every public name has
   a program in `ladder`; in `ladderNoFma`, either every name has one or none does (the family then
   exists only with FMA).
@@ -244,10 +269,15 @@ structure Fam where
   work : List (Rung F) := []
   workNoFma : List (Rung F) := []
 
+/-- The programs of the rungs `l` (`Rung.progs`), each once, by name, in order. -/
+def Fam.progsOf (φ : Fam) (l : List (Rung φ.F)) : List (Rung φ.F) :=
+  (l.flatMap Rung.progs).foldl (fun acc r =>
+    if acc.any (φ.F.progs.name ·.impl.fn == φ.F.progs.name r.impl.fn) then acc else acc ++ [r]) []
+
 /-- The programs on every input that a target with hardware FMA (`fma`) or without has: its ladder,
 then its work versions. -/
 def Fam.runs (φ : Fam) (fma : Bool) : List (Rung φ.F) :=
-  if fma then φ.ladder ++ φ.work else φ.ladderNoFma ++ φ.workNoFma
+  φ.progsOf (if fma then φ.ladder ++ φ.work else φ.ladderNoFma ++ φ.workNoFma)
 
 /-- A rung from a certified program. -/
 def prog {C Fn : Type} {F : Family Fn} (mk : C → Impl F) (c : C) : Rung F := { impl := mk c }
