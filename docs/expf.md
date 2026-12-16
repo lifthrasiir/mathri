@@ -182,21 +182,21 @@ Without FMA, `mathri_expf_p6` and `mathri_expf_p16` keep the fast path and degre
 
 `L2H` has 15 significant bits, so `n·L2H` is exact for `|n| ≤ 126` and `x - n·L2H`, on the grid of `x` and within 0.35, is exact too; `n·L2L` and the last difference are rounded, and `r` is within 2<sup>-25</sup> of `x - n·log 2`, with `|r| ≤ 0.3466` as with FMA (`epRedN_spec`), which costs 2<sup>-24</sup> relatively (`epFastN_spec`). `hornerNE` bounds the error of the extra roundings on `|r| ≤ 1/2` with coefficients up to 2, and `tools/synth_expf32_pn.py --nofma` fits against that bound and writes the certificates (`Mathri/Exp/F32/P6/NoFma/Cert.lean`, `Mathri/Exp/F32/P16/NoFma/Cert.lean`): degree 4 is within 59.5·2<sup>-24</sup> of e<sup>r</sup> (49.58 on the grid), degree 2 within 39540·2<sup>-24</sup>. With the reduction, the fast paths are within 60.5 and 39541 ulp of e<sup>x</sup> (`Mathri.Exp.epNFn_spec` in `Mathri/Exp/F32/NoFma/PnFn.lean`). The exhaustive test finds at most 43.0 and 27530.5 ulp, with the SPMD versions identical lane by lane.
 
-Outside round-to-nearest they return the FMA-free `mathri_expf_p0`, as the programs with FMA return theirs (`MATHRI_RM_ALT`, `Mathri.Registry.altModes32NoFma`). The RD column below was measured before that fallback, with the rounding-mode guard, which runs the program again in round-to-nearest.
+Outside round-to-nearest they return the FMA-free `mathri_expf_p0`, as the programs with FMA return theirs, with no rounding-mode guard (`MATHRI_RM_ALT`; `Mathri.Registry.expf_p6nf_any` and `expf_p16nf_any` in `Mathri.Registry.altModes32NoFma`). With the guard, which runs the program again in round-to-nearest, the scalar functions took about 15 / 15 ns in round-down.
 
-On the Zen 5 of [Without FMA](#without-fma) (the minimum of four alternating runs), latency / throughput in ns:
+On the Zen 5 of [Without FMA](#without-fma) (the minimum of four alternating runs), latency / throughput in ns, by program (`MATHRI_IMPLS`):
 
-| Function | RN | RD |
+| Program | RN | RD |
 |---|---|---|
-| `mathri_expf_p16` without FMA | 7.0 / 1.1* | 14.5* / 14.5* |
-| `mathri_expf_p16_x16` without FMA | 11.6 / 0.16 | 25.7 / 1.2 |
-| `mathri_expf_p6` without FMA | 9.2 / 1.5* | 14.9* / 14.6* |
-| `mathri_expf_p6_x16` without FMA | 13.8 / 0.16 | 29.8 / 1.3 |
-| `mathri_expf_p0` without FMA | 7.6 / 1.5* | 9.6 / 2.6* |
-| `mathri_expf_p0_x16` without FMA | 23.8 / 0.79* | 25.7 / 1.1 |
-| `mathri_expf_p16` with FMA | 5.2 / 1.0 | 11.3 / 2.8* |
-| `mathri_expf_p16_x16` with FMA | 9.7 / 0.12 | 30.8 / 1.0 |
-| `mathri_expf_p6` with FMA | 6.7 / 1.2 | 11.3 / 2.8 |
-| `mathri_expf_p6_x16` with FMA | 11.1 / 0.14 | 29.8 / 1.0 |
+| the degree-2 program (`mathri_expf_p16`) without FMA | 7.1 / 1.2 | 10.2 / 3.1* |
+| its `_x16` | 11.3 / 0.14 | 32.0 / 1.2* |
+| the degree-4 program without FMA | 9.2 / 1.5 | 10.3 / 2.8 |
+| its `_x16` (`mathri_expf_p6_x16`) | 14.0 / 0.16 | 32.2 / 1.1* |
+| `mathri_expf_p0` without FMA (and `mathri_expf_p6`) | 7.8 / 1.5 | 10.3 / 3.3* |
+| `mathri_expf_p0_x16` without FMA | 25.5 / 0.94 | 27.2 / 0.93* |
+| `mathri_expf_p16` with FMA | 5.6 / 1.3 | 12.1 / 4.7 |
+| `mathri_expf_p16_x16` with FMA | 10.1 / 0.13 | 33.4 / 1.3 |
+| `mathri_expf_p6` with FMA | 7.1 / 1.3* | 11.8 / 4.5 |
+| `mathri_expf_p6_x16` with FMA | 11.7 / 0.16 | 33.3 / 1.4 |
 
-In scalar code the FMA-free `p0` is faster than the FMA-free `p6` in both modes, and its error is smaller, so `mathri_expf_p6` runs `p0` there and the degree-4 program only in its SPMD versions, where it is several times faster than `p0`. In scalar code the degree-2 program is faster than `p0` in round-to-nearest, and outside it runs `p0`; `mathri_expf_p16` runs it, in scalar code and SPMD.
+In scalar code the FMA-free `p0` is faster than the FMA-free degree-4 program, and faithful, so `mathri_expf_p6` runs `p0` there and the degree-4 program only in its SPMD versions (`Mathri.Registry.rungAt`), where it is several times faster than `p0`. The degree-2 program is faster than `p0` in round-to-nearest; `mathri_expf_p16` runs it, in scalar code and SPMD. In round-down the SPMD versions, which test the mode on every call and then run the FMA-free `p0`'s own SPMD version, take a few ns more than that version, as those with FMA do.
