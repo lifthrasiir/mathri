@@ -66,6 +66,8 @@ mathri_sinhf_cr full cr any
 mathri_coshf_p2 full 2 fma
 mathri_coshf_p0 full 0 any
 mathri_coshf_cr full cr any
+mathri_tanhf_p17 full 17 fma
+mathri_tanhf_p6 full 6 fma
 mathri_tanhf_p3 full 3 fma
 mathri_tanhf_p0 full 0 any
 mathri_tanhf_cr full cr any

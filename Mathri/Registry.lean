@@ -137,6 +137,8 @@ public import Mathri.Sinh.F32.P0.Inst
 public import Mathri.Sinh.F32.P2.GenSinh
 public import Mathri.Sinh.F32.P2.GenCosh
 public import Mathri.Sinh.F32.P3.GenTanh
+public import Mathri.Sinh.F32.P6.GenTanh
+public import Mathri.Sinh.F32.P17.GenTanh
 public import Mathri.Sinh.F64.Inst
 public import Mathri.Sinh.F64.P2.Inst
 public import Mathri.Sinh.F64.P0.GenTanh
@@ -389,7 +391,9 @@ def coshf : Fam where
 
 def tanhf : Fam where
   F := Sinh.tanhf
-  ladder := [sole Sinh.ofTanhf Sinh.F32.P3.GenTanh.tanhf_p3,
+  ladder := [sole Sinh.ofTanhf Sinh.F32.P17.GenTanh.tanhf_p17,
+    sole Sinh.ofTanhf Sinh.F32.P6.GenTanh.tanhf_p6,
+    sole Sinh.ofTanhf Sinh.F32.P3.GenTanh.tanhf_p3,
     memN Sinh.ofTanhf Sinh.F32.P0.Inst.tanhf_p0 Sinh.F32.P0.Inst.tanhf_p0NoFma,
     { impl := Sinh.ofTanhfCR Sinh.F32.CR.CellPoly.Inst.tanhf_cr
         "Mathri.TMD.tanhf_tmd, Mathri.TMD.tanhf_cell"
@@ -1309,7 +1313,13 @@ def altModes32 : List AltMode32 :=
      Sinh.F32.P2.GenCosh.coshf_p2_any "Mathri.Sinh.F32.P2.GenCosh.coshf_p2_any",
    Sinh.altTanhf Sinh.F32.P3.GenTanh.tanhf_p3 Sinh.F32.P0.Inst.tanhf_p0
      Sinh.F32.P0.Inst.tanhf_p0_any "Mathri.Sinh.F32.P0.Inst.tanhf_p0_any"
-     Sinh.F32.P3.GenTanh.tanhf_p3_any "Mathri.Sinh.F32.P3.GenTanh.tanhf_p3_any"]
+     Sinh.F32.P3.GenTanh.tanhf_p3_any "Mathri.Sinh.F32.P3.GenTanh.tanhf_p3_any",
+   Sinh.altTanhf Sinh.F32.P6.GenTanh.tanhf_p6 Sinh.F32.P0.Inst.tanhf_p0
+     Sinh.F32.P0.Inst.tanhf_p0_any "Mathri.Sinh.F32.P0.Inst.tanhf_p0_any"
+     Sinh.F32.P6.GenTanh.tanhf_p6_any "Mathri.Sinh.F32.P6.GenTanh.tanhf_p6_any",
+   Sinh.altTanhf Sinh.F32.P17.GenTanh.tanhf_p17 Sinh.F32.P0.Inst.tanhf_p0
+     Sinh.F32.P0.Inst.tanhf_p0_any "Mathri.Sinh.F32.P0.Inst.tanhf_p0_any"
+     Sinh.F32.P17.GenTanh.tanhf_p17_any "Mathri.Sinh.F32.P17.GenTanh.tanhf_p17_any"]
 
 /-- The binary32 `sin` programs on a domain `|x| ≤ M`: work versions. -/
 def sinfDomain : List Sin.CertifiedSin := [
