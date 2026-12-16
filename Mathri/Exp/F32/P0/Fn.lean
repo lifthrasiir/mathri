@@ -2,8 +2,7 @@
 The binary32 exponential's `p0` programs, in a rounding mode `m`: the shell `Mathri.Exp2.e2IRGB`
 (the last rounding `Mathri.F32.rndBIR`: the conversion in round-to-nearest, on the words in the
 other modes) around the kernel with FMA (`efFnFma`, `mathri_expf_p0`: the reduction of `efKerIR`,
-the core `Mathri.Exp2.e2CoreFmaIR`) or the FMA-free kernel (`efFnB`, its FMA-free variant).
-`efFnFma_runM`, `efFnB_runM`: the program run in `m` is the model.
+the core `Mathri.Exp2.e2CoreFmaIR`). `efFnFma_runM`: the program run in `m` is the model.
 -/
 module
 
@@ -44,28 +43,13 @@ private theorem efKerFmaIR_evalM (m : Mode) (E : EfWords) (ux : BitVec 32) (x : 
   simp only [efKerFmaIR, Exp.evalM, Env.get, e2CoreFmaIR_evalM]
   rfl
 
-private theorem efKerIR_evalM' (m : Mode) (E : EfWords) (ux : BitVec 32) (x : Binary32) :
-    (efKerIR E).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) =
-      efKerM m E x := by
-  simp only [efKerIR, Exp.evalM, Env.get, e2CoreIR_evalM]
-  rfl
-
 /-- The program with FMA: `mathri_expf_p0`. -/
 def efFnFma (E : EfWords) (name : String) : Fn1 :=
   ⟨name, e2IRGB wHiE32 wLoE32 (efKerFmaIR E)⟩
-
-/-- The FMA-free program with the same last rounding: `mathri_expf_p0` without FMA. -/
-def efFnB (E : EfWords) (name : String) : Fn1 :=
-  ⟨name, e2IRGB wHiE32 wLoE32 (efKerIR E)⟩
 
 /-- **The program with FMA in the mode `m` is the model.** -/
 theorem efFnFma_runM (m : Mode) (E : EfWords) (name : String) (x : Binary32) :
     (efFnFma E name).runM m x = e2FGW wHiE32 wLoE32 (fun x => F32.rndBF m (efKerFmaM m E x)) x :=
   e2IRGB_evalM m wHiE32 wLoE32 (efKerFmaIR_evalM m E) x
-
-/-- **The FMA-free program in the mode `m` is the model.** -/
-theorem efFnB_runM (m : Mode) (E : EfWords) (name : String) (x : Binary32) :
-    (efFnB E name).runM m x = e2FGW wHiE32 wLoE32 (fun x => F32.rndBF m (efKerM m E x)) x :=
-  e2IRGB_evalM m wHiE32 wLoE32 (efKerIR_evalM' m E) x
 
 end Mathri.Exp

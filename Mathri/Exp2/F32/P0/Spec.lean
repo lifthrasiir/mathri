@@ -3,7 +3,7 @@ The binary32 `exp2` `p0` programs are faithful in every rounding mode, with no a
 kernel within `2^-45·2^x` of `2^x` on `-150 < x < 128`, and any last rounding at least as close as
 `RN` (`e2FGW_faithful`); the kernel with FMA in any mode (`e2KerFmaM_spec`, from the reduction
 `e2RedM` and the core `e2CoreFmaM_spec`) and the last rounding `Mathri.F32.rndBF` (`Mathri.F32.rndBF_spec`) make
-`mathri_exp2f_p0` (`e2FnFma_faithful`), the FMA-free kernel its variant (`e2FnB_faithful`).
+`mathri_exp2f_p0` (`e2FnFma_faithful`).
 -/
 module
 
@@ -43,16 +43,6 @@ theorem e2KerFmaM_spec (m : Mode) {W : E2Words} {c1 c2 c3 c4 c5 : ℚ}
   intro x hx hlo hhi
   obtain ⟨k, hk1, hk2, hrf, hra, hrd, hbits, -, -, -⟩ := e2RedM m hx hlo.le hhi
   obtain ⟨hf, hc⟩ := e2CoreFmaM_spec m hI hP (toNatBits_lt64 _) (by omega) (by omega) hbits hrf hra
-  refine ⟨hf, e2Ker_close ?_ hc⟩
-  convert hrd using 2; ring
-
-/-- The FMA-free kernel in any mode (`e2KerM`), as `Mathri.Exp2.F32.AnyMode.Spec` has it. -/
-theorem e2KerM_ok (m : Mode) {W : E2Words} {c1 c2 c3 c4 c5 : ℚ}
-    (hI : E2Inst W c1 c2 c3 c4 c5) (hP : e2PolyOK63 c1 c2 c3 c4 c5 (1 / 2 ^ 50) = true) :
-    E2KerOK (e2KerM m W) := by
-  intro x hx hlo hhi
-  obtain ⟨k, hk1, hk2, hrf, hra, hrd, hbits, -, -, -⟩ := e2RedM m hx hlo.le hhi
-  obtain ⟨hf, hc⟩ := e2CoreM_spec m hI hP (toNatBits_lt64 _) (by omega) (by omega) hbits hrf hra
   refine ⟨hf, e2Ker_close ?_ hc⟩
   convert hrd using 2; ring
 
@@ -104,13 +94,6 @@ theorem e2FnFma_faithful {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hI : E2Inst W c1 
     Exp2Spec32 ((e2FnFma W name).runM m) 0 := by
   rw [show (e2FnFma W name).runM m = _ from funext (e2FnFma_runM m W name)]
   exact e2FGW_faithful (e2KerFmaM_spec m hI hP) (rndBF_ok m)
-
-/-- **Its FMA-free variant is faithful in every rounding mode**, with no axiom. -/
-theorem e2FnB_faithful {W : E2Words} {c1 c2 c3 c4 c5 : ℚ} (hI : E2Inst W c1 c2 c3 c4 c5)
-    (hP : e2PolyOK63 c1 c2 c3 c4 c5 (1 / 2 ^ 50) = true) (name : String) (m : Mode) :
-    Exp2Spec32 ((e2FnB W name).runM m) 0 := by
-  rw [show (e2FnB W name).runM m = _ from funext (e2FnB_runM m W name)]
-  exact e2FGW_faithful (e2KerM_ok m hI hP) (rndBF_ok m)
 
 /-- A program faithful in every mode is in round-to-nearest, for `Mathri.Exp2.CertifiedExp2f`. -/
 theorem exp2Spec32_rn {f : Fn1} (h : Exp2Spec32 (f.runM .nearest) 0) : Exp2Spec32 f.run 0 := by

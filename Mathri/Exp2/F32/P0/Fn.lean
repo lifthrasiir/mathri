@@ -1,8 +1,8 @@
 /-
 The binary32 `exp2` `p0` programs, in a rounding mode `m`: the shell `e2IRGB` is `e2IRGW` with
 the last rounding `Mathri.F32.rndBIR` (the conversion in round-to-nearest, on the words in the other modes),
-around the kernel with FMA (`e2FnFma`, `mathri_exp2f_p0`) or the FMA-free kernel (`e2FnB`, its
-FMA-free variant). `e2FnFma_runM`, `e2FnB_runM`: the program run in `m` is the model.
+around the kernel with FMA (`e2FnFma`, `mathri_exp2f_p0`). `e2FnFma_runM`: the program run in `m`
+is the model.
 -/
 module
 
@@ -60,28 +60,13 @@ private theorem e2KerFmaIR_evalM (m : Mode) (W : E2Words) (ux : BitVec 32) (x : 
   simp only [e2KerFmaIR, Exp.evalM, Env.get, e2CoreFmaIR_evalM]
   rfl
 
-private theorem e2KerIR_evalM' (m : Mode) (W : E2Words) (ux : BitVec 32) (x : Binary32) :
-    (e2KerIR W).evalM m (fun w => ExecFloat.Binary.ofNatBits w) (.cons ux (.cons x .nil)) =
-      e2KerM m W x := by
-  simp only [e2KerIR, Exp.evalM, Env.get, e2CoreIR_evalM]
-  rfl
-
 /-- The program with FMA: `mathri_exp2f_p0`. -/
 def e2FnFma (W : E2Words) (name : String) : Fn1 :=
   ⟨name, e2IRGB wHi32 wLo32 (e2KerFmaIR W)⟩
-
-/-- The FMA-free program with the same last rounding: `mathri_exp2f_p0` without FMA. -/
-def e2FnB (W : E2Words) (name : String) : Fn1 :=
-  ⟨name, e2IRGB wHi32 wLo32 (e2KerIR W)⟩
 
 /-- **The program with FMA in the mode `m` is the model.** -/
 theorem e2FnFma_runM (m : Mode) (W : E2Words) (name : String) (x : Binary32) :
     (e2FnFma W name).runM m x = e2FGW wHi32 wLo32 (fun x => F32.rndBF m (e2KerFmaM m W x)) x :=
   e2IRGB_evalM m wHi32 wLo32 (e2KerFmaIR_evalM m W) x
-
-/-- **The FMA-free program in the mode `m` is the model.** -/
-theorem e2FnB_runM (m : Mode) (W : E2Words) (name : String) (x : Binary32) :
-    (e2FnB W name).runM m x = e2FGW wHi32 wLo32 (fun x => F32.rndBF m (e2KerM m W x)) x :=
-  e2IRGB_evalM m wHi32 wLo32 (e2KerIR_evalM' m W) x
 
 end Mathri.Exp2

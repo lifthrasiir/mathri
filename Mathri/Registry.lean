@@ -75,11 +75,17 @@ public import Mathri.Exp.F32.CR.Gen
 public import Mathri.Exp.F32.P0.Gen
 public import Mathri.Exp.F32.P6.Gen
 public import Mathri.Exp.F32.P16.Gen
+public import Mathri.Exp.F32.P0.NoFma
+public import Mathri.Exp.F32.P6.NoFma
+public import Mathri.Exp.F32.P16.NoFma
 public import Mathri.Exp2.F32.Inst
 public import Mathri.Exp2.F32.CR.Gen
 public import Mathri.Exp2.F32.P0.Gen
 public import Mathri.Exp2.F32.P6.Gen
 public import Mathri.Exp2.F32.P16.Gen
+public import Mathri.Exp2.F32.P0.NoFma
+public import Mathri.Exp2.F32.P6.NoFma
+public import Mathri.Exp2.F32.P16.NoFma
 public import Mathri.Exp2.F64.Inst
 public import Mathri.Exp.F64.Inst
 public import Mathri.Exp.F64.P9.Gen
@@ -377,14 +383,20 @@ def exp2f : Fam where
   ladder := [prog Exp2.ofExp2f Exp2.F32.P16.Gen.p16, prog Exp2.ofExp2f Exp2.F32.P6.Gen.p6,
     prog Exp2.ofExp2f Exp2.F32.Inst.p1, prog Exp2.ofExp2f Exp2.F32.P0.Gen.certified,
     prog Exp2.ofExp2fCR Exp2.F32.CR.Gen.cr]
-  ladderNoFma := [prog Exp2.ofExp2f Exp2.F32.P0.Gen.noFma, prog Exp2.ofExp2fCR Exp2.F32.CR.Gen.cr]
+  ladderNoFma := [prog Exp2.ofExp2f Exp2.F32.P16.NoFma.certified,
+    rungAt (.p 6) (prog Exp2.ofExp2f Exp2.F32.P0.NoFma.certified)
+      (prog Exp2.ofExp2f Exp2.F32.P6.NoFma.certified),
+    prog Exp2.ofExp2f Exp2.F32.P0.NoFma.certified, prog Exp2.ofExp2fCR Exp2.F32.CR.Gen.cr]
 
 def expf : Fam where
   F := Exp.expf
   ladder := [prog Exp.ofExpf Exp.F32.P16.Gen.p16, prog Exp.ofExpf Exp.F32.P6.Gen.p6,
     prog Exp.ofExpf Exp.F32.Inst.p1, prog Exp.ofExpf Exp.F32.P0.Gen.certified,
     prog Exp.ofExpfCR Exp.F32.CR.Gen.cr]
-  ladderNoFma := [prog Exp.ofExpf Exp.F32.P0.Gen.noFma, prog Exp.ofExpfCR Exp.F32.CR.Gen.cr]
+  ladderNoFma := [prog Exp.ofExpf Exp.F32.P16.NoFma.certified,
+    rungAt (.p 6) (prog Exp.ofExpf Exp.F32.P0.NoFma.certified)
+      (prog Exp.ofExpf Exp.F32.P6.NoFma.certified),
+    prog Exp.ofExpf Exp.F32.P0.NoFma.certified, prog Exp.ofExpfCR Exp.F32.CR.Gen.cr]
 
 def log2f : Fam where
   F := Log2.log2f
@@ -608,7 +620,8 @@ def exp2 : Fam where
   F := Exp2.exp2
   ladder := [prog Exp2.ofExp2 Exp2.F64.Inst.p1, prog Exp2.ofExp2 Exp2.F64.Inst.p0,
     prog Exp2.ofExp2CR Exp2.F64.Inst.cr]
-  ladderNoFma := List.reduceOption [auto Exp2.ofExp2 NoFma.forExp2P0 Exp2.F64.Inst.p0,
+  ladderNoFma := List.reduceOption [some (prog Exp2.ofExp2 Exp2.F64.Inst.p1NoFma),
+    auto Exp2.ofExp2 NoFma.forExp2P0 Exp2.F64.Inst.p0,
     auto Exp2.ofExp2CR NoFma.forExp2CR Exp2.F64.Inst.cr]
 
 def exp : Fam where
@@ -616,7 +629,8 @@ def exp : Fam where
   ladder := [prog Exp.ofExp Exp.F64.P9.Gen.certified, prog Exp.ofExp Exp.F64.Inst.p1,
     prog Exp.ofExp Exp.F64.Inst.p0,
     prog Exp.ofExpCR Exp.F64.Inst.cr]
-  ladderNoFma := List.reduceOption [auto Exp.ofExp NoFma.forExpP0 Exp.F64.Inst.p0,
+  ladderNoFma := List.reduceOption [some (prog Exp.ofExp Exp.F64.Inst.p1NoFma),
+    auto Exp.ofExp NoFma.forExpP0 Exp.F64.Inst.p0,
     auto Exp.ofExpCR NoFma.forExpCR Exp.F64.Inst.cr]
 
 def log2 : Fam where
@@ -1164,9 +1178,9 @@ def anyModes32Of2 : List AnyMode32Of2 :=
 mode, each as the program it is (`Mathri.AnyMode32`): printed without the rounding-mode guard too,
 where `anyModes32` covers only the program with FMA of the same name, if any. -/
 def anyModes32NoFma : List AnyMode32 :=
-  [Exp2.anyExp2f Exp2.F32.P0.Gen.noFma Exp2.F32.P0.Gen.noFma_any
-     "Mathri.Exp2.F32.P0.Gen.noFma_any",
-   Exp.anyExpf Exp.F32.P0.Gen.noFma Exp.F32.P0.Gen.noFma_any "Mathri.Exp.F32.P0.Gen.noFma_any",
+  [Exp2.anyExp2f Exp2.F32.P0.NoFma.certified Exp2.F32.P0.NoFma.any
+     "Mathri.Exp2.F32.P0.NoFma.any",
+   Exp.anyExpf Exp.F32.P0.NoFma.certified Exp.F32.P0.NoFma.any "Mathri.Exp.F32.P0.NoFma.any",
    Log2.anyLog2f Log2.F32.P0.Gen.noFma Log2.F32.P0.Gen.noFma_any "Mathri.Log2.F32.P0.Gen.noFma_any",
    Log.anyLogf Log.F32.P0.Gen.noFma Log.F32.P0.Gen.noFma_any "Mathri.Log.F32.P0.Gen.noFma_any",
    Sinh.anySinhf Sinh.F32.P0.Inst.sinhf_p0NoFma Sinh.F32.P0.Inst.sinhf_p0NoFma_any
@@ -1240,6 +1254,30 @@ round-to-nearest. -/
 theorem expf_p16_any (m : IR.Mode) :
     Exp.ExpSpec32 (Exp.F32.P16.Gen.p16.fn.runAlt Exp.F32.P0.Gen.certified.fn m) 16 :=
   Exp.expf_alt _ _ Exp.F32.P0.Gen.any (by decide) m
+
+/-- The FMA-free `mathri_exp2f_p6` keeps its promise in every rounding mode: the FMA-free
+`mathri_exp2f_p0` outside round-to-nearest. -/
+theorem exp2f_p6nf_any (m : IR.Mode) :
+    Exp2.Exp2Spec32 (Exp2.F32.P6.NoFma.certified.fn.runAlt Exp2.F32.P0.NoFma.certified.fn m) 6 :=
+  Exp2.exp2f_alt _ _ Exp2.F32.P0.NoFma.any (by decide) m
+
+/-- The FMA-free `mathri_exp2f_p16` keeps its promise in every rounding mode: the FMA-free
+`mathri_exp2f_p0` outside round-to-nearest. -/
+theorem exp2f_p16nf_any (m : IR.Mode) :
+    Exp2.Exp2Spec32 (Exp2.F32.P16.NoFma.certified.fn.runAlt Exp2.F32.P0.NoFma.certified.fn m) 16 :=
+  Exp2.exp2f_alt _ _ Exp2.F32.P0.NoFma.any (by decide) m
+
+/-- The FMA-free `mathri_expf_p6` keeps its promise in every rounding mode: the FMA-free
+`mathri_expf_p0` outside round-to-nearest. -/
+theorem expf_p6nf_any (m : IR.Mode) :
+    Exp.ExpSpec32 (Exp.F32.P6.NoFma.certified.fn.runAlt Exp.F32.P0.NoFma.certified.fn m) 6 :=
+  Exp.expf_alt _ _ Exp.F32.P0.NoFma.any (by decide) m
+
+/-- The FMA-free `mathri_expf_p16` keeps its promise in every rounding mode: the FMA-free
+`mathri_expf_p0` outside round-to-nearest. -/
+theorem expf_p16nf_any (m : IR.Mode) :
+    Exp.ExpSpec32 (Exp.F32.P16.NoFma.certified.fn.runAlt Exp.F32.P0.NoFma.certified.fn m) 16 :=
+  Exp.expf_alt _ _ Exp.F32.P0.NoFma.any (by decide) m
 
 /-- `mathri_sinf_p0` keeps its promise in every rounding mode: `mathri_sinf_p0_any` outside
 round-to-nearest. -/
@@ -1587,7 +1625,15 @@ def altModes32NoFma : List AltMode32 :=
      Asinh.F32.P6.NoFma.atanhf_p6NoFma_any "Mathri.Asinh.F32.P6.NoFma.atanhf_p6NoFma_any",
    Asinh.altAtanhf Asinh.F32.P16.NoFma.atanhf_p16NoFma Asinh.F32.P0.Inst.atanhf_p0NoFma
      Asinh.F32.P0.Inst.atanhf_p0NoFma_any "Mathri.Asinh.F32.P0.Inst.atanhf_p0NoFma_any"
-     Asinh.F32.P16.NoFma.atanhf_p16NoFma_any "Mathri.Asinh.F32.P16.NoFma.atanhf_p16NoFma_any"]
+     Asinh.F32.P16.NoFma.atanhf_p16NoFma_any "Mathri.Asinh.F32.P16.NoFma.atanhf_p16NoFma_any",
+   Exp2.altExp2f Exp2.F32.P16.NoFma.certified Exp2.F32.P0.NoFma.certified Exp2.F32.P0.NoFma.any
+     "Mathri.Exp2.F32.P0.NoFma.any" exp2f_p16nf_any "Mathri.Registry.exp2f_p16nf_any",
+   Exp2.altExp2f Exp2.F32.P6.NoFma.certified Exp2.F32.P0.NoFma.certified Exp2.F32.P0.NoFma.any
+     "Mathri.Exp2.F32.P0.NoFma.any" exp2f_p6nf_any "Mathri.Registry.exp2f_p6nf_any",
+   Exp.altExpf Exp.F32.P16.NoFma.certified Exp.F32.P0.NoFma.certified Exp.F32.P0.NoFma.any
+     "Mathri.Exp.F32.P0.NoFma.any" expf_p16nf_any "Mathri.Registry.expf_p16nf_any",
+   Exp.altExpf Exp.F32.P6.NoFma.certified Exp.F32.P0.NoFma.certified Exp.F32.P0.NoFma.any
+     "Mathri.Exp.F32.P0.NoFma.any" expf_p6nf_any "Mathri.Registry.expf_p6nf_any"]
 
 /-- The binary32 `sin` programs on a domain `|x| ≤ M`: work versions. -/
 def sinfDomain : List Sin.CertifiedSin := [

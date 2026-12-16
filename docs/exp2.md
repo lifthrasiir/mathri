@@ -53,7 +53,7 @@ So `mathri_exp2_p0` is faithful with no axiom. Both functions need an FMA (`tl`)
 
 `T[j]` is the binary64 nearest to 2<sup>j/256</sup>, written by [`tools/synth_exp2_p1.py`](../tools/synth_exp2_p1.py) to `Mathri/Exp2/F64/P1/Data.lean` and checked by the kernel against 256th powers; `Cᵢ` are `mathri_exp2_p0`'s coefficients, the binary64 values nearest to (ln 2)<sup>i</sup>/i!. The bound below 1012 keeps `t` and `t·r·q` normal. The table's rounding costs up to 1 ulp (none at `j = 0`, where `T[0] = 1`), the final rounding 1/2 and the polynomial, dominated by its missing degree-5 term, 3/8: within 15/8 ulp of 2<sup>x</sup> (`e64p1Fn_spec`), so `p1`. The random tests find at most 1.33 ulp.
 
-It uses FMA; without it, `mathri_exp2_p1` is served as described in [Without FMA](#without-fma).
+It uses FMA; without it, `mathri_exp2_p1` runs the variant of [Without FMA](#without-fma).
 
 ## Correct rounding
 
@@ -102,4 +102,22 @@ Only the low part `tl` of the table product needs an FMA. Without it, `mathri_ex
     u  = (hi(t0h, 27)·(t1h - hi(t1h, 26)) + (t0h - hi(t0h, 27))·t1h) + (t0h·t1l + t0l·t1h)
     th = p + u,  tl = (p - th) + u                                  exact: p and th are multiples of 2^-53
 
-`th + tl` is within 2<sup>-71</sup> of the product of the double-doubles (`e64nTT_spec`), in place of 2<sup>-100</sup>. The rest of the kernel's proof takes up to 2<sup>-70</sup> (`e64Fl`), so the kernel keeps the bound `37·2^-69` (`e64nKer_spec`), and the proofs of `p0` and `cr`, which take any kernel that meets it (`e64FG_spec`, `e64CRFG_spec`), apply unchanged (`Mathri/Exp2/F64/NoFma.lean`). The largest error measured for `p0` is 0.750 ulp, on subnormal results, as with FMA. They take 15.3 / 3.0 ns (`p0`) and 14.8 / 3.6 ns (`cr`), against 12.2 / 2.5 and 11.9 / 3.3 with FMA on the same machine. `mathri_exp2_p1`'s polynomial is a chain of FMAs; without FMA, `p0` serves it.
+`th + tl` is within 2<sup>-71</sup> of the product of the double-doubles (`e64nTT_spec`), in place of 2<sup>-100</sup>. The rest of the kernel's proof takes up to 2<sup>-70</sup> (`e64Fl`), so the kernel keeps the bound `37·2^-69` (`e64nKer_spec`), and the proofs of `p0` and `cr`, which take any kernel that meets it (`e64FG_spec`, `e64CRFG_spec`), apply unchanged (`Mathri/Exp2/F64/NoFma.lean`). The largest error measured for `p0` is 0.750 ulp, on subnormal results, as with FMA. They take 15.3 / 3.0 ns (`p0`) and 14.8 / 3.6 ns (`cr`), against 12.2 / 2.5 and 11.9 / 3.3 with FMA on the same machine.
+
+`mathri_exp2_p1` without FMA (`Mathri.Exp2.F64.Inst.p1NoFma`, `Mathri/Exp2/F64/P1/NoFma/`) keeps the reduction, the table and the coefficients of [`p1`](#p1), and replaces the two FMA steps:
+
+    p = r·C1 + r²·((C2 + r·C3) + r²·C4)         Estrin's scheme, ≈ 2^r - 1
+    y = t + t·p
+
+Off `|x| < 1012` it runs `p0` without FMA, as with FMA. Each rounding of `p` is bounded by `u·|z| + η` (`|r| ≤ 2^-9`); those of `r·C1` and of the last sum, each below 2<sup>-62</sup>, dominate, and `p` stays within 2<sup>-60</sup> of the polynomial, the bound of the FMA scheme (`nfEstrin_round`, shared with `exp_p1`), so within `3·2^-56` of `2^r - 1`. `t·p` is below 2<sup>k-7</sup>, so its rounding adds at most 2<sup>k-61</sup>, within the slack of the FMA program's last step (`p1Fin_of`, which takes any result near `t·p + t`): 2 ulp (`p1nFin`, `e64p1nFn_spec`). The random tests find at most 1.32 ulp, as with FMA.
+
+On an AMD Zen 5 (Ryzen 7 9700X, GCC 15 `-O2 -march=native`, `tests/bench_table.c` with `-DMATHRI_BENCH_REPS=20 -DMATHRI_BENCH_PASSES=20 -DMATHRI_BENCH_SHUFFLE=0`, the minimum of four alternating runs on a loaded machine), latency / throughput in ns:
+
+| Function | without FMA | with FMA |
+|---|---|---|
+| `mathri_exp2_p1` | 6.3 / 1.2 | 5.9 / 1.2 |
+| `mathri_exp2_p1_x8` | 15.0 / 0.62 | 14.0 / 0.60 |
+| `mathri_exp2_p0` | 13.9 / 5.2 | 11.5 / 4.8 |
+| libm `exp2` | 25.8 / 7.1 | |
+
+Before, `mathri_exp2_p1` without FMA ran `p0` (14.0 / 5.3).

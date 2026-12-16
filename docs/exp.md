@@ -55,7 +55,7 @@ So `mathri_exp_p0` is faithful with no axiom. Both functions need an FMA (`zh`, 
 
 `INV`, `L2H` and `L2L` are `mathri_exp_p0`'s divided by 16, and `C2 … C4` its coefficients. `p = z·q` is within 46·2<sup>-60</sup> of `e^zt - 1`, `zt` the exact `x - n·log 2/256`: 44 for the polynomial (its missing degree-5 term), 1 for the roundings, 1 for `z - zt`. The last step of `exp2_p1` then gives 15/8 ulp (`efP1Fn_spec`): `p1`. The random tests find at most 1.33 ulp.
 
-It uses FMA; without it, `mathri_exp_p1` is served as described in [Without FMA](#without-fma).
+It uses FMA; without it, `mathri_exp_p1` runs the variant of [Without FMA](#without-fma).
 
 ## `p9`
 
@@ -69,7 +69,7 @@ It uses FMA; without it, `mathri_exp_p1` is served as described in [Without FMA]
 
 `INV`, `L2H` and the table are `p1`'s, `C3` the binary64 value nearest to `1/6`. Without `L2L`, `z` is `x - n·L2H` exactly, within `259072·7·2^-66 ≈ 2^-45.3` of `x - n·log 2/256`. `C2` is the binary64 value nearest to `1/2 + b·h²/24`, `b = 0.828` (near `2(√2 - 1)`) and `h = 0.0013541` the bound on `|z|` ([`tools/synth_exp_p9.py`](../tools/synth_exp_p9.py)): it moves the `z⁴/24` that the cubic leaves out onto `z²`, and on `|z| ≤ h`, `|z⁴ - b·h²·z²| ≤ 0.172·h⁴` (`efP9_quart`), so the polynomial is within `2^-45.2` of `e^z - 1` instead of Taylor's `2^-42.7`. `p = z·q` is within `480·2^-53` of `e^zt - 1` (`efP9Q_round`), and `exp2_p1`'s last step, for that bound, gives under 482 ulp (`p9Fin`, `efP9Fast_spec`): `p9`. The random tests (4·10<sup>8</sup> inputs) find at most 427 ulp; with Taylor's `C2` it would be 1471 ulp (`p11`), and with `p1`'s two-step reduction 217 ulp (`p8`), for one more FMA on the critical path.
 
-It uses FMA; without it, `mathri_exp_p9` is served as described in [Without FMA](#without-fma).
+It uses FMA; without it, `mathri_exp_p9` runs the FMA-free `p1` ([Without FMA](#without-fma)).
 
 ## Correct rounding
 
@@ -122,4 +122,25 @@ Without FMA, `mathri_exp_p0` and `mathri_exp_cr` run the same programs with thre
 * The table product is `exp2`'s without FMA ([exp2.md](exp2.md#without-fma)), within 2<sup>-70</sup>.
 * `m = tz + RN(tz·q)` replaces `fma(tz, q, tz)`: `tz·q` is below 2<sup>-26</sup>, so its rounding adds under 2<sup>-79</sup> (`ef64nFl`).
 
-`ef64Main_real` takes all three and still gives `44·2^-69`, so the proofs of `p0` and `cr`, which take any kernel that meets it (`efFG_spec`, `efCRFG_spec`), apply unchanged (`Mathri/Exp/F64/NoFma.lean`). The largest error measured for `p0` is 0.750 ulp, on subnormal results, as with FMA. They take 16.2 / 3.1 ns (`p0`) and 19.0 / 4.1 ns (`cr`), against 13.1 / 3.0 and 13.3 / 3.2 with FMA on the same machine. `mathri_exp_p1` and `mathri_exp_p9` keep FMA in their polynomials; without FMA, `p0` serves them.
+`ef64Main_real` takes all three and still gives `44·2^-69`, so the proofs of `p0` and `cr`, which take any kernel that meets it (`efFG_spec`, `efCRFG_spec`), apply unchanged (`Mathri/Exp/F64/NoFma.lean`). The largest error measured for `p0` is 0.750 ulp, on subnormal results, as with FMA. They take 16.2 / 3.1 ns (`p0`) and 19.0 / 4.1 ns (`cr`), against 13.1 / 3.0 and 13.3 / 3.2 with FMA on the same machine.
+
+`mathri_exp_p1` without FMA (`Mathri.Exp.F64.Inst.p1NoFma`, `Mathri/Exp/F64/P1/NoFma/`) keeps the table and coefficients of [`p1`](#p1), and replaces its FMAs (`Fn.lean`):
+
+    s  = x·INV + 1.5·2^52;  n = s - 1.5·2^52          |x·256/log 2 - n| ≤ 1/2 + 2^-29
+    zh = x - n·L2H                                    exact: L2H = N/2^38 has 30 bits, |n| < 2^18
+    z  = zh - n·L2L                                   within 2^-63 + 2^-72 of x - n·log 2/256
+    p  = z + z²·((C2 + z·C3) + z²·C4)                 exp2_p1's scheme without FMA, C1 = 1
+    y  = t + t·p
+
+`INV`, `L2H` and `L2L` come from [`tools/synth_exp.py`](../tools/synth_exp.py) and are checked against the enclosure of `log 2` (`Ef64P1nRedInst` in `Red.lean`). `x·INV` is rounded before the shift, so `n` may be one off the nearest integer, which widens `|z|` by 2<sup>-29</sup> relative and nothing else (`efP1_zt` takes any `n` within `1/2 + 2^-29`). The polynomial is within 2<sup>-60</sup> of its value at `z` (`Mathri.Exp2.nfEstrin_round`), and the error of `z` moves `e^z` by at most 2<sup>-60</sup> (`efP1_exp_near`): `p` is within `3·2^-56` of `e^zt - 1`, as with FMA, and the last step is `exp2_p1`'s without FMA ([exp2.md](exp2.md#without-fma)): 2 ulp (`efP1nFn_spec`). The random tests find at most 1.33 ulp, as with FMA.
+
+On an AMD Zen 5 (as in [exp2.md](exp2.md#without-fma)), latency / throughput in ns:
+
+| Function | without FMA | with FMA |
+|---|---|---|
+| `mathri_exp_p1` | 8.1 / 1.3 | 7.5 / 1.3 |
+| `mathri_exp_p1_x8` | 14.9 / 0.63 | 14.0 / 0.63 |
+| `mathri_exp_p0` | 15.4 / 5.1 | 13.3 / 6.1* |
+| libm `exp` | 30.5 / 9.2 | |
+
+An asterisk marks a cell whose two best runs differ by more than 15%. Before, `mathri_exp_p1` without FMA ran `p0` (14.8 / 5.2). Without FMA, `mathri_exp_p9` runs this `p1`: an FMA-free `p9` (the one-step reduction with `L2H` and `L2L`, the cubic without FMA) was 5–10% faster than the FMA-free `p1` in a C prototype on the same machine (8.3–9.2 against 8.4–10.0 ns latency, the same throughput), and `p1` is 8.2 / 1.4 here against 6.0 / 1.2 for `mathri_exp_p9` with FMA, and 14.7 / 0.69 against 14.1 / 0.60 for the `_x8` versions: too little for a second program.

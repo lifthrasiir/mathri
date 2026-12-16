@@ -1,8 +1,8 @@
 /-
-`mathri_expf_p0`: faithful in every rounding mode with no axiom, with FMA (`certified`, `any`),
-and its FMA-free variant under the same name (`noFma`, `noFma_any`). Both have the words of
-`Mathri.Exp.F32.Inst`, and the last rounding `Mathri.F32.rndBIR`: the conversion in
-round-to-nearest, on the words in the other modes (`Mathri.Exp.F32.P0.Spec`).
+`mathri_expf_p0` with FMA: faithful in every rounding mode with no axiom (`certified`, `any`),
+with the words of `Mathri.Exp.F32.Inst`, and the last rounding `Mathri.F32.rndBIR`: the
+conversion in round-to-nearest, on the words in the other modes (`Mathri.Exp.F32.P0.Spec`). Its
+FMA-free variant is `Mathri.Exp.F32.P0.NoFma`.
 -/
 module
 
@@ -25,16 +25,5 @@ def certified : CertifiedExpf where
 /-- `certified` is faithful in every rounding mode. -/
 theorem any (m : Mathri.IR.Mode) : ExpSpec32 (certified.fn.runM m) 0 :=
   efFnFma_faithful inst poly63 _ m
-
-/-- The FMA-free variant, in every rounding mode. -/
-def noFma : CertifiedExpf where
-  fn := efFnB E "mathri_expf_p0"
-  p := 0
-  theorem_ := "Mathri.Exp.F32.P0.Gen.noFma"
-  sound := expSpec32_rn (efFnB_faithful inst poly63 _ .nearest)
-
-/-- `noFma` is faithful in every rounding mode. -/
-theorem noFma_any (m : Mathri.IR.Mode) : ExpSpec32 (noFma.fn.runM m) 0 :=
-  efFnB_faithful inst poly63 _ m
 
 end Mathri.Exp.F32.P0.Gen

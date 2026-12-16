@@ -55,7 +55,7 @@ So the program is faithful with no axiom (0.5000 ulp at most, exhaustively). `ma
 
 `IL2E` is RN(1/log 2), `LN2H` RN(log 2) and `LN2L` the binary32 value nearest to the rest, so `LN2H + LN2L` is within 2<sup>-53</sup> of log 2. The coefficients are a relative least-squares fit by [`tools/synth_expf32.py`](../tools/synth_expf32.py), which also writes their certificate (`Mathri/Exp/F32/P1/Cert.lean`, `--estrin`): `p` is within 1.61·2<sup>-24</sup>·e<sup>r</sup> of e<sup>r</sup>, rounding included, by the error bound of Estrin's scheme that `mathri_exp2f_p1` uses ([exp2f.md](exp2f.md#p1-in-binary32); `Mathri.Exp.epE_rel`). The rounding of the outer fma and the error of `LN2H + LN2L` change e<sup>r</sup> by a factor within 0.347·2<sup>-24</sup> of 1, so the fast path is within 1.96 ulp of e<sup>x</sup>: `p1`. Horner's scheme was within 1.56·2<sup>-24</sup> but 5 cycles slower (38.7 → 33.8 in round-to-nearest on the M4). The exhaustive test finds at most 1.010 ulp (Horner's scheme: 0.889).
 
-It uses FMA, and has no FMA-free variant yet: without `MATHRI_FMA` it is not compiled.
+It uses FMA; without it, `mathri_expf_p1` runs the FMA-free `p0` ([Without FMA](#without-fma)).
 
 ## `p6` and `p16` in binary32
 
@@ -69,7 +69,7 @@ It uses FMA, and has no FMA-free variant yet: without `MATHRI_FMA` it is not com
 
 Without `LN2L`, `r` is `x - n·LN2H`, within `126·|LN2H - log 2| < 1/4100000` of `x - n·log 2` (`epFastL_spec` in `Mathri/Exp/F32/PnRed.lean`), which costs `1/4000000` (about 4.2·2<sup>-24</sup>) relatively. Both kernels keep the constant term `1`, so `e^0 = 1` exactly, and are a relative minimax fit by [`tools/synth_expf32_pn.py`](../tools/synth_expf32_pn.py), which also writes their certificates (`Mathri/Exp/F32/P6/Cert.lean`, `Mathri/Exp/F32/P16/Cert.lean`): with the rounding of each step, degree 4 is within 58.02·2<sup>-24</sup> of e<sup>r</sup> on `|r| ≤ 0.3466` (49.08 on a grid; the margin keeps `interval` fast), degree 2 within 39539·2<sup>-24</sup> (32949). With the reduction, the fast paths are within 62.2 and 39544 ulp of e<sup>x</sup>: `p6` and `p16` (`Mathri.Exp.epLFn_spec`). The exhaustive test finds at most 46.5 and 27534 ulp. Degree 3 would be `p11` (1348 ulp exhaustively) and was not clearly faster than degree 4.
 
-Estrin's scheme gives degree 4 one FMA of latency less but one operation more, and was no faster on the M4. Outside round-to-nearest both return `mathri_expf_p0`, as `mathri_expf_p1` does ([Directed rounding modes](#directed-rounding-modes)). They use FMA, and have no FMA-free variant: without `MATHRI_FMA` they are not compiled.
+Estrin's scheme gives degree 4 one FMA of latency less but one operation more, and was no faster on the M4. Outside round-to-nearest both return `mathri_expf_p0`, as `mathri_expf_p1` does ([Directed rounding modes](#directed-rounding-modes)). They use FMA; without it they run the programs of [`p6` and `p16` without FMA](#p6-and-p16-without-fma).
 
 ## Correct rounding
 
@@ -111,12 +111,12 @@ The strict axiom is also proved, in `MathriTMD`: `Mathri.TMD.expf_in_tmd_proved`
 
 ## Directed rounding modes
 
-`mathri_expf_p0` and its SPMD versions have no rounding-mode guard: they are faithful in every rounding mode, with FMA (theorem `Mathri.Exp.F32.P0.Gen.any`, listed in `Mathri.Registry.anyModes32`) and without it (the FMA-free variant, theorem `Mathri.Exp.F32.P0.Gen.noFma_any`, listed in `Mathri.Registry.anyModes32NoFma`), in `Mathri/Exp/F32/P0/`. With FMA the core runs Horner's scheme one FMA per step and its last step as one FMA (`e2CoreFmaIR` in `Mathri/Exp2/F32/P0/Core.lean`, shared with `mathri_exp2f_p0`):
+`mathri_expf_p0` and its SPMD versions have no rounding-mode guard: they are faithful in every rounding mode, with FMA (theorem `Mathri.Exp.F32.P0.Gen.any`, listed in `Mathri.Registry.anyModes32`) and without it (the program of [Without FMA](#without-fma), theorem `Mathri.Exp.F32.P0.NoFma.any`, listed in `Mathri.Registry.anyModes32NoFma`), in `Mathri/Exp/F32/P0/`. With FMA the core runs Horner's scheme one FMA per step and its last step as one FMA (`e2CoreFmaIR` in `Mathri/Exp2/F32/P0/Core.lean`, shared with `mathri_exp2f_p0`):
 
     q = r·fma(r, fma(r, fma(r, fma(r, C5, C4), C3), C2), C1)
     y = fma(te, q, te)
 
-The FMA-free variant runs the core of the [programs](#programs) above. The binary64 operations round in the caller's mode, and the proof bounds them in any mode (`Mathri/Exp/F32/AnyMode/`, `Mathri/Exp2/F32/AnyMode/`, and for the FMA steps `Mathri.F64.horner_fma` in [`Mathri/F64/Horner.lean`](../Mathri/F64/Horner.lean)): the core is within `2^-46·2^(k/64 + r)` of `2^(k/64 + r)` either way (`e2CoreFmaM_spec`, `e2CoreM_spec`), so `|y - e^x| ≤ 2^-45·e^x` (`efKerFmaM_spec`, `efKerM_spec`), against `13·2^-55·e^x` in round-to-nearest.
+The binary64 operations round in the caller's mode, and the proof bounds them in any mode (`Mathri/Exp/F32/AnyMode/`, `Mathri/Exp2/F32/AnyMode/`, and for the FMA steps `Mathri.F64.horner_fma` in [`Mathri/F64/Horner.lean`](../Mathri/F64/Horner.lean)): the core is within `2^-46·2^(k/64 + r)` of `2^(k/64 + r)` (`e2CoreFmaM_spec`), so `|y - e^x| ≤ 2^-45·e^x` (`efKerFmaM_spec`), against `13·2^-55·e^x` in round-to-nearest.
 
 The last rounding, to binary32, is `Mathri.F32.rndBIR` ([`Mathri/F32/RndB.lean`](../Mathri/F32/RndB.lean)). It tells the mode by binary64 arithmetic, without reading a mode register: with `a = 1` behind an optimization barrier (`opq64`),
 
@@ -130,7 +130,7 @@ is false in round-to-nearest-even only (both sides round to 1; with ties away th
 
 The SPMD versions skip the second line when no lane needs it. In the directed modes the results may differ from round-to-nearest's and from `mathri_expf_cr`'s, within 1 ulp. `tools/check_c.py` tests every input in round-up, round-down and round-toward-zero, the widest SPMD version against MPFR (`tests/exhaustive_sinf.c` under `MATHRI_TEST_RMODE`), the SPMD versions against the scalar function in those modes (`tests/rmode.c`), and the flags in round-to-nearest. On the M4, before the FMA core and the test of the mode (with the rounding on the words in every mode), the rounding cost about 2 ns of latency and 0.4 ns of throughput against the hardware's (the scalar function was 12.4 / 2.2 with the guard); in round-down the scalar function was 14.6 / 2.6, where the guard's mode switch cost 33.5 / 33.7.
 
-`mathri_expf_p1` computes in binary32 arithmetic, whose error budget has no room for the directed modes. It has no mode switch either: outside round-to-nearest it returns `mathri_expf_p0` (`MATHRI_RM_ALT` in `c/internal.h`), which is faithful in every mode, so its promise holds in every mode (theorem `Mathri.Registry.expf_p1_any`, listed in `Mathri.Registry.altModes32`; `Mathri.AltMode32` in [`Mathri/Promise.lean`](../Mathri/Promise.lean)). Round-to-nearest is unchanged. In round-down the scalar function is 15.1 / 3.0, where the guard's mode switch cost 27.2 / 27.2.
+`mathri_expf_p1` computes in binary32 arithmetic with FMA, whose error budget has no room for the directed modes. It has no mode switch either: outside round-to-nearest it returns `mathri_expf_p0` (`MATHRI_RM_ALT` in `c/internal.h`), which is faithful in every mode, so its promise holds in every mode (theorem `Mathri.Registry.expf_p1_any`, listed in `Mathri.Registry.altModes32`; `Mathri.AltMode32` in [`Mathri/Promise.lean`](../Mathri/Promise.lean)). Round-to-nearest is unchanged. In round-down the scalar function is 15.1 / 3.0, where the guard's mode switch cost 27.2 / 27.2.
 
 `mathri_expf_cr` and its SPMD versions have no rounding-mode guard either: the same program is correctly rounded in each mode ([Correct rounding](#correct-rounding); `Mathri.Registry.crModes32`). `tools/check_c.py` tests them on every input in round-down, round-up and round-toward-zero, the scalar function and the widest SPMD version, against the reference table (`tests/exhaustive_dir.c`), and their flags (`tests/flags32.c`). The exceptions are read through a perfect hash of their words (`tools/exhash.py`), as in `mathri_exp2f_cr`: a table of keys, and one of the words of their binary64 `z`, which the SPMD versions read only when a lane is an exception.
 
@@ -145,3 +145,58 @@ On an AMD Zen 5 (Ryzen 7 9700X, x86-64, AVX-512, GCC 15 `-O2 -march=native`), wi
 
 The previous `mathri_expf_cr`, which took the directed modes from `mathri_expf_in` behind a mode switch, ran in the same runs at 12.1 / 2.2 in round-to-nearest and 24.4–26.2 / 24.5–26.2 in the directed modes, and its `_x16` at 28.5 / 0.8 and 60.7–75.1 / 2.7–3.0: each write of MXCSR serializes, so in a directed mode the throughput fell to the latency. `mathri_expf_in` still shows that cost: it switches to round-to-nearest and back. In round-to-nearest the new SPMD versions are slower than the old ones (`_x16` 1.1–1.4 against 0.8 ns per element), probably from the exception lookup and the branch for `|x| < 2^-26` (not profiled).
 
+
+
+## Without FMA
+
+Without FMA, `mathri_expf_p0` (and `mathri_expf_p1`, which it serves) runs the reduction of [Programs](#programs) with the binary32 `exp2`'s FMA-free core ([exp2f.md](exp2f.md#without-fma)): a table of 128 entries and a polynomial of degree 2, in the shell and last rounding of `p0` (`efnFn` in `Mathri/Exp/F32/P0/NoFma/Fn.lean`; `Mathri.Exp.F32.P0.NoFma.certified`):
+
+    t  = x·IH;  s = t + 1.5·2^45                    s - 1.5·2^45 = k/128
+    r  = (t - (s - 1.5·2^45)) + x·IL                |r| ≤ 1/127 in every mode
+    te = T[k mod 128]·2^⌊k/128⌋;  y = te + te·r·(C1 + r·C2)
+
+`IH` and `IL` are `p0`'s. In any mode `r` is within 2<sup>-56</sup> of `x/log 2 - k/128` (`efnRedM` in `Red.lean`), and the core of `exp2f` is within `240·2^-33` relative, so `|y - e^x| ≤ 2^-25·e^x` (`efnKerM_spec` in `Spec.lean`): at most half an ulp before the last rounding, which is at least as close as round-to-nearest. So it is faithful in every mode, with no axiom (`efnFn_faithful`; theorem `Mathri.Exp.F32.P0.NoFma.any`). The previous FMA-free `p0` (degree 5 on 64 entries) stayed within about half an ulp; this one reaches 1.0000 ulp (rounded to four digits) in the exhaustive tests, in each of the four modes.
+
+On an AMD Zen 5 (as in [exp2f.md](exp2f.md#without-fma)), latency / throughput in ns; an asterisk marks a cell whose two best runs differ by more than 15%:
+
+| Function | RN | RD |
+|---|---|---|
+| `mathri_expf_p0` without FMA | 7.4 / 1.5 | 9.6 / 2.4 |
+| `mathri_expf_p0_x16` without FMA | 22.4 / 0.62 | 26.9 / 0.83 |
+| the previous FMA-free `p0` | 10.9 / 2.1 | 12.9 / 2.8 |
+| the previous FMA-free `p0_x16` | 23.0 / 0.69 | 25.4* / 0.85 |
+| `mathri_expf_p0` with FMA | 9.1 / 1.7 | 11.2 / 2.7* |
+| `mathri_expf_p0_x16` with FMA | 22.4 / 0.68 | 27.0 / 1.2 |
+| `mathri_expf_p1` with FMA | 7.9 / 2.4 | 11.1 / 2.8* |
+| libm `expf` | 31.5 / 9.4 | 32.0 / 9.5 |
+
+Without FMA `mathri_expf_p1` was not compiled before; it now runs this `p0`.
+
+### `p6` and `p16` without FMA
+
+Without FMA, `mathri_expf_p6` and `mathri_expf_p16` keep the fast path and degrees of [`p6` and `p16`](#p6-and-p16-in-binary32) and replace each FMA of Horner's scheme by a rounded product and a rounded sum (`hornerNF` and `e2pKN` in `Mathri/Exp2/F32/NoFma/PnPoly.lean`; `Mathri.Exp.F32.P6.NoFma.certified`, `Mathri.Exp.F32.P16.NoFma.certified`), and the reduction by two terms of `log 2` (`epFastN` in `Mathri/Exp/F32/NoFma/PnRed.lean`):
+
+    t = x·IL2E + 1.5·2^23;  n = t - 1.5·2^23          the product rounded: n may be one off
+    r = (x - n·L2H) - n·L2L                           L2H = 22713·2^-15: n·L2H and x - n·L2H exact
+    y = p(r)·2^n
+
+`L2H` has 15 significant bits, so `n·L2H` is exact for `|n| ≤ 126` and `x - n·L2H`, on the grid of `x` and within 0.35, is exact too; `n·L2L` and the last difference are rounded, and `r` is within 2<sup>-25</sup> of `x - n·log 2`, with `|r| ≤ 0.3466` as with FMA (`epRedN_spec`), which costs 2<sup>-24</sup> relatively (`epFastN_spec`). `hornerNE` bounds the error of the extra roundings on `|r| ≤ 1/2` with coefficients up to 2, and `tools/synth_expf32_pn.py --nofma` fits against that bound and writes the certificates (`Mathri/Exp/F32/P6/NoFma/Cert.lean`, `Mathri/Exp/F32/P16/NoFma/Cert.lean`): degree 4 is within 59.5·2<sup>-24</sup> of e<sup>r</sup> (49.58 on the grid), degree 2 within 39540·2<sup>-24</sup>. With the reduction, the fast paths are within 60.5 and 39541 ulp of e<sup>x</sup> (`Mathri.Exp.epNFn_spec` in `Mathri/Exp/F32/NoFma/PnFn.lean`). The exhaustive test finds at most 43.0 and 27530.5 ulp, with the SPMD versions identical lane by lane.
+
+Outside round-to-nearest they return the FMA-free `mathri_expf_p0`, as the programs with FMA return theirs, with no rounding-mode guard (`MATHRI_RM_ALT`; `Mathri.Registry.expf_p6nf_any` and `expf_p16nf_any` in `Mathri.Registry.altModes32NoFma`). With the guard, which runs the program again in round-to-nearest, the scalar functions took about 15 / 15 ns in round-down.
+
+On the Zen 5 of [Without FMA](#without-fma) (the minimum of four alternating runs), latency / throughput in ns, by program (`MATHRI_IMPLS`):
+
+| Program | RN | RD |
+|---|---|---|
+| the degree-2 program (`mathri_expf_p16`) without FMA | 7.1 / 1.2 | 10.2 / 3.1* |
+| its `_x16` | 11.3 / 0.14 | 32.0 / 1.2* |
+| the degree-4 program without FMA | 9.2 / 1.5 | 10.3 / 2.8 |
+| its `_x16` (`mathri_expf_p6_x16`) | 14.0 / 0.16 | 32.2 / 1.1* |
+| `mathri_expf_p0` without FMA (and `mathri_expf_p6`) | 7.8 / 1.5 | 10.3 / 3.3* |
+| `mathri_expf_p0_x16` without FMA | 25.5 / 0.94 | 27.2 / 0.93* |
+| `mathri_expf_p16` with FMA | 5.6 / 1.3 | 12.1 / 4.7 |
+| `mathri_expf_p16_x16` with FMA | 10.1 / 0.13 | 33.4 / 1.3 |
+| `mathri_expf_p6` with FMA | 7.1 / 1.3* | 11.8 / 4.5 |
+| `mathri_expf_p6_x16` with FMA | 11.7 / 0.16 | 33.3 / 1.4 |
+
+In scalar code the FMA-free `p0` is faster than the FMA-free degree-4 program, and faithful, so `mathri_expf_p6` runs `p0` there and the degree-4 program only in its SPMD versions (`Mathri.Registry.rungAt`), where it is several times faster than `p0`. The degree-2 program is faster than `p0` in round-to-nearest; `mathri_expf_p16` runs it, in scalar code and SPMD. In round-down the SPMD versions, which test the mode on every call and then run the FMA-free `p0`'s own SPMD version, take a few ns more than that version, as those with FMA do.
