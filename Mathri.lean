@@ -855,10 +855,15 @@ public import Mathri.Pi.F32.P0.Val
 public import Mathri.Pi.F32.P1.NoFma
 public import Mathri.Pi.F32.P12.Cert
 public import Mathri.Pi.F32.P12.Gen
+public import Mathri.Pi.F32.P12.NoFma
+public import Mathri.Pi.F32.P12.NoFma.Cert
 public import Mathri.Pi.F32.P13.Gen
+public import Mathri.Pi.F32.P13.NoFma
 public import Mathri.Pi.F32.P2.Cert
 public import Mathri.Pi.F32.P2.Gen
 public import Mathri.Pi.F32.P4.Gen
+public import Mathri.Pi.F32.P4.NoFma
+public import Mathri.Pi.F32.P4.NoFma.Cert
 public import Mathri.Pi.F32.Poly
 public import Mathri.Pi.F32.PolyCert
 public import Mathri.Pi.F32.PolyFn
