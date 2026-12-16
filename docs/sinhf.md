@@ -180,3 +180,44 @@ In round-down the three scalar functions were 17.5 / 3.7, 17.1 / 3.4 and 20.1 / 
 
 `mathri_<f>_cr` and its SPMD versions have no guard: outside round-to-nearest-even the scalar program runs the CellPoly program, and the SPMD versions run it in every mode ([Every rounding mode](#every-rounding-mode)). The M4 timings of [Timings](#timings) in RD, RU and RZ, and those of the SPMD versions in RN, are of the previous programs, which returned the end of `mathri_<f>_in` that the mode selects behind a mode switch.
 
+## Without FMA
+
+The FMA-free variants above evaluate two exponentials with a table each. `Mathri.Sinh.F32.P0.NoFma.Inst.{sinhf,coshf,tanhf}_p0` ([`Mathri/Sinh/F32/P0/NoFma/`](../Mathri/Sinh/F32/P0/NoFma/)) reduce `a = |x|` once, with no table, and take `sinh` and `cosh` of the reduced argument from two short polynomials, all in binary64 without FMA:
+
+    t = a·INV + 1.5·2^52,  n = t - 1.5·2^52,  r = a - n·LN2          INV ≈ 1/log 2, LN2 ≈ log 2
+    hi = 2^(n-1),  lo = 2^(-n-1)                                       from the low word of t
+    A = hi - lo,  B = hi + lo                                          ≈ sinh(n·log 2), cosh(n·log 2)
+    s = r·r,  s2 = s·s
+    C = (1 + s·C2) + s2·(C4 + s·C6)                                    ≈ cosh r
+    S = r + (r·s)·((S3 + s·S5) + s2·S7)                                ≈ sinh r
+    sinhf: A·C + B·S     coshf: B·C + A·S     tanhf: (A·C + B·S)/(B·C + A·S)
+
+`|r| ≤ 0.3467`; the coefficients are fitted on that interval (`Fn.lean`). `hi` and `lo` are the words `(n + 1022)·2^52` and `(1022 - n)·2^52`, normal for `n ≤ 130`. At `n = 0`, `A = 0` and `B = 1` exactly and `r = a`, so `sinhf` returns `S`, the odd polynomial on `a` itself: no cancellation near 0.
+
+The error budget, relative unless marked (`Red.lean`, `PolyR.lean`, `Poly.lean`, `Err.lean`, `Kernel.lean`, `TanhKernel.lean`):
+
+| step | bound | theorem |
+|---|---|---|
+| reduction: `r` against `ρ = a - n·log 2` | `2^-44` absolute, `|ρ| ≤ 0.3466` | `nfRed` (shifter step `Mathri.Exp.ef64_s`) |
+| `C`'s polynomial against `cosh r` | `2^-32 + 2^-46` absolute | `nfCR_spec`: `interval` on the polynomial against Taylor's to degree 10, and Taylor's remainder |
+| `S`'s polynomial against `sinh r` | `(2^-35 + 2^-40)·|r|` | `nfSR_spec`, the same to degree 9 |
+| roundings of `C`, `S` | `2^-51`; `|r|/2^52 + 2^-196` | `nfCP_spec`, `nfSP_spec` |
+| `C`, `S` against `cosh ρ`, `sinh ρ` | `2^-31`, `2^-35` absolute | `nfCS` (`nf_lip`: `cosh`, `sinh` move by `2^-42` over `2^-44`) |
+| `X·C + Y·S` against `Xt·cosh ρ + Yt·sinh ρ` | `Xt/2^31 + Yt/2^35 + 2^n/2^48` | `nf_comb`, with `sinh a = sinh(n log 2)·cosh ρ + cosh(n log 2)·sinh ρ` (`nf_ident`) |
+| `sinhf`'s kernel | `2^-28` (`n ≥ 1`: `sinh a ≥ 2^n/8`; `n = 0`: `2^-34`) | `nfSinhA_spec` |
+| `coshf`'s kernel | `2^-29` (`cosh a ≥ 0.3·2^n`) | `nfCoshA_spec` |
+| `tanhf`'s quotient, rounded | `2^-26` | `nfTanhA_spec` |
+
+All three are below `2^-26`, so the shells of `Mathri/Sinh/F32/Spec.lean` round them faithfully (`sinhfG_faithful`, `coshfG_faithful`, `tanhfG_faithful`), with no axiom. The proofs are of round-to-nearest only: in a directed mode the shifter's `t - 1.5·2^52` is no longer the integer `n` (in round-up, for a small `a`), so the programs need the guard, or `MATHRI_RM_ALT` to the faithful-in-every-mode variants above. The C, emitted with these programs as the FMA-free variants of `p0` and built with `-DMATHRI_NO_FMA`, passes `tools/check_c.py` (`NOFMA=1`): all 2<sup>32</sup> words within 1 ulp of MPFR, the SPMD versions identical to the scalar ones, the flags, the guard, and no FMA instruction.
+
+On an AMD Zen 5 (x86-64, AVX-512), `tests/bench_table.c`, latency / throughput in ns, round-to-nearest, the minimum of six alternating runs on a loaded machine (`p0` with the guard, `MATHRI_RM_ENTRY`):
+
+| Function | this program (no FMA) | the table variants (no FMA) | `p2`/`p3` with FMA | libm |
+|---|---|---|---|---|
+| `sinhf` | 13.5 / 3.06 | 16.6 / 5.37 | 8.05 / 2.88 (`p2`) | 23.7 / 9.10 |
+| `sinhf_x16` | 19.4 / 0.49 | 35.0 / 1.50 | 15.3 / 0.29 | |
+| `coshf` | 11.8 / 2.94 | 14.6 / 4.30 | 10.7 / 2.08 (`p2`) | 22.9 / 8.70 |
+| `coshf_x16` | 19.2 / 0.48 | 29.5 / 1.23 | 14.1 / 0.21 | |
+| `tanhf` | 16.7 / 3.75 | 19.0 / 5.34 | 12.2 / 4.80 (`p3`) | 23.5 / 11.1 |
+| `tanhf_x16` | 22.5 / 0.56 | 33.7 / 1.36 | 16.6 / 0.34 | |
+
