@@ -55,6 +55,11 @@ theorem sinf_spec (name : String) (p : ℤ) (hp : 0 ≤ p) : SinSpecFull (sinfFn
     funext (callFn_run name "sinf_nofma" sinfBody)
   rwa [e]
 
+/-- The faithful program of scalar code without FMA (`mathri_sinf_p0_scalar`): as fast there as
+`mathri_sinf_cr`, and proved with no axiom. The SPMD versions run `Mathri.Sin.F32.P0.NoFma`. -/
+def sinfP0 : CertifiedSinFull :=
+  ⟨sinfFn "mathri_sinf_p0_scalar", 0, "Mathri.NoFma.sinf_spec", sinf_spec _ 0 le_rfl⟩
+
 /-- The variant of a domain-restricted function, when its accuracy allows. -/
 def sinfOf (c : CertifiedSin) : Option CertifiedSin :=
   if h : 0 ≤ c.p then

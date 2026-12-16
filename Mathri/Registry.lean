@@ -58,6 +58,8 @@ public import Mathri.Tan.F32.P0.Gen
 public import Mathri.Tan.F32.P0.NoFma
 public import Mathri.Sin.F32.P0.NoFma
 public import Mathri.Cos.F32.P0.NoFma
+public import Mathri.Sin.F32.NoFma
+public import Mathri.Cos.F32.NoFma
 public import Mathri.Tan.F32.P3.Gen
 public import Mathri.Pi.F32.Inst
 public import Mathri.Pi.F32.P2.Gen
@@ -349,10 +351,7 @@ def sinf : Fam where
     { impl := Sin.ofSinfCR Sin.F32.CR.CellPoly.Inst.sinf_cr
         "Mathri.TMD.sinf_tmd, Mathri.TMD.sinf_cell" }]
   ladderNoFma := [
-    rungAt (.p 0)
-      { impl := Sin.ofSinfCR Sin.F32.CR.CellPoly.Inst.sinf_cr
-          "Mathri.TMD.sinf_tmd, Mathri.TMD.sinf_cell" }
-      (prog Sin.ofSinf Sin.F32.P0.NoFma.certified),
+    rungAt (.p 0) (prog Sin.ofSinf NoFma.sinfP0) (prog Sin.ofSinf Sin.F32.P0.NoFma.certified),
     { impl := Sin.ofSinfCR Sin.F32.CR.CellPoly.Inst.sinf_cr
         "Mathri.TMD.sinf_tmd, Mathri.TMD.sinf_cell" }]
   work := [
@@ -369,10 +368,7 @@ def cosf : Fam where
     { impl := Cos.ofCosfCR Cos.F32.CR.CellPoly.Inst.cosf_cr
         "Mathri.TMD.cosf_tmd, Mathri.TMD.cosf_cell" }]
   ladderNoFma := [
-    rungAt (.p 0)
-      { impl := Cos.ofCosfCR Cos.F32.CR.CellPoly.Inst.cosf_cr
-          "Mathri.TMD.cosf_tmd, Mathri.TMD.cosf_cell" }
-      (prog Cos.ofCosf Cos.F32.P0.NoFma.certified),
+    rungAt (.p 0) (prog Cos.ofCosf NoFma.cosfP0) (prog Cos.ofCosf Cos.F32.P0.NoFma.certified),
     { impl := Cos.ofCosfCR Cos.F32.CR.CellPoly.Inst.cosf_cr
         "Mathri.TMD.cosf_tmd, Mathri.TMD.cosf_cell" }]
   work := [prog Cos.ofCosf Cos.F32.P0.GenAny.certified]

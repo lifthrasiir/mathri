@@ -2,7 +2,7 @@
 The FMA-free SPMD program of `cosf`: faithful in every rounding mode with no axiom (`certified`,
 `any`): the program of the FMA-free SPMD `sinf` (`Mathri.Sin.F32.P0.NoFma`) at the index `i + 64`,
 without the sign of the Payne–Hanek path, `1` below `2^-12`. It is meant for the SPMD versions:
-scalar code runs `mathri_cosf_cr`'s program, faster there.
+scalar code runs `mathri_cosf_p0_scalar` (`Mathri.NoFma.cosfP0`), faster there.
 -/
 module
 

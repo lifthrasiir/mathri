@@ -3,7 +3,7 @@ The FMA-free SPMD program of `sinf`: faithful in every rounding mode with no axi
 `any`), in binary64 without FMA and without tables below `2^20`. It shares the reductions, the
 polynomials and the last rounding of the FMA-free `mathri_tanf_p0` (`Mathri.Tan.F32.P0.NoFma`) and
 picks `±s` or `±c` by the quadrant on the words (`Mathri.Sin.nsKIR`). It is meant for the SPMD
-versions: scalar code runs `mathri_sinf_cr`'s program, faster there.
+versions: scalar code runs `mathri_sinf_p0_scalar` (`Mathri.NoFma.sinfP0`), faster there.
 -/
 module
 

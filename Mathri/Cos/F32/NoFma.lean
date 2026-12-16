@@ -54,6 +54,11 @@ theorem cosf_spec (name : String) (p : ℤ) (hp : 0 ≤ p) : CosSpecFull (cosfFn
     funext (callFn_run name "cosf_nofma" cosfBody)
   rwa [e]
 
+/-- The faithful program of scalar code without FMA (`mathri_cosf_p0_scalar`): as fast there as
+`mathri_cosf_cr`, and proved with no axiom. The SPMD versions run `Mathri.Cos.F32.P0.NoFma`. -/
+def cosfP0 : CertifiedCosFull :=
+  ⟨cosfFn "mathri_cosf_p0_scalar", 0, "Mathri.NoFma.cosf_spec", cosf_spec _ 0 le_rfl⟩
+
 /-- The variant of a domain-restricted function, when its accuracy allows. -/
 def cosfOf (c : CertifiedCos) : Option CertifiedCos :=
   if h : 0 ≤ c.p then
