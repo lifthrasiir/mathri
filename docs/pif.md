@@ -142,7 +142,7 @@ The binary64 kernels are the CellPoly kernels' Horner's rule (`pcHorner`, [Corre
 
 The exhaustive test finds at most 2.50 ulp for the binary32 `sinpif` and `cospif`, 4.00 for `tanpif`, and 1.00 for the binary64 `sinpif` and `cospif`. `tanpif` on the binary64 kernels would be 4.24 ulp, `p3` as well, and slower.
 
-Like their FMA forms, these programs run only in round-to-nearest: in another mode, they switch to it and back. Their SPMD versions are faster than `p0` without FMA (up to 6 times in x16), but the scalar ones are slower, as with FMA: GCC compiles their choices of quadrant and reduction to branches, which random inputs mispredict. Their names run them only in SPMD code ([Timings without FMA](#timings-without-fma)).
+Like their FMA forms, these programs are proved in round-to-nearest only: in another mode they run `p0` without FMA, which is proved in every mode (`Registry.altModes32NoFma`, as `altModes32` with FMA). Their SPMD versions are faster than `p0` without FMA (up to 6 times in x16), but the scalar ones are slower, as with FMA: GCC compiles their choices of quadrant and reduction to branches, which random inputs mispredict. Their names run them only in SPMD code ([Timings without FMA](#timings-without-fma)).
 
 ### `p2`, `p4`, `p12` and `p13`
 
@@ -184,7 +184,7 @@ The same program runs without FMA (`nf = true` in `Mathri/Pi/F32/Mod1/Fn.lean`):
 | `tanpif_p13` | 5 | 2300·2^-24 (2300) | 4605 | 2195.5 |
 | `tanpif_p4` | 9 | 4.1·2^-24 (3.42) | 12.0 | 5.00 |
 
-The proof's error function reaches 2197.9 at degree 5 (2197.4 with FMA) and 4.04 at degree 9 (3.39). Without FMA, degree 9 keeps `sinpi` and `cospi` only within 4.6 ulp, `p3`, not a tier: the FMA-free `sinpif_p2` and `cospif_p2` are the binary32 programs of [`pN` in binary32](#without-fma).
+Outside round-to-nearest they too run `p0` without FMA. The proof's error function reaches 2197.9 at degree 5 (2197.4 with FMA) and 4.04 at degree 9 (3.39). Without FMA, degree 9 keeps `sinpi` and `cospi` only within 4.6 ulp, `p3`, not a tier: the FMA-free `sinpif_p2` and `cospif_p2` are the binary32 programs of [`pN` in binary32](#without-fma).
 
 ### Timings without FMA
 
