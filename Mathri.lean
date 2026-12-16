@@ -676,6 +676,7 @@ public import Mathri.Pi.F32.P0.KerSpec
 public import Mathri.Pi.F32.P0.Pos
 public import Mathri.Pi.F32.P0.Spec
 public import Mathri.Pi.F32.P0.Val
+public import Mathri.Pi.F32.P1.NoFma
 public import Mathri.Pi.F32.Poly
 public import Mathri.Pi.F32.PolyCert
 public import Mathri.Pi.F32.PolyFn
