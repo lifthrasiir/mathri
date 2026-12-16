@@ -728,6 +728,13 @@ public import Mathri.Pow.F32.IN.Spec
 public import Mathri.Pow.F32.IN.TMD
 public import Mathri.Pow.F32.Inst
 public import Mathri.Pow.F32.Kernel
+public import Mathri.Pow.F32.P0.Cert
+public import Mathri.Pow.F32.P0.Core
+public import Mathri.Pow.F32.P0.Fn
+public import Mathri.Pow.F32.P0.Inst
+public import Mathri.Pow.F32.P0.Kernel
+public import Mathri.Pow.F32.P0.Mag
+public import Mathri.Pow.F32.P0.MagSpec
 public import Mathri.Pow.F32.P0.Spec
 public import Mathri.Pow.F32.PownBig
 public import Mathri.Pow.F32.Red

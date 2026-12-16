@@ -343,7 +343,7 @@ MATHRI_GRID32(MATHRI_DECL32, atanhf)
    overflow threshold up); zeros, infinities, NaN and x < 0 with y not an integer follow ISO C
    Annex F.
    mathri_powf_cr runs mathri_powf_cr (Lean: Mathri.Pow.F32.Inst.powf_cr (axiom: Mathri.TMD.powf_tmd)),
-   mathri_powf_p0..p22 run mathri_powf_p0 (Lean: Mathri.Pow.F32.Inst.powf_p0).
+   mathri_powf_p0..p22 run mathri_powf_p0 (Lean: Mathri.Pow.F32.P0.Inst.powf_p0).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32_2, powf)
 
@@ -352,7 +352,7 @@ MATHRI_GRID32(MATHRI_DECL32_2, powf)
    mathri_pownf_cr(x, n) is x^n correctly rounded to nearest-even (+-inf from the overflow
    threshold up); n = 0, zeros, infinities and NaN follow ISO C Annex F (F.10.4.6).
    mathri_pownf_cr runs mathri_pownf_cr (Lean: Mathri.Pow.F32.Inst.pownf_cr (axiom: Mathri.TMD.powf_tmd, Mathri.TMD.pownf_tmd)),
-   mathri_pownf_p0..p22 run mathri_pownf_p0 (Lean: Mathri.Pow.F32.Inst.pownf_p0).
+   mathri_pownf_p0..p22 run mathri_pownf_p0 (Lean: Mathri.Pow.F32.P0.Inst.pownf_p0).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32_n, pownf)
 
@@ -361,7 +361,7 @@ MATHRI_GRID32(MATHRI_DECL32_n, pownf)
    and mathri_powrf_cr(x, y) is x^y correctly rounded to nearest-even (+inf from the overflow
    threshold up); zeros, infinities, NaN and x < 0 follow ISO C Annex F (F.10.4.7).
    mathri_powrf_cr runs mathri_powrf_cr (Lean: Mathri.Pow.F32.Inst.powrf_cr (axiom: Mathri.TMD.powf_tmd)),
-   mathri_powrf_p0..p22 run mathri_powrf_p0 (Lean: Mathri.Pow.F32.Inst.powrf_p0).
+   mathri_powrf_p0..p22 run mathri_powrf_p0 (Lean: Mathri.Pow.F32.P0.Inst.powrf_p0).
    The versions _x4/_x8/_x16 run the same programs lane by lane. */
 MATHRI_GRID32(MATHRI_DECL32_2, powrf)
 
