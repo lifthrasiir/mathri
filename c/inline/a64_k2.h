@@ -26,9 +26,17 @@ static inline __attribute__((always_inline, unused)) struct mathri_a64_k2h_r mat
 struct mathri_a64_k2_r { double r0; double r1; };
 static inline __attribute__((always_inline, unused)) struct mathri_a64_k2_r mathri_a64_k2(double p0, double p1) {
   MATHRI_FP_EXCEPT
+  static const double k_f64_tab[5] = {-0x1.5555555555555p-2, 0x1.999999999999ap-3, -0x1.2492492492492p-3, 0x1.c71c71c71c71cp-4, -0x1.745d1745d1746p-4};
+  const double *k_f64 = k_f64_tab;
+  __asm__("" : "+r"(k_f64));
+  const double kd0 = k_f64[0];
+  const double kd1 = k_f64[1];
+  const double kd2 = k_f64[2];
+  const double kd3 = k_f64[3];
+  const double kd4 = k_f64[4];
   if (mathri_bits64(p0) < UINT64_C(0x3f70200000000000)) {
     const double v0 = p0 * p0;
-    return (struct mathri_a64_k2_r){ p0, p1 + (p0 * (v0 * (-0x1.5555555555555p-2 + v0 * (0x1.999999999999ap-3 + v0 * (-0x1.2492492492492p-3 + v0 * 0x1.c71c71c71c71cp-4)))) - v0 * p1) };
+    return (struct mathri_a64_k2_r){ p0, p1 + (p0 * (v0 * (kd0 + v0 * (kd1 + v0 * (kd2 + v0 * kd3)))) - v0 * p1) };
   } else {
     const uint64_t v1 = (mathri_bits64(p0) + UINT64_C(0x200000000000)) & UINT64_C(0xffffc00000000000);
     const double v2 = mathri_double(v1);
@@ -36,7 +44,7 @@ static inline __attribute__((always_inline, unused)) struct mathri_a64_k2_r math
     const struct mathri_a64_k2d_r v4 = mathri_a64_k2d(p0, p1, v2);
     const struct mathri_a64_k2h_r v5 = mathri_a64_k2h(p0 - v2, p1, v4.r0, v4.r1);
     const double v6 = v5.r0 * v5.r0;
-    const double v7 = v5.r0 * (v6 * (-0x1.5555555555555p-2 + v6 * (0x1.999999999999ap-3 + v6 * (-0x1.2492492492492p-3 + v6 * (0x1.c71c71c71c71cp-4 + v6 * (-0x1.745d1745d1746p-4))))));
+    const double v7 = v5.r0 * (v6 * (kd0 + v6 * (kd1 + v6 * (kd2 + v6 * (kd3 + v6 * kd4)))));
     const double v8 = mathri_double(mathri_tab_75c3677f[v3 & 0x1ff]);
     const double v9 = v8 + v5.r0;
     const double v10 = v5.r0 - (v8 + v5.r0 - v8);

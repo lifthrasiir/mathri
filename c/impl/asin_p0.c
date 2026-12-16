@@ -5,23 +5,23 @@
 #include "../inline/a64_ker_x2.h"
 #include "../inline/a64_ker_x4.h"
 #include "../inline/a64_ker_x8.h"
-#include "../inline/sq_tail.h"
 #include "../inline/a64_wlo.h"
 #include "../inline/a64_sqrt.h"
 #include "../inline/a64_diva.h"
 #include "../inline/a64_whi.h"
-#include "../inline/sq_tail_x2.h"
 #include "../inline/a64_wlo_x2.h"
 #include "../inline/a64_whi_x2.h"
 #include "../inline/a64_sqrt_x2.h"
-#include "../inline/sq_tail_x4.h"
 #include "../inline/a64_wlo_x4.h"
 #include "../inline/a64_whi_x4.h"
 #include "../inline/a64_sqrt_x4.h"
-#include "../inline/sq_tail_x8.h"
 #include "../inline/a64_wlo_x8.h"
 #include "../inline/a64_whi_x8.h"
 #include "../inline/a64_sqrt_x8.h"
+#include "../inline/sq_tail.h"
+#include "../inline/sq_tail_x2.h"
+#include "../inline/sq_tail_x4.h"
+#include "../inline/sq_tail_x8.h"
 
 /* mathri_impl_asin_p0: mathri_asin_p0, within 2^0 ulp.
    Lean: Mathri.Atan.F64.P0.SqInst.asin_p0
@@ -31,6 +31,11 @@ MATHRI_RM_RETRY(MATHRI_IMPL, double, mathri_impl_asin_p0)
 MATHRI_IMPL double mathri_impl_asin_p0(double x) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_asin_p0, x);
+  static const double k_f64_tab[2] = {0x1.1a62633145c07p-54, 0x1.921fb54442d18p0};
+  const double *k_f64 = k_f64_tab;
+  __asm__("" : "+r"(k_f64));
+  const double kd0 = k_f64[0];
+  const double kd1 = k_f64[1];
   const uint64_t v0 = mathri_bits64(x);
   const uint64_t v1 = v0 & UINT64_C(0x7fffffffffffffff);
   if (v1 < UINT64_C(0x3ff0000000000000)) {
@@ -48,15 +53,15 @@ MATHRI_IMPL double mathri_impl_asin_p0(double x) {
       const double v9 = v7 * (-0x1p1);
       const double v10 = -v8;
       const double v11 = v3 ? v2 : v9;
-      const double v12 = v3 ? 0.0 : 0x1.921fb54442d18p0;
-      const double v13 = v3 ? 0.0 : 0x1.1a62633145c07p-54;
+      const double v12 = v3 ? 0.0 : kd1;
+      const double v13 = v3 ? 0.0 : kd0;
       const double v14 = v3 ? 0.0 : v10;
       const double v15 = mathri_sq_tail(v6, v7, v11, v12, v13, v14);
       return mathri_double(mathri_bits64(v15) ^ (v0 & UINT64_C(0x8000000000000000)));
     }
   } else {
     if (v1 < UINT64_C(0x3ff0000000000001)) {
-      return mathri_double(mathri_bits64(0x1.921fb54442d18p0) ^ (v0 & UINT64_C(0x8000000000000000)));
+      return mathri_double(mathri_bits64(kd1) ^ (v0 & UINT64_C(0x8000000000000000)));
     } else {
       mathri_flag_invalid_d(x);
       return mathri_double(UINT64_C(0x7ff8000000000000));
@@ -68,6 +73,11 @@ MATHRI_RM_RETRY(MATHRI_IMPL, double, mathri_impl_asin_p0)
 MATHRI_IMPL double mathri_impl_asin_p0(double x) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_asin_p0, x);
+  static const double k_f64_tab[2] = {0x1.921fb54442d18p0, 0x1.1a62633145c07p-54};
+  const double *k_f64 = k_f64_tab;
+  __asm__("" : "+r"(k_f64));
+  const double kd0 = k_f64[0];
+  const double kd1 = k_f64[1];
   const uint64_t v0 = mathri_bits64(x);
   const uint64_t v1 = v0 & UINT64_C(0x7fffffffffffffff);
   if (v1 < UINT64_C(0x3ff0000000000000)) {
@@ -88,14 +98,14 @@ MATHRI_IMPL double mathri_impl_asin_p0(double x) {
         const struct mathri_a64_sqrt_r v8 = mathri_a64_sqrt(v7.r0, v7.r1);
         const struct mathri_a64_divs_r v9 = mathri_a64_divs(v8.r0, v8.r1, v2);
         const struct mathri_a64_ker_r v10 = mathri_a64_ker(v9.r0, v9.r1);
-        const double v11 = 0x1.921fb54442d18p0 - v10.r0;
-        v12 = v11 + (0x1.921fb54442d18p0 - v11 - v10.r0 + (0x1.1a62633145c07p-54 - v10.r1));
+        const double v11 = kd0 - v10.r0;
+        v12 = v11 + (kd0 - v11 - v10.r0 + (kd1 - v10.r1));
       }
       return mathri_double(mathri_bits64(v12) ^ (v0 & UINT64_C(0x8000000000000000)));
     }
   } else {
     if (v1 < UINT64_C(0x3ff0000000000001)) {
-      return mathri_double(mathri_bits64(0x1.921fb54442d18p0) ^ (v0 & UINT64_C(0x8000000000000000)));
+      return mathri_double(mathri_bits64(kd0) ^ (v0 & UINT64_C(0x8000000000000000)));
     } else {
       mathri_flag_invalid_d(x);
       return mathri_double(UINT64_C(0x7ff8000000000000));
@@ -417,53 +427,3 @@ MATHRI_IMPL mathri_f64x8 mathri_impl_asin_p0_x8(mathri_f64x8 x) {
 /* The public names that run it. */
 MATHRI_THUNK64(asin, p0, asin_p0)
 MATHRI_THUNK64(asin, p1, asin_p0)
-MATHRI_THUNK64(asin, p2, asin_p0)
-MATHRI_THUNK64(asin, p3, asin_p0)
-MATHRI_THUNK64(asin, p4, asin_p0)
-MATHRI_THUNK64(asin, p5, asin_p0)
-MATHRI_THUNK64(asin, p6, asin_p0)
-MATHRI_THUNK64(asin, p7, asin_p0)
-MATHRI_THUNK64(asin, p8, asin_p0)
-MATHRI_THUNK64(asin, p9, asin_p0)
-MATHRI_THUNK64(asin, p10, asin_p0)
-MATHRI_THUNK64(asin, p11, asin_p0)
-MATHRI_THUNK64(asin, p12, asin_p0)
-MATHRI_THUNK64(asin, p13, asin_p0)
-MATHRI_THUNK64(asin, p14, asin_p0)
-MATHRI_THUNK64(asin, p15, asin_p0)
-MATHRI_THUNK64(asin, p16, asin_p0)
-MATHRI_THUNK64(asin, p17, asin_p0)
-MATHRI_THUNK64(asin, p18, asin_p0)
-MATHRI_THUNK64(asin, p19, asin_p0)
-MATHRI_THUNK64(asin, p20, asin_p0)
-MATHRI_THUNK64(asin, p21, asin_p0)
-MATHRI_THUNK64(asin, p22, asin_p0)
-MATHRI_THUNK64(asin, p23, asin_p0)
-MATHRI_THUNK64(asin, p24, asin_p0)
-MATHRI_THUNK64(asin, p25, asin_p0)
-MATHRI_THUNK64(asin, p26, asin_p0)
-MATHRI_THUNK64(asin, p27, asin_p0)
-MATHRI_THUNK64(asin, p28, asin_p0)
-MATHRI_THUNK64(asin, p29, asin_p0)
-MATHRI_THUNK64(asin, p30, asin_p0)
-MATHRI_THUNK64(asin, p31, asin_p0)
-MATHRI_THUNK64(asin, p32, asin_p0)
-MATHRI_THUNK64(asin, p33, asin_p0)
-MATHRI_THUNK64(asin, p34, asin_p0)
-MATHRI_THUNK64(asin, p35, asin_p0)
-MATHRI_THUNK64(asin, p36, asin_p0)
-MATHRI_THUNK64(asin, p37, asin_p0)
-MATHRI_THUNK64(asin, p38, asin_p0)
-MATHRI_THUNK64(asin, p39, asin_p0)
-MATHRI_THUNK64(asin, p40, asin_p0)
-MATHRI_THUNK64(asin, p41, asin_p0)
-MATHRI_THUNK64(asin, p42, asin_p0)
-MATHRI_THUNK64(asin, p43, asin_p0)
-MATHRI_THUNK64(asin, p44, asin_p0)
-MATHRI_THUNK64(asin, p45, asin_p0)
-MATHRI_THUNK64(asin, p46, asin_p0)
-MATHRI_THUNK64(asin, p47, asin_p0)
-MATHRI_THUNK64(asin, p48, asin_p0)
-MATHRI_THUNK64(asin, p49, asin_p0)
-MATHRI_THUNK64(asin, p50, asin_p0)
-MATHRI_THUNK64(asin, p51, asin_p0)

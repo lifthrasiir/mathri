@@ -6,6 +6,16 @@
    In the directed rounding modes: correctly rounded in that mode, by the same program without the rounding-mode guard, Lean: Mathri.Log2.F32.CR.CellPoly.Gen.spec */
 MATHRI_IMPL float mathri_impl_log2f_cr(float x) {
   MATHRI_FP_EXCEPT
+  static const double k_f64_tab[7] = {0x1p10, 0x1.71547652b82fep0, -0x1.71547652b91d4p-1, 0x1.ec709dc3f5fcfp-2, -0x1.71546efc46fabp-2, 0x1.2776df5022a88p-2, -0x1.f7b675eb030d8p-3};
+  const double *k_f64 = k_f64_tab;
+  __asm__("" : "+r"(k_f64));
+  const double kd0 = k_f64[0];
+  const double kd1 = k_f64[1];
+  const double kd2 = k_f64[2];
+  const double kd3 = k_f64[3];
+  const double kd4 = k_f64[4];
+  const double kd5 = k_f64[5];
+  const double kd6 = k_f64[6];
   const uint32_t v0 = mathri_bits(x);
   if (v0 - 1 < 0x7f7fffff) {
     if (v0 == 0x3f800000) {
@@ -16,7 +26,7 @@ MATHRI_IMPL float mathri_impl_log2f_cr(float x) {
       const uint64_t v3 = v2 >> 52;
       const uint64_t v4 = v2 >> 45;
       const double v5 = mathri_double(v1 - (v3 << 52) + UINT64_C(0x4000000000000000)) * mathri_double(mathri_tab_7f37d3e7[v4 & 127]) - 0x1p0;
-      return (float)((double)mathri_i64(v3) - 0x1p10 + mathri_double(mathri_tab_a3766973[v4 & 127]) + (v5 * (0x1.71547652b82fep0 + v5 * (-0x1.71547652b91d4p-1 + v5 * (0x1.ec709dc3f5fcfp-2 + v5 * (-0x1.71546efc46fabp-2 + v5 * (0x1.2776df5022a88p-2 + v5 * (-0x1.f7b675eb030d8p-3)))))) + mathri_double(mathri_tab_e94b3e09[v4 & 127])));
+      return (float)((double)mathri_i64(v3) - kd0 + mathri_double(mathri_tab_a3766973[v4 & 127]) + (v5 * (kd1 + v5 * (kd2 + v5 * (kd3 + v5 * (kd4 + v5 * (kd5 + v5 * kd6))))) + mathri_double(mathri_tab_e94b3e09[v4 & 127])));
     }
   } else {
     if ((v0 & 0x7fffffff) == 0) {

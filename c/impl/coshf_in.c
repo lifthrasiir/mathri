@@ -7,6 +7,17 @@ MATHRI_RM_RETRYR(MATHRI_IMPL, mathri_f32_in, float, mathri_impl_coshf_in)
 MATHRI_IMPL mathri_f32_in mathri_impl_coshf_in(float x) {
   MATHRI_FP_EXCEPT
   MATHRI_RM_ENTRY(mathri_impl_coshf_in, x);
+  static const double k_f64_tab[8] = {0x1.62e42fefa39efp-1, 0x1.ebfbdff82c58fp-3, 0x1.c6b08d704a0cp-5, 0x1.3b2ab6fba4e77p-7, 0x1.5d87fe78a6731p-10, 0x1.8p46, 0x1.5c17f0bbbe88p-31, 0x1.7154765p0};
+  const double *k_f64 = k_f64_tab;
+  __asm__("" : "+r"(k_f64));
+  const double kd0 = k_f64[0];
+  const double kd1 = k_f64[1];
+  const double kd2 = k_f64[2];
+  const double kd3 = k_f64[3];
+  const double kd4 = k_f64[4];
+  const double kd5 = k_f64[5];
+  const double kd6 = k_f64[6];
+  const double kd7 = k_f64[7];
   if ((mathri_bits(x) & 0x7fffffff) < 0x42b2d4fd) {
     const uint32_t v0 = mathri_bits(x);
     const uint32_t v1 = v0 & 0x7fffffff;
@@ -20,21 +31,21 @@ MATHRI_IMPL mathri_f32_in mathri_impl_coshf_in(float x) {
       } else {
         const float v30 = mathri_float(v1);
         const double v31 = (double)v30;
-        const double v32 = v31 * 0x1.7154765p0;
-        const double v33 = v32 + 0x1.8p46;
-        const double v34 = v32 - (v33 - 0x1.8p46) + v31 * 0x1.5c17f0bbbe88p-31;
+        const double v32 = v31 * kd7;
+        const double v33 = v32 + kd5;
+        const double v34 = v32 - (v33 - kd5) + v31 * kd6;
         const uint64_t v35 = mathri_bits64(v33);
         const double v36 = mathri_double(mathri_tab_15f6866a[v35 & 63]) * mathri_double(((v35 >> 6) << 52) + UINT64_C(0x3ff0000000000000));
-        const double v37 = v34 * (0x1.62e42fefa39efp-1 + v34 * (0x1.ebfbdff82c58fp-3 + v34 * (0x1.c6b08d704a0cp-5 + v34 * (0x1.3b2ab6fba4e77p-7 + v34 * 0x1.5d87fe78a6731p-10))));
+        const double v37 = v34 * (kd0 + v34 * (kd1 + v34 * (kd2 + v34 * (kd3 + v34 * kd4))));
         const double v20 = v36 + v36 * v37;
         const float v22 = mathri_float(v1 | 0x80000000);
         const double v23 = (double)v22;
-        const double v24 = v23 * 0x1.7154765p0;
-        const double v25 = v24 + 0x1.8p46;
-        const double v26 = v24 - (v25 - 0x1.8p46) + v23 * 0x1.5c17f0bbbe88p-31;
+        const double v24 = v23 * kd7;
+        const double v25 = v24 + kd5;
+        const double v26 = v24 - (v25 - kd5) + v23 * kd6;
         const uint64_t v27 = mathri_bits64(v25);
         const double v28 = mathri_double(mathri_tab_15f6866a[v27 & 63]) * mathri_double(((v27 >> 6) << 52) + UINT64_C(0x3ff0000000000000));
-        const double v29 = v26 * (0x1.62e42fefa39efp-1 + v26 * (0x1.ebfbdff82c58fp-3 + v26 * (0x1.c6b08d704a0cp-5 + v26 * (0x1.3b2ab6fba4e77p-7 + v26 * 0x1.5d87fe78a6731p-10))));
+        const double v29 = v26 * (kd0 + v26 * (kd1 + v26 * (kd2 + v26 * (kd3 + v26 * kd4))));
         const double v21 = v28 + v28 * v29;
         const double v2 = (v20 + v21) * 0x1p-1;
         if ((mathri_bits64(v2) & UINT64_C(0x7fffffffffffffff)) - UINT64_C(0x2e0000000000000) < (mathri_bits64(v2 - (double)(float)v2) & UINT64_C(0x7fffffffffffffff))) {

@@ -5,14 +5,23 @@
 
 static inline __attribute__((always_inline, unused)) double mathri_sin_in_nf_kernel(uint32_t p0, double p1, double p2) {
   MATHRI_FP_EXCEPT
+  static const double k_f64_tab[6] = {-0x1.6c16c16c16c17p-10, 0x1.5555555555555p-5, -0x1.a01a01a01a01ap-13, 0x1.1111111111111p-7, -0x1.5555555555555p-3, 0x1.8p-59};
+  const double *k_f64 = k_f64_tab;
+  __asm__("" : "+r"(k_f64));
+  const double kd0 = k_f64[0];
+  const double kd1 = k_f64[1];
+  const double kd2 = k_f64[2];
+  const double kd3 = k_f64[3];
+  const double kd4 = k_f64[4];
+  const double kd5 = k_f64[5];
   const uint32_t v0 = p0 << 2;
   const double v1 = mathri_double(mathri_tab_ba8db947[v0 & 0x3ff]);
   const double v2 = mathri_double(mathri_tab_ba8db947[(v0 + 1) & 0x3ff]);
   const double v3 = mathri_double(mathri_tab_ba8db947[(v0 + 2) & 0x3ff]);
   const double v4 = mathri_double(mathri_tab_ba8db947[(v0 + 3) & 0x3ff]);
   const double v5 = p1 * p1;
-  const double v6 = p1 * v5 * (v5 * (v5 * (-0x1.a01a01a01a01ap-13) + 0x1.1111111111111p-7) + (-0x1.5555555555555p-3));
-  const double v7 = v5 * (v5 * (v5 * (-0x1.6c16c16c16c17p-10) + 0x1.5555555555555p-5) + (-0x1p-1));
+  const double v6 = p1 * v5 * (v5 * (v5 * kd2 + kd3) + kd4);
+  const double v7 = v5 * (v5 * (v5 * kd0 + kd1) + (-0x1p-1));
   const double v8 = mathri_double((mathri_bits64(v3) >> 27) << 27);
   const double v9 = mathri_double((mathri_bits64(p1) >> 26) << 26);
   const double v10 = v8 * v9;
@@ -24,7 +33,7 @@ static inline __attribute__((always_inline, unused)) double mathri_sin_in_nf_ker
   const double v16 = v12 - v15 + v14;
   const uint64_t v17 = mathri_bits64(v16);
   const uint64_t v18 = mathri_bits64(v15);
-  if ((mathri_bits64(v12 * 0x1.8p-59) & UINT64_C(0x7fffffffffffffff)) < (v17 & UINT64_C(0x7fffffffffffffff))) {
+  if ((mathri_bits64(v12 * kd5) & UINT64_C(0x7fffffffffffffff)) < (v17 & UINT64_C(0x7fffffffffffffff))) {
     return mathri_double(v18 - ((v17 ^ v18) >> 63));
   } else {
     return mathri_double(UINT64_C(0x7ff8000000000000));
